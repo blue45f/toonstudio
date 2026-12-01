@@ -195,7 +195,7 @@ function SeamlessTileSection({
             buttonClass({ size: "sm", variant: "quiet" }),
             seamlessOn && "bg-accent-soft/60 text-fg"
           )}
-          title="타일을 반 칸씩 감아 붙이고 이음새를 feather 폭만큼 섞어 반복 경계를 숨깁니다. 다시 누르면 원본 타일로 돌아가요."
+          title="타일을 반 칸씩 밀어 이어 붙이고 이음새를 페더 폭만큼 섞어 반복 경계를 숨겨요. 다시 누르면 원본 타일로 돌아가요."
         >
           <Blend className="size-3.5" aria-hidden />
           이음새 부드럽게(심리스 변환)
@@ -268,7 +268,7 @@ export function StudioPatternFillPanel({
           onClick={() => onChange(null)}
           disabled={current == null}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="패턴을 제거합니다 — 그라데이션이 있으면 그라데이션, 없으면 단색 채우기로 돌아갑니다."
+          title="패턴을 지워요. 그라데이션이 있으면 그라데이션으로, 없으면 단색 채우기로 돌아가요."
         >
           <RotateCcw className="size-3.5" />
           패턴 해제
@@ -278,7 +278,7 @@ export function StudioPatternFillPanel({
       {/* 우선순위 규약 힌트 — 패턴 > 그라데이션 > 단색 */}
       <p className="text-[0.72rem] text-fg-3">
         {current == null
-          ? "스와치를 고르면 적용됩니다. 패턴은 그라데이션·단색보다 우선해요."
+          ? "스와치를 고르면 바로 적용돼요. 패턴은 그라데이션이나 단색보다 먼저 적용돼요."
           : "패턴이 그라데이션·단색 채우기보다 우선 적용되고 있어요."}
       </p>
 

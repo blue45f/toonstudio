@@ -368,22 +368,22 @@ export function summarizeCrowdScatterKo(scatterResult: CrowdScatterResult): Crow
 
   if (metrics.worldCollisionCount > 0) {
     warningsKo.push(
-      `월드 지면 발자국 겹침이 ${metrics.worldCollisionCount}건 발생했습니다. 간격 배수(spacingMultiplier)를 높여 다시 배치하세요.`,
+      `월드 지면 발자국 겹침이 ${metrics.worldCollisionCount}건 발생했어요. 간격 배수(spacingMultiplier)를 높여 다시 배치하세요.`,
     );
   }
   if (metrics.keepOutViolationCount > 0) {
     warningsKo.push(
-      `주인공·말풍선 보호구역 침범이 ${metrics.keepOutViolationCount}건 감지되었습니다. 보호구역 경계를 재확인하세요.`,
+      `주인공·말풍선 보호구역 침범이 ${metrics.keepOutViolationCount}건 감지됐어요. 보호구역 경계를 재확인하세요.`,
     );
   }
   if (metrics.adjacentCloneConflictCount > 0) {
     warningsKo.push(
-      `최근접 이웃과 같은 실루엣 조합이 ${metrics.adjacentCloneConflictCount}건 남아 있습니다. 포즈 변형이나 아키타입을 늘려 주세요.`,
+      `최근접 이웃과 같은 실루엣 조합이 ${metrics.adjacentCloneConflictCount}건 남아 있어요. 포즈 변형이나 아키타입을 늘려 주세요.`,
     );
   }
   if (metrics.requestedCount > 0 && metrics.placedCount < metrics.requestedCount) {
     warningsKo.push(
-      `요청 수량 ${metrics.requestedCount}개체 중 ${metrics.placedCount}개체만 배치되었습니다(보호구역 회피 ${metrics.rejectedKeepOutCount}회, 공간 충돌 회피 ${metrics.rejectedCollisionCount}회).`,
+      `요청 수량 ${metrics.requestedCount}개체 중 ${metrics.placedCount}개체만 배치됐어요(보호구역 회피 ${metrics.rejectedKeepOutCount}회, 공간 충돌 회피 ${metrics.rejectedCollisionCount}회).`,
     );
   }
 
@@ -406,8 +406,8 @@ export function summarizeCrowdScatterKo(scatterResult: CrowdScatterResult): Crow
 
   const summaryParagraphKo =
     metrics.placedCount === 0
-      ? `지평선 Y=${Math.round(stage.horizonYPx)}px(눈높이 ${stage.cameraEyeHeightMeters.toFixed(2)}m) 스테이지에서 배치된 개체가 없습니다. 보호구역 범위와 가용 지면 폭을 확인하세요.`
-      : `지평선 Y=${Math.round(stage.horizonYPx)}px(카메라 눈높이 ${stage.cameraEyeHeightMeters.toFixed(2)}m, 깊이 ${nearDepthMeters.toFixed(1)}m~${farDepthMeters.toFixed(1)}m) 기준으로 총 ${metrics.placedCount}개체를 근경 ${metrics.tierCounts["detailed-foreground"]} · 중경 ${metrics.tierCounts["midground-contour"]} · 원경 ${metrics.tierCounts["soft-background-wash"]}개체로 배치했습니다. 기준 눈높이 정렬 오차는 ${eyeErrText}px 이하이며, 주인공·말풍선 보호구역 침범과 지면 발자국 겹침 없이 원경에서 근경 순서로 정렬했습니다.`;
+      ? `지평선 Y=${Math.round(stage.horizonYPx)}px(눈높이 ${stage.cameraEyeHeightMeters.toFixed(2)}m) 스테이지에서 배치된 개체가 없어요. 보호구역 범위와 가용 지면 폭을 확인하세요.`
+      : `지평선 Y=${Math.round(stage.horizonYPx)}px(카메라 눈높이 ${stage.cameraEyeHeightMeters.toFixed(2)}m, 깊이 ${nearDepthMeters.toFixed(1)}m~${farDepthMeters.toFixed(1)}m) 기준으로 총 ${metrics.placedCount}개체를 근경 ${metrics.tierCounts["detailed-foreground"]} · 중경 ${metrics.tierCounts["midground-contour"]} · 원경 ${metrics.tierCounts["soft-background-wash"]}개체로 배치했어요. 기준 눈높이 정렬 오차는 ${eyeErrText}px 이하이며, 주인공·말풍선 보호구역 침범과 지면 발자국 겹침 없이 원경에서 근경 순서로 정렬했어요.`;
 
   return {
     statusBadgeKo,

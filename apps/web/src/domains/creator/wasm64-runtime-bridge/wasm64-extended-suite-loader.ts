@@ -112,7 +112,7 @@ export async function createStudioWasm64ExtendedSuiteFromBytes(
   const binaryView = new Uint8Array(buffer);
   const { instance } = await WebAssembly.instantiate(buffer, {});
   if (!isExtendedSuiteExports(instance.exports)) {
-    throw new Error("studio-wasm64-extended-suite.wasm 필수 확장 export 시그니처가 누락되었습니다");
+    throw new Error("studio-wasm64-extended-suite.wasm 필수 확장 export 시그니처가 누락됐어요");
   }
   const dual = createDualAddressWidthWasmAdapter<RawExtendedSuiteExports>(instance.exports, {
     binaryBytes: binaryView,
@@ -140,14 +140,14 @@ export async function loadStudioWasm64ExtendedSuiteRuntime(
   options: LoadStudioWasm64ExtendedSuiteOptions = {},
 ): Promise<StudioWasm64ExtendedSuiteRuntime> {
   if (typeof WebAssembly === "undefined") {
-    throw new Error("현재 런타임에서 WebAssembly를 지원하지 않습니다");
+    throw new Error("현재 런타임에서 WebAssembly를 지원하지 않아요");
   }
   if (options.wasmBytes) {
     return createStudioWasm64ExtendedSuiteFromBytes(options.wasmBytes, options);
   }
   const fetchImpl = options.fetchFn ?? (typeof fetch === "function" ? fetch : null);
   if (!fetchImpl) {
-    throw new Error("fetch API가 없어 확장 Wasm 스위트를 네트워크에서 로드할 수 없습니다");
+    throw new Error("fetch API가 없어 확장 Wasm 스위트를 네트워크에서 로드할 수 없어요");
   }
   const started = nowMs();
   const shouldPreferMemory64 =

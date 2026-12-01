@@ -420,7 +420,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
           to={workId ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "/showcase/work/{v0}"), { v0: String(encodeURIComponent(workId)) }) : "/studio"}
           reloadDocument={!workId}
           onClick={(event) => {
-            if (needsLeaveWarning && !window.confirm(bt("생성·저장이 진행 중이거나 저장 확인이 필요한 음원이 있습니다. MP3를 먼저 보관해 주세요. 그래도 나갈까요?", "Audio is still generating or waiting for save confirmation. Keep your MP3 first. Leave anyway?"))) {
+            if (needsLeaveWarning && !window.confirm(bt("생성·저장이 진행 중이거나 저장 확인이 필요한 음원이 있어요. MP3를 먼저 보관해 주세요. 그래도 나갈까요?", "Audio is still generating or waiting for save confirmation. Keep your MP3 first. Leave anyway?"))) {
               event.preventDefault();
             }
           }}
@@ -462,11 +462,11 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "연결 다시 확인")}</button>
           </div>
         ) : !status ? (
-          <p role="status">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 서비스 연결을 확인하고 있습니다.")}</p>
+          <p role="status">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 서비스 연결을 확인하고 있어요.")}</p>
         ) : !status.enabled ? (
-          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성 연결 준비 중")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "— 운영자의 음악 API·이용 조건·사용량 제한 설정이 필요합니다. 아래에서 장면과 음악 설정을 미리 구성할 수 있습니다. 데모 음원을 AI 결과로 표시하지 않습니다.")}</p>
+          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성 연결 준비 중")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "운영자가 음악 API, 이용 조건, 사용량 제한을 설정해야 해요. 아래에서 장면과 음악 설정을 미리 구성할 수 있어요. 데모 음원을 AI 결과로 표시하지 않아요.")}</p>
         ) : (
-          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "Eleven Music 연결 설정됨")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "— 고품질 v2.5 모델로 생성합니다. 실제 요청은 공급자 계정의 크레딧을 사용하며 연결 상태가 실시간 잔액을 보장하지는 않습니다.")}</p>
+          <p><strong>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "Eleven Music 연결 설정됨")}</strong> {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "고품질 v2.5 모델로 만들어요. 실제 요청은 공급자 계정의 크레딧을 쓰고, 연결됐다고 해서 잔액이 남아 있다는 뜻은 아니에요.")}</p>
         )}
         {statusError || (status && !status.enabled) ? (
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-fg-2">
@@ -477,7 +477,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
           </p>
         ) : null}
         {!ownerId ? (
-          <p className="mt-2 text-fg-2">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성과 개인 보관함은 로그인 후 이용할 수 있습니다. 사이트의 로그인 메뉴를 이용해 주세요.")}</p>
+          <p className="mt-2 text-fg-2">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "음악 생성과 개인 보관함은 로그인 후 이용할 수 있어요. 사이트의 로그인 메뉴를 이용해 주세요.")}</p>
         ) : null}
       </section>
 
@@ -603,7 +603,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 id="music-lyrics-heading" className="text-sm font-semibold">{brief.vocals ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "5. 보컬 캐릭터·AI 가사") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "4. 보컬 옵션")}</h3>
-                  <p className="mt-1 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면을 바탕으로 독창적인 가사 초안을 만들거나 직접 작성할 수 있습니다.")}</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면을 바탕으로 독창적인 가사 초안을 만들거나 직접 작성할 수 있어요.")}</p>
                 </div>
                 <label className="flex min-h-10 items-center gap-3 text-sm">
                   <input
@@ -669,13 +669,13 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                     placeholder={translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "[Verse]\\n우리의 이야기가 시작되는 밤...\\n\\n[Chorus]\\n")}
                   />
                   <span className="flex flex-wrap justify-between gap-2 text-xs font-normal text-fg-3">
-                    <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 초안도 직접 검토·수정하세요. 기존 노래 가사나 특정 가수 모사 요청은 금지됩니다.")}</span>
+                    <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 초안도 직접 검토·수정하세요. 기존 노래 가사나 특정 가수 모사 요청은 금지돼요.")}</span>
                     <span>{brief.lyrics.length}/1200</span>
                   </span>
                 </label>
               ) : (
                 <div className="rounded-xl border border-dashed border-line p-4 text-xs leading-5 text-fg-3">
-                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "현재는 순수 연주곡으로 생성합니다. AI 가사 초안을 만들면 보컬 옵션이 자동으로 켜집니다.")}</div>
+                  {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "현재는 순수 연주곡으로 생성해요. AI 가사 초안을 만들면 보컬 옵션이 자동으로 켜져요.")}</div>
               )}
             </section>
 
@@ -684,14 +684,14 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
               <label className="flex min-h-10 items-center gap-3 text-sm">
                 <input type="checkbox" checked={brief.loop} onChange={(event) => patch({ loop: event.target.checked })} />
                 {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "반복 감상에 어울리는 루프 구성 요청")}</label>
-              <p className="-mt-2 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "끊김 없는 루프·정확한 BPM·길이·가사 재현은 보장되지 않습니다. 생성 후 미리듣기로 확인해 주세요.")}</p>
+              <p className="-mt-2 text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "끊김 없는 루프, 정확한 BPM과 길이, 가사 그대로의 재현은 보장하지 않아요. 생성 후 미리듣기로 확인해 주세요.")}</p>
               <details className="rounded-xl border border-line p-3">
                 <summary className="cursor-pointer text-sm font-medium">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "생성 프롬프트 확인")}</summary>
                 <pre className="mt-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-fg-2">{preview}</pre>
               </details>
               <label className="flex items-start gap-3 rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed">
                 <input type="checkbox" className="mt-1" required checked={brief.rightsConfirmed} onChange={(event) => patch({ rightsConfirmed: event.target.checked })} />
-                <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "입력한 장면·가사를 사용할 권한이 있으며, 음악 생성을 위해 외부 공급자 ElevenLabs로 전송됨에 동의합니다. 유료 생성과 이용 조건을 확인했습니다.")}</span>
+                <span>{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "입력한 장면과 가사를 쓸 권한이 있고, 음악을 만들기 위해 외부 공급자 ElevenLabs로 보내는 데 동의해요. 유료 생성과 이용 조건을 확인했어요.")}</span>
               </label>
             </section>
           </fieldset>
@@ -721,7 +721,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                 <Square size={14} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "취소")}</button>
             ) : null}
           </div>
-          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 한 번만 접수합니다. 취소·시간 초과 후에도 공급자 처리분은 과금될 수 있습니다. 생성 요청을 자동 재시도하지 않습니다.")}</p>
+          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "중복 클릭은 한 번만 접수해요. 취소·시간 초과 후에도 공급자 처리분은 과금될 수 있어요. 생성 요청을 자동 재시도하지 않아요.")}</p>
         </form>
 
         <StudioMusicLibrarySection

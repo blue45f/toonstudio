@@ -81,7 +81,7 @@ function isIdeaBankRecord(value: unknown): value is StoredIdeaBankRecord {
 
 export function parseIdeaBankSnapshot(parsed: unknown): readonly StoredIdeaBankRecord[] {
   if (!Array.isArray(parsed) || parsed.length > IDEA_BANK_LIMIT || !parsed.every(isIdeaBankRecord)) {
-    throw new Error("아이디어 뱅크 저장 형식이 올바르지 않습니다.");
+    throw new Error("아이디어 뱅크 저장 형식이 올바르지 않아요.");
   }
   return parsed;
 }
@@ -115,7 +115,7 @@ export function updateIdeaBankRecordStatus(
   nextStatus: IdeaBankSpreadsheetRow["draftStatus"],
 ): readonly StoredIdeaBankRecord[] {
   if (!existing.some((item) => item.id === recordId)) {
-    throw new Error("변경할 아이디어를 찾을 수 없습니다.");
+    throw new Error("변경할 아이디어를 찾을 수 없어요.");
   }
   return Object.freeze(existing.map((item) =>
     item.id === recordId ? { ...item, draftStatus: nextStatus } : item,

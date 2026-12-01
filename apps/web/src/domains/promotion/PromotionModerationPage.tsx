@@ -90,7 +90,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
       <h1>{bt("홍보 신고 관리", "Promotion report moderation")}</h1>
       <p className="pc-caption">
         {bt(
-          "운영자 전용 · 최근 신고 100개. 각 신고에서 바로 비공개·복구할 수 있습니다.",
+          "운영자 전용 · 최근 신고 100개. 각 신고에서 바로 비공개·복구할 수 있어요.",
           "Moderator-only · latest 100 reports. Hide or restore right from each report.",
         )}
       </p>
@@ -100,7 +100,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
           art="none"
           icon={ShieldCheck}
           title={bt("운영자 계정으로 로그인해 주세요", "Sign in with a moderator account")}
-          description={bt("신고 관리 기능은 운영자 권한이 필요합니다.", "Report moderation requires moderator access.")}
+          description={bt("신고 관리 기능은 운영자 권한이 필요해요.", "Report moderation requires moderator access.")}
           primary={{ href: "/auth/login", label: bt("로그인", "Sign in") }}
         />
       )}
@@ -151,7 +151,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
             icon={Inbox}
             title={bt("접수된 신고가 없어요", "No reports yet")}
             description={bt(
-              "현재 검토 대기 중인 신고가 없습니다. 새로운 신고가 접수되면 여기에 표시됩니다.",
+              "현재 검토 대기 중인 신고가 없어요. 새로운 신고가 접수되면 여기에 표시돼요.",
               "There are no reports waiting for review. New reports will appear here.",
             )}
             primary={{ href: "/community/promote", label: bt("홍보 커뮤니티 보기", "View promotion community") }}

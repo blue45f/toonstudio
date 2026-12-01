@@ -5,13 +5,13 @@ const StudioTeamCommentOpaqueIdSchema = z
   .string()
   .min(1)
   .max(160)
-  .refine((value) => value.trim().length > 0, "식별자가 비어 있습니다.")
+  .refine((value) => value.trim().length > 0, "식별자가 비어 있어요.")
   .refine(
     (value) => ![...value].some((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "식별자에 제어 문자를 사용할 수 없습니다."
+    "식별자에 제어 문자를 사용할 수 없어요."
   );
 
 const StudioTeamCommentWorkIdSchema = z.string().trim().min(1).max(160);
@@ -25,7 +25,7 @@ export const StudioTeamCommentMutationIdSchema = z
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "요청 식별자에 제어 문자를 사용할 수 없습니다."
+    "요청 식별자에 제어 문자를 사용할 수 없어요."
   );
 const StudioTeamCommentAnchorIdSchema = z
   .string()
@@ -37,7 +37,7 @@ const StudioTeamCommentAnchorIdSchema = z
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "식별자에 제어 문자를 사용할 수 없습니다."
+    "식별자에 제어 문자를 사용할 수 없어요."
   );
 const StudioTeamCommentBodySchema = z
   .string()
@@ -48,11 +48,11 @@ const StudioTeamCommentSequenceSchema = z
   .string()
   .regex(/^(?:0|[1-9]\d{0,18})$/u)
   .refine((value) => BigInt(value) <= BigInt("9223372036854775807"), {
-    message: "댓글 activity sequence가 PostgreSQL bigint 범위를 벗어났습니다.",
+    message: "댓글 activity sequence가 PostgreSQL bigint 범위를 벗어났어요.",
   });
 export const StudioTeamCommentExpectedActivitySequenceSchema =
   StudioTeamCommentSequenceSchema.refine((value) => BigInt(value) > BigInt(0), {
-    message: "댓글의 예상 activity sequence는 1 이상이어야 합니다.",
+    message: "댓글의 예상 activity sequence는 1 이상이어야 해요.",
   });
 const StudioTeamCommentCursorSchema = z
   .string()
@@ -119,7 +119,7 @@ export const ListStudioTeamCommentsQuerySchema = z
     if (query.limit * query.messageLimit > 500) {
       context.addIssue({
         code: "custom",
-        message: "한 번에 조회할 댓글 메시지는 최대 500개입니다.",
+        message: "한 번에 조회할 댓글 메시지는 최대 500개예요.",
         path: ["messageLimit"],
       });
     }
@@ -158,7 +158,7 @@ export const StudioTeamCommentMentionsSchema = z
       if (keys.has(key)) {
         context.addIssue({
           code: "custom",
-          message: "같은 협업자를 중복해서 멘션할 수 없습니다.",
+          message: "같은 협업자를 중복해서 멘션할 수 없어요.",
           path: [index],
         });
       }
@@ -231,35 +231,35 @@ export const StudioTeamCommentThreadSchema = z
     if (resolved !== (thread.resolvedAt !== null)) {
       context.addIssue({
         code: "custom",
-        message: "댓글 해결 상태와 해결 시각이 일치해야 합니다.",
+        message: "댓글 해결 상태와 해결 시각이 일치해야 해요.",
         path: ["resolvedAt"],
       });
     }
     if (!resolved && thread.resolvedBy !== null) {
       context.addIssue({
         code: "custom",
-        message: "열린 댓글에는 해결자가 없어야 합니다.",
+        message: "열린 댓글에는 해결자가 없어야 해요.",
         path: ["resolvedBy"],
       });
     }
     if (Date.parse(thread.updatedAt) < Date.parse(thread.createdAt)) {
       context.addIssue({
         code: "custom",
-        message: "댓글 수정 시각은 생성 시각보다 빠를 수 없습니다.",
+        message: "댓글 수정 시각은 생성 시각보다 빠를 수 없어요.",
         path: ["updatedAt"],
       });
     }
     if (thread.messageCount < thread.messages.length) {
       context.addIssue({
         code: "custom",
-        message: "전체 메시지 수가 반환된 메시지 수보다 작을 수 없습니다.",
+        message: "전체 메시지 수가 반환된 메시지 수보다 작을 수 없어요.",
         path: ["messageCount"],
       });
     }
     if (thread.messagesTruncated !== (thread.messageCount > thread.messages.length)) {
       context.addIssue({
         code: "custom",
-        message: "댓글 메시지 잘림 상태가 실제 반환 범위와 일치해야 합니다.",
+        message: "댓글 메시지 잘림 상태가 실제 반환 범위와 일치해야 해요.",
         path: ["messagesTruncated"],
       });
     }

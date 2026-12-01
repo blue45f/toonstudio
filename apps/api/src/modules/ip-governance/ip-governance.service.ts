@@ -132,7 +132,7 @@ export class IpGovernanceService {
       ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
       : seal.level === "verified-10-stage"
         ? "클린 IP 10단계 실시간 유효"
-        : "상업 클린 에셋 실시간 유효";
+        : "상업 클린 소재 실시간 유효";
 
     return {
       seal,
@@ -160,7 +160,7 @@ export class IpGovernanceService {
       ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
       : seal.level === "verified-10-stage"
         ? "클린 IP 10단계 실시간 유효"
-        : "상업 클린 에셋 실시간 유효";
+        : "상업 클린 소재 실시간 유효";
 
     return {
       seal,

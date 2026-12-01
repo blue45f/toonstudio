@@ -102,7 +102,7 @@ export function auditEpisodeContinuity(
           panelIndices: [panel.panelIndex],
           characterId: charId,
           message: {
-            ko: `${panel.panelIndex}컷에서 ${lockedChar.name.ko}의 의상(${assigned ?? "미지정"})이 DNA 락(${lockedChar.lockedOutfitLabel.ko})과 어긋납니다.`,
+            ko: `${panel.panelIndex}컷에서 ${lockedChar.name.ko}의 의상(${assigned ?? "미지정"})이 DNA 락(${lockedChar.lockedOutfitLabel.ko})과 어긋나요.`,
             en: `Panel ${panel.panelIndex}: ${lockedChar.name.en} outfit (${assigned ?? "unset"}) conflicts with DNA lock (${lockedChar.lockedOutfitLabel.en}).`,
           },
           autoFixPreview: {
@@ -134,7 +134,7 @@ export function auditEpisodeContinuity(
         severity: "error",
         panelIndices: [lastPanelIndex, panel.panelIndex],
         message: {
-          ko: `${panel.panelIndex}컷 시간대(${panel.timeOfDay})가 직전 ${lastPanelIndex}컷(${lastTimeOfDay})보다 과거로 역행했습니다.`,
+          ko: `${panel.panelIndex}컷 시간대(${panel.timeOfDay})가 직전 ${lastPanelIndex}컷(${lastTimeOfDay})보다 과거로 역행했어요.`,
           en: `Panel ${panel.panelIndex} time (${panel.timeOfDay}) regresses earlier than panel ${lastPanelIndex} (${lastTimeOfDay}).`,
         },
         autoFixPreview: {
@@ -194,7 +194,7 @@ export function auditEpisodeContinuity(
       severity: "error",
       panelIndices: [targetIdx],
       message: {
-        ko: `엔딩 ${targetIdx}컷의 클리프행어 표식 또는 긴장도(${lastPanel?.tensionScore ?? 0}점 / 최소 ${CLIFFHANGER_MIN_TENSION}점)가 부족합니다.`,
+        ko: `엔딩 ${targetIdx}컷의 클리프행어 표식 또는 긴장도(${lastPanel?.tensionScore ?? 0}점 / 최소 ${CLIFFHANGER_MIN_TENSION}점)가 부족해요.`,
         en: `Ending panel ${targetIdx} is missing cliffhanger framing or tension (${lastPanel?.tensionScore ?? 0}/${CLIFFHANGER_MIN_TENSION} min).`,
       },
       autoFixPreview: {
@@ -227,7 +227,7 @@ export function auditEpisodeContinuity(
         severity: "warning",
         panelIndices: runIndices,
         message: {
-          ko: `${runIndices[0]}~${runIndices[runIndices.length - 1]}컷까지 ${baseShot} 샷이 ${runLen}회 연속 반복되어 시각 리듬이 단조롭습니다.`,
+          ko: `${runIndices[0]}~${runIndices[runIndices.length - 1]}컷까지 ${baseShot} 샷이 ${runLen}회 연속 반복되어 시각 리듬이 단조로워요.`,
           en: `Panels ${runIndices[0]}-${runIndices[runIndices.length - 1]} repeat ${baseShot} ${runLen} times in a row, flattening scroll rhythm.`,
         },
         autoFixPreview: {

@@ -431,7 +431,7 @@ export function StudioPromisePayoffLedgerPanel({
             첫독 리캡 후보 {recapCandidates.length}건
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            마지막 설명 뒤 오래 비어 있던 설정·인물·복선이 다시 등장합니다. 처음 보는
+            마지막으로 설명한 뒤 오래 나오지 않던 설정, 인물, 복선이 다시 나와요. 처음 보는
             독자를 위해 짧은 리캡을 넣을 지점인지 확인하세요.
           </p>
           <ul className="mt-2 space-y-1">
@@ -514,7 +514,7 @@ export function StudioPromisePayoffLedgerPanel({
                       : frozenStatus5Text("studio.frozenStatus5.promise.emptyNoMatch", "조건에 맞는 약속이 없어요")}
                   </p>
                   <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-                    첫 등장, 중간 단서, 회수 장면을 한 원장에서 추적합니다.
+                    첫 등장, 중간 단서, 회수 장면을 한 원장에서 추적해요.
                   </p>
                 </div>
               </div>
@@ -581,7 +581,7 @@ export function StudioPromisePayoffLedgerPanel({
                 </span>
                 <h3 className="mt-3 text-sm font-bold text-fg">독자에게 건 약속을 잊지 마세요</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                  복선·미스터리·퀘스트의 첫 장면과 중간 단서, 회수 컷을 연결하면 마감이 다가올 때 로컬 규칙이 알려 줍니다.
+                  복선, 미스터리, 퀘스트의 첫 장면과 중간 단서, 회수 컷을 연결하면 마감이 다가올 때 로컬 규칙이 알려 줘요.
                 </p>
                 <button
                   type="button"
@@ -659,7 +659,7 @@ export function StudioPromisePayoffLedgerPanel({
                   약속 정의
                 </h4>
                 <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                  이야기 의미만 기록하고 장면의 시각 기준은 기존 Production Bible 항목을 연결합니다.
+                  여기에는 이야기의 의미만 기록하고, 장면의 시각 기준은 기존 Production Bible 항목을 연결해요.
                 </p>
                 <div className="mt-3 grid gap-3 xl:grid-cols-2">
                   <label className={LABEL_CLASS} htmlFor={`promise-${selectedEntry.id}-title`}>
@@ -817,7 +817,7 @@ export function StudioPromisePayoffLedgerPanel({
                   </label>
                   <div className="flex items-end gap-2 pb-0.5 text-[0.68rem] leading-relaxed text-fg-3">
                     <Eye size={14} className="shrink-0" aria-hidden />
-                    공개 범위와 스포일러 등급은 서버 권한이 아니라 로컬 편집 가이드입니다.
+                    공개 범위와 스포일러 등급은 서버 권한이 아니라 로컬 편집 가이드예요.
                   </div>
                 </div>
 
@@ -848,7 +848,7 @@ export function StudioPromisePayoffLedgerPanel({
                       실제 에피소드·컷 연결
                     </h4>
                     <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                      약속 → 중간 단서 → 회수 순서를 실제 장면·페이지·컷 ID로 고정합니다.
+                      약속, 중간 단서, 회수 순서를 실제 장면, 페이지, 컷 ID로 고정해요.
                     </p>
                   </div>
                   <span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-[0.62rem] font-semibold text-good">
@@ -909,7 +909,7 @@ export function StudioPromisePayoffLedgerPanel({
                     </div>
                     {selectedEntry.foreshadows.length === 0 && (
                       <p className="mt-2 border-l-2 border-line px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3">
-                        중간 단서가 없으면 장기 연재에서 첫 약속과 회수 사이의 맥락을 놓치기 쉽습니다.
+                        중간 단서가 없으면 긴 연재에서 첫 약속과 회수 사이의 맥락을 놓치기 쉬워요.
                       </p>
                     )}
                     {selectedEntry.foreshadows.map((link, index) => (
@@ -949,7 +949,7 @@ export function StudioPromisePayoffLedgerPanel({
 
               <footer className="flex flex-wrap items-center gap-2 border-t border-line py-4 text-[0.68rem] leading-relaxed text-fg-3">
                 <Clock3 size={13} aria-hidden />
-                현재 회차와 회수 예정 회차만 비교하며 시간·네트워크·AI를 사용하지 않습니다.
+                현재 회차와 회수 예정 회차만 비교하고, 시간이나 네트워크, AI는 쓰지 않아요.
                 {selectedEntry.status === "payoff" && (
                   <span className="ml-auto inline-flex min-h-7 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 font-semibold text-good">
                     <CheckCircle2 size={12} aria-hidden />

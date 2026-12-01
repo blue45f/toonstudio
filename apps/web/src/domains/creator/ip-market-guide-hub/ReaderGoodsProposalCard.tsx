@@ -32,7 +32,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
     );
     const target = proposals.find((item) => item.id === proposalId);
     if (target) {
-      onNotify?.(`${target.titleKo} 독자 역제안 목업에 팬 투표 +${votes}표를 반영했습니다.`);
+      onNotify?.(`${target.titleKo} 독자 역제안 목업에 팬 투표 +${votes}표를 반영했어요.`);
     }
   };
 
@@ -60,7 +60,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
             aria-hidden="true"
             className="img-hub-sprite-img"
           />
-          독자 역제안 굿즈 (명장면 목업 → 팬 투표 → 작가 1클릭 승인)
+          독자가 제안하는 굿즈 (명장면 목업, 팬 투표, 작가 승인 순서)
         </h3>
         <span className="img-hub-badge img-hub-num" data-tone="cool">
           역제안 {proposals.length}건
@@ -69,7 +69,7 @@ export function ReaderGoodsProposalCard({ onNotify }: ReaderGoodsProposalCardPro
 
       <p className="img-hub-muted">
         독자가 웹툰 명장면 컷을 지정해 아크릴 스탠드·포토카드·키링·담요 목업을 제안하고, 팬 투표 목표를
-        달성하면 작가가 1클릭으로 승인해 제작과 제안자 로열티·초판 혜택을 자동 정산합니다.
+        달성하면 작가가 1클릭으로 승인해 제작과 제안자 로열티·초판 혜택을 자동 정산해요.
       </p>
 
       <ul className="img-hub-step-list">

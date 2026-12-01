@@ -90,7 +90,7 @@ describe("StudioSceneSnapshotPanel", () => {
 
     expect(await screen.findByText("옥상 장면")).toBeTruthy();
     expect(screen.getByText("개인 · 이 기기 전용")).toBeTruthy();
-    expect(screen.getByText(/팀 공유와 에셋 마켓 게시는 아직 지원하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/팀 공유와 마켓 게시는 아직 지원하지 않아요/u)).toBeTruthy();
     expect(
       document.querySelector("[data-studio-scene-snapshot-scroll-body='true']")?.className
     ).toContain("overflow-y-auto");
@@ -161,7 +161,7 @@ describe("StudioSceneSnapshotPanel", () => {
     );
 
     await screen.findByText("옥상 장면");
-    expect(screen.getByText(/현재 페이지 전체가 이 스냅샷으로 교체됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 페이지 전체가 이 스냅샷으로 바뀌어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "적용" }));
 
     expect(onApply).toHaveBeenCalledOnce();

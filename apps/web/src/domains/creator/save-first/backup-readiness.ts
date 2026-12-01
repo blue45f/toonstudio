@@ -17,7 +17,7 @@ export function studioProjectBackupUnavailableReason(
     return "열린 그림이 바뀌어 백업을 멈췄어요. 현재 그림에서 다시 시도해 주세요.";
   }
   if (state.autosaveCheckedDocumentKey === state.documentKey && state.autosaveCheckFailed) {
-    return "저장된 그림을 확인하지 못했어요. 새로고침해 다시 확인해 주세요. 이전 저장본은 유지됩니다.";
+    return "저장된 그림을 확인하지 못했어요. 새로고침해 다시 확인해 주세요. 이전 저장본은 유지돼요.";
   }
   if (!state.workHydrated || !state.autosaveChecked || state.autosaveCheckedDocumentKey !== state.documentKey) {
     return "저장된 그림을 확인하는 중이에요. 확인이 끝나면 백업할 수 있어요.";

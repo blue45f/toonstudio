@@ -18,7 +18,7 @@ function assertSameCut(stored: typeof studioWorkVrmCuts.$inferSelect, value: Stu
   if (stored.sceneSha256 !== value.sceneSha256 || stored.pageId !== value.pageId ||
       stored.compositeSha256 !== value.compositeSha256 ||
       canonicalJson(stored.bundledModels) !== canonicalJson(value.bundledModels) || canonicalJson(stored.attachments) !== canonicalJson(value.attachments)) {
-      throw new ConflictException("이 레이어에 이미 다른 컷이 저장됐습니다. 새 컷 레이어로 저장해 주세요.");
+      throw new ConflictException("이 레이어에 이미 다른 컷이 저장됐어요. 새 컷 레이어로 저장해 주세요.");
     }
 }
 
@@ -30,7 +30,7 @@ export async function assertWorkVrmCutCanStage(value: StudioWorkVrmCutSeal, desc
     .where(and(eq(creatorWorkAssets.workId, value.workId), eq(creatorWorkAssets.assetId, value.anchorId)));
   if (!current) return;
   if (!current.seal || canonicalJson(current.descriptor) !== canonicalJson(descriptor)) {
-    throw new ConflictException("이미 다른 레이어가 사용하고 있는 ID입니다.");
+    throw new ConflictException("이미 다른 레이어가 쓰고 있는 ID예요.");
   }
   assertSameCut(current.seal, value);
 }
@@ -42,7 +42,7 @@ export async function sealWorkVrmCut(tx: DrizzleStudioCrdtTransaction, value: St
     assertSameCut(stored, value);
     return;
   }
-  if (!newAnchor) throw new ConflictException("이전에 다른 이미지에 사용한 레이어 ID입니다.");
+  if (!newAnchor) throw new ConflictException("이전에 다른 이미지에 쓴 레이어 ID예요.");
   await tx.insert(studioWorkVrmCuts).values(value);
 }
 
@@ -62,11 +62,11 @@ export async function readSixPassWorkVrmCutActorHash(tx: DrizzleStudioCrdtTransa
 export function readWorkVrmCut(repository: StudioWorkAssetRepository, actor: string, workId: string, anchorId: string): Promise<WorkVrmCutReceipt> {
   return db.transaction(async tx => {
     const [manifest] = await repository.getManifestsInTransaction(tx, actor, workId, [anchorId]);
-    if (!manifest) throw new NotFoundException("작품에 저장한 VRM 컷을 찾을 수 없습니다.");
+    if (!manifest) throw new NotFoundException("작품에 저장한 VRM 컷을 찾을 수 없어요.");
     const [row] = await tx.select().from(studioWorkVrmCuts).where(whereCut(workId, anchorId));
-    if (!row) throw new NotFoundException("작품에 저장한 VRM 컷을 찾을 수 없습니다.");
+    if (!row) throw new NotFoundException("작품에 저장한 VRM 컷을 찾을 수 없어요.");
     if (manifest.elementType !== "image" || manifest.sha256 !== row.compositeSha256 ||
-      createHash("sha256").update(row.sceneText).digest("hex") !== row.sceneSha256) throw new Error("저장된 VRM 컷의 원본 정보가 다릅니다.");
+      createHash("sha256").update(row.sceneText).digest("hex") !== row.sceneSha256) throw new Error("저장된 VRM 컷의 원본 정보가 달라요.");
     return { version: 1, workId, anchorId, pageId: row.pageId, sceneSha256: row.sceneSha256, compositeSha256: row.compositeSha256,
       scene: JSON.parse(row.sceneText) as Record<string, unknown>, manifest, attachments: row.attachments, bundledModels: row.bundledModels };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });

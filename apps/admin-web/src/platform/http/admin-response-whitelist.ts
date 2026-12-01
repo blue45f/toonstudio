@@ -300,7 +300,7 @@ export function stringifyWhitelistedAdminPayload(
   const serialized = JSON.stringify(projected.data, null, 2);
   const audit = assertSafeAdminDiagnosticOutput(serialized);
   if (!audit.ok) {
-    throw new Error(`관리자 응답 화이트리스트 안전성 검증에 실패했습니다(${audit.violations.join(", ")}).`);
+    throw new Error(`관리자 응답 화이트리스트 안전성 검증에 실패했어요(${audit.violations.join(", ")}).`);
   }
   return serialized;
 }

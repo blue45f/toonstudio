@@ -314,8 +314,8 @@ export function StudioScaleAnd3dFitConsole({
                 <>
                   <h3 className="ts-scale-fit__card-title">1인 작가 AI 멀티 어시스턴트 도크</h3>
                   <p className="ts-scale-fit__meta">
-                    결재·배정 UI를 0%로 숨기고 캔버스 {scaleConfig.canvasViewportTargetPct}%와
-                    AI 밑색·3D 배경·식자 어시스턴트를 전면에 배치했습니다.
+                    결재·배정 화면을 모두 숨기고 캔버스 {scaleConfig.canvasViewportTargetPct}%와
+                    AI 밑색, 3D 배경, 식자 어시스턴트를 앞에 배치했어요.
                   </p>
                 </>
               ) : null}

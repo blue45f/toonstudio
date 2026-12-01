@@ -275,20 +275,20 @@ export function evaluateErgonomicBurnoutCoach(input: ErgonomicCoachInput): Ergon
 
   const suggestLeftHandSwitch = !input.leftHandShortcutActive && (stiffness >= 45 || continuousMinutes >= 45);
   const leftHandShortcutGuideKo = input.leftHandShortcutActive
-    ? "왼손 단축키·다이얼 분담이 활성화되어 오른손 필압 부담을 줄이고 있습니다."
+    ? "왼손 단축키·다이얼 분담이 활성화되어 오른손 필압 부담을 줄이고 있어요."
     : "실행 취소(Z)·브러시 크기([ / ])·화면 회전(R)을 왼손 단축키·한손 패드로 옮겨 오른손 반복 클릭을 분산하세요.";
 
   const deadlineNote =
     deadlineHours !== undefined && deadlineHours <= 12
-      ? ` 마감 ${deadlineHours}시간 전이지만 90초 회복이 후반 선화 떨림을 막아 전체 속도를 지켜줍니다.`
+      ? ` 마감 ${deadlineHours}시간 전이지만 90초 회복이 후반 선화 떨림을 막아 전체 속도를 지켜줘요.`
       : "";
 
   const coachMessageKo =
     riskLevel === "break-now"
-      ? `연속 ${continuousMinutes}분 작화 · 필압 경직도 ${stiffness}/100입니다. 지금 90초 스트레칭을 완료하고 이어서 작업하세요.${deadlineNote}`
+      ? `연속 ${continuousMinutes}분 작화 · 필압 경직도 ${stiffness}/100이에요. 지금 90초 스트레칭을 완료하고 이어서 작업하세요.${deadlineNote}`
       : riskLevel === "caution"
-        ? `연속 ${continuousMinutes}분 경과 · 손목 피로가 쌓이는 구간입니다. 다음 컷 마무리 후 90초 스트레칭과 왼손 단축키 분담을 권장합니다.${deadlineNote}`
-        : `현재 연속 ${continuousMinutes}분 · 필압 경직도 ${stiffness}/100으로 안정적인 페이스입니다. 45분마다 짧은 이완을 유지하세요.`;
+        ? `연속 ${continuousMinutes}분 경과 · 손목 피로가 쌓이는 구간이에요. 다음 컷 마무리 후 90초 스트레칭과 왼손 단축키 분담을 권장해요.${deadlineNote}`
+        : `현재 연속 ${continuousMinutes}분 · 필압 경직도 ${stiffness}/100으로 안정적인 페이스예요. 45분마다 짧은 이완을 유지하세요.`;
 
   return {
     riskLevel,

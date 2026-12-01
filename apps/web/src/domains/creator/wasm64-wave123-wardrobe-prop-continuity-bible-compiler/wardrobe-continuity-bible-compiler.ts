@@ -361,7 +361,7 @@ export function auditEpisodeWardrobeContinuity(
         outfitId: "unregistered",
         expectedSummaryKo: "화차 옷장 바이블에 등록된 캐릭터",
         observedSummaryKo: `미등록 캐릭터 '${obs.characterId}' 관측`,
-        messageKo: `${obs.cutId} 컷의 캐릭터 '${obs.characterId}'가 화차 옷장 바이블에 등록되어 있지 않습니다.`,
+        messageKo: `${obs.cutId} 컷의 캐릭터 '${obs.characterId}'가 화차 옷장 바이블에 등록되어 있지 않아요.`,
         remediationKo: `바이블에 '${obs.characterId}' 캐릭터의 기본 착장 프리셋을 추가한 뒤 다시 검수하세요.`,
       });
       cutRows.push({
@@ -420,7 +420,7 @@ export function auditEpisodeWardrobeContinuity(
               outfitId: runtime.activeOutfitId,
               expectedSummaryKo: `등록된 착장 ID 중 하나(${Array.from(charOutfits.keys()).join(", ")})`,
               observedSummaryKo: `미등록 착장 '${event.nextOutfitId}'으로 변경 요청`,
-              messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 의상 교체 대상 '${event.nextOutfitId}'을 바이블에서 찾지 못했습니다.`,
+              messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 의상 교체 대상 '${event.nextOutfitId}'을 바이블에서 찾지 못했어요.`,
               remediationKo: `바이블에 '${event.nextOutfitId}' 착장을 등록하거나 기존 착장 ID로 수정하세요.`,
             });
           }
@@ -459,7 +459,7 @@ export function auditEpisodeWardrobeContinuity(
           slotId: observedSlot.slotId,
           expectedSummaryKo: `'${activeOutfit.outfitLabelKo}'에 정의된 슬롯`,
           observedSummaryKo: `미등록 슬롯 '${observedSlot.slotId}' 관측`,
-          messageKo: `${obs.cutId} 컷에서 '${activeOutfit.outfitLabelKo}' 바이블에 없는 슬롯 '${observedSlot.slotId}'이 전달되었습니다.`,
+          messageKo: `${obs.cutId} 컷에서 '${activeOutfit.outfitLabelKo}' 바이블에 없는 슬롯 '${observedSlot.slotId}'이 전달됐어요.`,
           remediationKo: "소품이 의도된 추가 품목이라면 착장 바이블 슬롯 목록에 등록하세요.",
         });
       }
@@ -522,7 +522,7 @@ export function auditEpisodeWardrobeContinuity(
           originCutId: acquiredOrigin?.originCutId,
           expectedSummaryKo: `${slot.labelKo} 착용 유지`,
           observedSummaryKo: "이탈 이벤트 없이 미표시(누락)",
-          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'이 이탈(prop-dropped) 기록 없이 사라졌습니다.`,
+          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'이 이탈(prop-dropped) 기록 없이 사라졌어요.`,
           remediationKo: `이전 컷과 이어지게 '${slot.labelKo}'을 그려 넣거나, 의도된 분실·해제라면 prop-dropped 이벤트를 기록하세요.`,
         });
         cells.push(buildTimelineCell(cellBase, "missing-error", priorCausalDamages, ["missing-signature-prop"]));
@@ -562,7 +562,7 @@ export function auditEpisodeWardrobeContinuity(
               observedDamageSet.size === 0
                 ? "손상 없는 정상(intact) 상태로 복구됨"
                 : `${formatDamagesKo(observedDamages)}만 표기되고 ${missingText} 누락`,
-            messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'에 ${originRef}부터 누적된 ${missingText}이 의상 교체나 시간 경과 없이 갑자기 복구되었습니다.`,
+            messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}'에 ${originRef}부터 누적된 ${missingText}이 의상 교체나 시간 경과 없이 갑자기 복구됐어요.`,
             remediationKo: `'${slot.labelKo}'에 ${missingText} 묘사를 유지하거나, 장면 전환이라면 wardrobe-change 또는 scene-time-skip-reset 이벤트를 명시하세요.`,
           });
         }
@@ -585,7 +585,7 @@ export function auditEpisodeWardrobeContinuity(
           severity: "blocker",
           expectedSummaryKo: `${HANDEDNESS_LABEL_KO[slot.handedness]} 착용`,
           observedSummaryKo: `${HANDEDNESS_LABEL_KO[observed.observedHandedness]} 착용으로 반전`,
-          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}' 착용 위치가 기준(${HANDEDNESS_LABEL_KO[slot.handedness]})에서 ${HANDEDNESS_LABEL_KO[observed.observedHandedness]}으로 뒤집혔습니다.`,
+          messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}' 착용 위치가 기준(${HANDEDNESS_LABEL_KO[slot.handedness]})에서 ${HANDEDNESS_LABEL_KO[observed.observedHandedness]}으로 뒤집혔어요.`,
           remediationKo: `좌우 반전(캔버스 플립) 실수를 점검하고 '${slot.labelKo}'을 ${HANDEDNESS_LABEL_KO[slot.handedness]} 위치로 바로잡으세요.`,
         });
       }
@@ -611,7 +611,7 @@ export function auditEpisodeWardrobeContinuity(
             allowedDeltaE: effectiveMaxDeltaE,
             expectedSummaryKo: `공식 배색 대비 OKLab ΔE ≤ ${effectiveMaxDeltaE.toFixed(3)}`,
             observedSummaryKo: `관측 색차 OKLab ΔE = ${oklabDeltaE.toFixed(3)}`,
-            messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}' 채색이 공식 옷장 배색에서 ΔE ${oklabDeltaE.toFixed(3)}(허용치 ${effectiveMaxDeltaE.toFixed(3)})만큼 벗어났습니다.`,
+            messageKo: `${obs.cutId} 컷에서 ${character.characterNameKo}의 '${slot.labelKo}' 채색이 공식 옷장 배색에서 ΔE ${oklabDeltaE.toFixed(3)}(허용치 ${effectiveMaxDeltaE.toFixed(3)})만큼 벗어났어요.`,
             remediationKo: `공식 바이블 스와치(${slot.canonicalOklchCss}) 기준으로 밑색을 다시 찍고, 장면 조명 보정 레이어만 별도 곱하기로 적용하세요.`,
           });
         }

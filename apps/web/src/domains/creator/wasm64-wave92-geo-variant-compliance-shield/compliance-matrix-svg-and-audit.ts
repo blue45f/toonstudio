@@ -199,7 +199,7 @@ export function renderComplianceCoverageMatrixSvg(
   const bodyTop = tableTop + tableHeaderH;
   if (panelCount === 0) {
     lines.push(
-      `  <text x="${fmtNum(padX + 14)}" y="${fmtNum(bodyTop + rowH * 0.62)}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="12" fill="#5A6B63">등록된 패널이 없습니다.</text>`,
+      `  <text x="${fmtNum(padX + 14)}" y="${fmtNum(bodyTop + rowH * 0.62)}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="12" fill="#5A6B63">등록된 패널이 없어요.</text>`,
     );
   } else {
     for (let pi = 0; pi < panelCount; pi += 1) {
@@ -363,7 +363,7 @@ export function summarizeGeoComplianceAuditKo(
   lines.push("## 권리 BOM(라이선스·권역·만료) 점검 결과");
   lines.push("");
   if (bomActionLines.length === 0) {
-    lines.push("- 검증된 모든 권역의 폰트·3D 소품·브러시·오디오 라이선스가 출고 기준을 충족했습니다.");
+    lines.push("- 검증된 모든 권역의 폰트·3D 소품·브러시·오디오 라이선스가 출고 기준을 충족했어요.");
   } else {
     for (let i = 0; i < bomActionLines.length; i += 1) {
       lines.push(bomActionLines[i]);
@@ -388,10 +388,10 @@ export function summarizeGeoComplianceAuditKo(
   lines.push("## 출고 전 바로 처리할 항목");
   lines.push("");
   if (complianceActionLines.length === 0 && bomActionLines.length === 0) {
-    lines.push("- 남은 차단 사유가 없습니다. 모든 대상 권역 패키지를 바로 출고할 수 있습니다.");
+    lines.push("- 남은 차단 사유가 없어요. 모든 대상 권역 패키지를 바로 출고할 수 있어요.");
   } else {
     if (complianceActionLines.length === 0) {
-      lines.push("- 심의 차단 항목은 모두 해소되었습니다. 위 권리 BOM 라이선스 항목만 교체하거나 갱신하세요.");
+      lines.push("- 심의 차단 항목은 모두 해소됐어요. 위 권리 BOM 라이선스 항목만 교체하거나 갱신하세요.");
     } else {
       for (let i = 0; i < complianceActionLines.length; i += 1) {
         lines.push(complianceActionLines[i]);

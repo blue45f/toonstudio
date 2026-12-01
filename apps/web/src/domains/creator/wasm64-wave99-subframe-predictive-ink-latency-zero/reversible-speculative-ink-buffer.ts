@@ -623,7 +623,7 @@ export function validateSpeculativeInkWgsl(wgslSource: string): SpeculativeInkWg
   const errors: string[] = [];
   const trimmed = wgslSource.trim();
   const lines = trimmed.length > 0 ? trimmed.split("\n") : [];
-  if (trimmed.length === 0) errors.push("WGSL 셰이더 본문이 비어 있습니다.");
+  if (trimmed.length === 0) errors.push("WGSL 셰이더 본문이 비어 있어요.");
 
   let braceBalance = 0;
   let parenBalance = 0;
@@ -633,12 +633,12 @@ export function validateSpeculativeInkWgsl(wgslSource: string): SpeculativeInkWg
     else if (ch === "}") braceBalance -= 1;
     else if (ch === "(") parenBalance += 1;
     else if (ch === ")") parenBalance -= 1;
-    if (braceBalance < 0) { errors.push("닫는 중괄호가 여는 중괄호보다 먼저 나타났습니다."); break; }
-    if (parenBalance < 0) { errors.push("닫는 소괄호가 여는 소괄호보다 먼저 나타났습니다."); break; }
+    if (braceBalance < 0) { errors.push("닫는 중괄호가 여는 중괄호보다 먼저 나타났어요."); break; }
+    if (parenBalance < 0) { errors.push("닫는 소괄호가 여는 소괄호보다 먼저 나타났어요."); break; }
   }
-  if (braceBalance !== 0) errors.push(`중괄호 짝이 맞지 않습니다(잔여 깊이: ${braceBalance}).`);
-  if (parenBalance !== 0) errors.push(`소괄호 짝이 맞지 않습니다(잔여 깊이: ${parenBalance}).`);
-  if (/\b(?:NaN|Infinity|undefined)\b/.test(wgslSource)) errors.push("유효하지 않은 수치 또는 undefined 토큰이 포함되었습니다.");
+  if (braceBalance !== 0) errors.push(`중괄호 짝이 맞지 않아요(잔여 깊이: ${braceBalance}).`);
+  if (parenBalance !== 0) errors.push(`소괄호 짝이 맞지 않아요(잔여 깊이: ${parenBalance}).`);
+  if (/\b(?:NaN|Infinity|undefined)\b/.test(wgslSource)) errors.push("유효하지 않은 수치 또는 undefined 토큰이 포함됐어요.");
 
   const entryPoints: string[] = [];
   const entryRegex = /@compute\s+@workgroup_size\([^)]+\)\s+fn\s+([A-Za-z_][A-Za-z0-9_]*)/g;
@@ -647,17 +647,17 @@ export function validateSpeculativeInkWgsl(wgslSource: string): SpeculativeInkWg
     if (match[1]) entryPoints.push(match[1]);
     match = entryRegex.exec(wgslSource);
   }
-  if (entryPoints.length === 0) errors.push("@compute @workgroup_size 진입점이 누락되었습니다.");
+  if (entryPoints.length === 0) errors.push("@compute @workgroup_size 진입점이 누락됐어요.");
 
   const bindingMatches = wgslSource.match(/@group\(\d+\)\s+@binding\(\d+\)/g);
   const bindingCount = bindingMatches ? bindingMatches.length : 0;
-  if (bindingCount < 3) errors.push("3개 이상의 @binding 선언이 필요합니다.");
+  if (bindingCount < 3) errors.push("3개 이상의 @binding 선언이 필요해요.");
 
   const hasConfidenceFade = /evaluateConfidenceAlpha/.test(wgslSource) && /smoothstep\(/.test(wgslSource);
-  if (!hasConfidenceFade) errors.push("신뢰도 비례 알파 페이드 연산이 누락되었습니다.");
+  if (!hasConfidenceFade) errors.push("신뢰도 비례 알파 페이드 연산이 누락됐어요.");
 
   const hasReducedMotionGuard = /reducedMotionFlag/.test(wgslSource);
-  if (!hasReducedMotionGuard) errors.push("reducedMotionFlag 조기 탈출 가드가 누락되었습니다.");
+  if (!hasReducedMotionGuard) errors.push("reducedMotionFlag 조기 탈출 가드가 누락됐어요.");
 
   return {
     valid: errors.length === 0, errors, entryPoints, bindingCount,

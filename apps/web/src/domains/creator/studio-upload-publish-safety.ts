@@ -64,13 +64,13 @@ export class StudioUploadPublishSafetyError extends Error {
 
 export class StudioUploadPublishScopeInvalidatedError extends Error {
   constructor() {
-    super("업로드 게시 범위가 변경되었습니다.");
+    super("업로드 게시 범위가 바뀌었어요.");
     this.name = "StudioUploadPublishScopeInvalidatedError";
   }
 }
 
 export class StudioUploadSharedAccessChangedError extends Error {
-  constructor(message = "공동 문서 권한 또는 버전이 변경되었습니다. 다시 불러와 주세요.") {
+  constructor(message = "공동 문서 권한이나 버전이 바뀌었어요. 다시 불러와 주세요.") {
     super(message);
     this.name = "StudioUploadSharedAccessChangedError";
   }
@@ -148,7 +148,7 @@ export function validateStudioUploadHydratedSharedDocument(
     work.revision > MAX_REVISION
   ) {
     throw new StudioUploadPublishSafetyError(
-      "작품의 저장 버전을 확인하지 못했습니다. 다시 불러와 주세요."
+      "작품의 저장 버전을 확인하지 못했어요. 다시 불러와 주세요."
     );
   }
   resolveStudioUploadSharedCrdtSaveFence(work);
@@ -162,7 +162,7 @@ export function validateStudioUploadHydratedSharedDocument(
     work.capabilities.view !== true ||
     work.capabilities.edit !== (expectedAccess === "edit")
   ) {
-    throw new StudioUploadPublishSafetyError("공동 문서 역할과 편집 권한이 일치하지 않습니다.");
+    throw new StudioUploadPublishSafetyError("공동 문서 역할과 편집 권한이 맞지 않아요.");
   }
   return work.revision;
 }
@@ -199,7 +199,7 @@ export function resolveStudioUploadSharedCrdtSaveFence(
     BigInt(sequence) > POSTGRES_BIGINT_MAX
   ) {
     throw new StudioUploadPublishSafetyError(
-      "공동 문서 CRDT 저장 순번을 확인하지 못했습니다."
+      "공동 문서 CRDT 저장 순번을 확인하지 못했어요."
     );
   }
   return sequence;
@@ -255,7 +255,7 @@ export function advanceStudioUploadSharedMetaAfterSave<
     saved.revision !== expected.revision + 1 ||
     !Number.isFinite(timestamp)
   ) {
-    throw new StudioUploadPublishSafetyError("공동 문서 저장 메타를 안전하게 갱신하지 못했습니다.");
+    throw new StudioUploadPublishSafetyError("공동 문서 저장 정보를 안전하게 갱신하지 못했어요.");
   }
   return { ...expected, revision: saved.revision, updatedAt: new Date(timestamp).toISOString() };
 }
@@ -281,10 +281,10 @@ export function studioUploadJsonByteLength(value: unknown): number {
   try {
     serialized = JSON.stringify(value);
   } catch {
-    throw new StudioUploadPublishSafetyError("저장 데이터를 JSON으로 직렬화하지 못했습니다.");
+    throw new StudioUploadPublishSafetyError("저장 데이터를 JSON으로 변환하지 못했어요.");
   }
   if (serialized === undefined) {
-    throw new StudioUploadPublishSafetyError("저장할 JSON 데이터가 올바르지 않습니다.");
+    throw new StudioUploadPublishSafetyError("저장할 JSON 데이터가 올바르지 않아요.");
   }
   return new TextEncoder().encode(serialized).byteLength;
 }
@@ -294,12 +294,12 @@ export function assertStudioUploadJsonPayloadSize(
   maximumBytes = STUDIO_UPLOAD_MAX_JSON_BYTES
 ): number {
   if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1) {
-    throw new StudioUploadPublishSafetyError("저장 데이터 용량 제한이 올바르지 않습니다.");
+    throw new StudioUploadPublishSafetyError("저장 데이터 용량 제한 값이 올바르지 않아요.");
   }
   const bytes = studioUploadJsonByteLength(value);
   if (bytes > maximumBytes) {
     throw new StudioUploadPublishSafetyError(
-      "저장 데이터가 안전 한도 15MB를 초과합니다. 이미지를 더 작게 줄이거나 여러 작품·에피소드로 나눠 주세요."
+      "저장 데이터가 안전 한도인 15MB를 넘었어요. 이미지를 더 작게 줄이거나 여러 작품·에피소드로 나눠 주세요."
     );
   }
   return bytes;
@@ -337,7 +337,7 @@ export function validateStudioUploadSavedWork(
     work.author.id !== scope.authUserId ||
     (scope.workId !== null && work.id !== scope.workId)
   ) {
-    throw new StudioUploadPublishSafetyError("현재 게시 범위와 다른 작품 응답을 받았습니다.");
+    throw new StudioUploadPublishSafetyError("지금 게시 범위와 다른 작품의 응답을 받았어요.");
   }
   if (scope.workId !== null) {
     if (

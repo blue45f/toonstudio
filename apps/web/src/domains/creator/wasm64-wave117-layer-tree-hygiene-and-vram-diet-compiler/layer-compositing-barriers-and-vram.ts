@@ -106,7 +106,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "locked-layer",
-      mathematicalReasonKo: `잠금(locked) 레이어 '${node.normalizedName}'는 작가 보호 지정을 유지하기 위해 병합과 정리를 모두 차단했습니다.`,
+      mathematicalReasonKo: `잠금(locked) 레이어 '${node.normalizedName}'는 작가 보호 지정을 유지하기 위해 병합과 정리를 모두 차단했어요.`,
     });
   }
 
@@ -115,7 +115,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "non-destructive-kind",
-      mathematicalReasonKo: `비파괴 종류('${node.kind}') 레이어 '${node.normalizedName}'는 편집 가능 구조를 보존하기 위해 래스터 병합을 금지했습니다.`,
+      mathematicalReasonKo: `비파괴 종류('${node.kind}') 레이어 '${node.normalizedName}'는 편집 가능 구조를 보존하기 위해 래스터 병합을 금지했어요.`,
     });
   }
 
@@ -124,7 +124,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: node.clipBaseLayerId,
       reasonCode: "clipped-layer",
-      mathematicalReasonKo: `클리핑 마스크 종속 레이어 '${node.normalizedName}'는 베이스 알파 매트 결합 경계를 유지해야 하므로 병합을 차단했습니다.`,
+      mathematicalReasonKo: `클리핑 마스크 종속 레이어 '${node.normalizedName}'는 베이스 알파 매트 결합 경계를 유지해야 하므로 병합을 차단했어요.`,
     });
   }
 
@@ -133,7 +133,7 @@ export function evaluateIntrinsicBarriers(
       layerId: node.id,
       adjacentLayerId: null,
       reasonCode: "clip-chain-base",
-      mathematicalReasonKo: `클리핑 체인 베이스 레이어 '${node.normalizedName}'는 상위 클리핑 레이어들의 알파 매트 기준이므로 병합과 삭제를 차단했습니다.`,
+      mathematicalReasonKo: `클리핑 체인 베이스 레이어 '${node.normalizedName}'는 상위 클리핑 레이어들의 알파 매트 기준이므로 병합과 삭제를 차단했어요.`,
     });
   }
 
@@ -143,7 +143,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "non-normal-blend-mode",
-        mathematicalReasonKo: `블렌드 모드 '${node.blendMode}'는 배경색(backdrop)에 비선형·비결합 의존하므로 Porter-Duff 선행 병합 시 픽셀 결과가 달라져 차단했습니다.`,
+        mathematicalReasonKo: `블렌드 모드 '${node.blendMode}'는 배경색(backdrop)에 비선형·비결합 의존하므로 Porter-Duff 선행 병합 시 픽셀 결과가 달라져 차단했어요.`,
       });
     }
     if (node.opacity < 1) {
@@ -151,7 +151,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "partial-opacity",
-        mathematicalReasonKo: `부분 불투명도(opacity=${node.opacity})가 적용되어 선행 병합 시 8비트 양자화 오차와 편집용 불투명도 의미가 변형되므로 차단했습니다.`,
+        mathematicalReasonKo: `부분 불투명도(opacity=${node.opacity})가 적용되어 선행 병합 시 8비트 양자화 오차와 편집용 불투명도 의미가 변형되므로 차단했어요.`,
       });
     }
     if (!node.visible && node.nonEmptyTileCount > 0) {
@@ -159,7 +159,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "hidden-nonempty-layer",
-        mathematicalReasonKo: `숨겨진 비공백 레이어 '${node.normalizedName}'(활성 타일 ${node.nonEmptyTileCount}개)는 원화 손실과 Z-순서 역전을 막기 위해 병합·삭제를 차단했습니다.`,
+        mathematicalReasonKo: `숨겨진 비공백 레이어 '${node.normalizedName}'(활성 타일 ${node.nonEmptyTileCount}개)는 원화 손실과 Z-순서 역전을 막기 위해 병합·삭제를 차단했어요.`,
       });
     }
     if (protectAlphaMaskedLayers && node.hasAlphaMask) {
@@ -167,7 +167,7 @@ export function evaluateIntrinsicBarriers(
         layerId: node.id,
         adjacentLayerId: null,
         reasonCode: "editable-alpha-mask",
-        mathematicalReasonKo: `편집 가능한 알파 마스크 보유 레이어 '${node.normalizedName}'는 마스크 분리 편집을 유지하기 위해 병합을 차단했습니다.`,
+        mathematicalReasonKo: `편집 가능한 알파 마스크 보유 레이어 '${node.normalizedName}'는 마스크 분리 편집을 유지하기 위해 병합을 차단했어요.`,
       });
     }
   }
@@ -195,7 +195,7 @@ export function evaluatePairwiseBoundary(
       layerId: above.id,
       adjacentLayerId: below.id,
       reasonCode: "different-parent",
-      mathematicalReasonKo: `서로 다른 폴더 경계('${below.parentId ?? "root"}' vs '${above.parentId ?? "root"}')를 넘어 병합할 수 없습니다.`,
+      mathematicalReasonKo: `서로 다른 폴더 경계('${below.parentId ?? "root"}' vs '${above.parentId ?? "root"}')를 넘어 병합할 수 없어요.`,
     };
   }
   if (below.kind !== "raster" || above.kind !== "raster") return null;
@@ -205,7 +205,7 @@ export function evaluatePairwiseBoundary(
       layerId: above.id,
       adjacentLayerId: below.id,
       reasonCode: "non-normal-blend-mode",
-      mathematicalReasonKo: `인접 블렌드 쌍(${below.blendMode} + ${above.blendMode})은 W3C 합성 대수상 결합법칙이 성립하지 않아 선행 병합을 차단했습니다.`,
+      mathematicalReasonKo: `인접 블렌드 쌍(${below.blendMode} + ${above.blendMode})은 W3C 합성 대수상 결합법칙이 성립하지 않아 선행 병합을 차단했어요.`,
     };
   }
   if (below.opacity < 1 || above.opacity < 1) {
@@ -213,7 +213,7 @@ export function evaluatePairwiseBoundary(
       layerId: above.id,
       adjacentLayerId: below.id,
       reasonCode: "partial-opacity",
-      mathematicalReasonKo: `인접 레이어 불투명도(${below.opacity}, ${above.opacity}) 중 1.0 미만이 포함되어 Porter-Duff 등가 병합을 차단했습니다.`,
+      mathematicalReasonKo: `인접 레이어 불투명도(${below.opacity}, ${above.opacity}) 중 1.0 미만이 포함되어 Porter-Duff 등가 병합을 차단했어요.`,
     };
   }
   if (below.inferredRole !== above.inferredRole) {
@@ -221,7 +221,7 @@ export function evaluatePairwiseBoundary(
       layerId: above.id,
       adjacentLayerId: below.id,
       reasonCode: "different-role",
-      mathematicalReasonKo: `서로 다른 스튜디오 공정 역할('${below.inferredRole}' vs '${above.inferredRole}') 레이어는 분업 편집 경계를 유지하기 위해 병합을 차단했습니다.`,
+      mathematicalReasonKo: `서로 다른 스튜디오 공정 역할('${below.inferredRole}' vs '${above.inferredRole}') 레이어는 분업 편집 경계를 유지하기 위해 병합을 차단했어요.`,
     };
   }
   if (below.tileSizePx !== above.tileSizePx || below.bytesPerPixel !== above.bytesPerPixel) {
@@ -229,7 +229,7 @@ export function evaluatePairwiseBoundary(
       layerId: above.id,
       adjacentLayerId: below.id,
       reasonCode: "mismatched-pixel-format",
-      mathematicalReasonKo: `타일 규격 또는 픽셀 정밀도 불일치(${below.tileSizePx}px/${below.bytesPerPixel}Bpp vs ${above.tileSizePx}px/${above.bytesPerPixel}Bpp)로 손실 없는 병합을 차단했습니다.`,
+      mathematicalReasonKo: `타일 규격 또는 픽셀 정밀도 불일치(${below.tileSizePx}px/${below.bytesPerPixel}Bpp vs ${above.tileSizePx}px/${above.bytesPerPixel}Bpp)로 손실 없는 병합을 차단했어요.`,
     };
   }
   return null;

@@ -5,33 +5,33 @@ import type {
 
 export const MAX_SPATIAL_JSON_CHARS = 1048576;
 function record(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("설정 객체가 필요합니다.");
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("설정 객체가 필요해요.");
   return value as Record<string, unknown>;
 }
 function member<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === "string" && values.some(item => item === value);
 }
 function choice<T extends string>(values: readonly T[], value: unknown): T {
-  if (!member(values, value)) throw new TypeError("지원하지 않는 설정 값입니다.");
+  if (!member(values, value)) throw new TypeError("지원하지 않는 설정 값이에요.");
   return value;
 }
 function number(source: Record<string, unknown>, key: string, min: number, max: number): number {
   const value = source[key];
-  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new RangeError("설정 수치가 유한 지원 범위를 벗어났습니다.");
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new RangeError("설정 수치가 유한 지원 범위를 벗어났어요.");
   return value;
 }
 function flag(source: Record<string, unknown>, key: string): boolean {
   const value = source[key];
-  if (typeof value !== "boolean") throw new TypeError("설정 플래그는 boolean이어야 합니다.");
+  if (typeof value !== "boolean") throw new TypeError("설정 플래그는 boolean이어야 해요.");
   return value;
 }
 export function validateSpatialDeviceIds(value: unknown, allowed: readonly SpatialDeviceId[]): readonly SpatialDeviceId[] {
-  if (!Array.isArray(value) || value.length > allowed.length) throw new RangeError("지원 기기 수를 초과했습니다.");
+  if (!Array.isArray(value) || value.length > allowed.length) throw new RangeError("지원 기기 수를 초과했어요.");
   const entries: readonly unknown[] = value;
   const result: SpatialDeviceId[] = [];
   const seen = new Set<SpatialDeviceId>();
   for (const id of entries) {
-    if (!member(allowed, id) || seen.has(id)) throw new TypeError("미지원 기기 또는 중복 기기 ID입니다.");
+    if (!member(allowed, id) || seen.has(id)) throw new TypeError("지원하지 않거나 중복된 기기 ID예요.");
     seen.add(id); result.push(id);
   }
   return result;
@@ -48,7 +48,7 @@ export function validateSpatialSnapshot(value: unknown, allowed: readonly Spatia
   const hud = record(cfg.arHudOptions);
   const maxFrames = number(state, "timelineMaxFrames", 1, 3600);
   const maxHistory = number(state, "historyMaxIndex", 1, 200);
-  if (!Number.isInteger(maxFrames) || !Number.isInteger(maxHistory)) throw new RangeError("프레임·히스토리 상한은 정수여야 합니다.");
+  if (!Number.isInteger(maxFrames) || !Number.isInteger(maxHistory)) throw new RangeError("프레임·히스토리 상한은 정수여야 해요.");
   return {
     activeDeviceIds: validateSpatialDeviceIds(cfg.activeDeviceIds, allowed), syncTransportMode: validateSpatialTransport(cfg.syncTransportMode),
     availableLinkBandwidthMbps: number(cfg, "availableLinkBandwidthMbps", 5, 2000),
@@ -88,11 +88,11 @@ export function normalizeWearableState(state: WearableStudioControlState): Weara
 export function assertWearableAction(input: WearableDialActionInput): void {
   choice(["brush-size", "canvas-zoom", "timeline-scrub", "undo-redo"] as const, input.mode);
   choice(["crown-rotate", "ring-pinch-twist", "double-tap", "crown-press"] as const, input.gesture);
-  if (input.precisionModifier !== undefined && typeof input.precisionModifier !== "boolean") throw new TypeError("정밀 모드 플래그가 유효하지 않습니다.");
+  if (input.precisionModifier !== undefined && typeof input.precisionModifier !== "boolean") throw new TypeError("정밀 모드 플래그가 유효하지 않아요.");
 }
 export function assertHudEnums(options: ArGlassesHudOptions): void {
   if (options.presetId !== undefined) choice(["perspective-grid-minimal", "pose-silhouette-whisper", "deadline-focus-only"] as const, options.presetId);
   if (options.perspectiveGridType !== undefined) choice(["none", "1-point", "2-point", "3-point"] as const, options.perspectiveGridType);
   if (options.peripheralCorner !== undefined) choice(["top-right", "top-left", "bottom-right"] as const, options.peripheralCorner);
-  if (options.showDeadlineTimer !== undefined && typeof options.showDeadlineTimer !== "boolean") throw new TypeError("HUD 타이머 플래그가 유효하지 않습니다.");
+  if (options.showDeadlineTimer !== undefined && typeof options.showDeadlineTimer !== "boolean") throw new TypeError("HUD 타이머 플래그가 유효하지 않아요.");
 }

@@ -373,7 +373,7 @@ export function formatDigestHex(checksum32: number): string {
 
 export function encodeUleb128(value: number, out: number[]): void {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RangeError(`ULEB128 값은 0 이상의 안전한 정수여야 합니다: ${value}`);
+    throw new RangeError(`ULEB128 값은 0 이상의 안전한 정수여야 해요: ${value}`);
   }
   let v = value;
   do {
@@ -389,22 +389,22 @@ export function decodeUleb128(bytes: Uint8Array, offset: number): { readonly val
   let multiplier = 1;
   let pos = offset;
   for (let count = 0; count < 8; count += 1) {
-    if (pos >= bytes.length) throw new RangeError("ULEB128 바이트 스트림이 조기 종료되었습니다.");
+    if (pos >= bytes.length) throw new RangeError("ULEB128 바이트 스트림이 조기 종료됐어요.");
     const byte = bytes[pos] ?? 0;
     pos += 1;
     result += (byte & 0x7f) * multiplier;
     if ((byte & 0x80) === 0) {
-      if (!Number.isSafeInteger(result)) throw new RangeError("ULEB128 안전 정수 범위를 초과했습니다.");
+      if (!Number.isSafeInteger(result)) throw new RangeError("ULEB128 안전 정수 범위를 초과했어요.");
       return { value: result, nextOffset: pos };
     }
     multiplier *= 128;
   }
-  throw new RangeError("ULEB128 인코딩 길이가 8바이트 상한을 초과했습니다.");
+  throw new RangeError("ULEB128 인코딩 길이가 8바이트 상한을 초과했어요.");
 }
 
 export function encodeSleb128(value: number, out: number[]): void {
   if (!Number.isSafeInteger(value)) {
-    throw new RangeError(`SLEB128 값은 안전한 정수여야 합니다: ${value}`);
+    throw new RangeError(`SLEB128 값은 안전한 정수여야 해요: ${value}`);
   }
   encodeUleb128(value >= 0 ? value * 2 : -value * 2 - 1, out);
 }
@@ -417,7 +417,7 @@ export function decodeSleb128(bytes: Uint8Array, offset: number): { readonly val
 /** RGBA 타일 두 상태의 채널 평면화 XOR 델타를 RLE + LEB128로 무손실 압축한다. */
 export function compressXorTileDeltaRleLeb128(beforeRgba: Uint8Array, afterRgba: Uint8Array): Uint8Array {
   if (beforeRgba.length !== afterRgba.length || beforeRgba.length % 4 !== 0) {
-    throw new RangeError("XOR 타일 델타 압축 대상 RGBA 버퍼 길이가 일치하지 않거나 4의 배수가 아닙니다.");
+    throw new RangeError("XOR 타일 델타 압축 대상 RGBA 버퍼 길이가 일치하지 않거나 4의 배수가 아니에요.");
   }
   const pixelCount = beforeRgba.length / 4;
   const planarXor = new Uint8Array(beforeRgba.length);
@@ -466,7 +466,7 @@ export function compressXorTileDeltaRleLeb128(beforeRgba: Uint8Array, afterRgba:
 /** RLE + LEB128 압축 평면 XOR 델타를 원본 RGBA 순서의 XOR 바이트 배열로 무손실 복원한다. */
 export function decompressXorTileDeltaRleLeb128(encoded: Uint8Array, expectedByteLength: number): Uint8Array {
   if (expectedByteLength % 4 !== 0 || expectedByteLength < 0) {
-    throw new RangeError("복원 대상 RGBA 바이트 길이는 0 이상의 4배수여야 합니다.");
+    throw new RangeError("복원 대상 RGBA 바이트 길이는 0 이상의 4배수여야 해요.");
   }
   const planarXor = new Uint8Array(expectedByteLength);
   let srcOffset = 0;
@@ -477,26 +477,26 @@ export function decompressXorTileDeltaRleLeb128(encoded: Uint8Array, expectedByt
     const tag = header % 4;
     const count = Math.floor(header / 4) + 1;
     if (dstOffset + count > expectedByteLength) {
-      throw new RangeError("RLE+LEB128 델타 복원 길이가 타일 크기를 초과했습니다.");
+      throw new RangeError("RLE+LEB128 델타 복원 길이가 타일 크기를 초과했어요.");
     }
     if (tag === RLE_TAG_ZERO) {
       dstOffset += count;
     } else if (tag === RLE_TAG_REPEAT) {
-      if (srcOffset >= encoded.length) throw new RangeError("REPEAT 토큰의 바이트 값이 누락되었습니다.");
+      if (srcOffset >= encoded.length) throw new RangeError("REPEAT 토큰의 바이트 값이 누락됐어요.");
       planarXor.fill(encoded[srcOffset] ?? 0, dstOffset, dstOffset + count);
       srcOffset += 1;
       dstOffset += count;
     } else if (tag === RLE_TAG_LITERAL) {
-      if (srcOffset + count > encoded.length) throw new RangeError("LITERAL 토큰 길이가 버퍼를 초과했습니다.");
+      if (srcOffset + count > encoded.length) throw new RangeError("LITERAL 토큰 길이가 버퍼를 초과했어요.");
       planarXor.set(encoded.subarray(srcOffset, srcOffset + count), dstOffset);
       srcOffset += count;
       dstOffset += count;
     } else {
-      throw new RangeError(`알 수 없는 RLE 태그입니다: ${tag}`);
+      throw new RangeError(`알 수 없는 RLE 태그예요: ${tag}`);
     }
   }
   if (dstOffset !== expectedByteLength) {
-    throw new RangeError(`복원 바이트 길이가 일치하지 않습니다: ${dstOffset} !== ${expectedByteLength}`);
+    throw new RangeError(`복원 바이트 길이가 일치하지 않아요: ${dstOffset} !== ${expectedByteLength}`);
   }
 
   const pixelCount = expectedByteLength / 4;
@@ -542,7 +542,7 @@ function writeStringLeb128(text: string, out: number[]): void {
 
 function readStringLeb128(bytes: Uint8Array, offset: number): { readonly text: string; readonly nextOffset: number } {
   const { value: len, nextOffset } = decodeUleb128(bytes, offset);
-  if (nextOffset + len > bytes.length) throw new RangeError("문자열 길이가 바이너리 프레임 범위를 초과했습니다.");
+  if (nextOffset + len > bytes.length) throw new RangeError("문자열 길이가 바이너리 프레임 범위를 초과했어요.");
   return { text: TEXT_DECODER.decode(bytes.subarray(nextOffset, nextOffset + len)), nextOffset: nextOffset + len };
 }
 
@@ -627,11 +627,11 @@ export function encodeKmDeltaBinaryFrame(input: {
 
 export function decodeKmDeltaBinaryFrame(bytes: Uint8Array): DecodedKmDeltaFrame {
   if (bytes.length < 32) {
-    throw new RangeError("KM 델타 바이너리 프레임 크기가 최소 헤더 길이보다 작습니다.");
+    throw new RangeError("KM 델타 바이너리 프레임 크기가 최소 헤더 길이보다 작아요.");
   }
   for (let i = 0; i < 4; i += 1) {
     if (bytes[i] !== COLLAB_KM_DELTA_FRAME_MAGIC[i]) {
-      throw new RangeError("유효하지 않은 TSKM 바이너리 프레임 매직 헤더입니다.");
+      throw new RangeError("유효하지 않은 TSKM 바이너리 프레임 매직 헤더예요.");
     }
   }
   const bodySlice = bytes.subarray(0, bytes.length - 4);
@@ -640,11 +640,11 @@ export function decodeKmDeltaBinaryFrame(bytes: Uint8Array): DecodedKmDeltaFrame
     false,
   );
   if (expectedChecksum !== computeFnv1a32(bodySlice)) {
-    throw new RangeError("TSKM 바이너리 프레임 체크섬이 손상되었습니다.");
+    throw new RangeError("TSKM 바이너리 프레임 체크섬이 손상됐어요.");
   }
   const version = bodySlice[4] ?? 0;
   if (version !== COLLAB_KM_DELTA_PROTOCOL_VERSION) {
-    throw new RangeError(`지원하지 않는 TSKM 프레임 버전입니다: ${version}`);
+    throw new RangeError(`지원하지 않는 TSKM 프레임 버전이에요: ${version}`);
   }
 
   let pos = 6;
@@ -660,7 +660,7 @@ export function decodeKmDeltaBinaryFrame(bytes: Uint8Array): DecodedKmDeltaFrame
   const afterCkRes = decodeUleb128(bodySlice, pos); pos = afterCkRes.nextOffset;
 
   if (pos + KM16_BAND_COUNT + 6 > bodySlice.length) {
-    throw new RangeError("16파장 KM 스펙트럼 필드가 잘렸습니다.");
+    throw new RangeError("16파장 KM 스펙트럼 필드가 잘렸어요.");
   }
   const pigmentSpectrum16 = bodySlice.slice(pos, pos + KM16_BAND_COUNT);
   pos += KM16_BAND_COUNT;
@@ -682,7 +682,7 @@ export function decodeKmDeltaBinaryFrame(bytes: Uint8Array): DecodedKmDeltaFrame
   for (let i = 0; i < pointCountRes.value; i += 1) {
     const dxRes = decodeSleb128(bodySlice, pos); pos = dxRes.nextOffset;
     const dyRes = decodeSleb128(bodySlice, pos); pos = dyRes.nextOffset;
-    if (pos >= bodySlice.length) throw new RangeError("스트로크 필압 바이트가 누락되었습니다.");
+    if (pos >= bodySlice.length) throw new RangeError("스트로크 필압 바이트가 누락됐어요.");
     accQx += dxRes.value;
     accQy += dyRes.value;
     points.push({ x: accQx / 4, y: accQy / 4, pressure: (bodySlice[pos] ?? 255) / 255 });
@@ -691,7 +691,7 @@ export function decodeKmDeltaBinaryFrame(bytes: Uint8Array): DecodedKmDeltaFrame
 
   const deltaLenRes = decodeUleb128(bodySlice, pos); pos = deltaLenRes.nextOffset;
   if (pos + deltaLenRes.value !== bodySlice.length) {
-    throw new RangeError("XOR+RLE+LEB128 페이로드 길이가 프레임 끝과 일치하지 않습니다.");
+    throw new RangeError("XOR+RLE+LEB128 페이로드 길이가 프레임 끝과 일치하지 않아요.");
   }
   const opId: DeterministicOpId = { lamport: lamportRes.value, peerId: peerRes.text, opSeq: seqRes.value };
 

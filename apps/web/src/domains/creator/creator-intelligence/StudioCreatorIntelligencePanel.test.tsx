@@ -101,7 +101,7 @@ describe("StudioCreatorIntelligencePanel free reference APIs", () => {
     const { container } = renderPanel();
     await waitFor(() => expect(creatorIntelligenceClient.status).toHaveBeenCalledTimes(1));
 
-    expect(screen.getByText("유료 AI 실행은 현재 비활성입니다.")).toBeTruthy();
+    expect(screen.getByText("유료 AI 실행은 현재 비활성이에요.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "번역" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Meshy" }) as HTMLButtonElement).disabled).toBe(true);
     expect((container.querySelector('input[type="file"][accept="image/png,image/jpeg,image/webp"]') as HTMLInputElement).disabled).toBe(true);

@@ -70,7 +70,7 @@ export function StudioAnimaticWorkspaceControls({ workspace, images, selectedSho
       </label>
       {progress !== null ? <><progress aria-label="스토리보드 작업 진행률" className="h-11 max-w-40" max={1} value={progress} /><button className={CONTROL} onClick={onCancel}>영상 내보내기 취소</button></> : null}
     </div>
-    <p className="text-xs text-fg-3">원고를 갱신하면 실제 그림으로 컷과 카메라 움직임을 재생합니다. 오디오·버전·검토 의견도 작업 ZIP에 함께 보관됩니다.</p>
+    <p className="text-xs text-fg-3">원고를 갱신하면 실제 그림으로 컷과 카메라 움직임을 재생해요. 오디오·버전·검토 의견도 작업 ZIP에 함께 보관돼요.</p>
     {segment ? <details className="rounded-xl border border-line p-3">
       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">선택한 컷 · {segment.label}</summary>
       <div className="flex flex-wrap gap-2">

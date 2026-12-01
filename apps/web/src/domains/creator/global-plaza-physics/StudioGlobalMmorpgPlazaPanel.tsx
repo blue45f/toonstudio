@@ -210,7 +210,7 @@ export function StudioGlobalMmorpgPlazaPanel({
       targetPoint: null,
       seatedObjectId: null,
       activeRoomId: roomId,
-      lastInteractionLog: `${room.nameKo}에 입장했습니다. 음성 채널이 자동 동기화되었습니다.`,
+      lastInteractionLog: `${room.nameKo}에 입장했어요. 음성 채널이 자동 동기화됐어요.`,
     };
     commitWorldAndVoice(teleported);
   };
@@ -250,7 +250,7 @@ export function StudioGlobalMmorpgPlazaPanel({
     }
     commitWorldAndVoice({
       ...next,
-      lastInteractionLog: `${freelancer.displayName} (${freelancer.countryNameKo})에게 이동해 1:1 단가 협의를 열었습니다.`,
+      lastInteractionLog: `${freelancer.displayName} (${freelancer.countryNameKo})에게 이동해 1:1 단가 협의를 열었어요.`,
     });
     setActiveTab("quest-handoff");
   };
@@ -332,7 +332,7 @@ export function StudioGlobalMmorpgPlazaPanel({
             </span>
           </div>
           <p className="text-xs text-fg-2">
-            물리 충돌·10종 스튜디오 오브젝트·방음 회의실 음성·6개국어 자동번역과 동남아·글로벌 프리랜서 즉시 매칭을 한 화면에서 운용합니다.
+            물리 충돌, 스튜디오 오브젝트 10종, 방음 회의실 음성, 6개 언어 자동 번역, 동남아·글로벌 프리랜서 매칭을 한 화면에서 다뤄요.
           </p>
         </div>
 

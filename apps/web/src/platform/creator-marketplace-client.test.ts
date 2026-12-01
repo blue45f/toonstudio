@@ -376,7 +376,7 @@ describe("creator marketplace client", () => {
 
     apiDelete.mockRejectedValue(new Error("private upstream"));
     await expect(deleteCreatorMarketplaceResource("id/with/slash"))
-      .rejects.toThrow("공유 리소스를 마켓 목록에서 내리지 못했습니다.");
+      .rejects.toThrow("공유 리소스를 마켓 목록에서 내리지 못했어요.");
   });
 
   it("단건 조회는 record를 검증해 돌려주고 404는 NotFoundError로 흐름 제어한다", async () => {
@@ -405,7 +405,7 @@ describe("creator marketplace client", () => {
     apiGet.mockRejectedValueOnce({ response: { status: 503 } });
 
     await expect(getCreatorMarketplaceResource(randomUUID())).rejects.toThrow(
-      "공유 리소스를 불러오지 못했습니다."
+      "공유 리소스를 불러오지 못했어요."
     );
   });
 
@@ -466,7 +466,7 @@ describe("creator marketplace client", () => {
     apiPost.mockRejectedValueOnce({
       data: {
         code: "creator_marketplace_report_duplicate",
-        message: "현재 패키지 릴리스 주기에서 이미 신고했습니다.",
+        message: "현재 패키지 릴리스 주기에서 이미 신고했어요.",
       },
     });
     const duplicate = await reportCreatorMarketplaceResource(resourceId, {
@@ -476,7 +476,7 @@ describe("creator marketplace client", () => {
     expect(creatorMarketplaceReportErrorCode(duplicate))
       .toBe("creator_marketplace_report_duplicate");
     expect((duplicate as Error).message)
-      .toBe("현재 패키지 릴리스 주기에서 이미 신고했습니다.");
+      .toBe("현재 패키지 릴리스 주기에서 이미 신고했어요.");
   });
 
   it("검수 목록과 hide/restore/dismiss 액션을 strict 계약으로 왕복한다", async () => {

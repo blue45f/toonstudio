@@ -31,8 +31,8 @@ export function StudioProAtelierStyleSyncPanel() {
             </p>
             <h2 className="pas-title">전문가 드로잉 8선 · 실시간 컷-대-컷 화풍 일체화</h2>
             <p className="pas-subtitle">
-              선화 안쪽 0px 채우기·벡터 선폭 사후 보정·Kubelka-Munk 감산 혼색·핀 퍼펫/4×4 메쉬·
-              명도/반전 서브뷰·1획 컷 분할·팀 브러시 코드·특수 스냅 자와 어시스턴트 전 컷 실시간 화풍 일체화를 한 화면에서 검증합니다.
+              선화 안쪽 0px 채우기, 벡터 선폭 사후 보정, Kubelka-Munk 감산 혼색, 핀 퍼펫과 4×4 메쉬,
+              명도/반전 서브뷰, 1획 컷 분할, 팀 브러시 코드, 특수 스냅 자, 어시스턴트 전 컷 화풍 맞추기를 한 화면에서 검증해요.
             </p>
           </div>
           <div role="tablist" aria-label="워크벤치 전환" className="pas-tablist">

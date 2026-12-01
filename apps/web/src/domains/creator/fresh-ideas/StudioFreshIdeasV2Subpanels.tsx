@@ -242,7 +242,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 disabled={disabled}
                 data-testid="fresh-ideas-second-content-input"
                 value={draft.secondDocContentKo}
-                placeholder="두 번째 관점이나 현장 반론을 입력하면 합의·충돌·공통 사각지대를 합성합니다."
+                placeholder="두 번째 관점이나 현장 반론을 입력하면 합의·충돌·공통 사각지대를 합성해요."
                 onChange={(e) => onChangeDraft({ ...draft, enabled: true, secondDocContentKo: e.target.value })}
                 className="rounded-lg border border-line bg-card p-2.5 text-xs leading-5 text-fg"
               />
@@ -559,7 +559,7 @@ export function FreshIdeasModeCEcosystemPanel({
             </ul>
           ) : (
             <p className="mt-2 text-xs text-fg-3">
-              상단 [아이디어 뱅크 5행 저장] 버튼을 누르면 7열 메타데이터 시드가 브라우저에 보관됩니다.
+              상단 [아이디어 뱅크 5행 저장] 버튼을 누르면 7열 메타데이터 시드가 브라우저에 보관돼요.
             </p>
           )}
         </div>

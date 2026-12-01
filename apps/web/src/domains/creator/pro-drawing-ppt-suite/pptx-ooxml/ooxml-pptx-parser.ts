@@ -231,7 +231,7 @@ function parsePptxEntries(entries: readonly ZipArchiveEntry[]): ParsedPptxDeck {
   const warnings: string[] = [];
   const presentationXml = entryMap.get("ppt/presentation.xml");
   if (!presentationXml) {
-    warnings.push("ppt/presentation.xml을 찾지 못해 기본 16:9 규격으로 복원했습니다.");
+    warnings.push("ppt/presentation.xml을 찾지 못해 기본 16:9 규격으로 복원했어요.");
   }
 
   const slideSize = detectSlideSizeFromPresentationXml(presentationXml);
@@ -250,7 +250,7 @@ function parsePptxEntries(entries: readonly ZipArchiveEntry[]): ParsedPptxDeck {
     .sort((a, b) => a.num - b.num);
 
   if (slideFiles.length === 0) {
-    throw new Error("유효한 `.pptx` 슬라이드(`ppt/slides/slide*.xml`)를 찾을 수 없습니다.");
+    throw new Error("유효한 `.pptx` 슬라이드(`ppt/slides/slide*.xml`)를 찾을 수 없어요.");
   }
 
   const slides: PptxSlideInput[] = [];

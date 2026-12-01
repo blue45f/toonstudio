@@ -119,7 +119,7 @@ function BgmDuckingMatrixTable(tableProps: {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Music2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("BGM 크로스페이드 · 자동 덕킹 · SFX 매트릭스", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
+          <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("BGM 크로스페이드와 자동 덕킹, SFX 매트릭스", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
         </div>
         <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
           {pick(`기준 ${cueSheet.targetLufs.toFixed(1)} LUFS · 대사 덕킹 ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`, `Target ${cueSheet.targetLufs.toFixed(1)} LUFS · Duck ${cueSheet.dialogueDuckingDb.toFixed(1)} dB`)}
@@ -250,7 +250,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
     const preset = getAudioCueEpisodePreset(nextPresetId);
     setPresetId(preset.id); setEpisodeTitle(preset.episodeTitle); setEpisodeNumber(preset.episodeNumber);
     setCuts(preset.cuts); setSelectedCutIndex(0); setScrubFrameIndex(0);
-    setStatusMessage(pick(`'${preset.labelKo}' 오디오 큐 프리셋을 불러왔습니다.`, `Loaded '${preset.labelEn}' preset.`));
+    setStatusMessage(pick(`'${preset.labelKo}' 오디오 큐 프리셋을 불러왔어요.`, `Loaded '${preset.labelEn}' preset.`));
   };
 
   const handleReset = (): void => {
@@ -259,7 +259,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
     setCuts(preset.cuts); setFps(initialFps); setSyllablesPerSecond(initialSyllablesPerSecond);
     setTargetLufs(TARGET_BGM_LUFS); setDialogueDuckingDb(DEFAULT_DIALOGUE_DUCKING_DB);
     setSelectedCutIndex(0); setScrubFrameIndex(0);
-    setStatusMessage(pick("오디오 큐 디렉터를 기본값(-14 LUFS · -10 dB 덕킹)으로 복원했습니다.", "Reset audio cue director to defaults."));
+    setStatusMessage(pick("오디오 큐 디렉터를 기본값(-14 LUFS · -10 dB 덕킹)으로 복원했어요.", "Reset audio cue director to defaults."));
   };
 
   function commitCuts(next: readonly AudioCueCutInput[]): boolean {
@@ -275,14 +275,14 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
   const handleUpdateSelectedCut = (patch: Partial<AudioCueCutInput>): boolean => commitCuts(cuts.map((cut, idx) => (idx === safeSelectedIndex ? { ...cut, ...patch } : cut)));
 
   const handleAddCut = (): void => {
-    if (cuts.length >= MAX_AUDIO_CUTS) { setStatusMessage(pick("컷 상한은 64개입니다.", "The cut limit is 64.")); return; }
+    if (cuts.length >= MAX_AUDIO_CUTS) { setStatusMessage(pick("컷 상한은 64개예요.", "The cut limit is 64.")); return; }
     const nextIndex = cuts.length;
     const prevMood = cuts[cuts.length - 1]?.bgmMood ?? "mystery-pulse";
     const next: readonly AudioCueCutInput[] = [...cuts, { id: `cut-custom-${cutSeq}`, label: pick(`${nextIndex + 1}컷 · 추가 연출`, `Cut ${nextIndex + 1} · Added`), panelHeightPx: 1080, speaker: pick("주인공", "Lead"), dialogue: pick("지금 바로 다음 장면으로 넘어가자!", "Move straight into the next beat!"), emotionTone: "urgent", bgmMood: prevMood, crossfadeMs: 800, sfxMarkers: [] }];
     if (!commitCuts(next)) return;
     setCutSeq((n) => n + 1);
     setSelectedCutIndex(nextIndex); setScrubFrameIndex(0);
-    setStatusMessage(pick(`${nextIndex + 1}번 컷을 큐시트에 추가했습니다.`, `Appended cut ${nextIndex + 1}.`));
+    setStatusMessage(pick(`${nextIndex + 1}번 컷을 큐시트에 추가했어요.`, `Appended cut ${nextIndex + 1}.`));
   };
 
   const handleRemoveCut = (indexToRemove: number): void => {
@@ -290,12 +290,12 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
     setCuts((prev) => prev.filter((_, idx) => idx !== indexToRemove));
     setSelectedCutIndex((prev) => Math.max(0, Math.min(prev, cuts.length - 2)));
     setScrubFrameIndex(0);
-    setStatusMessage(pick(`${indexToRemove + 1}번 컷을 큐시트에서 제거했습니다.`, `Removed cut ${indexToRemove + 1}.`));
+    setStatusMessage(pick(`${indexToRemove + 1}번 컷을 큐시트에서 제거했어요.`, `Removed cut ${indexToRemove + 1}.`));
   };
 
   const handleAddSfxToSelectedCut = (): void => {
     if (!selectedCutInput) return;
-    if ((selectedCutInput.sfxMarkers?.length ?? 0) >= MAX_SFX_PER_CUT) { setStatusMessage(pick("컷별 SFX 상한은 32개입니다.", "The per-cut SFX limit is 32.")); return; }
+    if ((selectedCutInput.sfxMarkers?.length ?? 0) >= MAX_SFX_PER_CUT) { setStatusMessage(pick("컷별 SFX 상한은 32개예요.", "The per-cut SFX limit is 32.")); return; }
     const seq = sfxSeq; setSfxSeq((n) => n + 1);
     const cat = SFX_CATEGORY_CATALOG[newSfxCategory];
     const label = newSfxLabel.trim() || (isEn ? cat.labelEn : cat.labelKo);
@@ -303,25 +303,25 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
       sfxMarkers: [...(selectedCutInput.sfxMarkers ?? []), { id: `sfx-custom-${seq}`, category: newSfxCategory, label, offsetRatio01: Math.round(Math.min(100, Math.max(0, newSfxOffsetPct))) / 100, gainDb: cat.defaultGainDb, pan: 0 }],
     })) return;
     setNewSfxLabel("");
-    setStatusMessage(pick(`'${label}' SFX 마커를 ${safeSelectedIndex + 1}컷에 추가했습니다.`, `Added SFX '${label}' to cut ${safeSelectedIndex + 1}.`));
+    setStatusMessage(pick(`'${label}' SFX 마커를 ${safeSelectedIndex + 1}컷에 추가했어요.`, `Added SFX '${label}' to cut ${safeSelectedIndex + 1}.`));
   };
 
   const handleRemoveSfxFromSelectedCut = (sfxId: string): void => {
     if (!selectedCutInput) return;
     handleUpdateSelectedCut({ sfxMarkers: (selectedCutInput.sfxMarkers ?? []).filter((m) => m.id !== sfxId) });
-    setStatusMessage(pick("선택한 SFX 마커를 제거했습니다.", "Removed SFX hit marker."));
+    setStatusMessage(pick("선택한 SFX 마커를 제거했어요.", "Removed SFX hit marker."));
   };
 
   const handleCopyWebVtt = (): void => {
     if (channels.some((channel) => channel.isPending())) return;
     vttNotification.notify(webVttOutput); clipboard.notify(webVttOutput); setExportFormat("webvtt");
-    setStatusMessage(pick("WebVTT 출력 준비. 복사·알림 응답은 아래에서 확인하세요.", "WebVTT ready. Check copy and notification responses below."));
+    setStatusMessage(pick("WebVTT 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인하세요.", "WebVTT ready. Check copy and notification responses below."));
   };
 
   const handleCopyJson = (): void => {
     if (channels.some((channel) => channel.isPending())) return;
     jsonNotification.notify(jsonOutput); clipboard.notify(jsonOutput); setExportFormat("json");
-    setStatusMessage(pick("JSON 출력 준비. 복사·알림 응답은 아래에서 확인하세요.", "JSON ready. Check copy and notification responses below."));
+    setStatusMessage(pick("JSON 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인하세요.", "JSON ready. Check copy and notification responses below."));
   };
 
   return (
@@ -343,7 +343,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
               {pick("추정 타이밍 · 규칙 기반", "Estimate · Rule-Based")}
             </span>
           </div>
-          <h2 className="text-lg font-bold tracking-tight text-fg [word-break:keep-all]">{pick("한국어 립싱크 비젬 · 스크롤 BGM 크로스페이드 · SFX 큐시트", "Korean Lip-Sync Visemes, Scroll BGM Crossfade & SFX Cue Sheet")}</h2>
+          <h2 className="text-lg font-bold tracking-tight text-fg [word-break:keep-all]">{pick("한국어 립싱크 비젬, 스크롤 BGM 크로스페이드, SFX 큐시트", "Korean Lip-Sync Visemes, Scroll BGM Crossfade & SFX Cue Sheet")}</h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? cueSheet.estimateNoticeEn : cueSheet.estimateNoticeKo}</p>
         </div>
 
@@ -466,7 +466,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
 
               <div>
                 <label htmlFor={`${uid}-dialogue`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("한국어 대사 (실시간 자모 분해 · 립싱크 갱신)", "Korean Dialogue (Live Jamo Lip-Sync)")}</label>
-                <textarea id={`${uid}-dialogue`} data-testid="audio-cue-dialogue-input" maxLength={MAX_DIALOGUE_LENGTH} rows={2} value={selectedCutInput.dialogue} onChange={(e) => { handleUpdateSelectedCut({ dialogue: e.target.value }); setScrubFrameIndex(0); }} placeholder={pick("대사를 비우면 무대사 컷으로 처리되어 BGM 덕킹이 해제됩니다.", "Leave blank for a silent cut without ducking.")} className={INPUT_BASE} />
+                <textarea id={`${uid}-dialogue`} data-testid="audio-cue-dialogue-input" maxLength={MAX_DIALOGUE_LENGTH} rows={2} value={selectedCutInput.dialogue} onChange={(e) => { handleUpdateSelectedCut({ dialogue: e.target.value }); setScrubFrameIndex(0); }} placeholder={pick("대사를 비우면 대사 없는 컷이 되고 BGM 덕킹이 꺼져요.", "Leave blank for a silent cut without ducking.")} className={INPUT_BASE} />
               </div>
 
               <div>
@@ -590,7 +590,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
               </>
             ) : (
               <div data-testid="audio-cue-silent-cut-notice" className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2 [word-break:keep-all]">
-                {pick("현재 컷은 대사가 없는 무대사 정적 컷입니다. BGM 자동 덕킹이 해제되며 SFX 마커와 스크롤 호흡만 스케줄링됩니다.", "This cut has no spoken dialogue. BGM ducking stays inactive while scroll pacing and SFX markers remain scheduled.")}
+                {pick("이 컷은 대사가 없는 정적 컷이에요. BGM 자동 덕킹은 꺼지고 SFX 마커와 스크롤 호흡만 예약돼요.", "This cut has no spoken dialogue. BGM ducking stays inactive while scroll pacing and SFX markers remain scheduled.")}
               </div>
             )}
           </div>

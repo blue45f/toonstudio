@@ -136,7 +136,7 @@ export function ChromeWasm64PerformancePanel({
         caught instanceof Error
           ? caught.message
           : bi(
-              "연산 벤치마크를 실행하지 못했습니다. 다시 시도해 주세요.",
+              "연산 벤치마크를 실행하지 못했어요. 다시 시도해 주세요.",
               "Could not run the compute benchmark. Please retry.",
             ),
       );
@@ -178,7 +178,7 @@ export function ChromeWasm64PerformancePanel({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {bi(
-              "WebAssembly Memory64(i64) 64비트 래스터 커널과 Chrome 차세대 웹 신기술 8종을 이 기기에서 직접 점검하고, 512×512(262,144픽셀) 실제 버퍼로 연산 속도를 바로 측정합니다.",
+              "WebAssembly Memory64(i64) 64비트 래스터 커널과 Chrome 차세대 웹 신기술 8종을 이 기기에서 직접 점검하고, 512×512(262,144픽셀) 실제 버퍼로 연산 속도를 바로 측정해요.",
               "Inspects WebAssembly Memory64 (i64) and 8 next-gen Chrome web capabilities on this device, and benchmarks live 512×512 (262,144-pixel) raster compute directly.",
             )}
           </p>
@@ -342,7 +342,7 @@ export function ChromeWasm64PerformancePanel({
         ) : (
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {bi(
-              "아직 측정 전입니다. 위 버튼을 누르면 실제 512×512(262,144픽셀) 버퍼에서 브러시 스탬핑·Source-Over 합성·곱하기 그림자 합성·256×3 톤 LUT 변환을 바로 돌려 실측 ms와 초당 백만 픽셀(MPix/s)을 보여 줍니다.",
+              "아직 측정 전이에요. 위 버튼을 누르면 실제 512×512(262,144픽셀) 버퍼에서 브러시 스탬핑·Source-Over 합성·곱하기 그림자 합성·256×3 톤 LUT 변환을 바로 돌려 실측 ms와 초당 백만 픽셀(MPix/s)을 보여 줘요.",
               "Not measured yet. Click the button above to run brush stamping, Source-Over, Multiply shadow compositing, and 256×3 tonal LUT on a live 512×512 (262,144-pixel) buffer.",
             )}
           </p>

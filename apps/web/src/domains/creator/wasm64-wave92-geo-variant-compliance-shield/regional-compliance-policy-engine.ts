@@ -389,19 +389,19 @@ function buildFailureActionKo(
   const remediationKo = REMEDIATION_LABEL_KO[preferred];
   const pct = (coverageRatio * 100).toFixed(1);
   if (reason === "invalid-bbox") {
-    return `${panelId} 지적 영역 좌표가 유효하지 않습니다. 양수 폭·높이로 다시 지정하세요.`;
+    return `${panelId} 지적 영역 좌표가 유효하지 않아요. 양수 폭·높이로 다시 지정하세요.`;
   }
   if (reason === "non-destructive-violation") {
-    return `${panelId} 변형 레이어가 마스터 비파괴 플래그를 위반했습니다. 비파괴 오버라이드 레이어로 다시 추가하세요.`;
+    return `${panelId} 변형 레이어가 마스터 비파괴 플래그를 위반했어요. 비파괴 오버라이드 레이어로 다시 추가하세요.`;
   }
   if (reason === "disallowed-remediation-type") {
-    return `${panelId}에 연결된 보정 방식이 해당 항목 기준과 맞지 않습니다. '${remediationKo}'로 교체하세요.`;
+    return `${panelId}에 연결된 보정 방식이 해당 항목 기준과 맞지 않아요. '${remediationKo}'로 교체하세요.`;
   }
   if (reason === "unapproved-override") {
-    return `${panelId} 변형 레이어의 검토자 승인이 끝나지 않았습니다. 승인 후 출고를 다시 검증하세요.`;
+    return `${panelId} 변형 레이어의 검토자 승인이 끝나지 않았어요. 승인 후 출고를 다시 검증하세요.`;
   }
   if (reason === "insufficient-bbox-coverage") {
-    return `${panelId} 변형 레이어 덮개율이 ${pct}%로 기준(99.9%) 미만입니다. 지적 영역 전체를 덮도록 마스크를 확장하세요.`;
+    return `${panelId} 변형 레이어 덮개율이 ${pct}%로 기준(99.9%) 미만이에요. 지적 영역 전체를 덮도록 마스크를 확장하세요.`;
   }
   return `${panelId} 지적 영역 전체를 덮는 승인된 '${remediationKo}'를 추가하세요.`;
 }
@@ -485,7 +485,7 @@ function evaluateSingleTargetForRegion(
       coverageRatio,
       appliedOverrideIds,
       unapprovedOverrideIds,
-      remediationSuggestionKo: `${target.panelId} 차단 항목이 승인 변형 레이어(${appliedOverrideIds.join(", ")})로 보정되었습니다.`,
+      remediationSuggestionKo: `${target.panelId} 차단 항목이 승인 변형 레이어(${appliedOverrideIds.join(", ")})로 보정됐어요.`,
     };
   }
 

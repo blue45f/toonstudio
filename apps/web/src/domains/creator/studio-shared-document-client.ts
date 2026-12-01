@@ -144,7 +144,7 @@ export class StudioSharedDocumentRevisionConflictError extends Error {
   readonly currentRevision: number;
 
   constructor(currentRevision: number) {
-    super("다른 팀원이 먼저 저장했습니다. 최신 공동 문서를 다시 불러온 뒤 변경 내용을 확인해 주세요.");
+    super("다른 팀원이 먼저 저장했어요. 최신 공동 문서를 다시 불러온 뒤 변경 내용을 확인해 주세요.");
     this.name = "StudioSharedDocumentRevisionConflictError";
     this.currentRevision = currentRevision;
   }
@@ -154,7 +154,7 @@ export class StudioSharedDocumentCrdtSequenceConflictError extends Error {
   readonly currentCrdtServerSequence: string;
 
   constructor(currentCrdtServerSequence: string) {
-    super("동기화 확인 후 다른 팀 편집이 먼저 저장됐습니다. 최신 원고를 맞춘 뒤 다시 저장해 주세요.");
+    super("동기화를 확인하는 사이 다른 팀원의 편집이 먼저 저장됐어요. 최신 원고에 맞춘 뒤 다시 저장해 주세요.");
     this.name = "StudioSharedDocumentCrdtSequenceConflictError";
     this.currentCrdtServerSequence = currentCrdtServerSequence;
   }
@@ -298,7 +298,7 @@ export function canEditStudioSharedDocument(
 
 function normalizeDocumentContent(value: unknown): StudioSharedDocumentContent {
   if (!isRecord(value) || !hasExactOwnKeys(value, SHARED_DOCUMENT_CONTENT_FIELDS)) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 내용 형식이 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 내용 형식이 올바르지 않아요.");
   }
 
   const titleId = nullableId(value.titleId);
@@ -335,7 +335,7 @@ function normalizeDocumentContent(value: unknown): StudioSharedDocumentContent {
     !isDocumentStatus(value.status) ||
     episodeNo === undefined
   ) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 내용에 잘못된 필드가 있습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 내용에 잘못된 필드가 있어요.");
   }
 
   return {
@@ -361,24 +361,24 @@ function normalizeSharedDocumentBase(
   metaOnly: boolean
 ): { meta: StudioSharedDocumentMeta; record: Record<string, unknown> } {
   if (!isRecord(value)) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 응답 형식이 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 응답 형식이 올바르지 않아요.");
   }
   const expectedFields = metaOnly ? SHARED_DOCUMENT_META_FIELDS : SHARED_DOCUMENT_FULL_FIELDS;
   if (!hasExactOwnKeys(value, expectedFields)) {
     throw new StudioSharedDocumentResponseContractError(
       metaOnly
-        ? "공동 문서 메타 응답 필드가 올바르지 않습니다."
-        : "공동 문서 응답 필드가 올바르지 않습니다."
+        ? "공동 문서 메타 응답 필드가 올바르지 않아요."
+        : "공동 문서 응답 필드가 올바르지 않아요."
     );
   }
   const workId = exactId(value.workId);
   if (!workId || workId !== expectedWorkId) {
     throw new StudioSharedDocumentResponseContractError(
-      "다른 작품의 공동 문서 응답을 받았습니다. 다시 시도해 주세요."
+      "다른 작품의 공동 문서 응답을 받았어요. 다시 시도해 주세요."
     );
   }
   if (!isRole(value.role) || value.status !== "active") {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 역할 또는 참여 상태가 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 역할이나 참여 상태가 올바르지 않아요.");
   }
   if (
     !isRecord(value.capabilities) ||
@@ -386,13 +386,13 @@ function normalizeSharedDocumentBase(
     value.capabilities.view !== true ||
     typeof value.capabilities.edit !== "boolean"
   ) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 접근 권한 형식이 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 접근 권한 형식이 올바르지 않아요.");
   }
   const normalizedRevision = revision(value.revision);
   const crdtServerSequence = postgresBigintSequence(value.crdtServerSequence);
   const updatedAt = isoDate(value.updatedAt);
   if (!normalizedRevision || !crdtServerSequence || !updatedAt) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 버전 정보가 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 버전 정보가 올바르지 않아요.");
   }
 
   const access = normalizedAccess(value.role, value.capabilities.edit);
@@ -442,57 +442,57 @@ function inputError(message: string): never {
 export function normalizeStudioSharedDocumentPatch(
   value: unknown
 ): UpdateStudioSharedDocumentInput {
-  if (!isRecord(value)) inputError("공동 문서 저장 입력 형식이 올바르지 않습니다.");
+  if (!isRecord(value)) inputError("공동 문서 저장 입력 형식이 올바르지 않아요.");
   const unknownField = Object.keys(value).find((key) => !SHARED_DOCUMENT_PATCH_FIELDS.has(key));
-  if (unknownField) inputError("공동 문서에서 변경할 수 없는 필드가 포함되어 있습니다.");
+  if (unknownField) inputError("공동 문서에서 바꿀 수 없는 필드가 들어 있어요.");
 
   const baseRevision = revision(value.baseRevision);
-  if (!baseRevision) inputError("공동 문서 기준 버전이 올바르지 않습니다.");
+  if (!baseRevision) inputError("공동 문서 기준 버전이 올바르지 않아요.");
   const crdtServerSequence = postgresBigintSequence(value.crdtServerSequence);
-  if (!crdtServerSequence) inputError("공동 문서 CRDT 서버 순번이 올바르지 않습니다.");
+  if (!crdtServerSequence) inputError("공동 문서 CRDT 서버 순번이 올바르지 않아요.");
   if (!SHARED_DOCUMENT_MUTABLE_FIELDS.some((field) => hasOwn(value, field))) {
-    inputError("저장할 공동 문서 변경 사항이 없습니다.");
+    inputError("저장할 공동 문서 변경 사항이 없어요.");
   }
 
   const result: UpdateStudioSharedDocumentInput = { baseRevision, crdtServerSequence };
   if (hasOwn(value, "title")) {
-    if (typeof value.title !== "string") inputError("공동 문서 제목이 올바르지 않습니다.");
+    if (typeof value.title !== "string") inputError("공동 문서 제목이 올바르지 않아요.");
     const title = value.title.trim();
-    if (!title || title.length > MAX_TITLE_LENGTH) inputError("공동 문서 제목이 올바르지 않습니다.");
+    if (!title || title.length > MAX_TITLE_LENGTH) inputError("공동 문서 제목이 올바르지 않아요.");
     result.title = title;
   }
   if (hasOwn(value, "description")) {
     if (typeof value.description !== "string" || value.description.length > MAX_DESCRIPTION_LENGTH) {
-      inputError("공동 문서 설명이 올바르지 않습니다.");
+      inputError("공동 문서 설명이 올바르지 않아요.");
     }
     result.description = value.description;
   }
   if (hasOwn(value, "tags")) {
     const tags = stringArray(value.tags, MAX_TAGS, MAX_TAG_LENGTH);
-    if (!tags) inputError("공동 문서 태그가 올바르지 않습니다.");
+    if (!tags) inputError("공동 문서 태그가 올바르지 않아요.");
     result.tags = tags;
   }
   if (hasOwn(value, "titleId")) {
     const titleId = nullableId(value.titleId);
-    if (titleId === undefined) inputError("공동 문서 연결 작품이 올바르지 않습니다.");
+    if (titleId === undefined) inputError("공동 문서에 연결된 작품이 올바르지 않아요.");
     result.titleId = titleId;
   }
   if (hasOwn(value, "cover")) {
-    if (typeof value.cover !== "string") inputError("공동 문서 표지가 올바르지 않습니다.");
+    if (typeof value.cover !== "string") inputError("공동 문서 표지가 올바르지 않아요.");
     result.cover = value.cover;
   }
   if (hasOwn(value, "pages")) {
     const pages = stringArray(value.pages, STUDIO_PROJECT_MAX_PAGES);
-    if (!pages) inputError("공동 문서 페이지가 올바르지 않습니다.");
+    if (!pages) inputError("공동 문서 페이지가 올바르지 않아요.");
     result.pages = pages;
   }
   if (hasOwn(value, "doc")) {
     const doc = documentRecord(value.doc);
-    if (!doc) inputError("공동 문서 편집 데이터가 올바르지 않습니다.");
+    if (!doc) inputError("공동 문서 편집 데이터가 올바르지 않아요.");
     result.doc = doc;
   }
   if (hasOwn(value, "status")) {
-    if (!isDocumentStatus(value.status)) inputError("공동 문서 게시 상태가 올바르지 않습니다.");
+    if (!isDocumentStatus(value.status)) inputError("공동 문서 게시 상태가 올바르지 않아요.");
     result.status = value.status;
   }
   return result;
@@ -507,12 +507,12 @@ export function normalizeStudioSharedDocumentSaveResponse(
   const workId = exactResponse ? exactId(value.workId) : null;
   const normalizedBaseRevision = revision(baseRevision);
   if (!exactResponse || !workId || workId !== expectedWorkId || !normalizedBaseRevision) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 저장 확인 형식이 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 저장 확인 형식이 올바르지 않아요.");
   }
   const savedRevision = revision(value.revision);
   const updatedAt = isoDate(value.updatedAt);
   if (!savedRevision || savedRevision !== normalizedBaseRevision + 1 || !updatedAt) {
-    throw new StudioSharedDocumentResponseContractError("공동 문서 저장 버전이 올바르지 않습니다.");
+    throw new StudioSharedDocumentResponseContractError("공동 문서 저장 버전이 올바르지 않아요.");
   }
   return { workId: expectedWorkId, revision: savedRevision, updatedAt };
 }
@@ -573,7 +573,7 @@ export async function getStudioSharedDocument(
   signal?: AbortSignal
 ): Promise<StudioSharedDocument> {
   if (!exactId(workId)) {
-    throw new StudioSharedDocumentInputError("공동 문서 작품 식별자가 올바르지 않습니다.");
+    throw new StudioSharedDocumentInputError("공동 문서의 작품 ID가 올바르지 않아요.");
   }
   let payload: unknown;
   try {
@@ -581,10 +581,10 @@ export async function getStudioSharedDocument(
   } catch (error) {
     const accessError = accessErrorFrom(
       error,
-      "공동 문서 접근 권한이 변경되었습니다. 다시 열어 주세요."
+      "공동 문서 접근 권한이 바뀌었어요. 다시 열어 주세요."
     );
     if (accessError) throw accessError;
-    throw await toApiError(error, "공동 문서를 불러오지 못했습니다.");
+    throw await toApiError(error, "공동 문서를 불러오지 못했어요.");
   }
   return normalizeStudioSharedDocument(payload, workId);
 }
@@ -594,7 +594,7 @@ export async function getStudioSharedDocumentMeta(
   signal?: AbortSignal
 ): Promise<StudioSharedDocumentMeta> {
   if (!exactId(workId)) {
-    throw new StudioSharedDocumentInputError("공동 문서 작품 식별자가 올바르지 않습니다.");
+    throw new StudioSharedDocumentInputError("공동 문서의 작품 ID가 올바르지 않아요.");
   }
   let payload: unknown;
   try {
@@ -602,10 +602,10 @@ export async function getStudioSharedDocumentMeta(
   } catch (error) {
     const accessError = accessErrorFrom(
       error,
-      "공동 문서 접근 권한을 더 이상 확인할 수 없습니다. 다시 열어 주세요."
+      "공동 문서 접근 권한을 더 이상 확인할 수 없어요. 다시 열어 주세요."
     );
     if (accessError) throw accessError;
-    throw await toApiError(error, "공동 문서 권한 정보를 불러오지 못했습니다.");
+    throw await toApiError(error, "공동 문서 권한 정보를 불러오지 못했어요.");
   }
   return normalizeStudioSharedDocumentMeta(payload, workId);
 }
@@ -618,10 +618,10 @@ export async function updateStudioSharedDocument(
   mappedWriteContext?: StudioScopedWriteContext,
 ): Promise<StudioSharedDocumentSaveResponse> {
   if (!exactId(workId)) {
-    throw new StudioSharedDocumentInputError("공동 문서 작품 식별자가 올바르지 않습니다.");
+    throw new StudioSharedDocumentInputError("공동 문서의 작품 ID가 올바르지 않아요.");
   }
   if (!isRole(role)) {
-    throw new StudioSharedDocumentInputError("공동 문서 역할이 올바르지 않습니다.");
+    throw new StudioSharedDocumentInputError("공동 문서 역할이 올바르지 않아요.");
   }
   const normalizedPatch = normalizeStudioSharedDocumentPatch(input);
   const patch =
@@ -633,7 +633,7 @@ export async function updateStudioSharedDocument(
           )
         ) as UpdateStudioSharedDocumentInput;
   if (!SHARED_DOCUMENT_MUTABLE_FIELDS.some((field) => hasOwn(patch, field))) {
-    throw new StudioSharedDocumentInputError("공동 편집자가 저장할 원고 변경 사항이 없습니다.");
+    throw new StudioSharedDocumentInputError("공동 편집자가 저장할 원고 변경 사항이 없어요.");
   }
   const context = mappedWriteContext === undefined ? undefined : StudioScopedWriteContextSchema.parse(mappedWriteContext);
   if (context && (context.creations.length || context.restorations.length)) {
@@ -670,10 +670,10 @@ async function patchStudioSharedDocument(workId: string,
     if (conflict) throw conflict;
     const accessError = accessErrorFrom(
       error,
-      "공동 문서 저장 권한이 변경되었습니다. 원고를 다시 열어 주세요."
+      "공동 문서 저장 권한이 바뀌었어요. 원고를 다시 열어 주세요."
     );
     if (accessError) throw accessError;
-    throw await toApiError(error, "공동 문서를 저장하지 못했습니다.");
+    throw await toApiError(error, "공동 문서를 저장하지 못했어요.");
   }
   return normalizeStudioSharedDocumentSaveResponse(payload, workId, patch.baseRevision);
 }

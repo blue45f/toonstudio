@@ -159,7 +159,7 @@ describe("CreateGalleryPage", () => {
   });
 
   it("서버에 닿지 못하면 빨간 오류 대신 재시도와 다음 행동을 함께 보여 준다", async () => {
-    creatorClient.listWorks.mockRejectedValue(new Error("일부 온라인 기능을 일시적으로 사용할 수 없습니다."));
+    creatorClient.listWorks.mockRejectedValue(new Error("일부 온라인 기능을 일시적으로 사용할 수 없어요."));
     creatorClient.listChallenges.mockRejectedValue(new Error("offline"));
     renderGallery();
 
@@ -170,7 +170,7 @@ describe("CreateGalleryPage", () => {
     const scope = within(panel as HTMLElement);
     expect(scope.getByRole("link", { name: "웹툰 그리기" }).getAttribute("href")).toBe("/studio");
     expect(scope.getByRole("link", { name: "창작 챌린지 보기" }).getAttribute("href")).toBe("/showcase/challenges");
-    expect(scope.getByText(/일부 온라인 기능을 일시적으로 사용할 수 없습니다/u)).toBeTruthy();
+    expect(scope.getByText(/일부 온라인 기능을 일시적으로 사용할 수 없어요/u)).toBeTruthy();
     // 추천 영역은 같은 실패를 중복 경고하지 않는다.
     expect(screen.getAllByText("작품 목록을 잠시 불러올 수 없어요")).toHaveLength(1);
 

@@ -20,52 +20,52 @@ export type AgePolicyDecision = {
 
 type AgePolicyRule = Omit<AgePolicyDecision, "reasonEn">;
 
-const ADULT_RULE: AgePolicyRule = { allowed: true, guardianRequired: false, reason: "성인 계정에서 사용할 수 있습니다." };
+const ADULT_RULE: AgePolicyRule = { allowed: true, guardianRequired: false, reason: "성인 계정에서 사용할 수 있어요." };
 
 const AGE_POLICY: Record<CreatorAgeBand, Record<CreatorCapability, AgePolicyRule>> = {
   unknown: {
-    browse: { allowed: true, guardianRequired: false, reason: "연령 확인 없이 공개 자료 탐색은 가능합니다." },
-    learning: { allowed: true, guardianRequired: false, reason: "학습 자료는 연령 확인 없이 이용할 수 있습니다." },
-    "community-posting": { allowed: false, guardianRequired: false, reason: "게시 전 연령대 확인이 필요합니다." },
-    "public-profile": { allowed: false, guardianRequired: false, reason: "프로필 공개 전 연령대 확인이 필요합니다." },
-    "direct-messaging": { allowed: false, guardianRequired: false, reason: "개인 메시지는 연령대 확인 후 사용할 수 있습니다." },
-    "assistant-hiring": { allowed: false, guardianRequired: false, reason: "업무 매칭은 연령대 확인 후 사용할 수 있습니다." },
-    payments: { allowed: false, guardianRequired: false, reason: "금전 기능은 연령대 확인 후 사용할 수 있습니다." },
-    "rights-offers": { allowed: false, guardianRequired: false, reason: "판권 제안 수신은 연령대 확인 후 사용할 수 있습니다." },
-    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 성인 확인이 필요합니다." },
+    browse: { allowed: true, guardianRequired: false, reason: "연령 확인 없이 공개 자료 탐색은 가능해요." },
+    learning: { allowed: true, guardianRequired: false, reason: "학습 자료는 연령 확인 없이 이용할 수 있어요." },
+    "community-posting": { allowed: false, guardianRequired: false, reason: "게시 전 연령대 확인이 필요해요." },
+    "public-profile": { allowed: false, guardianRequired: false, reason: "프로필 공개 전 연령대 확인이 필요해요." },
+    "direct-messaging": { allowed: false, guardianRequired: false, reason: "개인 메시지는 연령대 확인 후 사용할 수 있어요." },
+    "assistant-hiring": { allowed: false, guardianRequired: false, reason: "업무 매칭은 연령대 확인 후 사용할 수 있어요." },
+    payments: { allowed: false, guardianRequired: false, reason: "금전 기능은 연령대 확인 후 사용할 수 있어요." },
+    "rights-offers": { allowed: false, guardianRequired: false, reason: "판권 제안 수신은 연령대 확인 후 사용할 수 있어요." },
+    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 성인 확인이 필요해요." },
   },
   "under-14": {
-    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능합니다." },
-    learning: { allowed: true, guardianRequired: false, reason: "연령 적합 학습 자료는 이용할 수 있습니다." },
-    "community-posting": { allowed: false, guardianRequired: true, reason: "공개 게시 기능은 보호자 동의·운영 정책 확인이 필요합니다." },
-    "public-profile": { allowed: false, guardianRequired: true, reason: "공개 프로필은 보호자 동의와 최소 공개 원칙이 필요합니다." },
-    "direct-messaging": { allowed: false, guardianRequired: true, reason: "성인과의 직접 연락을 기본 차단합니다." },
-    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "고용·용역 매칭은 보호자 및 별도 계약 절차가 필요합니다." },
-    payments: { allowed: false, guardianRequired: true, reason: "결제·정산은 보호자와 별도 절차가 필요합니다." },
-    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요합니다." },
-    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않습니다." },
+    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능해요." },
+    learning: { allowed: true, guardianRequired: false, reason: "연령 적합 학습 자료는 이용할 수 있어요." },
+    "community-posting": { allowed: false, guardianRequired: true, reason: "공개 게시 기능은 보호자 동의·운영 정책 확인이 필요해요." },
+    "public-profile": { allowed: false, guardianRequired: true, reason: "공개 프로필은 보호자 동의와 최소 공개 원칙이 필요해요." },
+    "direct-messaging": { allowed: false, guardianRequired: true, reason: "성인과의 직접 연락을 기본 차단해요." },
+    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "고용·용역 매칭은 보호자 및 별도 계약 절차가 필요해요." },
+    payments: { allowed: false, guardianRequired: true, reason: "결제·정산은 보호자와 별도 절차가 필요해요." },
+    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요해요." },
+    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않아요." },
   },
   "14-15": {
-    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능합니다." },
-    learning: { allowed: true, guardianRequired: false, reason: "연령 적합 학습 자료는 이용할 수 있습니다." },
-    "community-posting": { allowed: true, guardianRequired: false, reason: "신고·차단·개인정보 보호 규칙 아래 게시할 수 있습니다." },
-    "public-profile": { allowed: true, guardianRequired: true, reason: "공개 범위를 최소화하고 보호자 설정을 권장합니다." },
-    "direct-messaging": { allowed: false, guardianRequired: true, reason: "낯선 성인과의 직접 연락은 보호 장치가 필요합니다." },
-    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "고용·용역 매칭은 보호자 및 계약 검토가 필요합니다." },
-    payments: { allowed: false, guardianRequired: true, reason: "금전 거래는 보호자와 별도 절차가 필요합니다." },
-    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요합니다." },
-    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않습니다." },
+    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능해요." },
+    learning: { allowed: true, guardianRequired: false, reason: "연령 적합 학습 자료는 이용할 수 있어요." },
+    "community-posting": { allowed: true, guardianRequired: false, reason: "신고·차단·개인정보 보호 규칙 아래 게시할 수 있어요." },
+    "public-profile": { allowed: true, guardianRequired: true, reason: "공개 범위를 최소화하고 보호자 설정을 권장해요." },
+    "direct-messaging": { allowed: false, guardianRequired: true, reason: "낯선 성인과의 직접 연락은 보호 장치가 필요해요." },
+    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "고용·용역 매칭은 보호자 및 계약 검토가 필요해요." },
+    payments: { allowed: false, guardianRequired: true, reason: "금전 거래는 보호자와 별도 절차가 필요해요." },
+    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요해요." },
+    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않아요." },
   },
   "16-17": {
-    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능합니다." },
-    learning: { allowed: true, guardianRequired: false, reason: "학습 자료를 이용할 수 있습니다." },
-    "community-posting": { allowed: true, guardianRequired: false, reason: "신고·차단 정책 아래 게시할 수 있습니다." },
-    "public-profile": { allowed: true, guardianRequired: false, reason: "연락처·학교 등 민감정보는 비공개가 기본입니다." },
-    "direct-messaging": { allowed: true, guardianRequired: true, reason: "연락 요청 필터·차단·신고 기능과 보호자 옵션을 둡니다." },
-    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "업무 계약은 보호자/법정대리인 확인을 거칩니다." },
-    payments: { allowed: false, guardianRequired: true, reason: "정산·결제는 보호자/법정대리인 확인을 거칩니다." },
-    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요합니다." },
-    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않습니다." },
+    browse: { allowed: true, guardianRequired: false, reason: "공개 자료 탐색은 가능해요." },
+    learning: { allowed: true, guardianRequired: false, reason: "학습 자료를 이용할 수 있어요." },
+    "community-posting": { allowed: true, guardianRequired: false, reason: "신고·차단 정책 아래 게시할 수 있어요." },
+    "public-profile": { allowed: true, guardianRequired: false, reason: "연락처·학교 등 민감정보는 비공개가 기본이에요." },
+    "direct-messaging": { allowed: true, guardianRequired: true, reason: "연락 요청 필터·차단·신고 기능과 보호자 옵션을 둬요." },
+    "assistant-hiring": { allowed: false, guardianRequired: true, reason: "업무 계약은 보호자/법정대리인 확인을 거쳐요." },
+    payments: { allowed: false, guardianRequired: true, reason: "정산·결제는 보호자/법정대리인 확인을 거쳐요." },
+    "rights-offers": { allowed: false, guardianRequired: true, reason: "판권·계약 제안은 보호자/법정대리인 검토가 필요해요." },
+    "mature-content": { allowed: false, guardianRequired: false, reason: "성인 대상 콘텐츠는 제공하지 않아요." },
   },
   "18-plus": {
     browse: ADULT_RULE, learning: ADULT_RULE, "community-posting": ADULT_RULE, "public-profile": ADULT_RULE, "direct-messaging": ADULT_RULE,
@@ -411,6 +411,6 @@ export function saveCreatorGrowthIpState(storage: Storage | null | undefined, st
   if (!storage) return;
   const normalized = normalizeCreatorGrowthIpState(state);
   const serialized = JSON.stringify(normalized);
-  if (serialized.length > 2_000_000) throw new Error("창작 지원 데이터가 브라우저 저장 한도를 넘었습니다. 오래된 항목을 내보낸 뒤 정리하세요.");
+  if (serialized.length > 2_000_000) throw new Error("창작 지원 데이터가 브라우저 저장 한도를 넘었어요. 오래된 항목을 내보낸 뒤 정리하세요.");
   storage.setItem(CREATOR_GROWTH_IP_STORAGE_KEY, serialized);
 }

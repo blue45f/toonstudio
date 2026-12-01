@@ -493,31 +493,31 @@ export const BLURFX_PRESETS: BlurFxPreset[] = [
   {
     id: "soft-focus",
     label: "소프트 포커스",
-    tip: "은은한 가우시안 흐림으로 부드럽고 몽환적인 분위기를 더합니다.",
+    tip: "은은한 가우시안 흐림으로 부드럽고 몽환적인 분위기를 더해요.",
     value: normalizeBlurFx({ type: "gaussian", strength: 60, radius: 6, angle: 0 }),
   },
   {
     id: "speed",
     label: "스피드",
-    tip: "강한 가로 모션 잔상으로 빠르게 지나가는 속도감을 연출합니다.",
+    tip: "강한 가로 모션 잔상으로 빠르게 지나가는 속도감을 살려요.",
     value: normalizeBlurFx({ type: "motion", strength: 85, radius: 24, angle: 0 }),
   },
   {
     id: "motion-strong",
     label: "강한 모션",
-    tip: "대각선 방향의 굵은 모션 블러로 격렬한 움직임을 표현합니다.",
+    tip: "대각선 방향의 굵은 모션 블러로 격렬한 움직임을 표현해요.",
     value: normalizeBlurFx({ type: "motion", strength: 100, radius: 32, angle: 45 }),
   },
   {
     id: "impact-spin",
     label: "임팩트 스핀",
-    tip: "중심을 축으로 도는 회전 잔상으로 충격·현기증 연출을 만듭니다.",
+    tip: "중심을 축으로 도는 회전 잔상으로 충격이나 현기증을 연출해요.",
     value: normalizeBlurFx({ type: "spin", strength: 90, radius: 18, angle: 0 }),
   },
   {
     id: "focus-zoom",
     label: "집중 줌",
-    tip: "중심으로 빨려드는 방사형 줌 잔상으로 시선을 한 점에 모읍니다.",
+    tip: "중심으로 빨려드는 방사형 줌 잔상으로 시선을 한 점에 모아요.",
     value: normalizeBlurFx({ type: "zoom", strength: 90, radius: 20, angle: 0 }),
   },
 ];

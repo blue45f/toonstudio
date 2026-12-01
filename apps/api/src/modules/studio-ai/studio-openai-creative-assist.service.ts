@@ -147,10 +147,10 @@ export class StudioOpenAiCreativeAssistService {
       },
       setupNoticeKo:
         config.modelConfigurationError === "retired"
-          ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했습니다. 지원 모델을 확인해 서버 설정을 변경해야 합니다.`
+          ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했어요. 지원 모델을 확인해 서버 설정을 변경해야 해요.`
           : config.configured
-            ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있습니다. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 합니다."
-            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않습니다. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동합니다.",
+            ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있어요. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 해요."
+            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않아요. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동해요.",
     };
   }
 
@@ -600,7 +600,7 @@ export class StudioOpenAiCreativeAssistService {
       const averageGapPx = Math.round(totalGapPx / data.beatPacing.length);
       const evidence = checkScrollEndingEvidence(maskedInputText, data.cliffhangerTip);
       const cliffhangerScore = evidence === "matched" ? data.cliffhangerScore : null;
-      const pendingTip = "엔딩 근거를 원문과 대조할 수 없어 점수를 보류했습니다. 평가할 회차 하나의 마지막 컷이나 끝 문장을 알려 주세요.";
+      const pendingTip = "엔딩 근거를 원문과 대조할 수 없어 점수를 보류했어요. 평가할 회차 하나의 마지막 컷이나 끝 문장을 알려 주세요.";
       return {
         mode: validated.mode,
         data: {
@@ -646,7 +646,7 @@ export class StudioOpenAiCreativeAssistService {
           {
             code: "OPENAI_QUOTA_EXHAUSTED",
             message:
-              "연결된 OpenAI 조직의 사용 가능 크레딧 또는 한도가 소진되었어요. 유료 충전을 진행하지 않았습니다. 계정의 잔액과 결제 설정을 확인해 주세요.",
+              "연결된 OpenAI 조직의 사용 가능 크레딧 또는 한도가 소진되었어요. 유료 충전을 진행하지 않았어요. 계정의 잔액과 결제 설정을 확인해 주세요.",
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );
@@ -659,7 +659,7 @@ export class StudioOpenAiCreativeAssistService {
           {
             code: "OPENAI_SPEND_LIMIT_REACHED",
             message:
-              "연결된 OpenAI 프로젝트 또는 조직의 지출 한도에 도달해 요청을 중단했어요. 계정의 지출 한도 설정을 확인해 주세요. 이 기능은 한도나 결제 설정을 변경하지 않습니다.",
+              "연결된 OpenAI 프로젝트 또는 조직의 지출 한도에 도달해 요청을 중단했어요. 계정의 지출 한도 설정을 확인해 주세요. 이 기능은 한도나 결제 설정을 변경하지 않아요.",
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );

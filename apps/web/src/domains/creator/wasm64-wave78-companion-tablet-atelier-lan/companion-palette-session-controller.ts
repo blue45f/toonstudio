@@ -304,19 +304,19 @@ export function createCompanionAtelierSession(options: CompanionAtelierSessionOp
       prefersReducedMotion = enabled;
     },
     evaluateTouchInput(input: CompanionTouchEvent): CompanionTouchDecision {
-      if (input.pointerType === "pen") return { accepted: true, reason: "스타일러스 펜 입력을 허용합니다." };
+      if (input.pointerType === "pen") return { accepted: true, reason: "스타일러스 펜 입력을 허용해요." };
       if (input.surfaceRegion === "control-rail") {
         return input.contactAreaMm2 > 450
-          ? { accepted: false, reason: "손바닥 면적에 해당하는 광역 접촉은 팔레트 오작동 방지를 위해 무시합니다." }
-          : { accepted: true, reason: "44px 이상 컨트롤 레일 터치 입력을 허용합니다." };
+          ? { accepted: false, reason: "손바닥 면적에 해당하는 광역 접촉은 팔레트 오작동 방지를 위해 무시해요." }
+          : { accepted: true, reason: "44px 이상 컨트롤 레일 터치 입력을 허용해요." };
       }
       if (palmRejectionLocked && input.pointerType === "touch") {
-        return { accepted: false, reason: "손바닥 차단 잠금이 켜져 있어 캔버스 영역의 손가락·손바닥 터치를 차단했습니다." };
+        return { accepted: false, reason: "손바닥 차단 잠금이 켜져 있어 캔버스 영역의 손가락·손바닥 터치를 차단했어요." };
       }
       if (input.isStylusHoveringOrDown && input.pointerType === "touch") {
-        return { accepted: false, reason: "스타일러스 사용 중 발생한 보조 터치를 차단했습니다." };
+        return { accepted: false, reason: "스타일러스 사용 중 발생한 보조 터치를 차단했어요." };
       }
-      return { accepted: true, reason: "보조 포인터 입력을 허용합니다." };
+      return { accepted: true, reason: "보조 포인터 입력을 허용해요." };
     },
     applyLocalToolUpdate(patch: Partial<Omit<CompanionToolState, "stateRevision">>, nowMs: number): CompanionToolState {
       return applyToolPatch(patch, nowMs);

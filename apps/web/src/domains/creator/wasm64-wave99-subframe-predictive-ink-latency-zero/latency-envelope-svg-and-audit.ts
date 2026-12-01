@@ -367,8 +367,8 @@ export function summarizePredictiveInkSessionKo(
 
   const refreshLabel = `${report.refreshTarget.toUpperCase()} (${fmt(report.frameBudgetMs, 2)}ms 프레임 예산)`;
   const headlineKo = report.passthroughActive
-    ? `${refreshLabel} 기준 예측 비활성 패스스루 모드로 동작하며 투기 잉크 없이 확정 스트로크만 기록했습니다.`
-    : `${refreshLabel} 기준 펜 끝 체감 지연을 평균 ${fmt(report.lagReductionPercent, 1)}% 줄였고, 코너 오버슈트를 ${fmt(report.maxCornerOvershootPx, 2)}px 이하로 억제했습니다.`;
+    ? `${refreshLabel} 기준 예측 비활성 패스스루 모드로 동작하며 투기 잉크 없이 확정 스트로크만 기록했어요.`
+    : `${refreshLabel} 기준 펜 끝 체감 지연을 평균 ${fmt(report.lagReductionPercent, 1)}% 줄였고, 코너 오버슈트를 ${fmt(report.maxCornerOvershootPx, 2)}px 이하로 억제했어요.`;
 
   const bulletPointsKo: string[] = [
     `주사율 예산: ${refreshLabel}, 원시 지연 ${fmt(report.rawLatencyLagPx, 2)}px → 예측 체감 지연 ${fmt(report.perceivedPredictiveLagPx, 2)}px (평균 예측 오차 ${fmt(report.meanPredictionErrorPx, 2)}px)`,

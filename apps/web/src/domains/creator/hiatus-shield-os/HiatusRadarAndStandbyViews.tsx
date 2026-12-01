@@ -84,7 +84,7 @@ export function CrewRadarAndStandbyView({
             </h3>
             <p className="mt-0.5 text-xs text-fg-2">
               {bt(
-                "결원 선언 시 이미 완료된 컷은 무손실 잠금 보존하고, 미완료 컷 슬라이스만 즉시 해제해 대타 매칭으로 연결합니다.",
+                "결원 선언 시 이미 완료된 컷은 무손실 잠금 보존하고, 미완료 컷 슬라이스만 즉시 해제해 대타 매칭으로 연결해요.",
                 "Declaring absence locks finished cuts losslessly and unlocks only unfinished cuts for instant standby takeover.",
               )}
             </p>
@@ -210,11 +210,11 @@ export function CrewRadarAndStandbyView({
             <p className="mt-0.5 text-xs text-fg-2">
               {activeSosSlice
                 ? bt(
-                    `긴급 이관 대기 슬라이스: ${activeSosSlice.sliceId} (${activeSosSlice.startCut}~${activeSosSlice.endCut}컷 · ${STAGE_LABELS[activeSosSlice.stage].ko}) — 1클릭 리스 이관 + 인계 키트 동시 발송`,
+                    `긴급 이관 대기 슬라이스: ${activeSosSlice.sliceId} (${activeSosSlice.startCut}~${activeSosSlice.endCut}컷 · ${STAGE_LABELS[activeSosSlice.stage].ko}). 한 번에 넘기고 인계 키트도 함께 보내요`,
                     `Awaiting SOS takeover: ${activeSosSlice.sliceId} (cuts ${activeSosSlice.startCut}-${activeSosSlice.endCut}, ${STAGE_LABELS[activeSosSlice.stage].en})`,
                   )
                 : bt(
-                    "현재 해제된 SOS 슬라이스가 없습니다. 위 팀원 카드에서 '결원 선언 · 컷 해제'를 누르면 1클릭 리스 이관이 활성화됩니다.",
+                    "현재 해제된 SOS 슬라이스가 없어요. 위 팀원 카드에서 '결원 선언 · 컷 해제'를 누르면 1클릭 리스 이관이 활성화돼요.",
                     "No unlocked SOS slice yet. Declare a member absent above to activate 1-click lease transfer.",
                   )}
             </p>

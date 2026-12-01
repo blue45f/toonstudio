@@ -10,7 +10,7 @@ export const STUDIO_RELEASE_SCHEDULE_MAX_TIME_ZONE_LENGTH = 100;
 export const STUDIO_RELEASE_SCHEDULE_MAX_SERIALIZED_BYTES = 1_500_000;
 export const STUDIO_RELEASE_SCHEDULE_MAX_ICALENDAR_BYTES = 2_000_000;
 export const STUDIO_RELEASE_LOCAL_ONLY_NOTICE =
-  "ToonStudio의 로컬 일정 기록이며 외부 플랫폼에 자동 게시하지 않습니다.";
+  "ToonStudio의 로컬 일정 기록이며 외부 플랫폼에 자동 게시하지 않아요.";
 
 export const STUDIO_RELEASE_ITEM_KINDS = ["episode", "milestone"] as const;
 export const STUDIO_RELEASE_DESTINATIONS = ["generic", "webtoon", "tapas"] as const;

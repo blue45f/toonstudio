@@ -380,31 +380,31 @@ export function summarizeCharacterTurnaroundAuditKo(
   const chiralityNotesKo =
     chiralityFindings.length > 0
       ? chiralityFindings.map((f) => f.messageKo)
-      : ["비대칭 특징점(흉터·점·소품) 좌우 위치와 가림 상태가 모두 설정 시트와 일치합니다."];
+      : ["비대칭 특징점(흉터·점·소품) 좌우 위치와 가림 상태가 모두 설정 시트와 일치해요."];
 
   const proportionNotesKo =
     proportionFindings.length > 0
       ? proportionFindings.map((f) => f.messageKo)
-      : ["두상 가로·세로 비율과 눈 사이 간격, 하악 길이가 허용 오차 안에 들어옵니다."];
+      : ["두상 가로·세로 비율과 눈 사이 간격, 하악 길이가 허용 오차 안에 들어와요."];
 
   const recommendedFixesKo =
     report.findings.length > 0
       ? report.findings.map((f) => f.recommendedFixKo)
-      : ["별도 수정 없이 다음 선화·채색 공정으로 넘겨도 됩니다."];
+      : ["별도 수정 없이 다음 선화·채색 공정으로 넘겨도 돼요."];
 
   let summaryParagraphKo: string;
   if (report.passStatus === "blocked") {
     summaryParagraphKo =
-      `${report.episodeLabel} ${report.panelId} 컷에서 치명적 작붕 ${report.blockerCount}건(경고 ${report.warningCount}건)을 잡았습니다. ` +
+      `${report.episodeLabel} ${report.panelId} 컷에서 치명적 작붕 ${report.blockerCount}건(경고 ${report.warningCount}건)을 잡았어요. ` +
       `정합도 ${report.onModelConsistencyScore.toFixed(1)}점으로 출고를 막았으니, 뒤집힌 비대칭 특징점과 비율 이탈 구간을 먼저 고친 뒤 다시 검수하세요.`;
   } else if (report.passStatus === "needs-revision") {
     summaryParagraphKo =
-      `${report.episodeLabel} ${report.panelId} 컷의 작화 정합도는 ${report.onModelConsistencyScore.toFixed(1)}점이며 수정 권고 항목이 ${report.warningCount}건 있습니다. ` +
-      `가림 처리 오류나 미세 비율 편차를 다듬으면 캐릭터 인상이 훨씬 안정됩니다.`;
+      `${report.episodeLabel} ${report.panelId} 컷의 작화 정합도는 ${report.onModelConsistencyScore.toFixed(1)}점이며 수정 권고 항목이 ${report.warningCount}건 있어요. ` +
+      `가림 처리 오류나 미세 비율 편차를 다듬으면 캐릭터 인상이 훨씬 안정돼요.`;
   } else {
     summaryParagraphKo =
-      `${report.episodeLabel} ${report.panelId} 컷은 작화 정합도 ${report.onModelConsistencyScore.toFixed(1)}점으로 기준 모델 시트와 잘 맞습니다. ` +
-      `비대칭 특징점 좌우 잠금과 두상 비율 모두 정상이어서 바로 후속 공정으로 진행할 수 있습니다.`;
+      `${report.episodeLabel} ${report.panelId} 컷은 작화 정합도 ${report.onModelConsistencyScore.toFixed(1)}점으로 기준 모델 시트와 잘 맞아요. ` +
+      `비대칭 특징점 좌우 잠금과 두상 비율 모두 정상이어서 바로 후속 공정으로 진행할 수 있어요.`;
   }
 
   const markdownLines: string[] = [

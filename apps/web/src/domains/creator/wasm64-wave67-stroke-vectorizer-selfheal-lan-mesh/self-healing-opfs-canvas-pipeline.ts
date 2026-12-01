@@ -495,10 +495,10 @@ export function auditAndSelfHealCanvasSnapshot(input: CanvasSnapshotInput): Self
   });
 
   const summaryMessageKo = audit.isHealthy
-    ? `전체 ${audit.totalCheckedTiles}개 타일과 레이어 메타데이터가 정상입니다.`
+    ? `전체 ${audit.totalCheckedTiles}개 타일과 레이어 메타데이터가 정상이에요.`
     : interpolatedRecoveredCount === 0 && blankFallbackCount === 0
-      ? `손상 타일 ${quarantinedTiles.length}개를 격리하고 OPFS 획 저널 재실행으로 100% 무손실 복원했습니다.`
-      : `손상 타일 ${quarantinedTiles.length}개를 격리했습니다(저널 무손실 ${losslessRecoveredCount}개, 경계 보간 치유 ${interpolatedRecoveredCount}개, 빈 타일 대체 ${blankFallbackCount}개).`;
+      ? `손상 타일 ${quarantinedTiles.length}개를 격리하고 OPFS 획 저널 재실행으로 100% 무손실 복원했어요.`
+      : `손상 타일 ${quarantinedTiles.length}개를 격리했어요(저널 무손실 ${losslessRecoveredCount}개, 경계 보간 치유 ${interpolatedRecoveredCount}개, 빈 타일 대체 ${blankFallbackCount}개).`;
 
   return {
     audit,

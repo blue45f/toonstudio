@@ -433,7 +433,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       !Number.isSafeInteger(additionalNodeCount) || additionalNodeCount < 0 ||
       live.primitives.length + live.customModels.length > nodeLimit - additionalNodeCount
     ) {
-      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.objectLimit", { limit: formatNumber(nodeLimit) }, `이 장면에는 오브젝트를 최대 ${formatNumber(nodeLimit)}개까지 둘 수 있습니다. 장면을 나누거나 기존 오브젝트를 정리해 주세요.`));
+      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.objectLimit", { limit: formatNumber(nodeLimit) }, `이 장면에는 오브젝트를 최대 ${formatNumber(nodeLimit)}개까지 둘 수 있어요. 장면을 나누거나 기존 오브젝트를 정리해 주세요.`));
       return false;
     }
     return true;

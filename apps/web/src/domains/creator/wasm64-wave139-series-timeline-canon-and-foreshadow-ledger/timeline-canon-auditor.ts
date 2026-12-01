@@ -114,7 +114,7 @@ function auditEventDatesAgesAndSeasons(
         relatedEventIds: [ev.raw.eventId],
         characterIds: ev.presentCharacterIds,
         threadId: null,
-        messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.eventId})의 세계관 날짜 "${ev.raw.worldDateIso}"가 유효하지 않습니다.`,
+        messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.eventId})의 세계관 날짜 "${ev.raw.worldDateIso}"가 유효하지 않아요.`,
         fixHintKo: "YYYY-MM-DD 형식과 윤년·월말 일수에 맞는 실제 날짜로 고치세요.",
       });
     }
@@ -149,7 +149,7 @@ function auditEventDatesAgesAndSeasons(
         relatedEventIds: [ev.raw.eventId],
         characterIds: [missingCharId],
         threadId: null,
-        messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬에 캐릭터 프로필 미등록 ID(${missingCharId})가 참조됐습니다.`,
+        messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬에 캐릭터 프로필 미등록 ID(${missingCharId})가 참조됐어요.`,
         fixHintKo: "캐릭터 정본 목록에 출생일과 초기 거점을 등록하세요.",
       });
     }
@@ -177,7 +177,7 @@ function auditEventDatesAgesAndSeasons(
             relatedEventIds: [ev.raw.eventId],
             characterIds: [charId],
             threadId: null,
-            messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${sceneTag}, ${ev.raw.worldDateIso})에서 ${ch.nameKo}의 표기 나이는 ${depictedAge}세이나 출생일 기준 만 나이는 ${expectedAge}세입니다.`,
+            messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${sceneTag}, ${ev.raw.worldDateIso})에서 ${ch.nameKo}의 표기 나이는 ${depictedAge}세이나 출생일 기준 만 나이는 ${expectedAge}세예요.`,
             fixHintKo: `대사·자막 나이를 만 ${expectedAge}세로 맞추거나 씬의 세계관 날짜를 재조정하세요.`,
           });
         }
@@ -205,7 +205,7 @@ function auditEventDatesAgesAndSeasons(
           relatedEventIds: [ev.raw.eventId],
           characterIds: [charId],
           threadId: null,
-          messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso})은 ${ch.nameKo} 출생 전 시점(만 ${expectedAge}세)인데 생존 등장합니다.`,
+          messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso})은 ${ch.nameKo} 출생 전 시점(만 ${expectedAge}세)인데 생존 등장해요.`,
           fixHintKo: "출생일을 조정하거나 해당 씬에서 캐릭터 등장 목록을 제거하세요.",
         });
       }
@@ -231,7 +231,7 @@ function auditEventDatesAgesAndSeasons(
           relatedEventIds: [ev.raw.eventId],
           characterIds: [],
           threadId: null,
-          messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}, ${HEMISPHERE_LABEL_KO[ev.hemisphere]})은 달력상 ${SEASON_LABEL_KO[compat.expectedSeason]}인데 작화가 ${SEASON_LABEL_KO[ev.raw.depictedSeason]}로 묘사됐습니다.`,
+          messageKo: `${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}, ${HEMISPHERE_LABEL_KO[ev.hemisphere]})은 달력상 ${SEASON_LABEL_KO[compat.expectedSeason]}인데 작화가 ${SEASON_LABEL_KO[ev.raw.depictedSeason]}로 묘사됐어요.`,
           fixHintKo: `배경 식생·의상을 ${SEASON_LABEL_KO[compat.expectedSeason]} 톤으로 수정하거나 씬 날짜·반구 설정을 교정하세요.`,
         });
       }
@@ -292,7 +292,7 @@ function auditDeceasedAppearances(
             : [ev.raw.eventId],
           characterIds: [charId],
           threadId: null,
-          messageKo: `${state.deathDateIso ?? "이전 시점"}(${state.deathEventId ?? "사망 씬"})에 사망한 ${ch.nameKo}가 정식 부활 없이 ${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}) 비회상 장면에 등장합니다.`,
+          messageKo: `${state.deathDateIso ?? "이전 시점"}(${state.deathEventId ?? "사망 씬"})에 사망한 ${ch.nameKo}가 정식 부활 없이 ${ev.raw.episodeNumber}화 ${ev.raw.sceneIndex}씬(${ev.raw.worldDateIso}) 비회상 장면에 등장해요.`,
           fixHintKo: "회상(isFlashback) 또는 꿈/대체세계 표기를 지정하거나, 선행 화차에 정식 부활(revival-canonical) 이벤트를 배치하세요.",
         });
       }
@@ -345,7 +345,7 @@ export function auditSeriesTimelineCanon(
         relatedEventIds: [],
         characterIds: [ch.characterId],
         threadId: null,
-        messageKo: `캐릭터 ${ch.nameKo}(${ch.characterId})의 출생일 ${rawBirth}이 그레고리력에 존재하지 않습니다.`,
+        messageKo: `캐릭터 ${ch.nameKo}(${ch.characterId})의 출생일 ${rawBirth}이 그레고리력에 존재하지 않아요.`,
         fixHintKo: "윤년과 월말 일수를 확인해 올바른 생년월일로 수정하세요.",
       });
     }

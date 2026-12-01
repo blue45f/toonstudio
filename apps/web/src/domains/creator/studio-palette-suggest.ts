@@ -91,22 +91,22 @@ export function parsePaletteSuggestResponse(
   raw: string
 ): { ok: true; data: PaletteSuggestion } | { ok: false; error: string } {
   const jsonText = extractJsonObjectLiteral(raw);
-  if (!jsonText) return { ok: false, error: "응답에서 팔레트 제안(JSON 객체)을 찾을 수 없습니다." };
+  if (!jsonText) return { ok: false, error: "응답에서 팔레트 제안(JSON 객체)을 찾지 못했어요." };
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    return { ok: false, error: "팔레트 제안 응답을 해석하지 못했습니다(JSON 형식이 아닙니다)." };
+    return { ok: false, error: "팔레트 제안 응답이 JSON 형식이 아니라서 해석하지 못했어요." };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { ok: false, error: "팔레트 제안 응답 형식이 올바르지 않습니다(JSON 객체가 아닙니다)." };
+    return { ok: false, error: "팔레트 제안 응답이 JSON 객체가 아니에요." };
   }
 
   const obj = parsed as Record<string, unknown>;
   const colorsRaw = obj.colors;
   if (!Array.isArray(colorsRaw) || colorsRaw.length === 0) {
-    return { ok: false, error: "팔레트 제안 응답에 색상(colors) 목록이 없습니다." };
+    return { ok: false, error: "팔레트 제안 응답에 색상(colors) 목록이 없어요." };
   }
 
   const colors: PaletteSuggestionColor[] = [];
@@ -119,7 +119,7 @@ export function parsePaletteSuggestResponse(
     colors.push({ hex, role });
   }
   if (colors.length === 0) {
-    return { ok: false, error: "팔레트 제안 응답에서 유효한 색을 찾지 못했습니다." };
+    return { ok: false, error: "팔레트 제안 응답에서 쓸 수 있는 색을 찾지 못했어요." };
   }
 
   const name = typeof obj.name === "string" ? obj.name.trim() : "";

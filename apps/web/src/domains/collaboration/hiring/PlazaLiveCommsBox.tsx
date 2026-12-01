@@ -180,7 +180,7 @@ export function PlazaLiveCommsBox({
       {handoffReviewPath ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/50 px-3 py-2.5 text-xs">
           <span className="font-medium text-fg">
-            파티 슬롯 매칭 완료 · `.clip/.psd` 공유 검수·인계 방이 준비되었습니다.
+            파티 슬롯 매칭 완료 · `.clip/.psd` 공유 검수·인계 방이 준비됐어요.
           </span>
           <a
             href={handoffReviewPath}

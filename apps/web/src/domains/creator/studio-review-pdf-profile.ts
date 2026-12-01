@@ -50,14 +50,14 @@ export const STUDIO_REVIEW_PDF_PROFILES: Readonly<
   "image-only": {
     id: "image-only",
     label: "이미지만 · 기존 방식",
-    description: "페이지 이미지만 담습니다. 기존 검수 PDF와 같은 구성입니다.",
+    description: "페이지 이미지만 담아요. 기존 검수 PDF와 같은 구성이에요.",
     internalOnly: true,
     fields: IMAGE_ONLY_FIELDS,
   },
   editorial: {
     id: "editorial",
     label: "편집 교정",
-    description: "페이지 번호·제목·콘티 메모와 컷 캡션·대사를 함께 봅니다.",
+    description: "페이지 번호·제목·콘티 메모와 컷 캡션·대사를 함께 봐요.",
     internalOnly: true,
     fields: {
       ...IMAGE_ONLY_FIELDS,
@@ -72,7 +72,7 @@ export const STUDIO_REVIEW_PDF_PROFILES: Readonly<
   approval: {
     id: "approval",
     label: "승인 회람",
-    description: "페이지 정보와 검토 상태·담당자·검토 메모·갱신 시각을 표시합니다.",
+    description: "페이지 정보와 검토 상태·담당자·검토 메모·갱신 시각을 표시해요.",
     internalOnly: true,
     fields: {
       ...IMAGE_ONLY_FIELDS,
@@ -88,7 +88,7 @@ export const STUDIO_REVIEW_PDF_PROFILES: Readonly<
   "production-full": {
     id: "production-full",
     label: "제작 전체",
-    description: "승인 정보, 콘티 메모, 컷 태그·캡션과 대사를 모두 표시합니다.",
+    description: "승인 정보, 콘티 메모, 컷 태그·캡션과 대사를 모두 표시해요.",
     internalOnly: true,
     fields: {
       pageNumber: true,

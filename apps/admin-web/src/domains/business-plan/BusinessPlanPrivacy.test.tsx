@@ -93,7 +93,7 @@ describe("사업계획서 소유자·명시적 권한 화면 경계", () => {
     vi.mocked(loadBusinessPlan).mockRejectedValueOnce(new AdminApiError(403, "철회됨"));
     fireEvent.focus(window);
     await waitFor(() => expect(screen.queryByRole("button", { name: "작업 추가" })).toBeNull());
-    await screen.findByText(/기록을 숨겼습니다/u);
+    await screen.findByText(/기록을 숨겼어요/u);
     expect(screen.queryByRole("button", { name: "실패한 저장 다시 시도" })).toBeNull();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe("사업계획서 소유자·명시적 권한 화면 경계", () => {
     await screen.findByRole("button", { name: "실패한 저장 다시 시도" });
     vi.mocked(loadBusinessPlan).mockResolvedValueOnce(record(reader));
     fireEvent.focus(window);
-    await screen.findByText(/읽기 전용으로 열었습니다/u);
+    await screen.findByText(/읽기 전용으로 열었어요/u);
     expect(screen.queryByRole("button", { name: "실패한 저장 다시 시도" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "문제 인식 작업 편집" }));
     expect((screen.getByLabelText("작업 메모") as HTMLTextAreaElement).value).toBe("");
@@ -136,7 +136,7 @@ describe("사업계획서 소유자·명시적 권한 화면 경계", () => {
     const sent = vi.mocked(changeBusinessPlanAccess).mock.calls[0][0];
     expect(sent).toMatchObject({ userId: "reviewer-account", canRead: true, canWrite: false, canExport: false });
     fireEvent.submit(within(screen.getByRole("dialog")).getByRole("button", { name: "같은 권한 변경 다시 확인" }).closest("form")!);
-    await screen.findByText("지정한 계정의 접근 권한을 저장했습니다.");
+    await screen.findByText("지정한 계정의 접근 권한을 저장했어요.");
     expect(vi.mocked(changeBusinessPlanAccess).mock.calls[1][0]).toEqual(sent);
     expect(saveBusinessPlan).not.toHaveBeenCalled();
   });

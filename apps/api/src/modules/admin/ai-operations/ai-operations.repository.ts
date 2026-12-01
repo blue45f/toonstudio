@@ -30,7 +30,7 @@ export function aiOperationsDigest(value: unknown): string {
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
     code: "ai_operations_storage_unavailable",
-    message: "운영 보드 저장소를 확인할 수 없습니다. 기존 기록을 초기화하지 않았습니다. 관리자에게 문의하세요.",
+    message: "운영 보드 저장소를 확인할 수 없어요. 기존 기록을 초기화하지 않았어요. 관리자에게 문의하세요.",
   });
 }
 
@@ -83,7 +83,7 @@ export class AiOperationsRepository {
       `SELECT lower(role) AS role FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor],
     )).rows[0];
     if (!row || (row.role !== "admin" && row.role !== "operator") || (writing && row.role !== "admin")) {
-      throw new ForbiddenException(writing ? "운영 보드 수정은 관리자만 할 수 있습니다." : "관리자 권한을 확인할 수 없습니다.");
+      throw new ForbiddenException(writing ? "운영 보드 수정은 관리자만 할 수 있어요." : "관리자 권한을 확인할 수 없어요.");
     }
     return row.role === "admin";
   }
@@ -137,13 +137,13 @@ export class AiOperationsRepository {
       if (receipt) {
         if (!Number.isSafeInteger(receipt.accepted_revision) || receipt.accepted_revision < 1
           || receipt.accepted_revision > record.revision) throw unavailable();
-        if (receipt.request_digest !== requestDigest) throw new ConflictException("같은 저장 요청 ID의 내용이 다릅니다.");
+        if (receipt.request_digest !== requestDigest) throw new ConflictException("같은 저장 요청 ID의 내용이 달라요.");
         // 재시도는 새 이력을 만들지 않고 현재 저장본을 반환한다. 회수된 권한은 위에서 다시 거부한다.
         return this.view(client, record, true);
       }
       if (record.revision !== input.expectedRevision) {
         throw new ConflictException({ code: "ai_operations_revision_conflict", currentRevision: record.revision,
-          message: "다른 관리자가 기록을 변경했습니다. 입력을 백업한 뒤 최신 저장본을 다시 읽으세요." });
+          message: "다른 관리자가 기록을 변경했어요. 입력을 백업한 뒤 최신 저장본을 다시 읽으세요." });
       }
       try { input = parseAiOperationsSave(input, record.snapshot); } catch (cause) {
         throw new BadRequestException(cause instanceof Error ? cause.message : "승인 대기와 근거 제한을 확인하세요.");
@@ -154,7 +154,7 @@ export class AiOperationsRepository {
          WHERE id=1 AND revision=$3 RETURNING revision,payload,updated_at`,
         [revision, JSON.stringify(input.snapshot), record.revision],
       )).rows[0];
-      if (!saved) throw new ConflictException("저장본이 변경되었습니다. 최신 기록을 다시 읽으세요.");
+      if (!saved) throw new ConflictException("저장본이 변경됐어요. 최신 기록을 다시 읽으세요.");
       await client.query(
         `INSERT INTO admin_ai_operations_audit(revision,actor_user_id,before_digest,after_digest) VALUES($1,$2,$3,$4)`,
         [revision, actor, aiOperationsDigest(record.snapshot), aiOperationsDigest(input.snapshot)],

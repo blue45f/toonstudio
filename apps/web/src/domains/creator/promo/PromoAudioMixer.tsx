@@ -88,7 +88,7 @@ export function PromoAudioMixer({
       </div>
       <p className="promo-muted">
         내레이션이 재생되는 동안 BGM을 자동으로 낮추고, 짧은 페이드로 클릭음과
-        갑작스러운 음량 변화를 줄입니다.
+        갑작스러운 음량 변화를 줄여요.
       </p>
     </section>
   );

@@ -22,67 +22,67 @@ const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
   {
     name: "studio.canvas.create",
     groupKo: "드로잉·캔버스",
-    descriptionKo: "새 웹툰 캔버스(세로 스크롤/컷) 문서를 초기화합니다.",
+    descriptionKo: "새 웹툰 캔버스(세로 스크롤/컷) 문서를 초기화해요.",
     sampleArgsJson: '{"title":"1화 오프닝 컷","width":800,"height":1280}',
   },
   {
     name: "studio.canvas.draw_stroke",
     groupKo: "드로잉·캔버스",
-    descriptionKo: "지정 브러시·색상·좌표 경로로 스트로크를 캔버스에 그립니다.",
+    descriptionKo: "지정 브러시, 색상, 좌표 경로로 스트로크를 캔버스에 그려요.",
     sampleArgsJson: '{"brush":"g-pen","color":"#111827","width":4,"points":[[80,120],[420,360]]}',
   },
   {
     name: "studio.canvas.add_speech_balloon",
     groupKo: "드로잉·캔버스",
-    descriptionKo: "웹툰 컷 좌표에 말풍선과 대사를 배치합니다.",
+    descriptionKo: "웹툰 컷 좌표에 말풍선과 대사를 배치해요.",
     sampleArgsJson: '{"text":"지금 바로 시작하자","x":400,"y":200}',
   },
   {
     name: "studio.canvas.apply_scene_fx",
     groupKo: "장면 연출·VFX",
-    descriptionKo: "임팩트 프레임, 벚꽃, 마법진, 글리치 등 특수효과 레이어를 적용합니다.",
+    descriptionKo: "임팩트 프레임, 벚꽃, 마법진, 글리치 등 특수효과 레이어를 적용해요.",
     sampleArgsJson: '{"presetId":"impact-frame-burst","intensity":85,"blendMode":"screen"}',
   },
   {
     name: "studio.canvas.export_svg",
     groupKo: "드로잉·캔버스",
-    descriptionKo: "현재 작업 중인 캔버스를 SVG 파일 또는 마크업으로 내보냅니다.",
+    descriptionKo: "현재 작업 중인 캔버스를 SVG 파일 또는 마크업으로 내보내요.",
     sampleArgsJson: '{"outFile":"/tmp/toonstudio-cut-01.svg"}',
   },
   {
     name: "studio.modeler.compile_cut",
     groupKo: "모델러·이미지 생성",
-    descriptionKo: "웹툰 화풍·카메라 샷·조명 설정을 4패스 이미지 생성 프롬프트로 컴파일합니다.",
+    descriptionKo: "웹툰 화풍, 카메라 샷, 조명 설정을 4패스 이미지 생성 프롬프트로 바꿔요.",
     sampleArgsJson: '{"artStyle":"hunter-action","cameraShot":"low-angle-hero","background":"노을 지는 옥상"}',
   },
   {
     name: "studio.ip.evaluate_readiness",
     groupKo: "IP 확장",
-    descriptionKo: "연재 회차와 권리 BOM 상태를 기준으로 2차 IP 확장 준비도를 진단합니다.",
+    descriptionKo: "연재 회차와 권리 BOM 상태를 기준으로 2차 IP 확장 준비도를 진단해요.",
     sampleArgsJson: '{"workTitle":"서울 게이트 브레이커","publishedEpisodes":48,"hasCleanRightsBom":true}',
   },
   {
     name: "studio.plaza.create_party",
     groupKo: "MMORPG 구인 광장",
-    descriptionKo: "28개 세분화 직군 기반으로 구인 광장 실시간 모집 파티를 개설합니다.",
+    descriptionKo: "28개 세분화 직군 기반으로 구인 광장 실시간 모집 파티를 개설해요.",
     sampleArgsJson: '{"title":"긴급 선화 대타 모집","roleCode":"001.003","budgetPerCutKrw":18000}',
   },
   {
     name: "studio.cafe.create_post",
     groupKo: "카페·커뮤니티",
-    descriptionKo: "작품·팀·스튜디오·프로젝트별 카페에 게시글과 첨부 이미지를 등록합니다.",
+    descriptionKo: "작품, 팀, 스튜디오, 프로젝트별 카페에 게시글과 첨부 이미지를 등록해요.",
     sampleArgsJson: '{"scope":"studio","title":"이번 주 레퍼런스 공유","imageCount":3}',
   },
   {
     name: "studio.rbac.assign_role",
     groupKo: "보안 RBAC",
-    descriptionKo: "멤버의 보안 역할을 변경하고 감사 로그를 기록합니다.",
+    descriptionKo: "멤버의 보안 역할을 변경하고 감사 로그를 기록해요.",
     sampleArgsJson: '{"actorUserId":"u-owner","targetUserId":"u-line","roleId":"lead_artist"}',
   },
   {
     name: "studio.support.triage",
     groupKo: "AI 고객센터",
-    descriptionKo: "문의 문장을 자동 분류하고 즉시 자가진단·상담원 연결 여부를 판정합니다.",
+    descriptionKo: "문의 문장을 자동 분류하고 즉시 자가진단·상담원 연결 여부를 판정해요.",
     sampleArgsJson: '{"message":"OPFS 원고 저장 복구 방법을 알려주세요"}',
   },
 ]);
@@ -127,7 +127,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
     try {
       parsed = JSON.parse(argsText) as Record<string, unknown>;
     } catch {
-      setRunOutput(JSON.stringify({ ok: false, error: "유효한 JSON 인자가 아닙니다." }, null, 2));
+      setRunOutput(JSON.stringify({ ok: false, error: "유효한 JSON 인자가 아니에요." }, null, 2));
       return;
     }
     setRunning(true);
@@ -161,7 +161,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           mode: "local-dry-run",
           tool: selectedTool.name,
           args: parsed,
-          note: "캔버스·로컬 MCP 툴은 CLI 또는 MCP 서버에서 직접 실행됩니다.",
+          note: "캔버스·로컬 MCP 툴은 CLI 또는 MCP 서버에서 직접 실행돼요.",
         };
       }
       setRunOutput(JSON.stringify({ ok: true, tool: selectedTool.name, result }, null, 2));

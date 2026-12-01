@@ -150,14 +150,14 @@ export function auditSolidManifoldIntegrity(solid: CadSolidMesh): SolidManifoldA
   const hasValidUvs = uvValid && (maxU - minU > 1e-6 || maxV - minV > 1e-6);
 
   const issues: string[] = [];
-  if (triangleCount < 4) issues.push("유효한 닫힌 솔리드 삼각형 수가 4개 미만입니다.");
-  if (boundaryEdges > 0) issues.push(`열린 경계 모서리가 ${boundaryEdges}개 검출되었습니다.`);
-  if (nonManifoldEdges > 0) issues.push(`비다양체(non-manifold) 모서리가 ${nonManifoldEdges}개 검출되었습니다.`);
-  if (reversedWindingEdges > 0) issues.push(`인접 면 와인딩 방향이 어긋난 모서리가 ${reversedWindingEdges}개 있습니다.`);
-  if (looseVertices > 0) issues.push(`면과 연결되지 않은 고립 정점이 ${looseVertices}개 남아 있습니다.`);
-  if (degenerateTriangles > 0) issues.push(`면적 0 퇴화 삼각형이 ${degenerateTriangles}개 포함되어 있습니다.`);
-  if (!outwardNormalsConsistent) issues.push("부호 부피 또는 외향 법선 일관성이 음수/비정상 상태입니다.");
-  if (!hasValidUvs) issues.push("비퇴화 UV 좌표가 누락되었습니다.");
+  if (triangleCount < 4) issues.push("유효한 닫힌 솔리드 삼각형 수가 4개 미만이에요.");
+  if (boundaryEdges > 0) issues.push(`열린 경계 모서리가 ${boundaryEdges}개 검출됐어요.`);
+  if (nonManifoldEdges > 0) issues.push(`비다양체(non-manifold) 모서리가 ${nonManifoldEdges}개 검출됐어요.`);
+  if (reversedWindingEdges > 0) issues.push(`인접 면 와인딩 방향이 어긋난 모서리가 ${reversedWindingEdges}개 있어요.`);
+  if (looseVertices > 0) issues.push(`면과 연결되지 않은 고립 정점이 ${looseVertices}개 남아 있어요.`);
+  if (degenerateTriangles > 0) issues.push(`면적 0 퇴화 삼각형이 ${degenerateTriangles}개 포함되어 있어요.`);
+  if (!outwardNormalsConsistent) issues.push("부호 부피 또는 외향 법선 일관성이 음수/비정상 상태예요.");
+  if (!hasValidUvs) issues.push("비퇴화 UV 좌표가 누락됐어요.");
 
   const isWatertight =
     triangleCount >= 4 &&

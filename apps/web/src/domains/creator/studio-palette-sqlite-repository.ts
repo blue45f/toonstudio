@@ -90,7 +90,7 @@ function repositoryError(error: unknown, operation: string): never {
   if (error instanceof StudioPaletteLibraryError) {
     throw new StudioPaletteSqliteRepositoryError(
       error.code === "library-too-large" ? "limit" : "invalid",
-      `팔레트 SQLite ${operation} 데이터를 처리하지 못했습니다: ${error.message}`,
+      `팔레트 SQLite ${operation} 데이터를 처리하지 못했어요: ${error.message}`,
       { cause: error },
     );
   }
@@ -134,7 +134,7 @@ function assertBatchInput(input: StudioPaletteSqliteBatchInput): void {
   ) {
     throw new StudioPaletteSqliteRepositoryError(
       "invalid",
-      "팔레트 SQLite batch에 중복되거나 충돌하는 항목이 있습니다.",
+      "팔레트 SQLite batch에 중복되거나 충돌하는 항목이 있어요.",
     );
   }
 }
@@ -231,7 +231,7 @@ export function createStudioPaletteSqliteRepository(
       ) {
         throw new StudioPaletteSqliteRepositoryError(
           "invalid",
-          "팔레트 SQLite sidecar 키가 올바르지 않습니다.",
+          "팔레트 SQLite sidecar 키가 올바르지 않아요.",
         );
       }
       try {
@@ -279,7 +279,7 @@ export function createStudioPaletteSqliteRepository(
           ) {
             throw new StudioPaletteSqliteRepositoryError(
               "conflict",
-              "팔레트 SQLite batch의 예상 이전 상태가 현재 값과 일치하지 않습니다.",
+              "팔레트 SQLite batch의 예상 이전 상태가 현재 값과 일치하지 않아요.",
             );
           }
           const deleteIds = new Set(input.deleteIds ?? []);
@@ -319,7 +319,7 @@ export function createStudioPaletteSqliteRepository(
               verifiedLibraryRaw !== nextLibraryRaw
               || verifiedSidecars.some((raw, index) => raw !== sidecars[index]?.value)
             ) {
-              throw new Error("팔레트 SQLite batch 저장 검증에 실패했습니다.");
+              throw new Error("팔레트 SQLite batch 저장 검증에 실패했어요.");
             }
             input.assertCurrent?.();
           } catch (error) {
@@ -350,7 +350,7 @@ export function createStudioPaletteSqliteRepository(
             if (rollbackErrors.length > 0) {
               throw new StudioPaletteSqliteRepositoryError(
                 "unavailable",
-                "팔레트 SQLite batch 실패 후 이전 상태 복원에도 실패했습니다.",
+                "팔레트 SQLite batch 실패 후 이전 상태 복원에도 실패했어요.",
                 { cause: new AggregateError([error, ...rollbackErrors]) },
               );
             }

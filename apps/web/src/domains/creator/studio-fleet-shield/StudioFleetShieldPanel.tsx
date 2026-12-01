@@ -178,7 +178,7 @@ export function StudioFleetShieldPanel({
           <span>{pick("IP 스타일 보호 · QR 무선 보조화면 · CP 50작품 관제", "IP Style Shield · Wireless QR Companion · 50-Series CP Fleet")}</span>
         </div>
         <h2 className="text-base font-bold text-fg">{pick("스튜디오 IP 실드 · 2nd-Screen · CP Fleet 관제실", "Studio IP Shield, 2nd-Screen & CP Fleet Control")}</h2>
-        <p className="text-xs text-fg-2">{pick("스펙트럼 실드(PSNR 38dB+)·유출 역추적 DMCA·3초 모션 포스터·QR 보조화면·50작품 Fleet QA·독자 히트맵을 한 곳에서 실행합니다.", "Run spectral shield (PSNR >= 38dB), leak-trace DMCA, 3s motion posters, QR companion controls, and 50-series Fleet QA + heatmaps.")}</p>
+        <p className="text-xs text-fg-2">{pick("스펙트럼 실드(PSNR 38dB+), 유출 역추적 DMCA, 3초 모션 포스터, QR 보조화면, 50작품 Fleet QA, 독자 히트맵을 한곳에서 실행해요.", "Run spectral shield (PSNR >= 38dB), leak-trace DMCA, 3s motion posters, QR companion controls, and 50-series Fleet QA + heatmaps.")}</p>
       </header>
 
       <div role="tablist" aria-label={pick("스튜디오 확장 관제 탭", "Studio fleet and shield tabs")} className="mt-3 grid grid-cols-1 gap-1.5 rounded-xl border border-line bg-canvas p-1.5 sm:grid-cols-3">

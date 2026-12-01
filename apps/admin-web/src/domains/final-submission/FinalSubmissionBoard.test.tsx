@@ -25,7 +25,7 @@ describe("최종 제출 보드의 사용자 관찰 경계", () => {
   it("확인하지 못한 플랫폼 파일·제출을 미확인으로 보여주고 필터와 상태 보드를 제공한다", () => {
     vi.mocked(useFinalSubmission).mockReturnValue(active());
     render(<FinalSubmissionBoard userIdentity="owner-test" />);
-    expect(screen.getByText(/3\/3개 문서의 실제 제출 여부가 미확인/u)).toBeTruthy();
+    expect(screen.getByText(/3\/3개 문서는 실제 제출 여부를 아직 확인하지 않았어요/u)).toBeTruthy();
     expect(screen.getByRole("table").textContent).not.toContain("제출 확인");
     expect(screen.getByRole("link", { name: "증빙·승인 조정" }).getAttribute("href")).toBe("/admin/growth/business-plan/?view=evidence-coordination");
     fireEvent.change(screen.getByRole("combobox", { name: "관리 상태" }), { target: { value: "승인 대기" } });

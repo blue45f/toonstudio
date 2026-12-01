@@ -605,8 +605,8 @@ describe("Wave 150 — 순수 OKLCH DAG 보드 SVG & 한국어 총괄 PD 브리�
     expect(report).toContain("말풍선 꼬리 교차 발생");
     expect(report).toContain("27컷");
     expect(report).toContain(r2.passport.passportSha256Hex);
-    expect(report).not.toContain("가능하게 합니다");
-    expect(report).not.toContain("직관적인 경험을 제공합니다");
+    expect(report).not.toContain("가능하게 해요");
+    expect(report).not.toContain("직관적인 경험을 제공해요");
   });
 
   it("동일 입력을 두 번 독립 실행하면 DAG 결과·여권·SVG·한국어 브리프가 비트 단위로 완전 결정론적이다", () => {

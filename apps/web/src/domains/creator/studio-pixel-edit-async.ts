@@ -104,7 +104,7 @@ export async function encodeStudioPixelEditCanvasPng(
     }
     canvas.toBlob((value) => finish(() => {
       if (value) resolve(value);
-      else reject(new Error("픽셀 편집 PNG 인코딩에 실패했습니다."));
+      else reject(new Error("픽셀 편집 PNG 인코딩에 실패했어요."));
     }), "image/png");
   });
   throwIfAborted(options.signal);
@@ -113,9 +113,9 @@ export async function encodeStudioPixelEditCanvasPng(
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("픽셀 편집을 취소했습니다.", "AbortError");
+    return new DOMException("픽셀 편집을 취소했어요.", "AbortError");
   }
-  const error = new Error("픽셀 편집을 취소했습니다.");
+  const error = new Error("픽셀 편집을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -140,11 +140,11 @@ function blobToDataUrl(blob: Blob, signal: AbortSignal | undefined): Promise<str
       finish(() => reject(createAbortError()));
     };
     reader.onerror = () => finish(() => reject(
-      reader.error ?? new Error("픽셀 편집 PNG를 읽지 못했습니다."),
+      reader.error ?? new Error("픽셀 편집 PNG를 읽지 못했어요."),
     ));
     reader.onload = () => finish(() => {
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("픽셀 편집 PNG를 data URL로 만들지 못했습니다."));
+      else reject(new Error("픽셀 편집 PNG를 data URL로 만들지 못했어요."));
     });
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) {

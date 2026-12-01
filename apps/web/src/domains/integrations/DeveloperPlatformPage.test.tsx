@@ -152,7 +152,7 @@ describe("DeveloperPlatformPage", () => {
     fireEvent.click(evAsset);
     expect(evAsset.getAttribute("aria-pressed")).toBe("true");
     expect(evPublished.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("에셋 번들 무결성 검증");
+    expect(status.textContent).toContain("소재 번들 무결성 검증");
 
     fireEvent.click(scopeWorker);
     expect(scopeWorker.getAttribute("aria-pressed")).toBe("true");

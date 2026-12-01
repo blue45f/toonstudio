@@ -87,7 +87,7 @@ try {
     const dialog = page.getByRole("dialog", { name: rooftop.title, exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("button", { name: "이 배경 삽입", exact: true })).toBeEnabled();
-    await expect(dialog.getByText(/이용 권리 기록 미확인/u)).toBeVisible();
+    await expect(dialog.getByText(/이용 권리 기록을 아직 확인하지 않았어요/u)).toBeVisible();
     await page.screenshot({ path: path.join(evidence, `${viewport.name}-preview.png`), fullPage: true });
     await dialog.getByRole("button", { name: "원본 픽셀 보기", exact: true }).click();
     await expect(dialog.getByAltText(rooftop.title, { exact: true })).toHaveCSS("width", `${rooftop.width}px`);

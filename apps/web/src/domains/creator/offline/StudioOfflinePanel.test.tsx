@@ -114,8 +114,8 @@ describe("automatic Studio offline mode", () => {
     useServerUnavailable();
     openPanel();
     await screen.findByText("서버 장애 · 로컬 작업 중");
-    expect(screen.getByText(/드로잉·레이어 편집·기기 자동 저장/u)).toBeTruthy();
-    expect(screen.getByText(/온라인 AI는 연결 복구 전 일시 중지/u)).toBeTruthy();
+    expect(screen.getByText(/드로잉, 레이어 편집, 기기 자동 저장/u)).toBeTruthy();
+    expect(screen.getByText(/온라인 AI는 연결이 돌아올 때까지 멈춰요/u)).toBeTruthy();
   });
 
   it("reflects automatic runtime readiness without starting a second preparation", async () => {
@@ -214,8 +214,8 @@ describe("기존 저장 상태 안의 오프라인 준비", () => {
     const request = await screen.findByRole<HTMLButtonElement>("button", { name: "기기 보관 유지 요청" });
     await waitFor(() => expect(request.disabled).toBe(false));
     fireEvent.click(request);
-    const expected = result === "허용" ? "기기 보관 유지 요청이 허용됐습니다."
-      : result === "거부" ? "기기 보관 유지 요청이 허용되지 않았습니다." : "기기 보관 유지 요청 실패.";
+    const expected = result === "허용" ? "기기 보관 유지 요청이 허용됐어요."
+      : result === "거부" ? "기기 보관 유지 요청이 허용되지 않았어요." : "기기 보관 유지 요청에 실패했어요.";
     await waitFor(() => expect(live.textContent).toContain(expected));
     expect(screen.getAllByRole("status")).toEqual([live]);
     expect(editor.summary.textContent).toBe("");
@@ -238,7 +238,7 @@ describe("기존 저장 상태 안의 오프라인 준비", () => {
     const finish = complete;
     if (!finish) throw new Error("수동 준비 완료 콜백 누락");
     await act(async () => { finish(report); await preparation; });
-    expect(live.textContent).toBe("오프라인 도구 확인을 마쳤습니다. 원고 저장 완료와는 별개입니다.");
+    expect(live.textContent).toBe("오프라인 도구 확인을 마쳤어요. 원고 저장 완료와는 별개예요.");
     expect(live.closest("[hidden]")).toBeNull();
     expect(editor.summary.textContent).toBe("");
     expect(runtime.prepare).toHaveBeenCalledTimes(1);
@@ -372,7 +372,7 @@ describe("네이티브 대화상자 안의 오프라인 결과 알림", () => {
         expect(host.contains(screen.getByRole("status"))).toBe(true);
       } else {
         fireEvent.click(request);
-        await waitFor(() => expect(within(host).getByRole("status").textContent).toContain("기기 보관 유지 요청이 허용됐습니다."));
+        await waitFor(() => expect(within(host).getByRole("status").textContent).toContain("기기 보관 유지 요청이 허용됐어요."));
         expect(screen.getAllByRole("status")).toHaveLength(1);
       }
       act(() => { releaseModal(); });

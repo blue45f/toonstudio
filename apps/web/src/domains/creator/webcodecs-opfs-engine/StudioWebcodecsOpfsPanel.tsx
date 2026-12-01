@@ -82,8 +82,8 @@ export function StudioWebcodecsOpfsPanel({
             WebCodecs 설정·샘플 점검 · 희소 타일 · OPFS 스냅샷 VCS
           </h2>
           <p className="max-w-2xl text-xs leading-relaxed text-fg-2">
-            코덱 설정 지원과 64×64 합성 샘플을 점검합니다. 영상 파일은 생성하지 않습니다.
-            희소 타일·2D 칼만 예측·OPFS 버전 관리는 예제 데이터로 확인합니다.
+            코덱 설정 지원과 64×64 합성 샘플을 점검해요. 영상 파일은 생성하지 않아요.
+            희소 타일, 2D 칼만 예측, OPFS 버전 관리는 예제 데이터로 확인해요.
           </p>
         </div>
 

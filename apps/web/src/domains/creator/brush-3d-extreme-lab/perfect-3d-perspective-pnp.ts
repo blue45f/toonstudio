@@ -181,7 +181,7 @@ export function solvePerspectivePnPFromVanishingLines(
   if (!vpA || !vpB) {
     return {
       valid: false,
-      warningKo: "소실점 선분이 평행하여 교점을 계산할 수 없습니다.",
+      warningKo: "소실점 선분이 평행하여 교점을 계산할 수 없어요.",
       vanishingPointA: vpA,
       vanishingPointB: vpB,
       focalLengthPx: 0,
@@ -205,7 +205,7 @@ export function solvePerspectivePnPFromVanishingLines(
   if (!Number.isFinite(fSquared) || fSquared <= 1) {
     return {
       valid: false,
-      warningKo: "두 소실점이 주점 기준으로 예각 배치되어 유효한 직교 초점거리를 복원할 수 없습니다.",
+      warningKo: "두 소실점이 주점 기준으로 예각 배치되어 유효한 직교 초점거리를 복원할 수 없어요.",
       vanishingPointA: vpA,
       vanishingPointB: vpB,
       focalLengthPx: 0,

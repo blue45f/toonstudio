@@ -418,7 +418,7 @@ export interface StudioLiveOpAppendResult {
   op: SequencedStudioLiveOp;
 }
 export class StudioLiveOpIdConflictError extends Error {
-  constructor() { super("같은 스트로크 연산 ID에 다른 내용을 저장할 수 없습니다."); }
+  constructor() { super("같은 스트로크 연산 ID에 다른 내용을 저장할 수 없어요."); }
 }
 
 export interface StudioLiveOpLogStore {

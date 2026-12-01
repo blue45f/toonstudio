@@ -238,7 +238,7 @@ export function planProductionReviewResubmission(
   const previousSubmission = aggregate.submissions.find((entry) => entry.id === command.previousSubmissionId && entry.projectId === aggregate.projectId);
   const deliverable = aggregate.deliverables.find((entry) => entry.id === previousSubmission?.deliverableId && entry.projectId === aggregate.projectId);
   if (!previousSubmission || !deliverable || deliverable.currentSubmissionId !== previousSubmission.id || previousSubmission.status !== "changes-requested") {
-    throw new ProductionResubmissionError("현재 산출물의 수정 요청 제출본에서만 재제출할 수 있습니다.");
+    throw new ProductionResubmissionError("현재 산출물의 수정 요청 제출본에서만 재제출할 수 있어요.");
   }
   if (previousSubmission.sourceEvidence) {
     throw new ProductionResubmissionError("고정 원고는 작업물 제출에서 수정한 원고 버전을 선택해 재제출하세요.");
@@ -270,7 +270,7 @@ export function planProductionReviewResubmission(
   const nextSubmissionId = nextRevisionId(previousSubmission.id, nextRevisionNumber);
   const nextRevision = nextRevisionId(previousSubmission.revisionRef.id, nextRevisionNumber);
   if (aggregate.submissions.some((entry) => entry.id === nextSubmissionId) || aggregate.reviewDecisions.some((entry) => entry.reviewRoundId === nextSubmissionId)) {
-    throw new ProductionResubmissionError("같은 식별자의 제출본 또는 검수 기록이 이미 있습니다.");
+    throw new ProductionResubmissionError("같은 식별자의 제출본 또는 검수 기록이 이미 있어요.");
   }
   const resolutionText = command.resolutionNote.trim() || "수정본 반영 후 재제출 완료";
   const resolveSet = new Set(normalizeUniqueIds(command.resolveClarificationIds ?? []));

@@ -263,7 +263,7 @@ export const useNewsletterStore = create<NewsletterState>()(
             recipientCount: 0,
             adapterId: mailAdapter.id,
             failed: true,
-            failureMessage: "메일 발송 서비스가 요청을 처리하지 못했습니다.",
+            failureMessage: "메일 발송 서비스가 요청을 처리하지 못했어요.",
           };
           set((state) => ({
             sendHistory: [failedRecord, ...state.sendHistory].slice(0, MAX_SEND_HISTORY),

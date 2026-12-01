@@ -132,7 +132,7 @@ describe("PSD 조정 레이어 문서 적용", () => {
       name: "선택1",
       kind: "selective-color" as const,
       parameters: {},
-      notes: ["선택 색상은 색상 섹터 분류 기준 CMYK 근사로 적용됩니다(파라미터는 무손실 보존)."],
+      notes: ["선택 색상은 색상 섹터별 CMYK 근사로 적용돼요. 파라미터는 손실 없이 보존해요."],
       stackIndex: 1,
     };
     const lookup = {
@@ -140,7 +140,7 @@ describe("PSD 조정 레이어 문서 적용", () => {
       name: "룩업1",
       kind: "color-lookup" as const,
       parameters: {},
-      notes: ["LUT 데이터가 PSD에 내장돼 있지 않아 파라미터만 보존했습니다 — 픽셀에는 적용되지 않습니다."],
+      notes: ["LUT 데이터가 PSD에 들어 있지 않아 파라미터만 보존했어요. 픽셀에는 적용되지 않아요."],
       stackIndex: 3,
     };
     const layers = [selective, lookup];

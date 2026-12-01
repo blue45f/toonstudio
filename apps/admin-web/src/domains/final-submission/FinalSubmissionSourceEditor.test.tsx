@@ -35,7 +35,7 @@ describe("기준 자료 참조 편집", () => {
     view.rerender(<FinalSubmissionSourceEditor initial={original} board={board} onCommit={commit} onClose={vi.fn()} disabled={false} />);
     fireEvent.change(screen.getByLabelText("확인 범위·메모"), { target: { value: "아직 반영하지 않은 메모" } });
     view.rerender(<FinalSubmissionSourceEditor initial={original} board={{ ...board, revision: 1 }} onCommit={commit} onClose={vi.fn()} disabled={false} />);
-    expect(screen.getByRole("alert").textContent).toContain("서버 저장 버전이 바뀌었습니다");
+    expect(screen.getByRole("alert").textContent).toContain("서버 저장 버전이 바뀌었어요");
     expect((screen.getByLabelText("확인 범위·메모") as HTMLTextAreaElement).value).toBe("아직 반영하지 않은 메모");
     expect((screen.getByRole("button", { name: "기준 자료 기록 반영" }) as HTMLButtonElement).disabled).toBe(true);
     expect(commit).not.toHaveBeenCalled();

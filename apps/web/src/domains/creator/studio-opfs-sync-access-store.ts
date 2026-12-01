@@ -188,7 +188,7 @@ function validateShardBytes(value: bigint): bigint {
   ) {
     throw new StudioOpfsSyncAccessError(
       "INVALID_ARGUMENT",
-      "OPFS shard 크기는 Number-safe 양의 정수 범위여야 합니다.",
+      "OPFS shard 크기는 Number-safe 양의 정수 범위여야 해요.",
     );
   }
   return value;
@@ -202,7 +202,7 @@ function validateGlobalOffset(value: bigint): void {
   ) {
     throw new StudioOpfsSyncAccessError(
       "INVALID_ARGUMENT",
-      "논리 바이트 오프셋이 signed i64 범위를 벗어났습니다.",
+      "논리 바이트 오프셋이 signed i64 범위를 벗어났어요.",
     );
   }
 }
@@ -220,7 +220,7 @@ function planRange(
   ) {
     throw new StudioOpfsSyncAccessError(
       "INVALID_ARGUMENT",
-      `한 번의 OPFS 전송은 0~${STUDIO_OPFS_SYNC_MAX_TRANSFER_BYTES}바이트여야 합니다.`,
+      `한 번의 OPFS 전송은 0~${STUDIO_OPFS_SYNC_MAX_TRANSFER_BYTES}바이트여야 해요.`,
     );
   }
   if (byteLength === 0) return [];
@@ -239,7 +239,7 @@ function planRange(
     if (span === null) {
       throw new StudioOpfsSyncAccessError(
         "INVALID_ARGUMENT",
-        "논리 바이트 범위를 안전한 OPFS shard 범위로 변환할 수 없습니다.",
+        "논리 바이트 범위를 안전한 OPFS shard 범위로 변환할 수 없어요.",
       );
     }
     spans.push({
@@ -314,7 +314,7 @@ implements StudioOpfsSyncAccessStore {
     if (this.#closed) {
       throw new StudioOpfsSyncAccessError(
         "STORE_CLOSED",
-        "이미 닫힌 OPFS sync-access 저장소입니다.",
+        "이미 닫힌 OPFS sync-access 저장소예요.",
       );
     }
   }
@@ -337,7 +337,7 @@ implements StudioOpfsSyncAccessStore {
     if (typeof fileHandle.createSyncAccessHandle !== "function") {
       throw new StudioOpfsSyncAccessError(
         "SYNC_ACCESS_UNAVAILABLE",
-        "이 실행 환경은 OPFS createSyncAccessHandle을 지원하지 않습니다.",
+        "이 실행 환경은 OPFS createSyncAccessHandle을 지원하지 않아요.",
       );
     }
     const handle = await fileHandle.createSyncAccessHandle();
@@ -364,7 +364,7 @@ implements StudioOpfsSyncAccessStore {
           if (handle === null) {
             throw new StudioOpfsSyncAccessError(
               "SHORT_READ",
-              `OPFS shard ${span.shardIndex.toString(10)}가 없어 요청 범위를 읽지 못했습니다.`,
+              `OPFS shard ${span.shardIndex.toString(10)}가 없어 요청 범위를 읽지 못했어요.`,
             );
           }
           const target = output.subarray(
@@ -383,7 +383,7 @@ implements StudioOpfsSyncAccessStore {
             ) {
               throw new StudioOpfsSyncAccessError(
                 "SHORT_READ",
-                "OPFS sync-access 읽기가 요청 길이보다 일찍 끝났습니다.",
+                "OPFS sync-access 읽기가 요청 길이보다 일찍 끝났어요.",
               );
             }
             completed += read;
@@ -394,7 +394,7 @@ implements StudioOpfsSyncAccessStore {
         if (isStudioOpfsSyncAccessError(error)) throw error;
         throw new StudioOpfsSyncAccessError(
           "READ_FAILED",
-          "OPFS sync-access 범위를 읽지 못했습니다.",
+          "OPFS sync-access 범위를 읽지 못했어요.",
           error,
         );
       }
@@ -409,7 +409,7 @@ implements StudioOpfsSyncAccessStore {
       return Promise.reject(
         new StudioOpfsSyncAccessError(
           "INVALID_ARGUMENT",
-          "OPFS sync-access 쓰기 데이터는 Uint8Array여야 합니다.",
+          "OPFS sync-access 쓰기 데이터는 Uint8Array여야 해요.",
         ),
       );
     }
@@ -427,7 +427,7 @@ implements StudioOpfsSyncAccessStore {
           if (handle === null) {
             throw new StudioOpfsSyncAccessError(
               "WRITE_FAILED",
-              "OPFS shard 파일을 만들지 못했습니다.",
+              "OPFS shard 파일을 만들지 못했어요.",
             );
           }
           const source = bytes.subarray(
@@ -446,7 +446,7 @@ implements StudioOpfsSyncAccessStore {
             ) {
               throw new StudioOpfsSyncAccessError(
                 "WRITE_FAILED",
-                "OPFS sync-access 쓰기가 요청 길이보다 일찍 끝났습니다.",
+                "OPFS sync-access 쓰기가 요청 길이보다 일찍 끝났어요.",
               );
             }
             completed += written;
@@ -456,7 +456,7 @@ implements StudioOpfsSyncAccessStore {
         if (isStudioOpfsSyncAccessError(error)) throw error;
         throw new StudioOpfsSyncAccessError(
           "WRITE_FAILED",
-          "OPFS sync-access 범위를 쓰지 못했습니다.",
+          "OPFS sync-access 범위를 쓰지 못했어요.",
           error,
         );
       }
@@ -473,7 +473,7 @@ implements StudioOpfsSyncAccessStore {
       } catch (error) {
         throw new StudioOpfsSyncAccessError(
           "FLUSH_FAILED",
-          "OPFS sync-access 변경 사항을 디스크에 반영하지 못했습니다.",
+          "OPFS sync-access 변경 사항을 디스크에 반영하지 못했어요.",
           error,
         );
       }
@@ -522,7 +522,7 @@ implements StudioOpfsSyncAccessStore {
           if (handle === null) {
             throw new StudioOpfsSyncAccessError(
               "TRUNCATE_FAILED",
-              "마지막 OPFS shard를 열지 못했습니다.",
+              "마지막 OPFS shard를 열지 못했어요.",
             );
           }
           handle.truncate(lastShardLength);
@@ -531,7 +531,7 @@ implements StudioOpfsSyncAccessStore {
         if (isStudioOpfsSyncAccessError(error)) throw error;
         throw new StudioOpfsSyncAccessError(
           "TRUNCATE_FAILED",
-          "OPFS sync-access 문서 크기를 변경하지 못했습니다.",
+          "OPFS sync-access 문서 크기를 변경하지 못했어요.",
           error,
         );
       }
@@ -555,7 +555,7 @@ implements StudioOpfsSyncAccessStore {
       if (failures.length > 0) {
         throw new StudioOpfsSyncAccessError(
           "CLOSE_FAILED",
-          "일부 OPFS sync-access handle을 닫지 못했습니다.",
+          "일부 OPFS sync-access handle을 닫지 못했어요.",
           failures,
         );
       }
@@ -604,7 +604,7 @@ async function assertSyncAccessHandleSupport(
     if (typeof fileHandle.createSyncAccessHandle !== "function") {
       throw new StudioOpfsSyncAccessError(
         "SYNC_ACCESS_UNAVAILABLE",
-        "Dedicated Worker에서 OPFS createSyncAccessHandle을 사용할 수 없습니다.",
+        "Dedicated Worker에서 OPFS createSyncAccessHandle을 사용할 수 없어요.",
       );
     }
     probeHandle = await fileHandle.createSyncAccessHandle();
@@ -614,7 +614,7 @@ async function assertSyncAccessHandleSupport(
     if (isStudioOpfsSyncAccessError(error)) throw error;
     throw new StudioOpfsSyncAccessError(
       "SYNC_ACCESS_UNAVAILABLE",
-      "OPFS sync-access handle을 열 수 없습니다.",
+      "OPFS sync-access handle을 열 수 없어요.",
       error,
     );
   } finally {
@@ -648,7 +648,7 @@ export async function createStudioOpfsSyncAccessStore(
   ) {
     throw new StudioOpfsSyncAccessError(
       "INVALID_ARGUMENT",
-      "OPFS 문서 또는 루트 이름이 올바르지 않습니다.",
+      "OPFS 문서 또는 루트 이름이 올바르지 않아요.",
     );
   }
   const capability = probeStudioOpfsSyncAccessCapability(
@@ -660,8 +660,8 @@ export async function createStudioOpfsSyncAccessStore(
         ? "NOT_DEDICATED_WORKER"
         : "OPFS_UNAVAILABLE",
       capability.reason === "not-dedicated-worker"
-        ? "OPFS sync-access 저장소는 Dedicated Worker에서만 열 수 있습니다."
-        : "이 Dedicated Worker에서 OPFS를 사용할 수 없습니다.",
+        ? "OPFS sync-access 저장소는 Dedicated Worker에서만 열 수 있어요."
+        : "이 Dedicated Worker에서 OPFS를 사용할 수 없어요.",
     );
   }
 
@@ -678,7 +678,7 @@ export async function createStudioOpfsSyncAccessStore(
   } catch (error) {
     throw new StudioOpfsSyncAccessError(
       "OPFS_UNAVAILABLE",
-      "OPFS 대형 문서 저장 디렉터리를 열 수 없습니다.",
+      "OPFS 대형 문서 저장 디렉터리를 열 수 없어요.",
       error,
     );
   }
@@ -834,7 +834,7 @@ export function createStudioOpfsMemorySyncAccessStore(
   if (!validName(documentId)) {
     throw new StudioOpfsSyncAccessError(
       "INVALID_ARGUMENT",
-      "메모리 OPFS 문서 이름이 올바르지 않습니다.",
+      "메모리 OPFS 문서 이름이 올바르지 않아요.",
     );
   }
   const files = new Map<string, StudioOpfsMemorySyncFile>();

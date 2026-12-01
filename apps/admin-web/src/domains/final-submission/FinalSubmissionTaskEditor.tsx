@@ -31,11 +31,11 @@ export function FinalSubmissionTaskEditor({ initial, board, onCommit, onClose, d
     if (failure) setError(failure); else onClose();
   }
 
-  return <SubmissionDialog title={initial.title || "보완 항목 추가"} description="점검 기록만 변경합니다. 원본 문서나 플랫폼 파일은 변경하지 않습니다." dirty={dirty} onClose={onClose}>
+  return <SubmissionDialog title={initial.title || "보완 항목 추가"} description="점검 기록만 바꿔요. 원본 문서나 플랫폼 파일은 바꾸지 않아요." dirty={dirty} onClose={onClose}>
     <form onSubmit={apply} noValidate>
       <div className="fs-dialog-body">
-        {draft.approvalRequired && <p className="fs-notice"><SubmissionBadge status="승인 대기" /> 실제 실행은 잠겨 있습니다. 필요한 범위와 다음 조치만 기록하세요.</p>}
-        {draft.id === GLOBAL_PLATFORM_TASK_ID && <p className="fs-notice">필수 문서 3종 전체의 플랫폼 근거를 점검합니다. 활동보고서·사업계획서·지출 증빙 대장 모두의 실제 제출 여부와 첨부 비교 근거를 확인해야 최종 확인할 수 있습니다.</p>}
+        {draft.approvalRequired && <p className="fs-notice"><SubmissionBadge status="승인 대기" /> 실제 실행은 잠겨 있어요. 필요한 범위와 다음 조치만 기록하세요.</p>}
+        {draft.id === GLOBAL_PLATFORM_TASK_ID && <p className="fs-notice">필수 문서 3종 전체의 플랫폼 근거를 점검해요. 활동보고서, 사업계획서, 지출 증빙 대장 모두 실제 제출 여부와 첨부 비교 근거를 확인해야 최종 확인할 수 있어요.</p>}
         <nav className="fs-tabs" aria-label="점검 항목 입력 구역">{["점검 기록", "근거·증빙", "최종 확인"].map((name) => <button type="button" className="fs-button" key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}</nav>
         <div hidden={tab !== "점검 기록"} className="fs-form-grid">
           <SubmissionField label="점검 항목" value={draft.title} required wide disabled={disabled || draft.approvalRequired} onChange={(title) => update({ title })} />
@@ -45,8 +45,8 @@ export function FinalSubmissionTaskEditor({ initial, board, onCommit, onClose, d
           <SubmissionSelect label="우선순위" value={draft.priority} options={["높음", "보통"]} disabled={disabled} onChange={(priority) => update({ priority: priority as Task["priority"] })} />
           <SubmissionField label="파일명" value={draft.fileName} disabled={disabled} onChange={(fileName) => update({ fileName })} />
           <SubmissionField label="버전" value={draft.version} disabled={disabled} onChange={(version) => update({ version })} />
-          <SubmissionField label="작성일" value={draft.authoredAt} disabled={disabled} hint={`원본에서 확인한 날짜만 입력합니다. ${SUBMISSION_DATE_HINT}`} onChange={(authoredAt) => update({ authoredAt })} />
-          <SubmissionField label="수정일" value={draft.modifiedAt} disabled={disabled} hint={`보드 편집 시각과 구분하며, 모르면 비워 두세요. ${SUBMISSION_DATE_HINT}`} onChange={(modifiedAt) => update({ modifiedAt })} />
+          <SubmissionField label="작성일" value={draft.authoredAt} disabled={disabled} hint={`원본에서 확인한 날짜만 입력하세요. ${SUBMISSION_DATE_HINT}`} onChange={(authoredAt) => update({ authoredAt })} />
+          <SubmissionField label="수정일" value={draft.modifiedAt} disabled={disabled} hint={`보드 편집 시각과는 다른 값이에요. 모르면 비워 두세요. ${SUBMISSION_DATE_HINT}`} onChange={(modifiedAt) => update({ modifiedAt })} />
           <SubmissionSelect label="확인 결과" value={draft.issueType} options={["미확인", "차이 확인", "확인 필요"]} disabled={disabled} onChange={(issueType) => update({ issueType: issueType as Task["issueType"] })} />
           <label className="fs-checkbox"><input type="checkbox" checked={draft.unresolved} disabled={disabled || draft.approvalRequired} onChange={(event) => update({ unresolved: event.target.checked })} /><span>미해결 사항이 남아 있음</span></label>
           <SubmissionField label="불일치·확인할 내용" value={draft.discrepancy} multiline wide disabled={disabled} onChange={(discrepancy) => update({ discrepancy })} />
@@ -58,14 +58,14 @@ export function FinalSubmissionTaskEditor({ initial, board, onCommit, onClose, d
           <SubmissionLinksEditor title="첨부 증빙" links={draft.attachments} disabled={disabled} onChange={(attachments) => update({ attachments })} />
         </div>
         <div hidden={tab !== "최종 확인"} className="fs-form-grid">
-          <p className="fs-notice fs-full">최종 확인에는 근거 링크 또는 첨부 증빙, 확인자, 결과, 시점이 필요하며 미해결 표시를 해제해야 합니다. 파일·근거가 바뀌면 기존 최종 확인은 검토 필요로 돌아갑니다.</p>
+          <p className="fs-notice fs-full">최종 확인하려면 근거 링크나 첨부 증빙, 확인자, 결과, 시점이 필요하고 미해결 표시를 해제해야 해요. 파일이나 근거가 바뀌면 기존 최종 확인은 검토 필요로 돌아가요.</p>
           <SubmissionField label="확인자" value={draft.confirmedBy} disabled={disabled || draft.approvalRequired} onChange={(confirmedBy) => update({ confirmedBy })} />
           <SubmissionField label="최종 확인 시점" value={draft.lastConfirmedAt} disabled={disabled || draft.approvalRequired} hint={`실제 확인한 시점만 입력하세요. ${SUBMISSION_DATE_HINT}`} onChange={(lastConfirmedAt) => update({ lastConfirmedAt })} />
           <SubmissionField label="최종 확인 결과" value={draft.confirmationNote} multiline wide disabled={disabled || draft.approvalRequired} onChange={(confirmationNote) => update({ confirmationNote })} />
         </div>
-        <SubmissionError error={stale ? "이 창을 연 뒤 서버 저장 버전이 바뀌었습니다. 입력을 확인한 뒤 창을 닫고 최신 항목을 다시 열어 주세요. 이전 입력으로 최신 기록을 덮어쓰지 않습니다." : error} />
+        <SubmissionError error={stale ? "이 창을 연 뒤 서버 저장 버전이 바뀌었어요. 입력을 확인한 뒤 창을 닫고 최신 항목을 다시 열어 주세요. 이전 입력으로 최신 기록을 덮어쓰지 않아요." : error} />
       </div>
-      <footer className="fs-dialog-footer"><span>화면에 반영한 뒤 상단의 ‘서버에 저장’으로 보관합니다.</span><button className="fs-button fs-button--primary" type="submit" disabled={disabled || stale}>점검 기록 반영</button></footer>
+      <footer className="fs-dialog-footer"><span>화면에 반영한 뒤 위쪽 ‘서버에 저장’으로 보관하세요.</span><button className="fs-button fs-button--primary" type="submit" disabled={disabled || stale}>점검 기록 반영</button></footer>
     </form>
   </SubmissionDialog>;
 }

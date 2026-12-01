@@ -297,7 +297,7 @@ export function buildExternalBlindReviewPackage(
     watermarkText,
     cutIds: board.cuts.map((cut) => cut.cutId),
     honestyNoticeKo:
-      "로컬에서 생성된 단일 정적 HTML·JSON 검수 패키지입니다. 외부 서버 전송 없이 열람자가 내보낸 피드백 JSON을 결재 보드에 귀속합니다.",
+      "로컬에서 생성된 단일 정적 HTML·JSON 검수 패키지예요. 외부 서버 전송 없이 열람자가 내보낸 피드백 JSON을 결재 보드에 귀속해요.",
     honestyNoticeEn:
       "Locally generated standalone static HTML/JSON review package. Zero server transmission; import the exported feedback JSON back into the board.",
   };
@@ -364,7 +364,7 @@ main{position:relative;z-index:10;max-width:920px;margin:0 auto;padding:28px 20p
       <span class="pill">${escapeHtml(isEn ? "Expires" : "만료 시각")}: ${escapeHtml(expiresAtIso)}</span>
       <span class="pill">${escapeHtml(hideInternalNotes ? (isEn ? "Blind Mode: Internal Notes Stripped" : "블라인드 모드: 내부 메모 100% 차단") : (isEn ? "Internal Notes Included" : "내부 메모 포함"))}</span>
     </div>
-    <div id="expired-banner" class="expired-banner" role="alert">${escapeHtml(isEn ? "This review package has expired." : "검수 링크 만료 시각이 경과했습니다.")}</div>
+    <div id="expired-banner" class="expired-banner" role="alert">${escapeHtml(isEn ? "This review package has expired." : "검수 링크 만료 시각이 경과했어요.")}</div>
   </header>
   ${internalNotesSectionHtml}
   <section class="cut-grid">${cutCardsHtml}</section>
@@ -436,7 +436,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseExternalReviewFeedbackJson(rawJson: string): ParsedExternalFeedbackPayload {
   const trimmed = rawJson.trim();
   if (!trimmed) {
-    return { items: [], errorMessageKo: "가져올 외부 피드백 JSON이 비어 있습니다.", errorMessageEn: "External feedback JSON input is empty." };
+    return { items: [], errorMessageKo: "가져올 외부 피드백 JSON이 비어 있어요.", errorMessageEn: "External feedback JSON input is empty." };
   }
   let parsed: unknown;
   try {
@@ -444,7 +444,7 @@ export function parseExternalReviewFeedbackJson(rawJson: string): ParsedExternal
   } catch {
     return {
       items: [],
-      errorMessageKo: "유효한 JSON 형식이 아닙니다. 외부 검수 HTML에서 내보낸 JSON을 붙여넣으세요.",
+      errorMessageKo: "유효한 JSON 형식이 아니에요. 외부 검수 HTML에서 내보낸 JSON을 붙여넣으세요.",
       errorMessageEn: "Invalid JSON syntax. Paste JSON exported from the external review HTML.",
     };
   }
@@ -465,7 +465,7 @@ export function parseExternalReviewFeedbackJson(rawJson: string): ParsedExternal
   if (!rawList) {
     return {
       items: [],
-      errorMessageKo: "JSON 최상위에 피드백 배열 또는 `items` 배열이 필요합니다.",
+      errorMessageKo: "JSON 최상위에 피드백 배열 또는 `items` 배열이 필요해요.",
       errorMessageEn: "Expected a feedback array or an object containing an `items` array.",
     };
   }
@@ -488,7 +488,7 @@ export function parseExternalReviewFeedbackJson(rawJson: string): ParsedExternal
     });
   }
   if (items.length === 0) {
-    return { items: [], errorMessageKo: "적용 가능한 유효 피드백 항목(`cutId`, `decision`)을 찾지 못했습니다.", errorMessageEn: "No valid feedback items (`cutId`, `decision`) were found." };
+    return { items: [], errorMessageKo: "적용 가능한 유효 피드백 항목(`cutId`, `decision`)을 찾지 못했어요.", errorMessageEn: "No valid feedback items (`cutId`, `decision`) were found." };
   }
   return { items };
 }
@@ -512,14 +512,14 @@ export function importExternalReviewFeedback(
   for (const item of feedbackItems) {
     if (!validCutIds.has(item.cutId)) {
       ignoredCutIds.push(item.cutId);
-      warnings.push(`존재하지 않는 컷(${item.cutId}) 피드백을 건너뛰었습니다.`);
+      warnings.push(`존재하지 않는 컷(${item.cutId}) 피드백을 건너뛰었어요.`);
       continue;
     }
     if (options.rejectExpired && Number.isFinite(expiresMs) && item.submittedAtIso) {
       const submittedMs = Date.parse(item.submittedAtIso);
       if (Number.isFinite(submittedMs) && submittedMs > expiresMs) {
         ignoredCutIds.push(item.cutId);
-        warnings.push(`만료 시각 이후 제출된 컷(${item.cutId}) 피드백을 차단했습니다.`);
+        warnings.push(`만료 시각 이후 제출된 컷(${item.cutId}) 피드백을 차단했어요.`);
         continue;
       }
     }

@@ -72,7 +72,7 @@ async function defaultDecodePng(bytes: Uint8Array): Promise<StudioR8GrainDecoded
 
 function exactChannelValue(value: number): number {
   if (!Number.isInteger(value) || value < 0 || value > 255) {
-    throw new Error("PNG 채널 값이 8-bit 범위를 벗어났습니다.");
+    throw new Error("PNG 채널 값이 8-bit 범위를 벗어났어요.");
   }
   return value;
 }
@@ -84,7 +84,7 @@ function sha256Hex(bytes: Uint8Array): string {
 function boundedMaximum(value: number | undefined, hardMaximum: number): number {
   if (value === undefined) return hardMaximum;
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error("R8 브러시 에셋 검증 예산이 올바르지 않습니다.");
+    throw new Error("R8 브러시 소재 검증 예산이 올바르지 않아요.");
   }
   return Math.min(value, hardMaximum);
 }
@@ -92,7 +92,7 @@ function boundedMaximum(value: number | undefined, hardMaximum: number): number 
 function checkedAdd(total: number, value: number, maximum: number, label: string): number {
   const next = total + value;
   if (!Number.isSafeInteger(next) || next > maximum) {
-    throw new Error(`R8 브러시 에셋 ${label} 검증 예산을 초과했습니다.`);
+    throw new Error(`R8 브러시 소재 ${label} 검증 예산을 초과했어요.`);
   }
   return next;
 }
@@ -122,7 +122,7 @@ function assertExactStoredManifest(
     || stored.intrinsicImage.decodedRgbaBytes !== expectedDecodedRgbaBytes
     || expectedDecodedRgbaBytes > STUDIO_WORK_ASSET_MAX_IMAGE_DECODED_BYTES
   ) {
-    throw new Error("저장된 R8 브러시 PNG가 선언된 콘텐츠 계약과 정확히 일치하지 않습니다.");
+    throw new Error("저장된 R8 브러시 PNG가 선언된 콘텐츠 계약과 정확히 일치하지 않아요.");
   }
 }
 
@@ -131,7 +131,7 @@ export function assertStudioR8GrainAdmissionManifest(
   stored: StudioWorkAssetManifest
 ): void {
   const source = normalizeStudioBrushR8TextureGrainSource(sourceValue);
-  if (!source) throw new Error("R8 브러시 에셋 참조가 올바르지 않습니다.");
+  if (!source) throw new Error("R8 브러시 소재 참조가 올바르지 않아요.");
   assertExactStoredManifest(source, stored);
 }
 
@@ -155,7 +155,7 @@ export function assertStudioR8GrainAdmissionSourceBudget(
     STUDIO_R8_GRAIN_ADMISSION_MAX_TOTAL_DECODED_BYTES
   );
   if (sourceValues.length > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK) {
-    throw new Error("한 작품에서 검증할 수 있는 R8 브러시 에셋이 너무 많습니다.");
+    throw new Error("한 작품에서 검증할 수 있는 R8 브러시 소재가 너무 많아요.");
   }
 
   const normalizedSources: Readonly<StudioBrushR8TextureGrainSource>[] = [];
@@ -165,7 +165,7 @@ export function assertStudioR8GrainAdmissionSourceBudget(
   for (const sourceValue of sourceValues) {
     const source = normalizeStudioBrushR8TextureGrainSource(sourceValue);
     if (!source || seenAssetIds.has(source.asset.assetId)) {
-      throw new Error("R8 브러시 에셋 검증 목록에 잘못되거나 중복된 ID가 있습니다.");
+      throw new Error("R8 브러시 소재 검증 목록에 잘못되거나 중복된 ID가 있어요.");
     }
     seenAssetIds.add(source.asset.assetId);
     totalEncodedBytes = checkedAdd(
@@ -194,7 +194,7 @@ function extractR8(
     || image.width !== source.asset.width
     || image.height !== source.asset.height
   ) {
-    throw new Error("R8 브러시 PNG의 비트 깊이 또는 고유 크기가 선언과 다릅니다.");
+    throw new Error("R8 브러시 PNG의 비트 깊이 또는 고유 크기가 선언과 달라요.");
   }
 
   const pixels = source.asset.width * source.asset.height;
@@ -205,7 +205,7 @@ function extractR8(
       || image.channels !== image.components + 1
       || (image.colorModel !== "GREYA" && image.colorModel !== "RGBA")
     ) {
-      throw new Error("alpha R8 브러시 PNG에 실제 알파 채널이 없습니다.");
+      throw new Error("alpha R8 브러시 PNG에 실제 알파 채널이 없어요.");
     }
     const alphaChannel = image.channels - 1;
     for (let index = 0; index < pixels; index += 1) {
@@ -227,7 +227,7 @@ function extractR8(
     image.components !== 3
     || (image.colorModel !== "RGB" && image.colorModel !== "RGBA")
   ) {
-    throw new Error("luminance R8 브러시 PNG의 색상 모델이 지원되지 않습니다.");
+    throw new Error("luminance R8 브러시 PNG의 색상 모델이 지원되지 않아요.");
   }
   for (let index = 0; index < pixels; index += 1) {
     const red = exactChannelValue(image.getValueByIndex(index, 0));
@@ -250,11 +250,11 @@ async function assertDecodedIdentity(
     try {
       image = await decodePng(payload);
     } catch (cause) {
-      throw new Error("R8 브러시 PNG를 디코드하지 못했습니다.", { cause });
+      throw new Error("R8 브러시 PNG를 디코드하지 못했어요.", { cause });
     }
     decodedR8 = extractR8(source, image);
     if (sha256Hex(decodedR8) !== source.asset.decodedSha256.slice("sha256:".length)) {
-      throw new Error("R8 브러시 PNG의 디코딩 결과 해시가 선언과 다릅니다.");
+      throw new Error("R8 브러시 PNG의 디코딩 결과 해시가 선언과 달라요.");
     }
   } finally {
     decodedR8?.fill(0);
@@ -287,7 +287,7 @@ export async function assertStudioR8GrainAdmissionContents(
       const source = normalizedSources[index]!;
       assertExactStoredManifest(source, value.content.manifest);
       if (value.content.payload.byteLength !== source.asset.byteLength) {
-        throw new Error("저장된 R8 브러시 PNG가 선언된 콘텐츠 계약과 정확히 일치하지 않습니다.");
+        throw new Error("저장된 R8 브러시 PNG가 선언된 콘텐츠 계약과 정확히 일치하지 않아요.");
       }
       normalizedValues.push({ source, content: value.content });
     }
@@ -299,7 +299,7 @@ export async function assertStudioR8GrainAdmissionContents(
         sha256Hex(content.payload) !== expectedHash
         || content.manifest.sha256 !== expectedHash
       ) {
-        throw new Error("저장된 R8 브러시 PNG의 인코딩 해시가 선언과 다릅니다.");
+        throw new Error("저장된 R8 브러시 PNG의 인코딩 해시가 선언과 달라요.");
       }
     }
 

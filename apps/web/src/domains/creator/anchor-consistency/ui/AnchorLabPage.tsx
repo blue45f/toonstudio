@@ -92,7 +92,7 @@ export function AnchorLabPage({ deps }: { readonly deps?: AnchorLabDeps } = {}) 
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
-                "다각도 턴어라운드 시트와 코사인·팔레트 드리프트 가드로 컷 간 얼굴·의상 흔들림을 차단합니다.",
+                "다각도 턴어라운드 시트와 코사인·팔레트 드리프트 가드로 컷 간 얼굴·의상 흔들림을 차단해요.",
                 "Lock multi-angle turnaround sheets and cosine/palette drift guards across panels.",
               )}
             </p>

@@ -172,7 +172,7 @@ export class MembershipOperationsService {
     const userId = requireUserId(userIdValue);
     const noticeId = String(noticeIdValue ?? "").trim();
     if (!noticeId || noticeId.length > 180) {
-      throw new BadRequestException("알림 식별자가 올바르지 않습니다.");
+      throw new BadRequestException("알림 식별자가 올바르지 않아요.");
     }
     const result = await db.execute(sql`
       UPDATE membership_notice
@@ -193,7 +193,7 @@ export class MembershipOperationsService {
   ) {
     const adminId = requireUserId(adminIdValue);
     if (!(await isAdminUser(adminId))) {
-      throw new ForbiddenException("관리자 권한이 필요합니다.");
+      throw new ForbiddenException("관리자 권한이 필요해요.");
     }
     const parsed = Number(limitValue ?? 100);
     const limit = Number.isSafeInteger(parsed)
@@ -215,7 +215,7 @@ export class MembershipOperationsService {
   ) {
     const adminId = requireUserId(adminIdValue);
     if (!(await isAdminUser(adminId))) {
-      throw new ForbiddenException("관리자 권한이 필요합니다.");
+      throw new ForbiddenException("관리자 권한이 필요해요.");
     }
     const parsed = Number(limitValue ?? 100);
     const limit = Number.isSafeInteger(parsed)

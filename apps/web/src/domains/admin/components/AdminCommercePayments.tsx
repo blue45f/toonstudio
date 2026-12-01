@@ -181,14 +181,14 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
       setPackageResults(page.items);
       if (page.items.length === 0) {
         setPackageSearchNotice(
-          bt("일치하는 공개 마켓 패키지가 없습니다.", "No matching public marketplace packages found."),
+          bt("일치하는 공개 마켓 패키지가 없어요.", "No matching public marketplace packages found."),
         );
       }
     } catch {
       setPackageResults([]);
       setPackageSearchNotice(
         bt(
-          "마켓 패키지를 조회하지 못했습니다. 리소스 UUID를 직접 입력할 수 있습니다.",
+          "마켓 패키지를 조회하지 못했어요. 리소스 UUID를 직접 입력할 수 있어요.",
           "Could not search marketplace packages. You can enter the resource UUID directly.",
         ),
       );

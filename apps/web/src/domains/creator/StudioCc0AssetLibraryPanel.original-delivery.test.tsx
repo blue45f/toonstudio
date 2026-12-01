@@ -67,18 +67,18 @@ describe("CC0 original and optimized download controls", () => {
       expect(downloads[1]!.getAttribute("href")).toBe(studioCc0AssetUrl(asset.original.path));
       expect(downloads[1]!.download).toBe(`${asset.id}-original.glb`);
       expect(card.textContent).toContain("144MiB");
-      expect(card.textContent).toContain("고품질 모드를 선택한 뒤");
-      expect(card.textContent).toContain("다운로드만으로 모드가 바뀌지는 않습니다");
+      expect(card.textContent).toContain("고품질 모드를 고른 뒤");
+      expect(card.textContent).toContain("다운로드만 해서는 모드가 바뀌지 않아요");
     }
   });
 
   it("does not claim a quality improvement from lossless cassette deduplication", () => {
     const card = host.querySelector('[data-cc0-asset-id="polyhaven-cassette-player"]')!;
-    expect(card.textContent).toContain("두 파일의 화질은 같습니다");
-    expect(card.textContent).toContain("중복 텍스처 때문에 메모리를 더 사용합니다");
+    expect(card.textContent).toContain("두 파일의 화질은 같아요");
+    expect(card.textContent).toContain("중복 텍스처 때문에 메모리를 더 써요");
     const goblets = host.querySelector('[data-cc0-asset-id="polyhaven-brass-goblets"]')!;
-    expect(goblets.textContent).toContain("색상·노멀·형상을 유지하고 ORM 텍스처만 줄였습니다");
-    expect(goblets.textContent).toContain("다운로드 크기는 더 클 수 있습니다");
+    expect(goblets.textContent).toContain("색상, 노멀, 형상은 그대로 두고 ORM 텍스처만 줄였어요");
+    expect(goblets.textContent).toContain("다운로드 크기는 더 클 수 있어요");
   });
 
   it("uses the same two download links inside the enlarged preview", async () => {
@@ -92,7 +92,7 @@ describe("CC0 original and optimized download controls", () => {
       studioCc0AssetUrl(asset.path),
       studioCc0AssetUrl(asset.original!.path),
     ]);
-    expect(dialog.textContent).toContain("다운로드만으로 모드가 바뀌지는 않습니다");
+    expect(dialog.textContent).toContain("다운로드만 해서는 모드가 바뀌지 않아요");
   });
 
   it("inserts the verified rendered 384x384 PNG preview of a 3D model onto the 2D canvas", async () => {

@@ -44,7 +44,7 @@ describe("시네마 계산 입력·처방 보존", () => {
       nodes: p.nodes.map((n, i) => ({ ...n, x: 150, y: i === 0 ? 90 : 0 })),
     })) };
     const before = structuredClone(small);
-    expect(() => analyzeVerticalEyeFlow(small)).toThrow(/최소/);
+    expect(() => analyzeVerticalEyeFlow(small)).toThrow(/320×180px 이상/);
     expect(small).toEqual(before);
   });
 

@@ -107,7 +107,7 @@ describe("CreateChallengesPage", () => {
 
   it("참여작이 없으면 스튜디오 참여 행동을 함께 안내한다", async () => {
     renderPage();
-    expect(await screen.findByText("아직 참여작이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("아직 참여작이 없어요.")).toBeTruthy();
     const joinLinks = screen.getAllByRole("link", { name: "스튜디오에서 참여하기" });
     expect(joinLinks.every((link) => link.getAttribute("href") === "/studio?challengeId=c1")).toBe(true);
   });
@@ -116,10 +116,10 @@ describe("CreateChallengesPage", () => {
     creatorClient.getChallenge.mockRejectedValueOnce(new Error("일시적으로 사용할 수 없습니다."));
     renderPage();
     expect(await screen.findByText("참여작을 잠시 불러올 수 없어요")).toBeTruthy();
-    expect(screen.queryByText("아직 참여작이 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 참여작이 없어요.")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(await screen.findByText("아직 참여작이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("아직 참여작이 없어요.")).toBeTruthy();
     expect(creatorClient.getChallenge).toHaveBeenCalledTimes(2);
   });
 

@@ -436,7 +436,7 @@ export function StudioCharmBar({
               aria-expanded={picker.plan !== null}
               aria-controls={picker.plan ? pickerId : undefined}
               aria-label={bi("참 고르기", "Choose charms")}
-              title={bi("참 고르기 — 소재를 검색해 참 바에 고정", "Choose charms — search and pin items")}
+              title={bi("참 고르기: 소재를 검색해 참 바에 고정", "Choose charms — search and pin items")}
               onClick={() => { menu.close(); picker.toggle(); }}
             >
               <Plus size={16} aria-hidden="true" />

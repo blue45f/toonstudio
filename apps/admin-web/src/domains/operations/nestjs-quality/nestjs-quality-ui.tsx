@@ -38,7 +38,7 @@ export function isNestClosed(task: Task): boolean {
 }
 
 export function NestTaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (task: Task) => void }) {
-  if (!tasks.length) return <p className="nest-empty">조건에 맞는 항목이 없습니다. 검색·필터 또는 완료·보관 포함을 확인하세요.</p>;
+  if (!tasks.length) return <p className="nest-empty">조건에 맞는 항목이 없어요. 검색어와 필터, 완료·보관 항목 포함 여부를 확인하세요.</p>;
   return <div className="nest-task-list">{tasks.map((task) => <button type="button" className="nest-task-row" key={task.id} onClick={() => onOpen(task)}>
     <span className="nest-priority">{task.priority}</span><span className="nest-task-title"><strong>{task.title}</strong><small>{task.category} · {task.kind} · {task.owner || "미지정"}</small></span>
     <span><NestStatus status={task.status} /><small>확인 결과: {task.result || "미확인"}</small></span>

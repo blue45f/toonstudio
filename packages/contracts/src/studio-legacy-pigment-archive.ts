@@ -94,7 +94,7 @@ export function assertStudioLegacyPigmentArchiveElement(value: unknown): void {
   const source = record(value);
   if (source && Object.hasOwn(source, "legacyPigmentArchive")
     && !isStudioLegacyPigmentArchivedElement(source)) {
-    throw new Error("외부 혼색 원본의 보관 출처가 올바르지 않습니다.");
+    throw new Error("외부 혼색 원본의 보관 출처가 올바르지 않아요.");
   }
 }
 

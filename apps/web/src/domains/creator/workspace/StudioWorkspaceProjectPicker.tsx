@@ -39,7 +39,7 @@ export function StudioWorkspaceProjectPicker({ projects, selectedId, personal, l
     if (next < 0) searchRef.current?.focus(); else buttons[next]?.focus();
   };
   return <div className="workspace-project-picker" aria-busy={loading}>
-    <p id={`${id}-hint`}>{bt("이 기기의 작품을 제목으로 찾습니다. 선택만으로 원고를 열거나 공유 권한을 바꾸지 않습니다.", "Find device works by title. Selecting a work does not open artwork or change sharing permissions.")}</p>
+    <p id={`${id}-hint`}>{bt("이 기기에 있는 작품을 제목으로 찾아요. 선택해도 원고가 열리거나 공유 권한이 바뀌지 않아요.", "Find device works by title. Selecting a work does not open artwork or change sharing permissions.")}</p>
     <form role="search" aria-label={bt("작품 찾기", "Find a work")} onSubmit={(event) => event.preventDefault()}>
       <label htmlFor={`${id}-search`}>{bt("작품 제목 검색", "Search work titles")}</label>
       <div className="workspace-project-search-field">
@@ -61,7 +61,7 @@ export function StudioWorkspaceProjectPicker({ projects, selectedId, personal, l
       </label>
     </form>
     {blocked ? <div className="workspace-project-picker-state" role={error ? "alert" : "status"}>
-      <p>{error ?? bt("작품 목록을 확인하고 있습니다…", "Checking your work library…")}</p>
+      <p>{error ?? bt("작품 목록을 확인하고 있어요…", "Checking your work library…")}</p>
       {error ? <><button type="button" onClick={onRetry}>{bt("다시 확인", "Retry")}</button><Link href="/studio?view=storage">{bt("저장 공간 확인", "Check storage")}</Link></> : null}
     </div> : <>
       <button type="button" className="workspace-personal-choice" aria-pressed={personal} onClick={() => onSelect("")}>
@@ -75,7 +75,7 @@ export function StudioWorkspaceProjectPicker({ projects, selectedId, personal, l
           {selectedId === project.id ? <span className="workspace-project-selected">{bt("현재 작품", "Current")}</span> : null}
         </button>)}
       </div>
-      {!results.length ? <p>{query.trim() ? bt("검색 결과가 없습니다. 다른 제목으로 찾아보세요.", "No matching works. Try another title.") : bt("아직 이 기기에 등록된 작품이 없습니다.", "No works are registered on this device yet.")}</p> : null}
+      {!results.length ? <p>{query.trim() ? bt("검색 결과가 없어요. 다른 제목으로 찾아보세요.", "No matching works. Try another title.") : bt("아직 이 기기에 등록된 작품이 없어요.", "No works are registered on this device yet.")}</p> : null}
       {results.length > limit ? <button type="button" className="workspace-project-more" onClick={() => setLimit((value) => value + WORKSPACE_PROJECT_PAGE_SIZE)}>{bt("작품 더 보기", "Show more works")}</button> : null}
       <div className="workspace-project-picker-actions"><Link href="/studio">{bt("작품 전체 관리", "Manage all works")}</Link><Link href={STUDIO_START_GATEWAY_HREF}>{bt("새 작품 만들기", "Create a work")}</Link></div>
     </>}

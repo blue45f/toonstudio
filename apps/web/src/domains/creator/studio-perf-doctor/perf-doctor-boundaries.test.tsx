@@ -132,7 +132,7 @@ describe("성능 예제의 데이터·콜백 경계", () => {
 
   it("실제 계측·정리와 계산 예제를 구분하고 되돌리기는 적용 직전 60Hz를 복원한다", () => {
     render(<StudioPerfDoctorPanel initialTab="runtime-health" />);
-    expect(screen.getByTestId("perf-example-scope").textContent).toContain("연결되지 않았습니다");
+    expect(screen.getByTestId("perf-example-scope").textContent).toContain("연결되지 않았어요");
     fireEvent.click(screen.getByTestId("btn-hz-60"));
     fireEvent.click(screen.getByTestId("btn-apply-guardrail"));
     expect(screen.getByTestId("guardrail-applied-banner").textContent).toContain("예제 계산 완료");

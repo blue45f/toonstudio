@@ -466,7 +466,7 @@ function pixelsEqualAt(buf: Uint8Array, pixelA: number, pixelB: number): boolean
 
 /** 4바이트 RGBA 픽셀 단위 결정론적 PackBits RLE 압축. */
 export function compressRgbaPackBits(rgba: Uint8Array): Uint8Array {
-  if (rgba.byteLength % 4 !== 0) throw new RangeError("RGBA 버퍼 길이는 4의 배수여야 합니다.");
+  if (rgba.byteLength % 4 !== 0) throw new RangeError("RGBA 버퍼 길이는 4의 배수여야 해요.");
   const pixelCount = rgba.byteLength / 4;
   const out: number[] = [];
   let i = 0;
@@ -550,7 +550,7 @@ export function planCompanionTileDeltaFrame(request: PlanCompanionTileDeltaReque
   for (const tile of request.dirtyTiles) {
     if (tile.tileX < 0 || tile.tileY < 0 || tile.tileX * tileSize >= request.canvasWidth || tile.tileY * tileSize >= request.canvasHeight) continue;
     if (tile.currentRgba.byteLength !== expectedTileBytes) {
-      throw new RangeError(`타일 RGBA 크기(${tile.currentRgba.byteLength})가 ${expectedTileBytes}바이트와 다릅니다.`);
+      throw new RangeError(`타일 RGBA 크기(${tile.currentRgba.byteLength})가 ${expectedTileBytes}바이트와 달라요.`);
     }
     if (!tileIntersectsFrustum(tile.tileX, tile.tileY, tileSize, request.viewport)) {
       culledOutsideFrustumCount += 1;

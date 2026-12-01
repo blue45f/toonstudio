@@ -136,7 +136,7 @@ export function resolveDeliveryFormat(
 
 export function formatEpisodeCode(episodeNumber: number): string {
   if (!Number.isSafeInteger(episodeNumber) || episodeNumber < 1) {
-    throw new Error("화수 번호는 1 이상의 정수여야 합니다.");
+    throw new Error("화수 번호는 1 이상의 정수여야 해요.");
   }
   return `EP${String(episodeNumber).padStart(2, "0")}`;
 }
@@ -150,7 +150,7 @@ export function formatEpisodeSliceFileName(
   format: DeliveryImageFormat = "jpg",
 ): string {
   if (!Number.isSafeInteger(sliceIndex1Based) || sliceIndex1Based < 1) {
-    throw new Error("슬라이스 순번은 1 이상의 정수여야 합니다.");
+    throw new Error("슬라이스 순번은 1 이상의 정수여야 해요.");
   }
   const epCode = formatEpisodeCode(episodeNumber);
   const sliceCode = String(sliceIndex1Based).padStart(3, "0");

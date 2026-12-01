@@ -165,9 +165,9 @@ describe("Studio Hokusai natural-media inspector", () => {
 
     openSection(container);
     expect(screen.getByText("Hokusai 자연매체 · 실험적")).not.toBeNull();
-    expect(screen.getByText(/기본 연필·목탄·오일 브러시에는 자동 적용되지 않습니다/u))
+    expect(screen.getByText(/기본 연필, 목탄, 오일 브러시에는 자동으로 적용되지 않아요/u))
       .not.toBeNull();
-    expect(screen.getByText(/원본 벡터는 숨김 보존/u)).not.toBeNull();
+    expect(screen.getByText(/원본 벡터는 숨겨서 보존/u)).not.toBeNull();
     for (const label of ["연필", "목탄", "오일", "캘리그래피", "마커"]) {
       expect(screen.getByRole("radio", {
         name: new RegExp(`^${label}`, "u"),
@@ -451,7 +451,7 @@ describe("Studio Hokusai natural-media inspector", () => {
     await act(async () => pending.resolve(productResult()));
 
     await waitFor(() => {
-      expect(screen.getByText(/선택 획이 변경되어/u)).not.toBeNull();
+      expect(screen.getByText(/선택한 획이 바뀌어서/u)).not.toBeNull();
     });
     expect(staleReplace).not.toHaveBeenCalled();
     expect(latestReplace).toHaveBeenCalledOnce();

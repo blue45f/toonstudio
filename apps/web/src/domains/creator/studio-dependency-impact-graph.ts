@@ -294,7 +294,7 @@ function canonicalText(
     || hasControlCharacters(value)
     || (options.forbidPrototypeKey && FORBIDDEN_IDS.has(value))
   ) {
-    fail("INVALID_GRAPH", `${label} 값이 올바르지 않습니다.`);
+    fail("INVALID_GRAPH", `${label} 값이 올바르지 않아요.`);
   }
   return value;
 }
@@ -321,17 +321,17 @@ function canonicalNode(raw: StudioDependencyNode, index: number): StudioDependen
     STUDIO_DEPENDENCY_IMPACT_LIMITS.maxLabelLength,
   );
   if (!NODE_KIND_SET.has(raw?.kind)) {
-    fail("INVALID_GRAPH", `nodes[${index}].kind 값이 올바르지 않습니다.`);
+    fail("INVALID_GRAPH", `nodes[${index}].kind 값이 올바르지 않아요.`);
   }
   if (!APPROVAL_SET.has(raw?.approval)) {
-    fail("INVALID_GRAPH", `nodes[${index}].approval 값이 올바르지 않습니다.`);
+    fail("INVALID_GRAPH", `nodes[${index}].approval 값이 올바르지 않아요.`);
   }
   if (
     !Number.isSafeInteger(raw?.reworkMinutes)
     || raw.reworkMinutes < 0
     || raw.reworkMinutes > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxReworkMinutes
   ) {
-    fail("INVALID_GRAPH", `nodes[${index}].reworkMinutes 값이 올바르지 않습니다.`);
+    fail("INVALID_GRAPH", `nodes[${index}].reworkMinutes 값이 올바르지 않아요.`);
   }
   const assigneeId =
     raw.assigneeId === null || raw.assigneeId === undefined
@@ -375,7 +375,7 @@ function canonicalEdge(raw: StudioDependencyEdge, index: number): StudioDependen
     { forbidPrototypeKey: true },
   );
   if (!RELATION_SET.has(raw?.relation)) {
-    fail("INVALID_GRAPH", `edges[${index}].relation 값이 올바르지 않습니다.`);
+    fail("INVALID_GRAPH", `edges[${index}].relation 값이 올바르지 않아요.`);
   }
   const reason = canonicalOptionalText(
     raw.reason,
@@ -482,13 +482,13 @@ export function createStudioDependencyImpactGraph(
   input: StudioDependencyImpactGraphInput,
 ): StudioDependencyImpactGraph {
   if (!input || !Array.isArray(input.nodes) || !Array.isArray(input.edges)) {
-    return fail("INVALID_GRAPH", "변경 영향 그래프 입력이 올바르지 않습니다.");
+    return fail("INVALID_GRAPH", "변경 영향 그래프 입력이 올바르지 않아요.");
   }
   if (
     input.nodes.length > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxNodes
     || input.edges.length > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxEdges
   ) {
-    return fail("GRAPH_LIMIT_EXCEEDED", "변경 영향 그래프가 안전 한도를 초과했습니다.");
+    return fail("GRAPH_LIMIT_EXCEEDED", "변경 영향 그래프가 안전 한도를 넘었어요.");
   }
 
   const nodes = input.nodes.map(canonicalNode).sort((left, right) =>
@@ -497,7 +497,7 @@ export function createStudioDependencyImpactGraph(
   const nodeById = new Map<string, StudioDependencyNode>();
   for (const node of nodes) {
     if (nodeById.has(node.id)) {
-      return fail("DUPLICATE_NODE", `중복된 변경 영향 노드 ID입니다: ${node.id}`);
+      return fail("DUPLICATE_NODE", `변경 영향 노드 ID가 중복돼요: ${node.id}`);
     }
     nodeById.set(node.id, node);
   }
@@ -525,14 +525,14 @@ export function createStudioDependencyImpactGraph(
     if (!dependencyExists) {
       addDiagnostic(
         "DANGLING_DEPENDENCY",
-        `존재하지 않는 원본을 참조합니다: ${edge.dependencyId}`,
+        `없는 원본을 참조하고 있어요: ${edge.dependencyId}`,
         [edge.dependencyId, edge.dependentId],
       );
     }
     if (!dependentExists) {
       addDiagnostic(
         "DANGLING_DEPENDENT",
-        `존재하지 않는 사용 위치를 참조합니다: ${edge.dependentId}`,
+        `없는 사용 위치를 참조하고 있어요: ${edge.dependentId}`,
         [edge.dependencyId, edge.dependentId],
       );
     }
@@ -540,7 +540,7 @@ export function createStudioDependencyImpactGraph(
     if (edge.dependencyId === edge.dependentId) {
       addDiagnostic(
         "SELF_DEPENDENCY",
-        `객체가 자기 자신을 참조합니다: ${edge.dependencyId}`,
+        `객체가 자기 자신을 참조하고 있어요: ${edge.dependencyId}`,
         [edge.dependencyId],
       );
       continue;
@@ -553,7 +553,7 @@ export function createStudioDependencyImpactGraph(
     if (edgeKeys.has(edgeKey)) {
       addDiagnostic(
         "DUPLICATE_EDGE",
-        `중복된 변경 영향 연결입니다: ${edge.dependencyId} → ${edge.dependentId}`,
+        `변경 영향 연결이 중복돼요: ${edge.dependencyId} → ${edge.dependentId}`,
         [edge.dependencyId, edge.dependentId],
       );
       continue;
@@ -574,7 +574,7 @@ export function createStudioDependencyImpactGraph(
   )) {
     addDiagnostic(
       "DEPENDENCY_CYCLE",
-      `순환 참조를 발견했습니다: ${cycle.join(" → ")}`,
+      `순환 참조가 있어요: ${cycle.join(" → ")}`,
       cycle,
     );
   }
@@ -586,7 +586,7 @@ export function createStudioDependencyImpactGraph(
     diagnostics.push(
       freezeDiagnostic(
         "DIAGNOSTIC_LIMIT_APPLIED",
-        `진단 ${omittedDiagnosticCount}개를 안전 한도 때문에 생략했습니다.`,
+        `진단 ${omittedDiagnosticCount}개는 안전 한도 때문에 생략했어요.`,
         [],
       ),
     );
@@ -694,7 +694,7 @@ export function previewStudioDependencyImpact(
     || changes.length === 0
     || changes.length > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxChanges
   ) {
-    return fail("INVALID_CHANGE", "변경 영향 미리보기 요청이 올바르지 않습니다.");
+    return fail("INVALID_CHANGE", "변경 영향 미리보기 요청이 올바르지 않아요.");
   }
   const maximumImpacts = options.maxImpacts
     ?? STUDIO_DEPENDENCY_IMPACT_LIMITS.maxNodes;
@@ -703,7 +703,7 @@ export function previewStudioDependencyImpact(
     || maximumImpacts < 1
     || maximumImpacts > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxNodes
   ) {
-    return fail("INVALID_CHANGE", "변경 영향 미리보기 한도가 올바르지 않습니다.");
+    return fail("INVALID_CHANGE", "변경 영향 미리보기 한도가 올바르지 않아요.");
   }
 
   const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
@@ -717,11 +717,11 @@ export function previewStudioDependencyImpact(
       { forbidPrototypeKey: true },
     );
     if (!CHANGE_KIND_SET.has(change?.kind)) {
-      return fail("INVALID_CHANGE", `changes[${index}].kind 값이 올바르지 않습니다.`);
+      return fail("INVALID_CHANGE", `changes[${index}].kind 값이 올바르지 않아요.`);
     }
     const node = nodeById.get(nodeId);
     if (!node) {
-      return fail("UNKNOWN_CHANGE_NODE", `변경할 객체를 찾을 수 없습니다: ${nodeId}`);
+      return fail("UNKNOWN_CHANGE_NODE", `변경할 객체를 찾을 수 없어요: ${nodeId}`);
     }
     const reason = canonicalOptionalText(
       change.reason,
@@ -894,7 +894,7 @@ function selectedIds(
     || options.selectedNodeIds.length
       > STUDIO_DEPENDENCY_IMPACT_LIMITS.maxSelectedNodes
   ) {
-    return fail("INVALID_SELECTION", "선택 적용 대상이 올바르지 않습니다.");
+    return fail("INVALID_SELECTION", "선택 적용 대상이 올바르지 않아요.");
   }
   const selected = new Set<string>();
   for (let index = 0; index < options.selectedNodeIds.length; index += 1) {
@@ -932,7 +932,7 @@ export function planStudioImpactApplication(
     || !Array.isArray(preview.impacts)
     || (options?.mode !== "all" && options?.mode !== "selected")
   ) {
-    return fail("INVALID_SELECTION", "변경 영향 적용 계획 요청이 올바르지 않습니다.");
+    return fail("INVALID_SELECTION", "변경 영향 적용 계획 요청이 올바르지 않아요.");
   }
   const selected = selectedIds(options);
   const knownImpactIds = new Set(preview.impacts.map(({ node }) => node.id));

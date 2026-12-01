@@ -160,7 +160,7 @@ function assertPositiveInteger(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value < 1) {
     throw new StudioLtConvertError(
       "invalid-input",
-      `${label} 크기가 올바르지 않습니다(${String(value)}).`,
+      `${label} 크기가 올바르지 않아요(${String(value)}).`,
     );
   }
   return value;
@@ -194,7 +194,7 @@ export function planStudioPhotoLtBackground(
   input: StudioPhotoLtBackgroundPlanInput,
 ): StudioPhotoLtBackgroundPlan {
   if (!input || typeof input !== "object") {
-    throw new StudioLtConvertError("invalid-input", "선화 배경 배치 입력이 필요합니다.");
+    throw new StudioLtConvertError("invalid-input", "선화 배경 배치 입력이 필요해요.");
   }
   const canvasWidth = assertPositiveInteger(input.canvasWidth, "캔버스 너비");
   const canvasHeight = assertPositiveInteger(input.canvasHeight, "캔버스 높이");
@@ -279,7 +279,7 @@ export function buildStudioPhotoLtBackgroundPlacement(
   serialize: (imageData: ImageData) => string,
 ): StudioPhotoLtBackgroundPlacement {
   if (typeof serialize !== "function") {
-    throw new StudioLtConvertError("invalid-input", "이미지 직렬화 함수가 필요합니다.");
+    throw new StudioLtConvertError("invalid-input", "이미지 직렬화 함수가 필요해요.");
   }
   const plan = planStudioPhotoLtBackground(input);
   const payloads = createStudioLtConvertLayerPayloads(result, {
@@ -290,7 +290,7 @@ export function buildStudioPhotoLtBackgroundPlacement(
   const layers = plan.layers.map((spec) => {
     const payload = payloadByKind.get(spec.kind);
     if (!payload) {
-      throw new StudioLtConvertError("invalid-input", "LT 변환 결과에 필요한 레이어가 없습니다.");
+      throw new StudioLtConvertError("invalid-input", "LT 변환 결과에 필요한 레이어가 없어요.");
     }
     return {
       ...spec,

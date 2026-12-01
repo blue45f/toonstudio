@@ -221,7 +221,7 @@ export function StudioGenreSkeletonPanel({
             장르별 60컷 세로 스크롤 레이아웃 자동 골격 생성기
           </h2>
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            장르와 목표 컷 수를 고르면 기승전결 호흡, 컷 높이·여백, 클라이맥스 전면 컷, 말풍선 안전영역을 즉시 배치합니다.
+            장르와 목표 컷 수를 고르면 기승전결 호흡, 컷 높이·여백, 클라이맥스 전면 컷, 말풍선 안전영역을 즉시 배치해요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

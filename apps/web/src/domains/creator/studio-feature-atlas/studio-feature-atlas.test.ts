@@ -44,7 +44,7 @@ describe("툰스튜디오 7대 기능 축 및 8대 차별화 쇼케이스 카탈
     expect(getAllStudioFeatures().find((entry) => entry.id === "feat-rights-bom-receipt")?.scope).toBe("screen-guide");
     const claims = JSON.stringify([STUDIO_FEATURE_AXES, DIFFERENTIATOR_SHOWCASE_CARDS, CREATOR_ROLE_MANUALS]);
     expect(claims).not.toMatch(/1초 만에|5분 안에|분쟁 위험을 원천 차단|240Hz 펜 입력|현재 구현 기준/u);
-    expect(claims).toContain("점검 기록은 법적 이용 허가나 분쟁 예방 보증이 아닙니다");
+    expect(claims).toContain("점검 기록은 법적 이용 허가나 분쟁 예방 보증이 아니에요");
   });
 
   it("7대 기능 축이 순서 1~7로 완비되고 모든 세부 기능과 WebP 미리보기 파일이 실제 존재한다", () => {

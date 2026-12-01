@@ -200,7 +200,7 @@ export function StudioSpatialDeviceHubPanel({
             <span>{pick("Display-P3 · ProMotion 120Hz · Web Bluetooth · WebXR · Spatial Audio", "Display-P3 · ProMotion 120Hz · Web Bluetooth · WebXR · Spatial Audio")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("주변 기기 · 공간 컴퓨팅 스튜디오 허브", "Peripheral & Spatial XR Device Hub")}</h2>
-          <p className="text-xs text-fg-2">{pick("맥북·아이패드 광색역/트랙패드, 워치 BLE 크라운 리모컨, AR 글래스 6DoF HUD와 VR 3D 배경 스카우팅을 웹 표준 프로토콜로 연결합니다.", "Connect Mac/iPad P3 & trackpad gestures, Watch BLE crown controls, AR 6DoF spatial HUD, and VR 3D background scouting via open web standards.")}</p>
+          <p className="text-xs text-fg-2">{pick("맥북·아이패드 광색역/트랙패드, 워치 BLE 크라운 리모컨, AR 글래스 6DoF HUD와 VR 3D 배경 스카우팅을 웹 표준 프로토콜로 연결해요.", "Connect Mac/iPad P3 & trackpad gestures, Watch BLE crown controls, AR 6DoF spatial HUD, and VR 3D background scouting via open web standards.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <span data-testid="hub-gamut-badge" className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">

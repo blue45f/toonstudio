@@ -244,7 +244,7 @@ export function selectOnDeviceExecutionProvider(
       onnxExecutionProvider: "none",
       requiresModelWeights: false,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      reason: "모델 다운로드 없이 즉시 동작하는 결정적 로컬 알고리즘을 선택했습니다.",
+      reason: "모델 다운로드 없이 즉시 동작하는 결정적 로컬 알고리즘을 선택했어요.",
     });
   }
 
@@ -257,7 +257,7 @@ export function selectOnDeviceExecutionProvider(
       onnxExecutionProvider: "webnn",
       requiresModelWeights: true,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      reason: "기기 내장 NPU(WebNN)로 온디바이스 저전력 추론을 수행합니다.",
+      reason: "기기 내장 NPU(WebNN)로 기기 안에서 저전력 추론을 해요.",
     });
   }
 
@@ -267,7 +267,7 @@ export function selectOnDeviceExecutionProvider(
       onnxExecutionProvider: "webnn",
       requiresModelWeights: true,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      reason: "WebNN GPU 백엔드로 온디바이스 추론을 수행합니다.",
+      reason: "WebNN GPU 백엔드로 기기 안에서 추론해요.",
     });
   }
 
@@ -277,7 +277,7 @@ export function selectOnDeviceExecutionProvider(
       onnxExecutionProvider: "webgpu",
       requiresModelWeights: true,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      reason: "WebGPU 셰이더 파이프라인으로 온디바이스 추론을 수행합니다.",
+      reason: "WebGPU 셰이더 파이프라인으로 기기 안에서 추론해요.",
     });
   }
 
@@ -287,7 +287,7 @@ export function selectOnDeviceExecutionProvider(
       onnxExecutionProvider: "wasm",
       requiresModelWeights: true,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      reason: "WASM SIMD CPU 런타임으로 로컬 추론을 수행합니다.",
+      reason: "WASM SIMD CPU 런타임으로 이 기기에서 추론해요.",
     });
   }
 
@@ -296,7 +296,7 @@ export function selectOnDeviceExecutionProvider(
     onnxExecutionProvider: "none",
     requiresModelWeights: false,
     serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-    reason: "WebNN·WebGPU·WASM SIMD 미지원 환경이므로 결정적 로컬 폴백을 사용합니다.",
+    reason: "WebNN, WebGPU, WASM SIMD를 모두 지원하지 않아 결정적 로컬 폴백을 써요.",
   });
 }
 
@@ -723,7 +723,7 @@ export function runOnDeviceAssistTask(input: {
       status: "opt-in-required",
       task: input.task,
       serverGpuCostKrw: ZERO_SERVER_GPU_COST_KRW,
-      message: "온디바이스 AI 보조는 옵트인 전용입니다. 설정에서 로컬 실행에 동의한 뒤 다시 시도해 주세요.",
+      message: "온디바이스 AI 보조는 직접 켜야 쓸 수 있어요. 설정에서 로컬 실행에 동의한 뒤 다시 시도해 주세요.",
     });
   }
 

@@ -92,7 +92,7 @@ for (const width of [1440, 390]) {
       const state = await fixture(page);
       await page.goto("/e2e/community-replies.html?viewer=operator");
       const area = page.getByRole("region", { name: "내부 테스트 계정 관리" });
-      await expect(area.getByText("계정 구분 변경은 관리자만 실행할 수 있습니다.")).toBeVisible();
+      await expect(area.getByText("계정 구분 변경은 관리자만 실행할 수 있어요.")).toBeVisible();
       await expect(area.getByRole("button")).toHaveCount(0);
       expect(state.adminWrites).toHaveLength(0);
     });

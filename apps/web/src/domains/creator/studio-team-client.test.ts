@@ -237,7 +237,7 @@ describe("studio team client", () => {
 
     expect(isStudioTeamInvitationStaleError(error)).toBe(true);
     expect(error).toMatchObject({
-      message: "초대가 이미 갱신되었습니다. 최신 초대 목록을 다시 불러옵니다.",
+      message: "초대가 이미 바뀌었어요. 최신 초대 목록을 다시 불러올게요.",
     });
     expect(toApiError).not.toHaveBeenCalled();
   });
@@ -248,8 +248,8 @@ describe("studio team client", () => {
 
     await expect(
       inviteStudioTeamMember("work-1", { userId: "member-1", role: "viewer" })
-    ).rejects.toThrow("안전 오류: 팀원을 초대하지 못했습니다.");
-    expect(toApiError).toHaveBeenCalledWith(cause, "팀원을 초대하지 못했습니다.");
+    ).rejects.toThrow("안전 오류: 팀원을 초대하지 못했어요.");
+    expect(toApiError).toHaveBeenCalledWith(cause, "팀원을 초대하지 못했어요.");
   });
 
   it("목록 계약 오류를 빈 결과나 일반 API 오류로 바꾸지 않는다", async () => {
@@ -350,10 +350,10 @@ describe("normalizeStudioTeamInvitations", () => {
 
   it("배열이 아니거나 비어 있지 않은 배열의 모든 항목이 손상되면 계약 오류를 낸다", () => {
     expect(() => normalizeStudioTeamInvitations({ items: [] })).toThrow(
-      "받은 팀 초대 응답 형식이 올바르지 않습니다"
+      "받은 팀 초대 응답 형식이 올바르지 않아요"
     );
     expect(() => normalizeStudioTeamInvitations([null, { workId: "broken" }])).toThrow(
-      "사용할 수 있는 항목이 없습니다"
+      "쓸 수 있는 항목이 없어요"
     );
     expect(normalizeStudioTeamInvitations([])).toEqual([]);
   });
@@ -410,10 +410,10 @@ describe("normalizeStudioTeamActivity", () => {
 
   it("배열이 아니거나 모든 감사 항목이 손상되면 빈 기록으로 오인하지 않는다", () => {
     expect(() => normalizeStudioTeamActivity({ items: [] })).toThrow(
-      "팀 변경 기록 응답 형식이 올바르지 않습니다"
+      "팀 변경 기록 응답 형식이 올바르지 않아요"
     );
     expect(() => normalizeStudioTeamActivity([null, { action: "unknown" }])).toThrow(
-      "사용할 수 있는 항목이 없습니다"
+      "쓸 수 있는 항목이 없어요"
     );
     expect(normalizeStudioTeamActivity([])).toEqual([]);
   });
@@ -458,7 +458,7 @@ describe("normalizeStudioTeamInvitationAcknowledgement", () => {
         "work-1",
         "accept"
       )
-    ).toThrow("처리 상태가 요청과 일치하지 않습니다");
+    ).toThrow("처리 상태가 요청과 맞지 않아요");
   });
 });
 
@@ -542,7 +542,7 @@ describe("normalizeStudioTeamSnapshot", () => {
     expect(() =>
       normalizeStudioTeamSnapshot({ workId: "work-1", viewer: {}, members: [] }, "work-1")
     ).toThrow(
-      "사용자 권한 정보를 확인하지 못했습니다"
+      "사용자 권한 정보를 확인하지 못했어요"
     );
   });
 });

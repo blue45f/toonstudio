@@ -83,12 +83,12 @@ export function inspectCreatorAssetDataUrl(
   claimedHeight?: unknown,
   options: InspectCreatorAssetDataUrlOptions = {},
 ): InspectedCreatorAssetImage {
-  if (typeof value !== "string") invalid("이미지 데이터가 올바르지 않습니다.");
+  if (typeof value !== "string") invalid("이미지 데이터가 올바르지 않아요.");
   const fragmentIndex = value.indexOf("#");
   const imageDataUrl = fragmentIndex === -1 ? value : value.slice(0, fragmentIndex);
   // Reject oversized data before regexp parsing, decoding, or allocating a Buffer.
   if (imageDataUrl.length > Math.ceil(CREATOR_ASSET_MAX_ENCODED_BYTES / 3) * 4 + 32) {
-    invalid("이미지는 2.25MB 이하의 유효한 파일이어야 합니다.");
+    invalid("이미지는 2.25MB 이하의 유효한 파일이어야 해요.");
   }
   const fragment = fragmentIndex === -1 ? null : value.slice(fragmentIndex + 1);
   if (fragment !== null) {
@@ -98,12 +98,12 @@ export function inspectCreatorAssetDataUrl(
       || fragment.length > CREATOR_VRM_POSE_FRAGMENT_MAX_CHARACTERS
       || fragment.includes("#")
     ) {
-      invalid("재편집 메타데이터가 올바르지 않습니다.");
+      invalid("재편집 메타데이터가 올바르지 않아요.");
     }
     try {
       const decoded = decodeURIComponent(fragment);
       if (decoded.length > CREATOR_VRM_POSE_FRAGMENT_MAX_CHARACTERS) {
-        invalid("재편집 메타데이터가 너무 큽니다.");
+        invalid("재편집 메타데이터가 너무 커요.");
       }
       const metadata: unknown = JSON.parse(decoded);
       if (
@@ -112,15 +112,15 @@ export function inspectCreatorAssetDataUrl(
         || Array.isArray(metadata)
         || (metadata as { tool?: unknown }).tool !== "vrm-poser"
       ) {
-        invalid("VRM 포즈 재편집 메타데이터가 올바르지 않습니다.");
+        invalid("VRM 포즈 재편집 메타데이터가 올바르지 않아요.");
       }
     } catch (error) {
       if (error instanceof Error && error.message.includes("메타데이터")) throw error;
-      invalid("VRM 포즈 재편집 메타데이터를 해석할 수 없습니다.");
+      invalid("VRM 포즈 재편집 메타데이터를 해석할 수 없어요.");
     }
   }
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(imageDataUrl);
-  if (!match) invalid("PNG, JPEG 또는 WebP 이미지 데이터만 공유할 수 있습니다.");
+  if (!match) invalid("PNG, JPEG 또는 WebP 이미지 데이터만 공유할 수 있어요.");
 
   const mimeType = match[1] as CreatorAssetImageMime;
   const encoded = match[2]!;
@@ -134,13 +134,13 @@ export function inspectCreatorAssetDataUrl(
     return input;
   };
   if (unpadded(canonical) !== unpadded(encoded) || (encoded.includes("=") && encoded !== canonical)) {
-    invalid("이미지 base64 데이터가 손상되었습니다.");
+    invalid("이미지 base64 데이터가 손상됐어요.");
   }
   if (bytes.length < 24 || bytes.length > CREATOR_ASSET_MAX_ENCODED_BYTES) {
-    invalid("이미지는 2.25MB 이하의 유효한 파일이어야 합니다.");
+    invalid("이미지는 2.25MB 이하의 유효한 파일이어야 해요.");
   }
   const dimensions = dimensionsForMime(mimeType, bytes);
-  if (!dimensions) invalid("파일 내용과 이미지 형식이 일치하지 않거나 헤더가 손상되었습니다.");
+  if (!dimensions) invalid("파일 내용과 이미지 형식이 일치하지 않거나 헤더가 손상됐어요.");
   const { width, height } = dimensions;
   if (
     width < 1 ||
@@ -149,7 +149,7 @@ export function inspectCreatorAssetDataUrl(
     height > CREATOR_ASSET_MAX_DIMENSION ||
     width * height > CREATOR_ASSET_MAX_PIXELS
   ) {
-    invalid("이미지 크기는 각 변 4096px, 전체 1,677만 픽셀 이하여야 합니다.");
+    invalid("이미지 크기는 각 변 4096px, 전체 1,677만 픽셀 이하여야 해요.");
   }
 
   const expectedWidth = Math.round(Number(claimedWidth));
@@ -160,7 +160,7 @@ export function inspectCreatorAssetDataUrl(
     expectedWidth !== width ||
     expectedHeight !== height
   ) {
-    invalid(`이미지의 실제 크기(${width}×${height})와 전달된 크기가 일치하지 않습니다.`);
+    invalid(`이미지의 실제 크기(${width}×${height})와 전달된 크기가 일치하지 않아요.`);
   }
 
   return {
@@ -175,10 +175,10 @@ export function inspectCreatorAssetDataUrl(
 
 function assertBoundedVrmMetadata(value: unknown): asserts value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    invalid("VRM 포즈 메타데이터는 JSON 객체여야 합니다.");
+    invalid("VRM 포즈 메타데이터는 JSON 객체여야 해요.");
   }
   if ((value as { tool?: unknown }).tool !== "vrm-poser") {
-    invalid("VRM 포즈 메타데이터의 도구 식별자가 올바르지 않습니다.");
+    invalid("VRM 포즈 메타데이터의 도구 식별자가 올바르지 않아요.");
   }
 
   const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
@@ -187,10 +187,10 @@ function assertBoundedVrmMetadata(value: unknown): asserts value is Record<strin
     const entry = pending.pop()!;
     nodeCount += 1;
     if (nodeCount > CREATOR_ASSET_VRM_METADATA_MAX_NODES) {
-      invalid("VRM 포즈 메타데이터 항목이 너무 많습니다.");
+      invalid("VRM 포즈 메타데이터 항목이 너무 많아요.");
     }
     if (entry.depth > CREATOR_ASSET_VRM_METADATA_MAX_DEPTH) {
-      invalid("VRM 포즈 메타데이터의 중첩이 너무 깊습니다.");
+      invalid("VRM 포즈 메타데이터의 중첩이 너무 깊어요.");
     }
     if (typeof entry.value !== "object" || entry.value === null) continue;
     const children = Array.isArray(entry.value)
@@ -206,27 +206,27 @@ function parseVrmPoseFragment(fragment: string): { encoded: string; json: string
     fragment.length > CREATOR_ASSET_VRM_METADATA_MAX_ENCODED_CHARS ||
     fragment.includes("#")
   ) {
-    invalid("VRM 포즈 메타데이터 크기가 허용 범위를 벗어났습니다.");
+    invalid("VRM 포즈 메타데이터 크기가 허용 범위를 벗어났어요.");
   }
   let decoded: string;
   try {
     decoded = decodeURIComponent(fragment);
   } catch {
-    invalid("VRM 포즈 메타데이터 인코딩이 손상되었습니다.");
+    invalid("VRM 포즈 메타데이터 인코딩이 손상됐어요.");
   }
   if (Buffer.byteLength(decoded, "utf8") > CREATOR_ASSET_VRM_METADATA_MAX_DECODED_BYTES) {
-    invalid("VRM 포즈 메타데이터는 192KiB 이하여야 합니다.");
+    invalid("VRM 포즈 메타데이터는 192KiB 이하여야 해요.");
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(decoded);
   } catch {
-    invalid("VRM 포즈 메타데이터 JSON이 손상되었습니다.");
+    invalid("VRM 포즈 메타데이터 JSON이 손상됐어요.");
   }
   assertBoundedVrmMetadata(parsed);
   const json = JSON.stringify(parsed);
   if (Buffer.byteLength(json, "utf8") > CREATOR_ASSET_VRM_METADATA_MAX_DECODED_BYTES) {
-    invalid("VRM 포즈 메타데이터는 192KiB 이하여야 합니다.");
+    invalid("VRM 포즈 메타데이터는 192KiB 이하여야 해요.");
   }
   return { encoded: encodeURIComponent(json), json, value: parsed };
 }
@@ -242,7 +242,7 @@ export function inspectCreatorAssetPayload(
   claimedWidth?: unknown,
   claimedHeight?: unknown
 ): InspectedCreatorAssetPayload {
-  if (typeof value !== "string") invalid("이미지 데이터가 올바르지 않습니다.");
+  if (typeof value !== "string") invalid("이미지 데이터가 올바르지 않아요.");
   const hashIndex = value.indexOf("#");
   const baseDataUrl = hashIndex === -1 ? value : value.slice(0, hashIndex);
   const fragment = hashIndex === -1 ? null : value.slice(hashIndex + 1);
@@ -252,7 +252,7 @@ export function inspectCreatorAssetPayload(
     return { ...inspected, baseDataUrl, vrmMetadata: null };
   }
   if (kind !== "vrm_pose") {
-    invalid("이미지 에셋에는 URL fragment를 포함할 수 없습니다.");
+    invalid("이미지 소재에는 URL fragment를 포함할 수 없어요.");
   }
   const metadata = parseVrmPoseFragment(fragment);
   return {
@@ -275,13 +275,13 @@ export function inspectCreatorAssetPreviewDataUrl(
 ): InspectedCreatorAssetImage {
   const inspected = inspectCreatorAssetDataUrl(value, claimedWidth, claimedHeight);
   if (inspected.byteSize > CREATOR_ASSET_PREVIEW_MAX_BYTES) {
-    invalid("에셋 미리보기는 128KiB 이하여야 합니다.");
+    invalid("소재 미리보기는 128KiB 이하여야 해요.");
   }
   if (
     inspected.width > CREATOR_ASSET_PREVIEW_MAX_DIMENSION ||
     inspected.height > CREATOR_ASSET_PREVIEW_MAX_DIMENSION
   ) {
-    invalid("에셋 미리보기의 각 변은 320px 이하여야 합니다.");
+    invalid("소재 미리보기의 각 변은 320px 이하여야 해요.");
   }
   return inspected;
 }
@@ -295,7 +295,7 @@ export function assertCreatorAssetPersistedIntegrity(
     persisted.byteSize !== inspected.byteSize ||
     persisted.contentHash !== inspected.sha256
   ) {
-    invalid("저장된 에셋 무결성 메타데이터가 원본과 일치하지 않습니다.");
+    invalid("저장된 소재 무결성 메타데이터가 원본과 일치하지 않아요.");
   }
 }
 

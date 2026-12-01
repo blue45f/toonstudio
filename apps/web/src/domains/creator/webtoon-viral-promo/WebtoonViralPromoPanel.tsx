@@ -169,7 +169,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
             <h2 className="text-base font-bold text-fg">{pick("완성 웹툰 바이럴 홍보 스튜디오", "Webtoon Viral Promo Studio")}</h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("외부 개발자·디자이너 없이 정적 홍보 랜딩 HTML, 3종 SNS 티저 SVG, 팬덤 위젯, 투명 IP 수익 시나리오를 로컬에서 즉시 생성합니다.", "Generate zero-CDN static promo HTML, 3 SNS SVG teaser cards, fandom widgets, and transparent IP revenue scenarios locally.")}
+            {pick("개발자나 디자이너 없이 정적 홍보 랜딩 HTML, SNS 티저 SVG 3종, 팬덤 위젯, 투명한 IP 수익 시나리오를 이 기기에서 바로 만들어요.", "Generate zero-CDN static promo HTML, 3 SNS SVG teaser cards, fandom widgets, and transparent IP revenue scenarios locally.")}
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good">
@@ -246,10 +246,10 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_SOLID} onClick={() => downloadFile(landingFilename, landingHtml, "text/html;charset=utf-8", `${landingFilename} 다운로드를 시작했습니다.`, `Downloaded ${landingFilename}.`)}>
+                <button type="button" className={BTN_SOLID} onClick={() => downloadFile(landingFilename, landingHtml, "text/html;charset=utf-8", `${landingFilename} 다운로드를 시작했어요.`, `Downloaded ${landingFilename}.`)}>
                   <Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("랜딩 HTML 다운로드", "Download HTML")}
                 </button>
-                <button type="button" className={BTN_OUTLINE} onClick={() => copyText(landingHtml, pick("정적 랜딩 HTML 코드를 복사했습니다.", "Copied landing HTML."))}>
+                <button type="button" className={BTN_OUTLINE} onClick={() => copyText(landingHtml, pick("정적 랜딩 HTML 코드를 복사했어요.", "Copied landing HTML."))}>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("HTML 코드 복사", "Copy HTML")}
                 </button>
                 <button type="button" className={BTN_OUTLINE} onClick={() => setShowLandingCode((v) => !v)}>
@@ -263,7 +263,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-fg">{pick("3종 SNS 티저 SVG 카드 팩", "3-Platform SNS SVG Teaser Pack")}</h3>
-              <button type="button" className={BTN_OUTLINE} onClick={() => copyText(snsPack.combinedCopyText, pick("3개 플랫폼 전체 홍보 카피·해시태그를 복사했습니다.", "Copied all SNS copies."))}>
+              <button type="button" className={BTN_OUTLINE} onClick={() => copyText(snsPack.combinedCopyText, pick("3개 플랫폼의 홍보 카피와 해시태그를 모두 복사했어요.", "Copied all SNS copies."))}>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("전체 SNS 카피 복사", "Copy All Copies")}
               </button>
             </div>
@@ -277,10 +277,10 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                   <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.svg)}`} alt={`${promoInput.title} ${pick(card.platformLabelKo, card.platformLabelEn)}`} className="max-h-56 w-full rounded-lg bg-canvas object-contain" />
                   <p className="line-clamp-3 whitespace-pre-line text-[11px] text-fg-2">{card.hookCopy}</p>
                   <div className="mt-auto flex flex-wrap gap-2 pt-1">
-                    <button type="button" className={BTN_SOLID} onClick={() => downloadFile(card.filename, card.svg, "image/svg+xml;charset=utf-8", `${card.filename} SVG를 저장했습니다.`, `Saved ${card.filename}.`)}>
+                    <button type="button" className={BTN_SOLID} onClick={() => downloadFile(card.filename, card.svg, "image/svg+xml;charset=utf-8", `${card.filename} SVG를 저장했어요.`, `Saved ${card.filename}.`)}>
                       <Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("SVG 다운로드", "Download SVG")}
                     </button>
-                    <button type="button" className={BTN_OUTLINE} onClick={() => copyText(card.hookCopy, pick(`${card.platformLabelKo} 카피를 복사했습니다.`, `Copied ${card.platformLabelEn} copy.`))}>
+                    <button type="button" className={BTN_OUTLINE} onClick={() => copyText(card.hookCopy, pick(`${card.platformLabelKo} 카피를 복사했어요.`, `Copied ${card.platformLabelEn} copy.`))}>
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("카피 복사", "Copy Copy")}
                     </button>
                   </div>
@@ -322,13 +322,13 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 <p className="text-xs text-fg-2">{pick(widgetSpec.honestyNotice, widgetSpec.honestyNoticeEn)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_SOLID} onClick={() => downloadFile(widgetSpec.htmlFilename, widgetSpec.embedHtml, "text/html;charset=utf-8", `${widgetSpec.htmlFilename} 다운로드를 시작했습니다.`, `Downloaded ${widgetSpec.htmlFilename}.`)}>
+                <button type="button" className={BTN_SOLID} onClick={() => downloadFile(widgetSpec.htmlFilename, widgetSpec.embedHtml, "text/html;charset=utf-8", `${widgetSpec.htmlFilename} 다운로드를 시작했어요.`, `Downloaded ${widgetSpec.htmlFilename}.`)}>
                   <Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("위젯 HTML 내보내기", "Export Widget HTML")}
                 </button>
-                <button type="button" className={BTN_OUTLINE} onClick={() => downloadFile(widgetSpec.jsonFilename, widgetSpec.configJson, "application/json;charset=utf-8", `${widgetSpec.jsonFilename} 다운로드를 시작했습니다.`, `Downloaded ${widgetSpec.jsonFilename}.`)}>
+                <button type="button" className={BTN_OUTLINE} onClick={() => downloadFile(widgetSpec.jsonFilename, widgetSpec.configJson, "application/json;charset=utf-8", `${widgetSpec.jsonFilename} 다운로드를 시작했어요.`, `Downloaded ${widgetSpec.jsonFilename}.`)}>
                   <Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("설정 JSON 내보내기", "Export JSON")}
                 </button>
-                <button type="button" className={BTN_OUTLINE} onClick={() => copyText(widgetPreviewFormat === "html" ? widgetSpec.embedHtml : widgetSpec.configJson, pick("위젯 코드를 클립보드에 복사했습니다.", "Copied widget snippet."))}>
+                <button type="button" className={BTN_OUTLINE} onClick={() => copyText(widgetPreviewFormat === "html" ? widgetSpec.embedHtml : widgetSpec.configJson, pick("위젯 코드를 클립보드에 복사했어요.", "Copied widget snippet."))}>
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("현재 코드 복사", "Copy Code")}
                 </button>
               </div>

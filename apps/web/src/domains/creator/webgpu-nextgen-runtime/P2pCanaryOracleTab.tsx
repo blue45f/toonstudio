@@ -388,7 +388,7 @@ export function P2pCanaryOracleTab({ isKo }: P2pCanaryOracleTabProps): ReactElem
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
                 {pick(
-                  "위반된 SLO 임계치가 없습니다. 전체 트래픽 승격 기준을 충족했습니다.",
+                  "넘은 SLO 임계치가 없어요. 전체 트래픽으로 승격할 기준을 채웠어요.",
                   "Zero SLO breaches detected. Ready for full traffic promotion.",
                 )}
               </span>

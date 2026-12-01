@@ -115,7 +115,7 @@ function createCanvas(width: number, height: number): HTMLCanvasElement {
   } catch (error) {
     throw new RangeError(formatStudioAdvancedFillRasterSizeError(error), { cause: error });
   }
-  if (typeof document === "undefined") throw new Error("이 브라우저에서는 채우기 캔버스를 만들 수 없습니다.");
+  if (typeof document === "undefined") throw new Error("이 브라우저에서는 채우기 캔버스를 만들 수 없어요.");
   const canvas = document.createElement("canvas");
   canvas.width = safeDimensions.width;
   canvas.height = safeDimensions.height;
@@ -132,7 +132,7 @@ async function loadPixels(
   if (abort?.aborted) throw advancedFillAbortError();
   const naturalWidth = image.naturalWidth || image.width;
   const naturalHeight = image.naturalHeight || image.height;
-  if (!naturalWidth || !naturalHeight) throw new Error("채우기 이미지 크기를 확인할 수 없습니다.");
+  if (!naturalWidth || !naturalHeight) throw new Error("채우기 이미지 크기를 확인할 수 없어요.");
   const width = outputSize?.width ?? naturalWidth;
   const height = outputSize?.height ?? naturalHeight;
   const canvas = createCanvas(width, height);
@@ -140,7 +140,7 @@ async function loadPixels(
   if (!context) {
     canvas.width = 0;
     canvas.height = 0;
-    throw new Error("채우기 픽셀을 읽을 수 없습니다.");
+    throw new Error("채우기 픽셀을 읽을 수 없어요.");
   }
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
@@ -179,7 +179,7 @@ function roundedSeed(ratio: number, length: number): number {
 }
 
 function advancedFillAbortError(): DOMException {
-  return new DOMException("채우기를 취소했습니다.", "AbortError");
+  return new DOMException("채우기를 취소했어요.", "AbortError");
 }
 
 function readBlobAsDataUrl(blob: Blob, abort?: AbortSignal): Promise<string> {
@@ -192,12 +192,12 @@ function readBlobAsDataUrl(blob: Blob, abort?: AbortSignal): Promise<string> {
     abort?.addEventListener("abort", onAbort, { once: true });
     reader.onerror = () => {
       abort?.removeEventListener("abort", onAbort);
-      reject(reader.error ?? new Error("채우기 PNG를 읽을 수 없습니다."));
+      reject(reader.error ?? new Error("채우기 PNG를 읽을 수 없어요."));
     };
     reader.onload = () => {
       abort?.removeEventListener("abort", onAbort);
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("채우기 PNG를 data URL로 만들 수 없습니다."));
+      else reject(new Error("채우기 PNG를 data URL로 만들 수 없어요."));
     };
     reader.readAsDataURL(blob);
   });
@@ -212,7 +212,7 @@ export async function encodeStudioAdvancedFillPixels(
   if (!context) {
     canvas.width = 0;
     canvas.height = 0;
-    throw new Error("채우기 결과를 만들 수 없습니다.");
+    throw new Error("채우기 결과를 만들 수 없어요.");
   }
   try {
     const output = context.createImageData(imageData.width, imageData.height);
@@ -233,7 +233,7 @@ export async function encodeStudioAdvancedFillPixels(
         if (settled) return;
         settled = true;
         if (value) resolve(value);
-        else reject(new Error("채우기 PNG를 인코딩할 수 없습니다."));
+        else reject(new Error("채우기 PNG를 인코딩할 수 없어요."));
       }, "image/png");
     });
     if (abort?.aborted) throw advancedFillAbortError();
@@ -334,14 +334,14 @@ export async function runStudioAdvancedFillInBrowser(
 export function studioAdvancedFillResultMessage(result: StudioAdvancedFillBrowserResult): string {
   if (result.blockedReason === "area") {
     const ratio = Math.round(result.diagnostics.matched.areaRatio * 100);
-    return `누수 보호가 ${ratio}%를 넘는 영역의 채우기를 막았습니다. 틈 닫기를 늘리거나 허용 오차를 낮춰 보세요.`;
+    return `누수 보호가 ${ratio}%를 넘는 영역의 채우기를 막았어요. 틈 닫기를 늘리거나 허용 오차를 낮춰 보세요.`;
   }
   if (result.blockedReason === "canvas-edge") {
-    return "채우기 영역이 캔버스 가장자리에 닿아 누수 보호가 막았습니다.";
+    return "채우기 영역이 캔버스 가장자리에 닿아서 누수 보호가 채우기를 막았어요.";
   }
-  if (result.diagnostics.status === "empty") return "이 지점에서 채울 수 있는 영역을 찾지 못했습니다.";
-  if (result.diagnostics.status === "aborted") return "채우기를 취소했습니다.";
-  if (result.diagnostics.status === "noop") return "이미 같은 색으로 채워진 영역입니다.";
+  if (result.diagnostics.status === "empty") return "이 지점에서 채울 수 있는 영역을 찾지 못했어요.";
+  if (result.diagnostics.status === "aborted") return "채우기를 취소했어요.";
+  if (result.diagnostics.status === "noop") return "이미 같은 색으로 채워진 영역이에요.";
   const ratio = Math.max(0.1, result.diagnostics.final.areaRatio * 100).toFixed(1);
   return `채우기 완료 · ${ratio}% · ${formatNumber(result.diagnostics.paintedPixelCount)}px`;
 }

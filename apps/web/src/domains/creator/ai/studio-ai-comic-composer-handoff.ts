@@ -87,7 +87,7 @@ export function createStudioAiComicComposerHandoff(
       anchorLine("조명 기준", scene.lighting),
       anchorLine("화풍 기준", plan.anchors.styles),
       anchorLine("소품 기준", plan.anchors.props),
-      "말풍선과 읽을 수 있는 텍스트는 이미지에 그리지 않습니다.",
+      "말풍선과 읽을 수 있는 텍스트는 이미지에 그리지 않아요.",
     ].filter(Boolean).join("\n");
 
     return {

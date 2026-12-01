@@ -33,7 +33,7 @@ it("expires previously verified data without automatically issuing repeated API 
   expect(screen.getByText("실제 담당 작업")).toBeTruthy();
   await act(async () => { vi.advanceTimersByTime(15_001); });
   expect(screen.queryByText("실제 담당 작업")).toBeNull();
-  expect(screen.getByText(/권한 확인 유효 시간이 지났습니다/u)).toBeTruthy(); expect(f.load).toHaveBeenCalledOnce();
+  expect(screen.getByText(/권한 확인 시간이 지났어요/u)).toBeTruthy(); expect(f.load).toHaveBeenCalledOnce();
 });
 it("does not admit a late response from a previous authenticated context", async () => {
   let finish!: (value: unknown) => void; f.load.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));

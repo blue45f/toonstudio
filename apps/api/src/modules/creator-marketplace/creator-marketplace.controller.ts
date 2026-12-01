@@ -90,7 +90,7 @@ export class CreatorMarketplaceController {
   ) {
     const reviewerId = requireUserId(userId);
     if (!(await isAdminUser(reviewerId))) {
-      throw new ForbiddenException("관리자만 마켓 신고를 검수할 수 있습니다.");
+      throw new ForbiddenException("관리자만 마켓 신고를 검수할 수 있어요.");
     }
     return this.marketplaceService.listModeration(query);
   }
@@ -106,7 +106,7 @@ export class CreatorMarketplaceController {
   ) {
     const reviewerId = requireUserId(userId);
     if (!(await isAdminUser(reviewerId))) {
-      throw new ForbiddenException("관리자만 고아 마켓 신고를 종결할 수 있습니다.");
+      throw new ForbiddenException("관리자만 고아 마켓 신고를 종결할 수 있어요.");
     }
     return this.marketplaceService.dismissOrphanReport(
       reviewerId,
@@ -196,7 +196,7 @@ export class CreatorMarketplaceController {
   ) {
     const reviewerId = requireUserId(userId);
     if (!(await isAdminUser(reviewerId))) {
-      throw new ForbiddenException("관리자만 마켓 신고를 검수할 수 있습니다.");
+      throw new ForbiddenException("관리자만 마켓 신고를 검수할 수 있어요.");
     }
     return this.marketplaceService.moderate(reviewerId, params.id, body);
   }

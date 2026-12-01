@@ -339,7 +339,7 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
       expect(error).toBeInstanceOf(HttpException);
       const httpError = error as HttpException;
       expect(httpError.getStatus()).toBe(429);
-      expect(JSON.stringify(httpError.getResponse())).toContain("유료 충전을 진행하지 않았습니다");
+      expect(JSON.stringify(httpError.getResponse())).toContain("유료 충전을 진행하지 않았어요");
     }
 
     let upstreamCalls = 0;

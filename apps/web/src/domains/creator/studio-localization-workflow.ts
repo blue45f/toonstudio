@@ -197,7 +197,7 @@ export function evaluateStudioLocalizationQa(
 ): readonly StudioLocalizationQaFinding[] {
   const findings: StudioLocalizationQaFinding[] = [];
   if (!unit.translatedText.trim()) {
-    findings.push(finding("missing-translation", "error", "번역문이 없습니다.", "The translation is missing."));
+    findings.push(finding("missing-translation", "error", "번역문이 없어요.", "The translation is missing."));
   }
   for (const match of unit.glossary) {
     if (match.required && match.actualTarget !== match.expectedTarget) {
@@ -211,25 +211,25 @@ export function evaluateStudioLocalizationQa(
       findings.push(finding(
         `glossary:${match.sourceTerm}`,
         "warning",
-        `권장 용어 ‘${match.sourceTerm}’가 다르게 번역되었습니다.`,
+        `권장 용어 ‘${match.sourceTerm}’가 다르게 번역됐어요.`,
         `The recommended translation for “${match.sourceTerm}” differs.`,
       ));
     }
   }
   if (!unit.readingOrderAssigned) {
-    findings.push(finding("reading-order", "error", "읽기 순서가 지정되지 않았습니다.", "Reading order has not been assigned."));
+    findings.push(finding("reading-order", "error", "읽기 순서가 지정되지 않았어요.", "Reading order has not been assigned."));
   }
   if (!unit.fontAvailable) {
-    findings.push(finding("font-missing", "error", "대상 언어를 지원하는 글꼴이 없습니다.", "No available font supports the target locale."));
+    findings.push(finding("font-missing", "error", "대상 언어를 지원하는 글꼴이 없어요.", "No available font supports the target locale."));
   }
   if (unit.kind !== "title" && !unit.sourceRemoved) {
-    findings.push(finding("source-not-removed", "error", "원문이 아직 원고에 남아 있습니다.", "Source text remains on the artwork."));
+    findings.push(finding("source-not-removed", "error", "원문이 아직 원고에 남아 있어요.", "Source text remains on the artwork."));
   }
   if (unit.kind !== "title" && !unit.backgroundRestored) {
     findings.push(finding("background-not-restored", "warning", "원문 제거 영역의 배경 복원을 확인하세요.", "Review background restoration behind removed text."));
   }
   if (!unit.letteringApplied) {
-    findings.push(finding("lettering-missing", "error", "번역문 레터링이 적용되지 않았습니다.", "Translated lettering has not been applied."));
+    findings.push(finding("lettering-missing", "error", "번역문 레터링이 적용되지 않았어요.", "Translated lettering has not been applied."));
   }
   if (unit.balloonFit) {
     if (
@@ -237,10 +237,10 @@ export function evaluateStudioLocalizationQa(
       || unit.balloonFit.renderedHeight > unit.balloonFit.availableHeight
       || unit.balloonFit.lineCount > unit.balloonFit.maxLineCount
     ) {
-      findings.push(finding("balloon-overflow", "error", "말풍선에서 글자가 넘칩니다.", "Text overflows the balloon."));
+      findings.push(finding("balloon-overflow", "error", "말풍선에서 글자가 넘쳐요.", "Text overflows the balloon."));
     }
     if (unit.balloonFit.actualFontSize < unit.balloonFit.minimumFontSize) {
-      findings.push(finding("font-too-small", "error", "최소 글자 크기보다 작습니다.", "Text is smaller than the minimum font size."));
+      findings.push(finding("font-too-small", "error", "최소 글자 크기보다 작아요.", "Text is smaller than the minimum font size."));
     }
   }
   return Object.freeze(findings);

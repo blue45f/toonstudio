@@ -38,7 +38,7 @@ describe("운영 증거의 대상·시점 판정", () => {
   it("같은 SHA·범위·실행 회차와 최근 main 관측이 일치할 때만 현재 증거로 표시한다", () => {
     const result = assessWorkspaceEvidence(ci(), ciTarget(), now);
     expect(result).toMatchObject({ status: "current", current: true, historicalSuccess: true });
-    expect(result.reasons.join(" ")).toContain("실행 승인을 뜻하지 않습니다");
+    expect(result.reasons.join(" ")).toContain("실행 승인을 뜻하지 않아요");
   });
   it("성공한 과거 증거를 새로 수집·가져와도 실제 완료 시각의 만료를 초기화하지 않는다", () => {
     const evidence = { ...ci(), completedAt: "2026-11-16T03:40:00Z", collectedAt: now.toISOString() };
@@ -180,7 +180,7 @@ describe("운영 증거의 대상·시점 판정", () => {
     for (const evidence of [[old, latest], [latest, old]]) {
       const result = assessWorkspaceEvidenceSet(evidence, deployTarget(), now);
       expect(result).toMatchObject({ status: "mismatch", current: false, evidenceId: latest.id, supersededEvidenceIds: [old.id] });
-      expect(result.reasons.join(" ")).toContain("적용 SHA가 대상 SHA와 다릅니다");
+      expect(result.reasons.join(" ")).toContain("적용 SHA가 대상 SHA와 달라요");
     }
     const pendingHealth: WorkspaceDeploymentEvidence = { ...latest, originReadiness: { status: "unknown", observedAt: "", sha: "", environment: "", origin: "", url: "" }, smoke: { status: "not-run", testedAt: "", sha: "", environment: "", origin: "", scope: "", url: "" } };
     expect(assessWorkspaceEvidenceSet([old, pendingHealth], deployTarget(), now)).toMatchObject({ status: "mismatch", current: false, evidenceId: latest.id });

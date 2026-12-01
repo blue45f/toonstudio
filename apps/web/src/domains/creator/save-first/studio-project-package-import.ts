@@ -151,19 +151,19 @@ function throwIfImportAborted(signal?: AbortSignal): void {
   ) {
     throw reason;
   }
-  throw new DOMException("ToonStudio 프로젝트 패키지 가져오기가 취소되었습니다.", "AbortError");
+  throw new DOMException("ToonStudio 프로젝트 패키지 가져오기가 취소됐어요.", "AbortError");
 }
 
 function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("ToonStudio 프로젝트 패키지의 JSON 구조가 올바르지 않습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지의 JSON 구조가 올바르지 않아요.");
   }
   return value as Record<string, unknown>;
 }
 
 function stringValue(value: unknown, label: string): string {
   if (typeof value !== "string" || !value.trim()) {
-    throw new Error(`ToonStudio 프로젝트 패키지의 ${label} 값이 올바르지 않습니다.`);
+    throw new Error(`ToonStudio 프로젝트 패키지의 ${label} 값이 올바르지 않아요.`);
   }
   return value;
 }
@@ -176,7 +176,7 @@ function jsonValue(bytes: Uint8Array, path: string): unknown {
   try {
     return JSON.parse(decoder.decode(bytes));
   } catch {
-    throw new Error(`${path} JSON을 안전하게 읽지 못했습니다.`);
+    throw new Error(`${path} JSON을 안전하게 읽지 못했어요.`);
   }
 }
 
@@ -208,16 +208,16 @@ function detectFutureSnapshotVersion(raw: string): number | null {
 function parseManifest(value: unknown): PackageManifest {
   const input = record(value);
   if (input.format !== "toonstudio-project") {
-    throw new Error("지원하지 않는 ToonStudio 프로젝트 패키지 형식입니다.");
+    throw new Error("지원하지 않는 ToonStudio 프로젝트 패키지 형식이에요.");
   }
   if (input.formatVersion !== 1) {
     const versionSuffix = typeof input.formatVersion === "number" && Number.isFinite(input.formatVersion)
       ? ` (파일 v${input.formatVersion}, 현재 지원 v1)`
       : "";
-    throw new Error(`지원하지 않는 ToonStudio 프로젝트 패키지 버전입니다${versionSuffix}.`);
+    throw new Error(`지원하지 않는 ToonStudio 프로젝트 패키지 버전이에요${versionSuffix}.`);
   }
   if (!Array.isArray(input.entryNames) || input.entryNames.some((entry) => typeof entry !== "string")) {
-    throw new Error("ToonStudio 프로젝트 패키지 manifest의 파일 목록이 올바르지 않습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지 manifest의 파일 목록이 올바르지 않아요.");
   }
   return Object.freeze({
     format: "toonstudio-project",
@@ -229,16 +229,16 @@ function parseManifest(value: unknown): PackageManifest {
 function parseWorkspaceIndex(value: unknown): WorkspaceIndex {
   const input = record(value);
   if (input.format !== "toonstudio-project-workspace") {
-    throw new Error("지원하지 않는 ToonStudio 원고 저장 형식입니다.");
+    throw new Error("지원하지 않는 ToonStudio 원고 저장 형식이에요.");
   }
   if (input.formatVersion !== 1) {
     const versionSuffix = typeof input.formatVersion === "number" && Number.isFinite(input.formatVersion)
       ? ` (파일 v${input.formatVersion}, 현재 지원 v1)`
       : "";
-    throw new Error(`지원하지 않는 ToonStudio 원고 저장 형식 버전입니다${versionSuffix}.`);
+    throw new Error(`지원하지 않는 ToonStudio 원고 저장 형식 버전이에요${versionSuffix}.`);
   }
   if (!Array.isArray(input.documents)) {
-    throw new Error("ToonStudio 원고 index에 문서 목록이 없습니다.");
+    throw new Error("ToonStudio 원고 index에 문서 목록이 없어요.");
   }
   const documents = input.documents.map((item) => {
     const entry = record(item);
@@ -247,12 +247,12 @@ function parseWorkspaceIndex(value: unknown): WorkspaceIndex {
       ? null
       : stringValue(entry.entry, "원고 스냅샷 경로");
     if (snapshotEntry && !/^documents\/document-\d{4}\.autosave\.json$/u.test(snapshotEntry)) {
-      throw new Error("ToonStudio 원고 스냅샷 경로가 허용된 형식이 아닙니다.");
+      throw new Error("ToonStudio 원고 스냅샷 경로가 허용된 형식이 아니에요.");
     }
     return Object.freeze({ documentId, entry: snapshotEntry });
   });
   if (new Set(documents.map((document) => document.documentId)).size !== documents.length) {
-    throw new Error("ToonStudio 원고 index에 중복 문서가 있습니다.");
+    throw new Error("ToonStudio 원고 index에 중복 문서가 있어요.");
   }
   return Object.freeze({
     format: "toonstudio-project-workspace",
@@ -269,7 +269,7 @@ function importedProject(value: unknown): StudioProjectLibraryEntry {
 
 function importedDocuments(value: unknown): readonly StudioProjectDocumentEntry[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw new Error("ToonStudio 프로젝트 패키지에 작업 문서가 없습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지에 작업 문서가 없어요.");
   }
   return Object.freeze(value.map((item) => {
     const doc = record(item);
@@ -300,20 +300,20 @@ async function parseStudioProjectPackage(
   const actualNames = archive.entries.filter((entry) => !entry.directory).map((entry) => entry.path);
   const manifest = parseManifest(jsonValue(await archive.readEntry("manifest.json", { signal }), "manifest.json"));
   if (new Set(actualNames).size !== actualNames.length) {
-    throw new Error("ToonStudio 프로젝트 패키지에 중복 파일이 있습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지에 중복 파일이 있어요.");
   }
   if (manifest.entryNames.length !== actualNames.length) {
-    throw new Error("ToonStudio 프로젝트 패키지 manifest와 실제 파일 수가 일치하지 않습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지 manifest와 실제 파일 수가 일치하지 않아요.");
   }
   const manifestNames = new Set(manifest.entryNames);
   for (const name of actualNames) {
     if (!manifestNames.has(name) || !PACKAGE_ENTRY_PATTERN.test(name)) {
-      throw new Error(`ToonStudio 프로젝트 패키지에 허용되지 않은 파일이 있습니다: ${name}`);
+      throw new Error(`ToonStudio 프로젝트 패키지에 허용되지 않은 파일이 있어요: ${name}`);
     }
   }
   for (const name of REQUIRED_ENTRIES) {
     if (!manifestNames.has(name) || !archive.getEntry(name)) {
-      throw new Error(`ToonStudio 프로젝트 패키지에 필수 파일이 없습니다: ${name}`);
+      throw new Error(`ToonStudio 프로젝트 패키지에 필수 파일이 없어요: ${name}`);
     }
   }
 
@@ -334,7 +334,7 @@ async function parseStudioProjectPackage(
     "distribution/submissions.json",
   );
   if (!Array.isArray(submissionsRaw)) {
-    throw new Error("ToonStudio 프로젝트 패키지의 제출 기록이 배열이 아닙니다.");
+    throw new Error("ToonStudio 프로젝트 패키지의 제출 기록이 배열이 아니에요.");
   }
   const index = parseWorkspaceIndex(jsonValue(
     await archive.readEntry(`workspace/${STUDIO_PROJECT_WORKSPACE_INDEX_ENTRY}`, { signal }),
@@ -342,10 +342,10 @@ async function parseStudioProjectPackage(
   ));
   const documentIds = new Set(documents.map((document) => document.id));
   if (documentIds.size !== documents.length) {
-    throw new Error("ToonStudio 프로젝트 패키지에 중복 문서 ID가 있습니다.");
+    throw new Error("ToonStudio 프로젝트 패키지에 중복 문서 ID가 있어요.");
   }
   if (index.documents.some((document) => !documentIds.has(document.documentId))) {
-    throw new Error("ToonStudio 원고 index가 존재하지 않는 문서를 가리킵니다.");
+    throw new Error("ToonStudio 원고 index가 존재하지 않는 문서를 가리켜요.");
   }
 
   const snapshots = new Map<string, StudioAutosavePayload>();
@@ -354,7 +354,7 @@ async function parseStudioProjectPackage(
     if (!item.entry) continue;
     const path = `workspace/${item.entry}`;
     if (!manifestNames.has(path) || !archive.getEntry(path)) {
-      throw new Error(`ToonStudio 프로젝트 패키지에 원고 스냅샷이 없습니다: ${path}`);
+      throw new Error(`ToonStudio 프로젝트 패키지에 원고 스냅샷이 없어요: ${path}`);
     }
     const bytes = await archive.readEntry(path, { signal });
     const rawSnapshot = decoder.decode(bytes);
@@ -363,13 +363,13 @@ async function parseStudioProjectPackage(
       const futureVersion = detectFutureSnapshotVersion(rawSnapshot);
       if (futureVersion !== null) {
         throw new Error(
-          `지원하지 않는 상위 버전의 ToonStudio 원고 스냅샷입니다 (파일 v${futureVersion}, 현재 지원 최대 v${SUPPORTED_SNAPSHOT_MAX_VERSION}): ${path}`,
+          `지원하지 않는 상위 버전의 ToonStudio 원고 스냅샷이에요 (파일 v${futureVersion}, 현재 지원 최대 v${SUPPORTED_SNAPSHOT_MAX_VERSION}): ${path}`,
         );
       }
-      throw new Error(`ToonStudio 원고 스냅샷이 손상되었습니다: ${path}`);
+      throw new Error(`ToonStudio 원고 스냅샷이 손상됐어요: ${path}`);
     }
     if (hasStudioBg3dSixPassAutosaveMarkers(snapshot)) {
-      throw new Error("6패스 묶음의 본문을 포함하지 않는 .toonstudio 파일은 가져올 수 없습니다. 원본 원고에서 .toonproject.zip으로 내보낸 파일을 사용해 주세요.");
+      throw new Error("6패스 묶음의 본문을 포함하지 않는 .toonstudio 파일은 가져올 수 없어요. 원본 원고에서 .toonproject.zip으로 내보낸 파일을 사용해 주세요.");
     }
     snapshots.set(item.documentId, snapshot);
   }
@@ -434,13 +434,13 @@ async function commitStudioProjectPackage(
   const now = options.now ?? new Date().toISOString();
   const prefix = file ? "import" : "copy";
   const createProjectId = options.createProjectId
-    ?? (() => createSecureRandomUuid("새 프로젝트 ID를 안전하게 만들 수 없습니다."));
+    ?? (() => createSecureRandomUuid("새 프로젝트 ID를 안전하게 만들 수 없어요."));
   const createDocumentId = options.createDocumentId
-    ?? (() => createSecureRandomUuid("원고 가져오기 ID를 안전하게 만들 수 없습니다."));
+    ?? (() => createSecureRandomUuid("원고 가져오기 ID를 안전하게 만들 수 없어요."));
   const current = readStudioProjectLibrary(options.storage);
   let projectId = `${prefix}-${createProjectId()}`.slice(0, 160);
   for (let attempt = 0; current.projects.some((project) => project.id === projectId); attempt += 1) {
-    if (attempt >= 10) throw new Error("가져온 프로젝트의 고유 ID를 만들지 못했습니다.");
+    if (attempt >= 10) throw new Error("가져온 프로젝트의 고유 ID를 만들지 못했어요.");
     projectId = `${prefix}-${createProjectId()}`.slice(0, 160);
   }
 
@@ -451,7 +451,7 @@ async function commitStudioProjectPackage(
   for (const sourceDocument of parsed.documents) {
     let documentId = `${prefix}-document-${createDocumentId()}`.slice(0, 160);
     for (let attempt = 0; occupiedDocumentIds.has(documentId); attempt += 1) {
-      if (attempt >= 10) throw new Error("가져온 원고의 고유 ID를 만들지 못했습니다.");
+      if (attempt >= 10) throw new Error("가져온 원고의 고유 ID를 만들지 못했어요.");
       documentId = `${prefix}-document-${createDocumentId()}`.slice(0, 160);
     }
     occupiedDocumentIds.add(documentId);
@@ -470,7 +470,7 @@ async function commitStudioProjectPackage(
   } catch (cause) {
     throwIfImportAborted(options.signal);
     throw new StudioProjectPackageStorageError(
-      cause instanceof Error ? cause.message : "기기 저장소에 원고를 복원하지 못했습니다.",
+      cause instanceof Error ? cause.message : "기기 저장소에 원고를 복원하지 못했어요.",
       { cause },
     );
   }
@@ -486,7 +486,7 @@ function publishImportedProjectMetadata(
   const collides = readStudioProjectLibrary(options.storage).projects.some(project =>
     project.id === projectId || readStudioProjectDocuments(options.storage, project.id).documents.some(doc => newIds.has(doc.id)));
   if (collides || options.storage.getItem(studioProjectDocumentStorageKey(projectId)) !== null) {
-    throw new Error("기존 프로젝트 또는 원고와 복원할 ID가 겹칩니다.");
+    throw new Error("기존 프로젝트 또는 원고와 복원할 ID가 겹쳐요.");
   }
   const libraryBefore = options.storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
   const profilesBefore = options.storage.getItem(STUDIO_SAVE_PROFILE_STORAGE_KEY);
@@ -701,7 +701,7 @@ function publishImportedProjectMetadata(
     } catch {
       // 이벤트 발행 실패는 원래 예외 전파를 막지 않는다.
     }
-    if (failures.length) throw new AggregateError([cause, ...failures], "프로젝트 목록을 복원하지 못했습니다.", { cause });
+    if (failures.length) throw new AggregateError([cause, ...failures], "프로젝트 목록을 복원하지 못했어요.", { cause });
     throw cause;
   }
 }

@@ -392,13 +392,13 @@ export function compareNaiveVsSmartSlices(
 
   let summaryKo: string;
   if (improvedZeroCriticalCuts) {
-    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 고정 분할 시 발생하던 치명 절단 ${String(naive.criticalCutCount)}건(얼굴 ${String(naive.faceCutCount)} · 말풍선 ${String(naive.balloonCutCount)} · 효과음 ${String(naive.sfxCutCount)})을 DP 탐색으로 0건까지 차단했습니다.`;
+    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 고정 분할 시 발생하던 치명 절단 ${String(naive.criticalCutCount)}건(얼굴 ${String(naive.faceCutCount)} · 말풍선 ${String(naive.balloonCutCount)} · 효과음 ${String(naive.sfxCutCount)})을 DP 탐색으로 0건까지 차단했어요.`;
   } else if (preventedCriticalCuts > 0) {
-    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 치명 절단을 ${String(naive.criticalCutCount)}건에서 ${String(smart.criticalCutCount)}건으로 ${String(preventedCriticalCuts)}건 줄였습니다.`;
+    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 치명 절단을 ${String(naive.criticalCutCount)}건에서 ${String(smart.criticalCutCount)}건으로 ${String(preventedCriticalCuts)}건 줄였어요.`;
   } else if (smart.criticalCutCount === 0) {
-    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 얼굴·말풍선 절단 0건을 유지하며 여백 정렬 절단 ${String(smart.gutterAlignedCutCount)}곳을 확보했습니다.`;
+    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 얼굴·말풍선 절단 0건을 유지하며 여백 정렬 절단 ${String(smart.gutterAlignedCutCount)}곳을 확보했어요.`;
   } else {
-    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 초대형 보호 영역 제약으로 불가피한 절단 ${String(smart.forcedOversizedCutCount)}건을 최저 에너지 행으로 유도했습니다.`;
+    summaryKo = `${preset.nameKo}(${String(preset.targetWidthPx)}×${String(preset.maxSliceHeightPx)}px): 초대형 보호 영역 제약으로 불가피한 절단 ${String(smart.forcedOversizedCutCount)}건을 최저 에너지 행으로 유도했어요.`;
   }
 
   return {

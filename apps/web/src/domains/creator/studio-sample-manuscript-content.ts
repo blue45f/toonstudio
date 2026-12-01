@@ -22,7 +22,7 @@ export const SAMPLE_PAGE_IDS = Object.freeze(["sample-page-1", "sample-page-2"] 
 
 export const SAMPLE_PROJECT_TITLE = "샘플 원고 · 비 오는 날의 우체통";
 export const SAMPLE_PROJECT_DESCRIPTION =
-  "완성된 원고 2페이지를 레이어·톤·말풍선 구조 그대로 열어 보는 연습용 샘플입니다. 원본은 구조 확인용으로 두고, 연습 사본을 만들어 그 위에서 따라 그려 보세요.";
+  "완성된 원고 2페이지를 레이어, 톤, 말풍선 구조 그대로 열어 보는 연습용 샘플이에요. 원본은 구조를 확인하는 데 쓰고, 연습 사본을 만들어 그 위에 따라 그려 보세요.";
 export const SAMPLE_DOCUMENT_TITLE = "EP01 비 오는 날의 우체통";
 
 /** 연습 사본 프로젝트가 라이브러리에서 쓰는 templateId. 모드별로 분리해 기존 사본을 다시 찾을 수 있다. */
@@ -35,7 +35,7 @@ export const SAMPLE_PRACTICE_TITLE = "연습 사본 · 샘플 원고 따라 그�
 export const SAMPLE_PRACTICE_STUDY_TITLE = "복습 사본 · 샘플 원고 구조 뜯어보기";
 
 export const SAMPLE_MANUSCRIPT_LICENSE_NOTICE =
-  "이 샘플 원고는 ToonStudio가 연습용으로 자체 제작한 오리지널 원고입니다. 구조 학습과 따라 그리기 연습에 자유롭게 쓰세요.";
+  "이 샘플 원고는 ToonStudio가 연습용으로 자체 제작한 오리지널 원고예요. 구조를 익히고 따라 그리는 연습에 자유롭게 쓰세요.";
 
 export const SAMPLE_DOCUMENT_WIDTH = STUDIO_CANVAS_WIDTH;
 export const SAMPLE_DOCUMENT_HEIGHT = 1200;
@@ -80,9 +80,9 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "컷 틀",
     titleKo: "컷 틀",
     titleEn: "Panel frames",
-    summaryKo: "읽는 순서를 정하는 컷의 경계입니다. 1페이지는 와이드 컷과 클로즈업 컷 두 개, 2페이지는 한 컷으로 몰아줍니다.",
+    summaryKo: "읽는 순서를 정하는 컷의 경계예요. 1페이지는 와이드 컷과 클로즈업 컷 두 개로, 2페이지는 한 컷으로 몰아줬어요.",
     summaryEn: "The panel borders that set the reading order. Page 1 pairs a wide shot with a close-up; page 2 commits to a single panel.",
-    lookKo: "도입 컷(넓음)과 클로즈업 컷(얼굴 중심)의 크기 차이를 재 보세요. 중요한 장면일수록 컷이 커집니다.",
+    lookKo: "도입 컷(넓음)과 클로즈업 컷(얼굴 중심)의 크기 차이를 재 보세요. 중요한 장면일수록 컷이 커져요.",
     lookEn: "Measure the size gap between the wide establishing panel and the face close-up. Bigger moments get bigger panels.",
     missionKo: "연습 사본 빈 곳에 같은 비율로 컷 틀 두 개를 다시 배치해 보세요.",
     missionEn: "In your practice copy, lay out two frames at the same ratio in an empty spot.",
@@ -93,9 +93,9 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "밑그림 (러프)",
     titleKo: "밑그림 (러프)",
     titleEn: "Rough sketch",
-    summaryKo: "연한 파란 선으로 구도만 잡은 단계입니다. 얼굴의 십자 가이드와 몸의 중심선이 여기서 정해집니다.",
+    summaryKo: "연한 파란 선으로 구도만 잡은 단계예요. 얼굴의 십자 가이드와 몸의 중심선을 여기서 정해요.",
     summaryEn: "Composition only, in pale blue. The face cross-guide and the body's centre line are decided here.",
-    lookKo: "완성 선화와 겹쳐 보세요. 밑그림의 십자 가이드가 눈·코 위치와 정확히 만납니다.",
+    lookKo: "완성 선화와 겹쳐 보세요. 밑그림의 십자 가이드가 눈·코 위치와 정확히 만나요.",
     lookEn: "Overlay it with the finished ink. The sketch cross-guide lands exactly on the eyes and nose.",
     missionKo: "십자 가이드와 동그라미만으로 얼굴 위치를 내 연습 층에 다시 잡아 보세요.",
     missionEn: "On your practice layer, re-place the face using only a circle and a cross-guide.",
@@ -106,9 +106,9 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "채색",
     titleKo: "채색",
     titleEn: "Flat colour",
-    summaryKo: "배경 → 인물 → 소품 순서로 면을 채운 단계입니다. 선 없이 색 덩어리만으로 장면이 읽히는지 확인하는 층입니다.",
+    summaryKo: "배경, 인물, 소품 순서로 면을 채운 단계예요. 선 없이 색 덩어리만으로도 장면이 읽히는지 확인하는 층이에요.",
     summaryEn: "Flats laid background → character → props. This layer checks that the scene reads as colour masses alone, no lines.",
-    lookKo: "선화 그룹을 꺼 보세요. 색 면만으로도 우체통·인물·우산이 구분되면 채색 배분이 잘된 것입니다.",
+    lookKo: "선화 그룹을 꺼 보세요. 색 면만으로도 우체통, 인물, 우산이 구분되면 채색을 잘 나눈 거예요.",
     lookEn: "Toggle the ink group off. If the mailbox, figure and umbrella still read apart, the colour blocking works.",
     missionKo: "연습 사본에서 코트 색 하나를 다른 색으로 바꿔 보고 분위기가 어떻게 달라지는지 보세요.",
     missionEn: "In the practice copy, change the coat to a different colour and watch the mood shift.",
@@ -119,9 +119,9 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "톤",
     titleKo: "톤",
     titleEn: "Screentone",
-    summaryKo: "점 패턴으로 그림자와 분위기를 얹는 층입니다. 구름·머리 그림자·땅의 젖은 부분에만 골라 썼습니다.",
+    summaryKo: "점 패턴으로 그림자와 분위기를 얹는 층이에요. 구름, 머리 그림자, 땅의 젖은 부분에만 골라 썼어요.",
     summaryEn: "Dot patterns that add shadow and mood. Used selectively: clouds, hair shadow, and the wet ground only.",
-    lookKo: "톤이 있는 곳과 없는 곳을 비교하세요. 전면에 깔지 않고 '어둡게 하고 싶은 곳'에만 얹는 것이 요령입니다.",
+    lookKo: "톤이 있는 곳과 없는 곳을 비교하세요. 전면에 깔지 않고 '어둡게 하고 싶은 곳'에만 얹는 게 요령이에요.",
     lookEn: "Compare toned and untoned areas. The trick is to lay tone only where you want weight, never wall-to-wall.",
     missionKo: "내 연습 층에 점들을 찍어 머리카락 아래 그림자를 직접 만들어 보세요.",
     missionEn: "On your practice layer, dot in a shadow under the hair yourself.",
@@ -132,9 +132,9 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "선화 (먹선)",
     titleKo: "선화 (먹선)",
     titleEn: "Ink lines",
-    summaryKo: "밑그림을 따라 확정한 먹선과 효과선(빗줄기·집중선)입니다. 외곽은 굵게, 얼굴 안쪽은 가늘게 굵기를 나눴습니다.",
+    summaryKo: "밑그림을 따라 확정한 먹선과 효과선(빗줄기·집중선)이에요. 외곽은 굵게, 얼굴 안쪽은 가늘게 굵기를 나눴어요.",
     summaryEn: "The committed ink over the sketch, plus effect lines (rain, focus lines). Outer contours are thick; inner face lines stay thin.",
-    lookKo: "머리카락 흐름선의 방향을 따라가 보세요. 선의 방향이 곧 머리카락이 자라는 방향입니다.",
+    lookKo: "머리카락 흐름선의 방향을 따라가 보세요. 선의 방향이 곧 머리카락이 자라는 방향이에요.",
     lookEn: "Follow the hair strokes. Stroke direction is hair-growth direction.",
     missionKo: "원본 위에 겹쳐 머리카락 한 가닥의 흐름선을 그대로 따라 그어 보세요.",
     missionEn: "Trace one strand of the hair flow line directly over the original.",
@@ -145,7 +145,7 @@ export const SAMPLE_MANUSCRIPT_LAYERS: readonly SampleManuscriptLayerGuide[] = O
     groupName: "말풍선 · 대사",
     titleKo: "말풍선 · 대사",
     titleEn: "Balloons & lettering",
-    summaryKo: "말풍선·대사·효과음이 사는 맨 앞 층입니다. 그림과 분리돼 있어 대사를 고쳐도 그림을 건드리지 않습니다.",
+    summaryKo: "말풍선, 대사, 효과음이 들어 있는 맨 앞 층이에요. 그림과 따로 있어서 대사를 고쳐도 그림은 그대로예요.",
     summaryEn: "Balloons, dialogue and SFX live on this front layer, separate from the art — edit words without touching the drawing.",
     lookKo: "말풍선 꼬리가 화자를 향하는지, 풍선이 얼굴을 가리지 않는 자리인지 확인하세요.",
     lookEn: "Check that each tail points at its speaker and that no balloon covers a face.",

@@ -97,7 +97,7 @@ describe("리터치 Worker 프로토콜과 런타임", () => {
       expect(() => assertStudioRetouchWorkerRequest(request(model))).not.toThrow();
     }
     for (const model of ["kubelka", "LERP", 3, null]) {
-      expect(() => assertStudioRetouchWorkerRequest(request(model))).toThrow("혼색 모델이 올바르지 않습니다.");
+      expect(() => assertStudioRetouchWorkerRequest(request(model))).toThrow("혼색 모델이 올바르지 않아요.");
     }
   });
 

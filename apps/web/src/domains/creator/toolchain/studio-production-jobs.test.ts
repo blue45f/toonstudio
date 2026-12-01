@@ -42,7 +42,7 @@ describe("studio production jobs", () => {
     });
     expect(failed.status).toBe("failed");
     expect(failed.failure?.code).toBe("PROCESS_EXIT_FAILED");
-    expect(() => transitionStudioProductionJob(failed, "completed")).toThrow(/바꿀 수 없습니다/u);
+    expect(() => transitionStudioProductionJob(failed, "completed")).toThrow(/바꿀 수 없어요/u);
   });
 
   it("rejects progress regression and invalid terminal transitions", () => {

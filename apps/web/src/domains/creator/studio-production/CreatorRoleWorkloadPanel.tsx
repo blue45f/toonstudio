@@ -36,7 +36,7 @@ export function CreatorRoleWorkloadPanel({
             작업량과 병목
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            역할 배정과 미완료 작업을 기준으로 과부하와 담당자 공백을 확인합니다.
+            역할 배정과 미완료 작업을 기준으로 과부하와 담당자 공백을 확인해요.
           </p>
         </div>
         <span className={cn(
@@ -53,7 +53,7 @@ export function CreatorRoleWorkloadPanel({
           {summary.overloaded ? (
             <div className="rounded-xl border border-bad/30 bg-bad/10 p-3">
               <AlertTriangle size={15} className="text-bad" aria-hidden="true" />
-              <p className="mt-2 text-xs font-black text-fg">내 동시 작업 한도를 넘었습니다</p>
+              <p className="mt-2 text-xs font-black text-fg">내 동시 작업 한도를 넘었어요</p>
               <p className="mt-1 text-[0.7rem] leading-5 text-fg-2">
                 새 작업을 받기 전에 진행 중인 항목의 우선순위를 조정하세요.
               </p>
@@ -85,7 +85,7 @@ export function CreatorRoleWorkloadPanel({
           <tbody>            {summary.members.length === 0 ? (
               <tr>
                 <td colSpan={5} className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-fg-3">
-                  역할이 배정되면 참여자별 작업량을 표시합니다.
+                  역할이 배정되면 참여자별 작업량을 표시해요.
                 </td>
               </tr>
             ) : summary.members.slice(0, 8).map((member) => (

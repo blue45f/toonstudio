@@ -6,7 +6,7 @@ import { assertDriftSession, validateDriftSpec } from "./drift-input-contract";
 function canonicalReport(audit: EpisodeModelSheetAuditReport, session: DriftCoachSessionState): EpisodeModelSheetAuditReport {
   assertDriftSession(session);
   const spec = validateDriftSpec(audit.spec);
-  if (spec.id !== session.archetypeId) throw new RangeError("리포트와 세션의 설정집 기준이 다릅니다.");
+  if (spec.id !== session.archetypeId) throw new RangeError("리포트와 세션의 설정집 기준이 달라요.");
   const expected = auditEpisodeModelSheetDrift({ spec, cuts: session.workingCuts });
   const same = audit.totalCuts === expected.totalCuts && audit.consistencyScore === expected.consistencyScore
     && audit.grade === expected.grade && audit.worstCutNumber === expected.worstCutNumber
@@ -20,7 +20,7 @@ function canonicalReport(audit: EpisodeModelSheetAuditReport, session: DriftCoac
           cut.metrics[key].baseline === current.metrics[key].baseline && cut.metrics[key].measured === current.metrics[key].measured
           && cut.metrics[key].signedPct === current.metrics[key].signedPct && cut.metrics[key].severity === current.metrics[key].severity);
     });
-  if (!same) throw new RangeError("리포트가 현재 숫자 모델과 다릅니다. 다시 계산해 주세요.");
+  if (!same) throw new RangeError("리포트가 현재 숫자 모델과 달라요. 다시 계산해 주세요.");
   return expected;
 }
 
@@ -46,7 +46,7 @@ export function exportDriftReportMarkdown(params: {
     isEn
       ? `- **Episode Consistency Score**: **${audit.consistencyScore}/100** (OK ${audit.counts.ok} / Notice ${audit.counts.notice} / Drift ${audit.counts.drift} of ${audit.totalCuts} cuts)`
       : `- **회차 일관성 점수**: **${audit.consistencyScore} / 100점** (총 ${audit.totalCuts}컷 · 정상 ${audit.counts.ok} / 주의 ${audit.counts.notice} / 흔들림 ${audit.counts.drift})`,
-    isEn ? "- CPU metric example; no image analysis, artwork edits or storage were verified." : "- CPU 숫자 비교 예제입니다. 실제 이미지 분석·원고 수정·저장은 확인하지 않습니다.",
+    isEn ? "- CPU metric example; no image analysis, artwork edits or storage were verified." : "- CPU 숫자 비교 예제예요. 실제 이미지 분석·원고 수정·저장은 확인하지 않아요.",
     "", isEn ? "## Flagged Cuts" : "## 검수 대상 컷 목록", "",
     isEn ? "| Cut | Severity | Score | Max Drift | Red-Pen Notes | Fix Status |" : "| 컷 | 등급 | 점수 | 최대 편차 | 붉은 펜 검수 메모 | 보정 상태 |",
     "| --- | --- | ---: | ---: | --- | --- |",
@@ -64,7 +64,7 @@ export function exportDriftReportMarkdown(params: {
     }
   }
   lines.push("", isEn ? "## Approval History" : "## 컷별 승인·원복 이력", "");
-  if (session.approvalHistory.length === 0) lines.push(isEn ? "- No author approvals recorded yet." : "- 아직 작가 승인 이력이 없습니다.");
+  if (session.approvalHistory.length === 0) lines.push(isEn ? "- No author approvals recorded yet." : "- 아직 작가 승인 이력이 없어요.");
   else for (const entry of session.approvalHistory) lines.push(`- [r${entry.revision}] ${isEn ? entry.summaryEn : entry.summaryKo}`);
   return lines.join("\n");
 }

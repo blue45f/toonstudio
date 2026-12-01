@@ -15,7 +15,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("최종 제출 점검 개인 기록 API", () => {
   it("현재 확인된 계정과 응답 소유자가 다르면 원문을 반환하지 않는다", () => {
-    expect(() => parseFinalSubmissionRecord(saved(), "admin-b")).toThrow(/소유자가 다릅니다/);
+    expect(() => parseFinalSubmissionRecord(saved(), "admin-b")).toThrow(/소유자가 달라요/);
     expect(() => parseFinalSubmissionRecord({ ...saved(), ownerUserId: undefined }, "admin-a")).toThrow();
   });
 

@@ -103,7 +103,7 @@ export function StudioProjectVersionStackPanel({
       setError(await getApiErrorMessage(
         nextError,
         copyLocale === "ko"
-          ? "버전 이력을 불러오지 못했습니다."
+          ? "버전 이력을 불러오지 못했어요."
           : "Version history could not be loaded.",
       ));
     } finally {
@@ -123,7 +123,7 @@ export function StudioProjectVersionStackPanel({
     if (confirmRevisionId !== revision.id) {
       setConfirmRevisionId(revision.id);
       setNotice(copyLocale === "ko"
-        ? "한 번 더 누르면 이 상태를 새 체크포인트로 복원합니다. 현재 이력은 삭제되지 않습니다."
+        ? "한 번 더 누르면 이 상태를 새 체크포인트로 복원해요. 현재 이력은 삭제되지 않아요."
         : "Press once more to restore this state as a new checkpoint. Current history is preserved.");
       return;
     }
@@ -151,13 +151,13 @@ export function StudioProjectVersionStackPanel({
       setHeadOverride(result.headRevisionId);
       setConfirmRevisionId(null);
       setNotice(copyLocale === "ko"
-        ? "새 복원 체크포인트를 만들었습니다. 과거와 현재 버전은 모두 보존됩니다."
+        ? "새 복원 체크포인트를 만들었어요. 과거와 현재 버전은 모두 보존돼요."
         : "Created a restored checkpoint. Both previous and current versions are preserved.");
       await Promise.all([load(), graph.refresh()]);
     } catch (nextError) {
       setError(await getApiErrorMessage(
         nextError,
-        copyLocale === "ko" ? "버전을 복원하지 못했습니다." : "The revision could not be restored.",
+        copyLocale === "ko" ? "버전을 복원하지 못했어요." : "The revision could not be restored.",
       ));
     } finally {
       setRestoringRevisionId(null);
@@ -172,7 +172,7 @@ export function StudioProjectVersionStackPanel({
         </h2>
         <p className="mt-2 text-sm text-fg-2">
           {copyLocale === "ko"
-            ? "ProjectGraph로 전환된 제작 문서가 아직 없습니다. 기존 로컬 원고는 계속 자동 저장됩니다."
+            ? "ProjectGraph로 전환된 제작 문서가 아직 없어요. 기존 로컬 원고는 계속 자동 저장돼요."
             : "No production document has moved to ProjectGraph yet. Existing local documents continue to autosave."}
         </p>
       </section>
@@ -194,7 +194,7 @@ export function StudioProjectVersionStackPanel({
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {copyLocale === "ko"
-              ? `“${artifact.title}”의 고정된 버전 이력입니다. 복원은 기존 기록을 덮어쓰지 않고 새 체크포인트를 만듭니다.`
+              ? `“${artifact.title}”의 고정된 버전 이력이에요. 복원은 기존 기록을 덮어쓰지 않고 새 체크포인트를 만들어요.`
               : `Immutable history for “${artifact.title}”. Restore creates a new checkpoint without overwriting existing records.`}
           </p>
         </div>
@@ -301,7 +301,7 @@ export function StudioProjectVersionStackPanel({
         })}
         {!loading && revisions.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-3">
-            {copyLocale === "ko" ? "표시할 클라우드 버전이 없습니다." : "No cloud revisions to display."}
+            {copyLocale === "ko" ? "표시할 클라우드 버전이 없어요." : "No cloud revisions to display."}
           </p>
         ) : null}
       </div>

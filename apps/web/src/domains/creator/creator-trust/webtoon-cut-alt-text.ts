@@ -519,11 +519,11 @@ export function generateWebtoonCutAltText(
   const issues: string[] = [];
   if (!withinRecommendedRange) {
     issues.push(
-      `Alt-Text 길이(${altText.length}자)가 권장 범위(${targetMinChars}~${targetMaxChars}자)를 벗어났습니다.`,
+      `Alt-Text 길이(${altText.length}자)가 권장 범위(${targetMinChars}~${targetMaxChars}자)를 벗어났어요.`,
     );
   }
   if (!hasSpeakerAttribution) {
-    issues.push("일부 대사에 화자(speaker) 정보가 누락되어 있습니다.");
+    issues.push("일부 대사에 화자(speaker) 정보가 누락되어 있어요.");
   }
 
   return {

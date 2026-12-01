@@ -59,7 +59,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "dutch-ecu-impact",
       title: { ko: "기울어진 눈빛 극클로즈업", en: "Dutch-Tilt Eye Impact" },
       rationale: {
-        ko: "프레임을 11° 기울이고 시선을 상단 3분할점에 고정해 순간 충격을 극대화합니다.",
+        ko: "프레임을 11° 기울이고 시선을 상단 3분할점에 고정해 순간 충격을 끌어올려요.",
         en: "Tilts the frame 11° and locks the eye line on the upper third for immediate jolt.",
       },
       shotSize: "ECU",
@@ -78,7 +78,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "high-isolation-drop",
       title: { ko: "하이앵글 고립 낙하 컷", en: "High-Angle Isolation Drop" },
       rationale: {
-        ko: "상단 여백을 크게 비워 인물이 바닥으로 가라앉는 듯한 충격의 정적을 만듭니다.",
+        ko: "상단 여백을 크게 비워 인물이 바닥으로 가라앉는 듯한 충격의 정적을 만들어요.",
         en: "Opens generous upper negative space so the figure drops into stunned silence.",
       },
       shotSize: "MS",
@@ -97,7 +97,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "worm-looming-reveal",
       title: { ko: "극저각 압도 반전 샷", en: "Worm's-Eye Looming Reveal" },
       rationale: {
-        ko: "바닥에서 올려다보는 극저각과 여유 있는 컷 간격으로 반전 인물의 존재감을 키웁니다.",
+        ko: "바닥에서 올려다보는 극저각과 여유 있는 컷 간격으로 반전 인물의 존재감을 키워요.",
         en: "Shoots upward from floor level so the reveal looms directly over the viewer.",
       },
       shotSize: "CU",
@@ -118,7 +118,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "soft-two-shot",
       title: { ko: "3분할 시선 교차 투샷", en: "Thirds Gaze Two-Shot" },
       rationale: {
-        ko: "좌우 3분할선 위 두 인물의 시선이 중앙에서 만나 따뜻한 호흡 여백을 만듭니다.",
+        ko: "좌우 3분할선 위 두 인물의 시선이 중앙에서 만나 따뜻한 호흡 여백을 만들어요.",
         en: "Places both figures on opposing thirds so their gazes meet across calm space.",
       },
       shotSize: "MCU",
@@ -138,7 +138,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "ots-whisper",
       title: { ko: "어깨 너머 속삭임 OTS", en: "Over-the-Shoulder Whisper" },
       rationale: {
-        ko: "전경 어깨 실루엣이 자연스러운 액자를 만들어 상대 표정에 몰입하게 합니다.",
+        ko: "전경 어깨 실루엣이 자연스러운 액자를 만들어 상대 표정에 몰입하게 해요.",
         en: "Uses a soft foreground shoulder to frame the listener's reaction intimately.",
       },
       shotSize: "OTS",
@@ -158,7 +158,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "breath-eye-close",
       title: { ko: "심박 정지 눈빛 클로즈업", en: "Heartbeat Eye Close-Up" },
       rationale: {
-        ko: "하단에 넓은 여백과 긴 컷 간격을 배치해 독자가 숨을 고르는 찰나를 연출합니다.",
+        ko: "하단에 넓은 여백과 긴 컷 간격을 배치해 독자가 숨을 고르는 찰나를 연출해요.",
         en: "Leaves airy lower negative space with an extended vertical gutter pause.",
       },
       shotSize: "ECU",
@@ -179,7 +179,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "diagonal-thrust",
       title: { ko: "대각선 돌파 다이내믹 샷", en: "Diagonal Thrust Action" },
       rationale: {
-        ko: "14° 더치 틸트와 대각 속도선, 짧은 컷 여백으로 스크롤 가속감을 끌어올립니다.",
+        ko: "14° 더치 틸트와 대각 속도선, 짧은 컷 여백으로 스크롤 가속감을 끌어올려요.",
         en: "Combines a 14° tilt, diagonal motion lines, and tight gutter for rapid pacing.",
       },
       shotSize: "MLS",
@@ -198,7 +198,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "hero-low-leap",
       title: { ko: "로우앵글 도약 전신 샷", en: "Heroic Low-Angle Leap" },
       rationale: {
-        ko: "지평선을 하단 80% 아래로 내려 도약 높이와 타격 스케일을 과감히 키웁니다.",
+        ko: "지평선을 하단 80% 아래로 내려 도약 높이와 타격 스케일을 과감히 키워요.",
         en: "Drops the horizon low to exaggerate leap height and silhouette power.",
       },
       shotSize: "LS",
@@ -217,7 +217,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "impact-burst-cu",
       title: { ko: "타격 집중선 클로즈업", en: "Impact Burst Close-Up" },
       rationale: {
-        ko: "집중선이 초점 앵커로 수렴해 한 컷 안에서 폭발적인 타격 에너지를 집중합니다.",
+        ko: "집중선이 초점 앵커로 수렴해 한 컷 안에서 폭발적인 타격 에너지를 집중해요.",
         en: "Converges radial burst lines onto the focal third for explosive impact.",
       },
       shotSize: "CU",
@@ -238,7 +238,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "negative-space-els",
       title: { ko: "광활한 여백 원경 샷", en: "Negative-Space Long Shot" },
       rationale: {
-        ko: "화면 70% 이상을 여백으로 비우고 긴 스크롤 여운으로 침묵의 무게를 전달합니다.",
+        ko: "화면 70% 이상을 여백으로 비우고 긴 스크롤 여운으로 침묵의 무게를 전달해요.",
         en: "Leaves over 70% calm negative space with a deep vertical gutter for quiet resonance.",
       },
       shotSize: "ELS",
@@ -257,7 +257,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "window-back-profile",
       title: { ko: "창가 뒷모습 부감 컷", en: "Quiet High-Angle Profile" },
       rationale: {
-        ko: "인물을 좌측 하단 3분할선에 두어 상단 공간에 독백 말풍선이 고요히 떠 있게 합니다.",
+        ko: "인물을 좌측 하단 3분할선에 두어 상단 공간에 독백 말풍선이 고요히 떠 있게 해요.",
         en: "Anchors the figure in the lower-left third so quiet monologue floats unhurried above.",
       },
       shotSize: "MS",
@@ -276,7 +276,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "still-object-detail",
       title: { ko: "정물·시선 디테일 컷", en: "Quiet Detail Close-Up" },
       rationale: {
-        ko: "표정이나 손끝 디테일에 초점을 맞추어 대사가 없어도 감정이 스며들게 합니다.",
+        ko: "표정이나 손끝 디테일에 초점을 맞추어 대사가 없어도 감정이 스며들게 해요.",
         en: "Focuses on a calm close-up detail so emotion lingers without visual clutter.",
       },
       shotSize: "CU",
@@ -297,7 +297,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "opposing-thirds-standoff",
       title: { ko: "좌우 3분할 팽팽한 대치", en: "Opposing-Thirds Standoff" },
       rationale: {
-        ko: "두 인물을 양쪽 3분할선에 갈라 세워 중앙 빈틈에 심리적 긴장선을 만듭니다.",
+        ko: "두 인물을 양쪽 3분할선에 갈라 세워 중앙 빈틈에 심리적 긴장선을 만들어요.",
         en: "Splits both rivals onto opposing thirds so the central gap crackles with tension.",
       },
       shotSize: "MS",
@@ -317,7 +317,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "looming-pressure-low",
       title: { ko: "압박 로우앵글 대치 샷", en: "Looming Pressure Low-Angle" },
       rationale: {
-        ko: "상대방 쪽을 로우앵글로 올려다보게 배치해 힘의 불균형과 긴박감을 드러냅니다.",
+        ko: "상대방 쪽을 로우앵글로 올려다보게 배치해 힘의 불균형과 긴박감을 드러내요.",
         en: "Tilts upward onto the dominant speaker to sharpen power imbalance.",
       },
       shotSize: "MCU",
@@ -336,7 +336,7 @@ const CUT_ARCHETYPES: Readonly<
       slug: "razor-ots-stare",
       title: { ko: "날 선 어깨 너머 응시", en: "Razor Over-the-Shoulder Stare" },
       rationale: {
-        ko: "약한 기울기(7°)와 OTS 프레이밍으로 충돌 직전의 팽팽한 긴장을 유지합니다.",
+        ko: "약한 기울기(7°)와 OTS 프레이밍으로 충돌 직전의 팽팽한 긴장을 유지해요.",
         en: "Pairs a subtle 7° tilt with OTS foreground framing right before the clash.",
       },
       shotSize: "OTS",

@@ -409,7 +409,7 @@ export function StudioWriterRoomCanvasPlanHandoff({
                 ? onApply
                   ? writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithApply", "검토된 컷 순서대로 새 페이지를 만들어요. 버튼을 누르기 전에는 캔버스를 바꾸지 않아요.")
                   : writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithoutApply", "컷과 페이지 구성이 준비됐어요. 캔버스 적용 연결은 아직 제공되지 않아요.")
-                : "끊어진 참조나 빈 컷을 수정하면 안전한 새 페이지 계획으로 다시 계산됩니다."}
+                : "끊어진 참조나 빈 컷을 고치면 안전한 새 페이지 계획으로 다시 계산돼요."}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] tabular-nums text-fg-3">
             <span className={pending ? "font-semibold text-fg-3" : "font-semibold text-fg-2"}>

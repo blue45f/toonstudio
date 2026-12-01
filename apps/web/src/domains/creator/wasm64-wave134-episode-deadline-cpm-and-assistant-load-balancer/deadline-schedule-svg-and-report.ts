@@ -126,7 +126,7 @@ function renderFailClosedSvg(
     `  <rect x="0" y="0" width="${fmt(widthPx)}" height="${fmt(heightPx)}" fill="${OKLCH_PALETTE.paperBg}" />`,
     `  <rect x="20" y="20" width="${fmt(widthPx - 40)}" height="${fmt(heightPx - 40)}" rx="12" fill="${OKLCH_PALETTE.errorCardBg}" stroke="${OKLCH_PALETTE.criticalStroke}" stroke-width="1.5" />`,
     `  <text x="40" y="56" font-family="sans-serif" font-size="18" font-weight="700" fill="${OKLCH_PALETTE.criticalStroke}">${escapeScheduleXml(titleText)} — 검증 차단(Fail-Closed)</text>`,
-    `  <text x="40" y="82" font-family="sans-serif" font-size="13" fill="${OKLCH_PALETTE.textPrimary}">${escapeScheduleXml(schedule.cycleDetected ? "순환 의존성이 감지되어 일정 산출을 중단했습니다." : "입력 공정 계약 오류로 일정 산출을 중단했습니다.")}</text>`,
+    `  <text x="40" y="82" font-family="sans-serif" font-size="13" fill="${OKLCH_PALETTE.textPrimary}">${escapeScheduleXml(schedule.cycleDetected ? "순환 의존성이 감지되어 일정 산출을 중단했어요." : "입력 공정 계약 오류로 일정 산출을 중단했어요.")}</text>`,
   ];
 
   for (let i = 0; i < errors.length; i += 1) {
@@ -273,7 +273,7 @@ function renderMemberWorkloadPanel(params: {
 
   if (beforeWorkloads.length === 0) {
     lines.push(
-      `  <text x="34" y="${fmt(startY + 52)}" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 팀원이 없습니다.</text>`,
+      `  <text x="34" y="${fmt(startY + 52)}" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 팀원이 없어요.</text>`,
     );
     return { lines, panelHeight };
   }
@@ -424,7 +424,7 @@ export function renderEpisodeScheduleGanttSvg(
   // 간트 작업 행
   if (activeSchedule.scheduledTasks.length === 0) {
     lines.push(
-      `  <text x="${fmt(chartX)}" y="${fmt(ganttPanelY + ganttHeaderH + 22)}" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 공정 작업이 없습니다.</text>`,
+      `  <text x="${fmt(chartX)}" y="${fmt(ganttPanelY + ganttHeaderH + 22)}" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 공정 작업이 없어요.</text>`,
     );
   } else {
     lines.push(
@@ -460,7 +460,7 @@ export function renderEpisodeScheduleGanttSvg(
     `  <text x="322" y="${fmt(footerY + 14)}" font-family="sans-serif" font-size="10" fill="${OKLCH_PALETTE.textPrimary}">마감 기준선</text>`,
     `  <line x1="406" y1="${fmt(footerY + 10)}" x2="426" y2="${fmt(footerY + 10)}" stroke="${OKLCH_PALETTE.healthyLine}" stroke-width="2" stroke-dasharray="3 2" />`,
     `  <text x="432" y="${fmt(footerY + 14)}" font-family="sans-serif" font-size="10" fill="${OKLCH_PALETTE.textPrimary}">건강 운영 한계</text>`,
-    `  <text x="24" y="${fmt(footerY + 34)}" font-family="sans-serif" font-size="10" fill="${OKLCH_PALETTE.textMuted}">※ 소요 시간과 마감 여유는 기준 공수·속도 계수 기반 추정치이며, 건강 한계는 비의료 공정 스케줄 운영 기준입니다.</text>`,
+    `  <text x="24" y="${fmt(footerY + 34)}" font-family="sans-serif" font-size="10" fill="${OKLCH_PALETTE.textMuted}">※ 소요 시간과 마감 여유는 기준 공수·속도 계수 기반 추정치이며, 건강 한계는 비의료 공정 스케줄 운영 기준이에요.</text>`,
     `</svg>`,
   );
 
@@ -479,7 +479,7 @@ export function summarizeEpisodeScheduleAuditKo(
 
   lines.push(`[주간 연재 마감 공정 브리프] ${active.episodeTitleKo} (${active.episodeId})`);
   lines.push(
-    "※ 본 수치는 입력된 기준 공수와 작업자 속도 계수로 계산한 모델 추정치입니다. 작업 한계 경보는 일정 조율용 운영 기준이며 현장 상황에 맞춰 조정하세요.",
+    "※ 본 수치는 입력된 기준 공수와 작업자 속도 계수로 계산한 모델 추정치예요. 작업 한계 경보는 일정 조율용 운영 기준이며 현장 상황에 맞춰 조정하세요.",
   );
 
   if (!schedule.ok) {
@@ -527,7 +527,7 @@ export function summarizeEpisodeScheduleAuditKo(
       .join(" → ");
     lines.push(`- 임계 경로(${active.criticalPathTaskIds.length}개 공정, 여유 0시간): ${pathText}`);
   } else {
-    lines.push("- 등록된 공정 작업이 없어 임계 경로가 비어 있습니다.");
+    lines.push("- 등록된 공정 작업이 없어 임계 경로가 비어 있어요.");
   }
 
   // 최종 24시간 크런치 점검
@@ -537,10 +537,10 @@ export function summarizeEpisodeScheduleAuditKo(
   );
   if (active.crunchBottleneckDetected) {
     lines.push(
-      "- [크런치 경보] 마감 전 마지막 24시간에 전체 작업의 40%를 초과하는 공정이 몰려 있습니다. 선행 공정 착수 시점을 앞당기거나 밑색·채색 구간을 분산하세요.",
+      "- [크런치 경보] 마감 전 마지막 24시간에 전체 작업의 40%를 초과하는 공정이 몰려 있어요. 선행 공정 착수 시점을 앞당기거나 밑색·채색 구간을 분산하세요.",
     );
   } else {
-    lines.push("- 마감 직전 24시간 작업 집중도가 40% 이하로 관리 범위 안쪽입니다.");
+    lines.push("- 마감 직전 24시간 작업 집중도가 40% 이하로 관리 범위 안쪽이에요.");
   }
 
   // 팀원 과부하 점검
@@ -561,7 +561,7 @@ export function summarizeEpisodeScheduleAuditKo(
       if (alert) lines.push(`  · ${alert.messageKo}`);
     }
   } else {
-    lines.push("- 모든 팀원의 예정 작업량이 주간 공정 건강 한계 이내입니다.");
+    lines.push("- 모든 팀원의 예정 작업량이 주간 공정 건강 한계 이내예요.");
   }
 
   // 부하 평준화 전/후 비교
@@ -587,7 +587,7 @@ export function summarizeEpisodeScheduleAuditKo(
         );
       }
     } else {
-      lines.push("- 현재 배정이 이미 균형 상태이거나 잠금·자격 조건으로 이동 가능한 공정이 없습니다.");
+      lines.push("- 현재 배정이 이미 균형 상태이거나 잠금·자격 조건으로 이동 가능한 공정이 없어요.");
     }
   }
 

@@ -100,13 +100,13 @@ export function computeReviewTrustSummary(
 
   if (totalCount < 5) {
     anomalyFlag = "cold-start";
-    anomalyReasonKo = "초기 평가 표본이 적어 사전 평균 기준으로 보정 중입니다.";
+    anomalyReasonKo = "초기 평가 표본이 적어 사전 평균 기준으로 보정 중이에요.";
   } else if (
     unverifiedOneStar / totalCount >= 0.45 &&
     counts[5] / totalCount >= 0.2
   ) {
     anomalyFlag = "possible-bombing";
-    anomalyReasonKo = "미검증 1점 평가가 비정상적으로 집중되어 검증 독자 가중치를 높여 보정했습니다.";
+    anomalyReasonKo = "미검증 1점 평가가 비정상적으로 집중되어 검증 독자 가중치를 높여 보정했어요.";
   }
 
   return Object.freeze({

@@ -499,7 +499,7 @@ describe("Wave 38D — StudioWebgpuCrowdDirectorPanel 상호작용 및 위생 �
     expect(screen.getByTestId("crowd-overlap-badge").textContent).toContain("겹침 0건");
     expect(screen.getByTestId("crowd-drawcall-badge").textContent).toContain("드로우콜 1회");
     expect(screen.getByTestId("crowd-drawcall-badge").textContent).toContain("실측 아님");
-    expect(screen.getByText(/CPU로 배치하고 Canvas 2D로 그립니다/)).toBeTruthy();
+    expect(screen.getByText(/CPU로 배치하고 Canvas 2D로 그려요/)).toBeTruthy();
     expect(screen.getByTestId("crowd-generation-timing").textContent).toContain("CPU 배치");
     expect(screen.getByTestId("crowd-metric-svg").textContent).toContain("KB");
     expect(screen.getByTestId("crowd-metric-gpu-buffer").textContent).toContain("KB");

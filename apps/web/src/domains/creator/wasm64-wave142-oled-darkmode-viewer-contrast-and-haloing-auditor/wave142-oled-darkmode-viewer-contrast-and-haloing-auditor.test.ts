@@ -595,7 +595,7 @@ describe("Wave 142 — FIPS 180-4 SHA-256 · WebGPU WGSL · 순수 OKLCH SVG · 
     expect(qa.themeReadinessKo).toHaveLength(4);
     expect(qa.checklistKo).toHaveLength(5);
     expect(qa.appliedFixesKo.length).toBeGreaterThanOrEqual(4);
-    expect(qa.summaryParagraphKo).not.toMatch(/가능하게 합니다|제공합니다|보장합니다/);
+    expect(qa.summaryParagraphKo).not.toMatch(/가능하게 해요|제공해요|보장해요/);
 
     const cleanQa = summarizeDualThemeAuditKo(synthesizeThemeSafeRemediation(createCleanEpisode()));
     expect(cleanQa.releaseStatus).toBe("ready-for-export");

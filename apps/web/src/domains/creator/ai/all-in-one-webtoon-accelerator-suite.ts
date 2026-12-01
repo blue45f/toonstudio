@@ -580,7 +580,7 @@ export function runTooningTextToCharacterActing(scriptText: string): TooningText
       faceHidingLimit: 50,
       freeUserPageLimit: 20,
     }),
-    autoDirectingSummaryKo: `총 ${beats.length}개 대사에서 화행·감정을 추출하여 캐릭터 포즈·표정·말풍선 SVG(chatBubbleSvg)·마스크 컷(guideMaskedCut)을 자동 연출했습니다.`,
+    autoDirectingSummaryKo: `총 ${beats.length}개 대사에서 화행·감정을 추출하여 캐릭터 포즈·표정·말풍선 SVG(chatBubbleSvg)·마스크 컷(guideMaskedCut)을 자동 연출했어요.`,
   });
 }
 

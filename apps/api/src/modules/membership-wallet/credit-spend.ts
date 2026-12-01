@@ -118,7 +118,7 @@ function positiveInteger(value: unknown, label: string): number {
     throw new CreditSpendError(
       "spend_invalid_input",
       400,
-      `${label} 값이 올바르지 않습니다.`,
+      `${label} 값이 올바르지 않아요.`,
     );
   }
   return parsed;
@@ -158,7 +158,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       "spend_invalid_input",
       400,
-      "지출 대상 식별자가 필요합니다.",
+      "지출 대상 식별자가 필요해요.",
     );
   }
   const pointPrice = positiveInteger(body?.pointPrice, "지출 가격");
@@ -167,7 +167,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       "spend_invalid_input",
       400,
-      "지출 요청 식별자가 필요합니다.",
+      "지출 요청 식별자가 필요해요.",
     );
   }
 
@@ -177,7 +177,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 크레딧 지출을 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 크레딧 지출을 실행할 수 없어요.",
       { resourceId },
     );
   }
@@ -187,7 +187,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       "spend_resource_not_priced",
       400,
-      "아직 크레딧 단가가 정해지지 않은 지출 대상입니다.",
+      "아직 크레딧 단가가 정해지지 않은 지출 대상이에요.",
       { resourceId },
     );
   }
@@ -201,7 +201,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       "spend_price_mismatch",
       400,
-      "지출 가격이 서버 단가와 일치하지 않습니다.",
+      "지출 가격이 서버 단가와 일치하지 않아요.",
       { resourceId, expected: estimate.credits, requested: pointPrice },
     );
   }
@@ -224,7 +224,7 @@ export async function spendStudioCredits(
       throw new CreditSpendError(
         "spend_settlement_failed",
         409,
-        "크레딧 지출 확정에 실패했습니다.",
+        "크레딧 지출 확정에 실패했어요.",
         { spendEventId: reservation.id },
       );
     }
@@ -234,7 +234,7 @@ export async function spendStudioCredits(
     throw new CreditSpendError(
       "spend_request_reused_after_release",
       409,
-      "이미 종료된 지출 요청 식별자입니다. 새 요청 식별자로 다시 요청하세요.",
+      "이미 종료된 지출 요청 식별자예요. 새 요청 식별자로 다시 요청하세요.",
       { spendEventId: reservation.id, status: reservation.status },
     );
   }

@@ -81,7 +81,7 @@ describe("가져온 원고의 내구 저장", () => {
     } })).rejects.toThrow("다른 탭");
     await expect(commitImportedDocumentAutosaves({ ...entry, ports: {
       ...entry.ports, acquireSqlite: async () => { throw new Error("QuotaExceededError"); },
-    } })).rejects.toThrow("저장소를 열 수 없습니다");
+    } })).rejects.toThrow("저장소를 열 수 없어요");
     expect(entry.publish).not.toHaveBeenCalled();
   });
 });

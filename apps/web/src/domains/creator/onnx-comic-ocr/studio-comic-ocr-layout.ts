@@ -241,10 +241,10 @@ export function groupStudioComicOcrTextBlocks(detections: readonly StudioComicOc
 
 function assertRaster(length: number, width: number, height: number, channels: number): void {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
-    throw new RangeError("글자 인식에 쓸 영역 크기가 올바르지 않습니다.");
+    throw new RangeError("글자 인식에 쓸 영역 크기가 올바르지 않아요.");
   }
   if (length !== width * height * channels) {
-    throw new RangeError("글자 인식에 쓸 픽셀 버퍼 길이가 영역 크기와 맞지 않습니다.");
+    throw new RangeError("글자 인식에 쓸 픽셀 버퍼 길이가 영역 크기와 맞지 않아요.");
   }
 }
 

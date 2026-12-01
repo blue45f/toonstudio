@@ -505,7 +505,7 @@ export class WebGpuMemoryFailSafeGuard {
         ? "permanent-cpu-safe"
         : "recoverable-device-recreate",
       userNoticeKo:
-        "그래픽 장치 연결이 일시 중단되어 2D 안전 모드로 전환했습니다. 그리던 획은 그대로 유지됩니다.",
+        "그래픽 장치 연결이 잠시 끊겨 2D 안전 모드로 바꿨어요. 그리던 획은 그대로 있어요.",
       detail: `GPUDevice.lost (${reason})${info.message ? `: ${info.message}` : ""}`,
     });
   }
@@ -520,7 +520,7 @@ export class WebGpuMemoryFailSafeGuard {
       canRecover: true,
       recoveryStatus: "recoverable-after-cleanup",
       userNoticeKo:
-        "그래픽 메모리가 부족해 2D 안전 모드로 전환했습니다. 현재 작업과 그리던 획은 손실 없이 유지됩니다.",
+        "그래픽 메모리가 부족해 2D 안전 모드로 바꿨어요. 지금 작업과 그리던 획은 그대로 있어요.",
       detail,
     });
   }
@@ -533,7 +533,7 @@ export class WebGpuMemoryFailSafeGuard {
         activeRenderer: this.activeRenderer,
         recoveryStatus: this.recoveryStatus,
         utilizationRatio: this.utilizationRatio(),
-        messageKo: "현재 장치는 영구 해제 상태라 2D 안전 모드를 유지합니다.",
+        messageKo: "그래픽 장치가 완전히 해제돼 2D 안전 모드를 유지해요.",
       };
     }
 
@@ -547,7 +547,7 @@ export class WebGpuMemoryFailSafeGuard {
         activeRenderer: this.activeRenderer,
         recoveryStatus: "recoverable-after-cleanup",
         utilizationRatio: this.utilizationRatio(),
-        messageKo: "VRAM 점유율이 아직 높아 2D 안전 모드를 유지합니다. 일부 레이어/캐시를 정리한 뒤 다시 시도해 주세요.",
+        messageKo: "VRAM 사용량이 아직 높아 2D 안전 모드를 유지해요. 레이어나 캐시를 조금 정리한 뒤 다시 시도해 주세요.",
       };
     }
 
@@ -560,7 +560,7 @@ export class WebGpuMemoryFailSafeGuard {
     this.warningNotified = false;
     this.tier = this.utilizationRatio() >= this.softThreshold ? "soft-evict" : "nominal";
     this.recoveryStatus = "active-webgpu";
-    this.lastUserNoticeKo = "그래픽 메모리 여유가 확보되어 WebGPU 가속 모드로 복구했습니다.";
+    this.lastUserNoticeKo = "그래픽 메모리에 여유가 생겨 WebGPU 가속 모드로 돌아왔어요.";
 
     this.emitEvent({
       kind: "recovered-webgpu",
@@ -662,7 +662,7 @@ export class WebGpuMemoryFailSafeGuard {
         canRecover: true,
         recoveryStatus: "recoverable-after-cleanup",
         userNoticeKo:
-          "VRAM 사용량이 95%를 넘어 2D 안전 모드로 즉시 전환했습니다. 그리던 획은 손실 없이 보존됩니다.",
+          "VRAM 사용량이 95%를 넘어 바로 2D 안전 모드로 바꿨어요. 그리던 획은 그대로 있어요.",
         detail: `VRAM 임계치 초과 (${Math.round(ratio * 100)}%)`,
       });
       return;
@@ -682,7 +682,7 @@ export class WebGpuMemoryFailSafeGuard {
       if (scaleChanged || !this.warningNotified) {
         this.warningNotified = true;
         const scalePct = Math.round(this.previewRenderScale * 100);
-        const notice = `VRAM 사용량이 높아 프리뷰 해상도를 ${scalePct}%로 안전 축소했습니다.`;
+        const notice = `VRAM 사용량이 높아 프리뷰 해상도를 ${scalePct}%로 줄였어요.`;
         this.lastUserNoticeKo = notice;
         this.onPreviewScaleChange?.(this.previewRenderScale, notice);
         this.emitEvent({

@@ -197,11 +197,11 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
 
   async resolveActorAccess(actorUserId: string, projectId: string): Promise<DivisionOsActorAccess> {
     if (!this.projects.has(projectId)) {
-      throw new NotFoundException("제작 프로젝트를 찾을 수 없습니다.");
+      throw new NotFoundException("제작 프로젝트를 찾을 수 없어요.");
     }
     const access = this.members.get(projectId)?.get(actorUserId);
     if (!access || !access.view) {
-      throw new ForbiddenException("프로젝트 접근 권한이 없습니다.");
+      throw new ForbiddenException("프로젝트 접근 권한이 없어요.");
     }
     return access;
   }
@@ -237,7 +237,7 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
     if (overlaps.length > 0) {
       throw new ConflictException({
         code: "cut_slice_overlap",
-        message: "요청한 컷 범위가 기존 또는 다른 슬라이스와 겹칩니다.",
+        message: "요청한 컷 범위가 기존 또는 다른 슬라이스와 겹쳐요.",
         overlaps,
       });
     }
@@ -255,7 +255,7 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
       if (this.slices.has(draft.id)) {
         throw new ConflictException({
           code: "cut_slice_id_conflict",
-          message: `이미 존재하는 슬라이스 ID입니다: ${draft.id}`,
+          message: `이미 있는 슬라이스 ID예요: ${draft.id}`,
         });
       }
       const record: CutSliceRecord = {
@@ -334,13 +334,13 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
         renewed = true;
       } else if (params.forceTakeover) {
         if (!params.canForceTakeover) {
-          throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요합니다.");
+          throw new ForbiddenException("활성 잠금 강제 회수는 PD 권한이 필요해요.");
         }
         evictedPreviousHolder = existing.holderUserId;
       } else {
         throw new ConflictException({
           code: "binary_lock_conflict",
-          message: "다른 작업자가 해당 바이너리 에셋을 단독 체크아웃 중입니다.",
+          message: "다른 작업자가 해당 바이너리 소재를 단독 체크아웃 중이에요.",
           assetKey: existing.assetKey,
           holderUserId: existing.holderUserId,
           lockReason: existing.lockReason,
@@ -379,7 +379,7 @@ export class InMemoryProductionDivisionOsRepository implements ProductionDivisio
   ): Promise<RecordQaInspectionResult> {
     const existingSlice = this.slices.get(params.sliceId);
     if (!existingSlice) {
-      throw new NotFoundException("컷 슬라이스를 찾을 수 없습니다.");
+      throw new NotFoundException("컷 슬라이스를 찾을 수 없어요.");
     }
 
     const wasAlreadyApproved =

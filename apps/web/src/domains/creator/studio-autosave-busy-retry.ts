@@ -110,8 +110,8 @@ export function createStudioAutosaveBusyRetry(options: {
       ownedSignal = Object.freeze({
         channel: "save",
         level: "degraded",
-        title: "임시저장 잠금을 기다리고 있습니다",
-        detail: `다른 저장 작업이 끝나면 ${Math.ceil(delay / 1_000)}초 후 자동으로 다시 시도합니다. 현재 편집 내용은 유지됩니다.`,
+        title: "임시저장 잠금을 기다리고 있어요",
+        detail: `다른 저장 작업이 끝나면 ${Math.ceil(delay / 1_000)}초 후에 자동으로 다시 시도해요. 지금 편집한 내용은 그대로 있어요.`,
         at: now,
       });
       reportStudioReliabilitySignal(ownedSignal);

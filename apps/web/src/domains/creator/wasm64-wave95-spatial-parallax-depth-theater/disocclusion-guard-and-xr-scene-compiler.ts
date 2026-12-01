@@ -627,7 +627,7 @@ export function validateSpatialTheaterWgsl(source: string): SpatialTheaterWgslVa
     else if (ch === "[") bracket += 1;
     else if (ch === "]") bracket -= 1;
     if (brace < 0 || paren < 0 || bracket < 0) {
-      errors.push("WGSL 괄호 깊이가 음수로 떨어졌습니다.");
+      errors.push("WGSL 괄호 깊이가 음수로 떨어졌어요.");
       break;
     }
   }
@@ -635,12 +635,12 @@ export function validateSpatialTheaterWgsl(source: string): SpatialTheaterWgslVa
   if (paren !== 0) errors.push(`소괄호 균형 오류: ${paren}`);
   if (bracket !== 0) errors.push(`대괄호 균형 오류: ${bracket}`);
   if (/\b(NaN|Infinity|undefined)\b/.test(stripped)) {
-    errors.push("WGSL 소스에 허용되지 않는 리터럴(NaN/Infinity/undefined)이 포함되었습니다.");
+    errors.push("WGSL 소스에 허용되지 않는 리터럴(NaN/Infinity/undefined)이 포함됐어요.");
   }
-  if (!stripped.includes("struct SpatialTheaterUniforms")) errors.push("필수 구조체 SpatialTheaterUniforms가 누락되었습니다.");
-  if (!stripped.includes("struct SpatialLayerDescriptor")) errors.push("필수 구조체 SpatialLayerDescriptor가 누락되었습니다.");
+  if (!stripped.includes("struct SpatialTheaterUniforms")) errors.push("필수 구조체 SpatialTheaterUniforms가 누락됐어요.");
+  if (!stripped.includes("struct SpatialLayerDescriptor")) errors.push("필수 구조체 SpatialLayerDescriptor가 누락됐어요.");
   if (!stripped.includes("@compute") || !stripped.includes("@workgroup_size(8, 8, 1)")) {
-    errors.push("@compute @workgroup_size(8, 8, 1) 선언이 누락되었습니다.");
+    errors.push("@compute @workgroup_size(8, 8, 1) 선언이 누락됐어요.");
   }
 
   const entryPoints: string[] = [];
@@ -649,7 +649,7 @@ export function validateSpatialTheaterWgsl(source: string): SpatialTheaterWgslVa
     if (m[1]) entryPoints.push(m[1]);
   }
   if (!entryPoints.includes("mainSpatialParallaxCompose")) {
-    errors.push("필수 컴퓨트 진입점 mainSpatialParallaxCompose가 누락되었습니다.");
+    errors.push("필수 컴퓨트 진입점 mainSpatialParallaxCompose가 누락됐어요.");
   }
 
   const discoveredBindings: number[] = [];
@@ -658,7 +658,7 @@ export function validateSpatialTheaterWgsl(source: string): SpatialTheaterWgslVa
     discoveredBindings.push(Number(m[1]));
   }
   for (let b = 0; b <= 3; b += 1) {
-    if (!discoveredBindings.includes(b)) errors.push(`필수 바인딩 @group(0) @binding(${b})가 누락되었습니다.`);
+    if (!discoveredBindings.includes(b)) errors.push(`필수 바인딩 @group(0) @binding(${b})가 누락됐어요.`);
   }
 
   return { valid: errors.length === 0, errors, discoveredBindings, entryPoints, stereoModeTag };

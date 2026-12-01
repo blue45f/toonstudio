@@ -113,7 +113,7 @@ export const WEBTOON_PLATFORM_PRESETS: readonly WebtoonPlatformSpec[] = [
     shortLabelKo: "네이버 800", shortLabelEn: "Naver 800", widthPx: 800,
     recommendedGutterMinPx: 160, recommendedGutterMaxPx: 420, idealAverageGutterPx: 260,
     viewportHeightPx: 1420, defaultScrollSpeedPxPerSec: 420,
-    pacingNoteKo: "예제 여백 160~420px · 중속 엄지 스크롤과 서사 호흡 균형에 최적화",
+    pacingNoteKo: "예제 여백 160~420px. 보통 속도로 스크롤해도 서사 호흡이 맞도록 잡았어요",
     pacingNoteEn: "160-420px example gutters balanced for narrative pacing",
   },
   {
@@ -121,7 +121,7 @@ export const WEBTOON_PLATFORM_PRESETS: readonly WebtoonPlatformSpec[] = [
     shortLabelKo: "카카오 690", shortLabelEn: "Kakao 690", widthPx: 690,
     recommendedGutterMinPx: 110, recommendedGutterMaxPx: 300, idealAverageGutterPx: 190,
     viewportHeightPx: 1240, defaultScrollSpeedPxPerSec: 460,
-    pacingNoteKo: "예제 여백 110~300px · 좁은 폭과 빠른 컷 전환으로 높은 몰입 템포 유지",
+    pacingNoteKo: "예제 여백 110~300px. 좁은 폭과 빠른 컷 전환으로 몰입 템포를 높게 유지해요",
     pacingNoteEn: "110-300px brisk gutters tuned for rapid mobile thumb cadence",
   },
   {
@@ -129,7 +129,7 @@ export const WEBTOON_PLATFORM_PRESETS: readonly WebtoonPlatformSpec[] = [
     shortLabelKo: "글로벌 1080", shortLabelEn: "Global 1080", widthPx: 1080,
     recommendedGutterMinPx: 200, recommendedGutterMaxPx: 520, idealAverageGutterPx: 340,
     viewportHeightPx: 1920, defaultScrollSpeedPxPerSec: 500,
-    pacingNoteKo: "예제 여백 200~520px · 고해상도 풀블리드 컷과 시네마틱 여백 연출에 적합",
+    pacingNoteKo: "예제 여백 200~520px. 고해상도 풀블리드 컷과 영화 같은 여백 연출에 잘 맞아요",
     pacingNoteEn: "200-520px cinematic gutters for high-resolution global releases",
   },
 ] as const;
@@ -147,7 +147,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "action-3beat-impact", genreKo: "액션", genreEn: "Action",
     labelKo: "액션 3박자 타격 임팩트", labelEn: "Action 3-Beat Impact",
     shortLabelKo: "액션 3박자", shortLabelEn: "3-Beat Action",
-    descriptionKo: "예비·가속·정타 3박자를 압축 여백으로 몰아친 뒤 넓은 반동 여백으로 타격 여운을 남깁니다.",
+    descriptionKo: "예비·가속·정타 3박자를 압축 여백으로 몰아친 뒤 넓은 반동 여백으로 타격 여운을 남겨요.",
     descriptionEn: "Compresses wind-up, rush, and strike into tight beats followed by a wide recoil breath.",
     rhythmSignatureKo: "좁음 → 극압축 → 폭발 확장 → 여운", rhythmSignatureEn: "Tight -> Snap -> Wide Recoil -> Aftermath",
     recommendedScrollSpeedPxPerSec: 470, backdropTone: "paper",
@@ -163,7 +163,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "romance-silence-longscroll", genreKo: "로맨스", genreEn: "Romance",
     labelKo: "로맨스 침묵 롱스크롤", labelEn: "Romance Silence Long-Scroll",
     shortLabelKo: "로맨스 침묵", shortLabelEn: "Silence Scroll",
-    descriptionKo: "대사를 비우고 360~480px의 깊은 세로 여백을 배치해 시선 교차와 고백 직전 심장 박동을 유도합니다.",
+    descriptionKo: "대사를 비우고 360~480px의 깊은 세로 여백을 배치해 시선 교차와 고백 직전 심장 박동을 유도해요.",
     descriptionEn: "Empties dialogue and widens vertical silence gutters to heighten eye-contact anticipation.",
     rhythmSignatureKo: "잔잔함 → 깊은 침묵 → 손끝 클로즈업 → 고백", rhythmSignatureEn: "Soft -> Deep Silence -> Detail -> Confession",
     recommendedScrollSpeedPxPerSec: 340, backdropTone: "warm-tint",
@@ -179,7 +179,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "thriller-blackout-reveal", genreKo: "스릴러", genreEn: "Thriller",
     labelKo: "스릴러 암전 · 반전 리빌", labelEn: "Thriller Blackout Reveal",
     shortLabelKo: "스릴러 암전", shortLabelEn: "Blackout Reveal",
-    descriptionKo: "숨 막히는 근접 컷으로 압박감을 조인 뒤 깊은 암전 롱거터(520px)로 공포 반전 컷을 낙하시킵니다.",
+    descriptionKo: "숨 막히는 근접 컷으로 압박감을 조인 뒤 깊은 암전 롱거터(520px)로 공포 반전 컷을 떨어뜨려요.",
     descriptionEn: "Tightens claustrophobic close-ups before dropping into a dark blackout gutter and shock reveal.",
     rhythmSignatureKo: "압박 연속 → 깊은 암전(520px) → 충격 리빌", rhythmSignatureEn: "Claustrophobic -> Deep Blackout -> Shock Drop",
     recommendedScrollSpeedPxPerSec: 390, backdropTone: "noir",
@@ -195,7 +195,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "slice-4cut-comedy", genreKo: "일상·개그", genreEn: "Slice & Comedy",
     labelKo: "일상 4컷 코미디 타이밍", labelEn: "4-Cut Comedy Beat Timing",
     shortLabelKo: "4컷 코미디", shortLabelEn: "4-Cut Comedy",
-    descriptionKo: "기·승·전까지 경쾌한 컷 호흡으로 기대를 쌓은 뒤 결 컷 직전 짧은 '탁' 멈춤 여백으로 펀치라인을 터뜨립니다.",
+    descriptionKo: "기·승·전까지 경쾌한 컷 호흡으로 기대를 쌓은 뒤 결 컷 직전 짧은 '탁' 멈춤 여백으로 펀치라인을 터뜨려요.",
     descriptionEn: "Builds buoyant 3-step setup cadence then inserts a crisp comic pause before the punchline.",
     rhythmSignatureKo: "기(경쾌) → 승(가속) → 전(탁 멈춤) → 결(폭소)", rhythmSignatureEn: "Setup -> Escalate -> Beat Pause -> Punchline",
     recommendedScrollSpeedPxPerSec: 450, backdropTone: "paper",
@@ -210,7 +210,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "flashback-sepia-overlap", genreKo: "드라마", genreEn: "Drama",
     labelKo: "회상 세피아 오버랩", labelEn: "Flashback Sepia Overlap",
     shortLabelKo: "회상 오버랩", shortLabelEn: "Sepia Flashback",
-    descriptionKo: "현재와 과거를 잇는 장폭 페이드 여백과 떠 있는 기억 파편 컷으로 자연스러운 시제 전환을 연출합니다.",
+    descriptionKo: "현재와 과거를 잇는 장폭 페이드 여백과 떠 있는 기억 파편 컷으로 자연스러운 시제 전환을 연출해요.",
     descriptionEn: "Bridges present and memory using floating fragment panels and gentle sepia fade gutters.",
     rhythmSignatureKo: "현재 정지 → 시제 페이드 → 기억 파편 → 귀환", rhythmSignatureEn: "Present -> Time Fade -> Memory Shards -> Return",
     recommendedScrollSpeedPxPerSec: 360, backdropTone: "sepia",
@@ -226,7 +226,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "cliffhanger-ending-drop", genreKo: "엔딩 절단신공", genreEn: "Cliffhanger",
     labelKo: "엔딩 클리프행어 낙하", labelEn: "Cliffhanger Ending Drop",
     shortLabelKo: "클리프행어", shortLabelEn: "Cliffhanger Drop",
-    descriptionKo: "회차 말미 대사 압박을 끌어올린 뒤 540px 초장폭 침묵 낙하 거터를 거쳐 다음 화 결제를 부르는 한 컷을 꽂습니다.",
+    descriptionKo: "회차 말미 대사 압박을 끌어올린 뒤 540px 초장폭 침묵 낙하 거터를 거쳐 다음 화 결제를 부르는 한 컷을 꽂아요.",
     descriptionEn: "Ramps late-episode dialogue urgency into a 540px breath drop that lands on a paywall hook.",
     rhythmSignatureKo: "정보 과열 → 급정지 → 540px 낙하 → 절단신공", rhythmSignatureEn: "Escalation -> Hard Stop -> 540px Drop -> Hook",
     recommendedScrollSpeedPxPerSec: 410, backdropTone: "noir",
@@ -241,7 +241,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "dialogue-zigzag-banter", genreKo: "대화·티키타카", genreEn: "Banter",
     labelKo: "대사 티키타카 지그재그", labelEn: "Dialogue Zigzag Banter",
     shortLabelKo: "티키타카", shortLabelEn: "Zigzag Banter",
-    descriptionKo: "두 인물의 빠른 주고받기에 맞춰 짧고 탄력 있는 교차 여백(150~300px)으로 지루하지 않은 대화 리듬을 만듭니다.",
+    descriptionKo: "두 인물의 빠른 주고받기에 맞춰 짧고 탄력 있는 교차 여백(150~300px)으로 지루하지 않은 대화 리듬을 만들어요.",
     descriptionEn: "Alternates brisk asymmetric gutters (150-300px) to give back-and-forth dialogue crisp bounce.",
     rhythmSignatureKo: "짧은 핑퐁 → 리듬 변주 → 반박 클로즈업 → 여운", rhythmSignatureEn: "Ping-Pong -> Cadence Shift -> Counter -> Beat",
     recommendedScrollSpeedPxPerSec: 440, backdropTone: "paper",
@@ -257,7 +257,7 @@ export const PANEL_RHYTHM_TEMPLATES: readonly PanelRhythmTemplateSpec[] = [
     id: "panorama-wide-breather", genreKo: "세계관·환기", genreEn: "Worldbuilding",
     labelKo: "파노라마 광활 환기 컷", labelEn: "Panorama Wide Breather",
     shortLabelKo: "파노라마 환기", shortLabelEn: "Wide Breather",
-    descriptionKo: "고밀도 전개 뒤 1520px 초대형 세로 파노라마 컷과 깊은 환기 여백으로 독자 눈 피로를 풀고 공간감을 각인합니다.",
+    descriptionKo: "고밀도 전개 뒤 1520px 초대형 세로 파노라마 컷과 깊은 환기 여백으로 독자의 눈 피로를 풀고 공간감을 남겨요.",
     descriptionEn: "Relieves reader fatigue after dense scenes with a tall 1520px vertical panorama and open breath.",
     rhythmSignatureKo: "고밀도 퇴장 → 환기 여백 → 초대형 파노라마 → 새 장", rhythmSignatureEn: "Dense Exit -> Open Breath -> Tall Panorama -> Next Arc",
     recommendedScrollSpeedPxPerSec: 380, backdropTone: "warm-tint",
@@ -408,8 +408,8 @@ function collectRhythmWarnings(
     const baseGutter = analyzedPanels[run[0]!]?.gutterAfterPx ?? 0;
     push(
       "monotone-gutter-streak", run.length >= 4 ? "critical" : "warn", run,
-      `동일 여백 ${run.length}연속 단조로움 경고`, `${run.length} Consecutive Monotone Gutters`,
-      `${fmtKo(run)} 하단 여백이 약 ${baseGutter}px(±${MONOTONE_GUTTER_TOLERANCE_PX}px)로 반복되어 독자 스크롤 리듬이 단조로워집니다.`,
+      `같은 여백 ${run.length}번 연속: 단조로움 경고`, `${run.length} Consecutive Monotone Gutters`,
+      `${fmtKo(run)} 하단 여백이 약 ${baseGutter}px(±${MONOTONE_GUTTER_TOLERANCE_PX}px)로 반복돼서 스크롤 리듬이 단조로워져요.`,
       `Gutters after ${fmtEn(run)} stay near ${baseGutter}px (±${MONOTONE_GUTTER_TOLERANCE_PX}px), flattening scroll pacing.`,
     );
   }
@@ -419,8 +419,8 @@ function collectRhythmWarnings(
   if (narrow.length > 0) {
     push(
       "gutter-too-narrow", "warn", narrow,
-      "예제 최소 여백 미달", "Gutters Below Example Minimum",
-      `${fmtKo(narrow)} 하단 여백이 ${platform.shortLabelKo} 안전선(${narrowFloor}px)보다 좁아 컷 경계가 답답할 수 있습니다.`,
+      "예제 최소 여백보다 좁음", "Gutters Below Example Minimum",
+      `${fmtKo(narrow)} 하단 여백이 ${platform.shortLabelKo} 안전선(${narrowFloor}px)보다 좁아 컷 경계가 답답할 수 있어요.`,
       `Gutters at ${fmtEn(narrow)} fall below ${narrowFloor}px for ${platform.shortLabelEn}.`,
     );
   }
@@ -432,8 +432,8 @@ function collectRhythmWarnings(
   if (voids.length > 0) {
     push(
       "gutter-excessive-void", "warn", voids,
-      "과도한 공백 여백(스크롤 이탈 주의)", "Excessive Void Gutter",
-      `${fmtKo(voids)} 여백이 ${voidCeiling}px를 초과해 의도 없는 빈 화면 체감이 발생할 수 있습니다.`,
+      "너무 넓은 빈 여백(스크롤 이탈 주의)", "Excessive Void Gutter",
+      `${fmtKo(voids)} 여백이 ${voidCeiling}px를 넘어서, 의도하지 않은 빈 화면처럼 느껴질 수 있어요.`,
       `Gutters at ${fmtEn(voids)} exceed ${voidCeiling}px and risk reader drop-off.`,
     );
   }
@@ -444,8 +444,8 @@ function collectRhythmWarnings(
   if (crowded.length > 0) {
     push(
       "dialogue-overcrowded", "warn", crowded,
-      "컷 높이 대비 대사 과밀(말풍선 호흡 저하)", "Dialogue Overcrowded for Panel Height",
-      `${fmtKo(crowded)}의 대사량이 컷 세로 높이에 비해 많아 모바일 가독성이 떨어집니다.`,
+      "컷 높이에 비해 대사가 많음(말풍선 호흡 부족)", "Dialogue Overcrowded for Panel Height",
+      `${fmtKo(crowded)}의 대사량이 컷 세로 높이에 비해 많아 모바일 가독성이 떨어져요.`,
       `Dialogue density at ${fmtEn(crowded)} crowds mobile speech bubbles.`,
     );
   }
@@ -453,8 +453,8 @@ function collectRhythmWarnings(
   if (analyzedPanels.length >= 4 && tensionDynamicRange < 18) {
     push(
       "flat-tension-curve", "info", analyzedPanels.map((p) => p.index),
-      "긴장도 곡선 평탄(강약 변주 부족)", "Flat Tension Curve",
-      `최고·최저 긴장도 차이가 ${tensionDynamicRange}점으로 낮습니다. 여백 강약이나 클로즈업·환기 컷 대비를 늘려보세요.`,
+      "긴장도 곡선이 평평함(강약 변화 부족)", "Flat Tension Curve",
+      `최고·최저 긴장도 차이가 ${tensionDynamicRange}점으로 낮아요. 여백 강약이나 클로즈업·환기 컷 대비를 늘려보세요.`,
       `Tension spread is only ${tensionDynamicRange} pts; add silence or focal contrast.`,
     );
   }
@@ -465,7 +465,7 @@ function collectRhythmWarnings(
     push(
       "weak-cliffhanger-drop", "warn", [prev.index, last.index],
       "클리프행어 직전 침묵 호흡 부족", "Short Pre-Cliffhanger Breath",
-      `마지막 반전 컷 직전 여백 호흡이 ${prev.silenceBreathSec}초로 짧아 낙하 임팩트가 약해집니다(0.6초 이상 권장).`,
+      `마지막 반전 컷 직전 여백 호흡이 ${prev.silenceBreathSec}초로 짧아 낙하 임팩트가 약해져요(0.6초 이상 권장).`,
       `Breath before final reveal is ${prev.silenceBreathSec}s; target 0.60s+ for sharper drop impact.`,
     );
   }
@@ -591,12 +591,12 @@ export function autoBalanceGutters(
     const isPreImpact = nextPanel !== undefined && (nextPanel.role === "cliffhanger" || nextPanel.role === "reveal");
     if (isPreImpact && current / safeSpeed < 0.62) {
       target = clamp(snapToTen(Math.max(safeSpeed * 0.85, maxG * 1.05)), Math.round(maxG * 0.9), Math.round(maxG * 1.38));
-      reasonKo = "반전·클리프행어 직전 침묵 낙하 호흡 보강";
+      reasonKo = "반전과 클리프행어 직전의 침묵 호흡을 늘림";
       reasonEn = "Extended pre-reveal silence drop breath";
     } else if (beforeAnalysis.panels[i]?.inMonotoneStreak) {
       const roleFactor = panel.role === "silence" || panel.role === "panorama" ? 1.24 : panel.role === "action" ? 0.78 : 1.0;
       target = clamp(snapToTen(idealG * cadence * roleFactor), minG, maxG);
-      reasonKo = "3연속 동일 여백 단조로움 해소(강약 리듬 분화)";
+      reasonKo = "같은 여백 3번 연속을 풀어 강약 리듬을 만듦";
       reasonEn = "Broke 3+ monotone gutter streak with cadence contrast";
     } else if (current < narrowFloor) {
       target = snapToTen(minG * (i % 2 === 0 ? 1.0 : 1.15));
@@ -604,11 +604,11 @@ export function autoBalanceGutters(
       reasonEn = `Raised to ${platform.shortLabelEn} example gutter floor`;
     } else if (current > voidCeiling && panel.role !== "silence" && panel.shape !== "blackout-transition") {
       target = snapToTen(maxG * 0.95);
-      reasonKo = "과도한 공백 이탈 위험 완화";
+      reasonKo = "너무 넓은 빈 여백을 줄여 이탈 위험을 낮춤";
       reasonEn = "Trimmed excessive void gutter to prevent reader drop-off";
     } else if (beforeAnalysis.summary.gutterVarianceRatio < 0.16 && normalizedPanels.length >= 3) {
       target = clamp(snapToTen(idealG * cadence), minG, maxG);
-      reasonKo = "전체 여백 편차 확장으로 스크롤 호흡 입체화";
+      reasonKo = "여백 차이를 키워 스크롤 호흡에 굴곡을 줌";
       reasonEn = "Expanded gutter variance for richer scroll cadence";
     }
     proposed.push(target);
@@ -628,7 +628,7 @@ export function autoBalanceGutters(
       if (nudged !== curr) {
         proposed[i] = nudged;
         if (!reasonsKo[i]) {
-          reasonsKo[i] = "연속 유사 여백 대비 확장";
+          reasonsKo[i] = "비슷한 여백이 이어져 대비를 키움";
           reasonsEn[i] = "Widened adjacent gutter contrast";
         }
       }
@@ -642,7 +642,7 @@ export function autoBalanceGutters(
     if (afterGutterPx !== beforeGutterPx) {
       adjustments.push({
         panelId: panel.id, index, beforeGutterPx, afterGutterPx, deltaPx: afterGutterPx - beforeGutterPx,
-        reasonKo: reasonsKo[index] || "여백 리듬 최적화", reasonEn: reasonsEn[index] || "Optimized gutter rhythm",
+        reasonKo: reasonsKo[index] || "여백 리듬 조정", reasonEn: reasonsEn[index] || "Optimized gutter rhythm",
       });
     }
     return { ...panel, gutterAfterPx: afterGutterPx };

@@ -69,24 +69,24 @@ export function StudioLocalAssetManager({ assets, loading, onDeleteAsset, onUseA
   }
 
   return (
-    <section aria-label="내 에셋 관리" className="space-y-3" data-studio-local-asset-manager="true">
+    <section aria-label="내 소재 관리" className="space-y-3" data-studio-local-asset-manager="true">
       <header className="rounded-xl border border-line bg-card p-3">
-        <h3 className="text-sm font-bold text-fg">내 에셋 관리 · {assets.length}개</h3>
+        <h3 className="text-sm font-bold text-fg">내 소재 관리 · {assets.length}개</h3>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">{panelStatusTextR4("studio.panelStatus.localAssets.libraryGuide", "현재 기기의 이미지 보관함이에요. 삭제에 실패한 원본은 목록에 유지해요. 3D 렌더 이미지는 평면 이미지이며 3D 모델 원본과 별개예요.")}</p>
         <button type="button" className={`${CONTROL} mt-2`} onClick={onOpen3d} disabled={pending}>3D 모델 원본 관리 열기</button>
       </header>
       <div className="grid grid-cols-[1fr_auto] gap-2">
-        <label htmlFor={searchId} className="sr-only">내 에셋 이름 검색</label>
+        <label htmlFor={searchId} className="sr-only">내 소재 이름 검색</label>
         <input id={searchId} type="search" value={query} placeholder="이름, AI 이미지, 3D 렌더 이미지 검색" className={`${CONTROL} min-w-0 font-normal`} onChange={(event) => { setQuery(event.target.value.slice(0, 120)); setPage(0); }} />
-        <select aria-label="내 에셋 정렬" value={sort} className={CONTROL} onChange={(event) => { setSort(event.target.value as StudioAssetLibrarySort); setPage(0); }}><option value="recent">최신순</option><option value="name">이름순</option></select>
+        <select aria-label="내 소재 정렬" value={sort} className={CONTROL} onChange={(event) => { setSort(event.target.value as StudioAssetLibrarySort); setPage(0); }}><option value="recent">최신순</option><option value="name">이름순</option></select>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={CONTROL} disabled={pending || result.items.length === 0} onClick={() => setSelected((current) => [...new Set([...current, ...result.items.map((asset) => asset.id)])])}>현재 페이지 선택</button>
         <button type="button" className={CONTROL} disabled={pending || selectedIds.length === 0} onClick={() => setSelected([])}>선택 해제</button>
         <button type="button" className={`${CONTROL} text-bad`} disabled={pending || selectedIds.length === 0} onClick={() => requestDelete(selectedIds)}>선택 {selectedIds.length}개 삭제</button>
       </div>
-      {confirmation.length > 0 && <div className="space-y-2 rounded-xl border border-warn/50 bg-warn/5 p-3" role="group" aria-label="에셋 삭제 확인">
-        <p className="text-xs leading-relaxed text-fg">선택한 {confirmation.length}개를 현재 기기의 보관함에서 삭제할까요? 이미 캔버스에 배치한 평면 이미지는 유지되며, 보관함 원본 삭제는 되돌릴 수 없습니다.</p>
+      {confirmation.length > 0 && <div className="space-y-2 rounded-xl border border-warn/50 bg-warn/5 p-3" role="group" aria-label="소재 삭제 확인">
+        <p className="text-xs leading-relaxed text-fg">선택한 {confirmation.length}개를 이 기기의 내 소재에서 삭제할까요? 캔버스에 이미 놓은 평면 이미지는 그대로 남지만, 저장해 둔 원본은 삭제하면 되돌릴 수 없어요.</p>
         <div className="flex gap-2"><button type="button" className={CONTROL} onClick={() => setConfirmation([])}>취소</button><button type="button" className={`${CONTROL} text-bad`} onClick={() => void confirmDelete()}>{confirmation.length}개 삭제 확인</button></div>
       </div>}
       {error && <p role="alert" className="text-xs text-bad">{error}</p>}
@@ -103,7 +103,7 @@ export function StudioLocalAssetManager({ assets, loading, onDeleteAsset, onUseA
           }}>삽입</button><button type="button" className={`${CONTROL} text-bad`} disabled={pending} aria-label={`${asset.name} 삭제`} onClick={() => requestDelete([asset.id])}>삭제</button></div>
         </article>)}</div>
         {result.total === 0 && <p className="py-4 text-center text-xs text-fg-3">{assets.length === 0 ? panelStatusText("studio.panelStatus.localAssets.emptyMine", "등록한 소재가 없어요. 탐색의 이미지 업로드로 추가해 주세요.") : panelStatusText("studio.panelStatus.localAssets.searchEmpty", "검색 결과가 없어요. 다른 이름이나 종류로 검색해 주세요.")}</p>}
-        {result.pages > 1 && <nav aria-label="내 에셋 페이지" className="flex justify-between gap-2"><button type="button" className={CONTROL} disabled={result.page === 0} onClick={() => setPage(result.page - 1)}>이전</button><button type="button" className={CONTROL} disabled={result.page + 1 >= result.pages} onClick={() => setPage(result.page + 1)}>다음</button></nav>}
+        {result.pages > 1 && <nav aria-label="내 소재 페이지" className="flex justify-between gap-2"><button type="button" className={CONTROL} disabled={result.page === 0} onClick={() => setPage(result.page - 1)}>이전</button><button type="button" className={CONTROL} disabled={result.page + 1 >= result.pages} onClick={() => setPage(result.page + 1)}>다음</button></nav>}
       </>}
     </section>
   );

@@ -125,7 +125,7 @@ describe("spatial reader image URL boundary", () => {
     pool.dispose();
     await released;
     expect(images[0]!.hasAttribute("src")).toBe(false);
-    await expect(pool.load("/another.png")).rejects.toThrow("리더가 닫혔습니다");
+    await expect(pool.load("/another.png")).rejects.toThrow("리더가 닫혔어요");
     expect(images).toHaveLength(1);
   });
 });

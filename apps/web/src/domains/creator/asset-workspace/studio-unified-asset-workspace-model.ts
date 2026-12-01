@@ -71,7 +71,7 @@ export const ASSET_WORKSPACE_FACETS: readonly {
   },
   { id: "prop", ko: "소품", en: "Props", category: "element" },
   { id: "3d", ko: "3D", en: "3D", category: "3d" },
-  { id: "mine", ko: "내 에셋", en: "My assets", category: "mine" },
+  { id: "mine", ko: "내 소재", en: "My assets", category: "mine" },
 ];
 
 export function assetWorkspaceFacetForItem(
@@ -164,7 +164,7 @@ export function assetWorkspaceDetailsForItem(
       `${source.value.width} × ${source.value.height}px (${autotag.geometry.aspectLabel})`,
       autotag.reusableBlock.summaryKo,
       ...(previewTags ? [`${bi("자동 태그", "Auto tags")}: ${previewTags}`] : []),
-      bi("내 에셋", "My asset"),
+      bi("내 소재", "My asset"),
       bi("배치 방식 선택 가능", "Choose placement"),
     ];
   }

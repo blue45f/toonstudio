@@ -123,7 +123,7 @@ export class CausalGraphCycleError extends Error {
   public readonly code = "CAUSAL_GRAPH_CYCLE" as const;
   public readonly cyclePath: readonly string[];
   public constructor(cyclePath: readonly string[]) {
-    super(`인과 그래프 순환 의존성이 감지되었습니다: ${cyclePath.join(" -> ")}`);
+    super(`인과 그래프 순환 의존성이 감지됐어요: ${cyclePath.join(" -> ")}`);
     this.name = "CausalGraphCycleError";
     this.cyclePath = Object.freeze([...cyclePath]);
   }
@@ -134,7 +134,7 @@ export class CausalNodeNotFoundError extends Error {
   public readonly code = "CAUSAL_NODE_NOT_FOUND" as const;
   public readonly missingNodeId: string;
   public constructor(missingNodeId: string, contextLabel: string) {
-    super(`노드를 찾을 수 없습니다 (${contextLabel}): ${missingNodeId}`);
+    super(`노드를 찾을 수 없어요 (${contextLabel}): ${missingNodeId}`);
     this.name = "CausalNodeNotFoundError";
     this.missingNodeId = missingNodeId;
   }
@@ -485,7 +485,7 @@ export class CausalStrokeDependencyGraph {
 
   /** 불변 인과 노드를 추가하고 조상 러프 본 기준 로컬 앵커 `(s, d)`를 자동 바인딩한다. */
   public addNode(input: CausalNodeInput): CausalCanvasNode {
-    if (this.nodes.has(input.id)) throw new Error(`이미 존재하는 인과 노드 ID입니다: ${input.id}`);
+    if (this.nodes.has(input.id)) throw new Error(`이미 있는 인과 노드 ID예요: ${input.id}`);
     const uniqueParents = Array.from(new Set(input.parentIds));
     for (const parentId of uniqueParents) {
       if (parentId === input.id) throw new CausalGraphCycleError([input.id, input.id]);
@@ -566,7 +566,7 @@ export class CausalStrokeDependencyGraph {
   public checkoutRevision(revision: number): TimeTravelRevision {
     const target = this.revisions[revision];
     if (!target) {
-      throw new RangeError(`존재하지 않는 리비전 번호입니다: ${revision} (유효 범위: 0..${Math.max(0, this.revisions.length - 1)})`);
+      throw new RangeError(`존재하지 않는 리비전 번호예요: ${revision} (유효 범위: 0..${Math.max(0, this.revisions.length - 1)})`);
     }
     this.restoreFromSnapshot(target.nodes);
     this.activeRevisionIndex = revision;
@@ -587,7 +587,7 @@ export class CausalStrokeDependencyGraph {
     const beforeEditedNode = this.requireNode(request.nodeId);
     const rawEdited = request.mutate(beforeEditedNode);
     if (rawEdited.id !== beforeEditedNode.id || rawEdited.kind !== beforeEditedNode.kind) {
-      throw new Error(`소급 수정 시 노드의 ID(${beforeEditedNode.id})와 종류(${beforeEditedNode.kind})는 유지해야 합니다.`);
+      throw new Error(`소급 수정 시 노드의 ID(${beforeEditedNode.id})와 종류(${beforeEditedNode.kind})는 유지해야 해요.`);
     }
     const afterEditedNode = sealUpdatedCausalNode({ ...rawEdited, updatedAtMs: request.timestampMs });
     const downstreamOrder = this.getDownstreamAffectedNodeIds(request.nodeId);

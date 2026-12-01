@@ -135,7 +135,7 @@ export function tickLiveMarketTryOnSession(
       : `시착 프리뷰 · ${Math.ceil(remainingSeconds)}초 남음`,
     compareMode: expired ? "before" : session.compareMode,
     statusSummaryKo: expired
-      ? "30초 무료 시착이 끝났습니다. 원클릭 구매로 워터마크를 지우고 방금 배치한 컷을 그대로 확정하세요."
+      ? "30초 무료 시착이 끝났어요. 구매하면 워터마크가 사라지고 방금 배치한 컷이 그대로 확정돼요."
       : `무료 시착 진행 중 (${Math.ceil(remainingSeconds)}초 남음) — 전/후 비교 슬라이더를 움직여 확인하세요.`,
   };
 }
@@ -171,7 +171,7 @@ export function unlockLiveMarketTryOnPurchase(
     compareMode: "after",
     purchaseReceiptId: safeReceipt,
     unlockedRightsBomId: `bom-${session.assetId}-${safeReceipt}`,
-    statusSummaryKo: "구매 잠금 해제가 완료되어 워터마크 없이 현재 컷 레이어에 영구 반영되었습니다.",
+    statusSummaryKo: "구매 잠금 해제가 완료되어 워터마크 없이 현재 컷 레이어에 영구 반영됐어요.",
   };
 }
 
@@ -285,7 +285,7 @@ export function evaluateBountyFundingProgress(bounty: AssetBountyItem): BountyFu
     open: "참여 모집 중",
     funded: "목표 달성 · 제작 착수 대기",
     "in-production": "공동 제작 진행 중",
-    delivered: "에셋 배포 완료",
+    delivered: "소재 배포 완료",
   };
 
   return {
@@ -456,7 +456,7 @@ export function approveReaderGoodsProposalByCreator(
     return {
       approved: false,
       proposal,
-      reasonKo: `팬 투표 목표(${proposal.voteGoal}표)까지 ${proposal.voteGoal - proposal.voteCount}표가 더 필요합니다.`,
+      reasonKo: `팬 투표 목표(${proposal.voteGoal}표)까지 ${proposal.voteGoal - proposal.voteCount}표가 더 필요해요.`,
     };
   }
   const updated: ReaderGoodsProposal = {
@@ -467,7 +467,7 @@ export function approveReaderGoodsProposalByCreator(
   return {
     approved: true,
     proposal: updated,
-    reasonKo: `작가 1클릭 승인이 완료되어 ${updated.titleKo} 제작 및 제안자 로열티 정산이 예약되었습니다.`,
+    reasonKo: `작가 1클릭 승인이 완료되어 ${updated.titleKo} 제작 및 제안자 로열티 정산이 예약됐어요.`,
   };
 }
 

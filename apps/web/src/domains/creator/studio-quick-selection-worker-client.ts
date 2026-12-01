@@ -50,9 +50,9 @@ export function createStudioQuickSelectionModuleWorker(): StudioQuickSelectionWo
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("빠른 선택 계산을 취소했습니다.", "AbortError");
+    return new DOMException("빠른 선택 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("빠른 선택 계산을 취소했습니다.");
+  const error = new Error("빠른 선택 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -125,7 +125,7 @@ function runQuickSelectionWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (response.version !== STUDIO_QUICK_SELECTION_WORKER_PROTOCOL_VERSION) {
-        finish(() => reject(new Error("빠른 선택 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("빠른 선택 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-quick-selection/ready") {
@@ -138,12 +138,12 @@ function runQuickSelectionWithWorker(
           worker.postMessage(message, studioQuickSelectionRequestTransfers(message));
           requestPosted = true;
         } catch (error) {
-          rejectWorkerUnavailable("빠른 선택 Worker에 요청을 전달하지 못했습니다.", error);
+          rejectWorkerUnavailable("빠른 선택 Worker에 요청을 전달하지 못했어요.", error);
         }
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("빠른 선택 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("빠른 선택 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-quick-selection/failure") {
@@ -161,7 +161,7 @@ function runQuickSelectionWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "빠른 선택 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "빠른 선택 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -170,7 +170,7 @@ function runQuickSelectionWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "빠른 선택 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "빠른 선택 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -180,7 +180,7 @@ function runQuickSelectionWithWorker(
       return;
     }
     readyTimer = setTimeout(
-      () => rejectWorkerUnavailable("빠른 선택 Worker 준비 시간이 초과되었습니다."),
+      () => rejectWorkerUnavailable("빠른 선택 Worker 준비 시간이 초과됐어요."),
       3_000,
     );
   });
@@ -200,14 +200,14 @@ export async function runStudioQuickSelectionWorker(
   if (executionMode === "direct") return runQuickSelectionDirect(request, options.signal);
   const factory =
     options.workerFactory === undefined ? createStudioQuickSelectionModuleWorker : options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없어요.");
 
   let worker: StudioQuickSelectionWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("빠른 선택 Worker를 만들 수 없어요.");
   return runQuickSelectionWithWorker(worker, request, options.signal);
 }

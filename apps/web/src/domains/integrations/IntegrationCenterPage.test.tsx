@@ -62,7 +62,7 @@ describe("연동 센터 빈 상태와 로딩", () => {
     fireEvent.change(screen.getByPlaceholderText("이름·기능·공급자 검색"), {
       target: { value: "없는연동" },
     });
-    expect(screen.getByText("조건에 맞는 연동이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 연동이 없어요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     expect(screen.getByText("드라이브 저장소")).toBeTruthy();
@@ -93,9 +93,9 @@ describe("연동 센터 빈 상태와 로딩", () => {
   it("연동 로딩은 정적 텍스트가 아니라 상태 역할과 동적 표시를 함께 제공한다", () => {
     const { container } = render(<IntegrationLoading />);
     const status = screen.getByRole("status");
-    expect(status.getAttribute("aria-label")).toBe("연동 상태를 확인하고 있습니다.");
+    expect(status.getAttribute("aria-label")).toBe("연동 상태를 확인하고 있어요.");
     // 공용 LoadingState(pulse)가 실제로 내장돼 있고, 메시지는 화면에도 보인다.
     expect(container.querySelectorAll("[data-slot='loading-state']")).toHaveLength(1);
-    expect(screen.getAllByText("연동 상태를 확인하고 있습니다.").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("연동 상태를 확인하고 있어요.").length).toBeGreaterThanOrEqual(1);
   });
 });

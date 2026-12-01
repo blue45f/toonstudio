@@ -8,25 +8,25 @@ export const PANEL_RHYTHM_TEMPLATE_IDS: readonly PanelRhythmTemplateId[] = [
 ];
 
 export function requireFinite(values: readonly number[]): void {
-  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("리듬 계산 입력은 유한한 수여야 합니다.");
+  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("리듬 계산 입력은 유한한 수여야 해요.");
 }
 
 export function requireChoice(value: string, choices: readonly string[]): void {
-  if (!choices.includes(value)) throw new RangeError("등록되지 않은 리듬 예제 모드입니다.");
+  if (!choices.includes(value)) throw new RangeError("등록되지 않은 리듬 예제 모드예요.");
 }
 
 /** 원문은 바꾸지 않고 분석과 보정에 동일한 범위·식별자 계약을 적용한다. */
 export function normalizePanelInputs(panels: readonly PanelBeatInput[]): readonly PanelBeatInput[] {
-  if (panels.length > MAX_RHYTHM_PANELS) throw new RangeError(`리듬 예제는 최대 ${MAX_RHYTHM_PANELS}컷입니다.`);
+  if (panels.length > MAX_RHYTHM_PANELS) throw new RangeError(`리듬 예제는 최대 ${MAX_RHYTHM_PANELS}컷이에요.`);
   const ids = new Set<string>();
   return panels.map((panel, index) => {
     requireFinite([panel.heightPx, panel.gutterAfterPx, panel.dialogueCharCount]);
     requireChoice(panel.role, ["establishing", "dialogue", "closeup", "action", "silence", "reveal", "cliffhanger", "panorama"]);
     requireChoice(panel.shape, ["standard", "wide-bleed", "slanted", "floating", "vertical-long", "blackout-transition"]);
     requireChoice(panel.visualDensity, ["low", "medium", "high"]);
-    if ([panel.id, panel.labelKo, panel.labelEn].some((value) => typeof value !== "string" || value.length > 4096)) throw new RangeError("컷 ID와 설명은 4096자 이하 문자열이어야 합니다.");
+    if ([panel.id, panel.labelKo, panel.labelEn].some((value) => typeof value !== "string" || value.length > 4096)) throw new RangeError("컷 ID와 설명은 4096자 이하 문자열이어야 해요.");
     const id = panel.id || `panel-${index + 1}`;
-    if (ids.has(id)) throw new RangeError("컷 ID는 고유해야 합니다.");
+    if (ids.has(id)) throw new RangeError("컷 ID는 고유해야 해요.");
     ids.add(id);
     return {
       ...panel, id,
@@ -53,7 +53,7 @@ export function assertExportAnalysis(analysis: ScrollRhythmAnalysis, model: Scro
   requireFinite([platform.widthPx, platform.recommendedGutterMinPx, platform.recommendedGutterMaxPx, ...Object.values(analysis.summary)]);
   if (platform.widthPx < 320 || platform.widthPx > 2400 || platform.recommendedGutterMinPx < 0 ||
     platform.recommendedGutterMaxPx > 1400 || platform.recommendedGutterMinPx > platform.recommendedGutterMaxPx) {
-    throw new RangeError("분석의 플랫폼 수치가 예제 범위를 벗어났습니다.");
+    throw new RangeError("분석의 플랫폼 수치가 예제 범위를 벗어났어요.");
   }
-  if (!matchesModel(analysis, model)) throw new RangeError("외부 분석이 현재 모델의 정규 좌표·요약·메타데이터와 일치하지 않습니다.");
+  if (!matchesModel(analysis, model)) throw new RangeError("외부 분석이 현재 모델의 정규 좌표, 요약, 메타데이터와 맞지 않아요.");
 }

@@ -382,17 +382,17 @@ export function validateSingleRelightingWgslContract(
     else if (ch === "(") parenDepth += 1;
     else if (ch === ")") parenDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0) {
-      errors.push(`[${contract.shaderId}] WGSL 괄호 깊이가 음수입니다.`);
+      errors.push(`[${contract.shaderId}] WGSL 괄호 깊이가 음수예요.`);
       break;
     }
   }
   if (braceDepth !== 0) errors.push(`[${contract.shaderId}] 중괄호 불균형: ${braceDepth}`);
   if (parenDepth !== 0) errors.push(`[${contract.shaderId}] 소괄호 불균형: ${parenDepth}`);
   if (contract.uniformByteLength % 16 !== 0) {
-    errors.push(`[${contract.shaderId}] Uniform 크기(${contract.uniformByteLength}B)는 16바이트 배수여야 합니다.`);
+    errors.push(`[${contract.shaderId}] Uniform 크기(${contract.uniformByteLength}B)는 16바이트 배수여야 해요.`);
   }
   if (contract.uniformFloatCount * 4 !== contract.uniformByteLength) {
-    errors.push(`[${contract.shaderId}] Uniform float 개수와 바이트 크기가 불일치합니다.`);
+    errors.push(`[${contract.shaderId}] Uniform float 개수와 바이트 크기가 불일치해요.`);
   }
   if (!source.includes(`struct ${contract.uniformStructName}`)) {
     errors.push(`[${contract.shaderId}] Uniform 구조체 누락: ${contract.uniformStructName}`);
@@ -400,7 +400,7 @@ export function validateSingleRelightingWgslContract(
   const [wx, wy, wz] = contract.workgroupSize;
   const expectedWg = `@workgroup_size(${wx}, ${wy}, ${wz})`;
   if (!source.includes("@compute") || !source.includes(expectedWg)) {
-    errors.push(`[${contract.shaderId}] @compute ${expectedWg} 선언이 누락되었습니다.`);
+    errors.push(`[${contract.shaderId}] @compute ${expectedWg} 선언이 누락됐어요.`);
   }
 
   const discoveredEntryPoints: string[] = [];

@@ -23,10 +23,10 @@ export function assertStudioBg3dBundlePngPixels(bytes: Uint8Array): void {
     offset = end;
   }
   const decoded = inflateSync(Buffer.concat(segments), { maxOutputLength: expected });
-  if (decoded.length !== expected) throw new Error("PNG 압축 픽셀 길이가 IHDR과 다릅니다.");
+  if (decoded.length !== expected) throw new Error("PNG 압축 픽셀 길이가 IHDR과 달라요.");
   let offset = 0;
   for (const row of rows) for (let count = 0; count < row.count; count += 1) {
-    if (decoded[offset] > 4) throw new Error("PNG 픽셀 필터가 올바르지 않습니다.");
+    if (decoded[offset] > 4) throw new Error("PNG 픽셀 필터가 올바르지 않아요.");
     offset += row.bytes + 1;
   }
 }

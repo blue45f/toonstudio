@@ -16,7 +16,7 @@ interface State {
   error: string | null;
 }
 const empty: State = { key: null, entry: null, phase: "ready", error: null };
-const message = (error: unknown) => error instanceof Error ? error.message : "기기 저장 대기 기록을 처리하지 못했습니다.";
+const message = (error: unknown) => error instanceof Error ? error.message : "기기의 저장 대기 기록을 처리하지 못했어요.";
 
 /** Restored intents are reminders, never permission to automatically upload a recovered manuscript. */
 export function useStudioDurableSaveIntent(scope?: StudioSaveIntentScope | null) {
@@ -73,7 +73,7 @@ export function useStudioDurableSaveIntent(scope?: StudioSaveIntentScope | null)
       if (cleared) setState({ key, entry: null, phase: "ready", error: null });
       else {
         const entry = await boundStudioSaveIntentOperation(studioDurableSaveIntentRepository.load(scope));
-        if (run === generation.current.value) setState({ key, entry, phase: "ready", error: "새 저장 대기 기록은 보존했습니다." });
+        if (run === generation.current.value) setState({ key, entry, phase: "ready", error: "새 저장 대기 기록은 남겨 두었어요." });
       }
     } catch (error) {
       if (run === generation.current.value) setState((previous) => ({ ...previous, phase: "error", error: message(error) }));

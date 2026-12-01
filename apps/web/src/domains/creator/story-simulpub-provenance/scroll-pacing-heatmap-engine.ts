@@ -253,12 +253,12 @@ export function simulateScrollPacingHeatmap(input: ScrollEpisodePacingInput): Sc
       segments: [],
       suggestions: [{
         suggestionId: "empty-episode", kind: "sharpen-cliffhanger", priority: "critical", panelId: "none", panelIndex: 0,
-        titleKo: "분석할 컷이 비어 있습니다", titleEn: "No panels available to simulate",
+        titleKo: "분석할 컷이 비어 있어요", titleEn: "No panels available to simulate",
         detailKo: "최소 1개 이상의 세로 컷을 배치해 모바일 9:16 리듬을 측정하세요.", detailEn: "Add at least one vertical panel to simulate 9:16 pacing.",
         expectedRiskReduction: 0,
       }],
       cueSheet: buildScrollBeatCueSheet(input.episodeId, [], [], 0),
-      summaryKo: "분석할 컷이 없습니다.", summaryEn: "No panels provided.",
+      summaryKo: "분석할 컷이 없어요.", summaryEn: "No panels provided.",
     };
   }
 
@@ -322,7 +322,7 @@ export function simulateScrollPacingHeatmap(input: ScrollEpisodePacingInput): Sc
         suggestionId: `sug-ww-${panel.panelId}`, kind: "break-word-wall", priority: wordWallScore >= 80 ? "critical" : "high",
         panelId: panel.panelId, panelIndex: panel.index,
         titleKo: `컷 #${panel.index} 대사 텍스트 벽 분할 필요`, titleEn: `Split word-wall in Cut #${panel.index}`,
-        detailKo: `대사 ${panel.dialogueCharCount}자 · 말풍선 ${panel.balloonCount}개가 몰려 있습니다. 2컷으로 나누어 컷당 55자 이하로 줄이세요.`,
+        detailKo: `대사 ${panel.dialogueCharCount}자 · 말풍선 ${panel.balloonCount}개가 몰려 있어요. 2컷으로 나누어 컷당 55자 이하로 줄이세요.`,
         detailEn: `${panel.dialogueCharCount} chars across ${panel.balloonCount} balloons crowd this cut. Split under 55 chars/panel.`,
         expectedRiskReduction: 22,
       });
@@ -332,7 +332,7 @@ export function simulateScrollPacingHeatmap(input: ScrollEpisodePacingInput): Sc
         suggestionId: `sug-gt-${panel.panelId}`, kind: "expand-gutter-breath", priority: "high",
         panelId: panel.panelId, panelIndex: panel.index,
         titleKo: `컷 #${panel.index} 하단 여백(Gutter) 호흡 부족`, titleEn: `Expand gutter after Cut #${panel.index}`,
-        detailKo: `현재 여백 ${panel.gutterAfterPx}px로 9:16 시선 전환이 답답합니다. 110~160px 이상 여백을 확보하세요.`,
+        detailKo: `현재 여백 ${panel.gutterAfterPx}px로 9:16 시선 전환이 답답해요. 110~160px 이상 여백을 확보하세요.`,
         detailEn: `Current ${panel.gutterAfterPx}px gutter cramps flow. Expand to 110-160px for breathing rhythm.`,
         expectedRiskReduction: 14,
       });
@@ -342,7 +342,7 @@ export function simulateScrollPacingHeatmap(input: ScrollEpisodePacingInput): Sc
         suggestionId: `sug-den-${panel.panelId}`, kind: "rebalance-cut-density", priority: "medium",
         panelId: panel.panelId, panelIndex: panel.index,
         titleKo: `컷 #${panel.index} 구간 9:16 화면당 컷 과밀(${panelsPerScreen}컷)`, titleEn: `High 9:16 density around Cut #${panel.index}`,
-        detailKo: `한 모바일 화면에 ${panelsPerScreen}컷이 겹쳐 시선이 분산됩니다. 핵심 컷 높이를 520px 이상으로 확장하세요.`,
+        detailKo: `한 모바일 화면에 ${panelsPerScreen}컷이 겹쳐 시선이 분산돼요. 핵심 컷 높이를 520px 이상으로 확장하세요.`,
         detailEn: `${panelsPerScreen} cuts stack in one viewport. Stretch the hero cut above 520px.`,
         expectedRiskReduction: 12,
       });
@@ -352,7 +352,7 @@ export function simulateScrollPacingHeatmap(input: ScrollEpisodePacingInput): Sc
         suggestionId: `sug-breath-${panel.panelId}`, kind: "insert-silent-breath", priority: "high",
         panelId: panel.panelId, panelIndex: panel.index,
         titleKo: `컷 #${panel.index} 직후 무대사 호흡 컷 삽입 권장`, titleEn: `Insert silent breath beat after Cut #${panel.index}`,
-        detailKo: `고밀도 컷이 연속되어 누적 피로도가 ${round1(cumulativeFatigue)}까지 올랐습니다. 무대사 컷으로 완급을 조절하세요.`,
+        detailKo: `고밀도 컷이 연속되어 누적 피로도가 ${round1(cumulativeFatigue)}까지 올랐어요. 무대사 컷으로 완급을 조절하세요.`,
         detailEn: `Consecutive heavy cuts pushed fatigue to ${round1(cumulativeFatigue)}. Add a wordless breath beat.`,
         expectedRiskReduction: 16,
       });

@@ -206,7 +206,7 @@ export const GRADIENT_MAP_PRESETS: GradientMapPreset[] = [
   {
     id: "mono",
     label: "흑백",
-    tip: "휘도를 그대로 검정→흰색에 대응시키는 기본 흑백 변환입니다.",
+    tip: "밝기를 그대로 검정에서 흰색으로 옮기는 기본 흑백 변환이에요.",
     map: normalizeGradientMap(DEFAULT_GRADIENT_MAP),
   },
   {
@@ -235,7 +235,7 @@ export const GRADIENT_MAP_PRESETS: GradientMapPreset[] = [
   {
     id: "cyberpunk",
     label: "사이버펑크",
-    tip: "보라→청록→핑크로 흐르는 네온 사이버펑크 색감.",
+    tip: "보라에서 청록, 핑크로 흐르는 네온 사이버펑크 색감.",
     map: normalizeGradientMap({
       stops: [
         { pos: 0, color: "#2a0a4a" },
@@ -247,7 +247,7 @@ export const GRADIENT_MAP_PRESETS: GradientMapPreset[] = [
   {
     id: "sunset",
     label: "석양",
-    tip: "검정→자주→주황→노랑으로 타오르는 해질녘 4색 그라디언트.",
+    tip: "검정에서 자주, 주황, 노랑으로 타오르는 해 질 녘 4색 그라디언트.",
     map: normalizeGradientMap({
       stops: [
         { pos: 0, color: "#000000" },
@@ -272,7 +272,7 @@ export const GRADIENT_MAP_PRESETS: GradientMapPreset[] = [
   {
     id: "ice-blue",
     label: "아이스블루",
-    tip: "남청→하늘색→흰색으로 식어가는 서늘한 얼음 색감.",
+    tip: "남청에서 하늘색, 흰색으로 식어 가는 서늘한 얼음 색감.",
     map: normalizeGradientMap({
       stops: [
         { pos: 0, color: "#06183a" },

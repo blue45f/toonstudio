@@ -163,7 +163,7 @@ function EstimateRangeEditor(props: {
       />
       {range.minAmount > range.maxAmount ? (
         <p className="text-[11px] font-medium text-bad [word-break:keep-all]">
-          {isEn ? "Minimum cannot exceed maximum." : "하한값이 상한값보다 큽니다. 범위를 조정하세요."}
+          {isEn ? "Minimum cannot exceed maximum." : "하한값이 상한값보다 커요. 범위를 조정하세요."}
         </p>
       ) : null}
     </div>
@@ -210,13 +210,13 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
     setGenreId(nextGenre);
     setInput(starter);
     setSelectedCharIndex(0);
-    setStatusMessage(pick(`${meta?.labelKo ?? nextGenre} 12장 피칭 바이블 스타터(${starter.cover.titleKo})를 불러왔습니다.`, `Loaded ${meta?.labelEn ?? nextGenre} starter (${starter.cover.titleEn}).`));
+    setStatusMessage(pick(`${meta?.labelKo ?? nextGenre} 12장 피칭 바이블 스타터(${starter.cover.titleKo})를 불러왔어요.`, `Loaded ${meta?.labelEn ?? nextGenre} starter (${starter.cover.titleEn}).`));
   };
 
   const handleReset = (): void => {
     setInput(createPitchBibleStarter(genreId));
     setSelectedCharIndex(0);
-    setStatusMessage(pick("현재 장르 스타터 기본 원고로 복원했습니다.", "Restored current genre starter defaults."));
+    setStatusMessage(pick("현재 장르 스타터 기본 원고로 복원했어요.", "Restored current genre starter defaults."));
   };
 
   const handleStepSlide = (delta: -1 | 1): void => {
@@ -411,7 +411,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
             <TextField
               id={`${uid}-ott`} testId="pitch-target-ott" label={pick("적합 OTT·플랫폼 채널 (쉼표 구분)", "OTT & Platform Channels (comma-separated)")}
               value={input.targetPositioning.ottChannels.join(", ")}
-              onChange={(v) => { const channels = v.split(",").map((item) => item.trim()).filter((item) => item.length > 0); if (channels.length > 64) { setStatusMessage(pick("채널 입력 상한은 64개입니다. 기존 입력을 유지합니다.", "The channel limit is 64. Existing input is preserved.")); return; } setInput((previous) => ({ ...previous, targetPositioning: { ...previous.targetPositioning, ottChannels: channels } })); }}
+              onChange={(v) => { const channels = v.split(",").map((item) => item.trim()).filter((item) => item.length > 0); if (channels.length > 64) { setStatusMessage(pick("채널 입력 상한은 64개예요. 기존 입력을 유지해요.", "The channel limit is 64. Existing input is preserved.")); return; } setInput((previous) => ({ ...previous, targetPositioning: { ...previous.targetPositioning, ottChannels: channels } })); }}
             />
             <EstimateRangeEditor
               idPrefix={`${uid}-target-est`} testPrefix="pitch-target-estimate"
@@ -520,7 +520,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
       <OperationStatus channel="markdown" {...markdownNotification} pending={busy} isEn={isEn} />
       <OperationStatus channel="json" {...jsonNotification} pending={busy} isEn={isEn} />
       <OperationStatus channel="clipboard" {...clipboard} pending={busy} isEn={isEn} />
-      <p className="text-xs text-fg-2">{pick("입력 가정으로 작성하는 CPU 기획 예제입니다. 장수·화수·문장 길이는 예제 목표이며 공식 제출 규격이 아닙니다. IP 권리·시장 실측·법률·실제 계약·제출·저장·자동 반영은 확인하거나 수행하지 않습니다.", "CPU planning example using entered assumptions. Slide, episode and text counts are example targets, not official submission rules. No IP rights, measured market data, legal status, actual contracts, submission, storage or automatic apply are verified or performed.")}</p>
+      <p className="text-xs text-fg-2">{pick("입력한 가정으로 쓰는 CPU 기획 예제예요. 장 수, 화 수, 문장 길이는 예제 목표일 뿐 공식 제출 규격이 아니에요. IP 권리, 시장 실측, 법률, 실제 계약은 확인하지 않고, 제출이나 저장, 자동 반영도 하지 않아요.", "CPU planning example using entered assumptions. Slide, episode and text counts are example targets, not official submission rules. No IP rights, measured market data, legal status, actual contracts, submission, storage or automatic apply are verified or performed.")}</p>
       <fieldset disabled={busy} className="contents">
       <header className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
@@ -634,7 +634,7 @@ export function StudioGlobalIpPitchPanel(props: StudioGlobalIpPitchPanelProps): 
         </div>
         {audit.issues.length === 0 ? (
           <div data-testid="pitch-audit-clean" className="rounded-lg border border-good bg-good-soft px-3.5 py-2.5 text-xs font-medium text-good [word-break:keep-all]">
-            {pick("12장 구성 누락·과장 문구·허구 통계 경고가 없습니다. 글로벌 출판·OTT 피칭 전달 준비가 완료되었습니다.", "Zero missing or exaggeration issues detected. Deck is ready for global pitch review.")}
+            {pick("12장 구성에서 빠진 장, 과장 문구, 지어낸 통계 경고가 없어요. 글로벌 출판·OTT 피칭에 보낼 준비가 됐어요.", "Zero missing or exaggeration issues detected. Deck is ready for global pitch review.")}
           </div>
         ) : (
           <ul className="space-y-2">

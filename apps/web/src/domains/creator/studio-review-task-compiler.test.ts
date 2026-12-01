@@ -63,7 +63,7 @@ describe("compileStudioReviewTask", () => {
 
     expect(suggestion.kind).toBe("rights");
     expect(suggestion.priority).toBe("high");
-    expect(suggestion.rationale[1]).toContain("게시 가능성");
+    expect(suggestion.rationale[1]).toContain("게시할 수 있는지");
   });
 
   it.each([

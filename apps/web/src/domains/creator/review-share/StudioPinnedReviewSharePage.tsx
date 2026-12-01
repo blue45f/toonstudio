@@ -255,7 +255,7 @@ export function StudioPinnedReviewSharePage() {
       setFeedbackRetryAvailable(false);
       setError(null);
       setBody("");
-      setNotice("선택한 고정 페이지에 같은 의견이 이미 한 번 기록되어 중복 생성하지 않았습니다.");
+      setNotice("선택한 고정 페이지에 같은 의견이 이미 한 번 기록되어 중복 생성하지 않았어요.");
       return;
     }
 
@@ -271,7 +271,7 @@ export function StudioPinnedReviewSharePage() {
       if (own !== generation.current) return;
       feedbackAttempt.current = null;
       setFeedbackRetryAvailable(false);
-      setBody(""); setNotice("선택한 고정 페이지에 의견을 기록했습니다.");
+      setBody(""); setNotice("선택한 고정 페이지에 의견을 기록했어요.");
       await refresh(true);
     } catch (cause) {
       const message = await getApiErrorMessage(cause, creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackConfirmFailed", "의견 저장 결과를 확인하지 못했어요."));
@@ -344,7 +344,7 @@ export function StudioPinnedReviewSharePage() {
         {pageMismatch ? (
           <p role="alert" data-pinned-share-page-mismatch="true" className="mt-3 rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs font-semibold text-fg">
             {bt(
-              "검수 링크의 페이지 번호가 이 고정 공유본에 없어 첫 페이지로 조용히 바꾸지 않았습니다. 아래 번호에서 확인할 페이지를 선택하세요.",
+              "검수 링크의 페이지 번호가 이 고정 공유본에 없어 첫 페이지로 조용히 바꾸지 않았어요. 아래 번호에서 확인할 페이지를 선택하세요.",
               "The page requested in the link is not in this pinned share; did not silently substitute page 1. Choose a page below.",
             )}
           </p>
@@ -397,8 +397,8 @@ export function StudioPinnedReviewSharePage() {
           <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
           <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
           <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : "의견 기록"}</button>
-          <p className="mt-3 text-[0.6875rem] leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결됩니다. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없습니다.</p>
-        </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글·승인·원고 수정을 허용하지 않습니다.</p></section>}
+          <p className="mt-3 text-[0.6875rem] leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결돼요. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없어요.</p>
+        </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글, 승인, 원고 수정을 허용하지 않아요.</p></section>}
 
         <section className="rounded-2xl border border-line bg-card p-5">
           <h2 className="font-semibold">기록된 의견</h2>

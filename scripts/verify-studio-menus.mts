@@ -1011,7 +1011,7 @@ async function assertMenuDrivenPopovers(page: Page): Promise<string[]> {
   return failures;
 }
 
-export const CANVAS_RESIZE_AUTHORITY_MESSAGE = "페이지 배경·크기 변경은 온라인 정본 연결이 필요합니다.";
+export const CANVAS_RESIZE_AUTHORITY_MESSAGE = "페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.";
 
 export function classifyStudioCanvasResizeResult(input: {
   readonly expectedHeight: string;

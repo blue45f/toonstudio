@@ -59,7 +59,7 @@ const copyRgba4 = (dst: Uint8ClampedArray, dstOff: number, src: ArrayLike<number
 
 function validatePanelBuffer(panel: RgbaPanelBuffer): void {
   if (!Number.isInteger(panel.width) || panel.width <= 0 || !Number.isInteger(panel.height) || panel.height <= 0) {
-    throw new RangeError(`패널 크기는 양의 정수여야 합니다: ${String(panel.width)}x${String(panel.height)}`);
+    throw new RangeError(`패널 크기는 양의 정수여야 해요: ${String(panel.width)}x${String(panel.height)}`);
   }
   const expected = panel.width * panel.height * 4;
   if (panel.data.length !== expected) {
@@ -482,7 +482,7 @@ export function reconstructCleanPlateBehindSfx(
   const { width, height, data } = panel;
   const alphaMask = sfxMaskInput instanceof Uint8Array ? sfxMaskInput : sfxMaskInput.alphaMask;
   if (alphaMask.length !== width * height) {
-    throw new RangeError(`마스크 크기(${String(alphaMask.length)})와 패널 크기(${String(width * height)})가 다릅니다.`);
+    throw new RangeError(`마스크 크기(${String(alphaMask.length)})와 패널 크기(${String(width * height)})가 달라요.`);
   }
 
   const alphaThr = Math.max(1, Math.floor(options.alphaThreshold ?? 1));
@@ -642,7 +642,7 @@ export function reconstructCleanPlateBehindSfx(
 
 function blitPatchRgba(panel: RgbaPanelBuffer, patch: CleanPlatePatch, slice: Uint8ClampedArray, maskedOnly: boolean): RgbaPanelBuffer {
   validatePanelBuffer(panel);
-  if (panel.width !== patch.panelWidth || panel.height !== patch.panelHeight) throw new RangeError("패치와 대상 패널 크기가 일치하지 않습니다.");
+  if (panel.width !== patch.panelWidth || panel.height !== patch.panelHeight) throw new RangeError("패치와 대상 패널 크기가 일치하지 않아요.");
   const output = new Uint8ClampedArray(panel.data);
   const { bounds, mask, alphaThreshold } = patch;
   for (let ly = 0; ly < bounds.height; ly += 1) {
@@ -671,7 +671,7 @@ export function measureCleanPlateErrorAgainstGroundTruth(
 ): ReconstructionErrorMetrics {
   validatePanelBuffer(candidate);
   validatePanelBuffer(reference);
-  if (candidate.width !== reference.width || candidate.height !== reference.height) throw new RangeError("비교할 두 패널의 크기가 일치하지 않습니다.");
+  if (candidate.width !== reference.width || candidate.height !== reference.height) throw new RangeError("비교할 두 패널의 크기가 일치하지 않아요.");
   const pixelCount = candidate.width * candidate.height;
   let comparedPixels = 0, diffPixels = 0, absSum = 0, sqSum = 0, maxChannelError = 0;
   for (let i = 0; i < pixelCount; i += 1) {

@@ -68,8 +68,8 @@ describe("단축키·배치·가독성 예제의 경계", () => {
     expect(report.domAudited).toBe(false);
     expect(report.clinicalAssessmentPerformed).toBe(false);
     render(<StudioErgonomicsMasterPanel initialTab="accessibility" />);
-    expect(screen.getByTestId("ergonomics-example-scope").textContent).toContain("OS·기기를 탐지하지 않으며");
-    expect(screen.getByText(/앱 전체의 WCAG 준수나 의학적 효과를 인증하지 않습니다/)).toBeTruthy();
+    expect(screen.getByTestId("ergonomics-example-scope").textContent).toContain("OS나 기기를 알아내지 않고");
+    expect(screen.getByText(/앱 전체의 WCAG 준수나 의학적 효과를 인증하지 않아요/)).toBeTruthy();
   });
 
   it("프로필 콜백 대기·거부·동기 예외에도 원문 JSON과 기존 키맵을 유지한다", async () => {

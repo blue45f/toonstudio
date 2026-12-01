@@ -149,7 +149,7 @@ describe("application API error contract", () => {
       kind: "unreachable",
       status: null,
       retryable: true,
-      message: expect.stringContaining("서버에 연결할 수 없습니다"),
+      message: expect.stringContaining("서버에 연결할 수 없어요"),
     });
   });
 });
@@ -172,7 +172,7 @@ describe("unauthorized copy (F-B09-1)", () => {
     const caught = await api.get("/protected", { retry: 0 }).catch((error: unknown) => error);
     expect(isAppApiError(caught)).toBe(true);
     expect(caught).toMatchObject({ kind: "unauthorized", status: 401 });
-    expect((caught as Error).message).toContain("로그인이 필요합니다");
+    expect((caught as Error).message).toContain("로그인이 필요해요");
     expect((caught as Error).message).not.toContain("만료");
   });
 
@@ -186,7 +186,7 @@ describe("unauthorized copy (F-B09-1)", () => {
     const caught = await api.get("/protected", { retry: 0 }).catch((error: unknown) => error);
     expect(isAppApiError(caught)).toBe(true);
     expect(caught).toMatchObject({ kind: "unauthorized", status: 401 });
-    expect((caught as Error).message).toContain("로그인이 만료되었습니다");
+    expect((caught as Error).message).toContain("로그인이 만료됐어요");
   });
 });
 
@@ -214,7 +214,7 @@ describe("forbidden copy (F-B17-1)", () => {
       .catch((error: unknown) => error);
     expect(isAppApiError(caught)).toBe(true);
     expect(caught).toMatchObject({ kind: "forbidden", status: 403 });
-    expect((caught as Error).message).toContain("이 작업을 수행할 권한이 없습니다");
+    expect((caught as Error).message).toContain("이 작업을 할 권한이 없어요");
   });
 });
 

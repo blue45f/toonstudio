@@ -119,7 +119,7 @@ describe("CreatorRoleOnboarding", () => {
     fireEvent.click(screen.getByRole("button", { name: /선화·펜터치 어시스턴트/ }));
 
     const preview = screen.getByTestId("onboarding-role-environment-preview");
-    expect(preview.textContent).toContain("선화 클린업·잔선 제거·펜터치 보조 도구를 위한 작업공간을 추천합니다.");
+    expect(preview.textContent).toContain("선화 클린업, 잔선 제거, 펜터치 보조 도구가 있는 작업공간을 추천해요.");
     expect(preview.textContent).toContain("Clip Studio Paint");
     const rbacPreview = screen.getByTestId("onboarding-role-rbac-preview");
     expect(rbacPreview.textContent).toContain("직무별 작업분담 미리보기");

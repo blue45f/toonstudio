@@ -361,7 +361,7 @@ export function resizeOpfsLruBudget(cache: OpfsLruCacheState, nextBudgetBytes: n
   assertCache(cache); assertBudget(nextBudgetBytes);
   const clampedBudget = nextBudgetBytes;
   const trimmed = evictUntilUnderLimit(cache.entries, cache.usedBytes, cache.accessTick, clampedBudget);
-  if (!trimmed.ok) throw new RangeError("고정된 청크 메타데이터가 새 예산보다 큽니다. 기존 상태를 유지합니다.");
+  if (!trimmed.ok) throw new RangeError("고정된 청크 메타데이터가 새 예산보다 커요. 기존 상태를 유지해요.");
   return {
     ...cache,
     budgetBytes: clampedBudget,
@@ -382,7 +382,7 @@ export function fetchAndCacheChunk(
 ): ChunkCacheWriteResult {
   assertCache(cache); assertAsset(asset); assertTier(tier);
   const expectedHash = (options?.expectedHash ?? asset.lodHashes[tier]).toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(expectedHash)) throw new RangeError("기대 체크섬 형식이 올바르지 않습니다.");
+  if (!/^[a-f0-9]{64}$/.test(expectedHash)) throw new RangeError("기대 체크섬 형식이 올바르지 않아요.");
   const computedHash = computeSha256Hex(payloadBytes);
   if (payloadBytes.byteLength !== asset.lodByteSizes[tier]) return { ok: false, rejectReason: "payload-size-mismatch", computedHash, expectedHash, evictedEvents: [], cache };
 

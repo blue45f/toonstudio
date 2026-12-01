@@ -31,7 +31,7 @@ export const StudioScopedWriteTargetDefinitionSchema = z.object({
   source: StudioScopedWriteSourceSchema,
 }).strict().superRefine((value, context) => {
   if (value.scope.kind === "cut" && value.frameId === null) {
-    context.addIssue({ code: "custom", path: ["frameId"], message: "컷 범위에는 실제 프레임을 명시해야 합니다." });
+    context.addIssue({ code: "custom", path: ["frameId"], message: "컷 범위에는 실제 프레임을 명시해야 해요." });
   }
 });
 

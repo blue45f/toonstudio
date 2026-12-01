@@ -158,7 +158,7 @@ export function CspWatermarkVelocityPanel({
 
   const handleResetLayers = (): void => {
     setWorkingLayers(baseLayers);
-    setCleanupNotice(pick("초기 레이어 목록으로 되돌렸습니다.", "Restored the initial layer list."));
+    setCleanupNotice(pick("초기 레이어 목록으로 되돌렸어요.", "Restored the initial layer list."));
   };
 
   return (
@@ -176,7 +176,7 @@ export function CspWatermarkVelocityPanel({
         </h2>
         <p className="text-xs text-fg-2">
           {pick(
-            "Anti-AI 비가시 워터마크 배치 출고, 스트로크 속도 3차 베지어·예측 선행, 색번짐 0% 블러, 일별 작업시간과 안전 레이어 정리를 실행합니다.",
+            "Anti-AI 비가시 워터마크 배치 출고, 스트로크 속도 3차 베지어·예측 선행, 색번짐 0% 블러, 일별 작업시간과 안전 레이어 정리를 실행해요.",
             "Run Anti-AI invisible watermark batch exports, velocity Bezier dynamics, zero-bleed selection blur, work-hour analytics, and safe layer cleanup.",
           )}
         </p>
@@ -339,7 +339,7 @@ export function CspWatermarkVelocityPanel({
                 <span>{pick("선택 경계 색번짐 0% 차단 블러 실측 비교", "Selection-Safe Blur Zero-Bleed Benchmark")}</span>
               </div>
               <p className="text-[11px] text-fg-2">
-                {pick("안쪽 빨강(G=0)·바깥 초록(G=240) 선택 경계에서 일반 블러와 마스크 정규화 블러의 외부 초록 채널 침투량을 비교합니다.", "Live comparison of external green-channel bleed across a red-inside / green-outside selection boundary.")}
+                {pick("안쪽 빨강(G=0)·바깥 초록(G=240) 선택 경계에서 일반 블러와 마스크 정규화 블러의 외부 초록 채널 침투량을 비교해요.", "Live comparison of external green-channel bleed across a red-inside / green-outside selection boundary.")}
               </p>
               <div className="space-y-1 text-xs">
                 <div className="flex justify-between text-fg-2">

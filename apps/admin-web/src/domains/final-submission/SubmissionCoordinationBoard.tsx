@@ -26,10 +26,10 @@ import "./final-submission.css";
 import "./submission-coordination.css";
 
 const steps = [
-  ["원본 항목 확인", "두 보드에서 확인 시각과 미해결 항목의 식별자를 확인합니다."],
-  ["파일 후보 대조", "이미 확보한 이름·버전·SHA-256으로 중복 사본과 다른 후보를 구분합니다."],
-  ["인용한 변경만 검증", "제출 화면에 쓰인 버전의 병합 기록, 동일 SHA의 CI와 운영 검증을 연결합니다."],
-  ["담당자 최종 확인", "멘토 반영 위치, 첨부 후보와 접수 근거를 대조하고 결정자와 확인 시점을 기록합니다."],
+  ["원본 항목 확인", "두 보드에서 확인 시각과 미해결 항목의 식별자를 확인해요."],
+  ["파일 후보 대조", "이미 확보한 이름, 버전, SHA-256으로 중복 사본과 다른 후보를 구분해요."],
+  ["인용한 변경만 검증", "제출 화면에 쓰인 버전의 병합 기록, 같은 SHA의 CI, 운영 검증을 연결해요."],
+  ["담당자 최종 확인", "멘토 반영 위치, 첨부 후보와 접수 근거를 대조하고 결정자와 확인 시점을 기록해요."],
 ] as const;
 const fields = [
   ["file", "파일"],
@@ -183,17 +183,17 @@ export function SubmissionCoordinationBoard({ userIdentity }: { userIdentity: st
   const workspace = useFinalSubmission(userIdentity);
   const { board, accessVerified, loading, denied, error } = workspace;
   const ops = useCoordinationOperations(userIdentity, Boolean(userIdentity && accessVerified && !denied && !loading));
-  if (!userIdentity || denied) return <SubmissionError error={error || "개인 기록 접근 권한을 확인하지 못했습니다."} />;
+  if (!userIdentity || denied) return <SubmissionError error={error || "개인 기록 접근 권한을 확인하지 못했어요."} />;
   const hidden = !accessVerified || loading;
   return (
     <>
       {(hidden || !board) && (
         <div className="final-submission" aria-busy={loading}>
           {loading ? (
-            <p role="status">관리자 권한과 조정 기록을 확인하고 있습니다.</p>
+            <p role="status">관리자 권한과 조정 기록을 확인하고 있어요.</p>
           ) : (
             <>
-              <SubmissionError error={error || "개인 점검 기록을 확인하지 못했습니다."} />
+              <SubmissionError error={error || "개인 점검 기록을 확인하지 못했어요."} />
               <button className="fs-button" type="button" onClick={() => void workspace.reload(true)}>
                 다시 확인
               </button>
@@ -261,7 +261,7 @@ function CoordinationWorkspace({
   );
   const locked = workspace.loading || workspace.saving || workspace.conflict || workspace.hasPendingSave || !workspace.accessVerified;
   function apply(rows: CoordinationItem[], summary: string) {
-    if (locked) return "현재 원장을 다시 확인한 뒤 편집할 수 있습니다.";
+    if (locked) return "현재 원장을 다시 확인한 뒤에 편집할 수 있어요.";
     return workspace.commit({ ...board, coordination: rows }, summary);
   }
   function applyImport(incoming: CoordinationItem[]) {
@@ -280,7 +280,7 @@ function CoordinationWorkspace({
           .join("\n");
         return { ...item, sourceTaskId, operationId, sourceNote };
       });
-    if (!additions.length) return "모든 항목이 이미 연결되어 있습니다.";
+    if (!additions.length) return "모든 항목이 이미 연결돼 있어요.";
     const error = apply([...saved, ...additions], "검토한 조정 기록 가져오기");
     if (!error) setImporting(false);
     return error;
@@ -298,7 +298,7 @@ function CoordinationWorkspace({
       <header className="fs-heading">
         <div>
           <h1>제출 전 증빙 조정</h1>
-          <p className="fs-muted">개발 변경과 1R 제출 후보를 연결해 확인이 남은 근거와 결정을 추적합니다.</p>
+          <p className="fs-muted">개발 변경과 1R 제출 후보를 연결해서 아직 확인할 근거와 결정을 추적해요.</p>
         </div>
         <nav className="fs-actions" aria-label="원본 보드">
           <a href="/admin/workspace/">관리자 운영 보드</a>
@@ -427,8 +427,8 @@ function CoordinationWorkspace({
         {!filtered.length && (
           <p className="sc-empty">
             {all.length
-              ? "조건에 맞는 조정 항목이 없습니다."
-              : "연결한 조정 기록이 없습니다. 보유한 보드의 어드민용 JSON을 가져오거나 확인할 원본 항목을 연결하세요."}
+              ? "조건에 맞는 조정 항목이 없어요."
+              : "연결한 조정 기록이 없어요. 갖고 있는 보드의 어드민용 JSON을 가져오거나 확인할 원본 항목을 연결하세요."}
           </p>
         )}
         {filtered.map(({ item, status, gaps, warnings, source }) => (
@@ -501,7 +501,7 @@ function CoordinationWorkspace({
       {reloadOpen && (
         <SubmissionDialog
           title="저장 기록 다시 읽기"
-          description="화면에만 반영한 변경을 버리고 현재 계정의 저장본을 읽습니다."
+          description="화면에만 반영한 변경을 버리고 현재 계정의 저장본을 읽어요."
           onClose={() => setReloadOpen(false)}
         >
           <button

@@ -62,14 +62,14 @@ export function useStudioRasterSourcePresentation(
       }
       if (nextLease.kind !== "linked-3d-cas" && nextLease.kind !== "thumbnail") {
         nextLease.release();
-        throw new Error("연결형 3D raster source가 검증된 CAS lease를 반환하지 않았습니다.");
+        throw new Error("연결형 3D raster source가 검증된 CAS lease를 반환하지 않았어요.");
       }
       lease = nextLease;
       setResolved({ error: null, source, src: nextLease.src });
     }).catch((cause: unknown) => {
       if (!active || controller.signal.aborted) return;
       setResolved({
-        error: cause instanceof Error ? cause : new Error("Raster source를 표시할 수 없습니다."),
+        error: cause instanceof Error ? cause : new Error("Raster source를 표시할 수 없어요."),
         source,
         src: null,
       });

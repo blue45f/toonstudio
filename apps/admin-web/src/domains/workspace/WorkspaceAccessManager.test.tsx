@@ -35,7 +35,7 @@ describe("비공개 이전 자료 접근 권한", () => {
     expect((screen.getByLabelText("JSON 내보내기 허용") as HTMLInputElement).checked).toBe(false);
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "접근 권한 적용" }));
-    await screen.findByText("비공개 이전 자료의 접근 권한을 저장했습니다.");
+    await screen.findByText("비공개 이전 자료의 접근 권한을 저장했어요.");
     expect(api.save).toHaveBeenCalledTimes(1);
     expect(api.save.mock.calls[0][0]).toMatchObject({ userId: "synthetic-reader", canRead: true, canWrite: false, canExport: false, mutationId: expect.any(String) });
     expect(api.load).toHaveBeenCalledTimes(2);
@@ -50,7 +50,7 @@ describe("비공개 이전 자료 접근 권한", () => {
       expect(checkbox.checked).toBe(false);
       expect(checkbox.disabled).toBe(true);
     }
-    expect(screen.getByText(/synthetic-editor의 비공개 이전 자료 접근을 회수합니다/u)).toBeTruthy();
+    expect(screen.getByText(/synthetic-editor의 비공개 이전 자료 접근을 회수해요/u)).toBeTruthy();
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "접근 권한 적용" }));
     await waitFor(() => expect(api.load).toHaveBeenCalledTimes(2));
@@ -74,7 +74,7 @@ describe("비공개 이전 자료 접근 권한", () => {
     await waitFor(() => expect(denied).toHaveBeenCalledTimes(1));
     expect(screen.queryByLabelText("사용자 ID")).toBeNull();
     expect(screen.queryByRole("button", { name: "synthetic-editor" })).toBeNull();
-    expect(screen.queryByText("비공개 이전 자료의 접근 권한을 저장했습니다.")).toBeNull();
+    expect(screen.queryByText("비공개 이전 자료의 접근 권한을 저장했어요.")).toBeNull();
     expect(api.load).toHaveBeenCalledTimes(1);
   });
 
@@ -94,9 +94,9 @@ describe("비공개 이전 자료 접근 권한", () => {
     fireEvent.change(await screen.findByLabelText("사용자 ID"), { target: { value: "synthetic-reader" } });
     fireEvent.click(screen.getByRole("button", { name: "접근 권한 적용" }));
     expect((await screen.findByRole("alert")).textContent).toContain("합성 저장 실패");
-    expect(screen.queryByText("비공개 이전 자료의 접근 권한을 저장했습니다.")).toBeNull();
+    expect(screen.queryByText("비공개 이전 자료의 접근 권한을 저장했어요.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "접근 권한 적용" }));
-    await screen.findByText("비공개 이전 자료의 접근 권한을 저장했습니다.");
+    await screen.findByText("비공개 이전 자료의 접근 권한을 저장했어요.");
     expect(api.save).toHaveBeenCalledTimes(2);
     expect(api.save.mock.calls[1][0]).toEqual(api.save.mock.calls[0][0]);
   });

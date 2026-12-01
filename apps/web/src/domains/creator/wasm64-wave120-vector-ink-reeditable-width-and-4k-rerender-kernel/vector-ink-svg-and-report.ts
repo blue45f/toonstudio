@@ -442,19 +442,19 @@ export function summarizeVectorInkKernelKo(
     );
   } else if (eraserResult.status === "split-middle-bridge") {
     lines.push(
-      `교차점 지우개: 대상 획 '${eraserResult.targetStrokeId}'의 교차점 사이 중간 구간(${removedText}px)을 도려내 독립 획 ${String(eraserResult.resultingStrokes.length)}개로 분리했고, 절단면 선폭을 그대로 유지했습니다(잔여 오차 ${residualText}px).`,
+      `교차점 지우개: 대상 획 '${eraserResult.targetStrokeId}'의 교차점 사이 중간 구간(${removedText}px)을 도려내 독립 획 ${String(eraserResult.resultingStrokes.length)}개로 분리했고, 절단면 선폭을 그대로 유지했어요(잔여 오차 ${residualText}px).`,
     );
   } else if (eraserResult.status === "opened-closed-loop") {
     lines.push(
-      `교차점 지우개: 닫힌 외곽선 '${eraserResult.targetStrokeId}'에서 클릭한 호(${removedText}px)를 열어 단일 열린 획으로 정리했습니다(잔여 오차 ${residualText}px).`,
+      `교차점 지우개: 닫힌 외곽선 '${eraserResult.targetStrokeId}'에서 클릭한 호(${removedText}px)를 열어 단일 열린 획으로 정리했어요(잔여 오차 ${residualText}px).`,
     );
   } else if (eraserResult.status === "whole-stroke-removed") {
     lines.push(
-      `교차점 지우개: 교차점이 없는 단독 획 '${eraserResult.targetStrokeId}'(${removedText}px)을 깨끗하게 지웠습니다.`,
+      `교차점 지우개: 교차점이 없는 단독 획 '${eraserResult.targetStrokeId}'(${removedText}px)을 깨끗하게 지웠어요.`,
     );
   } else {
     lines.push(
-      `교차점 지우개: 대상 획 '${eraserResult.targetStrokeId}'은 ${statusLabel} 상태로 원본 레이어를 그대로 유지했습니다.`,
+      `교차점 지우개: 대상 획 '${eraserResult.targetStrokeId}'은 ${statusLabel} 상태로 원본 레이어를 그대로 유지했어요.`,
     );
   }
 
@@ -469,7 +469,7 @@ export function summarizeVectorInkKernelKo(
   // 4K/600DPI SDF 재렌더링 비교 요약
   const verdictKo = comparison.passedAdvantageGate ? "합격" : "기준 미달(재검토 필요)";
   lines.push(
-    `해상도 독립 재렌더링(${String(comparison.upscaleFactor)}배 · ${String(comparison.targetDpi)} DPI): 벡터 SDF 에지 선명도 ${comparison.vectorEdgeAcutance.toFixed(3)} 대 래스터 확대 ${comparison.rasterUpscaleEdgeAcutance.toFixed(3)}로 ${ratioText}배 우위를 기록했습니다.`,
+    `해상도 독립 재렌더링(${String(comparison.upscaleFactor)}배 · ${String(comparison.targetDpi)} DPI): 벡터 SDF 에지 선명도 ${comparison.vectorEdgeAcutance.toFixed(3)} 대 래스터 확대 ${comparison.rasterUpscaleEdgeAcutance.toFixed(3)}로 ${ratioText}배 우위를 기록했어요.`,
   );
   lines.push(
     `경계 번짐 폭: 벡터 SDF ${comparison.vectorTransitionBandPx.toFixed(2)}px vs 래스터 확대 ${comparison.rasterUpscaleTransitionBandPx.toFixed(2)}px (번짐 ${comparison.transitionTighteningRatio.toFixed(2)}배 축소) — 최종 판정: ${verdictKo}.`,

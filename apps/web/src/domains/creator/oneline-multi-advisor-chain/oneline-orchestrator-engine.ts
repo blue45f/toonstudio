@@ -244,31 +244,31 @@ export function auditUnifiedSceneCoherence(params: {
   const notesKo: string[] = [];
   const notesEn: string[] = [];
   if (balloonFaceOcclusionPct === 0) {
-    notesKo.push("말풍선·SFX 얼굴 가림률 0%로 인물 표정과 눈빛이 온전히 살아납니다.");
+    notesKo.push("말풍선·SFX 얼굴 가림률 0%로 인물 표정과 눈빛이 온전히 살아나요.");
     notesEn.push("0% face occlusion preserves full expression and eye readability.");
   } else {
-    notesKo.push(`말풍선 얼굴 가림률(${balloonFaceOcclusionPct}%)이 감지되었습니다. 3안(화자 밀착) 또는 1안을 확인하세요.`);
+    notesKo.push(`말풍선 얼굴 가림률(${balloonFaceOcclusionPct}%)이 감지됐어요. 3안(화자 밀착) 또는 1안을 확인하세요.`);
     notesEn.push(`Detected ${balloonFaceOcclusionPct}% face occlusion — inspect compact or balanced balloon slots.`);
   }
   if (cameraContinuity.status === "safe") {
-    notesKo.push(`카메라가 180° 액션 축선(${camera.cameraRig.yawDeg}°) 안에서 직전 컷 시선 동선을 유지합니다.`);
+    notesKo.push(`카메라가 180° 액션 축선(${camera.cameraRig.yawDeg}°) 안에서 직전 컷 시선 동선을 유지해요.`);
     notesEn.push(`Camera stays inside the 180° action hemisphere (${camera.cameraRig.yawDeg}°) with intact eyeline flow.`);
   } else {
     notesKo.push(cameraContinuity.reasonKo);
     notesEn.push(cameraContinuity.reasonEn);
   }
   if (lightingReadability.bubbleZoneLuminance >= 0.72) {
-    notesKo.push("상단 배경 명도가 높아 말풍선에 2px 진한 먹선 외곽선을 권장합니다.");
+    notesKo.push("상단 배경 명도가 높아 말풍선에 2px 진한 먹선 외곽선을 권장해요.");
     notesEn.push("Bright upper backdrop — reinforce speech balloons with a crisp 2px dark ink outline.");
   } else if (lightingReadability.bubbleZoneLuminance <= 0.28) {
-    notesKo.push("야경·암부 배경과 흰색 말풍선 대비가 뚜렷해 대사 몰입도가 높습니다.");
+    notesKo.push("야경·암부 배경과 흰색 말풍선 대비가 뚜렷해 대사 몰입도가 높아요.");
     notesEn.push("Dark ambient backdrop yields high speech-balloon contrast for crisp dialogue focus.");
   } else {
-    notesKo.push(`조명 대비비 ${lightingReadability.faceContrastRatio.toFixed(1)}:1 · ${lighting.rig.rimLight.pigmentNameKo} 역광으로 인물 실루엣이 선명합니다.`);
+    notesKo.push(`조명 대비비 ${lightingReadability.faceContrastRatio.toFixed(1)}:1 · ${lighting.rig.rimLight.pigmentNameKo} 역광으로 인물 실루엣이 선명해요.`);
     notesEn.push(`Facial contrast ${lightingReadability.faceContrastRatio.toFixed(1)}:1 with ${lighting.rig.rimLight.pigmentNameEn} rim keeps silhouette separation crisp.`);
   }
   if (expressionContinuity.severity === "abrupt-jump") {
-    notesKo.push(`직전 컷 대비 표정 점프(${expressionContinuity.expressionJumpScore}점)가 큽니다. 연속 컷이라면 2안으로 완충하세요.`);
+    notesKo.push(`직전 컷 대비 표정 점프(${expressionContinuity.expressionJumpScore}점)가 커요. 연속 컷이라면 2안으로 완충하세요.`);
     notesEn.push(`Large expression jump (${expressionContinuity.expressionJumpScore}/100) from prior cut — use slot #2 to soften.`);
   }
 
@@ -365,21 +365,21 @@ export function orchestrateOneLineSceneBundles(input: OneLineOrchestrationInput)
   const bundle1 = buildBundle({
     id: "bundle-emotional-standard", rank: 1, variant: "emotional-standard",
     titleKo: "1안 · 감정 몰입 표준", titleEn: "Set #1 · Emotional Standard", badgeKo: "표준 균형", badgeEn: "Balanced",
-    summaryKo: "정석 표정·시네마틱 3점 조명·1순위 180° 구도·균형 시선 말풍선을 묶어 바로 쓰기 좋은 기준 컷을 만듭니다.",
+    summaryKo: "정석 표정·시네마틱 3점 조명·1순위 180° 구도·균형 시선 말풍선을 묶어 바로 쓰기 좋은 기준 컷을 만들어요.",
     summaryEn: "Pairs canonical expression, 3-point cinematic key lighting, top 180° framing, and balanced balloon flow.",
     slotIndices: { expression: 0, lighting: 0, camera: stdCamIdx, balloon: stdBalIdx },
   });
   const bundle2 = buildBundle({
     id: "bundle-cinematic-contrast", rank: 2, variant: "cinematic-contrast",
     titleKo: "2안 · 시네마틱 극적 대비", titleEn: "Set #2 · Cinematic Contrast", badgeKo: "클라이맥스", badgeEn: "Dramatic",
-    summaryKo: "여운 대조 표정과 고대비 역광 림라이트, 극적 카메라 앵글, 여백 강조 효과음으로 컷 타격감을 끌어올립니다.",
+    summaryKo: "여운 대조 표정과 고대비 역광 림라이트, 극적 카메라 앵글, 여백 강조 효과음으로 컷 타격감을 끌어올려요.",
     summaryEn: "Combines subtext contrast expression, dramatic rim split lighting, dynamic angle, and generous breathing space.",
     slotIndices: { expression: 2, lighting: 1, camera: dramaCamIdx === stdCamIdx ? 1 : dramaCamIdx, balloon: dramaBalIdx },
   });
   const bundle3 = buildBundle({
     id: "bundle-readability-rhythm", rank: 3, variant: "readability-rhythm",
     titleKo: "3안 · 가독성·리듬 최우선", titleEn: "Set #3 · Readability & Rhythm", badgeKo: "대사 선명", badgeEn: "Readable",
-    summaryKo: "절제된 성격 변주 표정과 대사 가독성 우선 조명, 안정된 수평 구도, 화자 밀착 꼬리로 빠른 스크롤 가독성을 확보합니다.",
+    summaryKo: "절제된 성격 변주 표정과 대사 가독성 우선 조명, 안정된 수평 구도, 화자 밀착 꼬리로 빠른 스크롤 가독성을 확보해요.",
     summaryEn: "Prioritizes crisp dialogue legibility with readable soft lighting, balanced framing, and compact speaker tails.",
     slotIndices: { expression: 1, lighting: 2, camera: readCamIdx === stdCamIdx ? 2 : readCamIdx, balloon: readBalIdx },
   });
@@ -441,7 +441,7 @@ export function selectSlotCandidate(
 ): OneLineOrchestratorSession {
   assertChainSession(session);
   assertChainSlot(slot);
-  if (index !== 0 && index !== 1 && index !== 2) throw new RangeError("지원하지 않는 후보입니다.");
+  if (index !== 0 && index !== 1 && index !== 2) throw new RangeError("지원하지 않는 후보예요.");
   const nextSelection: SlotSelectionMap = { ...session.draftSelection, [slot]: index };
   const meta = ADVISOR_SLOT_META[slot];
   const entry: OrchestratorHistoryEntry = {
@@ -710,7 +710,7 @@ export function exportUnifiedSceneMarkdown(
     .join("\n");
   return [
     `# 컷 연출 큐시트 — ${orchestration.scenario.labelKo}`, "",
-    "메모리 계산 예제입니다. 실제 장면 변경·원복·저장은 확인하지 않았습니다.", "",
+    "메모리 계산 예제예요. 실제 장면 변경, 원복, 저장은 확인하지 않았어요.", "",
     `- **입력 대사**: "${orchestration.dialogue}"`,
     `- **현재 연출 조합**: ${active.recipeLabelKo}${active.isCustomMix ? " (커스텀 믹스)" : ""}`,
     `- **적용 상태**: ${session.status} (${session.appliedSlotCount}/4 슬롯 적용 · 작가 승인 후 적용)`,

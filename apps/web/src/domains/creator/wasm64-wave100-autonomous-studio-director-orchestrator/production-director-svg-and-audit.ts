@@ -54,7 +54,7 @@ const INVARIANT_LABELS_KO: Readonly<Record<MasterReleaseInvariantId, string>> = 
 };
 
 const INVARIANT_NEXT_ACTIONS_KO: Readonly<Record<MasterReleaseInvariantId, string>> = {
-  rightsBomCleared: "만료·권역 제한 에셋 라이선스를 교체한 뒤 geo-compliance-and-rights-bom 단계부터 체크포인트를 재개하세요.",
+  rightsBomCleared: "만료·권역 제한 소재 라이선스를 교체한 뒤 geo-compliance-and-rights-bom 단계부터 체크포인트를 재개하세요.",
   geoComplianceCleared: "권역별 비파괴 변형 레이어로 미해결 심의 차단 항목을 정리한 뒤 재검증하세요.",
   overnightQaZeroHardBlockers: "자동 치유에 실패한 하드 QA 블로커 패널을 수동 수정한 뒤 overnight-self-healing-qa를 다시 실행하세요.",
   accessibilityAndCvdPassed: "색각안전 대비 미달 텍스트나 저감 모션 위험 구간을 보정한 뒤 cvd-mobile-readability-audit를 재실행하세요.",
@@ -323,7 +323,7 @@ export function summarizeMasterProductionReleaseKo(
   );
 
   if (certificate.masterDecision === "APPROVED") {
-    lines.push("- 차단 사유가 없습니다. 승인된 5개 서피스 패키지를 바로 출고하고 C2PA 금고 사본을 보관하세요.");
+    lines.push("- 차단 사유가 없어요. 승인된 5개 서피스 패키지를 바로 출고하고 C2PA 금고 사본을 보관하세요.");
   } else if (gateEvaluation !== undefined && gateEvaluation.remediationActions.length > 0) {
     for (let i = 0; i < gateEvaluation.remediationActions.length; i += 1) {
       const item = gateEvaluation.remediationActions[i];

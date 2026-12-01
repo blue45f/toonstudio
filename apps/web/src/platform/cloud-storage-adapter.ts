@@ -113,7 +113,7 @@ export async function authorizeGoogleDrive(clientId: string): Promise<CloudAuthS
       | undefined;
 
     if (!gis) {
-      reject(new Error("Google Identity Services를 로드하지 못했습니다."));
+      reject(new Error("Google Identity Services를 로드하지 못했어요."));
       return;
     }
 
@@ -274,7 +274,7 @@ export async function authorizeOneDrive(clientId: string): Promise<CloudAuthStat
   return new Promise<CloudAuthState>((resolve, reject) => {
     const popup = window.open(authUrl.toString(), "onedrive-auth", "width=500,height=700");
     if (!popup) {
-      reject(new Error("팝업이 차단되었습니다. 팝업 허용 후 다시 시도해 주세요."));
+      reject(new Error("팝업이 차단됐어요. 팝업 허용 후 다시 시도해 주세요."));
       return;
     }
 
@@ -283,7 +283,7 @@ export async function authorizeOneDrive(clientId: string): Promise<CloudAuthStat
       try {
         if (popup.closed) {
           clearInterval(interval);
-          reject(new Error("인증이 취소되었습니다."));
+          reject(new Error("인증이 취소됐어요."));
           return;
         }
         hash = popup.location.hash;
@@ -302,12 +302,12 @@ export async function authorizeOneDrive(clientId: string): Promise<CloudAuthStat
       }
       // 발급한 state 와 다르거나 없는 응답은 우리가 시작한 요청의 결과가 아니다(토큰 주입·로그인 CSRF).
       if (params.get("state") !== state) {
-        reject(new Error("인증 응답의 state 가 일치하지 않아 중단했습니다."));
+        reject(new Error("인증 응답의 state 가 일치하지 않아 중단했어요."));
         return;
       }
       const accessToken = params.get("access_token");
       if (!accessToken) {
-        reject(new Error("인증 응답에 액세스 토큰이 없습니다."));
+        reject(new Error("인증 응답에 액세스 토큰이 없어요."));
         return;
       }
       const expiresIn = Number(params.get("expires_in") ?? 3600);
@@ -412,7 +412,7 @@ export class CloudStorageAdapter {
   async connect(provider: CloudStorageProvider): Promise<CloudAuthState> {
     const config = CLOUD_STORAGE_PROVIDERS[provider];
     if (!config.clientId) {
-      throw new Error(`${config.name} client ID가 설정되지 않았습니다. 환경변수를 확인해 주세요.`);
+      throw new Error(`${config.name} client ID가 설정되지 않았어요. 환경변수를 확인해 주세요.`);
     }
 
     this.authState =

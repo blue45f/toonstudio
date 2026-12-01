@@ -36,17 +36,17 @@ export type StudioToonBridgeStatus = z.infer<typeof statusSchema>;
 function normalizeBaseUrl(raw: string): string {
   const url = new URL(raw.trim());
   if (url.username || url.password || url.search || url.hash) {
-    throw new Error("실행기 주소에 자격증명·쿼리·fragment를 넣을 수 없습니다.");
+    throw new Error("실행기 주소에 자격증명, 쿼리, fragment를 넣을 수 없어요.");
   }
   const localHost = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname === "[::1]";
   if (url.protocol !== "https:" && !(url.protocol === "http:" && localHost)) {
-    throw new Error("HTTPS 또는 로컬 컴퓨터의 HTTP 주소만 사용할 수 있습니다.");
+    throw new Error("HTTPS 또는 로컬 컴퓨터의 HTTP 주소만 사용할 수 있어요.");
   }
   if (url.pathname !== "/" && url.pathname !== "") {
     throw new Error("실행기 주소에는 경로를 넣지 마세요.");
   }
   if (typeof location !== "undefined" && url.origin === location.origin) {
-    throw new Error("사이트와 같은 origin을 실행기 주소로 사용할 수 없습니다.");
+    throw new Error("사이트와 같은 origin을 실행기 주소로 사용할 수 없어요.");
   }
   return url.origin;
 }
@@ -94,13 +94,13 @@ async function parseJsonResponse(response: Response): Promise<unknown> {
     try {
       payload = JSON.parse(text);
     } catch {
-      throw new Error(`실행기가 JSON이 아닌 응답을 보냈습니다. (${response.status})`);
+      throw new Error(`실행기가 JSON이 아닌 응답을 보냈어요. (${response.status})`);
     }
   }
   if (!response.ok) {
     const message = typeof payload === "object" && payload !== null && "message" in payload
       ? String((payload as { message: unknown }).message)
-      : `실행기 요청이 실패했습니다. (${response.status})`;
+      : `실행기 요청이 실패했어요. (${response.status})`;
     throw new Error(message);
   }
   return payload;
@@ -160,7 +160,7 @@ export class StudioToonBridgeClient {
     bytes: Blob,
     signal?: AbortSignal,
   ): Promise<StudioProductionJob> {
-    if (bytes.size !== input.bytes) throw new Error("업로드 파일 크기가 작업 명세와 다릅니다.");
+    if (bytes.size !== input.bytes) throw new Error("업로드 파일 크기가 작업 명세와 달라요.");
     const response = await this.request(
       `/v2/jobs/${encodeURIComponent(remoteJobId)}/inputs/${encodeURIComponent(input.id)}`,
       {

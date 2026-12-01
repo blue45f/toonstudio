@@ -46,7 +46,7 @@ const IOS_GUIDE: PwaInstallPlatformGuide = {
     {
       ko: "추가 확인",
       en: "Confirm Add",
-      koDescription: "오른쪽 위 '추가'를 누르면 홈 화면에 툰스튜디오 아이콘이 생깁니다.",
+      koDescription: "오른쪽 위 '추가'를 누르면 홈 화면에 툰스튜디오 아이콘이 생겨요.",
       enDescription: "Tap “Add” at the top right — the ToonStudio icon appears on your Home Screen.",
     },
   ],
@@ -80,7 +80,7 @@ const ANDROID_GUIDE: PwaInstallPlatformGuide = {
     {
       ko: "설치 확인",
       en: "Confirm install",
-      koDescription: "'설치'를 누르면 앱 목록에 툰스튜디오가 추가됩니다.",
+      koDescription: "'설치'를 누르면 앱 목록에 툰스튜디오가 추가돼요.",
       enDescription: "Tap “Install” — ToonStudio is added to your app list.",
     },
   ],
@@ -108,7 +108,7 @@ const DESKTOP_GUIDE: PwaInstallPlatformGuide = {
     {
       ko: "설치 확인",
       en: "Confirm install",
-      koDescription: "'설치'를 누르면 독립 창으로 실행되는 툰스튜디오 앱이 생깁니다.",
+      koDescription: "'설치'를 누르면 독립 창으로 실행되는 툰스튜디오 앱이 생겨요.",
       enDescription: "Click “Install” — ToonStudio opens in its own app window.",
     },
   ],

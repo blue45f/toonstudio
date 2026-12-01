@@ -153,7 +153,7 @@ describe("camera-lens-blocking-director: 3D 시네마 렌즈 & 180도 액션 축
       screen.getByRole("img", { name: "3D 카메라 블로킹 탑뷰 스테이지 플로어플랜 및 180도 액션 라인" }),
     ).toBeTruthy();
 
-    const fixBtn = screen.getByRole("button", { name: "180° 축 위반 원클릭 교정" });
+    const fixBtn = screen.getByRole("button", { name: "180° 축 위반 바로 교정" });
     expect((fixBtn as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(fixBtn);

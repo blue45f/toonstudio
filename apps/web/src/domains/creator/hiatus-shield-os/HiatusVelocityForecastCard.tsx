@@ -179,7 +179,7 @@ export function HiatusVelocityForecastCard({
         >
           <p className="text-xs text-fg-2">
             {bt(
-              `심야 마감 집중 보호(${lateNightPolicy.formattedLocalTime}) · 3주 예측 코칭·외주 제안·휴식 배지가 무음·접힘 상태입니다.`,
+              `심야 마감 집중 보호(${lateNightPolicy.formattedLocalTime}) · 3주 예측 코칭·외주 제안·휴식 배지가 무음·접힘 상태예요.`,
               `Late-night focus guard (${lateNightPolicy.formattedLocalTime}) · Forecast coaching & break nudges are silently collapsed.`,
             )}
           </p>
@@ -199,7 +199,7 @@ export function HiatusVelocityForecastCard({
           {lateNightPolicy.isLateNightQuietWindow ? (
             <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
               <span>
-                {bt("심야 무음 모드에서 수동 열람 중입니다.", "Manually peeking during late-night quiet mode.")}
+                {bt("심야 무음 모드에서 수동 열람 중이에요.", "Manually peeking during late-night quiet mode.")}
               </span>
               <button
                 type="button"

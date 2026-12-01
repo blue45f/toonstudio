@@ -3,7 +3,7 @@ import { z } from "zod";
 const id = z.string().min(1).max(200);
 const instant = z.string().datetime();
 const text = z.string().max(12_000);
-const image = z.string().max(600_000).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u).refine(isRasterPreview, "검증된 래스터 미리보기가 아닙니다.");
+const image = z.string().max(600_000).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u).refine(isRasterPreview, "검증된 래스터 미리보기가 아니에요.");
 export const TRANSLATION_SCHEMA = z.object({ id, pageId: id, elementId: id, source: text,
   locale: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/u), text,
   approved: z.boolean(), updatedAt: instant }).strict();
@@ -48,9 +48,9 @@ export function emptyEcosystemRecord(documentId: string): EcosystemRecord {
     worldChanges: [], releasedPageIds: [], feedback: [], process: [], betaReceipts: [] });
 }
 export function parseEcosystemRecord(serialized: string, documentId: string): EcosystemRecord {
-  if (serialized.length > 5 * 1024 * 1024) throw new Error("제작 기록은 5MiB 이하로 제한됩니다.");
+  if (serialized.length > 5 * 1024 * 1024) throw new Error("제작 기록은 5MiB 이하로 제한돼요.");
   const record = ECOSYSTEM_RECORD_SCHEMA.parse(JSON.parse(serialized));
-  if (record.documentId !== documentId) throw new Error("다른 문서의 제작 기록입니다. 기존 기록을 덮어쓰지 않았습니다.");
+  if (record.documentId !== documentId) throw new Error("다른 문서의 제작 기록이에요. 기존 기록을 덮어쓰지 않았어요.");
   return record;
 }
 export function isRasterPreview(value: string): boolean {

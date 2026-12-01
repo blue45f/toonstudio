@@ -39,7 +39,7 @@ describe("Cloud Storage Adapter", () => {
 
   it("rejects connect without client ID configured", async () => {
     const adapter = new CloudStorageAdapter();
-    await expect(adapter.connect("google-drive")).rejects.toThrow("client ID가 설정되지 않았습니다");
-    await expect(adapter.connect("onedrive")).rejects.toThrow("client ID가 설정되지 않았습니다");
+    await expect(adapter.connect("google-drive")).rejects.toThrow("client ID가 설정되지 않았어요");
+    await expect(adapter.connect("onedrive")).rejects.toThrow("client ID가 설정되지 않았어요");
   });
 });

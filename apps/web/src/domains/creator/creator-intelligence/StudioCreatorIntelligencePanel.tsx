@@ -111,13 +111,13 @@ const REFERENCE_PROVIDER_META: Readonly<Record<
   pexels: {
     label: "Pexels",
     cacheLabel: "6h API cache",
-    policyKo: "Pexels와 사진가 출처를 함께 유지하며 레퍼런스 용도로 탐색합니다.",
+    policyKo: "Pexels와 사진가 출처를 함께 유지하며 레퍼런스 용도로 탐색해요.",
     policyEn: "Keep both Pexels and photographer attribution with every reference.",
   },
   pixabay: {
     label: "Pixabay",
     cacheLabel: "24h API cache",
-    policyKo: "검색 결과는 임시 미리보기이며 실제 사용 전 콘텐츠 라이선스와 제3자 권리를 확인합니다.",
+    policyKo: "검색 결과는 임시 미리보기이며 실제 사용 전 콘텐츠 라이선스와 제3자 권리를 확인해요.",
     policyEn: "Search previews are temporary; verify the content license and third-party rights before use.",
   },
 };
@@ -125,7 +125,7 @@ const REFERENCE_PROVIDER_META: Readonly<Record<
 function message(error: unknown): string {
   return error instanceof Error && error.message
     ? error.message
-    : "요청을 처리하지 못했습니다.";
+    : "요청을 처리하지 못했어요.";
 }
 
 function storage(): Storage | null {
@@ -250,7 +250,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
   const requirePaidExecution = (): boolean => {
     if (paidExecutionReady) return true;
     setError(locale === "ko"
-      ? "유료 AI 실행이 비용 보호 정책으로 비활성화되어 있습니다. 운영자가 분산 한도와 예산을 활성화해야 합니다."
+      ? "유료 AI 실행이 비용 보호 정책으로 비활성화되어 있어요. 운영자가 분산 한도와 예산을 활성화해야 해요."
       : "Paid AI execution is disabled by cost protection. The operator must enable distributed limits and budgets.");
     return false;
   };
@@ -261,7 +261,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
     setProjectStore((current) => {
       const next = patchStudioCreatorIntelligenceStore(current, patch);
       if (!saveStudioCreatorIntelligenceStore(storage(), next)) {
-        setError(locale === "ko" ? "프로젝트 브라우저 저장소에 기록하지 못했습니다." : "Could not save to project browser storage.");
+        setError(locale === "ko" ? "이 브라우저의 프로젝트 저장소에 기록하지 못했어요. 저장 공간을 확인하고 다시 시도해 주세요." : "Could not save to project browser storage.");
       }
       return next;
     });
@@ -401,7 +401,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
       return;
     }
     const reader = new FileReader();
-    reader.onerror = () => setError(locale === "ko" ? "이미지를 읽지 못했습니다." : "Could not read the image.");
+    reader.onerror = () => setError(locale === "ko" ? "이미지를 읽지 못했어요. 다른 이미지 파일을 선택해 주세요." : "Could not read the image.");
     reader.onload = () => {
       const dataUrl = typeof reader.result === "string" ? reader.result : "";
       void run(
@@ -437,7 +437,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
             </h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {locale === "ko"
-                ? "기존 로컬 제작 엔진은 그대로 재사용하고, 외부 API가 필요한 기능만 권리·비용 게이트를 거쳐 선택적으로 연결합니다. 외부 키는 브라우저 저장소에 남기지 않습니다."
+                ? "기존 로컬 제작 엔진은 그대로 재사용하고, 외부 API가 필요한 기능만 권리·비용 게이트를 거쳐 선택적으로 연결해요. 외부 키는 브라우저 저장소에 남기지 않아요."
                 : "Existing local production engines stay authoritative. External APIs are optional, rights/cost-gated providers, and their keys are never stored in browser project data."}
             </p>
           </div>
@@ -459,10 +459,10 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           role="status"
         >
           <strong className="block text-fg">
-            {locale === "ko" ? "유료 AI 실행은 현재 비활성입니다." : "Paid AI execution is currently disabled."}
+            {locale === "ko" ? "유료 AI 실행은 현재 비활성이에요." : "Paid AI execution is currently disabled."}
           </strong>
           {locale === "ko"
-            ? "무료 레퍼런스 검색은 계속 사용할 수 있습니다. 번역·효과음 생성·Meshy·외부 SafeSearch는 분산 한도와 일일 비용 예산이 활성화될 때만 열립니다."
+            ? "무료 레퍼런스 검색은 계속 쓸 수 있어요. 번역, 효과음 생성, Meshy, 외부 SafeSearch는 분산 한도와 하루 비용 예산을 켠 뒤에만 열려요."
             : "Free reference search remains available. Translation, sound generation, Meshy, and external SafeSearch unlock only after distributed limits and daily cost budgets are enabled."}
         </div>
       ) : null}
@@ -473,10 +473,10 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           role="status"
         >
           <strong className="block text-fg">
-            {locale === "ko" ? "Meshy 결과 저장소 연결이 필요합니다." : "Meshy result storage is required."}
+            {locale === "ko" ? "Meshy 결과 저장소 연결이 필요해요." : "Meshy result storage is required."}
           </strong>
           {locale === "ko"
-            ? "공급자 임시 URL이 만료되어 작품이 깨지는 것을 막기 위해 내부 비공개 객체 저장소가 준비될 때까지 새 Meshy 작업을 차단합니다."
+            ? "공급자 임시 URL이 만료되어 작품이 깨지는 것을 막기 위해 내부 비공개 객체 저장소가 준비될 때까지 새 Meshy 작업을 차단해요."
             : "New Meshy jobs remain blocked until private object storage is ready, preventing provider URLs from expiring inside projects."}
         </div>
       ) : null}
@@ -492,7 +492,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
       </div>
 
       <div className={CARD}>
-        <ToolHeader icon={ShieldCheck} title={locale === "ko" ? "외부 Provider 상태" : "External provider status"} detail={locale === "ko" ? "유료·상업 라이선스·개인정보 전송이 가능한 기능은 명시적으로 활성화된 경우에만 호출합니다." : "Paid, commercially gated, or externally processed capabilities only call providers after explicit operator enablement."} />
+        <ToolHeader icon={ShieldCheck} title={locale === "ko" ? "외부 Provider 상태" : "External provider status"} detail={locale === "ko" ? "유료·상업 라이선스·개인정보 전송이 가능한 기능은 명시적으로 활성화된 경우에만 호출해요." : "Paid, commercially gated, or externally processed capabilities only call providers after explicit operator enablement."} />
         <div className="mt-4 flex flex-wrap gap-2">
           {providerStatus ? (
             <>
@@ -516,7 +516,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
             icon={Search}
             title="Reference Vault"
             detail={locale === "ko"
-              ? "무료 Openverse/Pexels/Pixabay 이미지와 Pexels/Pixabay 영상 레퍼런스를 한 보드에서 탐색하고, 출처·작가·라이선스를 프로젝트와 함께 보존합니다. 외부 원본은 자동 반입하지 않습니다."
+              ? "무료 Openverse/Pexels/Pixabay 이미지와 Pexels/Pixabay 영상 레퍼런스를 한 보드에서 탐색하고, 출처·작가·라이선스를 프로젝트와 함께 보존해요. 외부 원본은 자동 반입하지 않아요."
               : "Explore free Openverse, Pexels, and Pixabay images plus Pexels and Pixabay motion references while preserving source, creator, and license metadata. Originals are never auto-imported."}
           />
           <div
@@ -753,7 +753,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
         </section>
 
         <section id="scene-reference" className={CARD}>
-          <ToolHeader icon={CloudSun} title="Scene Reference" detail={locale === "ko" ? "운영자가 계약한 지오코딩/기상 엔드포인트가 있을 때만 장소와 과거 날씨를 장면 카드로 만듭니다." : "Build scene cards from geocoding and historical weather only when contracted endpoints are configured."} />
+          <ToolHeader icon={CloudSun} title="Scene Reference" detail={locale === "ko" ? "운영자가 계약한 지오코딩/기상 엔드포인트가 있을 때만 장소와 과거 날씨를 장면 카드로 만들어요." : "Build scene cards from geocoding and historical weather only when contracted endpoints are configured."} />
           <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_10rem_auto]">
             <input className={INPUT} value={scenePlace} onChange={(event) => setScenePlace(event.target.value)} placeholder={locale === "ko" ? "예: 서울 종로" : "e.g. Jongno, Seoul"} />
             <input className={INPUT} type="date" value={sceneDate} onChange={(event) => setSceneDate(event.target.value)} />
@@ -772,7 +772,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
 
       <div className="grid gap-5 xl:grid-cols-2">
         <section className={CARD}>
-          <ToolHeader icon={Languages} title="Localization Provider Bridge" detail={locale === "ko" ? "기존 번역 메모리·용어집·말풍선 fitting 위에 DeepL 또는 자체 LibreTranslate 엔드포인트를 선택적으로 연결합니다." : "Optionally bridge DeepL or a self-hosted LibreTranslate endpoint into the existing translation-memory and balloon-fit workflow."} />
+          <ToolHeader icon={Languages} title="Localization Provider Bridge" detail={locale === "ko" ? "기존 번역 메모리·용어집·말풍선 fitting 위에 DeepL 또는 자체 LibreTranslate 엔드포인트를 선택적으로 연결해요." : "Optionally bridge DeepL or a self-hosted LibreTranslate endpoint into the existing translation-memory and balloon-fit workflow."} />
           <div className="mt-4 grid gap-2 sm:grid-cols-[10rem_7rem_1fr]">
             <select className={INPUT} value={translationProvider} onChange={(event) => setTranslationProvider(event.target.value as CreatorIntelligenceTranslationProvider)}><option value="deepl">DeepL</option><option value="libretranslate">LibreTranslate</option></select>
             <input className={INPUT} value={translationTarget} onChange={(event) => setTranslationTarget(event.target.value.toUpperCase())} placeholder="EN" aria-label="target language" />
@@ -784,7 +784,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
         </section>
 
         <section id="anilist-reference" className={CARD}>
-          <ToolHeader icon={BookOpenCheck} title="AniList Metadata Explorer" detail={locale === "ko" ? "운영자가 상업/API 조건을 확인해 활성화한 경우에만 작품 메타데이터를 레퍼런스로 탐색합니다. 이미지 재사용 권한으로 간주하지 않습니다." : "Explore work metadata only after the operator confirms API/commercial terms. Results never imply artwork reuse permission."} />
+          <ToolHeader icon={BookOpenCheck} title="AniList Metadata Explorer" detail={locale === "ko" ? "운영자가 상업/API 조건을 확인해 활성화한 경우에만 작품 메타데이터를 레퍼런스로 탐색해요. 이미지 재사용 권한으로 간주하지 않아요." : "Explore work metadata only after the operator confirms API/commercial terms. Results never imply artwork reuse permission."} />
           <div className="mt-4 grid gap-2 sm:grid-cols-[8rem_1fr_auto]">
             <select className={INPUT} value={aniType} onChange={(event) => setAniType(event.target.value as "MANGA" | "ANIME")}><option value="MANGA">Manga</option><option value="ANIME">Anime</option></select>
             <input className={INPUT} value={aniQuery} onChange={(event) => setAniQuery(event.target.value)} placeholder={locale === "ko" ? "작품명 탐색" : "Search title"} />
@@ -808,7 +808,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
 
       <div className="grid gap-5 xl:grid-cols-2">
         <section id="sound-fx" className={CARD}>
-          <ToolHeader icon={AudioLines} title="Sound FX Lab" detail={locale === "ko" ? "Freesound는 항목별 라이선스를 보존해 검색하고, ElevenLabs는 운영자가 유료 생성을 명시 활성화한 경우에만 효과음을 만듭니다." : "Freesound keeps per-item license metadata; ElevenLabs generation only runs after explicit paid-provider enablement."} />
+          <ToolHeader icon={AudioLines} title="Sound FX Lab" detail={locale === "ko" ? "Freesound는 항목별 라이선스를 보존해 검색하고, ElevenLabs는 운영자가 유료 생성을 명시 활성화한 경우에만 효과음을 만들어요." : "Freesound keeps per-item license metadata; ElevenLabs generation only runs after explicit paid-provider enablement."} />
           <div className="mt-4 flex gap-2"><input className={INPUT} value={soundQuery} onChange={(event) => setSoundQuery(event.target.value)} placeholder={locale === "ko" ? "예: metal door slam" : "e.g. metal door slam"} /><button type="button" className={PRIMARY} disabled={busy === "sound-search" || soundQuery.trim().length < 2} onClick={searchSounds}>{busy === "sound-search" ? <Loader2 className="size-4 animate-spin" /> : <Search size={15} />} {locale === "ko" ? "검색" : "Search"}</button></div>
           <div className="mt-3 space-y-2">            {soundResults.slice(0, 6).map((item) => {
               const saved = projectStore.sounds.some((candidate) => candidate.id === item.id);
@@ -827,7 +827,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           </div>
         </section>        <section className={`${CARD} space-y-5`}>
           <div>
-            <ToolHeader icon={Box} title="2D → 3D Provider Bridge" detail={locale === "ko" ? "로컬 이미지는 기존 기기 내 Lift3D가 기본입니다. 공개 HTTPS 레퍼런스만 명시적으로 Meshy 작업으로 보낼 수 있습니다." : "Local images default to on-device Lift3D. Only an explicit public HTTPS reference can be sent to Meshy."} />
+            <ToolHeader icon={Box} title="2D → 3D Provider Bridge" detail={locale === "ko" ? "로컬 이미지는 기존 기기 내 Lift3D가 기본이에요. 공개 HTTPS 레퍼런스만 명시적으로 Meshy 작업으로 보낼 수 있어요." : "Local images default to on-device Lift3D. Only an explicit public HTTPS reference can be sent to Meshy."} />
             <div className="mt-4 flex gap-2"><input className={INPUT} value={meshImageUrl} onChange={(event) => setMeshImageUrl(event.target.value)} placeholder="https://…" /><button type="button" className={PRIMARY} disabled={paidExecutionChecking || !paidExecutionReady || !meshArtifactStorageReady || busy === "mesh-create" || !meshImageUrl.startsWith("https://")} onClick={createMesh}>{busy === "mesh-create" ? <Loader2 className="size-4 animate-spin" /> : <Box size={15} />} Meshy</button></div>
             <Link className={`${BUTTON} mt-2`} to="/studio/lift3d">{locale === "ko" ? "기기 내 Lift3D 열기" : "Open on-device Lift3D"}</Link>
             {meshJob?.jobId ? (
@@ -839,7 +839,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           </div>
 
           <div className="border-t border-line pt-5">
-            <ToolHeader icon={ShieldCheck} title="Optional SafeSearch" detail={locale === "ko" ? "기본 Publish Preflight는 로컬 검사입니다. 사용자가 파일을 선택한 경우에만 2MB 이하 이미지를 외부 SafeSearch로 보내며 결과는 차단이 아니라 사람 검토 플래그입니다." : "Publish Preflight stays local by default. Only a user-selected image up to 2MB is sent to optional SafeSearch, and results are human-review flags rather than automatic blocks."} />
+            <ToolHeader icon={ShieldCheck} title="Optional SafeSearch" detail={locale === "ko" ? "기본 Publish Preflight는 로컬 검사예요. 사용자가 파일을 선택한 경우에만 2MB 이하 이미지를 외부 SafeSearch로 보내며 결과는 차단이 아니라 사람 검토 플래그예요." : "Publish Preflight stays local by default. Only a user-selected image up to 2MB is sent to optional SafeSearch, and results are human-review flags rather than automatic blocks."} />
             <input className={`${INPUT} mt-4`} type="file" accept="image/png,image/jpeg,image/webp" disabled={paidExecutionChecking || !paidExecutionReady || busy === "safe-search"} onChange={(event) => runSafeSearch(event.target.files?.[0] ?? null)} />
             {busy === "safe-search" ? <p className="mt-2 inline-flex items-center gap-2 text-sm text-fg-3"><Loader2 className="size-4 animate-spin" /> checking…</p> : null}
             {safeSearchResult?.status === "ready" && safeSearchResult.values ? <div className="mt-3 rounded-2xl border border-line bg-canvas p-3 text-sm"><p className="font-bold text-fg">{safeSearchResult.reviewRequired ? (locale === "ko" ? "사람 검토 권장" : "Human review recommended") : (locale === "ko" ? "외부 플래그 없음" : "No external review flag")}</p><p className="mt-1 text-fg-3">adult {safeSearchResult.values.adult} · violence {safeSearchResult.values.violence} · racy {safeSearchResult.values.racy}</p></div> : null}

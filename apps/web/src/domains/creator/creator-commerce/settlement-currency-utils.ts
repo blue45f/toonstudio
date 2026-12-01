@@ -195,14 +195,14 @@ export interface RoyaltySettlementLedger {
 
 export function assertNonNegativeSafeInteger(value: number, fieldName: string): number {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new Error(`${fieldName} 값은 0 이상의 안전한 정수여야 합니다: ${String(value)}`);
+    throw new Error(`${fieldName} 값은 0 이상의 안전한 정수여야 해요: ${String(value)}`);
   }
   return value;
 }
 
 export function assertBpsRange(value: number, fieldName: string): number {
   if (!Number.isFinite(value) || value < 0 || value > 10_000) {
-    throw new Error(`${fieldName} 값은 0~10000 bps 범위여야 합니다: ${String(value)}`);
+    throw new Error(`${fieldName} 값은 0~10000 bps 범위여야 해요: ${String(value)}`);
   }
   return Math.round(value);
 }
@@ -213,7 +213,7 @@ export function roundHalfUp(value: number): number {
 
 export function toMinorUnits(majorAmount: number, currency: SettlementCurrency): number {
   if (!Number.isFinite(majorAmount) || majorAmount < 0) {
-    throw new Error(`금액이 유효하지 않습니다: ${String(majorAmount)}`);
+    throw new Error(`금액이 유효하지 않아요: ${String(majorAmount)}`);
   }
   const factor = CURRENCY_SPECS[currency].minorUnitFactor;
   return roundHalfUp(majorAmount * factor);
@@ -248,7 +248,7 @@ export function resolveFxTable(
   for (const currency of SUPPORTED_SETTLEMENT_CURRENCIES) {
     const rate = merged[currency];
     if (!Number.isFinite(rate) || rate <= 0) {
-      throw new Error(`${currency} 환율은 0보다 커야 합니다.`);
+      throw new Error(`${currency} 환율은 0보다 커야 해요.`);
     }
   }
   return Object.freeze(merged);

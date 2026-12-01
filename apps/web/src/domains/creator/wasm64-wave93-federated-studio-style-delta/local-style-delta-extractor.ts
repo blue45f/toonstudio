@@ -173,14 +173,14 @@ export function tupleToVector(values: readonly number[]): StyleAdapterVector {
   if (values.length !== STYLE_ADAPTER_DIMENSION) {
     throw new FederatedPrivacyError(
       "INVALID_STYLE_VECTOR",
-      `화풍 벡터는 정확히 ${STYLE_ADAPTER_DIMENSION}차원이어야 합니다 (입력: ${values.length}).`,
+      `화풍 벡터는 정확히 ${STYLE_ADAPTER_DIMENSION}차원이어야 해요 (입력: ${values.length}).`,
     );
   }
   for (let i = 0; i < values.length; i += 1) {
     if (!Number.isFinite(values[i])) {
       throw new FederatedPrivacyError(
         "INVALID_STYLE_VECTOR",
-        `화풍 벡터 축(${STYLE_ADAPTER_AXES[i]})에 유한하지 않은 값이 포함되었습니다.`,
+        `화풍 벡터 축(${STYLE_ADAPTER_AXES[i]})에 유한하지 않은 값이 포함됐어요.`,
       );
     }
   }
@@ -212,7 +212,7 @@ export function assertFiniteStyleVector(vector: StyleAdapterVector, label: strin
     if (typeof value !== "number" || !Number.isFinite(value)) {
       throw new FederatedPrivacyError(
         "INVALID_STYLE_VECTOR",
-        `${label}의 축(${axis}) 값이 유효한 유한 실수가 아닙니다.`,
+        `${label}의 축(${axis}) 값이 유효한 유한 실수가 아니에요.`,
       );
     }
   }
@@ -236,7 +236,7 @@ export function addStyleVectors(a: StyleAdapterVector, b: StyleAdapterVector): S
 
 export function scaleStyleVector(vector: StyleAdapterVector, scalar: number): StyleAdapterVector {
   if (!Number.isFinite(scalar)) {
-    throw new FederatedPrivacyError("INVALID_STYLE_VECTOR", "벡터 스케일 계수는 유한 실수여야 합니다.");
+    throw new FederatedPrivacyError("INVALID_STYLE_VECTOR", "벡터 스케일 계수는 유한 실수여야 해요.");
   }
   return tupleToVector(STYLE_ADAPTER_AXES.map((axis) => vector[axis] * scalar));
 }
@@ -256,7 +256,7 @@ export function clipStyleDeltaByL2Norm(
 ): ClipStyleDeltaResult {
   assertFiniteStyleVector(delta, "delta");
   if (!Number.isFinite(maxL2Norm) || maxL2Norm <= 0) {
-    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxL2Norm은 0보다 커야 합니다 (입력: ${maxL2Norm}).`);
+    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxL2Norm은 0보다 커야 해요 (입력: ${maxL2Norm}).`);
   }
   const rawL2Norm = computeL2Norm(delta);
   if (rawL2Norm <= maxL2Norm) {
@@ -282,7 +282,7 @@ export function clipStyleDeltaByL2Norm(
 
 export function createMulberry32(seed: number): () => number {
   if (!Number.isFinite(seed)) {
-    throw new FederatedPrivacyError("INVALID_DP_CONFIG", "결정론적 PRNG 시드는 유한 숫자여야 합니다.");
+    throw new FederatedPrivacyError("INVALID_DP_CONFIG", "결정론적 PRNG 시드는 유한 숫자여야 해요.");
   }
   let state = Math.trunc(seed) >>> 0;
   return () => {
@@ -302,13 +302,13 @@ export function sampleBoxMullerPair(rng: () => number): readonly [number, number
 
 export function computeGaussianDpSigma(maxL2Norm: number, epsilon: number, delta: number): number {
   if (!Number.isFinite(maxL2Norm) || maxL2Norm <= 0) {
-    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxL2Norm은 0보다 커야 합니다 (입력: ${maxL2Norm}).`);
+    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxL2Norm은 0보다 커야 해요 (입력: ${maxL2Norm}).`);
   }
   if (!Number.isFinite(epsilon) || epsilon <= 0) {
-    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `epsilon은 0보다 커야 합니다 (입력: ${epsilon}).`);
+    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `epsilon은 0보다 커야 해요 (입력: ${epsilon}).`);
   }
   if (!Number.isFinite(delta) || delta <= 0 || delta >= 1) {
-    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `delta는 (0, 1) 구간이어야 합니다 (입력: ${delta}).`);
+    throw new FederatedPrivacyError("INVALID_DP_CONFIG", `delta는 (0, 1) 구간이어야 해요 (입력: ${delta}).`);
   }
   return (maxL2Norm * Math.sqrt(2.0 * Math.log(1.25 / delta))) / epsilon;
 }
@@ -339,14 +339,14 @@ export class PrivacyBudgetLedger {
 
   public constructor(options: PrivacyBudgetLedgerOptions) {
     if (!options.studioId.trim() || !options.participantId.trim()) {
-      throw new FederatedPrivacyError("INVALID_DP_CONFIG", "studioId와 participantId는 비어 있을 수 없습니다.");
+      throw new FederatedPrivacyError("INVALID_DP_CONFIG", "studioId와 participantId는 비어 있을 수 없어요.");
     }
     if (!Number.isFinite(options.maxEpsilonBudget) || options.maxEpsilonBudget <= 0) {
-      throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxEpsilonBudget은 0보다 커야 합니다 (입력: ${options.maxEpsilonBudget}).`);
+      throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxEpsilonBudget은 0보다 커야 해요 (입력: ${options.maxEpsilonBudget}).`);
     }
     const maxDelta = options.maxDeltaBudget ?? 1e-3;
     if (!Number.isFinite(maxDelta) || maxDelta <= 0 || maxDelta >= 1) {
-      throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxDeltaBudget은 (0, 1) 구간이어야 합니다 (입력: ${maxDelta}).`);
+      throw new FederatedPrivacyError("INVALID_DP_CONFIG", `maxDeltaBudget은 (0, 1) 구간이어야 해요 (입력: ${maxDelta}).`);
     }
     this.studioId = options.studioId.trim();
     this.participantId = options.participantId.trim();
@@ -372,20 +372,20 @@ export class PrivacyBudgetLedger {
 
   public chargeRound(charge: PrivacyBudgetCharge): PrivacyBudgetSnapshot {
     if (!Number.isFinite(charge.epsilon) || charge.epsilon <= 0 || !Number.isFinite(charge.delta) || charge.delta <= 0 || charge.delta >= 1) {
-      throw new FederatedPrivacyError("INVALID_DP_CONFIG", "라운드 DP 예산 차감값이 유효하지 않습니다.");
+      throw new FederatedPrivacyError("INVALID_DP_CONFIG", "라운드 DP 예산 차감값이 유효하지 않아요.");
     }
     const projectedEpsilon = this.epsilonSpentValue + charge.epsilon;
     if (projectedEpsilon > this.maxEpsilonBudget + 1e-12) {
       throw new FederatedPrivacyError(
         "PRIVACY_BUDGET_EXCEEDED",
-        `프라이버시 ε 예산 초과로 송출을 차단했습니다 (누적 ${projectedEpsilon.toFixed(4)} > 상한 ${this.maxEpsilonBudget.toFixed(4)}).`,
+        `프라이버시 ε 예산 초과로 송출을 차단했어요 (누적 ${projectedEpsilon.toFixed(4)} > 상한 ${this.maxEpsilonBudget.toFixed(4)}).`,
       );
     }
     const projectedDelta = this.deltaSpentValue + charge.delta;
     if (projectedDelta > this.maxDeltaBudget + 1e-15) {
       throw new FederatedPrivacyError(
         "PRIVACY_BUDGET_EXCEEDED",
-        `프라이버시 δ 예산 초과로 송출을 차단했습니다 (누적 ${projectedDelta.toExponential(2)} > 상한 ${this.maxDeltaBudget.toExponential(2)}).`,
+        `프라이버시 δ 예산 초과로 송출을 차단했어요 (누적 ${projectedDelta.toExponential(2)} > 상한 ${this.maxDeltaBudget.toExponential(2)}).`,
       );
     }
     this.epsilonSpentValue = Math.min(this.maxEpsilonBudget, projectedEpsilon);
@@ -445,7 +445,7 @@ export function validateZeroRawArtworkPayload(payload: unknown): ZeroRawArtworkG
     violations.push({
       path: "$.rawArtworkUploaded",
       code: "RAW_ARTWORK_FLAG_VIOLATION",
-      detail: "rawArtworkUploaded 계약은 반드시 false여야 합니다.",
+      detail: "rawArtworkUploaded 계약은 반드시 false여야 해요.",
     });
   }
 
@@ -533,7 +533,7 @@ export function extractLocalStyleDelta(
 ): LocalStyleDeltaExtractionResult {
   assertFiniteStyleVector(baseAdapter, "baseAdapter");
   if (localSessionSamples.length === 0) {
-    throw new FederatedPrivacyError("EMPTY_LOCAL_SAMPLES", "최소 1개 이상의 로컬 작업 세션 표본이 필요합니다.");
+    throw new FederatedPrivacyError("EMPTY_LOCAL_SAMPLES", "최소 1개 이상의 로컬 작업 세션 표본이 필요해요.");
   }
 
   const weightedSum = new Array<number>(STYLE_ADAPTER_DIMENSION).fill(0);
@@ -543,7 +543,7 @@ export function extractLocalStyleDelta(
     assertFiniteStyleVector(sample.observedStyle, `localSessionSamples[${i}]`);
     const weight = sample.sampleWeight ?? 1;
     if (!Number.isFinite(weight) || weight <= 0) {
-      throw new FederatedPrivacyError("INVALID_STYLE_VECTOR", `표본 가중치(sampleWeight)는 0보다 커야 합니다 (인덱스 ${i}).`);
+      throw new FederatedPrivacyError("INVALID_STYLE_VECTOR", `표본 가중치(sampleWeight)는 0보다 커야 해요 (인덱스 ${i}).`);
     }
     totalWeight += weight;
     for (let axisIdx = 0; axisIdx < STYLE_ADAPTER_DIMENSION; axisIdx += 1) {

@@ -23,10 +23,10 @@ function serializeWorkerError(error: unknown): StudioColorRangeWorkerFailureMess
   if (error instanceof Error) {
     return {
       name: error.name || "Error",
-      message: error.message || "색상 범위 Worker 실행에 실패했습니다.",
+      message: error.message || "색상 범위 Worker 실행에 실패했어요.",
     };
   }
-  return { name: "Error", message: "색상 범위 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "색상 범위 Worker 실행에 실패했어요." };
 }
 
 workerScope.onmessage = (event) => {

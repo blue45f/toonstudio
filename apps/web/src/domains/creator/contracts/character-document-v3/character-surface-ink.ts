@@ -272,10 +272,10 @@ export function buildCharacterSurfaceInkRibbon(
 ): CharacterSurfaceInkRibbon {
   const evaluated = stroke.anchors.map((anchor) => {
     const triangle = triangles.get(anchor.triangleIndex);
-    if (!triangle) throw new Error(`3D 펜선 삼각형 ${anchor.triangleIndex}을 찾지 못했습니다.`);
+    if (!triangle) throw new Error(`3D 펜선 삼각형 ${anchor.triangleIndex}을 찾지 못했어요.`);
     return evaluateCharacterSurfaceInkAnchor(anchor, triangle);
   });
-  if (evaluated.length < 2) throw new Error("3D 펜선에는 두 개 이상의 표면 점이 필요합니다.");
+  if (evaluated.length < 2) throw new Error("3D 펜선에는 두 개 이상의 표면 점이 필요해요.");
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -392,7 +392,7 @@ export function validateCharacterSurfaceInkDocument(
   if (document.version !== 1
     || !Array.isArray(document.layers)
     || document.layers.length > CHARACTER_SURFACE_INK_MAX_LAYERS) {
-    throw new Error("3D 펜선 문서 버전을 읽을 수 없습니다.");
+    throw new Error("3D 펜선 문서 버전을 읽을 수 없어요.");
   }
   let strokeCount = 0;
   let anchorCount = 0;
@@ -403,11 +403,11 @@ export function validateCharacterSurfaceInkDocument(
       || !unitValue(layer.opacity)
       || (layer.blendMode !== "normal" && layer.blendMode !== "multiply")
       || !Array.isArray(layer.strokes)) {
-      throw new Error("3D 펜선 레이어가 올바르지 않습니다.");
+      throw new Error("3D 펜선 레이어가 올바르지 않아요.");
     }
     strokeCount += layer.strokes.length;
     if (strokeCount > CHARACTER_SURFACE_INK_MAX_STROKES) {
-      throw new Error("3D 펜선 데이터가 안전 한도를 넘었습니다.");
+      throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
     }
     const strokes = layer.strokes.map((stroke: CharacterSurfaceInkStroke) => {
       if (typeof stroke.strokeId !== "string" || stroke.strokeId.trim().length === 0
@@ -417,11 +417,11 @@ export function validateCharacterSurfaceInkDocument(
         || !["valid", "needs-reprojection", "orphaned"].includes(stroke.status)
         || !Array.isArray(stroke.anchors)
         || stroke.anchors.length < 2) {
-        throw new Error("3D 펜선 획이 올바르지 않습니다.");
+        throw new Error("3D 펜선 획이 올바르지 않아요.");
       }
       anchorCount += stroke.anchors.length;
       if (anchorCount > CHARACTER_SURFACE_INK_MAX_ANCHORS) {
-        throw new Error("3D 펜선 데이터가 안전 한도를 넘었습니다.");
+        throw new Error("3D 펜선 데이터가 안전 한도를 넘었어요.");
       }
       const anchors = stroke.anchors.map((anchor: CharacterSurfaceInkAnchor) => {
         if (anchor.meshAssetId !== stroke.meshAssetId
@@ -437,7 +437,7 @@ export function validateCharacterSurfaceInkDocument(
           || !anchor.skinIndices.every((index: number) => Number.isSafeInteger(index) && index >= 0 && index <= 65_535)
           || !finiteTuple(anchor.skinWeights, 4)
           || !anchor.skinWeights.every(unitValue)) {
-          throw new Error("3D 펜선 표면점이 올바르지 않습니다.");
+          throw new Error("3D 펜선 표면점이 올바르지 않아요.");
         }
         return Object.freeze({
           ...anchor,

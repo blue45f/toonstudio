@@ -361,13 +361,13 @@ export function summarizeAtmosphericWeatherKo(
         : "수직 중심";
 
   const bulletsKo: string[] = [
-    `대기 원근 안개: Beer-Lambert 감쇠 계수 ${formatSafeDecimal(field.extinctionBeta, 3)} 기준으로 20m 원경 투과율은 ${farTransPercent.toFixed(1)}%, 안개 혼합 비율은 ${farFogBlendPercent.toFixed(1)}%로 거리에 맞춰 고르게 짙어졌습니다.`,
-    `3-심도 시차 비례: 평균 입자 크기는 근경 ${formatSafeDecimal(fg.meanRadiusPx, 2)}px → 중경 ${formatSafeDecimal(mid.meanRadiusPx, 2)}px → 원경 ${formatSafeDecimal(bg.meanRadiusPx, 2)}px 순으로 줄었고, 이동 속도는 근경 ${formatSafeDecimal(fg.meanSpeedPxPerSec, 1)}px/s에서 원경 ${formatSafeDecimal(bg.meanSpeedPxPerSec, 1)}px/s로 완만해졌습니다.`,
-    `초점면 보케 선명도: 주인공 초점 거리(${formatSafeDecimal(field.focalDepthMeters, 1)}m)가 놓인 중경 평균 블러 ${formatSafeDecimal(mid.meanBokehBlurPx, 2)}px가 근경(${formatSafeDecimal(fg.meanBokehBlurPx, 2)}px)·원경(${formatSafeDecimal(bg.meanBokehBlurPx, 2)}px)보다 또렷합니다.`,
-    `얼굴·말풍선 보호: 보호 영역 ${field.faceKeepOutBoxes.length + field.balloonKeepOutBoxes.length}곳과 겹친 입자 가운데 ${field.relocatedCount}개를 외곽으로 우회하고 ${field.culledCount}개를 덜어내 최종 침범 ${field.heroFaceAndBalloonOcclusionCount}건을 유지했습니다.`,
+    `대기 원근 안개: Beer-Lambert 감쇠 계수 ${formatSafeDecimal(field.extinctionBeta, 3)} 기준으로 20m 원경 투과율은 ${farTransPercent.toFixed(1)}%, 안개 혼합 비율은 ${farFogBlendPercent.toFixed(1)}%로 거리에 맞춰 고르게 짙어졌어요.`,
+    `3-심도 시차 비례: 평균 입자 크기는 근경 ${formatSafeDecimal(fg.meanRadiusPx, 2)}px → 중경 ${formatSafeDecimal(mid.meanRadiusPx, 2)}px → 원경 ${formatSafeDecimal(bg.meanRadiusPx, 2)}px 순으로 줄었고, 이동 속도는 근경 ${formatSafeDecimal(fg.meanSpeedPxPerSec, 1)}px/s에서 원경 ${formatSafeDecimal(bg.meanSpeedPxPerSec, 1)}px/s로 완만해졌어요.`,
+    `초점면 보케 선명도: 주인공 초점 거리(${formatSafeDecimal(field.focalDepthMeters, 1)}m)가 놓인 중경 평균 블러 ${formatSafeDecimal(mid.meanBokehBlurPx, 2)}px가 근경(${formatSafeDecimal(fg.meanBokehBlurPx, 2)}px)·원경(${formatSafeDecimal(bg.meanBokehBlurPx, 2)}px)보다 또렷해요.`,
+    `얼굴·말풍선 보호: 보호 영역 ${field.faceKeepOutBoxes.length + field.balloonKeepOutBoxes.length}곳과 겹친 입자 가운데 ${field.relocatedCount}개를 외곽으로 우회하고 ${field.culledCount}개를 덜어내 최종 침범 ${field.heroFaceAndBalloonOcclusionCount}건을 유지했어요.`,
     field.prefersReducedMotion
-      ? `모션 안전성: 동작 줄이기 모드가 켜져 애니메이션 플리커를 0Hz, 흔들림을 0px로 고정하고 바람(${windDirLabel}) 기울기만 정적 일러스트 구도로 남겼습니다.`
-      : `기류 연출: ${windDirLabel} 바람(${formatSafeDecimal(field.effectiveWindX, 0)}px/s)과 지문 ${field.weatherFieldSha256Hex.slice(0, 12)} 기준으로 활성 입자 ${field.particles.length}개를 결정론적으로 배치했습니다.`,
+      ? `모션 안전성: 동작 줄이기 모드가 켜져 애니메이션 플리커를 0Hz, 흔들림을 0px로 고정하고 바람(${windDirLabel}) 기울기만 정적 일러스트 구도로 남겼어요.`
+      : `기류 연출: ${windDirLabel} 바람(${formatSafeDecimal(field.effectiveWindX, 0)}px/s)과 지문 ${field.weatherFieldSha256Hex.slice(0, 12)} 기준으로 활성 입자 ${field.particles.length}개를 결정론적으로 배치했어요.`,
   ];
 
   const reportTextKo = [headlineKo, ...bulletsKo.map((line) => `- ${line}`)].join("\n");

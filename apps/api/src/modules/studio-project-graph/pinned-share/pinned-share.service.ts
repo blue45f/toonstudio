@@ -18,7 +18,7 @@ export class PinnedReviewShareService {
     try { return await operation(); } catch (error) {
       if (error instanceof HttpException) throw error;
       const code = error instanceof PinnedShareError ? error.code : "unavailable";
-      const body = { code: `studio_pinned_share_${code}`, message: "고정 공유본의 현재 권한·기한·원본을 확인할 수 없습니다." };
+      const body = { code: `studio_pinned_share_${code}`, message: "고정 공유본의 현재 권한·기한·원본을 확인할 수 없어요." };
       if (code === "forbidden") throw new ForbiddenException(body);
       if (code === "not-found") throw new NotFoundException(body);
       if (code === "expired" || code === "revoked") throw new GoneException(body);

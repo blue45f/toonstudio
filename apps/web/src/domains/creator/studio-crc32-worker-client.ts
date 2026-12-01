@@ -91,9 +91,9 @@ export function createStudioCrc32ModuleWorker(): StudioCrc32WorkerLike | null {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("CRC32 계산을 취소했습니다.", "AbortError");
+    return new DOMException("CRC32 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("CRC32 계산을 취소했습니다.");
+  const error = new Error("CRC32 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -104,11 +104,11 @@ function throwIfAborted(signal: AbortSignal | undefined): void {
 
 function assertCrc32Input(data: Uint8Array): void {
   if (!(data instanceof Uint8Array)) {
-    throw new TypeError("CRC32 Worker 입력은 Uint8Array여야 합니다.");
+    throw new TypeError("CRC32 Worker 입력은 Uint8Array여야 해요.");
   }
   if (data.byteLength > STUDIO_CRC32_WORKER_MAX_BYTES) {
     throw new RangeError(
-      `CRC32 Worker는 최대 ${STUDIO_CRC32_WORKER_MAX_BYTES.toLocaleString("en-US")}바이트까지 처리합니다.`,
+      `CRC32 Worker는 최대 ${STUDIO_CRC32_WORKER_MAX_BYTES.toLocaleString("en-US")}바이트까지 처리할 수 있어요.`,
     );
   }
 }
@@ -124,11 +124,11 @@ function cloneSafeData(data: Uint8Array): Uint8Array {
 function directUnavailableError(byteLength: number): Error {
   return new Error(
     `${byteLength.toLocaleString("en-US")}바이트 CRC32 입력은 선택한 direct 실행 모드의 `
-      + "메인 스레드 안전 상한을 초과했습니다.",
+      + "메인 스레드 안전 상한을 넘었어요.",
   );
 }
 
-function workerUnavailableError(message = "CRC32 계산 Worker를 사용할 수 없습니다."): Error {
+function workerUnavailableError(message = "CRC32 계산 Worker를 쓸 수 없어요."): Error {
   const error = new Error(message);
   error.name = "StudioCrc32WorkerError";
   return error;
@@ -216,7 +216,7 @@ export function createStudioCrc32WorkerSession(
     && options.executionMode !== "direct-bounded"
     && options.executionMode !== "direct-headless"
   ) {
-    throw new TypeError("CRC32 실행 모드가 올바르지 않습니다.");
+    throw new TypeError("CRC32 실행 모드가 올바르지 않아요.");
   }
   if (options.executionMode !== "worker") {
     const directMaxBytes = options.executionMode === "direct-headless"
@@ -233,7 +233,7 @@ export function createStudioCrc32WorkerSession(
             options.executionMode === "direct-headless"
             && typeof globalThis.document !== "undefined"
           ) {
-            throw new Error("direct-headless CRC32는 DOM이 없는 실행 환경에서만 사용할 수 있습니다.");
+            throw new Error("direct-headless CRC32는 DOM이 없는 실행 환경에서만 쓸 수 있어요.");
           }
           if (
             options.executionMode === "direct-bounded"
@@ -313,7 +313,7 @@ export function createStudioCrc32WorkerSession(
       task.posted = true;
       runTimer = setTimeout(() => {
         if (active !== task) return;
-        rejectAndReset(task, new Error("CRC32 Worker 계산 시간이 초과되었습니다."));
+        rejectAndReset(task, new Error("CRC32 Worker 계산 시간이 초과됐어요."));
       }, STUDIO_CRC32_WORKER_RUN_TIMEOUT_MS);
     } catch (error) {
       rejectAndReset(task, error);
@@ -330,7 +330,7 @@ export function createStudioCrc32WorkerSession(
         || response.version !== STUDIO_CRC32_WORKER_PROTOCOL_VERSION
       ) {
         const task = active;
-        if (task) rejectAndReset(task, new Error("CRC32 Worker가 알 수 없는 응답을 반환했습니다."));
+        if (task) rejectAndReset(task, new Error("CRC32 Worker가 알 수 없는 응답을 보냈어요."));
         else closeWorker();
         return;
       }
@@ -344,7 +344,7 @@ export function createStudioCrc32WorkerSession(
       const task = active;
       if (!task || response.requestId !== task.requestId) return;
       if (!task.posted) {
-        rejectAndReset(task, new Error("CRC32 Worker가 준비 전에 결과를 반환했습니다."));
+        rejectAndReset(task, new Error("CRC32 Worker가 준비되기 전에 결과를 보냈어요."));
         return;
       }
       if (response.type === "studio-crc32/failure") {
@@ -352,7 +352,7 @@ export function createStudioCrc32WorkerSession(
         return;
       }
       if (!validWorkerResult(response, task.byteLength)) {
-        rejectAndReset(task, new Error("CRC32 Worker 결과 버퍼가 요청과 일치하지 않습니다."));
+        rejectAndReset(task, new Error("CRC32 Worker 결과 버퍼가 요청과 맞지 않아요."));
         return;
       }
       settle(task, () => task.resolve({
@@ -366,7 +366,7 @@ export function createStudioCrc32WorkerSession(
       const task = active;
       const error = event.error instanceof Error
         ? event.error
-        : new Error(event.message || "CRC32 Worker 실행 중 오류가 발생했습니다.");
+        : new Error(event.message || "CRC32 Worker를 실행하다가 오류가 났어요.");
       if (!task) {
         closeWorker();
         return;
@@ -376,7 +376,7 @@ export function createStudioCrc32WorkerSession(
     readyTimer = setTimeout(() => {
       const task = active;
       if (!task || ready) return;
-      rejectAndReset(task, workerUnavailableError("CRC32 Worker 준비 시간이 초과되었습니다."));
+      rejectAndReset(task, workerUnavailableError("CRC32 Worker 준비 시간이 초과됐어요."));
     }, STUDIO_CRC32_WORKER_READY_TIMEOUT_MS);
   };
   const ensureWorker = () => {
@@ -398,7 +398,7 @@ export function createStudioCrc32WorkerSession(
       }
       attachWorker(nextWorker);
     } catch {
-      rejectAndReset(task, workerUnavailableError("CRC32 Worker를 생성하지 못했습니다."));
+      rejectAndReset(task, workerUnavailableError("CRC32 Worker를 만들지 못했어요."));
     }
   };
 

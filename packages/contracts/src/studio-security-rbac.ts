@@ -267,7 +267,7 @@ export function evaluateSecurityPermission(
       roleId: assignment.roleId,
       permission,
       enforceWatermark: true,
-      reasonKo: `허용된 보안 IP 목록에 없는 접속(${clientIp})이 차단되었습니다.`,
+      reasonKo: `허용된 보안 IP 목록에 없는 접속(${clientIp})이 차단됐어요.`,
     };
   }
 
@@ -279,8 +279,8 @@ export function evaluateSecurityPermission(
     permission,
     enforceWatermark: role.enforceWatermark,
     reasonKo: allowed
-      ? `${role.labelKo} 역할의 [${SECURITY_PERMISSION_LABELS[permission]}] 권한이 승인되었습니다.`
-      : `${role.labelKo} 역할에는 [${SECURITY_PERMISSION_LABELS[permission]}] 권한이 없습니다.`,
+      ? `${role.labelKo} 역할의 [${SECURITY_PERMISSION_LABELS[permission]}] 권한이 승인됐어요.`
+      : `${role.labelKo} 역할에는 [${SECURITY_PERMISSION_LABELS[permission]}] 권한이 없어요.`,
   };
 }
 

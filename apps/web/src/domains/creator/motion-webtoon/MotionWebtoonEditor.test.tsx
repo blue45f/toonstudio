@@ -51,7 +51,7 @@ describe("MotionWebtoonEditor", () => {
     expect(episode.cuts.every((c) => c.bgm.sceneMood !== "daily")).toBe(true);
     // AI 연출 완료 안내가 보인다
     expect(
-      screen.queryByText("AI가 연출·BGM·음성을 입혔습니다. 각 항목을 확인하고 수정하세요."),
+      screen.queryByText("AI가 연출, BGM, 음성을 입혔어요. 각 항목을 확인하고 수정하세요."),
     ).toBeTruthy();
   });
 

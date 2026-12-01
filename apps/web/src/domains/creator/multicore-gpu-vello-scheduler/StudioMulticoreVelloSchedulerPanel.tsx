@@ -246,9 +246,9 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     const { plan: nextPlan } = exportMulticoreVelloPlanJson(next);
     setStatusMessage(pick(noticeKo, noticeEn));
     try {
-      Promise.resolve(onPlanChange?.(nextPlan)).catch(() => setStatusMessage(pick("로컬 계획은 계산했지만 수신자에게 전달하지 못했습니다. 설정을 다시 선택해 재시도하세요.", "Local plan calculated; delivery failed. Select the setting again to retry.")));
+      Promise.resolve(onPlanChange?.(nextPlan)).catch(() => setStatusMessage(pick("로컬 계획은 계산했지만 수신자에게 전달하지 못했어요. 설정을 다시 선택해 재시도하세요.", "Local plan calculated; delivery failed. Select the setting again to retry.")));
     } catch {
-      setStatusMessage(pick("로컬 계획은 계산했지만 수신자에게 전달하지 못했습니다. 설정을 다시 선택해 재시도하세요.", "Local plan calculated; delivery failed. Select the setting again to retry."));
+      setStatusMessage(pick("로컬 계획은 계산했지만 수신자에게 전달하지 못했어요. 설정을 다시 선택해 재시도하세요.", "Local plan calculated; delivery failed. Select the setting again to retry."));
     }
   };
 
@@ -256,7 +256,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     setCoreCount(nextCores);
     commitChange(
       { ...currentInput, hardwareConcurrency: nextCores },
-      `CPU 논리 코어를 ${nextCores}코어로 조정해 Work-Stealing 풀을 재계산했습니다.`,
+      `CPU 논리 코어를 ${nextCores}코어로 조정해 Work-Stealing 풀을 재계산했어요.`,
       `Recalculated work-stealing worker pool for ${nextCores} logical CPU cores.`,
     );
   };
@@ -265,7 +265,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     setPressureState(nextPressure);
     commitChange(
       { ...currentInput, pressureState: nextPressure },
-      `Compute Pressure 열 상태를 ${nextPressure} 단계로 전환했습니다.`,
+      `Compute Pressure 열 상태를 ${nextPressure} 단계로 전환했어요.`,
       `Switched Compute Pressure thermal state to ${nextPressure}.`,
     );
   };
@@ -276,8 +276,8 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     commitChange(
       { ...currentInput, coopCoepIsolated: nextSab },
       nextSab
-        ? "COOP/COEP 격리 지원을 가정해 SAB 큐 계획을 계산했습니다. 실제 헤더·워커는 변경하지 않습니다."
-        : "COOP/COEP 미지원 가정으로 MessageChannel Transferable 링 계획을 계산했습니다.",
+        ? "COOP/COEP 격리 지원을 가정해 SAB 큐 계획을 계산했어요. 실제 헤더·워커는 변경하지 않아요."
+        : "COOP/COEP 미지원 가정으로 MessageChannel Transferable 링 계획을 계산했어요.",
       nextSab
         ? "Assumed COOP/COEP isolation for the SAB queue plan. No headers or workers changed."
         : "Assumed no isolation for the MessageChannel Transferable queue plan.",
@@ -290,8 +290,8 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     commitChange(
       { ...currentInput, chromePreviewEnabled: nextPreview },
       nextPreview
-        ? "Chrome Preview API 지원을 가정한 계획입니다. 실제 기능은 검사하거나 활성화하지 않습니다."
-        : "Chrome Preview API 미지원 가정으로 폴백 계획을 계산했습니다.",
+        ? "Chrome Preview API 지원을 가정한 계획이에요. 실제 기능은 검사하거나 활성화하지 않아요."
+        : "Chrome Preview API 미지원 가정으로 폴백 계획을 계산했어요.",
       nextPreview
         ? "Assumed Chrome Preview support. APIs were neither tested nor enabled."
         : "Calculated fallback plans assuming no Chrome Preview support.",
@@ -302,7 +302,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     setTargetFrameRateHz(hz);
     commitChange(
       { ...currentInput, targetFrameRateHz: hz },
-      `목표 주사율을 ${hz}Hz(${hz === 120 ? "8.33" : "16.67"}ms 예산)로 변경했습니다.`,
+      `목표 주사율을 ${hz}Hz(${hz === 120 ? "8.33" : "16.67"}ms 예산)로 변경했어요.`,
       `Set target refresh rate to ${hz}Hz (${hz === 120 ? "8.33" : "16.67"}ms budget).`,
     );
   };
@@ -315,7 +315,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     setTargetFrameRateHz(120);
     commitChange(
       { hardwareConcurrency: initialCoreCount, pressureState: initialPressureState, coopCoepIsolated: true, chromePreviewEnabled: true, targetFrameRateHz: 120 },
-      "스케줄러 설정을 초기 기본값으로 복원했습니다.",
+      "스케줄러 설정을 초기 기본값으로 복원했어요.",
       "Restored scheduler parameters to default values.",
     );
   };
@@ -329,7 +329,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
     try {
       if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(manifestJson);
-      copyNotice = pick(`${plan.environment.hardwareConcurrency}코어 계획 JSON 매니페스트를 복사했습니다.`, `Copied the ${plan.environment.hardwareConcurrency}-core plan JSON manifest.`);
+      copyNotice = pick(`${plan.environment.hardwareConcurrency}코어 계획 JSON 매니페스트를 복사했어요.`, `Copied the ${plan.environment.hardwareConcurrency}-core plan JSON manifest.`);
     } catch {
       copyNotice = pick("JSON 매니페스트 복사 실패. 미리보기에서 직접 복사하거나 다시 시도하세요.", "JSON manifest copy failed. Copy from the preview or retry.");
     }
@@ -364,7 +364,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "입력한 지원 가정으로 워커 수와 수식 기반 시간을 비교합니다. 실제 Worker·GPU·NPU는 실행하지 않으며 120Hz·차단율·점유율은 실측하지 않았습니다.",
+              "입력한 지원 가정으로 워커 수와 수식 기반 시간을 비교해요. 실제 Worker, GPU, NPU는 실행하지 않으며 120Hz, 차단율, 점유율은 실측하지 않았어요.",
               "Compares worker allocations and modeled timings under selected assumptions. No Worker, GPU, or NPU execution; 120Hz, blocking, and occupancy are unmeasured.",
             )}
           </p>

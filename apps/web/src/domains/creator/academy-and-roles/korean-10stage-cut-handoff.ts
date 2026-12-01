@@ -191,7 +191,7 @@ export function evaluateCut10StageHandoff(record: CutHandoffRecord): Cut10StageH
       required: true,
       detailKo: hasValidNaming
         ? `${stage.requiredLayerPrefix}* 접두사 확인 및 미정리 레이어명 0건`
-        : `${stage.requiredLayerPrefix}* 접두사 레이어가 필요하며 임시 레이어명(레이어 1 등)은 차단됩니다.`,
+        : `${stage.requiredLayerPrefix}* 접두사 레이어가 필요하며 임시 레이어명(레이어 1 등)은 차단돼요.`,
       detailEn: hasValidNaming
         ? `Confirmed ${stage.requiredLayerPrefix}* prefix with zero untitled layers.`
         : `Requires a ${stage.requiredLayerPrefix}* layer and blocks generic names like Layer 1.`,
@@ -251,7 +251,7 @@ export function evaluateCut10StageHandoff(record: CutHandoffRecord): Cut10StageH
       required: true,
       detailKo: bomPassed
         ? "3D 배경·폰트·브러시 상업 라이선스 Rights BOM 통과 (누락 0건)"
-        : `Rights BOM 미통과 (미확인 에셋 ${sanitizedMissingBom}건) — 인계·정산 보류`,
+        : `Rights BOM 미통과 (미확인 소재 ${sanitizedMissingBom}건) — 인계·정산 보류`,
       detailEn: bomPassed
         ? "Rights BOM verified with zero missing commercial asset licenses."
         : `Rights BOM failed (${sanitizedMissingBom} missing asset(s)) — handoff and payout held.`,

@@ -78,15 +78,15 @@ export function CharacterShaperLibrary({ h, binding, assets }: {
           </button></li>;
         })}
       </ul> : !hasAuthoredMatch && <p role="status" className="character-library__empty">{query.trim()
-        ? t("studio.character.library.noResults", "일치하는 캐릭터가 없습니다.")
-        : t("studio.character.library.empty", "내 VRM 파일을 가져와 캐릭터를 추가하세요.")}</p>}
+        ? t("studio.character.library.noResults", "일치하는 캐릭터가 없어요.")
+        : t("studio.character.library.empty", "내 VRM 파일을 가져와 캐릭터를 추가하세요. 캐릭터 파일이 없다면 기본 캐릭터부터 시작해 보세요.")}</p>}
     </div>
     <footer className="character-library__footer">
       <button type="button" className="character-library__import" disabled={locked} onClick={() => fileRef.current?.click()}>
         <Plus size={17} aria-hidden />{t("studio.character.library.import", "캐릭터 가져오기")}
       </button>
       <input ref={fileRef} type="file" accept=".vrm" multiple className="sr-only" tabIndex={-1}
-        aria-label={t("studio.character.library.importFile", "라이브러리에 VRM 가져오기")}
+        aria-label={t("studio.character.library.importFile", "캐릭터 파일(VRM) 가져오기")}
         disabled={locked} onChange={(event) => {
           if (locked) return;
           binding.cancelPreview?.();

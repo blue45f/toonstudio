@@ -227,18 +227,18 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
         const messages: Record<string, readonly [string, string]> = {
           studio_review_delivery_material_rights: ["원고에 사용한 소재의 사용권과 출처 표기를 확인하고 수정본을 다시 승인해 주세요.",
             "Check the material licenses and attribution, then approve the revised manuscript."],
-          studio_review_delivery_size_limit: ["승인 이미지와 편집 원고를 합쳐 128MiB를 넘습니다. 이미지와 편집 보관 파일을 따로 전달해 주세요.",
+          studio_review_delivery_size_limit: ["승인 이미지와 편집 원고를 합쳐 128MiB를 넘어요. 이미지와 편집 보관 파일을 따로 전달해 주세요.",
             "The images and editable manuscript exceed 128 MiB. Deliver the images and project archive separately."],
-          studio_review_delivery_archive_required: ["이 원고의 3D 패스에는 PNG가 필요합니다. 편집기에서 .toonproject.zip 보관 파일로 저장해 주세요.",
+          studio_review_delivery_archive_required: ["이 원고의 3D 패스에는 PNG가 필요해요. 편집기에서 .toonproject.zip 보관 파일로 저장해 주세요.",
             "This 3D manuscript needs pass images. Save it as a .toonproject.zip archive in the editor."],
-          studio_review_delivery_editor_required: ["받는 사람의 편집 권한이 바뀌었습니다. 수신자 목록을 다시 확인해 주세요.",
+          studio_review_delivery_editor_required: ["받는 사람의 편집 권한이 바뀌었어요. 수신자 목록을 다시 확인해 주세요.",
             "The recipient's editing access changed. Refresh the recipient list."],
-          studio_review_delivery_source_changed: ["승인 후 원고가 바뀌었습니다. 변경된 컷을 검수하고 새 승인본으로 전달해 주세요.",
+          studio_review_delivery_source_changed: ["승인 후 원고가 바뀌었어요. 변경된 컷을 검수하고 새 승인본으로 전달해 주세요.",
             "The manuscript changed after approval. Review the changed cuts and deliver the newly approved version."],
         };
         const message = errorCode && messages[errorCode];
         setNotice(message ? bt(...message) : bt(
-          "결과를 확정하지 못했어요. 같은 요청으로 다시 시도하면 중복 처리하지 않습니다.",
+          "결과를 확정하지 못했어요. 같은 요청으로 다시 시도하면 중복 처리하지 않아요.",
           "The result could not be confirmed. Retrying the same request will not duplicate it.",
         ));
       }
@@ -365,7 +365,7 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
       <div>
         <h3 className="font-semibold">{bt("공식 전달", "Official delivery")}</h3>
         <p className="text-sm text-fg-2">{bt(
-          "승인된 정확한 원본 이미지·해시·운영 모드를 고정하고 팀 수신자의 다운로드와 수락을 따로 기록합니다.",
+          "승인된 정확한 원본 이미지, 해시, 운영 모드를 고정하고 팀 수신자의 다운로드와 수락을 따로 기록해요.",
           "Pin the exact approved images, checksums, and operating mode, then record recipient download and acceptance separately.",
         )}</p>
       </div>
@@ -374,15 +374,15 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
 
     {gate ? <p role="alert" className="rounded-lg border border-warn/35 bg-warn/10 p-3 text-sm">
       {gate === "offline"
-        ? bt("연결이 복구되어 현재 권한과 전달 버전을 다시 확인하기 전에는 공식 전달을 실행하지 않습니다.", "Official delivery is disabled until reconnection and fresh authority verification.")
+        ? bt("연결이 복구되어 현재 권한과 전달 버전을 다시 확인하기 전에는 공식 전달을 실행하지 않아요.", "Official delivery is disabled until reconnection and fresh authority verification.")
         : bt("로그인한 계정으로 공식 전달 권한을 다시 확인해 주세요.", "Sign in and verify official delivery access again.")}
     </p> : null}
 
     {data?.canPrepare ? <div className="grid gap-3 rounded-lg bg-panel p-3 md:grid-cols-2">
       <label className="text-sm">{bt("수신 팀원", "Team recipient")}
         <select className={`${field} mt-1`} value={recipient} disabled={Boolean(busy) || !online} onChange={(event) => { setRecipient(event.target.value); setIncludeEditableSource(false); setConfirmed(false); }}>
-          {recipient && !selectedRecipient ? <option value={recipient}>{bt("선택한 팀원의 권한이 바뀌었습니다", "Selected recipient access changed")}</option> : null}
-          {!data.recipients.length ? <option value="">{bt("전달 가능한 팀원이 없습니다", "No eligible team recipient")}</option> : null}
+          {recipient && !selectedRecipient ? <option value={recipient}>{bt("선택한 팀원의 권한이 바뀌었어요", "Selected recipient access changed")}</option> : null}
+          {!data.recipients.length ? <option value="">{bt("전달 가능한 팀원이 없어요", "No eligible team recipient")}</option> : null}
           {data.recipients.map((item) => <option key={item.userId} value={item.userId}>{item.displayName}</option>)}
         </select>
       </label>
@@ -400,7 +400,7 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
       <label className="flex min-h-11 items-start gap-2 text-sm md:col-span-2">
         <input type="checkbox" className="mt-1 size-5" checked={confirmed} disabled={Boolean(busy) || !online} onChange={(event) => setConfirmed(event.target.checked)} />
         {bt(
-          `${data.mode === "paid" ? "유료" : "무료"} 운영 모드와 위 근거를 확인했습니다. 이는 자동 법률 인증이 아닙니다.`,
+          `${data.mode === "paid" ? "유료" : "무료"} 운영 모드와 위 근거를 확인했어요. 이는 자동 법률 인증이 아니에요.`,
           `I confirmed the ${data.mode} operating mode and the statement above. This is not automatic legal certification.`,
         )}
       </label>
@@ -420,7 +420,7 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
         <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-panel p-2">{JSON.stringify(job.manifest, null, 2)}</pre>
       </details>
       {actorId === job.recipient.userId && !job.currentRecipientBinding && job.state !== "cancelled" ? <p role="alert" className="mt-2 text-sm">{bt(
-        "수신자의 현재 팀 권한이 준비 당시와 달라 다운로드·수락을 막았습니다.",
+        "수신자의 현재 팀 권한이 준비 당시와 달라 다운로드·수락을 막았어요.",
         "Recipient access changed since preparation; download and acceptance are blocked.",
       )}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -431,7 +431,7 @@ function StudioReviewDeliveryForActor({ actorId, verified }: {
       </div>
     </article>)}</div>
 
-    {data && !data.items.length ? <p className="text-sm text-fg-2">{bt("아직 공식 전달 기록이 없습니다.", "No official delivery records yet.")}</p> : null}
+    {data && !data.items.length ? <p className="text-sm text-fg-2">{bt("아직 공식 전달 기록이 없어요.", "No official delivery records yet.")}</p> : null}
     {busy ? <p role="status" className="text-sm">{bt("현재 상태를 확인 중…", "Checking current state…")}</p> : null}
     {notice ? <p role="status" className="text-sm">{notice}</p> : null}
   </section>;

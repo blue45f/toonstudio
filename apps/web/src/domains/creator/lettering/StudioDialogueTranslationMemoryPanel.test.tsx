@@ -343,8 +343,8 @@ describe("StudioDialogueTranslationMemoryPanel author workflow", () => {
     });
 
     expect(screen.getByRole("region", { name: "유사 번역 제안" })).toBeTruthy();
-    expect(screen.getByText(/유사 번역은/u)).toBeTruthy();
-    expect(screen.getByText(/자동 적용하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/비슷한 번역은/u)).toBeTruthy();
+    expect(screen.getByText(/자동으로 적용하지 않아요/u)).toBeTruthy();
     expect(onReuse).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "번역 재사용" }));

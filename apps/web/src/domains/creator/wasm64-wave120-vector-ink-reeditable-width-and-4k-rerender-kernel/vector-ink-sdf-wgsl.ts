@@ -167,9 +167,9 @@ export function validateVectorInkSdfWgsl(
   const trimmed = wgsl.trim();
   const lines = trimmed.length === 0 ? [] : trimmed.split("\n");
 
-  if (trimmed.length === 0) errors.push("WGSL 소스가 비어 있습니다.");
+  if (trimmed.length === 0) errors.push("WGSL 소스가 비어 있어요.");
   if (/\b(?:NaN|Infinity|undefined)\b/.test(wgsl)) {
-    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있습니다.");
+    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있어요.");
   }
 
   let braceDepth = 0;
@@ -180,37 +180,37 @@ export function validateVectorInkSdfWgsl(
     else if (ch === "}") {
       braceDepth -= 1;
       if (braceDepth < 0) {
-        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많습니다.");
+        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많아요.");
         break;
       }
     } else if (ch === "(") parenDepth += 1;
     else if (ch === ")") {
       parenDepth -= 1;
       if (parenDepth < 0) {
-        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많습니다.");
+        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많아요.");
         break;
       }
     }
   }
-  if (braceDepth !== 0) errors.push(`중괄호 짝이 맞지 않습니다(잔여 깊이: ${String(braceDepth)}).`);
-  if (parenDepth !== 0) errors.push(`소괄호 짝이 맞지 않습니다(잔여 깊이: ${String(parenDepth)}).`);
+  if (braceDepth !== 0) errors.push(`중괄호 짝이 맞지 않아요(잔여 깊이: ${String(braceDepth)}).`);
+  if (parenDepth !== 0) errors.push(`소괄호 짝이 맞지 않아요(잔여 깊이: ${String(parenDepth)}).`);
 
   let uniformAligned16 = true;
   if (typeof artifactOrSource !== "string") {
     if (artifactOrSource.uniformStrideBytes <= 0 || artifactOrSource.uniformStrideBytes % 16 !== 0) {
       uniformAligned16 = false;
-      errors.push(`유니폼 스트라이드(${String(artifactOrSource.uniformStrideBytes)}B)가 16바이트 배수가 아닙니다.`);
+      errors.push(`유니폼 스트라이드(${String(artifactOrSource.uniformStrideBytes)}B)가 16바이트 배수가 아니에요.`);
     }
     if (artifactOrSource.segmentStrideBytes <= 0 || artifactOrSource.segmentStrideBytes % 16 !== 0) {
       uniformAligned16 = false;
-      errors.push(`세그먼트 스트라이드(${String(artifactOrSource.segmentStrideBytes)}B)가 16바이트 배수가 아닙니다.`);
+      errors.push(`세그먼트 스트라이드(${String(artifactOrSource.segmentStrideBytes)}B)가 16바이트 배수가 아니에요.`);
     }
   }
 
   const uniformStructMatch = /struct\s+RerenderUniforms\s*\{([^}]*)\}/.exec(wgsl);
   if (!uniformStructMatch) {
     uniformAligned16 = false;
-    errors.push("필수 구조체 'struct RerenderUniforms'가 누락되었습니다.");
+    errors.push("필수 구조체 'struct RerenderUniforms'가 누락됐어요.");
   } else {
     const bodyLines = uniformStructMatch[1]
       .split("\n")
@@ -218,30 +218,30 @@ export function validateVectorInkSdfWgsl(
       .filter((line) => line.length > 0 && !line.startsWith("//"));
     if (bodyLines.length === 0) {
       uniformAligned16 = false;
-      errors.push("RerenderUniforms 구조체 필드가 비어 있습니다.");
+      errors.push("RerenderUniforms 구조체 필드가 비어 있어요.");
     }
     for (let i = 0; i < bodyLines.length; i += 1) {
       if (!/:\s*vec4<(?:f32|u32|i32)>\s*,?$/.test(bodyLines[i])) {
         uniformAligned16 = false;
-        errors.push(`RerenderUniforms 필드가 16바이트 vec4 정렬이 아닙니다: ${bodyLines[i]}`);
+        errors.push(`RerenderUniforms 필드가 16바이트 vec4 정렬이 아니에요: ${bodyLines[i]}`);
       }
     }
   }
 
   if (!/struct\s+InkCapsuleSegment\s*\{/.test(wgsl)) {
-    errors.push("필수 구조체 'struct InkCapsuleSegment'가 누락되었습니다.");
+    errors.push("필수 구조체 'struct InkCapsuleSegment'가 누락됐어요.");
   }
   if (!/@group\(0\)\s*@binding\(0\)\s*var<uniform>/.test(wgsl)) {
-    errors.push("@group(0) @binding(0) var<uniform> 선언이 누락되었습니다.");
+    errors.push("@group(0) @binding(0) var<uniform> 선언이 누락됐어요.");
   }
   if (!/@group\(0\)\s*@binding\(1\)\s*var<storage,\s*read>/.test(wgsl)) {
-    errors.push("@group(0) @binding(1) var<storage, read> 캡슐 스토리지 선언이 누락되었습니다.");
+    errors.push("@group(0) @binding(1) var<storage, read> 캡슐 스토리지 선언이 누락됐어요.");
   }
   if (!/@group\(0\)\s*@binding\(2\)\s*var\s+[a-zA-Z0-9_]+\s*:\s*texture_storage_2d</.test(wgsl)) {
-    errors.push("@group(0) @binding(2) texture_storage_2d 출력 선언이 누락되었습니다.");
+    errors.push("@group(0) @binding(2) texture_storage_2d 출력 선언이 누락됐어요.");
   }
   if (!/fn\s+sd_uneven_capsule\s*\(/.test(wgsl)) {
-    errors.push("가변 폭 캡슐 SDF 함수 'fn sd_uneven_capsule'가 누락되었습니다.");
+    errors.push("가변 폭 캡슐 SDF 함수 'fn sd_uneven_capsule'가 누락됐어요.");
   }
 
   const entryPoints: string[] = [];
@@ -258,7 +258,7 @@ export function validateVectorInkSdfWgsl(
     match = fragmentRegex.exec(wgsl);
   }
   if (entryPoints.length === 0) {
-    errors.push("@compute 또는 @fragment 진입점 함수가 선언되지 않았습니다.");
+    errors.push("@compute 또는 @fragment 진입점 함수가 선언되지 않았어요.");
   }
 
   const glslForbiddenHits: string[] = [];
@@ -266,7 +266,7 @@ export function validateVectorInkSdfWgsl(
     const rule = GLSL_FORBIDDEN_RULES[i];
     if (rule.pattern.test(wgsl)) {
       glslForbiddenHits.push(rule.label);
-      errors.push(`GLSL 금지 토큰 감지(${rule.label}): 순수 WGSL 구문을 사용해야 합니다.`);
+      errors.push(`GLSL 금지 토큰 감지(${rule.label}): 순수 WGSL 구문을 사용해야 해요.`);
     }
   }
 

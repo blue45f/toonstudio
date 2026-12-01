@@ -25,7 +25,7 @@ function caughtMessage(caught: unknown): string {
     caught instanceof Error
     && (caught.name === "NotFoundError" || caught.message === "not-found")
   ) {
-    return "마켓 리소스를 찾지 못했어요. 삭제되었거나 공개가 종료되었을 수 있습니다.";
+    return "마켓 리소스를 찾지 못했어요. 삭제됐거나 공개가 끝났을 수 있어요.";
   }
   if (caught instanceof Error && caught.message.trim()) return caught.message;
   return "네트워크와 기기 저장소 상태를 확인한 뒤 마켓에서 다시 시도해 주세요.";
@@ -34,7 +34,7 @@ function caughtMessage(caught: unknown): string {
 function staleResult(resourceId: string): StudioMarketplaceDeepLinkResult {
   return {
     status: "stale",
-    message: "종료된 Studio 작업의 마켓 설치 결과를 무시했습니다.",
+    message: "이미 끝난 Studio 작업의 마켓 설치 결과라서 반영하지 않았어요.",
     resourceId,
   };
 }
@@ -83,7 +83,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
     if (!record) {
       return {
         status: "error",
-        message: "마켓 리소스를 찾지 못했어요. 삭제되었거나 공개가 종료되었을 수 있습니다.",
+        message: "마켓 리소스를 찾지 못했어요. 삭제됐거나 공개가 끝났을 수 있어요.",
         resourceId: normalizedResourceId,
       };
     }
@@ -101,7 +101,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         return {
           status: "error",
           message: `“${record.name}”을(를) 캔버스에 삽입할 수 없어요. ${
-            projection.reason ?? "현재 Studio에서 안전하게 실행할 수 있는 에셋이 없습니다."
+            projection.reason ?? "현재 Studio에서 안전하게 쓸 수 있는 소재가 없어요."
           }`,
           resourceId: normalizedResourceId,
         };
@@ -109,7 +109,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       if (!isCurrent()) return staleResult(normalizedResourceId);
       reportProgress({
         phase: "applying",
-        message: `“${record.name}” 에셋을 현재 캔버스에 적용하고 있어요…`,
+        message: `“${record.name}” 소재를 현재 캔버스에 적용하고 있어요…`,
         resourceName: record.name,
       });
       const inserted = await dependencies.insertAsset(asset);
@@ -123,7 +123,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       }
       return {
         status: "success",
-        message: `“${record.name}” 에셋을 현재 캔버스에 삽입했어요.`,
+        message: `“${record.name}” 소재를 현재 캔버스에 삽입했어요.`,
         resourceId: normalizedResourceId,
         receipt: {
           kind: "asset-inserted",
@@ -222,7 +222,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         if (!isCurrent()) return staleResult(normalizedResourceId);
         return {
           status: "success",
-          message: `“${record.name}” · ${installResult.message} ${accountSync.message} 자산 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
+          message: `“${record.name}” · ${installResult.message} ${accountSync.message} 소재 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
           resourceId: normalizedResourceId,
           receipt: installReceipt,
           accountSync,
@@ -234,7 +234,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         const syncIssue = caughtMessage(caught);
         return {
           status: "success",
-          message: `“${record.name}” · ${installResult.message} 로컬 설치는 유지되지만 계정 설치 확인은 동기화하지 못했어요. 아래 재시도로 계정 기록만 다시 맞출 수 있습니다.`,
+          message: `“${record.name}” · ${installResult.message} 로컬 설치는 유지되지만 계정 설치 확인은 동기화하지 못했어요. 아래 재시도를 누르면 계정 기록만 다시 맞출 수 있어요.`,
           resourceId: normalizedResourceId,
           receipt: installReceipt,
           accountSync: {
@@ -247,7 +247,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
 
     return {
       status: "success",
-      message: `“${record.name}” · ${installResult.message} 자산 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
+      message: `“${record.name}” · ${installResult.message} 소재 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
       resourceId: normalizedResourceId,
       receipt: installReceipt,
     };
@@ -292,7 +292,7 @@ export async function retryStudioMarketplaceCloudSyncOperation(
   );
   signal.throwIfAborted();
   if (localState !== "installed") {
-    throw new Error("현재 기기에서 이 정확한 패키지 설치를 더 이상 확인할 수 없습니다.");
+    throw new Error("현재 기기에서 이 정확한 패키지 설치를 더 이상 확인할 수 없어요.");
   }
   return synchronizeStudioCommunityMarketplaceInstalledPack(
     record,

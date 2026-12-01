@@ -7,7 +7,7 @@ function bounded(value: number): boolean {
 export function assertSketchInput(input: SketchSolveInput): void {
   const { points, segments, constraints } = input;
   if (points.length < 1 || points.length > 64 || segments.length > 128 || constraints.length > 128) {
-    throw new RangeError("스케치의 점·선분·구속조건 개수가 예제 범위를 벗어났습니다.");
+    throw new RangeError("스케치의 점, 선분, 구속조건 개수가 예제 범위를 벗어났어요.");
   }
   const pointIds = new Set(points.map(({ id }) => id));
   const segmentIds = new Set(segments.map(({ id }) => id));
@@ -46,6 +46,6 @@ export function assertCadSvgInput(model: Shapr3dCadEvaluationResult): void {
     || model.isoFaces.some((face) => face.points.length > 32
       || face.points.some(({ x, y }) => !bounded(x) || !bounded(y))
       || !previewColor.test(face.fillOklch) || !previewColor.test(face.strokeOklch))) {
-    throw new RangeError("SVG 도면의 치수·형상·색상이 예제 범위를 벗어났습니다.");
+    throw new RangeError("SVG 도면의 치수, 형상, 색상이 예제 범위를 벗어났어요.");
   }
 }

@@ -183,7 +183,7 @@ export function validateLineartField(
     return {
       ok: false,
       failureCode: "rejected-invalid-field",
-      reasonKo: `선화 해상도(${String(field.width)}×${String(field.height)})가 허용 범위(1..${String(MAX_FIELD_DIMENSION)})를 벗어났습니다.`,
+      reasonKo: `선화 해상도(${String(field.width)}×${String(field.height)})가 허용 범위(1..${String(MAX_FIELD_DIMENSION)})를 벗어났어요.`,
     };
   }
   const expectedLength = field.width * field.height;
@@ -191,7 +191,7 @@ export function validateLineartField(
     return {
       ok: false,
       failureCode: "rejected-invalid-field",
-      reasonKo: `inkAlpha 버퍼 길이가 width*height(${String(expectedLength)})와 일치하지 않습니다.`,
+      reasonKo: `inkAlpha 버퍼 길이가 width*height(${String(expectedLength)})와 일치하지 않아요.`,
     };
   }
   const sanitized = new Float32Array(expectedLength);
@@ -201,7 +201,7 @@ export function validateLineartField(
       return {
         ok: false,
         failureCode: "rejected-non-finite-alpha",
-        reasonKo: `inkAlpha[${String(i)}]에 유한하지 않은 값(${String(raw)})이 들어 있어 처리를 중단했습니다.`,
+        reasonKo: `inkAlpha[${String(i)}]에 유한하지 않은 값(${String(raw)})이 들어 있어 처리를 중단했어요.`,
       };
     }
     sanitized[i] = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
@@ -386,7 +386,7 @@ export function closeLineartGapsDeterministically(
   ) {
     return emptyBarrierFailure(
       "rejected-invalid-options",
-      `틈새 밀봉 옵션이 유효 범위를 벗어났습니다(maxGapWidthPx: 0..${String(MAX_SUPPORTED_GAP_WIDTH_PX)}, inkThreshold: (0, 1]).`,
+      `틈새 밀봉 옵션이 유효 범위를 벗어났어요(maxGapWidthPx: 0..${String(MAX_SUPPORTED_GAP_WIDTH_PX)}, inkThreshold: (0, 1]).`,
       field.width, field.height, maxGapWidthPx, inkThreshold,
     );
   }
@@ -414,7 +414,7 @@ export function closeLineartGapsDeterministically(
   if (maxGapWidthPx === 0 || inkPixelCount < 2) {
     return {
       ok: true, failureCode: "none",
-      reasonKo: "틈새 밀봉 폭이 0px이거나 선화 픽셀이 없어 원본 경계를 유지했습니다.",
+      reasonKo: "틈새 밀봉 폭이 0px이거나 선화 픽셀이 없어 원본 경계를 유지했어요.",
       width, height, maxGapWidthPx, inkThreshold, sanitizedInkAlpha,
       inkMask, bridgeMask, combinedBarrierMask, inkPixelCount,
       closedGapPixelCount: 0, detectedGapSegments: [],
@@ -521,8 +521,8 @@ export function closeLineartGapsDeterministically(
   return {
     ok: true, failureCode: "none",
     reasonKo: closedGapPixelCount > 0
-      ? `선화 틈새 ${String(detectedGapSegments.length)}곳(브리지 ${String(closedGapPixelCount)}px)을 결정론적으로 밀봉했습니다.`
-      : "지정 폭 이내의 열린 선화 틈새가 없어 원본 경계를 그대로 사용했습니다.",
+      ? `선화 틈새 ${String(detectedGapSegments.length)}곳(브리지 ${String(closedGapPixelCount)}px)을 결정론적으로 밀봉했어요.`
+      : "지정 폭 이내의 열린 선화 틈새가 없어 원본 경계를 그대로 사용했어요.",
     width, height, maxGapWidthPx, inkThreshold, sanitizedInkAlpha,
     inkMask, bridgeMask, combinedBarrierMask, inkPixelCount, closedGapPixelCount, detectedGapSegments,
   };
@@ -564,14 +564,14 @@ export function runGapClosingFloodFill(
   if (connectivity !== 4 && connectivity !== 8) {
     return rejectedFloodFill(
       "rejected-invalid-options",
-      `지원하지 않는 연결성(${String(connectivity)})입니다. 4 또는 8만 허용됩니다.`,
+      `지원하지 않는 연결성이에요(${String(connectivity)}). 4 또는 8만 허용돼요.`,
       barrier, options.seedX, options.seedY, 4,
     );
   }
   if (!Number.isFinite(options.seedX) || !Number.isFinite(options.seedY)) {
     return rejectedFloodFill(
       "rejected-non-finite-seed",
-      `시드 좌표(${String(options.seedX)}, ${String(options.seedY)})가 유한 숫자가 아닙니다.`,
+      `시드 좌표(${String(options.seedX)}, ${String(options.seedY)})가 유한 숫자가 아니에요.`,
       barrier, options.seedX, options.seedY, connectivity,
     );
   }
@@ -581,7 +581,7 @@ export function runGapClosingFloodFill(
   if (sx < 0 || sx >= barrier.width || sy < 0 || sy >= barrier.height) {
     return rejectedFloodFill(
       "rejected-out-of-bounds",
-      `시드 좌표(${String(sx)}, ${String(sy)})가 캔버스 범위(0..${String(barrier.width - 1)}, 0..${String(barrier.height - 1)})를 벗어났습니다.`,
+      `시드 좌표(${String(sx)}, ${String(sy)})가 캔버스 범위(0..${String(barrier.width - 1)}, 0..${String(barrier.height - 1)})를 벗어났어요.`,
       barrier, sx, sy, connectivity,
     );
   }
@@ -590,7 +590,7 @@ export function runGapClosingFloodFill(
   if (barrier.combinedBarrierMask[startIdx] === 1) {
     return rejectedFloodFill(
       "rejected-seed-on-ink",
-      `시드 좌표(${String(sx)}, ${String(sy)})가 선화 또는 틈새 밀봉 경계 위에 놓여 채색을 건너뛰었습니다.`,
+      `시드 좌표(${String(sx)}, ${String(sy)})가 선화 또는 틈새 밀봉 경계 위에 놓여 채색을 건너뛰었어요.`,
       barrier, sx, sy, connectivity,
     );
   }
@@ -653,8 +653,8 @@ export function runGapClosingFloodFill(
   return {
     ok: true, status: "filled",
     reasonKo: leakedToBorder
-      ? `채색 영역(${String(filledPixelCount)}px)이 캔버스 외곽 경계 ${String(borderContactPixelCount)}px에 닿았습니다.`
-      : `경계 누출 없이 내부 ${String(filledPixelCount)}px를 채색했습니다.`,
+      ? `채색 영역(${String(filledPixelCount)}px)이 캔버스 외곽 경계 ${String(borderContactPixelCount)}px에 닿았어요.`
+      : `경계 누출 없이 내부 ${String(filledPixelCount)}px를 채색했어요.`,
     width, height, seedX: sx, seedY: sy, connectivity,
     maxGapWidthPx: barrier.maxGapWidthPx, inkThreshold: barrier.inkThreshold,
     filledMask, filledPixelCount, leakedToBorder, borderContactPixelCount,

@@ -318,8 +318,8 @@ function detectSuffocatingZones(
       scale < 1 ? roundStep10(maxAddGapPx / scale, 20) : maxAddGapPx;
     const feedbackKo =
       endCut - startCut === 1
-        ? `${startCut}~${endCut}컷 사이 여백을 ${maxAddGapPx}px 넓히면 대사 호흡이 살아납니다`
-        : `${startCut}~${endCut}컷 밀집 구간의 컷 사이 여백을 ${maxAddGapPx}px 넓히면 대사 호흡이 살아납니다`;
+        ? `${startCut}~${endCut}컷 사이 여백을 ${maxAddGapPx}px 넓히면 대사 호흡이 살아나요`
+        : `${startCut}~${endCut}컷 밀집 구간의 컷 사이 여백을 ${maxAddGapPx}px 넓히면 대사 호흡이 살아나요`;
 
     zones.push(
       Object.freeze({
@@ -372,10 +372,10 @@ function detectDraggingVoidZones(
     const gapLabelPx = Math.round(current.gapAfterMobilePx);
 
     const feedbackKo = exceedsFullMobileScreen
-      ? `${current.cutNumber}~${next.cutNumber}컷 사이 빈 여백이 ${gapLabelPx}px로 모바일 1화면(${viewportHeightPx}px)을 넘습니다. ${recommendedTrimGapPx}px 줄여 빈 화면 오인을 막으세요`
+      ? `${current.cutNumber}~${next.cutNumber}컷 사이 빈 여백이 ${gapLabelPx}px로 모바일 1화면(${viewportHeightPx}px)을 넘어요. ${recommendedTrimGapPx}px 줄여 빈 화면 오인을 막으세요`
       : bothAction
-        ? `${current.cutNumber}~${next.cutNumber}컷 액션 구간 사이 여백이 ${gapLabelPx}px로 늘어집니다. ${recommendedTrimGapPx}px 줄이면 속도감이 유지됩니다`
-        : `${current.cutNumber}~${next.cutNumber}컷 사이 빈 여백이 ${gapLabelPx}px로 늘어집니다. ${recommendedTrimGapPx}px 줄이면 스크롤 몰입이 이어집니다`;
+        ? `${current.cutNumber}~${next.cutNumber}컷 액션 구간 사이 여백이 ${gapLabelPx}px로 늘어져요. ${recommendedTrimGapPx}px 줄이면 속도감이 유지돼요`
+        : `${current.cutNumber}~${next.cutNumber}컷 사이 빈 여백이 ${gapLabelPx}px로 늘어져요. ${recommendedTrimGapPx}px 줄이면 스크롤 몰입이 이어져요`;
 
     zones.push(
       Object.freeze({
@@ -468,8 +468,8 @@ function analyzeScreenDensity(
 
     const severity: MobileScrollRhythmSeverity = visible.length >= 5 ? "critical" : "warning";
     const feedbackKo = isFourOrMore
-      ? `모바일 1화면(${viewportHeightPx}px)에 ${first.cutNumber}~${last.cutNumber}컷(${visible.length}컷)이 한꺼번에 들어옵니다. 컷 높이나 간격을 키워 화면당 2~3컷으로 나누세요`
-      : `모바일 1화면(${viewportHeightPx}px)에 ${first.cutNumber}~${last.cutNumber}컷과 대사 ${totalDialogueChars}자가 몰려 있습니다. 한 컷을 다음 스크롤로 넘기면 읽기 부담이 줄어듭니다`;
+      ? `모바일 1화면(${viewportHeightPx}px)에 ${first.cutNumber}~${last.cutNumber}컷(${visible.length}컷)이 한꺼번에 들어와요. 컷 높이나 간격을 키워 화면당 2~3컷으로 나누세요`
+      : `모바일 1화면(${viewportHeightPx}px)에 ${first.cutNumber}~${last.cutNumber}컷과 대사 ${totalDialogueChars}자가 몰려 있어요. 한 컷을 다음 스크롤로 넘기면 읽기 부담이 줄어들어요`;
 
     crowdedWindows.push(
       Object.freeze({
@@ -557,7 +557,7 @@ export function analyzeMobileScrollCutRhythm(
         crowdedWindows: Object.freeze([]),
       }),
       feedbacks: Object.freeze([]),
-      summaryKo: "분석할 컷이 없습니다.",
+      summaryKo: "분석할 컷이 없어요.",
     });
   }
 
@@ -631,7 +631,7 @@ export function analyzeMobileScrollCutRhythm(
 
   const summaryKo =
     feedbacks.length === 0
-      ? `${normalized.length}컷 분석 · 모바일 390×${viewportHeightPx} 1화면 최대 ${screenDensity.maxCutsPerScreen}컷 · 호흡이 고릅니다 (${overallScore}점)`
+      ? `${normalized.length}컷 분석 · 모바일 390×${viewportHeightPx} 1화면 최대 ${screenDensity.maxCutsPerScreen}컷 · 호흡이 골라요 (${overallScore}점)`
       : `${normalized.length}컷 분석 · 밀집 ${suffocatingZones.length}곳 · 빈 여백 ${draggingVoidZones.length}곳 · 1화면 최대 ${screenDensity.maxCutsPerScreen}컷 (${overallScore}점)`;
 
   return Object.freeze({

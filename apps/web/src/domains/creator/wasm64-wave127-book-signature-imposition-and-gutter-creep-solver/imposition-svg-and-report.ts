@@ -503,7 +503,7 @@ export function summarizeBookImpositionAuditKo(
   if (audit.findings.length === 0) {
     lines.push("");
     lines.push(`## 4. 제작 PD 조치 사항`);
-    lines.push(`- 책등 먹힘, 외곽 재단 침범, 도련 부족 결함이 없습니다. 인쇄소 출고 데이터를 전달해도 안전합니다.`);
+    lines.push(`- 책등 먹힘, 외곽 재단 침범, 도련 부족 결함이 없어요. 인쇄소 출고 데이터를 전달해도 안전해요.`);
   } else {
     lines.push("");
     lines.push(`## 4. 검출 항목 및 수정 지침`);
@@ -516,7 +516,7 @@ export function summarizeBookImpositionAuditKo(
       lines.push(`  조치: ${f.recommendationKo}`);
     }
     if (audit.findings.length > shown.length) {
-      lines.push(`- 외 ${String(audit.findings.length - shown.length)}건의 추가 검출 항목이 남아 있습니다.`);
+      lines.push(`- 외 ${String(audit.findings.length - shown.length)}건의 추가 검출 항목이 남아 있어요.`);
     }
   }
 

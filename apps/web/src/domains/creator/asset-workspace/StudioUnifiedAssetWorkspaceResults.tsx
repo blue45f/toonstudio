@@ -54,7 +54,7 @@ export function StudioUnifiedAssetWorkspaceResults({
           />
           <h4 className="mt-3 text-sm font-bold text-fg">
             {bi(
-              "조건에 맞는 에셋이 없습니다.",
+              "조건에 맞는 소재가 없어요.",
               "No assets match these filters."
             )}
           </h4>

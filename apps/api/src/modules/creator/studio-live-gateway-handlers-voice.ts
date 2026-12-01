@@ -35,15 +35,15 @@ export async function joinVoice(
   if (!this.liveFeatures.voiceEnabled) {
     return reply(
       ack,
-      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있습니다.")
+      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있어요.")
     );
   }
   const parsed = StudioLiveVoiceJoinSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "음성 대화 참가 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "음성 대화 참가 정보가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "voice-join", 20, 60_000)) {
-    return reply(ack, failure("rate_limited", "음성 대화 참가 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "음성 대화 참가 요청이 너무 많아요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -56,7 +56,7 @@ export async function joinVoice(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorized.value) {
-    return reply(ack, failure("forbidden", "보기 전용 권한으로는 음성 대화에 참여할 수 없습니다."));
+    return reply(ack, failure("forbidden", "보기 전용 권한으로는 음성 대화에 참여할 수 없어요."));
   }
   type VoiceAdmission =
     | { status: "admitted"; membership: StudioLiveVoiceMemberInternal; members: StudioLiveVoiceMember[] }
@@ -115,14 +115,14 @@ export async function joinVoice(
     );
     return reply(
       ack,
-      failure("temporarily_unavailable", "음성 작업실 정원을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.")
+      failure("temporarily_unavailable", "음성 작업실 정원을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.")
     );
   }
   if (admission.status === "changed") {
-    return reply(ack, failure("not_joined", "음성 대화 참가 상태가 변경되었습니다."));
+    return reply(ack, failure("not_joined", "음성 대화 참가 상태가 변경됐어요."));
   }
   if (admission.status === "full") {
-    return reply(ack, failure("rate_limited", "음성 대화 정원은 최대 6명입니다."));
+    return reply(ack, failure("rate_limited", "음성 대화 정원은 최대 6명이에요."));
   }
   client.to(studioLiveRoom(parsed.data.workId)).emit("studio:voice:join", {
     connectionId: admission.membership.connectionId,
@@ -146,15 +146,15 @@ export async function updateVoiceState(
   if (!this.liveFeatures.voiceEnabled) {
     return reply(
       ack,
-      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있습니다.")
+      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있어요.")
     );
   }
   const parsed = StudioLiveVoiceStateSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "음성 대화 상태가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "음성 대화 상태가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "voice-state", 90, 60_000)) {
-    return reply(ack, failure("rate_limited", "음성 대화 상태 변경이 너무 빠릅니다."));
+    return reply(ack, failure("rate_limited", "음성 대화 상태 변경이 너무 빨라요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -180,7 +180,7 @@ export async function updateVoiceState(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorized.value) {
-    return reply(ack, failure("forbidden", "현재 음성 대화의 상태만 변경할 수 있습니다."));
+    return reply(ack, failure("forbidden", "현재 음성 대화의 상태만 변경할 수 있어요."));
   }
   return reply(ack, { ok: true, data: { member: authorized.value } });
 }
@@ -194,12 +194,12 @@ export async function leaveVoice(
   if (!this.liveFeatures.voiceEnabled) {
     return reply(
       ack,
-      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있습니다.")
+      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있어요.")
     );
   }
   const parsed = StudioLiveVoiceLeaveSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "음성 대화 종료 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "음성 대화 종료 정보가 올바르지 않아요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -221,7 +221,7 @@ export async function leaveVoice(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (!authorized.value) {
-    return reply(ack, failure("invalid_payload", "현재 참가 중인 음성 대화와 일치하지 않습니다."));
+    return reply(ack, failure("invalid_payload", "현재 참가 중인 음성 대화와 일치하지 않아요."));
   }
   return reply(ack, { ok: true, data: { left: true } });
 }
@@ -234,10 +234,10 @@ export async function sendChatMessage(
 ) {
   const parsed = StudioLiveChatSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "채팅 메시지가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "채팅 메시지가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "chat", 20, 10_000)) {
-    return reply(ack, failure("rate_limited", "채팅 메시지를 너무 빨리 보내고 있습니다."));
+    return reply(ack, failure("rate_limited", "채팅 메시지를 너무 빨리 보내고 있어요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -262,7 +262,7 @@ export async function sendChatMessage(
     return reply(ack, failure("not_joined", "실시간 작업실에 다시 참여해 주세요."));
   }
   if (authorized.value === null) {
-    return reply(ack, failure("forbidden", "이 작품에서 채팅을 보낼 권한이 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품에서 채팅을 보낼 권한이 없어요."));
   }
   return reply(ack, { ok: true, data: { delivered: true, sentAt: authorized.value } });
 }
@@ -276,15 +276,15 @@ export async function relayVoiceSignal(
   if (!this.liveFeatures.voiceEnabled) {
     return reply(
       ack,
-      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있습니다.")
+      failure("forbidden", "서버 비용 절감 정책으로 음성 대화가 비활성화되어 있어요.")
     );
   }
   const parsed = StudioLiveVoiceSignalSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "음성 WebRTC 연결 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "음성 WebRTC 연결 정보가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "voice-signal", 240, 60_000)) {
-    return reply(ack, failure("rate_limited", "음성 WebRTC 연결 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "음성 WebRTC 연결 요청이 너무 많아요."));
   }
   const signalId = crypto.randomUUID();
   const relay = this.voiceSignalRelayEvent(signalId, parsed.data);
@@ -293,7 +293,7 @@ export async function relayVoiceSignal(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 음성 WebRTC 연결 정보를 보낼 수 없습니다."
+      "본인에게 음성 WebRTC 연결 정보를 보낼 수 없어요."
     );
     if (!sender.ok) return reply(ack, sender.response);
     const membership = this.voiceMembershipBySocket.get(sender.sender.connectionId);
@@ -303,7 +303,7 @@ export async function relayVoiceSignal(
       membership.workId !== parsed.data.workId ||
       membership.callId !== parsed.data.callId
     ) {
-      return reply(ack, failure("forbidden", "같은 음성 대화에 참가한 팀원만 연결할 수 있습니다."));
+      return reply(ack, failure("forbidden", "같은 음성 대화에 참가한 팀원만 연결할 수 있어요."));
     }
     const delivered = await this.sendInterServerRelay(
       sender.sender,
@@ -312,7 +312,7 @@ export async function relayVoiceSignal(
       relay
     );
     if (!delivered) {
-      return reply(ack, failure("peer_unavailable", "같은 음성 대화에 참가한 팀원이 없습니다."));
+      return reply(ack, failure("peer_unavailable", "같은 음성 대화에 참가한 팀원이 없어요."));
     }
     return reply(ack, { ok: true, data: { delivered: true, signalId } });
   }
@@ -321,23 +321,23 @@ export async function relayVoiceSignal(
     client,
     parsed.data.workId,
     parsed.data.targetConnectionId,
-    "본인에게 음성 WebRTC 연결 정보를 보낼 수 없습니다."
+    "본인에게 음성 WebRTC 연결 정보를 보낼 수 없어요."
   );
   while (authorization.ok && !this.isRelayAuthorizationCurrent(authorization)) {
     authorization = await this.authorizeRelayPeers(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 음성 WebRTC 연결 정보를 보낼 수 없습니다.",
+      "본인에게 음성 WebRTC 연결 정보를 보낼 수 없어요.",
       "rebase"
     );
   }
   if (!authorization.ok) return reply(ack, authorization.response);
   if (!this.voiceRelayPeersMatch(authorization, parsed.data.callId)) {
-    return reply(ack, failure("forbidden", "같은 음성 대화에 참가한 팀원만 연결할 수 있습니다."));
+    return reply(ack, failure("forbidden", "같은 음성 대화에 참가한 팀원만 연결할 수 있어요."));
   }
   if (!this.emitAuthorizedLocalRelay(authorization, relay)) {
-    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
   }
   return reply(ack, { ok: true, data: { delivered: true, signalId } });
 }
@@ -349,10 +349,10 @@ export async function relaySignal(
   ack?: StudioLiveAckCallback<{ delivered: true; signalId: string }>
 ) {
   if (!this.consumeRateLimit(client, "signal", 240, 60_000)) {
-    return reply(ack, failure("rate_limited", "WebRTC 연결 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "WebRTC 연결 요청이 너무 많아요."));
   }
   const parsed = StudioLiveSignalSchema.safeParse(body);
-  if (!parsed.success) return reply(ack, failure("invalid_payload", "WebRTC 연결 정보가 올바르지 않습니다."));
+  if (!parsed.success) return reply(ack, failure("invalid_payload", "WebRTC 연결 정보가 올바르지 않아요."));
   const signalId = crypto.randomUUID();
   const relay = this.signalRelayEvent(signalId, parsed.data);
   if (!this.hasLocalRelayTarget(parsed.data.targetConnectionId)) {
@@ -360,7 +360,7 @@ export async function relaySignal(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 WebRTC 연결 정보를 보낼 수 없습니다."
+      "본인에게 WebRTC 연결 정보를 보낼 수 없어요."
     );
     if (!sender.ok) return reply(ack, sender.response);
     if (parsed.data.kind === "bye") {
@@ -378,7 +378,7 @@ export async function relaySignal(
       relay
     );
     if (!delivered) {
-      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
     }
     return reply(ack, { ok: true, data: { delivered: true, signalId } });
   }
@@ -397,7 +397,7 @@ export async function relaySignal(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 WebRTC 연결 정보를 보낼 수 없습니다.",
+      "본인에게 WebRTC 연결 정보를 보낼 수 없어요.",
       parsed.data.kind === "candidate" ? "candidate-coalesced" : "force"
     ));
   while (authorization.ok && !this.isRelayAuthorizationCurrent(authorization)) {
@@ -405,13 +405,13 @@ export async function relaySignal(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 WebRTC 연결 정보를 보낼 수 없습니다.",
+      "본인에게 WebRTC 연결 정보를 보낼 수 없어요.",
       "rebase"
     );
   }
   if (!authorization.ok) return reply(ack, authorization.response);
   if (!this.emitAuthorizedLocalRelay(authorization, relay)) {
-    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
   }
   if (parsed.data.kind === "description") {
     this.rememberCandidateRelayAuthorization(
@@ -456,10 +456,10 @@ export async function relayDirect(
   // Presence ticks plus movement updates for one room stay far below this;
   // the bucket exists to bound a misbehaving client, not the fallback lane.
   if (!this.consumeRateLimit(client, "direct-relay", 1200, 60_000)) {
-    return reply(ack, failure("rate_limited", "직접 연결 릴레이 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "직접 연결 릴레이 요청이 너무 많아요."));
   }
   const parsed = StudioLiveDirectRelaySchema.safeParse(body);
-  if (!parsed.success) return reply(ack, failure("invalid_payload", "직접 연결 릴레이 정보가 올바르지 않습니다."));
+  if (!parsed.success) return reply(ack, failure("invalid_payload", "직접 연결 릴레이 정보가 올바르지 않아요."));
   const relayId = crypto.randomUUID();
   const relay: StudioLiveInterServerRelayEvent = {
     type: "direct-relay",
@@ -471,7 +471,7 @@ export async function relayDirect(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 직접 연결 패킷을 보낼 수 없습니다."
+      "본인에게 직접 연결 패킷을 보낼 수 없어요."
     );
     if (!sender.ok) return reply(ack, sender.response);
     const delivered = await this.sendInterServerRelay(
@@ -481,7 +481,7 @@ export async function relayDirect(
       relay
     );
     if (!delivered) {
-      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
     }
     return reply(ack, { ok: true, data: { delivered: true, relayId } });
   }
@@ -489,7 +489,7 @@ export async function relayDirect(
     client,
     parsed.data.workId,
     parsed.data.targetConnectionId,
-    "본인에게 직접 연결 패킷을 보낼 수 없습니다.",
+    "본인에게 직접 연결 패킷을 보낼 수 없어요.",
     "force"
   );
   while (authorization.ok && !this.isRelayAuthorizationCurrent(authorization)) {
@@ -497,13 +497,13 @@ export async function relayDirect(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 직접 연결 패킷을 보낼 수 없습니다.",
+      "본인에게 직접 연결 패킷을 보낼 수 없어요.",
       "rebase"
     );
   }
   if (!authorization.ok) return reply(ack, authorization.response);
   if (!this.emitAuthorizedLocalRelay(authorization, relay)) {
-    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
   }
   return reply(ack, { ok: true, data: { delivered: true, relayId } });
 }

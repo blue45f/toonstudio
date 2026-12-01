@@ -118,7 +118,7 @@ describe("runStudioImageTraceWorker — direct 모드", () => {
         { data: rgba([BLACK]), width: 4, height: 4, preset: studioImageTracePreset("logo") },
         { executionMode: "direct" },
       ),
-    ).rejects.toThrow("트레이싱할 픽셀 격자를 만들지 못했습니다.");
+    ).rejects.toThrow("트레이싱할 픽셀 격자를 만들지 못했어요.");
   });
 });
 

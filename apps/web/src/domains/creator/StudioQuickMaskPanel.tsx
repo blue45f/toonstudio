@@ -30,8 +30,8 @@ import type { ReactElement } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const BRUSH_MODES: { id: QuickMaskBrushMode; label: string; tip: string }[] = [
-  { id: "paint", label: "칠하기", tip: "칠한 곳을 선택 영역에 추가합니다(틴트가 걷힙니다)." },
-  { id: "erase", label: "지우기", tip: "칠한 곳을 선택 영역에서 뺍니다(틴트가 덮입니다)." },
+  { id: "paint", label: "칠하기", tip: "칠한 곳을 선택 영역에 추가해요. 틴트가 걷혀요." },
+  { id: "erase", label: "지우기", tip: "칠한 곳을 선택 영역에서 빼요. 틴트가 덮여요." },
 ];
 
 const MODE_ICONS: Record<QuickMaskBrushMode, typeof Brush> = {
@@ -90,10 +90,10 @@ export function StudioQuickMaskPanel({
   const statusText = busy
     ? "선택 영역을 변환하는 중..."
     : !active
-      ? "켜면 현재 선택 영역이 색 틴트 마스크로 바뀌고, 브러시로 자유롭게 다듬을 수 있습니다(단축키 Q)."
+      ? "켜면 지금 선택 영역이 색 틴트 마스크로 바뀌고, 브러시로 자유롭게 다듬을 수 있어요 (단축키 Q)."
       : brushMode === "paint"
-        ? "이미지를 드래그해 칠하세요 — 칠한 곳이 선택 영역에 추가됩니다. \"선택 영역으로 완료\"를 누르면 다듬은 마스크가 선택 영역으로 돌아갑니다."
-        : "이미지를 드래그해 지우세요 — 지운 곳이 선택 영역에서 빠집니다. \"선택 영역으로 완료\"를 누르면 다듬은 마스크가 선택 영역으로 돌아갑니다.";
+        ? "이미지를 드래그해 칠하세요. 칠한 곳이 선택 영역에 추가돼요. \"선택 영역으로 완료\"를 누르면 다듬은 마스크가 선택 영역이 돼요."
+        : "이미지를 드래그해 지우세요. 지운 곳이 선택 영역에서 빠져요. \"선택 영역으로 완료\"를 누르면 다듬은 마스크가 선택 영역이 돼요.";
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
@@ -109,7 +109,7 @@ export function StudioQuickMaskPanel({
         <button
           type="button"
           onClick={onEnter}
-          title="현재 픽셀 선택 영역을 편집 가능한 틴트 마스크로 전환합니다(선택이 없으면 빈 마스크에서 시작)."
+          title="지금 픽셀 선택 영역을 편집할 수 있는 틴트 마스크로 바꿔요. 선택이 없으면 빈 마스크에서 시작해요."
           className={cn(PANEL_CHIP_CLASS, "flex w-full items-center justify-center gap-1")}
         >
           <Blend className="size-3" aria-hidden />
@@ -137,7 +137,7 @@ export function StudioQuickMaskPanel({
             <button
               type="button"
               onClick={onInvert}
-              title="마스크의 선택/비선택 영역을 뒤집습니다(즉시 적용)."
+              title="마스크에서 선택한 영역과 선택하지 않은 영역을 바로 뒤집어요."
               className={cn(PANEL_CHIP_CLASS, "ml-auto flex items-center gap-1")}
             >
               <Contrast className="size-3" aria-hidden />
@@ -181,7 +181,7 @@ export function StudioQuickMaskPanel({
                 color={preset.color}
                 label={preset.label}
                 active={tintColor.toLowerCase() === preset.color.toLowerCase()}
-                title={`마스크 틴트를 ${preset.label}으로 표시합니다(선택 결과에는 영향 없음).`}
+                title={`마스크 틴트를 ${preset.label}으로 보여 줘요. 선택 결과는 바뀌지 않아요.`}
                 onClick={() => onTintColorChange(preset.color)}
               />
             ))}
@@ -200,7 +200,7 @@ export function StudioQuickMaskPanel({
             <button
               type="button"
               onClick={onCommit}
-              title="다듬은 마스크를 픽셀 선택 영역으로 변환하고 퀵 마스크를 끝냅니다(소프트 엣지는 페더로 보존)."
+              title="다듬은 마스크를 픽셀 선택 영역으로 바꾸고 퀵 마스크를 끝내요. 부드러운 가장자리는 페더로 남아요."
               className={cn(
                 PANEL_CHIP_CLASS,
                 "flex flex-1 items-center justify-center gap-1 border-accent bg-accent-soft/50 text-fg"
@@ -212,7 +212,7 @@ export function StudioQuickMaskPanel({
             <button
               type="button"
               onClick={onCancel}
-              title="마스크 편집을 버리고 원래 선택 영역으로 돌아갑니다."
+              title="마스크 편집을 버리고 원래 선택 영역으로 돌아가요."
               className={cn(PANEL_CHIP_CLASS, "flex items-center gap-1 text-fg-3 hover:text-fg")}
             >
               <XCircle className="size-3" aria-hidden />

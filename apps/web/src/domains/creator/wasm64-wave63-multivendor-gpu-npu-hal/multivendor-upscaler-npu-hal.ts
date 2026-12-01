@@ -536,8 +536,8 @@ export function selectOptimalUpscalerAndLatencyStack(
     profile.isBrowserSandboxed && nativeCandidates.length > 0 ? nativeCandidates[0] : null;
 
   const honestyNote = profile.isBrowserSandboxed
-    ? `브라우저 샌드박스 경계(${profile.primaryDeviceName})에서 네이티브 전용 SDK 호출을 차단하고 ${activeUpscalerSpec.displayName} 표준 경로로 실행합니다.`
-    : `네이티브 브릿지(${profile.nativeApisAvailable.join("/")})로 ${activeUpscalerSpec.displayName} 및 ${activeLatencySpec.displayName} 경로를 활성화합니다.`;
+    ? `브라우저 샌드박스 경계(${profile.primaryDeviceName})에서 네이티브 전용 SDK 호출을 차단하고 ${activeUpscalerSpec.displayName} 표준 경로로 실행해요.`
+    : `네이티브 브릿지(${profile.nativeApisAvailable.join("/")})로 ${activeUpscalerSpec.displayName} 및 ${activeLatencySpec.displayName} 경로를 활성화해요.`;
 
   return {
     activeUpscaler,

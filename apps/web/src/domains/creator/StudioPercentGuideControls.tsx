@@ -49,7 +49,7 @@ export function StudioPercentGuideControls({
       </legend>
       <p id={helpId} className="text-[0.62rem] leading-relaxed text-fg-3">
         세로 가이드는 캔버스 너비, 가로 가이드는 캔버스 높이를 기준으로 즉시 px 위치로
-        변환합니다. 0보다 크고 100보다 작은 값을 입력하세요.
+        바꿔요. 0보다 크고 100보다 작은 값을 입력하세요.
       </p>
       <div
         role="radiogroup"

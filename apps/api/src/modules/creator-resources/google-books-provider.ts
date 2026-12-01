@@ -94,6 +94,6 @@ export async function googleBooksSearch(
     hasMore: page < 20 && total > page * SIZE,
     total,
     fetchedAt: source.fetchedAt,
-    message: "Google Books의 판본 발견용 메타데이터입니다. 표지·미리보기·본문의 재배포 또는 각색 권한을 뜻하지 않으며, 정확한 판본과 이용조건은 원문에서 확인하세요.",
+    message: "Google Books의 판본 발견용 메타데이터예요. 표지·미리보기·본문의 재배포 또는 각색 권한을 뜻하지 않으며, 정확한 판본과 이용조건은 원문에서 확인하세요.",
   };
 }

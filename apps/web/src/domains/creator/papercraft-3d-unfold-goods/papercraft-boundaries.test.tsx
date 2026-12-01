@@ -213,7 +213,7 @@ it("수동 소스 보기는 현재 설정을 표시하고 복사 재시도의 �
   vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
   render(<StudioPapercraftUnfoldPanel />);
   fireEvent.click(screen.getByTestId("papercraft-export-svg-btn"));
-  await waitFor(() => expect(screen.getByTestId("papercraft-status-banner").textContent).toContain("복사했습니다"));
+  await waitFor(() => expect(screen.getByTestId("papercraft-status-banner").textContent).toContain("복사했어요"));
   fireEvent.click(screen.getByTestId("papercraft-paper-A3"));
   fireEvent.click(screen.getByTestId("papercraft-toggle-svg-btn"));
   fireEvent.click(screen.getByTestId("papercraft-toggle-svg-btn"));

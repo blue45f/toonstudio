@@ -77,7 +77,7 @@ export function PptLayoutBooleanTab() {
   const [connectorStyle, setConnectorStyle] = useState<ConnectorStyle>("elbow");
   const [activeSnap, setActiveSnap] = useState<SmartSnapResult | null>(null);
   const [statusMessage, setStatusMessage] = useState(
-    "선택한 도형을 정렬·등간격 배분하거나 불리언 연산과 커넥터 재라우팅을 바로 시험할 수 있습니다.",
+    "선택한 도형을 정렬·등간격 배분하거나 불리언 연산과 커넥터 재라우팅을 바로 시험할 수 있어요.",
   );
 
   const sortedShapes = useMemo(
@@ -122,7 +122,7 @@ export function PptLayoutBooleanTab() {
       undoStack: [...prev.undoStack, { shapes: prev.shapes, groups: prev.groups, connectors: prev.connectors }],
       redoStack: [],
     }));
-    setStatusMessage(`${selectedIds.length}개 요소를 ${label} 기준으로 맞췄습니다.`);
+    setStatusMessage(`${selectedIds.length}개 요소를 ${label} 기준으로 맞췄어요.`);
   };
 
   const applyDistribute = (axis: "horizontal" | "vertical") => {
@@ -133,7 +133,7 @@ export function PptLayoutBooleanTab() {
       redoStack: [],
     }));
     setStatusMessage(
-      axis === "horizontal" ? "선택 요소의 가로 간격을 동일하게 배분했습니다." : "선택 요소의 세로 간격을 동일하게 배분했습니다.",
+      axis === "horizontal" ? "선택 요소의 가로 간격을 동일하게 배분했어요." : "선택 요소의 세로 간격을 동일하게 배분했어요.",
     );
   };
 
@@ -144,7 +144,7 @@ export function PptLayoutBooleanTab() {
       undoStack: [...prev.undoStack, { shapes: prev.shapes, groups: prev.groups, connectors: prev.connectors }],
       redoStack: [],
     }));
-    setStatusMessage(`선택 요소 크기를 ${label} 기준으로 통일했습니다.`);
+    setStatusMessage(`선택 요소 크기를 ${label} 기준으로 통일했어요.`);
   };
 
   const nudgePrimaryShape = (dx: number, dy: number) => {
@@ -169,26 +169,26 @@ export function PptLayoutBooleanTab() {
     const primaryId = selectedIds[0] ?? doc.shapes[0]?.id;
     if (!primaryId) return;
     setDoc((prev) => reorderShapeZOrder(prev, primaryId, action));
-    setStatusMessage(`선택 도형을 ${label} 위치로 옮겼습니다.`);
+    setStatusMessage(`선택 도형을 ${label} 위치로 옮겼어요.`);
   };
 
   const handleGroup = () => {
     setDoc((prev) => groupShapes(prev, selectedIds));
-    setStatusMessage(`${selectedIds.length}개 도형을 하나의 그룹으로 묶었습니다.`);
+    setStatusMessage(`${selectedIds.length}개 도형을 하나의 그룹으로 묶었어요.`);
   };
 
   const handleUngroup = () => {
     const activeGroup = doc.groups[doc.groups.length - 1];
     if (!activeGroup) return;
     setDoc((prev) => ungroupShapes(prev, activeGroup.id));
-    setStatusMessage(`${activeGroup.name} 그룹을 해제했습니다.`);
+    setStatusMessage(`${activeGroup.name} 그룹을 해제했어요.`);
   };
 
   const handleReset = () => {
     setDoc(createDefaultPptDocument());
     setSelectedIds(["cut-a", "cut-b", "cut-c"]);
     setActiveSnap(null);
-    setStatusMessage("초기 컷 배치로 복원했습니다.");
+    setStatusMessage("초기 컷 배치로 복원했어요.");
   };
 
   return (
@@ -196,7 +196,7 @@ export function PptLayoutBooleanTab() {
       <div className="ppt-pro-card">
         <h4 className="ppt-pro-card-title">정밀 레이아웃 · 1px 자석 가이드 · 불리언 프리뷰</h4>
         <p className="ppt-pro-card-desc">
-          도형을 클릭해 다중 선택하고, 정렬·등간격 배분·스마트 이동·5종 불리언 결과를 캔버스에서 바로 확인합니다.
+          도형을 클릭해 다중 선택하고, 정렬, 등간격 배분, 스마트 이동, 5종 불리언 결과를 캔버스에서 바로 확인해요.
         </p>
 
         <div className="ppt-pro-stage">
@@ -373,7 +373,7 @@ export function PptLayoutBooleanTab() {
               onClick={() => {
                 setBooleanOp(item.id);
                 setShowBooleanPreview(true);
-                setStatusMessage(`도형 불리언 [${item.label}] 결과를 갱신했습니다.`);
+                setStatusMessage(`도형 불리언 [${item.label}] 결과를 갱신했어요.`);
               }}
             >
               {item.label}
@@ -523,7 +523,7 @@ export function PptPresentationSlideTab() {
           마스터 슬라이드 발표 무대 ({deck.currentSlideIndex + 1} / {deck.slides.length})
         </h4>
         <p className="ppt-pro-card-desc">
-          마우스를 올리거나 레이저 궤적 버튼을 누르면 자동 페이드 레이저 포인터와 형광펜 주석이 표시됩니다.
+          마우스를 올리거나 레이저 궤적 버튼을 누르면 자동 페이드 레이저 포인터와 형광펜 주석이 표시돼요.
         </p>
 
         <div className="ppt-pro-stage">

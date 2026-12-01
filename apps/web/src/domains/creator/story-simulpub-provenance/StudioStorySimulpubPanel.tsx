@@ -179,7 +179,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("합성 대본·번역·96×96 이미지의 CPU 계산 예제입니다. 실제 원고 읽기·반영·영구 저장·외부 통신은 없으며 C2PA 서명·신원·저작권을 증명하지 않습니다.", "Synthetic script, translation and 96x96 image CPU examples. No manuscript access, changes, persistence or external calls; no C2PA signature, identity or copyright attestation.")}
+            {pick("합성 대본, 번역, 96×96 이미지로 CPU에서 계산하는 예제예요. 실제 원고 읽기와 반영, 영구 저장, 외부 통신은 없고, C2PA 서명이나 신원, 저작권을 증명하지 않아요.", "Synthetic script, translation and 96x96 image CPU examples. No manuscript access, changes, persistence or external calls; no C2PA signature, identity or copyright attestation.")}
           </p>
         </div>
         <span data-testid="badge-provenance-ready" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good tabular-nums">
@@ -265,7 +265,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
             {causalityReport.warnings.length === 0 ? (
               <p data-testid="causality-clean-banner" className="flex items-center gap-1.5 rounded-md border border-good bg-good-soft px-3 py-2 text-xs font-medium text-good">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {pick("감지된 개연성 모순이 없습니다. 바로 연재 출고할 수 있습니다.", "Zero causality contradictions detected.")}
+                {pick("감지된 개연성 모순이 없어요. 바로 연재 출고할 수 있어요.", "Zero causality contradictions detected.")}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -397,7 +397,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                   onChange={(e) => setCreatorHandle(e.target.value)}
                   className={`min-h-11 w-full rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg ${FOCUS_RING}`}
                 />
-                <p className="text-[11px] text-fg-3">{pick("96×96 합성 이미지, 획수 1482·AI 비율 4%·생성일은 고정 예시입니다.", "Synthetic 96x96 image; 1482 strokes, 4% AI ratio and creation date are fixed examples.")}</p>
+                <p className="text-[11px] text-fg-3">{pick("96×96 합성 이미지의 획수 1482, AI 비율 4%, 생성일은 고정 예시예요.", "Synthetic 96x96 image; 1482 strokes, 4% AI ratio and creation date are fixed examples.")}</p>
                 <div className="space-y-1 rounded-md border border-line bg-raised p-2 text-[11px] text-fg-2">
                   <div className="truncate font-mono text-fg" data-testid="creator-did-web">{provenanceState.did.didWeb}</div>
                   <div className="truncate font-mono text-fg-3">SHA-256: {provenanceState.manifest.claim.assetSha256.slice(0, 32)}...</div>

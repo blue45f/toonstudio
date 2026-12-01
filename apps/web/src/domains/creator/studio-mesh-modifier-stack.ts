@@ -1223,7 +1223,7 @@ function applyMirror(
         ];
       });
       const clippedResult = clipStudioModifierTriangle(triangle, axis, sourceUvs?.slice(index, index + 3));
-      const sourceSurface = input?.surfaces[index / 3]; if (!sourceSurface) throw new Error("대칭 절단의 원본 면 속성이 없습니다.");
+      const sourceSurface = input?.surfaces[index / 3]; if (!sourceSurface) throw new Error("대칭 절단의 원본 면 속성이 없어요.");
       const clippedSurface = clipStudioModifierTriangleSurface(triangle, axis, sourceSurface);
       const clipped = clippedResult.points;
       if (clipped.length < 3) continue;
@@ -1274,7 +1274,7 @@ function applyMirror(
       && !(a === baseIndices[index] && b === baseIndices[index + 1]
         && c === baseIndices[index + 2])) {
       indices.push(a, c, b);
-      if (mod.bisect) { const source = baseSurfaces[index / 3]; if (!source) throw new Error("대칭 결과의 원본 면 속성이 없습니다."); outputSurfaces.push(reverseStudioModifierSurface(source)); }
+      if (mod.bisect) { const source = baseSurfaces[index / 3]; if (!source) throw new Error("대칭 결과의 원본 면 속성이 없어요."); outputSurfaces.push(reverseStudioModifierSurface(source)); }
       if (outputUvs && baseUvs) outputUvs.push(baseUvs[index]!, baseUvs[index + 2]!, baseUvs[index + 1]!);
     }
   }

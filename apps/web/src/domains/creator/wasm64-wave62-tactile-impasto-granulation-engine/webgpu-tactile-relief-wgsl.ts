@@ -415,7 +415,7 @@ export const PHYSICAL_MEDIA_TACTILE_PRESETS: Readonly<
   pencil: {
     id: "pencil",
     labelKo: "흑연 연필 (2B~4B)",
-    summaryKo: "약한 필압엔 종이 봉우리만 긁히고, 틸트 시 넓은 음영과 흑연 광택이 살아납니다.",
+    summaryKo: "약한 필압엔 종이 봉우리만 긁히고, 틸트 시 넓은 음영과 흑연 광택이 살아나요.",
     paperProfile: "hot-press-smooth",
     defaultRadiusPx: 4.5,
     opacity: 0.84,
@@ -437,7 +437,7 @@ export const PHYSICAL_MEDIA_TACTILE_PRESETS: Readonly<
   charcoal: {
     id: "charcoal",
     labelKo: "목탄 스틱 (버드나무)",
-    summaryKo: "거친 레드지 골 결이 강하게 드러나며 무광 벨벳 질감으로 깊게 쌓입니다.",
+    summaryKo: "거친 레드지 골 결이 강하게 드러나며 무광 벨벳 질감으로 깊게 쌓여요.",
     paperProfile: "laid-charcoal",
     defaultRadiusPx: 9.0,
     opacity: 0.92,
@@ -459,7 +459,7 @@ export const PHYSICAL_MEDIA_TACTILE_PRESETS: Readonly<
   watercolor: {
     id: "watercolor",
     labelKo: "투명 수채화 (코튼 중목)",
-    summaryKo: "안료가 종이 골짜기에 침착하고 습윤 경계에 진한 백런 테두리가 맺힙니다.",
+    summaryKo: "안료가 종이 골짜기에 침착하고 습윤 경계에 진한 백런 테두리가 맺혀요.",
     paperProfile: "cold-press-watercolor",
     defaultRadiusPx: 14.0,
     opacity: 0.46,
@@ -481,7 +481,7 @@ export const PHYSICAL_MEDIA_TACTILE_PRESETS: Readonly<
   oil: {
     id: "oil",
     labelKo: "임파스토 유화 (돈모 평붓)",
-    summaryKo: "52가닥 붓모가 젖은 물감을 끌고 가며 측면 광원에 반응하는 두꺼운 붓결 이랑을 세웁니다.",
+    summaryKo: "52가닥 붓모가 젖은 물감을 끌고 가며 측면 광원에 반응하는 두꺼운 붓결 이랑을 세워요.",
     paperProfile: "linen-canvas",
     defaultRadiusPx: 12.0,
     opacity: 0.9,
@@ -503,7 +503,7 @@ export const PHYSICAL_MEDIA_TACTILE_PRESETS: Readonly<
   gpen: {
     id: "gpen",
     labelKo: "만화 G펜 (강철 슬릿 닙)",
-    summaryKo: "필압 임계점에서 닙이 탄성 있게 벌어지며 날카로운 진입·이탈과 미세 모세관 번짐을 만듭니다.",
+    summaryKo: "필압 임계점에서 닙이 탄성 있게 벌어지며 날카로운 진입·이탈과 미세 모세관 번짐을 만들어요.",
     paperProfile: "comic-bristol",
     defaultRadiusPx: 3.2,
     opacity: 0.98,
@@ -591,7 +591,7 @@ export function validateWgslShaderContract(
     else if (ch === "(") parenDepth += 1;
     else if (ch === ")") parenDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0) {
-      errors.push("WGSL 괄호 깊이가 음수로 떨어졌습니다.");
+      errors.push("WGSL 괄호 깊이가 음수로 떨어졌어요.");
       break;
     }
   }
@@ -599,7 +599,7 @@ export function validateWgslShaderContract(
   if (parenDepth !== 0) errors.push(`소괄호 불균형: depth=${parenDepth}`);
 
   if (contract.uniformByteLength % 16 !== 0) {
-    errors.push(`Uniform 블록 바이트(${contract.uniformByteLength})는 16의 배수여야 합니다.`);
+    errors.push(`Uniform 블록 바이트(${contract.uniformByteLength})는 16의 배수여야 해요.`);
   }
 
   // 바인딩 추출

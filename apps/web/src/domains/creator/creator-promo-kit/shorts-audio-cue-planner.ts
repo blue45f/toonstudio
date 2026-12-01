@@ -549,7 +549,7 @@ export function planShortsAudioCueSheet(
       totalCues: 0,
       totalAudioStems: 0,
       reels: [],
-      warnings: ["입력된 컷이 없습니다. 최소 1개 이상의 웹툰 컷을 추가해 주세요."],
+      warnings: ["입력된 컷이 없어요. 최소 1개 이상의 웹툰 컷을 추가해 주세요."],
     };
   }
 
@@ -613,7 +613,7 @@ export function planShortsAudioCueSheet(
     }
 
     warnings.push(
-      `컷 #${block.cutNumber}(${block.cutId}) 분량이 ${Math.round(maxReelDurationMs / 1000)}초 상한을 넘어 대사 단위로 자동 분할했습니다.`,
+      `컷 #${block.cutNumber}(${block.cutId}) 분량이 ${Math.round(maxReelDurationMs / 1000)}초 상한을 넘어 대사 단위로 자동 분할했어요.`,
     );
     commitCurrentReel();
 
@@ -698,7 +698,7 @@ export function planShortsAudioCueSheet(
 
   if (reels.length > 1) {
     warnings.push(
-      `전체 분량이 ${Math.round(maxReelDurationMs / 1000)}초 상한을 초과해 ${reels.length}개 쇼츠 파트로 자동 분할했습니다.`,
+      `전체 분량이 ${Math.round(maxReelDurationMs / 1000)}초 상한을 초과해 ${reels.length}개 쇼츠 파트로 자동 분할했어요.`,
     );
   }
 

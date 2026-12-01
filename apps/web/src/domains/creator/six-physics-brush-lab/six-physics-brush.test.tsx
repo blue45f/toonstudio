@@ -403,7 +403,7 @@ describe("9. StudioSixPhysicsBrushLabPanel UI · SVG 단면 비교 · 상호작�
     render(<StudioSixPhysicsBrushLabPanel initialPrimaryId="gpen-loopblinn05" initialCompareId="gpen-loopblinn05" />);
     expect(screen.getByTestId("divergence-overall-badge").textContent).toContain("0 / 100");
     expect(screen.getByTestId("shared-buffer-overlap-badge").textContent).toContain("100%");
-    expect(screen.getByTestId("divergence-verdict-banner").textContent).toContain("동일 엔진");
+    expect(screen.getByTestId("divergence-verdict-banner").textContent).toContain("같은 엔진끼리");
   });
 
   it("공통 스트로크 슬라이더·프리셋·초기화·A↔B 맞바꾸기가 두 엔진 수치와 SVG를 즉시 갱신한다", () => {

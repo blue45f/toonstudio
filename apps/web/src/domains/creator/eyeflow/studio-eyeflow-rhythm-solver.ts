@@ -47,7 +47,7 @@ export const CUT_RHYTHM_PRESETS: Readonly<Record<CutRhythmPresetId, CutRhythmPre
     "tension-escalation": Object.freeze({
       id: "tension-escalation",
       labelKo: "긴장 고조",
-      descriptionKo: "클라이맥스를 향해 거터를 점진 압축하고 반전 직전에 숨 고르기 여백을 배치합니다.",
+      descriptionKo: "클라이맥스를 향해 거터를 점진 압축하고 반전 직전에 숨 고르기 여백을 배치해요.",
       baseGutterPx: 96,
       minGutterPx: 44,
       maxBaseGutterPx: 360,
@@ -61,7 +61,7 @@ export const CUT_RHYTHM_PRESETS: Readonly<Record<CutRhythmPresetId, CutRhythmPre
     "comedy-tempo": Object.freeze({
       id: "comedy-tempo",
       labelKo: "코미디 템포",
-      descriptionKo: "티키타카 대사 간격을 경쾌하게 당기고 펀치라인 직전에 짧은 정지 박자를 넣습니다.",
+      descriptionKo: "티키타카 대사 간격을 경쾌하게 당기고 펀치라인 직전에 짧은 정지 박자를 넣어요.",
       baseGutterPx: 72,
       minGutterPx: 32,
       maxBaseGutterPx: 260,
@@ -75,7 +75,7 @@ export const CUT_RHYTHM_PRESETS: Readonly<Record<CutRhythmPresetId, CutRhythmPre
     "emotional-lingering": Object.freeze({
       id: "emotional-lingering",
       labelKo: "감정 여운",
-      descriptionKo: "무대사·감정선 컷 전후에 넉넉한 여백을 확보해 독자가 표정과 여운에 머물게 합니다.",
+      descriptionKo: "무대사·감정선 컷 전후에 넉넉한 여백을 확보해 독자가 표정과 여운에 머물게 해요.",
       baseGutterPx: 210,
       minGutterPx: 120,
       maxBaseGutterPx: 520,
@@ -97,7 +97,7 @@ export const CUT_RHYTHM_PRESET_LIST: readonly CutRhythmPresetDescriptor[] = Obje
 const BALANCED_RHYTHM_PROFILE: CutRhythmPresetDescriptor = Object.freeze({
   id: "tension-escalation",
   labelKo: "표준 균형",
-  descriptionKo: "컷 밀도·대사량·클라이맥스에 맞춘 기본 세로 스크롤 리듬입니다.",
+  descriptionKo: "컷 밀도·대사량·클라이맥스에 맞춘 기본 세로 스크롤 리듬이에요.",
   baseGutterPx: 140,
   minGutterPx: 64,
   maxBaseGutterPx: 420,
@@ -293,8 +293,8 @@ export function detectMobileViewportSpoilerRisks(params: {
       effectiveScreenGapPx,
       requiredGutterAddPx,
       severity,
-      messageKo: `${prev.sequenceNumber}·${next.sequenceNumber}번 대사가 ${resolved.viewportWidthPx}×${resolved.viewportHeightPx} 1화면에 동시 노출됩니다`,
-      detailKo: `현재 대사 간격 ${Math.round(verticalGapPx)}px(모바일 환산 ${effectiveScreenGapPx}px)로 다음 대사 스포일러 위험이 있습니다. 거터를 최소 +${requiredGutterAddPx}px 넓혀 1뷰포트(${requiredViewportSpanPx}px)를 분리하세요.`,
+      messageKo: `${prev.sequenceNumber}·${next.sequenceNumber}번 대사가 ${resolved.viewportWidthPx}×${resolved.viewportHeightPx} 1화면에 동시 노출돼요`,
+      detailKo: `현재 대사 간격 ${Math.round(verticalGapPx)}px(모바일 환산 ${effectiveScreenGapPx}px)로 다음 대사 스포일러 위험이 있어요. 거터를 최소 +${requiredGutterAddPx}px 넓혀 1뷰포트(${requiredViewportSpanPx}px)를 분리하세요.`,
     });
   }
 
@@ -397,7 +397,7 @@ export function computeAutoCutRhythmPlan(
       averageGutterPx: 0,
       totalHeightBeforePx: 0,
       totalHeightAfterPx: 0,
-      summaryKo: "리듬을 계산할 컷이 없습니다.",
+      summaryKo: "리듬을 계산할 컷이 없어요.",
     };
   }
 

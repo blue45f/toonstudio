@@ -72,14 +72,14 @@ export function StudioSceneAssetReusePanel({
   }
 
   return (
-    <section aria-label="장면 에셋 재사용" className="space-y-3">
+    <section aria-label="장면 소재 재사용" className="space-y-3">
       <header>
         <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
-          <Repeat2 size={14} aria-hidden /> 에셋 재사용 대장
+          <Repeat2 size={14} aria-hidden /> 소재 재사용 대장
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          어떤 에셋이 어느 회차·컷에 쓰였는지 모았습니다. 에셋을 고르면 사용
-          이력이 펼쳐집니다.
+          어떤 소재가 어느 회차, 어느 컷에 쓰였는지 모았어요. 소재를 고르면 사용
+          이력이 펼쳐져요.
         </p>
       </header>
 
@@ -90,8 +90,8 @@ export function StudioSceneAssetReusePanel({
             {locationSetLabel ?? "이 장소"} — 지난 세트 불러오기
           </p>
           <p className="text-xs leading-relaxed text-fg-3">
-            {locationSetSuggestion.episode.episodeNumber}화에 쓰인 에셋{" "}
-            {locationSetSuggestion.assets.length}개가 있습니다:{" "}
+            {locationSetSuggestion.episode.episodeNumber}화에 쓰인 소재{" "}
+            {locationSetSuggestion.assets.length}개가 있어요:{" "}
             {locationSetSuggestion.assets.map((asset) => asset.name).join(", ")}
           </p>
           {onLoadLocationSet && (
@@ -206,11 +206,11 @@ export function StudioSceneAssetReusePanel({
       {focusCut && (
         <div
           role="region"
-          aria-label="이 컷의 재사용 에셋"
+          aria-label="이 컷의 재사용 소재"
           className="space-y-2 rounded-xl border border-line bg-card p-3"
         >
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <Layers size={13} aria-hidden /> 이 컷의 재사용 에셋
+            <Layers size={13} aria-hidden /> 이 컷의 재사용 소재
           </h4>
           {!cutReuse || cutReuse.assets.length === 0 ? (
             <p className="text-xs text-fg-3">
@@ -218,7 +218,7 @@ export function StudioSceneAssetReusePanel({
             </p>
           ) : cutReuse.reusedAssets.length === 0 ? (
             <p className="text-xs text-fg-3">
-              이 컷의 에셋 {cutReuse.assets.length}개는 모두 처음 쓰였습니다.
+              이 컷의 소재 {cutReuse.assets.length}개는 모두 처음 쓰였어요.
             </p>
           ) : (
             <ul className="space-y-1">

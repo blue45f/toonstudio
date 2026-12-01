@@ -35,7 +35,7 @@ export function StudioReviewExportPreflight({
           <dd className="text-fg-2">
             {previews
               ? bt(
-                  `${previews.length}개 · 전체 목록과 각 파일을 다시 검증합니다.`,
+                  `${previews.length}개 · 전체 목록과 각 파일을 다시 검증해요.`,
                   `${previews.length} images; the complete list and every file will be reverified.`,
                 )
               : bt("목록 확인 필요", "Image list needs verification")}
@@ -45,7 +45,7 @@ export function StudioReviewExportPreflight({
           </dt>
           <dd className="text-fg-2">
             {bt(
-              "편집 가능한 작업 원본·검토 의견·팀원 명단·서명 URL은 포함하지 않습니다.",
+              "편집 가능한 작업 원본, 검토 의견, 팀원 명단, 서명 URL은 포함하지 않아요.",
               "Editable source files, review comments, team roster, and signed URLs are excluded.",
             )}
           </dd>
@@ -65,7 +65,7 @@ export function StudioReviewExportPreflight({
 
         <p className="text-xs leading-5 text-fg-2">
           {bt(
-            "다른 최신 원고로 바꾸지 않습니다. 준비가 끝나도 현재 승인·권한·파일 목록을 다시 확인하며 하나라도 맞지 않으면 다운로드하지 않습니다. 이 파일은 전자서명·공개 게시·수신자의 인수 확인이 아닙니다.",
+            "다른 최신 원고로 바꾸지 않아요. 준비가 끝나도 현재 승인·권한·파일 목록을 다시 확인하며 하나라도 맞지 않으면 다운로드하지 않아요. 이 파일은 전자서명이나 공개 게시, 수신자의 인수 확인이 아니에요.",
             "The latest editable draft is never substituted. Approval, access and the full file list are rechecked after preparation; any mismatch stops download. This is not a digital signature, public release or recipient acceptance.",
           )}
         </p>

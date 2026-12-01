@@ -187,7 +187,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function assertId(value: string, field: string): void {
   if (!ID.test(value)) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_ID_INVALID", `${field} 형식이 올바르지 않습니다.`);
+    throw new CharacterDocumentV3Error("CHARACTER_V3_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
   }
 }
 
@@ -195,7 +195,7 @@ function finiteRecord(value: Readonly<Record<string, number>>, field: string): v
   for (const [key, item] of Object.entries(value)) {
     assertId(key, field);
     if (!Number.isFinite(item)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_NUMBER_INVALID", `${field}.${key} 값이 올바르지 않습니다.`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_NUMBER_INVALID", `${field}.${key} 값이 올바르지 않아요.`);
     }
   }
 }
@@ -203,7 +203,7 @@ function finiteRecord(value: Readonly<Record<string, number>>, field: string): v
 function validateDeformationLayer(layer: CharacterDeformationLayerV3): CharacterDeformationLayerV3 {
   assertId(layer.layerId, "deformation.layerId");
   if (layer.name.trim().length === 0 || layer.name.length > 160) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "변형 레이어 이름이 올바르지 않습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "변형 레이어 이름이 올바르지 않아요.");
   }
   if (layer.kind === "semantic-morph") {
     finiteRecord(layer.values, "deformation.morph");
@@ -215,13 +215,13 @@ function validateDeformationLayer(layer: CharacterDeformationLayerV3): Character
   }
   if (layer.kind === "control-cage") {
     if (!Number.isFinite(layer.falloff) || layer.falloff < 0 || layer.falloff > 1) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "Control cage falloff은 0~1이어야 합니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "Control cage falloff은 0~1이어야 해요.");
     }
     const points: Record<string, Vector3Tuple> = {};
     for (const [id, point] of Object.entries(layer.controlPoints)) {
       assertId(id, "deformation.controlPoint");
       if (!Array.isArray(point) || point.length !== 3 || !point.every(Number.isFinite)) {
-        throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", `Control point ${id}가 올바르지 않습니다.`);
+        throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", `Control point ${id}가 올바르지 않아요.`);
       }
       points[id] = Object.freeze([...point] as [number, number, number]);
     }
@@ -233,7 +233,7 @@ function validateDeformationLayer(layer: CharacterDeformationLayerV3): Character
   }
   assertId(layer.topologyRevision, "deformation.topologyRevision");
   if (!HASH.test(layer.resourceHash)) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "Sculpt delta resource hash가 올바르지 않습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_DEFORMATION_INVALID", "Sculpt delta resource hash가 올바르지 않아요.");
   }
   return Object.freeze({ ...layer });
 }
@@ -243,7 +243,7 @@ function validateLook(input: CharacterDocumentV3["look"]): CharacterDocumentV3["
   for (const [key, value] of Object.entries(input.colors)) {
     assertId(key, "look.color");
     if (value !== null && !HEX.test(value)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_COLOR_INVALID", `${key} 색상 형식이 올바르지 않습니다.`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_COLOR_INVALID", `${key} 색상 형식이 올바르지 않아요.`);
     }
     colors[key] = value;
   }
@@ -251,19 +251,19 @@ function validateLook(input: CharacterDocumentV3["look"]): CharacterDocumentV3["
   const overrides = input.materialOverrides.map((override) => {
     assertId(override.materialId, "materialId");
     if (ids.has(override.materialId)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_MATERIAL", `중복 material override가 있습니다: ${override.materialId}`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_MATERIAL", `중복 material override가 있어요: ${override.materialId}`);
     }
     ids.add(override.materialId);
     for (const color of [override.baseColor, override.shadowColor, override.outlineColor]) {
       if (color !== undefined && !HEX.test(color)) {
-        throw new CharacterDocumentV3Error("CHARACTER_V3_COLOR_INVALID", "Material override 색상 형식이 올바르지 않습니다.");
+        throw new CharacterDocumentV3Error("CHARACTER_V3_COLOR_INVALID", "Material override 색상 형식이 올바르지 않아요.");
       }
     }
     if (override.outlineWidth !== undefined && (!Number.isFinite(override.outlineWidth) || override.outlineWidth < 0 || override.outlineWidth > 64)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_MATERIAL_INVALID", "Outline width 범위가 올바르지 않습니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_MATERIAL_INVALID", "Outline width 범위가 올바르지 않아요.");
     }
     if (override.opacity !== undefined && (!Number.isFinite(override.opacity) || override.opacity < 0 || override.opacity > 1)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_MATERIAL_INVALID", "Material opacity는 0~1이어야 합니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_MATERIAL_INVALID", "Material opacity는 0~1이어야 해요.");
     }
     return Object.freeze({ ...override });
   });
@@ -277,14 +277,14 @@ function validateSurfacePaint(
   const layers = input.layers.map((layer) => {
     assertId(layer.id, "surfacePaint.layerId");
     if (ids.has(layer.id)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 surface paint layer가 있습니다: ${layer.id}`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 surface paint layer가 있어요: ${layer.id}`);
     }
     ids.add(layer.id);
     if (!Number.isFinite(layer.opacity) || layer.opacity < 0 || layer.opacity > 1) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_SURFACE_PAINT_INVALID", "Surface paint opacity는 0~1이어야 합니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_SURFACE_PAINT_INVALID", "Surface paint opacity는 0~1이어야 해요.");
     }
     if (layer.atlasResourceHash !== null && !HASH.test(layer.atlasResourceHash)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_SURFACE_PAINT_INVALID", "Surface paint atlas hash가 올바르지 않습니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_SURFACE_PAINT_INVALID", "Surface paint atlas hash가 올바르지 않아요.");
     }
     return Object.freeze({ ...layer });
   });
@@ -296,10 +296,10 @@ function validateOutput(output: CharacterSemanticOutputRecipeV3): CharacterSeman
   if (!Number.isSafeInteger(output.width) || !Number.isSafeInteger(output.height)
     || output.width < 1 || output.height < 1 || output.width > 16_384 || output.height > 16_384
     || !Number.isFinite(output.pixelRatio) || output.pixelRatio <= 0 || output.pixelRatio > 8) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_OUTPUT_INVALID", "출력 크기 또는 pixel ratio가 올바르지 않습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_OUTPUT_INVALID", "출력 크기 또는 pixel ratio가 올바르지 않아요.");
   }
   if (new Set(output.passes).size !== output.passes.length) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_OUTPUT_INVALID", "출력 pass에 중복 항목이 있습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_OUTPUT_INVALID", "출력 pass에 중복 항목이 있어요.");
   }
   return Object.freeze({ ...output, passes: Object.freeze([...output.passes]) });
 }
@@ -308,46 +308,46 @@ export function validateCharacterDocumentV3(
   input: CharacterDocumentV3,
 ): CharacterDocumentV3 {
   if (input.schemaVersion !== CHARACTER_DOCUMENT_SCHEMA_VERSION_V3) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_VERSION_UNSUPPORTED", "지원하지 않는 CharacterDocument 버전입니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_VERSION_UNSUPPORTED", "지원하지 않는 CharacterDocument 버전이에요.");
   }
   assertId(input.documentId, "documentId");
   if (!Number.isSafeInteger(input.revision) || input.revision < 0) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_REVISION_INVALID", "문서 revision이 올바르지 않습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_REVISION_INVALID", "문서 revision이 올바르지 않아요.");
   }
   for (const value of [input.topology.family, input.topology.revision, input.topology.rigRevision, input.topology.morphRevision, input.topology.rendererRevision]) {
     assertId(value, "topology");
   }
   if (new Set(input.topology.stableSurfaceIds).size !== input.topology.stableSurfaceIds.length) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_TOPOLOGY_INVALID", "Stable surface ID가 중복되었습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_TOPOLOGY_INVALID", "Stable surface ID가 중복됐어요.");
   }
   input.topology.stableSurfaceIds.forEach((id) => assertId(id, "stableSurfaceId"));
   const deformationIds = new Set<string>();
   const deformationLayers = input.deformation.layers.map((layer) => {
     const validated = validateDeformationLayer(layer);
     if (deformationIds.has(validated.layerId)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 deformation layer가 있습니다: ${validated.layerId}`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 deformation layer가 있어요: ${validated.layerId}`);
     }
     deformationIds.add(validated.layerId);
     return validated;
   });
   const groom = validateCharacterGroomDocument(input.groom);
   if (groom.topologyRevision !== input.topology.revision) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_GROOM_TOPOLOGY_MISMATCH", "Groom과 캐릭터 topology revision이 다릅니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_GROOM_TOPOLOGY_MISMATCH", "Groom과 캐릭터 topology revision이 달라요.");
   }
   const linkedIds = new Set<string>();
   const linkedLayers = input.linkedLayers.map((layer) => {
     const validated = validateCharacterLinkedLayer(layer);
     if (validated.characterDocumentId !== input.documentId) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_LINKED_LAYER_MISMATCH", "Linked Layer 대상 문서가 다릅니다.");
+      throw new CharacterDocumentV3Error("CHARACTER_V3_LINKED_LAYER_MISMATCH", "Linked Layer 대상 문서가 달라요.");
     }
     if (linkedIds.has(validated.linkedLayerId)) {
-      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 Linked Layer가 있습니다: ${validated.linkedLayerId}`);
+      throw new CharacterDocumentV3Error("CHARACTER_V3_DUPLICATE_LAYER", `중복 Linked Layer가 있어요: ${validated.linkedLayerId}`);
     }
     linkedIds.add(validated.linkedLayerId);
     return validated;
   });
   if (input.runtimeRequirements.browserRequired !== true || input.runtimeRequirements.nativeRequired !== false) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_RUNTIME_POLICY_INVALID", "CharacterDocument V3는 브라우저 실행을 필수로 하고 native 실행을 요구하지 않아야 합니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_RUNTIME_POLICY_INVALID", "CharacterDocument V3는 브라우저 실행을 필수로 하고 native 실행을 요구하지 않아야 해요.");
   }
   return Object.freeze({
     ...input,
@@ -543,7 +543,7 @@ export function isCharacterDocumentV3(value: unknown): value is CharacterDocumen
 
 export function parseCharacterDocumentV3(value: unknown): CharacterDocumentV3 {
   if (!isRecord(value)) {
-    throw new CharacterDocumentV3Error("CHARACTER_V3_INVALID", "CharacterDocument V3 형식이 올바르지 않습니다.");
+    throw new CharacterDocumentV3Error("CHARACTER_V3_INVALID", "CharacterDocument V3 형식이 올바르지 않아요.");
   }
   return validateCharacterDocumentV3(value as unknown as CharacterDocumentV3);
 }

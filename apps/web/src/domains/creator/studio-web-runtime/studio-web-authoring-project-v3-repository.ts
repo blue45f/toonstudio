@@ -64,13 +64,13 @@ function utf8Bytes(value: string): number {
 
 function assertProjectId(projectId: string): void {
   if (typeof projectId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/u.test(projectId)) {
-    throw new StudioWebAuthoringProjectRepositoryError("invalid-id", "프로젝트 ID 형식이 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectRepositoryError("invalid-id", "프로젝트 ID 형식이 올바르지 않아요.");
   }
 }
 
 function assertExpectedRevision(revision: number | null | undefined): void {
   if (revision !== undefined && revision !== null && (!Number.isSafeInteger(revision) || revision < 0)) {
-    throw new StudioWebAuthoringProjectRepositoryError("invalid-revision", "예상 저장 revision이 올바르지 않습니다.");
+    throw new StudioWebAuthoringProjectRepositoryError("invalid-revision", "예상 저장 revision이 올바르지 않아요.");
   }
 }
 
@@ -79,8 +79,8 @@ function checkCancelled(signal?: AbortSignal, writeCompleted = false): void {
   throw new StudioWebAuthoringProjectRepositoryError(
     writeCompleted ? "cancelled-after-write" : "cancelled",
     writeCompleted
-      ? "취소 전에 로컬 쓰기가 완료되었습니다. 다시 불러온 뒤 계속하세요."
-      : "로컬 프로젝트 작업을 취소했습니다.",
+      ? "취소 전에 로컬 쓰기가 완료됐어요. 다시 불러온 뒤 계속하세요."
+      : "로컬 프로젝트 작업을 취소했어요.",
   );
 }
 
@@ -89,7 +89,7 @@ function parseStoredProject(raw: string, projectId: string): StudioWebAuthoringP
   if (project.projectId !== projectId) {
     throw new StudioWebAuthoringProjectRepositoryError(
       "identity-mismatch",
-      `저장된 프로젝트 ${project.projectId}과 요청한 ${projectId}이 다릅니다.`,
+      `저장된 프로젝트 ${project.projectId}과 요청한 ${projectId}이 달라요.`,
     );
   }
   return project;
@@ -102,7 +102,7 @@ function assertStoredRevision(
   if (expected === undefined || (current?.revision ?? null) === expected) return;
   throw new StudioWebAuthoringProjectRepositoryError(
     "revision-conflict",
-    `저장된 project revision은 ${current?.revision ?? "없음"}이지만 ${expected ?? "없음"}을 예상했습니다.`,
+    `저장된 project revision은 ${current?.revision ?? "없음"}이지만 ${expected ?? "없음"}을 예상했어요.`,
   );
 }
 
@@ -149,7 +149,7 @@ export class StudioWebAuthoringProjectV3Repository {
     if (byteLength > STUDIO_WEB_AUTHORING_PROJECT_V3_MAX_BYTES) {
       return Promise.reject(new StudioWebAuthoringProjectRepositoryError(
         "capacity",
-        `웹 3D 프로젝트가 ${STUDIO_WEB_AUTHORING_PROJECT_V3_MAX_BYTES}바이트 저장 한도를 넘었습니다.`,
+        `웹 3D 프로젝트가 ${STUDIO_WEB_AUTHORING_PROJECT_V3_MAX_BYTES}바이트 저장 한도를 넘었어요.`,
       ));
     }
     return this.#enqueue(projectId, () => this.#withDocumentLock(projectId, signal, true, async () => {
@@ -172,13 +172,13 @@ export class StudioWebAuthoringProjectV3Repository {
         if (revision === current.revision) {
           throw new StudioWebAuthoringProjectRepositoryError(
             "revision-conflict",
-            `동일한 revision ${revision}에 다른 프로젝트 내용을 덮어쓸 수 없습니다.`,
+            `동일한 revision ${revision}에 다른 프로젝트 내용을 덮어쓸 수 없어요.`,
           );
         }
         if (revision < current.revision && allowRevisionRegression !== true) {
           throw new StudioWebAuthoringProjectRepositoryError(
             "revision-regression",
-            `프로젝트 revision을 ${current.revision}에서 ${revision}(으)로 되돌릴 수 없습니다.`,
+            `프로젝트 revision을 ${current.revision}에서 ${revision}(으)로 되돌릴 수 없어요.`,
           );
         }
       }
@@ -230,7 +230,7 @@ export class StudioWebAuthoringProjectV3Repository {
       if (!writing) return operation();
       throw new StudioWebAuthoringProjectRepositoryError(
         "atomic-lock-unavailable",
-        "이 환경은 Web Locks 문서 잠금을 지원하지 않아 안전한 로컬 저장을 확인할 수 없습니다. JSON 백업을 사용하세요.",
+        "이 환경은 Web Locks 문서 잠금을 지원하지 않아 안전한 로컬 저장을 확인할 수 없어요. JSON 백업을 사용하세요.",
       );
     }
     let entered = false;

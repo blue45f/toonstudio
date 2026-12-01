@@ -70,7 +70,7 @@ export function validateBgmCueSheet(
   if (!Array.isArray(cues) || cues.length === 0) {
     issues.push({
       code: "empty-cue-sheet",
-      messageKo: "BGM 큐시트가 비어 있습니다. 최소 1개 이상의 유효한 큐가 필요합니다.",
+      messageKo: "BGM 큐시트가 비어 있어요. 최소 1개 이상의 유효한 큐가 필요해요.",
     });
     return issues;
   }
@@ -82,13 +82,13 @@ export function validateBgmCueSheet(
     if (idLabel.length === 0) {
       issues.push({
         code: "invalid-cue-id",
-        messageKo: `${i + 1}번째 큐의 cueId가 비어 있습니다.`,
+        messageKo: `${i + 1}번째 큐의 cueId가 비어 있어요.`,
       });
     } else if (seenIds[idLabel]) {
       issues.push({
         code: "duplicate-cue-id",
         cueId: idLabel,
-        messageKo: `큐 ID "${idLabel}"이(가) 중복 선언되었습니다.`,
+        messageKo: `큐 ID "${idLabel}"이(가) 중복 선언됐어요.`,
       });
     } else {
       seenIds[idLabel] = true;
@@ -103,7 +103,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-cue-range",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 스크롤 구간(${String(cue.startYPx)}~${String(cue.endYPx)}px)이 역전되었거나 유효하지 않습니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 스크롤 구간(${String(cue.startYPx)}~${String(cue.endYPx)}px)이 역전되었거나 유효하지 않아요.`,
       });
     }
 
@@ -116,7 +116,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-fade-px",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 페이드 길이(fadeInPx/fadeOutPx)는 0 이상 유한수여야 합니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 페이드 길이(fadeInPx/fadeOutPx)는 0 이상 유한수여야 해요.`,
       });
     }
 
@@ -125,7 +125,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-bpm",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 BPM(${String(cue.bpm)})이 유효하지 않습니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 BPM(${String(cue.bpm)})이 유효하지 않아요.`,
       });
     }
 
@@ -133,7 +133,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-camelot-key",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 카멜롯 키("${String(cue.musicalKeyCamelot)}")가 1A~12B 범위를 벗어났습니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 카멜롯 키("${String(cue.musicalKeyCamelot)}")가 1A~12B 범위를 벗어났어요.`,
       });
     }
 
@@ -145,7 +145,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-lufs",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 목표 라우드니스(${String(cue.targetLufs)} LUFS)가 허용 범위를 벗어났습니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 목표 라우드니스(${String(cue.targetLufs)} LUFS)가 허용 범위를 벗어났어요.`,
       });
     }
 
@@ -156,7 +156,7 @@ export function validateBgmCueSheet(
       issues.push({
         code: "invalid-ducking-db",
         cueId: idLabel || undefined,
-        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 대사 덕킹 감쇠량(${String(cue.duckingForDialogueDb)} dB)이 유효하지 않습니다.`,
+        messageKo: `큐 "${idLabel || `#${i + 1}`}"의 대사 덕킹 감쇠량(${String(cue.duckingForDialogueDb)} dB)이 유효하지 않아요.`,
       });
     }
   }

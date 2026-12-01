@@ -22,7 +22,7 @@ type Stop = (reason: StudioXAtlasUvFailureReason, detail: string) => never;
 
 function checkedAdd(left: number, right: number, label: string, stop: Stop): number {
   const result = left + right;
-  if (!Number.isSafeInteger(result)) stop("budget-exceeded", `${label}가 안전한 정수 범위를 넘었습니다.`);
+  if (!Number.isSafeInteger(result)) stop("budget-exceeded", `${label}가 안전한 정수 범위를 넘었어요.`);
   return result;
 }
 
@@ -38,7 +38,7 @@ function parseAtlasMetadata(
     || atlas.meshCount !== expectedMeshCount
     || !Number.isFinite(atlas.texelsPerUnit) || atlas.texelsPerUnit <= 0
     || atlas.texelsPerUnit > limits.maxTexelsPerUnit) {
-    stop("invalid-provider-output", "xatlas 출력 atlas 메타데이터가 올바르지 않습니다.");
+    stop("invalid-provider-output", "xatlas 출력 atlas 메타데이터가 올바르지 않아요.");
   }
   return Object.freeze({
     width: atlas.width,
@@ -54,14 +54,14 @@ function alignedLength(value: number | undefined, multiple: number): value is nu
 
 function float32Value(value: number | undefined, label: string, stop: Stop): number {
   if (typeof value !== "number" || !Number.isFinite(value) || !Number.isFinite(Math.fround(value))) {
-    stop("invalid-provider-output", `${label}에 유한 Float32로 표현할 수 없는 값이 있습니다.`);
+    stop("invalid-provider-output", `${label}에 유한 Float32로 표현할 수 없는 값이 있어요.`);
   }
   return Math.fround(value);
 }
 
 function vertexIndex(value: number | undefined, count: number, label: string, stop: Stop): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value >= count) {
-    stop("invalid-provider-output", `${label}에 범위를 벗어난 정점 인덱스가 있습니다.`);
+    stop("invalid-provider-output", `${label}에 범위를 벗어난 정점 인덱스가 있어요.`);
   }
   return value;
 }
@@ -76,14 +76,14 @@ export function buildStudioXAtlasUvArtifact(
   stop: Stop,
 ): StudioXAtlasUvArtifact {
   if (!Array.isArray(atlas.meshes) || atlas.meshes.length !== sourceMeshes.length) {
-    stop("invalid-provider-output", "xatlas 출력 mesh 개수가 요청과 다릅니다.");
+    stop("invalid-provider-output", "xatlas 출력 mesh 개수가 요청과 달라요.");
   }
   const atlasReceipt = parseAtlasMetadata(atlas, sourceMeshes.length, limits, stop);
   const outputsById = new Map<string, StudioXAtlasUvRuntimeMeshOutput>();
   for (const output of atlas.meshes) {
     if (typeof output !== "object" || output === null || typeof output.id !== "string"
       || outputsById.has(output.id)) {
-      stop("invalid-provider-output", "xatlas 출력 mesh 메타데이터가 올바르지 않습니다.");
+      stop("invalid-provider-output", "xatlas 출력 mesh 메타데이터가 올바르지 않아요.");
     }
     outputsById.set(output.id, output);
   }
@@ -93,14 +93,14 @@ export function buildStudioXAtlasUvArtifact(
   const layouts = new Map<string, { readonly vertexCount: number; readonly indexCount: number }>();
   for (const input of sourceMeshes) {
     const output = outputsById.get(input.id);
-    if (!output) stop("invalid-provider-output", `xatlas 출력에서 mesh ${input.id}가 누락되었습니다.`);
+    if (!output) stop("invalid-provider-output", `xatlas 출력에서 mesh ${input.id}가 누락됐어요.`);
     const positionLength = output.positions?.length;
     const uvLength = output.uv?.length;
     const indexLength = output.indices?.length;
     const mapLength = output.originalInputVertexIndices?.length;
     if (!alignedLength(positionLength, 3) || !alignedLength(indexLength, 3)
       || uvLength !== positionLength / 3 * 2 || mapLength !== positionLength / 3) {
-      stop("invalid-provider-output", `${input.id} 출력 위치·UV·인덱스·원본 대응표의 크기가 올바르지 않습니다.`);
+      stop("invalid-provider-output", `${input.id} 출력 위치·UV·인덱스·원본 대응표의 크기가 올바르지 않아요.`);
     }
     const vertexCount = positionLength / 3;
     layouts.set(input.id, { vertexCount, indexCount: indexLength });
@@ -111,7 +111,7 @@ export function buildStudioXAtlasUvArtifact(
     declaredBytes = checkedAdd(declaredBytes, indexLength * 4, "출력 바이트 수", stop);
     if (vertexCount > limits.maxVerticesPerMesh || declaredVertices > limits.maxOutputVertices
       || declaredTriangles > limits.maxOutputTriangles || declaredBytes > limits.maxOutputBytes) {
-      stop("budget-exceeded", "xatlas 출력이 정점·삼각형·바이트 예산을 넘었습니다.");
+      stop("budget-exceeded", "xatlas 출력이 정점·삼각형·바이트 예산을 넘었어요.");
     }
   }
   const positions = new Float32Array(declaredVertices * 3);
@@ -123,9 +123,9 @@ export function buildStudioXAtlasUvArtifact(
   let indexOffset = 0;
   for (const input of sourceMeshes) {
     const output = outputsById.get(input.id);
-    if (!output) stop("invalid-provider-output", `xatlas 출력에서 mesh ${input.id}가 누락되었습니다.`);
+    if (!output) stop("invalid-provider-output", `xatlas 출력에서 mesh ${input.id}가 누락됐어요.`);
     const layout = layouts.get(input.id);
-    if (!layout) stop("invalid-provider-output", `${input.id} 출력 크기의 검증 기록이 없습니다.`);
+    if (!layout) stop("invalid-provider-output", `${input.id} 출력 크기의 검증 기록이 없어요.`);
     const { vertexCount, indexCount } = layout;
     for (let vertex = 0; vertex < vertexCount; vertex += 1) {
       const original = vertexIndex(
@@ -138,7 +138,7 @@ export function buildStudioXAtlasUvArtifact(
         const source = input.positions[original * 3 + axis];
         const copied = float32Value(item, `${input.id} 위치`, stop);
         if (item !== source) {
-          stop("invalid-provider-output", `${input.id} 출력 위치가 대응표의 원본 Float32 위치와 다릅니다.`);
+          stop("invalid-provider-output", `${input.id} 출력 위치가 대응표의 원본 Float32 위치와 달라요.`);
         }
         positions[(vertexOffset + vertex) * 3 + axis] = copied;
       }
@@ -153,7 +153,7 @@ export function buildStudioXAtlasUvArtifact(
     }
     if (output.positions.length !== vertexCount * 3 || output.uv.length !== vertexCount * 2
       || output.originalInputVertexIndices.length !== vertexCount || output.indices.length !== indexCount) {
-      stop("invalid-provider-output", `${input.id} 출력 크기가 복사 중 바뀌었습니다.`);
+      stop("invalid-provider-output", `${input.id} 출력 크기가 복사 중 바뀌었어요.`);
     }
     const segments = (output.atlasSegments ?? []).map((segment) => {
       if (typeof segment !== "object" || segment === null
@@ -162,7 +162,7 @@ export function buildStudioXAtlasUvArtifact(
         || segment.index + segment.count > indexCount
         || !Number.isSafeInteger(segment.atlasIndex) || segment.atlasIndex < 0
         || segment.atlasIndex >= atlasReceipt.count) {
-        stop("invalid-provider-output", `${input.id} atlas segment가 올바르지 않습니다.`);
+        stop("invalid-provider-output", `${input.id} atlas segment가 올바르지 않아요.`);
       }
       return Object.freeze({
         indexOffset: indexOffset + segment.index,

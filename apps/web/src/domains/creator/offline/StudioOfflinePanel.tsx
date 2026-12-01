@@ -46,7 +46,7 @@ export function StudioOfflinePanel() {
   const [customMessage, setCustomMessage] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const message = customMessage ?? bt(
-    "스튜디오가 열린 뒤 현재 버전의 필수 편집 도구를 이 기기에 자동으로 준비합니다.",
+    "스튜디오가 열린 뒤 현재 버전의 필수 편집 도구를 이 기기에 자동으로 준비해요.",
     "After Studio opens, its current essential editing tools are prepared on this device automatically.",
   );
   const mounted = useRef(false);
@@ -110,10 +110,10 @@ export function StudioOfflinePanel() {
       setPrepared(report.complete);
       setPreparationIssue(report.complete ? null : "partial");
       setCustomMessage(report.complete
-        ? bt(`오프라인 전환 준비가 완료됐습니다. 편집 도구 ${report.cached}개를 이 기기에서 확인했습니다.`, `Ready to work offline. ${report.cached} editing resources were checked on this device.`)
-        : bt(`${report.checked}개 중 ${report.cached}개를 준비했습니다. 일부 도구는 연결이 필요할 수 있어 연결 상태가 바뀌면 다시 확인합니다.`, `${report.cached} of ${report.checked} resources are ready. Some tools may need a connection; they will be checked again when the connection changes.`));
+        ? bt(`오프라인 전환 준비가 완료됐어요. 편집 도구 ${report.cached}개를 이 기기에서 확인했어요.`, `Ready to work offline. ${report.cached} editing resources were checked on this device.`)
+        : bt(`${report.checked}개 중 ${report.cached}개를 준비했어요. 일부 도구는 연결이 필요할 수 있어 연결 상태가 바뀌면 다시 확인해요.`, `${report.cached} of ${report.checked} resources are ready. Some tools may need a connection; they will be checked again when the connection changes.`));
       await refresh();
-      if (mounted.current && report.complete) setManualResult(bt("오프라인 도구 확인을 마쳤습니다. 원고 저장 완료와는 별개입니다.", "Offline tools were checked. This does not confirm manuscript saving."));
+      if (mounted.current && report.complete) setManualResult(bt("오프라인 도구 확인을 마쳤어요. 원고 저장 완료와는 별개예요.", "Offline tools were checked. This does not confirm manuscript saving."));
     } catch (cause) {
       if (mounted.current) {
         setPreparationIssue("error");
@@ -136,16 +136,16 @@ export function StudioOfflinePanel() {
       const granted = await requestStudioPersistentStorage();
       if (!mounted.current) return;
       setCustomMessage(granted === true
-        ? bt("브라우저가 기기 보관 유지 요청을 허용했습니다. 원고 저장 완료와는 별개입니다. 사이트 데이터를 직접 지우면 원고도 사라지므로 작업 파일 백업도 유지해 주세요.", "The browser allowed the request to keep device storage. This does not confirm that a manuscript was saved. Deleting site data also removes manuscripts, so keep a work-file backup.")
+        ? bt("브라우저가 기기 보관 유지 요청을 허용했어요. 원고 저장 완료와는 별개예요. 사이트 데이터를 직접 지우면 원고도 사라지므로 작업 파일 백업도 유지해 주세요.", "The browser allowed the request to keep device storage. This does not confirm that a manuscript was saved. Deleting site data also removes manuscripts, so keep a work-file backup.")
         : creatorSub2StatusText("studio.creatorSub2.status.offline.panel.persistDenied", "브라우저가 지속 저장을 허용하지 않았거나 지원하지 않아요. 로컬 자동 저장은 계속되지만 프로젝트 파일 백업을 권장해요."));
       await refresh();
       if (mounted.current) setManualResult(granted === true
-        ? bt("기기 보관 유지 요청이 허용됐습니다. 원고 저장 완료는 별도로 확인해 주세요.", "Device-storage retention was allowed. Check manuscript saving separately.")
-        : bt("기기 보관 유지 요청이 허용되지 않았습니다. 작업 파일 백업을 유지해 주세요.", "Device-storage retention was not allowed. Keep a work-file backup."));
+        ? bt("기기 보관 유지 요청이 허용됐어요. 원고 저장 완료는 별도로 확인해 주세요.", "Device-storage retention was allowed. Check manuscript saving separately.")
+        : bt("기기 보관 유지 요청이 허용되지 않았어요. 작업 파일 백업을 유지해 주세요.", "Device-storage retention was not allowed. Keep a work-file backup."));
     } catch (cause) {
       if (mounted.current) {
-        setCustomMessage(bt("기기 보관 유지 요청을 완료하지 못했습니다. 작업 파일로 백업한 뒤 다시 시도해 주세요.", "The device-storage request could not be completed. Back up your work file and try again."));
-        setManualResult(bt("기기 보관 유지 요청 실패. 작업 파일로 백업하고 다시 시도해 주세요.", "Device-storage retention failed. Back up your work file and try again."));
+        setCustomMessage(bt("기기 보관 유지 요청을 완료하지 못했어요. 작업 파일로 백업한 뒤 다시 시도해 주세요.", "The device-storage request could not be completed. Back up your work file and try again."));
+        setManualResult(bt("기기 보관 유지 요청에 실패했어요. 작업 파일로 백업하고 다시 시도해 주세요.", "Device-storage retention failed. Back up your work file and try again."));
         setTechnicalDetail(cause instanceof Error ? cause.message : String(cause));
       }
     } finally {
@@ -189,11 +189,11 @@ export function StudioOfflinePanel() {
     <div className={editor ? "mt-2 space-y-3 leading-relaxed" : "mt-2 max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain leading-relaxed"}>
       <p>
         {connectivity.localOnly
-          ? bt("드로잉·레이어 편집·기기 자동 저장·파일 내보내기는 이 화면에서 계속 사용할 수 있습니다. 서버 원고 불러오기·클라우드 저장·협업·게시·온라인 AI는 연결 복구 전 일시 중지됩니다.", "Drawing, layers, device autosave and file export remain available here. Loading server manuscripts, cloud saves, collaboration, publishing and online AI pause until the connection returns.")
-          : bt("연결이 끊기거나 서버가 응답하지 않아도 준비된 편집 도구와 이 기기 저장을 계속 사용할 수 있습니다.", "Prepared editing tools and device saving remain available if the connection drops or the server stops responding.")}
+          ? bt("드로잉, 레이어 편집, 기기 자동 저장, 파일 내보내기는 이 화면에서 계속 쓸 수 있어요. 서버 원고 불러오기, 클라우드 저장, 협업, 게시, 온라인 AI는 연결이 돌아올 때까지 멈춰요.", "Drawing, layers, device autosave and file export remain available here. Loading server manuscripts, cloud saves, collaboration, publishing and online AI pause until the connection returns.")
+          : bt("연결이 끊기거나 서버가 응답하지 않아도 준비된 편집 도구와 이 기기 저장을 계속 사용할 수 있어요.", "Prepared editing tools and device saving remain available if the connection drops or the server stops responding.")}
       </p>
       {device?.navigationFallback ? (
-        <p>{bt("서버 응답 대신 이 기기에 저장된 스튜디오 화면으로 열었습니다. 원고의 기기 저장 완료 여부는 저장 상태에서 확인해 주세요.", "Studio opened from this device because the server did not respond. Check the save status to confirm manuscript saving.")}</p>
+        <p>{bt("서버 응답 대신 이 기기에 저장된 스튜디오 화면으로 열었어요. 원고의 기기 저장 완료 여부는 저장 상태에서 확인해 주세요.", "Studio opened from this device because the server did not respond. Check the save status to confirm manuscript saving.")}</p>
       ) : null}
       <p role={editor ? undefined : "status"} aria-live={editor ? undefined : "polite"} aria-atomic={editor ? undefined : true}>{message}</p>
       <p className="text-fg-2">
@@ -201,7 +201,7 @@ export function StudioOfflinePanel() {
         {storagePercent !== null ? bt(` · 저장 공간 약 ${storagePercent}% 사용`, ` · Storage about ${storagePercent}% full`) : ""}
       </p>
       {storageWarning ? (
-        <p role={editor ? undefined : "alert"}>{bt("저장 공간이 부족합니다. 원고를 파일로 백업하고 저장 상태를 확인해 주세요.", "Device storage is nearly full. Back up the manuscript as a file and check its save status.")}</p>
+        <p role={editor ? undefined : "alert"}>{bt("저장 공간이 부족해요. 원고를 파일로 백업하고 저장 상태를 확인해 주세요.", "Device storage is nearly full. Back up the manuscript as a file and check its save status.")}</p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => { void prepare(); }}
@@ -215,13 +215,13 @@ export function StudioOfflinePanel() {
         </button>
       </div>
       {dataSaverEnabled() && !ready ? (
-        <p>{bt("데이터 절약 모드가 켜져 있어 대용량 자동 준비를 건너뛰었습니다. 필요할 때 위 버튼으로 직접 준비할 수 있습니다.", "Data saver is on, so large automatic preparation was skipped. Use the button above when you need it.")}</p>
+        <p>{bt("데이터 절약 모드가 켜져 있어 대용량 자동 준비를 건너뛰었어요. 필요할 때 위 버튼으로 직접 준비할 수 있어요.", "Data saver is on, so large automatic preparation was skipped. Use the button above when you need it.")}</p>
       ) : null}
       {device && !device.controlled ? (
-        <p>{bt("온라인에서 스튜디오를 한 번 열고 오프라인 도구 준비가 시작될 때까지 연결을 유지해 주세요. 편집과 이 기기 저장은 지원되는 범위에서 계속 쓸 수 있습니다.", "Open Studio while online and stay connected until offline-tool preparation starts. Supported editing and device saving remain available.")}</p>
+        <p>{bt("온라인에서 스튜디오를 한 번 열고 오프라인 도구 준비가 시작될 때까지 연결을 유지해 주세요. 편집과 이 기기 저장은 지원되는 범위에서 계속 쓸 수 있어요.", "Open Studio while online and stay connected until offline-tool preparation starts. Supported editing and device saving remain available.")}</p>
       ) : null}
       <p className="text-fg-2">
-        {bt("오프라인 도구 준비는 원고 저장과 별개입니다. 이 기기에 원고가 저장됐는지와 서버에 반영됐는지는 저장 상태에서 각각 확인해 주세요.", "Offline-tool preparation is separate from manuscript saving. Check the save status separately for device saving and server updates.")}
+        {bt("오프라인 도구 준비는 원고 저장과 별개예요. 이 기기에 원고가 저장됐는지와 서버에 반영됐는지는 저장 상태에서 각각 확인해 주세요.", "Offline-tool preparation is separate from manuscript saving. Check the save status separately for device saving and server updates.")}
       </p>
       {technicalDetail ? <details className="rounded-lg border border-line px-3">
         <summary className="min-h-11 cursor-pointer content-center font-medium">{bt("문제 세부 정보", "Problem details")}</summary>
@@ -231,7 +231,7 @@ export function StudioOfflinePanel() {
         <Suspense
           fallback={
             <p className="mt-2 text-fg-2">
-              {bt("충돌 해결 엔진을 준비하고 있습니다…", "Preparing conflict resolver…")}
+              {bt("충돌 해결 엔진을 준비하고 있어요…", "Preparing conflict resolver…")}
             </p>
           }
         >

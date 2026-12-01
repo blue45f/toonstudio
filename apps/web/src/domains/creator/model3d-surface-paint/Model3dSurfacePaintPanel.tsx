@@ -207,14 +207,14 @@ export function Model3dSurfacePaintPanel({
     setLastHit(null);
     setReticlePos(null);
     setStrokeCount(0);
-    commitLayers(createDefault3dTextureStack(safeTexSize, nextPreset), pick("메쉬 프리셋과 4층 베이스 텍스처 스택을 전환했습니다.", "Switched 3D mesh preset and refreshed the 4-layer base stack."));
+    commitLayers(createDefault3dTextureStack(safeTexSize, nextPreset), pick("메쉬 프리셋과 4층 베이스 텍스처 스택을 전환했어요.", "Switched 3D mesh preset and refreshed the 4-layer base stack."));
   };
 
   const handleApplyPresetStamp = (kind: PresetStampKind, targetRole: TextureLayerRole): void => {
     setActiveRole(targetRole);
     commitLayers(
       layers.map((layer) => (layer.role === targetRole ? applyPresetStampToTextureLayer(layer, safeTexSize, kind, meshPreset) : layer)),
-      pick("1클릭 프로시저럴 스탬프를 해당 레이어에 적용했습니다.", "Applied 1-click procedural stamp to the target texture layer."),
+      pick("1클릭 프로시저럴 스탬프를 해당 레이어에 적용했어요.", "Applied 1-click procedural stamp to the target texture layer."),
     );
   };
 
@@ -223,7 +223,7 @@ export function Model3dSurfacePaintPanel({
     setPitchDeg(initialPitchDeg);
     setStrokeCount(0);
     setLastHit(null);
-    commitLayers(createDefault3dTextureStack(safeTexSize, meshPreset), pick("4층 텍스처 스택과 카메라 각도를 초기화했습니다.", "Reset the 4-layer texture stack and camera angles."));
+    commitLayers(createDefault3dTextureStack(safeTexSize, meshPreset), pick("4층 텍스처 스택과 카메라 각도를 초기화했어요.", "Reset the 4-layer texture stack and camera angles."));
   };
 
   const handleExportPng = (): void => {
@@ -400,7 +400,7 @@ export function Model3dSurfacePaintPanel({
                         <button type="button" aria-pressed={layer.visible} aria-label={pick(`${layer.nameKo} 표시 전환`, `Toggle ${layer.nameEn} visibility`)} data-testid={`toggle-visible-${layer.role}`} onClick={() => commitLayers(layers.map((item) => (item.role === layer.role ? { ...item, visible: !item.visible } : item)))} className={ICON_BTN}>
                           {layer.visible ? <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> : <EyeOff className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />}
                         </button>
-                        <button type="button" aria-label={pick(`${layer.nameKo} 레이어 비우기`, `Clear ${layer.nameEn} layer`)} data-testid={`clear-layer-${layer.role}`} onClick={() => commitLayers(layers.map((item) => (item.role === layer.role ? clearSingleTextureLayer(item, safeTexSize, meshPreset) : item)), pick("선택한 레이어만 비파괴적으로 초기화했습니다.", "Cleared only the selected layer non-destructively."))} className={ICON_BTN}>
+                        <button type="button" aria-label={pick(`${layer.nameKo} 레이어 비우기`, `Clear ${layer.nameEn} layer`)} data-testid={`clear-layer-${layer.role}`} onClick={() => commitLayers(layers.map((item) => (item.role === layer.role ? clearSingleTextureLayer(item, safeTexSize, meshPreset) : item)), pick("선택한 레이어만 비파괴적으로 초기화했어요.", "Cleared only the selected layer non-destructively."))} className={ICON_BTN}>
                           <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
@@ -433,7 +433,7 @@ export function Model3dSurfacePaintPanel({
               <img src={bakedSheet.dataUrl} alt={pick("4층 합성 2D UV 베이크 시트 미리보기", "Composited 4-layer 2D UV baked sheet preview")} data-testid="uv-sheet-bake-preview" className="h-28 w-28 shrink-0 rounded-lg border border-line-strong bg-canvas object-cover" />
               <div className="flex-1 space-y-2 text-xs">
                 <p className="leading-relaxed text-fg-2">
-                  {pick("4층 비파괴 스택을 실시간 합성해 2D 캔버스·외부 3D 툴로 바로 가져갈 수 있는 무손실 PNG UV 시트를 베이크합니다.", "Composites the 4 non-destructive layers into a lossless local PNG UV sheet ready for 2D retouching or 3D export.")}
+                  {pick("4층 비파괴 스택을 실시간 합성해 2D 캔버스·외부 3D 툴로 바로 가져갈 수 있는 무손실 PNG UV 시트를 베이크해요.", "Composites the 4 non-destructive layers into a lossless local PNG UV sheet ready for 2D retouching or 3D export.")}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-fg-3">
                   <span>{bakedSheet.width}×{bakedSheet.height}px</span>

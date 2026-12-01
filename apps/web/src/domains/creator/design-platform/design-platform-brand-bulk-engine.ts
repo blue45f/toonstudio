@@ -414,7 +414,7 @@ export const DESIGN_PLATFORM_GOODS_MOCKUPS: readonly GoodsMockupPreset[] = [
 export function getStyleShufflePack(packId: StyleShufflePackId): DesignPlatformStyleShufflePack {
   const found = DESIGN_PLATFORM_STYLE_SHUFFLE_PACKS.find((pack) => pack.id === packId);
   if (!found) {
-    throw new Error(`지원하지 않는 스타일 셔플 팩 ID입니다: ${packId}`);
+    throw new Error(`지원하지 않는 스타일 셔플 팩 ID예요: ${packId}`);
   }
   return found;
 }
@@ -483,22 +483,22 @@ export function evaluateBrandGuardrailCompliance(
 
   const violations: string[] = [];
   if (!canEdit) {
-    violations.push(`현재 역할(${collaboratorRole})은 권한 플래그(${policy.permissionFlag})에 의해 편집이 제한됩니다.`);
+    violations.push(`현재 역할(${collaboratorRole})은 권한 플래그(${policy.permissionFlag})에 의해 편집이 제한돼요.`);
   }
   if (policy.lockTitleLogoPosition && input.titleLogoMoved) {
-    violations.push("시리즈 타이틀 로고 위치가 브랜드 잠금(Locked Element)으로 고정되어 이동할 수 없습니다.");
+    violations.push("시리즈 타이틀 로고 위치가 브랜드 잠금(Locked Element)으로 고정되어 이동할 수 없어요.");
   }
   if (policy.requireAgeRatingBadge && !input.hasAgeRatingBadge) {
-    violations.push("연령 등급 배지(ALL/12+/15+/19+) 필수 표시 가드레일이 누락되었습니다.");
+    violations.push("연령 등급 배지(ALL/12+/15+/19+) 필수 표시 가드레일이 누락됐어요.");
   }
   if (policy.requireCopyrightNotice && !input.hasCopyrightNotice) {
-    violations.push("하단 공식 저작권 표기(Copyright Notice) 필수 레이어가 누락되었습니다.");
+    violations.push("하단 공식 저작권 표기(Copyright Notice) 필수 레이어가 누락됐어요.");
   }
   if (policy.enforceBrandPaletteOnly && policy.allowedPaletteHexes.length > 0) {
     const allowedSet = new Set(policy.allowedPaletteHexes.map((hex) => hex.toUpperCase()));
     const unauthorized = input.usedColorsHex.filter((hex) => !allowedSet.has(hex.toUpperCase()));
     if (unauthorized.length > 0) {
-      violations.push(`브랜드 키트 미승인 컬러(${unauthorized.join(", ")})가 사용되었습니다.`);
+      violations.push(`브랜드 키트 미승인 컬러(${unauthorized.join(", ")})가 사용됐어요.`);
     }
   }
 
@@ -646,7 +646,7 @@ export function generateBulkEpisodeArtifacts(
 export function buildGoodsMockupSpec(presetId: GoodsMockupPresetId): GoodsMockupComputedSpec {
   const preset = DESIGN_PLATFORM_GOODS_MOCKUPS.find((item) => item.id === presetId);
   if (!preset) {
-    throw new Error(`지원하지 않는 굿즈 목업 프리셋 ID입니다: ${presetId}`);
+    throw new Error(`지원하지 않는 굿즈 목업 프리셋 ID예요: ${presetId}`);
   }
   const mmToPx = (mm: number): number => Math.round((mm / 25.4) * preset.recommendedDpi);
   const totalWidthMm = preset.trimWidthMm + preset.bleedMm * 2;
@@ -731,12 +731,12 @@ export function auditDesignPlatformPreflight(
       "font-license-check",
       "상업용 폰트 임베딩 라이선스",
       "fail",
-      "외부 미검증 폰트가 포함되어 유통·굿즈 판매 시 저작권 분쟁 위험이 있습니다.",
+      "외부 미검증 폰트가 포함되어 유통·굿즈 판매 시 저작권 분쟁 위험이 있어요.",
       35,
       "툰스튜디오 상업용 인증 폰트(Pretendard, 마루부리, 나눔명조 등)로 치환하거나 윤곽선(Outline)으로 변환하세요.",
     );
   } else {
-    recordCheck("font-license-check", "상업용 폰트 임베딩 라이선스", "pass", "모든 텍스트 레이어가 상업적 배포 허용(OFL/인증) 폰트입니다.");
+    recordCheck("font-license-check", "상업용 폰트 임베딩 라이선스", "pass", "모든 텍스트 레이어가 상업적 배포 허용(OFL/인증) 폰트예요.");
   }
 
   if (input.hasDraftWatermark) {
@@ -744,12 +744,12 @@ export function auditDesignPlatformPreflight(
       "watermark-check",
       "임시 시안 워터마크 잔류",
       "fail",
-      "캔버스에 DRAFT 워터마크 또는 저해상도 플레이스홀더가 남아 있습니다.",
+      "캔버스에 DRAFT 워터마크 또는 저해상도 플레이스홀더가 남아 있어요.",
       30,
       "출고 전 임시 워터마크 레이어를 제거하고 최종 승인 원화로 교체하세요.",
     );
   } else {
-    recordCheck("watermark-check", "임시 시안 워터마크 잔류", "pass", "워터마크 없는 클린 마스터 상태입니다.");
+    recordCheck("watermark-check", "임시 시안 워터마크 잔류", "pass", "워터마크 없는 클린 마스터 상태예요.");
   }
 
   if (wcagContrastRatio < 4.5) {
@@ -770,7 +770,7 @@ export function auditDesignPlatformPreflight(
       "safezone-check",
       "안전 영역(Safe Zone) 준수",
       "warning",
-      `${input.safeZoneClippedLayerCount}개 레이어가 플랫폼 UI 가림 위험 영역에 걸쳐 있습니다.`,
+      `${input.safeZoneClippedLayerCount}개 레이어가 플랫폼 UI 가림 위험 영역에 걸쳐 있어요.`,
       10,
       `Magic Switch 안전 영역(${format.safePaddingPx}px 인셋) 안쪽으로 대사·로고를 재배치하세요.`,
     );

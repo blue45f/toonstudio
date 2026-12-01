@@ -222,7 +222,7 @@ export function StudioAppleGalaxyHardwarePanel({
             <span>{pick("Apple · Galaxy · 3D 물리 · Web MIDI · 3-페달", "Apple · Galaxy · 3D Physics · Web MIDI · 3-Pedal")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("디바이스 생태계 · 3D 간섭 물리 · 핸즈프리 컨트롤 허브", "Device Ecosystem, 3D Collision Physics & Hands-Free Hub")}</h2>
-          <p className="text-xs text-fg-2">{pick("Display-P3·ProMotion 120Hz·Vision Pro 3-창, S-Pen·DeX·Z Fold Flex, OBB 0mm 충돌 해소·물리 궤적·MIDI 8채널·풋 페달을 통합 제어합니다.", "Orchestrate Display-P3, ProMotion 120Hz, Vision Pro 3-window, S-Pen/DeX/Z Fold Flex, 0mm OBB collision, physical trajectories, 8-ch MIDI, and 3-pedal routing.")}</p>
+          <p className="text-xs text-fg-2">{pick("Apple 기기(Display-P3, ProMotion 120Hz, Vision Pro 창 3개)와 Galaxy 기기(S-Pen, DeX, Z Fold 플렉스 모드), 3D 충돌 정리와 물리 궤적, MIDI 8채널, 풋 페달을 한 패널에서 조정해요.", "Orchestrate Display-P3, ProMotion 120Hz, Vision Pro 3-window, S-Pen/DeX/Z Fold Flex, 0mm OBB collision, physical trajectories, 8-ch MIDI, and 3-pedal routing.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <span data-testid="apple-gamut-badge" className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">{applePlan.colorSurface.colorSpace.toUpperCase()} · {applePlan.proMotion.targetHz}Hz</span>

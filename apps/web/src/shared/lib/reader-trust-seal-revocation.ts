@@ -49,7 +49,7 @@ function fnv1aHex(input: string): string {
 export const SEAL_REVOCATION_REASON_LABELS: Record<SealRevocationReasonCode, string> = {
   "font-license-expired": "외주 폰트 라이선스 만료",
   "voice-contract-terminated": "성우 음성권 계약 해지",
-  "asset-takedown": "외부 에셋 권리 회수",
+  "asset-takedown": "외부 소재 권리 회수",
   "manual-compliance-hold": "법무·컴플라이언스 임시 보류",
 };
 
@@ -149,7 +149,7 @@ export function evaluateReaderTrustSealLiveStatus(params: {
       seal.level === "verified-10-stage"
         ? "클린 IP 10단계 실시간 유효"
         : seal.level === "verified-commercial"
-          ? "상업 클린 에셋 실시간 유효"
+          ? "상업 클린 소재 실시간 유효"
           : "저작권 인증 대기",
     evaluatedAtIso,
   };

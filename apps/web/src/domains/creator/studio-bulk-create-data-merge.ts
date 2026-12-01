@@ -104,7 +104,7 @@ export function executeDataMerge(
   const instances: MergedPanelInstance[] = [];
 
   if (records.length === 0) {
-    diagnostics.push("병합할 데이터 레코드가 비어 있습니다.");
+    diagnostics.push("병합할 데이터 레코드가 비어 있어요.");
   }
 
   for (let rIdx = 0; rIdx < records.length; rIdx += 1) {
@@ -116,7 +116,7 @@ export function executeDataMerge(
       if (rawVal === undefined || rawVal === "") {
         if (slot.required) {
           diagnostics.push(
-            `레코드 #${rIdx + 1}: 필수 슬롯 '${slot.fieldName}'(slot: ${slot.slotId})의 값이 누락되었습니다.`,
+            `레코드 #${rIdx + 1}: 필수 슬롯 '${slot.fieldName}'(slot: ${slot.slotId})의 값이 빠졌어요.`,
           );
         }
         boundValues[slot.slotId] = slot.defaultValue ?? "";

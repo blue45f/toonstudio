@@ -369,7 +369,7 @@ export function verifyMultiverseWorldStateInvariants(
         cutId: cut.cutId,
         cutNumber: cut.cutNumber,
         subjectId: reg.characterId,
-        messageKo: `${prefix} ${cut.cutNumber}컷${phaseKo} '${resolveNameKo(prevState, reg.characterId)}'의 의상이 명시적 교체 이벤트 없이 '${COSTUME_KO[reg.previousCostume]}'에서 '${COSTUME_KO[reg.attemptedCostume]}'으로 되돌아갔습니다.`,
+        messageKo: `${prefix} ${cut.cutNumber}컷${phaseKo} '${resolveNameKo(prevState, reg.characterId)}'의 의상이 명시적 교체 이벤트 없이 '${COSTUME_KO[reg.previousCostume]}'에서 '${COSTUME_KO[reg.attemptedCostume]}'으로 되돌아갔어요.`,
         counterexample: trace,
       });
     }
@@ -439,7 +439,7 @@ export function verifyMultiverseWorldStateInvariants(
             cutId: cut.cutId,
             cutNumber: cut.cutNumber,
             subjectId: req.itemId,
-            messageKo: `${prefix} ${cut.cutNumber}컷에서 이미 파손된 '${req.itemLabelKo}' 소품을 사용하고 있습니다.`,
+            messageKo: `${prefix} ${cut.cutNumber}컷에서 이미 파손된 '${req.itemLabelKo}' 소품을 사용하고 있어요.`,
             counterexample: buildTrace(stateAtCut),
           });
         } else if (actual !== expected) {
@@ -450,7 +450,7 @@ export function verifyMultiverseWorldStateInvariants(
             cutId: cut.cutId,
             cutNumber: cut.cutNumber,
             subjectId: req.itemId,
-            messageKo: `${prefix} ${cut.cutNumber}컷에서 ${reason} '${req.itemLabelKo}' 소품을 사용하고 있습니다.`,
+            messageKo: `${prefix} ${cut.cutNumber}컷에서 ${reason} '${req.itemLabelKo}' 소품을 사용하고 있어요.`,
             counterexample: buildTrace(stateAtCut),
           });
         }
@@ -477,7 +477,7 @@ export function verifyMultiverseWorldStateInvariants(
             cutId: cut.cutId,
             cutNumber: cut.cutNumber,
             subjectId: check.characterId,
-            messageKo: `${prefix} ${cut.cutNumber}컷에서 '${ch.displayNameKo}'의 의상이 현재 상태('${COSTUME_KO[ch.costume]}')와 달리 '${COSTUME_KO[check.expectedCostume]}' 상태로 그려져 있습니다(의상 교체 이벤트 누락).`,
+            messageKo: `${prefix} ${cut.cutNumber}컷에서 '${ch.displayNameKo}'의 의상이 현재 상태('${COSTUME_KO[ch.costume]}')와 달리 '${COSTUME_KO[check.expectedCostume]}' 상태로 그려져 있어요(의상 교체 이벤트 누락).`,
             counterexample: buildTrace(stateAtCut),
           });
         }
@@ -503,7 +503,7 @@ export function verifyMultiverseWorldStateInvariants(
             cutId: cut.cutId,
             cutNumber: cut.cutNumber,
             subjectId: check.characterId,
-            messageKo: `${prefix} ${cut.cutNumber}컷에서 현재 '${STATUS_KO[ch.status]}' 상태인 '${ch.displayNameKo}'가 복귀·회복 이벤트 없이 대사를 말하고 있습니다.`,
+            messageKo: `${prefix} ${cut.cutNumber}컷에서 현재 '${STATUS_KO[ch.status]}' 상태인 '${ch.displayNameKo}'가 복귀·회복 이벤트 없이 대사를 말하고 있어요.`,
             counterexample: buildTrace(stateAtCut),
           });
         }
@@ -635,7 +635,7 @@ export function verifyMultiverseWorldStateInvariants(
       cutId: cand.cutId,
       cutNumber: cand.cutNumber,
       subjectId: cand.secretId,
-      messageKo: `${cand.branchPrefixKo} ${cand.cutNumber}컷에서 ${origin} '${cand.secretLabelKo}'을 대사로 먼저 언급하고 있습니다.`,
+      messageKo: `${cand.branchPrefixKo} ${cand.cutNumber}컷에서 ${origin} '${cand.secretLabelKo}'을 대사로 먼저 언급하고 있어요.`,
       counterexample: cand.counterexample,
     });
   });
@@ -675,7 +675,7 @@ export function verifyMultiverseWorldStateInvariants(
         cutId: cut.cutId,
         cutNumber: cut.cutNumber,
         subjectId: endingId,
-        messageKo: `선언된 엔딩 '${endingTitle}'(${cut.cutNumber}컷)에 도달 가능한 분기 경로가 없습니다${blockDetail}.`,
+        messageKo: `선언된 엔딩 '${endingTitle}'(${cut.cutNumber}컷)에 도달 가능한 분기 경로가 없어요${blockDetail}.`,
         counterexample,
       });
     }

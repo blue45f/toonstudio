@@ -25,7 +25,7 @@ function record(board: DependencyReviewBoard, id: string): ReviewRecord {
 
 function stored(): DependencyReviewBoard {
   const result = loadDependencyReviewBoard(user);
-  if (!result.board) throw new Error(result.error || "저장본을 읽지 못했습니다.");
+  if (!result.board) throw new Error(result.error || "저장본을 읽지 못했어요.");
   return result.board;
 }
 
@@ -94,7 +94,7 @@ describe("관리자 의존성·회귀 검토 UI", () => {
     expect(screen.getAllByRole("article", { name: /원인 묶음$/u })).toHaveLength(1);
     expect(within(screen.getByRole("region", { name: /관련 검사 대조/u })).getAllByRole("row")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("의존성 작업 검색"), { target: { value: "일치하지 않는 작업" } });
-    expect(screen.getByText("일치하는 작업이 없습니다")).toBeTruthy();
+    expect(screen.getByText("일치하는 작업이 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "작업 필터 초기화" }));
     fireEvent.click(screen.getByRole("button", { name: "6단계 보드" }));
     expect(screen.getAllByRole("region", { name: / 작업$/u })).toHaveLength(6);
@@ -121,7 +121,7 @@ describe("관리자 의존성·회귀 검토 UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "패치·검증 초안" }));
     fireEvent.click(screen.getByRole("button", { name: "패치 초안 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(record(createDependencyReviewBoard(), "remotion").patchDraft));
-    expect(screen.getByText("내용을 복사했습니다. 명령은 실행하지 않았습니다.")).toBeTruthy();
+    expect(screen.getByText("내용을 복사했어요. 명령은 실행하지 않았어요.")).toBeTruthy();
   });
 
   it("새 증빙 없는 완료 전환을 거부하고 닫기 전에 미저장 입력 폐기를 확인한다", () => {
@@ -133,7 +133,7 @@ describe("관리자 의존성·회귀 검토 UI", () => {
     expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toMatch(/완료|근거|검증일/u);
     expect(localStorage.getItem(getDependencyReviewStorageKey(user))).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByText("저장하지 않은 입력이 있습니다. 닫으면 이번 입력을 버립니다.")).toBeTruthy();
+    expect(screen.getByText("저장하지 않은 입력이 있어요. 닫으면 이번 입력은 사라져요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "계속 편집" }));
     expect((screen.getByLabelText("메모") as HTMLTextAreaElement).value).toBe("아직 확인되지 않은 완료 입력");
     fireEvent.click(screen.getByRole("button", { name: "대화상자 닫기" }));
@@ -186,7 +186,7 @@ describe("관리자 의존성·회귀 검토 UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "검토 기록 저장" }));
     expect(screen.getByRole("alert").textContent).toMatch(/저장 용량 초과/u);
     expect(screen.getByText("저장되지 않은 의존성 기록 있음 · JSON 백업 필요")).toBeTruthy();
-    expect(screen.queryByText(/^이 관리자의 브라우저에 검토 기록을 저장했습니다/u)).toBeNull();
+    expect(screen.queryByText(/^이 관리자의 브라우저에 검토 기록을 저장했어요/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "의존성 JSON 관리" }));
     fireEvent.click(screen.getByRole("button", { name: "백업 JSON 펼치기" }));
     const backup = JSON.parse((screen.getByLabelText("현재 의존성 백업 JSON") as HTMLTextAreaElement).value) as DependencyReviewBoard;

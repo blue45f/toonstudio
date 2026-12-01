@@ -372,7 +372,7 @@ export function buildDeterministicScrollEyePathReport(
       bubbleRelocationHint:
         deadZone === "bottom-thumb-zone"
           ? "하단 18% 엄지 가림 데드존을 피해 두 번째 말풍선을 우상단 대각선(Y: 22~68%)으로 이동하세요."
-          : "좌상단 도입 말풍선 → 인물 시선 중심 → 우하단 후속 말풍선으로 S자 시선 궤적이 안정적입니다.",
+          : "좌상단 도입 말풍선 → 인물 시선 중심 → 우하단 후속 말풍선으로 S자 시선 궤적이 안정적이에요.",
       directorCoachingKo: `390×844 모바일 뷰포트 기준 ${cut.shotScale}(${cut.cameraAngle}) 후 ${gutterPx}px 세로 여백으로 서스펜스 호흡을 만드세요.`,
       // 앱이 그 컷 줄 끝에 [ ]로 붙이는 지문이므로 컷 내용을 되풀이하지 않고, 대본에 남을 글이라 영문 분류값 대신 한국어로 쓴다.
       readyStageDirectionLine: `${EYE_PATH_DIRECTION_LABEL[pattern]} · 뒤 여백 ${gutterPx}px`,
@@ -385,7 +385,7 @@ export function buildDeterministicScrollEyePathReport(
     model: "claude-haiku-5-5",
     overallReadabilityScore: master.directingResult.globalKWebtoonReadiness?.verticalScrollRhythmScore ?? 91,
     sCurveContinuitySummaryKo:
-      "390×844px 모바일 뷰포트에서 좌상→중앙 피사체→우하단 말풍선으로 이어지는 S-curve 시선 유도와 액션 낙차 여백이 균형을 이룹니다.",
+      "390×844px 모바일 뷰포트에서 좌상→중앙 피사체→우하단 말풍선으로 이어지는 S-curve 시선 유도와 액션 낙차 여백이 균형을 이뤄요.",
     cliffhangerScrollHookKo: `마지막 컷 직전 420px 암전 여백을 배치해 '${master.storylineArc.nextEpisodeHook}' 엔딩 훅의 체류 시간을 극대화하세요.`,
     cutDiagnostics: Object.freeze(cutDiagnostics),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
@@ -433,7 +433,7 @@ export function buildDeterministicColorScriptReport(
       elevationDeg: cut.cameraAngle === "low-angle" ? 65 : 32,
       l3CelMultiplyOpacityPct: isIntense ? 72 : 54,
       l3RimScreenOpacityPct: isIntense ? 78 : 48,
-      moodTransitionNoteKo: `${kelvin}K 색온도 · L3 Multiply(${isIntense ? 72 : 54}%) 셀 음영과 역광 림라이트로 ${cut.emotion} 감정선을 강조합니다.`,
+      moodTransitionNoteKo: `${kelvin}K 색온도 · L3 Multiply(${isIntense ? 72 : 54}%) 셀 음영과 역광 림라이트로 ${cut.emotion} 감정선을 강조해요.`,
       readyColorStageLine: `[컬러 스크립트 #${cut.cutNumber}: ${timeOfDay} ${kelvin}K · Key ${isIntense ? "#F43F5E" : "#F59E0B"} / Rim #38BDF8] ${cut.summary}`,
     });
   });
@@ -443,7 +443,7 @@ export function buildDeterministicColorScriptReport(
     source: "deterministic-fallback",
     model: "claude-haiku-5-5",
     episodeArcColorSummaryKo:
-      "도입부 골든아워(3800K)에서 갈등 고조 시 네온 나이트(6800K)와 클라이맥스 심연 역광(3200K 고대비)으로 전환되는 4막 컬러 스크립트입니다.",
+      "도입부 골든아워(3800K)에서 갈등 고조 시 네온 나이트(6800K)와 클라이맥스 심연 역광(3200K 고대비)으로 전환되는 4막 컬러 스크립트예요.",
     emotionalTurningPointCutNumber: cuts[cuts.length - 1]?.cutPlan.cutNumber ?? 1,
     cutDirectives: Object.freeze(cutDirectives),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
@@ -472,20 +472,20 @@ export function buildDeterministicContinuityForeshadowReport(
     source: "deterministic-fallback",
     model: "claude-haiku-5-5",
     continuityHealthScore: 93,
-    executiveSummaryKo: `${protagonist}와(과) ${partner}의 시드 토큰(${master.genvasCharacterPoseLock.characterIdentityToken})과 180도 대화 시선 축이 전 컷에서 일관되게 유지됩니다.`,
+    executiveSummaryKo: `${protagonist}와(과) ${partner}의 시드 토큰(${master.genvasCharacterPoseLock.characterIdentityToken})과 180도 대화 시선 축이 전 컷에서 일관되게 유지돼요.`,
     conflicts: Object.freeze([
       {
         cutNumber: 2,
         category: "spatial-180-axis-violation" as const,
         severity: "warn" as const,
-        conflictDescriptionKo: `컷 #1에서 좌측에 서 있던 ${protagonist}의 시선 방향이 컷 #2 오버더숄더 전환 시 급반전될 위험이 있습니다.`,
+        conflictDescriptionKo: `컷 #1에서 좌측에 서 있던 ${protagonist}의 시선 방향이 컷 #2 오버더숄더 전환 시 급반전될 위험이 있어요.`,
         concreteFixSuggestionKo: `컷 #2 전경 좌하단에 ${partner}의 어깨 실루엣을 고정해 180도 카메라 축을 유지하세요.`,
       },
       {
         cutNumber: 3,
         category: "character-appearance-drift" as const,
         severity: "info" as const,
-        conflictDescriptionKo: `액션 클로즈업 전환 시 ${protagonist}의 시그니처 의상·장신구 디테일이 생략될 수 있습니다.`,
+        conflictDescriptionKo: `액션 클로즈업 전환 시 ${protagonist}의 시그니처 의상·장신구 디테일이 생략될 수 있어요.`,
         concreteFixSuggestionKo: `프롬프트에 '${master.genvasCharacterPoseLock.characterIdentityToken}' 시드 토큰을 유지하세요.`,
       },
     ]),
@@ -608,7 +608,7 @@ export function buildDeterministicMultiCharacterWardrobeReport(
     model: "claude-sonnet-5-5",
     wardrobeComplianceScore: 97,
     factionUniformSummaryKo:
-      "[다중 인물·군중 제복 & 문장(Crest) 규율 락] 주연·조연·배경 엑스트라 간의 소속(황실 근위대·아카데미 학년·마법 길드)·계급장(견장 줄 수)·가문 휘장 위치가 컷마다 섞이지 않도록 복식 계층을 고정합니다.",
+      "[다중 인물·군중 제복 & 문장(Crest) 규율 락] 주연·조연·배경 엑스트라 간의 소속(황실 근위대·아카데미 학년·마법 길드)·계급장(견장 줄 수)·가문 휘장 위치가 컷마다 섞이지 않도록 복식 계층을 고정해요.",
     castUniformSpecs: Object.freeze([
       {
         characterOrGroupRole: protagonist,
@@ -736,7 +736,7 @@ export function buildDeterministicWeatherTimeProgressionReport(
     model: "claude-haiku-5-5",
     weatherContinuityScore: 96,
     atmosphericArcSummaryKo:
-      "[컷간 날씨·젖은 의상/모발·그림자 길이 물리 연속성 락] 비를 맞은 직후 다음 컷에서 머리카락과 셔츠가 갑자기 마르거나, 빗줄기 각도(-18°)·시간 경과에 따른 그림자 길이가 역행하는 현상을 원천 차단합니다.",
+      "[컷간 날씨·젖은 의상/모발·그림자 길이 물리 연속성 락] 비를 맞은 직후 다음 컷에서 머리카락과 셔츠가 갑자기 마르거나, 빗줄기 각도(-18°)·시간 경과에 따른 그림자 길이가 역행하는 현상을 원천 차단해요.",
     cutWeatherLocks: Object.freeze(cutWeatherLocks),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,

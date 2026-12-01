@@ -291,12 +291,12 @@ function parseUniformStructBytes(wgsl: string, structName: string): {
   const headerToken = `struct ${structName}`;
   const startIdx = wgsl.indexOf(headerToken);
   if (startIdx < 0) {
-    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 선언이 없습니다.`] };
+    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 선언이 없어요.`] };
   }
   const openBrace = wgsl.indexOf("{", startIdx);
   const closeBrace = wgsl.indexOf("}", openBrace);
   if (openBrace < 0 || closeBrace < 0) {
-    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 본문이 닫히지 않았습니다.`] };
+    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 본문이 닫히지 않았어요.`] };
   }
 
   const body = wgsl.slice(openBrace + 1, closeBrace);
@@ -306,7 +306,7 @@ function parseUniformStructBytes(wgsl: string, structName: string): {
     .filter((part) => part.length > 0);
 
   if (lines.length === 0) {
-    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 필드가 비어 있습니다.`] };
+    return { byteLength: null, alignmentErrors: [`유니폼 구조체 '${structName}' 필드가 비어 있어요.`] };
   }
 
   const alignmentErrors: string[] = [];
@@ -314,19 +314,19 @@ function parseUniformStructBytes(wgsl: string, structName: string): {
   for (const fieldLine of lines) {
     const match = /^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([^,;]+)$/u.exec(fieldLine);
     if (!match) {
-      alignmentErrors.push(`유니폼 필드 문법을 해석할 수 없습니다: ${fieldLine}`);
+      alignmentErrors.push(`유니폼 필드 문법을 해석할 수 없어요: ${fieldLine}`);
       continue;
     }
     const fieldName = match[1] ?? "unknown";
     const fieldType = match[2] ?? "";
     const layout = measureWgslFieldLayout(fieldType);
     if (!layout) {
-      alignmentErrors.push(`지원되지 않는 WGSL 유니폼 필드 타입(${fieldName}: ${fieldType})입니다.`);
+      alignmentErrors.push(`지원하지 않는 WGSL 유니폼 필드 타입이에요(${fieldName}: ${fieldType}).`);
       continue;
     }
     if (offset % layout.align !== 0) {
       alignmentErrors.push(
-        `유니폼 필드 '${fieldName}' 오프셋(${offset}B)이 ${layout.align}바이트 정렬 경계와 어긋납니다.`,
+        `유니폼 필드 '${fieldName}' 오프셋(${offset}B)이 ${layout.align}바이트 정렬 경계와 어긋나요.`,
       );
       offset = Math.ceil(offset / layout.align) * layout.align;
     }
@@ -335,7 +335,7 @@ function parseUniformStructBytes(wgsl: string, structName: string): {
 
   if (offset % 16 !== 0) {
     alignmentErrors.push(
-      `유니폼 구조체 '${structName}' 전체 크기(${offset}B)가 16바이트 배수가 아닙니다.`,
+      `유니폼 구조체 '${structName}' 전체 크기(${offset}B)가 16바이트 배수가 아니에요.`,
     );
   }
 
@@ -356,7 +356,7 @@ export function validateCityscapeNightFacadeWgsl(
   if (trimmed.length === 0) {
     return {
       valid: false,
-      errors: ["WGSL 셰이더 본문이 비어 있습니다."],
+      errors: ["WGSL 셰이더 본문이 비어 있어요."],
       lineCount: 0,
       entryPointCount: 0,
       bindingCount: 0,
@@ -376,13 +376,13 @@ export function validateCityscapeNightFacadeWgsl(
     } else if (ch === ")" || ch === "}" || ch === "]") {
       const top = stack.pop();
       if (top !== pairs[ch]) {
-        errors.push(`WGSL 괄호 짝이 맞지 않습니다: '${ch}'`);
+        errors.push(`WGSL 괄호 짝이 맞지 않아요: '${ch}'`);
         break;
       }
     }
   }
   if (stack.length > 0) {
-    errors.push(`닫히지 않은 WGSL 괄호가 ${stack.length}개 남아 있습니다.`);
+    errors.push(`닫히지 않은 WGSL 괄호가 ${stack.length}개 남아 있어요.`);
   }
 
   // 2) 바인딩 선언 및 중복 검사
@@ -394,14 +394,14 @@ export function validateCityscapeNightFacadeWgsl(
     bindingCount += 1;
     const key = `${match[1]}:${match[2]}`;
     if (seenBindings.has(key)) {
-      errors.push(`중복 바인딩이 발견되었습니다: @group(${match[1]}) @binding(${match[2]})`);
+      errors.push(`중복 바인딩이 발견됐어요: @group(${match[1]}) @binding(${match[2]})`);
     } else {
       seenBindings.add(key);
     }
     match = bindingRegex.exec(stripped);
   }
   if (bindingCount === 0) {
-    errors.push("@group/@binding 선언이 하나도 없습니다.");
+    errors.push("@group/@binding 선언이 하나도 없어요.");
   }
 
   // 3) 16바이트 유니폼 정렬 검증
@@ -429,19 +429,19 @@ export function validateCityscapeNightFacadeWgsl(
   const fragmentMatches = stripped.match(/@fragment\b/gu) ?? [];
   const entryPointCount = vertexMatches.length + fragmentMatches.length;
   if (vertexMatches.length === 0) {
-    errors.push("@vertex 진입점이 없습니다.");
+    errors.push("@vertex 진입점이 없어요.");
   }
   if (fragmentMatches.length === 0) {
-    errors.push("@fragment 진입점이 없습니다.");
+    errors.push("@fragment 진입점이 없어요.");
   }
   if (!stripped.includes("ray_box_interior_mapping")) {
-    errors.push("Ray-Box 인테리어 매핑 함수(ray_box_interior_mapping)가 누락되었습니다.");
+    errors.push("Ray-Box 인테리어 매핑 함수(ray_box_interior_mapping)가 누락됐어요.");
   }
   if (!stripped.includes("window_blind_mask")) {
-    errors.push("창문 블라인드 마스크 함수(window_blind_mask)가 누락되었습니다.");
+    errors.push("창문 블라인드 마스크 함수(window_blind_mask)가 누락됐어요.");
   }
   if (!stripped.includes("atmospheric_distance_fog")) {
-    errors.push("거리 대기 안개 함수(atmospheric_distance_fog)가 누락되었습니다.");
+    errors.push("거리 대기 안개 함수(atmospheric_distance_fog)가 누락됐어요.");
   }
 
   // 5) GLSL 금지어 및 NaN/Infinity 검출
@@ -460,7 +460,7 @@ export function validateCityscapeNightFacadeWgsl(
 
   for (const rule of forbiddenPatterns) {
     if (rule.regex.test(stripped)) {
-      errors.push(`WGSL 금지 토큰(${rule.label})이 포함되어 있습니다.`);
+      errors.push(`WGSL 금지 토큰(${rule.label})이 포함되어 있어요.`);
     }
   }
 

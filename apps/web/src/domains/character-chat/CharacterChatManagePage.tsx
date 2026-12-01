@@ -221,7 +221,7 @@ function ProfileCard({
       {testOpen ? (
         <div className="mt-3 overflow-hidden rounded-xl border border-line bg-panel">
           <p className="border-b border-line bg-card px-4 py-2 text-xs font-bold text-fg-2">
-            {t("테스트 대화 — 공개 전에도 여기서 캐릭터를 시험할 수 있어요", "Test chat — try the character here before opening it")}
+            {t("테스트 대화: 공개 전에도 여기서 캐릭터를 시험할 수 있어요", "Test chat — try the character here before opening it")}
             {!ready ? (
               <span className="ml-2 font-medium text-fg-3">
                 {t("(AI 키를 등록하면 답변이 동작해요)", "(Replies need a registered AI key)")}
@@ -377,7 +377,7 @@ export function CharacterChatManagePage() {
       {!actorId ? (
         <p className="mb-5 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2">
           {t(
-            "게스트로 쓰는 중이에요 — 프로필은 이 브라우저에만 저장돼요. 로그인하면 서버에도 보관돼서 다른 기기에서 이어 쓸 수 있어요(파일럿).",
+            "게스트로 쓰는 중이에요. 프로필은 이 브라우저에만 저장돼요. 로그인하면 서버에도 보관돼서 다른 기기에서 이어 쓸 수 있어요(파일럿).",
             "You're browsing as a guest — profiles live in this browser only. Sign in to also keep them on the server and continue on other devices (pilot).",
           )}
         </p>
@@ -496,7 +496,7 @@ export function CharacterChatManagePage() {
             <div className="sm:col-span-2">
               <Field
                 label={t("세계관·배경", "World & background")}
-                hint={t("챗을 공개하려면 필요해요. 캐릭터가 아는 세계의 범위를 정합니다.", "Required to open the chat. Defines what the character knows.")}
+                hint={t("챗을 공개하려면 필요해요. 캐릭터가 아는 세계의 범위를 정해요.", "Required to open the chat. Defines what the character knows.")}
               >
                 <textarea
                   value={draft.worldview}
@@ -601,7 +601,7 @@ export function CharacterChatManagePage() {
         <h2 className="mb-3 text-base font-black text-fg">{t("내 캐릭터 챗", "My character chats")}</h2>
         {!hydrated ? (
           <p role="status" className="text-sm text-fg-2">
-            {t("캐릭터 챗을 불러오는 중입니다…", "Loading your character chats…")}
+            {t("캐릭터 챗을 불러오는 중이에요…", "Loading your character chats…")}
           </p>
         ) : myProfiles.length === 0 ? (
           <ActionableEmptyState

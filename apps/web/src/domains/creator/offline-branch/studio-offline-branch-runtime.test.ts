@@ -168,8 +168,8 @@ describe("StudioOfflineBranchRuntime", () => {
         expect(runtime.status.pendingOperations).toBe(0);
       }
       expect(errors).toEqual([
-        "page-1: 페이지 배경·크기 변경은 온라인 정본 연결이 필요합니다.",
-        "page-1: 페이지 배경·크기 변경은 온라인 정본 연결이 필요합니다.",
+        "page-1: 페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.",
+        "page-1: 페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.",
       ]);
       expect(editorErrors).toEqual(errors);
     } finally {
@@ -534,13 +534,13 @@ describe("오프라인 충돌의 사용자 선택", () => {
     if (!detail) throw new Error("원래 충돌이 필요합니다.");
     runtime.observeCanonicalPages([page("팀 수정")]);
     await expect(runtime.resolveConflict({ operationId: detail.operationId, action: "reapply-local",
-      expectedCanonicalFingerprint: detail.canonicalFingerprint })).rejects.toThrow("공유 원고가 변경됐습니다");
+      expectedCanonicalFingerprint: detail.canonicalFingerprint })).rejects.toThrow("공유 원고가 변경됐어요");
     expect(runtime.status.pendingOperations).toBe(1);
     const refreshed = runtime.conflictDetails()[0];
     if (!refreshed) throw new Error("현재 공유본의 충돌이 필요합니다.");
     storage.failNextSave = true;
     await expect(runtime.resolveConflict({ operationId: refreshed.operationId, action: "keep-canonical",
-      expectedCanonicalFingerprint: refreshed.canonicalFingerprint })).rejects.toThrow("기기 저장에 실패했습니다");
+      expectedCanonicalFingerprint: refreshed.canonicalFingerprint })).rejects.toThrow("기기 저장에 실패했어요");
     expect(runtime.status.conflicts).toBe(1);
     expect(runtime.status.pendingOperations).toBe(1);
     const exportedAfterFailure = await runtime.exportPeerDocument();

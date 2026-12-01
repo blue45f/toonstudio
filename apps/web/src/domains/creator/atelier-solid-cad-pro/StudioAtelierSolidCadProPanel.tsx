@@ -285,7 +285,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
   };
 
   const handleStepAvailability = (): void => {
-    const summary = isEn ? "STEP AP214 unavailable: full geometry and import round-trip are unverified." : "STEP AP214 미지원: 전체 형상·재가져오기 검증 전입니다.";
+    const summary = isEn ? "STEP AP214 unavailable: full geometry and import round-trip are unverified." : "STEP AP214 미지원: 전체 형상·재가져오기 검증 전이에요.";
     setExportPreview({ kind: "STEP_UNAVAILABLE", summary, text: summary });
     setStatusNote(summary);
   };
@@ -313,13 +313,13 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
           <div className="flex items-center gap-2">
             <Box className="h-5 w-5 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg [word-break:keep-all]">
-              {isEn ? "AtelierSolid Pro — CPU Mesh & LT Preview" : "AtelierSolid Pro — CPU 메시·LT 미리보기"}
+              {isEn ? "AtelierSolid Pro — CPU Mesh & LT Preview" : "AtelierSolid Pro: CPU 메시와 LT 미리보기"}
             </h2>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {isEn
               ? "Parametric preset meshes, Half-Edge topology calculations, offset-based assembly references, STL buffers and 2D lineart payloads."
-              : "파라메트릭 프리셋 메시·Half-Edge 위상 계산·오프셋 기반 조립 참고값·STL 버퍼·2D 선화 페이로드를 확인합니다."}
+              : "파라메트릭 프리셋 메시, Half-Edge 위상 계산, 오프셋 기준 조립 참고값, STL 버퍼, 2D 선화 데이터를 확인해요."}
           </p>
         </div>
         <button type="button" data-testid="atelier-solid-reset-btn" onClick={handleReset} className={BTN_OUTLINE}>
@@ -330,7 +330,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
       <p id={`${idPrefix}-scope`} data-testid="atelier-solid-scope" className="text-xs text-fg-2 [word-break:keep-all]">
         {isEn
           ? "CPU/SVG preset preview. No GPU/device integration, Rights BOM validation, manuscript persistence or production delivery is performed. Clearance is an offset-based reference; drawing views use perspective with illustrative tolerances, not certified orthographic manufacturing drawings. Parameters are temporary; retain any needed data before closing the panel. STL produces a buffer only; actual file saving requires the host callback. STEP AP214 output is unavailable."
-          : "CPU/SVG 프리셋 미리보기입니다. GPU·기기 입력·Rights BOM 검사·실제 원고 저장·제품 출고는 연동하지 않습니다. 간섭·여유는 오프셋 기준 참고값이며 도면은 원근 투영과 예시 공차를 사용합니다(정투상·제조 공차 보증 없음). 설정은 임시 상태이므로 패널을 닫기 전 필요한 데이터를 보관해 주세요. STL은 버퍼만 생성하며 실제 파일 저장에는 호스트 콜백이 필요합니다. STEP AP214 출력은 지원하지 않습니다."}
+          : "CPU와 SVG로 보여 주는 프리셋 미리보기예요. GPU, 기기 입력, Rights BOM 검사, 원고 저장, 제품 출고와는 연결되지 않아요. 간섭과 여유는 오프셋 기준 참고값이고, 도면은 원근 투영과 예시 공차를 써요. 정투상이나 제조 공차는 보증하지 않아요. 설정은 임시로만 남으니 패널을 닫기 전에 필요한 데이터를 보관해 주세요. STL은 버퍼만 만들고, 파일로 저장하려면 호스트 콜백이 필요해요. STEP AP214 출력은 지원하지 않아요."}
       </p>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={isEn ? "CAD Presets" : "실전 CAD 프리셋"}>

@@ -191,8 +191,8 @@ export const ONBOARDING_DIORAMA_CHAPTERS: readonly DioramaChapterSpec[] = Object
     capabilityChipsEn: ["Instant Guest Entry", "Local OPFS Save", "82%+ Canvas Focus"],
     depthProfile: DEFAULT_DIORAMA_DEPTH_PROFILE,
     hotspots: [
-      { hotspotId: "desk-nib", xPct: 26, yPct: 62, depthLayer: "foreground", labelKo: "G펜 스틸 닙", labelEn: "G-Pen Steel Nib", detailKo: "필압과 기울기에 따라 선 강약과 닙 갈라짐을 자연스럽게 살립니다.", detailEn: "Responds to pressure and tilt for crisp line weight and nib split." },
-      { hotspotId: "desk-kent-sheet", xPct: 54, yPct: 48, depthLayer: "midground", labelKo: "만화 켄트 원고지", labelEn: "Manga Kent Sheet", detailKo: "잉크 번짐이 적은 매끈한 켄트지 위에 컷 가이드와 말풍선을 얹습니다.", detailEn: "Crisp panel frames and balloons over smooth manga kent paper." },
+      { hotspotId: "desk-nib", xPct: 26, yPct: 62, depthLayer: "foreground", labelKo: "G펜 스틸 닙", labelEn: "G-Pen Steel Nib", detailKo: "필압과 기울기에 따라 선 강약과 닙 갈라짐을 자연스럽게 살려요.", detailEn: "Responds to pressure and tilt for crisp line weight and nib split." },
+      { hotspotId: "desk-kent-sheet", xPct: 54, yPct: 48, depthLayer: "midground", labelKo: "만화 켄트 원고지", labelEn: "Manga Kent Sheet", detailKo: "잉크 번짐이 적은 매끈한 켄트지 위에 컷 가이드와 말풍선을 얹어요.", detailEn: "Crisp panel frames and balloons over smooth manga kent paper." },
       { hotspotId: "desk-opfs-lamp", xPct: 78, yPct: 30, depthLayer: "background", labelKo: "로컬 보관 안내", labelEn: "Local Storage Guide", detailKo: "저장 결과는 실제 편집기에서 저장 후 다시 열어 확인하세요. 이 예제는 입력 대사를 영구 보관하지 않아요.", detailEn: "Verify saving by reopening the actual editor. This example does not persist dialogue." },
     ],
   },
@@ -217,9 +217,9 @@ export const ONBOARDING_DIORAMA_CHAPTERS: readonly DioramaChapterSpec[] = Object
     capabilityChipsEn: ["Metric cm Sync", "Pose & Face Presets", "Palette Extraction"],
     depthProfile: { perspectivePx: 980, tiltMaxDeg: 8, backgroundShiftPx: -13, midgroundShiftPx: 9, foregroundShiftPx: 19, jewelLiftPx: 26 },
     hotspots: [
-      { hotspotId: "sculpt-bust", xPct: 48, yPct: 42, depthLayer: "midground", labelKo: "3D 헤드·체형 조각", labelEn: "3D Head & Body Sculpt", detailKo: "얼굴 각도와 실루엣을 돌려가며 컷에 맞는 앵글을 바로 찾습니다.", detailEn: "Orbit head and torso geometry to lock the exact panel camera angle." },
-      { hotspotId: "sculpt-height", xPct: 24, yPct: 58, depthLayer: "foreground", labelKo: "실측 키 스케일", labelEn: "Real Height Scale", detailKo: "두 캐릭터의 키 차이와 시선 높이를 자동으로 바닥 접지(Y=0) 정렬합니다.", detailEn: "Aligns character height differentials and eye lines on the floor plane." },
-      { hotspotId: "sculpt-swatch", xPct: 76, yPct: 64, depthLayer: "background", labelKo: "작화 배색 스와치", labelEn: "OKLCH Swatch Sync", detailKo: "머리카락·피부·의상 고유색을 2D 팔레트로 즉시 전달합니다.", detailEn: "Feeds hair, skin, and costume tokens directly into the 2D palette." },
+      { hotspotId: "sculpt-bust", xPct: 48, yPct: 42, depthLayer: "midground", labelKo: "3D 헤드·체형 조각", labelEn: "3D Head & Body Sculpt", detailKo: "얼굴 각도와 실루엣을 돌려가며 컷에 맞는 앵글을 바로 찾아요.", detailEn: "Orbit head and torso geometry to lock the exact panel camera angle." },
+      { hotspotId: "sculpt-height", xPct: 24, yPct: 58, depthLayer: "foreground", labelKo: "실측 키 스케일", labelEn: "Real Height Scale", detailKo: "두 캐릭터의 키 차이와 시선 높이를 자동으로 바닥 접지(Y=0) 정렬해요.", detailEn: "Aligns character height differentials and eye lines on the floor plane." },
+      { hotspotId: "sculpt-swatch", xPct: 76, yPct: 64, depthLayer: "background", labelKo: "작화 배색 스와치", labelEn: "OKLCH Swatch Sync", detailKo: "머리카락, 피부, 의상 고유색을 2D 팔레트로 즉시 전달해요.", detailEn: "Feeds hair, skin, and costume tokens directly into the 2D palette." },
     ],
   },
   {
@@ -243,8 +243,8 @@ export const ONBOARDING_DIORAMA_CHAPTERS: readonly DioramaChapterSpec[] = Object
     capabilityChipsEn: ["Yjs CRDT Sync", "Cut Stage Locks", "6 Atelier Rooms"],
     depthProfile: { perspectivePx: 940, tiltMaxDeg: 7.5, backgroundShiftPx: -11, midgroundShiftPx: 8, foregroundShiftPx: 17, jewelLiftPx: 23 },
     hotspots: [
-      { hotspotId: "collab-table", xPct: 50, yPct: 54, depthLayer: "midground", labelKo: "공유 작화 보드", labelEn: "Shared Cut Board", detailKo: "콘티·선화·밑색·식자 담당자를 컷 단위로 한눈에 확인합니다.", detailEn: "Track storyboard, lineart, flat color, and lettering per cut." },
-      { hotspotId: "collab-cube", xPct: 74, yPct: 38, depthLayer: "foreground", labelKo: "공간 룸 프리셋", labelEn: "Spatial Room Presets", detailKo: "목재 공방·심야 만화 북카페·길드홀 등 작업 분위기에 맞춰 전환합니다.", detailEn: "Switch studio mood across Wood Atelier, Midnight Café, or Guild Hall." },
+      { hotspotId: "collab-table", xPct: 50, yPct: 54, depthLayer: "midground", labelKo: "공유 작화 보드", labelEn: "Shared Cut Board", detailKo: "콘티, 선화, 밑색, 식자 담당자를 컷 단위로 한 화면에서 확인해요.", detailEn: "Track storyboard, lineart, flat color, and lettering per cut." },
+      { hotspotId: "collab-cube", xPct: 74, yPct: 38, depthLayer: "foreground", labelKo: "공간 룸 프리셋", labelEn: "Spatial Room Presets", detailKo: "목재 공방·심야 만화 북카페·길드홀 등 작업 분위기에 맞춰 전환해요.", detailEn: "Switch studio mood across Wood Atelier, Midnight Café, or Guild Hall." },
       { hotspotId: "collab-handoff", xPct: 26, yPct: 68, depthLayer: "background", labelKo: "인수인계 확인 항목", labelEn: "Handoff Checks", detailKo: "실제 협업 화면에서 담당자·잠금·저장 버전을 확인하세요. 이 안내는 충돌 예방을 보증하지 않아요.", detailEn: "Check members, locks and saved versions in the actual workspace. This guide does not guarantee conflict prevention." },
     ],
   },
@@ -269,17 +269,17 @@ export const ONBOARDING_DIORAMA_CHAPTERS: readonly DioramaChapterSpec[] = Object
     capabilityChipsEn: ["Pre-Export Rights BOM", "Episode Auto-Slice", "9:16 Motion Reels"],
     depthProfile: { perspectivePx: 960, tiltMaxDeg: 7, backgroundShiftPx: -10, midgroundShiftPx: 7, foregroundShiftPx: 16, jewelLiftPx: 22 },
     hotspots: [
-      { hotspotId: "publish-bom", xPct: 30, yPct: 50, depthLayer: "midground", labelKo: "Rights BOM 사전 감사", labelEn: "Rights BOM Preflight", detailKo: "상업 연재에 필요한 폰트·브러시·에셋 라이선스 누락을 출고 전에 잡아냅니다.", detailEn: "Catches missing font, brush, or asset licenses before commercial export." },
-      { hotspotId: "publish-slate", xPct: 68, yPct: 44, depthLayer: "foreground", labelKo: "9:16 모션 릴스 슬레이트", labelEn: "9:16 Motion Reels Slate", detailKo: "완성 컷의 전경·배경 레이어를 분리해 짧은 홍보 영상으로 바로 연출합니다.", detailEn: "Turns separated cut layers into short vertical promo reels." },
-      { hotspotId: "publish-slice", xPct: 52, yPct: 72, depthLayer: "background", labelKo: "플랫폼 규격 패키징", labelEn: "Platform Spec Pack", detailKo: "세로 스크롤 분할, 단행본 여백, 썸네일 크롭까지 규격에 맞춰 출력합니다.", detailEn: "Exports sliced vertical episodes, print bleed, and thumbnails cleanly." },
+      { hotspotId: "publish-bom", xPct: 30, yPct: 50, depthLayer: "midground", labelKo: "Rights BOM 사전 감사", labelEn: "Rights BOM Preflight", detailKo: "상업 연재에 필요한 폰트, 브러시, 소재 라이선스 누락을 출고 전에 잡아내요.", detailEn: "Catches missing font, brush, or asset licenses before commercial export." },
+      { hotspotId: "publish-slate", xPct: 68, yPct: 44, depthLayer: "foreground", labelKo: "9:16 모션 릴스 슬레이트", labelEn: "9:16 Motion Reels Slate", detailKo: "완성 컷의 전경·배경 레이어를 분리해 짧은 홍보 영상으로 바로 연출해요.", detailEn: "Turns separated cut layers into short vertical promo reels." },
+      { hotspotId: "publish-slice", xPct: 52, yPct: 72, depthLayer: "background", labelKo: "플랫폼 규격 패키징", labelEn: "Platform Spec Pack", detailKo: "세로 스크롤 분할, 단행본 여백, 썸네일 크롭까지 규격에 맞춰 출력해요.", detailEn: "Exports sliced vertical episodes, print bleed, and thumbnails cleanly." },
     ],
   },
 ]);
 
 export const FIRST_CUT_SPRINT_STEPS: readonly FirstCutSprintStepSpec[] = Object.freeze([
-  { id: "frame-rough", order: 1, windowStartSec: 0, windowEndSec: 15, durationSec: 15, titleKo: "1단계 · 컷 틀 & 러프 가이드", titleEn: "Step 1 · Panel Frame & Rough", guideKo: "화면 비율을 고르고 인물 시선선과 구도 박스를 가볍게 잡습니다.", guideEn: "Pick the aspect ratio and lay down the eye-line and frame box.", actionLabelKo: "컷 구도 확정 (+15초)", actionLabelEn: "Lock Frame (+15s)" },
-  { id: "ink-lineart", order: 2, windowStartSec: 15, windowEndSec: 30, durationSec: 15, titleKo: "2단계 · G펜 주선 & 안정화", titleEn: "Step 2 · G-Pen Lineart", guideKo: "손떨림 보정과 필압 곡선으로 깔끔한 인물 실루엣 주선을 따냅니다.", guideEn: "Trace crisp character outlines with pressure curves and stabilization.", actionLabelKo: "주선 1차 마감 (+15초)", actionLabelEn: "Finish Ink Pass (+15s)" },
-  { id: "paper-mood", order: 3, windowStartSec: 30, windowEndSec: 45, durationSec: 15, titleKo: "3단계 · 종이 질감 & 시작 배경", titleEn: "Step 3 · Paper Grain & Backdrop", guideKo: "아틀리에 종이 질감과 배경 무드를 깔아 단번에 장면 공기를 만듭니다.", guideEn: "Drop in atelier paper grain and a matching scene backdrop.", actionLabelKo: "질감·배경 배치 (+15초)", actionLabelEn: "Apply Paper & Mood (+15s)" },
+  { id: "frame-rough", order: 1, windowStartSec: 0, windowEndSec: 15, durationSec: 15, titleKo: "1단계 · 컷 틀 & 러프 가이드", titleEn: "Step 1 · Panel Frame & Rough", guideKo: "화면 비율을 고르고 인물 시선선과 구도 박스를 가볍게 잡아요.", guideEn: "Pick the aspect ratio and lay down the eye-line and frame box.", actionLabelKo: "컷 구도 확정 (+15초)", actionLabelEn: "Lock Frame (+15s)" },
+  { id: "ink-lineart", order: 2, windowStartSec: 15, windowEndSec: 30, durationSec: 15, titleKo: "2단계 · G펜 주선 & 안정화", titleEn: "Step 2 · G-Pen Lineart", guideKo: "손떨림 보정과 필압 곡선으로 깔끔한 인물 실루엣 주선을 따내요.", guideEn: "Trace crisp character outlines with pressure curves and stabilization.", actionLabelKo: "주선 1차 마감 (+15초)", actionLabelEn: "Finish Ink Pass (+15s)" },
+  { id: "paper-mood", order: 3, windowStartSec: 30, windowEndSec: 45, durationSec: 15, titleKo: "3단계 · 종이 질감 & 시작 배경", titleEn: "Step 3 · Paper Grain & Backdrop", guideKo: "아틀리에 종이 질감과 배경 무드를 깔아 단번에 장면 공기를 만들어요.", guideEn: "Drop in atelier paper grain and a matching scene backdrop.", actionLabelKo: "질감·배경 배치 (+15초)", actionLabelEn: "Apply Paper & Mood (+15s)" },
   { id: "balloon-save", order: 4, windowStartSec: 45, windowEndSec: 60, durationSec: 15, titleKo: "4단계 · 대사 예제 & 저장 확인 안내", titleEn: "Step 4 · Dialogue Example & Save Guide", guideKo: "입력 대사를 미리 봐요. 이 패널은 저장하지 않으므로 실제 편집기의 저장·재열기 결과를 따로 확인하세요.", guideEn: "Preview dialogue here; verify saving and reopening separately in the actual editor.", actionLabelKo: "저장 확인 항목 체크", actionLabelEn: "Check Save Guide" },
 ]);
 
@@ -351,10 +351,10 @@ const SPACE_BY_GENRE: Readonly<Record<CreatorGenreChoice, MatchedSpaceSpec>> = O
 });
 
 const DEVICE_TUNING: Readonly<Record<CreatorDeviceChoice, { readonly stabilizationPct: number; readonly tipDeltaPx: number; readonly firstCutSec: number; readonly noteKo: string; readonly noteEn: string }>> = Object.freeze({
-  "desktop-pen-tablet": { stabilizationPct: 38, tipDeltaPx: 0, firstCutSec: 45, noteKo: "펜 필압 4096단계와 단축키 휠을 활성화해 빠른 선화 리듬을 맞춥니다.", noteEn: "Enables full pen pressure fidelity and rapid shortcut wheel rhythm." },
-  "ipad-stylus": { stabilizationPct: 48, tipDeltaPx: 1, firstCutSec: 48, noteKo: "스타일러스 기울기 음영과 2손가락 실행취소·듀얼 휠 UI를 우선 배치합니다.", noteEn: "Prioritizes stylus tilt shading with two-finger undo and dual wheel UI." },
-  "laptop-mouse-trackpad": { stabilizationPct: 78, tipDeltaPx: 2, firstCutSec: 54, noteKo: "선 안정화 78%와 QuickShape·3D 투시 가이드를 켜 마우스 작화 부담을 줄입니다.", noteEn: "Raises stabilizer to 78% with QuickShape and 3D guides for pointer drawing." },
-  "mobile-thumb": { stabilizationPct: 72, tipDeltaPx: 2, firstCutSec: 50, noteKo: "엄지 도크와 9:16 세로 컷 템플릿, 음성 말풍선 메모 모드로 즉시 전환합니다.", noteEn: "Switches to one-handed thumb dock, 9:16 vertical cuts, and quick balloon notes." },
+  "desktop-pen-tablet": { stabilizationPct: 38, tipDeltaPx: 0, firstCutSec: 45, noteKo: "펜 필압 4096단계와 단축키 휠을 활성화해 빠른 선화 리듬을 맞춰요.", noteEn: "Enables full pen pressure fidelity and rapid shortcut wheel rhythm." },
+  "ipad-stylus": { stabilizationPct: 48, tipDeltaPx: 1, firstCutSec: 48, noteKo: "스타일러스 기울기 음영과 2손가락 실행취소·듀얼 휠 UI를 우선 배치해요.", noteEn: "Prioritizes stylus tilt shading with two-finger undo and dual wheel UI." },
+  "laptop-mouse-trackpad": { stabilizationPct: 78, tipDeltaPx: 2, firstCutSec: 54, noteKo: "선 안정화 78%와 QuickShape·3D 투시 가이드를 켜 마우스 작화 부담을 줄여요.", noteEn: "Raises stabilizer to 78% with QuickShape and 3D guides for pointer drawing." },
+  "mobile-thumb": { stabilizationPct: 72, tipDeltaPx: 2, firstCutSec: 50, noteKo: "엄지 도크와 9:16 세로 컷 템플릿, 음성 말풍선 메모 모드로 즉시 전환해요.", noteEn: "Switches to one-handed thumb dock, 9:16 vertical cuts, and quick balloon notes." },
 });
 
 const sanitizeFinite = (value: number, fallback = 0): number => (Number.isFinite(value) ? value : fallback);
@@ -710,7 +710,7 @@ export function matchCreatorStarterPrescription(answers: CreatorMatcherAnswers):
     archetypeId: archetype.id,
     archetypeTitleKo: archetype.titleKo,
     archetypeTitleEn: archetype.titleEn,
-    rationaleKo: `${background.labelKo} 무드에 ${brush.labelKo}(${brush.tipSizePx}px · 보정 ${brush.stabilizationPct}%)와 ${paper.labelKo} 질감을 조합했습니다. ${target.route.labelKo}로 진입하면 바로 첫 작업을 시작할 수 있습니다.`,
+    rationaleKo: `${background.labelKo} 무드에 ${brush.labelKo}(${brush.tipSizePx}px · 보정 ${brush.stabilizationPct}%)와 ${paper.labelKo} 질감을 조합했어요. ${target.route.labelKo}로 진입하면 바로 첫 작업을 시작할 수 있어요.`,
     rationaleEn: `Pairs ${brush.labelEn} (${brush.tipSizePx}px, ${brush.stabilizationPct}% stab.) and ${paper.labelEn} with ${background.labelEn}, launching directly into ${target.route.labelEn}.`,
     fitScorePct,
     brush,

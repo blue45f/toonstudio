@@ -138,7 +138,7 @@ function detectTreeIntegrity(
         severity: "critical",
         layerId: id,
         relatedLayerIds: [id],
-        messageKo: `레이어 ID '${id}'가 트리 안에 중복 등록되어 무결성 검사를 차단했습니다.`,
+        messageKo: `레이어 ID '${id}'가 트리 안에 중복 등록되어 무결성 검사를 차단했어요.`,
       });
     } else {
       nodeById.set(id, entry);
@@ -160,7 +160,7 @@ function detectTreeIntegrity(
           severity: "critical",
           layerId: entry.raw.id,
           relatedLayerIds: [parentId],
-          messageKo: `레이어 '${entry.raw.id}'의 상위 부모 '${parentId}'가 트리에 없어 고아 노드로 차단했습니다.`,
+          messageKo: `레이어 '${entry.raw.id}'의 상위 부모 '${parentId}'가 트리에 없어 고아 노드로 차단했어요.`,
         });
       } else if (parent.raw.kind !== "folder") {
         hasIntegrityError = true;
@@ -169,7 +169,7 @@ function detectTreeIntegrity(
           severity: "critical",
           layerId: entry.raw.id,
           relatedLayerIds: [parentId],
-          messageKo: `레이어 '${entry.raw.id}'의 상위 부모 '${parentId}'가 폴더가 아니라 '${parent.raw.kind}' 타입입니다.`,
+          messageKo: `레이어 '${entry.raw.id}'의 상위 부모 '${parentId}'가 폴더가 아니라 '${parent.raw.kind}' 타입이에요.`,
         });
       }
     }
@@ -197,7 +197,7 @@ function detectTreeIntegrity(
             severity: "critical",
             layerId: cycleIds[0],
             relatedLayerIds: cycleIds,
-            messageKo: `순환 참조(${cycleIds.join(" -> ")} -> ${cycleIds[0]})가 감지되어 자동 최적화와 병합을 차단했습니다.`,
+            messageKo: `순환 참조(${cycleIds.join(" -> ")} -> ${cycleIds[0]})가 감지되어 자동 최적화와 병합을 차단했어요.`,
           });
         }
         break;
@@ -253,8 +253,8 @@ function auditClippingChainsInParent(
         relatedLayerIds: node.raw.parentId ? [node.raw.parentId] : [],
         messageKo:
           node.raw.parentId === null
-            ? `레이어 '${node.raw.rawName}'에 클리핑 마스크가 켜져 있으나 바로 아래 베이스 레이어가 없습니다.`
-            : `레이어 '${node.raw.rawName}'의 클리핑 마스크가 폴더 '${node.raw.parentId}' 경계에서 끊겨 베이스 레이어를 잃었습니다.`,
+            ? `레이어 '${node.raw.rawName}'에 클리핑 마스크가 켜져 있으나 바로 아래 베이스 레이어가 없어요.`
+            : `레이어 '${node.raw.rawName}'의 클리핑 마스크가 폴더 '${node.raw.parentId}' 경계에서 끊겨 베이스 레이어를 잃었어요.`,
       });
       continue;
     }
@@ -266,7 +266,7 @@ function auditClippingChainsInParent(
         severity: "error",
         layerId: node.raw.id,
         relatedLayerIds: [base.raw.id],
-        messageKo: `레이어 '${node.raw.rawName}'의 클리핑 베이스 '${base.raw.rawName}'(${base.raw.kind}/${base.raw.blendMode})는 유효한 알파 매트를 만들지 못합니다.`,
+        messageKo: `레이어 '${node.raw.rawName}'의 클리핑 베이스 '${base.raw.rawName}'(${base.raw.kind}/${base.raw.blendMode})는 유효한 알파 매트를 만들지 못해요.`,
       });
       continue;
     }
@@ -285,7 +285,7 @@ function auditClippingChainsInParent(
         severity: "warning",
         layerId: node.raw.id,
         relatedLayerIds: [base.raw.id],
-        messageKo: `비어 있거나 숨겨진 레이어 '${node.raw.rawName}'에 불필요한 클리핑 마스크가 유지되고 있습니다.`,
+        messageKo: `비어 있거나 숨겨진 레이어 '${node.raw.rawName}'에 불필요한 클리핑 마스크가 유지되고 있어요.`,
       });
     } else if (baseEmptyOrHidden) {
       issues.push({
@@ -293,7 +293,7 @@ function auditClippingChainsInParent(
         severity: "warning",
         layerId: node.raw.id,
         relatedLayerIds: [base.raw.id],
-        messageKo: `클리핑 베이스 '${base.raw.rawName}'가 비어 있거나 숨겨져 있어 '${node.raw.rawName}'의 클리핑이 화면에 반영되지 않습니다.`,
+        messageKo: `클리핑 베이스 '${base.raw.rawName}'가 비어 있거나 숨겨져 있어 '${node.raw.rawName}'의 클리핑이 화면에 반영되지 않아요.`,
       });
     }
   }
@@ -404,7 +404,7 @@ function buildWorkingNodes(
         severity: "warning",
         layerId: raw.id,
         relatedLayerIds: [],
-        messageKo: `레이어 '${raw.id}'에 비유한 또는 범위 초과 수치 메타데이터가 있어 안전 범위로 보정했습니다.`,
+        messageKo: `레이어 '${raw.id}'에 비유한 또는 범위 초과 수치 메타데이터가 있어 안전 범위로 보정했어요.`,
       });
     }
 
@@ -501,7 +501,7 @@ export function auditLayerTreeHygiene(
         severity: "warning",
         layerId: entry.raw.id,
         relatedLayerIds: [],
-        messageKo: `무의미한 레이어명 '${entry.raw.rawName}'을 스튜디오 표준 '${entry.normalizedName}'으로 정규화 대상으로 지정했습니다.`,
+        messageKo: `무의미한 레이어명 '${entry.raw.rawName}'을 스튜디오 표준 '${entry.normalizedName}'으로 정규화 대상으로 지정했어요.`,
       });
     }
 
@@ -512,7 +512,7 @@ export function auditLayerTreeHygiene(
           severity: "info",
           layerId: entry.raw.id,
           relatedLayerIds: [],
-          messageKo: `빈 폴더 '${entry.raw.rawName}' 안에 하위 레이어가 없습니다.`,
+          messageKo: `빈 폴더 '${entry.raw.rawName}' 안에 하위 레이어가 없어요.`,
         });
       }
     } else if (isPixelBackedKind(entry.raw.kind)) {
@@ -522,7 +522,7 @@ export function auditLayerTreeHygiene(
           severity: "info",
           layerId: entry.raw.id,
           relatedLayerIds: [],
-          messageKo: `빈 레이어 '${entry.raw.rawName}'에 활성 픽셀 타일이 0개입니다.`,
+          messageKo: `빈 레이어 '${entry.raw.rawName}'에 활성 픽셀 타일이 0개예요.`,
         });
       } else if (!entry.raw.visible && vram.sparseVramBytes >= hiddenThreshold) {
         const mib = (vram.sparseVramBytes / (1024 * 1024)).toFixed(2);
@@ -531,7 +531,7 @@ export function auditLayerTreeHygiene(
           severity: "warning",
           layerId: entry.raw.id,
           relatedLayerIds: [],
-          messageKo: `숨겨진 레이어 '${entry.raw.rawName}'가 활성 타일 ${entry.nonEmptyTileCount}개(${mib} MiB)를 점유하고 있습니다.`,
+          messageKo: `숨겨진 레이어 '${entry.raw.rawName}'가 활성 타일 ${entry.nonEmptyTileCount}개(${mib} MiB)를 점유하고 있어요.`,
         });
       }
     }

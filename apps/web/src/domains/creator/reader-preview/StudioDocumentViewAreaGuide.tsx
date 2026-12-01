@@ -54,9 +54,9 @@ export default function StudioDocumentViewAreaGuide({ viewport, host, transform,
       <StudioWebtoonViewAreaOverlay
         canvasWidth={CANVAS_W} canvasHeight={canvasH} scrollTop={scrollTop} panels={panels}
         maskHost={host} maskTransform={cssTransform} visible aspectRatio={settings.aspectRatio} maskOpacity={settings.maskOpacity}
-        onToggleVisible={() => { updateSettings({ visible: false }, "원고 시야 가이드를 닫았습니다."); onClose(); }}
-        onChangeAspectRatio={(aspectRatio: WebtoonViewAreaAspectRatio) => updateSettings({ aspectRatio }, "원고 시야 가이드의 화면비를 변경했습니다.")}
-        onChangeMaskOpacity={(maskOpacity) => updateSettings({ maskOpacity }, "원고 시야 가이드의 농도를 변경했습니다.")}
+        onToggleVisible={() => { updateSettings({ visible: false }, "원고 시야 가이드를 닫았어요."); onClose(); }}
+        onChangeAspectRatio={(aspectRatio: WebtoonViewAreaAspectRatio) => updateSettings({ aspectRatio }, "원고 시야 가이드의 화면비를 변경했어요.")}
+        onChangeMaskOpacity={(maskOpacity) => updateSettings({ maskOpacity }, "원고 시야 가이드의 농도를 변경했어요.")}
       />
     </div>
   );

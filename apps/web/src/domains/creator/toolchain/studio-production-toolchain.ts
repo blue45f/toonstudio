@@ -141,7 +141,7 @@ export function admitStudioProductionTool(
     return Object.freeze({
       allowed: false,
       execution,
-      reason: "비상업 전용 도구는 Research NC 프로필에서만 사용할 수 있습니다.",
+      reason: "비상업 전용 도구는 Research NC 프로필에서만 사용할 수 있어요.",
     });
   }
   if (profile === "open" && tool.licenseClass === "mixed") {
@@ -149,15 +149,15 @@ export function admitStudioProductionTool(
       allowed: tool.deployment === "connector",
       execution,
       reason: tool.deployment === "connector"
-        ? "연결한 구현체의 라이선스와 배포 조건을 별도로 확인해야 합니다."
-        : "혼합 라이선스 도구는 Open 기본 프로필에 직접 포함하지 않습니다.",
+        ? "연결한 구현체의 라이선스와 배포 조건을 별도로 확인해야 해요."
+        : "혼합 라이선스 도구는 Open 기본 프로필에 직접 포함하지 않아요.",
     });
   }
   if (tool.maturity === "manual-adapter") {
     return Object.freeze({
       allowed: true,
       execution,
-      reason: "설치 상태는 확인하지만 자동 실행 어댑터는 명시적으로 활성화해야 합니다.",
+      reason: "설치 상태는 확인하지만 자동 실행 어댑터는 명시적으로 활성화해야 해요.",
     });
   }
   if (tool.maturity === "research-only") {
@@ -165,8 +165,8 @@ export function admitStudioProductionTool(
       allowed: profile === "research-nc",
       execution,
       reason: profile === "research-nc"
-        ? "비상업 연구 범위와 원본 라이선스를 유지합니다."
-        : "연구 전용 도구입니다.",
+        ? "비상업 연구 범위와 원본 라이선스를 유지해요."
+        : "연구 전용 도구예요.",
     });
   }
   const isolated = tool.licenseClass !== "permissive";
@@ -174,8 +174,8 @@ export function admitStudioProductionTool(
     allowed: true,
     execution,
     reason: isolated
-      ? "앱 번들에 포함하지 않고 별도 실행기 또는 외부 서비스 경계에서 사용합니다."
-      : "검증된 별도 실행기 또는 연결 경로로 사용할 수 있습니다.",
+      ? "앱 번들에 포함하지 않고 별도 실행기 또는 외부 서비스 경계에서 사용해요."
+      : "검증된 별도 실행기 또는 연결 경로로 사용할 수 있어요.",
   });
 }
 

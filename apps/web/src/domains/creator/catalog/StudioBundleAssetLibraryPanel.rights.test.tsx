@@ -99,7 +99,7 @@ describe("bundle render panel rights display", () => {
     await act(async () => { card.querySelector("button")!.click(); });
     expect(host.querySelector('[role="dialog"]')!.textContent).toContain("Ledger-Granted License Name");
     expect(host.querySelector('[role="dialog"]')!.textContent).not.toContain("Self-Declared-License-Id");
-    expect(host.textContent).toContain("소품 자체를 다시 배포하거나 파일로 내보낼 수는 없습니다");
+    expect(host.textContent).toContain("소품 자체를 다시 배포하거나 파일로 내보낼 수는 없어요");
   });
 
   it.each([false, true])("CC0 소품이 있으면 라이선스별 이용 권리를 안내하고 CC0 재배포를 금지하지 않는다 (혼합 %s)", async (mixed) => {
@@ -108,7 +108,7 @@ describe("bundle render panel rights display", () => {
     expect(host.textContent).toContain("각 소품 카드의 라이선스를 따라요");
     expect(host.textContent).toContain("CC0 조건에 따라 이용·수정·재배포할 수 있어요");
     expect(host.textContent).toContain("원본 3D 모델을 내려받는 동선은 제공하지 않아요");
-    expect(host.textContent).not.toContain("소품 자체를 다시 배포하거나 파일로 내보낼 수는 없습니다");
+    expect(host.textContent).not.toContain("소품 자체를 다시 배포하거나 파일로 내보낼 수는 없어요");
     if (mixed) expect(host.textContent).toContain("Ledger-Granted License Name");
   });
 

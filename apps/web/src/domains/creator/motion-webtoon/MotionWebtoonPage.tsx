@@ -165,7 +165,7 @@ export function MotionWebtoonPage(): JSX.Element {
       {saveFailed && (
         <p className="mw-page-notice mw-page-notice-warn" role="alert">
           {t(
-            "이 브라우저에 자동 저장하지 못했어요. 작업은 이 탭을 닫기 전까지만 유지됩니다. 저장 공간이나 비공개 모드 설정을 확인해 주세요.",
+            "이 브라우저에 자동 저장하지 못했어요. 작업은 이 탭을 닫기 전까지만 유지돼요. 저장 공간이나 비공개 모드 설정을 확인해 주세요.",
             "Couldn't autosave in this browser. Your work stays only until this tab closes — check storage space or private-mode settings.",
           )}
         </p>
@@ -183,7 +183,7 @@ export function MotionWebtoonPage(): JSX.Element {
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
-                "Z-Depth 다층 패럴랙스와 스크롤 속도·체류 시간 동기화 페이싱을 실시간으로 조합합니다.",
+                "여러 겹의 Z-Depth 패럴랙스에 스크롤 속도와 머무는 시간에 맞춘 페이싱을 실시간으로 더해요.",
                 "Compose multi-layer Z-depth parallax rigs with scroll velocity and viewport dwell pacing.",
               )}
             </p>

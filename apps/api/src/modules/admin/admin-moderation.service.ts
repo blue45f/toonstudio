@@ -225,11 +225,11 @@ async addBannedWord(userId: string, word: string, category = "general") {
         args: [trimmed],
       })).rows[0];
       const savedId = String(saved?.id ?? "");
-      if (!savedId) throw new BadRequestException("저장된 금칙어를 확인할 수 없습니다. 다시 시도해 주세요.");
+      if (!savedId) throw new BadRequestException("저장된 금칙어를 확인할 수 없어요. 다시 시도해 주세요.");
       void logAuditAction(userId, "BANNED_WORD_ADD", "moderation", savedId, { word: trimmed, category: saved.category });
       return { ok: true, id: savedId, word: trimmed };
     } catch {
-      throw new BadRequestException("금칙어 추가 중 오류가 발생했습니다.");
+      throw new BadRequestException("금칙어 추가 중 오류가 발생했어요.");
     }
   }
 
@@ -416,14 +416,14 @@ async testBannedWords(userId: string, text: string) {
       const postId = separator > 0 ? rest.slice(0, separator) : "";
       const reporterId = separator > 0 ? rest.slice(separator + 1) : "";
       if (!postId || !reporterId) {
-        throw new BadRequestException({ error: "신고 식별자가 올바르지 않습니다." });
+        throw new BadRequestException({ error: "신고 식별자가 올바르지 않아요." });
       }
       const result = await dbClient.execute({
         sql: `UPDATE public."fan_post_report" SET status = ?, "resolvedBy" = ?, "resolvedAt" = now(), "resolutionNote" = ? WHERE "postId" = ? AND "userId" = ?`,
         args: [status, admin.id, normalizedNote, postId, reporterId],
       });
       if (result.rowsAffected === 0) {
-        throw new BadRequestException({ error: "게시글 신고를 찾을 수 없습니다." });
+        throw new BadRequestException({ error: "게시글 신고를 찾을 수 없어요." });
       }
       void logAuditAction(
         userId,
@@ -438,14 +438,14 @@ async testBannedWords(userId: string, text: string) {
     if (reportId.startsWith("message:")) {
       const messageReportId = reportId.slice("message:".length).trim();
       if (!messageReportId) {
-        throw new BadRequestException({ error: "신고 식별자가 올바르지 않습니다." });
+        throw new BadRequestException({ error: "신고 식별자가 올바르지 않아요." });
       }
       const result = await dbClient.execute({
         sql: `UPDATE public."member_message_report" SET status = ?, "reviewedBy" = ?, "reviewedAt" = now(), "resolutionNote" = ? WHERE id = ?`,
         args: [status, admin.id, normalizedNote, messageReportId],
       });
       if (result.rowsAffected === 0) {
-        throw new BadRequestException({ error: "메시지 신고를 찾을 수 없습니다." });
+        throw new BadRequestException({ error: "메시지 신고를 찾을 수 없어요." });
       }
       void logAuditAction(
         userId,

@@ -294,22 +294,22 @@ export function finalizePlanFromCutPoints(
 
   if (exceedsAnySliceByteLimit) {
     budgetWarningsKo.push(
-      `일부 슬라이스가 최저 품질(Q${String(lowestSelectedQuality)})에서도 파일당 용량 상한(${(preset.maxBytesPerSlice / (1024 * 1024)).toFixed(2)}MB)을 넘깁니다.`,
+      `일부 슬라이스가 최저 품질(Q${String(lowestSelectedQuality)})에서도 파일당 용량 상한(${(preset.maxBytesPerSlice / (1024 * 1024)).toFixed(2)}MB)을 넘겨요.`,
     );
   }
   if (exceedsTotalByteLimit) {
     budgetWarningsKo.push(
-      `회차 총 예상 용량(${(totalEstimatedBytes / (1024 * 1024)).toFixed(2)}MB)이 ${preset.nameKo} 상한(${(preset.maxTotalEpisodeBytes / (1024 * 1024)).toFixed(2)}MB)을 초과합니다.`,
+      `회차 총 예상 용량(${(totalEstimatedBytes / (1024 * 1024)).toFixed(2)}MB)이 ${preset.nameKo} 상한(${(preset.maxTotalEpisodeBytes / (1024 * 1024)).toFixed(2)}MB)을 초과해요.`,
     );
   }
   if (exceedsSliceCountLimit) {
     budgetWarningsKo.push(
-      `분할 파일 수(${String(slices.length)}장)가 ${preset.nameKo} 허용 상한(${String(preset.maxSliceCount)}장)을 넘깁니다.`,
+      `분할 파일 수(${String(slices.length)}장)가 ${preset.nameKo} 허용 상한(${String(preset.maxSliceCount)}장)을 넘겨요.`,
     );
   }
   if (qualityStepDownCount > 0 && !exceedsAnySliceByteLimit && !exceedsTotalByteLimit) {
     budgetWarningsKo.push(
-      `용량 상한을 맞추기 위해 ${String(qualityStepDownCount)}개 슬라이스의 압축 품질을 자동 조정했습니다(최저 Q${String(lowestSelectedQuality)}).`,
+      `용량 상한을 맞추기 위해 ${String(qualityStepDownCount)}개 슬라이스의 압축 품질을 자동 조정했어요(최저 Q${String(lowestSelectedQuality)}).`,
     );
   }
 
@@ -351,17 +351,17 @@ export function finalizePlanFromCutPoints(
   const warningsKo: string[] = [...budgetWarningsKo];
   if (avoidableCriticalCutCount > 0) {
     warningsKo.push(
-      `얼굴·말풍선·효과음 치명 절단 ${String(avoidableCriticalCutCount)}건이 감지되었습니다(얼굴 ${String(faceCutCount)} · 말풍선 ${String(balloonCutCount)} · 효과음 ${String(sfxCutCount)}).`,
+      `얼굴·말풍선·효과음 치명 절단 ${String(avoidableCriticalCutCount)}건이 감지됐어요(얼굴 ${String(faceCutCount)} · 말풍선 ${String(balloonCutCount)} · 효과음 ${String(sfxCutCount)}).`,
     );
   }
   if (forcedOversizedCutCount > 0) {
     warningsKo.push(
-      `플랫폼 최대 슬라이스 높이(${String(preset.maxSliceHeightPx)}px)를 넘는 초대형 스플래시 영역에서 저에너지 행 기준 불가피한 절단 ${String(forcedOversizedCutCount)}건을 수행했습니다.`,
+      `플랫폼 최대 슬라이스 높이(${String(preset.maxSliceHeightPx)}px)를 넘는 초대형 스플래시 영역에서 저에너지 행 기준 불가피한 절단 ${String(forcedOversizedCutCount)}건을 수행했어요.`,
     );
   }
   if (panelSeamCutCount > 0) {
     warningsKo.push(
-      `컷 테두리 경계선 관통 절단 ${String(panelSeamCutCount)}건이 있어 출고 전 확인을 권장합니다.`,
+      `컷 테두리 경계선 관통 절단 ${String(panelSeamCutCount)}건이 있어 출고 전 확인을 권장해요.`,
     );
   }
 

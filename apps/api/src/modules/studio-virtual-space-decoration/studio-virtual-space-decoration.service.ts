@@ -29,11 +29,11 @@ function readScope(value: string): string {
   try {
     decoded = decodeURIComponent(value);
   } catch {
-    throw new NotFoundException("알 수 없는 배치 범위입니다.");
+    throw new NotFoundException("알 수 없는 배치 범위예요.");
   }
   const scope = decoded.trim();
   if (!scope || scope.length > STUDIO_VIRTUAL_SCOPE_KEY_MAX) {
-    throw new NotFoundException("알 수 없는 배치 범위입니다.");
+    throw new NotFoundException("알 수 없는 배치 범위예요.");
   }
   return scope;
 }
@@ -57,15 +57,15 @@ export class StudioVirtualSpaceDecorationService {
    */
   private async requireActiveUser(userId: string | undefined): Promise<string> {
     const id = userId?.trim();
-    if (!id) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!id) throw new ForbiddenException("로그인이 필요해요.");
 
     const [row] = await db
       .select({ status: users.status })
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
-    if (!row) throw new ForbiddenException("로그인이 필요합니다.");
-    if (row.status !== "active") throw new ForbiddenException("사용할 수 없는 계정입니다.");
+    if (!row) throw new ForbiddenException("로그인이 필요해요.");
+    if (row.status !== "active") throw new ForbiddenException("사용할 수 없는 계정이에요.");
     return id;
   }
 
@@ -75,7 +75,7 @@ export class StudioVirtualSpaceDecorationService {
     districtKey: string,
   ): Promise<StudioVirtualDecorationStateDto> {
     const owner = await this.requireActiveUser(userId);
-    if (!isDistrict(districtKey)) throw new NotFoundException("알 수 없는 장소입니다.");
+    if (!isDistrict(districtKey)) throw new NotFoundException("알 수 없는 장소예요.");
     const scope = readScope(scopeKey);
 
     const [row] = await db
@@ -118,16 +118,16 @@ export class StudioVirtualSpaceDecorationService {
     body: unknown,
   ): Promise<StudioVirtualDecorationStateDto> {
     const owner = await this.requireActiveUser(userId);
-    if (!isDistrict(districtKey)) throw new NotFoundException("알 수 없는 장소입니다.");
+    if (!isDistrict(districtKey)) throw new NotFoundException("알 수 없는 장소예요.");
     const scope = readScope(scopeKey);
 
     const parsed = validateStudioVirtualDecorationSave(body);
     if (!parsed.ok) throw new ConflictException(parsed.error);
     if (parsed.value.districtKey !== districtKey) {
-      throw new ConflictException("요청 경로와 본문의 장소가 다릅니다.");
+      throw new ConflictException("요청 경로와 본문의 장소가 달라요.");
     }
     if (parsed.value.scopeKey !== scope) {
-      throw new ConflictException("요청 경로와 본문의 범위가 다릅니다.");
+      throw new ConflictException("요청 경로와 본문의 범위가 달라요.");
     }
 
     const { expectedRevision, placements, ...rest } = parsed.value;
@@ -161,7 +161,7 @@ export class StudioVirtualSpaceDecorationService {
         .returning({ revision: studioVirtualSpaceDecorationLayouts.revision });
 
       if (inserted.length < 1) {
-        throw new ConflictException("다른 기기가 먼저 저장했습니다.");
+        throw new ConflictException("다른 기기가 먼저 저장했어요.");
       }
       return { ...rest, scopeKey: scope, districtKey, placements, revision: 1 };
     }
@@ -190,7 +190,7 @@ export class StudioVirtualSpaceDecorationService {
     if (updated.length < 1) {
       const current = await this.getState(owner, scope, districtKey);
       throw new ConflictException({
-        message: "다른 기기가 먼저 저장했습니다.",
+        message: "다른 기기가 먼저 저장했어요.",
         current,
       });
     }

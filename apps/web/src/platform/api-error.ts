@@ -150,8 +150,8 @@ function localizeAuthoredMessage(source: string): string {
 function unauthorizedMessageSource(): string {
   const hadSession = unauthorizedSessionProbe();
   return hadSession
-    ? "로그인이 만료되었습니다. 작성 중인 내용은 유지됩니다."
-    : "로그인이 필요합니다. 작성 중인 내용은 유지됩니다.";
+    ? "로그인이 만료됐어요. 작성 중인 내용은 유지돼요."
+    : "로그인이 필요해요. 작성 중인 내용은 유지돼요.";
 }
 
 function messageFor(
@@ -160,21 +160,21 @@ function messageFor(
   retrySeconds: number | null,
   serverMessage: string | null,
 ): string {
-  if (kind === "offline") return localizeAuthoredMessage("인터넷 연결이 끊겼습니다. 입력한 내용은 그대로 유지됩니다.");
-  if (kind === "timeout") return localizeAuthoredMessage("서버 응답이 지연되고 있습니다. 입력한 내용은 그대로 유지됩니다.");
-  if (kind === "unreachable") return localizeAuthoredMessage("서버에 연결할 수 없습니다. 같은 화면에서 다시 시도해 주세요.");
-  if (kind === "capability_unavailable") return localizeAuthoredMessage("일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.");
+  if (kind === "offline") return localizeAuthoredMessage("인터넷 연결이 끊겼어요. 입력한 내용은 그대로 유지돼요.");
+  if (kind === "timeout") return localizeAuthoredMessage("서버 응답이 지연되고 있어요. 입력한 내용은 그대로 유지돼요.");
+  if (kind === "unreachable") return localizeAuthoredMessage("서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.");
+  if (kind === "capability_unavailable") return localizeAuthoredMessage("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
   if (kind === "rate_limited") {
     return retrySeconds
-      ? localizeAuthoredMessage(`요청이 많아 잠시 제한되었습니다. 약 ${retrySeconds}초 후 다시 시도해 주세요.`)
-      : localizeAuthoredMessage("요청이 많아 잠시 제한되었습니다. 잠시 후 다시 시도해 주세요.");
+      ? localizeAuthoredMessage(`요청이 많아 잠시 제한됐어요. 약 ${retrySeconds}초 후 다시 시도해 주세요.`)
+      : localizeAuthoredMessage("요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.");
   }
   if (kind === "unauthorized") return localizeAuthoredMessage(unauthorizedMessageSource());
   // 서버가 사유(예: "로그인이 필요해요.")를 직접 주면 그 문구가 해법까지 알려주므로
   // 일반 권한 문구로 뭉개지 않는다. 사유가 없을 때만 일반 문구를 쓴다.
-  if (kind === "forbidden") return serverMessage ?? localizeAuthoredMessage("이 작업을 수행할 권한이 없습니다.");
-  if (kind === "conflict") return localizeAuthoredMessage("다른 곳에서 내용이 변경되었습니다. 최신 상태를 확인해 주세요.");
-  if (kind === "not_found") return serverMessage ?? localizeAuthoredMessage("요청한 항목을 찾을 수 없습니다.");
+  if (kind === "forbidden") return serverMessage ?? localizeAuthoredMessage("이 작업을 할 권한이 없어요.");
+  if (kind === "conflict") return localizeAuthoredMessage("다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.");
+  if (kind === "not_found") return serverMessage ?? localizeAuthoredMessage("요청한 항목을 찾을 수 없어요.");
   if (kind === "validation") return serverMessage ?? localizeAuthoredMessage(fallback);
   return localizeAuthoredMessage(fallback);
 }
@@ -217,7 +217,7 @@ async function payloadFromResponse(
 
 export async function observeApiResponse(
   response: Response,
-  fallback = "요청을 처리하지 못했습니다.",
+  fallback = "요청을 처리하지 못했어요.",
 ): Promise<AppApiError | null> {
   if (response.ok) return null;
   const payload = await payloadFromResponse(response);

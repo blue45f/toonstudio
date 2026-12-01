@@ -341,7 +341,7 @@ export function StudioQuickMigrateWizard({
           </h2>
           <p id={descId} className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
             {bt(
-              "로그인 없이 바로 적용되며 캔버스 작업은 막히지 않습니다.",
+              "로그인 없이 바로 적용되며 캔버스 작업은 막히지 않아요.",
               "Applies locally for guests without blocking the canvas.",
             )}
           </p>
@@ -455,7 +455,7 @@ export function StudioQuickMigrateWizard({
                   </p>
                   <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
                     {bt(
-                      "서버 전송 없이 브라우저 안에서 헤더·파일명만 읽어 7밴드 정본 브러시로 대응합니다.",
+                      "서버 전송 없이 브라우저 안에서 헤더·파일명만 읽어 7밴드 정본 브러시로 대응해요.",
                       "Inspects header bytes and filenames locally with zero uploads.",
                     )}
                   </p>
@@ -522,7 +522,7 @@ export function StudioQuickMigrateWizard({
               ) : (
                 <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                   {bt(
-                    `파일을 올리지 않아도 바로 넘어갈 수 있습니다. 기본으로 ${activeProfile.nameKo} 작가용 7밴드 분광 브러시 세트가 준비됩니다.`,
+                    `파일을 올리지 않아도 바로 넘어갈 수 있어요. 기본으로 ${activeProfile.nameKo} 작가용 7밴드 분광 브러시 세트가 준비돼요.`,
                     `You can continue without uploading. A 7-band spectral starter set for ${activeProfile.nameEn} is ready by default.`,
                   )}
                 </p>
@@ -584,7 +584,7 @@ export function StudioQuickMigrateWizard({
                 </p>
                 <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
                   {bt(
-                    "기본 꺼짐 · 켰을 때도 청력 보호 볼륨 상한(0.25)을 넘지 않습니다.",
+                    "기본 꺼짐 · 켰을 때도 청력 보호 볼륨 상한(0.25)을 넘지 않아요.",
                     "Off by default · hearing-safe output ceiling (0.25) always enforced.",
                   )}
                 </p>

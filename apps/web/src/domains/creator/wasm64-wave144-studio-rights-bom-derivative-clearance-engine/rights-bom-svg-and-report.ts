@@ -279,7 +279,7 @@ export function renderRightsBomClearanceSvg(
   // 2. KPI 요약 스트립
   const kpiY = headerY + headerHeight + 14;
   const kpis: readonly { readonly label: string; readonly value: string; readonly accent: string }[] = [
-    { label: "점검 어셋", value: `${audit.totalAssetCount}종`, accent: OKLCH_PALETTE.textPrimary },
+    { label: "점검 소재", value: `${audit.totalAssetCount}종`, accent: OKLCH_PALETTE.textPrimary },
     { label: "출고 통과", value: `${audit.clearedAssetCount}종`, accent: OKLCH_PALETTE.clearedStroke },
     { label: "만료 경고", value: `${audit.warningCount}건`, accent: OKLCH_PALETTE.warnStroke },
     { label: "출고 차단", value: `${audit.blockerCount}건`, accent: OKLCH_PALETTE.blockedStroke },
@@ -322,7 +322,7 @@ export function renderRightsBomClearanceSvg(
     `<rect x="${fmt(margin)}" y="${fmt(tableY)}" width="${fmt(contentWidth)}" height="${fmt(tableHeaderHeight)}" rx="10" fill="${OKLCH_PALETTE.headerBg}" />`,
   );
   parts.push(
-    `<text x="${fmt(margin + 14)}" y="${fmt(tableY + 22)}" font-family="sans-serif" font-size="12" font-weight="700" fill="${OKLCH_PALETTE.textPrimary}">어셋 · 벤더 · 라이선스</text>`,
+    `<text x="${fmt(margin + 14)}" y="${fmt(tableY + 22)}" font-family="sans-serif" font-size="12" font-weight="700" fill="${OKLCH_PALETTE.textPrimary}">소재 · 벤더 · 라이선스</text>`,
   );
   parts.push(
     `<text x="${fmt(margin + assetColW + 10)}" y="${fmt(tableY + 22)}" font-family="sans-serif" font-size="12" font-weight="700" fill="${OKLCH_PALETTE.textPrimary}">좌석 · 만료일</text>`,
@@ -343,7 +343,7 @@ export function renderRightsBomClearanceSvg(
 
   if (audit.assetAudits.length === 0) {
     parts.push(
-      `<text x="${fmt(margin + contentWidth / 2)}" y="${fmt(tableY + tableHeaderHeight + 29)}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 외부 BOM 어셋이 없는 순수 오리지널 원고입니다.</text>`,
+      `<text x="${fmt(margin + contentWidth / 2)}" y="${fmt(tableY + tableHeaderHeight + 29)}" text-anchor="middle" font-family="sans-serif" font-size="12" fill="${OKLCH_PALETTE.textMuted}">등록된 외부 BOM 소재가 없는 순수 오리지널 원고예요.</text>`,
     );
   } else {
     for (let r = 0; r < audit.assetAudits.length; r += 1) {
@@ -414,7 +414,7 @@ export function renderRightsBomClearanceSvg(
       `<rect x="${fmt(margin)}" y="${fmt(nextY)}" width="${fmt(contentWidth)}" height="${fmt(swapSectionHeight)}" rx="10" fill="${OKLCH_PALETTE.surfaceBg}" stroke="${OKLCH_PALETTE.swapStroke}" stroke-width="1.2" />`,
     );
     parts.push(
-      `<text x="${fmt(margin + 16)}" y="${fmt(nextY + 27)}" font-family="sans-serif" font-size="13" font-weight="700" fill="${OKLCH_PALETTE.swapStroke}">안전 대체 어셋 자동 매칭 (태그 자카드 유사도 기준)</text>`,
+      `<text x="${fmt(margin + 16)}" y="${fmt(nextY + 27)}" font-family="sans-serif" font-size="13" font-weight="700" fill="${OKLCH_PALETTE.swapStroke}">안전 대체 소재 자동 매칭 (태그 자카드 유사도 기준)</text>`,
     );
 
     const boxW = Math.round((contentWidth - 190) / 2);
@@ -495,8 +495,8 @@ export function renderRightsBomClearanceSvg(
   parts.push(
     `<text x="${fmt(margin + 102)}" y="${fmt(nextY + 76)}" font-family="sans-serif" font-size="11" fill="${OKLCH_PALETTE.textMuted}">${
       audit.exportCleared
-        ? "모든 요청 상업 범위와 좌석·만료·저작자 표기 기준을 충족해 출고 승인 지문을 발급했습니다."
-        : "출고 차단 항목을 해소한 뒤 재감사해야 상업 출고 승인 증명서를 발급할 수 있습니다."
+        ? "모든 요청 상업 범위와 좌석·만료·저작자 표기 기준을 충족해 출고 승인 지문을 발급했어요."
+        : "출고 차단 항목을 해소한 뒤 재감사해야 상업 출고 승인 증명서를 발급할 수 있어요."
     }</text>`,
   );
 
@@ -531,7 +531,7 @@ export function summarizeRightsBomClearanceKo(
     `- 최종 판정: ${audit.exportCleared ? "출고 가능 (차단 0건)" : `출고 차단 (차단 ${audit.blockerCount}건 · 경고 ${audit.warningCount}건)`}`,
   );
   lines.push(
-    `- 어셋 현황: 전체 ${audit.totalAssetCount}종 (통과 ${audit.clearedAssetCount}종 · 경고 ${audit.warningAssetCount}종 · 차단 ${audit.blockedAssetCount}종)`,
+    `- 소재 현황: 전체 ${audit.totalAssetCount}종 (통과 ${audit.clearedAssetCount}종 · 경고 ${audit.warningAssetCount}종 · 차단 ${audit.blockedAssetCount}종)`,
   );
 
   const blockers = audit.violations.filter((v) => v.severity === "blocker");
@@ -565,7 +565,7 @@ export function summarizeRightsBomClearanceKo(
 
   if (options?.appliedSwaps && options.appliedSwaps.length > 0) {
     lines.push("");
-    lines.push("3. 적용된 안전 대체 어셋 내역");
+    lines.push("3. 적용된 안전 대체 소재 내역");
     for (let i = 0; i < options.appliedSwaps.length; i += 1) {
       const swap = options.appliedSwaps[i];
       if (!swap) continue;
@@ -582,7 +582,7 @@ export function summarizeRightsBomClearanceKo(
     options.replacementPlan.recommendations.length > 0
   ) {
     lines.push("");
-    lines.push("3. 안전 대체 어셋 추천 목록");
+    lines.push("3. 안전 대체 소재 추천 목록");
     for (let i = 0; i < options.replacementPlan.recommendations.length; i += 1) {
       const rec = options.replacementPlan.recommendations[i];
       if (!rec) continue;
@@ -596,7 +596,7 @@ export function summarizeRightsBomClearanceKo(
         );
       } else {
         lines.push(
-          `- ${rec.blockedAssetNameKo}: ${rec.unmatchedReasonKo ?? "대체 후보가 없습니다."}`,
+          `- ${rec.blockedAssetNameKo}: ${rec.unmatchedReasonKo ?? "대체 후보가 없어요."}`,
         );
       }
     }

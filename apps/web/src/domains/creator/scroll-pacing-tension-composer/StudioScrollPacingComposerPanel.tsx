@@ -309,7 +309,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
     const nextSession = createScrollPacingSession(nextPresetId);
     const nextPreset = getScrollPacingPreset(nextPresetId);
     setSession(nextSession);
-    setStatusMessage(pick(`'${nextPreset.titleKo}'(${nextPreset.cuts.length}컷) 세로 스크롤 감정 곡선을 불러왔습니다.`, `Loaded '${nextPreset.titleEn}' (${nextPreset.cuts.length} cuts).`));
+    setStatusMessage(pick(`'${nextPreset.titleKo}'(${nextPreset.cuts.length}컷) 세로 스크롤 감정 곡선을 불러왔어요.`, `Loaded '${nextPreset.titleEn}' (${nextPreset.cuts.length} cuts).`));
   };
 
   const handleSelectCut = (cutNumber: number): void => {
@@ -327,8 +327,8 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
     setSession(next);
     setStatusMessage(
       next.previewProposalId
-        ? pick(`'${proposal.titleKo}' 점선 곡선을 미리보기 중입니다. 원본 컷은 그대로 유지됩니다.`, `Previewing '${proposal.titleEn}' dashed curve overlay. Baseline cuts remain untouched.`)
-        : pick("제안 곡선 미리보기를 닫았습니다.", "Closed proposal curve preview."),
+        ? pick(`'${proposal.titleKo}' 점선 곡선을 미리보기 중이에요. 원본 컷은 그대로 유지돼요.`, `Previewing '${proposal.titleEn}' dashed curve overlay. Baseline cuts remain untouched.`)
+        : pick("제안 곡선 미리보기를 닫았어요.", "Closed proposal curve preview."),
     );
   };
 
@@ -347,7 +347,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
     applyDelivery.notify({ proposal, session: nextSession, audit: nextAudit });
     setStatusMessage(
       pick(
-        `'${proposal.titleKo}' 메모리 예제를 선택했습니다. 규칙 기반 리듬 점수 ${nextAudit.immersionScore}점(${nextAudit.grade}등급), 클리프행어 ${nextAudit.cliffhangerStrength}점.`,
+        `'${proposal.titleKo}' 메모리 예제를 선택했어요. 규칙 기반 리듬 점수 ${nextAudit.immersionScore}점(${nextAudit.grade}등급), 클리프행어 ${nextAudit.cliffhangerStrength}점.`,
         `Selected '${proposal.titleEn}' in-memory example. Rule-based rhythm ${nextAudit.immersionScore} (${nextAudit.grade}), cliffhanger ${nextAudit.cliffhangerStrength}.`,
       ),
     );
@@ -356,13 +356,13 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
   const handleRevertLast = (): void => {
     if (isPending() || session.undoStack.length === 0) return;
     setSession(revertLastPacingAdjustment(session));
-    setStatusMessage(pick("메모리 예제의 직전 컷 호흡 조정을 되돌렸습니다.", "Reverted the last pacing change."));
+    setStatusMessage(pick("메모리 예제의 직전 컷 호흡 조정을 되돌렸어요.", "Reverted the last pacing change."));
   };
 
   const handleRevertAll = (): void => {
     if (isPending()) return;
     setSession(revertAllPacingAdjustments(session));
-    setStatusMessage(pick(`'${preset.titleKo}' 프리셋 원본 여백·긴장도로 모두 복구했습니다.`, `Restored '${preset.titleEn}' cuts to original baseline.`));
+    setStatusMessage(pick(`'${preset.titleKo}' 프리셋 원본 여백·긴장도로 모두 복구했어요.`, `Restored '${preset.titleEn}' cuts to original baseline.`));
   };
 
   const handleExport = (format: "markdown" | "json"): void => {
@@ -379,13 +379,13 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
       aria-label={pick("세로 스크롤 감정 곡선 · 컷 호흡 오토 디렉터", "Scroll Pacing & Tension Curve Composer")}
       className={`space-y-4 rounded-2xl border border-line bg-canvas p-4 text-fg shadow-sm ${className ?? ""}`}
     >
-      <p data-testid="pacing-example-scope" className="text-xs text-fg-2">{pick("CPU·메모리 컷 수치 예제입니다. 실제 원고·대사 원문을 읽거나 수정·저장하지 않습니다. 읽기 시간은 고정 속도 가정이며 몰입·독자 반응의 실측값이 아닙니다. 직전 원복은 최근 24단계, 전체 원복은 처음 예제까지 지원합니다. 전략 표시는 선택 기록입니다.", "CPU and in-memory cut metrics example. No artwork or dialogue text is read, edited or saved. Reading time uses fixed rates; engagement and reader response are not measured. Undo keeps 24 steps; reset restores the initial example. Strategy labels record selections.")}</p>
+      <p data-testid="pacing-example-scope" className="text-xs text-fg-2">{pick("CPU와 메모리에서 컷 수치를 계산하는 예제예요. 실제 원고나 대사 원문을 읽거나 고치거나 저장하지 않아요. 읽기 시간은 고정 속도로 가정한 값이고, 몰입이나 독자 반응을 실측한 값이 아니에요. 직전 원복은 최근 24단계, 전체 원복은 처음 예제까지 지원해요. 전략 표시는 선택 기록이에요.", "CPU and in-memory cut metrics example. No artwork or dialogue text is read, edited or saved. Reading time uses fixed rates; engagement and reader response are not measured. Undo keeps 24 steps; reset restores the initial example. Strategy labels record selections.")}</p>
       {applyDelivery.status !== "idle" ? <div data-testid="pacing-delivery-apply" role={applyDelivery.status === "failed" ? "alert" : "status"} className="space-y-2 text-xs text-fg-2">
-        <p>{applyDelivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었습니다.", "No receiver connected. Only the in-memory example changed.") : applyDelivery.status === "pending" ? pick("예제 수신자 응답 대기 중입니다.", "Waiting for the example receiver.") : applyDelivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있습니다.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 원고 반영·저장은 확인하지 않습니다.", "Example notified; artwork changes and storage were not verified.")}</p>
+        <p>{applyDelivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었어요.", "No receiver connected. Only the in-memory example changed.") : applyDelivery.status === "pending" ? pick("예제 수신자 응답 대기 중이에요.", "Waiting for the example receiver.") : applyDelivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있어요.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 원고 반영·저장은 확인하지 않아요.", "Example notified; artwork changes and storage were not verified.")}</p>
         {applyDelivery.status === "failed" ? <button type="button" data-testid="pacing-retry-apply" disabled={pending} onClick={applyDelivery.retry} className={BTN_OUTLINE}>{pick("같은 예제 알림 재시도", "Retry the same notification")}</button> : null}
       </div> : null}
       {copyDelivery.state !== "idle" ? <div data-testid="pacing-copy-status" role={copyDelivery.state === "error" ? "alert" : "status"} className="space-y-2 text-xs text-fg-2">
-        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중입니다.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않습니다.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 원고 저장은 확인하지 않습니다.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Artwork storage was not verified.`)}</p>
+        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중이에요.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않아요.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 원고 저장은 확인하지 않아요.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Artwork storage was not verified.`)}</p>
         {copyDelivery.state === "error" ? <button type="button" data-testid="pacing-copy-retry" disabled={pending} onClick={copyDelivery.retry} className={BTN_OUTLINE}>{pick("같은 시트 복사·알림 재시도", "Retry the same sheet")}</button> : null}
       </div> : null}
       <fieldset disabled={pending} className="contents">
@@ -577,7 +577,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
             {activeAudit.issues.length === 0 ? (
               <div data-testid="audit-clean-banner" className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{pick("호흡 정체나 여백 부족 경고 없이 매끄러운 스크롤 곡선입니다.", "Smooth scroll pacing with zero stall or gutter warnings.")}</span>
+                <span>{pick("호흡 정체나 여백 부족 경고 없이 매끄러운 스크롤 곡선이에요.", "Smooth scroll pacing with zero stall or gutter warnings.")}</span>
               </div>
             ) : (
               <ul data-testid="audit-issues-list" className="space-y-1.5">
@@ -664,7 +664,7 @@ export function StudioScrollPacingComposerPanel(props: StudioScrollPacingCompose
             </div>
             <div data-testid="pacing-history-list" className="max-h-24 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
               {session.history.length === 0 ? (
-                <p className="text-fg-3">{pick("아직 반영된 호흡 수정이 없습니다. 곡선을 미리본 뒤 적용하세요.", "No pacing edits yet. Preview a proposal before applying.")}</p>
+                <p className="text-fg-3">{pick("아직 반영된 호흡 수정이 없어요. 곡선을 미리본 뒤 적용하세요.", "No pacing edits yet. Preview a proposal before applying.")}</p>
               ) : (
                 session.history.map((entry) => (
                   <div key={entry.entryId} className="tabular-nums">[r{entry.revision}] {isEn ? entry.summaryEn : entry.summaryKo}</div>

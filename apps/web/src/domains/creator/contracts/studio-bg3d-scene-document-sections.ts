@@ -475,7 +475,7 @@ export function normalizeShotOutputOverride(value: unknown): StudioBg3dShotOutpu
   }
   if (hasOwn(candidate, "sixPassLt")) {
     const settings = parseStudioBg3dSixPassLtSettings(candidate.sixPassLt);
-    if (!settings) throw new TypeError("6패스 LT 컷 설정이 손상되었습니다.");
+    if (!settings) throw new TypeError("6패스 LT 컷 설정이 손상됐어요.");
     result.sixPassLt = settings;
   }
   return result as StudioBg3dShotOutputOverride;

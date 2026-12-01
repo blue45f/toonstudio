@@ -147,19 +147,19 @@ function freezePoint(point: CharacterGroomGuidePoint): CharacterGroomGuidePoint 
 
 function assertId(value: string, field: string): void {
   if (!ID.test(value)) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_ID_INVALID", `${field} 형식이 올바르지 않습니다.`);
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
   }
 }
 
 function validatePoint(point: CharacterGroomGuidePoint): void {
   if (!finiteVector(point.position, 3)) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 위치가 올바르지 않습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 위치가 올바르지 않아요.");
   }
   if (!finite(point.width) || point.width <= 0 || point.width > 1) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 폭은 0보다 크고 1 이하여야 합니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 폭은 0보다 크고 1 이하여야 해요.");
   }
   if (!finite(point.twist) || Math.abs(point.twist) > Math.PI * 16) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 회전값이 올바르지 않습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 회전값이 올바르지 않아요.");
   }
   const anchor = point.surfaceAnchor;
   if (!anchor) return;
@@ -169,21 +169,21 @@ function validatePoint(point: CharacterGroomGuidePoint): void {
     || !Number.isSafeInteger(anchor.triangleIndex) || anchor.triangleIndex < 0
     || !finiteVector(anchor.barycentric, 3)
     || !finiteVector(anchor.localNormal, 3)) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_ANCHOR_INVALID", "헤어 루트 표면 앵커가 올바르지 않습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_ANCHOR_INVALID", "헤어 루트 표면 앵커가 올바르지 않아요.");
   }
 }
 
 function validateProfile(profile: CharacterGroomProfile): void {
   const zeroToOne = [profile.taper, profile.curl, profile.wave, profile.clump, profile.noise];
   if (!zeroToOne.every((value) => finite(value) && value >= 0 && value <= 1)) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_PROFILE_INVALID", "헤어 프로필 가중치는 0~1이어야 합니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_PROFILE_INVALID", "헤어 프로필 가중치는 0~1이어야 해요.");
   }
   if (!finite(profile.baseWidth) || profile.baseWidth <= 0 || profile.baseWidth > 1
     || !finite(profile.lengthScale) || profile.lengthScale <= 0 || profile.lengthScale > 8
     || !finite(profile.rootRotation) || Math.abs(profile.rootRotation) > Math.PI * 16
     || !Number.isSafeInteger(profile.segmentsPerSpan)
     || profile.segmentsPerSpan < 1 || profile.segmentsPerSpan > 32) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_PROFILE_INVALID", "헤어 프로필 범위가 올바르지 않습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_PROFILE_INVALID", "헤어 프로필 범위가 올바르지 않아요.");
   }
 }
 
@@ -201,11 +201,11 @@ export function validateCharacterGroomDocument(
   input: CharacterGroomDocument,
 ): CharacterGroomDocument {
   if (input.version !== CHARACTER_GROOM_DOCUMENT_VERSION) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_VERSION_UNSUPPORTED", "지원하지 않는 Groom 문서 버전입니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_VERSION_UNSUPPORTED", "지원하지 않는 Groom 문서 버전이에요.");
   }
   assertId(input.topologyRevision, "topologyRevision");
   if (!Array.isArray(input.groups) || input.groups.length > 256) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_GROUP_LIMIT", "Groom 그룹 수가 허용 범위를 벗어났습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_GROUP_LIMIT", "Groom 그룹 수가 허용 범위를 벗어났어요.");
   }
   const groupIds = new Set<string>();
   const guideIds = new Set<string>();
@@ -214,24 +214,24 @@ export function validateCharacterGroomDocument(
     assertId(group.scalpRegionId, "scalpRegionId");
     assertId(group.materialId, "materialId");
     if (groupIds.has(group.groupId)) {
-      throw new CharacterGroomDocumentError("CHARACTER_GROOM_DUPLICATE_ID", `중복 Groom 그룹 ID가 있습니다: ${group.groupId}`);
+      throw new CharacterGroomDocumentError("CHARACTER_GROOM_DUPLICATE_ID", `중복 Groom 그룹 ID가 있어요: ${group.groupId}`);
     }
     groupIds.add(group.groupId);
     validateProfile(group.profile);
     if (!Array.isArray(group.guides) || group.guides.length > 20_000) {
-      throw new CharacterGroomDocumentError("CHARACTER_GROOM_GUIDE_LIMIT", `${group.name} 가이드 수가 허용 범위를 벗어났습니다.`);
+      throw new CharacterGroomDocumentError("CHARACTER_GROOM_GUIDE_LIMIT", `${group.name} 가이드 수가 허용 범위를 벗어났어요.`);
     }
     const guides = group.guides.map((guide: CharacterGroomGuideCurve) => {
       assertId(guide.guideId, "guideId");
       if (guide.coordinateSpace !== undefined && guide.coordinateSpace !== "anatomical-head") {
-        throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 좌표계를 확인할 수 없습니다.");
+        throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_INVALID", "헤어 가이드 좌표계를 확인할 수 없어요.");
       }
       if (guideIds.has(guide.guideId)) {
-        throw new CharacterGroomDocumentError("CHARACTER_GROOM_DUPLICATE_ID", `중복 Groom 가이드 ID가 있습니다: ${guide.guideId}`);
+        throw new CharacterGroomDocumentError("CHARACTER_GROOM_DUPLICATE_ID", `중복 Groom 가이드 ID가 있어요: ${guide.guideId}`);
       }
       guideIds.add(guide.guideId);
       if (!Array.isArray(guide.points) || guide.points.length < 2 || guide.points.length > 2048) {
-        throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", `${guide.guideId} 가이드는 2~2048개의 점이 필요합니다.`);
+        throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", `${guide.guideId} 가이드는 2~2048개의 점이 필요해요.`);
       }
       guide.points.forEach(validatePoint);
       return Object.freeze({
@@ -257,10 +257,10 @@ export function resampleCharacterGroomGuide(
   spacing: number,
 ): CharacterGroomGuideCurve {
   if (!finite(spacing) || spacing <= 0) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_SPACING_INVALID", "Groom 재샘플 간격은 0보다 커야 합니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_SPACING_INVALID", "Groom 재샘플 간격은 0보다 커야 해요.");
   }
   if (!Array.isArray(guide.points) || guide.points.length < 2 || guide.points.length > 2048) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "Groom 원본은 2~2048개의 점이 필요합니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "Groom 원본은 2~2048개의 점이 필요해요.");
   }
   guide.points.forEach(validatePoint);
   let totalLength = 0;
@@ -270,7 +270,7 @@ export function resampleCharacterGroomGuide(
     if (before && point) totalLength += distance(before.position, point.position);
   }
   if (!Number.isFinite(totalLength) || Math.ceil(totalLength / spacing) + 1 > 2048) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "Groom 재샘플 결과는 2048개 점을 넘을 수 없습니다. 간격을 늘려 주세요.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "Groom 재샘플 결과는 2048개 점을 넘을 수 없어요. 간격을 늘려 주세요.");
   }
   const result: CharacterGroomGuidePoint[] = [freezePoint(guide.points[0]!)];
   let previous = guide.points[0]!;
@@ -333,7 +333,7 @@ function sampledGuidePoints(
     if (before && current) totalLength += distance(before.position, current.position);
   }
   if (!Number.isFinite(totalLength) || totalLength <= EPSILON) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_CURVE_EMPTY", "헤어 가이드의 길이가 너무 짧습니다. 제어점을 이동해 주세요.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_CURVE_EMPTY", "헤어 가이드의 길이가 너무 짧아요. 제어점을 이동해 주세요.");
   }
   const normal = normalize(root.surfaceAnchor?.localNormal ?? [0, 0, 1]);
   const tip = guide.points.at(-1) ?? root;
@@ -384,10 +384,10 @@ export function buildCharacterGroomRibbon(
   profile: CharacterGroomProfile,
 ): CharacterGroomRibbon {
   if (guide.points.length < 2) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_RIBBON_EMPTY", "리본 생성에는 두 개 이상의 가이드 점이 필요합니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_RIBBON_EMPTY", "리본 생성에는 두 개 이상의 가이드 점이 필요해요.");
   }
   if (guide.points.length > 2048) {
-    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "헤어 가이드는 2048개 점을 넘을 수 없습니다.");
+    throw new CharacterGroomDocumentError("CHARACTER_GROOM_POINT_LIMIT", "헤어 가이드는 2048개 점을 넘을 수 없어요.");
   }
   validateProfile(profile);
   guide.points.forEach(validatePoint);

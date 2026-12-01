@@ -371,14 +371,14 @@ export function validateWgslComputeShader(source: string): WgslValidationReport 
     balancedDelimiters = false;
   }
   if (!balancedDelimiters) {
-    errors.push("WGSL 괄호 또는 중괄호 짝이 맞지 않습니다.");
+    errors.push("WGSL 괄호 또는 중괄호 짝이 맞지 않아요.");
   }
 
   const structs = [...source.matchAll(/\bstruct\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{/gu)]
     .map((m) => m[1] ?? "")
     .filter(Boolean);
   if (structs.length === 0) {
-    errors.push("WGSL struct 선언이 최소 1개 이상 필요합니다.");
+    errors.push("WGSL struct 선언이 최소 1개 이상 필요해요.");
   }
 
   const bindings: WgslBindingDescriptor[] = [];
@@ -390,7 +390,7 @@ export function validateWgslComputeShader(source: string): WgslValidationReport 
     const binding = Number(match[2]);
     const slotKey = `${group}:${binding}`;
     if (seenSlots.has(slotKey)) {
-      errors.push(`중복된 바인딩 슬롯이 감지되었습니다: @group(${group}) @binding(${binding})`);
+      errors.push(`중복된 바인딩 슬롯이 감지됐어요: @group(${group}) @binding(${binding})`);
     }
     seenSlots.add(slotKey);
     bindings.push({
@@ -401,7 +401,7 @@ export function validateWgslComputeShader(source: string): WgslValidationReport 
     });
   }
   if (bindings.length === 0) {
-    errors.push("WGSL @group/@binding 리소스 바인딩이 선언되지 않았습니다.");
+    errors.push("WGSL @group/@binding 리소스 바인딩이 선언되지 않았어요.");
   }
 
   const entryMatches = [
@@ -412,11 +412,11 @@ export function validateWgslComputeShader(source: string): WgslValidationReport 
   const entryPoints = entryMatches.map((m) => m[2] ?? "").filter(Boolean);
   const workgroupSizes = entryMatches.map((m) => (m[1] ?? "").replace(/\s+/gu, ""));
   if (entryPoints.length === 0) {
-    errors.push("@compute @workgroup_size(...) 진입점 함수가 없습니다.");
+    errors.push("@compute @workgroup_size(...) 진입점 함수가 없어요.");
   }
 
   if (!/@builtin\(\s*global_invocation_id\s*\)/u.test(source)) {
-    errors.push("@builtin(global_invocation_id) 내장 매개변수가 누락되었습니다.");
+    errors.push("@builtin(global_invocation_id) 내장 매개변수가 누락됐어요.");
   }
 
   return Object.freeze({

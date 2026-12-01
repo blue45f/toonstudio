@@ -17,7 +17,7 @@ export function normalizeTactileControls(controls: TactileTextureControls): Tact
 export function assertTactileLutShape(lut: PaperGrainTileLut): void {
   if (lut.size !== 64 || [lut.height, lut.normalX, lut.normalY].some((values) =>
     !ArrayBuffer.isView(values) || Object.prototype.toString.call(values) !== "[object Float32Array]" || values.length !== 4096,
-  )) throw new RangeError("LUT는 64×64와 길이 4096의 Float32Array 3개가 필요합니다. / Invalid LUT shape.");
+  )) throw new RangeError("LUT는 64×64와 길이 4096의 Float32Array 3개가 필요해요. / Invalid LUT shape.");
 }
 
 export function assertFiniteTactileLut(lut: PaperGrainTileLut): void {
@@ -25,12 +25,12 @@ export function assertFiniteTactileLut(lut: PaperGrainTileLut): void {
   const arrays = [lut.height, lut.normalX, lut.normalY];
   const scalars = [lut.peakMean, lut.peakStdDev, lut.valleyRatio, lut.anisotropyRatio, lut.memoryBytes];
   if (!arrays.every((values) => values.every(Number.isFinite)) || !scalars.every(Number.isFinite)) {
-    throw new RangeError("LUT에 비유한 수치가 있습니다. / Non-finite LUT values.");
+    throw new RangeError("LUT에 비유한 수치가 있어요. / Non-finite LUT values.");
   }
 }
 
 export function finiteTactileSample(value: number | undefined, fallback: number): number {
-  if (value !== undefined && !Number.isFinite(value)) throw new RangeError("LUT 샘플은 유한 수치여야 합니다. / Non-finite LUT sample.");
+  if (value !== undefined && !Number.isFinite(value)) throw new RangeError("LUT 샘플은 유한 수치여야 해요. / Non-finite LUT sample.");
   return value ?? fallback;
 }
 

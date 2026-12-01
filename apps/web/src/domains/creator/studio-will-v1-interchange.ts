@@ -131,14 +131,14 @@ export type StudioWillV1ErrorCode =
   | "WIRE_TYPE_UNSUPPORTED";
 
 const ERROR_MESSAGES: Readonly<Record<StudioWillV1ErrorCode, string>> = Object.freeze({
-  DELTA_INVALID: "WILL v1 delta 스트림이 signed 32-bit 범위를 벗어났습니다.",
-  FIXED_POINT_OVERFLOW: "WILL v1 고정소수점 값이 signed 32-bit 범위를 벗어났습니다.",
-  LIMIT_INVALID: "WILL v1 처리 한도가 올바르지 않습니다.",
-  MODEL_INVALID: "WILL v1 Path 모델 값이 올바르지 않습니다.",
-  PROTOBUF_INVALID: "WILL v1 Annex A protobuf 바이트가 올바르지 않거나 잘렸습니다.",
-  RESOURCE_LIMIT: "WILL v1 데이터가 안전 처리 한도를 넘었습니다.",
-  VARINT_INVALID: "WILL v1 Base-128 varint가 올바르지 않거나 비정규 인코딩입니다.",
-  WIRE_TYPE_UNSUPPORTED: "WILL v1 strict profile에서 허용하지 않는 protobuf wire type입니다.",
+  DELTA_INVALID: "WILL v1 delta 스트림이 signed 32-bit 범위를 벗어났어요.",
+  FIXED_POINT_OVERFLOW: "WILL v1 고정소수점 값이 signed 32-bit 범위를 벗어났어요.",
+  LIMIT_INVALID: "WILL v1 처리 한도가 올바르지 않아요.",
+  MODEL_INVALID: "WILL v1 Path 모델 값이 올바르지 않아요.",
+  PROTOBUF_INVALID: "WILL v1 Annex A protobuf 바이트가 올바르지 않거나 잘렸어요.",
+  RESOURCE_LIMIT: "WILL v1 데이터가 안전 처리 한도를 넘었어요.",
+  VARINT_INVALID: "WILL v1 Base-128 varint가 올바르지 않거나 비정규 인코딩이에요.",
+  WIRE_TYPE_UNSUPPORTED: "WILL v1 strict profile에서 허용하지 않는 protobuf wire type이에요.",
 });
 
 export class StudioWillV1InterchangeError extends Error {
@@ -384,7 +384,7 @@ function preparePath(
     pathIndex,
     Object.is(startInput, startParameter) ? 0 : 1,
     Math.abs(startInput - startParameter),
-    "startParameter가 Annex A binary32로 양자화되었습니다."
+    "startParameter가 Annex A binary32로 양자화됐어요."
   );
   noteLoss(
     loss,
@@ -392,7 +392,7 @@ function preparePath(
     pathIndex,
     Object.is(endInput, endParameter) ? 0 : 1,
     Math.abs(endInput - endParameter),
-    "endParameter가 Annex A binary32로 양자화되었습니다."
+    "endParameter가 Annex A binary32로 양자화됐어요."
   );
 
   const points: StudioWillV1Point[] = [];
@@ -422,7 +422,7 @@ function preparePath(
     pathIndex,
     changedPoints,
     maximumPointError,
-    `Position이 소수점 ${decimalPrecision}자리 고정소수점으로 양자화되었습니다.`
+    `Position이 소수점 ${decimalPrecision}자리 고정소수점으로 양자화됐어요.`
   );
 
   const widths: number[] = [];
@@ -445,7 +445,7 @@ function preparePath(
     pathIndex,
     changedWidths,
     maximumWidthError,
-    `Stroke Width가 소수점 ${decimalPrecision}자리 고정소수점으로 양자화되었습니다.`
+    `Stroke Width가 소수점 ${decimalPrecision}자리 고정소수점으로 양자화됐어요.`
   );
 
   const colorInput = input.strokeColor;

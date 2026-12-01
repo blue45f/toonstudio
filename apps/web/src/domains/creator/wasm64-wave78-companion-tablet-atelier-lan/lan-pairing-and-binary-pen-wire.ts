@@ -305,9 +305,9 @@ function rejectHost(normalizedHost: string, reason: string): LanHostValidationRe
  */
 export function validatePrivateLanHost(rawHost: string): LanHostValidationResult {
   const trimmed = rawHost.trim().toLowerCase();
-  if (trimmed.length === 0) return rejectHost("", "호스트 주소가 비어 있습니다.");
+  if (trimmed.length === 0) return rejectHost("", "호스트 주소가 비어 있어요.");
   if (/[/?#@\s]/.test(trimmed) || trimmed.indexOf("://") !== -1) {
-    return rejectHost(trimmed, "URL 스킴·경로·사용자 정보가 섞인 호스트는 사설 LAN 대상으로 허용하지 않습니다.");
+    return rejectHost(trimmed, "URL 스킴·경로·사용자 정보가 섞인 호스트는 사설 LAN 대상으로 허용하지 않아요.");
   }
   if (trimmed === "localhost" || trimmed === "::1" || trimmed === "[::1]") {
     return {
@@ -315,23 +315,23 @@ export function validatePrivateLanHost(rawHost: string): LanHostValidationResult
       normalizedHost: trimmed === "[::1]" ? "::1" : trimmed,
       scope: "loopback",
       transportHint: "usb-tether-loopback",
-      reason: "로컬 루프백 직결 경로가 확인되었습니다.",
+      reason: "로컬 루프백 직결 경로가 확인됐어요.",
     };
   }
   const ipv4 = parseStrictIpv4Octets(trimmed);
   if (ipv4 !== null) {
     const [a, b] = ipv4;
-    if (a === 127) return { allowed: true, normalizedHost: trimmed, scope: "loopback", transportHint: "usb-tether-loopback", reason: "IPv4 루프백 대역(127.0.0.0/8)입니다." };
-    if (a === 10) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-10", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역(10.0.0.0/8)입니다." };
-    if (a === 172 && b >= 16 && b <= 31) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-172", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역(172.16.0.0/12)입니다." };
-    if (a === 192 && b === 168) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-192", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역(192.168.0.0/16)입니다." };
-    if (a === 169 && b === 254) return { allowed: true, normalizedHost: trimmed, scope: "usb-link-local", transportHint: "usb-tether-loopback", reason: "USB 테더링 링크로컬 대역(169.254.0.0/16)입니다." };
-    return rejectHost(trimmed, `공인 또는 비허용 IPv4 주소(${trimmed})는 외부 중계 유출 방지를 위해 차단됩니다.`);
+    if (a === 127) return { allowed: true, normalizedHost: trimmed, scope: "loopback", transportHint: "usb-tether-loopback", reason: "IPv4 루프백 대역이에요(127.0.0.0/8)." };
+    if (a === 10) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-10", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역이에요(10.0.0.0/8)." };
+    if (a === 172 && b >= 16 && b <= 31) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-172", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역이에요(172.16.0.0/12)." };
+    if (a === 192 && b === 168) return { allowed: true, normalizedHost: trimmed, scope: "rfc1918-192", transportHint: "lan-direct", reason: "RFC 1918 사설 LAN 대역이에요(192.168.0.0/16)." };
+    if (a === 169 && b === 254) return { allowed: true, normalizedHost: trimmed, scope: "usb-link-local", transportHint: "usb-tether-loopback", reason: "USB 테더링 링크로컬 대역이에요(169.254.0.0/16)." };
+    return rejectHost(trimmed, `공인 또는 비허용 IPv4 주소(${trimmed})는 외부 중계 유출 방지를 위해 차단돼요.`);
   }
   if (isValidMdnsLocalHost(trimmed)) {
-    return { allowed: true, normalizedHost: trimmed, scope: "mdns-local", transportHint: "lan-direct", reason: "로컬 네트워크 mDNS(`.local`) 호스트입니다." };
+    return { allowed: true, normalizedHost: trimmed, scope: "mdns-local", transportHint: "lan-direct", reason: "로컬 네트워크 mDNS(`.local`) 호스트예요." };
   }
-  return rejectHost(trimmed, `비사설 도메인 또는 잘못된 호스트(${trimmed})는 사설 LAN 정책으로 거부됩니다.`);
+  return rejectHost(trimmed, `비사설 도메인 또는 잘못된 호스트(${trimmed})는 사설 LAN 정책으로 거부돼요.`);
 }
 
 /** 재전송 공격을 차단하는 슬라이딩 시간 윈도우 기반 논스 가드. */
@@ -395,10 +395,10 @@ export function createCompanionPairingChallenge(
     return { ok: false, errorCode: "PUBLIC_HOST_REJECTED", reason: hostCheck.reason };
   }
   if (!Number.isInteger(request.port) || request.port < 1 || request.port > 65535) {
-    return { ok: false, errorCode: "INVALID_PORT", reason: "포트 번호는 1~65535 범위의 정수여야 합니다." };
+    return { ok: false, errorCode: "INVALID_PORT", reason: "포트 번호는 1~65535 범위의 정수여야 해요." };
   }
   if (request.pin !== undefined && !/^[0-9]{6}$/.test(request.pin)) {
-    return { ok: false, errorCode: "INVALID_PIN_FORMAT", reason: "페어링 PIN은 정확히 6자리 숫자여야 합니다." };
+    return { ok: false, errorCode: "INVALID_PIN_FORMAT", reason: "페어링 PIN은 정확히 6자리 숫자여야 해요." };
   }
 
   const ttlMs = Math.min(MAX_PAIRING_TTL_MS, Math.max(MIN_PAIRING_TTL_MS, request.ttlMs ?? DEFAULT_PAIRING_TTL_MS));
@@ -455,24 +455,24 @@ export function verifyCompanionPairingResponse(params: VerifyPairingResponsePara
     return { ok: false, errorCode: "PUBLIC_HOST_REJECTED", reason: hostCheck.reason };
   }
   if (response.challengeId !== challenge.challengeId) {
-    return { ok: false, errorCode: "INVALID_PIN_OR_PROOF", reason: "챌린지 식별자가 일치하지 않습니다." };
+    return { ok: false, errorCode: "INVALID_PIN_OR_PROOF", reason: "챌린지 식별자가 일치하지 않아요." };
   }
   if (nowMs > challenge.expiresAtMs || nowMs < challenge.issuedAtMs - skewMs) {
-    return { ok: false, errorCode: "CHALLENGE_EXPIRED", reason: "페어링 챌린지 유효 시간이 만료되었습니다." };
+    return { ok: false, errorCode: "CHALLENGE_EXPIRED", reason: "페어링 챌린지 유효 시간이 만료됐어요." };
   }
   if (!/^[0-9a-fA-F]{16,128}$/.test(response.tabletNonceHex)) {
-    return { ok: false, errorCode: "INVALID_NONCE_FORMAT", reason: "태블릿 논스는 16자 이상의 16진수여야 합니다." };
+    return { ok: false, errorCode: "INVALID_NONCE_FORMAT", reason: "태블릿 논스는 16자 이상의 16진수여야 해요." };
   }
   const nonceKey = `${challenge.challengeId}:${response.tabletNonceHex.toLowerCase()}`;
   if (replayGuard && replayGuard.hasSeen(nonceKey, nowMs)) {
-    return { ok: false, errorCode: "NONCE_REPLAYED", reason: "이미 사용된 페어링 논스 재전송이 차단되었습니다." };
+    return { ok: false, errorCode: "NONCE_REPLAYED", reason: "이미 사용된 페어링 논스 재전송이 차단됐어요." };
   }
 
   const psk = derivePairingPsk(challenge.pin, challenge.challengeId, hostCheck.normalizedHost, challenge.port);
   const suffix = `${challenge.challengeId}|${challenge.hostNonceHex}|${response.tabletNonceHex}|${response.tabletDeviceId}`;
   const expectedProof = hmacSha256Hex(psk, `client-proof|${suffix}`);
   if (!constantTimeEqualHex(expectedProof, response.tabletProofHex.toLowerCase())) {
-    return { ok: false, errorCode: "INVALID_PIN_OR_PROOF", reason: "PIN 또는 HMAC 인증 증명이 일치하지 않습니다." };
+    return { ok: false, errorCode: "INVALID_PIN_OR_PROOF", reason: "PIN 또는 HMAC 인증 증명이 일치하지 않아요." };
   }
   if (replayGuard) replayGuard.record(nonceKey, nowMs);
 
@@ -580,21 +580,21 @@ function validateHeaderAndCrc(
   packet: Uint8Array,
   expectedKind: number,
 ): { readonly ok: true; readonly crc32: number } | { readonly ok: false; readonly errorCode: WireDecodeErrorCode; readonly reason: string } {
-  if (packet.length < 8) return { ok: false, errorCode: "INVALID_LENGTH", reason: "패킷 길이가 최소 헤더 크기보다 작습니다." };
+  if (packet.length < 8) return { ok: false, errorCode: "INVALID_LENGTH", reason: "패킷 길이가 최소 헤더 크기보다 작아요." };
   const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
   const payloadEnd = packet.byteLength - WIRE_CRC_TRAILER_BYTES;
   const actualCrc = computeCrc32(packet, 0, payloadEnd);
   if (actualCrc !== view.getUint32(payloadEnd, true)) {
-    return { ok: false, errorCode: "CRC_MISMATCH", reason: "IEEE CRC-32 체크섬 불일치로 손상 패킷을 폐기했습니다." };
+    return { ok: false, errorCode: "CRC_MISMATCH", reason: "IEEE CRC-32 체크섬 불일치로 손상 패킷을 폐기했어요." };
   }
   if (packet[0] !== WIRE_MAGIC_BYTE_0 || packet[1] !== WIRE_MAGIC_BYTE_1) {
-    return { ok: false, errorCode: "INVALID_MAGIC", reason: "바이너리 프레임 매직 바이트가 일치하지 않습니다." };
+    return { ok: false, errorCode: "INVALID_MAGIC", reason: "바이너리 프레임 매직 바이트가 일치하지 않아요." };
   }
   if (packet[2] !== WIRE_PROTOCOL_VERSION) {
-    return { ok: false, errorCode: "UNSUPPORTED_VERSION", reason: `지원하지 않는 프로토콜 버전(${packet[2] ?? 0})입니다.` };
+    return { ok: false, errorCode: "UNSUPPORTED_VERSION", reason: `지원하지 않는 프로토콜 버전이에요(${packet[2] ?? 0}).` };
   }
   if (packet[3] !== expectedKind) {
-    return { ok: false, errorCode: "UNEXPECTED_PACKET_KIND", reason: `예상과 다른 패킷 종류(${packet[3] ?? 0})입니다.` };
+    return { ok: false, errorCode: "UNEXPECTED_PACKET_KIND", reason: `예상과 다른 패킷 종류예요(${packet[3] ?? 0}).` };
   }
   return { ok: true, crc32: actualCrc };
 }
@@ -613,7 +613,7 @@ export function encodePenSamplePacket(sample: PenSample): Uint8Array {
 /** 32바이트 바이너리 펜 샘플 프레임을 검증·디코딩한다(1비트 손상도 fail-closed 거부). */
 export function decodePenSamplePacket(packet: Uint8Array): WireDecodeResult<PenSample> {
   if (packet.byteLength !== PEN_SAMPLE_PACKET_BYTES) {
-    return { ok: false, errorCode: "INVALID_LENGTH", reason: `단일 펜 패킷은 ${PEN_SAMPLE_PACKET_BYTES}바이트여야 합니다.` };
+    return { ok: false, errorCode: "INVALID_LENGTH", reason: `단일 펜 패킷은 ${PEN_SAMPLE_PACKET_BYTES}바이트여야 해요.` };
   }
   const check = validateHeaderAndCrc(packet, PACKET_KIND_PEN_SAMPLE);
   if (!check.ok) return check;
@@ -624,7 +624,7 @@ export function decodePenSamplePacket(packet: Uint8Array): WireDecodeResult<PenS
 export function encodePenBatchPacket(batch: PenBatchPacket): Uint8Array {
   const count = batch.samples.length;
   if (count < 1 || count > PEN_BATCH_MAX_SAMPLES) {
-    throw new RangeError(`펜 배치 샘플 수는 1~${PEN_BATCH_MAX_SAMPLES}개 범위여야 합니다.`);
+    throw new RangeError(`펜 배치 샘플 수는 1~${PEN_BATCH_MAX_SAMPLES}개 범위여야 해요.`);
   }
   const totalBytes = PEN_BATCH_HEADER_BYTES + count * PEN_SAMPLE_RECORD_BYTES + WIRE_CRC_TRAILER_BYTES;
   const buf = new Uint8Array(totalBytes);
@@ -645,7 +645,7 @@ export function encodePenBatchPacket(batch: PenBatchPacket): Uint8Array {
 export function decodePenBatchPacket(packet: Uint8Array): WireDecodeResult<PenBatchPacket> {
   const minBytes = PEN_BATCH_HEADER_BYTES + PEN_SAMPLE_RECORD_BYTES + WIRE_CRC_TRAILER_BYTES;
   if (packet.byteLength < minBytes) {
-    return { ok: false, errorCode: "INVALID_LENGTH", reason: "펜 배치 패킷 길이가 최소 크기보다 작습니다." };
+    return { ok: false, errorCode: "INVALID_LENGTH", reason: "펜 배치 패킷 길이가 최소 크기보다 작아요." };
   }
   const check = validateHeaderAndCrc(packet, PACKET_KIND_PEN_BATCH);
   if (!check.ok) return check;
@@ -653,7 +653,7 @@ export function decodePenBatchPacket(packet: Uint8Array): WireDecodeResult<PenBa
   const count = view.getUint16(4, true);
   const sampleRateHz = view.getUint16(6, true);
   if (count < 1 || count > PEN_BATCH_MAX_SAMPLES || packet.byteLength !== PEN_BATCH_HEADER_BYTES + count * PEN_SAMPLE_RECORD_BYTES + WIRE_CRC_TRAILER_BYTES) {
-    return { ok: false, errorCode: "INVALID_BATCH_COUNT", reason: "배치 샘플 수와 패킷 바이트 길이가 일치하지 않습니다." };
+    return { ok: false, errorCode: "INVALID_BATCH_COUNT", reason: "배치 샘플 수와 패킷 바이트 길이가 일치하지 않아요." };
   }
   const samples: PenSample[] = [];
   for (let i = 0; i < count; i += 1) samples.push(readPenRecord(view, PEN_BATCH_HEADER_BYTES + i * PEN_SAMPLE_RECORD_BYTES));
@@ -691,13 +691,13 @@ export function encodeTactileDialEvent(event: TactileDialEvent): Uint8Array {
 /** 32바이트 촉각 다이얼·팔레트 바이너리 프레임을 무결성 검증 후 디코딩한다. */
 export function decodeTactileDialEvent(packet: Uint8Array): WireDecodeResult<TactileDialEvent> {
   if (packet.byteLength !== TACTILE_DIAL_PACKET_BYTES) {
-    return { ok: false, errorCode: "INVALID_LENGTH", reason: `촉각 다이얼 패킷은 ${TACTILE_DIAL_PACKET_BYTES}바이트여야 합니다.` };
+    return { ok: false, errorCode: "INVALID_LENGTH", reason: `촉각 다이얼 패킷은 ${TACTILE_DIAL_PACKET_BYTES}바이트여야 해요.` };
   }
   const check = validateHeaderAndCrc(packet, PACKET_KIND_TACTILE_DIAL);
   if (!check.ok) return check;
   const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
   const kind = CODE_TO_DIAL_KIND[packet[12] ?? 0];
-  if (!kind) return { ok: false, errorCode: "UNKNOWN_DIAL_KIND", reason: `알 수 없는 촉각 다이얼 코드(${packet[12] ?? 0})입니다.` };
+  if (!kind) return { ok: false, errorCode: "UNKNOWN_DIAL_KIND", reason: `알 수 없는 촉각 다이얼 코드예요(${packet[12] ?? 0}).` };
   const flags = packet[13] ?? 0;
   return {
     ok: true,

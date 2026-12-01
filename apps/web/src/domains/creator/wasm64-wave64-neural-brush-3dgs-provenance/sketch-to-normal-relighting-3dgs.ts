@@ -218,11 +218,11 @@ function computeInteriorEuclideanSdf(coverage: Uint8Array, width: number, height
 export function estimateSketchNormalDepthField(input: SketchNormalFieldInput): SketchNormalDepthField {
   const { width, height, silhouetteMask, lineArtMask } = input;
   if (!Number.isInteger(width) || width < 4 || !Number.isInteger(height) || height < 4) {
-    throw new RangeError("width와 height는 4 이상의 정수여야 합니다.");
+    throw new RangeError("width와 height는 4 이상의 정수여야 해요.");
   }
   const pixelCount = width * height;
   if (silhouetteMask.length !== pixelCount || (lineArtMask && lineArtMask.length !== pixelCount)) {
-    throw new RangeError("마스크 버퍼 길이가 해상도와 일치하지 않습니다.");
+    throw new RangeError("마스크 버퍼 길이가 해상도와 일치하지 않아요.");
   }
 
   const profile = input.inflationProfile ?? "spherical";
@@ -334,7 +334,7 @@ export function relightCanvasFromNormalField(input: NeuralRelightInput): NeuralR
   const { width, height, normalXyzF32, coverageMask } = field;
   const pixelCount = width * height;
   if (albedoRgba.length !== pixelCount * 4) {
-    throw new RangeError("albedoRgba 버퍼 길이가 법선 필드 해상도와 일치하지 않습니다.");
+    throw new RangeError("albedoRgba 버퍼 길이가 법선 필드 해상도와 일치하지 않아요.");
   }
 
   const lights: readonly VirtualLightOrb[] = input.secondaryLights ? [light, ...input.secondaryLights] : [light];
@@ -495,7 +495,7 @@ export function projectGaussianSplatsToComicNpr(input: GaussianSplatComicNprInpu
   const { splats, camera } = input;
   const { width, height } = camera;
   if (!Number.isInteger(width) || width < 4 || !Number.isInteger(height) || height < 4) {
-    throw new RangeError("카메라 width와 height는 4 이상의 정수여야 합니다.");
+    throw new RangeError("카메라 width와 height는 4 이상의 정수여야 해요.");
   }
 
   const fovYDeg = clamp(camera.fovYDeg ?? 50, 10, 140);

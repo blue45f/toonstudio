@@ -41,7 +41,7 @@ export function createStudioDrawingWorkbenchRestoreActions(input: StudioDrawingW
     const layout = restoreStudioDrawingWorkbenchLayout(liveWorkspaceLayoutRef.current);
     persistStudioWorkspaceState(updateStudioWorkspaceLiveLayout(nextState, layout));
     applyStudioWorkspaceLayout(layout);
-    announceDrawingShortcut("드로잉 배치를 복원했어요 · 원고와 브러시 설정은 유지됩니다");
+    announceDrawingShortcut("드로잉 배치를 복원했어요. 원고와 브러시 설정은 그대로예요.");
   }
   function undoDrawingWorkbenchRestore() {
     if (!drawingLayoutRestorePoint || drawingLayoutRestorePoint.ownerScope !== currentWorkspaceOwnerScope

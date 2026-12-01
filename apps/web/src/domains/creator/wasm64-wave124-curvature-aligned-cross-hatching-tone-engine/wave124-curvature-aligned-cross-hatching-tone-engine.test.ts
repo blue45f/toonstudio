@@ -434,7 +434,7 @@ describe("Wave 124 — 주곡률 방향장 기반 만화 크로스해칭 톤 엔
     const emptyReport = validateCrossHatchingToneWgsl({ ...base, wgsl: "   " });
 
     expect(emptyReport.valid).toBe(false);
-    expect(emptyReport.errors.some((e) => e.includes("비어 있습니다"))).toBe(true);
+    expect(emptyReport.errors.some((e) => e.includes("비어 있어요"))).toBe(true);
     expect(emptyReport.errors.some((e) => e.includes("엔트리포인트"))).toBe(true);
   });
 

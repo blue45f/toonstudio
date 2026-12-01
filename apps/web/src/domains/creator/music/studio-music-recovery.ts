@@ -17,7 +17,7 @@ export interface MusicRecoverySnapshot {
 
 function copyTrack(track: LocalMusicTrack, ownerId: string): LocalMusicTrack {
   if (!ownerId || track.ownerId !== ownerId || !track.metadata?.id) {
-    throw new Error("음원과 보관함의 계정이 일치하지 않습니다.");
+    throw new Error("음원과 보관함의 계정이 일치하지 않아요.");
   }
   return Object.freeze({
     ...track,
@@ -47,12 +47,12 @@ export function createMusicRecovery(ownerId: string, port: MusicRecoveryPort) {
   };
   const getTrack = (id: string) => {
     const track = state.tracks.find((item) => item.metadata.id === id);
-    if (!track) throw new Error("이 화면에 보관된 음원을 찾지 못했습니다.");
+    if (!track) throw new Error("이 화면에 보관된 음원을 찾지 못했어요.");
     return track;
   };
   const mutate = async (id: string, operation: () => Promise<void>) => {
     if (state.loading || state.pendingIds.includes(id)) {
-      throw new Error("해당 음원의 저장 또는 보관함 확인이 진행 중입니다.");
+      throw new Error("해당 음원의 저장 또는 보관함 확인이 진행 중이에요.");
     }
     publish({ pendingIds: Object.freeze([...state.pendingIds, id]) });
     try { await operation(); }
@@ -72,14 +72,14 @@ export function createMusicRecovery(ownerId: string, port: MusicRecoveryPort) {
         try {
           const loaded = (await Promise.resolve().then(() => port.load(ownerId))).map((track) => copyTrack(track, ownerId));
           const ids = loaded.map((track) => track.metadata.id);
-          if (new Set(ids).size !== ids.length) throw new Error("보관함에 중복된 음원 정보가 있습니다.");
+          if (new Set(ids).size !== ids.length) throw new Error("보관함에 중복된 음원 정보가 있어요.");
           // Reconcile an unknown prior write outcome without dropping unpersisted paid audio.
           const unsaved = state.tracks.filter((track) => !state.savedIds.includes(track.metadata.id) && !ids.includes(track.metadata.id));
           publish({
             tracks: Object.freeze([...unsaved, ...loaded]), savedIds: Object.freeze(ids), loaded: true,
           });
         } catch (error) {
-          publish({ loadError: error instanceof Error ? error.message : "기기 보관함을 확인하지 못했습니다." });
+          publish({ loadError: error instanceof Error ? error.message : "기기 보관함을 확인하지 못했어요." });
           throw error;
         } finally {
           pendingLoad = null;
@@ -91,7 +91,7 @@ export function createMusicRecovery(ownerId: string, port: MusicRecoveryPort) {
     retain(track: LocalMusicTrack): void {
       const copy = copyTrack(track, ownerId);
       if (state.tracks.some((item) => item.metadata.id === copy.metadata.id)) {
-        throw new Error("이미 화면에 있는 음원입니다. 기존 음원을 덮어쓰지 않았습니다.");
+        throw new Error("이미 화면에 있는 음원이에요. 기존 음원을 덮어쓰지 않았어요.");
       }
       publish({ tracks: Object.freeze([copy, ...state.tracks]) });
     },

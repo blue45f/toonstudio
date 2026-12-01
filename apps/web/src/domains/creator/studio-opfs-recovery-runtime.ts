@@ -173,7 +173,7 @@ function runtimeError(
 
 function throwIfSignalAborted(signal?: AbortSignal): void {
   if (!signal?.aborted) return;
-  runtimeError("ABORTED", "Studio 복구 런타임 작업이 중단되었습니다.", signal.reason);
+  runtimeError("ABORTED", "Studio 복구 런타임 작업이 중단됐어요.", signal.reason);
 }
 
 function combineSignals(primary: AbortSignal, secondary?: AbortSignal): CombinedSignal {
@@ -207,7 +207,7 @@ function normalizeMaxPending(value: number | undefined): number {
   ) {
     runtimeError(
       "INVALID_ARGUMENT",
-      `maxPendingOperations는 1 이상 ${MAX_PENDING_OPERATIONS} 이하의 정수여야 합니다.`,
+      `maxPendingOperations는 1 이상 ${MAX_PENDING_OPERATIONS} 이하의 정수여야 해요.`,
     );
   }
   return resolved;
@@ -281,14 +281,14 @@ export class StudioOpfsRecoveryRuntime {
     if (this.#abortController.signal.aborted) {
       runtimeError(
         "ABORTED",
-        "Studio 복구 런타임이 이미 중단되어 새 작업을 시작할 수 없습니다.",
+        "Studio 복구 런타임이 이미 중단되어 새 작업을 시작할 수 없어요.",
         this.#abortController.signal.reason,
       );
     }
     if (this.#backend.mode === "fail-closed") {
       runtimeError(
         "BACKEND_UNAVAILABLE",
-        `내구성 복구 백엔드를 선택하지 못했습니다: ${this.#decision.reason}`,
+        `내구성 복구 백엔드를 선택하지 못했어요: ${this.#decision.reason}`,
       );
     }
     return this.#backend;
@@ -299,7 +299,7 @@ export class StudioOpfsRecoveryRuntime {
     if (!writer) {
       runtimeError(
         "WRITER_REQUIRED",
-        "명령이나 checkpoint를 기록하려면 먼저 단일 writer lease를 획득해야 합니다.",
+        "명령이나 checkpoint를 기록하려면 먼저 단일 writer lease를 획득해야 해요.",
       );
     }
     return writer;
@@ -315,7 +315,7 @@ export class StudioOpfsRecoveryRuntime {
     if (this.#pending.size >= this.#maxPendingOperations) {
       runtimeError(
         "PENDING_LIMIT_EXCEEDED",
-        "복구 저널의 대기 작업 한도에 도달했습니다. flush 후 다시 시도하세요.",
+        "복구 저널의 대기 작업 한도에 도달했어요. flush 후 다시 시도하세요.",
       );
     }
     const combined = combineSignals(this.#abortController.signal, signal);
@@ -325,7 +325,7 @@ export class StudioOpfsRecoveryRuntime {
         if (combined.signal.aborted) {
           runtimeError(
             "ABORTED",
-            "Studio 복구 런타임 작업이 중단되었습니다.",
+            "Studio 복구 런타임 작업이 중단됐어요.",
             error,
           );
         }
@@ -360,12 +360,12 @@ export class StudioOpfsRecoveryRuntime {
       // journal's LEASE_BUSY message already follows).
       runtimeError(
         "WRITER_ALREADY_HELD",
-        "이 탭이 이미 복구 저장소의 writer lease를 보유하고 있습니다.",
+        "이 탭이 이미 복구 저장소의 writer lease를 보유하고 있어요.",
         { heldOwnerId: this.#writer.ownerId, requestedOwnerId: input.ownerId },
       );
     }
     if (this.#writerTransitionPending) {
-      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중입니다.");
+      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중이에요.");
     }
     this.#writerTransitionPending = true;
     try {
@@ -377,7 +377,7 @@ export class StudioOpfsRecoveryRuntime {
       if (this.#abortController.signal.aborted) {
         runtimeError(
           "ABORTED",
-          "writer lease 획득 중 Studio 복구 런타임이 중단되었습니다.",
+          "writer lease 획득 중 Studio 복구 런타임이 중단됐어요.",
         );
       }
       this.#writer = writer;
@@ -392,7 +392,7 @@ export class StudioOpfsRecoveryRuntime {
   ): Promise<StudioOpfsRecoveryWriterLease> {
     this.#assertReady();
     if (this.#writerTransitionPending) {
-      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중입니다.");
+      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중이에요.");
     }
     const writer = this.#requireWriter();
     this.#writerTransitionPending = true;
@@ -412,7 +412,7 @@ export class StudioOpfsRecoveryRuntime {
   async releaseWriter(options: StudioOpfsRecoveryMutationOptions = {}): Promise<void> {
     this.#assertReady();
     if (this.#writerTransitionPending) {
-      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중입니다.");
+      runtimeError("WRITER_TRANSITION", "다른 writer lease 전환 작업이 진행 중이에요.");
     }
     const writer = this.#requireWriter();
     this.#writerTransitionPending = true;

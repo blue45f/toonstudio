@@ -45,7 +45,7 @@ export function StudioRasterVectorizeButton({
     try {
       const result = await vectorizeStudioRasterImage(src, image);
       if (!onInsert(result.elements)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertLayerFailed", "벡터 레이어를 현재 문서에 추가하지 못했어요."));
-      setStatus(`벡터 외곽선 ${result.elements.length}개를 새 레이어로 추가했습니다.`);
+      setStatus(`벡터 외곽선 ${result.elements.length}개를 새 레이어로 추가했어요.`);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.convertFailed", "이미지를 벡터로 변환하지 못했어요."));
     } finally {
@@ -66,7 +66,7 @@ export function StudioRasterVectorizeButton({
       if (!onInsert(result.elements)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertTraceFailed", "트레이싱 결과를 현재 문서에 추가하지 못했어요."));
       setTracedSvg(result.svg);
       setStatus(
-        `트레이싱 완료 — 색상 ${result.layerCount}개, 채움 조각 ${result.pieceCount}개를 새 레이어로 추가했습니다.`,
+        `트레이싱을 마쳤어요. 색상 ${result.layerCount}개, 채움 조각 ${result.pieceCount}개를 새 레이어로 추가했어요.`,
       );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.traceFailed", "이미지를 트레이싱하지 못했어요."));
@@ -93,7 +93,7 @@ export function StudioRasterVectorizeButton({
       if (!onInsertVectorLayer(conversion.layer)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertLayerFailed", "벡터 레이어를 현재 문서에 추가하지 못했어요."));
       setTracedSvg(result.svg);
       setStatus(
-        `벡터 레이어로 변환 완료 — 편집 가능한 윤곽 ${conversion.convertedCount}개를 벡터 레이어로 추가했습니다.`,
+        `벡터 레이어로 바꿨어요. 편집할 수 있는 윤곽 ${conversion.convertedCount}개를 벡터 레이어로 추가했어요.`,
       );
     } catch (error) {
       setStatus(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.rasterVectorize.convertLayerFailed", "이미지를 벡터 레이어로 변환하지 못했어요."));
@@ -106,7 +106,7 @@ export function StudioRasterVectorizeButton({
     if (!tracedSvg) return;
     try {
       await navigator.clipboard.writeText(tracedSvg);
-      setStatus("트레이싱 SVG를 클립보드에 복사했습니다.");
+      setStatus("트레이싱 SVG를 클립보드에 복사했어요.");
     } catch {
       setStatus("클립보드 복사가 막혀 있어요. 브라우저 권한을 확인해 주세요.");
     }

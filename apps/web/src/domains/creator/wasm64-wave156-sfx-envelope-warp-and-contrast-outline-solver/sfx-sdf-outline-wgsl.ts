@@ -267,12 +267,12 @@ function checkDelimiterBalance(code: string): string | null {
     } else if (ch === ")" || ch === "}" || ch === "]") {
       const top = stack.pop();
       if (top !== pairs[ch]) {
-        return `WGSL 괄호 불일치: '${ch}'에 대응하는 여는 괄호가 없습니다.`;
+        return `WGSL 괄호 불일치: '${ch}'에 대응하는 여는 괄호가 없어요.`;
       }
     }
   }
   if (stack.length > 0) {
-    return `WGSL 닫히지 않은 괄호가 ${String(stack.length)}건 남아 있습니다.`;
+    return `WGSL 닫히지 않은 괄호가 ${String(stack.length)}건 남아 있어요.`;
   }
   return null;
 }
@@ -303,7 +303,7 @@ export function validateSfxSdfOutlineWgsl(
   if (typeof wgsl !== "string" || wgsl.trim().length === 0) {
     return {
       valid: false,
-      errors: ["WGSL 소스가 비어 있습니다."],
+      errors: ["WGSL 소스가 비어 있어요."],
       entryPoints: [],
       bindingCount: 0,
       uniformBufferByteLength: 0,
@@ -326,14 +326,14 @@ export function validateSfxSdfOutlineWgsl(
 
   // 2. 비유한 상수(NaN / Infinity) 검사
   if (/\b(?:NaN|Infinity)\b/.test(stripped)) {
-    errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함되었습니다.");
+    errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함됐어요.");
   }
 
   // 3. GLSL 금지어 검사
   for (let i = 0; i < FORBIDDEN_GLSL_PATTERNS.length; i += 1) {
     const rule = FORBIDDEN_GLSL_PATTERNS[i];
     if (rule.regex.test(stripped)) {
-      errors.push(`WGSL 금지 GLSL 구문이 검출되었습니다: ${rule.label}`);
+      errors.push(`WGSL 금지 GLSL 구문이 검출됐어요: ${rule.label}`);
     }
   }
 
@@ -346,13 +346,13 @@ export function validateSfxSdfOutlineWgsl(
     bindingCount += 1;
     const key = `${bMatch[1]}:${bMatch[2]}`;
     if (seenBindings.has(key)) {
-      errors.push(`중복된 WGSL 바인딩 슬롯이 검출되었습니다: @group(${bMatch[1]}) @binding(${bMatch[2]})`);
+      errors.push(`중복된 WGSL 바인딩 슬롯이 검출됐어요: @group(${bMatch[1]}) @binding(${bMatch[2]})`);
     }
     seenBindings.add(key);
     bMatch = bindingRegex.exec(stripped);
   }
   if (bindingCount === 0) {
-    errors.push("@group/@binding 선언이 하나도 없습니다.");
+    errors.push("@group/@binding 선언이 하나도 없어요.");
   }
 
   // 5. 64B(16바이트 정렬) 유니폼 구조체 검사
@@ -360,14 +360,14 @@ export function validateSfxSdfOutlineWgsl(
   let uniformBufferAligned = false;
   const structMatch = /struct\s+SfxSdfOutlineUniforms\s*\{([^}]*)\}/.exec(stripped);
   if (structMatch === null) {
-    errors.push("필수 유니폼 구조체 SfxSdfOutlineUniforms가 선언되지 않았습니다.");
+    errors.push("필수 유니폼 구조체 SfxSdfOutlineUniforms가 선언되지 않았어요.");
   } else {
     const bodyFields = structMatch[1]
       .split(",")
       .map((s) => s.trim())
       .filter((s) => s.length > 0);
     if (bodyFields.length === 0) {
-      errors.push("SfxSdfOutlineUniforms 구조체에 필드가 없습니다.");
+      errors.push("SfxSdfOutlineUniforms 구조체에 필드가 없어요.");
     } else {
       let fieldError = false;
       for (let i = 0; i < bodyFields.length; i += 1) {
@@ -377,7 +377,7 @@ export function validateSfxSdfOutlineWgsl(
         } else if (/:\s*mat4x4<f32>/.test(field)) {
           uniformBufferByteLength += 64;
         } else {
-          errors.push(`유니폼 필드가 16바이트 정렬 타입(vec4/mat4x4)이 아닙니다: ${field}`);
+          errors.push(`유니폼 필드가 16바이트 정렬 타입(vec4/mat4x4)이 아니에요: ${field}`);
           fieldError = true;
         }
       }
@@ -387,7 +387,7 @@ export function validateSfxSdfOutlineWgsl(
         uniformBufferByteLength % 16 === 0;
       if (!fieldError && uniformBufferByteLength !== 64) {
         errors.push(
-          `SfxSdfOutlineUniforms 크기가 64B 규격과 다릅니다(실측 ${String(uniformBufferByteLength)}B).`,
+          `SfxSdfOutlineUniforms 크기가 64B 규격과 달라요(실측 ${String(uniformBufferByteLength)}B).`,
         );
       }
     }
@@ -396,7 +396,7 @@ export function validateSfxSdfOutlineWgsl(
   // 6. fwidth 안티앨리어싱 확인
   const usesFwidthAa = /\bfwidth\s*\(/.test(stripped);
   if (!usesFwidthAa) {
-    errors.push("SDF 화면 공간 안티앨리어싱을 위한 fwidth(...) 호출이 누락되었습니다.");
+    errors.push("SDF 화면 공간 안티앨리어싱을 위한 fwidth(...) 호출이 누락됐어요.");
   }
 
   // 7. 진입점 검사
@@ -420,7 +420,7 @@ export function validateSfxSdfOutlineWgsl(
   }
 
   if (!hasFragmentEntry) {
-    errors.push("@fragment 진입점이 누락되었습니다.");
+    errors.push("@fragment 진입점이 누락됐어요.");
   }
 
   return {

@@ -153,7 +153,7 @@ export function evaluateStudioFleetQaRadar(input: EvaluateFleetQaRadarInput): St
     let actionKo = "정상 공정 유지 · 마감 전 최종 자동 QA 확인";
     let actionEn = "On track · run final automated QA before delivery";
     if (expiredRightsCount > 0) {
-      actionKo = `만료된 Rights BOM 에셋 ${expiredRightsCount}건 즉시 갱신 또는 대체 에셋 교체 필요`;
+      actionKo = `만료된 Rights BOM 소재 ${expiredRightsCount}건 즉시 갱신 또는 대체 소재 교체 필요`;
       actionEn = `Renew or replace ${expiredRightsCount} expired Rights BOM asset(s) immediately`;
     } else if (deadlineRiskScore >= 75) {
       actionKo = `마감 ${s.hoursToDeadline}시간 전(공정 ${s.completionPct}%) · 여유 어시스턴트 긴급 투입 권고`;
@@ -223,8 +223,8 @@ export function evaluateStudioFleetQaRadar(input: EvaluateFleetQaRadarInput): St
   const expiredSeries = priorityQueue.filter((r) => r.expiredRightsCount > 0);
   if (expiredSeries.length > 0) {
     pushAlert("alert-rights-expired", "RIGHTS_BOM_EXPIRED", "critical", expiredTotal, expiredSeries,
-      `만료된 Rights BOM 에셋 ${expiredTotal}건 출고 차단`, `${expiredTotal} expired Rights BOM asset(s) blocking release`,
-      `${expiredSeries.length}개 작품에서 만료 에셋 감지 · 즉시 갱신 필요`, `Expired assets across ${expiredSeries.length} series require renewal.`);
+      `만료된 Rights BOM 소재 ${expiredTotal}건 출고 차단`, `${expiredTotal} expired Rights BOM asset(s) blocking release`,
+      `${expiredSeries.length}개 작품에서 만료 소재 감지 · 즉시 갱신 필요`, `Expired assets across ${expiredSeries.length} series require renewal.`);
   }
   const deadlineCrit = priorityQueue.filter((r) => r.deadlineRiskScore >= 75);
   if (deadlineCrit.length > 0) {
@@ -388,7 +388,7 @@ export function correlateReaderReactionToCuts(input: CorrelateReaderHeatmapInput
 
     let heatClass: ReaderHeatClass = "neutral";
     let semanticTone: HeatmapSemanticTone = "accent";
-    let diagnosisKo = "안정적인 스크롤 호흡과 표준 독자 반응 구간입니다.";
+    let diagnosisKo = "안정적인 스크롤 호흡과 표준 독자 반응 구간이에요.";
     let diagnosisEn = "Balanced scroll rhythm with steady reader engagement.";
 
     if (dropOffRatePct >= 7.5) {
@@ -405,7 +405,7 @@ export function correlateReaderReactionToCuts(input: CorrelateReaderHeatmapInput
       diagnosisEn = `Pacing drag (${cut.dialogueWordCount} words) · split across 2 scroll beats`;
     } else if (commentSurgeIndex >= 1.35 || react.reReadRatePct >= 14) {
       heatClass = "engaged"; semanticTone = "good";
-      diagnosisKo = `댓글 ${commentSurgeIndex}배·재열람 ${react.reReadRatePct}% 고몰입 구간입니다.`;
+      diagnosisKo = `댓글 ${commentSurgeIndex}배·재열람 ${react.reReadRatePct}% 고몰입 구간이에요.`;
       diagnosisEn = `High engagement (${commentSurgeIndex}x comments, ${react.reReadRatePct}% re-read).`;
     }
 

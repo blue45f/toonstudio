@@ -83,7 +83,7 @@ it("엔진 화면을 불러오지 못해도 원고를 유지하고 명시적으�
 
   fireEvent.click(launcher);
   const failure = await screen.findByRole("alert");
-  expect(failure.textContent).toContain("엔진 상태를 불러오지 못했습니다");
+  expect(failure.textContent).toContain("엔진 상태를 불러오지 못했어요");
   expect(screen.getByRole("textbox", { name: "원고 메모" })).toBe(manuscript);
   expect(manuscript.value).toBe("저장 전 수정");
   expect(loadDrawer).toHaveBeenCalledTimes(1);

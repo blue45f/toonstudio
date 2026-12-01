@@ -386,7 +386,7 @@ function RelationshipRowEditor({ bible, entry, draft, ...callbacks }: Relationsh
         aria-label="관계 메모"
         value={memo}
         maxLength={STUDIO_CHARACTER_BIBLE_MAX_LIST_ITEM_LENGTH}
-        placeholder="어떤 관계인지 — 예: 불신하지만 의지하는 동료"
+        placeholder="어떤 관계인지 적어 주세요. 예: 불신하지만 의지하는 동료"
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => setMemo(event.target.value)}
         onBlur={() =>
           commit({
@@ -480,7 +480,7 @@ function AddRelationshipForm({ bible, entry, ...callbacks }: AddRelationshipForm
         aria-label="새 관계 메모"
         value={memo}
         maxLength={STUDIO_CHARACTER_BIBLE_MAX_LIST_ITEM_LENGTH}
-        placeholder="메모 — 예: 실종된 형"
+        placeholder="메모 (예: 실종된 형)"
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => setMemo(event.target.value)}
         className={`${CONTROL_CLASS} mt-2`}
       />
@@ -693,7 +693,7 @@ function CharacterRelationshipsSection({
             <Network size={14} aria-hidden className="text-accent" /> 관계 · 관계 맵
           </h4>
           <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-            자유 텍스트로 적어 둔 관계도 대상·종류·메모로 나눠 보여줍니다. 맵이나 목록에서 바꾸면 이 시트에 바로 저장돼요.
+            자유롭게 적어 둔 관계도 대상, 종류, 메모로 나눠 보여 줘요. 맵이나 목록에서 바꾸면 이 시트에 바로 저장돼요.
           </p>
         </div>
         <button
@@ -850,7 +850,7 @@ export function StudioCharacterBiblePanel({
               캐릭터 바이블
             </h2>
             <p className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3">
-              외형·말투·관계를 한곳에 정리해 컷과 장면 사이의 캐릭터 일관성을 지킵니다.
+              외형, 말투, 관계를 한곳에 정리해 컷과 장면이 바뀌어도 캐릭터가 흔들리지 않게 해요.
             </p>
           </div>
           <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] tabular-nums text-fg-3 sm:inline-flex">
@@ -960,7 +960,7 @@ export function StudioCharacterBiblePanel({
                   </span>
                   <h3 className="mt-3 text-sm font-bold text-fg">처음 등장하는 순간부터 설정을 고정하세요</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                    인물을 추가한 뒤 외형·말투·관계를 기록하세요. AI 생성 전 잠근 항목은 변경 금지 조건으로 사용됩니다.
+                    인물을 추가한 뒤 외형, 말투, 관계를 기록하세요. AI로 생성하기 전에 잠근 항목은 바꾸면 안 되는 조건으로 쓰여요.
                   </p>
                   <button
                     type="button"
@@ -984,7 +984,7 @@ export function StudioCharacterBiblePanel({
                       </span>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                      변경 내용을 입력하는 즉시 현재 문서에 반영합니다.
+                      입력하는 즉시 현재 문서에 반영돼요.
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
@@ -1020,7 +1020,7 @@ export function StudioCharacterBiblePanel({
                 <p className="my-4 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent-soft/10 px-3 py-2.5 text-xs leading-relaxed text-fg-2">
                   <Lock size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                   <span>
-                    <strong className="font-semibold text-fg">잠근 항목은 AI 제약으로 전달됩니다.</strong>{" "}
+                    <strong className="font-semibold text-fg">잠근 항목은 AI에 지켜야 할 조건으로 전달돼요.</strong>{" "}
                     캐릭터 설정이 확정된 항목만 잠그면 시나리오와 이미지 생성에서 임의 변경을 줄일 수 있어요.
                   </span>
                 </p>
@@ -1064,7 +1064,7 @@ export function StudioCharacterBiblePanel({
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-[0.65rem] leading-relaxed text-fg-3 sm:px-5">
-          <span>바이블은 현재 작품 문서와 함께 저장됩니다.</span>
+          <span>바이블은 현재 작품 문서와 함께 저장돼요.</span>
           <span className="hidden sm:inline">Esc로 닫기</span>
         </footer>
       </div>

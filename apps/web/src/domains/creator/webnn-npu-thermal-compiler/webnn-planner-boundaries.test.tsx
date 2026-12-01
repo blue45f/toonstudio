@@ -166,7 +166,7 @@ it("클립보드 실패 재시도는 변경된 UI 대신 실패한 JSON 원문�
   await waitFor(() => expect(screen.getByTestId("webnn-export-retry-btn")).toBeTruthy());
   const originalJson = writeText.mock.calls[0]?.[0];
   expect(first).not.toHaveBeenCalled();
-  expect(screen.queryByText(/요청한 JSON을 복사했습니다/u)).toBeNull();
+  expect(screen.queryByText(/요청한 JSON을 복사했어요/u)).toBeNull();
   fireEvent.change(screen.getByTestId("sustained-minutes-slider"), { target: { value: "60" } });
   view.rerender(<StudioWebNnNpuThermalPanel onExportJson={latest} />);
   fireEvent.click(screen.getByTestId("webnn-export-retry-btn"));
@@ -192,7 +192,7 @@ it("ACK 대기 중 추가된 알림이 거절된 뒤 수신자가 제거돼도 �
   view.rerender(<StudioWebNnNpuThermalPanel />);
   fireEvent.click(screen.getByTestId("webnn-export-retry-btn"));
   await waitFor(() => expect(screen.getByTestId("webnn-export-retry-btn")).toBeTruthy());
-  expect(screen.queryByText(/요청한 JSON을 복사했습니다/u)).toBeNull();
+  expect(screen.queryByText(/요청한 JSON을 복사했어요/u)).toBeNull();
   view.rerender(<StudioWebNnNpuThermalPanel onExportJson={latest} />);
   fireEvent.click(screen.getByTestId("webnn-export-retry-btn"));
   await waitFor(() => expect(latest).toHaveBeenCalledOnce());
@@ -210,7 +210,7 @@ it("수신자 없는 복사는 실제 ACK 뒤 성공하며, unmount 뒤에는 �
   expect(recipient).not.toHaveBeenCalled();
   render(<StudioWebNnNpuThermalPanel />);
   fireEvent.click(screen.getByTestId("webnn-export-json-btn"));
-  await waitFor(() => expect(screen.getByText(/요청한 JSON을 복사했습니다/u)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/요청한 JSON을 복사했어요/u)).toBeTruthy());
 });
 
 it("수동 JSON 미리보기는 현재 계산을, 복사 미리보기는 요청한 스냅샷을 유지한다", async () => {
@@ -220,7 +220,7 @@ it("수동 JSON 미리보기는 현재 계산을, 복사 미리보기는 요청�
   fireEvent.change(screen.getByTestId("sustained-minutes-slider"), { target: { value: "59" } });
   expect(screen.getByTestId("webnn-json-preview").textContent).toContain('"sustainedMinutes": 59');
   fireEvent.click(screen.getByTestId("webnn-export-json-btn"));
-  await waitFor(() => expect(screen.getByText(/요청한 JSON을 복사했습니다/u)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/요청한 JSON을 복사했어요/u)).toBeTruthy());
   fireEvent.change(screen.getByTestId("sustained-minutes-slider"), { target: { value: "22" } });
   expect(screen.getByTestId("webnn-json-preview").textContent).toContain('"sustainedMinutes": 59');
 });

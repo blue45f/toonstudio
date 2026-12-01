@@ -185,7 +185,7 @@ export function StudioQuickAccessPalette({
     if (!set) return;
     commitState(
       activateStudioQuickAccessSet(current, setId),
-      `${set.name} 세트를 열었습니다.`,
+      `${set.name} 세트를 열었어요.`,
     );
   }
 
@@ -213,7 +213,7 @@ export function StudioQuickAccessPalette({
       activeSet.id,
     );
     if (!plan.ok) {
-      setAnnouncement("현재 사용할 수 없는 명령입니다.");
+      setAnnouncement("지금은 쓸 수 없는 명령이에요.");
       return;
     }
     if (!imeGuard.claimExecution({ closesSurface: false })) return;
@@ -286,7 +286,7 @@ export function StudioQuickAccessPalette({
         commandId,
         currentIndex + offset,
       ),
-      offset < 0 ? "명령을 앞으로 옮겼습니다." : "명령을 뒤로 옮겼습니다.",
+      offset < 0 ? "명령을 앞으로 옮겼어요." : "명령을 뒤로 옮겼어요.",
     );
   }
 
@@ -299,7 +299,7 @@ export function StudioQuickAccessPalette({
         ?? null;
     commitState(
       removeStudioQuickAccessCommand(current, activeSet.id, commandId),
-      `${label} 명령을 세트에서 뺐습니다.`,
+      `${label} 명령을 세트에서 뺐어요.`,
     );
     queueCommandFocus(nextFocusable?.id ?? null);
   }
@@ -311,7 +311,7 @@ export function StudioQuickAccessPalette({
         activeSet.id,
         command.id,
       ),
-      `${command.label} 명령을 추가했습니다.`,
+      `${command.label} 명령을 추가했어요.`,
     );
     queueCommandFocus(command.id);
   }
@@ -362,7 +362,7 @@ export function StudioQuickAccessPalette({
     if (!customizing) return;
     setCustomizing(false);
     setQuery("");
-    setAnnouncement("빠른 액세스 편집을 마쳤습니다.");
+    setAnnouncement("빠른 액세스 편집을 마쳤어요.");
     optionsButtonRef.current?.focus({ preventScroll: true });
   }
 
@@ -421,7 +421,7 @@ export function StudioQuickAccessPalette({
             }
             setCustomizing(true);
             setQuery("");
-            setAnnouncement("빠른 액세스 편집을 시작했습니다.");
+            setAnnouncement("빠른 액세스 편집을 시작했어요.");
           }}
         >
           {customizing
@@ -612,7 +612,7 @@ export function StudioQuickAccessPalette({
               onClick={() =>
                 commitState(
                   restoreActiveStudioQuickAccessSetDefaults(current),
-                  `${activeSet.name} 세트를 기본 명령으로 복원했습니다.`,
+                  `${activeSet.name} 세트를 기본 명령으로 되돌렸어요.`,
                 )}
             >
               <RotateCcw size={15} aria-hidden />

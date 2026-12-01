@@ -225,16 +225,16 @@ export function StudioPageReviewPanel({
 
     const details = [
       bulkQueue.applied > 0
-        ? `${bulkQueue.applied}개 페이지에 ${bulkQueue.label}을 적용했습니다.`
+        ? `${bulkQueue.label}: 페이지 ${bulkQueue.applied}개에 적용했어요.`
         : null,
       bulkQueue.unchanged > 0
-        ? `이미 같은 설정인 ${bulkQueue.unchanged}개 페이지는 건너뛰었습니다.`
+        ? `이미 같은 설정인 페이지 ${bulkQueue.unchanged}개는 건너뛰었어요.`
         : null,
       bulkQueue.skipped > 0
         ? r3c07StatusText("studio.panelStatus.r3c07.pageReview.recheckNeeded", { count: bulkQueue.skipped }, "변경 확인에 실패한 {count}개 페이지는 다시 확인해 주세요.")
         : null,
     ].filter(Boolean).join(" ");
-    setAnnouncement(details || "선택한 페이지가 이미 같은 설정입니다.");
+    setAnnouncement(details || "선택한 페이지가 이미 같은 설정이에요.");
     setBulkQueue(null);
   }, [bulkQueue, reviewRevisionKey]);
 
@@ -292,7 +292,7 @@ export function StudioPageReviewPanel({
     if (batchBusy) return;
     const plan = buildPageReviewBulkPatchPlan(pages, selectedPageIds, operation);
     if (plan.length === 0) {
-      setAnnouncement("선택한 페이지가 이미 같은 설정입니다.");
+      setAnnouncement("선택한 페이지가 이미 같은 설정이에요.");
       return;
     }
     setAnnouncement("");
@@ -487,9 +487,9 @@ export function StudioPageReviewPanel({
   const reviewList: ReactNode = (
     <>
       <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft/20 px-3 py-2 text-[0.7rem] leading-relaxed text-warning">
-        검토 중 편집 제한은 이 문서에서 실수로 수정하는 것을 막는 워크플로 상태입니다.
-        서버 접근 권한이나 다른 팀원이 점유한 요소의 실시간 편집 제어와는 별도로 적용됩니다.
-        일괄 변경도 기존 문서 히스토리와 저장 경로를 그대로 사용합니다.
+        검토 중 편집 제한은 이 문서를 실수로 고치지 않게 막는 작업 상태예요.
+        서버 접근 권한이나, 다른 팀원이 잡고 있는 요소의 실시간 편집 제어와는 따로 적용돼요.
+        일괄 변경도 기존 문서 히스토리와 저장 경로를 그대로 써요.
       </p>
       {bulkReviewControls}
       {filteredRows.length > 0 ? (
@@ -656,8 +656,8 @@ export function StudioPageReviewPanel({
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2">
             <p className="min-w-0 text-[0.7rem] leading-relaxed text-fg-3">
-              승인 상태·담당·메모를 문서에 남기고 여러 페이지의 검토 정책을 한 번에
-              정리합니다.
+              승인 상태, 담당, 메모를 문서에 남기고 여러 페이지의 검토 정책을 한 번에
+              정리해요.
             </p>
             {statusSummary}
           </div>
@@ -688,7 +688,7 @@ export function StudioPageReviewPanel({
               페이지 검토와 편집 제한
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              검색·다중 선택·일괄 편집으로 승인 상태와 담당, 편집 제한을 빠르게 정리합니다.
+              검색, 다중 선택, 일괄 편집으로 승인 상태와 담당, 편집 제한을 빠르게 정리해요.
             </p>
           </div>
           <div className="hidden sm:block">{statusSummary}</div>

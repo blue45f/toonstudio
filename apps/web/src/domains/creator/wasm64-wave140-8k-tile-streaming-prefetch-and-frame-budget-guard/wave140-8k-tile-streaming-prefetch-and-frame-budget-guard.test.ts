@@ -519,7 +519,7 @@ describe("Wave 140 — 순수 OKLCH SVG·XSS 이스케이프·한국어 QA 브�
     expect(brief).toContain("VRAM 하드 캡");
     expect(brief).toContain("Naive 반응형 로더 대비 Wave 140 개선 수치");
     expect(brief).toContain(cmp.predictive.sessionSha256Hex);
-    expect(brief).not.toContain("가능하게 합니다");
+    expect(brief).not.toContain("가능하게 해요");
     expect(brief).not.toContain("원활한 워크플로우");
   });
 

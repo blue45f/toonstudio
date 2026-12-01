@@ -179,15 +179,15 @@ export function getVoiceCharacterPreviewText(id: VoiceCharacterPresetId, lang: s
   switch (id) {
     case "mystic":
       return ko
-        ? "[신비]별들이 속삭이는 오늘의 운세[/신비]를 [강조]전해 드리겠습니다.[/강조]"
+        ? "[신비]별들이 속삭이는 오늘의 운세[/신비]를 [강조]전해 드릴게요.[/강조]"
         : "Let me share [mystic]today's fortune whispered by the stars[/mystic].";
     case "dramatic":
       return ko
-        ? "[긴장]문이 열리고,[/긴장] [쉼] 이야기가 시작됩니다."
+        ? "[긴장]문이 열리고,[/긴장] [쉼] 이야기가 시작돼요."
         : "The door opens, and the story begins.";
     case "artisan":
       return ko
-        ? "브러시의 결을 느껴보세요. [강조]필압에 따라 선이 살아납니다.[/강조]"
+        ? "브러시의 결을 느껴보세요. [강조]필압에 따라 선이 살아나요.[/강조]"
         : "Feel the texture of the brush. Lines come alive with pressure.";
     case "passionate":
       return ko
@@ -200,7 +200,7 @@ export function getVoiceCharacterPreviewText(id: VoiceCharacterPresetId, lang: s
     case "narrator":
     default:
       return ko
-        ? "툰스튜디오 음성 안내입니다. 이 목소리로 안내해 드립니다."
+        ? "툰스튜디오 음성 안내예요. 이 목소리로 안내해 드려요."
         : "This is the ToonStudio voice guide.";
   }
 }

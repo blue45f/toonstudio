@@ -89,7 +89,7 @@ export function StudioQuickShapePanel({
                     )
                   : localizeText(
                       t,
-                      "끄적여도 괜찮아요. 켜 두면 손그림이 깔끔한 도형으로 다듬어집니다.",
+                      "끄적여도 괜찮아요. 켜 두면 손그림이 깔끔한 도형으로 다듬어져요.",
                       "studio.quickShape.description.inactive",
                     )}
               </p>
@@ -100,7 +100,7 @@ export function StudioQuickShapePanel({
             onClick={onToggleActive}
             title={localizeText(
               t,
-              "펜으로 대충 그린 도형을 손을 떼는 순간 정확한 도형으로 스냅합니다. 그리는 중 잠시 멈춰도 미리보기가 뜹니다",
+              "펜으로 대충 그린 도형을 손을 떼는 순간 정확한 도형으로 스냅해요. 그리는 중 잠시 멈춰도 미리보기가 떠요",
               "studio.quickShape.toggleHint",
             )}
             aria-label={active

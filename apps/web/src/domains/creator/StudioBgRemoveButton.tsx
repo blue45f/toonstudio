@@ -80,7 +80,7 @@ export function StudioBgRemoveButton({
             로컬 레이어 추출
           </h3>
           <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-            픽셀을 업로드하지 않고 인물·캐릭터와 배경을 분리합니다.
+            픽셀을 업로드하지 않고 인물이나 캐릭터를 배경과 분리해요.
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 py-1 text-[0.58rem] font-bold text-good">
@@ -119,7 +119,7 @@ export function StudioBgRemoveButton({
           )}
         >
           {layerLiftDisabledReason
-            ?? "원본 백업·분리 배경·분리 전경을 한 그룹으로 만들며, 실행 취소 한 번으로 되돌립니다."}
+            ?? "원본 백업, 분리한 배경, 분리한 전경을 한 그룹으로 묶고, 실행 취소 한 번으로 되돌릴 수 있어요."}
         </p>
         <div className="h-px bg-line" aria-hidden />
         <div className="flex items-center justify-between gap-2">
@@ -152,10 +152,10 @@ export function StudioBgRemoveButton({
         ) : (
           <p className="text-[0.66rem] leading-relaxed text-fg-3">
             {busy
-              ? "처음 한 번만 로컬 모델을 준비합니다. 원본 이미지는 서버로 보내지 않습니다."
+              ? "처음 한 번만 로컬 모델을 준비해요. 원본 이미지는 서버로 보내지 않아요."
               : subject === "general"
-                ? "사물·소품·일러스트처럼 인물이 아닌 피사체를 일반 분리 모델로 기기에서 처리합니다. 선택 레이어 자체를 투명 PNG로 바꿉니다."
-                : "선택 레이어 자체를 투명 PNG로 바꾸는 빠른 작업입니다. 원본 보존이 필요하면 위 기능을 사용하세요."}
+                ? "사물, 소품, 일러스트처럼 인물이 아닌 피사체를 일반 분리 모델로 기기에서 처리해요. 선택한 레이어 자체가 투명 PNG로 바뀌어요."
+                : "선택한 레이어 자체를 투명 PNG로 바꾸는 빠른 작업이에요. 원본을 남겨야 하면 위 기능을 쓰세요."}
           </p>
         )}
         {fallbackNote ? (

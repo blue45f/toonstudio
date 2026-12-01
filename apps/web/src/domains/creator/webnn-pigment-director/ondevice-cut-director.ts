@@ -92,7 +92,7 @@ export function probeOnDeviceDirectorCapability(
       adapterLabel: "Browser Built-in AI (On-Device)",
       localExecutionReady: true,
       privacyMode: "100%-ondevice-zero-upload",
-      runtimeNote: "브라우저 내장 window.ai API 감지 · 모델 로드와 추론은 실행하지 않음",
+      runtimeNote: "브라우저 내장 window.ai API를 찾았어요. 모델을 불러오거나 추론하지는 않아요.",
     };
   }
   if (hasWebGpu) {
@@ -103,7 +103,7 @@ export function probeOnDeviceDirectorCapability(
       adapterLabel: "WebGPU Local Adapter",
       localExecutionReady: true,
       privacyMode: "100%-ondevice-zero-upload",
-      runtimeNote: "WebGPU 로컬 어댑터 감지됨 — 100% 온디바이스 웹툰 문법 엔진 즉시 실행",
+      runtimeNote: "WebGPU 로컬 어댑터를 찾았어요. 웹툰 문법 엔진을 이 기기에서만 바로 실행해요.",
     };
   }
   return {
@@ -113,7 +113,7 @@ export function probeOnDeviceDirectorCapability(
     adapterLabel: "Deterministic Offline Korean Webtoon Grammar",
     localExecutionReady: true,
     privacyMode: "100%-ondevice-zero-upload",
-    runtimeNote: "외부 전송 0건 — 결정론적 한국어 웹툰 연출·대사 어시스트 엔진 가동",
+    runtimeNote: "외부로 아무것도 보내지 않고 규칙 기반 한국어 웹툰 연출·대사 도우미를 실행해요.",
   };
 }
 
@@ -138,7 +138,7 @@ export async function probeOnDeviceDirectorRuntimeAsync(
           backend: "window-ai-nano",
           hasWindowAi: true,
           adapterLabel: `window.ai (${availableStatus})`,
-          runtimeNote: `로컬 window.ai 준비 완료(${availableStatus}) — 외부 서버 전송 없음`,
+          runtimeNote: `로컬 window.ai가 준비됐어요(${availableStatus}). 외부 서버로 보내지 않아요.`,
         };
       }
     } catch {
@@ -155,7 +155,7 @@ export async function probeOnDeviceDirectorRuntimeAsync(
           backend: "webgpu-local-llm",
           hasWebGpuAdapter: true,
           adapterLabel: adapter.info?.description ?? "WebGPU Hardware Adapter",
-          runtimeNote: "WebGPU 로컬 어댑터 확인 — 오프라인 한국어 웹툰 연출 문법과 결합 실행",
+          runtimeNote: "WebGPU 로컬 어댑터를 확인했어요. 오프라인 한국어 웹툰 연출 규칙과 함께 실행해요.",
         };
       }
     } catch {
@@ -193,7 +193,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
       kind: "monotony-run",
       severity: "bad",
       cutIndices: indices,
-      message: `${indices[0]}~${indices[indices.length - 1]}컷이 모두 ${prevShot} 샷으로 ${currentRun}연속 반복돼 시선 텐션이 평탄합니다.`,
+      message: `${indices[0]}~${indices[indices.length - 1]}컷이 모두 ${prevShot} 샷으로 ${currentRun}번 이어져 시선 긴장감이 밋밋해요.`,
       recommendation: `중간 컷 하나를 ${prevShot === "MS" ? "CU(표정 강조) 또는 WS(공간 환기)" : "MS 또는 WS"}로 전환해 거리감을 흔드세요.`,
     });
   };
@@ -217,7 +217,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
         kind: "beat-shot-mismatch",
         severity: "warn",
         cutIndices: [cut.cutIndex],
-        message: `${cut.cutIndex}컷(클라이맥스)이 ${cut.shotSize}로 잡혀 감정 임팩트가 약해질 수 있습니다.`,
+        message: `${cut.cutIndex}컷(클라이맥스)이 ${cut.shotSize}로 잡혀 감정 임팩트가 약해질 수 있어요.`,
         recommendation: "클라이맥스 본 컷을 ECU 또는 CU로 당겨 몰입도를 높이세요.",
       });
     }
@@ -226,7 +226,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
         kind: "cramped-gutter",
         severity: "warn",
         cutIndices: [cut.cutIndex],
-        message: `${cut.cutIndex}컷(여운 컷) 뒤 거터(${cut.gutterAfterPx}px)가 좁아 스크롤 호흡이 급합니다.`,
+        message: `${cut.cutIndex}컷(여운 컷) 뒤 거터(${cut.gutterAfterPx}px)가 좁아 스크롤 호흡이 급해요.`,
         recommendation: "여운 컷 뒤 거터를 140~220px로 늘려 시선을 잠시 멈추게 하세요.",
       });
     } else if (i < cuts.length - 1 && cut.balloons.length >= 2 && cut.gutterAfterPx < 64) {
@@ -234,7 +234,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
         kind: "cramped-gutter",
         severity: "warn",
         cutIndices: [cut.cutIndex],
-        message: `${cut.cutIndex}컷(다중 대사) 뒤 거터(${cut.gutterAfterPx}px)가 좁아 다음 컷과 답답하게 붙습니다.`,
+        message: `${cut.cutIndex}컷(다중 대사) 뒤 거터(${cut.gutterAfterPx}px)가 좁아 다음 컷과 답답하게 붙어요.`,
         recommendation: "대사가 많은 컷 뒤는 최소 80px 이상 거터를 확보하세요.",
       });
     }
@@ -254,7 +254,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
       kind: "ms-overuse",
       severity: "warn",
       cutIndices: cuts.filter((c) => c.shotSize === "MS").map((c) => c.cutIndex),
-      message: `전체 컷 중 MS(미디엄 샷) 비중이 ${ratiosPct.MS}%로 과도합니다.`,
+      message: `전체 컷 중 MS(미디엄 샷) 비중이 ${ratiosPct.MS}%로 과도해요.`,
       recommendation: "대화 컷 일부를 CU로 당기고 도입·전환에 WS를 배치하세요.",
     });
   }
@@ -263,7 +263,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
       kind: "missing-establishing-ws",
       severity: "warn",
       cutIndices: [cuts[0]!.cutIndex],
-      message: "공간 설정 샷(WS)이 없어 독자가 배경 위치와 인물 거리를 놓치기 쉽습니다.",
+      message: "공간 설정 샷(WS)이 없어 독자가 배경 위치와 인물 거리를 놓치기 쉬워요.",
       recommendation: "장면 도입(1컷)이나 전환 지점에 WS 1컷을 넣어 공간 기준점을 잡으세요.",
     });
   }
@@ -272,7 +272,7 @@ function diagnoseCutRhythm(cuts: readonly CutSceneInput[]): {
       kind: "missing-emotional-closeup",
       severity: "warn",
       cutIndices: [cuts[cuts.length - 1]!.cutIndex],
-      message: "클로즈업(CU/ECU)이 한 컷도 없어 감정 정점이 밋밋합니다.",
+      message: "클로즈업(CU/ECU)이 한 컷도 없어 감정 정점이 밋밋해요.",
       recommendation: "핵심 대사 컷에 CU 또는 ECU를 배치해 시선을 고정하세요.",
     });
   }
@@ -310,7 +310,7 @@ function diagnoseEyeFlow(cuts: readonly CutSceneInput[]): {
           toBalloonId: curr.id,
           kind: "reverse-vertical-jump",
           severity: "bad",
-          message: `${cut.cutIndex}컷에서 ${prev.readingOrder}번→${curr.readingOrder}번 말풍선 시선이 위쪽(${prev.yPct}%→${curr.yPct}%)으로 역행합니다.`,
+          message: `${cut.cutIndex}컷에서 ${prev.readingOrder}번 말풍선 다음 ${curr.readingOrder}번으로 넘어갈 때 시선이 위로 거슬러 올라가요(${prev.yPct}%→${curr.yPct}%).`,
           suggestedPosition: {
             xPct: clamp(prev.xPct < 50 ? prev.xPct + 22 : prev.xPct - 18, 22, 78),
             yPct: clamp(prev.yPct + 22, 18, 86),
@@ -324,7 +324,7 @@ function diagnoseEyeFlow(cuts: readonly CutSceneInput[]): {
           toBalloonId: curr.id,
           kind: "right-to-left-reversal",
           severity: "bad",
-          message: `${cut.cutIndex}컷 같은 높이에서 시선이 우→좌(${prev.xPct}%→${curr.xPct}%)로 꺾여 읽기 순서가 혼동됩니다.`,
+          message: `${cut.cutIndex}컷의 같은 높이에서 시선이 오른쪽에서 왼쪽으로 꺾여 읽는 순서가 헷갈려요(${prev.xPct}%→${curr.xPct}%).`,
           suggestedPosition: {
             xPct: clamp(prev.xPct + 18, 24, 80),
             yPct: clamp(prev.yPct + 18, 18, 86),
@@ -338,7 +338,7 @@ function diagnoseEyeFlow(cuts: readonly CutSceneInput[]): {
           toBalloonId: curr.id,
           kind: "sharp-horizontal-zigzag",
           severity: "warn",
-          message: `${cut.cutIndex}컷에서 시선이 가로로 ${Math.abs(dx)}%p 급격히 튕깁니다(모바일 시선 피로).`,
+          message: `${cut.cutIndex}컷에서 시선이 가로로 ${Math.abs(dx)}%p 급격히 튕겨요(모바일 시선 피로).`,
           suggestedPosition: {
             xPct: clamp(prev.xPct + Math.sign(dx) * 32, 22, 78),
             yPct: clamp(Math.max(curr.yPct, prev.yPct + 22), 18, 86),
@@ -352,7 +352,7 @@ function diagnoseEyeFlow(cuts: readonly CutSceneInput[]): {
           toBalloonId: curr.id,
           kind: "balloon-collision",
           severity: "warn",
-          message: `${cut.cutIndex}컷 ${prev.readingOrder}번·${curr.readingOrder}번 말풍선 간격이 지나치게 좁아 겹칠 위험이 있습니다.`,
+          message: `${cut.cutIndex}컷의 ${prev.readingOrder}번과 ${curr.readingOrder}번 말풍선이 너무 가까워 겹칠 수 있어요.`,
           suggestedPosition: {
             xPct: clamp(prev.xPct < 50 ? prev.xPct + 24 : prev.xPct - 24, 22, 78),
             yPct: clamp(prev.yPct + 20, 18, 86),
@@ -414,7 +414,7 @@ export function analyzeWebtoonCutDirection(
           charCount: check.charCount,
           estimatedMobileLines: check.estimatedMobileLines,
           matchedRules: check.matchedRules,
-          message: `${cut.cutIndex}컷 [${balloon.speaker}] 말풍선 과밀(${check.charCount}자 · 약 ${check.estimatedMobileLines}줄) — ${check.suggestedSplitBalloons.length}개 분할 권장`,
+          message: `${cut.cutIndex}컷 [${balloon.speaker}] 말풍선이 너무 빽빽해요(${check.charCount}자, 약 ${check.estimatedMobileLines}줄). ${check.suggestedSplitBalloons.length}개로 나누길 권해요.`,
         });
       }
     }

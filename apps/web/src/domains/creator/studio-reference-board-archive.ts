@@ -199,13 +199,13 @@ function base64Bytes(payload: string): Uint8Array {
     || normalized.length % 4 !== 0
     || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(normalized)
   ) {
-    throw new TypeError("참고 이미지 Base64 데이터가 올바르지 않습니다.");
+    throw new TypeError("참고 이미지 Base64 데이터가 올바르지 않아요.");
   }
   let decoded: string;
   try {
     decoded = globalThis.atob(normalized);
   } catch {
-    throw new TypeError("참고 이미지 Base64 데이터를 해석하지 못했습니다.");
+    throw new TypeError("참고 이미지 Base64 데이터를 해석하지 못했어요.");
   }
   const bytes = new Uint8Array(decoded.length);
   for (let index = 0; index < decoded.length; index += 1) {
@@ -227,7 +227,7 @@ function percentEncodedBytes(payload: string): Uint8Array {
     appendText(index);
     const encodedByte = payload.slice(index + 1, index + 3);
     if (!/^[a-f0-9]{2}$/iu.test(encodedByte)) {
-      throw new TypeError("참고 이미지 percent encoding이 올바르지 않습니다.");
+      throw new TypeError("참고 이미지 percent encoding이 올바르지 않아요.");
     }
     bytes.push(Number.parseInt(encodedByte, 16));
     index += 2;
@@ -239,10 +239,10 @@ function percentEncodedBytes(payload: string): Uint8Array {
 
 function studioAssetDataUrlToBlob(dataUrl: string): Blob {
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
-    throw new TypeError("참고 이미지 에셋은 data URL이어야 합니다.");
+    throw new TypeError("참고 이미지 소재는 data URL이어야 해요.");
   }
   const separator = dataUrl.indexOf(",");
-  if (separator < 5) throw new TypeError("참고 이미지 data URL 형식이 올바르지 않습니다.");
+  if (separator < 5) throw new TypeError("참고 이미지 data URL 형식이 올바르지 않아요.");
   const metadata = dataUrl.slice(5, separator);
   const metadataParts = metadata.split(";");
   const mimeType = (metadataParts[0] || "application/octet-stream").trim().toLowerCase();
@@ -255,7 +255,7 @@ function studioAssetDataUrlToBlob(dataUrl: string): Blob {
 
 async function defaultDigestBlob(blob: Blob): Promise<StudioReferenceBoardSha256> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new Error("이 브라우저에서는 참고 이미지 무결성을 확인할 수 없습니다.");
+  if (!subtle) throw new Error("이 브라우저에서는 참고 이미지 무결성을 확인할 수 없어요.");
   const digest = await subtle.digest("SHA-256", await blob.arrayBuffer());
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `sha256:${hex}`;
@@ -325,20 +325,20 @@ function diagnosticForMissing(
   if (missing.reason === "hash-mismatch") {
     return {
       code: "ASSET_HASH_MISMATCH",
-      message: "로컬 에셋의 실제 바이트 해시가 참고 보드의 SHA-256과 달라 archive에 포함하지 않았습니다.",
+      message: "로컬 소재의 실제 바이트 해시가 참고 보드의 SHA-256과 달라 archive에 포함하지 않았어요.",
       ...missing,
     };
   }
   if (missing.reason === "invalid-data") {
     return {
       code: "ASSET_DATA_INVALID",
-      message: "로컬 참고 이미지 데이터를 안전하게 읽을 수 없어 archive에 포함하지 않았습니다.",
+      message: "로컬 참고 이미지 데이터를 안전하게 읽을 수 없어 archive에 포함하지 않았어요.",
       ...missing,
     };
   }
   return {
     code: "ASSET_NOT_FOUND",
-    message: "참고 보드가 가리키는 SHA-256 에셋을 이 기기의 라이브러리에서 찾지 못했습니다.",
+    message: "참고 보드가 가리키는 SHA-256 소재를 이 기기의 라이브러리에서 찾지 못했어요.",
     ...missing,
   };
 }
@@ -493,8 +493,8 @@ export async function prepareStudioReferenceBoardArchiveImport(
       diagnostics.push({
         code: coverage === "missing" ? "ATTACHMENT_MISSING" : "ATTACHMENT_NOT_REFERENCE",
         message: coverage === "missing"
-          ? "가져온 archive에 참고 보드 이미지 attachment가 없습니다."
-          : "가져온 attachment가 참고 보드 hash pointer와 안전하게 연결되지 않았습니다.",
+          ? "가져온 archive에 참고 보드 이미지 attachment가 없어요."
+          : "가져온 attachment가 참고 보드 hash pointer와 안전하게 연결되지 않았어요.",
         sha256,
         pointers,
       });
@@ -513,7 +513,7 @@ export async function prepareStudioReferenceBoardArchiveImport(
       dimensions = { width: 1, height: 1 };
       diagnostics.push({
         code: "DIMENSION_FALLBACK",
-        message: "참고 이미지 크기를 해석하지 못해 안전한 1×1 fallback 메타데이터를 사용했습니다.",
+        message: "참고 이미지 크기를 해석하지 못해 안전한 1×1 fallback 메타데이터를 사용했어요.",
         sha256,
         pointers,
       });
@@ -539,7 +539,7 @@ export async function prepareStudioReferenceBoardArchiveImport(
       unresolved.push(sha256);
       diagnostics.push({
         code: "ASSET_SAVE_FAILED",
-        message: "archive의 참고 이미지를 이 기기의 에셋 라이브러리에 저장하지 못했습니다.",
+        message: "archive의 참고 이미지를 이 기기의 소재 라이브러리에 저장하지 못했어요.",
         sha256,
         pointers,
       });
@@ -581,7 +581,7 @@ async function rollbackCreatedReferenceAssets(
   for (const row of [...rows].reverse()) {
     try {
       if (!(await dependencies.deleteAssetIfIdentityMatches(row.assetId, row.sha256))) {
-        failures.push(new Error(`참고 보드 에셋 ${row.assetId}의 생성 identity가 변경되었습니다.`));
+        failures.push(new Error(`참고 보드 소재 ${row.assetId}의 생성 identity가 변경됐어요.`));
       }
     } catch (cause) {
       failures.push(cause);
@@ -590,7 +590,7 @@ async function rollbackCreatedReferenceAssets(
   if (failures.length > 0) {
     throw new AggregateError(
       failures,
-      "프로젝트 적용 실패 뒤 새로 만든 참고 보드 에셋 일부를 안전하게 되돌리지 못했습니다.",
+      "프로젝트 적용 실패 뒤 새로 만든 참고 보드 소재 일부를 안전하게 되돌리지 못했어요.",
     );
   }
 }
@@ -604,11 +604,11 @@ export async function installPreparedStudioReferenceBoardArchiveImportAndApply<A
   dependencyOverrides: Partial<StudioReferenceBoardArchiveImportDependencies> = {},
 ): Promise<InstallStudioReferenceBoardArchiveImportResult<ApplyResult>> {
   if (!PREPARED_REFERENCE_IMPORTS.has(preparedImport)) {
-    throw new Error("참고 보드 archive 준비 결과가 현재 검증 세션에 속하지 않습니다.");
+    throw new Error("참고 보드 archive 준비 결과가 현재 검증 세션에 속하지 않아요.");
   }
   const applyProjectSnapshot = parseStudioProjectFile(project);
   if (referenceBoardFingerprint(preparedImport.project) !== referenceBoardFingerprint(applyProjectSnapshot)) {
-    throw new Error("검증한 참고 보드와 적용할 프로젝트가 일치하지 않습니다.");
+    throw new Error("검증한 참고 보드와 적용할 프로젝트가 일치하지 않아요.");
   }
   PREPARED_REFERENCE_IMPORTS.delete(preparedImport);
   const dependencies = { ...defaultImportDependencies, ...dependencyOverrides };
@@ -650,7 +650,7 @@ export async function installPreparedStudioReferenceBoardArchiveImportAndApply<A
         dependencies,
       );
       if (!verified.match) {
-        throw new Error("준비 단계에서 재사용한 참고 보드 에셋이 최종 적용 전에 변경되었습니다.");
+        throw new Error("준비 단계에서 재사용한 참고 보드 소재가 최종 적용 전에 변경됐어요.");
       }
       localIds.set(preview.sha256, verified.match.asset.id);
     }
@@ -675,7 +675,7 @@ export async function installPreparedStudioReferenceBoardArchiveImportAndApply<A
       const savedHash = canonicalizeStudioAssetContentHash(saved.contentHash);
       const savedBlob = studioAssetDataUrlToBlob(saved.dataUrl);
       if (savedHash !== asset.sha256 || await dependencies.digestBlob(savedBlob) !== asset.sha256) {
-        throw new Error("저장한 참고 보드 에셋의 콘텐츠 식별자가 준비된 원본과 다릅니다.");
+        throw new Error("저장한 참고 보드 소재의 콘텐츠 식별자가 준비된 원본과 달라요.");
       }
       localIds.set(asset.sha256, saved.id);
       assets = [...assets, saved];
@@ -714,7 +714,7 @@ export async function installPreparedStudioReferenceBoardArchiveImportAndApply<A
     } catch (rollbackCause) {
       throw new AggregateError(
         [cause, rollbackCause],
-        "참고 보드 archive 적용과 보상에 실패했습니다.",
+        "참고 보드 archive 적용과 보상에 실패했어요.",
         { cause: rollbackCause },
       );
     }

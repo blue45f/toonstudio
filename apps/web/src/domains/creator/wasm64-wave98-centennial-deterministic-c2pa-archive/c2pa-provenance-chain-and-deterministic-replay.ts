@@ -167,10 +167,10 @@ export function auditCentennialPreservationReadiness(
     externalUrlCount += detectExternalNetworkUrls(chunk.payload).length;
   }
   if (!allMerkleProofsValid) {
-    blockers.push({ code: "MERKLE_PROOF_FAILED", severity: "blocker", messageKo: "청크 Merkle 포함 증명 검증에 실패했습니다." });
+    blockers.push({ code: "MERKLE_PROOF_FAILED", severity: "blocker", messageKo: "청크 Merkle 포함 증명 검증에 실패했어요." });
   }
   if (externalUrlCount > 0) {
-    blockers.push({ code: "EXTERNAL_URL_DETECTED", severity: "blocker", messageKo: `미내장 외부 URL ${externalUrlCount}건이 발견되었습니다.` });
+    blockers.push({ code: "EXTERNAL_URL_DETECTED", severity: "blocker", messageKo: `미내장 외부 URL ${externalUrlCount}건이 발견됐어요.` });
   }
 
   const parityChunk = decodedArchive.chunks.find((c) => c.kind === "parity-ecc-block");
@@ -181,7 +181,7 @@ export function auditCentennialPreservationReadiness(
     );
     parityEccVerified = constantTimeEqualHex(sha256CentennialHex(expectedParity), parityChunk.contentSha256Hex);
     if (!parityEccVerified) {
-      blockers.push({ code: "PARITY_ECC_MISMATCH", severity: "blocker", messageKo: "XOR 패리티 ECC 블록이 데이터 청크와 일치하지 않습니다." });
+      blockers.push({ code: "PARITY_ECC_MISMATCH", severity: "blocker", messageKo: "XOR 패리티 ECC 블록이 데이터 청크와 일치하지 않아요." });
     }
   }
 
@@ -221,7 +221,7 @@ export function auditCentennialPreservationReadiness(
     blockers.push({
       code: "MISSING_DIALOGUE_GLYPHS",
       severity: "blocker",
-      messageKo: `내장 폰트 서브셋에 대사 문자 ${missingGlyphs.length}자(${missingGlyphs.join(", ")})가 빠져 있습니다.`,
+      messageKo: `내장 폰트 서브셋에 대사 문자 ${missingGlyphs.length}자(${missingGlyphs.join(", ")})가 빠져 있어요.`,
     });
   }
 
@@ -232,10 +232,10 @@ export function auditCentennialPreservationReadiness(
     const hashValid = constantTimeEqualHex(createEmbeddedIccColorProfile(icc).profileSha256, icc.profileSha256);
     iccProfileSummary = { profileId: icc.profileId, colorSpace: icc.colorSpace, hashValid };
     if (!hashValid) {
-      blockers.push({ code: "ICC_PROFILE_HASH_INVALID", severity: "blocker", messageKo: "내장 ICC 색상 프로파일의 해시 봉인이 손상되었습니다." });
+      blockers.push({ code: "ICC_PROFILE_HASH_INVALID", severity: "blocker", messageKo: "내장 ICC 색상 프로파일의 해시 봉인이 손상됐어요." });
     }
   } else {
-    blockers.push({ code: "ICC_PROFILE_MISSING", severity: "blocker", messageKo: "내장 ICC 색상 프로파일 청크가 없습니다." });
+    blockers.push({ code: "ICC_PROFILE_MISSING", severity: "blocker", messageKo: "내장 ICC 색상 프로파일 청크가 없어요." });
   }
 
   const pinChunk = decodedArchive.chunks.find((c) => c.kind === "wasm-renderer-pin");
@@ -257,10 +257,10 @@ export function auditCentennialPreservationReadiness(
       pinValid,
     };
     if (!pinValid) {
-      blockers.push({ code: "WASM_RENDERER_PIN_INVALID", severity: "blocker", messageKo: "고정 WASM 렌더러 해시 또는 정수 산술 계약이 일치하지 않습니다." });
+      blockers.push({ code: "WASM_RENDERER_PIN_INVALID", severity: "blocker", messageKo: "고정 WASM 렌더러 해시 또는 정수 산술 계약이 일치하지 않아요." });
     }
   } else {
-    blockers.push({ code: "WASM_RENDERER_PIN_MISSING", severity: "blocker", messageKo: "고정 WASM 렌더러 핀 청크가 누락되었습니다." });
+    blockers.push({ code: "WASM_RENDERER_PIN_MISSING", severity: "blocker", messageKo: "고정 WASM 렌더러 핀 청크가 누락됐어요." });
   }
 
   const rightsChunk = decodedArchive.chunks.find((c) => c.kind === "rights-bom-snapshot");
@@ -285,11 +285,11 @@ export function auditCentennialPreservationReadiness(
       blockers.push({
         code: "RIGHTS_BOM_ARCHIVAL_BLOCKED",
         severity: "blocker",
-        messageKo: `Rights BOM에서 영구 보존이 차단된 에셋: ${blockedAssetIds.join(", ")}`,
+        messageKo: `Rights BOM에서 영구 보존이 차단된 소재: ${blockedAssetIds.join(", ")}`,
       });
     }
   } else {
-    blockers.push({ code: "RIGHTS_BOM_MISSING", severity: "blocker", messageKo: "Rights BOM 스냅샷 청크가 누락되었습니다." });
+    blockers.push({ code: "RIGHTS_BOM_MISSING", severity: "blocker", messageKo: "Rights BOM 스냅샷 청크가 누락됐어요." });
   }
 
   const c2paChunk = decodedArchive.chunks.find((c) => c.kind === "c2pa-provenance-ledger");
@@ -302,14 +302,14 @@ export function auditCentennialPreservationReadiness(
       blockers.push({
         code: `C2PA_${verification.failureReasonCode ?? "INVALID"}`,
         severity: "blocker",
-        messageKo: verification.failureMessageKo ?? "C2PA 출처 체인 검증에 실패했습니다.",
+        messageKo: verification.failureMessageKo ?? "C2PA 출처 체인 검증에 실패했어요.",
       });
     }
     if (!chain.entries.some((e) => e.label === "c2pa.created") || !chain.entries.some((e) => e.label === "toonstudio.ai-disclosure.v1")) {
       blockers.push({
         code: "C2PA_REQUIRED_ASSERTION_MISSING",
         severity: "blocker",
-        messageKo: "C2PA 체인에 창작 원본(c2pa.created) 또는 AI 사용 고지 클레임이 누락되었습니다.",
+        messageKo: "C2PA 체인에 창작 원본(c2pa.created) 또는 AI 사용 고지 클레임이 누락됐어요.",
       });
     }
     c2paAudit = {
@@ -324,14 +324,14 @@ export function auditCentennialPreservationReadiness(
       })),
     };
   } else {
-    blockers.push({ code: "C2PA_LEDGER_MISSING", severity: "blocker", messageKo: "C2PA 출처 원장 청크가 누락되었습니다." });
+    blockers.push({ code: "C2PA_LEDGER_MISSING", severity: "blocker", messageKo: "C2PA 출처 원장 청크가 누락됐어요." });
     c2paAudit = {
       valid: false,
       verifiedClaimCount: 0,
       headClaimSha256: C2PA_GENESIS_PREVIOUS_HASH,
       failureIndex: null,
       failureReasonCode: "EMPTY_CHAIN",
-      failureMessageKo: "C2PA 출처 원장 청크가 누락되었습니다.",
+      failureMessageKo: "C2PA 출처 원장 청크가 누락됐어요.",
       creatorIdentity: null,
       claimsSummary: [],
     };

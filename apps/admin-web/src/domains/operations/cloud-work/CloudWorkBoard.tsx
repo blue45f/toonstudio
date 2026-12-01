@@ -49,7 +49,7 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
   const edit = (task: Task) => { setNotice(""); setEditor({ task, revision }); };
   const add = () => {
     if (!canEdit || !board) return;
-    if (board.tasks.length >= 400) { setNotice("보드는 최대 400개의 작업을 저장할 수 있습니다."); return; }
+    if (board.tasks.length >= 400) { setNotice("보드에는 작업을 최대 400개까지 저장할 수 있어요."); return; }
     edit(blankTask(filters.project === "전체 프로젝트" ? "ToonStudio" : filters.project));
   };
   const boardWithTask = (task: Task): Board => {
@@ -58,7 +58,7 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
   };
   const saveTask = async (task: Task) => {
     const saved = await state.commit(boardWithTask(task));
-    if (saved) setNotice("작업 기록을 저장했습니다. 외부 작업은 실행하지 않았습니다.");
+    if (saved) setNotice("작업 기록을 저장했어요. 외부 작업은 실행하지 않았어요.");
     return saved;
   };
   const readImport = async (file: File | undefined) => {
@@ -66,11 +66,11 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
     const current = ++fileRead.current;
     setImportError("");
     try {
-      if (file.size > CLOUD_WORK_IMPORT_LIMIT) throw new Error("JSON 파일은 1.5MB 이하여야 합니다.");
+      if (file.size > CLOUD_WORK_IMPORT_LIMIT) throw new Error("JSON 파일은 1.5MB 이하여야 해요.");
       const result = parseWorkImport(await file.text());
       if (current === fileRead.current) setIncoming({ board: result, revision });
     } catch (cause) {
-      if (current === fileRead.current) setImportError(cause instanceof Error ? cause.message : "JSON 파일을 읽지 못했습니다.");
+      if (current === fileRead.current) setImportError(cause instanceof Error ? cause.message : "JSON 파일을 읽지 못했어요.");
     }
   };
   const reload = () => { setNotice(""); void state.reload(); };
@@ -81,17 +81,17 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
         {(Object.keys(VIEW_NAMES) as WorkView[]).map(key => <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}><WorkIcon name={VIEW_ICONS[key]} />{VIEW_NAMES[key]}{key === "approvals" && <span>{counts.approvals}</span>}</button>)}
         <span className="cw-sidebar-label">프로젝트</span><button type="button" aria-pressed={filters.project === "전체 프로젝트"} onClick={() => filter({ project: "전체 프로젝트" })}>전체 프로젝트<span>{board?.tasks.length ?? 0}</span></button>
         {projects.map(project => <button type="button" key={project} aria-pressed={filters.project === project} onClick={() => filter({ project })}><span className="cw-project-dot" />{project}<span>{board?.tasks.filter(task => task.project === project).length ?? 0}</span></button>)}
-        <div className="cw-sidebar-note"><WorkIcon name="lock" /><p>같은 관리자 계정의 기기에서 공유합니다. 다른 관리자에게 자동 공유되지 않습니다.</p></div>
+        <div className="cw-sidebar-note"><WorkIcon name="lock" /><p>같은 관리자 계정을 쓰는 기기끼리 공유해요. 다른 관리자에게는 자동으로 공유되지 않아요.</p></div>
       </aside>
       <div className="cw-main">
         <div className="cw-toolbar"><div><h2>{VIEW_NAMES[view]}</h2><p className="cw-meta">증빙 스냅샷 {formatTime(board?.snapshotAt ?? "")} · 서버 저장 {formatTime(state.storedAt ?? "")}</p></div>
-          <div className="cw-actions"><button type="button" title="저장된 보드 기록을 다시 읽습니다. 외부 시스템을 조회하지 않습니다." disabled={loading || saving} onClick={reload}><WorkIcon name="refresh" />새로고침</button><button type="button" disabled={!board} onClick={() => { if (board) downloadWorkJson(board); }}><WorkIcon name="download" />내보내기</button><button type="button" disabled={!canEdit || conflict} onClick={() => fileInput.current?.click()}><WorkIcon name="upload" />가져오기</button><button type="button" className="cw-primary" disabled={!canEdit || conflict} onClick={add}><WorkIcon name="add" />작업 추가</button></div>
+          <div className="cw-actions"><button type="button" title="저장된 보드 기록을 다시 읽어요. 외부 시스템은 조회하지 않아요." disabled={loading || saving} onClick={reload}><WorkIcon name="refresh" />새로고침</button><button type="button" disabled={!board} onClick={() => { if (board) downloadWorkJson(board); }}><WorkIcon name="download" />내보내기</button><button type="button" disabled={!canEdit || conflict} onClick={() => fileInput.current?.click()}><WorkIcon name="upload" />가져오기</button><button type="button" className="cw-primary" disabled={!canEdit || conflict} onClick={add}><WorkIcon name="add" />작업 추가</button></div>
         </div>
         <input className="cw-sr-only" type="file" accept="application/json,.json" ref={fileInput} aria-label="작업 보드 JSON 파일" onChange={event => { void readImport(event.target.files?.[0]); event.target.value = ""; }} />
-        <WorkCallout>코드 수정·main 병합·배포·계정·운영 데이터 변경·브랜치 삭제·변경 폐기는 승인 대기 항목으로 기록합니다. 실시간 연동은 없으며, 24시간은 이 보드의 증빙 재확인 기준입니다.</WorkCallout>
-        <nav className="cw-operation-links" aria-label="기존 운영 기능"><strong>기존 운영 보드 연결</strong><a href="/admin/platform/operations">운영·인프라 관리</a><a href="/admin/platform/quality/">CI·QA 검증</a><a href="/admin/workspace/">통합 작업실</a><span>원본 결과와 로그를 연결해 미완료 작업만 조정합니다.</span></nav>
-        {loading && <p role="status" className="cw-loading">서버 작업 기록을 불러오고 있습니다.</p>}
-        {loadError && <div role="alert" className="cw-error"><strong>작업 기록 조회 실패</strong><p>{loadError}</p>{board && <p>아래는 이전에 조회한 기록입니다. 최신 기록을 불러오기 전에는 저장할 수 없습니다.</p>}<button type="button" disabled={loading} onClick={reload}>다시 불러오기</button></div>}
+        <WorkCallout>코드 수정, main 병합, 배포, 계정이나 운영 데이터 변경, 브랜치 삭제, 변경 폐기는 승인 대기 항목으로 기록해요. 실시간 연동은 없고, 24시간은 이 보드에서 증빙을 다시 확인하는 기준이에요.</WorkCallout>
+        <nav className="cw-operation-links" aria-label="기존 운영 기능"><strong>기존 운영 보드 연결</strong><a href="/admin/platform/operations">운영·인프라 관리</a><a href="/admin/platform/quality/">CI·QA 검증</a><a href="/admin/workspace/">통합 작업실</a><span>원본 결과와 로그를 연결해서 끝나지 않은 작업만 조정해요.</span></nav>
+        {loading && <p role="status" className="cw-loading">서버 작업 기록을 불러오고 있어요.</p>}
+        {loadError && <div role="alert" className="cw-error"><strong>작업 기록 조회 실패</strong><p>{loadError}</p>{board && <p>아래는 이전에 조회한 기록이에요. 최신 기록을 불러오기 전에는 저장할 수 없어요.</p>}<button type="button" disabled={loading} onClick={reload}>다시 불러오기</button></div>}
         {importError && <div role="alert" className="cw-error">{importError}</div>}
         {notice && <p role="status" className="cw-notice">{notice}</p>}
         {saveError && !editor && !incoming && <div role="alert" className="cw-error">{saveError}</div>}
@@ -105,7 +105,7 @@ export function CloudWorkBoard({ onAccessDenied }: Props) {
           <div className="cw-mobile-views" aria-label="보드 보기">{(Object.keys(VIEW_NAMES) as WorkView[]).map(key => <button type="button" key={key} aria-pressed={view === key} onClick={() => setView(key)}>{VIEW_NAMES[key]}</button>)}</div>
           <div className="cw-filters"><label className="cw-search"><WorkIcon name="search" /><input aria-label="작업 검색" placeholder="작업, 브랜치, SHA 검색" value={filters.query} onChange={event => filter({ query: event.target.value })} /></label><WorkSelect label="프로젝트 필터" value={filters.project} options={["전체 프로젝트", ...projects]} onChange={project => filter({ project })} /><WorkSelect label="상태 필터" value={filters.stage} options={["전체 상태", ...STAGES]} onChange={stage => filter({ stage })} /><WorkSelect label="신호 필터" value={filters.risk} options={RISK_FILTERS} onChange={risk => filter({ risk })} /></div>
           <div className="cw-results-heading"><p>{tasks.length}개 작업 <span className="cw-muted">· 서버 버전 {revision}</span></p>{view === "board" && <div className="cw-layout-controls" aria-label="작업 배치"><button type="button" aria-label="표 보기" aria-pressed={layout === "table"} onClick={() => setLayout("table")}><WorkIcon name="list" /></button><button type="button" aria-label="칸반 보기" aria-pressed={layout === "kanban"} onClick={() => setLayout("kanban")}><WorkIcon name="kanban" /></button></div>}</div>
-          {board.tasks.length === 0 && view !== "activity" ? <div className="cw-empty"><WorkIcon name="cloud" size={32} /><h3>아직 저장된 작업이 없습니다</h3><p>새 작업을 추가하거나 Sites에서 내보낸 JSON을 가져오세요. 실제 증빙을 입력하기 전에는 모든 상태가 미확인입니다.</p></div> : <CloudWorkViews board={board} tasks={tasks} now={now} view={view} layout={layout} onEdit={edit} />}
+          {board.tasks.length === 0 && view !== "activity" ? <div className="cw-empty"><WorkIcon name="cloud" size={32} /><h3>아직 저장된 작업이 없어요</h3><p>새 작업을 추가하거나 Sites에서 내보낸 JSON을 가져오세요. 실제 증빙을 입력하기 전에는 모든 상태가 미확인이에요.</p></div> : <CloudWorkViews board={board} tasks={tasks} now={now} view={view} layout={layout} onEdit={edit} />}
         </>}
       </div>
     </div>

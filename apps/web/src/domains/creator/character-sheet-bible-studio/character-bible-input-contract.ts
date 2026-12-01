@@ -1,13 +1,13 @@
 import type { CastHeightEntry, CharacterSheetBible, OklchColorChipValue } from "./character-sheet-bible-engine";
 
 function text(value: string): void {
-  if (typeof value !== "string" || value.length > 10000) throw new TypeError("설정집 텍스트는 10000자 이내 문자열이어야 합니다.");
+  if (typeof value !== "string" || value.length > 10000) throw new TypeError("설정집 텍스트는 10000자 이내 문자열이어야 해요.");
 }
 function unique<T extends { readonly id: string }>(items: readonly T[], max: number): void {
-  if (!Array.isArray(items) || items.length > max) throw new RangeError("설정집 목록 상한을 초과했습니다.");
+  if (!Array.isArray(items) || items.length > max) throw new RangeError("설정집 목록 상한을 초과했어요.");
   const seen = new Set<string>();
   for (const item of items) {
-    if (typeof item.id !== "string" || !item.id.trim() || item.id.length > 256 || seen.has(item.id)) throw new TypeError("고유한 설정집 ID가 필요합니다.");
+    if (typeof item.id !== "string" || !item.id.trim() || item.id.length > 256 || seen.has(item.id)) throw new TypeError("고유한 설정집 ID가 필요해요.");
     seen.add(item.id);
   }
 }
@@ -26,20 +26,20 @@ export function assertBibleStructure(sheet: CharacterSheetBible): void {
     if (!["joy", "anger", "sadness", "surprise", "neutral", "flustered", "smirk", "exhausted", "serious"].includes(cell.id)
       || !Number.isInteger(cell.gridRow) || cell.gridRow < 0 || cell.gridRow > 2
       || !Number.isInteger(cell.gridCol) || cell.gridCol < 0 || cell.gridCol > 2
-      || positions.has(`${cell.gridRow},${cell.gridCol}`)) throw new TypeError("표정 슬롯·좌표가 유효하지 않습니다.");
+      || positions.has(`${cell.gridRow},${cell.gridCol}`)) throw new TypeError("표정 슬롯·좌표가 유효하지 않아요.");
     positions.add(`${cell.gridRow},${cell.gridCol}`);
     for (const value of [cell.labelKo, cell.labelEn, cell.usageContextKo, cell.usageContextEn, cell.eyebrowNote, cell.eyeNote, cell.mouthNote, cell.blushSweatNote]) text(value);
   }
   const outfitIds = ["uniform", "casual", "combat", "damaged", "winter"];
   for (const outfit of sheet.outfits) {
-    if (!outfitIds.includes(outfit.id) || !Array.isArray(outfit.keyAccessories) || outfit.keyAccessories.length > 64) throw new TypeError("의상 슬롯·소품 목록이 유효하지 않습니다.");
+    if (!outfitIds.includes(outfit.id) || !Array.isArray(outfit.keyAccessories) || outfit.keyAccessories.length > 64) throw new TypeError("의상 슬롯·소품 목록이 유효하지 않아요.");
     for (const value of [outfit.labelKo, outfit.labelEn, outfit.silhouetteSummary, outfit.continuityChecklist, outfit.damageOrWeatherRule, ...outfit.keyAccessories]) text(value);
   }
   for (const chip of sheet.colorChips) {
-    if (chip.slotScope !== "base" && !outfitIds.includes(chip.slotScope)) throw new TypeError("색상 적용 슬롯이 유효하지 않습니다.");
+    if (chip.slotScope !== "base" && !outfitIds.includes(chip.slotScope)) throw new TypeError("색상 적용 슬롯이 유효하지 않아요.");
     for (const value of [chip.partKo, chip.partEn, chip.printCmykNote, chip.doNotColorRule]) text(value);
   }
-  if (!Array.isArray(sheet.globalColoringProhibitions) || sheet.globalColoringProhibitions.length > 64) throw new RangeError("채색 규칙은 최대 64개입니다.");
+  if (!Array.isArray(sheet.globalColoringProhibitions) || sheet.globalColoringProhibitions.length > 64) throw new RangeError("채색 규칙은 최대 64개예요.");
   sheet.globalColoringProhibitions.forEach(text);
 }
 function validColor(color: OklchColorChipValue): boolean {
@@ -54,13 +54,13 @@ export function validBibleNumerics(sheet: CharacterSheetBible): boolean {
 }
 export function assertBibleExport(sheet: CharacterSheetBible, cast?: readonly CastHeightEntry[]): void {
   assertBibleStructure(sheet);
-  if (!validBibleNumerics(sheet)) throw new RangeError("설정집 수치가 유한 범위를 벗어났습니다.");
+  if (!validBibleNumerics(sheet)) throw new RangeError("설정집 수치가 유한 범위를 벗어났어요.");
   if (cast) {
     assertCastStructure(cast);
     for (const item of cast) {
       if (!Number.isFinite(item.heightCm) || !Number.isFinite(item.headRatio)
         || (item.footwearBonusCm !== undefined && !Number.isFinite(item.footwearBonusCm))
-        || (item.accentOklch !== undefined && !validColor(item.accentOklch))) throw new RangeError("비교 캐릭터 수치가 유효하지 않습니다.");
+        || (item.accentOklch !== undefined && !validColor(item.accentOklch))) throw new RangeError("비교 캐릭터 수치가 유효하지 않아요.");
     }
   }
 }

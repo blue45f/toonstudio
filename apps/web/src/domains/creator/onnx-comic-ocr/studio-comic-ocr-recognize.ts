@@ -85,7 +85,7 @@ export interface StudioComicOcrCtcDecoding {
  */
 export function planStudioComicOcrLineResize(width: number, height: number): StudioComicOcrLineResizePlan {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new RangeError("글줄 크기가 올바르지 않습니다.");
+    throw new RangeError("글줄 크기가 올바르지 않아요.");
   }
   const resized = Math.min(LINE_MAX_WIDTH, Math.max(LINE_MIN_WIDTH, Math.round((width * LINE_HEIGHT) / height)));
   const validSteps = Math.min(STUDIO_COMIC_OCR_CTC_STEPS, Math.ceil(resized / CTC_STRIDE) + CTC_TAIL_STEPS);
@@ -108,10 +108,10 @@ export function snapStudioComicOcrLineBackground(
   background: StudioComicOcrRgb,
   tolerance: number = LINE_BACKGROUND_SNAP_TOLERANCE,
 ): void {
-  if (rgba.length % 4 !== 0) throw new RangeError("글줄 RGBA 버퍼 길이가 4의 배수가 아닙니다.");
+  if (rgba.length % 4 !== 0) throw new RangeError("글줄 RGBA 버퍼 길이가 4의 배수가 아니에요.");
   const channels = [background.r, background.g, background.b];
   if (!channels.every(Number.isFinite) || !Number.isFinite(tolerance) || tolerance < 0) {
-    throw new RangeError("배경색이나 허용 폭이 올바르지 않습니다.");
+    throw new RangeError("배경색이나 허용 폭이 올바르지 않아요.");
   }
   const [r, g, b] = channels.map((value) => Math.min(255, Math.max(0, Math.round(value))));
   for (let offset = 0; offset < rgba.length; offset += 4) {
@@ -132,10 +132,10 @@ export function snapStudioComicOcrLineBackground(
  */
 export function preprocessStudioComicOcrLineRgba(rgba: Uint8ClampedArray | Uint8Array, width: number): Float32Array {
   if (!Number.isSafeInteger(width) || width < 1 || width > LINE_MAX_WIDTH) {
-    throw new RangeError("인식기 입력 글줄 너비는 1~640 정수여야 합니다.");
+    throw new RangeError("인식기 입력 글줄 너비는 1~640 정수여야 해요.");
   }
   if (rgba.length !== width * LINE_HEIGHT * 4) {
-    throw new RangeError("인식기 입력 RGBA 버퍼 길이가 글줄 너비 × 48과 맞지 않습니다.");
+    throw new RangeError("인식기 입력 RGBA 버퍼 길이가 글줄 너비 × 48과 맞지 않아요.");
   }
   // 0으로 시작하므로 width 오른쪽 열은 쓰지 않아도 0으로 남는다.
   const data = new Float32Array(3 * LINE_PLANE);
@@ -172,10 +172,10 @@ export function decodeStudioComicOcrCtc(
 ): StudioComicOcrCtcDecoding {
   const classCount = vocabulary.length;
   if (classCount < 1 || probs.length % classCount !== 0) {
-    throw new RangeError("인식기 출력 길이가 클래스 수의 배수가 아닙니다.");
+    throw new RangeError("인식기 출력 길이가 클래스 수의 배수가 아니에요.");
   }
   if (!Number.isSafeInteger(validSteps) || validSteps < 0) {
-    throw new RangeError("해독할 단계 수는 0 이상의 정수여야 합니다.");
+    throw new RangeError("해독할 단계 수는 0 이상의 정수여야 해요.");
   }
   const steps = Math.min(validSteps, probs.length / classCount);
   let text = "";

@@ -45,7 +45,7 @@ export function validateProductionReviewPolicy(aggregate: ReviewAggregate, polic
   const issues: string[] = [];
   if (!isProductionIdentity(policy.id) || policy.projectId !== aggregate.projectId
     || !contains(projectScope(aggregate.projectId), policy.scope)) issues.push("검수 정책의 프로젝트와 범위를 다시 확인하세요.");
-  if (policy.quorumBasis !== undefined && !["assignments", "accounts"].includes(policy.quorumBasis)) issues.push("검수 정족수 기준이 올바르지 않습니다.");
+  if (policy.quorumBasis !== undefined && !["assignments", "accounts"].includes(policy.quorumBasis)) issues.push("검수 정족수 기준이 올바르지 않아요.");
   if (!Number.isSafeInteger(policy.responseDueHours) || policy.responseDueHours < 1 || policy.responseDueHours > 8_760
     || !["escalate", "replace-reviewer", "reschedule"].includes(policy.expiredReviewAction)) issues.push("검수 응답 기한과 만료 후 처리 방법을 확인하세요.");
   if (!policy.lanes.length || policy.lanes.length > 20 || new Set(policy.lanes.map((lane) => lane.lane)).size !== policy.lanes.length) {
@@ -54,7 +54,7 @@ export function validateProductionReviewPolicy(aggregate: ReviewAggregate, polic
   const available = new Map(eligibleProductionReviewAssignments(aggregate, policy.scope, at).map((assignment) => [assignment.id, assignment]));
   const parties = new Map(aggregate.parties.map((party) => [party.id, party]));
   for (const lane of policy.lanes) {
-    if (!(REVIEW_LANES as readonly string[]).includes(lane.lane)) issues.push("지원하지 않는 검수 영역입니다.");
+    if (!(REVIEW_LANES as readonly string[]).includes(lane.lane)) issues.push("지원하지 않는 검수 영역이에요.");
     const eligible = new Set(lane.eligibleAssignmentIds);
     for (const ids of [lane.eligibleAssignmentIds, lane.requiredAssignmentIds, lane.vetoAssignmentIds]) {
       if (ids.length > 100 || new Set(ids).size !== ids.length || ids.some((id) => !isProductionIdentity(id))) {

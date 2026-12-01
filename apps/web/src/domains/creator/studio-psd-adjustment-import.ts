@@ -128,7 +128,7 @@ function convertHueSaturation(
       if (!range) continue;
       parameters[`range.${name}`] = [range.a, range.b, range.c, range.d, range.hue, range.saturation, range.lightness];
     }
-    notes.push(`색상 범위 조정 ${presentRanges.length}개는 보존 파라미터로만 가져왔습니다(마스터만 즉시 적용).`);
+    notes.push(`색상 범위 조정 ${presentRanges.length}개는 파라미터만 보존해 가져왔어요. 마스터 조정만 바로 적용돼요.`);
   }
   return { status: "converted", kind: "hsl", parameters, notes };
 }
@@ -187,7 +187,7 @@ function convertGradientMap(
   if (typeof adjustment.reverse === "boolean") parameters.reverse = adjustment.reverse;
   if (typeof adjustment.dither === "boolean") parameters.dither = adjustment.dither;
   if (adjustment.gradientType === "noise") {
-    notes.push("노이즈 그라디언트 맵은 솔리드 스톱 근사로 가져왔습니다.");
+    notes.push("노이즈 그라디언트 맵은 솔리드 스톱 근사로 가져왔어요.");
   }
   return { status: "converted", kind: "gradient-map", parameters, notes };
 }
@@ -204,7 +204,7 @@ function convertBrightnessContrast(
   if (typeof adjustment.useLegacy === "boolean") {
     parameters.useLegacy = adjustment.useLegacy;
     if (adjustment.useLegacy) {
-      notes.push("레거시 밝기/대비는 Studio 실행기의 선형 근사로 적용됩니다.");
+      notes.push("레거시 밝기/대비는 Studio 실행기의 선형 근사로 적용돼요.");
     }
   }
   return { status: "converted", kind: "brightness-contrast", parameters, notes };
@@ -261,8 +261,8 @@ function convertBlackAndWhite(
   if (typeof adjustment.useTint === "boolean") parameters.useTint = adjustment.useTint;
   const tint = colorToHex(adjustment.tintColor);
   if (tint) parameters.tintColor = tint;
-  else if (adjustment.tintColor) notes.push("RGB가 아닌 틴트 색상이 있어 틴트는 가져오지 않았습니다.");
-  if (adjustment.useTint) notes.push("흑백 틴트는 Studio 실행기의 근사로 적용됩니다.");
+  else if (adjustment.tintColor) notes.push("RGB가 아닌 틴트 색상이 있어 틴트는 가져오지 않았어요.");
+  if (adjustment.useTint) notes.push("흑백 틴트는 Studio 실행기의 근사로 적용돼요.");
   return { status: "converted", kind: "black-white", parameters, notes };
 }
 
@@ -276,7 +276,7 @@ function convertPhotoFilter(
   else {
     // Photoshop 기본 워밍 필터 색 — 색이 없으면 실행기 기본값과 같은 값을 채운다.
     parameters.color = "#ec8a00";
-    notes.push("포토 필터 색상이 없어 기본 워밍 색(#ec8a00)으로 가져왔습니다.");
+    notes.push("포토 필터 색상이 없어 기본 워밍 색(#ec8a00)으로 가져왔어요.");
   }
   parameters.density = adjustment.density ?? 25;
   parameters.preserveLuminosity = adjustment.preserveLuminosity ?? true;
@@ -301,7 +301,7 @@ function convertSelectiveColor(
     status: "converted",
     kind: "selective-color",
     parameters,
-    notes: ["선택 색상은 색상 섹터 분류 기준 CMYK 근사로 적용됩니다(파라미터는 무손실 보존)."],
+    notes: ["선택 색상은 색상 섹터별 CMYK 근사로 적용돼요. 파라미터는 손실 없이 보존해요."],
   };
 }
 
@@ -330,15 +330,15 @@ function convertColorLookup(
   const profileBytes = bytesToNumberArray(adjustment.profile);
   if (profileBytes) parameters.profileBytes = profileBytes;
   if (adjustment.lut3DFileData && !lutBytes) {
-    notes.push(`내장 LUT 데이터(${adjustment.lut3DFileData.length}바이트)가 보존 상한을 넘어 파라미터만 가져왔습니다 — 픽셀에는 적용되지 않습니다.`);
+    notes.push(`내장 LUT 데이터(${adjustment.lut3DFileData.length}바이트)가 보존 상한을 넘어 파라미터만 가져왔어요. 픽셀에는 적용되지 않아요.`);
   } else if (adjustment.profile && !profileBytes) {
-    notes.push("프로파일 데이터가 보존 상한을 넘어 파라미터만 가져왔습니다 — 픽셀에는 적용되지 않습니다.");
+    notes.push("프로파일 데이터가 보존 상한을 넘어 파라미터만 가져왔어요. 픽셀에는 적용되지 않아요.");
   } else if (!lutBytes && !profileBytes) {
-    notes.push("LUT 데이터가 PSD에 내장돼 있지 않아 파라미터만 보존했습니다 — 픽셀에는 적용되지 않습니다.");
+    notes.push("LUT 데이터가 PSD에 들어 있지 않아 파라미터만 보존했어요. 픽셀에는 적용되지 않아요.");
   } else if (profileBytes && !lutBytes) {
-    notes.push("프로파일형 컬러 룩업은 파라미터만 보존했습니다 — 픽셀에는 적용되지 않습니다.");
+    notes.push("프로파일형 컬러 룩업은 파라미터만 보존했어요. 픽셀에는 적용되지 않아요.");
   } else if (adjustment.lutFormat && adjustment.lutFormat !== "cube") {
-    notes.push(`${adjustment.lutFormat} 형식 LUT는 바이트만 보존했습니다 — 픽셀 적용은 .cube 형식만 지원합니다.`);
+    notes.push(`${adjustment.lutFormat} 형식 LUT는 바이트만 보존했어요. 픽셀에는 .cube 형식만 적용할 수 있어요.`);
   }
   return { status: "converted", kind: "color-lookup", parameters, notes };
 }
@@ -395,7 +395,7 @@ export function convertPsdAdjustmentLayer(
       return {
         status: "unsupported",
         psdType,
-        reason: UNSUPPORTED_REASONS[psdType] ?? `알 수 없는 PSD 조정 종류(${psdType})입니다.`,
+        reason: UNSUPPORTED_REASONS[psdType] ?? `알 수 없는 PSD 조정 종류예요: ${psdType}`,
       };
     }
   }

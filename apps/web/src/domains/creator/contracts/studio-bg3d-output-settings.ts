@@ -61,7 +61,7 @@ export function normalizeStudioBg3dOutput(value: unknown, normalizeLine: (value:
     ? normalizeStudioBg3dCaptureAspectRatio(candidate.exportAspectRatio)
     : null;
   const sixPassLt = hasOwn(candidate, "sixPassLt") ? parseStudioBg3dSixPassLtSettings(candidate.sixPassLt) : undefined;
-  if (sixPassLt === null) throw new TypeError("6패스 LT 설정이 손상되었습니다.");
+  if (sixPassLt === null) throw new TypeError("6패스 LT 설정이 손상됐어요.");
   return {
     transparentBackground: normalizedBoolean(candidate.transparentBackground, false),
     exportHeight: boundedInteger(candidate.exportHeight, 640, 256, 4096),

@@ -350,8 +350,8 @@ function defaultChannelFactory(name: string): StudioProDrawBroadcastChannelLike 
 function persistenceFailureMessage(cause: unknown): string {
   const detail = cause instanceof Error ? cause.message : String(cause);
   return (
-    "SQLite/OPFS에 Pro Draw 설정을 저장하지 못했습니다. 현재 탭 메모리에서만 " +
-    `유지되며 새로고침하면 사라집니다: ${detail}`
+    "SQLite/OPFS에 Pro Draw 설정을 저장하지 못했어요. 현재 탭 메모리에서만 " +
+    `유지되고, 새로고침하면 사라져요: ${detail}`
   );
 }
 

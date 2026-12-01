@@ -365,7 +365,7 @@ export function MarketOwnedResourcesPage() {
       ? t(`선택한 소재 ${succeededCount}개를 공개 목록에 다시 올렸어요.`, `Relisted ${succeededCount} selected asset(s).`)
       : t(`선택한 소재 ${succeededCount}개를 공개 목록에서 내렸어요. 기존 릴리스 이력은 유지돼요.`, `Removed ${succeededCount} selected asset(s) from the public list. Existing release history is kept.`);
     await loadFirstPage(failedCount > 0
-      ? `${summary} ${t(`${failedCount}개는 실패해 상태가 그대로입니다.`, `${failedCount} failed and remain unchanged.`)}`
+      ? `${summary} ${t(`${failedCount}개는 실패해 상태가 그대로예요.`, `${failedCount} failed and remain unchanged.`)}`
       : summary);
   }
 

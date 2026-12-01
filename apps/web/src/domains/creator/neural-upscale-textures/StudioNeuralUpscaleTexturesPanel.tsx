@@ -342,14 +342,14 @@ export function StudioNeuralUpscaleTexturesPanel(
         </div>
       </header>
       <p data-testid="upscaler-scope-notice" className="text-xs text-fg-2">
-        {pick("고정 합성 샘플을 CPU·2D Canvas로 비교합니다. 사용자 원고·3D 씬·기기 저장·내보내기는 바뀌지 않습니다. 수치는 이 예제 계산 결과이며 실제 GPU·ML 품질 검증이 아닙니다.", "Fixed synthetic samples use CPU and 2D Canvas. Manuscripts, 3D scenes, device storage and exports are unchanged. Metrics describe this example, not GPU or ML quality validation.")}
+        {pick("고정 합성 샘플을 CPU·2D Canvas로 비교해요. 사용자 원고·3D 씬·기기 저장·내보내기는 바뀌지 않아요. 수치는 이 예제 계산 결과이며 실제 GPU·ML 품질 검증이 아니에요.", "Fixed synthetic samples use CPU and 2D Canvas. Manuscripts, 3D scenes, device storage and exports are unchanged. Metrics describe this example, not GPU or ML quality validation.")}
         {upscaleResult.metrics.gpuCapability === "api-present-unverified"
-          ? pick(" WebGPU API 존재만 확인했으며 장치·컴파일·실행은 미검증입니다.", " WebGPU API present; device, compilation and execution unverified.")
+          ? pick(" WebGPU API 존재만 확인했으며 장치, 컴파일, 실행은 미검증이에요.", " WebGPU API present; device, compilation and execution unverified.")
           : pick(" WebGPU API 없음.", " WebGPU API unavailable.")}
       </p>
       {([["upscale", upscaleNotification], ["texture", textureNotification]] as const).map(([kind, status]) => status === "failed" || status === "pending" ? (
         <p key={kind} role={status === "failed" ? "alert" : "status"} data-testid={`${kind}-notification-status`} className="text-xs text-fg-2">
-          {kind === "upscale" ? pick("업스케일", "Upscale") : pick("텍스처", "Texture")} · {status === "failed" ? pick("예제 결과 알림 실패. 실제 적용·저장 완료가 아니며 결과를 바꾸면 새로 알립니다.", "Example result notification failed. No apply or save confirmed; changing the result sends a new notification.") : pick("예제 결과 알림 처리 중 · 실제 적용·저장 완료 아님", "Example result notification pending; no apply or save confirmed")}
+          {kind === "upscale" ? pick("업스케일", "Upscale") : pick("텍스처", "Texture")} · {status === "failed" ? pick("예제 결과 알림 실패. 실제 적용·저장 완료가 아니며 결과를 바꾸면 새로 알려요.", "Example result notification failed. No apply or save confirmed; changing the result sends a new notification.") : pick("예제 결과 알림 처리 중 · 실제 적용·저장 완료 아님", "Example result notification pending; no apply or save confirmed")}
         </p>
       ) : null)}
 

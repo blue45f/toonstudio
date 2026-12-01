@@ -114,7 +114,7 @@ export function SerialCenterOverview({
             {selectionMode
               ? (ko ? "제작 프로젝트를 고르려면 로그인해 주세요." : "Sign in to choose a production project.")
               : ko
-              ? "로그인하면 내 작품의 다음 발행 예정, 준비된 회차, 밀린 작업을 여기서 한눈에 볼 수 있어요."
+              ? "로그인하면 내 작품의 다음 발행 예정, 준비된 회차, 밀린 작업을 여기서 한꺼번에 볼 수 있어요."
               : "Sign in to see each work's next release, ready episodes, and overdue tasks at a glance."}
           </p>
           <Link
@@ -152,7 +152,7 @@ export function SerialCenterOverview({
           {selectionMode ? createProjectAction : null}
           <p className="text-sm leading-6 text-fg-2">
             {ko
-              ? "아직 제작 프로젝트가 없어요. 제작 관리에서 프로젝트를 만든 뒤 여기서 선택하세요. 브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리됩니다."
+              ? "아직 제작 프로젝트가 없어요. 제작 관리에서 프로젝트를 만든 뒤 여기서 선택하세요. 브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요."
               : "No production projects yet. Create one in Production, then choose it here. Browser-saved manuscripts and production projects are managed separately."}
           </p>
           {!selectionMode ? createProjectAction : null}
@@ -167,7 +167,7 @@ export function SerialCenterOverview({
 
       {!selectionMode ? <p className="mt-5 border-t border-line pt-4 text-xs leading-5 text-fg-3">
         {ko
-          ? "이 현황은 내 작품(제작 프로젝트) 기준입니다. 외부 플랫폼 작품은 여기에 없어요 — 독자들이 보는 요일별 연재표는 "
+          ? "이 현황은 내 작품(제작 프로젝트) 기준이에요. 외부 플랫폼 작품은 여기에 없어요. 독자들이 보는 요일별 연재표는 "
           : "This status covers my works (production projects) only. External platform titles are not listed here — readers see them in the "}
         <Link href="/calendar" className="font-semibold text-accent underline-offset-2 hover:underline">
           {ko ? "연재 캘린더" : "serialization calendar"}

@@ -198,30 +198,30 @@ export function validateActionImpactFxWgsl(
   const errors: string[] = [];
   const src = artifact.wgsl;
 
-  if (src.trim().length === 0) errors.push("WGSL 셰이더 코드가 비어 있습니다.");
+  if (src.trim().length === 0) errors.push("WGSL 셰이더 코드가 비어 있어요.");
   if (artifact.uniformBufferByteLength <= 0 || artifact.uniformBufferByteLength % 16 !== 0) {
-    errors.push("유니폼 버퍼 바이트 크기는 16바이트 배수여야 합니다.");
+    errors.push("유니폼 버퍼 바이트 크기는 16바이트 배수여야 해요.");
   }
   if (src.includes("NaN") || src.includes("undefined") || src.includes("Infinity")) {
-    errors.push("WGSL 본문에 유효하지 않은 수치 리터럴(NaN/undefined/Infinity)이 포함되었습니다.");
+    errors.push("WGSL 본문에 유효하지 않은 수치 리터럴(NaN/undefined/Infinity)이 포함됐어요.");
   }
   if (!src.includes("struct ActionFxUniforms") || !src.includes("struct BalloonKeepOutRect")) {
-    errors.push("필수 WGSL 구조체(ActionFxUniforms 또는 BalloonKeepOutRect)가 누락되었습니다.");
+    errors.push("필수 WGSL 구조체(ActionFxUniforms 또는 BalloonKeepOutRect)가 누락됐어요.");
   }
   for (let b = 0; b < 4; b += 1) {
     if (!src.includes(`@group(0) @binding(${b})`)) {
-      errors.push(`필수 바인딩 @group(0) @binding(${b}) 선언이 누락되었습니다.`);
+      errors.push(`필수 바인딩 @group(0) @binding(${b}) 선언이 누락됐어요.`);
     }
   }
   if (!src.includes("@compute @workgroup_size(64)")) {
-    errors.push("컴퓨트 셰이더 워크그룹 선언이 누락되었습니다.");
+    errors.push("컴퓨트 셰이더 워크그룹 선언이 누락됐어요.");
   }
   if (!src.includes("@fragment")) {
-    errors.push("프래그먼트 합성 셰이더 선언이 누락되었습니다.");
+    errors.push("프래그먼트 합성 셰이더 선언이 누락됐어요.");
   }
   for (const ep of artifact.entryPoints) {
     if (!src.includes(`fn ${ep}`)) {
-      errors.push(`선언된 엔트리포인트(${ep})가 셰이더 본문에 없습니다.`);
+      errors.push(`선언된 엔트리포인트(${ep})가 셰이더 본문에 없어요.`);
     }
   }
 
@@ -237,13 +237,13 @@ export function validateActionImpactFxWgsl(
     else if (ch === "[") bracketDepth += 1;
     else if (ch === "]") bracketDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0 || bracketDepth < 0) {
-      errors.push("WGSL 괄호 짝이 맞지 않습니다.");
+      errors.push("WGSL 괄호 짝이 맞지 않아요.");
       break;
     }
   }
-  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았습니다.");
-  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았습니다.");
-  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았습니다.");
+  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았어요.");
+  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았어요.");
+  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았어요.");
 
   return {
     valid: errors.length === 0,

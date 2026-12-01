@@ -1011,7 +1011,7 @@ describe("studio-tools-companion protocol", () => {
       "/studio/tools-companion?session=primary-a-1234&id=work-1"
     ));
     expect(reservation.close).not.toHaveBeenCalled();
-    expect(announce).toHaveBeenLastCalledWith(expect.stringContaining("열었습니다"));
+    expect(announce).toHaveBeenLastCalledWith(expect.stringContaining("열었어요"));
 
     const staleReservation = { close: vi.fn() } as unknown as Window;
     completeReservedStudioToolsCompanionWindow({

@@ -181,7 +181,7 @@ describe("StudioHubCalmTabNavigator 공용 Calm 6-핀·검색·서랍 내비게�
 
     const results = screen.getByTestId("studio-hub-calm-search-results");
     expect(results.textContent).toContain("0종");
-    expect(results.textContent).toContain("일치하는 모듈이 없습니다");
+    expect(results.textContent).toContain("일치하는 모듈이 없어요");
 
     fireEvent.click(within(results).getByRole("button", { name: "검색 초기화" }));
     expect(input.value).toBe("");

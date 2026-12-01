@@ -171,7 +171,7 @@ function parseAsciiStlText(text: string): Mesh3dData {
     verts.push({ x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) });
   }
   if (verts.length < 3 || verts.length % 3 !== 0) {
-    throw new Error("유효한 ASCII STL 정점(3의 배수)을 찾을 수 없습니다.");
+    throw new Error("유효한 ASCII STL 정점(3의 배수)을 찾을 수 없어요.");
   }
   const raw: [Vec3, Vec3, Vec3][] = [];
   for (let i = 0; i < verts.length; i += 3) raw.push([verts[i], verts[i + 1], verts[i + 2]]);
@@ -179,7 +179,7 @@ function parseAsciiStlText(text: string): Mesh3dData {
 }
 
 function parseBinaryStlBytes(bytes: Uint8Array): Mesh3dData {
-  if (bytes.byteLength < 84) throw new Error("바이너리 STL 헤더 길이(84바이트 이상)가 부족합니다.");
+  if (bytes.byteLength < 84) throw new Error("바이너리 STL 헤더 길이(84바이트 이상)가 부족해요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const triCount = view.getUint32(80, true);
   if (triCount === 0 || bytes.byteLength !== 84 + triCount * 50) {
@@ -208,7 +208,7 @@ export function parseStlMesh(input: ArrayBufferLike | Uint8Array | string): Mesh
   }
   const decoded = new TextDecoder("utf-8").decode(bytes);
   if (/facet\s+normal/i.test(decoded)) return parseAsciiStlText(decoded);
-  throw new Error("지원되지 않거나 손상된 STL 입력입니다.");
+  throw new Error("지원되지 않거나 손상된 STL 입력이에요.");
 }
 
 export function buildBinaryStlBuffer(mesh: Mesh3dData, headerLabel?: string): Uint8Array<ArrayBuffer> {

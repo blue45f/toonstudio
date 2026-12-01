@@ -300,7 +300,7 @@ export function analyzeWebtoonCutRhythm(
   options: RhythmAnalysisOptions = {},
 ): CutRhythmAnalysisReport {
   if (cuts.length === 0) {
-    throw new Error("최소 1개 이상의 웹툰 컷이 필요합니다.");
+    throw new Error("최소 1개 이상의 웹툰 컷이 필요해요.");
   }
 
   const targetDurationSec: PromoDurationSec = options.targetDurationSec ?? 15;
@@ -427,7 +427,7 @@ export function analyzeWebtoonCutRhythm(
 
   const climaxCut = analyzedCuts[climaxIndex] ?? analyzedCuts[0];
   if (!climaxCut) {
-    throw new Error("분석된 웹툰 컷을 찾을 수 없습니다.");
+    throw new Error("분석된 웹툰 컷을 찾을 수 없어요.");
   }
   const allocatedFrames = analyzedCuts.reduce((sum, cut) => sum + cut.durationFrames, 0);
 
@@ -595,7 +595,7 @@ export function evaluateParallaxCameraAtFrame(
 ): EvaluatedParallaxPose {
   const lastTrack = tracks[tracks.length - 1];
   if (!lastTrack) {
-    throw new Error("평가할 패럴랙스 트랙이 비어 있습니다.");
+    throw new Error("평가할 패럴랙스 트랙이 비어 있어요.");
   }
 
   const clampedFrame = Math.round(clamp(frame, 0, Math.max(0, lastTrack.endFrame - 1)));

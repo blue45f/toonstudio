@@ -102,7 +102,7 @@ describe("Studio asset quality and rights passport", () => {
     expect(validateStudioAssetPassport(BASE_PASSPORT)).toEqual([]);
     expect(evaluateStudioAssetUsage(BASE_PASSPORT, BASE_CONTEXT)).toMatchObject({
       status: "allowed",
-      summaryKo: "현재 용도로 사용할 수 있습니다.",
+      summaryKo: "지금 용도로 쓸 수 있어요.",
       findings: [],
     });
   });

@@ -128,10 +128,10 @@ function rotate(
 
 function validateAnchor(anchor: CharacterGeometryStrokeAnchor): CharacterGeometryStrokeAnchor {
   if (!vector(anchor.position)) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 위치가 올바르지 않습니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 위치가 올바르지 않아요.");
   }
   if (anchor.normal && !vector(anchor.normal)) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 노멀이 올바르지 않습니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 노멀이 올바르지 않아요.");
   }
   if (anchor.kind === "free") {
     return Object.freeze({
@@ -144,11 +144,11 @@ function validateAnchor(anchor: CharacterGeometryStrokeAnchor): CharacterGeometr
     || !Number.isSafeInteger(anchor.primitiveIndex) || anchor.primitiveIndex < 0
     || !Number.isSafeInteger(anchor.triangleIndex) || anchor.triangleIndex < 0
     || !vector(anchor.barycentric)) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 표면 앵커가 올바르지 않습니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "Geometry stroke 표면 앵커가 올바르지 않아요.");
   }
   const sum = anchor.barycentric[0] + anchor.barycentric[1] + anchor.barycentric[2];
   if (anchor.barycentric.some((item) => item < -1e-6) || Math.abs(sum - 1) > 1e-4) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "표면 barycentric 좌표의 합은 1이어야 합니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ANCHOR_INVALID", "표면 barycentric 좌표의 합은 1이어야 해요.");
   }
   return Object.freeze({
     ...anchor,
@@ -167,7 +167,7 @@ function validateStyle(style: CharacterGeometryStrokeStyle): CharacterGeometrySt
     || !Number.isFinite(style.taperStart) || style.taperStart < 0 || style.taperStart > 1
     || !Number.isFinite(style.taperEnd) || style.taperEnd < 0 || style.taperEnd > 1
     || !Number.isFinite(style.pressureWidth) || style.pressureWidth < 0 || style.pressureWidth > 1) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_STYLE_INVALID", "Geometry stroke 스타일 범위가 올바르지 않습니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_STYLE_INVALID", "Geometry stroke 스타일 범위가 올바르지 않아요.");
   }
   return Object.freeze({ ...style });
 }
@@ -180,29 +180,29 @@ export function validateCharacterGeometryStrokeDocument(
   input: CharacterGeometryStrokeDocument,
 ): CharacterGeometryStrokeDocument {
   if (input.version !== CHARACTER_GEOMETRY_STROKE_DOCUMENT_VERSION) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_VERSION_UNSUPPORTED", "지원하지 않는 Geometry stroke 버전입니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_VERSION_UNSUPPORTED", "지원하지 않는 Geometry stroke 버전이에요.");
   }
   if (!Array.isArray(input.strokes) || input.strokes.length > 100_000) {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_LIMIT", "Geometry stroke 수가 허용 범위를 벗어났습니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_LIMIT", "Geometry stroke 수가 허용 범위를 벗어났어요.");
   }
   const ids = new Set<string>();
   const strokes = input.strokes.map((stroke) => {
     if (!ID.test(stroke.strokeId) || ids.has(stroke.strokeId)) {
-      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ID_INVALID", `Geometry stroke ID가 중복되거나 올바르지 않습니다: ${stroke.strokeId}`);
+      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_ID_INVALID", `Geometry stroke ID가 중복되거나 올바르지 않아요: ${stroke.strokeId}`);
     }
     ids.add(stroke.strokeId);
     if (!["valid", "needs-reprojection", "orphaned"].includes(stroke.status)
       || typeof stroke.visible !== "boolean" || typeof stroke.locked !== "boolean") {
-      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_STATE_INVALID", "Geometry stroke 상태가 올바르지 않습니다.");
+      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_STATE_INVALID", "Geometry stroke 상태가 올바르지 않아요.");
     }
     if (!Array.isArray(stroke.points) || stroke.points.length < 2 || stroke.points.length > 8192) {
-      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_POINT_LIMIT", `${stroke.strokeId}에는 2~8192개의 점이 필요합니다.`);
+      throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_POINT_LIMIT", `${stroke.strokeId}에는 2~8192개의 점이 필요해요.`);
     }
     const points = stroke.points.map((point: CharacterGeometryStrokePoint) => {
       if (!Number.isFinite(point.pressure) || point.pressure < 0 || point.pressure > 1
         || !Number.isFinite(point.width) || point.width <= 0 || point.width > 10
         || !Number.isFinite(point.twist) || Math.abs(point.twist) > Math.PI * 16) {
-        throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_POINT_INVALID", "Geometry stroke 점 속성이 올바르지 않습니다.");
+        throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_POINT_INVALID", "Geometry stroke 점 속성이 올바르지 않아요.");
       }
       return Object.freeze({ ...point, anchor: validateAnchor(point.anchor) });
     });
@@ -226,7 +226,7 @@ export function buildCharacterGeometryStrokeMesh(
 ): CharacterGeometryStrokeMesh {
   const validated = validateCharacterGeometryStrokeDocument({ version: 1, strokes: [stroke] }).strokes[0]!;
   if (validated.status !== "valid") {
-    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_REPROJECTION_REQUIRED", "표면 구조가 바뀐 입체선은 원본을 보존하고 메시 생성을 중지합니다.");
+    throw new CharacterGeometryStrokeError("GEOMETRY_STROKE_REPROJECTION_REQUIRED", "표면 구조가 바뀐 입체선은 원본을 보존하고 메시 생성을 중지해요.");
   }
   const positions: number[] = [];
   const normals: number[] = [];

@@ -19,7 +19,7 @@ function normalizedTextSchema(max: number) {
     .transform((value) => value.replace(/\r\n?/gu, "\n").trim())
     .pipe(
       z.string().min(1).max(max).refine((value) => !hasControlCharacter(value), {
-        message: "메시지에 제어 문자를 사용할 수 없습니다.",
+        message: "메시지에 제어 문자를 사용할 수 없어요.",
       })
     );
 }
@@ -138,14 +138,14 @@ export const CreateMessageRequestSchema = z
       context.addIssue({
         code: "custom",
         path: ["contextId"],
-        message: "작품 또는 프로젝트 식별자가 필요합니다.",
+        message: "작품 또는 프로젝트 식별자가 필요해요.",
       });
     }
     if (/\b(?:https?:\/\/|www\.)/iu.test(value.text)) {
       context.addIssue({
         code: "custom",
         path: ["text"],
-        message: "첫 메시지에는 외부 링크를 넣을 수 없습니다.",
+        message: "첫 메시지에는 외부 링크를 넣을 수 없어요.",
       });
     }
   });
@@ -163,7 +163,7 @@ export const SendMessageSchema = z
       context.addIssue({
         code: "custom",
         path: ["contextId"],
-        message: "카드 메시지에는 연결할 항목이 필요합니다.",
+        message: "카드 메시지에는 연결할 항목이 필요해요.",
       });
     }
   });
@@ -203,7 +203,7 @@ export const UpdateMessagingPreferencesSchema = z
     readReceipt: z.boolean().optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "변경할 설정이 없습니다.");
+  .refine((value) => Object.keys(value).length > 0, "변경할 설정이 없어요.");
 
 export const ReportMessageSchema = z
   .object({

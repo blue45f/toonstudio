@@ -205,7 +205,7 @@ const DEFAULT_CUT_SCENES: readonly {
   { titleKo: "주인공 계약서 발견", titleEn: "Contract Discovery", previewKo: "책상 위 봉인 서류 클로즈업 컷", previewEn: "Close-up of sealed contract on desk" },
   { titleKo: "파트너 등장 리액션", titleEn: "Partner Entrance Reaction", previewKo: "말풍선 2단 분배 및 시선 유도 확인", previewEn: "Two-tier balloon split and eye-line flow" },
   { titleKo: "복도 대치 투샷", titleEn: "Hallway Confrontation", previewKo: "3D 복도 소실점과 인물 투시 정합", previewEn: "3D hallway vanishing point with character perspective" },
-  { titleKo: "회상 컷 전환 여백", titleEn: "Flashback Transition Gutter", previewKo: "스크롤 호흡을 위한 암전 그라데이션", previewEn: "Dark gutter fade for scroll pacing" },
+  { titleKo: "회상 컷 전환 여백", titleEn: "Flashback Transition Gutter", previewKo: "스크롤 호흡을 살리는 암전 그라데이션", previewEn: "Dark gutter fade for scroll pacing" },
   { titleKo: "마법진 점등 롱컷", titleEn: "Sigil Ignition Long Cut", previewKo: "종스크롤 세로 2화면 분량 강조 컷", previewEn: "Double-viewport vertical accent panel" },
   { titleKo: "검집 발도 클로즈업", titleEn: "Blade Draw Close-Up", previewKo: "손가락 파지 각도 및 속도선 강조", previewEn: "Hand grip angle and speedline emphasis" },
   { titleKo: "충격파 배경 붕괴", titleEn: "Shockwave Debris", previewKo: "3D 파편 레이어와 효과음 중첩 정리", previewEn: "3D debris layer with SFX separation" },

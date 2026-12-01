@@ -498,7 +498,7 @@ export function createInMemorySwapSlotPool(): InMemorySwapSlotPool {
     write(slotKey, compressed) {
       requireSwapSlotKey(slotKey); requireTileBytes(compressed, "Uint8Array", MAX_TILE_ENCODED_BYTES);
       const currentBytes = Object.values(slots).reduce((sum, item) => sum + item.byteLength, 0);
-      if ((!slots[slotKey] && Object.keys(slots).length >= MAX_SWAP_SLOTS) || currentBytes - (slots[slotKey]?.byteLength ?? 0) + compressed.byteLength > MAX_SWAP_POOL_BYTES) throw new RangeError("인메모리 예제 슬롯 풀 상한을 초과했습니다.");
+      if ((!slots[slotKey] && Object.keys(slots).length >= MAX_SWAP_SLOTS) || currentBytes - (slots[slotKey]?.byteLength ?? 0) + compressed.byteLength > MAX_SWAP_POOL_BYTES) throw new RangeError("인메모리 예제 슬롯 풀 상한을 초과했어요.");
       writeSeq += 1;
       const payload = new Uint8Array(compressed);
       const entry: InMemoryTileSwapSlot = { slotKey, byteLength: payload.byteLength, storedAtStep: writeSeq, payload };
@@ -572,7 +572,7 @@ export function verifyTileSwapRoundTrip(input: TileSwapRoundTripInput): TileSwap
   const tileSize = normalizedSampleTileSize(input.tileSize ?? VIRTUAL_TILE_SIZE);
   if (input.pixels) {
     requireTileBytes(input.pixels, "Uint8ClampedArray", MAX_TILE_RAW_BYTES);
-    if (input.pixels.length === 0 || input.pixels.length % 4 !== 0) throw new RangeError("검증 타일은 비어 있지 않은 RGBA8 픽셀 배열이어야 합니다.");
+    if (input.pixels.length === 0 || input.pixels.length % 4 !== 0) throw new RangeError("검증 타일은 비어 있지 않은 RGBA8 픽셀 배열이어야 해요.");
   }
   const sourcePixels = input.pixels?.slice() ?? generateSyntheticTileBuffer(input.presetId, tileX, tileY, tileSize);
   const pixelCount = Math.floor(sourcePixels.length / 4);
@@ -592,7 +592,7 @@ export function verifyTileSwapRoundTrip(input: TileSwapRoundTripInput): TileSwap
     if (!reloaded) throw new Error(`In-memory swap slot read failed for key ${tileKey}`);
     restoredPixels = decompressTileRleDelta(reloaded);
   } catch (error) {
-    try { restorePrevious(); } catch (restoreError) { throw new AggregateError([error, restoreError], "예제 검증과 기존 슬롯 복원이 실패했습니다.", { cause: restoreError }); }
+    try { restorePrevious(); } catch (restoreError) { throw new AggregateError([error, restoreError], "예제 검증과 기존 슬롯 복원이 실패했어요.", { cause: restoreError }); }
     throw error;
   }
   const restoredFnv1a = computeFnv1a32(restoredPixels);
@@ -636,7 +636,7 @@ export function exportGigaCanvasSwapJson(
   evaluation: GigaCanvasSwapEvaluation,
   roundTrip: TileSwapRoundTripResult | null = null,
 ): { readonly json: string; readonly manifest: GigaCanvasSwapManifest } {
-  if (roundTrip && roundTrip.presetId !== evaluation.preset.id) throw new RangeError("다른 프리셋의 바이트 검증은 현재 계획에 첨부할 수 없습니다.");
+  if (roundTrip && roundTrip.presetId !== evaluation.preset.id) throw new RangeError("다른 프리셋의 바이트 검증은 현재 계획에 첨부할 수 없어요.");
   const manifest: GigaCanvasSwapManifest = {
     opfsAccessVerified: false, opfsPersistenceVerified: false, gpuExecutionVerified: false,
     schemaVersion: "toonstudio.giga-canvas-virtual-swap.v1",

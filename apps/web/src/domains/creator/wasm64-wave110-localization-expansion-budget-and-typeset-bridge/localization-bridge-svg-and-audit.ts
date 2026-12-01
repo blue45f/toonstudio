@@ -296,7 +296,7 @@ export function renderLocalizationFitMatrixSvg(
   const bodyTop = tableTop + tableHeaderH;
   if (cutIds.length === 0) {
     lines.push(
-      `  <text x="${fmtSvgNum(padX + 14)}" y="${fmtSvgNum(bodyTop + rowH * 0.62)}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="12" fill="${OKLCH_INK_MUTED}">감사 대상 대사 컷이 없습니다.</text>`,
+      `  <text x="${fmtSvgNum(padX + 14)}" y="${fmtSvgNum(bodyTop + rowH * 0.62)}" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="12" fill="${OKLCH_INK_MUTED}">감사 대상 대사 컷이 없어요.</text>`,
     );
   } else {
     for (let ri = 0; ri < cutIds.length; ri += 1) {

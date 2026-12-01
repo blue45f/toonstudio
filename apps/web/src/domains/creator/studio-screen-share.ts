@@ -94,14 +94,14 @@ export const STUDIO_SCREEN_SHARE_DISCOVERY_ID =
 function defaultGetDisplayMedia(constraints: DisplayMediaStreamOptions): Promise<MediaStream> {
   const mediaDevices = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
   if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== "function") {
-    return Promise.reject(new Error("이 브라우저는 화면 캡처를 지원하지 않습니다."));
+    return Promise.reject(new Error("이 브라우저에서는 화면 캡처를 쓸 수 없어요."));
   }
   return mediaDevices.getDisplayMedia(constraints);
 }
 
 function defaultCreatePeerConnection(): RTCPeerConnection {
   if (typeof RTCPeerConnection !== "function") {
-    throw new Error("이 브라우저는 WebRTC 화면 공유를 지원하지 않습니다.");
+    throw new Error("이 브라우저에서는 WebRTC 화면 공유를 쓸 수 없어요.");
   }
   // No third-party STUN/TURN is contacted in local mode. A server transport may inject an
   // authenticated, deployment-owned ICE policy later.
@@ -114,7 +114,7 @@ function defaultCreateMediaStream(tracks: MediaStreamTrack[]): MediaStream {
 
 function defaultRandomId(): string {
   if (typeof crypto === "undefined" || typeof crypto.randomUUID !== "function") {
-    throw new Error("안전한 화면 공유 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 화면 공유 ID를 만들 수 없어요.");
   }
   return crypto.randomUUID();
 }
@@ -154,7 +154,7 @@ function sessionDescription(
   expected: "offer" | "answer"
 ): { type: "offer" | "answer"; sdp: string } {
   if (!description || description.type !== expected || !description.sdp) {
-    throw new Error("WebRTC 연결 설명을 만들지 못했습니다.");
+    throw new Error("WebRTC 연결 정보를 만들지 못했어요.");
   }
   return { type: expected, sdp: description.sdp };
 }
@@ -184,20 +184,20 @@ export function studioScreenShareErrorMessage(error: unknown): string {
     switch (error.name) {
       case "NotAllowedError":
       case "SecurityError":
-        return "화면 공유 권한이 허용되지 않았습니다. 브라우저의 공유 대상을 다시 선택해 주세요.";
+        return "화면 공유 권한이 없어요. 브라우저에서 공유할 대상을 다시 골라 주세요.";
       case "AbortError":
-        return "화면 공유 선택을 취소했습니다.";
+        return "화면 공유 선택을 취소했어요.";
       case "NotFoundError":
-        return "공유할 수 있는 화면이나 창을 찾지 못했습니다.";
+        return "공유할 수 있는 화면이나 창을 찾지 못했어요.";
       case "InvalidStateError":
         return "화면 공유 버튼을 직접 눌러 다시 시작해 주세요.";
       case "NotReadableError":
-        return "선택한 화면을 캡처할 수 없습니다. 운영체제의 화면 기록 권한을 확인해 주세요.";
+        return "선택한 화면을 캡처할 수 없어요. 운영체제의 화면 기록 권한을 확인해 주세요.";
     }
   }
   return error instanceof Error && error.message
     ? error.message
-    : "화면 공유 연결을 시작하지 못했습니다.";
+    : "화면 공유 연결을 시작하지 못했어요.";
 }
 
 /**
@@ -289,7 +289,7 @@ export class StudioScreenShareController {
   }
 
   startShare(): Promise<void> {
-    if (this.closed) return Promise.reject(new Error("이미 닫힌 화면 공유 세션입니다."));
+    if (this.closed) return Promise.reject(new Error("이미 닫힌 화면 공유 세션이에요."));
     if (this.localShare) return Promise.resolve();
     if (this.startSharePromise) return this.startSharePromise;
 
@@ -311,7 +311,7 @@ export class StudioScreenShareController {
     if (this.closed || generation !== this.shareGeneration) {
       stopTracks(stream);
       throw new Error(
-        this.closed ? "화면 공유 세션이 종료되었습니다." : "화면 공유 시작이 취소되었습니다."
+        this.closed ? "화면 공유 세션이 끝났어요." : "화면 공유 시작을 취소했어요."
       );
     }
     const videoTrack = stream.getVideoTracks().find((track) => track.readyState === "live");
@@ -320,7 +320,7 @@ export class StudioScreenShareController {
     }
     if (!videoTrack) {
       stopTracks(stream);
-      throw new Error("선택한 화면에서 사용할 수 있는 영상 트랙을 받지 못했습니다.");
+      throw new Error("선택한 화면에서 쓸 수 있는 영상 트랙을 받지 못했어요.");
     }
 
     let localInstalled = false;
@@ -332,7 +332,7 @@ export class StudioScreenShareController {
       localInstalled = true;
       if (!this.room.announceScreen({ shareId, label: STUDIO_SCREEN_SHARE_DEFAULT_LABEL })) {
         this.stopShare();
-        throw new Error("공동작업 채널에 화면 공유를 알리지 못했습니다.");
+        throw new Error("공동 작업 채널에 화면 공유를 알리지 못했어요.");
       }
       this.emitState();
     } catch (error) {
@@ -359,18 +359,18 @@ export class StudioScreenShareController {
   }
 
   async approveScreenRequest(viewerSessionId: string, shareId: string): Promise<void> {
-    if (this.closed) throw new Error("이미 닫힌 화면 공유 세션입니다.");
+    if (this.closed) throw new Error("이미 닫힌 화면 공유 세션이에요.");
     const local = this.localShare;
     const request = this.pendingRequests.get(viewerSessionId);
     if (!local || local.shareId !== shareId || request?.shareId !== shareId) {
-      throw new Error("승인할 수 있는 화면 시청 요청을 찾지 못했습니다.");
+      throw new Error("승인할 화면 시청 요청을 찾지 못했어요.");
     }
     if (this.hostPeers.size >= STUDIO_SCREEN_SHARE_MAX_VIEWERS) {
       this.rejectScreenRequest(viewerSessionId, shareId);
-      throw new Error(`동시 화면 시청자는 최대 ${STUDIO_SCREEN_SHARE_MAX_VIEWERS}명입니다.`);
+      throw new Error(`화면은 동시에 ${STUDIO_SCREEN_SHARE_MAX_VIEWERS}명까지 볼 수 있어요.`);
     }
     if (!this.room.respondScreen(viewerSessionId, { shareId, decision: "approved" })) {
-      throw new Error("화면 시청 승인을 전달하지 못했습니다.");
+      throw new Error("화면 시청 승인을 전달하지 못했어요.");
     }
 
     this.pendingRequests.delete(viewerSessionId);
@@ -406,9 +406,9 @@ export class StudioScreenShareController {
   }
 
   watchShare(hostSessionId: string, shareId: string): void {
-    if (this.closed) throw new Error("이미 닫힌 화면 공유 세션입니다.");
+    if (this.closed) throw new Error("이미 닫힌 화면 공유 세션이에요.");
     const share = this.shares.get(shareKey(hostSessionId, shareId));
-    if (!share) throw new Error("현재 공유 중인 화면을 찾지 못했습니다.");
+    if (!share) throw new Error("지금 공유 중인 화면을 찾지 못했어요.");
     this.stopWatching();
     this.watching = {
       host: copyParticipant(share.host),
@@ -418,7 +418,7 @@ export class StudioScreenShareController {
     };
     if (!this.room.requestScreen(hostSessionId, { shareId })) {
       this.watching = null;
-      throw new Error("화면 시청 요청을 보내지 못했습니다.");
+      throw new Error("화면 시청 요청을 보내지 못했어요.");
     }
     this.emitState();
   }
@@ -528,7 +528,7 @@ export class StudioScreenShareController {
     this.emit({
       type: "error",
       message:
-        "팀 서버 재연결 후 화면 공유를 다시 알리지 못했습니다. 공유를 중지한 뒤 다시 시작해 주세요.",
+        "팀 서버에 다시 연결한 뒤 화면 공유를 다시 알리지 못했어요. 공유를 멈췄다가 다시 시작해 주세요.",
     });
   }
 
@@ -689,8 +689,8 @@ export class StudioScreenShareController {
       type: "error",
       message:
         decision === "rejected"
-          ? "화면 공유자가 시청 요청을 거절했습니다."
-          : "화면 공유자가 내 시청 연결을 종료했습니다.",
+          ? "화면 공유자가 시청 요청을 거절했어요."
+          : "화면 공유자가 내 시청 연결을 끊었어요.",
     });
   }
 
@@ -741,7 +741,7 @@ export class StudioScreenShareController {
     try {
       const offer = await connection.createOffer();
       if (this.localShare !== local || this.hostPeers.get(viewer.sessionId) !== peer) {
-        throw new Error("화면 공유가 종료되어 시청 연결을 취소했습니다.");
+        throw new Error("화면 공유가 끝나 시청 연결을 취소했어요.");
       }
       await connection.setLocalDescription(offer);
       const description = sessionDescription(connection.localDescription ?? offer, "offer");
@@ -751,7 +751,7 @@ export class StudioScreenShareController {
           ...description,
         })
       ) {
-        throw new Error("화면 공유 연결 제안을 보내지 못했습니다.");
+        throw new Error("화면 공유 연결 제안을 보내지 못했어요.");
       }
     } catch (error) {
       if (this.hostPeers.get(viewer.sessionId) === peer) this.hostPeers.delete(viewer.sessionId);
@@ -826,7 +826,7 @@ export class StudioScreenShareController {
       await connection.setLocalDescription(answer);
       const description = sessionDescription(connection.localDescription ?? answer, "answer");
       if (!this.room.sendWebRtcDescription(host.sessionId, { shareId, ...description })) {
-        throw new Error("화면 공유 연결 응답을 보내지 못했습니다.");
+        throw new Error("화면 공유 연결 응답을 보내지 못했어요.");
       }
     } catch (error) {
       if (this.viewerPeer === peer) this.stopWatchingInternal(true);
@@ -876,7 +876,7 @@ export class StudioScreenShareController {
         }
         this.emit({
           type: "error",
-          message: `화면 공유 네트워크 경로를 갱신하지 못했습니다. ${studioScreenShareErrorMessage(error)}`,
+          message: `화면 공유 네트워크 경로를 갱신하지 못했어요. ${studioScreenShareErrorMessage(error)}`,
         });
       })
       .finally(() => {
@@ -902,7 +902,7 @@ export class StudioScreenShareController {
       shareId: peer.shareId,
       ...description,
     })) {
-      throw new Error("갱신된 화면 공유 연결 제안을 보내지 못했습니다.");
+      throw new Error("갱신한 화면 공유 연결 제안을 보내지 못했어요.");
     }
   }
 
@@ -943,7 +943,7 @@ export class StudioScreenShareController {
         const queued = this.earlyViewerIce.get(key) ?? [];
         if (queued.length >= STUDIO_SCREEN_SHARE_MAX_PENDING_ICE) {
           this.stopWatchingInternal(true);
-          throw new Error("WebRTC 네트워크 후보가 너무 많이 대기하여 시청 연결을 종료했습니다.");
+          throw new Error("대기 중인 WebRTC 네트워크 후보가 너무 많아 시청 연결을 끊었어요.");
         }
         queued.push(init);
         this.earlyViewerIce.set(key, queued);
@@ -965,7 +965,7 @@ export class StudioScreenShareController {
   private async addOrQueueIce(peer: PeerState, candidate: RTCIceCandidateInit): Promise<void> {
     if (!peer.connection.remoteDescription) {
       if (peer.pendingIce.length >= STUDIO_SCREEN_SHARE_MAX_PENDING_ICE) {
-        throw new Error("WebRTC 네트워크 후보가 너무 많이 대기하여 연결을 종료했습니다.");
+        throw new Error("대기 중인 WebRTC 네트워크 후보가 너무 많아 연결을 끊었어요.");
       }
       peer.pendingIce.push(candidate);
       return;

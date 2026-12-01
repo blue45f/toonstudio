@@ -59,7 +59,7 @@ export class HybridCacheFetchError extends Error {
   readonly url: string;
 
   constructor(sha256: string, url: string, detail: string) {
-    super(`L3 R2 에셋 조회 실패(${sha256.slice(0, 12)}): ${detail}`);
+    super(`L3 R2 소재 조회 실패(${sha256.slice(0, 12)}): ${detail}`);
     this.name = "HybridCacheFetchError";
     this.sha256 = sha256;
     this.url = url;
@@ -181,7 +181,7 @@ export async function computeAssetSha256Hex(bytes: Uint8Array): Promise<string> 
 export function normalizeSha256Hex(rawHash: string): string {
   const normalized = rawHash.trim().toLowerCase();
   if (!SHA256_HEX_REGEX.test(normalized)) {
-    throw new HybridCacheValidationError(`유효한 64자리 소문자 SHA-256 해시가 아닙니다: "${rawHash}"`);
+    throw new HybridCacheValidationError(`유효한 64자리 소문자 SHA-256 해시가 아니에요: "${rawHash}"`);
   }
   return normalized;
 }
@@ -195,7 +195,7 @@ export function buildR2ImmutableAssetUrl(
   const hash = normalizeSha256Hex(sha256Hex);
   const trimmedBase = r2BaseUrl.trim().replace(/\/+$/u, "");
   if (!trimmedBase) {
-    throw new HybridCacheValidationError("r2BaseUrl은 비어 있을 수 없습니다.");
+    throw new HybridCacheValidationError("r2BaseUrl은 비어 있을 수 없어요.");
   }
   const cleanExt = extension
     ? `.${extension.trim().replace(/^\.+/u, "").replace(/[^a-zA-Z0-9_-]/gu, "")}`
@@ -260,7 +260,7 @@ export function createOpfsCacheAdapter(
       ? (navigator.storage as StorageManager & { getDirectory?: () => Promise<OpfsDirectoryHandleLike> })
       : undefined;
     if (!storage || typeof storage.getDirectory !== "function") {
-      throw new Error("이 브라우저 환경에서는 OPFS(navigator.storage.getDirectory)를 사용할 수 없습니다.");
+      throw new Error("이 브라우저 환경에서는 OPFS(navigator.storage.getDirectory)를 사용할 수 없어요.");
     }
     const root = await storage.getDirectory();
     return root.getDirectoryHandle(directoryName, { create: true });
@@ -366,7 +366,7 @@ export function createIndexedDbCacheAdapter(
   const openDb = (): Promise<IDBDatabase> =>
     new Promise((resolve, reject) => {
       if (typeof indexedDB === "undefined") {
-        reject(new Error("이 환경에서는 IndexedDB를 사용할 수 없습니다."));
+        reject(new Error("이 환경에서는 IndexedDB를 사용할 수 없어요."));
         return;
       }
       const req = indexedDB.open(dbName, 1);
@@ -435,7 +435,7 @@ export function createR2FetchAdapter(): RemoteHashAssetFetcher {
   return {
     async fetchByHash({ sha256, url, signal }) {
       if (typeof fetch !== "function") {
-        throw new HybridCacheFetchError(sha256, url, "fetch API를 사용할 수 없는 환경입니다.");
+        throw new HybridCacheFetchError(sha256, url, "fetch API를 사용할 수 없는 환경이에요.");
       }
       const response = await fetch(url, { method: "GET", cache: "force-cache", signal });
       if (!response.ok) {

@@ -267,7 +267,7 @@ export function detectWasm64Support(probe: Wasm64RuntimeProbe = {}): Wasm64Capab
       deviceMemoryGiB,
       sharedMemorySupported,
       probedPageBytes: 0,
-      fallbackReason: "WebAssembly.Memory 생성자를 찾지 못해 캔버스 JS 폴백 경로를 사용합니다.",
+      fallbackReason: "WebAssembly.Memory 생성자를 찾지 못해 캔버스 JS 폴백 경로를 사용해요.",
       probedAtMs: nowMs,
     });
   }
@@ -305,13 +305,13 @@ export function detectWasm64Support(probe: Wasm64RuntimeProbe = {}): Wasm64Capab
           probedAtMs: nowMs,
         });
       }
-      i64FailureReason = "Wasm64 메모리 버퍼 크기가 1페이지(64KiB) 미만으로 검증에 실패했습니다.";
+      i64FailureReason = "Wasm64 메모리 버퍼 크기가 1페이지(64KiB) 미만으로 검증에 실패했어요.";
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       i64FailureReason = `Memory64(i64) 미지원 런타임(${message}) — 32비트 LRU 타일 페이징으로 안전 전환`;
     }
   } else {
-    i64FailureReason = "BigInt 생성자가 없어 Wasm64(i64) 주소 지정 대신 32비트 모드로 전환합니다.";
+    i64FailureReason = "BigInt 생성자가 없어 Wasm64(i64) 주소 지정 대신 32비트 모드로 전환해요.";
   }
 
   // 32비트 표준 WebAssembly.Memory 안전 폴백 프로브
@@ -357,7 +357,7 @@ export function detectWasm64Support(probe: Wasm64RuntimeProbe = {}): Wasm64Capab
     deviceMemoryGiB,
     sharedMemorySupported,
     probedPageBytes: 0,
-    fallbackReason: i64FailureReason ?? "32비트 WebAssembly 메모리 프로브 결과가 유효하지 않습니다.",
+    fallbackReason: i64FailureReason ?? "32비트 WebAssembly 메모리 프로브 결과가 유효하지 않아요.",
     probedAtMs: nowMs,
   });
 }
@@ -441,9 +441,9 @@ export function planCanvasMemoryStrategy(
     pagingBackingStore = "none";
     healthTone = budgetUtilizationRatio <= 0.78 ? "good" : "warn";
     strategyLabelKo = "Wasm64 스왑리스 64비트 아레나";
-    summaryKo = `${widthPx}×${heightPx} · ${layerCount}레이어 전체 활성 타일을 단일 64비트 선형 메모리에 스왑 없이 상주시킵니다.`;
+    summaryKo = `${widthPx}×${heightPx} · ${layerCount}레이어 전체 활성 타일을 단일 64비트 선형 메모리에 스왑 없이 상주시켜요.`;
     recommendationKo =
-      "디스크 스왑 지연 0ms로 8K 팬·줌·레이어 스크럽과 고밀도 3D 메시 편집을 즉시 처리할 수 있습니다.";
+      "디스크 스왑 지연 0ms로 8K 팬·줌·레이어 스크럽과 고밀도 3D 메시 편집을 즉시 처리할 수 있어요.";
   } else if (wasm64.supported) {
     strategy = "wasm64-tiered-opfs-overflow";
     swapless = false;
@@ -451,9 +451,9 @@ export function planCanvasMemoryStrategy(
     pagingBackingStore = opfsAvailable ? "opfs-async-tier" : "compressed-memory-ring";
     healthTone = "warn";
     strategyLabelKo = "Wasm64 광역 아레나 + OPFS 콜드 티어링";
-    summaryKo = `필요 예산(${formatMemoryMiB(totalRequiredMiB)})이 기기 안전 상한(${formatMemoryMiB(arenaCeilingMiB)})을 넘어 비활성 레이어를 비동기 OPFS 티어로 분산합니다.`;
+    summaryKo = `필요 예산(${formatMemoryMiB(totalRequiredMiB)})이 기기 안전 상한(${formatMemoryMiB(arenaCeilingMiB)})을 넘어 비활성 레이어를 비동기 OPFS 티어로 분산해요.`;
     recommendationKo =
-      "보이는 컷·최근 편집 레이어는 64비트 핫 아레나에 고정하고, 휴면 레이어만 백그라운드 스필해 끊김을 최소화합니다.";
+      "보이는 컷·최근 편집 레이어는 64비트 핫 아레나에 고정하고, 휴면 레이어만 백그라운드 스필해 끊김을 최소화해요.";
   } else if (wasm64.addressMode === "i32" && totalRequiredMiB <= arenaCeilingMiB) {
     strategy = "wasm32-resident-compact";
     swapless = true;
@@ -461,9 +461,9 @@ export function planCanvasMemoryStrategy(
     pagingBackingStore = "none";
     healthTone = budgetUtilizationRatio <= 0.75 ? "good" : "warn";
     strategyLabelKo = "Wasm32 상주 콤팩트 아레나";
-    summaryKo = `32비트 안전 힙 상한(${formatMemoryMiB(arenaCeilingMiB)}) 안에 작업 세트가 수용되어 페이징 없이 동작합니다.`;
+    summaryKo = `32비트 안전 힙 상한(${formatMemoryMiB(arenaCeilingMiB)}) 안에 작업 세트가 수용되어 페이징 없이 동작해요.`;
     recommendationKo =
-      "레이어 수가 64개 이상으로 늘어나거나 RGBA16F로 전환하면 자동으로 256px LRU 타일 페이징으로 전환됩니다.";
+      "레이어 수가 64개 이상으로 늘어나거나 RGBA16F로 전환하면 자동으로 256px LRU 타일 페이징으로 전환돼요.";
   } else {
     strategy = "wasm32-lru-tile-paging";
     swapless = false;
@@ -471,10 +471,10 @@ export function planCanvasMemoryStrategy(
     pagingBackingStore = opfsAvailable ? "opfs-async-tier" : "compressed-memory-ring";
     healthTone = budgetUtilizationRatio >= 2.2 ? "bad" : "warn";
     strategyLabelKo = "Wasm32 256px LRU 타일 페이징 폴백";
-    summaryKo = `32비트 주소 공간 안전 상한(${formatMemoryMiB(usableCeilingMiB)}) 초과분(${formatMemoryMiB(Math.max(0, totalRequiredMiB - usableCeilingMiB))})을 256×256px LRU 타일 캐시로 페이징합니다.`;
+    summaryKo = `32비트 주소 공간 안전 상한(${formatMemoryMiB(usableCeilingMiB)}) 초과분(${formatMemoryMiB(Math.max(0, totalRequiredMiB - usableCeilingMiB))})을 256×256px LRU 타일 캐시로 페이징해요.`;
     recommendationKo = opfsAvailable
-      ? "OPFS 비동기 타일 스필로 OOM 충돌을 차단합니다. Memory64 지원 크롬 최신 버전 사용 시 스왑리스 모드로 자동 승격됩니다."
-      : "OPFS 미지원 환경이므로 메모리 내 압축 차분 링으로 대체합니다. 레이어 병합 또는 RGBA8 사용을 권장합니다.";
+      ? "OPFS 비동기 타일 스필로 OOM 충돌을 차단해요. Memory64 지원 크롬 최신 버전 사용 시 스왑리스 모드로 자동 승격돼요."
+      : "OPFS 미지원 환경이므로 메모리 내 압축 차분 링으로 대체해요. 레이어 병합 또는 RGBA8 사용을 권장해요.";
   }
 
   const residentArenaMiB = swapless ? totalRequiredMiB : Math.min(totalRequiredMiB, usableCeilingMiB);

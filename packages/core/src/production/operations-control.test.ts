@@ -238,7 +238,7 @@ describe("production operations control", () => {
     expect(ready.ready).toBe(true);
     expect(ready.score).toBe(100);
     expect(blocked.ready).toBe(false);
-    expect(blocked.blockers).toContain("썸네일 revision이 연결되지 않았습니다.");
+    expect(blocked.blockers).toContain("썸네일 revision이 연결되지 않았어요.");
   });
 
   it("evaluates deterministic automation conditions without executing unsafe actions", () => {
@@ -368,7 +368,7 @@ describe("production operations control", () => {
         overdueInvoiceCount: 1,
       }),
     ]);
-    expect(forecast.warnings).toContain("지급 기한을 넘긴 청구서가 있습니다.");
+    expect(forecast.warnings).toContain("지급 기한을 넘긴 청구서가 있어요.");
   });
 
   it("keeps 300 episode dependency chains complete for large serialized productions", () => {

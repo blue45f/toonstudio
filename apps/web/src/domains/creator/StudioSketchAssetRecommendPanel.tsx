@@ -112,8 +112,8 @@ export function StudioSketchAssetRecommendPanel({
         used === false
           ? r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.assetUnavailable", "현재 캔버스에서는 이 소재를 사용할 수 없어요.")
           : item.useMode === "open"
-            ? `${item.title} 제작 도구를 열었습니다.`
-            : `${item.title}을(를) 배치했습니다.`,
+            ? `${item.title} 제작 도구를 열었어요.`
+            : `${item.title}을(를) 배치했어요.`,
       );
     } catch (cause: unknown) {
       setNotice(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.sketchRecommend.useFailed", "소재를 사용하지 못했어요."));
@@ -130,7 +130,7 @@ export function StudioSketchAssetRecommendPanel({
           스케치로 소재 찾기
         </h3>
         <p className="text-xs leading-relaxed text-fg-3">
-          그리고 싶은 모양을 그어 보세요. 닮은 소재를 바로 추천해 드립니다.
+          그리고 싶은 모양을 그어 보세요. 닮은 소재를 바로 추천해 드려요.
         </p>
       </header>
 
@@ -180,7 +180,7 @@ export function StudioSketchAssetRecommendPanel({
             ? resolveStudioSketchFeatureSummary(summary)
             : result.status === "too-small"
               ? "획이 너무 짧아요."
-              : "그린 모양을 읽어 추천합니다."}
+              : "그린 모양을 읽고 추천해요."}
         </p>
         <button
           type="button"

@@ -233,7 +233,7 @@ function placeholderFor(
     elementType: reference.elementType,
     status,
     ...geometry(stateSource, sceneReference.orderIndex),
-    label: status === "ready" ? `${typeLabel} 원본 준비됨` : `${typeLabel} 에셋 ${status === "error" ? "오류" : "불러오는 중"}`,
+    label: status === "ready" ? `${typeLabel} 원본 준비됨` : `${typeLabel} 소재 ${status === "error" ? "오류" : "불러오는 중"}`,
     message: exact?.status === "error" ? exact.message : null,
     ...(exact?.status === "ready" ? { resourceUrl: exact.resourceUrl } : {}),
   };

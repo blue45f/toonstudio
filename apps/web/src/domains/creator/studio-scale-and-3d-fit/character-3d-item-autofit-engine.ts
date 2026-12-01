@@ -275,7 +275,7 @@ export function computeCharacterItemAutoFit(
   if (penetrationRiskMm > 0) {
     score -= Math.min(48, Math.round(penetrationRiskMm * 28));
     diagnosticsKo.push(
-      `피부 뚫림(클리핑) 위험 ${penetrationRiskMm}mm 감지 — 현재 오프셋 ${antiClipOffsetMm}mm가 최소 안전치 ${minimumSafeOffsetMm}mm 미만입니다.`,
+      `피부 뚫림(클리핑) 위험 ${penetrationRiskMm}mm 있어요. 현재 오프셋 ${antiClipOffsetMm}mm가 최소 안전치 ${minimumSafeOffsetMm}mm보다 작아요.`,
     );
     autoCorrectionsKo.push(
       `Anti-Clip 오프셋을 ${minimumSafeOffsetMm}mm로 자동 상향해 피부·의상 관통을 차단하세요.`,
@@ -289,31 +289,31 @@ export function computeCharacterItemAutoFit(
   if (antiClipOffsetMm > ANTI_CLIP_OFFSET_RANGE_MM.floatingWarnThresholdMm) {
     const excess = antiClipOffsetMm - ANTI_CLIP_OFFSET_RANGE_MM.floatingWarnThresholdMm;
     score -= Math.min(28, Math.round(excess * 11));
-    diagnosticsKo.push(`아이템 들뜸 현상 우려 (+${surfaceGapMm}mm) — 공중에 떠 보일 수 있습니다.`);
+    diagnosticsKo.push(`아이템이 들떠 있어요(+${surfaceGapMm}mm). 공중에 떠 보일 수 있어요.`);
     autoCorrectionsKo.push(`오프셋을 ${minimumSafeOffsetMm}mm로 낮춰 표면에 자연스럽게 안착시키세요.`);
   }
 
   const scaleDeviation = Math.abs(scaleMul - 1);
   if (scaleDeviation > 0.22) {
     score -= Math.min(20, Math.round((scaleDeviation - 0.22) * 45));
-    diagnosticsKo.push(`사용자 배율(${Math.round(scaleMul * 100)}%)이 체형 케이지 비율과 벌어졌습니다.`);
+    diagnosticsKo.push(`사용자 배율(${Math.round(scaleMul * 100)}%)이 체형 케이지 비율과 벌어졌어요.`);
     autoCorrectionsKo.push("체형 연동 케이지 배율을 100%로 정규화하세요.");
   }
 
   if (bendDeg >= 55 && input.rigidity === "rigid" && isTorsoGroup) {
     score -= 14;
-    diagnosticsKo.push(`관절 굽힘 ${bendDeg}°에서 강체(rigid) 바인딩은 상체 모서리 들뜸을 유발할 수 있습니다.`);
-    autoCorrectionsKo.push("반유연(semi-flexible) 3본 스킨 웨이트 전사로 전환을 권장합니다.");
+    diagnosticsKo.push(`관절 굽힘 ${bendDeg}°에서 강체(rigid) 바인딩은 상체 모서리 들뜸을 유발할 수 있어요.`);
+    autoCorrectionsKo.push("반유연(semi-flexible) 3본 스킨 웨이트 전사로 전환을 권장해요.");
   }
 
   if (conformStrength < 0.35 && input.rigidity !== "rigid") {
     score -= 10;
-    diagnosticsKo.push("곡면 감싸기(curveWrap) 강도가 낮아 모서리가 몸체 바깥으로 뜰 수 있습니다.");
+    diagnosticsKo.push("곡면 감싸기(curveWrap) 강도가 낮아 모서리가 몸체 바깥으로 뜰 수 있어요.");
     autoCorrectionsKo.push(`곡면 감싸기를 ${Math.round(defaultWrap * 100)}%로 상향하세요.`);
   }
 
   if (autoCorrectionsKo.length === 0) {
-    autoCorrectionsKo.push("현재 본 스냅·케이지·Anti-Clip 설정이 최적 밀착 범위 안에 있습니다.");
+    autoCorrectionsKo.push("현재 본 스냅, 케이지, Anti-Clip 설정이 알맞은 밀착 범위 안에 있어요.");
   }
 
   const fitConfidenceScore = clamp(Math.round(score), 15, 100);
@@ -463,29 +463,29 @@ export function buildWebtoon3dGenPipelinePlan(
       titleKo: "입력 정규화 (텍스트 / 스케치 1장)",
       summaryKo:
         input.inputSource === "text-prompt"
-          ? "프롬프트에서 장르 비율·실루엣·주요 재질 키워드를 구조화합니다."
-          : "단일 스케치의 투시 왜곡을 보정하고 배경을 분리해 기준 실루엣을 추출합니다.",
+          ? "프롬프트에서 장르 비율, 실루엣, 주요 재질 키워드를 구조화해요."
+          : "단일 스케치의 투시 왜곡을 보정하고 배경을 분리해 기준 실루엣을 추출해요.",
       qualityGateKo: "실루엣 알파 경계 선명도 및 스케일 기준(1.0 = 1m) 고정",
     },
     {
       id: "multiview-consistency",
       stepNumber: 2,
       titleKo: `멀티뷰 정합 (${multiviewAnglesCount}시점 일관성)`,
-      summaryKo: "정면·측면·후면·3/4 앵글 간 비율·의상 주름·소품 위치를 교차 검증합니다.",
+      summaryKo: "정면·측면·후면·3/4 앵글 간 비율·의상 주름·소품 위치를 교차 검증해요.",
       qualityGateKo: "시점 간 실루엣 오차 ≤ 2.5% 및 대칭 축 정렬",
     },
     {
       id: "manifold-quad-remesh",
       stepNumber: 3,
       titleKo: "매니폴드 쿼드 리메시 (비매니폴드 0)",
-      summaryKo: "셀 셰이더·변형에 강한 쿼드 토폴로지로 재구성하고 바닥면(Y=0)에 접지합니다.",
+      summaryKo: "셀 셰이더·변형에 강한 쿼드 토폴로지로 재구성하고 바닥면(Y=0)에 접지해요.",
       qualityGateKo: `비매니폴드 0 · 루즈 버텍스 0 · 0면적 삼각형 0 · 쿼드 ≥ 92% · ≤ ${triangleBudgetMax.toLocaleString("en-US")} tris`,
     },
     {
       id: "webtoon-cel-shader-3layer",
       stepNumber: 4,
       titleKo: `웹툰 ${celBands}단 셀 셰이더 + 3층 분리 출력`,
-      summaryKo: "하이라이트·미드톤·그림자 램프와 선화 / 음영 / 재질 ID 마스크 3개 레이어를 동시 출력합니다.",
+      summaryKo: "하이라이트, 미드톤, 그림자 램프와 선화 / 음영 / 재질 ID 마스크 3개 레이어를 동시 출력해요.",
       qualityGateKo: "3층 패스 정렬 오차 0px · 2D 컷 레이어 스택 즉시 삽입 호환",
     },
     {
@@ -495,8 +495,8 @@ export function buildWebtoon3dGenPipelinePlan(
         ? "VRM 52 블렌드셰입 & 42-소켓 리깅"
         : "42-소켓 앵커 · 콜라이더 바인딩",
       summaryKo: includeVrm52
-        ? "VRM 1.0 휴머노이드 본과 ARKit/VRM 52종 표정 블렌드셰입·42-소켓 자연 밀착 앵커를 자동 바인딩합니다."
-        : "소품/배경의 부착 피벗·Anti-Clip 표면 법선·광원/카메라 앵커를 자동 등록합니다.",
+        ? "VRM 1.0 휴머노이드 본과 ARKit/VRM 52종 표정 블렌드셰입·42-소켓 자연 밀착 앵커를 자동 바인딩해요."
+        : "소품/배경의 부착 피벗·Anti-Clip 표면 법선·광원/카메라 앵커를 자동 등록해요.",
       qualityGateKo: includeVrm52
         ? "VRM 52 블렌드셰입 검증 + 42개 본 소켓 스냅 테스트 통과"
         : "피벗 Y=0 접지 + Anti-Clip 1.5~3.0mm 법선 검증 통과",
@@ -533,6 +533,6 @@ export function buildWebtoon3dGenPipelinePlan(
     },
     stages,
     executionBoundaryNoteKo:
-      "현재 단계는 파이프라인 설계·품질 게이트 규격 검증 모드이며, 실제 생성 추론은 연결된 3D 생성 어댑터에서 실행됩니다.",
+      "현재 단계는 파이프라인 설계·품질 게이트 규격 검증 모드이며, 실제 생성 추론은 연결된 3D 생성 어댑터에서 실행돼요.",
   };
 }

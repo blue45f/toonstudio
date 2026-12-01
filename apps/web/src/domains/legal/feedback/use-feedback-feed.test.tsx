@@ -24,7 +24,7 @@ const entry: FeedbackEntry = {
   createdAt: "2026-09-27T00:00:00.000Z", author: { id: "member", name: "창작자", avatar: "" },
   replyCount: 0, voteCount: 0, viewerVoted: false,
 };
-const safeError = "일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.";
+const safeError = "일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.";
 
 function page(items = [entry]): FeedbackPageResult {
   return { contractVersion: 2, items, hasMore: false, nextCursor: null, canManage: false };

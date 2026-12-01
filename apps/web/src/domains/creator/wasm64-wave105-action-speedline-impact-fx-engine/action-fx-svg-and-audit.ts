@@ -306,12 +306,12 @@ export function summarizeActionImpactFxKo(sceneFx: ActionImpactFxScene): ActionI
   const headlineKo = `${modeLabelKo} ${m.totalLineCount}선 생성 완료 — 침범 ${m.keepOutIntrusionCount}건`;
 
   const slashSentence = slashFx
-    ? ` 검기 궤적은 최대 폭 ${slashFx.metrics.peakBellyWidthPx.toFixed(1)}px에서 끝단 ${slashFx.metrics.exitWidthPx.toFixed(1)}px로 가늘어지며, 충격파 ${slashFx.shockwaveRings.length}겹·균열 ${slashFx.fractureCracks.length}갈래·잔상 ${slashFx.afterimageGhosts.length}장을 함께 배치했습니다.`
+    ? ` 검기 궤적은 최대 폭 ${slashFx.metrics.peakBellyWidthPx.toFixed(1)}px에서 끝단 ${slashFx.metrics.exitWidthPx.toFixed(1)}px로 가늘어지며, 충격파 ${slashFx.shockwaveRings.length}겹·균열 ${slashFx.fractureCracks.length}갈래·잔상 ${slashFx.afterimageGhosts.length}장을 함께 배치했어요.`
     : "";
 
   const summaryParagraphKo =
-    `${modeLabelKo} 모드로 총 ${m.totalLineCount}개(주선 ${m.primaryLineCount}·보조선 ${m.secondaryLineCount}·플래시 가시 ${m.flashSpikeCount}) 테이퍼 잉크 폴리곤을 뽑았습니다. ` +
-    `${keepOutStatusKo} 상태이며, 유기적 각도 엔트로피 ${m.angularEntropyScore.toFixed(2)}로 손펜 강약 리듬을 살렸습니다.${slashSentence} ` +
+    `${modeLabelKo} 모드로 총 ${m.totalLineCount}개(주선 ${m.primaryLineCount}·보조선 ${m.secondaryLineCount}·플래시 가시 ${m.flashSpikeCount}) 테이퍼 잉크 폴리곤을 뽑았어요. ` +
+    `${keepOutStatusKo} 상태이며, 유기적 각도 엔트로피 ${m.angularEntropyScore.toFixed(2)}로 손펜 강약 리듬을 살렸어요.${slashSentence} ` +
     `접근성 기준: ${reducedMotionStatusKo}.`;
 
   const checklistKo: string[] = [

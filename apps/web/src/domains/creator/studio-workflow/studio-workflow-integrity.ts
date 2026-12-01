@@ -179,7 +179,7 @@ export function evaluateStudioWorkflowIntegrity(
       code: "archive-missing",
       category: "archive",
       severity: "warning",
-      message: "검수와 출판에 사용할 Archive v3가 아직 준비되지 않았습니다.",
+      message: "검수와 출판에 사용할 Archive v3가 아직 준비되지 않았어요.",
       path: "archive",
       blocks: [],
     }));
@@ -322,7 +322,7 @@ export function evaluateStudioWorkflowIntegrity(
           code: "unresolved-blocker",
           category: "review",
           severity: "blocker",
-          message: "미해결 Blocker 댓글이 있어 승인할 수 없습니다.",
+          message: "미해결 Blocker 댓글이 있어 승인할 수 없어요.",
           path: threadId,
           blocks: ["approval", "publish"],
         }));
@@ -373,7 +373,7 @@ export function evaluateStudioWorkflowIntegrity(
         code: "publish-source-not-approved",
         category: "review",
         severity: "blocker",
-        message: "출판 원본이 승인 기록의 정확한 서버 리비전과 다릅니다.",
+        message: "출판 원본이 승인 기록의 정확한 서버 리비전과 달라요.",
         path: "publishSource",
         blocks: ["publish"],
       });

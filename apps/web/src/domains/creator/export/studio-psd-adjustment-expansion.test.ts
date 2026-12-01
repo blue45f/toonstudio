@@ -108,7 +108,7 @@ describe("PSD 조정 전수 대응 — 신규 4종 변환·라운드트립", () 
     expect(imported.status).toBe("converted");
     if (imported.status !== "converted") return;
     expect(imported.parameters.lutBytes).toBeUndefined();
-    expect(imported.notes.join(" ")).toContain("픽셀에는 적용되지 않습니다");
+    expect(imported.notes.join(" ")).toContain("픽셀에는 적용되지 않아요");
   });
 
   it("포토 필터 색상이 없으면 기본 워밍 색 + 메모로 채운다", () => {

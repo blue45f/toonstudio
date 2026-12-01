@@ -27,7 +27,7 @@ const ProjectKeySchema = z
   .string()
   .min(1)
   .max(170)
-  .refine(isCreatorRoleProjectKey, "지원하지 않는 프로젝트 범위입니다.");
+  .refine(isCreatorRoleProjectKey, "지원하지 않는 프로젝트 범위예요.");
 const IdentitySchema = z
   .string()
   .min(1)
@@ -61,7 +61,7 @@ const ChecklistStatesSchema = z.record(
   if (Object.keys(value).length > 96) {
     context.addIssue({
       code: "custom",
-      message: "체크리스트 상태는 96개를 초과할 수 없습니다.",
+      message: "체크리스트 상태는 96개를 초과할 수 없어요.",
     });
   }
 });

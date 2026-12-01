@@ -49,7 +49,7 @@ describe("filter unavailable reason localization", () => {
   it("localizes every sentence of a multi-sentence reason", () => {
     expect(
       localizeStudioFilterUnavailableReason(
-        "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않습니다.",
+        "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않아요.",
         englishT,
       ),
     ).toBe(

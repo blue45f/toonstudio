@@ -42,7 +42,7 @@ export class StudioRasterAssetUploadGuard implements CanActivate {
       process.env.STUDIO_RASTER_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "래스터 공동 편집 저장은 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있습니다."
+        "래스터 공동 편집 저장은 검증된 렌더러 인계가 준비될 때까지 비활성화되어 있어요."
       );
     }
     return true;
@@ -58,7 +58,7 @@ export class StudioWorkAssetUploadGuard implements CanActivate {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 에셋 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 소재 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     return true;

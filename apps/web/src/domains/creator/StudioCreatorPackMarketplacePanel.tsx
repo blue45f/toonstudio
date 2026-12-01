@@ -51,7 +51,7 @@ const KIND_OPTIONS: readonly {
   { id: "palette", label: "팔레트", icon: Palette },
   { id: "template", label: "템플릿", icon: LayoutTemplate },
   { id: "3d-preset", label: "3D 프리셋", icon: Box },
-  { id: "3d-asset", label: "3D 에셋", icon: Box },
+  { id: "3d-asset", label: "3D 소재", icon: Box },
 ];
 
 const KIND_LABEL: Record<StudioCreatorPackKind, string> = {
@@ -60,7 +60,7 @@ const KIND_LABEL: Record<StudioCreatorPackKind, string> = {
   palette: "팔레트",
   template: "템플릿",
   "3d-preset": "3D 프리셋",
-  "3d-asset": "3D 에셋",
+  "3d-asset": "3D 소재",
 };
 
 function PackCard({
@@ -272,7 +272,7 @@ export function StudioCreatorPackMarketplacePanel({
             <div className="flex items-start gap-2 rounded-lg border border-good/25 bg-good/5 p-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
               <p className="text-[0.6rem] leading-relaxed text-fg-2">
-                작은 JSON은 기존 Studio 라이브러리에 실제 설치합니다. 템플릿·3D는 검증된 내장 ID와 성능 예산만 참조하며 결제·가짜 클라우드 설치는 제공하지 않습니다.
+                작은 JSON은 기존 Studio 라이브러리에 실제 설치돼요. 템플릿과 3D는 검증된 내장 ID와 성능 예산만 참조하고, 결제나 가짜 클라우드 설치는 하지 않아요.
               </p>
             </div>
             {localInfra ? (

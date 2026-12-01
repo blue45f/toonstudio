@@ -329,7 +329,7 @@ export function StudioAutoStyleDnaPipelinePanel({
           <h2 className="text-base font-bold text-fg">{pick("자동 화풍 유지 · 대본 3D 스테이징 · 글로벌 심의 파이프라인", "Automated Style DNA, Script-to-3D & Global Compliance Pipeline")}</h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "완성 컷에서 화풍 DNA를 자동 추출·버전 관리하고 새 컷 이탈을 원클릭 보정하며, 대본 3D 배치·다국어 말풍선·4권역 심의·AES-GCM 봉인을 로컬에서 끝까지 검증합니다.",
+              "완성 컷에서 화풍 DNA를 뽑아 버전으로 관리하고, 새 컷이 화풍에서 벗어나면 한 번에 보정해요. 대본 기반 3D 배치, 다국어 말풍선, 4개 권역 심의, AES-GCM 봉인까지 모두 기기 안에서 검증해요.",
               "Auto-extract artist Style DNA from RGBA cuts, harmonize drift in one click, stage 3D sets from scripts, typeset 5-language balloons, lint 4 regions, and seal in AES-GCM.",
             )}
           </p>
@@ -424,7 +424,7 @@ export function StudioAutoStyleDnaPipelinePanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
-                {pick("실시간 화풍 이탈 감지 & 원클릭 자동 보정", "Live Style Drift Monitor & One-Click Harmonize")}
+                {pick("실시간 화풍 이탈 감지와 자동 보정", "Live Style Drift Monitor & One-Click Harmonize")}
               </h3>
               <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ${liveDrift.severity === "aligned" ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
                 {pick(`일치도 ${liveDrift.consistencyScore}점 · ΔE ${liveDrift.paletteDeltaE.toFixed(1)}`, `Score ${liveDrift.consistencyScore}/100 · ΔE ${liveDrift.paletteDeltaE.toFixed(1)}`)}
@@ -447,7 +447,7 @@ export function StudioAutoStyleDnaPipelinePanel({
               />
               <button type="button" onClick={handleAutoHarmonize} className={BTN_PRIMARY}>
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                {pick("원클릭 자동 화풍 보정 실행", "Run One-Click Auto Harmonize")}
+                {pick("화풍 자동 보정 실행", "Run One-Click Auto Harmonize")}
               </button>
             </div>
 

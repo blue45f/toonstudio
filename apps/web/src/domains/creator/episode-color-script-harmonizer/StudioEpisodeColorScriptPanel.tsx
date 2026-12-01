@@ -131,31 +131,31 @@ export function StudioEpisodeColorScriptPanel({
     setTemplateId(tpl.id);
     setCuts(generateEpisodeColorScript(tpl.id, cutCount, { injectDraftSpikes: true }));
     setSelectedCutNumber(1);
-    setNoticeText(`"${tpl.nameKo}" 서사 템플릿(${cutCount}컷 초안)을 생성했습니다.`);
+    setNoticeText(`"${tpl.nameKo}" 서사 템플릿(${cutCount}컷 초안)을 생성했어요.`);
   };
 
   const handleSelectCutCount = (nextCount: number): void => {
     setCutCount(nextCount);
     setCuts(generateEpisodeColorScript(templateId, nextCount, { injectDraftSpikes: true }));
     setSelectedCutNumber(1);
-    setNoticeText(`에피소드 컬러 스크립트를 ${nextCount}컷 구성으로 재생성했습니다.`);
+    setNoticeText(`에피소드 컬러 스크립트를 ${nextCount}컷 구성으로 재생성했어요.`);
   };
 
   const handleHarmonizeArc = (): void => {
     const smoothed = harmonizeEpisodeColorScript(cuts, { strength: 1.0 });
     setCuts(smoothed);
-    setNoticeText("단조 큐빅 스플라인으로 전 컷 무드 아크를 부드럽게 조화했습니다.");
+    setNoticeText("단조 큐빅 스플라인으로 전 컷 무드 아크를 부드럽게 조화했어요.");
   };
 
   const handleInjectDraftSpikes = (): void => {
     setCuts(generateEpisodeColorScript(templateId, cutCount, { injectDraftSpikes: true }));
-    setNoticeText("초안 명도·색상·채도 급변 컷 3곳을 주입해 감사 경고를 재확인합니다.");
+    setNoticeText("초안 명도·색상·채도 급변 컷 3곳을 주입해 감사 경고를 재확인해요.");
   };
 
   const handleResetSmooth = (): void => {
     setCuts(generateEpisodeColorScript(templateId, cutCount, { injectDraftSpikes: false }));
     setSelectedCutNumber(1);
-    setNoticeText("템플릿 기준 순수 단조 아크로 초기화했습니다.");
+    setNoticeText("템플릿 기준 순수 단조 아크로 초기화했어요.");
   };
 
   const updateSelectedPrimary = (patch: Partial<OklchCoord>): void => {
@@ -185,20 +185,20 @@ export function StudioEpisodeColorScriptPanel({
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(json);
-        setNoticeText("OKLCH 컬러 스크립트 및 3D 조명·LUT JSON을 복사했습니다.");
+        setNoticeText("OKLCH 컬러 스크립트 및 3D 조명·LUT JSON을 복사했어요.");
         return;
       }
     } catch {
       // 클립보드 권한이 없는 환경에서는 안내 메시지만 표시한다.
     }
-    setNoticeText("컬러 스크립트 JSON 생성이 완료되었습니다. 저장 버튼으로 내려받을 수 있습니다.");
+    setNoticeText("컬러 스크립트 JSON 생성이 완료됐어요. 저장 버튼으로 내려받을 수 있어요.");
   };
 
   const handleDownloadBundleJson = (): void => {
     const bundle = buildEpisodeColorScriptBundle(templateId, cuts);
     const json = serializeEpisodeColorScriptBundle(bundle);
     downloadJsonFile(`episode-color-script-${templateId}-${cutCount}cuts.json`, json);
-    setNoticeText(`episode-color-script-${templateId}-${cutCount}cuts.json 파일을 저장했습니다.`);
+    setNoticeText(`episode-color-script-${templateId}-${cutCount}cuts.json 파일을 저장했어요.`);
   };
 
   const lutCurvePolylinePoints = useMemo(() => {
@@ -231,14 +231,14 @@ export function StudioEpisodeColorScriptPanel({
           </h2>
           <p className="max-w-2xl text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             4종 서사 4막 아크를 기반으로 12~60컷 OKLCH 색채 흐름을 설계하고, 인접 컷
-            ΔE_OKLCH 급변을 탐지한 뒤 단조 큐빅 스플라인으로 매끄럽게 보정합니다.
+            ΔE_OKLCH 급변을 탐지한 뒤 단조 큐빅 스플라인으로 매끄럽게 보정해요.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleHarmonizeArc} className={BTN_PRIMARY}>
             <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>원클릭 스플라인 조화</span>
+            <span>스플라인으로 색 맞추기</span>
           </button>
           <button type="button" onClick={handleInjectDraftSpikes} className={BTN_OUTLINE}>
             <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -563,7 +563,7 @@ export function StudioEpisodeColorScriptPanel({
           {audit.discontinuityAlerts.length === 0 ? (
             <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-good [word-break:keep-all]">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>전 컷의 명도·채도·색상각 전이가 단조 스플라인 기준 안에서 매끄럽게 이어집니다.</span>
+              <span>전 컷의 명도·채도·색상각 전이가 단조 스플라인 기준 안에서 매끄럽게 이어져요.</span>
             </p>
           ) : (
             <ul className="mt-2.5 max-h-72 space-y-2 overflow-y-auto pr-1">

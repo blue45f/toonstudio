@@ -96,13 +96,13 @@ interface PixelRect {
 
 function assertImageSize(width: number, height: number): void {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
-    throw new RangeError("글자를 지울 그림 크기가 올바르지 않습니다.");
+    throw new RangeError("글자를 지울 그림 크기가 올바르지 않아요.");
   }
 }
 
 function assertFiniteBox(box: StudioComicOcrBox): void {
   if (![box.x1, box.y1, box.x2, box.y2].every(Number.isFinite)) {
-    throw new RangeError("글자를 지울 상자 좌표가 올바르지 않습니다.");
+    throw new RangeError("글자를 지울 상자 좌표가 올바르지 않아요.");
   }
 }
 
@@ -159,7 +159,7 @@ function dilationRadius(lineHeight: number, ratio: number, min: number, max: num
 
 function normalizedRgb(rgb: StudioComicOcrRgb): StudioComicOcrRgb {
   const channels = [rgb.r, rgb.g, rgb.b];
-  if (!channels.every(Number.isFinite)) throw new RangeError("채울 색이 올바르지 않습니다.");
+  if (!channels.every(Number.isFinite)) throw new RangeError("채울 색이 올바르지 않아요.");
   const [r, g, b] = channels.map((value) => clamp(Math.round(value), 0, 255));
   return { r, g, b };
 }
@@ -261,9 +261,9 @@ export function fillStudioComicOcrMask(
   alpha = 255,
 ): void {
   if (rgba.length !== mask.length * 4) {
-    throw new RangeError("채울 픽셀 버퍼와 마스크의 크기가 맞지 않습니다.");
+    throw new RangeError("채울 픽셀 버퍼와 마스크의 크기가 맞지 않아요.");
   }
-  if (!Number.isFinite(alpha)) throw new RangeError("채울 알파가 올바르지 않습니다.");
+  if (!Number.isFinite(alpha)) throw new RangeError("채울 알파가 올바르지 않아요.");
   const { r, g, b } = normalizedRgb(rgb);
   const a = clamp(Math.round(alpha), 0, 255);
   for (let pixel = 0; pixel < mask.length; pixel += 1) {
@@ -299,7 +299,7 @@ export function studioComicOcrSolidFillFor(
   rgba: Uint8ClampedArray | Uint8Array,
 ): StudioComicOcrSolidFill {
   if (rgba.length !== plan.mask.length * 4 || plan.mask.length !== plan.width * plan.height) {
-    throw new RangeError("채울 픽셀 버퍼와 계획의 크기가 맞지 않습니다.");
+    throw new RangeError("채울 픽셀 버퍼와 계획의 크기가 맞지 않아요.");
   }
   const alphas = new Uint32Array(256);
   let count = 0;
@@ -396,7 +396,7 @@ export function refineStudioComicOcrFreeTextMask(
   cropRgba: Uint8ClampedArray | Uint8Array,
 ): Uint8Array {
   if (cropRgba.length !== plan.width * plan.height * 4 || plan.mask.length !== plan.width * plan.height) {
-    throw new RangeError("다듬을 마스크와 픽셀 버퍼의 크기가 맞지 않습니다.");
+    throw new RangeError("다듬을 마스크와 픽셀 버퍼의 크기가 맞지 않아요.");
   }
   if (plan.mode !== "content-aware" || (block.kind === "bubble-text" && block.container)) return plan.mask;
   const { width, height } = plan;
@@ -453,7 +453,7 @@ export function refineStudioComicOcrFreeTextMask(
 export function studioComicOcrMaskImageData(mask: Uint8Array, width: number, height: number): StudioComicOcrMaskImage {
   assertImageSize(width, height);
   if (mask.length !== width * height) {
-    throw new RangeError("지우기 마스크 길이가 크기와 맞지 않습니다.");
+    throw new RangeError("지우기 마스크 길이가 크기와 맞지 않아요.");
   }
   const data = new Uint8ClampedArray(mask.length * 4).fill(255);
   for (let pixel = 0; pixel < mask.length; pixel += 1) data[pixel * 4 + 3] = mask[pixel];

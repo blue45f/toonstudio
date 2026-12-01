@@ -405,7 +405,7 @@ export function summarizeMultiCutShadowAuditKo(
   }
 
   if (report.violations.length === 0) {
-    lines.push("- 검수 소견: 카메라 리버스 샷과 시간대별 그림자 길이·림라이트가 모두 일관되게 유지되었습니다. 그대로 채색 마감으로 넘겨도 좋습니다.");
+    lines.push("- 검수 소견: 카메라 리버스 샷과 시간대별 그림자 길이·림라이트가 모두 일관되게 유지됐어요. 그대로 채색 마감으로 넘겨도 좋아요.");
   } else {
     lines.push("- 수정 지시 목록:");
     for (let i = 0; i < report.violations.length; i += 1) {

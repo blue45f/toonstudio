@@ -74,12 +74,12 @@ export async function toggleFollow(
   return withDatabaseCapability("creator.follows.write", async () => {
     const pair = validateFollowPair(followerId, creatorId);
     if (pair.error || !pair.followerId || !pair.creatorId) {
-      throw new Error(pair.error ?? "팔로우할 수 없습니다.");
+      throw new Error(pair.error ?? "팔로우할 수 없어요.");
     }
     await requireCreatorCommunitySchema("creator.follows.write");
     const [target] = await db.select({ id: users.id }).from(users)
       .where(eq(users.id, pair.creatorId)).limit(1);
-    if (!target) throw new Error("팔로우할 회원을 찾을 수 없습니다.");
+    if (!target) throw new Error("팔로우할 회원을 찾을 수 없어요.");
 
     const [existing] = await db
       .select({ creatorId: creatorFollows.creatorId })

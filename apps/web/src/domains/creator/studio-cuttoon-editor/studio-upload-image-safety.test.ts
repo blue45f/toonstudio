@@ -89,7 +89,7 @@ describe("studio upload source image safety", () => {
     ).toThrow(/48MB/);
     expect(() =>
       assertStudioUploadSourceBatch([{ name: "vector.svg", size: 100, type: "image/svg+xml" }])
-    ).toThrow(/지원하지 않습니다/);
+    ).toThrow(/지원하지 않아요/);
   });
 
   it("긴 이미지가 장치 픽셀 예산을 넘으면 페이지 분할 안내와 함께 거부한다", () => {
@@ -114,6 +114,6 @@ describe("studio upload source image safety", () => {
         },
         STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS
       )
-    ).rejects.toThrow(/일치하지 않습니다/);
+    ).rejects.toThrow(/맞지 않아요/);
   });
 });

@@ -59,7 +59,7 @@ export async function requestLock(
         requestId,
         "denied",
         "invalid_payload",
-        "편집 잠금 정보가 올바르지 않습니다."
+        "편집 잠금 정보가 올바르지 않아요."
       )
     );
   }
@@ -70,7 +70,7 @@ export async function requestLock(
         requestId,
         "denied",
         "rate_limited",
-        "편집 잠금 요청이 너무 많습니다."
+        "편집 잠금 요청이 너무 많아요."
       )
     );
   }
@@ -93,7 +93,7 @@ export async function requestLock(
         requestId,
         "denied",
         "forbidden",
-        "이 원고를 편집할 권한이 없습니다."
+        "이 원고를 편집할 권한이 없어요."
       )
     );
   }
@@ -105,7 +105,7 @@ export async function requestLock(
         requestId,
         "revoked",
         "forbidden",
-        "이 원고를 편집할 권한이 없습니다."
+        "이 원고를 편집할 권한이 없어요."
       )
     );
   }
@@ -139,7 +139,7 @@ export async function requestLock(
         requestId,
         "denied",
         "internal_error",
-        "편집 잠금을 확인하지 못했습니다."
+        "편집 잠금을 확인하지 못했어요."
       )
     );
   }
@@ -171,7 +171,7 @@ export async function requestLock(
           requestId,
           "revoked",
           "forbidden",
-          "이 원고를 편집할 권한이 없습니다."
+          "이 원고를 편집할 권한이 없어요."
         )
       );
     }
@@ -194,7 +194,7 @@ export async function requestLock(
             requestId,
             "denied",
             "internal_error",
-            "편집 잠금의 최신 상태를 확인하지 못했습니다."
+            "편집 잠금의 최신 상태를 확인하지 못했어요."
           )
         );
       }
@@ -210,7 +210,7 @@ export async function requestLock(
             requestId,
             "revoked",
             "lock_stale",
-            "편집 잠금이 더 최신 요청으로 교체되었습니다.",
+            "편집 잠금이 더 최신 요청으로 교체됐어요.",
             current ? publicLock(current) : undefined
           )
         );
@@ -226,7 +226,7 @@ export async function requestLock(
         requestId,
         "denied",
         "lock_conflict",
-        `${acquired.lock.ownerName}님이 이 항목을 편집하고 있습니다.`,
+        `${acquired.lock.ownerName}님이 이 항목을 편집하고 있어요.`,
         publicLock(acquired.lock)
       )
     );
@@ -238,7 +238,7 @@ export async function requestLock(
         requestId,
         "denied",
         "lock_stale",
-        "편집 잠금 임대가 이미 변경되었거나 해제되었습니다.",
+        "편집 잠금 임대가 이미 변경되었거나 해제됐어요.",
         acquired.lock ? publicLock(acquired.lock) : undefined
       )
     );
@@ -250,7 +250,7 @@ export async function requestLock(
         requestId,
         "denied",
         "lock_limit",
-        "동시에 잠글 수 있는 편집 항목 수를 초과했습니다."
+        "동시에 잠글 수 있는 편집 항목 수를 초과했어요."
       )
     );
   }
@@ -284,7 +284,7 @@ export async function releaseLock(
       lockReleaseFailure(
         requestId,
         "invalid_payload",
-        "편집 잠금 해제 정보가 올바르지 않습니다."
+        "편집 잠금 해제 정보가 올바르지 않아요."
       )
     );
   }
@@ -298,7 +298,7 @@ export async function releaseLock(
   )) {
     return reply(
       ack,
-      lockReleaseFailure(requestId, "rate_limited", "편집 잠금 해제 요청이 너무 많습니다.")
+      lockReleaseFailure(requestId, "rate_limited", "편집 잠금 해제 요청이 너무 많아요.")
     );
   }
   return this.withSocketLockOperation(
@@ -316,7 +316,7 @@ export async function releaseLock(
   if (!authorized) {
     return reply(
       ack,
-      lockReleaseFailure(requestId, "forbidden", "이 원고를 편집할 권한이 없습니다.")
+      lockReleaseFailure(requestId, "forbidden", "이 원고를 편집할 권한이 없어요.")
     );
   }
   let released: StudioLiveLockRecord | null;
@@ -338,7 +338,7 @@ export async function releaseLock(
     );
     return reply(
       ack,
-      lockReleaseFailure(requestId, "internal_error", "편집 잠금을 해제하지 못했습니다.")
+      lockReleaseFailure(requestId, "internal_error", "편집 잠금을 해제하지 못했어요.")
     );
   }
   if (released) {
@@ -373,9 +373,9 @@ export async function setScreenSharing(
   ack?: StudioLiveAckCallback<{ participant: StudioLiveParticipant }>
 ) {
   const parsed = StudioLiveScreenStateSchema.safeParse(body);
-  if (!parsed.success) return reply(ack, failure("invalid_payload", "화면 공유 상태가 올바르지 않습니다."));
+  if (!parsed.success) return reply(ack, failure("invalid_payload", "화면 공유 상태가 올바르지 않아요."));
   if (!this.consumeRateLimit(client, "screen-set", 30, 60_000)) {
-    return reply(ack, failure("rate_limited", "화면 공유 상태 갱신이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "화면 공유 상태 갱신이 너무 많아요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -418,10 +418,10 @@ export async function announceScreenShare(
 ) {
   const parsed = StudioLiveScreenAnnounceSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "화면 공유 안내 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "화면 공유 안내 정보가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "screen-announce", 30, 60_000)) {
-    return reply(ack, failure("rate_limited", "화면 공유 안내 전송이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "화면 공유 안내 전송이 너무 많아요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,
@@ -477,10 +477,10 @@ export async function requestScreenAccess(
 ) {
   const parsed = StudioLiveScreenRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "화면 공유 접근 요청이 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "화면 공유 접근 요청이 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "screen-request", 60, 60_000)) {
-    return reply(ack, failure("rate_limited", "화면 공유 접근 요청이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "화면 공유 접근 요청이 너무 많아요."));
   }
   const relay: StudioLiveInterServerRelayEvent = {
     type: "screen-request",
@@ -491,7 +491,7 @@ export async function requestScreenAccess(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 화면 공유 접근을 요청할 수 없습니다."
+      "본인에게 화면 공유 접근을 요청할 수 없어요."
     );
     if (!sender.ok) return reply(ack, sender.response);
     const delivered = await this.sendInterServerRelay(
@@ -501,7 +501,7 @@ export async function requestScreenAccess(
       relay
     );
     if (!delivered) {
-      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
     }
     return reply(ack, { ok: true, data: { delivered: true } });
   }
@@ -510,20 +510,20 @@ export async function requestScreenAccess(
     client,
     parsed.data.workId,
     parsed.data.targetConnectionId,
-    "본인에게 화면 공유 접근을 요청할 수 없습니다."
+    "본인에게 화면 공유 접근을 요청할 수 없어요."
   );
   while (authorization.ok && !this.isRelayAuthorizationCurrent(authorization)) {
     authorization = await this.authorizeRelayPeers(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 화면 공유 접근을 요청할 수 없습니다.",
+      "본인에게 화면 공유 접근을 요청할 수 없어요.",
       "rebase"
     );
   }
   if (!authorization.ok) return reply(ack, authorization.response);
   if (!this.emitAuthorizedLocalRelay(authorization, relay)) {
-    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
   }
   return reply(ack, { ok: true, data: { delivered: true } });
 }
@@ -536,10 +536,10 @@ export async function relayScreenAccess(
 ) {
   const parsed = StudioLiveScreenAccessSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "화면 공유 접근 결정이 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "화면 공유 접근 결정이 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "screen-access", 60, 60_000)) {
-    return reply(ack, failure("rate_limited", "화면 공유 접근 결정 전송이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "화면 공유 접근 결정 전송이 너무 많아요."));
   }
 
   const relay: StudioLiveInterServerRelayEvent = {
@@ -552,7 +552,7 @@ export async function relayScreenAccess(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 화면 공유 접근 결정을 보낼 수 없습니다."
+      "본인에게 화면 공유 접근 결정을 보낼 수 없어요."
     );
     if (!sender.ok) return reply(ack, sender.response);
     if (parsed.data.decision === "rejected" || parsed.data.decision === "ended") {
@@ -570,7 +570,7 @@ export async function relayScreenAccess(
       relay
     );
     if (!delivered) {
-      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+      return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
     }
     return reply(ack, { ok: true, data: { delivered: true } });
   }
@@ -579,14 +579,14 @@ export async function relayScreenAccess(
     client,
     parsed.data.workId,
     parsed.data.targetConnectionId,
-    "본인에게 화면 공유 접근 결정을 보낼 수 없습니다."
+    "본인에게 화면 공유 접근 결정을 보낼 수 없어요."
   );
   while (authorization.ok && !this.isRelayAuthorizationCurrent(authorization)) {
     authorization = await this.authorizeRelayPeers(
       client,
       parsed.data.workId,
       parsed.data.targetConnectionId,
-      "본인에게 화면 공유 접근 결정을 보낼 수 없습니다.",
+      "본인에게 화면 공유 접근 결정을 보낼 수 없어요.",
       "rebase"
     );
   }
@@ -602,7 +602,7 @@ export async function relayScreenAccess(
   }
 
   if (!this.emitAuthorizedLocalRelay(authorization, relay)) {
-    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."));
+    return reply(ack, failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."));
   }
   return reply(ack, { ok: true, data: { delivered: true } });
 }
@@ -615,10 +615,10 @@ export async function stopScreenShare(
 ) {
   const parsed = StudioLiveScreenStopSchema.safeParse(body);
   if (!parsed.success) {
-    return reply(ack, failure("invalid_payload", "화면 공유 종료 정보가 올바르지 않습니다."));
+    return reply(ack, failure("invalid_payload", "화면 공유 종료 정보가 올바르지 않아요."));
   }
   if (!this.consumeRateLimit(client, "screen-stop", 30, 60_000)) {
-    return reply(ack, failure("rate_limited", "화면 공유 종료 전송이 너무 많습니다."));
+    return reply(ack, failure("rate_limited", "화면 공유 종료 전송이 너무 많아요."));
   }
   const authorized = await this.runWithAuthorizedParticipant(
     client,

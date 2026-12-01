@@ -377,18 +377,18 @@ export function summarizeCityscapeNightAuditKo(
 
   const headlineKo =
     verdict === "ready"
-      ? `[출고 가능] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 창문 점등과 네온 배색이 안정적입니다.`
+      ? `[출고 가능] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 창문 점등과 네온 배색이 안정적이에요.`
       : verdict === "needs-layout-review"
-        ? `[배치 확인 필요] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 간판 겹침 또는 주인공 보호 구역 침범이 남아 있습니다.`
-        : `[색조 보정 권장] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 네온 과밀이나 원경 대기 감쇠를 다듬어야 합니다.`;
+        ? `[배치 확인 필요] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 간판 겹침 또는 주인공 보호 구역 침범이 남아 있어요.`
+        : `[색조 보정 권장] ${preset.labelKo} ${scene.hourOfNight}시 야경 — 네온 과밀이나 원경 대기 감쇠를 다듬어야 해요.`;
 
   const bulletsKo: string[] = [
-    `창문 점등률은 ${(scene.overallOccupancyRatio * 100).toFixed(1)}%이며, 층별 패턴 반복률은 ${(scene.averageRowHashRepetitionRate * 100).toFixed(1)}%로 기계적 복제 느낌을 피했습니다.`,
-    `네온 간판 ${placedSignCount}개를 건물 경계 안에 배치했습니다(간판 겹침 ${scene.signOverlapCount}건, 주인공 보호 구역 침범 ${scene.keepOutViolationCount}건).`,
-    `60-30-10 야간 색조 비중은 주조 ${(audit.dominantRatio * 100).toFixed(1)}% · 보조 ${(audit.secondaryRatio * 100).toFixed(1)}% · 액센트 ${(audit.accentRatio * 100).toFixed(1)}%이며, 조화 점수는 ${audit.harmonyScore.toFixed(1)}점입니다.`,
+    `창문 점등률은 ${(scene.overallOccupancyRatio * 100).toFixed(1)}%이며, 층별 패턴 반복률은 ${(scene.averageRowHashRepetitionRate * 100).toFixed(1)}%로 기계적 복제 느낌을 피했어요.`,
+    `네온 간판 ${placedSignCount}개를 건물 경계 안에 배치했어요(간판 겹침 ${scene.signOverlapCount}건, 주인공 보호 구역 침범 ${scene.keepOutViolationCount}건).`,
+    `60-30-10 야간 색조 비중은 주조 ${(audit.dominantRatio * 100).toFixed(1)}% · 보조 ${(audit.secondaryRatio * 100).toFixed(1)}% · 액센트 ${(audit.accentRatio * 100).toFixed(1)}%이며, 조화 점수는 ${audit.harmonyScore.toFixed(1)}점이에요.`,
     audit.isDepthChromaMonotonic
-      ? `근경(${audit.depthBandMetrics.foreground.meanChroma.toFixed(3)}) → 중경(${audit.depthBandMetrics.midground.meanChroma.toFixed(3)}) → 원경(${audit.depthBandMetrics.background.meanChroma.toFixed(3)}) 순으로 채도가 자연스럽게 빠집니다.`
-      : "원경 건물의 채도나 명도가 근경보다 튀어 보여 거리 대기 감쇠 재보정이 필요합니다.",
+      ? `근경(${audit.depthBandMetrics.foreground.meanChroma.toFixed(3)}) → 중경(${audit.depthBandMetrics.midground.meanChroma.toFixed(3)}) → 원경(${audit.depthBandMetrics.background.meanChroma.toFixed(3)}) 순으로 채도가 자연스럽게 빠져요.`
+      : "원경 건물의 채도나 명도가 근경보다 튀어 보여 거리 대기 감쇠 재보정이 필요해요.",
   ];
 
   for (const issue of audit.issues) {

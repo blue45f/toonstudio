@@ -13,7 +13,7 @@ export function requirePinnedShareBrowserOrigin(req: Request): void {
   const metadata = !origin && req.headers["sec-fetch-site"] === "same-origin"
     && ["cors", "same-origin"].includes(String(req.headers["sec-fetch-mode"]));
   if (proof !== TOONSPECTRUM_CSRF_HEADER_VALUE || !(metadata || typeof origin === "string"
-    && (isSameRequestOrigin(origin, req) || isAllowedCsrfOrigin(origin)))) throw new ForbiddenException("공유 요청의 출처를 확인할 수 없습니다.");
+    && (isSameRequestOrigin(origin, req) || isAllowedCsrfOrigin(origin)))) throw new ForbiddenException("공유 요청의 출처를 확인할 수 없어요.");
 }
 /** Bounded process-local admission; durable per-share feedback quotas are enforced in PostgreSQL. */
 export function limitPinnedShareRequest(req: Request, kind: "read" | "image" | "comment", accessKey = "") {

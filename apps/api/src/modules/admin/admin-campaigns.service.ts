@@ -136,7 +136,7 @@ export class AdminCampaignsService {
         .where(eq(creatorCampaigns.id, parsed.id))
         .limit(1);
       if (!existing) {
-        throw new BadRequestException("수정 대상 캠페인을 찾을 수 없습니다.");
+        throw new BadRequestException("수정 대상 캠페인을 찾을 수 없어요.");
       }
 
       const [updated] = await db
@@ -218,7 +218,7 @@ export class AdminCampaignsService {
     await ensureAdminSchema();
     await requireAdminUser(userId);
     const id = parseString(campaignId, "", 64);
-    if (!id) throw new BadRequestException("캠페인 id가 필요합니다.");
+    if (!id) throw new BadRequestException("캠페인 id가 필요해요.");
 
     const [linkedRevenue] = await db
       .select({ id: revenueLedger.id })
@@ -227,7 +227,7 @@ export class AdminCampaignsService {
       .limit(1);
     if (linkedRevenue) {
       throw new BadRequestException(
-        "후원 거래가 연결된 캠페인은 삭제할 수 없습니다. 비활성화해 주세요.",
+        "후원 거래가 연결된 캠페인은 삭제할 수 없어요. 비활성화해 주세요.",
       );
     }
 
@@ -236,7 +236,7 @@ export class AdminCampaignsService {
       .where(eq(creatorCampaigns.id, id))
       .returning({ id: creatorCampaigns.id });
     if (!deleted?.id) {
-      throw new BadRequestException("삭제할 캠페인을 찾을 수 없습니다.");
+      throw new BadRequestException("삭제할 캠페인을 찾을 수 없어요.");
     }
 
     void logAuditAction(userId, "CAMPAIGN_DELETE", "campaign", id, {});

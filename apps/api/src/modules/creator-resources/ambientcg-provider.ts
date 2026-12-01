@@ -108,6 +108,6 @@ export async function ambientCgSearch(
     hasMore: page < 20 && total > page * SIZE,
     total,
     fetchedAt: source.fetchedAt,
-    message: "ambientCG API v3의 CC0 재질·HDRI·데칼·3D 모델·지형을 검색합니다. 미리보기와 메타데이터를 저장하고 실제 파일 포맷·해상도·의존성은 원문에서 확인하세요.",
+    message: "ambientCG API v3의 CC0 재질·HDRI·데칼·3D 모델·지형을 검색해요. 미리보기와 메타데이터를 저장하고 실제 파일 포맷·해상도·의존성은 원문에서 확인하세요.",
   };
 }

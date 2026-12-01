@@ -216,10 +216,10 @@ interface RecipientAccumulator {
 }
 
 export function calculateRoyaltySettlement(request: RoyaltySettlementRequest): RoyaltySettlementLedger {
-  if (!request.settlementId.trim()) throw new Error("settlementId가 필요합니다.");
-  if (!request.episodeId.trim()) throw new Error("episodeId가 필요합니다.");
+  if (!request.settlementId.trim()) throw new Error("settlementId가 필요해요.");
+  if (!request.episodeId.trim()) throw new Error("episodeId가 필요해요.");
   if (request.teamContributors.length === 0 && request.streams.every((s) => !s.directRecipientId)) {
-    throw new Error("정산 수취인(연재 팀원 또는 직접 수취인)이 최소 1명 필요합니다.");
+    throw new Error("정산 수취인(연재 팀원 또는 직접 수취인)이 최소 1명 필요해요.");
   }
 
   const fxTable = resolveFxTable(request.fxKrwPerMajor);
@@ -301,7 +301,7 @@ export function calculateRoyaltySettlement(request: RoyaltySettlementRequest): R
         id: raw.directRecipientId,
         name: raw.directRecipientName ?? raw.directRecipientId,
         category: "marketplace-direct",
-        roleLabel: "마켓 에셋 판매자",
+        roleLabel: "마켓 소재 판매자",
         taxProfile: raw.directRecipientTaxProfile ?? "kr-freelancer-3.3",
         customWithholdingBps: raw.directRecipientCustomTaxBps,
       });

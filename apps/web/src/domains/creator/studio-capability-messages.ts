@@ -190,7 +190,7 @@ function describeDisabledBudget(
   descriptor: FeatureDescriptor,
 ): string {
   const { reason } = budget;
-  const suffix = `${descriptor.disabledLabel}${descriptor.disabledParticle} 껐습니다.`;
+  const suffix = `${descriptor.disabledLabel}${descriptor.disabledParticle} 껐어요.`;
   switch (reason.code) {
     case "device-unsupported":
       return `이 기기에서는 WebGPU 3D 가속을 쓸 수 없어 ${suffix}`;
@@ -231,7 +231,7 @@ export function describeStudioCapabilityBudget(
   const { reason } = budget;
   const from = formatFeatureValue(budget.feature, budget.downgradedFrom);
   const to = formatFeatureValue(budget.feature, budget.value);
-  const change = `${descriptor.label}${descriptor.objectParticle} ${from}에서 ${to}까지 낮췄습니다.`;
+  const change = `${descriptor.label}${descriptor.objectParticle} ${from}에서 ${to}까지 낮췄어요.`;
 
   switch (reason.code) {
     case "tier-ceiling":
@@ -259,10 +259,10 @@ export function describeStudioCapabilityTier(
   classification: StudioCapabilityClassification,
 ): string {
   const tierLabel = STUDIO_CAPABILITY_TIER_LABELS[classification.tier];
-  const off = "스튜디오 3D 가속 기능을 껐습니다.";
+  const off = "스튜디오 3D 가속 기능을 껐어요.";
   switch (classification.code) {
     case "meets-full":
-      return `이 기기의 GPU 한도가 스튜디오 3D 기능 전체를 감당합니다. ('${tierLabel}' 등급)`;
+      return `이 기기의 GPU 한도로 스튜디오 3D 기능을 모두 쓸 수 있어요. ('${tierLabel}' 등급)`;
     case "webgpu-unavailable":
       return `이 브라우저에서 WebGPU를 사용할 수 없어 ${off}`;
     case "adapter-unavailable":
@@ -291,21 +291,21 @@ export function describeStudioCapabilityTier(
     case "gpu-limit-capped":
     case "host-signal-capped": {
       const deciding = classification.deciding;
-      if (!deciding) return `이 기기는 '${tierLabel}' 등급으로 실행합니다.`;
+      if (!deciding) return `이 기기는 '${tierLabel}' 등급으로 실행해요.`;
       const owner = deciding.kind === "host-signal" ? "이 기기의" : "이 브라우저 GPU의";
       const blocked = STUDIO_CAPABILITY_TIER_LABELS[deciding.blockedTier];
       if (deciding.measured === null) {
-        return `${owner} ${signalPhrase(deciding.signal, null)}을 확인할 수 없어 '${tierLabel}' 등급으로 실행합니다.`;
+        return `${owner} ${signalPhrase(deciding.signal, null)}을 확인할 수 없어 '${tierLabel}' 등급으로 실행해요.`;
       }
       const unit = SIGNAL_DESCRIPTORS[deciding.signal].unit;
       return (
         `${owner} ${signalPhrase(deciding.signal, deciding.measured)}가 '${blocked}' 등급 ` +
         `기준(${formatStudioCapabilityAmount(deciding.required, unit)})에 못 미쳐 ` +
-        `'${tierLabel}' 등급으로 실행합니다.`
+        `'${tierLabel}' 등급으로 실행해요.`
       );
     }
     default:
-      return `이 기기는 '${tierLabel}' 등급으로 실행합니다.`;
+      return `이 기기는 '${tierLabel}' 등급으로 실행해요.`;
   }
 }
 

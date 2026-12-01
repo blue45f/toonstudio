@@ -67,7 +67,7 @@ describe("StudioAssetRightsManifestPanel", () => {
       />
     );
 
-    expect(screen.getByRole("region", { name: "에셋 사용권 및 납품 감사" }))
+    expect(screen.getByRole("region", { name: "소재 사용권 및 납품 감사" }))
       .toBeTruthy();
     expect(screen.getByTestId("asset-rights-readiness").textContent)
       .toContain("사전점검 연결 가능");
@@ -78,7 +78,7 @@ describe("StudioAssetRightsManifestPanel", () => {
     expect(screen.getByText("페이지·요소 사용 위치")).toBeTruthy();
     expect(screen.getByTestId("studio-asset-rights-manifest-panel").textContent)
       .toContain(STUDIO_ASSET_RIGHTS_MANIFEST_DISCLAIMER);
-    expect(screen.getByText("자동 점검을 통과했습니다")).toBeTruthy();
+    expect(screen.getByText("자동 점검을 통과했어요")).toBeTruthy();
   });
 
   it("makes blocking diagnostics and summary counts scannable", () => {

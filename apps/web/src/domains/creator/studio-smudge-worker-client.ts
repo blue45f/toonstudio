@@ -59,15 +59,15 @@ const SMUDGE_MAX_INPUT_POINTS = 8_192;
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("문지르기 계산을 취소했습니다.", "AbortError");
+    return new DOMException("문지르기 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("문지르기 계산을 취소했습니다.");
+  const error = new Error("문지르기 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
 
 function createTimeoutError(): Error {
-  const error = new Error("문지르기 Worker가 제한 시간 안에 완료되지 않았습니다.");
+  const error = new Error("문지르기 Worker가 제한 시간 안에 완료되지 않았어요.");
   error.name = "TimeoutError";
   return error;
 }
@@ -98,21 +98,21 @@ function cloneSafeRequest(request: StudioSmudgeWorkerRunRequest): StudioSmudgeWo
     || w * h > SMUDGE_MAX_IMAGE_PIXELS
     || data.byteLength !== w * h * 4
   ) {
-    throw new RangeError("문지르기 픽셀 버퍼와 이미지 크기가 올바르지 않습니다.");
+    throw new RangeError("문지르기 픽셀 버퍼와 이미지 크기가 올바르지 않아요.");
   }
   if (!Array.isArray(points) || points.length > SMUDGE_MAX_INPUT_POINTS) {
-    throw new RangeError("문지르기 스트로크 점 수가 안전 한도를 초과했습니다.");
+    throw new RangeError("문지르기 스트로크 점 수가 안전 한도를 초과했어요.");
   }
   for (const point of points) {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-      throw new TypeError("문지르기 스트로크 좌표가 올바르지 않습니다.");
+      throw new TypeError("문지르기 스트로크 좌표가 올바르지 않아요.");
     }
   }
   if (!Number.isFinite(radiusPx) || radiusPx <= 0) {
-    throw new RangeError("문지르기 반경이 올바르지 않습니다.");
+    throw new RangeError("문지르기 반경이 올바르지 않아요.");
   }
   if (!Number.isFinite(strength) || strength < 0 || strength > 1) {
-    throw new RangeError("문지르기 강도가 올바르지 않습니다.");
+    throw new RangeError("문지르기 강도가 올바르지 않아요.");
   }
   const transferable = data.buffer instanceof ArrayBuffer
     && data.byteOffset === 0
@@ -140,7 +140,7 @@ function runSmudgeDirect(
   throwIfAborted(signal);
   if (request.w * request.h > SMUDGE_DIRECT_MAX_IMAGE_PIXELS) {
     throw new RangeError(
-      "문지르기 Worker를 사용할 수 없어 직접 계산 안전 상한을 초과한 이미지를 중단했습니다.",
+      "문지르기 Worker를 사용할 수 없어 직접 계산 안전 상한을 초과한 이미지를 중단했어요.",
     );
   }
   const data = smudgeStroke(request.data, request.w, request.h, request.points, request.radiusPx, request.strength);
@@ -221,7 +221,7 @@ function runSmudgeWithWorker(
         finish(() => reject(
           error instanceof Error
             ? error
-            : new Error("문지르기 Worker로 픽셀 소유권을 전송하지 못했습니다."),
+            : new Error("문지르기 Worker로 픽셀 소유권을 전송하지 못했어요."),
         ));
       }
     };
@@ -234,7 +234,7 @@ function runSmudgeWithWorker(
         || typeof response !== "object"
         || response.version !== STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION
       ) {
-        finish(() => reject(new Error("문지르기 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("문지르기 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-smudge/ready") {
@@ -242,7 +242,7 @@ function runSmudgeWithWorker(
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("문지르기 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("문지르기 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-smudge/failure") {
@@ -252,7 +252,7 @@ function runSmudgeWithWorker(
           || typeof response.error.name !== "string"
           || typeof response.error.message !== "string"
         ) {
-          finish(() => reject(new Error("문지르기 Worker가 알 수 없는 응답을 반환했습니다.")));
+          finish(() => reject(new Error("문지르기 Worker가 알 수 없는 응답을 반환했어요.")));
           return;
         }
         finish(() => reject(deserializeWorkerError(response)));
@@ -263,7 +263,7 @@ function runSmudgeWithWorker(
         || !(response.data instanceof Uint8ClampedArray)
         || response.data.byteLength !== request.w * request.h * 4
       ) {
-        finish(() => reject(new Error("문지르기 Worker 결과가 요청과 일치하지 않습니다.")));
+        finish(() => reject(new Error("문지르기 Worker 결과가 요청과 일치하지 않아요.")));
         return;
       }
       finish(
@@ -275,7 +275,7 @@ function runSmudgeWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "문지르기 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "문지르기 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -284,11 +284,11 @@ function runSmudgeWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "문지르기 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "문지르기 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
-    worker.onmessageerror = () => rejectWorkerUnavailable("문지르기 Worker 응답을 읽지 못했습니다.");
+    worker.onmessageerror = () => rejectWorkerUnavailable("문지르기 Worker 응답을 읽지 못했어요.");
 
     signal?.addEventListener("abort", onAbort, { once: true });
     lifecycle.disposeSignal?.addEventListener("abort", onAbort, { once: true });
@@ -300,7 +300,7 @@ function runSmudgeWithWorker(
       postRequest();
     } else {
       readyTimer = setTimeout(
-        () => rejectWorkerUnavailable("문지르기 Worker 준비 시간이 초과되었습니다."),
+        () => rejectWorkerUnavailable("문지르기 Worker 준비 시간이 초과됐어요."),
         boundedTimeout(options.readyTimeoutMilliseconds, DEFAULT_READY_TIMEOUT_MS),
       );
     }
@@ -402,7 +402,7 @@ function runSmudgeWithSharedModuleWorker(
     }
     const worker = sharedSmudgeWorker;
     if (!worker) {
-      throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없습니다.", creationError);
+      throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없어요.", creationError);
     }
     const epoch = sharedSmudgeWorkerEpoch;
     const controller = new AbortController();
@@ -448,14 +448,14 @@ export async function runStudioSmudgeWorker(
     return runSmudgeWithSharedModuleWorker(cloneSafe, options);
   }
   const factory = options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없어요.");
 
   let worker: StudioSmudgeWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("문지르기 Worker를 만들 수 없어요.");
   return runSmudgeWithWorker(worker, cloneSafe, options);
 }

@@ -58,7 +58,7 @@ export function VoiceGuideSettingsSection() {
         <h2 className="text-base font-semibold">{ko ? "음성 안내" : "Voice guide"}</h2>
         <p className="mt-2 text-sm text-fg-3">
           {ko
-            ? "이 브라우저는 음성 안내를 지원하지 않습니다."
+            ? "이 브라우저는 음성 안내를 지원하지 않아요."
             : "This browser does not support voice guidance."}
         </p>
         <p className="mt-1 text-xs text-fg-3">
@@ -72,7 +72,7 @@ export function VoiceGuideSettingsSection() {
 
   const preview = () => {
     voiceGuideEngine.speak(
-      ko ? "음성 안내 미리 듣기입니다. 이 속도로 안내해 드립니다." : "This is a voice guide preview at the current speed.",
+      ko ? "음성 안내 미리 듣기예요. 이 속도로 안내해 드려요." : "This is a voice guide preview at the current speed.",
       { lang: ko ? "ko-KR" : "en-US", rate: prefs.rate },
     );
   };
@@ -104,7 +104,7 @@ export function VoiceGuideSettingsSection() {
         <div>
           <h2 className="text-base font-semibold">{ko ? "음성 안내" : "Voice guide"}</h2>
           <p className="text-xs text-fg-3">
-            {ko ? "페이지 핵심 내용을 음성으로 안내합니다." : "Hear spoken overviews of each page."}
+            {ko ? "페이지 핵심 내용을 음성으로 안내해요." : "Hear spoken overviews of each page."}
           </p>
         </div>
       </div>
@@ -113,7 +113,7 @@ export function VoiceGuideSettingsSection() {
         <div>
           <p className="text-sm font-semibold text-fg">{ko ? "음성 안내 사용" : "Enable voice guide"}</p>
           <p className="mt-0.5 text-xs text-fg-3">
-            {ko ? "안내 듣기 버튼으로 음성 안내를 재생합니다." : "Play voice guides with the listen button."}
+            {ko ? "안내 듣기 버튼으로 음성 안내를 재생해요." : "Play voice guides with the listen button."}
           </p>
         </div>
         <Switch
@@ -131,7 +131,7 @@ export function VoiceGuideSettingsSection() {
         <div>
           <p className="text-sm font-semibold text-fg">{ko ? "페이지 진입 시 자동 안내" : "Auto-play on page entry"}</p>
           <p className="mt-0.5 text-xs text-fg-3">
-            {ko ? "페이지를 열면 안내를 자동으로 재생합니다." : "Automatically play the guide when a page opens."}
+            {ko ? "페이지를 열면 안내를 자동으로 재생해요." : "Automatically play the guide when a page opens."}
           </p>
         </div>
         <Switch
@@ -184,7 +184,7 @@ export function VoiceGuideSettingsSection() {
         <p className="text-sm font-semibold text-fg">{ko ? "목소리 캐릭터" : "Voice character"}</p>
         <p className="mt-0.5 text-xs text-fg-3">
           {ko
-            ? "카드를 누르면 선택과 함께 미리 듣기가 재생됩니다."
+            ? "카드를 누르면 바로 선택되고 미리 듣기가 재생돼요."
             : "Tap a card to select it and hear a preview."}
         </p>
         <div
@@ -228,7 +228,7 @@ export function VoiceGuideSettingsSection() {
         </summary>
         <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {ko
-            ? "Edge TTS 신경망 음성(실험): 브라우저 내장 음성보다 자연스러운 음성을 쓸 수 있지만, 비공식 API이므로 예고 없이 중단될 수 있습니다. 기본값은 꺼져 있으며, 켜도 언제든 내장 음성으로 되돌아갑니다."
+            ? "Edge TTS 신경망 음성(실험): 브라우저 내장 음성보다 자연스럽지만, 비공식 API라서 예고 없이 중단될 수 있어요. 기본값은 꺼져 있고, 켜도 언제든 내장 음성으로 되돌아가요."
             : "Edge TTS neural voices (experimental): more natural than built-in voices, but this is an unofficial API that may stop working without notice. Off by default; you can always fall back to built-in voices."}
         </p>
         <div className="mt-3 flex items-center justify-between gap-4">
@@ -246,7 +246,7 @@ export function VoiceGuideSettingsSection() {
         {!isEdgeTtsAvailable() && (
           <p className="mt-2 text-xs text-fg-3">
             {ko
-              ? "이 브라우저에서는 WebSocket을 쓸 수 없어 실험 음성을 켤 수 없습니다."
+              ? "이 브라우저에서는 WebSocket을 쓸 수 없어 실험 음성을 켤 수 없어요."
               : "Experimental voices are unavailable because this browser lacks WebSocket support."}
           </p>
         )}

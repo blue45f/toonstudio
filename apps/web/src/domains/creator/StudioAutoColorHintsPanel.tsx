@@ -447,11 +447,11 @@ export function StudioAutoColorHintsPanel({
                 <h3 id={titleId} className="text-sm font-bold text-fg">
                   자동 채색 힌트
                 </h3>
-                <BetaBadge title="자동 채색 힌트 베타 — 계획 결과가 바뀔 수 있습니다." />
+                <BetaBadge title="자동 채색 힌트는 베타라 계획 결과가 바뀔 수 있어요." />
                 <StudioAiConnectionBadge kind="local" />
               </div>
               <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-                스크리블 시드로 영역을 지정한 뒤 계획하고, 확인 후에만 고급 채우기 배치로 적용합니다.
+                스크리블 시드로 영역을 정한 뒤 계획하고, 확인한 다음에만 고급 채우기로 한꺼번에 적용해요.
               </p>
             </div>
           </div>
@@ -459,7 +459,7 @@ export function StudioAutoColorHintsPanel({
             role="status"
             className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft/60 px-2 text-[0.64rem] font-semibold text-accent"
             title="자동 덮어쓰기 없음 · 적용은 명시 버튼"
-            aria-label="계획 전용 — 픽셀 자동 적용 없음"
+            aria-label="계획만 세우고 픽셀에는 자동으로 적용하지 않아요"
           >
             계획 전용
           </span>
@@ -474,7 +474,7 @@ export function StudioAutoColorHintsPanel({
           <Info size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 break-words">
             색을 고른 뒤 권장 영역에 스크리블 시드를 붙이고 계획을 실행하세요. 적용은 아래
-            「고급 채우기로 적용」에서만 일어나며, 충돌이 있으면 차단됩니다.
+            「고급 채우기로 적용」을 눌러야 일어나고, 충돌이 있으면 막혀요.
           </span>
         </p>
 
@@ -510,8 +510,8 @@ export function StudioAutoColorHintsPanel({
               <span className="block">캔버스에 시드 찍기</span>
               <span className="mt-0.5 block font-normal leading-snug text-fg-3">
                 {canvasArmed
-                  ? "켜짐 · 선화 위를 드래그하면 스트로크를 따라 시드가 찍힙니다"
-                  : "축 정렬·반전 선화 위에 클릭·드래그해 시드를 찍습니다"}
+                  ? "켜짐 · 선화 위를 드래그하면 획을 따라 시드가 찍혀요"
+                  : "정렬하거나 반전한 선화 위를 클릭하거나 드래그해 시드를 찍어요"}
               </span>
             </span>
           </button>
@@ -590,7 +590,7 @@ export function StudioAutoColorHintsPanel({
         {summary && !planIsCurrent && <p role="status" className="text-xs text-fg-2">선화 또는 색 힌트가 바뀌었어요. 현재 내용으로 힌트 계획을 다시 실행하세요.</p>}
         {usingDemo && summary ? (
           <p className="text-center text-[0.64rem] leading-relaxed text-fg-3">
-            데모 선화로 계산했습니다. 이미지 레이어를 선택한 뒤 다시 실행하면 선택 선화를 사용합니다.
+            데모 선화로 계산했어요. 이미지 레이어를 선택한 뒤 다시 실행하면 그 선화를 써요.
           </p>
         ) : null}
 

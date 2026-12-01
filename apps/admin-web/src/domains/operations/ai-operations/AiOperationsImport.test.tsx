@@ -20,7 +20,7 @@ describe("운영 보드 가져오기 파일 읽기", () => {
     Object.defineProperty(file, "text", { value: () => Promise.reject(new Error("읽기 실패")) });
     fireEvent.change(screen.getByLabelText("JSON 파일"), { target: { files: [file] } });
     expect(screen.queryByRole("button", { name: "검토한 기록을 화면에 적용" })).toBeNull();
-    await screen.findByText("파일을 읽지 못했습니다. 현재 기록은 변경하지 않았습니다.");
+    await screen.findByText("파일을 읽지 못했어요. 현재 기록은 바꾸지 않았어요.");
     expect((screen.getByRole("button", { name: "가져오기 내용 검토" }) as HTMLButtonElement).disabled).toBe(true);
     expect(apply).not.toHaveBeenCalled();
   });

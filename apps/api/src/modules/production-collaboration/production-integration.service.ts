@@ -140,10 +140,10 @@ export class ProductionIntegrationService {
   ): Promise<ProjectRecord> {
     const record = await this.productionService.getProject(actorUserId, projectId);
     if (capability === "edit" && !record.access.edit) {
-      throw new ForbiddenException("프로젝트 편집 권한이 필요합니다.");
+      throw new ForbiddenException("프로젝트 편집 권한이 필요해요.");
     }
     if (capability === "manage" && !record.access.manage) {
-      throw new ForbiddenException("프로젝트 운영 권한이 필요합니다.");
+      throw new ForbiddenException("프로젝트 운영 권한이 필요해요.");
     }
     return record;
   }
@@ -151,14 +151,14 @@ export class ProductionIntegrationService {
   private mapMutationFence(error: unknown): never {
     if (error instanceof ProductionIntegrationMutationConflictError) {
       throw new ConflictException(
-        "같은 외부 연동 요청 식별자가 다른 내용에 사용되었습니다.",
+        "같은 외부 연동 요청 식별자가 다른 내용에 사용됐어요.",
       );
     }
     if (error instanceof ProductionIntegrationMutationInFlightError) {
       throw new ConflictException({
         message: error.state === "uncertain"
-          ? "외부 서비스 처리 결과가 불확실합니다. 공급자 상태를 확인한 뒤 재조정해 주세요."
-          : "같은 외부 연동 요청이 아직 처리 중입니다.",
+          ? "외부 서비스 처리 결과가 불확실해요. 공급자 상태를 확인한 뒤 재조정해 주세요."
+          : "같은 외부 연동 요청이 아직 처리 중이에요.",
         state: error.state,
         externalId: error.externalId,
       });
@@ -265,20 +265,20 @@ export class ProductionIntegrationService {
       }
       if (failure.code === "zero_cost_daily_limit_reached") {
         throw new HttpException({
-          message: "무료 운용 보호를 위한 오늘의 외부 연동 한도에 도달했습니다.",
+          message: "오늘의 외부 연동 한도에 도달했어요. 무료 운영을 지키려고 정한 한도예요.",
           code: failure.code,
           resetsAt: nextUtcDay().toISOString(),
         }, HttpStatus.TOO_MANY_REQUESTS);
       }
       if (failure.uncertain) {
         throw new ServiceUnavailableException({
-          message: "외부 서비스 처리 결과가 불확실합니다.",
+          message: "외부 서비스 처리 결과가 불확실해요.",
           code: failure.code,
           externalId: failure.externalId,
         });
       }
       throw new BadGatewayException({
-        message: "외부 서비스 요청이 실패했습니다.",
+        message: "외부 서비스 요청이 실패했어요.",
         code: failure.code,
       });
     }
@@ -474,7 +474,7 @@ export class ProductionIntegrationService {
       throw new BadRequestException("google_workspace_not_configured");
     }
     const safeRedirectPath = normalizeProductionRedirectPath(redirectPath);
-    if (!safeRedirectPath) throw new BadRequestException("redirectPath는 /production 안의 경로여야 합니다.");
+    if (!safeRedirectPath) throw new BadRequestException("redirectPath는 /production 안의 경로여야 해요.");
     const state = randomBytes(32).toString("base64url");
     const expiresAt = new Date(Date.now() + 10 * 60 * 1_000);
     await this.repository.createOauthState({
@@ -499,7 +499,7 @@ export class ProductionIntegrationService {
       sha256Digest(input.state),
     );
     if (!state) {
-      throw new BadRequestException("Google 연결 요청이 만료되었거나 이미 사용되었습니다.");
+      throw new BadRequestException("Google 연결 요청이 만료되었거나 이미 사용됐어요.");
     }
     assertGoogleCallbackViewer(viewerUserId, state.actorUserId);
     if (input.error) {
@@ -511,7 +511,7 @@ export class ProductionIntegrationService {
         }),
       };
     }
-    if (!input.code) throw new BadRequestException("Google 승인 코드가 없습니다.");
+    if (!input.code) throw new BadRequestException("Google 승인 코드가 없어요.");
     await this.project(state.actorUserId, state.projectId);
     if (!this.config.google.encryptionKey) {
       throw new BadRequestException("google_workspace_not_configured");
@@ -590,7 +590,7 @@ export class ProductionIntegrationService {
     );
     if (events.length > 250) {
       throw new BadRequestException(
-        "한 번에 Google Calendar로 동기화할 수 있는 일정은 250개 이하입니다.",
+        "한 번에 Google Calendar로 동기화할 수 있는 일정은 250개 이하예요.",
       );
     }
     return this.fenced({
@@ -746,19 +746,19 @@ export class ProductionIntegrationService {
     if (!value) return undefined;
     if (value.startsWith("/production")) return value;
     if (!this.config.publicOrigin) {
-      throw new BadRequestException("알림 URL은 제작 화면 내부 경로여야 합니다.");
+      throw new BadRequestException("알림 URL은 제작 화면 내부 경로여야 해요.");
     }
     let url: URL;
     try {
       url = new URL(value);
     } catch {
-      throw new BadRequestException("알림 URL이 올바르지 않습니다.");
+      throw new BadRequestException("알림 URL이 올바르지 않아요.");
     }
     if (
       url.origin !== this.config.publicOrigin
       || !url.pathname.startsWith("/production")
     ) {
-      throw new BadRequestException("알림 URL은 제작 화면 내부 경로여야 합니다.");
+      throw new BadRequestException("알림 URL은 제작 화면 내부 경로여야 해요.");
     }
     return url.toString();
   }
@@ -821,7 +821,7 @@ export class ProductionIntegrationService {
     const metadata = ProductionDocumensoEnvelopeMetadataSchema.parse(
       metadataValue,
     );
-    if (!file) throw new BadRequestException("서명할 PDF 파일이 필요합니다.");
+    if (!file) throw new BadRequestException("서명할 PDF 파일이 필요해요.");
     return this.fenced({
       actorUserId,
       projectId,
@@ -871,7 +871,7 @@ export class ProductionIntegrationService {
     );
     if (!assignment) {
       throw new ForbiddenException(
-        "활성 역할 배정이 있는 프로젝트 구성원만 결제를 검증할 수 있습니다.",
+        "활성 역할 배정이 있는 프로젝트 구성원만 결제를 검증할 수 있어요.",
       );
     }
     return assignment.id;
@@ -891,7 +891,7 @@ export class ProductionIntegrationService {
     const invoice = record.aggregate.invoices.find(
       (entry) => entry.id === input.invoiceId,
     );
-    if (!invoice) throw new BadRequestException("청구서를 찾을 수 없습니다.");
+    if (!invoice) throw new BadRequestException("청구서를 찾을 수 없어요.");
     const assignmentId = this.paymentVerifierAssignment(
       record.aggregate,
       input.actorUserId,
@@ -942,14 +942,14 @@ export class ProductionIntegrationService {
     const invoice = aggregate.invoices.find(
       (entry) => entry.id === input.invoiceId,
     );
-    if (!invoice) throw new BadRequestException("청구서를 찾을 수 없습니다.");
+    if (!invoice) throw new BadRequestException("청구서를 찾을 수 없어요.");
     if (invoice.currency !== "KRW" || invoice.amountMinor !== input.amount) {
       throw new BadRequestException(
-        "결제 승인 금액과 청구서의 금액·통화가 일치하지 않습니다.",
+        "결제 승인 금액과 청구서의 금액·통화가 일치하지 않아요.",
       );
     }
     if (!["issued", "verified", "disputed"].includes(invoice.status)) {
-      throw new BadRequestException("현재 상태의 청구서는 결제할 수 없습니다.");
+      throw new BadRequestException("현재 상태의 청구서는 결제할 수 없어요.");
     }
     this.paymentVerifierAssignment(aggregate, actorUserId);
     return this.fenced({

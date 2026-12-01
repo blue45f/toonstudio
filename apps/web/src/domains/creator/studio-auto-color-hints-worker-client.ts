@@ -111,7 +111,7 @@ function createAbortError(message: string): Error {
 }
 
 function classifyRequestError(error: unknown): StudioAutoColorHintsWorkerClientError {
-  const message = error instanceof Error ? error.message : "자동 채색 힌트 요청이 올바르지 않습니다.";
+  const message = error instanceof Error ? error.message : "자동 채색 힌트 요청이 올바르지 않아요.";
   const code =
     error instanceof RangeError && /budget|safety limit|exceeds/i.test(message)
       ? "budget-exceeded"
@@ -161,7 +161,7 @@ export class StudioAutoColorHintsWorkerClient {
       return Promise.reject(
         new StudioAutoColorHintsWorkerClientError(
           "worker-disposed",
-          "종료된 자동 채색 힌트 Worker client는 다시 사용할 수 없습니다.",
+          "종료된 자동 채색 힌트 Worker client는 다시 쓸 수 없어요.",
         ),
       );
     }
@@ -175,21 +175,21 @@ export class StudioAutoColorHintsWorkerClient {
       return Promise.reject(classifyRequestError(error));
     }
     if (options.signal?.aborted) {
-      return Promise.reject(createAbortError("자동 채색 힌트 계산을 취소했습니다."));
+      return Promise.reject(createAbortError("자동 채색 힌트 계산을 취소했어요."));
     }
 
-    this.#cancelActive(createAbortError("새 자동 채색 힌트 요청으로 이전 계산을 대체했습니다."));
+    this.#cancelActive(createAbortError("새 자동 채색 힌트 요청이 들어와서 이전 계산을 멈췄어요."));
     const requestId = ++this.#lastRequestId;
     const generation = ++this.#lastGeneration;
     if (!Number.isSafeInteger(requestId) || !Number.isSafeInteger(generation)) {
-      return Promise.reject(protocolError("자동 채색 힌트 Worker 세대 번호가 안전 범위를 벗어났습니다."));
+      return Promise.reject(protocolError("자동 채색 힌트 Worker 세대 번호가 안전 범위를 벗어났어요."));
     }
 
     if (!this.#workerFactory) {
       return Promise.reject(
         new StudioAutoColorHintsWorkerClientError(
           "worker-unavailable",
-          "이 브라우저에서는 자동 채색 힌트 Worker를 사용할 수 없습니다.",
+          "이 브라우저에서는 자동 채색 힌트 Worker를 쓸 수 없어요.",
         ),
       );
     }
@@ -201,7 +201,7 @@ export class StudioAutoColorHintsWorkerClient {
       return Promise.reject(
         new StudioAutoColorHintsWorkerClientError(
           "worker-unavailable",
-          `자동 채색 힌트 Worker를 시작하지 못했습니다.${detail}`,
+          `자동 채색 힌트 Worker를 시작하지 못했어요.${detail}`,
         ),
       );
     }
@@ -209,7 +209,7 @@ export class StudioAutoColorHintsWorkerClient {
       return Promise.reject(
         new StudioAutoColorHintsWorkerClientError(
           "worker-unavailable",
-          "이 브라우저에서는 자동 채색 힌트 Worker를 사용할 수 없습니다.",
+          "이 브라우저에서는 자동 채색 힌트 Worker를 쓸 수 없어요.",
         ),
       );
     }
@@ -242,7 +242,7 @@ export class StudioAutoColorHintsWorkerClient {
         onAbort: () => undefined,
       };
       job.onAbort = () => {
-        this.#finish(job, () => reject(createAbortError("자동 채색 힌트 계산을 취소했습니다.")));
+        this.#finish(job, () => reject(createAbortError("자동 채색 힌트 계산을 취소했어요.")));
       };
       this.#active = job;
 
@@ -252,18 +252,18 @@ export class StudioAutoColorHintsWorkerClient {
         const detail =
           event.error instanceof Error && event.error.message
             ? event.error.message
-            : event.message || "자동 채색 힌트 Worker 실행 중 오류가 발생했습니다.";
+            : event.message || "자동 채색 힌트 Worker를 실행하다가 오류가 났어요.";
         const code = job.posted ? "worker-runtime" : "worker-unavailable";
         this.#finish(job, () => reject(new StudioAutoColorHintsWorkerClientError(code, detail)));
       };
       worker.onmessageerror = () => {
-        this.#finish(job, () => reject(protocolError("자동 채색 힌트 Worker 응답을 복제하지 못했습니다.")));
+        this.#finish(job, () => reject(protocolError("자동 채색 힌트 Worker 응답을 복제하지 못했어요.")));
       };
       options.signal?.addEventListener("abort", job.onAbort, { once: true });
       job.timer = setTimeout(() => {
         const error = new StudioAutoColorHintsWorkerClientError(
           "worker-timeout",
-          `자동 채색 힌트 Worker가 ${timeoutMs}ms 안에 응답하지 않았습니다.`,
+          `자동 채색 힌트 Worker가 ${timeoutMs}ms 안에 응답하지 않았어요.`,
         );
         error.name = "TimeoutError";
         this.#finish(job, () => reject(error));
@@ -272,13 +272,13 @@ export class StudioAutoColorHintsWorkerClient {
   }
 
   cancel(): void {
-    this.#cancelActive(createAbortError("자동 채색 힌트 계산을 취소했습니다."));
+    this.#cancelActive(createAbortError("자동 채색 힌트 계산을 취소했어요."));
   }
 
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
-    this.#cancelActive(createAbortError("자동 채색 힌트 Worker client를 종료했습니다."));
+    this.#cancelActive(createAbortError("자동 채색 힌트 Worker client를 종료했어요."));
   }
 
   #handleMessage(
@@ -290,7 +290,7 @@ export class StudioAutoColorHintsWorkerClient {
 
     if (isMessageType(response, "studio-auto-color-hints/ready")) {
       if (!isStudioAutoColorHintsWorkerReadyMessage(response) || job.posted) {
-        this.#finish(job, () => job.reject(protocolError("자동 채색 힌트 Worker ready 응답이 올바르지 않습니다.")));
+        this.#finish(job, () => job.reject(protocolError("자동 채색 힌트 Worker ready 응답이 올바르지 않아요.")));
         return;
       }
       try {
@@ -302,7 +302,7 @@ export class StudioAutoColorHintsWorkerClient {
           job.reject(
             new StudioAutoColorHintsWorkerClientError(
               "worker-post-failed",
-              `자동 채색 힌트 Worker에 요청을 전달하지 못했습니다.${detail}`,
+              `자동 채색 힌트 Worker에 요청을 전달하지 못했어요.${detail}`,
             ),
           ),
         );
@@ -318,11 +318,11 @@ export class StudioAutoColorHintsWorkerClient {
       return;
     }
     if (!job.posted) {
-      this.#finish(job, () => job.reject(protocolError("Worker가 ready 전에 결과를 반환했습니다.")));
+      this.#finish(job, () => job.reject(protocolError("Worker가 ready 전에 결과를 보냈어요.")));
       return;
     }
     if (!correlation) {
-      this.#finish(job, () => job.reject(protocolError("Worker 응답에 요청·세대 식별자가 없습니다.")));
+      this.#finish(job, () => job.reject(protocolError("Worker 응답에 요청 식별자나 세대 식별자가 없어요.")));
       return;
     }
 
@@ -332,13 +332,13 @@ export class StudioAutoColorHintsWorkerClient {
     }
     if (isStudioAutoColorHintsWorkerSuccessMessage(response)) {
       if (!isStudioAutoColorHintsWorkerPlan(response.plan, job.expected)) {
-        this.#finish(job, () => job.reject(protocolError("Worker가 일치하지 않는 batch plan을 반환했습니다.")));
+        this.#finish(job, () => job.reject(protocolError("Worker가 요청과 맞지 않는 batch plan을 보냈어요.")));
         return;
       }
       this.#finish(job, () => job.resolve(response.plan));
       return;
     }
-    this.#finish(job, () => job.reject(protocolError("자동 채색 힌트 Worker 응답 프로토콜이 올바르지 않습니다.")));
+    this.#finish(job, () => job.reject(protocolError("자동 채색 힌트 Worker 응답 프로토콜이 올바르지 않아요.")));
   }
 
   #cancelActive(error: Error): void {

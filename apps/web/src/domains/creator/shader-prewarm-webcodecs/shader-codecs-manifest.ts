@@ -3,17 +3,17 @@ import { buildShaderWebCodecsPlan, WGSL_PIPELINE_IDS, WEBCODECS_CODEC_IDS,
 import { assertPlanMatches } from "./shader-codecs-input-contract";
 
 function canonicalPlan(plan: ShaderWebCodecsCombinedPlan): ShaderWebCodecsCombinedPlan {
-  if (!plan?.prewarm?.config || !plan.webCodecsExport?.codecResolution || !Array.isArray(plan.prewarm.tasks) || plan.prewarm.tasks.length !== 12 || !Array.isArray(plan.webCodecsExport.codecResolution.fallbackSteps) || plan.webCodecsExport.codecResolution.fallbackSteps.length > 3) throw new Error("지원 범위를 벗어난 계획 구조입니다.");
+  if (!plan?.prewarm?.config || !plan.webCodecsExport?.codecResolution || !Array.isArray(plan.prewarm.tasks) || plan.prewarm.tasks.length !== 12 || !Array.isArray(plan.webCodecsExport.codecResolution.fallbackSteps) || plan.webCodecsExport.codecResolution.fallbackSteps.length > 3) throw new Error("지원 범위를 벗어난 계획 구조예요.");
   const tasks: readonly ShaderPrewarmTask[] = plan.prewarm.tasks;
   const steps: readonly CodecFallbackStep[] = plan.webCodecsExport.codecResolution.fallbackSteps;
   const ids = new Set<string>();
   for (const task of tasks) {
-    if (!task.pipeline || !WGSL_PIPELINE_IDS.includes(task.pipeline.id) || ids.has(task.pipeline.id) || typeof task.cacheHit !== "boolean") throw new Error("계획 task ID·cache 가정이 잘못됐습니다.");
+    if (!task.pipeline || !WGSL_PIPELINE_IDS.includes(task.pipeline.id) || ids.has(task.pipeline.id) || typeof task.cacheHit !== "boolean") throw new Error("계획 task ID·cache 가정이 잘못됐어요.");
     ids.add(task.pipeline.id);
   }
   const hardwareSupport: Partial<Record<WebCodecsCodecId, boolean>> = {};
   for (const step of steps) {
-    if (!WEBCODECS_CODEC_IDS.includes(step.codecId) || hardwareSupport[step.codecId] !== undefined || typeof step.hardwareSupported !== "boolean") throw new Error("폴백 지원 가정·ID가 잘못됐습니다.");
+    if (!WEBCODECS_CODEC_IDS.includes(step.codecId) || hardwareSupport[step.codecId] !== undefined || typeof step.hardwareSupported !== "boolean") throw new Error("폴백 지원 가정·ID가 잘못됐어요.");
     hardwareSupport[step.codecId] = step.hardwareSupported;
   }
   const local = plan.webCodecsExport;

@@ -6,7 +6,7 @@ function actor(userId: string | undefined, action: string): string {
   // The global sessionAuth middleware removes untrusted x-user-id and verifies the cookie/token.
   if (!userId) throw new UnauthorizedException("로그인이 필요해요.");
   const key = `${action}:${userId}`, now = Date.now(), recent = (buckets.get(key) ?? []).filter((time) => now - time < 600000);
-  if (recent.length >= 30) throw new HttpException("요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.", 429);
+  if (recent.length >= 30) throw new HttpException("요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.", 429);
   recent.push(now); buckets.delete(key); buckets.set(key, recent);
   if (buckets.size > 10000) buckets.delete(buckets.keys().next().value!);
   return userId;

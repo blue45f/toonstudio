@@ -102,7 +102,7 @@ export function parseStudioToolOperationMemory(
   } catch (cause) {
     throw new StudioToolOperationMemoryPersistenceError(
       "corrupt",
-      "도구 작업 메모리 SQLite 행이 유효한 JSON이 아닙니다.",
+      "도구 작업 메모리 SQLite 행이 유효한 JSON이 아니에요.",
       { cause },
     );
   }
@@ -114,7 +114,7 @@ export function parseStudioToolOperationMemory(
   ) {
     throw new StudioToolOperationMemoryPersistenceError(
       "corrupt",
-      "도구 작업 메모리 SQLite 행의 스키마 또는 버전이 올바르지 않습니다.",
+      "도구 작업 메모리 SQLite 행의 스키마 또는 버전이 올바르지 않아요.",
     );
   }
   const paint = normalizePersistenceSnapshot(record.paint, "paint");
@@ -299,7 +299,7 @@ export function createStudioToolOperationMemoryController(
             if (parsed.repaired) {
               parseError = new StudioToolOperationMemoryPersistenceError(
                 "corrupt",
-                "도구 작업 메모리 SQLite 행의 일부 슬롯을 독립 기본값으로 복구했습니다.",
+                "도구 작업 메모리 SQLite 행의 일부 슬롯을 독립 기본값으로 복구했어요.",
               );
             }
           } catch (error) {

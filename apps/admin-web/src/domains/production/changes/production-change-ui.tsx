@@ -19,16 +19,16 @@ export function readDataPath(data: RequestData, path: string): unknown { return 
 /** 폼이 정의한 기존 속성만 바꾸며 외부 입력으로 프로토타입이나 새 경로를 추가하지 않는다. */
 export function writeDataPath(data: RequestData, path: string, value: unknown): RequestData {
   const keys = path.split(".");
-  if (keys.some(key => ["__proto__", "constructor", "prototype"].includes(key))) throw new Error("허용하지 않는 입력 경로입니다.");
+  if (keys.some(key => ["__proto__", "constructor", "prototype"].includes(key))) throw new Error("허용하지 않는 입력 경로예요.");
   const next = structuredClone(data);
   let current: object = next;
   for (const key of keys.slice(0, -1)) {
     const entry: unknown = Reflect.get(current, key);
-    if (!entry || typeof entry !== "object") throw new Error("입력 경로를 찾지 못했습니다.");
+    if (!entry || typeof entry !== "object") throw new Error("입력 경로를 찾지 못했어요.");
     current = entry;
   }
   const key = keys.at(-1);
-  if (!key || !Object.prototype.hasOwnProperty.call(current, key)) throw new Error("등록된 입력 항목이 아닙니다.");
+  if (!key || !Object.prototype.hasOwnProperty.call(current, key)) throw new Error("등록된 입력 항목이 아니에요.");
   Reflect.set(current, key, value);
   return next;
 }
@@ -58,7 +58,7 @@ export function ChangeCapture({ label, path, data, onEdit, onUpload, disabled, o
     try { const url = await onUpload(file); if (url) onEdit(path, url); }
     finally { setUploading(false); onBusy(false); }
   }
-  return <section className="pc-capture"><header><h4><ChangeIcon name="image" />{label}</h4><label className={`pc-button pc-button--small${disabled ? " pc-disabled" : ""}`}><ChangeIcon name="upload" size={15} />{uploading ? "업로드 중" : "캡처 올리기"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={disabled || uploading} onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label></header>{value && safeCaptureUrl(value) ? <a className="pc-capture-image" href={value} target="_blank" rel="noopener noreferrer">{failed ? <span>이미지 미리보기를 불러오지 못했습니다. 원본 확인</span> : <img src={value} alt={`${label} 사용자 등록 캡처`} onError={() => setFailed(true)} />}<span>원본 보기 <ChangeIcon name="external" size={14} /></span></a> : <div className="pc-capture-empty"><ChangeIcon name="image" size={26} /><span>캡처 미등록</span><small>PNG · JPEG · WebP, 최대 5MiB</small></div>}<ChangeField label={`${label} 캡처 URL`} path={path} data={data} onEdit={onEdit} disabled={disabled} placeholder="이미지 URL 또는 업로드된 캡처" /><p className="pc-help">실제 확인 시각과 대상 Revision도 함께 기록하세요.</p></section>;
+  return <section className="pc-capture"><header><h4><ChangeIcon name="image" />{label}</h4><label className={`pc-button pc-button--small${disabled ? " pc-disabled" : ""}`}><ChangeIcon name="upload" size={15} />{uploading ? "업로드 중" : "캡처 올리기"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={disabled || uploading} onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label></header>{value && safeCaptureUrl(value) ? <a className="pc-capture-image" href={value} target="_blank" rel="noopener noreferrer">{failed ? <span>이미지 미리보기를 불러오지 못했어요. 원본을 확인하세요.</span> : <img src={value} alt={`${label} 사용자 등록 캡처`} onError={() => setFailed(true)} />}<span>원본 보기 <ChangeIcon name="external" size={14} /></span></a> : <div className="pc-capture-empty"><ChangeIcon name="image" size={26} /><span>캡처 미등록</span><small>PNG · JPEG · WebP, 최대 5MiB</small></div>}<ChangeField label={`${label} 캡처 URL`} path={path} data={data} onEdit={onEdit} disabled={disabled} placeholder="이미지 URL 또는 업로드된 캡처" /><p className="pc-help">실제 확인 시각과 대상 Revision도 함께 기록하세요.</p></section>;
 }
 export function ChangeDialog({ title, description, onClose, children, className = "", active = true }: { title: string; description?: string; onClose: () => void; children: ReactNode; className?: string; active?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -82,5 +82,5 @@ export function saveDownload(filename: string, data: string, mime = "application
 }
 export function changeCsv(records: RequestRecord[]): string {
   const cell = (value: unknown) => { let text = String(value ?? ""); if (/^[\s]*[=+@-]/u.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
-  return "\ufeff" + [["요청", "제목", "상태", "프로젝트", "에피소드", "에셋", "담당자", "기준 Revision", "결과 Revision", "최신 증빙 KST", "다음 조치"], ...records.map(record => [record.code, record.data.title, STATUS_LABEL[record.status], record.data.project, record.data.episode, record.data.assets, record.data.owner, record.data.baseRevision, record.data.application.resultRevision, dateLabel(freshness(record).latestAt), record.data.nextAction])].map(row => row.map(cell).join(",")).join("\r\n");
+  return "\ufeff" + [["요청", "제목", "상태", "프로젝트", "에피소드", "소재", "담당자", "기준 Revision", "결과 Revision", "최신 증빙 KST", "다음 조치"], ...records.map(record => [record.code, record.data.title, STATUS_LABEL[record.status], record.data.project, record.data.episode, record.data.assets, record.data.owner, record.data.baseRevision, record.data.application.resultRevision, dateLabel(freshness(record).latestAt), record.data.nextAction])].map(row => row.map(cell).join(",")).join("\r\n");
 }

@@ -28,13 +28,13 @@ describe("제출 점검 JSON 백업 복원 경계", () => {
     board.sources.push(...board.sources.slice(0, 30).map((source, index) => ({ ...source, id: `extra-${index}` })));
     const payload = { board, history: [], exportedAt: at };
     expect(new TextEncoder().encode(JSON.stringify(payload)).byteLength).toBeLessThan(FINAL_SUBMISSION_IMPORT_MAX_BYTES);
-    expect(importFinalSubmissionBoard(payload, 0)).toEqual({ ok: false, errors: ["점검 기록은 2MB 이하여야 합니다."] });
+    expect(importFinalSubmissionBoard(payload, 0)).toEqual({ ok: false, errors: ["점검 기록은 2MB 이하여야 해요."] });
     expect(importFinalSubmissionBoard(board, 0).ok).toBe(false);
   });
 
   it("백업 자체의 8MiB 제한과 안전한 JSON 검사도 유지한다", () => {
     const board = createEmptyFinalSubmissionBoard();
-    expect(importFinalSubmissionBoard({ board, history: ["x".repeat(FINAL_SUBMISSION_IMPORT_MAX_BYTES)] }, 0)).toEqual({ ok: false, errors: ["점검 기록은 8MB 이하여야 합니다."] });
+    expect(importFinalSubmissionBoard({ board, history: ["x".repeat(FINAL_SUBMISSION_IMPORT_MAX_BYTES)] }, 0)).toEqual({ ok: false, errors: ["점검 기록은 8MB 이하여야 해요."] });
     const getter = vi.fn(() => board);
     const accessor = Object.defineProperty({}, "board", { enumerable: true, get: getter });
     expect(importFinalSubmissionBoard(accessor, 0).ok).toBe(false);

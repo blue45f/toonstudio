@@ -152,7 +152,7 @@ function positiveBoundedLimit(
 ): number {
   const resolved = value ?? fallback;
   if (!Number.isSafeInteger(resolved) || resolved <= 0 || resolved > fallback) {
-    archiveError("attachment-limit", `${label}가 portable archive 안전 범위를 벗어났습니다.`);
+    archiveError("attachment-limit", `${label}가 portable archive 안전 범위를 벗어났어요.`);
   }
   return resolved;
 }
@@ -183,7 +183,7 @@ function resolveArchiveLimits(
 function nonNegativeSafeInteger(value: number | undefined, label: string): number {
   const resolved = value ?? 0;
   if (!Number.isSafeInteger(resolved) || resolved < 0) {
-    archiveError("attachment-limit", `${label}가 올바르지 않습니다.`);
+    archiveError("attachment-limit", `${label}가 올바르지 않아요.`);
   }
   return resolved;
 }
@@ -191,7 +191,7 @@ function nonNegativeSafeInteger(value: number | undefined, label: string): numbe
 function checkedAdd(left: number, right: number, label: string): number {
   const total = left + right;
   if (!Number.isSafeInteger(total)) {
-    archiveError("attachment-limit", `${label} 합계를 안전하게 계산할 수 없습니다.`);
+    archiveError("attachment-limit", `${label} 합계를 안전하게 계산할 수 없어요.`);
   }
   return total;
 }
@@ -201,12 +201,12 @@ function rasterDataUrlByteSize(value: string): number | null {
   if (!match) return null;
   const base64 = match[1]!;
   if (!isStandardBase64(base64)) {
-    archiveError("invalid-project", "portable archive raster data URL의 Base64 receipt가 올바르지 않습니다.");
+    archiveError("invalid-project", "portable archive raster data URL의 Base64 receipt가 올바르지 않아요.");
   }
   const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
   const byteSize = (base64.length / 4) * 3 - padding;
   if (!Number.isSafeInteger(byteSize) || byteSize <= 0) {
-    archiveError("invalid-project", "portable archive raster data URL의 byte receipt가 올바르지 않습니다.");
+    archiveError("invalid-project", "portable archive raster data URL의 byte receipt가 올바르지 않아요.");
   }
   return byteSize;
 }
@@ -226,7 +226,7 @@ function embeddedRasterAttachmentBudget(
       const byteSize = rasterDataUrlByteSize(value);
       if (byteSize === null) continue;
       if (byteSize > limits.maxAttachmentBytes) {
-        archiveError("attachment-limit", "inline raster가 개별 attachment 안전 한도를 넘었습니다.");
+        archiveError("attachment-limit", "inline raster가 개별 attachment 안전 한도를 넘었어요.");
       }
       bytes = checkedAdd(bytes, byteSize, "inline raster attachment byte 수");
       count = checkedAdd(count, 1, "inline raster attachment 수");
@@ -242,7 +242,7 @@ function embeddedRasterAttachmentBudget(
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
   if (signal?.aborted) {
-    archiveError("aborted", "연결형 3D pass archive 내보내기가 취소되었습니다.", signal.reason);
+    archiveError("aborted", "연결형 3D pass archive 내보내기가 취소됐어요.", signal.reason);
   }
 }
 
@@ -266,11 +266,11 @@ async function assertCurrent(
     }));
   } catch (cause) {
     throwIfAborted(input.signal);
-    archiveError("stale", "연결형 3D pass archive 범위의 최신 상태를 확인하지 못했습니다.", cause);
+    archiveError("stale", "연결형 3D pass archive 범위의 최신 상태를 확인하지 못했어요.", cause);
   }
   throwIfAborted(input.signal);
   if (!current) {
-    archiveError("stale", "프로젝트 세대가 바뀌어 오래된 연결형 3D pass archive를 폐기했습니다.");
+    archiveError("stale", "프로젝트 세대가 바뀌어 오래된 연결형 3D pass archive를 폐기했어요.");
   }
 }
 
@@ -278,7 +278,7 @@ function assertReferenceReceiptsAgree(
   references: readonly StudioLinked3dPassProjectArchiveReference[],
 ): void {
   const first = references[0];
-  if (!first) archiveError("invalid-project", "연결형 3D pass attachment 참조가 비어 있습니다.");
+  if (!first) archiveError("invalid-project", "연결형 3D pass attachment 참조가 비어 있어요.");
   if (references.some((reference) => (
     reference.byteSize !== first.byteSize
     || reference.width !== first.width
@@ -287,7 +287,7 @@ function assertReferenceReceiptsAgree(
   ))) {
     archiveError(
       "attachment-mismatch",
-      "같은 연결형 3D pass SHA-256을 가리키는 프로젝트 receipt가 서로 다릅니다.",
+      "같은 연결형 3D pass SHA-256을 가리키는 프로젝트 receipt가 서로 달라요.",
     );
   }
 }
@@ -303,14 +303,14 @@ function assertPngBytes(
   ) {
     archiveError(
       "attachment-mismatch",
-      "연결형 3D line pass PNG가 프로젝트의 크기·signature·SHA-256 receipt와 다릅니다.",
+      "연결형 3D line pass PNG가 프로젝트의 크기·signature·SHA-256 receipt와 달라요.",
     );
   }
   const header = inspectStudioLinked3dPassPng(bytes);
   if (!header || header.width !== reference.width || header.height !== reference.height) {
     archiveError(
       "attachment-mismatch",
-      "연결형 3D line pass PNG의 실제 IHDR 크기가 프로젝트 receipt와 다릅니다.",
+      "연결형 3D line pass PNG의 실제 IHDR 크기가 프로젝트 receipt와 달라요.",
     );
   }
 }
@@ -333,13 +333,13 @@ export function collectStudioLinked3dPassProjectArchiveReferences(
     if (page.linked3dRender === undefined) continue;
     const document = parseStudioLinked3dRenderDocument(page.linked3dRender);
     if (!document) {
-      archiveError("invalid-project", "연결형 3D render receipt가 손상되어 portable archive를 만들 수 없습니다.", undefined, "renderReceiptCorrupt");
+      archiveError("invalid-project", "연결형 3D render receipt가 손상되어 portable archive를 만들 수 없어요.", undefined, "renderReceiptCorrupt");
     }
     for (let linkIndex = 0; linkIndex < document.links.length; linkIndex += 1) {
       const link = document.links[linkIndex]!;
       const artifact = link.passRevision.artifact;
       if (parseStudioLinked3dPassLocator(artifact.locator) !== artifact.contentHash) {
-        archiveError("invalid-project", "연결형 3D line pass locator가 receipt SHA-256과 다릅니다.", undefined, "locatorHashMismatch");
+        archiveError("invalid-project", "연결형 3D line pass locator가 receipt SHA-256과 달라요.", undefined, "locatorHashMismatch");
       }
       const base = `/pagesList/${pageIndex}/linked3dRender/links/${linkIndex}/passRevision/artifact`;
       const mainLineElementId = link.layers.find(({ role }) => role === "main-line")?.elementId;
@@ -351,7 +351,7 @@ export function collectStudioLinked3dPassProjectArchiveReferences(
         || !isRecord(mainLineElement)
         || mainLineElement.src !== artifact.locator
       ) {
-        archiveError("invalid-project", "연결형 3D line pass가 canonical Canvas source와 다릅니다.", undefined, "canvasSourceMismatch");
+        archiveError("invalid-project", "연결형 3D line pass가 canonical Canvas source와 달라요.", undefined, "canvasSourceMismatch");
       }
       references.push(Object.freeze({
         pageId: page.id,
@@ -396,7 +396,7 @@ export function assertStudioLinked3dPassProjectArchiveEvidence(
       && candidate.usage === "raster"
       && candidate.mode === "sha256-prefixed") === true;
     if (!attachment) {
-      archiveError("attachment-missing", "portable archive에 연결형 3D line pass PNG가 없습니다.", undefined, "evidencePngMissing");
+      archiveError("attachment-missing", "portable archive에 연결형 3D line pass PNG가 없어요.", undefined, "evidencePngMissing");
     }
     if (
       attachment.byteSize !== reference.byteSize
@@ -404,7 +404,7 @@ export function assertStudioLinked3dPassProjectArchiveEvidence(
       || !attachment.kinds.includes("raster")
       || !hasExactReference
     ) {
-      archiveError("attachment-mismatch", "연결형 3D line pass attachment receipt가 프로젝트와 다릅니다.", undefined, "evidenceReceiptMismatch");
+      archiveError("attachment-mismatch", "연결형 3D line pass attachment receipt가 프로젝트와 달라요.", undefined, "evidenceReceiptMismatch");
     }
     coveredLocatorPointers.add(reference.locatorPointer);
     coveredLocatorPointers.add(reference.canvasSourcePointer);
@@ -429,12 +429,12 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
 }): Promise<readonly StudioProjectArchiveAttachmentInput[]> {
   throwIfAborted(input.signal);
   if (input.authority.kind !== "opfs") {
-    archiveError("opfs-unavailable", "연결형 3D line pass를 내보내려면 durable OPFS CAS가 필요합니다.");
+    archiveError("opfs-unavailable", "연결형 3D line pass를 내보내려면 durable OPFS CAS가 필요해요.");
   }
   if (typeof input.authority.stat !== "function") {
     archiveError(
       "opfs-unavailable",
-      "연결형 3D line pass를 내보내려면 receipt를 사전 검증할 수 있는 OPFS CAS가 필요합니다.",
+      "연결형 3D line pass를 내보내려면 receipt를 사전 검증할 수 있는 OPFS CAS가 필요해요.",
     );
   }
   const limits = resolveArchiveLimits(input.limits, hasStudioBg3dSixPassProjectBundles(input.project));
@@ -464,7 +464,7 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
     "portable archive attachment 수",
   );
   if (totalAttachmentCount > limits.maxAttachments) {
-    archiveError("attachment-limit", "프로젝트 attachment 수가 portable archive 안전 한도를 넘었습니다.");
+    archiveError("attachment-limit", "프로젝트 attachment 수가 portable archive 안전 한도를 넘었어요.");
   }
   let admittedAttachmentBytes = checkedAdd(
     consumedAttachmentBytes,
@@ -472,13 +472,13 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
     "이미 준비된 portable archive attachment byte 수",
   );
   if (admittedAttachmentBytes > limits.maxTotalAttachmentBytes) {
-    archiveError("attachment-limit", "이미 준비된 프로젝트 attachment 합계가 안전 한도를 넘었습니다.");
+    archiveError("attachment-limit", "이미 준비된 프로젝트 attachment 합계가 안전 한도를 넘었어요.");
   }
   for (const [, references] of sortedGroups) {
     assertReferenceReceiptsAgree(references);
     const byteSize = references[0]!.byteSize;
     if (byteSize <= 0 || byteSize > limits.maxAttachmentBytes) {
-      archiveError("attachment-limit", "연결형 3D pass PNG가 개별 attachment 한도를 넘었습니다.");
+      archiveError("attachment-limit", "연결형 3D pass PNG가 개별 attachment 한도를 넘었어요.");
     }
     admittedAttachmentBytes = checkedAdd(
       admittedAttachmentBytes,
@@ -486,7 +486,7 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
       "portable archive attachment byte 수",
     );
     if (admittedAttachmentBytes > limits.maxTotalAttachmentBytes) {
-      archiveError("attachment-limit", "프로젝트 attachment 입력 합계가 안전 한도를 넘었습니다.");
+      archiveError("attachment-limit", "프로젝트 attachment 입력 합계가 안전 한도를 넘었어요.");
     }
   }
 
@@ -499,16 +499,16 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
       entry = await input.authority.stat(contentHash);
     } catch (cause) {
       throwIfAborted(input.signal);
-      archiveError("opfs-unavailable", "OPFS CAS의 연결형 3D pass receipt를 읽지 못했습니다.", cause);
+      archiveError("opfs-unavailable", "OPFS CAS의 연결형 3D pass receipt를 읽지 못했어요.", cause);
     }
     await assertCurrent(input, "after-stat", contentHash);
-    if (!entry) archiveError("attachment-missing", "OPFS CAS에서 연결형 3D line pass PNG를 찾지 못했습니다.");
+    if (!entry) archiveError("attachment-missing", "OPFS CAS에서 연결형 3D line pass PNG를 찾지 못했어요.");
     if (
       entry.hash !== contentHash
       || entry.bytes !== references[0]!.byteSize
       || entry.mime !== "image/png"
     ) {
-      archiveError("attachment-mismatch", "OPFS CAS receipt가 프로젝트의 연결형 3D pass receipt와 다릅니다.");
+      archiveError("attachment-mismatch", "OPFS CAS receipt가 프로젝트의 연결형 3D pass receipt와 달라요.");
     }
   }
 
@@ -520,10 +520,10 @@ async function prepareLegacyStudioLinked3dPassProjectArchiveExport(input: {
       bytes = await input.authority.get(contentHash, { verify: true });
     } catch (cause) {
       throwIfAborted(input.signal);
-      archiveError("opfs-unavailable", "OPFS CAS의 연결형 3D line pass PNG를 읽지 못했습니다.", cause);
+      archiveError("opfs-unavailable", "OPFS CAS의 연결형 3D line pass PNG를 읽지 못했어요.", cause);
     }
     await assertCurrent(input, "after-get", contentHash);
-    if (!bytes) archiveError("attachment-missing", "OPFS CAS에서 연결형 3D line pass PNG를 찾지 못했습니다.");
+    if (!bytes) archiveError("attachment-missing", "OPFS CAS에서 연결형 3D line pass PNG를 찾지 못했어요.");
     for (const reference of references) assertPngBytes(bytes, reference);
     attachments.push(Object.freeze({
       kind: "raster" as const,
@@ -572,7 +572,7 @@ async function restoreLegacyStudioLinked3dPassProjectArchiveImport<T>(input: {
   readonly apply: (project: StudioProjectFile) => T | false | Promise<T | false>;
 }): Promise<T> {
   if (input.authority.kind !== "opfs") {
-    archiveError("opfs-unavailable", "연결형 3D line pass를 복원하려면 durable OPFS CAS가 필요합니다.");
+    archiveError("opfs-unavailable", "연결형 3D line pass를 복원하려면 durable OPFS CAS가 필요해요.");
   }
   const references = collectStudioLinked3dPassProjectArchiveReferences(input.archive.project);
   assertStudioLinked3dPassProjectArchiveEvidence(
@@ -587,7 +587,7 @@ async function restoreLegacyStudioLinked3dPassProjectArchiveImport<T>(input: {
   }
   for (const [contentHash, hashReferences] of referencesByHash) {
     const attachment = input.archive.attachments.get(rawHash(contentHash));
-    if (!attachment) archiveError("attachment-missing", "archive line pass attachment를 찾지 못했습니다.");
+    if (!attachment) archiveError("attachment-missing", "archive line pass attachment를 찾지 못했어요.");
     const bytes = new Uint8Array(await attachment.blob.arrayBuffer());
     for (const reference of hashReferences) assertPngBytes(bytes, reference);
     const put = await input.authority.put(bytes, { mime: "image/png" });
@@ -599,7 +599,7 @@ async function restoreLegacyStudioLinked3dPassProjectArchiveImport<T>(input: {
       || !verified
       || hashBytes(verified) !== contentHash
     ) {
-      archiveError("attachment-mismatch", "archive line pass를 OPFS CAS에 정확히 복원하지 못했습니다.");
+      archiveError("attachment-mismatch", "archive line pass를 OPFS CAS에 정확히 복원하지 못했어요.");
     }
   }
 
@@ -627,7 +627,7 @@ async function restoreLegacyStudioLinked3dPassProjectArchiveImport<T>(input: {
         ])].toSorted());
       }
       const result = await input.apply(input.archive.project);
-      if (result === false) archiveError("commit-rejected", "Studio가 복원된 3D pass 문서 적용을 거절했습니다.");
+      if (result === false) archiveError("commit-rejected", "Studio가 복원된 3D pass 문서 적용을 거절했어요.");
       return result;
     } catch (cause) {
       const rollbackFailures: unknown[] = [];
@@ -643,7 +643,7 @@ async function restoreLegacyStudioLinked3dPassProjectArchiveImport<T>(input: {
       if (rollbackFailures.length > 0) {
         throw new AggregateError(
           [cause, ...rollbackFailures],
-          "연결형 3D pass 문서 적용 실패 뒤 owner 참조 일부를 되돌리지 못했습니다.",
+          "연결형 3D pass 문서 적용 실패 뒤 owner 참조 일부를 되돌리지 못했어요.",
           { cause },
         );
       }

@@ -702,7 +702,7 @@ export function StudioWorkspaceInterchangeDialog({
               </span>
             </span>
             <p id={descriptionId} className="mt-1 text-[0.6875rem] leading-relaxed text-fg-3">
-              패널·팔레트·명령 배치만 이동합니다. 작품, 프로젝트, 계정, AI 설정은 포함하지 않습니다.
+              패널, 팔레트, 명령 배치만 옮겨요. 작품, 프로젝트, 계정, AI 설정은 넣지 않아요.
             </p>
           </span>
           <button
@@ -791,7 +791,7 @@ export function StudioWorkspaceInterchangeDialog({
                     내보낼 작업공간
                   </h3>
                   <p className="mt-1 text-[0.6875rem] text-fg-3">
-                    현재 배치와 저장본을 합쳐 최대 24개까지 선택할 수 있습니다.
+                    현재 배치와 저장본을 합쳐 최대 24개까지 고를 수 있어요.
                   </p>
                 </div>
                 <span className="rounded-full bg-raised px-2 py-1 text-[0.6875rem] font-bold text-fg-2">
@@ -865,7 +865,7 @@ export function StudioWorkspaceInterchangeDialog({
                   pressed
                   disabled
                   label={SCOPE_LABELS.panels.label}
-                  detail="모든 파일에 필수로 포함됩니다."
+                  detail="모든 파일에 꼭 들어가요."
                   onPressedChange={() => undefined}
                 />
                 <ToggleCard
@@ -886,7 +886,7 @@ export function StudioWorkspaceInterchangeDialog({
             <aside className="flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-[0.6875rem] leading-relaxed text-good">
               <ShieldCheck size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
               <span>
-                프로젝트 문서·그림·에셋·댓글·계정·토큰 필드는 차단되며 JSON은 64KB로 제한됩니다.
+                프로젝트 문서, 그림, 소재, 댓글, 계정, 토큰 필드는 막혀 있고 JSON은 64KB까지만 돼요.
               </span>
             </aside>
 
@@ -996,7 +996,7 @@ export function StudioWorkspaceInterchangeDialog({
               <aside className="flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-[0.6875rem] leading-relaxed text-warn">
                 <AlertTriangle size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
                 <span>
-                  별도 빠른 액세스 세트는 전역 저장 영역이라 건너뜁니다. 방사형 빠른 실행과 상단 커맨드 바는 계획대로 적용됩니다.
+                  따로 저장한 빠른 액세스 세트는 전역 저장 영역에 있어서 건너뛰어요. 방사형 빠른 실행과 상단 커맨드 바는 계획대로 적용돼요.
                 </span>
               </aside>
             ) : null}
@@ -1010,7 +1010,7 @@ export function StudioWorkspaceInterchangeDialog({
                         가져올 작업공간
                       </h3>
                       <p className="mt-1 text-[0.6875rem] text-fg-3">
-                        파일 안의 항목을 개별 선택할 수 있습니다.
+                        파일 안의 항목을 하나씩 고를 수 있어요.
                       </p>
                     </div>
                     <span className="rounded-full bg-raised px-2 py-1 text-[0.6875rem] font-bold text-fg-2">
@@ -1044,7 +1044,7 @@ export function StudioWorkspaceInterchangeDialog({
                     <ActionCard
                       selected={importAction === "add"}
                       label="안전하게 추가"
-                      detail="충돌을 자동 구분하고 현재 화면은 유지합니다."
+                      detail="충돌을 자동으로 구분하고 현재 화면은 그대로 둬요."
                       onSelect={() => {
                         setImportAction("add");
                         setDiscardConfirmed(false);
@@ -1054,7 +1054,7 @@ export function StudioWorkspaceInterchangeDialog({
                     <ActionCard
                       selected={importAction === "add-and-apply"}
                       label="추가 후 바로 적용"
-                      detail="선택한 작업공간을 추가하고 화면 배치도 전환합니다."
+                      detail="고른 작업공간을 추가하고 화면 배치도 바꿔요."
                       onSelect={() => {
                         setImportAction("add-and-apply");
                         setDiscardConfirmed(false);
@@ -1064,7 +1064,7 @@ export function StudioWorkspaceInterchangeDialog({
                     <ActionCard
                       selected={importAction === "replace-same-name"}
                       label="같은 이름 교체"
-                      detail="동일 이름의 저장본만 교체하고 없는 항목은 추가합니다."
+                      detail="이름이 같은 저장본만 바꾸고 없는 항목은 추가해요."
                       onSelect={() => {
                         setImportAction("replace-same-name");
                         setDiscardConfirmed(false);
@@ -1125,7 +1125,7 @@ export function StudioWorkspaceInterchangeDialog({
                     ))}
                   </div>
                   <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
-                    파일에 없는 범위는 현재 배치를 유지합니다. 기기별 오버라이드는 교체 대상에는 유지하고 새 항목에는 복사하지 않습니다.
+                    파일에 없는 범위는 현재 배치를 그대로 둬요. 기기별 오버라이드는 바꿀 대상에는 남기고, 새 항목에는 복사하지 않아요.
                   </p>
                 </section>
 
@@ -1136,7 +1136,7 @@ export function StudioWorkspaceInterchangeDialog({
                         적용 전 계획
                       </h3>
                       <p className="mt-1 text-[0.6875rem] text-fg-3">
-                        실제 저장 전에 충돌과 이름·ID 재매핑을 계산합니다.
+                        실제로 저장하기 전에 충돌과 이름, ID 재매핑을 계산해요.
                       </p>
                     </div>
                     {plan ? (
@@ -1179,7 +1179,7 @@ export function StudioWorkspaceInterchangeDialog({
                     </div>
                   ) : (
                     <p className="mt-3 rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-3">
-                      작업공간과 범위를 하나 이상 선택하면 계획을 계산합니다.
+                      작업공간과 범위를 하나 이상 고르면 계획을 계산해요.
                     </p>
                   )}
                 </section>
@@ -1188,7 +1188,7 @@ export function StudioWorkspaceInterchangeDialog({
                   <ToggleCard
                     pressed={discardConfirmed}
                     label="현재 저장 전 배치 변경을 버리고 바로 적용"
-                    detail="가져오기만 선택하면 현재 변경을 유지할 수 있습니다."
+                    detail="가져오기만 고르면 현재 변경을 그대로 둘 수 있어요."
                     onPressedChange={setDiscardConfirmed}
                   />
                 ) : null}
@@ -1219,7 +1219,7 @@ export function StudioWorkspaceInterchangeDialog({
                     파일을 선택해 먼저 안전 검사를 실행하세요.
                   </span>
                   <span className="mt-1 block text-[0.6875rem] leading-relaxed text-fg-3">
-                    형식·버전·용량·중복·민감 필드를 검증한 뒤에만 적용 계획을 표시합니다.
+                    형식, 버전, 용량, 중복, 민감 필드를 검증한 뒤에만 적용 계획을 보여 줘요.
                   </span>
                 </span>
               </div>

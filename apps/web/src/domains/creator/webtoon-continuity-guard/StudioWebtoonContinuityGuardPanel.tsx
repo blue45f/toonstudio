@@ -231,7 +231,7 @@ export function StudioWebtoonContinuityGuardPanel({
     setStatusNotice(
       isEn
         ? `Rescanned ${fresh.totalCuts} cuts: ${fresh.issues.length} continuity issues found (${fresh.exemptedColorTransitions.length} night/flashback transitions exempted).`
-        : `전 ${fresh.totalCuts}컷 재스캔 완료: 연속성 오류 ${fresh.issues.length}건 적발 (야간·회상 색감 예외 ${fresh.exemptedColorTransitions.length}건).`,
+        : `전체 ${fresh.totalCuts}컷을 다시 검사해 연속성 오류 ${fresh.issues.length}건을 찾았어요(야간·회상 색감 예외 ${fresh.exemptedColorTransitions.length}건).`,
     );
     onEpisodeChange?.(episode, fresh);
   }, [config, episode, isEn, onEpisodeChange]);
@@ -245,7 +245,7 @@ export function StudioWebtoonContinuityGuardPanel({
       setStatusNotice(
         isEn
           ? `Fixed: ${result.descriptionEn} · ${result.report.issues.length} issues remaining.`
-          : `교정 완료: ${result.descriptionKo} · 잔여 오류 ${result.report.issues.length}건.`,
+          : `교정했어요(${result.descriptionKo}). 남은 오류는 ${result.report.issues.length}건이에요.`,
       );
       onEpisodeChange?.(result.episode, result.report);
     },
@@ -260,7 +260,7 @@ export function StudioWebtoonContinuityGuardPanel({
     setStatusNotice(
       isEn
         ? `Applied ${batch.appliedPatches.length} automatic fixes across ${batch.report.totalCuts} cuts · ${batch.remainingIssueCount} issues remaining.`
-        : `전 ${batch.report.totalCuts}컷 일괄 자동 교정 ${batch.appliedPatches.length}건 완료 · 잔여 오류 ${batch.remainingIssueCount}건.`,
+        : `전체 ${batch.report.totalCuts}컷에서 ${batch.appliedPatches.length}건을 한꺼번에 자동 교정했어요. 남은 오류는 ${batch.remainingIssueCount}건이에요.`,
     );
     onEpisodeChange?.(batch.episode, batch.report);
   }, [config, episode, isEn, onEpisodeChange]);
@@ -275,7 +275,7 @@ export function StudioWebtoonContinuityGuardPanel({
     setStatusNotice(
       isEn
         ? `Reset timeline to initial state (${freshReport.issues.length} issues detected).`
-        : `타임라인을 초기 스냅샷으로 복원했습니다(적발 오류 ${freshReport.issues.length}건).`,
+        : `타임라인을 처음 상태로 되돌렸어요(찾은 오류 ${freshReport.issues.length}건).`,
     );
     onEpisodeChange?.(freshEpisode, freshReport);
   }, [config, initialEpisode, isEn, onEpisodeChange]);
@@ -319,7 +319,7 @@ export function StudioWebtoonContinuityGuardPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              `${report.episodeTitleKo} · 소품 증발/출현 · 좌우 반전 · OKLCH ΔE00 색감 · 주광원 방위각 자동 감사`,
+              `${report.episodeTitleKo}: 소품 증발과 출현, 좌우 반전, OKLCH ΔE00 색감, 주광원 방위각을 자동으로 검사해요`,
               `${report.episodeTitleEn} · Auto-audit for props, L↔R flips, OKLCH ΔE00 color drift, and key light azimuth`,
             )}
           </p>
@@ -620,11 +620,11 @@ export function StudioWebtoonContinuityGuardPanel({
             <p className="text-xs font-semibold text-good">
               {report.issues.length === 0
                 ? pick(
-                    `전 ${report.totalCuts}컷 연속성 검사 통과 · 적발된 오류가 없습니다.`,
+                    `전체 ${report.totalCuts}컷이 연속성 검사를 통과했어요. 찾은 오류가 없어요.`,
                     `All ${report.totalCuts} cuts passed continuity checks · 0 issues detected.`,
                   )
                 : pick(
-                    "선택한 조건에서 적발된 연속성 오류가 없습니다.",
+                    "선택한 조건에 맞는 연속성 오류가 없어요.",
                     "No continuity issues match the current filter.",
                   )}
             </p>

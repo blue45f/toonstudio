@@ -600,7 +600,7 @@ export class StudioBg3dSceneMeasurementsValidationError extends Error {
   readonly code = "invalid-scene-measurements";
 
   constructor() {
-    super("측정 가이드가 손상되었거나 저장 한도를 넘어 장면을 변경하지 않았습니다.");
+    super("측정 가이드가 손상되었거나 저장 한도를 넘어 장면을 변경하지 않았어요.");
     this.name = "StudioBg3dSceneMeasurementsValidationError";
   }
 }
@@ -651,7 +651,7 @@ export function normalizeStudioBg3dSceneOptionalFields(
         cuts: [value.pinnedVersionedCut],
       }, parseLegacyBg3d ?? (() => null)).cuts[0];
     } catch {
-      if (rootMode === "lenient") throw new Error("고정 컷 원본이 손상되어 장면을 변경하지 않았습니다.");
+      if (rootMode === "lenient") throw new Error("고정 컷 원본이 손상되어 장면을 변경하지 않았어요.");
       return null;
     }
   }

@@ -102,7 +102,7 @@ export function createStudioImageFilterModuleWorker(): StudioImageFilterWorkerLi
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("이미지 필터 계산을 취소했습니다.", "AbortError");
+    return new DOMException("이미지 필터 계산을 취소했어요.", "AbortError");
   }
   const error = new StudioImageFilterWorkerError("aborted");
   error.name = "AbortError";

@@ -150,7 +150,7 @@ export function StudioCameraLensBlockingPanel({
     setSelectedPresetId(next.id);
     setCuts(next.cuts);
     setSelectedCutId(next.cuts[0]?.id ?? "");
-    setNoticeText(`"${next.nameKo}" 블로킹 씬을 불러왔습니다.`);
+    setNoticeText(`"${next.nameKo}" 블로킹 씬을 불러왔어요.`);
   };
 
   const handleAutoFixAxis = (): void => {
@@ -160,13 +160,13 @@ export function StudioCameraLensBlockingPanel({
       primaryAxisActorIds: activePreset.primaryAxisActorIds,
     });
     setCuts(fixed);
-    setNoticeText("180° 액션 축 이탈 컷을 기준 반평면으로 대칭 교정했습니다.");
+    setNoticeText("180° 액션 축 이탈 컷을 기준 반평면으로 대칭 교정했어요.");
   };
 
   const handleReset = (): void => {
     setCuts(activePreset.cuts);
     setSelectedCutId(activePreset.cuts[0]?.id ?? "");
-    setNoticeText("현재 프리셋의 초기 카메라 배치로 복원했습니다.");
+    setNoticeText("현재 프리셋의 초기 카메라 배치로 복원했어요.");
   };
 
   const updateSelectedCut = (updater: (cut: CameraCutSpec) => CameraCutSpec): void => {
@@ -178,25 +178,25 @@ export function StudioCameraLensBlockingPanel({
     if (!selectedCut) return;
     const mirrored = mirrorCameraAcrossAxis(report.lineOfAction, selectedCut.cameraPosition);
     updateSelectedCut((cut) => ({ ...cut, cameraPosition: mirrored }));
-    setNoticeText(`컷 ${selectedCut.cutNumber} 카메라를 180° 라인 반대편으로 이동했습니다.`);
+    setNoticeText(`컷 ${selectedCut.cutNumber} 카메라를 180° 라인 반대편으로 이동했어요.`);
   };
 
   const handleCopyRigJson = async (): Promise<void> => {
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(serializedRig);
-        setNoticeText("Three.js PerspectiveCamera 리그 JSON을 클립보드에 복사했습니다.");
+        setNoticeText("Three.js PerspectiveCamera 리그 JSON을 클립보드에 복사했어요.");
         return;
       }
     } catch {
       // 클립보드 권한이 없는 환경에서는 안내 메시지만 표시한다.
     }
-    setNoticeText("Three.js 리그 JSON이 준비되었습니다. 저장 버튼으로 내려받을 수 있습니다.");
+    setNoticeText("Three.js 리그 JSON이 준비됐어요. 저장 버튼으로 내려받을 수 있어요.");
   };
 
   const handleDownloadRigJson = (): void => {
     downloadJsonFile(`threejs-camera-rig-${activePreset.id}.json`, serializedRig);
-    setNoticeText(`threejs-camera-rig-${activePreset.id}.json 파일을 저장했습니다.`);
+    setNoticeText(`threejs-camera-rig-${activePreset.id}.json 파일을 저장했어요.`);
   };
 
   const actorA =
@@ -228,7 +228,7 @@ export function StudioCameraLensBlockingPanel({
           </h2>
           <p className="max-w-2xl text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             24~135mm 풀프레임 프라임 렌즈별 샷 사이즈(ECU~WS), 180° 액션 라인 교차 위반,
-            시선 일치 오차, 더치 앵글 긴장도를 실시간 계산하고 원클릭 교정 및 Three.js 리그를 출력합니다.
+            시선 일치 오차, 더치 앵글 긴장도를 실시간 계산하고 원클릭 교정 및 Three.js 리그를 출력해요.
           </p>
         </div>
 
@@ -240,7 +240,7 @@ export function StudioCameraLensBlockingPanel({
             className={BTN_PRIMARY}
           >
             <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>180° 축 위반 원클릭 교정</span>
+            <span>180° 축 위반 바로 교정</span>
           </button>
           <button
             type="button"
@@ -503,7 +503,7 @@ export function StudioCameraLensBlockingPanel({
             {report.violations.length === 0 ? (
               <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-good [word-break:keep-all]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>모든 컷이 180° 액션 축과 시선 일치 기준을 안정적으로 유지하고 있습니다.</span>
+                <span>모든 컷이 180° 액션 축과 시선 일치 기준을 안정적으로 유지하고 있어요.</span>
               </p>
             ) : (
               <ul className="mt-2 space-y-2">

@@ -169,19 +169,19 @@ export const COLOR_BALANCE_PRESETS: ColorBalancePreset[] = [
   {
     id: "warm",
     label: "따뜻하게",
-    tip: "그림자와 하이라이트에 붉은 기운을 더해 포근한 색감으로 데웁니다.",
+    tip: "그림자와 하이라이트에 붉은 기운을 더해 포근한 색감으로 데워요.",
     balance: normalizeColorBalance({ shadows: [15, 0, -5], highlights: [20, 8, -10] }),
   },
   {
     id: "cool",
     label: "차갑게",
-    tip: "그림자와 하이라이트에 푸른 기운을 더해 서늘한 색감으로 식힙니다.",
+    tip: "그림자와 하이라이트에 푸른 기운을 더해 서늘한 색감으로 식혀요.",
     balance: normalizeColorBalance({ shadows: [-10, 0, 18], highlights: [-12, -4, 22] }),
   },
   {
     id: "vintage",
     label: "빈티지",
-    tip: "그림자는 청록, 하이라이트는 주황으로 빛바랜 필름 색감을 냅니다.",
+    tip: "그림자는 청록, 하이라이트는 주황으로 빛바랜 필름 색감을 내요.",
     balance: normalizeColorBalance({ shadows: [-12, 6, 14], highlights: [18, 10, -16] }),
   },
   {
@@ -199,7 +199,7 @@ export const COLOR_BALANCE_PRESETS: ColorBalancePreset[] = [
   {
     id: "daybreak",
     label: "새벽",
-    tip: "전체에 옅은 푸른빛을 더해 동트기 전 새벽 공기를 표현합니다.",
+    tip: "전체에 옅은 푸른빛을 더해 동트기 전 새벽 공기를 표현해요.",
     balance: normalizeColorBalance({ shadows: [-6, 0, 12], midtones: [-4, 0, 10], highlights: [-4, 2, 12] }),
   },
   {

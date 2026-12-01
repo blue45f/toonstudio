@@ -231,7 +231,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("고정 획·스프링·테마 토큰·도구 전환 규칙의 계산 예제예요. 실제 원고·앱 설정·단축키·기기·저장에는 연결하지 않았어요.", "Calculation examples use fixed strokes, springs, theme tokens and tool transitions. No manuscript, app settings, shortcuts, device or storage is connected.")}
+            {pick("정해 둔 획, 스프링, 테마 토큰, 도구 전환 규칙으로 계산하는 예제예요. 실제 원고, 앱 설정, 단축키, 기기, 저장과는 연결하지 않았어요.", "Calculation examples use fixed strokes, springs, theme tokens and tool transitions. No manuscript, app settings, shortcuts, device or storage is connected.")}
           </p>
           <p data-testid="handcrafted-scope-notice" className="text-xs text-fg-3">{pick("음향·촉각은 패턴 수치만 표시해요. 동선 비율은 예제 도구 인덱스 거리의 추정치이며 시간·기기 성능 실측이 아니에요. AA는 생성 토큰 쌍의 명암비 계산 범위예요. 예제 상태는 패널을 닫으면 사라져요.", "Audio and haptics are numeric patterns. Travel estimates use example tool indices, not measured time or device performance. AA refers to generated token-pair contrast calculations. Example state ends when the panel closes.")}</p>
         </div>
@@ -506,7 +506,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
               </div>
               {liveProposal.topTransitions.length === 0 ? (
                 <p className="rounded-md border border-line bg-raised p-2.5 text-xs text-fg-2">
-                  {pick("위 툴바 버튼을 눌러 도구를 오가거나 작업 루틴을 실행하면 1차 전이 행렬이 인메모리에 누적됩니다.", "Tap tools above or replay a workflow routine to populate the in-memory transition matrix.")}
+                  {pick("위 툴바 버튼을 눌러 도구를 오가거나 작업 루틴을 실행하면 1차 전이 행렬이 인메모리에 누적돼요.", "Tap tools above or replay a workflow routine to populate the in-memory transition matrix.")}
                 </p>
               ) : (
                 <ul data-testid="markov-top-pairs" className="space-y-1.5 text-xs">

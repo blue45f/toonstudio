@@ -163,7 +163,7 @@ export function StudioColorHarmoniesPanel({
         )}
       </div>
       <p className="text-[0.62rem] leading-relaxed text-fg-3">
-        {lockedBase === null ? "현재 색에 맞춰 배색합니다. 기준을 고정하면 같은 배색의 색들을 이어서 고를 수 있어요." : "색을 골라도 기준색과 배색을 유지합니다."}
+        {lockedBase === null ? "현재 색에 맞춰 배색해요. 기준을 고정하면 같은 배색의 색들을 이어서 고를 수 있어요." : "색을 골라도 기준색과 배색은 그대로예요."}
       </p>
       {/* Gamut mask & luminosity lock — selection-time filters over the schemes */}
       <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card/40 p-1.5">
@@ -207,8 +207,8 @@ export function StudioColorHarmoniesPanel({
         </div>
         {(activeGamutMask !== null || luminosityLocked) && (
           <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
-            {activeGamutMask !== null && `색역 «${activeGamutMask.label}» 안의 색만 고를 수 있어요. 배색 후보가 색역 밖이면 가장 가까운 색역 안 색으로 맞춰 적용합니다. `}
-            {luminosityLocked && "명도 잠금이 켜지면 색을 바꿔도 지금 명도가 유지됩니다. 색역과 함께 켜면 명도를 지킨 채 색역 안으로 맞춥니다."}
+            {activeGamutMask !== null && `색역 «${activeGamutMask.label}» 안의 색만 고를 수 있어요. 배색 후보가 색역 밖이면 색역 안에서 가장 가까운 색으로 맞춰 적용해요. `}
+            {luminosityLocked && "명도 잠금을 켜면 색을 바꿔도 지금 명도가 유지돼요. 색역과 함께 켜면 명도를 지킨 채 색역 안으로 맞춰요."}
           </p>
         )}
         {activeGamutMask !== null && !currentInGamut && (
@@ -406,7 +406,7 @@ export function StudioColorHarmoniesPanel({
             {mixerSavedBadge ? "단계색을 팔레트에 저장했어요!" : "믹서 단계색을 내 팔레트로 저장"}
           </button>
         )}
-        <span role="status" aria-label="믹서 팔레트 저장 상태" aria-live="polite" className="sr-only">{mixerSavedBadge ? "믹서 단계색을 내 팔레트에 저장했습니다." : ""}</span>
+        <span role="status" aria-label="믹서 팔레트 저장 상태" aria-live="polite" className="sr-only">{mixerSavedBadge ? "믹서 단계색을 내 팔레트에 저장했어요." : ""}</span>
       </div>
 
       {/* Save as Palette action */}
@@ -421,7 +421,7 @@ export function StudioColorHarmoniesPanel({
           {savedBadge ? "내 팔레트에 저장했어요!" : "이 조화 배색을 내 팔레트로 저장"}
         </button>
       )}
-      <span role="status" aria-label="팔레트 저장 상태" aria-live="polite" className="sr-only">{savedBadge ? "내 팔레트에 저장했습니다." : ""}</span>
+      <span role="status" aria-label="팔레트 저장 상태" aria-live="polite" className="sr-only">{savedBadge ? "내 팔레트에 저장했어요." : ""}</span>
     </div>
   );
 }

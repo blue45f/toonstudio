@@ -266,13 +266,13 @@ export function assignVoiceActorsWithoutSceneCollision(
 
   let feasibilityReasonKo: string;
   if (script.characterIds.length === 0) {
-    feasibilityReasonKo = "대사가 포함된 화자가 없어 캐스팅 충돌이 없습니다.";
+    feasibilityReasonKo = "대사가 포함된 화자가 없어 캐스팅 충돌이 없어요.";
   } else if (castFeasible) {
-    feasibilityReasonKo = `전체 ${script.characterIds.length}명 화자를 ${actors.length}명 성우 풀에 동일 씬 중복 없이 배정했습니다.`;
+    feasibilityReasonKo = `전체 ${script.characterIds.length}명 화자를 ${actors.length}명 성우 풀에 동일 씬 중복 없이 배정했어요.`;
   } else if (hasFixedConflict) {
-    feasibilityReasonKo = `고정 주연 배정 제약 충돌 ${fixedLeadConflictIssues.length}건이 감지되어 배치를 차단했습니다.`;
+    feasibilityReasonKo = `고정 주연 배정 제약 충돌 ${fixedLeadConflictIssues.length}건이 감지되어 배치를 차단했어요.`;
   } else {
-    feasibilityReasonKo = `성우 인원이 부족해 동일 씬 중복 없이 배정할 수 없습니다(최소 ${shortageActorCount}명 추가 필요).`;
+    feasibilityReasonKo = `성우 인원이 부족해 동일 씬 중복 없이 배정할 수 없어요(최소 ${shortageActorCount}명 추가 필요).`;
   }
 
   const assignments: CharacterCastAssignment[] = [];
@@ -429,7 +429,7 @@ export function assignVoiceActorsWithoutSceneCollision(
   }
 
   const costEstimateDisclaimerKo =
-    "스튜디오 소요 시간과 녹음 비용은 리테이크 배수·성대 휴식 기준을 적용한 추정치이며, 실제 계약 단가와 부스 대관 조건에 따라 달라질 수 있습니다.";
+    "스튜디오 소요 시간과 녹음 비용은 리테이크 배수·성대 휴식 기준을 적용한 추정치이며, 실제 계약 단가와 부스 대관 조건에 따라 달라질 수 있어요.";
 
   const scriptManifestSha256Hex = computeVoiceManifestSha256Hex({
     version: "wave128-voice-cast-manifest-v1",

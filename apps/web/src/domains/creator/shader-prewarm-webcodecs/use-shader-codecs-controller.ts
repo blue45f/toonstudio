@@ -32,25 +32,25 @@ export function useShaderCodecsController(props: StudioShaderPrewarmWebCodecsPan
     setStatusMessage(pick(`CPU 계획 예제: ${ko}`, `CPU planning example: ${en}`));
   }
   function handleSelectPreset(id: ExportPresetId): void {
-    const next = getExportPreset(id); commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, presetId: next.id } }, `${next.labelKo} 프리셋 가정을 선택했습니다.`, `Selected ${next.labelEn} preset assumption.`);
+    const next = getExportPreset(id); commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, presetId: next.id } }, `${next.labelKo} 프리셋 가정을 선택했어요.`, `Selected ${next.labelEn} preset assumption.`);
   }
   function handleSelectCodec(id: WebCodecsCodecId): void {
-    const next = getCodecProfile(id); commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, codecId: next.id } }, `${next.labelKo} 후보를 선택했습니다(지원 미검증).`, `Selected ${next.labelEn} candidate (support unverified).`);
+    const next = getCodecProfile(id); commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, codecId: next.id } }, `${next.labelKo} 후보를 선택했어요(지원 미검증).`, `Selected ${next.labelEn} candidate (support unverified).`);
   }
   function handleParallelSlots(value: number): void {
-    commit({ ...currentInput, prewarm: { ...currentInput.prewarm, parallelWaveSlots: value } }, "컴파일 슬롯 수 가정을 변경했습니다.", "Changed assumed compile lanes.");
+    commit({ ...currentInput, prewarm: { ...currentInput.prewarm, parallelWaveSlots: value } }, "컴파일 슬롯 수 가정을 변경했어요.", "Changed assumed compile lanes.");
   }
   function handleToggleCacheHit(): void {
-    commit({ ...currentInput, prewarm: { ...currentInput.prewarm, cacheHitEnabled: !config.cacheHitEnabled } }, "캐시 적중 가정을 변경했습니다(캐시 저장 없음).", "Changed assumed cache hits (no persisted cache).");
+    commit({ ...currentInput, prewarm: { ...currentInput.prewarm, cacheHitEnabled: !config.cacheHitEnabled } }, "캐시 적중 가정을 변경했어요(캐시 저장 없음).", "Changed assumed cache hits (no persisted cache).");
   }
   function handleOpfsChange(value: number): void {
-    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, opfsFreeMb: value } }, `OPFS 여유 가정 ${value} MB로 계산합니다.`, `Assuming ${value} MB of free OPFS capacity.`);
+    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, opfsFreeMb: value } }, `OPFS 여유 가정 ${value} MB로 계산해요.`, `Assuming ${value} MB of free OPFS capacity.`);
   }
   function handleDurationChange(value: number): void {
-    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, durationSec: value } }, `길이 가정 ${value}초로 계산합니다.`, `Assuming ${value}s duration.`);
+    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, durationSec: value } }, `길이 가정 ${value}초로 계산해요.`, `Assuming ${value}s duration.`);
   }
   function handleToggleHwFallback(target: "av1" | "hevc"): void {
-    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, hardwareSupport: { av1: target === "av1" ? !av1HwSupported : av1HwSupported, hevc: target === "hevc" ? !hevcHwSupported : hevcHwSupported, h264: true } } }, `${target.toUpperCase()} 하드웨어 지원 가정을 변경했습니다.`, `Changed ${target.toUpperCase()} hardware-support assumption.`);
+    commit({ ...currentInput, exportConfig: { ...currentInput.exportConfig, hardwareSupport: { av1: target === "av1" ? !av1HwSupported : av1HwSupported, hevc: target === "hevc" ? !hevcHwSupported : hevcHwSupported, h264: true } } }, `${target.toUpperCase()} 하드웨어 지원 가정을 변경했어요.`, `Changed ${target.toUpperCase()} hardware-support assumption.`);
   }
   function handleCopyJson(): void {
     if (pending()) return;
@@ -59,9 +59,9 @@ export function useShaderCodecsController(props: StudioShaderPrewarmWebCodecsPan
   function handleExportJson(): void {
     if (pending()) return;
     setShowJsonPreview(true); exportDelivery.notify({ json: manifestJson, plan });
-    setStatusMessage(pick("JSON 예제를 준비했습니다. 외부 알림은 저장·인코딩 완료가 아닙니다.", "JSON example prepared. Notification does not confirm storage or encoding."));
+    setStatusMessage(pick("JSON 예제를 준비했어요. 외부 알림은 저장·인코딩 완료가 아니에요.", "JSON example prepared. Notification does not confirm storage or encoding."));
   }
-  function handleReset(): void { commit(defaults(props), "계획 가정을 초기값으로 복원했습니다.", "Restored initial planning assumptions."); }
+  function handleReset(): void { commit(defaults(props), "계획 가정을 초기값으로 복원했어요.", "Restored initial planning assumptions."); }
   return { plan, manifestJson, presetId: local.preset.id, codecId: local.codecResolution.requestedCodecId,
     parallelWaveSlots: config.parallelWaveSlots, cacheHitEnabled: config.cacheHitEnabled, opfsFreeMb: local.opfsSafetyGate.opfsFreeMb,
     durationSec: local.durationSec, av1HwSupported, hevcHwSupported, showJsonPreview, setShowJsonPreview, statusMessage,

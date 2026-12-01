@@ -85,7 +85,7 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
         <UsersRound className="mt-0.5 size-4 text-accent" aria-hidden="true" />
         <div>
           <h3 className="text-sm font-black text-fg">독자 관리 · 집계 세그먼트</h3>
-          <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">개별 독자 식별정보 없이 실험 전체의 단계별 수만 보여줍니다.</p>
+          <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">개별 독자 식별정보 없이 실험 전체의 단계별 수만 보여줘요.</p>
         </div>
       </div>
       <div className="mt-4 space-y-2.5">
@@ -114,8 +114,8 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
         <div>
           <h2 className="text-lg font-black text-fg">프로젝트 지표 요약</h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            현재 프로젝트의 실험 {summary.experimentCount.toLocaleString("ko-KR")}개를 합산한 조회·구독 지표입니다.
-            {summary.experimentCount === 0 ? " 실험을 만들면 합계가 쌓입니다." : null}
+            현재 프로젝트의 실험 {summary.experimentCount.toLocaleString("ko-KR")}개를 합산한 조회·구독 지표예요.
+            {summary.experimentCount === 0 ? " 실험을 만들면 합계가 쌓여요." : null}
           </p>
         </div>
         <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.65rem] font-bold text-fg-3">
@@ -241,7 +241,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[0.65rem] leading-5 text-fg-3">현재는 수동·연동 테스트용 집계입니다. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않습니다.</p>
+              <p className="mt-3 text-[0.65rem] leading-5 text-fg-3">현재는 수동·연동 테스트용 집계예요. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않아요.</p>
             </section>
           );
         })}
@@ -294,8 +294,8 @@ export function CreatorGrowthLabPage() {
                 <p className="eyebrow text-accent">CREATOR GROWTH LAB</p>
                 <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-                  썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않습니다.
-                  실험 문서는 현재 브라우저 작업 공간에 저장됩니다. 현재 프로젝트: <strong className="font-semibold text-fg">{projectId}</strong>
+                  썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
+                  실험 문서는 현재 브라우저 작업 공간에 저장돼요. 현재 프로젝트: <strong className="font-semibold text-fg">{projectId}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-xs text-fg-2">
@@ -325,7 +325,7 @@ export function CreatorGrowthLabPage() {
         <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-5 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)] xl:self-start">
           <div className="flex items-center gap-2">
             <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
-            <div><h2 className="font-black text-fg">새 실험</h2><p className="text-[0.68rem] text-fg-3">두 변형의 같은 지표를 비교합니다.</p></div>
+            <div><h2 className="font-black text-fg">새 실험</h2><p className="text-[0.68rem] text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
           </div>
           <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">가설<textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={500} placeholder="캐릭터 얼굴을 크게 보여주면 상세 열기율이 높아질 것이다." className="mt-1.5 min-h-24 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm leading-6 text-fg" /></label>
@@ -336,7 +336,7 @@ export function CreatorGrowthLabPage() {
           <label className="mt-3 block text-xs font-bold text-fg-2">주요 지표<select value={primaryMetric} onChange={(event) => setPrimaryMetric(event.target.value as GrowthExperiment["primaryMetric"])} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">{Object.entries(METRIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" min="20" max="1000000" value={minimumSample} onChange={(event) => setMinimumSample(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <button type="submit" className={buttonClass({ className: "mt-5 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
-          <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-[0.67rem] leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않습니다. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토합니다.</div>
+          <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-[0.67rem] leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
         </form>
 
         <div className="space-y-5">

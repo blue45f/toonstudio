@@ -796,7 +796,7 @@ export class DrizzleCreatorCollaborationUnitOfWork implements CreatorCollaborati
   }
 
   async extractStudioLinked3dPassRequirements(workId: string, envelope: CreatorWorkLinked3dJsonEnvelope, features: readonly string[]) {
-    if (!("rollback" in this.executor)) throw new Error("6패스 입장 검증에는 같은 transaction이 필요합니다.");
+    if (!("rollback" in this.executor)) throw new Error("6패스 입장 검증에는 같은 transaction이 필요해요.");
     return extractStudioBg3dLinkedPassRequirementsInTransaction(this.executor, workId, envelope, features);
   }
 

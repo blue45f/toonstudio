@@ -244,17 +244,17 @@ export function auditStudioAccessibility(
       throw new Error("Accessibility text nodes require valid ids and sizes.");
     }
     if (text.essential && !text.text.trim()) {
-      findings.push(finding("empty-essential-text", "error", [text.id], "필수 텍스트가 비어 있습니다.", "Essential text is empty."));
+      findings.push(finding("empty-essential-text", "error", [text.id], "필수 텍스트가 비어 있어요.", "Essential text is empty."));
     }
     if (text.sizePx < policy.minimumTextPx) {
-      findings.push(finding("text-size", "warning", [text.id], "글자가 권장 크기보다 작습니다.", "Text is smaller than the recommended size."));
+      findings.push(finding("text-size", "warning", [text.id], "글자가 권장 크기보다 작아요.", "Text is smaller than the recommended size."));
     }
     const contrast = studioColorContrast(text.foreground, text.background);
     const required = text.sizePx >= policy.largeTextPx
       ? policy.minimumLargeTextContrast
       : policy.minimumContrast;
     if (contrast < required) {
-      findings.push(finding("text-contrast", "error", [text.id], "글자와 배경의 대비가 부족합니다.", "Text contrast is insufficient."));
+      findings.push(finding("text-contrast", "error", [text.id], "글자와 배경의 대비가 부족해요.", "Text contrast is insufficient."));
     }
   }
   if (policy.requireAltText) {
@@ -262,12 +262,12 @@ export function auditStudioAccessibility(
       .filter((image) => !image.decorative && !image.altText.trim())
       .map((image) => image.id);
     if (missing.length > 0) {
-      findings.push(finding("alt-text", "warning", missing, "핵심 이미지에 대체 텍스트가 없습니다.", "Essential images are missing alternative text."));
+      findings.push(finding("alt-text", "warning", missing, "핵심 이미지에 대체 텍스트가 없어요.", "Essential images are missing alternative text."));
     }
   }
   for (const control of snapshot.interactiveNodes) {
     if (!control.id.trim() || !control.label.trim()) {
-      findings.push(finding("control-label", "error", [control.id], "조작 요소에 이름이 없습니다.", "An interactive control has no accessible label."));
+      findings.push(finding("control-label", "error", [control.id], "조작 요소에 이름이 없어요.", "An interactive control has no accessible label."));
     }
     if (
       !Number.isFinite(control.widthPx)
@@ -275,32 +275,32 @@ export function auditStudioAccessibility(
       || control.widthPx < policy.minimumTouchTargetPx
       || control.heightPx < policy.minimumTouchTargetPx
     ) {
-      findings.push(finding("touch-target", "warning", [control.id], "터치 영역이 너무 작습니다.", "The touch target is too small."));
+      findings.push(finding("touch-target", "warning", [control.id], "터치 영역이 너무 작아요.", "The touch target is too small."));
     }
     if (!control.keyboardReachable) {
-      findings.push(finding("keyboard", "error", [control.id], "키보드로 조작할 수 없습니다.", "The control is not keyboard reachable."));
+      findings.push(finding("keyboard", "error", [control.id], "키보드로 조작할 수 없어요.", "The control is not keyboard reachable."));
     }
   }
   if (policy.requireCaptions) {
     for (const audio of snapshot.audioNodes) {
       if (!audio.hasSpeechOrMeaningfulSound) continue;
       if (!audio.captionsComplete) {
-        findings.push(finding("captions", "error", [audio.id], "음성·효과음 자막이 필요합니다.", "Captions are required for meaningful audio."));
+        findings.push(finding("captions", "error", [audio.id], "음성과 효과음에 자막이 필요해요.", "Captions are required for meaningful audio."));
       }
       if (!audio.transcriptComplete) {
-        findings.push(finding("transcript", "warning", [audio.id], "전체 대본 또는 설명이 필요합니다.", "A complete transcript or description is required."));
+        findings.push(finding("transcript", "warning", [audio.id], "전체 대본이나 설명이 필요해요.", "A complete transcript or description is required."));
       }
     }
   }
   if (policy.requireReadingOrder) {
     const duplicateIds = duplicates(snapshot.readingOrderIds);
     if (duplicateIds.length > 0) {
-      findings.push(finding("reading-order-duplicate", "error", duplicateIds, "읽기 순서에 같은 항목이 반복됩니다.", "Reading order contains duplicate items."));
+      findings.push(finding("reading-order-duplicate", "error", duplicateIds, "읽기 순서에 같은 항목이 반복돼요.", "Reading order contains duplicate items."));
     }
     const order = new Set(snapshot.readingOrderIds);
     const missing = snapshot.requiredReadingOrderIds.filter((id) => !order.has(id));
     if (missing.length > 0) {
-      findings.push(finding("reading-order-missing", "error", missing, "읽기 순서에 빠진 항목이 있습니다.", "Reading order is missing required items."));
+      findings.push(finding("reading-order-missing", "error", missing, "읽기 순서에 빠진 항목이 있어요.", "Reading order is missing required items."));
     }
   }
 

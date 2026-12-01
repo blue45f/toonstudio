@@ -179,13 +179,13 @@ export function assessOklchPrintGamut(oklch: OklchColorChipValue): PrintGamutAss
   if (s.c >= 0.13 || s.l >= 0.92) {
     return {
       dataSourceKind: "heuristic", iccVerified: false, level: "caution", labelKo: "인쇄 미세 보정 권장", labelEn: "Minor Print Tuning",
-      adviceKo: "채도·명도 임계치의 경계 추정입니다. 실제 인쇄 교정과 ICC 프로파일 확인이 필요합니다.",
+      adviceKo: "채도·명도 임계치의 경계 추정이에요. 실제 인쇄 교정과 ICC 프로파일 확인이 필요해요.",
       adviceEn: "Threshold-based estimate; verify actual print proofs and ICC profiles",
     };
   }
   return {
     dataSourceKind: "heuristic", iccVerified: false, level: "safe", labelKo: "낮은 채도 위험 추정", labelEn: "Lower Chroma Risk Estimate",
-    adviceKo: "OKLCH 임계치 예제입니다. ICC 변환·실제 색역·인쇄 교정은 검증하지 않았습니다.",
+    adviceKo: "OKLCH 임계치 예제예요. ICC 변환·실제 색역·인쇄 교정은 검증하지 않았어요.",
     adviceEn: "An OKLCH threshold example, without ICC conversion, measured gamut, or print-proof validation",
   };
 }
@@ -342,7 +342,7 @@ export function buildCastHeightEntries(
   presets: readonly CharacterSheetBible[] = CHARACTER_SHEET_PRESETS,
 ): readonly CastHeightEntry[] {
   assertBibleStructure(activeSheet);
-  if (presets.length > 64) throw new RangeError("비교 프리셋은 최대 64개입니다.");
+  if (presets.length > 64) throw new RangeError("비교 프리셋은 최대 64개예요.");
   const seen = new Set<string>();
   const toEntry = (s: CharacterSheetBible): CastHeightEntry => ({
     id: s.id, nameKo: s.nameKo, nameEn: s.nameEn, roleKo: s.roleKo, roleEn: s.roleEn,
@@ -350,12 +350,12 @@ export function buildCastHeightEntries(
   });
   const entries = presets.map((preset) => {
     const source = preset.id === activeSheet.id ? activeSheet : preset;
-    if (seen.has(source.id)) throw new TypeError("중복된 캐릭터 ID입니다.");
+    if (seen.has(source.id)) throw new TypeError("중복된 캐릭터 ID예요.");
     seen.add(source.id);
     return toEntry(source);
   });
   if (!seen.has(activeSheet.id)) {
-    if (entries.length >= 64) throw new RangeError("현재 캐릭터를 포함한 비교 목록은 최대 64개입니다.");
+    if (entries.length >= 64) throw new RangeError("현재 캐릭터를 포함한 비교 목록은 최대 64개예요.");
     entries.unshift(toEntry(activeSheet));
   }
   return entries;
@@ -416,15 +416,15 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
     total += 1;
     if (ok) { identityEarned += pts; completed += 1; } else addIssue("identityAndProportion", sev, id, path, ko, en);
   };
-  checkId(hasText(sheet.nameKo, 1) && hasText(sheet.code, 2) && hasText(sheet.roleKo, 2), 5, "missing-identity-meta", "identity.meta", "critical", "캐릭터명·관리코드·역할 정보가 누락되었습니다.", "Character name, code, or role metadata is missing.");
+  checkId(hasText(sheet.nameKo, 1) && hasText(sheet.code, 2) && hasText(sheet.roleKo, 2), 5, "missing-identity-meta", "identity.meta", "critical", "캐릭터명·관리코드·역할 정보가 누락됐어요.", "Character name, code, or role metadata is missing.");
   const validSpec =
     Number.isFinite(sheet.heightCm) && sheet.heightCm >= MIN_HEIGHT_CM && sheet.heightCm <= MAX_HEIGHT_CM &&
     Number.isFinite(sheet.headRatio) && sheet.headRatio >= MIN_HEAD_RATIO && sheet.headRatio <= MAX_HEAD_RATIO &&
     Number.isFinite(sheet.footwearBonusCm) && sheet.footwearBonusCm >= 0 && sheet.footwearBonusCm <= MAX_FOOTWEAR_BONUS_CM;
-  checkId(validSpec, 5, "invalid-height-ratio", "proportion.heightRatio", "critical", "신장(110~230cm) 또는 등신비(5.5~8.5)가 권장 범위를 벗어났습니다.", "Height (110-230cm) or head ratio (5.5-8.5) is out of bounds.");
-  checkId(hasText(sheet.silhouetteSignature, 6), 4, "missing-silhouette-signature", "identity.silhouetteSignature", "warn", "실루엣 식별 특징 노트가 비어 있습니다.", "Silhouette signature note is missing.");
-  checkId(hasText(sheet.asymmetryPoints, 4), 3, "missing-asymmetry-points", "identity.asymmetryPoints", "warn", "좌우 비대칭(흉터·액세서리·가르마) 연속성 메모가 누락되었습니다.", "Asymmetry continuity landmarks are missing.");
-  checkId(hasText(sheet.hairAndBuildNotes, 4), 3, "missing-hair-build", "identity.hairAndBuildNotes", "warn", "헤어·체형 작화 기준 노트가 누락되었습니다.", "Hair and build drawing note is missing.");
+  checkId(validSpec, 5, "invalid-height-ratio", "proportion.heightRatio", "critical", "신장(110~230cm) 또는 등신비(5.5~8.5)가 권장 범위를 벗어났어요.", "Height (110-230cm) or head ratio (5.5-8.5) is out of bounds.");
+  checkId(hasText(sheet.silhouetteSignature, 6), 4, "missing-silhouette-signature", "identity.silhouetteSignature", "warn", "실루엣 식별 특징 노트가 비어 있어요.", "Silhouette signature note is missing.");
+  checkId(hasText(sheet.asymmetryPoints, 4), 3, "missing-asymmetry-points", "identity.asymmetryPoints", "warn", "좌우 비대칭(흉터·액세서리·가르마) 연속성 메모가 누락됐어요.", "Asymmetry continuity landmarks are missing.");
+  checkId(hasText(sheet.hairAndBuildNotes, 4), 3, "missing-hair-build", "identity.hairAndBuildNotes", "warn", "헤어·체형 작화 기준 노트가 누락됐어요.", "Hair and build drawing note is missing.");
 
   // 2) 표정 9궁도 (30점: 9슬롯 × 4부위 = 36 체크포인트)
   let exprFilled = 0;
@@ -436,12 +436,12 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
   for (const slotId of EXPRESSION_SLOT_IDS) {
     const cell = sheet.expressions.find((item) => item.id === slotId);
     if (!cell) {
-      addIssue("expressionGrid", "critical", `missing-expr-slot-${slotId}`, `expressions.${slotId}`, `표정 9궁도의 '${slotId}' 슬롯 자체가 누락되었습니다.`, `Expression 9-grid slot '${slotId}' is missing.`);
+      addIssue("expressionGrid", "critical", `missing-expr-slot-${slotId}`, `expressions.${slotId}`, `표정 9궁도의 '${slotId}' 슬롯 자체가 누락됐어요.`, `Expression 9-grid slot '${slotId}' is missing.`);
       continue;
     }
     for (const f of exprFields) {
       if (hasText(cell[f.key], 2)) { exprFilled += 1; completed += 1; } else {
-        addIssue("expressionGrid", "warn", `missing-expr-${slotId}-${f.key}`, `expressions.${slotId}.${f.key}`, `표정 9궁도 [${cell.labelKo}]의 ${f.ko} 작화 노트가 비어 있습니다.`, `Expression [${cell.labelEn}] is missing ${f.en} notes.`);
+        addIssue("expressionGrid", "warn", `missing-expr-${slotId}-${f.key}`, `expressions.${slotId}.${f.key}`, `표정 9궁도 [${cell.labelKo}]의 ${f.ko} 작화 노트가 비어 있어요.`, `Expression [${cell.labelEn}] is missing ${f.en} notes.`);
       }
     }
   }
@@ -453,17 +453,17 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
     const slot = sheet.outfits.find((item) => item.id === slotId);
     total += 3;
     if (!slot) {
-      addIssue("outfitContinuity", "critical", `missing-outfit-slot-${slotId}`, `outfits.${slotId}`, `의상 연속성 슬롯 '${slotId}'이(가) 누락되었습니다.`, `Outfit continuity slot '${slotId}' is missing.`);
+      addIssue("outfitContinuity", "critical", `missing-outfit-slot-${slotId}`, `outfits.${slotId}`, `의상 연속성 슬롯 '${slotId}'이(가) 누락됐어요.`, `Outfit continuity slot '${slotId}' is missing.`);
       continue;
     }
     if (hasText(slot.silhouetteSummary, 4)) { outfitRaw += 2; completed += 1; } else {
-      addIssue("outfitContinuity", "warn", `missing-outfit-silhouette-${slotId}`, `outfits.${slotId}.silhouetteSummary`, `의상 [${slot.labelKo}]의 실루엣 요약이 비어 있습니다.`, `Outfit [${slot.labelEn}] silhouette summary is missing.`);
+      addIssue("outfitContinuity", "warn", `missing-outfit-silhouette-${slotId}`, `outfits.${slotId}.silhouetteSummary`, `의상 [${slot.labelKo}]의 실루엣 요약이 비어 있어요.`, `Outfit [${slot.labelEn}] silhouette summary is missing.`);
     }
     if (slot.keyAccessories.filter((acc) => hasText(acc, 2)).length >= 1) { outfitRaw += 1.5; completed += 1; } else {
-      addIssue("outfitContinuity", "warn", `missing-outfit-accessories-${slotId}`, `outfits.${slotId}.keyAccessories`, `의상 [${slot.labelKo}]의 필수 연속성 소품이 1개 이상 필요합니다.`, `Outfit [${slot.labelEn}] requires at least one key continuity accessory.`);
+      addIssue("outfitContinuity", "warn", `missing-outfit-accessories-${slotId}`, `outfits.${slotId}.keyAccessories`, `의상 [${slot.labelKo}]의 필수 연속성 소품이 1개 이상 필요해요.`, `Outfit [${slot.labelEn}] requires at least one key continuity accessory.`);
     }
     if (hasText(slot.continuityChecklist, 4)) { outfitRaw += 1.5; completed += 1; } else {
-      addIssue("outfitContinuity", "warn", `missing-outfit-checklist-${slotId}`, `outfits.${slotId}.continuityChecklist`, `의상 [${slot.labelKo}]의 컷 간 연속성 체크 노트가 비어 있습니다.`, `Outfit [${slot.labelEn}] continuity checklist note is missing.`);
+      addIssue("outfitContinuity", "warn", `missing-outfit-checklist-${slotId}`, `outfits.${slotId}.continuityChecklist`, `의상 [${slot.labelKo}]의 컷 간 연속성 체크 노트가 비어 있어요.`, `Outfit [${slot.labelEn}] continuity checklist note is missing.`);
     }
   }
   const outfitEarned = Math.round(outfitRaw);
@@ -474,17 +474,17 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
   const chipCount = sheet.colorChips.length;
   if (chipCount >= 4) { colorEarned += 10; completed += 1; } else {
     colorEarned += Math.round((chipCount / 4) * 10);
-    addIssue("colorAndPrintRules", "critical", "insufficient-color-chips", "colorChips", `공식 OKLCH 컬러 칩이 최소 4개 이상 필요합니다 (현재 ${chipCount}개).`, `At least 4 official OKLCH color chips are required (currently ${chipCount}).`);
+    addIssue("colorAndPrintRules", "critical", "insufficient-color-chips", "colorChips", `공식 OKLCH 컬러 칩이 최소 4개 이상 필요해요 (현재 ${chipCount}개).`, `At least 4 official OKLCH color chips are required (currently ${chipCount}).`);
   }
   const withPrint = sheet.colorChips.filter((c) => hasText(c.printCmykNote, 4)).length;
   if (chipCount > 0 && withPrint === chipCount) { colorEarned += 6; completed += 1; } else {
     colorEarned += chipCount > 0 ? Math.round((withPrint / chipCount) * 6) : 0;
-    addIssue("colorAndPrintRules", "warn", "missing-chip-print-notes", "colorChips.printCmykNote", `인쇄 주의 메모가 비어 있는 컬러 칩이 ${Math.max(1, chipCount - withPrint)}건 있습니다.`, `${Math.max(1, chipCount - withPrint)} color chip(s) are missing print CMYK notes.`);
+    addIssue("colorAndPrintRules", "warn", "missing-chip-print-notes", "colorChips.printCmykNote", `인쇄 주의 메모가 비어 있는 컬러 칩이 ${Math.max(1, chipCount - withPrint)}건 있어요.`, `${Math.max(1, chipCount - withPrint)} color chip(s) are missing print CMYK notes.`);
   }
   const withDoNot = sheet.colorChips.filter((c) => hasText(c.doNotColorRule, 4)).length;
   if (chipCount > 0 && withDoNot === chipCount) { colorEarned += 5; completed += 1; } else {
     colorEarned += chipCount > 0 ? Math.round((withDoNot / chipCount) * 5) : 0;
-    addIssue("colorAndPrintRules", "critical", "missing-chip-do-not-color", "colorChips.doNotColorRule", `"채색 금지 규칙"이 누락된 공식 컬러 칩이 ${Math.max(1, chipCount - withDoNot)}건 있습니다.`, `${Math.max(1, chipCount - withDoNot)} color chip(s) are missing do-not-color rules.`);
+    addIssue("colorAndPrintRules", "critical", "missing-chip-do-not-color", "colorChips.doNotColorRule", `"채색 금지 규칙"이 누락된 공식 컬러 칩이 ${Math.max(1, chipCount - withDoNot)}건 있어요.`, `${Math.max(1, chipCount - withDoNot)} color chip(s) are missing do-not-color rules.`);
   }
   const validProhib = sheet.globalColoringProhibitions.filter((r) => hasText(r, 4));
   if (validProhib.length >= 2) { colorEarned += 4; completed += 1; } else {
@@ -494,7 +494,7 @@ export function auditCharacterSheetCompleteness(sheet: CharacterSheetBible): Cha
 
   if (!validBibleNumerics(sheet)) {
     colorEarned = Math.max(0, colorEarned - 10);
-    addIssue("colorAndPrintRules", "critical", "invalid-sheet-numerics", "numeric-spec", "신장·등신·굽·색상 수치가 유한 범위에 있어야 합니다.", "Height, head ratio, footwear, and color values must be finite and within range.");
+    addIssue("colorAndPrintRules", "critical", "invalid-sheet-numerics", "numeric-spec", "신장·등신·굽·색상 수치가 유한 범위에 있어야 해요.", "Height, head ratio, footwear, and color values must be finite and within range.");
   }
   const totalScore = Math.min(100, Math.max(0, identityEarned + expressionEarned + outfitEarned + colorEarned));
   const grade: CompletenessGrade = totalScore >= 90 && !missingItems.some((item) => item.severity === "critical") ? "production-ready" : totalScore >= 65 ? "review-needed" : "draft-incomplete";
@@ -524,7 +524,7 @@ export function exportCharacterSheetMarkdown(sheet: CharacterSheetBible, options
 
   const lines: string[] = [
     `# ${isEn ? "Character Bible Sheet" : "상업 연재 캐릭터 설정집"} — ${sheet.nameKo} (${sheet.nameEn}) [${sheet.code}]`,
-    isEn ? "Synthetic template and numerical example. No manuscript changes, shared storage, actual artwork generation, or ICC verification." : "합성 설정집·수치 계산 예제입니다. 원고 반영·공유 저장·실제 작화 생성·ICC 검증은 수행하지 않습니다.",
+    isEn ? "Synthetic template and numerical example. No manuscript changes, shared storage, actual artwork generation, or ICC verification." : "합성 설정집과 수치를 계산하는 예제예요. 원고 반영, 공유 저장, 실제 작화 생성, ICC 검증은 하지 않아요.",
     "",
     `- **${isEn ? "Series" : "작품명"}:** ${sheet.seriesTitle}`,
     `- **${isEn ? "Role / Age" : "역할 · 연령"}:** ${isEn ? sheet.roleEn : sheet.roleKo} · ${sheet.ageLabel}`,
@@ -588,7 +588,7 @@ export function exportCharacterSheetMarkdown(sheet: CharacterSheetBible, options
     "", `## 5. ${isEn ? "Completeness Audit Summary" : "설정집 누락 항목 검수"}`,
     `- **${isEn ? "Score" : "완성도 점수"}:** ${audit.totalScore} / 100 (${audit.completedChecklistCount}/${audit.totalChecklistCount})`,
     ...(audit.missingItems.length === 0
-      ? [`- ${isEn ? "No checklist items missing; artwork, distribution, and print validation are separate." : "목록 기준 누락 항목 0건 — 실제 작화·배포·인쇄 검증은 별도입니다."}`]
+      ? [`- ${isEn ? "No checklist items missing; artwork, distribution, and print validation are separate." : "목록 기준 누락 항목 0건 — 실제 작화·배포·인쇄 검증은 별도예요."}`]
       : audit.missingItems.map((i) => `- [${i.severity}] ${isEn ? i.messageEn : i.messageKo}`)),
   );
   return lines.join("\n");

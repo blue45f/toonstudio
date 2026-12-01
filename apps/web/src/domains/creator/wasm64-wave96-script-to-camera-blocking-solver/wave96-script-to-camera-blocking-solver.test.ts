@@ -547,9 +547,9 @@ describe("Wave 96 — Blocking Floorplan SVG & Korean Shot Sheet", () => {
     expect(cleanSheet).toContain("C1");
     expect(cleanSheet).toContain("C6");
     expect(cleanSheet).toContain("명암비");
-    expect(cleanSheet).not.toContain("하는 것을 가능하게 합니다");
-    expect(cleanSheet).not.toContain("직관적인 경험을 제공합니다");
-    expect(cleanSheet).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(cleanSheet).not.toContain("하는 것을 가능하게 해요");
+    expect(cleanSheet).not.toContain("직관적인 경험을 제공해요");
+    expect(cleanSheet).not.toContain("원활한 워크플로우를 보장해요");
 
     const brokenPlan: CameraBlockingPlan = {
       ...plan,

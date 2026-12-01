@@ -192,10 +192,10 @@ function compareLwwDesc(a: CrdtOperation, b: CrdtOperation): { readonly order: n
  * 동시 편집 충돌은 결정론적 LWW 타이브레이커 (lamport, actorId, opId)로 해결한다.
  */
 export function compactCrdtOpLog(ops: readonly CrdtOperation[]): CrdtCompactionResult {
-  if (ops.length > 512) throw new RangeError("예제 큐는 최대 512개 연산을 지원합니다.");
+  if (ops.length > 512) throw new RangeError("예제 큐는 최대 512개 연산을 지원해요.");
   for (const op of ops) {
     if (!Number.isSafeInteger(op.lamport) || op.lamport < 0 || !Number.isSafeInteger(op.payloadBytes) || op.payloadBytes < 0) {
-      throw new RangeError("논리 시각과 페이로드 크기는 비음수 안전 정수여야 합니다.");
+      throw new RangeError("논리 시각과 페이로드 크기는 비음수 안전 정수여야 해요.");
     }
   }
   const byEntity = new Map<string, CrdtOperation[]>();
@@ -459,14 +459,14 @@ export function verifyAndRepairManuscriptChunks(stripe: ManuscriptParityStripe):
   if (!Number.isInteger(stripe.chunkByteSize) || stripe.chunkByteSize < 16 || stripe.chunkByteSize > 65_536 ||
     stripe.chunks.length === 0 || stripe.chunks.length > 32 || stripe.parityData.length !== stripe.chunkByteSize ||
     stripe.chunks.some((chunk) => chunk.data.length !== stripe.chunkByteSize)) {
-    throw new RangeError("예제 스트라이프는 16~65,536바이트 청크 최대 32개와 같은 길이의 패리티가 필요합니다.");
+    throw new RangeError("예제 스트라이프는 16~65,536바이트 청크 최대 32개와 같은 길이의 패리티가 필요해요.");
   }
   const chunkIds = new Set<string>();
   const chunkIndices = new Set<number>();
   for (const chunk of stripe.chunks) {
     if (typeof chunk.chunkId !== "string" || !chunk.chunkId.trim() || chunkIds.has(chunk.chunkId) ||
       !Number.isInteger(chunk.index) || chunk.index < 0 || chunk.index >= stripe.chunks.length || chunkIndices.has(chunk.index)) {
-      throw new RangeError("청크 ID는 비어 있지 않고 고유해야 하며 슬롯은 0부터 청크 수 미만의 고유 정수여야 합니다.");
+      throw new RangeError("청크 ID는 비어 있지 않고 고유해야 하며 슬롯은 0부터 청크 수 미만의 고유 정수여야 해요.");
     }
     chunkIds.add(chunk.chunkId);
     chunkIndices.add(chunk.index);
@@ -507,7 +507,7 @@ export function verifyAndRepairManuscriptChunks(stripe: ManuscriptParityStripe):
   if (corrupted.length === 0 && parityValidBefore) {
     return makeReport(
       "healthy", true, [], [], checks.map((c) => toChunkResult(c, "healthy")), stripe, true,
-      `전체 ${stripe.chunks.length}개 16K 청크와 XOR 패리티 블록의 CRC32·SHA-256 무결성이 100% 정상입니다.`,
+      `전체 ${stripe.chunks.length}개 16K 청크와 XOR 패리티 블록의 CRC32·SHA-256 무결성이 100% 정상이에요.`,
       `All ${stripe.chunks.length} 16K chunks and XOR parity block passed CRC32 & SHA-256 verification.`,
     );
   }
@@ -518,7 +518,7 @@ export function verifyAndRepairManuscriptChunks(stripe: ManuscriptParityStripe):
     return makeReport(
       rebuiltOk ? "parity-rebuilt" : "degraded-unrecoverable", rebuiltOk, [], [],
       checks.map((c) => toChunkResult(c, "healthy")), { ...stripe, parityData: rebuilt }, rebuiltOk,
-      rebuiltOk ? "손상된 XOR 패리티 블록을 정상 청크 XOR 합산으로 무손실 재구축했습니다." : "패리티 블록 재구축 후 기대 해시와 불일치해 복구를 중단했습니다.",
+      rebuiltOk ? "손상된 XOR 패리티 블록을 정상 청크 XOR 합산으로 무손실 재구축했어요." : "패리티 블록 재구축 후 기대 해시와 불일치해 복구를 중단했어요.",
       rebuiltOk ? "Rebuilt corrupted XOR parity block losslessly from healthy data chunks." : "Rebuilt parity block failed expected digest verification.",
     );
   }
@@ -547,7 +547,7 @@ export function verifyAndRepairManuscriptChunks(stripe: ManuscriptParityStripe):
               : toChunkResult(c, "healthy"),
           ),
           nextStripe, true,
-          `${target.chunk.chunkId} 손상(${diffBytes}B)을 XOR 패리티로 무손실 복구하고 CRC32·SHA-256 일치 검증을 마쳤습니다.`,
+          `${target.chunk.chunkId} 손상(${diffBytes}B)을 XOR 패리티로 무손실 복구하고 CRC32·SHA-256 일치 검증을 마쳤어요.`,
           `Losslessly repaired ${target.chunk.chunkId} (${diffBytes}B) via XOR parity and verified CRC32 & SHA-256.`,
         );
       }
@@ -558,8 +558,8 @@ export function verifyAndRepairManuscriptChunks(stripe: ManuscriptParityStripe):
     "degraded-unrecoverable", parityValidBefore, [], corruptedChunkIds,
     checks.map((c) => toChunkResult(c, c.healthy ? "healthy" : "unrecoverable")), stripe, false,
     !parityValidBefore
-      ? `데이터 청크(${corruptedChunkIds.join(", ")})와 패리티 블록이 동시 손상되어 단일 XOR 복구가 불가합니다. 원격 체크포인트 복원이 필요합니다.`
-      : `손상 청크 ${corruptedChunkIds.length}개(${corruptedChunkIds.join(", ")})가 동시 발생해 단일 XOR 패리티 복구 한계를 초과했습니다.`,
+      ? `데이터 청크(${corruptedChunkIds.join(", ")})와 패리티 블록이 동시 손상되어 단일 XOR 복구가 불가해요. 원격 체크포인트 복원이 필요해요.`
+      : `손상 청크 ${corruptedChunkIds.length}개(${corruptedChunkIds.join(", ")})가 동시 발생해 단일 XOR 패리티 복구 한계를 초과했어요.`,
     !parityValidBefore
       ? `Data chunk(s) (${corruptedChunkIds.join(", ")}) and parity block are both corrupted; restore from checkpoint.`
       : `${corruptedChunkIds.length} corrupted chunks (${corruptedChunkIds.join(", ")}) exceed single-XOR parity capacity.`,
@@ -688,7 +688,7 @@ export function stepTabWriterLease(state: TabWriterLeaseState, action: TabWriter
 
   if (action.type === "register-tab") {
     if (cur.tabs.some((t) => t.tabId === action.tabId)) return cur;
-    if (cur.tabs.length >= 32) throw new RangeError("예제 탭은 최대 32개입니다.");
+    if (cur.tabs.length >= 32) throw new RangeError("예제 탭은 최대 32개예요.");
     const joined: TabSessionState = {
       tabId: action.tabId, labelKo: action.labelKo, labelEn: action.labelEn, role: "read-only",
       knownFencingEpoch: cur.fencingEpoch, lastHeartbeatMs: cur.nowMs,

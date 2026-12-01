@@ -65,7 +65,7 @@ export function StudioUnified3dStageShell({
   onUndo,
   onRedo,
   canBakeToCut = true,
-  bakeUnavailableReason = "장면에 객체를 배치한 뒤 2D 컷에 구울 수 있습니다.",
+  bakeUnavailableReason = "장면에 객체를 배치한 뒤 2D 컷에 구울 수 있어요.",
   onBakeToCut,
   onReturnTo2d,
   statusSummaryKo,
@@ -116,7 +116,7 @@ export function StudioUnified3dStageShell({
   const handleBakeClick = () => {
     if (!canBakeToCut) return;
     onBakeToCut?.();
-    setBakedMessage(`${activeSpec.shortLabelKo} 결과를 2D 원고 컷에 반영했습니다.`);
+    setBakedMessage(`${activeSpec.shortLabelKo} 결과를 2D 원고 컷에 반영했어요.`);
   };
 
   return (
@@ -183,7 +183,7 @@ export function StudioUnified3dStageShell({
             type="button"
             data-testid="unified-3d-undo"
             disabled={!canUndo}
-            title={canUndo ? "실행 취소" : "되돌릴 3D 편집 이력이 없습니다."}
+            title={canUndo ? "실행 취소" : "되돌릴 3D 편집 이력이 없어요."}
             onClick={onUndo}
             aria-label="실행 취소"
             className="grid size-11 place-items-center rounded-lg border border-line bg-card text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
@@ -194,7 +194,7 @@ export function StudioUnified3dStageShell({
             type="button"
             data-testid="unified-3d-redo"
             disabled={!canRedo}
-            title={canRedo ? "다시 실행" : "다시 실행할 3D 편집 이력이 없습니다."}
+            title={canRedo ? "다시 실행" : "다시 실행할 3D 편집 이력이 없어요."}
             onClick={onRedo}
             aria-label="다시 실행"
             className="grid size-11 place-items-center rounded-lg border border-line bg-card text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"

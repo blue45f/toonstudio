@@ -246,7 +246,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
       aria-label={pick("독립·프로 웹툰 작가 수익화·굿즈 BEP·세무 정산·주간 번아웃 예측 플래너", "Webtoon Creator Monetization, Goods BEP, KR Settlement & Weekly Burnout Planner")}
       className={`space-y-4 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-5 ${className ?? ""}`}
     >
-      <p data-testid="monetization-example-scope" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">{pick("입력 가정에 따른 메모리 계산 예제입니다. 원고·계정 설정을 읽거나 저장하지 않습니다. 위임 선택은 예제 계산에만 반영되며 의학적 진단·세무 판단·실측 성과가 아닙니다.", "In-memory examples from input assumptions; documents and account settings are not read or saved. Delegation only changes this example, not medical or tax advice or measured outcomes. Inputs are not saved.")}</p>
+      <p data-testid="monetization-example-scope" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">{pick("입력한 가정으로 계산하는 메모리 예제예요. 원고나 계정 설정을 읽거나 저장하지 않아요. 위임 선택은 예제 계산에만 반영되고, 의학적 진단이나 세무 판단, 실제 성과가 아니에요.", "In-memory examples from input assumptions; documents and account settings are not read or saved. Delegation only changes this example, not medical or tax advice or measured outcomes. Inputs are not saved.")}</p>
       <ExampleNotificationStatus status={tabNotification.status} retry={tabNotification.retry} retryTestId="retry-tab-notification" isEn={isEn} />
       <ExampleNotificationStatus status={delegationNotification.status} retry={delegationNotification.retry} retryTestId="retry-delegation-notification" isEn={isEn} />
       <fieldset disabled={pending} className="min-w-0 space-y-4 border-0 p-0">
@@ -267,7 +267,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
           </h2>
           <p className="max-w-3xl text-xs leading-relaxed text-fg-2">
             {pick(
-              "모든 수치는 입력 시나리오 기반 추정치입니다. 연재 전환율·굿즈 MOQ·한국 세무 정산·공정별 컷 시간을 직접 조정해 수익성과 마감 지속 가능성을 함께 점검하세요.",
+              "모든 수치는 입력한 시나리오로 낸 추정치예요. 연재 전환율, 굿즈 최소 주문 수량(MOQ), 한국 세무 정산, 공정별 컷 시간을 직접 바꿔 가며 수익성과 마감을 버틸 수 있는지 함께 점검하세요.",
               "All outputs are deterministic estimates from your inputs. Tune paywall conversion, goods MOQ, Korean tax splits, and weekly cut workload side by side.",
             )}
           </p>
@@ -457,7 +457,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {pick(
-                    `발주 계획(${goodsResult.sanitizedInput.plannedOrderUnits}개)이 MOQ(${goodsResult.sanitizedInput.moqUnits}개)보다 적어 MOQ 기준으로 선투자 원가를 산정했습니다.`,
+                    `발주 계획(${goodsResult.sanitizedInput.plannedOrderUnits}개)이 MOQ(${goodsResult.sanitizedInput.moqUnits}개)보다 적어 MOQ 기준으로 선투자 원가를 산정했어요.`,
                     `Planned order (${goodsResult.sanitizedInput.plannedOrderUnits}) is below MOQ (${goodsResult.sanitizedInput.moqUnits}); upfront outlay uses MOQ.`,
                   )}
                 </span>
@@ -467,7 +467,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
             {!goodsResult.isUnitMarginPositive ? (
               <div role="alert" data-testid="goods-negative-margin-alert" className="flex items-center gap-2 rounded-lg border border-bad bg-bad-soft px-3 py-2 text-xs font-semibold text-bad">
                 <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{pick("개당 변동비(제작+배송+수수료)가 판매가 이상이어서 손익분기(BEP)에 도달할 수 없습니다.", "Variable cost per unit meets or exceeds selling price; break-even is unreachable.")}</span>
+                <span>{pick("개당 변동비(제작+배송+수수료)가 판매가 이상이어서 손익분기(BEP)에 도달할 수 없어요.", "Variable cost per unit meets or exceeds selling price; break-even is unreachable.")}</span>
               </div>
             ) : null}
 
@@ -698,7 +698,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                 {burnoutResult.recommendedDelegations.length === 0 ? (
                   <div data-testid="burnout-safe-banner" className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs font-semibold text-good">
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{pick("현재 가용 시간 안에서 안정적으로 소화 가능한 작업량입니다.", "Current workload sits comfortably within your weekly capacity.")}</span>
+                    <span>{pick("현재 가용 시간 안에서 안정적으로 소화 가능한 작업량이에요.", "Current workload sits comfortably within your weekly capacity.")}</span>
                   </div>
                 ) : (
                   <ul className="space-y-2">
@@ -753,7 +753,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                           aria-pressed={stage.isDelegated} onClick={() => toggleDelegatedStage(stage.stageId)}
                           className={`${PILL_BTN} ${stage.isDelegated ? SOLID_ACTIVE : IDLE_TONE}`}
                         >
-                          {stage.isDelegated ? pick("예제 위임", "Example Delegation") : pick("직접 수행", "Author")}
+                          {stage.isDelegated ? pick("예제 위임", "Example Delegation") : pick("직접 작업", "Author")}
                         </button>
                       </div>
                     </div>

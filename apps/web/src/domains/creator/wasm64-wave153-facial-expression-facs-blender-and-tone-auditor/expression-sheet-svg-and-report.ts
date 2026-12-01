@@ -442,7 +442,7 @@ export function summarizeExpressionAuditKo(audit: EpisodeExpressionAuditResult):
   out.push(`ㅇ 매니페스트 지문(SHA-256): ${audit.expressionSheetSha256Hex.slice(0, 16)}`);
 
   if (audit.defects.length === 0) {
-    out.push("- 대사 감정과 캐릭터 FACS 표정이 모든 컷에서 자연스럽게 맞물렸습니다.");
+    out.push("- 대사 감정과 캐릭터 FACS 표정이 모든 컷에서 자연스럽게 맞물렸어요.");
     return out.join("\n");
   }
 

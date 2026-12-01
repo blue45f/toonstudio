@@ -196,7 +196,7 @@ const IsoDateTimeSchema = z.iso.datetime({ offset: true });
 const UuidSchema = z.string().uuid();
 const HttpsUrlSchema = z.string().url().max(2_048).refine(
   (value) => value.startsWith("https://"),
-  "HTTPS 주소만 사용할 수 있습니다.",
+  "HTTPS 주소만 사용할 수 있어요.",
 );
 const TaxonomyArraySchema = <T extends z.ZodTypeAny>(schema: T) =>
   z.array(schema).max(MARKET_TAXONOMY_VALUE_MAX).default([]);

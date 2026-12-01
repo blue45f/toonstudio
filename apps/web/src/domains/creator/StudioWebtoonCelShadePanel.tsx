@@ -209,7 +209,7 @@ export function StudioWebtoonCelShadePanel({
       ) : (
         <div className="flex flex-col gap-2">
           <p className="text-[0.64rem] text-fg-3 px-0.5">
-            웹툰 연재 스튜디오에서 검증된 5대 캐릭터 피부 톤입니다.
+            웹툰 연재 스튜디오에서 검증된 캐릭터 피부 톤 다섯 가지예요.
           </p>
           <div className="space-y-1.5">
             {WEBTOON_CHARACTER_SKIN_PRESETS.map((preset) => (

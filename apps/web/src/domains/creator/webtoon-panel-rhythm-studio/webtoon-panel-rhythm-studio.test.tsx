@@ -415,7 +415,7 @@ describe("4. StudioWebtoonPanelRhythmPanel UI · 상호작용 · 접근성 · �
     );
 
     fireEvent.click(screen.getByTestId("rhythm-reset-btn"));
-    expect(screen.getByTestId("rhythm-status-banner").textContent).toContain("복원");
+    expect(screen.getByTestId("rhythm-status-banner").textContent).toContain("되돌렸어요");
   });
 
   it("JSON·SVG 복사 버튼과 미리보기 탭 전환이 콜백과 코드 블록을 정상 동작시킨다", () => {

@@ -314,7 +314,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
     setShowJsonPreview(false);
     const { plan: nextPlan } = exportWebNnThermalPlanJson(defaults);
     notification.notify(nextPlan);
-    setStatusMessage(pick("실리콘 컴파일러와 PID 열 제어 설정을 초기값으로 되돌렸습니다.", "Reset silicon compiler and PID thermal settings to defaults."));
+    setStatusMessage(pick("실리콘 컴파일러와 PID 열 제어 설정을 초기값으로 되돌렸어요.", "Reset silicon compiler and PID thermal settings to defaults."));
   };
 
   const { compiledGraph: g, thermalSimulation: sim } = plan;
@@ -347,7 +347,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             {pick("WebNN 그래프 계획·PID 열 지수 계산 예제", "WebNN Graph Planning & PID Thermal Model")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("5종 가정 프로파일의 융합·양자화·전송 계획과 60스텝 열 지수를 계산합니다. 실제 WebNN·NPU·센서·양자화·정확도·프레임레이트·온도 측정이나 정책 적용은 하지 않습니다.", "Computes fusion, quantization, transfer plans, and a 60-step thermal index using assumed profiles. No WebNN, NPU, sensors, quantization, accuracy, frame-rate, temperature measurement, or policy application is performed.")}
+            {pick("가정한 프로파일 5종으로 융합·양자화·전송 계획과 60스텝 열 지수를 계산해요. 실제 WebNN·NPU 실행, 양자화와 정확도 평가, 센서·프레임레이트·온도 측정, 정책 적용은 하지 않아요.", "Computes fusion, quantization, transfer plans, and a 60-step thermal index using assumed profiles. No WebNN, NPU, sensors, quantization, accuracy, frame-rate, temperature measurement, or policy application is performed.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -374,7 +374,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             return (
               <button
                 key={item.id} type="button" data-testid={`silicon-card-${item.id}`} aria-pressed={active}
-                onClick={() => updateConfig({ siliconId: item.id }, `${item.nameKo} 가정 프로파일로 그래프 계획과 PID 게인을 재계산했습니다.`, `Recomputed graph plan and PID gains for ${item.nameEn}.`)}
+                onClick={() => updateConfig({ siliconId: item.id }, `${item.nameKo} 가정 프로파일로 그래프 계획과 PID 게인을 재계산했어요.`, `Recomputed graph plan and PID gains for ${item.nameEn}.`)}
                 className={`flex min-h-11 cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
               >
                 <div className="flex w-full items-center justify-between gap-1">
@@ -399,7 +399,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             {WEBTOON_AI_WORKLOADS.map((wl) => (
               <button
                 key={wl.id} type="button" data-testid={`workload-btn-${wl.id}`} aria-pressed={wl.id === config.workloadId}
-                onClick={() => updateConfig({ workloadId: wl.id }, `웹툰 AI 워크로드를 '${wl.nameKo}'로 전환했습니다.`, `Switched workload to '${wl.nameEn}'.`)}
+                onClick={() => updateConfig({ workloadId: wl.id }, `웹툰 AI 워크로드를 '${wl.nameKo}'로 전환했어요.`, `Switched workload to '${wl.nameEn}'.`)}
                 className={`${wl.id === config.workloadId ? BTN_ACTIVE : BTN_OUTLINE} justify-start text-left`}
               >
                 <span className="font-mono text-[10px] opacity-75">{`0${wl.order}`}</span>
@@ -413,7 +413,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               {QUANTIZATION_MODES.map((mode) => (
                 <button
                   key={mode} type="button" data-testid={`quant-btn-${mode}`} aria-pressed={mode === config.quantizationMode}
-                  onClick={() => updateConfig({ quantizationMode: mode }, `양자화 모드를 ${QUANT_LABELS[mode].ko}로 변경해 가정 손실과 한계를 비교했습니다.`, `Changed quantization mode to ${QUANT_LABELS[mode].en}.`)}
+                  onClick={() => updateConfig({ quantizationMode: mode }, `양자화 모드를 ${QUANT_LABELS[mode].ko}로 변경해 가정 손실과 한계를 비교했어요.`, `Changed quantization mode to ${QUANT_LABELS[mode].en}.`)}
                   className={mode === config.quantizationMode ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   {isEn ? QUANT_LABELS[mode].en : QUANT_LABELS[mode].ko}
@@ -426,7 +426,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               type="button" role="switch" data-testid="zero-copy-switch" aria-checked={config.zeroCopyMlTensorEnabled}
               onClick={() => {
                 const next = !config.zeroCopyMlTensorEnabled;
-                updateConfig({ zeroCopyMlTensorEnabled: next }, next ? "모델의 Zero-Copy 가정 분기를 선택했습니다." : "모델에서 스테이징 복사 2회를 가정했습니다.", next ? "Selected the modeled zero-copy branch." : "Selected the modeled staged-copy branch.");
+                updateConfig({ zeroCopyMlTensorEnabled: next }, next ? "모델의 Zero-Copy 가정 분기를 선택했어요." : "모델에서 스테이징 복사 2회를 가정했어요.", next ? "Selected the modeled zero-copy branch." : "Selected the modeled staged-copy branch.");
               }}
               className={`${SWITCH_BASE} ${config.zeroCopyMlTensorEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2"}`}
             >
@@ -440,7 +440,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               type="button" role="switch" data-testid="hover-warmup-switch" aria-checked={config.penHoverWarmupEnabled}
               onClick={() => {
                 const next = !config.penHoverWarmupEnabled;
-                updateConfig({ penHoverWarmupEnabled: next }, next ? "모델의 호버 워밍업 가정을 선택했습니다." : "모델의 콜드 스타트 지연 가정을 선택했습니다.", next ? "Selected the modeled hover-warmup assumption." : "Selected the modeled cold-start assumption.");
+                updateConfig({ penHoverWarmupEnabled: next }, next ? "모델의 호버 워밍업 가정을 선택했어요." : "모델의 콜드 스타트 지연 가정을 선택했어요.", next ? "Selected the modeled hover-warmup assumption." : "Selected the modeled cold-start assumption.");
               }}
               className={`${SWITCH_BASE} ${config.penHoverWarmupEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2"}`}
             >
@@ -463,7 +463,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               {COMPUTE_PRESSURE_STATES.map((state) => (
                 <button
                   key={state} type="button" data-testid={`pressure-btn-${state}`} aria-pressed={state === config.pressureState}
-                  onClick={() => updateConfig({ pressureState: state }, `Compute Pressure 상태를 ${state}로 설정했습니다.`, `Set Compute Pressure state to ${state}.`)}
+                  onClick={() => updateConfig({ pressureState: state }, `Compute Pressure 상태를 ${state}로 설정했어요.`, `Set Compute Pressure state to ${state}.`)}
                   className={state === config.pressureState ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   {isEn ? PRESSURE_LABELS[state].en : `${PRESSURE_LABELS[state].ko} (${state})`}
@@ -478,7 +478,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 {POWER_SOURCE_MODES.map((mode) => (
                   <button
                     key={mode} type="button" data-testid={`battery-btn-${mode}`} aria-pressed={mode === config.batteryMode}
-                    onClick={() => updateConfig({ batteryMode: mode }, `전원 가정을 '${BATTERY_LABELS[mode].ko}'로 바꿨습니다.`, `Switched power assumption to ${BATTERY_LABELS[mode].en}.`)}
+                    onClick={() => updateConfig({ batteryMode: mode }, `전원 가정을 '${BATTERY_LABELS[mode].ko}'로 바꿨어요.`, `Switched power assumption to ${BATTERY_LABELS[mode].en}.`)}
                     className={`${mode === config.batteryMode ? BTN_ACTIVE : BTN_OUTLINE} px-2 text-[11px]`}
                   >
                     {isEn ? BATTERY_LABELS[mode].en : BATTERY_LABELS[mode].ko}
@@ -492,7 +492,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 {AMBIENT_THERMAL_LEVELS.map((lvl) => (
                   <button
                     key={lvl} type="button" data-testid={`ambient-btn-${lvl}`} aria-pressed={lvl === config.ambientLoadLevel}
-                    onClick={() => updateConfig({ ambientLoadLevel: lvl }, `주변 열 부하를 '${AMBIENT_LABELS[lvl].ko}'으로 조정했습니다.`, `Set ambient thermal baseline to ${AMBIENT_LABELS[lvl].en}.`)}
+                    onClick={() => updateConfig({ ambientLoadLevel: lvl }, `주변 열 부하를 '${AMBIENT_LABELS[lvl].ko}'으로 조정했어요.`, `Set ambient thermal baseline to ${AMBIENT_LABELS[lvl].en}.`)}
                     className={`${lvl === config.ambientLoadLevel ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-[11px]`}
                   >
                     {isEn ? AMBIENT_LABELS[lvl].en : AMBIENT_LABELS[lvl].ko}
@@ -501,7 +501,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 {([60, 120] as const).map((hz) => (
                   <button
                     key={hz} type="button" data-testid={`hz-btn-${hz}`} aria-pressed={hz === config.targetFrameRateHz}
-                    onClick={() => updateConfig({ targetFrameRateHz: hz }, `목표 주사율을 ${hz}Hz로 변경했습니다.`, `Set target refresh rate to ${hz}Hz.`)}
+                    onClick={() => updateConfig({ targetFrameRateHz: hz }, `목표 주사율을 ${hz}Hz로 변경했어요.`, `Set target refresh rate to ${hz}Hz.`)}
                     className={`${hz === config.targetFrameRateHz ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 font-mono text-[11px] tabular-nums`}
                   >
                     {`${hz}Hz`}
@@ -520,7 +520,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               min={MIN_SUSTAINED_MINUTES} max={MAX_SUSTAINED_MINUTES} step={1} value={config.sustainedMinutes}
               onChange={(e) => {
                 const nextMin = Number(e.target.value);
-                updateConfig({ sustainedMinutes: nextMin }, `연속 작업 시간을 ${nextMin}분으로 조정했습니다.`, `Adjusted sustained workload to ${nextMin} min.`);
+                updateConfig({ sustainedMinutes: nextMin }, `연속 작업 시간을 ${nextMin}분으로 조정했어요.`, `Adjusted sustained workload to ${nextMin} min.`);
               }}
               className={`w-full accent-accent ${FOCUS_RING}`}
             />
@@ -616,11 +616,11 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
           {showSnapshot && exportOperation.snapshot ? exportOperation.snapshot.json : planJson}
         </pre>
       )}
-      {exportOperation.status === "pending" ? <p role="status" className="text-xs text-fg-2">{pick("계산 예제 JSON의 복사·결과 알림을 기다립니다.", "Waiting for example JSON copy and notification.")}</p> : null}
-      {exportOperation.status === "success" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 JSON을 복사했습니다. 장치 실행이나 정책 적용은 하지 않았습니다.", "Copied the requested JSON. No device execution or policy application occurred.")}</p> : null}
+      {exportOperation.status === "pending" ? <p role="status" className="text-xs text-fg-2">{pick("계산 예제 JSON을 복사하고 결과를 알리는 중이에요.", "Waiting for example JSON copy and notification.")}</p> : null}
+      {exportOperation.status === "success" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 JSON을 복사했어요. 장치 실행이나 정책 적용은 하지 않았어요.", "Copied the requested JSON. No device execution or policy application occurred.")}</p> : null}
       {exportOperation.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("복사 또는 알림 실패. 같은 JSON으로 다시 시도하세요.", "Copy or notification failed. Retry the same JSON.")} <button type="button" data-testid="webnn-export-retry-btn" onClick={() => { void exportOperation.retry(); }} className={BTN_OUTLINE}>{pick("원문 재시도", "Retry snapshot")}</button></p> : null}
-      {notification.status === "pending" ? <p role="status" data-testid="webnn-notification-pending" className="text-xs text-fg-2">{pick("계산은 완료했고 외부 알림을 기다립니다.", "Calculation complete; external notification pending.")}</p> : null}
-      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("계산은 유지했습니다. 결과 알림을 다시 시도하세요.", "Calculation preserved. Retry notification.")} <button type="button" data-testid="webnn-notification-retry-btn" onClick={notification.retry} className={BTN_OUTLINE}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
+      {notification.status === "pending" ? <p role="status" data-testid="webnn-notification-pending" className="text-xs text-fg-2">{pick("계산은 끝났고 외부 알림을 기다리고 있어요.", "Calculation complete; external notification pending.")}</p> : null}
+      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("계산 결과는 그대로 있어요. 알림을 다시 보내 보세요.", "Calculation preserved. Retry notification.")} <button type="button" data-testid="webnn-notification-retry-btn" onClick={notification.retry} className={BTN_OUTLINE}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
       {statusMessage && (
         <p role="status" aria-live="polite" data-testid="webnn-status-message" className="text-xs font-medium text-accent [word-break:keep-all]">
           {statusMessage}

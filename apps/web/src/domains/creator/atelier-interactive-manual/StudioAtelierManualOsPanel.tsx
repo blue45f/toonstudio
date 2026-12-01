@@ -175,8 +175,8 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
     props.onToggleCompleted?.(guideId, nextProgress.validCompletedIds, nextProgress);
     setStatusMessage(
       completedSet.has(guideId)
-        ? pick("실습 완료 체크를 해제했습니다.", "Unchecked practice completion.")
-        : pick(`실습 완료! 현재 전체 진도 ${nextProgress.overallPercent}%입니다.`, `Practice checked! Mastery is now ${nextProgress.overallPercent}%.`),
+        ? pick("실습 완료 체크를 해제했어요.", "Unchecked practice completion.")
+        : pick(`실습 완료! 현재 전체 진도 ${nextProgress.overallPercent}%예요.`, `Practice checked! Mastery is now ${nextProgress.overallPercent}%.`),
     );
   };
 
@@ -184,7 +184,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
     setSelectedStationId("all"); setSelectedLevel("all"); setSelectedFrequency("all"); setQuery("");
     setExpandedGuideId(guide.id);
     props.onSelectGuide?.(guide);
-    setStatusMessage(pick(`[${guide.titleKo}] 가이드를 펼쳤습니다.`, `Opened "${guide.titleEn}" guide.`));
+    setStatusMessage(pick(`[${guide.titleKo}] 가이드를 펼쳤어요.`, `Opened "${guide.titleEn}" guide.`));
   };
 
   const handleCopyJson = async (): Promise<void> => {
@@ -198,10 +198,10 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
     }
     const copied = await clipboardResult;
     const copyStatus = copied
-      ? pick("JSON을 클립보드에 복사했습니다.", "Copied the JSON to clipboard.")
-      : pick("미리보기에서 JSON을 직접 복사할 수 있습니다.", "You can copy the JSON from the preview.");
+      ? pick("JSON을 클립보드에 복사했어요.", "Copied the JSON to clipboard.")
+      : pick("미리보기에서 JSON을 직접 복사할 수 있어요.", "You can copy the JSON from the preview.");
     setStatusMessage(exportFailed
-      ? pick(`외부 내보내기에 실패했습니다. ${copyStatus}`, `Could not export to the destination. ${copyStatus}`)
+      ? pick(`외부로 내보내지 못했어요. 다시 시도해 주세요. ${copyStatus}`, `Could not export to the destination. ${copyStatus}`)
       : copyStatus);
   };
 
@@ -209,7 +209,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
     setSelectedLevel(initialLevel); setSelectedFrequency(initialFrequency); setSelectedStationId(initialStationId);
     setWorkContext(initialWorkContext); setQuery(initialQuery); setCompletedIds([...initialCompleted]);
     setExpandedGuideId(STUDIO_COMPLETE_FEATURE_GUIDES[0].id); setShowJsonPreview(false);
-    setStatusMessage(pick("매뉴얼 필터와 학습 상태를 초기값으로 되돌렸습니다.", "Reset manual filters and learning progress."));
+    setStatusMessage(pick("매뉴얼 필터와 학습 상태를 초기값으로 되돌렸어요.", "Reset manual filters and learning progress."));
   };
 
   const handleClearFilters = (): void => {
@@ -240,7 +240,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
               </span>
             </div>
             <h2 id={headingId} className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
-              {pick("처음 배우는 5분부터 숨은 프로 기능 20종까지 — 단계별 인터랙티브 가이드", "From First 5 Minutes to All 20 Core & Hidden Pro Features")}
+              {pick("처음 5분부터 숨은 프로 기능 20가지까지, 단계별로 따라 하는 가이드", "From First 5 Minutes to All 20 Core & Hidden Pro Features")}
             </h2>
             <p className="text-xs text-fg-2 [word-break:keep-all]">
               {isEn ? progress.currentRank.nextMilestoneEn : progress.currentRank.nextMilestoneKo}
@@ -293,7 +293,7 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <MapPin className="h-4 w-4 text-accent" aria-hidden="true" />
-            {pick("전체 서비스 7단계 지하철 노선도 (역을 누르면 해당 단계 기능으로 바로 필터됩니다)", "7-Station Service Transit Map (Click any station to filter immediately)")}
+            {pick("전체 서비스 7단계 지하철 노선도 (역을 누르면 해당 단계 기능으로 바로 필터돼요)", "7-Station Service Transit Map (Click any station to filter immediately)")}
           </div>
           <button type="button" data-testid="subway-station-all" onClick={() => setSelectedStationId("all")} className={selectedStationId === "all" ? BTN_ACTIVE : BTN_OUTLINE}>
             {pick("전체 7역 보기", "All 7 Stations")}
@@ -507,8 +507,8 @@ export function StudioAtelierManualOsPanel(props: StudioAtelierManualOsPanelProp
 
         {searchHits.length === 0 ? (
           <div data-testid="manual-empty-state" className="space-y-2 rounded-xl border border-line bg-card p-6 text-center">
-            <p className="text-sm font-semibold text-fg [word-break:keep-all]">{pick("조건에 맞는 기능 가이드가 없습니다.", "No feature guides match your current filters.")}</p>
-            <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("검색어를 줄이거나 상단 필터를 해제하면 전체 20종 가이드를 볼 수 있습니다.", "Clear your filters or query to browse all 20 guides.")}</p>
+            <p className="text-sm font-semibold text-fg [word-break:keep-all]">{pick("조건에 맞는 기능 가이드가 없어요.", "No feature guides match your current filters.")}</p>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("검색어를 줄이거나 상단 필터를 해제하면 전체 20종 가이드를 볼 수 있어요.", "Clear your filters or query to browse all 20 guides.")}</p>
             <button type="button" data-testid="manual-empty-reset-btn" onClick={handleClearFilters} className={BTN_SOLID}>
               {pick("전체 20종 다시 보기", "Show All 20 Guides")}
             </button>

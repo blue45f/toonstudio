@@ -41,7 +41,7 @@ export function Studio2dContentFilters({ environment, timeOfDay, textFreeOnly,
           onChange={(event) => onTextFreeOnlyChange(event.target.checked)} />문자 형태 없는 이미지 배경만
       </label>
     </div>
-    <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">원본 검수 기록이 있는 이미지에 적용합니다. 정보가 없는 소재·벡터는 조건을 확인할 수 없어 제외됩니다.</p>
+    <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">원본 검수 기록이 있는 이미지에만 적용해요. 정보가 없는 소재와 벡터는 조건을 확인할 수 없어서 빠져요.</p>
     {active > 0 && <button type="button" className="mt-2 min-h-8 rounded px-2 text-xs text-fg-3 underline"
       onClick={() => { onEnvironmentChange("all"); onTimeOfDayChange("all"); onTextFreeOnlyChange(false); }}>장소·시간·문자 조건만 지우기</button>}
   </details>;

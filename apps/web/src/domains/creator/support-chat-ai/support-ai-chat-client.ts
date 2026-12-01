@@ -111,7 +111,7 @@ export function buildLocalSupportGreeting(): SupportAiChatMessage {
     id: nextLocalId("ai-greeting"),
     role: "assistant",
     content:
-      "안녕하세요! ToonStudio AI 고객센터예요. 작업 파일 복구, 3D 배경·VRM 합성, 성능 개선, 무료 AI ₩0 한도, 분업 잠금 해제, 내보내기 오류까지 바로 해결 버튼과 함께 안내해 드릴게요. 개인정보·비밀키는 자동 마스킹되며 상담 비용은 ₩0입니다.",
+      "안녕하세요! ToonStudio AI 고객센터예요. 작업 파일 복구, 3D 배경·VRM 합성, 성능 개선, 무료 AI ₩0 한도, 분업 잠금 해제, 내보내기 오류까지 바로 해결 버튼과 함께 안내해 드릴게요. 개인정보와 비밀키는 자동으로 가려지고, 상담 비용은 ₩0이에요.",
     createdAt: new Date().toISOString(),
     topicId: "general",
     topicLabelKo: SUPPORT_LOCAL_KB.general.labelKo,

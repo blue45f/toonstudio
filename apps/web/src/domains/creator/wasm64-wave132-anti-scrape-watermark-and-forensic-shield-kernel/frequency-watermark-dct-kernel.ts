@@ -57,7 +57,7 @@ export function embedInvisibleDctWatermark(
   if (!Number.isFinite(strength) || strength < 0.35 || strength > 2.0) {
     throw new ForensicWatermarkError(
       "INVALID_STRENGTH",
-      `워터마크 강도(strength)는 0.35~2.0 범위여야 합니다 (입력: ${String(strength)}).`,
+      `워터마크 강도(strength)는 0.35~2.0 범위여야 해요 (입력: ${String(strength)}).`,
     );
   }
 
@@ -326,7 +326,7 @@ export function detectInvisibleDctWatermark(
   const schedule = deriveForensicKeySchedule(options.secretKey);
   const minCorr = options.minNormalizedCorrelation ?? 0.55;
   if (!Number.isFinite(minCorr) || minCorr <= 0 || minCorr > 1) {
-    throw new ForensicWatermarkError("NON_FINITE_PARAMETER", "minNormalizedCorrelation은 (0, 1] 범위여야 합니다.");
+    throw new ForensicWatermarkError("NON_FINITE_PARAMETER", "minNormalizedCorrelation은 (0, 1] 범위여야 해요.");
   }
   if (
     options.expectedPayloadBits !== undefined &&
@@ -334,7 +334,7 @@ export function detectInvisibleDctWatermark(
   ) {
     throw new ForensicWatermarkError(
       "INVALID_PAYLOAD",
-      `expectedPayloadBits는 ${FORENSIC_PAYLOAD_BIT_LENGTH}비트여야 합니다.`,
+      `expectedPayloadBits는 ${FORENSIC_PAYLOAD_BIT_LENGTH}비트여야 해요.`,
     );
   }
 
@@ -390,7 +390,7 @@ export function detectInvisibleDctWatermark(
       phaseShiftY: 0,
       activeBlockCount,
       totalBlockCount,
-      rejectionReason: "유효한 8×8 블록 수가 최소 기준(16블록) 미만입니다.",
+      rejectionReason: "유효한 8×8 블록 수가 최소 기준(16블록) 미만이에요.",
     };
   }
 

@@ -246,7 +246,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 85, defaultPitchDeg: -16, defaultRollDeg: 0, targetYawOffsetDeg: 34,
     tensionWeights: { calm: 46, confrontation: 84, reveal: 76, impact: 92, intimacy: 58 },
     prefersTwoSpeakers: 2, prefersSoloSpeaker: 9,
-    rationaleBaseKo: "낮은 앙각(-16°)과 85mm 망원 압축으로 인물의 위압감과 대사 타격감을 끌어올립니다.",
+    rationaleBaseKo: "낮은 앙각(-16°)과 85mm 망원 압축으로 인물의 위압감과 대사 타격감을 끌어올려요.",
     rationaleBaseEn: "Low -16° upward tilt with 85mm compression magnifies authority and punch.",
   },
   {
@@ -255,7 +255,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 65, defaultPitchDeg: -2, defaultRollDeg: 0, targetYawOffsetDeg: 48,
     tensionWeights: { calm: 68, confrontation: 91, reveal: 58, impact: 54, intimacy: 80 },
     prefersTwoSpeakers: 18, prefersSoloSpeaker: -22,
-    rationaleBaseKo: "전경 어깨 실루엣을 축선 기준점으로 걸어 두 인물의 거리감과 180° 방향을 단단히 묶습니다.",
+    rationaleBaseKo: "전경 어깨 실루엣을 축선 기준점으로 걸어 두 인물의 거리감과 180° 방향을 단단히 묶어요.",
     rationaleBaseEn: "Anchors a foreground shoulder along the action axis to lock 2-speaker geography.",
   },
   {
@@ -264,7 +264,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 35, defaultPitchDeg: -8, defaultRollDeg: 14, targetYawOffsetDeg: 40,
     tensionWeights: { calm: 32, confrontation: 75, reveal: 92, impact: 88, intimacy: 40 },
     prefersTwoSpeakers: -2, prefersSoloSpeaker: 7,
-    rationaleBaseKo: "35mm 광각에 14° 롤 기울기를 더해 지평선을 흔들고 반전·추격의 불안감을 즉시 전달합니다.",
+    rationaleBaseKo: "35mm 광각에 14° 롤 기울기를 더해 지평선을 흔들고 반전·추격의 불안감을 즉시 전달해요.",
     rationaleBaseEn: "35mm wide glass paired with a 14° Dutch roll destabilizes the horizon on impact.",
   },
   {
@@ -273,7 +273,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 28, defaultPitchDeg: 22, defaultRollDeg: 0, targetYawOffsetDeg: 32,
     tensionWeights: { calm: 83, confrontation: 52, reveal: 56, impact: 68, intimacy: 42 },
     prefersTwoSpeakers: 0, prefersSoloSpeaker: 6,
-    rationaleBaseKo: "28mm 광각 부감(+22°)으로 인물과 주변 공간 배치를 한눈에 정리해 호흡을 환기합니다.",
+    rationaleBaseKo: "28mm 광각 부감(+22°)으로 인물과 주변 공간 배치를 한 화면에 담아 호흡을 바꿔요.",
     rationaleBaseEn: "28mm high-angle view (+22°) clarifies spatial context and opens visual breathing room.",
   },
   {
@@ -282,7 +282,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 50, defaultPitchDeg: 0, defaultRollDeg: 0, targetYawOffsetDeg: 36,
     tensionWeights: { calm: 90, confrontation: 66, reveal: 60, impact: 50, intimacy: 84 },
     prefersTwoSpeakers: 4, prefersSoloSpeaker: 6,
-    rationaleBaseKo: "50mm 표준 화각과 눈높이 수평으로 시선 여백(Lead Room)을 확보해 자연스러운 대화를 이어갑니다.",
+    rationaleBaseKo: "50mm 표준 화각과 눈높이 수평으로 시선 여백(Lead Room)을 확보해 자연스러운 대화를 이어가요.",
     rationaleBaseEn: "50mm eye-level framing reserves natural lead room along the rule-of-thirds line.",
   },
   {
@@ -291,7 +291,7 @@ const FRAMING_CATALOG: readonly FramingCatalogEntry[] = [
     defaultFocalMm: 105, defaultPitchDeg: 3, defaultRollDeg: 0, targetYawOffsetDeg: 28,
     tensionWeights: { calm: 60, confrontation: 72, reveal: 84, impact: 70, intimacy: 92 },
     prefersTwoSpeakers: 6, prefersSoloSpeaker: 5,
-    rationaleBaseKo: "105mm 준망원으로 눈빛과 미세한 표정선을 당겨 직전 컷 시선 동선을 감정선으로 연결합니다.",
+    rationaleBaseKo: "105mm 준망원으로 눈빛과 미세한 표정선을 당겨 직전 컷 시선 동선을 감정선으로 연결해요.",
     rationaleBaseEn: "105mm telephoto tight framing bridges the prior gaze directly into emotional nuance.",
   },
 ];
@@ -395,10 +395,10 @@ export function auditCameraContinuity(input: CameraContinuityAuditInput): Camera
     return {
       ...baseMetrics, status: "axis-crossed", eyelineMatched: false,
       reasonKo: hemisphereCrossed
-        ? `카메라가 180° 액션 축선을 넘어 반대편 반구(${formatSignedAngle(nextYawDeg)})로 이동해 화면 좌우 방향이 뒤집혔습니다.`
+        ? `카메라가 180° 액션 축선을 넘어 반대편 반구(${formatSignedAngle(nextYawDeg)})로 이동해 화면 좌우 방향이 뒤집혔어요.`
         : singleSubjectHardFlip
-          ? "단일 피사체의 화면 좌우 위치와 시선 축이 직전 컷과 반대로 뒤집혀 독자 방향 감각이 흔들립니다."
-          : "2인 맞대응 컷에서 인물 위치만 바뀌고 시선 방향이 동일해 서로 마주 보는 축선이 깨졌습니다.",
+          ? "단일 피사체의 화면 좌우 위치와 시선 축이 직전 컷과 반대로 뒤집혀 독자 방향 감각이 흔들려요."
+          : "2인 맞대응 컷에서 인물 위치만 바뀌고 시선 방향이 동일해 서로 마주 보는 축선이 깨졌어요.",
       reasonEn: hemisphereCrossed
         ? `Camera crossed the 180° action axis into the opposite hemisphere (${formatSignedAngle(nextYawDeg)}), reversing screen geography.`
         : singleSubjectHardFlip
@@ -420,12 +420,12 @@ export function auditCameraContinuity(input: CameraContinuityAuditInput): Camera
     return {
       ...baseMetrics, status: "warning", eyelineMatched,
       reasonKo: onNeutralAxis
-        ? `카메라(${formatSignedAngle(nextYawDeg)})가 180° 중립 축선(±12°) 위에 걸쳐 있어 다음 컷에서 월선 위험이 높습니다.`
+        ? `카메라(${formatSignedAngle(nextYawDeg)})가 180° 중립 축선(±12°) 위에 걸쳐 있어 다음 컷에서 월선 위험이 높아요.`
         : absYawDeltaDeg >= 115
-          ? `같은 반구지만 카메라 회전폭(${absYawDeltaDeg}°)이 커서 공간 연속성이 순간 흐려질 수 있습니다.`
+          ? `같은 반구지만 카메라 회전폭(${absYawDeltaDeg}°)이 커서 공간 연속성이 순간 흐려질 수 있어요.`
           : sameSubject && subjectSideFlipped
-            ? "카메라는 안전 반구지만 피사체 위치가 화면 좌우를 가로질러 시선 동선이 끊길 수 있습니다."
-            : "두 화자가 같은 화면 가장자리에 겹쳐 배치되어 마주 보는 대화 구도가 약해졌습니다.",
+            ? "카메라는 안전 반구지만 피사체 위치가 화면 좌우를 가로질러 시선 동선이 끊길 수 있어요."
+            : "두 화자가 같은 화면 가장자리에 겹쳐 배치되어 마주 보는 대화 구도가 약해졌어요.",
       reasonEn: onNeutralAxis
         ? `Camera (${formatSignedAngle(nextYawDeg)}) sits inside the ±12° neutral axis band, risking an unintended crossing next cut.`
         : absYawDeltaDeg >= 115
@@ -446,12 +446,12 @@ export function auditCameraContinuity(input: CameraContinuityAuditInput): Camera
     ...baseMetrics, status: "safe", hemisphereCrossed: false, onNeutralAxis: false,
     eyelineMatched: true, recommendedSafeYawDeg: nextYawDeg,
     reasonKo: twoSpeakerReverseMatched
-      ? `180° 주 반구(${formatSignedAngle(nextYawDeg)})를 유지하며 2인 대화 시선 교차(좌↔우)가 정확히 맞물립니다.`
-      : `180° 액션 축선을 넘지 않고(${formatSignedAngle(nextYawDeg)}, Δ${absYawDeltaDeg}°) 직전 컷 시선 동선을 자연스럽게 잇습니다.`,
+      ? `180° 주 반구(${formatSignedAngle(nextYawDeg)})를 유지하며 2인 대화 시선 교차(좌↔우)가 정확히 맞물려요.`
+      : `180° 액션 축선을 넘지 않고(${formatSignedAngle(nextYawDeg)}, Δ${absYawDeltaDeg}°) 직전 컷 시선 동선을 자연스럽게 이어요.`,
     reasonEn: twoSpeakerReverseMatched
       ? `Locked in the active 180° hemisphere (${formatSignedAngle(nextYawDeg)}) with matched two-speaker counter-eyelines.`
       : `Maintains the 180° action axis (${formatSignedAngle(nextYawDeg)}, Δ${absYawDeltaDeg}°) with smooth visual flow.`,
-    correctionHintKo: "현재 카메라 반구와 시선 동선이 안정적입니다. 초점거리·틸트만 미세 조정해 연출 강도를 조절하세요.",
+    correctionHintKo: "현재 카메라 반구와 시선 동선이 안정적이에요. 초점거리·틸트만 미세 조정해 연출 강도를 조절하세요.",
     correctionHintEn: "Hemisphere and eyeline continuity are solid. Fine-tune focal length or tilt for emotional emphasis.",
   };
 }

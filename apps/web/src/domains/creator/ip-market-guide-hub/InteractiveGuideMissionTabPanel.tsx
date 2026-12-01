@@ -89,8 +89,8 @@ export function InteractiveGuideMissionTabPanel({
     setCompletedStepIds((prev) => Array.from(new Set([...prev, ...next.completedStepIds])));
     onNotify?.(
       next.isComplete
-        ? `${selectedMission?.titleKo ?? "체험 미션"} 3단계를 모두 마쳤습니다.`
-        : `미션 진행률 ${next.completionPercent}% — 다음 단계로 넘어갔습니다.`,
+        ? `${selectedMission?.titleKo ?? "체험 미션"} 3단계를 모두 마쳤어요.`
+        : `미션 진행률 ${next.completionPercent}%예요. 다음 단계로 넘어갔어요.`,
     );
   };
 
@@ -205,7 +205,7 @@ export function InteractiveGuideMissionTabPanel({
           </div>
 
           <p className="img-hub-muted">
-            현재 열린 페이지와 도구에 맞춰 화면을 가리지 않는 단 1개의 시각 힌트만 띄웁니다.
+            현재 열린 페이지와 도구에 맞춰 화면을 가리지 않는 단 1개의 시각 힌트만 띄워요.
           </p>
 
           <div className="img-hub-pill-row" role="group" aria-label="시뮬레이션 페이지 맥락">
@@ -263,8 +263,8 @@ export function InteractiveGuideMissionTabPanel({
             </div>
           ) : (
             <div className="img-hub-subcard" data-testid="contextual-coachmark-empty">
-              <strong className="text-sm font-bold text-fg">현재 페이지의 모든 시각 힌트를 마쳤습니다.</strong>
-              <p className="img-hub-muted">방해되는 안내 없이 캔버스에 온전히 집중할 수 있습니다.</p>
+              <strong className="text-sm font-bold text-fg">현재 페이지의 모든 시각 힌트를 마쳤어요.</strong>
+              <p className="img-hub-muted">방해되는 안내 없이 캔버스에 온전히 집중할 수 있어요.</p>
             </div>
           )}
         </section>
@@ -355,7 +355,7 @@ export function InteractiveGuideMissionTabPanel({
                     onClick={() => {
                       const feedback = simulateShortcutOrGestureAction(entry.id, bindingMode);
                       setSimulationFeedback(feedback);
-                      if (feedback) onNotify?.(`${feedback.titleKo} 시연을 실행했습니다.`);
+                      if (feedback) onNotify?.(`${feedback.titleKo} 시연을 실행했어요.`);
                     }}
                   >
                     지금 시연

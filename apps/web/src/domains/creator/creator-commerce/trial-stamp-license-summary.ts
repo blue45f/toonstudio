@@ -269,7 +269,7 @@ export interface BatchTrialSwapResult {
 function requireNonEmpty(value: string, fieldName: string): string {
   const trimmed = value.trim();
   if (!trimmed) {
-    throw new RangeError(`${fieldName} 값은 비어 있을 수 없습니다.`);
+    throw new RangeError(`${fieldName} 값은 비어 있을 수 없어요.`);
   }
   return trimmed;
 }
@@ -277,7 +277,7 @@ function requireNonEmpty(value: string, fieldName: string): string {
 function assertSha256Hex(value: string, fieldName: string): string {
   const normalized = value.trim().toLowerCase();
   if (!HEX_SHA256_REGEX.test(normalized)) {
-    throw new RangeError(`${fieldName} 값은 64자리 소문자 SHA-256 16진수여야 합니다.`);
+    throw new RangeError(`${fieldName} 값은 64자리 소문자 SHA-256 16진수여야 해요.`);
   }
   return normalized;
 }
@@ -300,14 +300,14 @@ function freezeTransform(transform: CanvasPlacementTransform): CanvasPlacementTr
   ];
   for (const [name, value] of numericFields) {
     if (!Number.isFinite(value)) {
-      throw new RangeError(`transform.${name} 값은 유한한 숫자여야 합니다.`);
+      throw new RangeError(`transform.${name} 값은 유한한 숫자여야 해요.`);
     }
   }
   if (transform.width <= 0 || transform.height <= 0) {
-    throw new RangeError("transform.width와 transform.height는 0보다 커야 합니다.");
+    throw new RangeError("transform.width와 transform.height는 0보다 커야 해요.");
   }
   if (transform.opacity < 0 || transform.opacity > 1) {
-    throw new RangeError("transform.opacity는 0~1 범위여야 합니다.");
+    throw new RangeError("transform.opacity는 0~1 범위여야 해요.");
   }
   let frozenCamera: Camera3dPoseSnapshot | undefined;
   if (transform.camera3dPose) {
@@ -319,7 +319,7 @@ function freezeTransform(transform: CanvasPlacementTransform): CanvasPlacementTr
       fovDeg <= 0 ||
       fovDeg >= 180
     ) {
-      throw new RangeError("transform.camera3dPose 값이 유효하지 않습니다.");
+      throw new RangeError("transform.camera3dPose 값이 유효하지 않아요.");
     }
     frozenCamera = Object.freeze({
       position: Object.freeze([position[0], position[1], position[2]] as const),
@@ -366,7 +366,7 @@ export function createTrialStampPlacement(
 
   const opacityRaw = input.watermarkOpacity ?? 0.34;
   if (!Number.isFinite(opacityRaw) || opacityRaw < 0.15 || opacityRaw > 0.65) {
-    throw new RangeError("워터마크 불투명도는 0.15~0.65 범위여야 합니다.");
+    throw new RangeError("워터마크 불투명도는 0.15~0.65 범위여야 해요.");
   }
   const proxyMaxDimensionPx = input.proxyMaxDimensionPx ?? 1024;
   if (
@@ -374,7 +374,7 @@ export function createTrialStampPlacement(
     proxyMaxDimensionPx < 128 ||
     proxyMaxDimensionPx > 2048
   ) {
-    throw new RangeError("체험 프록시 최대 해상도는 128~2048px 정수여야 합니다.");
+    throw new RangeError("체험 프록시 최대 해상도는 128~2048px 정수여야 해요.");
   }
 
   const watermarkText = input.watermarkText?.trim() || `ToonStudio 체험용 · ${assetTitle}`;
@@ -452,7 +452,7 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "INVALID_RECEIPT_FIELDS",
-      reasonKo: "구매 영수증 필수 필드 또는 SHA-256 서명 형식이 올바르지 않습니다.",
+      reasonKo: "구매 영수증 필수 필드 또는 SHA-256 서명 형식이 올바르지 않아요.",
     });
   }
 
@@ -460,7 +460,7 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "INVALID_RECEIPT_STATUS",
-      reasonKo: `결제 완료 상태가 아닌 영수증(${receipt.status})으로는 원본 치환을 진행할 수 없습니다.`,
+      reasonKo: `결제 완료 상태가 아닌 영수증(${receipt.status})으로는 원본 치환을 진행할 수 없어요.`,
     });
   }
 
@@ -468,7 +468,7 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "ASSET_ID_MISMATCH",
-      reasonKo: "영수증의 에셋 ID가 캔버스 체험 배치 에셋 ID와 일치하지 않습니다.",
+      reasonKo: "영수증의 소재 ID가 캔버스에 체험 배치한 소재 ID와 일치하지 않아요.",
     });
   }
 
@@ -476,7 +476,7 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "BUYER_MISMATCH",
-      reasonKo: "영수증 구매자와 현재 작업자 계정이 일치하지 않습니다.",
+      reasonKo: "영수증 구매자와 현재 작업자 계정이 일치하지 않아요.",
     });
   }
 
@@ -484,7 +484,7 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "SELLER_MISMATCH",
-      reasonKo: "영수증 판매자 ID가 배치된 에셋의 판매자 ID와 일치하지 않습니다.",
+      reasonKo: "영수증 판매자 ID가 배치한 소재의 판매자 ID와 일치하지 않아요.",
     });
   }
 
@@ -493,14 +493,14 @@ export function verifyPurchaseReceipt(
     return Object.freeze({
       valid: false,
       errorCode: "RECEIPT_SIGNATURE_MISMATCH",
-      reasonKo: "영수증 무결성 서명이 일치하지 않습니다(변조 또는 키 불일치).",
+      reasonKo: "영수증 무결성 서명이 일치하지 않아요(변조 또는 키 불일치).",
     });
   }
 
   return Object.freeze({
     valid: true,
     errorCode: null,
-    reasonKo: `결제 영수증(${receipt.receiptId}) 무결성 검증을 통과했습니다.`,
+    reasonKo: `결제 영수증(${receipt.receiptId}) 무결성 검증을 통과했어요.`,
   });
 }
 
@@ -515,7 +515,7 @@ export function swapTrialStampToPurchasedAsset(
     return Object.freeze({
       ok: false,
       errorCode: "ALREADY_PURCHASED",
-      reasonKo: "이미 원본 무손실 에셋으로 치환이 완료된 배치입니다.",
+      reasonKo: "이미 무손실 원본 소재로 바꾼 배치예요.",
       unchangedPlacement: input.placement,
     });
   }
@@ -550,7 +550,7 @@ export function swapTrialStampToPurchasedAsset(
     return Object.freeze({
       ok: false,
       errorCode: "INVALID_LOSSLESS_ASSET",
-      reasonKo: "무손실 원본 에셋의 경로·해상도·바이트 크기 정보가 유효하지 않습니다.",
+      reasonKo: "무손실 원본 소재의 경로·해상도·바이트 크기 정보가 올바르지 않아요.",
       unchangedPlacement: input.placement,
     });
   }
@@ -559,7 +559,7 @@ export function swapTrialStampToPurchasedAsset(
     return Object.freeze({
       ok: false,
       errorCode: "ASSET_ID_MISMATCH",
-      reasonKo: "제공된 무손실 원본의 에셋 ID가 체험 배치 에셋 ID와 다릅니다.",
+      reasonKo: "넘겨받은 무손실 원본의 소재 ID가 체험 배치한 소재 ID와 달라요.",
       unchangedPlacement: input.placement,
     });
   }
@@ -569,7 +569,7 @@ export function swapTrialStampToPurchasedAsset(
     return Object.freeze({
       ok: false,
       errorCode: "CONTENT_HASH_MISMATCH",
-      reasonKo: "원본 파일 SHA-256 해시가 구매 시점 영수증 해시와 일치하지 않아 치환을 차단했습니다.",
+      reasonKo: "원본 파일 SHA-256 해시가 구매 시점 영수증 해시와 일치하지 않아 치환을 차단했어요.",
       unchangedPlacement: input.placement,
     });
   }
@@ -618,7 +618,7 @@ export function swapTrialStampToPurchasedAsset(
   return Object.freeze({
     ok: true,
     placement: purchasedPlacement,
-    summaryKo: `${input.placement.assetTitle} 워터마크 체험 배치를 동일 좌표·변환 유지 상태로 원본 무손실 에셋으로 치환했습니다.`,
+    summaryKo: `${input.placement.assetTitle} 워터마크 체험 배치를 동일 좌표·변환 유지 상태로 무손실 원본 소재로 바꿨어요.`,
   });
 }
 
@@ -662,7 +662,7 @@ export function swapAllTrialStampsForPurchasedAsset(
     failedPlacementIds: Object.freeze(failedPlacementIds),
     errorCode: firstErrorCode,
     summaryKo: ok
-      ? `체험 배치 ${swappedPlacementIds.length}건을 무손실 원본으로 자동 치환했습니다.`
-      : `원본 치환 실패 ${failedPlacementIds.length}건(오류: ${firstErrorCode ?? "UNKNOWN"}). 기존 체험 배치를 안전하게 유지했습니다.`,
+      ? `체험 배치 ${swappedPlacementIds.length}건을 무손실 원본으로 자동 치환했어요.`
+      : `원본 치환 실패 ${failedPlacementIds.length}건(오류: ${firstErrorCode ?? "UNKNOWN"}). 기존 체험 배치를 안전하게 유지했어요.`,
   });
 }

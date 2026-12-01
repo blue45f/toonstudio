@@ -167,24 +167,24 @@ function readU64Le(view: DataView, offset: number): bigint {
 
 function validateSharedMemory(shm: SharedMemoryHandleMeta, requireZeroCopy: boolean): void {
   if (shm.handleId < ZERO_BIGINT || shm.handleId > MAX_U64_BIGINT) {
-    throw new IpcProtocolError("invalid-shm-handle", "공유 메모리 핸들 ID가 u64 범위를 벗어났습니다.");
+    throw new IpcProtocolError("invalid-shm-handle", "공유 메모리 핸들 ID가 u64 범위를 벗어났어요.");
   }
   if (!Number.isInteger(shm.byteOffset) || shm.byteOffset < 0 || shm.byteOffset > MAX_U32) {
-    throw new IpcProtocolError("shm-range-overflow", "공유 메모리 오프셋이 u32 범위를 벗어났습니다.");
+    throw new IpcProtocolError("shm-range-overflow", "공유 메모리 오프셋이 u32 범위를 벗어났어요.");
   }
   if (!Number.isInteger(shm.byteLength) || shm.byteLength < 0 || shm.byteLength > MAX_U32) {
-    throw new IpcProtocolError("shm-range-overflow", "공유 메모리 길이가 u32 범위를 벗어났습니다.");
+    throw new IpcProtocolError("shm-range-overflow", "공유 메모리 길이가 u32 범위를 벗어났어요.");
   }
   if (requireZeroCopy && (shm.handleId === ZERO_BIGINT || shm.byteLength === 0)) {
     throw new IpcProtocolError(
       "invalid-shm-handle",
-      `Zero-Copy 플래그가 켜진 경우 유효한 핸들과 크기가 필요합니다(len=${shm.byteLength}).`,
+      `Zero-Copy 플래그가 켜진 경우 유효한 핸들과 크기가 필요해요(len=${shm.byteLength}).`,
     );
   }
   if (shm.byteOffset + shm.byteLength > MAX_U32) {
     throw new IpcProtocolError(
       "shm-range-overflow",
-      `공유 메모리 범위(${shm.byteOffset} + ${shm.byteLength})가 u32 상한을 초과했습니다.`,
+      `공유 메모리 범위(${shm.byteOffset} + ${shm.byteLength})가 u32 상한을 초과했어요.`,
     );
   }
 }
@@ -194,16 +194,16 @@ export function encodeIpcFramePacket(packet: IpcFramePacket): Uint8Array {
   if (packet.version !== IPC_PROTOCOL_VERSION) {
     throw new IpcProtocolError(
       "unsupported-version",
-      `지원하지 않는 IPC 프로토콜 버전입니다(기대: ${IPC_PROTOCOL_VERSION}, 실제: ${packet.version}).`,
+      `지원하지 않는 IPC 프로토콜 버전이에요(기대: ${IPC_PROTOCOL_VERSION}, 실제: ${packet.version}).`,
     );
   }
   if (packet.sequence < ONE_BIGINT || packet.sequence > MAX_U64_BIGINT) {
-    throw new IpcProtocolError("invalid-sequence", "시퀀스 번호는 1 이상의 u64 정수여야 합니다.");
+    throw new IpcProtocolError("invalid-sequence", "시퀀스 번호는 1 이상의 u64 정수여야 해요.");
   }
   if (packet.payload.byteLength > IPC_MAX_PAYLOAD_BYTES) {
     throw new IpcProtocolError(
       "payload-too-large",
-      `페이로드 크기(${packet.payload.byteLength}B)가 상한(${IPC_MAX_PAYLOAD_BYTES}B)을 초과했습니다.`,
+      `페이로드 크기(${packet.payload.byteLength}B)가 상한(${IPC_MAX_PAYLOAD_BYTES}B)을 초과했어요.`,
     );
   }
   validateSharedMemory(packet.shm, (packet.flags & IPC_FLAGS.ZERO_COPY_SHM) !== 0);
@@ -239,7 +239,7 @@ export function decodeIpcFramePacket(bytes: Uint8Array): IpcFramePacket {
   if (bytes.byteLength < IPC_MIN_PACKET_BYTES) {
     throw new IpcProtocolError(
       "packet-truncated",
-      `패킷 크기(${bytes.byteLength}B)가 최소 길이(${IPC_MIN_PACKET_BYTES}B)보다 짧습니다.`,
+      `패킷 크기(${bytes.byteLength}B)가 최소 길이(${IPC_MIN_PACKET_BYTES}B)보다 짧아요.`,
     );
   }
   if (
@@ -248,7 +248,7 @@ export function decodeIpcFramePacket(bytes: Uint8Array): IpcFramePacket {
     bytes[2] !== IPC_MAGIC_BYTES[2] ||
     bytes[3] !== IPC_MAGIC_BYTES[3]
   ) {
-    throw new IpcProtocolError("invalid-magic", "IPC 패킷 매직 바이트(TSNB)가 일치하지 않습니다.");
+    throw new IpcProtocolError("invalid-magic", "IPC 패킷 매직 바이트(TSNB)가 일치하지 않아요.");
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -256,7 +256,7 @@ export function decodeIpcFramePacket(bytes: Uint8Array): IpcFramePacket {
   if (version !== IPC_PROTOCOL_VERSION) {
     throw new IpcProtocolError(
       "unsupported-version",
-      `지원하지 않는 프로토콜 버전입니다(기대: ${IPC_PROTOCOL_VERSION}, 실제: ${version}).`,
+      `지원하지 않는 프로토콜 버전이에요(기대: ${IPC_PROTOCOL_VERSION}, 실제: ${version}).`,
     );
   }
 
@@ -271,7 +271,7 @@ export function decodeIpcFramePacket(bytes: Uint8Array): IpcFramePacket {
 
   const sequence = readU64Le(view, 8);
   if (sequence === ZERO_BIGINT) {
-    throw new IpcProtocolError("invalid-sequence", "시퀀스 번호는 0일 수 없습니다.");
+    throw new IpcProtocolError("invalid-sequence", "시퀀스 번호는 0일 수 없어요.");
   }
 
   const handleId = readU64Le(view, 16);
@@ -285,7 +285,7 @@ export function decodeIpcFramePacket(bytes: Uint8Array): IpcFramePacket {
   if (payloadLen > IPC_MAX_PAYLOAD_BYTES) {
     throw new IpcProtocolError(
       "payload-too-large",
-      `페이로드 길이(${payloadLen}B)가 상한(${IPC_MAX_PAYLOAD_BYTES}B)을 초과했습니다.`,
+      `페이로드 길이(${payloadLen}B)가 상한(${IPC_MAX_PAYLOAD_BYTES}B)을 초과했어요.`,
     );
   }
 
@@ -436,7 +436,7 @@ export class NativeBridgeIpcClient {
         ok: false,
         fallbackToWebGpu: true,
         reason: "circuit-open",
-        detail: "서킷브레이커가 열려 있어 네이티브 브릿지 대신 WebGPU 경로로 우회합니다.",
+        detail: "서킷브레이커가 열려 있어 네이티브 브릿지 대신 WebGPU 경로로 우회해요.",
         consecutiveFailures: this.consecutiveFailures,
         circuitState: this.circuitState,
       };

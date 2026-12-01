@@ -362,7 +362,7 @@ export function StudioCrecoShadingAndGovernanceSection({
                 onClick={() => {
                   setShadingApproval("approved");
                   onAnnounce(
-                    `컷 ${activeCutIndex + 1} 무료 AI 음영(${shadingPreview.lightLabel}, ${resolution})을 ₩0으로 승인하고 캔버스 레이어에 대기시켰습니다.`,
+                    `컷 ${activeCutIndex + 1} 무료 AI 음영(${shadingPreview.lightLabel}, ${resolution})을 ₩0으로 승인하고 캔버스 레이어에 대기시켰어요.`,
                   );
                 }}
               >

@@ -242,7 +242,7 @@ export function HyperAutoBatchMacroSection({ run }: HyperAutoBatchMacroSectionPr
         </div>
       ) : (
         <p className="hyper-auto-os__status-note">
-          3D 컷 필터·대사 컷 조건 분기와 체크포인트 중단/재개, 1컷 오류 시 59컷 격리 커밋 또는 60컷 전체 롤백을 바로 검증할 수 있습니다.
+          3D 컷 필터·대사 컷 조건 분기와 체크포인트 중단/재개, 1컷 오류 시 59컷 격리 커밋 또는 60컷 전체 롤백을 바로 검증할 수 있어요.
         </p>
       )}
 

@@ -179,8 +179,8 @@ export function validateBackgroundNprGiWgsl(
   const errors: string[] = [];
   const lines = wgsl.split("\n");
 
-  if (wgsl.trim().length < 64) errors.push("WGSL 소스가 너무 짧거나 비어 있습니다.");
-  if (/\bNaN\b|\bInfinity\b/u.test(wgsl)) errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함되었습니다.");
+  if (wgsl.trim().length < 64) errors.push("WGSL 소스가 너무 짧거나 비어 있어요.");
+  if (/\bNaN\b|\bInfinity\b/u.test(wgsl)) errors.push("WGSL 소스에 NaN 또는 Infinity 리터럴이 포함됐어요.");
 
   let braceDepth = 0;
   let parenDepth = 0;
@@ -191,11 +191,11 @@ export function validateBackgroundNprGiWgsl(
     else if (ch === "(") parenDepth += 1;
     else if (ch === ")") parenDepth -= 1;
     if (braceDepth < 0) {
-      errors.push("닫는 중괄호 '}'가 여는 중괄호보다 먼저 나타났습니다.");
+      errors.push("닫는 중괄호 '}'가 여는 중괄호보다 먼저 나타났어요.");
       break;
     }
     if (parenDepth < 0) {
-      errors.push("닫는 소괄호 ')'가 여는 소괄호보다 먼저 나타났습니다.");
+      errors.push("닫는 소괄호 ')'가 여는 소괄호보다 먼저 나타났어요.");
       break;
     }
   }
@@ -203,13 +203,13 @@ export function validateBackgroundNprGiWgsl(
   if (parenDepth !== 0) errors.push(`소괄호 균형 불일치(잔여 깊이 ${parenDepth}).`);
 
   const bindingCount = (wgsl.match(/@group\(\d+\)\s+@binding\(\d+\)/gu) ?? []).length;
-  if (bindingCount < 3) errors.push(`필수 @group/@binding 선언이 부족합니다(현재 ${bindingCount}개).`);
+  if (bindingCount < 3) errors.push(`필수 @group/@binding 선언이 부족해요(현재 ${bindingCount}개).`);
 
   const hasCompute = /@compute\b/u.test(wgsl);
   const hasFragment = /@fragment\b/u.test(wgsl);
   const entryPointCount = (hasCompute ? 1 : 0) + (hasFragment ? 1 : 0);
-  if (!hasCompute) errors.push("@compute 라디오시티 엔트리포인트가 누락되었습니다.");
-  if (!hasFragment) errors.push("@fragment NPR 합성 엔트리포인트가 누락되었습니다.");
+  if (!hasCompute) errors.push("@compute 라디오시티 엔트리포인트가 누락됐어요.");
+  if (!hasFragment) errors.push("@fragment NPR 합성 엔트리포인트가 누락됐어요.");
 
   for (const pattern of [/\bgl_FragColor\b/u, /\buniform\s+sampler2D\b/u, /\bvarying\s+vec/u]) {
     if (pattern.test(wgsl)) errors.push(`비호환 GLSL 토큰 감지: ${pattern.source}`);

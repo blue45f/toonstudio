@@ -55,7 +55,7 @@ function assertLocalFileset(
     || typeof fileset.wasmBinaryPath !== "string"
     || fileset.wasmBinaryPath.length === 0
   ) {
-    throw new TypeError("MediaPipe Vision WASM 자산 경로가 비어 있습니다.");
+    throw new TypeError("MediaPipe Vision WASM 자산 경로가 비어 있어요.");
   }
   return Object.freeze({
     wasmLoaderPath: fileset.wasmLoaderPath,
@@ -104,13 +104,13 @@ export async function resolveStudioMediaPipeVisionWasmFileset(
     simdSupported = await (options.isSimdSupported ?? probeStudioMediaPipeVisionSimdSupport)();
   } catch (cause) {
     throw namedAssetError(
-      "Studio가 MediaPipe Vision SIMD 지원 여부를 확인하지 못했습니다.",
+      "Studio가 MediaPipe Vision SIMD 지원 여부를 확인하지 못했어요.",
       [cause],
     );
   }
   if (typeof simdSupported !== "boolean") {
     throw namedAssetError(
-      "Studio가 잘못된 MediaPipe Vision SIMD capability 결과를 받았습니다.",
+      "Studio가 잘못된 MediaPipe Vision SIMD capability 결과를 받았어요.",
       [new TypeError("MediaPipe Vision SIMD capability must be boolean.")],
     );
   }
@@ -129,7 +129,7 @@ export async function resolveStudioMediaPipeVisionWasmFileset(
     });
   } catch (cause) {
     throw namedAssetError(
-      `Studio의 선택된 ${variant} MediaPipe Vision WASM 자산을 불러오지 못했습니다.`,
+      `Studio의 선택된 ${variant} MediaPipe Vision WASM 자산을 불러오지 못했어요.`,
       [cause],
     );
   }

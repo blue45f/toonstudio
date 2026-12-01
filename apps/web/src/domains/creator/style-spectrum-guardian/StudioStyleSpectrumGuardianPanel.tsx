@@ -118,7 +118,7 @@ function StyleTransferComparisonSvg(props: {
         <circle cx="152" cy="116" r="42" fill={`url(#${pbrSphereGradId})`} />
         <ellipse cx="138" cy="100" rx="13" ry="8" fill={SVG_RAW_SPECULAR} fillOpacity={0.78} />
         <rect x="18" y="18" width="136" height="22" rx="6" fill={SVG_HUD_BG} />
-        <text x="26" y="32" fill={SVG_HUD_TEXT} fontSize="9.5" fontWeight="700">{isEn ? "BEFORE · Raw 3D / Asset" : "보정 전 · 3D PBR / 외부 에셋"}</text>
+        <text x="26" y="32" fill={SVG_HUD_TEXT} fontSize="9.5" fontWeight="700">{isEn ? "BEFORE · Raw 3D / Asset" : "보정 전 · 3D PBR / 외부 소재"}</text>
         <rect x="18" y="176" width="206" height="26" rx="6" fill={SVG_HUD_BG} />
         <circle cx="30" cy="189" r="4.5" fill={driftSvgColor(driftAudit.driftScore)} />
         <text x="40" y="192" fill={SVG_HUD_TEXT} fontSize="9" fontFamily="monospace">
@@ -224,7 +224,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     const meta = getStoryGenreMeta(nextGenre);
     setGenre(meta.id);
     setMoodPrompt(isEn ? meta.defaultMoodPromptEn : meta.defaultMoodPromptKo);
-    setStatusMessage(pick(`'${meta.labelKo}' 원고 기준으로 추천 화풍 Top-3를 갱신했습니다.`, `Updated Top-3 style suggestions for '${meta.labelEn}' manuscripts.`));
+    setStatusMessage(pick(`'${meta.labelKo}' 원고 기준으로 추천 화풍 Top-3를 갱신했어요.`, `Updated Top-3 style suggestions for '${meta.labelEn}' manuscripts.`));
   };
 
   const handlePreviewStyle = (styleId: StyleSpectrumId): void => {
@@ -233,8 +233,8 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     setSession(next);
     setStatusMessage(
       next.previewStyleId
-        ? pick(`'${preset.nameKo}' 화풍을 비파괴 미리보기 중입니다. 적용 전까지 원본 기준은 유지됩니다.`, `Previewing '${preset.nameEn}' non-destructively. Baseline stays intact.`)
-        : pick("화풍 미리보기를 종료했습니다.", "Closed style preview."),
+        ? pick(`'${preset.nameKo}' 화풍을 비파괴 미리보기 중이에요. 적용 전까지 원본 기준은 유지돼요.`, `Previewing '${preset.nameEn}' non-destructively. Baseline stays intact.`)
+        : pick("화풍 미리보기를 종료했어요.", "Closed style preview."),
     );
   };
 
@@ -243,7 +243,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     const next = applyStyleSpectrum(session, styleId, labelKo);
     setSession(next);
     props.onApply?.(next.currentConfig, next);
-    setStatusMessage(pick(`예제 세션에 '${preset.nameKo}' 화풍을 적용했습니다.`, `Applied '${preset.nameEn}' to the example session.`));
+    setStatusMessage(pick(`예제 세션에 '${preset.nameKo}' 화풍을 적용했어요.`, `Applied '${preset.nameEn}' to the example session.`));
   };
 
   const handleApplyUnification = (): void => {
@@ -252,7 +252,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     props.onApply?.(next.currentConfig, next);
     setStatusMessage(
       pick(
-        `'${activeAsset.labelKo}'의 예제 보정값을 반영했습니다 (예상 이질감 ${driftAudit.driftScore}→${driftAudit.unificationCorrection.projectedDriftScore}점).`,
+        `'${activeAsset.labelKo}'의 예제 보정값을 반영했어요 (예상 이질감 ${driftAudit.driftScore}→${driftAudit.unificationCorrection.projectedDriftScore}점).`,
         `Updated the example values for '${activeAsset.labelEn}' (estimated drift ${driftAudit.driftScore} → ${driftAudit.unificationCorrection.projectedDriftScore}).`,
       ),
     );
@@ -264,7 +264,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     const next = revertStyleGuardianSession(session);
     setSession(next);
     props.onRevert?.(next);
-    setStatusMessage(pick("예제 세션을 초기 화풍으로 되돌렸습니다.", "Reverted the example session to its initial style."));
+    setStatusMessage(pick("예제 세션을 초기 화풍으로 되돌렸어요.", "Reverted the example session to its initial style."));
   };
 
   const handleResetAll = (): void => {
@@ -273,7 +273,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     setSource3dId("pbr-glass-cafe");
     setAssetId("photo-bashed-street");
     setSession(createStyleGuardianSession(initialStyleId));
-    setStatusMessage(pick("장르·에셋 선택과 화풍 가디언 세션을 초기값으로 복원했습니다.", "Reset genre, assets, and style guardian session."));
+    setStatusMessage(pick("장르·소재 선택과 화풍 가디언 세션을 초기값으로 복원했어요.", "Reset genre, assets, and style guardian session."));
   };
 
   const handleCopyJson = async (): Promise<void> => {
@@ -290,10 +290,10 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
     const copied = await copy;
     const byteCount = new TextEncoder().encode(jsonText).byteLength.toLocaleString(isEn ? "en-US" : "ko-KR");
     const copyStatus = copied
-      ? pick(`화풍 예제 JSON을 복사했습니다 (${byteCount}B).`, `Copied the style example JSON (${byteCount} B).`)
-      : pick("복사하지 못했습니다. 표시된 JSON을 직접 복사하세요.", "Copy the JSON manually from the preview.");
+      ? pick(`화풍 예제 JSON을 복사했어요 (${byteCount}B).`, `Copied the style example JSON (${byteCount} B).`)
+      : pick("복사하지 못했어요. 표시된 JSON을 직접 복사하세요.", "Copy the JSON manually from the preview.");
     setStatusMessage(deliveryFailed
-      ? `${copyStatus} ${pick("JSON 전달도 실패했습니다.", "JSON delivery failed.")}`
+      ? `${copyStatus} ${pick("JSON 전달도 실패했어요.", "JSON delivery failed.")}`
       : copyStatus);
     setCopying(false);
   };
@@ -337,7 +337,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "장르와 분위기에 맞는 화풍을 추천합니다. 예제 재질 수치로 선 굵기·채도·질감을 계산하고 SVG로 비교합니다. 원고나 3D 장면은 수정하지 않습니다.",
+              "장르와 분위기에 맞는 화풍을 추천해요. 예제 재질 수치로 선 굵기, 채도, 질감을 계산하고 SVG로 비교해요. 원고나 3D 장면은 수정하지 않아요.",
               "Suggests styles from a genre and mood, then uses sample material values to compare line width, color and texture in SVG. The manuscript and 3D scene remain untouched.",
             )}
           </p>
@@ -585,14 +585,14 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]">
               <ScanSearch className="h-4 w-4 text-accent" aria-hidden="true" />
-              {pick("화풍 편향 방지 가디언 (외부 에셋 이질감 진단)", "Style Drift Guardian (External Asset Audit)")}
+              {pick("화풍 편향 방지 가디언 (외부 소재 이질감 진단)", "Style Drift Guardian (External Asset Audit)")}
             </h3>
             <span data-testid="style-drift-score-readout" className="font-mono text-xs font-bold text-fg tabular-nums">
               {`${pick("이질감", "Drift")} ${effectiveDriftScore}/100`}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={pick("외부 에셋 선택", "Select external asset")}>
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={pick("외부 소재 선택", "Select external asset")}>
             {EXTERNAL_ASSET_PRESETS.map((asset) => (
               <button key={asset.assetId} type="button" data-testid={`style-external-asset-${asset.assetId}`} aria-pressed={asset.assetId === assetId} onClick={() => setAssetId(asset.assetId)} className={asset.assetId === assetId ? BTN_ACTIVE : BTN_OUTLINE}>
                 {isEn ? asset.labelEn : asset.labelKo}
@@ -602,7 +602,7 @@ export function StudioStyleSpectrumGuardianPanel(props: StudioStyleSpectrumGuard
 
           <div className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4 tabular-nums">
-              <div><div className="text-[10px] text-fg-3">{pick("에셋 선화", "Asset Line")}</div><div className="font-mono font-semibold text-fg">{`${activeAsset.lineWidthPx.toFixed(2)}px`}</div></div>
+              <div><div className="text-[10px] text-fg-3">{pick("소재 선화", "Asset Line")}</div><div className="font-mono font-semibold text-fg">{`${activeAsset.lineWidthPx.toFixed(2)}px`}</div></div>
               <div><div className="text-[10px] text-fg-3">{pick("선화 리샘플", "Resample")}</div><div className="font-mono font-semibold text-accent">{`${driftAudit.unificationCorrection.lineResampleScale.toFixed(2)}x`}</div></div>
               <div><div className="text-[10px] text-fg-3">{pick("채도 매칭", "Chroma Gain")}</div><div className="font-mono font-semibold text-accent">{`${Math.round(driftAudit.unificationCorrection.chromaMatchGain * 100)}%`}</div></div>
               <div><div className="text-[10px] text-fg-3">{pick("보정 예상", "Projected")}</div><div className="font-mono font-semibold text-good">{`${driftAudit.unificationCorrection.projectedDriftScore}점`}</div></div>

@@ -213,7 +213,7 @@ export async function probeServiceCapabilities(
     totalTimeout: 10_000,
     // 재시도는 이 런타임 타이머 한 곳에서 담당한다.
     retry: 0,
-    errorMessage: "서비스 상태를 확인하지 못했습니다.",
+    errorMessage: "서비스 상태를 확인하지 못했어요.",
   })).then((payload) => {
     const report = SERVICE_CAPABILITIES_SCHEMA.parse(payload);
     if (startedVersion !== observationVersion) {
@@ -238,7 +238,7 @@ export async function probeServiceCapabilities(
     });
   }).catch((error: unknown) => {
     if (isAbortError(error)) return publish({ ...snapshot, checking: false });
-    const appError = toAppApiError(error, "서비스 상태를 확인하지 못했습니다.");
+    const appError = toAppApiError(error, "서비스 상태를 확인하지 못했어요.");
     if (startedVersion !== observationVersion) {
       // 상태 API 자신의 오류 이벤트도 같은 경로로 들어온다. 재확인 실패는 즉시 반복하지 않는다.
       return publish({

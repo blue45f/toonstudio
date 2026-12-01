@@ -325,12 +325,12 @@ export const StudioAiReferenceAssetSchema = z
 export type StudioAiReferenceAsset = z.infer<typeof StudioAiReferenceAssetSchema>;
 
 const ERROR_MESSAGES: Record<StudioAiOperationErrorCategory, string> = {
-  configuration: "AI 설정을 확인해야 합니다.",
-  network: "AI 네트워크 요청이 완료되지 않았습니다.",
-  provider: "AI 제공자 요청이 실패했습니다.",
-  policy: "AI 안전 또는 정책 검토가 필요합니다.",
-  cancelled: "AI 작업이 취소되었습니다.",
-  unknown: "AI 작업이 완료되지 않았습니다.",
+  configuration: "AI 설정을 확인해야 해요.",
+  network: "AI 네트워크 요청이 완료되지 않았어요.",
+  provider: "AI 제공자 요청이 실패했어요.",
+  policy: "AI 안전 또는 정책 검토가 필요해요.",
+  cancelled: "AI 작업이 취소됐어요.",
+  unknown: "AI 작업이 완료되지 않았어요.",
 };
 
 export const StudioAiOperationErrorSchema = z
@@ -907,7 +907,7 @@ function canonicalTimestamp(value: string | Date | undefined, fallback: Date): s
 
 function assertCanonicalDocument(document: StudioAiProvenanceDocument): void {
   if (!StudioAiProvenanceDocumentSchema.safeParse(document).success) {
-    throw new Error("AI 작업 이력 문서가 손상되었습니다. 먼저 데이터를 정규화해 주세요.");
+    throw new Error("AI 작업 이력 문서가 손상됐어요. 먼저 데이터를 정규화해 주세요.");
   }
 }
 
@@ -981,7 +981,7 @@ export function appendStudioAiOperation(
   const operation = canonicalizeInputOperation(input, options);
   const operations = canonicalizeOperations([...document.operations, operation]);
   if (!operations.some((candidate) => candidate.id === operation.id)) {
-    throw new Error("AI 작업 이력 저장 한도를 초과했습니다.");
+    throw new Error("AI 작업 이력 저장 한도를 초과했어요.");
   }
   return { version: STUDIO_AI_PROVENANCE_VERSION, operations };
 }
@@ -1051,7 +1051,7 @@ export function updateStudioAiOperation(
   operations[index] = next;
   const bounded = canonicalizeOperations(operations);
   if (!bounded.some((operation) => operation.id === current.id)) {
-    throw new Error("AI 작업 이력 저장 한도를 초과했습니다.");
+    throw new Error("AI 작업 이력 저장 한도를 초과했어요.");
   }
   return { version: STUDIO_AI_PROVENANCE_VERSION, operations: bounded };
 }

@@ -338,12 +338,12 @@ const CONVOLUTION_PRESETS: readonly {
 ];
 
 const STATIC_EFFECT_DESCRIPTIONS: Partial<Record<StudioAdjustmentEngineId, string>> = {
-  invert: "RGB 채널을 즉시 반전합니다.",
-  grayscale: "휘도 기반 흑백 변환을 적용합니다.",
-  sepia: "고전 사진의 갈색 계열 색감을 적용합니다.",
-  "line-extraction": "Sobel 경계를 순흑·순백 선화로 변환합니다.",
-  screentone: "휘도를 고정 크기의 흑백 망점으로 변환합니다.",
-  "high-pass": "제한된 3 × 3 커널로 고주파 윤곽만 분리합니다.",
+  invert: "RGB 채널을 바로 반전해요.",
+  grayscale: "밝기를 기준으로 흑백으로 바꿔요.",
+  sepia: "옛날 사진 같은 갈색 계열 색감을 입혀요.",
+  "line-extraction": "Sobel 경계를 검정과 흰색만 쓰는 선화로 바꿔요.",
+  screentone: "밝기를 고정 크기의 흑백 망점으로 바꿔요.",
+  "high-pass": "3 × 3 커널로 고주파 윤곽만 따로 떼어 내요.",
 };
 
 const SEEDED_EFFECT_ENGINES = new Set<StudioAdjustmentEngineId>([
@@ -681,8 +681,8 @@ export function StudioSmartFiltersPanel({
         <div>
           <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">필터 관리</p>
           <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
-            원본은 유지됩니다. 필터를 검색해 추가하고 각 항목의 값을 언제든 다시 조절하세요.
-            적용 순서와 불투명도도 원본을 바꾸지 않고 조절할 수 있습니다.
+            원본은 그대로 남아요. 필터를 검색해 추가하고 각 항목의 값을 언제든 다시 조절하세요.
+            적용 순서와 불투명도도 원본을 바꾸지 않고 조절할 수 있어요.
           </p>
         </div>
         <span className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-[0.6rem] tabular-nums text-fg-3">
@@ -738,7 +738,7 @@ export function StudioSmartFiltersPanel({
                         title: entry.title,
                         description: tx(entry.description),
                         preview: "filter",
-                        tip: tx("모든 계산은 브라우저의 로컬 Worker에서 우선 실행됩니다. 원본을 보존한 채 스택에 추가되며 나중에 값을 다시 바꿀 수 있어요."),
+                        tip: tx("모든 계산은 먼저 브라우저의 로컬 Worker에서 실행돼요. 원본은 그대로 둔 채 스택에 추가되고, 나중에 값을 다시 바꿀 수 있어요."),
                       }}
                     >
                       <button
@@ -762,7 +762,7 @@ export function StudioSmartFiltersPanel({
           })}
           {visibleCatalog.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
-              <p className="text-xs font-semibold text-fg-2">{tx("일치하는 필터가 없습니다")}</p>
+              <p className="text-xs font-semibold text-fg-2">{tx("일치하는 필터가 없어요")}</p>
               <p className="mt-1 text-[0.62rem] text-fg-3">{tx("‘선명’, ‘구름’, ‘감마’처럼 효과 이름으로 찾아보세요.")}</p>
             </div>
           ) : null}
@@ -771,7 +771,7 @@ export function StudioSmartFiltersPanel({
 
       {current.entries.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card/40 px-3 py-4 text-center text-[0.68rem] text-fg-3">
-          {tx("스택이 비어 있어요. 위 카탈로그에서 필터를 추가하면 여기에 조절값이 나타납니다.")}
+          {tx("스택이 비어 있어요. 위 카탈로그에서 필터를 추가하면 여기에 조절값이 나타나요.")}
         </p>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" aria-label={tx("스마트 필터 목록")}>

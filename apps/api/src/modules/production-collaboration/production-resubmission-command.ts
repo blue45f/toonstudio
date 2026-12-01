@@ -22,7 +22,7 @@ function assertStoredResubmissionEvidence(aggregate: ProductionProjectAggregate,
   if (previous.length === 0 && submission.evidenceRefs.every(isProductionIdentity)) return;
   const current = submission.evidenceRefs.filter(isProductionResubmissionEvidenceRef);
   if (previous.length !== current.length || previous.some((value, index) => value !== current[index])) {
-    throw new BadRequestException("재제출 근거는 저장된 원본을 유지해야 합니다.");
+    throw new BadRequestException("재제출 근거는 저장된 원본을 유지해야 해요.");
   }
 }
 
@@ -34,7 +34,7 @@ export function applyCheckedProductionMutation(
     const result = apply(before, step, actorUserId, at, captures);
     assertProductionTaskMutationSafety(before, result.aggregate, at);
     const issues = validateProductionWorkflowMutation(before, result.aggregate, at);
-    if (issues.length) throw new BadRequestException({ message: "공정 운영 조건을 충족하지 못했습니다.", issues });
+    if (issues.length) throw new BadRequestException({ message: "공정 운영 조건을 충족하지 못했어요.", issues });
     return result;
   };
   if (command.type !== "resubmit-for-review") {
@@ -42,9 +42,9 @@ export function applyCheckedProductionMutation(
     return applyStep(aggregate, command);
   }
 
-  if (!access.edit || !access.comment) throw new ForbiddenException("원고를 편집하고 검수를 요청할 권한이 필요합니다.");
+  if (!access.edit || !access.comment) throw new ForbiddenException("원고를 편집하고 검수를 요청할 권한이 필요해요.");
   const previous = aggregate.submissions.find((entry) => entry.id === command.previousSubmissionId);
-  if (!previous) throw new BadRequestException("재제출할 원고를 찾을 수 없습니다.");
+  if (!previous) throw new BadRequestException("재제출할 원고를 찾을 수 없어요.");
   assertProductionSubmissionActor(aggregate, { ...previous, status: "superseded" }, actorUserId, at);
   let plan: ReturnType<typeof planProductionReviewResubmission>;
   try {
@@ -58,7 +58,7 @@ export function applyCheckedProductionMutation(
   for (const step of plan.commands) {
     const parsed = ProductionCommandSchema.safeParse(step);
     if (!parsed.success || parsed.data.type !== step.type) {
-      throw new BadRequestException("재제출 단계의 원고·작업 기록이 저장 형식과 맞지 않습니다.");
+      throw new BadRequestException("재제출 단계의 원고·작업 기록이 저장 형식과 맞지 않아요.");
     }
     next = applyStep(next, parsed.data).aggregate;
   }

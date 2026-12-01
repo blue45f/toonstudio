@@ -104,7 +104,7 @@ export const CreatorMarketplaceSocialReviewSchema = z
       context.addIssue({
         code: "custom",
         path: ["installedResourceVersion"],
-        message: "Studio 확인 리뷰에는 설치 확인 버전이 필요합니다.",
+        message: "Studio 확인 리뷰에는 설치 확인 버전이 필요해요.",
       });
     }
     if (
@@ -114,7 +114,7 @@ export const CreatorMarketplaceSocialReviewSchema = z
       context.addIssue({
         code: "custom",
         path: ["installedResourceVersion"],
-        message: "보관함 확인 리뷰에는 Studio 설치 버전을 표시할 수 없습니다.",
+        message: "보관함 확인 리뷰에는 Studio 설치 버전을 표시할 수 없어요.",
       });
     }
   });
@@ -160,14 +160,14 @@ export const CreatorMarketplaceSocialViewerSchema = z
       context.addIssue({
         code: "custom",
         path: ["canReview"],
-        message: "리뷰 가능 여부와 요구 조건이 일치해야 합니다.",
+        message: "리뷰 가능 여부와 요구 조건이 일치해야 해요.",
       });
     }
     if (viewer.canReview === (viewer.reviewQualification === "none")) {
       context.addIssue({
         code: "custom",
         path: ["reviewQualification"],
-        message: "리뷰 가능 계정에는 검증 수준이 필요합니다.",
+        message: "리뷰 가능 계정에는 검증 수준이 필요해요.",
       });
     }
     if (
@@ -177,7 +177,7 @@ export const CreatorMarketplaceSocialViewerSchema = z
       context.addIssue({
         code: "custom",
         path: ["reviewQualification"],
-        message: "Studio 검증 리뷰에는 지원되는 설치 확인이 필요합니다.",
+        message: "Studio 검증 리뷰에는 지원되는 설치 확인이 필요해요.",
       });
     }
     if (
@@ -187,7 +187,7 @@ export const CreatorMarketplaceSocialViewerSchema = z
       context.addIssue({
         code: "custom",
         path: ["libraryMembership"],
-        message: "보관함 검증 리뷰에는 계정 라이브러리 멤버십이 필요합니다.",
+        message: "보관함 검증 리뷰에는 계정 라이브러리 멤버십이 필요해요.",
       });
     }
   });

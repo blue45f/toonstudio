@@ -247,7 +247,7 @@ const ProductionTaskSchema = z.object({
   processKey: z.string().trim().min(1).max(120),
   title: z.string().trim().min(1).max(240),
   priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
-  briefBlocks: z.array(ProductionTaskBriefBlockSchema).max(40).refine((blocks) => new Set(blocks.map((block) => block.id)).size === blocks.length, "설명 블록 식별자가 중복되었습니다.").optional(),
+  briefBlocks: z.array(ProductionTaskBriefBlockSchema).max(40).refine((blocks) => new Set(blocks.map((block) => block.id)).size === blocks.length, "설명 블록 식별자가 중복됐어요.").optional(),
   status: z.enum(["draft", "needs-input", "ready", "in-progress", "internal-review", "external-review", "changes-requested", "conditionally-approved", "approved", "done", "blocked", "paused", "cancelled", "out-of-scope"]),
   assignmentIds: z.array(IdentitySchema).max(100),
   reviewerAssignmentIds: z.array(IdentitySchema).max(100),
@@ -865,7 +865,7 @@ const CommercialRecordSchema = z.discriminatedUnion("kind", [
 /** 프로젝트 대표 표지 값 계약. 작품 표지(creator_work.cover)와 같은 형태 — https URL 또는 data:image URL만 허용한다. */
 export const ProductionCoverImageUrlSchema = z.string().trim().min(1).max(2_000_000).refine(
   (value) => value.startsWith("https://") || value.startsWith("data:image/"),
-  { message: "표지 이미지는 https URL 또는 data:image URL이어야 합니다." },
+  { message: "표지 이미지는 https URL 또는 data:image URL이어야 해요." },
 );
 
 export const CreateProductionProjectSchema = z.object({
@@ -1045,7 +1045,7 @@ const BoardOrderColumnsSchema = z.record(
   z.array(z.string().trim().min(1).max(200)).max(500),
 ).superRefine((columns, context) => {
   if (Object.keys(columns).length > 128) {
-    context.addIssue({ code: "custom", message: "보드 열이 너무 많습니다." });
+    context.addIssue({ code: "custom", message: "보드 열이 너무 많아요." });
   }
 });
 const SetBoardOrderCommandSchema = z.object({

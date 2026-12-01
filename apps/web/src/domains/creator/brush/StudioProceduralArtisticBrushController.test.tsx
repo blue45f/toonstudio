@@ -298,7 +298,7 @@ describe("StudioProceduralArtisticBrushController", () => {
     fireEvent.click(screen.getByRole("button", { name: "생성 취소" }));
     expect(signal.aborted).toBe(true);
     expect(
-      screen.getByText("절차적 질감 생성을 취소하는 중입니다."),
+      screen.getByText("절차적 질감 생성을 취소하는 중이에요."),
     ).toBeTruthy();
     expect(screen.getAllByRole("status").some(
       (status) => status.textContent?.includes("취소하는 중"),
@@ -316,7 +316,7 @@ describe("StudioProceduralArtisticBrushController", () => {
     });
     expect(screen.queryByText("늦은 성공 메시지")).toBeNull();
     expect(
-      await screen.findByText("절차적 질감 생성을 취소했습니다."),
+      await screen.findByText("절차적 질감 생성을 취소했어요."),
     ).toBeTruthy();
     expect(
       (screen.getByRole("button", {

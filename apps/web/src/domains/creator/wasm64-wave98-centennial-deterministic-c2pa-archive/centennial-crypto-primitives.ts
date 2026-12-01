@@ -97,21 +97,21 @@ export function decodeUtf8Centennial(bytes: Uint8Array): string {
       i += 1;
     } else if ((b0 & 0xe0) === 0xc0) {
       if (i + 1 >= bytes.length || (bytes[i + 1] & 0xc0) !== 0x80) {
-        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 2바이트 시퀀스입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 2바이트 시퀀스예요.", i);
       }
       const cp = ((b0 & 0x1f) << 6) | (bytes[i + 1] & 0x3f);
       if (cp < 0x80) {
-        throw new CentennialArchiveError("INVALID_UTF8", "비정규(overlong) UTF-8 시퀀스입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "비정규(overlong) UTF-8 시퀀스예요.", i);
       }
       parts.push(String.fromCharCode(cp));
       i += 2;
     } else if ((b0 & 0xf0) === 0xe0) {
       if (i + 2 >= bytes.length || (bytes[i + 1] & 0xc0) !== 0x80 || (bytes[i + 2] & 0xc0) !== 0x80) {
-        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 3바이트 시퀀스입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 3바이트 시퀀스예요.", i);
       }
       const cp = ((b0 & 0x0f) << 12) | ((bytes[i + 1] & 0x3f) << 6) | (bytes[i + 2] & 0x3f);
       if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) {
-        throw new CentennialArchiveError("INVALID_UTF8", "유효하지 않은 UTF-8 코드포인트입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "유효하지 않은 UTF-8 코드포인트예요.", i);
       }
       parts.push(String.fromCharCode(cp));
       i += 3;
@@ -122,7 +122,7 @@ export function decodeUtf8Centennial(bytes: Uint8Array): string {
         (bytes[i + 2] & 0xc0) !== 0x80 ||
         (bytes[i + 3] & 0xc0) !== 0x80
       ) {
-        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 4바이트 시퀀스입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "잘못된 UTF-8 4바이트 시퀀스예요.", i);
       }
       const cp =
         ((b0 & 0x07) << 18) |
@@ -130,13 +130,13 @@ export function decodeUtf8Centennial(bytes: Uint8Array): string {
         ((bytes[i + 2] & 0x3f) << 6) |
         (bytes[i + 3] & 0x3f);
       if (cp < 0x10000 || cp > 0x10ffff) {
-        throw new CentennialArchiveError("INVALID_UTF8", "유효 범위를 벗어난 UTF-8 코드포인트입니다.", i);
+        throw new CentennialArchiveError("INVALID_UTF8", "유효 범위를 벗어난 UTF-8 코드포인트예요.", i);
       }
       const offset = cp - 0x10000;
       parts.push(String.fromCharCode(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff)));
       i += 4;
     } else {
-      throw new CentennialArchiveError("INVALID_UTF8", "유효하지 않은 UTF-8 선행 바이트입니다.", i);
+      throw new CentennialArchiveError("INVALID_UTF8", "유효하지 않은 UTF-8 선행 바이트예요.", i);
     }
   }
   return parts.join("");
@@ -154,7 +154,7 @@ export function bytesToHexCentennial(bytes: Uint8Array): string {
 export function hexToBytesCentennial(hex: string): Uint8Array {
   const clean = hex.toLowerCase();
   if (clean.length % 2 !== 0 || !/^[0-9a-f]*$/.test(clean)) {
-    throw new CentennialArchiveError("CHUNK_HASH_MISMATCH", "유효하지 않은 16진수 문자열입니다.");
+    throw new CentennialArchiveError("CHUNK_HASH_MISMATCH", "유효하지 않은 16진수 문자열이에요.");
   }
   const out = new Uint8Array(clean.length / 2);
   for (let i = 0; i < out.length; i += 1) {
@@ -328,7 +328,7 @@ export function canonicalSerializeCentennial(value: unknown): string {
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
-      throw new CentennialArchiveError("NON_FINITE_NUMBER", "NaN 또는 Infinity는 직렬화할 수 없습니다.");
+      throw new CentennialArchiveError("NON_FINITE_NUMBER", "NaN 또는 Infinity는 직렬화할 수 없어요.");
     }
     return Object.is(value, -0) ? "0" : String(value);
   }
@@ -374,7 +374,7 @@ function hashMerkleInternalBytes(left: Uint8Array, right: Uint8Array): Uint8Arra
 /** 도메인 분리(0x00 리프 / 0x01 내부 노드) 이진 Merkle 트리 생성. */
 export function buildCentennialMerkleTree(leaves: readonly Uint8Array[]): CentennialMerkleTree {
   if (leaves.length === 0) {
-    throw new CentennialArchiveError("EMPTY_ARCHIVE", "Merkle 트리를 생성할 리프 데이터가 비어 있습니다.");
+    throw new CentennialArchiveError("EMPTY_ARCHIVE", "Merkle 트리를 생성할 리프 데이터가 비어 있어요.");
   }
   let currentLevel: Uint8Array[] = leaves.map((leaf) => hashMerkleLeafBytes(leaf));
   const levels: string[][] = [currentLevel.map((b) => bytesToHexCentennial(b))];

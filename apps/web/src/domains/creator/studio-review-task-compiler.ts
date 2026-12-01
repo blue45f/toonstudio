@@ -71,9 +71,9 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
       { term: "자막", weight: 2 },
     ],
     completionChecklist: [
-      "대사·효과음의 오탈자와 맞춤법이 교정되어 있습니다.",
-      "말풍선 안에서 글자가 잘리지 않고 읽기 순서가 자연스럽습니다.",
-      "모바일 축소 미리보기에서도 글자 크기와 대비가 충분합니다.",
+      "대사와 효과음의 오탈자, 맞춤법을 바로잡았어요.",
+      "말풍선 안에서 글자가 잘리지 않고 읽는 순서가 자연스러워요.",
+      "모바일 축소 미리보기에서도 글자 크기와 대비가 충분해요.",
     ],
   },
   continuity: {
@@ -99,9 +99,9 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
       { term: "복선", weight: 2 },
     ],
     completionChecklist: [
-      "지적된 설정을 앞뒤 컷과 기준 캐릭터 시트에 대조했습니다.",
-      "인물·의상·소품·시선·시간 흐름의 불일치를 수정했습니다.",
-      "앞뒤 컷을 이어 본 미리보기에서 장면 전환이 자연스럽습니다.",
+      "지적받은 설정을 앞뒤 컷과 기준 캐릭터 시트에 맞춰 봤어요.",
+      "인물, 의상, 소품, 시선, 시간 흐름에서 어긋난 부분을 고쳤어요.",
+      "앞뒤 컷을 이어 본 미리보기에서 장면 전환이 자연스러워요.",
     ],
   },
   "perspective-3d": {
@@ -126,9 +126,9 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
       { term: "그림자 방향", weight: 2 },
     ],
     completionChecklist: [
-      "카메라·지평선·소실점과 오브젝트 스케일이 같은 공간 규칙을 따릅니다.",
-      "3D 참고선과 최종 선화 사이의 관통·접지·포즈 어긋남이 없습니다.",
-      "실제 세로 스크롤 미리보기에서 원근과 시선 유도가 자연스럽습니다.",
+      "카메라, 지평선, 소실점과 오브젝트 크기가 같은 공간 규칙을 따라요.",
+      "3D 참고선과 최종 선화 사이에 뚫고 지나가거나 바닥에서 뜨거나 포즈가 어긋난 곳이 없어요.",
+      "실제 세로 스크롤 미리보기에서 원근과 시선 흐름이 자연스러워요.",
     ],
   },
   "art-color": {
@@ -156,9 +156,9 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
       { term: "인체", weight: 2 },
     ],
     completionChecklist: [
-      "지적된 선화·밑색·명암·광원 경계를 의도에 맞게 수정했습니다.",
-      "100% 배율과 축소 미리보기 모두에서 실루엣과 색 대비가 안정적입니다.",
-      "클리핑·마스크 경계와 투명 픽셀에 눈에 띄는 아티팩트가 없습니다.",
+      "지적받은 선화, 밑색, 명암, 광원 경계를 의도대로 고쳤어요.",
+      "100% 배율과 축소 미리보기 모두에서 실루엣과 색 대비가 안정적이에요.",
+      "클리핑·마스크 경계와 투명 픽셀에 눈에 띄는 깨짐이 없어요.",
     ],
   },
   rights: {
@@ -183,10 +183,10 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
       { term: "에셋 사용권", weight: 5 },
     ],
     completionChecklist: [
-      "사용한 이미지·폰트·3D 모델·에셋의 출처와 권리자를 확인했습니다.",
-      "상업 이용·수정·재배포 범위가 현재 게시 방식에 적합합니다.",
-      "불확실한 소재는 게시 전에 교체하거나 제거했습니다.",
-      "확인한 허가 근거를 프로젝트 메모나 팀 기록에 남겼습니다.",
+      "사용한 이미지, 폰트, 3D 모델, 소재의 출처와 권리자를 확인했어요.",
+      "상업 이용, 수정, 재배포 범위가 지금 게시 방식에 맞아요.",
+      "권리가 불확실한 소재는 게시하기 전에 바꾸거나 뺐어요.",
+      "확인한 허가 근거를 프로젝트 메모나 팀 기록에 남겼어요.",
     ],
   },
   general: {
@@ -194,9 +194,9 @@ const KIND_DEFINITIONS: Readonly<Record<StudioReviewTaskKind, TaskKindDefinition
     title: "댓글 피드백 검토",
     signals: [],
     completionChecklist: [
-      "댓글 본문과 답글에서 필수 수정과 선택 제안을 구분했습니다.",
-      "댓글이 가리키는 범위 안에서 필요한 변경을 반영했습니다.",
-      "수정 전후를 비교해 지적된 문제가 더 이상 재현되지 않습니다.",
+      "댓글 본문과 답글에서 꼭 고칠 것과 선택 제안을 나눴어요.",
+      "댓글이 가리키는 범위 안에서 필요한 변경을 반영했어요.",
+      "고치기 전후를 비교해 보니 지적받은 문제가 더는 생기지 않아요.",
     ],
   },
 };
@@ -265,10 +265,10 @@ function fallbackScope(anchor: StudioCommentAnchor): string {
 }
 
 function anchorEvidence(anchor: StudioCommentAnchor): string {
-  if (anchor.type === "page") return "페이지 앵커를 기준으로 페이지 전체를 대상 범위로 잡았습니다.";
-  if (anchor.type === "frame") return "컷 앵커를 기준으로 해당 컷을 대상 범위로 잡았습니다.";
-  if (anchor.type === "element") return "요소 앵커를 기준으로 선택 요소를 대상 범위로 잡았습니다.";
-  return "자유 위치 핀을 기준으로 핀 주변을 대상 범위로 잡았습니다.";
+  if (anchor.type === "page") return "페이지에 단 댓글이라 페이지 전체를 대상 범위로 잡았어요.";
+  if (anchor.type === "frame") return "컷에 단 댓글이라 그 컷을 대상 범위로 잡았어요.";
+  if (anchor.type === "element") return "요소에 단 댓글이라 그 요소를 대상 범위로 잡았어요.";
+  return "자유 위치에 꽂은 핀이라 핀 주변을 대상 범위로 잡았어요.";
 }
 
 function matchedTerms(texts: readonly string[], signals: readonly WeightedSignal[]): string[] {
@@ -317,7 +317,7 @@ function selectPriority(
   if (urgentSignals.length > 0) {
     return {
       priority: "urgent",
-      evidence: `마감·위험 신호(${urgentSignals.slice(0, 3).join(", ")})가 있어 긴급으로 제안했습니다.`,
+      evidence: `마감·위험 신호(${urgentSignals.slice(0, 3).join(", ")})가 있어 긴급으로 제안했어요.`,
     };
   }
 
@@ -325,13 +325,13 @@ function selectPriority(
   if (kind === "rights") {
     return {
       priority: "high",
-      evidence: "권리 확인은 게시 가능성에 직접 영향을 주므로 높은 우선순위로 제안했습니다.",
+      evidence: "권리 확인은 게시할 수 있는지에 바로 영향을 주므로 높은 우선순위로 제안했어요.",
     };
   }
   if (highSignals.length > 0) {
     return {
       priority: "high",
-      evidence: `차단·결함 신호(${highSignals.slice(0, 3).join(", ")})가 있어 높음으로 제안했습니다.`,
+      evidence: `차단·결함 신호(${highSignals.slice(0, 3).join(", ")})가 있어 높음으로 제안했어요.`,
     };
   }
 
@@ -339,12 +339,12 @@ function selectPriority(
   if (lowSignals.length > 0) {
     return {
       priority: "low",
-      evidence: `선택 제안 신호(${lowSignals.slice(0, 3).join(", ")})가 있어 낮음으로 제안했습니다.`,
+      evidence: `선택 제안 신호(${lowSignals.slice(0, 3).join(", ")})가 있어 낮음으로 제안했어요.`,
     };
   }
   return {
     priority: "normal",
-    evidence: "명시적인 마감·차단 신호가 없어 보통 우선순위로 제안했습니다.",
+    evidence: "뚜렷한 마감·차단 신호가 없어 보통 우선순위로 제안했어요.",
   };
 }
 
@@ -377,8 +377,8 @@ export function compileStudioReviewTask(
   const targetScope = safeScopeLabel(options.anchorLabel) ?? fallbackScope(source.anchor);
   const categoryEvidence =
     kind === "general"
-      ? "전문 작업 신호가 명확하지 않아 일반 검토 작업으로 제안했습니다."
-      : `${sourceLabel}에서 ${definition.label} 관련 표현(${signals.slice(0, 5).join(", ")})을 확인했습니다.`;
+      ? "어느 전문 작업인지 뚜렷하지 않아 일반 검토 작업으로 제안했어요."
+      : `${sourceLabel}에서 ${definition.label} 관련 표현(${signals.slice(0, 5).join(", ")})을 확인했어요.`;
 
   return {
     kind,

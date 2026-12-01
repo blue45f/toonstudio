@@ -374,14 +374,14 @@ function extractCutsFromPageElements(
 
 function buildDiagnosticNoteKo(cutCount: number, avgChars: number | null, bg3dPct: number | null, silentPct: number | null): string {
   if (cutCount === 0) {
-    return `열린 원고에 배치된 컷이 없어(0컷) ${FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO}로 전환했습니다. 평균 대사·3D 배경 비율·무대사 액션 비율은 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} 상태로 유지하며 임의 수치를 채우지 않습니다.`;
+    return `열린 원고에 배치된 컷이 없어(0컷) ${FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO}로 전환했어요. 평균 대사·3D 배경 비율·무대사 액션 비율은 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} 상태로 유지하며 임의 수치를 채우지 않아요.`;
   }
   const notes: string[] = [];
-  if (avgChars !== null && avgChars >= 28) notes.push(`컷당 평균 대사(${avgChars}자)가 높은 편이라 말풍선 호흡 분리가 유리합니다.`);
-  else if (avgChars !== null && avgChars <= 10) notes.push(`컷당 평균 대사(${avgChars}자)가 간결해 시각 연출 중심 전개가 선명합니다.`);
-  if (bg3dPct !== null && bg3dPct >= 50) notes.push(`3D 배경 컷 비중(${bg3dPct}%)이 절반 이상이므로 인물 선굵기·조명 톤 정합이 핵심입니다.`);
-  if (silentPct !== null && silentPct >= 45) notes.push(`무대사 액션 컷 비중(${silentPct}%)이 높아 시선 유도 구도와 대비 조명이 중요합니다.`);
-  return notes.length > 0 ? notes.join(" ") : `열린 원고 ${cutCount}컷의 실측 수치를 그대로 반영해 대사·3D 배경·액션 리듬을 유지합니다.`;
+  if (avgChars !== null && avgChars >= 28) notes.push(`컷당 평균 대사(${avgChars}자)가 높은 편이라 말풍선 호흡 분리가 유리해요.`);
+  else if (avgChars !== null && avgChars <= 10) notes.push(`컷당 평균 대사(${avgChars}자)가 간결해 시각 연출 중심 전개가 선명해요.`);
+  if (bg3dPct !== null && bg3dPct >= 50) notes.push(`3D 배경 컷 비중(${bg3dPct}%)이 절반 이상이므로 인물 선굵기·조명 톤 정합이 핵심이에요.`);
+  if (silentPct !== null && silentPct >= 45) notes.push(`무대사 액션 컷 비중(${silentPct}%)이 높아 시선 유도 구도와 대비 조명이 중요해요.`);
+  return notes.length > 0 ? notes.join(" ") : `열린 원고 ${cutCount}컷의 실측 수치를 그대로 반영해 대사·3D 배경·액션 리듬을 유지해요.`;
 }
 
 /**

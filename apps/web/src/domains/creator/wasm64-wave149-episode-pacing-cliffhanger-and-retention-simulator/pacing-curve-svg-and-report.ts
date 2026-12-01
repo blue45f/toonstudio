@@ -150,7 +150,7 @@ function renderEmptyPacingSvg(
     `  <text x="36" y="47" font-family="Pretendard, sans-serif" font-size="16" font-weight="700" fill="${OKLCH_PALETTE.textPrimary}">${safeTitle}</text>`,
     `  <text x="36" y="68" font-family="Pretendard, sans-serif" font-size="11.5" fill="${OKLCH_PALETTE.textMuted}">에피소드 ${safeId} · 컷 데이터 없음</text>`,
     `  <rect x="28" y="106" width="${fmtNum(widthPx - 56)}" height="${fmtNum(Math.max(120, heightPx - 166))}" rx="10" fill="${OKLCH_PALETTE.emptyCardBg}" stroke="${OKLCH_PALETTE.borderSoft}" stroke-width="1" />`,
-    `  <text x="${fmtNum(widthPx / 2)}" y="${fmtNum(heightPx / 2)}" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="14" font-weight="600" fill="${OKLCH_PALETTE.textPrimary}">시뮬레이션할 컷이 없어 체류·긴장 곡선을 생성하지 않았습니다.</text>`,
+    `  <text x="${fmtNum(widthPx / 2)}" y="${fmtNum(heightPx / 2)}" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="14" font-weight="600" fill="${OKLCH_PALETTE.textPrimary}">시뮬레이션할 컷이 없어 체류·긴장 곡선을 생성하지 않았어요.</text>`,
     `  <text x="28" y="${fmtNum(heightPx - 24)}" font-family="Pretendard, sans-serif" font-size="10.5" fill="${OKLCH_PALETTE.textMuted}">${safeNotice} · SHA-256 ${safeSha}</text>`,
     `</svg>`,
   ].join("\n");
@@ -445,7 +445,7 @@ export function summarizeEpisodePacingAuditKo(
   lines.push("");
 
   if (simulation.totalCutCount === 0) {
-    lines.push("- 분석할 컷 데이터가 없어 체류·피로 시뮬레이션을 수행하지 못했습니다.");
+    lines.push("- 분석할 컷 데이터가 없어 체류·피로 시뮬레이션을 수행하지 못했어요.");
     lines.push(`- 감사 무결성 지문(SHA-256): \`${audit.pacingAuditSha256Hex}\``);
     return lines.join("\n");
   }
@@ -468,7 +468,7 @@ export function summarizeEpisodePacingAuditKo(
 
   lines.push("## 2. 5대 페이싱 병목 점검 결과");
   if (audit.findings.length === 0) {
-    lines.push("- 주요 페이싱 병목이 감지되지 않았습니다. 호흡 여백과 클리프행어 배치가 안정적입니다.");
+    lines.push("- 주요 페이싱 병목이 감지되지 않았어요. 호흡 여백과 클리프행어 배치가 안정적이에요.");
   } else {
     for (let i = 0; i < PACING_BOTTLENECK_CODES.length; i += 1) {
       const code = PACING_BOTTLENECK_CODES[i];

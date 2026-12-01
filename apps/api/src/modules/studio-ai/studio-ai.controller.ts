@@ -24,7 +24,7 @@ import type { Request, Response } from "express";
 function loginRequired(): UnauthorizedException {
   return new UnauthorizedException({
     code: "FREE_AI_LOGIN_REQUIRED",
-    message: "자동 무료 AI를 사용하려면 로그인하세요. 로그인하지 않으려면 개인 무료 API 키를 연결할 수 있습니다.",
+    message: "자동 무료 AI를 사용하려면 로그인하세요. 로그인하지 않으려면 개인 무료 API 키를 연결할 수 있어요.",
     settingsHref: "/settings/ai",
   });
 }

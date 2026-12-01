@@ -349,7 +349,7 @@ export function validateStudioQualityWorkerInboundMessage(
       code: "unsupported-protocol",
       workerEpoch,
       requestId,
-      message: "지원하지 않는 품질 Worker 프로토콜 버전입니다.",
+      message: "지원하지 않는 품질 Worker 프로토콜 버전이에요.",
     };
   }
   if (!record || record.protocolRevision !== STUDIO_QUALITY_WORKER_PROTOCOL_REVISION) {
@@ -358,7 +358,7 @@ export function validateStudioQualityWorkerInboundMessage(
       code: "invalid-message",
       workerEpoch,
       requestId,
-      message: "품질 Worker 메시지 형식이 올바르지 않습니다.",
+      message: "품질 Worker 메시지 형식이 올바르지 않아요.",
     };
   }
 
@@ -422,7 +422,7 @@ export function validateStudioQualityWorkerInboundMessage(
     code: "invalid-message",
     workerEpoch,
     requestId,
-    message: "품질 Worker 메시지의 필드 또는 안전 예산이 올바르지 않습니다.",
+    message: "품질 Worker 메시지의 필드 또는 안전 예산이 올바르지 않아요.",
   };
 }
 

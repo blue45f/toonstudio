@@ -693,7 +693,7 @@ describe("R10 music page callbacks — display-side resolution keeps ko copy ide
   });
 
   it("returns null for other producers' errors so their messages pass through", () => {
-    expect(resolveStudioMusicPageError(new Error("보관함은 계정당 20곡까지입니다. 음원을 다운로드하거나 기존 곡을 삭제해 주세요."))).toBeNull();
+    expect(resolveStudioMusicPageError(new Error("보관함은 계정당 20곡까지예요. 음원을 다운로드하거나 기존 곡을 삭제해 주세요."))).toBeNull();
     expect(resolveStudioMusicPageError({ name: "StudioMusicPageError", code: "unknownCode" })).toBeNull();
     expect(resolveStudioMusicPageError(null)).toBeNull();
   });
@@ -704,7 +704,7 @@ describe("R10 music page callbacks — display-side resolution keeps ko copy ide
       "진행 중인 음악 생성을 마친 뒤 저장해 주세요.",
       "진행 중인 음악 생성을 마친 뒤 삭제해 주세요.",
       "진행 중인 생성·저장을 마친 뒤 외부 음원을 가져와 주세요.",
-      "보관함은 계정당 20곡까지입니다. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
+      "보관함은 계정당 20곡까지예요. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
     ]) {
       expect(producer).not.toContain(literal);
     }

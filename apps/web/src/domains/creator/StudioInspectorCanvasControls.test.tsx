@@ -165,7 +165,7 @@ describe("StudioInspectorCanvasControls", () => {
     expect((preview as HTMLInputElement).checked).toBe(true);
     fireEvent.click(preview);
     expect(props.onPaperGrainVisibleChange).toHaveBeenCalledWith(false);
-    expect(screen.getByText("화면 표시만 바꾸며 브러시의 종이 반응은 유지됩니다.")).toBeTruthy();
+    expect(screen.getByText("화면에 보이는 것만 바꾸고, 브러시가 종이에 반응하는 방식은 그대로예요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "배경도 중목 색으로 맞추기" }));
     expect(props.onApplyPaperTintBackground).toHaveBeenCalledTimes(1);

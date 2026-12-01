@@ -145,12 +145,12 @@ export const EXTERNAL_TRACKER_PROVIDERS: readonly ExternalTrackerProvider[] = [
 ];
 
 export const PROVIDER_METADATA: Readonly<Record<ExternalTrackerProvider, ProviderMetadata>> = {
-  jira: { provider: "jira", nameKo: "Jira Cloud", nameEn: "Jira Cloud", protocolLabel: "REST v3 · ADF · Webhook", bidirectional: true, summaryKo: "레드라인 핀·반려 컷을 ADF 이슈로 자동 발행하고 상태 변경 웹훅을 양방향 반영합니다.", summaryEn: "Publishes redline pins & cut rejections as ADF issues and syncs status webhooks back." },
-  linear: { provider: "linear", nameKo: "Linear", nameEn: "Linear", protocolLabel: "GraphQL · Cycle · Webhook", bidirectional: true, summaryKo: "팀·사이클·우선순위와 컷 딥링크를 GraphQL 뮤테이션으로 동기화합니다.", summaryEn: "Syncs team, cycle, priority, and cut deep links via GraphQL mutations." },
-  slack: { provider: "slack", nameKo: "Slack", nameEn: "Slack", protocolLabel: "Block Kit · Interactive", bidirectional: true, summaryKo: "검수 요청·반려·결재 완료·긴급 마감 Block Kit 알림 카드와 인터랙티브 승인을 제공합니다.", summaryEn: "Delivers Block Kit review alerts and receives interactive approve/reject actions." },
-  discord: { provider: "discord", nameKo: "Discord", nameEn: "Discord", protocolLabel: "Rich Embed · Action Hook", bidirectional: true, summaryKo: "어시스턴트·외주 팀 채널로 컷 검수 Embed 카드와 마감 경보를 전송합니다.", summaryEn: "Posts cut review Rich Embed cards and urgent deadline alerts to studio channels." },
-  notion: { provider: "notion", nameKo: "Notion", nameEn: "Notion", protocolLabel: "Database Page · Sync", bidirectional: true, summaryKo: "연재 회차 캘린더·설정집 DB 행과 검수 상태·Rights BOM 속성을 동기화합니다.", summaryEn: "Syncs episode calendar & story bible DB rows with review status and Rights BOM tags." },
-  github: { provider: "github", nameKo: "GitHub Issues", nameEn: "GitHub Issues", protocolLabel: "REST Issues · Checklist", bidirectional: true, summaryKo: "에셋 파이프라인 PR·QA 체크리스트 이슈를 생성하고 닫힘/재오픈 이벤트를 반영합니다.", summaryEn: "Creates QA checklist issues for asset pipelines and mirrors close/reopen events." },
+  jira: { provider: "jira", nameKo: "Jira Cloud", nameEn: "Jira Cloud", protocolLabel: "REST v3 · ADF · Webhook", bidirectional: true, summaryKo: "레드라인 핀·반려 컷을 ADF 이슈로 자동 발행하고 상태 변경 웹훅을 양방향 반영해요.", summaryEn: "Publishes redline pins & cut rejections as ADF issues and syncs status webhooks back." },
+  linear: { provider: "linear", nameKo: "Linear", nameEn: "Linear", protocolLabel: "GraphQL · Cycle · Webhook", bidirectional: true, summaryKo: "팀, 사이클, 우선순위와 컷 딥링크를 GraphQL 뮤테이션으로 동기화해요.", summaryEn: "Syncs team, cycle, priority, and cut deep links via GraphQL mutations." },
+  slack: { provider: "slack", nameKo: "Slack", nameEn: "Slack", protocolLabel: "Block Kit · Interactive", bidirectional: true, summaryKo: "검수 요청·반려·결재 완료·긴급 마감 Block Kit 알림 카드와 인터랙티브 승인을 제공해요.", summaryEn: "Delivers Block Kit review alerts and receives interactive approve/reject actions." },
+  discord: { provider: "discord", nameKo: "Discord", nameEn: "Discord", protocolLabel: "Rich Embed · Action Hook", bidirectional: true, summaryKo: "어시스턴트·외주 팀 채널로 컷 검수 Embed 카드와 마감 경보를 전송해요.", summaryEn: "Posts cut review Rich Embed cards and urgent deadline alerts to studio channels." },
+  notion: { provider: "notion", nameKo: "Notion", nameEn: "Notion", protocolLabel: "Database Page · Sync", bidirectional: true, summaryKo: "연재 회차 캘린더·설정집 DB 행과 검수 상태·Rights BOM 속성을 동기화해요.", summaryEn: "Syncs episode calendar & story bible DB rows with review status and Rights BOM tags." },
+  github: { provider: "github", nameKo: "GitHub Issues", nameEn: "GitHub Issues", protocolLabel: "REST Issues · Checklist", bidirectional: true, summaryKo: "소재 파이프라인 PR·QA 체크리스트 이슈를 생성하고 닫힘/재오픈 이벤트를 반영해요.", summaryEn: "Creates QA checklist issues for asset pipelines and mirrors close/reopen events." },
 };
 
 // 1. 순수 동기식 FIPS 180-4 SHA-256 & RFC 2104 HMAC-SHA256

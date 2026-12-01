@@ -591,7 +591,7 @@ export function validateNormalAoRimWgsl(
   const errors: string[] = [];
   const trimmed = wgsl.trim();
   if (trimmed.length === 0) {
-    return { valid: false, errors: ["WGSL 소스 문자열이 비어 있습니다."], lineCount: 0 };
+    return { valid: false, errors: ["WGSL 소스 문자열이 비어 있어요."], lineCount: 0 };
   }
 
   let braceDepth = 0;
@@ -603,16 +603,16 @@ export function validateNormalAoRimWgsl(
     else if (ch === "(") parenDepth += 1;
     else if (ch === ")") parenDepth -= 1;
     if (braceDepth < 0) {
-      errors.push("WGSL 중괄호 닫힘이 열림보다 먼저 나타났습니다.");
+      errors.push("WGSL 중괄호 닫힘이 열림보다 먼저 나타났어요.");
       break;
     }
     if (parenDepth < 0) {
-      errors.push("WGSL 소괄호 닫힘이 열림보다 먼저 나타났습니다.");
+      errors.push("WGSL 소괄호 닫힘이 열림보다 먼저 나타났어요.");
       break;
     }
   }
-  if (braceDepth !== 0) errors.push(`WGSL 중괄호 짝이 맞지 않습니다(잔여: ${braceDepth}).`);
-  if (parenDepth !== 0) errors.push(`WGSL 소괄호 짝이 맞지 않습니다(잔여: ${parenDepth}).`);
+  if (braceDepth !== 0) errors.push(`WGSL 중괄호 짝이 맞지 않아요(잔여: ${braceDepth}).`);
+  if (parenDepth !== 0) errors.push(`WGSL 소괄호 짝이 맞지 않아요(잔여: ${parenDepth}).`);
 
   const requiredTokens = [
     "struct NormalAoRimUniforms",
@@ -633,10 +633,10 @@ export function validateNormalAoRimWgsl(
     }
   }
   if (/\b(?:NaN|Infinity|undefined)\b/.test(trimmed)) {
-    errors.push("WGSL 소스에 비정상 리터럴이 포함되어 있습니다.");
+    errors.push("WGSL 소스에 비정상 리터럴이 포함되어 있어요.");
   }
   if (typeof input !== "string" && input.uniformBufferByteLength % 16 !== 0) {
-    errors.push(`유니폼 버퍼 크기(${input.uniformBufferByteLength}B)가 16바이트 정렬을 위반합니다.`);
+    errors.push(`유니폼 버퍼 크기(${input.uniformBufferByteLength}B)가 16바이트 정렬을 위반해요.`);
   }
 
   return { valid: errors.length === 0, errors, lineCount: trimmed.split("\n").length };

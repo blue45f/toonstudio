@@ -219,21 +219,21 @@ export function StudioAtelierBrandRegistryPanel(
       }
       setStatusMessage(pick("미리보기 영역에서 내용을 직접 복사하세요.", "Copy the generated content from the preview panel."));
     } catch {
-      setStatusMessage(pick("클립보드 접근이 제한되어 미리보기 영역에 원문을 열었습니다.", "Clipboard unavailable; opened the raw export preview."));
+      setStatusMessage(pick("클립보드 접근이 제한되어 미리보기 영역에 원문을 열었어요.", "Clipboard unavailable; opened the raw export preview."));
     }
   };
 
   const handleCopyMarkdown = (): void => {
     setPreviewFormat("markdown");
     setShowPreview(true);
-    void copyTextToClipboard(exportMarkdown, "브랜드 거버넌스 ADR 마크다운을 복사했습니다.", "Copied brand governance ADR Markdown.");
+    void copyTextToClipboard(exportMarkdown, "브랜드 거버넌스 ADR 마크다운을 복사했어요.", "Copied brand governance ADR Markdown.");
   };
 
   const handleCopyJson = (): void => {
     setPreviewFormat("json");
     setShowPreview(true);
     props.onExportJson?.(exportJsonBundle.json, exportJsonBundle.payload);
-    void copyTextToClipboard(exportJsonBundle.json, "브랜드 정본 레지스트리 JSON을 복사했습니다.", "Copied brand registry JSON.");
+    void copyTextToClipboard(exportJsonBundle.json, "브랜드 정본 레지스트리 JSON을 복사했어요.", "Copied brand registry JSON.");
   };
 
   const handleApplySuggestion = (): void => {
@@ -241,7 +241,7 @@ export function StudioAtelierBrandRegistryPanel(
     updateAuditQuery(
       auditResult.suggestedCanonicalName,
       context,
-      pick("고유 브랜드 정본 대체안을 적용해 재검사를 완료했습니다.", "Applied proprietary canonical suggestion and re-audited."),
+      pick("고유 브랜드 정본 대체안을 적용해 재검사를 완료했어요.", "Applied proprietary canonical suggestion and re-audited."),
     );
   };
 
@@ -252,7 +252,7 @@ export function StudioAtelierBrandRegistryPanel(
     updateAuditQuery(
       initialQuery,
       "auto",
-      pick("브랜드 감사 입력과 전환 필터를 초기 상태로 되돌렸습니다.", "Reset brand audit input and migration filters."),
+      pick("브랜드 감사 입력과 전환 필터를 초기 상태로 되돌렸어요.", "Reset brand audit input and migration filters."),
     );
   };
 
@@ -302,7 +302,7 @@ export function StudioAtelierBrandRegistryPanel(
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "입력한 파일명·패키지명·심볼명·UI 제목 문자열을 규칙으로 검사하고 고유 브랜드 대체안과 4단계 전환 계획 자료를 보여 줍니다.",
+              "입력한 파일명, 패키지명, 심볼명, UI 제목을 규칙으로 검사하고, 고유 브랜드 대체안과 4단계 전환 계획을 보여 줘요.",
               "Checks the entered file path, package, symbol or UI label string against naming rules and previews canonical suggestions and a four-phase plan.",
             )}
           </p>
@@ -333,7 +333,7 @@ export function StudioAtelierBrandRegistryPanel(
         </div>
       </header>
       <p id={`${headingId}-scope`} data-testid="brand-registry-scope" className="text-xs text-fg-2 [word-break:keep-all]">
-        {pick(`저장소 수치는 ${BRAND_REGISTRY_MEASURED_AT} · ${BRAND_REGISTRY_BASELINE_COMMIT} 기준의 고정 스냅샷입니다. 현재 저장소를 스캔하거나 파일을 변경하지 않습니다. 입력과 선택은 임시 상태이므로 패널을 닫기 전 필요한 내용을 복사해 주세요.`, `Repository figures are a fixed snapshot from ${BRAND_REGISTRY_MEASURED_AT} · ${BRAND_REGISTRY_BASELINE_COMMIT}. This panel does not scan the current repository or modify files. Input and selections are temporary; copy anything needed before closing the panel.`)}
+        {pick(`저장소 수치는 ${BRAND_REGISTRY_MEASURED_AT} · ${BRAND_REGISTRY_BASELINE_COMMIT} 기준의 고정 스냅샷이에요. 현재 저장소를 스캔하거나 파일을 변경하지 않아요. 입력과 선택은 임시 상태이므로 패널을 닫기 전 필요한 내용을 복사해 주세요.`, `Repository figures are a fixed snapshot from ${BRAND_REGISTRY_MEASURED_AT} · ${BRAND_REGISTRY_BASELINE_COMMIT}. This panel does not scan the current repository or modify files. Input and selections are temporary; copy anything needed before closing the panel.`)}
       </p>
 
       {/* 실시간 파일명/모듈명/UI 라벨 브랜드 클린 검사기 */}
@@ -379,7 +379,7 @@ export function StudioAtelierBrandRegistryPanel(
               type="button"
               data-testid={`audit-context-${opt.id}`}
               aria-pressed={context === opt.id}
-              onClick={() => updateAuditQuery(query, opt.id, pick(`감사 문맥을 '${opt.ko}'로 전환했습니다.`, `Switched audit context to ${opt.en}.`))}
+              onClick={() => updateAuditQuery(query, opt.id, pick(`감사 문맥을 '${opt.ko}'로 전환했어요.`, `Switched audit context to ${opt.en}.`))}
               className={context === opt.id ? BTN_ACTIVE : BTN_OUTLINE}
             >
               {isEn ? opt.en : opt.ko}
@@ -394,7 +394,7 @@ export function StudioAtelierBrandRegistryPanel(
               key={probe.id}
               type="button"
               data-testid={`audit-probe-${probe.id}`}
-              onClick={() => updateAuditQuery(probe.query, probe.context, pick(`'${probe.labelKo}' 예시를 검사했습니다.`, `Audited '${probe.labelEn}' probe.`))}
+              onClick={() => updateAuditQuery(probe.query, probe.context, pick(`'${probe.labelKo}' 예시를 검사했어요.`, `Audited '${probe.labelEn}' probe.`))}
               className={BTN_OUTLINE}
             >
               {isEn ? probe.labelEn : probe.labelKo}
@@ -474,7 +474,7 @@ export function StudioAtelierBrandRegistryPanel(
               data-testid="brand-clear-filter-btn"
               onClick={() => {
                 setSelectedBrandId("all");
-                setStatusMessage(pick("브랜드 필터를 해제해 전체 10대 정본을 표시합니다.", "Cleared brand filter."));
+                setStatusMessage(pick("브랜드 필터를 해제해 전체 10대 정본을 표시해요.", "Cleared brand filter."));
               }}
               className={BTN_OUTLINE}
             >
@@ -497,8 +497,8 @@ export function StudioAtelierBrandRegistryPanel(
                   setSelectedBrandId(next);
                   setStatusMessage(
                     next === "all"
-                      ? pick("전체 브랜드 전환 매트릭스로 되돌렸습니다.", "Showing full migration matrix.")
-                      : pick(`${brand.formalName} 정본 기준과 연결된 레거시 전환 항목을 표시합니다.`, `Filtered migration matrix for ${brand.formalName}.`),
+                      ? pick("전체 브랜드 전환 매트릭스로 되돌렸어요.", "Showing full migration matrix.")
+                      : pick(`${brand.formalName} 정본 기준과 연결된 레거시 전환 항목을 표시해요.`, `Filtered migration matrix for ${brand.formalName}.`),
                   );
                 }}
                 className={`flex min-h-11 cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
@@ -554,7 +554,7 @@ export function StudioAtelierBrandRegistryPanel(
             </h3>
             <p className="text-[11px] text-fg-2 [word-break:keep-all]">
               {pick(
-                `총 ${filteredMigrationEntries.length}개 항목 표시 · 기존 크레이트·파일 강제 이름변경 없이 파사드·별칭·예외 격리로 안전 전환합니다.`,
+                `총 ${filteredMigrationEntries.length}개 항목 표시 · 기존 크레이트·파일 강제 이름변경 없이 파사드·별칭·예외 격리로 안전 전환해요.`,
                 `Showing ${filteredMigrationEntries.length} entries · Safe facade, alias, and vendor isolation without forced renames.`,
               )}
             </p>

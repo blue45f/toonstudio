@@ -379,21 +379,21 @@ export function analyzeScrollDwellHeatmap(
     const heatIntensity = Math.round(clamp((sample.avgDwellSeconds / maxDwell) * 100, 5, 100));
     let severity: CutHeatmapSeverity = "healthy";
     let severityLabelKo = "안정 체류";
-    let actionHintKo = "현재 컷 호흡과 말풍선 밀도를 유지해도 좋습니다.";
+    let actionHintKo = "현재 컷 호흡과 말풍선 밀도를 유지해도 좋아요.";
 
     if (sample.dropOffDeltaPercent >= 7.5 || sample.avgDwellSeconds < 2.2) {
       severity = "drop-alert";
       severityLabelKo = "이탈 주의 컷";
       actionHintKo =
-        "독자 이탈 폭이 크거나 체류 시간이 짧습니다. 장문 말풍선을 2컷으로 분할하고 시선 유도 효과음을 배치하세요.";
+        "독자 이탈 폭이 크거나 체류 시간이 짧아요. 장문 말풍선을 2컷으로 분할하고 시선 유도 효과음을 배치하세요.";
     } else if (sample.dropOffDeltaPercent >= 4.5 || sample.avgDwellSeconds < 3.2) {
       severity = "watch";
       severityLabelKo = "속도 점검";
-      actionHintKo = "스크롤 통과 속도가 빠른 구간입니다. 컷 사이 세로 여백이나 리액션 클로즈업을 보강해 보세요.";
+      actionHintKo = "스크롤 통과 속도가 빠른 구간이에요. 컷 사이 세로 여백이나 리액션 클로즈업을 보강해 보세요.";
     } else if (heatIntensity >= 85 || sample.replayRatePercent >= 30) {
       severity = "peak";
       severityLabelKo = "몰입 피크 컷";
-      actionHintKo = "재열람률과 체류 시간이 가장 높습니다. 1컷 팬아트 리믹스 챌린지·시사회 하이라이트 후보로 추천합니다.";
+      actionHintKo = "재열람률과 체류 시간이 가장 높아요. 1컷 팬아트 리믹스 챌린지·시사회 하이라이트 후보로 추천해요.";
     }
 
     return { sample, heatIntensity, severity, severityLabelKo, actionHintKo };

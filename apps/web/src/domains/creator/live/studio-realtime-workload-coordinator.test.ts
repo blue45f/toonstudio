@@ -273,6 +273,6 @@ describe("StudioRealtimeWorkloadCoordinator", () => {
           ],
           ticketIssuer: { issue: async (request) => ticket(request) },
         }),
-    ).toThrow("중복");
+    ).toThrow("두 번 있어요");
   });
 });

@@ -453,7 +453,7 @@ export function buildDeterministicReaderRetentionReport(
     predictedEpisodeStarRating: 0,
     completionRatePct: 0,
     scrollVelocitySummaryKo:
-      "로컬 연출 예시입니다. 실제 독자 반응이나 체류시간을 측정한 결과가 아니며, 인물·장면·댓글은 대본과 대조해 고쳐 쓰세요.",
+      "로컬 연출 예시예요. 실제 독자 반응이나 체류시간을 측정한 결과가 아니며, 인물·장면·댓글은 대본과 대조해 고쳐 쓰세요.",
     cutRetentionCurve: Object.freeze(cutRetentionCurve),
     predictedTopComments,
     usage: EMPTY_ASSIST_TOKEN_USAGE,
@@ -483,8 +483,8 @@ export function buildDeterministicCharacterOocRadarReport(
       oocRiskLevel: (isMildDrift ? "mild-drift" : "safe") as "safe" | "mild-drift" | "severe-ooc",
       speechRegisterKo: idx % 2 === 0 ? "냉소적 반말 · 단문 위주 절제어" : "격식체 위장 · 우회적 압박 어조",
       oocDiagnosisKo: isMildDrift
-        ? "감정이 직접 노출되어 캐릭터 특유의 포커페이스 설정과 미세하게 충돌합니다."
-        : "캐릭터 고유 어미와 심리적 방어기제가 일관되게 유지되었습니다.",
+        ? "감정이 직접 노출되어 캐릭터 특유의 포커페이스 설정과 미세하게 충돌해요."
+        : "캐릭터 고유 어미와 심리적 방어기제가 일관되게 유지됐어요.",
       subtextHiddenDesireKo:
         idx % 2 === 0
           ? "상대를 밀어내서라도 위험에서 격리하려는 자기희생적 통제 욕구"
@@ -506,7 +506,7 @@ export function buildDeterministicCharacterOocRadarReport(
     source: "deterministic-fallback",
     model: "local-example",
     voiceConsistencyScore: 95,
-    relationshipTensionSummaryKo: `${master.fabulatorNarrativeChain.relationshipLabel} 구도에 맞춰 표면 대사와 속뜻(Subtext)의 온도차를 유지했습니다.`,
+    relationshipTensionSummaryKo: `${master.fabulatorNarrativeChain.relationshipLabel} 구도에 맞춰 표면 대사와 속뜻(Subtext)의 온도차를 유지했어요.`,
     dialogueAudits: Object.freeze(dialogueAudits),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,
@@ -562,7 +562,7 @@ export function buildDeterministicBg3dLightingAssetReport(
     source: "deterministic-fallback",
     model: "local-example",
     spatialSceneSummaryKo:
-      "리얼드로우·클립스튜디오 3D 카메라 기준 광각(18~24mm) 공간 압도 컷과 망원(85mm) 아웃포커스 인물 감정 컷을 교차 배치했습니다.",
+      "리얼드로우·클립스튜디오 3D 카메라 기준 광각(18~24mm) 공간 압도 컷과 망원(85mm) 아웃포커스 인물 감정 컷을 교차 배치했어요.",
     recommendedAssetPackKo: `${input.genre ?? "판타지"} 시네마틱 모듈형 3D 배경 키트 + 볼류메트릭 안개/빛기둥(God-Ray) 브러시 세트`,
     cut3dSpecs: Object.freeze(cut3dSpecs),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
@@ -671,7 +671,7 @@ export function buildDeterministicVisualContinuityLinterReport(
     model: "local-example",
     visualContinuityScore: 98,
     zeroAnimationErrorGuarantee: false,
-    linterSummaryKo: `${protagonist}·${partner}의 컷간 좌우 비대칭 복식·흉터 반전(Chirality Flip), 무기 소품 증발, 전투 부상 초기화, 배경-인물 그림자 역방향 충돌 등을 살펴보는 로컬 점검 예시입니다. 실제 원고를 전수 검사한 결과가 아닙니다.`,
+    linterSummaryKo: `${protagonist}·${partner}의 컷간 좌우 비대칭 복식·흉터 반전(Chirality Flip), 무기 소품 증발, 전투 부상 초기화, 배경-인물 그림자 역방향 충돌 등을 살펴보는 로컬 점검 예시예요. 실제 원고를 전수 검사한 결과가 아니에요.`,
     cutContinuityChecks,
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,
@@ -716,7 +716,7 @@ export function buildDeterministicMultiEpisodeCanonVaultReport(
     source: "deterministic-fallback",
     model: "local-example",
     canonVaultIntegrityScore: 99,
-    serializedArcTimelineKo: `아래 항목은 외형·호칭·복선을 관리하는 로컬 예시입니다. 과거 회차 설정과 실제로 대조한 결과가 아니므로 사용자 캐논과 확인해 주세요.`,
+    serializedArcTimelineKo: `아래 항목은 외형·호칭·복선을 관리하는 로컬 예시예요. 과거 회차 설정과 실제로 대조한 결과가 아니므로 사용자 캐논과 확인해 주세요.`,
     canonEntries,
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,
@@ -732,7 +732,7 @@ export function buildDeterministicFootwearStrideLockReport(
     source: "deterministic-fallback",
     model: "local-example",
     footwearIntegrityScore: 97,
-    strideSummaryKo: `${protagonist}의 롱부츠 굽 높이(4.5cm)·발목 은장 버클 2개·계단 디딤판(Tread) 수평 접지 각도를 전 컷 고정해 공중 부양 작붕을 차단합니다.`,
+    strideSummaryKo: `${protagonist}의 롱부츠 굽 높이(4.5cm)·발목 은장 버클 2개·계단 디딤판(Tread) 수평 접지 각도를 전 컷 고정해 공중 부양 작붕을 차단해요.`,
     heelHeightCm: 4.5,
     soleAndBuckleSpecKo: "무릎 아래 블랙 가죽 롱부츠 + 외측 복숭아뼈 위 은장 버클 2단 고정",
     stairSlopeContactRuleKo: "계단 승강 컷에서 앞발 볼(Ball of foot)과 뒷굽이 계단 디딤판 투시선과 평행하게 밀착(AO 그림자 6px)",
@@ -751,7 +751,7 @@ export function buildDeterministicCrowdDepthFogLockReport(
     source: "deterministic-fallback",
     model: "local-example",
     depthHierarchyScore: 98,
-    crowdAtmosphereSummaryKo: `전경 주연(${protagonist} 선굵기 1.0x) 대비 중경 엑스트라(0.65x)·원경 군중(0.35x + 대기 안개 45%)을 계층 분리해 시선 분산을 막습니다.`,
+    crowdAtmosphereSummaryKo: `전경 주연(${protagonist} 선굵기 1.0x) 대비 중경 엑스트라(0.65x)·원경 군중(0.35x + 대기 안개 45%)을 계층 분리해 시선 분산을 막아요.`,
     heroLineWeightMultiplier: 1.0,
     midgroundCrowdLineMultiplier: 0.65,
     backgroundSilhouetteFogPct: 45,

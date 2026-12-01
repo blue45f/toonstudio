@@ -120,7 +120,7 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
         reportStudioReliabilitySignal({
           channel: "gpu",
           level: "degraded",
-          title: "GPU 처리 중이던 작업을 버리고 다시 계산합니다",
+          title: "GPU에서 처리하던 작업을 버리고 다시 계산해요",
           detail: `사유: ${event.reason}`,
           at: clock.now(),
         });
@@ -135,11 +135,11 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
           channel: "gpu",
           level: permanent ? "failed" : "degraded",
           title: permanent
-            ? "선택한 GPU 렌더러를 이번 세션에서 사용할 수 없습니다"
-            : "선택한 GPU 렌더러를 현재 사용할 수 없습니다",
+            ? "선택한 GPU 렌더러를 이번 세션에서는 쓸 수 없어요"
+            : "선택한 GPU 렌더러를 지금 쓸 수 없어요",
           detail: permanent
-            ? `그림과 마지막 정상 프레임은 그대로 보존합니다. 다른 엔진은 직접 선택해야 합니다. (${event.lossCount}회 끊김)`
-            : "다른 엔진으로 자동 전환하지 않고 같은 GPU 렌더러의 재연결을 시도하는 중입니다.",
+            ? `그림과 마지막 정상 프레임은 그대로 남아 있어요. 다른 엔진은 직접 골라야 해요. (${event.lossCount}회 끊김)`
+            : "다른 엔진으로 자동 전환하지 않고 같은 GPU 렌더러에 다시 연결하고 있어요.",
           at: clock.now(),
         });
       },
@@ -148,8 +148,8 @@ function createRuntime(options: StudioSafeModeRuntimeOptions): StudioSafeModeRun
         reportStudioReliabilitySignal({
           channel: "gpu",
           level: "ok",
-          title: "GPU 가속을 다시 켰습니다",
-          detail: `${event.attempts}번째 시도에서 복구되었습니다.`,
+          title: "GPU 가속을 다시 켰어요",
+          detail: `${event.attempts}번째 시도에서 복구됐어요.`,
           at: clock.now(),
         });
       },

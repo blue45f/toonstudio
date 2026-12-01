@@ -269,8 +269,8 @@ export async function updateSeries(
       .from(creatorSeries)
       .where(eq(creatorSeries.id, id))
       .limit(1);
-    if (!existing) throw new Error("시리즈를 찾을 수 없습니다.");
-    if (existing.ownerId !== userId) throw new Error("시리즈를 만든 사람만 수정할 수 있습니다.");
+    if (!existing) throw new Error("시리즈를 찾을 수 없어요.");
+    if (existing.ownerId !== userId) throw new Error("시리즈를 만든 사람만 수정할 수 있어요.");
 
     const fields: Record<string, unknown> = { updatedAt: new Date() };
     if (patch.title !== undefined) {
@@ -293,7 +293,7 @@ export async function updateSeries(
     await db.update(creatorSeries).set(fields).where(eq(creatorSeries.id, id));
 
     const detail = await getSeries(id, userId);
-    if (!detail) throw new Error("시리즈를 찾을 수 없습니다.");
+    if (!detail) throw new Error("시리즈를 찾을 수 없어요.");
     const { episodeList: _episodeList, ...summary } = detail;
     return summary;
   });
@@ -314,7 +314,7 @@ export async function deleteSeries(
       .limit(1);
     if (!existing) return { deleted: false };
     if (existing.ownerId !== userId && !isAdmin) {
-      throw new Error("시리즈를 만든 사람만 삭제할 수 있습니다.");
+      throw new Error("시리즈를 만든 사람만 삭제할 수 있어요.");
     }
     await db.update(creatorWorks)
       .set({ seriesId: null, episodeNo: null })

@@ -114,16 +114,16 @@ function cloudError(
 function throwIfAborted(signal: AbortSignal | undefined): void {
   if (!signal?.aborted) return;
   if (signal.reason instanceof Error) throw signal.reason;
-  throw new DOMException("연결형 3D pass cloud 동기화가 취소되었습니다.", "AbortError");
+  throw new DOMException("연결형 3D pass cloud 동기화가 취소됐어요.", "AbortError");
 }
 
 function rawHash(contentHash: unknown): string {
   if (typeof contentHash !== "string") {
-    cloudError("invalid-input", "연결형 3D pass cloud hash가 문자열이 아닙니다.");
+    cloudError("invalid-input", "연결형 3D pass cloud hash가 문자열이 아니에요.");
   }
   const match = SHA256_PATTERN.exec(contentHash);
   if (!match) {
-    cloudError("invalid-input", "연결형 3D pass cloud hash가 strict SHA-256 형식이 아닙니다.");
+    cloudError("invalid-input", "연결형 3D pass cloud hash가 strict SHA-256 형식이 아니에요.");
   }
   return match[1]!;
 }
@@ -139,14 +139,14 @@ function assertCloudEligibleArtifact(
     || parseStudioLinked3dPassLocator(artifact.locator) !== artifact.contentHash
     || artifact.locator !== `studio-opfs-cas:sha256:${raw}`
   ) {
-    cloudError("invalid-project", "연결형 3D pass artifact 권위가 strict locator와 일치하지 않습니다.");
+    cloudError("invalid-project", "연결형 3D pass artifact 권위가 strict locator와 일치하지 않아요.");
   }
   if (
     !Number.isSafeInteger(artifact.byteSize)
     || artifact.byteSize < 1
     || artifact.byteSize > STUDIO_WORK_ASSET_MAX_BYTES_BY_TYPE.image
   ) {
-    cloudError("unsupported-artifact", "연결형 3D pass PNG가 cloud image 8 MiB 한도를 넘었습니다.");
+    cloudError("unsupported-artifact", "연결형 3D pass PNG가 cloud image 8 MiB 한도를 넘었어요.");
   }
   const decodedPixels = artifact.width * artifact.height;
   if (
@@ -161,7 +161,7 @@ function assertCloudEligibleArtifact(
   ) {
     cloudError(
       "unsupported-artifact",
-      "연결형 3D pass PNG가 cloud image 16 MP/16,384 px decode 한도를 넘었습니다.",
+      "연결형 3D pass PNG가 cloud image 16 MP/16,384 px decode 한도를 넘었어요.",
     );
   }
 }
@@ -230,7 +230,7 @@ async function plansForProject(project: StudioProjectFile): Promise<readonly Stu
     references = collectStudioLinked3dPassProjectArchiveReferences(project);
   } catch (cause) {
     if (cause instanceof StudioLinked3dPassCloudSyncError) throw cause;
-    cloudError("invalid-project", "cloud 동기화할 연결형 3D pass receipt가 손상되었습니다.", cause);
+    cloudError("invalid-project", "cloud 동기화할 연결형 3D pass receipt가 손상됐어요.", cause);
   }
   const nativeBundles = new Set((await collectStudioBg3dSixPassProjectBundles(project)).flatMap(({ pageId, state }) =>
     state.bundles.map(({ bundleId }) => JSON.stringify([pageId, bundleId]))));
@@ -244,21 +244,21 @@ async function plansForProject(project: StudioProjectFile): Promise<readonly Stu
     assertCloudEligibleArtifact(artifact);
     const current = grouped.get(artifact.contentHash);
     if (current && !sameArtifact(current.artifact, artifact)) {
-      cloudError("invalid-project", "같은 연결형 3D pass SHA-256에 서로 다른 receipt가 연결되었습니다.");
+      cloudError("invalid-project", "같은 연결형 3D pass SHA-256에 서로 다른 receipt가 연결됐어요.");
     }
     const group = current ?? { artifact, ownerIds: new Set<string>() };
     group.ownerIds.add(archiveReference.ownerId);
     grouped.set(artifact.contentHash, group);
   }
   if (grouped.size > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK) {
-    cloudError("unsupported-artifact", "연결형 3D pass cloud asset 수가 작품별 한도를 넘었습니다.");
+    cloudError("unsupported-artifact", "연결형 3D pass cloud asset 수가 작품별 한도를 넘었어요.");
   }
   const totalBytes = [...grouped.values()].reduce(
     (sum, { artifact }) => sum + artifact.byteSize,
     0,
   );
   if (!Number.isSafeInteger(totalBytes) || totalBytes > STUDIO_WORK_ASSET_MAX_TOTAL_BYTES_PER_WORK) {
-    cloudError("unsupported-artifact", "연결형 3D pass cloud asset 합계가 작품별 256 MiB 한도를 넘었습니다.");
+    cloudError("unsupported-artifact", "연결형 3D pass cloud asset 합계가 작품별 256 MiB 한도를 넘었어요.");
   }
   return Object.freeze([...grouped.values()]
     .map(({ artifact, ownerIds }) => Object.freeze({
@@ -281,7 +281,7 @@ function assertPngReceipt(bytes: Uint8Array, plan: StudioLinked3dPassCloudPlan):
   ) {
     cloudError(
       "artifact-mismatch",
-      "연결형 3D pass PNG가 프로젝트의 size·SHA-256·IHDR receipt와 다릅니다.",
+      "연결형 3D pass PNG가 프로젝트의 size·SHA-256·IHDR receipt와 달라요.",
     );
   }
 }
@@ -307,7 +307,7 @@ function assertExactManifest(
     || serializeStudioWorkAssetDescriptorCanonical(manifest.descriptor)
       !== serializeStudioWorkAssetDescriptorCanonical(plan.descriptor)
   ) {
-    cloudError("manifest-mismatch", "work-asset manifest가 연결형 3D pass exact receipt와 다릅니다.");
+    cloudError("manifest-mismatch", "work-asset manifest가 연결형 3D pass exact receipt와 달라요.");
   }
   return manifest;
 }
@@ -319,7 +319,7 @@ function maximumConcurrency(value: number | undefined): number {
     || maximum < 1
     || maximum > STUDIO_LINKED_3D_PASS_CLOUD_MAXIMUM_CONCURRENCY
   ) {
-    cloudError("invalid-input", "연결형 3D pass cloud 동시성은 1~8 사이의 정수여야 합니다.");
+    cloudError("invalid-input", "연결형 3D pass cloud 동시성은 1~8 사이의 정수여야 해요.");
   }
   return maximum;
 }
@@ -385,7 +385,7 @@ async function mapBounded<TInput, TOutput>(
 
 function assertProductAuthority(authority: StudioLinked3dPassCasAuthority): void {
   if (authority.kind !== "opfs") {
-    cloudError("opfs-unavailable", "연결형 3D pass cloud 동기화에는 durable OPFS CAS가 필요합니다.");
+    cloudError("opfs-unavailable", "연결형 3D pass cloud 동기화에는 durable OPFS CAS가 필요해요.");
   }
 }
 
@@ -397,7 +397,7 @@ async function localBytes(
   try {
     bytes = await authority.get(plan.artifact.contentHash, { verify: true });
   } catch (cause) {
-    cloudError("artifact-mismatch", "OPFS CAS에서 연결형 3D pass를 검증하지 못했습니다.", cause);
+    cloudError("artifact-mismatch", "OPFS CAS에서 연결형 3D pass를 검증하지 못했어요.", cause);
   }
   if (!bytes) return null;
   assertPngReceipt(bytes, plan);
@@ -442,7 +442,7 @@ export async function compensateStudioLinked3dPassCloudUploads(input: {
   readonly maximumConcurrentTransfers?: number;
   readonly cleanup?: CleanupStudioLinked3dPassCloudAsset;
 }): Promise<void> {
-  if (!input.workId.trim()) cloudError("invalid-input", "cloud 정리 작품 ID가 비어 있습니다.");
+  if (!input.workId.trim()) cloudError("invalid-input", "cloud 정리 작품 ID가 비어 있어요.");
   const plansByAssetId = new Map<string, StudioLinked3dPassCloudPlan>();
   for (const receipt of input.receipts) {
     const expectedReference = studioLinked3dPassCloudAssetReference(receipt.contentHash);
@@ -453,7 +453,7 @@ export async function compensateStudioLinked3dPassCloudUploads(input: {
       || receipt.manifest.elementType !== expectedReference.elementType
       || receipt.manifest.sha256 !== rawHash(receipt.contentHash)
     ) {
-      cloudError("invalid-input", "연결형 3D pass cloud 정리 영수증이 exact identity와 다릅니다.");
+      cloudError("invalid-input", "연결형 3D pass cloud 정리 영수증이 exact identity와 달라요.");
     }
     plansByAssetId.set(expectedReference.assetId, {
       artifact: {
@@ -480,7 +480,7 @@ export async function compensateStudioLinked3dPassCloudUploads(input: {
   if (failures.length > 0) {
     throw new AggregateError(
       failures,
-      "연결형 3D pass cloud 업로드 보상을 모두 완료하지 못했습니다.",
+      "연결형 3D pass cloud 업로드 보상을 모두 완료하지 못했어요.",
     );
   }
 }
@@ -494,7 +494,7 @@ export async function ensureStudioLinked3dPassCloudArtifacts(input: {
   readonly upload?: UploadStudioLinked3dPassCloudAsset;
   readonly cleanup?: CleanupStudioLinked3dPassCloudAsset;
 }): Promise<readonly StudioLinked3dPassCloudUploadReceipt[]> {
-  if (!input.workId.trim()) cloudError("invalid-input", "cloud 동기화 작품 ID가 비어 있습니다.");
+  if (!input.workId.trim()) cloudError("invalid-input", "cloud 동기화 작품 ID가 비어 있어요.");
   assertProductAuthority(input.authority);
   throwIfAborted(input.signal);
   const plans = await plansForProject(input.project);
@@ -512,7 +512,7 @@ export async function ensureStudioLinked3dPassCloudArtifacts(input: {
       async (plan, transferSignal) => {
         const bytes = await localBytes(input.authority, plan);
         if (!bytes) {
-          cloudError("artifact-missing", "OPFS CAS에 cloud 업로드할 연결형 3D pass PNG가 없습니다.");
+          cloudError("artifact-missing", "OPFS CAS에 cloud 업로드할 연결형 3D pass PNG가 없어요.");
         }
         throwIfAborted(transferSignal);
         // Mark the deterministic receipt before transport. A committed response can be lost, and
@@ -544,7 +544,7 @@ export async function ensureStudioLinked3dPassCloudArtifacts(input: {
     if (cleanupFailures.length > 0) {
       throw new AggregateError(
         [cause, ...cleanupFailures],
-        "연결형 3D pass cloud 업로드 실패 뒤 미참조 asset을 모두 정리하지 못했습니다.",
+        "연결형 3D pass cloud 업로드 실패 뒤 미참조 asset을 모두 정리하지 못했어요.",
         { cause },
       );
     }
@@ -569,7 +569,7 @@ async function restorePlan(
     downloaded.blob.type !== "image/png"
     || downloaded.blob.size !== plan.artifact.byteSize
   ) {
-    cloudError("artifact-mismatch", "work-asset PNG body가 exact manifest envelope와 다릅니다.");
+    cloudError("artifact-mismatch", "work-asset PNG body가 exact manifest envelope와 달라요.");
   }
   throwIfAborted(input.signal);
   const bytes = new Uint8Array(await downloaded.blob.arrayBuffer());
@@ -583,7 +583,7 @@ async function restorePlan(
     || put.ref.mime !== "image/png"
     || !verified
   ) {
-    cloudError("artifact-mismatch", "work-asset PNG를 OPFS CAS에 정확히 복원하지 못했습니다.");
+    cloudError("artifact-mismatch", "work-asset PNG를 OPFS CAS에 정확히 복원하지 못했어요.");
   }
   throwIfAborted(input.signal);
 }
@@ -612,7 +612,7 @@ export async function hydrateStudioLinked3dPassCloudArtifacts<T>(input: {
   readonly maximumConcurrentTransfers?: number;
   readonly download?: DownloadStudioLinked3dPassCloudAsset;
 }): Promise<T> {
-  if (!input.workId.trim()) cloudError("invalid-input", "cloud 복원 작품 ID가 비어 있습니다.");
+  if (!input.workId.trim()) cloudError("invalid-input", "cloud 복원 작품 ID가 비어 있어요.");
   assertProductAuthority(input.authority);
   throwIfAborted(input.signal);
   const plans = await plansForProject(input.project);
@@ -658,7 +658,7 @@ export async function hydrateStudioLinked3dPassCloudArtifacts<T>(input: {
       throwIfAborted(input.signal);
       const result = await input.apply(input.project);
       if (result === false) {
-        cloudError("commit-rejected", "Studio가 cloud 복원된 연결형 3D pass 문서 적용을 거절했습니다.");
+        cloudError("commit-rejected", "Studio가 cloud 복원된 연결형 3D pass 문서 적용을 거절했어요.");
       }
       return result;
     } catch (cause) {
@@ -673,7 +673,7 @@ export async function hydrateStudioLinked3dPassCloudArtifacts<T>(input: {
       if (rollbackFailures.length > 0) {
         throw new AggregateError(
           [cause, ...rollbackFailures],
-          "cloud 연결형 3D pass 복원 실패 뒤 owner 참조 일부를 되돌리지 못했습니다.",
+          "cloud 연결형 3D pass 복원 실패 뒤 owner 참조 일부를 되돌리지 못했어요.",
           { cause },
         );
       }

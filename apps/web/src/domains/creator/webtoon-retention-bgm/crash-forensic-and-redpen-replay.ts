@@ -186,12 +186,12 @@ function validateWalPayload(entry: WalDeltaEntry): boolean {
 }
 
 const QUARANTINE_REASONS: Readonly<Record<WalQuarantineReasonCode, { readonly ko: string; readonly en: string }>> = {
-  "truncated-tail": { ko: "전원 차단·크래시로 쓰기가 끊긴 미완성 꼬리(Torn Write)를 격리했습니다.", en: "Quarantined torn-write tail record truncated during sudden crash." },
-  "checksum-mismatch": { ko: "WAL 체크섬 불일치가 감지되어 손상된 바이트 반영을 차단했습니다.", en: "WAL record checksum mismatch detected; blocked corrupted payload replay." },
-  "sequence-gap": { ko: "저널 시퀀스 번호 누락(Gap)이 감지되어 이후 구간을 격리했습니다.", en: "Journal sequence gap detected; isolated non-contiguous tail." },
-  "chain-break": { ko: "이전 체크섬 해시 체인(prevChecksum) 불일치 레코드를 격리했습니다.", en: "Hash chain mismatch against previous healthy WAL checksum." },
-  "invalid-payload": { ko: "필수 획 좌표 또는 대상 ID가 비어 있는 불량 페이로드를 격리했습니다.", en: "Invalid or incomplete stroke/layer payload quarantined." },
-  "post-corruption-tail": { ko: "손상 꼬리 이후의 후속 미확정 레코드를 연쇄 격리해 캔버스 오염을 막았습니다.", en: "Cascade-quarantined trailing record written after corrupted boundary." },
+  "truncated-tail": { ko: "전원 차단이나 크래시로 쓰다 끊긴 마지막 기록(Torn Write)을 격리했어요.", en: "Quarantined torn-write tail record truncated during sudden crash." },
+  "checksum-mismatch": { ko: "WAL 체크섬이 맞지 않아 손상된 바이트를 반영하지 않았어요.", en: "WAL record checksum mismatch detected; blocked corrupted payload replay." },
+  "sequence-gap": { ko: "저널 시퀀스 번호가 빠진 곳(Gap)이 있어 그 뒤 구간을 격리했어요.", en: "Journal sequence gap detected; isolated non-contiguous tail." },
+  "chain-break": { ko: "이전 체크섬 해시 체인(prevChecksum)과 맞지 않는 기록을 격리했어요.", en: "Hash chain mismatch against previous healthy WAL checksum." },
+  "invalid-payload": { ko: "필수 획 좌표나 대상 ID가 비어 있는 잘못된 기록을 격리했어요.", en: "Invalid or incomplete stroke/layer payload quarantined." },
+  "post-corruption-tail": { ko: "손상된 지점 뒤에 이어진 미확정 기록까지 격리해 캔버스가 오염되지 않게 했어요.", en: "Cascade-quarantined trailing record written after corrupted boundary." },
 };
 
 /** OPFS SQLite 체크포인트 + WAL 델타 저널을 체크섬 체인으로 검증해 손상 꼬리만 격리하고 마지막 정상 1획까지 손실 0%로 복원한다. */
@@ -541,10 +541,10 @@ export const DEFAULT_REDPEN_CRITIQUE_INPUT: RedpenCritiqueReplayInput = {
     { strokeId: "rp-04", startMs: 13800, endMs: 18000, category: "balloon-flow", labelKo: "Z자 말풍선 시선 동선 정리", labelEn: "Z-Path Balloon Reading Flow", strokeWidthPx: 4, points: [{ x: 180, y: 110 }, { x: 760, y: 140 }, { x: 260, y: 460 }, { x: 810, y: 510 }] },
   ],
   subtitles: [
-    { cueId: "sub-01", startMs: 600, endMs: 4400, speaker: "최서연 멘토", text: "배경 복도 소실점을 캐릭터 눈높이 쪽으로 12도만 내려 주면 위압감이 살아납니다.", linkedStrokeId: "rp-01" },
-    { cueId: "sub-02", startMs: 4500, endMs: 9000, speaker: "최서연 멘토", text: "앞쪽 어깨가 수평이라 정적으로 보입니다. 오른어깨를 낮춰 달리는 무게중심을 잡아 주세요.", linkedStrokeId: "rp-02" },
-    { cueId: "sub-03", startMs: 9100, endMs: 13600, speaker: "최서연 멘토", text: "전경 망토 외곽선만 1.5배 굵게 눌러 주면 배경과 인물이 한눈에 분리됩니다.", linkedStrokeId: "rp-03" },
-    { cueId: "sub-04", startMs: 13700, endMs: 18200, speaker: "최서연 멘토", text: "말풍선은 좌상단에서 우하단 Z자로 떨어뜨려야 다음 컷 반전 시선이 끊기지 않습니다.", linkedStrokeId: "rp-04" },
+    { cueId: "sub-01", startMs: 600, endMs: 4400, speaker: "최서연 멘토", text: "배경 복도 소실점을 캐릭터 눈높이 쪽으로 12도만 내려 주면 위압감이 살아나요.", linkedStrokeId: "rp-01" },
+    { cueId: "sub-02", startMs: 4500, endMs: 9000, speaker: "최서연 멘토", text: "앞쪽 어깨가 수평이라 정적으로 보여요. 오른어깨를 낮춰 달리는 무게중심을 잡아 주세요.", linkedStrokeId: "rp-02" },
+    { cueId: "sub-03", startMs: 9100, endMs: 13600, speaker: "최서연 멘토", text: "전경 망토 외곽선만 1.5배 굵게 눌러 주면 배경과 인물이 또렷하게 분리돼요.", linkedStrokeId: "rp-03" },
+    { cueId: "sub-04", startMs: 13700, endMs: 18200, speaker: "최서연 멘토", text: "말풍선은 좌상단에서 우하단 Z자로 떨어뜨려야 다음 컷 반전 시선이 끊기지 않아요.", linkedStrokeId: "rp-04" },
   ],
   comparison: {
     beforeSummary: "인물과 배경 소실점이 분리되어 있고 말풍선이 얼굴 실루엣을 가려 시선이 분산됨.",

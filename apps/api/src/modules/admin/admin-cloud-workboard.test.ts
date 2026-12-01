@@ -64,7 +64,7 @@ describe("관리자 개인 작업 보드 입력 경계", () => {
         status: 503,
         response: {
           code: "cloud_workboard_unavailable",
-          message: "작업 보드 저장소를 확인할 수 없습니다. 데이터베이스 준비 상태를 확인해주세요.",
+          message: "작업 보드 저장소를 확인할 수 없어요. 데이터베이스 준비 상태를 확인해주세요.",
         },
       });
     } finally {

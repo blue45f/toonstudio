@@ -642,6 +642,6 @@ describe("Wave 116 — Pure-OKLCH Print-Safe SVG & Natural Korean QA Brief", () 
     const report = summarizePatternRibbonBrushKo(naiveBad);
     expect(report.verdictKo).toBe("실패");
     expect(report.defectFree).toBe(false);
-    expect(report.cornerGuardLineKo).toContain("재조정이 필요합니다");
+    expect(report.cornerGuardLineKo).toContain("재조정이 필요해요");
   });
 });

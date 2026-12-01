@@ -39,7 +39,7 @@ export function studioDocumentImportDeviceProfile(
     currentPageCount < 0 ||
     currentPageCount > STUDIO_PROJECT_MAX_PAGES
   ) {
-    throw new Error("현재 Studio 페이지 수를 확인할 수 없습니다.");
+    throw new Error("지금 Studio 페이지 수를 확인할 수 없어요.");
   }
   const maxEmbeddedBytes = (mobile ? 64 : 128) * MiB;
   // Data URLs expand binary payloads by roughly 4/3 and add a small header per image. Keep the

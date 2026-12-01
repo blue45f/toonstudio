@@ -458,7 +458,7 @@ export function exportScreenReaderTranscriptText(
     lines.push(
       "",
       locale === "ko-KR"
-        ? "등록된 컷이 없습니다."
+        ? "등록된 컷이 없어요."
         : locale === "en-US"
           ? "No panels registered in this episode."
           : "登録されたコマはありません。",

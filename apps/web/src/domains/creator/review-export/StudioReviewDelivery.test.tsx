@@ -112,7 +112,7 @@ describe("official approved review delivery", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     const prepare = screen.getByRole("button", { name: "전달 준비" });
     fireEvent.click(prepare);
-    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/);
+    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/);
     fireEvent.click(prepare);
     await waitFor(() => expect(f.prepare).toHaveBeenCalledTimes(2));
     const first = f.prepare.mock.calls[0]![1];
@@ -128,7 +128,7 @@ describe("official approved review delivery", () => {
     render(<StudioReviewDelivery verified={approved()} />);
     const issue = await screen.findByRole("button", { name: "전달 발행" });
     fireEvent.click(issue);
-    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/);
+    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/);
     fireEvent.click(issue);
     await waitFor(() => expect(f.issue).toHaveBeenCalledTimes(2));
     expect(f.issue.mock.calls[1]![2].operationId).toBe(f.issue.mock.calls[0]![2].operationId);
@@ -173,7 +173,7 @@ describe("official approved review delivery", () => {
     };
     fill();
     fireEvent.click(screen.getByRole("button", { name: "전달 준비" }));
-    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않습니다/);
+    await screen.findByText(/같은 요청으로 다시 시도하면 중복 처리하지 않아요/);
     const first = f.prepare.mock.calls[0]![1];
 
     await act(async () => { persistSession({ user: { id: "other" }, token: null }); });

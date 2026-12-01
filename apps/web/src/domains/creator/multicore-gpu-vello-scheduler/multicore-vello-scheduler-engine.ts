@@ -678,7 +678,7 @@ export function buildMulticoreVelloPlan(input?: SchedulerEnvironmentInput): Mult
     velloComputeGraph: planVelloComputeStageGraph(environment),
     frameTimeline: simulateHeterogeneousFrameTimeline(environment),
     honestScopeDisclosure: {
-      currentImplementationKo: "현재 구현: CPU 워커 수·6단계 GPU 그래프·10종 기능 지원 가정을 입력해 계획과 JSON을 생성하는 수식 모델. Worker·GPU·NPU·Rust는 미실행이며 시간·차단율·점유율·성능 향상은 실측하지 않았습니다.",
+      currentImplementationKo: "현재 구현: CPU 워커 수·6단계 GPU 그래프·10종 기능 지원 가정을 입력해 계획과 JSON을 생성하는 수식 모델. Worker·GPU·NPU·Rust는 미실행이며 시간·차단율·점유율·성능 향상은 실측하지 않았어요.",
       currentImplementationEn: "Current: a mathematical model of CPU worker allocation, six GPU stages, and ten assumed feature states, with JSON export. No Worker, GPU, NPU, or Rust execution; timings, blocking, occupancy, and speedups are unmeasured.",
       targetRuntimeKo: "목표 런타임: COOP/COEP 배포 헤더 하의 실기 SharedArrayBuffer 워커 풀 + crates/studio-engine-vello GPU 컴퓨트 패스 + Chrome Preview subgroups·MDI·WebNN NPU 연동 및 실측 timestamp-query 수집.",
       targetRuntimeEn: "Target: live COOP/COEP SharedArrayBuffer worker pool + crates/studio-engine-vello GPU compute passes + Chrome Preview subgroups/MDI/WebNN NPU execution with hardware timestamp-query telemetry.",

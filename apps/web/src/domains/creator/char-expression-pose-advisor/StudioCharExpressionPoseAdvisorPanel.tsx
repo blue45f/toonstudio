@@ -176,7 +176,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     const preset = getPreviousCutPreset(nextId);
     setPreviousCutId(nextId);
     setSession((prev) => updateAdvisorPreviousCut(prev, preset.snapshot));
-    setStatusMessage(pick(`직전 컷 기준을 '${preset.labelKo}'으로 바꿨습니다.`, `Switched previous cut reference to '${preset.labelEn}'.`));
+    setStatusMessage(pick(`직전 컷 기준을 '${preset.labelKo}'으로 바꿨어요.`, `Switched previous cut reference to '${preset.labelEn}'.`));
   };
 
   const handleLoadScenario = (scenarioId: string): void => {
@@ -187,7 +187,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     setIntensity(scenario.intensity);
     setPreviousCutId(scenario.previousCutId);
     setSession((prev) => updateAdvisorPreviousCut(prev, getPreviousCutPreset(scenario.previousCutId).snapshot));
-    setStatusMessage(pick(`'${scenario.labelKo}' 대사 예시를 불러왔습니다. 제안안을 확인 후 적용하세요.`, `Loaded '${scenario.labelEn}' dialogue preset.`));
+    setStatusMessage(pick(`'${scenario.labelKo}' 대사 예시를 불러왔어요. 제안안을 확인 후 적용하세요.`, `Loaded '${scenario.labelEn}' dialogue preset.`));
   };
 
   const handleTogglePreview = (proposal: CharacterAdjustmentProposal): void => {
@@ -195,8 +195,8 @@ export function StudioCharExpressionPoseAdvisorPanel(
     setSession(next);
     setStatusMessage(
       next.previewingProposalId
-        ? pick(`'${proposal.titleKo}' 미리보기 중입니다. 아직 원본 컷은 바뀌지 않았습니다.`, `Previewing '${proposal.titleEn}'. Baseline cut remains untouched.`)
-        : pick("미리보기를 닫았습니다.", "Closed proposal preview."),
+        ? pick(`'${proposal.titleKo}' 미리보기 중이에요. 아직 원본 컷은 바뀌지 않았어요.`, `Previewing '${proposal.titleEn}'. Baseline cut remains untouched.`)
+        : pick("미리보기를 닫았어요.", "Closed proposal preview."),
     );
   };
 
@@ -205,12 +205,12 @@ export function StudioCharExpressionPoseAdvisorPanel(
     let next: AdvisorApplyState;
     try { next = applyAdvisorProposal(session, proposal); } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      setStatusMessage(pick("예제 이력 상한에 도달했습니다. 현재 상태와 원본은 유지되며 되돌리기는 가능합니다.", "The example history limit was reached. Current state and baseline are preserved; revert remains available."));
+      setStatusMessage(pick("예제 이력 상한에 도달했어요. 현재 상태와 원본은 유지되며 되돌리기는 가능해요.", "The example history limit was reached. Current state and baseline are preserved; revert remains available."));
       return;
     }
     setSession(next);
     applyNotification.notify({ proposal, state: next });
-    setStatusMessage(pick(`메모리 예제에서 선택하여 '${proposal.titleKo}'을 계산 예제에 적용했습니다. 실제 캐릭터·원고는 바꾸지 않습니다.`, `Applied '${proposal.titleEn}' to the in-memory example. No actual character or artwork is changed.`));
+    setStatusMessage(pick(`메모리 예제에서 선택하여 '${proposal.titleKo}'을 계산 예제에 적용했어요. 실제 캐릭터·원고는 바꾸지 않아요.`, `Applied '${proposal.titleEn}' to the in-memory example. No actual character or artwork is changed.`));
   };
 
   const handleRevert = (): void => {
@@ -218,7 +218,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     const next = revertAdvisorProposal(session);
     setSession(next);
     revertNotification.notify(next);
-    setStatusMessage(pick("합성 기준 스냅샷으로 메모리 예제를 되돌렸습니다. 실제 원고·저장은 확인하지 않습니다.", "Reverted the in-memory example to its synthetic baseline. Actual artwork and storage are not verified."));
+    setStatusMessage(pick("합성 기준 스냅샷으로 메모리 예제를 되돌렸어요. 실제 원고·저장은 확인하지 않아요.", "Reverted the in-memory example to its synthetic baseline. Actual artwork and storage are not verified."));
   };
 
   const handleResetAll = (): void => {
@@ -227,7 +227,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
     setIntensity(clampIntensity(initialIntensity));
     setPreviousCutId(initialPreviousCutId);
     setSession(createAdvisorSessionState(undefined, getPreviousCutPreset(initialPreviousCutId).snapshot));
-    setStatusMessage(pick("어시스턴트 입력과 적용 상태를 초기값으로 복원했습니다.", "Reset advisor inputs and session state to defaults."));
+    setStatusMessage(pick("어시스턴트 입력과 적용 상태를 초기값으로 복원했어요.", "Reset advisor inputs and session state to defaults."));
   };
 
   const handleCopyJson = (): void => {
@@ -298,7 +298,7 @@ export function StudioCharExpressionPoseAdvisorPanel(
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "어휘·부호 규칙으로 표정 가중치와 고정 포즈 이름을 제안하는 CPU·SVG 계산 예제입니다. 점수는 규칙 계산값이며 AI 추론 신뢰도나 실측 품질이 아닙니다. 실제 캐릭터·VRM·3D 장면·원고·파일 변환·저장·작가 신원 확인은 수행하지 않습니다. 닫으면 입력이 사라집니다.",
+              "대사의 어휘와 문장 부호 규칙으로 표정 가중치와 정해 둔 포즈 이름을 제안하는 CPU·SVG 계산 예제예요. 점수는 규칙으로 계산한 값이라 AI 추론 신뢰도나 실제 품질을 뜻하지 않아요. 실제 캐릭터, VRM, 3D 장면, 원고를 바꾸거나 파일로 저장하지 않고 작가 신원도 확인하지 않아요. 닫으면 입력이 사라져요.",
               "A CPU/SVG example using word and punctuation rules to propose weights and fixed pose names. Scores are not AI inference confidence or measured quality. No actual character, VRM, 3D scene, artwork, file conversion, storage, or author identity verification. Inputs disappear when closed.",
             )}
           </p>

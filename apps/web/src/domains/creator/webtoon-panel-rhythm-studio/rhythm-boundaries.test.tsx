@@ -180,7 +180,7 @@ describe("리듬 결과 알림과 실제 복사의 구분", () => {
     await act(async () => { fireEvent.click(screen.getByTestId("retry-clipboard")); });
     expect(copy.mock.calls[1]?.[0]).toBe(copy.mock.calls[0]?.[0]);
     expect(receive).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("rhythm-copy-status").textContent).toContain("복사 완료");
+    expect(screen.getByTestId("rhythm-copy-status").textContent).toContain("클립보드에 복사했어요");
   });
 
   it("클립보드 미지원도 완료로 표시하지 않는다", () => {

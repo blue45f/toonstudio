@@ -174,7 +174,7 @@ export function renderWalQuotaDiagnosticSvg(
 
   const footerNote =
     quotaPlan.operatorActionsKo[0] ??
-    "로컬 WAL 무결성과 OPFS 여유 공간이 정상 기준을 충족합니다.";
+    "로컬 WAL 무결성과 OPFS 여유 공간이 정상 기준을 충족해요.";
 
   const lines: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 380" width="840" height="380" role="img" aria-label="OPFS WAL 크래시 복구 및 스토리지 할당량 진단">`,
@@ -293,11 +293,11 @@ export function buildWalRecoveryReport(input: BuildWalRecoveryReportInput): WalR
   const recoveryProofSha256Hex = computeSha256Utf8Hex(canonicalJsonStringify(proofBasis));
   const svgDiagram = renderWalQuotaDiagnosticSvg(input, recoveryProofSha256Hex);
 
-  let headlineKo = `회차 ${replay.episodeId} 로컬 WAL 복구와 OPFS 스토리지 점검을 마쳤습니다.`;
+  let headlineKo = `회차 ${replay.episodeId} 로컬 WAL 복구와 OPFS 스토리지 점검을 마쳤어요.`;
   if (replay.corruptedMiddleFrame !== null) {
-    headlineKo = `회차 ${replay.episodeId} WAL 중간 손상을 감지해 오프셋 ${String(replay.corruptedMiddleFrame.byteOffset)}B 직전에서 재생을 안전하게 멈췄습니다.`;
+    headlineKo = `회차 ${replay.episodeId} WAL 중간 손상을 감지해 오프셋 ${String(replay.corruptedMiddleFrame.byteOffset)}B 직전에서 재생을 안전하게 멈췄어요.`;
   } else if (replay.tornWriteTruncated) {
-    headlineKo = `회차 ${replay.episodeId} 비정상 종료 끝단 ${formatBytesReadable(replay.truncatedTailBytes)}를 잘라내고 커밋 연산 ${String(replay.committedOpCount)}건을 손실 없이 복원했습니다.`;
+    headlineKo = `회차 ${replay.episodeId} 비정상 종료 끝단 ${formatBytesReadable(replay.truncatedTailBytes)}를 잘라내고 커밋 연산 ${String(replay.committedOpCount)}건을 손실 없이 복원했어요.`;
   }
 
   const summaryLinesKo: string[] = [
@@ -307,7 +307,7 @@ export function buildWalRecoveryReport(input: BuildWalRecoveryReportInput): WalR
   if (compaction) {
     const savedPct = Math.round(Math.max(0, compaction.reductionRatio) * 100);
     summaryLinesKo.push(
-      `체크포인트 압축: ${formatBytesReadable(compaction.originalBytes)}에서 ${formatBytesReadable(compaction.compactedBytes)}로 ${String(savedPct)}% 줄였고 상태 SHA-256 해시가 ${compaction.stateHashEquivalent ? "완전 일치합니다" : "불일치합니다"}.`
+      `체크포인트 압축: ${formatBytesReadable(compaction.originalBytes)}에서 ${formatBytesReadable(compaction.compactedBytes)}로 ${String(savedPct)}% 줄였고 상태 SHA-256 해시가 ${compaction.stateHashEquivalent ? "완전 일치해요" : "불일치해요"}.`
     );
   }
 

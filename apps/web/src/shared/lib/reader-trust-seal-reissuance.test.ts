@@ -63,6 +63,6 @@ describe("reader-trust-seal-reissuance", () => {
 
     expect(res.ok).toBe(false);
     expect(res.record).toBeNull();
-    expect(res.summary).toContain("일치하지 않습니다");
+    expect(res.summary).toContain("일치하지 않아요");
   });
 });

@@ -93,11 +93,11 @@ describe("CharacterShaperShelf discovery integration", () => {
     const p = props({ compact: true });
     const view = render(<CharacterShaperShelf {...p} />);
     expect(screen.getByRole("button", { name: "Preset filters" })).toBeTruthy();
-    expect(screen.getByText(/터치는 탭하면 적용되고 스크롤로는 바뀌지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/탭하면 바로 적용돼요/u)).toBeTruthy();
     translations.set("studio.character.shelf.interactionHint", "Tap to apply. Scrolling preserves the model.");
     view.rerender(<CharacterShaperShelf {...p} />);
     expect(screen.getByText("Tap to apply. Scrolling preserves the model.")).toBeTruthy();
-    expect(screen.queryByText(/터치는 탭하면 적용되고 스크롤로는 바뀌지 않습니다/u)).toBeNull();
+    expect(screen.queryByText(/탭하면 바로 적용돼요/u)).toBeNull();
   });
 
   it("모바일 필터를 다시 접어도 필터 조건과 활성 개수를 유지한다", () => {

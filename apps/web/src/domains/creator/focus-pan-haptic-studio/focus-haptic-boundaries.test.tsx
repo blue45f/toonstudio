@@ -118,9 +118,9 @@ describe("예제·전달·내보내기 경계", () => {
     fireEvent.click(screen.getByTestId("focus-copy-json-btn"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByTestId("focus-json-preview")).toBeTruthy();
-    expect(screen.queryByRole("status")?.textContent ?? "").not.toContain("복사했습니다");
+    expect(screen.queryByRole("status")?.textContent ?? "").not.toContain("복사했어요");
     fireEvent.click(screen.getByTestId("focus-copy-json-btn"));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("복사했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("복사했어요"));
   });
 
   it("전달 거절 시 복사를 중복 실행하지 않는다", async () => {

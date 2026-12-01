@@ -477,7 +477,7 @@ export function StudioCompanionAssistantDisplay({
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold">웹툰 보조 툴킷</h2>
             <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
-              검사 근거와 데이터 출처를 구분하고 결과에서 바로 다음 작업으로 이어집니다.
+              검사 근거와 데이터 출처를 나눠 보여 주고, 결과에서 바로 다음 작업으로 넘어갈 수 있어요.
             </p>
           </div>
         </div>
@@ -503,10 +503,10 @@ export function StudioCompanionAssistantDisplay({
               <p className="font-bold text-fg">원고 검사 입력</p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
                 {specSource === "example"
-                  ? "실제 원고가 연결되지 않아 예시값을 보여줍니다. 이 결과는 업로드 차단 판단에 쓰지 않습니다."
+                  ? "실제 원고가 연결되지 않아서 예시값을 보여 줘요. 이 결과로 업로드를 막지는 않아요."
                   : specSource === "connected"
-                    ? "현재 원고에서 받은 크기 정보입니다. 포맷·컷 간격이 없으면 해당 항목은 검사하지 않습니다."
-                    : "직접 입력한 값입니다. 내보내기 파일과 값이 같은지 마지막으로 확인하세요."}
+                    ? "현재 원고에서 받은 크기 정보예요. 포맷이나 컷 간격이 없으면 그 항목은 검사하지 않아요."
+                    : "직접 입력한 값이에요. 내보내기 파일과 값이 같은지 마지막으로 확인하세요."}
               </p>
             </div>
             <DataSourceBadge source={specSource} />
@@ -665,7 +665,7 @@ export function StudioCompanionAssistantDisplay({
                 {auditResult.summary}
               </p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed opacity-90">
-                권장 슬라이스 {auditResult.recommendedSliceCount}장 · 판정 근거는 이슈별 출처 태그를 따릅니다.
+                권장 슬라이스 {auditResult.recommendedSliceCount}장 · 판정 근거는 이슈마다 붙은 출처 태그를 따라요.
               </p>
               {auditResult.issues.slice(0, 4).map((issue, index) => (
                 <p key={`${issue.field}-${index}`} className="mt-1 text-[0.62rem] leading-relaxed">
@@ -692,8 +692,8 @@ export function StudioCompanionAssistantDisplay({
               <p className="font-bold text-fg">모바일 호흡 간이 시뮬레이션</p>
               <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
                 {pacingSource === "connected"
-                  ? "현재 원고의 패널 위치를 분석합니다."
-                  : "입력한 컷 사이 여백과 컷 높이 600px 가정으로 비교합니다. 완독 시간은 추정치입니다."}
+                  ? "현재 원고의 패널 위치를 분석해요."
+                  : "입력한 컷 사이 여백과, 컷 높이를 600px로 가정한 값으로 비교해요. 완독 시간은 추정치예요."}
               </p>
             </div>
             <DataSourceBadge source={pacingSource} />
@@ -1010,7 +1010,7 @@ export function StudioCompanionAssistantDisplay({
           <div>
             <p className="font-bold text-fg">피부톤 프리셋</p>
             <p className="mt-0.5 text-[0.62rem] text-fg-3">
-              프리셋 선택 후 밑색을 미세 조정하면 하이라이트와 2단계 음영을 다시 계산합니다.
+              프리셋을 고른 뒤 밑색을 조금씩 조정하면 하이라이트와 2단계 음영을 다시 계산해요.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">

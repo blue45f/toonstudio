@@ -75,7 +75,7 @@ function capabilityCopy(id: EnvironmentCapabilityId): Omit<EnvironmentCapability
       return {
         title: bi("오프라인 캐시(Service Worker)", "Offline cache (Service Worker)"),
         purpose: bi("오프라인 캐시, 업데이트 감지, 설치형 웹앱 기반", "Foundation for offline caching, update detection and installable web apps"),
-        fix: bi("최신 Safari·Chrome·Edge 계열 브라우저를 권장합니다.", "Use a current Safari, Chrome or Edge-class browser."),
+        fix: bi("최신 Safari·Chrome·Edge 계열 브라우저를 권장해요.", "Use a current Safari, Chrome or Edge-class browser."),
       };
     case "indexed-db":
       return {

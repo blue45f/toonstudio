@@ -233,7 +233,7 @@ describe("StudioRevisionCompareView", () => {
     };
     const html = renderView({ comparison: risky });
     expect(html).toContain("공개 상태: 공개 → 초안");
-    expect(html).toContain("현재 공개 중인 작품이 비공개 초안으로 전환");
+    expect(html).toContain("지금 공개 중인 작품이 비공개 초안으로 바뀌어요");
     expect(html).toContain("시리즈 연결");
     expect(html).toContain("회차 번호");
   });

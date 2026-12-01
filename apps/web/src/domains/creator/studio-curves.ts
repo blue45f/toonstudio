@@ -173,10 +173,10 @@ export type RgbChannelKey = "r" | "g" | "b";
 
 /** 채널 선택 세그먼트 정의 — 커브/레벨 패널이 공유한다(표시 순서·라벨·툴팁). */
 export const TONE_CHANNELS: { id: ToneChannel; label: string; tip: string }[] = [
-  { id: "master", label: "RGB", tip: "R·G·B 세 채널에 똑같이 적용되는 마스터 조정입니다." },
-  { id: "r", label: "R", tip: "빨강 채널만 조정합니다." },
-  { id: "g", label: "G", tip: "초록 채널만 조정합니다." },
-  { id: "b", label: "B", tip: "파랑 채널만 조정합니다." },
+  { id: "master", label: "RGB", tip: "R, G, B 세 채널에 똑같이 적용하는 마스터 조정이에요." },
+  { id: "r", label: "R", tip: "빨강 채널만 조정해요." },
+  { id: "g", label: "G", tip: "초록 채널만 조정해요." },
+  { id: "b", label: "B", tip: "파랑 채널만 조정해요." },
 ];
 
 /** r/g/b 개별 채널 곡선 묶음 — 누락 채널은 항등(마스터 곡선은 기존 curve 필드). */
@@ -266,7 +266,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "contrast-s",
     label: "대비 S",
-    tip: "어둠은 더 어둡게, 빛은 더 밝게 — S자 곡선으로 대비를 키웁니다.",
+    tip: "어두운 곳은 더 어둡게, 밝은 곳은 더 밝게 S자 곡선으로 대비를 키워요.",
     points: [
       { x: 0, y: 0 },
       { x: 64, y: 48 },
@@ -277,7 +277,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "fade-s",
     label: "역 S",
-    tip: "중간톤을 평탄하게 눌러 대비를 낮추고 부드럽게 만듭니다.",
+    tip: "중간톤을 평평하게 눌러 대비를 낮추고 부드럽게 만들어요.",
     points: [
       { x: 0, y: 0 },
       { x: 64, y: 80 },
@@ -288,7 +288,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "brighten",
     label: "밝게",
-    tip: "중간톤을 끌어올려 전체를 화사하게 띄웁니다.",
+    tip: "중간톤을 끌어올려 전체를 화사하게 밝혀요.",
     points: [
       { x: 0, y: 0 },
       { x: 128, y: 160 },
@@ -298,7 +298,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "darken",
     label: "어둡게",
-    tip: "중간톤을 끌어내려 차분하고 무겁게 가라앉힙니다.",
+    tip: "중간톤을 끌어내려 차분하고 묵직하게 가라앉혀요.",
     points: [
       { x: 0, y: 0 },
       { x: 128, y: 96 },
@@ -308,7 +308,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "film-fade",
     label: "필름 페이드",
-    tip: "검정을 들어올리고 흰점을 눌러 빛바랜 필름 톤에 약한 S를 더합니다.",
+    tip: "검정을 들어 올리고 흰점을 눌러 빛바랜 필름 톤을 만든 뒤 약한 S자 곡선을 더해요.",
     points: [
       { x: 0, y: 24 },
       { x: 64, y: 78 },
@@ -319,7 +319,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "hard-contrast",
     label: "강한 대비",
-    tip: "S자를 더 깊게 꺾어 잉크처럼 강렬한 대비를 만듭니다.",
+    tip: "S자를 더 깊게 꺾어 잉크처럼 강한 대비를 만들어요.",
     points: [
       { x: 0, y: 0 },
       { x: 56, y: 24 },
@@ -339,7 +339,7 @@ export const CURVE_PRESETS: CurvePreset[] = [
   {
     id: "bright-highlight",
     label: "밝은 하이라이트",
-    tip: "어둠은 유지한 채 밝은 영역만 더 빛나게 끌어올립니다.",
+    tip: "어두운 곳은 그대로 두고 밝은 영역만 더 환하게 끌어올려요.",
     points: [
       { x: 0, y: 0 },
       { x: 128, y: 132 },

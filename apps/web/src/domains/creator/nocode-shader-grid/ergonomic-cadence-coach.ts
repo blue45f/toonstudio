@@ -144,7 +144,7 @@ export const GENTLE_STRETCH_ROUTINES: readonly GentleStretchRoutine[] = [
   FAR_GAZE_ROUTINE,
 ];
 
-const DISCLAIMER_KO = "이 코치는 창작 작업 리듬과 휴식 간격을 돕는 일반 생활 가이드이며, 모든 계산은 기기 메모리에서만 처리되고 외부로 전송되지 않습니다.";
+const DISCLAIMER_KO = "이 코치는 창작 작업 리듬과 휴식 간격을 돕는 일반 생활 가이드이며, 모든 계산은 기기 메모리에서만 처리되고 외부로 전송되지 않아요.";
 const DISCLAIMER_EN = "This coach offers general creative pacing and break-timing prompts. All calculations stay strictly in local memory with zero bytes sent externally.";
 
 function clamp(value: number, min: number, max: number): number {
@@ -240,9 +240,9 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
       valueLabelKo: `분당 ${Math.round(strokesPerMinute)}획 (평소 대비 ${roundTo(spmRatio, 2)}배)`,
       valueLabelEn: `${Math.round(strokesPerMinute)} strokes/min (${roundTo(spmRatio, 2)}x baseline)`,
       noteKo: strokeDensityIndex >= 70
-        ? "빠른 템포의 연속 획이 이어지고 있어요. 잠깐 펜을 내려놓으면 손목 리듬이 부드러워집니다."
+        ? "빠른 템포의 연속 획이 이어지고 있어요. 잠깐 펜을 내려놓으면 손목 리듬이 부드러워져요."
         : strokeDensityIndex >= 40
-          ? "활발한 작업 템포를 유지 중입니다. 짧은 숨 고르기가 잘 어울리는 구간이에요."
+          ? "활발한 작업 템포를 유지 중이에요. 짧은 숨 고르기가 잘 어울리는 구간이에요."
           : "안정적이고 편안한 드로잉 속도를 유지하고 있어요.",
       noteEn: strokeDensityIndex >= 70
         ? "Rapid strokes have been sustained. Setting the stylus down briefly helps reset your hand rhythm."
@@ -256,10 +256,10 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
       valueLabelKo: `연속 ${Math.round(continuousMinutes)}분 (권장 간격 ${Math.round(preferredInterval)}분)`,
       valueLabelEn: `${Math.round(continuousMinutes)}m continuous (${Math.round(preferredInterval)}m target)`,
       noteKo: continuousSessionIndex >= 70
-        ? "설정한 집중 구간을 훌쩍 지났어요. 자리에서 일어나 3~5분 환기하면 다음 컷이 훨씬 또렷해집니다."
+        ? "설정한 집중 구간을 훌쩍 지났어요. 자리에서 일어나 3~5분 환기하면 다음 컷이 훨씬 또렷해져요."
         : continuousSessionIndex >= 42
           ? "곧 휴식 타이밍이 다가오고 있어요. 현재 컷 마무리 후 가볍게 쉬어 가세요."
-          : `다음 권장 휴식까지 약 ${nextSuggestedBreakInMinutes}분 여유가 있습니다.`,
+          : `다음 권장 휴식까지 약 ${nextSuggestedBreakInMinutes}분 여유가 있어요.`,
       noteEn: continuousSessionIndex >= 70
         ? "You have passed your target focus interval. A 3-5 minute stand-up break refreshes visual clarity."
         : continuousSessionIndex >= 42
@@ -287,8 +287,8 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
       valueLabelKo: `구간 상승 추세 ${trendSlopePerWindow >= 0 ? "+" : ""}${trendSlopePerWindow}`,
       valueLabelEn: `Window trend ${trendSlopePerWindow >= 0 ? "+" : ""}${trendSlopePerWindow}`,
       noteKo: trendSlopePerWindow >= 6
-        ? "작업 속도와 되돌림 빈도가 빠르게 올라가고 있어요. 한 박자 쉬어가는 타이밍입니다."
-        : "최근 작업 구간 리듬 변화가 완만합니다.",
+        ? "작업 속도와 되돌림 빈도가 빠르게 올라가고 있어요. 한 박자 쉬어가는 타이밍이에요."
+        : "최근 작업 구간 리듬 변화가 완만해요.",
       noteEn: trendSlopePerWindow >= 6
         ? "Stroke tempo and undo frequency are climbing quickly — a short pause will steady the pace."
         : "Recent cadence trend remains smooth.",
@@ -305,7 +305,7 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
     headlineKo = "잠시 펜을 내려두고 5분 쉬어갈 타이밍이에요";
     headlineEn = "Great moment to set the stylus down for a 5-minute reset";
     guidanceKo = undoSurgeDetected
-      ? "긴 연속 작업과 반복 실행취소가 겹쳤습니다. 손목 원 그리기와 먼 곳 바라보기로 리듬을 비워 보세요."
+      ? "긴 연속 작업과 반복 실행취소가 겹쳤어요. 손목 원 그리기와 먼 곳 바라보기로 리듬을 비워 보세요."
       : "집중 시간이 길어졌어요. 가벼운 손목·어깨 풀기와 물 한 잔으로 다음 작업 감각을 되살려 보세요.";
     guidanceEn = undoSurgeDetected
       ? "Long continuous focus and repeated undos overlapped. Try gentle wrist circles and a distant gaze to reset."
@@ -314,7 +314,7 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
   } else if (rhythmLevel === "break-suggested") {
     headlineKo = "부드러운 3분 휴식과 손목 스트레칭을 제안해요";
     headlineEn = "Suggesting a gentle 3-minute break and wrist stretch";
-    guidanceKo = "지금 작업 중인 획을 정리한 뒤 손목과 손가락을 가볍게 풀어 주면 선 감각이 한결 편안해집니다.";
+    guidanceKo = "지금 작업 중인 획을 정리한 뒤 손목과 손가락을 가볍게 풀어 주면 선 감각이 한결 편안해져요.";
     guidanceEn = "After finishing this stroke, a brief wrist and finger release will keep your linework smooth.";
     recommendedRoutines = [WRIST_CIRCLE_ROUTINE, FINGER_FAN_ROUTINE, FAR_GAZE_ROUTINE];
   } else if (rhythmLevel === "elevated") {
@@ -326,7 +326,7 @@ export function analyzeErgonomicCadence(input: ErgonomicCadenceInput): Ergonomic
   } else {
     headlineKo = "여유롭고 안정적인 작업 리듬이에요";
     headlineEn = "Steady, comfortable creative rhythm";
-    guidanceKo = `지금 페이스가 아주 좋습니다. 약 ${nextSuggestedBreakInMinutes}분 뒤에 가벼운 휴식 안내를 띄워 드릴게요.`;
+    guidanceKo = `지금 페이스가 아주 좋아요. 약 ${nextSuggestedBreakInMinutes}분 뒤에 가벼운 휴식 안내를 띄워 드릴게요.`;
     guidanceEn = `Your current flow looks balanced. Next gentle break reminder in about ${nextSuggestedBreakInMinutes} minutes.`;
     recommendedRoutines = [WRIST_CIRCLE_ROUTINE];
   }

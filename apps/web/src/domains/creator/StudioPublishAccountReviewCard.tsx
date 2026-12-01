@@ -70,10 +70,10 @@ export function StudioPublishAccountReviewCard({
         <div className="min-w-0 flex-1">
           <p className="eyebrow text-accent">PUBLISHER SAFETY</p>
           <h2 id={titleId} className="mt-0.5 text-sm font-bold text-fg">
-            이 계정의 작품으로 게시됩니다
+            이 계정의 작품으로 게시돼요
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            게시 후 작품 소유자와 수정 권한은 아래 로그인 계정을 기준으로 기록됩니다.
+            게시하면 작품 소유자와 수정 권한이 아래 로그인 계정 기준으로 기록돼요.
           </p>
         </div>
         <span
@@ -136,7 +136,7 @@ export function StudioPublishAccountReviewCard({
         <div role="alert" className="mt-3 flex gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-fg-2">
           <ShieldAlert size={15} className="mt-0.5 shrink-0 text-warning" aria-hidden />
           <span>
-            <strong className="text-fg">관리 권한 계정입니다.</strong> 테스트 작품도 이 계정의 운영 작품으로 기록되므로 제목·공개 범위·소유자를 다시 확인하세요.
+            <strong className="text-fg">관리 권한 계정이에요.</strong> 테스트 작품도 이 계정의 운영 작품으로 기록되니 제목, 공개 범위, 소유자를 다시 확인하세요.
           </span>
         </div>
       ) : null}
@@ -184,11 +184,11 @@ export function StudioPublishAccountReviewCard({
         />
         <span>
           <strong className="text-fg">{environmentLabel}</strong>에서 <strong className="text-fg">{identity.name}</strong>
-          {identity.email ? ` (${identity.email})` : ""} 계정의 작품으로 저장·게시되는 것을 확인했습니다.
+          {identity.email ? ` (${identity.email})` : ""} 계정의 작품으로 저장되고 게시된다는 것을 확인했어요.
         </span>
       </label>
       {!authenticated ? (
-        <p role="alert" className="mt-2 text-xs text-bad">게시 소유자를 확인하려면 먼저 로그인해야 합니다.</p>
+        <p role="alert" className="mt-2 text-xs text-bad">게시 소유자를 확인하려면 먼저 로그인해 주세요.</p>
       ) : null}
     </section>
   );

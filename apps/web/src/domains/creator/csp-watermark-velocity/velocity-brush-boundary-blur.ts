@@ -140,7 +140,7 @@ const EMPTY_LAYER_SPARSE_CAP_BYTES = 256 * 256 * 4;
 export const VELOCITY_BRUSH_PRESETS: Readonly<Record<VelocityBrushPresetId, VelocityBrushProfile>> = {
   "ink-snap": {
     id: "ink-snap", labelKo: "잉크 스냅 G펜", labelEn: "Ink Snap G-Pen",
-    descriptionKo: "빠르게 그을수록 펜끝이 예리하게 가늘어지고 잉크 농도는 유지됩니다.",
+    descriptionKo: "빠르게 그을수록 펜끝이 예리하게 가늘어지고 잉크 농도는 유지돼요.",
     descriptionEn: "Tapers cleanly on fast flicks while preserving crisp ink density.",
     maxVelocityPxPerMs: DEFAULT_MAX_VELOCITY,
     sizeCurve: { y0: 1.0, cx1: 0.25, cy1: 0.96, cx2: 0.65, cy2: 0.34, y3: 0.22 },
@@ -149,7 +149,7 @@ export const VELOCITY_BRUSH_PRESETS: Readonly<Record<VelocityBrushPresetId, Velo
   },
   "calligraphy-whip": {
     id: "calligraphy-whip", labelKo: "캘리그래피 붓", labelEn: "Calligraphy Whip",
-    descriptionKo: "느린 획은 먹물 번짐처럼 두껍고, 빠른 채찍 획은 갈필처럼 가늘고 옅어집니다.",
+    descriptionKo: "느린 획은 먹물 번짐처럼 두껍고, 빠른 채찍 획은 갈필처럼 가늘고 옅어져요.",
     descriptionEn: "Rich wet width when slow, dramatic dry-brush taper and fade when whipped.",
     maxVelocityPxPerMs: DEFAULT_MAX_VELOCITY,
     sizeCurve: { y0: 1.15, cx1: 0.2, cy1: 1.05, cx2: 0.55, cy2: 0.26, y3: 0.14 },
@@ -158,7 +158,7 @@ export const VELOCITY_BRUSH_PRESETS: Readonly<Record<VelocityBrushPresetId, Velo
   },
   "airbrush-glide": {
     id: "airbrush-glide", labelKo: "에어브러시 글라이드", labelEn: "Airbrush Glide",
-    descriptionKo: "빠르게 이동할수록 분사 범위는 넓어지고 농도는 옅어져 부드러운 그라데이션을 만듭니다.",
+    descriptionKo: "빠르게 이동할수록 분사 범위는 넓어지고 농도는 옅어져 부드러운 그라데이션을 만들어요.",
     descriptionEn: "Expands spray radius and softens opacity at higher velocities for smooth gradients.",
     maxVelocityPxPerMs: DEFAULT_MAX_VELOCITY,
     sizeCurve: { y0: 0.65, cx1: 0.3, cy1: 0.72, cx2: 0.7, cy2: 1.24, y3: 1.35 },
@@ -167,7 +167,7 @@ export const VELOCITY_BRUSH_PRESETS: Readonly<Record<VelocityBrushPresetId, Velo
   },
   "manga-speedline": {
     id: "manga-speedline", labelKo: "만화 집중선·스피드라인", labelEn: "Manga Speedline",
-    descriptionKo: "초고속 집중선에서 바늘 끝처럼 급격히 가늘어지며 예측 선행이 펜 지연을 억제합니다.",
+    descriptionKo: "초고속 집중선에서 바늘 끝처럼 급격히 가늘어지며 예측 선행이 펜 지연을 억제해요.",
     descriptionEn: "Ultra-sharp needle taper with aggressive predictive lookahead for action speedlines.",
     maxVelocityPxPerMs: DEFAULT_MAX_VELOCITY,
     sizeCurve: { y0: 1.05, cx1: 0.18, cy1: 0.88, cx2: 0.5, cy2: 0.16, y3: 0.08 },
@@ -299,8 +299,8 @@ function assertBlurBuffers(
   const h = Math.max(0, Math.trunc(height));
   const pixelCount = w * h;
   if (pixelCount === 0) return 0;
-  if (rgba.length < pixelCount * 4) throw new RangeError(`RGBA 버퍼 길이가 ${w}x${h}에 부족합니다.`);
-  if (selectionMask.length < pixelCount) throw new RangeError(`selectionMask 길이가 ${w}x${h}에 부족합니다.`);
+  if (rgba.length < pixelCount * 4) throw new RangeError(`RGBA 버퍼 길이가 ${w}x${h}에 부족해요.`);
+  if (selectionMask.length < pixelCount) throw new RangeError(`selectionMask 길이가 ${w}x${h}에 부족해요.`);
   return pixelCount;
 }
 

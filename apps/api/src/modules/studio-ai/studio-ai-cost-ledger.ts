@@ -23,7 +23,7 @@
 
 /** 모든 원가 조회 결과에 붙는 추정치 고지 문구. */
 export const STUDIO_AI_COST_ESTIMATE_DISCLAIMER =
-  "표시 금액은 추정치이며 실제 청구·결제 금액이 아닙니다." as const;
+  "표시 금액은 추정치이며 실제 청구·결제 금액이 아니에요." as const;
 
 /** 프로세스 메모리 원장 최대 보관 건수 (초과 시 신규 기록 거부). */
 export const STUDIO_AI_COST_LEDGER_CAPACITY = 10_000;
@@ -94,7 +94,7 @@ function dayKeyOf(date: Date): string {
   if (!Number.isFinite(date.getTime())) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "유효한 호출 시각이 필요합니다.",
+      "유효한 호출 시각이 필요해요.",
     );
   }
   return date.toISOString().slice(0, 10);
@@ -113,42 +113,42 @@ export function buildStudioAiCostRecord(
   if (!callId) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 기록 호출 식별자가 필요합니다.",
+      "원가 기록 호출 식별자가 필요해요.",
     );
   }
   const provider = boundedText(input.provider, 80);
   if (!provider) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 기록 제공자가 필요합니다.",
+      "원가 기록 제공자가 필요해요.",
     );
   }
   const model = boundedText(input.model, 160);
   if (!model) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 기록 모델이 필요합니다.",
+      "원가 기록 모델이 필요해요.",
     );
   }
   const amount = Number(input.estimatedCostAmount);
   if (!Number.isFinite(amount) || amount < 0) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 추정치는 0 이상의 숫자여야 합니다.",
+      "원가 추정치는 0 이상의 숫자여야 해요.",
     );
   }
   const currency = boundedText(input.estimatedCostCurrency, 8);
   if (!currency) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 추정치 통화가 필요합니다.",
+      "원가 추정치 통화가 필요해요.",
     );
   }
   const estimateBasis = boundedText(input.estimateBasis, 240);
   if (!estimateBasis) {
     throw new StudioAiCostLedgerError(
       "cost_ledger_invalid_input",
-      "원가 추정치 근거 설명이 필요합니다.",
+      "원가 추정치 근거 설명이 필요해요.",
     );
   }
   const occurredAt = input.occurredAt ?? new Date();
@@ -205,7 +205,7 @@ export class InMemoryStudioAiCostLedger {
     if (this.records.length >= STUDIO_AI_COST_LEDGER_CAPACITY) {
       throw new StudioAiCostLedgerError(
         "cost_ledger_capacity",
-        "원가 원장이 보관 상한에 도달했습니다.",
+        "원가 원장이 보관 상한에 도달했어요.",
       );
     }
     const record = buildStudioAiCostRecord(input);

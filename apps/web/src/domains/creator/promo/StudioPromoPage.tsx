@@ -155,7 +155,7 @@ export function StudioPromoPage() {
     const controller = start("import"); if (!controller) return;
     try {
       const voice = await importPromoAudio(file, controller.signal);
-      if (!controller.signal.aborted) { patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } }); setMessage("내레이션을 추가했어요. 음성 구간에는 BGM을 자동으로 낮춥니다."); }
+      if (!controller.signal.aborted) { patch({ voiceover: { ...voice, volume: 0.9, startSec: 0 } }); setMessage("내레이션을 추가했어요. 음성 구간에는 BGM을 자동으로 낮춰요."); }
     } catch (reason) { failed(reason, controller.signal); } finally { finish(controller); }
   };
   const importRecordedVoice = async (blob: Blob) => {
@@ -315,7 +315,7 @@ export function StudioPromoPage() {
           <Link href={SHOWCASE_HOME_PATH} className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← {bt("창작 갤러리", "Creator gallery")}</Link>
           <p className="promo-eyebrow">TOONSTUDIO · MOTION COMIC</p>
           <h1 id="promo-title" className="[overflow-wrap:anywhere] break-words">{bt("당신의 웹툰을, 움직이는 예고편으로.", "Turn your webtoon into a moving trailer.")}</h1>
-          <p>{bt("컷을 올리고 분위기를 고르면 예고편·쇼츠·모션툰을 이 브라우저에서 바로 만들어 저장합니다.", "Add panels, pick a mood, and make trailers, shorts or motion comics right in this browser.")}</p>
+          <p>{bt("컷을 올리고 분위기를 고르면 예고편, 쇼츠, 모션툰을 이 브라우저에서 바로 만들어 저장해요.", "Add panels, pick a mood, and make trailers, shorts or motion comics right in this browser.")}</p>
           <nav className="promo-button-row" aria-label={bt("영상 홍보 관련 경로", "Video promotion pathways")}>
             <Link href="/community/promote" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("신작·작가 홍보 게시판", "Creator promotion board")} →</Link>
             <Link href="/promo-library" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("홍보 영상 자료실 (204편)", "Promo video library (204 clips)")} →</Link>
@@ -364,12 +364,12 @@ export function StudioPromoPage() {
         </div>
         <p data-testid="studio-promo-rea-hook-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[11px] leading-relaxed text-fg-2">
           {hookArchetype === "cliffhanger-0to3s"
-            ? bt("OpusClip·TikTok 쇼츠 상위 1% 공식: 가장 긴장감 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 배치하고 질문을 던지는 자막으로 본편 유입률을 극대화합니다.", "OpusClip/TikTok top-1% formula: places the highest-tension climax cut at 0.0–1.8s with a question hook caption to maximize episode click-through.")
+            ? bt("OpusClip, TikTok 쇼츠 상위 1% 공식: 가장 긴장감 높은 하이라이트 컷을 1번 장면(0.0~1.8초)에 놓고, 질문을 던지는 자막으로 본편 유입을 늘려요.", "OpusClip/TikTok top-1% formula: places the highest-tension climax cut at 0.0–1.8s with a question hook caption to maximize episode click-through.")
             : hookArchetype === "worldview-lore-reveal"
-              ? bt("Runway Gen-3·Veo 2 예고편 공식: 광각 3D 배경 컷에서 캐릭터 클로즈업으로 2.5D 줌인하며 세계관 핵심 설정 한 줄을 타이틀로 각인합니다.", "Runway Gen-3/Veo 2 trailer formula: 2.5D zoom from wide 3D environment to character close-up with a bold lore tagline.")
+              ? bt("Runway Gen-3·Veo 2 예고편 공식: 광각 3D 배경 컷에서 캐릭터 클로즈업으로 2.5D 줌인하며 세계관 핵심 설정 한 줄을 타이틀로 각인해요.", "Runway Gen-3/Veo 2 trailer formula: 2.5D zoom from wide 3D environment to character close-up with a bold lore tagline.")
               : hookArchetype === "character-voice-tease"
-                ? bt("타입캐스트·수퍼톤·ElevenLabs 공식: 첫 0.3초 무음 후 캐릭터 명대사 내레이션과 단어별 노래방(Karaoke) 자막을 동기화해 몰입도를 끌어올립니다.", "Typecast/Supertone/ElevenLabs formula: 0.3s breath pause followed by iconic character voiceover synced with word-level karaoke captions.")
-                : bt("CapCut·Vrew 릴스 공식: 120BPM 이상 펄스/서스펜스 BGM 비트에 맞춰 컷당 0.6~0.9초 하드 컷 전환으로 도파민 몰입을 유도합니다.", "CapCut/Vrew Reels formula: 0.6–0.9s hard cuts synced to 120+ BPM pulse/suspense beats for high-energy pacing.")}
+                ? bt("타입캐스트, 수퍼톤, ElevenLabs 공식: 첫 0.3초 무음 후 캐릭터 명대사 내레이션과 단어별 노래방(Karaoke) 자막을 동기화해 몰입도를 끌어올려요.", "Typecast/Supertone/ElevenLabs formula: 0.3s breath pause followed by iconic character voiceover synced with word-level karaoke captions.")
+                : bt("CapCut·Vrew 릴스 공식: 120BPM 이상 펄스/서스펜스 BGM 비트에 맞춰 컷당 0.6~0.9초 하드 컷 전환으로 도파민 몰입을 유도해요.", "CapCut/Vrew Reels formula: 0.6–0.9s hard cuts synced to 120+ BPM pulse/suspense beats for high-energy pacing.")}
         </p>
       </section>
       <PromoStepNav steps={steps} panelCount={project.panels.length} />
@@ -395,7 +395,7 @@ export function StudioPromoPage() {
             <label htmlFor="promo-split">세로 원고 분할<select id="promo-split" value={splitParts} disabled={busy} onChange={(event) => setSplitParts(event.target.value === "auto" ? "auto" : Number(event.target.value))}><option value="auto">흰 여백 자동 감지 · 원본 보존</option>{[1, 2, 3, 4, 6, 12].map((parts) => <option value={parts} key={parts}>{parts === 1 ? "파일 1개 = 컷 1개" : `파일마다 세로 ${parts}등분`}</option>)}</select></label>
             <label htmlFor="promo-panels" className="promo-upload-label">웹툰 컷 추가 · PNG, JPEG, WebP · 컷당 10MB 이하</label>
             <input id="promo-panels" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={busy} onChange={(event) => { void uploadPanels(event.target.files); event.target.value = ""; }} />
-            <p className="promo-muted">자동 감지는 가로로 이어진 흰색·투명 여백을 기준으로 분할합니다. 경계가 불확실하면 원고를 한 컷으로 유지합니다. 균등 분할도 선택할 수 있으며 말풍선 경계는 직접 확인하세요. 원본 파일은 수정하지 않습니다.</p>
+            <p className="promo-muted">자동 감지는 가로로 이어진 흰색·투명 여백을 기준으로 분할해요. 경계가 불확실하면 원고를 한 컷으로 유지해요. 균등 분할도 선택할 수 있으며 말풍선 경계는 직접 확인하세요. 원본 파일은 수정하지 않아요.</p>
             <PromoDocumentCuts project={project} disabled={busy} onApply={(panels, summary) => { apply({ ...project, panels }); setError(""); setMessage(summary); }} />
             <div className="promo-button-row" role="group" aria-label={bt("콘티 편집 및 실행 취소 동작", "Storyboard editing and history actions")}>
               <button type="button" className="promo-primary min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={() => void generate()}>자동 무료 AI로 홍보 콘티 구성</button>
@@ -403,12 +403,12 @@ export function StudioPromoPage() {
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !undo.length} onClick={() => stepHistory("undo")}>실행 취소</button>
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !redo.length} onClick={() => stepHistory("redo")}>다시 실행</button>
             </div>
-            <p className="promo-muted">{aiStatus}. 무료 전용 AI 연결에는 제목·줄거리·컷 설명·자막만 전송합니다. 운영측 유료 AI로 자동 전환하지 않습니다.</p>
+            <p className="promo-muted">{aiStatus}. 무료 전용 AI 연결에는 제목, 줄거리, 컷 설명, 자막만 보내요. 운영측 유료 AI로 자동 전환하지 않아요.</p>
             {!project.panels.length ? (
               <EmptyTeach
                 icon={Clapperboard}
                 title={subStatusText("studio.subStatus.promoPage.noCutsTitle", "아직 컷이 없어요")}
-                desc="3~6컷으로 첫 번째 예고편을 만들어보세요. 위에서 웹툰 컷을 추가하면 여기에 장면이 쌓입니다."
+                desc="3~6컷으로 첫 번째 예고편을 만들어보세요. 위에서 웹툰 컷을 추가하면 여기에 장면이 쌓여요."
               />
             ) : null}
             <div className="promo-shots">{promoTimeline(project).map((scene, index) => <PromoPanelEditor key={scene.panel.id} scene={scene} index={index} count={project.panels.length} maxPanels={maxPanels} disabled={busy} onSeekFrame={(frame) => setSeekRequest({ frame, token: Date.now() })} onSeek={() => setSeekRequest({ frame: scene.from + Math.floor(scene.duration / 2), token: Date.now() })} onForeground={(file) => { void uploadForeground(scene.panel.id, file); }} onDuplicate={() => {
@@ -421,7 +421,7 @@ export function StudioPromoPage() {
             <p className="promo-muted">외부 음원 없이 만드는 로컬 합성 BGM · 기존 BGM을 교체하며 실행 취소할 수 있어요.</p>
             <div className="promo-button-row" role="group" aria-label={bt("로컬 합성 BGM 생성", "Generate local synth BGM")}><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("ambient")}>앰비언트 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("pulse")}>펄스 생성</button><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => addSoundtrack("suspense")}>서스펜스 생성</button></div>
             <label htmlFor="promo-audio">BGM 파일 · 20MB / 3분 이하 · 사용 권한을 확보한 음원</label><input id="promo-audio" type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/ogg,audio/mp4,audio/webm" onChange={(event) => { void uploadAudio(event.target.files?.[0]); event.target.value = ""; }} />
-            {project.audio ? <div className="promo-button-row" role="group" aria-label={bt("BGM 음량 및 제거", "BGM volume and removal")}><label htmlFor="promo-volume">BGM 음량 {Math.round(project.audio.volume * 100)}%<input id="promo-volume" type="range" min={0} max={1} step={0.05} value={project.audio.volume} onChange={(event) => { if (project.audio) patch({ audio: { ...project.audio, volume: Number(event.target.value) } }, "audio:volume"); }} /></label><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ audio: null })}>BGM 제거</button></div> : <p className="promo-muted">무음 저장도 가능합니다. 위의 합성 BGM은 브라우저에서 생성하며, 사람 목소리를 합성하거나 복제하지 않습니다.</p>}
+            {project.audio ? <div className="promo-button-row" role="group" aria-label={bt("BGM 음량 및 제거", "BGM volume and removal")}><label htmlFor="promo-volume">BGM 음량 {Math.round(project.audio.volume * 100)}%<input id="promo-volume" type="range" min={0} max={1} step={0.05} value={project.audio.volume} onChange={(event) => { if (project.audio) patch({ audio: { ...project.audio, volume: Number(event.target.value) } }, "audio:volume"); }} /></label><button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => patch({ audio: null })}>BGM 제거</button></div> : <p className="promo-muted">무음 저장도 가능해요. 위의 합성 BGM은 브라우저에서 생성하며, 사람 목소리를 합성하거나 복제하지 않아요.</p>}
             <PromoAudioMixer
               project={project}
               disabled={busy}
@@ -455,9 +455,9 @@ export function StudioPromoPage() {
             <h2 id="promo-export-title">04 · 내보내기</h2>
             <label htmlFor="promo-quality">브라우저 영상 해상도<select id="promo-quality" value={quality} disabled={busy} onChange={(event) => setQuality(Number(event.target.value) as 720 | 1080)}><option value={720}>720p · 빠른 저장</option><option value={1080}>1080p · 높은 해상도</option></select></label>
             <button type="button" className="promo-primary promo-full min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length || !mime} onClick={() => void exportVideo()}>영상 저장 · {mime?.includes("mp4") ? "MP4" : "WebM"}</button>
-            <p className="promo-muted">{mime ? "실시간 녹화 중 이 탭을 유지해 주세요. 다른 탭으로 이동하면 취소합니다. 정확한 프레임 렌더링·H.264 MP4는 Remotion을 사용하세요." : subStatusText("studio.subStatus.promoPage.recordingUnsupported", "이 브라우저는 영상 녹화를 지원하지 않아요. Remotion 프로젝트로 내보낼 수 있어요.")}</p>
+            <p className="promo-muted">{mime ? "실시간 녹화 중 이 탭을 유지해 주세요. 다른 탭으로 이동하면 취소해요. 정확한 프레임 렌더링·H.264 MP4는 Remotion을 사용하세요." : subStatusText("studio.subStatus.promoPage.recordingUnsupported", "이 브라우저는 영상 녹화를 지원하지 않아요. Remotion 프로젝트로 내보낼 수 있어요.")}</p>
             <button type="button" className="promo-full min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={exportRemotion}>Remotion 프로젝트 ZIP</button>
-            <p className="promo-muted">원본 컷·BGM·자막·렌더 코드가 포함됩니다. 별도 Node.js 환경에서 MP4로 렌더링하며, 클라우드 서버나 유료 라이선스 구매는 자동 실행하지 않습니다.</p>
+            <p className="promo-muted">원본 컷, BGM, 자막, 렌더 코드가 포함돼요. 별도 Node.js 환경에서 MP4로 렌더링하며, 클라우드 서버나 유료 라이선스 구매는 자동 실행하지 않아요.</p>
             <div className="promo-button-row" role="group" aria-label={bt("자막·타임코드·프로젝트 파일 저장", "Export captions, timecodes, and project files")}>
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={() => downloadPromoBlob(new Blob([promoSrt(project)], { type: "text/plain;charset=utf-8" }), "toonstudio-captions.srt")}>자막 SRT</button>
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy || !project.panels.length} onClick={() => downloadPromoBlob(new Blob([promoVtt(project)], { type: "text/vtt;charset=utf-8" }), "toonstudio-captions.vtt")}>자막 VTT</button>
@@ -468,7 +468,7 @@ export function StudioPromoPage() {
               <button type="button" className="min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={busy} onClick={() => downloadPromoBlob(new Blob([JSON.stringify(project)], { type: "application/json" }), "toonstudio-promo.json")}>프로젝트 JSON 저장</button>
             </div>
             <label htmlFor="promo-import">프로젝트 JSON 불러오기 (현재 구성 교체)</label><input id="promo-import" type="file" accept="application/json,.json" disabled={busy} onChange={(event) => { void importProject(event.target.files?.[0]); event.target.value = ""; }} />
-            <p className="promo-muted">초안은 이 브라우저에 자동 저장합니다. 브라우저 데이터 삭제·저장 공간 부족에 대비해 프로젝트 JSON도 백업하세요. 미디어가 포함되므로 공유 대상을 확인하세요.</p>
+            <p className="promo-muted">초안은 이 브라우저에 자동 저장해요. 브라우저 데이터 삭제·저장 공간 부족에 대비해 프로젝트 JSON도 백업하세요. 미디어가 포함되므로 공유 대상을 확인하세요.</p>
             <div className="promo-button-row" role="group" aria-label={bt("완성 영상 배포 동선", "Next steps after exporting")}>
               <Link href="/community/promote/new" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("완성한 트레일러 홍보 글 올리기", "Post your finished trailer")}</Link>
               <Link href="/cuts" className="promo-link-button min-h-11 min-w-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("숏폼 컷츠 피드 둘러보기", "Browse the Cuts feed")}</Link>

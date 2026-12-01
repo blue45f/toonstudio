@@ -275,27 +275,27 @@ function ModeNotice({ mode }: { readonly mode: StudioProductionWorkspaceMode }) 
     return (
       <div className={cn(sharedClass, "border-cool/30 bg-cool/10 text-fg")} role="status">
         <Info className="mr-2 inline size-4 text-cool" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 화면은 명시적으로 연 샘플 데모입니다. 변경 내용은 저장·공유·승인되지 않습니다.")}</div>
+        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "직접 연 샘플 데모 화면이에요. 바꾼 내용은 저장, 공유, 승인되지 않아요.")}</div>
     );
   }
   if (mode === "server-work") {
     return (
       <div className={cn(sharedClass, "border-success/30 bg-success/10 text-fg")} role="status">
         <Server className="mr-2 inline size-4 text-success" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀과 공유되는 프로젝트입니다. 권한에 따라 편집과 승인이 제한될 수 있습니다.")}</div>
+        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀과 공유되는 프로젝트예요. 권한에 따라 편집과 승인이 제한될 수 있어요.")}</div>
     );
   }
   if (mode === "read-only-cache") {
     return (
       <div className={cn(sharedClass, "border-warn/30 bg-warn/10 text-fg")} role="status">
         <WifiOff className="mr-2 inline size-4 text-warn" aria-hidden="true" />
-        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "연결이 없어 마지막으로 확인한 내용을 보여드립니다. 다시 연결되기 전에는 변경하거나 공유할 수 없습니다.")}</div>
+        {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "연결이 없어 마지막으로 확인한 내용을 보여드려요. 다시 연결되기 전에는 변경하거나 공유할 수 없어요.")}</div>
     );
   }
   return (
     <div className={cn(sharedClass, "border-warn/30 bg-warn/10 text-fg")} role="status">
       <HardDrive className="mr-2 inline size-4 text-warn" aria-hidden="true" />
-      {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 작업 목록과 검토 의견은 현재 이 기기에 저장됩니다. 다른 기기에서도 사용하려면 백업 파일을 만들어 주세요.")}</div>
+      {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 작업 목록과 검토 의견은 현재 이 기기에 저장돼요. 다른 기기에서도 사용하려면 백업 파일을 만들어 주세요.")}</div>
   );
 }
 
@@ -311,8 +311,8 @@ export function StudioProductionHubPage({
   if (!resolution.valid) {
     return (
       <section className="m-4 rounded-xl border border-line p-4" role="alert">
-        <h1 className="font-bold">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "프로젝트 범위를 확인할 수 없습니다")}</h1>
-        <p className="my-3 text-sm">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "잘못되거나 서로 충돌하는 작품 정보입니다. 저장된 내용은 변경하지 않았습니다.")}</p>
+        <h1 className="font-bold">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "프로젝트 범위를 확인할 수 없어요")}</h1>
+        <p className="my-3 text-sm">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "잘못되거나 서로 충돌하는 작품 정보예요. 저장된 내용은 변경하지 않았어요.")}</p>
         <button type="button" className={buttonClass()} onClick={onOpenStudio}>
           {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "Studio 편집기로 돌아가기")}</button>
       </section>
@@ -726,7 +726,7 @@ function StudioProductionHubWorkspace({
         blockedReason: "",
       },
     ],
-  }), "새 제작 작업을 추가했습니다.");
+  }), "새 제작 작업을 추가했어요.");
 
   const addReview = () => void commit((current) => ({
     ...current,
@@ -744,7 +744,7 @@ function StudioProductionHubWorkspace({
         approvalRequired: false,
       },
     ],
-  }), "검수 항목을 추가했습니다.");
+  }), "검수 항목을 추가했어요.");
 
   const createSnapshot = () => void commit((current) => ({
     ...current,
@@ -757,11 +757,11 @@ function StudioProductionHubWorkspace({
         workspace: current,
       }),
     ),
-  }), "작업·검수·역할·인계 체크포인트를 저장했습니다. 최근 200개까지 보관하고 오래된 체크포인트는 자동 정리됩니다.");
+  }), "작업, 검수, 역할, 인계 체크포인트를 저장했어요. 최근 200개까지 보관하고 오래된 체크포인트는 자동 정리돼요.");
 
   const restoreSnapshot = (snapshot: ProductionVersionSnapshot) => {
     const accepted = globalThis.confirm(
-      `${snapshot.name} 상태로 프로젝트를 복원할까요? 복원 전 현재 상태는 자동 백업 체크포인트로 먼저 저장됩니다.`,
+      `${snapshot.name} 상태로 프로젝트를 복원할까요? 복원 전 현재 상태는 자동 백업 체크포인트로 먼저 저장돼요.`,
     );
     if (!accepted) return;
     void commit((current) => ({
@@ -781,7 +781,7 @@ function StudioProductionHubWorkspace({
       hierarchy: snapshot.hierarchy ?? [],
       roleAssignments: snapshot.roleAssignments ?? [],
       handoffs: snapshot.handoffs ?? [],
-    }), `${snapshot.name} 상태를 복원했습니다. 복원 전 상태는 자동 백업 체크포인트로 저장했습니다.`);
+    }), `${snapshot.name} 상태를 복원했어요. 복원 전 상태는 자동 백업 체크포인트로 저장했어요.`);
   };
 
   const addSlide = () => void commit((current) => ({
@@ -794,18 +794,18 @@ function StudioProductionHubWorkspace({
         body: "핵심 메시지를 입력하세요.",
       },
     ],
-  }), "피치 슬라이드를 추가했습니다.");
+  }), "피치 슬라이드를 추가했어요.");
 
   const savePitchDocument = (document: ProductionPitchDocument) => void commit((current) => ({
     ...current,
     pitchDocument: document,
-  }), "기획서를 저장했습니다.");
+  }), "기획서를 저장했어요.");
 
   const applyPitchDocument = (document: ProductionPitchDocument) => void commit((current) => ({
     ...current,
     pitchDocument: document,
     slides: applyPitchDocumentToSlides(current.slides, document),
-  }), "기획서를 피치 슬라이드에 반영했습니다. 아래 PowerPoint 편집본에서 PPTX로 저장할 수 있습니다.");
+  }), "기획서를 피치 슬라이드에 반영했어요. 아래 PowerPoint 편집본에서 PPTX로 저장할 수 있어요.");
 
   const effectivePitchDocument = workspace.pitchDocument ?? pitchDocumentFromSlides(workspace.slides);
 
@@ -848,7 +848,7 @@ function StudioProductionHubWorkspace({
               onBlur={(event) => {
                 const title = event.currentTarget.value.trim();
                 if (!title || title === workspaceRef.current.title) return;
-                void commit((current) => ({ ...current, title }), "프로젝트 제목을 변경했습니다.");
+                void commit((current) => ({ ...current, title }), "프로젝트 제목을 변경했어요.");
               }}
             />
           </div>
@@ -905,7 +905,7 @@ function StudioProductionHubWorkspace({
             role="status"
           >
             <UserRound className="mr-2 inline size-4 text-accent" aria-hidden="true" />
-            {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "개인 작업 중심으로 협업 UI를 간소화했습니다. 공유는 계속 사용할 수 있고, 실제 팀 프로젝트에 참여하면 참여자·역할·협업 동선이 자동으로 다시 표시됩니다.")}
+            {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "개인 작업에 맞게 협업 화면을 줄였어요. 공유는 계속 쓸 수 있고, 실제 팀 프로젝트에 참여하면 참여자와 역할, 협업 기능이 자동으로 다시 보여요.")}
           </div>
         ) : null}
 
@@ -914,9 +914,9 @@ function StudioProductionHubWorkspace({
 
         {loadError ? (
           <div className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm" role="alert">
-            <p className="font-bold">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "저장된 제작 운영 데이터를 안전하게 열지 못했습니다.")}</p>
+            <p className="font-bold">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "저장된 제작 운영 데이터를 안전하게 열지 못했어요.")}</p>
             <p className="mt-1 text-xs text-fg-2">{loadError}</p>
-            <p className="mt-2 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "손상된 값을 빈 데이터로 덮어쓰지 않았습니다.")}</p>
+            <p className="mt-2 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "손상된 값을 빈 데이터로 덮어쓰지 않았어요.")}</p>
             <button
               type="button"
               className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-3")}
@@ -952,7 +952,7 @@ function StudioProductionHubWorkspace({
           <Metric
             label={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "먼저 해결할 항목")}
             value={workspaceVerified ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "{v0}건"), { v0: String(blocked) }) : "—"}
-            detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : blocked > 0 ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "다음 단계 전에 확인해 주세요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "진행을 막는 항목이 없습니다")}
+            detail={!workspaceVerified ? frozenStatus3Text("studio.frozenStatus3.hub.verifySaveNeeded", "저장 상태 확인이 필요해요.") : blocked > 0 ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "다음 단계 전에 확인해 주세요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "진행을 막는 항목이 없어요")}
             tone={!workspaceVerified ? "neutral" : blocked > 0 ? "danger" : "success"}
           />
           <Metric
@@ -1000,8 +1000,8 @@ function StudioProductionHubWorkspace({
             <Card
               title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "내보내기 전 확인")}
               description={mode === "server-work"
-                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "남은 작업·필수 검토를 확인하세요. 최종 원고 승인과 전달본 생성은 별도 검증합니다.")
-                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "현재 기기의 체크리스트입니다. 원고의 최종 승인이나 팀 전달 완료를 뜻하지 않습니다.")}
+                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "남은 작업과 필수 검토를 확인하세요. 최종 원고 승인과 전달본 생성은 따로 검증해요.")
+                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "현재 기기의 체크리스트예요. 원고의 최종 승인이나 팀 전달 완료를 뜻하지 않아요.")}
             >
               <div className={cn(
                 "rounded-2xl border p-4 text-center",
@@ -1045,8 +1045,8 @@ function StudioProductionHubWorkspace({
           <Card
             title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "검토 의견") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "내 검토 메모")}
             description={mode === "server-work"
-              ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀이 확인할 의견을 장면과 작업에 연결해 관리합니다.")
-              : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기에 저장되는 개인 검토 메모입니다.")}
+              ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "팀이 확인할 의견을 장면과 작업에 연결해 관리해요.")
+              : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기에 저장되는 개인 검토 메모예요.")}
             action={(
               <button
                 type="button"
@@ -1072,8 +1072,8 @@ function StudioProductionHubWorkspace({
             <Card
               title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 운영 체크포인트") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 작업·검수 체크포인트")}
               description={mode === "server-work"
-                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "작업·검수·역할·인계 상태를 서버 제작 운영 문서 안에 저장합니다. 원고 컷·레이어 복원본은 아닙니다. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리합니다.")
-                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 작업·검수 목록만 저장·복원합니다. 원고의 컷·레이어와 서버 리비전은 포함하지 않습니다. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리합니다.")}
+                ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "작업, 검수, 역할, 인계 상태를 서버의 제작 운영 문서에 저장해요. 원고의 컷과 레이어를 되돌리는 복원본은 아니에요. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리해요.")
+                : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 작업과 검수 목록만 저장하고 복원해요. 원고의 컷, 레이어, 서버 리비전은 포함하지 않아요. 체크포인트는 프로젝트당 최근 200개까지 보관하고 오래된 것부터 자동 정리해요.")}
               action={(
                 <button
                   type="button"
@@ -1087,8 +1087,8 @@ function StudioProductionHubWorkspace({
             >
               {workspace.versions.length === 0 ? (
                 <EmptyState
-                  title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 운영 체크포인트가 없습니다") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 체크포인트가 없습니다")}
-                  description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 원고 리비전과 별개로, 이 화면의 작업·검수 상태를 보관할 수 있습니다.")}
+                  title={mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "제작 운영 체크포인트가 없어요") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 체크포인트가 없어요")}
+                  description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 원고 리비전과 별개로, 이 화면의 작업·검수 상태를 보관할 수 있어요.")}
                 />
               ) : (
                 <div className="space-y-2">
@@ -1138,7 +1138,7 @@ function StudioProductionHubWorkspace({
               onChangeSlide={(id, patch) => void commit((current) => ({
                 ...current,
                 slides: current.slides.map((slide) => slide.id === id ? { ...slide, ...patch } : slide),
-              }), "피치 슬라이드를 수정했습니다.")}
+              }), "피치 슬라이드를 수정했어요.")}
             />
           </div>
         ) : null}
@@ -1154,7 +1154,7 @@ function StudioProductionHubWorkspace({
           ) : (
           <Card
             title={capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트 공유") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 공유 잠금")}
-            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 링크는 서버에서 난수 토큰을 발급하고 권한·만료·폐기를 검증해야 합니다.")}
+            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 링크는 서버가 난수 토큰을 발급하고 권한, 만료, 폐기 여부를 검증해야 해요.")}
           >
             <div className={cn(
               "rounded-2xl border p-5",
@@ -1170,10 +1170,10 @@ function StudioProductionHubWorkspace({
               <h2 className="mt-3 text-base font-semibold">
                 {capabilities.canInvite
                   ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 초대 서비스에서 링크를 발급하세요")
-                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 모드에서는 초대 링크를 만들 수 없습니다")}
+                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 모드에서는 초대 링크를 만들 수 없어요")}
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "브라우저에 저장된 문자열이나 작품 ID에서 계산한 값은 인증 토큰으로 인정하지 않습니다. 현재 작업 목록은")}{mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트") : mode === "read-only-cache" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "읽기 전용 사본") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기")}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "에 있으며 팀 권한을 부여하지 않습니다.")}</p>
+                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "브라우저에 저장된 문자열이나 작품 ID에서 계산한 값은 인증 토큰으로 인정하지 않아요. 현재 작업 목록은")}{mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트") : mode === "read-only-cache" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "읽기 전용 사본") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기")}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "에 있으며 팀 권한을 부여하지 않아요.")}</p>
               <div className="mt-4 grid gap-2 text-xs text-fg-2 sm:grid-cols-3">
                 <div className="rounded-xl border border-line bg-panel p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 권한: ")}{capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
                 <div className="rounded-xl border border-line bg-panel p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "승인 권한: ")}{capabilities.canApprove ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
@@ -1187,17 +1187,17 @@ function StudioProductionHubWorkspace({
         {surface === "join" ? (
           <Card
             title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "참여 링크 검증")}
-            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버에서 발급·서명·폐기 가능한 초대만 프로젝트 권한으로 인정합니다.")}
+            description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버가 발급하고 서명하며 폐기할 수 있는 초대만 프로젝트 권한으로 인정해요.")}
           >
             <div className="rounded-2xl border border-warn/30 bg-warn/10 p-5">
               <AlertTriangle className="size-8 text-warn" aria-hidden="true" />
               <h2 className="mt-3 text-base font-semibold">
                 {inviteParameter
-                  ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 링크는 서버에서 검증되지 않았습니다")
-                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "검증할 서버 초대 링크가 없습니다")}
+                  ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 링크는 서버에서 검증되지 않았어요")
+                  : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "검증할 서버 초대 링크가 없어요")}
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 ProductionHub 토큰이나 URL 파라미터만으로 멤버를 추가하지 않습니다. 유효한 서버 초대 API가 연결되기 전에는 참여 처리를 실패 안전 상태로 유지합니다.")}</p>
+                {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 ProductionHub 토큰이나 URL 파라미터만으로 멤버를 추가하지 않아요. 유효한 서버 초대 API가 연결되기 전에는 참여 요청을 처리하지 않고 안전하게 막아 둬요.")}</p>
               {inviteParameter ? (
                 <p className="mt-3 break-all rounded-xl border border-line bg-panel p-3 font-mono text-xs text-fg-2">
                   {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "수신 토큰: ")}{inviteParameter.slice(0, 12)}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "… · 권한 부여 안 됨")}</p>

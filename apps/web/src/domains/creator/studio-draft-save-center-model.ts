@@ -174,7 +174,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "progress",
       title: "복구 저장 시작 대기 중",
-      detail: "원고를 모두 불러온 뒤 이 기기에 저장합니다.",
+      detail: "원고를 모두 불러온 뒤 이 기기에 저장해요.",
     };
   }
 
@@ -182,7 +182,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "success",
       title: "이 기기 자동 저장",
-      detail: "이 탭이 변경 내용을 이 기기에 보관합니다.",
+      detail: "이 탭이 변경 내용을 이 기기에 보관해요.",
     };
   }
 
@@ -190,7 +190,7 @@ function deviceSection(input: StudioDraftSaveCenterInput): StudioDraftSaveStatus
     return {
       tone: "warning",
       title: "다른 탭에서 기기에 저장 중",
-      detail: "먼저 연 탭에서 저장합니다. 그 탭을 닫으면 이어받습니다.",
+      detail: "먼저 연 탭에서 저장해요. 그 탭을 닫으면 이 탭이 이어받아요.",
     };
   }
 
@@ -222,7 +222,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "warning",
       title: "서버 초안 저장 잠김",
-      detail: "문서 잠금이 해제되면 서버 초안 저장을 다시 시도합니다. 공동 편집 동기화와 기기 복구는 별도 상태로 표시됩니다.",
+      detail: "문서 잠금이 풀리면 서버 초안 저장을 다시 시도해요. 공동 편집 동기화와 기기 복구는 따로 표시돼요.",
     };
   }
 
@@ -230,7 +230,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "warning",
       title: "저장 전 작품 정보 필요",
-      detail: "제목 등 필수 정보를 입력하면 저장을 이어갑니다.",
+      detail: "제목 같은 필수 정보를 입력하면 저장을 이어 가요.",
     };
   }
 
@@ -238,7 +238,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "progress",
       title: "서버 초안 저장 중",
-      detail: "그림과 공동 작업 내용을 확인해 서버에 저장합니다.",
+      detail: "그림과 공동 작업 내용을 확인해 서버에 저장해요.",
     };
   }
 
@@ -256,7 +256,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "warning",
       title: "연결 후 서버 저장 예약됨",
-      detail: "연결되면 저장을 한 번 다시 시도합니다.",
+      detail: "연결되면 저장을 한 번 다시 시도해요.",
     };
   }
 
@@ -272,7 +272,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
     return {
       tone: "progress",
       title: "공동 변경 동기화 중",
-      detail: "팀원 변경 내용을 확인한 뒤 저장합니다.",
+      detail: "팀원이 바꾼 내용을 확인한 뒤 저장해요.",
     };
   }
 
@@ -298,7 +298,7 @@ function serverSection(input: StudioDraftSaveCenterInput, t: (ko: string, en: st
   return {
     tone: "neutral",
     title: "아직 서버에 저장하지 않았어요",
-    detail: "지금 저장하면 계정에 첫 기록을 남깁니다.",
+    detail: "지금 저장하면 계정에 첫 기록이 남아요.",
   };
 }
 
@@ -367,7 +367,7 @@ export function resolveStudioDraftSaveCenter(
     tone = "warning";
     compactLabel = "서버 초안 잠김";
     headline = "문서 잠금으로 서버 초안 저장을 멈췄어요";
-    detail = "서버 초안은 잠금이 풀릴 때까지 저장하지 않습니다. 공동 편집 동기화와 이 기기 복구 상태는 별도로 확인할 수 있어요.";
+    detail = "서버 초안은 잠금이 풀릴 때까지 저장하지 않아요. 공동 편집 동기화와 이 기기 복구 상태는 따로 확인할 수 있어요.";
   } else if (input.metadataRequired) {
     phase = "metadata-required";
     tone = "warning";
@@ -397,7 +397,7 @@ export function resolveStudioDraftSaveCenter(
     tone = "warning";
     compactLabel = "저장 대기 기록 확인";
     headline = "이 문서의 서버 저장 대기 기록이 있어요";
-    detail = "기기 복구본과 현재 원고를 확인한 뒤 직접 서버에 저장해 주세요. 재실행한 기록만으로 자동 저장하지 않습니다.";
+    detail = "기기 복구본과 지금 원고를 확인한 뒤 직접 서버에 저장해 주세요. 다시 연 기록만으로는 자동 저장하지 않아요.";
   } else if (!input.isOnline) {
     phase = "offline";
     tone = "warning";

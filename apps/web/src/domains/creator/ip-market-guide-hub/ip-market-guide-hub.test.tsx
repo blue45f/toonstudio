@@ -345,7 +345,7 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
     fireEvent.click(screen.getByRole("tab", { name: /마켓 시착·로열티/u }));
     expect(screen.getByTestId("market-tryon-bounty-panel")).toBeTruthy();
     expect(screen.getByTestId("tryon-watermark-badge")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "원클릭 구매 잠금 해제" }));
+    fireEvent.click(screen.getByRole("button", { name: "구매하고 잠금 해제" }));
     expect(screen.getByTestId("tryon-unlocked-badge")).toBeTruthy();
 
     const rooftopProposal = screen.getByTestId("reader-proposal-rgp-rooftop-acrylic");

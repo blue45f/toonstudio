@@ -610,7 +610,7 @@ export function StudioPressureCurveEditor({
       </svg>
 
       <p className="mb-2 text-xs leading-relaxed text-fg-3">
-        제어점을 위아래로 끌거나 그래프를 더블클릭해 최대 6개 점을 추가합니다. Delete 키로 선택한 점을 지울 수 있습니다.
+        제어점을 위아래로 끌거나, 그래프를 더블클릭해 점을 최대 6개까지 추가할 수 있어요. Delete 키를 누르면 선택한 점이 지워져요.
       </p>
 
       {/* 멀티포인트 스플라인 제어 액션 바 */}

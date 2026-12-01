@@ -462,60 +462,60 @@ function isShot(value: unknown): value is StudioScene3dShot {
 
 function ensureUnique(values: readonly string[], label: string): void {
   if (new Set(values).size !== values.length) {
-    throw new StudioScene3dDocumentError("DUPLICATE_ID", `${label} ID가 중복되었습니다.`);
+    throw new StudioScene3dDocumentError("DUPLICATE_ID", `${label} ID가 중복됐어요.`);
   }
 }
 
 export function assertStudioScene3dDocument(value: unknown): asserts value is StudioScene3dDocumentV1 {
   if (!isRecord(value) || value.kind !== STUDIO_SCENE3D_DOCUMENT_KIND || value.version !== STUDIO_SCENE3D_DOCUMENT_VERSION) {
-    throw new StudioScene3dDocumentError("UNSUPPORTED_DOCUMENT", "지원하지 않는 3D Scene 문서입니다.");
+    throw new StudioScene3dDocumentError("UNSUPPORTED_DOCUMENT", "지원하지 않는 3D Scene 문서예요.");
   }
   if (!isString(value.documentId) || !Number.isSafeInteger(value.revision) || Number(value.revision) < 0) {
-    throw new StudioScene3dDocumentError("INVALID_IDENTITY", "3D Scene 문서 식별자가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_IDENTITY", "3D Scene 문서 식별자가 올바르지 않아요.");
   }
   const coordinates = value.coordinateSystem;
   if (!isRecord(coordinates) || coordinates.unit !== "meter" || coordinates.handedness !== "right" || coordinates.upAxis !== "Y" || coordinates.forwardAxis !== "-Z") {
-    throw new StudioScene3dDocumentError("INVALID_COORDINATES", "3D Scene 좌표계는 meter/right/Y/-Z만 허용합니다.");
+    throw new StudioScene3dDocumentError("INVALID_COORDINATES", "3D Scene 좌표계는 meter/right/Y/-Z만 허용해요.");
   }
   if (!Array.isArray(value.assets) || value.assets.length > 2048 || !value.assets.every(isAsset)) {
-    throw new StudioScene3dDocumentError("INVALID_ASSETS", "3D Scene asset graph가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_ASSETS", "3D Scene asset graph가 올바르지 않아요.");
   }
   if (!Array.isArray(value.entities) || value.entities.length > 4096 || !value.entities.every(isEntity)) {
-    throw new StudioScene3dDocumentError("INVALID_ENTITIES", "3D Scene entity graph가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_ENTITIES", "3D Scene entity graph가 올바르지 않아요.");
   }
   if (!Array.isArray(value.cameras) || value.cameras.length === 0 || value.cameras.length > 64 || !value.cameras.every(isCamera)) {
-    throw new StudioScene3dDocumentError("INVALID_CAMERAS", "3D Scene camera graph가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_CAMERAS", "3D Scene camera graph가 올바르지 않아요.");
   }
   if (!isString(value.activeCameraId) || !value.cameras.some((camera) => camera.id === value.activeCameraId)) {
-    throw new StudioScene3dDocumentError("MISSING_ACTIVE_CAMERA", "활성 카메라가 존재하지 않습니다.");
+    throw new StudioScene3dDocumentError("MISSING_ACTIVE_CAMERA", "활성 카메라가 존재하지 않아요.");
   }
   if (!Array.isArray(value.lights) || value.lights.length > 64 || !value.lights.every(isLight)) {
-    throw new StudioScene3dDocumentError("INVALID_LIGHTS", "3D Scene light graph가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_LIGHTS", "3D Scene light graph가 올바르지 않아요.");
   }
   if (!isEnvironment(value.environment)) {
-    throw new StudioScene3dDocumentError("INVALID_ENVIRONMENT", "3D Scene environment가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_ENVIRONMENT", "3D Scene environment가 올바르지 않아요.");
   }
   if (!isRenderSettings(value.render)) {
-    throw new StudioScene3dDocumentError("INVALID_RENDER", "3D Scene render 설정이 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_RENDER", "3D Scene render 설정이 올바르지 않아요.");
   }
   if (!isOutputSettings(value.output)) {
-    throw new StudioScene3dDocumentError("INVALID_OUTPUT", "3D Scene output 설정이 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_OUTPUT", "3D Scene output 설정이 올바르지 않아요.");
   }
   if (value.output.width < 64 || value.output.height < 64 || value.output.width > 16384 || value.output.height > 16384) {
-    throw new StudioScene3dDocumentError("OUTPUT_BUDGET", "3D Scene 출력 크기가 허용 범위를 벗어났습니다.");
+    throw new StudioScene3dDocumentError("OUTPUT_BUDGET", "3D Scene 출력 크기가 허용 범위를 벗어났어요.");
   }
   if (!isFiniteNumber(value.output.pixelRatio) || value.output.pixelRatio < 0.5 || value.output.pixelRatio > 4) {
-    throw new StudioScene3dDocumentError("OUTPUT_PIXEL_RATIO", "3D Scene pixel ratio가 허용 범위를 벗어났습니다.");
+    throw new StudioScene3dDocumentError("OUTPUT_PIXEL_RATIO", "3D Scene pixel ratio가 허용 범위를 벗어났어요.");
   }
   if (
     !Array.isArray(value.shots)
     || value.shots.length > 256
     || !value.shots.every(isShot)
   ) {
-    throw new StudioScene3dDocumentError("INVALID_SHOTS", "3D Scene shot 목록이 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_SHOTS", "3D Scene shot 목록이 올바르지 않아요.");
   }
   if (!isString(value.createdAt) || !isString(value.updatedAt)) {
-    throw new StudioScene3dDocumentError("INVALID_TIMESTAMPS", "3D Scene timestamp가 올바르지 않습니다.");
+    throw new StudioScene3dDocumentError("INVALID_TIMESTAMPS", "3D Scene timestamp가 올바르지 않아요.");
   }
 
   ensureUnique(value.assets.map((asset) => asset.id), "asset");
@@ -530,7 +530,7 @@ export function assertStudioScene3dDocument(value: unknown): asserts value is St
   if (value.environment.assetId !== null && !assetIds.has(value.environment.assetId)) {
     throw new StudioScene3dDocumentError(
       "MISSING_ENVIRONMENT_ASSET",
-      "3D Scene environment가 참조하는 asset이 없습니다.",
+      "3D Scene environment가 참조하는 asset이 없어요.",
     );
   }
   const parentByEntityId = new Map(
@@ -538,10 +538,10 @@ export function assertStudioScene3dDocument(value: unknown): asserts value is St
   );
   for (const entity of value.entities) {
     if (entity.kind !== "primitive" && !assetIds.has(entity.assetId)) {
-      throw new StudioScene3dDocumentError("MISSING_ENTITY_ASSET", `${entity.id}가 참조하는 asset이 없습니다.`);
+      throw new StudioScene3dDocumentError("MISSING_ENTITY_ASSET", `${entity.id}가 참조하는 asset이 없어요.`);
     }
     if (entity.parentId !== null && !entityIds.has(entity.parentId)) {
-      throw new StudioScene3dDocumentError("MISSING_ENTITY_PARENT", `${entity.id}가 참조하는 parent가 없습니다.`);
+      throw new StudioScene3dDocumentError("MISSING_ENTITY_PARENT", `${entity.id}가 참조하는 parent가 없어요.`);
     }
     const visited = new Set<string>([entity.id]);
     let parentId = entity.parentId;
@@ -549,7 +549,7 @@ export function assertStudioScene3dDocument(value: unknown): asserts value is St
       if (visited.has(parentId)) {
         throw new StudioScene3dDocumentError(
           "CYCLIC_ENTITY_PARENT",
-          `${entity.id}의 parent 그래프에 순환이 있습니다.`,
+          `${entity.id}의 parent 그래프에 순환이 있어요.`,
         );
       }
       visited.add(parentId);
@@ -560,13 +560,13 @@ export function assertStudioScene3dDocument(value: unknown): asserts value is St
     if (!cameraIds.has(shot.cameraId)) {
       throw new StudioScene3dDocumentError(
         "MISSING_SHOT_CAMERA",
-        `${shot.id}가 참조하는 camera가 없습니다.`,
+        `${shot.id}가 참조하는 camera가 없어요.`,
       );
     }
     if (shot.hiddenEntityIds.some((entityId) => !entityIds.has(entityId))) {
       throw new StudioScene3dDocumentError(
         "MISSING_SHOT_ENTITY",
-        `${shot.id}가 숨기려는 entity가 없습니다.`,
+        `${shot.id}가 숨기려는 entity가 없어요.`,
       );
     }
   }

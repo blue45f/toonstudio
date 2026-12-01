@@ -23,7 +23,7 @@ export function SpatialWebtoonReaderLauncher(props: SpatialWebtoonReaderLauncher
   return <div className="my-3 rounded-xl border border-line bg-card p-3" data-testid="spatial-webtoon-reader-launcher">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-start gap-2"><Glasses size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-        <div><p className="text-sm font-bold text-fg">AR/VR 공간 웹툰 읽기</p><p className="mt-1 text-xs leading-relaxed text-fg-3">집중·곡면·벽면 배치, 긴 원고 구간 읽기. 헤드셋이 없어도 2D로 이용할 수 있습니다.</p></div>
+        <div><p className="text-sm font-bold text-fg">AR/VR 공간 웹툰 읽기</p><p className="mt-1 text-xs leading-relaxed text-fg-3">집중, 곡면, 벽면 배치, 긴 원고 구간 읽기. 헤드셋이 없어도 2D로 이용할 수 있어요.</p></div>
       </div>
       <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-lg border border-line bg-panel px-4 py-2 text-xs font-bold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">공간 리더 열기</button>
     </div>

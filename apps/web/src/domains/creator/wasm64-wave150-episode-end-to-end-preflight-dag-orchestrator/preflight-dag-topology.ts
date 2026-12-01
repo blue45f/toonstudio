@@ -157,7 +157,7 @@ export function planPreflightDagTopology(
     if (trimmedId.length === 0) {
       validationErrors.push({
         code: "EMPTY_GATE_ID",
-        detailKo: "게이트 식별자(gateId)가 비어 있어 DAG를 구성할 수 없습니다.",
+        detailKo: "게이트 식별자(gateId)가 비어 있어 DAG를 구성할 수 없어요.",
       });
       continue;
     }
@@ -165,7 +165,7 @@ export function planPreflightDagTopology(
       validationErrors.push({
         code: "DUPLICATE_GATE_ID",
         gateId: trimmedId,
-        detailKo: `게이트 '${trimmedId}'가 중복 정의되어 실행 계획을 중단했습니다.`,
+        detailKo: `게이트 '${trimmedId}'가 중복 정의되어 실행 계획을 중단했어요.`,
       });
       continue;
     }
@@ -210,14 +210,14 @@ export function planPreflightDagTopology(
           code: "SELF_DEPENDENCY",
           gateId,
           relatedGateIds: [gateId],
-          detailKo: `게이트 '${gateId}'가 자기 자신을 선행 의존으로 참조합니다.`,
+          detailKo: `게이트 '${gateId}'가 자기 자신을 선행 의존으로 참조해요.`,
         });
       } else if (!definitionsById[depId]) {
         validationErrors.push({
           code: "UNKNOWN_DEPENDENCY",
           gateId,
           relatedGateIds: [depId],
-          detailKo: `게이트 '${gateId}'가 등록되지 않은 선행 게이트 '${depId}'를 참조합니다.`,
+          detailKo: `게이트 '${gateId}'가 등록되지 않은 선행 게이트 '${depId}'를 참조해요.`,
         });
       }
     }
@@ -296,7 +296,7 @@ export function planPreflightDagTopology(
       validationErrors.push({
         code: "CYCLE_DETECTED",
         relatedGateIds: cyclePathGateIds,
-        detailKo: `품질 게이트 의존성 순환이 감지되어 출고 파이프라인을 차단했습니다 (${cyclePathGateIds.join(" -> ")}).`,
+        detailKo: `품질 게이트 의존성 순환이 감지되어 출고 파이프라인을 차단했어요 (${cyclePathGateIds.join(" -> ")}).`,
       });
     }
   }

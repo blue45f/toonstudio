@@ -32,7 +32,7 @@ export function normalizeShortcutChord(
   options?: { readonly preserveExplicitCtrlOnApple?: boolean },
 ): NormalizedShortcutChord {
   const cleaned = raw.trim();
-  if (!cleaned) return invalidChord(raw, "—", "단축키가 비어 있습니다.", "Shortcut chord is empty.");
+  if (!cleaned) return invalidChord(raw, "—", "단축키가 비어 있어요.", "Shortcut chord is empty.");
 
   const hasTrailingPlusKey = cleaned.endsWith("++");
   const tokenSource = hasTrailingPlusKey ? cleaned.slice(0, -2) : cleaned;
@@ -53,12 +53,12 @@ export function normalizeShortcutChord(
     else {
       const normalizedKey = normalizeBaseKey(token);
       if (!normalizedKey || keyToken !== null) {
-        return invalidChord(raw, cleaned, `인식할 수 없는 키 조합입니다: "${cleaned}"`, `Unrecognized shortcut chord: "${cleaned}"`);
+        return invalidChord(raw, cleaned, `인식할 수 없는 키 조합이에요: "${cleaned}"`, `Unrecognized shortcut chord: "${cleaned}"`);
       }
       keyToken = normalizedKey;
     }
   }
-  if (!keyToken) return invalidChord(raw, cleaned, "보조키 외에 실제 실행 키가 필요합니다.", "A non-modifier trigger key is required.");
+  if (!keyToken) return invalidChord(raw, cleaned, "보조키 외에 실제 실행 키가 필요해요.", "A non-modifier trigger key is required.");
 
   const apple = isApplePlatform(platform);
   const keepCtrl = options?.preserveExplicitCtrlOnApple === true;

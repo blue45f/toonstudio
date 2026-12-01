@@ -377,7 +377,7 @@ const rec = (
 const STAGE_RECOMMENDATION_RULES: Readonly<Record<CraftWorkflowStageId, readonly StageRecommendationRule[]>> = {
   conti: [
     rec("bg3d-solar-lighting", "next-step", "콘티 구도를 잡았다면 서울 태양광과 3D 배경 앵글을 먼저 고정하세요.", "Lock 3D background angles and Seoul solar direction right after blocking."),
-    rec("character-3d-hair", "next-step", "주요 인물 신장·포즈 턴테이블을 맞춰두면 작화 흔들림이 줄어듭니다.", "Fix lead character proportions and poses before starting line art."),
+    rec("character-3d-hair", "next-step", "주요 인물 신장·포즈 턴테이블을 맞춰두면 작화 흔들림이 줄어들어요.", "Fix lead character proportions and poses before starting line art."),
     rec("drawing-physical-ink", "companion", "배경 없이 빠르게 펜선부터 들어가려면 물리잉크 캔버스로 바로 이동하세요.", "Jump straight to physical ink canvas if you prefer freehand line work."),
     rec("virtual-studio-collab", "finish-check", "콘티 단계에서 편집자·어시스턴트와 컷 호흡을 함께 검토하세요.", "Review panel pacing early with editors in a shared room."),
   ],
@@ -458,7 +458,7 @@ export function createInitialPinState(
   const deduped: CraftStationId[] = [];
   for (const id of initialPinnedIds) {
     if (!validIds.has(id) || deduped.includes(id)) continue;
-    if (deduped.length >= safeMax) throw new RangeError("초기 핀 목록이 한도를 넘습니다. 원본 목록은 유지됩니다.");
+    if (deduped.length >= safeMax) throw new RangeError("초기 핀 목록이 한도를 넘어요. 원본 목록은 유지돼요.");
     deduped.push(id);
   }
   return { storageKind: "in-memory-preferences", persistent: false, pinnedIds: deduped, maxPinned: safeMax, lastToggledId: null, lastAction: "init" };

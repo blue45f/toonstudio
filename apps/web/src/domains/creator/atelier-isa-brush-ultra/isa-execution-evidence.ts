@@ -25,7 +25,7 @@ export function withIsaExecutionEvidence(plan: UnannotatedIsaPlan, callerAssumpt
     plannedBoundary: plan.activeBoundary, plannedWasmStack: plan.activeWasmStack,
     plannedMemoryAddressingMode: plan.memoryAddressingMode, plannedThreadSyncMode: plan.threadSyncMode,
     plannedWorkerPoolSlots: plan.workerPoolSlots,
-    honestyNoteKo: "JS 참조 계산과 SVG·명세 미리보기입니다. SIMD·Relaxed-SIMD·memory64·SAB·FFI는 선택한 프로파일의 계획이며 capability probe, WASM 인스턴스 생성, GPU 제출, 네이티브 호출을 수행하지 않습니다. 기본값이나 전달된 capability 값은 설계 가정입니다. 실제 원고·브러시 적용과 원고 저장도 연동하지 않습니다.",
+    honestyNoteKo: "JS 참조 계산과 SVG·명세 미리보기예요. SIMD·Relaxed-SIMD·memory64·SAB·FFI는 선택한 프로파일의 계획이며 기능 확인(capability probe), WASM 인스턴스 생성, GPU 제출, 네이티브 호출은 하지 않아요. 기본값이나 전달된 capability 값은 설계 가정이에요. 실제 원고·브러시 적용과 원고 저장도 연동하지 않아요.",
     honestyNoteEn: "JS reference calculations with SVG and specification previews. SIMD, Relaxed-SIMD, memory64, SAB and FFI are profile plans. No capability probe, WASM instantiation, GPU submission or native call is performed. Default or supplied capability values are design assumptions. Manuscript/brush application and manuscript persistence are not connected.",
   };
 }

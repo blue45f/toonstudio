@@ -307,7 +307,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     const preset = getMobileViewportPreset(nextId);
     setViewportId(preset.id);
     emitLayoutChange({ viewportId: preset.id });
-    setStatusMessage(pick(`${preset.nameKo}(${preset.widthPx}×${preset.heightPx}) 규격으로 전환했습니다.`, `Switched viewport to ${preset.nameEn} (${preset.widthPx}×${preset.heightPx}).`));
+    setStatusMessage(pick(`${preset.nameKo}(${preset.widthPx}×${preset.heightPx}) 규격으로 전환했어요.`, `Switched viewport to ${preset.nameEn} (${preset.widthPx}×${preset.heightPx}).`));
   };
 
   const handleHandednessChange = (nextHand: Handedness): void => {
@@ -315,8 +315,8 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     emitLayoutChange({ handedness: nextHand });
     setStatusMessage(
       nextHand === "left"
-        ? pick("왼손잡이 완전 미러로 전환했습니다(우측 2-슬라이더 · 좌측 하단 엄지 아크).", "Mirrored to left-handed layout (right dual sliders · left lower thumb arc).")
-        : pick("오른손잡이 레이아웃으로 전환했습니다(좌측 2-슬라이더 · 우측 하단 엄지 아크).", "Switched to right-handed layout (left dual sliders · right lower thumb arc)."),
+        ? pick("왼손잡이 완전 미러로 전환했어요(우측 2-슬라이더 · 좌측 하단 엄지 아크).", "Mirrored to left-handed layout (right dual sliders · left lower thumb arc).")
+        : pick("오른손잡이 레이아웃으로 전환했어요(좌측 2-슬라이더 · 우측 하단 엄지 아크).", "Switched to right-handed layout (left dual sliders · right lower thumb arc)."),
     );
   };
 
@@ -331,7 +331,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
         : nextSheet === "expanded"
           ? pick("도구 확장 시트(64%, overscroll: contain)", "Expanded Tool Sheet (64%, overscroll: contain)")
           : pick("바텀 시트 닫힘(캔버스 최대화)", "Bottom sheet closed (canvas maximized)");
-    setStatusMessage(pick(`${label} 상태로 바꿨습니다.`, `Updated bottom sheet to ${label}.`));
+    setStatusMessage(pick(`${label} 상태로 바꿨어요.`, `Updated bottom sheet to ${label}.`));
   };
 
   const handleToggleImmersive = (): void => {
@@ -340,8 +340,8 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     emitLayoutChange({ immersiveMode: nextImmersive });
     setStatusMessage(
       nextImmersive
-        ? pick("몰입 모드를 켰습니다. 상단 바와 시트를 접고 복귀 버튼만 남깁니다.", "Enabled immersive mode. Collapsed chrome to corner restore control.")
-        : pick("몰입 모드를 끄고 엄지존 크롬을 복원했습니다.", "Disabled immersive mode and restored thumb-zone chrome."),
+        ? pick("몰입 모드를 켰어요. 상단 바와 시트를 접고 복귀 버튼만 남겨요.", "Enabled immersive mode. Collapsed chrome to corner restore control.")
+        : pick("몰입 모드를 끄고 엄지존 크롬을 복원했어요.", "Disabled immersive mode and restored thumb-zone chrome."),
     );
   };
 
@@ -359,7 +359,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     setBrushSizePx(sizePx);
     setBrushOpacityPct(opacityPct);
     emitLayoutChange({ brushSizePx: sizePx, brushOpacityPct: opacityPct });
-    setStatusMessage(pick(`${label} 프리셋(${sizePx}px · ${opacityPct}%)을 적용했습니다.`, `Applied ${label} preset (${sizePx}px · ${opacityPct}%).`));
+    setStatusMessage(pick(`${label} 프리셋(${sizePx}px · ${opacityPct}%)을 적용했어요.`, `Applied ${label} preset (${sizePx}px · ${opacityPct}%).`));
   };
 
   const handleThumbArcAction = (actionId: ThumbArcActionId, label: string): void => {
@@ -368,7 +368,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
       handleSheetChange(bottomSheetState === "closed" ? "half" : "closed");
       return;
     }
-    setStatusMessage(pick(`미리보기에서 '${label}' 도구를 선택했습니다.`, `Selected '${label}' in the layout preview.`));
+    setStatusMessage(pick(`미리보기에서 '${label}' 도구를 선택했어요.`, `Selected '${label}' in the layout preview.`));
   };
 
   const handleExportJson = async (): Promise<void> => {
@@ -377,12 +377,12 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(exportedJson);
-        setStatusMessage(pick("반응형 엄지존 레이아웃 JSON 규격을 클립보드에 복사했습니다.", "Copied responsive thumb-zone layout JSON spec to clipboard."));
+        setStatusMessage(pick("반응형 엄지존 레이아웃 JSON 규격을 클립보드에 복사했어요.", "Copied responsive thumb-zone layout JSON spec to clipboard."));
         return;
       }
-      setStatusMessage(pick("아래 JSON 규격 미리보기를 열었습니다(이 환경에서는 자동 복사가 제한됩니다).", "Opened JSON spec preview below (clipboard API unavailable here)."));
+      setStatusMessage(pick("아래 JSON 규격 미리보기를 열었어요(이 환경에서는 자동 복사가 제한돼요).", "Opened JSON spec preview below (clipboard API unavailable here)."));
     } catch {
-      setStatusMessage(pick("클립보드 복사에 실패했습니다. 아래 JSON 미리보기에서 직접 복사해 주세요.", "Clipboard write failed. Copy directly from the JSON preview below."));
+      setStatusMessage(pick("클립보드 복사에 실패했어요. 아래 JSON 미리보기에서 직접 복사해 주세요.", "Clipboard write failed. Copy directly from the JSON preview below."));
     }
   };
 
@@ -396,7 +396,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
     setActiveActionId("brush-eraser");
     setShowJsonPreview(false);
     emitLayoutChange({ viewportId: initialPreset.id, handedness: initialHand, bottomSheetState: "closed", immersiveMode: false, brushSizePx: 18, brushOpacityPct: 85 });
-    setStatusMessage(pick("초기 기기와 엄지존 설정으로 되돌렸습니다.", "Reset device and thumb-zone settings to defaults."));
+    setStatusMessage(pick("초기 기기와 엄지존 설정으로 되돌렸어요.", "Reset device and thumb-zone settings to defaults."));
   };
 
   const { viewport, metrics, palmGuard, bottomSheet } = evaluation;
@@ -430,7 +430,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "비우세손 가장자리에 수직 브러시 2-슬라이더를, 우세손 하단 38% 엄지 호에 핵심 5버튼을 배치해 손바닥 오터치와 시선 이동을 줄입니다.",
+              "비우세손 가장자리에 수직 브러시 2-슬라이더를, 우세손 하단 38% 엄지 호에 핵심 5버튼을 배치해 손바닥 오터치와 시선 이동을 줄여요.",
               "Places vertical dual brush sliders on the non-dominant edge and 5 core tools inside the lower 38% dominant thumb arc to prevent palm mistouches.",
             )}
           </p>

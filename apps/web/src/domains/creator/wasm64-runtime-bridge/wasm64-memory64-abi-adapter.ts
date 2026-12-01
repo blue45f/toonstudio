@@ -323,7 +323,7 @@ function toSafeByteOffset(ptr: number | bigint): number {
   }
   if (ptr <= ZERO_I64) return 0;
   if (ptr > MAX_SAFE_I64) {
-    throw new RangeError(`Wasm64 선형 메모리 포인터가 안전 정수 상한을 초과했습니다: ${ptr.toString()}`);
+    throw new RangeError(`Wasm64 선형 메모리 포인터가 안전 정수 상한을 초과했어요: ${ptr.toString()}`);
   }
   return Number(ptr);
 }
@@ -358,7 +358,7 @@ export function createDualAddressWidthWasmAdapter<TExports>(
       rawExports,
       adaptedExports: rawExports as unknown as TExports,
       allocBigInt: (byteLen) => {
-        if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않습니다");
+        if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않아요");
         const n = typeof byteLen === "bigint" ? Number(byteLen) : byteLen >>> 0;
         const ptr = Number(rawAlloc(n)) >>> 0;
         return BigInt(ptr);
@@ -415,7 +415,7 @@ export function createDualAddressWidthWasmAdapter<TExports>(
     rawExports,
     adaptedExports: Object.freeze(adaptedRecord) as unknown as TExports,
     allocBigInt: (byteLen) => {
-      if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않습니다");
+      if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않아요");
       const res = rawAlloc(toI64Arg(byteLen));
       return typeof res === "bigint" ? res : BigInt(Number(res) >>> 0);
     },

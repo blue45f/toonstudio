@@ -27,7 +27,7 @@ const sources: BoardSource[] = [
 
 function item(id: string, type: BoardItem["type"], provider: BoardItem["provider"], title: string, fields: BoardItem["fields"], sourceIds: string[], extra: Partial<BoardItem> = {}): BoardItem {
   return { id, type, provider, title, description: "근거를 추가하고 검토 상태를 기록하세요.", status: "미확인", priority: "P1", assurance: "미확인", fields, sourceIds,
-    owner: "", nextAction: "실제 관측과 증빙을 기록합니다.", notes: "", verifiedAt: null, verificationNote: "", mainSha: null, tags: [], approvalRequired: false, ...extra };
+    owner: "", nextAction: "실제 관측과 증빙을 기록해요.", notes: "", verifiedAt: null, verificationNote: "", mainSha: null, tags: [], approvalRequired: false, ...extra };
 }
 const models: [string, string, string, string][] = [
   ["gemma", "@cf/google/gemma-4-26b-a4b-it", "기본 텍스트 모델", "@cf/zai-org/glm-4.7-flash (기존 허용목록, 전환 검토 필요)"],
@@ -52,8 +52,8 @@ const currentModels = models.map(([id, model, purpose, replacement]) => {
     field("cheapValidation", "저비용 검증", "공급자 호출 없이 404·410 합성 응답과 allowlist 단위 검사. 실제 추론은 별도 검토"),
     field("costImpact", "비용·무료 한도", "코드 허용목록만 확인. 계정 플랜·가용 쿼터·운영 비용은 미확인"),
   ], ["cf-notice", media ? "capability" : "provider", media ? "media-route" : "chat-route", "provider-test", "usage"], {
-    status: "검토 필요", assurance: "부분 확인", description: "소스에 존재하는 모델과 실제 사용 중인 모델을 구분해 기록합니다.",
-    nextAction: "배포 SHA·운영 모델 선택·관측 구간을 연결하고 미확인 항목을 보완합니다.", tags: ["현재 코드", media ? "어댑터" : "텍스트"],
+    status: "검토 필요", assurance: "부분 확인", description: "소스에 있는 모델과 실제로 쓰는 모델을 나눠서 기록해요.",
+    nextAction: "배포 SHA, 운영 모델 선택, 관측 구간을 연결하고 미확인 항목을 보완해요.", tags: ["현재 코드", media ? "어댑터" : "텍스트"],
   });
 });
 
@@ -83,7 +83,7 @@ const retirements = [...retiredText.map((model) => [model, "Gemma 4 / Qwen3.8-27
     field("minimalFiles", "최소 변경 파일", "잔존 참조 확인 후 결정"), field("rollback", "롤백 방법", "종료된 ID로 복귀하면 복구를 보장할 수 없음. 검증된 대체 설정의 이전 버전 기록"),
     field("cheapValidation", "저비용 검증", "고정된 소스 검색·오류 응답 모의 검사. 외부 추론 호출 없음"),
     field("costImpact", "비용 영향", "미확인. 공식 대체 권고는 무료 사용 보장이 아님"),
-  ], ["cf-notice", "provider", "capability"], { status: "검토 필요", assurance: "부분 확인", nextAction: "실제 호출·잔존 설정 근거를 확인하고 사용 중인 경우 승인 대기 변경안을 기록합니다.", tags: ["종료 공지"] }));
+  ], ["cf-notice", "provider", "capability"], { status: "검토 필요", assurance: "부분 확인", nextAction: "실제 호출과 남아 있는 설정의 근거를 확인하고, 사용 중이면 승인 대기 변경안을 기록해요.", tags: ["종료 공지"] }));
 
 const hypotheses = [
   ["throughput", "처리량", "요청 증가와 알림 측정 구간의 상관관계", "구간별 요청 로그·요청 ID·응답 코드", "중복 상태 조회·불필요한 백그라운드 요청 감소안을 검토"],
@@ -96,7 +96,7 @@ const hypotheses = [
   field("requiredEvidence", "필요한 비교 근거", evidence), field("measurementWindow", "측정 구간"), field("reproduction", "재현 여부", "미실행"),
   field("cheapValidation", "저비용 검증", `추가 부하를 만들지 않고 기존 ${evidence}를 같은 측정 구간으로 비교`),
   field("costImpact", "비용 영향"), field("mitigation", "무료 한도 내 완화안", mitigation), field("counterEvidence", "반증·제외 조건"),
-], ["auth-rate", "live-cluster", "usage"], { assurance: "가설", description: claim, nextAction: "알림 시각과 동일한 측정 구간의 증거를 연결한 뒤 가설을 비교합니다.", tags: ["원인 미확인", label] }));
+], ["auth-rate", "live-cluster", "usage"], { assurance: "가설", description: claim, nextAction: "알림 시각과 같은 측정 구간의 증거를 연결한 뒤 가설을 비교해요.", tags: ["원인 미확인", label] }));
 
 const onpod = item("onpod-observation", "config", "Onpod", "최근 24시간 알림·운영 설정 확인", [
   field("notificationTime", "알림 시각"), field("exceededTime", "관측된 초과 시간"), field("measurementWindow", "측정 구간"),
@@ -105,21 +105,21 @@ const onpod = item("onpod-observation", "config", "Onpod", "최근 24시간 알�
   field("recentChange", "최근 변경", "main 커밋·이미지 빌드·운영 적용 여부를 각각 확인"), field("reproduction", "재현 여부", "미실행"),
   field("costImpact", "비용 영향", "미확인. 경고 시간을 장애 시간·과금으로 간주하지 않음"),
   field("mitigation", "무료 한도 내 완화안", "로그 기반 가설 비교 후 불필요한 조회·재시도·중복 실행 감소 검토"),
-], ["onpod-example", "auth-rate", "live-cluster", "onpod-deploy"], { description: "실제 알림 기록은 관리자 인증 후 Sites JSON으로 가져오거나 메일 근거와 함께 추가합니다. 이 항목은 알림 발생 건수가 아닙니다.", nextAction: "알림 수집 기준 시각과 구간 시작·끝, 원문이 표현한 초과 시간을 각각 기록합니다.", tags: ["운영 미조회"] });
+], ["onpod-example", "auth-rate", "live-cluster", "onpod-deploy"], { description: "실제 알림 기록은 관리자 인증 뒤에 Sites JSON으로 가져오거나 메일 근거와 함께 추가해요. 이 항목은 알림 발생 건수가 아니에요.", nextAction: "알림 수집 기준 시각, 구간 시작과 끝, 원문에 적힌 초과 시간을 각각 기록해요.", tags: ["운영 미조회"] });
 
 const approvals = ["코드 수정", "원격 푸시", "PR 병합", "운영 배포", "계정·요금제 변경"].map((title, index) => item(`approval-${index + 1}`, "task", "공통", `${title} · 승인 기록`, [
   field("scope", "대상·영향 범위"), field("evidence", "검토 증빙"), field("rollback", "롤백·철회 방법"), field("costImpact", "비용 영향"),
-], [], { status: "승인 대기", approvalRequired: true, description: "보드는 승인 대기 기록만 관리합니다. 기록 저장은 해당 작업의 실행이나 승인 완료가 아닙니다.", nextAction: "구체적인 변경안·검증·비용·롤백 근거를 기록합니다.", tags: ["외부 실행 없음"] }));
+], [], { status: "승인 대기", approvalRequired: true, description: "보드는 승인 대기 기록만 관리해요. 기록을 저장해도 그 작업을 실행하거나 승인을 마친 것은 아니에요.", nextAction: "구체적인 변경안, 검증, 비용, 롤백 근거를 기록해요.", tags: ["외부 실행 없음"] }));
 
 export function createAiOperationsStarter(): BoardSnapshot {
   return structuredClone({
     meta: { title: "Cloudflare·Onpod 통합 운영", snapshotAt: OBSERVED_AT, mainSha: MAIN_SHA, mainCommitUrl: COMMIT, deadline: "2026-11-20", noticeUrl: NOTICE,
       caveats: [
-        "공개 공지와 고정된 main 소스의 기준 자료입니다. 실제 운영 모델·호출량·환경·배포 상태는 별도 근거가 필요합니다.",
-        "공식 공지는 410 Gone / 5028을 안내합니다. 404 / model_not_found 안내는 관련 메일을 가져와 별도 비교합니다.",
-        "Onpod 알림 시각, 관측된 초과 시간, 측정 구간을 분리합니다. 여러 알림의 초과 시간을 합산하거나 장애·과금으로 환산하지 않습니다.",
-        "원인 가설은 처리량·동시성·재시도·장시간 요청·중복 실행으로 비교하며 근거 없는 수치는 미확인으로 유지합니다.",
-        "보드 저장 시각은 자료 관측 시각과 다릅니다. main 반영 기록은 운영 배포 완료를 뜻하지 않습니다.",
+        "공개 공지와 고정된 main 소스를 기준으로 한 자료예요. 실제 운영 모델, 호출량, 환경, 배포 상태는 따로 근거가 필요해요.",
+        "공식 공지는 410 Gone / 5028을 안내해요. 404 / model_not_found 안내는 관련 메일을 가져와 따로 비교해요.",
+        "Onpod 알림 시각, 관측된 초과 시간, 측정 구간은 나눠서 봐요. 여러 알림의 초과 시간을 합산하거나 장애나 과금으로 환산하지 않아요.",
+        "원인 가설은 처리량, 동시성, 재시도, 장시간 요청, 중복 실행으로 나눠 비교하고, 근거 없는 수치는 미확인으로 둬요.",
+        "보드 저장 시각은 자료 관측 시각과 달라요. main 반영 기록이 운영 배포 완료를 뜻하지는 않아요.",
       ] },
     items: [...currentModels, ...retirements, onpod, ...hypotheses, ...approvals], sources,
   });

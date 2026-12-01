@@ -151,7 +151,7 @@ function localizeUnavailableReason(
     }
     return localizeText(
       t,
-      "현재 편집 상태에서는 필터를 적용할 수 없습니다.",
+      "현재 편집 상태에서는 필터를 적용할 수 없어요.",
       "studio.mainMenu.item.filter.unavailable",
     );
   }

@@ -519,7 +519,7 @@ describe("StudioHyperAutomationOsPanel UI 및 SpaceRoleGuide 지연 마운트 �
     const manual0 = screen.getByTestId("hyper-auto-mode-manual-pro-0");
 
     expect(auto99.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByTestId("hyper-auto-run-button").textContent).toContain("원클릭 99% 웹툰 생성");
+    expect(screen.getByTestId("hyper-auto-run-button").textContent).toContain("99% 자동 웹툰 생성");
 
     fireEvent.click(assist50);
     expect(assist50.getAttribute("aria-checked")).toBe("true");

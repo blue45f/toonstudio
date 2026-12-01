@@ -225,7 +225,7 @@ export function StudioSceneLightingAdvisorPanel(
   const calculation = useMemo(
     () => {
       try { return { bundle: proposeSceneLightingTop3({ dialogue, timeOfDay, scenePresetId }, session.previousCutRig), error: "" }; }
-      catch (error) { return { bundle: null, error: error instanceof Error ? error.message : "조명 예제를 계산할 수 없습니다. 원문은 유지됩니다." }; }
+      catch (error) { return { bundle: null, error: error instanceof Error ? error.message : "조명 예제를 계산할 수 없어요. 원문은 유지돼요." }; }
     },
     [dialogue, timeOfDay, scenePresetId, session.previousCutRig],
   );
@@ -252,7 +252,7 @@ export function StudioSceneLightingAdvisorPanel(
     setSession((prev) => previewLightingProposal(prev, null));
     setStatusMessage(
       pick(
-        `'${meta.labelKo}' 장면 프리셋을 불러왔습니다. 추천 3안을 미리보고 원할 때 적용하세요.`,
+        `'${meta.labelKo}' 장면 프리셋을 불러왔어요. 추천 3안을 미리보고 원할 때 적용하세요.`,
         `Loaded '${meta.labelEn}' scene preset. Preview Top-3 rigs before applying.`,
       ),
     );
@@ -267,7 +267,7 @@ export function StudioSceneLightingAdvisorPanel(
     const preset = getPreviousCutLightingPreset(nextPrevId);
     setPreviousCutId(nextPrevId);
     setSession((prev) => updateLightingPreviousCut(prev, preset.rig));
-    setStatusMessage(pick(`비교 기준을 '${preset.labelKo}'으로 전환했습니다.`, `Switched previous cut comparison to '${preset.labelEn}'.`));
+    setStatusMessage(pick(`비교 기준을 '${preset.labelKo}'으로 전환했어요.`, `Switched previous cut comparison to '${preset.labelEn}'.`));
   };
 
   const handlePreview = (proposal: SceneLightingProposal): void => {
@@ -275,8 +275,8 @@ export function StudioSceneLightingAdvisorPanel(
     setSession(next);
     setStatusMessage(
       next.previewingProposalId
-        ? pick(`'${proposal.titleKo}' 미리보기 중입니다. 원본 컷 조명은 유지됩니다.`, `Previewing '${proposal.titleEn}'. Baseline rig stays intact.`)
-        : pick("미리보기를 종료했습니다.", "Closed lighting preview."),
+        ? pick(`'${proposal.titleKo}' 미리보기 중이에요. 원본 컷 조명은 유지돼요.`, `Previewing '${proposal.titleEn}'. Baseline rig stays intact.`)
+        : pick("미리보기를 종료했어요.", "Closed lighting preview."),
     );
   };
 
@@ -285,7 +285,7 @@ export function StudioSceneLightingAdvisorPanel(
     const next = applyLightingProposal(session, proposal);
     setSession(next);
     applyDelivery.notify({ proposal, session: next });
-    setStatusMessage(pick(`'${proposal.titleKo}' 메모리 조명 예제를 선택했습니다.`, `Selected the '${proposal.titleEn}' in-memory lighting example.`));
+    setStatusMessage(pick(`'${proposal.titleKo}' 메모리 조명 예제를 선택했어요.`, `Selected the '${proposal.titleEn}' in-memory lighting example.`));
   };
 
   const handleRevert = (): void => {
@@ -293,7 +293,7 @@ export function StudioSceneLightingAdvisorPanel(
     const next = revertLightingProposal(session);
     setSession(next);
     revertDelivery.notify(next);
-    setStatusMessage(pick("메모리 예제를 초기 조명으로 되돌렸습니다.", "Reverted the in-memory example to its baseline."));
+    setStatusMessage(pick("메모리 예제를 초기 조명으로 되돌렸어요.", "Reverted the in-memory example to its baseline."));
   };
 
   const handleTweak = (patch: LightingRigTweakPatch): void => {
@@ -306,7 +306,7 @@ export function StudioSceneLightingAdvisorPanel(
     setDialogue(defaultDialogue);
     setPreviousCutId("neutral-day");
     setSession(createLightingSession(undefined, getPreviousCutLightingPreset("neutral-day").rig));
-    setStatusMessage(pick("입력과 조명 세션을 초기값으로 복원했습니다.", "Reset scene inputs and lighting session to defaults."));
+    setStatusMessage(pick("입력과 조명 세션을 초기값으로 복원했어요.", "Reset scene inputs and lighting session to defaults."));
   };
 
   const handleCopyJson = (): void => {
@@ -345,7 +345,7 @@ export function StudioSceneLightingAdvisorPanel(
       aria-label={pick("컷 감정·조명 자동 연출 제안기", "Scene Lighting & Atmosphere Advisor")}
       className={`space-y-5 rounded-2xl border border-line bg-card p-5 text-fg ${props.className ?? ""}`}
     >
-      <p data-testid="lighting-example-scope" className="text-xs text-fg-2">{pick("CPU·메모리 조명 구성 예제입니다. 대사 어휘 규칙과 매개변수로 만든 수치이며 실제 원고의 얼굴·말풍선 픽셀, GPU, 장면 반영·저장, Three.js·Blender 호환성을 확인하지 않습니다.", "CPU and in-memory lighting example using dialogue keywords and parameters. Artwork pixels, GPU rendering, scene changes, storage and Three.js/Blender compatibility are not verified.")}</p>
+      <p data-testid="lighting-example-scope" className="text-xs text-fg-2">{pick("CPU와 메모리에서 조명 구성을 계산하는 예제예요. 대사 어휘 규칙과 매개변수로 만든 수치이고, 실제 원고의 얼굴과 말풍선 픽셀, GPU, 장면 반영과 저장, Three.js나 Blender 호환성은 확인하지 않아요.", "CPU and in-memory lighting example using dialogue keywords and parameters. Artwork pixels, GPU rendering, scene changes, storage and Three.js/Blender compatibility are not verified.")}</p>
       <LightingOperationStatus channel="apply" {...applyDelivery} pending={pending} isEn={isEn} />
       <LightingOperationStatus channel="revert" {...revertDelivery} pending={pending} isEn={isEn} />
       <LightingCopyStatus {...copyDelivery} pending={pending} isEn={isEn} />
@@ -376,7 +376,7 @@ export function StudioSceneLightingAdvisorPanel(
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "대사·지문과 시간대·장소를 분석해 3점 조명과 안개·역광 Top-3 연출안을 제안합니다. 얼굴 대비와 말풍선 명도를 확인한 뒤 원할 때만 비파괴 적용하세요.",
+              "대사·지문과 시간대·장소를 분석해 3점 조명과 안개·역광 Top-3 연출안을 제안해요. 얼굴 대비와 말풍선 명도를 확인한 뒤 원할 때만 비파괴 적용하세요.",
               "Analyzes dialogue, time of day, and setting into Top-3 non-destructive 3-point lighting rigs with face contrast and speech-bubble readability checks.",
             )}
           </p>
@@ -717,7 +717,7 @@ export function StudioSceneLightingAdvisorPanel(
             {pick("키 · 필 · 림 강도 및 색온도(K) 미세 조정", "Key / Fill / Rim Fine-Tuning")}
           </h3>
           <span className="text-[11px] text-fg-3 [word-break:keep-all]">
-            {pick("슬라이더 조정도 비파괴 적용되며 원클릭으로 원본 복원됩니다.", "Slider tweaks remain non-destructive and revertible.")}
+            {pick("슬라이더 조정도 비파괴 적용되며 원클릭으로 원본 복원돼요.", "Slider tweaks remain non-destructive and revertible.")}
           </span>
         </div>
 

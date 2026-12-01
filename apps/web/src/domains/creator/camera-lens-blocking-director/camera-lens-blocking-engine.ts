@@ -48,7 +48,7 @@ export const CAMERA_BLOCKING_PRESETS: readonly BlockingScenePreset[] = [
     id: "rooftop-confrontation",
     nameKo: "옥상 대치 (180° 이탈 포함)",
     genreKo: "액션 스릴러 · 대립 리버스 샷",
-    descriptionKo: "컷 3에서 카메라가 180° 액션 라인을 넘어 시선이 엇갈리는 대표 오류 시나리오입니다. 원클릭 자동 교정으로 즉시 복구할 수 있습니다.",
+    descriptionKo: "컷 3에서 카메라가 180° 액션 라인을 넘어 시선이 엇갈리는 대표 오류 시나리오예요. 자동 교정으로 바로 바로잡을 수 있어요.",
     primaryAxisActorIds: ["hero", "rival"],
     actors: [
       { id: "hero", nameKo: "강현 (주인공)", role: "protagonist", position: { x: -2.2, y: 0, z: 0 }, facingYawDeg: 0, eyeHeightM: 1.66, shoulderWidthM: 0.46 },
@@ -66,7 +66,7 @@ export const CAMERA_BLOCKING_PRESETS: readonly BlockingScenePreset[] = [
     id: "cafe-confession",
     nameKo: "카페 고백 (정석 리버스)",
     genreKo: "로맨스 드라마 · 안정 180° 블로킹",
-    descriptionKo: "50mm와 85mm 렌즈로 동일 반평면을 지키며 친밀한 시선 일치를 유지하는 정석 5컷 대화 씬입니다.",
+    descriptionKo: "50mm와 85mm 렌즈로 동일 반평면을 지키며 친밀한 시선 일치를 유지하는 정석 5컷 대화 씬이에요.",
     primaryAxisActorIds: ["jiwoo", "doyun"],
     actors: [
       { id: "jiwoo", nameKo: "지우", role: "protagonist", position: { x: -1.5, y: 0, z: 0.2 }, facingYawDeg: 0, eyeHeightM: 1.24, shoulderWidthM: 0.39 },
@@ -84,7 +84,7 @@ export const CAMERA_BLOCKING_PRESETS: readonly BlockingScenePreset[] = [
     id: "corridor-thriller",
     nameKo: "복도 추격 (더치 & 광각 압박)",
     genreKo: "미스터리 서스펜스 · 심리 불균형",
-    descriptionKo: "24mm 광각과 135mm 망원, 강한 더치 앵글을 조합하며 컷 4의 축 교차 오류를 탐지·교정합니다.",
+    descriptionKo: "24mm 광각과 135mm 망원, 강한 더치 앵글을 조합하며 컷 4의 축 교차 오류를 탐지·교정해요.",
     primaryAxisActorIds: ["detective", "suspect"],
     actors: [
       { id: "detective", nameKo: "민재 (형사)", role: "protagonist", position: { x: -2.4, y: 0, z: -0.4 }, facingYawDeg: 10, eyeHeightM: 1.7, shoulderWidthM: 0.46 },
@@ -141,7 +141,7 @@ export function classifyShotSize(visibleVerticalHeightM: number): ShotSizeCode {
 
 function findActor(actors: readonly StageActor[], actorId: string): StageActor {
   const found = actors.find((a) => a.id === actorId) ?? actors[0];
-  if (!found) throw new Error("최소 1명의 스테이지 액터가 필요합니다.");
+  if (!found) throw new Error("최소 1명의 스테이지 액터가 필요해요.");
   return found;
 }
 
@@ -332,7 +332,7 @@ export function analyzeCameraBlocking(input: {
     ) {
       axisCrossedFromCutNumber = prevCut?.cutNumber ?? 1;
       const suggestedMirrorPosition = mirrorCameraAcrossAxis(lineOfAction, cut.cameraPosition);
-      const msg = `컷 ${cut.cutNumber}(${cut.labelKo})가 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했습니다.`;
+      const msg = `컷 ${cut.cutNumber}(${cut.labelKo})가 180° 액션 라인을 넘어 반대 반평면(${axisSide})으로 이탈했어요.`;
       warningsKo.push(msg);
       violations.push({
         id: `axis-${cut.id}`,
@@ -387,7 +387,7 @@ export function analyzeCameraBlocking(input: {
       eyelineMatchErrorDeg <= 12 ? "exact" : eyelineMatchErrorDeg <= 24 ? "acceptable" : "broken";
 
     if (eyelineMatchQuality === "broken") {
-      const msg = `컷 ${cut.cutNumber} 시선 일치 오차가 ${eyelineMatchErrorDeg.toFixed(1)}°로 기준(24°)을 초과했습니다.`;
+      const msg = `컷 ${cut.cutNumber} 시선 일치 오차가 ${eyelineMatchErrorDeg.toFixed(1)}°로 기준(24°)을 초과했어요.`;
       warningsKo.push(msg);
       violations.push({
         id: `eyeline-${cut.id}`,
@@ -405,7 +405,7 @@ export function analyzeCameraBlocking(input: {
     }
 
     if (Math.abs(cut.dutchRollDeg) >= 26) {
-      const msg = `컷 ${cut.cutNumber} 더치 앵글(${cut.dutchRollDeg}°)이 과도해 모바일 스크롤에서 어지러움을 유발할 수 있습니다.`;
+      const msg = `컷 ${cut.cutNumber} 더치 앵글(${cut.dutchRollDeg}°)이 과도해 모바일 스크롤에서 어지러움을 유발할 수 있어요.`;
       warningsKo.push(msg);
       violations.push({
         id: `dutch-${cut.id}`,
@@ -652,6 +652,6 @@ export function findCameraBlockingPresetById(presetId: string | undefined): Bloc
   const matched = CAMERA_BLOCKING_PRESETS.find((preset) => preset.id === presetId);
   if (matched) return matched;
   const fallback = CAMERA_BLOCKING_PRESETS[0];
-  if (!fallback) throw new Error("내장 3D 카메라 블로킹 프리셋이 비어 있습니다.");
+  if (!fallback) throw new Error("내장 3D 카메라 블로킹 프리셋이 비어 있어요.");
   return fallback;
 }

@@ -178,7 +178,7 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     // Multi path: iterate selection (cap 64), not single-id early return.
     expect(recipe).toContain("for (const id of selectedIds)");
     expect(recipe).toContain("selectedIds.size > STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS");
-    expect(recipe).toContain("배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원합니다.");
+    expect(recipe).toContain("배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원해요.");
     expect(recipe).toContain("planStudioBg3dModelPlacementRecipe({");
     expect(recipe).toContain("autoFitTargetSize: 2");
     expect(recipe).toContain("STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS");

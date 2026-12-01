@@ -32,7 +32,7 @@ export function AdminAccess({ label, authorize, children }: {
         }
       }).catch((cause: unknown) => {
         if (active && current === sequence.current && !signal.aborted) {
-          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한 확인에 실패했습니다." });
+          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한을 확인하지 못했어요." });
         }
       });
     };
@@ -66,10 +66,10 @@ export function AdminAccess({ label, authorize, children }: {
   }, []);
 
   return <section className="admin-quality-access" aria-label={label}>
-    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있습니다.</p>}
+    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있어요.</p>}
     {access.phase === "denied" && <div className="policy-alert" role="alert">
       <p>{access.error}</p>
-      <p>권한 확인 전에는 보드와 저장된 기록을 표시하지 않습니다.</p>
+      <p>권한을 확인하기 전에는 보드와 저장된 기록을 보여 주지 않아요.</p>
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>관리자 권한 다시 확인</button>
     </div>}
     {access.actor && <div key={`${access.actor.id}:${access.actor.role}`} hidden={access.phase !== "ready"}>

@@ -37,22 +37,22 @@ export type StudioShapePickerItem = {
 };
 
 const SHAPE_PICKER_DESCRIPTION_BY_KIND: Readonly<Record<string, string>> = {
-  line: "시작점에서 끝점까지 드래그해 곧은 선을 그립니다. Shift를 누르면 수평·수직·45° 방향으로 고정해요.",
-  rect: "한 모서리에서 반대 모서리까지 드래그해 사각형을 만듭니다. Shift를 누르면 정사각형으로 고정해요.",
-  ellipse: "바깥 영역을 드래그해 타원을 만듭니다. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.",
-  star: "대각선으로 드래그해 별의 위치와 크기를 정합니다. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.",
-  arrow: "시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만듭니다. 드래그 방향이 화살촉의 방향이 돼요.",
-  triangle: "대각선으로 드래그해 삼각형의 바깥 영역을 정합니다. Shift를 누르면 균형 잡힌 비율로 고정해요.",
-  polygon: "대각선으로 드래그해 정다각형의 위치와 크기를 정합니다. 변의 수는 도형 속성에서 바꿀 수 있어요.",
+  line: "시작점에서 끝점까지 드래그해 곧은 선을 그려요. Shift를 누르면 수평, 수직, 45° 방향으로 고정해요.",
+  rect: "한 모서리에서 반대 모서리까지 드래그해 사각형을 만들어요. Shift를 누르면 정사각형으로 고정해요.",
+  ellipse: "바깥 영역을 드래그해 타원을 만들어요. Shift를 누르면 가로세로 비율이 같은 정원으로 고정해요.",
+  star: "대각선으로 드래그해 별의 위치와 크기를 정해요. 별 꼭짓점과 안쪽 반경은 도형 속성에서 다듬을 수 있어요.",
+  arrow: "시작점에서 가리킬 곳까지 드래그해 방향 화살표를 만들어요. 드래그한 방향이 화살촉의 방향이 돼요.",
+  triangle: "대각선으로 드래그해 삼각형의 바깥 영역을 정해요. Shift를 누르면 균형 잡힌 비율로 고정해요.",
+  polygon: "대각선으로 드래그해 정다각형의 위치와 크기를 정해요. 변의 수는 도형 속성에서 바꿀 수 있어요.",
 };
 
 const SHAPE_PICKER_TIP_BY_KIND: Readonly<Record<string, string>> = {
-  line: "투시·아이소메트릭 자가 켜져 있으면 선이 활성 가이드에 맞춰집니다.",
+  line: "투시자나 아이소메트릭 자가 켜져 있으면 선이 켜진 가이드에 맞춰져요.",
   rect: "채우기를 켜면 외곽선과 내부 색을 함께 만들 수 있어요.",
   ellipse: "정원이 필요할 때는 드래그하는 동안 Shift를 유지하세요.",
-  star: "별의 뾰족함은 안쪽 반경 값을 낮출수록 강해집니다.",
-  arrow: "화살표는 채우기 없이 선 색과 굵기를 그대로 사용합니다.",
-  triangle: "채우기를 켠 뒤 드래그하면 내부가 닫힌 도형으로 생성됩니다.",
+  star: "안쪽 반경 값을 낮출수록 별이 더 뾰족해져요.",
+  arrow: "화살표는 채우기 없이 선 색과 굵기를 그대로 써요.",
+  triangle: "채우기를 켠 뒤 드래그하면 안쪽이 닫힌 도형으로 만들어져요.",
   polygon: "변 수를 먼저 정하면 반복 배경과 소품 형태를 빠르게 만들 수 있어요.",
 };
 
@@ -68,7 +68,7 @@ export function studioShapePickerHint(item: Pick<StudioShapePickerItem, "kind" |
     title: `${item.label} 도형`,
     description:
       SHAPE_PICKER_DESCRIPTION_BY_KIND[item.kind]
-      ?? `${item.label} 도형을 선택하고 캔버스에서 드래그해 위치와 크기를 정합니다.`,
+      ?? `${item.label} 도형을 고르고 캔버스에서 드래그해 위치와 크기를 정해요.`,
     preview: "shape",
     previewVariant: item.kind,
     tip: SHAPE_PICKER_TIP_BY_KIND[item.kind],

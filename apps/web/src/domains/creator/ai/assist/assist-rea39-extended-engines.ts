@@ -43,13 +43,13 @@ export function buildLocalTootoonGentoonTooningKrSuiteReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    suiteSummaryKo: `TooToon(오노마AI)의 5대 스튜디오 모듈(/fabulator·/character-studio·/visual-studio·/artifex·/emporium), GenToon의 읽기 방향·뷰어 토큰(--reading-direction:1, --paper:#f4ebfc, --ink:#40215f) 및 굿즈 수익화, Tooning Plus의 6부위 모듈형 캐릭터 빌더(/character-make-*)를 결합한 K-웹툰 전 주기 제작 사양입니다.`,
+    suiteSummaryKo: `TooToon(오노마AI)의 5대 스튜디오 모듈(/fabulator·/character-studio·/visual-studio·/artifex·/emporium), GenToon의 읽기 방향·뷰어 토큰(--reading-direction:1, --paper:#f4ebfc, --ink:#40215f) 및 굿즈 수익화, Tooning Plus의 6부위 모듈형 캐릭터 빌더(/character-make-*)를 결합한 K-웹툰 전 주기 제작 사양이에요.`,
     tootoonFiveStudios: [
       { moduleId: "fabulator", routePath: "/fabulator", stageTitleKo: "Fabulator — 세계관·대본 집필 스튜디오", deliverableSummaryKo: `${genre} 에피소드 기승전결 대본 및 ${protagonist}·${partner} 대사 지문 구조화` },
       { moduleId: "character-studio", routePath: "/character-studio", stageTitleKo: "Character Studio — 캐릭터 시트 & 시드 앵커", deliverableSummaryKo: `${protagonist}·${partner} 표정 6종 및 전투 복식 컬러 시드 고정` },
       { moduleId: "visual-studio", routePath: "/visual-studio", stageTitleKo: "Visual Studio — 콘티 & 카메라 레이아웃", deliverableSummaryKo: "세로 스크롤 컷 분할 및 소실점·말풍선 동선 배치" },
       { moduleId: "artifex", routePath: "/artifex", stageTitleKo: "Artifex — 최종 작화·채색·후보정", deliverableSummaryKo: "선화 정리, 셀 셰이딩, 역광 글로우 합성 완료" },
-      { moduleId: "emporium", routePath: "/emporium", stageTitleKo: "Emporium — 3D 배경·브러시·소품 에셋 마켓 연동", deliverableSummaryKo: "황궁 결전 3D 배경 및 고대 유물 이펙트 브러시 번들 마운트" },
+      { moduleId: "emporium", routePath: "/emporium", stageTitleKo: "Emporium — 3D 배경·브러시·소품 소재 마켓 연동", deliverableSummaryKo: "황궁 결전 3D 배경 및 고대 유물 이펙트 브러시 번들 마운트" },
     ],
     gentoonReaderAndCommerce: {
       readingDirection: "vertical-scroll-1",
@@ -100,13 +100,13 @@ export function buildLocalKreaSplineLumiereRealtimeShaderReport(
   const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
 
   return {
-    realtimePipelineSummaryKo: `Krea의 실시간 디렉터(/realtime-director) 도형 블로킹, Spline 3D & Hana의 실시간 3D 스타일 트랜스퍼(/ai-style-transfer), Lumiere Graphics의 Kuwahara·Halation WebGPU 포스트프로세싱, Graphite/PixiEditor 비파괴 노드 그래프를 결합한 실시간 셰이더 파이프라인입니다.`,
+    realtimePipelineSummaryKo: `Krea의 실시간 디렉터(/realtime-director) 도형 블로킹, Spline 3D & Hana의 실시간 3D 스타일 트랜스퍼(/ai-style-transfer), Lumiere Graphics의 Kuwahara·Halation WebGPU 포스트프로세싱, Graphite/PixiEditor 비파괴 노드 그래프를 결합한 실시간 셰이더 파이프라인이에요.`,
     kreaRealtimeDirector: {
       activeRoute: "/realtime-director",
       i2iDenoiseStrength: 0.58,
       enhanceUpscaleFactor: 2,
       blockingPrimitiveCount: 6,
-      directorCoachingKo: `${protagonist} 실루엣과 배경 기둥을 6개 3D 기본 도형으로 블로킹한 뒤 denoise 0.58로 실시간 선화·채색 합성을 구동합니다.`,
+      directorCoachingKo: `${protagonist} 실루엣과 배경 기둥을 6개 3D 기본 도형으로 블로킹한 뒤 denoise 0.58로 실시간 선화·채색 합성을 구동해요.`,
     },
     spline3dAndHanaBridge: {
       activeRoute: "/ai-style-transfer",
@@ -122,7 +122,7 @@ export function buildLocalKreaSplineLumiereRealtimeShaderReport(
       graphiteProceduralNodeCount: 7,
       pixiEditorFrameLoopCount: 12,
       compositeShaderNoteKo:
-        "원경 배경에는 Kuwahara 반경 4px 회화 필터를 적용해 인물 선화와 공간감을 분리하고, 유물 발광부에는 Film Halation 38%와 아나모픽 플레어 62%를 비파괴 노드로 합성합니다.",
+        "원경 배경에는 Kuwahara 반경 4px 회화 필터를 적용해 인물 선화와 공간감을 분리하고, 유물 발광부에는 Film Halation 38%와 아나모픽 플레어 62%를 비파괴 노드로 합성해요.",
     },
   };
 }
@@ -156,7 +156,7 @@ export function buildLocalLtxBoordsCascadeurRiveAnimaticReport(
   const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
 
   return {
-    animaticExecutiveSummaryKo: `LTX Studio와 Boords의 프리비즈 애니매틱 카메라 시퀀서, Cascadeur의 무게중심(Center of Mass)·탄도 물리 기반 AutoPosing/AutoPhysics, Rive·Jitter의 스크롤 반응형 2D 메쉬 상태머신(State Machine)을 결합한 무빙툰·숏폼 프리비즈 사양입니다.`,
+    animaticExecutiveSummaryKo: `LTX Studio와 Boords의 프리비즈 애니매틱 카메라 시퀀서, Cascadeur의 무게중심(Center of Mass)·탄도 물리 기반 AutoPosing/AutoPhysics, Rive·Jitter의 스크롤 반응형 2D 메쉬 상태머신(State Machine)을 결합한 무빙툰·숏폼 프리비즈 사양이에요.`,
     ltxAndBoordsAnimaticShots: [
       { shotNumber: 1, cameraMove: "dolly-in", durationMs: 1800, voiceoverBeatKo: `${protagonist}: "이 봉인을 여는 순간, 우리의 시간은 되돌릴 수 없어."`, visualTransitionKo: "전경 유물 파편 블러 처리 후 주연 눈동자 익스트림 클로즈업으로 달리 인" },
       { shotNumber: 2, cameraMove: "dutch-tilt-push", durationMs: 2100, voiceoverBeatKo: `${partner}: "그래도 멈추지 않아. 끝까지 볼 거야."`, visualTransitionKo: "18도 더치 틸트 회전과 함께 두 인물의 대립 구도를 대각선 분할" },
@@ -210,7 +210,7 @@ export function buildLocalCotransVroidSkyboxWorldLocalizerReport(
   const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
 
   return {
-    worldLocalizerSummaryKo: `Cotrans Manga Image Translator의 CTD 말풍선 검출 + LaMa 512px 배경 인페인팅, VRoid Studio의 VRM-1.0 파라메트릭 아바타(MToon 림셰이드·스프링본), Blockade Labs Skybox AI의 8K 360° 파노라마 깊이맵 배경을 통합한 월드·식자 파이프라인입니다.`,
+    worldLocalizerSummaryKo: `Cotrans Manga Image Translator의 CTD 말풍선 검출 + LaMa 512px 배경 인페인팅, VRoid Studio의 VRM-1.0 파라메트릭 아바타(MToon 림셰이드·스프링본), Blockade Labs Skybox AI의 8K 360° 파노라마 깊이맵 배경을 통합한 월드·식자 파이프라인이에요.`,
     cotransLetteringAndInpaint: {
       ocrDetectorModel: "ctd-comic-text-detector",
       inpaintingModel: "lama-large-512px",
@@ -265,7 +265,7 @@ export function buildLocalStoryboarderDreamsKritaArtbreederDirectorReport(
   const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
 
   return {
-    directorExecutiveSummaryKo: `WonderUnit Storyboarder의 3D Shot Generator와 ComicAI/AI Comic Factory의 컷 분할 템플릿, Procreate Dreams의 실시간 터치 퍼포밍(Performing) 키프레임 트랙, Krita Live Diffusion ControlNet 스택, Artbreeder 유전자(Gene) 슬라이더 및 Pixiv Sketch 브러시 스트로크를 결합한 마스터 작화·연출 사양입니다.`,
+    directorExecutiveSummaryKo: `WonderUnit Storyboarder의 3D Shot Generator와 ComicAI/AI Comic Factory의 컷 분할 템플릿, Procreate Dreams의 실시간 터치 퍼포밍(Performing) 키프레임 트랙, Krita Live Diffusion ControlNet 스택, Artbreeder 유전자(Gene) 슬라이더 및 Pixiv Sketch 브러시 스트로크를 결합한 마스터 작화·연출 사양이에요.`,
     shotGeneratorAndComicFactory: {
       lensMm: 24,
       cameraHeightCm: 135,
@@ -329,7 +329,7 @@ export function buildLocalNijiPixaiCivitaiLoraSrefDirectorReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    loraAndSrefSummaryKo: `NijiJourney V6(--style expressive·--sref·--cref), Civitai·PixAI.Art·SeaArt·Tensor.Art의 Illustrious/NoobAI 다중 LoRA 가중치 스택, Moescape Tavern 페르소나 훅, 그리고 Waifu Labs 4단 잠재 그리드 및 Picrew/CHARAT 파츠 레이어 Z-order를 통합한 ${genre} 캐릭터·화풍 일관성 디렉팅 사양입니다.`,
+    loraAndSrefSummaryKo: `NijiJourney V6(--style expressive·--sref·--cref), Civitai·PixAI.Art·SeaArt·Tensor.Art의 Illustrious/NoobAI 다중 LoRA 가중치 스택, Moescape Tavern 페르소나 훅, 그리고 Waifu Labs 4단 잠재 그리드 및 Picrew/CHARAT 파츠 레이어 Z-order를 통합한 ${genre} 캐릭터·화풍 일관성 디렉팅 사양이에요.`,
     nijiJourneyV6Spec: {
       nijiStyleMode: "expressive",
       srefCode: "sref-4829103744",
@@ -408,7 +408,7 @@ export function buildLocalTripoMeshyHeroforgeSunoElevenlabsOsmuReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    osmuExecutiveSummaryKo: `Tripo 3D·Meshy 7·Hero Forge의 3D 판타지 무기/갑주/성소 소품 쿼드 메쉬 및 툰 텍스처 베이킹과 Suno V6 에피소드 테마 OST, ElevenLabs 다중 성우 감정 더빙/폴리 SFX, 그리고 슈에이샤 MANGA Plus Creators 글로벌 동시 연재 패키지를 통합한 입체 제작·OSMU 사양입니다.`,
+    osmuExecutiveSummaryKo: `Tripo 3D·Meshy 7·Hero Forge의 3D 판타지 무기/갑주/성소 소품 쿼드 메쉬 및 툰 텍스처 베이킹과 Suno V6 에피소드 테마 OST, ElevenLabs 다중 성우 감정 더빙/폴리 SFX, 그리고 슈에이샤 MANGA Plus Creators 글로벌 동시 연재 패키지를 통합한 입체 제작·OSMU 사양이에요.`,
     tripoMeshyHeroforge3dPropSpec: {
       targetPropAndArmorNameKo: `${protagonist}의 각성 아케인 성검 & ${partner}의 크로노스 성유물 갑주`,
       tripoQuadPolyCount: 28_500,
@@ -477,7 +477,7 @@ export function buildLocalRunwayLumaPikaViggleLive2dSpineMotionReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    movingToonExecutiveSummaryKo: `Runway Gen-4.5 Multi-Motion Brush(5영역 X/Y/Z/Ambient 제어), Luma Dream Machine Ray 2 Start/End 키프레임 모핑, Pika 2.2 Pikaffects 물리 타격, Viggle JST-2 3D 모션 전이(/mix), 그리고 Live2D Cubism 5 ArtMesh/Warp 디포머와 Spine 2D IK 본 스켈레탈 리그를 통합한 ${genre} 무빙툰·숏폼 트레일러 연출 사양입니다.`,
+    movingToonExecutiveSummaryKo: `Runway Gen-4.5 Multi-Motion Brush(5영역 X/Y/Z/Ambient 제어), Luma Dream Machine Ray 2 Start/End 키프레임 모핑, Pika 2.2 Pikaffects 물리 타격, Viggle JST-2 3D 모션 전이(/mix), 그리고 Live2D Cubism 5 ArtMesh/Warp 디포머와 Spine 2D IK 본 스켈레탈 리그를 통합한 ${genre} 무빙툰·숏폼 트레일러 연출 사양이에요.`,
     motionBrushAndCameraRig: {
       runwayMotionBrushVectors: [
         {
@@ -561,7 +561,7 @@ export function buildLocalSketchupBlenderPetalicaMagmaRecraftStudioReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    hybridStudioExecutiveSummaryKo: `공간 모델러의 제작 계획 예시입니다. SketchUp Dynamic Components·3D Warehouse의 동적 배경·은선 기능을 참고하고, Blender Grease Pencil 3.0 3D 카메라 공간 2D 작화, Pixiv Petalica Paint(Satsuki 셀채색)·OpenArt·Playground AI 스티커 합성, Magma 30인 실시간 분업 캔버스, Recraft V3 CanvasKit 순수 SVG 문양 벡터, Cara Glaze/NoAI 창작자 보호를 결합하는 ${genre} 하이브리드 스튜디오 사양을 제안합니다.`,
+    hybridStudioExecutiveSummaryKo: `공간 모델러의 제작 계획 예시예요. SketchUp Dynamic Components·3D Warehouse의 동적 배경·은선 기능을 참고하고, Blender Grease Pencil 3.0 3D 카메라 공간 2D 작화, Pixiv Petalica Paint(Satsuki 셀채색)·OpenArt·Playground AI 스티커 합성, Magma 30인 실시간 분업 캔버스, Recraft V3 CanvasKit 순수 SVG 문양 벡터, Cara Glaze/NoAI 창작자 보호를 결합하는 ${genre} 하이브리드 스튜디오 사양을 제안해요.`,
     sketchupAndGreasePencil3d: {
       warehouseDynamicComponentKo:
         "황궁 대신전 아치형 성문 & 스테인드글라스 채광창 설계 예시 (SketchUp Dynamic Components 참고; 문·창문 힌지 0°~115°)",
@@ -627,7 +627,7 @@ export function buildLocalTapasTappytoonRidiPostypeSudowriteNovelcrafterReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    publishingAndCodexSummaryKo: `Tapas(Wait Until Free·Ink 후원), Tappytoon(Club 멤버십·북미/유럽 로컬라이징), 리디북스 웹툰(리디셀렉트·노블코믹스), 포스타입(크리에이터 멤버십·팬딩) 글로벌 연재 수익 모델과 Sudowrite Story Engine, Novelcrafter Codex, Campfire 세계관 타임라인, Milanote·PureRef 무드보드를 결합한 ${genre} 노벨투웹툰(Novel-to-Webtoon) 총괄 사양입니다.`,
+    publishingAndCodexSummaryKo: `Tapas(Wait Until Free·Ink 후원), Tappytoon(Club 멤버십·북미/유럽 로컬라이징), 리디북스 웹툰(리디셀렉트·노블코믹스), 포스타입(크리에이터 멤버십·팬딩) 글로벌 연재 수익 모델과 Sudowrite Story Engine, Novelcrafter Codex, Campfire 세계관 타임라인, Milanote·PureRef 무드보드를 결합한 ${genre} 노벨투웹툰(Novel-to-Webtoon) 총괄 사양이에요.`,
     globalPublishingEconomics: {
       tapasWaitUntilFreeHours: 24,
       tapasInkPerEpisode: 375,
@@ -678,7 +678,7 @@ export function buildLocalMixamoMarvelousCoolorsNoonnuBlambotToonboomEagleReport
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    productionPipelineSummaryKo: `Adobe Mixamo 3D 모션캡처 FBX 리타게팅, Marvelous Designer 패턴 의상 주름 시뮬레이션, Substance 3D 툰 PBR 재질, Coolors·Adobe Color 감정 팔레트, 눈누·Blambot 한영 웹툰 식자/효과음 타이포그래피, Toon Boom Harmony·TVPaint·Moho 2D 작화 애니메이션, Eagle 스마트 컬러 에셋 라이브러리를 통합한 ${genre} 하이엔드 제작 파이프라인입니다.`,
+    productionPipelineSummaryKo: `Adobe Mixamo 3D 모션캡처 FBX 리타게팅, Marvelous Designer 패턴 의상 주름 시뮬레이션, Substance 3D 툰 PBR 재질, Coolors·Adobe Color 감정 팔레트, 눈누·Blambot 한영 웹툰 식자/효과음 타이포그래피, Toon Boom Harmony·TVPaint·Moho 2D 작화 애니메이션, Eagle 스마트 컬러 에셋 라이브러리를 통합한 ${genre} 하이엔드 제작 파이프라인이에요.`,
     mixamoMarvelousSubstance3dRig: {
       mixamoMocapFbxClipKo: `${protagonist} Sword & Shield Slash Combo (Mixamo 60fps FBX Auto-Rig + Root Motion Lock)`,
       marvelousClothPatternWeftWarpKo: "롱코트 및 망토 2D 패턴(Weft 42 / Warp 48, 바람 저항 650mm/s²) 실시간 주름 노말맵 추출",

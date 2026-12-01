@@ -222,7 +222,7 @@ export function buildActivityRewardGrant(input: {
   if (!userId) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "활동 보상 대상 사용자 식별자가 필요합니다.",
+      "활동 보상 대상 사용자 식별자가 필요해요.",
     );
   }
   const category = boundedText(input.category, 40);
@@ -234,7 +234,7 @@ export function buildActivityRewardGrant(input: {
   ) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "지원하지 않는 활동 보상 카테고리입니다.",
+      "지원하지 않는 활동 보상 카테고리예요.",
       { category },
     );
   }
@@ -242,21 +242,21 @@ export function buildActivityRewardGrant(input: {
   if (!sourceRef) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "활동 적립 근거 식별자가 필요합니다.",
+      "활동 적립 근거 식별자가 필요해요.",
     );
   }
   const dayKey = boundedText(input.dayKey, 20);
   if (!dayKey) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "활동 일자 키가 필요합니다.",
+      "활동 일자 키가 필요해요.",
     );
   }
   const amount = Number(input.amountCredits);
   if (!Number.isSafeInteger(amount) || amount < 1) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "활동 보상 지급량은 양의 정수여야 합니다.",
+      "활동 보상 지급량은 양의 정수여야 해요.",
     );
   }
 
@@ -265,7 +265,7 @@ export function buildActivityRewardGrant(input: {
     // 출석·이벤트: 규칙만 정의됐고 기존 활동 키가 없어 라이브 지급 불가.
     throw new CreditActivityRewardError(
       "activity_rule_unmapped",
-      "이 카테고리는 규칙만 정의됐고 라이브 지급 키가 없습니다.",
+      "이 카테고리는 규칙만 정의됐고 라이브 지급 키가 없어요.",
       { category },
     );
   }
@@ -273,21 +273,21 @@ export function buildActivityRewardGrant(input: {
   if (rule === null) {
     throw new CreditActivityRewardError(
       "activity_rule_unmapped",
-      "이 활동은 studio_credit 보상 규칙에 매핑되지 않았습니다.",
+      "이 활동은 studio_credit 보상 규칙에 매핑되지 않았어요.",
       { category, activityKey: boundedText(input.activityKey, 80) },
     );
   }
   if (input.state.duplicateSourceRef) {
     throw new CreditActivityRewardError(
       "activity_duplicate_source",
-      "이미 지급된 활동 근거입니다.",
+      "이미 지급된 활동 근거예요.",
       { category, activityKey: rule.activityKey, sourceRef },
     );
   }
   if (input.state.grantedTodayCount >= rule.dailyCapPerAccount) {
     throw new CreditActivityRewardError(
       "activity_daily_cap",
-      "이 활동 보상은 1일 1회 상한에 도달했습니다.",
+      "이 활동 보상은 1일 1회 상한에 도달했어요.",
       { category, activityKey: rule.activityKey, dayKey },
     );
   }
@@ -299,7 +299,7 @@ export function buildActivityRewardGrant(input: {
   ) {
     throw new CreditActivityRewardError(
       "activity_cooldown",
-      "활동 보상 쿨다운이 지나지 않았습니다.",
+      "활동 보상 쿨다운이 지나지 않았어요.",
       {
         category,
         activityKey: rule.activityKey,
@@ -355,7 +355,7 @@ export async function grantActivityReward(
   if (!result.granted) {
     throw new CreditActivityRewardError(
       "activity_invalid_input",
-      "활동 보상 크레딧 적립에 실패했습니다.",
+      "활동 보상 크레딧 적립에 실패했어요.",
       { sourceKey: grant.sourceKey },
     );
   }

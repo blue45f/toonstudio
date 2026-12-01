@@ -28,13 +28,13 @@ export function FinalSubmissionAccess({ coordination = false }: { coordination?:
       const current = ++sequence.current;
       setAccess((previous) => ({ ...previous, phase: "checking", error: "" }));
       void loadAdminIdentity(signal).then((actor) => {
-        if (actor.role !== "admin" && actor.role !== "operator") throw new Error("최종 제출 점검은 활성 관리자·운영자가 본인 계정의 기록만 이용할 수 있습니다.");
+        if (actor.role !== "admin" && actor.role !== "operator") throw new Error("최종 제출 점검은 활성 관리자나 운영자가 본인 계정의 기록만 이용할 수 있어요.");
         if (active && current === sequence.current && !signal.aborted) {
           setAccess({ phase: "ready", actor, error: "" });
         }
       }).catch((cause: unknown) => {
         if (active && current === sequence.current && !signal.aborted) {
-          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한 확인에 실패했습니다." });
+          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한을 확인하지 못했어요." });
         }
       });
     };
@@ -51,7 +51,7 @@ export function FinalSubmissionAccess({ coordination = false }: { coordination?:
       deniedByBoard = true;
       controller?.abort();
       sequence.current += 1;
-      setAccess({ phase: "denied", actor: null, error: "최종 제출 점검 접근 권한을 확인할 수 없습니다. 로그인 상태와 관리자 권한을 다시 확인해 주세요." });
+      setAccess({ phase: "denied", actor: null, error: "최종 제출 점검 접근 권한을 확인할 수 없어요. 로그인 상태와 관리자 권한을 다시 확인해 주세요." });
     };
     check();
     window.addEventListener("focus", check);
@@ -71,13 +71,13 @@ export function FinalSubmissionAccess({ coordination = false }: { coordination?:
   }, [attempt]);
 
   return <section className="admin-final-submission-access" aria-label={coordination ? "증빙·승인 조정 관리자 권한 확인" : "최종 제출 점검 관리자 권한 확인"}>
-    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있습니다.</p>}
+    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있어요.</p>}
     {access.phase === "denied" && <div className="policy-alert" role="alert">
       <p>{access.error}</p>
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>관리자 권한 다시 확인</button>
     </div>}
     {access.actor && <div hidden={access.phase !== "ready"} inert={access.phase !== "ready"}>
-      {coordination ? <Suspense fallback={<p role="status">증빙·승인 조정 보드를 여는 중입니다.</p>}>
+      {coordination ? <Suspense fallback={<p role="status">증빙·승인 조정 보드를 여는 중이에요.</p>}>
         <SubmissionCoordinationBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} />
       </Suspense> : <FinalSubmissionBoard key={`${access.actor.id}:${access.actor.role}`} userIdentity={access.actor.id} />}
     </div>}

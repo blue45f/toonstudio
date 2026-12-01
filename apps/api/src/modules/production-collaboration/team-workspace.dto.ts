@@ -36,7 +36,7 @@ export const WorkspaceAuditQuerySchema = z.object({
   cursor: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 }).strict().refine((value) => !value.from || !value.to || value.from < value.to, {
-  message: "조회 기간의 시작은 종료보다 앞서야 합니다.",
+  message: "조회 기간의 시작은 종료보다 앞서야 해요.",
 });
 export const WorkspaceAcceptSchema = z.object({
   ...mutation, token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),

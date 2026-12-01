@@ -114,7 +114,7 @@ function makePackage(slug: string, name: string, summary: string, drawings: read
     version: "1.0.0", packageFingerprint: `original-pack:quality-20260913:${slug}:1.0.0`,
     compatibility: { studioVersion: ">=1.0.0", renderer: ["canvas2d", "svg"] as const, devices: ["desktop", "tablet", "mobile"] as const, formats: ["image/svg+xml"] },
     license: STUDIO_ORIGINAL_FREE_ASSET_LICENSE, includedItems,
-    changelog: [{ version: "1.0.0", releasedAt: "2026-09-13", changes: [`서로 다른 원본 벡터 에셋 ${includedItems.length}종`, "고유 페인트 ID·외부 리소스 없는 SVG"] }],
+    changelog: [{ version: "1.0.0", releasedAt: "2026-09-13", changes: [`서로 다른 원본 벡터 소재 ${includedItems.length}종`, "고유 페인트 ID·외부 리소스 없는 SVG"] }],
     placementPresets: ["current-view", "pointer"] as const,
     availability: { catalog: "bundled", library: "local-only", payment: "unavailable", cloudSync: "unavailable", exportManifest: "local-only" } as const,
     updatedAt: "2026-09-13T00:00:00.000Z",

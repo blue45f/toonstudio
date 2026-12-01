@@ -102,7 +102,7 @@ export function StudioSmudgePanel({
         title={
           busy
             ? help.busyMessage
-            : `${help.summary} 결과는 손을 뗄 때 한 획으로 반영됩니다.`
+            : `${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`
         }
       >
         <span className="inline-flex items-center gap-1">

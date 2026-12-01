@@ -261,7 +261,7 @@ export function StudioCspFullBrushAtelierPanel({
             <p className="cba-subtitle">
               펜·연필·파스텔/크레용·수채·유화·먹붓·에어브러시·데코레이션·지우개/혼색 전 9대
               카테고리의 종이 요철·브리슬 갈라짐·물 번짐 엣지·임파스토 리지를 실시간 픽셀로
-              확인하고 조절합니다.
+              확인하고 조절해요.
             </p>
           </div>
           <div className="cba-summary-badges">
@@ -386,7 +386,7 @@ export function StudioCspFullBrushAtelierPanel({
             {visibleBrushes.length === 0 ? (
               <div className="cba-empty" data-testid="csp-brush-empty-state">
                 <p className="cba-card-summary">
-                  조건에 맞는 브러시가 없습니다. 검색어나 카테고리를 초기화해 전체 36종을 확인해
+                  조건에 맞는 브러시가 없어요. 검색어나 카테고리를 초기화해 전체 36종을 확인해
                   주세요.
                 </p>
                 <button

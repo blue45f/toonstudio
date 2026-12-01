@@ -29,9 +29,9 @@ export interface CharacterPoseAuthoringInput {
 
 /** 기존 포즈·손 축 보정을 분리 뼈대에서 계산한다. 검증 전에는 실제 모델을 쓰지 않는다. */
 export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInput): CharacterPoseDocumentV3 {
-  if (input.yOffset !== undefined && !Number.isFinite(input.yOffset)) throw new Error("포즈 높이가 올바르지 않습니다.");
+  if (input.yOffset !== undefined && !Number.isFinite(input.yOffset)) throw new Error("포즈 높이가 올바르지 않아요.");
   if (input.confidence !== undefined && (!Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1)) {
-    throw new Error("포즈 신뢰도가 올바르지 않습니다.");
+    throw new Error("포즈 신뢰도가 올바르지 않아요.");
   }
   const isolated = createCharacterPoseEvaluationVrm(input.source, input.previous);
   applyCharacterPoseRuntimeV3(isolated, input.previous);
@@ -51,7 +51,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     clampRotation: input.clampRotation,
   });
   if (!plan.appliedBodyBones.length && !plan.appliedFingerBones.length) {
-    throw new Error("적용할 수 있는 잠금 해제 관절을 찾지 못했습니다.");
+    throw new Error("적용할 수 있는 잠금 해제 관절을 찾지 못했어요.");
   }
   for (const name of plan.appliedBodyBones) {
     const rotation = plan.bones[name]?.rotation;
@@ -91,9 +91,9 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     poseId: captured.poseId, generationId: captured.generationId, source: input.kind,
     confidence: { ...input.previous.confidence, overall: input.confidence ?? input.previous.confidence.overall },
     sourceWarnings: [
-      ...(plan.skippedLocked.length ? [`잠긴 관절 ${plan.skippedLocked.length}개는 유지했습니다.`] : []),
-      ...(plan.skippedMissing.length ? [`모델에 없는 관절 ${plan.skippedMissing.length}개는 적용하지 않았습니다.`] : []),
-      ...(plan.skippedInvalid.length ? [`유효하지 않은 관절 ${plan.skippedInvalid.length}개는 적용하지 않았습니다.`] : []),
+      ...(plan.skippedLocked.length ? [`잠긴 관절 ${plan.skippedLocked.length}개는 유지했어요.`] : []),
+      ...(plan.skippedMissing.length ? [`모델에 없는 관절 ${plan.skippedMissing.length}개는 적용하지 않았어요.`] : []),
+      ...(plan.skippedInvalid.length ? [`유효하지 않은 관절 ${plan.skippedInvalid.length}개는 적용하지 않았어요.`] : []),
     ], solveReceipt: null,
   });
   assertCharacterPoseConstraintAdmission(input.source, input.previous, result);

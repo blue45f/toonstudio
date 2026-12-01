@@ -118,7 +118,7 @@ export function promoteStudioOfflineBranchPending(input: {
     input.reportError(
       cause instanceof Error
         ? cause.message
-        : "오프라인 변경을 정본에 합치지 못했습니다.",
+        : "오프라인 변경을 정본에 합치지 못했어요.",
     );
   });
 }

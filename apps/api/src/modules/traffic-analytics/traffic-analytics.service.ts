@@ -71,7 +71,7 @@ function analyticsSecret(): string {
   if (configured?.trim()) return `traffic-v1:${configured.trim()}`;
   if (process.env.NODE_ENV === "production") {
     throw new ServiceUnavailableException(
-      "트래픽 분석 수집 키가 설정되지 않았습니다.",
+      "트래픽 분석 수집 키가 설정되지 않았어요.",
     );
   }
   return "traffic-v1:toonstudio-local-development";
@@ -111,7 +111,7 @@ export class TrafficAnalyticsService {
     }
     this.globalEvents += 1;
     if (this.globalEvents > MAX_GLOBAL_EVENTS_PER_WINDOW) {
-      throw tooManyRequests("트래픽 수집 요청이 너무 많습니다.");
+      throw tooManyRequests("트래픽 수집 요청이 너무 많아요.");
     }
 
     const current = this.rateLimits.get(sessionHash);
@@ -122,7 +122,7 @@ export class TrafficAnalyticsService {
         }
       }
       if (this.rateLimits.size >= MAX_RATE_LIMIT_ENTRIES) {
-        throw tooManyRequests("트래픽 수집 요청이 너무 많습니다.");
+        throw tooManyRequests("트래픽 수집 요청이 너무 많아요.");
       }
     }
 
@@ -133,22 +133,22 @@ export class TrafficAnalyticsService {
     if (kind === "page-view") {
       state.pageViews += 1;
       if (state.pageViews > MAX_PAGE_VIEWS_PER_SESSION_WINDOW) {
-        throw tooManyRequests("트래픽 수집 요청이 너무 많습니다.");
+        throw tooManyRequests("트래픽 수집 요청이 너무 많아요.");
       }
     } else if (kind === "heartbeat") {
       state.heartbeats += 1;
       if (state.heartbeats > MAX_HEARTBEATS_PER_SESSION_WINDOW) {
-        throw tooManyRequests("트래픽 수집 요청이 너무 많습니다.");
+        throw tooManyRequests("트래픽 수집 요청이 너무 많아요.");
       }
     } else if (kind === "share") {
       state.shares += 1;
       if (state.shares > MAX_SHARES_PER_SESSION_WINDOW) {
-        throw tooManyRequests("공유 분석 요청이 너무 많습니다.");
+        throw tooManyRequests("공유 분석 요청이 너무 많아요.");
       }
     } else {
       state.webVitals += 1;
       if (state.webVitals > MAX_WEB_VITALS_PER_SESSION_WINDOW) {
-        throw tooManyRequests("성능 측정 요청이 너무 많습니다.");
+        throw tooManyRequests("성능 측정 요청이 너무 많아요.");
       }
     }
     this.rateLimits.set(sessionHash, state);

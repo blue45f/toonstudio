@@ -78,7 +78,7 @@ function declaredContentLength(response: StudioRemoteReferenceHttpResponse): num
     throw new StudioRemoteReferenceNetworkError("invalid_content_length");
   }
   if (value > STUDIO_REMOTE_REFERENCE_IMAGE_MAX_BYTES) {
-    throw new PayloadTooLargeException("원격 참고 이미지는 3MB 이하만 가져올 수 있습니다.");
+    throw new PayloadTooLargeException("원격 참고 이미지는 3MB 이하만 가져올 수 있어요.");
   }
   if (value < 1) throw new StudioRemoteReferenceNetworkError("empty_response");
   return value;
@@ -92,7 +92,7 @@ function declaredImageMediaType(
     .toLowerCase();
   if (contentEncoding && contentEncoding !== "identity") {
     throw new UnsupportedMediaTypeException(
-      "압축 전송된 원격 이미지는 안전하게 검사할 수 없습니다."
+      "압축 전송된 원격 이미지는 안전하게 검사할 수 없어요."
     );
   }
   const raw = safeSingleHeader(response, "content-type");
@@ -100,7 +100,7 @@ function declaredImageMediaType(
   const parsed = StudioRemoteReferenceImageMediaTypeSchema.safeParse(mediaType);
   if (!parsed.success) {
     throw new UnsupportedMediaTypeException(
-      "원격 주소가 PNG, JPG, WebP 또는 GIF 이미지로 응답하지 않았습니다."
+      "원격 주소가 PNG, JPG, WebP 또는 GIF 이미지로 응답하지 않았어요."
     );
   }
   return parsed.data;
@@ -120,7 +120,7 @@ async function readBoundedResponseBody(
       if (chunk.byteLength === 0) continue;
       if (chunk.byteLength > STUDIO_REMOTE_REFERENCE_IMAGE_MAX_BYTES - byteLength) {
         throw new PayloadTooLargeException(
-          "원격 참고 이미지는 3MB 이하만 가져올 수 있습니다."
+          "원격 참고 이미지는 3MB 이하만 가져올 수 있어요."
         );
       }
       chunks.push(Buffer.from(chunk));
@@ -166,7 +166,7 @@ export class StudioRemoteReferenceImageService {
     sourceUrl: string,
     clientSignal?: AbortSignal
   ): Promise<StudioRemoteReferenceImageResponse> {
-    if (!userId) throw new BadRequestException("로그인 사용자 정보를 확인할 수 없습니다.");
+    if (!userId) throw new BadRequestException("로그인 사용자 정보를 확인할 수 없어요.");
     if (!rateLimit(
       `creator-remote-reference:${userId}`,
       REMOTE_REFERENCE_RATE_LIMIT_REQUESTS,
@@ -175,7 +175,7 @@ export class StudioRemoteReferenceImageService {
       throw new HttpException(
         {
           code: "creator_remote_reference_rate_limited",
-          message: "원격 참고 이미지 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          message: "원격 참고 이미지 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
         },
         HttpStatus.TOO_MANY_REQUESTS
       );
@@ -213,16 +213,16 @@ export class StudioRemoteReferenceImageService {
     } catch (error) {
       if (abortSource === "timeout") {
         throw new GatewayTimeoutException(
-          "원격 참고 이미지를 가져오는 시간이 초과됐습니다."
+          "원격 참고 이미지를 가져오는 시간이 초과됐어요."
         );
       }
       if (abortSource === "client") {
-        throw new HttpException("원격 참고 이미지 요청 연결이 종료됐습니다.", CLIENT_CLOSED_REQUEST_STATUS);
+        throw new HttpException("원격 참고 이미지 요청 연결이 종료됐어요.", CLIENT_CLOSED_REQUEST_STATUS);
       }
       if (error instanceof HttpException) throw error;
       if (error instanceof StudioRemoteReferenceNetworkPolicyError) {
         throw new BadRequestException(
-          "공개 인터넷의 HTTP 또는 HTTPS 이미지 주소만 사용할 수 있습니다."
+          "공개 인터넷의 HTTP 또는 HTTPS 이미지 주소만 사용할 수 있어요."
         );
       }
       if (error instanceof StudioRemoteReferenceImageFormatError) {
@@ -232,15 +232,15 @@ export class StudioRemoteReferenceImageService {
           error.code === "animation_too_large"
         ) {
           throw new PayloadTooLargeException(
-            "이미지 해상도 또는 애니메이션 디코드 비용이 안전 한도를 넘었습니다."
+            "이미지 해상도 또는 애니메이션 디코드 비용이 안전 한도를 넘었어요."
           );
         }
         throw new UnsupportedMediaTypeException(
-          "이미지 파일의 형식, MIME 또는 내부 크기 정보를 안전하게 확인하지 못했습니다."
+          "이미지 파일의 형식, MIME 또는 내부 크기 정보를 안전하게 확인하지 못했어요."
         );
       }
       throw new BadGatewayException(
-        "원격 이미지 서버의 응답을 안전하게 가져오지 못했습니다."
+        "원격 이미지 서버의 응답을 안전하게 가져오지 못했어요."
       );
     } finally {
       clearTimeout(timeout);
@@ -258,7 +258,7 @@ export class StudioRemoteReferenceImageService {
       throw new HttpException(
         {
           code: "creator_remote_reference_busy",
-          message: "처리 중인 원격 참고 이미지가 있습니다. 잠시 후 다시 시도해 주세요.",
+          message: "처리 중인 원격 참고 이미지가 있어요. 잠시 후 다시 시도해 주세요.",
         },
         HttpStatus.TOO_MANY_REQUESTS
       );

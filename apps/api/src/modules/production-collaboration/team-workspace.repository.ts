@@ -26,7 +26,7 @@ function digest(value: unknown): string {
 }
 function quota(resource: string, current: number, limit: number): never {
   throw new HttpException({ code: "usage_limit_reached", resource, current, limit,
-    message: "이용 한도에 도달했습니다. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
+    message: "이용 한도에 도달했어요. 사용 중인 항목을 정리한 뒤 다시 시도해주세요." }, 429);
 }
 const projectAccess = `EXISTS (SELECT 1 FROM creator_work cw WHERE cw.id=p."workId" AND (
   cw."userId"=$1 OR EXISTS (SELECT 1 FROM creator_work_collaborator c WHERE c."workId"=cw.id
@@ -49,13 +49,13 @@ export class TeamWorkspaceRepository {
   }
   private async activeUser(client: PoolClient, actor: string): Promise<ActiveUser> {
     const result = await client.query<ActiveUser>(`SELECT id,email,"emailVerified" FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor]);
-    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요합니다.");
+    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요해요.");
     return result.rows[0];
   }
   private async access(client: PoolClient, actor: string, workspaceId: string, lock = false): Promise<WorkspaceRow> {
     const result = await client.query<WorkspaceRow>(`SELECT w.*,m.role FROM production_team_workspace w
       JOIN production_team_member m ON m.workspace_id=w.id AND m.user_id=$1 WHERE w.id=$2 ${lock ? "FOR UPDATE OF w FOR SHARE OF m" : "FOR SHARE OF w, m"}`, [actor, workspaceId]);
-    if (!result.rows[0]) throw new NotFoundException("접근 가능한 워크스페이스가 없습니다.");
+    if (!result.rows[0]) throw new NotFoundException("접근 가능한 워크스페이스가 없어요.");
     return result.rows[0];
   }
   private async summary(client: PoolClient, actor: string, row: WorkspaceRow): Promise<TeamWorkspaceSummary> {
@@ -101,7 +101,7 @@ export class TeamWorkspaceRepository {
     return this.transaction(async (client) => {
       await this.activeUser(client, actor);
       const row = await this.access(client, actor, workspaceId);
-      if (!isWorkspaceManager(row.role)) throw new ForbiddenException("운영 사용량은 관리자만 확인할 수 있습니다.");
+      if (!isWorkspaceManager(row.role)) throw new ForbiddenException("운영 사용량은 관리자만 확인할 수 있어요.");
       const counts = (await client.query<{ owned: number; projects: number; members: number; pending: number }>(`SELECT
         (SELECT count(*)::int FROM production_team_workspace WHERE owner_user_id=$1) owned,
         (SELECT count(*)::int FROM production_team_project WHERE workspace_id=$2) projects,
@@ -125,7 +125,7 @@ export class TeamWorkspaceRepository {
     return this.transaction(async (client) => {
       await this.activeUser(client, actor);
       const row = await this.access(client, actor, workspaceId);
-      if (!isWorkspaceManager(row.role)) throw new ForbiddenException("감사 로그는 관리자만 확인할 수 있습니다.");
+      if (!isWorkspaceManager(row.role)) throw new ForbiddenException("감사 로그는 관리자만 확인할 수 있어요.");
       const { sql, params } = auditWhereClause(query);
       const rows = await client.query<TeamWorkspaceAuditRow>(`SELECT a.id::int id,a.actor_user_id,
         coalesce(u.name,'구성원') "actorDisplayName",a.action,a.target_id,
@@ -147,7 +147,7 @@ export class TeamWorkspaceRepository {
       "SELECT request_digest,response,workspace_id FROM production_team_receipt WHERE actor_user_id=$1 AND mutation_id=$2", [actor, mutationId])).rows[0];
     if (!receipt) return null;
     await this.access(client, actor, receipt.workspace_id);
-    if (receipt.request_digest !== digest(input)) throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 다릅니다." });
+    if (receipt.request_digest !== digest(input)) throw new ConflictException({ code: "idempotency_key_reuse", message: "같은 요청 ID의 내용이 달라요." });
     return receipt.response;
   }
   private async record(client: PoolClient, actor: string, mutationId: string, input: unknown,
@@ -183,11 +183,11 @@ export class TeamWorkspaceRepository {
       // 관리자 게이트를 통과시켜 두고, 실제 강제는 transfer-work-owner 케이스가
       // creator_work 행을 잠근 뒤 현재 소유자와 대조해 수행한다.
       const transferringWork = input.type === "transfer-work-owner";
-      if (!isWorkspaceManager(row.role) && !leaving && !transferringWork) throw new ForbiddenException("관리 권한이 필요합니다.");
+      if (!isWorkspaceManager(row.role) && !leaving && !transferringWork) throw new ForbiddenException("관리 권한이 필요해요.");
       const request = { workspaceId, ...input };
       const replay = await this.receipt(client, actor, input.mutationId, request);
       if (replay) return replay;
-      if (row.revision !== input.expectedRevision) throw new ConflictException({ code: "workspace_revision_conflict", message: "다른 변경이 있습니다. 새로고침 후 다시 확인해주세요.", currentRevision: row.revision });
+      if (row.revision !== input.expectedRevision) throw new ConflictException({ code: "workspace_revision_conflict", message: "다른 변경이 있어요. 새로고침 후 다시 확인해주세요.", currentRevision: row.revision });
       const policy = ["invite", "attach-project", "transfer-owner"].includes(input.type)
         ? await workspaceAdmissionPolicy(client) : null;
       let extra: Partial<WorkspaceMutationResult> = {};
@@ -197,10 +197,10 @@ export class TeamWorkspaceRepository {
           await client.query("UPDATE production_team_workspace SET name=$2 WHERE id=$1", [workspaceId, input.name]);
           break;
         case "invite": {
-          if (row.role !== "owner" && input.role === "admin") throw new ForbiddenException("관리자 초대는 소유자만 할 수 있습니다.");
+          if (row.role !== "owner" && input.role === "admin") throw new ForbiddenException("관리자 초대는 소유자만 할 수 있어요.");
           const exists = await client.query(`SELECT 1 FROM production_team_member m JOIN "user" u ON u.id=m.user_id
             WHERE m.workspace_id=$1 AND lower(u.email)=$2`, [workspaceId, input.email]);
-          if (exists.rowCount) throw new ConflictException("이미 참여한 구성원입니다.");
+          if (exists.rowCount) throw new ConflictException("이미 참여한 구성원이에요.");
           await client.query(`UPDATE production_team_invite SET revoked_at=now() WHERE workspace_id=$1
             AND revoked_at IS NULL AND accepted_at IS NULL AND (expires_at<=now() OR email=$2)`, [workspaceId, input.email]);
           const count = await this.capacity(client, workspaceId);
@@ -221,17 +221,17 @@ export class TeamWorkspaceRepository {
         case "change-member-role":
         case "remove-member": {
           const member = (await client.query<{ role: TeamWorkspaceRole }>("SELECT role FROM production_team_member WHERE workspace_id=$1 AND user_id=$2", [workspaceId, input.userId])).rows[0];
-          if (!member) throw new NotFoundException("구성원을 찾을 수 없습니다.");
+          if (!member) throw new NotFoundException("구성원을 찾을 수 없어요.");
           if (member.role === "owner") throw new ConflictException("소유권을 먼저 이전해주세요.");
-          if (!leaving && row.role !== "owner" && (member.role === "admin" || (input.type === "change-member-role" && input.role === "admin"))) throw new ForbiddenException("관리자 권한 변경은 소유자만 할 수 있습니다.");
+          if (!leaving && row.role !== "owner" && (member.role === "admin" || (input.type === "change-member-role" && input.role === "admin"))) throw new ForbiddenException("관리자 권한 변경은 소유자만 할 수 있어요.");
           if (input.type === "remove-member") await client.query("DELETE FROM production_team_member WHERE workspace_id=$1 AND user_id=$2", [workspaceId, input.userId]);
           else await client.query("UPDATE production_team_member SET role=$3 WHERE workspace_id=$1 AND user_id=$2", [workspaceId, input.userId, input.role]);
           target = input.userId;
           break;
         }
         case "transfer-owner": {
-          if (row.role !== "owner") throw new ForbiddenException("소유자만 이전할 수 있습니다.");
-          if (actor === input.userId) throw new ConflictException("현재 소유자입니다.");
+          if (row.role !== "owner") throw new ForbiddenException("소유자만 이전할 수 있어요.");
+          if (actor === input.userId) throw new ConflictException("현재 소유자예요.");
           await this.activeUser(client, input.userId);
           await this.access(client, input.userId, workspaceId);
           const count = (await client.query<{ count: number }>("SELECT count(*)::int count FROM production_team_workspace WHERE owner_user_id=$1", [input.userId])).rows[0].count;
@@ -246,15 +246,15 @@ export class TeamWorkspaceRepository {
           // 작품 소유권은 creator_work."userId" 한 곳에만 산다(0003 마이그레이션 원칙).
           // 팀 소유권 이전과 달리 이 커맨드는 그 값을 실제로 옮긴다: 현재 작품 소유자
           // 본인만 실행할 수 있고, 받는 사람은 이 팀의 현재 구성원이어야 한다.
-          if (actor === input.userId) throw new ConflictException("현재 소유자입니다.");
+          if (actor === input.userId) throw new ConflictException("현재 소유자예요.");
           await this.activeUser(client, input.userId);
           const recipient = await client.query("SELECT 1 FROM production_team_member WHERE workspace_id=$1 AND user_id=$2", [workspaceId, input.userId]);
-          if (!recipient.rowCount) throw new NotFoundException("받는 사람이 이 팀의 구성원이 아닙니다.");
+          if (!recipient.rowCount) throw new NotFoundException("받는 사람이 이 팀의 구성원이 아니에요.");
           const work = (await client.query<{ id: string; owner: string }>(`SELECT w.id,w."userId" owner FROM creator_work w
             JOIN production_project p ON p."workId"=w.id JOIN production_team_project l ON l.project_id=p.id
             WHERE p.id=$1 AND l.workspace_id=$2 FOR UPDATE OF w`, [input.projectId, workspaceId])).rows[0];
-          if (!work) throw new NotFoundException("이 팀에 연결된 작품이 아닙니다.");
-          if (work.owner !== actor) throw new ForbiddenException("작품 소유자만 소유권을 이전할 수 있습니다.");
+          if (!work) throw new NotFoundException("이 팀에 연결된 작품이 아니에요.");
+          if (work.owner !== actor) throw new ForbiddenException("작품 소유자만 소유권을 이전할 수 있어요.");
           await client.query(`UPDATE creator_work SET "userId"=$2 WHERE id=$1`, [work.id, input.userId]);
           // 소유자는 협업자 행으로 중복 표현하지 않는다: 받는 사람의 기존 협업자 행은 지우고,
           // 이전한 소유자는 관리자 협업자로 남겨 인계 기간의 접근을 유지한다(팀 소유권 이전과 같은 원칙).
@@ -272,9 +272,9 @@ export class TeamWorkspaceRepository {
           // Linking an organization never grants manuscript access or changes work ownership.
           const project = await client.query(`SELECT p.id FROM production_project p JOIN creator_work w ON w.id=p."workId"
             WHERE p.id=$1 AND w."userId"=$2 FOR SHARE OF w`, [input.projectId, actor]);
-          if (!project.rowCount) throw new NotFoundException("직접 소유한 작품만 연결할 수 있습니다.");
+          if (!project.rowCount) throw new NotFoundException("직접 소유한 작품만 연결할 수 있어요.");
           const linked = (await client.query<{ workspace_id: string }>("SELECT workspace_id FROM production_team_project WHERE project_id=$1", [input.projectId])).rows[0];
-          if (linked && linked.workspace_id !== workspaceId) throw new ConflictException("다른 워크스페이스에 연결된 작품입니다.");
+          if (linked && linked.workspace_id !== workspaceId) throw new ConflictException("다른 워크스페이스에 연결된 작품이에요.");
           if (!linked) {
             const count = (await client.query<{ count: number }>("SELECT count(*)::int count FROM production_team_project WHERE workspace_id=$1", [workspaceId])).rows[0].count;
             if (count >= (policy?.limits.projectsPerWorkspace ?? FREE_USAGE_POLICY.projectsPerWorkspace)) quota("projects", count, (policy?.limits.projectsPerWorkspace ?? FREE_USAGE_POLICY.projectsPerWorkspace));
@@ -309,7 +309,7 @@ export class TeamWorkspaceRepository {
   async previewInvite(actor: string, input: { token: string }): Promise<TeamWorkspaceInvitePreview> {
     return this.transaction(async (client) => {
       const user = await this.activeUser(client, actor);
-      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요합니다.");
+      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요해요.");
       const invitation = (await client.query<{
         workspace_id: string; email: string; role: InvitableWorkspaceRole; accepted_at: Date | null;
         expiresAt: string; workspaceName: string; inviterName: string; alreadyMember: boolean;
@@ -323,7 +323,7 @@ export class TeamWorkspaceRepository {
           LEFT JOIN "user" u ON u.id=i.created_by
           WHERE i.token_hash=$1 AND i.revoked_at IS NULL AND i.expires_at>now()`, [hash(input.token), actor])).rows[0];
       if (!invitation || invitation.email !== user.email.trim().toLowerCase()) {
-        throw new NotFoundException("사용 가능한 초대가 없습니다. 초대받은 이메일로 로그인해주세요.");
+        throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
       }
       return {
         workspaceId: invitation.workspace_id,
@@ -339,18 +339,18 @@ export class TeamWorkspaceRepository {
   async accept(actor: string, input: { token: string; mutationId: string }): Promise<WorkspaceMutationResult> {
     return this.transaction(async (client) => {
       const user = await this.activeUser(client, actor);
-      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요합니다.");
+      if (!user.email || !user.emailVerified) throw new ForbiddenException("초대받은 이메일의 인증이 필요해요.");
       const request = { type: "accept-invite", ...input };
       const replay = await this.receipt(client, actor, input.mutationId, request);
       if (replay) return replay;
       const invitation = (await client.query<{ id: string; workspace_id: string; email: string; role: TeamWorkspaceRole; accepted_at: Date | null }>(
         `SELECT id,workspace_id,email,role,accepted_at FROM production_team_invite WHERE token_hash=$1
          AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`, [hash(input.token)])).rows[0];
-      if (!invitation || invitation.email !== user.email.trim().toLowerCase()) throw new NotFoundException("사용 가능한 초대가 없습니다. 초대받은 이메일로 로그인해주세요.");
+      if (!invitation || invitation.email !== user.email.trim().toLowerCase()) throw new NotFoundException("사용 가능한 초대가 없어요. 초대받은 이메일로 로그인해주세요.");
       const row = (await client.query<{ revision: number }>("SELECT revision FROM production_team_workspace WHERE id=$1 FOR UPDATE", [invitation.workspace_id])).rows[0];
-      if (!row) throw new NotFoundException("사용 가능한 초대가 없습니다.");
+      if (!row) throw new NotFoundException("사용 가능한 초대가 없어요.");
       const member = await client.query("SELECT 1 FROM production_team_member WHERE workspace_id=$1 AND user_id=$2", [invitation.workspace_id, actor]);
-      if (invitation.accepted_at && !member.rowCount) throw new NotFoundException("이미 사용된 초대입니다.");
+      if (invitation.accepted_at && !member.rowCount) throw new NotFoundException("이미 사용된 초대예요.");
       if (!member.rowCount) {
         const policy = await workspaceAdmissionPolicy(client);
         const count = await this.capacity(client, invitation.workspace_id);

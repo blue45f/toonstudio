@@ -358,7 +358,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
       setDialogue(next);
       setStatusNotice("");
     } catch {
-      setStatusNotice(pick("입력 한도를 넘었습니다. 4096자·대사 두 구간 이내로 입력해 주세요. 기존 원문은 유지했습니다.", "Input exceeds the limit. Use up to 4096 characters and two dialogue segments. The previous text was preserved."));
+      setStatusNotice(pick("입력 한도를 넘었어요. 4096자·대사 두 구간 이내로 입력해 주세요. 기존 원문은 유지했어요.", "Input exceeds the limit. Use up to 4096 characters and two dialogue segments. The previous text was preserved."));
     }
   };
 
@@ -370,21 +370,21 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
     setScenarioId(nextId);
     setDialogue(nextDialogue);
     setSession(createOrchestratorSession(nextOrch.unifiedBundles[0].slotIndices, nextOrch.unifiedBundles));
-    setStatusNotice(pick(`'${preset.labelKo}' 시나리오를 불러와 4대 어시스턴트 통합 3안을 계산했습니다.`, `Loaded '${preset.labelEn}' and generated 3 unified sets.`));
+    setStatusNotice(pick(`'${preset.labelKo}' 시나리오를 불러와 4대 어시스턴트 통합 3안을 계산했어요.`, `Loaded '${preset.labelEn}' and generated 3 unified sets.`));
   };
 
   const handleSelectBundle = (bundleIdx: SlotCandidateIndex): void => {
     if (isPending()) return;
     const target = orchestration.unifiedBundles[bundleIdx];
     setSession(selectUnifiedBundle(session, target));
-    setStatusNotice(pick(`${target.titleKo} 미리보기로 전환했습니다. 원하는 항목만 바꿔 조합할 수 있습니다.`, `Previewing ${target.titleEn}. Adjust any slot to mix and match.`));
+    setStatusNotice(pick(`${target.titleKo} 미리보기로 전환했어요. 원하는 항목만 바꿔 조합할 수 있어요.`, `Previewing ${target.titleEn}. Adjust any slot to mix and match.`));
   };
 
   const handleMixSlot = (slot: AdvisorSlotKey, index: SlotCandidateIndex): void => {
     if (isPending()) return;
     setSession(selectSlotCandidate(session, slot, index, orchestration.unifiedBundles));
     const meta = ADVISOR_SLOT_META[slot];
-    setStatusNotice(pick(`${meta.shortKo} 슬롯을 ${index + 1}안으로 미리보기 교체했습니다.`, `Switched ${meta.shortEn} slot preview to #${index + 1}.`));
+    setStatusNotice(pick(`${meta.shortKo} 슬롯을 ${index + 1}안으로 미리보기 교체했어요.`, `Switched ${meta.shortEn} slot preview to #${index + 1}.`));
   };
 
   const handleApplyAll = (): void => {
@@ -393,7 +393,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
     const nextView = resolveActiveOrchestratorView(orchestration, next);
     setSession(next);
     applyNotification.notify({ view: nextView, session: next });
-    setStatusNotice(pick(`메모리 예제에 4대 연출을 반영했습니다 (${nextView.recipeLabelKo}). 외부 알림 상태는 별도로 확인해 주세요.`, `Updated all 4 in-memory example slots (${nextView.recipeLabelEn}). Check the separate receiver status.`));
+    setStatusNotice(pick(`메모리 예제에 4대 연출을 반영했어요 (${nextView.recipeLabelKo}). 외부 알림 상태는 별도로 확인해 주세요.`, `Updated all 4 in-memory example slots (${nextView.recipeLabelEn}). Check the separate receiver status.`));
   };
 
   const handleApplySlot = (slot: AdvisorSlotKey): void => {
@@ -403,7 +403,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
     setSession(next);
     applyNotification.notify({ view: nextView, session: next });
     const meta = ADVISOR_SLOT_META[slot];
-    setStatusNotice(pick(`${meta.shortKo} ${next.draftSelection[slot] + 1}안을 메모리 예제에 반영했습니다 (${next.appliedSlotCount}/4).`, `Updated in-memory ${meta.shortEn} #${next.draftSelection[slot] + 1} (${next.appliedSlotCount}/4).`));
+    setStatusNotice(pick(`${meta.shortKo} ${next.draftSelection[slot] + 1}안을 메모리 예제에 반영했어요 (${next.appliedSlotCount}/4).`, `Updated in-memory ${meta.shortEn} #${next.draftSelection[slot] + 1} (${next.appliedSlotCount}/4).`));
   };
 
   const handleRevertSlot = (slot: AdvisorSlotKey): void => {
@@ -411,13 +411,13 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
     const next = revertOrchestratorSlot(session, slot);
     setSession(next);
     const meta = ADVISOR_SLOT_META[slot];
-    setStatusNotice(pick(`${meta.shortKo} 메모리 예제 기록만 되돌렸습니다 (남은 적용 ${next.appliedSlotCount}/4).`, `Reverted in-memory ${meta.shortEn} slot (${next.appliedSlotCount}/4 remaining).`));
+    setStatusNotice(pick(`${meta.shortKo} 메모리 예제 기록만 되돌렸어요 (남은 적용 ${next.appliedSlotCount}/4).`, `Reverted in-memory ${meta.shortEn} slot (${next.appliedSlotCount}/4 remaining).`));
   };
 
   const handleRevertAll = (): void => {
     if (isPending()) return;
     setSession(revertAllOrchestratorSlots(session));
-    setStatusNotice(pick("메모리 예제의 적용 기록을 모두 되돌렸습니다. 실제 장면 원복은 수행하지 않습니다.", "Cleared all in-memory example application records. No actual scene rollback was performed."));
+    setStatusNotice(pick("메모리 예제의 적용 기록을 모두 되돌렸어요. 실제 장면은 되돌리지 않아요.", "Cleared all in-memory example application records. No actual scene rollback was performed."));
   };
 
   const handleCopyExport = (kind: "json" | "markdown"): void => {
@@ -426,7 +426,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
     setExportTab(kind);
     if (kind === "json") exportNotification.notify({ text: payload, session });
     copyOperation.notify(payload);
-    setStatusNotice(kind === "json" ? pick("통합 컷 연출 JSON 패키지를 열었습니다.", "Opened unified scene JSON package.") : pick("한글 연출 큐시트 Markdown을 열었습니다.", "Opened director cue sheet Markdown."));
+    setStatusNotice(kind === "json" ? pick("통합 컷 연출 JSON 패키지를 열었어요.", "Opened unified scene JSON package.") : pick("한글 연출 큐시트 Markdown을 열었어요.", "Opened director cue sheet Markdown."));
   };
 
   function getSessionStatusText(): string {
@@ -473,7 +473,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
             </span>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("대사 한 줄과 상황만 고르면 표정(47B)·조명(48A)·카메라(48B)·말풍선(48C) 4대 연출을 통합 3안으로 즉시 조합하고 항목별로 믹스&매치합니다.", "Enter one line of dialogue to chain Expression (47B), Lighting (48A), Camera (48B), and Balloon/SFX (48C) into 3 curated sets with independent mix-and-match.")}
+            {pick("대사 한 줄과 상황만 고르면 표정(47B), 조명(48A), 카메라(48B), 말풍선(48C) 연출을 묶어 3가지 안을 바로 만들고, 항목별로 섞어 고를 수 있어요.", "Enter one line of dialogue to chain Expression (47B), Lighting (48A), Camera (48B), and Balloon/SFX (48C) into 3 curated sets with independent mix-and-match.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -493,7 +493,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
         </div>
       </header>
 
-      <p data-testid="orchestrator-example-notice" className="mt-3 text-xs text-fg-2">{pick("메모리 예제: 네 엔진의 계산 결과를 조합합니다. 적용·되돌리기는 이 화면의 기록만 바꾸며 실제 장면·권한·파일·서버 저장은 확인하지 않습니다. 외부 콜백은 선택적 결과 알림입니다.", "In-memory example combining four calculation engines. Apply and revert affect this panel only; actual scene changes, permissions, file and server storage are not verified. Optional callbacks notify a result.")}</p>
+      <p data-testid="orchestrator-example-notice" className="mt-3 text-xs text-fg-2">{pick("메모리 예제: 네 엔진의 계산 결과를 조합해요. 적용과 되돌리기는 이 화면의 기록만 바꾸고, 실제 장면, 권한, 파일, 서버 저장은 확인하지 않아요. 외부 콜백은 선택적 결과 알림이에요.", "In-memory example combining four calculation engines. Apply and revert affect this panel only; actual scene changes, permissions, file and server storage are not verified. Optional callbacks notify a result.")}</p>
       <fieldset disabled={pending} className="min-w-0 border-0 p-0">
       <legend className="sr-only">{pick("연출 계산 예제 조작", "Director calculation example controls")}</legend>
       <div className="mt-4 space-y-3">

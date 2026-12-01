@@ -76,7 +76,7 @@ const DEFAULT_SCRIPT: BilingualLabel = {
 };
 
 const IDLE_STATUS: BilingualLabel = {
-  ko: "4대 작화 자동화 엔진이 준비됐습니다. 대사·장면·밑색·대본을 입력하면 실시간으로 벡터 결과를 만듭니다.",
+  ko: "작화 자동화 엔진 4개가 준비됐어요. 대사, 장면, 밑색, 대본을 입력하면 바로 벡터 결과를 만들어요.",
   en: "All 4 drawing autopilot engines are ready. Edit any input to generate live vector layouts.",
 };
 
@@ -207,11 +207,11 @@ export function CreatorReliefAutopilotPanel({
     setStatusLabel(
       copied
         ? {
-            ko: `${TAB_LABELS[activeTab].ko} JSON 데이터를 클립보드에 복사했습니다.`,
+            ko: `${TAB_LABELS[activeTab].ko} JSON 데이터를 클립보드에 복사했어요.`,
             en: `Copied ${TAB_LABELS[activeTab].en} JSON data to clipboard.`,
           }
         : {
-            ko: `${TAB_LABELS[activeTab].ko} JSON 내보내기 페이로드를 준비했습니다.`,
+            ko: `${TAB_LABELS[activeTab].ko} JSON 내보내기 페이로드를 준비했어요.`,
             en: `Prepared ${TAB_LABELS[activeTab].en} JSON export payload.`,
           },
     );
@@ -223,11 +223,11 @@ export function CreatorReliefAutopilotPanel({
     setStatusLabel(
       copied
         ? {
-            ko: `${TAB_LABELS[activeTab].ko} SVG 벡터를 클립보드에 복사했습니다.`,
+            ko: `${TAB_LABELS[activeTab].ko} SVG 벡터를 클립보드에 복사했어요.`,
             en: `Copied ${TAB_LABELS[activeTab].en} SVG vector to clipboard.`,
           }
         : {
-            ko: `${TAB_LABELS[activeTab].ko} SVG 벡터 내보내기를 준비했습니다.`,
+            ko: `${TAB_LABELS[activeTab].ko} SVG 벡터 내보내기를 준비했어요.`,
             en: `Prepared ${TAB_LABELS[activeTab].en} SVG vector export.`,
           },
     );
@@ -239,11 +239,11 @@ export function CreatorReliefAutopilotPanel({
     setStatusLabel(
       saved
         ? {
-            ko: `${currentExportBundle.filename} 파일을 저장했습니다.`,
+            ko: `${currentExportBundle.filename} 파일을 저장했어요.`,
             en: `Saved ${currentExportBundle.filename}.`,
           }
         : {
-            ko: `${currentExportBundle.filename} SVG 직렬화를 완료했습니다.`,
+            ko: `${currentExportBundle.filename} SVG 직렬화를 완료했어요.`,
             en: `Serialized ${currentExportBundle.filename} SVG.`,
           },
     );
@@ -256,11 +256,11 @@ export function CreatorReliefAutopilotPanel({
     setStatusLabel(
       copied
         ? {
-            ko: `${stop.label.ko} (${hex}) 색상을 복사했습니다.`,
+            ko: `${stop.label.ko} (${hex}) 색상을 복사했어요.`,
             en: `Copied ${stop.label.en} (${hex}).`,
           }
         : {
-            ko: `${stop.label.ko} (${hex}) 색상 값을 선택했습니다.`,
+            ko: `${stop.label.ko} (${hex}) 색상 값을 선택했어요.`,
             en: `Selected ${stop.label.en} (${hex}).`,
           },
     );
@@ -304,7 +304,7 @@ export function CreatorReliefAutopilotPanel({
             </h2>
             <p className="cra-subtitle">
               {locale === "ko"
-                ? "빈 캔버스 막힘·배경 군중·5-톤 음영·말풍선 분절을 1클릭으로 바로 정리합니다."
+                ? "빈 캔버스 앞에서 막힐 때, 배경 군중, 5단계 음영, 말풍선 나누기를 한 번에 정리해요."
                 : "Relieve blank-canvas block, crowd extras, 5-tone shading, and script-to-balloon layout in one click."}
             </p>
           </div>

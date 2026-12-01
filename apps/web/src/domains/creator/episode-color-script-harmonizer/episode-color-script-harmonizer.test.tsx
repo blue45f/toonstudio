@@ -181,7 +181,7 @@ describe("episode-color-script-harmonizer: AI-Free 60컷 로컬 OKLCH 컬러 스
       screen.getByLabelText("에피소드 OKLCH 컬러 스크립트 리본 캔버스"),
     ).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "원클릭 스플라인 조화" }));
+    fireEvent.click(screen.getByRole("button", { name: "스플라인으로 색 맞추기" }));
     expect(screen.getByRole("status").textContent).toContain("부드럽게 조화");
     expect(screen.getByText(/전 컷의 명도·채도·색상각 전이가 단조 스플라인 기준 안에서/)).toBeTruthy();
 

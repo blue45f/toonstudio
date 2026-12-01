@@ -164,10 +164,10 @@ describe("오디오 큐 알림과 실제 클립보드 응답", () => {
     clipboard();
     render(<StudioWebtoonAudioCuePanel />);
     fireEvent.click(screen.getByTestId("audio-cue-copy-vtt-btn"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사하지 못했어요"));
     const write = vi.fn().mockResolvedValue(undefined); clipboard(write);
     fireEvent.click(screen.getByTestId("audio-cue-clipboard-retry"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했습니다"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했어요"));
     expect(write).toHaveBeenCalledTimes(1);
   });
   it("복사 ACK 대기 중에는 중복 복사·성공 표시를 하지 않는다", async () => {
@@ -177,16 +177,16 @@ describe("오디오 큐 알림과 실제 클립보드 응답", () => {
     fireEvent.click(screen.getByTestId("audio-cue-copy-json-btn"));
     fireEvent.click(screen.getByTestId("audio-cue-copy-json-btn"));
     expect(write).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("대기");
+    expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("기다리고");
     await act(async () => { acknowledge?.(); });
-    expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했습니다");
+    expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했어요");
   });
   it("알림 실패는 최신 수신자에게 같은 결과만 재시도하며 재복사하지 않는다", async () => {
     const write = vi.fn().mockResolvedValue(undefined); clipboard(write);
     const first = vi.fn((_value: string) => { throw new Error("recipient rejected"); }); const latest = vi.fn();
     const view = render(<StudioWebtoonAudioCuePanel onCopyJson={first} />);
     fireEvent.click(screen.getByTestId("audio-cue-copy-json-btn"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("알리지 못했어요"));
     const payload = first.mock.calls[0]?.[0];
     view.rerender(<StudioWebtoonAudioCuePanel onCopyJson={latest} />);
     fireEvent.click(screen.getByTestId("audio-cue-json-retry"));
@@ -198,10 +198,10 @@ describe("오디오 큐 알림과 실제 클립보드 응답", () => {
     const callback = vi.fn();
     render(<StudioWebtoonAudioCuePanel onCopyJson={callback} />);
     fireEvent.click(screen.getByTestId("audio-cue-copy-json-btn"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사하지 못했어요"));
     const original = write.mock.calls[0]?.[0];
     fireEvent.click(screen.getByTestId("audio-cue-clipboard-retry"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했습니다"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-clipboard-status").textContent).toContain("복사했어요"));
     expect(write).toHaveBeenLastCalledWith(original);
     expect(callback).toHaveBeenCalledTimes(1);
   });
@@ -209,7 +209,7 @@ describe("오디오 큐 알림과 실제 클립보드 응답", () => {
     const first = vi.fn(async (_value: ReturnType<typeof sheet>) => { throw new Error("receiver denied"); });
     const latest = vi.fn();
     const view = render(<StudioWebtoonAudioCuePanel onCueSheetChange={first} />);
-    await waitFor(() => expect(screen.getByTestId("audio-cue-cue-status").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-cue-status").textContent).toContain("알리지 못했어요"));
     const original = first.mock.calls[0]?.[0];
     view.rerender(<StudioWebtoonAudioCuePanel onCueSheetChange={latest} />);
     expect(latest).not.toHaveBeenCalled();
@@ -221,10 +221,10 @@ describe("오디오 큐 알림과 실제 클립보드 응답", () => {
     const first = vi.fn(async () => { throw new Error("receiver denied"); });
     const view = render(<StudioWebtoonAudioCuePanel onCopyJson={first} />);
     fireEvent.click(screen.getByTestId("audio-cue-copy-json-btn"));
-    await waitFor(() => expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("알리지 못했어요"));
     view.rerender(<StudioWebtoonAudioCuePanel />);
     fireEvent.click(screen.getByTestId("audio-cue-json-retry"));
-    expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("수신자 미연결");
+    expect(screen.getByTestId("audio-cue-json-status").textContent).toContain("연결된 수신자가 없어요");
     expect(write).toHaveBeenCalledTimes(1);
   });
 

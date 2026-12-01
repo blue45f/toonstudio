@@ -24,7 +24,7 @@ export async function decodeStudioLtSourceFile(
   if (typeof createImageBitmap !== "function" || typeof document === "undefined") {
     throw new StudioLtConvertError(
       "invalid-input",
-      "이 환경에서는 이미지 파일을 읽을 수 없습니다.",
+      "이 환경에서는 이미지 파일을 읽을 수 없어요.",
     );
   }
   let bitmap: ImageBitmap;
@@ -33,7 +33,7 @@ export async function decodeStudioLtSourceFile(
   } catch (error) {
     throw new StudioLtConvertError(
       "invalid-input",
-      "이미지 파일을 읽지 못했습니다.",
+      "이미지 파일을 읽지 못했어요.",
       { cause: error },
     );
   }
@@ -42,7 +42,7 @@ export async function decodeStudioLtSourceFile(
     if (!Number.isFinite(longest) || longest < 1) {
       throw new StudioLtConvertError(
         "invalid-input",
-        "이미지 크기를 확인할 수 없습니다.",
+        "이미지 크기를 확인할 수 없어요.",
       );
     }
     const scale = longest > STUDIO_LT_CONVERT_SOURCE_MAX_EDGE
@@ -53,7 +53,7 @@ export async function decodeStudioLtSourceFile(
     if (width * height > STUDIO_LT_CONVERT_MAX_PIXELS) {
       throw new StudioLtConvertError(
         "budget-exceeded",
-        "이미지가 LT 변환 예산을 초과합니다.",
+        "이미지가 LT 변환 예산을 초과해요.",
       );
     }
     const canvas = document.createElement("canvas");
@@ -63,7 +63,7 @@ export async function decodeStudioLtSourceFile(
     if (!context) {
       throw new StudioLtConvertError(
         "invalid-input",
-        "이미지를 그릴 캔버스를 만들지 못했습니다.",
+        "이미지를 그릴 캔버스를 만들지 못했어요.",
       );
     }
     context.drawImage(bitmap, 0, 0, width, height);

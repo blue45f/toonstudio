@@ -323,7 +323,7 @@ export function studioGeometryExtrude(
   const vertexCount = studioGeometryVertexCount(mesh);
   const triangleCount = studioGeometryTriangleCount(mesh);
   if (vertexCount === 0 || triangleCount === 0) {
-    return studioGeometryFail("empty-geometry", "압출할 면이 없습니다.");
+    return studioGeometryFail("empty-geometry", "압출할 면이 없어요.");
   }
   const distance = Number.isFinite(params.distance) ? params.distance : 0;
   const capOriginal = params.capOriginal ?? true;
@@ -403,19 +403,19 @@ export function studioGeometryDistributePointsOnFaces(
   budgets: StudioGeometryBudgets = STUDIO_GEOMETRY_DEFAULT_BUDGETS
 ): StudioGeometryResult<StudioGeometryPoints> {
   const triangleCount = studioGeometryTriangleCount(mesh);
-  if (triangleCount === 0) return studioGeometryFail("empty-geometry", "면이 없어 포인트를 못 뿌립니다.");
+  if (triangleCount === 0) return studioGeometryFail("empty-geometry", "면이 없어 포인트를 뿌릴 수 없어요.");
   const cumulative = new Float64Array(triangleCount);
   let total = 0;
   for (let t = 0; t < triangleCount; t++) {
     total += studioGeometryTriangleArea(mesh, t);
     cumulative[t] = total;
   }
-  if (!(total > 0)) return studioGeometryFail("degenerate-input", "표면적이 0 이라 샘플할 수 없습니다.");
+  if (!(total > 0)) return studioGeometryFail("degenerate-input", "표면적이 0 이라 샘플할 수 없어요.");
   const requested = Number.isFinite(params.count ?? NaN)
     ? Math.trunc(params.count as number)
     : Math.round(total * (Number.isFinite(params.density ?? NaN) ? (params.density as number) : 0));
   const count = studioGeometryClamp(requested, 0, budgets.maxVertices);
-  if (count <= 0) return studioGeometryFail("invalid-parameter", "포인트 수가 0 이하입니다.");
+  if (count <= 0) return studioGeometryFail("invalid-parameter", "포인트 수가 0 이하예요.");
   const random = createStudioGeometryRandom(params.seed);
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
@@ -476,10 +476,10 @@ export function studioGeometryInstanceOnPoints(
   const instanceVertices = studioGeometryVertexCount(instance);
   const instanceTriangles = studioGeometryTriangleCount(instance);
   if (instanceVertices === 0 || instanceTriangles === 0) {
-    return studioGeometryFail("empty-geometry", "인스턴스 메시가 비어 있습니다.");
+    return studioGeometryFail("empty-geometry", "인스턴스 메시가 비어 있어요.");
   }
   const available = studioGeometryPointCount(points);
-  if (available === 0) return studioGeometryFail("empty-geometry", "배치할 포인트가 없습니다.");
+  if (available === 0) return studioGeometryFail("empty-geometry", "배치할 포인트가 없어요.");
   const instanceCount = Math.min(available, budgets.maxInstances);
   const outVertices = instanceCount * instanceVertices;
   const outTriangles = instanceCount * instanceTriangles;
@@ -616,16 +616,16 @@ export function studioGeometryAttributeMath(
   }
   const needsB = op !== "length";
   if (needsB && operandLength(b) < elements) {
-    return studioGeometryFail("attribute-length-mismatch", `b 의 원소 수가 a(${elements})보다 적습니다.`);
+    return studioGeometryFail("attribute-length-mismatch", `b 의 원소 수가 a(${elements})보다 적어요.`);
   }
   if ((op === "clamp" || op === "mix") && operandLength(c) < elements) {
-    return studioGeometryFail("attribute-length-mismatch", `c 의 원소 수가 a(${elements})보다 적습니다.`);
+    return studioGeometryFail("attribute-length-mismatch", `c 의 원소 수가 a(${elements})보다 적어요.`);
   }
   if ((op === "dot" || op === "length") && a.itemSize !== 3) {
-    return studioGeometryFail("input-type-mismatch", `${op} 은 vec3 속성만 받습니다.`);
+    return studioGeometryFail("input-type-mismatch", `${op} 은 vec3 속성만 받아요.`);
   }
   if (op === "dot" && !operandIsVec3Capable(b)) {
-    return studioGeometryFail("input-type-mismatch", "dot 의 두 번째 인자도 vec3 여야 합니다.");
+    return studioGeometryFail("input-type-mismatch", "dot 의 두 번째 인자도 vec3 여야 해요.");
   }
   const outItemSize: 1 | 3 = op === "dot" || op === "length" ? 1 : a.itemSize;
   const values = new Float32Array(elements * outItemSize);
@@ -697,7 +697,7 @@ export function studioGeometryWithPositions(
   budgets: StudioGeometryBudgets = STUDIO_GEOMETRY_DEFAULT_BUDGETS
 ): StudioGeometryResult<StudioGeometryMesh> {
   if (attribute.domain !== "point" || attribute.itemSize !== 3) {
-    return studioGeometryFail("input-type-mismatch", "위치는 point 도메인 vec3 속성이어야 합니다.");
+    return studioGeometryFail("input-type-mismatch", "위치는 point 도메인 vec3 속성이어야 해요.");
   }
   if (attribute.values.length !== mesh.positions.length) {
     return studioGeometryFail(

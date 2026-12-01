@@ -557,7 +557,7 @@ export function evaluateDependencyCutoverPlan(input?: DependencyCutoverPlanInput
     wasm64PrimaryMemoryGiB: 16,
     safariCompatibilityWarningKo: maintainSafariWasm32Fallback
       ? null
-      : "iOS Safari·WebKit은 memory64 단독 바이너리를 실행하지 못할 수 있어 운영 배포 전 wasm32 이중 폴백 활성화가 필수입니다.",
+      : "iOS Safari·WebKit은 memory64 단독 바이너리를 실행하지 못할 수 있어 운영 배포 전 wasm32 이중 폴백 활성화가 필수예요.",
     safariCompatibilityWarningEn: maintainSafariWasm32Fallback
       ? null
       : "iOS Safari / WebKit may reject standalone memory64 binaries; re-enable dual wasm32 fallback before production release.",

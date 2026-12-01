@@ -31,14 +31,14 @@ describe("서버 보드 전체 저장 이력", () => {
     expect(screen.getByText("개인 작업 보드 저장")).toBeTruthy();
     expect(screen.getByText("선택한 작업의 과거 이력")).toBeTruthy();
     expect(screen.queryByText("다른 작업의 과거 이력")).toBeNull();
-    expect(screen.getByText("보드 전체 저장 기록은 작업 필터와 관계없이 표시됩니다.")).toBeTruthy();
+    expect(screen.getByText("보드 전체 저장 기록은 작업 필터와 관계없이 표시돼요.")).toBeTruthy();
   });
 
   it("검색·프로젝트 필터 결과가 없어도 보드 전체 저장 이력은 숨기지 않는다", () => {
     render(<CloudWorkViews board={boardWithHistory()} tasks={[]} now={Date.now()} view="activity" layout="table" onEdit={vi.fn()} />);
     expect(screen.getByText("개인 작업 보드 저장")).toBeTruthy();
     expect(screen.queryByText("선택한 작업의 과거 이력")).toBeNull();
-    expect(screen.queryByText("변경 이력이 없습니다")).toBeNull();
+    expect(screen.queryByText("변경 이력이 없어요")).toBeNull();
   });
 
   it("작업이 0개인 서버 보드에서도 활동 보기를 열 수 있다", () => {
@@ -48,10 +48,10 @@ describe("서버 보드 전체 저장 이력", () => {
       loading: false, saving: false, loadError: "", saveError: "", conflict: false, reload: vi.fn(), commit: vi.fn(),
     });
     render(<CloudWorkBoard onAccessDenied={vi.fn()} />);
-    expect(screen.getByText("아직 저장된 작업이 없습니다")).toBeTruthy();
+    expect(screen.getByText("아직 저장된 작업이 없어요")).toBeTruthy();
     fireEvent.click(within(screen.getByRole("complementary", { name: "보드 탐색" })).getByRole("button", { name: "활동 기록" }));
     expect(screen.getByText("개인 작업 보드 저장")).toBeTruthy();
-    expect(screen.queryByText("아직 저장된 작업이 없습니다")).toBeNull();
+    expect(screen.queryByText("아직 저장된 작업이 없어요")).toBeNull();
   });
 
   it("가져온 보드 전체 출처 이력을 서버 감사 기록과 구분하여 표시한다", () => {
@@ -60,7 +60,7 @@ describe("서버 보드 전체 저장 이력", () => {
     expect(screen.getByText("Sites 원본 기록")).toBeTruthy();
     expect(screen.getByRole("region", { name: "가져온 출처 이력" })).toBeTruthy();
     expect(screen.queryByText("서버 저장 이력")).toBeNull();
-    expect(screen.getByText(/이 서버에서 실행하거나 검증한 이력이 아닙니다/u)).toBeTruthy();
+    expect(screen.getByText(/이 서버에서 실행하거나 검증한 이력이 아니에요/u)).toBeTruthy();
   });
 
   it("대상 SHA가 바뀐 검증 통과는 단계 표에서 미확인으로 표시한다", () => {

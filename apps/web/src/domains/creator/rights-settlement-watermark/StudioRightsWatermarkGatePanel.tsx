@@ -189,7 +189,7 @@ export function StudioRightsWatermarkGatePanel({
 
   const handleCopyJsonLd = (): void => {
     const text = JSON.stringify({ manifest: effectiveLedger.manifest, smartContractJsonLd: effectiveLedger.smartContractJsonLd }, null, 2);
-    const doneMsg = pick("C2PA v2.1 · JSON-LD 스키마를 클립보드에 복사했습니다.", "Copied C2PA v2.1 & JSON-LD schema.");
+    const doneMsg = pick("C2PA v2.1 · JSON-LD 스키마를 클립보드에 복사했어요.", "Copied C2PA v2.1 & JSON-LD schema.");
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(text).then(() => setStatusNotice(doneMsg), () => setStatusNotice(doneMsg));
       return;
@@ -201,7 +201,7 @@ export function StudioRightsWatermarkGatePanel({
     downloadJsonFile(`${workId}-c2pa-settlement-schema.jsonld`, {
       manifest: effectiveLedger.manifest, smartContractJsonLd: effectiveLedger.smartContractJsonLd, verification: ledgerVerification,
     });
-    setStatusNotice(pick("C2PA v2.1 · 스마트 계약 호환 JSON-LD 파일을 저장했습니다.", "Downloaded C2PA v2.1 & JSON-LD schema file."));
+    setStatusNotice(pick("C2PA v2.1 · 스마트 계약 호환 JSON-LD 파일을 저장했어요.", "Downloaded C2PA v2.1 & JSON-LD schema file."));
   };
 
   const tabs: readonly { readonly id: RightsWatermarkGateTab; readonly label: string }[] = [
@@ -226,7 +226,7 @@ export function StudioRightsWatermarkGatePanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "로컬 SHA-256 해시 체인 원장 · 10,000 bps 직무 지분 정산(3.3% / 10%) · 엔트로피 적응형 DCT 워터마크를 출고 전 검증합니다.",
+              "로컬 SHA-256 해시 체인 원장, 10,000 bps 직무 지분 정산(3.3% / 10%), 엔트로피 적응형 DCT 워터마크를 출고 전에 검증해요.",
               "Verify local SHA-256 hash-chain ledger, 10,000 bps role splits (3.3% / 10% tax), and entropy-adaptive DCT watermarking before export.",
             )}
           </p>
@@ -265,12 +265,12 @@ export function StudioRightsWatermarkGatePanel({
               </span>
               {!splitValidation.valid ? (
                 <span className="text-xs font-semibold text-bad">
-                  {pick(splitValidation.issues[0]?.messageKo ?? "지분 합계가 10,000 bps와 다릅니다.", splitValidation.issues[0]?.messageEn ?? "Total equity must equal 10,000 bps.")}
+                  {pick(splitValidation.issues[0]?.messageKo ?? "지분 합계가 10,000 bps와 달라요.", splitValidation.issues[0]?.messageEn ?? "Total equity must equal 10,000 bps.")}
                 </span>
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => { setContributors(initialContributors ?? defaultFixture.contributors); setStatusNotice(pick("6개 직무 지분을 합계 10,000 bps 기준으로 복원했습니다.", "Restored 6-role splits to exact 10,000 bps.")); }} className={BTN_OUTLINE}>
+              <button type="button" onClick={() => { setContributors(initialContributors ?? defaultFixture.contributors); setStatusNotice(pick("6개 직무 지분을 합계 10,000 bps 기준으로 복원했어요.", "Restored 6-role splits to exact 10,000 bps.")); }} className={BTN_OUTLINE}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />{pick("10,000 bps 기준 복원", "Restore 10,000 bps")}
               </button>
               <button type="button" onClick={handleCopyJsonLd} className={BTN_OUTLINE}>
@@ -389,10 +389,10 @@ export function StudioRightsWatermarkGatePanel({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => { setTamperSimulated(true); setStatusNotice(pick("블록 #1 페이로드 변조를 주입해 해시 체인 감지를 시뮬레이션했습니다.", "Injected payload tamper into block #1.")); }} className={BTN_DANGER}>
+              <button type="button" onClick={() => { setTamperSimulated(true); setStatusNotice(pick("블록 #1 페이로드 변조를 주입해 해시 체인 감지를 시뮬레이션했어요.", "Injected payload tamper into block #1.")); }} className={BTN_DANGER}>
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{pick("블록 변조 시뮬레이션", "Simulate Block Tamper")}
               </button>
-              <button type="button" onClick={() => { setTamperSimulated(false); setStatusNotice(pick("원본 SHA-256 해시 체인을 복구했습니다.", "Restored intact SHA-256 hash chain.")); }} className={BTN_OUTLINE}>
+              <button type="button" onClick={() => { setTamperSimulated(false); setStatusNotice(pick("원본 SHA-256 해시 체인을 복구했어요.", "Restored intact SHA-256 hash chain.")); }} className={BTN_OUTLINE}>
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />{pick("원본 체인 복구", "Restore Intact Chain")}
               </button>
             </div>
@@ -519,7 +519,7 @@ export function StudioRightsWatermarkGatePanel({
                 <h3 className="text-sm font-bold text-fg">{pick("Rights BOM · C2PA · 워터마크 통합 출고 프리플라이트", "Unified Export Preflight Gate (Rights BOM + C2PA + Watermark)")}</h3>
               </div>
               <button type="button" aria-pressed={injectRightsBomConflict} onClick={() => setInjectRightsBomConflict((prev) => !prev)} className={injectRightsBomConflict ? BTN_DANGER : BTN_OUTLINE}>
-                {injectRightsBomConflict ? pick("비상업 에셋 충돌 해제", "Clear Non-Commercial Conflict") : pick("Rights BOM 비상업 에셋 충돌 테스트", "Test Rights BOM Conflict")}
+                {injectRightsBomConflict ? pick("비상업 소재 충돌 해제", "Clear Non-Commercial Conflict") : pick("Rights BOM 비상업 소재 충돌 테스트", "Test Rights BOM Conflict")}
               </button>
             </div>
             <div className="grid gap-2 md:grid-cols-2">

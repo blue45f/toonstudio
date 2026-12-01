@@ -578,7 +578,7 @@ describe("Wave 134 — 빈 입력·비정상 수치 안전 처리", () => {
 
     const svg = renderEpisodeScheduleGanttSvg(empty);
     expect(svg).toContain("<svg");
-    expect(svg).toContain("등록된 공정 작업이 없습니다");
+    expect(svg).toContain("등록된 공정 작업이 없어요");
     expect(svg).not.toMatch(/\b(NaN|Infinity)\b/);
   });
 

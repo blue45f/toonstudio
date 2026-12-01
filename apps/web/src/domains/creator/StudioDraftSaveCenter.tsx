@@ -109,7 +109,7 @@ export function StudioDraftSaveCenter(props: StudioDraftSaveCenterProps) {
       .then(() => saveDraft())
       .then((result) => {
         if (props.saveIntentScope && studioSaveAcknowledgementVersion(props.saveIntentScope) === acknowledgementBefore) {
-          throw new Error("서버 저장 완료를 확인하지 못해 대기 기록을 유지합니다. 작품 정보·연결·권한을 확인해 주세요.");
+          throw new Error("서버 저장이 끝났는지 확인하지 못해 대기 기록을 남겨 뒀어요. 작품 정보와 연결, 권한을 확인해 주세요.");
         }
         if (retainedReceipt !== null && workId !== null) {
           clearStudioDraftSaveOutbox({ storage: outboxStorage(), workId });

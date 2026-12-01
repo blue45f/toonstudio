@@ -194,7 +194,7 @@ describe("MarketOwnedResourcesPage bulk processing", () => {
 
     await waitFor(() => expect(mocks.relist).toHaveBeenCalledTimes(2));
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toContain("1개는 실패해 상태가 그대로입니다."),
+      expect(screen.getByRole("status").textContent).toContain("1개는 실패해 상태가 그대로예요."),
     );
   });
 });

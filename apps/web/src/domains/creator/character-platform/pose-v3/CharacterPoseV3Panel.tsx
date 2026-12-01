@@ -49,14 +49,14 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
   );
   return <section className="space-y-3 rounded-2xl border border-line bg-card/70 p-3" aria-labelledby={`${id}-title`}>
     <h3 id={`${id}-title`} className="text-sm font-bold text-fg">{t("studio.character.poseV3.title", "포즈 · 관절과 발 고정")}</h3>
-    <p className="text-xs leading-relaxed text-fg-3">{t("studio.character.poseV3.description", "선택한 부위만 실제 뼈대에서 보정합니다. 관절 한계와 팔다리 길이를 유지하며, 미리보기 후 저장할 수 있습니다.")}</p>
+    <p className="text-xs leading-relaxed text-fg-3">{t("studio.character.poseV3.description", "선택한 부위만 실제 뼈대에서 보정해요. 관절 한계와 팔다리 길이를 유지하며, 미리보기 후 저장할 수 있어요.")}</p>
     {!runtime.supported ? <p role="status" className="text-xs text-fg-2">{runtime.reason}</p> : null}
-    {runtime.pending ? <p role="status" aria-live="polite" className="text-xs text-fg-2">{t("studio.character.poseV3.pending", "포즈를 화면에 적용하는 중입니다.")}</p> : null}
+    {runtime.pending ? <p role="status" aria-live="polite" className="text-xs text-fg-2">{t("studio.character.poseV3.pending", "포즈를 화면에 적용하는 중이에요.")}</p> : null}
     <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg">
       <input type="checkbox" className={cn("size-5 accent-accent", STUDIO_FOCUS_RING)} checked={runtime.preserveFootPlant} disabled={runtime.blockedByPreview} onChange={(event) => runtime.setPreserveFootPlant(event.currentTarget.checked)} />
       {t("studio.character.poseV3.footPlant", "현재 발 위치 고정")}
     </label>
-    <p className="text-xs text-fg-3">{t("studio.character.poseV3.footPlantHelp", "발 고정은 현재 발목 접점을 유지합니다. 모델의 발바닥 형태를 자동 추정하지 않습니다. 발을 이동하려면 고정을 해제하세요.")}</p>
+    <p className="text-xs text-fg-3">{t("studio.character.poseV3.footPlantHelp", "발 고정은 현재 발목 접점을 유지해요. 모델의 발바닥 형태를 자동 추정하지 않아요. 발을 이동하려면 고정을 해제하세요.")}</p>
     <button type="button" className={cn(BUTTON, "w-full")} disabled={disabled} onClick={runtime.previewStabilization}>{t("studio.character.poseV3.stabilize", "선택 부위 자연스럽게 보정 · 미리보기")}</button>
     <fieldset className="space-y-2" disabled={disabled}>
       <legend className="text-xs font-semibold text-fg">{t("studio.character.poseV3.target", "손·발 위치 수정")}</legend>
@@ -109,6 +109,6 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
     </div>
     {runtime.runtimeError ? <div role="alert" className="space-y-2 text-xs text-danger"><p>{runtime.runtimeError}</p><button type="button" className={BUTTON} onClick={runtime.retryRuntime}>{t("studio.character.poseV3.retry", "포즈 연결 다시 시도")}</button></div> : null}
     {runtime.message ? <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{runtime.message}</p> : null}
-    <p className="text-xs text-fg-3">{t("studio.character.poseV3.limits", "정규화된 VRM 사람형 모델에서 사용할 수 있습니다. 손가락은 기존 손 모양 편집을 사용하며, 도달할 수 없는 목표는 남은 오차를 안내합니다.")}</p>
+    <p className="text-xs text-fg-3">{t("studio.character.poseV3.limits", "사람 형태의 VRM 캐릭터에서만 쓸 수 있어요. 손가락은 손 모양 편집에서 따로 다듬어 주세요.")}</p>
   </section>;
 }

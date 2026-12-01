@@ -310,7 +310,7 @@ export function importTmsTranslationsWithFitCheck(
         unitId: unit.unitId, cutIndex: unit.cutIndex, speaker: unit.speaker, translatedText: "", writingMode,
         status: "missing", safeToInsert: false, originalFontSizePx: unit.fontSizePx, appliedFontSizePx: unit.fontSizePx,
         recommendedFontSizePx: unit.fontSizePx, estimatedLinesOrColumns: 0, capacityLinesOrColumns: 1, overflowRatio: 0,
-        reasonKo: "번역 문구가 비어 있어 역삽입을 건너뛰었습니다.", reasonEn: "Empty translation skipped.",
+        reasonKo: "번역 문구가 비어 있어 역삽입을 건너뛰었어요.", reasonEn: "Empty translation skipped.",
       });
       continue;
     }
@@ -504,24 +504,24 @@ export function buildPlatformSubmissionPackage(input: PlatformSubmissionInput): 
   };
 
   if (input.cuts.length === 0) {
-    addV("EMPTY_CUTS", "출고할 컷/페이지가 0건입니다.", "At least one cut/page is required for submission.");
+    addV("EMPTY_CUTS", "출고할 컷/페이지가 0건이에요.", "At least one cut/page is required for submission.");
   }
 
   const c2paVerification = verifyC2paManifestIntegrity(input.c2paManifest);
   if (!c2paVerification.valid) {
-    addV("C2PA_INTEGRITY_FAILED", "C2PA 크립토그래픽 프로비넌스 무결성 검증에 실패했습니다.", "C2PA cryptographic provenance integrity check failed.");
+    addV("C2PA_INTEGRITY_FAILED", "C2PA 크립토그래픽 프로비넌스 무결성 검증에 실패했어요.", "C2PA cryptographic provenance integrity check failed.");
   }
   if ((input.requireAntiAi ?? true) && !c2paVerification.antiAiDeclared) {
-    addV("C2PA_ANTI_AI_MISSING", "Anti-AI(c2pa.training-mining: notAllowed) 선언이 누락되었습니다.", "Anti-AI c2pa.training-mining=notAllowed declaration is missing.");
+    addV("C2PA_ANTI_AI_MISSING", "Anti-AI(c2pa.training-mining: notAllowed) 선언이 누락됐어요.", "Anti-AI c2pa.training-mining=notAllowed declaration is missing.");
   }
   if (!c2paVerification.rightsClearForCommercial) {
-    addV("RIGHTS_BOM_BLOCKED", "Rights BOM에 상업적 이용 불가 에셋이 포함되어 출고가 차단되었습니다.", "Rights BOM contains non-commercial assets blocking submission.");
+    addV("RIGHTS_BOM_BLOCKED", "Rights BOM에 상업적 이용 불가 소재가 포함되어 출고가 차단됐어요.", "Rights BOM contains non-commercial assets blocking submission.");
   }
   if (spec.requiresGlobalRights && !c2paVerification.rightsClearForGlobal) {
-    addV("RIGHTS_BOM_BLOCKED", `${spec.labelKo} 출고에 필요한 글로벌 배포 권리가 미충족된 에셋이 있습니다.`, `Rights BOM lacks global distribution rights required by ${spec.labelEn}.`);
+    addV("RIGHTS_BOM_BLOCKED", `${spec.labelKo} 출고에 필요한 글로벌 배포 권리가 미충족된 소재가 있어요.`, `Rights BOM lacks global distribution rights required by ${spec.labelEn}.`);
   }
   if (spec.requiresPrintRights && !c2paVerification.rightsClearForPrint) {
-    addV("RIGHTS_BOM_BLOCKED", "단행본 PDF/X-4 인쇄 권리가 미충족된 에셋이 포함되어 있습니다.", "Rights BOM contains assets without print publication rights.");
+    addV("RIGHTS_BOM_BLOCKED", "단행본 PDF/X-4 인쇄 권리가 미충족된 소재가 포함되어 있어요.", "Rights BOM contains assets without print publication rights.");
   }
 
   const slices: PlatformSubmissionSlice[] = [];
@@ -534,33 +534,33 @@ export function buildPlatformSubmissionPackage(input: PlatformSubmissionInput): 
 
   for (const cut of input.cuts) {
     if (!spec.allowedFormats.includes(cut.format)) {
-      addV("FORMAT_UNSUPPORTED", `${cut.cutId}: 허용 포맷(${spec.allowedFormats.join("/")})이 아닙니다(현재 ${cut.format}).`, `${cut.cutId}: format ${cut.format} not in ${spec.allowedFormats.join("/")}.`, cut.cutId);
+      addV("FORMAT_UNSUPPORTED", `${cut.cutId}: 허용 포맷(${spec.allowedFormats.join("/")})이 아니에요(현재 ${cut.format}).`, `${cut.cutId}: format ${cut.format} not in ${spec.allowedFormats.join("/")}.`, cut.cutId);
     }
     if (cut.colorSpace !== spec.requiredColorSpace) {
-      addV("COLOR_SPACE_MISMATCH", `${cut.cutId}: ${spec.requiredColorSpace} 색공간이 필요합니다(현재 ${cut.colorSpace}).`, `${cut.cutId}: requires ${spec.requiredColorSpace} color space (got ${cut.colorSpace}).`, cut.cutId);
+      addV("COLOR_SPACE_MISMATCH", `${cut.cutId}: ${spec.requiredColorSpace} 색공간이 필요해요(현재 ${cut.colorSpace}).`, `${cut.cutId}: requires ${spec.requiredColorSpace} color space (got ${cut.colorSpace}).`, cut.cutId);
     }
 
     if (isPrint) {
       if ((cut.dpi ?? 72) < (spec.minDpi ?? 300)) {
-        addV("DPI_TOO_LOW", `${cut.cutId}: 인쇄 해상도 300DPI 이상이 필요합니다(현재 ${cut.dpi ?? 72}DPI).`, `${cut.cutId}: print requires >=300 DPI (got ${cut.dpi ?? 72}).`, cut.cutId);
+        addV("DPI_TOO_LOW", `${cut.cutId}: 인쇄 해상도 300DPI 이상이 필요해요(현재 ${cut.dpi ?? 72}DPI).`, `${cut.cutId}: print requires >=300 DPI (got ${cut.dpi ?? 72}).`, cut.cutId);
       }
       if ((cut.bleedMm ?? 0) < (spec.minBleedMm ?? 3)) {
-        addV("BLEED_INSUFFICIENT", `${cut.cutId}: 사방 도련(Bleed) 3mm 이상이 필요합니다(현재 ${cut.bleedMm ?? 0}mm).`, `${cut.cutId}: requires >=3mm bleed (got ${cut.bleedMm ?? 0}mm).`, cut.cutId);
+        addV("BLEED_INSUFFICIENT", `${cut.cutId}: 사방 도련(Bleed) 3mm 이상이 필요해요(현재 ${cut.bleedMm ?? 0}mm).`, `${cut.cutId}: requires >=3mm bleed (got ${cut.bleedMm ?? 0}mm).`, cut.cutId);
       }
       if ((cut.tacPercent ?? 260) > (spec.maxTacPercent ?? 300)) {
-        addV("TAC_LIMIT_EXCEEDED", `${cut.cutId}: CMYK 잉크 총량(TAC) 300% 이하 기준을 초과했습니다(${cut.tacPercent}%).`, `${cut.cutId}: CMYK TAC ${cut.tacPercent}% exceeds 300% limit.`, cut.cutId);
+        addV("TAC_LIMIT_EXCEEDED", `${cut.cutId}: CMYK 잉크 총량(TAC) 300% 이하 기준을 초과했어요(${cut.tacPercent}%).`, `${cut.cutId}: CMYK TAC ${cut.tacPercent}% exceeds 300% limit.`, cut.cutId);
       }
       if (cut.fontsEmbedded !== true) {
-        addV("FONTS_NOT_EMBEDDED", `${cut.cutId}: PDF/X-4 폰트 전체 임베드 확인이 필요합니다.`, `${cut.cutId}: PDF/X-4 requires embedded fonts.`, cut.cutId);
+        addV("FONTS_NOT_EMBEDDED", `${cut.cutId}: PDF/X-4 폰트 전체 임베드 확인이 필요해요.`, `${cut.cutId}: PDF/X-4 requires embedded fonts.`, cut.cutId);
       }
     } else if (isPiccomaHorizontal) {
       const [minW, maxW] = spec.horizontalWidthRangePx ?? [1120, 1600];
       const [minH, maxH] = spec.horizontalHeightRangePx ?? [1600, 2260];
       if (cut.widthPx < minW || cut.widthPx > maxW) {
-        addV("WIDTH_MISMATCH", `${cut.cutId}: Piccoma 가로 규격(${minW}–${maxW}px)을 벗어났습니다(${cut.widthPx}px).`, `${cut.cutId}: Piccoma horizontal width must be ${minW}-${maxW}px (got ${cut.widthPx}px).`, cut.cutId);
+        addV("WIDTH_MISMATCH", `${cut.cutId}: Piccoma 가로 규격(${minW}–${maxW}px)을 벗어났어요(${cut.widthPx}px).`, `${cut.cutId}: Piccoma horizontal width must be ${minW}-${maxW}px (got ${cut.widthPx}px).`, cut.cutId);
       }
       if (cut.heightPx < minH || cut.heightPx > maxH) {
-        addV("HEIGHT_EXCEEDED", `${cut.cutId}: Piccoma 가로 높이 규격(${minH}–${maxH}px)을 벗어났습니다(${cut.heightPx}px).`, `${cut.cutId}: Piccoma horizontal height must be ${minH}-${maxH}px (got ${cut.heightPx}px).`, cut.cutId);
+        addV("HEIGHT_EXCEEDED", `${cut.cutId}: Piccoma 가로 높이 규격(${minH}–${maxH}px)을 벗어났어요(${cut.heightPx}px).`, `${cut.cutId}: Piccoma horizontal height must be ${minH}-${maxH}px (got ${cut.heightPx}px).`, cut.cutId);
       }
     } else if (!spec.allowedWidthsPx.includes(cut.widthPx)) {
       addV("WIDTH_MISMATCH", `${cut.cutId}: 가로 폭 ${spec.allowedWidthsPx.join("/")}px 규격 불일치(현재 ${cut.widthPx}px).`, `${cut.cutId}: expected width ${spec.allowedWidthsPx.join("/")}px (got ${cut.widthPx}px).`, cut.cutId);
@@ -578,7 +578,7 @@ export function buildPlatformSubmissionPackage(input: PlatformSubmissionInput): 
       const sliceH = canAutoSlice ? Math.min(spec.preferredSliceHeightPx, remainingH) : cut.heightPx;
       const estBytes = Math.max(1, Math.round(cut.byteSize * (sliceH / Math.max(1, cut.heightPx))));
       if (estBytes > effectiveMaxFileBytes) {
-        addV("FILE_SIZE_EXCEEDED", `${cut.cutId}#${s + 1}: 파일 크기 ${(estBytes / MIB).toFixed(2)}MB가 상한(${(effectiveMaxFileBytes / MIB).toFixed(0)}MB)을 초과했습니다.`, `${cut.cutId}#${s + 1}: slice size ${(estBytes / MIB).toFixed(2)}MB exceeds ${(effectiveMaxFileBytes / MIB).toFixed(0)}MB cap.`, cut.cutId);
+        addV("FILE_SIZE_EXCEEDED", `${cut.cutId}#${s + 1}: 파일 크기 ${(estBytes / MIB).toFixed(2)}MB가 상한(${(effectiveMaxFileBytes / MIB).toFixed(0)}MB)을 초과했어요.`, `${cut.cutId}#${s + 1}: slice size ${(estBytes / MIB).toFixed(2)}MB exceeds ${(effectiveMaxFileBytes / MIB).toFixed(0)}MB cap.`, cut.cutId);
       }
       const seq = String(slices.length + 1).padStart(3, "0");
       const filename = `${safeCode}_${input.platform}_${seq}.${ext}`;
@@ -592,10 +592,10 @@ export function buildPlatformSubmissionPackage(input: PlatformSubmissionInput): 
 
   const totalBytes = slices.reduce((acc, s) => acc + s.estimatedBytes, 0);
   if (totalBytes > effectiveMaxTotalBytes) {
-    addV("TOTAL_SIZE_EXCEEDED", `회차 전체 용량 ${(totalBytes / MIB).toFixed(2)}MB가 상한(${(effectiveMaxTotalBytes / MIB).toFixed(0)}MB)을 초과했습니다.`, `Total episode size ${(totalBytes / MIB).toFixed(2)}MB exceeds ${(effectiveMaxTotalBytes / MIB).toFixed(0)}MB cap.`);
+    addV("TOTAL_SIZE_EXCEEDED", `회차 전체 용량 ${(totalBytes / MIB).toFixed(2)}MB가 상한(${(effectiveMaxTotalBytes / MIB).toFixed(0)}MB)을 초과했어요.`, `Total episode size ${(totalBytes / MIB).toFixed(2)}MB exceeds ${(effectiveMaxTotalBytes / MIB).toFixed(0)}MB cap.`);
   }
   if (slices.length > spec.maxSliceCount) {
-    addV("SLICE_COUNT_EXCEEDED", `총 슬라이스 ${slices.length}장이 상한(${spec.maxSliceCount}장)을 초과했습니다.`, `Total slice count ${slices.length} exceeds ${spec.maxSliceCount} limit.`);
+    addV("SLICE_COUNT_EXCEEDED", `총 슬라이스 ${slices.length}장이 상한(${spec.maxSliceCount}장)을 초과했어요.`, `Total slice count ${slices.length} exceeds ${spec.maxSliceCount} limit.`);
   }
 
   const rightsClearedForPlatform =

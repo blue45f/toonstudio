@@ -165,7 +165,7 @@ function RemixPolicySettings() {
       className="cuts-remix-settings"
       aria-label={t("작가 설정", "Creator settings")}
     >
-      <h2>{t("작가 설정 — 팬 리믹스 허용", "Creator settings — fan remix permission")}</h2>
+      <h2>{t("작가 설정: 팬 리믹스 허용", "Creator settings — fan remix permission")}</h2>
       <p>
         {t(
           "허용을 켠 작품은 팬이 내 회차로 새 컷츠를 만들 수 있어요. 만든 클립에는 원작 표시가 자동으로 붙고 지울 수 없어요.",
@@ -713,7 +713,7 @@ export function CutsStudioPage() {
             </div>
             <p data-testid="cuts-studio-rea-engine-status" className="mt-2 text-[11px] text-fg-2">
               {t(
-                `선택된 설정: ${studioEngine} · ${targetFps} · 세로형 9:16 클립 미리보기에 반영됩니다`,
+                `선택된 설정: ${studioEngine} · ${targetFps} · 세로형 9:16 클립 미리보기에 반영돼요`,
                 `Selected preset: ${studioEngine} · ${targetFps} · Applied to 9:16 vertical clip preview`,
               )}
             </p>
@@ -777,12 +777,12 @@ export function CutsStudioPage() {
             </div>
             <p data-testid="cuts-studio-rea-keyframe-status" className="mt-2 rounded-xl border border-line bg-panel/70 px-3 py-2 text-[11px] leading-relaxed text-fg-2">
               {cameraCurve === "spring-impact"
-                ? t("핵심 대사 장면에 진입할 때 빠르게 초점을 맞추고 말풍선 등장 시점을 함께 맞춥니다.", "Focuses quickly on key dialogue panels in sync with speech-balloon timing.")
+                ? t("핵심 대사 장면에 진입할 때 빠르게 초점을 맞추고 말풍선 등장 시점을 함께 맞춰요.", "Focuses quickly on key dialogue panels in sync with speech-balloon timing.")
                 : cameraCurve === "smooth-pan-25d"
-                  ? t("전경 인물과 배경의 이동 속도를 다르게 두어 자연스러운 공간감을 만듭니다.", "Moves foreground characters and backgrounds at distinct speeds for natural depth.")
+                  ? t("전경 인물과 배경의 이동 속도를 다르게 두어 자연스러운 공간감을 만들어요.", "Moves foreground characters and backgrounds at distinct speeds for natural depth.")
                   : cameraCurve === "shonen-shake-burst"
-                    ? t("강한 동작 장면에 짧은 화면 흔들림을 더해 역동적인 인상을 줍니다.", "Adds brief camera shake on action beats for a crisp sense of impact.")
-                    : t("독백 구간에서 천천히 화면을 당겨 대사에 시선이 머물도록 돕습니다.", "Slowly pushes in during monologues so attention stays on the dialogue.")}
+                    ? t("강한 동작 장면에 짧은 화면 흔들림을 더해 역동적인 인상을 줘요.", "Adds brief camera shake on action beats for a crisp sense of impact.")
+                    : t("독백 구간에서 천천히 화면을 당겨 대사에 시선이 머물도록 도와요.", "Slowly pushes in during monologues so attention stays on the dialogue.")}
             </p>
           </section>
         </div>

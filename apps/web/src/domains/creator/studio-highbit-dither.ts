@@ -188,7 +188,7 @@ export function measureStudioHighBitBanding(
   window = 16
 ): StudioHighBitBandingReport {
   if (actual.length === 0 || actual.length !== reference.length) {
-    throw new Error("밴딩 계측: actual/reference 길이가 같아야 하고 비어 있으면 안 됩니다.");
+    throw new Error("밴딩 계측: actual/reference 길이가 같아야 하고 비어 있으면 안 돼요.");
   }
   const distinct = new Set<number>();
   let longestRun = 1;

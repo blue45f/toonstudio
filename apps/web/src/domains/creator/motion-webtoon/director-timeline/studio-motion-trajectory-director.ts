@@ -468,7 +468,7 @@ export function buildLivingPanelPreset(presetId: LivingPanelPresetId): LivingPan
       motionBrushes: [
         { id: "breath-torso", zone: "cloth", center: { x: 0.5, y: 0.62 }, radiusX: 0.24, radiusY: 0.2, velocity: { x: 0, y: -0.04, z: 0.01 }, strength: 0.35, turbulence: 0.05 },
       ],
-      descriptionKo: "어깨와 상반신에 미세한 호흡 상하 리듬만 더합니다.",
+      descriptionKo: "어깨와 상반신에 미세한 호흡 상하 리듬만 더해요.",
     });
   }
   if (presetId === "hair-breeze") {
@@ -483,7 +483,7 @@ export function buildLivingPanelPreset(presetId: LivingPanelPresetId): LivingPan
         { id: "hair-wind", zone: "hair", center: { x: 0.5, y: 0.32 }, radiusX: 0.3, radiusY: 0.22, velocity: { x: 0.22, y: -0.03, z: 0 }, strength: 0.65, turbulence: 0.4 },
         { id: "cloth-wind", zone: "cloth", center: { x: 0.52, y: 0.72 }, radiusX: 0.28, radiusY: 0.22, velocity: { x: 0.16, y: 0.02, z: 0 }, strength: 0.45, turbulence: 0.3 },
       ],
-      descriptionKo: "머리카락과 옷자락에만 잔잔한 측면 바람을 입힙니다.",
+      descriptionKo: "머리카락과 옷자락에만 잔잔한 측면 바람을 입혀요.",
     });
   }
   if (presetId === "parallax-dolly-in") {
@@ -495,7 +495,7 @@ export function buildLivingPanelPreset(presetId: LivingPanelPresetId): LivingPan
         ],
       },
       motionBrushes: [],
-      descriptionKo: "피사체 중심으로 부드럽게 다가가며 2.5D 심도 시차를 강조합니다.",
+      descriptionKo: "피사체 중심으로 부드럽게 다가가며 2.5D 심도 시차를 강조해요.",
     });
   }
   if (presetId === "rain-drift") {
@@ -509,7 +509,7 @@ export function buildLivingPanelPreset(presetId: LivingPanelPresetId): LivingPan
       motionBrushes: [
         { id: "rain-field", zone: "particles", center: { x: 0.5, y: 0.5 }, radiusX: 0.7, radiusY: 0.7, velocity: { x: -0.18, y: 0.85, z: 0 }, strength: 0.8, turbulence: 0.25 },
       ],
-      descriptionKo: "사선 빗줄기 입자와 차분한 하향 카메라 패닝을 조합합니다.",
+      descriptionKo: "사선 빗줄기 입자와 차분한 하향 카메라 패닝을 조합해요.",
     });
   }
   return Object.freeze<LivingPanelPresetConfig>({
@@ -522,7 +522,7 @@ export function buildLivingPanelPreset(presetId: LivingPanelPresetId): LivingPan
     motionBrushes: [
       { id: "eye-blink-zone", zone: "custom", center: { x: 0.5, y: 0.38 }, radiusX: 0.16, radiusY: 0.08, velocity: { x: 0, y: 0.06, z: 0 }, strength: 0.5, turbulence: 0 },
     ],
-    descriptionKo: "시선과 눈꺼풀 영역만 자연스럽게 깜빡이도록 집중 제어합니다.",
+    descriptionKo: "시선과 눈꺼풀 영역만 자연스럽게 깜빡이도록 집중 제어해요.",
   });
 }
 
@@ -534,12 +534,12 @@ export function compileDirectorTimeline(doc: DirectorTimelineDocument): Compiled
 
   for (const scene of doc.scenes) {
     if (scene.shots.length === 0) {
-      warnings.push(`빈 씬이 포함되어 있습니다: ${scene.title}`);
+      warnings.push(`빈 씬이 포함되어 있어요: ${scene.title}`);
       continue;
     }
     for (const shot of scene.shots) {
       if (shot.durationMs <= 0) {
-        warnings.push(`길이가 0 이하인 샷은 건너뛰었습니다: ${shot.id}`);
+        warnings.push(`길이가 0 이하인 샷은 건너뛰었어요: ${shot.id}`);
         continue;
       }
       const durationMs = Math.round(shot.durationMs);

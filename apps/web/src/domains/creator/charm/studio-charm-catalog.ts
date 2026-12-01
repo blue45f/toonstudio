@@ -71,7 +71,7 @@ export const STUDIO_CHARM_EMOJI_LABELS: Readonly<Record<string, string>> = Objec
 
 const ORIGINAL_VECTOR_RIGHTS: StudioCharmRights = Object.freeze({
   origin: "toonstudio-original",
-  summary: "ToonStudio 가 코드로 직접 만든 내장 벡터입니다. 외부 소재를 쓰지 않았습니다.",
+  summary: "ToonStudio 가 코드로 직접 만든 내장 벡터예요. 외부 소재를 쓰지 않았어요.",
   licenseId: null,
   aiGenerated: false,
   attributionRequired: false,
@@ -80,7 +80,7 @@ const ORIGINAL_VECTOR_RIGHTS: StudioCharmRights = Object.freeze({
 /** 효과음은 그림이 아니라 글자 스타일 프리셋이다. 글자 모양은 편집기에 적용된 글꼴 설정을 따르므로 글꼴 쪽 조건은 단정하지 않는다. */
 const SFX_PRESET_RIGHTS: StudioCharmRights = Object.freeze({
   origin: "toonstudio-original",
-  summary: "ToonStudio 가 만든 효과음 글자 스타일 프리셋입니다. 글자 모양은 편집기에 적용된 글꼴 설정을 따릅니다.",
+  summary: "ToonStudio 가 만든 효과음 글자 스타일 프리셋이에요. 글자 모양은 편집기에 적용된 글꼴 설정을 따라요.",
   licenseId: null,
   aiGenerated: false,
   attributionRequired: null,
@@ -88,7 +88,7 @@ const SFX_PRESET_RIGHTS: StudioCharmRights = Object.freeze({
 
 const SYSTEM_GLYPH_RIGHTS: StudioCharmRights = Object.freeze({
   origin: "system-glyph",
-  summary: "기기의 이모지 글꼴로 그려지는 글리프입니다. 별도 소재 파일이나 라이선스 항목이 없습니다.",
+  summary: "기기의 이모지 글꼴로 그려지는 글리프예요. 별도 소재 파일이나 라이선스 항목이 없어요.",
   licenseId: null,
   aiGenerated: false,
   attributionRequired: null,
@@ -96,7 +96,7 @@ const SYSTEM_GLYPH_RIGHTS: StudioCharmRights = Object.freeze({
 
 const BUILTIN_3D_RIGHTS: StudioCharmRights = Object.freeze({
   origin: "toonstudio-3d",
-  summary: "ToonStudio 내장 3D 도형·소품·씬 템플릿입니다. 3D 도구에서 열어 편집합니다.",
+  summary: "ToonStudio 내장 3D 도형·소품·씬 템플릿이에요. 3D 도구에서 열어 편집해요.",
   licenseId: null,
   aiGenerated: false,
   attributionRequired: false,
@@ -208,7 +208,7 @@ function libraryDescriptor(asset: StudioCharmLibraryAsset): StudioCharmDescripto
       }
       : {
         origin: "user-library",
-        summary: "권리 정보가 기록되지 않은 내 소재입니다. 사용 전에 출처와 사용권을 확인하세요.",
+        summary: "권리 정보가 기록되지 않은 내 소재예요. 사용 전에 출처와 사용권을 확인하세요.",
         licenseId: null,
         aiGenerated,
         attributionRequired: null,

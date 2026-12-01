@@ -56,7 +56,7 @@ export function StudioQuickAccessMobileSurface({
         )}
       >
         <p id={descriptionId} className="sr-only">
-          {bt("자주 쓰는 명령을 실행하거나 표시 방식과 명령 순서를 편집합니다.", "Run frequent commands or edit their order and display.")}
+          {bt("자주 쓰는 명령을 실행하거나, 표시 방식과 명령 순서를 바꿀 수 있어요.", "Run frequent commands or edit their order and display.")}
         </p>
         <button
           type="button"

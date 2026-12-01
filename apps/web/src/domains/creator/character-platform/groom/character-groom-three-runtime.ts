@@ -113,7 +113,7 @@ async function buildGroup(
         if (hasAnchor) {
           const resolved = options.surface
             ? resolveCharacterGroomSurfaceBinding(guide, sources, options.surface.modelKey)
-            : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았습니다. 원본은 보존됩니다." };
+            : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았어요. 원본은 보존돼요." };
           if (resolved.status !== "ready") {
             skippedGuideCount += 1;
             notices.add(resolved.reason);
@@ -124,21 +124,21 @@ async function buildGroup(
         } else if (guide.status !== "valid" || valid.topologyRevision !== topologyRevision || source.scalpRegionId !== "scalp:head-local"
           || (guide.coordinateSpace === "anatomical-head" && !options.anatomicalToRawHead)) {
           skippedGuideCount += 1;
-          notices.add("머리 본 좌표 또는 토폴로지를 확인할 수 없어 표시를 보류했습니다. 원본은 보존됩니다.");
+          notices.add("머리 본 좌표 또는 토폴로지를 확인할 수 없어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
         }
-        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했습니다.", "AbortError");
+        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         const payload = await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
           signal, allowMainThreadFallback: false,
         });
-        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했습니다.", "AbortError");
+        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         if (surfaceBinding && options.surface
           && characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source) !== surfaceBinding.root.topologyRevision) {
           skippedGuideCount += 1;
-          notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했습니다. 원본은 보존됩니다.");
+          notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
         }
-        if (payload.kind !== "mesh") throw new Error("헤어 Worker가 메시를 반환하지 않았습니다.");
+        if (payload.kind !== "mesh") throw new Error("헤어 Worker가 메시를 반환하지 않았어요.");
         const geometry = new BufferGeometry();
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(payload.positions), 3));
         geometry.setAttribute("normal", new BufferAttribute(new Float32Array(payload.normals), 3));
@@ -196,7 +196,7 @@ async function buildGroup(
         mesh.userData.toonstudioComponent = "hair";
         mesh.userData.characterMaterialId = source.materialId;
         if (surfaceBinding && options.surface) {
-          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했습니다. 원본은 보존되며 표면 다시 확인으로 복원할 수 있습니다."));
+          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했어요. 원본은 보존되며 표면 다시 확인으로 복원할 수 있어요."));
           attachedGuideIds.push(guide.guideId);
         }
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
@@ -332,7 +332,7 @@ export class CharacterGroomThreeRuntime {
   ) {}
 
   async update(document: CharacterGroomDocument, topologyRevision: string, color = "#32251f", options: CharacterGroomRenderOptions = {}): Promise<CharacterGroomRuntimeResult> {
-    if (this.#disposed) throw new Error("종료된 헤어 런타임입니다.");
+    if (this.#disposed) throw new Error("종료된 헤어 런타임이에요.");
     this.#abort?.abort();
     const generation = ++this.#generation;
     const abort = new AbortController();

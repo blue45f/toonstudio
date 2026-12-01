@@ -207,7 +207,7 @@ export function normalizeStudioSharedWorks(
   limit = DEFAULT_LIMIT
 ): StudioSharedWork[] {
   if (!Array.isArray(value)) {
-    throw new StudioSharedWorksResponseContractError("공유 작품 응답 형식이 올바르지 않습니다.");
+    throw new StudioSharedWorksResponseContractError("공유 작품 응답 형식이 올바르지 않아요.");
   }
 
   const result: StudioSharedWork[] = [];
@@ -222,7 +222,7 @@ export function normalizeStudioSharedWorks(
   }
   if (value.length > 0 && result.length === 0) {
     throw new StudioSharedWorksResponseContractError(
-      "공유 작품 응답에 열 수 있는 항목이 없습니다."
+      "공유 작품 응답에 열 수 있는 항목이 없어요."
     );
   }
   return result;
@@ -248,14 +248,14 @@ export function normalizeStudioSharedWorksPage(
   requestedCursor?: string
 ): StudioSharedWorksPage {
   if (!hasExactOwnKeys(value, ["items", "nextCursor"]) || !Array.isArray(value.items)) {
-    throw new StudioSharedWorksResponseContractError("공유 작품 페이지 응답 형식이 올바르지 않습니다.");
+    throw new StudioSharedWorksResponseContractError("공유 작품 페이지 응답 형식이 올바르지 않아요.");
   }
   const nextCursor = normalizeCursor(value.nextCursor);
   if (nextCursor === undefined) {
-    throw new StudioSharedWorksResponseContractError("공유 작품의 다음 페이지 정보를 확인하지 못했습니다.");
+    throw new StudioSharedWorksResponseContractError("공유 작품의 다음 페이지 정보를 확인하지 못했어요.");
   }
   if (requestedCursor !== undefined && nextCursor === requestedCursor) {
-    throw new StudioSharedWorksResponseContractError("공유 작품 페이지가 같은 위치를 반복했습니다.");
+    throw new StudioSharedWorksResponseContractError("공유 작품 페이지가 같은 위치를 반복했어요.");
   }
   return {
     items: normalizeStudioSharedWorks(value.items, limit),
@@ -300,6 +300,6 @@ export async function getStudioSharedWorks({
     return normalizeStudioSharedWorksPage(payload, limitValue, cleanCursor);
   } catch (error) {
     if (error instanceof StudioSharedWorksResponseContractError) throw error;
-    throw await toApiError(error, "공유 작품을 불러오지 못했습니다.");
+    throw await toApiError(error, "공유 작품을 불러오지 못했어요.");
   }
 }

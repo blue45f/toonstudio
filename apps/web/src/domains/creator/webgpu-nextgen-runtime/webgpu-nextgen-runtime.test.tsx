@@ -529,8 +529,8 @@ describe("4. StudioWebGpuNextgenRuntimePanel UI & Calm Atelier 정적 위생 검
 
     expect(screen.getByText("초기 링 버퍼 (계산)")).toBeTruthy();
     expect(screen.getByText("Zero-Copy 처리량 (시간 실측)")).toBeTruthy();
-    expect(screen.getByText(/초기 링 버퍼는 헤더·정렬 공간을 포함/)).toBeTruthy();
-    expect(screen.getByText(/객체·뷰·콜백 할당, 전체 힙·GC·GPU 전송은 측정하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/초기 링 버퍼에는 헤더와 정렬 공간이 들어가/)).toBeTruthy();
+    expect(screen.getByText(/객체, 뷰, 콜백 할당과 전체 힙, GC, GPU 전송은 측정하지 않아요/)).toBeTruthy();
     expect(screen.queryByText("핫패스 힙 할당 수")).toBeNull();
     expect(screen.queryByText(/절감 힙 메모리|100%/)).toBeNull();
     expect(screen.getByText(/비교 경로 할당 누적: 2.00 MiB \(128 버퍼\)/)).toBeTruthy();

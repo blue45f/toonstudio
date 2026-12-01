@@ -7,9 +7,9 @@ import type { Board } from "@toonstudio/contracts/admin-cloud-workboard";
 
 function message(error: unknown): string {
   if (error instanceof AdminApiError && error.status === 503) {
-    return "작업 기록 저장소를 사용할 수 없습니다. 마이그레이션 적용 및 저장소 연결 상태를 확인해야 합니다. 저장 완료를 확인할 수 없으며 같은 요청으로 재시도할 수 있습니다.";
+    return "작업 기록 저장소를 쓸 수 없어요. 마이그레이션 적용 여부와 저장소 연결 상태를 확인해야 해요. 저장이 끝났는지는 확인할 수 없고, 같은 요청으로 다시 시도할 수 있어요.";
   }
-  return error instanceof Error ? error.message : "작업 기록 요청을 완료하지 못했습니다.";
+  return error instanceof Error ? error.message : "작업 기록 요청을 마치지 못했어요.";
 }
 
 export function useCloudWorkboard(onAccessDenied: (message: string) => void) {
@@ -36,7 +36,7 @@ export function useCloudWorkboard(onAccessDenied: (message: string) => void) {
     controller.current?.abort();
     setBoard(null);
     pendingSave.current = null;
-    denied.current("관리자 권한을 다시 확인해야 합니다. 이전 작업 기록을 닫았습니다.");
+    denied.current("관리자 권한을 다시 확인해야 해요. 이전 작업 기록은 닫았어요.");
     return true;
   }, []);
 
@@ -109,7 +109,7 @@ export function useCloudWorkboard(onAccessDenied: (message: string) => void) {
       const isConflict = error instanceof AdminApiError && error.status === 409;
       setConflict(isConflict);
       setSaveError(isConflict
-        ? "다른 기기에서 기록이 변경되었습니다. 편집본은 유지했습니다. 백업한 뒤 최신 기록을 불러와 비교해 주세요."
+        ? "다른 기기에서 기록이 바뀌었어요. 편집본은 유지했어요. 백업한 뒤 최신 기록을 불러와 비교해 주세요."
         : message(error));
       return false;
     } finally {

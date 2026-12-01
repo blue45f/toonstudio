@@ -236,7 +236,7 @@ export const PRISM_SCENE_PRESETS: readonly PrismScenePreset[] = [
 export const PRISM_HONEST_SCOPE_DISCLOSURE: PrismHonestScopeDisclosure = {
   modelKind: PRISM_SPATIAL_MODEL_KIND,
   currentImplementationKo:
-    "현재 구현(Current): CPU 결정론적 참조 모델로 프러스텀·Hi-Z 차폐·LOD 드로우콜 절감과 4층 2.5D 깊이 맵을 계산하며, 24×24 공간 해시 브러시 근접 탐색 쌍은 CPU 버킷에서 직접 실측합니다.",
+    "현재 구현(Current): CPU 결정론적 참조 모델로 프러스텀·Hi-Z 차폐·LOD 드로우콜 절감과 4층 2.5D 깊이 맵을 계산하며, 24×24 공간 해시 브러시 근접 탐색 쌍은 CPU 버킷에서 직접 실측해요.",
   currentImplementationEn:
     "Current: Deterministic CPU reference model computes frustum/Hi-Z culling, LOD draw-call savings, and 4-layer 2.5D depth maps, while measuring real 24×24 spatial-hash bristle neighbor pairs directly in CPU buckets.",
   targetRuntimeKo:

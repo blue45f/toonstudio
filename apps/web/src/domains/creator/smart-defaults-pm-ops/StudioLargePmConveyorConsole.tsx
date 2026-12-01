@@ -157,7 +157,7 @@ export function StudioLargePmConveyorConsole({
         [selectedStageId]: updateSmartStageFieldValue(bundle, fieldId, target.recommendedValue),
       };
     });
-    setStatusNoticeKo("선택한 입력칸을 검증된 추천 기본값으로 채웠습니다.");
+    setStatusNoticeKo("선택한 입력칸을 검증된 추천 기본값으로 채웠어요.");
   };
 
   const handleApplyStagePreset = (presetId: string) => {
@@ -165,7 +165,7 @@ export function StudioLargePmConveyorConsole({
       ...prev,
       [selectedStageId]: applySmartStagePreset(prev[selectedStageId], presetId),
     }));
-    setStatusNoticeKo(`${activeStageBundle.stageLabelKo} 단계 프리셋을 일괄 적용했습니다.`);
+    setStatusNoticeKo(`${activeStageBundle.stageLabelKo} 단계 프리셋을 일괄 적용했어요.`);
   };
 
   const handleAdjustEpisodeWorkHours = (episodeNumber: number, deltaHours: number) => {
@@ -177,7 +177,7 @@ export function StudioLargePmConveyorConsole({
       ),
     );
     setStatusNoticeKo(
-      `Ep.${episodeNumber} 잔여 작업 시간을 ${deltaHours > 0 ? `+${deltaHours}` : deltaHours}시간 조정해 도미노 영향을 재계산했습니다.`,
+      `Ep.${episodeNumber} 잔여 작업 시간을 ${deltaHours > 0 ? `+${deltaHours}` : deltaHours}시간 조정해 도미노 영향을 재계산했어요.`,
     );
   };
 
@@ -186,14 +186,14 @@ export function StudioLargePmConveyorConsole({
     setEpisodes(updated.episodes);
     setStaffPool(updated.staffPool);
     setStatusNoticeKo(
-      `${proposal.staffNameKo} 유휴 ${proposal.allocatedHours}시간을 Ep.${proposal.targetEpisodeNumber}에 투입해 지연 ${proposal.recoveredDelayHours}시간을 회복했습니다.`,
+      `${proposal.staffNameKo} 유휴 ${proposal.allocatedHours}시간을 Ep.${proposal.targetEpisodeNumber}에 투입해 지연 ${proposal.recoveredDelayHours}시간을 회복했어요.`,
     );
   };
 
   const handleResetConveyor = () => {
     setEpisodes(DEFAULT_STUDIO_CONVEYOR_EPISODES);
     setStaffPool(DEFAULT_STUDIO_STAFF_POOL);
-    setStatusNoticeKo("3~4화차 기본 로테이션 컨베이어 상태로 복원했습니다.");
+    setStatusNoticeKo("3~4화차 기본 로테이션 컨베이어 상태로 복원했어요.");
   };
 
   const handleUpdateCutCount = (
@@ -225,8 +225,8 @@ export function StudioLargePmConveyorConsole({
     );
     setStatusNoticeKo(
       nextMode === "freelancer-3.3"
-        ? "정산 방식을 프리랜서 3.3% 원천징수로 전환했습니다."
-        : "정산 방식을 사업자 세금계산서(부가세 10% 별도)로 전환했습니다.",
+        ? "정산 방식을 프리랜서 3.3% 원천징수로 전환했어요."
+        : "정산 방식을 사업자 세금계산서(부가세 10% 별도)로 전환했어요.",
     );
   };
 
@@ -240,7 +240,7 @@ export function StudioLargePmConveyorConsole({
       minFontSizePx: spec.minRecommendedFontPx,
       minVerticalGutterPx: spec.minVerticalGutterPx,
     }));
-    setStatusNoticeKo(`${spec.labelKo} 기준으로 사전 QC 규격을 자동 전환했습니다.`);
+    setStatusNoticeKo(`${spec.labelKo} 기준으로 사전 QC 규격을 자동 전환했어요.`);
   };
 
   const dominoBadgeTone =
@@ -269,7 +269,7 @@ export function StudioLargePmConveyorConsole({
           <div>
             <h2 className="ts-pm-title">{studioTitleKo}</h2>
             <p className="ts-pm-subtitle">
-              모든 입력칸에 의도 설명·빈칸 0% 스마트 기본값을 제공하고, 대형 스튜디오 3~4화차 로테이션·난이도 정산·플랫폼 사전 QC를 한 곳에서 관리합니다.
+              모든 입력칸에 의도 설명과 스마트 기본값을 채워 빈칸을 없애고, 대형 스튜디오의 3~4화차 로테이션, 난이도 정산, 플랫폼 사전 QC를 한곳에서 관리해요.
             </p>
           </div>
         </div>
@@ -358,7 +358,7 @@ export function StudioLargePmConveyorConsole({
               <div>
                 <h3 className="ts-pm-card-title">내 의도 한 줄로 5단계 전체 기본값 자동 맞춤</h3>
                 <p className="ts-pm-subtitle">
-                  장르·분위기·플랫폼을 한 줄로 적으면 기획부터 출고까지 20개 항목을 빈칸 0%로 즉시 채웁니다.
+                  장르, 분위기, 플랫폼을 한 줄로 적으면 기획부터 출고까지 20개 항목을 빈칸 0%로 즉시 채워요.
                 </p>
               </div>
             </div>

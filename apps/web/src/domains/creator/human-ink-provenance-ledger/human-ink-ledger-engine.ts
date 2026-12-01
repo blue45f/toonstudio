@@ -338,11 +338,11 @@ export function evaluateRightsBomContaminationGate(events: readonly HumanInkLedg
     return {
       status: "blocked-empty", exportAllowed: false, failClosedTriggered: true,
       contaminatedEventCount: 0, contaminatedEventIds: [], contaminatedIndices: [], mismatchedLicenseIndices: [], licenseBreakdown: breakdown,
-      gateReasonKo: "기록된 작화 과정 이벤트가 없어 Fail-Closed 정책으로 출고를 차단했습니다.",
+      gateReasonKo: "기록된 작화 과정 이벤트가 없어 Fail-Closed 정책으로 출고를 차단했어요.",
       gateReasonEn: "Export blocked (Fail-Closed): no recorded provenance events exist in the ledger.",
-      redistributionPolicyKo: "이벤트 추가는 표본 계산만 갱신합니다. 상업 출고에는 기존 Rights BOM 정본 검증이 필요합니다.",
+      redistributionPolicyKo: "이벤트 추가는 표본 계산만 갱신해요. 상업 출고에는 기존 Rights BOM 정본 검증이 필요해요.",
       redistributionPolicyEn: "Adding events updates only this sample. Commercial delivery requires the existing authoritative Rights BOM check.",
-      remediationStepsKo: ["표본 이벤트를 추가해 체크섬을 계산하세요. 실제 캔버스 기록은 연결하지 않습니다."],
+      remediationStepsKo: ["표본 이벤트를 추가해 체크섬을 계산하세요. 실제 캔버스 기록은 연결하지 않아요."],
       remediationStepsEn: ["Add a sample event to compute its checksum. Live canvas capture is not connected."],
     };
   }
@@ -350,20 +350,20 @@ export function evaluateRightsBomContaminationGate(events: readonly HumanInkLedg
     return {
       status: "blocked-contaminated", exportAllowed: false, failClosedTriggered: true,
       contaminatedEventCount: contaminatedIndices.length, contaminatedEventIds, contaminatedIndices, mismatchedLicenseIndices, licenseBreakdown: breakdown,
-      gateReasonKo: `자가 신고 태그에서 외부 미검증 스캔 ${contaminatedIndices.length}건을 찾았습니다. 이 예제는 상업 출고를 허가하지 않습니다.`,
+      gateReasonKo: `자가 신고 태그에서 외부 미검증 스캔 ${contaminatedIndices.length}건을 찾았어요. 이 예제는 상업 출고를 허가하지 않아요.`,
       gateReasonEn: `Fail-Closed gate blocked export: detected ${contaminatedIndices.length} unverified external raw scan event(s).`,
-      redistributionPolicyKo: "미검증 태그는 이용 권한을 확인할 수 없다는 뜻입니다. 태그나 레이어를 바꿔도 출고 승인이 생기지 않으며 기존 Rights BOM 정본 검증을 거쳐야 합니다.",
+      redistributionPolicyKo: "미검증 태그는 이용 권한을 확인할 수 없다는 뜻이에요. 태그나 레이어를 바꿔도 출고 승인이 생기지 않으며 기존 Rights BOM 정본 검증을 거쳐야 해요.",
       redistributionPolicyEn: "Unverified tags do not establish usage rights. Changing tags or layers does not authorize delivery; the existing authoritative Rights BOM check remains required.",
-      remediationStepsKo: [`오염 이벤트(${contaminatedEventIds.join(", ")})가 연결된 레이어를 분리·삭제하세요.`, "대체 소재의 이용 권한을 기존 Rights BOM 정본에서 확인하세요.", "이 표본의 체크섬 재계산은 권리 승인을 대신하지 않습니다."],
+      remediationStepsKo: [`오염 이벤트(${contaminatedEventIds.join(", ")})가 연결된 레이어를 분리·삭제하세요.`, "대체 소재의 이용 권한을 기존 Rights BOM 정본에서 확인하세요.", "이 표본의 체크섬 재계산은 권리 승인을 대신하지 않아요."],
       remediationStepsEn: [`Remove or isolate layer(s) tied to contaminated event(s): ${contaminatedEventIds.join(", ")}.`, "Check replacement asset permissions in the existing authoritative Rights BOM.", "Recomputing this sample checksum does not grant rights clearance."],
     };
   }
   return {
     status: "blocked-unverified", exportAllowed: false, failClosedTriggered: true,
     contaminatedEventCount: 0, contaminatedEventIds: [], contaminatedIndices: [], mismatchedLicenseIndices: [], licenseBreakdown: breakdown,
-    gateReasonKo: "자가 신고 태그에서 외부 스캔 표시는 없지만 저작자·라이선스는 확인하지 않았습니다. 상업 출고는 기존 Rights BOM 정본 검증이 필요합니다.",
+    gateReasonKo: "자가 신고 태그에서 외부 스캔 표시는 없지만 저작자·라이선스는 확인하지 않았어요. 상업 출고는 기존 Rights BOM 정본 검증이 필요해요.",
     gateReasonEn: "No external-scan tag in this self-declared sample; authorship and licenses are unverified. Commercial delivery requires the existing authoritative Rights BOM check.",
-    redistributionPolicyKo: "표본의 CC0·BYOT·직접 작화 태그는 이용 권한 증거가 아닙니다. 이 미리보기는 기존 권리 정본을 수정하거나 출고를 허가하지 않습니다.",
+    redistributionPolicyKo: "표본의 CC0·BYOT·직접 작화 태그는 이용 권한 증거가 아니에요. 이 미리보기는 기존 권리 정본을 수정하거나 출고를 허가하지 않아요.",
     redistributionPolicyEn: "CC0, BYOT, and human-ink labels are not license evidence. This preview neither changes authoritative rights records nor authorizes delivery.",
     remediationStepsKo: [], remediationStepsEn: [],
   };
@@ -438,7 +438,7 @@ function invalidLedgerReport(ledger: HumanInkMerkleLedger): LedgerVerificationRe
     committedMerkleRootHex: typeof ledger?.merkleRootHex === "string" ? ledger.merkleRootHex : "", recomputedMerkleRootHex: "",
     committedChainTipHex: typeof ledger?.chainTipHex === "string" ? ledger.chainTipHex : "", recomputedChainTipHex: "",
     tamperedLeafIndices: [], firstTamperedIndex: null, firstTamperedEventId: null, verifiedLeafCount: 0,
-    detailKo: "원장 입력 계약 또는 리소스 한도를 벗어나 검증을 거부했습니다.", detailEn: "Ledger validation rejected invalid input or an exceeded resource limit.",
+    detailKo: "원장 입력 계약 또는 리소스 한도를 벗어나 검증을 거부했어요.", detailEn: "Ledger validation rejected invalid input or an exceeded resource limit.",
   };
 }
 
@@ -480,7 +480,7 @@ export function verifyHumanInkLedger(committedLedger: HumanInkMerkleLedger, cand
     committedChainTipHex: committedLedger.chainTipHex, recomputedChainTipHex: recomputedChainTip,
     tamperedLeafIndices, firstTamperedIndex, firstTamperedEventId,
     verifiedLeafCount: Math.max(0, inspectedEvents.length - tamperedLeafIndices.length),
-    detailKo: valid ? `리프 ${inspectedEvents.length}건과 머클 루트(${committedLedger.merkleRootHex})·해시 체인이 100% 일치합니다.` : firstTamperedIndex !== null ? `변조 적발: 리프 #${firstTamperedIndex}(${firstTamperedEventId})에서 해시 불일치가 발생해 머클 루트가 깨졌습니다.` : "원장 메타데이터 또는 요약 커밋 해시 불일치가 감지되었습니다.",
+    detailKo: valid ? `리프 ${inspectedEvents.length}건과 머클 루트(${committedLedger.merkleRootHex})·해시 체인이 100% 일치해요.` : firstTamperedIndex !== null ? `변조 적발: 리프 #${firstTamperedIndex}(${firstTamperedEventId})에서 해시 불일치가 발생해 머클 루트가 깨졌어요.` : "원장 메타데이터 또는 요약 커밋 해시 불일치가 감지됐어요.",
     detailEn: valid ? `Verified ${inspectedEvents.length} leaf events against Merkle root ${committedLedger.merkleRootHex} and sequential hash chain.` : firstTamperedIndex !== null ? `Tamper detected at leaf #${firstTamperedIndex} (${firstTamperedEventId}): Merkle root mismatch.` : "Ledger metadata or summary commitment mismatch detected.",
   };
 }
@@ -489,7 +489,7 @@ export function verifyHumanInkLedger(committedLedger: HumanInkMerkleLedger, cand
 export function injectSingleByteTamper(events: readonly HumanInkLedgerEvent[], targetIndex: number, mode: TamperMutationMode = "pressure-1bit"): SingleByteTamperResult {
   copyValidatedEvents(events);
   if (events.length === 0) {
-    return { tamperedEvents: [], targetIndex: 0, mode, mutatedField: "none", beforeValue: "", afterValue: "", mutationSummaryKo: "변조할 이벤트가 없습니다.", mutationSummaryEn: "No event available to tamper." };
+    return { tamperedEvents: [], targetIndex: 0, mode, mutatedField: "none", beforeValue: "", afterValue: "", mutationSummaryKo: "변조할 이벤트가 없어요.", mutationSummaryEn: "No event available to tamper." };
   }
   const safeIndex = clampNumber(Math.trunc(targetIndex), 0, events.length - 1);
   const original = events[safeIndex];
@@ -518,7 +518,7 @@ export function injectSingleByteTamper(events: readonly HumanInkLedgerEvent[], t
   return {
     tamperedEvents: events.map((ev, idx) => (idx === safeIndex ? mutated : ev)),
     targetIndex: safeIndex, mode, mutatedField, beforeValue, afterValue,
-    mutationSummaryKo: `리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}로 1단위 변조했습니다.`,
+    mutationSummaryKo: `리프 #${safeIndex}(${original.eventId})의 ${mutatedField} 값을 ${beforeValue} → ${afterValue}로 1단위 변조했어요.`,
     mutationSummaryEn: `Mutated leaf #${safeIndex} (${original.eventId}) ${mutatedField}: ${beforeValue} -> ${afterValue}.`,
   };
 }
@@ -550,7 +550,7 @@ export function exportC2paHumanInkManifestJson(ledger: HumanInkMerkleLedger, ver
     cryptographicScope: CRYPTOGRAPHIC_SCOPE_PREVIEW,
     signingStatus: {
       hardwareX509Signed: false, tsaTimestamped: false,
-      disclosureKo: "FNV-1a는 비암호학적 체크섬입니다. 서명·타임스탬프·C2PA 검증·저작자 인증·공증·권리 승인은 수행하지 않은 로컬 예제입니다.",
+      disclosureKo: "FNV-1a는 비암호학적 체크섬이에요. 서명, 타임스탬프, C2PA 검증, 저작자 인증, 공증, 권리 승인은 하지 않는 로컬 예제예요.",
       disclosureEn: "FNV-1a is a non-cryptographic checksum. Local example without signatures, trusted timestamps, C2PA validation, author authentication, notarization, or rights clearance.",
     },
     manuscript: { workId: ledger.workId, scenarioId: ledger.scenarioId, episodeTitleKo: ledger.episodeTitleKo, episodeTitleEn: ledger.episodeTitleEn, recordedAtIso: ledger.recordedAtIso, pageCount: ledger.pageCount },
@@ -627,7 +627,7 @@ export const HUMAN_INK_SCENARIOS: readonly HumanInkScenarioSpec[] = [
   {
     id: "pure-human-ink", workId: "WORK-EP42-PURE-INK", nameKo: "인간 작화 태그 표본", nameEn: "Human-Tagged Sample",
     episodeTitleKo: "제42화 · 빗속의 묵선 (전컷 직접 작화)", episodeTitleEn: "Ep. 42 · Ink Lines in the Rain (Pure Hand-Drawn)",
-    summaryKo: "인간 작화로 자가 신고한 고정 이벤트 8건의 예제입니다. 실제 작가·원고 기록은 아닙니다.",
+    summaryKo: "인간 작화로 자가 신고한 고정 이벤트 8건의 예제예요. 실제 작가·원고 기록은 아니에요.",
     summaryEn: "Eight fixed human-tagged sample events; no actual author capture or Rights BOM clearance.",
     recordedAtIso: "2026-11-25T12:00:00.000Z", pageCount: 1,
     events: buildSeedList([
@@ -644,7 +644,7 @@ export const HUMAN_INK_SCENARIOS: readonly HumanInkScenarioSpec[] = [
   {
     id: "hybrid-human-cc0-3d", workId: "WORK-EP43-HYBRID-CC0", nameKo: "인간·절차적·3D 태그 표본", nameEn: "Hybrid Self-Declared Tags",
     episodeTitleKo: "제43화 · 고딕 성당 회랑 (클린 하이브리드)", episodeTitleEn: "Ep. 43 · Gothic Cloister (Clean Hybrid)",
-    summaryKo: "인간 작화 5건·절차적 자산 1건·3D 배경 1건·필터 1건의 자가 신고 태그 비율을 계산합니다. CC0·BYOT 이용 권한은 확인하지 않습니다.",
+    summaryKo: "인간 작화 5건·절차적 자산 1건·3D 배경 1건·필터 1건의 자가 신고 태그 비율을 계산해요. CC0·BYOT 이용 권한은 확인하지 않아요.",
     summaryEn: "Fixed human, procedural, 3D, and filter tag samples; CC0 and BYOT permissions are unverified.",
     recordedAtIso: "2026-11-25T12:10:00.000Z", pageCount: 2,
     events: buildSeedList([
@@ -661,7 +661,7 @@ export const HUMAN_INK_SCENARIOS: readonly HumanInkScenarioSpec[] = [
   {
     id: "contaminated-external-scan", workId: "WORK-EP44-SCAN-BLOCK", nameKo: "외부 미검증 스캔 오염 차단", nameEn: "Unverified Scan Fail-Closed Test",
     episodeTitleKo: "제44화 · 오염 차단 테스트 (Fail-Closed)", episodeTitleEn: "Ep. 44 · Contamination Gate Test (Fail-Closed)",
-    summaryKo: "외부 미검증 스캔 태그가 있는 고정 표본입니다. 실제 원고나 권리 정본의 출고 상태는 바꾸지 않습니다.",
+    summaryKo: "외부 미검증 스캔 태그가 있는 고정 표본이에요. 실제 원고나 권리 정본의 출고 상태는 바꾸지 않아요.",
     summaryEn: "Verifies Fail-Closed export blocking when an unverified external raw scan enters the layer stack.",
     recordedAtIso: "2026-11-25T12:20:00.000Z", pageCount: 1,
     events: buildSeedList([

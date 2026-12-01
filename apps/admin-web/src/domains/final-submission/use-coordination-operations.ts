@@ -35,7 +35,7 @@ export function useCoordinationOperations(userIdentity: string, enabled: boolean
       const records = view.state ? projectWorkspaceScope(view.state, "operations").records : [];
       setSnapshot({ owner: userIdentity, phase: "ready", records, error: "" });
     } catch {
-      if (!signal.aborted) setSnapshot({ ...hidden, owner: userIdentity, error: "운영 원본과 열람 권한을 확인하지 못했습니다." });
+      if (!signal.aborted) setSnapshot({ ...hidden, owner: userIdentity, error: "운영 원본과 열람 권한을 확인하지 못했어요." });
     }
   }, [clear, enabled, userIdentity]);
 

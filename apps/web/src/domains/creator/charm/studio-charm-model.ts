@@ -90,7 +90,7 @@ export function createStudioCharmId(kind: StudioCharmKind, rawId: string): Studi
   const candidate = `${kind}:${typeof rawId === "string" ? rawId.trim() : ""}`;
   if (!isStudioCharmId(candidate)) {
     throw new TypeError(
-      `참 ID 는 지원하는 종류와 영문·숫자·._~- 로 이루어진 ${STUDIO_CHARM_ID_MAX_LENGTH}자 이하 원본 ID 가 필요합니다.`,
+      `참 ID 는 지원하는 종류와 영문·숫자·._~- 로 이루어진 ${STUDIO_CHARM_ID_MAX_LENGTH}자 이하 원본 ID 가 필요해요.`,
     );
   }
   return candidate;

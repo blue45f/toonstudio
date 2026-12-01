@@ -97,7 +97,7 @@ export function IntegrationRuntimeWorkbench() {
     } catch (cause) {
       setError(await getApiErrorMessage(
         cause,
-        ko ? "실행 가능한 연동을 불러오지 못했습니다." : "Could not load executable integrations.",
+        ko ? "실행 가능한 연동을 불러오지 못했어요." : "Could not load executable integrations.",
       ));
     } finally {
       setLoading(false);
@@ -130,7 +130,7 @@ export function IntegrationRuntimeWorkbench() {
     } catch (cause) {
       setReceiptError(await getApiErrorMessage(
         cause,
-        ko ? "실행 영수증을 불러오지 못했습니다." : "Could not load execution receipts.",
+        ko ? "실행 영수증을 불러오지 못했어요." : "Could not load execution receipts.",
       ));
     } finally {
       setBusy(null);
@@ -161,8 +161,8 @@ export function IntegrationRuntimeWorkbench() {
       setError(await getApiErrorMessage(
         cause,
         dryRun
-          ? (ko ? "실행 계획을 확인하지 못했습니다." : "Could not validate the execution plan.")
-          : (ko ? "외부 실행을 완료하지 못했습니다." : "Could not complete the external execution."),
+          ? (ko ? "실행 계획을 확인하지 못했어요." : "Could not validate the execution plan.")
+          : (ko ? "외부 실행을 완료하지 못했어요." : "Could not complete the external execution."),
       ));
     } finally {
       setBusy(null);
@@ -204,7 +204,7 @@ export function IntegrationRuntimeWorkbench() {
               </h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
                 {ko
-                  ? "프로젝트 권한을 다시 확인하고, 계획 확인 후에만 외부 시스템을 호출합니다. 성공·실패·결과 불확실 상태는 데이터베이스 영수증으로 남습니다."
+                  ? "프로젝트 권한을 다시 확인하고, 계획을 확인한 뒤에만 외부 시스템을 호출해요. 성공, 실패, 결과 불확실 상태는 모두 데이터베이스 영수증으로 남아요."
                   : "Project access is rechecked before every request. External calls require a reviewed plan, and durable receipts distinguish success, failure and uncertain outcomes."}
               </p>
             </div>
@@ -219,13 +219,13 @@ export function IntegrationRuntimeWorkbench() {
       <div className="p-5 sm:p-6">
         {loading ? (
           <p className="rounded-2xl border border-line bg-panel p-5 text-sm text-fg-2" aria-busy="true">
-            {ko ? "실행 공급자 상태를 확인하고 있습니다." : "Checking connector readiness."}
+            {ko ? "실행 공급자 상태를 확인하고 있어요." : "Checking connector readiness."}
           </p>
         ) : null}
 
         {!loading && connectors.length === 0 ? (
           <p className="rounded-2xl border border-warn/40 bg-warn/10 p-5 text-sm text-warn">
-            {error || (ko ? "사용 가능한 실행 공급자가 없습니다." : "No runtime connectors are available.")}
+            {error || (ko ? "사용 가능한 실행 공급자가 없어요." : "No runtime connectors are available.")}
           </p>
         ) : null}
 
@@ -304,10 +304,10 @@ export function IntegrationRuntimeWorkbench() {
                     {ko ? "실행 안전 경계" : "Execution safety"}
                   </h3>
                   <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
-                    <li>{ko ? "API 키와 Webhook 주소는 서버 Secret에서만 읽습니다." : "Keys and webhook URLs are read only from server secrets."}</li>
-                    <li>{ko ? "계획 확인은 외부 요청과 영수증 쓰기를 수행하지 않습니다." : "Plan review sends no external request and writes no receipt."}</li>
-                    <li>{ko ? "실제 실행은 프로젝트 편집 권한과 명시적 확인이 필요합니다." : "Live execution requires project edit access and explicit confirmation."}</li>
-                    <li>{ko ? "결과 불확실 요청은 자동 재시도하지 않습니다." : "Uncertain outcomes are never retried automatically."}</li>
+                    <li>{ko ? "API 키와 Webhook 주소는 서버 Secret에서만 읽어요." : "Keys and webhook URLs are read only from server secrets."}</li>
+                    <li>{ko ? "계획 확인 단계에서는 외부 요청을 보내지 않고 영수증도 쓰지 않아요." : "Plan review sends no external request and writes no receipt."}</li>
+                    <li>{ko ? "실제 실행은 프로젝트 편집 권한과 명시적 확인이 필요해요." : "Live execution requires project edit access and explicit confirmation."}</li>
+                    <li>{ko ? "결과가 불확실한 요청은 자동으로 다시 보내지 않아요." : "Uncertain outcomes are never retried automatically."}</li>
                   </ul>
                 </div>
 
@@ -334,7 +334,7 @@ export function IntegrationRuntimeWorkbench() {
                   <div>
                     <p className="font-bold">{ko ? "실제 외부 실행 확인" : "Confirm live execution"}</p>
                     <p id="integration-runtime-confirm-description" className="mt-1 text-xs leading-5 text-fg-2">
-                      {ko ? "현재 JSON이 선택한 외부 시스템을 변경하거나 메시지를 전송할 수 있음을 확인했습니다." : "I understand that this JSON can modify the selected external system or send a message."}
+                      {ko ? "현재 JSON이 선택한 외부 시스템을 변경하거나 메시지를 전송할 수 있음을 확인했어요." : "I understand that this JSON can modify the selected external system or send a message."}
                     </p>
                   </div>
                 </div>
@@ -390,7 +390,7 @@ export function IntegrationRuntimeWorkbench() {
                     {ko ? "최근 실행 영수증" : "Recent execution receipts"}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
-                    {ko ? "현재 사용자와 프로젝트에 속한 실행만 표시합니다." : "Only executions owned by the current actor and project are shown."}
+                    {ko ? "현재 사용자와 프로젝트에 속한 실행만 표시해요." : "Only executions owned by the current actor and project are shown."}
                   </p>
                 </div>
                 <span className="text-xs font-semibold text-fg-3">{receipts.length}/30</span>
@@ -398,7 +398,7 @@ export function IntegrationRuntimeWorkbench() {
               {receiptError ? <p role="alert" className="mt-3 text-sm text-danger">{receiptError}</p> : null}
               {receipts.length === 0 ? (
                 <p className="mt-4 rounded-2xl border border-dashed border-line p-5 text-sm text-fg-3">
-                  {ko ? "프로젝트 ID를 입력하고 영수증을 조회하거나 실제 실행을 완료하면 기록이 나타납니다." : "Enter a project ID and load receipts, or complete a live execution."}
+                  {ko ? "프로젝트 ID를 입력하고 영수증을 조회하거나 실제 실행을 완료하면 기록이 나타나요." : "Enter a project ID and load receipts, or complete a live execution."}
                 </p>
               ) : (
                 <div className="mt-4 grid gap-3 lg:grid-cols-2">

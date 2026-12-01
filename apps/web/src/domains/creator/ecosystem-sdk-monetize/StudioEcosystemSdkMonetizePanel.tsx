@@ -217,7 +217,7 @@ export function StudioEcosystemSdkMonetizePanel() {
       signerIds: stakeholders.map((party) => party.partyId),
     });
     if (!appended.ok) {
-      setLedgerNotice(appended.errors[0] ?? "계약 블록을 기록할 수 없습니다.");
+      setLedgerNotice(appended.errors[0] ?? "계약 블록을 기록할 수 없어요.");
       return;
     }
     setCanonicalChain(appended.chain);
@@ -233,12 +233,12 @@ export function StudioEcosystemSdkMonetizePanel() {
         : block,
     );
     setTamperedPreview(mutated);
-    setLedgerNotice(`블록 #${targetIndex}의 분배 금액을 임의 변조해 해시체인 검증기로 탐지합니다.`);
+    setLedgerNotice(`블록 #${targetIndex}의 분배 금액을 임의 변조해 해시체인 검증기로 탐지해요.`);
   }
 
   function handleRestoreChain() {
     setTamperedPreview(null);
-    setLedgerNotice("서명된 원본 해시체인 원장을 복구했습니다.");
+    setLedgerNotice("서명된 원본 해시체인 원장을 복구했어요.");
   }
 
   return (

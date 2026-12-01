@@ -71,6 +71,6 @@ export function StudioWorkspaceRegionMenu({ label, buttonClass, choices, layout,
           onClick={() => setLayout({ ...layout, sizeLocked: !layout.sizeLocked })}>크기 잠금 {layout.sizeLocked ? "켬" : "끔"}</button>
         <button type="button" className={cn(buttonClass, "w-full justify-start")} onClick={attach}><PanelLeftClose size={14} aria-hidden />원래 자리로 붙이기</button>
         <button type="button" className={cn(buttonClass, "w-full justify-start")} onClick={reset}><RotateCcw size={14} aria-hidden />위치·크기·잠금 초기화</button>
-        <p className="px-2 py-1 text-xs leading-relaxed text-fg-3">{authority === "sqlite-opfs" ? "위치·크기는 기기에 저장됩니다. 분리·접기까지 보관하려면 배치 편집 → 기기에 저장을 사용하세요." : "현재 탭에서 배치를 유지합니다. 기기 저장 여부는 배치 편집에서 확인하세요."}</p>
+        <p className="px-2 py-1 text-xs leading-relaxed text-fg-3">{authority === "sqlite-opfs" ? "위치와 크기는 이 기기에 저장돼요. 분리하거나 접은 상태까지 남기려면 배치 편집에서 ‘기기에 저장’을 누르세요." : "배치는 지금 탭에서만 유지돼요. 기기에 저장됐는지는 배치 편집에서 확인하세요."}</p>
   </div>);
 }

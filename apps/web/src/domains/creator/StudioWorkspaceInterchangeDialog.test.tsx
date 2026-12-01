@@ -44,8 +44,8 @@ describe("StudioWorkspaceInterchangeDialog", () => {
     expect(html).toContain("저장본 모두");
     expect(html).toContain("JSON 파일 다운로드");
     expect(html).toContain("JSON 복사");
-    expect(html).toContain("작품, 프로젝트, 계정, AI 설정은 포함하지 않습니다.");
-    expect(html).toContain("JSON은 64KB로 제한됩니다.");
+    expect(html).toContain("작품, 프로젝트, 계정, AI 설정은 넣지 않아요.");
+    expect(html).toContain("JSON은 64KB까지만 돼요.");
     expect(html).toContain("기기 저장");
   });
 
@@ -89,8 +89,8 @@ describe("StudioWorkspaceInterchangeDialog", () => {
     expect(source).toContain("현재 저장 전 배치 변경을 버리고 바로 적용");
     expect(source).toContain('saveResult.failure === "owner-mismatch"');
     expect(source).toContain("가져오기는 저장했지만 화면 전환에 실패했어요.");
-    expect(source).toContain("기기별 오버라이드는 교체 대상에는 유지");
-    expect(source).toContain("별도 빠른 액세스 세트는 전역 저장 영역이라 건너뜁니다.");
+    expect(source).toContain("기기별 오버라이드는 바꿀 대상에는 남기고");
+    expect(source).toContain("따로 저장한 빠른 액세스 세트는 전역 저장 영역에 있어서 건너뛰어요.");
   });
 
   it("contains keyboard tab navigation, focus trapping, and focus restoration", () => {

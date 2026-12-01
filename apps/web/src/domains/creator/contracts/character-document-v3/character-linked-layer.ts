@@ -96,7 +96,7 @@ const HEX = /^(?:sha256:)?[a-f0-9]{8,128}$/iu;
 
 function assertId(value: string, field: string): void {
   if (!ID.test(value)) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ID_INVALID", `${field} 형식이 올바르지 않습니다.`);
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
   }
 }
 
@@ -109,7 +109,7 @@ function validateAnchor(anchor: CharacterLinkedLayerAnchor): CharacterLinkedLaye
   if (anchor.kind === "entity-local") {
     assertId(anchor.entityId, "entityId");
     if (!finiteTuple(anchor.position, 3) || !finiteTuple(anchor.rotation, 4)) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Entity anchor transform이 올바르지 않습니다.");
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Entity anchor transform이 올바르지 않아요.");
     }
     return Object.freeze({
       ...anchor,
@@ -122,7 +122,7 @@ function validateAnchor(anchor: CharacterLinkedLayerAnchor): CharacterLinkedLaye
     assertId(anchor.topologyRevision, "topologyRevision");
     assertId(anchor.persistentName, "persistentName");
     if (!finiteTuple(anchor.localPosition, 3)) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Stable topology anchor 위치가 올바르지 않습니다.");
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Stable topology anchor 위치가 올바르지 않아요.");
     }
     return Object.freeze({
       ...anchor,
@@ -135,11 +135,11 @@ function validateAnchor(anchor: CharacterLinkedLayerAnchor): CharacterLinkedLaye
     if (!Number.isSafeInteger(anchor.primitiveIndex) || anchor.primitiveIndex < 0
       || !Number.isSafeInteger(anchor.triangleIndex) || anchor.triangleIndex < 0
       || !finiteTuple(anchor.barycentric, 3)) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Barycentric anchor가 올바르지 않습니다.");
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Barycentric anchor가 올바르지 않아요.");
     }
     const sum = anchor.barycentric[0] + anchor.barycentric[1] + anchor.barycentric[2];
     if (anchor.barycentric.some((value) => value < -1e-6) || Math.abs(sum - 1) > 1e-4) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Barycentric 좌표의 합은 1이어야 합니다.");
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Barycentric 좌표의 합은 1이어야 해요.");
     }
     return Object.freeze({
       ...anchor,
@@ -150,13 +150,13 @@ function validateAnchor(anchor: CharacterLinkedLayerAnchor): CharacterLinkedLaye
     assertId(anchor.meshAssetId, "meshAssetId");
     assertId(anchor.materialId, "materialId");
     if (!finiteTuple(anchor.uv, 2)) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "UV anchor가 올바르지 않습니다.");
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "UV anchor가 올바르지 않아요.");
     }
     return Object.freeze({ ...anchor, uv: Object.freeze([...anchor.uv] as [number, number]) });
   }
   assertId(anchor.entityId, "entityId");
   if (!Number.isSafeInteger(anchor.objectId) || anchor.objectId < 0 || anchor.objectId > 0xffffff) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Object ID anchor가 올바르지 않습니다.");
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_INVALID", "Object ID anchor가 올바르지 않아요.");
   }
   return Object.freeze({ ...anchor });
 }
@@ -165,26 +165,26 @@ export function validateCharacterLinkedLayer(
   input: CharacterLinkedLayerDocument,
 ): CharacterLinkedLayerDocument {
   if (input.version !== CHARACTER_LINKED_LAYER_VERSION) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_VERSION_UNSUPPORTED", "지원하지 않는 Linked Layer 버전입니다.");
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_VERSION_UNSUPPORTED", "지원하지 않는 Linked Layer 버전이에요.");
   }
   assertId(input.linkedLayerId, "linkedLayerId");
   assertId(input.characterDocumentId, "characterDocumentId");
   assertId(input.shotId, "shotId");
   assertId(input.renderRecipeId, "renderRecipeId");
   if (!Number.isSafeInteger(input.sourceRevision) || input.sourceRevision < 0) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_REVISION_INVALID", "Linked Layer 원본 버전이 올바르지 않습니다.");
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_REVISION_INVALID", "Linked Layer 원본 버전이 올바르지 않아요.");
   }
   if (!HEX.test(input.artifactRevision)) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ARTIFACT_INVALID", "Artifact revision은 해시 형식이어야 합니다.");
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ARTIFACT_INVALID", "Artifact revision은 해시 형식이어야 해요.");
   }
   if (!Array.isArray(input.anchors) || input.anchors.length > 100_000) {
-    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_LIMIT", "Linked Layer anchor 수가 허용 범위를 벗어났습니다.");
+    throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_ANCHOR_LIMIT", "Linked Layer anchor 수가 허용 범위를 벗어났어요.");
   }
   const ids = new Set<string>();
   const anchors = input.anchors.map((anchor) => {
     const validated = validateAnchor(anchor);
     if (ids.has(validated.anchorId)) {
-      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_DUPLICATE_ANCHOR", `중복 anchor ID가 있습니다: ${validated.anchorId}`);
+      throw new CharacterLinkedLayerError("CHARACTER_LINKED_LAYER_DUPLICATE_ANCHOR", `중복 anchor ID가 있어요: ${validated.anchorId}`);
     }
     ids.add(validated.anchorId);
     return validated;
@@ -241,7 +241,7 @@ export function reconcileCharacterLinkedLayer(
         conflicts.push(conflict(
           anchor.anchorId,
           "missing-entity",
-          `원본 객체 ${anchor.entityId}가 없어 2D 보정을 자동 연결하지 못했습니다.`,
+          `원본 객체 ${anchor.entityId}가 없어 2D 보정을 자동 연결하지 못했어요.`,
         ));
       }
     }
@@ -250,11 +250,11 @@ export function reconcileCharacterLinkedLayer(
       conflicts.push(conflict(
         anchor.anchorId,
         "topology-revision-changed",
-        `Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요합니다.`,
+        `Topology가 ${anchor.topologyRevision}에서 ${input.currentTopologyRevision}(으)로 바뀌어 재투영이 필요해요.`,
       ));
     }
     if (anchor.kind === "object-mask" && anchor.objectId > 0xffffff) {
-      conflicts.push(conflict(anchor.anchorId, "invalid-object-id", "Object ID가 24비트 범위를 벗어났습니다."));
+      conflicts.push(conflict(anchor.anchorId, "invalid-object-id", "Object ID가 24비트 범위를 벗어났어요."));
     }
   }
   const revisionChanged = layer.sourceRevision !== input.currentDocumentRevision;

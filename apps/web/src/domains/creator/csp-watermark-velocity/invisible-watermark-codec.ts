@@ -191,7 +191,7 @@ function assertValidBuffer(rgba: Uint8ClampedArray, width: number, height: numbe
   if (w === 0 || h === 0) return 0;
   if (rgba.length < expectedLength) {
     throw new RangeError(
-      `RGBA 버퍼 길이(${rgba.length})가 해상도 ${w}x${h}에 필요한 ${expectedLength}바이트보다 작습니다.`,
+      `RGBA 버퍼 길이(${rgba.length})가 해상도 ${w}x${h}에 필요한 ${expectedLength}바이트보다 작아요.`,
     );
   }
   return w * h;

@@ -72,7 +72,7 @@ export class StudioVirtualSpaceAccessRepository {
 
   private async activeUser(client: PoolClient, actor: string): Promise<void> {
     const result = await client.query(`SELECT id FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor]);
-    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요합니다.");
+    if (!result.rows[0]) throw new ForbiddenException("유효한 로그인이 필요해요.");
   }
 
   /**
@@ -129,7 +129,7 @@ export class StudioVirtualSpaceAccessRepository {
       await this.activeUser(client, actor);
       const project = await this.spaceProject(client, input.spaceId);
       if (project && project.ownerUserId !== actor && !(await this.isSpaceManager(client, actor, input.spaceId))) {
-        throw new ForbiddenException("이 공간의 입장코드를 만들 권한이 없습니다.");
+        throw new ForbiddenException("이 공간의 입장코드를 만들 권한이 없어요.");
       }
       const spaceName = (input.spaceName ?? "").slice(0, 40);
       const ttlDays = input.ttlDays ?? ENTRY_CODE_DEFAULT_TTL_DAYS;
@@ -153,7 +153,7 @@ export class StudioVirtualSpaceAccessRepository {
           if ((error as { code?: string }).code !== "23505") throw error;
         }
       }
-      throw new ForbiddenException("입장코드를 만들지 못했습니다. 다시 시도해주세요.");
+      throw new ForbiddenException("입장코드를 만들지 못했어요. 다시 시도해주세요.");
     });
   }
 
@@ -236,9 +236,9 @@ export class StudioVirtualSpaceAccessRepository {
       const record = (await client.query<EntryCodeRow>(
         `SELECT "id", "spaceId", "spaceName", "createdByUserId", "expiresAt", "revokedAt"
          FROM "studio_virtual_space_entry_code" WHERE "id" = $1 FOR UPDATE`, [id])).rows[0];
-      if (!record) throw new NotFoundException("입장코드를 찾을 수 없습니다.");
+      if (!record) throw new NotFoundException("입장코드를 찾을 수 없어요.");
       if (record.createdByUserId !== actor && !(await this.isSpaceManager(client, actor, record.spaceId))) {
-        throw new ForbiddenException("이 입장코드를 회수할 권한이 없습니다.");
+        throw new ForbiddenException("이 입장코드를 회수할 권한이 없어요.");
       }
       if (!record.revokedAt) {
         await client.query(

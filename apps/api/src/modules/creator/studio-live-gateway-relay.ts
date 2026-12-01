@@ -785,14 +785,14 @@ export async function authorizeRelayPeers(
   if (!targetSocket || !target || target.workId !== sender.workId) {
     return {
       ok: false,
-      response: failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."),
+      response: failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."),
     };
   }
   const authorizedTarget = await authorizeParticipant(targetSocket);
   if (!authorizedTarget || authorizedTarget !== target) {
     return {
       ok: false,
-      response: failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."),
+      response: failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."),
     };
   }
 
@@ -811,7 +811,7 @@ export async function authorizeRelayPeers(
     if (currentTarget !== authorizedTarget) {
       return {
         ok: false,
-        response: failure("peer_unavailable", "연결할 팀원이 작업실에 없습니다."),
+        response: failure("peer_unavailable", "연결할 팀원이 작업실에 없어요."),
       };
     }
     const snapshot = this.relayAuthorizationSnapshot(sender, authorizedTarget);

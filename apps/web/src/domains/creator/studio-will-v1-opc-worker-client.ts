@@ -118,7 +118,7 @@ function clientError(
 }
 
 function abortError(): StudioWillV1OpcWorkerClientError {
-  const error = clientError("ABORTED", "WILL v1 OPC Worker 작업을 취소했습니다.");
+  const error = clientError("ABORTED", "WILL v1 OPC Worker 작업을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -126,7 +126,7 @@ function abortError(): StudioWillV1OpcWorkerClientError {
 function timeoutError(timeoutMs: number): StudioWillV1OpcWorkerClientError {
   const error = clientError(
     "WORKER_TIMEOUT",
-    `WILL v1 OPC Worker가 ${timeoutMs}ms 안에 응답하지 않았습니다.`
+    `WILL v1 OPC Worker가 ${timeoutMs}ms 안에 응답하지 않았어요.`
   );
   error.name = "TimeoutError";
   return error;
@@ -145,7 +145,7 @@ function normalizeTimeout(value: number | undefined): number {
   ) {
     throw clientError(
       "OPTIONS_INVALID",
-      `timeoutMs는 1 이상 ${STUDIO_WILL_V1_OPC_WORKER_MAX_TIMEOUT_MS} 이하의 정수여야 합니다.`
+      `timeoutMs는 1 이상 ${STUDIO_WILL_V1_OPC_WORKER_MAX_TIMEOUT_MS} 이하의 정수여야 해요.`
     );
   }
   return timeout;
@@ -174,11 +174,11 @@ function createRequestId(factory?: () => string): string {
   } catch {
     throw clientError(
       "OPTIONS_INVALID",
-      "WILL v1 OPC Worker request ID를 만들지 못했습니다.",
+      "WILL v1 OPC Worker request ID를 만들지 못했어요.",
     );
   }
   if (typeof value !== "string" || !validRequestId(value)) {
-    throw clientError("OPTIONS_INVALID", "WILL v1 OPC Worker request ID가 올바르지 않습니다.");
+    throw clientError("OPTIONS_INVALID", "WILL v1 OPC Worker request ID가 올바르지 않아요.");
   }
   return value;
 }
@@ -198,7 +198,7 @@ function createWorker(
   if (!factory) {
     throw clientError(
       "WORKER_UNAVAILABLE",
-      "이 브라우저에서는 전용 WILL v1 OPC Web Worker를 사용할 수 없습니다."
+      "이 브라우저에서는 전용 WILL v1 OPC Web Worker를 사용할 수 없어요."
     );
   }
   let worker: StudioWillV1OpcWorkerLike | null;
@@ -207,13 +207,13 @@ function createWorker(
   } catch {
     throw clientError(
       "WORKER_UNAVAILABLE",
-      "전용 WILL v1 OPC Web Worker를 시작하지 못했습니다."
+      "전용 WILL v1 OPC Web Worker를 시작하지 못했어요."
     );
   }
   if (!worker) {
     throw clientError(
       "WORKER_UNAVAILABLE",
-      "이 브라우저에서는 전용 WILL v1 OPC Web Worker를 사용할 수 없습니다."
+      "이 브라우저에서는 전용 WILL v1 OPC Web Worker를 사용할 수 없어요."
     );
   }
   return worker;
@@ -276,24 +276,24 @@ async function runWorker(
           finish(() =>
             reject(
               protocolError(
-                "WILL v1 OPC Worker 응답 request ID가 일치하지 않습니다.",
+                "WILL v1 OPC Worker 응답 request ID가 일치하지 않아요.",
               ),
             )
           );
           return;
         }
         if (!correlation) {
-          finish(() => reject(protocolError("WILL v1 OPC Worker 응답에 request ID가 없습니다.")));
+          finish(() => reject(protocolError("WILL v1 OPC Worker 응답에 request ID가 없어요.")));
           return;
         }
         if (!isStudioWillV1OpcWorkerResponse(event.data)) {
-          finish(() => reject(protocolError("WILL v1 OPC Worker 응답 프로토콜이 올바르지 않습니다.")));
+          finish(() => reject(protocolError("WILL v1 OPC Worker 응답 프로토콜이 올바르지 않아요.")));
           return;
         }
         const response = event.data;
         if (response.type === "studio-will-v1-opc/failure") {
           if (response.operation !== operation) {
-            finish(() => reject(protocolError("WILL v1 OPC Worker 실패 응답 작업이 일치하지 않습니다.")));
+            finish(() => reject(protocolError("WILL v1 OPC Worker 실패 응답 작업이 일치하지 않아요.")));
             return;
           }
           finish(() => reject(deserializeFailure(response)));
@@ -303,7 +303,7 @@ async function runWorker(
           ? "studio-will-v1-opc/encode-success"
           : "studio-will-v1-opc/decode-success";
         if (response.type !== expectedType) {
-          finish(() => reject(protocolError("WILL v1 OPC Worker 성공 응답 작업이 일치하지 않습니다.")));
+          finish(() => reject(protocolError("WILL v1 OPC Worker 성공 응답 작업이 일치하지 않아요.")));
           return;
         }
         finish(() => resolve(response));
@@ -311,7 +311,7 @@ async function runWorker(
         finish(() =>
           reject(
             protocolError(
-              "WILL v1 OPC Worker 응답을 안전하게 검증하지 못했습니다.",
+              "WILL v1 OPC Worker 응답을 안전하게 검증하지 못했어요.",
             ),
           )
         );
@@ -323,14 +323,14 @@ async function runWorker(
         reject(
           clientError(
             "WORKER_RUNTIME",
-            "WILL v1 OPC Worker 실행 중 오류가 발생했습니다.",
+            "WILL v1 OPC Worker 실행 중 오류가 발생했어요.",
           )
         )
       );
     };
     worker.onmessageerror = () => {
       finish(() =>
-        reject(protocolError("WILL v1 OPC Worker 응답을 structured clone하지 못했습니다."))
+        reject(protocolError("WILL v1 OPC Worker 응답을 structured clone하지 못했어요."))
       );
     };
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -349,7 +349,7 @@ async function runWorker(
         reject(
           clientError(
             "WORKER_POST_FAILED",
-            "WILL v1 OPC Worker에 요청을 전달하지 못했습니다."
+            "WILL v1 OPC Worker에 요청을 전달하지 못했어요."
           )
         )
       );
@@ -380,7 +380,7 @@ function resolveClientLimit(
   ) {
     throw clientError(
       "OPTIONS_INVALID",
-      `${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 합니다.`
+      `${optionName}은(는) 0 이상 ${hardMaximum} 이하의 safe integer여야 해요.`
     );
   }
   return supplied;
@@ -480,7 +480,7 @@ function resolveClientBudgets(
     if (error instanceof StudioWillV1OpcWorkerClientError) throw error;
     throw clientError(
       "OPTIONS_INVALID",
-      "WILL v1 OPC Worker 안전 한도가 올바르지 않습니다.",
+      "WILL v1 OPC Worker 안전 한도가 올바르지 않아요.",
     );
   }
 }
@@ -512,35 +512,35 @@ function preflightEncodeInput(
       || input.height > budgets.limits.maxDimension
       || Number(input.height.toFixed(6)) !== input.height
     ) {
-      throw clientError("DIMENSION_INVALID", "WILL v1 OPC 문서 크기가 올바르지 않습니다.");
+      throw clientError("DIMENSION_INVALID", "WILL v1 OPC 문서 크기가 올바르지 않아요.");
     }
     if (!Array.isArray(input.paths) || input.paths.length < 1) {
-      throw clientError("STROKES_INVALID", "WILL v1 OPC path 목록이 올바르지 않습니다.");
+      throw clientError("STROKES_INVALID", "WILL v1 OPC path 목록이 올바르지 않아요.");
     }
     if (input.paths.length > budgets.willLimits.maxPaths) {
-      resourceLimit("WILL v1 OPC path 수가 요청한 안전 한도를 넘었습니다.");
+      resourceLimit("WILL v1 OPC path 수가 요청한 안전 한도를 넘었어요.");
     }
     let totalPoints = 0;
     for (const path of input.paths) {
       if (!path || typeof path !== "object" || !Array.isArray(path.points)) {
-        throw clientError("STROKES_INVALID", "WILL v1 OPC path 구조가 올바르지 않습니다.");
+        throw clientError("STROKES_INVALID", "WILL v1 OPC path 구조가 올바르지 않아요.");
       }
       if (path.points.length < 4) {
-        throw clientError("STROKES_INVALID", "WILL v1 OPC path point 수가 올바르지 않습니다.");
+        throw clientError("STROKES_INVALID", "WILL v1 OPC path point 수가 올바르지 않아요.");
       }
       if (path.points.length > budgets.willLimits.maxPointsPerPath) {
-        resourceLimit("WILL v1 OPC path point 수가 요청한 안전 한도를 넘었습니다.");
+        resourceLimit("WILL v1 OPC path point 수가 요청한 안전 한도를 넘었어요.");
       }
       totalPoints += path.points.length;
       if (totalPoints > budgets.willLimits.maxTotalPoints) {
-        resourceLimit("WILL v1 OPC 전체 point 수가 요청한 안전 한도를 넘었습니다.");
+        resourceLimit("WILL v1 OPC 전체 point 수가 요청한 안전 한도를 넘었어요.");
       }
       if (
         !Array.isArray(path.strokeWidths)
         || path.strokeWidths.length < 1
         || path.strokeWidths.length > path.points.length
       ) {
-        throw clientError("STROKES_INVALID", "WILL v1 OPC stroke width 구조가 올바르지 않습니다.");
+        throw clientError("STROKES_INVALID", "WILL v1 OPC stroke width 구조가 올바르지 않아요.");
       }
     }
     const metadata = [
@@ -558,10 +558,10 @@ function preflightEncodeInput(
         }
       )
     ) {
-      throw clientError("METADATA_INVALID", "WILL v1 OPC metadata가 안전 한도를 넘었습니다.");
+      throw clientError("METADATA_INVALID", "WILL v1 OPC metadata가 안전 한도를 넘었어요.");
     }
     if (codePointLength(metadata[3]!) > 64) {
-      throw clientError("METADATA_INVALID", "WILL v1 OPC application version이 너무 깁니다.");
+      throw clientError("METADATA_INVALID", "WILL v1 OPC application version이 너무 길어요.");
     }
     if (
       input.createdAt !== undefined
@@ -570,23 +570,23 @@ function preflightEncodeInput(
         || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/u.test(input.createdAt)
       )
     ) {
-      throw clientError("METADATA_INVALID", "WILL v1 OPC 생성 시각이 올바르지 않습니다.");
+      throw clientError("METADATA_INVALID", "WILL v1 OPC 생성 시각이 올바르지 않아요.");
     }
   } catch (error) {
     if (error instanceof StudioWillV1OpcWorkerClientError) throw error;
     throw clientError(
       "STROKES_INVALID",
-      "WILL v1 OPC 입력을 안전하게 사전 검증하지 못했습니다."
+      "WILL v1 OPC 입력을 안전하게 사전 검증하지 못했어요."
     );
   }
 }
 
 function assertSourceBudget(byteLength: number, maximum: number): void {
   if (!Number.isSafeInteger(byteLength) || byteLength < 0) {
-    throw clientError("SOURCE_INVALID", "WILL v1 OPC 입력 크기가 올바르지 않습니다.");
+    throw clientError("SOURCE_INVALID", "WILL v1 OPC 입력 크기가 올바르지 않아요.");
   }
   if (byteLength > maximum) {
-    throw clientError("RESOURCE_LIMIT", "WILL v1 OPC 입력이 archive 안전 한도를 넘었습니다.");
+    throw clientError("RESOURCE_LIMIT", "WILL v1 OPC 입력이 archive 안전 한도를 넘었어요.");
   }
 }
 
@@ -611,15 +611,15 @@ function snapshotSource(
     if (error instanceof StudioWillV1OpcWorkerClientError) throw error;
     throw clientError(
       "SOURCE_INVALID",
-      "WILL v1 OPC 입력을 복사하지 못했습니다.",
+      "WILL v1 OPC 입력을 복사하지 못했어요.",
     );
   }
-  throw clientError("SOURCE_INVALID", "지원하지 않는 WILL v1 OPC Worker 입력입니다.");
+  throw clientError("SOURCE_INVALID", "지원하지 않는 WILL v1 OPC Worker 입력이에요.");
 }
 
 function mapPackedError(error: unknown): never {
   if (!(error instanceof StudioWillV1OpcPackedError)) {
-    throw protocolError("WILL v1 OPC packed transport를 처리하지 못했습니다.");
+    throw protocolError("WILL v1 OPC packed transport를 처리하지 못했어요.");
   }
   if (error.code === "RESOURCE_LIMIT") {
     throw clientError("RESOURCE_LIMIT", error.message);
@@ -627,7 +627,7 @@ function mapPackedError(error: unknown): never {
   if (error.code === "MODEL_INVALID") {
     throw clientError("STROKES_INVALID", error.message);
   }
-  throw protocolError("WILL v1 OPC packed transport가 올바르지 않습니다.");
+  throw protocolError("WILL v1 OPC packed transport가 올바르지 않아요.");
 }
 
 export async function buildStudioWillV1OpcBytesInWorker(
@@ -655,10 +655,10 @@ export async function buildStudioWillV1OpcBytesInWorker(
   };
   const response = await runWorker(worker, request, "encode", timeoutMs, options.signal);
   if (response.type !== "studio-will-v1-opc/encode-success") {
-    throw protocolError("WILL v1 OPC Worker 인코딩 결과가 올바르지 않습니다.");
+    throw protocolError("WILL v1 OPC Worker 인코딩 결과가 올바르지 않아요.");
   }
   if (response.archive.byteLength > budgets.limits.maxArchiveBytes) {
-    throw protocolError("WILL v1 OPC Worker archive가 요청한 안전 한도를 넘었습니다.");
+    throw protocolError("WILL v1 OPC Worker archive가 요청한 안전 한도를 넘었어요.");
   }
   try {
     return unpackStudioWillV1OpcBuildResult(
@@ -691,7 +691,7 @@ export async function importStudioWillV1OpcInWorker(
   };
   const response = await runWorker(worker, request, "decode", timeoutMs, options.signal);
   if (response.type !== "studio-will-v1-opc/decode-success") {
-    throw protocolError("WILL v1 OPC Worker 디코딩 결과가 올바르지 않습니다.");
+    throw protocolError("WILL v1 OPC Worker 디코딩 결과가 올바르지 않아요.");
   }
   try {
     const decoded = unpackStudioWillV1OpcImportResultWithMetrics(

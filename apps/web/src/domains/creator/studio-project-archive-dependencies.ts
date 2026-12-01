@@ -25,9 +25,9 @@ function measureStudioProjectArchiveAttachment(
   let byteSize: number;
   if (data instanceof Uint8Array || data instanceof ArrayBuffer) byteSize = data.byteLength;
   else if (typeof Blob !== "undefined" && data instanceof Blob) byteSize = data.size;
-  else throw new Error("portable archive attachment의 byte 크기를 확인할 수 없습니다.");
+  else throw new Error("portable archive attachment의 byte 크기를 확인할 수 없어요.");
   if (!Number.isSafeInteger(byteSize) || byteSize < 0) {
-    throw new Error("portable archive attachment의 byte 크기가 올바르지 않습니다.");
+    throw new Error("portable archive attachment의 byte 크기가 올바르지 않아요.");
   }
   return byteSize;
 }
@@ -39,7 +39,7 @@ export function summarizeStudioProjectArchiveAttachments(
   for (const attachment of attachments) {
     bytes += measureStudioProjectArchiveAttachment(attachment);
     if (!Number.isSafeInteger(bytes)) {
-      throw new Error("portable archive attachment byte 합계를 안전하게 계산할 수 없습니다.");
+      throw new Error("portable archive attachment byte 합계를 안전하게 계산할 수 없어요.");
     }
   }
   return Object.freeze({ bytes, count: attachments.length });

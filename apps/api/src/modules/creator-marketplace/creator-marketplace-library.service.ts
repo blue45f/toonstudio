@@ -129,7 +129,7 @@ function parseCursor(
   } catch {
     throw new BadRequestException({
       code: "creator_marketplace_library_cursor_invalid",
-      message: "라이브러리 목록 커서가 현재 계정과 필터에 맞지 않습니다.",
+      message: "라이브러리 목록 커서가 현재 계정과 필터에 맞지 않아요.",
     });
   }
 }
@@ -410,7 +410,7 @@ export class CreatorMarketplaceLibraryService {
       if (!result) {
         throw new NotFoundException({
           code: "creator_marketplace_library_item_not_found",
-          message: "내 라이브러리 항목을 찾을 수 없습니다.",
+          message: "내 라이브러리 항목을 찾을 수 없어요.",
         });
       }
       return CreatorMarketplaceArchiveReceiptSchema.parse({
@@ -483,15 +483,15 @@ export class CreatorMarketplaceLibraryService {
     if (error instanceof CreatorMarketplaceLibraryInactiveUserError) {
       throw new ForbiddenException({
         code: "creator_marketplace_library_active_account_required",
-        message: "활성화된 계정으로만 마켓 라이브러리를 사용할 수 있습니다.",
+        message: "활성화된 계정으로만 마켓 라이브러리를 사용할 수 있어요.",
       });
     }
     if (error instanceof CreatorMarketplaceLibraryAcquisitionRejectedError) {
       const messages = {
-        "not-found": "획득할 마켓 릴리스를 찾을 수 없습니다.",
-        moderated: "이 마켓 릴리스는 현재 획득할 수 없습니다.",
-        "owner-delisted": "배급자가 내린 마켓 릴리스는 새로 획득할 수 없습니다.",
-        "publisher-unavailable": "현재 활동 중인 배급자의 릴리스만 획득할 수 있습니다.",
+        "not-found": "획득할 마켓 릴리스를 찾을 수 없어요.",
+        moderated: "이 마켓 릴리스는 현재 획득할 수 없어요.",
+        "owner-delisted": "배급자가 내린 마켓 릴리스는 새로 획득할 수 없어요.",
+        "publisher-unavailable": "현재 활동 중인 배급자의 릴리스만 획득할 수 있어요.",
         superseded: "이전 릴리스 대신 현재 패키지 버전을 라이브러리에 추가해 주세요.",
       } as const;
       throw new NotFoundException({
@@ -502,26 +502,26 @@ export class CreatorMarketplaceLibraryService {
     if (error instanceof CreatorMarketplaceLibraryReleaseNotFoundError) {
       throw new NotFoundException({
         code: "creator_marketplace_library_confirmation_release_not_found",
-        message: "설치 확인 대상 마켓 릴리스를 찾을 수 없습니다.",
+        message: "설치 확인 대상 마켓 릴리스를 찾을 수 없어요.",
       });
     }
     if (error instanceof CreatorMarketplaceLibraryUnsupportedKindError) {
       throw new BadRequestException({
         code: "creator_marketplace_library_studio_kind_unsupported",
-        message: "Studio 설치 확인은 브러시, 필터, 팔레트에만 지원됩니다.",
+        message: "Studio 설치 확인은 브러시, 필터, 팔레트에만 지원돼요.",
       });
     }
     if (error instanceof CreatorMarketplaceLibraryIntegrityError) {
       if (error.reason === "logical-pack-id-mismatch") {
         throw new ConflictException({
           code: "creator_marketplace_library_logical_pack_id_mismatch",
-          message: "설치된 Studio 팩 식별자가 마켓 패키지와 일치하지 않습니다.",
+          message: "설치된 Studio 팩 식별자가 마켓 패키지와 일치하지 않아요.",
         });
       }
       if (error.reason === "manifest-hash-mismatch") {
         throw new ConflictException({
           code: "creator_marketplace_library_manifest_hash_mismatch",
-          message: "설치된 패키지 지문이 마켓 릴리스와 일치하지 않습니다.",
+          message: "설치된 패키지 지문이 마켓 릴리스와 일치하지 않아요.",
         });
       }
       this.logger.error({
@@ -530,14 +530,14 @@ export class CreatorMarketplaceLibraryService {
       }, "Creator Marketplace library integrity failure");
       throw new ServiceUnavailableException({
         code: "creator_marketplace_library_integrity_failure",
-        message: "마켓 라이브러리 무결성을 확인할 수 없어 요청을 완료하지 않았습니다.",
+        message: "마켓 라이브러리 무결성을 확인할 수 없어 요청을 완료하지 않았어요.",
       });
     }
     this.logger.error({ operation, errorType: error instanceof Error ? error.name : typeof error },
       "Creator Marketplace library operation failed");
     throw new ServiceUnavailableException({
       code: "creator_marketplace_library_unavailable",
-      message: "마켓 라이브러리를 일시적으로 사용할 수 없습니다.",
+      message: "마켓 라이브러리를 일시적으로 사용할 수 없어요.",
     });
   }
 }

@@ -39,7 +39,7 @@ describe("toolbar draft editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "추가 목록 선택" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 추가" }));
     view.rerender(<StudioToolbarConfigurator value={{ ...value, view: "list" }} onApply={onApply} onCancel={onCancel} />);
-    expect(screen.getByRole("alert").textContent).toContain("다른 화면에서 구성이 바뀌었습니다");
+    expect(screen.getByRole("alert").textContent).toContain("다른 화면에서 구성이 바뀌었어요");
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "구성 적용" }).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "최신 구성 불러오기" }));
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "도구막대 보기 방식" }).value).toBe("list");

@@ -24,10 +24,10 @@ export function useAiOperationsBoard(userIdentity: string) {
       const result = await loadAiOperations(controller.signal);
       if (!active.current || controller.signal.aborted || current !== sequence.current) return;
       setServer(result); setDraft(result.snapshot); setDirty(false); setConflict(false); mutation.current = null;
-      setNotice("저장된 운영 기록을 불러왔습니다. 외부 근거를 새로 수집한 것은 아닙니다.");
+      setNotice("저장된 운영 기록을 불러왔어요. 외부 근거를 새로 수집한 것은 아니에요.");
     } catch (cause) {
       if (!active.current || controller.signal.aborted || current !== sequence.current) return;
-      setError(cause instanceof Error ? cause.message : "운영 기록을 읽지 못했습니다.");
+      setError(cause instanceof Error ? cause.message : "운영 기록을 읽지 못했어요.");
       if (cause instanceof AdminApiError && [401, 403].includes(cause.status)) { setServer(null); setDraft(null); setDirty(false); }
     } finally { if (active.current && current === sequence.current) { setBusy(false); busyRef.current = false; } }
   }, [userIdentity]);
@@ -39,8 +39,8 @@ export function useAiOperationsBoard(userIdentity: string) {
   }, [dirty]);
 
   function replaceDraft(next: BoardSnapshot): string | null {
-    if (!server?.canEdit || busyRef.current) return "현재 기록을 편집할 수 없습니다.";
-    try { const parsed = parseAiOperationsSnapshot(next, server.snapshot ?? undefined); setDraft(parsed); setDirty(true); setNotice("화면에 변경을 적용했습니다. 서버에 저장을 눌러 확정하세요."); return null; }
+    if (!server?.canEdit || busyRef.current) return "현재 기록을 편집할 수 없어요.";
+    try { const parsed = parseAiOperationsSnapshot(next, server.snapshot ?? undefined); setDraft(parsed); setDirty(true); setNotice("화면에 변경을 적용했어요. ‘서버에 저장’을 눌러 확정하세요."); return null; }
     catch (cause) { return cause instanceof Error ? cause.message : "기록을 확인하세요."; }
   }
   async function save(): Promise<void> {
@@ -52,10 +52,10 @@ export function useAiOperationsBoard(userIdentity: string) {
       const result = await saveAiOperations({ expectedRevision: server.revision, mutationId: mutation.current.id, snapshot });
       if (!active.current || current !== sequence.current) return;
       setServer(result); setDraft(result.snapshot); setDirty(false); setConflict(false); mutation.current = null;
-      setNotice("공용 운영 기록과 변경 이력을 서버에 저장했습니다. 운영 작업은 실행하지 않았습니다.");
+      setNotice("공용 운영 기록과 변경 이력을 서버에 저장했어요. 운영 작업은 실행하지 않았어요.");
     } catch (cause) {
       if (!active.current || current !== sequence.current) return;
-      setError(cause instanceof Error ? cause.message : "저장하지 못했습니다. 입력한 기록은 현재 화면에 남아 있습니다.");
+      setError(cause instanceof Error ? cause.message : "저장하지 못했어요. 입력한 기록은 현재 화면에 남아 있어요.");
       if (cause instanceof AdminApiError && cause.status === 409) setConflict(true);
       if (cause instanceof AdminApiError && [401, 403].includes(cause.status)) { setServer(null); setDraft(null); setDirty(false); }
     } finally { if (active.current && current === sequence.current) { busyRef.current = false; setBusy(false); } }

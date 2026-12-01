@@ -46,11 +46,11 @@ describe("web vitals metric normalization (client beacon bounds)", () => {
 
   it("rejects a beacon with no usable metric at all", () => {
     expect(() => normalizeWebVitalsMetrics({})).toThrow(
-      "측정된 성능 지표가 없습니다.",
+      "측정된 성능 지표가 없어요.",
     );
     expect(() =>
       normalizeWebVitalsMetrics({ lcpMs: null, cls: null, inpMs: null }),
-    ).toThrow("측정된 성능 지표가 없습니다.");
+    ).toThrow("측정된 성능 지표가 없어요.");
   });
 
   it("rates with the §6.4 thresholds shared with the client", () => {

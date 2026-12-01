@@ -52,6 +52,6 @@ export function reconcileTaskEdit(state: TaskEditState, task: ProductionTask): T
 export function guardTaskEdit(workspace: ProductionWorkspace, scopeKey: string, expected: ProductionTask): void {
   const matches = workspace.tasks.filter((task) => task.id === expected.id);
   if (workspace.scopeKey !== scopeKey || matches.length !== 1 || taskIdentity(matches[0]!) !== taskIdentity(expected)) {
-    throw new Error("작업 내용이 변경되어 저장하지 않았습니다. 작성 중인 입력을 유지했으니 최신 작업을 확인해 주세요.");
+    throw new Error("작업 내용이 변경되어 저장하지 않았어요. 작성 중인 입력을 유지했으니 최신 작업을 확인해 주세요.");
   }
 }

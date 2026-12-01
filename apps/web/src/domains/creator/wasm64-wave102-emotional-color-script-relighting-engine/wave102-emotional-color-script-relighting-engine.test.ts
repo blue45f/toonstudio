@@ -668,7 +668,7 @@ describe("Wave 102 — OKLCH 전용 필름스트립 SVG & 한국어 아트디렉
     expect(report).toContain("말풍선 가독성 통과");
 
     // 번역투 상투어 금지 확인
-    expect(report).not.toContain("가능하게 합니다");
+    expect(report).not.toContain("가능하게 해요");
     expect(report).not.toContain("직관적인 경험을 제공");
     expect(report).not.toContain("원활한 워크플로우를 보장");
   });

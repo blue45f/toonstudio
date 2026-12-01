@@ -59,7 +59,7 @@ describe("StudioReliabilityStatusRail — rejected stroke recovery", () => {
     expect(cornerHud?.contains(notice)).toBe(false);
     expect(notice?.getAttribute("data-studio-rejected-stroke-id")).toBe("rejected-1");
     expect(notice?.textContent).toContain("WebGPU 라이브 잉크");
-    expect(notice?.textContent).toContain("그린 획은 보존돼 있습니다");
+    expect(notice?.textContent).toContain("그린 획은 남아 있어요");
     expect(notice?.textContent).toContain("device-lost");
 
     // No editor registered a restorer yet: the record stays and the user is told why.
@@ -81,7 +81,7 @@ describe("StudioReliabilityStatusRail — rejected stroke recovery", () => {
     expect(getStudioRejectedStrokeRecords()).toHaveLength(0);
     expect(document.querySelector("[data-studio-rejected-stroke-notice]")).toBeNull();
     const outcome = recoveryActions?.querySelector("[data-studio-rejected-stroke-outcome]");
-    expect(outcome?.textContent).toContain("획을 문서에 복구했습니다");
+    expect(outcome?.textContent).toContain("획을 문서에 복구했어요");
     expect(outcome?.closest(".pointer-events-none")).toBe(recoveryActions);
     expect(outcome?.closest(".pointer-events-auto")).toBeNull();
   });
@@ -126,7 +126,7 @@ describe("StudioReliabilityStatusRail — rejected stroke recovery", () => {
     });
     expect(getStudioRejectedStrokeRecords()).toHaveLength(11);
     expect(document.querySelectorAll("[data-studio-rejected-stroke-notice]")).toHaveLength(8);
-    expect(screen.getByText(/복구할 획 11개가 보관돼 있습니다/)).toBeTruthy();
+    expect(screen.getByText(/복구할 획 11개가 보관돼 있어요/)).toBeTruthy();
     expect(document.querySelector('[data-studio-rejected-stroke-id="stroke-2"]')).toBeNull();
     const firstDismiss = screen.getAllByRole("button", { name: "버리기" })[0];
     if (!firstDismiss) throw new Error("버리기 버튼이 없습니다.");

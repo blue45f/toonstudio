@@ -321,7 +321,7 @@ export function compileMultilingualSfxVariantPack(
     const fontRights = input.fontRightsOverrides?.[locale] ?? DEFAULT_LOCALE_FONT_RIGHTS[locale];
     fontEntries.push(fontRights);
     if (!fontRights.commercialUseCleared) {
-      blockingReasons.push(`로케일 ${locale} 폰트(${fontRights.fontFamily})의 상업적 배포 라이선스가 미승인 상태입니다.`);
+      blockingReasons.push(`로케일 ${locale} 폰트(${fontRights.fontFamily})의 상업적 배포 라이선스가 미승인 상태예요.`);
     }
 
     const svgOverlay = renderLocalizedSfxSvgOverlay(vectorLayer, {
@@ -333,11 +333,11 @@ export function compileMultilingualSfxVariantPack(
 
     if (vectorLayer.balloonOverlapAreaPx > 0) {
       zeroBalloonOverlapVerified = false;
-      blockingReasons.push(`로케일 ${locale} 효과음이 보호 말풍선과 ${String(vectorLayer.balloonOverlapAreaPx)}px^2 겹쳤습니다.`);
+      blockingReasons.push(`로케일 ${locale} 효과음이 보호 말풍선과 ${String(vectorLayer.balloonOverlapAreaPx)}px^2 겹쳤어요.`);
     }
     if (svgOverlay.hasInvalidCoordinates) {
       zeroInvalidCoordinatesVerified = false;
-      blockingReasons.push(`로케일 ${locale} SVG 오버레이에 비정상 좌표(NaN/Infinity)가 포함되었습니다.`);
+      blockingReasons.push(`로케일 ${locale} SVG 오버레이에 비정상 좌표(NaN/Infinity)가 포함됐어요.`);
     }
 
     variants.push({
@@ -355,12 +355,12 @@ export function compileMultilingualSfxVariantPack(
 
   const brushAsset = BRUSH_RIGHTS_CATALOG[resolvedBrushStyle];
   if (!brushAsset.commercialUseCleared) {
-    blockingReasons.push(`브러시 자산(${brushAsset.assetId})의 상업 라이선스가 확인되지 않았습니다.`);
+    blockingReasons.push(`브러시 자산(${brushAsset.assetId})의 상업 라이선스가 확인되지 않았어요.`);
   }
   const cleanPlateBitExactOutsideMask = input.cleanPlatePatch.metrics.mutatedOutsideMaskPixels === 0;
   if (!cleanPlateBitExactOutsideMask) {
     blockingReasons.push(
-      `Clean-Plate 패치가 마스크 바깥 픽셀 ${String(input.cleanPlatePatch.metrics.mutatedOutsideMaskPixels)}개를 변경했습니다.`,
+      `Clean-Plate 패치가 마스크 바깥 픽셀 ${String(input.cleanPlatePatch.metrics.mutatedOutsideMaskPixels)}개를 변경했어요.`,
     );
   }
 

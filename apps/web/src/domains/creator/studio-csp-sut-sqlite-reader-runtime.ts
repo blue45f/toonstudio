@@ -69,7 +69,7 @@ export async function loadStudioCspSqliteWasm(): Promise<SqliteWasmApi> {
     return await module.default() as unknown as SqliteWasmApi;
   } catch (cause) {
     throw new StudioCspSutSqliteReaderError(
-      "브라우저 SQLite WASM 런타임을 초기화하지 못했습니다.",
+      "브라우저 SQLite WASM 런타임을 초기화하지 못했어요.",
       "sqlite-init",
       { cause },
     );
@@ -78,7 +78,7 @@ export async function loadStudioCspSqliteWasm(): Promise<SqliteWasmApi> {
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
-    throw new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소되었습니다.", "aborted");
+    throw new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소됐어요.", "aborted");
   }
 }
 
@@ -91,18 +91,18 @@ function boundedContext(context: CspSqliteReadContext): void {
     maxTextCharacters: context.maxTextCharacters,
   })) {
     if (!Number.isSafeInteger(value) || value < 0) {
-      throw new StudioCspSutSqliteReaderError(`${name} 한도가 올바르지 않습니다.`, "bounds");
+      throw new StudioCspSutSqliteReaderError(`${name} 한도가 올바르지 않아요.`, "bounds");
     }
   }
 }
 
 function validateSqliteByteEnvelope(bytes: Uint8Array): void {
   if (bytes.byteLength < 100) {
-    throw new StudioCspSutSqliteReaderError("SQLite 원본 헤더가 잘렸습니다.", "deserialize");
+    throw new StudioCspSutSqliteReaderError("SQLite 원본 헤더가 잘려 있어요.", "deserialize");
   }
   for (let index = 0; index < SQLITE_HEADER.byteLength; index += 1) {
     if (bytes[index] !== SQLITE_HEADER[index]) {
-      throw new StudioCspSutSqliteReaderError("SQLite 원본 시그니처가 없습니다.", "deserialize");
+      throw new StudioCspSutSqliteReaderError("SQLite 원본 시그니처가 없어요.", "deserialize");
     }
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -114,7 +114,7 @@ function validateSqliteByteEnvelope(bytes: Uint8Array): void {
     || (pageSize & (pageSize - 1)) !== 0
     || bytes.byteLength % pageSize !== 0
   ) {
-    throw new StudioCspSutSqliteReaderError("SQLite 원본 페이지 경계가 잘못되었습니다.", "deserialize");
+    throw new StudioCspSutSqliteReaderError("SQLite 원본 페이지 경계가 잘못됐어요.", "deserialize");
   }
 }
 
@@ -132,7 +132,7 @@ function normalizedSqliteValue(
   if (typeof value === "string") {
     if (value.length > context.maxTextCharacters) {
       throw new StudioCspSutSqliteReaderError(
-        `${table}.${column} 텍스트가 ${context.maxTextCharacters}자 한도를 넘었습니다.`,
+        `${table}.${column} 텍스트가 ${context.maxTextCharacters}자 한도를 넘었어요.`,
         "bounds",
       );
     }
@@ -140,7 +140,7 @@ function normalizedSqliteValue(
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
-      throw new StudioCspSutSqliteReaderError(`${table}.${column} 숫자가 유한하지 않습니다.`, "query");
+      throw new StudioCspSutSqliteReaderError(`${table}.${column} 숫자가 유한하지 않아요.`, "query");
     }
     return value;
   }
@@ -148,13 +148,13 @@ function normalizedSqliteValue(
   if (value instanceof Uint8Array) {
     if (value.byteLength > context.maxBlobBytes) {
       throw new StudioCspSutSqliteReaderError(
-        `${table}.${column} BLOB이 ${context.maxBlobBytes}바이트 한도를 넘었습니다.`,
+        `${table}.${column} BLOB이 ${context.maxBlobBytes}바이트 한도를 넘었어요.`,
         "bounds",
       );
     }
     return value.slice();
   }
-  throw new StudioCspSutSqliteReaderError(`${table}.${column} SQLite 값 형식이 잘못되었습니다.`, "query");
+  throw new StudioCspSutSqliteReaderError(`${table}.${column} SQLite 값 형식이 잘못됐어요.`, "query");
 }
 
 interface TableColumn {
@@ -171,7 +171,7 @@ function tableColumns(
   const rows = database.selectObjects(`PRAGMA table_xinfo(${quoteIdentifier(tableName)})`);
   if (rows.length === 0 || rows.length > context.maxColumnsPerTable) {
     throw new StudioCspSutSqliteReaderError(
-      `${tableName} 열 수가 1..${context.maxColumnsPerTable} 범위를 벗어났습니다.`,
+      `${tableName} 열 수가 1..${context.maxColumnsPerTable} 범위를 벗어났어요.`,
       "bounds",
     );
   }
@@ -190,7 +190,7 @@ function tableColumns(
       || typeof pk !== "number"
       || !Number.isSafeInteger(pk)
     ) {
-      throw new StudioCspSutSqliteReaderError(`${tableName} 열 메타데이터가 잘못되었습니다.`, "query");
+      throw new StudioCspSutSqliteReaderError(`${tableName} 열 메타데이터가 잘못됐어요.`, "query");
     }
     seen.add(name);
     return { cid: cid ?? index, name, primaryKeyOrder: pk };
@@ -225,14 +225,14 @@ function readTable(
     );
   } catch (cause) {
     throw new StudioCspSutSqliteReaderError(
-      `${tableName} 테이블을 결정적 순서로 읽지 못했습니다.`,
+      `${tableName} 테이블을 정해진 순서로 읽지 못했어요.`,
       "query",
       { cause },
     );
   }
   if (rawRows.length > remainingRows) {
     throw new StudioCspSutSqliteReaderError(
-      `전체 행 수가 ${context.maxRows}개 한도를 넘었습니다.`,
+      `전체 행 수가 ${context.maxRows}개 한도를 넘었어요.`,
       "bounds",
     );
   }
@@ -242,7 +242,7 @@ function readTable(
     for (const column of columns) {
       if (!(column.name in raw)) {
         throw new StudioCspSutSqliteReaderError(
-          `${tableName}[${rowIndex}]에 ${column.name} 값이 없습니다.`,
+          `${tableName}[${rowIndex}]에 ${column.name} 값이 없어요.`,
           "query",
         );
       }
@@ -270,7 +270,7 @@ export async function readStudioCspSutSqliteSnapshot(
   boundedContext(context);
   throwIfAborted(context.signal);
   if (sourceBytes.byteLength === 0) {
-    throw new StudioCspSutSqliteReaderError("SQLite 원본이 비어 있습니다.", "deserialize");
+    throw new StudioCspSutSqliteReaderError("SQLite 원본이 비어 있어요.", "deserialize");
   }
   const source = sourceBytes.slice();
   validateSqliteByteEnvelope(source);
@@ -282,7 +282,7 @@ export async function readStudioCspSutSqliteSnapshot(
   try {
     const pointer = database.pointer;
     if (pointer === undefined || pointer === 0) {
-      throw new StudioCspSutSqliteReaderError("SQLite 연결 포인터가 없습니다.", "sqlite-init");
+      throw new StudioCspSutSqliteReaderError("SQLite 연결 포인터가 없어요.", "sqlite-init");
     }
     allocation = sqlite3.wasm.allocFromTypedArray(source);
     const flags = sqlite3.capi.SQLITE_DESERIALIZE_FREEONCLOSE
@@ -300,7 +300,7 @@ export async function readStudioCspSutSqliteSnapshot(
       allocation = 0;
     } catch (cause) {
       throw new StudioCspSutSqliteReaderError(
-        "SQLite 원본 바이트를 읽기 전용 데이터베이스로 열지 못했습니다.",
+        "SQLite 원본 바이트를 읽기 전용 데이터베이스로 열지 못했어요.",
         "deserialize",
         { cause },
       );
@@ -319,7 +319,7 @@ export async function readStudioCspSutSqliteSnapshot(
     );
     if (tableRows.length > context.maxTables) {
       throw new StudioCspSutSqliteReaderError(
-        `테이블 수가 ${context.maxTables}개 한도를 넘었습니다.`,
+        `테이블 수가 ${context.maxTables}개 한도를 넘었어요.`,
         "bounds",
       );
     }
@@ -335,7 +335,7 @@ export async function readStudioCspSutSqliteSnapshot(
         || tableName.length > context.maxTextCharacters
         || seen.has(tableName)
       ) {
-        throw new StudioCspSutSqliteReaderError("SQLite 테이블 이름이 잘못되었습니다.", "query");
+        throw new StudioCspSutSqliteReaderError("SQLite 테이블 이름이 잘못됐어요.", "query");
       }
       seen.add(tableName);
       const table = readTable(database, tableName, context, context.maxRows - totalRows);
@@ -344,13 +344,13 @@ export async function readStudioCspSutSqliteSnapshot(
     }
     const version = database.selectValue("SELECT sqlite_version()") ?? null;
     if (version !== null && typeof version !== "string") {
-      throw new StudioCspSutSqliteReaderError("SQLite 버전 값이 문자열이 아닙니다.", "query");
+      throw new StudioCspSutSqliteReaderError("SQLite 버전 값이 문자열이 아니에요.", "query");
     }
     return version === null ? { tables } : { tables, sqliteVersion: version };
   } catch (cause) {
     if (cause instanceof StudioCspSutSqliteReaderError) throw cause;
     throw new StudioCspSutSqliteReaderError(
-      "SQLite snapshot을 안전하게 조회하지 못했습니다.",
+      "SQLite snapshot을 안전하게 조회하지 못했어요.",
       "query",
       { cause },
     );

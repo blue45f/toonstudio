@@ -197,7 +197,7 @@ describe("studio community marketplace projection", () => {
       pack: null,
     });
     expect(packProjection.reason).toContain("Studio 2.0.0 이상");
-    expect(packProjection.reason).toContain("현재 버전은 1.9.9");
+    expect(packProjection.reason).toContain("현재 버전 1.9.9");
 
     const assetProjection = projectCreatorMarketplaceRecordToAssets(
       record("asset", { recipeId: "original-sunlit-classroom" }, {
@@ -266,7 +266,7 @@ describe("studio community marketplace projection", () => {
     );
     expect(webGpuProjection).toMatchObject({ status: "unsupported", pack: null });
     expect(webGpuProjection.reason).toContain("WebGPU");
-    expect(webGpuProjection.reason).toContain("측정을 완료하지 못해");
+    expect(webGpuProjection.reason).toContain("끝까지 측정하지 못해");
 
     const knownUnavailableProjection = projectCreatorMarketplaceRecordToStudioPack(
       record("3d-preset", { recipeId: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID }, {
@@ -642,7 +642,7 @@ describe("studio community marketplace projection", () => {
     );
 
     expect(projection).toMatchObject({ status: "unsupported", pack: null });
-    expect(projection.reason).toContain("권위 있는 측정값이 없어");
+    expect(projection.reason).toContain("직접 측정한 값이 없어");
   });
 
   it("권리 미확인 또는 타 마켓 식별 가능한 변형은 manifest 생성 경계에서 거부한다", async () => {
@@ -690,7 +690,7 @@ describe("studio community marketplace projection", () => {
       containsAi: false,
       creatorOwnsRights: true,
       recognizableMarketplaceDerivative: false,
-    })).rejects.toThrow("다시 공유할 수 없습니다");
+    })).rejects.toThrow("다시 공유할 수 없어요");
   });
 });
 

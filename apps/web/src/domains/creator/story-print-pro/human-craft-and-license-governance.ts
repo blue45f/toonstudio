@@ -514,25 +514,25 @@ export function issueHumanCraftReceipt(input: HumanCraftReceiptInput): HumanCraf
   const hasUnattributedAi = input.hasUnattributedGenerativeLayer === true;
 
   if (!hasStrongStrokes) {
-    notes.push("직접 작화 스트로크 수·필압 분산 또는 활성 작화 시간이 검증 기준에 미달합니다.");
+    notes.push("직접 작화 스트로크 수·필압 분산 또는 활성 작화 시간이 검증 기준에 미달해요.");
   }
   if (!hasValidTimelapse) {
-    notes.push("타임랩스 체크포인트 프레임이 부족하거나 단조 연속성이 끊어져 있습니다.");
+    notes.push("타임랩스 체크포인트 프레임이 부족하거나 단조 연속성이 끊어져 있어요.");
   }
   if (hasUnattributedAi) {
-    notes.push("미고지 생성형 AI 레이어가 감지되어 직접 작화 검증 배지를 발급할 수 없습니다.");
+    notes.push("미고지 생성형 AI 레이어가 감지되어 직접 작화 검증 배지를 발급할 수 없어요.");
   }
   if (!rightsBomSummary.commercialPublishReady) {
-    notes.push(`Rights BOM 차단 자산 ${rightsBomSummary.blockingAssetIds.length}건(비상업·만료·미확인 라이선스)이 존재합니다.`);
+    notes.push(`Rights BOM 차단 자산 ${rightsBomSummary.blockingAssetIds.length}건(비상업, 만료, 미확인 라이선스)이 존재해요.`);
   }
   if (rightsBomSummary.expiringSoonAssetIds.length > 0) {
-    notes.push(`대여 라이선스 만료 임박 자산 ${rightsBomSummary.expiringSoonAssetIds.length}건이 있습니다.`);
+    notes.push(`대여 라이선스 만료 임박 자산 ${rightsBomSummary.expiringSoonAssetIds.length}건이 있어요.`);
   }
 
   let badgeStatus: HumanCraftBadgeStatus;
   if (hasStrongStrokes && hasValidTimelapse && !hasUnattributedAi && rightsBomSummary.commercialPublishReady) {
     badgeStatus = "verified-human-craft";
-    notes.push("온디바이스 스트로크 연쇄 해시·타임랩스·Rights BOM 상업 라이선스 검증을 모두 통과했습니다.");
+    notes.push("온디바이스 스트로크 연쇄 해시, 타임랩스, Rights BOM 상업 라이선스 검증을 모두 통과했어요.");
   } else if (
     strokeSummary.effectiveStrokes > 0
     && !hasUnattributedAi
@@ -597,13 +597,13 @@ export function verifyHumanCraftReceipt(
   const tamperReasons: string[] = [];
 
   if (recomputedSha256 !== receiptSha256) {
-    tamperReasons.push("RECEIPT_DIGEST_MISMATCH: 영수증 본문이 발급 이후 변조되었습니다.");
+    tamperReasons.push("RECEIPT_DIGEST_MISMATCH: 영수증 본문이 발급 이후 변조됐어요.");
   }
 
   if (liveEvidence?.strokes) {
     const recomputedStrokes = summarizeStrokeHistory(liveEvidence.strokes);
     if (recomputedStrokes.strokeChainSha256 !== receipt.strokeSummary.strokeChainSha256) {
-      tamperReasons.push("STROKE_CHAIN_MISMATCH: 제출된 스트로크 이력이 영수증 해시와 일치하지 않습니다.");
+      tamperReasons.push("STROKE_CHAIN_MISMATCH: 제출된 스트로크 이력이 영수증 해시와 일치하지 않아요.");
     }
   }
 
@@ -613,7 +613,7 @@ export function verifyHumanCraftReceipt(
       receipt.strokeSummary.totalStrokes,
     );
     if (recomputedTimelapse.timelapseChainSha256 !== receipt.timelapseEvidence.timelapseChainSha256) {
-      tamperReasons.push("TIMELAPSE_CHAIN_MISMATCH: 타임랩스 프레임 해시 체인이 일치하지 않습니다.");
+      tamperReasons.push("TIMELAPSE_CHAIN_MISMATCH: 타임랩스 프레임 해시 체인이 일치하지 않아요.");
     }
   }
 
@@ -623,7 +623,7 @@ export function verifyHumanCraftReceipt(
       receipt.rightsBomSummary.evaluatedAtIso,
     );
     if (recomputedBom.rightsBomSha256 !== receipt.rightsBomSummary.rightsBomSha256) {
-      tamperReasons.push("RIGHTS_BOM_MISMATCH: Rights BOM 라이선스 목록이 영수증 해시와 일치하지 않습니다.");
+      tamperReasons.push("RIGHTS_BOM_MISMATCH: Rights BOM 라이선스 목록이 영수증 해시와 일치하지 않아요.");
     }
   }
 

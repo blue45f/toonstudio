@@ -189,7 +189,7 @@ export function kelvinToSafeOklch(kelvin: number, maxChroma = 0.16): OklchColor 
 const DEFAULT_STYLE_PRESET: StyleSpectrumPreset = {
   id: "k-webtoon-cel", nameKo: "K-웹툰 깔끔 셀 채색", nameEn: "K-Webtoon Crisp Cel",
   taglineKo: "명쾌한 G펜 외곽선 · 3단 셀 명암", taglineEn: "Clean G-Pen lineart & 3-band cel shading",
-  summaryKo: "스크롤 가독성과 주간 연재 속도를 모두 챙기는 표준 K-웹툰 셀 채색 화풍입니다.",
+  summaryKo: "스크롤 가독성과 주간 연재 속도를 모두 챙기는 표준 K-웹툰 셀 채색 화풍이에요.",
   summaryEn: "Clean serial webtoon cel look built for crisp mobile scroll readability and speed.",
   lineWidthRangePx: { min: 1.1, max: 2.4, defaultPx: 1.6 }, shadingSteps: 3, screentoneLpi: 0,
   maxChromaOklch: 0.19, shadowHueShiftDeg: -18,
@@ -210,7 +210,7 @@ export const STYLE_SPECTRUM_PRESETS: readonly StyleSpectrumPreset[] = [
   {
     id: "watercolor-editorial", nameKo: "투명 수채 에디토리얼", nameEn: "Watercolor Editorial",
     taglineKo: "세피아 세선 · 4단 투명 번짐", taglineEn: "Fine sepia ink & 4-band transparent wash",
-    summaryKo: "종이결 위로 맑은 수채 안료가 스미는 감성 드라마·로맨스 지향 화풍입니다.",
+    summaryKo: "종이결 위로 맑은 수채 안료가 스미는 감성 드라마·로맨스 지향 화풍이에요.",
     summaryEn: "Translucent watercolor wash over cold-press paper tailored for lyrical romance and drama.",
     lineWidthRangePx: { min: 0.7, max: 1.8, defaultPx: 1.1 }, shadingSteps: 4, screentoneLpi: 0,
     maxChromaOklch: 0.13, shadowHueShiftDeg: -22,
@@ -228,7 +228,7 @@ export const STYLE_SPECTRUM_PRESETS: readonly StyleSpectrumPreset[] = [
   {
     id: "monochrome-noir", nameKo: "흑백 스크린톤 느와르", nameEn: "Monochrome Screentone Noir",
     taglineKo: "강렬한 먹 베타 · 65 LPI 망점", taglineEn: "Bold black fills & 65 LPI halftone screentone",
-    summaryKo: "채도를 극한까지 덜어내고 2단 고대비 먹과 65 LPI 스크린톤으로 압박감을 세우는 느와르 화풍입니다.",
+    summaryKo: "채도를 극한까지 덜어내고 2단 고대비 먹과 65 LPI 스크린톤으로 압박감을 세우는 느와르 화풍이에요.",
     summaryEn: "High-contrast 2-step ink and 65 LPI halftone screentones engineered for tense noir storytelling.",
     lineWidthRangePx: { min: 1.4, max: 3.8, defaultPx: 2.4 }, shadingSteps: 2, screentoneLpi: 65,
     maxChromaOklch: 0.02, shadowHueShiftDeg: 0,
@@ -246,7 +246,7 @@ export const STYLE_SPECTRUM_PRESETS: readonly StyleSpectrumPreset[] = [
   {
     id: "ink-wash-oriental", nameKo: "동양화 먹선·담채", nameEn: "Oriental Ink-Wash",
     taglineKo: "강약 갈필 먹선 · 한지 여백 담채", taglineEn: "Dynamic dry-brush ink & mineral wash on hanji",
-    summaryKo: "필압에 따라 갈라지는 먹선과 송록·황토 담채, 한지 여백으로 기품을 살리는 사극·무협 화풍입니다.",
+    summaryKo: "필압에 따라 갈라지는 먹선과 송록·황토 담채, 한지 여백으로 기품을 살리는 사극·무협 화풍이에요.",
     summaryEn: "Expressive calligraphic ink strokes paired with restrained mineral washes on textured hanji.",
     lineWidthRangePx: { min: 0.8, max: 4.2, defaultPx: 2.1 }, shadingSteps: 4, screentoneLpi: 0,
     maxChromaOklch: 0.11, shadowHueShiftDeg: -14,
@@ -264,7 +264,7 @@ export const STYLE_SPECTRUM_PRESETS: readonly StyleSpectrumPreset[] = [
   {
     id: "painterly-impasto", nameKo: "반실사 유화 붓터치", nameEn: "Painterly Impasto",
     taglineKo: "선화 융합 · 6단 중후한 안료 터치", taglineEn: "Blended line edges & 6-step rich impasto brushwork",
-    summaryKo: "외곽선을 안료에 녹이고 6단 빛·그림자 계조와 붓결을 쌓아 올리는 하이판타지·서사 화풍입니다.",
+    summaryKo: "외곽선을 안료에 녹이고 6단 빛·그림자 계조와 붓결을 쌓아 올리는 하이판타지·서사 화풍이에요.",
     summaryEn: "Semi-realistic 6-band painterly rendering with tactile oil brushwork for grand fantasy narratives.",
     lineWidthRangePx: { min: 0.5, max: 1.6, defaultPx: 0.9 }, shadingSteps: 6, screentoneLpi: 0,
     maxChromaOklch: 0.17, shadowHueShiftDeg: -26,
@@ -282,7 +282,7 @@ export const STYLE_SPECTRUM_PRESETS: readonly StyleSpectrumPreset[] = [
   {
     id: "retro-print-risograph", nameKo: "리소그래프 출판 판화", nameEn: "Retro Risograph Print",
     taglineKo: "2도 별색 겹침 · 45 LPI 갱지 망점", taglineEn: "Two-spot overprint & 45 LPI newsprint grain",
-    summaryKo: "주홍·청남 별색 잉크 어긋남과 45 LPI 판화 망점으로 독립 출판 감각을 살리는 일상·개성 화풍입니다.",
+    summaryKo: "주홍·청남 별색 잉크 어긋남과 45 LPI 판화 망점으로 독립 출판 감각을 살리는 일상·개성 화풍이에요.",
     summaryEn: "Tactile vermilion and indigo overprint with 45 LPI risograph texture for indie and slice-of-life comics.",
     lineWidthRangePx: { min: 1.2, max: 2.8, defaultPx: 1.9 }, shadingSteps: 3, screentoneLpi: 45,
     maxChromaOklch: 0.21, shadowHueShiftDeg: 24,
@@ -337,7 +337,7 @@ const DEFAULT_EXTERNAL_ASSET_PRESET: ExternalAssetStylePreset = {
 export const EXTERNAL_ASSET_PRESETS: readonly ExternalAssetStylePreset[] = [
   DEFAULT_EXTERNAL_ASSET_PRESET,
   { assetId: "raw-3d-sketchup-room", labelKo: "무보정 3D 스케치업 교실", labelEn: "Raw 3D SketchUp Classroom", sourceKindKo: "기본 3D 렌더링 배경", sourceKindEn: "Unstyled 3D Render", lineWidthPx: 0.5, chromaOklch: 0.22, contrastRatio: 2.1, noiseDensity: 0.03, dominantHueDeg: 68 },
-  { assetId: "ai-glossy-prop", labelKo: "외부 AI 고채도 소품", labelEn: "External AI Glossy Prop", sourceKindKo: "타 스타일 생성 에셋(보라 편향 포함)", sourceKindEn: "Mismatched AI Prop (Violet Drift)", lineWidthPx: 0.75, chromaOklch: 0.29, contrastRatio: 7.4, noiseDensity: 0.48, dominantHueDeg: 292 },
+  { assetId: "ai-glossy-prop", labelKo: "외부 AI 고채도 소품", labelEn: "External AI Glossy Prop", sourceKindKo: "타 스타일 생성 소재(보라 편향 포함)", sourceKindEn: "Mismatched AI Prop (Violet Drift)", lineWidthPx: 0.75, chromaOklch: 0.29, contrastRatio: 7.4, noiseDensity: 0.48, dominantHueDeg: 292 },
   { assetId: "assist-ink-cut", labelKo: "어시스턴트 선화 배경 컷", labelEn: "Assistant Inked Cut", sourceKindKo: "동일 작품 보조 작화", sourceKindEn: "In-House Assistant Cut", lineWidthPx: 1.7, chromaOklch: 0.16, contrastRatio: 4.5, noiseDensity: 0.12, dominantHueDeg: 46 },
 ];
 
@@ -441,7 +441,7 @@ export function proposeStyleSpectrumTop3(input: StyleProposalInput): StyleSpectr
     return {
       id: `style-proposal-${rank}-${genreMeta.id}-${preset.id}`, rank, styleId: preset.id, preset,
       matchScore, confidence: clamp01(matchScore / 100), matchedSignals, requiresAuthorApproval: true,
-      reasonKo: `${genreMeta.labelKo} 원고의 ${sigKo}호흡에 맞춰 ${toneKo}, OKLCH 채도 상한 ${preset.maxChromaOklch.toFixed(2)}로 컷 밀도를 정돈합니다.`,
+      reasonKo: `${genreMeta.labelKo} 원고의 ${sigKo}호흡에 맞춰 ${toneKo}, OKLCH 채도 상한 ${preset.maxChromaOklch.toFixed(2)}로 컷 밀도를 정돈해요.`,
       reasonEn: `Fits ${genreMeta.labelEn} scenes via ${sigEn}${toneEn} with an OKLCH chroma ceiling of ${preset.maxChromaOklch.toFixed(2)}.`,
     };
   };
@@ -510,7 +510,7 @@ export function computeCrossMediaTransferPlan(
     pigmentPalette: { highlightOklch, midtoneOklch, shadowOklch, lineInkOklch, clampedChroma, shadowHueShiftDeg: config.shadowHueShiftDeg },
     screentoneLpi: config.screentoneLpi, paperGrainOverlay: config.paperGrainStrength,
     beforeSeamRiskScore, afterSeamRiskScore, shaderUniforms,
-    summaryKo: `${normalizedSource.labelKo}의 금속 반사(${Math.round(metallic * 100)}%)를 ${Math.round(metallicClamp * 100)}% 이하로 눌러 ${celBands}단 셀과 ${outputLineWidthPx.toFixed(1)}px LT 선화(임계값 ${normalEdgeThreshold.toFixed(2)})로 변환합니다.`,
+    summaryKo: `${normalizedSource.labelKo}의 금속 반사(${Math.round(metallic * 100)}%)를 ${Math.round(metallicClamp * 100)}% 이하로 눌러 ${celBands}단 셀과 ${outputLineWidthPx.toFixed(1)}px LT 선화(임계값 ${normalEdgeThreshold.toFixed(2)})로 변환해요.`,
     summaryEn: `Clamps metallic reflection (${Math.round(metallic * 100)}% → ${Math.round(metallicClamp * 100)}%) into ${celBands}-band cel shading and ${outputLineWidthPx.toFixed(1)}px LT ink lines (threshold ${normalEdgeThreshold.toFixed(2)}).`,
   };
 }
@@ -560,38 +560,38 @@ export function auditExternalAssetStyleDrift(
   const actionsEn: string[] = [];
 
   if (Math.abs(lineWidthDeltaPx) >= 0.35) {
-    warningsKo.push(`선 굵기 편차(${lineWidthPx.toFixed(2)}px vs 기준 ${targetLine.toFixed(2)}px)로 배경과 인물이 분리되어 보입니다.`);
+    warningsKo.push(`선 굵기 편차(${lineWidthPx.toFixed(2)}px vs 기준 ${targetLine.toFixed(2)}px)로 배경과 인물이 분리되어 보여요.`);
     warningsEn.push(`Line weight mismatch (${lineWidthPx.toFixed(2)}px vs ${targetLine.toFixed(2)}px target) separates backdrop from characters.`);
     actionsKo.push(`선화 리샘플 ${lineResampleScale.toFixed(2)}배로 ${targetLine.toFixed(1)}px 맞춤`);
     actionsEn.push(`Resample line weight ${lineResampleScale.toFixed(2)}x to ${targetLine.toFixed(1)}px`);
   }
   if (chromaDelta > 0.015) {
-    warningsKo.push(`외부 에셋 채도(${chromaOklch.toFixed(2)})가 화풍 상한(${config.maxChromaOklch.toFixed(2)})을 초과해 색이 튑니다.`);
+    warningsKo.push(`외부 소재 채도(${chromaOklch.toFixed(2)})가 화풍 상한(${config.maxChromaOklch.toFixed(2)})을 초과해 색이 튀어요.`);
     warningsEn.push(`Asset chroma (${chromaOklch.toFixed(2)}) exceeds the style ceiling (${config.maxChromaOklch.toFixed(2)}).`);
     actionsKo.push(`채도 게인 ${Math.round(chromaMatchGain * 100)}% 적용 (상한 ${config.maxChromaOklch.toFixed(2)} 클램프)`);
     actionsEn.push(`Scale chroma to ${Math.round(chromaMatchGain * 100)}% (clamp <= ${config.maxChromaOklch.toFixed(2)})`);
   }
   if (Math.abs(contrastDelta) >= 1.3) {
-    warningsKo.push(`명암 대비(${contrastRatio.toFixed(1)}:1 vs 기준 ${targetContrast.toFixed(1)}:1)가 어긋나 톤 계조가 이질적입니다.`);
+    warningsKo.push(`명암 대비(${contrastRatio.toFixed(1)}:1 vs 기준 ${targetContrast.toFixed(1)}:1)가 어긋나 톤 계조가 이질적이에요.`);
     warningsEn.push(`Contrast ratio (${contrastRatio.toFixed(1)}:1 vs ${targetContrast.toFixed(1)}:1 target) breaks tonal continuity.`);
     actionsKo.push(`명암 톤 커브 ${Math.round(contrastRemapGain * 100)}% 보정`);
     actionsEn.push(`Remap tonal contrast by ${Math.round(contrastRemapGain * 100)}%`);
   }
   if (Math.abs(noiseDelta) >= 0.14) {
     const sign = paperGrainOverlayDelta >= 0 ? "+" : "";
-    warningsKo.push(`표면 노이즈 밀도(${Math.round(noiseDensity * 100)}% vs 기준 ${Math.round(targetNoise * 100)}%) 차이로 질감 이질감이 발생합니다.`);
+    warningsKo.push(`표면 노이즈 밀도(${Math.round(noiseDensity * 100)}% vs 기준 ${Math.round(targetNoise * 100)}%) 차이로 질감 이질감이 발생해요.`);
     warningsEn.push(`Surface noise (${Math.round(noiseDensity * 100)}% vs ${Math.round(targetNoise * 100)}% target) reveals mismatched texture.`);
     actionsKo.push(`종이 그레인 오버레이 ${sign}${Math.round(paperGrainOverlayDelta * 100)}%p 맞춤`);
     actionsEn.push(`Adjust paper grain overlay by ${sign}${Math.round(paperGrainOverlayDelta * 100)}pp`);
   }
   if (violetSlopDetected) {
-    warningsKo.push(`외부 에셋 주조 휴(${dominantHueDeg}°)가 바이올렛 편향 구간(270~320°)에 들어 있어 자동 치환이 필요합니다.`);
+    warningsKo.push(`외부 소재 주조 휴(${dominantHueDeg}°)가 바이올렛 편향 구간(270~320°)에 들어 있어 자동 치환이 필요해요.`);
     warningsEn.push(`Asset hue (${dominantHueDeg}°) falls inside the violet-slop range (270-320°) and requires safe remapping.`);
     actionsKo.push(`바이올렛 편향 휴 ${dominantHueDeg}° → 안전 안료 ${safeRemappedHueDeg}° 치환`);
     actionsEn.push(`Remap violet hue ${dominantHueDeg}° → safe pigment ${safeRemappedHueDeg}°`);
   }
   if (actionsKo.length === 0) {
-    actionsKo.push("기준 화풍 범위 안쪽입니다. 미세 그레인 톤 정리만으로 바로 합칠 수 있습니다.");
+    actionsKo.push("기준 화풍 범위 안쪽이에요. 미세 그레인 톤 정리만으로 바로 합칠 수 있어요.");
     actionsEn.push("Already aligned with baseline style; light grain matching keeps cuts cohesive.");
   }
 
@@ -605,8 +605,8 @@ export function auditExternalAssetStyleDrift(
     },
     warningsKo, warningsEn,
     summaryKo: severity === "harmonized"
-      ? `이질감 ${driftScore}점(안정) · ${preset.nameKo} 기준과 자연스럽게 어울립니다.`
-      : `이질감 ${driftScore}점(${severity === "notice" ? "주의" : "높음"}) · 원클릭 화풍 통일 보정으로 ${projectedDriftScore}점까지 낮출 수 있습니다.`,
+      ? `이질감 ${driftScore}점(안정) · ${preset.nameKo} 기준과 자연스럽게 어울려요.`
+      : `이질감 ${driftScore}점(${severity === "notice" ? "주의" : "높음"}) · 원클릭 화풍 통일 보정으로 ${projectedDriftScore}점까지 낮출 수 있어요.`,
     summaryEn: severity === "harmonized"
       ? `Drift ${driftScore}/100 (Harmonized) — blends smoothly with ${preset.nameEn}.`
       : `Drift ${driftScore}/100 (${severity === "notice" ? "Notice" : "High Drift"}) — 1-click unification lowers drift to ${projectedDriftScore}/100.`,

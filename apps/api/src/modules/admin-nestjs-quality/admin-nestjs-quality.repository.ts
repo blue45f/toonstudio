@@ -22,7 +22,7 @@ interface HistoryRow {
 
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({ code: "nestjs_board_unavailable",
-    message: "검증 보드 저장소를 사용할 수 없습니다. 저장된 기록을 대체하지 않고 다시 확인해주세요." });
+    message: "검증 보드 저장소를 사용할 수 없어요. 저장된 기록을 대체하지 않고 다시 확인해주세요." });
 }
 
 export function nestBoardDigest(value: unknown): string {
@@ -46,7 +46,7 @@ export function stampNestBoardDocument(before: NestBoardDocument, input: NestBoa
   const previous = new Map(before.tasks.map((task) => [task.id, task]));
   for (const task of before.tasks) {
     if (task.approvalRequired && !input.tasks.some((candidate) => candidate.id === task.id && candidate.approvalRequired)) {
-      throw new BadRequestException("기존 승인 대기 항목을 삭제하거나 승인 요구를 해제할 수 없습니다.");
+      throw new BadRequestException("기존 승인 대기 항목을 삭제하거나 승인 요구를 해제할 수 없어요.");
     }
   }
   const changedTaskIds = new Set<string>();
@@ -93,7 +93,7 @@ export class AdminNestjsQualityRepository {
     const row = (await client.query<{ role: string }>(
       `SELECT role FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actorId])).rows[0];
     if (!row || (row.role !== "admin" && (mutation || row.role !== "operator"))) {
-      throw new ForbiddenException("검증 보드 조회는 관리자·운영자, 변경은 관리자 권한이 필요합니다.");
+      throw new ForbiddenException("검증 보드 조회는 관리자·운영자, 변경은 관리자 권한이 필요해요.");
     }
     return row.role === "admin";
   }
@@ -125,7 +125,7 @@ export class AdminNestjsQualityRepository {
       const row = (await client.query<HistoryRow & { before_document: unknown; after_document: unknown }>(
         `SELECT revision,actor_id,created_at,reason,changed_task_ids,snapshot_changed,before_document,after_document
          FROM admin_nestjs_quality_history WHERE repository=$1 AND revision=$2`, [REPOSITORY, revision])).rows[0];
-      if (!row) throw new NotFoundException("변경 이력을 찾을 수 없습니다.");
+      if (!row) throw new NotFoundException("변경 이력을 찾을 수 없어요.");
       return { ...summary(row), before: parseNestBoardDocument(row.before_document, Date.now()),
         after: parseNestBoardDocument(row.after_document, Date.now()) };
     }, true);
@@ -144,19 +144,19 @@ export class AdminNestjsQualityRepository {
         [REPOSITORY, actorId, input.mutationId])).rows[0];
       if (prior) {
         if (prior.request_digest !== requestDigest) {
-          throw new ConflictException({ code: "nestjs_board_mutation_conflict", message: "같은 요청 ID의 내용이 다릅니다." });
+          throw new ConflictException({ code: "nestjs_board_mutation_conflict", message: "같은 요청 ID의 내용이 달라요." });
         }
         // 이전 요청의 재전송에도 현재 보드를 돌려주어 이미 더 진행된 화면을 되돌리지 않는다.
         return this.view(client, true);
       }
       if (before.revision !== input.expectedRevision) {
         throw new ConflictException({ code: "nestjs_board_conflict", currentRevision: before.revision,
-          message: "다른 관리자가 보드를 변경했습니다. 초안을 내보낸 뒤 최신 기록과 비교해주세요." });
+          message: "다른 관리자가 보드를 변경했어요. 초안을 내보낸 뒤 최신 기록과 비교해주세요." });
       }
       const now = (await client.query<{ at: Date }>("SELECT now() AS at")).rows[0].at;
       const change = stampNestBoardDocument(before.document, input.document, now.toISOString());
       try { change.document = parseNestBoardDocument(change.document, now.getTime()); }
-      catch { throw new BadRequestException("서버 수정 정보를 포함한 문서가 저장 한도를 넘거나 올바르지 않습니다."); }
+      catch { throw new BadRequestException("서버 수정 정보를 포함한 문서가 저장 한도를 넘거나 올바르지 않아요."); }
       const revision = before.revision + 1;
       await client.query(`UPDATE admin_nestjs_quality_board SET document=$2::jsonb,revision=$3,updated_by=$4,updated_at=$5
         WHERE repository=$1`, [REPOSITORY, JSON.stringify(change.document), revision, actorId, now]);

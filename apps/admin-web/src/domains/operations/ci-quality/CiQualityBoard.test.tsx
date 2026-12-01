@@ -65,7 +65,7 @@ describe("CI·QA 관리자 보드", () => {
     fireEvent.change(screen.getByLabelText("검사 검색"), { target: { value: "Vitest" } });
     expect(screen.getAllByRole("row")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("상태 필터"), { target: { value: "failed" } });
-    expect(screen.getByText("일치하는 검사가 없습니다")).toBeTruthy();
+    expect(screen.getByText("일치하는 검사가 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     fireEvent.click(screen.getByRole("button", { name: "전용 게이트" }));
     expect(screen.getAllByRole("row")).toHaveLength(6);
@@ -229,7 +229,7 @@ describe("CI·QA 관리자 보드", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("quota", "QuotaExceededError"); });
     openCheck(); change("진행 상태", "progress"); change("검증 요약", "용량 초과 시 보존할 입력");
     fireEvent.click(screen.getByRole("button", { name: "기록 저장" }));
-    expect(screen.getByRole("alert").textContent).toMatch(/저장하지 못했습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/저장하지 못했어요/u);
     expect(screen.getByText("저장되지 않은 기록 있음 · JSON 백업 필요")).toBeTruthy();
     openCheck(); expect((screen.getByLabelText("검증 요약") as HTMLInputElement).value).toBe("용량 초과 시 보존할 입력");
   });
@@ -243,7 +243,7 @@ describe("CI·QA 관리자 보드", () => {
     fireEvent.click(screen.getByRole("button", { name: "승인 대기 3" }));
     fireEvent.change(screen.getByLabelText("코드 수정 검토 메모"), { target: { value: "현재 창의 미저장 메모" } });
     fireEvent.click(screen.getByRole("button", { name: "코드 수정 메모 저장" }));
-    expect(screen.getByRole("alert").textContent).toContain("다른 창에서 저장된 기록이 변경");
+    expect(screen.getByRole("alert").textContent).toContain("다른 창에서 저장된 기록이 바뀌었어요");
     expect((screen.getByRole("button", { name: "저장 다시 시도" }) as HTMLButtonElement).disabled).toBe(true);
     expect(loadQualityBoard(user).board?.checks[0].summary).toBe("다른 창에서 저장한 검증 결과");
     expect(loadQualityBoard(user).board?.approvals[0].note).toBe("");
@@ -320,9 +320,9 @@ describe("CI·QA 관리자 보드", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("quota", "QuotaExceededError"); });
     fireEvent.change(screen.getByLabelText("코드 수정 검토 메모"), { target: { value: "저장 실패한 승인 메모" } });
     fireEvent.click(screen.getByRole("button", { name: "코드 수정 메모 저장" }));
-    expect(screen.getByRole("alert").textContent).toMatch(/저장하지 못했습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/저장하지 못했어요/u);
     expect(screen.getByRole("status").textContent).toMatch(/현재 화면에 남아/u);
-    expect(screen.getByRole("status").textContent).not.toMatch(/저장했습니다/u);
+    expect(screen.getByRole("status").textContent).not.toMatch(/저장했어요/u);
     expect(screen.queryByText("메모와 저장본 동일")).toBeNull();
     expect((screen.getByLabelText("코드 수정 검토 메모") as HTMLTextAreaElement).value).toBe("저장 실패한 승인 메모");
     expect(screen.getByText("저장되지 않은 기록 있음 · JSON 백업 필요")).toBeTruthy();

@@ -359,7 +359,7 @@ function isFiniteVec3(v: StudioPathtraceVec3): boolean {
 export function validateStudioPathtraceScene(scene: StudioPathtraceScene): StudioPathtraceSceneValidation {
   const { positions, indices, triMaterial, normals, materials, lights } = scene;
   if (indices.length === 0 || positions.length === 0) {
-    return fail("empty-geometry", "삼각형이 하나도 없습니다.");
+    return fail("empty-geometry", "삼각형이 하나도 없어요.");
   }
   if (indices.length % 3 !== 0) {
     return fail("index-count-not-multiple-of-3", `indices.length=${indices.length}`);

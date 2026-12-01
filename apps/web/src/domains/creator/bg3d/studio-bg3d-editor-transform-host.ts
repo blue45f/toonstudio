@@ -719,7 +719,7 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
       return;
     }
     if (selectedIds.size > STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS) {
-      setError(frozenStatus6Text("studio.frozenStatus6.transform.arrangeMaxInputs", { max: STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS }, `배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원합니다.`));
+      setError(frozenStatus6Text("studio.frozenStatus6.transform.arrangeMaxInputs", { max: STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS }, `배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원해요.`));
       return;
     }
 

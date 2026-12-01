@@ -72,7 +72,7 @@ function validateDagAndDetectCycles(dag: ProductionDagDefinition): {
   readonly dependentsById: Map<string, string[]>;
 } {
   if (dag.stages.length === 0) {
-    throw new ProductionDagValidationError("프로덕션 DAG에는 최소 1개 이상의 스테이지가 필요합니다.");
+    throw new ProductionDagValidationError("프로덕션 DAG에는 최소 1개 이상의 스테이지가 필요해요.");
   }
 
   const stageById = new Map<string, ProductionStageSpec>();
@@ -81,14 +81,14 @@ function validateDagAndDetectCycles(dag: ProductionDagDefinition): {
   for (let i = 0; i < dag.stages.length; i += 1) {
     const stage = dag.stages[i];
     if (!stage.id || stage.id.trim().length === 0) {
-      throw new ProductionDagValidationError(`인덱스 ${i} 스테이지의 ID가 비어 있습니다.`);
+      throw new ProductionDagValidationError(`인덱스 ${i} 스테이지의 ID가 비어 있어요.`);
     }
     if (stageById.has(stage.id)) {
-      throw new ProductionDagValidationError(`중복된 스테이지 ID가 감지되었습니다: ${stage.id}`);
+      throw new ProductionDagValidationError(`중복된 스테이지 ID가 감지됐어요: ${stage.id}`);
     }
     if (!Number.isFinite(stage.estimatedDurationMs) || stage.estimatedDurationMs < 0) {
       throw new ProductionDagValidationError(
-        `스테이지 ${stage.id}의 예상 소요 시간(${String(stage.estimatedDurationMs)})이 유효하지 않습니다.`,
+        `스테이지 ${stage.id}의 예상 소요 시간(${String(stage.estimatedDurationMs)})이 유효하지 않아요.`,
       );
     }
     stageById.set(stage.id, stage);
@@ -101,7 +101,7 @@ function validateDagAndDetectCycles(dag: ProductionDagDefinition): {
       const depId = stage.dependsOn[j];
       if (!stageById.has(depId)) {
         throw new ProductionDagValidationError(
-          `스테이지 ${stage.id}가 존재하지 않는 선행 스테이지(${depId})에 의존합니다.`,
+          `스테이지 ${stage.id}가 존재하지 않는 선행 스테이지(${depId})에 의존해요.`,
         );
       }
       if (depId === stage.id) {
@@ -427,7 +427,7 @@ function runPipelineInternal(
         reusedFromCheckpoint: false,
         actualDurationMs: 0,
         healedIssueCount: 0,
-        summaryKo: `선행 스테이지 차단(${reasonIds.join(", ")})으로 실행을 보류했습니다.`,
+        summaryKo: `선행 스테이지 차단(${reasonIds.join(", ")})으로 실행을 보류했어요.`,
         output,
         outputSha256: hashStageRecord(stage.id, "skipped-upstream-blocked", output, 0, upstreamOutputHashes),
         blockingReasons: [],
@@ -649,7 +649,7 @@ export function resumeProductionPipelineFromCheckpoint(
 ): EpisodeProductionRunReport {
   if (!verifyPipelineCheckpointIntegrity(checkpoint)) {
     throw new PipelineCheckpointIntegrityError(
-      `체크포인트(${checkpoint.checkpointId}) 무결성 서명이 일치하지 않습니다. 위변조 또는 손상된 스냅샷은 재개할 수 없습니다.`,
+      `체크포인트(${checkpoint.checkpointId}) 무결성 서명이 일치하지 않아요. 위변조 또는 손상된 스냅샷은 재개할 수 없어요.`,
     );
   }
   const dag = request.dag ?? createCanonicalWebtoonProductionDag();

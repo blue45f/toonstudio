@@ -275,14 +275,14 @@ export function evaluateWalScheduleDecision(input: {
   if (input.walStatus.uncleanShutdownDetected) {
     return {
       action: "scrub-and-recover",
-      reason: "비정상 전원 차단 WAL 흔적이 감지되어 즉시 무결성 스크럽 및 복구를 실행합니다.",
+      reason: "비정상 전원 차단 WAL 흔적이 감지되어 즉시 무결성 스크럽 및 복구를 실행해요.",
       deferredForActiveDrawing: false,
     };
   }
   if (input.walStatus.walBytes >= policy.emergencyWalBytes) {
     return {
       action: "truncate-checkpoint",
-      reason: "WAL 크기가 긴급 상한에 도달해 즉시 TRUNCATE 체크포인트를 수행합니다.",
+      reason: "WAL 크기가 긴급 상한에 닿아 바로 TRUNCATE 체크포인트를 실행해요.",
       deferredForActiveDrawing: false,
     };
   }
@@ -296,12 +296,12 @@ export function evaluateWalScheduleDecision(input: {
     return input.isActivelyDrawing
       ? {
           action: "passive-checkpoint",
-          reason: "작화 중 프레임 드롭을 피하기 위해 비차단 PASSIVE WAL 체크포인트를 수행합니다.",
+          reason: "작화 중 프레임이 끊기지 않게 비차단 PASSIVE WAL 체크포인트를 실행해요.",
           deferredForActiveDrawing: true,
         }
       : {
           action: "truncate-checkpoint",
-          reason: "유휴 구간에서 WAL 프레임을 정리하고 검증된 체크포인트를 기록합니다.",
+          reason: "유휴 구간에서 WAL 프레임을 정리하고 검증된 체크포인트를 기록해요.",
           deferredForActiveDrawing: false,
         };
   }
@@ -309,14 +309,14 @@ export function evaluateWalScheduleDecision(input: {
   if (input.nowMs - input.lastScrubAtMs >= policy.scrubIntervalMs && !input.isActivelyDrawing) {
     return {
       action: "scrub-and-recover",
-      reason: "주기적 백그라운드 원고 페이지 SHA-256 무결성 스크럽을 실행합니다.",
+      reason: "주기적 백그라운드 원고 페이지 SHA-256 무결성 스크럽을 실행해요.",
       deferredForActiveDrawing: false,
     };
   }
 
   return {
     action: "none",
-    reason: "WAL 크기와 스크럽 주기가 정상 예산 범위 안에 있습니다.",
+    reason: "WAL 크기와 스크럽 주기가 정상 예산 범위 안에 있어요.",
     deferredForActiveDrawing: false,
   };
 }

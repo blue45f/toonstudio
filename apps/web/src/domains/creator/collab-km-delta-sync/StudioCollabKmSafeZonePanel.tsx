@@ -129,7 +129,7 @@ export function StudioCollabKmSafeZonePanel({
     setSnapshot(next);
     setStatusMessage(
       pick(
-        "인터넷 단절됨 · 오프라인 세이프존 전환 완료. 주변 기기 로컬 메시로 데이터 손실 0건 협업을 이어갑니다.",
+        "인터넷 단절됨 · 오프라인 세이프존 전환 완료. 주변 기기 로컬 메시로 데이터 손실 0건 협업을 이어가요.",
         "Internet disconnected · Offline SafeZone active. Local peer mesh keeps collaboration lossless.",
       ),
     );
@@ -181,7 +181,7 @@ export function StudioCollabKmSafeZonePanel({
           </h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "16파장 Kubelka-Munk 혼색 스트로크와 XOR·RLE·LEB128 타일 델타를 압축 전송하고, 인터넷 단절 시에도 로컬 메시로 데이터 손실 없이 협업을 유지합니다.",
+              "16파장 Kubelka-Munk 혼색 스트로크와 XOR·RLE·LEB128 타일 델타를 압축 전송하고, 인터넷 단절 시에도 로컬 메시로 데이터 손실 없이 협업을 유지해요.",
               "Compresses 16-band Kubelka-Munk strokes with XOR+RLE+LEB128 tile deltas and keeps collaboration lossless over local peer mesh while offline.",
             )}
           </p>
@@ -355,7 +355,7 @@ export function StudioCollabKmSafeZonePanel({
           </div>
           <p className="text-[11px] text-fg-2">
             {pick(
-              `총 누적 연산 ${snapshot.totalOps}건 · Lamport 시계와 결정론적 OpId 정렬로 역순·지연 패킷도 동일 픽셀로 수렴합니다.`,
+              `총 누적 연산 ${snapshot.totalOps}건 · Lamport 시계와 결정론적 OpId 정렬로 역순·지연 패킷도 동일 픽셀로 수렴해요.`,
               `${snapshot.totalOps} total ops · Lamport clock + deterministic OpId total order guarantees bit-identical convergence.`,
             )}
           </p>

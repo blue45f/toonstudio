@@ -394,7 +394,7 @@ export function createDefaultStudioAssetGovernance(
     id: `submission:${id}:ink-brush`,
     sellerId: id,
     title: passport.title,
-    description: "웹툰 선화에 맞춘 압력·기울기 지원 잉크 브러시입니다.",
+    description: "웹툰 선화에 맞춘 잉크 브러시예요. 필압과 기울기를 지원해요.",
     assetType: passport.type,
     status: "draft",
     version: 1,

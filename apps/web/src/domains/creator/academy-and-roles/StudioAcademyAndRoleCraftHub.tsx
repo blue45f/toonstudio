@@ -182,8 +182,8 @@ export function StudioAcademyAndRoleCraftHub({
               툰스튜디오 멀티 직군 특화 · 스튜디오 협업 거버넌스 · 아카데미 허브
             </h2>
             <p className="arc-subtitle">
-              1인 작가부터 동아리·학원 클래스·30인+ 에이전시·스튜디오 연합 룸까지, 맡은 직군을 복수 선택해 작업대를
-              즉시 합성하고 8단계 분업·정산·스킬 트리를 한 화면에서 검증합니다.
+              1인 작가부터 동아리, 학원 클래스, 30인 이상 에이전시, 스튜디오 연합 룸까지 맡은 직군을 여러 개 골라
+              작업대를 바로 꾸리고, 8단계 분업과 정산, 스킬 트리를 한 화면에서 확인해요.
             </p>
           </div>
         </div>
@@ -219,7 +219,7 @@ export function StudioAcademyAndRoleCraftHub({
               <div>
                 <h3 className="arc-section-title">12대 웹툰 풀 직군 멀티 선택 합집합 조합기</h3>
                 <p className="arc-meta">
-                  맡고 있는 직군을 복수로 누르면 Calm 8슬롯 도구 레일, 기본 레이어 스택, 빈자리 AI 팀원, 출고 체크리스트가 즉시 재합성됩니다.
+                  맡고 있는 직군을 복수로 누르면 Calm 8슬롯 도구 레일, 기본 레이어 스택, 빈자리 AI 팀원, 출고 체크리스트가 즉시 재합성돼요.
                 </p>
               </div>
               <button
@@ -290,7 +290,7 @@ export function StudioAcademyAndRoleCraftHub({
             </div>
             {workspace.overflowToolSlots.length > 0 ? (
               <p className="arc-meta arc-num">
-                초과 도구 {workspace.overflowToolSlots.length}개는 캔버스 82%+ 시야를 지키기 위해 보조 서랍으로 자동 정리했습니다.
+                초과 도구 {workspace.overflowToolSlots.length}개는 캔버스 82%+ 시야를 지키기 위해 보조 서랍으로 자동 정리했어요.
               </p>
             ) : null}
           </article>
@@ -451,7 +451,7 @@ export function StudioAcademyAndRoleCraftHub({
               <div>
                 <h3 className="arc-section-title">8층 레이어 X-Ray 원고 해부실</h3>
                 <p className="arc-meta">
-                  레이어를 한 층씩 켜고 끄며 프로 연재 원고의 3D→선화→밑색→명암→FX→식자 구조를 직접 해부합니다.
+                  레이어를 한 층씩 켜고 끄며 프로 연재 원고가 3D, 선화, 밑색, 명암, FX, 식자 순으로 쌓이는 구조를 직접 뜯어봐요.
                 </p>
               </div>
               <span className="arc-pill arc-pill-accent arc-num">

@@ -24,7 +24,7 @@ export function invalidateAdminReads(): void {
 }
 
 function cancelledRead(): DOMException {
-  return new DOMException("관리자 조회가 취소되었습니다.", "AbortError");
+  return new DOMException("관리자 조회가 취소됐어요.", "AbortError");
 }
 
 function createRead(
@@ -39,7 +39,7 @@ function createRead(
   });
   const timer = globalThis.setTimeout(() => {
     controller.abort(new DOMException(
-      "관리자 서버 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.",
+      "관리자 서버 응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.",
       "TimeoutError",
     ));
   }, ADMIN_READ_TIMEOUT_MS);

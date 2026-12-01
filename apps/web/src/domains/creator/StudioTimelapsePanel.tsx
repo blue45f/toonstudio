@@ -415,7 +415,7 @@ export function StudioTimelapsePanel({
             type="button"
             onClick={() => void share()}
             disabled={!canRecord}
-            title={recordDisabledReason ?? "클립을 만들어 공유 다이얼로그를 엽니다"}
+            title={recordDisabledReason ?? "클립을 만들고 공유 창을 열어요"}
             className={cx(
               CONTROL_BUTTON,
               "border-accent/60 bg-accent-soft text-accent hover:bg-accent-soft/70"
@@ -431,7 +431,7 @@ export function StudioTimelapsePanel({
             hint={{
               id: "timelapse-record",
               title: "타임랩스 영상 만들기",
-              description: "현재 페이지의 편집 히스토리를 빠르게 재생해 그리기 과정 WebM 영상으로 저장합니다.",
+              description: "현재 페이지의 편집 히스토리를 빠르게 재생해서, 그리는 과정을 WebM 영상으로 저장해요.",
               preview: "timelapse",
               tip: "해상도와 목표 길이를 먼저 고르면 기록 단계가 자동으로 압축되어 영상 길이에 맞춰져요.",
             }}

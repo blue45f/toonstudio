@@ -48,7 +48,7 @@ export function isStudioXAtlasUvOwnedWorkerArray(value: unknown, tag: ArrayTag):
 /** hash 입력도 intrinsic 범위를 사용한다. byteLength를 가린 view는 해시하지 않는다. */
 export function studioXAtlasUvWorkerArrayBytes(value: ArrayBufferView): Uint8Array {
   const info = ownedArrayInfo(value);
-  if (info === null) throw new TypeError("xatlas Worker 배열의 소유권 또는 실제 타입을 확인할 수 없습니다.");
+  if (info === null) throw new TypeError("xatlas Worker 배열의 소유권 또는 실제 타입을 확인할 수 없어요.");
   return new Uint8Array(info.buffer, info.byteOffset, info.byteLength);
 }
 

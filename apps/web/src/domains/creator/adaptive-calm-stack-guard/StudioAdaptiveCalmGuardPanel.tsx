@@ -336,7 +336,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
     const profile = getStudioContextProfile(contextId);
     setSession((prev) => updateWorkingCalmSnapshot(prev, (cur) => ({ ...cur, contextId })));
     setStatusMessage(pick(
-      `'${profile.labelKo}' 문맥으로 전환해 핵심 컨트롤 ${profile.pinnedControlIds.length}개만 노출했습니다.`,
+      `'${profile.labelKo}' 문맥으로 전환해 핵심 컨트롤 ${profile.pinnedControlIds.length}개만 노출했어요.`,
       `Switched to '${profile.labelEn}' context (${profile.pinnedControlIds.length} core controls pinned).`,
     ));
   };
@@ -345,14 +345,14 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
     const nextBoost = !working.focusBoost;
     setSession((prev) => updateWorkingCalmSnapshot(prev, (cur) => ({ ...cur, focusBoost: nextBoost })));
     setStatusMessage(nextBoost
-      ? pick("집중 부스트를 켜서 5개 최소 컨트롤과 최대 캔버스를 확보했습니다.", "Enabled focus boost for 5-control minimal chrome.")
-      : pick("집중 부스트를 해제하고 단계 기본 5~7개 구성을 복원했습니다.", "Disabled focus boost and restored stage core set."));
+      ? pick("집중 부스트를 켜서 5개 최소 컨트롤과 최대 캔버스를 확보했어요.", "Enabled focus boost for 5-control minimal chrome.")
+      : pick("집중 부스트를 해제하고 단계 기본 5~7개 구성을 복원했어요.", "Disabled focus boost and restored stage core set."));
   };
 
   const handleSelectDeviceTier = (deviceTierId: DeviceTierId): void => {
     setSession((prev) => updateWorkingCalmSnapshot(prev, (cur) => ({ ...cur, deviceTierId, appliedDegradationIds: [] })));
     const spec = DEVICE_TIER_SPECS.find((item) => item.id === deviceTierId);
-    setStatusMessage(pick(`'${spec?.labelKo ?? deviceTierId}' 메모리·발열 프로파일로 시뮬레이션합니다.`, `Simulating '${spec?.labelEn ?? deviceTierId}' memory & thermal envelope.`));
+    setStatusMessage(pick(`'${spec?.labelKo ?? deviceTierId}' 메모리·발열 프로파일로 시뮬레이션해요.`, `Simulating '${spec?.labelEn ?? deviceTierId}' memory & thermal envelope.`));
   };
 
   const handleToggleFeature = (featureId: DeviceFeatureId): void => {
@@ -363,14 +363,14 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
   const handleApplyRecommendedGuards = (): void => {
     setSession((prev) => applyRecommendedDegradations(prev, thermalReport));
     setStatusMessage(pick(
-      `권장 가드 ${thermalReport.degradationProposals.length}건의 계산 예제를 선택했습니다. 실제 장치·OPFS는 바꾸지 않습니다.`,
+      `권장 가드 ${thermalReport.degradationProposals.length}건의 계산 예제를 선택했어요. 실제 장치·OPFS는 바꾸지 않아요.`,
       `Selected ${thermalReport.degradationProposals.length} example guards; devices and OPFS were not changed.`,
     ));
   };
 
   const handleGestureActionChange = (triggerId: GestureTriggerId, actionId: GestureActionId): void => {
     setSession((prev) => updateWorkingCalmSnapshot(prev, (cur) => ({ ...cur, gestures: updateGestureMacro(cur.gestures, triggerId, { actionId }) })));
-    setStatusMessage(pick("제스처 매크로 동작을 변경했습니다.", "Updated gesture macro binding."));
+    setStatusMessage(pick("제스처 매크로 동작을 변경했어요.", "Updated gesture macro binding."));
   };
 
   const handleGestureEnabledToggle = (triggerId: GestureTriggerId, enabled: boolean): void => {
@@ -379,7 +379,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
 
   const handleResetGestures = (): void => {
     setSession((prev) => updateWorkingCalmSnapshot(prev, (cur) => ({ ...cur, gestures: resetGestureMacros() })));
-    setStatusMessage(pick("단일 제스처 매크로 4종을 기본값으로 되돌렸습니다.", "Reset all 4 gesture macros to defaults."));
+    setStatusMessage(pick("단일 제스처 매크로 4종을 기본값으로 되돌렸어요.", "Reset all 4 gesture macros to defaults."));
   };
 
   const handleApplyAll = (): void => {
@@ -387,14 +387,14 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
     const next = applyAdaptiveCalmSession(session);
     setSession(next);
     applyDelivery.notify({ snapshot: next.working, session: next });
-    setStatusMessage(pick("메모리 구성 예제를 선택했습니다. 실제 Studio 설정은 바꾸지 않습니다.", "Selected the in-memory configuration example; Studio settings were not changed."));
+    setStatusMessage(pick("메모리 구성 예제를 선택했어요. 실제 Studio 설정은 바꾸지 않아요.", "Selected the in-memory configuration example; Studio settings were not changed."));
   };
 
   const handleRevertAll = (): void => {
     if (isPending()) return;
     setSession((prev) => revertAdaptiveCalmSession(prev));
     setDismissedIds([]);
-    setStatusMessage(pick("메모리 구성 예제를 초기값으로 되돌렸습니다.", "Reverted all calm stack and device guard edits to baseline."));
+    setStatusMessage(pick("메모리 구성 예제를 초기값으로 되돌렸어요.", "Reverted all calm stack and device guard edits to baseline."));
   };
 
   const handleExportJson = (): void => {
@@ -414,13 +414,13 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
       data-testid="studio-adaptive-calm-guard-panel"
       className={`rounded-2xl border border-line bg-card p-5 text-fg shadow-sm ${className ?? ""}`.trim()}
     >
-      <p data-testid="calm-example-scope" className="mb-3 text-xs text-fg-2">{pick("CPU·메모리 구성 예제입니다. 실제 Studio 레이아웃·개인 설정·제스처 동작·GPU·OPFS·프리캐시는 바꾸지 않으며 메모리·발열·프레임·캔버스 점유율을 실측하지 않습니다.", "CPU and in-memory configuration example. Studio layout, personal settings, gestures, GPU, OPFS and precaching are unchanged; memory, temperature, frame time and canvas area are not measured.")}</p>
+      <p data-testid="calm-example-scope" className="mb-3 text-xs text-fg-2">{pick("CPU와 메모리에서만 계산하는 구성 예제예요. 실제 Studio 레이아웃, 개인 설정, 제스처 동작, GPU, OPFS, 미리 받기 캐시는 바꾸지 않아요. 메모리, 발열, 프레임, 캔버스 점유율도 실제로 재지 않아요.", "CPU and in-memory configuration example. Studio layout, personal settings, gestures, GPU, OPFS and precaching are unchanged; memory, temperature, frame time and canvas area are not measured.")}</p>
       {applyDelivery.status !== "idle" ? <div data-testid="calm-delivery-apply" role={applyDelivery.status === "failed" ? "alert" : "status"} className="mb-3 space-y-2 text-xs text-fg-2">
-        <p>{applyDelivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었습니다.", "No receiver connected. Only the in-memory example changed.") : applyDelivery.status === "pending" ? pick("예제 수신자 응답 대기 중입니다.", "Waiting for the example receiver.") : applyDelivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있습니다.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 설정 반영·저장은 확인하지 않습니다.", "Example notified; settings changes and storage were not verified.")}</p>
+        <p>{applyDelivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었어요.", "No receiver connected. Only the in-memory example changed.") : applyDelivery.status === "pending" ? pick("예제 수신자 응답 대기 중이에요.", "Waiting for the example receiver.") : applyDelivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있어요.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 설정 반영·저장은 확인하지 않아요.", "Example notified; settings changes and storage were not verified.")}</p>
         {applyDelivery.status === "failed" ? <button type="button" data-testid="calm-retry-apply" disabled={pending} onClick={applyDelivery.retry} className={BTN_OUTLINE}>{pick("같은 예제 알림 재시도", "Retry the same notification")}</button> : null}
       </div> : null}
       {copyDelivery.state !== "idle" ? <div data-testid="calm-copy-status" role={copyDelivery.state === "error" ? "alert" : "status"} className="mb-3 space-y-2 text-xs text-fg-2">
-        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중입니다.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않습니다.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 설정 저장은 확인하지 않습니다.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Settings storage was not verified.`)}</p>
+        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중이에요.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않아요.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 설정 저장은 확인하지 않아요.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Settings storage was not verified.`)}</p>
         {copyDelivery.state === "error" ? <button type="button" data-testid="calm-copy-retry" disabled={pending} onClick={copyDelivery.retry} className={BTN_OUTLINE}>{pick("같은 JSON 복사·알림 재시도", "Retry the same JSON")}</button> : null}
       </div> : null}
       <fieldset disabled={pending} className="contents">
@@ -440,7 +440,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "창작 단계별 5~7개 컨트롤 배치와 최대 2개 제안 스태킹을 도해로 비교합니다. 복잡도·캔버스 비율·기기 예산은 고정 가중치로 계산한 예제입니다.",
+              "창작 단계별 5~7개 컨트롤 배치와 최대 2개 제안 스태킹을 도해로 비교해요. 복잡도·캔버스 비율·기기 예산은 고정 가중치로 계산한 예제예요.",
               "Compares diagrams with 5–7 controls and up to 2 suggestion cards. Complexity, canvas area and device budgets use fixed example weights.",
             )}
           </p>
@@ -669,7 +669,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
             ))
           ) : (
             <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2 [word-break:keep-all]">
-              {pick("현재 보류하지 않은 어시스턴트 제안이 없습니다.", "No active assistant suggestions remaining.")}
+              {pick("현재 보류하지 않은 어시스턴트 제안이 없어요.", "No active assistant suggestions remaining.")}
             </div>
           )}
         </div>
@@ -746,7 +746,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
         {duplicateGestureActions.length > 0 ? (
           <p data-testid="calm-gesture-duplicate-notice" className="text-xs font-medium text-warn [word-break:keep-all]">
             {pick(
-              `중복 할당된 제스처 동작이 ${duplicateGestureActions.length}건 있습니다. 서로 다른 동작으로 나누면 작업 속도가 높아집니다.`,
+              `중복 할당된 제스처 동작이 ${duplicateGestureActions.length}건 있어요. 서로 다른 동작으로 나누면 작업 속도가 높아져요.`,
               `${duplicateGestureActions.length} action(s) are assigned to multiple enabled gestures.`,
             )}
           </p>

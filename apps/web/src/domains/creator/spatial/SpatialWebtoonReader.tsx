@@ -155,7 +155,7 @@ export default function SpatialWebtoonReader({ pages: initialPages = EMPTY_PAGES
         <div><p className="spatial-reader-eyebrow">TOONSTUDIO · SPATIAL READER</p><h2 id={titleId}>{displayTitle}</h2></div>
         <button type="button" className="spatial-reader-close" disabled={closing} onClick={() => { void close(); }} aria-label="공간 리더 닫기">{closing ? "종료 중" : "닫기 ×"}</button>
       </header>
-      <p id={helpId} className="spatial-reader-intro">집중해서 한 구간씩, 또는 공간에 펼쳐 읽으세요. 원고는 수정하지 않습니다.</p>
+      <p id={helpId} className="spatial-reader-intro">집중해서 한 구간씩, 또는 공간에 펼쳐 읽으세요. 원고는 수정하지 않아요.</p>
       <div className="spatial-reader-layout">
         <div className="spatial-reader-main">
           <section className="spatial-reader-preview" aria-label="공간 웹툰 2D 읽기">
@@ -209,9 +209,9 @@ export default function SpatialWebtoonReader({ pages: initialPages = EMPTY_PAGES
             {[["focus", "집중", "한 구간"], ["arc", "곡면", "앞뒤 구간"], ["wall", "벽면", "나란히"]].map(([value, label, note]) =>
               <button key={value} type="button" aria-pressed={settings.layout === value} onClick={() => edit({ layout: value as SpatialReaderSettings["layout"] })}><strong>{label}</strong><small>{note}</small></button>)}
           </div></fieldset>
-          {settings.layout !== "focus" && settings.distance < settings.scale * 1.35 && <p className="spatial-reader-quiet">가까운 거리·큰 원고에서는 겹침을 피하기 위해 앞뒤 구간을 숨깁니다. 거리를 늘리거나 크기를 줄이면 다시 펼쳐집니다.</p>}
+          {settings.layout !== "focus" && settings.distance < settings.scale * 1.35 && <p className="spatial-reader-quiet">가까운 거리·큰 원고에서는 겹침을 피하기 위해 앞뒤 구간을 숨겨요. 거리를 늘리거나 크기를 줄이면 다시 펼쳐져요.</p>}
           <label className="spatial-reader-check"><input type="checkbox" checked={settings.segments} onChange={(event) => { edit({ segments: event.target.checked }); setCursor({ page: current.page, segment: 0 }); }} />긴 세로 원고를 읽기 구간으로 나누기</label>
-          <p className="spatial-reader-quiet">내용이 잘리지 않도록 구간을 겹칩니다. AI 컷 인식이 아닌 읽기 창 분할입니다.</p>
+          <p className="spatial-reader-quiet">내용이 잘리지 않도록 구간을 겹쳐요. AI 컷 인식이 아닌 읽기 창 분할이에요.</p>
           <label>읽기 방향<select value={settings.direction} onChange={(event) => edit({ direction: event.target.value as SpatialReaderDirection })}>
             <option value="ltr">왼쪽 → 오른쪽</option><option value="rtl">오른쪽 → 왼쪽 (만화)</option>
           </select></label>
@@ -224,14 +224,14 @@ export default function SpatialWebtoonReader({ pages: initialPages = EMPTY_PAGES
             <option value="battery">절전 · 1K 텍스처</option><option value="balanced">균형 · 1.5K 텍스처</option><option value="sharp">선명 · 2K 텍스처</option>
           </select></label>
           <label className="spatial-reader-check"><input type="checkbox" checked={settings.dwell} onChange={(event) => edit({ dwell: event.target.checked })} />고개 방향으로 버튼 1.4초 바라봐 선택</label>
-          <p className="spatial-reader-quiet">기본은 꺼짐입니다. 눈 추적이 아니라 머리가 향하는 방향을 사용하며, 자동 카메라 이동은 없습니다.</p>
+          <p className="spatial-reader-quiet">기본은 꺼짐이에요. 눈 추적이 아니라 머리가 향하는 방향을 사용하며, 자동 카메라 이동은 없어요.</p>
           <div className="spatial-reader-import">
             <label>내 원고 이미지 열기<input type="file" aria-label="공간 리더 원고 이미지 선택" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" multiple disabled={presenting || transitioning || closing} onChange={(event) => { importFiles(event.target.files); event.currentTarget.value = ""; }} /></label>
-            <p className="spatial-reader-quiet">최대 64장 · 파일당 16MB · 합계 64MB<br />파일명 숫자 순서 · 서버 업로드 없음<br />XR에서 움직이는 GIF·WebP는 정지 이미지로 검토합니다.</p>
+            <p className="spatial-reader-quiet">최대 64장 · 파일당 16MB · 합계 64MB<br />파일명 숫자 순서 · 서버 업로드 없음<br />XR에서 움직이는 GIF·WebP는 정지 이미지로 검토해요.</p>
           </div>
-          <details><summary>기기 지원과 조작 안내</summary><p>AR·VR 지원은 브라우저가 모드별로 판정합니다. 미지원 환경에서는 2D로 읽으세요. 지원 기기에서도 권한·정책에 따라 시작이 거절될 수 있습니다.</p><p>헤드셋 안의 버튼을 컨트롤러 또는 기기가 제공하는 손가락 집기로 선택합니다. 스틱은 한 번 기울일 때 한 구간씩 이동합니다. AR 표면 배치가 불가능하면 시점 앞 배치로 전환합니다.</p><p>2D 키보드: 이전·다음 버튼에 초점을 두고 방향키·PageUp/Down·Home/End. 실공간을 확보하고 앉은 자세부터 검토하세요. 불편하면 즉시 종료하세요. 이 설정은 기기 안전 인증을 의미하지 않습니다.</p></details>
+          <details><summary>기기 지원과 조작 안내</summary><p>AR·VR 지원은 브라우저가 모드별로 판정해요. 미지원 환경에서는 2D로 읽으세요. 지원 기기에서도 권한·정책에 따라 시작이 거절될 수 있어요.</p><p>헤드셋 안의 버튼을 컨트롤러 또는 기기가 제공하는 손가락 집기로 선택해요. 스틱은 한 번 기울일 때 한 구간씩 이동해요. AR 표면 배치가 불가능하면 시점 앞 배치로 전환해요.</p><p>2D 키보드: 이전·다음 버튼에 초점을 두고 방향키·PageUp/Down·Home/End. 실공간을 확보하고 앉은 자세부터 검토하세요. 불편하면 즉시 종료하세요. 이 설정은 기기 안전 인증을 의미하지 않아요.</p></details>
           <button type="button" onClick={() => setSettings({ ...SPATIAL_READER_DEFAULTS, ...(direction ? { direction } : {}) })}>읽기 설정 초기화</button>
-          <p className="spatial-reader-quiet">{storageUnavailable ? "브라우저 저장이 차단돼 이번 읽기 동안만 설정을 유지합니다." : localPages || workId.startsWith("local:") ? "설정만 이 브라우저에 저장합니다. 로컬 원고의 파일명·읽기 위치는 저장하지 않습니다." : "읽기 설정과 페이지·구간만 이 브라우저에 저장합니다. 카메라·방·기기 좌표는 저장하지 않습니다."}</p>
+          <p className="spatial-reader-quiet">{storageUnavailable ? "브라우저 저장이 차단돼 이번 읽기 동안만 설정을 유지해요." : localPages || workId.startsWith("local:") ? "설정만 이 브라우저에 저장해요. 로컬 원고의 파일명·읽기 위치는 저장하지 않아요." : "읽기 설정과 페이지·구간만 이 브라우저에 저장해요. 카메라, 방, 기기 좌표는 저장하지 않아요."}</p>
         </aside>
       </div>
     </dialog>

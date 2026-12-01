@@ -151,14 +151,14 @@ const UNREACHABLE_BEP: BreakEvenAnalysis = {
 
 function assertNonNegativeSafeInteger(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw new RangeError(`${label} 값은 0 이상의 정수여야 합니다: ${value}`);
+    throw new RangeError(`${label} 값은 0 이상의 정수여야 해요: ${value}`);
   }
   return value;
 }
 
 function assertBpsRange(value: number, label: string, maxBps = 5000): number {
   if (!Number.isSafeInteger(value) || value < 0 || value > maxBps) {
-    throw new RangeError(`${label} 값은 0~${maxBps} bps 범위의 정수여야 합니다: ${value}`);
+    throw new RangeError(`${label} 값은 0~${maxBps} bps 범위의 정수여야 해요: ${value}`);
   }
   return value;
 }
@@ -169,7 +169,7 @@ export function multiplyKrwByBps(amountKrw: number, bps: number): number {
   assertBpsRange(bps, "bps", BPS_DENOMINATOR);
   if (amountKrw === 0 || bps === 0) return 0;
   if (amountKrw > MAX_SAFE_KRW_FOR_BPS) {
-    throw new RangeError(`정수 정산 안전 한도를 초과한 금액입니다: ${amountKrw}`);
+    throw new RangeError(`정수 정산 안전 한도를 초과한 금액이에요: ${amountKrw}`);
   }
   return Math.floor((amountKrw * bps + BPS_DENOMINATOR / 2) / BPS_DENOMINATOR);
 }
@@ -208,7 +208,7 @@ export function allocateIntegerProportionally(total: number, weights: readonly n
 }
 
 function validatePlanInput(input: FanFundingPlanInput): void {
-  if (!input.projectTitle.trim()) throw new RangeError("projectTitle은 비어 있을 수 없습니다.");
+  if (!input.projectTitle.trim()) throw new RangeError("projectTitle은 비어 있을 수 없어요.");
   assertNonNegativeSafeInteger(input.targetFundingKrw, "targetFundingKrw");
   assertNonNegativeSafeInteger(input.fixedCostKrw, "fixedCostKrw");
 
@@ -219,14 +219,14 @@ function validatePlanInput(input: FanFundingPlanInput): void {
   const effectiveFeeBps =
     platformFeeBps + paymentFeeBps + Math.ceil(((platformFeeBps + paymentFeeBps) * feeVatBps) / BPS_DENOMINATOR) + contingencyBps;
   if (effectiveFeeBps >= BPS_DENOMINATOR) {
-    throw new RangeError("수수료·부가세·예비비 합계 비율이 100% 이상입니다.");
+    throw new RangeError("수수료·부가세·예비비 합계 비율이 100% 이상이에요.");
   }
-  if (input.tiers.length === 0) throw new RangeError("최소 1개 이상의 리워드 티어가 필요합니다.");
+  if (input.tiers.length === 0) throw new RangeError("최소 1개 이상의 리워드 티어가 필요해요.");
 
   const seenTierIds = new Set<string>();
   for (const tier of input.tiers) {
-    if (!tier.id.trim()) throw new RangeError("리워드 티어 id는 비어 있을 수 없습니다.");
-    if (seenTierIds.has(tier.id)) throw new RangeError(`중복된 리워드 티어 id입니다: ${tier.id}`);
+    if (!tier.id.trim()) throw new RangeError("리워드 티어 id는 비어 있을 수 없어요.");
+    if (seenTierIds.has(tier.id)) throw new RangeError(`리워드 티어 id가 중복됐어요: ${tier.id}`);
     seenTierIds.add(tier.id);
     assertNonNegativeSafeInteger(tier.priceKrw, `${tier.id}.priceKrw`);
     assertNonNegativeSafeInteger(tier.unitProductionCostKrw, `${tier.id}.unitProductionCostKrw`);
@@ -235,7 +235,7 @@ function validatePlanInput(input: FanFundingPlanInput): void {
     if (tier.maxStockCount !== undefined) {
       assertNonNegativeSafeInteger(tier.maxStockCount, `${tier.id}.maxStockCount`);
       if (tier.plannedBackerCount > tier.maxStockCount) {
-        throw new RangeError(`${tier.id} 계획 후원자 수(${tier.plannedBackerCount})가 재고 상한(${tier.maxStockCount})을 초과합니다.`);
+        throw new RangeError(`${tier.id} 계획 후원자 수(${tier.plannedBackerCount})가 재고 상한(${tier.maxStockCount})을 초과해요.`);
       }
     }
     if (tier.mixWeight !== undefined) assertNonNegativeSafeInteger(tier.mixWeight, `${tier.id}.mixWeight`);
@@ -593,15 +593,15 @@ export function planFanFundingMilestones(input: FanFundingPlanInput): FanFunding
   for (const tier of plannedSettlement.tierBreakdowns) {
     if (tier.negativeMarginWarning) {
       warnings.push(
-        `리워드 "${tier.name}"의 개당 공헌이익이 ${tier.estimatedUnitContributionKrw.toLocaleString("ko-KR")}원으로 역마진입니다.`,
+        `리워드 "${tier.name}"의 개당 공헌이익이 ${tier.estimatedUnitContributionKrw.toLocaleString("ko-KR")}원으로 역마진이에요.`,
       );
     }
   }
   if (!breakEven.reachable) {
-    warnings.push("현재 리워드 단가·재고·수수료 구조로는 고정비 손익분기(BEP)에 도달할 수 없습니다.");
+    warnings.push("현재 리워드 단가·재고·수수료 구조로는 고정비 손익분기(BEP)에 도달할 수 없어요.");
   } else if (!breakEven.isTargetAboveBep) {
     warnings.push(
-      `공개 목표액(${input.targetFundingKrw.toLocaleString("ko-KR")}원)이 BEP(${(breakEven.breakEvenGrossKrw ?? 0).toLocaleString("ko-KR")}원)보다 ${breakEven.targetShortfallToBepKrw.toLocaleString("ko-KR")}원 낮습니다.`,
+      `공개 목표액(${input.targetFundingKrw.toLocaleString("ko-KR")}원)이 BEP(${(breakEven.breakEvenGrossKrw ?? 0).toLocaleString("ko-KR")}원)보다 ${breakEven.targetShortfallToBepKrw.toLocaleString("ko-KR")}원 낮아요.`,
     );
   }
 
@@ -628,7 +628,7 @@ export function planFanFundingMilestones(input: FanFundingPlanInput): FanFunding
         marginTrapDetected: true,
         reconciliationErrorKrw: 0,
       });
-      warnings.push(`마일스톤 "${milestone.title}" 해금액에 도달하기 전에 리워드 재고가 소진됩니다.`);
+      warnings.push(`마일스톤 "${milestone.title}" 해금액에 도달하기 전에 리워드 재고가 소진돼요.`);
       continue;
     }
 
@@ -643,7 +643,7 @@ export function planFanFundingMilestones(input: FanFundingPlanInput): FanFunding
     const marginTrapDetected = settled.netCreatorProfitKrw < 0;
     if (marginTrapDetected) {
       warnings.push(
-        `마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생합니다.`,
+        `마일스톤 "${milestone.title}"(${milestone.unlockAmountKrw.toLocaleString("ko-KR")}원)은 특전 원가로 인해 달성 직후 ${settled.netCreatorProfitKrw.toLocaleString("ko-KR")}원 적자가 발생해요.`,
       );
     }
     milestones.push({

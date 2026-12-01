@@ -369,21 +369,21 @@ export function ingestContinuityPhotoToCanvas(
   if (!ALLOWED_CONTINUITY_MIMES.has(mime)) {
     return buildRejectedPhotoReceipt(
       session, sanitizedFilename, "unsupported-mime",
-      `차단됨: 허용되지 않은 파일 형식(${mime || "unknown"})입니다.`,
+      `차단됨: 허용되지 않은 파일 형식(${mime || "unknown"})이에요.`,
       `Blocked: unsupported MIME type (${mime || "unknown"}).`,
     );
   }
   if (!Number.isFinite(payload.byteSize) || payload.byteSize <= 0 || payload.byteSize > MAX_CONTINUITY_PHOTO_BYTES) {
     return buildRejectedPhotoReceipt(
       session, sanitizedFilename, "file-too-large",
-      "차단됨: 사진 용량이 25MB 제한을 초과했거나 비어 있습니다.",
+      "차단됨: 사진 용량이 25MB 제한을 초과했거나 비어 있어요.",
       "Blocked: photo exceeds the 25MB limit or is empty.",
     );
   }
   if (!Number.isFinite(payload.widthPx) || !Number.isFinite(payload.heightPx) || payload.widthPx < 16 || payload.heightPx < 16) {
     return buildRejectedPhotoReceipt(
       session, sanitizedFilename, "invalid-dimensions",
-      "차단됨: 사진 해상도가 유효 범위 미만입니다.",
+      "차단됨: 사진 해상도가 유효 범위 미만이에요.",
       "Blocked: invalid photo dimensions.",
     );
   }
@@ -546,7 +546,7 @@ export interface CreatorBreakReminderReport {
   readonly noteKo: string; readonly noteEn: string;
 }
 
-const WELLNESS_NOTE_KO = "작업 타이머 기준 일반 휴식·스트레칭 알림입니다.";
+const WELLNESS_NOTE_KO = "작업 타이머 기준 일반 휴식·스트레칭 알림이에요.";
 const WELLNESS_NOTE_EN = "General work-timer break and stretching reminder for creative sessions.";
 
 /** 연속 작업 시간만을 기준으로 안전한 휴식·스트레칭 워치 알림을 산출한다(비의료·비진단 안내). */
@@ -562,7 +562,7 @@ export function evaluateCreatorBreakReminder(input: CreatorBreakReminderInput): 
       category: "work-timer-wellness", isNonMedicalGuidance: true, level: "extended-break-recommended", shouldNotifyWatch: true,
       continuousWorkMinutes: workMin, intervalMinutes: interval, minutesUntilNextBreak: 0, suggestedBreakDurationMinutes: 10,
       stretchPresetId: "stand-and-hydrate", titleKo: "10분 자리 일어나기 휴식 시간", titleEn: "10-Minute Stand & Stretch Break",
-      messageKo: `연속 ${workMin}분 작업이 지났습니다. 잠시 펜을 내려놓고 물 한 잔과 가벼운 스트레칭을 권장합니다.`,
+      messageKo: `연속 ${workMin}분 작업이 지났어요. 잠시 펜을 내려놓고 물 한 잔과 가벼운 스트레칭을 권장해요.`,
       messageEn: `${workMin} minutes of continuous work elapsed. Step away for water and a light stretch.`,
       stretchGuideKo: "자리에서 일어나 어깨를 천천히 5회 돌리고 먼 창밖을 20초 바라보세요.",
       stretchGuideEn: "Stand up, roll both shoulders slowly 5 times, and look at a distant point for 20 seconds.",
@@ -574,7 +574,7 @@ export function evaluateCreatorBreakReminder(input: CreatorBreakReminderInput): 
       category: "work-timer-wellness", isNonMedicalGuidance: true, level: "break-recommended", shouldNotifyWatch: true,
       continuousWorkMinutes: workMin, intervalMinutes: interval, minutesUntilNextBreak: 0, suggestedBreakDurationMinutes: 5,
       stretchPresetId: "wrist-roll-and-open", titleKo: "5분 손목·어깨 휴식 알림", titleEn: "5-Minute Wrist & Shoulder Break",
-      messageKo: `설정한 ${interval}분 작업 주기에 도달했습니다(현재 ${workMin}분). 5분간 손목을 풀어 주세요.`,
+      messageKo: `설정한 ${interval}분 작업 주기에 도달했어요(현재 ${workMin}분). 5분간 손목을 풀어 주세요.`,
       messageEn: `You reached your ${interval}-minute work block (${workMin} min elapsed). Take a 5-minute break.`,
       stretchGuideKo: "손가락을 활짝 폈다 접기 5회, 손목 원을 양방향으로 천천히 5회 돌려 주세요.",
       stretchGuideEn: "Open and gently relax your fingers 5 times, then roll each wrist slowly in both directions.",
@@ -586,7 +586,7 @@ export function evaluateCreatorBreakReminder(input: CreatorBreakReminderInput): 
       category: "work-timer-wellness", isNonMedicalGuidance: true, level: "upcoming", shouldNotifyWatch: false,
       continuousWorkMinutes: workMin, intervalMinutes: interval, minutesUntilNextBreak, suggestedBreakDurationMinutes: 5,
       stretchPresetId: "far-focus-20-20", titleKo: `휴식 예고 (${minutesUntilNextBreak}분 남음)`, titleEn: `Break Coming Up (${minutesUntilNextBreak} min left)`,
-      messageKo: `${minutesUntilNextBreak}분 뒤 정기 휴식 시간입니다. 지금 컷 저장 지점을 맞춰 두면 편합니다.`,
+      messageKo: `${minutesUntilNextBreak}분 뒤 정기 휴식 시간이에요. 지금 컷 저장 지점을 맞춰 두면 편해요.`,
       messageEn: `Scheduled break in ${minutesUntilNextBreak} minutes. Wrap up your current cut checkpoint.`,
       stretchGuideKo: "20초 동안 화면에서 시선을 떼고 6m 이상 먼 곳을 바라보세요.",
       stretchGuideEn: "Look away from the canvas toward a distant object for 20 seconds.",
@@ -597,7 +597,7 @@ export function evaluateCreatorBreakReminder(input: CreatorBreakReminderInput): 
     category: "work-timer-wellness", isNonMedicalGuidance: true, level: "steady", shouldNotifyWatch: false,
     continuousWorkMinutes: workMin, intervalMinutes: interval, minutesUntilNextBreak, suggestedBreakDurationMinutes: 5,
     stretchPresetId: "neck-shoulder-release", titleKo: "안정적 작업 구간", titleEn: "Steady Work Block",
-    messageKo: `연속 ${workMin}분 진행 중입니다. 다음 휴식 알림까지 ${minutesUntilNextBreak}분 남았습니다.`,
+    messageKo: `연속 ${workMin}분 진행 중이에요. 다음 휴식 알림까지 ${minutesUntilNextBreak}분 남았어요.`,
     messageEn: `${workMin} minutes into this block. Next scheduled break in ${minutesUntilNextBreak} minutes.`,
     stretchGuideKo: "작업 중 어깨 힘을 가볍게 풀고 바른 시선 높이를 유지하세요.",
     stretchGuideEn: "Keep your shoulders relaxed and maintain comfortable screen eye height.",

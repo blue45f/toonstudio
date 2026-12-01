@@ -85,7 +85,7 @@ const LICENSE = Object.freeze({
   derivativesAllowed: true,
   redistributionAllowed: true,
   sourceVerifiedAt: "2026-07-26T00:00:00.000Z",
-  summary: "상업 작품 사용·수정·재배포가 가능한 ToonStudio 독자 원본입니다.",
+  summary: "상업 작품에 쓰고 고치고 다시 배포할 수 있는 ToonStudio 자체 원본이에요.",
 });
 
 const PORTABLE_AVAILABILITY = Object.freeze({
@@ -336,7 +336,7 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   definePack({
     id: "ts-creator-pack-production-brushes",
     name: "웹툰 원고 브러시 미니 팩",
-    summary: "G펜·콘티 연필·밑색 마커를 기존 Studio 브러시 라이브러리에 실제 설치합니다.",
+    summary: "G펜, 콘티 연필, 밑색 마커를 기존 Studio 브러시 라이브러리에 실제로 설치해요.",
     category: "브러시",
     kind: "brush",
     tags: ["브러시", "원고", "필기감"],
@@ -349,7 +349,7 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   definePack({
     id: "ts-creator-pack-scene-filters",
     name: "웹툰 장면 보정 프리셋",
-    summary: "비네트·듀오톤·노이즈 값을 기존 비파괴 필터 패치로 변환하는 로컬 프리셋입니다.",
+    summary: "비네트, 듀오톤, 노이즈 값을 기존 비파괴 필터 패치로 바꿔 주는 로컬 프리셋이에요.",
     category: "필터",
     kind: "filter",
     tags: ["필터", "장면", "보정"],
@@ -362,7 +362,7 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   definePack({
     id: "ts-creator-pack-story-palettes",
     name: "장르 조명 팔레트",
-    summary: "로맨스·야경·액션 팔레트를 기존 Studio 팔레트 라이브러리에 실제 저장합니다.",
+    summary: "로맨스, 야경, 액션 팔레트를 기존 Studio 팔레트 라이브러리에 실제로 저장해요.",
     category: "팔레트",
     kind: "palette",
     tags: ["팔레트", "색상", "장르"],
@@ -375,7 +375,7 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   definePack({
     id: "ts-creator-pack-scene-templates",
     name: "연재 장면 템플릿 셀렉션",
-    summary: "이미 설치된 Studio 장면 템플릿의 안정적인 ID만 참조하며 알 수 없는 ID는 거부합니다.",
+    summary: "이미 설치된 Studio 장면 템플릿의 바뀌지 않는 ID만 참조하고, 알 수 없는 ID는 받지 않아요.",
     category: "템플릿",
     kind: "template",
     tags: ["템플릿", "장면", "연재"],
@@ -389,7 +389,7 @@ export const STUDIO_CREATOR_PACK_CATALOG = Object.freeze([
   definePack({
     id: "ts-creator-pack-bg3d-procedural",
     name: "절차형 3D 무료 스타터",
-    summary: "외부 파일 없이 생성되는 내장 3D 팩을 참조하며 WebGL2/WebGPU 호환성과 예산을 먼저 검사합니다.",
+    summary: "외부 파일 없이 만들어지는 내장 3D 팩을 참조하고, WebGL2/WebGPU 호환성과 예산을 먼저 검사해요.",
     category: "3D 프리셋",
     kind: "3d-preset",
     tags: ["3D", "배경", "절차형"],

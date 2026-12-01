@@ -188,7 +188,7 @@ async function assertRemixPolicy(
   if (!parentId) return;
   const parent = await rawGetWork(parentId, userId);
   if (parent && !creatorPublicationRemixAllowed(parent.doc)) {
-    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았습니다.");
+    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았어요.");
   }
 }
 
@@ -210,7 +210,7 @@ export async function updateWork(
   input: CreatorWorkInput,
 ): Promise<CreatorWorkMutationResult> {
   const existing = await rawGetWork(id, userId);
-  if (!existing) throw new Error("작품을 찾을 수 없습니다.");
+  if (!existing) throw new Error("작품을 찾을 수 없어요.");
   const nextChallengeId = hasOwn(input, "challengeId")
     ? referenceId(input.challengeId)
     : existing.challengeId;
@@ -561,7 +561,7 @@ export async function addComment(
   await promoteDueCreatorPublicationsSafely();
   const work = await rawGetWork(workId, userId);
   if (work && !creatorPublicationCommentsAllowed(work.doc)) {
-    throw new Error("이 작품은 새 댓글을 받지 않습니다.");
+    throw new Error("이 작품은 새 댓글을 받지 않아요.");
   }
   return rawAddComment(userId, workId, text);
 }

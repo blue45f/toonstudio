@@ -54,7 +54,7 @@ describe("StudioBetaNoticeGate 서비스 웜업 순차 표시", () => {
 
     expect(
       screen.getByRole("region", {
-        name: "툰스튜디오는 현재 베타 테스트 중입니다",
+        name: "툰스튜디오는 현재 베타 테스트 중이에요",
       }),
     ).toBeTruthy();
   });

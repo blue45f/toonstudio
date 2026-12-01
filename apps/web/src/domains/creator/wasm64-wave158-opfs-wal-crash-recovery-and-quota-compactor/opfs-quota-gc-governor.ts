@@ -215,7 +215,7 @@ export function planOpfsQuotaGarbageCollection(input: OpfsQuotaGcInput): OpfsEvi
   const dirtyRatio = protectedDirtyBytes / quotaBytes;
   if (dirtyRatio >= policy.dirtyUnsyncedWarningRatio) {
     warningsKo.push(
-      `미동기화 로컬 원고(${formatMegabytes(protectedDirtyBytes)}, 전체 할당량의 ${Math.round(dirtyRatio * 100)}%)가 안전 기준치를 넘었습니다.`
+      `미동기화 로컬 원고(${formatMegabytes(protectedDirtyBytes)}, 전체 할당량의 ${Math.round(dirtyRatio * 100)}%)가 안전 기준치를 넘었어요.`
     );
     operatorActionsKo.push(
       "작업 중인 회차를 클라우드에 동기화하거나 로컬 백업 아카이브(.tstudio)로 내보내 여유 공간을 확보하세요."
@@ -224,14 +224,14 @@ export function planOpfsQuotaGarbageCollection(input: OpfsQuotaGcInput): OpfsEvi
 
   if (dirtyBlocksHeadroom) {
     warningsKo.push(
-      `회수 가능한 캐시를 모두 비워도 ${formatMegabytes(shortfallBytes)}가 부족합니다. 미동기화 원고와 활성 세션 파일은 자동 삭제하지 않았습니다.`
+      `회수 가능한 캐시를 모두 비워도 ${formatMegabytes(shortfallBytes)}가 부족해요. 미동기화 원고와 활성 세션 파일은 자동 삭제하지 않았어요.`
     );
     operatorActionsKo.push(
-      "네트워크 연결 후 미동기화 회차를 동기화하면 해당 로컬 스냅샷을 안전하게 정리할 수 있습니다."
+      "네트워크 연결 후 미동기화 회차를 동기화하면 해당 로컬 스냅샷을 안전하게 정리할 수 있어요."
     );
   } else if (!targetHeadroomMet) {
     warningsKo.push(
-      `활성 세션 고정 데이터 때문에 목표 여유 공간까지 ${formatMegabytes(shortfallBytes)}가 모자랍니다.`
+      `활성 세션 고정 데이터 때문에 목표 여유 공간까지 ${formatMegabytes(shortfallBytes)}가 모자라요.`
     );
     operatorActionsKo.push(
       "열려 있는 다른 회차 탭을 닫아 활성 고정을 해제한 뒤 스토리지 정리를 다시 실행하세요."
@@ -240,11 +240,11 @@ export function planOpfsQuotaGarbageCollection(input: OpfsQuotaGcInput): OpfsEvi
 
   if (pressureTierAfter === "critical" || pressureTierAfter === "emergency") {
     operatorActionsKo.push(
-      "브라우저 저장 공간이 매우 빠듯합니다. 대용량 브러시 저장 전 외장 드라이브 사본을 먼저 남겨 두세요."
+      "브라우저 저장 공간이 매우 빠듯해요. 대용량 브러시 저장 전 외장 드라이브 사본을 먼저 남겨 두세요."
     );
   } else if (evictEntries.length > 0 && targetHeadroomMet) {
     operatorActionsKo.push(
-      `고아 WAL·만료 캐시 ${String(evictEntries.length)}건(${formatMegabytes(plannedReclaimBytes)})을 정리해 목표 여유 공간을 확보할 수 있습니다.`
+      `고아 WAL·만료 캐시 ${String(evictEntries.length)}건(${formatMegabytes(plannedReclaimBytes)})을 정리해 목표 여유 공간을 확보할 수 있어요.`
     );
   }
 

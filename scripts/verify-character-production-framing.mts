@@ -147,7 +147,7 @@ try {
   await setExportSheet(outputSettings, true);
   await exportSheet.getByRole("button", { name: "8방향 설정화", exact: true }).click();
   await root.getByRole("button", { name: "내보내기 취소", exact: true }).click();
-  await root.getByRole("status").filter({ hasText: /내보내기를 취소했(?:습니다|어요)/u }).waitFor();
+  await root.getByRole("status").filter({ hasText: "내보내기를 취소했어요" }).waitFor();
   await page.waitForTimeout(500);
   page.off("download", onDownload);
   assert(cancelledDownloads === 0, "cancelled export downloaded a partial file");

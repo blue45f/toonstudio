@@ -259,7 +259,7 @@ function ellipsoidSurfacePoint(
 /** 2~3컷(정면·반측면·측면) 캐릭터 설정 시트로부터 3D 일관성 두상·랜드마크 모델을 구축한다. */
 export function buildCharacterMultiviewModel(input: CharacterSheetInput): CharacterMultiviewModel {
   if (input.views.length < 2) {
-    throw new Error("멀티뷰 일관성 모델을 구축하려면 최소 2개 이상의 기준 시트(정면·반측면·측면 중 택 2)가 필요합니다.");
+    throw new Error("멀티뷰 일관성 모델을 구축하려면 최소 2개 이상의 기준 시트(정면·반측면·측면 중 택 2)가 필요해요.");
   }
 
   const byKind = new Map<CanonicalReferenceViewKind, CharacterReferenceView>();
@@ -616,16 +616,16 @@ export function auditDrawingAgainstMultiviewGuide(
 
     let guidanceKo: string;
     if (drawnWhileOccluded) {
-      guidanceKo = `${target.labelKo} 위치는 현재 시야각(요 ${Math.round(guide.camera.yawDeg)}°)에서 두상 뒤로 가려집니다.`;
+      guidanceKo = `${target.labelKo} 위치는 현재 시야각(요 ${Math.round(guide.camera.yawDeg)}°)에서 두상 뒤로 가려져요.`;
     } else if (chiralityInverted) {
       const sideKo = target.anatomicalSide === "left" ? "해부학적 왼쪽" : "해부학적 오른쪽";
-      guidanceKo = `${target.labelKo} 위치가 ${sideKo} 기준에서 좌우 반전되어 반대쪽에 그려졌습니다.`;
+      guidanceKo = `${target.labelKo} 위치가 ${sideKo} 기준에서 좌우 반전되어 반대쪽에 그려졌어요.`;
     } else if (driftPercent < tolerancePercent) {
-      guidanceKo = `${target.labelKo} 비례가 기준 시트와 일치합니다(오차 ${driftPercent.toFixed(1)}%).`;
+      guidanceKo = `${target.labelKo} 비례가 기준 시트와 일치해요(오차 ${driftPercent.toFixed(1)}%).`;
     } else if (Math.abs(verticalDriftPercent) >= Math.abs(horizontalDriftPercent)) {
-      guidanceKo = `${target.labelKo} 높이가 정면 설정보다 ${Math.abs(verticalDriftPercent).toFixed(1)}% ${verticalDriftPercent > 0 ? "높습니다" : "낮습니다"}.`;
+      guidanceKo = `${target.labelKo} 높이가 정면 설정보다 ${Math.abs(verticalDriftPercent).toFixed(1)}% ${verticalDriftPercent > 0 ? "높아요" : "낮아요"}.`;
     } else {
-      guidanceKo = `${target.labelKo} 위치가 정면 설정보다 ${Math.abs(horizontalDriftPercent).toFixed(1)}% ${horizontalDriftPercent > 0 ? "오른쪽으로 치우쳤습니다" : "왼쪽으로 치우쳤습니다"}.`;
+      guidanceKo = `${target.labelKo} 위치가 정면 설정보다 ${Math.abs(horizontalDriftPercent).toFixed(1)}% ${horizontalDriftPercent > 0 ? "오른쪽으로 치우쳤어요" : "왼쪽으로 치우쳤어요"}.`;
     }
 
     findings.push({

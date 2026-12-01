@@ -23,7 +23,7 @@ import {
 export const FREELANCER_WITHHOLDING_TOTAL_RATE = 0.033;
 export const FREELANCER_WITHHOLDING_LABEL = "참고용 예상 원천징수(3.3%)";
 export const TAX_NON_ADVISORY_NOTICE =
-  "본 참고용 예상 원천징수(3.3%: 소득세 3.0% + 지방소득세 0.3%)는 정산 검토용 추정치이며, 세무 신고·법률 자문 효력이 없습니다. 실제 원천세 신고와 지급명세서 제출은 세무 대리인 또는 국세청 홈택스 기준을 따르십시오.";
+  "본 참고용 예상 원천징수(3.3%: 소득세 3.0% + 지방소득세 0.3%)는 정산 검토용 추정치이며, 세무 신고·법률 자문 효력이 없어요. 실제 원천세 신고와 지급명세서 제출은 세무 대리인 또는 국세청 홈택스 기준을 따르세요.";
 
 const ROLE_LABELS_KO: Readonly<Record<AssistantSettlementRole, string>> = {
   background: "배경",
@@ -311,7 +311,7 @@ export function verifyExportedSettlementReceipt(
   if (!constantTimeEqualHex(computedSha256Hex, bundle.receiptSha256Hex)) {
     return {
       valid: false,
-      reason: "정규 JSON 정산 영수증의 SHA-256 다이제스트가 일치하지 않습니다.",
+      reason: "정규 JSON 정산 영수증의 SHA-256 다이제스트가 일치하지 않아요.",
       computedSha256Hex,
     };
   }
@@ -322,7 +322,7 @@ export function verifyExportedSettlementReceipt(
   } catch {
     return {
       valid: false,
-      reason: "정산 영수증 JSON 형식이 손상되었습니다.",
+      reason: "정산 영수증 JSON 형식이 손상됐어요.",
       computedSha256Hex,
     };
   }
@@ -330,7 +330,7 @@ export function verifyExportedSettlementReceipt(
   if (reparsed.merkleRootHex !== bundle.merkleRootHex || reparsed.receiptId !== bundle.receiptId) {
     return {
       valid: false,
-      reason: "영수증 헤더(receiptId/merkleRootHex)가 본문 JSON과 일치하지 않습니다.",
+      reason: "영수증 헤더(receiptId/merkleRootHex)가 본문 JSON과 일치하지 않아요.",
       computedSha256Hex,
     };
   }
@@ -340,7 +340,7 @@ export function verifyExportedSettlementReceipt(
     if (bundle.receiptMacHex === null || !constantTimeEqualHex(expectedMac, bundle.receiptMacHex)) {
       return {
         valid: false,
-        reason: "정산 영수증 스튜디오 HMAC 서명이 유효하지 않습니다.",
+        reason: "정산 영수증 스튜디오 HMAC 서명이 유효하지 않아요.",
         computedSha256Hex,
       };
     }

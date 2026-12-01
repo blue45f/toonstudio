@@ -482,7 +482,7 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
           </h2>
           <p className="max-w-3xl text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "수채·유화·먹물·건식·G펜·포일의 가정 산식과 SVG 도해를 비교한다. mm·DPI·Foley 대역·점수는 예제값이다. 실제 펜·GPU·WASM·음성·캔버스 반영·저장은 연결하지 않았다.",
+              "수채, 유화, 먹물, 건식, G펜, 포일의 가정 산식과 SVG 도해를 비교해요. mm, DPI, Foley 대역, 점수는 예제값이에요. 실제 펜, GPU, WASM, 음성, 캔버스 반영, 저장은 연결하지 않았어요.",
               "Compare assumed CPU formulas and SVG diagrams. mm, DPI, Foley bands, and scores are examples. Stylus, GPU, WASM, audio, canvas application, and persistence are unconnected.",
             )}
           </p>
@@ -503,8 +503,8 @@ export function StudioSixPhysicsBrushLabPanel(props: StudioSixPhysicsBrushLabPan
         </div>
       </div>
 
-      {exportStatus === "error" ? <p role="alert" className="text-xs text-warn">{pick("복사 또는 결과 알림을 완료하지 못했습니다. 같은 JSON으로 다시 시도하세요.", "Copy or notification failed. Retry the same JSON snapshot.")}</p> : null}
-      {exportStatus === "pending" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 JSON의 복사와 결과 알림을 기다립니다.", "Waiting for the requested snapshot copy and notification.")}</p> : null}
+      {exportStatus === "error" ? <p role="alert" className="text-xs text-warn">{pick("복사 또는 결과 알림을 완료하지 못했어요. 같은 JSON으로 다시 시도하세요.", "Copy or notification failed. Retry the same JSON snapshot.")}</p> : null}
+      {exportStatus === "pending" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 JSON의 복사와 결과 알림을 기다려요.", "Waiting for the requested snapshot copy and notification.")}</p> : null}
       {/* 6대 독립 물리 엔진 카드 + A/B 비교 선택기 */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

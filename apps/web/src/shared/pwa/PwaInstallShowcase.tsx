@@ -44,14 +44,14 @@ const FEATURES: readonly FeatureCard[] = [
     icon: "offline",
     ko: "오프라인에서도 그리기",
     en: "Draw even offline",
-    koDescription: "인터넷이 끊겨도 캔버스는 멈추지 않아요. 작업은 기기에 안전하게 저장됩니다.",
+    koDescription: "인터넷이 끊겨도 캔버스는 멈추지 않아요. 작업은 기기에 안전하게 저장돼요.",
     enDescription: "The canvas never stops, even without internet. Your work is saved safely on-device.",
   },
   {
     icon: "fast",
     ko: "1초 만에 실행",
     en: "Launches in a second",
-    koDescription: "홈 화면 아이콘 하나로 스튜디오가 바로 열립니다. 브라우저를 켤 필요가 없어요.",
+    koDescription: "홈 화면 아이콘 하나로 스튜디오가 바로 열려요. 브라우저를 켤 필요가 없어요.",
     enDescription: "One home-screen icon opens the studio instantly — no browser needed.",
   },
   {
@@ -65,7 +65,7 @@ const FEATURES: readonly FeatureCard[] = [
     icon: "sync",
     ko: "자동 저장·동기화",
     en: "Auto-save & sync",
-    koDescription: "온라인이 되면 오프라인 작업이 자동으로 클라우드에 동기화됩니다.",
+    koDescription: "온라인이 되면 오프라인 작업이 자동으로 클라우드에 동기화돼요.",
     enDescription: "Offline work syncs to the cloud automatically once you're back online.",
   },
 ];
@@ -313,7 +313,7 @@ export function PwaInstallShowcase({
         </TitleTag>
         <p id={descriptionId} className="pwa-showcase__subtitle">
           {bi(
-            "홈 화면에서 바로 열리는 나만의 창작 스튜디오 — 오프라인에서도 멈추지 않아요.",
+            "홈 화면에서 바로 열리는 나만의 창작 스튜디오. 오프라인에서도 멈추지 않아요.",
             "Your own creative studio, one tap from the home screen — it keeps going even offline.",
           )}
         </p>
@@ -426,7 +426,7 @@ export function PwaInstallShowcase({
       <p className="pwa-showcase__footnote">
         <Zap size={14} aria-hidden="true" />
         {bi(
-          "설치는 무료이며, 기존 계정과 작업은 그대로 유지됩니다.",
+          "설치는 무료이고, 기존 계정과 작업은 그대로 유지돼요.",
           "Installation is free, and your account and work stay exactly as they are.",
         )}
       </p>

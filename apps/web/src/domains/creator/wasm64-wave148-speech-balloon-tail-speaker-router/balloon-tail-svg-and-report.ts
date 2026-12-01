@@ -459,12 +459,12 @@ export function summarizeBalloonTailRoutingKo(
       ? `컷 '${doc.panelId}' 말풍선 꼬리 ${result.routedTails.length}건 라우팅 통과 — 얼굴 관통·꼬리 교차 0건`
       : `컷 '${doc.panelId}' 말풍선 꼬리 ${audit.totalDefectCount}건 교정 필요 — 얼굴 관통 ${audit.faceCrossingCount}건, 꼬리 교차 ${audit.tailCrossingCount}건`;
 
-  const summaryLineKo = `화자 ${doc.speakers.length}명과 말풍선 ${doc.balloons.length}개를 대상으로 후보 ${result.evaluatedCandidateCount}건을 검토했습니다.`;
+  const summaryLineKo = `화자 ${doc.speakers.length}명과 말풍선 ${doc.balloons.length}개를 대상으로 후보 ${result.evaluatedCandidateCount}건을 검토했어요.`;
 
   const beforeAfterLineKo =
     cmp.baselineDefectCount > 0
-      ? `단순 직선 꼬리 대비 결함을 ${cmp.baselineDefectCount}건에서 ${cmp.routedDefectCount}건으로 줄였습니다(얼굴 관통 ${cmp.baselineFaceCrossings}→${cmp.routedFaceCrossings}, 꼬리 교차 ${cmp.baselineTailCrossings}→${cmp.routedTailCrossings}, 화자 침범 ${cmp.baselineFacePiercings}→${cmp.routedFacePiercings}, 조준 모호 ${cmp.baselineAmbiguousAims}→${cmp.routedAmbiguousAims}).`
-      : `단순 직선 배치 단계부터 결함이 없었으며, 곡선 스탠드오프 정렬 후에도 0건을 유지했습니다.`;
+      ? `단순 직선 꼬리 대비 결함을 ${cmp.baselineDefectCount}건에서 ${cmp.routedDefectCount}건으로 줄였어요(얼굴 관통 ${cmp.baselineFaceCrossings}→${cmp.routedFaceCrossings}, 꼬리 교차 ${cmp.baselineTailCrossings}→${cmp.routedTailCrossings}, 화자 침범 ${cmp.baselineFacePiercings}→${cmp.routedFacePiercings}, 조준 모호 ${cmp.baselineAmbiguousAims}→${cmp.routedAmbiguousAims}).`
+      : `단순 직선 배치 단계부터 결함이 없었으며, 곡선 스탠드오프 정렬 후에도 0건을 유지했어요.`;
 
   const styleCounts = new Map<BalloonTailStyleId, number>();
   for (let i = 0; i < result.routedTails.length; i += 1) {
@@ -484,11 +484,11 @@ export function summarizeBalloonTailRoutingKo(
   const styleBreakdownLineKo =
     styleParts.length > 0
       ? `꼬리 유형 구성: ${styleParts.join(", ")}.`
-      : "배치된 말풍선 꼬리가 없습니다.";
+      : "배치된 말풍선 꼬리가 없어요.";
 
   const actionLinesKo: string[] = [];
   if (audit.defects.length === 0 && audit.missingSpeakerBalloonIds.length === 0) {
-    actionLinesKo.push("추가 손수정 없이 식자 출력 단계로 넘겨도 됩니다.");
+    actionLinesKo.push("추가 손수정 없이 식자 출력 단계로 넘겨도 돼요.");
   } else {
     for (let i = 0; i < audit.defects.length; i += 1) {
       const defect = audit.defects[i];

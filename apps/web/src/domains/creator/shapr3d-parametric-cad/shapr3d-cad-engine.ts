@@ -357,7 +357,7 @@ export function solveSketchConstraints(input: SketchSolveInput): SketchSolveResu
   const sMap = new Map(input.segments.map((s) => [s.id, s]));
   const enabled = input.constraints.filter((c) => c.enabled);
   if (enabled.some((constraint) => evalConstraintEqs(constraint, pMap, sMap).length === 0)) {
-    throw new RangeError("활성 구속조건에 필요한 점이나 선분이 없습니다.");
+    throw new RangeError("활성 구속조건에 필요한 점이나 선분이 없어요.");
   }
 
   let iterations = 0;
@@ -426,7 +426,7 @@ export const SHAPR3D_CAD_PRESETS: readonly Shapr3dCadPreset[] = [
   },
   {
     id: "rofan-ornate-window-frame", nameKo: "로판 아치형 고딕 창틀 프레임", nameEn: "Rofan Ornate Arch Window Frame",
-    categoryKo: "로판 건축 에셋", categoryEn: "Rofan Architectural CAD",
+    categoryKo: "로판 건축 소재", categoryEn: "Rofan Architectural CAD",
     webtoonUseKo: "궁전·대저택 창문 몰딩·멀리언 치수 연동 재생성", webtoonUseEn: "Parametric palace window mullion & molding regeneration",
     accentOklch: { l: 0.58, c: 0.135, h: 52 },
     defaultParams: { profileWidthMm: 120, profileHeightMm: 168, extrudeDepthMm: 28, filletRadiusMm: 2.8, chamferSizeMm: 1.8, wallThicknessMm: 8.0, revolveAngleDeg: 180, revolveRadiusMm: 22, booleanMode: "cut", patternMode: "circular", patternCount: 4, sectionAxis: "Z", sectionPlanePercent: 48 },
@@ -436,7 +436,7 @@ export const SHAPR3D_CAD_PRESETS: readonly Shapr3dCadPreset[] = [
   {
     id: "scifi-mecha-joint-housing", nameKo: "SF 메카 관절 기어 하우징", nameEn: "Sci-Fi Mecha Joint Housing",
     categoryKo: "SF 메카닉", categoryEn: "Sci-Fi Mechanical CAD",
-    webtoonUseKo: "액션·SF 웹툰 메카닉 관절·단면 도해 컷 고정밀 에셋", webtoonUseEn: "Precision mechanical actuator housing & cutaway illustrations",
+    webtoonUseKo: "액션·SF 웹툰 메카닉 관절·단면 도해 컷 고정밀 소재", webtoonUseEn: "Precision mechanical actuator housing & cutaway illustrations",
     accentOklch: { l: 0.54, c: 0.145, h: 168 },
     defaultParams: { profileWidthMm: 112, profileHeightMm: 112, extrudeDepthMm: 54, filletRadiusMm: 3.0, chamferSizeMm: 2.2, wallThicknessMm: 9.0, revolveAngleDeg: 360, revolveRadiusMm: 26, booleanMode: "union", patternMode: "circular", patternCount: 6, sectionAxis: "X", sectionPlanePercent: 52 },
     features: makeFeatures([["하우징 플랜지 등길이 스케치", "Flange Equal-Side Sketch"], ["기어케이스 바디 돌출", "Gearcase Body Extrude"], ["베어링 시트 360° 회전", "Bearing Seat Revolve"], ["응력 집중부 필렛 (R)", "Stress-Relief Fillet"], ["장갑판 모따기 챔퍼 (C)", "Armor Edge Chamfer"], ["내부 기어실 중공 쉘", "Gear Chamber Shell"], ["유압 매니폴드 불리언 결합", "Hydraulic Manifold Union"], ["볼트 플랜지 6홀 원형 패턴", "6-Bolt Circular Pattern"]]),
@@ -622,7 +622,7 @@ export function evaluateParametricFeatureTree(input: EvaluateFeatureTreeInput): 
     }
     if (node.kind === "sketch-2d") {
       if (sketch.dofStatus === "over-constrained" && sketch.maxResidualMm >= 1e-2) {
-        tripGuard(node, "SKETCH_OVERCONSTRAINED_CONFLICT", 0.001, sketch.maxResidualMm, `2D 스케치 과잉 구속 충돌(잔차 ${sketch.maxResidualMm}mm >= 0.01mm)로 재생성을 중단했습니다.`, `2D sketch over-constrained conflict (${sketch.maxResidualMm}mm >= 0.01mm) halted regeneration.`);
+        tripGuard(node, "SKETCH_OVERCONSTRAINED_CONFLICT", 0.001, sketch.maxResidualMm, `2D 스케치 과잉 구속 충돌(잔차 ${sketch.maxResidualMm}mm >= 0.01mm)로 재생성을 중단했어요.`, `2D sketch over-constrained conflict (${sketch.maxResidualMm}mm >= 0.01mm) halted regeneration.`);
       } else { fCnt = 1; eCnt = 4; pushOk(node, 0); }
     } else if (node.kind === "extrude") {
       const delta = (sketch.profileAreaMm2 * params.extrudeDepthMm) / 1000;
@@ -633,7 +633,7 @@ export function evaluateParametricFeatureTree(input: EvaluateFeatureTreeInput): 
     } else if (node.kind === "fillet") {
       if (params.filletRadiusMm >= filletLimit && params.filletRadiusMm > 0) {
         safeFillet = roundTo(Math.max(0.2, filletLimit * 0.85), 2);
-        tripGuard(node, "FILLET_SELF_INTERSECTION_GUARD", filletLimit, params.filletRadiusMm, `필렛 반경 R${params.filletRadiusMm}mm가 자기교차 한계(${filletLimit}mm, 벽 두께×0.48) 이상이어서 Fail-Closed 차단했습니다.`, `Fillet R${params.filletRadiusMm}mm >= self-intersection limit (${filletLimit}mm, wall*0.48); blocked fail-closed.`);
+        tripGuard(node, "FILLET_SELF_INTERSECTION_GUARD", filletLimit, params.filletRadiusMm, `필렛 반경 R${params.filletRadiusMm}mm가 자기교차 한계(${filletLimit}mm, 벽 두께×0.48) 이상이어서 Fail-Closed 차단했어요.`, `Fillet R${params.filletRadiusMm}mm >= self-intersection limit (${filletLimit}mm, wall*0.48); blocked fail-closed.`);
       } else {
         const delta = -((1 - Math.PI / 4) * params.filletRadiusMm ** 2 * 4 * (sketch.profileWidthMm + sketch.profileHeightMm + params.extrudeDepthMm)) / 1000;
         vol = Math.max(0.5, vol + delta); fCnt += 12; eCnt += 24; pushOk(node, delta);
@@ -641,7 +641,7 @@ export function evaluateParametricFeatureTree(input: EvaluateFeatureTreeInput): 
     } else if (node.kind === "chamfer") {
       if (params.chamferSizeMm >= chamferLimit && params.chamferSizeMm > 0) {
         safeChamfer = roundTo(Math.max(0.2, chamferLimit * 0.8), 2);
-        tripGuard(node, "CHAMFER_EDGE_COLLAPSE_GUARD", chamferLimit, params.chamferSizeMm, `챔퍼 C${params.chamferSizeMm}mm가 모서리 붕괴 한계(${chamferLimit}mm) 이상이어서 Fail-Closed 차단했습니다.`, `Chamfer C${params.chamferSizeMm}mm >= collapse limit (${chamferLimit}mm); blocked fail-closed.`);
+        tripGuard(node, "CHAMFER_EDGE_COLLAPSE_GUARD", chamferLimit, params.chamferSizeMm, `챔퍼 C${params.chamferSizeMm}mm가 모서리 붕괴 한계(${chamferLimit}mm) 이상이어서 Fail-Closed 차단했어요.`, `Chamfer C${params.chamferSizeMm}mm >= collapse limit (${chamferLimit}mm); blocked fail-closed.`);
       } else {
         const delta = -(0.5 * params.chamferSizeMm ** 2 * sketch.profilePerimeterMm) / 1000;
         vol = Math.max(0.5, vol + delta); fCnt += 4; eCnt += 8; pushOk(node, delta);
@@ -649,7 +649,7 @@ export function evaluateParametricFeatureTree(input: EvaluateFeatureTreeInput): 
     } else if (node.kind === "shell") {
       if (params.wallThicknessMm >= shellLimit || params.wallThicknessMm < 0.8) {
         safeWall = roundTo(clamp(params.wallThicknessMm, 1.0, shellLimit * 0.85), 2);
-        tripGuard(node, "SHELL_WALL_COLLAPSE_GUARD", shellLimit, params.wallThicknessMm, `쉘 벽 두께 ${params.wallThicknessMm}mm가 허용 범위(0.8~${shellLimit}mm)를 벗어나 중공 형성이 차단되었습니다.`, `Shell wall ${params.wallThicknessMm}mm outside safe range (0.8-${shellLimit}mm); blocked fail-closed.`);
+        tripGuard(node, "SHELL_WALL_COLLAPSE_GUARD", shellLimit, params.wallThicknessMm, `쉘 벽 두께 ${params.wallThicknessMm}mm가 허용 범위(0.8~${shellLimit}mm)를 벗어나 중공 형성이 차단됐어요.`, `Shell wall ${params.wallThicknessMm}mm outside safe range (0.8-${shellLimit}mm); blocked fail-closed.`);
       } else {
         const delta = -(Math.max(0, sketch.profileWidthMm - params.wallThicknessMm * 2) * Math.max(0, sketch.profileHeightMm - params.wallThicknessMm * 2) * Math.max(0, params.extrudeDepthMm - params.wallThicknessMm * 1.5)) / 1000;
         vol = Math.max(0.8, vol + delta); fCnt += 6; eCnt += 12; pushOk(node, delta);

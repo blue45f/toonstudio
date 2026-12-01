@@ -94,7 +94,7 @@ describe("적용·되돌리기·복사 알림 경계", () => {
     const sent = rejected.mock.calls[0];
     view.rerender(<StudioCharExpressionPoseAdvisorPanel />);
     fireEvent.click(screen.getByTestId("advisor-retry-apply"));
-    expect(screen.getByTestId("advisor-notification-apply").textContent).toContain("알림 실패");
+    expect(screen.getByTestId("advisor-notification-apply").textContent).toContain("알리지 못했어요");
     expect(latest).not.toHaveBeenCalled();
     view.rerender(<StudioCharExpressionPoseAdvisorPanel onApplyProposal={latest} />);
     fireEvent.click(screen.getByTestId("advisor-retry-apply"));

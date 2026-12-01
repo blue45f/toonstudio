@@ -645,7 +645,7 @@ export async function waitForStudioCaptureReady<
         );
       }
       if (stage.findOne?.(`.${STUDIO_WORK_ASSET_PLACEHOLDER_NODE}`)) {
-        throw new StudioCaptureReadinessError("asset-load", "표시할 공동 작업 에셋 원본이 준비되지 않았어요. 에셋을 확인한 뒤 다시 내보내 주세요.");
+        throw new StudioCaptureReadinessError("asset-load", "표시할 공동 작업 소재 원본이 준비되지 않았어요. 소재를 확인한 뒤 다시 내보내 주세요.");
       }
       document?.ready();
       diagnostics.mark("ready", observed);

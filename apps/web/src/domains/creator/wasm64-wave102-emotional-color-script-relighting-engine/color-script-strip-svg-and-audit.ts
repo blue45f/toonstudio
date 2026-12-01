@@ -264,7 +264,7 @@ export function renderEpisodeColorScriptSvg(
       `  <rect x="${fmtNum(padX)}" y="${fmtNum(cardsTop)}" width="${fmtNum(contentW)}" height="${fmtNum(cardH)}" rx="10" fill="${SVG_OKLCH_TOKENS.cardBg}" stroke="${SVG_OKLCH_TOKENS.borderSoft}" stroke-width="1" />`,
     );
     lines.push(
-      `  <text x="${fmtNum(padX + contentW * 0.5)}" y="${fmtNum(cardsTop + cardH * 0.5)}" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="13" fill="${SVG_OKLCH_TOKENS.inkMuted}">등록된 장면이 없습니다.</text>`,
+      `  <text x="${fmtNum(padX + contentW * 0.5)}" y="${fmtNum(cardsTop + cardH * 0.5)}" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="13" fill="${SVG_OKLCH_TOKENS.inkMuted}">등록된 장면이 없어요.</text>`,
     );
   } else {
     for (let i = 0; i < sceneCount; i += 1) {
@@ -382,7 +382,7 @@ export function summarizeColorScriptAuditKo(
   // 1. 장면별 조명·색채 전환 흐름
   lines.push("## 1. 장면별 색채 흐름 및 인접 전환");
   if (colorScript.scenes.length === 0) {
-    lines.push("- 점검할 장면이 등록되지 않았습니다.");
+    lines.push("- 점검할 장면이 등록되지 않았어요.");
   } else {
     for (let i = 0; i < colorScript.scenes.length; i += 1) {
       const sc = colorScript.scenes[i];
@@ -402,13 +402,13 @@ export function summarizeColorScriptAuditKo(
   lines.push("## 2. 피부색 기억색 보호 및 암부 탁함 방지(Anti-Mud)");
   lines.push(
     colorScript.allSkinProtected
-      ? `- 피부색 보호 통과: 모든 장면의 피부 색상각 편차가 최대 ${colorScript.maxSkinHueDriftDeg.toFixed(1)}° 이내로 유지돼 인물 혈색이 깨지지 않았습니다.`
-      : `- 피부색 보정 필요: 최대 피부 색상각 편차가 ${colorScript.maxSkinHueDriftDeg.toFixed(1)}°에 달해 강한 환경광 장면의 피부 앵커 강도를 높여야 합니다.`,
+      ? `- 피부색 보호 통과: 모든 장면의 피부 색상각 편차가 최대 ${colorScript.maxSkinHueDriftDeg.toFixed(1)}° 이내로 유지돼 인물 혈색이 깨지지 않았어요.`
+      : `- 피부색 보정 필요: 최대 피부 색상각 편차가 ${colorScript.maxSkinHueDriftDeg.toFixed(1)}°에 달해 강한 환경광 장면의 피부 앵커 강도를 높여야 해요.`,
   );
   lines.push(
     colorScript.allAntiMudPassed
-      ? `- 암부 탁함 방지 통과: 최소 암부 채도 유지율 ${Math.round(colorScript.minShadowChromaRetention * 100)}%로 그림자가 회색빛으로 탁해지지 않았습니다.`
-      : `- 암부 보정 필요: 최소 암부 채도 유지율이 ${Math.round(colorScript.minShadowChromaRetention * 100)}%로 떨어져 환경광 보색 음영 보정이 필요합니다.`,
+      ? `- 암부 탁함 방지 통과: 최소 암부 채도 유지율 ${Math.round(colorScript.minShadowChromaRetention * 100)}%로 그림자가 회색빛으로 탁해지지 않았어요.`
+      : `- 암부 보정 필요: 최소 암부 채도 유지율이 ${Math.round(colorScript.minShadowChromaRetention * 100)}%로 떨어져 환경광 보색 음영 보정이 필요해요.`,
   );
   lines.push("");
 
@@ -416,14 +416,14 @@ export function summarizeColorScriptAuditKo(
   lines.push("## 3. 감정 절정 대비 정점 및 말풍선 가독성(WCAG 2.1)");
   const cv = colorScript.climaxVerification;
   if (!cv.hasClimaxScene) {
-    lines.push("- 절정(climax) 구간이 없는 에피소드로, 장면 전환 안정성만 점검했습니다.");
+    lines.push("- 절정(climax) 구간이 없는 에피소드로, 장면 전환 안정성만 점검했어요.");
   } else if (cv.peakAchieved) {
     lines.push(
-      `- 절정 구간 정점 확인(${cv.climaxSceneIds.join(", ")}): 선행 안정 구간 대비 명암 폭 ${cv.contrastLiftOverCalm >= 0 ? "+" : ""}${cv.contrastLiftOverCalm.toFixed(2)}, 채도 ${cv.chromaLiftOverCalm >= 0 ? "+" : ""}${cv.chromaLiftOverCalm.toFixed(3)} 상승해 시각적 긴장감이 분명히 살아납니다.`,
+      `- 절정 구간 정점 확인(${cv.climaxSceneIds.join(", ")}): 선행 안정 구간 대비 명암 폭 ${cv.contrastLiftOverCalm >= 0 ? "+" : ""}${cv.contrastLiftOverCalm.toFixed(2)}, 채도 ${cv.chromaLiftOverCalm >= 0 ? "+" : ""}${cv.chromaLiftOverCalm.toFixed(3)} 상승해 시각적 긴장감이 분명히 살아나요.`,
     );
   } else {
     lines.push(
-      `- 절정 구간 대비 보강 필요(${cv.climaxSceneIds.join(", ")}): 선행 안정 장면보다 명암 폭이나 채도 임팩트가 낮아 절정 조명 대비를 더 키워야 합니다.`,
+      `- 절정 구간 대비 보강 필요(${cv.climaxSceneIds.join(", ")}): 선행 안정 장면보다 명암 폭이나 채도 임팩트가 낮아 절정 조명 대비를 더 키워야 해요.`,
     );
   }
 
@@ -433,7 +433,7 @@ export function summarizeColorScriptAuditKo(
     );
   } else {
     lines.push(
-      `- 말풍선 가독성 미달(${colorScript.failingWcagSceneIds.join(", ")}): 최소 대비율 ${colorScript.minObservedBalloonWcagRatio.toFixed(2)}:1로 기준(${colorScript.minBalloonWcagRatio.toFixed(1)}:1)에 못 미칩니다. 권장 고대비 글자색 또는 불투명 말풍선 배경으로 교체하세요.`,
+      `- 말풍선 가독성 미달(${colorScript.failingWcagSceneIds.join(", ")}): 최소 대비율 ${colorScript.minObservedBalloonWcagRatio.toFixed(2)}:1로 기준(${colorScript.minBalloonWcagRatio.toFixed(1)}:1)에 못 미쳐요. 권장 고대비 글자색 또는 불투명 말풍선 배경으로 교체하세요.`,
     );
   }
 

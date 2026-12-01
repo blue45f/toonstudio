@@ -102,7 +102,7 @@ export function composeJapaneseTategaki(
 
   const warnings: string[] = [];
   if (/\d{3,}/u.test(normalized)) {
-    warnings.push("3자리 이상 반각 숫자는 JIS X 4051 기준 세로 중 가로(TCY)에서 제외되어 세로 회전 표기됩니다.");
+    warnings.push("3자리 이상 반각 숫자는 JIS X 4051 기준 세로 중 가로(TCY)에서 제외되어 세로 회전 표기돼요.");
   }
 
   return Object.freeze({

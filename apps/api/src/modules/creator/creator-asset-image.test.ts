@@ -84,7 +84,7 @@ describe("creator asset image inspection", () => {
       1,
       1,
       { allowVrmPoseFragment: true },
-    )).toThrow("해석할 수 없습니다");
+    )).toThrow("해석할 수 없어요");
   });
 
   it("vrm_pose에만 bounded vrm-poser JSON fragment를 허용하고 정규화한다", () => {

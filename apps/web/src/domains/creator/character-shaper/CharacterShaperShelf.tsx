@@ -524,7 +524,7 @@ function CharacterShaperShelfContent({
             })}
           </div>}
         <p className={cn("px-3 pb-3 leading-relaxed text-fg-3", compact ? "text-xs" : "text-[0.62rem]")}>
-          {t("studio.character.shelf.interactionHint", "카드의 모양 도해는 실제 모델 이미지와 다릅니다. 터치는 탭하면 적용되고 스크롤로는 바뀌지 않습니다. 마우스를 올리거나 키보드로 선택하면 3D 화면에서 미리 보고, 클릭 전에는 저장·Undo 기록이 바뀌지 않습니다. 즐겨찾기는 이 브라우저에만 저장됩니다.")}
+          {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 마우스를 올리면 3D 화면에서 미리 볼 수 있고, 클릭하기 전에는 저장되지 않아요. 찜한 항목은 이 브라우저에만 저장돼요.")}
         </p>
       </div>
     </div>

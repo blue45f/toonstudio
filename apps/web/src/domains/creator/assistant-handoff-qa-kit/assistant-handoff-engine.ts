@@ -208,70 +208,70 @@ export const STANDARD_LAYER_SLOTS: readonly StandardLayerSlotSpec[] = [
 export const HANDOFF_STAGE_SPECS: readonly HandoffStageSpec[] = [
   {
     id: "lineart", labelKo: "선화 공정", labelEn: "Lineart Stage", shortLabelKo: "선화", shortLabelEn: "Lineart",
-    deliverableSummaryKo: "외곽선 틈새를 닫고 펜 굵기를 통일해 밑색 공정으로 넘깁니다.",
+    deliverableSummaryKo: "외곽선 틈새를 닫고 펜 굵기를 통일해 밑색 공정으로 넘겨요.",
     deliverableSummaryEn: "Close ink gaps and standardize stroke weight before flat coloring.",
     requiredLayers: ["01_LINE"], editableTargetLayers: ["01_LINE"], upstreamLockedLayers: [],
     defaultRatePerCutKrw: 8000, defaultCutCount: 18,
     checklist: [
-      makeChecklistItem("lineart", "line-closed-gaps", true, "외곽선 틈새 마감 확인", "Outer ink contours closed", "자동 선택·채우기 누수가 생기지 않도록 머리카락·의상 경계를 닫습니다.", "Close hair and garment contours so bucket fills do not leak."),
-      makeChecklistItem("lineart", "line-brush-spec", true, "지정 펜 브러시·안티앨리어싱 일치", "Brush preset & anti-aliasing match", "메인 작가 지정 펜 굵기(표준 1.8~2.5px)와 안티앨리어싱 옵션을 맞춥니다.", "Match studio pen thickness and anti-aliasing spec."),
-      makeChecklistItem("lineart", "line-rough-hidden", true, "러프·콘티 레이어 정리", "Rough & storyboard hidden or purged", "인계 파일에 러프 선이 켜진 채 섞이지 않도록 숨기거나 폴더 분리합니다.", "Hide or remove rough sketch layers prior to export."),
-      makeChecklistItem("lineart", "line-ref-tag", false, "밑색용 참조 레이어 설정 권장", "Mark 01_LINE as reference layer", "밑색 어시스턴트가 즉시 채우기 작업을 시작할 수 있게 참조 레이어로 지정합니다.", "Tag 01_LINE as reference layer for immediate flat-fill workflow."),
+      makeChecklistItem("lineart", "line-closed-gaps", true, "외곽선 틈새 마감 확인", "Outer ink contours closed", "자동 선택·채우기 누수가 생기지 않도록 머리카락·의상 경계를 닫아요.", "Close hair and garment contours so bucket fills do not leak."),
+      makeChecklistItem("lineart", "line-brush-spec", true, "지정 펜 브러시·안티앨리어싱 일치", "Brush preset & anti-aliasing match", "메인 작가 지정 펜 굵기(표준 1.8~2.5px)와 안티앨리어싱 옵션을 맞춰요.", "Match studio pen thickness and anti-aliasing spec."),
+      makeChecklistItem("lineart", "line-rough-hidden", true, "러프·콘티 레이어 정리", "Rough & storyboard hidden or purged", "인계 파일에 러프 선이 켜진 채 섞이지 않도록 숨기거나 폴더 분리해요.", "Hide or remove rough sketch layers prior to export."),
+      makeChecklistItem("lineart", "line-ref-tag", false, "밑색용 참조 레이어 설정 권장", "Mark 01_LINE as reference layer", "밑색 어시스턴트가 즉시 채우기 작업을 시작할 수 있게 참조 레이어로 지정해요.", "Tag 01_LINE as reference layer for immediate flat-fill workflow."),
     ],
   },
   {
     id: "flat-color", labelKo: "밑색 공정", labelEn: "Flat Color Stage", shortLabelKo: "밑색", shortLabelEn: "Flat Color",
-    deliverableSummaryKo: "캐릭터 공식 컬러시트 값으로 틈새 없이 밑색을 채우고 선화 원본을 보호합니다.",
+    deliverableSummaryKo: "캐릭터 공식 컬러시트 값으로 틈새 없이 밑색을 채우고 선화 원본을 보호해요.",
     deliverableSummaryEn: "Apply flat base colors from the color sheet without altering ink lines.",
     requiredLayers: ["01_LINE", "02_BASE"], editableTargetLayers: ["02_BASE"], upstreamLockedLayers: ["01_LINE"],
     defaultRatePerCutKrw: 5000, defaultCutCount: 24,
     checklist: [
-      makeChecklistItem("flat-color", "flat-color-sheet", true, "공식 캐릭터 컬러시트 일치", "Matches official character palette", "피부·헤어·의상 색상을 바이블 스포이드 기준과 오차 없이 맞춥니다.", "Verify skin, hair, and outfit swatches against the character sheet."),
-      makeChecklistItem("flat-color", "flat-no-halo", true, "선화 경계 흰 틈(할로)·미채색 0건", "Zero white halo gaps along ink edges", "어두운 배경 검사 레이어를 깔아 선화 안쪽 미채색 틈새를 확인합니다.", "Inspect over a dark check fill to verify zero halo leaks."),
-      makeChecklistItem("flat-color", "flat-line-protected", true, "01_LINE 원본 선화 무수정·병합 금지", "01_LINE kept unmerged & untouched", "선화와 밑색을 합치지 않고 01_LINE 보호 잠금을 유지합니다.", "Keep 01_LINE locked and never merge into 02_BASE."),
-      makeChecklistItem("flat-color", "flat-part-masks", false, "피부·머리카락·의상 파츠 분리 권장", "Separate skin/hair/outfit sub-masks", "명암 공정에서 파츠별 선택이 빠르도록 경계 색상을 명확히 구분합니다.", "Keep crisp boundaries for faster downstream shading selection."),
+      makeChecklistItem("flat-color", "flat-color-sheet", true, "공식 캐릭터 컬러시트 일치", "Matches official character palette", "피부·헤어·의상 색상을 바이블 스포이드 기준과 오차 없이 맞춰요.", "Verify skin, hair, and outfit swatches against the character sheet."),
+      makeChecklistItem("flat-color", "flat-no-halo", true, "선화 경계 흰 틈(할로)·미채색 0건", "Zero white halo gaps along ink edges", "어두운 배경 검사 레이어를 깔아 선화 안쪽 미채색 틈새를 확인해요.", "Inspect over a dark check fill to verify zero halo leaks."),
+      makeChecklistItem("flat-color", "flat-line-protected", true, "01_LINE 원본 선화 무수정·병합 금지", "01_LINE kept unmerged & untouched", "선화와 밑색을 합치지 않고 01_LINE 보호 잠금을 유지해요.", "Keep 01_LINE locked and never merge into 02_BASE."),
+      makeChecklistItem("flat-color", "flat-part-masks", false, "피부·머리카락·의상 파츠 분리 권장", "Separate skin/hair/outfit sub-masks", "명암 공정에서 파츠별 선택이 빠르도록 경계 색상을 명확히 구분해요.", "Keep crisp boundaries for faster downstream shading selection."),
     ],
   },
   {
     id: "shading", labelKo: "명암·후보정 공정", labelEn: "Shading & Lighting Stage", shortLabelKo: "명암", shortLabelEn: "Shading",
-    deliverableSummaryKo: "씬 광원 방향에 맞춰 클리핑 그림자(03_SHADOW)와 역광(04_LIGHT)을 분리 납품합니다.",
+    deliverableSummaryKo: "씬 광원 방향에 맞춰 클리핑 그림자(03_SHADOW)와 역광(04_LIGHT)을 분리 납품해요.",
     deliverableSummaryEn: "Deliver clipped shadows and highlights aligned to scene key light.",
     requiredLayers: ["01_LINE", "02_BASE", "03_SHADOW", "04_LIGHT"],
     editableTargetLayers: ["03_SHADOW", "04_LIGHT"], upstreamLockedLayers: ["01_LINE", "02_BASE"],
     defaultRatePerCutKrw: 7000, defaultCutCount: 20,
     checklist: [
-      makeChecklistItem("shading", "shade-light-dir", true, "씬 주광원 방향·시간대 통일", "Scene key-light direction consistent", "컷 간 그림자 방향이 뒤집히지 않도록 주광원 화살표와 시간대 톤을 맞춥니다.", "Keep shadow throw direction aligned across consecutive panels."),
-      makeChecklistItem("shading", "shade-multiply-clip", true, "03_SHADOW 곱하기·클리핑 비파괴 유지", "03_SHADOW stays Multiply & clipped", "밑색과 병합하지 않고 클리핑 마스크·블렌드 모드를 유지해 수정 여지를 남깁니다.", "Do not flatten shadows into base colors; preserve clipping masks."),
-      makeChecklistItem("shading", "shade-highlight-clipping", false, "04_LIGHT 하이라이트 백화 점검", "Check 04_LIGHT highlight blow-out", "모바일 밝기 환경에서 인물 이목구비가 날아가지 않도록 발광 강도를 조절합니다.", "Avoid overblown specular highlights obscuring facial features."),
-      makeChecklistItem("shading", "shade-clean-skin", false, "피부 음영 탁도 점검", "Avoid muddy gray skin shadows", "검정·회색 대신 따뜻한 채도 음영으로 피부 생기를 유지합니다.", "Use warm-shifted shadows instead of desaturated gray."),
+      makeChecklistItem("shading", "shade-light-dir", true, "씬 주광원 방향·시간대 통일", "Scene key-light direction consistent", "컷 간 그림자 방향이 뒤집히지 않도록 주광원 화살표와 시간대 톤을 맞춰요.", "Keep shadow throw direction aligned across consecutive panels."),
+      makeChecklistItem("shading", "shade-multiply-clip", true, "03_SHADOW 곱하기·클리핑 비파괴 유지", "03_SHADOW stays Multiply & clipped", "밑색과 병합하지 않고 클리핑 마스크·블렌드 모드를 유지해 수정 여지를 남겨요.", "Do not flatten shadows into base colors; preserve clipping masks."),
+      makeChecklistItem("shading", "shade-highlight-clipping", false, "04_LIGHT 하이라이트 백화 점검", "Check 04_LIGHT highlight blow-out", "모바일 밝기 환경에서 인물 이목구비가 날아가지 않도록 발광 강도를 조절해요.", "Avoid overblown specular highlights obscuring facial features."),
+      makeChecklistItem("shading", "shade-clean-skin", false, "피부 음영 탁도 점검", "Avoid muddy gray skin shadows", "검정·회색 대신 따뜻한 채도 음영으로 피부 생기를 유지해요.", "Use warm-shifted shadows instead of desaturated gray."),
     ],
   },
   {
     id: "background-3d", labelKo: "3D·배경 공정", labelEn: "3D Background Stage", shortLabelKo: "3D 배경", shortLabelEn: "BG 3D",
-    deliverableSummaryKo: "인물 눈높이에 맞춘 3D 카메라 구도와 상업 라이선스 검증 배경(05_BG3D)을 납품합니다.",
+    deliverableSummaryKo: "인물 눈높이에 맞춘 3D 카메라 구도와 상업 라이선스 검증 배경(05_BG3D)을 납품해요.",
     deliverableSummaryEn: "Match 3D camera eye-level to characters and verify asset licenses.",
     requiredLayers: ["01_LINE", "05_BG3D"], editableTargetLayers: ["05_BG3D"], upstreamLockedLayers: ["01_LINE"],
     defaultRatePerCutKrw: 9000, defaultCutCount: 12,
     checklist: [
-      makeChecklistItem("background-3d", "bg-eye-level", true, "인물 눈높이·소실점·화각 일치", "Eye-level & perspective match characters", "인물 접지선과 3D 배경 수평선이 어긋나지 않게 맞춥니다.", "Align 3D horizon and focal length with character staging."),
-      makeChecklistItem("background-3d", "bg-line-balance", true, "배경 선 추출 굵기·톤 균형", "Background line weight subordinate to ink", "배경 선이 인물 선화보다 두껍지 않도록 감쇠하고 색선 보정을 적용합니다.", "Keep extracted 3D lines thinner and softer than foreground ink."),
-      makeChecklistItem("background-3d", "bg-license-bom", true, "3D 에셋·텍스처 상업 연재 라이선스 확인", "Commercial asset license BOM verified", "외주 PC에서 사용한 스케치업·블렌더 소품의 상업 연재 권한을 증빙합니다.", "Confirm every 3D prop and texture carries commercial serialization rights."),
-      makeChecklistItem("background-3d", "bg-depth-blur", false, "원경 공기원근·아웃포커스 분리", "Separate depth haze & blur layer", "근경·원경 폴더를 분리해 후보정 시 심도 조절이 가능하도록 구성합니다.", "Split foreground and distant plates for adjustable depth blur."),
+      makeChecklistItem("background-3d", "bg-eye-level", true, "인물 눈높이·소실점·화각 일치", "Eye-level & perspective match characters", "인물 접지선과 3D 배경 수평선이 어긋나지 않게 맞춰요.", "Align 3D horizon and focal length with character staging."),
+      makeChecklistItem("background-3d", "bg-line-balance", true, "배경 선 추출 굵기·톤 균형", "Background line weight subordinate to ink", "배경 선이 인물 선화보다 두껍지 않도록 감쇠하고 색선 보정을 적용해요.", "Keep extracted 3D lines thinner and softer than foreground ink."),
+      makeChecklistItem("background-3d", "bg-license-bom", true, "3D 소재·텍스처 상업 연재 라이선스 확인", "Commercial asset license BOM verified", "외주 PC에서 사용한 스케치업·블렌더 소품의 상업 연재 권한을 증빙해요.", "Confirm every 3D prop and texture carries commercial serialization rights."),
+      makeChecklistItem("background-3d", "bg-depth-blur", false, "원경 공기원근·아웃포커스 분리", "Separate depth haze & blur layer", "근경·원경 폴더를 분리해 후보정 시 심도 조절이 가능하도록 구성해요.", "Split foreground and distant plates for adjustable depth blur."),
     ],
   },
   {
     id: "lettering", labelKo: "식자·효과음 공정", labelEn: "Lettering & SFX Stage", shortLabelKo: "식자", shortLabelEn: "Lettering",
-    deliverableSummaryKo: "비래스터화 대사(07_TEXT)와 분리 효과음(06_SFX)으로 국내·해외 동시 출고 규격을 맞춥니다.",
+    deliverableSummaryKo: "비래스터화 대사(07_TEXT)와 분리 효과음(06_SFX)으로 국내·해외 동시 출고 규격을 맞춰요.",
     deliverableSummaryEn: "Keep dialogue editable and SFX separated for domestic and global export.",
     requiredLayers: ["01_LINE", "06_SFX", "07_TEXT"],
     editableTargetLayers: ["06_SFX", "07_TEXT"],
     upstreamLockedLayers: ["01_LINE", "02_BASE", "03_SHADOW", "04_LIGHT", "05_BG3D"],
     defaultRatePerCutKrw: 3500, defaultCutCount: 30,
     checklist: [
-      makeChecklistItem("lettering", "text-non-rasterized", true, "07_TEXT 텍스트 레이어 비래스터화 유지", "07_TEXT kept editable (not rasterized)", "오탈자 수정과 해외 번역 교체를 위해 텍스트 레이어를 래스터화하지 않습니다.", "Keep dialogue as live text layers for typo fixes and translation."),
-      makeChecklistItem("lettering", "text-font-margin", true, "상업 폰트 라이선스 & 말풍선 여백 준수", "Commercial font license & balloon padding", "허가된 연재 폰트만 사용하고 말풍선 내부 여백을 상하좌우 15% 이상 유지합니다.", "Use licensed fonts only and preserve >=15% inner balloon padding."),
-      makeChecklistItem("lettering", "text-sfx-split", true, "06_SFX 효과음과 07_TEXT 대사 분리", "06_SFX separated from 07_TEXT & artwork", "글로벌 연재 식자 교체를 위해 효과음을 배경·명암 레이어에 합치지 않습니다.", "Never flatten SFX into shading or background layers."),
-      makeChecklistItem("lettering", "text-mobile-legibility", false, "모바일 800px 기준 가독 폰트 크기 점검", "Mobile 800px legibility verified", "스마트폰 화면 축소 시 작은 괄호 대사가 뭉개지지 않는지 미리보기로 확인합니다.", "Verify small parenthetical lines remain crisp at 800px width."),
+      makeChecklistItem("lettering", "text-non-rasterized", true, "07_TEXT 텍스트 레이어 비래스터화 유지", "07_TEXT kept editable (not rasterized)", "오탈자 수정과 해외 번역 교체를 위해 텍스트 레이어를 래스터화하지 않아요.", "Keep dialogue as live text layers for typo fixes and translation."),
+      makeChecklistItem("lettering", "text-font-margin", true, "상업 폰트 라이선스 & 말풍선 여백 준수", "Commercial font license & balloon padding", "허가된 연재 폰트만 사용하고 말풍선 내부 여백을 상하좌우 15% 이상 유지해요.", "Use licensed fonts only and preserve >=15% inner balloon padding."),
+      makeChecklistItem("lettering", "text-sfx-split", true, "06_SFX 효과음과 07_TEXT 대사 분리", "06_SFX separated from 07_TEXT & artwork", "글로벌 연재 식자 교체를 위해 효과음을 배경·명암 레이어에 합치지 않아요.", "Never flatten SFX into shading or background layers."),
+      makeChecklistItem("lettering", "text-mobile-legibility", false, "모바일 800px 기준 가독 폰트 크기 점검", "Mobile 800px legibility verified", "스마트폰 화면 축소 시 작은 괄호 대사가 뭉개지지 않는지 미리보기로 확인해요.", "Verify small parenthetical lines remain crisp at 800px width."),
     ],
   },
 ];
@@ -426,11 +426,11 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
   if (!dpiValid) {
     const tKo = expectedDpi !== null ? `${expectedDpi} DPI` : "300 또는 350 DPI";
     const tEn = expectedDpi !== null ? `${expectedDpi} DPI` : "300 or 350 DPI";
-    issues.push(makeIssue(`doc-dpi-${dpi}`, "dpi-mismatch", "blocker", `해상도 규격 불일치 (${dpi} DPI ≠ ${tKo})`, `Resolution mismatch (${dpi} DPI vs ${tEn})`, `현재 원고가 ${dpi} DPI입니다. 스튜디오 표준(${tKo})과 달라 선화 뭉개짐이나 배율 오차가 발생합니다.`, `Document is ${dpi} DPI instead of required ${tEn}.`, `문서 해상도를 ${expectedDpi ?? 300} DPI로 맞추세요.`, `Convert resolution to ${expectedDpi ?? 300} DPI.`));
+    issues.push(makeIssue(`doc-dpi-${dpi}`, "dpi-mismatch", "blocker", `해상도 규격 불일치 (${dpi} DPI ≠ ${tKo})`, `Resolution mismatch (${dpi} DPI vs ${tEn})`, `현재 원고가 ${dpi} DPI예요. 스튜디오 표준(${tKo})과 달라 선화 뭉개짐이나 배율 오차가 발생해요.`, `Document is ${dpi} DPI instead of required ${tEn}.`, `문서 해상도를 ${expectedDpi ?? 300} DPI로 맞추세요.`, `Convert resolution to ${expectedDpi ?? 300} DPI.`));
   }
   const colorSpaceValid = colorSpace === expectedColorSpace;
   if (!colorSpaceValid) {
-    issues.push(makeIssue(`doc-colorspace-${colorSpace}`, "color-space-mismatch", "blocker", `색공간 불일치 (${colorSpace} ≠ ${expectedColorSpace})`, `Color space mismatch (${colorSpace} vs ${expectedColorSpace})`, `${colorSpace} 전달 시 어시스턴트 모니터마다 피부톤·명암 채도가 틀어집니다.`, `Delivering ${colorSpace} instead of ${expectedColorSpace} causes color drift.`, `색공간을 ${expectedColorSpace}로 변환·임베드하세요.`, `Convert and embed ${expectedColorSpace}.`));
+    issues.push(makeIssue(`doc-colorspace-${colorSpace}`, "color-space-mismatch", "blocker", `색공간 불일치 (${colorSpace} ≠ ${expectedColorSpace})`, `Color space mismatch (${colorSpace} vs ${expectedColorSpace})`, `${colorSpace} 전달 시 어시스턴트 모니터마다 피부톤·명암 채도가 틀어져요.`, `Delivering ${colorSpace} instead of ${expectedColorSpace} causes color drift.`, `색공간을 ${expectedColorSpace}로 변환·임베드하세요.`, `Convert and embed ${expectedColorSpace}.`));
   }
 
   const auditedLayers: AuditedLayerEntry[] = input.layers.map((layer) => {
@@ -445,13 +445,13 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
     if (matchedCode) {
       presentSet.add(matchedCode);
     } else if (arbitrary) {
-      layerIssues.push(makeIssue(`layer-arbitrary-${layer.id}`, "arbitrary-layer-name", "blocker", `임의 레이어명 탐지: "${layer.name || "(빈 이름)"}"`, `Arbitrary layer name: "${layer.name || "(empty)"}"`, "복사본·기본 생성명 상태로는 후공정 어시스턴트가 레이어 역할을 판별할 수 없습니다.", "Generic/copy layer names break downstream assistant handoff.", `표준명 "${suggestedName}"으로 변경하세요.`, `Rename to "${suggestedName}".`, meta));
+      layerIssues.push(makeIssue(`layer-arbitrary-${layer.id}`, "arbitrary-layer-name", "blocker", `임의 레이어명 탐지: "${layer.name || "(빈 이름)"}"`, `Arbitrary layer name: "${layer.name || "(empty)"}"`, "복사본·기본 생성명 상태로는 후공정 어시스턴트가 레이어 역할을 판별할 수 없어요.", "Generic/copy layer names break downstream assistant handoff.", `표준명 "${suggestedName}"으로 변경하세요.`, `Rename to "${suggestedName}".`, meta));
     } else {
-      layerIssues.push(makeIssue(`layer-nonstandard-${layer.id}`, "non-standard-layer-name", "warning", `비표준 레이어명: "${layer.name}"`, `Non-standard layer name: "${layer.name}"`, "한국 스튜디오 7대 표준 접두사(01_LINE~07_TEXT)를 따르지 않는 이름입니다.", "Layer does not start with a standard prefix (01_LINE..07_TEXT).", `표준명 "${suggestedName}"으로 통일하세요.`, `Standardize name to "${suggestedName}".`, meta));
+      layerIssues.push(makeIssue(`layer-nonstandard-${layer.id}`, "non-standard-layer-name", "warning", `비표준 레이어명: "${layer.name}"`, `Non-standard layer name: "${layer.name}"`, "한국 스튜디오 7대 표준 접두사(01_LINE~07_TEXT)를 따르지 않는 이름이에요.", "Layer does not start with a standard prefix (01_LINE..07_TEXT).", `표준명 "${suggestedName}"으로 통일하세요.`, `Standardize name to "${suggestedName}".`, meta));
     }
 
     if (trimmed.length > 0 && seenExactNames.has(trimmed)) {
-      layerIssues.push(makeIssue(`layer-duplicate-${layer.id}`, "duplicate-exact-name", "warning", `중복 레이어명: "${trimmed}"`, `Duplicate layer name: "${trimmed}"`, "동일 이름 레이어가 중복되어 자동 배치와 검수 시 혼선이 발생합니다.", "Duplicate layer names confuse batch scripts and reviewers.", `"${suggestedName}"처럼 번호 접미사로 구분하세요.`, `Disambiguate as "${suggestedName}".`, meta));
+      layerIssues.push(makeIssue(`layer-duplicate-${layer.id}`, "duplicate-exact-name", "warning", `중복 레이어명: "${trimmed}"`, `Duplicate layer name: "${trimmed}"`, "동일 이름 레이어가 중복되어 자동 배치와 검수 시 혼선이 발생해요.", "Duplicate layer names confuse batch scripts and reviewers.", `"${suggestedName}"처럼 번호 접미사로 구분하세요.`, `Disambiguate as "${suggestedName}".`, meta));
     }
     if (trimmed.length > 0) seenExactNames.add(trimmed);
 
@@ -461,16 +461,16 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
     const isUp = effCode !== null && stageSpec.upstreamLockedLayers.includes(effCode);
 
     if (isReq && !layer.visible) {
-      layerIssues.push(makeIssue(`layer-hidden-${layer.id}`, "hidden-required-layer", "blocker", `필수 레이어 비표시 실수: "${layer.name}"`, `Required layer hidden: "${layer.name}"`, `${stageSpec.labelKo} 필수 레이어(${effCode})가 숨겨져 있어 출고 시 누락됩니다.`, `Required ${stageSpec.labelEn} layer (${effCode}) is hidden.`, "레이어 표시(눈 아이콘)를 켜세요.", "Turn layer visibility back on.", meta));
+      layerIssues.push(makeIssue(`layer-hidden-${layer.id}`, "hidden-required-layer", "blocker", `필수 레이어 비표시 실수: "${layer.name}"`, `Required layer hidden: "${layer.name}"`, `${stageSpec.labelKo} 필수 레이어(${effCode})가 숨겨져 있어 출고 시 누락돼요.`, `Required ${stageSpec.labelEn} layer (${effCode}) is hidden.`, "레이어 표시(눈 아이콘)를 켜세요.", "Turn layer visibility back on.", meta));
     }
     if (isReq && layer.visible && typeof layer.opacityPct === "number" && layer.opacityPct <= 0) {
-      layerIssues.push(makeIssue(`layer-opacity-${layer.id}`, "zero-opacity-layer", "warning", `필수 레이어 불투명도 0%: "${layer.name}"`, `Required layer at 0% opacity: "${layer.name}"`, "표시는 켜져 있으나 불투명도가 0%여서 화면에 출력되지 않습니다.", "Layer is visible but opacity is 0%, rendering blank.", "불투명도를 100%로 복구하세요.", "Restore opacity to 100%.", meta));
+      layerIssues.push(makeIssue(`layer-opacity-${layer.id}`, "zero-opacity-layer", "warning", `필수 레이어 불투명도 0%: "${layer.name}"`, `Required layer at 0% opacity: "${layer.name}"`, "표시는 켜져 있으나 불투명도가 0%여서 화면에 출력되지 않아요.", "Layer is visible but opacity is 0%, rendering blank.", "불투명도를 100%로 복구하세요.", "Restore opacity to 100%.", meta));
     }
     if (isEdit && layer.locked) {
-      layerIssues.push(makeIssue(`layer-locked-target-${layer.id}`, "locked-editable-layer", "blocker", `작업 대상 레이어 잠금 실수: "${layer.name}"`, `Editable target layer locked: "${layer.name}"`, `${stageSpec.labelKo} 어시스턴트가 편집해야 할 ${effCode} 레이어가 잠겨 있습니다.`, `Active target layer (${effCode}) for ${stageSpec.labelEn} is locked.`, "인계 전 작업 레이어 잠금을 해제하세요.", "Unlock the active target layer.", meta));
+      layerIssues.push(makeIssue(`layer-locked-target-${layer.id}`, "locked-editable-layer", "blocker", `작업 대상 레이어 잠금 실수: "${layer.name}"`, `Editable target layer locked: "${layer.name}"`, `${stageSpec.labelKo} 어시스턴트가 편집해야 할 ${effCode} 레이어가 잠겨 있어요.`, `Active target layer (${effCode}) for ${stageSpec.labelEn} is locked.`, "인계 전 작업 레이어 잠금을 해제하세요.", "Unlock the active target layer.", meta));
     }
     if (isUp && !layer.locked) {
-      layerIssues.push(makeIssue(`layer-unlocked-upstream-${layer.id}`, "unlocked-upstream-layer", "warning", `전공정 완료 레이어 미잠금 주의: "${layer.name}"`, `Upstream layer unlocked: "${layer.name}"`, `${stageSpec.labelKo} 작업 중 전공정 완료본(${effCode})이 실수로 수정될 수 있습니다.`, `Completed upstream layer (${effCode}) is unlocked and exposed to accidental edits.`, `${effCode} 레이어에 보호 잠금을 거세요.`, `Lock ${effCode} to protect upstream artwork.`, meta));
+      layerIssues.push(makeIssue(`layer-unlocked-upstream-${layer.id}`, "unlocked-upstream-layer", "warning", `전공정 완료 레이어 미잠금 주의: "${layer.name}"`, `Upstream layer unlocked: "${layer.name}"`, `${stageSpec.labelKo} 작업 중 전공정 완료본(${effCode})이 실수로 수정될 수 있어요.`, `Completed upstream layer (${effCode}) is unlocked and exposed to accidental edits.`, `${effCode} 레이어에 보호 잠금을 거세요.`, `Lock ${effCode} to protect upstream artwork.`, meta));
     }
 
     issues.push(...layerIssues);
@@ -480,7 +480,7 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
   const missingRequiredCodes = stageSpec.requiredLayers.filter((code) => !presentSet.has(code));
   for (const code of missingRequiredCodes) {
     const slot = getStandardLayerSlotSpec(code);
-    issues.push(makeIssue(`missing-required-${code}`, "missing-required-layer", "blocker", `필수 표준 레이어 누락: ${code} (${slot.labelKo})`, `Missing required layer: ${code} (${slot.labelEn})`, `${stageSpec.labelKo} 인수인계에 반드시 필요한 ${code} 레이어가 규약명으로 존재하지 않습니다.`, `${stageSpec.labelEn} requires standard layer ${code}, which is missing.`, `원클릭 표준명 자동 보정을 실행하거나 ${code} 레이어를 생성하세요.`, `Run auto-rename or create ${code}.`, { targetCode: code }));
+    issues.push(makeIssue(`missing-required-${code}`, "missing-required-layer", "blocker", `필수 표준 레이어 누락: ${code} (${slot.labelKo})`, `Missing required layer: ${code} (${slot.labelEn})`, `${stageSpec.labelKo} 인수인계에 반드시 필요한 ${code} 레이어가 규약명으로 존재하지 않아요.`, `${stageSpec.labelEn} requires standard layer ${code}, which is missing.`, `표준 이름 자동 보정을 실행하거나 ${code} 레이어를 생성하세요.`, `Run auto-rename or create ${code}.`, { targetCode: code }));
   }
 
   const firstIdx = (code: StandardLayerCode): number => auditedLayers.findIndex((item) => item.matchedCode === code);
@@ -488,10 +488,10 @@ export function auditLayerNamingConvention(input: LayerAuditDocumentInput): Laye
   const idxBase = firstIdx("02_BASE");
   const idxBg = firstIdx("05_BG3D");
   if (idxLine >= 0 && idxBase >= 0 && idxBase < idxLine) {
-    issues.push(makeIssue("order-base-above-line", "layer-order-inverted", "warning", "레이어 순서 역전: 02_BASE가 01_LINE 위에 위치", "Layer order inverted: 02_BASE sits above 01_LINE", "밑색 레이어가 선화 위에 배치되면 펜선이 가려집니다.", "Placing 02_BASE above 01_LINE obscures character ink lines.", "02_BASE를 01_LINE 아래로 내리세요.", "Move 02_BASE beneath 01_LINE.", { targetCode: "02_BASE" }));
+    issues.push(makeIssue("order-base-above-line", "layer-order-inverted", "warning", "레이어 순서 역전: 02_BASE가 01_LINE 위에 위치", "Layer order inverted: 02_BASE sits above 01_LINE", "밑색 레이어가 선화 위에 배치되면 펜선이 가려져요.", "Placing 02_BASE above 01_LINE obscures character ink lines.", "02_BASE를 01_LINE 아래로 내리세요.", "Move 02_BASE beneath 01_LINE.", { targetCode: "02_BASE" }));
   }
   if (idxLine >= 0 && idxBg >= 0 && idxBg < idxLine) {
-    issues.push(makeIssue("order-bg-above-line", "layer-order-inverted", "warning", "레이어 순서 역전: 05_BG3D가 01_LINE 위에 위치", "Layer order inverted: 05_BG3D sits above 01_LINE", "3D 배경 레이어가 인물 선화를 덮고 있습니다.", "3D background layer covers foreground character lineart.", "05_BG3D를 인물 레이어 최하단으로 이동하세요.", "Move 05_BG3D below foreground layers.", { targetCode: "05_BG3D" }));
+    issues.push(makeIssue("order-bg-above-line", "layer-order-inverted", "warning", "레이어 순서 역전: 05_BG3D가 01_LINE 위에 위치", "Layer order inverted: 05_BG3D sits above 01_LINE", "3D 배경 레이어가 인물 선화를 덮고 있어요.", "3D background layer covers foreground character lineart.", "05_BG3D를 인물 레이어 최하단으로 이동하세요.", "Move 05_BG3D below foreground layers.", { targetCode: "05_BG3D" }));
   }
 
   const presentStandardCodes = STANDARD_LAYER_CODES.filter((code) => presentSet.has(code));
@@ -546,7 +546,7 @@ export function applyLayerAutoFix(
     const usedIds = new Set(updatedLayers.map((layer) => layer.id));
     for (const reqCode of stageSpec.requiredLayers) {
       if (!present.has(reqCode)) {
-        if (updatedLayers.length >= MAX_HANDOFF_LAYERS) throw new RangeError("필수 레이어 추가 시 256개 상한을 넘습니다.");
+        if (updatedLayers.length >= MAX_HANDOFF_LAYERS) throw new RangeError("필수 레이어 추가 시 256개 상한을 넘어요.");
         const slot = getStandardLayerSlotSpec(reqCode);
         const id = uniqueHandoffId(`auto-${reqCode.toLowerCase()}`, usedIds);
         usedIds.add(id);
@@ -588,8 +588,8 @@ export function applyLayerAutoFix(
 export function evaluateHandoffReadiness(input: HandoffReadinessInput): HandoffReadinessReport {
   const stage = getHandoffStageSpec(input.document.stageId);
   const layerAudit = auditLayerNamingConvention(input.document);
-  if (input.checkedChecklistIds.length > 256 || (input.customBlockers?.length ?? 0) > 256) throw new RangeError("체크리스트·추가 이슈 상한은 256개입니다.");
-  if (input.customBlockers?.some((note) => note.length > 4096)) throw new RangeError("추가 이슈 문구 상한은 4096자입니다.");
+  if (input.checkedChecklistIds.length > 256 || (input.customBlockers?.length ?? 0) > 256) throw new RangeError("체크리스트·추가 이슈 상한은 256개예요.");
+  if (input.customBlockers?.some((note) => note.length > 4096)) throw new RangeError("추가 이슈 문구 상한은 4096자예요.");
   const checkedSet = new Set(input.checkedChecklistIds);
   const checklistItems: EvaluatedChecklistItem[] = stage.checklist.map((item) => {
     const checked = checkedSet.has(item.id);

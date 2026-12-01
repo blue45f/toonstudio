@@ -22,7 +22,7 @@ export function occluderSdfUnchecked(px: number, py: number, occ: SceneOccluder)
 /** 씬 전체 차폐체 집합에 대한 최소 2D SDF와 최근접 차폐체를 계산한다. */
 export function sceneSdfUnchecked(px: number, py: number, occluders: readonly SceneOccluder[]): { readonly distance: number; readonly nearest: SceneOccluder } {
   let bestDist = Infinity; let bestOcc = occluders[0];
-  if (!bestOcc) throw new Error("최근접 질의에는 차폐체가 필요합니다.");
+  if (!bestOcc) throw new Error("최근접 질의에는 차폐체가 필요해요.");
   for (const occ of occluders) { const d = occluderSdfUnchecked(px, py, occ); if (d < bestDist) { bestDist = d; bestOcc = occ; } }
   return { distance: bestDist, nearest: bestOcc };
 }
@@ -54,6 +54,6 @@ export function evaluateSceneSdf2d(px: number, py: number, occluders: readonly S
 }
 export function traceSoftShadow2d(ox: number, oy: number, lx: number, ly: number, lightRadius: number, penumbraSoftness: number, occluders: readonly SceneOccluder[]): number {
   [ox, oy, lx, ly, lightRadius, penumbraSoftness].forEach(assertCoordinate); assertOccluderSet(occluders, true);
-  if (lightRadius < 0) throw new RangeError("광원 반경은 음수일 수 없습니다.");
+  if (lightRadius < 0) throw new RangeError("광원 반경은 음수일 수 없어요.");
   return shadowUnchecked(ox, oy, lx, ly, lightRadius, penumbraSoftness, occluders);
 }

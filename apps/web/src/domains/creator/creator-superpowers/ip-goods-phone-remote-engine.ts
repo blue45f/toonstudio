@@ -509,14 +509,14 @@ export function createPhoneRemoteDispatcher(
       const nowMs = options?.nowMs ?? Date.now();
       const token = options?.token ?? session.sessionToken;
       if (token !== session.sessionToken) {
-        return { accepted: false, reasonKo: "페어링 토큰이 일치하지 않습니다. QR을 다시 스캔하세요." };
+        return { accepted: false, reasonKo: "페어링 토큰이 일치하지 않아요. QR을 다시 스캔하세요." };
       }
       if (nowMs > session.expiresAtMs) {
-        return { accepted: false, reasonKo: "페어링 세션이 만료되었습니다. 새 QR을 발급하세요." };
+        return { accepted: false, reasonKo: "페어링 세션이 만료됐어요. 새 QR을 발급하세요." };
       }
       const def = shortcutById.get(shortcutId);
       if (!def) {
-        return { accepted: false, reasonKo: "지원하지 않는 리모컨 단축키입니다." };
+        return { accepted: false, reasonKo: "지원하지 않는 리모컨 단축키예요." };
       }
 
       const hapticEnabled = options?.hapticEnabled ?? true;
@@ -536,7 +536,7 @@ export function createPhoneRemoteDispatcher(
 
       return {
         accepted: true,
-        reasonKo: `${def.labelKo} (${def.keyCombo}) 명령을 캔버스에 전달했습니다.`,
+        reasonKo: `${def.labelKo} (${def.keyCombo}) 명령을 캔버스에 전달했어요.`,
         event,
       };
     },

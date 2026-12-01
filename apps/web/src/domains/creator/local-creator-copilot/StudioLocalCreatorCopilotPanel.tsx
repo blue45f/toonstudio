@@ -120,8 +120,8 @@ export function StudioLocalCreatorCopilotPanel({
     updateState(next);
     setStatusMessage(
       nextEnabled
-        ? pick("로컬 학습 옵트인을 켰습니다. 이후 작업만 이 기기 내부에 기록됩니다.", "Local learning opt-in enabled. Subsequent work stays on this device.")
-        : pick("로컬 학습을 일시 중지했습니다. 새 이벤트는 기록되지 않습니다.", "Local learning paused. New events will not be recorded."),
+        ? pick("로컬 학습 옵트인을 켰어요. 이후 작업만 이 기기 내부에 기록돼요.", "Local learning opt-in enabled. Subsequent work stays on this device.")
+        : pick("로컬 학습을 일시 중지했어요. 새 이벤트는 기록되지 않아요.", "Local learning paused. New events will not be recorded."),
     );
   };
 
@@ -134,7 +134,7 @@ export function StudioLocalCreatorCopilotPanel({
     if (!res.recorded) {
       setStatusMessage(
         pick(
-          "옵트인이 꺼져 있어 이벤트를 기록하지 않았습니다. 먼저 로컬 학습을 켜 주세요.",
+          "옵트인이 꺼져 있어 이벤트를 기록하지 않았어요. 먼저 로컬 학습을 켜 주세요.",
           "Opt-in is off, so the event was not recorded. Enable local learning first.",
         ),
       );
@@ -143,7 +143,7 @@ export function StudioLocalCreatorCopilotPanel({
     updateState(res.state);
     setStatusMessage(
       pick(
-        `로컬 컷 생성 습관 1건을 기록했습니다 (누적 ${res.state.totalRecordedEvents}건 · 외부 전송 0바이트).`,
+        `로컬 컷 생성 습관 1건을 기록했어요 (누적 ${res.state.totalRecordedEvents}건 · 외부 전송 0바이트).`,
         `Recorded 1 local panel layout event (total ${res.state.totalRecordedEvents} · 0 bytes sent).`,
       ),
     );
@@ -157,7 +157,7 @@ export function StudioLocalCreatorCopilotPanel({
     onApplyPalette?.(insights.signaturePalette);
     setStatusMessage(
       pick(
-        `개인 시그니처 팔레트 ${insights.signaturePalette.swatches.length}색을 스튜디오 스와치에 적용했습니다.`,
+        `개인 시그니처 팔레트 ${insights.signaturePalette.swatches.length}색을 스튜디오 스와치에 적용했어요.`,
         `Applied ${insights.signaturePalette.swatches.length} signature OKLCH swatches to the studio palette.`,
       ),
     );
@@ -179,7 +179,7 @@ export function StudioLocalCreatorCopilotPanel({
     onApplyBrush?.(rec);
     setStatusMessage(
       pick(
-        `다음 공정 브러시 '${rec.recommendedBrush.labelKo}'로 전환했습니다.`,
+        `다음 공정 브러시 '${rec.recommendedBrush.labelKo}'로 전환했어요.`,
         `Switched active brush to '${rec.recommendedBrush.labelEn}'.`,
       ),
     );
@@ -211,7 +211,7 @@ export function StudioLocalCreatorCopilotPanel({
     }
     setStatusMessage(
       pick(
-        "로컬 학습 데이터를 모두 초기화했습니다 (관측 0건 · 옵트인 해제 · 외부 전송 0바이트).",
+        "로컬 학습 데이터를 모두 초기화했어요 (관측 0건 · 옵트인 해제 · 외부 전송 0바이트).",
         "Wiped all local habit data (0 observations · opt-in off · 0 bytes sent).",
       ),
     );
@@ -226,7 +226,7 @@ export function StudioLocalCreatorCopilotPanel({
     setJsonError(null);
     setStatusMessage(
       pick(
-        `로컬 작업 샘플 ${seeded.totalRecordedEvents}건을 기기 메모리에 불러왔습니다.`,
+        `로컬 작업 샘플 ${seeded.totalRecordedEvents}건을 기기 메모리에 불러왔어요.`,
         `Loaded ${seeded.totalRecordedEvents} local workflow sample events into device memory.`,
       ),
     );
@@ -240,7 +240,7 @@ export function StudioLocalCreatorCopilotPanel({
     onExportJson?.(exported);
     setStatusMessage(
       pick(
-        `로컬 습관 JSON 스냅샷(${exported.length}자)을 생성했습니다.`,
+        `로컬 습관 JSON 스냅샷(${exported.length}자)을 생성했어요.`,
         `Exported local habit JSON snapshot (${exported.length} chars).`,
       ),
     );
@@ -249,7 +249,7 @@ export function StudioLocalCreatorCopilotPanel({
   const handleImportJson = (): void => {
     const result = importLocalHabitsFromJson(jsonDraft);
     if (!result.ok || !result.state) {
-      const msg = pick(result.errorMessageKo ?? "JSON 가져오기에 실패했습니다.", result.errorMessageEn ?? "Failed to import JSON.");
+      const msg = pick(result.errorMessageKo ?? "JSON을 가져오지 못했어요. 파일 내용을 확인하고 다시 시도해 주세요.", result.errorMessageEn ?? "Failed to import JSON.");
       setJsonError(msg);
       setStatusMessage(msg);
       return;
@@ -259,7 +259,7 @@ export function StudioLocalCreatorCopilotPanel({
     setJsonError(null);
     setStatusMessage(
       pick(
-        `로컬 JSON 스냅샷을 복원했습니다 (누적 ${result.state.totalRecordedEvents}건).`,
+        `로컬 JSON 스냅샷을 복원했어요 (누적 ${result.state.totalRecordedEvents}건).`,
         `Restored local JSON snapshot (${result.state.totalRecordedEvents} events).`,
       ),
     );
@@ -287,7 +287,7 @@ export function StudioLocalCreatorCopilotPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "색상·브러시 전환·컷 배치·반복 레이어 작업을 기기 안에서만 학습해 근거와 함께 제안합니다.",
+              "색상, 브러시 전환, 컷 배치, 반복되는 레이어 작업을 이 기기 안에서만 학습해 근거와 함께 제안해요.",
               "Learns your colors, brush flow, panel framing, and repeated macros strictly on-device with clear evidence.",
             )}
           </p>
@@ -380,8 +380,8 @@ export function StudioLocalCreatorCopilotPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-3 py-2 text-xs">
         <span className="text-fg-2">
           {habitState.optInEnabled
-            ? pick("옵트인 활성 상태: 스튜디오 작업이 로컬 메모리·OPFS에만 누적됩니다.", "Opt-in active: studio events stay in local memory/OPFS only.")
-            : pick("옵트인 비활성 상태: 어떤 작업도 기록하지 않습니다.", "Opt-in inactive: no workflow events are recorded.")}
+            ? pick("옵트인 활성 상태: 스튜디오 작업이 로컬 메모리·OPFS에만 누적돼요.", "Opt-in active: studio events stay in local memory/OPFS only.")
+            : pick("옵트인 비활성 상태: 어떤 작업도 기록하지 않아요.", "Opt-in inactive: no workflow events are recorded.")}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={handleRecordSampleEvent} className={BTN_OUTLINE}>
@@ -446,7 +446,7 @@ export function StudioLocalCreatorCopilotPanel({
               </ul>
             ) : (
               <p data-testid="signature-palette-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
-                {pick("로컬 색상 기록이 쌓이면 OKLCH 5색 팔레트를 자동으로 묶어 드립니다.", "Color samples will be clustered into 5 OKLCH swatches locally.")}
+                {pick("로컬 색상 기록이 쌓이면 OKLCH 5색 팔레트를 자동으로 묶어 드려요.", "Color samples will be clustered into 5 OKLCH swatches locally.")}
               </p>
             )}
           </div>
@@ -523,7 +523,7 @@ export function StudioLocalCreatorCopilotPanel({
               </div>
             ) : (
               <p data-testid="next-brush-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
-                {pick("브러시 전환 이력이 쌓이면 마르코프 체인으로 다음 공정 브러시를 예측합니다.", "Brush transitions build a local Markov chain for next-step predictions.")}
+                {pick("브러시 전환 이력이 쌓이면 마르코프 체인으로 다음 공정 브러시를 예측해요.", "Brush transitions build a local Markov chain for next-step predictions.")}
               </p>
             )}
           </div>
@@ -600,7 +600,7 @@ export function StudioLocalCreatorCopilotPanel({
               </ul>
             ) : (
               <p data-testid="macro-list-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
-                {pick("같은 컷·레이어 순서를 2회 이상 반복하면 1클릭 매크로로 자동 제안합니다.", "Repeat a panel/layer action sequence 2+ times to unlock 1-click macros.")}
+                {pick("같은 컷·레이어 순서를 2회 이상 반복하면 1클릭 매크로로 자동 제안해요.", "Repeat a panel/layer action sequence 2+ times to unlock 1-click macros.")}
               </p>
             )}
           </div>

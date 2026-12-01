@@ -547,9 +547,9 @@ describe("5. 코드 위생 · 줄 수 상한 · 탈-바이올렛 OKLCH · 하네
       expect(src).not.toMatch(/\brgba?\s*\(/iu);
       expect(src).not.toMatch(/\bhsla?\s*\(/iu);
       expect(src).not.toContain("Sparkles");
-      expect(src).not.toContain("하는 것을 가능하게 합니다");
-      expect(src).not.toContain("직관적인 경험을 제공합니다");
-      expect(src).not.toContain("원활한 워크플로우를 보장합니다");
+      expect(src).not.toContain("하는 것을 가능하게 해요");
+      expect(src).not.toContain("직관적인 경험을 제공해요");
+      expect(src).not.toContain("원활한 워크플로우를 보장해요");
       if (file === "StudioWebGpuRadiancePanel.tsx") {
         expect(src).not.toContain("transition-all");
         expect(src).not.toMatch(/Props\s*=\s*\{\}/u);

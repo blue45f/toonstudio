@@ -19,13 +19,13 @@ export function useDriftCopy<T, K extends string>(recipients: Partial<Record<K, 
     setState("pending");
     try {
       if (!job.copied) {
-        if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 사용할 수 없습니다.");
+        if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 사용할 수 없어요.");
         await navigator.clipboard.writeText(job.text);
         job.copied = true;
       }
       if (!mounted.current) return;
       const current = recipientsRef.current[job.kind];
-      if (job.requiresRecipient && !current) throw new Error("재시도 수신자가 없습니다.");
+      if (job.requiresRecipient && !current) throw new Error("재시도 수신자가 없어요.");
       if (current) {
         job.requiresRecipient = true;
         await current(job.text, job.payload);

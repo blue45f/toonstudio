@@ -298,7 +298,7 @@ export function embedLeakTraceForensicPayload(source: RgbaImageBuffer, metadata:
   const payloadBytes = new TextEncoder().encode(payloadText);
   const payloadBits = bytesToBits(payloadBytes);
   const availSlots = totalSlots - headerSlots;
-  if (availSlots < payloadBits.length * 3) throw new Error("포렌식 워터마크 삽입 슬롯이 부족합니다.");
+  if (availSlots < payloadBits.length * 3) throw new Error("포렌식 워터마크 삽입 슬롯이 부족해요.");
 
   const rawRed = Math.floor(availSlots / Math.max(1, payloadBits.length));
   const redundancy = clamp(rawRed % 2 === 0 ? rawRed - 1 : rawRed, 3, 7);
@@ -622,14 +622,14 @@ export function dispatchCompanionCommand(session: SecondScreenCompanionSession, 
   const fail = (errorCode: CompanionCommandErrorCode, ko: string, en: string, st = session.status): CompanionCommandDispatchResult => ({
     ok: false, errorCode, session: st === session.status ? session : { ...session, status: st }, appliedSummaryKo: ko, appliedSummaryEn: en,
   });
-  if (session.status === "disconnected") return fail("SESSION_DISCONNECTED", "종료된 보조화면 세션입니다.", "Companion session disconnected.");
+  if (session.status === "disconnected") return fail("SESSION_DISCONNECTED", "종료된 보조화면 세션이에요.", "Companion session disconnected.");
   const nowMs = Date.parse(command.atIso); const expMs = Date.parse(session.expiresAtIso);
   if (session.status === "awaiting-scan" && !Number.isNaN(nowMs) && !Number.isNaN(expMs) && nowMs > expMs) {
-    return fail("SESSION_EXPIRED", "QR 페어링 유효 시간이 만료되었습니다.", "QR pairing window expired.", "expired");
+    return fail("SESSION_EXPIRED", "QR 페어링 유효 시간이 만료됐어요.", "QR pairing window expired.", "expired");
   }
   if (command.pairingToken !== session.pairingToken) return fail("INVALID_TOKEN", "페어링 세션 토큰 불일치.", "Invalid pairing token.");
   if (command.seq <= session.lastCommandSeq) return fail("STALE_SEQUENCE", `이전 시퀀스(${command.seq}) 차단.`, `Stale sequence (${command.seq}) rejected.`);
-  if (command.type !== "pair-device" && session.status !== "paired") return fail("NOT_PAIRED", "QR 페어링 완료 후 제어할 수 있습니다.", "Pair a device before sending commands.");
+  if (command.type !== "pair-device" && session.status !== "paired") return fail("NOT_PAIRED", "QR 페어링 완료 후 제어할 수 있어요.", "Pair a device before sending commands.");
 
   let next: SecondScreenCompanionSession; let ko: string; let en: string;
   if (command.type === "pair-device") {

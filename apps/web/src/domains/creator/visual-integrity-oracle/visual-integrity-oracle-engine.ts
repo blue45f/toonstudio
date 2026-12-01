@@ -437,7 +437,7 @@ export function evaluateLiveVsCommittedParity(input: LiveCommittedParityInput): 
     if (actual < warnMin) {
       pushReason({
         metric, severity: "fail", actual, threshold: warnMin,
-        messageKo: `${labelKo} ${fmt(actual)}가 실패 기준(${fmt(warnMin)}) 미만입니다.`,
+        messageKo: `${labelKo} ${fmt(actual)}가 실패 기준(${fmt(warnMin)}) 미만이에요.`,
         messageEn: `${labelEn} ${fmt(actual)} fell below fail threshold (${fmt(warnMin)}).`,
       });
       return "fail";
@@ -445,7 +445,7 @@ export function evaluateLiveVsCommittedParity(input: LiveCommittedParityInput): 
     if (actual < passMin) {
       pushReason({
         metric, severity: "warn", actual, threshold: passMin,
-        messageKo: `${labelKo} ${fmt(actual)}가 통과 기준(${fmt(passMin)}) 미만입니다.`,
+        messageKo: `${labelKo} ${fmt(actual)}가 통과 기준(${fmt(passMin)}) 미만이에요.`,
         messageEn: `${labelEn} ${fmt(actual)} fell below pass threshold (${fmt(passMin)}).`,
       });
       return "warn";
@@ -465,7 +465,7 @@ export function evaluateLiveVsCommittedParity(input: LiveCommittedParityInput): 
     if (actual > warnMax) {
       pushReason({
         metric, severity: "fail", actual, threshold: warnMax,
-        messageKo: `${labelKo} ${fmt(actual)}가 허용 상한(${fmt(warnMax)})을 초과했습니다.`,
+        messageKo: `${labelKo} ${fmt(actual)}가 허용 상한(${fmt(warnMax)})을 초과했어요.`,
         messageEn: `${labelEn} ${fmt(actual)} exceeded fail limit (${fmt(warnMax)}).`,
       });
       return "fail";
@@ -473,7 +473,7 @@ export function evaluateLiveVsCommittedParity(input: LiveCommittedParityInput): 
     if (actual > passMax) {
       pushReason({
         metric, severity: "warn", actual, threshold: passMax,
-        messageKo: `${labelKo} ${fmt(actual)}가 경고 기준(${fmt(passMax)})을 넘었습니다.`,
+        messageKo: `${labelKo} ${fmt(actual)}가 경고 기준(${fmt(passMax)})을 넘었어요.`,
         messageEn: `${labelEn} ${fmt(actual)} exceeded warn limit (${fmt(passMax)}).`,
       });
       return "warn";
@@ -531,7 +531,7 @@ export function evaluateLiveVsCommittedParity(input: LiveCommittedParityInput): 
   }
 
   if (ssim.structure < 0.9 && ssim.luminance > 0.96) {
-    hintsKo.push("휘도는 유사하나 구조(Structure) 항이 급락했습니다. 라이브·커밋 좌표 오프셋이나 타일 경계 정렬을 확인하세요.");
+    hintsKo.push("휘도는 유사하나 구조(Structure) 항이 급락했어요. 라이브·커밋 좌표 오프셋이나 타일 경계 정렬을 확인하세요.");
     hintsEn.push("Luminance matches while SSIM structure dropped sharply. Check live-vs-commit subpixel offset or tile alignment.");
   }
 

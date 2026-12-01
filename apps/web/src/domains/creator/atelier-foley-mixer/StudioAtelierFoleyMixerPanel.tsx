@@ -195,7 +195,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
     copy.notify({ kind: "copy", text: serialized });
     setNotice({
       tone: "good",
-      text: pick("메모리 설정의 v1 JSON을 생성했습니다. 알림과 복사 응답은 별도로 확인하세요.", "Created an in-memory v1 JSON preset. Check notification and clipboard responses separately."),
+      text: pick("메모리 설정의 v1 JSON을 생성했어요. 알림과 복사 응답은 별도로 확인하세요.", "Created an in-memory v1 JSON preset. Check notification and clipboard responses separately."),
     });
   };
 
@@ -224,7 +224,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
     setVelocity01(0.56);
     setPresetJson("");
     commitConfig(fresh, { pressure01: 0.68, velocity01: 0.56 });
-    setNotice({ tone: "good", text: pick("화실 사운드 마스터 믹서를 기본값으로 되돌렸습니다.", "Reset atelier foley mixer to defaults.") });
+    setNotice({ tone: "good", text: pick("화실 사운드 마스터 믹서를 기본값으로 되돌렸어요.", "Reset atelier foley mixer to defaults.") });
   };
 
   const activeTool = DRAWING_TOOL_FOLEY_PROFILES[config.toolId];
@@ -246,7 +246,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
       aria-label={pick("화실 물리 사운드 및 공간 음향 마스터 믹서 콘솔", "Atelier Physical Foley & Spatial Ambience Master Mixer Console")}
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
-      <p data-testid="foley-scope-notice" className="text-xs text-fg-2">{pick("DSP·LUFS·진동 수치는 모델 추정입니다. 버튼으로 Web Audio 원샷을 실제 시작하며 종료 신호와 자체 자원 정리를 확인합니다. 실제 펜 입력·상시 앰비언스·기기 햅틱·원고 설정 저장에는 연결되지 않았고 청취 음량을 실측하지 않습니다.", "DSP, LUFS and vibration values are model estimates. Buttons start real Web Audio one-shots and observe completion and owned-resource cleanup. No live pen input, continuous ambience, device haptics or manuscript settings storage is connected; listening volume is not measured.")}</p>
+      <p data-testid="foley-scope-notice" className="text-xs text-fg-2">{pick("DSP, LUFS, 진동 수치는 모델로 추정한 값이에요. 버튼을 누르면 Web Audio 원샷을 실제로 재생하고, 끝났다는 신호와 자원 정리까지 확인해요. 실제 펜 입력, 상시 앰비언스, 기기 햅틱, 원고 설정 저장과는 연결되지 않았고, 들리는 음량을 실제로 재지는 않아요.", "DSP, LUFS and vibration values are model estimates. Buttons start real Web Audio one-shots and observe completion and owned-resource cleanup. No live pen input, continuous ambience, device haptics or manuscript settings storage is connected; listening volume is not measured.")}</p>
       {[{ key: "config", value: configNotification, label: pick("설정 알림 다시 시도", "Retry config notification") }, { key: "preview", value: previewNotification, label: pick("시연 결과 알림 다시 시도", "Retry preview notification") }, { key: "export", value: exportNotification, label: pick("JSON 알림 다시 시도", "Retry JSON notification") }].map(({ key, value: n, label }) => n.status !== "idle" ? (
         <p key={key} data-testid={`foley-notification-${key}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
           {n.status === "failed" ? pick("예제 결과 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 결과 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("예제 수신자 미연결", "No example receiver") : pick("예제 결과 알림 완료", "Example notification delivered")} · {pick("실제 원고 설정·저장 완료 아님", "No manuscript settings or save confirmed")} {n.error}
@@ -273,7 +273,7 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "5종 화구 마찰음과 4종 종이 지질 공명, -24 LUFS 화실 앰비언스, 촉각 UI 및 안전 음소거 가드를 한 화면에서 조율합니다.",
+              "5종 화구 마찰음과 4종 종이 지질 공명, -24 LUFS 화실 앰비언스, 촉각 UI 및 안전 음소거 가드를 한 화면에서 조율해요.",
               "Tune 5 tool friction models, 4 paper resonance filters, -24 LUFS studio soundscapes, tactile UI cues, and safety mute guards.",
             )}
           </p>
@@ -351,8 +351,8 @@ export function StudioAtelierFoleyMixerPanel(props: StudioAtelierFoleyMixerPanel
             value={config.currentHour}
             hint={
               dspGraph.safety.isQuietHoursActive
-                ? pick("현재 시각이 야간 정숙 구간에 해당해 모든 음향을 자동 음소거합니다.", "Current hour falls inside quiet hours; audio auto-muted.")
-                : pick("정숙 구간 밖이거나 야간 정숙 가드가 비활성 상태입니다.", "Outside quiet hours or quiet-hours guard disabled.")
+                ? pick("현재 시각이 야간 정숙 구간에 해당해 모든 음향을 자동 음소거해요.", "Current hour falls inside quiet hours; audio auto-muted.")
+                : pick("정숙 구간 밖이거나 야간 정숙 가드가 비활성 상태예요.", "Outside quiet hours or quiet-hours guard disabled.")
             }
             onChange={(val) => commitConfig({ ...config, currentHour: val })}
           />

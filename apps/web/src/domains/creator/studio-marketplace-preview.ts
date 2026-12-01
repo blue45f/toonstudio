@@ -14,7 +14,7 @@ export function resolveStudioMarketplaceAssetPreview(runtimeRef: string): Studio
   const model = resolveStudioMarketplaceCc0Model(runtimeRef);
   if (model?.previewPath) return {
     src: studioCc0AssetUrl(model.previewPath), name: model.name,
-    caption: "해당 GLB의 렌더 미리보기입니다. 실제 회전·확대와 모델 배치는 Studio에서 확인하세요.",
+    caption: "이 GLB를 렌더링한 미리보기예요. 회전, 확대, 모델 배치는 Studio에서 확인하세요.",
   };
   const registeredCc0 = findRegisteredStudioMarketplaceCc0Asset(runtimeRef);
   if (registeredCc0 && registeredCc0.kind !== "model") return {
@@ -25,7 +25,7 @@ export function resolveStudioMarketplaceAssetPreview(runtimeRef: string): Studio
   const original = findStudioOriginalFreeAsset(id);
   if (original) return {
     src: createStudioOriginalFreeAssetRecord(original).dataUrl, name: original.name,
-    caption: "Studio에 삽입되는 실제 SVG 원본입니다.",
+    caption: "Studio에 실제로 들어가는 SVG 원본이에요.",
   };
   const generated = findGeneratedStudio2dAsset(id);
   if (generated) return {

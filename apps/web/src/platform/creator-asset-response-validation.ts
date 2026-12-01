@@ -44,7 +44,7 @@ export interface ValidatedSharedAssetContent {
 }
 
 function invalid(): never {
-  throw new Error("공유 에셋 응답이 올바르지 않습니다.");
+  throw new Error("공유 소재 응답이 올바르지 않아요.");
 }
 
 function readUint32Be(bytes: Uint8Array, offset: number): number {

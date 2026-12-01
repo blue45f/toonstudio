@@ -59,7 +59,7 @@ const TUTORIAL_SEARCH_COPY = {
     emptyTitle: "찾는 기능이 없어요",
     emptyDescription: "‘밝게’, ‘색 섞기’, ‘말풍선’처럼 하고 싶은 결과로 검색해 보세요.",
     emptyDetailTitle: "검색 결과를 찾지 못했어요",
-    emptyDetailDescription: "검색어를 지우면 카테고리와 진행도는 그대로 유지됩니다.",
+    emptyDetailDescription: "검색어를 지워도 카테고리와 진행도는 그대로예요.",
     showAll: "전체 기능 보기",
   },
   en: {
@@ -444,7 +444,7 @@ export function StudioFeatureTutorialHub({
             className="shrink-0 border-b border-warning/35 bg-warning/10 px-4 py-1.5 text-[0.65rem] text-fg-2"
           >
             {preferSourceCopy
-              ? "튜토리얼 진행도는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다."
+              ? "튜토리얼 진행도는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요."
               : "Tutorial progress stays in this tab until local storage is available again."}
           </p>
         ) : null}

@@ -145,7 +145,7 @@ function lintCharacterBible(
     issues.push({
       severity: "error",
       code: "DUPLICATE_CHARACTER_NAME",
-      message: `캐릭터 이름 "${group.display}"이(가) ${group.count}번 중복되었습니다.`,
+      message: `"${group.display}" 캐릭터 이름이 ${group.count}번 중복됐어요.`,
       sceneRefs: [],
     });
   }
@@ -169,7 +169,7 @@ function lintCharacterBible(
       issues.push({
         severity: "warning",
         code: required.code,
-        message: `${characterLabel(character)}의 필수 ${required.label} 정보가 없습니다.`,
+        message: `${characterLabel(character)}의 필수 ${required.label} 정보가 없어요.`,
         sceneRefs: [],
       });
     }
@@ -199,7 +199,7 @@ function lintScalarContinuity(
       code: isLocation
         ? "LOCATION_CONTINUITY_CONTRADICTION"
         : "TIME_CONTINUITY_CONTRADICTION",
-      message: `${isLocation ? "장소가" : "시간이"} "${previous.display}"에서 "${current.display}"(으)로 바뀌었지만 전환 설명이 없습니다.`,
+      message: `${isLocation ? "장소가" : "시간이"} 바뀌었는데 전환 설명이 없어요. 이전: "${previous.display}", 이후: "${current.display}".`,
       sceneRefs: [previous.sceneId, current.sceneId],
     });
   }
@@ -235,7 +235,7 @@ function lintNamedContinuity(
             : "PROP_CONTINUITY_CONTRADICTION",
         message: `${kind === "costume" ? "캐릭터" : "소품"} "${value.displayKey}"의 ${
           kind === "costume" ? "의상이" : "상태가"
-        } "${previous.display}"에서 "${current.display}"(으)로 바뀌었지만 전환 설명이 없습니다.`,
+        } 바뀌었는데 전환 설명이 없어요. 이전: "${previous.display}", 이후: "${current.display}".`,
         sceneRefs: [previous.sceneId, current.sceneId],
       });
     }
@@ -268,7 +268,7 @@ export function lintStudioContinuity(input: StudioContinuityLintInput): StudioCo
         issues.push({
           severity: "error",
           code: "UNKNOWN_CHARACTER",
-          message: `장면 "${beat.sceneId}"에 바이블에 없는 캐릭터 "${displayText(rawName)}"이(가) 언급되었습니다.`,
+          message: `장면 "${beat.sceneId}"에 바이블에 없는 캐릭터가 나와요: "${displayText(rawName)}"`,
           sceneRefs: [beat.sceneId],
         });
       }
@@ -281,7 +281,7 @@ export function lintStudioContinuity(input: StudioContinuityLintInput): StudioCo
         issues.push({
           severity: "error",
           code: "UNKNOWN_CHARACTER",
-          message: `장면 "${beat.sceneId}"에 바이블에 없는 캐릭터 "${costume.displayKey}"이(가) 의상에 언급되었습니다.`,
+          message: `장면 "${beat.sceneId}"의 의상 정보에 바이블에 없는 캐릭터가 나와요: "${costume.displayKey}"`,
           sceneRefs: [beat.sceneId],
         });
       }

@@ -218,8 +218,8 @@ function rootProxy(manifest: StudioGeneric3dModelManifest): StudioGeneric3dPoseP
     canApply: ready,
     deformsMesh: false,
     detail: ready
-      ? "모델 전체의 위치·회전·크기를 바꿉니다."
-      : "최종 안전 검사를 통과한 뒤 전체 변환을 사용할 수 있습니다.",
+      ? "모델 전체의 위치와 회전, 크기를 바꿔요."
+      : "최종 안전 검사를 통과한 뒤 전체 변환을 사용할 수 있어요.",
   });
 }
 
@@ -246,11 +246,11 @@ function mappedProxy(input: {
     deformsMesh: isBone && input.manifest.rigStatus === "skinned",
     detail: isBone
       ? input.manifest.rigStatus === "skinned"
-        ? `${input.node.name} 본을 회전해 연결된 메시를 변형합니다.`
-        : `${input.node.name} 본을 회전합니다. 스킨 웨이트 연결 여부를 확인하세요.`
+        ? `${input.node.name} 본을 회전해 연결된 메시를 변형해요.`
+        : `${input.node.name} 본을 회전해요. 스킨 웨이트 연결 여부를 확인하세요.`
       : isNode
-        ? `${input.node.name} 부위를 따로 이동합니다. 이음새가 벌어질 수 있습니다.`
-        : "위치 참고용 가이드입니다. 원본 메시를 직접 변형하지 않습니다.",
+        ? `${input.node.name} 부위를 따로 이동해요. 이음새가 벌어질 수 있어요.`
+        : "위치 참고용 가이드예요. 원본 메시를 직접 변형하지 않아요.",
   });
 }
 
@@ -274,10 +274,10 @@ function customProxy(input: {
     canApply: input.manifest.admission.status === "ready" && (isBone || isNode),
     deformsMesh: isBone && input.manifest.rigStatus === "skinned",
     detail: isBone
-      ? `${input.node.name} 본을 직접 선택합니다.`
+      ? `${input.node.name} 본을 직접 선택해요.`
       : isNode
-        ? `${input.node.name} 부위를 따로 변환합니다.`
-        : `${input.node.name} 위치를 확인하는 가이드입니다.`,
+        ? `${input.node.name} 부위를 따로 변환해요.`
+        : `${input.node.name} 위치를 확인하는 가이드예요.`,
   });
 }
 
@@ -295,8 +295,8 @@ function fallbackGuide(
     canApply: false,
     deformsMesh: false,
     detail: hasRig(manifest.rigStatus)
-      ? "리그는 감지됐지만 이 부위의 본 이름을 매핑하지 못했습니다. 본 목록에서 직접 선택하세요."
-      : "정적 모델의 구도 참고용 가이드입니다. 실제 메시를 구부리지는 않습니다.",
+      ? "리그는 감지됐지만 이 부위의 본 이름을 매핑하지 못했어요. 본 목록에서 직접 선택하세요."
+      : "정적 모델의 구도 참고용 가이드예요. 실제 메시를 구부리지는 않아요.",
   });
 }
 

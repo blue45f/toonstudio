@@ -17,9 +17,9 @@ const preview = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "
 describe("record-derived closing draft", () => {
   it("does not invent outcomes or treat missing records as completion", () => {
     const session = fixture(), before = JSON.stringify(session), text = buildStudioSessionClosingDraft(session, ko);
-    expect(text).toContain("pin-1"); expect(text).toContain("아직 기록된 결정이 없습니다");
-    expect(text).toContain("모든 작업이 완료됐다는 뜻은 아닙니다");
-    expect(text).toContain("다음 행동을 직접 보완하세요"); expect(JSON.stringify(session)).toBe(before);
+    expect(text).toContain("pin-1"); expect(text).toContain("아직 기록된 결정이 없어요");
+    expect(text).toContain("모든 작업이 완료됐다는 뜻은 아니에요");
+    expect(text).toContain("다음에 할 일을 직접 적어 주세요"); expect(JSON.stringify(session)).toBe(before);
   });
   it("copies recorded conclusions and unresolved items without treating AI notes as verified decisions", () => {
     const session = fixture(); session.notes = [
@@ -40,9 +40,9 @@ describe("record-derived closing draft", () => {
         proposedBy: "host", proposedAt: at, withdrawnAt: null, rationale: "대비", usageConditions: "사용권 미확인" }],
       materialDecisions: [{ candidateId: "candidate", authorUserId: "host", at, rationale: "구도 선택", sessionVersion: 2, votes: [] }] };
     const text = buildStudioSessionClosingDraft(session, ko);
-    expect(text).toContain("배경 A"); expect(text).toContain("사용권 미확인"); expect(text).toContain("사용권·삽입·구매·공개를 의미하지 않습니다");
+    expect(text).toContain("배경 A"); expect(text).toContain("사용권 미확인"); expect(text).toContain("사용권이 생기거나 삽입, 구매, 공개가 되지는 않아요");
     session.workflow.materialDecisions.push({ candidateId: null, authorUserId: "host", at, rationale: "조건 재검토", sessionVersion: 3, votes: [] });
-    expect(buildStudioSessionClosingDraft(session, ko)).toContain("재논의 중");
+    expect(buildStudioSessionClosingDraft(session, ko)).toContain("다시 논의하고 있어요");
     expect(buildStudioSessionClosingDraft(session, ko)).not.toContain("기록된 선정: 배경 A");
   });
   it("requires a user preview and apply, with no write port", () => {
@@ -65,7 +65,7 @@ describe("record-derived closing draft", () => {
     view.rerender(<StudioSessionClosingDraft session={changed === "version" ? { ...session, version: 2 } : session}
       currentSummary={changed === "input" ? "updated" : "original"} busy={false} onApply={onApply} />);
     expect(apply().disabled).toBe(true); fireEvent.click(apply()); expect(onApply).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("바뀌었습니다");
+    expect(screen.getByRole("alert").textContent).toContain("바뀌었어요");
     fireEvent.click(screen.getByRole("button", { name: "최신 기록으로 다시 만들기" }));
     expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
     expect(apply().disabled).toBe(true);

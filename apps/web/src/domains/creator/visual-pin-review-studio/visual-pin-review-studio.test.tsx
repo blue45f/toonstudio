@@ -395,7 +395,7 @@ describe("3. 5대 외부 툴 오픈 표준 라운드트립 브리지 & 손실/�
     const emptyState = { ...createInitialVisualPinReviewState({ variant: "clean" }), pins: [] };
     const manifest = buildExternalBridgeManifest("photoshop-psd-cmyk", emptyState);
     expect(manifest.pins).toHaveLength(0);
-    expect(manifest.markdownDigest).toContain("등록된 핀이 없습니다");
+    expect(manifest.markdownDigest).toContain("등록된 핀이 없어요");
     expect(JSON.parse(manifest.jsonPayload)).toBeTruthy();
   });
 });
@@ -460,7 +460,7 @@ describe("4. StudioVisualPinReviewPanel UI · 상호작용 · 접근성 · 코�
 
     fireEvent.click(screen.getByTestId("visual-pin-resolve-all-episode-btn"));
     expect(advanceBtn.disabled).toBe(false);
-    expect(screen.getByTestId("visual-pin-gate-banner").textContent).toContain("미해결 핀 0건");
+    expect(screen.getByTestId("visual-pin-gate-banner").textContent).toContain("미해결 핀이 없어요");
 
     fireEvent.click(advanceBtn);
     expect(onStageAdvance).toHaveBeenCalledTimes(1);

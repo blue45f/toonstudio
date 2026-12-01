@@ -1174,7 +1174,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
 
     expect(await screen.findByText(current.name)).toBeTruthy();
     expect(screen.getByText(/관리자 검수로 숨겨진 패키지/u)).toBeTruthy();
-    expect(screen.getByText(/기존 계정 취득·설치 확인 이력은 보존/u)).toBeTruthy();
+    expect(screen.getByText(/기존 계정의 취득 기록과 설치 확인 이력은 그대로 남지만/u)).toBeTruthy();
     expect(mocks.getResource).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "무료 설치" })).toBeNull();
   });
@@ -1206,7 +1206,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     fireEvent.click(screen.getByRole("button", { name: "보관 항목" }));
     await waitFor(() => expect(mocks.listLibrary).toHaveBeenCalledTimes(2));
     expect(activeSignal.aborted).toBe(true);
-    expect(await screen.findByText("계정 라이브러리에 보관된 항목이 없습니다."))
+    expect(await screen.findByText("계정 라이브러리에 보관된 항목이 없어요."))
       .toBeTruthy();
 
     await act(async () => {
@@ -1517,7 +1517,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       .toBeLessThan(mocks.confirmInstall.mock.invocationCallOrder[0]!);
     expect(mocks.acquireLibrary).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent)
-      .toContain("실제 Studio 설치를 확인했습니다");
+      .toContain("실제 Studio 설치를 확인했어요");
     await waitFor(() => expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "무료 설치" }),
     ));
@@ -1581,7 +1581,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
 
-    expect(await screen.findByText(/로컬 설치는 유지됩니다/u)).toBeTruthy();
+    expect(await screen.findByText(/로컬 설치는 그대로 남아 있어요/u)).toBeTruthy();
     const retry = await screen.findByRole("button", {
       name: "계정 설치 확인 다시 동기화",
     });
@@ -1593,7 +1593,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     await waitFor(() => expect(mocks.confirmInstall).toHaveBeenCalledTimes(2));
     expect(mocks.inspectInstallState).toHaveBeenCalledTimes(3);
     expect(screen.getByRole("status").textContent)
-      .toContain("이미 최신입니다");
+      .toContain("이미 최신이에요");
     await waitFor(() => expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "기기에서 제거" }),
     ));

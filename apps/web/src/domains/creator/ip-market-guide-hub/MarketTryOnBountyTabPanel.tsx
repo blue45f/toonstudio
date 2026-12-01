@@ -108,7 +108,7 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
         startedAtMs: prev.startedAtMs + 30_000,
       }),
     );
-    onNotify?.(`${picked.titleKo} 30초 무료 시착을 시작했습니다.`);
+    onNotify?.(`${picked.titleKo} 30초 무료 시착을 시작했어요.`);
   };
 
   return (
@@ -123,7 +123,7 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
                 aria-hidden="true"
                 className="img-hub-sprite-img"
               />
-              캔버스 30초 무료 시착 & 원클릭 해제
+              캔버스 30초 무료 시착과 잠금 해제
             </h3>
             <span
               className="img-hub-badge img-hub-num"
@@ -141,7 +141,7 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
             </span>
           </div>
 
-          <div className="img-hub-pill-row" role="group" aria-label="시착할 마켓 에셋">
+          <div className="img-hub-pill-row" role="group" aria-label="시착할 마켓 소재">
             {MARKET_TRYON_CATALOG.map((asset) => (
               <button
                 key={asset.assetId}
@@ -214,10 +214,10 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
               className="img-hub-btn img-hub-btn-primary"
               onClick={() => {
                 setTryOnSession((prev) => unlockLiveMarketTryOnPurchase(prev, "demo-receipt-2026"));
-                onNotify?.(`${tryOnSession.assetTitleKo} 시착 레이어를 정식 라이선스로 잠금 해제했습니다.`);
+                onNotify?.(`${tryOnSession.assetTitleKo} 시착 레이어를 정식 라이선스로 잠금 해제했어요.`);
               }}
             >
-              원클릭 구매 잠금 해제
+              구매하고 잠금 해제
             </button>
           </div>
         </section>
@@ -292,7 +292,7 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
       <div className="img-hub-grid img-hub-grid-2">
         <section className="img-hub-card" aria-labelledby="bounty-heading">
           <div className="img-hub-section-head">
-            <h3 id="bounty-heading" className="img-hub-section-title">에셋 바운티 (공동제작 현상금 보드)</h3>
+            <h3 id="bounty-heading" className="img-hub-section-title">소재 바운티 (공동 제작 현상금 보드)</h3>
             <span className="img-hub-badge img-hub-num">{bounties.length}건 활성</span>
           </div>
           <ul className="img-hub-step-list">
@@ -326,7 +326,7 @@ export function MarketTryOnBountyTabPanel({ onNotify }: MarketTryOnBountyTabPane
                             item.id === bounty.id ? pledgeToAssetBounty(item, item.minPledgeKrw) : item,
                           ),
                         );
-                        onNotify?.(`${bounty.titleKo} 바운티에 ₩${bounty.minPledgeKrw.toLocaleString("ko-KR")} 참여했습니다.`);
+                        onNotify?.(`${bounty.titleKo} 바운티에 ₩${bounty.minPledgeKrw.toLocaleString("ko-KR")} 참여했어요.`);
                       }}
                     >
                       +₩{bounty.minPledgeKrw.toLocaleString("ko-KR")} 참여

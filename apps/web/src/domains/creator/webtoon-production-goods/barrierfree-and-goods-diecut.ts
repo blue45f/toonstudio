@@ -311,14 +311,14 @@ export function buildBarrierFreeEpisodeScript(input: BarrierFreeEpisodeInput): B
     for (const sfx of cut.sfxList) {
       const sk = cleanText(sfx.soundKo), mk = cleanText(sfx.meaningKo);
       const se = cleanText(sfx.soundEn) || sk, me = cleanText(sfx.meaningEn) || mk;
-      if (!mk) { allSfxHaveMeanings = false; warnings.push(`컷 #${cutNum} 효과음 "${sk}"에 의미 설명이 비어 있습니다.`); }
+      if (!mk) { allSfxHaveMeanings = false; warnings.push(`컷 #${cutNum} 효과음 "${sk}"에 의미 설명이 비어 있어요.`); }
       sfxKo.push(`${sk}(${mk || "효과음"})`);
       sfxEn.push(`${se} (${me || "SFX"})`);
     }
 
     const audioLinesKo: AudioDescriptionLine[] = [];
     const audioLinesEn: AudioDescriptionLine[] = [];
-    const sensoryAdvisoryKo = includeWarnings && cut.flashOrMotionCue ? "시각 주의(WCAG 2.3.2): 강한 섬광 또는 급격한 액션 전환이 포함된 컷입니다." : null;
+    const sensoryAdvisoryKo = includeWarnings && cut.flashOrMotionCue ? "시각 주의(WCAG 2.3.2): 강한 섬광 또는 급격한 액션 전환이 포함된 컷이에요." : null;
     const sensoryAdvisoryEn = includeWarnings && cut.flashOrMotionCue ? "Sensory Advisory (WCAG 2.3.2): Contains bright flash or rapid motion transition." : null;
 
     const narrKo = `[${shot.ko}] ${settingKo}.${charKo.length > 0 ? ` ${charKo.join(". ")}.` : ""}`;
@@ -335,7 +335,7 @@ export function buildBarrierFreeEpisodeScript(input: BarrierFreeEpisodeInput): B
     for (const line of cut.dialogues) {
       const spK = cleanText(line.speakerKo), spE = cleanText(line.speakerEn) || spK;
       const txK = cleanText(line.textKo), txE = cleanText(line.textEn) || txK;
-      if (!spK) { allDialoguesHaveSpeakers = false; warnings.push(`컷 #${cutNum} 대사에 화자 이름이 누락되었습니다.`); }
+      if (!spK) { allDialoguesHaveSpeakers = false; warnings.push(`컷 #${cutNum} 대사에 화자 이름이 빠져 있어요.`); }
       const tone = TONE_LABELS[line.tone ?? "normal"];
       audioLinesKo.push({ role: "character", speakerLabel: spK || "화자", text: tone.ko ? `(${tone.ko}) "${txK}"` : `"${txK}"` });
       audioLinesEn.push({ role: "character", speakerLabel: spE || "Speaker", text: tone.en ? `(${tone.en}) "${txE}"` : `"${txE}"` });

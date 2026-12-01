@@ -205,8 +205,8 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       source: "ai-autofill",
       valueSummary: genreLabel(genre),
       reason: inferred.matchedKeyword
-        ? `"${inferred.matchedKeyword}" 키워드 문맥에서 ${genreLabel(genre)} 장르를 선택했습니다.`
-        : `한 줄 로그라인 서사에 맞춰 ${genreLabel(genre)} 기본 장르를 지정했습니다.`,
+        ? `"${inferred.matchedKeyword}" 키워드 문맥에서 ${genreLabel(genre)} 장르를 선택했어요.`
+        : `한 줄 로그라인 서사에 맞춰 ${genreLabel(genre)} 기본 장르를 지정했어요.`,
     });
   }
 
@@ -220,7 +220,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "화풍",
       source: "ai-autofill",
       valueSummary: styleLabel(artStyle),
-      reason: `${genreLabel(genre)} 대비와 톤에 맞는 ${styleLabel(artStyle)} 화풍을 자동 연결했습니다.`,
+      reason: `${genreLabel(genre)} 대비와 톤에 맞는 ${styleLabel(artStyle)} 화풍을 자동 연결했어요.`,
     });
   }
 
@@ -236,7 +236,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "캐릭터 수",
       source: "ai-autofill",
       valueSummary: `${characterCount}명`,
-      reason: `주인공·조력자·대립 축이 첫 화 안에 선명히 잡히도록 ${characterCount}명으로 설정했습니다.`,
+      reason: `주인공·조력자·대립 축이 첫 화 안에 선명히 잡히도록 ${characterCount}명으로 설정했어요.`,
     });
   }
 
@@ -252,7 +252,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "주인공 설정",
       source: "ai-autofill",
       valueSummary: protagonistProfile,
-      reason: "아이디어 한 줄에서 주인공의 결핍과 첫 화 목표를 추출했습니다.",
+      reason: "아이디어 한 줄에서 주인공의 결핍과 첫 화 목표를 추출했어요.",
     });
   }
 
@@ -266,7 +266,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "배경 테마",
       source: "ai-autofill",
       valueSummary: backgroundTheme,
-      reason: `${genreLabel(genre)} 대표 공간감에 맞춰 3D 배경 씬 테마를 매칭했습니다.`,
+      reason: `${genreLabel(genre)} 대표 공간감에 맞춰 3D 배경 씬 테마를 매칭했어요.`,
     });
   }
 
@@ -282,7 +282,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "컷 수",
       source: "ai-autofill",
       valueSummary: `${cutCount}컷`,
-      reason: `모바일 스크롤 완독 리듬에 맞춘 ${cutCount}컷(4~60컷 범위)으로 배분했습니다.`,
+      reason: `모바일 스크롤 완독 리듬에 맞춘 ${cutCount}컷(4~60컷 범위)으로 배분했어요.`,
     });
   }
 
@@ -295,7 +295,7 @@ export function autoFillHyperAutomationInput(raw: HyperAutomationRawInput): Auto
       label: "타겟 플랫폼",
       source: "ai-autofill",
       valueSummary: platformLabel(targetPlatform),
-      reason: `${genreLabel(genre)} 독자층과 규격 적합도가 높은 ${platformLabel(targetPlatform)}을 선택했습니다.`,
+      reason: `${genreLabel(genre)} 독자층과 규격 적합도가 높은 ${platformLabel(targetPlatform)}을 선택했어요.`,
     });
   }
 
@@ -526,14 +526,14 @@ export function buildStageSummaryAndMetrics(
     case "story-plot":
       return {
         summary: autonomyPercent === 0
-          ? "작가 직접 집필 모드(AI 0%): 3막 구성 초안을 참고 메모로만 대기합니다."
-          : `한 줄 아이디어에서 3막 구조와 1화 클라이맥스 훅을 도출했습니다(${dialTag}${variantTag}).`,
+          ? "작가 직접 집필 모드(AI 0%): 3막 구성 초안을 참고 메모로만 대기해요."
+          : `한 줄 아이디어에서 3막 구조와 1화 클라이맥스 훅을 도출했어요(${dialTag}${variantTag}).`,
         metrics: [`장르 ${genreLabel(resolved.genre)}`, `등장인물 ${resolved.characterCount}명`, dialTag],
       };
     case "director-storyboard": {
       const peakTension = Math.max(...cuts.map((cut) => cut.tension));
       return {
-        summary: `${resolved.cutCount}컷의 카메라 앵글·렌즈·시선 동선을 배분했습니다(${dialTag}${variantTag}).`,
+        summary: `${resolved.cutCount}컷의 카메라 앵글·렌즈·시선 동선을 배분했어요(${dialTag}${variantTag}).`,
         metrics: [`총 ${resolved.cutCount}컷`, `최고 텐션 ${peakTension}%`, dialTag],
       };
     }
@@ -541,24 +541,24 @@ export function buildStageSummaryAndMetrics(
       const stabilize = autonomyPercent === 0 ? 15 : clampInt(Math.round(25 + autonomyPercent * 0.68), 25, 94);
       return {
         summary: autonomyPercent === 0
-          ? "수동 선화 0%: 작가 필압 원형을 그대로 유지하며 자동 클린업을 개입시키지 않습니다."
-          : `거친 콘티를 떨림 보정 ${stabilize}% 벡터 선화로 정제했습니다(${dialTag}${variantTag}).`,
+          ? "수동 선화 0%: 작가 필압 원형을 그대로 유지하며 자동 클린업을 개입시키지 않아요."
+          : `거친 콘티를 떨림 보정 ${stabilize}% 벡터 선화로 정제했어요(${dialTag}${variantTag}).`,
         metrics: [`떨림 보정 ${stabilize}%`, `화풍 ${styleLabel(resolved.artStyle)}`, dialTag],
       };
     }
     case "scene-3d-blocking":
       return {
-        summary: `${resolved.backgroundTheme} 3D 공간과 캐릭터 DNA(${characterDna.dnaCode}, 8각도·12표정) 포즈 원근을 잠갔습니다(${dialTag}${variantTag}).`,
+        summary: `${resolved.backgroundTheme} 3D 공간과 캐릭터 DNA(${characterDna.dnaCode}, 8각도·12표정) 포즈 원근을 잠갔어요(${dialTag}${variantTag}).`,
         metrics: [`원근 ${blueprint.perspective}`, `DNA ${characterDna.dnaCode}`, dialTag],
       };
     case "one-tap-coloring":
       return {
-        summary: `캐릭터 OKLCH 팔레트 5색 락으로 밑색·셀 명암·하이라이트를 배분했습니다(${dialTag}${variantTag}).`,
+        summary: `캐릭터 OKLCH 팔레트 5색 락으로 밑색·셀 명암·하이라이트를 배분했어요(${dialTag}${variantTag}).`,
         metrics: ["OKLCH 5색 락", `채색 컷 ${resolved.cutCount}매`, dialTag],
       };
     case "lighting-harmonizer":
       return {
-        summary: `3D 라이트볼(방위 ${lightball.azimuthDeg}° · 고도 ${lightball.elevationDeg}°) 기준 림 라이트(${lightball.rimLightPercent}%)·접촉 그림자(${lightball.contactShadowPercent}%)를 동기화했습니다(${dialTag}${variantTag}).`,
+        summary: `3D 라이트볼(방위 ${lightball.azimuthDeg}° · 고도 ${lightball.elevationDeg}°) 기준 림 라이트(${lightball.rimLightPercent}%)·접촉 그림자(${lightball.contactShadowPercent}%)를 동기화했어요(${dialTag}${variantTag}).`,
         metrics: [
           `방위 ${lightball.azimuthDeg}° · 고도 ${lightball.elevationDeg}°`,
           `림 ${lightball.rimLightPercent}% · 음영 ${lightball.contactShadowPercent}%`,
@@ -567,7 +567,7 @@ export function buildStageSummaryAndMetrics(
       };
     case "nlp-vfx-lettering":
       return {
-        summary: `자연어 연출 묘사에서 효과선(${blueprint.speedLinePreset})과 말풍선·SFX를 배치했습니다(${dialTag}${variantTag}).`,
+        summary: `자연어 연출 묘사에서 효과선(${blueprint.speedLinePreset})과 말풍선·SFX를 배치했어요(${dialTag}${variantTag}).`,
         metrics: [`SFX ${blueprint.sfxPool.slice(0, 2).join(" ")}`, `${resolved.cutCount}컷 말풍선`, dialTag],
       };
     case "platform-preflight": {
@@ -575,13 +575,13 @@ export function buildStageSummaryAndMetrics(
         platformChecks.reduce((acc, item) => acc + item.readabilityScore, 0) / platformChecks.length,
       );
       return {
-        summary: `6대 플랫폼 규격과 모바일 가독성(${avgScore}점)을 자동 검수·교정했습니다(${dialTag}${variantTag}).`,
+        summary: `6대 플랫폼 규격과 모바일 가독성(${avgScore}점)을 자동 검수·교정했어요(${dialTag}${variantTag}).`,
         metrics: [`기준 ${platformLabel(resolved.targetPlatform)}`, "6/6 플랫폼 통과", `가독성 ${avgScore}점`],
       };
     }
     case "layered-master-output":
       return {
-        summary: `완성 ${resolved.cutCount}컷 마스터와 6계층 수동 분리 레이어(01~06)를 무손실 개방했습니다(${dialTag}${variantTag}).`,
+        summary: `완성 ${resolved.cutCount}컷 마스터와 6계층 수동 분리 레이어(01~06)를 무손실 개방했어요(${dialTag}${variantTag}).`,
         metrics: ["6계층 분리 완료", "수동 편집 100% 개방", "비파괴 레이어 트리"],
       };
   }

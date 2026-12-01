@@ -175,7 +175,7 @@ export function Model3dHandCustomizerPanel({
             {pick("3D 손 모델(15관절) · 메쉬 커스텀 · Auto-LOD · STL 스튜디오", "15-Joint 3D Hand · Mesh Customizer · Auto-LOD · STL Studio")}
           </h2>
           <p className="text-xs text-fg-3">
-            {pick("FK 15관절 포즈와 8종 프리셋, 라플라시안 가중치·FFD 래티스, 3단계 Auto-LOD 및 STL·상호 그림자를 로컬에서 즉시 검증합니다.", "Real-time 15-joint FK hand presets, weight smoothing, 2x2x2 FFD lattice, 3-tier Auto-LOD, and STL group cast shadows.")}
+            {pick("FK 15관절 포즈와 8종 프리셋, 라플라시안 가중치·FFD 래티스, 3단계 Auto-LOD 및 STL·상호 그림자를 로컬에서 즉시 검증해요.", "Real-time 15-joint FK hand presets, weight smoothing, 2x2x2 FFD lattice, 3-tier Auto-LOD, and STL group cast shadows.")}
           </p>
         </div>
         <span className={BADGE_INFO}>{pick("로컬 3D FK · 60fps 예산", "Local 3D FK · 60fps Budget")}</span>
@@ -476,7 +476,7 @@ export function Model3dHandCustomizerPanel({
                   </li>
                 ))
               ) : (
-                <li className="rounded-md bg-panel px-2 py-1 text-fg-3">{pick("현재 광원 각도에서 겹치는 오브젝트 간 그림자가 없습니다.", "No inter-object cast shadows at this light angle.")}</li>
+                <li className="rounded-md bg-panel px-2 py-1 text-fg-3">{pick("현재 광원 각도에서 겹치는 오브젝트 간 그림자가 없어요.", "No inter-object cast shadows at this light angle.")}</li>
               )}
             </ul>
           </article>

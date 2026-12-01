@@ -225,7 +225,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
 
   const handleCanvasSurfaceClick = (event: MouseEvent<HTMLButtonElement>): void => {
     if (channels.some((channel) => channel.isPending())) return;
-    if (reviewState.pins.length >= MAX_REVIEW_PINS) { setStatusBanner(pick("핀은 최대 256개입니다. 댓글 초안은 유지됩니다.", "Up to 256 pins. The comment draft is preserved.")); return; }
+    if (reviewState.pins.length >= MAX_REVIEW_PINS) { setStatusBanner(pick("핀은 최대 256개예요. 댓글 초안은 유지돼요.", "Up to 256 pins. The comment draft is preserved.")); return; }
     const rect = event.currentTarget.getBoundingClientRect();
     const xPct = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * 100 : 52;
     const yPct = rect.height > 0 ? ((event.clientY - rect.top) / rect.height) * 100 : 46;
@@ -238,7 +238,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
     setQuickDrafts((prev) => ({ ...prev, [reviewState.activeCutId]: "" }));
     setStatusBanner(
       pick(
-        `${reviewState.nextPinNumber}번 '${stamp.labelKo}' 핀을 (${Math.round(xPct)}%, ${Math.round(yPct)}%)에 꽂았습니다.`,
+        `${reviewState.nextPinNumber}번 '${stamp.labelKo}' 핀을 (${Math.round(xPct)}%, ${Math.round(yPct)}%)에 꽂았어요.`,
         `Placed Pin ${reviewState.nextPinNumber} (${stamp.labelEn}) at (${Math.round(xPct)}%, ${Math.round(yPct)}%).`,
       ),
     );
@@ -251,8 +251,8 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
       const nextResolved = target.status !== "resolved";
       setStatusBanner(
         nextResolved
-          ? pick(`${target.pinNumber}번 핀을 해결 완료 처리했습니다.`, `Marked Pin ${target.pinNumber} resolved.`)
-          : pick(`${target.pinNumber}번 핀을 미해결로 다시 열었습니다.`, `Reopened Pin ${target.pinNumber}.`),
+          ? pick(`${target.pinNumber}번 핀을 해결 완료 처리했어요.`, `Marked Pin ${target.pinNumber} resolved.`)
+          : pick(`${target.pinNumber}번 핀을 미해결로 다시 열었어요.`, `Reopened Pin ${target.pinNumber}.`),
       );
     }
   };
@@ -264,17 +264,17 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
   const handleRemovePin = (pinId: string): void => {
     setReviewState((prev) => removeReviewPin(prev, pinId));
     if (selectedPinId === pinId) setSelectedPinId(null);
-    setStatusBanner(pick("선택한 핀을 보드에서 제거했습니다.", "Removed selected pin from the canvas."));
+    setStatusBanner(pick("선택한 핀을 보드에서 제거했어요.", "Removed selected pin from the canvas."));
   };
 
   const handleResolveActiveCut = (): void => {
     setReviewState((prev) => resolveAllPinsForCut(prev, prev.activeCutId));
-    setStatusBanner(pick(`${activeCut.titleKo}의 미해결 핀을 모두 해결 처리했습니다.`, `Resolved all pins in ${activeCut.titleEn}.`));
+    setStatusBanner(pick(`${activeCut.titleKo}의 미해결 핀을 모두 해결 처리했어요.`, `Resolved all pins in ${activeCut.titleEn}.`));
   };
 
   const handleResolveAllEpisode = (): void => {
     setReviewState((prev) => resolveAllPinsForCut(prev));
-    setStatusBanner(pick("회차 전체 미해결 핀을 해결 완료했습니다. 다음 공정으로 바통을 넘길 수 있습니다.", "Resolved all episode pins. Next stage handoff is now unlocked."));
+    setStatusBanner(pick("회차 전체 미해결 핀을 해결 완료했어요. 다음 공정으로 바통을 넘길 수 있어요.", "Resolved all episode pins. Next stage handoff is now unlocked."));
   };
 
   const handleAdvanceStage = (): void => {
@@ -282,7 +282,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
     let res: StageTransitionResult;
     try { res = advanceBatonStage(reviewState); } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      setStatusBanner(pick("공정 예제 이력 상한에 도달했습니다. 기존 상태는 유지됩니다.", "The example history limit was reached. The current state is preserved."));
+      setStatusBanner(pick("공정 예제 이력 상한에 도달했어요. 기존 상태는 유지돼요.", "The example history limit was reached. The current state is preserved."));
       return;
     }
     if (!res.transitioned) {
@@ -299,12 +299,12 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
     let res: StageTransitionResult;
     try { res = rewindBatonStage(reviewState, stageId); } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      setStatusBanner(pick("공정 예제 이력 상한에 도달했습니다. 기존 상태는 유지됩니다.", "The example history limit was reached. The current state is preserved."));
+      setStatusBanner(pick("공정 예제 이력 상한에 도달했어요. 기존 상태는 유지돼요.", "The example history limit was reached. The current state is preserved."));
       return;
     }
     if (!res.transitioned) return;
     setReviewState(res.state);
-    setStatusBanner(pick(`'${getBatonStageSpec(stageId).shortLabelKo}' 공정 검수 보드로 전환했습니다.`, `Switched review board to ${getBatonStageSpec(stageId).shortLabelEn}.`));
+    setStatusBanner(pick(`'${getBatonStageSpec(stageId).shortLabelKo}' 공정 검수 보드로 전환했어요.`, `Switched review board to ${getBatonStageSpec(stageId).shortLabelEn}.`));
   };
 
   const handleCopyOneLineAlert = (): void => {
@@ -328,7 +328,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
     setReviewState(createInitialVisualPinReviewState({ variant: "sample", currentStageId: initialStageId }));
     setSelectedPinId("pin-1");
     setQuickDrafts({});
-    setStatusBanner(pick("샘플 원고 컷과 검수 핀 상태로 초기화했습니다.", "Reset sample cuts and review pins."));
+    setStatusBanner(pick("샘플 원고 컷과 검수 핀 상태로 초기화했어요.", "Reset sample cuts and review pins."));
   };
 
   const activeStamp = getReviewStampSpec(activeStampId);
@@ -369,7 +369,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
             {pick("직관적 캔버스 핀 검수 · 6단계 바통터치 & 외부 툴 라운드트립 브리지", "Visual Pin Review, 6-Stage Baton & External Roundtrip Bridge")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("합성 SVG 컷과 고정 시각을 사용하는 메모리 검토 예제입니다. 실제 원고 변경·저장·협업 서버·역할 권한·팀 전송은 수행하지 않습니다. 외부 툴 목록은 포맷 참고이며 파일 변환·왕복 호환성을 검증하지 않았습니다. 닫으면 입력이 사라집니다.", "An in-memory review example with synthetic SVG cuts and fixed timestamps. No actual artwork changes, storage, collaboration server, role enforcement or team delivery. Tool entries are format references without verified conversion or roundtrip compatibility. Inputs disappear when closed.")}
+            {pick("합성 SVG 컷과 고정 시각을 사용하는 메모리 검토 예제예요. 실제 원고 변경과 저장, 협업 서버, 역할 권한, 팀 전송은 하지 않아요. 외부 툴 목록은 포맷 참고이며 파일 변환·왕복 호환성을 검증하지 않았어요. 닫으면 입력이 사라져요.", "An in-memory review example with synthetic SVG cuts and fixed timestamps. No actual artwork changes, storage, collaboration server, role enforcement or team delivery. Tool entries are format references without verified conversion or roundtrip compatibility. Inputs disappear when closed.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -550,7 +550,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
 
           {filteredPins.length === 0 ? (
             <div className="rounded-xl border border-line bg-raised px-3.5 py-6 text-center text-xs text-fg-3 [word-break:keep-all]">
-              {pick("표시할 검수 핀이 없습니다. 왼쪽 캔버스를 클릭해 원클릭 도장을 찍어보세요.", "No pins match this filter. Click the cut canvas to drop a stamp pin.")}
+              {pick("표시할 검수 핀이 없어요. 왼쪽 캔버스를 클릭해 원클릭 도장을 찍어보세요.", "No pins match this filter. Click the cut canvas to drop a stamp pin.")}
             </div>
           ) : (
             <ul className="space-y-2">
@@ -603,7 +603,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 외부 툴 포맷 참고 목록", "3. Tool Format Reference Catalog")}</h3>
-            <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{pick("정적 포맷 참고 목록입니다. 아래 보존·근사·평탄화는 분류 가정이며 실제 파일 변환·왕복 보존율을 측정한 결과가 아닙니다.", "A static format-reference catalog. Preservation, approximation and flattening are classification assumptions, not measured file conversion or roundtrip fidelity.")}</p>
+            <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{pick("정적 포맷 참고 목록이에요. 아래 보존·근사·평탄화는 분류 가정이며 실제 파일 변환·왕복 보존율을 측정한 결과가 아니에요.", "A static format-reference catalog. Preservation, approximation and flattening are classification assumptions, not measured file conversion or roundtrip fidelity.")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="visual-pin-scope-episode" aria-pressed={bridgeScope === "episode"} onClick={() => setBridgeScope("episode")} className={bridgeScope === "episode" ? BTN_ACTIVE : BTN_OUTLINE}>{pick("전체 회차", "Episode")}</button>

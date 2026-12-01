@@ -17,7 +17,7 @@ export const STUDIO_MACRO_TRUNCATED_NAME_SUFFIX = "…잘림";
 export function getStudioMacroTruncationNotice(session: Pick<StudioMacroSession, "commands">): string | null {
   const overflow = session.commands.length - STUDIO_MACRO_MAX_COMMANDS;
   if (overflow <= 0) return null;
-  return `매크로 녹화 상한 ${STUDIO_MACRO_MAX_COMMANDS}개에 도달해 이후 ${overflow}개 명령이 잘렸습니다.`;
+  return `매크로 녹화 상한 ${STUDIO_MACRO_MAX_COMMANDS}개에 도달해 이후 ${overflow}개 명령이 잘렸어요.`;
 }
 
 export type StudioMacroCommand =

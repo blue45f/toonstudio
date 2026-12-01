@@ -193,7 +193,7 @@ export function detectCanonRuleViolations(
           characterId: charId,
           fromPanelId: curr.panelId,
           toPanelId: next.panelId,
-          message: `사망 상태로 기록된 인물(${charId})이 컷 ${next.panelId}에서 생존 상태로 재등장했습니다. 사유 또는 플래시백 표기가 필요합니다.`,
+          message: `사망 상태로 기록된 인물(${charId})이 컷 ${next.panelId}에서 살아 있는 상태로 다시 나왔어요. 이유나 플래시백 표기가 필요해요.`,
           severity: "error",
         });
       }
@@ -215,7 +215,7 @@ export function detectCanonRuleViolations(
           characterId: charId,
           fromPanelId: curr.panelId,
           toPanelId: next.panelId,
-          message: `인물(${charId})의 상처가 컷 ${next.panelId}에서 치료/회복 사유 없이 소멸했습니다.`,
+          message: `인물(${charId})의 상처가 컷 ${next.panelId}에서 치료나 회복 이유 없이 사라졌어요.`,
           severity: "warning",
         });
       }

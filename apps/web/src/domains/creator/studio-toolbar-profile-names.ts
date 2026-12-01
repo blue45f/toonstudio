@@ -9,7 +9,7 @@ export function studioToolbarProfileNameError(
   const trimmed = name.trim();
   if (!trimmed || trimmed.length > 48) return "구성 이름을 1~48자로 입력하세요.";
   if (profiles.some((profile) => profile.id !== exceptId && comparableName(profile.name) === comparableName(trimmed))) {
-    return "같은 이름의 구성이 있습니다. 다른 이름을 입력하세요.";
+    return "같은 이름의 구성이 이미 있어요. 다른 이름을 입력하세요.";
   }
   return null;
 }

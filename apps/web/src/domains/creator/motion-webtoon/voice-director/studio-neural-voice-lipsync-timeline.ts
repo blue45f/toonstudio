@@ -619,7 +619,7 @@ export function auditVoiceCastingRights(
     unverifiedCharacterIds: Object.freeze(unverified),
     warningKo:
       unverified.length > 0
-        ? `성우 라이선스·동의 확인이 필요한 캐릭터가 ${unverified.length}명 있습니다.`
+        ? `성우 라이선스·동의 확인이 필요한 캐릭터가 ${unverified.length}명 있어요.`
         : null,
   };
 }

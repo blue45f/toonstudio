@@ -114,7 +114,7 @@ describe("VoiceGuideSettingsSection", () => {
     // @ts-expect-error 테스트용 정리
     delete window.speechSynthesis;
     render(<VoiceGuideSettingsSection />);
-    expect(screen.getByText("이 브라우저는 음성 안내를 지원하지 않습니다.")).toBeDefined();
+    expect(screen.getByText("이 브라우저는 음성 안내를 지원하지 않아요.")).toBeDefined();
     expect(screen.getByText(/Chrome·Edge·Safari 최신 버전/)).toBeDefined();
   });
 });

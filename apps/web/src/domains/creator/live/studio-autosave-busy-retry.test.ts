@@ -145,7 +145,7 @@ describe("autosave retry after a temporary writer conflict", () => {
 
     expect(getStudioReliabilityStatusSnapshot().save).toMatchObject({
       level: "degraded",
-      title: "임시저장 잠금을 기다리고 있습니다",
+      title: "임시저장 잠금을 기다리고 있어요",
       detail: expect.stringContaining("1초 후"),
     });
 

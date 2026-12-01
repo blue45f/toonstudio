@@ -71,7 +71,7 @@ export class StudioProjectArchiveIncompleteVrmError extends Error {
 
   constructor(missingCount: number, diagnosticSummary: string) {
     super(
-      `VRM 원본 ${missingCount}개를 안전하게 포함할 수 없어 portable archive 내보내기를 중단했습니다.`
+      `VRM 원본 ${missingCount}개를 안전하게 포함할 수 없어 portable archive 내보내기를 중단했어요.`
       + (diagnosticSummary ? ` ${diagnosticSummary}` : ""),
     );
     this.name = "StudioProjectArchiveIncompleteVrmError";
@@ -354,26 +354,26 @@ export function createStudioProjectArchiveOrchestration({
         !canApplyStudioMutation(exportMutationTicket)
         || revisionProjectGenerationRef.current !== exportGeneration
       ) {
-        throw new Error("VRM archive 확인을 열기 전에 프로젝트 범위가 변경되었습니다.");
+        throw new Error("VRM archive 확인을 열기 전에 프로젝트 범위가 변경됐어요.");
       }
       let vrmUseContextReceipt = null;
       if (attestationPlan.modelCount > 0) {
         if (!requestStudioVrmProjectArchiveUseContext) {
           throw new Error(
-            "VRM 원본 이용 맥락을 구조화해 확인할 Studio 승인 화면을 사용할 수 없어 portable archive 내보내기를 중단했습니다.",
+            "VRM 원본 이용 맥락을 구조화해 확인할 Studio 승인 화면을 사용할 수 없어 portable archive 내보내기를 중단했어요.",
           );
         }
         const attestationInput = await requestStudioVrmProjectArchiveUseContext(attestationPlan);
         if (attestationInput === null) {
           setProjectArchiveStatus({
             tone: "warn",
-            text: "VRM archive 내보내기를 취소했습니다. 프로젝트와 원본 자산은 변경되지 않았어요.",
+            text: "VRM archive 내보내기를 취소했어요. 프로젝트와 원본 자산은 변경되지 않았어요.",
           });
           setError(null);
           return;
         }
         if (!studioVrmArchiveAttestationInputMatchesPlan(attestationInput, attestationPlan)) {
-          throw new Error("VRM archive 이용 맥락 확인이 원본 고지와 일치하지 않습니다.");
+          throw new Error("VRM archive 이용 맥락 확인이 원본 고지와 일치하지 않아요.");
         }
         vrmUseContextReceipt = createStudioVrmProjectArchiveUseContextReceipt(attestationInput);
       }
@@ -391,7 +391,7 @@ export function createStudioProjectArchiveOrchestration({
         || revisionProjectGenerationRef.current !== exportGeneration
         || currentVrmFingerprint !== sourceVrmFingerprint
       ) {
-        throw new Error("VRM archive 확인 중 프로젝트가 변경되어 오래된 내보내기를 취소했습니다.");
+        throw new Error("VRM archive 확인 중 프로젝트가 변경되어 오래된 내보내기를 취소했어요.");
       }
       // Fail before any other archive materializer touches bytes. Filter-mask projection is then
       // allowed to normalize the project, but its final snapshot must pass the same gate again so
@@ -406,7 +406,7 @@ export function createStudioProjectArchiveOrchestration({
       if (hasStudioFilterMaskSurfaceArchiveReferences(sourceProject)) {
         if (!workId || !filterMaskSurfaceArchiveDependencies) {
           throw new Error(
-            "공동 작품의 필터 마스크 원본을 확인할 수 없어 portable archive 내보내기를 중단했습니다."
+            "공동 작품의 필터 마스크 원본을 확인할 수 없어 portable archive 내보내기를 중단했어요."
           );
         }
         const filterMaskArchive = await prepareStudioFilterMaskSurfaceArchiveExport({
@@ -435,7 +435,7 @@ export function createStudioProjectArchiveOrchestration({
         !canApplyStudioMutation(exportMutationTicket)
         || revisionProjectGenerationRef.current !== exportGeneration
       ) {
-        throw new Error("프로젝트가 변경되어 오래된 archive 내보내기를 취소했습니다.");
+        throw new Error("프로젝트가 변경되어 오래된 archive 내보내기를 취소했어요.");
       }
       const referenceArchive = await prepareStudioReferenceBoardArchiveExport(project);
       const texturePaintAttachments =
@@ -497,7 +497,7 @@ export function createStudioProjectArchiveOrchestration({
         || revisionProjectGenerationRef.current !== exportGeneration
         || downloadVrmFingerprint !== sourceVrmFingerprint
       ) {
-        throw new Error("프로젝트가 변경되어 오래된 archive 다운로드를 취소했습니다.");
+        throw new Error("프로젝트가 변경되어 오래된 archive 다운로드를 취소했어요.");
       }
       const warningCount = result.diagnostics.filter(
         (item) => item.severity === "warning"
@@ -570,8 +570,8 @@ export function createStudioProjectArchiveOrchestration({
       const importNotice = texturePaintPresentation.notice;
       const importCompletionMessage = studioProjectArchiveImportCopy(
         migrated
-          ? "이전 버전 프로젝트를 안전하게 변환해 불러왔습니다."
-          : "프로젝트 불러오기가 완료되었습니다.",
+          ? "이전 버전 프로젝트를 안전하게 변환해 불러왔어요."
+          : "프로젝트 불러오기가 완료됐어요.",
         migrated
           ? "Safely converted and loaded a project from a previous version."
           : "The project has been loaded.",
@@ -584,7 +584,7 @@ export function createStudioProjectArchiveOrchestration({
       });
       setError(null);
     } catch (error) {
-      const message = resolveStudioVrmPaintLibraryErrorFromCause(error) ?? resolveStudioProjectArchiveErrorMessage(error, studioProjectArchiveImportCopy("프로젝트 파일을 읽는 도중 오류가 발생했습니다.", "Something went wrong while reading the project file."));
+      const message = resolveStudioVrmPaintLibraryErrorFromCause(error) ?? resolveStudioProjectArchiveErrorMessage(error, studioProjectArchiveImportCopy("프로젝트 파일을 읽는 도중 오류가 발생했어요.", "Something went wrong while reading the project file."));
       setProjectArchiveStatus({ tone: "bad", text: message });
       setError(message);
     }

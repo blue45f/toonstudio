@@ -39,12 +39,12 @@ export function mergeWorkImport(current: Board, incoming: Board): Board {
 
 function mergeSourceHistory(...groups: NonNullable<Board["sourceHistory"]>[]): NonNullable<Board["sourceHistory"]> {
   const unique = new Map(groups.flat().map(entry => [JSON.stringify(entry), entry]));
-  if (unique.size > 200) throw new Error("원본 이력이 200개를 초과합니다. 현재 기록과 가져올 JSON을 보존한 뒤 이전 범위를 나누어 검토해 주세요.");
+  if (unique.size > 200) throw new Error("원본 이력이 200개를 넘어요. 현재 기록과 가져올 JSON을 보존한 뒤 이전 범위를 나눠서 검토해 주세요.");
   return [...unique.values()];
 }
 
 export function parseWorkImport(source: string): Board {
-  if (new TextEncoder().encode(source).byteLength > CLOUD_WORK_IMPORT_LIMIT) throw new Error("JSON 파일은 1.5MB 이하여야 합니다.");
+  if (new TextEncoder().encode(source).byteLength > CLOUD_WORK_IMPORT_LIMIT) throw new Error("JSON 파일은 1.5MB 이하여야 해요.");
   const value: unknown = JSON.parse(source);
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("작업 보드 JSON 형식을 확인해 주세요.");
   const historySchema = sourceAuditSchema.array().max(200);

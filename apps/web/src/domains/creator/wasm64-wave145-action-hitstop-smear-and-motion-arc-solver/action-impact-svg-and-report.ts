@@ -444,23 +444,23 @@ export function summarizeActionImpactSequenceKo(
   const tierLabelKo = TIER_LABELS_KO[sequence.tier];
   const { phaseCounts, arc, smearFan, afterimages, cameraShake, safetyGuard } = sequence;
 
-  const timingVerdictKo = `예비동작 ${phaseCounts.anticipationFrames}f → 가속 타격 ${phaseCounts.strikeFrames}f → 임팩트 반전 ${phaseCounts.impactFlashFrames}f → 히트스톱 ${phaseCounts.hitStopFreezeFrames}f → 잔심 ${phaseCounts.followThroughFrames}f 구성으로 총 ${phaseCounts.totalFrames}프레임(${phaseCounts.totalDurationMs.toFixed(1)}ms)에 타격 박자를 맞췄습니다.`;
+  const timingVerdictKo = `예비동작 ${phaseCounts.anticipationFrames}f → 가속 타격 ${phaseCounts.strikeFrames}f → 임팩트 반전 ${phaseCounts.impactFlashFrames}f → 히트스톱 ${phaseCounts.hitStopFreezeFrames}f → 잔심 ${phaseCounts.followThroughFrames}f 구성으로 총 ${phaseCounts.totalFrames}프레임(${phaseCounts.totalDurationMs.toFixed(1)}ms)에 타격 박자를 맞췄어요.`;
 
-  const smearAndKinematicsVerdictKo = `모션 호 길이 ${arc.totalArcLengthPx.toFixed(1)}px, 최대 선속도 ${arc.peakSpeedPxPerSec.toFixed(0)}px/s에서 스미어 팬 면적 ${smearFan.areaPx2.toFixed(1)}px²와 잔상 고스트 ${afterimages.ghosts.length}겹(알파 ${afterimages.maxAlpha.toFixed(2)} → ${afterimages.minAlpha.toFixed(2)})을 배치했고 면적 보존 스쿼시&스트레치 오차는 ${arc.maxAreaConservationError.toExponential(2)}로 유지했습니다.`;
+  const smearAndKinematicsVerdictKo = `모션 호 길이 ${arc.totalArcLengthPx.toFixed(1)}px, 최대 선속도 ${arc.peakSpeedPxPerSec.toFixed(0)}px/s에서 스미어 팬 면적 ${smearFan.areaPx2.toFixed(1)}px²와 잔상 고스트 ${afterimages.ghosts.length}겹(알파 ${afterimages.maxAlpha.toFixed(2)} → ${afterimages.minAlpha.toFixed(2)})을 배치했고 면적 보존 스쿼시&스트레치 오차는 ${arc.maxAreaConservationError.toExponential(2)}로 유지했어요.`;
 
   let shakeAndSafetyVerdictKo: string;
   if (safetyGuard.prefersReducedMotion) {
     shakeAndSafetyVerdictKo =
-      "저모션 설정이 켜져 카메라 셰이크를 0px로 끄고 고대비 스트로브 플래시 0회 대신 정적 집중선·잔상 스틸 프레임으로 타격감을 유지했습니다.";
+      "저모션 설정이 켜져 카메라 셰이크를 0px로 끄고 고대비 스트로브 플래시 0회 대신 정적 집중선·잔상 스틸 프레임으로 타격감을 유지했어요.";
   } else if (safetyGuard.wcagFlashClamped) {
-    shakeAndSafetyVerdictKo = `충격 법선 정렬 카메라 셰이크는 초기 ${cameraShake.initialAmplitudePx.toFixed(1)}px에서 종료 잔류 ${cameraShake.terminalResidualPx.toFixed(4)}px로 가라앉았고, 광과민 기준(3.0Hz)을 넘은 플래시 요청은 ${safetyGuard.appliedFlashCount}회(${safetyGuard.appliedFlashRateHz.toFixed(1)}Hz)로 자동 낮췄습니다.`;
+    shakeAndSafetyVerdictKo = `충격 법선 정렬 카메라 셰이크는 초기 ${cameraShake.initialAmplitudePx.toFixed(1)}px에서 종료 잔류 ${cameraShake.terminalResidualPx.toFixed(4)}px로 가라앉았고, 광과민 기준(3.0Hz)을 넘은 플래시 요청은 ${safetyGuard.appliedFlashCount}회(${safetyGuard.appliedFlashRateHz.toFixed(1)}Hz)로 자동 낮췄어요.`;
   } else {
-    shakeAndSafetyVerdictKo = `충격 법선 정렬 카메라 셰이크는 초기 ${cameraShake.initialAmplitudePx.toFixed(1)}px(정렬 코사인 ${cameraShake.initialAlignmentCosine.toFixed(3)})에서 종료 잔류 ${cameraShake.terminalResidualPx.toFixed(4)}px로 매끄럽게 멈췄고, 임팩트 플래시도 ${safetyGuard.appliedFlashRateHz.toFixed(1)}Hz로 WCAG 2.3.1 기준(3.0Hz 이하)을 지켰습니다.`;
+    shakeAndSafetyVerdictKo = `충격 법선 정렬 카메라 셰이크는 초기 ${cameraShake.initialAmplitudePx.toFixed(1)}px(정렬 코사인 ${cameraShake.initialAlignmentCosine.toFixed(3)})에서 종료 잔류 ${cameraShake.terminalResidualPx.toFixed(4)}px로 매끄럽게 멈췄고, 임팩트 플래시도 ${safetyGuard.appliedFlashRateHz.toFixed(1)}Hz로 WCAG 2.3.1 기준(3.0Hz 이하)을 지켰어요.`;
   }
 
   const headlineKo = `${sequence.titleKo} · ${tierLabelKo} 액션 타이밍 검수 (${phaseCounts.totalFrames}f / 히트스톱 ${phaseCounts.hitStopFreezeFrames}f)`;
   const summaryParagraphKo = [
-    `${tierLabelKo} 컷(${sequence.cutId})의 타격 시퀀스를 ${sequence.fps}fps 기준으로 합성했습니다.`,
+    `${tierLabelKo} 컷(${sequence.cutId})의 타격 시퀀스를 ${sequence.fps}fps 기준으로 합성했어요.`,
     timingVerdictKo,
     smearAndKinematicsVerdictKo,
     shakeAndSafetyVerdictKo,

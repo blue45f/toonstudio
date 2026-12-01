@@ -164,30 +164,30 @@ export function ingestFreshIdeasSources(
   const hasDiagram = safeSources.some((s) => s.kind === "visual-diagram");
 
   const sharedConsensusKo = isMultiDoc
-    ? `${safeSources.map((s) => s.title).join("·")} 모두 기존 방식의 효율 저하를 핵심 과제로 전제합니다.`
+    ? `${safeSources.map((s) => s.title).join("·")} 모두 기존 방식의 효율 저하를 핵심 과제로 전제해요.`
     : hasNewsletter
-      ? "최근 뉴스레터 묶음 전반이 도구 도입 자체를 즉각적 생산성 향상으로 동일시합니다."
+      ? "최근 뉴스레터 묶음 전반이 도구 도입 자체를 즉각적 생산성 향상으로 동일시해요."
       : hasYoutube
-        ? "영상 발표 전반이 핵심 노하우 한 가지만 적용하면 시행착오가 사라진다고 전제합니다."
+        ? "영상 발표 전반이 핵심 노하우 한 가지만 적용하면 시행착오가 사라진다고 전제해요."
         : hasSlidePdf
-          ? "발표 슬라이드 요약본이 이상적인 정상 경로만 강조하고 예외 비용을 생략합니다."
-          : `${primaryTopic}에서 단일 요인만 고치면 전체 문제가 풀린다고 전제합니다.`;
+          ? "발표 슬라이드 요약본이 이상적인 정상 경로만 강조하고 예외 비용을 생략해요."
+          : `${primaryTopic}에서 단일 요인만 고치면 전체 문제가 풀린다고 전제해요.`;
 
   const directClashKo = isMultiDoc
-    ? `${safeSources[0]!.title}의 단기 속도 우선 관점과 ${safeSources[1]!.title}의 장기 품질·유지보수 관점이 정면 충돌합니다.`
+    ? `${safeSources[0]!.title}의 단기 속도 우선 관점과 ${safeSources[1]!.title}의 장기 품질·유지보수 관점이 정면 충돌해요.`
     : hasComments
-      ? "원문 주장과 달리 현장 댓글에서는 소규모 팀 적용 시 발생하는 전환 비용을 가장 큰 걸림돌로 지목합니다."
+      ? "원문 주장과 달리 현장 댓글에서는 소규모 팀 적용 시 발생하는 전환 비용을 가장 큰 걸림돌로 지목해요."
       : hasChangelog
-        ? "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있습니다."
+        ? "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요."
         : hasMeeting
-          ? "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈립니다."
+          ? "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈려요."
           : hasDiagram
-            ? "도식화된 선형 화살표와 달리 실제 현장에서는 역방향 재검수 루프가 반복됩니다."
-            : "단기 지표 개선과 팀 전체의 지속 가능성 사이에 뚜렷한 긴장이 존재합니다.";
+            ? "도식화된 선형 화살표와 달리 실제 현장에서는 역방향 재검수 루프가 반복돼요."
+            : "단기 지표 개선과 팀 전체의 지속 가능성 사이에 뚜렷한 긴장이 존재해요.";
 
   const mutualBlindSpotKo = hasSelfRemix
-    ? "과거 작성 시점과 달라진 2026년 현재의 자동화 기준선 및 팀 협업 비용 변화가 빠져 있습니다."
-    : "도입 6개월 이후 누적되는 유지보수 부채, 검수 병목, 그리고 의사결정 권한 충돌이 다뤄지지 않았습니다.";
+    ? "과거 작성 시점과 달라진 2026년 현재의 자동화 기준선 및 팀 협업 비용 변화가 빠져 있어요."
+    : "도입 6개월 이후 누적되는 유지보수 부채, 검수 병목, 그리고 의사결정 권한 충돌이 다뤄지지 않았어요.";
 
   return Object.freeze({
     primaryTopic,
@@ -227,7 +227,7 @@ export function deconstructFreshIdeasThesis(
 
   const coreThesisKo =
     bundle.topSoundbites[0] ??
-    `${bundle.primaryTopic}의 성과를 높이려면 개별 최적화보다 공정 간 병목 해소가 우선되어야 합니다.`;
+    `${bundle.primaryTopic}의 성과를 높이려면 개별 최적화보다 공정 간 병목 해소가 우선되어야 해요.`;
 
   const unspokenAssumptionsKo: readonly [string, string] = Object.freeze([
     `${bundle.primaryTopic} 도입 시 팀원 전원이 동일한 숙련도와 맥락을 공유한다는 암묵적 전제`,
@@ -239,23 +239,23 @@ export function deconstructFreshIdeasThesis(
       ? `관찰된 수치(${bundle.extractedMetrics.slice(0, 2).join(", ")})만으로 인과관계를 단정하고 조직 규모 차이를 생략한 비약`
       : "특정 성공 사례의 표면 결과를 곧바로 보편적 인과 법칙으로 일반화한 논리 도약";
 
-  const stakeholderAsymmetryKo = `${bundle.targetPersonaKo} 입장에서는 마감·품질 일관성이 최우선이지만, 개별 실무자는 잦은 맥락 전환과 검수 대기를 가장 큰 피로 요인으로 체감합니다.`;
+  const stakeholderAsymmetryKo = `${bundle.targetPersonaKo} 입장에서는 마감·품질 일관성이 최우선이지만, 개별 실무자는 잦은 맥락 전환과 검수 대기를 가장 큰 피로 요인으로 체감해요.`;
 
   const survivorshipBiasNoteKo =
-    "성공 사례만 조명되고 동일한 방식을 도입했다가 초기 세팅 비용과 팀 반발로 중도 포기한 팀의 조건은 기록에서 빠져 있습니다.";
+    "성공 사례만 조명되고 동일한 방식을 도입했다가 초기 세팅 비용과 팀 반발로 중도 포기한 팀의 조건은 기록에서 빠져 있어요.";
 
   const secondOrderChainKo =
-    "1차로 산출 속도가 빨라지면 6~12개월 뒤 2차 효과로 검수 대기열 급증과 화풍·품질 편차가 누적되고, 3차로 자동화 규칙 자체를 관리하는 운영 부채가 발생합니다.";
+    "1차로 산출 속도가 빨라지면 6~12개월 뒤 2차 효과로 검수 대기열 급증과 화풍·품질 편차가 누적되고, 3차로 자동화 규칙 자체를 관리하는 운영 부채가 발생해요.";
 
   const boundaryConditionKo =
-    "5명 이하 소팀에서는 즉시 통하지만, 다중 담당자가 동시 투입되는 주간 연재·협업 환경에서는 명확한 기준선 잠금 없이 오히려 재작업이 늘어납니다.";
+    "5명 이하 소팀에서는 즉시 통하지만, 다중 담당자가 동시 투입되는 주간 연재·협업 환경에서는 명확한 기준선 잠금 없이 오히려 재작업이 늘어나요.";
 
   const invertedMetaphorKo =
-    "도구를 '만능 비서'로 비유할 때 놓치는 핵심은, 기준선 없는 자동화는 실수를 10배 빠르게 복제하는 증폭기로 작동한다는 점입니다.";
+    "도구를 '만능 비서'로 비유할 때 놓치는 핵심은, 기준선 없는 자동화는 실수를 10배 빠르게 복제하는 증폭기로 작동한다는 점이에요.";
 
   const elevatedCaveatKo =
     bundle.topSoundbites[2] ??
-    "원문 말미의 단서 조항처럼 예외 케이스와 비정형 수정 요청이 실제 마감 시간의 절반 이상을 좌우합니다.";
+    "원문 말미의 단서 조항처럼 예외 케이스와 비정형 수정 요청이 실제 마감 시간의 절반 이상을 좌우해요.";
 
   return Object.freeze({
     coreThesisKo,

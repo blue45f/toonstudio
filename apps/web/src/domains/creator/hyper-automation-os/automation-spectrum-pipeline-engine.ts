@@ -115,7 +115,7 @@ export function runHyperAutomationPipeline(options: {
 }): HyperAutomationPipelineRun {
   const validation = validateRequiredMinimalInput(options.input);
   if (!validation.valid) {
-    throw new Error(validation.message ?? "아이디어 한 줄이 필요합니다.");
+    throw new Error(validation.message ?? "아이디어 한 줄이 필요해요.");
   }
 
   const profile = getSpectrumProfile(options.mode);
@@ -361,13 +361,13 @@ export function rerunSinglePipelineStage(
 ): SingleStageRerunResult {
   const target = run.stages.find((stage) => stage.id === stageId);
   if (!target) {
-    return { run, skippedBecauseLocked: false, message: "대상 단계를 찾지 못했습니다." };
+    return { run, skippedBecauseLocked: false, message: "대상 단계를 찾지 못했어요." };
   }
   if (target.manualLocked) {
     return {
       run,
       skippedBecauseLocked: true,
-      message: `"${target.title}" 단계는 수동 잠금 상태라 보호됩니다. 잠금을 해제한 뒤 다시 생성하세요.`,
+      message: `"${target.title}" 단계는 수동 잠금 상태라 보호돼요. 잠금을 해제한 뒤 다시 생성하세요.`,
     };
   }
 
@@ -420,7 +420,7 @@ export function rerunSinglePipelineStage(
       stages,
     },
     skippedBecauseLocked: false,
-    message: `"${target.title}" 단계만 v${target.generationCount + 1}(변주 #${nextSeed})로 다시 생성했습니다.`,
+    message: `"${target.title}" 단계만 v${target.generationCount + 1}(변주 #${nextSeed})로 다시 생성했어요.`,
   };
 }
 

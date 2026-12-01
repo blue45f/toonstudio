@@ -266,7 +266,7 @@ export function auditEpisodeDualThemeReadability(
             cutId: cut.cutId,
             affectedThemes: darkThemeIds,
             measuredDeltaLuma: deltaLuma,
-            reasonKo: `${prevCut.labelKo}(평균 휘도 ${fromLuma.toFixed(2)}) 직후 ${cut.labelKo}(${toLuma.toFixed(2)})로 ΔLuma ${deltaLuma.toFixed(2)} 급전환되어 야간 OLED 독자 눈부심이 발생합니다.`,
+            reasonKo: `${prevCut.labelKo}(평균 휘도 ${fromLuma.toFixed(2)}) 직후 ${cut.labelKo}(${toLuma.toFixed(2)})로 ΔLuma ${deltaLuma.toFixed(2)} 급전환되어 야간 OLED 독자 눈부심이 발생해요.`,
             recommendationKo:
               "두 컷 사이 거터에 360px 이상의 다단계 OKLCH 완충 거터(Ramp Gutter)를 넣어 단계당 휘도 상승을 0.20 이하로 낮추세요.",
           });
@@ -319,7 +319,7 @@ export function auditEpisodeDualThemeReadability(
             affectedThemes: fail.failedThemes,
             measuredWcag: fail.minWcag,
             measuredApcaLc: fail.worstLc,
-            reasonKo: `말풍선 대사 "${element.labelKo}"의 대비가 WCAG ${fail.minWcag.toFixed(2)}:1 / APCA Lc ${fail.worstLc.toFixed(1)}로 기준(4.5:1 · |Lc| 60)에 못 미칩니다.`,
+            reasonKo: `말풍선 대사 "${element.labelKo}"의 대비가 WCAG ${fail.minWcag.toFixed(2)}:1 / APCA Lc ${fail.worstLc.toFixed(1)}로 기준(4.5:1 · |Lc| 60)에 못 미쳐요.`,
             recommendationKo:
               "말풍선 내부에 고대비 불투명 백킹 플레이트를 깔거나 비파괴 대사 농도 보정 레이어를 추가하세요.",
           });
@@ -340,7 +340,7 @@ export function auditEpisodeDualThemeReadability(
             affectedThemes: darkFail.failedThemes,
             measuredWcag: darkFail.minWcag,
             measuredApcaLc: darkFail.worstLc,
-            reasonKo: `투명 여백 위 "${element.labelKo}" 요소가 다크/OLED 배경에 묻힙니다 (WCAG ${darkFail.minWcag.toFixed(2)}:1 · APCA Lc ${darkFail.worstLc.toFixed(1)}).`,
+            reasonKo: `투명 여백 위 "${element.labelKo}" 요소가 다크/OLED 배경에 묻혀요 (WCAG ${darkFail.minWcag.toFixed(2)}:1 · APCA Lc ${darkFail.worstLc.toFixed(1)}).`,
             recommendationKo:
               "원본 먹선을 그대로 두고 외곽에 밝은 OKLCH 림(Stroke Halo) 또는 반투명 종이 백킹 플레이트를 얹으세요.",
           });
@@ -358,7 +358,7 @@ export function auditEpisodeDualThemeReadability(
             affectedThemes: lightFail.failedThemes,
             measuredWcag: lightFail.minWcag,
             measuredApcaLc: lightFail.worstLc,
-            reasonKo: `투명 여백 위 밝은 요소 "${element.labelKo}"가 라이트/세피아 배경에서 사라집니다 (WCAG ${lightFail.minWcag.toFixed(2)}:1 · APCA Lc ${lightFail.worstLc.toFixed(1)}).`,
+            reasonKo: `투명 여백 위 밝은 요소 "${element.labelKo}"가 라이트/세피아 배경에서 사라져요 (WCAG ${lightFail.minWcag.toFixed(2)}:1 · APCA Lc ${lightFail.worstLc.toFixed(1)}).`,
             recommendationKo:
               "밝은 효과음·자막 외곽에 짙은 먹색 OKLCH 림(Stroke Halo)을 둘러 주간·야간 모두 판독성을 확보하세요.",
           });
@@ -386,7 +386,7 @@ export function auditEpisodeDualThemeReadability(
           affectedThemes: ["oled-true-black"],
           measuredWcag: oledEval.wcagRatio,
           measuredApcaLc: oledEval.apcaLc,
-          reasonKo: `야간 컷 "${cut.labelKo}"의 "${element.labelKo}" 윤곽선 휘도(Y=${oledEval.effectiveForegroundLuminance.toFixed(4)})가 OLED 블랙 크러시 구간(Y < 0.015)에 잠겨 뭉개집니다.`,
+          reasonKo: `야간 컷 "${cut.labelKo}"의 "${element.labelKo}" 윤곽선 휘도(Y=${oledEval.effectiveForegroundLuminance.toFixed(4)})가 OLED 블랙 크러시 구간(Y < 0.015)에 잠겨 뭉개져요.`,
           recommendationKo:
             "원본 암부 색조를 유지하면서 윤곽 바깥에 2.5px 달빛 림 라이트(Rim-Light Halo)를 추가하세요.",
         });

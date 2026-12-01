@@ -46,13 +46,13 @@ function validateImportantBox(box: BookImportantBoxSpec, contextLabel: string): 
   if (!box || typeof box !== "object") {
     throw new BookImpositionValidationError(
       "invalid-important-box",
-      `${contextLabel}: 중요 요소 객체가 유효하지 않습니다.`,
+      `${contextLabel}: 중요 요소 객체가 유효하지 않아요.`,
     );
   }
   if (typeof box.id !== "string" || box.id.trim().length === 0) {
     throw new BookImpositionValidationError(
       "invalid-box-id",
-      `${contextLabel}: 중요 요소 id가 비어 있습니다.`,
+      `${contextLabel}: 중요 요소 id가 비어 있어요.`,
     );
   }
   if (
@@ -65,7 +65,7 @@ function validateImportantBox(box: BookImportantBoxSpec, contextLabel: string): 
   ) {
     throw new BookImpositionValidationError(
       "invalid-box-geometry",
-      `${contextLabel} (${box.id}): 박스 좌표/크기가 유효한 유한수가 아닙니다.`,
+      `${contextLabel} (${box.id}): 박스 좌표/크기가 유효한 유한수가 아니에요.`,
     );
   }
 }
@@ -83,14 +83,14 @@ function resolvePagePlacement(
   ) {
     throw new BookImpositionValidationError(
       "page-number-out-of-range",
-      `${fieldLabel}: 페이지 번호(${String(pageNumber)})가 1..${String(plan.paddedPageCount)} 범위를 벗어났습니다.`,
+      `${fieldLabel}: 페이지 번호(${String(pageNumber)})가 1..${String(plan.paddedPageCount)} 범위를 벗어났어요.`,
     );
   }
   const placement = plan.pagePlacements[pageNumber - 1];
   if (!placement || placement.pageNumber !== pageNumber) {
     throw new BookImpositionValidationError(
       "missing-page-placement",
-      `${fieldLabel}: p.${String(pageNumber)} 조판 배치 정보를 찾지 못했습니다.`,
+      `${fieldLabel}: p.${String(pageNumber)} 조판 배치 정보를 찾지 못했어요.`,
     );
   }
   return placement;
@@ -164,7 +164,7 @@ function buildOuterTrimRecommendationKo(
   rawCreepPushOutMm: number,
 ): string {
   if (!creepApplied && rawCreepPushOutMm >= intrusionMm) {
-    return `크리프 보정(${String(rawCreepPushOutMm)}mm 책등 방향 상쇄)을 활성화하면 재단 안전선(${String(safeMarginMm)}mm) 안쪽으로 복구됩니다.`;
+    return `크리프 보정(${String(rawCreepPushOutMm)}mm 책등 방향 상쇄)을 활성화하면 재단 안전선(${String(safeMarginMm)}mm) 안쪽으로 복구돼요.`;
   }
   return `요소를 재단 안전선(${String(safeMarginMm)}mm) 안쪽으로 최소 ${String(roundMm(intrusionMm + 0.5))}mm 이동하세요.`;
 }
@@ -208,7 +208,7 @@ function auditSinglePageSpec(
         measuredMm: effectiveBleedMm,
         thresholdMm: minBleedMm,
         intrusionMm: deficitMm,
-        messageKo: `p.${String(page.pageNumber)} 전면 인쇄 컷의 도련(${String(effectiveBleedMm)}mm)이 최소 기준(${String(minBleedMm)}mm)보다 ${String(deficitMm)}mm 부족합니다.`,
+        messageKo: `p.${String(page.pageNumber)} 전면 인쇄 컷의 도련(${String(effectiveBleedMm)}mm)이 최소 기준(${String(minBleedMm)}mm)보다 ${String(deficitMm)}mm 부족해요.`,
         recommendationKo: `재단 오차 시 흰 여백 노출을 막으려면 p.${String(page.pageNumber)} 전면 배경·컷 도련을 사방 ${String(minBleedMm)}mm 이상으로 확장하세요.`,
       });
     }
@@ -257,7 +257,7 @@ function auditSinglePageSpec(
         intrusionMm,
         uncompensatedMeasuredMm: roundMm(layoutSpineClearanceMm),
         creepShiftAppliedMm: appliedCreepShiftMm,
-        messageKo: `p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했습니다.`,
+        messageKo: `p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`,
         recommendationKo: buildSpineRecommendationKo(plan, spineHiddenZoneMm, intrusionMm),
       });
       overlayStatus = "blocker";
@@ -293,7 +293,7 @@ function auditSinglePageSpec(
           intrusionMm,
           uncompensatedMeasuredMm: minBeforeCreepMm,
           creepShiftAppliedMm: appliedCreepShiftMm,
-          messageKo: `p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했습니다.`,
+          messageKo: `p.${String(page.pageNumber)} '${box.label}'(${kindLabel})이 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`,
           recommendationKo: buildOuterTrimRecommendationKo(
             safeMarginMm,
             intrusionMm,
@@ -362,7 +362,7 @@ function auditSpreadSpec(
       measuredMm: 0,
       thresholdMm: 1,
       intrusionMm: 1,
-      messageKo: `양면 스프레드 '${spreadLabel}'의 페이지 쌍(p.${String(spread.leftPageNumber)} / p.${String(spread.rightPageNumber)})이 ${plan.readingDirection === "ltr-korean-western" ? "좌철(LTR)" : "우철(RTL)"} 실제 펼침면과 맞지 않습니다.`,
+      messageKo: `양면 스프레드 '${spreadLabel}'의 페이지 쌍(p.${String(spread.leftPageNumber)} / p.${String(spread.rightPageNumber)})이 ${plan.readingDirection === "ltr-korean-western" ? "좌철(LTR)" : "우철(RTL)"} 실제 펼침면과 맞지 않아요.`,
       recommendationKo:
         plan.readingDirection === "ltr-korean-western"
           ? "좌철 단행본 양면 스프레드는 짝수 좌측면-홀수 우측면(예: p.2-3, p.4-5) 쌍으로 배치하세요."
@@ -388,7 +388,7 @@ function auditSpreadSpec(
         measuredMm: effectiveBleedMm,
         thresholdMm: minBleedMm,
         intrusionMm: deficitMm,
-        messageKo: `양면 스프레드 '${spreadLabel}'(p.${String(spread.leftPageNumber)}-${String(spread.rightPageNumber)}) 전면 인쇄 도련(${String(effectiveBleedMm)}mm)이 최소 기준(${String(minBleedMm)}mm)보다 ${String(deficitMm)}mm 부족합니다.`,
+        messageKo: `양면 스프레드 '${spreadLabel}'(p.${String(spread.leftPageNumber)}-${String(spread.rightPageNumber)}) 전면 인쇄 도련(${String(effectiveBleedMm)}mm)이 최소 기준(${String(minBleedMm)}mm)보다 ${String(deficitMm)}mm 부족해요.`,
         recommendationKo: `재단 후 흰 여백이 드러나지 않도록 양면 스프레드 상·하·외곽 도련을 ${String(minBleedMm)}mm 이상 확보하세요.`,
       });
     }
@@ -448,8 +448,8 @@ function auditSpreadSpec(
         uncompensatedMeasuredMm: roundMm(layoutSpineClearanceMm),
         creepShiftAppliedMm: appliedCreepShiftMm,
         messageKo: crossesCenterSpine
-          ? `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 중앙 책등선을 직접 가로질러 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 제본 시 먹힘이 발생합니다.`
-          : `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했습니다.`,
+          ? `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 중앙 책등선을 직접 가로질러 ${BOOK_BINDING_PROFILES[plan.bindingMethod].labelKo} 제본 시 먹힘이 발생해요.`
+          : `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 책등에서 ${String(effectiveSpineClearanceMm)}mm 위치에 있어 책등 금지대(${String(spineHiddenZoneMm)}mm)를 ${String(intrusionMm)}mm 침범했어요.`,
         recommendationKo: buildSpineRecommendationKo(plan, spineHiddenZoneMm, intrusionMm),
       });
       overlayStatus = "blocker";
@@ -497,7 +497,7 @@ function auditSpreadSpec(
           intrusionMm,
           uncompensatedMeasuredMm: minBeforeCreepMm,
           creepShiftAppliedMm: appliedCreepShiftMm,
-          messageKo: `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했습니다.`,
+          messageKo: `양면 스프레드 '${spreadLabel}'의 '${box.label}'(${kindLabel})이 외곽/상하 재단선에서 ${String(activeMinClearanceMm)}mm까지 접근해 안전 여백(${String(safeMarginMm)}mm)을 ${String(intrusionMm)}mm 침범했어요.`,
           recommendationKo: buildOuterTrimRecommendationKo(
             safeMarginMm,
             intrusionMm,
@@ -544,13 +544,13 @@ export function auditBookPrintSafety(
   if (!plan || typeof plan !== "object" || !Array.isArray(plan.pagePlacements)) {
     throw new BookImpositionValidationError(
       "invalid-imposition-plan",
-      "유효한 BookSignatureImpositionPlan 객체가 필요합니다.",
+      "유효한 BookSignatureImpositionPlan 객체가 필요해요.",
     );
   }
   if (!input || typeof input !== "object") {
     throw new BookImpositionValidationError(
       "invalid-audit-input",
-      "인쇄 안전 감사 입력 객체가 비어 있습니다.",
+      "인쇄 안전 감사 입력 객체가 비어 있어요.",
     );
   }
 

@@ -612,7 +612,7 @@ export async function exportCutsMovingWebtoon(
   for (let frameIdx = 0; frameIdx < framesToProcess; frameIdx += 1) {
     if (hooks?.signal?.aborted) {
       encoder?.close();
-      throw new DOMException("30초 컷츠 내보내기가 취소되었습니다.", "AbortError");
+      throw new DOMException("30초 컷츠 내보내기가 취소됐어요.", "AbortError");
     }
 
     const timestampUs = Math.round((frameIdx / timeline.fps) * 1_000_000);

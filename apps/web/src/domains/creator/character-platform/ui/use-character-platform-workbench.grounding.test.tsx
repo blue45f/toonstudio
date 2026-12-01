@@ -72,9 +72,9 @@ describe("Pose V3 authority와 실제 호스트 뼈대 왕복", () => {
     act(() => expect(hook.result.current.workbench.poseRuntime.previewTarget("leftHand", [-0.3, 0.1, -0.3])).toBe(true));
     act(() => hook.result.current.workbench.poseRuntime.apply());
     await waitFor(() => expect(hook.result.current.workbench.authoring.snapshot.historyLength).toBe(1));
-    expect(hook.result.current.workbench.poseRuntime.message).toContain("포즈 편집을 적용했습니다");
+    expect(hook.result.current.workbench.poseRuntime.message).toContain("포즈 편집을 적용했어요");
     act(() => hook.result.current.workbench.poseRuntime.apply());
-    expect(hook.result.current.workbench.poseRuntime.message).toContain("미리보기가 없습니다");
+    expect(hook.result.current.workbench.poseRuntime.message).toContain("미리보기가 없어요");
     expect(hook.result.current.workbench.authoring.snapshot.historyLength).toBe(1);
     expect(hook.result.current.workbench.authoring.snapshot.document.pose.effectors).toHaveLength(1);
     act(() => hook.result.current.workbench.poseRuntime.undo());

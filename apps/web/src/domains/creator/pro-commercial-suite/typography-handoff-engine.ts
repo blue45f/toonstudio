@@ -223,7 +223,7 @@ export function updateTokenAndPropagate(
   patch: LetteringTokenPatch,
 ): TokenPropagationReport {
   const existing = tokens.find((t) => t.tokenId === tokenId);
-  if (!existing) throw new Error(`식자 스타일시트 토큰(${tokenId})을 찾을 수 없습니다.`);
+  if (!existing) throw new Error(`식자 스타일시트 토큰(${tokenId})을 찾을 수 없어요.`);
 
   const updatedToken = sanitizeTokenPatch(existing, patch);
   const nextStyle = extractVisualStyle(updatedToken);
@@ -485,7 +485,7 @@ export function acquireCutStageLock(state: CutHandoffBoardState, request: Acquir
       cutId: request.cutId, stage: request.stage,
       existingLeaseId: existingActive.leaseId, existingHolderId: existingActive.holderId, existingHolderName: existingActive.holderName,
       requesterId: request.holderId, requesterName: request.holderName, remainingMs,
-      reasonKo: `${request.cutId} [${stageKo}] 공정은 ${existingActive.holderName} 님이 점유 중입니다 (잔여 약 ${remainingMin}분).`,
+      reasonKo: `${request.cutId} [${stageKo}] 공정은 ${existingActive.holderName} 님이 점유 중이에요 (잔여 약 ${remainingMin}분).`,
       reasonEn: `${request.cutId} [${request.stage}] is actively locked by ${existingActive.holderName} (~${remainingMin}m left).`,
     };
     return {
@@ -524,10 +524,10 @@ export function handoffCutStage(state: CutHandoffBoardState, request: HandoffCut
   );
 
   if (!currentLease) {
-    return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `${request.cutId} [${getStageLabelKo(request.fromStage)}]에 활성 잠금이 없어 인수인계할 수 없습니다.` };
+    return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `${request.cutId} [${getStageLabelKo(request.fromStage)}]에 활성 잠금이 없어 인수인계할 수 없어요.` };
   }
   if (currentLease.holderId !== request.fromMemberId) {
-    return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `현재 잠금 보유자(${currentLease.holderName})만 해당 공정을 인수인계할 수 있습니다.` };
+    return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `현재 잠금 보유자(${currentLease.holderName})만 해당 공정을 인수인계할 수 있어요.` };
   }
 
   let nextLeases = normalizedLeases.map((lease) =>
@@ -538,7 +538,7 @@ export function handoffCutStage(state: CutHandoffBoardState, request: HandoffCut
   if (targetStage !== "final-review") {
     const targetConflict = nextLeases.find((l) => l.cutId === request.cutId && l.stage === targetStage && l.status === "active");
     if (targetConflict) {
-      return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `대상 공정 [${getStageLabelKo(targetStage)}]이 이미 ${targetConflict.holderName} 님에게 점유되어 있습니다.` };
+      return { ok: false, state: { ...state, leases: normalizedLeases }, errorKo: `대상 공정 [${getStageLabelKo(targetStage)}]이 이미 ${targetConflict.holderName} 님에게 점유되어 있어요.` };
     }
     const durationMs = Math.max(60000, Math.floor(request.nextLeaseDurationMs ?? 3600000));
     nextLease = {

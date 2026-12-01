@@ -40,7 +40,7 @@ export class CreatorMeetingRepository {
   create(actor: string, input: CreatorRoomInput) {
     return this.store.tx(async (c) => {
       await this.store.active(c, actor);
-      if (input.participantIds.includes(actor)) throw new ConflictException("호스트는 자동으로 포함됩니다.");
+      if (input.participantIds.includes(actor)) throw new ConflictException("호스트는 자동으로 포함돼요.");
       if (input.kind === "meeting") {
         await this.teams.team(c, actor, input.teamId!);
         const members = await c.query(`SELECT m.user_id FROM creator_hiring_team_member m JOIN "user" u ON u.id=m.user_id AND u.status='active' WHERE m.team_id=$1 AND m.status='active' AND m.user_id=ANY($2::text[])`, [input.teamId, input.participantIds]);
@@ -140,6 +140,6 @@ export class CreatorMeetingRepository {
   }
   media(actor: string, id: string, epoch: number) {
     return this.store.tx(async (c) => { const { room } = await this.scope(c, actor, id); this.live(room, epoch);
-      throw new ServiceUnavailableException("음성·영상 제공자가 구성되지 않았습니다. 대기실과 텍스트 대화만 사용할 수 있어요."); });
+      throw new ServiceUnavailableException("음성·영상 제공자가 구성되지 않았어요. 대기실과 텍스트 대화만 사용할 수 있어요."); });
   }
 }

@@ -714,7 +714,7 @@ export async function mutationResultForWork(
   revision: number
 ): Promise<CreatorWorkMutationResult> {
   const detail = await getWork(id, userId);
-  if (!detail) throw new Error("작품을 찾을 수 없습니다.");
+  if (!detail) throw new Error("작품을 찾을 수 없어요.");
   const {
     pages: _pages,
     doc: _doc,
@@ -751,13 +751,13 @@ export async function updateWork(
     .from(creatorWorks)
     .where(eq(creatorWorks.id, id))
     .limit(1);
-  if (!existing) throw new Error("작품을 찾을 수 없습니다.");
-  if (existing.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
+  if (!existing) throw new Error("작품을 찾을 수 없어요.");
+  if (existing.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
   if (baseRevision !== undefined && existing.revision !== baseRevision) {
     throw new CreatorWorkRevisionConflictError(existing.revision);
   }
   if (existing.revision >= CREATOR_WORK_REVISION_MAX) {
-    throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
+    throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
   }
 
   const now = new Date();
@@ -814,13 +814,13 @@ export async function updateWork(
       .where(eq(creatorWorks.id, id))
       .limit(1)
       .for("update");
-    if (!locked) throw new Error("작품을 찾을 수 없습니다.");
-    if (locked.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
+    if (!locked) throw new Error("작품을 찾을 수 없어요.");
+    if (locked.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
     if (baseRevision !== undefined && locked.revision !== baseRevision) {
       throw new CreatorWorkRevisionConflictError(locked.revision);
     }
     if (locked.revision >= CREATOR_WORK_REVISION_MAX) {
-      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
+      throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
     }
     if (Object.hasOwn(fields, "doc")) await admitStudioRolePipelineFullDocument(tx, userId, id, fields.doc);
     if (Object.hasOwn(fields, "doc")) await assertStudioLegacyPigmentArchiveRestDocumentInTransaction(tx, id, fields.doc, locked.doc, patch.readerCapabilities ?? []);
@@ -868,13 +868,13 @@ export async function updateWork(
         .from(creatorWorks)
         .where(eq(creatorWorks.id, id))
         .limit(1);
-      if (!current) throw new Error("작품을 찾을 수 없습니다.");
-      if (current.ownerId !== userId) throw new Error("작성자만 수정할 수 있습니다.");
+      if (!current) throw new Error("작품을 찾을 수 없어요.");
+      if (current.ownerId !== userId) throw new Error("작성자만 수정할 수 있어요.");
       if (current.revision >= CREATOR_WORK_REVISION_MAX) {
-        throw new Error("작품 revision 상한에 도달해 더 저장할 수 없습니다.");
+        throw new Error("작품 revision 상한에 도달해 더 저장할 수 없어요.");
       }
       if (baseRevision !== undefined) throw new CreatorWorkRevisionConflictError(current.revision);
-      throw new Error("작품을 수정할 수 없습니다.");
+      throw new Error("작품을 수정할 수 없어요.");
     }
 
     await tx.insert(creatorWorkRevisions).values({
@@ -928,7 +928,7 @@ export async function deleteWork(userId: string, id: string, isAdmin: boolean): 
       .for("update");
     if (!existing) return { deleted: false };
     if (existing.ownerId !== userId && !isAdmin) {
-      throw new Error("작성자만 삭제할 수 있습니다.");
+      throw new Error("작성자만 삭제할 수 있어요.");
     }
 
     const [generatedReference] = await transaction
@@ -947,7 +947,7 @@ export async function deleteWork(userId: string, id: string, isAdmin: boolean): 
     if (generatedReference) {
       // The FK intentionally cascades source references, but generated objects require the remote
       // last-reference state machine. Never let a racing admission bypass that cleanup boundary.
-      throw new Error("생성 에셋 정리가 완료된 뒤 작품을 삭제할 수 있습니다.");
+      throw new Error("생성 소재 정리가 완료된 뒤 작품을 삭제할 수 있어요.");
     }
 
     await deleteOwnedStudioGraphForWork(transaction, id);
@@ -969,7 +969,7 @@ export async function assertPublicCreatorWork(workId: string): Promise<void> {
     .where(eq(creatorWorks.id, workId))
     .limit(1);
   if (!work || work.hidden || work.status !== "published" || isTestUserId(work.ownerId)) {
-      throw new Error("공개된 작품을 찾을 수 없습니다.");
+      throw new Error("공개된 작품을 찾을 수 없어요.");
     }
   });
 }

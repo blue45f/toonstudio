@@ -26,10 +26,10 @@ function placeholder(reference: StudioWorkAssetReference): StudioWorkAssetPlaceh
   return {
     ...reference,
     label: reference.elementType === "image"
-      ? "이미지 에셋 불러오는 중"
+      ? "이미지 소재 불러오는 중"
       : reference.elementType === "vrm"
-        ? "VRM 에셋 불러오는 중"
-        : "3D 배경 에셋 불러오는 중",
+        ? "VRM 소재 불러오는 중"
+        : "3D 배경 소재 불러오는 중",
   };
 }
 
@@ -39,14 +39,14 @@ function aborted(error: unknown): boolean {
 
 function hydrationError(error: unknown): Pick<Extract<StudioWorkAssetHydrationState, { status: "error" }>, "code" | "message"> {
   if (error instanceof StudioWorkAssetRequestError) {
-    if (error.status === 403) return { code: "forbidden", message: "이 작품 에셋을 볼 권한이 없습니다." };
-    if (error.status === 404) return { code: "missing", message: "공동 작업 에셋 원본을 찾을 수 없습니다." };
+    if (error.status === 403) return { code: "forbidden", message: "이 작품 소재를 볼 권한이 없어요." };
+    if (error.status === 404) return { code: "missing", message: "공동 작업 소재 원본을 찾을 수 없어요." };
     if (error.status === null) return { code: "invalid", message: error.message };
     return { code: "network", message: error.message };
   }
   return {
     code: "network",
-    message: error instanceof Error ? error.message : "공동 작업 에셋을 불러오지 못했습니다.",
+    message: error instanceof Error ? error.message : "공동 작업 소재를 불러오지 못했어요.",
   };
 }
 
@@ -55,7 +55,7 @@ function calculateResidentByteCost(
   blobSize: number
 ): number {
   if (!Number.isSafeInteger(blobSize) || blobSize < 1 || blobSize !== manifest.byteSize) {
-    throw new Error("공동 작업 에셋의 선언 크기와 실제 크기가 다릅니다.");
+    throw new Error("공동 작업 소재에 적힌 크기와 실제 크기가 달라요.");
   }
   if (manifest.elementType !== "image") return blobSize;
   const intrinsic = manifest.intrinsicImage;
@@ -65,11 +65,11 @@ function calculateResidentByteCost(
     decoded > STUDIO_WORK_ASSET_MAX_IMAGE_DECODED_BYTES ||
     decoded !== intrinsic.width * intrinsic.height * 4
   ) {
-    throw new Error("공동 작업 이미지의 RGBA 디코드 크기 정보가 올바르지 않습니다.");
+    throw new Error("공동 작업 이미지의 RGBA 디코드 크기 정보가 올바르지 않아요.");
   }
   const total = blobSize + decoded;
   if (!Number.isSafeInteger(total)) {
-    throw new Error("공동 작업 이미지의 메모리 비용이 안전 범위를 넘었습니다.");
+    throw new Error("공동 작업 이미지가 쓰는 메모리가 안전 범위를 넘었어요.");
   }
   return total;
 }
@@ -259,7 +259,7 @@ class StudioWorkAssetHydratorRuntimeImplementation implements StudioWorkAssetHyd
         reference,
         placeholder: placeholder(reference),
         code: "missing",
-        message: "저장된 작품에서만 공동 에셋을 불러올 수 있습니다.",
+        message: "저장된 작품에서만 공동 작업 소재를 불러올 수 있어요.",
       });
       return;
     }
@@ -279,14 +279,14 @@ class StudioWorkAssetHydratorRuntimeImplementation implements StudioWorkAssetHyd
           manifest.descriptor.element.id !== reference.assetId ||
           manifest.descriptor.element.type !== reference.elementType
         ) {
-          throw new StudioWorkAssetRequestError("공동 작업 에셋 식별자가 요청과 다릅니다.", null);
+          throw new StudioWorkAssetRequestError("공동 작업 소재 ID가 요청과 달라요.", null);
         }
         let residentByteCost: number;
         try {
           residentByteCost = calculateResidentByteCost(manifest, blob.size);
         } catch (error) {
           throw new StudioWorkAssetRequestError(
-            error instanceof Error ? error.message : "공동 작업 에셋 메모리 정보가 올바르지 않습니다.",
+            error instanceof Error ? error.message : "공동 작업 소재의 메모리 정보가 올바르지 않아요.",
             null
           );
         }
@@ -296,7 +296,7 @@ class StudioWorkAssetHydratorRuntimeImplementation implements StudioWorkAssetHyd
             reference,
             placeholder: placeholder(reference),
             code: "resource",
-            message: "현재 페이지 에셋이 메모리 보호 한도를 넘어 일부 원본을 보류했습니다.",
+            message: "현재 페이지 소재가 메모리 보호 한도를 넘어 일부 원본은 나중에 불러와요.",
           });
           this.emit();
           return;
@@ -362,7 +362,7 @@ class StudioWorkAssetHydratorRuntimeImplementation implements StudioWorkAssetHyd
         reference: state.reference,
         placeholder: placeholder(state.reference),
         code: "resource",
-        message: "다른 페이지의 에셋을 메모리 보호를 위해 잠시 해제했습니다.",
+        message: "메모리를 아끼려고 다른 페이지의 소재를 잠시 내려놨어요.",
       });
     }
     return this.residentBytes + byteLength <= this.maximumResidentBytes;

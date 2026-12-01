@@ -207,7 +207,7 @@ describe("prepareCreatorPublicationSharedDocumentPatch", () => {
       expect(error).toBeInstanceOf(BadRequestException);
       expect((error as BadRequestException).getResponse()).toMatchObject({
         code: "creator_publication_invalid",
-        message: "예약 시간은 현재보다 최소 1분 뒤여야 합니다.",
+        message: "예약 시간은 현재보다 최소 1분 뒤여야 해요.",
       });
     }
   });

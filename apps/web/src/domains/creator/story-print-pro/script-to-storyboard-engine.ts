@@ -579,7 +579,7 @@ function buildPacingWarnings(cuts: readonly StoryboardCut[]): StoryboardPacingWa
       warnings.push({
         code: "monotone-shots",
         cutIndices: [i - 2, i - 1, i],
-        message: `${i - 1}~${i + 1}컷의 샷 구도(${c.shotType})가 연속 반복되어 시선 리듬이 단조로울 수 있습니다.`,
+        message: `${i - 1}~${i + 1}컷의 샷 구도(${c.shotType})가 연속 반복되어 시선 리듬이 단조로울 수 있어요.`,
       });
     }
   }
@@ -590,7 +590,7 @@ function buildPacingWarnings(cuts: readonly StoryboardCut[]): StoryboardPacingWa
       warnings.push({
         code: "low-breathing-space",
         cutIndices: [...tightRun],
-        message: `연속 ${tightRun.length}개 컷의 여백이 좁아 호흡 구간(여백 120px 이상) 삽입이 필요합니다.`,
+        message: `연속 ${tightRun.length}개 컷의 여백이 좁아 호흡 구간(여백 120px 이상) 삽입이 필요해요.`,
       });
     }
     tightRun.length = 0;
@@ -604,7 +604,7 @@ function buildPacingWarnings(cuts: readonly StoryboardCut[]): StoryboardPacingWa
       warnings.push({
         code: "dialogue-wall",
         cutIndices: [i],
-        message: `${i + 1}컷의 대사 분량(${totalChars}자)이 많아 390px 모바일 화면에서 컷 분할을 권장합니다.`,
+        message: `${i + 1}컷의 대사 분량(${totalChars}자)이 많아 390px 모바일 화면에서 컷 분할을 권장해요.`,
       });
     }
     if (cut.gutterAfterPx <= 64) tightRun.push(i);

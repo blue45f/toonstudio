@@ -396,7 +396,7 @@ export function getDesignPlatformFormatPreset(
 ): DesignPlatformFormatPreset {
   const found = DESIGN_PLATFORM_FORMAT_PRESETS.find((preset) => preset.id === formatId);
   if (!found) {
-    throw new Error(`지원하지 않는 디자인 플랫폼 규격 ID입니다: ${formatId}`);
+    throw new Error(`지원하지 않는 디자인 플랫폼 규격 ID예요: ${formatId}`);
   }
   return found;
 }
@@ -572,7 +572,7 @@ export function executeMagicSwitchResize(
 
   if (readabilityBoostCount > 0) {
     warnings.push(
-      `모바일 가독성을 위해 텍스트·말풍선 레이어 ${readabilityBoostCount}개의 최소 폰트 크기를 ${preset.minReadableFontPx}px 이상으로 자동 보정했습니다.`,
+      `모바일 가독성을 위해 텍스트·말풍선 레이어 ${readabilityBoostCount}개의 최소 폰트 크기를 ${preset.minReadableFontPx}px 이상으로 자동 보정했어요.`,
     );
   }
   if (outpaintRequired) {
@@ -580,7 +580,7 @@ export function executeMagicSwitchResize(
   }
   if (preset.colorSpace === "CMYK") {
     warnings.push(
-      "단행본 인쇄 규격(CMYK · 300DPI)입니다. 네온 형광 컬러는 인쇄 시 채도가 낮아지므로 프리플라이트 감사를 확인하세요.",
+      "단행본 인쇄 규격(CMYK · 300DPI)이에요. 네온 형광 컬러는 인쇄 시 채도가 낮아지므로 프리플라이트 감사를 확인하세요.",
     );
   }
 

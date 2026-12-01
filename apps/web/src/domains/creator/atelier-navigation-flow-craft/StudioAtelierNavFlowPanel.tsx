@@ -266,7 +266,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
   );
   const [copyFeedback, setCopyFeedback] = useState<"idle" | "copied" | "fallback">("idle");
   const [liveStatus, setLiveStatus] = useState<string>(
-    pick("CalmChrome v3 평면 동선 시뮬레이터가 준비되었습니다.", "CalmChrome v3 navigation simulator ready."),
+    pick("CalmChrome v3 평면 동선 시뮬레이터가 준비됐어요.", "CalmChrome v3 navigation simulator ready."),
   );
 
   const activePhase = useMemo(() => getWorkflowPhaseProfile(activePhaseId), [activePhaseId]);
@@ -293,7 +293,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
     setActivePhaseId(phaseId);
     setLiveStatus(isEn
       ? `Switched top bar & LNB rail to ${profile.labelEn} (${profile.topBarTools.length} tools).`
-      : `[${profile.labelKo}] 단계로 탑 메뉴 ${profile.topBarTools.length}도구와 LNB 레일 ${profile.lnbRailItems.length}핀을 자동 전환했습니다.`);
+      : `[${profile.labelKo}] 단계로 탑 메뉴 ${profile.topBarTools.length}도구와 LNB 레일 ${profile.lnbRailItems.length}핀을 자동 전환했어요.`);
     onPhaseChange?.(profile);
   };
 
@@ -301,7 +301,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
     setSelectedRouteId(route.id);
     setLiveStatus(isEn
       ? `Selected canonical route ${route.labelEn} (${route.href}) via ${route.brandEngine}.`
-      : `[${route.labelKo}] (${route.href} · ${route.brandEngine}) 1클릭 목적지를 선택했습니다.`);
+      : `[${route.labelKo}] (${route.href} · ${route.brandEngine}) 1클릭 목적지를 선택했어요.`);
     onSelectRoute?.(route);
   };
 
@@ -319,7 +319,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
       if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         await navigator.clipboard.writeText(architectureJson);
         setCopyFeedback("copied");
-        setLiveStatus(pick("CalmChrome v3 아키텍처 JSON을 클립보드에 복사했습니다.", "Copied CalmChrome v3 JSON."));
+        setLiveStatus(pick("CalmChrome v3 아키텍처 JSON을 클립보드에 복사했어요.", "Copied CalmChrome v3 JSON."));
         return;
       }
       setCopyFeedback("fallback");
@@ -353,7 +353,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
             </h2>
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {pick(
-                "294개 분산 라우트와 5대 허브(124탭)를 4대 목적 GNB · 52px 적응형 LNB · 44px 단일 탑 바 · 28px 미니멀 푸터 · Cmd+K 의도 런처로 압축 검증합니다.",
+                "흩어진 라우트 294개와 허브 5곳(탭 124개)을 목적별 GNB 4개, 52px 적응형 LNB, 44px 상단 바 하나, 28px 푸터, Cmd+K 의도 런처로 줄일 수 있는지 검증해요.",
                 "Compresses 294 distributed routes and 124 hub tabs into a 4-pillar GNB, 52px rail, 44px single top bar, 28px footer, and Cmd+K launcher.",
               )}
             </p>
@@ -378,7 +378,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
         </nav>
       </header>
 
-      <p className="text-xs text-fg-2">{pick("도구 배치와 작업 순서를 보여 주는 예제입니다. 아래 수치는 설정한 모형에서 계산했습니다.", "This preview illustrates workflow and tool layout. The figures below come from the configured model.")}</p>
+      <p className="text-xs text-fg-2">{pick("도구 배치와 작업 순서를 보여 주는 예제예요. 아래 수치는 설정한 모형에서 계산했어요.", "This preview illustrates workflow and tool layout. The figures below come from the configured model.")}</p>
       {/* 설계 모형 지표 */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
@@ -505,7 +505,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("Cmd+K 0-클릭 의도 커맨드 런처 (24 정본 목적지)", "Cmd+K Zero-Click Intent Launcher (24 Canonical Routes)")}</h3>
-            <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("한글 초성(ㅂㄹㅅ · ㄱㅅ)이나 자연어 의도(선화 · 3d · 발표 · 캐릭터 · 협업 · 내보내기)로 1클릭 이동합니다.", "Search by Korean Choseong or natural intent to jump in 1 click.")}</p>
+            <p className="text-xs text-fg-2 [word-break:keep-all]">{pick("한글 초성(ㅂㄹㅅ, ㄱㅅ)이나 하려는 일(선화, 3d, 발표, 캐릭터, 협업, 내보내기)을 입력해 한 번에 이동해요.", "Search by Korean Choseong or natural intent to jump in 1 click.")}</p>
           </div>
           <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[11px] text-fg-2 tabular-nums">{searchResult.hits.length} / {searchResult.totalCatalogRoutes}</span>
         </div>
@@ -543,7 +543,7 @@ export function StudioAtelierNavFlowPanel(props: StudioAtelierNavFlowPanelProps)
           <ul data-testid="cmdk-results-list" className="space-y-1.5 lg:col-span-2">
             {searchResult.hits.length === 0 ? (
               <li className="rounded-lg border border-line bg-card p-4 text-xs text-fg-2 [word-break:keep-all]">
-                {pick("일치하는 목적지가 없습니다. '선화', '3d', '캐릭터', '발표' 같은 의도 키워드를 입력해 보세요.", "No matching routes found.")}
+                {pick("일치하는 목적지가 없어요. '선화', '3d', '캐릭터', '발표' 같은 의도 키워드를 입력해 보세요.", "No matching routes found.")}
               </li>
             ) : (
               searchResult.hits.map((hit) => (

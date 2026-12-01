@@ -158,7 +158,7 @@ export function StudioProductionGoodsPanel({
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg">{pick("현업 연재 제작 · 굿즈 자동 출고 스튜디오", "Pro Serialization & Goods Print Studio")}</h2>
           </div>
-          <p className="text-xs text-fg-2">{pick("컷 연동 캐릭터 시트·물리 궤적 VFX·60컷 마감 워룸·WCAG AAA 배리어프리·300DPI 굿즈 칼선을 로컬에서 처리합니다.", "Sync cut character sheets, action VFX, 60-cut war-room scheduling, WCAG AAA scripts, and 300DPI goods die-cuts locally.")}</p>
+          <p className="text-xs text-fg-2">{pick("컷 연동 캐릭터 시트, 물리 궤적 VFX, 60컷 마감 워룸, WCAG AAA 배리어프리, 300DPI 굿즈 칼선을 이 기기에서 처리해요.", "Sync cut character sheets, action VFX, 60-cut war-room scheduling, WCAG AAA scripts, and 300DPI goods die-cuts locally.")}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good tabular-nums">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> {pick("로컬 결정론 엔진 · 5대 제작 파이프라인", "Deterministic Local · 5 Pipelines")}
@@ -233,7 +233,7 @@ export function StudioProductionGoodsPanel({
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                   {activeChar.swatches.map((sw) => (
-                    <button key={sw.role} type="button" onClick={() => handleCopy(sw.lightingAdjustedOklch, `${sw.labelKo} OKLCH 값을 복사했습니다.`, `Copied ${sw.labelEn} OKLCH.`)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-canvas px-2.5 py-2 text-left transition-colors motion-reduce:transition-none hover:bg-raised ${FOCUS_RING}`}>
+                    <button key={sw.role} type="button" onClick={() => handleCopy(sw.lightingAdjustedOklch, `${sw.labelKo} OKLCH 값을 복사했어요.`, `Copied ${sw.labelEn} OKLCH.`)} className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line bg-canvas px-2.5 py-2 text-left transition-colors motion-reduce:transition-none hover:bg-raised ${FOCUS_RING}`}>
                       <span className="h-6 w-6 shrink-0 rounded-md border border-line-strong" style={{ backgroundColor: sw.lightingAdjustedOklch }} aria-hidden="true" />
                       <span className="flex flex-col overflow-hidden text-[11px]"><span className="font-bold text-fg">{pick(sw.labelKo, sw.labelEn)}</span><span className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{sw.lightingAdjustedOklch}</span></span>
                     </button>
@@ -247,8 +247,8 @@ export function StudioProductionGoodsPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><Zap className="h-4 w-4 text-accent" aria-hidden="true" /><h3 className="text-sm font-bold text-fg">{pick("액션·판타지 1획 물리 궤적 이펙트 생성기", "1-Stroke Action Trajectory VFX Generator")}</h3></div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={BTN_SOLID} onClick={() => handleDownload(`action-vfx-${vfxKind}.svg`, vfxResult.svg, "image/svg+xml;charset=utf-8", `action-vfx-${vfxKind}.svg를 저장했습니다.`, `Saved action-vfx-${vfxKind}.svg.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("VFX SVG 저장", "Export VFX SVG")}</button>
-                <button type="button" className={BTN_OUTLINE} onClick={() => handleCopy(vfxResult.svg, "액션 이펙트 SVG 코드를 복사했습니다.", "Copied action VFX SVG.")}><Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("SVG 복사", "Copy SVG")}</button>
+                <button type="button" className={BTN_SOLID} onClick={() => handleDownload(`action-vfx-${vfxKind}.svg`, vfxResult.svg, "image/svg+xml;charset=utf-8", `action-vfx-${vfxKind}.svg를 저장했어요.`, `Saved action-vfx-${vfxKind}.svg.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("VFX SVG 저장", "Export VFX SVG")}</button>
+                <button type="button" className={BTN_OUTLINE} onClick={() => handleCopy(vfxResult.svg, "액션 이펙트 SVG 코드를 복사했어요.", "Copied action VFX SVG.")}><Copy className="h-3.5 w-3.5" aria-hidden="true" /> {pick("SVG 복사", "Copy SVG")}</button>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -327,7 +327,7 @@ export function StudioProductionGoodsPanel({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-fg-2">{pick("상단 '어시스턴트 병목 원클릭 재배분'을 누르면 전문 공정과 가용 시간 기준으로 60컷 잔여 공정을 균등 배분합니다.", "Click Auto-Assign to balance pending cut-stage tasks across assistants by specialty and capacity.")}</p>
+                <p className="text-xs text-fg-2">{pick("상단 '어시스턴트 병목 원클릭 재배분'을 누르면 전문 공정과 가용 시간을 기준으로 60컷의 남은 공정을 고르게 나눠요.", "Click Auto-Assign to balance pending cut-stage tasks across assistants by specialty and capacity.")}</p>
               )}
             </div>
           </div>
@@ -343,8 +343,8 @@ export function StudioProductionGoodsPanel({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {BF_MODES.map(([mode, ko, en]) => (<button key={mode} type="button" aria-pressed={bfPreviewMode === mode} onClick={() => setBfPreviewMode(mode)} className={bfPreviewMode === mode ? BTN_SOLID : BTN_OUTLINE}>{pick(ko, en)}</button>))}
-              <button type="button" className={`ml-auto ${BTN_SOLID}`} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.vtt`, isEn ? barrierFreePkg.webVttEn : barrierFreePkg.webVttKo, "text/vtt;charset=utf-8", "배리어프리 WebVTT 파일을 저장했습니다.", "Downloaded barrier-free WebVTT.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("WebVTT 저장", "Export VTT")}</button>
-              <button type="button" className={BTN_OUTLINE} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.json`, barrierFreePkg.screenReaderJson, "application/json;charset=utf-8", "배리어프리 JSON 파일을 저장했습니다.", "Downloaded barrier-free JSON.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("JSON 저장", "Export JSON")}</button>
+              <button type="button" className={`ml-auto ${BTN_SOLID}`} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.vtt`, isEn ? barrierFreePkg.webVttEn : barrierFreePkg.webVttKo, "text/vtt;charset=utf-8", "배리어프리 WebVTT 파일을 저장했어요.", "Downloaded barrier-free WebVTT.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("WebVTT 저장", "Export VTT")}</button>
+              <button type="button" className={BTN_OUTLINE} onClick={() => handleDownload(`ep${barrierFreePkg.episodeMeta.episodeNumber}-barrier-free.json`, barrierFreePkg.screenReaderJson, "application/json;charset=utf-8", "배리어프리 JSON 파일을 저장했어요.", "Downloaded barrier-free JSON.")}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("JSON 저장", "Export JSON")}</button>
             </div>
             <pre className="max-h-44 overflow-auto rounded-lg border border-line bg-canvas p-3 text-[11px] leading-relaxed text-fg-2"><code>{bfPreviewText}</code></pre>
           </div>
@@ -380,8 +380,8 @@ export function StudioProductionGoodsPanel({
                   ))}
                 </ul>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className={BTN_SOLID} onClick={() => handleDownload(goodsPkg.svgFilename, goodsPkg.svg, "image/svg+xml;charset=utf-8", `${goodsPkg.svgFilename} 칼선 SVG를 저장했습니다.`, `Saved ${goodsPkg.svgFilename}.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("CutContour SVG 출고", "Export CutContour SVG")}</button>
-                  <button type="button" className={BTN_OUTLINE} onClick={() => handleDownload(goodsPkg.jsonFilename, goodsPkg.printSpecJson, "application/json;charset=utf-8", `${goodsPkg.jsonFilename} 인쇄 규격서를 저장했습니다.`, `Saved ${goodsPkg.jsonFilename}.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("CMYK 규격 JSON", "Export Print Spec JSON")}</button>
+                  <button type="button" className={BTN_SOLID} onClick={() => handleDownload(goodsPkg.svgFilename, goodsPkg.svg, "image/svg+xml;charset=utf-8", `${goodsPkg.svgFilename} 칼선 SVG를 저장했어요.`, `Saved ${goodsPkg.svgFilename}.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("CutContour SVG 출고", "Export CutContour SVG")}</button>
+                  <button type="button" className={BTN_OUTLINE} onClick={() => handleDownload(goodsPkg.jsonFilename, goodsPkg.printSpecJson, "application/json;charset=utf-8", `${goodsPkg.jsonFilename} 인쇄 규격서를 저장했어요.`, `Saved ${goodsPkg.jsonFilename}.`)}><Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("CMYK 규격 JSON", "Export Print Spec JSON")}</button>
                 </div>
               </div>
             </div>

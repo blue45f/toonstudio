@@ -121,7 +121,7 @@ export function runAnatomyAndFoldRescue(input: AnatomyFoldRescueInput): AnatomyF
       targetType,
       targetLabelKo: ANATOMY_TARGET_LABELS[targetType],
       applied: false,
-      validationError: "마스크 영역의 너비와 높이는 0보다 큰 유한한 값이어야 합니다.",
+      validationError: "마스크 영역의 너비와 높이는 0보다 큰 유한한 값이어야 해요.",
       costKrw: RESCUE_ENGINE_COST_KRW,
       estimatedTimeMs: 0,
       outputStrokeWidthPx: clampedStroke,
@@ -130,7 +130,7 @@ export function runAnatomyAndFoldRescue(input: AnatomyFoldRescueInput): AnatomyF
       vectorControlPoints: [],
       separatedLayers: [],
       anatomyChecks: ANATOMY_CHECKLISTS[targetType],
-      summaryKo: "마스크 영역이 비어 있어 부분 보정을 중단했습니다.",
+      summaryKo: "마스크 영역이 비어 있어 부분 보정을 중단했어요.",
     };
   }
 
@@ -201,7 +201,7 @@ export function runAnatomyAndFoldRescue(input: AnatomyFoldRescueInput): AnatomyF
     vectorControlPoints,
     separatedLayers,
     anatomyChecks: ANATOMY_CHECKLISTS[targetType],
-    summaryKo: `${ANATOMY_TARGET_LABELS[targetType]} 영역(${Math.round(maskRegion.width)}×${Math.round(maskRegion.height)}px)을 ${clampedStroke}px 작가 선폭 락으로 ${(estimatedTimeMs / 1000).toFixed(2)}초 보정하고 수동 편집 레이어 3장으로 분리했습니다.`,
+    summaryKo: `${ANATOMY_TARGET_LABELS[targetType]} 영역(${Math.round(maskRegion.width)}×${Math.round(maskRegion.height)}px)을 ${clampedStroke}px 작가 선폭 락으로 ${(estimatedTimeMs / 1000).toFixed(2)}초 보정하고 수동 편집 레이어 3장으로 분리했어요.`,
   };
 }
 
@@ -302,7 +302,7 @@ export function generateBridgeCutProposal(input: BridgeCutProposalInput): Bridge
     },
     proposals,
     manualEditable: true,
-    summaryKo: `${prevCut.cutNumber}컷과 ${nextCut.cutNumber}컷 사이의 구도·감정 낙차(${combinedJumpScore}점)를 분석해 중간 연결 컷 ${proposals.length}장을 제안했습니다.`,
+    summaryKo: `${prevCut.cutNumber}컷과 ${nextCut.cutNumber}컷 사이의 구도·감정 낙차(${combinedJumpScore}점)를 분석해 중간 연결 컷 ${proposals.length}장을 제안했어요.`,
   };
 }
 
@@ -376,7 +376,7 @@ export function applyBatchRedressAndRelight(input: BatchRedressRelightInput): Ba
     outfitSpec,
     atmosphereSpec,
     cutResults,
-    summaryKo: `총 ${input.cuts.length}컷 중 ${updatedCount}컷에 "${outfitSpec.labelKo}" 의상과 "${atmosphereSpec.labelKo}" OKLCH 광원을 일괄 적용했습니다(수동 잠금 보호 ${skippedLockedCount}컷).`,
+    summaryKo: `총 ${input.cuts.length}컷 중 ${updatedCount}컷에 "${outfitSpec.labelKo}" 의상과 "${atmosphereSpec.labelKo}" OKLCH 광원을 일괄 적용했어요(수동 잠금 보호 ${skippedLockedCount}컷).`,
   };
 }
 
@@ -448,7 +448,7 @@ export function syncExpressionFromDialogueEdit(input: DialogueExpressionSyncInpu
         tintOklch: preset.blushTintOklch,
       },
     },
-    summaryKo: `${input.characterName}의 수정 대사에서 "${EMOTION_LABELS[bestEmotion]}" 감정을 판독해 얼굴 재작화 없이 눈썹·눈·입·홍조 4개 표정 레이어만 즉시 동기화했습니다.`,
+    summaryKo: `${input.characterName}의 수정 대사에서 "${EMOTION_LABELS[bestEmotion]}" 감정을 판독해 얼굴 재작화 없이 눈썹, 눈, 입, 홍조 4개 표정 레이어만 즉시 동기화했어요.`,
   };
 }
 
@@ -519,7 +519,7 @@ export function fillEmptyScenePropsAndSigns(input: EmptySceneFillInput): EmptySc
     zeroTypoGuaranteed: true,
     zeroMirroredGuaranteed: true,
     separatedLayers,
-    summaryKo: `${SCENE_GENRE_ERA_LABELS[input.genreEra]} 분위기에 맞춰 ${SCENE_ZONE_LABELS[input.sceneZone]}에 소품 ${props.length}종과 오타·좌우반전 없는 한글 간판 ${hangulSigns.length}개를 배치했습니다.`,
+    summaryKo: `${SCENE_GENRE_ERA_LABELS[input.genreEra]} 분위기에 맞춰 ${SCENE_ZONE_LABELS[input.sceneZone]}에 소품 ${props.length}종과 오타·좌우반전 없는 한글 간판 ${hangulSigns.length}개를 배치했어요.`,
   };
 }
 
@@ -547,7 +547,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "missing-accessory",
           categoryLabelKo: FLAW_CATEGORY_LABELS["missing-accessory"],
           severity: "warning",
-          descriptionKo: `${cut.cutNumber}컷 캐릭터에서 필수 소품 "${accessory}"가 누락됐습니다.`,
+          descriptionKo: `${cut.cutNumber}컷 캐릭터에서 필수 소품 "${accessory}"가 누락됐어요.`,
           autoFixActionKo: `캐릭터 시트 기준 "${accessory}" 벡터 스탬프 레이어 자동 복원`,
           fixed: applyFix,
           fixLayerId: `fix-acc-${hash}`,
@@ -565,7 +565,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "mirrored-text",
           categoryLabelKo: FLAW_CATEGORY_LABELS["mirrored-text"],
           severity: "critical",
-          descriptionKo: `${cut.cutNumber}컷 간판/문구 "${sign.text}"가 좌우 반전되어 있습니다.`,
+          descriptionKo: `${cut.cutNumber}컷 간판/문구 "${sign.text}"가 좌우 반전되어 있어요.`,
           autoFixActionKo: `"${sign.text}" 텍스트 레이어 수평 반전 복구 및 투시 재정렬`,
           fixed: applyFix,
           fixLayerId: `fix-mirror-${hash}`,
@@ -582,7 +582,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
         category: "unfilled-white-gap",
         categoryLabelKo: FLAW_CATEGORY_LABELS["unfilled-white-gap"],
         severity: "warning",
-        descriptionKo: `${cut.cutNumber}컷 밑색 경계에서 칠하다 만 흰 틈 ${cut.unfilledWhiteGapCount}곳이 탐지됐습니다.`,
+        descriptionKo: `${cut.cutNumber}컷 밑색 경계에서 칠하다 만 흰 틈 ${cut.unfilledWhiteGapCount}곳이 탐지됐어요.`,
         autoFixActionKo: `인접 폐곡선 색상 1.5px 확장(트래핑)으로 흰 틈 ${cut.unfilledWhiteGapCount}곳 자동 마감`,
         fixed: applyFix,
         fixLayerId: `fix-gap-${hash}`,
@@ -599,7 +599,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "mismatched-balloon-tail",
           categoryLabelKo: FLAW_CATEGORY_LABELS["mismatched-balloon-tail"],
           severity: "critical",
-          descriptionKo: `${cut.cutNumber}컷 말풍선(${tail.balloonId}) 화자는 "${tail.assignedSpeaker}"이지만 꼬리가 "${tail.tailTargetSpeaker}"를 향합니다.`,
+          descriptionKo: `${cut.cutNumber}컷 말풍선(${tail.balloonId}) 화자는 "${tail.assignedSpeaker}"이지만 꼬리가 "${tail.tailTargetSpeaker}"를 향해요.`,
           autoFixActionKo: `말풍선 꼬리 벡터 방향을 "${tail.assignedSpeaker}" 입 위치로 재정렬`,
           fixed: applyFix,
           fixLayerId: `fix-tail-${hash}`,
@@ -617,7 +617,7 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
           category: "abnormal-finger-count",
           categoryLabelKo: FLAW_CATEGORY_LABELS["abnormal-finger-count"],
           severity: "critical",
-          descriptionKo: `${cut.cutNumber}컷 손 #${handIndex + 1}의 손가락 수가 ${fingerCount}개로 감지됐습니다(정상 5개).`,
+          descriptionKo: `${cut.cutNumber}컷 손 #${handIndex + 1}의 손가락 수가 ${fingerCount}개로 감지됐어요(정상 5개).`,
           autoFixActionKo: "손 관절 보정 패치(5지 구조) 생성 후 수동 편집 레이어로 분리",
           fixed: applyFix,
           fixLayerId: `fix-finger-${hash}`,
@@ -645,8 +645,8 @@ export function scanManuscriptFlawsAndAutoFix(input: ManuscriptFlawScanInput): M
     countsByCategory,
     findings,
     summaryKo: applyFix
-      ? `${input.cuts.length}컷 전체 스캔에서 발견된 옥에 티 ${totalFlawsFound}건을 1클릭 일괄 수정해 연재 준비도 ${releaseReadinessScore}점을 달성했습니다.`
-      : `${input.cuts.length}컷 전체 스캔 결과 옥에 티 ${totalFlawsFound}건이 발견됐습니다(현재 연재 준비도 ${releaseReadinessScore}점).`,
+      ? `${input.cuts.length}컷 전체 스캔에서 발견된 옥에 티 ${totalFlawsFound}건을 1클릭 일괄 수정해 연재 준비도 ${releaseReadinessScore}점을 달성했어요.`
+      : `${input.cuts.length}컷 전체 스캔 결과 옥에 티 ${totalFlawsFound}건이 발견됐어요(현재 연재 준비도 ${releaseReadinessScore}점).`,
   };
 }
 

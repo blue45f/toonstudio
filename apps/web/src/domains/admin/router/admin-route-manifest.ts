@@ -163,8 +163,8 @@ const SHELL_KO = {
   collapseSidebar: "사이드바 접기",
   downloadFailed: "다운로드 실패",
   expandSidebar: "사이드바 펼치기",
-  exportMembersSuccess: "회원 CSV를 내려받았습니다.",
-  exportRevenueSuccess: "정산 CSV를 내려받았습니다.",
+  exportMembersSuccess: "회원 CSV를 내려받았어요.",
+  exportRevenueSuccess: "정산 CSV를 내려받았어요.",
   groups: {
     overview: "운영 현황",
     "users-trust": "회원·신뢰",

@@ -347,7 +347,7 @@ export function resolveCutCharacterReferenceDock(
     matchedCharacters,
     primaryCharacter: matchedCharacters[0] ?? null,
     unmatchedIds,
-    syncSummaryKo: matchedCharacters.length > 0 ? `컷 #${cut.cutNumber} 등장인물 ${matchedCharacters.length}명 자동 동기화 (${matchedCharacters.map((e) => e.character.nameKo).join(", ")})` : `컷 #${cut.cutNumber}에 일치하는 등록 캐릭터가 없습니다.`,
+    syncSummaryKo: matchedCharacters.length > 0 ? `컷 #${cut.cutNumber} 등장인물 ${matchedCharacters.length}명 자동 동기화 (${matchedCharacters.map((e) => e.character.nameKo).join(", ")})` : `컷 #${cut.cutNumber}에 일치하는 등록 캐릭터가 없어요.`,
     syncSummaryEn: matchedCharacters.length > 0 ? `Auto-synced ${matchedCharacters.length} character(s) for Cut #${cut.cutNumber} (${matchedCharacters.map((e) => e.character.nameEn).join(", ")})` : `No registered characters matched Cut #${cut.cutNumber}.`,
   };
 }
@@ -654,7 +654,7 @@ export function autoAssignBottleneckCuts(input: DeadlineWarRoomInput): WarRoomAs
 
   return {
     beforeAnalysis, assignments, updatedCuts, assistantLoads, loadBalanceSpreadPct, unassignedOverflowTasks,
-    summaryKo: `${assignments.length}건 병목 공정을 ${assistantLoads.length}명 어시스턴트에 재배분했습니다 (가동률 편차 ${loadBalanceSpreadPct}%p · 미배정 초과 ${unassignedOverflowTasks.length}건).`,
+    summaryKo: `병목 공정 ${assignments.length}건을 어시스턴트 ${assistantLoads.length}명에게 다시 나눴어요(가동률 편차 ${loadBalanceSpreadPct}%p, 미배정 초과 ${unassignedOverflowTasks.length}건).`,
     summaryEn: `Rebalanced ${assignments.length} pending cut-stage tasks across ${assistantLoads.length} assistants (load spread ${loadBalanceSpreadPct}pp · overflow ${unassignedOverflowTasks.length}).`,
   };
 }

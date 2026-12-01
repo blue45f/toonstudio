@@ -363,7 +363,7 @@ describe("5. StudioScaleAnd3dFitConsole UI 렌더링 · 인터랙션 · 품질 �
     fireEvent.click(screen.getByTestId("scale-tier-btn-small-team"));
     expect(screen.getByTestId("active-scale-pill").textContent).toContain("소규모 팀");
     fireEvent.click(screen.getByTestId("baton-touch-btn"));
-    expect(screen.getByRole("status").textContent).toContain("바통을 넘겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("바통을 넘겼어요");
 
     fireEvent.click(screen.getByTestId("scale-tier-btn-enterprise-studio"));
     expect(screen.getByTestId("active-scale-pill").textContent).toContain("대규모 스튜디오");

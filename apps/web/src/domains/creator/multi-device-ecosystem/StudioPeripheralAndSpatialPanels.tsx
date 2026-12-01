@@ -419,7 +419,7 @@ export function StudioSpatialNextGenSection({
         </div>
 
         <p className="text-xs text-fg-2">
-          WebXR 미지원 데스크톱·태블릿에서도 360° 카메라 각도와 공간 리본 궤적을 미리보기로 검증할 수 있습니다.
+          WebXR 미지원 데스크톱·태블릿에서도 360° 카메라 각도와 공간 리본 궤적을 미리보기로 검증할 수 있어요.
         </p>
       </section>
     </div>

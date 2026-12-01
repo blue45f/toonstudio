@@ -527,9 +527,9 @@ describe("Studio team comment API client", () => {
     const cause = new Error("database secret");
     apiGet.mockRejectedValueOnce(cause);
     await expect(listStudioTeamComments("work-1")).rejects.toThrow(
-      "안전 오류: 팀 댓글을 불러오지 못했습니다."
+      "안전 오류: 팀 댓글을 불러오지 못했어요."
     );
-    expect(toApiError).toHaveBeenCalledWith(cause, "팀 댓글을 불러오지 못했습니다.");
+    expect(toApiError).toHaveBeenCalledWith(cause, "팀 댓글을 불러오지 못했어요.");
   });
 
   it("preserves an aborted request error instead of replacing it with a UI transport error", async () => {

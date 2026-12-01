@@ -44,11 +44,11 @@ export const StudioBundleSourceCreditSchema = z.object({
   attributionRequired: z.literal(false),
 }).strict().superRefine((credit, context) => {
   if (![ `/assets/studio/bundle-renders-v1/assets/${credit.assetId}/prop.webp`, `/assets/studio/bundle-scenes-v1/${credit.assetId}.webp` ].includes(credit.renderPath)) {
-    context.addIssue({ code: "custom", message: "번들 렌더 경로와 소재 ID가 일치하지 않습니다." });
+    context.addIssue({ code: "custom", message: "번들 렌더 경로와 소재 ID가 일치하지 않아요." });
   }
   const cc0 = credit.licenseId.toLowerCase() === "cc0-1.0";
   if (cc0 !== (credit.status === "public-domain") || (cc0 && credit.licenseUrl !== STUDIO_BUNDLE_CC0_DEED)) {
-    context.addIssue({ code: "custom", message: "번들 라이선스와 원장 판정·공식 deed가 일치하지 않습니다." });
+    context.addIssue({ code: "custom", message: "번들 라이선스와 원장 판정·공식 deed가 일치하지 않아요." });
   }
 });
 
@@ -61,7 +61,7 @@ export function parseStudioBundleSourceCredit(value: unknown): StudioBundleSourc
 
 export function requireStudioBundleSourceCredit(value: unknown): StudioBundleSourceCredit {
   const credit = parseStudioBundleSourceCredit(value);
-  if (!credit) throw new TypeError("번들 렌더의 출처·권리·콘텐츠 해시 기록이 올바르지 않습니다.");
+  if (!credit) throw new TypeError("번들 렌더의 출처·권리·콘텐츠 해시 기록이 올바르지 않아요.");
   return credit;
 }
 

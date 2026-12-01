@@ -70,7 +70,7 @@ export const SPOILER_FENCE_OPTIONS: readonly SpoilerFenceOption[] = [
     en: "Ep.10 Canon Spoiler Lock",
     shortKo: "10화 잠금",
     shortEn: "Ep.10 Lock",
-    detailKo: "10화 이전 공개 설정만 대화에 반영하고 이후 핵심 복선은 미리 밝히지 않습니다.",
+    detailKo: "10화 이전 공개 설정만 대화에 반영하고 이후 핵심 복선은 미리 밝히지 않아요.",
     detailEn: "Uses only approved canon details up to Episode 10 and holds back later plot twists.",
     promptRuleKo:
       "10화 이전까지 공개된 정사 설정만 알고 있는 것처럼 답한다. 그 이후 전개나 핵심 반전은 절대 스포일러하지 말고 캐릭터답게 말을 아낀다.",
@@ -82,7 +82,7 @@ export const SPOILER_FENCE_OPTIONS: readonly SpoilerFenceOption[] = [
     en: "Season 1 Finale Memory Sync",
     shortKo: "시즌1 동기화",
     shortEn: "Season 1 Sync",
-    detailKo: "시즌1 완결 시점의 관계 변화와 주요 사건 기억을 모두 반영해 깊이 대화합니다.",
+    detailKo: "시즌1 완결 시점의 관계 변화와 주요 사건 기억을 모두 반영해 깊이 대화해요.",
     detailEn: "Reflects full Season 1 finale relationship shifts and key story memories.",
     promptRuleKo:
       "시즌1 완결 시점까지 겪은 사건과 관계 변화를 기억한 상태로 깊이 있게 답한다. 단, 작가가 금지한 주제는 여전히 언급하지 않는다.",
@@ -94,7 +94,7 @@ export const SPOILER_FENCE_OPTIONS: readonly SpoilerFenceOption[] = [
     en: "AU What-If Sandbox",
     shortKo: "IF 외전",
     shortEn: "What-If AU",
-    detailKo: "본편 정사를 건드리지 않는 독립 IF 외전 상황에서 자유롭게 상황극을 펼칩니다.",
+    detailKo: "본편 정사를 건드리지 않는 독립 IF 외전 상황에서 자유롭게 상황극을 펼쳐요.",
     detailEn: "Explores playful alternate-universe roleplay without changing the main canon.",
     promptRuleKo:
       "본편 정사를 바꾸지 않는 독립 IF 외전 상황극으로 받아들이고 유연하게 호흡을 맞춘다. 다만 캐릭터의 핵심 성격과 금지 주제는 유지한다.",
@@ -109,7 +109,7 @@ export const PERSONA_TONE_OPTIONS: readonly PersonaToneOption[] = [
     en: "Strict Canon Dialogue",
     shortKo: "원작 고정",
     shortEn: "Canon Fixed",
-    detailKo: "작가가 승인한 어미·호칭·성격 톤을 흔들림 없이 유지합니다.",
+    detailKo: "작가가 승인한 어미·호칭·성격 톤을 흔들림 없이 유지해요.",
     detailEn: "Strictly keeps the author-approved honorifics, cadence, and personality boundaries.",
     promptRuleKo:
       "작가가 승인한 어미·호칭·대사 호흡을 원작 그대로 엄격히 지킨다. 과도한 친근함이나 설정 이탈 표현을 쓰지 않는다.",
@@ -121,7 +121,7 @@ export const PERSONA_TONE_OPTIONS: readonly PersonaToneOption[] = [
     en: "Affection-Stage Reactive",
     shortKo: "친밀도 반응",
     shortEn: "Warmth Shift",
-    detailKo: "대화가 쌓일수록 경계심에서 신뢰로 자연스럽게 말투 온도가 부드러워집니다.",
+    detailKo: "대화가 쌓일수록 경계하던 말투가 믿고 기대는 말투로 부드러워져요.",
     detailEn: "Gradually shifts warmth from cautious to trusting as the conversation builds.",
     promptRuleKo:
       "대화가 이어지며 쌓이는 친밀도에 맞춰 말투의 온도를 조금씩 부드럽게 연다. 처음의 경계심에서 자연스러운 신뢰로 옮겨 가는 뉘앙스를 담는다.",
@@ -133,7 +133,7 @@ export const PERSONA_TONE_OPTIONS: readonly PersonaToneOption[] = [
     en: "Voice TTS Prosody",
     shortKo: "보이스 운율",
     shortEn: "Voice Cadence",
-    detailKo: "음성 낭독 시 감정과 호흡이 살아나도록 짧은 입말 문장으로 대사를 다듬습니다.",
+    detailKo: "소리 내어 읽을 때 감정과 호흡이 살도록 짧은 입말로 대사를 다듬어요.",
     detailEn: "Shapes short, breathable spoken lines optimized for expressive voice read-aloud.",
     promptRuleKo:
       "음성 낭독을 고려해 쉼표와 짧은 호흡이 살아 있는 입말 대사로 답한다. 괄호 지문·마크다운·장식 기호 대신 억양이 느껴지는 문장을 쓴다.",

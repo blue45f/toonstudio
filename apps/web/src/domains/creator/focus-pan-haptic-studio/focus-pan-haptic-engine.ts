@@ -348,7 +348,7 @@ export function evaluateWorkRhythmSession(input: WorkRhythmInput): WorkRhythmEva
           "배경 앰비언스 음량 -3dB 균형 모드 유지",
           scheduleSteadyBreak !== null
             ? "연속 35분 경과 — 다음 컷 마무리 후 3분 손목 스트레칭 알림 예약"
-            : "현재 로컬 입력 리듬이 안정적입니다 — 55분 도달 시 휴식 알림 안내",
+            : "현재 로컬 입력 리듬이 안정적이에요 — 55분 도달 시 휴식 알림 안내",
         ],
         suggestionsEn: [
           "Keep standard studio chrome opacity (85%)",
@@ -751,7 +751,7 @@ export function exportFocusHapticProfileJson(
   haptic: NibHapticSynthesis,
 ): string {
   if (haptic.profileId !== session.workingConfig.nibProfileId || haptic.vibratePatternMs.length > 8) {
-    throw new RangeError("현재 예제 구성과 햅틱 파형이 일치해야 합니다. / Haptic profile does not match the example configuration.");
+    throw new RangeError("현재 예제 구성과 햅틱 파형이 일치해야 해요. / Haptic profile does not match the example configuration.");
   }
   const payload: FocusHapticProfileExportPayload = {
     schema: "toonstudio.focus-pan-haptic-profile.v1",
@@ -772,7 +772,7 @@ export function exportFocusHapticProfileJson(
     },
   };
   return JSON.stringify(payload, (_key, value: unknown) => {
-    if (typeof value === "number" && !Number.isFinite(value)) throw new RangeError("프로파일에 비유한 수치가 있습니다. / Non-finite profile values.");
+    if (typeof value === "number" && !Number.isFinite(value)) throw new RangeError("프로파일에 비유한 수치가 있어요. / Non-finite profile values.");
     return value;
   }, 2);
 }

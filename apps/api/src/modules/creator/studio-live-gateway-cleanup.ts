@@ -38,7 +38,7 @@ export function disconnectInvalidSession(
   this.clearCrdtBinarySelectionBestEffort(socketId);
   this.emitCleanupNotificationBestEffort(socketId, "studio:access:revoked", {
     workId: expectedParticipant.workId,
-    message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했습니다.",
+    message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했어요.",
   });
   const socket = this.server.sockets.get(socketId) as StudioLiveSocket | undefined;
   this.adapterCleanup.closeRoomTransport({
@@ -59,7 +59,7 @@ export function revokeParticipant(
   this.clearCrdtBinarySelectionBestEffort(socketId);
   this.emitCleanupNotificationBestEffort(socketId, "studio:access:revoked", {
     workId: participant.workId,
-    message: "팀 권한이 변경되어 실시간 작업실 연결을 종료했습니다.",
+    message: "팀 권한이 변경되어 실시간 작업실 연결을 종료했어요.",
   });
   const socket = this.server.sockets.get(socketId) as StudioLiveSocket | undefined;
   this.adapterCleanup.closeRoomTransport({

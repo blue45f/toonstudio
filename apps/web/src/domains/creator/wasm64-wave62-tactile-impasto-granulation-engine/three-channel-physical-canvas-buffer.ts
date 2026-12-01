@@ -186,7 +186,7 @@ export class PhysicalPaintCanvasBuffer {
 
   constructor(width: number, height: number, options: PhysicalCanvasInitOptions = {}) {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
-      throw new RangeError(`PhysicalPaintCanvasBuffer 크기는 양의 정수여야 합니다: ${width}x${height}`);
+      throw new RangeError(`PhysicalPaintCanvasBuffer 크기는 양의 정수여야 해요: ${width}x${height}`);
     }
     this.width = width;
     this.height = height;
@@ -201,7 +201,7 @@ export class PhysicalPaintCanvasBuffer {
     if (options.customPaperTooth) {
       if (options.customPaperTooth.length !== this.pixelCount) {
         throw new RangeError(
-          `customPaperTooth 길이(${options.customPaperTooth.length})가 픽셀 수(${this.pixelCount})와 일치하지 않습니다.`,
+          `customPaperTooth 길이(${options.customPaperTooth.length})가 픽셀 수(${this.pixelCount})와 일치하지 않아요.`,
         );
       }
       this.paperToothF32 = new Float32Array(options.customPaperTooth);

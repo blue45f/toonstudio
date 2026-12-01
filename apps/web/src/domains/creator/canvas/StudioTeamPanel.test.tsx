@@ -211,8 +211,8 @@ describe("StudioTeamPanelView unsaved invitation inbox", () => {
     expect(html).toContain('data-studio-draft-collaboration-state="local"');
     expect(html).toContain("저장 전 협업을 준비할 수 있어요");
     expect(html).toContain("초안 11111111");
-    expect(html).toContain("작업실을 여는 것만으로 서버 리소스를 만들지 않습니다");
-    expect(html).toContain("서버 작업실과 초대는 아직 생성되지 않았습니다");
+    expect(html).toContain("작업실을 열기만 해서는 서버 리소스를 만들지 않아요");
+    expect(html).toContain("서버 작업실과 초대는 아직 만들어지지 않았어요");
     expect(html).toContain("공유 링크 만들기");
     expect(html).not.toContain("작품을 먼저 저장해 주세요");
   });
@@ -263,7 +263,7 @@ describe("StudioTeamPanelView unsaved invitation inbox", () => {
         identity: draftIdentity({ persistence: "memory-only" }),
       }),
     });
-    expect(memoryOnlyHtml).toContain("이 탭을 닫으면 초안 협업 ID가 바뀔 수 있습니다");
+    expect(memoryOnlyHtml).toContain("이 탭을 닫으면 초안 협업 ID가 바뀔 수 있어요");
   });
 
   it("로딩·오류·빈 초대 상태에 각각 이해 가능한 안내와 복구 경로가 있다", () => {
@@ -347,7 +347,7 @@ describe("StudioTeamPanelView permissions", () => {
     expect(html).toContain("초대 거절");
     expect(html).not.toContain('data-team-manage-controls="true"');
     expect(html).toContain("소유자와 내 정보");
-    expect(html).toContain("전체 팀 명단은 소유자와 관리자에게만 표시됩니다");
+    expect(html).toContain("전체 팀 명단은 소유자와 관리자에게만 보여요");
   });
 
   it("manageMembers 권한이 있는 소유자·관리자에게만 초대와 역할 관리 UI를 제공한다", () => {
@@ -355,10 +355,10 @@ describe("StudioTeamPanelView permissions", () => {
 
     expect(html).toContain("팀원 초대");
     expect(html).toContain('id="studio-team-invite-user-id"');
-    expect(html).toContain("정확한 이름, 인증 이메일 또는 사용자 ID로 가입한 팀원을 찾습니다");
+    expect(html).toContain("정확한 이름, 인증 이메일, 사용자 ID로 가입한 팀원을 찾아요");
     expect(html).toContain("홍길동, name@example.com 또는 creator_1234");
     expect(html).toContain('<strong class="font-semibold text-fg-2">편집자</strong>');
-    expect(html).toContain("원고를 읽고 공동 저장합니다");
+    expect(html).toContain("원고를 읽고 함께 저장해요");
     expect(html).toContain('data-team-manage-controls="true"');
     expect(html).toContain('data-team-members-heading="true"');
     expect(html).toContain('tabindex="-1"');
@@ -371,7 +371,7 @@ describe("StudioTeamPanelView permissions", () => {
     expect(html).toContain("열람자 · 참여 중");
     expect(html).toContain("편집자 · 참여 중");
     expect(html).toContain('aria-label="팀 변경 기록 새로고침"');
-    expect(html).toContain("공유 원고 읽기와 공동 저장은 로그인 세션과 작품 권한을 서버에서 확인합니다");
+    expect(html).toContain("공유 원고를 읽거나 함께 저장할 때는 서버에서 로그인 세션과 작품 권한을 확인해요");
     expect(html).toContain("이 기기 테스트 모드는 다른 사용자와 연결하지 않고");
     expect(html).not.toContain("위 같이 보기는 같은 출처 로컬 탭 전용");
     expect(html.match(/group-open:rotate-180/g)?.length).toBeGreaterThanOrEqual(3);
@@ -452,10 +452,10 @@ describe("StudioTeamPanelView permissions", () => {
 
   it("저장된 서버 권한만 표시하며 존재하지 않는 접속 상태를 주장하지 않는다", () => {
     const html = renderView();
-    expect(html).toContain("공유 원고 읽기와 공동 저장은 로그인 세션과 작품 권한을 서버에서 확인합니다");
+    expect(html).toContain("공유 원고를 읽거나 함께 저장할 때는 서버에서 로그인 세션과 작품 권한을 확인해요");
     expect(html).not.toContain("온라인");
     expect(html).not.toContain("접속 중");
-    expect(html).toContain("다른 사용자와 연결하지 않고 동일 브라우저 탭에서만 동작합니다");
+    expect(html).toContain("다른 사용자와 연결하지 않고 같은 브라우저의 탭끼리만 동작해요");
   });
 });
 

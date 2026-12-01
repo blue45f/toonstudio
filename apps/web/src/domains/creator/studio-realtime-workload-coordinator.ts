@@ -83,7 +83,7 @@ export class StudioRealtimeWorkloadCoordinator {
   constructor(options: StudioRealtimeWorkloadCoordinatorOptions) {
     if (options.routes.length === 0) {
       throw new StudioRealtimeProviderContractError(
-        "실시간 작업 경로가 비어 있습니다.",
+        "실시간 작업 경로가 비어 있어요.",
       );
     }
     const seenRouteIds = new Set<string>();
@@ -96,7 +96,7 @@ export class StudioRealtimeWorkloadCoordinator {
         route.providers.length === 0
       ) {
         throw new StudioRealtimeProviderContractError(
-          "실시간 작업 경로가 올바르지 않습니다.",
+          "실시간 작업 경로가 올바르지 않아요.",
         );
       }
       seenRouteIds.add(route.routeId);
@@ -106,7 +106,7 @@ export class StudioRealtimeWorkloadCoordinator {
           this.routeByWorkload.has(workload)
         ) {
           throw new StudioRealtimeProviderContractError(
-            "하나의 실시간 작업에 경로가 중복되었습니다.",
+            "실시간 작업 하나에 같은 경로가 두 번 있어요.",
           );
         }
       }
@@ -223,7 +223,7 @@ export class StudioRealtimeWorkloadCoordinator {
     if (!runtime) {
       return Promise.reject(
         new StudioRealtimeProviderContractError(
-          "실시간 작업에 연결된 공급자가 없습니다.",
+          "실시간 작업에 연결된 공급자가 없어요.",
         ),
       );
     }

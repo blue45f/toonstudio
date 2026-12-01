@@ -46,7 +46,7 @@ export class CreatorRoleWorkspaceService {
     if (saved) return saved;
     const latest = await this.repository.get(userId, projectKey);
     throw new ConflictException({
-      message: "다른 화면에서 직무 작업 설정이 먼저 변경되었습니다.",
+      message: "다른 화면에서 직무 작업 설정이 먼저 변경됐어요.",
       latest,
     });
   }

@@ -57,7 +57,7 @@ export function AdminIntegrations() {
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent"><PlugZap size={14} aria-hidden /> Integration runtime</p>
           <h2 id="admin-integrations-title" className="mt-1 text-xl font-bold text-fg">{ko ? "외부 연동 운영 콘솔" : "External integration operations"}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {ko ? "공급자별 설정·승인·수동 처리 상태를 확인합니다. 비밀 값은 이 화면과 API 응답에 포함되지 않습니다." : "Inspect provider configuration, approval and manual handoff states. Secret values are never included in this response."}
+            {ko ? "공급자별 설정·승인·수동 처리 상태를 확인해요. 비밀 값은 이 화면과 API 응답에 포함되지 않아요." : "Inspect provider configuration, approval and manual handoff states. Secret values are never included in this response."}
           </p>
         </div>
         <button type="button" onClick={() => setRefreshKey((value) => value + 1)} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg-2">

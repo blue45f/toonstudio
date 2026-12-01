@@ -6,10 +6,10 @@ export interface BrowserOutput { readonly kind: "copy" | "download"; readonly te
 export function useBrowserOutput() {
   return useExampleNotification<BrowserOutput>((task) => {
     if (task.kind === "copy") {
-      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("이 환경에서는 클립보드 복사를 지원하지 않습니다.");
+      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("이 환경에서는 클립보드 복사를 지원하지 않아요.");
       return navigator.clipboard.writeText(task.text);
     }
-    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function" || typeof URL.revokeObjectURL !== "function") throw new Error("이 환경에서는 SVG 다운로드를 지원하지 않습니다.");
+    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function" || typeof URL.revokeObjectURL !== "function") throw new Error("이 환경에서는 SVG 다운로드를 지원하지 않아요.");
     const href = URL.createObjectURL(new Blob([task.text], { type: "image/svg+xml;charset=utf-8" }));
     const revoke = URL.revokeObjectURL.bind(URL);
     const anchor = document.createElement("a");

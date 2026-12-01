@@ -23,7 +23,7 @@ export class StudioCharacterGlbValidationError extends Error {
 }
 export interface CharacterCameraOptions { yaw: number; pitch: number; animationTime: number }
 export function characterCameraPosition(view: CharacterView, radius: number, yaw = 0, pitch = 0): THREE.Vector3 {
-  if (!CHARACTER_VIEWS.includes(view) || !Number.isFinite(radius) || radius <= 0 || !Number.isFinite(yaw) || Math.abs(yaw) > 180 || !Number.isFinite(pitch) || Math.abs(pitch) > 60) throw new Error("카메라 설정이 올바르지 않습니다.");
+  if (!CHARACTER_VIEWS.includes(view) || !Number.isFinite(radius) || radius <= 0 || !Number.isFinite(yaw) || Math.abs(yaw) > 180 || !Number.isFinite(pitch) || Math.abs(pitch) > 60) throw new Error("카메라 설정이 올바르지 않아요.");
   const angle = (({ front: 0, left: -90, back: 180, right: 90 }[view]) + yaw) * Math.PI / 180;
   const tilt = pitch * Math.PI / 180;
   return new THREE.Vector3(Math.sin(angle) * Math.cos(tilt), Math.sin(tilt), Math.cos(angle) * Math.cos(tilt)).multiplyScalar(radius * 3);
@@ -45,7 +45,7 @@ export async function renderCharacterGlb(file: File, size: number, views: readon
   if (file.size < 20 || file.size > maxGlbBytes || ![512, 768, 1024].includes(size) || views.length < 1 || views.length > 4 || new Set(views).size !== views.length) {
     throw new Error(`${formatStudio3dByteLimit(maxGlbBytes)} 이하 GLB와 최대 4개 시점을 사용해 주세요.`);
   }
-  if (!Number.isFinite(options.animationTime) || options.animationTime < 0 || options.animationTime > 60) throw new Error("애니메이션 시간은 0~60초여야 합니다.");
+  if (!Number.isFinite(options.animationTime) || options.animationTime < 0 || options.animationTime > 60) throw new Error("애니메이션 시간은 0~60초여야 해요.");
   for (const view of views) characterCameraPosition(view, 1, options.yaw, options.pitch);
   checkConversionAbort(signal);
   const bytes = new Uint8Array(await file.arrayBuffer()); const sha256 = sha256HexPortable(bytes);
@@ -64,7 +64,7 @@ export async function renderCharacterGlb(file: File, size: number, views: readon
   }
   checkConversionAbort(signal);
   const manager = new THREE.LoadingManager();
-  manager.setURLModifier((url) => { if (!url.startsWith("blob:")) throw new Error("외부 3D 리소스는 불러오지 않습니다."); return url; });
+  manager.setURLModifier((url) => { if (!url.startsWith("blob:")) throw new Error("외부 3D 리소스는 불러오지 않아요."); return url; });
   const gltf = await new GLTFLoader(manager).parseAsync(new Uint8Array(validated.verifiedBytes).buffer, "");
   const root = gltf.scene; const allocated = new Set<THREE.Material>();
   const meshes: { mesh: THREE.Mesh; original: THREE.Material | THREE.Material[]; depth: THREE.Material[]; normal: THREE.Material[] }[] = [];
@@ -79,7 +79,7 @@ export async function renderCharacterGlb(file: File, size: number, views: readon
       [...depth, ...normal].forEach((material) => allocated.add(material));
       meshes.push({ mesh: object, original: object.material, depth, normal });
     });
-    if (!meshes.length) throw new Error("렌더링할 메시가 없는 GLB입니다.");
+    if (!meshes.length) throw new Error("렌더링할 메시가 없는 GLB예요.");
     if (gltf.animations[0] && options.animationTime > 0) {
       mixer = new THREE.AnimationMixer(root); mixer.clipAction(gltf.animations[0]).play(); mixer.setTime(options.animationTime);
     }
@@ -87,7 +87,7 @@ export async function renderCharacterGlb(file: File, size: number, views: readon
     root.traverse((object) => { if (object instanceof THREE.SkinnedMesh) object.skeleton.update(); });
     const sphere = new THREE.Box3().setFromObject(root, true).getBoundingSphere(new THREE.Sphere());
     const radius = sphere.radius;
-    if (!Number.isFinite(radius) || radius <= 0 || !sphere.center.toArray().every(Number.isFinite)) throw new Error("유효한 3D 모델 크기를 확인하지 못했습니다.");
+    if (!Number.isFinite(radius) || radius <= 0 || !sphere.center.toArray().every(Number.isFinite)) throw new Error("유효한 3D 모델 크기를 확인하지 못했어요.");
     const pivot = new THREE.Group(); pivot.position.copy(sphere.center).negate(); pivot.add(root);
     const scene = new THREE.Scene(); scene.add(pivot, new THREE.AmbientLight(0xffffff, 1.6));
     const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 4, 3); scene.add(key);

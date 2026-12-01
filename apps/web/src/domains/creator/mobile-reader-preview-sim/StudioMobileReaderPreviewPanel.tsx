@@ -250,7 +250,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
     setScrollOffsetCssPx(0);
     setLastAutoFix(null);
     const spec = getMobileDeviceProfile(nextId);
-    setStatusMessage(pick(`${spec.labelKo} 고정 치수 프로필로 전환했습니다.`, `Switched to ${spec.labelEn}.`));
+    setStatusMessage(pick(`${spec.labelKo} 고정 치수 프로필로 전환했어요.`, `Switched to ${spec.labelEn}.`));
   };
 
   const handleSelectPlatform = (nextId: ReaderPlatformId): void => {
@@ -258,7 +258,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
     setPlatformId(nextId);
     setManuscriptWidthPx(spec.recommendedManuscriptWidthPx);
     setLastAutoFix(null);
-    setStatusMessage(pick(`${spec.shortLabelKo} 크롬과 표준 원고 폭(${spec.recommendedManuscriptWidthPx}px)을 적용했습니다.`, `Loaded ${spec.shortLabelEn} chrome and ${spec.recommendedManuscriptWidthPx}px width.`));
+    setStatusMessage(pick(`${spec.shortLabelKo} 크롬과 표준 원고 폭(${spec.recommendedManuscriptWidthPx}px)을 적용했어요.`, `Loaded ${spec.shortLabelEn} chrome and ${spec.recommendedManuscriptWidthPx}px width.`));
   };
 
   const handleUpdateCut = (
@@ -284,14 +284,14 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
       },
     ]);
     setLastAutoFix(null);
-    setStatusMessage(pick("새 검증 컷을 회차 끝에 추가했습니다.", "Added a new cut to the episode sequence."));
+    setStatusMessage(pick("새 검증 컷을 회차 끝에 추가했어요.", "Added a new cut to the episode sequence."));
   };
 
   const handleRemoveCut = (index: number): void => {
     if (cuts.length <= 2) return;
     setCuts((prev) => prev.filter((_, idx) => idx !== index));
     setLastAutoFix(null);
-    setStatusMessage(pick(`${index + 1}번 컷을 목록에서 제거했습니다.`, `Removed cut ${index + 1}.`));
+    setStatusMessage(pick(`${index + 1}번 컷을 목록에서 제거했어요.`, `Removed cut ${index + 1}.`));
   };
 
   const handleAutoFix = (): void => {
@@ -300,8 +300,8 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
     setLastAutoFix(fixed);
     setStatusMessage(
       fixed.fixes.length > 0
-        ? pick(`${fixed.fixes.length}개 컷을 자동 보정했습니다 (적합도 ${fixed.beforeAudit.summary.overallReadinessScore} → ${fixed.afterAudit.summary.overallReadinessScore}).`, `Auto-fixed ${fixed.fixes.length} cuts (score ${fixed.beforeAudit.summary.overallReadinessScore} -> ${fixed.afterAudit.summary.overallReadinessScore}).`)
-        : pick("현재 모든 컷이 이 계산 예제의 가독성·여백 가정을 충족합니다.", "All cuts meet this example’s readability, glare, and clearance assumptions."),
+        ? pick(`${fixed.fixes.length}개 컷을 자동 보정했어요 (적합도 ${fixed.beforeAudit.summary.overallReadinessScore} → ${fixed.afterAudit.summary.overallReadinessScore}).`, `Auto-fixed ${fixed.fixes.length} cuts (score ${fixed.beforeAudit.summary.overallReadinessScore} -> ${fixed.afterAudit.summary.overallReadinessScore}).`)
+        : pick("현재 모든 컷이 이 계산 예제의 가독성·여백 가정을 충족해요.", "All cuts meet this example’s readability, glare, and clearance assumptions."),
     );
   };
 
@@ -315,7 +315,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
     setCuts(initialCuts && initialCuts.length > 0 ? initialCuts.map((c) => ({ ...c })) : createDefaultReaderCuts());
     setScrollOffsetCssPx(0);
     setLastAutoFix(null);
-    setStatusMessage(pick("시뮬레이터 기기·플랫폼·샘플 컷을 기본값으로 복원했습니다.", "Restored simulator defaults."));
+    setStatusMessage(pick("시뮬레이터 기기, 플랫폼, 샘플 컷을 기본값으로 복원했어요.", "Restored simulator defaults."));
   };
 
   const handleCopyJson = (): void => {
@@ -351,7 +351,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
             {pick("모바일 독자 뷰어 9:16 라이브 시뮬레이터", "Mobile Reader 9:16 Live Preview Simulator")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("합성 컷 메타데이터와 고정 치수로 축소 가독성·뷰어 영역을 추정합니다. 실제 기기·플랫폼·원고 픽셀 검증, 원고 반영 및 저장은 수행하지 않습니다.", "Estimate readability and viewer areas from synthetic cut metadata and fixed dimensions. No physical-device, live-platform, or artwork-pixel checks, manuscript changes, or persistence.")}
+            {pick("합성 컷 메타데이터와 고정 치수로 축소 가독성·뷰어 영역을 추정해요. 실제 기기·플랫폼·원고 픽셀 검증, 원고 반영 및 저장은 수행하지 않아요.", "Estimate readability and viewer areas from synthetic cut metadata and fixed dimensions. No physical-device, live-platform, or artwork-pixel checks, manuscript changes, or persistence.")}
           </p>
         </div>
 
@@ -377,10 +377,10 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
 
       <div role="status" aria-live="polite" className="space-y-2 text-xs [word-break:keep-all]">
         {notification.pending ? <p>{pick("예제 감사 전달 중", "Sending example audit")}</p> : null}
-        {notification.error ? <div>{pick("감사 전달 실패. 원고 저장은 수행하지 않습니다.", "Audit delivery failed. No manuscript is saved.")} <button type="button" data-testid="reader-sim-notify-retry" disabled={notification.pending} onClick={notification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></div> : null}
+        {notification.error ? <div>{pick("감사 전달 실패. 원고 저장은 수행하지 않아요.", "Audit delivery failed. No manuscript is saved.")} <button type="button" data-testid="reader-sim-notify-retry" disabled={notification.pending} onClick={notification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></div> : null}
         {delivery.state === "pending" ? <p>{pick("클립보드 복사·예제 전달 중", "Copying and delivering example")}</p> : null}
-        {delivery.state === "error" ? <div>{pick("복사 또는 예제 전달 실패. 완료된 복사는 반복하지 않습니다.", "Copy or example delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="reader-sim-export-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("내보내기 재시도", "Retry export")}</button></div> : null}
-        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했습니다. 원고·서버에는 저장하지 않았습니다.", "Copied to clipboard. No manuscript or server save was performed.")}</p> : null}
+        {delivery.state === "error" ? <div>{pick("복사 또는 예제 전달 실패. 완료된 복사는 반복하지 않아요.", "Copy or example delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="reader-sim-export-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("내보내기 재시도", "Retry export")}</button></div> : null}
+        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했어요. 원고·서버에는 저장하지 않았어요.", "Copied to clipboard. No manuscript or server save was performed.")}</p> : null}
       </div>
       {statusMessage ? (
         <div data-testid="reader-sim-status-banner" role="status" aria-live="polite" className="rounded-lg border border-accent bg-accent-soft px-3.5 py-2 text-xs font-medium text-accent [word-break:keep-all]">

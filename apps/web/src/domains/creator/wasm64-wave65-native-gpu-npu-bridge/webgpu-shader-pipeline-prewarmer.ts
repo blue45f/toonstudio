@@ -476,7 +476,7 @@ export class WebGpuShaderPsoPrewarmer {
       } else if (this.device.createRenderPipeline) {
         pipeline = this.device.createRenderPipeline(renderDesc);
       } else {
-        throw new Error("WebGPU 장치가 렌더 파이프라인 생성을 지원하지 않습니다.");
+        throw new Error("WebGPU 장치가 렌더 파이프라인 생성을 지원하지 않아요.");
       }
     } else {
       const computeDesc = {
@@ -492,7 +492,7 @@ export class WebGpuShaderPsoPrewarmer {
       } else if (this.device.createComputePipeline) {
         pipeline = this.device.createComputePipeline(computeDesc);
       } else {
-        throw new Error("WebGPU 장치가 컴퓨트 파이프라인 생성을 지원하지 않습니다.");
+        throw new Error("WebGPU 장치가 컴퓨트 파이프라인 생성을 지원하지 않아요.");
       }
     }
 
@@ -606,7 +606,7 @@ export class StudioGpuNpuBridgeRuntime {
   async selectBrushPipeline(shaderId: string): Promise<PsoAcquireResult> {
     const descriptor = this.shaderCatalog.get(shaderId);
     if (!descriptor) {
-      throw new Error(`등록되지 않은 스튜디오 브러시 셰이더 ID입니다: ${shaderId}`);
+      throw new Error(`등록되지 않은 스튜디오 브러시 셰이더 ID예요: ${shaderId}`);
     }
     return this.prewarmer.acquirePipeline(descriptor);
   }

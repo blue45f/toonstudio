@@ -102,7 +102,7 @@ describe("스튜디오 제작 원가 · 회차별 손익분기(BEP) 시뮬레이
     expect(deficit.bepEpisode).toBeNull();
     expect(deficit.exactBepEpisode).toBeNull();
     expect(deficit.totalNetProfitKrw).toBeLessThan(0);
-    expect(deficit.diagnosisKo).toContain("도달하지 못합니다");
+    expect(deficit.diagnosisKo).toContain("도달하지 못해요");
   });
 
   it("초기 선투자비가 0원이고 회차 수익이 원가 이상이면 1화에 즉시 BEP에 도달한다", () => {
@@ -552,10 +552,10 @@ describe("StudioGlobalBizOsPanel UI · 인터랙션 · 지연 로딩 · OKLCH �
     render(<StudioGlobalBizOsPanel initialTab="fandom" />);
     const authorInput = screen.getByLabelText("원작자 분배율 (%)");
     fireEvent.change(authorInput, { target: { value: "40" } });
-    expect(screen.getByTestId("fandom-split-invariant-badge").textContent).toContain("100%여야 합니다");
+    expect(screen.getByTestId("fandom-split-invariant-badge").textContent).toContain("100%여야 해요");
 
     fireEvent.click(screen.getByTestId("fandom-register-entry-btn"));
-    expect(screen.getByTestId("fandom-status-banner").textContent).toContain("100%여야 합니다");
+    expect(screen.getByTestId("fandom-status-banner").textContent).toContain("100%여야 해요");
 
     fireEvent.click(screen.getByTestId("fandom-rebalance-btn"));
     expect(screen.getByTestId("fandom-split-invariant-badge").textContent).toContain("100% 불변식 통과");

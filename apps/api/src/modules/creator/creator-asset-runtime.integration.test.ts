@@ -248,7 +248,7 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
         license: "cc0-1.0",
         rightsConfirmed: true,
       })
-    ).rejects.toThrow("같은 에셋을 이미 공유했습니다.");
+    ).rejects.toThrow("같은 소재를 이미 공유했어요.");
 
     const catalog = await creatorRuntime.listSharedAssetCatalog({
       viewerId: reporterAId,
@@ -281,12 +281,12 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
       creatorRuntime.reportSharedAsset(reporterAId, asset.id, {
         reason: "spam",
       })
-    ).rejects.toThrow("이미 이 에셋을 신고했습니다.");
+    ).rejects.toThrow("이미 이 소재를 신고했어요.");
     await expect(
       creatorRuntime.reportSharedAsset(ownerId, asset.id, {
         reason: "other",
       })
-    ).rejects.toThrow("자신이 공유한 에셋은 신고할 수 없습니다.");
+    ).rejects.toThrow("자신이 공유한 소재는 신고할 수 없어요.");
 
     await expect(
       requireObserverPool().query<{ reportCount: number }>(
@@ -302,7 +302,7 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
       creatorRuntime.reportSharedAsset(reviewerId, asset.id, {
         reason: "unsafe",
       })
-    ).rejects.toThrow("신고할 수 있는 공개 에셋을 찾지 못했습니다.");
+    ).rejects.toThrow("신고할 수 있는 공개 소재를 찾지 못했어요.");
     const withdrawnCatalog = await creatorRuntime.listSharedAssetCatalog({
       viewerId: reporterAId,
       limit: 10,
@@ -405,7 +405,7 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
 
     expect(reportResult.reason).toBeInstanceOf(Error);
     expect((reportResult.reason as Error).message).toContain(
-      "신고할 수 있는 공개 에셋을 찾지 못했습니다."
+      "신고할 수 있는 공개 소재를 찾지 못했어요."
     );
     expect(assetState.rows).toEqual([]);
     expect(reportState.rows).toEqual([{ count: 0 }]);
@@ -477,7 +477,7 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
     }
 
     expect((reportResult.reason as Error).message).toContain(
-      "신고할 수 있는 공개 에셋을 찾지 못했습니다."
+      "신고할 수 있는 공개 소재를 찾지 못했어요."
     );
     expect(state.rows).toEqual([
       {
@@ -548,7 +548,7 @@ describeWithDirectPostgres("Creator Asset PostgreSQL runtime", () => {
     }
 
     expect((reportResult.reason as Error).message).toContain(
-      "신고할 수 있는 공개 에셋을 찾지 못했습니다."
+      "신고할 수 있는 공개 소재를 찾지 못했어요."
     );
     expect(assetState.rows).toEqual([]);
     expect(reportState.rows).toEqual([{ count: 0 }]);

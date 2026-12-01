@@ -173,7 +173,7 @@ export const SUBSYSTEM_EXPANSION_SPECS: readonly SubsystemExpansionSpec[] = [
     currentStateEn: "Planning scope: 817 TS files (229,870 LOC) covering OpenSKP/GLB parsing, CSG, NPR shading & outliner UI",
     targetStateKo: "목표: 메시/BVH·SKP/GLB 파서는 Rust WASM32/64, NPR·그림자는 WebGPU f16, 깊이 보조는 WebNN으로 이전",
     targetStateEn: "Target: Move mesh/BVH & SKP/GLB parsers to Rust WASM32/64, NPR/shadows to WebGPU f16, depth assist to WebNN",
-    tsBoundaryReasonKo: "씬 아웃라이너·재질 폼·기즈모·에셋 브라우저 24%는 React/TS 유지",
+    tsBoundaryReasonKo: "씬 아웃라이너·재질 폼·기즈모·소재 브라우저 24%는 React/TS 유지",
     tsBoundaryReasonEn: "Retain 24% in React/TS for scene outliner, material forms, gizmos & asset browser",
     riskCodes: ["ios-safari-memory64", "wasm-bundle-eager-bloat", "webgpu-subgroups-f16-compat", "webnn-flag-availability"],
   },
@@ -231,7 +231,7 @@ export const SUBSYSTEM_EXPANSION_SPECS: readonly SubsystemExpansionSpec[] = [
     triggerIntentEn: "Lazy-loaded on external Blender/Godot bridge connect or remesh/bake action",
     currentStateKo: "계획 범위: TS 221파일(54,213 LOC)로 로컬 DCC 브리지 프로토콜, 메시 변환, 동기화 상태 UI 처리",
     currentStateEn: "Planning scope: 221 TS files (54,213 LOC) handling DCC bridge protocol, mesh conversion & sync UI",
-    targetStateKo: "목표: GLTF/바이너리 Diff·해시·리메시는 Rust WASM32/64, 베이크는 WebGPU, 에셋 태깅은 WebNN으로 이전",
+    targetStateKo: "목표: GLTF/바이너리 Diff, 해시, 리메시는 Rust WASM32/64, 베이크는 WebGPU, 소재 태깅은 WebNN으로 이전",
     targetStateEn: "Target: Move GLTF/binary diff & remesh to Rust WASM32/64, bake to WebGPU, asset tagging to WebNN",
     tsBoundaryReasonKo: "브리지 연결 인증·WebSocket 재시도·권한 확인 모달 34%는 TS 유지",
     tsBoundaryReasonEn: "Retain 34% in TS for bridge auth, WebSocket retries & permission confirmation dialogs",
@@ -304,28 +304,28 @@ export const EXPANSION_WAVE_PHASES: readonly ExpansionPhaseSpec[] = [
   {
     phase: 1, badgeKo: "Phase 1 · 드로잉 핫패스", badgeEn: "Phase 1 · Drawing Hotpath",
     titleKo: "Phase 1 — 브러시 · 필터 · 희소 타일 캔버스 코어", titleEn: "Phase 1 — Brush, Filter & Sparse Tile Canvas Core",
-    objectiveKo: "매 프레임 지연이 체감되는 드로잉·필터·타일 아레나 3대 영역을 우선 전환해 초기 번들 380KB 이하를 유지한다.",
+    objectiveKo: "매 프레임 지연이 체감되는 드로잉, 필터, 타일 아레나 3개 영역을 먼저 전환해 초기 번들을 380KB 이하로 유지해요.",
     objectiveEn: "Migrate latency-critical brush, filter & sparse tile arena first while keeping eager boot under 380 KB.",
     addedSubsystems: ["brush", "filter", "canvas"],
   },
   {
     phase: 2, badgeKo: "Phase 2 · 렌더 · 코덱", badgeEn: "Phase 2 · Render & Codecs",
     titleKo: "Phase 2 — Konva 탈피 렌더 파이프라인 · 바이너리 내보내기 코덱", titleEn: "Phase 2 — Konva-Decoupled Render Pipeline & Binary Export Codecs",
-    objectiveKo: "1만 인스턴스 Flat-BVH·Vello 합성기와 PSD/PDF/Zstd 바이너리 인코더를 Lazy 청크로 편입한다.",
+    objectiveKo: "1만 인스턴스 Flat-BVH·Vello 합성기와 PSD/PDF/Zstd 바이너리 인코더를 Lazy 청크로 넣어요.",
     objectiveEn: "Add 10k-instance Flat-BVH/Vello compositor and PSD/PDF/Zstd binary encoders as lazy-loaded chunks.",
     addedSubsystems: ["render", "export"],
   },
   {
     phase: 3, badgeKo: "Phase 3 · 3D · VRM · 식자", badgeEn: "Phase 3 · 3D, VRM & Lettering",
     titleKo: "Phase 3 — 3D 배경 · VRM 리깅/물리 · 말풍선/SFX 셰이핑", titleEn: "Phase 3 — 3D Background, VRM Rig/Physics & Lettering Shaper",
-    objectiveKo: "대규모 3D/VRM 연산을 의도 시점 지연 로드 청크로 분리하고, 식자는 한글 IME DOM 46% 경계를 보존한다.",
+    objectiveKo: "대규모 3D/VRM 연산은 필요할 때 불러오는 청크로 나누고, 식자는 한글 IME DOM 46% 경계를 지켜요.",
     objectiveEn: "Isolate heavy 3D/VRM compute into lazy chunks while preserving the 46% Korean IME DOM boundary in lettering.",
     addedSubsystems: ["bg3d", "vrm", "lettering"],
   },
   {
     phase: 4, badgeKo: "Phase 4 · DCC · 전면 완성", badgeEn: "Phase 4 · Full DCC & NPU",
     titleKo: "Phase 4 — 하이브리드 DCC 브리지 · 전 9대 서브시스템 통합", titleEn: "Phase 4 — Hybrid DCC Bridge & All 9 Subsystems",
-    objectiveKo: "외부 DCC 바이너리 Diff·베이크·온디바이스 NPU 보조 추론까지 완료하되 TS UI·IME 경계(~22%)는 정직하게 남긴다.",
+    objectiveKo: "외부 DCC 바이너리 Diff, 베이크, 온디바이스 NPU 보조 추론까지 마치되, TS UI와 IME 경계(~22%)는 그대로 남겨요.",
     objectiveEn: "Complete external DCC binary diff/bake and on-device NPU assist while keeping ~22% TS UI/IME shell intact.",
     addedSubsystems: ["hybrid-dcc"],
   },
@@ -338,7 +338,7 @@ export const EXPANSION_PLATFORM_PROFILES: readonly ExpansionPlatformProfile[] = 
     shortLabelKo: "Chrome 데스크톱", shortLabelEn: "Chrome Desktop",
     supportsWasmSimd128: true, supportsWasmMemory64: true, supportsWebGpuSubgroupsF16: true, supportsWebNnNpu: true,
     maxSafeResidentRamMb: 8192, eagerBootBudgetCapKb: 400, maxSingleChunkCapKb: 450,
-    notesKo: "WASM64 · WebGPU Subgroups/f16 · 실험적 WebNN NPU까지 전체 4종 네이티브 경로를 모두 가동한다.",
+    notesKo: "WASM64, WebGPU Subgroups/f16, 실험적 WebNN NPU까지 네이티브 경로 4종을 모두 써요.",
     notesEn: "Activates all 4 native paths: WASM32-SIMD, WASM64, WebGPU Subgroups/f16, and experimental WebNN NPU.",
   },
   {
@@ -346,7 +346,7 @@ export const EXPANSION_PLATFORM_PROFILES: readonly ExpansionPlatformProfile[] = 
     shortLabelKo: "Apple Safari", shortLabelEn: "Apple Safari",
     supportsWasmSimd128: true, supportsWasmMemory64: false, supportsWebGpuSubgroupsF16: true, supportsWebNnNpu: false,
     maxSafeResidentRamMb: 1536, eagerBootBudgetCapKb: 380, maxSingleChunkCapKb: 420,
-    notesKo: "iOS/iPadOS WebKit Memory64 미지원 및 Jetsam 제약으로 WASM64는 32비트+OPFS 스필, WebNN은 Metal WebGPU f16으로 우회한다.",
+    notesKo: "iOS/iPadOS WebKit은 Memory64를 지원하지 않고 Jetsam 제약이 있어, WASM64는 32비트+OPFS 스필로, WebNN은 Metal WebGPU f16으로 우회해요.",
     notesEn: "Reroutes WASM64 to 32-bit + OPFS spill due to WebKit Memory64/Jetsam limits and WebNN to Metal WebGPU f16.",
   },
   {
@@ -354,7 +354,7 @@ export const EXPANSION_PLATFORM_PROFILES: readonly ExpansionPlatformProfile[] = 
     shortLabelKo: "Galaxy Android", shortLabelEn: "Galaxy Android",
     supportsWasmSimd128: true, supportsWasmMemory64: true, supportsWebGpuSubgroupsF16: true, supportsWebNnNpu: true,
     maxSafeResidentRamMb: 2048, eagerBootBudgetCapKb: 380, maxSingleChunkCapKb: 450,
-    notesKo: "ARM64 Chrome에서 WASM64·Vulkan WebGPU·NNAPI WebNN을 지원하되, LMKD 2GB 메모리 상한과 발열 가드를 병행한다.",
+    notesKo: "ARM64 Chrome에서 WASM64, Vulkan WebGPU, NNAPI WebNN을 지원하고, LMKD 2GB 메모리 상한과 발열 가드를 함께 적용해요.",
     notesEn: "Supports WASM64, Vulkan WebGPU & flag-gated NNAPI WebNN on ARM64 Chrome with a 2 GB LMKD memory guard.",
   },
   {
@@ -362,7 +362,7 @@ export const EXPANSION_PLATFORM_PROFILES: readonly ExpansionPlatformProfile[] = 
     shortLabelKo: "전 플랫폼 안전 기준", shortLabelEn: "All-Platform Safe",
     supportsWasmSimd128: true, supportsWasmMemory64: false, supportsWebGpuSubgroupsF16: false, supportsWebNnNpu: false,
     maxSafeResidentRamMb: 1024, eagerBootBudgetCapKb: 360, maxSingleChunkCapKb: 400,
-    notesKo: "실험적 플래그·Memory64·WebGPU Subgroups 없이 전 브라우저에서 바이트 동등하게 동작하는 WASM32-SIMD 최소 공통 기준이다.",
+    notesKo: "실험적 플래그, Memory64, WebGPU Subgroups 없이 모든 브라우저에서 바이트 단위로 같게 동작하는 WASM32-SIMD 최소 공통 기준이에요.",
     notesEn: "Zero-flag cross-browser baseline running byte-exact WASM32-SIMD without Memory64, WebGPU Subgroups, or WebNN.",
   },
 ];
@@ -372,7 +372,7 @@ export const EXPANSION_RISK_CATALOG: readonly ExpansionRiskCatalogEntry[] = [
   {
     code: "ios-safari-memory64", defaultSeverity: "high",
     titleKo: "iOS Safari / WebKit Memory64 미지원 및 Jetsam 상한", titleEn: "iOS Safari / WebKit Memory Risk Scenario",
-    detailKo: "iOS·iPadOS WebKit은 WASM64(memory64)를 지원하지 않으며 탭 메모리 1~1.5GB 초과 시 Jetsam 강제 종료가 발생한다.",
+    detailKo: "iOS·iPadOS WebKit은 WASM64(memory64)를 지원하지 않고, 탭 메모리가 1~1.5GB를 넘으면 Jetsam이 강제로 종료해요.",
     detailEn: "This scenario assumes a wasm32 browser and limited memory headroom. OS memory pressure may close the tab.",
     mitigationKo: "wasm32-simd128 듀얼 타깃 동시 배포 + 256px 희소 타일 OPFS LRU 스필(워터마크 70%/52%) 강제 적용.",
     mitigationEn: "Ship dual wasm32-simd128 artifacts and enforce 256px sparse tile OPFS LRU spill (70%/52% watermarks).",
@@ -380,41 +380,41 @@ export const EXPANSION_RISK_CATALOG: readonly ExpansionRiskCatalogEntry[] = [
   {
     code: "korean-ime-dom-boundary", defaultSeverity: "high",
     titleKo: "한글 IME 자소 조합 및 DOM 접근성 경계", titleEn: "Korean IME Composition & DOM Accessibility Boundary",
-    detailKo: "한글 자소 조합(compositionstart/update/end), 스크린리더 포커스, 시스템 클립보드는 WASM 캔버스 내부에서 대체할 수 없다.",
+    detailKo: "한글 자소 조합(compositionstart/update/end), 스크린리더 포커스, 시스템 클립보드는 WASM 캔버스 안에서 대신할 수 없어요.",
     detailEn: "Korean Hangul IME composition events, screen-reader focus & OS clipboard cannot be replaced inside a WASM canvas.",
-    mitigationKo: "식자(lettering 46%)·캔버스(canvas 32%)의 입력·접근성·기즈모 껍데기는 React/TS DOM 경계에 영구 유지한다.",
+    mitigationKo: "식자(lettering 46%)와 캔버스(canvas 32%)의 입력, 접근성, 기즈모 껍데기는 React/TS DOM 경계에 계속 둬요.",
     mitigationEn: "Permanently retain React/TS DOM boundaries for lettering (46%) and canvas input/a11y/gizmo shell (32%).",
   },
   {
     code: "webnn-flag-availability", defaultSeverity: "medium",
     titleKo: "WebNN NPU 브라우저 플래그·OS 런타임 가용성 편차", titleEn: "WebNN NPU Flag & OS Runtime Availability Variance",
-    detailKo: "WebNN은 브라우저별 실험 플래그·OS 드라이버(DirectML·CoreML·NNAPI) 지원 편차가 커 기본 의존성으로 삼을 수 없다.",
+    detailKo: "WebNN은 브라우저별 실험 플래그와 OS 드라이버(DirectML·CoreML·NNAPI) 지원 차이가 커서 기본 의존성으로 삼을 수 없어요.",
     detailEn: "WebNN availability varies across browser flags and OS runtimes (DirectML/CoreML/NNAPI) and cannot be mandatory.",
-    mitigationKo: "WebNN을 선택 가속 티어로 격리하고 미지원 시 WebGPU f16 → Rust WASM32-SIMD 2단 자동 폴백을 강제한다.",
+    mitigationKo: "WebNN은 선택 가속 티어로 따로 두고, 지원하지 않으면 WebGPU f16, Rust WASM32-SIMD 순서로 자동 전환해요.",
     mitigationEn: "Isolate WebNN as an optional accelerator with automatic WebGPU f16 -> Rust WASM32-SIMD fallback.",
   },
   {
     code: "wasm-bundle-eager-bloat", defaultSeverity: "medium",
     titleKo: "초기 진입 WASM 번들 비대화 및 Eager Graph 오염 위험", titleEn: "Initial WASM Bundle Bloat & Eager Graph Pollution Risk",
-    detailKo: "9대 서브시스템을 단일 모놀리식 .wasm으로 묶으면 초기 진입이 수 MB로 폭증해 Studio 진입 경계를 위반한다.",
+    detailKo: "서브시스템 9개를 하나의 .wasm으로 묶으면 초기 진입이 수 MB로 불어나 Studio 진입 경계를 넘어요.",
     detailEn: "Bundling all 9 subsystems into one monolithic .wasm bloats initial load to multi-MB and violates eager-graph gates.",
-    mitigationKo: "초기 부트는 brush·canvas 경량 코어(<=380KB gzip)만 허용하고 bg3d·vrm·export·hybrid-dcc는 사용자 의도 시 지연 로드한다.",
+    mitigationKo: "초기 부트에는 brush·canvas 경량 코어(<=380KB gzip)만 싣고, bg3d, vrm, export, hybrid-dcc는 사용자가 쓸 때 불러와요.",
     mitigationEn: "Allow only brush/canvas core (<=380 KB gzip) at boot; lazy-load bg3d, vrm, export & hybrid-dcc on user intent.",
   },
   {
     code: "webgpu-subgroups-f16-compat", defaultSeverity: "medium",
     titleKo: "WebGPU Subgroups · shader-f16 어댑터 기능 편차", titleEn: "WebGPU Subgroups & shader-f16 Adapter Feature Variance",
-    detailKo: "보급형 GPU·구형 드라이버는 subgroups 또는 shader-f16 기능 비트를 노출하지 않아 셰이더 컴파일 실패가 발생할 수 있다.",
+    detailKo: "보급형 GPU나 구형 드라이버는 subgroups나 shader-f16 기능 비트를 노출하지 않아 셰이더 컴파일이 실패할 수 있어요.",
     detailEn: "Entry-level GPUs and older drivers may omit subgroups or shader-f16 features, causing WGSL pipeline compile failures.",
-    mitigationKo: "adapter.features 런타임 조회 후 f32 표준 WGSL 또는 바이트 동등 Rust WASM32-SIMD 커널로 무중단 강등한다.",
+    mitigationKo: "실행 중에 adapter.features를 조회한 뒤 f32 표준 WGSL이나 바이트 동등 Rust WASM32-SIMD 커널로 끊김 없이 낮춰요.",
     mitigationEn: "Probe adapter.features at runtime and seamlessly downgrade to standard f32 WGSL or byte-exact Rust WASM32-SIMD.",
   },
   {
     code: "dual-abi-maintenance", defaultSeverity: "medium",
     titleKo: "WASM32/64 듀얼 타깃 ABI 드리프트 및 회귀 검증 비용", titleEn: "WASM32/64 Dual-Target ABI Drift & Regression Cost",
-    detailKo: "32비트·64비트 포인터 폭이 다른 두 아티팩트를 수동 관리하면 FFI 오프셋 불일치와 픽셀 오차가 생긴다.",
+    detailKo: "포인터 폭이 다른 32비트·64비트 아티팩트 두 개를 손으로 관리하면 FFI 오프셋 불일치와 픽셀 오차가 생겨요.",
     detailEn: "Manually maintaining separate 32-bit and 64-bit artifacts risks FFI pointer-width mismatches and pixel drift.",
-    mitigationKo: "단일 Rust 워크스페이스에서 u64 논리 오프셋 계약과 바이트 동등 골든 테스트(WASM32 vs WASM64 vs JS)를 CI에 고정한다.",
+    mitigationKo: "하나의 Rust 워크스페이스에서 u64 논리 오프셋 계약과 바이트 동등 골든 테스트(WASM32 vs WASM64 vs JS)를 CI에 고정해요.",
     mitigationEn: "Share one Rust workspace with u64 logical offset contracts and CI byte-exact golden tests across targets.",
   },
 ];
@@ -518,8 +518,8 @@ function buildAddressSpaceRequirement(subsystems: readonly SubsystemSimulationRe
         ? `64비트 선형 아레나(${n64}개 영역) 활성화 + 모바일 LMKD ${ramLabel}MB 상한 및 OPFS 스필 병행.`
         : `64비트 선형 아레나(${n64}개 영역) 활성화 — 4GB+ 대형 원고·3D 씬 u64 직접 주소 지정, 32비트 폴백 동시 유지.`
       : memory64FallbackActive
-        ? `대상 플랫폼(${platform.shortLabelKo})의 Memory64 미지원으로 32비트 선형 공간 고정 — ${n64}개 대용량 영역은 OPFS LRU 스필(${ramLabel}MB 상한)로 방어한다.`
-        : "선택 범위에 64비트 필수 영역이 없어 32비트 SIMD128 단일 선형 공간으로 안전 운용한다.";
+        ? `대상 플랫폼(${platform.shortLabelKo})의 Memory64 미지원으로 32비트 선형 공간 고정 — ${n64}개 대용량 영역은 OPFS LRU 스필(${ramLabel}MB 상한)로 막아요.`
+        : "선택 범위에 64비트가 꼭 필요한 영역이 없어 32비트 SIMD128 단일 선형 공간으로 안전하게 운용해요.";
   const summaryEn =
     effectiveBits === 64
       ? platform.maxSafeResidentRamMb <= 2048
@@ -619,7 +619,7 @@ export function simulateExpansionRoadmap(input?: SimulateExpansionRoadmapInput):
       eagerGraphSafe: eagerBootChunks.every((c) => !EAGER_FORBIDDEN_DOMAINS.includes(c.subsystemId)),
     },
     addressSpace, subsystems, risks,
-    honestyDisclosureKo: "계획 입력값은 9개 TS 영역과 3개 Rust 크레이트의 예시 규모입니다. 전환 비중·청크 상한·플랫폼 기능은 설계를 비교하는 가정입니다.",
+    honestyDisclosureKo: "계획 입력값은 9개 TS 영역과 3개 Rust 크레이트의 예시 규모예요. 전환 비중·청크 상한·플랫폼 기능은 설계를 비교하는 가정이에요.",
     honestyDisclosureEn: "The planner uses example sizes for nine TypeScript areas and three Rust crates. Migration shares, chunk caps, and platform features are design assumptions.",
   };
 }

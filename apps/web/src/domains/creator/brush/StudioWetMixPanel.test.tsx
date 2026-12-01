@@ -159,7 +159,7 @@ describe("StudioWetMixPanel", () => {
     expect(onMixModelChange).toHaveBeenCalledWith("latent-pigment");
     expect(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑이 초록");
+    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 초록");
   });
 
   it("supports a controlled model and locks the model chips with the rest of the panel", () => {

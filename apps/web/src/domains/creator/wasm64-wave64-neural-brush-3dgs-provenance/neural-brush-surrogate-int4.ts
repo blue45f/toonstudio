@@ -254,14 +254,14 @@ export function packInt4WeightMatrix(
   blockSize = 8,
 ): PackedInt4WeightMatrix {
   if (!Number.isInteger(rows) || rows <= 0 || !Number.isInteger(cols) || cols <= 0) {
-    throw new RangeError("rows와 cols는 1 이상의 정수여야 합니다.");
+    throw new RangeError("rows와 cols는 1 이상의 정수여야 해요.");
   }
   if (!Number.isInteger(blockSize) || blockSize < 2) {
-    throw new RangeError("blockSize는 2 이상의 정수여야 합니다.");
+    throw new RangeError("blockSize는 2 이상의 정수여야 해요.");
   }
   const totalElements = rows * cols;
   if (weights.length !== totalElements) {
-    throw new RangeError(`가중치 길이(${weights.length})가 행렬 크기(${totalElements})와 불일치합니다.`);
+    throw new RangeError(`가중치 길이(${weights.length})가 행렬 크기(${totalElements})와 불일치해요.`);
   }
 
   const numBlocks = Math.ceil(totalElements / blockSize);
@@ -333,7 +333,7 @@ export function int4MatVecMulAdd(
 ): Float32Array {
   const { rows, cols, blockSize, packedNibbles, blockScales } = matrix;
   if (input.length !== cols || bias.length !== rows) {
-    throw new RangeError("입력 또는 편향 벡터 길이가 행렬 차원과 일치하지 않습니다.");
+    throw new RangeError("입력 또는 편향 벡터 길이가 행렬 차원과 일치하지 않아요.");
   }
   const result = out && out.length === rows ? out : new Float32Array(rows);
   for (let r = 0; r < rows; r++) {
@@ -455,7 +455,7 @@ export function evaluateNeuralBrushSurrogatePatch(
 ): NeuralBrushSurrogatePatchResult {
   const patchSize = input.patchSize ?? 24;
   if (!Number.isInteger(patchSize) || patchSize < 8 || patchSize > 64) {
-    throw new RangeError("patchSize는 8 이상 64 이하의 정수여야 합니다.");
+    throw new RangeError("patchSize는 8 이상 64 이하의 정수여야 해요.");
   }
 
   const presetId = customModel ? customModel.presetId : (input.presetId ?? "watercolor-granulation");

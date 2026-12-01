@@ -84,7 +84,7 @@ export function StudioLooksPanel({
           type="button"
           onClick={onCopy}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="현재 요소의 필터를 클립보드에 복사합니다."
+          title="현재 요소의 필터를 클립보드에 복사해요."
         >
           필터 복사
         </button>
@@ -93,7 +93,7 @@ export function StudioLooksPanel({
           onClick={onPaste}
           disabled={!canPaste}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="복사한 필터를 현재 요소에 붙여넣습니다."
+          title="복사한 필터를 현재 요소에 붙여 넣어요."
         >
           붙여넣기
         </button>
@@ -101,7 +101,7 @@ export function StudioLooksPanel({
           type="button"
           onClick={onResetAll}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="현재 요소의 모든 필터를 제거합니다."
+          title="현재 요소의 필터를 모두 지워요."
         >
           <RotateCcw className="size-3.5" />
           전체 초기화

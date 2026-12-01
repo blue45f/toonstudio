@@ -118,7 +118,7 @@ export function StudioSignatureWebtoonLabPanel({
     onMagneticSolved?.(magneticResult);
     setTab1Notice(matches
       ? pick(`원본 채색 픽셀 100% 무손실 복원 확인 · 다이제스트 ${relightResult.originalDigest.slice(0, 10)} · 얼굴·눈 침범 0%`, `100% lossless original restore verified · digest ${relightResult.originalDigest.slice(0, 10)} · 0% face/eye intrusion.`)
-      : pick("원본 복원 검증에 실패했습니다.", "Original restore verification failed."));
+      : pick("원본 복원 검증에 실패했어요.", "Original restore verification failed."));
   };
 
   const handleConfirmThumbnailAudit = (): void => {
@@ -144,7 +144,7 @@ export function StudioSignatureWebtoonLabPanel({
           <span>{pick("웹툰 시그니처 6대 랩 · 비파괴 OKLCH · 자석 프레이밍 · 로컬 금고", "6 Signature Webtoon Labs · Non-Destructive OKLCH · Magnetic Framing · OPFS Vault")}</span>
         </div>
         <h2 className="text-base font-bold text-fg">{pick("웹툰 시그니처 연출 · 리텐션 · 오프라인 검수 스튜디오", "Webtoon Signature Direction, Retention & Offline QA Lab")}</h2>
-        <p className="text-xs text-fg-2">{pick("시선 역행 히트맵·OKLCH 일괄 리라이팅·얼굴 회피 자석 효과선, 160px 썸네일·첫 3컷 진단, 손목 피로 로컬 재매핑과 비행기 모드 QR 미러를 한 곳에서 점검합니다.", "Inspect eye-flow heatmaps, non-destructive OKLCH mood relighting, face-safe magnetic speedlines, 160px feed hooks, local wrist ergonomics, and airplane-mode QR scroll mirroring.")}</p>
+        <p className="text-xs text-fg-2">{pick("시선 역행 히트맵, OKLCH 일괄 리라이팅, 얼굴을 피하는 자석 효과선, 160px 썸네일과 첫 3컷 진단, 손목 피로 재매핑, 비행기 모드 QR 미러를 한곳에서 점검해요.", "Inspect eye-flow heatmaps, non-destructive OKLCH mood relighting, face-safe magnetic speedlines, 160px feed hooks, local wrist ergonomics, and airplane-mode QR scroll mirroring.")}</p>
       </header>
 
       <div role="tablist" aria-label={pick("웹툰 시그니처 랩 탭", "Webtoon signature lab tabs")} className="mt-3 grid grid-cols-1 gap-1.5 rounded-xl border border-line bg-canvas p-1.5 sm:grid-cols-3">
@@ -313,7 +313,7 @@ export function StudioSignatureWebtoonLabPanel({
             <div className="rounded-xl border border-line bg-card p-3">
               <div className="font-bold text-fg">{pick(`우선 개선 액션 (${thumbReport.improvementActions.length}건)`, `Priority Actions (${thumbReport.improvementActions.length})`)}</div>
               {thumbReport.improvementActions.length === 0 ? (
-                <p className="mt-2 rounded-lg border border-good/40 bg-good-soft px-3 py-2 font-medium text-good">{pick("160px 썸네일 가독성과 첫 3컷 이탈 방어 기준을 모두 통과했습니다.", "All 160px thumbnail and first-3-cuts retention checks passed.")}</p>
+                <p className="mt-2 rounded-lg border border-good/40 bg-good-soft px-3 py-2 font-medium text-good">{pick("160px 썸네일 가독성과 첫 3컷 이탈 방어 기준을 모두 통과했어요.", "All 160px thumbnail and first-3-cuts retention checks passed.")}</p>
               ) : (
                 <ul data-testid="thumb-improvement-list" className="mt-2 space-y-1.5">
                   {thumbReport.improvementActions.map((act, idx) => (

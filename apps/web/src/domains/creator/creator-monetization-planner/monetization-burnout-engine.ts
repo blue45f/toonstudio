@@ -284,31 +284,31 @@ export const PRODUCTION_STAGE_CATALOG: readonly ProductionStageSpec[] = [
   {
     stageId: "conti", labelKo: "콘티", labelEn: "Storyboard",
     delegationSuitabilityScore: 15, delegationPriority: "low", defaultMinutesPerCut: 10, defaultEstimatedCostPerCutKrw: 6000,
-    delegationRationaleKo: "연출·호흡·개그 타이밍의 핵심이므로 작가 직접 수행을 권장합니다.",
+    delegationRationaleKo: "연출·호흡·개그 타이밍의 핵심이므로 작가 직접 수행을 권장해요.",
     delegationRationaleEn: "Core narrative pacing and directing; best kept with the lead author.",
   },
   {
     stageId: "lineart", labelKo: "선화", labelEn: "Lineart",
     delegationSuitabilityScore: 52, delegationPriority: "medium", defaultMinutesPerCut: 18, defaultEstimatedCostPerCutKrw: 7000,
-    delegationRationaleKo: "캐릭터 작화 통일성을 지키려면 클린업·소품 선화 위주 부분 위임이 안전합니다.",
+    delegationRationaleKo: "캐릭터 작화 통일성을 지키려면 클린업·소품 선화 위주 부분 위임이 안전해요.",
     delegationRationaleEn: "Delegate cleanup or prop inks selectively to preserve character consistency.",
   },
   {
     stageId: "coloring", labelKo: "채색", labelEn: "Coloring",
     delegationSuitabilityScore: 90, delegationPriority: "high", defaultMinutesPerCut: 14, defaultEstimatedCostPerCutKrw: 5000,
-    delegationRationaleKo: "캐릭터 컬러 시트 기준 밑색·1차 명암 위임 시 마감 시간 단축 폭이 매우 큽니다.",
+    delegationRationaleKo: "캐릭터 컬러 시트 기준 밑색·1차 명암 위임 시 마감 시간 단축 폭이 매우 커요.",
     delegationRationaleEn: "Flats and base shading follow color sheets cleanly for large hour savings.",
   },
   {
     stageId: "background", labelKo: "배경", labelEn: "Background",
     delegationSuitabilityScore: 95, delegationPriority: "high", defaultMinutesPerCut: 11, defaultEstimatedCostPerCutKrw: 4500,
-    delegationRationaleKo: "3D 스케치업 배치·리터칭은 분업 인터페이스가 명확해 최우선 위임 후보입니다.",
+    delegationRationaleKo: "3D 스케치업 배치·리터칭은 분업 인터페이스가 명확해 최우선 위임 후보예요.",
     delegationRationaleEn: "3D placement and retouching have crisp handoff boundaries—top delegation target.",
   },
   {
     stageId: "lettering", labelKo: "식자", labelEn: "Lettering",
     delegationSuitabilityScore: 86, delegationPriority: "high", defaultMinutesPerCut: 5, defaultEstimatedCostPerCutKrw: 1500,
-    delegationRationaleKo: "말풍선·대사·효과음 배치는 컷당 위임 단가 대비 막판 피로 절감 효과가 높습니다.",
+    delegationRationaleKo: "말풍선·대사·효과음 배치는 컷당 위임 단가 대비 막판 피로 절감 효과가 높아요.",
     delegationRationaleEn: "Balloon placement and SFX lettering relieve late-week fatigue at low per-cut cost.",
   },
 ];
@@ -518,7 +518,7 @@ export function simulatePaywallFunnel(input: PaywallFunnelInput): PaywallFunnelR
   return {
     dataSourceKind: "estimate",
     provenance: createEstimateProvenance(
-      "입력 시나리오 기반 추정치입니다. 실제 플랫폼 정산은 결제 수단 비중·프로모션·계약서에 따라 달라집니다.",
+      "입력 시나리오 기반 추정치예요. 실제 플랫폼 정산은 결제 수단 비중·프로모션·계약서에 따라 달라져요.",
       "Scenario-based estimate from your inputs. Actual platform payouts depend on billing mix, promos, and contract terms.",
     ),
     sanitizedInput,
@@ -538,7 +538,7 @@ export function simulatePaywallFunnel(input: PaywallFunnelInput): PaywallFunnelR
     formulaNotesKo: [
       `미리보기 ${sanitizedInput.previewEpisodeCount}화 누적 전환: 1화 ${sanitizedInput.initialPreviewConversionPct}% × 화차 유지율 ${sanitizedInput.stepRetentionRatePct}%^(k-1)`,
       `작가 순배분율(추정): (1 - 앱수수료 ${sanitizedInput.appStoreFeePct}%) × (1 - 플랫폼수수료 ${sanitizedInput.platformFeePct}%) = ${base.netRealizationRatePct}%`,
-      "MG 회수 판정: 회차당 RS 정산액이 회차당 MG를 넘을 때 초과분으로 추가 선인세를 회수합니다.",
+      "MG 회수 판정: 회차당 RS 정산액이 회차당 MG를 넘을 때 초과분으로 추가 선인세를 회수해요.",
     ],
   };
 }
@@ -589,7 +589,7 @@ export function calculateGoodsUnitEconomics(input: GoodsUnitEconomicsInput): Goo
   return {
     dataSourceKind: "estimate",
     provenance: createEstimateProvenance(
-      "입력 단가·MOQ·판매율 가정 기반 추정치입니다. 불량 예비분·반품·보관비는 발주처 견적으로 보정하세요.",
+      "입력 단가·MOQ·판매율 가정 기반 추정치예요. 불량 예비분·반품·보관비는 발주처 견적으로 보정하세요.",
       "Scenario estimate from unit cost, MOQ, and sell-through inputs. Adjust with actual vendor quotes and defect buffers.",
     ),
     sanitizedInput, effectiveOrderUnits, belowMoqWarning, unitChannelFeeKrw, unitVariableCostKrw,
@@ -633,23 +633,23 @@ export function calculateKoreanCreatorSettlement(input: KoreanCreatorSettlementI
   const postVatNetAfterExpensesDiffKrw = netAfterVatAndExpensesKrw - freelancerNetAfterExpensesKrw;
 
   let favoredCashflowStructure: FavoredCashflowStructure = "comparable";
-  let summaryKo = "두 정산 방식의 부가세·경비 반영 후 현금흐름 차이가 1만원 이내로 유사합니다(추정).";
+  let summaryKo = "두 정산 방식의 부가세·경비 반영 후 현금흐름 차이가 1만원 이내로 유사해요(추정).";
   let summaryEn = "Post-VAT and post-expense cashflow is within 10,000 KRW between both structures (estimate).";
 
   if (postVatNetAfterExpensesDiffKrw > 10_000) {
     favoredCashflowStructure = "business-vat-10";
-    summaryKo = `부가세 정산·경비 차감 후 부가세 ${vatRatePct}% 가정이 원천징수 ${withholdingRatePct}% 가정 대비 ${formatKrw(postVatNetAfterExpensesDiffKrw)} 유리합니다(추정). 납부 부가세 ${formatKrw(netVatPayableKrw)}는 별도 유보하세요.`;
+    summaryKo = `부가세 정산·경비 차감 후 부가세 ${vatRatePct}% 가정이 원천징수 ${withholdingRatePct}% 가정 대비 ${formatKrw(postVatNetAfterExpensesDiffKrw)} 유리해요(추정). 납부 부가세 ${formatKrw(netVatPayableKrw)}는 별도 유보하세요.`;
     summaryEn = `After VAT settlement and expenses, Assumed VAT ${vatRatePct}% retains ${formatKrw(postVatNetAfterExpensesDiffKrw)} more than assumed withholding ${withholdingRatePct}% (estimate). Reserve ${formatKrw(netVatPayableKrw)} for VAT filing.`;
   } else if (postVatNetAfterExpensesDiffKrw < -10_000) {
     favoredCashflowStructure = "freelancer-3.3";
-    summaryKo = `부가세 포함 총액 계약에서는 원천징수 ${withholdingRatePct}% 가정의 즉시 현금이 사업자 부가세 차감 후보다 ${formatKrw(Math.abs(postVatNetAfterExpensesDiffKrw))} 높습니다(추정). 부가세 별도 조건 협상을 검토하세요.`;
+    summaryKo = `부가세 포함 총액 계약에서는 원천징수 ${withholdingRatePct}% 가정의 즉시 현금이 사업자 부가세 차감 후보다 ${formatKrw(Math.abs(postVatNetAfterExpensesDiffKrw))} 높아요(추정). 부가세 별도 조건 협상을 검토하세요.`;
     summaryEn = `Under a VAT-inclusive cap, Assumed withholding ${withholdingRatePct}% retains ${formatKrw(Math.abs(postVatNetAfterExpensesDiffKrw))} more post-VAT (estimate). Consider negotiating VAT-exclusive billing.`;
   }
 
   return {
     dataSourceKind: "estimate",
     provenance: createEstimateProvenance(
-      "입력 세율·경비 전액 공제 가정에 따른 현금흐름 예제입니다. 기본값은 현행 세법이나 적용 자격을 확인한 값이 아닙니다. 실제 신고는 별도 확인하세요.",
+      "입력 세율·경비 전액 공제 가정에 따른 현금흐름 예제예요. 기본값은 현행 세법이나 적용 자격을 확인한 값이 아니에요. 실제 신고는 별도 확인하세요.",
       "Cashflow example from assumed rates and fully eligible expenses. Defaults do not verify current law or eligibility; confirm actual filings separately.",
     ),
     sanitizedInput,
@@ -666,7 +666,7 @@ export function calculateKoreanCreatorSettlement(input: KoreanCreatorSettlementI
     comparison: {
       immediateCashDiffKrw, postVatNetAfterExpensesDiffKrw, vatSetAsideReserveKrw: netVatPayableKrw,
       favoredCashflowStructure, summaryKo, summaryEn,
-      taxDisclaimerKo: "원천징수와 부가세의 단순 현금흐름 비교입니다. 소득세 확정액·면세·공제 자격·환급 시기는 계산하지 않습니다.",
+      taxDisclaimerKo: "원천징수와 부가세의 단순 현금흐름 비교예요. 소득세 확정액·면세·공제 자격·환급 시기는 계산하지 않아요.",
       taxDisclaimerEn: "Compares assumed withholding and VAT cashflows only; final income tax, exemptions, credit eligibility and refund timing are not calculated.",
     },
   };
@@ -773,7 +773,7 @@ export function forecastWeeklyBurnoutRisk(input: WeeklyBurnoutInput): WeeklyBurn
   return {
     dataSourceKind: "estimate",
     provenance: createEstimateProvenance(
-      "입력 컷 수·공정별 분당 소요시간·가용 시간 기준 추정치입니다. 의학적 진단이 아닌 작업 부하 관리 지표입니다.",
+      "입력 컷 수·공정별 분당 소요시간·가용 시간 기준 추정치예요. 의학적 진단이 아닌 작업 부하 관리 지표예요.",
       "Workload planning estimate from your cut count, per-stage minutes, and available hours—not a medical diagnosis.",
     ),
     sanitizedInput: {

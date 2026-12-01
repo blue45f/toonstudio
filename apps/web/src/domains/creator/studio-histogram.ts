@@ -181,7 +181,7 @@ export async function loadStudioHistogramImageData(
 
   const image = await loadPixelEditImage(src, options.signal);
   if (options.signal?.aborted) {
-    throw new DOMException("히스토그램 픽셀 읽기를 취소했습니다.", "AbortError");
+    throw new DOMException("히스토그램 픽셀 읽기를 취소했어요.", "AbortError");
   }
 
   const naturalWidth = image.naturalWidth || image.width;
@@ -192,7 +192,7 @@ export async function loadStudioHistogramImageData(
     naturalWidth < 1 ||
     naturalHeight < 1
   ) {
-    throw new Error("히스토그램용 이미지 크기를 확인할 수 없습니다.");
+    throw new Error("히스토그램용 이미지 크기를 확인할 수 없어요.");
   }
 
   const scale = Math.min(1, maxDimension / Math.max(naturalWidth, naturalHeight));
@@ -204,7 +204,7 @@ export async function loadStudioHistogramImageData(
   canvas.height = height;
   try {
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context) throw new Error("히스토그램 분석 캔버스를 만들 수 없습니다.");
+    if (!context) throw new Error("히스토그램 분석 캔버스를 만들 수 없어요.");
     context.drawImage(image, 0, 0, width, height);
     const imageData = context.getImageData(0, 0, width, height);
     return { data: new Uint8ClampedArray(imageData.data), width, height };

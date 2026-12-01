@@ -138,7 +138,7 @@ export function StudioAssetRightsAuditDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="에셋 권리·납품 감사"
+      aria-label="소재 권리·납품 감사"
       className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto overscroll-contain bg-[oklch(0.08_0.01_70/0.82)] p-2 backdrop-blur-sm sm:p-4"
     >
       <div className="flex w-full max-w-6xl flex-col gap-3">
@@ -239,7 +239,7 @@ export function StudioAssetRightsAuditDialog({
                 </p>
                 <p className="mt-1 line-clamp-3 text-xs text-fg">
                   {creatorTrustSummary.altTextBundle.cuts[0]?.altText ??
-                    "배치된 컷이 없습니다."}
+                    "배치된 컷이 없어요."}
                 </p>
                 <div className="mt-2 flex gap-2">
                   <button

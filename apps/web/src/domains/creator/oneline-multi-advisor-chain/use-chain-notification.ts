@@ -45,7 +45,7 @@ export function useChainNotification<T>(callback?: (value: T) => void | Promise<
 
 export function useChainClipboard(): ChainNotification<string> {
   return useChainNotification<string>((text) => {
-    if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 지원하지 않습니다.");
+    if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 지원하지 않아요.");
     return navigator.clipboard.writeText(text);
   });
 }

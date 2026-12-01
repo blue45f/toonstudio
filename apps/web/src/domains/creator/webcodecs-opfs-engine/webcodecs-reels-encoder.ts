@@ -249,7 +249,7 @@ export const MOVING_TOON_PRESETS: readonly MovingToonTimeline[] = [
   {
     id: "rooftop-sakura-duel",
     titleKo: "옥상 결투 2.5D 무빙툰 (타격 셰이크)",
-    descriptionKo: "원경 야경·중경 캐릭터·전경 꽃잎 3개 레이어를 2.5D 패럴랙스로 분리하고 임팩트 감쇠 셰이크를 합성합니다.",
+    descriptionKo: "원경 야경·중경 캐릭터·전경 꽃잎 3개 레이어를 2.5D 패럴랙스로 분리하고 임팩트 감쇠 셰이크를 합성해요.",
     durationMs: 4000,
     fps: 60,
     width: 2160,
@@ -277,7 +277,7 @@ export const MOVING_TOON_PRESETS: readonly MovingToonTimeline[] = [
   {
     id: "subway-reveal-shorts",
     titleKo: "지하철 창밖 진입 패닝 쇼츠",
-    descriptionKo: "터널 배경의 고속 수평 패닝과 차창 전경, 주인공 클로즈업 줌인을 60fps로 보간합니다.",
+    descriptionKo: "터널 배경의 고속 수평 패닝과 차창 전경, 주인공 클로즈업 줌인을 60fps로 보간해요.",
     durationMs: 3000,
     fps: 60,
     width: 1080,
@@ -546,7 +546,7 @@ export async function probeWebCodecsSupport(
       serverCostKrwPerMinute: 0,
       cloudGpuSavingsKrwPer10Min,
       estimatedMegabytesFor15s: makeMb15s(preset.targetBitrateBps),
-      summaryKo: "VideoEncoder API가 없어 포즈 보간만 수행합니다. 영상·프레임 파일은 생성하지 않습니다.",
+      summaryKo: "VideoEncoder API가 없어서 포즈 보간만 해요. 영상이나 프레임 파일은 만들지 않아요.",
     };
   }
 
@@ -604,8 +604,8 @@ export async function probeWebCodecsSupport(
     cloudGpuSavingsKrwPer10Min,
     estimatedMegabytesFor15s: makeMb15s(picked ? picked.effectiveBitrateBps : preset.targetBitrateBps),
     summaryKo: picked
-      ? `${picked.candidate.labelKo} 프로파일 설정이 지원됩니다. 실제 하드웨어 사용·4K 처리 성능·영상 출력은 확인하지 않았습니다.`
-      : "선택한 프로파일 설정을 지원하는 코덱이 없습니다. 영상·프레임 파일은 생성하지 않습니다.",
+      ? `${picked.candidate.labelKo} 프로파일 설정을 지원해요. 실제 하드웨어 사용, 4K 처리 성능, 영상 출력은 확인하지 않았어요.`
+      : "선택한 프로파일 설정을 지원하는 코덱이 없어요. 영상이나 프레임 파일은 만들지 않아요.",
   };
 }
 
@@ -786,7 +786,7 @@ export class MovingToonReelsEncoder {
       backpressureYields,
       totalEncodedBytes,
       startMs,
-      fallbackReasonKo: encoderFailure !== null ? `인코더 런타임 오류 감지: ${String(encoderFailure)}` : chunkSummaryBytes.length === 0 ? "인코딩된 합성 샘플이 없습니다." : null,
+      fallbackReasonKo: encoderFailure !== null ? `인코더 실행 중 오류가 났어요: ${String(encoderFailure)}` : chunkSummaryBytes.length === 0 ? "인코딩된 합성 샘플이 없어요." : null,
       samplePoses,
       chunkSummaryBytes,
     });

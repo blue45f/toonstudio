@@ -95,7 +95,7 @@ export function StudioSceneToolPopoverBody({
       <StudioMenuPopoverHeader
         icon={Boxes}
         title="3D 장면"
-        description="도구를 고르는 대신 장면에서 시작하세요. 캐릭터·배경·소품·포즈·카메라·조명을 한 흐름으로 완성합니다."
+        description="도구를 고르는 대신 장면에서 시작하세요. 캐릭터, 배경, 소품, 포즈, 카메라, 조명을 한 흐름으로 완성해요."
       />
 
       <section aria-label="3D 장면 시작" className="mb-3 rounded-2xl border border-accent/25 bg-accent-soft/10 p-2.5">
@@ -113,7 +113,7 @@ export function StudioSceneToolPopoverBody({
             3D 장면 만들기
           </span>
           <span className="mt-1.5 block text-[0.61rem] leading-relaxed text-fg-3">
-            배경과 캐릭터를 같은 카메라·조명·바닥에 놓고 포즈와 소품을 조정한 뒤 고해상도로 현재 컷에 넣습니다.
+            배경과 캐릭터를 같은 카메라, 조명, 바닥에 놓고 포즈와 소품을 조정한 뒤 고해상도로 현재 컷에 넣어요.
           </span>
         </button>
 
@@ -201,7 +201,7 @@ export function StudioSceneToolPopoverBody({
         <>
           <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">만화 스크린톤</p>
           <p className="mb-2 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.66rem] leading-snug text-fg-3">
-            톤을 누르면 캔버스에 깔려요. 패널을 먼저 선택하면 그 칸을 덮고, 망점 크기는 칸에 맞춰 일정하게 유지됩니다.
+            톤을 누르면 캔버스에 깔려요. 패널을 먼저 선택하면 그 칸을 덮고, 망점 크기는 칸에 맞춰 일정하게 유지돼요.
           </p>
           <div className="relative mb-2">
             <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />

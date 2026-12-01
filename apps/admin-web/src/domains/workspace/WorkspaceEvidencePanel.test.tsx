@@ -46,7 +46,7 @@ describe("증거 패널의 현재 대상 표시", () => {
     rerender(<WorkspaceEvidencePanel record={{ ...record(), evidenceTarget }} now={new Date(now.getTime() + 1)} />);
     expect(screen.queryByText("저장된 관측 기준 유효")).toBeNull();
     expect(screen.getAllByText("재확인 필요").length).toBeGreaterThan(0);
-    expect(screen.getByText(/과거 성공 이력은 유지됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/과거 성공 이력은 유지돼요/u)).toBeTruthy();
   });
   it("열린 화면에서도 사용자 조작 없이 main 관측 만료를 다시 계산하고 구독을 정리한다", () => {
     vi.useFakeTimers(); vi.setSystemTime(now);
@@ -93,7 +93,7 @@ describe("증거 패널의 현재 대상 표시", () => {
     render(<WorkspaceEvidencePanel record={{ ...record(), evidenceTarget: { ...target(), main: { ...target().main!, sha: "b".repeat(40) } } }} now={now} />);
     expect(screen.queryByText("저장된 관측 기준 유효")).toBeNull();
     expect(screen.getAllByText("대상 불일치").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/현재 관측한 main SHA와 검증 기준이 다릅니다/u).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/현재 관측한 main SHA와 검증 기준이 달라요/u).length).toBeGreaterThan(0);
   });
   it("같은 실행의 새 실패 회차가 있으면 옛 성공을 이전 실행 이력으로 낮춰 표시한다", () => {
     const failure: WorkspaceCiEvidence = { ...ci(), id: "synthetic-rerun", runAttempt: 2, conclusion: "failure", completedAt: "2026-11-18T03:55:00Z", collectedAt: now.toISOString(), url: `https://github.com/${repository}/actions/runs/200/attempts/2` };
@@ -111,7 +111,7 @@ describe("증거 패널의 현재 대상 표시", () => {
     expect(screen.queryByText("저장된 관측 기준 유효")).toBeNull();
     expect(screen.getByText("근거 미완성")).toBeTruthy();
     expect(screen.getByText("집계 재확인 필요")).toBeTruthy();
-    expect(screen.getByText(/같은 CI 실행 회차의 결과가 서로 상충합니다/u)).toBeTruthy();
+    expect(screen.getByText(/같은 CI 실행 회차의 결과가 서로 상충해요/u)).toBeTruthy();
     expect(document.querySelector(".workspace-badge--good")).toBeNull();
   });
   it("이미지 빌드만 기록된 배포는 적용·원점·스모크 완료로 표시하지 않는다", () => {
@@ -127,6 +127,6 @@ describe("증거 패널의 현재 대상 표시", () => {
     expect(screen.queryByText("저장된 관측 기준 유효")).toBeNull();
     expect(screen.getAllByText("근거 미완성").length).toBeGreaterThan(0);
     expect(screen.getByText(/적용 image-built · 원점 준비 unknown · 스모크 not-run/u)).toBeTruthy();
-    expect(screen.getAllByText(/이미지 빌드만으로 실제 배포 적용을 확인할 수 없습니다/u).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/이미지 빌드만으로 실제 배포 적용을 확인할 수 없어요/u).length).toBeGreaterThan(0);
   });
 });

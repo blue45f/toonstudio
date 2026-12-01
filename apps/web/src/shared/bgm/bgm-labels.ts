@@ -58,14 +58,14 @@ function makeLabels(ko: boolean): BgmLabels {
   return {
     enable: ko ? "🎵 배경음악 켜기" : "🎵 Turn on background music",
     enableHint: ko
-      ? "페이지 분위기에 맞는 음악이 흘러나옵니다"
+      ? "페이지 분위기에 맞는 음악이 흘러나와요"
       : "Music matching the page mood will play",
     disable: ko ? "배경음악 끄기" : "Turn off background music",
     volume: ko ? "음량" : "Volume",
     nowPlaying: ko ? "지금 흐르는 분위기" : "Now playing",
     close: ko ? "닫기" : "Close",
     reducedMotionHint: ko
-      ? "움직임 줄이기 설정이 켜져 있어 배경음악은 기본적으로 꺼져 있습니다"
+      ? "움직임 줄이기 설정이 켜져 있어 배경음악은 기본적으로 꺼져 있어요"
       : "Background music is off by default with reduced motion enabled",
     moodName: (mood) => (ko ? MOOD_NAMES_KO[mood] : MOOD_NAMES_EN[mood]),
     moodDescription: (mood) => (ko ? MOOD_DESCRIPTIONS_KO[mood] : MOOD_DESCRIPTIONS_EN[mood]),

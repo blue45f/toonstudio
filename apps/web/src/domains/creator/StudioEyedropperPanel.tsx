@@ -230,7 +230,7 @@ export function StudioEyedropperPanel({
             정밀 스포이드
           </h3>
           <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty pointer-coarse:text-sm">
-            표시색 또는 레이어를 선택해 한 픽셀부터 넓은 평균색까지 채집합니다.
+            표시색이나 레이어를 골라 한 픽셀부터 넓은 영역의 평균색까지 가져와요.
           </p>
         </div>
         <StudioContextPill tone={active ? "accent" : "neutral"}>
@@ -260,7 +260,7 @@ export function StudioEyedropperPanel({
       </button>
       <p className="text-center text-[0.65rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
         펜을 쓰는 중에는 <kbd className="rounded border border-line bg-canvas px-1 py-0.5 font-sans">Alt</kbd>를
-        누른 채 클릭하면 잠시만 스포이드로 전환됩니다.
+        누른 채 클릭하면 잠깐 스포이드로 바뀌어요.
       </p>
 
       <fieldset disabled={disabled}>
@@ -475,7 +475,7 @@ export function StudioEyedropperPanel({
           ))}
           {!layerExclusionsAvailable ? (
             <p className="px-2 pb-1 text-[0.64rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
-              표시색은 완성 화면 그대로 채집합니다. 제외 옵션은 현재·최상위 레이어에서 적용됩니다.
+              표시색은 완성 화면 그대로 가져와요. 제외 옵션은 현재 레이어와 최상위 레이어에 적용돼요.
             </p>
           ) : null}
         </fieldset>
@@ -543,7 +543,7 @@ export function StudioEyedropperPanel({
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-line/80 px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
-            캔버스에서 색을 고르면 최근 채집 색이 여기에 쌓입니다.
+            캔버스에서 색을 고르면 최근에 가져온 색이 여기에 쌓여요.
           </p>
         )}
       </div>

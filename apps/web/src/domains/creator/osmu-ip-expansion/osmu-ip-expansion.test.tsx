@@ -399,7 +399,7 @@ describe("5. OSMU IP 확장 관제실 UI 3탭 렌더링 · 인터랙션 · 지�
     fireEvent.click(screen.getByTestId("osmu-novel-roundtrip-btn"));
     expect(screen.getByTestId("osmu-novel-to-webtoon-view")).toBeTruthy();
     expect(screen.getByTestId("osmu-reverse-character-cards").textContent).toContain("서진우");
-    expect(screen.getByTestId("osmu-status-banner").textContent).toContain("동기화했습니다");
+    expect(screen.getByTestId("osmu-status-banner").textContent).toContain("동기화했어요");
   });
 
   it("26. 탭 1 웹소설 원문 텍스트를 수정하면 콘티 씬과 캐릭터 카드가 즉시 재계산된다", () => {

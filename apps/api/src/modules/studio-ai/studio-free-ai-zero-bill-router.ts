@@ -453,7 +453,7 @@ export class StudioFreeAiZeroBillRouter {
       attempts,
       errorCode: "ALL_FREE_PROVIDERS_EXHAUSTED",
       errorMessageKo:
-        "사용 가능한 무료 AI 할당량이 모두 안전 한도(90%)에 도달해 유료 과금 방지를 위해 중단했어요. 다음 UTC 자정(한국 시간 오전 9시)에 자동 초기화됩니다.",
+        "사용 가능한 무료 AI 할당량이 모두 안전 한도(90%)에 도달해 유료 과금 방지를 위해 중단했어요. 다음 UTC 자정(한국 시간 오전 9시)에 자동 초기화돼요.",
     };
   }
 

@@ -774,12 +774,12 @@ export function openReadyStudioToolsCompanionForMenu(input: {
       : cachedWindow
         ? localizeCompanionText(
           input.t,
-          "도구 창을 복구해 다시 연결합니다 · 다른 모니터로 옮겨 쓰세요",
+          "도구 창을 복구해 다시 연결해요 · 다른 모니터로 옮겨 쓰세요",
           "studio.toolsCompanion.open.restoreAndConnect",
         )
         : localizeCompanionText(
           input.t,
-          "도구 창을 열었습니다 · 다른 모니터로 옮겨 쓰세요",
+          "도구 창을 열었어요 · 다른 모니터로 옮겨 쓰세요",
           "studio.toolsCompanion.open.openedOnReservation",
         )
   );
@@ -823,7 +823,7 @@ export function completeReservedStudioToolsCompanionWindow(input: {
     }
     input.announce(localizeCompanionText(
       input.t,
-      "도구 창을 열지 못했습니다. 다시 시도해 주세요.",
+      "도구 창을 열지 못했어요. 다시 시도해 주세요.",
       "studio.toolsCompanion.open.openFailed"
     ));
     return;
@@ -835,7 +835,7 @@ export function completeReservedStudioToolsCompanionWindow(input: {
   }
   input.announce(localizeCompanionText(
     input.t,
-    "도구 창을 열었습니다 · 다른 모니터로 옮겨 쓰세요",
+    "도구 창을 열었어요 · 다른 모니터로 옮겨 쓰세요",
     "studio.toolsCompanion.open.openedOnReservation"
   ));
 }

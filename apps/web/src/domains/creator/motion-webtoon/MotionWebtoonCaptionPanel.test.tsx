@@ -98,7 +98,7 @@ describe("MotionWebtoonCaptionPanel", () => {
       cuts: episode.cuts.map((cut) => ({ ...cut, dialogues: [] })),
     };
     render(<MotionWebtoonCaptionPanel episode={noDialogue} onEpisodeChange={() => {}} />);
-    expect(screen.getByText("대사가 있는 컷이 없어 자막을 만들 수 없습니다.")).toBeTruthy();
+    expect(screen.getByText("대사가 있는 컷이 없어 자막을 만들 수 없어요.")).toBeTruthy();
   });
 
   it("자막 문구를 고치면 원본 대사가 바뀐 회차를 돌려준다", () => {

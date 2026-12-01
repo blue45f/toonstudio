@@ -81,9 +81,9 @@ function channelMedian({ r, g, b, count }: ChannelHistograms): StudioComicOcrRgb
  */
 export function dilateStudioComicOcrMask(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || mask.length !== width * height) {
-    throw new RangeError("넓힐 마스크의 크기가 올바르지 않습니다.");
+    throw new RangeError("넓힐 마스크의 크기가 올바르지 않아요.");
   }
-  if (!Number.isFinite(radius)) throw new RangeError("마스크를 넓힐 반지름이 올바르지 않습니다.");
+  if (!Number.isFinite(radius)) throw new RangeError("마스크를 넓힐 반지름이 올바르지 않아요.");
   const reach = Math.max(0, Math.floor(radius));
   const rows = new Uint8Array(mask.length);
   for (let y = 0; y < height; y += 1) {

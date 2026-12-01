@@ -36,11 +36,11 @@ async function loadStudioScreenIcePolicy(
     );
     const parsed = StudioVoiceIcePolicyResponseSchema.safeParse(response);
     if (!parsed.success) {
-      throw new Error("서버가 안전한 화면 공유 연결 설정을 반환하지 않았습니다.");
+      throw new Error("서버가 안전한 화면 공유 연결 설정을 보내 주지 않았어요.");
     }
     return parsed.data;
   } catch (error) {
-    throw await toApiError(error, "화면 공유 연결 설정을 불러오지 못했습니다.");
+    throw await toApiError(error, "화면 공유 연결 설정을 불러오지 못했어요.");
   }
 }
 
@@ -125,7 +125,7 @@ export class StudioScreenIcePolicySession {
   createPeerConnection = (): RTCPeerConnection => {
     if (this.closed) throw screenPolicySessionClosedError();
     if (!this.lease) {
-      throw new Error("화면 공유 보안 연결이 아직 준비되지 않았습니다.");
+      throw new Error("화면 공유 보안 연결이 아직 준비되지 않았어요.");
     }
     return this.lease.createPeerConnection();
   };
@@ -157,7 +157,7 @@ export class StudioScreenIcePolicySession {
 }
 
 function screenPolicySessionClosedError(): Error {
-  const error = new Error("화면 공유 보안 연결이 종료되었습니다.");
+  const error = new Error("화면 공유 보안 연결이 끊겼어요.");
   error.name = "AbortError";
   return error;
 }

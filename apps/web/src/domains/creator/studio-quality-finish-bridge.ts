@@ -43,15 +43,15 @@ export function inspectStudioQualityFinishSupplement(
       }));
     if (detail.truncated) issues.push(createStudioQualityIssue({
       code: "FINISH_QUALITY_FINDING", severity: "error", category: "document",
-      title: "추가 마감 검사 표시 한도 도달", message: "모든 문제의 상세 결과를 확인하지 못했습니다.",
+      title: "추가 마감 검사 표시 한도 도달", message: "모든 문제의 상세 결과를 다 확인하지 못했어요.",
       remediation: "표시된 문제를 수정하고 다시 검사하세요.", idSuffix: "truncated",
     }));
     return { detail, issues };
   } catch {
     return { detail: null, issues: [createStudioQualityIssue({
       code: "FINISH_QUALITY_FINDING", severity: "blocking", category: "document",
-      title: "추가 마감 검사 실행 실패", message: "원고 데이터 또는 측정 환경 때문에 추가 검사를 완료하지 못했습니다.",
-      remediation: "문서 무결성 문제를 먼저 수정하고 다시 검사하세요. 실패는 통과로 처리되지 않습니다.",
+      title: "추가 마감 검사 실행 실패", message: "원고 데이터나 측정 환경 때문에 추가 검사를 끝내지 못했어요.",
+      remediation: "문서 무결성 문제를 먼저 수정하고 다시 검사하세요. 검사에 실패하면 통과로 보지 않아요.",
       idSuffix: "scan-failed",
     })] };
   }

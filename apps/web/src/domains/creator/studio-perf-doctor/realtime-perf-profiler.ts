@@ -341,7 +341,7 @@ export function diagnoseStudioRuntimeHealth(input: StudioRuntimeTelemetryInput):
       metricText: `${vram.allocatedMb}/${vram.budgetMb} MB (${vram.utilizationPct}%)`,
       titleKo: vramLevel === "critical" ? "GPU VRAM 임계 포화" : "GPU VRAM 압박 감지",
       titleEn: vramLevel === "critical" ? "GPU VRAM Critical Saturation" : "GPU VRAM Pressure Detected",
-      detailKo: `아틀라스 ${vram.textureAtlasMb}MB · 렌더타깃 ${vram.renderTargetMb}MB가 예산의 ${vram.utilizationPct}%를 점유 중입니다.`,
+      detailKo: `아틀라스 ${vram.textureAtlasMb}MB · 렌더타깃 ${vram.renderTargetMb}MB가 예산의 ${vram.utilizationPct}%를 점유 중이에요.`,
       detailEn: `Atlas (${vram.textureAtlasMb}MB) & render targets (${vram.renderTargetMb}MB) use ${vram.utilizationPct}% of VRAM.`,
     });
   }
@@ -351,7 +351,7 @@ export function diagnoseStudioRuntimeHealth(input: StudioRuntimeTelemetryInput):
       metricText: `Hit ${tileCache.hitRatePct}% · Evict ${tileCache.evictionsPerSec}/s`,
       titleKo: tileCache.thrashingDetected ? "희소 타일 캐시 스래싱 발생" : "희소 타일 캐시 적중률 저하",
       titleEn: tileCache.thrashingDetected ? "Sparse Tile Cache Thrashing" : "Sparse Tile Hit Rate Dip",
-      detailKo: `타일 히트율 ${tileCache.hitRatePct}%, 초당 축출 ${tileCache.evictionsPerSec}타일, 더티 큐 ${tileCache.dirtyTilesQueued}개로 지연이 누적됩니다.`,
+      detailKo: `타일 히트율 ${tileCache.hitRatePct}%, 초당 축출 ${tileCache.evictionsPerSec}타일, 더티 큐 ${tileCache.dirtyTilesQueued}개로 지연이 누적돼요.`,
       detailEn: `Hit rate ${tileCache.hitRatePct}% with ${tileCache.evictionsPerSec} evictions/s and ${tileCache.dirtyTilesQueued} dirty tiles queued.`,
     });
   }
@@ -406,7 +406,7 @@ function buildGuardrailPlan(
       id: `${profileId}-wal-checkpoint`, order: 1, subsystem: "opfs-wal", visualImpact: "zero",
       titleKo: `SQLite WAL 유휴 ${diagnosis.opfsWal.recommendedCheckpointMode} 체크포인트`,
       titleEn: `Idle SQLite WAL ${diagnosis.opfsWal.recommendedCheckpointMode} Checkpoint`,
-      actionKo: "WAL 지연과 용량을 가정식으로 줄여 계산합니다. 실제 체크포인트나 스냅샷 삭제는 실행하지 않습니다.",
+      actionKo: "WAL 지연과 용량을 가정식으로 줄여 계산해요. 실제 체크포인트나 스냅샷 삭제는 실행하지 않아요.",
       actionEn: "Model lower WAL delay and size. No checkpoint or snapshot deletion is performed.",
       estimatedP99ReductionMs: walNeed ? roundTo(Math.min(4.2, diagnosis.opfsWal.lastCheckpointDelayMs * 0.014), 2) : 0.2,
       estimatedVramReleaseMb: 0, estimatedTileHitGainPct: 0,
@@ -417,7 +417,7 @@ function buildGuardrailPlan(
       id: `${profileId}-tile-hud-hygiene`, order: 2, subsystem: "tile-cache", visualImpact: "zero",
       titleKo: "비가시 타일 LRU 회수 · 드로잉 중 HUD 갱신 배칭",
       titleEn: "Offscreen Tile LRU Trim & Stroke HUD Batching",
-      actionKo: "타일 회수와 HUD 배칭을 가정한 지연·메모리 예측값입니다. 실제 타일과 HUD를 변경하지 않습니다.",
+      actionKo: "타일 회수와 HUD 배칭을 가정한 지연·메모리 예측값이에요. 실제 타일과 HUD를 변경하지 않아요.",
       actionEn: "Project latency and memory under assumed tile cleanup and HUD batching; actual resources are unchanged.",
       estimatedP99ReductionMs: roundTo((frameNeed ? 1.8 : 0.4) + (tileNeed ? 1.1 : 0), 2),
       estimatedVramReleaseMb: roundTo(Math.max(48, diagnosis.vram.textureAtlasMb * 0.16), 1),
@@ -429,7 +429,7 @@ function buildGuardrailPlan(
           id: "smooth-120hz-stroke-proxy", order: 3, subsystem: "frame-budget", visualImpact: "preview-only",
           titleKo: `스트로크 중 ${Math.round(strokeScale * 100)}% 동적 프리뷰 (펜 떼면 100% 원해상도 커밋)`,
           titleEn: `${Math.round(strokeScale * 100)}% Dynamic Stroke Preview (100% Full-Res Commit)`,
-          actionKo: "프리뷰 배율과 원해상도 커밋을 가정한 계산입니다. 실제 스트로크·해상도·주사율은 변경하지 않습니다.",
+          actionKo: "프리뷰 배율과 원해상도 커밋을 가정한 계산이에요. 실제 스트로크, 해상도, 주사율은 변경하지 않아요.",
           actionEn: "Calculate an assumed preview/commit scale. No real strokes, resolution, or refresh rate are changed.",
           estimatedP99ReductionMs: tier >= 2 ? roundTo(tier === 3 ? 5.6 : 3.2, 2) : 1.1,
           estimatedVramReleaseMb: roundTo(diagnosis.vram.renderTargetMb * (tier >= 3 ? 0.34 : 0.22), 1),
@@ -441,8 +441,8 @@ function buildGuardrailPlan(
           titleKo: tier >= 2 ? "4K 100% 원해상도 고정 · 60Hz 안정 락 + 언두 OPFS 오프로드" : "4K 100% 원해상도 유지 · 스테이징 버퍼 압축",
           titleEn: tier >= 2 ? "Lock 4K 100% Native · Steady 60Hz & Undo OPFS Offload" : "Keep 4K 100% Native · Staging Compaction",
           actionKo: tier >= 2
-            ? "60Hz 목표와 OPFS 이관을 가정해 계산합니다. 실제 캔버스·언두·OPFS는 변경하지 않습니다."
-            : "스테이징 버퍼 회수를 가정한 계산입니다. 실제 GPU 버퍼는 해제하지 않습니다.",
+            ? "60Hz 목표와 OPFS 이관을 가정해 계산해요. 실제 캔버스, 언두, OPFS는 변경하지 않아요."
+            : "스테이징 버퍼 회수를 가정한 계산이에요. 실제 GPU 버퍼는 해제하지 않아요.",
           actionEn: tier >= 2
             ? "Model a 60Hz target and OPFS offload; actual canvas, undo, and OPFS data are unchanged."
             : "Model staging-buffer cleanup without releasing actual GPU buffers.",
@@ -482,11 +482,11 @@ function buildGuardrailPlan(
     tradeoffSummaryKo:
       profileId === "smooth-120hz"
         ? strokeScale < 1
-          ? `스트로크 중에만 프리뷰를 ${Math.round(strokeScale * 100)}%로 낮추고 펜을 떼면 100% 원해상도로 커밋합니다.`
-          : "WAL·타일 정리를 가정한 120Hz 목표 예측입니다. 실측 결과가 아닙니다."
+          ? `스트로크 중에만 프리뷰를 ${Math.round(strokeScale * 100)}%로 낮추고 펜을 떼면 100% 원해상도로 커밋해요.`
+          : "WAL·타일 정리를 가정한 120Hz 목표 예측이에요. 실측 결과가 아니에요."
         : targetRefreshHz === 60
-          ? "4K 100% 픽셀 정밀도를 지키는 대신 주사율 목표를 안정 60Hz(16.67ms)로 전환하고 VRAM을 회수합니다."
-          : "4K 100% 원해상도와 120Hz를 모두 유지하면서 스테이징 버퍼만 정리합니다.",
+          ? "4K 100% 픽셀 정밀도를 지키는 대신 주사율 목표를 안정 60Hz(16.67ms)로 전환하고 VRAM을 회수해요."
+          : "4K 100% 원해상도와 120Hz를 모두 유지하면서 스테이징 버퍼만 정리해요.",
     tradeoffSummaryEn:
       profileId === "smooth-120hz"
         ? strokeScale < 1

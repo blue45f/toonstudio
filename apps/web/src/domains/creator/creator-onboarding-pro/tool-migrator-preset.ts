@@ -146,7 +146,7 @@ const hl = (
 export const TOOL_MIGRATOR_PROFILES: Readonly<Record<MigratorSourceToolId, ToolMigratorProfile>> = Object.freeze({
   "clip-studio": Object.freeze({
     id: "clip-studio", nameKo: "클립스튜디오 페인트", nameEn: "Clip Studio Paint", badgeText: "CSP",
-    taglineKo: "펜 P · 투명색 C · 반전 H 그대로 웹툰 선화를 이어갑니다.",
+    taglineKo: "펜 P · 투명색 C · 반전 H 그대로 웹툰 선화를 이어가요.",
     taglineEn: "Keep P pen, C transparent ink, and H flip for webtoon inking.",
     compatibleShortcutPresetId: "clip-studio",
     shortcutOverrides: Object.freeze({
@@ -167,7 +167,7 @@ export const TOOL_MIGRATOR_PROFILES: Readonly<Record<MigratorSourceToolId, ToolM
   }),
   procreate: Object.freeze({
     id: "procreate", nameKo: "프로크리에이트", nameEn: "Procreate", badgeText: "PRC",
-    taglineKo: "Space 퀵 메뉴와 B·E·H 조합으로 아이패드 감각을 살립니다.",
+    taglineKo: "Space 퀵 메뉴와 B·E·H 조합으로 아이패드 감각을 살려요.",
     taglineEn: "Space quick HUD with B, E, and H tuned for tactile sketching.",
     compatibleShortcutPresetId: "procreate-web",
     shortcutOverrides: Object.freeze({
@@ -187,7 +187,7 @@ export const TOOL_MIGRATOR_PROFILES: Readonly<Record<MigratorSourceToolId, ToolM
   }),
   photoshop: Object.freeze({
     id: "photoshop", nameKo: "포토샵", nameEn: "Photoshop", badgeText: "PS",
-    taglineKo: "B 브러시 · E 지우개 · G 채우기 · [ ] 크기 조절을 그대로 씁니다.",
+    taglineKo: "B 브러시 · E 지우개 · G 채우기 · [ ] 크기 조절을 그대로 써요.",
     taglineEn: "Familiar B brush, E eraser, G fill, and [ ] size controls.",
     compatibleShortcutPresetId: "photoshop",
     shortcutOverrides: Object.freeze({
@@ -208,7 +208,7 @@ export const TOOL_MIGRATOR_PROFILES: Readonly<Record<MigratorSourceToolId, ToolM
   }),
   krita: Object.freeze({
     id: "krita", nameKo: "크리타", nameEn: "Krita", badgeText: "KRT",
-    taglineKo: "F 채우기 · P 스포이드 · M 좌우 반전 · Tab 캔버스 집중을 유지합니다.",
+    taglineKo: "F 채우기 · P 스포이드 · M 좌우 반전 · Tab 캔버스 집중을 유지해요.",
     taglineEn: "Preserves F fill, P color sampler, M mirror view, and Tab HUD.",
     compatibleShortcutPresetId: "toonstudio-default",
     shortcutOverrides: Object.freeze({
@@ -238,7 +238,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
 > = Object.freeze({
   "km7-gpen-ink": makeBrushSpec({
     id: "km7-gpen-ink", familyId: "g-pen", nameKo: "정본 G펜 · 웹툰 선화", nameEn: "Canonical G-Pen · Webtoon Ink",
-    summaryKo: "고밀도 선화 코어와 빠른 끝단 테이퍼로 깔끔한 만화 펜선을 그립니다.",
+    summaryKo: "고밀도 선화 코어와 빠른 끝단 테이퍼로 깔끔한 만화 펜선을 그려요.",
     summaryEn: "Dense ink core with crisp exit taper for clean comic line art.",
     paperPresetId: "hot-press", frictionMediumId: "graphite-pencil", granulationPresetId: null, texturePresetId: "webtoon-ink-clean",
     spectralNoteKo: "7밴드 흑색 반사 하한 안정화로 선 겹침 시 탁해짐 0%",
@@ -247,7 +247,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-graphite-2b": makeBrushSpec({
     id: "km7-graphite-2b", familyId: "pencil", nameKo: "흑연 2B 연필 · 틸트 음영", nameEn: "2B Graphite Pencil · Tilt Shading",
-    summaryKo: "펜을 눕히면 종이 산봉우리만 스치고 세우면 또렷한 스케치 선이 나옵니다.",
+    summaryKo: "펜을 눕히면 종이 산봉우리만 스치고 세우면 또렷한 스케치 선이 나와요.",
     summaryEn: "Catches paper tooth ridges when tilted and sharpens upright.",
     paperPresetId: "charcoal-laid", frictionMediumId: "graphite-pencil", granulationPresetId: null, texturePresetId: "charcoal-laid-sketch",
     spectralNoteKo: "세목·레이드지 3-주파수 높이장 + 틸트 비선형 접촉 연동",
@@ -256,7 +256,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-charcoal-laid": makeBrushSpec({
     id: "km7-charcoal-laid", familyId: "charcoal", nameKo: "건식 목탄 · 레이드지 질감", nameEn: "Dry Charcoal · Laid Paper",
-    summaryKo: "거친 레이드지 리브 결을 타고 진한 명암과 입자 긁힘을 만듭니다.",
+    summaryKo: "거친 레이드지 리브 결을 타고 진한 명암과 입자 긁힘을 만들어요.",
     summaryEn: "Rich tonal contrast catching parallel ribs on charcoal laid paper.",
     paperPresetId: "charcoal-laid", frictionMediumId: "charcoal-pastel", granulationPresetId: "deep-forest", texturePresetId: "charcoal-laid-sketch",
     spectralNoteKo: "저속 강필압에서 종이 결 방향으로 이방성 입자 산란 강화",
@@ -265,7 +265,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-watercolor-granulation": makeBrushSpec({
     id: "km7-watercolor-granulation", familyId: "watercolor", nameKo: "7밴드 수채 과립화 워시", nameEn: "7-Band Watercolor Granulation",
-    summaryKo: "Kubelka-Munk 감산 혼색으로 탁함 없이 맑은 번짐과 웻엣지·이원 과립화를 냅니다.",
+    summaryKo: "Kubelka-Munk 감산 혼색으로 탁함 없이 맑은 번짐과 웻엣지·이원 과립화를 내요.",
     summaryEn: "Kubelka-Munk subtractive mixing with luminous wet edges and dual granulation.",
     paperPresetId: "rough-watercolor", frictionMediumId: "watercolor-brush", granulationPresetId: "mineral-dusk", texturePresetId: "watercolor-granulation",
     spectralNoteKo: "7파장 K/S 감산 혼색(청+황→청량한 녹색) + 골짜기 광물 안료 침강",
@@ -274,7 +274,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-oil-impasto-30deg": makeBrushSpec({
     id: "km7-oil-impasto-30deg", familyId: "oil", nameKo: "유화 임파스토 · 30° 측면광", nameEn: "Oil Impasto · 30° Raking Light",
-    summaryKo: "16채널 붓모 픽업과 높이장 30° 측면 자연광으로 꾸덕한 유화 붓자국을 살립니다.",
+    summaryKo: "16채널 붓모 픽업과 높이장 30° 측면 자연광으로 꾸덕한 유화 붓자국을 살려요.",
     summaryEn: "16-strand dirty bristle pickup with 30° raking light impasto relief.",
     paperPresetId: "cold-press", frictionMediumId: "oil-palette-knife", granulationPresetId: "deep-forest", texturePresetId: "oil-impasto-30deg",
     spectralNoteKo: "16가닥 붓모 교차 혼색 + 30° Sobel/GGX 부조 + 마른 밑칠 요철 계승",
@@ -283,7 +283,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-sumi-dry-rake": makeBrushSpec({
     id: "km7-sumi-dry-rake", familyId: "sumi-dry-rake", nameKo: "갈필 먹붓 · 닥섬유 한지", nameEn: "Sumi Dry-Rake · Hanji",
-    summaryKo: "속도가 빨라지면 붓모가 14가닥으로 갈라지며 동양화 갈필 여백을 만듭니다.",
+    summaryKo: "속도가 빨라지면 붓모가 14가닥으로 갈라지며 동양화 갈필 여백을 만들어요.",
     summaryEn: "Velocity-driven 14-strand bristle split over mulberry hanji fiber ridges.",
     paperPresetId: "hanji", frictionMediumId: "watercolor-brush", granulationPresetId: "deep-forest", texturePresetId: "sumi-hanji-dry-rake",
     spectralNoteKo: "전통 한지 이방성 닥섬유 리지 + 속도·고갈 연동 갈필 분열",
@@ -292,7 +292,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-wax-crayon": makeBrushSpec({
     id: "km7-wax-crayon", familyId: "crayon", nameKo: "왁스 크레용 · 오일파스텔", nameEn: "Wax Crayon · Oil Pastel",
-    summaryKo: "약한 필압에서는 종이 결이 비치고 강하게 누르면 왁스 부스러기와 함께 채워집니다.",
+    summaryKo: "약한 필압에서는 종이 결이 비치고 강하게 누르면 왁스 부스러기와 함께 채워져요.",
     summaryEn: "Dry paper skip at low pressure transitioning to rich waxy coverage and crumbs.",
     paperPresetId: "rough-watercolor", frictionMediumId: "charcoal-pastel", granulationPresetId: null, texturePresetId: "charcoal-laid-sketch",
     spectralNoteKo: "다층 왁스-종이 요철 접촉 + 가장자리 왁스 부스러기 산란",
@@ -301,7 +301,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-soft-pastel": makeBrushSpec({
     id: "km7-soft-pastel", familyId: "pastel", nameKo: "소프트 파스텔 · 분말 질감", nameEn: "Soft Pastel · Powder Grain",
-    summaryKo: "부드럽게 퍼지는 분말 입자와 종이 결이 어우러진 일러스트 채색용 브러시입니다.",
+    summaryKo: "부드럽게 퍼지는 분말 입자와 종이 결이 어우러진 일러스트 채색용 브러시예요.",
     summaryEn: "Velvety powder grain blending smoothly into textured tooth.",
     paperPresetId: "cold-press", frictionMediumId: "charcoal-pastel", granulationPresetId: "mineral-dusk", texturePresetId: "charcoal-laid-sketch",
     spectralNoteKo: "7밴드 분광 소프트 혼색 + 황목지 미세 입자 정착",
@@ -310,7 +310,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-alcohol-marker": makeBrushSpec({
     id: "km7-alcohol-marker", familyId: "marker", nameKo: "알코올 마커 · 치즐 팁", nameEn: "Alcohol Marker · Chisel Tip",
-    summaryKo: "치즐 팁 방향성과 반투명 겹침 농도로 선명한 채색 레이어링을 지원합니다.",
+    summaryKo: "치즐 팁 방향성과 반투명 겹침 농도로 선명한 채색 레이어링을 지원해요.",
     summaryEn: "Directional chisel tip with translucent alcohol layering density.",
     paperPresetId: "hot-press", frictionMediumId: "graphite-pencil", granulationPresetId: null, texturePresetId: "webtoon-ink-clean",
     spectralNoteKo: "세목지 위 반투명 7밴드 광학 글레이징 겹침",
@@ -319,7 +319,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-soft-airbrush": makeBrushSpec({
     id: "km7-soft-airbrush", familyId: "airbrush", nameKo: "소프트 에어브러시 · 그라데이션", nameEn: "Soft Airbrush · Gradient",
-    summaryKo: "미세한 멀티옥타브 미스트 감쇠로 밴딩 없는 부드러운 피부·광원 그라데이션을 만듭니다.",
+    summaryKo: "미세한 멀티옥타브 미스트 감쇠로 밴딩 없는 부드러운 피부·광원 그라데이션을 만들어요.",
     summaryEn: "Multi-octave mist falloff for banding-free skin and atmospheric gradients.",
     paperPresetId: "hot-press", frictionMediumId: "watercolor-brush", granulationPresetId: null, texturePresetId: "webtoon-ink-clean",
     spectralNoteKo: "부드러운 방사형 감쇠 + 7밴드 색 전이로 회색 띠 현상 최소화",
@@ -328,7 +328,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-splatter-spray": makeBrushSpec({
     id: "km7-splatter-spray", familyId: "spray", nameKo: "스프레이 · 스플래터 효과", nameEn: "Spray · Splatter FX",
-    summaryKo: "균일 면적 디스크 산란으로 별빛·물방울·스크린톤 입자 연출을 즉시 그립니다.",
+    summaryKo: "균일 면적 디스크 산란으로 별빛·물방울·스크린톤 입자 연출을 즉시 그려요.",
     summaryEn: "Equal-area disk scatter for droplets, stars, and tone splatter effects.",
     paperPresetId: "cold-press", frictionMediumId: "charcoal-pastel", granulationPresetId: null, texturePresetId: "watercolor-granulation",
     spectralNoteKo: "√U 균일 면적 입자 분포 + 필압 연동 밀도 제어",
@@ -337,7 +337,7 @@ export const TOONSTUDIO_SPECTRAL_CANONICAL_BRUSHES: Readonly<
   }),
   "km7-chalk-stick": makeBrushSpec({
     id: "km7-chalk-stick", familyId: "chalk", nameKo: "분필 초크 · 질감 드로잉", nameEn: "Chalk Stick · Textured Draw",
-    summaryKo: "건조한 분필 끝단의 거친 가장자리와 종이 요철 걸림을 선명하게 표현합니다.",
+    summaryKo: "건조한 분필 끝단의 거친 가장자리와 종이 요철 걸림을 선명하게 표현해요.",
     summaryEn: "Dry chalk edge roughness with pronounced paper tooth grip.",
     paperPresetId: "charcoal-laid", frictionMediumId: "charcoal-pastel", granulationPresetId: null, texturePresetId: "charcoal-laid-sketch",
     spectralNoteKo: "레이드지 결 접촉 + 고주파 건조 분필 텍스처",
@@ -496,7 +496,7 @@ export function inspectImportedBrushFileMetadata(
       formatVersionLabel: verified ? "CSP .sut (SQLite3 헤더 확인)" : "CSP .sut (헤더 불일치)",
       sectionKeys: Object.freeze(verified ? ["sqlite3-sut"] : []),
       extractedTokens: Object.freeze(extractReadableTokensFromBytes(bytes)),
-      warningKo: verified ? null : "SQLite3(.sut) 시그니처가 확인되지 않아 파일명 기준으로 추천했습니다.",
+      warningKo: verified ? null : "SQLite3(.sut) 시그니처가 확인되지 않아 파일명 기준으로 추천했어요.",
       warningEn: verified ? null : "SQLite3 (.sut) signature not detected; fell back to filename.",
     });
   }
@@ -512,7 +512,7 @@ export function inspectImportedBrushFileMetadata(
       formatVersionLabel: verified ? `Photoshop .abr v${version}${version >= 6 ? `.${subversion}` : ""}` : "Photoshop .abr (헤더 미확인)",
       sectionKeys: Object.freeze(sectionKeys),
       extractedTokens: Object.freeze(extractReadableTokensFromBytes(bytes)),
-      warningKo: verified ? null : "ABR 버전 헤더(v1/v2/v6 8BIM)가 확인되지 않아 파일명 기준으로 추천했습니다.",
+      warningKo: verified ? null : "ABR 버전 헤더(v1/v2/v6 8BIM)가 확인되지 않아 파일명 기준으로 추천했어요.",
       warningEn: verified ? null : "ABR version header not confirmed; fell back to filename.",
     });
   }
@@ -525,7 +525,7 @@ export function inspectImportedBrushFileMetadata(
       formatVersionLabel: isPng ? "Krita .kpp (PNG preset 헤더 확인)" : "Krita .kpp (PNG 헤더 불일치)",
       sectionKeys: Object.freeze(isPng ? ["png-kpp-preset"] : []),
       extractedTokens: Object.freeze(extractedTokens),
-      warningKo: isPng ? null : "Krita .kpp PNG 시그니처가 확인되지 않아 파일명 기준으로 추천했습니다.",
+      warningKo: isPng ? null : "Krita .kpp PNG 시그니처가 확인되지 않아 파일명 기준으로 추천했어요.",
       warningEn: isPng ? null : "Krita .kpp PNG signature not detected; fell back to filename.",
     });
   }
@@ -537,7 +537,7 @@ export function inspectImportedBrushFileMetadata(
       formatVersionLabel: isZip ? "Procreate .brush (ZIP 컨테이너 확인)" : "Procreate .brush (헤더 미확인)",
       sectionKeys: Object.freeze(isZip ? ["zip-procreate-brush"] : []),
       extractedTokens: Object.freeze(extractReadableTokensFromBytes(bytes)),
-      warningKo: isZip ? null : "ZIP 컨테이너 시그니처가 확인되지 않아 파일명 기준으로 추천했습니다.",
+      warningKo: isZip ? null : "ZIP 컨테이너 시그니처가 확인되지 않아 파일명 기준으로 추천했어요.",
       warningEn: isZip ? null : "ZIP container signature not detected; fell back to filename.",
     });
   }
@@ -546,7 +546,7 @@ export function inspectImportedBrushFileMetadata(
     detectedFormat: "unknown", headerVerified: false, inspectionMode: "header-and-filename",
     formatVersionLabel: "미지원 확장자 (파일명 추론)", sectionKeys: Object.freeze([]),
     extractedTokens: Object.freeze(extractReadableTokensFromBytes(bytes)),
-    warningKo: "지원 확장자(.abr·.sut·.kpp·.brush)가 아니어서 파일명 기준으로 추천했습니다.",
+    warningKo: "지원 확장자(.abr·.sut·.kpp·.brush)가 아니어서 파일명 기준으로 추천했어요.",
     warningEn: "Unsupported extension; recommended closest canonical brush from filename.",
   });
 }
@@ -611,8 +611,8 @@ export function recommendSpectralBrushForFile(
     confidence01,
     matchedSignals: Object.freeze(best.signals),
     reasonKo: hasDirectSignal
-      ? `${inspection.formatVersionLabel} · 일치 신호(${signalPreview}) 기반으로 ${best.spec.nameKo}를 매핑했습니다.`
-      : `${inspection.formatVersionLabel} 기본 프로필을 기준으로 ${best.spec.nameKo}를 추천했습니다.`,
+      ? `${inspection.formatVersionLabel} · 일치 신호(${signalPreview}) 기반으로 ${best.spec.nameKo}를 매핑했어요.`
+      : `${inspection.formatVersionLabel} 기본 프로필을 기준으로 ${best.spec.nameKo}를 추천했어요.`,
     reasonEn: hasDirectSignal
       ? `Mapped to ${best.spec.nameEn} from ${inspection.formatVersionLabel} signals (${signalPreview}).`
       : `Recommended ${best.spec.nameEn} from ${inspection.formatVersionLabel} default profile.`,

@@ -362,7 +362,7 @@ export function deriveScheduleRecoveryScenarios(
   const baselineScenario: ScheduleRecoveryScenario = Object.freeze({
     id: "baseline",
     label: "현재 계획 유지",
-    description: "현재 공수·의존관계·가용량으로 계산한 기준안입니다.",
+    description: "현재 공수·의존관계·가용량으로 계산한 기준안이에요.",
     projectFinishAt: baseline.projectFinishAt,
     projectDurationHours: baseline.projectDurationHours,
     savedHours: 0,
@@ -372,7 +372,7 @@ export function deriveScheduleRecoveryScenarios(
       baseline.nodes.map((node) => [node.task.id, node.forecastEndAt]),
     )),
     costImpact: "변화 없음",
-    tradeoffs: Object.freeze(["현재 병목과 마감 위험을 그대로 유지합니다."]),
+    tradeoffs: Object.freeze(["현재 병목과 마감 위험을 그대로 유지해요."]),
   });
   const parallelReviewOverrides = Object.fromEntries(reviewNodes.map((node) => [node.task.id, node.expectedHours * 0.7]));
   const largestArt = [...artNodes].sort((left, right) => right.expectedHours - left.expectedHours)[0] ?? null;
@@ -383,29 +383,29 @@ export function deriveScheduleRecoveryScenarios(
     scenarioFromOverrides(aggregate, baseline, {
       id: "parallel-review",
       label: "검수 병렬화",
-      description: "임계경로의 검수·교정 작업을 부분 병렬 처리합니다.",
+      description: "임계경로의 검수·교정 작업을 부분 병렬 처리해요.",
       overrides: parallelReviewOverrides,
       affectedTaskIds: Object.keys(parallelReviewOverrides),
       costImpact: "비용 변화 없음",
-      tradeoffs: Object.freeze(["동시 피드백 충돌을 정리할 검수 리드가 필요합니다."]),
+      tradeoffs: Object.freeze(["동시 피드백 충돌을 정리할 검수 리드가 필요해요."]),
     }, now),
     scenarioFromOverrides(aggregate, baseline, {
       id: "split-critical",
       label: "핵심 작화 분할",
-      description: largestArt ? `${largestArt.task.title} 범위를 둘 이상의 담당 구간으로 나눕니다.` : "분할 가능한 임계 작화 작업이 없습니다.",
+      description: largestArt ? `${largestArt.task.title} 범위를 둘 이상의 담당 구간으로 나눠요.` : "분할 가능한 임계 작화 작업이 없어요.",
       overrides: splitOverrides,
       affectedTaskIds: Object.keys(splitOverrides),
       costImpact: "추가 인력 또는 외주비 검토",
-      tradeoffs: Object.freeze(["스타일 연결과 파일 병합 검수가 추가됩니다."]),
+      tradeoffs: Object.freeze(["스타일 연결과 파일 병합 검수가 추가돼요."]),
     }, now),
     scenarioFromOverrides(aggregate, baseline, {
       id: "add-capacity",
       label: "임계 공정 용량 추가",
-      description: "임계경로 공정에 보조 인력 또는 외주 용량을 추가한 경우입니다.",
+      description: "임계경로 공정에 보조 인력 또는 외주 용량을 추가한 경우예요.",
       overrides: capacityOverrides,
       affectedTaskIds: Object.keys(capacityOverrides),
       costImpact: "추가 공수 약 20%",
-      tradeoffs: Object.freeze(["온보딩·인계 비용과 권리 범위를 확인해야 합니다."]),
+      tradeoffs: Object.freeze(["온보딩·인계 비용과 권리 범위를 확인해야 해요."]),
     }, now),
   ]);
 }
@@ -457,17 +457,17 @@ export function evaluateReleaseReadiness(
   const submissionIds = new Set(aggregate.submissions.map((entry) => entry.id));
   const passed = new Set(plan.passedCheckKeys);
   const blockers = [...plan.blockers];
-  if (!episode) blockers.push("회차 협업 데이터를 찾을 수 없습니다.");
+  if (!episode) blockers.push("회차 협업 데이터를 찾을 수 없어요.");
   else {
-    if (!episode.jointProofApproved) blockers.push("공동 교정 승인이 완료되지 않았습니다.");
-    if (!episode.creditPreflightPassed) blockers.push("크레딧 사전 검사가 통과되지 않았습니다.");
-    if (!episode.publicationPreflightPassed) blockers.push("게시 규격 사전 검사가 통과되지 않았습니다.");
+    if (!episode.jointProofApproved) blockers.push("공동 교정 승인이 완료되지 않았어요.");
+    if (!episode.creditPreflightPassed) blockers.push("크레딧 사전 검사가 통과되지 않았어요.");
+    if (!episode.publicationPreflightPassed) blockers.push("게시 규격 사전 검사가 통과되지 않았어요.");
   }
-  if (plan.sourceSubmissionIds.length === 0) blockers.push("게시 원본 제출본이 연결되지 않았습니다.");
-  else if (plan.sourceSubmissionIds.some((id) => !submissionIds.has(id))) blockers.push("연결된 제출본 중 찾을 수 없는 항목이 있습니다.");
-  if (!plan.title.trim()) blockers.push("플랫폼 회차 제목이 없습니다.");
-  if (!plan.description.trim()) blockers.push("플랫폼 회차 소개가 없습니다.");
-  if (!plan.thumbnailRevisionRef) blockers.push("썸네일 revision이 연결되지 않았습니다.");
+  if (plan.sourceSubmissionIds.length === 0) blockers.push("게시 원본 제출본이 연결되지 않았어요.");
+  else if (plan.sourceSubmissionIds.some((id) => !submissionIds.has(id))) blockers.push("연결된 제출본 중 찾을 수 없는 항목이 있어요.");
+  if (!plan.title.trim()) blockers.push("플랫폼 회차 제목이 없어요.");
+  if (!plan.description.trim()) blockers.push("플랫폼 회차 소개가 없어요.");
+  if (!plan.thumbnailRevisionRef) blockers.push("썸네일 revision이 연결되지 않았어요.");
   const missingCheckKeys = plan.requiredCheckKeys.filter((key) => !passed.has(key));
   const total = plan.requiredCheckKeys.length + 6;
   const fixedPassed = [
@@ -706,10 +706,10 @@ export function deriveProductionFinancialForecast(
   })).sort((left, right) => left.currency.localeCompare(right.currency));
   const openDisputeCount = (aggregate.disputes ?? []).filter((dispute) => !["resolved", "closed"].includes(dispute.status)).length;
   const warnings: string[] = [];
-  if (forecasts.length > 1) warnings.push("여러 통화가 사용 중이므로 환율 변환 없이 통화별로 분리해 표시합니다.");
-  if (forecasts.some((entry) => entry.overdueInvoiceCount > 0)) warnings.push("지급 기한을 넘긴 청구서가 있습니다.");
-  if (forecasts.some((entry) => entry.pendingPaymentMinor > 0)) warnings.push("외부 지급 증빙 검증이 필요한 기록이 있습니다.");
-  if (openDisputeCount > 0) warnings.push(`열린 분쟁 ${openDisputeCount}건이 비용 확정에 영향을 줄 수 있습니다.`);
+  if (forecasts.length > 1) warnings.push("여러 통화가 사용 중이므로 환율 변환 없이 통화별로 분리해 표시해요.");
+  if (forecasts.some((entry) => entry.overdueInvoiceCount > 0)) warnings.push("지급 기한을 넘긴 청구서가 있어요.");
+  if (forecasts.some((entry) => entry.pendingPaymentMinor > 0)) warnings.push("외부 지급 증빙 검증이 필요한 기록이 있어요.");
+  if (openDisputeCount > 0) warnings.push(`열린 분쟁 ${openDisputeCount}건이 비용 확정에 영향을 줄 수 있어요.`);
   return Object.freeze({
     generatedAt: now.toISOString(),
     currencies: Object.freeze(forecasts),
@@ -783,7 +783,7 @@ export function evaluateAutomationRule(
         ruleId: rule.id,
         sourceType: "project",
         sourceId: aggregate.projectId,
-        explanation: Object.freeze([`예상 완료가 게시 목표보다 ${Math.ceil(Math.abs(schedule.marginHours) / 24)}일 늦습니다.`]),
+        explanation: Object.freeze([`예상 완료가 게시 목표보다 ${Math.ceil(Math.abs(schedule.marginHours) / 24)}일 늦어요.`]),
       });
     }
   }

@@ -99,7 +99,7 @@ describe("recordWebVitals intake (G6)", () => {
         { visitorId: VISITOR_ID, sessionId: SESSION_ID, path: "/", lcpMs: null },
         BROWSER_CONTEXT,
       ),
-    ).rejects.toThrow("측정된 성능 지표가 없습니다.");
+    ).rejects.toThrow("측정된 성능 지표가 없어요.");
   });
 
   it("rate-limits a session that floods the beacon", async () => {

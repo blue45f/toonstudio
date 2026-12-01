@@ -408,7 +408,7 @@ export function StudioWasm64EngineHubPanel({
               </div>
             ) : (
               <p className="text-fg-2">
-                {pick("버튼을 눌러 Wasm64 XOR 델타 압축과 FNV-1a 체크섬 무손실 복원을 실측합니다.", "Run verification to measure Wasm64 XOR delta compression and FNV-1a lossless restoration.")}
+                {pick("버튼을 눌러 Wasm64 XOR 델타 압축과 FNV-1a 체크섬 무손실 복원을 실측해요.", "Run verification to measure Wasm64 XOR delta compression and FNV-1a lossless restoration.")}
               </p>
             )}
           </div>

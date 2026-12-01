@@ -118,7 +118,7 @@ export function WebVitalsDashboardPage() {
   const [days, setDays] = useState<number>(30);
   const { data, loading, error, reload } = useApiResource<WebVitalsReport>(
     `/api/admin/traffic/web-vitals?days=${days}`,
-    t("adminWebVitals.error", "성능 실측을 불러오지 못했습니다."),
+    t("adminWebVitals.error", "성능 실측을 불러오지 못했어요."),
   );
 
   return (
@@ -180,7 +180,7 @@ export function WebVitalsDashboardPage() {
             <p className="mt-6 rounded-2xl border border-line bg-card p-6 text-center text-sm text-fg-2">
               {t(
                 "adminWebVitals.empty",
-                "아직 수집된 실측 데이터가 없어요. 공개 페이지 방문이 쌓이면 여기에 표시됩니다.",
+                "아직 수집된 실측 데이터가 없어요. 공개 페이지 방문이 쌓이면 여기에 표시돼요.",
               )}
             </p>
           ) : (
@@ -191,7 +191,7 @@ export function WebVitalsDashboardPage() {
             </div>
           )}
           <p className="mt-4 text-xs text-fg-3">
-            최근 {data.windowDays}일 실측 · 직전 {data.windowDays}일과 비교해 회귀를 판정합니다 ·
+            최근 {data.windowDays}일 실측 · 직전 {data.windowDays}일과 비교해 회귀를 판정해요 ·
             기준 LCP 2.5초 · CLS 0.1 · INP 200ms (p75)
           </p>
         </>

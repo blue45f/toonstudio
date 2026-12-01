@@ -151,7 +151,7 @@ export function verifyOrthocenterPrincipalPoint(
       impliedFocalLengthPx: null,
       focalLengthMismatchPx: null,
       valid: true,
-      reasonKo: "무한 소실점이 포함된 1점·2점 투시 배치이므로 3점 수심 검증 대상이 아닙니다.",
+      reasonKo: "무한 소실점이 포함된 1점·2점 투시 배치이므로 3점 수심 검증 대상이 아니에요.",
     };
   }
 
@@ -172,7 +172,7 @@ export function verifyOrthocenterPrincipalPoint(
       impliedFocalLengthPx: null,
       focalLengthMismatchPx: null,
       valid: false,
-      reasonKo: "세 소실점이 일직선상에 놓여 3점 투시 삼각형을 구성할 수 없습니다.",
+      reasonKo: "세 소실점이 일직선상에 놓여 3점 투시 삼각형을 구성할 수 없어요.",
     };
   }
 
@@ -196,10 +196,10 @@ export function verifyOrthocenterPrincipalPoint(
 
   const valid = isAcuteTriangle && errorPx <= tolerancePx;
   const reasonKo = !isAcuteTriangle
-    ? "세 소실점이 둔각·직각 삼각형을 이루어 직교 핀홀 3점 투시로 성립하지 않습니다."
+    ? "세 소실점이 둔각·직각 삼각형을 이루어 직교 핀홀 3점 투시로 성립하지 않아요."
     : valid
-      ? "세 소실점 삼각형의 수심이 캔버스 주점과 일치하며 직교 3점 투시가 성립합니다."
-      : `수심과 주점 사이에 ${errorPx.toFixed(2)}px 편차가 발생해 구도 중심 보정이 필요합니다.`;
+      ? "세 소실점 삼각형의 수심이 캔버스 주점과 일치하며 직교 3점 투시가 성립해요."
+      : `수심과 주점 사이에 ${errorPx.toFixed(2)}px 편차가 발생해 구도 중심 보정이 필요해요.`;
 
   return {
     applicable: true,
@@ -234,7 +234,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "EXTREME_WIDE_ANGLE",
       severity: "CRITICAL",
-      messageKo: `초광각 초점거리(${focalLengthMm.toFixed(1)}mm)로 화면 외곽 건축물 늘어짐이 심합니다.`,
+      messageKo: `초광각 초점거리(${focalLengthMm.toFixed(1)}mm)로 화면 외곽 건축물 늘어짐이 심해요.`,
       measuredValue: focalLengthMm,
       thresholdValue: 18,
     });
@@ -242,7 +242,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "EXTREME_WIDE_ANGLE",
       severity: "WARN",
-      messageKo: `광각 초점거리(${focalLengthMm.toFixed(1)}mm) 구간이므로 외곽 모서리 비율을 점검하십시오.`,
+      messageKo: `광각 초점거리(${focalLengthMm.toFixed(1)}mm) 구간이므로 외곽 모서리 비율을 점검하세요.`,
       measuredValue: focalLengthMm,
       thresholdValue: 24,
     });
@@ -254,7 +254,7 @@ function evaluateDistortionAlerts(
       alerts.push({
         code: "CLOSE_HORIZONTAL_VPS",
         severity: "CRITICAL",
-        messageKo: `좌·우 소실점 간격(${vpSpan.toFixed(0)}px)이 캔버스 폭의 1.1배 미만으로 건물이 과도하게 꺾입니다.`,
+        messageKo: `좌·우 소실점 간격(${vpSpan.toFixed(0)}px)이 캔버스 폭의 1.1배 미만으로 건물이 과도하게 꺾이에요.`,
         measuredValue: vpSpan,
         thresholdValue: canvasWidth * 1.1,
       });
@@ -262,7 +262,7 @@ function evaluateDistortionAlerts(
       alerts.push({
         code: "CLOSE_HORIZONTAL_VPS",
         severity: "WARN",
-        messageKo: `좌·우 소실점 간격(${vpSpan.toFixed(0)}px)이 좁아 코너 투시 왜곡이 도드라질 수 있습니다.`,
+        messageKo: `좌·우 소실점 간격(${vpSpan.toFixed(0)}px)이 좁아 코너 투시 왜곡이 도드라질 수 있어요.`,
         measuredValue: vpSpan,
         thresholdValue: canvasWidth * 1.6,
       });
@@ -284,7 +284,7 @@ function evaluateDistortionAlerts(
       alerts.push({
         code: "VP_INSIDE_CANVAS",
         severity: "WARN",
-        messageKo: `${vp.id} 소실점이 캔버스 안쪽(${vp.x.toFixed(0)}, ${vp.y.toFixed(0)})에 위치해 광각 꺾임이 강합니다.`,
+        messageKo: `${vp.id} 소실점이 캔버스 안쪽(${vp.x.toFixed(0)}, ${vp.y.toFixed(0)})에 위치해 광각 꺾임이 강해요.`,
         measuredValue: vp.distanceFromPrincipalPx,
         thresholdValue: canvasWidth * 0.5,
       });
@@ -295,7 +295,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "EXTREME_PITCH",
       severity: "CRITICAL",
-      messageKo: `카메라 앙각/부감(${pitchDeg.toFixed(1)}°)이 55°를 넘어 수직선 수렴이 급격합니다.`,
+      messageKo: `카메라 앙각/부감(${pitchDeg.toFixed(1)}°)이 55°를 넘어 수직선 수렴이 급격해요.`,
       measuredValue: Math.abs(pitchDeg),
       thresholdValue: 55,
     });
@@ -303,7 +303,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "EXTREME_PITCH",
       severity: "WARN",
-      messageKo: `카메라 앙각/부감(${pitchDeg.toFixed(1)}°)이 커서 고층부 창문 압축을 유의해야 합니다.`,
+      messageKo: `카메라 앙각/부감(${pitchDeg.toFixed(1)}°)이 커서 고층부 창문 압축을 유의해야 해요.`,
       measuredValue: Math.abs(pitchDeg),
       thresholdValue: 38,
     });
@@ -313,7 +313,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "STEEP_ROLL",
       severity: "WARN",
-      messageKo: `지평선 롤(${rollDeg.toFixed(1)}°)이 25°를 넘어 독자 시선 안정도가 떨어질 수 있습니다.`,
+      messageKo: `지평선 롤(${rollDeg.toFixed(1)}°)이 25°를 넘어 독자 시선 안정도가 떨어질 수 있어요.`,
       measuredValue: Math.abs(rollDeg),
       thresholdValue: 25,
     });
@@ -340,7 +340,7 @@ function evaluateDistortionAlerts(
     alerts.push({
       code: "VP_INSIDE_CANVAS",
       severity: "WARN",
-      messageKo: "수직 소실점(VP3)이 캔버스 내부에 들어와 강한 탑뷰/앙각 연출이 형성됩니다.",
+      messageKo: "수직 소실점(VP3)이 캔버스 내부에 들어와 강한 탑뷰/앙각 연출이 형성돼요.",
       measuredValue: vp3.distanceFromPrincipalPx,
       thresholdValue: canvasHeight * 0.5,
     });

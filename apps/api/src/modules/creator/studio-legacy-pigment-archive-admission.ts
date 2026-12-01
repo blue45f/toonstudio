@@ -50,14 +50,14 @@ function containers(document: unknown): ReadonlyMap<string, ArchiveContainer> {
   const pages = Array.isArray(source?.pagesList) ? source.pagesList : [];
   const values: Array<{ key: string; raw: unknown; master: boolean }> = pages.map((raw: unknown) => {
     const page = object(raw);
-    if (!page || typeof page.id !== "string" || !page.id) failure("이전 혼색 원본의 페이지 식별자를 확인할 수 없습니다.");
+    if (!page || typeof page.id !== "string" || !page.id) failure("이전 혼색 원본의 페이지 식별자를 확인할 수 없어요.");
     return { key: `page:${page.id}`, raw, master: false };
   });
   if (source?.master !== undefined) values.push({ key: "master", raw: source.master, master: true });
   const identities = new Set<string>();
   for (const { key, raw, master } of values) {
     const container = object(raw);
-    if (result.has(key) || !Array.isArray(container?.elements)) failure("이전 혼색 원본의 요소 목록이 올바르지 않습니다.");
+    if (result.has(key) || !Array.isArray(container?.elements)) failure("이전 혼색 원본의 요소 목록이 올바르지 않아요.");
     const elements: JsonObject[] = [], byId = new Map<string, JsonObject>(), archives = new Map<string, ArchiveEntry>();
     const groups = new Map<string, JsonObject>();
     for (const rawGroup of Array.isArray(container.groups) ? container.groups : []) {
@@ -66,15 +66,15 @@ function containers(document: unknown): ReadonlyMap<string, ArchiveContainer> {
     }
     for (const rawElement of container.elements) {
       const element = object(rawElement);
-      if (!element || typeof element.id !== "string" || !element.id || identities.has(element.id)) failure("이전 혼색 원본의 요소 식별자가 중복되거나 올바르지 않습니다.");
+      if (!element || typeof element.id !== "string" || !element.id || identities.has(element.id)) failure("이전 혼색 원본의 요소 식별자가 중복되거나 올바르지 않아요.");
       identities.add(element.id); elements.push(element); byId.set(element.id, element);
       if (!Object.hasOwn(element, "legacyPigmentArchive")) continue;
       const metadata = parseStudioLegacyPigmentArchive(element.legacyPigmentArchive);
       if (!metadata || element.id === metadata.sourceElementId || element.hidden !== true || !isStudioLegacyPigmentArchiveSource(element)) {
-        failure("이전 혼색 원본의 복원 정보가 손상되었습니다.");
+        failure("이전 혼색 원본의 복원 정보가 손상됐어요.");
       }
       if (master) {
-        if (element.groupId !== undefined || metadata.sourceGroupId !== undefined) failure("마스터 원본에는 페이지 그룹 관계를 기록할 수 없습니다.");
+        if (element.groupId !== undefined || metadata.sourceGroupId !== undefined) failure("마스터 원본에는 페이지 그룹 관계를 기록할 수 없어요.");
       }
       archives.set(element.id, { element, metadata });
     }
@@ -85,15 +85,15 @@ function containers(document: unknown): ReadonlyMap<string, ArchiveContainer> {
 function assertNewArchiveContext(key: string, container: ArchiveContainer, entry: ArchiveEntry): void {
   if (key === "master") return;
   const group = typeof entry.element.groupId === "string" ? container.groups.get(entry.element.groupId) : undefined;
-  if (!group || group.hidden !== true || group.locked !== true) failure("새 이전 혼색 원본은 숨김·잠금 보관 그룹에 만들어야 합니다.");
+  if (!group || group.hidden !== true || group.locked !== true) failure("새 이전 혼색 원본은 숨김·잠금 보관 그룹에 만들어야 해요.");
   if (container.elements.some((candidate) => candidate.groupId === entry.element.groupId && !container.archives.has(String(candidate.id)))) {
-    failure("새 이전 혼색 보관 그룹에는 보관 원본만 포함할 수 있습니다.");
+    failure("새 이전 혼색 보관 그룹에는 보관 원본만 포함할 수 있어요.");
   }
 }
 function assertImportedArchiveContext(key: string, container: ArchiveContainer, entry: ArchiveEntry): void {
   if (key !== "master" && entry.element.groupId !== undefined
     && (typeof entry.element.groupId !== "string" || !container.groups.has(entry.element.groupId))) {
-    failure("가져온 이전 혼색 보관 원본의 현재 그룹 참조가 올바르지 않습니다.");
+    failure("가져온 이전 혼색 보관 원본의 현재 그룹 참조가 올바르지 않아요.");
   }
 }
 function sameArchive(left: ArchiveEntry, right: ArchiveEntry): boolean {
@@ -142,11 +142,11 @@ export function assertStudioLegacyPigmentArchiveTransition(before: unknown, afte
       if (representedArchiveIds.has(id)) continue;
       const current = candidate?.archives.get(id);
       if (current) {
-        if (!sameArchive(current, entry)) failure("이미 보관한 이전 혼색 원본을 바꿀 수 없습니다.");
+        if (!sameArchive(current, entry)) failure("이미 보관한 이전 혼색 원본을 바꿀 수 없어요.");
         continue;
       }
       if (candidate?.byId.has(id)) {
-        failure("이전 혼색 원본이 누락되거나 복원 정보가 제거되었습니다. 최신 버전에서 동기화한 뒤 저장해 주세요.");
+        failure("이전 혼색 원본이 누락되거나 복원 정보가 제거됐어요. 최신 버전에서 동기화한 뒤 저장해 주세요.");
       }
       // 원소 자체의 명시 삭제·undo는 기존 쓰기 권한과 CAS가 소유한다. 영구 보관 정책을 추가하지 않는다.
     }
@@ -154,18 +154,18 @@ export function assertStudioLegacyPigmentArchiveTransition(before: unknown, afte
   for (const [key, container] of next) for (const [id, entry] of container.archives) {
     const old = previous.get(key);
     if (old?.archives.has(id)) continue;
-    if (previousElements.has(id)) failure("기존 요소 식별자를 이전 혼색 보관본에 재사용할 수 없습니다.");
+    if (previousElements.has(id)) failure("기존 요소 식별자를 이전 혼색 보관본에 재사용할 수 없어요.");
     const source = old?.byId.get(entry.metadata.sourceElementId);
     if (!source) {
       // 새 작품·페이지·명시적 외부 자료 import는 이전 서버 원본을 주장하지 않는다.
-      if (previousElements.has(entry.metadata.sourceElementId)) failure("다른 페이지의 요소를 이전 혼색 원본으로 바꿀 수 없습니다.");
+      if (previousElements.has(entry.metadata.sourceElementId)) failure("다른 페이지의 요소를 이전 혼색 원본으로 바꿀 수 없어요.");
       assertImportedArchiveContext(key, container, entry);
       continue;
     }
     assertNewArchiveContext(key, container, entry);
     if (Object.hasOwn(source, "legacyPigmentArchive") || old?.elements.indexOf(source) !== entry.metadata.sourceIndex
       || !isStudioLegacyPigmentArchiveSource(source) || !sameJson(source, restored(entry))) {
-      failure("보관본이 실제 이전 혼색 원본과 일치하지 않습니다.");
+      failure("보관본이 실제 이전 혼색 원본과 일치하지 않아요.");
     }
   }
 }
@@ -189,24 +189,24 @@ export function assertStudioLegacyPigmentArchiveCrdtRecords(beforeDocument: unkn
   for (const [key, container] of previous) for (const [id, entry] of container.archives) {
     const current = next.get(key)?.archives.get(id);
     if (!current) {
-      if (next.get(key)?.byId.has(id)) failure("이전 혼색 보관 이력의 복원 정보를 제거할 수 없습니다.");
+      if (next.get(key)?.byId.has(id)) failure("이전 혼색 보관 이력의 복원 정보를 제거할 수 없어요.");
       continue;
     }
-    if (!sameArchive(entry, current)) failure("삭제 이력 안의 이전 혼색 보관 원본도 변경할 수 없습니다.");
+    if (!sameArchive(entry, current)) failure("삭제 이력 안의 이전 혼색 보관 원본도 변경할 수 없어요.");
   }
   for (const [key, container] of next) for (const [id, entry] of container.archives) {
     if (previous.get(key)?.archives.has(id)) continue;
-    if ([...previous.values()].some((old) => old.byId.has(id))) failure("기존 획 식별자를 보관 이력에 재사용할 수 없습니다.");
+    if ([...previous.values()].some((old) => old.byId.has(id))) failure("기존 획 식별자를 보관 이력에 재사용할 수 없어요.");
     const sourceContainer = sources.get(key), knownArchive = sourceContainer?.archives.get(id);
     if (knownArchive) {
-      if (!sameArchive(knownArchive, entry)) failure("처음 게시한 보관 원본이 저장된 원본과 일치하지 않습니다.");
+      if (!sameArchive(knownArchive, entry)) failure("처음 게시한 보관 원본이 저장된 원본과 일치하지 않아요.");
       continue;
     }
     const source = sourceContainer?.byId.get(entry.metadata.sourceElementId);
     if (source) assertNewArchiveContext(key, container, entry); else assertImportedArchiveContext(key, container, entry);
     if (source && (Object.hasOwn(source, "legacyPigmentArchive") || sourceContainer?.elements.indexOf(source) !== entry.metadata.sourceIndex
       || !isStudioLegacyPigmentArchiveSource(source) || !sameJson(source, restored(entry)))) {
-      failure("보관 이력의 원본이 실제 이전 획과 일치하지 않습니다.");
+      failure("보관 이력의 원본이 실제 이전 획과 일치하지 않아요.");
     }
   }
 }
@@ -247,7 +247,7 @@ export function assertStudioLegacyPigmentArchiveBaselineProjection(baseline: unk
   for (const [key, container] of containers(baseline)) for (const [id, entry] of container.archives) {
     const record = represented.get(key)?.archives.get(id);
     if (!record) continue;
-    if (!sameArchive(entry, record)) failure("저장한 이전 혼색 원본과 팀 편집 원본이 일치하지 않습니다.");
+    if (!sameArchive(entry, record)) failure("저장한 이전 혼색 원본과 팀 편집 원본이 일치하지 않아요.");
     representedIds.add(id);
   }
   assertStudioLegacyPigmentArchiveTransition(baseline, document, representedIds);

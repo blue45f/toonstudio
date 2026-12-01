@@ -109,12 +109,12 @@ describe("조판 예제 입력·원문·출력 경계", () => {
 
   it("기본 패널은 컷 적용·벡터 레이어 저장 성공을 주장하지 않는다", () => {
     render(<StudioKoreanLetteringSfxPanel locale="ko" />);
-    expect(screen.getByTestId("korean-lettering-sfx-panel").textContent).toContain("현재 원고 적용·저장·내보내기는 연결되지 않았습니다");
+    expect(screen.getByTestId("korean-lettering-sfx-panel").textContent).toContain("현재 원고 적용, 저장, 내보내기와는 연결되지 않았어요");
     fireEvent.click(screen.getByTestId("btn-apply-balloon-layout"));
-    expect(screen.getByTestId("balloon-apply-status").textContent).toContain("현재 원고·저장 상태는 바뀌지 않습니다");
+    expect(screen.getByTestId("balloon-apply-status").textContent).toContain("현재 원고·저장 상태는 바뀌지 않아요");
     fireEvent.click(screen.getByTestId("tab-sfx-vector"));
     fireEvent.click(screen.getByTestId("btn-generate-sfx-layer"));
-    expect(screen.getByTestId("sfx-commit-status").textContent).toContain("실제 레이어 생성·저장은 연결되지 않았습니다");
+    expect(screen.getByTestId("sfx-commit-status").textContent).toContain("실제 레이어 생성·저장은 연결되지 않았어요");
     expect(screen.queryByTestId("example-notification-status")).toBeNull();
   });
 

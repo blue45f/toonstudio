@@ -183,7 +183,7 @@ function checkedImageDimensions(width: number, height: number): StudioWorkAssetI
   ) {
     throw new Error(
       `이미지는 한 변 ${STUDIO_WORK_ASSET_MAX_IMAGE_AXIS.toLocaleString("en-US")}px, ` +
-      `총 ${Math.floor(STUDIO_WORK_ASSET_MAX_IMAGE_PIXELS / 1024 / 1024)}MP 이하만 사용할 수 있습니다.`
+      `총 ${Math.floor(STUDIO_WORK_ASSET_MAX_IMAGE_PIXELS / 1024 / 1024)}MP 이하만 사용할 수 있어요.`
     );
   }
   return { width, height };
@@ -197,7 +197,7 @@ function intrinsicImageFrom(
     !Number.isSafeInteger(decodedRgbaBytes) ||
     decodedRgbaBytes > STUDIO_WORK_ASSET_MAX_IMAGE_DECODED_BYTES
   ) {
-    throw new Error("이미지 RGBA 디코드 크기가 안전 한도를 넘었습니다.");
+    throw new Error("이미지 RGBA 디코드 크기가 안전 한도를 넘었어요.");
   }
   return { ...dimensions, decodedRgbaBytes };
 }
@@ -217,23 +217,23 @@ function assertStaticPng(bytes: Uint8Array): void {
   let chunkIndex = 0;
   let ended = false;
   while (offset < bytes.byteLength) {
-    if (bytes.byteLength - offset < 12) throw new Error("PNG 내부 블록이 잘렸습니다.");
+    if (bytes.byteLength - offset < 12) throw new Error("PNG 내부 블록이 잘렸어요.");
     const length = view.getUint32(offset, false);
     const typeOffset = offset + 4;
     const type = chunkName(bytes, typeOffset);
     const chunkEnd = typeOffset + 4 + length + 4;
     if (!Number.isSafeInteger(chunkEnd) || chunkEnd > bytes.byteLength) {
-      throw new Error("PNG 내부 블록 경계가 올바르지 않습니다.");
+      throw new Error("PNG 내부 블록 경계가 올바르지 않아요.");
     }
     if (chunkIndex === 0 && (type !== "IHDR" || length !== 13)) {
-      throw new Error("PNG IHDR 헤더가 올바르지 않습니다.");
+      throw new Error("PNG IHDR 헤더가 올바르지 않아요.");
     }
     if (type === "acTL") {
-      throw new Error("움직이는 APNG는 협업 에셋으로 사용할 수 없습니다. 정적 PNG로 변환해 주세요.");
+      throw new Error("움직이는 APNG는 협업 소재로 사용할 수 없어요. 정적 PNG로 변환해 주세요.");
     }
     if (type === "IEND") {
       if (length !== 0 || chunkEnd !== bytes.byteLength) {
-        throw new Error("PNG 종료 블록이 올바르지 않습니다.");
+        throw new Error("PNG 종료 블록이 올바르지 않아요.");
       }
       ended = true;
       break;
@@ -241,52 +241,52 @@ function assertStaticPng(bytes: Uint8Array): void {
     offset = chunkEnd;
     chunkIndex += 1;
   }
-  if (!ended) throw new Error("PNG 종료 블록을 찾을 수 없습니다.");
+  if (!ended) throw new Error("PNG 종료 블록을 찾을 수 없어요.");
 }
 
 function assertStaticWebp(bytes: Uint8Array): void {
-  if (bytes.byteLength < 20) throw new Error("WebP 헤더가 잘렸습니다.");
+  if (bytes.byteLength < 20) throw new Error("WebP 헤더가 잘렸어요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const declaredLength = view.getUint32(4, true) + 8;
-  if (declaredLength !== bytes.byteLength) throw new Error("WebP 파일 길이가 올바르지 않습니다.");
+  if (declaredLength !== bytes.byteLength) throw new Error("WebP 파일 길이가 올바르지 않아요.");
   let offset = 12;
   while (offset < bytes.byteLength) {
-    if (bytes.byteLength - offset < 8) throw new Error("WebP 내부 블록이 잘렸습니다.");
+    if (bytes.byteLength - offset < 8) throw new Error("WebP 내부 블록이 잘렸어요.");
     const type = chunkName(bytes, offset);
     const length = view.getUint32(offset + 4, true);
     const chunkEnd = offset + 8 + length + (length % 2);
     if (!Number.isSafeInteger(chunkEnd) || chunkEnd > bytes.byteLength) {
-      throw new Error("WebP 내부 블록 경계가 올바르지 않습니다.");
+      throw new Error("WebP 내부 블록 경계가 올바르지 않아요.");
     }
     if (
       type === "ANIM" || type === "ANMF" ||
       (type === "VP8X" && length >= 1 && ((bytes[offset + 8] ?? 0) & 0x02) !== 0)
     ) {
-      throw new Error("움직이는 WebP는 협업 에셋으로 사용할 수 없습니다. 정적 이미지로 변환해 주세요.");
+      throw new Error("움직이는 WebP는 협업 소재로 사용할 수 없어요. 정적 이미지로 변환해 주세요.");
     }
     offset = chunkEnd;
   }
-  if (offset !== bytes.byteLength) throw new Error("WebP 내부 블록 경계가 올바르지 않습니다.");
+  if (offset !== bytes.byteLength) throw new Error("WebP 내부 블록 경계가 올바르지 않아요.");
 }
 
 function jpegDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 2;
   while (offset < bytes.byteLength) {
-    if (bytes[offset] !== 0xff) throw new Error("JPEG 헤더가 올바르지 않습니다.");
+    if (bytes[offset] !== 0xff) throw new Error("JPEG 헤더가 올바르지 않아요.");
     while (offset < bytes.byteLength && bytes[offset] === 0xff) offset += 1;
     if (offset >= bytes.byteLength) break;
     const marker = bytes[offset++]!;
-    if (marker === 0x00) throw new Error("JPEG 헤더가 올바르지 않습니다.");
+    if (marker === 0x00) throw new Error("JPEG 헤더가 올바르지 않아요.");
     if (marker === 0xd9 || marker === 0xda) break;
     if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
     if (offset + 2 > bytes.byteLength) break;
     const segmentLength = view.getUint16(offset, false);
     if (segmentLength < 2 || offset + segmentLength > bytes.byteLength) {
-      throw new Error("JPEG 헤더가 잘렸습니다.");
+      throw new Error("JPEG 헤더가 잘렸어요.");
     }
     if (JPEG_START_OF_FRAME_MARKERS.has(marker)) {
-      if (segmentLength < 7) throw new Error("JPEG 크기 헤더가 올바르지 않습니다.");
+      if (segmentLength < 7) throw new Error("JPEG 크기 헤더가 올바르지 않아요.");
       return checkedImageDimensions(
         view.getUint16(offset + 5, false),
         view.getUint16(offset + 3, false)
@@ -294,11 +294,11 @@ function jpegDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
     }
     offset += segmentLength;
   }
-  throw new Error("JPEG 크기 헤더를 찾을 수 없습니다.");
+  throw new Error("JPEG 크기 헤더를 찾을 수 없어요.");
 }
 
 function webpDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
-  if (bytes.byteLength < 20) throw new Error("WebP 헤더가 잘렸습니다.");
+  if (bytes.byteLength < 20) throw new Error("WebP 헤더가 잘렸어요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const declaredLength = view.getUint32(4, true) + 8;
   const chunkLength = view.getUint32(16, true);
@@ -306,10 +306,10 @@ function webpDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
     declaredLength < 20 || declaredLength > bytes.byteLength ||
     chunkLength > declaredLength - 20
   ) {
-    throw new Error("WebP 파일 길이가 올바르지 않습니다.");
+    throw new Error("WebP 파일 길이가 올바르지 않아요.");
   }
   if (bytesEqual(bytes, 12, [0x56, 0x50, 0x38, 0x58])) {
-    if (chunkLength < 10 || bytes.byteLength < 30) throw new Error("WebP VP8X 헤더가 잘렸습니다.");
+    if (chunkLength < 10 || bytes.byteLength < 30) throw new Error("WebP VP8X 헤더가 잘렸어요.");
     const width = 1 + bytes[24]! + (bytes[25]! << 8) + (bytes[26]! << 16);
     const height = 1 + bytes[27]! + (bytes[28]! << 8) + (bytes[29]! << 16);
     return checkedImageDimensions(width, height);
@@ -319,7 +319,7 @@ function webpDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
       chunkLength < 10 || bytes.byteLength < 30 ||
       !bytesEqual(bytes, 23, [0x9d, 0x01, 0x2a])
     ) {
-      throw new Error("WebP VP8 헤더가 올바르지 않습니다.");
+      throw new Error("WebP VP8 헤더가 올바르지 않아요.");
     }
     return checkedImageDimensions(
       view.getUint16(26, true) & 0x3fff,
@@ -328,14 +328,14 @@ function webpDimensions(bytes: Uint8Array): StudioWorkAssetImageDimensions {
   }
   if (bytesEqual(bytes, 12, [0x56, 0x50, 0x38, 0x4c])) {
     if (chunkLength < 5 || bytes.byteLength < 25 || bytes[20] !== 0x2f) {
-      throw new Error("WebP VP8L 헤더가 올바르지 않습니다.");
+      throw new Error("WebP VP8L 헤더가 올바르지 않아요.");
     }
     const width = 1 + bytes[21]! + ((bytes[22]! & 0x3f) << 8);
     const height = 1 + ((bytes[22]! & 0xc0) >> 6) + (bytes[23]! << 2) +
       ((bytes[24]! & 0x0f) << 10);
     return checkedImageDimensions(width, height);
   }
-  throw new Error("지원하지 않는 WebP 이미지 헤더입니다.");
+  throw new Error("지원하지 않는 WebP 이미지 헤더예요.");
 }
 
 export function readStudioWorkAssetImageDimensions(
@@ -348,7 +348,7 @@ export function readStudioWorkAssetImageDimensions(
       bytes.byteLength < 33 || view.getUint32(8, false) !== 13 ||
       !bytesEqual(bytes, 12, [0x49, 0x48, 0x44, 0x52])
     ) {
-      throw new Error("PNG IHDR 헤더가 잘렸거나 올바르지 않습니다.");
+      throw new Error("PNG IHDR 헤더가 잘렸거나 올바르지 않아요.");
     }
     assertStaticPng(bytes);
     return checkedImageDimensions(view.getUint32(16, false), view.getUint32(20, false));
@@ -358,7 +358,7 @@ export function readStudioWorkAssetImageDimensions(
     assertStaticWebp(bytes);
     return webpDimensions(bytes);
   }
-  throw new Error("지원하지 않는 이미지 형식입니다.");
+  throw new Error("지원하지 않는 이미지 형식이에요.");
 }
 
 export function admitStudioWorkAssetPayload(
@@ -368,7 +368,7 @@ export function admitStudioWorkAssetPayload(
 ): AdmittedStudioWorkAssetPayload {
   const maximumBytes = STUDIO_WORK_ASSET_MAX_BYTES_BY_TYPE[elementType];
   if (input.byteLength < 1 || input.byteLength > maximumBytes) {
-    throw new Error(`에셋은 ${Math.floor(maximumBytes / 1024 / 1024)}MB 이하만 사용할 수 있습니다.`);
+    throw new Error(`소재는 ${Math.floor(maximumBytes / 1024 / 1024)}MB 이하만 사용할 수 있어요.`);
   }
   const payload = new Uint8Array(input);
   let mimeType: StudioWorkAssetManifest["mimeType"];
@@ -376,23 +376,23 @@ export function admitStudioWorkAssetPayload(
   if (elementType === "image") {
     const sniffed = sniffImageMime(payload);
     if (sniffed === "image/gif") {
-      throw new Error("움직일 수 있는 GIF는 협업 에셋으로 사용할 수 없습니다. 정적 PNG, JPEG 또는 WebP로 변환해 주세요.");
+      throw new Error("움직일 수 있는 GIF는 협업 소재로 사용할 수 없어요. 정적 PNG, JPEG 또는 WebP로 변환해 주세요.");
     }
     if (!sniffed || (!IMAGE_MIME_TYPES.has(declaredMimeType) && declaredMimeType !== "application/octet-stream")) {
-      throw new Error("정적 PNG, JPEG, WebP 이미지 파일만 사용할 수 있습니다.");
+      throw new Error("정적 PNG, JPEG, WebP 이미지 파일만 사용할 수 있어요.");
     }
     if (declaredMimeType !== "application/octet-stream" && declaredMimeType !== sniffed) {
-      throw new Error("이미지 MIME 형식과 실제 파일 내용이 다릅니다.");
+      throw new Error("이미지 MIME 형식과 실제 파일 내용이 달라요.");
     }
     intrinsicImage = intrinsicImageFrom(readStudioWorkAssetImageDimensions(sniffed, payload));
     mimeType = sniffed;
   } else {
     if (!GLB_UPLOAD_MIME_TYPES.has(declaredMimeType)) {
-      throw new Error("VRM과 3D 배경은 내장 리소스가 포함된 GLB 파일만 사용할 수 있습니다.");
+      throw new Error("VRM과 3D 배경은 내장 리소스가 포함된 GLB 파일만 사용할 수 있어요.");
     }
     const document = parseGlbJson(payload);
     if (elementType === "vrm" && !isVrmDocument(document)) {
-      throw new Error("VRM 확장 정보가 없는 모델입니다.");
+      throw new Error("VRM 확장 정보가 없는 모델이에요.");
     }
     mimeType = "model/gltf-binary";
   }
@@ -412,12 +412,12 @@ function parseDescriptorJson(
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new BadRequestException("에셋 요소 설명이 올바른 JSON이 아닙니다.");
+    throw new BadRequestException("소재 요소 설명이 올바른 JSON이 아니에요.");
   }
   try {
     return parseStudioWorkAssetDescriptor(value, expected);
   } catch (error) {
-    throw new BadRequestException(error instanceof Error ? error.message : "에셋 요소 설명이 올바르지 않습니다.");
+    throw new BadRequestException(error instanceof Error ? error.message : "소재 요소 설명이 올바르지 않아요.");
   }
 }
 
@@ -428,11 +428,11 @@ function parseLayerLiftBatchMetadata(
   try {
     value = JSON.parse(raw);
   } catch {
-    throw new BadRequestException("레이어 분리 에셋 metadata가 올바른 JSON이 아닙니다.");
+    throw new BadRequestException("레이어 분리 소재 metadata가 올바른 JSON이 아니에요.");
   }
   const parsed = StudioWorkAssetLayerLiftBatchMetadataSchema.safeParse(value);
   if (!parsed.success) {
-    throw new BadRequestException("레이어 분리 에셋 metadata 형식이 올바르지 않습니다.");
+    throw new BadRequestException("레이어 분리 소재 metadata 형식이 올바르지 않아요.");
   }
   return parsed.data;
 }
@@ -448,7 +448,7 @@ function exactLayerLiftUploadFiles(
     !Array.isArray(files.foreground) ||
     files.foreground.length !== 1
   ) {
-    throw new BadRequestException("배경과 전경 PNG 파일이 각각 하나씩 필요합니다.");
+    throw new BadRequestException("배경과 전경 PNG 파일이 각각 하나씩 필요해요.");
   }
   return [files.background[0]!, files.foreground[0]!];
 }
@@ -478,7 +478,7 @@ function assertShortSignedReadLifetime(expiresInSeconds: number): void {
     || expiresInSeconds > STUDIO_WORK_ASSET_SIGNED_READ_MAX_SECONDS
   ) {
     throw new BadRequestException(
-      `서명 URL 유효 시간은 30초에서 ${STUDIO_WORK_ASSET_SIGNED_READ_MAX_SECONDS}초 사이여야 합니다.`,
+      `서명 URL 유효 시간은 30초에서 ${STUDIO_WORK_ASSET_SIGNED_READ_MAX_SECONDS}초 사이여야 해요.`,
     );
   }
 }
@@ -496,7 +496,7 @@ export class StudioWorkAssetService {
   /** Shared by server-owned producers before any image buffering/decoding or graph mutation. */
   assertAdmissionEnabled(): void {
     if (!isStudioWorkAssetAdmissionOptedIn(process.env.STUDIO_WORK_ASSET_ADMISSION)) {
-      throw new ForbiddenException("협업 에셋 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다.");
+      throw new ForbiddenException("협업 소재 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요.");
     }
   }
 
@@ -504,7 +504,7 @@ export class StudioWorkAssetService {
     files: WorkVrmCutFiles | undefined, writeContext?: StudioScopedWriteContext) {
     this.assertAdmissionEnabled();
     await this.run(() => this.repository.assertCanEditWork(actor, workId, writeContext));
-    if (!await hasWorkVrmCutStorage(db)) throw new ServiceUnavailableException("이 서버가 팀 컷 저장을 준비하고 있습니다. 현재 원고에서 다시 시도해 주세요.");
+    if (!await hasWorkVrmCutStorage(db)) throw new ServiceUnavailableException("이 서버가 팀 컷 저장을 준비하고 있어요. 현재 원고에서 다시 시도해 주세요.");
     const { writes, seal } = prepareWorkVrmCutUpload({ workId, anchorId, metadataJson, files, admit: admitStudioWorkAssetPayload });
     await assertWorkVrmCutCanStage(seal, writes[0]!.descriptor);
     const storage = await this.requirePrivateObjectStorage();
@@ -530,11 +530,11 @@ export class StudioWorkAssetService {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 에셋 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 소재 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     const metadata = parseLayerLiftBatchMetadata(metadataJson);
-    if (metadata.assets.some(entry => isWorkVrmCutReservedAssetId(entry.assetId))) throw new BadRequestException("팀 컷에 예약된 이미지 ID입니다.");
+    if (metadata.assets.some(entry => isWorkVrmCutReservedAssetId(entry.assetId))) throw new BadRequestException("팀 컷에 예약된 이미지 ID예요.");
     const files = exactLayerLiftUploadFiles(filesValue);
     const admittedWrites = metadata.assets.map((entry, index) => {
       const file = files[index]!;
@@ -544,11 +544,11 @@ export class StudioWorkAssetService {
         file.size !== entry.byteSize
       ) {
         throw new BadRequestException(
-          `${entry.role === "background" ? "배경" : "전경"} PNG 크기가 metadata와 다릅니다.`
+          `${entry.role === "background" ? "배경" : "전경"} PNG 크기가 metadata와 달라요.`
         );
       }
       if (file.mimetype !== "image/png") {
-        throw new BadRequestException("레이어 분리 결과는 PNG 파일만 업로드할 수 있습니다.");
+        throw new BadRequestException("레이어 분리 결과는 PNG 파일만 업로드할 수 있어요.");
       }
       const descriptor = (() => {
         try {
@@ -560,7 +560,7 @@ export class StudioWorkAssetService {
           throw new BadRequestException(
             error instanceof Error
               ? error.message
-              : "레이어 분리 에셋 요소 설명이 올바르지 않습니다."
+              : "레이어 분리 소재 요소 설명이 올바르지 않아요."
           );
         }
       })();
@@ -569,7 +569,7 @@ export class StudioWorkAssetService {
         admitted = admitStudioWorkAssetPayload("image", file.mimetype, file.buffer);
       } catch (error) {
         throw new BadRequestException(
-          error instanceof Error ? error.message : "레이어 분리 PNG 파일이 올바르지 않습니다."
+          error instanceof Error ? error.message : "레이어 분리 PNG 파일이 올바르지 않아요."
         );
       }
       if (
@@ -580,7 +580,7 @@ export class StudioWorkAssetService {
         admitted.intrinsicImage.height !== entry.height
       ) {
         throw new BadRequestException(
-          `${entry.role === "background" ? "배경" : "전경"} PNG가 요청에 바인딩된 내용과 다릅니다.`
+          `${entry.role === "background" ? "배경" : "전경"} PNG가 요청에 바인딩된 내용과 달라요.`
         );
       }
       return {
@@ -652,11 +652,11 @@ export class StudioWorkAssetService {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 에셋 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 소재 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.byteLength) {
-      throw new BadRequestException("업로드할 에셋 파일이 필요합니다.");
+      throw new BadRequestException("업로드할 소재 파일이 필요해요.");
     }
     if (isWorkVrmCutReservedAssetId(assetId)) throw new BadRequestException("고정한 컷은 팀 컷 저장에서 추가해 주세요.");
     const descriptor = parseDescriptorJson(descriptorJson, { assetId, elementType });
@@ -664,7 +664,7 @@ export class StudioWorkAssetService {
     try {
       admitted = admitStudioWorkAssetPayload(elementType, file.mimetype, file.buffer);
     } catch (error) {
-      throw new BadRequestException(error instanceof Error ? error.message : "에셋 파일이 올바르지 않습니다.");
+      throw new BadRequestException(error instanceof Error ? error.message : "소재 파일이 올바르지 않아요.");
     }
     await this.run(() => this.repository.assertCanEditWork(actorUserId, workId, writeContext));
     const storage = await this.requirePrivateObjectStorage();
@@ -699,14 +699,14 @@ export class StudioWorkAssetService {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 에셋 생성물 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 소재 생성물 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     if (purpose !== "derived" && purpose !== "export") {
-      throw new BadRequestException("원본 에셋은 생성물 경로에서 저장할 수 없습니다.");
+      throw new BadRequestException("원본 소재는 생성물 경로에서 저장할 수 없어요.");
     }
     if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.byteLength) {
-      throw new BadRequestException("업로드할 생성물 파일이 필요합니다.");
+      throw new BadRequestException("업로드할 생성물 파일이 필요해요.");
     }
     await this.run(() => this.repository.assertCanStoreGeneratedObject(
       actorUserId,
@@ -720,7 +720,7 @@ export class StudioWorkAssetService {
       admitted = admitStudioWorkAssetPayload(elementType, file.mimetype, file.buffer);
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "생성물 파일이 올바르지 않습니다.",
+        error instanceof Error ? error.message : "생성물 파일이 올바르지 않아요.",
       );
     }
     const storage = await this.requirePrivateObjectStorage();
@@ -770,7 +770,7 @@ export class StudioWorkAssetService {
     referenceId: string,
   ): Promise<StudioWorkAssetStorageReference> {
     if (purpose !== "derived" && purpose !== "export") {
-      throw new BadRequestException("원본 에셋은 생성물 경로에서 조회할 수 없습니다.");
+      throw new BadRequestException("원본 소재는 생성물 경로에서 조회할 수 없어요.");
     }
     const reference = await this.run(() => this.repository.getStorageReference(
       actorUserId,
@@ -811,7 +811,7 @@ export class StudioWorkAssetService {
     expiresInSeconds: number,
   ): Promise<StudioWorkAssetSignedRead> {
     if (purpose !== "derived" && purpose !== "export") {
-      throw new BadRequestException("원본 에셋은 생성물 경로에서 조회할 수 없습니다.");
+      throw new BadRequestException("원본 소재는 생성물 경로에서 조회할 수 없어요.");
     }
     assertShortSignedReadLifetime(expiresInSeconds);
     const reference = await this.run(() => this.repository.getStorageReference(
@@ -833,10 +833,10 @@ export class StudioWorkAssetService {
     expectedDigest: string,
   ): Promise<StudioWorkAssetGeneratedDeleteResult> {
     if (purpose !== "derived" && purpose !== "export") {
-      throw new BadRequestException("원본 에셋은 삭제할 수 없습니다.");
+      throw new BadRequestException("원본 소재는 삭제할 수 없어요.");
     }
     if (!/^sha256:[0-9a-f]{64}$/u.test(expectedDigest)) {
-      throw new BadRequestException("삭제할 생성물 digest가 올바르지 않습니다.");
+      throw new BadRequestException("삭제할 생성물 digest가 올바르지 않아요.");
     }
     // Do not transition the durable reference into `deleting` unless authorization and the
     // private-bucket invariant both hold. A remote failure afterwards intentionally leaves the
@@ -855,7 +855,7 @@ export class StudioWorkAssetService {
       return { deleted: true, remoteObjectDeleted: false };
     }
     if (!plan.deleteToken || plan.reference.object.purpose === "source") {
-      throw new ConflictException("생성물 삭제 상태가 일치하지 않습니다.");
+      throw new ConflictException("생성물 삭제 상태가 일치하지 않아요.");
     }
     await this.storageCall(() => storage.deleteGeneratedObject({
       object: plan.reference.object,
@@ -892,7 +892,7 @@ export class StudioWorkAssetService {
       for (const reference of references) {
         const purpose = reference.object.purpose;
         if (purpose === "source") {
-          throw new ConflictException("작품 삭제 정리 대상에 원본 에셋이 포함되었습니다.");
+          throw new ConflictException("작품 삭제 정리 대상에 원본 소재가 포함됐어요.");
         }
         const plan = await this.run(() =>
           this.repository.beginGeneratedStorageReferenceDelete(
@@ -910,7 +910,7 @@ export class StudioWorkAssetService {
         );
         if (plan.remoteDeleteRequired) {
           if (!plan.deleteToken) {
-            throw new ConflictException("생성물 삭제 상태가 일치하지 않습니다.");
+            throw new ConflictException("생성물 삭제 상태가 일치하지 않아요.");
           }
           await this.storageCall(() => privateStorage.deleteGeneratedObject({
             object: plan.reference.object,
@@ -984,11 +984,11 @@ export class StudioWorkAssetService {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 에셋 참조 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 소재 참조 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     if (references.length > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK) {
-      throw new BadRequestException("한 작품에서 활성화할 수 있는 에셋 참조가 너무 많습니다.");
+      throw new BadRequestException("한 작품에서 활성화할 수 있는 소재 참조가 너무 많아요.");
     }
     const expectedById = new Map<string, StudioWorkAssetReference>();
     try {
@@ -996,13 +996,13 @@ export class StudioWorkAssetService {
         const reference = StudioWorkAssetReferenceSchema.parse(value);
         const existing = expectedById.get(reference.assetId);
         if (existing && existing.elementType !== reference.elementType) {
-          throw new Error("같은 작품 에셋 ID가 서로 다른 타입을 가리킵니다.");
+          throw new Error("같은 작품 소재 ID가 서로 다른 타입을 가리켜요.");
         }
         expectedById.set(reference.assetId, reference);
       }
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "작품 에셋 참조가 올바르지 않습니다."
+        error instanceof Error ? error.message : "작품 소재 참조가 올바르지 않아요."
       );
     }
     if (expectedById.size === 0) return;
@@ -1023,7 +1023,7 @@ export class StudioWorkAssetService {
     for (const reference of expectedById.values()) {
       const stored = storedById.get(reference.assetId);
       if (!stored || stored.elementType !== reference.elementType) {
-        throw new BadRequestException("저장되지 않았거나 타입이 다른 작품 에셋 참조가 있습니다.");
+        throw new BadRequestException("저장되지 않았거나 타입이 다른 작품 소재 참조가 있어요.");
       }
     }
   }
@@ -1044,11 +1044,11 @@ export class StudioWorkAssetService {
       process.env.STUDIO_WORK_ASSET_ADMISSION
     )) {
       throw new ForbiddenException(
-        "협업 R8 브러시 에셋 참조 입장은 안전한 버전 교체 기능을 준비하는 동안 비활성화되어 있습니다."
+        "협업 R8 브러시 소재 참조 등록은 안전한 버전 교체 기능을 준비하는 동안 꺼 두었어요."
       );
     }
     if (references.length > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK) {
-      throw new BadRequestException("한 작품에서 활성화할 수 있는 R8 브러시 에셋이 너무 많습니다.");
+      throw new BadRequestException("한 작품에서 활성화할 수 있는 R8 브러시 소재가 너무 많아요.");
     }
 
     const expectedById = new Map<
@@ -1058,20 +1058,20 @@ export class StudioWorkAssetService {
     try {
       for (const candidate of references) {
         const source = normalizeStudioBrushR8TextureGrainSource(candidate);
-        if (!source) throw new Error("R8 브러시 에셋 참조가 올바르지 않습니다.");
+        if (!source) throw new Error("R8 브러시 소재 참조가 올바르지 않아요.");
         const existing = expectedById.get(source.asset.assetId);
         if (
           existing
           && serializeStudioBrushR8TextureGrainSourceCanonical(existing)
             !== serializeStudioBrushR8TextureGrainSourceCanonical(source)
         ) {
-          throw new Error("같은 R8 브러시 에셋 ID가 서로 다른 콘텐츠를 가리킵니다.");
+          throw new Error("같은 R8 브러시 소재 ID가 서로 다른 콘텐츠를 가리켜요.");
         }
         expectedById.set(source.asset.assetId, source);
       }
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "R8 브러시 에셋 참조가 올바르지 않습니다."
+        error instanceof Error ? error.message : "R8 브러시 소재 참조가 올바르지 않아요."
       );
     }
     if (expectedById.size === 0) return;
@@ -1081,7 +1081,7 @@ export class StudioWorkAssetService {
       assertStudioR8GrainAdmissionSourceBudget([...expectedById.values()]);
     } catch (error) {
       throw new BadRequestException(
-        error instanceof Error ? error.message : "R8 브러시 에셋 검증 예산이 올바르지 않습니다."
+        error instanceof Error ? error.message : "R8 브러시 소재 검증 예산이 올바르지 않아요."
       );
     }
 
@@ -1100,23 +1100,23 @@ export class StudioWorkAssetService {
       for (const value of manifests) {
         const stored = StudioWorkAssetManifestSchema.parse(value);
         if (manifestById.has(stored.assetId)) {
-          throw new Error("저장된 R8 브러시 에셋 조회 결과에 중복 ID가 있습니다.");
+          throw new Error("저장된 R8 브러시 소재 조회 결과에 중복 ID가 있어요.");
         }
         manifestById.set(stored.assetId, stored);
       }
       if (manifestById.size !== expectedById.size) {
-        throw new Error("저장된 R8 브러시 에셋 조회 결과에 요청하지 않은 ID가 있습니다.");
+        throw new Error("저장된 R8 브러시 소재 조회 결과에 요청하지 않은 ID가 있어요.");
       }
       for (const source of expectedById.values()) {
         const stored = manifestById.get(source.asset.assetId);
-        if (!stored) throw new Error("저장되지 않은 R8 브러시 에셋 참조가 있습니다.");
+        if (!stored) throw new Error("저장되지 않은 R8 브러시 소재 참조가 있어요.");
         assertStudioR8GrainAdmissionManifest(source, stored);
       }
     } catch (error) {
       throw new BadRequestException(
         error instanceof Error
           ? error.message
-          : "저장되지 않았거나 콘텐츠가 다른 R8 브러시 에셋 참조가 있습니다."
+          : "저장되지 않았거나 콘텐츠가 다른 R8 브러시 소재 참조가 있어요."
       );
     }
 
@@ -1133,17 +1133,17 @@ export class StudioWorkAssetService {
       for (const content of contents) {
         const manifest = StudioWorkAssetManifestSchema.parse(content.manifest);
         if (storedById.has(manifest.assetId)) {
-          throw new Error("저장된 R8 브러시 에셋 조회 결과에 중복 ID가 있습니다.");
+          throw new Error("저장된 R8 브러시 소재 조회 결과에 중복 ID가 있어요.");
         }
         storedById.set(manifest.assetId, { manifest, payload: content.payload });
       }
       if (storedById.size !== expectedById.size) {
-        throw new Error("저장된 R8 브러시 에셋 조회 결과에 요청하지 않은 ID가 있습니다.");
+        throw new Error("저장된 R8 브러시 소재 조회 결과에 요청하지 않은 ID가 있어요.");
       }
       const admissionContents = [...expectedById.values()].map((source) => {
         const content = storedById.get(source.asset.assetId);
         if (!content) {
-          throw new Error("저장되지 않은 R8 브러시 에셋 참조가 있습니다.");
+          throw new Error("저장되지 않은 R8 브러시 소재 참조가 있어요.");
         }
         return { source, content };
       });
@@ -1152,7 +1152,7 @@ export class StudioWorkAssetService {
       throw new BadRequestException(
         error instanceof Error
           ? error.message
-          : "저장되지 않았거나 콘텐츠가 다른 R8 브러시 에셋 참조가 있습니다."
+          : "저장되지 않았거나 콘텐츠가 다른 R8 브러시 소재 참조가 있어요."
       );
     } finally {
       // The repository promises private copies. Scrub even schema/missing-row failures that occur
@@ -1174,7 +1174,7 @@ export class StudioWorkAssetService {
     );
     if (reusable) {
       if (!isExactStudioWorkAssetStorageObject(reusable, expected)) {
-        throw new ConflictException("저장된 오브젝트 메타데이터가 일치하지 않습니다.");
+        throw new ConflictException("저장된 오브젝트 메타데이터가 일치하지 않아요.");
       }
       return { object: reusable, uploaded: false };
     }
@@ -1196,7 +1196,7 @@ export class StudioWorkAssetService {
     );
     if (!isExactStudioWorkAssetStorageObject(uploaded, expected)) {
       throw new ServiceUnavailableException(
-        "오브젝트 저장소가 업로드 무결성 확인을 통과하지 못했습니다.",
+        "오브젝트 저장소가 업로드 무결성 확인을 통과하지 못했어요.",
       );
     }
     return { object: uploaded, uploaded: true };
@@ -1219,7 +1219,7 @@ export class StudioWorkAssetService {
       || signedRead.expiresAtEpochMs > completedAt + expiresInSeconds * 1_000
     ) {
       throw new ServiceUnavailableException(
-        "오브젝트 저장소가 안전한 만료 시간을 반환하지 않았습니다.",
+        "오브젝트 저장소가 안전한 만료 시간을 반환하지 않았어요.",
       );
     }
     return { reference, signedRead };
@@ -1229,13 +1229,13 @@ export class StudioWorkAssetService {
     const storage = this.objectStorage;
     if (!storage) {
       throw new ServiceUnavailableException(
-        "비공개 오브젝트 저장소가 구성되지 않았습니다.",
+        "비공개 오브젝트 저장소가 구성되지 않았어요.",
       );
     }
     const readiness = await this.storageCall(() => storage.verifyPrivatePurposeBuckets());
     if (readiness.ready !== true || readiness.privatePurposeBuckets !== 3) {
       throw new ServiceUnavailableException(
-        "비공개 오브젝트 저장소 정책을 확인할 수 없습니다.",
+        "비공개 오브젝트 저장소 정책을 확인할 수 없어요.",
       );
     }
     return storage;
@@ -1248,7 +1248,7 @@ export class StudioWorkAssetService {
       // Provider URLs, bucket names, service-role material and response bodies stay inside the
       // infrastructure adapter. Creator routes expose one generic fail-closed boundary.
       throw new ServiceUnavailableException(
-        "비공개 오브젝트 저장소 요청을 완료할 수 없습니다.",
+        "비공개 오브젝트 저장소 요청을 완료할 수 없어요.",
       );
     }
   }
@@ -1262,51 +1262,51 @@ export class StudioWorkAssetService {
       return result;
     } catch (error) {
       if (error instanceof StudioWorkAssetNotFoundError) {
-        throw new NotFoundException("작품 에셋을 찾을 수 없습니다.");
+        throw new NotFoundException("작품 소재를 찾을 수 없어요.");
       }
       if (error instanceof StudioWorkAssetForbiddenError) {
         throw new ForbiddenException(
           error.operation === "edit"
-            ? "이 작품의 에셋을 변경할 권한이 없습니다."
-            : "이 작품의 에셋을 볼 권한이 없습니다."
+            ? "이 작품의 소재를 변경할 권한이 없어요."
+            : "이 작품의 소재를 볼 권한이 없어요."
         );
       }
       if (error instanceof StudioWorkAssetCleanupOwnershipError) {
-        throw new ForbiddenException("직접 업로드한 미사용 작품 에셋만 정리할 수 있습니다.");
+        throw new ForbiddenException("직접 업로드한 미사용 작품 소재만 정리할 수 있어요.");
       }
       if (error instanceof StudioWorkAssetReferencedError) {
         throw new ConflictException(
-          "이미 팀 문서에 기록된 작품 에셋은 자동 정리할 수 없습니다."
+          "이미 팀 문서에 기록된 작품 소재는 자동 정리할 수 없어요."
         );
       }
       if (error instanceof StudioWorkAssetStorageReferenceNotFoundError) {
-        throw new NotFoundException("작품 에셋 오브젝트 참조를 찾을 수 없습니다.");
+        throw new NotFoundException("작품 소재 오브젝트 참조를 찾을 수 없어요.");
       }
       if (error instanceof StudioWorkAssetStorageReferenceConflictError) {
-        throw new ConflictException("작품 에셋 오브젝트 참조 상태가 일치하지 않습니다.");
+        throw new ConflictException("작품 소재 오브젝트 참조 상태가 일치하지 않아요.");
       }
       if (error instanceof StudioWorkAssetTypeConflictError) {
-        throw new ConflictException("같은 ID의 다른 타입 에셋이 이미 존재합니다.");
+        throw new ConflictException("같은 ID로 다른 타입의 소재가 이미 있어요.");
       }
       if (error instanceof StudioWorkAssetImmutableConflictError) {
-        throw new ConflictException("이미 동기화된 에셋 ID는 변경할 수 없습니다. 새 ID로 추가해 주세요.");
+        throw new ConflictException("이미 동기화된 소재 ID는 변경할 수 없어요. 새 ID로 추가해 주세요.");
       }
       if (error instanceof MembershipResourceQuotaError) {
         throw new PayloadTooLargeException(
           error.quota === "file"
-            ? "현재 멤버십의 파일 1개 업로드 한도를 초과했습니다."
+            ? "현재 멤버십의 파일 1개 업로드 한도를 초과했어요."
             : error.quota === "daily-upload"
-              ? "오늘 업로드할 수 있는 멤버십 용량을 모두 사용했습니다."
-              : "현재 멤버십의 계정 저장공간 한도를 초과했습니다. 기존 파일을 정리하거나 멤버십을 확인해 주세요."
+              ? "오늘 업로드할 수 있는 멤버십 용량을 모두 사용했어요."
+              : "현재 멤버십의 계정 저장공간 한도를 초과했어요. 기존 파일을 정리하거나 멤버십을 확인해 주세요."
         );
       }
       if (error instanceof StudioWorkAssetQuotaError) {
         throw new PayloadTooLargeException(
           error.quota === "count"
-            ? "작품에 연결할 수 있는 에셋 수를 초과했습니다."
+            ? "작품에 연결할 수 있는 소재 수를 초과했어요."
             : error.quota === "bytes"
-              ? "작품 에셋의 전체 저장 용량을 초과했습니다."
-              : "이 작품에서 삭제할 수 있는 에셋 ID 수를 초과했습니다. 작품을 복제해 정리해 주세요."
+              ? "작품 소재의 전체 저장 용량을 초과했어요."
+              : "이 작품에서 삭제할 수 있는 소재 ID 수를 초과했어요. 작품을 복제해 정리해 주세요."
         );
       }
       throw error;

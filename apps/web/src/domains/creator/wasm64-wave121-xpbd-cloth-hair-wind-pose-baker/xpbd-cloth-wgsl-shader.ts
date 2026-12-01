@@ -229,26 +229,26 @@ export function validateXpbdClothHairWgsl(artifact: XpbdClothHairWgslArtifact): 
   const src = artifact.wgsl;
 
   if (src.trim().length === 0) {
-    errors.push("WGSL 셰이더 소스가 비어 있습니다.");
+    errors.push("WGSL 셰이더 소스가 비어 있어요.");
   }
   if (
     !Number.isInteger(artifact.uniformBufferByteLength) ||
     artifact.uniformBufferByteLength <= 0 ||
     artifact.uniformBufferByteLength % 16 !== 0
   ) {
-    errors.push("유니폼 버퍼 바이트 길이는 16바이트 배수여야 합니다.");
+    errors.push("유니폼 버퍼 바이트 길이는 16바이트 배수여야 해요.");
   }
   if (!Number.isInteger(artifact.workgroupSize) || artifact.workgroupSize <= 0 || artifact.workgroupSize > 256) {
-    errors.push("워크그룹 크기는 1~256 사이 정수여야 합니다.");
+    errors.push("워크그룹 크기는 1~256 사이 정수여야 해요.");
   }
   if (src.includes("NaN") || src.includes("Infinity") || src.includes("undefined")) {
-    errors.push("WGSL 본문에 유효하지 않은 리터럴(NaN/Infinity/undefined)이 포함되었습니다.");
+    errors.push("WGSL 본문에 유효하지 않은 리터럴(NaN/Infinity/undefined)이 포함됐어요.");
   }
 
   for (let i = 0; i < FORBIDDEN_GLSL_PATTERNS.length; i += 1) {
     const rule = FORBIDDEN_GLSL_PATTERNS[i];
     if (rule.pattern.test(src)) {
-      errors.push(`WGSL 금지 GLSL 구문(${rule.label})이 감지되었습니다.`);
+      errors.push(`WGSL 금지 GLSL 구문(${rule.label})이 감지됐어요.`);
     }
   }
 
@@ -260,24 +260,24 @@ export function validateXpbdClothHairWgsl(artifact: XpbdClothHairWgslArtifact): 
   ];
   for (let i = 0; i < requiredStructs.length; i += 1) {
     if (!src.includes(requiredStructs[i])) {
-      errors.push(`필수 WGSL 구조체(${requiredStructs[i]})가 누락되었습니다.`);
+      errors.push(`필수 WGSL 구조체(${requiredStructs[i]})가 누락됐어요.`);
     }
   }
 
   for (let b = 0; b < 4; b += 1) {
     if (!src.includes(`@group(0) @binding(${b})`)) {
-      errors.push(`필수 바인딩 선언 @group(0) @binding(${b})가 누락되었습니다.`);
+      errors.push(`필수 바인딩 선언 @group(0) @binding(${b})가 누락됐어요.`);
     }
   }
 
   if (!src.includes(`@compute @workgroup_size(${artifact.workgroupSize})`)) {
-    errors.push("컴퓨트 셰이더 @compute @workgroup_size 선언이 누락되었습니다.");
+    errors.push("컴퓨트 셰이더 @compute @workgroup_size 선언이 누락됐어요.");
   }
 
   for (let i = 0; i < artifact.entryPoints.length; i += 1) {
     const ep = artifact.entryPoints[i];
     if (!src.includes(`fn ${ep}`)) {
-      errors.push(`선언된 엔트리포인트(fn ${ep})가 WGSL 본문에 없습니다.`);
+      errors.push(`선언된 엔트리포인트(fn ${ep})가 WGSL 본문에 없어요.`);
     }
   }
 
@@ -293,13 +293,13 @@ export function validateXpbdClothHairWgsl(artifact: XpbdClothHairWgslArtifact): 
     else if (ch === "[") bracketDepth += 1;
     else if (ch === "]") bracketDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0 || bracketDepth < 0) {
-      errors.push("WGSL 괄호 짝이 어긋났습니다.");
+      errors.push("WGSL 괄호 짝이 어긋났어요.");
       break;
     }
   }
-  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았습니다.");
-  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았습니다.");
-  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았습니다.");
+  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았어요.");
+  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았어요.");
+  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았어요.");
 
   return {
     valid: errors.length === 0,

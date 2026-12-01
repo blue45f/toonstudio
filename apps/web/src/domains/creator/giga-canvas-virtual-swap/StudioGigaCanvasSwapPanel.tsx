@@ -230,9 +230,9 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
     setRoundTripResult(null);
     setStatusMessage(pick(noticeKo, noticeEn));
     try {
-      Promise.resolve(onSwapPlanChange?.(nextPlan)).catch(() => setStatusMessage(pick("계획은 계산했지만 수신자 전달에 실패했습니다. 설정을 다시 선택해 재시도하세요.", "Plan calculated; delivery failed. Select the setting again to retry.")));
+      Promise.resolve(onSwapPlanChange?.(nextPlan)).catch(() => setStatusMessage(pick("계획은 계산했지만 수신자 전달에 실패했어요. 설정을 다시 선택해 재시도하세요.", "Plan calculated; delivery failed. Select the setting again to retry.")));
     } catch {
-      setStatusMessage(pick("계획은 계산했지만 수신자 전달에 실패했습니다. 설정을 다시 선택해 재시도하세요.", "Plan calculated; delivery failed. Select the setting again to retry."));
+      setStatusMessage(pick("계획은 계산했지만 수신자 전달에 실패했어요. 설정을 다시 선택해 재시도하세요.", "Plan calculated; delivery failed. Select the setting again to retry."));
     }
   };
 
@@ -260,7 +260,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
       setRoundTripResult(result);
       setStatusMessage(isEn ? result.summaryEn : result.summaryKo);
     } catch {
-      setStatusMessage(pick("RGBA8 예제 검증 실패. 실제 원고와 OPFS는 변경하지 않았습니다. 다시 시도하세요.", "RGBA8 example verification failed. Manuscript and OPFS were unchanged. Retry."));
+      setStatusMessage(pick("RGBA8 예제 검증 실패. 실제 원고와 OPFS는 변경하지 않았어요. 다시 시도하세요.", "RGBA8 example verification failed. Manuscript and OPFS were unchanged. Retry."));
     }
   };
 
@@ -284,7 +284,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
     try {
       if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(manifestJson);
-      notice = pick(`${manifest.preset.shortLabelKo} 계획 JSON을 복사했습니다.`, `Copied the ${manifest.preset.shortLabelEn} plan JSON.`);
+      notice = pick(`${manifest.preset.shortLabelKo} 계획 JSON을 복사했어요.`, `Copied the ${manifest.preset.shortLabelEn} plan JSON.`);
     } catch {
       notice = pick("JSON 복사 실패. 미리보기에서 직접 복사하거나 다시 시도하세요.", "JSON copy failed. Copy from the preview or retry.");
     }
@@ -305,7 +305,7 @@ export function StudioGigaCanvasSwapPanel(props: StudioGigaCanvasSwapPanelProps)
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "Morton 타일과 3계층 예산을 비교하는 계획 모델입니다. 실제 GPU 할당·OPFS 권한 확인·저장은 수행하지 않습니다. 아래 바이트 검증은 합성 RGBA8 예제입니다.",
+              "Morton 타일과 3계층 예산을 비교하는 계획 모델이에요. 실제 GPU 할당, OPFS 권한 확인, 저장은 하지 않아요. 아래 바이트 검증은 합성 RGBA8 예제예요.",
               "Models Morton tiles and three-tier budgets. No GPU allocation, OPFS permission check, or file persistence. Byte verification below uses synthetic RGBA8 examples.",
             )}
           </p>

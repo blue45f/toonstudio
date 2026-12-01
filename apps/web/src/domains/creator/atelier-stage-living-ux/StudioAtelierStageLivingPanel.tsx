@@ -406,7 +406,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
           <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">ToonStudio · AtelierStage Living UX</p>
           <h2 className="text-base font-bold text-fg [word-break:keep-all]">{pick("함께 마감하는 살아 있는 가상 작업실", "Living Virtual Atelier for Daily Team Deadlines")}</h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("바닥 클릭 이동·±55° 시선 추적·근접 말풍선·벽면 콘티 핀보드·옆자리 원고 엿보기를 한 화면에서 조작합니다.", "Click-to-walk, ±55° look-at, proximity speech bubbles, wall conti pinboard, and instant desk peek in one calm workspace.")}
+            {pick("바닥 클릭 이동·±55° 시선 추적·근접 말풍선·벽면 콘티 핀보드·옆자리 원고 엿보기를 한 화면에서 조작해요.", "Click-to-walk, ±55° look-at, proximity speech bubbles, wall conti pinboard, and instant desk peek in one calm workspace.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -441,7 +441,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
 
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("8종 원클릭 창작자 포즈 · 일상 리액션", "8 One-Click Creator Poses & Reactions")}</h3>
+          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("창작자 포즈와 일상 리액션 8종", "8 One-Click Creator Poses & Reactions")}</h3>
           <span className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? locomotion.pose.armCueEn : locomotion.pose.armCueKo}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={pick("창작자 포즈 선택", "Creator pose selection")}>
@@ -507,7 +507,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
             <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]"><Pin className="h-4 w-4 text-accent" aria-hidden="true" />{pick("벽면 포스트잇 & 콘티 핀보드", "Wall Sticky-Note & Conti Pinboard")}</h3>
             <span data-testid="stage-pinboard-metrics" className="font-mono text-[11px] text-fg-2 tabular-nums">{`${interactions.pinboard.completedNotes}/${interactions.pinboard.totalNotes} (${interactions.pinboard.completionRatePercent}%)`}</span>
           </div>
-          <p className="text-xs text-fg-2">{pick("메모는 이 화면을 닫을 때까지 유지됩니다. JSON에는 메모 개수만 담깁니다.", "Notes last until this preview closes. JSON includes note counts only.")}</p>
+          <p className="text-xs text-fg-2">{pick("메모는 이 화면을 닫을 때까지 유지돼요. JSON에는 메모 개수만 담겨요.", "Notes last until this preview closes. JSON includes note counts only.")}</p>
           <form onSubmit={handleAddStickyNote} className="flex flex-wrap items-center gap-2">
             <label htmlFor={noteInputId} className="sr-only">{pick("새 핀보드 메모 입력", "New pinboard note")}</label>
             <input id={noteInputId} data-testid="stage-note-input" type="text" value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder={pick("컷 피드백·마감 체크를 벽에 꽂아 보세요", "Pin a cut note or checklist item")} className={`min-h-11 min-w-44 flex-1 rounded-lg border border-line bg-canvas px-3 text-xs text-fg placeholder:text-fg-3 ${FOCUS_RING}`} />
@@ -580,7 +580,7 @@ export function StudioAtelierStageLivingPanel(props: StudioAtelierStageLivingPan
               <button type="button" data-testid="stage-copy-json-btn" onClick={() => void handleCopyJson()} className={BTN_SOLID}><Copy className="h-4 w-4" aria-hidden="true" /><span>{pick("상태 JSON 복사", "Copy Stage JSON")}</span></button>
               <button type="button" data-testid="stage-toggle-json-btn" aria-expanded={showJsonPreview} onClick={() => setShowJsonPreview((prev) => !prev)} className={showJsonPreview ? BTN_ACTIVE : BTN_OUTLINE}><Code2 className="h-4 w-4" aria-hidden="true" /><span>{showJsonPreview ? pick("JSON 닫기", "Hide JSON") : pick("JSON 미리보기", "Preview JSON")}</span></button>
             </div>
-            {copyStatus === "copied" ? <span data-testid="stage-copy-status" role="status" className="inline-flex items-center gap-1 text-xs font-semibold text-good [word-break:keep-all]"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{pick("AtelierStage JSON을 클립보드에 복사했습니다.", "Copied AtelierStage JSON to clipboard.")}</span> : null}
+            {copyStatus === "copied" ? <span data-testid="stage-copy-status" role="status" className="inline-flex items-center gap-1 text-xs font-semibold text-good [word-break:keep-all]"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{pick("AtelierStage JSON을 클립보드에 복사했어요.", "Copied AtelierStage JSON to clipboard.")}</span> : null}
             {copyStatus === "error" ? <span data-testid="stage-copy-error" role="alert" className="text-xs font-semibold text-bad [word-break:keep-all]">{pick("클립보드 권한을 확인한 뒤 다시 시도해 주세요.", "Clipboard permission unavailable. Please retry.")}</span> : null}
           </div>
           {showJsonPreview ? <pre data-testid="stage-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">{jsonOutput}</pre> : null}

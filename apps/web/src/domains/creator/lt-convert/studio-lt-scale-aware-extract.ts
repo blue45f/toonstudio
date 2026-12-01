@@ -112,7 +112,7 @@ export function planScaleAwareLtExtraction(
   const outW = clampInt(input.outputWidth, 1, 16384);
   const outH = clampInt(input.outputHeight, 1, 16384);
   if (outW * outH > MAX_OUTPUT_PIXELS) {
-    throw new Error(`출력 해상도가 최대 픽셀 예산(${MAX_OUTPUT_PIXELS.toLocaleString("ko-KR")}px)을 초과했습니다.`);
+    throw new Error(`출력 해상도가 최대 픽셀 예산(${MAX_OUTPUT_PIXELS.toLocaleString("ko-KR")}px)을 초과했어요.`);
   }
 
   const rawCrop = input.cropRect ?? { x: 0, y: 0, width: srcW, height: srcH };

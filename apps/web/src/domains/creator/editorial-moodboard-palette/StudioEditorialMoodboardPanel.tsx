@@ -246,7 +246,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
     setRatio({ ...nextPreset.recommendedRatio });
     setPosterHeadline(isEn ? nextPreset.posterHeadlineEn : nextPreset.posterHeadlineKo);
     setLastRepair(null);
-    setStatusMessage(pick(`${nextPreset.nameKo} (${nextPreset.code}) 탈-바이올렛 프리셋을 적용했습니다.`, `Loaded ${nextPreset.nameEn} (${nextPreset.code}) editorial preset.`));
+    setStatusMessage(pick(`${nextPreset.nameKo} (${nextPreset.code}) 탈-바이올렛 프리셋을 적용했어요.`, `Loaded ${nextPreset.nameEn} (${nextPreset.code}) editorial preset.`));
   };
 
   const handleRatioChange = (role: "neutral" | "domain" | "accent", nextValue: number): void => {
@@ -264,7 +264,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
     setPigmentOverrides((prev) => ({ ...prev, accent: { l: 0.72, c: 0.21, h: 294 } }));
     setActivePigmentRole("accent");
     setLastRepair(null);
-    setStatusMessage(pick("강조 안료에 바이올렛(294°)·저대비 상태를 모의 주입했습니다. 자동 보정으로 즉시 복구할 수 있습니다.", "Injected violet 294° low-contrast Accent sample to verify audit and auto-repair."));
+    setStatusMessage(pick("강조 안료에 바이올렛(294°)·저대비 상태를 모의 주입했어요. 자동 보정으로 즉시 복구할 수 있어요.", "Injected violet 294° low-contrast Accent sample to verify audit and auto-repair."));
   };
 
   const handleAutoRepair = (): void => {
@@ -278,15 +278,15 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
     setLastRepair(repaired);
     setStatusMessage(
       repaired.fixes.length > 0
-        ? pick(`${repaired.fixes.length}건을 자동 보정했습니다 (균형 ${repaired.beforeAudit.overallScore} → ${repaired.afterAudit.overallScore}점 · 최소 대비 ${repaired.afterAudit.minWcagRatio.toFixed(2)}:1).`, `Auto-repaired ${repaired.fixes.length} items (score ${repaired.beforeAudit.overallScore} -> ${repaired.afterAudit.overallScore}).`)
-        : pick("현재 팔레트는 바이올렛 0%·WCAG 4.5:1 이상·85/10/5 기준을 모두 충족합니다.", "Palette already passes 0% violet slop, WCAG 4.5:1+, and 85/10/5 balance."),
+        ? pick(`${repaired.fixes.length}건을 자동 보정했어요 (균형 ${repaired.beforeAudit.overallScore} → ${repaired.afterAudit.overallScore}점 · 최소 대비 ${repaired.afterAudit.minWcagRatio.toFixed(2)}:1).`, `Auto-repaired ${repaired.fixes.length} items (score ${repaired.beforeAudit.overallScore} -> ${repaired.afterAudit.overallScore}).`)
+        : pick("현재 팔레트는 바이올렛 0%·WCAG 4.5:1 이상·85/10/5 기준을 모두 충족해요.", "Palette already passes 0% violet slop, WCAG 4.5:1+, and 85/10/5 balance."),
     );
   };
 
   const handleRestoreGoldenRatio = (): void => {
     setRatio({ ...TARGET_CHROMATIC_RATIO });
     setLastRepair(null);
-    setStatusMessage(pick("색채 비율을 85/10/5 에디토리얼 황금비로 복원했습니다.", "Restored 85/10/5 editorial ratio."));
+    setStatusMessage(pick("색채 비율을 85/10/5 에디토리얼 황금비로 복원했어요.", "Restored 85/10/5 editorial ratio."));
   };
 
   const handleReset = (): void => {
@@ -302,7 +302,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
     setPosterHeadline(initialPosterHeadline ?? (isEn ? base.posterHeadlineEn : base.posterHeadlineKo));
     setActivePigmentRole("accent");
     setLastRepair(null);
-    setStatusMessage(pick("무드보드 프리셋과 5안료 설정을 초기 상태로 되돌렸습니다.", "Reset moodboard preset and 5 pigments to defaults."));
+    setStatusMessage(pick("무드보드 프리셋과 5안료 설정을 초기 상태로 되돌렸어요.", "Reset moodboard preset and 5 pigments to defaults."));
   };
 
   const handleCopy = (kind: "css" | "json" | "csp" | "svg"): void => {
@@ -330,7 +330,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
       <OperationStatus channel="csp" {...cspNotification} pending={busy} isEn={isEn} />
       <OperationStatus channel="svg" {...svgNotification} pending={busy} isEn={isEn} />
       <OperationStatus channel="clipboard" {...clipboard} pending={busy} isEn={isEn} />
-      <p className="text-xs text-fg-2">{pick("CPU 색상 계산 예제입니다. 실제 화면 접근성·CSP 호환성·원고 자동 반영·저장·저작권은 확인하지 않습니다. 닫으면 입력이 사라집니다.", "CPU color example only. Actual display accessibility, CSP compatibility, artwork apply, storage and rights are not verified. Inputs disappear when closed.")}</p>
+      <p className="text-xs text-fg-2">{pick("CPU로 색을 계산하는 예제예요. 실제 화면 접근성, CSP 호환성, 원고 자동 반영, 저장, 저작권은 확인하지 않아요. 닫으면 입력이 사라져요.", "CPU color example only. Actual display accessibility, CSP compatibility, artwork apply, storage and rights are not verified. Inputs disappear when closed.")}</p>
       <fieldset disabled={busy} className="contents">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
@@ -358,7 +358,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
             {pick("탈-바이올렛 8대 에디토리얼 무드보드 디렉터", "De-Violeted 8 Editorial Moodboard Director")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("색상환 270–320° 바이올렛 클리셰를 배제한 8대 화실 프리셋과 85/10/5 색채 비율, OKLCH 기반 WCAG 2.1·APCA 대비를 즉시 검증하고 내보냅니다.", "Apply 8 violet-free atelier presets (excluding 270–320°), audit 85/10/5 balance with OKLCH WCAG 2.1/APCA contrast, and export CSS, JSON, CSP, or SVG.")}
+            {pick("색상환 270–320° 바이올렛 클리셰를 배제한 8대 화실 프리셋과 85/10/5 색채 비율, OKLCH 기반 WCAG 2.1·APCA 대비를 즉시 검증하고 내보내요.", "Apply 8 violet-free atelier presets (excluding 270–320°), audit 85/10/5 balance with OKLCH WCAG 2.1/APCA contrast, and export CSS, JSON, CSP, or SVG.")}
           </p>
         </div>
 

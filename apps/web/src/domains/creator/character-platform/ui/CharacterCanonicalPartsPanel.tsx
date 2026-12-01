@@ -110,7 +110,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
             <p className="text-[0.76rem] font-bold text-fg">Production Library</p>
           </div>
           <p className="mt-1 text-[0.63rem] leading-relaxed text-fg-3">
-            실제 authored donor/GLB만 사용합니다. 적용 전 무결성·권리·호환성을 재검증하고 실패하면 현재 캐릭터를 그대로 유지합니다.
+            실제 authored donor/GLB만 사용해요. 적용 전 무결성·권리·호환성을 재검증하고 실패하면 현재 캐릭터를 그대로 유지해요.
           </p>
         </div>
         <button

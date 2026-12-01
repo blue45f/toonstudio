@@ -32,9 +32,9 @@ describe("간단한 그리기의 기존 초안 저장 연결", () => {
 
     act(() => store.noteEditGeneration(10));
     view.rerender(<StudioDrawingClaritySaveButton session={{ ...value, rejectedStrokeCount: 0 }} />);
-    expect(screen.getByRole("button", { description: /최근 변경이 아직 이 기기에 내구 저장되지 않았습니다/ })).toBeTruthy();
+    expect(screen.getByRole("button", { description: /최근 변경이 아직 이 기기에 안전하게 저장되지 않았어요/ })).toBeTruthy();
     act(() => store.noteDurableReceipt({ ...receipt, savedAtMs: 200, sequence: 10, generation: 10 }));
-    expect(screen.getByRole("button", { description: /모든 작업이 로컬에 안전하게 저장되었습니다/ })).toBeTruthy();
+    expect(screen.getByRole("button", { description: /모든 작업을 이 기기에 안전하게 저장했어요/ })).toBeTruthy();
   });
 
   it("복구 대기 안내보다 실제 쓰기 실패와 편집 잠금을 우선한다", () => {
@@ -43,7 +43,7 @@ describe("간단한 그리기의 기존 초안 저장 연결", () => {
     const value = { ...session(), saveSyncStore: store, rejectedStrokeCount: 1 };
     const view = render(<StudioDrawingClaritySaveButton session={value} />);
     act(() => store.noteFailure(150));
-    expect(screen.getByRole("button", { description: /임시저장에 실패했습니다/ })).toBeTruthy();
+    expect(screen.getByRole("button", { description: /임시저장하지 못했어요/ })).toBeTruthy();
     act(() => store.noteLeadership("follower"));
     expect(screen.getByRole("button", { description: /다른 탭에서 편집 중/ })).toBeTruthy();
     view.rerender(<StudioDrawingClaritySaveButton session={{ ...value, collaborationDocumentLocked: true }} />);

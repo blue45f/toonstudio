@@ -242,7 +242,7 @@ function decodeProjectDocumentInput(value: unknown): unknown {
   try {
     return JSON.parse(value) as unknown;
   } catch {
-    throw new Error("프로젝트 JSON을 해석하지 못했습니다.");
+    throw new Error("프로젝트 JSON을 해석하지 못했어요.");
   }
 }
 
@@ -377,7 +377,7 @@ export async function parseStudioProjectDocument(
           severity: "error",
           code: "UNKNOWN_FUTURE_VERSION",
           message:
-            `이 Studio 프로젝트는 현재 빌드(지원 v${STUDIO_PROJECT_DOCUMENT_CURRENT_VERSION})보다 새로운 project version(v${futureVersion})으로 저장되어 열 수 없습니다.`,
+            `이 Studio 프로젝트는 현재 빌드(지원 v${STUDIO_PROJECT_DOCUMENT_CURRENT_VERSION})보다 새로운 project version(v${futureVersion})으로 저장되어 열 수 없어요.`,
           recoverable: true,
           recovery: "upgrade-client",
           formatId: STUDIO_PROJECT_DOCUMENT_FORMAT_ID,
@@ -427,7 +427,7 @@ export async function parseStudioProjectDocument(
     throw new StudioProjectDocumentError({
       severity: "error",
       code: "INVALID_ENVELOPE",
-      message: "프로젝트의 브러시 데이터에 필요한 파일 버전이 올바르지 않습니다.",
+      message: "프로젝트의 브러시 데이터에 필요한 파일 버전이 올바르지 않아요.",
       recoverable: true,
       recovery: "repair-source",
     }, migratedEnvelope);

@@ -217,7 +217,7 @@ export function compositeSeeThroughLayers(
   layers: ReadonlyArray<SeeThroughLayerSlice>,
   parallaxOffset: { readonly x: number; readonly y: number } = { x: 0, y: 0 },
 ): RgbaImageBuffer {
-  if (layers.length === 0) throw new Error("합성할 레이어가 비어 있습니다.");
+  if (layers.length === 0) throw new Error("합성할 레이어가 비어 있어요.");
   const { width, height } = layers[0].image;
   const sorted = [...layers].sort((a, b) => a.zOrder - b.zOrder);
   const out = new Uint8ClampedArray(width * height * 4);

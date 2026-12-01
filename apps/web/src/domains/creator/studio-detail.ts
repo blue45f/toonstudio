@@ -355,31 +355,31 @@ export const DETAIL_PRESETS: DetailPreset[] = [
   {
     id: "highpass-texture",
     label: "하이패스 질감",
-    tip: "고주파만 회색 위에 남겨 피부·옷감 질감을 또렷하게 끌어올립니다.",
+    tip: "고주파만 회색 위에 남겨 피부와 옷감 질감을 또렷하게 끌어올려요.",
     value: normalizeDetail({ type: "highPass", amount: 60, radius: 3 }),
   },
   {
     id: "median-soft",
     label: "미디언 약",
-    tip: "작은 반경의 중앙값으로 미세한 점 노이즈만 살짝 다듬습니다.",
+    tip: "작은 반경의 중앙값으로 미세한 점 노이즈만 살짝 다듬어요.",
     value: normalizeDetail({ type: "median", amount: 50, radius: 1 }),
   },
   {
     id: "median-strong",
     label: "미디언 강",
-    tip: "넓은 반경의 중앙값으로 거친 노이즈를 강하게 제거하면서 엣지는 지킵니다.",
+    tip: "넓은 반경의 중앙값으로 거친 노이즈를 강하게 지우면서 엣지는 지켜요.",
     value: normalizeDetail({ type: "median", amount: 100, radius: 3 }),
   },
   {
     id: "smart-sharpen",
     label: "스마트 샤픈",
-    tip: "엣지만 골라 또렷하게 — 평탄한 노이즈는 키우지 않는 선명화입니다.",
+    tip: "엣지만 골라 또렷하게 하고, 평탄한 곳의 노이즈는 키우지 않는 선명화예요.",
     value: normalizeDetail({ type: "smartSharpen", amount: 60, radius: 2 }),
   },
   {
     id: "smart-sharpen-strong",
     label: "강한 샤픈",
-    tip: "넓은 반경과 강한 세기로 윤곽 대비를 크게 키워 또렷한 컷을 만듭니다.",
+    tip: "넓은 반경과 강한 세기로 윤곽 대비를 크게 키워 또렷한 컷을 만들어요.",
     value: normalizeDetail({ type: "smartSharpen", amount: 100, radius: 4 }),
   },
 ];

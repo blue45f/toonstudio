@@ -489,7 +489,7 @@ export function runPrintPreflightAudit(
       pageErrors += 1;
       issues.push({
         code: "PANEL_OVERLAP", severity: "error", pageNumber: page.pageNumber,
-        messageKo: `${page.pageNumber}쪽에서 컷 경계 겹침이 ${page.gazeFlow.overlapCount}건 발견되었습니다.`,
+        messageKo: `${page.pageNumber}쪽에서 컷 경계 겹침이 ${page.gazeFlow.overlapCount}건 발견됐어요.`,
         measuredValue: page.gazeFlow.overlapCount, thresholdValue: 0, unit: "count",
       });
     }
@@ -503,14 +503,14 @@ export function runPrintPreflightAudit(
         pageErrors += 1;
         issues.push({
           code: "LOW_EFFECTIVE_DPI", severity: "error", pageNumber: page.pageNumber, panelId: panel.panelId,
-          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId}) 유효 해상도 ${panel.effectiveDpi} DPI가 최소 기준(${minColorDpi} DPI) 미만입니다.`,
+          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId}) 유효 해상도 ${panel.effectiveDpi} DPI가 최소 기준(${minColorDpi} DPI) 미만이에요.`,
           measuredValue: panel.effectiveDpi, thresholdValue: minColorDpi, unit: "dpi",
         });
       } else if (isPrintCmyk && artMode === "monochrome-lineart" && panel.effectiveDpi < recLineartDpi - EPSILON) {
         pageWarnings += 1;
         issues.push({
           code: "LINEART_DPI_BELOW_600", severity: "warning", pageNumber: page.pageNumber, panelId: panel.panelId,
-          messageKo: `${page.pageNumber}쪽 흑백 선화 컷(${panel.panelId}) 해상도 ${panel.effectiveDpi} DPI가 권장 600 DPI 미만입니다.`,
+          messageKo: `${page.pageNumber}쪽 흑백 선화 컷(${panel.panelId}) 해상도 ${panel.effectiveDpi} DPI가 권장 600 DPI 미만이에요.`,
           measuredValue: panel.effectiveDpi, thresholdValue: recLineartDpi, unit: "dpi",
         });
       }
@@ -521,7 +521,7 @@ export function runPrintPreflightAudit(
         pageErrors += 1;
         issues.push({
           code: "BLEED_COVERAGE_INSUFFICIENT", severity: "error", pageNumber: page.pageNumber, panelId: panel.panelId,
-          messageKo: `${page.pageNumber}쪽 전면/가장자리 컷(${panel.panelId})의 도련이 기준(${minBleedMm}mm)보다 ${bleedDeficit}mm 부족합니다.`,
+          messageKo: `${page.pageNumber}쪽 전면/가장자리 컷(${panel.panelId})의 도련이 기준(${minBleedMm}mm)보다 ${bleedDeficit}mm 부족해요.`,
           measuredValue: round3(minBleedMm - bleedDeficit), thresholdValue: minBleedMm, unit: "mm",
         });
       }
@@ -530,7 +530,7 @@ export function runPrintPreflightAudit(
         pageErrors += 1;
         issues.push({
           code: "BALLOON_CLIPPED", severity: "error", pageNumber: page.pageNumber, panelId: panel.panelId,
-          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})에서 말풍선 ${panel.balloonClippedCount}개가 잘렸습니다.`,
+          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})에서 말풍선 ${panel.balloonClippedCount}개가 잘렸어요.`,
           measuredValue: panel.balloonClippedCount, thresholdValue: 0, unit: "count",
         });
       }
@@ -538,7 +538,7 @@ export function runPrintPreflightAudit(
         pageErrors += 1;
         issues.push({
           code: "FOCAL_SUBJECT_CLIPPED", severity: "error", pageNumber: page.pageNumber, panelId: panel.panelId,
-          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 핵심 피사체 영역이 잘렸습니다.`,
+          messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 핵심 피사체 영역이 잘렸어요.`,
           measuredValue: panel.focalSubjectClippedCount, thresholdValue: 0, unit: "count",
         });
       }
@@ -550,7 +550,7 @@ export function runPrintPreflightAudit(
           pageErrors += 1;
           issues.push({
             code: "SPINE_GUTTER_TEXT_INTRUSION", severity: "error", pageNumber: page.pageNumber, panelId: panel.panelId,
-            messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 말풍선이 안쪽 제본 여백을 ${round3(intrusion)}mm 침범했습니다.`,
+            messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 말풍선이 안쪽 제본 여백을 ${round3(intrusion)}mm 침범했어요.`,
             measuredValue: round3(intrusion), thresholdValue: 0, unit: "mm",
           });
         } else {
@@ -564,7 +564,7 @@ export function runPrintPreflightAudit(
             pageWarnings += 1;
             issues.push({
               code: "TRIM_SAFE_TEXT_INTRUSION", severity: "warning", pageNumber: page.pageNumber, panelId: panel.panelId,
-              messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 말풍선이 외곽 안전 여백 경계에 근접했습니다.`,
+              messageKo: `${page.pageNumber}쪽 컷(${panel.panelId})의 말풍선이 외곽 안전 여백 경계에 근접했어요.`,
               measuredValue: 1, thresholdValue: 0, unit: "count",
             });
           }
@@ -585,7 +585,7 @@ export function runPrintPreflightAudit(
     if (total > tacLimitPercent + EPSILON) {
       issues.push({
         code: "TAC_LIMIT_EXCEEDED", severity: "error", pageNumber: raw.pageNumber, panelId: raw.panelId,
-        messageKo: `${raw.pageNumber}쪽 잉크 샘플(${raw.sampleId})의 총 잉크량 ${total}%가 상한(${tacLimitPercent}%)을 초과했습니다.`,
+        messageKo: `${raw.pageNumber}쪽 잉크 샘플(${raw.sampleId})의 총 잉크량 ${total}%가 상한(${tacLimitPercent}%)을 초과했어요.`,
         measuredValue: total, thresholdValue: tacLimitPercent, unit: "percent",
       });
     }
@@ -593,7 +593,7 @@ export function runPrintPreflightAudit(
       const cmy = round2(raw.c + raw.m + raw.y);
       issues.push({
         code: "FOUR_COLOR_BLACK_LINEART", severity: "warning", pageNumber: raw.pageNumber, panelId: raw.panelId,
-        messageKo: `${raw.pageNumber}쪽 선화 샘플(${raw.sampleId})에 4도 먹(CMY 합 ${cmy}%)이 혼입되었습니다. K100 단색 변환을 권장합니다.`,
+        messageKo: `${raw.pageNumber}쪽 선화 샘플(${raw.sampleId})에 4도 먹(CMY 합 ${cmy}%)이 혼입됐어요. K100 단색 변환을 권장해요.`,
         measuredValue: cmy, thresholdValue: 0, unit: "percent",
       });
     }

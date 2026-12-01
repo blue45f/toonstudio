@@ -386,15 +386,15 @@ export function StudioVoiceCoachPanel({
     switch (feedback.kind) {
       case "played":
         return locale === "ko"
-          ? `'${momentLabel}' 감정 운율 가이드를 재생 중입니다.`
+          ? `'${momentLabel}' 감정 운율 가이드를 재생 중이에요.`
           : `Playing expressive guide for "${momentLabel}".`;
       case "deferred-drawing":
         return locale === "ko"
-          ? `드로잉 집중 중이라 '${momentLabel}' 안내를 연기했습니다. 획이 끝나면 조용히 전합니다.`
+          ? `드로잉 집중 중이라 '${momentLabel}' 안내를 연기했어요. 획이 끝나면 조용히 전해요.`
           : `Deferred "${momentLabel}" while drawing is active. It will play gently after your stroke.`;
       case "flushed-deferred":
         return locale === "ko"
-          ? `드로잉이 끝나 대기 중이던 '${momentLabel}' 안내를 전달했습니다.`
+          ? `드로잉이 끝나 대기 중이던 '${momentLabel}' 안내를 전달했어요.`
           : `Stroke finished—delivered deferred cue "${momentLabel}".`;
       case "suppressed-cooldown":
         return locale === "ko"
@@ -402,24 +402,24 @@ export function StudioVoiceCoachPanel({
           : `Anti-nag cooldown active for "${momentLabel}" (${feedback.remainingSec ?? 1}s left).`;
       case "suppressed-global-gap":
         return locale === "ko"
-          ? `연속 발화 억제 간격(${feedback.remainingSec ?? 1}초)으로 잠시 건너뛰었습니다.`
+          ? `연속 발화 억제 간격(${feedback.remainingSec ?? 1}초)으로 잠시 건너뛰었어요.`
           : `Skipped briefly to keep calm spacing (${feedback.remainingSec ?? 1}s gap).`;
       case "muted-opt-out":
         return locale === "ko"
-          ? "현재 코치가 꺼져 있습니다. 상단 옵트인 스위치를 켜거나 아래 감정 톤 미리듣기를 눌러 보세요."
+          ? "현재 코치가 꺼져 있어요. 상단 옵트인 스위치를 켜거나 아래 감정 톤 미리듣기를 눌러 보세요."
           : "Voice coach is opted out. Turn on the opt-in switch above or audition an emotion tone below.";
       case "stopped-by-user":
         return locale === "ko"
-          ? "모든 음성과 어쿠스틱 이어콘을 즉시 멈췄습니다."
+          ? "모든 음성과 어쿠스틱 이어콘을 즉시 멈췄어요."
           : "Stopped all voice playback and acoustic earcons immediately.";
       case "cooldown-reset":
         return locale === "ko"
-          ? "방해 금지 쿨다운 기록을 초기화했습니다."
+          ? "방해 금지 쿨다운 기록을 초기화했어요."
           : "Reset anti-nag cooldown history.";
       case "idle":
       default:
         return locale === "ko"
-          ? "필요한 순간에만 부드럽게 안내합니다. 아래 감정 톤을 눌러 운율과 이어콘을 미리 들어 보세요."
+          ? "필요한 순간에만 부드럽게 안내해요. 아래 감정 톤을 눌러 운율과 이어콘을 미리 들어 보세요."
           : "Guides only when helpful. Tap an emotion tone below to audition acoustic earcons and prosody.";
     }
   }, [feedback, locale]);
@@ -445,7 +445,7 @@ export function StudioVoiceCoachPanel({
             </h2>
             <p className="vc-subtitle">
               {bt(
-                "딱딱한 기계 음성 대신 호흡 절 분할 운율, 마림바·셀레스타 어쿠스틱 이어콘, 실시간 자막으로 필요한 순간만 조용히 함께합니다.",
+                "딱딱한 기계 음성 대신 호흡 절 분할 운율, 마림바·셀레스타 어쿠스틱 이어콘, 실시간 자막으로 필요한 순간만 조용히 함께해요.",
                 "Replaces flat mechanical TTS with breathing-clause prosody, marimba & celesta earcons, and live captions—100% opt-in.",
               )}
             </p>
@@ -528,7 +528,7 @@ export function StudioVoiceCoachPanel({
               <span className="vc-card-title">{bt("꺼짐 (무음 작업)", "Off (Silent)")}</span>
               <span className="vc-card-meta">
                 {bt(
-                  "자동 안내와 효과음을 완전히 끕니다.",
+                  "자동 안내와 효과음을 완전히 꺼요.",
                   "All automatic cues and chimes stay off.",
                 )}
               </span>
@@ -544,7 +544,7 @@ export function StudioVoiceCoachPanel({
               <span className="vc-card-title">{bt("이어콘 + 자막", "Earcon + Captions")}</span>
               <span className="vc-card-meta">
                 {bt(
-                  "부드러운 마림바/셀레스타 화음과 실시간 자막만 조용히 표시합니다.",
+                  "부드러운 마림바/셀레스타 화음과 실시간 자막만 조용히 표시해요.",
                   "Gentle marimba/celesta chimes paired with live CC, without spoken audio.",
                 )}
               </span>
@@ -562,7 +562,7 @@ export function StudioVoiceCoachPanel({
               </span>
               <span className="vc-card-meta">
                 {bt(
-                  "어쿠스틱 이어콘 프리큐 뒤 호흡 운율 음성과 자막을 함께 재생합니다.",
+                  "어쿠스틱 이어콘 프리큐 뒤 호흡 운율 음성과 자막을 함께 재생해요.",
                   "Plays an acoustic earcon pre-cue followed by expressive prosody speech and live CC.",
                 )}
               </span>
