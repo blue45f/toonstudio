@@ -188,7 +188,7 @@ describe("Studio VRM wardrobe/prop projection boundary", () => {
     );
     const materialUpdate = sourceBetween(
       wardrobeRuntime,
-      "useLayoutEffect(() => {",
+      "// 색상·원단·부위별 색·무늬만 바뀔 때는",
       "// GPU 버퍼 정리",
     );
 
@@ -208,10 +208,8 @@ describe("Studio VRM wardrobe/prop projection boundary", () => {
     expect(renderable).toContain("}, [vrm, equip.itemId, effectiveFit, metrics, mode]);");
     expect(renderable).not.toContain("equip.color");
     expect(renderable).not.toContain("equip.fabricId");
-    expect(materialUpdate).toContain(
-      "applyGarmentMaterialStyle(material, part, equip.color, equip.fabricId, nextWeave);",
-    );
-    expect(materialUpdate).toContain("}, [entries, equip.color, equip.fabricId]);");
+    // G09: 재질만 갱신하는 경로는 부위별 색 · 무늬까지 다루는 훅으로 옮겼다(지오메트리 · 스켈레톤은 그대로).
+    expect(materialUpdate).toContain("useStudioVrmGarmentRegionMaterials(entries, equip);");
     expect(wardrobeRuntime).toContain("cancelScheduledGarmentDisposal(entry.object)");
     expect(wardrobeRuntime).toContain("scheduleGarmentDisposal(entry.object)");
     expect(wardrobeRuntime).toContain("createPortal(<primitive object={entry.object} />, entry.node)");

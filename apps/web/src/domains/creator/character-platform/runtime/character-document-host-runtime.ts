@@ -6,6 +6,8 @@ import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-r
 import { characterDocumentSnapshot, characterDocumentHair, characterSelectionWithoutOverrides } from "../application/character-shaper-document-plan";
 import type { CharacterShaperRuntimeBinding } from "../../character-shaper/useCharacterShaperBinding";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
+import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
+import { planCharacterGarmentLookApply } from "../application/character-garment-look-plan";
 
 import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
@@ -18,7 +20,7 @@ function same(left: unknown, right: unknown): boolean {
 }
 
 export function characterHostDocumentKey(document: CharacterDocumentV3): string {
-  return JSON.stringify([document.model.assetId, document.recipe, document.deformation, document.look.colors,
+  return JSON.stringify([document.model.assetId, document.recipe, document.deformation, document.look.colors, characterGarmentLookKey(document.look.garments),
     document.expression, document.output.transparent]);
 }
 
@@ -165,8 +167,12 @@ export function applyCharacterDocumentToHost(input: {
     }
     // 호스트의 React state가 반영된 후 다음 파츠를 계획한다. 한 flush에서
     // 여러 forge 쓰기를 실행하면 마지막 파츠가 앞선 파츠를 덮어쓸 수 있다.
-    calls[0]?.();
-    return { ok: true, pending: calls.length > 0, reason: null };
+    if (calls.length > 0) { calls[0]?.(); return { ok: true, pending: true, reason: null }; }
+    // 의상 부위 색 · 무늬(G09)는 옷 · 팔레트가 모두 맞은 뒤 마지막에, 바뀐 슬롯만 바로 적용한다.
+    const garments = planCharacterGarmentLookApply(target.look.garments, h.wardrobeState, h.costumeState);
+    for (const patch of garments.wardrobe) h.updateWardrobeEquip?.(patch.slot, { regions: patch.regions });
+    if (garments.costume && typeof h.updateCostume === "function") h.updateCostume(garments.costume);
+    return { ok: true, pending: false, reason: null };
   } catch (error) {
     return { ok: false, pending: false, reason: error instanceof Error ? error.message : "캐릭터 런타임 복원에 실패했어요." };
   }

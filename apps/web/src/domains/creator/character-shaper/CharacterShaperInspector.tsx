@@ -401,7 +401,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     );
   };
 
-  const renderGarment = () => <CharacterShaperGarmentSection h={h} slot={slot} locked={locked} />;
+  const renderGarment = () => <CharacterShaperGarmentSection h={h} binding={binding} slot={slot} locked={locked} />;
 
   const renderAccessory = () => {
     const items: readonly PropInstance[] = Array.isArray(h.vrmPropItems) ? h.vrmPropItems : [];

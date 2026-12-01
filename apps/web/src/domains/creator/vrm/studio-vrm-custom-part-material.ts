@@ -518,13 +518,17 @@ export function applyStudioVrmGarmentMToonStyle(
   }
 }
 
-/** 워드로브·스커트 MToon 재질이 소유한 내부 매트캡 텍스처를 정리한다(외부 공유 직조맵은 호출자 정리). */
+/** 부위별 무늬(G09) 텍스처를 재질 userData 에 둘 때 쓰는 키. 재질이 소유하고 재질과 함께 정리한다. */
+export const STUDIO_VRM_GARMENT_PATTERN_TEXTURE_KEY = "__studioVrmGarmentPatternTexture";
+
+/** 워드로브·스커트 MToon 재질이 소유한 내부 매트캡 · 부위 무늬 텍스처를 정리한다(외부 공유 직조맵은 호출자 정리). */
 export function disposeStudioVrmGarmentOwnedMatcap(material: THREE.Material | null | undefined): void {
   if (!material) return;
-  const matcap = material.userData?.__studioVrmGarmentMatcap as THREE.Texture | undefined;
-  if (matcap) {
-    matcap.dispose();
-    material.userData.__studioVrmGarmentMatcap = undefined;
+  for (const key of ["__studioVrmGarmentMatcap", STUDIO_VRM_GARMENT_PATTERN_TEXTURE_KEY]) {
+    const owned = material.userData?.[key] as THREE.Texture | undefined;
+    if (!owned) continue;
+    owned.dispose();
+    material.userData[key] = undefined;
   }
 }
 

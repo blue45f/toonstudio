@@ -5,6 +5,7 @@ import { isEmptyPass } from "./character-shaper-image-math";
 import { partitionCharacterPsdCoverage, trapCharacterPsdCoverageUnderLine } from "./character-shaper-psd-coverage";
 import { clearCharacterPsdHairPixels, separateCharacterPsdHair, withoutCharacterPsdHair } from "./character-shaper-psd-hair";
 import { validateCharacterPsdPasses, CHARACTER_PSD_MAX_OUTPUT_BYTES } from "./character-shaper-psd-worker-protocol";
+import { splitCharacterGarmentRegions, type CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
 
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 
@@ -23,6 +24,8 @@ export interface BuildCharacterSemanticPsdOptions {
    * the default layer stack equal to the preview and to the merged image.
    */
   readonly extractedLines?: boolean;
+  /** G09: legend of the `garment-regions` pass. 「상의」·「하의」·「신발」 flats split into their garment regions. */
+  readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
 }
 export interface CharacterSemanticPsdResult {
   readonly blob: Blob;
@@ -249,6 +252,16 @@ export function buildCharacterSemanticPsd(
     if (hair && isEmptyPass(pixels)) {
       note(mask.id, `${CHARACTER_SEMANTIC_MASK_LABELS[mask.id]} 영역이 모두 머리카락 경계에 있어 머리카락 그룹에 들어갔어요.`);
       return [];
+    }
+    const regionPass = byId.get("garment-regions");
+    const split = regionPass && options.garmentRegions && (mask.id === "mask-top" || mask.id === "mask-bottom" || mask.id === "mask-shoes")
+      ? splitCharacterGarmentRegions(pixels, regionPass.rgba, options.garmentRegions, mask.id) : null;
+    if (split) {
+      // 부위 레이어들의 합 = 나누기 전 레이어(픽셀을 옮기기만 한다). 나머지는 부모 이름으로 맨 아래에 둔다.
+      return [group(CHARACTER_SEMANTIC_MASK_LABELS[mask.id], "normal", [
+        ...split.regions.map((region) => rasterLayer(region.label, width, height, region.pixels)),
+        ...(split.remainder ? [rasterLayer(`${CHARACTER_SEMANTIC_MASK_LABELS[mask.id]} (나머지)`, width, height, split.remainder)] : []),
+      ])];
     }
     return [rasterLayer(CHARACTER_SEMANTIC_MASK_LABELS[mask.id], width, height, pixels)];
   });

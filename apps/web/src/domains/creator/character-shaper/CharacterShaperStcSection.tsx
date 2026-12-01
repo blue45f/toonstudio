@@ -7,11 +7,15 @@
  */
 import { useState } from "react";
 
+import { createOnDeviceStcFaceAnalysisProvider } from "./character-face-match-stc-provider";
 import { InspectorSection } from "./CharacterShaperInspectorParts";
 import { StudioStcGuidedFlowPanel } from "./StudioStcGuidedFlowPanel";
 
 import type { StcShaperDraft } from "./stc-guided-flow";
 import type { CharacterShaperInspectorProps } from "./character-shaper-ui-contract";
+
+/** 기기 안 얼굴 분석 제공자(G05 추출기). 모델은 첫 분석 때만 불러온다. */
+const ON_DEVICE_FACE_PROVIDER = createOnDeviceStcFaceAnalysisProvider();
 
 export function CharacterShaperStcSection({
   binding,
@@ -32,12 +36,12 @@ export function CharacterShaperStcSection({
   return (
     <InspectorSection
       title="사진 닮은꼴 3단계 안내 (STC)"
-      hint="사진은 기기 안에서만 미리보기로 쓰며 서버로 전송하지 않아요."
+      hint="사진은 기기 안에서만 분석하고 서버로 전송하지 않아요."
       collapsible
       defaultOpen={false}
     >
       <div data-testid="shaper-stc-guided-flow-mount" className="space-y-2">
-        <StudioStcGuidedFlowPanel onHandOff={handleHandOff} />
+        <StudioStcGuidedFlowPanel onHandOff={handleHandOff} provider={ON_DEVICE_FACE_PROVIDER} />
         {appliedMessage ? (
           <p role="status" className="rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-xs font-medium text-accent">
             {appliedMessage}

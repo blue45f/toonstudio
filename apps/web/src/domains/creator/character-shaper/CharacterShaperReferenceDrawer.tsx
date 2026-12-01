@@ -12,7 +12,7 @@
  * and restores the previous tab when the drawer closes.
  */
 import { ImagePlus, Info, LoaderCircle, PersonStanding, Pipette, Snowflake, TriangleAlert, Video, VideoOff, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -30,6 +30,7 @@ import {
   recommendReferencePresetCombination,
 } from "./character-shaper-reference-recommend";
 import { shouldSyncGradePoseAfterPhotoApply } from "./character-shaper-grade-photo-sync";
+import { ToggleRow } from "./CharacterDrawerToggleRow";
 
 import type { CharacterReferencePalette } from "./character-shaper-palette-extract";
 import type { ReferenceDimensionRecommendation, ReferencePresetCombination } from "./character-shaper-reference-recommend";
@@ -40,7 +41,6 @@ import type { TrackingOptions } from "../vrm/studio-vrm-webcam-tracking";
 import type { StudioVrmPhotoPoseApplyPayload, StudioVrmPhotoPoseHandoff } from "../vrm/StudioVrmPhotoPoseScanner";
 import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 
-import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -55,6 +55,9 @@ const TABS: readonly { readonly id: DrawerMode; readonly label: string; readonly
 ];
 
 const ON_DEVICE_NOTE = "MediaPipe 이미지 임베더 · 기기 내 처리 · 업로드 없음";
+
+// 얼굴 파츠 추천(G05)은 분석기 · MediaPipe 를 쓰므로 참고 이미지를 고른 뒤에만 불러온다.
+const CharacterFaceMatchSection = lazy(() => import("./CharacterFaceMatchSection").then((module) => ({ default: module.CharacterFaceMatchSection })));
 
 const PALETTE_MAX_EDGE = 96;
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
@@ -108,37 +111,6 @@ async function decodeReferenceImageData(file: File): Promise<ImageData | null> {
   } finally {
     bitmap.close?.();
   }
-}
-
-function ToggleRow({
-  label,
-  checked,
-  disabled,
-  onToggle,
-}: {
-  readonly label: string;
-  readonly checked: boolean;
-  readonly disabled?: boolean;
-  readonly onToggle: (next: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onToggle(!checked)}
-      className={cn(
-        "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-[0.72rem] font-semibold",
-        "transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
-        STUDIO_FOCUS_RING,
-        checked ? "border-accent/55 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
-      )}
-    >
-      <span className="min-w-0 truncate">{label}</span>
-      <SwitchIndicator checked={checked} />
-    </button>
-  );
 }
 
 export function CharacterShaperReferenceDrawer({
@@ -654,6 +626,12 @@ export function CharacterShaperReferenceDrawer({
             </>
           ) : null}
         </section>
+      ) : null}
+
+      {pickedImage ? (
+        <Suspense fallback={null}>
+          <CharacterFaceMatchSection file={pickedImage} binding={binding} />
+        </Suspense>
       ) : null}
 
       <StudioVrmAvatarReferenceRecommendationsPanel

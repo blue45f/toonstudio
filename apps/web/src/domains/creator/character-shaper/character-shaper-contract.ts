@@ -460,7 +460,9 @@ export type CharacterSemanticPassId =
   | "mask-top"
   | "mask-bottom"
   | "mask-shoes"
-  | "mask-accessory";
+  | "mask-accessory"
+  /** G09 의상 부위 번호 패스(R = 부위 번호, A = 255). 범례는 PSD 요청의 `garmentRegions` 에 따로 싣는다. */
+  | "garment-regions";
 
 export interface CharacterSemanticPass {
   readonly id: CharacterSemanticPassId;

@@ -1,19 +1,23 @@
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 import type { CharacterSemanticSkip } from "./character-shaper-psd-assembly";
+import { isCharacterGarmentRegionLegend, type CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
 
 export const CHARACTER_PSD_WORKER_VERSION = 3;
 // ag-psd's composite RLE scratch allocation truncates width-1 RGB and width-1/2 RGBA.
 // Keep admission independent of an alpha scan and refuse both narrow widths consistently.
 export const CHARACTER_PSD_MIN_WIDTH = 3;
 export const CHARACTER_PSD_MAX_EDGE = 2048;
-export const CHARACTER_PSD_MAX_PASSES = 17;
-/** 17 RGBA8 passes at 2K; assembly temporaries and the PSD writer are additional Worker memory. */
+export const CHARACTER_PSD_MAX_PASSES = 18;
+/** 18 RGBA8 passes at 2K (the 18th is the G09 garment-region index pass); assembly temporaries and the PSD writer are additional Worker memory. */
 export const CHARACTER_PSD_MAX_INPUT_BYTES = CHARACTER_PSD_MAX_PASSES * CHARACTER_PSD_MAX_EDGE ** 2 * 4;
 export const CHARACTER_PSD_MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 const PASS_IDS: ReadonlySet<string> = new Set([
   "beauty", "flat", "shadow", "highlight", "line-outer", "line-inner", "line-ink", "line-hair", "surface-paint",
   "mask-face", "mask-eyes", "mask-hair", "mask-skin", "mask-top", "mask-bottom", "mask-shoes", "mask-accessory",
+  "garment-regions",
 ]);
+/** Receipt layer-name budget: the fixed stack plus split garment-region layers. */
+export const CHARACTER_PSD_MAX_LAYER_NAMES = 64;
 
 export interface CharacterPsdWorkerPass {
   readonly id: CharacterSemanticPassId;
@@ -30,6 +34,7 @@ export interface CharacterPsdWorkerRequest {
   readonly skipped: readonly CharacterSemanticSkip[];
   readonly createHairLayer?: boolean;
   readonly extractedLines?: boolean;
+  readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
 }
 export type CharacterPsdWorkerResponse =
   | { readonly version: typeof CHARACTER_PSD_WORKER_VERSION; readonly kind: "ready" }
@@ -92,11 +97,12 @@ export function isCharacterPsdWorkerRequest(value: unknown): value is CharacterP
   try {
     if (!object(value)) return false;
     const required = ["version", "kind", "requestId", "title", "passes", "skipped"] as const;
-    const allowed = new Set<string>([...required, "createHairLayer", "extractedLines"]);
+    const allowed = new Set<string>([...required, "createHairLayer", "extractedLines", "garmentRegions"]);
     if (!required.every((key) => Object.hasOwn(value, key))
       || Object.keys(value).some((key) => !allowed.has(key))
       || (value.createHairLayer !== undefined && typeof value.createHairLayer !== "boolean")
       || (value.extractedLines !== undefined && typeof value.extractedLines !== "boolean")
+      || (value.garmentRegions !== undefined && !isCharacterGarmentRegionLegend(value.garmentRegions))
       || value.version !== CHARACTER_PSD_WORKER_VERSION || value.kind !== "assemble" || !requestId(value.requestId)) return false;
     validateCharacterPsdPasses(value.passes as readonly CharacterSemanticPass[], value.skipped as readonly CharacterSemanticSkip[], value.title as string);
     const buffers = new Set<ArrayBuffer>();
@@ -122,7 +128,7 @@ export function isCharacterPsdWorkerResponse(value: unknown): value is Character
     const receipt = value.receipt;
     return object(receipt) && keys(receipt, ["width", "height", "layerNames", "skipped", "byteLength"])
       && dimension(receipt.width, CHARACTER_PSD_MIN_WIDTH) && dimension(receipt.height) && receipt.byteLength === value.blob.size
-      && Array.isArray(receipt.layerNames) && receipt.layerNames.length >= 1 && receipt.layerNames.length <= 32
+      && Array.isArray(receipt.layerNames) && receipt.layerNames.length >= 1 && receipt.layerNames.length <= CHARACTER_PSD_MAX_LAYER_NAMES
       && receipt.layerNames.every((name: unknown) => typeof name === "string" && name.length >= 1 && name.length <= 128)
       && validSkipped(receipt.skipped);
   } catch { return false; }

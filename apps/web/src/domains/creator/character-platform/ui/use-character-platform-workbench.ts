@@ -25,6 +25,8 @@ import { useCharacterPoseRuntime } from "../pose-v3/use-character-pose-runtime";
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
 import { useCharacterDocumentBinding } from "./use-character-document-binding";
 import { characterDocumentCompatibilityView } from "../application/character-shaper-document-plan";
+import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
+import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
 import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
@@ -272,8 +274,10 @@ export function useCharacterPlatformWorkbench(
       ? h.bodyRotation + modelBaseYaw : null;
     const rotation = yaw === null ? captured.root.rotation
       : new Quaternion().setFromEuler(new Euler(0, yaw, 0)).toArray();
+    const garments = projectCharacterGarmentLook(h.wardrobeState, h.costumeState);
     return validateCharacterDocumentV3({
       ...migrated,
+      look: { ...migrated.look, ...(garments ? { garments } : {}) },
       recipe: { ...migrated.recipe, slots: { ...migrated.recipe.slots,
         ...(migrated.recipe.slots.hair ? { hair: { ...migrated.recipe.slots.hair,
           overrides: Object.fromEntries(Object.entries(sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState()).hair)
@@ -287,13 +291,14 @@ export function useCharacterPlatformWorkbench(
         },
       },
     });
-  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw]);
+  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,
     recipe: documentV3Projection.recipe,
     deformation: documentV3Projection.deformation,
     colors: documentV3Projection.look.colors,
+    garments: characterGarmentLookKey(documentV3Projection.look.garments),
     expression: documentV3Projection.expression,
     pose: { root: documentV3Projection.pose.root, bones: documentV3Projection.pose.bones, poseId: documentV3Projection.pose.poseId },
     transparent: documentV3Projection.output.transparent,

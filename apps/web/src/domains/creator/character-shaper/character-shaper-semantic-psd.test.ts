@@ -502,7 +502,10 @@ describe("character shaper semantic capture — passes", () => {
       renderer.dependencies,
     );
 
-    expect(renderer.observations.every((observation) => observation.muted.length === 0 && observation.holdouts.length === 0)).toBe(true);
+    // 시맨틱 마스크 렌더는 메시 통째다. 마지막 두 렌더는 G09 의상 부위 패스로, 원본 의상의 재질 영역을 하나씩 그린다.
+    const semantic = renderer.observations.slice(0, -2);
+    expect(semantic.every((observation) => observation.muted.length === 0 && observation.holdouts.length === 0)).toBe(true);
+    expect(renderer.observations.slice(-2).every((observation) => observation.muted.length + observation.holdouts.length > 0)).toBe(true);
   });
 
   it.each([

@@ -12,6 +12,7 @@ import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterShaperControls";
 import { computeOriginalCostumeHiddenKeysForWardrobe } from "./character-shaper-custom-quality";
+import { CharacterGarmentRegionEditor } from "./CharacterGarmentRegionEditor";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterShaperInspectorParts";
 
 import type { CharacterSlotKind } from "./character-shaper-contract";
@@ -46,9 +47,10 @@ const SWATCH_TONE =
 
 export function CharacterShaperGarmentSection({
   h,
+  binding,
   slot,
   locked,
-}: Pick<CharacterShaperInspectorProps, "h" | "slot"> & { readonly locked: boolean }) {
+}: Pick<CharacterShaperInspectorProps, "h" | "slot"> & Partial<Pick<CharacterShaperInspectorProps, "binding">> & { readonly locked: boolean }) {
   const [activeOverlayChannel, setActiveOverlayChannel] = useState<(typeof LAYERED_OVERLAY_CHANNELS)[number]["id"]>(
     slot === "bottom" ? "legwear" : "top",
   );
@@ -218,6 +220,8 @@ export function CharacterShaperGarmentSection({
           ))
         )}
       </Section>
+
+      <CharacterGarmentRegionEditor h={h} binding={binding} wardrobeSlots={wardrobeSlots} costumeSlots={costumeSlots} locked={locked} />
 
       <Section title="모델 원본 의상" hint="모델이 원래 입고 있던 메시를 켜고 끄거나 색을 덮어요.">
         {meshes.length === 0 ? (
