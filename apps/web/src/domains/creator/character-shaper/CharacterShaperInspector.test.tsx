@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
-import { WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON } from "./studio-webtoon-21-body-and-3part-hair";
+import {
+  WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON,
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
+} from "./studio-webtoon-21-body-and-3part-hair";
 
 import type {
   CharacterCapabilityProfile,
@@ -404,6 +407,42 @@ describe("CharacterShaperInspector per slot", () => {
     expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).disabled).toBe(true);
     expect((pad.getByRole("slider", { name: "다리 길이" }) as HTMLInputElement).disabled).toBe(false);
     expect(pad.getByText(WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON)).toBeTruthy();
+  });
+
+  it("body locks the girth sliders, with the reason, on a model whose proportion rig is unavailable", () => {
+    // 오리온처럼 체형 리그를 만들 수 없는 모델은 둘레도 적용할 수 없다 — 영수증이 없어도 잠근다.
+    const h = makeHost({ proportionRigStatus: "unavailable", proportionRigReceipt: null, proportionRigMessage: "" });
+    renderInspector("body", { h });
+    const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).disabled).toBe(true);
+    expect(pad.getByText(WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON)).toBeTruthy();
+  });
+
+  it("body re-seeds the pad when another model opens, so its centre stays neutral and girth keeps its joints", () => {
+    const binding = makeBinding();
+    const vrmA = {};
+    const first = makeHost({ vrm: vrmA, activeModelId: "model-a" });
+    const view = renderInspector("body", { h: first, binding });
+    const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    const matrix = pad.getByRole("slider", { name: "2D 체형 비율 매트릭스 패드" });
+    const centre = matrix.getAttribute("aria-valuetext");
+    for (let step = 0; step < 10; step += 1) fireEvent.keyDown(matrix, { key: "ArrowRight" });
+    const onA = (first.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
+    expect(onA.proportions.bodyShape).toBeDefined();
+    // 같은 모델이 커밋을 받으면 2D 점은 그대로다.
+    view.rerender(<CharacterShaperInspector h={makeHost({ vrm: vrmA, activeModelId: "model-a", avatarForgeState: onA })} binding={binding} slot="body" hoveredEntryId={null} />);
+    expect(matrix.getAttribute("aria-valuetext")).not.toBe(centre);
+
+    // 모델 B 는 새 중립 상태로 열린다. 패드도 가운데에서 다시 시작하고, 둘레만 움직이면 관절 비율은 B 의 중립 그대로다.
+    const second = makeHost({ vrm: {}, activeModelId: "model-b" });
+    view.rerender(<CharacterShaperInspector h={second} binding={binding} slot="body" hoveredEntryId={null} />);
+    expect(matrix.getAttribute("aria-valuetext")).toBe(centre);
+    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("0");
+    fireEvent.change(pad.getByRole("slider", { name: "허벅지 굵기" }), { target: { value: "0.3" } });
+    const onB = (second.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
+    expect(onB.proportions).toEqual({ ...(second.avatarForgeState as { proportions: object }).proportions, bodyShape: { thighThickness: 0.3 } });
   });
 
   it("body disables the proportion ranges while the rig is applying", () => {

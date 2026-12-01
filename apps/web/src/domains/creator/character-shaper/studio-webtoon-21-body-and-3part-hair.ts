@@ -20,9 +20,12 @@ import {
   type StudioVrmHandSide,
 } from "../vrm/studio-vrm-hand-poses";
 import {
+  STUDIO_VRM_PROPORTION_KEYS,
   sanitizeStudioVrmProportions,
   type StudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
+
+import type { AvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 
 export { BACK_HAIR_PART_OPTIONS, FRONT_HAIR_PART_OPTIONS, SIDE_HAIR_PART_OPTIONS } from "../vrm/studio-vrm-hair-sections";
 
@@ -228,6 +231,10 @@ export const WEBTOON_BODY_RIG_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new
   WEBTOON_21_BODY_SLIDER_SPECS.map((spec) => spec.id),
 );
 
+/** 체형 리그를 만들 수 없는 모델(포저가 관절 비율도 둘레도 적용하지 못한다)에서 둘레 슬라이더를 잠근 이유. */
+export const WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON =
+  "이 모델은 체형 리그를 만들 수 없어 굵기·볼륨·어깨 기울기·허리선 높이를 잠가 두었어요.";
+
 /** 둘레를 바꿀 스킨 메시가 없는 모델에서 둘레 슬라이더를 잠근 이유. 화면에 그대로 보인다. */
 export const WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON =
   "이 모델에는 둘레를 바꿀 스킨 메시가 없어 굵기·볼륨·어깨 기울기·허리선 높이를 잠가 두었어요. 관절 비율 슬라이더만 체형을 바꿔요.";
@@ -260,7 +267,8 @@ function padBodyShape(state: StudioWebtoonBodyAndHairState): StudioVrmBodyShape 
 /**
  * 저장된 둘레(`proportions.bodyShape`)를 패드 상태에 맞춘다. 2D 위치 · 관절 오프셋은 그대로 두고 둘레 12개 오프셋만
  * 저장값이 나오도록 다시 잡으므로, 셰이퍼를 다시 열어도 둘레 슬라이더가 0 으로 보이지 않고 다음 패드 편집이 저장된
- * 둘레를 지우지 않는다. 이미 같으면 같은 객체를 돌려준다. 관절 9개는 저장값을 읽지 않는다(기존 동작).
+ * 둘레를 지우지 않는다. 이미 같으면 같은 객체를 돌려준다. 관절 9개는 저장값을 읽지 않는다 — 대신 둘레만 움직인
+ * 편집은 저장된 관절 비율을 건드리지 않는다({@link applyBodyMatrixChangeToForge}).
  */
 export function syncBodyAndHairStateToBodyShape(
   state: StudioWebtoonBodyAndHairState,
@@ -276,6 +284,35 @@ export function syncBodyAndHairStateToBodyShape(
     else sliderOffsets[key] = offset;
   }
   return { ...state, sliderOffsets };
+}
+
+/**
+ * 다른 모델로 바뀌면 패드의 2D 점과 오프셋을 처음으로 돌리고 그 모델에 저장된 둘레에서 다시 시작한다. 낡은 2D 점에
+ * 맞춘 보정 오프셋을 남기면 패드 가운데가 중립이 아니게 된다(가운데로 돌리면 음수 둘레가 저장됐다). 헤어 탭 상태는
+ * 그대로다.
+ */
+export function reseedBodyAndHairState(state: StudioWebtoonBodyAndHairState, bodyShape: unknown): StudioWebtoonBodyAndHairState {
+  const initial = createDefaultBodyAndHairState();
+  return syncBodyAndHairStateToBodyShape({ ...state, matrix: initial.matrix, sliderOffsets: initial.sliderOffsets }, bodyShape);
+}
+
+/**
+ * 패드 변경을 아바타 상태에 옮긴다. 관절 비율 9개가 그대로면(둘레 슬라이더만 움직였으면) 저장된 관절 비율과 프리셋
+ * id 는 그대로 두고 둘레만 바꾼다 — 패드의 관절 값은 저장값을 읽지 않는 화면 상태라 그대로 쓰면 VRoid 등신대 ·
+ * 실루엣 프리셋이나 직접 맞춘 관절 비율을 지운다. 관절 슬라이더 · 2D 점 · 원형 · 초기화가 관절 값을 실제로 바꿨을
+ * 때만 관절 9개를 패드 값으로 다시 쓰고 프리셋 id 를 지운다(기존 동작).
+ */
+export function applyBodyMatrixChangeToForge(
+  base: AvatarForgeState,
+  previous: StudioWebtoonBodyAndHairState,
+  next: StudioWebtoonBodyAndHairState,
+): AvatarForgeState {
+  const before = toStudioVrmProportions(resolveBodyMatrixTo21Sliders(previous.matrix, previous.sliderOffsets));
+  const after = toStudioVrmProportions(resolveBodyMatrixTo21Sliders(next.matrix, next.sliderOffsets));
+  if (STUDIO_VRM_PROPORTION_KEYS.some((key) => before[key] !== after[key])) {
+    return { ...base, presetId: undefined, proportions: after };
+  }
+  return { ...base, proportions: sanitizeStudioVrmProportions({ ...base.proportions, bodyShape: after.bodyShape }) };
 }
 
 /** 3분할 헤어 파츠를 교체한다. `lockMainColor`가 켜져 있으면 메인 색상을 그대로 고정 유지한다. */

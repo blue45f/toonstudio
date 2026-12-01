@@ -12,7 +12,7 @@
  * already owns their undo.
  */
 import { Trash2, X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -66,11 +66,12 @@ import {
   type Studio3dHeadMixerState,
 } from "./studio-3d-head-mixer";
 import {
+  WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON,
   WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
+  applyBodyMatrixChangeToForge,
   createDefaultBodyAndHairState,
-  resolveBodyMatrixTo21Sliders,
+  reseedBodyAndHairState,
   syncBodyAndHairStateToBodyShape,
-  toStudioVrmProportions,
   type StudioWebtoonBodyAndHairState,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
@@ -124,17 +125,21 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
   );
-  // 패드의 둘레 12개는 저장된 `proportions.bodyShape` 에서 시작하고, 밖(프리셋 · 모델 교체 · 고급 편집)에서 둘레가
-  // 바뀌면 다시 맞춘다. 패드 자신의 커밋은 같은 값이라 그대로 둔다.
+  // 패드의 둘레 12개는 저장된 `proportions.bodyShape` 에서 시작하고, 밖(프리셋 · 고급 편집)에서 둘레가 바뀌면 다시
+  // 맞춘다. 패드 자신의 커밋은 같은 값이라 그대로 둔다. 다른 모델이 열리면 2D 점까지 처음으로 돌린다.
   const persistedBodyShapeKey = JSON.stringify(
     ((h.avatarForgeState ?? null) as AvatarForgeState | null)?.proportions.bodyShape ?? null,
   );
   const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
     syncBodyAndHairStateToBodyShape(createDefaultBodyAndHairState(), JSON.parse(persistedBodyShapeKey)),
   );
+  const padModel = useRef<readonly unknown[]>([h.activeModelId, h.vrm]);
   useEffect(() => {
-    setBodyMatrixState((current) => syncBodyAndHairStateToBodyShape(current, JSON.parse(persistedBodyShapeKey)));
-  }, [persistedBodyShapeKey]);
+    const switched = padModel.current[0] !== h.activeModelId || padModel.current[1] !== h.vrm;
+    padModel.current = [h.activeModelId, h.vrm];
+    const persisted = JSON.parse(persistedBodyShapeKey);
+    setBodyMatrixState((current) => (switched ? reseedBodyAndHairState : syncBodyAndHairStateToBodyShape)(current, persisted));
+  }, [persistedBodyShapeKey, h.activeModelId, h.vrm]);
   const [eyeHighlight, setEyeHighlight] = useState<ShaperEyeballHighlightSettings>(DEFAULT_SHAPER_EYEBALL_HIGHLIGHT);
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
@@ -155,9 +160,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const proportionStatus: string = typeof h.proportionRigStatus === "string" ? h.proportionRigStatus : "idle";
   const proportionBusy = proportionStatus === "applying" || proportionStatus === "reload-required";
   const proportionMessage: string = typeof h.proportionRigMessage === "string" ? h.proportionRigMessage : "";
-  // 스킨 메시가 없어 둘레를 바꿀 수 없는 모델이면 리그 영수증이 그 단계를 "unavailable" 로 남긴다.
+  // 둘레를 적용할 수 없으면 둘레 12개를 이유와 함께 잠근다 — 체형 리그를 만들 수 없는 모델(포저가 체형을 아예 바꾸지
+  // 못한다)이거나, 스킨 메시가 없어 리그 영수증이 둘레 단계를 "unavailable" 로 남긴 모델.
   const proportionReceipt = (h.proportionRigReceipt ?? null) as StudioVrmProportionRigReceipt | null;
-  const girthUnavailable = proportionReceipt?.stages.includes("body-shape-unavailable") === true;
+  const girthLockReason = proportionStatus === "unavailable" ? WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON
+    : proportionReceipt?.stages.includes("body-shape-unavailable") === true ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null;
 
   const face = binding.snapshot.forgeFace ?? DEFAULT_AVATAR_FORGE_STATE.face;
   const morphs = binding.snapshot.semanticMorphs ?? {};
@@ -186,19 +193,10 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     }
   };
 
+  // 둘레만 움직인 편집은 저장된 관절 비율 · 프리셋을 그대로 두고, 관절 값이 바뀐 편집만 관절 9개를 다시 쓴다.
   const handleBodyMatrixChange = (next: StudioWebtoonBodyAndHairState) => {
     setBodyMatrixState(next);
-    const base = forgeState ?? null;
-    if (base) {
-      const resolved21 = resolveBodyMatrixTo21Sliders(next.matrix, next.sliderOffsets);
-      const nextProportions = toStudioVrmProportions(resolved21);
-      commitForge({
-        ...base,
-        presetId: undefined,
-        proportions: nextProportions,
-      });
-    }
-
+    if (forgeState) commitForge(applyBodyMatrixChangeToForge(forgeState, bodyMatrixState, next));
   };
 
   /* ---------------------------------------------------------------------- */
@@ -392,7 +390,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           defaultOpen={false}
         >
           <StudioBodyRatioMatrixPad state={bodyMatrixState} disabled={disabled} onChange={handleBodyMatrixChange}
-            girthLockReason={girthUnavailable ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null}
+            girthLockReason={girthLockReason}
             hairEditor={<CharacterShaperHairInspector h={h} binding={binding} locked={locked} />} />
         </Section>
         <CharacterShaperSkinSection h={h} binding={binding} locked={locked} />

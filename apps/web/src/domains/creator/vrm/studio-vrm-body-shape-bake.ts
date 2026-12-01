@@ -30,6 +30,7 @@ import {
   type StudioVrmSkinTransferReach,
 } from "./studio-vrm-body-shape-transfer";
 import { studioVrmBodyUnit } from "./studio-vrm-humanoid-body-frame";
+import { computeWeldedSmoothNormals } from "./studio-vrm-humanoid-mesh-geometry";
 import { STUDIO_VRM_RIG_BONES, type StudioVrmRig } from "./studio-vrm-humanoid-rig";
 
 import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
@@ -274,17 +275,30 @@ export function bakeStudioVrmBodyShape(
     }
     return { ...moved, positions };
   };
+  /**
+   * 옷 · 머리카락은 치마 규칙 · 살갗 바닥 · 거리 감쇠가 빌린 장과 다른 변위를 주므로, 최종 위치에서 생성기와 같은
+   * 규칙(같은 좌표를 용접한 면적 가중 매끈 법선)으로 법선을 다시 만든다. 위치가 그대로면 원래 법선을 둔다.
+   */
+  const renormal = (original: StudioVrmExportPrimitive, moved: StudioVrmExportPrimitive): StudioVrmExportPrimitive => {
+    if (!moved.indices || !moved.normals) return moved;
+    const positions = moved.positions;
+    let changed = false;
+    // float32 로 옮겨 담은 반올림(1e-7 m 아래)은 움직임이 아니다.
+    for (let index = 0; !changed && index < positions.length; index += 1) changed = Math.abs(positions[index]! - original.positions[index]!) > 1e-7;
+    if (!changed) return { ...moved, normals: original.normals };
+    return { ...moved, normals: Float32Array.from(computeWeldedSmoothNormals(Array.from(positions), Array.from(moved.indices))) };
+  };
   const parts = humanoid.parts.map((part) => {
     if (part === body) return { ...part, primitives: bakedBody };
     const reach = reachOf(part.nodeName);
     if (reach !== false && part.nodeName === "Bottoms" && humanoid.skirtRig) {
-      return { ...part, primitives: part.primitives.map((primitive) => withFloor(primitive, bakeSkirt(primitive))) };
+      return { ...part, primitives: part.primitives.map((primitive) => renormal(primitive, withFloor(primitive, bakeSkirt(primitive)))) };
     }
     return {
       ...part,
       primitives: part.primitives.map((primitive) => (reach === false
         ? bake(primitive)
-        : withFloor(primitive, bake(primitive, borrowed(primitive.positions, reach))))),
+        : renormal(primitive, withFloor(primitive, bake(primitive, borrowed(primitive.positions, reach)))))),
     };
   });
 

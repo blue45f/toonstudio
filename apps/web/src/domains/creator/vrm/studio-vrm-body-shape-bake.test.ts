@@ -19,6 +19,7 @@ import { bakeStudioVrmBodyShape } from "./studio-vrm-body-shape-bake";
 import { STUDIO_VRM_BODY_SHAPE_MORPH_PREFIX, type StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "./studio-vrm-generate-recipe";
 import { buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
+import { computeWeldedSmoothNormals } from "./studio-vrm-humanoid-mesh-geometry";
 import { NEUTRAL_STUDIO_VRM_PROPORTIONS } from "./studio-vrm-proportion-core";
 import { createStudioVrmProportionRigRuntime } from "./studio-vrm-proportion-rig-runtime";
 import { createStudioVrmProportionVrmAdapter } from "./studio-vrm-proportion-vrm-adapter";
@@ -197,6 +198,34 @@ describe("generated VRM body-shape bake", () => {
     }
     expect(resting).toBeGreaterThan(200);
   }, 60_000);
+
+  it("ships skirt, hair and garment normals that match the generator's own rule on the baked positions", () => {
+    // 생성기의 법선은 같은 좌표를 용접한 면적 가중 매끈 법선이다. 구운 옷 · 머리카락도 최종 위치에서 같은 규칙이어야
+    // 치마 뿌리 링 · 목덜미에서 음영과 외곽선이 꺾이지 않는다.
+    const pad = toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: 1, fullnessY: 1 })).bodyShape!;
+    const angle = (a: ArrayLike<number>, b: ArrayLike<number>, vertex: number) => {
+      const dot = a[vertex * 3]! * b[vertex * 3]! + a[vertex * 3 + 1]! * b[vertex * 3 + 1]! + a[vertex * 3 + 2]! * b[vertex * 3 + 2]!;
+      return (Math.acos(Math.min(1, Math.max(-1, dot))) * 180) / Math.PI;
+    };
+    let compared = 0;
+    for (const [hair, shape] of [
+      ["hime", { thighThickness: 1 }], ["hime", { neckThickness: 1 }], ["twintail", { upperArmThickness: 1 }], ["ponytail", pad],
+    ] as const) {
+      const neutral = buildStudioVrmHumanoidMesh(stateWith(undefined, { hair, skirt: true }));
+      const baked = bakeStudioVrmBodyShape(neutral, shape);
+      for (const name of ["Bottoms", "Hair", "Tops", "Shoes"]) {
+        baked.parts.find((part) => part.nodeName === name)!.primitives.forEach((primitive) => {
+          const expected = computeWeldedSmoothNormals(Array.from(primitive.positions), Array.from(primitive.indices!));
+          let worst = 0;
+          for (let vertex = 0; vertex < primitive.positions.length / 3; vertex += 1) worst = Math.max(worst, angle(primitive.normals!, expected, vertex));
+          // float32 로 담은 위치 · 법선의 반올림만 남는다(작은 삼각형에서 0.02° 안팎). 고치기 전에는 10~27° 였다.
+          expect(worst, `${hair} ${name} ${JSON.stringify(shape)}: 법선이 구운 위치를 따르지 않는다`).toBeLessThan(0.1);
+          compared += 1;
+        });
+      }
+    }
+    expect(compared).toBeGreaterThan(8);
+  });
 
   it("moves skirt and hair joints with their cloth and keeps every joint's local translation consistent", () => {
     const shape: StudioVrmBodyShape = { hipWidth: -1, hipDepth: 1, thighThickness: 1, neckThickness: 1, upperArmThickness: 1 };

@@ -32,6 +32,11 @@ const TORSO_FADE = [1.25, 2.5] as const;
 const LIMB_FADE = [0.9, 1.8] as const;
 /** 팔다리 장이 구간 끝(관절) 밖으로 이만큼(몸통 반경 배수) 벗어나면 줄어들기 시작해 두 배에서 0 이 된다. */
 const LIMB_AXIAL_MARGIN = 1;
+/**
+ * 힙 볼륨이 줄어들기 시작하는 · 0 이 되는 뒤쪽 깊이(고관절 반폭 배수). 번들 사람형 모델의 엉덩이는 고관절 중심에서
+ * 반폭의 1.2~1.8배 뒤까지라 시작 안쪽이고, 엉덩이 뒤로 뻗은 꼬리 · 망토는 지렛대 길이만큼 밀리지 않는다.
+ */
+const HIP_DEPTH_FADE = [2, 4] as const;
 
 /** `d ≤ d0` 에서 1, `d ≥ d1` 에서 0 인 부드러운 감쇠와 그 기울기 ∂keep/∂d. */
 function fadeOut(d: number, d0: number, d1: number): readonly [number, number] {
@@ -175,7 +180,10 @@ export function evaluateStudioVrmBodyShapeField(
       addMove(out, f, keep * depth);
       addOuter(out, f, f, keep);
       if (gradient) addOuter(out, f, gradient, depth);
-      return applyFade(out, torsoFade(layout, layout.origin, p));
+      // 뒤쪽 깊이(−depth)로도 줄인다: 몸통 반경 기준 수평 감쇠는 큰 리그에서 엉덩이보다 한참 뒤에서야 시작한다.
+      const [deep, deepSlope] = fadeOut(-depth, HIP_DEPTH_FADE[0] * layout.hipHalfSpan, HIP_DEPTH_FADE[1] * layout.hipHalfSpan);
+      const behind: Fade = { keep: deep, gradient: deepSlope !== 0 ? scale(f, -deepSlope) : null };
+      return applyFade(out, combineFades(behind, torsoFade(layout, layout.origin, p)));
     }
     case "waistHeight": {
       const center = layout.chain[region as ChainBone] ?? layout.origin;

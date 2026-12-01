@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
+
 import { StudioBodyRatioMatrixPad } from "./StudioBodyRatioMatrixPad";
 import {
   BACK_HAIR_PART_OPTIONS,
@@ -12,7 +14,9 @@ import {
   WEBTOON_BODY_GIRTH_SLIDER_IDS,
   WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
   WEBTOON_BODY_RIG_SLIDER_IDS,
+  applyBodyMatrixChangeToForge,
   createDefaultBodyAndHairState,
+  reseedBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
   resolveThreePartHairColors,
   switchThreePartHairStyle,
@@ -84,6 +88,35 @@ describe("studio-webtoon-21-body-and-3part-hair & StudioBodyRatioMatrixPad", () 
     const back = toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: x, fullnessY: 0 }));
     expect(back.bodyShape).toBeUndefined();
     expect(JSON.stringify(back)).toBe(JSON.stringify(neutral));
+  });
+
+  it("commits only girth for a girth-only pad edit and rewrites the joints only when a joint value changed", () => {
+    const base = createAvatarForgeState();
+    const vroid = { ...base, presetId: "academy-6.5", proportions: { ...base.proportions, presetId: "academy-6.5", legLength: 1.12, headBodyRatio: 1.26 } };
+    const pad = createDefaultBodyAndHairState();
+    const girthOnly = applyBodyMatrixChangeToForge(vroid, pad, { ...pad, sliderOffsets: { thighThickness: 0.3 } });
+    expect(girthOnly.presetId).toBe("academy-6.5");
+    expect(girthOnly.proportions).toEqual({ ...vroid.proportions, bodyShape: { thighThickness: 0.3 } });
+    // 초기화처럼 패드의 관절 값이 그대로인 편집도 저장된 관절 비율을 지우지 않는다.
+    expect(applyBodyMatrixChangeToForge(girthOnly, { ...pad, sliderOffsets: { thighThickness: 0.3 } }, pad).proportions)
+      .toEqual(vroid.proportions);
+    // 2D 점 · 관절 슬라이더가 관절 값을 바꾸면 관절 9개를 패드 값으로 다시 쓰고 프리셋을 지운다(기존 동작).
+    const moved = applyBodyMatrixChangeToForge(vroid, pad, { ...pad, matrix: { muscularityX: 0.5, fullnessY: 0 } });
+    expect(moved.presetId).toBeUndefined();
+    expect(moved.proportions).toEqual(toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: 0.5, fullnessY: 0 })));
+    expect(applyBodyMatrixChangeToForge(vroid, pad, { ...pad, sliderOffsets: { legLength: 0.2 } }).proportions.legLength)
+      .toBeCloseTo(1.044, 9);
+  });
+
+  it("re-seeds the pad for another model from the centre, keeping the hair tab", () => {
+    const moved = { ...createDefaultBodyAndHairState(), matrix: { muscularityX: 0.5, fullnessY: 0 }, sliderOffsets: { legLength: 0.2 } };
+    const hair = { ...moved.hair, frontId: FRONT_HAIR_PART_OPTIONS[0]!.id };
+    const reseeded = reseedBodyAndHairState({ ...moved, hair }, { thighThickness: -0.4 });
+    expect(reseeded.matrix).toEqual({ muscularityX: 0, fullnessY: 0 });
+    expect(reseeded.sliderOffsets).toEqual({ thighThickness: -0.4 });
+    expect(reseeded.hair).toBe(hair);
+    expect(toStudioVrmProportions(resolveBodyMatrixTo21Sliders(reseeded.matrix, reseeded.sliderOffsets)).bodyShape)
+      .toEqual({ thighThickness: -0.4 });
   });
 
   it("seeds the pad's girth offsets from the persisted body shape without moving the 2D point", () => {

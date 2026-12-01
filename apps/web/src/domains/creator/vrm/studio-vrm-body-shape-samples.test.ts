@@ -213,12 +213,15 @@ async function createSampleRig(file: string) {
 }
 
 // 몸이 아닌 부속(꼬리 · 날개 · 등에 멘 로봇 팔 · 망토)이 몸 본에 묶인 표본. 둘레 장이 몸 근처로 묶이지 않으면
-// 지렛대 길이만큼 늘어난다(꼬리 24 cm, 로봇 팔 22 cm, 날개 12 cm, 망토 10 cm). 몸 자체는 1~4 cm 움직인다.
+// 지렛대 길이만큼 늘어난다(꼬리 24 cm, 로봇 팔 22 cm, 날개 12 cm, 망토 10 cm). 몸 자체는 1~4 cm 움직인다. 힙 볼륨은
+// 고관절 반폭 기준 뒤쪽 깊이로도 줄어 엉덩이 가까이에서 뻗은 큰 꼬리(CuteSaurus 7.4 cm)도 묶인다.
 describe.each([
   ["MeganTheFox.vrm", "꼬리 본 → hips"],
   ["MegaAngel.vrm", "날개 본 → chest · upperChest"],
   ["Seed_san.vrm", "회전 제약 로봇 팔 → chest"],
   ["GoodKnight.vrm", "허벅지에 100% 묶인 망토"],
+  ["CuteSaurus.vrm", "엉덩이 가까이에서 뻗은 큰 꼬리"],
+  ["YetiDude.vrm", "엉덩이 가까이에서 뻗은 꼬리 · 큰 몸"],
 ])("body shape stays on the body of %s (%s)", (file) => {
   it("moves no vertex more than 6 cm for any single slider or 2D-pad corner", async () => {
     const worst = await createSampleRig(file);
