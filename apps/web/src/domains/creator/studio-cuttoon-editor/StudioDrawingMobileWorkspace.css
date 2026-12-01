@@ -66,21 +66,21 @@
   top: 6px;
 }
 
-/* 제목 아래 27px에는 기본 크기 안내와 200% 확대(24px) 한 줄 안내가 잘림 없이 들어간다. */
+/* 상단 2px 강조선 아래에 제목(16px)과 한 줄 안내(18px)를 배치해 375px 모바일 상단 잘림을 방지한다. */
 @media (max-width: 559px) {
   .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
-    top: 0;
+    top: 3px;
     line-height: 16px;
   }
   .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
-    top: 1px;
+    top: 4px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
-    padding-block: 0 1px;
+    padding-block: 20px 2px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
     line-height: 1.125;
-    max-height: 27px;
+    max-height: 22px;
   }
 }
 
