@@ -1,0 +1,286 @@
+/**
+ * education.store.memory.ts — 교육 기관용 반·과제 관리 테스트용 인메모리 저장소.
+ *
+ * 운영 코드에서는 education.store.ts의 Drizzle/Postgres 구현(dbEducationStore)을
+ * 쓰고, 테스트는 이 파일의 인메모리 구현을 쓴다. 두 구현 모두
+ * EducationStore 인터페이스를 만족한다.
+ */
+import type {
+  EducationAssignmentRecord,
+  EducationClassInviteRecord,
+  EducationClassMemberRecord,
+  EducationClassRecord,
+  EducationGradeRecord,
+  EducationInstitutionRecord,
+  EducationLessonPlanRecord,
+  EducationLicenseLedgerRecord,
+  EducationStore,
+  EducationSubmissionRecord,
+  Stamped,
+} from "./education.store";
+
+
+/** 테스트용 인메모리 저장소. 운영 코드에서는 db 구현을 쓴다. */
+export class InMemoryEducationStore implements EducationStore {
+  private institutions = new Map<string, EducationInstitutionRecord>();
+  private classes = new Map<string, EducationClassRecord>();
+  private members = new Map<string, EducationClassMemberRecord>();
+  private invites = new Map<string, EducationClassInviteRecord>();
+  private plans = new Map<string, EducationLessonPlanRecord>();
+  private assignments = new Map<string, EducationAssignmentRecord>();
+  private submissions = new Map<string, EducationSubmissionRecord>();
+  private grades = new Map<string, EducationGradeRecord>();
+  private licenses = new Map<string, EducationLicenseLedgerRecord>();
+
+  async createInstitution(record: Stamped<EducationInstitutionRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.institutions.set(row.id, row);
+    return row;
+  }
+
+  async getInstitution(id: string) {
+    return this.institutions.get(id) ?? null;
+  }
+
+  async listInstitutionsByOwner(ownerId: string) {
+    return [...this.institutions.values()]
+      .filter((row) => row.ownerId === ownerId)
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
+  }
+
+  async updateInstitution(
+    id: string,
+    patch: Partial<EducationInstitutionRecord>,
+  ) {
+    const existing = this.institutions.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.institutions.set(id, updated);
+    return updated;
+  }
+
+  async createClass(record: Stamped<EducationClassRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.classes.set(row.id, row);
+    return row;
+  }
+
+  async getClass(id: string) {
+    return this.classes.get(id) ?? null;
+  }
+
+  async listClassesByInstitution(institutionId: string) {
+    return [...this.classes.values()]
+      .filter((row) => row.institutionId === institutionId)
+      .sort((a, b) => a.createdAt.valueOf() - b.createdAt.valueOf());
+  }
+
+  async findClassMember(classId: string, userId: string) {
+    return [...this.members.values()].find(
+      (row) => row.classId === classId && row.userId === userId,
+    ) ?? null;
+  }
+
+  async listClassMembers(classId: string) {
+    return [...this.members.values()]
+      .filter((row) => row.classId === classId)
+      .sort((a, b) => a.joinedAt.valueOf() - b.joinedAt.valueOf());
+  }
+
+  async listMembershipsByUser(userId: string) {
+    return [...this.members.values()]
+      .filter((row) => row.userId === userId && row.status === "active")
+      .sort((a, b) => a.joinedAt.valueOf() - b.joinedAt.valueOf());
+  }
+
+  async createClassMember(record: Stamped<EducationClassMemberRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.members.set(row.id, row);
+    return row;
+  }
+
+  async updateClassMember(
+    id: string,
+    patch: Partial<EducationClassMemberRecord>,
+  ) {
+    const existing = this.members.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.members.set(id, updated);
+    return updated;
+  }
+
+  async createInvite(
+    record: Omit<EducationClassInviteRecord, "createdAt"> & { id: string },
+  ) {
+    const row = { ...record, createdAt: new Date() };
+    this.invites.set(row.id, row);
+    return row;
+  }
+
+  async findInviteByCodeHash(codeHash: string) {
+    return [...this.invites.values()].find(
+      (row) => row.codeHash === codeHash,
+    ) ?? null;
+  }
+
+  async listInvitesByClass(classId: string) {
+    return [...this.invites.values()]
+      .filter((row) => row.classId === classId)
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
+  }
+
+  async updateInvite(
+    id: string,
+    patch: Partial<EducationClassInviteRecord>,
+  ) {
+    const existing = this.invites.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch };
+    this.invites.set(id, updated);
+    return updated;
+  }
+
+  async getLessonPlanByClass(classId: string) {
+    return [...this.plans.values()].find((row) => row.classId === classId)
+      ?? null;
+  }
+
+  async createLessonPlan(record: Stamped<EducationLessonPlanRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.plans.set(row.id, row);
+    return row;
+  }
+
+  async updateLessonPlan(
+    id: string,
+    patch: Partial<EducationLessonPlanRecord>,
+  ) {
+    const existing = this.plans.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.plans.set(id, updated);
+    return updated;
+  }
+
+  async createAssignment(record: Stamped<EducationAssignmentRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.assignments.set(row.id, row);
+    return row;
+  }
+
+  async getAssignment(id: string) {
+    return this.assignments.get(id) ?? null;
+  }
+
+  async listAssignmentsByClass(classId: string) {
+    return [...this.assignments.values()]
+      .filter((row) => row.classId === classId)
+      .sort(
+        (a, b) =>
+          a.week - b.week ||
+          a.createdAt.valueOf() - b.createdAt.valueOf(),
+      );
+  }
+
+  async updateAssignment(
+    id: string,
+    patch: Partial<EducationAssignmentRecord>,
+  ) {
+    const existing = this.assignments.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.assignments.set(id, updated);
+    return updated;
+  }
+
+  async findSubmission(assignmentId: string, studentId: string) {
+    return [...this.submissions.values()].find(
+      (row) => row.assignmentId === assignmentId && row.studentId === studentId,
+    ) ?? null;
+  }
+
+  async getSubmission(id: string) {
+    return this.submissions.get(id) ?? null;
+  }
+
+  async listSubmissionsByAssignment(assignmentId: string) {
+    return [...this.submissions.values()]
+      .filter((row) => row.assignmentId === assignmentId)
+      .sort((a, b) => a.createdAt.valueOf() - b.createdAt.valueOf());
+  }
+
+  async createSubmission(record: Stamped<EducationSubmissionRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.submissions.set(row.id, row);
+    return row;
+  }
+
+  async updateSubmission(
+    id: string,
+    patch: Partial<EducationSubmissionRecord>,
+  ) {
+    const existing = this.submissions.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.submissions.set(id, updated);
+    return updated;
+  }
+
+  async getGradeBySubmission(submissionId: string) {
+    return [...this.grades.values()].find(
+      (row) => row.submissionId === submissionId,
+    ) ?? null;
+  }
+
+  async createGrade(record: Stamped<EducationGradeRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.grades.set(row.id, row);
+    return row;
+  }
+
+  async updateGrade(id: string, patch: Partial<EducationGradeRecord>) {
+    const existing = this.grades.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.grades.set(id, updated);
+    return updated;
+  }
+
+  async createLicenseEntry(record: Stamped<EducationLicenseLedgerRecord>) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.licenses.set(row.id, row);
+    return row;
+  }
+
+  async listLicenseEntriesByInstitution(institutionId: string) {
+    return [...this.licenses.values()]
+      .filter((row) => row.institutionId === institutionId)
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
+  }
+
+  async listAllLicenseEntries(limit: number) {
+    return [...this.licenses.values()]
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf())
+      .slice(0, limit);
+  }
+
+  async updateLicenseEntry(
+    id: string,
+    patch: Partial<EducationLicenseLedgerRecord>,
+  ) {
+    const existing = this.licenses.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.licenses.set(id, updated);
+    return updated;
+  }
+}
