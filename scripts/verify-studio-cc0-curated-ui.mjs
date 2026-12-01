@@ -156,7 +156,7 @@ try {
   );
   steps.push('lazy loading and detailed originals first');
 
-  await page.getByLabel('에셋 표현 스타일').selectOption('detailed');
+  await page.getByLabel('소재 표현 스타일').selectOption('detailed');
   await waitForResultCount(finishedDetailed.length);
   const detailedWithoutComponents = await readResultCount();
   assert.ok(

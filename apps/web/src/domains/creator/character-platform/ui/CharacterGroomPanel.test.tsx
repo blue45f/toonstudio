@@ -107,7 +107,7 @@ describe("CharacterGroomPanel", () => {
   it("부착된 임포트 가이드의 profile·표시를 V3 preview/apply/undo로 편집하며 앵커 원본을 보존한다", () => {
     const authority = fixture({ anchored: true, anchorAttached: true });
     const anchor = authority.getSnapshot().document.groom.groups[0]?.guides[0]?.points[0]?.surfaceAnchor;
-    expect(screen.getByText(/두피 루트 앵커가 원본 표면에 부착되었습니다/).textContent).toContain("자동 재투영은 지원하지 않습니다");
+    expect(screen.getByText(/머리카락이 머리에 붙었어요/).textContent).toContain("자동 재투영은 지원하지 않아요");
     expect(screen.getByRole("spinbutton", { name: "길이 배율" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("group", { name: "선택 가이드 곡선" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByRole("spinbutton", { name: "길이 배율" }), { target: { value: "1.6" } });
@@ -124,9 +124,9 @@ describe("CharacterGroomPanel", () => {
 
   it("확인되지 않은 두피 토폴로지는 부착 완료로 표시하지 않고 구체적인 복구 제한을 알린다", () => {
     fixture({ anchored: true, notices: ["두피 토폴로지가 원본과 다릅니다. 원래 모델을 복원해 주세요."] });
-    expect(screen.queryByText(/두피 루트 앵커가 원본 표면에 부착되었습니다/)).toBeNull();
+    expect(screen.queryByText(/머리카락이 머리에 붙었어요/)).toBeNull();
     expect(screen.getByText(/두피 토폴로지가 원본과 다릅니다/)).toBeTruthy();
-    expect(screen.getByText(/다른 topology, 여러 점의 앵커/)).toBeTruthy();
+    expect(screen.getByText(/토폴로지가 다르거나 앵커가 여러 점이거나/)).toBeTruthy();
   });
 
   it("그룹·가이드를 추가하고 실제 미리보기 좌표를 수정한 뒤 취소하면 원본을 유지한다", () => {
