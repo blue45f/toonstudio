@@ -117,7 +117,8 @@ overrides:
   'uuid@<11.1.1': 11.1.1
   'sharp@<0.35.5': 0.35.5
   # npm 전용 overrides 대신 실제 pnpm 의존 트리에 수정판을 적용한다.
-  tar: '^7.5.18'
+  # GHSA-25mm-r35j-6hgm: tar 8 수정판. 구형 Capacitor CLI와 node-gyp에 API 호환 패치를 적용한다.
+  tar: '^8.0.4'
   # 각 소비자가 요구하는 라우터 API를 유지한다. 전역 8.x 강제는 Express 4의
   # callable API와 Wrangler의 6.x pathToRegexp 반환 계약을 깨뜨린다.
   'path-to-regexp@>=0.1.0 <0.1.13': 0.1.13
@@ -185,6 +186,8 @@ peerDependencyRules:
 # moves v9's public clock shape onto THREE.Timer, and suppresses only the deliberate
 # unmount event. Remove it when a stable R3F release ships the Timer migration.
 patchedDependencies:
+  '@capacitor/cli@5.7.8': patches/@capacitor__cli@5.7.8.patch
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   braces@3.0.3: patches/braces@3.0.3.patch
   minimatch@3.1.5: patches/minimatch@3.1.5.patch
   '@gltf-transform/functions@4.4.2': patches/@gltf-transform__functions@4.4.2.patch
