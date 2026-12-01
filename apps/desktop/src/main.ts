@@ -30,6 +30,7 @@ import {
   isDesktopDeepLink,
   resolveDesktopWebAppUrl,
 } from "./config.js";
+import { detectSteamRuntime, SteamworksClient } from "./steam/steamworks.js";
 
 import type { DesktopUpdateStatus } from "./preload.js";
 
@@ -218,6 +219,12 @@ function registerIpc(): void {
 }
 
 void app.whenReady().then(() => {
+  const steamworks = new SteamworksClient(detectSteamRuntime());
+  if (steamworks.status().runningUnderSteam) {
+    console.info(
+      `Steam 클라이언트에서 실행 중입니다 (App ID: ${steamworks.status().appId})`,
+    );
+  }
   if (process.platform === "darwin" || process.platform === "win32") {
     try {
       app.setAsDefaultProtocolClient(DESKTOP_PROTOCOL);

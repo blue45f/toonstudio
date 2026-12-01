@@ -1,0 +1,21 @@
+"AppBuild"
+{
+	"AppID" "__STEAM_APP_ID__"
+	"Desc" "ToonStudio desktop build __VERSION__"
+	"BuildOutput" "output"
+	"ContentRoot" "__CONTENT_ROOT__"
+	"Depots"
+	{
+		"__STEAM_DEPOT_ID__"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+			"FileExclusion" "*.pdb"
+			"FileExclusion" "*.map"
+		}
+	}
+}
