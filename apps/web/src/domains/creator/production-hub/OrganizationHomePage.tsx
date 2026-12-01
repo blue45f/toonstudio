@@ -20,6 +20,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
 import { OrgWorldviewPanel } from "./OrgWorldviewPanel";
+import { OrganizationSsoPanel } from "./OrganizationSsoPanel";
 import {
   acceptOrganizationInvite,
   commandOrganization,
@@ -74,11 +75,12 @@ export function OrganizationHomePage() {
 
 function OrganizationConsole({ userId }: { userId: string | null }) {
   const bt = useBilingual("OrganizationHomePage");
-  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview"] as const, defaultScreen: "teams" });
+  const { activeScreen } = useTaskScreen({ ids: ["teams", "members", "invite", "notices", "settings", "worldview", "sso"] as const, defaultScreen: "teams" });
   const screens = [
     { id: "teams", label: bt("팀·현황", "Teams & overview") }, { id: "members", label: bt("구성원·초대", "Members & invitations") },
     { id: "invite", label: bt("초대 수락", "Accept an invite") }, { id: "notices", label: bt("공지", "Notices") },
     { id: "worldview", label: bt("세계관·공유", "Worldview & sharing") },
+    { id: "sso", label: bt("회사 계정 로그인", "Company account login") },
     { id: "settings", label: bt("프로필·백업", "Profile & backup") },
   ];
   const [organizations, setOrganizations] = useState<readonly OrganizationSummary[]>([]);
@@ -461,6 +463,13 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                 {/* 조직 소유 세계관(서버 동기화)·작품별 권한·변경 내역·조직 공유 소재.
                     세계관 화면을 열 때만 마운트해서, 다른 화면에서는 API를 부르지 않는다. */}
                 <OrgWorldviewPanel organizationId={detail.organization.id} myRole={myRole} />
+              </Card>
+            )}
+
+            {detail && myRole && myRole !== "guest" && activeScreen === "sso" && (
+              <Card title={bt("회사 계정 로그인(SSO)", "Company account login (SSO)")}>
+                {/* 조직 SSO 제공자 설정·연결된 구성원 관리. SSO 화면을 열 때만 마운트한다. */}
+                <OrganizationSsoPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
 
