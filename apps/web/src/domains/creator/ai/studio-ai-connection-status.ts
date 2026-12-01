@@ -132,7 +132,7 @@ export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnecti
     E("anime-style", "애니풍 변환", "StudioOnnxAnimeStylePanel", "local-and-optional-provider",
       "기기 경로: studio-onnx-anime-style.convertToAnimeStyleOnDevice(AnimeGANv2 ONNX, 로컬). 클라우드 경로: studio-ai-client.convertImageToAnimeStyle(BYOK), cloudConfigured=false면 그 버튼만 비활성"),
     E("shading-assist", "자동 명암(평면·실루엣·AI 입체)", "shading/StudioShadingAssistWiredPanel", "local",
-      "평면·실루엣은 결정적 JS(studio-shading-assist), AI 입체는 기기 안 Depth Anything V2 Small q4f16(onnx-depth, WASM 전용 워커). 결과는 그림자·빛 레이어 또는 원본 백업과 함께 합성. 서버 전송 없음"),
+      "평면·실루엣은 결정적 JS(studio-shading-assist), AI 입체는 기기 안 Depth Anything V2 Small q4f16(onnx-depth, WASM 전용 워커). 결과는 그림자·빛 레이어 또는 원본 백업과 함께 합성. 서버 전송 없음. 선화 참조 레이어가 있으면 선으로 부위를 나눔(결정적 JS, 깊이 입력은 대상 레이어만)"),
     E("layer-free-edit", "그림 레이어 AI 지우기·채우기·넓히기", "StudioFreeImageLayerEditDialog", "local-and-optional-provider",
       "기기 경로: studio-free-image-layer-edit.eraseStudioFreeLayerOnDevice(내용 인식 채우기, 전송 없음, 기본). AI 경로: 같은 모듈이 runStudioFreeImageMaskEdit로 서버 무료 이미지 AI(FLUX.2 klein 참조 편집, 로그인·하루 장수)에 한 번 보냄. 로그인 전이거나 상태 응답의 references가 없거나 장수를 다 쓰면 AI 버튼만 잠김"),
     E("stroke-proposal", "스마트 획 보정 제안", "StudioStrokeProposalReviewPanel / StudioConnectedStrokeProposalPanel", "local",

@@ -203,10 +203,10 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(shortcutCmd?.shortcut).toBeTruthy();
   });
 
-  it("언더페인팅 2장 연속 배치 '마킹하러 가기' 및 Rive 2D 조이스틱·SFX 라이브 작업공간 적용이 실스토어에 커밋된다", async () => {
+  it("언더페인팅 카드는 문서에 그리지 않는다고 밝히고 자동 명암을 열며, Rive 2D 조이스틱·SFX 라이브 작업공간 적용은 실스토어에 커밋된다", async () => {
     const projectId = "proj-runner-live";
 
-    // 1) 언더페인팅 UI 스테이지: 2장 배치 -> 마킹하러 가기 -> 3층 적용
+    // 1) 언더페인팅 UI 스테이지(REA 10회차): 기록만 바꾸던 배치·마킹·3층 적용 대신 정직한 안내와 자동 명암 열기 단추만 보인다.
     const upCard = getCardForLoader("underpainting-panel");
     const upMod = await loadEcosystemModule("underpainting-panel");
     const upRender = render(
@@ -218,12 +218,11 @@ describe("StudioExpandedToolRunnerHost", () => {
         onBack={vi.fn()}
       />,
     );
-    expect(screen.queryByTestId("underpainting-go-marking-btn")).toBeNull();
-    fireEvent.click(screen.getByTestId("underpainting-batch-2"));
-    fireEvent.click(screen.getByTestId("underpainting-go-marking-btn"));
-    expect(screen.getByTestId("underpainting-workflow-stage").textContent).toContain("마킹 진행 중");
-    fireEvent.click(screen.getByRole("button", { name: "3층 언더페인팅 적용" }));
-    expect(screen.getByTestId("underpainting-persisted-layers").textContent).toContain("Multiply 잠금");
+    expect(screen.getByText(/3층 자동 채색은 아직 문서에 그리지 않아요\./u)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "선택한 그림에서 자동 명암 열기" })).toBeTruthy();
+    expect(screen.queryByTestId("underpainting-batch-2")).toBeNull();
+    expect(screen.queryByRole("button", { name: "3층 언더페인팅 적용" })).toBeNull();
+    expect(screen.queryByText(/영속 반영했어요/u)).toBeNull();
     upRender.unmount();
 
     // 2) Rive 엔진 스테이지: 파라미터 제어 -> 작업공간에 적용 -> 영속 배지 표시

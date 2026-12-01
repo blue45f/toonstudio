@@ -5,7 +5,7 @@
  * (`localStorage` + `toonstudio:expanded-tool-commit` + `studio-planning-store`)와
  * 양방향 동기화해 마운트한다(`import type` 전용으로 정적 번들 영향 0바이트).
  */
-import { ArrowRightLeft, Layers, Lock, Sparkles } from "lucide-react";
+import { ArrowRightLeft, Layers } from "lucide-react";
 import { createElement, useEffect, useState, type ComponentType, type ReactElement } from "react";
 
 import { useT } from "@/shared/lib/i18n";
@@ -16,7 +16,6 @@ import type { Studio3dHeadMixerPanelProps } from "../character-shaper/Studio3dHe
 import type { StudioBodyRatioMatrixPadProps } from "../character-shaper/StudioBodyRatioMatrixPad";
 import type { StudioCharacterInlineQuickBarProps } from "../comic/StudioCharacterInlineQuickBar";
 import type { StudioPanelKnifeControlSectionProps } from "../comic/StudioPanelKnifeControlSection";
-import type { StudioUnderpaintingPanelProps } from "../fill/StudioUnderpaintingPanel";
 import type { StudioAdjustmentLayerInspectorProps } from "../layer/StudioAdjustmentLayerInspector";
 import type { StudioBlendIfPanelProps } from "../layer/StudioBlendIfPanel";
 import type { StudioParametricEmotionBubblePanelProps } from "../lettering/StudioParametricEmotionBubblePanel";
@@ -28,6 +27,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import "../shading/studio-shading-depth-i18n";
+import "../shading/studio-shading-lineart-i18n";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
 import type { Studio3dRadialPieMenuProps } from "../studio-3d-ui/Studio3dRadialPieMenu";
 import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnified3dStageShell";
@@ -42,15 +42,12 @@ import {
   STUDIO_STORY_LIVING_SPEC_UPDATED_EVENT,
   commitDialoguePagesToLivePlanning,
   commitExpandedLiveWorkspace,
-  commitUnderpaintingJob,
   dispatchCanvasZoneDragTransfer,
-  enterUnderpaintingMarkingWorkflow,
   readDialoguePagesFromLivePlanning,
   readExpandedLiveWorkspace,
   readProjectStoryLivingSpecRecord,
   resolveActiveExpandedProjectId,
   subscribeExpandedToolCommits,
-  updateUnderpaintingBatchCuts,
   writeProjectStoryLivingSpecRecord,
   type StudioCanvasZoneId,
   type StudioExpandedLiveWorkspaceState,
@@ -87,12 +84,6 @@ export interface StudioExpandedToolUiStageProps {
   readonly onCloseDrawer?: () => void;
   readonly onActivity: (message: string) => void;
 }
-
-const UNDERPAINTING_BATCH_PRESETS: readonly { readonly labelKo: string; readonly cutIds: readonly string[] }[] = Object.freeze([
-  { labelKo: "단일 컷 (1장)", cutIds: ["cut-01"] },
-  { labelKo: "연속 배치 (2장)", cutIds: ["cut-01", "cut-02"] },
-  { labelKo: "연속 배치 (3장)", cutIds: ["cut-01", "cut-02", "cut-03"] },
-]);
 
 const CHIP_BTN = "min-h-11 rounded-lg border px-2.5 text-xs font-medium transition-colors";
 const CHIP_IDLE = "border-line bg-card text-fg-2 hover:bg-raised";
@@ -326,58 +317,26 @@ export function StudioExpandedToolUiStage({
         onChangeSlots: (next) => commitWorkspace("consistency-asset-strip", `참고 소재 슬롯 ${next.length}건을 실스토어에 저장했어요.`, (prev) => ({ ...prev, consistencySlots: next }), { slotCount: next.length, activeCutId: workspace.activeCutId }),
       });
     case "underpainting-panel": {
-      const up = workspace.underpainting;
-      const stageText = up.batchWorkflowStage === "marking" ? "마킹 진행 중" : up.batchWorkflowStage === "ready-to-mark" ? "마킹 대기 (2장 이상)" : up.batchWorkflowStage === "completed" ? `3층 출력 저장됨 (${up.outputLayers.length}층)` : "단일 컷 대기";
+      // 고정 크기·가짜 마킹으로 기록만 바꾸고 "영속 반영했어요"라고 알리던 거짓 경로 대신, 선화 참조 자동 명암을 연다(REA 10회차).
+      // 패널·엔진·기록 어댑터는 남기되 무대에서 그리지 않고, 예전 기록은 문서에 반영되지 않았다고 밝혀 보여 준다.
+      const history = workspace.underpainting.outputLayers;
       return (
-        <div className="space-y-3">
-          <div data-testid="underpainting-live-workflow-bar" className="space-y-2 rounded-xl border border-line bg-card p-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-                <Lock className="h-3.5 w-3.5 text-accent" aria-hidden />
-                선화 Multiply 잠금 활성 · 배치 {up.batchCutIds.length}장
-              </span>
-              <span data-testid="underpainting-workflow-stage" className="rounded border border-accent/40 bg-accent-soft px-2 py-0.5 font-semibold text-accent">
-                {stageText}
-              </span>
+        <div className="space-y-2 rounded-xl border border-line bg-card p-3 text-xs" data-studio-expanded-underpainting="true">
+          <p className="leading-relaxed text-fg-2">{t("studio.expandedUnderpainting.body", "3층 자동 채색은 아직 문서에 그리지 않아요. 선화를 '참조'로 두고 밑색 레이어에서 '자동 명암'을 쓰면 그림자·빛 레이어를 실제로 만들어요.")}</p>
+          <button type="button" className={cn(CHIP_BTN, CHIP_IDLE, "font-semibold")} onClick={() => {
+            const routed = requestStudioShadingAssistOpen(null);
+            const [noticeKey, noticeKo] = routed.outcome === "opened" ? ["studio.expandedUnderpainting.opened", "자동 명암을 열었어요. 선화 레이어를 '참조'로 두면 선으로 부위를 나눠 읽어요."] as const : studioShadingAssistRouteNoticeKey(routed.outcome);
+            onActivity(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+            if (routed.outcome === "opened") onCloseDrawer?.();
+          }}>
+            {t("studio.expandedUnderpainting.open", "선택한 그림에서 자동 명암 열기")}
+          </button>
+          {history.length > 0 ? (
+            <div data-testid="underpainting-history" className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-[11px] text-fg-3">
+              <span>{t("studio.expandedUnderpainting.history", "이전 기록(문서에는 반영되지 않았어요)")}</span>
+              {history.map((layer) => <span key={layer.id} className="rounded border border-line bg-panel px-2 py-0.5">{layer.labelKo}</span>)}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {UNDERPAINTING_BATCH_PRESETS.map((preset) => (
-                <button
-                  key={preset.labelKo} type="button" data-testid={`underpainting-batch-${preset.cutIds.length}`}
-                  onClick={() => { setWorkspace(updateUnderpaintingBatchCuts(resolvedProjectId, preset.cutIds)); onActivity(`${preset.labelKo} 구성을 작업공간에 저장했어요.`); }}
-                  className={cn(CHIP_BTN, up.batchCutIds.length === preset.cutIds.length ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:bg-raised")}
-                >
-                  {preset.labelKo}
-                </button>
-              ))}
-              {up.batchCutIds.length >= 2 ? (
-                <button
-                  type="button" data-testid="underpainting-go-marking-btn"
-                  onClick={() => { setWorkspace(enterUnderpaintingMarkingWorkflow(resolvedProjectId)); onActivity(`연속 ${up.batchCutIds.length}컷 마킹하러 가기를 시작했어요.`); }}
-                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3 text-xs font-bold text-on-accent hover:opacity-95"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                  마킹하러 가기
-                </button>
-              ) : null}
-            </div>
-            {up.outputLayers.length > 0 ? (
-              <div data-testid="underpainting-persisted-layers" className="flex flex-wrap gap-1.5 border-t border-line pt-2">
-                {up.outputLayers.map((layer) => (
-                  <span key={layer.id} className="rounded border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-2">{layer.labelKo}</span>
-                ))}
-              </div>
-            ) : null}
-          </div>
-          {renderModuleComponent<StudioUnderpaintingPanelProps>(loadedModule, primaryExportName, {
-            cutId: up.cutId, lineartLayerId: up.lineartLayerId, lineartLayerName: up.lineartLayerName,
-            canvasWidth: 800, canvasHeight: 1920, activeMarkLabel: up.activeMarkLabel, markingStrokes: up.markingStrokes,
-            onChangeActiveMarkLabel: (next) => commitWorkspace("underpainting-panel", `캐릭터 마킹 펜 ${next} 선택 및 컷 마킹을 추가했어요.`, (prev) => ({
-              ...prev, underpainting: { ...prev.underpainting, activeMarkLabel: next, markingStrokes: [...prev.underpainting.markingStrokes, { cutId: prev.underpainting.cutId, label: next, normalizedXY: [0.5, 0.45] }] },
-            }), { activeMarkLabel: next }),
-            onClearMarkings: () => commitWorkspace("underpainting-panel", "A~F 마킹 기록을 초기화했어요.", (prev) => ({ ...prev, underpainting: { ...prev.underpainting, markingStrokes: [] } })),
-            onRunUnderpainting: (job) => { setWorkspace(commitUnderpaintingJob(resolvedProjectId, job)); onActivity(`3층 자동채색(${job.outputMode}) 결과를 선화 Multiply 잠금 아래 영속 반영했어요.`); },
-          })}
+          ) : null}
         </div>
       );
     }

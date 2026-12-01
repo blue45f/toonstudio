@@ -62,6 +62,7 @@ import {
 } from "./studio-brush-natural-media-dab-bridge";
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
 import { smoothStudioBrushPressureSeries } from "./studio-brush-pressure-smoothing";
+import { filterStudioBrushMotionPoints } from "./studio-brush-motion-filter";
 import { studioBrushStrokeFalloffOpacity } from "./studio-brush-stroke-falloff";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
 
@@ -331,6 +332,10 @@ function planStudioDynamicBrushFromInput(
   detachSettings = true
 ): StudioDynamicBrushPlan {
   const settings = settingsForPlan(input, normalizedSettings, detachSettings);
+  if (settings.motionFilter && Array.isArray(input.points)) {
+    // 모션 필터링(studio-brush-motion-filter): 필압 평활보다 먼저 좌표의 흔들림을 지워 둘 다 같은 경로를 본다.
+    input = { ...input, points: filterStudioBrushMotionPoints(input.points, settings.motionFilter, settings.motionFilterExpression) };
+  }
   if (settings.pressureSmoothing && Array.isArray(input.pressures) && input.pressures.length > 1) {
     // 필압 평활(studio-brush-pressure-smoothing): 원래 점 순서대로 거른 필압을 이후 모든 표본·재표본화가 쓴다.
     const pressures = smoothStudioBrushPressureSeries(

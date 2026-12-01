@@ -246,6 +246,8 @@ export interface StudioBrushDynamicsSettings {
   strokeFalloff?: number;
   /** Krita Smooth Pressure-style smoothing 0..1 (studio-brush-pressure-smoothing). */
   pressureSmoothing?: number;
+  /** Procreate Motion Filtering amount·Expression 0..1 (studio-brush-motion-filter). */
+  motionFilter?: number; motionFilterExpression?: number;
   /** Procreate Jitter Lateral·Linear shares 0..1 of the scatter disk (studio-brush-dynamics-scatter-count). */
   scatterLateral?: number;
   scatterLinear?: number;
@@ -575,6 +577,7 @@ export interface NormalizedStudioBrushDynamicsSettings {
   strokeFalloff?: number;
   /** 0..1; omitted at zero. */
   pressureSmoothing?: number;
+  motionFilter?: number; motionFilterExpression?: number; // 0..1; both omitted at zero amount.
   /** 0..1; omitted at 1 (round scatter). */
   scatterLateral?: number;
   scatterLinear?: number;

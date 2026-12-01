@@ -1,0 +1,227 @@
+{
+  "schema": "toonstudio.rea10-shading-lineart-browser/1",
+  "observedOn": "2026-12-01",
+  "baseCommit": "96f5406d",
+  "observedBasis": "96f5406d 위의 REA 10회차 로컬 커밋(자동 명암 선화 참조, 문서 커밋 b027c879까지)의 순수 모듈을 esbuild로 묶어 측정했다. CI 밖 기록이다.",
+  "feature": "자동 명암 선화 참조: 참조 선화를 고급 채우기의 참조 합성(composeStudioFillReferenceImage)으로 대상 픽셀 공간에 맞추고, 2px 틈 닫기로 선 벽을 만든 뒤 형태 필드(부위 팽창·벽 매끄럽게)와 실루엣 엔진(부위별 거리)에 쓴다.",
+  "environment": {
+    "description": "headless Chromium in a Linux container (4 vCPU, 다른 작업과 자원 공유)",
+    "browser": "HeadlessChrome/158.0.8127.36 (Playwright 1.65 headless shell)",
+    "hardwareConcurrency": 4,
+    "harness": "저장소 밖 임시 스크립트가 실제 모듈(studio-fill-reference, shading/studio-shading-lineart-barrier, shading/studio-shading-depth-geometry, studio-shading-assist, shading/studio-shading-raster)을 IIFE로 묶어 빈 페이지에 넣고 performance.now()로 쟀다. 패널·호스트·문서 커밋은 거치지 않았다.",
+    "caveat": "합성 그림(직접 그린 몸통·같은 색 팔뚝 사각형과 2.7px 선)만 썼다. 실제 작가 그림, Safari, 실제 휴대 기기, 2K·4K 실제 문서 커밋·Undo는 측정하지 않았다(엔진 초안 계산 시간만 쟀다)."
+  },
+  "method": [
+    "캔버스에 192 기준 좌표로 몸통(55,75,85×110)과 같은 색(rgb 90,110,170) 팔뚝(30,100,120×25)을 칠한 대상 레이어와, 같은 두 사각형의 테두리만 먹선(rgb 20,20,30)으로 그린 투명 선화 레이어를 PNG data URL로 만들었다.",
+    "선화 단계 = 참조 합성(compose) + 합성 PNG 디코드(decode) + 선 벽(barrier: 2px 틈 닫기·마스크·거절 판정·부위 세기) + 앞 단계 부위 팽창(prepareWithWalls) + 뒤 단계 벽 매끄럽게(finishWithWalls). 크기마다 5회 돌려 중앙값을 적었다.",
+    "반전 정렬: 선화를 좌우 반전해 그리고 레이어에 flipped=true를 준 경우, 합성 결과의 벽 픽셀이 반전 없이 그린 기대 선에서 2px 안에 드는 비율(alignedWallRatio)을 쟀다.",
+    "커밋 초안: 2048²·4096² 대상에 1024² 선 벽을 준 실루엣 엔진 초안(buildStudioShadingAssistDraft, 빛 레이어 켬) 시간을 벽 없음과 비교했다.",
+    "네트워크: 페이지의 data:/blob:/about: 밖 요청을 모두 기록했다."
+  ],
+  "runs": [
+    {
+      "run": 1,
+      "results": [
+        {
+          "size": 1024,
+          "flippedLineLayer": false,
+          "runs": 5,
+          "medianMs": {
+            "compose": 26.5,
+            "decode": 16.4,
+            "barrier": 324.9,
+            "prepareWithWalls": 101.8,
+            "finishWithWalls": 186.4,
+            "prepareNoWalls": 48.1,
+            "finishNoWalls": 239.4,
+            "silhouetteDraftWalls": 100.9,
+            "silhouetteDraftNoWalls": 44
+          },
+          "lineArtStepMs": 656,
+          "partCount": 5,
+          "lineRatio": 0.042,
+          "alignedWallRatio": 1
+        },
+        {
+          "size": 1024,
+          "flippedLineLayer": true,
+          "runs": 5,
+          "medianMs": {
+            "compose": 20,
+            "decode": 22.7,
+            "barrier": 151,
+            "prepareWithWalls": 77,
+            "finishWithWalls": 128.9,
+            "prepareNoWalls": 37.4,
+            "finishNoWalls": 255.9,
+            "silhouetteDraftWalls": 89.7,
+            "silhouetteDraftNoWalls": 44.9
+          },
+          "lineArtStepMs": 399.6,
+          "partCount": 5,
+          "lineRatio": 0.042,
+          "alignedWallRatio": 1
+        },
+        {
+          "size": 768,
+          "flippedLineLayer": false,
+          "runs": 5,
+          "medianMs": {
+            "compose": 12.5,
+            "decode": 8.4,
+            "barrier": 126.2,
+            "prepareWithWalls": 43.3,
+            "finishWithWalls": 75.8,
+            "prepareNoWalls": 20.4,
+            "finishNoWalls": 96.1,
+            "silhouetteDraftWalls": 50.5,
+            "silhouetteDraftNoWalls": 35.1
+          },
+          "lineArtStepMs": 266.2,
+          "partCount": 5,
+          "lineRatio": 0.044,
+          "alignedWallRatio": 1
+        }
+      ],
+      "commitDrafts": [
+        {
+          "size": 2048,
+          "silhouetteCommitDraftMs": {
+            "withWalls": 313,
+            "withoutWalls": 136
+          }
+        },
+        {
+          "size": 4096,
+          "silhouetteCommitDraftMs": {
+            "withWalls": 810,
+            "withoutWalls": 411
+          }
+        }
+      ],
+      "networkRequests": []
+    },
+    {
+      "run": 2,
+      "results": [
+        {
+          "size": 1024,
+          "flippedLineLayer": false,
+          "runs": 5,
+          "medianMs": {
+            "compose": 17.2,
+            "decode": 14.6,
+            "barrier": 305.3,
+            "prepareWithWalls": 86.2,
+            "finishWithWalls": 135.5,
+            "prepareNoWalls": 42.1,
+            "finishNoWalls": 218.5,
+            "silhouetteDraftWalls": 86.3,
+            "silhouetteDraftNoWalls": 37.9
+          },
+          "lineArtStepMs": 558.8,
+          "partCount": 5,
+          "lineRatio": 0.042,
+          "alignedWallRatio": 1
+        },
+        {
+          "size": 1024,
+          "flippedLineLayer": true,
+          "runs": 5,
+          "medianMs": {
+            "compose": 20.9,
+            "decode": 21.4,
+            "barrier": 181.9,
+            "prepareWithWalls": 80.8,
+            "finishWithWalls": 128.4,
+            "prepareNoWalls": 44.3,
+            "finishNoWalls": 243.1,
+            "silhouetteDraftWalls": 88.4,
+            "silhouetteDraftNoWalls": 41.6
+          },
+          "lineArtStepMs": 433.4,
+          "partCount": 5,
+          "lineRatio": 0.042,
+          "alignedWallRatio": 1
+        },
+        {
+          "size": 768,
+          "flippedLineLayer": false,
+          "runs": 5,
+          "medianMs": {
+            "compose": 13.6,
+            "decode": 8,
+            "barrier": 102.3,
+            "prepareWithWalls": 36.8,
+            "finishWithWalls": 83.6,
+            "prepareNoWalls": 24.4,
+            "finishNoWalls": 107.5,
+            "silhouetteDraftWalls": 60.5,
+            "silhouetteDraftNoWalls": 21
+          },
+          "lineArtStepMs": 244.3,
+          "partCount": 5,
+          "lineRatio": 0.044,
+          "alignedWallRatio": 1
+        }
+      ],
+      "commitDrafts": [
+        {
+          "size": 2048,
+          "silhouetteCommitDraftMs": {
+            "withWalls": 309,
+            "withoutWalls": 145
+          }
+        },
+        {
+          "size": 4096,
+          "silhouetteCommitDraftMs": {
+            "withWalls": 824,
+            "withoutWalls": 425
+          }
+        }
+      ],
+      "networkRequests": []
+    }
+  ],
+  "sameColorNormalGap": {
+    "method": "vitest 시험(shading/studio-shading-depth-geometry.test.ts)과 같은 같은 색 겹침 장면을 Node에서 돌려 팔 위·아래 절반의 평균 법선 Y를 쟀다(AI 없이 실루엣 입체, 기본 형태값, β 0.5).",
+    "results": [
+      {
+        "size": 192,
+        "plain": [
+          0.307,
+          -0.164
+        ],
+        "withLineWalls": [
+          0.823,
+          -0.809
+        ],
+        "gapRatio": 3.47
+      },
+      {
+        "size": 384,
+        "plain": [
+          0.311,
+          -0.162
+        ],
+        "withLineWalls": [
+          0.829,
+          -0.775
+        ],
+        "gapRatio": 3.4
+      }
+    ]
+  },
+  "findings": [
+    "1024² 선화 단계는 399~656ms(중앙값, 두 번 측정)로 설계 목표 400ms를 대체로 넘었다. 대부분이 선 벽(틈 닫기의 정확 거리 변환·연결 성분, 151~325ms)이다. 768²(휴대 작업 해상도)는 244~266ms다. 읽기는 선화·대상 키가 바뀔 때만 200ms 디바운스 뒤 한 번 돌고(캐시 2개), 형태·광원 슬라이더에는 다시 돌지 않는다. 설계의 보류 항목(선화 읽기 워커 이동)을 앞당길 근거로 남긴다.",
+    "벽 매끄럽게(도메인 변환 재귀 필터 3회)는 1024²에서 129~186ms로 벽이 없을 때의 가우스 경로(239~256ms)보다 빨랐다. 부위 팽창이 거리 필드를 한 번 더 돌려 앞 단계는 약 2배(48 → 102ms)다.",
+    "반전한 선화 레이어도 합성 뒤 벽 픽셀이 모두(1.0) 기대 선 2px 안에 들었다.",
+    "실루엣 커밋 초안은 선 벽이 있으면 2048²에서 136~145 → 309~313ms, 4096²에서 411~425 → 810~824ms로 늘었다(부위 거리 필드와 벽 표본).",
+    "data:/blob:/about: 밖 네트워크 요청은 0건이었다."
+  ],
+  "notMeasured": [
+    "실제 작가 선화·밑색 분리 그림 10장 이상의 비교 그림(P2 '깊이 입력에 선화 합성' 판단 근거)",
+    "Safari·휴대 기기, 패널 마운트 상태의 렌더 시간, 문서 커밋·Undo 한 번 확인(단위 시험의 커밋 계획은 바뀌지 않았다)"
+  ]
+}

@@ -11,6 +11,9 @@
 
 export const STUDIO_BRUSH_PRESSURE_SMOOTHING_LENGTH_PX = 100;
 
+// 입력 필터 정규화 필드를 한곳에서 가져가게 모션 필터링(studio-brush-motion-filter)도 내보낸다.
+export { studioBrushMotionFilterFields } from "./studio-brush-motion-filter";
+
 /** 정규화 필드: 0..1, 0 이면 키를 두지 않아 예전 정규 JSON 이 그대로다. */
 export function studioBrushPressureSmoothingField(value: unknown): { pressureSmoothing?: number } {
   const amount = typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;

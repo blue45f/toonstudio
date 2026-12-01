@@ -9,6 +9,7 @@
  * REA 9회차: 맨 위 "형태 읽기 [평면][실루엣][AI 입체]"(AI 입체는 기기 안 깊이 추정, useStudioShadingDepth), 패널 폭
  * 미리보기, 결과는 그림자(곱하기·클리핑)와 빛(스크린) 레이어 두 장 또는 원본 백업과 함께 바로 합성하는 커밋 한 번
  * (onCommitShading → studio-shading-layer-commit-plan). 프리셋·출력 결정은 studio-shading-assist-presets로 옮겼다.
+ * REA 10회차: "선화 참조"(useStudioShadingLineArt)의 선 벽을 실루엣 엔진과 AI 입체 형태 필드에 넘겨 부위를 나눠 둥글게 읽는다.
  */
 import { Compass, Eye, Layers, Sparkles, WandSparkles } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -54,6 +55,7 @@ import {
 } from "./studio-shading-layer-commit-plan";
 import { fitStudioShadingRaster } from "./studio-shading-raster";
 import { StudioShadingDepthControls, type StudioShadingGeometryMode } from "./StudioShadingDepthControls";
+import { StudioShadingLineArtControls } from "./StudioShadingLineArtControls";
 import {
   clampElevationDeg,
   normalizeAzimuthDeg,
@@ -63,7 +65,9 @@ import {
 } from "./StudioShadingLightBallOverlay";
 import { StudioShadingPreview } from "./StudioShadingPreview";
 import { useStudioShadingDepth } from "./useStudioShadingDepth";
+import { useStudioShadingLineArt } from "./useStudioShadingLineArt";
 
+import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
@@ -74,6 +78,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-shading-depth-i18n";
+import "./studio-shading-lineart-i18n";
 
 const LazyQuickShadingAssistPanel = lazyRetry(
   () => import("./StudioShadingAssistPanel").then((mod) => ({ default: mod.StudioShadingAssistPanel })),
@@ -92,6 +97,8 @@ export interface StudioShadingAssistWiredPanelProps {
   readonly decodeSource?: (src: string) => Promise<StudioImageDataLike>;
   readonly encodePng?: (image: StudioImageDataLike) => string;
   readonly className?: string;
+  /** 선화 참조 후보를 고를 문서 레이어(인스펙터 모델의 elements·groups). 없으면 선화 참조 줄이 비어 있다. */
+  readonly shadingLayers?: StudioShadingLayerContext;
 }
 
 const TRANSITION_CLASS =
@@ -120,6 +127,7 @@ export function StudioShadingAssistWiredPanel({
   decodeSource = loadStudioAutoColorHintImageFromSrc,
   encodePng = encodeStudioAutoColorHintImageToPngDataUrl,
   className,
+  shadingLayers,
 }: StudioShadingAssistWiredPanelProps): ReactElement {
   const t = useT();
   const effectiveSrc = readableImageSrc ?? selected.src;
@@ -170,6 +178,7 @@ export function StudioShadingAssistWiredPanel({
   }, []);
 
   const mode = MODE_OF[options.shadingModel ?? "spherical-volume"];
+  const lineArt = useStudioShadingLineArt({ context: shadingLayers, target: selected, src: effectiveSrc, work: decoded?.work ?? null, workSrc: decoded?.src ?? null, active: mode !== "flat", decodeSource });
   const depth = useStudioShadingDepth({
     active: mode === "ai",
     targetId: selected.id,
@@ -178,11 +187,14 @@ export function StudioShadingAssistWiredPanel({
     workSrc: decoded?.src ?? null,
     natural: decoded?.natural ?? null,
     shape,
+    barrier: lineArt.walls?.data ?? null,
+    partStrength: lineArt.partStrength / 100,
   });
   const workMaxSide = STUDIO_DEPTH_WORK_MAX_SIDE[depth.deviceClass];
   const aiMode = mode === "ai";
+  const shaped = mode !== "flat";
 
-  // 한 번 디코드해 미리보기 표본(긴 변 320)을 만들고, AI 입체일 때만 형태 필드 작업 해상도(긴 변 1024, 휴대 768)도 만든다.
+  // 한 번 디코드해 미리보기 표본(긴 변 320)을 만들고, 실루엣·AI 입체면 형태 필드·선 벽 작업 해상도(긴 변 1024, 휴대 768)도 만든다.
   useEffect(() => {
     if (!effectiveSrc || typeof document === "undefined") {
       setDecoded(null);
@@ -193,8 +205,8 @@ export function StudioShadingAssistWiredPanel({
       .then((image) => {
         if (cancelled) return;
         const natural = { width: image.width, height: image.height };
-        const work = aiMode ? fitStudioShadingRaster(image, workMaxSide) : null;
-        setDecoded({ src: effectiveSrc, sample: fitStudioShadingRaster(work ?? image, PREVIEW_SAMPLE_SIDE), work, natural });
+        const work = shaped ? fitStudioShadingRaster(image, workMaxSide) : null;
+        setDecoded({ src: effectiveSrc, sample: fitStudioShadingRaster(aiMode && work ? work : image, PREVIEW_SAMPLE_SIDE), work, natural });
       })
       .catch(() => {
         if (!cancelled) setDecoded(null);
@@ -202,7 +214,7 @@ export function StudioShadingAssistWiredPanel({
     return () => {
       cancelled = true;
     };
-  }, [effectiveSrc, decodeSource, workMaxSide, aiMode]);
+  }, [effectiveSrc, decodeSource, workMaxSide, aiMode, shaped]);
 
   // 광원 볼은 화면 기준이고 엔진은 레이어 픽셀 기준이라, 반전·회전한 레이어에서는 방위를 레이어 공간으로 옮긴다.
   const orientation = useMemo(
@@ -210,11 +222,13 @@ export function StudioShadingAssistWiredPanel({
     [selected.rotation, selected.flipped, selected.flippedY],
   );
   const draftOptions = useMemo(() => engineOptions(options, orientation, elevationDeg), [options, orientation, elevationDeg]);
+  // 실루엣 엔진만 선 벽을 직접 받는다(AI 입체는 형태 필드가 이미 받았다).
+  const engineWalls = mode === "silhouette" ? lineArt.walls : null;
   const livePreviewDraft = useMemo(() => {
     if (!decoded) return null;
     if (mode === "ai" && !depth.geometry) return null;
-    return buildStudioShadingAssistDraft(decoded.sample, draftOptions, mode === "ai" ? depth.geometry : null);
-  }, [decoded, mode, depth.geometry, draftOptions]);
+    return buildStudioShadingAssistDraft(decoded.sample, draftOptions, mode === "ai" ? depth.geometry : null, engineWalls);
+  }, [decoded, mode, depth.geometry, draftOptions, engineWalls]);
 
   const selectMode = (next: StudioShadingGeometryMode) => {
     if (next === "ai") {
@@ -313,7 +327,10 @@ export function StudioShadingAssistWiredPanel({
       setStatusMessage(t("studio.shadingDepth.error.unreadable", "그림 픽셀을 읽지 못했어요. 그림 파일을 다시 올려 주세요."));
       return;
     }
-    // 그림을 바꾼 뒤 늦게 끝난 결과가 덮어쓰지 않게 시작할 때의 src를 함께 보낸다.
+    // 그림을 바꾼 뒤 늦게 끝난 결과가 덮어쓰지 않게 시작할 때의 src를 함께 보낸다. 선화를 읽는 중이거나 읽은 뒤 바뀌었으면 넣지 않는다.
+    const changedLineArt = t("studio.shadingLineArt.error.changed", "선화가 바뀌었어요. 잠시 뒤 다시 눌러 주세요.");
+    if (lineArt.phase === "loading") return setStatusMessage(changedLineArt);
+    const [usedWalls, usedLineArt] = [lineArt.walls, lineArt.selectedName];
     const expectedSrc = selected.src;
     const geometry = mode === "ai" ? depth.geometry : null;
     const provenance: StudioPublishAiProvenance | undefined = mode === "ai" && depth.depthReady
@@ -323,7 +340,8 @@ export function StudioShadingAssistWiredPanel({
     setStatusMessage(null);
     try {
       const source = await decodeSource(effectiveSrc);
-      const draft = buildStudioShadingAssistDraft(source, engineOptions(screenOptions, orientation, elevationDeg), geometry);
+      if (!lineArt.isCurrent(usedWalls)) return setStatusMessage(changedLineArt);
+      const draft = buildStudioShadingAssistDraft(source, engineOptions(screenOptions, orientation, elevationDeg), geometry, mode === "silhouette" ? usedWalls : null);
       if (draft.status === "refused") {
         setStatusMessage(refusalMessage(draft.reason));
         return;
@@ -358,7 +376,9 @@ export function StudioShadingAssistWiredPanel({
       }
       // 패널이 닫혔으면(다른 페이지·레이어로 옮김) 넣지 않는다.
       if (!mountedRef.current) return;
-      setStatusMessage(commitMessage(commitRef.current(request), hasLight));
+      const outcome = commitRef.current(request);
+      const used = outcome.ok && usedWalls && usedLineArt ? ` ${t("studio.shadingLineArt.used", { name: usedLineArt }, "선화 '{name}'도 참고했어요.")}` : "";
+      setStatusMessage(commitMessage(outcome, hasLight) + used);
     } catch (error) {
       setStatusMessage(
         error instanceof Error ? error.message : "음영 초안을 계산하는 중 문제가 생겼어요.",
@@ -400,6 +420,7 @@ export function StudioShadingAssistWiredPanel({
         disabled={busy}
         groupRef={geometryGroupRef}
       />
+      <StudioShadingLineArtControls state={lineArt} mode={mode} disabled={busy} />
 
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}
       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -483,6 +504,7 @@ export function StudioShadingAssistWiredPanel({
         summary={previewSummary}
         waiting={mode === "ai" && !depth.geometry}
         orientation={orientation}
+        walls={lineArt.showWalls ? lineArt.walls : null}
       />
 
       {/* 광원 분위기 4종 (OKLCH 스와치) */}

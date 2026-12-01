@@ -12,6 +12,8 @@
  * - 형태 필드: 앞 단계(깊이 되돌리기·정규화·팽창)는 깊이·그림이 바뀔 때만, 뒤 단계(둥글기·입체감·매끄럽게)는 슬라이더가
  *   150ms 멈춘 뒤 다시 만든다. 광원·강도는 형태 필드와 무관하다.
  * - 기기 등급은 업로드 디코드 상한과 같은 규칙(거친 포인터 또는 deviceMemory ≤ 4)이다.
+ * - (REA 10회차) 선화 참조의 선 벽(barrier, work와 같은 크기)이 있으면 앞 단계에 넘겨 부위 팽창을 만들고, 부위 나누기 세기는
+ *   형태 슬라이더와 함께 뒤 단계에서 쓴다. 깊이 입력은 바꾸지 않는다(대상 레이어만).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -114,6 +116,10 @@ export interface UseStudioShadingDepthInput {
   /** 디코드한 원본 크기(입력 계획의 픽셀 상한 검사). */
   readonly natural: { readonly width: number; readonly height: number } | null;
   readonly shape: StudioShadingShape;
+  /** 선화 참조의 선 벽(1 = 선, work와 같은 크기). 없으면 null. */
+  readonly barrier?: Uint8Array | null;
+  /** 부위 나누기 세기 β 0..1(선 벽이 있을 때만 쓴다). */
+  readonly partStrength?: number;
 }
 
 export interface StudioShadingDepthState {
@@ -139,7 +145,10 @@ export interface StudioShadingDepthState {
 type DepthClientModule = typeof import("../onnx-depth/studio-depth-worker-client");
 
 export function useStudioShadingDepth(input: UseStudioShadingDepthInput): StudioShadingDepthState {
-  const { active, targetId, src, shape } = input;
+  const { active, targetId, src } = input;
+  const barrier = input.barrier ?? null;
+  const partStrength = input.partStrength;
+  const shape = useMemo(() => ({ ...input.shape, partStrength }), [input.shape, partStrength]);
   const fresh = src !== null && input.workSrc === src;
   const work = fresh ? input.work : null;
   const natural = fresh ? input.natural : null;
@@ -282,9 +291,10 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
 
   const base = useMemo(() => {
     if (!active || !work) return null;
-    if (depthReady && entry) return prepareStudioShadingGeometry(work, entry.value.depth);
-    return noAi ? prepareStudioShadingGeometry(work, null) : null;
-  }, [active, depthReady, entry, noAi, work]);
+    const walls = barrier && barrier.length === work.width * work.height ? barrier : null;
+    if (depthReady && entry) return prepareStudioShadingGeometry(work, entry.value.depth, walls);
+    return noAi ? prepareStudioShadingGeometry(work, null, walls) : null;
+  }, [active, barrier, depthReady, entry, noAi, work]);
   const geometry = useMemo(() => (base ? finishStudioShadingGeometry(base, debouncedShape) : null), [base, debouncedShape]);
 
   return {
