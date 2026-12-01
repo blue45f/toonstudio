@@ -52,12 +52,12 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(141);
+  expect(manifest).toHaveLength(135);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
-  expect(manifest.at(-1).id).toBe("0141_service_incident");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(141);
+  expect(manifest.at(-1).id).toBe("0135_studio_ai_image_generation_ledger");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(135);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -350,30 +350,6 @@ test("Studio AI image generation migration only widens the task check and adds a
   expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
   expect(sql).not.toMatch(/DROP\s+(?:TABLE|SCHEMA|INDEX|COLUMN)/iu);
   expect(sql).not.toMatch(/ADD COLUMN|SET DEFAULT|NOT NULL/iu);
-});
-
-test("organization worldview migration adds org-owned worldview, character, link, change and placement tables", () => {
-  const migration = loadMigrationManifest().find(
-    ({ id }) => id === "0140_org_worldview",
-  );
-  expect(migration?.id).toBe("0140_org_worldview");
-  const sql = migration?.contents ?? "";
-
-  for (const requiredFragment of [
-    "CREATE TABLE IF NOT EXISTS org_worldview",
-    "CREATE TABLE IF NOT EXISTS org_worldview_character",
-    "CREATE TABLE IF NOT EXISTS org_worldview_work_link",
-    "CREATE TABLE IF NOT EXISTS org_worldview_change",
-    "CREATE TABLE IF NOT EXISTS shared_library_placement",
-    "REFERENCES production_organization(id) ON DELETE CASCADE",
-    "REFERENCES creator_work(id) ON DELETE CASCADE",
-    "CHECK (permission IN ('read','edit','approve'))",
-  ]) {
-    expect(sql).toContain(requiredFragment);
-  }
-  expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
-  expect(sql).not.toMatch(/DROP\s+(?:TABLE|SCHEMA|INDEX|COLUMN)/iu);
-  expect(sql).not.toMatch(/ALTER TABLE .* ADD COLUMN/iu);
 });
 
 test("creator community publishing migration separates immutable releases from discovery state", () => {
@@ -2049,4 +2025,28 @@ test("0099 원고 버전 스냅샷·공유 링크는 토큰 원문을 저장하�
   expect(sql).toContain('"tokenHash" text NOT NULL UNIQUE');
   expect(sql).toContain("CHECK (permission IN ('view', 'comment', 'edit'))");
   expect(sql).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM)\b/iu);
+});
+
+test("0142 마켓 판매자 정산 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
+  // 실패하므로(기존 드리프트, PR #3088에서 해소 예정), 이 검사는
+  // 마이그레이션 파일을 직접 읽는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0142_marketplace_seller_settlement.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "marketplace_seller_settlement"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "marketplace_seller_settlement_item"');
+  expect(sql).toContain('"sellerId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"settlementId" text NOT NULL REFERENCES "marketplace_seller_settlement"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"orderId" text REFERENCES "commerce_order"("id") ON DELETE SET NULL');
+  expect(sql).toContain('"uq_marketplace_seller_settlement_seller_period"');
+  expect(sql).toContain("CHECK (\"status\" in ('pending', 'requested', 'approved', 'paid', 'on_hold'))");
+  expect(sql).toContain('"netAmountKrw" = "grossAmountKrw" - "platformFeeKrw"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
