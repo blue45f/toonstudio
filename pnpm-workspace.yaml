@@ -48,14 +48,13 @@ allowBuilds:
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
+  # CVE-2026-137196 / GHSA-qxr8-q827-836c: ignore 패턴 braceExpandMax 제한 누락 — 14.0.6으로 올린다.
+  'glob@>=9.0.0 <14.0.6': 14.0.6
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
-  # 2026-12-01: 레지스트리 수정판(3.1.5·10.2.6)으로 해결하고, 업스트림에 수정이 없는
-  # GHSA-g3hv-75wg-m249 백포트만 patchedDependencies의 .patch 파일로 얹는다.
-  # 이전 file: 포크는 의존성 그래프·OSV 스캐너가 버전을 읽지 못해 수정판인데도
-  # 취약하다고 판정됐다(Scorecard #805). 레지스트리 버전은 스캐너가 읽는다.
-  'minimatch@<4': 3.1.5
-  'minimatch@>=4 <11': 10.2.6
+  # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
+  # 4~10 범위를 레지스트리 수정 버전 11.0.1로 전환한다. patches/minimatch-10-security는 미사용 상태로 둔다.
+  'minimatch@<4': 'file:patches/minimatch-3-security'
+  'minimatch@>=4 <11': 11.0.1
   'minimatch@>=11.0.0 <11.0.1': 11.0.1
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
@@ -81,20 +80,19 @@ overrides:
   # 의존성(4.8.4)과 두 벌이 되면 IoAdapter 의 Server 타입이 서로 호환되지 않아 api
   # 빌드가 깨진다. 단일 버전으로 수렴시킨다.
   socket.io: '4.8.4'
-  'brace-expansion@<5.0.12': 5.0.12
-  # minimatch 3.1.5의 brace-expansion ^1.1.7도 5.0.12로 수렴시킨다. 5.x의 CJS
-  # 내보내기는 호출 가능한 함수가 아니라 { expand } 객체라, minimatch 3.x 패치가
-  # require('brace-expansion').expand 로 읽는다. 기존 3.x·4.x 범위와 같은 고정이다.
+  'brace-expansion@>=3.0.0 <5.0.12': 5.0.12
   'node-forge': '>=1.4.0'
-  # braces는 레지스트리 3.0.3으로 해결한다. GHSA-grv7-fg5c-xmjg(CVE-2024-4068)의 수정판이다.
-  # GHSA-vfj7-8cjw-p6xm(CVE-2026-93687, 중첩 깊이 가드 없음)에는 업스트림 수정 릴리스가
-  # 없어(first_patched_version: null) 깊이 가드와 업스트림 master 수정은
-  # patchedDependencies의 patches/braces@3.0.3.patch로 얹는다. 이전 file: 포크는
-  # 스캐너가 버전을 읽지 못해 GHSA-grv7을 오탐했다(Scorecard #805). 회귀는
-  # scripts/braces-security-compat.test.mjs가 지킨다. 업스트림이 수정 릴리스를 내면
-  # 패치 항목을 지우고 레지스트리 버전으로 되돌린다.
+  # GHSA-vfj7-8cjw-p6xm(CVE-2026-93687): braces <=3.0.3의 재귀 AST 워커에 깊이 가드가 없고
+  # 업스트림 수정 릴리스가 없다(first_patched_version: null). 취약 3.x 범위만 저장소 포크
+  # patches/braces(3.0.3 + 업스트림 master 수정 + 중첩 깊이 가드)로 대체한다. 포크는 레지스트리
+  # 패키지가 아니므로 pnpm audit 대상이 아니며, 회귀는 scripts/braces-security-compat.test.mjs가 지킨다.
+  # 업스트림이 수정 릴리스를 내면 이 줄과 patches/braces를 지우고 레지스트리 버전으로 되돌린다.
+  'braces@>=3.0.0 <3.0.4': 'file:patches/braces'
+  # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m: Windows 배치 파일 명령어 삽입 — 7.1.0으로 올린다.
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   # Socket.IO Engine.IO 프로토콜 리비전 불일치 DoS(GHSA-2gc4-cqfq-p2gv): 취약 범위만 수정 릴리스로 올린다.
-  'engine.io@>=6.6.0 <6.6.10': 6.6.10
+  # CVE-2026-137200 / GHSA-v775-f652-7rv6: 미처리 upgrade 오류 DoS — 6.6.12로 올린다.
+  'engine.io@>=6.6.0 <6.6.12': 6.6.12
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'postcss@>=8.0.0 <8.5.23': 8.5.23
   # xcode@3.0.1 still requests uuid ^7; force only the vulnerable range onto the
@@ -178,10 +176,7 @@ patchedDependencies:
   '@pixiv/three-vrm@3.5.5': patches/@pixiv__three-vrm@3.5.5.patch
   '@react-three/fiber@9.6.1': patches/@react-three__fiber@9.6.1.patch
   ag-psd@31.0.1: patches/ag-psd@31.0.1.patch
-  braces@3.0.3: patches/braces@3.0.3.patch
   ktx2-encoder@0.6.0: patches/ktx2-encoder@0.6.0.patch
   manifold-3d@3.5.1: patches/manifold-3d@3.5.1.patch
-  minimatch@10.2.6: patches/minimatch@10.2.6.patch
-  minimatch@3.1.5: patches/minimatch@3.1.5.patch
   openskp@1.3.0: patches/openskp@1.3.0.patch
   p5.brush@2.2.1: patches/p5.brush@2.2.1.patch
