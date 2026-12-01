@@ -344,6 +344,8 @@ describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 
     expect(screen.queryByTestId("studio-shading-light-ball-canvas-overlay")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "캔버스 광원 볼" }));
     expect(screen.getByTestId("studio-shading-light-ball-canvas-overlay")).toBeDefined();
+    // 패널 안 광원 볼은 형태 단추를 숨긴다(형태는 맨 위 "형태 읽기"가 정한다).
+    expect(screen.queryByRole("button", { name: "방향광" })).toBeNull();
 
     fireEvent.click(screen.getByLabelText("광원 볼 닫기"));
     expect(screen.queryByTestId("studio-shading-light-ball-canvas-overlay")).toBeNull();

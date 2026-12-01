@@ -6,13 +6,15 @@
  * 상단에 `StudioShadingLightBallOverlay` 구면 광원 볼 기즈모를 통합하며, 캔버스 위 플로팅
  * 광원 볼 띄우기도 지원한다.
  *
- * REA 9회차: 결과는 그림자(곱하기·클리핑)와 빛(스크린) 레이어 두 장 또는 원본 백업과 함께 바로 합성하는 커밋 한 번
+ * REA 9회차: 맨 위 "형태 읽기 [평면][실루엣][AI 입체]"(AI 입체는 기기 안 깊이 추정, useStudioShadingDepth), 패널 폭
+ * 미리보기, 결과는 그림자(곱하기·클리핑)와 빛(스크린) 레이어 두 장 또는 원본 백업과 함께 바로 합성하는 커밋 한 번
  * (onCommitShading → studio-shading-layer-commit-plan). 프리셋·출력 결정은 studio-shading-assist-presets로 옮겼다.
  */
 import { Compass, Eye, Layers, Sparkles, WandSparkles } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { STUDIO_DEPTH_ANYTHING_MODEL_ID, STUDIO_DEPTH_WORK_MAX_SIDE } from "../onnx-depth/studio-onnx-depth-anything";
 import {
   encodeStudioAutoColorHintImageToPngDataUrl,
   loadStudioAutoColorHintImageFromSrc,
@@ -36,11 +38,13 @@ import {
   SHADING_MOOD_PRESETS,
   SHADING_TONE_STEP_OPTIONS,
 } from "./studio-shading-assist-presets";
+import { resampleStudioShadingImage, STUDIO_SHADING_SHAPE_DEFAULTS, type StudioShadingShape } from "./studio-shading-depth-geometry";
 import {
   composeStudioShadingBake,
   type StudioShadingCommitOutcome,
   type StudioShadingCommitRequest,
 } from "./studio-shading-layer-commit-plan";
+import { StudioShadingDepthControls, type StudioShadingGeometryMode } from "./StudioShadingDepthControls";
 import {
   clampElevationDeg,
   normalizeAzimuthDeg,
@@ -48,14 +52,19 @@ import {
   StudioShadingLightBallOverlay,
   type ShadingLightBallState,
 } from "./StudioShadingLightBallOverlay";
+import { StudioShadingPreview } from "./StudioShadingPreview";
+import { useStudioShadingDepth } from "./useStudioShadingDepth";
 
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { ReactElement } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+
+import "./studio-shading-depth-i18n";
 
 const LazyQuickShadingAssistPanel = lazyRetry(
   () => import("./StudioShadingAssistPanel").then((mod) => ({ default: mod.StudioShadingAssistPanel })),
@@ -85,23 +94,14 @@ const CHIP_BUTTON_CLASS = cn(
   STUDIO_FOCUS_RING,
 );
 
-/** 썸네일 표본 긴 변(가장 가까운 픽셀). */
-const PREVIEW_SAMPLE_SIDE = 144;
+const MODE_OF: Readonly<Record<ShadingAssistModel, StudioShadingGeometryMode>> = { linear: "flat", "spherical-volume": "silhouette", depth: "ai" };
+/** 미리보기 표본 긴 변(쌍선형·면적 평균). */
+const PREVIEW_SAMPLE_SIDE = 320;
 
-function sampleWithin(image: StudioImageDataLike, maxSide: number): StudioImageDataLike {
-  if (image.width <= maxSide && image.height <= maxSide) return image;
+function fitWithin(image: StudioImageDataLike, maxSide: number): StudioImageDataLike {
   const scale = maxSide / Math.max(image.width, image.height);
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    const sy = Math.min(image.height - 1, Math.floor((y / height) * image.height));
-    for (let x = 0; x < width; x += 1) {
-      const sx = Math.min(image.width - 1, Math.floor((x / width) * image.width));
-      data.set(image.data.subarray((sy * image.width + sx) * 4, (sy * image.width + sx) * 4 + 4), (y * width + x) * 4);
-    }
-  }
-  return { width, height, data };
+  if (scale >= 1) return image;
+  return resampleStudioShadingImage(image, Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
 }
 
 export function StudioShadingAssistWiredPanel({
@@ -138,8 +138,12 @@ export function StudioShadingAssistWiredPanel({
   const [busy, setBusy] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [lightLayerOn, setLightLayerOn] = useState<boolean>(true);
-  const [previewSample, setPreviewSample] = useState<StudioImageDataLike | null>(null);
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [shape, setShape] = useState<StudioShadingShape>(STUDIO_SHADING_SHAPE_DEFAULTS);
+  const [decoded, setDecoded] = useState<{
+    readonly sample: StudioImageDataLike;
+    readonly work: StudioImageDataLike;
+    readonly natural: { readonly width: number; readonly height: number };
+  } | null>(null);
   const commitRef = useRef(onCommitShading);
   const mountedRef = useRef(true);
   useLayoutEffect(() => {
@@ -152,44 +156,54 @@ export function StudioShadingAssistWiredPanel({
     };
   }, []);
 
-  // 저해상도 썸네일 표본을 한 번 디코드해 광원 볼을 움직이는 동안 명암을 바로 보여 준다.
+  const mode = MODE_OF[options.shadingModel ?? "spherical-volume"];
+  const depth = useStudioShadingDepth({
+    active: mode === "ai",
+    targetId: selected.id,
+    src: effectiveSrc,
+    work: decoded?.work ?? null,
+    natural: decoded?.natural ?? null,
+    shape,
+  });
+  const workMaxSide = STUDIO_DEPTH_WORK_MAX_SIDE[depth.deviceClass];
+
+  // 한 번 디코드해 미리보기 표본(긴 변 320)과 형태 필드 작업 해상도(긴 변 1024, 휴대 768)를 만든다.
   useEffect(() => {
     if (!effectiveSrc || typeof document === "undefined") {
-      setPreviewSample(null);
+      setDecoded(null);
       return;
     }
     let cancelled = false;
     void decodeSource(effectiveSrc)
       .then((image) => {
-        if (!cancelled) setPreviewSample(sampleWithin(image, PREVIEW_SAMPLE_SIDE));
+        if (cancelled) return;
+        const work = fitWithin(image, workMaxSide);
+        setDecoded({ sample: fitWithin(work, PREVIEW_SAMPLE_SIDE), work, natural: { width: image.width, height: image.height } });
       })
       .catch(() => {
-        if (!cancelled) setPreviewSample(null);
+        if (!cancelled) setDecoded(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [effectiveSrc, decodeSource]);
+  }, [effectiveSrc, decodeSource, workMaxSide]);
 
-  const draftOptions = useMemo(() => ({ ...options, lightLayer: true }), [options]);
+  const draftOptions = useMemo(() => ({ ...options, lightLayer: true, elevationDeg }), [options, elevationDeg]);
   const livePreviewDraft = useMemo(() => {
-    if (!previewSample) return null;
-    return buildStudioShadingAssistDraft(previewSample, draftOptions);
-  }, [previewSample, draftOptions]);
+    if (!decoded) return null;
+    if (mode === "ai" && !depth.geometry) return null;
+    return buildStudioShadingAssistDraft(decoded.sample, draftOptions, mode === "ai" ? depth.geometry : null);
+  }, [decoded, mode, depth.geometry, draftOptions]);
 
-  // 썸네일은 레이어와 같은 식(그림자 → 빛 스크린)으로 합성해 그린다.
-  useEffect(() => {
-    const canvas = previewCanvasRef.current;
-    if (!canvas || !previewSample || livePreviewDraft?.status !== "created") return;
-    const pixels = composeStudioShadingBake(previewSample, livePreviewDraft.mask, lightLayerOn ? (livePreviewDraft.light ?? null) : null, livePreviewDraft.options.blendMode ?? "normal");
-    canvas.width = pixels.width;
-    canvas.height = pixels.height;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    const imageData = context.createImageData(pixels.width, pixels.height);
-    imageData.data.set(pixels.data);
-    context.putImageData(imageData, 0, 0);
-  }, [previewSample, livePreviewDraft, lightLayerOn]);
+  const selectMode = (next: StudioShadingGeometryMode) => {
+    if (next === "ai") {
+      // AI 입체를 고를 때만 그 형태에 맞는 기본값(셀 2단·경계 50·부드러움 30·빛 레이어 켬)을 덮는다.
+      setLightLayerOn(true);
+      setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: "depth", toneSteps: 2, coverage: 50, softness: 30 }));
+      return;
+    }
+    setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: next === "flat" ? "linear" : "spherical-volume" }));
+  };
 
   const lightBallValue: ShadingLightBallState = {
     azimuthDeg: options.azimuthDeg,
@@ -214,12 +228,10 @@ export function StudioShadingAssistWiredPanel({
     if (patch.elevationDeg !== undefined) {
       const clampedEl = clampElevationDeg(patch.elevationDeg);
       setElevationDeg(clampedEl);
-      if (linkElevationCoverage) {
+      // AI 입체에서는 고도가 실제 빛 높이라 경계에 옮기지 않는다.
+      if (linkElevationCoverage && mode !== "ai") {
         (nextOptionPatch as { coverage?: number }).coverage = shadingElevationToCoverage(clampedEl);
       }
-    }
-    if (patch.shadingModel !== undefined) {
-      (nextOptionPatch as { shadingModel?: ShadingAssistModel }).shadingModel = patch.shadingModel;
     }
     if (patch.rimLightStrength !== undefined) {
       (nextOptionPatch as { rimLightStrength?: number }).rimLightStrength = patch.rimLightStrength;
@@ -260,11 +272,15 @@ export function StudioShadingAssistWiredPanel({
     }
     // 그림을 바꾼 뒤 늦게 끝난 결과가 덮어쓰지 않게 시작할 때의 src를 함께 보낸다.
     const expectedSrc = selected.src;
+    const geometry = mode === "ai" ? depth.geometry : null;
+    const provenance: StudioPublishAiProvenance | undefined = mode === "ai" && depth.depthReady
+      ? { action: "edited", provider: "toonstudio-on-device", model: STUDIO_DEPTH_ANYTHING_MODEL_ID, createdAt: new Date().toISOString() }
+      : undefined;
     setBusy(true);
     setStatusMessage(null);
     try {
       const source = await decodeSource(effectiveSrc);
-      const draft = buildStudioShadingAssistDraft(source, { ...overrideOptions, lightLayer: true });
+      const draft = buildStudioShadingAssistDraft(source, { ...overrideOptions, lightLayer: true }, geometry);
       if (draft.status === "refused") {
         setStatusMessage(draft.reason === "no-opaque-pixels" ? t("studio.shadingDepth.error.noOpaque", "칠한 곳이 없어 명암을 넣을 수 없어요. 그림이 있는 레이어를 선택해 주세요.") : draft.detail);
         return;
@@ -284,6 +300,7 @@ export function StudioShadingAssistWiredPanel({
           expectedSrc,
           shadow: { dataUrl: encodePng(resolved.shadow.imageData), blendMode: resolved.shadow.blendMode, name: resolved.shadow.name },
           light: resolved.light ? { dataUrl: encodePng(resolved.light.imageData), name: resolved.light.name } : null,
+          ...(provenance ? { provenance } : {}),
         };
       } else {
         const baked = composeStudioShadingBake(source, draft.mask, lightLayerOn ? (draft.light ?? null) : null, draft.options.blendMode ?? "normal");
@@ -293,6 +310,7 @@ export function StudioShadingAssistWiredPanel({
           expectedSrc,
           bakedSrc: encodePng(baked),
           backupName: t("studio.shadingDepth.layer.backup", "자동 명암 전 원본"),
+          ...(provenance ? { provenance } : {}),
         };
       }
       // 패널이 닫혔으면(다른 페이지·레이어로 옮김) 넣지 않는다.
@@ -315,7 +333,10 @@ export function StudioShadingAssistWiredPanel({
   const activeBlendMode = options.blendMode ?? "multiply";
   const rimWidthPx = options.rimLightWidthPx ?? 3;
   const rimStrength = Math.round(options.rimLightStrength ?? 0);
-  const commitBlocked = busy || !effectiveSrc;
+  const lightStrength = Math.round(options.lightStrength ?? 60);
+  const commitBlocked = busy || !effectiveSrc || (mode === "ai" && !depth.geometry);
+  const shadowPercent = Math.round((livePreviewDraft?.status === "created" ? livePreviewDraft.coverageRatio : 0) * 100);
+  const previewSummary = t("studio.shadingDepth.preview.summary", { azimuth: Math.round(options.azimuthDeg), elevation: elevationDeg, percent: shadowPercent }, "빛 방위 {azimuth}°·고도 {elevation}°, 그림자 비율 {percent}%");
 
   return (
     <section
@@ -326,11 +347,17 @@ export function StudioShadingAssistWiredPanel({
         className,
       )}
     >
+      <StudioShadingDepthControls
+        mode={mode}
+        onModeChange={selectMode}
+        depth={depth}
+        shape={shape}
+        onShapeChange={(patch) => setShape((prev) => ({ ...prev, ...patch }))}
+        disabled={busy}
+      />
+
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[0.72rem] leading-relaxed text-fg-3">
-          3D 구면 볼륨과 림라이트로 그림자·빛 레이어를 만들어요.
-        </p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -391,37 +418,24 @@ export function StudioShadingAssistWiredPanel({
         </Suspense>
       ) : null}
 
-      {/* 내장 구면 광원 볼 기즈모 */}
+      {/* 내장 구면 광원 볼 기즈모 — 형태는 맨 위 "형태 읽기"가 정하므로 구면/방향광 단추를 숨긴다. */}
       <StudioShadingLightBallOverlay
         value={lightBallValue}
         onChange={handleLightBallChange}
         variant="embedded"
         disabled={busy}
+        modelToggle={false}
       />
 
-      {/* 실시간 미리보기 썸네일 (디코드 성공 시) */}
-      {livePreviewDraft?.status === "created" ? (
-        <div className="flex items-center gap-2.5 rounded-xl border border-line/75 bg-card/70 p-2">
-          <canvas
-            ref={previewCanvasRef}
-            aria-label="자동 음영 실시간 미리보기"
-            className="size-16 shrink-0 rounded-lg bg-panel object-contain outline-1 -outline-offset-1 outline-line"
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.7rem] text-fg-2">
-            <span className="font-semibold text-fg">실시간 음영 미리보기</span>
-            <span className="tabular-nums text-fg-3">
-              음영 비율 {Math.round(livePreviewDraft.coverageRatio * 100)}%
-            </span>
-            {lightLayerOn && (livePreviewDraft.rimLightPixelCount ?? 0) > 0 ? (
-              <span className="tabular-nums text-accent">
-                빛 {(livePreviewDraft.rimLightPixelCount ?? 0).toLocaleString()}px
-              </span>
-            ) : (
-              <span className="text-fg-3">빛 레이어 없음</span>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <StudioShadingPreview
+        sample={decoded?.sample ?? null}
+        draft={livePreviewDraft?.status === "created" ? livePreviewDraft : null}
+        blendMode={activeBlendMode}
+        includeLight={lightLayerOn}
+        geometry={mode === "ai" ? depth.geometry : null}
+        summary={previewSummary}
+        waiting={mode === "ai" && !depth.geometry}
+      />
 
       {/* 광원 분위기 4종 (OKLCH 스와치) */}
       <div className="flex flex-col gap-1.5">
@@ -586,6 +600,25 @@ export function StudioShadingAssistWiredPanel({
             />
             <span>{t("studio.shadingDepth.light.toggle", "빛 레이어도 만들기")}</span>
           </label>
+          {mode === "ai" ? (
+            <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+              <span className="flex justify-between tabular-nums">
+                <span>{t("studio.shadingDepth.light.strength", "빛 세기")}</span>
+                <span className="font-semibold text-fg">{lightStrength}%</span>
+              </span>
+              <input
+                type="range"
+                aria-label={t("studio.shadingDepth.light.strength", "빛 세기")}
+                min={0}
+                max={100}
+                step={1}
+                disabled={busy || !lightLayerOn}
+                value={lightStrength}
+                onChange={(event) => patchOptions({ lightStrength: Number(event.target.value) })}
+                className="min-h-11 w-full cursor-pointer accent-accent"
+              />
+            </label>
+          ) : null}
           <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
             <span className="flex justify-between tabular-nums">
               <span>림라이트 두께</span>
@@ -607,16 +640,18 @@ export function StudioShadingAssistWiredPanel({
             {t("studio.shadingDepth.light.colorNote", "빛 색은 분위기 프리셋을 따라요.")}{" "}
             {t("studio.shadingDepth.light.maskNote", "빛 레이어는 만든 순간의 그림 모양으로 잘려 있어요. 그림을 크게 고치면 다시 만들어 주세요.")}
           </p>
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.72rem] text-fg-2">
-            <input
-              type="checkbox"
-              checked={linkElevationCoverage}
-              disabled={busy}
-              onChange={(event) => setLinkElevationCoverage(event.target.checked)}
-              className="size-4 accent-accent"
-            />
-            <span>광원 고도각에 맞춰 음영 경계 자동 조절</span>
-          </label>
+          {mode !== "ai" ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.72rem] text-fg-2">
+              <input
+                type="checkbox"
+                checked={linkElevationCoverage}
+                disabled={busy}
+                onChange={(event) => setLinkElevationCoverage(event.target.checked)}
+                className="size-4 accent-accent"
+              />
+              <span>광원 고도각에 맞춰 음영 경계 자동 조절</span>
+            </label>
+          ) : null}
         </div>
       </details>
 
@@ -670,6 +705,7 @@ export function StudioShadingAssistWiredPanel({
               variant="canvas-overlay"
               onClose={() => setCanvasBallOpen(false)}
               disabled={busy}
+              modelToggle={false}
             />,
             portalHost,
           )

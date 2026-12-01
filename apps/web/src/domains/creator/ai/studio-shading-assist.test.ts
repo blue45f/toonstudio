@@ -6,6 +6,7 @@ import {
   computeOpaqueSilhouetteDistanceField,
   normalizeShadingAssistOptions,
   shadingAssistLightVector,
+  type StudioShadingNormalField,
 } from "../studio-shading-assist";
 
 import type { StudioImageDataLike } from "../studio-filters";
@@ -156,6 +157,21 @@ describe("buildStudioShadingAssistDraft", () => {
   });
 });
 
+/** 반지름 r 구의 앞면 법선 필드(Y 위). 구 밖은 (0, 0, 1). */
+function sphereField(size: number, radius: number): StudioShadingNormalField {
+  const normals = new Float32Array(size * size * 3);
+  const center = (size - 1) / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const nx = (x - center) / radius;
+      const ny = (center - y) / radius;
+      const inside = nx * nx + ny * ny < 1;
+      normals.set(inside ? [nx, ny, Math.sqrt(1 - nx * nx - ny * ny)] : [0, 0, 1], (y * size + x) * 3);
+    }
+  }
+  return { width: size, height: size, normals };
+}
+
 function fnv(bytes: Uint8ClampedArray): string {
   let hash = 0x811c9dc5;
   for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
@@ -176,7 +192,73 @@ function regressionFixture(): StudioImageDataLike {
   return { data, width, height };
 }
 
-describe("buildStudioShadingAssistDraft — 빛 레이어(REA 9회차)", () => {
+describe("buildStudioShadingAssistDraft — AI 입체(depth)·빛 레이어(REA 9회차)", () => {
+  it("형태 필드가 없으면 depth 모델은 geometry-required로 거절한다", () => {
+    const draft = buildStudioShadingAssistDraft(makeImage(4, 4, [200, 180, 160, 255]), { shadingModel: "depth" });
+    expect(draft.status).toBe("refused");
+    if (draft.status === "refused") expect(draft.reason).toBe("geometry-required");
+  });
+
+  it("구 법선에서 경계 50·부드러움 0이면 명암 경계가 N·L = 0에 놓이고 광원 반대쪽만 그림자다", () => {
+    const size = 33;
+    const source = makeImage(size, size, [200, 180, 160, 255]);
+    const field = sphereField(size, 15);
+    // 오른쪽(90°) 낮은 광원(고도 0): N·L = nx라 경계는 세로 지름이다.
+    const draft = buildStudioShadingAssistDraft(source, {
+      shadingModel: "depth", azimuthDeg: 90, elevationDeg: 0, coverage: 50, softness: 0, toneSteps: 0, strength: 100,
+    }, field);
+    expect(draft.status).toBe("created");
+    if (draft.status !== "created") return;
+    expect(maskAlphaAt(draft.mask, 16 + 6, 16)).toBe(0);
+    expect(maskAlphaAt(draft.mask, 16 - 6, 16)).toBe(255);
+    // 위쪽(0°) 광원이면 아래(화면 y가 큰 쪽)가 그림자다(Y 위 규약).
+    const fromTop = buildStudioShadingAssistDraft(source, {
+      shadingModel: "depth", azimuthDeg: 0, elevationDeg: 0, coverage: 50, softness: 0, toneSteps: 0, strength: 100,
+    }, field);
+    if (fromTop.status !== "created") throw new Error("초안 없음");
+    expect(maskAlphaAt(fromTop.mask, 16, 16 - 6)).toBe(0);
+    expect(maskAlphaAt(fromTop.mask, 16, 16 + 6)).toBe(255);
+  });
+
+  it("셀 단차를 지키고 투명 픽셀은 그대로이며, 원본과 필드 크기가 달라도 같은 위치를 읽는다", () => {
+    const size = 33;
+    const source = makeImage(size * 2, size * 2, [200, 180, 160, 255]);
+    source.data[3] = 0;
+    const draft = buildStudioShadingAssistDraft(source, {
+      shadingModel: "depth", azimuthDeg: 90, elevationDeg: 0, toneSteps: 3, strength: 90,
+    }, sphereField(size, 15));
+    if (draft.status !== "created") throw new Error("초안 없음");
+    const levels = new Set<number>();
+    for (let index = 0; index < size * size * 4; index += 1) levels.add(draft.mask.data[index * 4 + 3] ?? 0);
+    for (const level of levels) expect([0, Math.round(0.5 * 0.9 * 255), Math.round(0.9 * 255)]).toContain(level);
+    expect(maskAlphaAt(draft.mask, 0, 0)).toBe(0);
+    expect(Array.from(draft.preview.data.slice(0, 4))).toEqual([200, 180, 160, 0]);
+    expect(maskAlphaAt(draft.mask, 66 - 12, 33)).toBe(0);
+    expect(maskAlphaAt(draft.mask, 12, 33)).toBeGreaterThan(0);
+  });
+
+  it("빛 레이어를 켜면 림·하이라이트는 빛 버퍼에만 있고 미리보기는 그림자만 합성한다", () => {
+    const size = 33;
+    const source = makeImage(size, size, [200, 180, 160, 255]);
+    const options = {
+      shadingModel: "depth" as const, azimuthDeg: 315, elevationDeg: 40, rimLightStrength: 80, rimLightWidthPx: 6,
+      lightStrength: 100, rimLightColor: [250, 240, 200] as const,
+    };
+    const withLight = buildStudioShadingAssistDraft(source, { ...options, lightLayer: true }, sphereField(size, 15));
+    const withoutLight = buildStudioShadingAssistDraft(source, options, sphereField(size, 15));
+    if (withLight.status !== "created" || withoutLight.status !== "created") throw new Error("초안 없음");
+    expect(withLight.light).toBeDefined();
+    expect(withoutLight.light).toBeUndefined();
+    expect(Array.from(withLight.preview.data)).toEqual(Array.from(withoutLight.preview.data));
+    expect(withLight.rimLightPixelCount).toBeGreaterThan(0);
+    // 왼쪽 위 가장자리(광원 쪽)에 빛, 오른쪽 아래(반대쪽)에는 빛이 없다.
+    const light = withLight.light;
+    if (!light) throw new Error("빛 버퍼 없음");
+    expect(maskAlphaAt(light, 16 - 9, 16 - 9)).toBeGreaterThan(0);
+    expect(maskAlphaAt(light, 16 + 9, 16 + 9)).toBe(0);
+    expect(Array.from(light.data.slice(((16 - 9) * size + (16 - 9)) * 4, ((16 - 9) * size + (16 - 9)) * 4 + 3))).toEqual([250, 240, 200]);
+  });
+
   it("평면·실루엣에서 빛 레이어를 켜면 실루엣 림이 미리보기 대신 빛 버퍼로 간다", () => {
     const source = makeImage(8, 8, [220, 180, 150, 255]);
     const options = { azimuthDeg: 270, strength: 80, blendMode: "multiply" as const, shadingModel: "spherical-volume" as const, rimLightStrength: 75, rimLightWidthPx: 2 };
@@ -201,8 +283,9 @@ describe("buildStudioShadingAssistDraft — 빛 레이어(REA 9회차)", () => {
     expect(silhouette.light).toBeUndefined();
   });
 
-  it("옵션 정규화가 빛 레이어를 통과시킨다", () => {
-    expect(normalizeShadingAssistOptions({ lightLayer: true }).lightLayer).toBe(true);
+  it("옵션 정규화가 depth·빛 레이어·빛 세기·고도를 통과시키고 자른다", () => {
+    const opts = normalizeShadingAssistOptions({ shadingModel: "depth", lightLayer: true, lightStrength: 140, elevationDeg: 120 });
+    expect([opts.shadingModel, opts.lightLayer, opts.lightStrength, opts.elevationDeg]).toEqual(["depth", true, 100, 85]);
     expect(normalizeShadingAssistOptions({ lightLayer: false }).lightLayer).toBeUndefined();
   });
 });
