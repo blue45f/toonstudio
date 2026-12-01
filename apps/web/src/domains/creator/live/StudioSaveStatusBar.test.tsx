@@ -114,6 +114,29 @@ describe("StudioSaveStatusBar", () => {
     );
   });
 
+  it("로컬 저장을 다시 시도해 성공하면 연결 복구가 아닌 저장 완료를 알린다", () => {
+    const connection = connectivity("online");
+    const { rerender } = render(<StudioSaveStatusBar status={status()} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status({ localDurable: false })} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status({ pendingOperationsCount: 1 })} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status()} connectivity={connection} />);
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^저장을 확인했어요\. 모든 변경이 이 기기에 저장됐어요\.$|^Save confirmed\. All changes saved on this device\.$/u,
+    );
+  });
+
+  it("로컬 저장 확인 뒤에도 저장 기록이 없으면 저장 완료라고 알리지 않는다", () => {
+    const noReceipt = status({ lastSavedAt: 0, lastCheckpointAt: 0 });
+    const connection = connectivity("online");
+    const { rerender } = render(
+      <StudioSaveStatusBar status={{ ...noReceipt, localDurable: false }} connectivity={connection} />,
+    );
+    rerender(<StudioSaveStatusBar status={noReceipt} connectivity={connection} />);
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^다시 확인했어요\. 아직 이 기기에 저장된 기록은 없어요\.$|^Save checked again\. No save has been recorded on this device yet\.$/u,
+    );
+  });
+
   it("오프라인에서도 최근 변경이 아직 보류 중이면 저장 완료라고 표시하지 않는다", () => {
     render(
       <StudioSaveStatusBar

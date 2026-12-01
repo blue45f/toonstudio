@@ -3,6 +3,7 @@ export const STUDIO_IMPORT_FORMATS = [
   "json",
   "psd",
   "psb",
+  "clip",
   "ora",
   "png",
   "jpg",
@@ -136,6 +137,9 @@ const PROFILE_BY_FORMAT: Readonly<Record<StudioImportFormat, StudioImportFormatP
     gif: importProfile("gif", "converted", "media", ["frames", "timing", "transparency"], ["original color depth"]),
     wav: importProfile("wav", "preserved", "media", ["audio", "sample rate", "bit depth"]),
     mp3: importProfile("mp3", "preserved", "media", ["audio", "timing", "metadata"]),
+    clip: importProfile("clip", "unsupported", "none", [], ["direct .clip import is not available"], [
+      "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
+    ]),
     unknown: importProfile("unknown", "unsupported", "none", [], ["format is not supported"]),
   });
 

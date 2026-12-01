@@ -32,6 +32,24 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+it("원본 .clip은 열지 않고 PSD 또는 PNG 사본으로 가져오도록 안내한다", () => {
+  const view = render(
+    <MemoryRouter initialEntries={["/studio/import"]}>
+      <StudioImportIntake locale="ko" />
+    </MemoryRouter>,
+  );
+  const input = view.getByLabelText("파일 선택");
+  fireEvent.change(input, { target: { files: [new File(["original"], "episode.CLIP", { type: "image/png" })] } });
+
+  expect(view.getByText("가져오기 차단")).toBeTruthy();
+  expect(view.getByText(/원본 \.clip은 그대로 보관하세요/u).textContent).toMatch(/PSD 사본.*PNG 사본/u);
+  expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+
+  fireEvent.change(input, { target: { files: [new File(["copy"], "episode.psd")] } });
+  expect(view.queryByText(/원본 \.clip은 그대로 보관하세요/u)).toBeNull();
+  expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(false);
+});
+
 describe("StudioImportIntake open failure recovery", () => {
   it("preserves existing saved projects, disables repeat restore on the failed file, and exposes recovery open paths", async () => {
     const existing = createStudioProject(window.localStorage, {

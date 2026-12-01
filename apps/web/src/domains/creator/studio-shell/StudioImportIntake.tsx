@@ -141,6 +141,9 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   rigging: "리깅",
   "PBR material data": "PBR 재질 데이터",
   "original color depth": "원본 색 심도",
+  "direct .clip import is not available": ".clip 직접 가져오기는 아직 지원하지 않아요",
+  "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.":
+    "원본 .clip은 그대로 보관하세요. CLIP STUDIO PAINT에서 레이어를 계속 편집하려면 PSD 사본을, 그림만 필요하면 PNG 사본을 내보낸 뒤 선택하세요.",
   "format is not supported": "지원하지 않는 형식",
   "executable content is not accepted": "실행 가능한 콘텐츠는 허용되지 않음",
   "file exceeds the import size limit": "가져오기 크기 한도 초과",
