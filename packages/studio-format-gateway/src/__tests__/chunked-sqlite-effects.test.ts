@@ -50,8 +50,12 @@ const concat = (...parts: Uint8Array[]): Uint8Array => {
 };
 
 const edge = (on: number, width: number, rgb: readonly [number, number, number]): Uint8Array => bytesOf("EffectEdge", on, `f64:${width}`, ...rgb);
-/** 판 2의 톤 절: 켜짐 + 72바이트(f64, u32 셋, f64, u32 다섯, u32 둘, f64 둘). */
-const tone2 = (on: number): Uint8Array => bytesOf("EffectTone", on, "f64:60", 0, 1, 0, "f64:45", 0, 0, 0, 30, 0, 0, 0, "f64:0", "f64:1");
+/**
+ * 판 2의 톤 절: 켜짐 + 72바이트(f64, u32 셋, f64, u32 다섯, u32 둘, f64 둘). 칸마다 다른 값을 넣어 자리를 확인한다: 기준 해상도 600, 망점 모양 2,
+ * 농도 방식 2, 고정 농도 51, 선 수 60, 뜻 모를 칸 7·8, 각도 45, 뜻 모를 칸 30·9.
+ */
+const tone2 = (on: number): Uint8Array => bytesOf("EffectTone", on, "f64:600", 2, 2, 51, "f64:60", 7, 8, 45, 30, 9, 0, 0, "f64:0", "f64:1");
+const tone2Parsed = (on: number) => ({ enabled: on !== 0, resolution: 600, dotShape: 2, densitySource: 2, fixedDensity: 51, frequency: 60, angle: 45 });
 /** 길이 있는 절. `fields`는 길이 칸 뒤의 u32 값들이다. */
 const sized = (name: string, ...fields: number[]): Uint8Array => bytesOf(name, 4 + fields.length * 4, ...fields);
 
@@ -78,24 +82,25 @@ function sampleLikeInfo(): Uint8Array {
 describe("parseClipLayerEffectInfo", () => {
   it("판 2 BLOB에서 켜진 효과와 테두리의 굵기·색(32비트 값의 상위 8비트)을 읽는다", () => {
     expect(parseClipLayerEffectInfo(sampleLikeInfo())).toEqual({
-      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 128, b: 0 } } },
+      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 128, b: 0 } }, tone: tone2Parsed(0) },
       issue: null,
     });
   });
 
-  it("톤 절의 길이는 판마다 다르다(판 0은 켜짐 뒤 48바이트, 판 1은 56바이트)", () => {
-    const tone0 = bytesOf("EffectTone", 1, "f64:60", 0, 1, 0, "f64:45", 0, 0, 0, 30, 0);
+  it("톤 절의 길이는 판마다 다르다(판 0은 켜짐 뒤 48바이트, 판 1은 56바이트). 각도는 부호 있는 값이다", () => {
+    const tone0 = bytesOf("EffectTone", 1, "f64:350", 1, 0, 20, "f64:85", 0, 0, -30, 10, 0);
     const tone1 = concat(tone0, bytesOf(0, 0));
-    for (const [version, tone] of [[0, tone0], [1, tone1]] as const) {
-      const parsed = parseClipLayerEffectInfo(withHead(version, concat(edge(0, 2, [0, 0, 0]), tone, sized("EffectLine", 1))));
-      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 } } });
+    const tone = { enabled: true, resolution: 350, dotShape: 1, densitySource: 0, fixedDensity: 20, frequency: 85, angle: -30 };
+    for (const [version, toneBytes] of [[0, tone0], [1, tone1]] as const) {
+      const parsed = parseClipLayerEffectInfo(withHead(version, concat(edge(0, 2, [0, 0, 0]), toneBytes, sized("EffectLine", 1))));
+      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 } }, tone });
     }
   });
 
   it("테두리 절이 없으면 톤부터 읽고, 톤 절이 없으면 뒤의 절은 읽지 않는다(CSP의 읽기 함수와 같다)", () => {
-    expect(parseClipLayerEffectInfo(withHead(2, concat(tone2(1), sized("EffectWaterEdge", 1)))).effects).toEqual({ version: 2, enabled: ["tone", "water-edge"], edge: null });
+    expect(parseClipLayerEffectInfo(withHead(2, concat(tone2(1), sized("EffectWaterEdge", 1)))).effects).toEqual({ version: 2, enabled: ["tone", "water-edge"], edge: null, tone: tone2Parsed(1) });
     expect(parseClipLayerEffectInfo(withHead(2, concat(edge(1, 3, [0, 0, 0]), sized("EffectWaterEdge", 1)))).effects!.enabled).toEqual(["edge"]);
-    expect(parseClipLayerEffectInfo(withHead(2, new Uint8Array(0)))).toEqual({ effects: { version: 2, enabled: [], edge: null }, issue: null });
+    expect(parseClipLayerEffectInfo(withHead(2, new Uint8Array(0)))).toEqual({ effects: { version: 2, enabled: [], edge: null, tone: null }, issue: null });
   });
 
   it("길이 있는 절은 길이를 따라 건너뛰므로 새 판이 늘린 칸이 있어도 다음 절을 읽고, 빠진 절은 건너뛴다", () => {
@@ -103,7 +108,7 @@ describe("parseClipLayerEffectInfo", () => {
     expect(parseClipLayerEffectInfo(longer).effects!.enabled).toEqual(["texture-map", "line"]);
     // 모르는 이름의 절에서는 더 읽지 않는다(알리지 않는다).
     const unknown = withHead(2, concat(tone2(0), sized("EffectFuture", 1), sized("EffectLine", 1)));
-    expect(parseClipLayerEffectInfo(unknown)).toEqual({ effects: { version: 2, enabled: [], edge: null }, issue: null });
+    expect(parseClipLayerEffectInfo(unknown)).toEqual({ effects: { version: 2, enabled: [], edge: null, tone: tone2Parsed(0) }, issue: null });
   });
 
   it("없으면 missing, 한도를 넘으면 resource, 판 3 이상은 version-unknown으로 알리고 효과는 null이다", () => {
@@ -164,7 +169,7 @@ describe("importChunkedSqliteDocument: 레이어 효과 설정", () => {
     expect(byId(result.layers, 2)).toMatchObject({ effectsAttached: true, effects: { version: 2, enabled: ["edge", "water-edge"] } });
     expect(byId(result.layers, 3)).toMatchObject({ effectsAttached: false, effects: null });
     // 켜진 효과가 없으면 적용하지 않는 효과도 없으므로 알리지 않는다.
-    expect(byId(result.layers, 4).effects).toEqual({ version: 2, enabled: [], edge: null });
+    expect(byId(result.layers, 4).effects).toEqual({ version: 2, enabled: [], edge: null, tone: tone2Parsed(0) });
     const notApplied = result.unsupported.filter((issue) => issue.code === "clip-layer-effect-not-applied");
     expect(notApplied.map((issue) => [issue.message, issue.path])).toEqual([["레이어 효과(테두리·수채 경계): 효과를 적용하지 않고 효과 전 픽셀을 싣는다", 'layers[2] (id 2 "fx-2")']]);
     expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-effect-not-applied")).toBe(true);

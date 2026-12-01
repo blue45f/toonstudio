@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { initMask, initRgba } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
 import { buildClipDocument, type FixtureDocumentSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codeOf, codes, layerNamed, maskOf, pattern, rasterLayer, sameBytes } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
@@ -69,7 +70,7 @@ describe("importChunkedSqliteDocument: pixelSink로 레이어를 하나씩 넘�
         { id: 1, children: [2] },
         rasterLayer(2, "empty", 300, 300, {
           raster: { width: 300, height: 300, kind: "rgba", pixelAt: pattern, emptyBlocks: new Set([0, 1, 2, 3]) },
-          mask: maskOf(300, 300, { hasColor: true, packedRgba: 0xffff_ffff, emptyBlocks: new Set([0, 1, 2, 3]) }),
+          mask: maskOf(300, 300, { ...initMask(255), emptyBlocks: new Set([0, 1, 2, 3]) }),
         }),
       ],
     });
@@ -83,11 +84,11 @@ describe("importChunkedSqliteDocument: pixelSink로 레이어를 하나씩 넘�
     const { deliveries } = await importStreaming({
       layers: [
         { id: 1, children: [2, 3, 4, 5] },
-        rasterLayer(2, "paper-like", 300, 10, { raster: { width: 300, height: 10, kind: "rgba", hasColor: true, packedRgba: 0xffff_ffff, pixelAt: pattern, emptyBlocks: new Set([1]) } }),
-        rasterLayer(3, "shown", 4, 4, { mask: maskOf(300, 10, { hasColor: true, packedRgba: 0xffff_ffff, emptyBlocks: new Set([1]) }) }),
-        rasterLayer(4, "hidden", 4, 4, { mask: maskOf(300, 10, { hasColor: true, packedRgba: 0xffff_ff00, emptyBlocks: new Set([1]) }) }),
+        rasterLayer(2, "paper-like", 300, 10, { raster: { width: 300, height: 10, kind: "rgba", ...initRgba(255, 255, 255, 255), pixelAt: pattern, emptyBlocks: new Set([1]) } }),
+        rasterLayer(3, "shown", 4, 4, { mask: maskOf(300, 10, { ...initMask(255), emptyBlocks: new Set([1]) }) }),
+        rasterLayer(4, "hidden", 4, 4, { mask: maskOf(300, 10, { ...initMask(0), emptyBlocks: new Set([1]) }) }),
         // 마스크 위치(레이어 오프셋 + 마스크 오프셋)에 잘라 낸 왼쪽 위를 더한다.
-        rasterLayer(5, "shown-right", 4, 4, { offset: [3, 4], maskOffset: [5, 6], mask: maskOf(300, 10, { hasColor: true, packedRgba: 0xffff_ffff, emptyBlocks: new Set([0]) }) }),
+        rasterLayer(5, "shown-right", 4, 4, { offset: [3, 4], maskOffset: [5, 6], mask: maskOf(300, 10, { ...initMask(255), emptyBlocks: new Set([0]) }) }),
       ],
     });
 

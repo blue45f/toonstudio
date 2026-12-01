@@ -382,6 +382,12 @@ export interface ClipLayer {
    * `clip-layer-rows-crowded`) null이다.
    */
   readonly adjustment: ClipAdjustment | null;
+  /**
+   * 그라데이션·단색 채움 레이어(`fill`)의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. 다른 종류의 레이어거나,
+   * 설정이 없거나 읽을 수 없거나(`clip-layer-gradient-info-missing`·`clip-layer-gradient-info-invalid`·`clip-layer-gradient-info-too-large`),
+   * 칸을 읽지 못했으면(`clip-layer-gradient-unreadable`, `clip-layer-rows-crowded`) null이다.
+   */
+  readonly gradient: ClipLayerGradient | null;
 }
 
 /**
@@ -401,6 +407,25 @@ export interface ClipLayerEffects {
     readonly enabled: boolean;
     readonly width: number;
     readonly color: { readonly r: number; readonly g: number; readonly b: number };
+  } | null;
+  /**
+   * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장(CSP의 출력과 비교해 확인했다고 적은 칸)이고 자리와
+   * 형은 R1의 읽기 함수와 같다. 뜻을 모르는 칸(켜짐에서 +32·+36·+44·+48, 판 1의 둘, 판 2의 `f64` 둘)은 싣지 않는다.
+   */
+  readonly tone: {
+    readonly enabled: boolean;
+    /** 선 수의 기준 해상도(dpi). S1이 본 작품 87개에서는 모두 캔버스 해상도와 같았다. */
+    readonly resolution: number;
+    /** 망점 모양: 1 원, 2 사각, 4 선(S1. 그 밖의 번호는 뜻을 모른다). */
+    readonly dotShape: number;
+    /** 농도 방식: 0 이미지에서, 2 고정(S1). */
+    readonly densitySource: number;
+    /** 고정 농도(%). */
+    readonly fixedDensity: number;
+    /** 선 수(선/인치). */
+    readonly frequency: number;
+    /** 각도(도). */
+    readonly angle: number;
   } | null;
 }
 
@@ -427,6 +452,56 @@ export interface ClipAdjustment {
    * BLOB 길이와 맞지 않거나(`clip-adjustment-info-invalid`) BLOB이 한도를 넘으면(`clip-adjustment-info-too-large`) null이다.
    */
   readonly settings: Uint8Array | null;
+}
+
+/** 그라데이션 스톱 하나(설계 문서 3.12절). */
+export interface ClipGradientStop {
+  /** 색과 불투명도(8비트. 파일은 32비트로 펼친 값을 저장하고 상위 8비트를 쓴다). */
+  readonly color: { readonly r: number; readonly g: number; readonly b: number; readonly a: number };
+  /** 색 종류 원본 번호(R0: 그라데이션은 0, 단색 채움은 첫 스톱 1·둘째 2. 뜻은 확인하지 않았다). */
+  readonly colorKind: number;
+  /** 위치(0~1 = 원본 / 32768). */
+  readonly position: number;
+  /** 위치 원본(0~32768). */
+  readonly positionRaw: number;
+  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). 비어 있으면 CSP의 기본 S자 곡선을 쓴다(제3자 명세 S1의 검증 기록 V6b). */
+  readonly curve: readonly { readonly x: number; readonly y: number }[];
+}
+
+/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. */
+export interface ClipLayerGradient {
+  /** 머리의 판(R0: 2). */
+  readonly version: number;
+  /** 스톱(저장 순서). `GradationData` 절이 없으면 null(CSP는 기본 그라데이션을 쓴다). */
+  readonly stops: readonly ClipGradientStop[] | null;
+  /**
+   * 혼색 방법(S1 V6b): 0 보통(sRGB 값을 그대로), 1 지각적(CSP 고유), 2 지각적(Photoshop 호환, Oklab), 3 선형(Photoshop 호환). `GradationData`
+   * 머리가 16바이트면 0이고, 4 이상이면 CSP처럼 1로 읽는다. 절이 없으면 null.
+   */
+  readonly blendMethod: number | null;
+  /** 밝기 보정(혼색 1에서만 쓴다, S1 V6b). 머리가 16바이트이거나 혼색 번호가 4 이상이면 3. 절이 없으면 null. */
+  readonly luminanceCorrection: number | null;
+  /**
+   * 모양과 위치(`GradationSetting`). 시작·끝점은 레이어 오프셋(`placement.layerOffsetX`·`layerOffsetY`)에서 센 값이다(S1 V6b, R1: CSP가 레이어를
+   * 옮길 때 두 점에 같은 양을 더한다). 절이 없으면 null(CSP는 직선, 타원 100x100, 시작점 (0, 0), 끝점 (0, 100)을 쓴다).
+   */
+  readonly shape: {
+    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름, S1 V6b). 모르는 번호는 null. */
+    readonly kind: "linear" | "circle" | null;
+    readonly code: number;
+    /** 뜻을 모르는 첫째·셋째 값(R0: 0·1). */
+    readonly word0: number;
+    readonly word2: number;
+    readonly ellipseWidth: number;
+    readonly ellipseHeight: number;
+    readonly rotation: number;
+    readonly start: { readonly x: number; readonly y: number };
+    readonly end: { readonly x: number; readonly y: number };
+  } | null;
+  /** 단색 채움이면 그 색(8비트, R0에서는 첫 스톱의 색과 같았다). 그라데이션이거나 판 0이거나 절이 없으면 null. */
+  readonly solidFill: { readonly r: number; readonly g: number; readonly b: number } | null;
+  /** `GradationSettingAdd0001`의 마지막 값(뜻 모름, R0: 1). 판 2 미만이거나 칸이 없으면 null. */
+  readonly extra: number | null;
 }
 
 /** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */

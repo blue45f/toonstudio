@@ -8,8 +8,9 @@
  * 1비트 형식(아래)은 그 실측으로 정했다.
  * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/04-raster.md` (MIT, 실제 파일 719개로 대조했다고 밝힘)
  * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개 164,562블록으로 측정했다고 밝힘)
- * 이 파일이 따르는 `Attribute` 값 배치(특히 `InitColor`의 추가 값 개수와 `BlockSize`의 앞 두 값)는 S2가 세부 튜플과 길이 산식까지 적었고
- * S1은 값 개수를 적지 않아 직접 대조할 수 없다. 구현은 S2의 측정 산식을 따른다. S3(Inochi2D/clip-d)는 컨테이너 틀만 다룬다.
+ * 이 파일이 따르는 `Attribute` 값 배치(특히 `BlockSize`의 앞 두 값)는 S2가 세부 튜플과 길이 산식까지 적었고 S1은 값 개수를 적지 않아 직접
+ * 대조할 수 없다. 구현은 S2의 측정 산식을 따른다. `InitColor`와 꼬리 절은 12차 개정에서 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기 함수를 Ghidra로
+ * 정적 분석한 배치(R1, 함수 주소는 아래)를 따른다. 디컴파일한 코드는 옮기지 않았다. S3(Inochi2D/clip-d)는 컨테이너 틀만 다룬다.
  * 문서 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 항목별 교차 확인 표가 있다. 이 구현은 그 문서의
  * 사실만 자체 표현으로 옮겼고 어느 쪽의 코드도 옮기지 않았다.
  *
@@ -17,26 +18,34 @@
  * - `Offscreen.Attribute`: `u32 16, u32 len(Parameter 절), u32 len(InitColor 절), u32 len(BlockSize 절)` 다음에 세 절이 이어진다. 각 절은
  *   `u32 9`(이름 글자 수), UTF-16BE 이름 9글자(18바이트), 값 열(u32 BE)이다. 이름은 `Parameter`, `InitColor`, `BlockSize`.
  *   - Parameter 값: 폭, 높이, 가로 블록 수, 세로 블록 수, 이어서 네 개씩 묶음 네 개. 첫 묶음 = (채널 순서, 1, 채널 수, 바이트 코드).
- *   - InitColor 값: 20, has_color, packed_rgba(BE RGBA, 0xFFFFFFFF = 불투명 흰색), 추가 값 개수, 채널 수, 추가 값들.
+ *   - InitColor 값(12차 개정, R1: CSP 5.1.5의 읽기 함수 0x1039fac2c): 머리 크기(20, 그 칸부터 센다), 초기화 여부, 알파 값, 채널 값 개수,
+ *     채널 값 크기(4), 그리고 머리 뒤에 채널 값 크기 간격으로 채널 값들.
  *   - BlockSize 값: 12, 블록 수, 채널 수, 블록마다 레코드 전체 바이트 수.
  * - 외부 청크의 데이터 영역(컨테이너의 `u64 data_size` 뒤): 블록 레코드가 가로 우선(왼쪽 위부터)으로 이어지고 그 뒤에 `BlockStatus`,
  *   `BlockCheckSum` 절이 붙는다. 레코드 = `u32 레코드 길이(자신 포함), u32 19, UTF-16BE "BlockDataBeginChunk", u32 번호, u32 해제 후 크기,
  *   u32 256, u32 256, u32 데이터 있음` + (있으면 `u32 압축 길이+4, u32 **LE** 압축 길이, zlib 스트림`) + `u32 17, UTF-16BE "BlockDataEndChunk"`.
  *   데이터가 없으면 104바이트, 있으면 압축 길이 + 112바이트.
+ * - 꼬리 절(12차 개정, R1: 0x1039f8dc6): 이름(`u32 글자 수` + UTF-16BE) 뒤에 `u32 머리 크기`(12, 그 칸부터 센다), `u32 값 수`, `u32 값 크기`(4)와
+ *   값들. `BlockStatus`가 먼저, `BlockCheckSum`이 다음이고 둘 다 빠질 수 있다. CSP는 `BlockStatus`를 읽지 못하면 체크섬도 쓰지 않는다.
+ * - `BlockCheckSum`(12차 개정): 블록마다 `u32le 압축 길이`와 zlib 바이트(곧 `u32 압축 길이+4` 칸 뒤의 그 길이만큼)의 Adler-32이고 데이터 없는
+ *   블록은 0이다. S1이 적은 식이 R0의 데이터 블록 128,895개와 모두 맞았다. CSP의 레코드 읽기 함수(0x103a1133e)는 값이 0이 아니면 계산해 비교하고,
+ *   다르면 그 블록의 데이터를 버리고 불러오기 결과에 오류를 남긴다. 이 판도 맞지 않는 블록은 데이터 없는 블록으로 다룬다.
  * - 해제 후 블록(256x256): 색 `0x21`은 알파 평면 65,536바이트(행 우선) 뒤에 BGRA 262,144바이트(4번째 바이트는 쓰지 않음, 직선 알파),
  *   회색 `0x11` 8비트는 알파 평면 뒤에 회색 평면, 마스크 `0x01`은 한 평면이다. 1비트(회색 `0x11` 바이트 코드 1, 알파 행 32바이트인 마스크)는
  *   평면마다 행 32바이트·8,192바이트이고 바이트 안에서 상위 비트가 왼쪽 픽셀이다(R0 실측: 1비트 평면 410개에서 바이트 경계의 값 바뀜 비율이
  *   상위 비트 우선이면 바이트 안과 비슷하고 하위 비트 우선이면 약 13배였다). 회색 1비트는 알파 평면 뒤에 값 평면이 오고 값 0이 검정이다
  *   (R0 실측: 단색 레이어의 불투명 픽셀 1억여 개 가운데 90%가 값 0, 선화는 대부분 검은 잉크다). 명세 하나가 알파를 4x4 슈퍼픽셀로 "접는다"고 적은 것은
  *   같은 바이트를 다른 모양의 배열로 본 서술이며 메모리 순서는 행 우선 평면과 같다(두 명세를 맞춰 확인했다).
- * - 데이터 없는 블록은 InitColor 값을 따른다.
- *
- * 가정(Assumed): `has_color`가 0이면 초기 색이 없다고 보고 투명(0)으로 둔다. 마스크의 초기 값은 packed_rgba의 마지막 바이트(알파)다.
- * 미확인(Unknown): `BlockCheckSum` 알고리즘(명세 두 종이 서로 다르게 적어 검증하지 않는다), 단색 레이어의 `MonochromeFillInfo`(흑·백 중
- * 무엇을 그릴지로 추정, R0의 값이 모두 같아 뜻을 가리지 못했다. 이 판은 검정·흰색으로 그린다), 16비트·CMYK 등 관찰되지 않은 형식.
+ * - 데이터 없는 블록(12차 개정, R1: CSP의 블록 초기화 함수 0x1039f28e2와 그 호출부 0x1039f6bca): 초기화 여부가 꺼져 있으면 0으로 두고, 켜져
+ *   있으면 알파(마스크) 평면은 알파 값의 상위 바이트로, 색·회색 평면은 채널 값(메모리 채널 순서: 색은 B·G·R·X, 회색은 하나)의 상위 바이트로
+ *   채운다. 값은 32비트로 펼쳐 저장한다(0x80808080 = 128). 채널 값 개수가 채널 수와 다르면 색 평면은 채우지 않는다(0). 1비트 평면도 그 바이트로
+ *   채우므로 0x00·0xFF가 아닌 값은 8픽셀마다 되풀이되는 무늬가 된다. 11차 개정까지는 알파 값을 RGBA 묶음으로 읽었다(S2의 해석. R0에서 0xFFFFFFFF만
+ *   봐서 갈리지 않았지만 채움 레이어의 채널 값으로 틀린 것이 드러났다).
+ * 미확인(Unknown): 16비트·CMYK 등 관찰되지 않은 형식, `BlockStatus`의 뜻(CSP는 비트 0이 켜진 블록마다 따로 처리하고 체크섬이 틀린 블록에 이
+ * 비트를 켠다. 픽셀 값에는 쓰지 않는다).
  */
 
-import { inflateZlib, ZlibInflateError } from "./zlib-inflate";
+import { adler32, inflateZlib, ZlibInflateError } from "./zlib-inflate";
 
 /** 블록 한 변의 픽셀 수. S1·S2가 256으로 적었다(S3은 블록을 다루지 않는다). */
 export const CLIP_BLOCK_EDGE = 256;
@@ -67,12 +76,17 @@ export const CLIP_BLOCK_LIMITS: ClipBlockLimits = Object.freeze({
   maxPixels: 134_217_728,
 });
 
+/** `Offscreen.Attribute`의 `InitColor`(R1: CSP의 읽기 함수 0x1039fac2c와 블록 초기화 함수 0x1039f28e2). */
 export interface ClipOffscreenInitColor {
-  readonly hasColor: boolean;
-  /** 빅엔디언 RGBA를 한 u32로 묶은 값(0xFFFFFFFF = 불투명 흰색). */
-  readonly packedRgba: number;
-  readonly extraCount: number;
-  readonly channelCount: number;
+  /** 초기화 여부. 꺼져 있으면 데이터 없는 블록은 0(투명, 마스크는 가림)이다. */
+  readonly initialized: boolean;
+  /** 알파(마스크) 평면의 초기 값. 32비트로 펼친 값이라 8비트 평면에는 상위 바이트를 쓴다(0xFFFFFFFF = 255). */
+  readonly alpha: number;
+  /**
+   * 색·회색 평면의 초기 값. 메모리 채널 순서(색은 B·G·R·X, 회색은 하나)의 32비트 값이다. 개수가 채널 수와 다르면 CSP는 색 평면을 채우지
+   * 않는다(R0: 채움 레이어는 채움 색, 보정 레이어는 흰색, 용지는 0이었고 래스터 레이어는 초기화가 꺼져 있었다).
+   */
+  readonly channels: readonly number[];
 }
 
 export interface ClipOffscreenAttribute {
@@ -149,6 +163,28 @@ function readSection(
   return { valuesOffset: offset + SECTION_HEAD_BYTES, valueCount: valueBytes / 4 };
 }
 
+/** `InitColor` 머리(머리 크기, 초기화 여부, 알파 값, 채널 값 개수, 채널 값 크기)의 바이트 수. */
+const INIT_COLOR_HEADER_BYTES = 20;
+
+/**
+ * `InitColor` 절의 값을 CSP의 읽기 함수(0x1039fac2c)처럼 읽는다: 머리 다섯 칸을 차례로 읽고, 채널 값은 머리 크기 칸에서 머리 크기만큼 뒤부터
+ * 채널 값 크기 간격으로 읽는다. 채널 값이 절 밖으로 나가면 던진다(CSP는 확인하지 않는다). 절이 남는 것은 CSP처럼 받아들인다.
+ */
+function parseInitColor(view: DataView, section: { readonly valuesOffset: number; readonly valueCount: number }): ClipOffscreenInitColor {
+  const sectionBytes = section.valueCount * 4;
+  if (sectionBytes < INIT_COLOR_HEADER_BYTES) throw attributeError(`InitColor 값이 ${section.valueCount}개뿐이다`);
+  const at = (byteOffset: number): number => view.getUint32(section.valuesOffset + byteOffset, false);
+  const headerBytes = at(0);
+  const channelCount = at(12);
+  const elementBytes = at(16);
+  if (headerBytes < INIT_COLOR_HEADER_BYTES || headerBytes > sectionBytes || elementBytes < 4 || channelCount > (sectionBytes - headerBytes) / elementBytes) {
+    throw attributeError(`InitColor의 머리 ${headerBytes}바이트와 채널 값 ${channelCount}개(${elementBytes}바이트씩)가 절의 값 ${sectionBytes}바이트에 맞지 않는다`);
+  }
+  const channels: number[] = [];
+  for (let index = 0; index < channelCount; index += 1) channels.push(at(headerBytes + index * elementBytes));
+  return { initialized: at(4) !== 0, alpha: at(8), channels };
+}
+
 /**
  * `Offscreen.Attribute` BLOB를 해석한다. 구조가 어긋나면 `ClipBlockError("attribute")`로 던진다.
  * 블록 수와 크기는 `limits`로 막는다.
@@ -180,19 +216,7 @@ export function parseClipOffscreenAttribute(bytes: Uint8Array, limits: ClipBlock
   const pixelBytesCode = parameterAt(7);
   const alphaRowBytes = parameter.valueCount > 12 ? parameterAt(12) : null;
 
-  const initColorSection = readSection(bytes, view, 16 + parameterLength, initColorLength, "InitColor");
-  if (initColorSection.valueCount < 5) throw attributeError(`InitColor 값이 ${initColorSection.valueCount}개뿐이다`);
-  const initAt = (index: number): number => view.getUint32(initColorSection.valuesOffset + index * 4, false);
-  const extraCount = initAt(3);
-  if (extraCount !== initColorSection.valueCount - 5) {
-    throw attributeError(`InitColor의 추가 값 개수 ${extraCount}가 실제 ${initColorSection.valueCount - 5}개와 다르다`);
-  }
-  const initColor: ClipOffscreenInitColor = {
-    hasColor: initAt(1) !== 0,
-    packedRgba: initAt(2),
-    extraCount,
-    channelCount: initAt(4),
-  };
+  const initColor = parseInitColor(view, readSection(bytes, view, 16 + parameterLength, initColorLength, "InitColor"));
 
   const blockSection = readSection(bytes, view, 16 + parameterLength + initColorLength, blockSizeLength, "BlockSize");
   if (blockSection.valueCount < 3) throw attributeError(`BlockSize 값이 ${blockSection.valueCount}개뿐이다`);
@@ -255,6 +279,36 @@ export interface ClipBlockRecord {
   readonly decompressedBytes: number;
   /** 압축 데이터의 위치(`payload` 안의 오프셋). 데이터가 없으면(초기 색을 따르는 블록) null. */
   readonly compressed: { readonly offset: number; readonly length: number } | null;
+  /** 꼬리 절 `BlockCheckSum`의 이 블록 값(Adler-32). 절이 없거나 모양이 맞지 않거나 값이 0이면 null이다(CSP도 검사하지 않는다). */
+  readonly checksum: number | null;
+}
+
+/** 꼬리 절 머리(머리 크기, 값 수, 값 크기)의 바이트 수. */
+const TRAILER_HEADER_BYTES = 12;
+
+/**
+ * 레코드 뒤 꼬리 절에서 블록별 체크섬을 읽는다(R1: CSP의 꼬리 읽기 함수 0x1039f8dc6). `BlockStatus`가 먼저 와야 `BlockCheckSum`을 받는다(CSP는
+ * `BlockStatus`를 읽지 못하면 체크섬도 버린다). 절이 없거나 모양이 맞지 않으면 null이다(CSP도 이때 알리지 않고 검사하지 않는다). 값은 블록 수만큼만
+ * 읽는다(값 수가 커도 큰 배열을 만들지 않는다).
+ */
+function readTrailerChecksums(payload: Uint8Array, view: DataView, offset: number, blockCount: number): readonly number[] | null {
+  let at = offset;
+  const section = (name: string, keep: number): number[] | null => {
+    if (at + 4 > payload.byteLength || view.getUint32(at, false) !== name.length) return null;
+    const head = at + 4 + name.length * 2;
+    if (head + TRAILER_HEADER_BYTES > payload.byteLength || utf16beAt(payload, at + 4, name.length) !== name) return null;
+    const headerBytes = view.getUint32(head, false);
+    const count = view.getUint32(head + 4, false);
+    const elementBytes = view.getUint32(head + 8, false);
+    if (headerBytes < TRAILER_HEADER_BYTES || headerBytes > payload.byteLength - head || elementBytes < 4) return null;
+    if (count > (payload.byteLength - head - headerBytes) / elementBytes) return null;
+    const values: number[] = [];
+    for (let index = 0; index < Math.min(count, keep); index += 1) values.push(view.getUint32(head + headerBytes + index * elementBytes, false));
+    at = head + headerBytes + count * elementBytes;
+    return values;
+  };
+  if (section("BlockStatus", 0) === null) return null;
+  return section("BlockCheckSum", blockCount);
 }
 
 function streamError(message: string): ClipBlockError {
@@ -269,8 +323,8 @@ export const CLIP_COMPRESSED_SLACK_BYTES = 1024;
 
 /**
  * 외부 청크의 데이터 영역(컨테이너의 `u64 data_size` 뒤)에서 블록 레코드를 순서대로 읽는다. `attribute.blockSizes`가 정한 길이와
- * 어긋나거나 시작·끝 표식이 맞지 않거나 압축 길이가 상한을 넘으면 `ClipBlockError("stream")`로 던진다. 레코드 뒤의 `BlockStatus`·
- * `BlockCheckSum` 절은 읽지 않는다.
+ * 어긋나거나 시작·끝 표식이 맞지 않거나 압축 길이가 상한을 넘으면 `ClipBlockError("stream")`로 던진다. 레코드 뒤의 꼬리 절에서 블록마다
+ * 체크섬을 붙인다(`readTrailerChecksums`. 검사는 해독할 때 한다).
  */
 export function parseClipBlockRecords(payload: Uint8Array, attribute: ClipOffscreenAttribute): ClipBlockRecord[] {
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
@@ -321,10 +375,15 @@ export function parseClipBlockRecords(payload: Uint8Array, attribute: ClipOffscr
     if (cursor + END_MARKER.length * 2 !== end) throw streamError(`블록 ${index}의 레코드 길이와 내용이 맞지 않는다`);
     if (utf16beAt(payload, cursor, END_MARKER.length) !== END_MARKER) throw streamError(`블록 ${index}의 끝 표식이 맞지 않는다`);
     // 끝 표식이 레코드 끝과 정확히 맞는지 확인했으므로 데이터 없는 레코드는 104바이트, 있는 레코드는 압축 길이 + 112바이트임이 이미 정해졌다.
-    records.push({ index, decompressedBytes, compressed });
+    records.push({ index, decompressedBytes, compressed, checksum: null });
     offset = end;
   }
-  return records;
+  const checksums = readTrailerChecksums(payload, view, offset, records.length);
+  if (checksums === null) return records;
+  return records.map((record, index) => {
+    const expected = checksums[index] ?? 0;
+    return expected === 0 ? record : { ...record, checksum: expected };
+  });
 }
 
 export interface ClipOffscreenPixels {
@@ -339,10 +398,15 @@ export interface ClipOffscreenPixels {
   readonly pixels: Uint8Array | null;
   /** `kind`가 `mask`일 때: 한 픽셀당 1바이트(255 = 보임), 가로 우선. 그 밖에는 null. */
   readonly values: Uint8Array | null;
-  /** 데이터 없는 블록에 쓴 초기 값. `rgba`·`gray`는 RGBA, `mask`는 한 바이트. */
+  /**
+   * 데이터 없는 블록에 쓴 초기 값. `rgba`·`gray`는 RGBA, `mask`는 한 바이트. 1비트 평면을 0x00·0xFF가 아닌 바이트로 채운 무늬면 왼쪽 첫 열의
+   * 값이다.
+   */
   readonly initial: readonly number[];
   /** 압축 데이터가 있어 해제한 블록 수. */
   readonly decodedBlocks: number;
+  /** `BlockCheckSum`이 맞지 않아 데이터를 버린 블록 수(CSP와 같이 초기 값으로 둔다). */
+  readonly checksumMismatches: number;
 }
 
 export interface ClipOffscreenDecodeRequest {
@@ -385,10 +449,23 @@ export const CLIP_DEFLATE_BLOCK_COST_BYTES = 8192;
 /** 블록 레코드 하나를 훑는 비용(머리 필드 열댓 개와 표식 두 개 읽기)을 작업량으로 환산한 바이트 수. */
 export const CLIP_RECORD_COST_BYTES = 1024;
 
-function initialRgba(initColor: ClipOffscreenInitColor): [number, number, number, number] {
-  if (!initColor.hasColor) return [0, 0, 0, 0];
-  const packed = initColor.packedRgba;
-  return [(packed >>> 24) & 0xff, (packed >>> 16) & 0xff, (packed >>> 8) & 0xff, packed & 0xff];
+/** 색·회색 평면이 있는 채널 순서의 비트(R1: 블록 초기화 함수가 `채널 순서 & 0x170`으로 본다. 색 0x21·회색 0x11에서 켜진다). */
+const COLOR_PLANE_BITS = 0x170;
+
+/**
+ * 데이터 없는 블록을 채우는 8비트 값(R1: 0x1039f28e2): 알파 평면 바이트와 색·회색 평면 바이트들(메모리 채널 순서). 초기화가 꺼져 있으면 0이고,
+ * 채널 값 개수가 채널 수와 다르면 색 평면은 채우지 않는다(null = 0).
+ */
+function initialFill(attribute: ClipOffscreenAttribute): { readonly alpha: number; readonly color: readonly number[] | null } {
+  const { initColor } = attribute;
+  if (!initColor.initialized) return { alpha: 0, color: null };
+  const colorPlane = (attribute.channelOrder & COLOR_PLANE_BITS) !== 0 && initColor.channels.length === attribute.channelCount;
+  return { alpha: initColor.alpha >>> 24, color: colorPlane ? initColor.channels.map((value) => value >>> 24) : null };
+}
+
+/** 1비트 평면을 한 바이트로 채웠을 때 x열의 값(0 또는 255). 바이트 안에서 상위 비트가 왼쪽 픽셀이다. */
+function bitOfFill(byte: number, x: number): number {
+  return ((byte >> (7 - (x & 7))) & 1) * 255;
 }
 
 /**
@@ -429,9 +506,18 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   // 레코드 구조와 크기를 모두 검증한 뒤에 출력 버퍼를 예약·할당한다. 구조가 깨진 입력은 버퍼를 잡지 않는다. 블록 안의 zlib 본문이 깨진 것은
   // 풀어 봐야 알 수 있으므로 그 경우 버퍼는 이미 잡혀 있다 — 그래서 버퍼를 만들고 채우는 비용은 돌려주지 않는 작업량으로 센다.
   let records: ClipBlockRecord[] = [];
+  let checksumMismatches = 0;
   if (payload !== null) {
     request.chargeWork?.(attribute.blockSizes.length * CLIP_RECORD_COST_BYTES);
-    records = parseClipBlockRecords(payload, attribute);
+    // 체크섬이 맞지 않는 블록은 CSP처럼 데이터를 버린다(데이터 없는 블록과 같다). 잘라 담기 범위를 정하기 전에 본다.
+    records = parseClipBlockRecords(payload, attribute).map((record) => {
+      if (record.compressed === null || record.checksum === null) return record;
+      // 체크섬은 `u32le 압축 길이` 칸부터 센다(레코드 해석이 그 칸이 압축 길이와 맞는지 이미 확인했다).
+      request.chargeWork?.(record.compressed.length + 4);
+      if (adler32(payload.subarray(record.compressed.offset - 4, record.compressed.offset + record.compressed.length)) === record.checksum) return record;
+      checksumMismatches += 1;
+      return { ...record, compressed: null };
+    });
   }
   for (const record of records) {
     if (record.compressed !== null && record.decompressedBytes !== layout.decompressedBytes) {
@@ -443,14 +529,27 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   const isAlphaPlane = layout.kind === "mask8" || layout.kind === "mask1";
   const coverage = isAlphaPlane && request.coverageGray != null ? request.coverageGray & 0xff : null;
   const isMask = isAlphaPlane && coverage === null;
-  const maskInitial = attribute.initColor.hasColor ? attribute.initColor.packedRgba & 0xff : 0;
-  const rgba = coverage === null ? initialRgba(attribute.initColor) : [coverage, coverage, coverage, maskInitial];
-  // 잘라 담기: 초기 값이 비어 있을 때만 저장된 블록의 외접 사각형(블록 격자 단위)으로 출력을 줄인다.
+  const fill = initialFill(attribute);
+  const oneBit = layout.kind === "mask1" || layout.kind === "gray1";
+  /** 데이터 없는 곳의 x열 값(마스크는 [값], 그 밖은 RGBA). 1비트 평면은 채운 바이트의 비트가 8픽셀마다 되풀이된다. */
+  const initialAt = (x: number): number[] => {
+    const alpha = oneBit ? bitOfFill(fill.alpha, x) : fill.alpha;
+    if (isMask) return [alpha];
+    if (coverage !== null) return [coverage, coverage, coverage, alpha];
+    if (layout.kind === "rgba") return fill.color === null ? [0, 0, 0, alpha] : [fill.color[2]!, fill.color[1]!, fill.color[0]!, alpha];
+    const grayByte = fill.color?.[0] ?? 0;
+    const gray = oneBit ? bitOfFill(grayByte, x) : grayByte;
+    return [gray, gray, gray, alpha];
+  };
+  const solidByte = (byte: number): boolean => byte === 0 || byte === 0xff;
+  const uniform = !oneBit || (solidByte(fill.alpha) && (layout.kind !== "gray1" || solidByte(fill.color?.[0] ?? 0)));
+  // 잘라 담기: 초기 값이 비어 있을 때만(색·회색은 알파 0, 마스크는 255 = 보임. 1비트도 같은 바이트면 모든 비트가 같다) 저장된 블록의 외접
+  // 사각형(블록 격자 단위)으로 출력을 줄인다.
   let cropX = 0;
   let cropY = 0;
   let outWidth = width;
   let outHeight = height;
-  if (request.cropToStoredBlocks === true && (isMask ? maskInitial === 255 : rgba[3] === 0)) {
+  if (request.cropToStoredBlocks === true && fill.alpha === (isMask ? 0xff : 0)) {
     let minColumn = columns;
     let maxColumn = -1;
     let minRow = Number.MAX_SAFE_INTEGER;
@@ -484,8 +583,16 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
     if (error instanceof RangeError) throw new ClipBlockError(`출력 ${width}x${height}픽셀의 버퍼를 만들 수 없다 (메모리 부족)`, "limit");
     throw error;
   }
-  if (isMask) output.fill(maskInitial);
-  else fillWithPattern(output, rgba);
+  const initial = initialAt(0);
+  if (uniform) {
+    if (isMask) output.fill(initial[0]!);
+    else fillWithPattern(output, initial);
+  } else {
+    // 1비트 평면의 무늬: 한 행을 만들어 되풀이한다(잘라 낸 왼쪽 끝은 블록 경계라서 8의 배수다).
+    const row: number[] = [];
+    for (let x = 0; x < outWidth; x += 1) row.push(...initialAt(cropX + x));
+    fillWithPattern(output, row);
+  }
 
   let decodedBlocks = 0;
   const chargeDeflateBlock = (): void => request.chargeWork?.(CLIP_DEFLATE_BLOCK_COST_BYTES);
@@ -597,8 +704,9 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
     originY: cropY,
     pixels: isMask ? null : output,
     values: isMask ? output : null,
-    initial: isMask ? [maskInitial] : rgba,
+    initial,
     decodedBlocks,
+    checksumMismatches,
   };
 }
 

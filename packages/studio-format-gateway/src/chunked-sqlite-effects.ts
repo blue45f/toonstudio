@@ -8,7 +8,8 @@
  * - 절 이름: `u32 글자 수` + UTF-16BE 이름. 절은 정해진 순서로 오고 빠질 수 있다.
  * - `EffectEdge`(테두리, 길이 없음): `u32 켜짐`, `f64 굵기`, 색 `u32` 셋(R·G·B, 0xFFFFFFFF가 최대).
  * - `EffectTone`(톤, 길이 없음): `u32 켜짐` 뒤에 판 0은 48바이트, 판 1은 56바이트, 판 2는 72바이트가 더 온다. 이 절이 없으면 뒤의 절은
- *   읽지 않는다(CSP의 읽기 함수도 그렇다).
+ *   읽지 않는다(CSP의 읽기 함수도 그렇다). 켜짐 칸에서 센 자리: +4 `f64` 기준 해상도, +12 `u32` 망점 모양, +16 `u32` 농도 방식,
+ *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다).
  * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
  *   `EffectTonePosterize`, `EffectWaterEdge`(`u32 켜짐`…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
  */
@@ -93,6 +94,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   };
   const enabled: ClipLayerEffectKind[] = [];
   let edge: ClipLayerEffects["edge"] = null;
+  let tone: ClipLayerEffects["tone"] = null;
 
   const hasEdge = takeName("EffectEdge");
   if (hasEdge === null) return invalid("EffectEdge 절 이름이 BLOB 밖으로 나간다");
@@ -109,7 +111,17 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   if (hasTone) {
     const toneBytes = 4 + TONE_TAIL_BYTES[version]!;
     if (at + toneBytes > end) return invalid("EffectTone 절이 BLOB 밖으로 나간다");
-    if (view.getUint32(at, false) !== 0) enabled.push("tone");
+    const on = view.getUint32(at, false) !== 0;
+    tone = {
+      enabled: on,
+      resolution: view.getFloat64(at + 4, false),
+      dotShape: view.getUint32(at + 12, false),
+      densitySource: view.getUint32(at + 16, false),
+      fixedDensity: view.getUint32(at + 20, false),
+      frequency: view.getFloat64(at + 24, false),
+      angle: view.getInt32(at + 40, false),
+    };
+    if (on) enabled.push("tone");
     at += toneBytes;
     for (const [name, kind] of SIZED_SECTIONS) {
       const present = takeName(name);
@@ -123,7 +135,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       at += size;
     }
   }
-  return { effects: { version, enabled, edge }, issue: null };
+  return { effects: { version, enabled, edge, tone }, issue: null };
 }
 
 /** 효과 설정을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */

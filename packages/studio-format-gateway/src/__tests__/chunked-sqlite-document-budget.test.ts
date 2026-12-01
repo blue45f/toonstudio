@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildOffscreenFixture } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
+import { buildOffscreenFixture, initRgba } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
 import { buildClipDocument, fixtureExternalId, type FixtureDocumentSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codes, importSpec, layerNamed, maskOf, pattern, rasterLayer, sameBytes } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { openNodeSqlite } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
@@ -431,7 +431,7 @@ describe("importChunkedSqliteDocument: 데이터 블록이 많은 오프스크�
     const flood: FixtureDocumentSpec = {
       layers: [
         { id: 1, children: [2] },
-        { id: 2, name: "flood", raster: { width: 256 * blocks, height: 1, kind: "rgba", hasColor: true, packedRgba: 0x0a141e28, emptyBlocks: new Set(Array.from({ length: blocks }, (_, index) => index)), pixelAt: () => [0, 0, 0, 0] } },
+        { id: 2, name: "flood", raster: { width: 256 * blocks, height: 1, kind: "rgba", ...initRgba(0x0a, 0x14, 0x1e, 0x28), emptyBlocks: new Set(Array.from({ length: blocks }, (_, index) => index)), pixelAt: () => [0, 0, 0, 0] } },
       ],
     };
     const work = blocks * CLIP_RECORD_COST_BYTES + 256 * blocks * 4;

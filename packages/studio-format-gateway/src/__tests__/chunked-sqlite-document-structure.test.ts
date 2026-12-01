@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildOffscreenFixture } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
+import { buildOffscreenFixture, initMask, initRgba } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
 import { buildClipDocument, fixtureExternalId, type FixtureDocumentSpec, type FixtureLayer } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codes, importSpec, layerNamed, maskOf, pattern, rasterLayer, sameBytes } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { createNodeSqliteOpener, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
@@ -194,7 +194,7 @@ describe("importChunkedSqliteDocument: 래스터 연결", () => {
 
   it("마스크 오프스크린 초기 값이 1이면 비어 있는 블록도 1로 채운다", async () => {
     const result = await importSpec({
-      layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, { mask: maskOf(4, 4, { hasColor: true, packedRgba: 0x00000001, emptyBlocks: new Set([0]) }) })],
+      layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, { mask: maskOf(4, 4, { ...initMask(1), emptyBlocks: new Set([0]) }) })],
     });
 
     expect(result.layers[0]!.mask).toMatchObject({ defaultValue: 1 });
@@ -424,7 +424,7 @@ describe("importChunkedSqliteDocument: 외부 ID의 대소문자와 저장 블�
 describe("importChunkedSqliteDocument: 크기가 0인 오프스크린", () => {
   it("0x0 오프스크린은 초기 색이 있어도 던지지 않고 빈 픽셀로 읽는다", async () => {
     const result = await importSpec({
-      layers: [{ id: 1, children: [2] }, rasterLayer(2, "zero", 0, 0, { raster: { width: 0, height: 0, kind: "rgba", hasColor: true, packedRgba: 0x11223344, pixelAt: pattern } })],
+      layers: [{ id: 1, children: [2] }, rasterLayer(2, "zero", 0, 0, { raster: { width: 0, height: 0, kind: "rgba", ...initRgba(0x11, 0x22, 0x33, 0x44), pixelAt: pattern } })],
     });
 
     expect(result.unsupported).toEqual([]);

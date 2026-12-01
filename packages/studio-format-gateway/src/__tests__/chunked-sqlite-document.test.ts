@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { initMask, initRgba } from "../../../../tests/corpus/formats/chunked-sqlite-block-fixtures";
 import {
   buildClipDocument,
   fixtureExternalId,
@@ -348,7 +349,7 @@ describe("importChunkedSqliteDocument: 색 형식과 초기 색", () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3] },
-        { id: 2, name: "red", raster: { width: 300, height: 10, kind: "rgba", hasColor: true, packedRgba: 0xff0000ff, emptyBlocks: new Set([0, 1]), pixelAt: () => [9, 9, 9, 9] } },
+        { id: 2, name: "red", raster: { width: 300, height: 10, kind: "rgba", ...initRgba(255, 0, 0, 255), emptyBlocks: new Set([0, 1]), pixelAt: () => [9, 9, 9, 9] } },
         { id: 3, name: "clear", raster: { width: 4, height: 4, kind: "rgba", emptyBlocks: new Set([0]), pixelAt: () => [9, 9, 9, 9] } },
       ],
     });
@@ -358,6 +359,29 @@ describe("importChunkedSqliteDocument: 색 형식과 초기 색", () => {
     expect(Array.from(red.pixels!.subarray(0, 4))).toEqual([255, 0, 0, 255]);
     expect(Array.from(red.pixels!.subarray(red.pixels!.byteLength - 4))).toEqual([255, 0, 0, 255]);
     expect(layerNamed(result, "clear").initialPixel).toEqual([0, 0, 0, 0]);
+  });
+
+  it("BlockCheckSum이 맞지 않는 블록은 CSP처럼 데이터를 버리고 초기 색으로 두며 레이어마다 경고한다(맞으면 그대로 읽는다)", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3] },
+        { id: 2, name: "checked", raster: { width: 300, height: 4, kind: "rgba", checksums: "adler", pixelAt: () => [1, 2, 3, 255] } },
+        { id: 3, name: "corrupt", raster: { width: 300, height: 4, kind: "rgba", checksums: [1, 2], pixelAt: () => [1, 2, 3, 255] } },
+      ],
+    });
+
+    expect(layerNamed(result, "checked")).toMatchObject({ storedBlocks: 2 });
+    const corrupt = layerNamed(result, "corrupt");
+    expect(corrupt.storedBlocks).toBe(0);
+    expect(new Set(corrupt.pixels)).toEqual(new Set([0]));
+    expect(result.warnings).toEqual([
+      {
+        scope: "resource",
+        code: "clip-block-checksum-mismatch",
+        message: "픽셀: 블록 2개의 BlockCheckSum(Adler-32)이 맞지 않아 CSP처럼 그 블록의 데이터를 버리고 초기 색을 썼다",
+        path: 'layers[0] (id 3 "corrupt")',
+      },
+    ]);
   });
 });
 
@@ -380,12 +404,12 @@ describe("importChunkedSqliteDocument: 마스크", () => {
     expect(layerNamed(result, "mask-off").mask).toMatchObject({ enabled: false });
   });
 
-  it("마스크의 바깥 값은 InitColor에서 온다: 색이 있으면 알파 바이트, 없으면 0", async () => {
+  it("마스크의 바깥 값은 InitColor에서 온다: 초기화가 켜져 있으면 알파 값의 상위 바이트, 꺼져 있으면 0", async () => {
     const result = await importSpec({
       layers: [
         { id: 1, children: [2, 3, 4] },
-        rasterLayer(2, "visible-outside", 4, 4, { mask: maskOf(4, 4, { hasColor: true, packedRgba: 0xffffffff, emptyBlocks: new Set([0]) }) }),
-        rasterLayer(3, "half-outside", 4, 4, { mask: maskOf(4, 4, { hasColor: true, packedRgba: 0x00000080, emptyBlocks: new Set([0]) }) }),
+        rasterLayer(2, "visible-outside", 4, 4, { mask: maskOf(4, 4, { ...initMask(255), emptyBlocks: new Set([0]) }) }),
+        rasterLayer(3, "half-outside", 4, 4, { mask: maskOf(4, 4, { ...initMask(0x80), emptyBlocks: new Set([0]) }) }),
         rasterLayer(4, "hidden-outside", 4, 4, { mask: maskOf(4, 4, { emptyBlocks: new Set([0]) }) }),
       ],
     });

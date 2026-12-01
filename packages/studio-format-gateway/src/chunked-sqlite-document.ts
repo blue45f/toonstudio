@@ -60,6 +60,7 @@ import {
   type ClipSqliteDatabase,
 } from "./chunked-sqlite-document-types";
 import { readClipLayerEffects } from "./chunked-sqlite-effects";
+import { readClipLayerGradients } from "./chunked-sqlite-gradient";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
   CLIP_PASS_THROUGH_COMPOSITE,
@@ -184,12 +185,13 @@ const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
 /**
  * 픽셀을 읽지 않는 이유(제3자 명세). 텍스트·벡터: S1 03의 합성 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개
  * 저장하지 않는다고 적었고, S2는 실측 파일에서 텍스트 레이어의 원본 크기 밉맵에 데이터가 없고 벡터 레이어에는 섬네일 말고 래스터가 없었다고
- * 적었다. 연결을 따라 읽으면 대개 빈 레이어가 나와 실제 모습과 다르므로 읽지 않는다. 채움: 저장 픽셀이 낡았을 수 있다고 S1이 적었다.
+ * 적었다. 연결을 따라 읽으면 대개 빈 레이어가 나와 실제 모습과 다르므로 읽지 않는다. 채움: 저장 픽셀이 낡았을 수 있다고 S1이 적었고, CSP는
+ * 열 때 설정에서 다시 그린다(S1 V6b. R0의 채움 레이어 26개는 렌더 오프스크린에 블록 데이터가 없었다).
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
   text: "텍스트 레이어: 글자 묶음(본문·서식)은 `text`로 읽지만 그리지 않고 픽셀도 읽지 않는다. CSP가 그려 둔 글자 이미지는 서식 레코드 50이 가리키는 오프스크린에 있다고 제3자 명세 S1이 적었고, S2는 그 이미지가 어느 표의 외래 키로도 닿지 않는 외접 사각형 크기의 오프스크린에 있으며 위치는 태그 42에서 얻는다고 적었다. 이 판은 그 이미지를 붙이지 않는다",
   vector: "벡터 레이어: 제3자 명세 S1은 화소를 대개 저장하지 않고 CSP가 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 적었고, S2는 실측 파일의 벡터 레이어에 섬네일 말고 래스터가 없었다고 적었다. 벡터 객체는 `vector`로 읽지만 그리지 않고 픽셀도 읽지 않는다(브러시 엔진은 공개되지 않았다)",
-  fill: "채움(그라데이션·단색) 레이어: 저장된 픽셀이 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않고 채움 정보도 해석하지 않는다",
+  fill: "채움(그라데이션·단색) 레이어: 설정은 `gradient`로 읽지만 그리지 않고, 저장된 픽셀은 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않는다",
 };
 
 /**
@@ -308,6 +310,11 @@ export async function importChunkedSqliteDocument(
       unsupported,
       flat.flatMap((entry, index) => (entry.row.effectsAttached ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
+    const gradients = await readClipLayerGradients(
+      layerCtx,
+      unsupported,
+      flat.flatMap((entry, index) => (kinds[index] === "fill" ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+    );
 
     if (decodePixels) {
       const setup: ClipPixelDecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace, sink: pixelSink };
@@ -326,6 +333,7 @@ export async function importChunkedSqliteDocument(
         vector: vectors.get(index) ?? null,
         adjustment: adjustments.get(index) ?? null,
         effects: effects.get(index) ?? null,
+        gradient: gradients.get(index) ?? null,
       }),
     );
     return {
@@ -391,7 +399,7 @@ function buildLayer(
   index: number,
   kind: ClipLayerKind,
   outcome: ClipLayerPixelOutcome,
-  { text, vector, adjustment, effects }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects">,
+  { text, vector, adjustment, effects, gradient }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects" | "gradient">,
 ): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
@@ -442,5 +450,6 @@ function buildLayer(
     effectsAttached: row.effectsAttached,
     effects,
     adjustment,
+    gradient,
   };
 }
