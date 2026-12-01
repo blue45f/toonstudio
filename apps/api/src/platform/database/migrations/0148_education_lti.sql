@@ -84,6 +84,8 @@ CREATE TABLE IF NOT EXISTS "education_lti_launch" (
   "roles" jsonb NOT NULL DEFAULT '[]'::jsonb,
   "lineitemUrl" text,
   "targetLinkUri" text,
+  "deepLinkReturnUrl" text,
+  "deepLinkData" text,
   "createdAt" timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT "education_lti_launch_message_type_check"
     CHECK ("messageType" in ('resource-link', 'deep-linking'))

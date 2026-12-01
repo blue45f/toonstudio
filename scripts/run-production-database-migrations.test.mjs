@@ -2190,6 +2190,8 @@ test("0148 교육 LTI 1.3 마이그레이션은 추가형 테이블만 만든다
   expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_context"');
   expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_resource_link"');
   expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_launch"');
+  expect(sql).toContain('"deepLinkReturnUrl" text');
+  expect(sql).toContain('"deepLinkData" text');
   expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
   expect(sql).toContain('"platformId" text NOT NULL REFERENCES "education_lti_platform"("id") ON DELETE CASCADE');
   expect(sql).toContain('"classId" text NOT NULL REFERENCES "education_class"("id") ON DELETE CASCADE');
