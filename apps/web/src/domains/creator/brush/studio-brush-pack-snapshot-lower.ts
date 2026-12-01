@@ -609,6 +609,7 @@ export function studioBrushSnapshotFromProgram(
           scale: clamp(procreate.grain.scale * 16, 0.25, 512),
           contrast: clamp((procreate.grain.contrast + 1) / 2, 0, 1),
           seed: stableSeed(`${program.id}:procreate-grain`),
+          ...(procreate.grain.movement ? { movement: procreate.grain.movement } : {}),
           texture: {
             mode: mapTextureCombineMode(procreate.grain.blendMode),
             depth: clamp(procreate.grain.depth, 0, 1),

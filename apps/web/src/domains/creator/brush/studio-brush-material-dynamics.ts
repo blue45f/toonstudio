@@ -20,6 +20,11 @@ import {
 } from "./studio-brush-r8-grain-asset-contract";
 
 import {
+  resolveStudioBrushGrainMovementAnchor,
+  studioBrushGrainMovementEntry,
+} from "./studio-brush-grain-movement";
+
+import {
   applyStudioBrushTextureV1,
   normalizeStudioBrushTextureSettingsV1,
   studioBrushTextureIsActiveV1,
@@ -118,6 +123,8 @@ export interface StudioBrushGrainSettings {
   contrast?: number;
   /** Independent grain phase mixed with the stroke seed. */
   seed?: number;
+  /** Procreate Grain › Movement: 0 texturized (paper stays put) … 1 rolling (grain rides each dab). */
+  movement?: number;
   /**
    * Immutable paper asset identity. Omission/null retains the historical procedural grain bytes.
    * Unknown or malformed sources fail closed to a disabled grain during normalization.
@@ -140,6 +147,8 @@ export interface NormalizedStudioBrushGrainSettings {
   scale: number;
   contrast: number;
   seed: number;
+  /** Present only above zero, so legacy canonical grain JSON keeps its bytes. */
+  movement?: number;
   /** Present only for a strictly admitted content-addressed R8 paper source. */
   source?: Readonly<StudioBrushR8TextureGrainSource>;
   /** Present only when the snapshot authored a texture section. Legacy grain has no key. */
@@ -348,6 +357,7 @@ export function normalizeStudioBrushGrainSettings(
       STUDIO_BRUSH_GRAIN_LIMITS.contrast.max
     ),
     seed: uint32(source.seed, DEFAULT_GRAIN.seed),
+    ...studioBrushGrainMovementEntry(source.movement),
   } satisfies NormalizedStudioBrushGrainSettings;
   const sourceProperty = ownEnumerableDataProperty(source, "source");
   let base: NormalizedStudioBrushGrainSettings;
@@ -742,6 +752,13 @@ export function resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt(
   const rx = clamp(Math.abs(finiteNumber(radiusX, 0)), 0, 1_000_000);
   const ry = clamp(Math.abs(finiteNumber(radiusY, 0)), 0, 1_000_000);
   const angle = finiteNumber(angleRadians, 0);
+  // Grain Movement slides the noise anchor toward this dab's centre (studio-brush-grain-movement).
+  if (settings.movement) {
+    const moved = resolveStudioBrushGrainMovementAnchor(settings, x, y, strokeOriginX, strokeOriginY);
+    strokeOriginX = moved.strokeOriginX;
+    strokeOriginY = moved.strokeOriginY;
+    if (settings.space !== "stroke-fixed") settings = { ...settings, space: "stroke-fixed" };
+  }
   if (rx <= 1e-6 && ry <= 1e-6) {
     return resolveNormalizedStudioBrushGrainAlphaMultiplierAt(
       x,
