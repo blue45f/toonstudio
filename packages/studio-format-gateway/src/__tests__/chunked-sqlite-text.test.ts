@@ -62,6 +62,8 @@ describe("parseClipTextLayer: 첫 묶음", () => {
           { id: 11, byteLength: 12 },
           { id: 999, byteLength: 3 },
         ],
+        layout: { rotationDegrees: 0, skewXDegrees: 0, skewYDegrees: 0, flipHorizontal: false, flipVertical: false, rendererVersion: null, alignmentOffset: false, modernLayout: false, background: false },
+        imageOrigin: null,
       },
     ]);
   });
@@ -96,6 +98,8 @@ describe("parseClipTextLayer: 첫 묶음", () => {
       size: null,
       cornersCentipixels: null,
       records: [],
+      layout: null,
+      imageOrigin: null,
     });
   });
 
@@ -121,6 +125,70 @@ describe("parseClipTextLayer: 첫 묶음", () => {
     expect(group!.records).toEqual([
       { id: 45, byteLength: 4 },
       { id: 45, byteLength: 4 },
+    ]);
+  });
+});
+
+describe("parseClipTextLayer: 글자 이미지의 자리에 관여하는 레코드(22차 개정, R1)", () => {
+  it("렌더러 판·정렬·배경·회전·기울기·뒤집기·레코드 66을 CSP처럼 바꿔 layout에 싣는다", () => {
+    const attributes = encodeTextAttributes({
+      bounds: [0, 0, 1, 1],
+      extra: [
+        { id: 49, payload: u32le(1003) },
+        { id: 53, payload: u32le(1) },
+        { id: 54, payload: u32le(1, 255, 0, 0, 128) },
+        { id: 58, payload: u32le(1671) },
+        { id: 59, payload: u32le(627) },
+        { id: 60, payload: u32le(910) },
+        { id: 61, payload: u32le(1) },
+        { id: 62, payload: u32le(0) },
+        { id: 66, payload: u32le(1) },
+      ],
+    });
+    const result = parseClipTextLayer(cells({ string: utf8("x"), attributes }));
+
+    expect(result.issues).toEqual([]);
+    expect(result.content.groups[0]!.layout).toEqual({
+      rotationDegrees: 1671 / 10 - 180,
+      skewXDegrees: 627 / 10 - 90,
+      skewYDegrees: 910 / 10 - 90,
+      flipHorizontal: true,
+      flipVertical: false,
+      rendererVersion: 1003,
+      alignmentOffset: true,
+      modernLayout: true,
+      background: true,
+    });
+    expect(result.content.groups[0]!.imageOrigin).toBeNull();
+  });
+
+  it("회전 1800·기울기 900은 0도이고, 53·66은 1일 때만 켜진다(0이 아닌 다른 값은 꺼짐)", () => {
+    const attributes = encodeTextRecords([
+      { id: 58, payload: u32le(1800) },
+      { id: 59, payload: u32le(900) },
+      { id: 60, payload: u32le(900) },
+      { id: 53, payload: u32le(2) },
+      { id: 66, payload: u32le(2) },
+      { id: 61, payload: u32le(7) },
+    ]);
+    const layout = parseClipTextLayer(cells({ string: utf8("x"), attributes })).content.groups[0]!.layout;
+
+    expect(layout).toMatchObject({ rotationDegrees: 0, skewXDegrees: 0, skewYDegrees: 0, alignmentOffset: false, modernLayout: false, flipHorizontal: true });
+  });
+
+  it("길이가 다른 레코드는 기본값으로 두고 알린다", () => {
+    const attributes = encodeTextRecords([
+      { id: 58, payload: u32le(1671, 0) },
+      { id: 54, payload: u32le(1, 0, 0, 0, 0, 0) },
+      { id: 49, payload: new Uint8Array(2) },
+    ]);
+    const result = parseClipTextLayer(cells({ string: utf8("x"), attributes }));
+
+    expect(result.content.groups[0]!.layout).toMatchObject({ rotationDegrees: 0, background: false, rendererVersion: null });
+    expect(result.issues.map((issue) => issue.message)).toEqual([
+      "묶음 1: 레코드 58의 길이가 4바이트가 아니라 8바이트라서 풀지 않았다",
+      "묶음 1: 레코드 49의 길이가 4바이트가 아니라 2바이트라서 풀지 않았다",
+      "묶음 1: 레코드 54의 길이가 20바이트가 아니라 24바이트라서 풀지 않았다",
     ]);
   });
 });
@@ -194,6 +262,8 @@ describe("parseClipTextLayer: 둘째부터의 묶음", () => {
       size: null,
       cornersCentipixels: null,
       records: [],
+      layout: null,
+      imageOrigin: null,
     });
     expect(storyInfo.content.groups[1]!.text).toBe("작가");
 

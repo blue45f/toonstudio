@@ -14,7 +14,7 @@ import { readClipTextCells, type ClipTextColumn } from "./chunked-sqlite-layer-c
 import { truncateClipText } from "./chunked-sqlite-layer-model";
 
 import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
-import type { ClipSqliteValue, ClipTextContent, ClipTextGroup, ClipTextRecord } from "./chunked-sqlite-document-types";
+import type { ClipSqliteValue, ClipTextContent, ClipTextGroup, ClipTextLayout, ClipTextRecord } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 
 /** 글자 묶음 해석의 상한. 판독기에게 요청하는 칸 크기(바이트)와 결과 크기를 함께 정한다. */
@@ -67,6 +67,16 @@ const RECORD_RENDERED = 50;
 const RECORD_FONT = 57;
 const RECORD_SIZE = 63;
 const RECORD_CORNERS = 64;
+/** 글자 이미지의 자리에 관여하는 레코드(22차 개정, R1: CSP의 서식 처리 함수 0x10298bdea가 받는 길이와 같다). */
+const RECORD_RENDERER_VERSION = 49;
+const RECORD_ALIGNMENT = 53;
+const RECORD_BACKGROUND = 54;
+const RECORD_ROTATION = 58;
+const RECORD_SKEW_X = 59;
+const RECORD_SKEW_Y = 60;
+const RECORD_FLIP_HORIZONTAL = 61;
+const RECORD_FLIP_VERTICAL = 62;
+const RECORD_MODERN_LAYOUT = 66;
 /** 길이가 정해진 레코드. 57(글꼴)은 길이가 바뀌므로 따로 푼다. 11(범위별 글꼴 크기)은 S1이 추측으로 적어 풀지 않는다. */
 const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([
   [RECORD_FONT_SIZE, 4],
@@ -75,6 +85,15 @@ const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([
   [RECORD_RENDERED, 4],
   [RECORD_SIZE, 8],
   [RECORD_CORNERS, 32],
+  [RECORD_RENDERER_VERSION, 4],
+  [RECORD_ALIGNMENT, 4],
+  [RECORD_BACKGROUND, 20],
+  [RECORD_ROTATION, 4],
+  [RECORD_SKEW_X, 4],
+  [RECORD_SKEW_Y, 4],
+  [RECORD_FLIP_HORIZONTAL, 4],
+  [RECORD_FLIP_VERTICAL, 4],
+  [RECORD_MODERN_LAYOUT, 4],
 ]);
 const RECORD_HEADER_BYTES = 8;
 const ARRAY_LENGTH_BYTES = 4;
@@ -156,6 +175,8 @@ const EMPTY_ATTRIBUTES: ParsedAttributes = Object.freeze({
   size: null,
   cornersCentipixels: null,
   records: Object.freeze([]),
+  layout: null,
+  imageOrigin: null,
 });
 
 /**
@@ -222,6 +243,22 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
   if (fontPayload !== undefined && font === null) {
     issues.push({ code: "clip-text-record-length-unexpected", message: `${where}: 레코드 ${RECORD_FONT}(글꼴)의 길이 필드가 레코드 길이 ${fontPayload.byteLength}바이트와 맞지 않아 풀지 않았다` });
   }
+  // 레코드가 없으면 CSP의 기본값(0도, 뒤집지 않음, 정렬 오프셋 없음)이다. 회전·기울기는 CSP처럼 값 / 10 − 180·90(도)으로 바꾼다.
+  const u32 = (id: number): number | null => fixed(id)?.getUint32(0, true) ?? null;
+  const rotation = u32(RECORD_ROTATION);
+  const skewX = u32(RECORD_SKEW_X);
+  const skewY = u32(RECORD_SKEW_Y);
+  const layout: ClipTextLayout = {
+    rotationDegrees: rotation === null ? 0 : rotation / 10 - 180,
+    skewXDegrees: skewX === null ? 0 : skewX / 10 - 90,
+    skewYDegrees: skewY === null ? 0 : skewY / 10 - 90,
+    flipHorizontal: (u32(RECORD_FLIP_HORIZONTAL) ?? 0) !== 0,
+    flipVertical: (u32(RECORD_FLIP_VERTICAL) ?? 0) !== 0,
+    rendererVersion: u32(RECORD_RENDERER_VERSION),
+    alignmentOffset: u32(RECORD_ALIGNMENT) === 1,
+    modernLayout: u32(RECORD_MODERN_LAYOUT) === 1,
+    background: (u32(RECORD_BACKGROUND) ?? 0) !== 0,
+  };
 
   return {
     fontSizePt: fontSize === null ? null : fontSize.getUint32(0, true) / 100,
@@ -233,6 +270,8 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
     size: size === null ? null : { width: size.getInt32(0, true), height: size.getInt32(4, true) },
     cornersCentipixels: corners === null ? null : [0, 8, 16, 24].map((at) => ({ x: corners.getInt32(at, true), y: corners.getInt32(at + 4, true) })),
     records,
+    layout,
+    imageOrigin: null,
   };
 }
 

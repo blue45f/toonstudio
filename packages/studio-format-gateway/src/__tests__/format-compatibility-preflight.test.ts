@@ -555,6 +555,8 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       size: null,
       cornersCentipixels: null,
       records: [],
+      layout: null,
+      imageOrigin: null,
     });
     const base: ClipLayer = {
       index: 0, id: 7, parentIndex: null, depth: 0, kind: "text", layerType: 0, name: "대사", uuid: null, visible: true, effectiveVisible: true,

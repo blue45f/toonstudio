@@ -184,6 +184,8 @@ export interface FixtureDocumentSpec {
   readonly vectorLayerIds?: readonly number[];
   /** `VectorObjectList` 행과 그 외부 청크. `data`를 빼면 외부 청크를 넣지 않는다(외부 블록이 없는 목록). */
   readonly vectorLists?: readonly FixtureVectorList[];
+  /** 글자 묶음 이미지(서식 레코드 50이 가리키는 `Offscreen` 행)와 그 외부 청크. */
+  readonly textImages?: readonly { readonly offscreenId: number; readonly layerId: number; readonly offscreen: FixtureOffscreenRef }[];
   /** DB를 만든 뒤 SQL을 더 실행한다(행 삭제·값 변조 등). */
   readonly afterBuild?: (run: (sql: string, ...params: FixtureSqlValue[]) => void) => void;
   readonly canvasRows?: number;
@@ -218,6 +220,11 @@ export interface FixtureVectorList {
   readonly externalId?: string;
   /** `VectorData` 칸에 그대로 넣을 값(NULL·숫자 같은 어긋난 값 시험용). 기본은 외부 ID의 BLOB이다. */
   readonly vectorDataCell?: FixtureSqlValue;
+}
+
+/** 글자 묶음 이미지의 외부 ID. 레이어 오프스크린·벡터 목록의 ID와 겹치지 않게 앞자리를 `e`로 둔다. */
+export function fixtureTextImageExternalId(offscreenId: number): string {
+  return `extrnlid${`e${offscreenId.toString(16)}`.padEnd(32, "0")}`;
 }
 
 /** 벡터 목록의 외부 ID(`extrnlid` + 16진 32자리). 오프스크린의 ID와 겹치지 않게 앞자리를 `f`로 둔다. */
@@ -413,6 +420,18 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
           VectorData: list.vectorDataCell !== undefined ? list.vectorDataCell : new TextEncoder().encode(externalId),
         });
         if (list.data !== undefined) externals.push({ id: externalId, data: list.data });
+      }
+      for (const image of spec.textImages ?? []) {
+        const built = buildOffscreenFixture(image.offscreen);
+        const externalId = fixtureTextImageExternalId(image.offscreenId);
+        if (image.offscreen.omitExternal !== true) externals.push({ id: externalId, data: built.payload });
+        insert("Offscreen", {
+          MainId: image.offscreenId,
+          CanvasId: FIXTURE_CANVAS_ID,
+          LayerId: image.layerId,
+          Attribute: image.offscreen.attributeOverride ?? built.attribute,
+          BlockData: image.offscreen.omitBlockData === true ? null : new TextEncoder().encode(externalId),
+        });
       }
       if (spec.preview !== undefined) {
         insert("CanvasPreview", { MainId: 1, CanvasId: FIXTURE_CANVAS_ID, ImageType: 1, ImageWidth: 4, ImageHeight: 4, ImageData: spec.preview });
