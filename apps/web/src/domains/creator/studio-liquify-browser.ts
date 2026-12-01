@@ -2,6 +2,7 @@
 import { studioLiquifySmoothMarginPx } from "./liquify/studio-liquify-smooth-kernel";
 import {
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
+  isDirectionalStudioLiquifyMode,
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
@@ -381,7 +382,7 @@ function prepareLiquifyStrokePoints(
   throwIfLiquifyAborted(opts?.signal);
 
   const mode = normalizeStudioLiquifyMode(opts?.mode);
-  const minimumPointCount = mode === "push" ? 2 : 1;
+  const minimumPointCount = isDirectionalStudioLiquifyMode(mode) ? 2 : 1;
   if (
     points.length < minimumPointCount
     || !Number.isFinite(radiusPx)

@@ -1,13 +1,13 @@
 /**
  * Studio Looks Panel
- * 원클릭 룩 인스펙터 — 검색·즐겨찾기·최근 적용 + 카테고리 칩.
+ * 원클릭 룩 인스펙터 — 검색·즐겨찾기·최근 적용 + 카테고리 칩 + 룩 강도(0~100%, 마지막 룩에 바로 반영).
  * 상태(즐겨찾기)는 부모가 localStorage 와 동기화해 넘긴다.
  */
 import { StudioDrawingStyleEditor } from "./ai/StudioDrawingStyleEditor";
 import { imageLookForDrawingStyle } from "./ai/studio-drawing-style-library";
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { RotateCcw, Search, Star } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import {
   createStudioEffectId,
@@ -15,9 +15,12 @@ import {
   type StudioEffectFavoriteState,
   type StudioEffectId,
 } from "./studio-effect-favorites";
+import { STUDIO_LOOK_STRENGTH_RANGE } from "./filter/studio-look-strength";
+import { STUDIO_LOOK_STRENGTH_I18N_KO } from "./filter/studio-look-strength-i18n";
 import { STUDIO_LOOKS, type StudioLook, type StudioLookCategory } from "./studio-looks";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 const CHIP_CLASS =
@@ -38,7 +41,8 @@ export function StudioLooksPanel({
   favoriteState,
   onToggleFavorite,
 }: {
-  onApplyLook: (look: StudioLook) => void;
+  /** strength 는 룩 강도(0..1). 1 이면 룩 그대로다. */
+  onApplyLook: (look: StudioLook, strength: number) => void;
   onCopy: () => void;
   onPaste: () => void;
   onResetAll: () => void;
@@ -48,6 +52,20 @@ export function StudioLooksPanel({
 }): React.ReactElement {
   const [query, setQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [strength, setStrength] = useState<number>(STUDIO_LOOK_STRENGTH_RANGE.default);
+  const [lastLook, setLastLook] = useState<StudioLook | null>(null);
+  const t = useT();
+  const strengthId = useId();
+  const strengthHintId = useId();
+  const applyLook = (look: StudioLook) => {
+    setLastLook(look);
+    onApplyLook(look, strength / 100);
+  };
+  // 강도를 바꾸면 마지막에 적용한 룩을 새 강도로 다시 적용한다(붙여넣기·전체 초기화 뒤에는 잇지 않는다).
+  const changeStrength = (next: number) => {
+    setStrength(next);
+    if (lastLook) onApplyLook(lastLook, next / 100);
+  };
 
   const q = query.trim().toLocaleLowerCase("ko-KR");
   const filtered = STUDIO_LOOKS.filter((look) => {
@@ -77,7 +95,7 @@ export function StudioLooksPanel({
 
       <StudioDrawingStyleEditor imageTarget onApply={(_description, recipe) => {
         const look = imageLookForDrawingStyle(recipe);
-        if (look) onApplyLook(look);
+        if (look) applyLook(look);
       }}/>
       <div className="flex flex-wrap items-center gap-1.5">
         <button
@@ -90,7 +108,10 @@ export function StudioLooksPanel({
         </button>
         <button
           type="button"
-          onClick={onPaste}
+          onClick={() => {
+            setLastLook(null);
+            onPaste();
+          }}
           disabled={!canPaste}
           className={buttonClass({ size: "sm", variant: "quiet" })}
           title="복사한 필터를 현재 요소에 붙여 넣어요."
@@ -99,13 +120,42 @@ export function StudioLooksPanel({
         </button>
         <button
           type="button"
-          onClick={onResetAll}
+          onClick={() => {
+            setLastLook(null);
+            onResetAll();
+          }}
           className={buttonClass({ size: "sm", variant: "quiet" })}
           title="현재 요소의 필터를 모두 지워요."
         >
           <RotateCcw className="size-3.5" />
           전체 초기화
         </button>
+      </div>
+
+      <div className="grid gap-1 text-[0.66rem] text-fg-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={strengthId} className="font-semibold">
+            {t("studio.looks.strength", STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strength"])}
+          </label>
+          <output htmlFor={strengthId} className="tabular-nums text-fg-3">{strength}%</output>
+        </div>
+        <input
+          id={strengthId}
+          type="range"
+          aria-describedby={strengthHintId}
+          aria-valuetext={`${strength}%`}
+          min={STUDIO_LOOK_STRENGTH_RANGE.min}
+          max={STUDIO_LOOK_STRENGTH_RANGE.max}
+          step={STUDIO_LOOK_STRENGTH_RANGE.step}
+          value={strength}
+          onChange={(event) => changeStrength(Number(event.currentTarget.value))}
+          className="w-full cursor-pointer accent-accent"
+        />
+        <p id={strengthHintId} className="text-[0.6rem] text-fg-3">
+          {lastLook
+            ? t("studio.looks.strengthHint", { label: lastLook.label }, STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strengthHint"])
+            : t("studio.looks.strengthIdle", STUDIO_LOOK_STRENGTH_I18N_KO["studio.looks.strengthIdle"])}
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -144,7 +194,7 @@ export function StudioLooksPanel({
               <button
                 key={`recent-${look.id}`}
                 type="button"
-                onClick={() => onApplyLook(look)}
+                onClick={() => applyLook(look)}
                 title={look.tip}
                 className={CHIP_CLASS}
               >
@@ -174,7 +224,7 @@ export function StudioLooksPanel({
                     <div key={look.id} className="inline-flex items-center gap-0.5">
                       <button
                         type="button"
-                        onClick={() => onApplyLook(look)}
+                        onClick={() => applyLook(look)}
                         title={look.tip}
                         className={CHIP_CLASS}
                       >

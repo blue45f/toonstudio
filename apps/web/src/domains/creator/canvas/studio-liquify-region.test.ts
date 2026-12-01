@@ -196,6 +196,8 @@ describe("liquify raster ROI", () => {
     "bloat",
     "crystals",
     "edge",
+    "push-left",
+    "push-right",
   ])("direct fallback의 %s 결과가 기존 전체 프레임 결과와 byte-identical이다", async (mode) => {
     vi.stubGlobal("Worker", undefined);
     const source = { pixels: sourceImage } as PixelSource;

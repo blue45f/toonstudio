@@ -1,6 +1,7 @@
 import { studioLiveAdjustmentDescriptorError } from "./contracts/studio-work-asset-contract";
 import { StudioLiveAdjustmentControls } from "./StudioLiveAdjustmentControls";
 import { StudioLegacyFilterCompatibilityDrawer } from "./filter/StudioLegacyFilterCompatibilityDrawer";
+import { studioLookPatchAtStrength } from "./filter/studio-look-strength";
 import { ChevronDown } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
@@ -206,9 +207,9 @@ export function StudioImageAdjustmentsPanel({
     <>
       <AdjustmentSection title={sectionTitle.lookPreset} loadingLabel={sectionLoading} defaultOpen>
         <StudioLooksPanel
-          onApplyLook={(look: StudioLook) => {
+          onApplyLook={(look: StudioLook, strength: number) => {
             onRememberEffectRecent(createLookEffectId(look.id));
-            onPatch({ ...looksResetPatch(), ...look.patch } as Partial<El>);
+            onPatch({ ...looksResetPatch(), ...studioLookPatchAtStrength(look.patch, strength) } as Partial<El>);
           }}
           onCopy={() => onSetFilterClipboard(extractFilterFields(selected))}
           onPaste={() => {

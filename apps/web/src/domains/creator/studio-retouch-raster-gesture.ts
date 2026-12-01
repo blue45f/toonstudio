@@ -1,6 +1,6 @@
+import { isDirectionalStudioLiquifyMode, type StudioLiquifyMode } from "./studio-liquify-contract";
 import { canvasPointToNormalized } from "./studio-selection-tools";
 
-import type { StudioLiquifyMode } from "./studio-liquify-contract";
 import type { SelectionFrame, SelPoint } from "./studio-selection-tools";
 
 export type StudioRasterRetouchGestureTool =
@@ -160,7 +160,7 @@ export function canApplyStudioPendingRasterRetouchGesture(
 ): boolean {
   if (gesture.cancelled || !gesture.released) return false;
   if (gesture.tool === "smudge") return normalizedPoints.length >= 2;
-  if (gesture.tool === "liquify" && gesture.liquifyMode === "push") {
+  if (gesture.tool === "liquify" && isDirectionalStudioLiquifyMode(gesture.liquifyMode)) {
     return normalizedPoints.length >= 2;
   }
   return normalizedPoints.length >= 1;
