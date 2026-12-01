@@ -1,6 +1,5 @@
 export type SpatialCanvasViewMode =
   | "2d-architectural"
-  | "isometric-3d"
   | "acoustic-heatmap";
 
 export type BiophilicAtmospherePresetId =
@@ -197,7 +196,7 @@ export interface SpatialCanvasHudState {
 
 export function createDefaultSpatialCanvasHudState(): SpatialCanvasHudState {
   return {
-    viewMode: "isometric-3d",
+    viewMode: "2d-architectural",
     zoomPercent: 100,
     atmospherePresetId: "rainy-seoul-loft",
     commandPaletteOpen: false,
@@ -394,11 +393,13 @@ export function rotateSelfAvatarVoiceCone(
 
 export function setSpatialCanvasViewMode(
   state: SpatialCanvasHudState,
-  viewMode: SpatialCanvasViewMode,
+  viewMode: SpatialCanvasViewMode | "isometric-3d",
 ): SpatialCanvasHudState {
+  const normalized: SpatialCanvasViewMode =
+    viewMode === "acoustic-heatmap" ? "acoustic-heatmap" : "2d-architectural";
   return {
     ...state,
-    viewMode,
+    viewMode: normalized,
   };
 }
 

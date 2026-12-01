@@ -695,7 +695,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               className="flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:border-accent"
             >
               <X className="h-4 w-4" />
-              3D/2D 무대로 돌아가기
+              2D 무대로 돌아가기
             </button>
           </div>
 

@@ -26,9 +26,7 @@ import { StudioVirtualSpaceSilentZoneBadge } from "./StudioVirtualSpaceSilentZon
 import { StudioVirtualSpaceStageSurface } from "./StudioVirtualSpaceStageSurface";
 import { StudioWorldLoadNotice } from "./StudioWorldLoadNotice";
 import { useStudioWorldRuleGate } from "./StudioWorldRuleGate";
-import { applyStudioVirtualStageSearch, readStudioVirtualStageMode, resolveStudioVirtualStageKind, writeStudioVirtualPreferredEngineMode } from "./office2d/studio-virtual-space-stage-mode";
-import type { StudioThreeLightingState, StudioThreePhotoCapture } from "./three/studio-virtual-space-three-stage-props";
-import { VirtualThreeThemeProvider } from "./three/ui/VirtualThreeThemeProvider";
+import { applyStudioVirtualStageSearch, resolveStudioVirtualStageKind, writeStudioVirtualPreferredEngineMode } from "./office2d/studio-virtual-space-stage-mode";
 import type { SpaceAtmosphere } from "./hud/SpaceAtmosphereSettings";
 import { SpaceChatInput } from "./hud/SpaceChatInput";
 import { SpaceContextSuggestion } from "./hud/SpaceContextSuggestion";
@@ -61,7 +59,6 @@ import { emitSpaceStatusExtrasChange, spaceStatusOptionById, useSpaceStatusExtra
 import { spaceHudChatHintBlocked, spaceHudShowsEventBanner } from "./hud/space-hud-priority";
 import { StudioP2pHuddleLauncher, StudioVirtualSpaceCustomizationPanel } from "./hud/space-lazy-panels";
 import { spaceMoreItems } from "./hud/space-more-items";
-import { SPACE_PROXIMITY_MEDIA_RADIUS } from "./hud/space-proximity-media";
 import { buildZeroWalkShortcuts, resolveSpaceDeepLinkZone, spaceZoneWorkItems, spaceZoneWorkKind, type ZeroWalkShortcutItem } from "./hud/space-zone-workflow";
 import { useSpaceAttentionLoss } from "./hud/use-space-attention-loss";
 import { useSpaceAutoMeeting } from "./hud/use-space-auto-meeting";
@@ -181,8 +178,14 @@ export function VirtualSpaceExperience({
   const fallbackIdentity = live.room?.participant.sessionId ?? `space:${projectId}`;
   const decorationScope = JSON.stringify([projectId, activeWorldScope, authoringMode]);
   const officeNavigationScope = JSON.stringify([privateActorId, projectId, authoringMode, publishedWorld?.scope]);
-  const [engineMode, setEngineMode] = useState<"2d" | "3d">(() => (readStudioVirtualStageMode(location.search || (typeof window === "undefined" ? "" : window.location.search)) === "3d" ? "3d" : "2d"));
-  const stageKind = resolveStudioVirtualStageKind({ engineMode, authoringMode, search: location.search || (typeof window === "undefined" ? "" : window.location.search) });
+  const engineMode = "2d" as const;
+  const effectiveSearch = location.search || (typeof window === "undefined" ? "" : window.location.search);
+  const stageKind = resolveStudioVirtualStageKind({ engineMode, authoringMode, search: effectiveSearch });
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("stage") !== "3d") return;
+    writeStudioVirtualPreferredEngineMode("2d");
+    navigate({ pathname: location.pathname, search: applyStudioVirtualStageSearch(location.search, "2d") }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
   const preferences = useSpacePreferences({ initialArtStyle: initialArtStyleOverride, decorationScope, decorationOwner: privateActorId, notify });
   const { artStyle, characterCustomization, initialExperiencePreference, experiencePreference, selectExperiencePreference, spaceTheme, selectSpaceTheme, decorations, selectDecorations, placedFixtureRequests, selectPlacedFixtureRequests } = preferences;
 
@@ -471,10 +474,6 @@ export function VirtualSpaceExperience({
   const openWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.set("worldEdit", "1"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
   const closeWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.delete("worldEdit"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
   const captureVirtualPhoto = useCallback(() => { void captureStudioVirtualPhoto().then((c) => notify(bt(`월드 사진을 저장했어요 · ${Math.max(1, Math.round(c.bytes / 1024))}KB`, "World photo saved"), "success")).catch(() => notify(bt("사진을 저장하지 못했어요.", "Photo failed."), "error")); }, [bt, notify]);
-  const handlePhotoCaptureToCut = useCallback((capture: StudioThreePhotoCapture) => {
-    globalThis.dispatchEvent(new CustomEvent("toonstudio:cut-layer-import", { detail: { projectId, ...capture } }));
-    notify(bt(`3D 포토부스 스냅샷(${capture.width}×${capture.height})을 2D 웹툰 컷 레이어로 전송했어요.`, "Sent 3D shot to 2D cut layer."), "success");
-  }, [bt, notify, projectId]);
 
   const inviteCode = useMemo(() => { try { return createEntryCode(); } catch { return "ST24AB"; } }, []);
   const [inviteIssuedAt] = useState(() => Date.now());
@@ -488,11 +487,6 @@ export function VirtualSpaceExperience({
     y: Math.round((peer.state.y / Math.max(1, worldRuntime.worldManifest.height)) * (typeof window !== "undefined" ? window.innerHeight : 800)),
     hidden: false,
   })), [snapshot.peers, worldRuntime.worldManifest.height, worldRuntime.worldManifest.width]);
-
-  const threeLightingState = useMemo<StudioThreeLightingState>(() => {
-    const dimmers = lighting.lightFixtures.map((f) => (f.on ? f.dimmer : 0));
-    return { timeOfDayHours: lighting.dayNightEnabled ? lighting.cycleTimeOfDay * 24 : (lighting.lightHourOverride ?? lighting.lightHour), interiorDimmer: dimmers.length ? dimmers.reduce((a, b) => a + b, 0) / dimmers.length : 0.72 };
-  }, [lighting.cycleTimeOfDay, lighting.dayNightEnabled, lighting.lightFixtures, lighting.lightHour, lighting.lightHourOverride]);
 
   const proximityLive = socialAndMedia.proximity.phase === "live";
   const openMedia = useCallback(() => { if (!socialAndMedia.mediaAvailable) { notify(bt("팀 프로젝트 공간에서 쓸 수 있어요.", "Available in team spaces."), "info"); return; } overlays.setPanel("chat"); openStudioP2pHuddle({ source: "virtual-space" }); }, [bt, notify, overlays, socialAndMedia.mediaAvailable]);
@@ -598,65 +592,52 @@ export function VirtualSpaceExperience({
   };
 
   return (
-    <VirtualThreeThemeProvider spaceScopeId={decorationScope}>
-      <div
-        data-testid="virtual-space-stage-root"
-        className="space-hud" data-own-control-size="true" data-studio-live-shell="true" data-studio-personal-space={personal || undefined}
-        data-route-ready="studio-live-space" data-hud-layout={desktop ? "desktop" : "mobile"} data-panel-open={overlays.panel ? "true" : undefined}
-        data-dock-popover={overlays.dockPopover ?? undefined} data-world-kind={builtin?.kind ?? "custom"}
-        data-engine-status={worldRuntime.engineStatus} data-engine-mode={engineMode} data-handedness={experiencePreference.handedness}
-      >
-        <h1 className="sr-only">{spaceName} · {bt("가상 스튜디오", "Virtual studio")}</h1>
-        <div className="space-hud__stage" data-studio-virtual-space="true" data-handedness={experiencePreference.handedness} data-control-mode={experiencePreference.controlMode} data-quality-preset={experiencePreference.qualityPreset} data-spotlight-active={socialAndMedia.spotlightEventId ? "true" : undefined}>
-          {worldRuntime.worldReady ? (
-            <StudioVirtualSpaceStageSurface
-              workstationSpace={{ id: decorationScope, personal }}
-              stageKind={stageKind}
-              logical={{
-                manifest: worldRuntime.worldManifest, snapshot: chatSnapshot, bridge: engineBridge, selfDisplayName: nickname,
-                onRuntimeMetrics: setRuntimeMetrics, onNpcInteract: handleEngineNpcInteract, onLocalState: worldRuntime.handleEngineLocalState,
-                onInteract: handleEngineInteract, onNearbyInteractionChange: (i) => { setCurrentInteraction(i); dispatchInteraction(i ? { type: "nearby", interactionId: i.id } : { type: "leave" }); },
-                onPortal: worldRuntime.handleEnginePortal, onZoneChange: worldRuntime.setZone, onNearbyNpcsChange: worldRuntime.setNearbyNpcs, onEngineStatusChange: worldRuntime.setEngineStatus,
-                onReturnTo2d: () => { setEngineMode("2d"); writeStudioVirtualPreferredEngineMode("2d"); navigate({ pathname: location.pathname, search: applyStudioVirtualStageSearch(location.search, "2d") }, { replace: true }); },
-              }}
-              twoD={{
-                worldAssetUrls: publishedWorld?.assetUrls, selfIdentity: fallbackIdentity, seatedActors: socialAndMedia.seatedActors, waveActorIds: socialAndMedia.waveActorIds,
-                guideTourRequest: worldRuntime.guideTourRequest, onGuideTourChange: (s) => { if (s.requestId === worldRuntime.guideRequestRef.current?.id) worldRuntime.setGuideTour(s); },
-                debugWorld: authoringMode, atmosphere: activity === "focused" || activity === "away" ? "focus" : atmosphere,
-                artStyle, spaceTheme, decorations, experiencePreference, environmentPreference: preferences.environmentPreference,
-                onPeerSelect: (id) => { setSelectedPeerId(id); overlays.setPanel("people"); engineBridge.clearMovement(); setFollowingPeer(null); },
-                onCancelFollow: cancelFollowing, onStuckChange: worldRuntime.setStuck, onDeskShortcut: handleDeskShortcut, onGhostModeChange: setGhostMode,
-                onSpaceUiEvent: spaceUi.handleSpaceUiEvent, onSelfImpact: (vx, vy) => controllerRef.current?.sendImpact(vx, vy),
-                onObjectStateChange: (change) => controllerRef.current?.sendObjectState(change.objectId, change.stateKey, change.stateChangedAt),
-                tileEffects, placedFixtures: mergedPlacedFixtures, onBuildPlacementEvent: buildPlacement.handleCanvasEvent, onTileEffectTrigger: handleTileEffectTrigger,
-              }}
-              three={{
-                decorations, placedFixtures: mergedPlacedFixtures, onBuildPlacementEvent: buildPlacement.handleCanvasEvent,
-                seatedActors: socialAndMedia.seatedActors,
-                onPeerSelect: (id) => { setSelectedPeerId(id); overlays.setPanel("people"); engineBridge.clearMovement(); setFollowingPeer(null); },
-                onGhostModeChange: setGhostMode, onStuckChange: worldRuntime.setStuck,
-                lightingState: threeLightingState, cameraMode: overlays.cameraMode, onCameraModeChange: overlays.setCameraMode,
-                visemeByActorId: socialAndMedia.visemeByActorId, liveScreenStream: socialAndMedia.theaterFeed.stream,
-                onPhotoCaptureToCut: handlePhotoCaptureToCut, onOpenCustomize: () => overlays.setPanel("build"),
-                proximityRadiusPx: personal ? 0 : SPACE_PROXIMITY_MEDIA_RADIUS, ghostMode,
-              }}
-            />
-          ) : (
-            <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} />
-          )}
-          <StudioVirtualSpaceSharedCursors cursors={sharedCursorViews} selfSessionId={selfListId} />
-        </div>
+    <div
+      data-testid="virtual-space-stage-root"
+      className="space-hud" data-own-control-size="true" data-studio-live-shell="true" data-studio-personal-space={personal || undefined}
+      data-route-ready="studio-live-space" data-hud-layout={desktop ? "desktop" : "mobile"} data-panel-open={overlays.panel ? "true" : undefined}
+      data-dock-popover={overlays.dockPopover ?? undefined} data-world-kind={builtin?.kind ?? "custom"}
+      data-engine-status={worldRuntime.engineStatus} data-engine-mode={engineMode} data-handedness={experiencePreference.handedness}
+    >
+      <h1 className="sr-only">{spaceName} · {bt("가상 스튜디오", "Virtual studio")}</h1>
+      <div className="space-hud__stage" data-studio-virtual-space="true" data-handedness={experiencePreference.handedness} data-control-mode={experiencePreference.controlMode} data-quality-preset={experiencePreference.qualityPreset} data-spotlight-active={socialAndMedia.spotlightEventId ? "true" : undefined}>
+        {worldRuntime.worldReady ? (
+          <StudioVirtualSpaceStageSurface
+            workstationSpace={{ id: decorationScope, personal }}
+            stageKind={stageKind}
+            logical={{
+              manifest: worldRuntime.worldManifest, snapshot: chatSnapshot, bridge: engineBridge, selfDisplayName: nickname,
+              onRuntimeMetrics: setRuntimeMetrics, onNpcInteract: handleEngineNpcInteract, onLocalState: worldRuntime.handleEngineLocalState,
+              onInteract: handleEngineInteract, onNearbyInteractionChange: (i) => { setCurrentInteraction(i); dispatchInteraction(i ? { type: "nearby", interactionId: i.id } : { type: "leave" }); },
+              onPortal: worldRuntime.handleEnginePortal, onZoneChange: worldRuntime.setZone, onNearbyNpcsChange: worldRuntime.setNearbyNpcs, onEngineStatusChange: worldRuntime.setEngineStatus,
+            }}
+            twoD={{
+              worldAssetUrls: publishedWorld?.assetUrls, selfIdentity: fallbackIdentity, seatedActors: socialAndMedia.seatedActors, waveActorIds: socialAndMedia.waveActorIds,
+              guideTourRequest: worldRuntime.guideTourRequest, onGuideTourChange: (s) => { if (s.requestId === worldRuntime.guideRequestRef.current?.id) worldRuntime.setGuideTour(s); },
+              debugWorld: authoringMode, atmosphere: activity === "focused" || activity === "away" ? "focus" : atmosphere,
+              artStyle, spaceTheme, decorations, experiencePreference, environmentPreference: preferences.environmentPreference,
+              onPeerSelect: (id) => { setSelectedPeerId(id); overlays.setPanel("people"); engineBridge.clearMovement(); setFollowingPeer(null); },
+              onCancelFollow: cancelFollowing, onStuckChange: worldRuntime.setStuck, onDeskShortcut: handleDeskShortcut, onGhostModeChange: setGhostMode,
+              onSpaceUiEvent: spaceUi.handleSpaceUiEvent, onSelfImpact: (vx, vy) => controllerRef.current?.sendImpact(vx, vy),
+              onObjectStateChange: (change) => controllerRef.current?.sendObjectState(change.objectId, change.stateKey, change.stateChangedAt),
+              tileEffects, placedFixtures: mergedPlacedFixtures, onBuildPlacementEvent: buildPlacement.handleCanvasEvent, onTileEffectTrigger: handleTileEffectTrigger,
+            }}
+          />
+        ) : (
+          <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} />
+        )}
+        <StudioVirtualSpaceSharedCursors cursors={sharedCursorViews} selfSessionId={selfListId} />
+      </div>
 
-        <SpaceZoneSplash input={zoneSplashInput} />
-        <SpaceCursorChatOverlay enabled={worldRuntime.worldReady && !overlays.modalSurfaceOpen} onSend={sendChatMessage} onStamp={emote} onTypingChange={onChatInputChange} />
+      <SpaceZoneSplash input={zoneSplashInput} />
+      <SpaceCursorChatOverlay enabled={worldRuntime.worldReady && !overlays.modalSurfaceOpen} onSend={sendChatMessage} onStamp={emote} onTypingChange={onChatInputChange} />
 
-        <SpaceHudLayout
-          topLeft={
-            <>
-              <SpaceLocationChip spaceName={spaceName} zone={locationZone} compact={touch} connection={personal ? null : connection} onExit={exitSpace}
-                pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null} engineMode={authoringMode ? undefined : engineMode}
-                onToggleEngineMode={() => { const next = engineMode === "3d" ? "2d" : "3d"; setEngineMode(next); writeStudioVirtualPreferredEngineMode(next); navigate({ pathname: location.pathname, search: applyStudioVirtualStageSearch(location.search, next) }, { replace: true }); }}
-                onQuickAction={handleAtelierPulseAction} onOpenSearch={() => { overlays.setDockPopover(null); overlays.setSearchOpen(true); }} />
+      <SpaceHudLayout
+        topLeft={
+          <>
+            <SpaceLocationChip spaceName={spaceName} zone={locationZone} compact={touch} connection={personal ? null : connection} onExit={exitSpace}
+              pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null}
+              onQuickAction={handleAtelierPulseAction} onOpenSearch={() => { overlays.setDockPopover(null); overlays.setSearchOpen(true); }} />
               <SpaceTopLeftWorkDrawer
                 leadingTools={<>
                   <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl}
@@ -721,7 +702,6 @@ export function VirtualSpaceExperience({
                   onPopover={overlays.setDockPopover} onStatus={setPresenceStatus} onEditCharacter={() => overlays.setPanel("build")} onEmote={emote} onTogglePanel={overlays.togglePanel} onToggleMap={overlays.toggleMap} onExit={exitSpace} />
               ) : (
                 <SpaceMobileDock popover={overlays.dockPopover} peopleBadge={peopleBadge} peopleOpen={overlays.panel === "people"} mapOpen={overlays.mapOpen} moreItems={moreItems} workLauncher={workLauncher} dockRef={mobileDockRef}
-                  engineMode={engineMode} cameraMode={overlays.cameraMode} onCycleCameraMode={overlays.cycleCameraMode}
                   onPopover={overlays.setDockPopover} onEmote={emote} onTogglePeople={() => overlays.togglePanel("people")} onToggleMap={overlays.toggleMap} />
               )}
             </>
@@ -770,8 +750,7 @@ export function VirtualSpaceExperience({
           setDraftBaseRevision={worldRuntime.setDraftBaseRevision} baselineWorldManifestRef={worldRuntime.baselineWorldManifestRef}
           worldDraftLifetimeActive={() => worldDraftLifetime.active} reloadTileEffects={reloadTileEffects} cloneBinding={cloneBinding(searchParams, location.hash)}
         />
-      </div>
-    </VirtualThreeThemeProvider>
+    </div>
   );
 }
 

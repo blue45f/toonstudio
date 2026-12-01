@@ -49,8 +49,11 @@ describe("studio-virtual-office-spatial-ux-design-model (REA UI/UX Design Engine
     expect(state.avatars.find((a) => a.isSelf)?.headingDeg).toBe(60);
   });
 
-  it("switches spatial canvas view modes, biophilic atmosphere presets, and floating dock toggles", () => {
+  it("switches spatial canvas view modes (2D-only normalized), biophilic atmosphere presets, and floating dock toggles", () => {
     let state = createDefaultSpatialCanvasHudState();
+    expect(state.viewMode).toBe("2d-architectural");
+    state = setSpatialCanvasViewMode(state, "isometric-3d");
+    expect(state.viewMode).toBe("2d-architectural");
     state = setSpatialCanvasViewMode(state, "acoustic-heatmap");
     expect(state.viewMode).toBe("acoustic-heatmap");
 

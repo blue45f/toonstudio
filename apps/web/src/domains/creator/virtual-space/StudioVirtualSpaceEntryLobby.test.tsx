@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -43,28 +43,18 @@ describe("StudioVirtualSpaceEntryLobby", () => {
     const selected = screen.getByRole("button", { name: "하늘 캐릭터 선택" });
     expect(selected.querySelector("image")?.getAttribute("href")).toBe(office2dPreviewUrl(character));
   });
-  it("3D 로비에서 입장할 모델을 직접 고르고 같은 모델 이름과 미리보기를 확인한다", async () => {
+  it("런타임에 과거 three 스테이지 값이 전달돼도 3D 아바타 선택을 노출하지 않고 순수 2D 캐릭터 선택으로 정규화한다", () => {
     const choose = vi.fn();
-    const props = { stageKind: "three" as const, nickname: "작가", returning: false, personal: true,
+    const legacyThreeKind = "three" as unknown as Parameters<typeof StudioVirtualSpaceEntryLobby>[0]["stageKind"];
+    const props = { stageKind: legacyThreeKind, nickname: "작가", returning: false, personal: true,
       projectName: "작업실", onNickname: vi.fn(), onAvatarIndex: choose, onEnter: vi.fn() };
     const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby {...props} avatarIndex={-1} /></MemoryRouter>);
-    await act(() => vi.dynamicImportSettled());
-    const picker = screen.getByRole("group", { name: "3D 아바타" });
-    const choices = within(picker).getAllByRole("button");
-    expect(choices.length).toBeGreaterThanOrEqual(8);
-    expect(choices.some(button => button.getAttribute("aria-pressed") === "true")).toBe(false);
-    const selected = choices[2];
-    if (!selected) throw new Error("세 번째 VRM 슬롯이 없습니다.");
-    fireEvent.click(selected);
-    expect(choose).toHaveBeenCalledExactlyOnceWith(2);
-    view.rerender(<MemoryRouter><StudioVirtualSpaceEntryLobby {...props} avatarIndex={2} /></MemoryRouter>);
-    const chosenName = selected.getAttribute("aria-label") ?? selected.querySelector("strong")?.textContent?.trim();
-    expect(chosenName).toBeTruthy();
-    const preview = screen.getByRole("region", { name: "입장 미리보기" });
-    const image = within(picker).getAllByRole("button")[2]?.querySelector("img");
-    if (image) expect((await within(preview).findByRole("img", { name: chosenName })).getAttribute("src")).toBe(image.getAttribute("src"));
-    else expect(await within(preview).findByText(chosenName ?? "")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "캐릭터 스타일" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "3D 아바타" })).toBeNull();
+    expect(screen.getByRole("group", { name: "캐릭터 스타일" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "하늘 캐릭터 선택" }));
+    expect(choose).toHaveBeenCalledExactlyOnceWith(0);
+    view.rerender(<MemoryRouter><StudioVirtualSpaceEntryLobby {...props} avatarIndex={0} /></MemoryRouter>);
+    expect(view.container.querySelector(".space-lobby__character")?.getAttribute("data-office-character")).toBeTruthy();
     expect(screen.getByRole("button", { name: "선택하고 입장" }).hasAttribute("disabled")).toBe(false);
   });
 
