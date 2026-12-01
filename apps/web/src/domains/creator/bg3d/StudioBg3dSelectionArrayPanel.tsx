@@ -10,6 +10,8 @@ import type {
   StudioBg3dSelectionArraySummary,
 } from "./studio-bg3d-selection-array";
 
+import "./studio-bg3d-panels-i18n";
+
 export interface StudioBg3dSelectionArrayPanelProps {
   readonly disabled?: boolean;
   readonly selection?: StudioBg3dSelectionArraySummary;

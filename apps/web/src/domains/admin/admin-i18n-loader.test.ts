@@ -35,12 +35,12 @@ function parseRegisterModule(source: string): Record<"ko" | "en", Record<string,
 }
 
 const MODULE_FILE = "admin-i18n-loader.ts";
-const PREFIXES = ["adminRest.status.", "admin.ciQuality.", "admin.workspace.", "admin.businessPlan.", "admin.finalSubmission.", "admin.evidenceCoordination.", "admin.productionChanges."] as const;
+const PREFIXES = ["adminRest.status.", "admin.ciQuality.", "admin.workspace.", "admin.businessPlan.", "admin.finalSubmission.", "admin.evidenceCoordination.", "admin.productionChanges.", "admin.webVitals."] as const;
 const STATUS_CONSUMERS = [
   "components/AdminIntegrations.tsx",
   "traffic/WebVitalsDashboardPage.tsx",
 ] as const;
-const CONSUMERS = [...STATUS_CONSUMERS, "components/AdminOps.tsx", "shell/AdminShell.tsx"] as const;
+const CONSUMERS = [...STATUS_CONSUMERS, "components/AdminOps.tsx", "shell/AdminShell.tsx", "components/AdminTraffic.tsx"] as const;
 const MIGRATED_FILES = STATUS_CONSUMERS;
 
 const blocks = parseRegisterModule(readSource(MODULE_FILE));
@@ -177,6 +177,15 @@ describe("admin rest status i18n r3c14", () => {
     for (const key of referenced) {
       expect(ALL_KEYS.includes(key), `dangling key reference: ${key}`).toBe(true);
     }
+  });
+
+  it("소비 파일의 한국어 기본 문구는 등록한 ko 값과 같다", () => {
+    const consumerSource = CONSUMERS.map((file) => readSource(file)).join("\n");
+    const pairs = [...consumerSource.matchAll(/\b(?:t|adminRestStatusText)\(\s*"([^"]+)",\s*"((?:[^"\\]|\\.)*)"\s*\)/g)]
+      .map((m) => ({ key: m[1] ?? "", fallback: (m[2] ?? "").replace(/\\"/g, '"') }))
+      .filter(({ key }) => ALL_KEYS.includes(key));
+    expect(pairs.map(({ key }) => key), "비교한 키").toContain("admin.webVitals.title");
+    for (const { key, fallback } of pairs) expect(fallback, key).toBe(blocks.ko[key]);
   });
 
   it("이관 파일에 탐지기 위반이 없다", () => {

@@ -236,6 +236,10 @@ export const StudioMcpCliGuidePage = lazyRetry(
   () => import("@/domains/creator/toolchain/StudioMcpCliGuidePage").then((module) => ({ default: module.StudioMcpCliGuidePage })),
   "StudioMcpCliGuidePage",
 );
+export const StudioMultiDeviceGuidePage = lazyRetry(
+  () => import("@/domains/creator/public/multi-device-guide").then((module) => ({ default: module.StudioMultiDeviceGuidePage })),
+  "StudioMultiDeviceGuidePage",
+);
 
 export const StudioSpatialReaderPage = lazyRetry(
   () => import("@/domains/creator/spatial-reader/StudioSpatialReaderPage").then((module) => ({ default: module.StudioSpatialReaderPage })),

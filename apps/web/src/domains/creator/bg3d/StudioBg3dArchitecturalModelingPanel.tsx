@@ -10,6 +10,8 @@ import {
 } from "./studio-bg3d-sketchup-full-engine";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 
+import "./studio-bg3d-panels-i18n";
+
 export interface StudioBg3dArchitecturalModelingPanelProps {
   readonly disabled?: boolean;
   readonly onStatusChange?: (messageKo: string) => void;

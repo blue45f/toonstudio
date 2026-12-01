@@ -143,7 +143,9 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
       await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
       vi.stubGlobal("fetch", vi.fn(async () => json({ code: "FREE_AI_IMAGE_POOL_EXHAUSTED", message: "pool" }, 429)));
       const before = Date.now();
-      await expect(generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID })).resolves.toMatchObject({ ok: false, code: "free_exhausted" });
+      const pooled = await generateStudioServerFreeImage({ prompt: "x", operationId: OPERATION_ID });
+      // 문구도 하루를 기다리라고만 하지 않는다. 잠시 뒤 다시 해 보고, 계속 막힐 때만 UTC 자정을 말한다.
+      expect(pooled).toMatchObject({ ok: false, code: "free_exhausted", error: expect.stringMatching(/잠시 뒤 다시 시도.*계속 막히면 UTC 자정/u) });
       const cooling = readStudioServerFreeImageQuota();
       expect(cooling).toMatchObject({ userRemaining: 7, userDailyLimit: 10 });
       expect(cooling?.coolingDownUntil).toBeGreaterThanOrEqual(before + STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS);
