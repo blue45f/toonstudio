@@ -30,15 +30,21 @@ export {
 export { ensureCreatorCommunitySchema } from "../modules/creator/community-schema";
 export {
   createCreatorWorkRelease,
+  decideCreatorWorkRelease,
   listCreatorExternalPublications,
   listCreatorWorkReleases,
+  listScheduledCreatorPublications,
+  publishCreatorWorkRelease,
   removeCreatorExternalPublication,
   reportCreatorWork,
   saveCreatorExternalPublication,
   toggleCreatorWorkBookmark,
+  unpublishCreatorWork,
   type CreatorExternalPublicationPlatform,
   type CreatorExternalPublicationStatus,
   type CreatorWorkReportReason,
+  type ScheduledCreatorPublicationItem,
+  type ScheduledCreatorPublicationList,
 } from "../modules/creator/community-publishing";
 export {
   getCreatorPublicProfile,
@@ -66,18 +72,23 @@ export { listSeries } from "../modules/creator/publication-list-series";
 export {
   CreatorPublicationValidationError,
   bumpViews,
+  cancelScheduledCreatorPublication,
   deleteWork,
   getChallenge,
   getSeries,
   listChallenges,
   listWorks,
   promoteDueCreatorPublications,
+  type CancelScheduledCreatorPublicationResult,
 } from "./creator/publication";
 export {
   createSeries,
   deleteSeries,
+  getSeriesStats,
   updateSeries,
   type CreatorSeriesDetail,
+  type CreatorSeriesEpisodeStat,
+  type CreatorSeriesStats,
   type CreatorSeriesSummary,
 } from "../modules/creator/series";
 export {

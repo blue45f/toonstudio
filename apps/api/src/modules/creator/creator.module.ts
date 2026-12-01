@@ -24,6 +24,7 @@ import { CreatorRoleWorkspaceController } from "./creator-role-workspace.control
 import { CreatorRoleWorkspaceRepository } from "./creator-role-workspace.repository";
 import { CreatorRoleWorkspaceService } from "./creator-role-workspace.service";
 import { CreatorPublicationSchedulerService } from "./creator-publication-scheduler.service";
+import { CreatorSelfPublishingService } from "./creator-self-publishing.service";
 import { CreatorService } from "./creator.service";
 import {
   StudioRasterAssetUploadGuard,
@@ -136,6 +137,7 @@ const privateObjectStorageModule =
     CreatorPublicationSchedulerService,
     CreatorRoleWorkspaceRepository,
     CreatorRoleWorkspaceService,
+    CreatorSelfPublishingService,
     CreatorService,
     StudioRasterAssetService,
     StudioRemoteReferenceImageService,
