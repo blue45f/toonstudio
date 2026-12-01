@@ -139,13 +139,15 @@ export function updateStudioBrushDynamicsRatio(
  */
 export function updateStudioBrushDynamicsScatterCount(
   settings: unknown,
-  patch: Readonly<{ count?: number; jitter?: number }>
+  patch: Readonly<{ count?: number; jitter?: number; lateral?: number; linear?: number }>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
   return normalizeStudioBrushDynamicsSettings({
     ...normalized,
     ...(patch.count === undefined ? {} : { stampsPerPosition: patch.count }),
     ...(patch.jitter === undefined ? {} : { stampsPerPositionJitter: patch.jitter }),
+    ...(patch.lateral === undefined ? {} : { scatterLateral: patch.lateral }),
+    ...(patch.linear === undefined ? {} : { scatterLinear: patch.linear }),
   });
 }
 
@@ -210,4 +212,12 @@ export function updateStudioBrushDynamicsColorDynamics(
       ...patch,
     }),
   });
+}
+
+/** Procreate Fall Off amount 0..1; 0 removes the key (studio-brush-stroke-falloff). */
+export function updateStudioBrushDynamicsStrokeFalloff(
+  settings: unknown,
+  strokeFalloff: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), strokeFalloff });
 }

@@ -277,7 +277,7 @@ const glitchEffect: StudioFilterGalleryEffectDef = {
   category: "distort",
   label: "글리치",
   description:
-    "아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다.",
+    "아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨려요.",
   references: ["Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge)"],
   params: [GL_MODE, GL_GLITCH, GL_AMOUNT, GL_BLOCK, GL_ZOOM, GL_AMPLITUDE, GL_FREQUENCY, GL_RED, GL_GREEN, GL_BLUE],
   // 기본값 작업량(빠진 매개변수는 기본값으로 읽는다).

@@ -38,7 +38,7 @@ const average: StudioFilterGalleryEffectDef = {
   id: "blur.average",
   category: "blur",
   label: "평균색",
-  description: "그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다.",
+  description: "그림 전체를 그 평균색 한 가지로 칠해요(알파는 그대로라 모양은 남아요). 섞기로 원본과 섞어요.",
   references: ["Photopea · 평균(Average)"],
   params: [AV_MIX],
   cost: 0.35,
@@ -77,7 +77,7 @@ const frostedGlass: StudioFilterGalleryEffectDef = {
   category: "blur",
   label: "젖빛 유리",
   description:
-    "픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다.",
+    "픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐려요. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨려요.",
   references: ["ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동)"],
   params: [FG_TYPE, FG_RADIUS, FG_VARIANCE, FG_ANGLE],
   cost: 2.6,
@@ -177,7 +177,7 @@ const lensBokeh: StudioFilterGalleryEffectDef = {
   category: "blur",
   label: "렌즈 흐림",
   description:
-    "카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다.",
+    "카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 해요.",
   references: ["MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)", "ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향)"],
   params: [LB_RADIUS, LB_BRIGHTNESS, LB_THRESHOLD, LB_SHAPE, LB_DIRECTION],
   cost: 6.5,

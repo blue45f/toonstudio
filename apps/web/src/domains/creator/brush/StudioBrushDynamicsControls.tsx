@@ -14,11 +14,14 @@ import {
   updateStudioBrushDynamicsGrain,
   updateStudioBrushDynamicsJitter,
   updateStudioBrushDynamicsMapping,
+  updateStudioBrushDynamicsStrokeFalloff,
   updateStudioBrushDynamicsTaper,
   type StudioBrushDynamicsPropertyKey,
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
+import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
+import { CompactRange } from "./StudioBrushCompactRange";
 import {
   studioBrushValueJitterFromLightnessDarkness,
   studioBrushValueJitterLightnessDarkness,
@@ -154,45 +157,6 @@ function inputIsActive(
   return isRandomSource(source)
     ? settings[property].jitter !== null
     : findStudioBrushDynamicsMapping(settings, property, source) !== null;
-}
-
-interface CompactRangeProps {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  display: string;
-  onChange: (value: number) => void;
-}
-
-function CompactRange({
-  label,
-  value,
-  min,
-  max,
-  step,
-  display,
-  onChange,
-}: CompactRangeProps) {
-  return (
-    <label className="block rounded-lg border border-line bg-card/55 px-2.5 py-2">
-      <span className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
-        <span>{label}</span>
-        <span className="tabular-nums text-fg">{display}</span>
-      </span>
-      <input
-        type="range"
-        aria-label={label}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-        className="mt-1 h-8 w-full cursor-pointer accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-      />
-    </label>
-  );
 }
 
 function SourceControl({
@@ -471,6 +435,8 @@ export function StudioBrushTaperAdvancedControls({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
+  const strokeFalloff = settings.strokeFalloff ?? 0;
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
@@ -507,6 +473,16 @@ export function StudioBrushTaperAdvancedControls({
           onChange={(curve) => onSettingsChange(
             updateStudioBrushDynamicsTaper(settings, { curve })
           )}
+        />
+        {/* 테이퍼와 따로, 획 시작부터 걸어간 거리만큼 흐려진다(Procreate Stroke path › Fall Off). */}
+        <CompactRange
+          label={t("studio.brushTaper.strokeFalloff", STUDIO_BRUSH_TAPER_I18N_KO["studio.brushTaper.strokeFalloff"])}
+          value={strokeFalloff}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round(strokeFalloff * 100)}%`}
+          onChange={(next) => onSettingsChange(updateStudioBrushDynamicsStrokeFalloff(settings, next))}
         />
       </div>
     </details>

@@ -34,6 +34,7 @@ import {
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
 import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
+import { studioBrushStrokeFalloffField } from "./studio-brush-stroke-falloff";
 import { studioCspBrushExtensionsField } from "./studio-brush-stroke-color-dynamics";
 import {
   normalizeStudioBrushDualBrushSettings,
@@ -536,13 +537,12 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     seed: uint32(source.seed, INTERNAL_DEFAULT_SETTINGS.seed),
     fallbackPressure: clamp01(finiteNumber(source.fallbackPressure, INTERNAL_DEFAULT_SETTINGS.fallbackPressure)),
     maxSpeed: clamp(finiteNumber(source.maxSpeed, INTERNAL_DEFAULT_SETTINGS.maxSpeed), 0.01, MAX_POINTER_SPEED),
-    ...(typeof source.minimumDiameterRatio === "number"
-      && Number.isFinite(source.minimumDiameterRatio)
-      ? { minimumDiameterRatio: clamp01(source.minimumDiameterRatio) }
-      : {}),
+    ...(typeof source.minimumDiameterRatio === "number" && Number.isFinite(source.minimumDiameterRatio)
+      ? { minimumDiameterRatio: clamp01(source.minimumDiameterRatio) } : {}),
     spacingRatio,
     scatterRatio,
     ...normalizeStudioBrushScatterCountFields(source),
+    ...studioBrushStrokeFalloffField(source.strokeFalloff),
     taper: normalizeTaper(source.taper),
     tip,
     colorDynamics: normalizeStudioBrushColorDynamicsSettings(source.colorDynamics),

@@ -198,7 +198,7 @@ const crystallizeEffect: StudioFilterGalleryEffectDef = {
   id: "pixelate.crystallize",
   category: "pixelate",
   label: "결정화",
-  description: "흩뿌린 씨앗점마다 가장 가까운 영역을 그 영역의 알파 가중 평균색으로 칠해 결정·보석 같은 무작위 모자이크를 만듭니다. 무작위도 0 이면 완전한 격자, 타일링을 켜면 가장자리가 이어져 이음매 없이 반복되는 텍스처가 됩니다.",
+  description: "흩뿌린 씨앗점마다 가장 가까운 영역을 그 영역의 알파 가중 평균색으로 칠해 결정·보석 같은 무작위 모자이크를 만들어요. 무작위도 0 이면 완전한 격자, 타일링을 켜면 가장자리가 이어져 이음매 없이 반복되는 텍스처가 돼요.",
   references: [
     "CLIP STUDIO PAINT · 결정화(Crystallize: 칸 크기·무작위도·타일링)",
     "https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm",
