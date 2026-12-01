@@ -557,6 +557,8 @@ describe("studio-vrm-proportion-rig-runtime", () => {
     expect(result.stages).toEqual([
       "reset-normalized-pose-and-sync-raw-rest",
       "write-raw-proportion-targets",
+      // 이 고정물에는 스킨 메시(둘레 훅)가 없다.
+      "body-shape-unavailable",
       "rebuild-normalized-rig",
       "set-node-constraint-init-state",
       "sync-spring-bone-colliders",

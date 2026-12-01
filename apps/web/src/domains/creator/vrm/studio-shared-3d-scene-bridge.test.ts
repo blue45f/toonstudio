@@ -247,6 +247,41 @@ describe("studio shared 3D scene bridge", () => {
     });
   });
 
+  it("keeps Avatar Forge states with a known bodyShape capturable and rejects unknown girth keys", () => {
+    const exact = createStudioVrmSceneDocument();
+    const neutralForge = createAvatarForgeState();
+    const withGirth = (bodyShape: unknown) => normalizeStudioVrmSceneDocument({
+      ...exact,
+      appearance: {
+        ...exact.appearance,
+        avatarForge: { ...neutralForge, proportions: { ...neutralForge.proportions, bodyShape } },
+      },
+    });
+    const girth = withGirth({ thighThickness: 0.4, chestDepth: -0.25 });
+    expect(girth.appearance.avatarForge).toMatchObject({
+      proportions: { bodyShape: { thighThickness: 0.4, chestDepth: -0.25 } },
+    });
+    expect(inspectStudioShared3dCharacterCompatibility(girth).previewOmissions)
+      .not.toContainEqual(expect.objectContaining({ code: "avatar-forge" }));
+    const session = createStudioShared3dSceneSession([{ elementId: "girth", scene: girth }]);
+    expect(inspectStudioShared3dCaptureReadiness(session, {
+      [session.characters[0]!.runtimeKey]: "ready",
+    })).toEqual({ phase: "ready", capturableElementIds: ["girth"], previewOnlyElementIds: [] });
+
+    // 모르는(미래) 둘레 키나 숫자가 아닌 값은 시각 동등성을 증명할 수 없으므로 계속 미리보기 전용이다.
+    for (const bodyShape of [{ thighThickness: 0.4, futureGirth: 0.2 }, { thighThickness: "0.4" }, [0.4]]) {
+      const scene = normalizeStudioVrmSceneDocument({
+        ...exact,
+        appearance: {
+          ...exact.appearance,
+          avatarForge: { ...neutralForge, proportions: { ...neutralForge.proportions, bodyShape } },
+        },
+      });
+      expect(inspectStudioShared3dCharacterCompatibility(scene).previewOmissions)
+        .toContainEqual(expect.objectContaining({ code: "avatar-forge" }));
+    }
+  });
+
   it("uses canonical v4 migration before admitting a legacy v3 body-only edit", () => {
     const exact = createStudioVrmSceneDocument();
     const legacyV3 = normalizeStudioVrmSceneDocument({

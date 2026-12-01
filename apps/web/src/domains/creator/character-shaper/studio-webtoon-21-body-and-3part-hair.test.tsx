@@ -9,12 +9,14 @@ import {
   HAIR_COLOR_TOKEN_PRESETS,
   SIDE_HAIR_PART_OPTIONS,
   WEBTOON_21_BODY_SLIDER_SPECS,
-  WEBTOON_BODY_GIRTH_PENDING_REASON,
+  WEBTOON_BODY_GIRTH_SLIDER_IDS,
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
   WEBTOON_BODY_RIG_SLIDER_IDS,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
   resolveThreePartHairColors,
   switchThreePartHairStyle,
+  syncBodyAndHairStateToBodyShape,
   toStudioVrmProportions,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
@@ -45,16 +47,77 @@ describe("studio-webtoon-21-body-and-3part-hair & StudioBodyRatioMatrixPad", () 
       expect({ id: spec.id, changes: JSON.stringify(moved) !== JSON.stringify(base) })
         .toEqual({ id: spec.id, changes: WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id) });
     }
-    expect(WEBTOON_BODY_RIG_SLIDER_IDS.size).toBe(9);
+    // 관절 9개 + 둘레 12개. 둘레 12개는 비율의 `bodyShape` 로만 간다.
+    expect(WEBTOON_BODY_RIG_SLIDER_IDS.size).toBe(21);
+    expect(WEBTOON_BODY_GIRTH_SLIDER_IDS.size).toBe(12);
+    for (const id of WEBTOON_BODY_GIRTH_SLIDER_IDS) {
+      const moved = toStudioVrmProportions({ ...neutral, [id]: 0.5 });
+      const { bodyShape, ...joints } = moved;
+      expect({ id, bodyShape }).toEqual({ id, bodyShape: { [id]: 0.5 } });
+      expect(joints).toEqual(base);
+    }
+    expect(base).not.toHaveProperty("bodyShape");
   });
 
-  it("locks the sliders the rig does not read and says why, instead of drawing dead controls", () => {
+  it("enables the girth sliders that used to be locked and sends them to the rig as body shape", () => {
     const onChange = vi.fn();
     render(<StudioBodyRatioMatrixPad state={createDefaultBodyAndHairState()} onChange={onChange} />);
     fireEvent.click(screen.getByRole("tab", { name: "하체" }));
     const thigh = screen.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
+    expect(thigh.disabled).toBe(false);
+    expect(thigh.getAttribute("aria-describedby")).toBeNull();
+    expect(screen.queryByText(WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON)).toBeNull();
+    fireEvent.change(thigh, { target: { value: "0.4" } });
+    const next = onChange.mock.lastCall?.[0] as ReturnType<typeof createDefaultBodyAndHairState>;
+    expect(next.sliderOffsets).toEqual({ thighThickness: 0.4 });
+    const proportions = toStudioVrmProportions(resolveBodyMatrixTo21Sliders(next.matrix, next.sliderOffsets));
+    expect(proportions.bodyShape).toEqual({ thighThickness: 0.4 });
+    fireEvent.click(screen.getByRole("tab", { name: "전체·목" }));
+    expect((screen.getByRole("slider", { name: "목 굵기" }) as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it("gives exactly neutral proportions after the pad returns to its centre with arrow keys", () => {
+    const neutral = toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: 0, fullnessY: 0 }));
+    let x = 0;
+    for (let step = 0; step < 3; step += 1) x += 0.05;
+    for (let step = 0; step < 3; step += 1) x -= 0.05;
+    const back = toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: x, fullnessY: 0 }));
+    expect(back.bodyShape).toBeUndefined();
+    expect(JSON.stringify(back)).toBe(JSON.stringify(neutral));
+  });
+
+  it("seeds the pad's girth offsets from the persisted body shape without moving the 2D point", () => {
+    const state = createDefaultBodyAndHairState();
+    const seeded = syncBodyAndHairStateToBodyShape(state, { thighThickness: 0.6, chestDepth: -0.2 });
+    expect(seeded.sliderOffsets).toEqual({ thighThickness: 0.6, chestDepth: -0.2 });
+    // 이미 같은 둘레를 내는 상태는 그대로 돌려준다(패드 자신의 커밋은 다시 맞추지 않는다).
+    expect(syncBodyAndHairStateToBodyShape(seeded, { chestDepth: -0.2, thighThickness: 0.6 })).toBe(seeded);
+
+    const moved = { ...state, matrix: { muscularityX: 0.5, fullnessY: 0.5 }, sliderOffsets: { legLength: 0.3 } };
+    const synced = syncBodyAndHairStateToBodyShape(moved, { thighThickness: 0.6 });
+    expect(synced.matrix).toEqual(moved.matrix);
+    expect(synced.sliderOffsets.legLength).toBe(0.3);
+    const proportions = toStudioVrmProportions(resolveBodyMatrixTo21Sliders(synced.matrix, synced.sliderOffsets));
+    expect(proportions.bodyShape).toEqual({ thighThickness: 0.6 });
+    expect(proportions.legLength).toBe(toStudioVrmProportions(resolveBodyMatrixTo21Sliders(moved.matrix, moved.sliderOffsets)).legLength);
+    // 저장된 둘레가 없으면 둘레 오프셋을 지워 중립 둘레를 낸다.
+    const cleared = syncBodyAndHairStateToBodyShape({ ...state, sliderOffsets: { thighThickness: 0.4 } }, undefined);
+    expect(cleared.sliderOffsets).toEqual({});
+  });
+
+  it("still locks only the girth sliders, with the reason, on a model that has no skinned body", () => {
+    const onChange = vi.fn();
+    render(
+      <StudioBodyRatioMatrixPad
+        state={createDefaultBodyAndHairState()}
+        girthLockReason={WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "하체" }));
+    const thigh = screen.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
     expect(thigh.disabled).toBe(true);
-    expect(document.getElementById(thigh.getAttribute("aria-describedby") ?? "")?.textContent).toBe(WEBTOON_BODY_GIRTH_PENDING_REASON);
+    expect(document.getElementById(thigh.getAttribute("aria-describedby") ?? "")?.textContent).toBe(WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON);
     const legs = screen.getByRole("slider", { name: "다리 길이" }) as HTMLInputElement;
     expect(legs.disabled).toBe(false);
     expect(legs.getAttribute("aria-describedby")).toBeNull();

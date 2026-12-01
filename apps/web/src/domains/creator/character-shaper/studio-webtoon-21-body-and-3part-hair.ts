@@ -2,11 +2,16 @@
  * CSP 2D 체형 매트릭스 + Tooning Plus 21체형 슬라이더 + 3분할 모듈러 헤어 + CSP 4영역 핸드 삼각형 보간 코어.
  *
  * - 2D 체형 매트릭스(`x`: 마름~근육, `y`: 슬림~볼륨)에서 21개 세부 체형 슬라이더 기준선 생성
- * - 기존 `StudioVrmProportions`("관절 이동·균등 스케일" 무왜곡 계약)으로의 결정적 매핑 브리지
+ * - 기존 `StudioVrmProportions`("관절 이동·균등 스케일" 무왜곡 계약 + 메시 둘레 `bodyShape`)으로의 결정적 매핑 브리지
  * - 앞/옆/뒷머리 독립 교체 + 메인 헤어 색 고정(`lockMainColor`) 상태 유지
  * - CSP 4영역 손 포즈 삼각형 패드(펴기·쥐기·가리키기·집기) 연속 가중치 및 개별 손가락 잠금 보간
  */
 
+import {
+  STUDIO_VRM_BODY_SHAPE_KEYS,
+  sanitizeStudioVrmBodyShape,
+  type StudioVrmBodyShape,
+} from "../vrm/studio-vrm-body-shape-core";
 import { BACK_HAIR_PART_OPTIONS, FRONT_HAIR_PART_OPTIONS, SIDE_HAIR_PART_OPTIONS } from "../vrm/studio-vrm-hair-sections";
 import {
   createStudioVrmHandPose,
@@ -210,26 +215,27 @@ export function resolveBodyMatrixTo21Sliders(
 }
 
 /**
- * 관절 리그에 실제로 반영되는 슬라이더(`toStudioVrmProportions` 가 읽는 9개). 비율 코어는 관절 이동과 말단 균등
- * 스케일만 하므로, 나머지 12개(굵기·볼륨·어깨 기울기·허리선 높이)는 아직 메시를 바꾸지 못한다.
+ * 메시 둘레 변형(`StudioVrmProportions.bodyShape`, studio-vrm-body-shape-core)으로 반영되는 슬라이더 12개 —
+ * 굵기·볼륨·어깨 기울기·허리선 높이. 슬라이더 id 가 둘레 키와 같다.
  */
-export const WEBTOON_BODY_RIG_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new Set<WebtoonBodySliderId>([
-  "height",
-  "headBodyRatio",
-  "headScale",
-  "neckLength",
-  "shoulderWidth",
-  "torsoLength",
-  "legLength",
-  "armLength",
-  "handFootScale",
-]);
+export const WEBTOON_BODY_GIRTH_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new Set<WebtoonBodySliderId>(STUDIO_VRM_BODY_SHAPE_KEYS);
 
-/** 관절 리그에 반영되지 않는 슬라이더를 잠근 이유. 화면에 그대로 보인다. */
-export const WEBTOON_BODY_GIRTH_PENDING_REASON =
-  "굵기·볼륨·어깨 기울기·허리선 높이는 아직 메시에 반영되지 않아 잠가 두었어요. 관절 비율 슬라이더만 체형을 바꿔요.";
+/**
+ * 체형 리그에 실제로 반영되는 슬라이더(`toStudioVrmProportions` 가 읽는 것). 길이·크기 9개는 관절 이동과 말단 균등
+ * 스케일로, 나머지 12개는 메시 둘레 모프로 반영되므로 21개 모두다.
+ */
+export const WEBTOON_BODY_RIG_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new Set<WebtoonBodySliderId>(
+  WEBTOON_21_BODY_SLIDER_SPECS.map((spec) => spec.id),
+);
 
-/** 21체형 슬라이더 값을 기존 `StudioVrmProportions`(중립 1.0 기준) 계약으로 변환한다. */
+/** 둘레를 바꿀 스킨 메시가 없는 모델에서 둘레 슬라이더를 잠근 이유. 화면에 그대로 보인다. */
+export const WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON =
+  "이 모델에는 둘레를 바꿀 스킨 메시가 없어 굵기·볼륨·어깨 기울기·허리선 높이를 잠가 두었어요. 관절 비율 슬라이더만 체형을 바꿔요.";
+
+/**
+ * 21체형 슬라이더 값을 기존 `StudioVrmProportions`(중립 1.0 기준) 계약으로 변환한다. 둘레 12개는 값 그대로
+ * `bodyShape`(-1..1)가 되고, 모두 0 이면 정규화가 키를 지운다.
+ */
 export function toStudioVrmProportions(values: WebtoonBody21Values): StudioVrmProportions {
   return sanitizeStudioVrmProportions({
     overallHeight: 1 + values.height * 0.18,
@@ -241,7 +247,35 @@ export function toStudioVrmProportions(values: WebtoonBody21Values): StudioVrmPr
     handScale: 1 + values.handFootScale * 0.2,
     footScale: 1 + values.handFootScale * 0.18,
     neckLength: 1 + values.neckLength * 0.24,
+    bodyShape: Object.fromEntries(STUDIO_VRM_BODY_SHAPE_KEYS.map((key) => [key, values[key]])),
   });
+}
+
+/** 패드 상태가 내는 둘레(저장 형식으로 정규화). */
+function padBodyShape(state: StudioWebtoonBodyAndHairState): StudioVrmBodyShape | undefined {
+  const resolved = resolveBodyMatrixTo21Sliders(state.matrix, state.sliderOffsets);
+  return sanitizeStudioVrmBodyShape(Object.fromEntries(STUDIO_VRM_BODY_SHAPE_KEYS.map((key) => [key, resolved[key]])));
+}
+
+/**
+ * 저장된 둘레(`proportions.bodyShape`)를 패드 상태에 맞춘다. 2D 위치 · 관절 오프셋은 그대로 두고 둘레 12개 오프셋만
+ * 저장값이 나오도록 다시 잡으므로, 셰이퍼를 다시 열어도 둘레 슬라이더가 0 으로 보이지 않고 다음 패드 편집이 저장된
+ * 둘레를 지우지 않는다. 이미 같으면 같은 객체를 돌려준다. 관절 9개는 저장값을 읽지 않는다(기존 동작).
+ */
+export function syncBodyAndHairStateToBodyShape(
+  state: StudioWebtoonBodyAndHairState,
+  bodyShape: unknown,
+): StudioWebtoonBodyAndHairState {
+  const persisted = sanitizeStudioVrmBodyShape(bodyShape);
+  if (JSON.stringify(padBodyShape(state) ?? null) === JSON.stringify(persisted ?? null)) return state;
+  const base = resolveBodyMatrixTo21Sliders(state.matrix);
+  const sliderOffsets: PartialWebtoonBody21Values = { ...state.sliderOffsets };
+  for (const key of STUDIO_VRM_BODY_SHAPE_KEYS) {
+    const offset = (persisted?.[key] ?? 0) - base[key];
+    if (offset === 0) delete sliderOffsets[key];
+    else sliderOffsets[key] = offset;
+  }
+  return { ...state, sliderOffsets };
 }
 
 /** 3분할 헤어 파츠를 교체한다. `lockMainColor`가 켜져 있으면 메인 색상을 그대로 고정 유지한다. */

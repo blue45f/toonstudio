@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
+import { WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON } from "./studio-webtoon-21-body-and-3part-hair";
 
 import type {
   CharacterCapabilityProfile,
@@ -358,6 +359,51 @@ describe("CharacterShaperInspector per slot", () => {
     expect(call.proportions.presetId).toBeUndefined();
     expect(screen.getByTestId("shaper-inspector-material-readout").textContent).toContain("외곽선 1.5×0.3");
     expect(screen.getByTestId("shaper-tripo-vrm-preflight").textContent).toContain("vrm_validate · S");
+  });
+
+  it("body sends a 2D-pad girth slider to the forge proportions as body shape", () => {
+    const { h } = renderInspector("body");
+    const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
+    const thigh = pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
+    expect(thigh.disabled).toBe(false);
+    fireEvent.change(thigh, { target: { value: "0.4" } });
+    const call = (h.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
+    expect(call.proportions.bodyShape).toEqual({ thighThickness: 0.4 });
+    expect(call.proportions.legLength).toBe(1);
+  });
+
+  it("body starts the pad from the persisted girth, keeps it on the next pad edit and follows outside changes", () => {
+    const withGirth = (bodyShape: Record<string, number> | undefined) => {
+      const forge = makeHost().avatarForgeState as { proportions: Record<string, unknown> };
+      return { ...forge, proportions: { ...forge.proportions, ...(bodyShape ? { bodyShape } : {}) } };
+    };
+    const h = makeHost({ avatarForgeState: withGirth({ chestDepth: 0.5, thighThickness: 0.3 }) });
+    const { binding, rerender } = renderInspector("body", { h });
+    const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("0.3");
+    // 관절 슬라이더 하나만 움직여도 저장된 둘레가 그대로 넘어간다.
+    fireEvent.change(pad.getByRole("slider", { name: "다리 길이" }), { target: { value: "0.2" } });
+    const call = (h.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
+    expect(call.proportions.bodyShape).toEqual({ chestDepth: 0.5, thighThickness: 0.3 });
+
+    // 밖에서 둘레가 바뀌면(프리셋 · 고급 편집) 패드도 따라간다.
+    const next = makeHost({ avatarForgeState: withGirth({ thighThickness: -0.4 }) });
+    rerender(<CharacterShaperInspector h={next} binding={binding} slot="body" hoveredEntryId={null} />);
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("-0.4");
+    rerender(<CharacterShaperInspector h={makeHost({ avatarForgeState: withGirth(undefined) })} binding={binding} slot="body" hoveredEntryId={null} />);
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("0");
+  });
+
+  it("body locks only the girth sliders, with the reason, when the rig reports no skinned body", () => {
+    const h = makeHost({ proportionRigReceipt: { stages: ["write-raw-proportion-targets", "body-shape-unavailable"] } });
+    renderInspector("body", { h });
+    const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
+    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).disabled).toBe(true);
+    expect((pad.getByRole("slider", { name: "다리 길이" }) as HTMLInputElement).disabled).toBe(false);
+    expect(pad.getByText(WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON)).toBeTruthy();
   });
 
   it("body disables the proportion ranges while the rig is applying", () => {

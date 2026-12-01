@@ -12,7 +12,7 @@
  * already owns their undo.
  */
 import { Trash2, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -66,8 +66,10 @@ import {
   type Studio3dHeadMixerState,
 } from "./studio-3d-head-mixer";
 import {
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
+  syncBodyAndHairStateToBodyShape,
   toStudioVrmProportions,
   type StudioWebtoonBodyAndHairState,
 } from "./studio-webtoon-21-body-and-3part-hair";
@@ -81,6 +83,7 @@ import type {
 } from "../vrm/studio-vrm-avatar-forge";
 import type { ExpressionAction } from "../vrm/studio-vrm-poser-catalogs";
 import type { StudioVrmProportionKey, StudioVrmProportions } from "../vrm/studio-vrm-proportion-core";
+import type { StudioVrmProportionRigReceipt } from "../vrm/studio-vrm-proportion-rig-runtime";
 import type { PropInstance } from "../vrm/studio-vrm-props";
 import type { ReactNode } from "react";
 
@@ -121,9 +124,17 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
   );
-  const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
-    createDefaultBodyAndHairState(),
+  // 패드의 둘레 12개는 저장된 `proportions.bodyShape` 에서 시작하고, 밖(프리셋 · 모델 교체 · 고급 편집)에서 둘레가
+  // 바뀌면 다시 맞춘다. 패드 자신의 커밋은 같은 값이라 그대로 둔다.
+  const persistedBodyShapeKey = JSON.stringify(
+    ((h.avatarForgeState ?? null) as AvatarForgeState | null)?.proportions.bodyShape ?? null,
   );
+  const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
+    syncBodyAndHairStateToBodyShape(createDefaultBodyAndHairState(), JSON.parse(persistedBodyShapeKey)),
+  );
+  useEffect(() => {
+    setBodyMatrixState((current) => syncBodyAndHairStateToBodyShape(current, JSON.parse(persistedBodyShapeKey)));
+  }, [persistedBodyShapeKey]);
   const [eyeHighlight, setEyeHighlight] = useState<ShaperEyeballHighlightSettings>(DEFAULT_SHAPER_EYEBALL_HIGHLIGHT);
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
@@ -144,6 +155,9 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const proportionStatus: string = typeof h.proportionRigStatus === "string" ? h.proportionRigStatus : "idle";
   const proportionBusy = proportionStatus === "applying" || proportionStatus === "reload-required";
   const proportionMessage: string = typeof h.proportionRigMessage === "string" ? h.proportionRigMessage : "";
+  // 스킨 메시가 없어 둘레를 바꿀 수 없는 모델이면 리그 영수증이 그 단계를 "unavailable" 로 남긴다.
+  const proportionReceipt = (h.proportionRigReceipt ?? null) as StudioVrmProportionRigReceipt | null;
+  const girthUnavailable = proportionReceipt?.stages.includes("body-shape-unavailable") === true;
 
   const face = binding.snapshot.forgeFace ?? DEFAULT_AVATAR_FORGE_STATE.face;
   const morphs = binding.snapshot.semanticMorphs ?? {};
@@ -373,11 +387,12 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="2D 체형 매트릭스 · 21슬라이더 · 3분할 헤어"
-          hint="마름과 근육, 슬림과 볼륨을 오가는 2D 패드와 관절 비율 슬라이더 9개를 관절 리그에 바로 반영해요. 굵기·볼륨 등 12개는 아직 메시에 반영되지 않아 잠가 두었어요."
+          hint="마름과 근육, 슬림과 볼륨을 오가는 2D 패드와 21개 슬라이더를 체형에 바로 반영해요. 길이·크기 9개는 관절을 옮기고, 굵기·볼륨·어깨 기울기·허리선 높이 12개는 몸 메시의 둘레를 바꿔요. 이 값은 셰이퍼의 실행 취소·처음 상태로 되돌리기·비교·변형 불러오기로는 되돌아가지 않아요."
           collapsible
           defaultOpen={false}
         >
           <StudioBodyRatioMatrixPad state={bodyMatrixState} disabled={disabled} onChange={handleBodyMatrixChange}
+            girthLockReason={girthUnavailable ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null}
             hairEditor={<CharacterShaperHairInspector h={h} binding={binding} locked={locked} />} />
         </Section>
         <CharacterShaperSkinSection h={h} binding={binding} locked={locked} />

@@ -6,6 +6,8 @@
  * non-uniform scale: length edits are absolute joint translations from the captured rest
  * hierarchy, head/hand/foot edits multiply an already-uniform local rest scale by one scalar.
  * Non-humanoid intermediary parents are supported while finite and uniformly scaled.
+ * Girth (`proportions.bodyShape`) is not a joint edit: the adapter owns those skinned-mesh morphs;
+ * this runtime only sequences them and puts the committed values back on rollback and recovery.
  */
 
 import * as THREE from "three";
@@ -17,6 +19,8 @@ import {
 } from "../studio-humanoid-bones";
 
 import { allFinite, classifyProportionFrame, containsNonUniformScale, isFiniteInvertibleMatrix, isUniformPositiveScale, TRANSFORM_EPSILON } from "./studio-vrm-proportion-rig-transforms";
+import { resolveActualProportionMetrics } from "./studio-vrm-proportion-rig-metrics";
+import type { StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
 import {
   NEUTRAL_STUDIO_VRM_PROPORTIONS, STUDIO_VRM_PROPORTION_KEYS,
   STUDIO_VRM_PROPORTION_PRESETS,
@@ -70,7 +74,11 @@ export type StudioVrmProportionRigAdapter = {
   readonly syncSpringBoneColliderShapes?: (
     uniformScale: number,
     scaledSubtreeRoots: ReadonlySet<THREE.Object3D>,
+    bodyShape?: StudioVrmBodyShape,
   ) => boolean | void;
+  /** Sets the girth morphs absolutely from `bodyShape` (undefined = neutral, every influence 0). Runs after the raw
+   * targets are written and before colliders and the authored pose, so the fit re-measure sees the shaped body. */
+  readonly applyBodyShape?: (bodyShape: StudioVrmBodyShape | undefined) => boolean | void;
   readonly reapplyAuthoredPose: () => boolean | void;
 };
 
@@ -92,6 +100,8 @@ export type StudioVrmProportionHeadMeasurementProvenance = {
 export type StudioVrmProportionRigStage =
   | "reset-normalized-pose-and-sync-raw-rest"
   | "write-raw-proportion-targets"
+  | "apply-body-shape"
+  | "body-shape-unavailable"
   | "rebuild-normalized-rig"
   | "set-node-constraint-init-state"
   | "node-constraint-state-unavailable"
@@ -595,43 +605,6 @@ function invokeLifecycle(callback: () => boolean | void) {
   }
 }
 
-function distanceBetweenPositions(a: StudioVrmVec3, b: StudioVrmVec3) {
-  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-}
-
-/** Derives the receipt from the transforms that were actually written, not an axis-only model. */
-function resolveActualProportionMetrics(
-  worldPositions: readonly StudioVrmProportionRigWorldPosition[],
-  targets: ReadonlyMap<StudioHumanoidBoneName, StudioVrmProportionBoneTarget>,
-  snapshot: StudioVrmBoneHierarchySnapshot
-): StudioVrmProportionMetrics {
-  const positions = new Map(
-    worldPositions.map((entry) => [entry.boneName, entry.position] as const)
-  );
-  const head = positions.get("head");
-  const hips = positions.get("hips");
-  const foot = positions.get("leftFoot") ?? positions.get("rightFoot");
-  const shoulder = positions.get("leftShoulder") ?? positions.get("leftUpperArm");
-  const otherShoulder = positions.get("rightShoulder") ?? positions.get("rightUpperArm");
-  const upperArm = positions.get("leftUpperArm");
-  const upperLeg = positions.get("leftUpperLeg") ?? positions.get("rightUpperLeg");
-  const hand = positions.get("leftHand");
-  const headLength = snapshot.headLength * (targets.get("head")?.scale ?? 1);
-  const totalHeight = (head?.[1] ?? 0) + headLength;
-
-  return {
-    totalHeight,
-    headLength,
-    headUnits: headLength > 0 ? totalHeight / headLength : 0,
-    footHeight: foot?.[1] ?? 0,
-    hipsHeight: hips?.[1] ?? 0,
-    legLength: upperLeg && foot ? distanceBetweenPositions(upperLeg, foot) : 0,
-    armLength: upperArm && hand ? distanceBetweenPositions(upperArm, hand) : 0,
-    shoulderSpan:
-      shoulder && otherShoulder ? distanceBetweenPositions(shoulder, otherShoulder) : 0,
-  };
-}
-
 function resolveRuntimePreset(authored: StudioVrmProportions) {
   return authored.presetId
     ? STUDIO_VRM_PROPORTION_PRESETS.find((candidate) => candidate.id === authored.presetId) ?? null
@@ -702,6 +675,7 @@ function adapterContractIsValid(adapter: StudioVrmProportionRigAdapter) {
       typeof adapter.setSpringBoneInitState === "function") &&
     (adapter.syncSpringBoneColliderShapes === undefined ||
       typeof adapter.syncSpringBoneColliderShapes === "function") &&
+    (adapter.applyBodyShape === undefined || typeof adapter.applyBodyShape === "function") &&
     typeof adapter.reapplyAuthoredPose === "function"
   );
 }
@@ -734,6 +708,7 @@ export function createStudioVrmProportionRigRuntime(
   // The uniform body scale that goes with `committedTargets`, so recovery can restore collider
   // geometry to the same size the committed skeleton was built at.
   let committedUniformScale = NEUTRAL_STUDIO_VRM_PROPORTIONS.overallHeight;
+  let committedBodyShape: StudioVrmBodyShape | undefined;
   let committedTargets = new Map(
     resolveVrmProportionBoneTargets(NEUTRAL_STUDIO_VRM_PROPORTIONS, snapshot).map((target) => [
       target.boneName,
@@ -783,10 +758,17 @@ export function createStudioVrmProportionRigRuntime(
       .filter((capture) => STUDIO_VRM_UNIFORM_SCALE_SUBTREE_ROOTS.includes(capture.name))
       .map((capture) => capture.node),
   );
-  const runColliderSync = (uniformScale: number) =>
+  const runColliderSync = (uniformScale: number, bodyShape: StudioVrmBodyShape | undefined) =>
     adapter.syncSpringBoneColliderShapes
-      ? invokeLifecycle(() => adapter.syncSpringBoneColliderShapes?.(uniformScale, scaledSubtreeRoots))
+      ? invokeLifecycle(() => adapter.syncSpringBoneColliderShapes?.(uniformScale, scaledSubtreeRoots, bodyShape))
       : true;
+  const runBodyShape = (bodyShape: StudioVrmBodyShape | undefined) =>
+    adapter.applyBodyShape ? invokeLifecycle(() => adapter.applyBodyShape?.(bodyShape)) : true;
+  // The exact pre-attempt raw TRS plus the committed girth morphs is the last-resort fallback.
+  const restoreFallback = (fallback: readonly OwnedTransform[]) => {
+    restoreOwnedTransforms(adapter.root, fallback);
+    runBodyShape(committedBodyShape);
+  };
 
   /**
    * Restores the last committed proportions, rebuilds every derived runtime, and reapplies pose.
@@ -796,25 +778,26 @@ export function createStudioVrmProportionRigRuntime(
   const recoverCommittedLifecycle = (fallback: readonly OwnedTransform[]) => {
     const current = currentGeneration();
     if (!current.current) {
-      restoreOwnedTransforms(adapter.root, fallback);
+      restoreFallback(fallback);
       return false;
     }
     const recovered =
       invokeLifecycle(adapter.resetNormalizedPoseAndSyncRawRest) &&
       currentGeneration().current &&
       writeTargets(adapter.root, captures, committedTargets) &&
+      runBodyShape(committedBodyShape) &&
       currentGeneration().current &&
       invokeLifecycle(adapter.rebuildNormalizedRig) &&
       currentGeneration().current &&
       runConstraintInit() &&
       currentGeneration().current &&
-      runColliderSync(committedUniformScale) &&
+      runColliderSync(committedUniformScale, committedBodyShape) &&
       currentGeneration().current &&
       runSpringInit() &&
       currentGeneration().current &&
       invokeLifecycle(adapter.reapplyAuthoredPose) &&
       currentGeneration().current;
-    if (!recovered) restoreOwnedTransforms(adapter.root, fallback);
+    if (!recovered) restoreFallback(fallback);
     return recovered;
   };
 
@@ -863,7 +846,7 @@ export function createStudioVrmProportionRigRuntime(
       );
     };
     const failStale = (message: string, observed: StudioVrmProportionModelGeneration | null) => {
-      restoreOwnedTransforms(adapter.root, rollback);
+      restoreFallback(rollback);
       return makeFailure(operation, "stale-model-generation", message, observed);
     };
 
@@ -952,6 +935,11 @@ export function createStudioVrmProportionRigRuntime(
         })
       : null;
 
+    if (!runBodyShape(runtimeProportions.bodyShape)) {
+      return failLifecycle("apply-body-shape", "The body-shape morphs could not be applied.");
+    }
+    stages.push(adapter.applyBodyShape ? "apply-body-shape" : "body-shape-unavailable");
+
     if (!invokeLifecycle(adapter.rebuildNormalizedRig)) {
       return failLifecycle("rebuild-normalized-rig", "The normalized humanoid could not be rebuilt.");
     }
@@ -986,7 +974,7 @@ export function createStudioVrmProportionRigRuntime(
     // Colliders first: `setInitState()` recaptures joint rest against whatever collider geometry
     // is current, so a collider resized afterwards would be inconsistent with the captured rest.
     if (adapter.syncSpringBoneColliderShapes) {
-      if (!runColliderSync(runtimeProportions.overallHeight)) {
+      if (!runColliderSync(runtimeProportions.overallHeight, runtimeProportions.bodyShape)) {
         return failLifecycle(
           "sync-spring-bone-colliders",
           "The spring-bone collider shapes could not be resized."
@@ -1030,6 +1018,7 @@ export function createStudioVrmProportionRigRuntime(
 
     committedTargets = targetByBone;
     committedUniformScale = runtimeProportions.overallHeight;
+    committedBodyShape = runtimeProportions.bodyShape;
     adapter.root.updateMatrixWorld(true);
     return Object.freeze({
       ok: true,

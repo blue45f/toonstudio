@@ -1,13 +1,24 @@
 import { VRMHumanoid, type VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 
+import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "../studio-humanoid-bones";
+
+import {
+  resolveStudioVrmBodyShapeColliderFactor,
+  resolveStudioVrmBodyShapeLayout,
+  resolveStudioVrmBodyShapeRegionWeights,
+  type StudioVrmBodyShape,
+  type StudioVrmBodyShapeRegionWeights,
+} from "./studio-vrm-body-shape-core";
+import {
+  createStudioVrmBodyShapeRuntime,
+  createStudioVrmHumanoidRegionResolver,
+} from "./studio-vrm-body-shape-runtime";
 import {
   captureStudioVrmSkirtRootFollows,
   followStudioVrmSkirtRoots,
   type StudioVrmSkirtRootFollow,
 } from "./studio-vrm-proportion-skirt-roots";
-
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
 import type {
   StudioVrmProportionModelGeneration,
   StudioVrmProportionRigAdapter,
@@ -202,6 +213,8 @@ type CapturedColliderShape = {
   readonly restChildPositions: readonly THREE.Vector3[];
   /** Where the frame's parent joint sits in the frame at rest: the knot behind the frame origin. */
   readonly restParentOrigin: THREE.Vector3 | null;
+  /** The girth regions around the collider at rest (studio-vrm-body-shape-core), for its radius factor. */
+  readonly bodyShapeRegions: StudioVrmBodyShapeRegionWeights;
 };
 
 /**
@@ -363,6 +376,38 @@ function isInsideAny(node: THREE.Object3D, roots: ReadonlySet<THREE.Object3D>): 
   return false;
 }
 
+/** VRM aim-constraint helpers (destination -> source), which stand in for the segment ending at their source. */
+function vrmAimSources(vrm: VRM): Map<THREE.Object3D, THREE.Object3D> {
+  const sources = new Map<THREE.Object3D, THREE.Object3D>();
+  for (const constraint of vrm.nodeConstraintManager?.constraints ?? []) {
+    if ("aimAxis" in constraint) sources.set(constraint.destination, constraint.source);
+  }
+  return sources;
+}
+
+/**
+ * The girth regions a collider sits in, read at rest in root-local space: the body frame comes from the
+ * raw humanoid joints and the collider's centre is weighed like a vertex skinned to its bone, so a capsule
+ * on `spine` of a rig without `chest`/`neck` still reads as chest or neck by its height.
+ */
+function colliderBodyShapeRegions(vrm: VRM): (collider: THREE.Object3D, shape: CapturedColliderShape["shape"]) => StudioVrmBodyShapeRegionWeights {
+  const lookup = (name: StudioHumanoidBoneName) => vrm.humanoid?.getRawBoneNode(name) ?? null;
+  const regionOf = createStudioVrmHumanoidRegionResolver(lookup, vrmAimSources(vrm));
+  const joints: Partial<Record<StudioHumanoidBoneName, readonly [number, number, number]>> = {};
+  for (const name of STUDIO_HUMANOID_BONE_NAMES) {
+    const node = lookup(name);
+    if (node) joints[name] = vrm.scene.worldToLocal(node.getWorldPosition(new THREE.Vector3())).toArray();
+  }
+  const layout = resolveStudioVrmBodyShapeLayout(joints);
+  return (collider, shape) => {
+    if (!layout) return [];
+    const center = shape.offset?.clone() ?? new THREE.Vector3();
+    if (shape.tail) center.add(shape.tail).multiplyScalar(0.5);
+    const point = vrm.scene.worldToLocal(collider.localToWorld(center)).toArray();
+    return resolveStudioVrmBodyShapeRegionWeights(layout, regionOf(collider.parent), point);
+  };
+}
+
 /**
  * Captures every spring-bone collider shape and every spring joint's hit radius at rest.
  *
@@ -383,6 +428,7 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
     }
   }
   const captured: CapturedColliderShape[] = [];
+  const regionsOf = colliders.length > 0 ? colliderBodyShapeRegions(vrm) : null;
   for (const collider of colliders) {
     const shape = (collider as unknown as { shape?: CapturedColliderShape["shape"] }).shape;
     if (!shape) continue;
@@ -402,6 +448,7 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
       restChildPositions: childBones.map((bone) => bone.position.clone()),
       restParentOrigin:
         frame?.parent && boneNodes.has(frame.parent) ? parentOriginIn(frame) : null,
+      bodyShapeRegions: regionsOf?.(collider, shape) ?? [],
     });
   }
   const resetJoints = manager && springJoints.length > 0 ? () => manager.reset() : null;
@@ -530,12 +577,18 @@ function readRestClearance(
  * Every write is absolute from rest, so dragging a slider out and back lands on the authored
  * values again. That is why the radius is re-derived on both branches: `inherited` is 1 on the
  * unscaled branch, which restores the authored radius rather than leaving a stale one behind.
+ *
+ * Girth is the one thing that does make the body thicker, and it never moves a joint. A collider in a
+ * girth region therefore keeps its geometry and multiplies its radius by that region's factor
+ * (limbs and neck `1 + gain x value`; torso the mean of its width and depth factors, a one-sided
+ * depth never below 1). The strands are settled against the resized colliders afterwards as usual.
  */
 function resizeSpringBoneGeometry(
   root: THREE.Object3D,
   captured: CapturedSpringGeometry,
   uniformScale: number,
   scaledSubtreeRoots: ReadonlySet<THREE.Object3D>,
+  bodyShape?: StudioVrmBodyShape,
 ): boolean {
   if (!Number.isFinite(uniformScale) || uniformScale <= 0) return false;
   for (const entry of captured.colliders) {
@@ -546,7 +599,10 @@ function resizeSpringBoneGeometry(
     // has to land on the authored radius again, and `inherited` is exactly 1 when it does. Writing
     // this only on the scaled branch left a skull that had once been at `headBodyRatio` 2.5 stuck
     // at 2.5x radius after the slider returned to neutral.
-    if (entry.radius !== null) entry.shape.radius = entry.radius * inherited;
+    if (entry.radius !== null) {
+      entry.shape.radius = entry.radius * inherited
+        * resolveStudioVrmBodyShapeColliderFactor(bodyShape, entry.bodyShapeRegions);
+    }
 
     if (isInsideAny(entry.collider, scaledSubtreeRoots)) continue;
 
@@ -637,6 +693,12 @@ export function createStudioVrmProportionVrmAdapter(
   const nodeConstraintManager = vrm.nodeConstraintManager;
   const springBoneManager = vrm.springBoneManager;
   const capturedSpringGeometry = captureSpringBoneGeometry(vrm);
+  // The model's own skinned meshes, captured now: wardrobe and props attach later and refit from metrics.
+  const bodyShapeRuntime = createStudioVrmBodyShapeRuntime(
+    vrm.scene,
+    (name) => vrm.humanoid?.getRawBoneNode(name) ?? null,
+    vrmAimSources(vrm),
+  );
   const resetNormalizedPoseAndSyncRawRest = () => {
     const humanoid = vrm.humanoid;
     if (!humanoid) return false;
@@ -677,15 +739,19 @@ export function createStudioVrmProportionVrmAdapter(
           syncSpringBoneColliderShapes: (
             uniformScale: number,
             scaledSubtreeRoots: ReadonlySet<THREE.Object3D>,
+            bodyShape?: StudioVrmBodyShape,
           ) =>
             resizeSpringBoneGeometry(
               vrm.scene,
               capturedSpringGeometry,
               uniformScale,
               scaledSubtreeRoots,
+              bodyShape,
             ),
         }
       : {}),
+    // Without a skinned body there is nothing to reshape; the runtime reports the stage as unavailable.
+    ...(bodyShapeRuntime.meshCount > 0 ? { applyBodyShape: bodyShapeRuntime.apply } : {}),
     reapplyAuthoredPose: input.reapplyAuthoredPose,
   };
 }

@@ -8,6 +8,7 @@ import {
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 import { carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { bakeStudioVrmBodyShape, createStudioVrmBakedColliderFactor } from "./studio-vrm-body-shape-bake";
 import { studioVrmExportError } from "./studio-vrm-export-error";
 import {
   serializeStudioVrmExport,
@@ -22,7 +23,7 @@ import {
   type StudioVrmEditableExpressionPreset,
   type StudioVrmExpressionAuthoring,
 } from "./studio-vrm-generate-expressions";
-import { buildStudioVrmGeneratedHairColliders } from "./studio-vrm-generate-hair-colliders";
+import { buildStudioVrmGeneratedHairColliders, type StudioVrmColliderRadiusFactor } from "./studio-vrm-generate-hair-colliders";
 import {
   applyStudioVrmHairSway,
   resolveStudioVrmHairSwayHitRadiusScale,
@@ -262,12 +263,14 @@ function buildHairSpringBone(
     readonly authoring?: StudioVrmHairSwayAuthoring;
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
+  colliderFactor?: StudioVrmColliderRadiusFactor,
 ): StudioVrmExportSpringBoneConfig {
   const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
     hairRig,
     rig,
     hairPivotNode,
     boneNodeOf,
+    colliderFactor,
   );
   return {
     colliders,
@@ -372,8 +375,11 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
   recipe: StudioVrmGenerateRecipe,
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
-  const humanoid = buildStudioVrmHumanoidMesh(state);
+  // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
+  const humanoid = bakeStudioVrmBodyShape(buildStudioVrmHumanoidMesh(state), state.proportions.bodyShape);
   const rig = humanoid.rig;
+  // 콜라이더 반경도 런타임 어댑터처럼 구운 둘레를 따른다(헤어 · 치마 맞춤은 늘어난 반경에서 다시 한다).
+  const colliderFactor = createStudioVrmBakedColliderFactor(rig, state.proportions.bodyShape);
 
   const meshNodeIndex = (partIndex: number): number => FIRST_MESH_NODE + partIndex;
   const meshNodes: StudioVrmExportNode[] = humanoid.parts.map((part, index) => ({
@@ -544,9 +550,9 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
           authoring: authoring?.hairSway,
           roleOf: hairSwayRoles(state),
-        })
+        }, colliderFactor)
         : undefined,
-      skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf) : undefined,
+      skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf, colliderFactor) : undefined,
     )),
   };
 }
