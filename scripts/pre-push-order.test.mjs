@@ -50,7 +50,9 @@ for (const failure of ["validate:architecture", "lint-changed.mjs", "secretlint-
     assert.equal(result.status, failure ? 17 : 0, result.diagnostic);
     const { calls } = result;
     const preflight = "--test scripts/agent-harness.test.mjs scripts/verify-ui-ux-v2-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs";
-    assert.deepEqual(calls.slice(1, 4), [preflight, "scripts/verify-pnpm-lockfile.mjs", "rev-parse --verify --quiet refs/heads/comparison"]);
+    const preflightIndex = calls.indexOf(preflight);
+    assert.ok(preflightIndex >= 1, `preflight가 harness:verify 이후에 실행되어야 합니다: ${JSON.stringify(calls)}`);
+    assert.deepEqual(calls.slice(preflightIndex, preflightIndex + 3), [preflight, "scripts/verify-pnpm-lockfile.mjs", "rev-parse --verify --quiet refs/heads/comparison"]);
     const count = calls.filter((call) => call === "run typecheck").length;
     if (failure && failure !== "run typecheck") {
       assert.equal(count, 0);

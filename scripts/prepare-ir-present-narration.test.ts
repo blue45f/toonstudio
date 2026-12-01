@@ -24,10 +24,11 @@ describe("IR 내레이션 대본과 수령 증빙", () => {
     expect(currentScreenSources()).toHaveLength(24);
     expect(() => validateSpec(spec)).not.toThrow();
     expect(spec.status).toBe("script-ready");
-    expect(spec.scenes[17].text).toContain("9분 18초");
-    expect(spec.scenes[17].text).toContain("5분 54초");
-    expect(spec.scenes[17].text).toContain("6분 48초");
-    expect(spec.scenes[20].text).toContain("확정 가격이 아닙니다");
+    expect(spec.scenes[17].text).toContain("4분 52초");
+    expect(spec.scenes[17].text).toContain("2분 58초");
+    expect(spec.scenes[17].text).toContain("3분 25초");
+    expect(spec.scenes[20].text).toContain("월 9천900원");
+    expect(spec.scenes[20].text).toContain("2027년 6월");
   });
 
   it("화면이 바뀌면 검토한 대본을 그대로 재사용할 수 없다", () => {

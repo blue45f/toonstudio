@@ -276,6 +276,7 @@ const REVIEWED_LICENSE_EXPRESSIONS = new Set([
   "MPL-2.0",
   "MPL 2.0",
   "Public Domain",
+  "Python-2.0",
   REMOTION_LICENSE_EXPRESSION,
   "SGI-B-2.0",
   "Unlicense",

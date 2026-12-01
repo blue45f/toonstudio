@@ -308,7 +308,9 @@ function buildNamingVerifyArgs(options) {
       capture: true,
       allowFailure: true,
     });
-    if ((baseExists.status ?? 1) === 0) args.push(`--base=${baseRef}`);
+    if ((baseExists.status ?? 1) === 0 && (baseExists.stdout ?? "").trim().length > 0) {
+      args.push(`--base=${baseRef}`);
+    }
   }
   return args;
 }
