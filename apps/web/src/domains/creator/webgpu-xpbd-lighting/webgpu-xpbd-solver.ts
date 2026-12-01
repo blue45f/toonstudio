@@ -437,3 +437,138 @@ export function runXpbdSimulation(
   }
   return result;
 }
+
+/** 선택적 Rust WASM64(`memory64`/`wasm32`) XPBD 의상·헤어 거리 제약 가속기 인터페이스. */
+export interface StudioXpbdDistanceWasm64Accelerator {
+  readonly backend: "wasm64" | "wasm32" | "js";
+  readonly xpbdClothDistanceStep: (
+    positions: Float32Array,
+    invMass: Float32Array,
+    edges: Uint32Array,
+    restLengths: Float32Array,
+    vertexCount: number,
+    edgeCount: number,
+    iterations: number,
+    compliance: number,
+    dt: number,
+  ) => number;
+}
+
+export interface StudioXpbdDistanceAcceleratedResult {
+  readonly solvedConstraints: number;
+  readonly backend: "wasm64" | "wasm32" | "js";
+  readonly accelerated: boolean;
+}
+
+let registeredWasm64XpbdAccelerator: StudioXpbdDistanceWasm64Accelerator | null = null;
+
+/** 실물 컴파일 Rust WASM64 XPBD 거리 제약 가속기를 등록하거나 해제(`null`)한다. */
+export function registerStudioXpbdWasm64Accelerator(
+  accelerator: StudioXpbdDistanceWasm64Accelerator | null,
+): void {
+  registeredWasm64XpbdAccelerator = accelerator;
+}
+
+/** 현재 등록된 Rust WASM64 XPBD 거리 제약 가속기를 조회한다. */
+export function getStudioXpbdWasm64Accelerator(): StudioXpbdDistanceWasm64Accelerator | null {
+  return registeredWasm64XpbdAccelerator;
+}
+
+function solveXpbdDistanceFallback(
+  positions: Float32Array,
+  invMass: Float32Array,
+  edges: Uint32Array,
+  restLengths: Float32Array,
+  vertexCount: number,
+  edgeCount: number,
+  iterations: number,
+  compliance: number,
+  dt: number,
+): number {
+  const alphaTilde = f32(compliance / Math.max(dt * dt, 1e-12));
+  let solved = 0;
+  for (let iter = 0; iter < iterations; iter += 1) {
+    for (let e = 0; e < edgeCount; e += 1) {
+      const a = edges[e * 2] ?? 0;
+      const b = edges[e * 2 + 1] ?? 0;
+      if (a === b || a >= vertexCount || b >= vertexCount) continue;
+      const wa = invMass[a] ?? 0;
+      const wb = invMass[b] ?? 0;
+      const wSum = f32(wa + wb);
+      if (wSum <= 0) continue;
+      const a3 = a * 3;
+      const b3 = b * 3;
+      const dx = f32((positions[b3] ?? 0) - (positions[a3] ?? 0));
+      const dy = f32((positions[b3 + 1] ?? 0) - (positions[a3 + 1] ?? 0));
+      const dz = f32((positions[b3 + 2] ?? 0) - (positions[a3 + 2] ?? 0));
+      const dist = f32(Math.sqrt(dx * dx + dy * dy + dz * dz));
+      if (dist <= 1e-6) continue;
+      const dLambda = f32(-(dist - (restLengths[e] ?? 0)) / (wSum + alphaTilde));
+      const invD = f32(1 / dist);
+      const nx = f32(dx * invD);
+      const ny = f32(dy * invD);
+      const nz = f32(dz * invD);
+      if (wa > 0) {
+        positions[a3] = f32((positions[a3] ?? 0) - nx * wa * dLambda);
+        positions[a3 + 1] = f32((positions[a3 + 1] ?? 0) - ny * wa * dLambda);
+        positions[a3 + 2] = f32((positions[a3 + 2] ?? 0) - nz * wa * dLambda);
+      }
+      if (wb > 0) {
+        positions[b3] = f32((positions[b3] ?? 0) + nx * wb * dLambda);
+        positions[b3 + 1] = f32((positions[b3 + 1] ?? 0) + ny * wb * dLambda);
+        positions[b3 + 2] = f32((positions[b3 + 2] ?? 0) + nz * wb * dLambda);
+      }
+      solved += 1;
+    }
+  }
+  return solved;
+}
+
+/**
+ * 평탄 `Float32Array` 정점 버퍼 위에서 XPBD 거리 제약을 실행한다(등록된 Rust WASM64 가속기 자동 사용).
+ */
+export function solveXpbdDistanceConstraintsAccelerated(
+  positions: Float32Array,
+  invMass: Float32Array,
+  edges: Uint32Array,
+  restLengths: Float32Array,
+  options: {
+    readonly iterations?: number;
+    readonly compliance?: number;
+    readonly dt?: number;
+    readonly accelerator?: StudioXpbdDistanceWasm64Accelerator | null;
+  } = {},
+): StudioXpbdDistanceAcceleratedResult {
+  const vertexCount = invMass.length;
+  const edgeCount = restLengths.length;
+  const iterations = Math.max(1, Math.min(256, Math.trunc(options.iterations ?? 4)));
+  const compliance = options.compliance ?? 0;
+  const dt = options.dt ?? 1 / 60;
+  const accel =
+    options.accelerator !== undefined ? options.accelerator : registeredWasm64XpbdAccelerator;
+  const solvedConstraints = accel
+    ? accel.xpbdClothDistanceStep(
+        positions,
+        invMass,
+        edges,
+        restLengths,
+        vertexCount,
+        edgeCount,
+        iterations,
+        compliance,
+        dt,
+      )
+    : solveXpbdDistanceFallback(
+        positions,
+        invMass,
+        edges,
+        restLengths,
+        vertexCount,
+        edgeCount,
+        iterations,
+        compliance,
+        dt,
+      );
+  const backend = accel ? accel.backend : "js";
+  return { solvedConstraints, backend, accelerated: backend !== "js" };
+}
