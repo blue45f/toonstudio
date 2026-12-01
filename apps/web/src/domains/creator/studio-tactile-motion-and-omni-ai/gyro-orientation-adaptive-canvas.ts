@@ -111,12 +111,30 @@ export interface SpatialLightPacketPayload {
   readonly wideSpreadActive: boolean;
 }
 
+export interface DecodeSpatialLightPacketOptions {
+  /** 수신 측 로컬 모션 감소 선호. true이면 원격 패킷의 false로 해제할 수 없다. */
+  readonly localReducedMotion?: boolean;
+}
+
 export type SpatialLightPacketDecodeResult =
   | { readonly ok: true; readonly payload: SpatialLightPacketPayload; readonly crc8: number }
   | { readonly ok: false; readonly errorKo: string };
 
 const clamp = (v: number, min: number, max: number): number =>
   Number.isFinite(v) ? (v < min ? min : v > max ? max : v) : min;
+
+const finiteOrZero = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) ? v : 0;
+
+const clampSymmetric = (v: unknown, maxAbs: number): number => {
+  const safe = finiteOrZero(v);
+  return safe < -maxAbs ? -maxAbs : safe > maxAbs ? maxAbs : safe;
+};
+
+/** 로컬·원격 모션 감소 플래그를 보수적 논리합으로 결합해 감속 해제를 차단한다. */
+export function resolveEffectiveReducedMotion(localReducedMotion: boolean, remoteReducedMotion: boolean): boolean {
+  return Boolean(localReducedMotion) || Boolean(remoteReducedMotion);
+}
 
 function normalizeZero(v: number): number {
   return Object.is(v, -0) ? 0 : v;
@@ -225,11 +243,11 @@ export function normalizeQuaternion(q: UnitQuaternion): UnitQuaternion {
   });
 }
 
-/** 자이로 Pitch(X)/Roll(Z)/Yaw(Y) 오일러 각도(deg)를 단위 쿼터니언으로 변환한다. */
+/** 자이로 Pitch(X)/Roll(Z)/Yaw(Y) 오일러 각도(deg)를 단위 쿼터니언으로 변환한다(결측/NaN은 0° 폴백). */
 export function eulerDegToUnitQuaternion(euler: GyroEulerDeg): UnitQuaternion {
-  const halfPitch = clamp(euler.pitchDeg, -180, 180) * DEG_TO_RAD * 0.5;
-  const halfYaw = clamp(euler.yawDeg, -180, 180) * DEG_TO_RAD * 0.5;
-  const halfRoll = clamp(euler.rollDeg, -180, 180) * DEG_TO_RAD * 0.5;
+  const halfPitch = clampSymmetric(euler?.pitchDeg, 180) * DEG_TO_RAD * 0.5;
+  const halfYaw = clampSymmetric(euler?.yawDeg, 180) * DEG_TO_RAD * 0.5;
+  const halfRoll = clampSymmetric(euler?.rollDeg, 180) * DEG_TO_RAD * 0.5;
   const cp = Math.cos(halfPitch);
   const sp = Math.sin(halfPitch);
   const cy = Math.cos(halfYaw);
@@ -268,7 +286,7 @@ export function rotateVec3ByQuaternion(v: Vec3, rawQ: UnitQuaternion): Vec3 {
   });
 }
 
-/** 자이로 기울기를 2.5D 깊이 레이어별 시차(px)로 변환한다(`prefersReducedMotion` 시 즉시 0 감쇠). */
+/** 자이로 기울기를 2.5D 깊이 레이어별 시차(px)로 변환한다(`prefersReducedMotion` 시 즉시 0 감쇠, 결측 각도는 0° 폴백). */
 export function computeGyroDepthParallaxLayers(
   euler: GyroEulerDeg,
   layers: readonly DepthParallaxLayerInput[],
@@ -281,22 +299,22 @@ export function computeGyroDepthParallaxLayers(
       shakePx: 0,
       layers: Object.freeze(layers.map((layer) => Object.freeze({
         layerId: layer.layerId,
-        depthZ: clamp(layer.depthZ, -1, 1),
+        depthZ: clampSymmetric(layer.depthZ, 1),
         offsetXpx: 0,
         offsetYpx: 0,
         tiltSkewDeg: 0,
       }))),
     });
   }
-  const normRoll = clamp(euler.rollDeg / 35, -1, 1);
-  const normPitch = clamp(euler.pitchDeg / 35, -1, 1);
+  const normRoll = clampSymmetric(finiteOrZero(euler?.rollDeg) / 35, 1);
+  const normPitch = clampSymmetric(finiteOrZero(euler?.pitchDeg) / 35, 1);
   const fallbackMax = clamp(options.defaultMaxOffsetPx ?? 22, 2, 64);
   const shakePx = Number(clamp(options.impactShakePx ?? 0, 0, 18).toFixed(2));
   return Object.freeze({
     reducedMotionApplied: false,
     shakePx,
     layers: Object.freeze(layers.map((layer) => {
-      const z = clamp(layer.depthZ, -1, 1);
+      const z = clampSymmetric(layer.depthZ, 1);
       const maxPx = clamp(layer.maxOffsetPx ?? fallbackMax, 1, 80);
       return Object.freeze({
         layerId: layer.layerId,
@@ -317,7 +335,7 @@ export function computeVirtualLightDirection(
   const base = normalizeVec3(options.baseLightDir ?? { x: 0.34, y: 0.72, z: 0.6 });
   const direction = normalizeVec3(rotateVec3ByQuaternion(base, quaternion));
   const azimuthDeg = Number((Math.atan2(direction.x, direction.z) * RAD_TO_DEG).toFixed(2));
-  const elevationDeg = Number((Math.asin(clamp(direction.y, -1, 1)) * RAD_TO_DEG).toFixed(2));
+  const elevationDeg = Number((Math.asin(clampSymmetric(direction.y, 1)) * RAD_TO_DEG).toFixed(2));
   return Object.freeze({
     direction,
     azimuthDeg,
@@ -326,12 +344,12 @@ export function computeVirtualLightDirection(
   });
 }
 
-/** 기기 기울기(Pitch/Roll)에 따른 수채·먹물·유화 물감의 물리 중력 흐름 벡터를 산출한다. */
+/** 기기 기울기(Pitch/Roll)에 따른 수채·먹물·유화 물감의 물리 중력 흐름 벡터를 산출한다(결측/NaN 각도는 0° 폴백). */
 export function computeGravityPigmentFlow(input: GravityPigmentFlowInput): GravityPigmentFlowVector {
-  const pitchRad = clamp(input.pitchDeg, -85, 85) * DEG_TO_RAD;
-  const rollRad = clamp(input.rollDeg, -85, 85) * DEG_TO_RAD;
-  const viscosity = clamp(input.viscosity01, 0, 1);
-  const absorbency = clamp(input.paperAbsorbency01, 0, 1);
+  const pitchRad = clampSymmetric(input?.pitchDeg, 85) * DEG_TO_RAD;
+  const rollRad = clampSymmetric(input?.rollDeg, 85) * DEG_TO_RAD;
+  const viscosity = clamp(input?.viscosity01 ?? 0, 0, 1);
+  const absorbency = clamp(input?.paperAbsorbency01 ?? 0, 0, 1);
   // 점성과 종이 흡수율이 높을수록 중력 흘러내림이 억제된다.
   const mobility = (1 - viscosity * 0.86) * (1 - absorbency * 0.52);
   const gx = Math.sin(rollRad) * GRAVITY_M_PER_SEC2;
@@ -344,19 +362,20 @@ export function computeGravityPigmentFlow(input: GravityPigmentFlowInput): Gravi
   return Object.freeze({ flowXmmPerSec, flowYmmPerSec, speedMmPerSec, flowAngleDeg, dripRisk01 });
 }
 
+/** 초기값 0xff·최종 XOR 0xff CRC-8로 all-zero 미초기화 버퍼 통과를 차단한다. */
 function computeCrc8(bytes: Uint8Array, length: number): number {
-  let crc = 0;
+  let crc = 0xff;
   for (let i = 0; i < length; i += 1) {
     crc ^= bytes[i] ?? 0;
     for (let bit = 0; bit < 8; bit += 1) {
       crc = (crc & 0x80) !== 0 ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
     }
   }
-  return crc;
+  return (crc ^ 0xff) & 0xff;
 }
 
 function quantizeUnitToInt16(value: number): number {
-  return Math.round(clamp(value, -1, 1) * 32767);
+  return Math.round(clampSymmetric(value, 1) * 32767);
 }
 
 /** WebRTC 공간 리모컨 동기화용 16바이트 고정 패킷(`qx,qy,qz,qw,lx,ly,lz,flags,crc8`)을 인코딩한다. */
@@ -379,8 +398,11 @@ export function encodeSpatialLightPacket16B(payload: SpatialLightPacketPayload):
   return bytes;
 }
 
-/** 16바이트 공간 광원·자이로 패킷을 CRC-8 무결성 검증 후 디코딩한다. */
-export function decodeSpatialLightPacket16B(bytes: Uint8Array): SpatialLightPacketDecodeResult {
+/** 16바이트 공간 광원·자이로 패킷을 CRC-8 및 단위 벡터 노름(`[0.9, 1.1]`) 검증 후 디코딩한다. */
+export function decodeSpatialLightPacket16B(
+  bytes: Uint8Array,
+  options: DecodeSpatialLightPacketOptions = {},
+): SpatialLightPacketDecodeResult {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength !== SPATIAL_LIGHT_PACKET_BYTES) {
     return { ok: false, errorKo: `공간 광원 패킷은 정확히 ${SPATIAL_LIGHT_PACKET_BYTES}바이트여야 합니다.` };
   }
@@ -390,25 +412,34 @@ export function decodeSpatialLightPacket16B(bytes: Uint8Array): SpatialLightPack
     return { ok: false, errorKo: `공간 광원 패킷 CRC-8 검증에 실패했습니다(기대 ${expectedCrc}, 수신 ${actualCrc}).` };
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const quaternion = normalizeQuaternion({
+  const rawQ = {
     x: view.getInt16(0, true) / 32767,
     y: view.getInt16(2, true) / 32767,
     z: view.getInt16(4, true) / 32767,
     w: view.getInt16(6, true) / 32767,
-  });
-  const lightDirection = normalizeVec3({
+  };
+  const qNorm = Math.hypot(rawQ.x, rawQ.y, rawQ.z, rawQ.w);
+  if (!Number.isFinite(qNorm) || qNorm < 0.9 || qNorm > 1.1) {
+    return { ok: false, errorKo: `공간 광원 패킷 쿼터니언 노름(${qNorm.toFixed(3)})이 허용 범위([0.9, 1.1])를 벗어났습니다.` };
+  }
+  const rawLight = {
     x: view.getInt16(8, true) / 32767,
     y: view.getInt16(10, true) / 32767,
     z: view.getInt16(12, true) / 32767,
-  });
+  };
+  const lightNorm = Math.hypot(rawLight.x, rawLight.y, rawLight.z);
+  if (!Number.isFinite(lightNorm) || lightNorm < 0.9 || lightNorm > 1.1) {
+    return { ok: false, errorKo: `공간 광원 패킷 광원 벡터 노름(${lightNorm.toFixed(3)})이 허용 범위([0.9, 1.1])를 벗어났습니다.` };
+  }
   const flags = bytes[14] ?? 0;
+  const remoteReducedMotion = (flags & 1) !== 0;
   return {
     ok: true,
     crc8: actualCrc,
     payload: Object.freeze({
-      quaternion,
-      lightDirection,
-      reducedMotion: (flags & 1) !== 0,
+      quaternion: normalizeQuaternion(rawQ),
+      lightDirection: normalizeVec3(rawLight),
+      reducedMotion: resolveEffectiveReducedMotion(options.localReducedMotion ?? false, remoteReducedMotion),
       wideSpreadActive: (flags & 2) !== 0,
       lightIntensity01: Number((((flags >>> 2) & 0x3f) / 63).toFixed(3)),
     }),

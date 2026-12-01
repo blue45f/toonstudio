@@ -142,16 +142,21 @@ function hold(param: AudioParam, time: number): void {
 }
 
 function glide(param: AudioParam | undefined, value: number, now: number): void {
-  if (!param) return;
+  if (!param || !Number.isFinite(value)) return;
   if (typeof param.setTargetAtTime === "function") param.setTargetAtTime(value, now, 0.012);
   else if (typeof param.setValueAtTime === "function") param.setValueAtTime(value, now);
+}
+
+function clampPan(panNorm: number | undefined): number {
+  const finite = typeof panNorm === "number" && Number.isFinite(panNorm) ? panNorm : 0;
+  return clamp(finite, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN);
 }
 
 function createOptionalStereoPanner(ctx: AudioContext, panNorm: number, now: number): StereoPannerNode | null {
   if (typeof ctx.createStereoPanner !== "function") return null;
   try {
     const panner = ctx.createStereoPanner();
-    const safePan = clamp(panNorm, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN);
+    const safePan = clampPan(panNorm);
     if (panner.pan && typeof panner.pan.setValueAtTime === "function") panner.pan.setValueAtTime(safePan, now);
     else if (panner.pan) panner.pan.value = safePan;
     return panner;
@@ -163,7 +168,7 @@ function triggerHannTransientTone(
   durationMs: number, peakGain: number, stickSlipDip01: number, options: StudioTransientAudioOptions,
 ): StudioTransientAudioResult {
   const sub = getWritingSubstrateAcousticProfile(options.substrate);
-  const safePan = clamp(options.panNorm ?? 0, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN);
+  const safePan = clampPan(options.panNorm);
   const now = ctx.currentTime;
   const durSec = durationMs / 1000;
   const osc = ctx.createOscillator();
@@ -229,6 +234,7 @@ export class StudioLiveFrictionVoice {
   private readonly level: GainNode;
   private readonly panner: StereoPannerNode | null;
   private stopAt = 0;
+  private ended = false;
 
   constructor(
     ctx: AudioContext, destination: GainNode, buffer: AudioBuffer, profile: StudioFoleySynthesisProfile,
@@ -267,46 +273,54 @@ export class StudioLiveFrictionVoice {
     this.source.start(now, offsetSec);
   }
 
-  isLive(): boolean { return this.ctx.currentTime < this.stopAt; }
+  isLive(): boolean { return !this.ended && (this.stopAt === 0 || this.ctx.currentTime < this.stopAt); }
   hasStereoPanner(): boolean { return this.panner !== null; }
 
   move(profile: StudioFoleySynthesisProfile, speed: number, panNorm = 0, feel: StudioLiveFrictionMoveOptions = {}): void {
+    if (this.ended) return;
     const now = this.ctx.currentTime;
+    const safeSpeed = clamp(speed, 0, 1);
     const shift = computeTiltTimbreShift(feel.tilt01, feel.gyroTiltDeg, feel.substrate);
     const pressure01 = clamp(feel.pressure01 ?? 0.56, 0, 1);
     const resonanceGainDb = profile.soundId === "gpen-ink"
       ? shift.tineResonanceGainDb * (0.65 + pressure01 * 0.55)
       : (profile.soundId === "graphite-pencil" || profile.soundId === "charcoal-pastel") ? shift.tineResonanceGainDb * 0.42 : 0;
-    if (this.source.playbackRate) glide(this.source.playbackRate, 0.54 + speed * 1.24, now);
+    if (this.source.playbackRate) glide(this.source.playbackRate, 0.54 + safeSpeed * 1.24, now);
     glide(this.scratch.frequency, clamp(profile.baseFrequencyHz * shift.frequencyScale, 80, 12000), now);
     glide(this.scratch.Q, clamp(profile.filterQ * shift.qScale, 0.5, 9), now);
-    glide(this.nibResonance.frequency, clamp(shift.tineResonanceHz + speed * 420, 2200, 6200), now);
+    glide(this.nibResonance.frequency, clamp(shift.tineResonanceHz + safeSpeed * 420, 2200, 6200), now);
     glide(this.nibResonance.Q, clamp(3.6 + (1 - shift.combinedTilt01) * 2.4, 2.4, 6.8), now);
     glide(this.nibResonance.gain, resonanceGainDb, now);
     glide(this.body.frequency, profile.bodyFrequencyHz ?? profile.endFrequencyHz, now);
     glide(this.body.Q, profile.bodyFilterQ ?? 1, now);
     glide(this.bodyGain.gain, clamp(profile.bodyGainRatio * shift.bodyGainScale, 0, 1.35), now);
-    if (this.panner) glide(this.panner.pan, clamp(panNorm, -STUDIO_LIVE_MAX_STEREO_PAN, STUDIO_LIVE_MAX_STEREO_PAN), now);
+    if (this.panner) glide(this.panner.pan, clampPan(panNorm), now);
+    const safePeak = clamp(profile.peakGain, 0, 1);
+    const safeDur = clamp(profile.durationSec, 0.01, 1);
+    const safeRel = clamp(profile.releaseRatio, 0.05, 1);
     const gain = this.level.gain;
     hold(gain, now);
-    gain.linearRampToValueAtTime(profile.peakGain, now + 0.016);
-    gain.setValueAtTime(profile.peakGain, now + 0.065);
-    const fadeEnd = now + 0.065 + profile.durationSec * profile.releaseRatio;
+    gain.linearRampToValueAtTime(safePeak, now + 0.016);
+    gain.setValueAtTime(safePeak, now + 0.065);
+    const fadeEnd = now + 0.065 + safeDur * safeRel;
     gain.linearRampToValueAtTime(0, fadeEnd);
     this.stopAt = fadeEnd + 0.004;
     this.source.stop(this.stopAt);
   }
 
   release(): void {
-    if (!this.isLive()) return;
+    if (this.ended) return;
+    this.ended = true;
     const now = this.ctx.currentTime;
     hold(this.level.gain, now);
     this.level.gain.linearRampToValueAtTime(0, now + 0.018);
     this.stopAt = now + 0.022;
-    this.source.stop(this.stopAt);
+    try { this.source.stop(this.stopAt); } catch { /* 이미 정지됨 */ }
   }
 
   dispose(): void {
+    try { this.source.stop(); } catch { /* 이미 정지됨 */ }
+    this.ended = true;
     this.source.onended = null;
     this.source.disconnect();
     this.scratch.disconnect();
