@@ -1,0 +1,572 @@
+/**
+ * 보조 기기 안내 · 라이브 브라우저 점검 · 단축키 매핑 허브 (`/devices`).
+ *
+ * - Calm Atelier 순수 OKLCH 시맨틱 토큰과 명시적 전환 속성만 사용한다(순수 메모리 상태).
+ * - 상단 패시브 브라우저 프로브 배너("지금 이 브라우저에서 되는 것") + 정직한 Safari/iPadOS 안내.
+ * - 쉬운 순 -> 고급 순 5종 기기 카드 + 가상 풋 페달·MIDI 다이얼 샌드박스 + 실제 하드웨어 커맨드 버스 연동.
+ * - VRM ARKit 표정 스냅 · 한국어 바이젬 립싱크 · 페이스락 비율 앵커는 `<details>` 점진적 공개에 수납해
+ *   기본 화면 제어 수를 차분하게 유지한다.
+ */
+
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+
+import { Container } from "@/shared/components/section";
+
+import {
+  dispatchStudioHardwareCommand,
+  getStudioHardwareBusSnapshot,
+  subscribeStudioHardwareBusState,
+} from "../hardware-command-bus";
+
+import {
+  probeBrowserHardwareCapabilities,
+  type BrowserHardwareProbeEnv,
+  type PeripheralDeviceCardId,
+} from "./browser-hardware-capability-probe";
+import {
+  MULTI_DEVICE_GUIDE_CARDS,
+  QR_PALETTE_OKLCH_SWATCHES,
+} from "./multi-device-guide-catalog";
+import { MultiDeviceTestPadCard } from "./MultiDeviceTestPadCard";
+import {
+  DEFAULT_FOOT_PEDAL_KEYMAP,
+  PERIPHERAL_KEYMAP_PRESETS,
+  assignPeripheralActionBinding,
+  buildEinkRedlineViewUrl,
+  completeQrPhonePairingHandshake,
+  createAdaptiveTriggerDescriptor,
+  createEinkBandwidthTokenBucket,
+  createFootPedalClutchState,
+  createQrPhonePairingSession,
+  createSmartwatchDeadlineHapticTick,
+  encodeEinkStrokeDeltaPacket,
+  handleFootPedalPress,
+  handleFootPedalRelease,
+  mapQrPhoneRemoteEvent,
+  mapSmartwatchCrownTicks,
+  mapWebMidiCcToStudioParameter,
+  processGamepadAnalogStick,
+  releaseAllFootPedalClutches,
+  resolveFootPedalSwitchByKey,
+  type EinkRedlineStroke,
+  type FootPedalClutchState,
+  type FootPedalSwitchId,
+  type GamepadStickOutput,
+  type PeripheralActionMap,
+  type PeripheralControlSlotId,
+  type PeripheralPresetId,
+  type PeripheralStudioActionId,
+  type QrPhonePairingSession,
+  type SmartwatchDeadlineHapticTick,
+} from "./peripheral-bus-adapters";
+import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
+
+export interface StudioMultiDeviceGuidePageProps {
+  readonly probeEnvOverride?: BrowserHardwareProbeEnv;
+}
+
+const INITIAL_SESSION_ANCHOR_MS = 1_760_000_000_000;
+const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const PRESET_BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
+const PRESET_BTN_ACTIVE = `${PRESET_BTN_BASE} border-accent bg-accent text-on-accent`;
+const PRESET_BTN_IDLE = `${PRESET_BTN_BASE} border-line bg-card text-fg hover:border-line-strong hover:bg-raised`;
+
+const SAMPLE_EINK_STROKES: readonly EinkRedlineStroke[] = Object.freeze([
+  Object.freeze({
+    id: "r1",
+    points: Object.freeze([
+      Object.freeze({ x: 120, y: 180 }),
+      Object.freeze({ x: 148, y: 196 }),
+      Object.freeze({ x: 192, y: 214 }),
+      Object.freeze({ x: 240, y: 206 }),
+      Object.freeze({ x: 288, y: 222 }),
+    ]),
+  }),
+]);
+
+function nowPerfMs(): number {
+  return typeof performance !== "undefined" && typeof performance.now === "function"
+    ? performance.now()
+    : 0;
+}
+
+export function StudioMultiDeviceGuidePage({
+  probeEnvOverride,
+}: StudioMultiDeviceGuidePageProps): ReactElement {
+  const uid = useId();
+  const report = useMemo(
+    () => probeBrowserHardwareCapabilities(probeEnvOverride),
+    [probeEnvOverride],
+  );
+  const busSnapshot = useSyncExternalStore(
+    subscribeStudioHardwareBusState,
+    getStudioHardwareBusSnapshot,
+    getStudioHardwareBusSnapshot,
+  );
+
+  const [activePresetId, setActivePresetId] = useState<PeripheralPresetId>("webtoon-inking");
+  const [bindings, setBindings] = useState<PeripheralActionMap>(
+    () => PERIPHERAL_KEYMAP_PRESETS["webtoon-inking"].bindings,
+  );
+  const [litControlIds, setLitControlIds] = useState<readonly string[]>([]);
+  const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
+  const [cardFeedback, setCardFeedback] = useState<Readonly<Record<PeripheralDeviceCardId, string>>>(() => ({
+    "qr-phone-palette": "색 스와치나 3D 조명 버튼을 눌러 리모컨 반응을 시험해 보세요.",
+    "foot-pedal-clutch": "가상 페달을 누르거나 물리 페달(F13~F15)을 밟아 클러치를 확인하세요.",
+    "gamepad-webmidi-dial": "가상 MIDI 다이얼을 움직여 브러시 불투명도 보간을 시험해 보세요.",
+    "smartwatch-ble-bridge": "크라운 버튼으로 브러시 굵기 조절과 마감 타이머 진동을 확인하세요.",
+    "eink-redline-board": "교정 레드라인 압축 시험으로 15 KB/s 이하 대역폭 가드를 확인하세요.",
+  }));
+
+  const [qrSession, setQrSession] = useState<QrPhonePairingSession>(() => {
+    const initial = createQrPhonePairingSession("https://www.toonstudio.cloud", INITIAL_SESSION_ANCHOR_MS);
+    return completeQrPhonePairingHandshake(initial, INITIAL_SESSION_ANCHOR_MS + 1000) ?? initial;
+  });
+  const qrSeqRef = useRef(0);
+  const [selectedSwatchCssOklch, setSelectedSwatchCssOklch] = useState<string>(
+    QR_PALETTE_OKLCH_SWATCHES[0]!.cssOklch,
+  );
+  const [lightAzimuthDeg, setLightAzimuthDeg] = useState(30);
+  const [lightRigSummaryKo, setLightRigSummaryKo] = useState("3D 조명 각도 30° / 고도 35° (세기 85%)");
+
+  const [footPedalState, setFootPedalState] = useState<FootPedalClutchState>(() =>
+    createFootPedalClutchState("pen"),
+  );
+  const footPedalStateRef = useRef(footPedalState);
+  footPedalStateRef.current = footPedalState;
+  const bindingsRef = useRef(bindings);
+  bindingsRef.current = bindings;
+
+  const [midiCcValue, setMidiCcValue] = useState(96);
+  const [midiBrushOpacity, setMidiBrushOpacity] = useState(77);
+  const [midiMappedSummaryKo, setMidiMappedSummaryKo] = useState("MIDI 노브 불투명도 77%");
+  const [gamepadStickOutput, setGamepadStickOutput] = useState<GamepadStickOutput>(() =>
+    processGamepadAnalogStick({ axisX: 0, axisY: 0 }),
+  );
+  const triggerDescriptor = useMemo(
+    () => createAdaptiveTriggerDescriptor("brush-resistance", 0.58, 0.22),
+    [],
+  );
+
+  const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState<SmartwatchDeadlineHapticTick | null>(() =>
+    createSmartwatchDeadlineHapticTick(15, "주간 원고 마감"),
+  );
+  const einkBucketRef = useRef(createEinkBandwidthTokenBucket({ initialNowMs: 0 }));
+  const [einkPacket, setEinkPacket] = useState(() =>
+    encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
+  );
+  const einkUrl = useMemo(
+    () => buildEinkRedlineViewUrl({ episodeId: "ep-14", pageNumber: 3 }),
+    [],
+  );
+
+  const recordFeedback = (
+    cardId: PeripheralDeviceCardId,
+    messageKo: string,
+    startedAtMs: number,
+    litId?: string,
+  ): void => {
+    const elapsed = Math.max(0.1, Math.round((nowPerfMs() - startedAtMs) * 10) / 10);
+    setLastLatencyMs(elapsed);
+    setCardFeedback((prev) => ({ ...prev, [cardId]: messageKo }));
+    if (litId) {
+      setLitControlIds([litId]);
+    }
+  };
+
+  // 실제 물리 키보드 풋 페달(F13~F15) 입력 및 window blur / visibilitychange 키 고착 방지
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const switchId = resolveFootPedalSwitchByKey(event.key, DEFAULT_FOOT_PEDAL_KEYMAP);
+      if (!switchId) return;
+      const startedAt = nowPerfMs();
+      const transition = handleFootPedalPress(
+        footPedalStateRef.current,
+        switchId,
+        bindingsRef.current,
+        { repeat: event.repeat },
+      );
+      if (!transition.handled) return;
+      setFootPedalState(transition.state);
+      for (const cmd of transition.emittedCommands) {
+        dispatchStudioHardwareCommand(cmd);
+      }
+      setLastLatencyMs(Math.max(0.1, Math.round((nowPerfMs() - startedAt) * 10) / 10));
+      setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
+    };
+
+    const onKeyUp = (event: KeyboardEvent): void => {
+      const switchId = resolveFootPedalSwitchByKey(event.key, DEFAULT_FOOT_PEDAL_KEYMAP);
+      if (!switchId) return;
+      const startedAt = nowPerfMs();
+      const transition = handleFootPedalRelease(
+        footPedalStateRef.current,
+        switchId,
+        bindingsRef.current,
+      );
+      if (!transition.handled) return;
+      setFootPedalState(transition.state);
+      for (const cmd of transition.emittedCommands) {
+        dispatchStudioHardwareCommand(cmd);
+      }
+      setLastLatencyMs(Math.max(0.1, Math.round((nowPerfMs() - startedAt) * 10) / 10));
+      setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
+    };
+
+    const onForceRelease = (reason: "blur" | "visibilitychange"): void => {
+      const transition = releaseAllFootPedalClutches(footPedalStateRef.current, reason);
+      if (!transition.handled) return;
+      setFootPedalState(transition.state);
+      for (const cmd of transition.emittedCommands) {
+        dispatchStudioHardwareCommand(cmd);
+      }
+      setCardFeedback((prev) => ({ ...prev, "foot-pedal-clutch": transition.summaryKo }));
+    };
+
+    const handleBlur = (): void => onForceRelease("blur");
+    const handleVisibility = (): void => {
+      if (typeof document !== "undefined" && document.hidden) {
+        onForceRelease("visibilitychange");
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", handleBlur);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibility);
+    }
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", handleBlur);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibility);
+      }
+    };
+  }, []);
+
+  const handleApplyPreset = (presetId: PeripheralPresetId): void => {
+    const startedAt = nowPerfMs();
+    const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
+    setActivePresetId(presetId);
+    setBindings(preset.bindings);
+    recordFeedback("foot-pedal-clutch", `${preset.labelKo} 프리셋 적용 완료`, startedAt);
+  };
+
+  const handleChangeBinding = (slotId: PeripheralControlSlotId, action: PeripheralStudioActionId): void => {
+    const startedAt = nowPerfMs();
+    const result = assignPeripheralActionBinding(bindings, slotId, action);
+    setBindings(result.nextBindings);
+    recordFeedback("foot-pedal-clutch", result.summaryKo, startedAt, slotId);
+  };
+
+  const handleRefreshQr = (): void => {
+    const startedAt = nowPerfMs();
+    const now = Date.now();
+    const fresh = createQrPhonePairingSession(
+      typeof window !== "undefined" && window.location?.origin ? window.location.origin : "https://www.toonstudio.cloud",
+      now,
+      { allowDevLocalhost: true },
+    );
+    const paired = completeQrPhonePairingHandshake(fresh, now) ?? fresh;
+    qrSeqRef.current = 0;
+    setQrSession(paired);
+    recordFeedback("qr-phone-palette", `새 CSPRNG QR 세션(${paired.sessionId.slice(0, 11)}…) 발급 완료`, startedAt);
+  };
+
+  const handleTriggerQrSwatch = (swatch: (typeof QR_PALETTE_OKLCH_SWATCHES)[number]): void => {
+    const startedAt = nowPerfMs();
+    const prevSeq = qrSeqRef.current;
+    const nextSeq = prevSeq + 1;
+    const eventTimeMs = qrSession.pairedAtMs !== null ? qrSession.pairedAtMs + nextSeq * 100 : qrSession.createdAtMs + 1000;
+    setSelectedSwatchCssOklch(swatch.cssOklch);
+    const result = mapQrPhoneRemoteEvent(
+      {
+        kind: "palette-swatch",
+        sessionId: qrSession.sessionId,
+        seq: nextSeq,
+        labelKo: swatch.labelKo,
+        l: swatch.l,
+        c: swatch.c,
+        h: swatch.h,
+      },
+      qrSession,
+      eventTimeMs,
+      prevSeq,
+    );
+    qrSeqRef.current = result.nextSeq;
+    if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
+    recordFeedback("qr-phone-palette", result.summaryKo, startedAt, swatch.id);
+  };
+
+  const handleNudgeQrLight = (deltaAzimuthDeg: number): void => {
+    const startedAt = nowPerfMs();
+    const prevSeq = qrSeqRef.current;
+    const nextSeq = prevSeq + 1;
+    const eventTimeMs = qrSession.pairedAtMs !== null ? qrSession.pairedAtMs + nextSeq * 100 : qrSession.createdAtMs + 1000;
+    const nextAzimuth = ((lightAzimuthDeg + deltaAzimuthDeg + 180) % 360 + 360) % 360 - 180;
+    setLightAzimuthDeg(nextAzimuth);
+    const result = mapQrPhoneRemoteEvent(
+      {
+        kind: "light-angle",
+        sessionId: qrSession.sessionId,
+        seq: nextSeq,
+        azimuthDeg: nextAzimuth,
+        elevationDeg: 35,
+        intensity: 0.85,
+      },
+      qrSession,
+      eventTimeMs,
+      prevSeq,
+    );
+    qrSeqRef.current = result.nextSeq;
+    setLightRigSummaryKo(result.summaryKo);
+    if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
+    recordFeedback("qr-phone-palette", result.summaryKo, startedAt, "qr-light");
+  };
+
+  const handleVirtualPedalDown = (switchId: FootPedalSwitchId): void => {
+    const startedAt = nowPerfMs();
+    const transition = handleFootPedalPress(footPedalState, switchId, bindings);
+    setFootPedalState(transition.state);
+    for (const cmd of transition.emittedCommands) {
+      dispatchStudioHardwareCommand(cmd);
+    }
+    recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt, switchId);
+  };
+
+  const handleVirtualPedalUp = (switchId: FootPedalSwitchId): void => {
+    const startedAt = nowPerfMs();
+    const transition = handleFootPedalRelease(footPedalState, switchId, bindings);
+    setFootPedalState(transition.state);
+    for (const cmd of transition.emittedCommands) {
+      dispatchStudioHardwareCommand(cmd);
+    }
+    setLitControlIds([]);
+    recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt);
+  };
+
+  const handleForceReleaseClutches = (): void => {
+    const startedAt = nowPerfMs();
+    const transition = releaseAllFootPedalClutches(footPedalState, "blur");
+    setFootPedalState(transition.state);
+    for (const cmd of transition.emittedCommands) {
+      dispatchStudioHardwareCommand(cmd);
+    }
+    setLitControlIds([]);
+    recordFeedback("foot-pedal-clutch", transition.summaryKo, startedAt);
+  };
+
+  const handleVirtualMidiDialChange = (rawCcValue: number): void => {
+    const startedAt = nowPerfMs();
+    setMidiCcValue(rawCcValue);
+    const result = mapWebMidiCcToStudioParameter({
+      rawCcValue,
+      target: "brush-opacity",
+      previousValue: midiBrushOpacity,
+    });
+    setMidiBrushOpacity(result.mappedValue);
+    setMidiMappedSummaryKo(result.summaryKo);
+    if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
+    recordFeedback("gamepad-webmidi-dial", result.summaryKo, startedAt, "midi-dial");
+  };
+
+  const handleVirtualStickTilt = (axisX: number, axisY: number): void => {
+    const startedAt = nowPerfMs();
+    const output = processGamepadAnalogStick({ axisX, axisY });
+    setGamepadStickOutput(output);
+    if (output.busCommand) dispatchStudioHardwareCommand(output.busCommand);
+    const litKey = output.inDeadzone ? "stick-center" : axisX < 0 ? "stick-left" : "stick-right";
+    recordFeedback(
+      "gamepad-webmidi-dial",
+      output.inDeadzone ? "데드존 내부 입력 — 흔들림 차단됨" : `게임패드 캔버스 회전 ${output.rotateDeg}°`,
+      startedAt,
+      litKey,
+    );
+  };
+
+  const handleVirtualWatchCrownTick = (deltaTicks: number): void => {
+    const startedAt = nowPerfMs();
+    const result = mapSmartwatchCrownTicks(deltaTicks, 2);
+    if (result.busCommand) dispatchStudioHardwareCommand(result.busCommand);
+    recordFeedback(
+      "smartwatch-ble-bridge",
+      result.summaryKo,
+      startedAt,
+      deltaTicks > 0 ? "watch-crown-up" : "watch-crown-down",
+    );
+  };
+
+  const handleVirtualWatchDeadlinePulse = (): void => {
+    const startedAt = nowPerfMs();
+    const nextTick = createSmartwatchDeadlineHapticTick(10, "마감 직전 검수");
+    setWatchDeadlineHaptic(nextTick);
+    recordFeedback("smartwatch-ble-bridge", nextTick?.labelKo ?? "유효하지 않은 타이머 설정", startedAt, "watch-haptic");
+  };
+
+  const handleRunEinkRedlineSample = (): void => {
+    const startedAt = nowPerfMs();
+    const packet = encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1, {
+      tokenBucket: einkBucketRef.current,
+      nowMs: startedAt,
+    });
+    setEinkPacket(packet);
+    recordFeedback(
+      "eink-redline-board",
+      `압축 완료 ${packet.byteLength} B (${packet.kilobytesPerSecond.toFixed(2)} KB/s · 15 KB/s 이하)`,
+      startedAt,
+      "eink-redline",
+    );
+  };
+
+  return (
+    <main className="min-h-screen bg-canvas py-8 text-fg">
+      <Container className="space-y-6">
+        <section
+          aria-labelledby={`${uid}-hero-title`}
+          className="rounded-2xl border border-line bg-card p-6 shadow-sm"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-bold tracking-wide text-accent">
+                MULTI-DEVICE STUDIO HUB · /devices
+              </p>
+              <h1
+                id={`${uid}-hero-title`}
+                className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
+              >
+                보조 기기 연결 허브
+              </h1>
+              <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+                권한 팝업을 띄우지 않고 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인합니다.
+                실제 장비가 없어도 아래 가상 페달과 다이얼로 단축키 감각을 먼저 맞춰 보세요.
+              </p>
+            </div>
+            <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
+              <p className="font-bold text-fg tabular-nums">{report.headlineSummaryKo}</p>
+              <p className="mt-1 tabular-nums text-fg-3">
+                하드웨어 버스 최근 기록: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "테스트 입력 대기"}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-line bg-panel p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
+              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+                브라우저 자동 감지: {report.browserLabelKo} · 권한 요청 없음
+              </span>
+            </div>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {report.capabilityList.map((cap) => (
+                <div
+                  key={cap.id}
+                  data-capability-id={cap.id}
+                  className="rounded-lg border border-line bg-card p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                      {cap.labelKo}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                        cap.status === "ready"
+                          ? "border-good bg-good-soft text-good"
+                          : cap.status === "tap-to-grant-permission"
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-warning-soft text-warn"
+                      }`}
+                    >
+                      {cap.badgeTextKo}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">
+                    {cap.plainDescriptionKo}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {report.safariLimitationNoticeKo ? (
+              <div
+                role="status"
+                data-safari-notice=""
+                className="mt-3 rounded-lg border border-line bg-warning-soft px-3.5 py-2.5 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
+              >
+                {report.safariLimitationNoticeKo}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-fg-2 [word-break:keep-all]">
+                모든 브라우저 공용 기기 {report.universalDevicesCount}종(QR 폰 팔레트 · 풋 페달 · E-Ink 보드)과
+                고급 다이얼·워치 연결을 모두 지원합니다.
+              </p>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
+            {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
+              const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
+              return (
+                <button
+                  key={presetId}
+                  type="button"
+                  aria-pressed={activePresetId === presetId}
+                  className={activePresetId === presetId ? PRESET_BTN_ACTIVE : PRESET_BTN_IDLE}
+                  onClick={() => handleApplyPreset(presetId)}
+                >
+                  {preset.labelKo}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section aria-label="보조 기기 5종 연결 안내" className="space-y-4">
+          {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
+            <MultiDeviceTestPadCard
+              key={spec.id}
+              spec={spec}
+              compatibility={report.deviceCompatibility[spec.id]}
+              bindings={bindings}
+              activePresetId={activePresetId}
+              litControlIds={litControlIds}
+              lastLatencyMs={lastLatencyMs}
+              lastFeedbackKo={cardFeedback[spec.id]}
+              qrSession={qrSession}
+              selectedSwatchCssOklch={selectedSwatchCssOklch}
+              lightRigSummaryKo={lightRigSummaryKo}
+              footPedalState={footPedalState}
+              midiCcValue={midiCcValue}
+              midiMappedSummaryKo={midiMappedSummaryKo}
+              gamepadStickOutput={gamepadStickOutput}
+              triggerDescriptor={triggerDescriptor}
+              watchDeadlineHaptic={watchDeadlineHaptic}
+              einkUrl={einkUrl}
+              einkPacket={einkPacket}
+              onApplyPreset={handleApplyPreset}
+              onChangeBinding={handleChangeBinding}
+              onRefreshQr={handleRefreshQr}
+              onTriggerQrSwatch={handleTriggerQrSwatch}
+              onNudgeQrLight={handleNudgeQrLight}
+              onVirtualPedalDown={handleVirtualPedalDown}
+              onVirtualPedalUp={handleVirtualPedalUp}
+              onForceReleaseClutches={handleForceReleaseClutches}
+              onVirtualMidiDialChange={handleVirtualMidiDialChange}
+              onVirtualStickTilt={handleVirtualStickTilt}
+              onVirtualWatchCrownTick={handleVirtualWatchCrownTick}
+              onVirtualWatchDeadlinePulse={handleVirtualWatchDeadlinePulse}
+              onRunEinkRedlineSample={handleRunEinkRedlineSample}
+            />
+          ))}
+        </section>
+
+        <VrmFaceLockPreviewDisclosure />
+      </Container>
+    </main>
+  );
+}
