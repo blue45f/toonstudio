@@ -2,6 +2,8 @@ import { useStudioFilterTargetDescription, type StudioFilterTargetKind } from ".
 import { ChevronDown, Clock3, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { StudioFilterCompareAndQuickBar } from "./StudioFilterCompareAndQuickBar";
 import { useStudioFilterDraftHistory } from "./useStudioFilterDraftHistory";
+import { StudioFilterCanvasScrubHint } from "./StudioFilterCanvasScrubHint";
+import { useStudioFilterCanvasScrub } from "./useStudioFilterCanvasScrub";
 import {
   useEffect,
   useEffectEvent,
@@ -541,6 +543,7 @@ export function StudioFilterDialog({
   const reportPreview = useEffectEvent(onPreview);
   // 미리보기가 켜져 있을 때 스크림에서 제외할 캔버스 영역(뷰포트 좌표). 측정 불가면 null → 통짜 스크림.
   const [previewCutout, setPreviewCutout] = useState<StudioFilterPreviewCutout | null>(null);
+  const canvasScrub = useStudioFilterCanvasScrub({ cutout: previewCutout, draft, disabled: applying, onChange: setDraft, onClose });
 
   useEffect(() => {
     effectPreferenceMountedRef.current = true;
@@ -878,10 +881,7 @@ export function StudioFilterDialog({
     };
   }, []);
 
-  const resetDraft = () => {
-    if (applying) return;
-    setDraft(defaultDraft(activeKind));
-  };
+  const resetDraft = () => { if (!applying) setDraft(defaultDraft(activeKind)); };
   const selectGalleryFilter = (nextKind: StudioFilterKind) => {
     if (applying) return;
     setActiveKind(nextKind);
@@ -983,7 +983,7 @@ export function StudioFilterDialog({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         data-studio-filter-preview-cutout={previewCutout ? "true" : undefined}
-        onClick={onClose}
+        {...canvasScrub.handlers}
         className="absolute inset-0 cursor-default"
       >
         {previewCutout ? (
@@ -992,7 +992,7 @@ export function StudioFilterDialog({
               <span key={band.key} className={STUDIO_FILTER_SCRIM_PAINT} style={band.style} />
             ))}
             <span
-              className="absolute rounded-sm ring-1 ring-accent/45"
+              className={cn("absolute rounded-sm ring-1 ring-accent/45", canvasScrub.target && "cursor-ew-resize touch-none")}
               style={{
                 top: previewCutout.top,
                 left: previewCutout.left,
@@ -1000,6 +1000,7 @@ export function StudioFilterDialog({
                 height: previewCutout.height,
               }}
             />
+            <StudioFilterCanvasScrubHint cutout={previewCutout} draft={draft} target={canvasScrub.target} readout={canvasScrub.readout} />
           </>
         ) : (
           <span className={cn(STUDIO_FILTER_SCRIM_PAINT, "inset-0")} />
