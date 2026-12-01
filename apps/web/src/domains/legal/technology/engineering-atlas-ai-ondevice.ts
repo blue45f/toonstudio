@@ -15,8 +15,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   title: t("기기 안에서 돌리는 AI 모델", "AI models that run on your device"),
   status: "live",
   tagline: t(
-    "채색, 배경 제거, 선 추출, 업스케일, 애니풍 변환, 클릭 물체 선택, 말풍선 글자 읽기를 기기 안 모델이 맡아 그림이 서버로 나가지 않습니다.",
-    "On-device models colorize, cut out, extract lines, upscale, restyle, select clicked objects and read balloon text, so the drawing never leaves your device.",
+    "채색, 배경 제거, 선 추출, 업스케일, 애니풍 변환, 물체 선택, 말풍선 글자·명암 형태 읽기를 기기 안 모델이 맡아 그림이 서버로 나가지 않습니다.",
+    "On-device models colorize, cut out, extract lines, upscale, restyle, select clicked objects, read balloon text and read the form for auto shading, so the drawing never leaves your device.",
   ),
   background: [
     t(
@@ -28,8 +28,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       "ONNX is a common file format for AI models, and ONNX Runtime Web is the engine that runs such a file in the browser. It has two execution providers. WebGPU uses the graphics chip directly and is fast, but support varies by device and browser; WASM runs anywhere but on the CPU, so it is slower. The flow is the same for every model: shrink the image to the model's size, run the model, and composite the result back at the original resolution. Downloaded model bytes are rejected if their SHA-256 differs from the registered value, and if the document changed by the time inference ends (a different epoch number), the result is thrown away.",
     ),
     t(
-      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 고른 모델 파일 10개(합계 157,764,436바이트) 가운데 8개는 상업 사용이 가능한 허용형 라이선스(MIT, BSD-3-Clause, Apache-2.0)이고(그중 Face Paint와 말풍선 글자 검출기는 학습 출처를 추가 검토 중), 채색(Tag2Pix)과 풍경 애니풍(AnimeGANv2 Paprika) 가중치 2개는 비상업·불명확한 조건이라 상용 배포 차단 대상입니다(모델 라이선스 표). 코드 주석은 크기, 속도, 품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
-      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). Of the ten chosen model files (157,764,436 bytes in total), eight carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0), with the training provenance of Face Paint and the balloon text detector still under additional review; the colorizing (Tag2Pix) and scenery anime (AnimeGANv2 Paprika) weights have non-commercial or unresolved terms and are blocked from commercial distribution (see the model license table). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
+      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 고른 모델 파일 11개(합계 176,890,703바이트) 가운데 9개는 상업 사용이 가능한 허용형 라이선스(MIT, BSD-3-Clause, Apache-2.0)이고(그중 Face Paint와 말풍선 글자 검출기는 학습 출처를 추가 검토 중), 채색(Tag2Pix)과 풍경 애니풍(AnimeGANv2 Paprika) 가중치 2개는 비상업·불명확한 조건이라 상용 배포 차단 대상입니다(모델 라이선스 표). 코드 주석은 크기, 속도, 품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
+      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). Of the eleven chosen model files (176,890,703 bytes in total), nine carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0), with the training provenance of Face Paint and the balloon text detector still under additional review; the colorizing (Tag2Pix) and scenery anime (AnimeGANv2 Paprika) weights have non-commercial or unresolved terms and are blocked from commercial distribution (see the model license table). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
     ),
     t(
       "정직한 한계도 있습니다. 첫 사용 때 모델(채색은 79.3MB)과 실행 엔진을 내려받아야 합니다. 채색 모델(Tag2Pix)은 2019년 모델이라 512×512 고정에 옅은 파스텔 색감이고, 클라우드 키가 있으면 클라우드 채색이 우선인 대체 경로입니다. WebGPU가 실패하면 모델 모듈이 WASM으로 넘어가는데, 이는 ADR-0018 §12의 '실패 뒤 두 번째 provider를 만들지 않는다'와 어긋나며 코드와 테스트는 폴백을 합니다. 브라우저 WebGPU 실측 성능은 확인하지 못했습니다.",
@@ -38,7 +38,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("그림은 기기를 떠나지 않고, 모델·엔진만 내려받습니다", "Pixels never leave the device; only the model and engine are downloaded"),
-    t("모델 파일 10개 합계 157,764,436바이트, 허용형 8개·상용 배포 차단 2개", "Ten model files, 157,764,436 bytes in total: eight permissive, two blocked from commercial distribution"),
+    t("모델 파일 11개 합계 176,890,703바이트, 허용형 9개·상용 배포 차단 2개", "Eleven model files, 176,890,703 bytes in total: nine permissive, two blocked from commercial distribution"),
     t("WebGPU가 안 되면 WASM으로, 받은 모델은 SHA-256 검증", "No WebGPU means WASM, and every model is checked by SHA-256"),
     t("추론 중 문서가 바뀌면 에포크 번호로 결과를 버립니다", "If the document changes mid-run, the epoch number discards the result"),
   ],
@@ -103,15 +103,15 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       route: "/studio",
     },
     {
-      feature: t("이미지 도구 · 선 추출 · 업스케일 ×4 · 애니풍 변환 · 클릭 물체 선택 · 말풍선 글자 읽기", "Image tools · line extraction · 4x upscale · anime restyle · click-to-select · balloon text reading"),
+      feature: t("이미지 도구 · 선 추출 · 업스케일 ×4 · 애니풍 변환 · 클릭 물체 선택 · 말풍선 글자 읽기 · 자동 명암 AI 입체", "Image tools · line extraction · 4x upscale · anime restyle · click-to-select · balloon text reading · auto shading AI depth"),
       role: t(
-        "TEED가 사진에서 선만 뽑고, Real-ESRGAN이 256px 타일을 32px 겹쳐 4배로 키우며, AnimeGANv2 두 가지(풍경·컷 / 인물)가 화풍을 바꿉니다. SlimSAM-77(Segment Anything 경량판, 양자화라 WASM)은 클릭한 점이 속한 물체를 마스크로 찾아 AI 코믹 디렉터의 수리 마스크에 더하거나 뺍니다. 말풍선 글자 읽기는 말풍선·글자 검출기(int8)가 말풍선과 글자 상자를 찾고 한국어 PP-OCRv5 인식기가 가로 글줄을 읽으며(둘 다 WASM), 사람이 검수한 번역만 원문을 지운 자리에 다시 식자합니다.",
-        "TEED pulls only the lines from a photo, Real-ESRGAN enlarges 256 px tiles 4x with a 32 px overlap, two AnimeGANv2 weights (scenery and panels / portraits) restyle the picture, and SlimSAM-77 (a slim Segment Anything, quantized so it runs on WASM) finds the object under a click as a mask to add to or remove from the AI comic director's repair mask. For balloon text reading, a balloon and text detector (int8) finds balloons and text boxes and the Korean PP-OCRv5 recognizer reads horizontal lines (both on WASM); only human-reviewed translations are lettered back where the original text was erased.",
+        "TEED가 사진에서 선만 뽑고, Real-ESRGAN이 256px 타일을 32px 겹쳐 4배로 키우며, AnimeGANv2 두 가지(풍경·컷 / 인물)가 화풍을 바꿉니다. SlimSAM-77(Segment Anything 경량판, 양자화라 WASM)은 클릭한 점이 속한 물체를 마스크로 찾아 AI 코믹 디렉터의 수리 마스크에 더하거나 뺍니다. 말풍선 글자 읽기는 말풍선·글자 검출기(int8)가 말풍선과 글자 상자를 찾고 한국어 PP-OCRv5 인식기가 가로 글줄을 읽으며(둘 다 WASM), 사람이 검수한 번역만 원문을 지운 자리에 다시 식자합니다. Depth Anything V2 Small(양자화, WASM, 전용 워커)이 그림의 앞뒤를 읽어 자동 명암의 그림자·빛 레이어 형태를 만듭니다.",
+        "TEED pulls only the lines from a photo, Real-ESRGAN enlarges 256 px tiles 4x with a 32 px overlap, two AnimeGANv2 weights (scenery and panels / portraits) restyle the picture, and SlimSAM-77 (a slim Segment Anything, quantized so it runs on WASM) finds the object under a click as a mask to add to or remove from the AI comic director's repair mask. For balloon text reading, a balloon and text detector (int8) finds balloons and text boxes and the Korean PP-OCRv5 recognizer reads horizontal lines (both on WASM); only human-reviewed translations are lettered back where the original text was erased. Depth Anything V2 Small (quantized, WASM, in a dedicated worker) reads what is in front in a drawing and shapes the shadow and light layers of auto shading.",
       ),
       paths: [
         "apps/web/src/domains/creator/studio-onnx-teed.ts",
         "apps/web/src/domains/creator/studio-onnx-realesrgan.ts",
-        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx", "apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-models.ts", "apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx",
+        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx", "apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-models.ts", "apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx", "apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx",
       ],
       route: "/studio",
     },
@@ -272,8 +272,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   chapterIds: ["on-device-inference", "browser-local-compute", "cost-engineering"],
   talk: {
     pitch: t(
-      "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택, 말풍선 글자 읽기는 사용자의 브라우저 안에서 ONNX 모델이 처리합니다. 그림은 서버로 나가지 않고 키도 한도도 필요 없습니다(말풍선 글자를 번역할 때만 읽은 글자를 서버 무료 텍스트 AI로 보내며, 이때는 로그인이 필요합니다). 모델 파일 10개는 합쳐서 약 158MB이고, 그중 2개(채색·풍경 애니풍)는 라이선스 조건 때문에 상용 배포 차단 대상입니다. 처음 쓸 때 모델과 엔진을 한 번 내려받아야 하고, WebGPU가 안 되는 기기에서는 느린 WASM으로 동작합니다.",
-      "Colorizing, background removal, line extraction from photos, 4x upscaling, anime restyling, click-to-select objects and balloon text reading all run as ONNX models inside the user's browser. The drawing never goes to a server, and no key or quota is needed (only translating balloon text sends the recognized text to the free server text AI, which requires a login). The ten model files total about 158 MB; two of them (colorizing and scenery anime restyle) are blocked from commercial distribution over their license terms. The first use downloads the models and engine once, and on devices without WebGPU it falls back to the slower WASM.",
+      "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택, 말풍선 글자 읽기, 자동 명암 AI 입체는 사용자의 브라우저 안에서 ONNX 모델이 처리합니다. 그림은 서버로 나가지 않고 키도 한도도 필요 없습니다(말풍선 글자를 번역할 때만 읽은 글자를 서버 무료 텍스트 AI로 보내며, 이때는 로그인이 필요합니다). 모델 파일 11개는 합쳐서 약 177MB이고, 그중 2개(채색·풍경 애니풍)는 라이선스 조건 때문에 상용 배포 차단 대상입니다. 처음 쓸 때 모델과 엔진을 한 번 내려받아야 하고, WebGPU가 안 되는 기기에서는 느린 WASM으로 동작합니다.",
+      "Colorizing, background removal, line extraction from photos, 4x upscaling, anime restyling, click-to-select objects, balloon text reading and AI depth for auto shading all run as ONNX models inside the user's browser. The drawing never goes to a server, and no key or quota is needed (only translating balloon text sends the recognized text to the free server text AI, which requires a login). The eleven model files total about 177 MB; two of them (colorizing and scenery anime restyle) are blocked from commercial distribution over their license terms. The first use downloads the models and engine once, and on devices without WebGPU it falls back to the slower WASM.",
     ),
     analogy: t(
       "식당에 주문하는 대신 밀키트를 집에서 데워 먹는 것과 같습니다. 처음에 밀키트를 받아 와야 하지만, 재료(그림)는 집 밖으로 나가지 않습니다.",
@@ -317,8 +317,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   technologies: ["ONNX Runtime Web", "WebGPU", "WASM", "MediaPipe", "SHA-256"],
   facts: [
     {
-      value: "10 files / 157,764,436 B",
-      label: t("기기 안 ONNX 모델 파일 수와 합계(모델 7종)", "On-device ONNX model files and total size (seven models)"),
+      value: "11 files / 176,890,703 B",
+      label: t("기기 안 ONNX 모델 파일 수와 합계(모델 8종)", "On-device ONNX model files and total size (eight models)"),
       source: "apps/web/src/domains/creator/assets",
     },
     {

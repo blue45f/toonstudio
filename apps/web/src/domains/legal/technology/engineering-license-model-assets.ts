@@ -96,4 +96,12 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     role: { ko: "잘라 낸 한국어·영어 가로 글줄을 글자로 읽는 기기 안 말풍선 글자 읽기(인식기)", en: "On-device balloon text reading: reads cropped horizontal Korean and English text lines (recognizer)" },
     note: { ko: "2026-11-30 확인: 모델 파일은 원본과 바이트까지 같습니다. 함께 배포하는 글자 사전 korean-ppocrv5-mobile-rec-dict.json(71,345 B)은 같은 리비전 inference.yml의 character_dict를 JSON 배열로 형식만 바꾼 파생본이고(Apache-2.0 제4조 b), 바꾼 사실은 사전 자산 고지에 적었습니다.", en: "Reviewed 2026-11-30: the model file is byte-identical to the upstream file. The bundled character dictionary korean-ppocrv5-mobile-rec-dict.json (71,345 B) is a derivative that only reformats the character_dict of the same revision's inference.yml as a JSON array (Apache-2.0 section 4(b)); the change is stated in the dictionary's asset notice." },
   },
+  {
+    file: "depth-anything-v2-small-q4f16.onnx",
+    license: "Apache-2.0",
+    rightsStatus: "declared-permissive",
+    bytes: 19126267,
+    role: { ko: "그림의 앞뒤·둥근 정도를 읽는 기기 안 깊이 추정(자동 명암 AI 입체)", en: "On-device depth estimation for the form of a drawing (auto shading, AI depth)" },
+    note: { ko: "2026-12-01 확인: Depth Anything V2는 Small만 Apache-2.0이고 Base·Large·Giant는 CC-BY-NC-4.0(비상업)이라 쓰지 않습니다. 배포 검사가 Base·Large 변환본의 해시를 막습니다. 모델 파일은 onnx-community 변환본과 바이트까지 같습니다.", en: "Reviewed 2026-12-01: only the Small Depth Anything V2 model is Apache-2.0; Base, Large and Giant are CC-BY-NC-4.0 (non-commercial) and are not used, and the distribution check blocks the hashes of the Base and Large conversions. The model file is byte-identical to the onnx-community conversion." },
+  },
 ];

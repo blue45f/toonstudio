@@ -41,6 +41,23 @@ export const REVIEWED_MODEL_FINDINGS = Object.freeze([
     disposition: "review",
     source: "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/tree/16e8a622f91fabc6b5b65c96d32d1183f8843546",
   },
+  // 자동 명암 AI 입체는 Apache-2.0인 Depth Anything V2 Small만 쓴다. 같은 계열의 Base·Large는 CC-BY-NC-4.0이라
+  // 파일 이름만 바꿔 넣는 사고를 막는다(onnx-community 변환본, 2026-12-01 LFS SHA-256 확인).
+  ...[
+    ["Base q4f16", "047ca33b13f66584b2549b9c4930c21ad3972e2ea00a2978c98a9a45befc1113", 72_484_282, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Base fp16", "822e6c12f36cd46753dcf229ce87199310533de2d533a527756b8ef30a76d158", 194_570_657, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Base quantized", "3a824ff306ee3e9d6771c2200c27ef41eb65c73e3f96382e75191b1cace70ddf", 102_391_398, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Large q4f16", "8d180bf55d92bdae8c1a15ea3f13ad18f4e7d2721037779f0ddd7b6dbe92fad8", 234_560_369, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Large fp16", "8eefc7afb877b10d413c8e1024b012073c6e4f62735d39555b1083fee3aabf0a", 668_656_405, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Large quantized", "c73f04fb98dada374f06016152a8e604b92d4b0061358f5fba1acc40909fa6f1", 347_424_978, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+  ].map(([variant, sha256, byteLength, size, revision]) => ({
+    model: `Depth Anything V2 ${variant}`,
+    sha256,
+    byteLength,
+    status: "noncommercial-cc-by-nc-4.0",
+    disposition: "block",
+    source: `https://huggingface.co/onnx-community/depth-anything-v2-${size}/tree/${revision}`,
+  })),
 ]);
 
 async function digestFile(path) {

@@ -18,14 +18,14 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기)에 씁니다.",
-        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) and balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer).",
+        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM), 말풍선 글자 읽기(만화 말풍선 검출기·한국어 PP-OCRv5 인식기), 자동 명암 깊이 추정(Depth Anything V2 Small)에 씁니다.",
+        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2), click-to-select objects (SlimSAM) balloon text reading (a comic balloon detector and the Korean PP-OCRv5 recognizer) and depth estimation for auto shading's AI depth (Depth Anything V2 Small).",
       ),
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
       note: t(
-        "모델 파일 10개(합계 157,764,436B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다. 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
-        "Ten model files (157,764,436 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
+        "모델 파일 11개(합계 176,890,703B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다. 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
+        "Eleven model files (176,890,703 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
       ),
     },
     evidence: [

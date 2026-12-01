@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { inspectRestrictedModels } from "./check-restricted-model-distribution.mjs";
+import { inspectRestrictedModels, REVIEWED_MODEL_FINDINGS } from "./check-restricted-model-distribution.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -57,4 +57,18 @@ test("확장자를 바꾸거나 없앤 원본도 찾고 같은 크기의 다른 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("Depth Anything V2 Base·Large 변환본은 배포를 막고, 앱이 쓰는 Small q4f16은 목록에 없다", () => {
+  const depth = REVIEWED_MODEL_FINDINGS.filter((finding) => finding.model.startsWith("Depth Anything V2 "));
+  assert.equal(depth.length, 6);
+  for (const finding of depth) {
+    assert.equal(finding.disposition, "block");
+    assert.equal(finding.status, "noncommercial-cc-by-nc-4.0");
+    assert.match(finding.sha256, /^[0-9a-f]{64}$/u);
+    assert.match(finding.source, /^https:\/\/huggingface\.co\/onnx-community\/depth-anything-v2-(?:base|large)\/tree\/[0-9a-f]{40}$/u);
+  }
+  assert.equal(new Set(REVIEWED_MODEL_FINDINGS.map((finding) => finding.sha256)).size, REVIEWED_MODEL_FINDINGS.length);
+  // 앱에 담는 Small q4f16(Apache-2.0)의 해시는 막는 목록에 들어가면 안 된다.
+  assert.equal(REVIEWED_MODEL_FINDINGS.some((finding) => finding.sha256 === "eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e"), false);
 });
