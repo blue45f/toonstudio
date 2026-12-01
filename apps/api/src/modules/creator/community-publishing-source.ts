@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { isCreatorPublicationDirectlyReadable } from "@toonstudio/contracts/creator-publication-contract";
 import type { CreatorCommunityReleaseManifest } from "@toonstudio/contracts/creator-community-publication-contract";
@@ -75,7 +75,7 @@ export async function selectReleaseSource(
     })
     .from(creatorWorks)
     .innerJoin(users, eq(creatorWorks.userId, users.id))
-    .where(eq(creatorWorks.id, workId))
+    .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt)))
     .limit(1);
   return row ?? null;
 }
