@@ -124,4 +124,10 @@ describe("local Blender package preflight", () => {
   it("rejects mixed archive and loose selections", async () => {
     await expect(prepareBlenderCharacterPackage([new File([], "package.zip"), ...packageFiles()])).rejects.toThrow(/하나만/);
   });
+  it("points a shaper project file (same manifest name, other kind) to the project opener", async () => {
+    const zip = new Uint8Array(await buildStudioPackageArchiveBytes([
+      { path: "character-package.json", data: new TextEncoder().encode(JSON.stringify({ kind: "toonstudio.character-project", schemaVersion: 1 })) },
+    ], { crc32ExecutionMode: "direct-headless" }));
+    await expect(prepareBlenderCharacterPackage([new File([zip], "hero.toonchar.zip")])).rejects.toThrow(/프로젝트 파일 열기/);
+  });
 });

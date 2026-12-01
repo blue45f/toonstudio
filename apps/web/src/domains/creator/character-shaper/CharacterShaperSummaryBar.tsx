@@ -245,7 +245,8 @@ export function CharacterShaperSummaryBar({
         id={selectId}
         aria-label="모델"
         value={activeModelId ?? ""}
-        disabled={loading}
+        disabled={loading || Boolean(binding.modelSwitchLockReason)}
+        title={binding.modelSwitchLockReason ?? undefined}
         onChange={(event) => {
           binding.cancelPreview?.();
           const entry = entries.find((candidate) => candidate.id === event.currentTarget.value);

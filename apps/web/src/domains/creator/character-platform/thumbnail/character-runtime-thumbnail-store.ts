@@ -80,7 +80,8 @@ function captureAllowed(h: StudioVrmPoserHost, binding: CharacterShaperBinding):
     && !h.persistentIkReconciling && !h.jointHandleInteracting && !h.isViewportHandIkDragging;
 }
 
-function captureSize(capture: { readonly gl: Pick<THREE.WebGLRenderer, "domElement">; readonly camera: THREE.Camera }): { width: number; height: number } {
+/** 런타임 썸네일 크기(긴 변 320 px). 프로젝트 파일 썸네일도 같은 크기를 쓴다. */
+export function characterRuntimeThumbnailSize(capture: { readonly gl: Pick<THREE.WebGLRenderer, "domElement">; readonly camera: THREE.Camera }): { width: number; height: number } {
   const perspective = capture.camera as THREE.PerspectiveCamera;
   const aspect = perspective.isPerspectiveCamera ? perspective.aspect
     : capture.gl.domElement?.width / capture.gl.domElement?.height;
@@ -187,7 +188,7 @@ export function CharacterRuntimeThumbnailRecorder({ h, binding, documentId }: {
             || typeof host.releaseVrmCaptureOperation !== "function"
             || !host.acquireVrmCaptureOperation("thumbnail")) return;
           let releaseHelpers: (() => void) | undefined;
-          const size = captureSize({ gl, camera });
+          const size = characterRuntimeThumbnailSize({ gl, camera });
           const visualIdentity = host.captureVisualAuthorityRef?.current?.identity;
           let rgba: Uint8ClampedArray;
           try {
