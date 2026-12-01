@@ -115,6 +115,7 @@ function alternatives(spec: StudioFilterGalleryParamSpec): readonly (readonly [S
   }
   if (spec.control === "toggle") return [[spec.default, !spec.default]];
   if (spec.control === "color") return [[spec.default, farColor(spec.default)]];
+  if (spec.control === "text") return [[spec.default, `${spec.default}/2`]];
   return spec.options.filter((option) => option.value !== spec.default).map((option) => [spec.default, option.value] as const);
 }
 

@@ -30,6 +30,7 @@ import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
+import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-qr-code";
 import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
 import { STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS } from "./studio-filter-gallery-replace-color";
@@ -46,6 +47,7 @@ import { STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS } from "./studio-filter-ga
 import {
   STUDIO_FILTER_GALLERY_CATEGORIES,
   STUDIO_FILTER_GALLERY_MAX_ENTRIES,
+  clipStudioFilterGalleryText,
   isStudioFilterGalleryEffectId,
 } from "./studio-filter-gallery-types";
 
@@ -81,6 +83,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS,
   STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS,
   STUDIO_FILTER_GALLERY_RENDER_EFFECTS,
+  STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS,
   STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS,
   STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS,
   STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS,
@@ -144,6 +147,8 @@ function normalizeParamValue(spec: StudioFilterGalleryParamSpec, raw: unknown): 
       return typeof raw === "string" && HEX_COLOR.test(raw) ? raw.toLowerCase() : spec.default;
     case "toggle":
       return typeof raw === "boolean" ? raw : spec.default;
+    case "text":
+      return typeof raw === "string" ? clipStudioFilterGalleryText(raw, spec.maxLength) : spec.default;
   }
 }
 

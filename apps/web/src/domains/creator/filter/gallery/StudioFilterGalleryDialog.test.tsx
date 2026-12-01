@@ -93,6 +93,15 @@ describe("필터 갤러리 대화상자", () => {
     expect(document.activeElement).toBe(within(list).getByRole("button", { name: "3번째 명도 반전 위로 이동" }));
   });
 
+  it("QR 코드 효과의 글자 칸에 쓴 글자를 매개변수로 넘긴다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("QR 코드"));
+    fireEvent.change(screen.getByLabelText("글자"), { target: { value: "https://example.com/a" } });
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    const [patch] = onApply.mock.calls[0]!;
+    expect(patch.filterGallery.entries[0]).toMatchObject({ id: "render.qr-code", params: { text: "https://example.com/a" } });
+  });
+
   it("빈 스택을 적용하면 필드를 지우는 패치를 넘긴다", () => {
     const { onApply } = renderDialog({
       image: { filterGallery: { version: 1, seed: 9, entries: [{ id: "color.value-invert", params: {} }] } },

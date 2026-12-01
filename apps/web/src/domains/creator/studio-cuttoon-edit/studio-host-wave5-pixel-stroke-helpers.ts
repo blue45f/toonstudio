@@ -211,6 +211,7 @@ export async function runStudioWetMixStroke({
     const {
       encodeStudioRetouchCanvasPng,
       getStudioWetMixModelPreference,
+      getStudioWetMixTexturePreference,
       planStudioRasterRetouchRegion,
       runStudioWetMixRetouch,
       studioRetouchSourceDimensions,
@@ -245,6 +246,7 @@ export async function runStudioWetMixStroke({
         paintColor: hexToRgb(color),
         loadDepletion: 0.06,
         mixModel: getStudioWetMixModelPreference(),
+        ...getStudioWetMixTexturePreference(),
       },
       { signal: controller.signal },
     );
