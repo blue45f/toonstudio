@@ -241,8 +241,8 @@ export function StudioWetMixPanel({
         readout={`${Math.round(hardness * 100)}%`}
       />
 
-      {/* Procreate Wet Mix › Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
-      {(["blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
+      {/* Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
+      {(["dilution", "charge", "grade", "blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
         <StudioSliderRow
           key={key}
           label={t(`studio.wetMixTexture.${key}`, TEXTURE_KO[`studio.wetMixTexture.${key}`])}
