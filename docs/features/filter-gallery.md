@@ -305,7 +305,7 @@ interface StudioFilterGalleryStack {
 | `distort.kaleidoscope` | 만화경 | 중심 둘레의 각도를 거울 반사한 쐐기 하나로 접어 조각 수만큼 회전 대칭인 만화경 무늬를 만듭니다(그림 밖은 가장자리 반복). | GIMP · 만화경 | 조각 수, 각도, 중심 X, 중심 Y | 2.5 |
 | `distort.mirror` | 미러 | 그림의 절반(사분면이면 왼쪽 위 4분의 1)을 반대쪽에 거울처럼 복사해 좌우·상하·사분면 대칭으로 만듭니다. | 사진·그림 앱 공통 · 미러 효과 | 방향 | 0.2 |
 | `distort.chromatic-aberration` | 색수차 | 빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복). | Procreate · 색수차(Chromatic Aberration)<br>ibisPaint · 색수차(이동)·(확대)<br>https://help.procreate.com/procreate/handbook/adjustments/chromatic-aberration<br>https://ibispaint.com/lecture/index.jsp?no=88 | 방식, 세기, 중심 X, 중심 Y, 전환, 감쇠, 각도, 거리, 바탕 | 2.2 |
-| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. 구면화는 내접 타원 안을 공 겉면에 비춘 듯 가운데를 부풀립니다(반구 정사영). | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>CLIP STUDIO PAINT · 극좌표(Polar coordinates: 직교 → 극·극 → 직교·구면화)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
 | `distort.glitch` | 글리치 | 아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다. | Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge) | 방식, 글리치, 양, 블록 크기, 확대, 진폭, 주파수, 빨강 이동, 초록 이동, 파랑 이동 | 0.36 |
 
 ### 픽셀화 (`pixelate`)
@@ -453,7 +453,8 @@ interface StudioFilterGalleryStack {
 - 젖빛 유리(`blur.frosted-glass`): ibisPaint X 강좌 [Filter (Blur): Frosted Glass](https://ibispaint.com/lecture/index.jsp?no=112)
   (잡음으로 흐림, 보통·확대·이동, 반경·편차). 이동의 각도는 여기서 더했다.
 - 극좌표(`distort.polar-coordinates`): ibisPaint X 강좌 [Filter (Transform): Polar Coordinates](https://ibispaint.com/lecture/index.jsp?no=131)
-  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
+  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백). 구면화는 CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Polar coordinates › Spherize(그림을 공 겉면에 비춘 것처럼)다. 내접 타원·반구 정사영((2/π)·asin(r))은 여기서 정했다.
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
 - 물방울(둥글게)(`stylize.waterdrop`): ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)
