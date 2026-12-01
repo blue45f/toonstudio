@@ -3,7 +3,7 @@
  * 6대 웹툰 플랫폼 다중 규격 & 대타·이어그리기 인수인계 매니페스트 생성 엔진.
  */
 
-import type { CrecoStageId } from "./creco-version-compare-types";
+import type { CrecoStageId } from "./pin-review-version-compare-types";
 
 export type CrecoShortcutAction =
   | "next-cut"

@@ -9,10 +9,10 @@ import {
   type CrecoCollabWorkspaceState,
   type CrecoStageId,
   type VersionDiffSummary,
-} from "./creco-version-compare-engine";
-import type { CrecoImmutableVersion } from "./creco-version-compare-types";
+} from "./pin-review-version-compare-engine";
+import type { CrecoImmutableVersion } from "./pin-review-version-compare-types";
 
-export interface StudioCrecoCompareLanesSectionProps {
+export interface StudioPinReviewCompareLanesSectionProps {
   readonly workspace: CrecoCollabWorkspaceState;
   readonly cutCount: number;
   readonly wipeBeforeVersion: CrecoImmutableVersion | null;
@@ -26,7 +26,7 @@ export interface StudioCrecoCompareLanesSectionProps {
   readonly onWipePercentChange: (percent: number) => void;
 }
 
-export function StudioCrecoCompareLanesSection({
+export function StudioPinReviewCompareLanesSection({
   workspace,
   cutCount,
   wipeBeforeVersion,
@@ -38,7 +38,7 @@ export function StudioCrecoCompareLanesSection({
   onToggleCompareStage,
   onSyncScrollSlider,
   onWipePercentChange,
-}: StudioCrecoCompareLanesSectionProps) {
+}: StudioPinReviewCompareLanesSectionProps) {
   const wipeContainerStyle = {
     "--ccv-wipe-pct": `${workspace.compare.wipePercent}%`,
   } as CSSProperties;

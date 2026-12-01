@@ -5,7 +5,7 @@
  * 3) 세로 스크롤 뷰어 핀 · 벡터 드로잉 레드라인 피드백 · 0.1초 ToonStudio 캔버스 레이어 직결 점프
  */
 
-import { buildStageArtifacts, createInitialCrecoWorkspaceState } from "./creco-version-compare-fixtures";
+import { buildStageArtifacts, createInitialCrecoWorkspaceState } from "./pin-review-version-compare-fixtures";
 import {
   CRECO_STAGE_CATALOG,
   clampNumber,
@@ -33,7 +33,7 @@ import {
   type SyncMultiStageCompareState,
   type ToonStudioCanvasJumpPayload,
   type VersionDiffSummary,
-} from "./creco-version-compare-types";
+} from "./pin-review-version-compare-types";
 
 export {
   CRECO_STAGE_CATALOG,

@@ -15,7 +15,7 @@ import {
   type MagicDesignFormat,
   type MagicWriteKind,
   type MagicWriteResult,
-} from "./canva-magic-studio-engine";
+} from "./layout-smart-template-engine";
 import {
   auditDesignSystemAndBubbleContrast,
   exportAutoLayoutBridge,
@@ -24,7 +24,7 @@ import {
   type FirstDraftMode,
   type RawLayerInput,
   type SpeechBubbleContrastPair,
-} from "./figma-ai-layout-engine";
+} from "./component-ai-layout-engine";
 import {
   buildPlotrLayoutAndLineCleanupPlan,
   compilePlotrStoryboardFromScript,
@@ -38,7 +38,7 @@ import {
   swapExpressionPoseCard,
   verifySixAngleIdentityConsistency,
   type AngleObservationInput,
-} from "./tooning-plotr-story-engine";
+} from "./story-beat-layout-engine";
 
 type SuiteTabId = "canva" | "figma" | "tooning" | "plotr";
 

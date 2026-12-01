@@ -13,7 +13,7 @@ import {
   type CrecoPinFeedback,
   type CrecoStageId,
   type CrecoStageNode,
-} from "./creco-version-compare-types";
+} from "./pin-review-version-compare-types";
 
 const DEFAULT_CUT_TEMPLATES: readonly {
   readonly title: string;

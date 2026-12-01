@@ -137,13 +137,13 @@ export function scanAxis7AllInOneCreativeDepth(root) {
   const photoshopWired = photoshopHost.includes("PhotoshopProStudioWorkbench");
 
   const aiSuiteFiles = [
-    "apps/web/src/domains/creator/ai-creative-suites/canva-magic-studio-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/figma-ai-layout-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/tooning-plotr-story-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/firefly-graph-relight-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/csp-ai-smart-assist-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/krita-comfy-live-canvas-engine.ts",
-    "apps/web/src/domains/creator/ai-creative-suites/naver-ai-painter-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/layout-smart-template-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/component-ai-layout-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/story-beat-layout-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/node-graph-relight-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/comic-ai-smart-assist-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/live-node-canvas-engine.ts",
+    "apps/web/src/domains/creator/ai-creative-suites/auto-color-painter-engine.ts",
     "apps/web/src/domains/creator/ai-creative-suites/StudioDesignStoryAi4SuitesPanel.tsx",
     "apps/web/src/domains/creator/ai-creative-suites/StudioVisualAi4SuitesPanel.tsx",
   ];

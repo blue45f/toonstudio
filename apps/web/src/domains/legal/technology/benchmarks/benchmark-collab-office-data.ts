@@ -338,7 +338,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel.tsx",
         "apps/web/src/domains/creator/virtual-space/StudioReviewFrameComparison.tsx",
         "apps/web/src/domains/creator/virtual-space/StudioReviewVoiceNotes.tsx",
-        "apps/web/src/domains/creator/creco-collab-viewer/creco-version-compare-engine.ts",
+        "apps/web/src/domains/creator/pin-review-viewer/pin-review-version-compare-engine.ts",
       ],
       honestLimit: t(
         "4K ProRes 영상 타임코드 프레임 단위 리뷰와 NLE(Premiere/DaVinci) 연동은 Frame.io/SyncSketch가 전문 영역입니다.",

@@ -21,7 +21,7 @@ import {
   summarizeVersionDiff,
   syncCompareScroll,
   updateFeedbackStatus,
-} from "./creco-version-compare-engine";
+} from "./pin-review-version-compare-engine";
 import {
   CRECO_SHORTCUT_DEFINITIONS,
   WEBTOON_PLATFORM_SPECS,
@@ -34,8 +34,8 @@ import {
   mapCrecoViewerShortcut,
   updateMemberStageAcl,
   validateSecurityShareLink,
-} from "./creco-shading-acl-audit-engine";
-import { StudioCrecoCollabViewerPanel } from "./StudioCrecoCollabViewerPanel";
+} from "./pin-review-shading-acl-audit-engine";
+import { StudioPinReviewViewerPanel } from "./StudioPinReviewViewerPanel";
 
 vi.mock("../virtual-space/studio-virtual-space-review-preview", () => ({
   getStudioVirtualSpaceReviewPreview: vi.fn(async () => ({
@@ -584,9 +584,9 @@ describe("CRECO++ 단축키 매퍼 & 6대 플랫폼 규격/대타 인수인계 �
   });
 });
 
-describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", () => {
+describe("StudioPinReviewViewerPanel UI 인터랙션 & 지연 로딩 통합", () => {
   it("1클릭 불변 버전 생성 버튼 클릭 시 기존 버전을 유지한 채 버전 수가 증가한다", () => {
-    render(<StudioCrecoCollabViewerPanel />);
+    render(<StudioPinReviewViewerPanel />);
     expect(screen.getByTestId("ccv-active-version-count").textContent).toBe("1");
 
     fireEvent.change(screen.getByTestId("ccv-version-summary-input"), {
@@ -601,7 +601,7 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
   });
 
   it("가로 한눈에 오버뷰 및 0~100% 와이프 핸들 비교 전환이 동작한다", () => {
-    render(<StudioCrecoCollabViewerPanel />);
+    render(<StudioPinReviewViewerPanel />);
     fireEvent.click(screen.getByTestId("ccv-layout-horizontal"));
     expect(screen.getByTestId("ccv-compare-lanes").getAttribute("data-layout")).toBe(
       "horizontal-overview",
@@ -616,7 +616,7 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
 
   it("핀·레드라인 등록, 해결 완료, 0.1초 캔버스 직결 점프(toonstudio.canvas-jump.v1)가 동작한다", () => {
     const onCanvasJump = vi.fn();
-    render(<StudioCrecoCollabViewerPanel onCanvasJump={onCanvasJump} />);
+    render(<StudioPinReviewViewerPanel onCanvasJump={onCanvasJump} />);
 
     fireEvent.change(screen.getByTestId("ccv-pin-body-input"), {
       target: { value: "배경 난간 투시 보정" },
@@ -636,7 +636,7 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
   });
 
   it("단축키 J/K/C/H/F/S/V 입력으로 뷰어 동작을 즉시 제어한다", () => {
-    render(<StudioCrecoCollabViewerPanel />);
+    render(<StudioPinReviewViewerPanel />);
     expect(screen.getByTestId("ccv-active-cut-indicator").textContent).toContain("컷 1 / 4");
 
     fireEvent.keyDown(window, { key: "j" });
@@ -664,7 +664,7 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
   });
 
   it("무료 AI 음영 탭, ACL·활동 로그 탭, 6대 플랫폼·대타 내보내기 탭 인터랙션이 동작한다", () => {
-    render(<StudioCrecoCollabViewerPanel />);
+    render(<StudioPinReviewViewerPanel />);
 
     // 1) 무료 AI 음영 스튜디오
     fireEvent.click(screen.getByTestId("ccv-tab-ai-shading"));
@@ -695,10 +695,10 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
     expect(screen.getByTestId("ccv-handoff-checklist").textContent).toContain("게스트 시트 ₩0");
   });
 
-  it("StudioPinnedReviewPreview 접이식 패널을 열면 CRECO++ 뷰어가 lazyRetry로 지연 마운트된다", async () => {
+  it("StudioPinnedReviewPreview 접이식 패널을 열면 핀 리뷰 뷰어가 lazyRetry로 지연 마운트된다", async () => {
     const subject = {
       schemaVersion: 1 as const,
-      workId: "work-creco",
+      workId: "work-pin-review",
       projectId: "proj-moonlight-atelier",
       artifactId: "artifact-ep42",
       reviewId: "review-ep42",
@@ -707,14 +707,14 @@ describe("StudioCrecoCollabViewerPanel UI 인터랙션 & 지연 로딩 통합", 
     };
     render(<StudioPinnedReviewPreview subject={subject} onRevoked={vi.fn()} />);
 
-    const disclosure = screen.getByTestId("studio-creco-collab-viewer-disclosure") as HTMLDetailsElement;
-    expect(screen.queryByTestId("studio-creco-collab-viewer-panel")).toBeNull();
+    const disclosure = screen.getByTestId("studio-pin-review-viewer-disclosure") as HTMLDetailsElement;
+    expect(screen.queryByTestId("studio-pin-review-viewer-panel")).toBeNull();
 
     disclosure.open = true;
     fireEvent(disclosure, new Event("toggle"));
 
     await waitFor(() => {
-      expect(screen.getByTestId("studio-creco-collab-viewer-panel")).toBeDefined();
+      expect(screen.getByTestId("studio-pin-review-viewer-panel")).toBeDefined();
     });
   });
 });
