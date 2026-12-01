@@ -133,3 +133,9 @@ apps/api/src/platform/database/migrations/0132_admin_production_changes.sql
 apps/api/src/platform/database/migrations/0133_production_division_os.sql
 apps/api/src/platform/database/migrations/0134_admin_final_submission.sql
 apps/api/src/platform/database/migrations/0135_studio_ai_image_generation_ledger.sql
+apps/api/src/platform/database/migrations/0136_team_subscription_billing.sql
+apps/api/src/platform/database/migrations/0137_team_subscription_tier.sql
+apps/api/src/platform/database/migrations/0138_creator_work_trash.sql
+apps/api/src/platform/database/migrations/0139_studio_chunked_upload_session.sql
+apps/api/src/platform/database/migrations/0140_org_worldview.sql
+apps/api/src/platform/database/migrations/0141_service_incident.sql

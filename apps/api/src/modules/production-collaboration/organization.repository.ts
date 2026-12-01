@@ -221,7 +221,10 @@ export class OrganizationRepository {
           if (!member) throw new NotFoundException("구성원을 찾을 수 없어요.");
           if (member.role === "owner") throw new ConflictException("대표 권한을 먼저 이전해주세요.");
           if (!leaving && row.role !== "owner" && (member.role === "admin" || (input.type === "change-member-role" && input.role === "admin"))) throw new ForbiddenException("운영 관리자 권한 변경은 대표만 할 수 있어요.");
-          if (input.type === "remove-member") await client.query("DELETE FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId]);
+          if (input.type === "remove-member") {
+            await client.query("DELETE FROM production_organization_member WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId]);
+            await this.revokeWorldviewAccess(client, organizationId, actor, input.userId);
+          }
           else await client.query("UPDATE production_organization_member SET role=$3 WHERE organization_id=$1 AND user_id=$2", [organizationId, input.userId, input.role]);
           target = input.userId;
           break;
@@ -246,6 +249,20 @@ export class OrganizationRepository {
       await this.record(client, actor, input.mutationId, request, result, `organization.${input.type}`, target);
       return result;
     }, true);
+  }
+  /**
+   * 퇴사자 권한 회수 — 내보낸 구성원이 볼 수 있던 세계관마다 회수 내역을 남긴다.
+   * 접근 자체는 멤버십에서 매번 다시 계산하므로 내보내는 순간 이미 끊기지만,
+   * 이 내역이 "누구 접근이 언제 회수됐는지"를 연결된 작품에 알린다.
+   * 마이그레이션 0140(org_worldview_change)이 적용된 뒤에만 동작한다.
+   */
+  private async revokeWorldviewAccess(client: PoolClient, organizationId: string, actor: string, removedUserId: string): Promise<void> {
+    const name = (await client.query<{ name: string }>(`SELECT coalesce(name,'구성원') "name" FROM "user" WHERE id=$1`, [removedUserId])).rows[0]?.name ?? "구성원";
+    const worldviews = (await client.query<{ id: string }>("SELECT id FROM org_worldview WHERE organization_id=$1", [organizationId])).rows;
+    for (const worldview of worldviews) {
+      await client.query(`INSERT INTO org_worldview_change(id,worldview_id,actor_user_id,action,summary)
+        VALUES($1,$2,$3,'member-access-revoked',$4)`, [randomUUID(), worldview.id, actor, `구성원 “${name}”의 세계관 접근이 회수됐어요.`]);
+    }
   }
   private async capacity(client: PoolClient, organizationId: string): Promise<number> {
     return (await client.query<{ count: number }>(`SELECT (

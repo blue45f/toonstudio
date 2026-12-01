@@ -17,6 +17,8 @@ import { ProductionVoiceCommentaryService } from "./production-voice-commentary.
 import { ProductionDivisionOsController } from "./production-division-os.controller";
 import { ProductionDivisionOsRepository } from "./production-division-os.repository";
 import { ProductionDivisionOsService } from "./production-division-os.service";
+import { OrgWorldviewController } from "./org-worldview.controller";
+import { OrgWorldviewRepository } from "./org-worldview.repository";
 
 const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(process.env);
 
@@ -29,6 +31,7 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
     PresenceController,
     ProductionVoiceCommentaryController,
     ProductionDivisionOsController,
+    OrgWorldviewController,
   ],
   providers: [
     { provide: PRODUCTION_TEAM_POOL, useValue: dbPool },
@@ -42,6 +45,7 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
     ProductionVoiceCommentaryService,
     ProductionDivisionOsRepository,
     ProductionDivisionOsService,
+    OrgWorldviewRepository,
   ],
   exports: [ProductionCollaborationService, ProductionDivisionOsService],
 })
