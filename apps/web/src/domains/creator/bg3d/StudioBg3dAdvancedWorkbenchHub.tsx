@@ -46,6 +46,8 @@ import {
 import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 
+import "./studio-bg3d-panels-i18n";
+
 export type StudioBg3dWorkbenchTabId =
   | "atmosphere"
   | "blender-fantasy-webtoon"

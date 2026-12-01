@@ -29,6 +29,7 @@ export const CREATOR_RESOURCE_TITLES: Record<string, string> = {
   "/events": "이벤트",
   "/events/beta-open": "베타 오픈 이벤트",
   "/accessibility": "접근성",
+  "/devices": "보조 기기 연결 허브",
   "/now": "오늘의 영감",
   "/research": "창작 리서치 데스크",
   "/research/assets": "창작 레퍼런스 아틀라스",

@@ -12,6 +12,8 @@ import { DiscoverHomePreview } from "@/domains/catalog/public/DiscoverHomePrevie
 
 import { HomeNowCard } from "./HomeNowCard";
 import { HomeVividHero } from "./HomeVividHero";
+import { HomeHonestCompareAndDevicesBand } from "./home-identity-proof/HomeHonestCompareAndDevicesBand";
+import { HomeTenSecondProofStrip } from "./home-identity-proof/HomeTenSecondProofStrip";
 import "./reference-creator-dashboard.css";
 import "./home-vivid.css";
 
@@ -139,6 +141,9 @@ export function ReferenceCreatorDashboard() {
           </div>
         </HomeNowCard>
       </div>
+
+      <HomeTenSecondProofStrip />
+      <HomeHonestCompareAndDevicesBand />
 
       <details id="creator-start" data-home-band="continue" className="vivid-disclosure vivid-create-section">
         <summary id="creator-toolkit-title" className="vivid-disclosure-summary">
