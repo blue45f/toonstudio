@@ -191,9 +191,8 @@ function BrushPreviewArt({
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor={selected ? "#a78bfa" : "#c4b5fd"} />
-          <stop offset="55%" stopColor={selected ? "#f0abfc" : "#ddd6fe"} />
-          <stop offset="100%" stopColor={selected ? "#67e8f9" : "#bae6fd"} />
+          <stop offset="0%" stopColor={selected ? "var(--color-accent)" : "var(--color-fg-2)"} />
+          <stop offset="100%" stopColor={selected ? "var(--color-fg)" : "var(--color-fg-3)"} />
         </linearGradient>
       </defs>
       {paths.map((d, i) => (
@@ -231,11 +230,11 @@ function BrushCard({
       style={{ animationDelay: `${Math.min(index, 9) * 70}ms` }}
       className={[
         "studio-brush-card group relative overflow-hidden rounded-2xl border p-4 text-left",
-        "transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl",
+        "transition-[background-color,border-color,color,transform,box-shadow] duration-200 motion-reduce:transition-none hover:-translate-y-1 hover:shadow-md",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         selected
-          ? "border-accent bg-gradient-to-br from-accent/25 via-accent-2/15 to-cool/20 shadow-lg shadow-accent/20"
-          : "border-line bg-card/70 hover:border-accent/50 hover:bg-raised/80",
+          ? "border-accent bg-accent-soft/40 shadow-sm"
+          : "border-line bg-card hover:border-accent/50 hover:bg-raised",
       ].join(" ")}
     >
       {selected && (
@@ -435,21 +434,21 @@ export function StudioNaturalMediaShowcase({
         {/* 헤더: 10초 안에 목적 파악 */}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+            <p className="text-xs font-semibold tracking-wide text-accent">
               {tx("무료 내추럴 미디어")}
             </p>
-            <h2 className="studio-showcase-fluid-title mt-1 bg-gradient-to-r from-fg via-accent to-cool bg-clip-text font-black text-transparent">
+            <h2 className="studio-showcase-fluid-title mt-1 font-extrabold tracking-tight text-fg [word-break:keep-all] [text-wrap:balance]">
               {tx("마음에 드는 브러시를 하나 골라보세요")}
             </h2>
-            <p className="mt-2 max-w-xl text-sm text-fg-2">
+            <p className="mt-2 max-w-xl text-sm text-fg-2 [word-break:keep-all]">
               {tx("카드를 누르면 바로 선택돼요. 굵기·색상 같은 세부 설정은 아래 고급 설정에 있어요.")}
             </p>
           </div>
           <div
-            className="rounded-2xl border border-line bg-card/80 px-5 py-3 text-center"
+            className="rounded-2xl border border-line bg-card px-5 py-3 text-center"
             aria-label={tx("브러시 종류 수")}
           >
-            <div className="bg-gradient-to-r from-accent to-cool bg-clip-text text-3xl font-black tabular-nums text-transparent">
+            <div className="text-3xl font-extrabold tabular-nums text-accent">
               <CountUp value={STUDIO_NATURAL_MEDIA_PRESETS.length} duration={0.9} />
             </div>
             <div className="text-[11px] text-fg-3">{tx("종의 브러시")}</div>
@@ -718,7 +717,7 @@ export function StudioNaturalMediaShowcase({
           <button
             type="button"
             onClick={() => onStartDrawing?.(selectedPreset)}
-            className="rounded-2xl bg-gradient-to-r from-accent via-accent-2 to-accent bg-[length:200%_100%] px-8 py-3.5 text-base font-bold text-on-accent shadow-lg shadow-accent/30 transition-all duration-300 hover:bg-[position:100%_0] hover:shadow-xl hover:shadow-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98]"
+            className="rounded-xl bg-accent px-7 py-3.5 text-base font-bold text-on-accent shadow-sm transition-[background-color,transform,box-shadow] duration-150 motion-reduce:transition-none motion-reduce:transform-none hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98]"
           >
             {tx("이 브러시로 그리기 시작")}
           </button>

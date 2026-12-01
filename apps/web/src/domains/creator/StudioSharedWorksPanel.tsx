@@ -298,12 +298,12 @@ export function StudioSharedWorksPanelView({
           className="mt-3 space-y-1"
         >
           {[0, 1, 2].map((index) => (
-            <div className="flex min-h-[5.25rem] items-center gap-3 border-t border-line px-3" key={index}>
+            <div className="flex min-h-[5.25rem] items-center gap-3 border-t border-line px-3 motion-safe:animate-pulse motion-reduce:animate-none" key={index}>
               <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-4 w-3/5 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-                <div className="h-3 w-2/5 animate-pulse rounded bg-raised/70 motion-reduce:animate-none" />
+                <div className="h-4 w-3/5 rounded bg-raised" />
+                <div className="h-3 w-2/5 rounded bg-raised/70" />
               </div>
-              <div className="h-9 w-20 animate-pulse rounded-lg bg-raised motion-reduce:animate-none" />
+              <div className="h-9 w-20 rounded-lg bg-raised" />
             </div>
           ))}
         </div>

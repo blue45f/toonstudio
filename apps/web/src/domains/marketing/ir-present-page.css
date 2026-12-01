@@ -65,7 +65,7 @@
 .ir-present .scene.active .rv.in { opacity: 1; transform: none; }
 .ir-present .kicker { font-family: var(--grot);
         font-size: 13px; font-weight: 700;
-        letter-spacing: 0.22em; text-transform: uppercase;
+        letter-spacing: 0.08em; text-transform: uppercase;
         color: var(--accent);
         display: flex; align-items: center; gap: 12px;
         margin: 0 0 20px; }
@@ -157,14 +157,14 @@
 .ir-present .pipe-step { appearance: none; border: 1px solid var(--line); background: var(--surface);
         color: var(--ink-2); border-radius: 14px; padding: 16px 10px 12px; cursor: pointer;
         font-family: var(--font); text-align: center; transition: border-color .2s, background .2s, color .2s; }
-.ir-present .pipe-step .idx { font-family: var(--grot); font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--muted); display: block; margin-bottom: 6px; }
+.ir-present .pipe-step .idx { font-family: var(--grot); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); display: block; margin-bottom: 6px; }
 .ir-present .pipe-step .name { font-size: 17px; font-weight: 800; display: block; }
 .ir-present .pipe-step:hover { border-color: var(--line-strong); color: var(--ink); }
 .ir-present .pipe-step.active { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 .ir-present .pipe-step.active .idx { color: var(--color-on-accent); }
 .ir-present .pipe-detail { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); padding: 26px 30px; min-height: 118px; }
 .ir-present .pipe-detail h3 { margin: 0 0 8px; font-size: 22px; font-weight: 800; }
-.ir-present .pipe-detail h3 .flow { color: var(--accent); font-family: var(--grot); font-size: 14px; letter-spacing: .12em; margin-right: 12px; vertical-align: 3px; }
+.ir-present .pipe-detail h3 .flow { color: var(--accent); font-family: var(--grot); font-size: 14px; letter-spacing: .06em; margin-right: 12px; vertical-align: 3px; }
 .ir-present .pipe-detail p { margin: 0; color: var(--ink-2); max-width: 62em; }
 .ir-present .pipe-detail p b { color: var(--ink); }
 .ir-present .shot-frame { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; background: var(--color-canvas); box-shadow: var(--elevation-3); }
@@ -240,7 +240,7 @@
 .ir-present .estimate-note b { color: var(--amber); }
 .ir-present .frag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
 .ir-present .frag-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 22px 22px 18px; display: flex; flex-direction: column; }
-.ir-present .frag-card .f-cat { font-family: var(--grot); font-size: 12px; font-weight: 700; letter-spacing: .16em; color: var(--accent); text-transform: uppercase; margin-bottom: 7px; }
+.ir-present .frag-card .f-cat { font-family: var(--grot); font-size: 12px; font-weight: 700; letter-spacing: .07em; color: var(--accent); text-transform: uppercase; margin-bottom: 7px; }
 .ir-present .frag-card h3 { margin: 0 0 12px; font-size: 19px; font-weight: 800; color: var(--ink); }
 .ir-present .frag-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px; }
 .ir-present .frag-tools span { font-size: 13.5px; font-weight: 700; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 99px; padding: 4px 11px; background: color-mix(in oklch, var(--color-fg) 4%, transparent); }
@@ -270,7 +270,7 @@
 .ir-present .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ir-present .vs-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 30px 28px; }
 .ir-present .vs-card.me { border-color: color-mix(in oklch, var(--color-accent) 55%, transparent); background: linear-gradient(120deg, color-mix(in oklch, var(--color-accent) 9%, transparent), transparent 55%), var(--surface); }
-.ir-present .vs-card .v-axis { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
+.ir-present .vs-card .v-axis { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; margin-bottom: 10px; }
 .ir-present .vs-card.me .v-axis { color: var(--accent); }
 .ir-present .vs-card h3 { margin: 0 0 10px; font-size: 22px; font-weight: 800; }
 .ir-present .vs-card p { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; }
@@ -281,7 +281,7 @@
 .ir-present .vs-card.me li::before { background: var(--accent); }
 .ir-present .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ir-present .diff-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 30px 28px; }
-.ir-present .diff-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
+.ir-present .diff-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .07em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
 .ir-present .diff-card h3 { margin: 0 0 10px; font-size: clamp(20px, 2.3vw, 24px); font-weight: 800; letter-spacing: -0.01em; }
 .ir-present .diff-card p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
 .ir-present .diff-card p b { color: var(--ink); }
@@ -299,7 +299,7 @@
 .ir-present .deep-card .thumb { aspect-ratio: 144 / 78; overflow: hidden; background: var(--color-canvas); border-bottom: 1px solid var(--line); }
 .ir-present .deep-card .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
 .ir-present .deep-card .body { padding: 28px 28px 26px; display: flex; flex-direction: column; flex: 1; }
-.ir-present .deep-card .no { font-family: var(--grot); font-size: 13px; font-weight: 700; letter-spacing: .16em; color: var(--accent); margin-bottom: 12px; }
+.ir-present .deep-card .no { font-family: var(--grot); font-size: 13px; font-weight: 700; letter-spacing: .07em; color: var(--accent); margin-bottom: 12px; }
 .ir-present .deep-card h3 { margin: 0 0 10px; font-size: clamp(21px, 2.4vw, 25px); font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
 .ir-present .deep-card p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
 .ir-present .deep-card p b { color: var(--ink); }
@@ -312,7 +312,7 @@
 .ir-present .tour-feature .play-circle { width: 84px; height: 84px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); display: grid; place-items: center; box-shadow: 0 18px 40px -10px color-mix(in oklch, var(--color-accent) 65%, transparent); transition: transform .2s ease; }
 .ir-present .tour-feature:hover .play-circle { transform: scale(1.08); }
 .ir-present .tour-feature .play-circle svg { width: 30px; height: 30px; margin-left: 4px; }
-.ir-present .tour-feature .tour-badge { position: absolute; left: 18px; bottom: 16px; color: var(--color-fg); font-weight: 800; font-size: 15px; background: var(--color-panel); padding: 8px 15px; border-radius: 99px; backdrop-filter: blur(6px); }
+.ir-present .tour-feature .tour-badge { position: absolute; left: 18px; bottom: 16px; color: var(--color-fg); font-weight: 800; font-size: 15px; background: var(--color-panel); padding: 8px 15px; border-radius: 99px; border: 1px solid var(--line); }
 .ir-present .tour-feature .tour-badge small { display: block; font-weight: 600; font-size: 12.5px; color: var(--color-fg-2); margin-top: 1px; }
 .ir-present .chapter-list { display: grid; gap: 8px; }
 .ir-present .chapter-row { display: grid; grid-template-columns: 58px 1fr auto; gap: 14px; align-items: center;
@@ -326,14 +326,14 @@
 .ir-present .tour-note { color: var(--muted); font-size: 14px; margin-top: 16px; }
 .ir-present .tech-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ir-present .tech-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 30px 28px; }
-.ir-present .tech-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
+.ir-present .tech-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .07em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
 .ir-present .tech-card h3 { margin: 0 0 10px; font-size: clamp(20px, 2.3vw, 24px); font-weight: 800; letter-spacing: -0.01em; }
 .ir-present .tech-card p { margin: 0; color: var(--ink-2); font-size: 15px; }
 .ir-present .tech-card p b { color: var(--ink); }
 .ir-present .tech-card .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .ir-present .chip { font-size: 13px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 99px; padding: 5px 12px; font-family: var(--grot); letter-spacing: .02em; }
 .ir-present .ai-card { border: 1px solid color-mix(in oklch, var(--color-accent) 45%, transparent); border-radius: var(--radius); background: linear-gradient(120deg, color-mix(in oklch, var(--color-accent) 10%, transparent), color-mix(in oklch, var(--color-accent) 3%, transparent) 55%), var(--surface); padding: 38px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center; }
-.ir-present .ai-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
+.ir-present .ai-card .t-label { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .07em; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; }
 .ir-present .ai-card h3 { margin: 0 0 12px; font-size: clamp(25px, 3vw, 34px); font-weight: 800; line-height: 1.25; }
 .ir-present .ai-card p { margin: 0; color: var(--ink-2); font-size: 16px; }
 .ir-present .ai-card p b { color: var(--ink); }
@@ -353,7 +353,7 @@
 .ir-present .money-plan { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 8px; align-items: stretch; margin-top: 14px; }
 .ir-present .mp-step { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); padding: 22px 24px; }
 .ir-present .mp-step.hot { border-color: color-mix(in oklch, var(--color-accent) 50%, transparent); }
-.ir-present .mp-step .mp-tag { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .12em; color: var(--teal); text-transform: uppercase; display: block; margin-bottom: 8px; }
+.ir-present .mp-step .mp-tag { font-family: var(--grot); font-size: 12.5px; font-weight: 700; letter-spacing: .06em; color: var(--teal); text-transform: uppercase; display: block; margin-bottom: 8px; }
 .ir-present .mp-step.hot .mp-tag { color: var(--accent); }
 .ir-present .mp-step b { font-size: 19px; font-weight: 800; display: block; margin-bottom: 6px; }
 .ir-present .mp-step p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
@@ -364,7 +364,7 @@
 }
 .ir-present .road-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .ir-present .road-step { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 28px 26px 24px; background: color-mix(in oklch, var(--color-fg) 2%, transparent); }
-.ir-present .road-step .when { font-family: var(--grot); font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--accent); margin-bottom: 12px; }
+.ir-present .road-step .when { font-family: var(--grot); font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--accent); margin-bottom: 12px; }
 .ir-present .road-step .goal-num { font-family: var(--grot); font-size: 44px; font-weight: 700; line-height: 1; }
 .ir-present .road-step .goal-num small { font-size: 18px; color: var(--ink-2); font-weight: 700; }
 .ir-present .goal-tag { display: inline-block; font-size: 12px; font-weight: 800; color: var(--amber); border: 1px solid color-mix(in oklch, var(--color-warn) 50%, transparent); border-radius: 6px; padding: 1px 7px; margin-left: 8px; vertical-align: 8px; }
@@ -417,8 +417,7 @@
         height: var(--hud-h);
         display: flex; align-items: center; gap: 14px;
         padding: 0 18px calc(env(safe-area-inset-bottom, 0px));
-        background: color-mix(in oklch, var(--color-panel) 86%, transparent);
-        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        background: color-mix(in oklch, var(--color-panel) 96%, transparent);
         border-top: 1px solid var(--line); }
 .ir-present .hud .brand { font-family: var(--grot); font-weight: 700; font-size: 16.5px; white-space: nowrap; }
 .ir-present .hud .brand b { color: var(--accent); }
@@ -446,9 +445,8 @@
 .ir-present .sound-state.narr .led { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-warn) 16%, transparent); }
 .ir-present .edge-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 30;
         width: 52px; height: 96px; border: 0; border-radius: 14px; cursor: pointer;
-        background: color-mix(in oklch, var(--color-panel) 55%, transparent); color: var(--ink-2);
-        display: grid; place-items: center; opacity: 0; transition: opacity .2s, background .2s;
-        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        background: color-mix(in oklch, var(--color-panel) 82%, transparent); color: var(--ink-2);
+        display: grid; place-items: center; opacity: 0; transition: opacity .2s, background .2s; }
 .ir-present .edge-nav svg { width: 24px; height: 24px; }
 .ir-present .edge-nav:hover, .ir-present .edge-nav:focus-visible { opacity: 1; background: color-mix(in oklch, var(--color-panel) 90%, transparent); color: var(--ink); }
 .ir-present .edge-nav:disabled { display: none; }
@@ -457,7 +455,7 @@
 .ir-present .stage:hover .edge-nav { opacity: .65; }
 .ir-present .stage:hover .edge-nav:hover { opacity: 1; }
 .ir-present .chapters-overlay { position: absolute; inset: 0; z-index: 50; display: none;
-        background: color-mix(in oklch, var(--color-canvas) 78%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        background: color-mix(in oklch, var(--color-canvas) 92%, transparent);
         padding: 40px 18px calc(var(--hud-h) + 22px); overflow-y: auto; }
 .ir-present .chapters-overlay.open { display: block; }
 .ir-present .chapters-panel { width: min(860px, 100%); margin: 0 auto; background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 24px; padding: 32px 34px; color: var(--ink); }

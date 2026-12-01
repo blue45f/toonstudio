@@ -579,7 +579,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/brush/StudioBrushCompositionComposer.tsx",
       ],
       honestLimit: t(
-        "유저가 업로드해 바로 다운받는 상용 웹툰 데코 브러시 수량(수만 종)은 CSP Assets가 압도적입니다.",
+        "유저가 업로드해 바로 다운받는 상용 웹툰 데코 브러시 수량(수만 종)은 CSP Assets가 훨씬 큽니다.",
         "CSP Assets far surpasses every challenger in sheer volume of user-published commercial deco brushes.",
       ),
       cells: {
@@ -678,7 +678,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       competitorName: "Rebelle 7",
       area: t("실물급 유화 임파스토 & 중력 수채화", "Real-world oil impasto & gravity watercolor"),
       competitorEdge: t(
-        "데스크톱 네이티브 CPU/GPU 자원을 전부 쓰는 3D 임파스토, 캔버스 기울이기 물방울, 메탈릭 안료 표현이 독보적입니다.",
+        "데스크톱 네이티브 CPU/GPU 자원을 전부 쓰는 3D 임파스토, 캔버스 기울이기 물방울, 메탈릭 안료 표현에 강점이 뚜렷합니다.",
         "Unmatched native desktop 3D impasto thickness, canvas-tilt dripping and metallic pigment simulation.",
       ),
       toonstudioPosition: t(
@@ -691,7 +691,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       competitorName: "Procreate",
       area: t("iPad Apple Pencil 초저지연 필기감", "iPad Apple Pencil low-latency feel"),
       competitorEdge: t(
-        "iPadOS Metal 파이프라인과 제스처 완성도, 6B 연필 틸트 감각에서 모바일/태블릿 최고 경험을 제공합니다.",
+        "iPadOS Metal 파이프라인과 제스처 완성도, 6B 연필 틸트 감각에서 모바일/태블릿 완성도가 가장 높습니다.",
         "Delivers the tightest Apple Pencil tilt latency and gesture ergonomics on iPadOS Metal.",
       ),
       toonstudioPosition: t(

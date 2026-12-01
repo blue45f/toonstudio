@@ -316,7 +316,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
       },
     ],
     honestVerdict: bi(
-      "극사실 물리 수채·유화 표지와 명장면 원화는 Rebelle 7의 독보적 강점을 활용하고, 연재 본편 조립·식자·협업·출고는 ToonStudio로 결합하는 분업이 이상적이에요.",
+      "극사실 물리 수채·유화 표지와 명장면 원화는 Rebelle 7의 전문 강점을 활용하고, 연재 본편 조립·식자·협업·출고는 ToonStudio로 결합하는 분업이 이상적이에요.",
       "Leverage Rebelle 7 for hyper-tactile watercolor covers and hero spreads while running serialized episode assembly and delivery in ToonStudio.",
     ),
   },
@@ -335,7 +335,7 @@ export const HEAD_TO_HEAD_PROFILES: Readonly<Record<CompetitorToolId, HeadToHead
     competitorStrengths: [
       bi("상업적 사용 포함 100% 무료 GNU GPL 오픈소스와 세계 최대 3D 애드온 생태계", "100% free GNU GPL open-source license for commercial work with a vast add-on ecosystem"),
       bi("하이폴리 모델링, 스컬프팅, 시뮬레이션, Cycles/EEVEE 물리 렌더, Freestyle/LineArt", "Full polygon modeling, sculpting, physics sims, Cycles/EEVEE rendering and LineArt"),
-      bi("3D 공간 안에서 직접 2D 애니메이션·스토리보드를 그리는 Grease Pencil의 독보적 표현력", "Unique Grease Pencil workflow for drawing 2D strokes directly in 3D space"),
+      bi("3D 공간 안에서 직접 2D 애니메이션·스토리보드를 그리는 Grease Pencil의 고유한 표현력", "Unique Grease Pencil workflow for drawing 2D strokes directly in 3D space"),
     ],
     roundTripFormats: [".glb / .gltf", ".vrm", ".png"],
     roundTripSteps: [

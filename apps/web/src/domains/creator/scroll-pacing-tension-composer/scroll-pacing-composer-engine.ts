@@ -7,7 +7,7 @@ export { exportScrollPacingJson, exportScrollPacingMarkdown } from "./pacing-rep
  *
  * - 4종 대표 회차 리듬 프리셋(로맨스 1화 · 액션 12화 · 스릴러 반전 · 일상 코미디 4단)
  * - 연속 평탄 구간 · 과밀 대사 연타 · 클라이맥스 직전 여백 부족 · 엔딩 클리프행어 강도 진단
- * - 비파괴 Top-3 컷 호흡 연출 개선안(긴장 여백 확장 / 클로즈업·임팩트 확대 / 엔딩 클리프행어 극대화)
+ * - 비파괴 Top-3 컷 호흡 연출 개선안(긴장 여백 확장 / 클로즈업·임팩트 확대 / 엔딩 클리프행어 강화)
  * - 비파괴 미리보기 · 적용 · 직전/전체 원복 상태 머신 + 컷별 편집 + 리듬 시트 Markdown/JSON 내보내기
  */
 
@@ -168,7 +168,7 @@ export const SCROLL_PACING_PRESETS: readonly ScrollPacingPreset[] = [
     titleKo: "액션 추격 12화", titleEn: "Action Rooftop Chase Ep.12",
     episodeLabelKo: "12화 · 20컷 대표 구간", episodeLabelEn: "Ep.12 · 20-Cut Segment",
     genreKo: "액션", genreEn: "Action",
-    rhythmGoalKo: "빠른 연타 추격 뒤 찰나의 정적 여백으로 역전 일격과 낙하 클리프행어 극대화",
+    rhythmGoalKo: "빠른 연타 추격 뒤 찰나의 정적 여백으로 역전 일격과 낙하 클리프행어 강조",
     rhythmGoalEn: "Drive rapid pursuit cuts into a sudden stillness gutter before the counter-strike and rooftop cliffhanger",
     cuts: buildCuts([
       ["네온 빗속 뒷골목 질주", "Sprint through rain-slick neon alley", "hook", 70, 740, "wide", 10, 68],
@@ -529,7 +529,7 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
         const prev = cutsP1[idx - 1];
         const nextT = Math.max(30, prev.tensionScore - 5);
         cutsP1[idx - 1] = { ...prev, tensionScore: nextT, dialogueChars: Math.min(prev.dialogueChars, 14) };
-        ko1.push(`${prev.cutNumber}컷 숨 고르기 긴장도 ${prev.tensionScore}→${nextT} 조정으로 낙차 극대화`);
+        ko1.push(`${prev.cutNumber}컷 숨 고르기 긴장도 ${prev.tensionScore}→${nextT} 조정으로 낙차 강화`);
         en1.push(`Ease breather Cut ${prev.cutNumber} tension ${prev.tensionScore}→${nextT} to sharpen contrast`);
       }
     }
@@ -594,7 +594,7 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
     baseCuts, baseAudit, cutsP2,
   );
 
-  // 3) 엔딩 클리프행어 극대화안 (마지막 3컷 가속 + 여운 절단)
+  // 3) 엔딩 클리프행어 강화안 (마지막 3컷 가속 + 여운 절단)
   const cutsP3 = cloneCuts(baseCuts);
   const ko3: string[] = [];
   const en3: string[] = [];
@@ -615,7 +615,7 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
     en3.push(`Frame final Cut ${c3.cutNumber} with ${nextEndG}px pause gutter, ECU framing, and ${cutsP3[i3].dialogueChars}-char cold cut-off`);
   }
   const p3 = buildProposal(
-    3, "cliffhanger-surge", "엔딩 클리프행어 극대화안", "Cliffhanger Surge Finale",
+    3, "cliffhanger-surge", "엔딩 클리프행어 강화안", "Cliffhanger Surge Finale",
     "마지막 3컷의 템포를 빠르게 당긴 뒤 최종 컷 직전 긴 여백과 짧은 대사로 다음 화 클릭을 유도해요.",
     "Accelerate the last 3 beats into a long suspense gutter and razor-sharp final cut-off.",
     ko3.length > 0 ? ko3 : ["최소 3컷 이상 구간에서 엔딩 가속안을 계산해요."],

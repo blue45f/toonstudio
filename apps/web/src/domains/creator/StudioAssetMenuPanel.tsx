@@ -149,16 +149,16 @@ function StudioAssetMarketplaceLoading() {
           <div
             key={labelWidth}
             data-studio-asset-marketplace-skeleton-row={index + 1}
-            className="flex h-11 items-center gap-2.5 rounded-md border border-line/70 bg-canvas/45 px-2.5"
+            className="flex h-11 items-center gap-2.5 rounded-md border border-line/70 bg-canvas/45 px-2.5 motion-safe:animate-pulse motion-reduce:animate-none"
           >
-            <span className="size-7 shrink-0 animate-pulse rounded-md bg-raised motion-reduce:animate-none" />
+            <span className="size-7 shrink-0 rounded-md bg-raised" />
             <span
               className={cx(
-                "h-2.5 animate-pulse rounded-full bg-raised motion-reduce:animate-none",
+                "h-2.5 rounded-full bg-raised",
                 labelWidth
               )}
             />
-            <span className="ml-auto h-2 w-8 animate-pulse rounded-full bg-raised/75 motion-reduce:animate-none" />
+            <span className="ml-auto h-2 w-8 rounded-full bg-raised/75" />
           </div>
         ))}
       </div>

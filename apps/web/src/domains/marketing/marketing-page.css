@@ -102,7 +102,7 @@
   color: var(--mk-accent);
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   line-height: 1.5;
   text-transform: uppercase;
 }
@@ -120,10 +120,7 @@
 .mk-title :is(em, span) {
   display: inline;
   font-style: normal;
-  background: linear-gradient(100deg, var(--mk-accent), var(--mk-accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--mk-accent);
 }
 
 .mk-lead {

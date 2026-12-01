@@ -7,7 +7,7 @@ import {
   Info,
   LayoutPanelTop,
   MessageSquareText,
-  Sparkles,
+  PenTool,
   X,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -202,7 +202,7 @@ function QuickComicPreflightPanel({
               onClick={onApplyRecommendation}
               className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <Sparkles size={15} aria-hidden="true" />
+              <PenTool size={15} aria-hidden="true" />
               추천 레이아웃 적용
             </button>
           ) : (
@@ -460,7 +460,7 @@ export function StudioQuickComicWizard({
         <header className="shrink-0 border-b border-line bg-panel px-4 pb-3 pt-3 sm:px-5 sm:pt-4">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Sparkles size={19} aria-hidden="true" />
+              <PenTool size={19} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
               <h2 id="studio-quick-comic-title" className="text-base font-bold text-fg">
@@ -543,7 +543,7 @@ export function StudioQuickComicWizard({
                       onClick={applyRecommendedLayout}
                       className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
-                      <Sparkles size={15} aria-hidden="true" />
+                      <PenTool size={15} aria-hidden="true" />
                       추천 적용
                     </button>
                   ) : null}
@@ -679,7 +679,7 @@ export function StudioQuickComicWizard({
                                 className="sr-only"
                               />
                               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-panel text-accent">
-                                <Sparkles size={17} aria-hidden="true" />
+                                <PenTool size={17} aria-hidden="true" />
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="flex items-center gap-1.5 text-sm font-semibold text-fg">

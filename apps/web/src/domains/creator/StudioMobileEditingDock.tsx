@@ -716,7 +716,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             role="toolbar"
             aria-label="선택 항목 빠른 작업"
             data-studio-mobile-selection-actions="true"
-            className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[53] mx-auto flex max-w-[34rem] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-panel/95 p-1.5 shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
+            className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[53] mx-auto flex max-w-[34rem] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-panel p-1.5 shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
             style={{ bottom: `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.35rem + ${safeMobileKeyboardInset}px)` }}
           >
             <div className="w-[4.75rem] shrink-0 px-2">
@@ -816,7 +816,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             role="status"
             data-studio-canvas-transient="coach"
             data-studio-mobile-coach="true"
-            className="fixed inset-x-3 z-[66] mx-auto flex max-w-[32rem] items-start gap-2.5 rounded-2xl border border-accent/30 bg-panel/95 p-3 shadow-2xl backdrop-blur motion-safe:animate-hud-in lg:hidden"
+            className="fixed inset-x-3 z-[66] mx-auto flex max-w-[32rem] items-start gap-2.5 rounded-2xl border border-accent/30 bg-panel p-3 shadow-lg motion-safe:animate-hud-in lg:hidden"
             style={{
               bottom: `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.5rem + ${safeMobileKeyboardInset}px)`,
             }}
@@ -864,7 +864,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               ),
             }}
           >
-            <div className="sticky top-0 z-10 -mx-3 mb-2 border-b border-line bg-panel/95 px-3 backdrop-blur">
+            <div className="sticky top-0 z-10 -mx-3 mb-2 border-b border-line bg-panel px-3">
               <StudioMobileSheetHandle
                 active
                 kind="brushes"
@@ -923,13 +923,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               if (event.key === "Escape" && drawSettingsVisible) { event.preventDefault(); event.stopPropagation(); dismissDrawSettings(); }
             }}
             className={cn(
-              "fixed inset-x-0 z-[54] mx-auto max-w-[34rem] flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-line bg-panel/95 p-3 shadow-2xl backdrop-blur transition-[transform,opacity,height,max-height] duration-300 ease-out motion-reduce:transition-none lg:hidden",
+              "fixed inset-x-0 z-[54] mx-auto max-w-[34rem] flex flex-col overflow-hidden overscroll-contain rounded-2xl border border-line bg-panel p-3 shadow-xl transition-[transform,opacity,height,max-height] duration-300 ease-out motion-reduce:transition-none lg:hidden",
               drawSettingsVisible ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
             )}
             inert={drawSettingsVisible ? undefined : true}
             style={studioDrawSheetSizeStyle(drawSheetSnap, safeMobileKeyboardInset)}
           >
-            <div data-studio-mobile-draw-header="true" className="relative z-10 shrink-0 -mx-3 -mt-3 mb-2 border-b border-line/70 bg-panel/95 px-3 backdrop-blur">
+            <div data-studio-mobile-draw-header="true" className="relative z-10 shrink-0 -mx-3 -mt-3 mb-2 border-b border-line/70 bg-panel px-3">
               <StudioMobileSheetHandle
                 active={mobileSheet === "draw"}
                 kind="draw"
@@ -1388,7 +1388,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             tabIndex={-1}
             data-studio-mobile-sheet="true"
             data-studio-shortcut-boundary="true"
-            className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[60] mx-auto max-h-[calc(100dvh-9rem-env(safe-area-inset-top))] max-w-[32rem] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/98 p-3 shadow-2xl backdrop-blur lg:hidden"
+            className="fixed left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] z-[60] mx-auto max-h-[calc(100dvh-9rem-env(safe-area-inset-top))] max-w-[32rem] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-3 shadow-xl lg:hidden"
             style={{ bottom: `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.5rem + ${safeMobileKeyboardInset}px)` }}
           >
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -1423,7 +1423,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               suppressBrushHintOnReturnFocusRef.current = false;
               event.stopPropagation();
             }}
-            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 backdrop-blur lg:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
+            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 lg:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
             style={{ bottom: safeMobileKeyboardInset }}
           >
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"

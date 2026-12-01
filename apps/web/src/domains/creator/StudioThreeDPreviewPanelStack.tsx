@@ -178,7 +178,7 @@ export type StudioScrollScenarioPreviewPanelStackProps = Pick<
 
 function PoserLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.poserLoading", "포저를 여는 중")}</span>
@@ -189,7 +189,7 @@ function PoserLoadingOverlay() {
 
 function MannequinLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.mannequinLoading", "3D 데생 인형을 여는 중")}</span>
@@ -200,7 +200,7 @@ function MannequinLoadingOverlay() {
 
 function TimelapseLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.timelapseLoading", "타임랩스 도구를 여는 중")}</span>
@@ -211,7 +211,7 @@ function TimelapseLoadingOverlay() {
 
 function StoryboardGridLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.storyboardLoading", "스토리보드 그리드를 여는 중")}</span>
@@ -222,7 +222,7 @@ function StoryboardGridLoadingOverlay() {
 
 function ScrollPreviewLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scrollPreviewLoading", "스크롤 미리보기를 여는 중")}</span>
@@ -233,7 +233,7 @@ function ScrollPreviewLoadingOverlay() {
 
 function ScenarioAutoLayoutLoadingOverlay() {
   return (
-    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.72)] p-4 text-fg backdrop-blur-sm">
+    <div aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-[oklch(0.08_0.01_70/0.78)] p-4 text-fg">
       <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm font-semibold shadow-xl">
         <Loader2 className="animate-spin text-accent" size={16} aria-hidden />
         <span>{panelStatusText("studio.panelStatus.threeDPreviewStack.scenarioLoading", "시나리오 자동 생성 도구를 여는 중")}</span>

@@ -255,7 +255,7 @@ export const GLOSSARY_MORE_COLLAB: readonly GlossaryTerm[] = [
     category: "collab",
     term: t("WebTransport", "WebTransport"),
     definition: t(
-      "QUIC 위에서 여러 통로를 동시에 열고 일부만 늦어도 나머지는 막히지 않게 하는 차세대 실시간 전송 API입니다. WebSocket의 후보입니다.",
+      "QUIC 위에서 여러 통로를 동시에 열고 일부만 늦어도 나머지는 막히지 않게 하는 최신 실시간 전송 API입니다. WebSocket의 후보입니다.",
       "A next-generation realtime transport API over QUIC that opens many streams at once so a delay in one does not block the rest. A candidate successor to WebSocket.",
     ),
     analogy: t(

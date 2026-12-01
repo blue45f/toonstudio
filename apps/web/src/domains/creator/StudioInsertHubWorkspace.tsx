@@ -8,16 +8,15 @@ import {
   Image as ImageIcon,
   Images,
   LayoutTemplate,
+  Layers,
   MessageCircle,
   PenTool,
   Search,
   Shapes,
-  Sparkles,
   Star,
   Sticker as StickerIcon,
   Type as TypeIcon,
   Upload,
-  WandSparkles,
   X,
 } from "lucide-react";
 import {
@@ -175,7 +174,7 @@ function actionIcon(icon: StudioInsertHubIcon, size = 22) {
   if (icon === "sticker") return <StickerIcon {...props} />;
   if (icon === "emeres") return <PenTool {...props} />;
   if (icon === "background3d") return <Box {...props} />;
-  return <Sparkles {...props} />;
+  return <Layers {...props} />;
 }
 
 function EntryPreview({ entry }: { readonly entry: StudioInsertHubEntry }) {
@@ -512,7 +511,7 @@ export function StudioInsertHubWorkspace({
           <header className="rounded-xl border border-accent/25 bg-accent-soft/35 p-3">
             <div className="flex items-start gap-2.5">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-panel text-accent shadow-sm">
-                <WandSparkles size={18} aria-hidden />
+                <Layers size={18} aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -992,7 +991,7 @@ export function StudioInsertHubWorkspace({
                     FOCUS,
                   )}
                 >
-                  <Sparkles size={14} aria-hidden />
+                  <PenTool size={14} aria-hidden />
                   AI 도구에서 만들기
                 </button>
               </div>

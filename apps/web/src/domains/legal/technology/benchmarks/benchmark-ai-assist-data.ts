@@ -59,7 +59,7 @@ const AI_ASSIST_TOOLS: readonly BenchmarkToolProfile[] = [
       "Internalized PatchMatch locally at KRW 0 and extended provenance receipts via fail-closed Rights BOM",
     ),
     honestStrength: t(
-      "상업용 IP 보상 정책을 내세운 Adobe Firefly Generative Fill/Expand의 압도적인 배경 확장·합성 품질",
+      "상업용 IP 보상 정책을 내세운 Adobe Firefly Generative Fill/Expand의 높은 배경 확장·합성 품질",
       "Leading Generative Fill/Expand visual quality backed by Adobe's commercial Firefly training framework",
     ),
   },
@@ -473,7 +473,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/ai/studio-ai-webtoon-style-filter.ts",
       ],
       honestLimit: t(
-        "텍스트 프롬프트만으로 실사급 배경을 무한 확장·생성하는 화질과 속도는 Photoshop Firefly와 ComfyUI/SDXL·Flux 생태계가 압도적으로 앞섭니다.",
+        "텍스트 프롬프트만으로 실사급 배경을 무한 확장·생성하는 화질과 속도는 Photoshop Firefly와 ComfyUI/SDXL·Flux 생태계가 크게 앞섭니다.",
         "Text-to-image synthesis quality and speed are vastly superior in Adobe Firefly and local ComfyUI/Flux pipelines.",
       ),
       cells: {

@@ -1,7 +1,7 @@
 import "./studio-shell/creator-workflow-surfaces.css";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CalendarClock, Check, ChevronLeft, ChevronRight,
-  Eye, Globe2, ImagePlus, Link2, LockKeyhole, PenLine, RefreshCw, Save, Send,
+  Eye, Globe2, ImagePlus, Link2, Loader2, LockKeyhole, PenLine, RefreshCw, Save, Send,
   ShieldCheck, Star, Trash2, Upload,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -1570,7 +1570,7 @@ export function StudioPublishingCommandCenter({
           role="status"
           aria-busy="true"
         >
-          <span aria-hidden className="inline-block h-2 w-4 shrink-0 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" />
+          <Loader2 size={14} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           {frozenStatus2Text("studio.frozenStatus2.pub.handoffChecking", "편집기에서 전달한 원고를 확인하고 있어요…")}
         </div>
       ) : null}
@@ -1647,7 +1647,7 @@ export function StudioPublishingCommandCenter({
       ) : null}
       {hydrating && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2" role="status" aria-busy="true">
-          <span aria-hidden className="inline-block h-2 w-4 shrink-0 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" />
+          <Loader2 size={14} aria-hidden className="shrink-0 animate-spin text-accent motion-reduce:animate-none" />
           {frozenStatus2Text("studio.frozenStatus2.pub.hydratingExisting", "기존 작품과 게시 정책을 불러오는 중…")}
         </div>
       )}
@@ -1730,7 +1730,7 @@ export function StudioPublishingCommandCenter({
                 <p className="mt-1 text-xs text-fg-3">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 고를 수 있어요.</p>
               </div>
               <label className={cn(buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
-                {loadingFiles ? <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" /> : <ImagePlus size={14} />}
+                {loadingFiles ? <Loader2 size={14} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" /> : <ImagePlus size={14} />}
                 이미지 추가
                 <input
                   type="file"
@@ -2035,7 +2035,7 @@ export function StudioPublishingCommandCenter({
           className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
           onClick={() => void handleSave("draft")}
         >
-          {saving ? <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" /> : <Save size={14} />}
+          {saving ? <Loader2 size={14} aria-hidden className="animate-spin text-accent motion-reduce:animate-none" /> : <Save size={14} />}
           초안 저장
         </button>
         {step !== "content" && (
@@ -2049,7 +2049,7 @@ export function StudioPublishingCommandCenter({
         )}
         {step === "review" && (
           <button type="button" disabled={primaryDisabled} title={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} data-unavailable-reason={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={() => void handleSave("publish")}>
-            {saving ? <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-on-accent/80 motion-safe:animate-pulse motion-reduce:animate-none" /> : directive.mode === "scheduled" ? <CalendarClock size={14} /> : <Send size={14} />}
+            {saving ? <Loader2 size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : directive.mode === "scheduled" ? <CalendarClock size={14} /> : <Send size={14} />}
             {publicationActionLabel(directive, Boolean(workId))}
           </button>
         )}

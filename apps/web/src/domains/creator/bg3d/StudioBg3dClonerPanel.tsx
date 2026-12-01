@@ -84,7 +84,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("linear")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "linear"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -98,7 +98,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("radial")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "radial"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -112,7 +112,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("grid")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "grid"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -308,7 +308,7 @@ export function StudioBg3dClonerPanel({
         type="button"
         disabled={disabled}
         onClick={handleGenerate}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-50"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90 disabled:opacity-50"
       >
         <Sparkles className="size-3.5" />
         <span>3D 클로너 인스턴스 배열 생성</span>

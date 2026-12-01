@@ -5,14 +5,14 @@ import {
   Download,
   Film,
   Image as ImageIcon,
+  Layers,
   Mic2,
   Palette,
   Plus,
   Settings2,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
   UserRound,
-  WandSparkles,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -61,10 +61,10 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { cn } from "@/shared/lib/utils";
 
 const TABS = [
-  { id: "overview", label: "제작 개요", icon: Sparkles },
+  { id: "overview", label: "제작 개요", icon: Layers },
   { id: "production", label: "장면 제작", icon: Clapperboard },
   { id: "characters", label: "캐릭터", icon: UserRound },
-  { id: "prompts", label: "프롬프트", icon: WandSparkles },
+  { id: "prompts", label: "프롬프트", icon: SlidersHorizontal },
   { id: "style", label: "스타일·음성", icon: Palette },
   { id: "animation", label: "30초 애니메이션", icon: Film },
   { id: "artifacts", label: "산출물", icon: Download },
@@ -515,7 +515,7 @@ export function StudioToonAutomationWorkspace({
                     <p className="mt-1 text-xs text-fg-3">비어 있는 항목은 저장되지만 최종 생성 전 체크리스트에서 차단돼요.</p>
                   </div>
                   <button type="button" className={cn(PRIMARY, "ml-auto")} onClick={onOpenDirector}>
-                    <Sparkles size={14} aria-hidden /> 컷 구성·이미지 제작
+                    <Layers size={14} aria-hidden /> 컷 구성·이미지 제작
                   </button>
                 </div>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">

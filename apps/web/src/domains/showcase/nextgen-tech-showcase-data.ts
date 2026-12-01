@@ -1,5 +1,5 @@
 /**
- * IT 개발자·기획자용 차세대 웹·Remotion·AI 하네스 기술 쇼케이스 정본 데이터 (`/tech`).
+ * IT 개발자·기획자용 최신 웹·Remotion·AI 하네스 기술 쇼케이스 정본 데이터 (`/tech`).
  *
  * 실제 저장소 경로·스크립트·패키지 구조(`packages/product-tour-film`, `tools/media/brand-film`,
  * `packages/studio-hokusai-wasm`, `AGENTS.md`, `deploy/DEPLOY_MANIFEST.json`)에 근거해 작성하며
@@ -141,7 +141,7 @@ export const TECH_SHOWCASE_READING_GUIDE: {
       "Then check the Remotion pipeline and code recipes, and the automation gates in the AI harness tab.",
     ),
     bi(
-      "차세대 웹 API 탭의 라이브 프로브는 이 브라우저의 실제 지원 여부를 보여 준다. 미지원이면 표에 적힌 폴백 전략이 동작한다.",
+      "최신 웹 API 탭의 라이브 프로브는 이 브라우저의 실제 지원 여부를 보여 준다. 미지원이면 표에 적힌 폴백 전략이 동작한다.",
       "The next-gen web APIs tab probes live support in this browser. When an API is unsupported, the listed fallback strategy applies.",
     ),
     bi(
@@ -274,7 +274,7 @@ export const TECH_ARCHITECTURE_CARDS: readonly TechArchitectureCard[] = [
   {
     id: "chrome-nextgen-apis",
     indexLabel: "08 · NEXT-GEN CHROME",
-    title: bi("차세대 크롬 웹 플랫폼 API 8선 점진적 적용", "8 Next-Gen Chrome Web Platform APIs (Progressive)"),
+    title: bi("최신 크롬 웹 플랫폼 API 8선 점진적 적용", "8 Next-Gen Chrome Web Platform APIs (Progressive)"),
     subtitle: bi("View Transitions · Speculation Rules · Scroll-Driven CSS를 폴백과 함께", "View Transitions, Speculation Rules & Scroll-Driven CSS with safe fallbacks"),
     whyInteresting: bi(
       "최신 크롬에서는 앱 전환 수준의 View Transition과 프리페치, GPU 컴포지터 스크롤 모션을 제공하고, 미지원 브라우저나 `prefers-reduced-motion` 환경에서는 즉시 무중단 폴백으로 동일 기능을 보장해요.",

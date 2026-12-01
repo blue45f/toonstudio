@@ -316,7 +316,7 @@ export const SHOWCASE_MCP_RESOURCES: readonly {
   },
   {
     uri: "toon://studio/capabilities/nextgen-web",
-    purpose: bi("WebGPU·OPFS·Wasm64·WebHID·차세대 크롬 API 런타임 진단 스냅샷", "Runtime probe snapshot for WebGPU, OPFS, Wasm64, WebHID and Chrome APIs"),
+    purpose: bi("WebGPU·OPFS·Wasm64·WebHID·최신 크롬 API 런타임 진단 스냅샷", "Runtime probe snapshot for WebGPU, OPFS, Wasm64, WebHID and Chrome APIs"),
   },
 ];
 

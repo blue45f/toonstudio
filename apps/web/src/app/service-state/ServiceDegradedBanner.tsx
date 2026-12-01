@@ -198,7 +198,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
  * 첫 화면 본문 카드를 덮는 면적이 커지기 때문이다(보조 설명은 화면 읽기 전용으로 남긴다).
  */
 const WARMUP_CHIP_CLASS = cn(
-  "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel/95 text-sm text-fg-2 shadow-lg backdrop-blur-md",
+  "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel text-sm text-fg-2 shadow-md",
   "bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl px-4 py-2",
   "max-md:bottom-[max(var(--site-float-base),calc(var(--immersive-dock-clearance,0px)+env(safe-area-inset-bottom)),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem+env(safe-area-inset-bottom)))] max-md:left-3 max-md:max-w-[calc(100vw-0.75rem-max(0.75rem,var(--site-float-column)))] max-md:rounded-[1.25rem] max-md:px-3",
 );
@@ -226,7 +226,7 @@ function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
     >
       <span
         aria-hidden="true"
-        className="size-1.5 shrink-0 rounded-full bg-fg-3/70 motion-safe:[animation:pulse-soft_2.8s_ease-in-out_infinite]"
+        className="size-1.5 shrink-0 rounded-full bg-fg-3/70"
       />
       <span className="min-w-0 break-keep">
         <strong className="font-normal text-fg-2">{bt("온라인 기능을 연결하는 중이에요.", "Connecting online features.")}</strong>{" "}
@@ -264,7 +264,7 @@ function ServiceStatusSlotNotice({ slot, ...notice }: ServiceStatusNoticeProps &
         data-service-status-placement="editor-summary" data-service-degraded-banner={notice.tone}
         className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
         {notice.tone === "warming" ? (
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent motion-safe:[animation:pulse-soft_2.4s_ease-in-out_infinite]" />
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
         ) : notice.tone === "recovered" ? (
           <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
         ) : (
@@ -322,7 +322,7 @@ function ServiceStatusSlotChip({
       {tone === "recovered" ? (
         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
       ) : tone === "warming" ? (
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent motion-safe:[animation:pulse-soft_2.4s_ease-in-out_infinite]" />
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
       ) : (
         <AlertTriangle className="size-3.5 shrink-0 text-warn" aria-hidden="true" />
       )}

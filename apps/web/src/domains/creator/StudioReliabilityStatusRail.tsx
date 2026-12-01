@@ -136,7 +136,7 @@ function SignalRow({ signal }: { signal: StudioReliabilitySignal }) {
       data-studio-reliability-level={signal.level}
       role="status"
       aria-live="polite"
-      className={`pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-md ${levelClassName(signal.level)}`}
+      className={`pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm ${levelClassName(signal.level)}`}
     >
       <span className="min-w-0 flex-1 font-semibold leading-relaxed">{signal.title}</span>
       {signal.detail ? (
@@ -214,7 +214,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           <div
             id={RELIABILITY_DETAIL_ID}
             data-studio-reliability-detail
-            className="pointer-events-auto w-full max-w-[min(20rem,100%)] rounded-xl border border-line/60 bg-panel/95 p-2.5 text-xs shadow-lg backdrop-blur-md"
+            className="pointer-events-auto w-full max-w-[min(20rem,100%)] rounded-xl border border-line/60 bg-panel/95 p-2.5 text-xs shadow-lg"
           >
             <p className="mb-1.5 font-bold text-fg-2">{drawing ? bt("기기와 작업 상태", "Device and work status") : "저장·GPU·저장소 상태"}</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -269,7 +269,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           data-studio-safe-mode-banner
           role="status"
           aria-live="polite"
-          className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning-soft/30 p-2.5 text-xs text-warning shadow-sm backdrop-blur-md"
+          className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning-soft/30 p-2.5 text-xs text-warning shadow-sm"
         >
           <span className="min-w-0 flex-1 leading-relaxed">
             <strong className="font-bold">안전 모드</strong>
@@ -301,7 +301,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
           data-studio-destructive-outcome={destructive.outcome}
           role="status"
           aria-live="polite"
-          className={`pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-md ${
+          className={`pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs shadow-sm ${
             destructive.outcome === "committed"
               ? "border-line bg-card/95 text-fg-2"
               : "border-danger/40 bg-danger-soft/25 text-danger"
@@ -355,7 +355,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               setDetailOpen(false);
             }
           }}
-          className={`pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full border backdrop-blur-md backdrop-saturate-150 transition-colors hover:bg-raised/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${toneChipClassName(tone)}`}
+          className={`pointer-events-auto grid size-12 shrink-0 place-items-center rounded-full border transition-colors hover:bg-raised/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${toneChipClassName(tone)}`}
         >
           <span
             aria-hidden
@@ -382,7 +382,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               data-studio-rejected-stroke-id={record.id}
               role="status"
               aria-live="polite"
-              className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/40 bg-panel px-2.5 py-1.5 text-xs text-fg-2 shadow-sm backdrop-blur-md"
+              className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/40 bg-panel px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
             >
               <span className="min-w-0 flex-1 font-medium leading-relaxed">
                 {record.provider} 엔진이 획을 확정하지 못해 미리보기를 멈췄어요. 그린 획은 남아 있어요
@@ -429,7 +429,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               data-studio-rejected-stroke-outcome
               role="status"
               aria-live="polite"
-              className="w-full max-w-[min(30rem,100%)] rounded-lg border border-line bg-card/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm backdrop-blur-md"
+              className="w-full max-w-[min(30rem,100%)] rounded-lg border border-line bg-card/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
             >
               {rejectedStrokeNotice}
             </p>

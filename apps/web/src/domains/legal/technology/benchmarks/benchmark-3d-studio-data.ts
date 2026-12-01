@@ -329,7 +329,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-sculpt-kernel.ts",
         "apps/web/src/domains/creator/studio-sculpt-brush.ts",
       ],
-      honestLimit: t("수백만 폴리곤 유기체 캐릭터 조형, 다이나믹 토폴로지, 멀티레즈 디테일은 Nomad Sculpt와 Blender가 압도적으로 우위입니다.", "Multi-million-poly organic sculpting, dynamic topology and multires detail strongly favor Nomad Sculpt and Blender."),
+      honestLimit: t("수백만 폴리곤 유기체 캐릭터 조형, 다이나믹 토폴로지, 멀티레즈 디테일은 Nomad Sculpt와 Blender가 훨씬 우위입니다.", "Multi-million-poly organic sculpting, dynamic topology and multires detail strongly favor Nomad Sculpt and Blender."),
       cells: {
         toonstudio: c("partial", "8종 경량 스컬프(멀티레즈/다이나메시 미지원)", "8 lite sculpt brushes; no multires/dynamesh"),
         blender: c("full", "멀티레즈, Dyntopo, 복셀 리메시 프로덕션급", "Production multires, Dyntopo & voxel remesh"),
@@ -545,7 +545,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       competitorId: "nomad",
       competitorName: "Nomad Sculpt",
       area: t("모바일·태블릿 수백만 폴리곤 멀티레즈 스컬핑", "Multi-million-poly mobile/tablet sculpting"),
-      competitorEdge: t("iPad/Android에서 다이나믹 토폴로지와 멀티레즈 조형을 60fps로 돌리는 전용 스컬핑 성능이 압도적입니다.", "Far superior high-poly multires and dynamic topology sculpting performance on tablets."),
+      competitorEdge: t("iPad/Android에서 다이나믹 토폴로지와 멀티레즈 조형을 60fps로 돌리는 전용 스컬핑 성능이 매우 높습니다.", "Far superior high-poly multires and dynamic topology sculpting performance on tablets."),
       toonstudioPosition: t("경량 복셀-라이트 8종 브러시로 배경 소품의 간단한 형태 다듬기만 즉시 지원하고, 고밀도 조형은 Nomad/Blender GLB 임포트로 공존합니다.", "Provides lightweight 8-brush silhouette tweaks in-browser and welcomes high-poly GLB imports from Nomad or Blender."),
     },
     {

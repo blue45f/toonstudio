@@ -243,7 +243,7 @@ export function TrafficRealtimeBars({
           </h3>
         </div>
         <span className="inline-flex items-center gap-1 text-[0.7rem] font-medium text-good">
-          <span className="size-1.5 animate-pulse rounded-full bg-good" />
+          <span className="size-1.5 rounded-full bg-good" />
           {t("admin.traffic.live")}
         </span>
       </div>
@@ -527,7 +527,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
                   : "border-line text-fg-3",
               )}
             >
-              <Radio className={cn("size-3.5", autoRefresh && "animate-pulse")} />
+              <Radio className={cn("size-3.5", autoRefresh && "text-good")} />
               {t("admin.traffic.autoRefresh")}
             </button>
             <button

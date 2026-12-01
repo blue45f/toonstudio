@@ -87,12 +87,12 @@ export function BetaOpenEventPage() {
           <Link href="/events" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-white/75 hover:bg-white/8 hover:text-white">
             <ArrowLeft size={16} aria-hidden />{text({ ko: "전체 이벤트", en: "All events" })}
           </Link>
-          <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[0.68rem] font-black tracking-[0.15em] text-white/80">BETA OPEN 2026</span>
+          <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[0.68rem] font-black tracking-wide text-white/80">BETA OPEN 2026</span>
         </nav>
 
         <section className="grid min-h-[72vh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-amber-100/10 px-3 py-1.5 text-xs font-black tracking-[0.13em] text-amber-100">
+            <p className="inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-amber-100/10 px-3 py-1.5 text-xs font-black tracking-wide text-amber-100">
               <Sparkles size={14} aria-hidden /> {text(BETA_OPEN_EVENT.eyebrow)}
             </p>
             <h1 className="mt-6 max-w-5xl font-display text-[clamp(3rem,7vw,6.8rem)] font-black leading-[0.92] tracking-[-0.065em] text-white">
@@ -139,10 +139,10 @@ export function BetaOpenEventPage() {
                 decoding="async"
               />
             </figure>
-            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-white/8 p-6 shadow-2xl shadow-black/35 backdrop-blur-2xl sm:p-8">
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-white/10 p-6 shadow-xl shadow-black/30 sm:p-8">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-black tracking-[0.14em] text-white/45">{text({ ko: "베타 가입자 혜택", en: "BETA MEMBER BENEFIT" })}</p>
+                  <p className="text-xs font-black tracking-wide text-white/45">{text({ ko: "베타 가입자 혜택", en: "BETA MEMBER BENEFIT" })}</p>
                   <p className="mt-2 font-display text-5xl font-black tracking-[-0.05em]">{creatorMonths}</p>
                   <p className="mt-1 text-sm font-bold text-white/65">{text({ ko: "개월 · 최대 무료 이용", en: "months · maximum free access" })}</p>
                 </div>
@@ -175,7 +175,7 @@ export function BetaOpenEventPage() {
 
         <section id="benefits" aria-labelledby="benefits-title" className="scroll-mt-28 border-t border-white/10 py-16 sm:py-20">
           <div className="max-w-3xl">
-            <p className="text-xs font-black tracking-[0.16em] text-white/45">FOUNDING CREATOR BENEFITS</p>
+            <p className="text-xs font-black tracking-wide text-white/45">FOUNDING CREATOR BENEFITS</p>
             <h2 id="benefits-title" className="mt-3 font-display text-3xl font-black tracking-[-0.035em] sm:text-5xl">
               {text({ ko: "베타에 먼저 온 사람에게 더 오래.", en: "More time for the creators who arrive first." })}
             </h2>
@@ -184,7 +184,7 @@ export function BetaOpenEventPage() {
             {BETA_OPEN_EVENT.benefits.map((benefit, index) => {
               const Icon = BENEFIT_ICONS[index] ?? BadgeCheck;
               return (
-                <article key={benefit.id} className="rounded-[2rem] border border-white/10 bg-white/[0.055] p-6 backdrop-blur-sm sm:p-7">
+                <article key={benefit.id} className="rounded-[2rem] border border-white/10 bg-white/[0.07] p-6 sm:p-7">
                   <span className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/8"><Icon size={20} aria-hidden /></span>
                   <p className="mt-6 text-xs font-black tracking-[0.1em] text-amber-100/80">{text(benefit.emphasis)}</p>
                   <h3 className="mt-2 font-display text-2xl font-black tracking-[-0.025em]">{text(benefit.title)}</h3>
@@ -197,7 +197,7 @@ export function BetaOpenEventPage() {
 
         <section className="grid gap-8 border-t border-white/10 py-16 lg:grid-cols-[0.7fr_1.3fr] lg:py-20" aria-labelledby="event-notice-title">
           <div>
-            <p className="text-xs font-black tracking-[0.16em] text-white/45">FAIR & CLEAR</p>
+            <p className="text-xs font-black tracking-wide text-white/45">FAIR & CLEAR</p>
             <h2 id="event-notice-title" className="mt-3 font-display text-3xl font-black tracking-[-0.035em]">
               {text({ ko: "무료 혜택, 이렇게 운영해요.", en: "How the free benefit works." })}
             </h2>
@@ -213,7 +213,7 @@ export function BetaOpenEventPage() {
         </section>
 
         <section className="rounded-[2.5rem] border border-white/12 bg-white/[0.075] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
-          <p className="text-xs font-black tracking-[0.15em] text-amber-100/75">START DURING BETA</p>
+          <p className="text-xs font-black tracking-wide text-amber-100/75">START DURING BETA</p>
           <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-black tracking-[-0.04em] sm:text-5xl">
             {text({ ko: "지금은 무료. 시작하기 가장 좋은 때예요.", en: "It is free now. This is the best time to begin." })}
           </h2>

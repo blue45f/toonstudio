@@ -348,7 +348,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
             "Implements portable brush share codes and integrated market catalog panels; community catalog volume is still early-stage.",
           ),
           implementationDiff: t(
-            "CSP ASSETS나 ibisPaint QR 생태계의 누적 수량이 압도적으로 크므로, ToonStudio는 공유 코드 간편성과 외부 포맷 가져오기로 진입 장벽을 낮춥니다.",
+            "CSP ASSETS나 ibisPaint QR 생태계의 누적 수량이 훨씬 크므로, ToonStudio는 공유 코드 간편성과 외부 포맷 가져오기로 진입 장벽을 낮춥니다.",
             "CSP ASSETS and ibisPaint QR ecosystems hold far larger catalogs; ToonStudio emphasizes frictionless share codes plus external format import.",
           ),
           repoPaths: [

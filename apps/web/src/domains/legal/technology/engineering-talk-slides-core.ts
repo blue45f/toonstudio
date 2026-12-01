@@ -2,7 +2,7 @@ import { sourcedTable, statusCell, t, type TalkTableSources } from "./engineerin
 import type { TalkSlide } from "./engineering-talk-types";
 
 /**
- * 세미나 발표 핵심 기술 구간(10장, 625초): 드로잉 → 로컬 우선 저장 → 끌어 놓기 → 협업 → 가상 스튜디오 → WebRTC → 3D → AI → 웹의 한계 → 차세대 웹.
+ * 세미나 발표 핵심 기술 구간(10장, 625초): 드로잉 → 로컬 우선 저장 → 끌어 놓기 → 협업 → 가상 스튜디오 → WebRTC → 3D → AI → 웹의 한계 → 최신 웹.
  *
  * - 기술마다 도감 카드의 도식·코드를 그대로 보여 주고(`atlas`), 슬라이드는 카드에 없는 "오늘의 정직한 한 줄"과 수치만 더한다.
  * - 슬라이드의 수치는 `facts`에 라벨과 함께 두고, 콘텐츠 테스트가 소스 값과 대조한다. 화면에 보이는 `points`가 같은 수치를 쓴다.
@@ -65,10 +65,10 @@ const WEB_LIMITS = sourcedTable(
   ],
 );
 
-/* ── 차세대 웹: 어디까지 왔나(정직한 상태) ──────────────────────────────────── */
+/* ── 최신 웹: 어디까지 왔나(정직한 상태) ──────────────────────────────────── */
 
 const NEXTGEN_WEB = sourcedTable(
-  [t("차세대 웹 기능", "Next-gen web feature"), t("지금 어디까지", "Where it stands"), t("상태", "Status")],
+  [t("최신 웹 기능", "Next-gen web feature"), t("지금 어디까지", "Where it stands"), t("상태", "Status")],
   [
     [
       "capability-detection-registry-27",
@@ -433,8 +433,8 @@ export const CORE_SLIDES = [
     id: "talk-nextgen-web",
     section: "core",
     layout: "table",
-    eyebrow: t("04 · 차세대 웹", "04 · THE NEXT-GEN WEB"),
-    title: t("차세대 웹 기능은 어디까지 왔나", "How far the next-gen web features have come"),
+    eyebrow: t("04 · 최신 웹", "04 · THE NEXT-GEN WEB"),
+    title: t("최신 웹 기능은 어디까지 왔나", "How far the next-gen web features have come"),
     lead: t(
       "새 웹 기능은 있는지부터 묻습니다. 아래 상태가 오늘의 정직한 현재입니다.",
       "New web features are asked for before they are used. The statuses below are today's honest state.",
@@ -442,7 +442,7 @@ export const CORE_SLIDES = [
     points: [],
     table: NEXTGEN_WEB.table,
     notes: t(
-      "새 길을 쓰기 전에 열려 있는지 표지판부터 봅니다. 차세대 웹 기능 27종을 한 모듈에서 감지하지만 끌 수 있는 것은 3개뿐입니다.\n표의 상태가 정직한 현재입니다. 구현만 있고 호출처가 없는 모듈은 연결 대기입니다. 근거는 nextgen-web-capabilities.ts입니다. 다음은 품질입니다. 질문이 나오면 ‘Capability detection’ 카드를 엽니다.",
+      "새 길을 쓰기 전에 열려 있는지 표지판부터 봅니다. 최신 웹 기능 27종을 한 모듈에서 감지하지만 끌 수 있는 것은 3개뿐입니다.\n표의 상태가 정직한 현재입니다. 구현만 있고 호출처가 없는 모듈은 연결 대기입니다. 근거는 nextgen-web-capabilities.ts입니다. 다음은 품질입니다. 질문이 나오면 ‘Capability detection’ 카드를 엽니다.",
       "Before using a new road, check the signpost to see whether it is open. 27 next-gen web features are detected in one module, but only 3 can be switched off.\nThe statuses in the table are the honest present; modules that are implemented but never called are awaiting wiring. The basis is nextgen-web-capabilities.ts. Next, quality. If asked, open the ‘Capability detection’ card.",
     ),
     chapterId: "nextgen-web-experiments",

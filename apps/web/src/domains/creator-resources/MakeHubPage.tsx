@@ -9,12 +9,13 @@ import {
   Box,
   Brush,
   Clock3,
+  Compass,
   Images,
   LayoutGrid,
   Lightbulb,
   Music,
   Palette,
-  Sparkles,
+  PenTool,
   Store,
 } from "lucide-react";
 
@@ -122,7 +123,7 @@ const COPY = {
 } as const;
 
 const QUICK_ICONS = [Brush, LayoutGrid, Images, Box, Store] as const;
-const FLOW_ICONS = [Lightbulb, BookOpen, Sparkles, Palette, Images] as const;
+const FLOW_ICONS = [Lightbulb, BookOpen, PenTool, Palette, Images] as const;
 const TOOL_ICONS = [Brush, Music, BookOpen, Clock3] as const;
 
 export function MakeHubPage() {
@@ -138,13 +139,13 @@ export function MakeHubPage() {
         <div aria-hidden="true" className="absolute -right-24 -top-32 size-80 rounded-full bg-[radial-gradient(circle,_oklch(0.72_0.185_42/0.2),_transparent_70%)]" />
         <div className="relative grid gap-7 xl:grid-cols-[minmax(0,1.08fr)_minmax(24rem,0.92fr)] xl:items-center">
           <div className="max-w-3xl">
-            <p className="eyebrow flex items-center gap-2 text-accent"><Sparkles size={14} aria-hidden="true" />{copy.eyebrow}</p>
-            <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,6vw,4.4rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">{copy.title}</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{copy.body}</p>
+            <p className="eyebrow flex items-center gap-2 text-accent"><Compass size={14} aria-hidden="true" />{copy.eyebrow}</p>
+            <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,6vw,4.4rem)] font-bold leading-[1] tracking-[-0.05em] text-fg [word-break:keep-all]">{copy.title}</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base [word-break:keep-all]">{copy.body}</p>
 
             <Link
               href="/studio"
-              className="mt-7 flex max-w-3xl items-center gap-4 rounded-2xl border border-accent/35 bg-accent-soft/35 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/60 hover:bg-accent-soft/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="mt-7 flex max-w-3xl items-center gap-4 rounded-2xl border border-accent/35 bg-accent-soft/35 p-4 transition-[background-color,border-color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none hover:-translate-y-0.5 hover:border-accent/60 hover:bg-accent-soft/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Palette size={20} aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
@@ -182,9 +183,9 @@ export function MakeHubPage() {
           {copy.quick.map(([title, body, href], index) => {
             const Icon = QUICK_ICONS[index];
             return (
-              <Link key={href} href={href} className="group relative flex min-h-40 flex-col overflow-hidden rounded-2xl border border-line bg-card p-4 transition-all hover:-translate-y-1 hover:border-accent/40 hover:bg-raised hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+              <Link key={href} href={href} className="group relative flex min-h-40 flex-col overflow-hidden rounded-2xl border border-line bg-card p-4 transition-[background-color,border-color,transform,box-shadow] duration-150 motion-reduce:transition-none motion-reduce:transform-none hover:-translate-y-1 hover:border-accent/40 hover:bg-raised hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                 <span aria-hidden="true" className="absolute -right-8 -top-8 size-24 rounded-full bg-accent/0 blur-2xl transition-colors group-hover:bg-accent/15" />
-                <span className="relative grid size-10 place-items-center rounded-xl border border-line bg-panel text-fg-3 transition-all group-hover:-rotate-3 group-hover:border-accent/35 group-hover:text-accent"><Icon size={18} aria-hidden="true" /></span>
+                <span className="relative grid size-10 place-items-center rounded-xl border border-line bg-panel text-fg-3 transition-[border-color,color,transform] duration-150 motion-reduce:transition-none group-hover:-rotate-3 group-hover:border-accent/35 group-hover:text-accent"><Icon size={18} aria-hidden="true" /></span>
                 <strong className="relative mt-4 text-sm text-fg">{title}</strong>
                 <span className="relative mt-1.5 flex-1 text-xs leading-5 text-fg-3">{body}</span>
                 <ArrowRight size={15} className="relative mt-3 text-accent transition-transform group-hover:translate-x-1" aria-hidden="true" />
@@ -203,7 +204,7 @@ export function MakeHubPage() {
             const Icon = FLOW_ICONS[index];
             return (
               <li key={href}>
-                <Link href={href} className="group flex h-full min-h-44 flex-col rounded-2xl border border-line bg-panel/45 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                <Link href={href} className="group flex h-full min-h-44 flex-col rounded-2xl border border-line bg-panel/45 p-4 transition-[background-color,border-color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none hover:-translate-y-0.5 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                   <div className="flex items-center justify-between gap-3"><span className="font-display text-xs font-bold text-accent">0{index + 1}</span><Icon size={17} className="text-fg-3 transition-transform group-hover:scale-110 group-hover:text-accent" aria-hidden="true" /></div>
                   <strong className="mt-4 text-sm text-fg">{title}</strong>
                   <span className="mt-1.5 flex-1 text-xs leading-5 text-fg-3">{body}</span>
@@ -223,7 +224,7 @@ export function MakeHubPage() {
           {copy.tools.map(([title, body, href], index) => {
             const Icon = TOOL_ICONS[index];
             return (
-              <Link key={href} href={href} className="group flex min-h-24 items-center gap-4 rounded-2xl border border-line bg-card/70 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+              <Link key={href} href={href} className="group flex min-h-24 items-center gap-4 rounded-2xl border border-line bg-card/70 p-4 transition-[background-color,border-color,transform] duration-150 motion-reduce:transition-none motion-reduce:transform-none hover:-translate-y-0.5 hover:border-accent/40 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-panel text-fg-3 transition-transform group-hover:-rotate-3 group-hover:text-accent"><Icon size={19} aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><strong className="block text-sm text-fg">{title}</strong><span className="mt-1 block text-xs leading-5 text-fg-3">{body}</span></span>
                 <ArrowRight size={16} className="shrink-0 text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true" />
