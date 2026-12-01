@@ -139,3 +139,6 @@ apps/api/src/platform/database/migrations/0138_creator_work_trash.sql
 apps/api/src/platform/database/migrations/0139_studio_chunked_upload_session.sql
 apps/api/src/platform/database/migrations/0140_org_worldview.sql
 apps/api/src/platform/database/migrations/0141_service_incident.sql
+apps/api/src/platform/database/migrations/0142_marketplace_seller_settlement.sql
+apps/api/src/platform/database/migrations/0143_education_institution_class.sql
+apps/api/src/platform/database/migrations/0144_organization_sso.sql

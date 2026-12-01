@@ -18,6 +18,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+import { AuthenticatedUploadGuard } from "../creator/studio-asset-upload.guard";
 
 import { StudioChunkedUploadService } from "./studio-chunked-upload.service";
 import {
@@ -72,6 +73,7 @@ export class StudioChunkedUploadController {
   }
 
   @Put("/creator/uploads/:sessionId/chunks/:index")
+  @UseGuards(AuthenticatedUploadGuard)
   @UseInterceptors(
     FileInterceptor("chunk", {
       limits: {

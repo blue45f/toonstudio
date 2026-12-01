@@ -1,101 +1,29 @@
 import { defineAppRoutes } from "../app-route-definition";
+
+import {
+  AuthorPage,
+  AuthorsPage,
+  CalendarPage,
+  ComparePage,
+  DiscoverHubPage,
+  ExplorePage,
+  GuidePage,
+  HomePage,
+  InsightsPage,
+  LibraryPage,
+  NewsPage,
+  RandomPage,
+  RankingPage,
+  RecommendPage,
+  SearchPage,
+  StudioCompetitorBenchmarkPage,
+  StudioInfraArchitecturePage,
+  TagsPage,
+  TitleDetailPage,
+  TitleReaderPage,
+  ToonStudioTechShowcasePage,
+} from "./catalog-route-pages";
 import { TitleEpisodesRedirect } from "./catalog-title-redirects";
-
-import { lazyRetry } from "@/shared/lib/lazy-retry";
-
-const HomePage = lazyRetry(
-  () => import("@/domains/marketing/UnifiedHomePage").then((module) => ({ default: module.UnifiedHomePage })),
-  "UnifiedHomePage",
-);
-const DiscoverHubPage = lazyRetry(
-  () => import("@/domains/catalog/DiscoverHubPage").then((module) => ({ default: module.DiscoverHubPage })),
-  "DiscoverHubPage",
-);
-const RankingPage = lazyRetry(
-  () => import("@/domains/catalog/RankingPage").then((module) => ({ default: module.RankingPage })),
-  "RankingPage",
-);
-const SearchPage = lazyRetry(
-  () => import("@/domains/catalog/SearchPage").then((module) => ({ default: module.SearchPage })),
-  "SearchPage",
-);
-const RecommendPage = lazyRetry(
-  () => import("@/domains/catalog/RecommendPage").then((module) => ({ default: module.RecommendPage })),
-  "RecommendPage",
-);
-const ExplorePage = lazyRetry(
-  () => import("@/domains/catalog/ExplorePage").then((module) => ({ default: module.ExplorePage })),
-  "ExplorePage",
-);
-const CalendarPage = lazyRetry(
-  () => import("@/domains/catalog/CalendarPage").then((module) => ({ default: module.CalendarPage })),
-  "CalendarPage",
-);
-const LibraryPage = lazyRetry(
-  () => import("@/domains/catalog/LibraryPage").then((module) => ({ default: module.LibraryPage })),
-  "LibraryPage",
-);
-const ComparePage = lazyRetry(
-  () => import("@/domains/catalog/ComparePage").then((module) => ({ default: module.ComparePage })),
-  "ComparePage",
-);
-const StudioCompetitorBenchmarkPage = lazyRetry(
-  () =>
-    import("@/domains/showcase/StudioCompetitorBenchmarkPage").then((module) => ({
-      default: module.StudioCompetitorBenchmarkPage,
-    })),
-  "StudioCompetitorBenchmarkPage",
-);
-const ToonStudioTechShowcasePage = lazyRetry(
-  () =>
-    import("@/domains/showcase/ToonStudioTechShowcasePage").then((module) => ({
-      default: module.ToonStudioTechShowcasePage,
-    })),
-  "ToonStudioTechShowcasePage",
-);
-const StudioInfraArchitecturePage = lazyRetry(
-  () =>
-    import("@/domains/creator/public/studio-zero-overage-infra").then((module) => ({
-      default: module.StudioInfraArchitecturePage,
-    })),
-  "StudioInfraArchitecturePage",
-);
-const RandomPage = lazyRetry(
-  () => import("@/domains/catalog/RandomPage").then((module) => ({ default: module.RandomPage })),
-  "RandomPage",
-);
-const InsightsPage = lazyRetry(
-  () => import("@/domains/catalog/InsightsPage").then((module) => ({ default: module.InsightsPage })),
-  "InsightsPage",
-);
-const TitleDetailPage = lazyRetry(
-  () => import("@/domains/catalog/TitleDetailPage").then((module) => ({ default: module.TitleDetailPage })),
-  "TitleDetailPage",
-);
-const TitleReaderPage = lazyRetry(
-  () => import("@/domains/catalog/TitleReaderPage").then((module) => ({ default: module.TitleReaderPage })),
-  "TitleReaderPage",
-);
-const AuthorPage = lazyRetry(
-  () => import("@/domains/catalog/AuthorPage").then((module) => ({ default: module.AuthorPage })),
-  "AuthorPage",
-);
-const TagsPage = lazyRetry(
-  () => import("@/domains/catalog/TagsPage").then((module) => ({ default: module.TagsPage })),
-  "TagsPage",
-);
-const AuthorsPage = lazyRetry(
-  () => import("@/domains/catalog/AuthorsPage").then((module) => ({ default: module.AuthorsPage })),
-  "AuthorsPage",
-);
-const NewsPage = lazyRetry(
-  () => import("@/domains/catalog/NewsPage").then((module) => ({ default: module.NewsPage })),
-  "NewsPage",
-);
-const GuidePage = lazyRetry(
-  () => import("@/domains/catalog/GuidePage").then((module) => ({ default: module.GuidePage })),
-  "GuidePage",
-);
 
 export const catalogRoutes = defineAppRoutes([
   { id: "catalog-home", path: "/", element: <HomePage /> },

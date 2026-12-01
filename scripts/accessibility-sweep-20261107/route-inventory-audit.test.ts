@@ -115,13 +115,13 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
     },
   );
 
-  it("현재 라우트 전체(선언 331건, 구체 확장 459건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
+  it("현재 라우트 전체(선언 336건, 구체 확장 464건, 와일드카드 위임 5건)를 누락 없이 인벤토리화한다", async () => {
     const report = await auditSitewideRouteInventory(REPO_ROOT);
 
-    expect(report.counts.appRouteDeclarations).toBe(331);
+    expect(report.counts.appRouteDeclarations).toBe(336);
     // Studio 정본의 /studio/canvas/poser와 캐릭터 호환 주소를 포함하고 중복은 제거한다.
     // MCP·CLI 안내는 편집기 와일드카드와 별개인 /studio/mcp 앱 라우트로 포함한다.
-    expect(report.counts.expandedRoutes).toBe(459);
+    expect(report.counts.expandedRoutes).toBe(464);
     expect(report.counts.wildcardExclusions).toBe(5);
     expect(report.counts.studioRegistrationsAndAliases).toBe(56);
     expect(report.counts.studioManifestRoutes).toBeGreaterThanOrEqual(45);
@@ -143,8 +143,8 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       expect(fs.statSync(path.join(REPO_ROOT, source)).isFile()).toBe(true);
     }
 
-    expect(report.allExpandedRoutes).toHaveLength(459);
-    expect(new Set(report.allExpandedRoutes).size).toBe(459);
+    expect(report.allExpandedRoutes).toHaveLength(464);
+    expect(new Set(report.allExpandedRoutes).size).toBe(464);
 
     for (const route of report.allExpandedRoutes) {
       expect(route.startsWith("/")).toBe(true);
