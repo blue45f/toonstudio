@@ -1,4 +1,13 @@
 export {
+  compareCodeUnits,
+  deriveDomainSigningKey,
+  hasUnsafeIdentifierChars,
+  isForbiddenObjectKey,
+  serializeCanonicalFields,
+  type SigningKeyPurpose,
+} from "./hmac-sha256-primitives";
+
+export {
   DEAL_MEDIA,
   DEAL_MEDIUM_LABELS_KO,
   DEAL_TERRITORIES,
@@ -47,6 +56,7 @@ export {
 
 export {
   CROSS_MEDIA_DOMAIN_LABELS_KO,
+  MAX_CANON_TRAVERSAL_DEPTH,
   STORY_ACT_LABELS_KO,
   STORY_ACT_ORDER,
   STORY_BEAT_GUIDING_QUESTIONS,
@@ -58,6 +68,7 @@ export {
   validateLocalNoTrainPolicy,
   type BlastRadiusSeverity,
   type CanonApprovalToken,
+  type CanonApproverRole,
   type CanonBlastRadiusSimulation,
   type CanonChangeProposal,
   type CanonDependencyEdge,
@@ -83,6 +94,9 @@ export {
   O2O_CHANNEL_LABELS_KO,
   STEGO_BLOCK_SIZE,
   aggregateO2oFunnelMetrics,
+  buildO2oEditionClaimKey,
+  computeModifiedBlocksBluePsnrDb,
+  computeRgPerceptualHashHex,
   computeRgbPsnrDb,
   createSampleCoverArtworkRgba,
   embedInvisibleWatermarkRgba,
@@ -107,14 +121,17 @@ export {
   PERSONA_USAGE_TYPE_LABELS_KO,
   TOTAL_SHARE_BPS,
   allocateKrwLargestRemainder,
+  createBusinessRegistrationAttestation,
   createPersonaRoyaltyLedger,
   createSampleRoyaltyAndEscrowState,
   createSeasonEscrowCampaign,
+  isLivePgAdapterAuthorized,
   recordPersonaUsageSettlement,
   refundUnspentEscrowOnCancellation,
   releaseMilestoneEscrow,
   verifyRoyaltyLedgerConservation,
   type BackerRefundCalculation,
+  type BusinessRegistrationAttestation,
   type CancelEscrowRefundResult,
   type EscrowBackerPledge,
   type EscrowMilestoneStatus,
@@ -134,10 +151,12 @@ export {
   type SeasonEscrowCampaignState,
   type SeasonEscrowCampaignStatus,
   type SeasonEscrowMilestone,
+  type SettlementMode,
 } from "./persona-royalty-and-season-escrow-ledger";
 
 export {
   StudioIpDealroomStoryFandomPanel,
+  type AuthenticatedCreatorSession,
   type IpDealroomStoryFandomTabId,
   type StudioIpDealroomStoryFandomPanelProps,
 } from "./StudioIpDealroomStoryFandomPanel";

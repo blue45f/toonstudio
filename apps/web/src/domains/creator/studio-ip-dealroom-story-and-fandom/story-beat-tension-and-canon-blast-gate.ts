@@ -1,13 +1,16 @@
 /**
  * 질문-응답형 서사 비트·클리셰/반전 긴장도 진단기 및 크로스미디어 세계관 파급효과(Blast-Radius) 승인 게이트.
  *
- * - 에피소드 5막(훅·전개·갈등·반전·클리프행어)별 질문 프롬프트와 긴장도([0..100])·클리셰 집중 경고를 산출한다.
- * - 원고 데이터는 100% 기기 로컬 보관·AI 비학습(localOnlyNoTrain: true) 정책 검증을 통과해야만 진단할 수 있다.
- * - 소설·웹툰·게임·영상 크로스미디어 의존 그래프를 순환 안전 BFS로 탐색해 파급효과를 계산하고,
- *   창작자 서명 승인 토큰 없이는 정본(Canon) 승격을 Fail-Closed로 차단한다.
+ * - 원고 정책은 엄격 불리언(=== true / === false)으로 로컬 전용·AI 비학습을 강제 검증한다.
+ * - 세계관 파급효과는 도달 가능 서브그래프에서 노드별 최대 severityWeight(1/2/3 엄격 검증)를 집계하고
+ *   3-색 DFS로 형제 간 순환 참조까지 완전 탐지하며 깊이 절단 시 Fail-Closed(ok: false, truncated: true)로 차단한다.
+ * - 정본 승격은 도메인 분리 키("canon-v1") HMAC + revision 바인딩 + consumedTokenIds 리플레이 차단을 강제한다.
  */
 
-import { constantTimeEqual, hmacSha256Hex, sha256Hex } from "./hmac-sha256-primitives";
+import {
+  compareCodeUnits, constantTimeEqual, deriveDomainSigningKey,
+  hasUnsafeIdentifierChars, hmacSha256Hex, serializeCanonicalFields, sha256Hex,
+} from "./hmac-sha256-primitives";
 
 export const STORY_ACT_ORDER = ["hook", "setup", "conflict", "twist", "cliffhanger"] as const;
 export type StoryActId = (typeof STORY_ACT_ORDER)[number];
@@ -22,31 +25,11 @@ export interface StoryGuidingQuestion {
 }
 
 export const STORY_BEAT_GUIDING_QUESTIONS: readonly StoryGuidingQuestion[] = [
-  {
-    questionId: "q-hook-1", act: "hook",
-    promptKo: "첫 3컷 안에서 독자가 멈춰 설 결정적 이상 징후는 무엇인가요?",
-    craftHintKo: "설명 문장보다 인물의 즉각적인 표정·행동 대조가 스크롤 이탈을 줄입니다.",
-  },
-  {
-    questionId: "q-setup-1", act: "setup",
-    promptKo: "주인공이 이번 화에서 지켜야 할 구체적 목표와 제약 조건은 무엇인가요?",
-    craftHintKo: "시간 제한이나 잃을 대가를 드러내면 후반 갈등의 무게가 올라갑니다.",
-  },
-  {
-    questionId: "q-conflict-1", act: "conflict",
-    promptKo: "적대 세력 또는 관계 균열이 주인공의 선택을 어떻게 막아서나요?",
-    craftHintKo: "단순한 방해보다 주인공의 신념과 충돌하는 딜레마가 몰입을 높입니다.",
-  },
-  {
-    questionId: "q-twist-1", act: "twist",
-    promptKo: "독자의 예상을 뒤집되 앞선 단서와 맞물리는 진실은 무엇인가요?",
-    craftHintKo: "복선 회수와 감정적 충격이 동시에 터질 때 반전 체감도가 가장 큽니다.",
-  },
-  {
-    questionId: "q-cliffhanger-1", act: "cliffhanger",
-    promptKo: "다음 화를 바로 누르게 만들 미해결 질문과 마지막 컷 구도는 무엇인가요?",
-    craftHintKo: "사건의 결말이 아니라 새로운 위험의 시작 지점에서 화면을 끊습니다.",
-  },
+  { questionId: "q-hook-1", act: "hook", promptKo: "첫 3컷 안에서 독자가 멈춰 설 결정적 이상 징후는 무엇인가요?", craftHintKo: "설명 문장보다 인물의 즉각적인 표정·행동 대조가 스크롤 이탈을 줄입니다." },
+  { questionId: "q-setup-1", act: "setup", promptKo: "주인공이 이번 화에서 지켜야 할 구체적 목표와 제약 조건은 무엇인가요?", craftHintKo: "시간 제한이나 잃을 대가를 드러내면 후반 갈등의 무게가 올라갑니다." },
+  { questionId: "q-conflict-1", act: "conflict", promptKo: "적대 세력 또는 관계 균열이 주인공의 선택을 어떻게 막아서나요?", craftHintKo: "단순한 방해보다 주인공의 신념과 충돌하는 딜레마가 몰입을 높입니다." },
+  { questionId: "q-twist-1", act: "twist", promptKo: "독자의 예상을 뒤집되 앞선 단서와 맞물리는 진실은 무엇인가요?", craftHintKo: "복선 회수와 감정적 충격이 동시에 터질 때 반전 체감도가 가장 큽니다." },
+  { questionId: "q-cliffhanger-1", act: "cliffhanger", promptKo: "다음 화를 바로 누르게 만들 미해결 질문과 마지막 컷 구도는 무엇인가요?", craftHintKo: "사건의 결말이 아니라 새로운 위험의 시작 지점에서 화면을 끊습니다." },
 ];
 
 export interface ManuscriptPrivacyPolicy {
@@ -85,9 +68,11 @@ export interface EpisodeTensionDiagnosisResult {
 
 export type CrossMediaDomain = "canon-rule" | "novel" | "webtoon" | "game" | "video";
 export type BlastRadiusSeverity = "low" | "medium" | "high" | "critical";
+export type CanonApproverRole = "creator-owner" | "editor" | "assistant";
 export type CanonPromotionFailureCode =
   | "BLAST_SIMULATION_FAILED" | "MISSING_APPROVAL_TOKEN" | "INVALID_SIGNING_KEY"
-  | "UNAUTHORIZED_ROLE" | "TOKEN_EXPIRED" | "PROPOSAL_MISMATCH" | "DIGEST_MISMATCH" | "SIGNATURE_MISMATCH";
+  | "UNAUTHORIZED_ROLE" | "FUTURE_APPROVAL_TIMESTAMP" | "TOKEN_EXPIRED" | "TOKEN_REPLAYED"
+  | "PROPOSAL_MISMATCH" | "REVISION_MISMATCH" | "DIGEST_MISMATCH" | "SIGNATURE_MISMATCH";
 
 export const CROSS_MEDIA_DOMAIN_LABELS_KO: Readonly<Record<CrossMediaDomain, string>> = {
   "canon-rule": "핵심 세계관 규칙", novel: "원작 소설", webtoon: "웹툰 컷·대사",
@@ -118,7 +103,8 @@ export interface ImpactedCanonNodeItem {
 }
 
 export interface CanonBlastRadiusSimulation {
-  readonly ok: boolean; readonly errorKo: string | null; readonly proposalId: string; readonly targetNodeId: string;
+  readonly ok: boolean; readonly truncated: boolean; readonly errorKo: string | null;
+  readonly proposalId: string; readonly targetNodeId: string; readonly targetRevision: number;
   readonly impactedItems: readonly ImpactedCanonNodeItem[];
   readonly impactedCountByDomain: Readonly<Record<CrossMediaDomain, number>>;
   readonly detectedCycles: readonly (readonly string[])[]; readonly blastRadiusSeverity: BlastRadiusSeverity;
@@ -127,40 +113,48 @@ export interface CanonBlastRadiusSimulation {
 
 export interface CanonApprovalToken {
   readonly tokenId: string; readonly proposalId: string; readonly targetNodeId: string;
-  readonly approverId: string; readonly approverRole: "creator-owner" | "editor" | "assistant";
+  readonly targetRevision: number; readonly approverId: string; readonly approverRole: CanonApproverRole;
   readonly approvedAtMs: number; readonly expiresAtMs: number;
   readonly blastDigestHex: string; readonly afterValueDigestHex: string; readonly signatureHex: string;
 }
 
 export type CanonPromotionResult =
-  | { readonly promoted: true; readonly updatedGraph: CanonWorldGraph; readonly promotedNode: CanonEntityNode; readonly auditDigestHex: string; readonly messageKo: string }
-  | { readonly promoted: false; readonly reasonCode: CanonPromotionFailureCode; readonly updatedGraph: CanonWorldGraph; readonly messageKo: string };
+  | {
+      readonly promoted: true; readonly updatedGraph: CanonWorldGraph; readonly promotedNode: CanonEntityNode;
+      readonly consumedTokenIds: readonly string[]; readonly auditDigestHex: string; readonly messageKo: string;
+    }
+  | {
+      readonly promoted: false; readonly reasonCode: CanonPromotionFailureCode;
+      readonly updatedGraph: CanonWorldGraph; readonly consumedTokenIds: readonly string[]; readonly messageKo: string;
+    };
 
-const MAX_TRAVERSAL_DEPTH = 32;
+export const MAX_CANON_TRAVERSAL_DEPTH = 32;
 
-/** 원고의 기기 로컬 보관 및 AI 비학습 정책을 검증한다. */
+function isValidSeverityWeight(weight: unknown): weight is 1 | 2 | 3 {
+  return weight === 1 || weight === 2 || weight === 3;
+}
+
+/** 원고의 기기 로컬 보관 및 AI 비학습 정책을 엄격 불리언으로 검증한다. */
 export function validateLocalNoTrainPolicy(policy: ManuscriptPrivacyPolicy): PrivacyPolicyValidationResult {
   const violationsKo: string[] = [];
   if (policy.storageScope !== "device-local-only") {
     violationsKo.push("원고 보관 범위는 100% 기기 로컬 전용(device-local-only)으로 잠겨 있어야 합니다.");
   }
-  if (!policy.localOnlyNoTrain) {
-    violationsKo.push("AI 비학습(localOnlyNoTrain) 보증이 꺼져 있어 원고 분석을 차단했습니다.");
+  if (policy.localOnlyNoTrain !== true) {
+    violationsKo.push("AI 비학습(localOnlyNoTrain) 보증이 엄격 true 상태여야 원고를 분석할 수 있습니다.");
   }
-  if (policy.externalTrainingOptIn) {
-    violationsKo.push("외부 모델 학습 동의(externalTrainingOptIn)가 켜져 있어 실행을 거부했습니다.");
+  if (policy.externalTrainingOptIn !== false) {
+    violationsKo.push("외부 모델 학습 동의(externalTrainingOptIn)가 엄격 false여야 실행할 수 있습니다.");
   }
-  if (policy.telemetryPayloadExport) {
-    violationsKo.push("원고 본문 외부 전송(telemetryPayloadExport)이 허용된 상태에서는 실행할 수 없습니다.");
+  if (policy.telemetryPayloadExport !== false) {
+    violationsKo.push("원고 본문 외부 전송(telemetryPayloadExport)이 엄격 false여야 실행할 수 있습니다.");
   }
   return { ok: violationsKo.length === 0, violationsKo };
 }
 
 /** 에피소드 5막 긴장도 곡선과 클리셰 집중 구간을 진단한다. */
 export function diagnoseEpisodeTensionAndCliche(params: {
-  readonly episodeTitle: string;
-  readonly privacyPolicy: ManuscriptPrivacyPolicy;
-  readonly beats: readonly StoryBeatItem[];
+  readonly episodeTitle: string; readonly privacyPolicy: ManuscriptPrivacyPolicy; readonly beats: readonly StoryBeatItem[];
 }): EpisodeTensionDiagnosisResult {
   const { episodeTitle, privacyPolicy, beats } = params;
   const emptyAverages: Record<StoryActId, number> = { hook: 0, setup: 0, conflict: 0, twist: 0, cliffhanger: 0 };
@@ -177,6 +171,9 @@ export function diagnoseEpisodeTensionAndCliche(params: {
   const blockingErrorsKo: string[] = [];
   if (beats.length === 0) blockingErrorsKo.push("진단할 서사 비트가 최소 1개 이상 필요합니다.");
   for (const beat of beats) {
+    if (!STORY_ACT_ORDER.includes(beat.act)) {
+      blockingErrorsKo.push(`[${beat.title}] 유효하지 않은 막(act: ${String(beat.act)})이 지정되었습니다.`);
+    }
     if (!Number.isFinite(beat.tensionScore) || beat.tensionScore < 0 || beat.tensionScore > 100) {
       blockingErrorsKo.push(`[${beat.title}] 긴장도 점수는 0~100 사이의 유한 숫자여야 합니다.`);
     }
@@ -199,13 +196,8 @@ export function diagnoseEpisodeTensionAndCliche(params: {
     hook: { sum: 0, count: 0 }, setup: { sum: 0, count: 0 }, conflict: { sum: 0, count: 0 },
     twist: { sum: 0, count: 0 }, cliffhanger: { sum: 0, count: 0 },
   };
-  let totalPanels = 0;
-  let totalTension = 0;
-  let totalTwist = 0;
-  let totalClicheTags = 0;
-  let minTension = 100;
-  let maxTension = 0;
-
+  let totalPanels = 0; let totalTension = 0; let totalTwist = 0; let totalClicheTags = 0;
+  let minTension = 100; let maxTension = 0;
   const clicheAlerts: StoryClicheAlert[] = [];
   const alertedBeatIds = new Set<string>();
 
@@ -262,82 +254,156 @@ export function diagnoseEpisodeTensionAndCliche(params: {
     recommendationsKo.push("5막 긴장도 곡선과 반전 신선도가 균형 잡혀 있습니다. 현재 컷 배분으로 콘티를 진행해도 좋습니다.");
   }
 
-  const curvePoints: TensionCurvePoint[] = beats.map((beat, index) => ({
-    index, beatId: beat.beatId, act: beat.act,
-    xPercent: beats.length === 1 ? 50 : Math.round((index / (beats.length - 1)) * 100),
-    tensionScore: Math.round(beat.tensionScore),
-    twistIntensity: Math.round(beat.twistIntensity),
-    hasClicheAlert: alertedBeatIds.has(beat.beatId),
-  }));
-
   return {
     ok: true, blockingErrorsKo: [], privacyVerified: true, episodeTitle, totalPanels,
-    averageTension, tensionRange, actAverages, clicheDensityScore, twistFreshnessScore,
-    clicheAlerts, curvePoints, recommendationsKo,
+    averageTension, tensionRange, actAverages, clicheDensityScore, twistFreshnessScore, clicheAlerts,
+    curvePoints: beats.map((beat, index) => ({
+      index, beatId: beat.beatId, act: beat.act,
+      xPercent: beats.length === 1 ? 50 : Math.round((index / (beats.length - 1)) * 100),
+      tensionScore: Math.round(beat.tensionScore), twistIntensity: Math.round(beat.twistIntensity),
+      hasClicheAlert: alertedBeatIds.has(beat.beatId),
+    })),
+    recommendationsKo,
   };
 }
 
-/** 크로스미디어 세계관 설정 1건 변경 시 순환 안전 BFS로 전체 파급효과를 시뮬레이션한다. */
+/** 3-색 DFS로 도달 가능 서브그래프의 형제 간 사이클까지 모든 순환 참조를 결정론적으로 수집한다. */
+function detectCyclesInReachableSubgraph(
+  reachableIds: ReadonlySet<string>,
+  adjacency: ReadonlyMap<string, readonly CanonDependencyEdge[]>,
+  startNodeId: string,
+): readonly (readonly string[])[] {
+  const color = new Map<string, 0 | 1 | 2>();
+  const stack: string[] = [];
+  const cycles: string[][] = [];
+  const seenKeys = new Set<string>();
+
+  const dfs = (nodeId: string): void => {
+    color.set(nodeId, 1);
+    stack.push(nodeId);
+    const edges = [...(adjacency.get(nodeId) ?? [])].sort((a, b) => compareCodeUnits(a.toId, b.toId));
+    for (const edge of edges) {
+      if (!reachableIds.has(edge.toId)) continue;
+      const targetColor = color.get(edge.toId) ?? 0;
+      if (targetColor === 1) {
+        const startIdx = stack.indexOf(edge.toId);
+        if (startIdx >= 0) {
+          const cycle = [...stack.slice(startIdx), edge.toId];
+          const key = serializeCanonicalFields(cycle);
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            cycles.push(cycle);
+          }
+        }
+      } else if (targetColor === 0) {
+        dfs(edge.toId);
+      }
+    }
+    stack.pop();
+    color.set(nodeId, 2);
+  };
+
+  dfs(startNodeId);
+  for (const id of [...reachableIds].sort(compareCodeUnits)) {
+    if ((color.get(id) ?? 0) === 0) dfs(id);
+  }
+  cycles.sort((a, b) => compareCodeUnits(serializeCanonicalFields(a), serializeCanonicalFields(b)));
+  return cycles;
+}
+
+/** 크로스미디어 세계관 설정 1건 변경 시 최대 가중치 집계·완전 사이클 탐지·깊이 절단 차단으로 파급효과를 계산한다. */
 export function simulateCanonBlastRadius(graph: CanonWorldGraph, proposal: CanonChangeProposal): CanonBlastRadiusSimulation {
   const emptyDomainCounts: Record<CrossMediaDomain, number> = { "canon-rule": 0, novel: 0, webtoon: 0, game: 0, video: 0 };
-  const nodeMap = new Map<string, CanonEntityNode>(graph.nodes.map((node) => [node.nodeId, node]));
-  const rootNode = nodeMap.get(proposal.targetNodeId);
+  const proposalId = typeof proposal.proposalId === "string" ? proposal.proposalId.trim() : "";
+  const targetNodeId = typeof proposal.targetNodeId === "string" ? proposal.targetNodeId.trim() : "";
+  const fail = (errorKo: string, truncated = false, rev = 0): CanonBlastRadiusSimulation => ({
+    ok: false, truncated, errorKo, proposalId, targetNodeId, targetRevision: rev, impactedItems: [],
+    impactedCountByDomain: emptyDomainCounts, detectedCycles: [], blastRadiusSeverity: "low", impactScore: 0,
+    blastDigestHex: sha256Hex(serializeCanonicalFields(["blast-err-v1", proposalId, targetNodeId, errorKo])),
+    warningSummaryKo: errorKo,
+  });
 
-  if (!rootNode) {
-    return {
-      ok: false, errorKo: `세계관 그래프에 대상 노드(${proposal.targetNodeId})가 존재하지 않습니다.`,
-      proposalId: proposal.proposalId, targetNodeId: proposal.targetNodeId, impactedItems: [],
-      impactedCountByDomain: emptyDomainCounts, detectedCycles: [], blastRadiusSeverity: "low",
-      impactScore: 0, blastDigestHex: sha256Hex(`missing|${proposal.proposalId}|${proposal.targetNodeId}`),
-      warningSummaryKo: "대상 노드를 찾지 못해 파급효과 계산을 중단했습니다.",
-    };
+  if (!proposalId || !targetNodeId || hasUnsafeIdentifierChars(proposalId) || hasUnsafeIdentifierChars(targetNodeId)) {
+    return fail("제안 ID 또는 대상 노드 ID가 비어 있거나 허용되지 않은 문자를 포함합니다.");
+  }
+
+  const nodeMap = new Map<string, CanonEntityNode>();
+  for (const node of graph.nodes) {
+    if (!node.nodeId.trim() || hasUnsafeIdentifierChars(node.nodeId)) return fail(`유효하지 않은 노드 ID(${node.nodeId})가 포함되었습니다.`);
+    if (!Number.isSafeInteger(node.revision) || node.revision < 1) return fail(`노드(${node.nodeId})의 개정 번호(revision)가 올바르지 않습니다.`);
+    nodeMap.set(node.nodeId, node);
+  }
+
+  const rootNode = nodeMap.get(targetNodeId);
+  if (!rootNode) return fail(`세계관 그래프에 대상 노드(${targetNodeId})가 존재하지 않습니다.`);
+  if (proposal.beforeValue !== rootNode.currentValue) {
+    return fail("제안된 이전 값(beforeValue)이 현재 정본 값(currentValue)과 일치하지 않아 시뮬레이션을 중단했습니다.", false, rootNode.revision);
   }
 
   const adjacency = new Map<string, CanonDependencyEdge[]>();
   for (const edge of graph.edges) {
+    if (!isValidSeverityWeight(edge.severityWeight)) {
+      return fail(`의존 간선(${edge.fromId}→${edge.toId})의 가중치는 1, 2, 3 중 하나여야 합니다.`, false, rootNode.revision);
+    }
     const list = adjacency.get(edge.fromId) ?? [];
     list.push(edge);
     adjacency.set(edge.fromId, list);
   }
 
-  const visited = new Set<string>([rootNode.nodeId]);
-  const queue: { readonly nodeId: string; readonly depth: number; readonly path: readonly string[] }[] = [
-    { nodeId: rootNode.nodeId, depth: 0, path: [rootNode.nodeId] },
-  ];
-  const impactedItems: ImpactedCanonNodeItem[] = [];
-  const detectedCycles: string[][] = [];
-  const seenCycleKeys = new Set<string>();
+  const minDepth = new Map<string, number>([[rootNode.nodeId, 0]]);
+  const maxWeightByNode = new Map<string, { weight: 1 | 2 | 3; relation: string }>();
+  const queue: { readonly nodeId: string; readonly depth: number }[] = [{ nodeId: rootNode.nodeId, depth: 0 }];
+  let truncated = false;
 
   for (let head = 0; head < queue.length; head += 1) {
     const current = queue[head];
-    if (current.depth >= MAX_TRAVERSAL_DEPTH) continue;
-    for (const edge of adjacency.get(current.nodeId) ?? []) {
-      if (current.path.includes(edge.toId)) {
-        const cyclePath = [...current.path.slice(current.path.indexOf(edge.toId)), edge.toId];
-        const cycleKey = cyclePath.join("->");
-        if (!seenCycleKeys.has(cycleKey)) {
-          seenCycleKeys.add(cycleKey);
-          detectedCycles.push(cyclePath);
-        }
-        continue;
-      }
-      if (visited.has(edge.toId)) continue;
+    const outgoing = adjacency.get(current.nodeId) ?? [];
+    for (const edge of outgoing) {
       const targetNode = nodeMap.get(edge.toId);
       if (!targetNode) continue;
 
-      visited.add(edge.toId);
-      const nextDepth = current.depth + 1;
-      impactedItems.push({
-        nodeId: targetNode.nodeId, label: targetNode.label, domain: targetNode.domain,
-        referenceCode: targetNode.referenceCode, hopDistance: nextDepth,
-        severityWeight: edge.severityWeight, viaRelationKo: edge.relationLabelKo,
-      });
-      queue.push({ nodeId: targetNode.nodeId, depth: nextDepth, path: [...current.path, edge.toId] });
+      if (edge.toId !== rootNode.nodeId) {
+        const existingWeight = maxWeightByNode.get(edge.toId);
+        if (
+          !existingWeight || edge.severityWeight > existingWeight.weight ||
+          (edge.severityWeight === existingWeight.weight && compareCodeUnits(edge.relationLabelKo, existingWeight.relation) < 0)
+        ) {
+          maxWeightByNode.set(edge.toId, { weight: edge.severityWeight, relation: edge.relationLabelKo });
+        }
+      }
+
+      if (!minDepth.has(edge.toId)) {
+        const nextDepth = current.depth + 1;
+        if (nextDepth > MAX_CANON_TRAVERSAL_DEPTH) {
+          truncated = true;
+          continue;
+        }
+        minDepth.set(edge.toId, nextDepth);
+        queue.push({ nodeId: edge.toId, depth: nextDepth });
+      }
     }
   }
 
+  if (truncated) {
+    return fail(`의존 그래프 탐색 깊이가 상한(${MAX_CANON_TRAVERSAL_DEPTH}단계)을 초과해 파급효과가 절단되었습니다. 그래프를 분해한 뒤 다시 점검하세요.`, true, rootNode.revision);
+  }
+
+  const reachableIds = new Set<string>(minDepth.keys());
+  const detectedCycles = detectCyclesInReachableSubgraph(reachableIds, adjacency, rootNode.nodeId);
+
+  const impactedItems: ImpactedCanonNodeItem[] = [];
+  for (const [nodeId, depth] of minDepth.entries()) {
+    if (nodeId === rootNode.nodeId) continue;
+    const node = nodeMap.get(nodeId);
+    const meta = maxWeightByNode.get(nodeId);
+    if (!node || !meta) continue;
+    impactedItems.push({
+      nodeId: node.nodeId, label: node.label, domain: node.domain, referenceCode: node.referenceCode,
+      hopDistance: depth, severityWeight: meta.weight, viaRelationKo: meta.relation,
+    });
+  }
   impactedItems.sort(
-    (a, b) => a.hopDistance - b.hopDistance || b.severityWeight - a.severityWeight || a.nodeId.localeCompare(b.nodeId),
+    (a, b) => a.hopDistance - b.hopDistance || b.severityWeight - a.severityWeight || compareCodeUnits(a.nodeId, b.nodeId),
   );
 
   const impactedCountByDomain: Record<CrossMediaDomain, number> = { ...emptyDomainCounts };
@@ -353,106 +419,125 @@ export function simulateCanonBlastRadius(graph: CanonWorldGraph, proposal: Canon
       : impactScore >= 45 || externalDomains >= 2 ? "high"
         : impactScore >= 20 ? "medium" : "low";
 
-  const blastDigestHex = sha256Hex([
-    graph.workId, proposal.proposalId, proposal.targetNodeId, proposal.beforeValue, proposal.afterValue,
-    ...impactedItems.map((i) => `${i.nodeId}:${i.hopDistance}:${i.severityWeight}`),
-    ...detectedCycles.map((c) => `cycle:${c.join(">")}`),
-  ].join("|"));
+  const blastDigestHex = sha256Hex(serializeCanonicalFields([
+    "canon-blast-v1", graph.workId, proposalId, targetNodeId, rootNode.revision,
+    rootNode.currentValue, proposal.beforeValue, proposal.afterValue,
+    impactedItems.map((i) => [i.nodeId, i.hopDistance, i.severityWeight]),
+    detectedCycles,
+  ]));
 
-  const cycleNote = detectedCycles.length > 0 ? ` 순환 참조 ${detectedCycles.length}건이 안전하게 격리되었습니다.` : "";
+  const cycleNote = detectedCycles.length > 0 ? ` 순환 참조 ${detectedCycles.length}건이 완전 탐지·격리되었습니다.` : "";
   return {
-    ok: true, errorKo: null, proposalId: proposal.proposalId, targetNodeId: proposal.targetNodeId,
+    ok: true, truncated: false, errorKo: null, proposalId, targetNodeId, targetRevision: rootNode.revision,
     impactedItems, impactedCountByDomain, detectedCycles, blastRadiusSeverity, impactScore, blastDigestHex,
     warningSummaryKo: `[${rootNode.label}] 변경 시 ${externalDomains}개 매체 · 총 ${impactedItems.length}개 항목에 연쇄 영향이 발생합니다.${cycleNote} 창작자 명시 승인 토큰 없이는 정본 승격이 차단됩니다.`,
   };
 }
 
 function buildApprovalCanonical(token: Omit<CanonApprovalToken, "signatureHex">): string {
-  return [
-    token.tokenId, token.proposalId, token.targetNodeId, token.approverId, token.approverRole,
-    token.approvedAtMs, token.expiresAtMs, token.blastDigestHex, token.afterValueDigestHex,
-  ].join("|");
+  return serializeCanonicalFields([
+    "canon-approval-v1", token.tokenId, token.proposalId, token.targetNodeId, token.targetRevision,
+    token.approverId, token.approverRole, token.approvedAtMs, token.expiresAtMs,
+    token.blastDigestHex, token.afterValueDigestHex,
+  ]);
 }
 
-/** 파급효과 다이제스트와 변경값을 HMAC-SHA-256으로 묶은 창작자 정본 승인 토큰을 발급한다. */
+/** 파급효과 다이제스트·개정 번호·변경값을 도메인 분리 키("canon-v1") HMAC으로 묶은 승인 토큰을 발급한다. */
 export function issueCanonApprovalToken(params: {
   readonly tokenId: string; readonly proposal: CanonChangeProposal; readonly simulation: CanonBlastRadiusSimulation;
-  readonly approverId: string; readonly approverRole: "creator-owner" | "editor" | "assistant";
+  readonly approverId: string; readonly approverRole: CanonApproverRole;
   readonly approvedAtMs: number; readonly ttlMs: number; readonly signingKey: string;
 }): CanonApprovalToken {
-  if (!params.signingKey.trim()) throw new Error("승인 토큰 서명 키가 비어 있습니다.");
-  if (!params.simulation.ok) throw new Error("유효한 파급효과 시뮬레이션 결과 없이 승인 토큰을 발급할 수 없습니다.");
-  if (!Number.isFinite(params.approvedAtMs) || !Number.isFinite(params.ttlMs) || params.ttlMs <= 0) {
-    throw new Error("승인 토큰 유효 시각이 올바르지 않습니다.");
+  const canonKey = deriveDomainSigningKey(params.signingKey, "canon-v1");
+  const tokenId = params.tokenId.trim();
+  const approverId = params.approverId.trim();
+  if (!tokenId || !approverId || hasUnsafeIdentifierChars(tokenId) || hasUnsafeIdentifierChars(approverId)) {
+    throw new Error("승인 토큰 ID와 승인자 ID는 허용되지 않은 문자 없이 입력해야 합니다.");
+  }
+  if (!params.simulation.ok || params.simulation.truncated) {
+    throw new Error("완전한 파급효과 시뮬레이션 결과 없이 승인 토큰을 발급할 수 없습니다.");
+  }
+  if (!Number.isSafeInteger(params.approvedAtMs) || !Number.isSafeInteger(params.ttlMs) || params.ttlMs <= 0) {
+    throw new Error("승인 토큰 발급 시각과 유효 기간은 안전 정수여야 합니다.");
   }
   const base: Omit<CanonApprovalToken, "signatureHex"> = {
-    tokenId: params.tokenId.trim(),
-    proposalId: params.proposal.proposalId,
-    targetNodeId: params.proposal.targetNodeId,
-    approverId: params.approverId.trim(),
-    approverRole: params.approverRole,
-    approvedAtMs: Math.trunc(params.approvedAtMs),
-    expiresAtMs: Math.trunc(params.approvedAtMs + params.ttlMs),
-    blastDigestHex: params.simulation.blastDigestHex,
-    afterValueDigestHex: sha256Hex(params.proposal.afterValue),
+    tokenId, proposalId: params.proposal.proposalId.trim(), targetNodeId: params.proposal.targetNodeId.trim(),
+    targetRevision: params.simulation.targetRevision, approverId, approverRole: params.approverRole,
+    approvedAtMs: params.approvedAtMs, expiresAtMs: params.approvedAtMs + params.ttlMs,
+    blastDigestHex: params.simulation.blastDigestHex, afterValueDigestHex: sha256Hex(params.proposal.afterValue),
   };
-  return { ...base, signatureHex: hmacSha256Hex(params.signingKey, buildApprovalCanonical(base)) };
+  return { ...base, signatureHex: hmacSha256Hex(canonKey, buildApprovalCanonical(base)) };
 }
 
-/** 창작자 승인 토큰을 검증해 통과한 변경만 세계관 정본(Canon)으로 승격한다. */
+/** 창작자 승인 토큰·개정 번호·리플레이 방어(consumedTokenIds)를 검증해 정본으로 승격한다. */
 export function promoteCanonChangeWithGate(params: {
   readonly graph: CanonWorldGraph; readonly proposal: CanonChangeProposal;
-  readonly approvalToken: CanonApprovalToken | null; readonly signingKey: string; readonly nowMs: number;
+  readonly approvalToken: CanonApprovalToken | null; readonly signingKey: string;
+  readonly nowMs: number; readonly consumedTokenIds?: ReadonlySet<string> | readonly string[];
 }): CanonPromotionResult {
   const { graph, proposal, approvalToken, signingKey, nowMs } = params;
+  const consumedSet = new Set<string>(params.consumedTokenIds ? [...params.consumedTokenIds] : []);
+  const consumedList = [...consumedSet].sort(compareCodeUnits);
+  const deny = (reasonCode: CanonPromotionFailureCode, messageKo: string): CanonPromotionResult => ({
+    promoted: false, reasonCode, updatedGraph: graph, consumedTokenIds: consumedList, messageKo,
+  });
+
   const simulation = simulateCanonBlastRadius(graph, proposal);
-  if (!simulation.ok) {
-    return { promoted: false, reasonCode: "BLAST_SIMULATION_FAILED", updatedGraph: graph, messageKo: simulation.errorKo ?? "파급효과 시뮬레이션 실패" };
-  }
-  if (!approvalToken) {
-    return { promoted: false, reasonCode: "MISSING_APPROVAL_TOKEN", updatedGraph: graph, messageKo: "창작자 승인 토큰이 없어 세계관 정본 승격이 차단되었습니다." };
-  }
-  if (!signingKey.trim()) {
-    return { promoted: false, reasonCode: "INVALID_SIGNING_KEY", updatedGraph: graph, messageKo: "승인 토큰 검증 키가 비어 있어 정본 승격을 중단했습니다." };
+  if (!simulation.ok) return deny("BLAST_SIMULATION_FAILED", simulation.errorKo ?? "파급효과 시뮬레이션 실패");
+  if (!approvalToken) return deny("MISSING_APPROVAL_TOKEN", "창작자 승인 토큰이 없어 세계관 정본 승격이 차단되었습니다.");
+  if (!signingKey.trim()) return deny("INVALID_SIGNING_KEY", "승인 토큰 검증 키가 비어 있어 정본 승격을 중단했습니다.");
+  if (consumedSet.has(approvalToken.tokenId)) {
+    return deny("TOKEN_REPLAYED", `이미 소비된 승인 토큰(${approvalToken.tokenId})은 재사용할 수 없습니다.`);
   }
   if (approvalToken.approverRole !== "creator-owner") {
-    return { promoted: false, reasonCode: "UNAUTHORIZED_ROLE", updatedGraph: graph, messageKo: "정본 승격은 원작자(creator-owner) 권한 승인 토큰으로만 허용됩니다." };
+    return deny("UNAUTHORIZED_ROLE", "정본 승격은 원작자(creator-owner) 권한 승인 토큰으로만 허용됩니다.");
   }
-  if (!Number.isFinite(nowMs) || nowMs > approvalToken.expiresAtMs) {
-    return { promoted: false, reasonCode: "TOKEN_EXPIRED", updatedGraph: graph, messageKo: "만료된 승인 토큰입니다. 파급효과를 다시 확인한 뒤 승인 토큰을 재발급해 주세요." };
+  if (!Number.isSafeInteger(nowMs) || !Number.isSafeInteger(approvalToken.approvedAtMs) || !Number.isSafeInteger(approvalToken.expiresAtMs)) {
+    return deny("TOKEN_EXPIRED", "승인 시각 또는 검증 시각이 유효하지 않습니다.");
   }
-  if (approvalToken.proposalId !== proposal.proposalId || approvalToken.targetNodeId !== proposal.targetNodeId) {
-    return { promoted: false, reasonCode: "PROPOSAL_MISMATCH", updatedGraph: graph, messageKo: "승인 토큰의 제안 ID 또는 대상 노드가 현재 변경안과 일치하지 않습니다." };
+  if (approvalToken.approvedAtMs > nowMs) {
+    return deny("FUTURE_APPROVAL_TIMESTAMP", "미래 시각으로 발급된 승인 토큰은 사용할 수 없습니다.");
+  }
+  if (approvalToken.expiresAtMs <= approvalToken.approvedAtMs || nowMs > approvalToken.expiresAtMs) {
+    return deny("TOKEN_EXPIRED", "만료된 승인 토큰입니다. 파급효과를 다시 확인한 뒤 승인 토큰을 재발급해 주세요.");
+  }
+  if (approvalToken.proposalId !== proposal.proposalId.trim() || approvalToken.targetNodeId !== proposal.targetNodeId.trim()) {
+    return deny("PROPOSAL_MISMATCH", "승인 토큰의 제안 ID 또는 대상 노드가 현재 변경안과 일치하지 않습니다.");
+  }
+  if (approvalToken.targetRevision !== simulation.targetRevision) {
+    return deny("REVISION_MISMATCH", "대상 정본 노드의 개정 번호가 승인 시점과 달라 정본 승격을 차단했습니다.");
   }
   if (
     !constantTimeEqual(approvalToken.blastDigestHex, simulation.blastDigestHex) ||
     !constantTimeEqual(approvalToken.afterValueDigestHex, sha256Hex(proposal.afterValue))
   ) {
-    return { promoted: false, reasonCode: "DIGEST_MISMATCH", updatedGraph: graph, messageKo: "파급효과 다이제스트 또는 변경값이 승인 시점과 달라 정본 승격을 차단했습니다." };
+    return deny("DIGEST_MISMATCH", "파급효과 다이제스트 또는 변경값이 승인 시점과 달라 정본 승격을 차단했습니다.");
   }
-  const expectedSig = hmacSha256Hex(signingKey, buildApprovalCanonical(approvalToken));
+
+  const canonKey = deriveDomainSigningKey(signingKey, "canon-v1");
+  const expectedSig = hmacSha256Hex(canonKey, buildApprovalCanonical(approvalToken));
   if (!constantTimeEqual(approvalToken.signatureHex, expectedSig)) {
-    return { promoted: false, reasonCode: "SIGNATURE_MISMATCH", updatedGraph: graph, messageKo: "승인 토큰 서명이 유효하지 않아 정본 승격을 차단했습니다." };
+    return deny("SIGNATURE_MISMATCH", "승인 토큰 서명이 유효하지 않아 정본 승격을 차단했습니다.");
   }
 
   let promotedNode: CanonEntityNode | null = null;
   const nextNodes = graph.nodes.map((node) => {
-    if (node.nodeId !== proposal.targetNodeId) return node;
+    if (node.nodeId !== proposal.targetNodeId.trim()) return node;
     promotedNode = { ...node, currentValue: proposal.afterValue, revision: node.revision + 1 };
     return promotedNode;
   });
-  if (!promotedNode) {
-    return { promoted: false, reasonCode: "BLAST_SIMULATION_FAILED", updatedGraph: graph, messageKo: "대상 노드를 갱신할 수 없습니다." };
-  }
+  if (!promotedNode) return deny("BLAST_SIMULATION_FAILED", "대상 노드를 갱신할 수 없습니다.");
+
   const finalNode: CanonEntityNode = promotedNode;
-  const auditDigestHex = sha256Hex(
-    `${graph.workId}|${proposal.proposalId}|${approvalToken.tokenId}|${simulation.blastDigestHex}|${Math.trunc(nowMs)}`,
-  );
+  consumedSet.add(approvalToken.tokenId);
+  const nextConsumed = [...consumedSet].sort(compareCodeUnits);
+  const auditDigestHex = sha256Hex(serializeCanonicalFields([
+    "canon-promote-v1", graph.workId, proposal.proposalId.trim(),
+    approvalToken.tokenId, finalNode.revision, simulation.blastDigestHex, nowMs,
+  ]));
   return {
-    promoted: true,
-    updatedGraph: { ...graph, nodes: nextNodes },
-    promotedNode: finalNode,
-    auditDigestHex,
+    promoted: true, updatedGraph: { ...graph, nodes: nextNodes }, promotedNode: finalNode,
+    consumedTokenIds: nextConsumed, auditDigestHex,
     messageKo: `창작자 승인 검증을 통과해 [${finalNode.label}] 정본(개정 ${finalNode.revision})으로 승격했습니다.`,
   };
 }
@@ -489,13 +574,9 @@ export function createSampleStoryAndCanonState(): {
       ],
     },
     proposal: {
-      proposalId: "PROP-CANON-201",
-      targetNodeId: "CANON-RULE-ARCHIVE-COST",
-      fieldLabelKo: "금서 열람 대가 규칙",
-      beforeValue: "열람 1회당 최근 기억 1일 담보",
-      afterValue: "열람 1회당 가장 소중한 감정 기억 1건 영구 봉인",
-      proposerName: "공동 각색 팀",
-      rationaleKo: "시즌 후반 감정선 몰입도와 반전 대가를 높이기 위한 세계관 상향 조정",
+      proposalId: "PROP-CANON-201", targetNodeId: "CANON-RULE-ARCHIVE-COST", fieldLabelKo: "금서 열람 대가 규칙",
+      beforeValue: "열람 1회당 최근 기억 1일 담보", afterValue: "열람 1회당 가장 소중한 감정 기억 1건 영구 봉인",
+      proposerName: "공동 각색 팀", rationaleKo: "시즌 후반 감정선 몰입도와 반전 대가를 높이기 위한 세계관 상향 조정",
     },
   };
 }

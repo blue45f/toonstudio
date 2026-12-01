@@ -1,55 +1,36 @@
 /**
  * 캐릭터 페르소나 사용량 정수 KRW 자동 수익 분배 원장 & 시즌제 마일스톤 펀딩 에스크로 원장.
- *
- * - 부동소수점 오차 없는 안전 정수 KRW + BigInt 최대 잉여법(Largest Remainder)으로 1원 단위 합계 보존을 강제한다.
- * - 음수·비유한·소수·지분 합계 !== 10000 bps 입력은 즉시 Fail-Closed 차단한다.
- * - 시즌제 마일스톤 에스크로는 완결 검증 통과 시에만 단계 정산을 해제하고, 중단 시 미집행분을 후원자 지분 비례로
- *   1원 오차 없이 자동 환불 계산한다.
- * - 기본값은 사업자 등록 전 시뮬레이션·원장 계약 모드(paymentsEnabled: false)이며 실결제는 외부 PG 어댑터 경계로 분리한다.
  */
 
-import { sha256Hex } from "./hmac-sha256-primitives";
+import {
+  constantTimeEqual, hasUnsafeIdentifierChars, isForbiddenObjectKey, serializeCanonicalFields, sha256Hex,
+} from "./hmac-sha256-primitives";
+import {
+  DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY, MAX_SAFE_BIGINT, TOTAL_SHARE_BPS,
+  allocateKrwLargestRemainder, allocateProportionalIntegerKrw, cloneNullProtoRecord,
+  createBusinessRegistrationAttestation, createNullProtoRecord, isLivePgAdapterAuthorized,
+  isValidNonNegativeKrw, isValidPositiveKrw, safeAddKrw,
+  type BusinessRegistrationAttestation, type KrwSplitAllocation, type KrwSplitFailureCode,
+  type KrwSplitResult, type PaymentRuntimePolicy, type RoyaltyStakeholderRole,
+  type RoyaltyStakeholderShare, type SettlementMode,
+} from "./krw-largest-remainder-math";
 
-export const TOTAL_SHARE_BPS = 10_000;
-
-export interface PaymentRuntimePolicy {
-  readonly paymentsEnabled: boolean;
-  readonly mode: "simulation-ledger-contract" | "live-pg-adapter";
-  readonly adapterBoundaryNoticeKo: string;
-}
-
-export const DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY: PaymentRuntimePolicy = {
-  paymentsEnabled: false,
-  mode: "simulation-ledger-contract",
-  adapterBoundaryNoticeKo:
-    "사업자 등록 전 시뮬레이션·원장 계약 모드(paymentsEnabled: false)입니다. 실제 카드 결제·에스크로 계좌 이체·세무 정산은 사업자 등록 및 외부 공인 PG 어댑터 연동 후 활성화됩니다.",
+export {
+  DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY, TOTAL_SHARE_BPS, allocateKrwLargestRemainder,
+  createBusinessRegistrationAttestation, isLivePgAdapterAuthorized,
+  type BusinessRegistrationAttestation, type KrwSplitAllocation, type KrwSplitFailureCode,
+  type KrwSplitResult, type PaymentRuntimePolicy, type RoyaltyStakeholderRole,
+  type RoyaltyStakeholderShare, type SettlementMode,
 };
 
-export type RoyaltyStakeholderRole = "original-creator" | "co-writer" | "assistant-artist" | "platform-ops";
 export type PersonaUsageEventType = "persona-chat" | "derivative-image" | "voice-clip" | "short-video";
 export type EscrowMilestoneStatus = "locked" | "verified-released" | "cancelled-refunded";
 export type SeasonEscrowCampaignStatus = "active" | "completed" | "cancelled-refunded";
-export type KrwSplitFailureCode =
-  | "INVALID_AMOUNT" | "EMPTY_STAKEHOLDERS" | "DUPLICATE_STAKEHOLDER" | "INVALID_SHARE_BPS" | "SHARE_SUM_NOT_10000_BPS";
 
 export const PERSONA_USAGE_TYPE_LABELS_KO: Readonly<Record<PersonaUsageEventType, string>> = {
   "persona-chat": "캐릭터 AI 대화 세션", "derivative-image": "2차 팬아트·스틸 생성",
   "voice-clip": "캐릭터 보이스 클립", "short-video": "숏폼 인터랙티브 클립",
 };
-
-export interface RoyaltyStakeholderShare {
-  readonly stakeholderId: string; readonly displayName: string;
-  readonly role: RoyaltyStakeholderRole; readonly shareBps: number;
-}
-
-export interface KrwSplitAllocation {
-  readonly stakeholderId: string; readonly displayName: string; readonly role: RoyaltyStakeholderRole;
-  readonly shareBps: number; readonly amountKrw: number; readonly remainderBonusKrw: 0 | 1;
-}
-
-export type KrwSplitResult =
-  | { readonly ok: true; readonly grossAmountKrw: number; readonly allocations: readonly KrwSplitAllocation[]; readonly sumAllocatedKrw: number; readonly conservedExact: true }
-  | { readonly ok: false; readonly reasonCode: KrwSplitFailureCode; readonly messageKo: string; readonly allocations: readonly [] };
 
 export interface PersonaUsageEventInput {
   readonly eventId: string; readonly personaId: string; readonly characterName: string;
@@ -59,29 +40,35 @@ export interface PersonaUsageEventInput {
 
 export interface PersonaRoyaltyLedgerEntry {
   readonly entryId: string; readonly eventId: string; readonly personaId: string; readonly characterName: string;
-  readonly usageType: PersonaUsageEventType; readonly unitCount: number; readonly unitPriceKrw: number;
-  readonly grossAmountKrw: number; readonly timestampMs: number;
-  readonly allocations: readonly KrwSplitAllocation[]; readonly entryDigestHex: string;
+  readonly usageType: PersonaUsageEventType; readonly settlementMode: SettlementMode;
+  readonly unitCount: number; readonly unitPriceKrw: number; readonly grossAmountKrw: number;
+  readonly timestampMs: number; readonly allocations: readonly KrwSplitAllocation[]; readonly entryDigestHex: string;
 }
 
 export interface PersonaRoyaltyLedgerState {
   readonly workId: string; readonly policy: PaymentRuntimePolicy;
   readonly stakeholders: readonly RoyaltyStakeholderShare[]; readonly entries: readonly PersonaRoyaltyLedgerEntry[];
-  readonly cumulativeByStakeholderKrw: Readonly<Record<string, number>>; readonly totalGrossKrw: number;
+  readonly simulatedCumulativeByStakeholderKrw: Readonly<Record<string, number>>;
+  readonly liveCumulativeByStakeholderKrw: Readonly<Record<string, number>>;
+  readonly simulatedTotalGrossKrw: number; readonly liveTotalGrossKrw: number;
 }
 
 export type RecordPersonaUsageResult =
   | { readonly ok: true; readonly entry: PersonaRoyaltyLedgerEntry; readonly updatedLedger: PersonaRoyaltyLedgerState }
   | {
       readonly ok: false;
-      readonly reasonCode: KrwSplitFailureCode | "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION" | "DUPLICATE_EVENT_ID" | "INVALID_USAGE_EVENT";
+      readonly reasonCode:
+        | KrwSplitFailureCode | "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION"
+        | "DUPLICATE_EVENT_ID" | "INVALID_USAGE_EVENT" | "LEDGER_OVERFLOW";
       readonly messageKo: string; readonly updatedLedger: PersonaRoyaltyLedgerState;
     };
 
 export interface SeasonEscrowMilestone {
   readonly milestoneId: string; readonly episodeRangeLabel: string; readonly requiredEpisodeCount: number;
   readonly releaseBps: number; readonly plannedAmountKrw: number; readonly releasedAmountKrw: number;
-  readonly status: EscrowMilestoneStatus; readonly completionProofHash: string | null; readonly releasedAtMs: number | null;
+  readonly status: EscrowMilestoneStatus; readonly settlementMode: SettlementMode | null;
+  readonly verificationSource: "local-simulation" | "verified-studio-ledger" | null;
+  readonly completionProofHash: string | null; readonly releasedAtMs: number | null;
 }
 
 export interface EscrowBackerPledge {
@@ -97,7 +84,9 @@ export interface BackerRefundCalculation {
 export interface SeasonEscrowCampaignState {
   readonly campaignId: string; readonly workId: string; readonly seasonTitleKo: string;
   readonly policy: PaymentRuntimePolicy; readonly status: SeasonEscrowCampaignStatus;
-  readonly totalEscrowKrw: number; readonly totalReleasedKrw: number; readonly totalRefundedKrw: number;
+  readonly totalEscrowKrw: number;
+  readonly simulatedReleasedKrw: number; readonly liveReleasedKrw: number; readonly totalReleasedKrw: number;
+  readonly simulatedRefundedKrw: number; readonly liveRefundedKrw: number; readonly totalRefundedKrw: number;
   readonly milestones: readonly SeasonEscrowMilestone[]; readonly pledges: readonly EscrowBackerPledge[];
   readonly refunds: readonly BackerRefundCalculation[];
 }
@@ -105,6 +94,7 @@ export interface SeasonEscrowCampaignState {
 export interface MilestoneCompletionProof {
   readonly deliveredEpisodeCount: number; readonly rightsBomVerified: boolean;
   readonly proofHash: string; readonly verifiedAtMs: number;
+  readonly verificationSource?: "local-simulation" | "verified-studio-ledger";
 }
 
 export type ReleaseMilestoneResult =
@@ -113,197 +103,155 @@ export type ReleaseMilestoneResult =
       readonly ok: false;
       readonly reasonCode:
         | "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION" | "CAMPAIGN_NOT_ACTIVE" | "MILESTONE_NOT_FOUND"
-        | "MILESTONE_NOT_LOCKED" | "PREVIOUS_MILESTONE_INCOMPLETE" | "COMPLETION_VERIFICATION_FAILED";
+        | "MILESTONE_NOT_LOCKED" | "PREVIOUS_MILESTONE_INCOMPLETE" | "DUPLICATE_PROOF_HASH"
+        | "COMPLETION_VERIFICATION_FAILED" | "LEDGER_OVERFLOW";
       readonly messageKo: string; readonly updatedCampaign: SeasonEscrowCampaignState;
     };
 
 export type CancelEscrowRefundResult =
   | {
-      readonly ok: true; readonly unspentEscrowKrw: number; readonly refunds: readonly BackerRefundCalculation[];
-      readonly conservedExact: true; readonly updatedCampaign: SeasonEscrowCampaignState; readonly messageKo: string;
+      readonly ok: true; readonly unspentEscrowKrw: number; readonly refundMode: SettlementMode;
+      readonly refunds: readonly BackerRefundCalculation[]; readonly conservedExact: true;
+      readonly updatedCampaign: SeasonEscrowCampaignState; readonly messageKo: string;
     }
-  | { readonly ok: false; readonly reasonCode: "CAMPAIGN_ALREADY_CLOSED" | "NO_UNSPENT_BALANCE"; readonly messageKo: string; readonly updatedCampaign: SeasonEscrowCampaignState };
-
-function isValidNonNegativeKrw(value: number): boolean {
-  return Number.isSafeInteger(value) && value >= 0;
-}
-
-function isValidPositiveKrw(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0;
-}
-
-/** 부동소수점 오차 없는 BigInt 최대 잉여법(Largest Remainder) KRW 정수 분배. */
-export function allocateKrwLargestRemainder(
-  grossAmountKrw: number,
-  stakeholders: readonly RoyaltyStakeholderShare[],
-): KrwSplitResult {
-  if (!isValidNonNegativeKrw(grossAmountKrw)) {
-    return { ok: false, reasonCode: "INVALID_AMOUNT", messageKo: "분배 금액은 0 이상의 안전한 정수(KRW)여야 합니다.", allocations: [] };
-  }
-  if (stakeholders.length === 0) {
-    return { ok: false, reasonCode: "EMPTY_STAKEHOLDERS", messageKo: "수익을 분배할 이해관계자가 최소 1명 이상 필요합니다.", allocations: [] };
-  }
-
-  const seenIds = new Set<string>();
-  let bpsSum = 0;
-  for (const item of stakeholders) {
-    const id = item.stakeholderId.trim();
-    if (!id || seenIds.has(id)) {
-      return { ok: false, reasonCode: "DUPLICATE_STAKEHOLDER", messageKo: "이해관계자 ID가 비어 있거나 중복되었습니다.", allocations: [] };
-    }
-    seenIds.add(id);
-    if (!Number.isSafeInteger(item.shareBps) || item.shareBps < 0 || item.shareBps > TOTAL_SHARE_BPS) {
-      return { ok: false, reasonCode: "INVALID_SHARE_BPS", messageKo: `[${item.displayName}] 지분율(${String(item.shareBps)})은 0~10000 bps 정수여야 합니다.`, allocations: [] };
-    }
-    bpsSum += item.shareBps;
-  }
-  if (bpsSum !== TOTAL_SHARE_BPS) {
-    return { ok: false, reasonCode: "SHARE_SUM_NOT_10000_BPS", messageKo: `지분율 합계가 ${bpsSum} bps입니다. 정확히 10000 bps(100.00%)가 되어야 정산할 수 있습니다.`, allocations: [] };
-  }
-
-  const grossBig = BigInt(grossAmountKrw);
-  const bpsTotalBig = BigInt(TOTAL_SHARE_BPS);
-  const prelim = stakeholders.map((item, index) => {
-    const product = grossBig * BigInt(item.shareBps);
-    return { index, item, floorKrw: Number(product / bpsTotalBig), remainder: product % bpsTotalBig };
-  });
-
-  const floorSum = prelim.reduce((acc, row) => acc + row.floorKrw, 0);
-  const leftoverKrw = grossAmountKrw - floorSum;
-  const ranked = [...prelim].sort((a, b) => {
-    if (a.remainder !== b.remainder) return b.remainder > a.remainder ? 1 : -1;
-    if (a.item.shareBps !== b.item.shareBps) return b.item.shareBps - a.item.shareBps;
-    return a.item.stakeholderId.localeCompare(b.item.stakeholderId);
-  });
-
-  const bonusSet = new Set<number>();
-  for (let i = 0; i < leftoverKrw; i += 1) bonusSet.add(ranked[i].index);
-
-  const allocations: KrwSplitAllocation[] = prelim.map((row) => {
-    const bonus: 0 | 1 = bonusSet.has(row.index) ? 1 : 0;
-    return {
-      stakeholderId: row.item.stakeholderId, displayName: row.item.displayName,
-      role: row.item.role, shareBps: row.item.shareBps, amountKrw: row.floorKrw + bonus, remainderBonusKrw: bonus,
+  | {
+      readonly ok: false;
+      readonly reasonCode: "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION" | "CAMPAIGN_ALREADY_CLOSED" | "NO_UNSPENT_BALANCE" | "LEDGER_OVERFLOW";
+      readonly messageKo: string; readonly updatedCampaign: SeasonEscrowCampaignState;
     };
-  });
 
-  const sumAllocatedKrw = allocations.reduce((acc, row) => acc + row.amountKrw, 0);
-  if (sumAllocatedKrw !== grossAmountKrw) {
-    return { ok: false, reasonCode: "INVALID_AMOUNT", messageKo: "정수 합계 보존 검증에 실패했습니다.", allocations: [] };
-  }
-  return { ok: true, grossAmountKrw, allocations, sumAllocatedKrw, conservedExact: true };
+function computeRoyaltyEntryDigest(params: {
+  readonly workId: string; readonly entryId: string; readonly eventId: string;
+  readonly settlementMode: SettlementMode; readonly grossAmountKrw: number;
+  readonly allocations: readonly KrwSplitAllocation[];
+}): string {
+  return sha256Hex(serializeCanonicalFields([
+    "royalty-entry-v1", params.workId, params.entryId, params.eventId, params.settlementMode,
+    params.grossAmountKrw, params.allocations.map((a) => [a.stakeholderId, a.shareBps, a.amountKrw, a.remainderBonusKrw]),
+  ]));
 }
 
-function allocateProportionalIntegerKrw(
-  totalToDistributeKrw: number,
-  weightedItems: readonly { readonly id: string; readonly weight: number }[],
-): readonly number[] {
-  const totalWeightBig = weightedItems.reduce((acc, item) => acc + BigInt(item.weight), BigInt(0));
-  if (totalWeightBig === BigInt(0) || totalToDistributeKrw === 0) return weightedItems.map(() => 0);
-
-  const targetBig = BigInt(totalToDistributeKrw);
-  const prelim = weightedItems.map((item, index) => {
-    const product = targetBig * BigInt(item.weight);
-    return { index, id: item.id, weight: item.weight, floorKrw: Number(product / totalWeightBig), remainder: product % totalWeightBig };
-  });
-
-  const leftover = totalToDistributeKrw - prelim.reduce((acc, row) => acc + row.floorKrw, 0);
-  const ranked = [...prelim].sort((a, b) => {
-    if (a.remainder !== b.remainder) return b.remainder > a.remainder ? 1 : -1;
-    if (a.weight !== b.weight) return b.weight - a.weight;
-    return a.id.localeCompare(b.id);
-  });
-  const bonusSet = new Set<number>();
-  for (let i = 0; i < leftover; i += 1) bonusSet.add(ranked[i].index);
-  return prelim.map((row) => row.floorKrw + (bonusSet.has(row.index) ? 1 : 0));
-}
-
-/** 캐릭터 페르소나 수익 분배 원장을 초기화한다(기본 paymentsEnabled: false). */
+/** 캐릭터 페르소나 수익 분배 원장을 초기화한다(기본 paymentsEnabled: false, 시뮬레이션/실결제 누적 분리). */
 export function createPersonaRoyaltyLedger(params: {
-  readonly workId: string;
-  readonly stakeholders: readonly RoyaltyStakeholderShare[];
-  readonly policy?: PaymentRuntimePolicy;
+  readonly workId: string; readonly stakeholders: readonly RoyaltyStakeholderShare[]; readonly policy?: PaymentRuntimePolicy;
 }): PersonaRoyaltyLedgerState {
   const probe = allocateKrwLargestRemainder(0, params.stakeholders);
   if (!probe.ok) throw new Error(probe.messageKo);
-  const cumulative: Record<string, number> = {};
-  for (const item of params.stakeholders) cumulative[item.stakeholderId] = 0;
+  const trimmedStakeholders = params.stakeholders.map((item) => ({ ...item, stakeholderId: item.stakeholderId.trim() }));
+  const simCum = createNullProtoRecord();
+  const liveCum = createNullProtoRecord();
+  for (const item of trimmedStakeholders) { simCum[item.stakeholderId] = 0; liveCum[item.stakeholderId] = 0; }
   return {
     workId: params.workId.trim(),
     policy: params.policy ?? DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY,
-    stakeholders: [...params.stakeholders],
-    entries: [],
-    cumulativeByStakeholderKrw: cumulative,
-    totalGrossKrw: 0,
+    stakeholders: trimmedStakeholders, entries: [],
+    simulatedCumulativeByStakeholderKrw: simCum, liveCumulativeByStakeholderKrw: liveCum,
+    simulatedTotalGrossKrw: 0, liveTotalGrossKrw: 0,
   };
 }
 
-/** 페르소나 2차 생성·대화 사용 이벤트를 정수 KRW 분배 원장에 기록한다. */
+/** 페르소나 2차 생성·대화 사용 이벤트를 시뮬레이션/실결제 분리 원장에 기록한다. */
 export function recordPersonaUsageSettlement(params: {
-  readonly ledger: PersonaRoyaltyLedgerState;
-  readonly event: PersonaUsageEventInput;
-  readonly requestedMode?: "simulation-ledger-contract" | "live-pg-adapter";
+  readonly ledger: PersonaRoyaltyLedgerState; readonly event: PersonaUsageEventInput;
+  readonly requestedMode?: SettlementMode; readonly attestationVerificationKey?: string;
 }): RecordPersonaUsageResult {
-  const { ledger, event, requestedMode = "simulation-ledger-contract" } = params;
-  if (requestedMode === "live-pg-adapter" && !ledger.policy.paymentsEnabled) {
+  const { ledger, event, requestedMode = "simulation-ledger-contract", attestationVerificationKey } = params;
+  if (requestedMode === "live-pg-adapter" && !isLivePgAdapterAuthorized(ledger.policy, attestationVerificationKey)) {
     return { ok: false, reasonCode: "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION", messageKo: ledger.policy.adapterBoundaryNoticeKo, updatedLedger: ledger };
   }
+  const eventId = typeof event.eventId === "string" ? event.eventId.trim() : "";
+  const personaId = typeof event.personaId === "string" ? event.personaId.trim() : "";
+  const characterName = typeof event.characterName === "string" ? event.characterName.trim() : "";
   if (
-    !event.eventId.trim() || !event.personaId.trim() || !event.characterName.trim() ||
-    !isValidPositiveKrw(event.unitCount) || !isValidNonNegativeKrw(event.unitPriceKrw) || !Number.isFinite(event.timestampMs)
+    !eventId || !personaId || !characterName || hasUnsafeIdentifierChars(eventId) || hasUnsafeIdentifierChars(personaId) ||
+    !isValidPositiveKrw(event.unitCount) || !isValidNonNegativeKrw(event.unitPriceKrw) || !Number.isSafeInteger(event.timestampMs)
   ) {
-    return { ok: false, reasonCode: "INVALID_USAGE_EVENT", messageKo: "사용 횟수(양의 정수)와 단가(0 이상 정수 KRW)가 유효하지 않습니다.", updatedLedger: ledger };
+    return { ok: false, reasonCode: "INVALID_USAGE_EVENT", messageKo: "사용 횟수(양의 정수), 단가(0 이상 정수 KRW), 시각, 식별자가 유효하지 않습니다.", updatedLedger: ledger };
   }
-  if (ledger.entries.some((row) => row.eventId === event.eventId.trim())) {
-    return { ok: false, reasonCode: "DUPLICATE_EVENT_ID", messageKo: `이미 정산 원장에 기록된 이벤트 ID(${event.eventId})입니다.`, updatedLedger: ledger };
+  if (ledger.entries.some((row) => row.eventId === eventId)) {
+    return { ok: false, reasonCode: "DUPLICATE_EVENT_ID", messageKo: `이미 정산 원장에 기록된 이벤트 ID(${eventId})입니다.`, updatedLedger: ledger };
   }
 
   const grossBig = BigInt(event.unitCount) * BigInt(event.unitPriceKrw);
-  if (grossBig > BigInt(Number.MAX_SAFE_INTEGER)) {
-    return { ok: false, reasonCode: "INVALID_AMOUNT", messageKo: "단일 정산 금액이 안전 정수 범위를 초과했습니다.", updatedLedger: ledger };
-  }
+  if (grossBig > MAX_SAFE_BIGINT) return { ok: false, reasonCode: "LEDGER_OVERFLOW", messageKo: "단일 정산 금액이 안전 정수 범위를 초과했습니다.", updatedLedger: ledger };
   const grossAmountKrw = Number(grossBig);
   const split = allocateKrwLargestRemainder(grossAmountKrw, ledger.stakeholders);
   if (!split.ok) return { ok: false, reasonCode: split.reasonCode, messageKo: split.messageKo, updatedLedger: ledger };
 
-  const entryId = `ROY-${(ledger.entries.length + 1).toString().padStart(4, "0")}`;
-  const entryDigestHex = sha256Hex(
-    `${ledger.workId}|${entryId}|${event.eventId}|${grossAmountKrw}|${split.allocations.map((a) => `${a.stakeholderId}:${a.amountKrw}`).join(",")}`,
-  );
-  const entry: PersonaRoyaltyLedgerEntry = {
-    entryId, eventId: event.eventId.trim(), personaId: event.personaId.trim(), characterName: event.characterName.trim(),
-    usageType: event.usageType, unitCount: event.unitCount, unitPriceKrw: event.unitPriceKrw,
-    grossAmountKrw, timestampMs: Math.trunc(event.timestampMs), allocations: split.allocations, entryDigestHex,
-  };
+  const isLive = requestedMode === "live-pg-adapter";
+  const nextPoolTotal = safeAddKrw(isLive ? ledger.liveTotalGrossKrw : ledger.simulatedTotalGrossKrw, grossAmountKrw);
+  if (nextPoolTotal === null) return { ok: false, reasonCode: "LEDGER_OVERFLOW", messageKo: "누적 원장 매출이 안전 정수 범위를 초과했습니다.", updatedLedger: ledger };
 
-  const nextCumulative: Record<string, number> = { ...ledger.cumulativeByStakeholderKrw };
+  const nextPoolMap = cloneNullProtoRecord(isLive ? ledger.liveCumulativeByStakeholderKrw : ledger.simulatedCumulativeByStakeholderKrw);
   for (const alloc of split.allocations) {
-    nextCumulative[alloc.stakeholderId] = (nextCumulative[alloc.stakeholderId] ?? 0) + alloc.amountKrw;
+    const nextVal = safeAddKrw(nextPoolMap[alloc.stakeholderId] ?? 0, alloc.amountKrw);
+    if (nextVal === null) return { ok: false, reasonCode: "LEDGER_OVERFLOW", messageKo: `[${alloc.displayName}] 누적 배분액이 안전 정수 범위를 초과했습니다.`, updatedLedger: ledger };
+    nextPoolMap[alloc.stakeholderId] = nextVal;
   }
+
+  const entryId = `ROY-${(ledger.entries.length + 1).toString().padStart(4, "0")}`;
+  const entryDigestHex = computeRoyaltyEntryDigest({
+    workId: ledger.workId, entryId, eventId, settlementMode: requestedMode, grossAmountKrw, allocations: split.allocations,
+  });
+  const entry: PersonaRoyaltyLedgerEntry = {
+    entryId, eventId, personaId, characterName, usageType: event.usageType, settlementMode: requestedMode,
+    unitCount: event.unitCount, unitPriceKrw: event.unitPriceKrw, grossAmountKrw,
+    timestampMs: event.timestampMs, allocations: split.allocations, entryDigestHex,
+  };
   return {
     ok: true, entry,
     updatedLedger: {
       ...ledger, entries: [...ledger.entries, entry],
-      cumulativeByStakeholderKrw: nextCumulative, totalGrossKrw: ledger.totalGrossKrw + grossAmountKrw,
+      simulatedCumulativeByStakeholderKrw: isLive ? ledger.simulatedCumulativeByStakeholderKrw : nextPoolMap,
+      liveCumulativeByStakeholderKrw: isLive ? nextPoolMap : ledger.liveCumulativeByStakeholderKrw,
+      simulatedTotalGrossKrw: isLive ? ledger.simulatedTotalGrossKrw : nextPoolTotal,
+      liveTotalGrossKrw: isLive ? nextPoolTotal : ledger.liveTotalGrossKrw,
     },
   };
 }
 
-/** 로열티 원장 전체의 1원 단위 보존 무결성을 검사한다. */
+/** 모든 엔트리 할당 합계·entryDigestHex·시뮬레이션/실결제 분리 누적액을 전수 재검증한다. */
 export function verifyRoyaltyLedgerConservation(ledger: PersonaRoyaltyLedgerState): {
-  readonly conservedExact: boolean; readonly sumEntriesGrossKrw: number;
-  readonly sumStakeholderPayoutsKrw: number; readonly discrepancyKrw: number;
+  readonly conservedExact: boolean; readonly sumSimulatedGrossKrw: number; readonly sumLiveGrossKrw: number;
+  readonly discrepancyKrw: number; readonly digestIntact: boolean;
 } {
-  const sumEntriesGrossKrw = ledger.entries.reduce((acc, row) => acc + row.grossAmountKrw, 0);
-  const sumStakeholderPayoutsKrw = Object.values(ledger.cumulativeByStakeholderKrw).reduce((acc, amt) => acc + amt, 0);
-  const discrepancyKrw = sumEntriesGrossKrw - sumStakeholderPayoutsKrw;
-  return {
-    conservedExact: discrepancyKrw === 0 && sumEntriesGrossKrw === ledger.totalGrossKrw,
-    sumEntriesGrossKrw, sumStakeholderPayoutsKrw, discrepancyKrw,
-  };
+  let simGross = BigInt(0); let liveGross = BigInt(0);
+  const simByHolder = createNullProtoRecord(); const liveByHolder = createNullProtoRecord();
+  for (const s of ledger.stakeholders) { simByHolder[s.stakeholderId] = 0; liveByHolder[s.stakeholderId] = 0; }
+  let digestIntact = true; let allocationValid = true;
+
+  for (const entry of ledger.entries) {
+    const expectedDigest = computeRoyaltyEntryDigest({
+      workId: ledger.workId, entryId: entry.entryId, eventId: entry.eventId,
+      settlementMode: entry.settlementMode, grossAmountKrw: entry.grossAmountKrw, allocations: entry.allocations,
+    });
+    if (!constantTimeEqual(entry.entryDigestHex, expectedDigest)) digestIntact = false;
+
+    let entryAllocSum = BigInt(0);
+    const targetMap = entry.settlementMode === "live-pg-adapter" ? liveByHolder : simByHolder;
+    for (const alloc of entry.allocations) {
+      if (!isValidNonNegativeKrw(alloc.amountKrw) || isForbiddenObjectKey(alloc.stakeholderId)) { allocationValid = false; continue; }
+      entryAllocSum += BigInt(alloc.amountKrw);
+      const added = safeAddKrw(targetMap[alloc.stakeholderId] ?? 0, alloc.amountKrw);
+      if (added === null) allocationValid = false;
+      else targetMap[alloc.stakeholderId] = added;
+    }
+    if (entryAllocSum !== BigInt(entry.grossAmountKrw)) allocationValid = false;
+    if (entry.settlementMode === "live-pg-adapter") liveGross += BigInt(entry.grossAmountKrw);
+    else simGross += BigInt(entry.grossAmountKrw);
+  }
+
+  let mapsMatch = true;
+  for (const s of ledger.stakeholders) {
+    if ((ledger.simulatedCumulativeByStakeholderKrw[s.stakeholderId] ?? 0) !== simByHolder[s.stakeholderId]) mapsMatch = false;
+    if ((ledger.liveCumulativeByStakeholderKrw[s.stakeholderId] ?? 0) !== liveByHolder[s.stakeholderId]) mapsMatch = false;
+  }
+  const sumSimulatedGrossKrw = Number(simGross); const sumLiveGrossKrw = Number(liveGross);
+  const discrepancyKrw = (sumSimulatedGrossKrw - ledger.simulatedTotalGrossKrw) + (sumLiveGrossKrw - ledger.liveTotalGrossKrw);
+  return { conservedExact: digestIntact && allocationValid && mapsMatch && discrepancyKrw === 0, sumSimulatedGrossKrw, sumLiveGrossKrw, discrepancyKrw, digestIntact };
 }
 
-/** 시즌제 마일스톤 펀딩 에스크로 캠페인을 생성한다(마일스톤 BPS 합계 === 10000 강제). */
+/** 시즌제 마일스톤 펀딩 에스크로 캠페인을 생성한다(중복 ID·BPS 합계 !== 10000·오버플로 차단). */
 export function createSeasonEscrowCampaign(params: {
   readonly campaignId: string; readonly workId: string; readonly seasonTitleKo: string;
   readonly policy?: PaymentRuntimePolicy;
@@ -311,116 +259,141 @@ export function createSeasonEscrowCampaign(params: {
   readonly pledges: readonly EscrowBackerPledge[];
 }): SeasonEscrowCampaignState {
   if (params.milestones.length === 0) throw new Error("마일스톤은 최소 1개 이상 정의해야 합니다.");
-  let bpsSum = 0;
-  for (const ms of params.milestones) {
+  const seenMilestones = new Set<string>(); let bpsSum = 0;
+  const trimmedMilestones = params.milestones.map((ms) => {
+    const id = ms.milestoneId.trim();
+    if (!id || seenMilestones.has(id) || isForbiddenObjectKey(id) || hasUnsafeIdentifierChars(id)) throw new Error(`중복되었거나 유효하지 않은 마일스톤 ID(${ms.milestoneId})입니다.`);
+    seenMilestones.add(id);
     if (!Number.isSafeInteger(ms.releaseBps) || ms.releaseBps <= 0) throw new Error(`마일스톤(${ms.episodeRangeLabel}) 해제 비율은 양의 정수 bps여야 합니다.`);
     if (!Number.isSafeInteger(ms.requiredEpisodeCount) || ms.requiredEpisodeCount <= 0) throw new Error(`마일스톤(${ms.episodeRangeLabel}) 완결 화수는 1 이상이어야 합니다.`);
     bpsSum += ms.releaseBps;
-  }
+    return { ...ms, milestoneId: id };
+  });
   if (bpsSum !== TOTAL_SHARE_BPS) throw new Error(`마일스톤 해제 비율 합계(${bpsSum} bps)는 정확히 10000 bps여야 합니다.`);
 
-  let totalEscrowKrw = 0;
-  for (const pledge of params.pledges) {
+  const seenPledges = new Set<string>(); let totalEscrowBig = BigInt(0);
+  const trimmedPledges = params.pledges.map((pledge) => {
+    const id = pledge.pledgeId.trim();
+    if (!id || seenPledges.has(id) || isForbiddenObjectKey(id) || hasUnsafeIdentifierChars(id)) throw new Error(`중복되었거나 유효하지 않은 후원 ID(${pledge.pledgeId})입니다.`);
+    seenPledges.add(id);
     if (!isValidPositiveKrw(pledge.amountKrw)) throw new Error(`후원자(${pledge.backerDisplayName}) 후원금은 양의 정수 KRW여야 합니다.`);
-    totalEscrowKrw += pledge.amountKrw;
-  }
+    totalEscrowBig += BigInt(pledge.amountKrw);
+    if (totalEscrowBig > MAX_SAFE_BIGINT) throw new Error("총 에스크로 후원금이 안전 정수 범위를 초과했습니다.");
+    return { ...pledge, pledgeId: id };
+  });
 
-  const plannedTranches = allocateProportionalIntegerKrw(
-    totalEscrowKrw,
-    params.milestones.map((m) => ({ id: m.milestoneId, weight: m.releaseBps })),
-  );
-  const milestones: SeasonEscrowMilestone[] = params.milestones.map((ms, idx) => ({
-    milestoneId: ms.milestoneId, episodeRangeLabel: ms.episodeRangeLabel,
-    requiredEpisodeCount: ms.requiredEpisodeCount, releaseBps: ms.releaseBps,
-    plannedAmountKrw: plannedTranches[idx], releasedAmountKrw: 0,
-    status: "locked", completionProofHash: null, releasedAtMs: null,
-  }));
-
+  const totalEscrowKrw = Number(totalEscrowBig);
+  const plannedTranches = allocateProportionalIntegerKrw(totalEscrowKrw, trimmedMilestones.map((m) => ({ id: m.milestoneId, weight: m.releaseBps })));
   return {
     campaignId: params.campaignId.trim(), workId: params.workId.trim(), seasonTitleKo: params.seasonTitleKo.trim(),
-    policy: params.policy ?? DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY, status: "active",
-    totalEscrowKrw, totalReleasedKrw: 0, totalRefundedKrw: 0, milestones, pledges: [...params.pledges], refunds: [],
+    policy: params.policy ?? DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY, status: "active", totalEscrowKrw,
+    simulatedReleasedKrw: 0, liveReleasedKrw: 0, totalReleasedKrw: 0, simulatedRefundedKrw: 0, liveRefundedKrw: 0, totalRefundedKrw: 0,
+    milestones: trimmedMilestones.map((ms, idx) => ({
+      milestoneId: ms.milestoneId, episodeRangeLabel: ms.episodeRangeLabel, requiredEpisodeCount: ms.requiredEpisodeCount,
+      releaseBps: ms.releaseBps, plannedAmountKrw: plannedTranches[idx], releasedAmountKrw: 0,
+      status: "locked", settlementMode: null, verificationSource: null, completionProofHash: null, releasedAtMs: null,
+    })),
+    pledges: trimmedPledges, refunds: [],
   };
 }
 
-/** 완결 마일스톤 검증 통과 시에만 해당 단계 에스크로 정산을 해제한다. */
+/** 완결 마일스톤 순차 검증·중복 증빙 해시 차단·결제 모드 격리를 통과한 단계만 정산 해제한다. */
 export function releaseMilestoneEscrow(params: {
   readonly campaign: SeasonEscrowCampaignState; readonly milestoneId: string;
-  readonly proof: MilestoneCompletionProof; readonly requestedMode?: "simulation-ledger-contract" | "live-pg-adapter";
+  readonly proof: MilestoneCompletionProof; readonly requestedMode?: SettlementMode;
+  readonly attestationVerificationKey?: string;
 }): ReleaseMilestoneResult {
-  const { campaign, milestoneId, proof, requestedMode = "simulation-ledger-contract" } = params;
-  if (requestedMode === "live-pg-adapter" && !campaign.policy.paymentsEnabled) {
+  const { campaign, milestoneId, proof, requestedMode = "simulation-ledger-contract", attestationVerificationKey } = params;
+  const isLive = requestedMode === "live-pg-adapter";
+  if (isLive && !isLivePgAdapterAuthorized(campaign.policy, attestationVerificationKey)) {
     return { ok: false, reasonCode: "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION", messageKo: campaign.policy.adapterBoundaryNoticeKo, updatedCampaign: campaign };
   }
-  if (campaign.status !== "active") {
-    return { ok: false, reasonCode: "CAMPAIGN_NOT_ACTIVE", messageKo: "종료되거나 환불 처리된 시즌 에스크로 캠페인에서는 정산을 해제할 수 없습니다.", updatedCampaign: campaign };
-  }
-  const targetIndex = campaign.milestones.findIndex((m) => m.milestoneId === milestoneId);
+  if (campaign.status !== "active") return { ok: false, reasonCode: "CAMPAIGN_NOT_ACTIVE", messageKo: "종료되거나 환불 처리된 시즌 에스크로 캠페인에서는 정산을 해제할 수 없습니다.", updatedCampaign: campaign };
+  const targetIndex = campaign.milestones.findIndex((m) => m.milestoneId === milestoneId.trim());
   if (targetIndex < 0) return { ok: false, reasonCode: "MILESTONE_NOT_FOUND", messageKo: `마일스톤(${milestoneId})을 찾을 수 없습니다.`, updatedCampaign: campaign };
 
   const target = campaign.milestones[targetIndex];
-  if (target.status !== "locked") {
-    return { ok: false, reasonCode: "MILESTONE_NOT_LOCKED", messageKo: `[${target.episodeRangeLabel}] 마일스톤은 이미 해제되었거나 취소된 상태입니다.`, updatedCampaign: campaign };
-  }
+  if (target.status !== "locked") return { ok: false, reasonCode: "MILESTONE_NOT_LOCKED", messageKo: `[${target.episodeRangeLabel}] 마일스톤은 이미 해제되었거나 취소된 상태입니다.`, updatedCampaign: campaign };
   for (let i = 0; i < targetIndex; i += 1) {
     if (campaign.milestones[i].status !== "verified-released") {
       return { ok: false, reasonCode: "PREVIOUS_MILESTONE_INCOMPLETE", messageKo: `선행 마일스톤(${campaign.milestones[i].episodeRangeLabel}) 완결 검증이 먼저 통과되어야 합니다.`, updatedCampaign: campaign };
     }
   }
+
+  const proofHash = typeof proof.proofHash === "string" ? proof.proofHash.trim() : "";
+  const verificationSource = proof.verificationSource ?? "local-simulation";
   if (
     !Number.isSafeInteger(proof.deliveredEpisodeCount) || proof.deliveredEpisodeCount < target.requiredEpisodeCount ||
-    !proof.rightsBomVerified || proof.proofHash.trim().length < 8 || !Number.isFinite(proof.verifiedAtMs)
+    proof.rightsBomVerified !== true || proofHash.length < 8 || !Number.isSafeInteger(proof.verifiedAtMs) ||
+    (isLive && verificationSource !== "verified-studio-ledger")
   ) {
-    return {
-      ok: false, reasonCode: "COMPLETION_VERIFICATION_FAILED",
-      messageKo: `[${target.episodeRangeLabel}] 완결 화수(${target.requiredEpisodeCount}화 이상), Rights BOM 검증, 증빙 해시 조건을 충족하지 못해 정산 해제를 차단했습니다.`,
-      updatedCampaign: campaign,
-    };
+    return { ok: false, reasonCode: "COMPLETION_VERIFICATION_FAILED", messageKo: `[${target.episodeRangeLabel}] 완결 화수(${target.requiredEpisodeCount}화 이상), Rights BOM 검증, 증빙 해시·출처 조건을 충족하지 못해 정산 해제를 차단했습니다.`, updatedCampaign: campaign };
+  }
+  if (campaign.milestones.some((ms) => ms.completionProofHash === proofHash)) {
+    return { ok: false, reasonCode: "DUPLICATE_PROOF_HASH", messageKo: `이미 다른 마일스톤에서 사용된 완결 증빙 해시(${proofHash})는 재사용할 수 없습니다.`, updatedCampaign: campaign };
+  }
+
+  const nextTotalReleased = safeAddKrw(campaign.totalReleasedKrw, target.plannedAmountKrw);
+  const nextPoolReleased = safeAddKrw(isLive ? campaign.liveReleasedKrw : campaign.simulatedReleasedKrw, target.plannedAmountKrw);
+  if (nextTotalReleased === null || nextPoolReleased === null || nextTotalReleased > campaign.totalEscrowKrw) {
+    return { ok: false, reasonCode: "LEDGER_OVERFLOW", messageKo: "해제 누계액이 총 에스크로 한도 또는 안전 정수 범위를 초과했습니다.", updatedCampaign: campaign };
   }
 
   const nextMilestones = campaign.milestones.map((ms, idx) =>
     idx !== targetIndex ? ms : {
       ...ms, releasedAmountKrw: ms.plannedAmountKrw, status: "verified-released" as const,
-      completionProofHash: proof.proofHash.trim(), releasedAtMs: Math.trunc(proof.verifiedAtMs),
+      settlementMode: requestedMode, verificationSource, completionProofHash: proofHash, releasedAtMs: proof.verifiedAtMs,
     },
   );
-  const allReleased = nextMilestones.every((ms) => ms.status === "verified-released");
   return {
     ok: true, releasedAmountKrw: target.plannedAmountKrw,
     updatedCampaign: {
-      ...campaign, status: allReleased ? "completed" : "active",
-      totalReleasedKrw: campaign.totalReleasedKrw + target.plannedAmountKrw, milestones: nextMilestones,
+      ...campaign, status: nextMilestones.every((ms) => ms.status === "verified-released") ? "completed" : "active",
+      simulatedReleasedKrw: isLive ? campaign.simulatedReleasedKrw : nextPoolReleased,
+      liveReleasedKrw: isLive ? nextPoolReleased : campaign.liveReleasedKrw,
+      totalReleasedKrw: nextTotalReleased, milestones: nextMilestones,
     },
     messageKo: `[${target.episodeRangeLabel}] 완결 검증 통과 · ${target.plannedAmountKrw.toLocaleString("ko-KR")}원 단계 정산이 해제되었습니다.`,
   };
 }
 
-/** 시즌 중단·미이행 시 미집행 잔액을 후원자 지분 비례로 1원 단위 오차 없이 자동 환불 계산한다. */
-export function refundUnspentEscrowOnCancellation(campaign: SeasonEscrowCampaignState): CancelEscrowRefundResult {
-  if (campaign.status !== "active") {
-    return { ok: false, reasonCode: "CAMPAIGN_ALREADY_CLOSED", messageKo: "이미 완료되었거나 환불이 마감된 캠페인입니다.", updatedCampaign: campaign };
+/** 시즌 중단·미이행 시 결제 모드 검증 + 미집행 잔액 상한 준수 + 전 마일스톤 종료 + 1원 단위 자동 환불 계산. */
+export function refundUnspentEscrowOnCancellation(
+  campaign: SeasonEscrowCampaignState,
+  options?: { readonly requestedMode?: SettlementMode; readonly attestationVerificationKey?: string },
+): CancelEscrowRefundResult {
+  const requestedMode: SettlementMode = options?.requestedMode ?? "simulation-ledger-contract";
+  const isLive = requestedMode === "live-pg-adapter";
+  if (isLive && !isLivePgAdapterAuthorized(campaign.policy, options?.attestationVerificationKey)) {
+    return { ok: false, reasonCode: "LIVE_PAYMENT_DISABLED_PRE_REGISTRATION", messageKo: campaign.policy.adapterBoundaryNoticeKo, updatedCampaign: campaign };
   }
+  if (campaign.status !== "active") return { ok: false, reasonCode: "CAMPAIGN_ALREADY_CLOSED", messageKo: "이미 완료되었거나 환불이 마감된 캠페인입니다.", updatedCampaign: campaign };
   const unspentEscrowKrw = campaign.totalEscrowKrw - campaign.totalReleasedKrw;
-  if (unspentEscrowKrw <= 0) {
+  if (!Number.isSafeInteger(unspentEscrowKrw) || unspentEscrowKrw <= 0) {
     return { ok: false, reasonCode: "NO_UNSPENT_BALANCE", messageKo: "환불할 미집행 에스크로 잔액이 없습니다.", updatedCampaign: campaign };
   }
 
-  const perPledgeRefunds = allocateProportionalIntegerKrw(
-    unspentEscrowKrw,
-    campaign.pledges.map((p) => ({ id: p.pledgeId, weight: p.amountKrw })),
-  );
+  const perPledgeRefunds = allocateProportionalIntegerKrw(unspentEscrowKrw, campaign.pledges.map((p) => ({ id: p.pledgeId, weight: p.amountKrw })));
   const refunds: BackerRefundCalculation[] = campaign.pledges.map((pledge, idx) => ({
     pledgeId: pledge.pledgeId, backerId: pledge.backerId, backerDisplayName: pledge.backerDisplayName,
     originalPledgeKrw: pledge.amountKrw, refundAmountKrw: perPledgeRefunds[idx],
   }));
   const refundedSum = refunds.reduce((acc, row) => acc + row.refundAmountKrw, 0);
-  const nextMilestones = campaign.milestones.map((ms) =>
-    ms.status === "locked" ? { ...ms, status: "cancelled-refunded" as const } : ms,
-  );
+  if (refundedSum !== unspentEscrowKrw || campaign.totalReleasedKrw + refundedSum > campaign.totalEscrowKrw) {
+    return { ok: false, reasonCode: "LEDGER_OVERFLOW", messageKo: "환불 합계가 미집행 잔액 상한과 일치하지 않습니다.", updatedCampaign: campaign };
+  }
 
+  const nextMilestones = campaign.milestones.map((ms) =>
+    ms.status === "locked" ? { ...ms, status: "cancelled-refunded" as const, settlementMode: requestedMode } : ms,
+  );
   return {
-    ok: true, unspentEscrowKrw, refunds, conservedExact: true,
-    updatedCampaign: { ...campaign, status: "cancelled-refunded", totalRefundedKrw: refundedSum, milestones: nextMilestones, refunds },
+    ok: true, unspentEscrowKrw, refundMode: requestedMode, refunds, conservedExact: true,
+    updatedCampaign: {
+      ...campaign, status: "cancelled-refunded",
+      simulatedRefundedKrw: isLive ? campaign.simulatedRefundedKrw : refundedSum,
+      liveRefundedKrw: isLive ? refundedSum : campaign.liveRefundedKrw,
+      totalRefundedKrw: refundedSum, milestones: nextMilestones, refunds,
+    },
     messageKo: `미집행 에스크로 잔액 ${refundedSum.toLocaleString("ko-KR")}원을 후원자 ${refunds.length}명에게 1원 오차 없이 환불 계산했습니다.`,
   };
 }

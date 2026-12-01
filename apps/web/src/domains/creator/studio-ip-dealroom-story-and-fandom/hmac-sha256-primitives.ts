@@ -1,9 +1,13 @@
 /**
- * 브라우저·워커·Node 공용 순수 TypeScript FIPS 180-4 SHA-256 · RFC 2104 HMAC-SHA-256 · 상수 시간 비교 유틸리티.
+ * 브라우저·워커·Node 공용 순수 TypeScript FIPS 180-4 SHA-256 · RFC 2104 HMAC-SHA-256 ·
+ * 도메인 키 분리 · 정규화 MAC 직렬화 · 상수 시간 비교 유틸리티.
  */
+
+export type SigningKeyPurpose = "nda-v1" | "canon-v1" | "stego-v1" | "biz-reg-v1";
 
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
+const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -105,15 +109,47 @@ export function hmacSha256Hex(signingKey: string, message: string): string {
   return bytesToHex(hmacSha256Bytes(signingKey, message));
 }
 
+/** 목적별 도메인 분리 키 파생(동일 마스터 키라도 프로토콜 간 서명 재사용 불가). */
+export function deriveDomainSigningKey(masterKey: string, purpose: SigningKeyPurpose): string {
+  const normalized = masterKey.trim();
+  if (normalized.length === 0) throw new Error("서명 키가 비어 있습니다.");
+  return hmacSha256Hex(normalized, purpose);
+}
+
+/** 길이 불일치를 즉시 거부하고 전체 바이트를 상수 시간 비교한다. */
 export function constantTimeEqual(left: string, right: string): boolean {
   const leftBytes = TEXT_ENCODER.encode(left);
   const rightBytes = TEXT_ENCODER.encode(right);
-  const maxLen = Math.max(leftBytes.length, rightBytes.length);
-  let diff = leftBytes.length ^ rightBytes.length;
-  for (let i = 0; i < maxLen; i += 1) {
-    diff |= (i < leftBytes.length ? leftBytes[i] : 0) ^ (i < rightBytes.length ? rightBytes[i] : 0);
+  if (leftBytes.length !== rightBytes.length) return false;
+  let diff = 0;
+  for (let i = 0; i < leftBytes.length; i += 1) {
+    diff |= leftBytes[i] ^ rightBytes[i];
   }
   return diff === 0;
+}
+
+/** 구분자 모호성을 원천 차단하는 정규화 JSON 배열 직렬화. */
+export function serializeCanonicalFields(fields: readonly unknown[]): string {
+  return JSON.stringify(fields);
+}
+
+/** 식별자 내 파이프(`|`)·제어문자 포함 여부를 검사한다. */
+export function hasUnsafeIdentifierChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f || code === 0x7c) return true;
+  }
+  return false;
+}
+
+/** 프로토타입 오염 위험 키 여부를 검사한다. */
+export function isForbiddenObjectKey(key: string): boolean {
+  return FORBIDDEN_OBJECT_KEYS.has(key);
+}
+
+/** 로케일·ICU 독립적인 UTF-16 코드유닛 결정론 비교. */
+export function compareCodeUnits(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 export function encodeBase64UrlUtf8(input: string): string {

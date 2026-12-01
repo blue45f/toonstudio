@@ -1,37 +1,50 @@
 /**
- * 기획·IP 보호·팬덤 통합 스튜디오 패널 (Calm Atelier · WAI-ARIA 4탭 · <= 620줄).
+ * 기획·IP 보호·팬덤 통합 스튜디오 패널 (Calm Atelier · WAI-ARIA 4탭 · <= 600줄).
  *
- * 1) B2B IP 딜룸 VDR  2) 서사 곡선·세계관 파급 게이트  3) 비가시 O2O 원본 인증  4) 캐릭터 분배·시즌 에스크로 원장
+ * - 번들 하드코딩 서명 키 금지: 주입된 sessionSigningKey 없으면 모든 서명·검증 작업 Fail-Closed 차단.
+ * - 목적별 도메인 분리 키("nda-v1" / "canon-v1" / "stego-v1") 파생 및 인증 세션 주체·권한 기반 승인.
  */
 
-import { AlertTriangle, CheckCircle2, Coins, FileText, GitBranch, Lock, ScanLine, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Coins, GitBranch, Lock, ScanLine, ShieldCheck } from "lucide-react";
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
+import { StudioIpDealroomVdrSection } from "./StudioIpDealroomVdrSection";
+import { deriveDomainSigningKey } from "./hmac-sha256-primitives";
 import {
-  DEFAULT_MIN_PSNR_DB, O2O_CHANNEL_LABELS_KO, aggregateO2oFunnelMetrics, createSampleCoverArtworkRgba,
-  embedInvisibleWatermarkRgba, verifyO2oPhysicalScan, type O2oAuthenticityRegistry, type O2oPhysicalChannel,
+  DEFAULT_MIN_PSNR_DB, O2O_CHANNEL_LABELS_KO, aggregateO2oFunnelMetrics, buildO2oEditionClaimKey,
+  createSampleCoverArtworkRgba, embedInvisibleWatermarkRgba, verifyO2oPhysicalScan,
+  type O2oAuthenticityRegistry, type O2oPhysicalChannel,
 } from "./invisible-o2o-stego-authenticity";
 import {
   PERSONA_USAGE_TYPE_LABELS_KO, createSampleRoyaltyAndEscrowState, recordPersonaUsageSettlement,
-  refundUnspentEscrowOnCancellation, releaseMilestoneEscrow, verifyRoyaltyLedgerConservation, type PersonaUsageEventType,
+  refundUnspentEscrowOnCancellation, releaseMilestoneEscrow, verifyRoyaltyLedgerConservation,
+  type PersonaUsageEventType,
 } from "./persona-royalty-and-season-escrow-ledger";
 import {
-  DEAL_MEDIA, DEAL_MEDIUM_LABELS_KO, DEAL_TERRITORIES, DEAL_TERRITORY_LABELS_KO, appendVdrWatermarkAuditEntry,
+  DEAL_MEDIUM_LABELS_KO, DEAL_TERRITORY_LABELS_KO, appendVdrWatermarkAuditEntry,
   buildAvailsMatrix, createSampleIpDealRoomState, generateOptionAgreementDraft, issueNdaAccessToken,
   lockDealOptionCommitment, verifyNdaAccessToken, verifyRightsBomReadiness,
-  type DealMedium, type DealTerritory, type VdrWatermarkAuditEntry,
+  type DealMedium, type DealTerritory, type OptionLockFailureCode, type VdrWatermarkAuditEntry,
 } from "./rights-verified-ip-dealroom-vdr";
 import {
   CROSS_MEDIA_DOMAIN_LABELS_KO, STORY_ACT_LABELS_KO, STORY_BEAT_GUIDING_QUESTIONS, createSampleStoryAndCanonState,
   diagnoseEpisodeTensionAndCliche, issueCanonApprovalToken, promoteCanonChangeWithGate,
-  simulateCanonBlastRadius, type CanonApprovalToken,
+  simulateCanonBlastRadius, type CanonApprovalToken, type CanonApproverRole,
 } from "./story-beat-tension-and-canon-blast-gate";
 
 export type IpDealroomStoryFandomTabId = "dealroom" | "story-canon" | "o2o-stego" | "royalty-escrow";
 
+export interface AuthenticatedCreatorSession {
+  readonly actorId: string;
+  readonly actorRole: CanonApproverRole;
+}
+
 export interface StudioIpDealroomStoryFandomPanelProps {
   readonly initialTab?: IpDealroomStoryFandomTabId;
-  readonly localPreviewKey?: string;
+  /** 외부 세션·테스트에서 명시 주입하는 서명 키(기본값 없음 · 미주입 시 Fail-Closed). */
+  readonly sessionSigningKey?: string;
+  /** 인증 세션 주체(미주입·비원작자 권한이면 정본 승격 차단). */
+  readonly authenticatedSession?: AuthenticatedCreatorSession | null;
 }
 
 const TAB_ITEMS: readonly { readonly id: IpDealroomStoryFandomTabId; readonly label: string }[] = [
@@ -41,26 +54,49 @@ const TAB_ITEMS: readonly { readonly id: IpDealroomStoryFandomTabId; readonly la
   { id: "royalty-escrow", label: "캐릭터 분배·시즌 에스크로 원장" },
 ];
 
+const OPTION_LOCK_REASON_PREFIX_KO: Readonly<Record<OptionLockFailureCode, string>> = {
+  BOM_NOT_VERIFIED: "Rights BOM 미검증 차단",
+  INVALID_PROPOSAL_INPUT: "옵션 제안 입력 오류",
+  DUPLICATE_COMMITMENT_ID: "계약 ID 중복 차단",
+  DOUBLE_OPTION_CONFLICT: "이중 독점 잠금 차단",
+};
+
 const FOCUS_STYLE =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F4435] forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
 const INTERACTIVE_MOTION =
-  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
-const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1F4435] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#173529] disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
+  "transition-[background-color,border-color,color,transform] duration-150 motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100";
+const TAB_FORCED_COLORS =
+  "forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText] forced-colors:aria-selected:border-[Highlight] forced-colors:[forced-color-adjust:none]";
+const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-transparent bg-[#1F4435] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#173529] disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
 const BTN_SECONDARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#182920] hover:bg-[#F3F0E8] disabled:cursor-not-allowed disabled:opacity-50 [word-break:keep-all] ${INTERACTIVE_MOTION} ${FOCUS_STYLE}`;
 const FIELD_CLASS = `min-h-11 w-full rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3 py-2 text-xs text-[#182920] ${FOCUS_STYLE}`;
 const CARD_CLASS = "rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] p-4 shadow-[0_2px_10px_rgba(31,68,53,0.04)]";
-const DEMO_LOCAL_PREVIEW_SALT = "toonstudio-local-preview-only-signing-salt";
 
 export function StudioIpDealroomStoryFandomPanel({
   initialTab = "dealroom",
-  localPreviewKey = DEMO_LOCAL_PREVIEW_SALT,
+  sessionSigningKey,
+  authenticatedSession = null,
 }: StudioIpDealroomStoryFandomPanelProps = {}): ReactElement {
   const uid = useId();
   const tabRefs = useRef<Partial<Record<IpDealroomStoryFandomTabId, HTMLButtonElement | null>>>({});
 
+  const normalizedMasterKey = typeof sessionSigningKey === "string" ? sessionSigningKey.trim() : "";
+  const hasSigningSession = normalizedMasterKey.length > 0;
+  const ndaSigningKey = useMemo(() => (hasSigningSession ? deriveDomainSigningKey(normalizedMasterKey, "nda-v1") : ""), [hasSigningSession, normalizedMasterKey]);
+  const canonSigningKey = useMemo(() => (hasSigningSession ? deriveDomainSigningKey(normalizedMasterKey, "canon-v1") : ""), [hasSigningSession, normalizedMasterKey]);
+  const stegoSigningKey = useMemo(() => (hasSigningSession ? deriveDomainSigningKey(normalizedMasterKey, "stego-v1") : ""), [hasSigningSession, normalizedMasterKey]);
+
   const [activeTab, setActiveTab] = useState<IpDealroomStoryFandomTabId>(initialTab);
-  const [liveStatus, setLiveStatus] = useState("로컬 결정론 검증 엔진이 준비되었습니다. 각 탭에서 권리·서사·인증·정산 계약을 즉시 점검하세요.");
+  const [politeStatus, setPoliteStatus] = useState(
+    hasSigningSession
+      ? "도메인 분리 서명 세션이 연결되었습니다. 각 탭에서 권리·서사·인증·정산 계약을 점검하세요."
+      : "서명 세션 키가 주입되지 않아 암호 서명·검증 작업은 Fail-Closed 잠금 상태입니다.",
+  );
+  const [errorAlert, setErrorAlert] = useState<string | null>(null);
   const [actionCounter, setActionCounter] = useState(1);
+
+  const reportOk = (msg: string): void => { setErrorAlert(null); setPoliteStatus(msg); };
+  const reportError = (msg: string): void => { setErrorAlert(msg); };
 
   const [dealSeed] = useState(() => createSampleIpDealRoomState());
   const [commitments, setCommitments] = useState(dealSeed.commitments);
@@ -94,6 +130,7 @@ export function StudioIpDealroomStoryFandomPanel({
   const [beats, setBeats] = useState(storySeed.beats);
   const [canonGraph, setCanonGraph] = useState(storySeed.graph);
   const [canonApprovalToken, setCanonApprovalToken] = useState<CanonApprovalToken | null>(null);
+  const [consumedCanonTokenIds, setConsumedCanonTokenIds] = useState<readonly string[]>([]);
 
   const tensionDiagnosis = useMemo(
     () => diagnoseEpisodeTensionAndCliche({ episodeTitle: storySeed.episodeTitle, privacyPolicy: storySeed.privacyPolicy, beats }),
@@ -107,7 +144,12 @@ export function StudioIpDealroomStoryFandomPanel({
   const [embeddedBuffer, setEmbeddedBuffer] = useState<Uint8ClampedArray | null>(null);
   const [lastPsnrDb, setLastPsnrDb] = useState<number | null>(null);
   const [lastHmacTagHex, setLastHmacTagHex] = useState<string | null>(null);
-  const [o2oRegistry, setO2oRegistry] = useState<O2oAuthenticityRegistry>({ claimedEditionKeys: [], scanRecords: [] });
+  const [o2oRegistry, setO2oRegistry] = useState<O2oAuthenticityRegistry>(() => ({
+    claimAuthorityMode: "server-ledger-required",
+    authorizedEditionCodes: { [buildO2oEditionClaimKey("IP-SILVER-ARCHIVE-01", "BOOK-VOL1-0001")]: "SRV-RWD-VOL1-0001" },
+    claimedEditionKeys: [],
+    scanRecords: [],
+  }));
   const o2oFunnel = useMemo(() => aggregateO2oFunnelMetrics(o2oRegistry), [o2oRegistry]);
 
   const [financeSeed] = useState(() => createSampleRoyaltyAndEscrowState());
@@ -117,11 +159,12 @@ export function StudioIpDealroomStoryFandomPanel({
   const [escrowCampaign, setEscrowCampaign] = useState(financeSeed.campaign);
   const royaltyAudit = useMemo(() => verifyRoyaltyLedgerConservation(royaltyLedger), [royaltyLedger]);
 
+  // P2 #17: 수평 tablist는 ArrowLeft/ArrowRight/Home/End만 처리하며 수정자 키 입력을 무시한다.
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number): void => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     let nextIndex: number | null = null;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (currentIndex + 1) % TAB_ITEMS.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (currentIndex - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % TAB_ITEMS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + TAB_ITEMS.length) % TAB_ITEMS.length;
     else if (event.key === "Home") nextIndex = 0;
     else if (event.key === "End") nextIndex = TAB_ITEMS.length - 1;
     if (nextIndex === null) return;
@@ -136,85 +179,123 @@ export function StudioIpDealroomStoryFandomPanel({
     setActionCounter((c) => c + 1);
     if (res.ok) {
       setCommitments(res.updatedCommitments);
-      setLiveStatus(`${DEAL_TERRITORY_LABELS_KO[res.commitment.territory]} · ${DEAL_MEDIUM_LABELS_KO[res.commitment.medium]} 독점 옵션을 잠금 등록했습니다.`);
+      reportOk(`${DEAL_TERRITORY_LABELS_KO[res.commitment.territory]} · ${DEAL_MEDIUM_LABELS_KO[res.commitment.medium]} 독점 옵션을 잠금 등록했습니다.`);
       return;
     }
-    setLiveStatus(`이중 독점 잠금 차단: ${res.messageKo}`);
+    reportError(`${OPTION_LOCK_REASON_PREFIX_KO[res.reasonCode]}: ${res.messageKo}`);
   };
 
   const handleIssueAndVerifyNda = (): void => {
-    const issuedAtMs = dealSeed.referenceEpochMs + actionCounter * 60_000;
-    const issued = issueNdaAccessToken({
-      tokenId: `NDA-TOK-${actionCounter}`, workId: dealSeed.workId, viewerEmail: ndaViewerEmail,
-      viewerOrg: ndaViewerOrg, ndaAgreementId: `NDA-CASE-${actionCounter.toString().padStart(3, "0")}`,
-      issuedAtMs, ttlMs: 7 * 24 * 60 * 60 * 1000, allowedTerritories: [selectedTerritory], allowedMedia: [selectedMedium],
-    }, localPreviewKey);
-    const verified = verifyNdaAccessToken(issued.token, localPreviewKey, issuedAtMs + 5_000);
-    setActionCounter((c) => c + 1);
-    if (verified.valid) {
+    if (!hasSigningSession) { reportError("서명 세션 키가 없어 NDA 열람 토큰을 발급할 수 없습니다."); return; }
+    try {
+      const issuedAtMs = dealSeed.referenceEpochMs + actionCounter * 60_000;
+      const issued = issueNdaAccessToken({
+        tokenId: `NDA-TOK-${actionCounter}`, workId: dealSeed.workId, viewerEmail: ndaViewerEmail,
+        viewerOrg: ndaViewerOrg, ndaAgreementId: `NDA-CASE-${actionCounter.toString().padStart(3, "0")}`,
+        issuedAtMs, ttlMs: 7 * 24 * 60 * 60 * 1000, allowedTerritories: [selectedTerritory], allowedMedia: [selectedMedium],
+      }, ndaSigningKey);
+      const verified = verifyNdaAccessToken(issued.token, ndaSigningKey, issuedAtMs + 5_000);
+      setActionCounter((c) => c + 1);
+      if (!verified.valid) { reportError(`NDA 토큰 검증 실패: ${verified.messageKo}`); return; }
       setIssuedNdaToken(issued.token);
       setVdrAuditLog((prev) => appendVdrWatermarkAuditEntry({
         log: prev, payload: verified.payload, action: "view-avails",
         resourceLabel: `${DEAL_TERRITORY_LABELS_KO[selectedTerritory]} Avails 매트릭스`, timestampMs: issuedAtMs + 5_000,
       }));
-      setLiveStatus(`NDA 열람 토큰 발급 및 검증 완료 · ${verified.watermarkBannerKo}`);
+      reportOk(`NDA 열람 토큰 발급 및 검증 완료 · ${verified.watermarkBannerKo}`);
+    } catch (err) {
+      reportError(err instanceof Error ? err.message : "NDA 열람 토큰 발급 중 오류가 발생했습니다.");
     }
   };
 
   const handleAdjustBeatTension = (beatId: string, nextScore: number): void => {
     setBeats((prev) => prev.map((b) => (b.beatId === beatId ? { ...b, tensionScore: nextScore } : b)));
-    setLiveStatus(`서사 비트(${beatId}) 긴장도를 ${nextScore}점으로 조정해 곡선을 다시 진단했습니다.`);
+    reportOk(`서사 비트(${beatId}) 긴장도를 ${nextScore}점으로 조정해 곡선을 다시 진단했습니다.`);
   };
 
   const handleIssueCanonToken = (): void => {
-    const nowMs = dealSeed.referenceEpochMs + actionCounter * 60_000;
-    const token = issueCanonApprovalToken({
-      tokenId: `CANON-APPR-${actionCounter}`, proposal: storySeed.proposal, simulation: blastSimulation,
-      approverId: "creator-seoyeon", approverRole: "creator-owner", approvedAtMs: nowMs,
-      ttlMs: 24 * 60 * 60 * 1000, signingKey: localPreviewKey,
-    });
-    setCanonApprovalToken(token);
-    setActionCounter((c) => c + 1);
-    setLiveStatus(`창작자 정본 승인 토큰(${token.tokenId})을 발급했습니다. 이제 정본 승격이 가능합니다.`);
+    if (!hasSigningSession) { reportError("서명 세션 키가 없어 정본 승인 토큰을 발급할 수 없습니다."); return; }
+    if (!authenticatedSession || !authenticatedSession.actorId.trim()) {
+      reportError("인증된 창작자 세션이 없어 승인 토큰을 발급할 수 없습니다.");
+      return;
+    }
+    try {
+      const nowMs = dealSeed.referenceEpochMs + actionCounter * 60_000;
+      const token = issueCanonApprovalToken({
+        tokenId: `CANON-APPR-${actionCounter}`, proposal: storySeed.proposal, simulation: blastSimulation,
+        approverId: authenticatedSession.actorId, approverRole: authenticatedSession.actorRole,
+        approvedAtMs: nowMs, ttlMs: 24 * 60 * 60 * 1000, signingKey: canonSigningKey,
+      });
+      setCanonApprovalToken(token);
+      setActionCounter((c) => c + 1);
+      reportOk(`인증 세션(${authenticatedSession.actorId}/${authenticatedSession.actorRole})으로 승인 토큰(${token.tokenId})을 발급했습니다.`);
+    } catch (err) {
+      reportError(err instanceof Error ? err.message : "정본 승인 토큰 발급에 실패했습니다.");
+    }
   };
 
   const handlePromoteCanon = (useToken: boolean): void => {
+    if (!hasSigningSession) { reportError("서명 세션 키가 없어 정본 승격 검증을 수행할 수 없습니다."); return; }
     const result = promoteCanonChangeWithGate({
       graph: canonGraph, proposal: storySeed.proposal, approvalToken: useToken ? canonApprovalToken : null,
-      signingKey: localPreviewKey, nowMs: dealSeed.referenceEpochMs + actionCounter * 60_000,
+      signingKey: canonSigningKey, nowMs: dealSeed.referenceEpochMs + actionCounter * 60_000,
+      consumedTokenIds: consumedCanonTokenIds,
     });
     setActionCounter((c) => c + 1);
-    if (result.promoted) { setCanonGraph(result.updatedGraph); setCanonApprovalToken(null); }
-    setLiveStatus(result.messageKo);
+    setConsumedCanonTokenIds(result.consumedTokenIds);
+    if (result.promoted) {
+      setCanonGraph(result.updatedGraph);
+      setCanonApprovalToken(null);
+      reportOk(result.messageKo);
+      return;
+    }
+    reportError(result.messageKo);
   };
 
   const handleEmbedWatermark = (): void => {
+    if (!hasSigningSession) { reportError("서명 세션 키가 없어 비가시 워터마크를 삽입할 수 없습니다."); return; }
     const res = embedInvisibleWatermarkRgba({
       width: 64, height: 64, rgba: sourceArtwork, workId: dealSeed.workId,
-      editionId: stegoEditionId, signingKey: localPreviewKey, minPsnrDb: DEFAULT_MIN_PSNR_DB,
+      editionId: stegoEditionId, signingKey: stegoSigningKey, minPsnrDb: DEFAULT_MIN_PSNR_DB,
     });
     if (res.ok) {
+      const claimKey = buildO2oEditionClaimKey(res.workId, res.editionId);
       setEmbeddedBuffer(res.outputRgba);
       setLastPsnrDb(res.psnrDb);
       setLastHmacTagHex(res.hmacTagHex);
-      setLiveStatus(`비가시 주파수 워터마크 삽입 완료 · PSNR ${res.psnrDb.toFixed(2)} dB (기준 ${DEFAULT_MIN_PSNR_DB} dB 이상 통과)`);
+      setO2oRegistry((prev) => ({
+        ...prev,
+        authorizedEditionCodes: {
+          ...(prev.authorizedEditionCodes ?? {}),
+          [claimKey]: prev.authorizedEditionCodes?.[claimKey] ?? `SRV-RWD-${res.hmacTagHex.slice(0, 8).toUpperCase()}`,
+        },
+      }));
+      reportOk(`비가시 워터마크 삽입 및 라운드트립 검증 완료 · 수정 블록 Blue PSNR ${res.psnrDb.toFixed(2)} dB (최악 ${res.worstBlockPsnrDb.toFixed(2)} dB)`);
       return;
     }
-    setLiveStatus(`워터마크 삽입 차단: ${res.messageKo}`);
+    reportError(`워터마크 삽입 차단: ${res.messageKo}`);
   };
 
   const handleScanO2o = (tamper: boolean): void => {
+    if (!hasSigningSession) { reportError("서명 세션 키가 없어 O2O 정품 스캔을 검증할 수 없습니다."); return; }
     const targetBuffer = new Uint8ClampedArray(embeddedBuffer ?? sourceArtwork);
     if (tamper) {
-      for (let i = 0; i < 64 * 4; i += 4) targetBuffer[i + 2] = (targetBuffer[i + 2] + 95) % 256;
+      for (let y = 0; y < 16; y += 1) {
+        for (let x = 0; x < 16; x += 1) {
+          const idx = (y * 64 + x) * 4;
+          targetBuffer[idx] = (targetBuffer[idx] + 95) % 256;
+          targetBuffer[idx + 1] = (targetBuffer[idx + 1] + 95) % 256;
+        }
+      }
     }
     const scanOut = verifyO2oPhysicalScan({
-      registry: o2oRegistry, width: 64, height: 64, rgba: targetBuffer, signingKey: localPreviewKey,
+      registry: o2oRegistry, width: 64, height: 64, rgba: targetBuffer, signingKey: stegoSigningKey,
       channel: o2oChannel, timestampMs: dealSeed.referenceEpochMs + actionCounter * 60_000,
     });
     setO2oRegistry(scanOut.updatedRegistry);
     setActionCounter((c) => c + 1);
-    setLiveStatus(scanOut.messageKo);
+    if (scanOut.rewardIssued) reportOk(scanOut.messageKo);
+    else reportError(scanOut.messageKo);
   };
 
   const handleRecordRoyaltyUsage = (): void => {
@@ -230,31 +311,32 @@ export function StudioIpDealroomStoryFandomPanel({
     setActionCounter((c) => c + 1);
     if (res.ok) {
       setRoyaltyLedger(res.updatedLedger);
-      setLiveStatus(`${PERSONA_USAGE_TYPE_LABELS_KO[usageType]} ${res.entry.grossAmountKrw.toLocaleString("ko-KR")}원을 1원 오차 없이 자동 분배 기록했습니다.`);
+      reportOk(`${PERSONA_USAGE_TYPE_LABELS_KO[usageType]} ${res.entry.grossAmountKrw.toLocaleString("ko-KR")}원을 시뮬레이션 원장에 1원 오차 없이 분배 기록했습니다.`);
       return;
     }
-    setLiveStatus(`정산 기록 거부: ${res.messageKo}`);
+    reportError(`정산 기록 거부: ${res.messageKo}`);
   };
 
   const handleReleaseNextMilestone = (): void => {
     const nextLocked = escrowCampaign.milestones.find((m) => m.status === "locked");
-    if (!nextLocked) { setLiveStatus("해제할 대기 마일스톤이 남아 있지 않습니다."); return; }
+    if (!nextLocked) { reportError("해제할 대기 마일스톤이 남아 있지 않습니다."); return; }
     const res = releaseMilestoneEscrow({
       campaign: escrowCampaign, milestoneId: nextLocked.milestoneId,
       proof: {
-        deliveredEpisodeCount: nextLocked.requiredEpisodeCount, rightsBomVerified: true,
-        proofHash: `proof-${nextLocked.milestoneId}-${actionCounter}`, verifiedAtMs: dealSeed.referenceEpochMs + actionCounter * 60_000,
+        deliveredEpisodeCount: nextLocked.requiredEpisodeCount, rightsBomVerified: bomVerification.isDealRoomReady,
+        proofHash: `sim-proof-${nextLocked.milestoneId}-${actionCounter}`, verifiedAtMs: dealSeed.referenceEpochMs + actionCounter * 60_000,
+        verificationSource: "local-simulation",
       },
     });
     setActionCounter((c) => c + 1);
-    if (res.ok) setEscrowCampaign(res.updatedCampaign);
-    setLiveStatus(res.messageKo);
+    if (res.ok) { setEscrowCampaign(res.updatedCampaign); reportOk(res.messageKo); }
+    else reportError(res.messageKo);
   };
 
   const handleCancelAndRefundEscrow = (): void => {
     const res = refundUnspentEscrowOnCancellation(escrowCampaign);
-    if (res.ok) setEscrowCampaign(res.updatedCampaign);
-    setLiveStatus(res.messageKo);
+    if (res.ok) { setEscrowCampaign(res.updatedCampaign); reportOk(res.messageKo); }
+    else reportError(res.messageKo);
   };
 
   return (
@@ -268,16 +350,16 @@ export function StudioIpDealroomStoryFandomPanel({
             IP 사업화 딜룸 · 서사 세계관 게이트 · 비가시 O2O 인증 · 로열티 원장
           </h2>
           <p className="text-xs text-[#425A4E]">
-            권리 검증과 이중 독점 차단, 기기 로컬 서사 진단, 원본 비가시 인증, 1원 단위 정수 정산 원장을 한 화면에서 점검합니다.
+            권리 검증과 이중 독점 차단, 기기 로컬 서사 진단, 지각 해시 바인딩 비가시 인증, 1원 단위 정수 원장을 점검합니다.
           </p>
         </div>
         <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#1F4435] tabular-nums">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          100% 기기 로컬 우선 · AI 비학습 보증
+          {hasSigningSession ? "도메인 분리 서명 세션 활성" : "서명 세션 미연결 (Fail-Closed)"}
         </span>
       </header>
 
-      <div role="tablist" aria-label="IP 보호·기획·수익화 작업 탭" className="flex flex-wrap gap-2 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-2">
+      <div role="tablist" aria-orientation="horizontal" aria-label="IP 보호·기획·수익화 작업 탭" className="flex flex-wrap gap-2 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-2">
         {TAB_ITEMS.map((tab, index) => {
           const isSelected = activeTab === tab.id;
           return (
@@ -292,7 +374,7 @@ export function StudioIpDealroomStoryFandomPanel({
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
-              className={isSelected ? BTN_PRIMARY : BTN_SECONDARY}
+              className={`${isSelected ? BTN_PRIMARY : BTN_SECONDARY} ${TAB_FORCED_COLORS}`}
             >
               {tab.id === "dealroom" ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : null}
               {tab.id === "story-canon" ? <GitBranch className="h-3.5 w-3.5" aria-hidden="true" /> : null}
@@ -306,109 +388,41 @@ export function StudioIpDealroomStoryFandomPanel({
 
       <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FFFFFF] px-3.5 py-2.5 text-xs font-medium text-[#1F4435]">
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>{liveStatus}</span>
+        <span>{politeStatus}</span>
       </div>
 
+      {errorAlert ? (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-[rgba(153,27,27,0.22)] bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B]">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{errorAlert}</span>
+        </div>
+      ) : null}
+
       {/* 탭 1: B2B IP 딜룸 VDR */}
-      <div id={`${uid}-panel-dealroom`} role="tabpanel" aria-labelledby={`${uid}-tab-dealroom`} hidden={activeTab !== "dealroom"} tabIndex={0} className="space-y-4">
-        <div className={CARD_CLASS}>
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-[#182920]">{dealSeed.workTitleKo} · 권리 검증 완료 Avails 매트릭스</h3>
-              <p className="text-xs text-[#425A4E] tabular-nums">
-                Rights BOM {bomVerification.clearedAssets}/{bomVerification.totalAssets}건 통과 · 인간 제작 비중 {Math.round(bomVerification.averageHumanAuthoredRatio * 100)}% · 거래 가능 {availsMatrix.availableCount}셀 · 독점 잠금 {availsMatrix.exclusiveLockedCount}셀
-              </p>
-            </div>
-            <span className="rounded-full bg-[#E6F0EB] px-3 py-1 text-xs font-semibold text-[#1F4435]">
-              {bomVerification.isDealRoomReady ? "Rights BOM 검증 통과" : "BOM 보류"}
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs tabular-nums">
-              <thead>
-                <tr className="border-b border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] text-[#425A4E]">
-                  <th className="px-2.5 py-2 font-semibold">지역 \ 매체</th>
-                  {DEAL_MEDIA.map((m) => <th key={m} className="px-2 py-2 font-semibold">{DEAL_MEDIUM_LABELS_KO[m]}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {DEAL_TERRITORIES.map((territory) => (
-                  <tr key={territory} className="border-b border-[rgba(34,62,48,0.12)]">
-                    <th scope="row" className="px-2.5 py-2 font-semibold text-[#182920]">{DEAL_TERRITORY_LABELS_KO[territory]}</th>
-                    {DEAL_MEDIA.map((medium) => {
-                      const isLocked = availsMatrix.cells.find((c) => c.territory === territory && c.medium === medium)?.status === "exclusive-locked";
-                      return (
-                        <td key={medium} className="px-2 py-1.5">
-                          <span className={`inline-block rounded-md px-2 py-1 text-[11px] font-semibold ${isLocked ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#E6F0EB] text-[#1F4435]"}`}>
-                            {isLocked ? "독점 잠금" : "거래 가능"}
-                          </span>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className={CARD_CLASS}>
-            <h3 className="mb-3 text-sm font-bold text-[#182920]">이중 독점 계약 자동 잠금 시험</h3>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <label className="space-y-1 text-xs font-medium text-[#425A4E]">
-                대상 지역
-                <select aria-label="옵션 대상 지역" value={selectedTerritory} onChange={(e) => setSelectedTerritory(e.target.value as DealTerritory)} className={FIELD_CLASS}>
-                  {DEAL_TERRITORIES.map((t) => <option key={t} value={t}>{DEAL_TERRITORY_LABELS_KO[t]}</option>)}
-                </select>
-              </label>
-              <label className="space-y-1 text-xs font-medium text-[#425A4E]">
-                대상 매체
-                <select aria-label="옵션 대상 매체" value={selectedMedium} onChange={(e) => setSelectedMedium(e.target.value as DealMedium)} className={FIELD_CLASS}>
-                  {DEAL_MEDIA.map((m) => <option key={m} value={m}>{DEAL_MEDIUM_LABELS_KO[m]}</option>)}
-                </select>
-              </label>
-            </div>
-            <label className="mt-2.5 block space-y-1 text-xs font-medium text-[#425A4E]">
-              계약 파트너사
-              <input type="text" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} className={FIELD_CLASS} />
-            </label>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={handleLockOption} className={BTN_PRIMARY}>독점 옵션 잠금 등록</button>
-            </div>
-            <details className="mt-3 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-3 text-xs">
-              <summary className="min-h-11 cursor-pointer font-semibold text-[#182920] leading-10">
-                <FileText className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
-                표준 옵션 계약 초안 및 외부 전자서명 경계 보기
-              </summary>
-              <p className="mb-2 text-[#92400E]">{optionDraft.legalBoundaryNoticeKo}</p>
-              <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#FFFFFF] p-2.5 text-[11px] text-[#182920]">{optionDraft.markdownKo}</pre>
-            </details>
-          </div>
-
-          <div className={CARD_CLASS}>
-            <h3 className="mb-3 text-sm font-bold text-[#182920]">NDA 만료 열람 토큰 & 워터마크 감사 로그</h3>
-            <div className="space-y-2.5">
-              <label className="block space-y-1 text-xs font-medium text-[#425A4E]">
-                열람 파트너 기관
-                <input type="text" value={ndaViewerOrg} onChange={(e) => setNdaViewerOrg(e.target.value)} className={FIELD_CLASS} />
-              </label>
-              <label className="block space-y-1 text-xs font-medium text-[#425A4E]">
-                NDA 서명자 이메일
-                <input type="email" value={ndaViewerEmail} onChange={(e) => setNdaViewerEmail(e.target.value)} className={FIELD_CLASS} />
-              </label>
-              <button type="button" onClick={handleIssueAndVerifyNda} className={BTN_PRIMARY}>HMAC-SHA-256 만료 토큰 발급 및 열람 기록</button>
-              {issuedNdaToken ? <p className="truncate rounded-lg bg-[#F3F0E8] px-2.5 py-2 text-[11px] text-[#425A4E] tabular-nums">최근 토큰: {issuedNdaToken.slice(0, 48)}…</p> : null}
-              <ul className="space-y-1.5 text-xs text-[#425A4E] tabular-nums">
-                {vdrAuditLog.length === 0 ? <li>아직 기록된 NDA 열람 감사 로그가 없습니다.</li> : vdrAuditLog.map((entry) => (
-                  <li key={entry.entryId} className="rounded-lg bg-[#F3F0E8] px-2.5 py-1.5">
-                    #{entry.sequence} · {entry.viewerOrg} · {entry.watermarkCode} · {entry.resourceLabel}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
+      <div id={`${uid}-panel-dealroom`} role="tabpanel" aria-labelledby={`${uid}-tab-dealroom`} hidden={activeTab !== "dealroom"} tabIndex={0}>
+        <StudioIpDealroomVdrSection
+          workTitleKo={dealSeed.workTitleKo}
+          bomVerification={bomVerification}
+          availsMatrix={availsMatrix}
+          selectedTerritory={selectedTerritory}
+          selectedMedium={selectedMedium}
+          partnerName={partnerName}
+          ndaViewerOrg={ndaViewerOrg}
+          ndaViewerEmail={ndaViewerEmail}
+          issuedNdaToken={issuedNdaToken}
+          vdrAuditLog={vdrAuditLog}
+          optionDraft={optionDraft}
+          btnPrimaryClass={BTN_PRIMARY}
+          fieldClass={FIELD_CLASS}
+          cardClass={CARD_CLASS}
+          onTerritoryChange={setSelectedTerritory}
+          onMediumChange={setSelectedMedium}
+          onPartnerNameChange={setPartnerName}
+          onNdaViewerOrgChange={setNdaViewerOrg}
+          onNdaViewerEmailChange={setNdaViewerEmail}
+          onLockOption={handleLockOption}
+          onIssueAndVerifyNda={handleIssueAndVerifyNda}
+        />
       </div>
 
       {/* 탭 2: 서사 곡선 · 세계관 파급 게이트 */}
@@ -423,19 +437,12 @@ export function StudioIpDealroomStoryFandomPanel({
             </div>
             <span className="rounded-full bg-[#E6F0EB] px-3 py-1 text-xs font-semibold text-[#1F4435]">기기 로컬 전용 · AI 비학습 잠금</span>
           </div>
-
           <svg viewBox="0 0 360 110" role="img" aria-label="5막 에피소드 긴장도 곡선 차트" className="mb-3 h-28 w-full rounded-xl bg-[#F3F0E8] p-2 text-[#1F4435]">
-            <polyline
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              points={tensionDiagnosis.curvePoints.map((pt) => `${20 + pt.xPercent * 3.2},${98 - pt.tensionScore * 0.84}`).join(" ")}
-            />
+            <polyline fill="none" stroke="currentColor" strokeWidth="2.5" points={tensionDiagnosis.curvePoints.map((pt) => `${20 + pt.xPercent * 3.2},${98 - pt.tensionScore * 0.84}`).join(" ")} />
             {tensionDiagnosis.curvePoints.map((pt) => (
               <circle key={pt.beatId} cx={20 + pt.xPercent * 3.2} cy={98 - pt.tensionScore * 0.84} r="4.5" fill="currentColor" className={pt.hasClicheAlert ? "text-[#92400E]" : "text-[#1F4435]"} />
             ))}
           </svg>
-
           <div className="grid gap-2.5 md:grid-cols-5">
             {beats.map((beat) => (
               <div key={beat.beatId} className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-2.5 text-xs">
@@ -448,23 +455,16 @@ export function StudioIpDealroomStoryFandomPanel({
               </div>
             ))}
           </div>
-
           {tensionDiagnosis.clicheAlerts.length > 0 ? (
             <div className="mt-3 space-y-1.5 rounded-xl bg-[#FEF3C7] p-3 text-xs text-[#92400E]">
-              <p className="flex items-center gap-1.5 font-semibold">
-                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                클리셰 집중 구간 경고 ({tensionDiagnosis.clicheAlerts.length}건)
-              </p>
+              <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />클리셰 집중 구간 경고 ({tensionDiagnosis.clicheAlerts.length}건)</p>
               {tensionDiagnosis.clicheAlerts.map((alert) => <p key={alert.beatId}>{alert.reasonKo}</p>)}
             </div>
           ) : null}
-
           <details className="mt-3 rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-3 text-xs">
             <summary className="min-h-11 cursor-pointer font-semibold text-[#182920] leading-10">5막 질문형 서사 설계 가이드 ({STORY_BEAT_GUIDING_QUESTIONS.length}문항)</summary>
             <ul className="space-y-1.5 text-[#425A4E]">
-              {STORY_BEAT_GUIDING_QUESTIONS.map((q) => (
-                <li key={q.questionId}><strong className="text-[#182920]">{STORY_ACT_LABELS_KO[q.act]}:</strong> {q.promptKo}</li>
-              ))}
+              {STORY_BEAT_GUIDING_QUESTIONS.map((q) => <li key={q.questionId}><strong className="text-[#182920]">{STORY_ACT_LABELS_KO[q.act]}:</strong> {q.promptKo}</li>)}
             </ul>
           </details>
         </div>
@@ -492,9 +492,9 @@ export function StudioIpDealroomStoryFandomPanel({
       {/* 탭 3: 비가시 O2O 원본 인증 */}
       <div id={`${uid}-panel-o2o-stego`} role="tabpanel" aria-labelledby={`${uid}-tab-o2o-stego`} hidden={activeTab !== "o2o-stego"} tabIndex={0} className="space-y-4">
         <div className={CARD_CLASS}>
-          <h3 className="text-sm font-bold text-[#182920]">디자인 100% 보존 비가시 주파수 워터마크 & O2O 정품 스캔</h3>
+          <h3 className="text-sm font-bold text-[#182920]">지각 해시 바인딩 비가시 주파수 워터마크 & 서버 원장 O2O 정품 스캔</h3>
           <p className="mt-1 text-xs text-[#425A4E]">
-            8×8 블록 중주파수 DCT·QIM 임베딩으로 시각 품질 PSNR {DEFAULT_MIN_PSNR_DB} dB 이상을 강제하며, 오프라인 1회성 팬 리워드 중복 스캔을 차단합니다.
+            수정 블록 Blue 채널 PSNR {DEFAULT_MIN_PSNR_DB} dB 이상·키 기반 블록 순열·R/G 지각 해시 바인딩을 강제하며 1회성 리워드는 서버/원장 소비 상태로만 발급합니다.
           </p>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             <label className="space-y-1 text-xs font-medium text-[#425A4E]">
@@ -514,7 +514,7 @@ export function StudioIpDealroomStoryFandomPanel({
             <button type="button" onClick={() => handleScanO2o(true)} className={BTN_SECONDARY}>위변조 이미지 스캔 차단 시험</button>
           </div>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-4 tabular-nums">
-            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">측정 PSNR</p><p className="mt-1 text-sm font-bold text-[#1F4435]">{lastPsnrDb !== null ? `${lastPsnrDb.toFixed(2)} dB` : "삽입 대기"}</p></div>
+            <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">수정 블록 Blue PSNR</p><p className="mt-1 text-sm font-bold text-[#1F4435]">{lastPsnrDb !== null ? `${lastPsnrDb.toFixed(2)} dB` : "삽입 대기"}</p></div>
             <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">누적 정품 스캔</p><p className="mt-1 text-sm font-bold text-[#182920]">{o2oFunnel.authenticScans} / {o2oFunnel.totalScans}회</p></div>
             <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">리워드 발급 / 중복 차단</p><p className="mt-1 text-sm font-bold text-[#182920]">{o2oFunnel.rewardsIssued}건 / {o2oFunnel.replayBlocked}건</p></div>
             <div className="rounded-xl bg-[#F3F0E8] p-3 text-xs"><p className="text-[#425A4E]">위변조 차단 / 태그</p><p className="mt-1 truncate text-sm font-bold text-[#991B1B]">{o2oFunnel.counterfeitRejected}건 · {lastHmacTagHex ? lastHmacTagHex.slice(0, 8) : "-"}</p></div>
@@ -531,7 +531,7 @@ export function StudioIpDealroomStoryFandomPanel({
           <div className={CARD_CLASS}>
             <h3 className="text-sm font-bold text-[#182920]">캐릭터 페르소나 사용량 KRW 정수 자동 분배 원장</h3>
             <p className="mt-1 text-xs text-[#425A4E] tabular-nums">
-              누적 매출 {royaltyLedger.totalGrossKrw.toLocaleString("ko-KR")}원 · 최대 잉여법 보존 오차 {royaltyAudit.discrepancyKrw}원
+              시뮬레이션 누적 {royaltyLedger.simulatedTotalGrossKrw.toLocaleString("ko-KR")}원 · 실결제 누적 {royaltyLedger.liveTotalGrossKrw.toLocaleString("ko-KR")}원 · 보존 오차 {royaltyAudit.discrepancyKrw}원
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className="space-y-1 text-xs font-medium text-[#425A4E]">
@@ -550,7 +550,7 @@ export function StudioIpDealroomStoryFandomPanel({
               {royaltyLedger.stakeholders.map((holder) => (
                 <li key={holder.stakeholderId} className="flex items-center justify-between rounded-lg bg-[#F3F0E8] px-3 py-2">
                   <span className="font-medium text-[#182920]">{holder.displayName} ({(holder.shareBps / 100).toFixed(2)}%)</span>
-                  <strong className="text-[#1F4435]">{(royaltyLedger.cumulativeByStakeholderKrw[holder.stakeholderId] ?? 0).toLocaleString("ko-KR")}원</strong>
+                  <strong className="text-[#1F4435]">{(royaltyLedger.simulatedCumulativeByStakeholderKrw[holder.stakeholderId] ?? 0).toLocaleString("ko-KR")}원</strong>
                 </li>
               ))}
             </ul>
