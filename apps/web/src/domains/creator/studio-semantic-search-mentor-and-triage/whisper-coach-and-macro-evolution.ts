@@ -1,7 +1,11 @@
 /**
  * Track-12: 비침해 실시간 AI 멘토(Whisper Coach), 다음 최적 단계 컷 나침반,
- * 및 반복 작업 자율 매크로 진화(사용자 명시 승인 필수) 엔진.
+ * 및 반복 작업 자율 매크로 진화(undo/redo 반영·무결성 검증 승인 필수) 엔진.
  */
+
+import { deterministicFnv1aHex, deterministicSha256Hex } from "./deterministic-hash-utils";
+
+export { deterministicFnv1aHex, deterministicSha256Hex } from "./deterministic-hash-utils";
 
 export type WhisperHintSeverity = "high" | "medium" | "gentle";
 export type CutWorkflowStage =
@@ -109,11 +113,14 @@ export interface EvolvedMacroProposal {
   readonly autoExecuteAllowed: boolean;
   readonly approvalStatus: MacroApprovalStatus;
   readonly decidedAtMs: number | null;
+  readonly integrityVerified: boolean;
 }
 
 export interface MacroEvolutionReport {
   readonly totalLogEntries: number;
+  readonly analyzedLogEntries: number;
   readonly filteredNoiseEntries: number;
+  readonly undoneEntriesRemoved: number;
   readonly effectiveActionCount: number;
   readonly proposals: readonly EvolvedMacroProposal[];
   readonly estimateBasisLabelKo: "실측 로그 기반 추정";
@@ -124,35 +131,34 @@ export const DEFAULT_WHISPER_COOLDOWN_MS = 180_000;
 export const MACRO_MIN_NGRAM_LEN = 3;
 export const MACRO_MAX_NGRAM_LEN = 7;
 export const MACRO_MIN_REPEATS = 3;
+export const MAX_MACRO_LOG_ENTRIES = 5_000;
+const MAX_COMMAND_ID_LEN = 128;
+const MAX_LABEL_KO_LEN = 80;
 const MACRO_EXECUTION_OVERHEAD_MS = 250;
 const MAX_STEP_DURATION_MS = 60_000;
 const MIN_STEP_DURATION_MS = 50;
 
-const UNDO_AND_NOOP_COMMANDS: ReadonlySet<string> = new Set([
-  "studio.history.undo",
-  "studio.history.redo",
+const UNDO_COMMANDS: ReadonlySet<string> = new Set(["studio.history.undo", "undo"]);
+const REDO_COMMANDS: ReadonlySet<string> = new Set(["studio.history.redo", "redo"]);
+const NOOP_NOISE_COMMANDS: ReadonlySet<string> = new Set([
   "studio.noop",
   "studio.viewport.pan",
   "studio.viewport.zoom-jitter",
   "studio.selection.cancel",
   "studio.cursor.idle",
-  "undo",
-  "redo",
   "noop",
 ]);
 
 function clampFinite(value: number, min: number, max: number, fallback: number): number {
-  if (!Number.isFinite(value)) return fallback;
-  return Math.min(max, Math.max(min, value));
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
 function severityRank(severity: WhisperHintSeverity): number {
-  if (severity === "high") return 3;
-  if (severity === "medium") return 2;
-  return 1;
+  return severity === "high" ? 3 : severity === "medium" ? 2 : 1;
 }
 
 function buildNextBestStepCompass(cut: WhisperCutCanvasSnapshot): NextBestStepCompass {
+  const openGapCount = Number.isFinite(cut.lineartOpenGapCount) ? Math.floor(cut.lineartOpenGapCount) : 0;
   switch (cut.stage) {
     case "rough":
       return {
@@ -170,14 +176,11 @@ function buildNextBestStepCompass(cut: WhisperCutCanvasSnapshot): NextBestStepCo
         currentStage: "lineart",
         nextStage: "flat-color",
         headlineKo:
-          cut.lineartOpenGapCount > 0
+          openGapCount >= 1
             ? "열린 선 틈새를 먼저 닫고 밑색을 채우면 수정이 확 줄어요."
             : "선화가 닫혀 있으니 밑색을 한 번에 채워 속도를 올려 보세요.",
-        actionLabelKo: cut.lineartOpenGapCount > 0 ? "선 틈새 닫고 채우기" : "선화 채색 시작",
-        targetCommandId:
-          cut.lineartOpenGapCount > 0
-            ? "studio.layer.gap-close-fill"
-            : "studio.fill.lineart-colorize",
+        actionLabelKo: openGapCount >= 1 ? "선 틈새 닫고 채우기" : "선화 채색 시작",
+        targetCommandId: openGapCount >= 1 ? "studio.layer.gap-close-fill" : "studio.fill.lineart-colorize",
         estimatedMinutes: 6,
       };
     case "flat-color":
@@ -211,7 +214,6 @@ function buildNextBestStepCompass(cut: WhisperCutCanvasSnapshot): NextBestStepCo
         estimatedMinutes: 3,
       };
     case "final-check":
-    default:
       return {
         cutId: cut.cutId,
         currentStage: "final-check",
@@ -221,25 +223,32 @@ function buildNextBestStepCompass(cut: WhisperCutCanvasSnapshot): NextBestStepCo
         targetCommandId: "studio.export.rights-bom-preflight",
         estimatedMinutes: 2,
       };
+    default:
+      // P2-8: 알 수 없는 컷 단계는 마감 완료가 아닌 중립 러프 점검으로 안전 폴백한다.
+      return {
+        cutId: cut.cutId,
+        currentStage: "rough",
+        nextStage: "lineart",
+        headlineKo: "컷 진행 단계를 확인해 주세요. 구도와 선화 상태부터 차분히 점검할 수 있어요.",
+        actionLabelKo: "손떨림 보정으로 선화 점검",
+        targetCommandId: "studio.brush.stabilizer",
+        estimatedMinutes: 8,
+      };
   }
 }
 
 /**
  * 컷/레이어 상태와 최근 명령 로그를 분석해 비침해 Whisper Coach 힌트를 최대 2건만 제안한다.
- * 잔소리 방지 예산(maxHintsPerPass <= 2)과 쿨다운/숨김 상태를 엄격히 지킨다.
+ * 잔소리 방지 예산(maxHintsPerPass <= 2)과 fail-closed 쿨다운/숨김 상태를 엄격히 지킨다.
  */
 export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResult {
   const cut = input.cutState;
   const recentCommands = input.recentCommands ?? [];
   const maxHintsBudget = Math.floor(
-    clampFinite(
-      input.maxHintsPerPass ?? MAX_WHISPER_HINTS_PER_PASS,
-      1,
-      MAX_WHISPER_HINTS_PER_PASS,
-      MAX_WHISPER_HINTS_PER_PASS,
-    ),
+    clampFinite(input.maxHintsPerPass ?? MAX_WHISPER_HINTS_PER_PASS, 1, MAX_WHISPER_HINTS_PER_PASS, MAX_WHISPER_HINTS_PER_PASS),
   );
-  const nowMs = clampFinite(input.cooldownState?.nowMs ?? 0, 0, Number.MAX_SAFE_INTEGER, 0);
+  const rawNowMs = input.cooldownState?.nowMs;
+  const hasValidNowMs = typeof rawNowMs === "number" && Number.isFinite(rawNowMs);
   const minCooldownMs = clampFinite(
     input.cooldownState?.minCooldownMs ?? DEFAULT_WHISPER_COOLDOWN_MS,
     0,
@@ -250,20 +259,17 @@ export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResu
   const lastShown = input.cooldownState?.lastShownAtByRuleId ?? {};
 
   const candidates: WhisperCoachHint[] = [];
-
+  const openGapCount = Number.isFinite(cut.lineartOpenGapCount) ? Math.floor(cut.lineartOpenGapCount) : 0;
   const recentFillAttempted =
     cut.hasFillAttempted ||
-    recentCommands.some(
-      (cmd) =>
-        cmd.commandId === "studio.fill.lineart-colorize" ||
-        cmd.commandId === "studio.fill.bucket",
-    );
+    recentCommands.some((cmd) => cmd.commandId === "studio.fill.lineart-colorize" || cmd.commandId === "studio.fill.bucket");
 
-  if (Number.isFinite(cut.lineartOpenGapCount) && cut.lineartOpenGapCount > 0 && recentFillAttempted) {
+  // P2-7: 정수로 내림한 열린 틈새가 1곳 이상일 때만 안내(0.4 → "틈새 0곳" 방지)
+  if (openGapCount >= 1 && recentFillAttempted) {
     candidates.push({
       ruleId: "lineart-gap-before-fill",
       severity: "high",
-      titleKo: `선화 틈새 ${Math.round(cut.lineartOpenGapCount)}곳이 열려 있어요`,
+      titleKo: `선화 틈새 ${openGapCount}곳이 열려 있어요`,
       detailKo: "바로 채색하면 색이 바깥으로 번질 수 있어 틈새 닫기를 먼저 켜면 깔끔해요.",
       actionLabelKo: "선 틈새 닫고 채우기",
       targetCommandId: "studio.layer.gap-close-fill",
@@ -287,7 +293,7 @@ export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResu
 
   if (
     Number.isFinite(cut.speechBalloonCount) &&
-    cut.speechBalloonCount > 0 &&
+    Math.floor(cut.speechBalloonCount) >= 1 &&
     Number.isFinite(cut.balloonPaddingPx) &&
     cut.balloonPaddingPx < 10
   ) {
@@ -316,11 +322,11 @@ export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResu
     });
   }
 
-  if (Number.isFinite(cut.ungroupedLayerCount) && cut.ungroupedLayerCount >= 18) {
+  if (Number.isFinite(cut.ungroupedLayerCount) && Math.floor(cut.ungroupedLayerCount) >= 18) {
     candidates.push({
       ruleId: "ungrouped-layer-clutter",
       severity: "gentle",
-      titleKo: `정리되지 않은 레이어가 ${Math.round(cut.ungroupedLayerCount)}장 쌓였어요`,
+      titleKo: `정리되지 않은 레이어가 ${Math.floor(cut.ungroupedLayerCount)}장 쌓였어요`,
       detailKo: "음영·밑색 레이어를 폴더로 묶어 두면 마감 직전 수정이 훨씬 빨라져요.",
       actionLabelKo: "그림자 클리핑 정리",
       targetCommandId: "studio.layer.clip-shadow-multiply",
@@ -338,26 +344,18 @@ export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResu
       suppressedByDismissCount += 1;
       continue;
     }
-    const prevShown = Object.prototype.hasOwnProperty.call(lastShown, hint.ruleId)
-      ? lastShown[hint.ruleId]
-      : undefined;
-    if (
-      typeof prevShown === "number" &&
-      Number.isFinite(prevShown) &&
-      nowMs >= prevShown &&
-      nowMs - prevShown < minCooldownMs
-    ) {
-      suppressedByCooldownCount += 1;
-      continue;
+    const prevShown = Object.prototype.hasOwnProperty.call(lastShown, hint.ruleId) ? lastShown[hint.ruleId] : undefined;
+    // P2-6: 시계 역행·누락/NaN nowMs 시 쿨다운을 fail-closed로 유지해 중복 노출을 차단한다.
+    if (typeof prevShown === "number" && Number.isFinite(prevShown)) {
+      if (!hasValidNowMs || rawNowMs < prevShown || rawNowMs - prevShown < minCooldownMs) {
+        suppressedByCooldownCount += 1;
+        continue;
+      }
     }
     eligible.push(hint);
   }
 
-  eligible.sort((a, b) => {
-    const diff = severityRank(b.severity) - severityRank(a.severity);
-    if (diff !== 0) return diff;
-    return a.ruleId.localeCompare(b.ruleId);
-  });
+  eligible.sort((a, b) => (severityRank(b.severity) !== severityRank(a.severity) ? severityRank(b.severity) - severityRank(a.severity) : a.ruleId.localeCompare(b.ruleId)));
 
   return {
     hints: eligible.slice(0, maxHintsBudget),
@@ -368,119 +366,43 @@ export function evaluateWhisperCoach(input: WhisperCoachInput): WhisperCoachResu
   };
 }
 
-// ---------------------------------------------------------------------------
-// 순수 결정론적 FNV-1a(32-bit) + SHA-256(FIPS 180-4) 해시 구현 (비동기 의존 0건)
-// ---------------------------------------------------------------------------
-
-const SHA256_K: readonly number[] = [
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
-function rotr32(x: number, n: number): number {
-  return ((x >>> n) | (x << (32 - n))) >>> 0;
+function isContiguousSubarray(haystack: readonly string[], needle: readonly string[]): boolean {
+  if (needle.length === 0 || needle.length > haystack.length) return false;
+  for (let i = 0; i <= haystack.length - needle.length; i += 1) {
+    let ok = true;
+    for (let j = 0; j < needle.length; j += 1) {
+      if (haystack[i + j] !== needle[j]) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
 }
 
-export function deterministicSha256Hex(input: string): string {
-  const bytes = new TextEncoder().encode(input);
-  const bitLen = bytes.length * 8;
-  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
-  const buf = new Uint8Array(paddedLen);
-  buf.set(bytes);
-  buf[bytes.length] = 0x80;
-
-  const view = new DataView(buf.buffer);
-  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x1_0000_0000), false);
-  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
-
-  let h0 = 0x6a09e667;
-  let h1 = 0xbb67ae85;
-  let h2 = 0x3c6ef372;
-  let h3 = 0xa54ff53a;
-  let h4 = 0x510e527f;
-  let h5 = 0x9b05688c;
-  let h6 = 0x1f83d9ab;
-  let h7 = 0x5be0cd19;
-
-  const w = new Uint32Array(64);
-  for (let offset = 0; offset < paddedLen; offset += 64) {
-    for (let i = 0; i < 16; i += 1) {
-      w[i] = view.getUint32(offset + i * 4, false);
-    }
-    for (let i = 16; i < 64; i += 1) {
-      const s0 = (rotr32(w[i - 15], 7) ^ rotr32(w[i - 15], 18) ^ (w[i - 15] >>> 3)) >>> 0;
-      const s1 = (rotr32(w[i - 2], 17) ^ rotr32(w[i - 2], 19) ^ (w[i - 2] >>> 10)) >>> 0;
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
-    }
-
-    let a = h0;
-    let b = h1;
-    let c = h2;
-    let d = h3;
-    let e = h4;
-    let f = h5;
-    let g = h6;
-    let h = h7;
-
-    for (let i = 0; i < 64; i += 1) {
-      const s1 = (rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25)) >>> 0;
-      const ch = ((e & f) ^ (~e & g)) >>> 0;
-      const temp1 = (h + s1 + ch + SHA256_K[i] + w[i]) >>> 0;
-      const s0 = (rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22)) >>> 0;
-      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
-      const temp2 = (s0 + maj) >>> 0;
-
-      h = g;
-      g = f;
-      f = e;
-      e = (d + temp1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) >>> 0;
-    }
-
-    h0 = (h0 + a) >>> 0;
-    h1 = (h1 + b) >>> 0;
-    h2 = (h2 + c) >>> 0;
-    h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0;
-    h5 = (h5 + f) >>> 0;
-    h6 = (h6 + g) >>> 0;
-    h7 = (h7 + h) >>> 0;
+function canonicalRotationKey(ids: readonly string[]): string {
+  if (ids.length === 0) return "[]";
+  let best = JSON.stringify(ids);
+  for (let r = 1; r < ids.length; r += 1) {
+    const rotated = [...ids.slice(r), ...ids.slice(0, r)];
+    const serialized = JSON.stringify(rotated);
+    if (serialized < best) best = serialized;
   }
-
-  return [h0, h1, h2, h3, h4, h5, h6, h7]
-    .map((word) => word.toString(16).padStart(8, "0"))
-    .join("");
-}
-
-export function deterministicFnv1aHex(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
+  return best;
 }
 
 interface RawPatternMatch {
   readonly key: string;
+  readonly rotationKey: string;
   readonly commandIds: readonly string[];
   readonly steps: readonly EvolvedMacroStep[];
   readonly startIndices: readonly number[];
-  readonly totalManualDurationMs: number;
 }
 
 /**
- * 로컬 명령 로그에서 undo/noop 노이즈를 제거한 뒤 반복되는 n-gram(길이 3..7, 3회 이상)을
- * 결정론적으로 추출해 사용자 승인 기반 1클릭 매크로 초안을 제안한다.
+ * 로컬 명령 로그에서 undo/redo 스택을 정확히 반영하고 노이즈를 제거한 뒤(최근 5,000건 상한),
+ * 반복되는 n-gram(길이 3..7, 3회 이상)을 추출해 사용자 승인 기반 1클릭 매크로 초안을 제안한다.
  */
 export function detectRepeatingWorkflowMacros(
   commandLog: readonly CommandLogEntry[],
@@ -492,52 +414,69 @@ export function detectRepeatingWorkflowMacros(
   const maxLen = Math.floor(
     clampFinite(options?.maxSequenceLength ?? MACRO_MAX_NGRAM_LEN, minLen, MACRO_MAX_NGRAM_LEN, MACRO_MAX_NGRAM_LEN),
   );
-  const minRepeats = Math.floor(
-    clampFinite(options?.minRepeats ?? MACRO_MIN_REPEATS, MACRO_MIN_REPEATS, 50, MACRO_MIN_REPEATS),
-  );
+  const minRepeats = Math.floor(clampFinite(options?.minRepeats ?? MACRO_MIN_REPEATS, MACRO_MIN_REPEATS, 50, MACRO_MIN_REPEATS));
   const maxProposals = Math.floor(clampFinite(options?.maxProposals ?? 5, 1, 12, 5));
 
-  const cleaned: CommandLogEntry[] = [];
-  let filteredNoiseEntries = 0;
+  // P2-12: 메모리·시간 상한을 위해 최근 5,000건만 분석한다.
+  const windowedLog = commandLog.length > MAX_MACRO_LOG_ENTRIES ? commandLog.slice(-MAX_MACRO_LOG_ENTRIES) : commandLog;
 
-  for (const entry of commandLog) {
-    const id = typeof entry.commandId === "string" ? entry.commandId.trim() : "";
-    if (id.length === 0 || UNDO_AND_NOOP_COMMANDS.has(id)) {
+  // P1-1: undo/redo 스택을 정확히 적용해 취소된 명령이 매크로에 섞이지 않게 한다.
+  const cleaned: CommandLogEntry[] = [];
+  const redoStack: CommandLogEntry[] = [];
+  let filteredNoiseEntries = 0;
+  let undoneEntriesRemoved = 0;
+
+  for (const entry of windowedLog) {
+    const rawId = typeof entry.commandId === "string" ? entry.commandId.trim() : "";
+    const id = rawId.length > MAX_COMMAND_ID_LEN ? rawId.slice(0, MAX_COMMAND_ID_LEN) : rawId;
+    if (id.length === 0 || NOOP_NOISE_COMMANDS.has(id)) {
       filteredNoiseEntries += 1;
       continue;
     }
+    if (UNDO_COMMANDS.has(id)) {
+      filteredNoiseEntries += 1;
+      const popped = cleaned.pop();
+      if (popped !== undefined) {
+        redoStack.push(popped);
+        undoneEntriesRemoved += 1;
+      }
+      continue;
+    }
+    if (REDO_COMMANDS.has(id)) {
+      filteredNoiseEntries += 1;
+      const restored = redoStack.pop();
+      if (restored !== undefined) {
+        cleaned.push(restored);
+        undoneEntriesRemoved = Math.max(0, undoneEntriesRemoved - 1);
+      }
+      continue;
+    }
+    redoStack.length = 0;
+    const rawLabel = typeof entry.labelKo === "string" && entry.labelKo.trim().length > 0 ? entry.labelKo.trim() : id;
     cleaned.push({
       commandId: id,
-      labelKo: typeof entry.labelKo === "string" && entry.labelKo.trim().length > 0 ? entry.labelKo.trim() : id,
+      labelKo: rawLabel.length > MAX_LABEL_KO_LEN ? rawLabel.slice(0, MAX_LABEL_KO_LEN) : rawLabel,
       timestampMs: clampFinite(entry.timestampMs, 0, Number.MAX_SAFE_INTEGER, 0),
       durationMs: clampFinite(entry.durationMs, MIN_STEP_DURATION_MS, MAX_STEP_DURATION_MS, 800),
     });
   }
 
   const patterns: RawPatternMatch[] = [];
-
   for (let n = maxLen; n >= minLen; n -= 1) {
     if (cleaned.length < n * minRepeats) continue;
     const occurrences = new Map<string, number[]>();
 
     for (let i = 0; i <= cleaned.length - n; i += 1) {
       const sliceIds: string[] = [];
-      for (let j = 0; j < n; j += 1) {
-        sliceIds.push(cleaned[i + j].commandId);
-      }
-      // 단일 동일 명령 연속 반복(예: 브러시 스트로크 3연타)은 의미 있는 매크로에서 제외한다.
-      if (new Set(sliceIds).size < 2) {
-        continue;
-      }
-      const key = sliceIds.join(">>");
+      for (let j = 0; j < n; j += 1) sliceIds.push(cleaned[i + j].commandId);
+      if (new Set(sliceIds).size < 2) continue;
+      // P2-9: JSON 직렬화로 구분자 충돌이 불가능한 결정론적 패턴 키 생성
+      const key = JSON.stringify(sliceIds);
       const list = occurrences.get(key);
       if (list === undefined) {
         occurrences.set(key, [i]);
-      } else {
-        const lastStart = list[list.length - 1];
-        if (i >= lastStart + n) {
-          list.push(i);
-        }
+      } else if (i >= list[list.length - 1] + n) {
+        list.push(i);
       }
     }
 
@@ -551,34 +490,26 @@ export function detectRepeatingWorkflowMacros(
         commandIds.push(item.commandId);
         steps.push({ commandId: item.commandId, labelKo: item.labelKo });
       }
-      let totalDuration = 0;
-      for (const s of starts) {
-        for (let j = 0; j < n; j += 1) {
-          totalDuration += cleaned[s + j].durationMs;
-        }
-      }
       patterns.push({
         key,
+        rotationKey: canonicalRotationKey(commandIds),
         commandIds,
         steps,
         startIndices: starts,
-        totalManualDurationMs: totalDuration,
       });
     }
   }
 
-  // 더 긴 패턴에 완전히 포함되면서 반복 횟수가 같거나 적은 중복 부분 시퀀스 제거
+  // P2-10: 문자열 includes 대신 인접 commandIds 부분 배열 일치로 중복 부분 시퀀스 제거
   const nonRedundant: RawPatternMatch[] = [];
   for (const candidate of patterns) {
     const subsumed = nonRedundant.some(
       (kept) =>
         kept.commandIds.length > candidate.commandIds.length &&
-        kept.key.includes(candidate.key) &&
-        kept.startIndices.length >= candidate.startIndices.length,
+        kept.startIndices.length >= candidate.startIndices.length &&
+        isContiguousSubarray(kept.commandIds, candidate.commandIds),
     );
-    if (!subsumed) {
-      nonRedundant.push(candidate);
-    }
+    if (!subsumed) nonRedundant.push(candidate);
   }
 
   nonRedundant.sort((a, b) => {
@@ -589,24 +520,51 @@ export function detectRepeatingWorkflowMacros(
     return a.key.localeCompare(b.key);
   });
 
-  const proposals: EvolvedMacroProposal[] = nonRedundant.slice(0, maxProposals).map((item) => {
+  // P2-11: 순환 회전(ABCD/BCDA/...) 및 이미 채택된 로그 구간과 겹치는 중복 후보 배제
+  const acceptedRotationKeys = new Set<string>();
+  const claimedIndices = new Set<number>();
+  const proposals: EvolvedMacroProposal[] = [];
+
+  for (const item of nonRedundant) {
+    if (proposals.length >= maxProposals) break;
+    if (acceptedRotationKeys.has(item.rotationKey)) continue;
+
+    const freeStarts: number[] = [];
+    for (const start of item.startIndices) {
+      let overlaps = false;
+      for (let j = 0; j < item.commandIds.length; j += 1) {
+        if (claimedIndices.has(start + j)) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (!overlaps) freeStarts.push(start);
+    }
+    if (freeStarts.length < minRepeats) continue;
+
+    acceptedRotationKeys.add(item.rotationKey);
+    for (const start of freeStarts) {
+      for (let j = 0; j < item.commandIds.length; j += 1) claimedIndices.add(start + j);
+    }
+
+    let totalManualDurationMs = 0;
+    for (const s of freeStarts) {
+      for (let j = 0; j < item.commandIds.length; j += 1) totalManualDurationMs += cleaned[s + j].durationMs;
+    }
+
     const sha256Fingerprint = deterministicSha256Hex(item.key);
     const fnv1aHex = deterministicFnv1aHex(item.key);
-    const repeatCount = item.startIndices.length;
+    const repeatCount = freeStarts.length;
     const avgManualDurationMs = Math.round(
-      clampFinite(item.totalManualDurationMs / repeatCount, MIN_STEP_DURATION_MS, MAX_STEP_DURATION_MS * item.commandIds.length, 1000),
+      clampFinite(totalManualDurationMs / repeatCount, MIN_STEP_DURATION_MS, MAX_STEP_DURATION_MS * item.commandIds.length, 1000),
     );
     const savedMsPerRun = Math.max(0, avgManualDurationMs - MACRO_EXECUTION_OVERHEAD_MS);
     const estimatedSavedSecPerRun = Math.round((savedMsPerRun / 1000) * 10) / 10;
-    const estimatedSavedSecPerEpisode = Math.min(
-      3600,
-      Math.round(estimatedSavedSecPerRun * repeatCount * 10) / 10,
-    );
-
+    const estimatedSavedSecPerEpisode = Math.min(3600, Math.round(estimatedSavedSecPerRun * repeatCount * 10) / 10);
     const firstLabel = item.steps[0]?.labelKo ?? "작업";
     const lastLabel = item.steps[item.steps.length - 1]?.labelKo ?? "마무리";
 
-    return {
+    proposals.push({
       macroId: `macro-${sha256Fingerprint.slice(0, 12)}`,
       sha256Fingerprint,
       fnv1aHex,
@@ -623,12 +581,15 @@ export function detectRepeatingWorkflowMacros(
       autoExecuteAllowed: false,
       approvalStatus: "pending-creator-approval",
       decidedAtMs: null,
-    };
-  });
+      integrityVerified: true,
+    });
+  }
 
   return {
     totalLogEntries: commandLog.length,
+    analyzedLogEntries: windowedLog.length,
     filteredNoiseEntries,
+    undoneEntriesRemoved,
     effectiveActionCount: cleaned.length,
     proposals,
     estimateBasisLabelKo: "실측 로그 기반 추정",
@@ -637,21 +598,30 @@ export function detectRepeatingWorkflowMacros(
 
 /**
  * 창작자의 명시적 승인/거절 결정을 매크로 제안에 반영한다.
- * 승인 전에는 절대 자동 실행되지 않는다.
+ * P2-13: 승인 시 steps 기준 SHA-256 지문·macroId 일치 및 유한 decidedAtMs를 재검증해 변조 시 fail-closed 거절한다.
  */
 export function resolveMacroProposalApproval(
   proposal: EvolvedMacroProposal,
   decision: "approved" | "rejected",
   decidedAtMs: number,
 ): EvolvedMacroProposal {
-  const safeTimestamp = clampFinite(decidedAtMs, 0, Number.MAX_SAFE_INTEGER, 0);
-  if (decision === "approved") {
+  const stepIds = Array.isArray(proposal.steps) ? proposal.steps.map((s) => s.commandId) : [];
+  const recomputedSha = deterministicSha256Hex(JSON.stringify(stepIds));
+  const integrityMatches =
+    stepIds.length >= MACRO_MIN_NGRAM_LEN &&
+    stepIds.length <= MACRO_MAX_NGRAM_LEN &&
+    recomputedSha === proposal.sha256Fingerprint &&
+    proposal.macroId === `macro-${recomputedSha.slice(0, 12)}`;
+  const validTimestamp = typeof decidedAtMs === "number" && Number.isFinite(decidedAtMs) && decidedAtMs >= 0;
+
+  if (decision === "approved" && integrityMatches && validTimestamp) {
     return {
       ...proposal,
       requiresExplicitApproval: true,
       autoExecuteAllowed: true,
       approvalStatus: "approved-by-creator",
-      decidedAtMs: safeTimestamp,
+      decidedAtMs,
+      integrityVerified: true,
     };
   }
   return {
@@ -659,6 +629,7 @@ export function resolveMacroProposalApproval(
     requiresExplicitApproval: true,
     autoExecuteAllowed: false,
     approvalStatus: "rejected-by-creator",
-    decidedAtMs: safeTimestamp,
+    decidedAtMs: validTimestamp ? decidedAtMs : null,
+    integrityVerified: integrityMatches,
   };
 }

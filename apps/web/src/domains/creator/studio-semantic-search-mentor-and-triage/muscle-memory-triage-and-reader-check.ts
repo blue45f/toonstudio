@@ -1,15 +1,36 @@
 /**
  * Track-12: 근육 기억 미러(Muscle-Memory Mirror), 마감 트리아지(Deadline Triage),
- * 독자 기기 현실성 점검(OLED/야외/보급형 LCD)·스크롤 속도계 & 인터랙티브 감독판 패키징.
+ * 및 독자 현실성 점검·감독판 Rights BOM 게이트 재노출.
  */
+
+export {
+  buildInteractiveDirectorsCutPackage,
+  evaluateReaderRealityAndScroll,
+  oklchToRelativeLuminance,
+  type DirectorsCutCommentaryPin,
+  type DirectorsCutLayerToggle,
+  type InteractiveDirectorsCutInput,
+  type InteractiveDirectorsCutPackage,
+  type OklchColor,
+  type PanelRealityReport,
+  type ReaderPacingVerdict,
+  type ReaderPanelContrastInput,
+  type ReaderRealityAndScrollReport,
+  type ReaderScreenProfileId,
+  type RightsBomAssetRecord,
+  type RightsBomItemStatus,
+  type ScreenContrastCheck,
+} from "./reader-reality-and-directors-cut";
 
 export type MuscleMemoryProfileId = "toonstudio-default" | "clip-studio" | "photoshop" | "procreate";
 export type StudioOperatingSystem = "macos" | "windows";
 export type CutTriageImportance = "hero" | "dialogue" | "transition";
 export type SafeFinishShortcutId = "none-full-polish" | "flat-cell-shadow" | "simplified-bg-blur" | "monochrome-speed-tone";
-export type DeadlineTriageStatus = "comfortable" | "tight-with-shortcuts" | "critical-hero-focus" | "invalid-budget";
-export type ReaderScreenProfileId = "oled-dark" | "sunlight-mobile" | "budget-lcd";
-export type RightsBomItemStatus = "cleared" | "unverified" | "blocked";
+export type DeadlineTriageStatus =
+  | "comfortable"
+  | "tight-with-shortcuts"
+  | "critical-shortfall"
+  | "invalid-budget";
 
 export interface MuscleMemoryActionSpec {
   readonly actionId: string;
@@ -77,7 +98,10 @@ export interface TriageCutAction {
   readonly importance: CutTriageImportance;
   readonly priorityRank: number;
   readonly remainingFullWorkMin: number;
+  readonly desiredMinutes: number;
+  readonly dialogueReservedMinutes: number;
   readonly allocatedMinutes: number;
+  readonly unfundedMinutes: number;
   readonly shortcutId: SafeFinishShortcutId;
   readonly shortcutLabelKo: string;
   readonly guidanceKo: string;
@@ -90,98 +114,15 @@ export interface DeadlineTriagePlan {
   readonly totalRemainingFullWorkMin: number;
   readonly totalPlannedMinutes: number;
   readonly savedMinutesByShortcuts: number;
+  readonly unfundedMinutes: number;
+  readonly dialogueReserveMinutes: number;
   readonly heroCutCount: number;
   readonly dialogueProtectedCount: number;
   readonly summaryKo: string;
   readonly actions: readonly TriageCutAction[];
 }
 
-export interface OklchColor {
-  readonly l: number;
-  readonly c: number;
-  readonly h: number;
-}
-
-export interface ReaderPanelContrastInput {
-  readonly cutId: string;
-  readonly cutNumber: number;
-  readonly foreground: OklchColor;
-  readonly background: OklchColor;
-  readonly hasTextOverlay: boolean;
-  readonly heightPx: number;
-  readonly syllableCount: number;
-  readonly emotionalBeatWeight: number;
-}
-
-export interface ScreenContrastCheck {
-  readonly screenProfile: ReaderScreenProfileId;
-  readonly screenLabelKo: string;
-  readonly wcagContrastRatio: number;
-  readonly oklchLightnessDelta: number;
-  readonly requiredMinRatio: number;
-  readonly passes: boolean;
-  readonly fixHintKo: string | null;
-}
-
-export interface PanelRealityReport {
-  readonly cutId: string;
-  readonly cutNumber: number;
-  readonly screens: readonly ScreenContrastCheck[];
-  readonly allScreensPass: boolean;
-  readonly readingSec: number;
-  readonly estimatedScrollPxPerSec: number;
-}
-
-export interface ReaderRealityAndScrollReport {
-  readonly panels: readonly PanelRealityReport[];
-  readonly failingScreenChecksCount: number;
-  readonly averageScrollPxPerSec: number;
-  readonly totalEstimatedReadingSec: number;
-  readonly emotionalBeatDensityPerMin: number;
-  readonly pacingVerdict: "too-dense" | "balanced" | "too-sparse";
-  readonly pacingSummaryKo: string;
-}
-
-export interface RightsBomAssetRecord {
-  readonly assetId: string;
-  readonly assetNameKo: string;
-  readonly assetKind: "font" | "brush" | "3d-prop" | "tone-pack";
-  readonly licenseStatus: RightsBomItemStatus;
-}
-
-export interface DirectorsCutLayerToggle {
-  readonly layerId: string;
-  readonly labelKo: string;
-  readonly defaultVisible: boolean;
-}
-
-export interface DirectorsCutCommentaryPin {
-  readonly pinId: string;
-  readonly cutId: string;
-  readonly xNorm: number;
-  readonly yNorm: number;
-  readonly noteKo: string;
-}
-
-export interface InteractiveDirectorsCutInput {
-  readonly episodeId: string;
-  readonly episodeTitleKo: string;
-  readonly layerToggles: readonly DirectorsCutLayerToggle[];
-  readonly commentaryPins: readonly DirectorsCutCommentaryPin[];
-  readonly rightsBomItems: readonly RightsBomAssetRecord[];
-}
-
-export interface InteractiveDirectorsCutPackage {
-  readonly episodeId: string;
-  readonly episodeTitleKo: string;
-  readonly requiresRightsBomCheck: true;
-  readonly exportAllowed: boolean;
-  readonly clearedAssetCount: number;
-  readonly totalAssetCount: number;
-  readonly blockingReasonsKo: readonly string[];
-  readonly layerToggles: readonly DirectorsCutLayerToggle[];
-  readonly commentaryPins: readonly DirectorsCutCommentaryPin[];
-}
+const DIALOGUE_RESERVE_PER_BALLOON_MIN = 2.0;
 
 const PROFILE_LABELS_KO: Readonly<Record<MuscleMemoryProfileId, string>> = {
   "toonstudio-default": "툰스튜디오 기본",
@@ -190,6 +131,7 @@ const PROFILE_LABELS_KO: Readonly<Record<MuscleMemoryProfileId, string>> = {
   procreate: "프로크리에이트 스타일",
 };
 
+/** P2-16: 크로스-모듈 단축키 충돌 0건을 보장하도록 검색·줌·바인더·보정 명령을 단일 진실 소스로 통합한다. */
 const MUSCLE_MEMORY_ACTIONS: readonly MuscleMemoryActionSpec[] = [
   { actionId: "studio.history.undo", labelKo: "실행 취소", priority: 100, chords: { "toonstudio-default": "Mod+Z", "clip-studio": "Mod+Z", photoshop: "Mod+Z", procreate: "Mod+Z" }, fallbackChord: "Mod+Alt+Z" },
   { actionId: "studio.command.semantic-search", labelKo: "초성·증상 ⌘K 검색", priority: 99, chords: { "toonstudio-default": "Mod+K", "clip-studio": "Mod+K", photoshop: "Mod+K", procreate: "Mod+K" }, fallbackChord: "Mod+Shift+K" },
@@ -199,8 +141,14 @@ const MUSCLE_MEMORY_ACTIONS: readonly MuscleMemoryActionSpec[] = [
   { actionId: "studio.tool.fill", labelKo: "선화 채색 통", priority: 90, chords: { "toonstudio-default": "G", "clip-studio": "G", photoshop: "G", procreate: "Shift+G" }, fallbackChord: "Alt+G" },
   { actionId: "studio.tool.eyedropper", labelKo: "스포이드", priority: 89, chords: { "toonstudio-default": "I", "clip-studio": "Alt+Click", photoshop: "I", procreate: "I" }, fallbackChord: "Alt+I" },
   { actionId: "studio.transform.free", labelKo: "자유 변형", priority: 86, chords: { "toonstudio-default": "Mod+T", "clip-studio": "Mod+T", photoshop: "Mod+T", procreate: "S" }, fallbackChord: "Mod+Alt+T" },
-  { actionId: "studio.layer.new", labelKo: "새 레이어", priority: 84, chords: { "toonstudio-default": "Mod+Shift+N", "clip-studio": "Mod+Shift+N", photoshop: "Mod+Shift+N", procreate: "Mod+L" }, fallbackChord: "Mod+Alt+N" },
+  { actionId: "studio.layer.new", labelKo: "새 레이어", priority: 84, chords: { "toonstudio-default": "Mod+Shift+N", "clip-studio": "Mod+Shift+N", photoshop: "Mod+Shift+N", procreate: "Mod+L" }, fallbackChord: "Mod+Alt+L" },
+  { actionId: "studio.brush.stabilizer", labelKo: "손떨림 보정", priority: 82, chords: { "toonstudio-default": "Shift+S", "clip-studio": "Shift+S", photoshop: "Shift+S", procreate: "Shift+S" }, fallbackChord: "Alt+S" },
+  { actionId: "studio.tone.screentone-quick", labelKo: "스크린톤 빠르게 얹기", priority: 81, chords: { "toonstudio-default": "Mod+Shift+T", "clip-studio": "Mod+Shift+T", photoshop: "Mod+Shift+T", procreate: "Mod+Shift+T" }, fallbackChord: "Mod+Alt+Shift+T" },
+  { actionId: "studio.novel.live-binder-sync", labelKo: "웹소설 원고 컷 연결", priority: 81, chords: { "toonstudio-default": "Mod+Alt+N", "clip-studio": "Mod+Alt+N", photoshop: "Mod+Alt+N", procreate: "Mod+Alt+N" }, fallbackChord: "Mod+Shift+Alt+N" },
   { actionId: "studio.view.flip-horizontal", labelKo: "좌우 반전 확인", priority: 80, chords: { "toonstudio-default": "H", "clip-studio": "Shift+H", photoshop: "R", procreate: "H" }, fallbackChord: "Alt+H" },
+  { actionId: "studio.view.zoom-fit", labelKo: "화면 맞춤", priority: 78, chords: { "toonstudio-default": "Mod+0", "clip-studio": "Mod+0", photoshop: "Mod+0", procreate: "Mod+0" }, fallbackChord: "Mod+Alt+0" },
+  { actionId: "studio.view.zoom-100", labelKo: "100% 보기", priority: 77, chords: { "toonstudio-default": "Mod+1", "clip-studio": "Mod+1", photoshop: "Mod+1", procreate: "Mod+1" }, fallbackChord: "Mod+Alt+1" },
+  { actionId: "studio.view.zoom-200", labelKo: "200% 펜선 보기", priority: 76, chords: { "toonstudio-default": "Mod+2", "clip-studio": "Mod+2", photoshop: "Mod+2", procreate: "Mod+2" }, fallbackChord: "Mod+Alt+2" },
 ];
 
 const PROFILE_GESTURES: Readonly<Record<MuscleMemoryProfileId, readonly TouchGestureTranslation[]>> = {
@@ -230,24 +178,64 @@ function clampFinite(value: number, min: number, max: number, fallback: number):
   return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
-function normalizeChord(chord: string): string {
-  const parts = chord.split("+").map((p) => p.trim()).filter((p) => p.length > 0);
-  if (parts.length === 0) return "";
-  const key = parts[parts.length - 1];
-  const mods = new Set(parts.slice(0, -1).map((m) => m.toLowerCase()));
+/**
+ * P2-14: 단축키 정규화.
+ * - 알 수 없는 보조키(예: Control+Z, Super+Z)는 "" 반환(조용히 버리지 않음)
+ * - 다문자 키 대소문자 통일(Mod+f1 === Mod+F1, Alt+click === Alt+Click)
+ * - 끝 '+' 키(Ctrl++, +) 보존
+ */
+export function normalizeChord(chord: string): string {
+  if (typeof chord !== "string") return "";
+  const trimmed = chord.trim();
+  if (trimmed.length === 0) return "";
+  if (trimmed === "+") return "+";
+
+  let keyToken: string;
+  let rawMods: string[];
+
+  if (trimmed.endsWith("++")) {
+    keyToken = "+";
+    const prefix = trimmed.slice(0, -2);
+    rawMods = prefix.length > 0 ? prefix.split("+").map((p) => p.trim()) : [];
+  } else {
+    const parts = trimmed.split("+").map((p) => p.trim());
+    if (parts.some((p) => p.length === 0)) return "";
+    keyToken = parts[parts.length - 1];
+    rawMods = parts.slice(0, -1);
+  }
+
+  const mods = new Set<string>();
+  for (const mod of rawMods) {
+    const lower = mod.toLowerCase();
+    if (lower === "mod" || lower === "cmd" || lower === "ctrl") mods.add("Mod");
+    else if (lower === "shift") mods.add("Shift");
+    else if (lower === "alt" || lower === "option") mods.add("Alt");
+    else return "";
+  }
+
+  const canonicalKey =
+    keyToken.length === 1
+      ? keyToken.toUpperCase()
+      : /^f([1-9]|1[0-9]|2[0-4])$/iu.test(keyToken)
+        ? keyToken.toUpperCase()
+        : `${keyToken[0].toUpperCase()}${keyToken.slice(1).toLowerCase()}`;
+
   const ordered: string[] = [];
-  if (mods.has("mod") || mods.has("cmd") || mods.has("ctrl")) ordered.push("Mod");
-  if (mods.has("shift")) ordered.push("Shift");
-  if (mods.has("alt") || mods.has("option")) ordered.push("Alt");
-  ordered.push(key.length === 1 ? key.toUpperCase() : key);
+  if (mods.has("Mod")) ordered.push("Mod");
+  if (mods.has("Shift")) ordered.push("Shift");
+  if (mods.has("Alt")) ordered.push("Alt");
+  ordered.push(canonicalKey);
   return ordered.join("+");
 }
 
 function formatChordForOs(canonicalChord: string, os: StudioOperatingSystem): string {
-  return canonicalChord
-    .split("+")
-    .map((t) => (t === "Mod" ? (os === "macos" ? "Cmd" : "Ctrl") : t === "Alt" ? (os === "macos" ? "Option" : "Alt") : t))
-    .join("+");
+  if (canonicalChord === "+") return "+";
+  const hasTrailingPlus = canonicalChord.endsWith("++");
+  const base = hasTrailingPlus ? canonicalChord.slice(0, -2) : canonicalChord;
+  const tokens = base.split("+").map((t) =>
+    t === "Mod" ? (os === "macos" ? "Cmd" : "Ctrl") : t === "Alt" ? (os === "macos" ? "Option" : "Alt") : t,
+  );
+  return hasTrailingPlus ? `${tokens.join("+")}++` : tokens.join("+");
 }
 
 export function listMuscleMemoryProfiles(): readonly { readonly profileId: MuscleMemoryProfileId; readonly labelKo: string }[] {
@@ -257,13 +245,21 @@ export function listMuscleMemoryProfiles(): readonly { readonly profileId: Muscl
   }));
 }
 
+export function getResolvedDisplayChord(keymap: MuscleMemoryKeymapExport, actionId: string): string | null {
+  const found = keymap.bindings.find((b) => b.actionId === actionId);
+  return found ? found.displayChord : null;
+}
+
 /** 타 앱 단축키/제스처 프로필 변환 및 키 충돌 0건 결정론적 해소. */
 export function buildMuscleMemoryKeymap(options: {
-  readonly profileId: MuscleMemoryProfileId;
+  readonly profileId: MuscleMemoryProfileId | string;
   readonly targetOs?: StudioOperatingSystem;
   readonly customBindings?: Readonly<Record<string, string>>;
 }): MuscleMemoryKeymapExport {
-  const { profileId } = options;
+  const safeProfileId: MuscleMemoryProfileId =
+    typeof options.profileId === "string" && Object.prototype.hasOwnProperty.call(PROFILE_LABELS_KO, options.profileId)
+      ? (options.profileId as MuscleMemoryProfileId)
+      : "toonstudio-default";
   const targetOs = options.targetOs ?? "macos";
   const customBindings = options.customBindings ?? {};
   const sortedActions = [...MUSCLE_MEMORY_ACTIONS].sort((a, b) =>
@@ -275,24 +271,22 @@ export function buildMuscleMemoryKeymap(options: {
   const bindings: ResolvedKeymapBinding[] = [];
 
   for (const spec of sortedActions) {
-    const rawCustom = Object.prototype.hasOwnProperty.call(customBindings, spec.actionId)
-      ? customBindings[spec.actionId]
-      : undefined;
-    const requested = normalizeChord(
-      typeof rawCustom === "string" && rawCustom.trim().length > 0 ? rawCustom : spec.chords[profileId],
-    );
+    const rawCustom = Object.prototype.hasOwnProperty.call(customBindings, spec.actionId) ? customBindings[spec.actionId] : undefined;
+    const normalizedCustom = typeof rawCustom === "string" ? normalizeChord(rawCustom) : "";
+    const requested = normalizedCustom.length > 0 ? normalizedCustom : normalizeChord(spec.chords[safeProfileId]);
     let assigned = requested;
     let wasConflictReassigned = false;
 
     const existingWinner = usedChords.get(assigned);
     if (existingWinner !== undefined) {
       wasConflictReassigned = true;
+      const fallbackKey = spec.fallbackChord.endsWith("++") ? "+" : (spec.fallbackChord.split("+").pop() ?? "X");
       const candidates = [
         normalizeChord(spec.fallbackChord),
-        normalizeChord(`Mod+Alt+${spec.fallbackChord.split("+").pop() ?? "X"}`),
+        normalizeChord(`Mod+Alt+${fallbackKey}`),
         normalizeChord(`Shift+Alt+${spec.actionId.slice(-1).toUpperCase()}`),
-      ];
-      let resolved = candidates[0];
+      ].filter((c) => c.length > 0);
+      let resolved = candidates[0] ?? "Mod+Shift+Alt+F1";
       let suffixIndex = 1;
       while (usedChords.has(resolved)) {
         resolved = candidates[suffixIndex] ?? normalizeChord(`Mod+Shift+Alt+F${suffixIndex}`);
@@ -314,29 +308,29 @@ export function buildMuscleMemoryKeymap(options: {
       labelKo: spec.labelKo,
       canonicalChord: assigned,
       displayChord: formatChordForOs(assigned, targetOs),
-      sourceProfile: profileId,
+      sourceProfile: safeProfileId,
       wasConflictReassigned,
     });
   }
 
   const osModifierDifferences: OsModifierDifference[] = bindings
-    .filter((b) => b.canonicalChord.includes("Mod") || b.canonicalChord.includes("Alt"))
+    .filter((b) => b.canonicalChord.includes("Mod+") || b.canonicalChord.includes("Alt+"))
     .map((b) => ({
       actionId: b.actionId,
       labelKo: b.labelKo,
       macChord: formatChordForOs(b.canonicalChord, "macos"),
       windowsChord: formatChordForOs(b.canonicalChord, "windows"),
-      noteKo: b.canonicalChord.includes("Mod")
+      noteKo: b.canonicalChord.includes("Mod+")
         ? "macOS는 Cmd, Windows는 Ctrl 보조키를 사용합니다."
         : "macOS는 Option, Windows는 Alt 보조키를 사용합니다.",
     }));
 
   return {
-    profileId,
-    profileLabelKo: PROFILE_LABELS_KO[profileId],
+    profileId: safeProfileId,
+    profileLabelKo: PROFILE_LABELS_KO[safeProfileId],
     targetOs,
     bindings,
-    gestures: PROFILE_GESTURES[profileId],
+    gestures: PROFILE_GESTURES[safeProfileId],
     conflictResolutions,
     conflictCountAfterResolution: bindings.length - new Set(bindings.map((b) => b.canonicalChord)).size,
     osModifierDifferences,
@@ -347,7 +341,10 @@ function importanceRank(importance: CutTriageImportance): number {
   return importance === "hero" ? 3 : importance === "dialogue" ? 2 : 1;
 }
 
-/** 마감 트리아지 계획 생성(핵심 컷·대사 가독성 우선 보호, 잘못된 예산은 fail-closed 차단). */
+/**
+ * 마감 트리아지 계획 생성(P1-2 & P1-3 & P2-17: balloonCount 기반 대사 예치,
+ * 단축 절감분과 미배정 부족분 분리, 부족 시 critical-shortfall 정직 보고).
+ */
 export function buildDeadlineTriagePlan(input: {
   readonly remainingMinutes: number;
   readonly cuts: readonly TriageCutInput[];
@@ -359,6 +356,8 @@ export function buildDeadlineTriagePlan(input: {
       totalRemainingFullWorkMin: 0,
       totalPlannedMinutes: 0,
       savedMinutesByShortcuts: 0,
+      unfundedMinutes: 0,
+      dialogueReserveMinutes: 0,
       heroCutCount: 0,
       dialogueProtectedCount: 0,
       summaryKo: "남은 마감 시간은 0보다 큰 유한한 분(min) 단위로 입력해야 계획을 세울 수 있습니다.",
@@ -368,10 +367,13 @@ export function buildDeadlineTriagePlan(input: {
 
   const remainingMinutes = clampFinite(input.remainingMinutes, 1, 10_080, 60);
   const sorted = input.cuts
-    .map((cut) => {
+    .map((cut, idx) => {
+      const safeCutNumber = Number.isFinite(cut.cutNumber) ? Math.max(1, Math.floor(cut.cutNumber)) : idx + 1;
       const completionPct = clampFinite(cut.completionPct, 0, 100, 0);
       const fullMin = clampFinite(cut.estimatedFullFinishMin, 0.5, 600, 10);
-      return { ...cut, completionPct, estimatedFullFinishMin: fullMin, remainingWork: Math.round(fullMin * (1 - completionPct / 100) * 10) / 10 };
+      const safeBalloons = Number.isFinite(cut.balloonCount) ? Math.max(0, Math.floor(cut.balloonCount)) : 0;
+      const remainingWork = Math.round(fullMin * (1 - completionPct / 100) * 10) / 10;
+      return { ...cut, cutNumber: safeCutNumber, completionPct, estimatedFullFinishMin: fullMin, balloonCount: safeBalloons, remainingWork };
     })
     .sort((a, b) => {
       const diff = importanceRank(b.importance) - importanceRank(a.importance);
@@ -382,10 +384,8 @@ export function buildDeadlineTriagePlan(input: {
 
   const totalRemainingFullWorkMin = Math.round(sorted.reduce((sum, c) => sum + c.remainingWork, 0) * 10) / 10;
   const needsShortcuts = totalRemainingFullWorkMin > remainingMinutes;
-  let remainingBudget = remainingMinutes;
-  let savedMinutes = 0;
 
-  const actions: TriageCutAction[] = sorted.map((cut, idx) => {
+  const staged = sorted.map((cut) => {
     let shortcutId: SafeFinishShortcutId = "none-full-polish";
     let shortcutLabelKo = "정석 풀 채색 마감";
     let factor = 1.0;
@@ -411,154 +411,84 @@ export function buildDeadlineTriagePlan(input: {
     }
 
     const desiredMin = Math.round(cut.remainingWork * factor * 10) / 10;
-    const allocatedMinutes = remainingBudget >= desiredMin ? desiredMin : Math.max(0, Math.round(remainingBudget * 10) / 10);
-    remainingBudget = Math.max(0, Math.round((remainingBudget - allocatedMinutes) * 10) / 10);
-    savedMinutes += Math.max(0, cut.remainingWork - allocatedMinutes);
+    const shortcutSavedMin = Math.max(0, Math.round((cut.remainingWork - desiredMin) * 10) / 10);
+    return { cut, shortcutId, shortcutLabelKo, guidanceKo, desiredMin, shortcutSavedMin };
+  });
+
+  let remainingBudget = remainingMinutes;
+  const reservedByIdx = new Array<number>(staged.length).fill(0);
+  let totalDialogueReserve = 0;
+
+  for (let i = 0; i < staged.length; i += 1) {
+    const item = staged[i];
+    if (!item.cut.hasDialogue || item.desiredMin <= 0) continue;
+    const targetReserve = Math.min(item.desiredMin, item.cut.remainingWork, DIALOGUE_RESERVE_PER_BALLOON_MIN * Math.max(1, item.cut.balloonCount));
+    const granted = Math.round(Math.min(remainingBudget, targetReserve) * 10) / 10;
+    reservedByIdx[i] = granted;
+    remainingBudget = Math.max(0, Math.round((remainingBudget - granted) * 10) / 10);
+    totalDialogueReserve += granted;
+  }
+
+  let savedMinutesByShortcuts = 0;
+  let unfundedMinutes = 0;
+
+  const actions: TriageCutAction[] = staged.map((item, idx) => {
+    const reserved = reservedByIdx[idx];
+    const remainingNeed = Math.max(0, Math.round((item.desiredMin - reserved) * 10) / 10);
+    const extraGranted = Math.round(Math.min(remainingBudget, remainingNeed) * 10) / 10;
+    remainingBudget = Math.max(0, Math.round((remainingBudget - extraGranted) * 10) / 10);
+
+    const allocatedMinutes = Math.round((reserved + extraGranted) * 10) / 10;
+    const cutUnfunded = Math.max(0, Math.round((item.desiredMin - allocatedMinutes) * 10) / 10);
+    savedMinutesByShortcuts += item.shortcutSavedMin;
+    unfundedMinutes += cutUnfunded;
 
     return {
-      cutId: cut.cutId,
-      cutNumber: cut.cutNumber,
-      importance: cut.importance,
+      cutId: item.cut.cutId,
+      cutNumber: item.cut.cutNumber,
+      importance: item.cut.importance,
       priorityRank: idx + 1,
-      remainingFullWorkMin: cut.remainingWork,
+      remainingFullWorkMin: item.cut.remainingWork,
+      desiredMinutes: item.desiredMin,
+      dialogueReservedMinutes: reserved,
       allocatedMinutes,
-      shortcutId,
-      shortcutLabelKo,
-      guidanceKo,
-      dialogueLegibilityProtected: cut.hasDialogue && allocatedMinutes > 0,
+      unfundedMinutes: cutUnfunded,
+      shortcutId: item.shortcutId,
+      shortcutLabelKo: item.shortcutLabelKo,
+      guidanceKo: item.guidanceKo,
+      dialogueLegibilityProtected: item.cut.hasDialogue && allocatedMinutes + 0.1 >= item.desiredMin,
     };
   });
 
   const totalPlannedMinutes = Math.round(actions.reduce((sum, a) => sum + a.allocatedMinutes, 0) * 10) / 10;
-  const savedMinutesByShortcuts = Math.round(savedMinutes * 10) / 10;
+  savedMinutesByShortcuts = Math.round(savedMinutesByShortcuts * 10) / 10;
+  unfundedMinutes = Math.round(unfundedMinutes * 10) / 10;
+  const dialogueReserveMinutes = Math.round(totalDialogueReserve * 10) / 10;
   const heroCutCount = actions.filter((a) => a.importance === "hero").length;
   const dialogueProtectedCount = actions.filter((a) => a.dialogueLegibilityProtected).length;
 
   let status: DeadlineTriageStatus = "comfortable";
   let summaryKo = `남은 ${remainingMinutes}분 안에 모든 컷(${totalRemainingFullWorkMin}분)을 정석대로 마칠 수 있습니다.`;
-  if (needsShortcuts) {
-    const heroShortfall = actions.some((a) => a.importance === "hero" && a.allocatedMinutes + 0.1 < a.remainingFullWorkMin);
-    status = heroShortfall ? "critical-hero-focus" : "tight-with-shortcuts";
-    summaryKo = heroShortfall
-      ? `초긴급 마감 상태입니다. 핵심 컷 ${heroCutCount}개와 대사 가독성을 우선 확보하고 전환 컷을 단축해 ${savedMinutesByShortcuts}분을 절감했습니다.`
-      : `전환 컷에 안전한 마감 단축법을 적용해 ${savedMinutesByShortcuts}분을 줄여 ${remainingMinutes}분 안에 완주하도록 맞췄습니다.`;
+
+  if (unfundedMinutes > 0.1) {
+    status = "critical-shortfall";
+    summaryKo = `시간 부족 경고: 단축법으로 ${savedMinutesByShortcuts}분을 줄여도 ${unfundedMinutes}분 분량이 미배정입니다. 컷 조정이나 마감 협의가 필요합니다.`;
+  } else if (needsShortcuts) {
+    status = "tight-with-shortcuts";
+    summaryKo = `안전 마감 단축법으로 ${savedMinutesByShortcuts}분을 줄여 남은 ${remainingMinutes}분 예산에 맞춰 배정했습니다.`;
   }
 
-  return { status, remainingMinutes, totalRemainingFullWorkMin, totalPlannedMinutes, savedMinutesByShortcuts, heroCutCount, dialogueProtectedCount, summaryKo, actions };
-}
-
-/** OKLCH 색상을 선형 sRGB를 거쳐 WCAG 2.1 상대 휘도(0..1)로 변환한다. */
-export function oklchToRelativeLuminance(color: OklchColor): number {
-  const l = clampFinite(color.l, 0, 1, 0.5);
-  const c = clampFinite(color.c, 0, 0.4, 0);
-  const hRad = (clampFinite(color.h, -3600, 3600, 0) * Math.PI) / 180;
-  const a = c * Math.cos(hRad);
-  const b = c * Math.sin(hRad);
-
-  const lPrime = l + 0.3963377774 * a + 0.2158037573 * b;
-  const mPrime = l - 0.1055613458 * a - 0.0638541728 * b;
-  const sPrime = l - 0.0894841775 * a - 1.291485548 * b;
-  const lCube = lPrime ** 3;
-  const mCube = mPrime ** 3;
-  const sCube = sPrime ** 3;
-
-  const rLin = clampFinite(4.0767416621 * lCube - 3.3077115913 * mCube + 0.2309699292 * sCube, 0, 1, 0);
-  const gLin = clampFinite(-1.2684380046 * lCube + 2.6097574011 * mCube - 0.3413193965 * sCube, 0, 1, 0);
-  const bLin = clampFinite(-0.0041960863 * lCube - 0.7034186147 * mCube + 1.707614701 * sCube, 0, 1, 0);
-  return clampFinite(0.2126 * rLin + 0.7152 * gLin + 0.0722 * bLin, 0, 1, 0);
-}
-
-function applyReaderScreenLuminanceModel(baseLuminance: number, profile: ReaderScreenProfileId): number {
-  if (profile === "oled-dark") return clampFinite(Math.pow(baseLuminance, 1.18) * 0.92 + 0.002, 0, 1, 0);
-  if (profile === "sunlight-mobile") return clampFinite(baseLuminance * 0.76 + 0.15, 0, 1, 0.15);
-  return clampFinite(0.045 + baseLuminance * 0.835, 0, 1, 0.045);
-}
-
-const SCREEN_PROFILE_META: readonly { readonly id: ReaderScreenProfileId; readonly labelKo: string; readonly hintKo: string }[] = [
-  { id: "oled-dark", labelKo: "어두운 밤 OLED 폰", hintKo: "어두운 화면에서 선·인물이 묻힐 수 있어 암부 명도를 0.08 이상 올려 보세요." },
-  { id: "sunlight-mobile", labelKo: "한낮 야외 스마트폰", hintKo: "야외 눈부심에서도 읽히도록 대사·실루엣 명암 차이를 더 벌려 보세요." },
-  { id: "budget-lcd", labelKo: "보급형 LCD 태블릿", hintKo: "보급형 LCD 암부 들뜸을 고려해 배경과 전경 명도 차이를 확보해 보세요." },
-];
-
-export function evaluateReaderRealityAndScroll(
-  panels: readonly ReaderPanelContrastInput[],
-): ReaderRealityAndScrollReport {
-  let failingScreenChecksCount = 0;
-  let totalHeightPx = 0;
-  let totalReadingSec = 0;
-  let totalBeatWeight = 0;
-
-  const panelReports: PanelRealityReport[] = panels.map((panel) => {
-    const fgBaseLum = oklchToRelativeLuminance(panel.foreground);
-    const bgBaseLum = oklchToRelativeLuminance(panel.background);
-    const oklchLightnessDelta = Math.round(Math.abs(panel.foreground.l - panel.background.l) * 1000) / 1000;
-    const requiredMinRatio = panel.hasTextOverlay ? 4.5 : 3.0;
-
-    const screens: ScreenContrastCheck[] = SCREEN_PROFILE_META.map((meta) => {
-      const fgEff = applyReaderScreenLuminanceModel(fgBaseLum, meta.id);
-      const bgEff = applyReaderScreenLuminanceModel(bgBaseLum, meta.id);
-      const hi = Math.max(fgEff, bgEff);
-      const lo = Math.min(fgEff, bgEff);
-      const wcagContrastRatio = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
-      const passes = wcagContrastRatio >= requiredMinRatio && oklchLightnessDelta >= 0.22;
-      if (!passes) failingScreenChecksCount += 1;
-      return { screenProfile: meta.id, screenLabelKo: meta.labelKo, wcagContrastRatio, oklchLightnessDelta, requiredMinRatio, passes, fixHintKo: passes ? null : meta.hintKo };
-    });
-
-    const safeHeightPx = clampFinite(panel.heightPx, 200, 12_000, 1200);
-    const safeSyllables = clampFinite(panel.syllableCount, 0, 500, 0);
-    const safeBeat = clampFinite(panel.emotionalBeatWeight, 0.2, 5, 1);
-    const readingSec = Math.round((0.9 + safeSyllables * 0.14 + safeBeat * 0.45) * 10) / 10;
-    const estimatedScrollPxPerSec = Math.round((safeHeightPx / Math.max(0.5, readingSec)) * 10) / 10;
-
-    totalHeightPx += safeHeightPx;
-    totalReadingSec += readingSec;
-    totalBeatWeight += safeBeat;
-    return { cutId: panel.cutId, cutNumber: panel.cutNumber, screens, allScreensPass: screens.every((s) => s.passes), readingSec, estimatedScrollPxPerSec };
-  });
-
-  const totalEstimatedReadingSec = Math.round(totalReadingSec * 10) / 10;
-  const averageScrollPxPerSec = totalEstimatedReadingSec > 0 ? Math.round((totalHeightPx / totalEstimatedReadingSec) * 10) / 10 : 0;
-  const emotionalBeatDensityPerMin = totalEstimatedReadingSec > 0 ? Math.round((totalBeatWeight / totalEstimatedReadingSec) * 600) / 10 : 0;
-
-  let pacingVerdict: "too-dense" | "balanced" | "too-sparse" = "balanced";
-  let pacingSummaryKo = `평균 스크롤 속도 ${averageScrollPxPerSec} px/s, 분당 감정 비트 ${emotionalBeatDensityPerMin}회로 모바일 읽기 호흡이 안정적입니다.`;
-  if (averageScrollPxPerSec > 0 && averageScrollPxPerSec < 220) {
-    pacingVerdict = "too-dense";
-    pacingSummaryKo = `평균 ${averageScrollPxPerSec} px/s로 대사·정보 밀도가 높습니다. 컷 사이 호흡 여백을 조금 늘려 보세요.`;
-  } else if (averageScrollPxPerSec > 680) {
-    pacingVerdict = "too-sparse";
-    pacingSummaryKo = `평균 ${averageScrollPxPerSec} px/s로 스크롤이 빠르게 지나갑니다. 핵심 컷에 시선 멈춤 포인트를 넣어 보세요.`;
-  }
-
-  return { panels: panelReports, failingScreenChecksCount, averageScrollPxPerSec, totalEstimatedReadingSec, emotionalBeatDensityPerMin, pacingVerdict, pacingSummaryKo };
-}
-
-/** 인터랙티브 감독판 패키지(Rights BOM 미검증/차단 항목 시 fail-closed 출고 차단). */
-export function buildInteractiveDirectorsCutPackage(input: InteractiveDirectorsCutInput): InteractiveDirectorsCutPackage {
-  const blockingReasonsKo: string[] = [];
-  if (input.rightsBomItems.length === 0) {
-    blockingReasonsKo.push("Rights BOM 라이선스 목록이 비어 있어 감독판 내보내기를 차단했습니다.");
-  }
-  let clearedAssetCount = 0;
-  for (const item of input.rightsBomItems) {
-    if (item.licenseStatus === "cleared") clearedAssetCount += 1;
-    else if (item.licenseStatus === "blocked") blockingReasonsKo.push(`[차단] ${item.assetNameKo} (${item.assetKind}) 라이선스가 출고 불가 상태입니다.`);
-    else blockingReasonsKo.push(`[미확인] ${item.assetNameKo} (${item.assetKind}) 권리 검증이 완료되지 않았습니다.`);
-  }
   return {
-    episodeId: input.episodeId,
-    episodeTitleKo: input.episodeTitleKo,
-    requiresRightsBomCheck: true,
-    exportAllowed: blockingReasonsKo.length === 0,
-    clearedAssetCount,
-    totalAssetCount: input.rightsBomItems.length,
-    blockingReasonsKo,
-    layerToggles: [...input.layerToggles],
-    commentaryPins: input.commentaryPins.map((pin) => ({
-      ...pin,
-      xNorm: clampFinite(pin.xNorm, 0, 1, 0.5),
-      yNorm: clampFinite(pin.yNorm, 0, 1, 0.5),
-    })),
+    status,
+    remainingMinutes,
+    totalRemainingFullWorkMin,
+    totalPlannedMinutes,
+    savedMinutesByShortcuts,
+    unfundedMinutes,
+    dialogueReserveMinutes,
+    heroCutCount,
+    dialogueProtectedCount,
+    summaryKo,
+    actions,
   };
 }

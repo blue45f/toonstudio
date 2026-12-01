@@ -46,6 +46,7 @@ export {
   MACRO_MAX_NGRAM_LEN,
   MACRO_MIN_NGRAM_LEN,
   MACRO_MIN_REPEATS,
+  MAX_MACRO_LOG_ENTRIES,
   MAX_WHISPER_HINTS_PER_PASS,
   detectRepeatingWorkflowMacros,
   deterministicFnv1aHex,
@@ -73,7 +74,9 @@ export {
   buildInteractiveDirectorsCutPackage,
   buildMuscleMemoryKeymap,
   evaluateReaderRealityAndScroll,
+  getResolvedDisplayChord,
   listMuscleMemoryProfiles,
+  normalizeChord,
   oklchToRelativeLuminance,
   type CutTriageImportance,
   type DeadlineTriagePlan,
@@ -89,6 +92,7 @@ export {
   type OklchColor,
   type OsModifierDifference,
   type PanelRealityReport,
+  type ReaderPacingVerdict,
   type ReaderPanelContrastInput,
   type ReaderRealityAndScrollReport,
   type ReaderScreenProfileId,
@@ -104,21 +108,25 @@ export {
 } from "./muscle-memory-triage-and-reader-check";
 
 export {
+  MAX_NOVEL_BLOCKS,
+  MAX_NOVEL_INPUT_CHARS,
   buildCreatorSafeCommentDigest,
   evaluateCreatorErgonomicsGuard,
   harvestRecurringSceneProps,
   parseAndBindNovelToToon,
+  safeTruncateCodeUnits,
   type BalloonDraftStyle,
   type CommentDigestCategory,
   type ConstructiveInsightItem,
   type CreatorErgonomicsGuardReport,
   type CreatorSafeCommentDigest,
   type ErgonomicsCanvasTelemetry,
-  type ErgonomicsStrainLevel,
   type ErgonomicsSuggestion,
+  type ErgonomicsWorkloadLevel,
   type HarvestedPropEntry,
   type NovelBlockKind,
   type NovelCutBinding,
+  type NovelCutShiftItem,
   type NovelSyncDriftItem,
   type NovelSyncDriftStatus,
   type NovelToToonBindResult,
@@ -207,25 +215,29 @@ export function runSemanticMentorTriageSelfCheck(): SemanticMentorTriageSelfChec
   const blockedCut = buildInteractiveDirectorsCutPackage({
     episodeId: "ep-check",
     episodeTitleKo: "점검 에피소드",
+    usedAssetIds: ["f1", "missing-brush"],
     layerToggles: [],
     commentaryPins: [],
-    rightsBomItems: [{ assetId: "f1", assetNameKo: "미검증 폰트", assetKind: "font", licenseStatus: "unverified" }],
+    rightsBomItems: [{ assetId: "f1", assetNameKo: "검증 폰트", assetKind: "font", licenseStatus: "cleared" }],
   });
 
-  const ergoRes = evaluateCreatorErgonomicsGuard({
-    sessionDurationMin: 60,
-    strokesPerMin: 45,
-    pinchZoomCountLast10Min: 20,
-    undoBurstCountLast10Min: 5,
-    continuousDrawingMinWithoutBreak: 50,
-  });
+  const ergoRes = evaluateCreatorErgonomicsGuard(
+    {
+      sessionDurationMin: 60,
+      strokesPerMin: 45,
+      pinchZoomCountLast10Min: 20,
+      undoBurstCountLast10Min: 5,
+      continuousDrawingMinWithoutBreak: 50,
+    },
+    keymapRes,
+  );
 
   const propRes = harvestRecurringSceneProps([
     { cutId: "c1", cutNumber: 1, objects: [{ objectId: "p1", nameKo: "은빛 열쇠", category: "prop", layerId: "L1", colorAnchor: { l: 0.8, c: 0.02, h: 200 } }] },
     { cutId: "c2", cutNumber: 2, objects: [{ objectId: "p2", nameKo: "은빛 열쇠", category: "prop", layerId: "L2", colorAnchor: { l: 0.79, c: 0.02, h: 200 } }] },
   ]);
 
-  const hostileToken = "연재 접어 쓰레기";
+  const hostileToken = "작화 씨발 좆같네 죽어라";
   const digestRes = buildCreatorSafeCommentDigest([
     { commentId: "c1", body: hostileToken },
     { commentId: "c2", body: "다음 화도 응원해요!" },
@@ -251,7 +263,7 @@ export function runSemanticMentorTriageSelfCheck(): SemanticMentorTriageSelfChec
     ergonomicsNonMedical: ergoRes.isBiometricOrMedical === false,
     recurringPropHarvested: propRes.recurringProps.length === 1,
     hostileCommentsRedacted:
-      digestRes.filteredHostileCount === 1 && !JSON.stringify(digestRes).includes(hostileToken),
+      digestRes.filteredHostileCount === 1 && !JSON.stringify(digestRes).includes("씨발"),
     novelSyncDriftDetected: novelB.hasSyncDrift && novelB.driftItems.length === 1,
   };
 
