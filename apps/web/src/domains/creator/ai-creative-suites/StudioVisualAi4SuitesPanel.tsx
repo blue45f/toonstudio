@@ -20,7 +20,7 @@ import {
   runSmartSuperResolution,
   type ResampleKernelKind,
   type SuperResolutionScale,
-} from "./csp-ai-smart-assist-engine";
+} from "./comic-ai-smart-assist-engine";
 import {
   createDefaultFireflyGraph,
   executeFireflyGraph,
@@ -28,7 +28,7 @@ import {
   type FireflyGraphDocument,
   type FireflyObjectMaskParams,
   type FireflyRgbaBuffer,
-} from "./firefly-graph-relight-engine";
+} from "./node-graph-relight-engine";
 import {
   addComfyNode,
   buildMultiControlNetStack,
@@ -42,7 +42,7 @@ import {
   simulateComfyGraphOffline,
   updateLivePaintingStrength,
   type ControlNetKind,
-} from "./krita-comfy-live-canvas-engine";
+} from "./live-node-canvas-engine";
 import {
   createBeforeAfterComparisonState,
   createDemoWebtoonLineart,
@@ -52,7 +52,7 @@ import {
   WEBTOON_COLOR_STYLE_PRESETS,
   type ColorHintPin,
   type WebtoonColorStylePresetId,
-} from "./naver-ai-painter-engine";
+} from "./auto-color-painter-engine";
 
 type SuiteTabId = "firefly" | "csp" | "krita" | "painter";
 

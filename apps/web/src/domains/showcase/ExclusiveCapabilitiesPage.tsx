@@ -261,7 +261,7 @@ export function ExclusiveCapabilitiesPage(
       >
         <header className="eb-shell rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="space-y-3">
-            <p className="eb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] uppercase">
+            <p className="eb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold tracking-wide uppercase">
               <Compass size={15} aria-hidden="true" />
               <span>{copy.eyebrow}</span>
             </p>

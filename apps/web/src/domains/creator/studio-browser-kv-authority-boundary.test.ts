@@ -650,8 +650,8 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 화면 설정 8건. 상태 배지·동행 펫·상태 모자·작업 앱 표시는 닫힌 열거형, 근접 설정은 불리언과 효과음 열거형,
   // 사무실은 내 지정석 id 와 음소거 여부만 담는다. 읽을 때 허용 목록이나 기본값으로 되돌리고(일러스트 무대의 걷기
   // 방향·방·이모트는 없을 때 기본값만 채운다), 저장이 막히면 메모리 상태만 유지한다. 월드·작품 데이터는 담지 않는다.
-  // 일러스트 무대 키의 예전 이름은 2581998a 가 사용자 선택을 보존하려고 일부러 남겼다.
-  allow("apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx", "local-storage-write", '"toonspectrum:nano-banana-studio-selection:v1"', 1, UI_ONLY, UI_PROOF),
+  // 일러스트 무대 선택 키는 기능 중심 이름(illustrated-stage-selection)으로 정리했다.
+  allow("apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx", "local-storage-write", '"toonspectrum:illustrated-stage-selection:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-status-urgency:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-companion:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/virtual-space/hud/space-dock-model.ts", "local-storage-write", '"toonspectrum:virtual-space-proximity-prefs:v1"', 1, UI_ONLY, UI_PROOF),
