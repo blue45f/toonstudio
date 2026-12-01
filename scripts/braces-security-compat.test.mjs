@@ -7,23 +7,21 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 // GHSA-vfj7-8cjw-p6xm(CVE-2026-93687) 완화 회귀 테스트.
-// braces <=3.0.3은 업스트림 수정 릴리스가 없어, 레지스트리 3.0.3(GHSA-grv7-fg5c-xmjg의
-// 수정판) 위에 중첩 깊이 가드와 업스트림 master 수정을 patches/braces@3.0.3.patch로 얹는다.
-// 2026-12-01 이전에는 file: 포크(patches/braces)를 썼는데, 의존성 그래프·OSV 스캐너가
-// file: 버전은 읽지 못해 수정판인데도 GHSA-grv7을 취약하다고 판정했다(Scorecard #805).
-// 레지스트리 버전은 스캐너가 읽으므로, 깊이 가드의 실제 적용은 이 테스트가 지킨다.
+// braces <=3.0.3은 업스트림 수정 릴리스가 없어 pnpm-workspace.yaml의 override가 취약 3.x 범위를
+// 저장소 포크(patches/braces)로 대체한다. 포크는 레지스트리 패키지가 아니라 pnpm audit이 검사하지
+// 않으므로, 실제 깊이 가드와 기존 패치 동작은 이 테스트가 지킨다.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const PATCH_FILE = join(ROOT, "patches", "braces@3.0.3.patch");
-const PATCH_KEY = "braces@3.0.3";
-const REGISTRY_VERSION = "3.0.3";
-// 패치가 얹는 깊이 가드의 흔적: 설치본에 패치가 적용됐는지 확인한다.
-const PATCH_MARKERS = [
-  ["lib/constants.js", "MAX_DEPTH: 100,"],
-  ["lib/utils.js", "exports.assertDepth"],
-  ["lib/parse.js", "utils.assertDepth(stack.length)"],
-  ["lib/compile.js", "utils.assertDepth(depth)"],
-  ["lib/expand.js", "utils.assertDepth(depth)"],
-  ["lib/stringify.js", "utils.assertDepth(depth)"],
+const FORK_DIRECTORY = join(ROOT, "patches", "braces");
+const OVERRIDE_KEY = "braces@>=3.0.0 <3.0.4";
+const FORK_SPECIFIER = "file:patches/braces";
+const FORK_RUNTIME_FILES = [
+  "index.js",
+  "lib/compile.js",
+  "lib/constants.js",
+  "lib/expand.js",
+  "lib/parse.js",
+  "lib/stringify.js",
+  "lib/utils.js",
 ];
 const DEPTH_ERROR = /^Nesting depth \(101\), exceeds max depth \(100\)$/u;
 
@@ -69,44 +67,37 @@ function nestedBraceAst(depth) {
   return root;
 }
 
-describe("registry braces with the depth-guard patch", () => {
-  it("resolves braces from the registry at the GHSA-grv7 fixed version", () => {
-    expect(workspace.overrides?.["braces@>=3.0.0 <3.0.4"]).toBeUndefined();
-    expect(lock.overrides?.["braces@>=3.0.0 <3.0.4"]).toBeUndefined();
-    expect(workspace.patchedDependencies?.[PATCH_KEY]).toBe("patches/braces@3.0.3.patch");
-    // lockfile의 patchedDependencies 값은 패치 내용의 sha256 해시(64자리 hex)다.
-    expect(lock.patchedDependencies?.[PATCH_KEY]).toMatch(/^[0-9a-f]{64}$/u);
-    // 레지스트리 패키지라 integrity가 기록되고, 스캐너가 읽는 버전이 3.0.3이다.
-    expect(lock.packages?.["braces@3.0.3"]?.resolution?.integrity).toMatch(/^sha512-/u);
-    // 스냅샷의 braces는 패치가 적용된 3.0.3으로 기록된다(patch_hash 접미사).
-    expect(lock.snapshots?.["micromatch@4.0.8"]?.dependencies?.braces).toMatch(/^3\.0\.3\(patch_hash=[0-9a-f]{64}\)$/u);
-    const registryBraces = (key) => /^braces@\d/u.test(key);
-    expect(Object.keys(lock.packages ?? {}).filter(registryBraces)).toEqual(["braces@3.0.3"]);
-    expect(Object.keys(lock.packages ?? {}).filter((key) => key.includes("file:patches/braces"))).toEqual([]);
+describe("vendored braces fork in the dependency graph", () => {
+  it("overrides only the vulnerable 3.x range with the repository fork", () => {
+    expect(workspace.overrides?.[OVERRIDE_KEY]).toBe(FORK_SPECIFIER);
+    expect(lock.overrides?.[OVERRIDE_KEY]).toBe(FORK_SPECIFIER);
+    // 포크가 기존 patches/braces@3.0.3.patch 수정을 담으므로 레지스트리 braces 패치 항목은 없어야 한다.
+    expect(Object.keys(workspace.patchedDependencies ?? {}).filter((key) => key.startsWith("braces@"))).toEqual([]);
   });
 
-  it("keeps the depth guard in the patch file", () => {
-    const patch = readFileSync(PATCH_FILE, "utf8");
-    for (const [, marker] of PATCH_MARKERS) {
-      expect(patch).toContain(marker);
-    }
-    expect(patch).toContain("MAX_DEPTH: 100,");
+  it("keeps registry braces releases out of the resolved package graph", () => {
+    const registryBraces = (key) => /^braces@\d/u.test(key);
+    expect(Object.keys(lock.packages ?? {}).filter(registryBraces)).toEqual([]);
+    expect(Object.keys(lock.snapshots ?? {}).filter(registryBraces)).toEqual([]);
+    expect(lock.packages?.["braces@file:patches/braces"]?.resolution).toEqual({
+      directory: "patches/braces",
+      type: "directory",
+    });
+    expect(lock.snapshots?.["micromatch@4.0.8"]?.dependencies?.braces).toBe(FORK_SPECIFIER);
   });
 });
 
 describe("vendored braces depth guard (GHSA-vfj7-8cjw-p6xm)", () => {
   const { bracesPaths, braces, micromatch } = resolveConsumerChain();
 
-  it("routes every eslint-plugin-boundaries micromatch path to the patched registry copy", () => {
+  it("routes every eslint-plugin-boundaries micromatch path to the current fork", () => {
     expect(new Set(bracesPaths).size).toBe(1);
     const installedDirectory = dirname(bracesPaths[0]);
-    const installedPackage = JSON.parse(readFileSync(join(installedDirectory, "package.json"), "utf8"));
-    expect(installedPackage.version).toBe(REGISTRY_VERSION);
-    for (const [file, marker] of PATCH_MARKERS) {
+    for (const file of FORK_RUNTIME_FILES) {
       expect(
         readFileSync(join(installedDirectory, file), "utf8"),
-        `설치된 braces/${file}에 패치가 적용되지 않았습니다. pnpm install로 node_modules를 다시 연결하세요.`,
-      ).toContain(marker);
+        `설치된 braces/${file}가 patches/braces와 다릅니다. pnpm install로 node_modules를 다시 연결하세요.`,
+      ).toBe(readFileSync(join(FORK_DIRECTORY, file), "utf8"));
     }
   });
 
