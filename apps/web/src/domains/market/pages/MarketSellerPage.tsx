@@ -11,6 +11,7 @@ import { MarketSectionArtBanner } from "../components/MarketSectionArtBanner";
 import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
 import { MarketSellerDashboard } from "../components/MarketSellerDashboard";
 import { MarketSellerListingCard } from "../components/MarketSellerListingCard";
+import { MarketplaceSellerSettlementPanel } from "../components/MarketplaceSellerSettlementPanel";
 import { useMarketGroupBuy } from "../hooks/use-market-group-buy";
 import { useMarketSeller } from "../hooks/use-market-seller";
 import {
@@ -417,9 +418,14 @@ export function MarketSellerPage() {
       >
         <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
         {viewerId ? (
-          <div className="mt-4">
-            <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
-          </div>
+          <>
+            <div className="mt-4">
+              <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
+            </div>
+            <div className="mt-4">
+              <MarketplaceSellerSettlementPanel enabled={activeScreen === "manage"} />
+            </div>
+          </>
         ) : (
           <div className="mt-4 rounded-2xl border border-line bg-card p-8 text-center">
             <h3 className="text-base font-bold text-fg">
