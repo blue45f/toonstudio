@@ -86,8 +86,9 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 물방울(둥글게)(순위 89) | ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)(새 레이어에 그린 빗방울 점 → 유리 위 빗방울, 광원 위치·거리·평평함·높이) | 필터 갤러리 `stylize.waterdrop`([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 광원은 위치 대신 방향, 반짝임·그림자 세기·물 진하기는 더함. 방울마다 제 크기의 돔 높이·음영·그림자 식은 공개 설명만 보고 정한 해석 |
 | 아이리스 흐림(순위 91 일부) | Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)(Iris Blur: 타원 가운데 흐림 0, 윤곽 쪽으로 정한 값까지 서서히 커짐) | 필터 갤러리 `blur.iris`([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 캔버스 조절점 대신 슬라이더, 여러 핀의 필드 흐림·경로 흐림은 아직 |
 | 옆·진행 방향 흩어짐(순위 76 일부) | Procreate 핸드북 v5.4(Brush Studio › Stroke path › Jitter Lateral·Jitter Linear: 도장을 획에 수직·같은 방향으로 옮김) | 브러시 동역학 `scatterLateral`·`scatterLinear`(산포 원의 옆·진행 몫 0~100%), 브러시 스튜디오 산포 묶음 슬라이더 2개([blue45f/toonstudio#3053](https://github.com/blue45f/toonstudio/pull/3053)). 원형도 가로/세로·비틀기 기준은 아직 |
-| 혼색 물감 흐림·흐림 무작위·섞기 무작위(순위 46 일부) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Blur·Blur Jitter·Wetness Jitter) | 혼색 브러시 `blur`·`blurJitter`·`wetnessJitter`(탭 단위 선택, 혼색 패널 슬라이더 3개)(이 줄을 더한 PR). 흐림은 발자국 안 R/4 상자 흐림, 무작위는 획 첫 점과 도장 순번의 해시. Dilution·Charge·Attack·Pull·Grade 의 나머지 세부와 입력 매핑은 아직 |
-| QR 코드 그리기(순위 70) | ibisPaint X 강좌 [Filter (Draw): QR Code](https://ibispaint.com/lecture/index.jsp?no=145)(글자를 넣고 크기·색을 고른 뒤 위치를 정함) | 필터 갤러리 `render.qr-code`(이 줄을 더한 PR). 기호는 qrcode 패키지(MIT), 그리기는 픽셀마다 모듈 넓이를 나눈 상자 적분. 위치는 끌기 대신 % 슬라이더, 오류 정정·여백·밝은 칸 칠하기는 더함 |
+| 혼색 물감 흐림·흐림 무작위·섞기 무작위(순위 46 일부) | Procreate 핸드북 v5.4(Brush Studio › Wet Mix › Blur·Blur Jitter·Wetness Jitter) | 혼색 브러시 `blur`·`blurJitter`·`wetnessJitter`(탭 단위 선택, 혼색 패널 슬라이더 3개)([blue45f/toonstudio#3057](https://github.com/blue45f/toonstudio/pull/3057)). 흐림은 발자국 안 R/4 상자 흐림, 무작위는 획 첫 점과 도장 순번의 해시. Dilution·Charge·Attack·Pull·Grade 의 나머지 세부와 입력 매핑은 아직 |
+| QR 코드 그리기(순위 70) | ibisPaint X 강좌 [Filter (Draw): QR Code](https://ibispaint.com/lecture/index.jsp?no=145)(글자를 넣고 크기·색을 고른 뒤 위치를 정함) | 필터 갤러리 `render.qr-code`([blue45f/toonstudio#3057](https://github.com/blue45f/toonstudio/pull/3057)). 기호는 qrcode 패키지(MIT), 그리기는 픽셀마다 모듈 넓이를 나눈 상자 적분. 위치는 끌기 대신 % 슬라이더, 오류 정정·여백·밝은 칸 칠하기는 더함 |
+| 필압 평활(순위 8 일부) | Krita 설명서 [Freehand Brush Tool](https://docs.krita.org/en/reference_manual/tools/freehand_brush.html)(Smoothing › Smooth Pressure: 필압 입력에도 평활을 걸어 굵기 등이 고르게 됨) | 브러시 동역학 `pressureSmoothing`(획을 따라 걸어간 거리 기반 한 극 저역 필터, 인과 적층·일반 계획 공통), "입력원별 반응" 묶음 슬라이더(이 줄을 더한 PR). Krita 는 손떨림 보정의 부가 선택이지만 여기서는 브러시별 설정이고 식은 여기서 정함. 모션 필터링·빠른 획 강화·시작점 평균은 아직 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -111,7 +112,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
 | 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
 | 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
-| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 6종 |
+| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 6종, 브러시별 필압 평활(3절) |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |

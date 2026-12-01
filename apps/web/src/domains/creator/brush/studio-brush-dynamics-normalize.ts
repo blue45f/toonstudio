@@ -34,6 +34,7 @@ import {
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
 import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
+import { studioBrushPressureSmoothingField } from "./studio-brush-pressure-smoothing";
 import { studioBrushStrokeFalloffField } from "./studio-brush-stroke-falloff";
 import { studioCspBrushExtensionsField } from "./studio-brush-stroke-color-dynamics";
 import {
@@ -529,9 +530,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     ...(source.causalStampGridRule === STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID_RULE_V2_PIN
       ? { causalStampGridRule: STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID_RULE_V2_PIN }
       : {}),
-    ...(isStudioBrushDynamicsPresetId(source.presetId)
-      ? { presetId: source.presetId }
-      : {}),
+    ...(isStudioBrushDynamicsPresetId(source.presetId) ? { presetId: source.presetId } : {}),
     ...(scatterCount ? { scatterCount } : {}),
     ...(strokeBlendMode ? { strokeBlendMode } : {}),
     seed: uint32(source.seed, INTERNAL_DEFAULT_SETTINGS.seed),
@@ -543,6 +542,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     scatterRatio,
     ...normalizeStudioBrushScatterCountFields(source),
     ...studioBrushStrokeFalloffField(source.strokeFalloff),
+    ...studioBrushPressureSmoothingField(source.pressureSmoothing),
     taper: normalizeTaper(source.taper),
     tip,
     colorDynamics: normalizeStudioBrushColorDynamicsSettings(source.colorDynamics),

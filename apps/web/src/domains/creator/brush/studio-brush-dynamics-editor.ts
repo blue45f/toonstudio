@@ -214,6 +214,14 @@ export function updateStudioBrushDynamicsColorDynamics(
   });
 }
 
+/** Krita Smooth Pressure-style amount 0..1; 0 removes the key (studio-brush-pressure-smoothing). */
+export function updateStudioBrushDynamicsPressureSmoothing(
+  settings: unknown,
+  pressureSmoothing: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), pressureSmoothing });
+}
+
 /** Procreate Fall Off amount 0..1; 0 removes the key (studio-brush-stroke-falloff). */
 export function updateStudioBrushDynamicsStrokeFalloff(
   settings: unknown,

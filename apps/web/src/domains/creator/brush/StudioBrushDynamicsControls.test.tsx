@@ -9,6 +9,10 @@ import {
   studioBrushDynamicsPresetSettings,
 } from "./studio-brush-dynamics";
 import { findStudioBrushDynamicsMapping } from "./studio-brush-dynamics-editor";
+import {
+  STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_EN,
+  STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO,
+} from "./studio-brush-pressure-smoothing-i18n";
 import { STUDIO_BRUSH_TAPER_I18N_EN, STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import {
   StudioBrushColorDynamicsControls,
@@ -45,6 +49,23 @@ describe("StudioBrushDynamicsInputMatrix", () => {
     expect(html).toContain("획 방향");
     expect(html).toContain("획 무작위");
     expect(html).not.toContain("<details open");
+  });
+
+  it("필압 평활 슬라이더는 0~100% 로 값을 쓰고 0 이면 키를 지우며, 해요체 안내를 보인다", () => {
+    const settings = studioBrushDynamicsPresetSettings("ink-particle");
+    const onSettingsChange = vi.fn();
+    const view = render(<StudioBrushDynamicsInputMatrix settings={settings} onSettingsChange={onSettingsChange} />);
+    const slider = screen.getByLabelText("필압 평활") as HTMLInputElement;
+    expect([slider.min, slider.max, slider.value]).toEqual(["0", "1", "0"]);
+    fireEvent.change(slider, { target: { value: "0.35" } });
+    const smoothed = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(smoothed.pressureSmoothing).toBe(0.35);
+    view.rerender(<StudioBrushDynamicsInputMatrix settings={smoothed} onSettingsChange={onSettingsChange} />);
+    expect(screen.getByText("35%")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("필압 평활"), { target: { value: "0" } });
+    expect(onSettingsChange.mock.calls.at(-1)?.[0]).not.toHaveProperty("pressureSmoothing");
+    expect(screen.getByText(/필압이 갑자기 튀지 않게/).textContent).toMatch(/요\.$/);
+    expect(Object.keys(STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_EN)).toEqual(Object.keys(STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO));
   });
 
   it("maps stroke random onto angle as a whole-turn rotation drawn once per stroke", () => {
