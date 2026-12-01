@@ -30,7 +30,7 @@ import {
   type QuickStartIntent,
   type RadialTargetKind,
   type StudioScalePreset,
-  type TimeMachineCheckpoint,
+  type TimeMachineCheckpointInput,
   type VirtualCrewLayerState,
   type VirtualCrewReviewOutcome,
   type VirtualCrewRole,
@@ -93,7 +93,7 @@ const INITIAL_LAYER_STATE: VirtualCrewLayerState = Object.freeze({
 });
 
 const BASE_TIME_MS = 1_764_576_000_000;
-const INITIAL_TIMEMACHINE_CHECKPOINTS: readonly TimeMachineCheckpoint[] = Object.freeze([
+const INITIAL_TIMEMACHINE_CHECKPOINTS: readonly TimeMachineCheckpointInput[] = Object.freeze([
   { id: "cp-1", timestampMs: BASE_TIME_MS - 18 * 60_000, labelKo: "컷 프레임 나누기", actionKind: "sketch", layerRevision: 1, snapshotHash: "snap-tm-01", canvasPreviewNoteKo: "세로 3컷 구도 분할 완료" },
   { id: "cp-2", timestampMs: BASE_TIME_MS - 10 * 60_000, labelKo: "인물 선화 정리", actionKind: "sketch", layerRevision: 2, snapshotHash: "snap-tm-02", canvasPreviewNoteKo: "표정·손동작 펜선 확정" },
   { id: "cp-3", timestampMs: BASE_TIME_MS - 4 * 60_000, labelKo: "말풍선 초안 배치", actionKind: "lettering", layerRevision: 3, snapshotHash: "snap-tm-03", canvasPreviewNoteKo: "대사 3개 어절 줄바꿈 정렬" },
@@ -245,7 +245,7 @@ export function StudioEffortlessUxAndCrewPanel(
   const handleCrewDecision = (role: VirtualCrewRole, decision: "accept" | "revert"): void => {
     const proposal = crewTasks[role];
     if (!proposal) return;
-    const outcome = resolveVirtualCrewReview(proposal, decision);
+    const outcome = resolveVirtualCrewReview(proposal, decision, canvasLayerState);
     setCrewTasks((prev) => ({ ...prev, [role]: outcome.updatedTask }));
     setCanvasLayerState(outcome.resultingLayerState);
     setCrewFeedbackKo(outcome.feedbackKo);

@@ -31,7 +31,7 @@ import {
   runEffortlessUxAndVirtualCrewSelfCheck,
   scrubTimeMachineSnapshot,
   translateTechnicalActionToPlainKorean,
-  type TimeMachineCheckpoint,
+  type TimeMachineCheckpointInput,
   type VirtualCrewLayerState,
 } from "./index";
 
@@ -43,6 +43,7 @@ const INTENT_SRC = readFileSync(
   "utf8",
 );
 const CREW_SRC = readFileSync(resolve(MODULE_DIR, "virtual-crew-and-timemachine.ts"), "utf8");
+const TIMEMACHINE_SRC = readFileSync(resolve(MODULE_DIR, "timemachine-and-ghost-guide.ts"), "utf8");
 const SVG_SRC = readFileSync(resolve(MODULE_DIR, "StudioRadialQuickRingSvg.tsx"), "utf8");
 const PANEL_SRC = readFileSync(resolve(MODULE_DIR, "StudioEffortlessUxAndCrewPanel.tsx"), "utf8");
 const INDEX_SRC = readFileSync(resolve(MODULE_DIR, "index.ts"), "utf8");
@@ -50,7 +51,7 @@ const TEST_SRC = readFileSync(
   resolve(MODULE_DIR, "studio-effortless-ux-and-virtual-crew.test.ts"),
   "utf8",
 );
-const PROD_SOURCES = `${TYPES_SRC}\n${CATALOGS_SRC}\n${INTENT_SRC}\n${CREW_SRC}\n${SVG_SRC}\n${PANEL_SRC}\n${INDEX_SRC}`;
+const PROD_SOURCES = `${TYPES_SRC}\n${CATALOGS_SRC}\n${INTENT_SRC}\n${CREW_SRC}\n${TIMEMACHINE_SRC}\n${SVG_SRC}\n${PANEL_SRC}\n${INDEX_SRC}`;
 
 function makeSampleLayerState(): VirtualCrewLayerState {
   return {
@@ -67,7 +68,7 @@ function makeSampleLayerState(): VirtualCrewLayerState {
   };
 }
 
-function makeSampleCheckpoints(): readonly TimeMachineCheckpoint[] {
+function makeSampleCheckpoints(): readonly TimeMachineCheckpointInput[] {
   const head = 1_764_576_000_000;
   return [
     {
@@ -378,8 +379,9 @@ describe("Track-11: 초직관 의도 시작·무전문용어·방사형 퀵 링�
       const ready = markVirtualCrewTaskReady(pending);
       expect(ready.status).toBe("ready-for-review");
 
-      const accepted = resolveVirtualCrewReview(ready, "accept", "2026-12-01T10:00:00Z");
+      const accepted = resolveVirtualCrewReview(ready, "accept", original, "2026-12-01T10:00:00Z");
       expect(accepted.appliedToCanvas).toBe(true);
+      expect(accepted.rolledBackAppliedChange).toBe(false);
       expect(accepted.updatedTask.status).toBe("accepted");
       expect(accepted.resultingLayerState.revision).toBe(original.revision + 1);
       expect(accepted.resultingLayerState.metrics.flatFillCoveragePct).toBeGreaterThan(
@@ -394,12 +396,13 @@ describe("Track-11: 초직관 의도 시작·무전문용어·방사형 퀵 링�
         currentLayerState: original,
       });
 
-      const reverted = resolveVirtualCrewReview(proposal, "revert");
+      const reverted = resolveVirtualCrewReview(proposal, "revert", original);
       expect(reverted.appliedToCanvas).toBe(false);
+      expect(reverted.rolledBackAppliedChange).toBe(false);
       expect(reverted.updatedTask.status).toBe("reverted");
       expect(reverted.resultingLayerState).toEqual(proposal.beforeSnapshot);
 
-      const retryAccept = resolveVirtualCrewReview(reverted.updatedTask, "accept");
+      const retryAccept = resolveVirtualCrewReview(reverted.updatedTask, "accept", original);
       expect(retryAccept.appliedToCanvas).toBe(false);
       expect(retryAccept.resultingLayerState).toEqual(proposal.beforeSnapshot);
     });
@@ -410,11 +413,16 @@ describe("Track-11: 초직관 의도 시작·무전문용어·방사형 퀵 링�
         role: "deadline-qc-pd",
         currentLayerState: original,
       });
-      const accepted = resolveVirtualCrewReview(proposal, "accept");
+      const accepted = resolveVirtualCrewReview(proposal, "accept", original);
       expect(accepted.resultingLayerState.metrics.qcIssueCount).toBe(0);
 
-      const rolledBack = resolveVirtualCrewReview(accepted.updatedTask, "revert");
+      const rolledBack = resolveVirtualCrewReview(
+        accepted.updatedTask,
+        "revert",
+        accepted.resultingLayerState,
+      );
       expect(rolledBack.appliedToCanvas).toBe(false);
+      expect(rolledBack.rolledBackAppliedChange).toBe(true);
       expect(rolledBack.updatedTask.status).toBe("reverted");
       expect(rolledBack.resultingLayerState.revision).toBe(original.revision);
       expect(rolledBack.resultingLayerState.metrics.qcIssueCount).toBe(3);
@@ -611,6 +619,7 @@ describe("Track-11: 초직관 의도 시작·무전문용어·방사형 퀵 링�
       expect(CATALOGS_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(INTENT_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(CREW_SRC.split("\n").length).toBeLessThanOrEqual(680);
+      expect(TIMEMACHINE_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(SVG_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(PANEL_SRC.split("\n").length).toBeLessThanOrEqual(680);
       expect(INDEX_SRC.split("\n").length).toBeLessThanOrEqual(680);

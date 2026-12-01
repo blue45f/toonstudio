@@ -1,21 +1,17 @@
 /**
- * ToonStudio Track-11 1인 작가 가상 팀원(Virtual Crew) 비파괴 오케스트레이터 ·
- * 되돌리기 공포 0% 비파괴 타임머신 스크러버 · 첫 도구 3초 고스트 가이드.
+ * ToonStudio Track-11 1인 작가 가상 팀원(Virtual Crew) 비파괴 오케스트레이터.
  *
  * - 가상 팀원은 원본 레이어를 절대 직접 덮어쓰지 않는다(overwritesOriginalDirectly: false).
- * - 모든 제안은 로컬 비용 ₩0 · 비파괴 프리뷰(pending-review / ready-for-review)로 생성되고
- *   작가가 accept 또는 revert를 확정할 때만 반영·복구된다.
+ * - 모든 제안은 로컬 비용 ₩0 · 비파괴 프리뷰(pending-review / ready-for-review)로 생성된다.
+ * - accept는 ready-for-review 상태와 현재 캔버스 해시 일치 시에만 반영되며,
+ *   revert는 이후 작업이 누적된 캔버스를 덮어쓰지 않도록 현재 해시를 대조한다.
+ * - accept/revert 외의 알 수 없는 결정 값은 fail-closed 노옵으로 차단한다.
  */
 
+import { deepFreeze } from "./effortless-ux-catalogs";
 import {
   VIRTUAL_CREW_ROLES,
   type DispatchVirtualCrewTaskInput,
-  type FirstUseGhostGuideInput,
-  type FirstUseGhostGuideState,
-  type TimeMachineCheckpoint,
-  type TimeMachineScrubResult,
-  type TimeMachineScrubTarget,
-  type TimeMachineTimeline,
   type VirtualCrewDiffItem,
   type VirtualCrewLayerMetrics,
   type VirtualCrewLayerState,
@@ -29,13 +25,20 @@ import {
   clampFiniteNumber,
   sanitizeNonNegativeInt,
 } from "./intent-start-jargon-and-radial-ring";
+import { computeLocalSnapshotHash } from "./timemachine-and-ghost-guide";
 
-export const GHOST_GUIDE_DURATION_MS = 3000 as const;
-const GHOST_GUIDE_FADE_START_MS = 2400;
-const TEN_MINUTES_MS = 10 * 60 * 1000;
+export {
+  GHOST_GUIDE_COPY_BY_TOOL,
+  GHOST_GUIDE_DURATION_MS,
+  appendTimeMachineCheckpoint,
+  computeLocalSnapshotHash,
+  createTimeMachineTimeline,
+  resolveFirstUseGhostGuide,
+  scrubTimeMachineSnapshot,
+} from "./timemachine-and-ghost-guide";
 
 export const VIRTUAL_CREW_PROFILES: Readonly<Record<VirtualCrewRole, VirtualCrewProfile>> =
-  Object.freeze({
+  deepFreeze({
     "flat-color-assistant": {
       role: "flat-color-assistant",
       roleNameKo: "밑색 어시스턴트",
@@ -59,44 +62,35 @@ export const VIRTUAL_CREW_PROFILES: Readonly<Record<VirtualCrewRole, VirtualCrew
     },
   });
 
-/** 결정론적 로컬 스냅샷 식별 해시(FNV-1a 32-bit 2중 혼합, 외부 의존성 0건). */
-function computeLocalSnapshotHash(seed: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < seed.length; i += 1) {
-    const code = seed.charCodeAt(i);
-    h1 ^= code;
-    h1 = Math.imul(h1, 0x01000193);
-    h2 ^= code + i;
-    h2 = Math.imul(h2, 0x85ebca6b);
-  }
-  const part1 = (h1 >>> 0).toString(16).padStart(8, "0");
-  const part2 = (h2 >>> 0).toString(16).padStart(8, "0");
-  return `snap-${part1}${part2}`;
-}
-
-function sanitizeMetrics(metrics: VirtualCrewLayerMetrics): VirtualCrewLayerMetrics {
+function sanitizeMetrics(
+  metrics: Partial<VirtualCrewLayerMetrics> | undefined | null,
+): VirtualCrewLayerMetrics {
+  const m = metrics ?? {};
   return Object.freeze({
-    flatFillCoveragePct: Number(clampFiniteNumber(metrics.flatFillCoveragePct, 0, 100, 0).toFixed(1)),
-    gapSealedCount: sanitizeNonNegativeInt(metrics.gapSealedCount, 0),
-    lightingContrastScore: Number(clampFiniteNumber(metrics.lightingContrastScore, 0, 100, 50).toFixed(1)),
-    qcIssueCount: sanitizeNonNegativeInt(metrics.qcIssueCount, 0),
+    flatFillCoveragePct: Number(clampFiniteNumber(m.flatFillCoveragePct, 0, 100, 0).toFixed(1)),
+    gapSealedCount: sanitizeNonNegativeInt(m.gapSealedCount, 0),
+    lightingContrastScore: Number(
+      clampFiniteNumber(m.lightingContrastScore, 0, 100, 50).toFixed(1),
+    ),
+    qcIssueCount: sanitizeNonNegativeInt(m.qcIssueCount, 0),
   });
 }
 
-function cloneLayerState(state: VirtualCrewLayerState): VirtualCrewLayerState {
-  const safeCutId = typeof state.cutId === "string" && state.cutId.trim().length > 0
-    ? state.cutId.trim()
-    : "cut-01";
-  const safeRevision = sanitizeNonNegativeInt(state.revision, 0);
-  const safeMetrics = sanitizeMetrics(state.metrics);
+function cloneLayerState(
+  state: Partial<VirtualCrewLayerState> | undefined | null,
+): VirtualCrewLayerState {
+  const s = state ?? {};
+  const safeCutId =
+    typeof s.cutId === "string" && s.cutId.trim().length > 0 ? s.cutId.trim() : "cut-01";
+  const safeRevision = sanitizeNonNegativeInt(s.revision, 0);
+  const safeMetrics = sanitizeMetrics(s.metrics);
   const safeSummary =
-    typeof state.summaryKo === "string" && state.summaryKo.trim().length > 0
-      ? state.summaryKo.trim()
+    typeof s.summaryKo === "string" && s.summaryKo.trim().length > 0
+      ? s.summaryKo.trim()
       : "기본 컷 스냅샷";
   const safeHash =
-    typeof state.layerHash === "string" && state.layerHash.trim().length > 0
-      ? state.layerHash.trim()
+    typeof s.layerHash === "string" && s.layerHash.trim().length > 0
+      ? s.layerHash.trim()
       : computeLocalSnapshotHash(`${safeCutId}:${safeRevision}:${safeSummary}`);
 
   return Object.freeze({
@@ -130,6 +124,10 @@ export function dispatchVirtualCrewTask(
     typeof input.targetMoodKo === "string" && input.targetMoodKo.trim().length > 0
       ? input.targetMoodKo.trim()
       : "저녁 노을";
+  const requestNote =
+    typeof input.requestNoteKo === "string" && input.requestNoteKo.trim().length > 0
+      ? input.requestNoteKo.trim()
+      : null;
 
   let nextMetrics: VirtualCrewLayerMetrics;
   let stagedSummaryKo: string;
@@ -137,7 +135,9 @@ export function dispatchVirtualCrewTask(
   let diffItems: readonly VirtualCrewDiffItem[];
 
   if (role === "flat-color-assistant") {
-    const nextFill = Number(Math.min(100, Math.max(beforeSnapshot.metrics.flatFillCoveragePct + 42, 96)).toFixed(1));
+    const nextFill = Number(
+      Math.min(100, Math.max(beforeSnapshot.metrics.flatFillCoveragePct + 42, 96)).toFixed(1),
+    );
     const newlySealed = 6;
     const nextSealed = beforeSnapshot.metrics.gapSealedCount + newlySealed;
     nextMetrics = Object.freeze({
@@ -147,7 +147,7 @@ export function dispatchVirtualCrewTask(
     });
     stagedSummaryKo = `${cutTitle} 선화 틈새 ${newlySealed}곳 봉합 및 지정 팔레트 밑색 채움 제안`;
     diffSummaryKo = `밑색 채움 ${beforeSnapshot.metrics.flatFillCoveragePct}% → ${nextFill}% · 열린 선화 ${newlySealed}곳 자동 봉합 (원본 선화 레이어 잠금 유지)`;
-    diffItems = Object.freeze([
+    diffItems = deepFreeze([
       {
         regionKo: "선화 열린 경계",
         beforeKo: `미봉합 틈새 ${newlySealed}곳`,
@@ -162,19 +162,20 @@ export function dispatchVirtualCrewTask(
       },
     ]);
   } else if (role === "lighting-director") {
+    const beforeScore = beforeSnapshot.metrics.lightingContrastScore;
     const nextContrast = Number(
-      Math.min(98, Math.max(beforeSnapshot.metrics.lightingContrastScore + 24, 86)).toFixed(1),
+      Math.max(beforeScore, Math.min(98, Math.max(beforeScore + 24, 86))).toFixed(1),
     );
     nextMetrics = Object.freeze({
       ...beforeSnapshot.metrics,
       lightingContrastScore: nextContrast,
     });
     stagedSummaryKo = `${cutTitle} '${targetMood}' 2단 셀 명암 및 역광 레이어 제안`;
-    diffSummaryKo = `장면 명암 대비 ${beforeSnapshot.metrics.lightingContrastScore}점 → ${nextContrast}점 · '${targetMood}' 2단 그림자·역광 비파괴 얹기`;
-    diffItems = Object.freeze([
+    diffSummaryKo = `장면 명암 대비 ${beforeScore}점 → ${nextContrast}점 · '${targetMood}' 2단 그림자·역광 비파괴 얹기`;
+    diffItems = deepFreeze([
       {
         regionKo: "2단 셀 그림자",
-        beforeKo: `평면 채색 (대비 ${beforeSnapshot.metrics.lightingContrastScore}점)`,
+        beforeKo: `평면 채색 (대비 ${beforeScore}점)`,
         afterKo: `${targetMood} 광원 기준 2단 명암 (${nextContrast}점)`,
         impactKind: "lighting",
       },
@@ -195,7 +196,7 @@ export function dispatchVirtualCrewTask(
     });
     stagedSummaryKo = `${cutTitle} 오타·말풍선 넘침·권리 출고 점검 보정 제안`;
     diffSummaryKo = `출고 점검 항목 ${beforeSnapshot.metrics.qcIssueCount}건 → ${remainingIssues}건 · 말풍선 여백·폰트 저작권 검증 완료`;
-    diffItems = Object.freeze([
+    diffItems = deepFreeze([
       {
         regionKo: "대사·말풍선 여백",
         beforeKo: `오타·넘침 의심 ${beforeSnapshot.metrics.qcIssueCount}건`,
@@ -211,12 +212,15 @@ export function dispatchVirtualCrewTask(
     ]);
   }
 
+  const stagedHash = computeLocalSnapshotHash(
+    `${beforeSnapshot.cutId}:${beforeSnapshot.layerHash}:${role}:${nextRevision}:${stagedSummaryKo}:${requestNote ?? ""}:${JSON.stringify(nextMetrics)}`,
+  );
+  const shortHashSuffix = stagedHash.slice(-6);
+
   const stagedPreviewSnapshot: VirtualCrewLayerState = Object.freeze({
     cutId: beforeSnapshot.cutId,
     revision: nextRevision,
-    layerHash: computeLocalSnapshotHash(
-      `${beforeSnapshot.cutId}:${role}:${nextRevision}:${JSON.stringify(nextMetrics)}`,
-    ),
+    layerHash: stagedHash,
     summaryKo: stagedSummaryKo,
     metrics: nextMetrics,
   });
@@ -224,7 +228,7 @@ export function dispatchVirtualCrewTask(
   const status = input.initialStatus === "pending-review" ? "pending-review" : "ready-for-review";
 
   return Object.freeze({
-    taskId: `crew-${role}-${beforeSnapshot.cutId}-r${nextRevision}-${seq}`,
+    taskId: `crew-${role}-${beforeSnapshot.cutId}-r${nextRevision}-${seq}-${shortHashSuffix}`,
     role,
     roleNameKo: profile.roleNameKo,
     roleSubtitleKo: profile.specialtyKo,
@@ -240,10 +244,7 @@ export function dispatchVirtualCrewTask(
     diffSummaryKo,
     diffItems,
     decidedAtIso: null,
-    decisionNoteKo:
-      typeof input.requestNoteKo === "string" && input.requestNoteKo.trim().length > 0
-        ? input.requestNoteKo.trim()
-        : null,
+    decisionNoteKo: requestNote,
   });
 }
 
@@ -262,47 +263,134 @@ export function markVirtualCrewTaskReady(
 }
 
 /**
- * 작가가 가상 팀원의 비파괴 제안을 확정(accept)하거나 원본으로 복구(revert)한다.
- * revert 호출 시 직전 스냅샷(beforeSnapshot)을 100% 동일하게 되돌리며,
- * 이미 적용(accepted)한 뒤에도 언제든 안전하게 revert 롤백할 수 있다.
+ * 작가가 가상 팀원의 비파괴 제안을 확정(accept)하거나 되돌린다(revert).
+ *
+ * - accept: task.status === "ready-for-review" 이고 현재 캔버스 해시가 beforeSnapshot과 일치할 때만 적용.
+ * - revert(accepted): 현재 캔버스 해시가 stagedPreviewSnapshot과 일치할 때만 롤백(이후 작업 보호).
+ * - revert(미적용): 현재 캔버스(currentLayerState)를 그대로 유지해 대기 중 추가된 선을 보존.
+ * - 허용되지 않은 decision 값은 fail-closed 노옵으로 차단한다.
  */
 export function resolveVirtualCrewReview(
   task: VirtualCrewTaskProposal,
   decision: VirtualCrewReviewDecision,
+  currentLayerState: VirtualCrewLayerState,
   decidedAtIso = "2026-12-01T09:00:00Z",
 ): VirtualCrewReviewOutcome {
+  const safeCurrent = cloneLayerState(currentLayerState);
   const safeTimestamp =
     typeof decidedAtIso === "string" && decidedAtIso.trim().length > 0
       ? decidedAtIso.trim()
       : "2026-12-01T09:00:00Z";
 
+  // 허용 목록(accept / revert) 외의 값은 fail-closed 노옵으로 차단한다.
+  if (decision !== "accept" && decision !== "revert") {
+    return Object.freeze({
+      decision: "revert",
+      appliedToCanvas: false,
+      rolledBackAppliedChange: false,
+      resultingLayerState: safeCurrent,
+      updatedTask: task,
+      rollbackAvailable:
+        task.status === "accepted" &&
+        safeCurrent.layerHash === task.stagedPreviewSnapshot.layerHash,
+      feedbackKo: "허용되지 않은 검토 명령입니다. 적용 또는 되돌리기만 선택할 수 있어 현재 캔버스를 유지했습니다.",
+    });
+  }
+
   if (decision === "revert") {
-    const revertedTask: VirtualCrewTaskProposal = Object.freeze({
+    if (task.status === "accepted") {
+      if (safeCurrent.layerHash !== task.stagedPreviewSnapshot.layerHash) {
+        return Object.freeze({
+          decision: "revert",
+          appliedToCanvas: false,
+          rolledBackAppliedChange: false,
+          resultingLayerState: safeCurrent,
+          updatedTask: task,
+          rollbackAvailable: false,
+          feedbackKo: "이후 작업이 있어 타임머신으로 되돌려 주세요. 현재 캔버스 상태를 그대로 보호했습니다.",
+        });
+      }
+
+      const rolledBackTask: VirtualCrewTaskProposal = Object.freeze({
+        ...task,
+        status: "reverted",
+        awaitingCreatorDecision: false,
+        decidedAtIso: safeTimestamp,
+        decisionNoteKo: "작가가 적용된 제안을 직전 원본 스냅샷으로 롤백했습니다.",
+      });
+      return Object.freeze({
+        decision: "revert",
+        appliedToCanvas: false,
+        rolledBackAppliedChange: true,
+        resultingLayerState: cloneLayerState(task.beforeSnapshot),
+        updatedTask: rolledBackTask,
+        rollbackAvailable: false,
+        feedbackKo: `${task.roleNameKo} 적용 결과를 롤백해 직전 원본 레이어(r${task.beforeSnapshot.revision})로 복구했습니다.`,
+      });
+    }
+
+    if (task.status === "reverted") {
+      return Object.freeze({
+        decision: "revert",
+        appliedToCanvas: false,
+        rolledBackAppliedChange: false,
+        resultingLayerState: safeCurrent,
+        updatedTask: task,
+        rollbackAvailable: false,
+        feedbackKo: "이미 되돌린 제안입니다. 현재 캔버스 상태를 그대로 유지했습니다.",
+      });
+    }
+
+    // 미적용(pending-review / ready-for-review) 제안 폐기 시 현재 캔버스 작업을 훼손하지 않는다.
+    const discardedTask: VirtualCrewTaskProposal = Object.freeze({
       ...task,
       status: "reverted",
       awaitingCreatorDecision: false,
       decidedAtIso: safeTimestamp,
-      decisionNoteKo: "작가가 원본 유지를 선택해 제안을 비파괴 폐기했습니다.",
+      decisionNoteKo: "작가가 미적용 제안을 비파괴 폐기하고 현재 캔버스를 유지했습니다.",
     });
     return Object.freeze({
       decision: "revert",
       appliedToCanvas: false,
-      resultingLayerState: cloneLayerState(task.beforeSnapshot),
-      updatedTask: revertedTask,
+      rolledBackAppliedChange: false,
+      resultingLayerState: safeCurrent,
+      updatedTask: discardedTask,
       rollbackAvailable: false,
-      feedbackKo: `${task.roleNameKo} 제안을 되돌려 원본 레이어(r${task.beforeSnapshot.revision})를 그대로 유지했습니다.`,
+      feedbackKo: `${task.roleNameKo} 제안을 폐기하고 현재 캔버스(r${safeCurrent.revision})를 그대로 유지했습니다.`,
     });
   }
 
-  // 이미 폐기(reverted)된 제안은 실수로 재적용되지 않게 원본을 보호한다.
-  if (task.status === "reverted") {
+  // accept: 반드시 ready-for-review 상태에서만 허용한다.
+  if (task.status !== "ready-for-review") {
+    const statusReasonKo =
+      task.status === "pending-review"
+        ? "미리보기가 아직 준비 중입니다. 검토 가능 상태가 된 뒤 적용해 주세요."
+        : task.status === "accepted"
+          ? "이미 적용된 제안입니다. 중복 반영하지 않았습니다."
+          : "이미 되돌린 제안입니다. 새로 작업을 맡겨 비파괴 미리보기를 다시 확인하세요.";
     return Object.freeze({
       decision: "accept",
       appliedToCanvas: false,
-      resultingLayerState: cloneLayerState(task.beforeSnapshot),
+      rolledBackAppliedChange: false,
+      resultingLayerState: safeCurrent,
+      updatedTask: task,
+      rollbackAvailable:
+        task.status === "accepted" &&
+        safeCurrent.layerHash === task.stagedPreviewSnapshot.layerHash,
+      feedbackKo: statusReasonKo,
+    });
+  }
+
+  // accept 시점에 현재 캔버스가 제안 기준 원본(beforeSnapshot)과 다르면 후속 작업을 보호한다.
+  if (safeCurrent.layerHash !== task.beforeSnapshot.layerHash) {
+    return Object.freeze({
+      decision: "accept",
+      appliedToCanvas: false,
+      rolledBackAppliedChange: false,
+      resultingLayerState: safeCurrent,
       updatedTask: task,
       rollbackAvailable: false,
-      feedbackKo: "이미 되돌린 제안입니다. 새로 작업을 맡겨 비파괴 미리보기를 다시 확인하세요.",
+      feedbackKo: "제안 생성 이후 캔버스가 변경되어 반영을 막았습니다. 최신 컷 기준으로 다시 맡겨 주세요.",
     });
   }
 
@@ -317,253 +405,10 @@ export function resolveVirtualCrewReview(
   return Object.freeze({
     decision: "accept",
     appliedToCanvas: true,
+    rolledBackAppliedChange: false,
     resultingLayerState: cloneLayerState(task.stagedPreviewSnapshot),
     updatedTask: acceptedTask,
     rollbackAvailable: true,
-    feedbackKo: `${task.roleNameKo} 제안을 새 레이어(r${task.stagedPreviewSnapshot.revision})로 적용했습니다. 언제든 되돌릴 수 있습니다.`,
-  });
-}
-
-// 타임라인 객체별 O(1) 10분 전 인덱스 캐시(외부 변경 불가 WeakMap)
-const TEN_MIN_INDEX_CACHE = new WeakMap<TimeMachineTimeline, number>();
-
-function computeTenMinuteAgoIndex(checkpoints: readonly TimeMachineCheckpoint[]): number {
-  if (checkpoints.length <= 1) return 0;
-  const headTs = checkpoints[checkpoints.length - 1].timestampMs;
-  const targetTs = headTs - TEN_MINUTES_MS;
-  let bestIdx = 0;
-  let bestDistance = Math.abs(checkpoints[0].timestampMs - targetTs);
-
-  for (let i = 1; i < checkpoints.length; i += 1) {
-    const dist = Math.abs(checkpoints[i].timestampMs - targetTs);
-    if (dist <= bestDistance) {
-      bestDistance = dist;
-      bestIdx = i;
-    }
-  }
-  return bestIdx;
-}
-
-function sanitizeCheckpoint(
-  raw: TimeMachineCheckpoint,
-  fallbackIndex: number,
-): TimeMachineCheckpoint {
-  const timestampMs = sanitizeNonNegativeInt(raw.timestampMs, fallbackIndex * 60_000);
-  const layerRevision = sanitizeNonNegativeInt(raw.layerRevision, fallbackIndex);
-  const id =
-    typeof raw.id === "string" && raw.id.trim().length > 0
-      ? raw.id.trim()
-      : `cp-${fallbackIndex}`;
-  const labelKo =
-    typeof raw.labelKo === "string" && raw.labelKo.trim().length > 0
-      ? raw.labelKo.trim()
-      : `체크포인트 ${fallbackIndex + 1}`;
-  const canvasPreviewNoteKo =
-    typeof raw.canvasPreviewNoteKo === "string" && raw.canvasPreviewNoteKo.trim().length > 0
-      ? raw.canvasPreviewNoteKo.trim()
-      : labelKo;
-  const snapshotHash =
-    typeof raw.snapshotHash === "string" && raw.snapshotHash.trim().length > 0
-      ? raw.snapshotHash.trim()
-      : computeLocalSnapshotHash(`${id}:${timestampMs}:${layerRevision}`);
-
-  return Object.freeze({
-    id,
-    timestampMs,
-    labelKo,
-    actionKind: raw.actionKind,
-    layerRevision,
-    snapshotHash,
-    canvasPreviewNoteKo,
-  });
-}
-
-/**
- * 되돌리기 공포 0% 비파괴 타임머신 타임라인을 생성한다.
- * 체크포인트가 비어 있어도 안전한 시작 체크포인트를 자동 구성한다.
- */
-export function createTimeMachineTimeline(
-  checkpoints: readonly TimeMachineCheckpoint[],
-): TimeMachineTimeline {
-  const sourceList = Array.isArray(checkpoints) && checkpoints.length > 0
-    ? checkpoints.map((cp, idx) => sanitizeCheckpoint(cp, idx))
-    : [
-        Object.freeze({
-          id: "cp-initial",
-          timestampMs: 0,
-          labelKo: "작업 시작 체크포인트",
-          actionKind: "autosave" as const,
-          layerRevision: 0,
-          snapshotHash: computeLocalSnapshotHash("cp-initial:0:0"),
-          canvasPreviewNoteKo: "초기 빈 캔버스 상태",
-        }),
-      ];
-
-  const sorted = Object.freeze([...sourceList].sort((a, b) => a.timestampMs - b.timestampMs));
-  const headIndex = sorted.length - 1;
-  const timeline: TimeMachineTimeline = Object.freeze({
-    checkpoints: sorted,
-    activeIndex: headIndex,
-    headIndex,
-    nonDestructiveBranching: true,
-  });
-  TEN_MIN_INDEX_CACHE.set(timeline, computeTenMinuteAgoIndex(sorted));
-  return timeline;
-}
-
-/** 기존 미래 체크포인트를 지우지 않고 새 체크포인트를 타임라인 끝에 추가한다. */
-export function appendTimeMachineCheckpoint(
-  timeline: TimeMachineTimeline,
-  checkpoint: TimeMachineCheckpoint,
-): TimeMachineTimeline {
-  const next = sanitizeCheckpoint(checkpoint, timeline.checkpoints.length);
-  return createTimeMachineTimeline([...timeline.checkpoints, next]);
-}
-
-/**
- * 슬라이더 비율(0..1), 직전 점프, 10분 전 점프, 직접 인덱스로 O(1) 비파괴 복구를 수행한다.
- * 과거 시점으로 이동해도 이후 작업 이력은 단 한 건도 삭제되지 않는다.
- */
-export function scrubTimeMachineSnapshot(
-  timeline: TimeMachineTimeline,
-  target: TimeMachineScrubTarget,
-): TimeMachineScrubResult {
-  const list = timeline.checkpoints;
-  const maxIndex = Math.max(0, list.length - 1);
-  let selectedIndex: number;
-
-  if (target.mode === "ratio") {
-    const ratio = clampFiniteNumber(target.ratio, 0, 1, 1);
-    selectedIndex = Math.round(ratio * maxIndex);
-  } else if (target.mode === "step-back") {
-    selectedIndex = Math.max(0, Math.min(maxIndex, timeline.activeIndex - 1));
-  } else if (target.mode === "jump-10-min-ago") {
-    const cached = TEN_MIN_INDEX_CACHE.get(timeline);
-    selectedIndex =
-      typeof cached === "number"
-        ? Math.max(0, Math.min(maxIndex, cached))
-        : computeTenMinuteAgoIndex(list);
-  } else {
-    selectedIndex = Math.round(clampFiniteNumber(target.index, 0, maxIndex, maxIndex));
-  }
-
-  const selectedCheckpoint = list[selectedIndex];
-  const headCheckpoint = list[maxIndex];
-  const normalizedRatio = maxIndex === 0 ? 1 : Number((selectedIndex / maxIndex).toFixed(3));
-  const elapsedMinutesFromHead = Number(
-    Math.max(0, (headCheckpoint.timestampMs - selectedCheckpoint.timestampMs) / 60_000).toFixed(1),
-  );
-
-  const nextTimeline: TimeMachineTimeline = Object.freeze({
-    checkpoints: list,
-    activeIndex: selectedIndex,
-    headIndex: maxIndex,
-    nonDestructiveBranching: true,
-  });
-  TEN_MIN_INDEX_CACHE.set(
-    nextTimeline,
-    TEN_MIN_INDEX_CACHE.get(timeline) ?? computeTenMinuteAgoIndex(list),
-  );
-
-  const statusSummaryKo =
-    selectedIndex === maxIndex
-      ? `최신 상태 · ${selectedCheckpoint.labelKo} (이력 ${list.length}건 보존)`
-      : `${elapsedMinutesFromHead}분 전 시점 미리보기 · ${selectedCheckpoint.labelKo} (원본 이력 ${list.length}건 손실 없음)`;
-
-  return Object.freeze({
-    timeline: nextTimeline,
-    selectedCheckpoint,
-    selectedIndex,
-    normalizedRatio,
-    elapsedMinutesFromHead,
-    originalHistoryPreserved: true,
-    lookupComplexity: "O(1)",
-    statusSummaryKo,
-  });
-}
-
-const GHOST_GUIDE_COPY_BY_TOOL: Readonly<
-  Record<string, { readonly headlineKo: string; readonly gestureCueKo: string }>
-> = Object.freeze({
-  pen: {
-    headlineKo: "그대로 선을 그어 보세요",
-    gestureCueKo: "두 손가락 탭으로 언제든 방금 선을 되돌립니다.",
-  },
-  "gap-fill": {
-    headlineKo: "선 안쪽을 한 번만 톡 찍으세요",
-    gestureCueKo: "작은 선화 틈새는 자동으로 막고 채워집니다.",
-  },
-  "radial-ring": {
-    headlineKo: "펜 버튼을 길게 눌러 4방향 퀵 링을 여세요",
-    gestureCueKo: "손가락 반경 안에서 자주 쓰는 4가지 동작만 바로 고릅니다.",
-  },
-  "virtual-crew": {
-    headlineKo: "가상 팀원 제안은 적용 전까지 원본을 건드리지 않습니다",
-    gestureCueKo: "결과를 보고 적용 또는 되돌리기만 누르세요.",
-  },
-  timemachine: {
-    headlineKo: "슬라이더를 끌어 과거 작업 시점을 미리 보세요",
-    gestureCueKo: "뒤로 돌아가도 최신 작업 기록은 사라지지 않습니다.",
-  },
-});
-
-/**
- * 첫 도구 사용 시 3초(3000ms) 동안만 차분하게 안내하고 자동으로 사라지는 고스트 가이드 상태 머신.
- */
-export function resolveFirstUseGhostGuide(
-  input: FirstUseGhostGuideInput,
-): FirstUseGhostGuideState {
-  const toolId =
-    typeof input.toolId === "string" && input.toolId.trim().length > 0
-      ? input.toolId.trim()
-      : "pen";
-  const copy = GHOST_GUIDE_COPY_BY_TOOL[toolId] ?? {
-    headlineKo: "가볍게 한 번 눌러 바로 시작해 보세요",
-    gestureCueKo: "두 손가락 탭으로 언제든 되돌릴 수 있습니다.",
-  };
-  const prefersReducedMotion = Boolean(input.prefersReducedMotion);
-  const elapsedMs = clampFiniteNumber(input.elapsedMs, 0, 60_000, 0);
-
-  if (input.hasUsedToolBefore || input.manuallyDismissed) {
-    return Object.freeze({
-      toolId,
-      visible: false,
-      phase: "dismissed",
-      durationMs: GHOST_GUIDE_DURATION_MS,
-      remainingMs: 0,
-      headlineKo: copy.headlineKo,
-      gestureCueKo: copy.gestureCueKo,
-      prefersReducedMotion,
-    });
-  }
-
-  if (elapsedMs >= GHOST_GUIDE_DURATION_MS) {
-    return Object.freeze({
-      toolId,
-      visible: false,
-      phase: "completed",
-      durationMs: GHOST_GUIDE_DURATION_MS,
-      remainingMs: 0,
-      headlineKo: copy.headlineKo,
-      gestureCueKo: copy.gestureCueKo,
-      prefersReducedMotion,
-    });
-  }
-
-  const remainingMs = Math.max(0, Math.round(GHOST_GUIDE_DURATION_MS - elapsedMs));
-  const phase =
-    !prefersReducedMotion && elapsedMs >= GHOST_GUIDE_FADE_START_MS
-      ? "fading"
-      : "active-ghost";
-
-  return Object.freeze({
-    toolId,
-    visible: true,
-    phase,
-    durationMs: GHOST_GUIDE_DURATION_MS,
-    remainingMs,
-    headlineKo: copy.headlineKo,
-    gestureCueKo: copy.gestureCueKo,
-    prefersReducedMotion,
+    feedbackKo: `${task.roleNameKo} 제안을 새 레이어(r${task.stagedPreviewSnapshot.revision})로 적용했습니다. 이후 작업 전이라면 바로 되돌릴 수 있습니다.`,
   });
 }

@@ -299,6 +299,7 @@ export type VirtualCrewReviewDecision = "accept" | "revert";
 export interface VirtualCrewReviewOutcome {
   readonly decision: VirtualCrewReviewDecision;
   readonly appliedToCanvas: boolean;
+  readonly rolledBackAppliedChange: boolean;
   readonly resultingLayerState: VirtualCrewLayerState;
   readonly updatedTask: VirtualCrewTaskProposal;
   readonly rollbackAvailable: boolean;
@@ -313,6 +314,17 @@ export type TimeMachineActionKind =
   | "virtual-crew-accept"
   | "autosave";
 
+export interface TimeMachineCheckpointInput {
+  readonly id: string;
+  readonly timestampMs: number;
+  readonly labelKo: string;
+  readonly actionKind: TimeMachineActionKind;
+  readonly layerRevision: number;
+  readonly snapshotHash: string;
+  readonly canvasPreviewNoteKo: string;
+  readonly parentId?: string | null;
+}
+
 export interface TimeMachineCheckpoint {
   readonly id: string;
   readonly timestampMs: number;
@@ -321,6 +333,7 @@ export interface TimeMachineCheckpoint {
   readonly layerRevision: number;
   readonly snapshotHash: string;
   readonly canvasPreviewNoteKo: string;
+  readonly parentId: string | null;
 }
 
 export interface TimeMachineTimeline {

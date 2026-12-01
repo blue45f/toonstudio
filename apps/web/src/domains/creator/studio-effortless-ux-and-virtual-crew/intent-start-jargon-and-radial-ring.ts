@@ -99,23 +99,30 @@ export function composeEffortlessWorkspacePreset(
     Math.min(EFFORTLESS_CONTROL_BUDGET.preferredMaxVisible, rawTargetCount),
   );
 
-  // 규모 전용 핵심 도구가 있으면 상위 5~7개 예산에 중복 없이 결합한다.
+  // 규모 전용 핵심 도구는 우선순위(priority) 순서대로 결합하고, 집중 모드에서는 접힌 고급 도구로 보존한다.
   const combinedPool: EffortlessToolAction[] = [...intentSpec.coreTools];
-  if (scaleSpec.scaleControl && !focusMode) {
+  const focusDeferredControls: EffortlessToolAction[] = [];
+  if (scaleSpec.scaleControl) {
     const exists = combinedPool.some((item) => item.id === scaleSpec.scaleControl?.id);
     if (!exists) {
-      combinedPool.splice(Math.min(4, combinedPool.length), 0, scaleSpec.scaleControl);
+      if (focusMode) {
+        focusDeferredControls.push(scaleSpec.scaleControl);
+      } else {
+        combinedPool.push(scaleSpec.scaleControl);
+        combinedPool.sort((a, b) => a.priority - b.priority);
+      }
     }
   }
 
   const visibleControls = Object.freeze(combinedPool.slice(0, targetVisibleCount));
   const collapsedProTools = Object.freeze([
+    ...focusDeferredControls,
     ...combinedPool.slice(targetVisibleCount),
     ...intentSpec.collapsedTools,
     ...scaleSpec.secondaryProTools,
   ]);
 
-  // 캔버스 가시 면적 계산: 1인 집중 모드 >= 88%, 일반 모드 >= 82% 불변식 강제
+  // 캔버스 가시 면적 계산: 상한(94.5%)만 제한하고 실제 계산값으로 >= 82% / 88% 기준을 검증한다.
   const isSoloFocus = focusMode && scalePreset === "solo-creator";
   const minRequiredCanvasPct: 82 | 88 =
     isSoloFocus || focusMode
@@ -128,12 +135,7 @@ export function composeEffortlessWorkspacePreset(
   const rawCanvasPct =
     100 - scaleSpec.chromeOverheadPct - controlOverhead + focusSavings + widthBonus;
   const canvasVisibleAreaPct = Number(
-    clampFiniteNumber(
-      rawCanvasPct,
-      minRequiredCanvasPct + 0.4,
-      94.5,
-      minRequiredCanvasPct + 1,
-    ).toFixed(1),
+    clampFiniteNumber(rawCanvasPct, 0, 94.5, 0).toFixed(1),
   );
 
   return Object.freeze({
@@ -181,11 +183,16 @@ function makeSplitPreview(
 
 function normalizeLookupToken(raw: string): string {
   return raw
-    .normalize("NFD")
+    .normalize("NFKD")
     .replace(/[\u0300-\u036f]/gu, "")
+    .normalize("NFC")
     .toLowerCase()
     .replace(/[^a-z0-9가-힣]+/gu, " ")
     .trim();
+}
+
+function hasWholeTokenMatch(hay: string, needle: string): boolean {
+  return needle.length >= 3 && ` ${hay} `.includes(` ${needle} `);
 }
 
 /**
@@ -214,8 +221,8 @@ export function translateTechnicalActionToPlainKorean(
         const normTerm = normalizeLookupToken(term);
         return (
           normTerm === normalizedQuery ||
-          normTerm.includes(normalizedQuery) ||
-          normalizedQuery.includes(normTerm)
+          hasWholeTokenMatch(normTerm, normalizedQuery) ||
+          hasWholeTokenMatch(normalizedQuery, normTerm)
         );
       });
     });
@@ -246,24 +253,51 @@ function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
+interface NfkdOffsetMapped {
+  readonly normalized: string;
+  readonly origOffsets: readonly number[];
+}
+
+/** 코드 포인트 단위로 NFKD 정규화하면서 정규화 위치 -> 원본 UTF-16 오프셋 매핑을 보존한다. */
+function buildNfkdWithOffsetMap(input: string): NfkdOffsetMapped {
+  let normalized = "";
+  const origOffsets: number[] = [];
+  let origOffset = 0;
+
+  for (const ch of input) {
+    const decomposed = ch.normalize("NFKD").replace(/[\u0300-\u036f]/gu, "");
+    for (let i = 0; i < decomposed.length; i += 1) {
+      normalized += decomposed[i];
+      origOffsets.push(origOffset);
+    }
+    origOffset += ch.length;
+  }
+
+  return { normalized, origOffsets };
+}
+
 /**
  * 사용자 노출 문구에 그래픽·엔지니어링 전문 용어(jargon)가 새어 나갔는지 자동 감사한다.
  */
 export function auditPlainKoreanForJargonLeaks(text: string): JargonAuditReport {
   const auditedText = typeof text === "string" ? text : "";
-  const normalizedText = auditedText.normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
+  const { normalized: normalizedText, origOffsets } = buildNfkdWithOffsetMap(auditedText);
   const findings: JargonLeakFinding[] = [];
   const seen = new Set<string>();
 
   const checkTerm = (term: string, suggestedPlainKorean: string): void => {
-    const normalizedTerm = term.normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
+    const normalizedTerm = term.normalize("NFKD").replace(/[\u0300-\u036f]/gu, "");
     const key = normalizedTerm.toLowerCase();
     if (seen.has(key)) return;
-    const regex = new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(normalizedTerm)}(?![A-Za-z0-9])`, "iu");
+    const tokens = normalizedTerm.split(/[\s\-_]+/u).filter((t) => t.length > 0);
+    if (tokens.length === 0) return;
+    const patternBody = tokens.map(escapeRegExp).join("[\\s\\-_]*");
+    const regex = new RegExp(`(?<![A-Za-z0-9])${patternBody}(?:s|es)?(?![A-Za-z0-9])`, "iu");
     const match = regex.exec(normalizedText);
     if (match) {
       seen.add(key);
-      findings.push(Object.freeze({ term, index: match.index, suggestedPlainKorean }));
+      const originalIndex = origOffsets[match.index] ?? match.index;
+      findings.push(Object.freeze({ term, index: originalIndex, suggestedPlainKorean }));
     }
   };
 
@@ -353,16 +387,19 @@ export function evaluateProgressiveProUnlocks(
     unlocked: boolean,
     rawProgress: number,
     reasonKo: string,
-  ): ProUnlockProposal =>
-    Object.freeze({
+  ): ProUnlockProposal => {
+    const isUnlocked = !beginnerShieldActive && unlocked;
+    const clampedProgress = Math.round(clampFiniteNumber(rawProgress, 0, 100, 0));
+    return Object.freeze({
       id,
       plainTitleKo,
       oneLineProposalKo,
-      unlocked: !beginnerShieldActive && unlocked,
+      unlocked: isUnlocked,
       dismissed: dismissedSet.has(id),
-      progressPct: Math.round(clampFiniteNumber(rawProgress, 0, 100, 0)),
+      progressPct: isUnlocked ? 100 : Math.min(99, clampedProgress),
       reasonKo,
     });
+  };
 
   const proposals: readonly ProUnlockProposal[] = Object.freeze([
     buildProposal(
