@@ -15,6 +15,10 @@ extern crate alloc;
 #[cfg(target_family = "wasm")]
 mod allocator;
 
+/// 프리리스트 노드 주소 검증 순수 함수 (호스트 테스트 가능).
+#[cfg(any(target_family = "wasm", test))]
+mod free_list_validation;
+
 pub mod kernels;
 
 pub use kernels::{

@@ -201,18 +201,63 @@ function splitLongAction(scene: string): string[] {
   return chunks;
 }
 
+// 따옴표 여는 문자와 그에 짝이 되는 닫는 문자. 인용 구간은 한 번의 순회로 찾는다.
+const quoteClosers: Readonly<Record<string, string>> = {
+  "“": "”",
+  "‘": "’",
+  '"': '"',
+  "「": "」",
+  "'": "'",
+};
+
+// 문장 종결 부호. 뒤에 공백이 와야 분리 지점이 된다.
+const sentenceEndings = new Set([".", "!", "?", "。", "！", "？"]);
+const whitespace = /\s/u;
+
 function splitSceneSentences(line: string): string[] {
   const beats: string[] = [];
   let start = 0;
   // 따옴표 안의 문장 부호는 분리하지 않아 한 화자의 발화를 중간에 잃지 않는다.
-  const tokens = /“[^”]+”|‘[^’]+’|"[^"]+"|「[^」]+」|'[^'\n]+'|[.!?。！？]\s+/gu;
-  for (const token of line.matchAll(tokens)) {
-    if (/^[.!?。！？]/u.test(token[0])) {
-      const end = token.index + token[0].length;
-      if (/^[“‘"「']/u.test(line.slice(end))) continue;
-      beats.push(line.slice(start, end).trim());
-      start = end;
+  // 기존 정규식 교대(`“[^”]+”|…|[.!?。！？]\s+`)는 닫히지 않은 따옴표가 많은 입력에서
+  // 각 위치마다 대안을 재시도해 다항 시간이 걸리므로(CodeQL js/polynomial-redos),
+  // 따옴표 구간과 문장 종결 부호를 한 번의 순회로 찾는 선형 스캔으로 교체한다.
+  // 각 문자는 최대 한 번씩만 검사하고, 닫는 따옴표는 indexOf 한 번으로 찾는다.
+  // 닫는 따옴표가 남은 행에 더는 없으면 그 뒤의 같은 여는 따옴표도 전부 실패하므로,
+  // 실패한 검사는 종류별로 한 번만 하고 다시 스캔하지 않는다.
+  const exhaustedClosers = new Set<string>();
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index];
+    const closer = quoteClosers[char];
+    if (closer !== undefined) {
+      // 닫는 따옴표가 없거나 바로 붙어 있으면(빈 인용) 인용 구간이 아니므로 한 글자만 건너뛴다.
+      // 호출자는 줄바꿈으로 나눈 행만 넘기므로 작은따옴표 본문에 줄바꿈이 없다는 전제를 쓴다.
+      if (!exhaustedClosers.has(closer)) {
+        const closing = line.indexOf(closer, index + 1);
+        if (closing === -1) {
+          exhaustedClosers.add(closer);
+        } else if (closing > index + 1) {
+          index = closing + 1;
+          continue;
+        }
+      }
+      index += 1;
+      continue;
     }
+    if (sentenceEndings.has(char)) {
+      let end = index + 1;
+      while (end < line.length && whitespace.test(line[end])) end += 1;
+      if (end > index + 1) {
+        // 분리 지점 뒤에 여는 따옴표가 오면 분리하지 않는다.
+        if (quoteClosers[line[end]] === undefined) {
+          beats.push(line.slice(start, end).trim());
+          start = end;
+        }
+        index = end;
+        continue;
+      }
+    }
+    index += 1;
   }
   beats.push(line.slice(start).trim());
   return beats.filter((beat) =>
