@@ -17,7 +17,19 @@ import type {
   TouchGestureBinding,
 } from "./effortless-ux-types";
 
-export const EFFORTLESS_CONTROL_BUDGET = Object.freeze({
+export function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object") {
+    Object.freeze(value);
+    for (const entry of Object.values(value as Record<string, unknown>)) {
+      if (entry !== null && typeof entry === "object" && !Object.isFrozen(entry)) {
+        deepFreeze(entry);
+      }
+    }
+  }
+  return value;
+}
+
+export const EFFORTLESS_CONTROL_BUDGET = deepFreeze({
   minVisible: 5 as const,
   preferredMaxVisible: 7 as const,
   hardMaxVisible: 9 as const,
@@ -66,7 +78,7 @@ const DEFAULT_SPLIT_PREVIEW: SplitBeforeAfterPreviewConfig = Object.freeze({
 });
 
 export const STUDIO_SCALE_CATALOG: Readonly<Record<StudioScalePreset, ScalePresetSpec>> =
-  Object.freeze({
+  deepFreeze({
     "solo-creator": {
       labelKo: "1인 작가",
       teamRangeKo: "혼자서 기획·작화·마감",
@@ -110,7 +122,7 @@ export const STUDIO_SCALE_CATALOG: Readonly<Record<StudioScalePreset, ScalePrese
       defaultFocusMode: false,
       baseControlTarget: 7,
       chromeOverheadPct: 15.6,
-      scaleControl: { id: "studio-style-sheet", plainLabelKo: "작화 기준 시트", outcomeHintKo: "회차 공통 선 굵기·조명 기준을 바로 대조", shortcut: "G", category: "review", priority: 6 },
+      scaleControl: { id: "studio-style-sheet", plainLabelKo: "작화 기준 시트", outcomeHintKo: "회차 공통 선 굵기·조명 기준을 바로 대조", shortcut: "Y", category: "review", priority: 6 },
       secondaryProTools: [
         { id: "studio-pd-queue", plainLabelKo: "PD 검토 대기열", outcomeHintKo: "마감 임박 컷만 모아 한 번에 승인", shortcut: "Shift+Q", category: "handoff", priority: 8 },
       ],
@@ -131,7 +143,7 @@ export const STUDIO_SCALE_CATALOG: Readonly<Record<StudioScalePreset, ScalePrese
   });
 
 export const QUICK_START_INTENT_CATALOG: Readonly<Record<QuickStartIntent, IntentPresetSpec>> =
-  Object.freeze({
+  deepFreeze({
     "draw-first-cut": {
       labelKo: "첫 컷 바로 그리기",
       subtitleKo: "복잡한 설정 없이 컷 틀과 펜을 바로 꺼냅니다.",
@@ -217,7 +229,7 @@ export const QUICK_START_INTENT_CATALOG: Readonly<Record<QuickStartIntent, Inten
   });
 
 /** 14종 전문 용어 제거 · 결과 중심 한글 액션 카탈로그 */
-export const PLAIN_KOREAN_ACTION_CATALOG: readonly PlainKoreanActionEntry[] = Object.freeze([
+export const PLAIN_KOREAN_ACTION_CATALOG: readonly PlainKoreanActionEntry[] = deepFreeze([
   { id: "denoise-dark-cut", technicalTerms: ["À-Trous", "A-Trous", "atrous", "wavelet denoise"], plainKoreanLabel: "어두운 컷 노이즈 걷어내기", outcomeSummaryKo: "야간·실내 컷의 거친 점만 지우고 선화는 또렷하게 남깁니다.", category: "clean", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 42 },
   { id: "gap-close-flat-fill", technicalTerms: ["SDF Gap-Close", "sdf gap close", "signed distance field"], plainKoreanLabel: "선화 틈새 막고 깔끔 채색", outcomeSummaryKo: "미세하게 열린 선 사이를 알아서 막아 색이 밖으로 새지 않습니다.", category: "color", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 28 },
   { id: "print-ink-bleed-guard", technicalTerms: ["CMYK TAC 320%", "cmyk tac", "total area coverage"], plainKoreanLabel: "인쇄소 잉크 번짐 미리 잡기", outcomeSummaryKo: "종이 단행본 인쇄 시 어두운 부분이 뭉개지지 않게 잉크 양을 맞춥니다.", category: "print-export", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 55 },
@@ -225,7 +237,7 @@ export const PLAIN_KOREAN_ACTION_CATALOG: readonly PlainKoreanActionEntry[] = Ob
   { id: "multiply-natural-shadow", technicalTerms: ["Multiply Blend", "multiply composite"], plainKoreanLabel: "그림자 색 자연스럽게 겹치기", outcomeSummaryKo: "밑색을 탁하게 덮지 않고 투명한 셀 그림자처럼 겹칩니다.", category: "lighting", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 16 },
   { id: "depth-bg-soften", technicalTerms: ["Gaussian Blur", "bokeh depth blur", "dof blur"], plainKoreanLabel: "배경 살짝 흐려 인물 돋보이기", outcomeSummaryKo: "인물 윤곽은 살리고 뒤쪽 배경만 부드럽게 물러나게 합니다.", category: "lighting", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 24 },
   { id: "smooth-balloon-curve", technicalTerms: ["Bezier Handle", "cubic bezier", "vector spline"], plainKoreanLabel: "말풍선·선 곡률 부드럽게 다듬기", outcomeSummaryKo: "각진 말풍선과 꺾인 선을 손으로 훑어 자연스럽게 둥글립니다.", category: "lettering", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 14 },
-  { id: "gamut-shift-guard", technicalTerms: ["OKLCH Gamut Clamp", "color gamut clip", "icc profile clamp"], plainKoreanLabel: "모바일·인쇄 색감 틀어짐 방지", outcomeSummaryKo: "휴대폰 화면과 인쇄본 사이의 튀는 색 차이를 차분히 맞춥니다.", category: "print-export", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 22 },
+  { id: "gamut-shift-guard", technicalTerms: ["OKLCH Gamut Clamp", "gamut clip", "icc profile clamp"], plainKoreanLabel: "모바일·인쇄 색감 틀어짐 방지", outcomeSummaryKo: "휴대폰 화면과 인쇄본 사이의 튀는 색 차이를 차분히 맞춥니다.", category: "print-export", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 22 },
   { id: "contact-shadow-depth", technicalTerms: ["Ambient Occlusion", "contact ao", "ssao"], plainKoreanLabel: "발밑·옷 주름 틈새 음영 더하기", outcomeSummaryKo: "캐릭터가 배경 위에 떠 보이지 않게 맞닿은 모서리에 은은한 그림자를 넣습니다.", category: "lighting", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 36 },
   { id: "lineart-stairstep-fix", technicalTerms: ["Anti-Aliasing", "subpixel aa", "jaggies filter"], plainKoreanLabel: "선화 계단 현상 매끈하게 펴기", outcomeSummaryKo: "확대해도 선 테두리가 깨지지 않게 가장자리를 고르게 정리합니다.", category: "clean", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 18 },
   { id: "relight-cel-direction", technicalTerms: ["Normal Map Relight", "2d cel normal", "spherical harmonics"], plainKoreanLabel: "광원 방향만 돌려 2단 명암 바꾸기", outcomeSummaryKo: "다시 칠하지 않고 빛이 오는 각도만 돌려 컷 분위기를 바꿉니다.", category: "lighting", splitPreview: DEFAULT_SPLIT_PREVIEW, estimatedLocalMs: 48 },
@@ -237,15 +249,25 @@ export const PLAIN_KOREAN_ACTION_CATALOG: readonly PlainKoreanActionEntry[] = Ob
 export const EXTRA_FORBIDDEN_JARGON: ReadonlyArray<{
   readonly term: string;
   readonly suggestedPlainKorean: string;
-}> = Object.freeze([
+}> = deepFreeze([
   { term: "PBR", suggestedPlainKorean: "재질 질감" },
   { term: "UUID", suggestedPlainKorean: "항목 번호" },
   { term: "WGSL", suggestedPlainKorean: "그래픽 가속" },
   { term: "CUDA", suggestedPlainKorean: "그래픽 가속" },
   { term: "Shader", suggestedPlainKorean: "빛·질감 효과" },
+  { term: "CMYK", suggestedPlainKorean: "인쇄 색감" },
+  { term: "SDF", suggestedPlainKorean: "선화 틈새 보정" },
+  { term: "CRDT", suggestedPlainKorean: "동시 작업 자동 합치기" },
+  { term: "DPI", suggestedPlainKorean: "출고 해상도" },
+  { term: "Bezier", suggestedPlainKorean: "곡선 조절" },
+  { term: "OKLCH", suggestedPlainKorean: "색감 기준" },
+  { term: "AO", suggestedPlainKorean: "틈새 음영" },
+  { term: "LUT", suggestedPlainKorean: "회차 색감 통일" },
+  { term: "OPFS", suggestedPlainKorean: "로컬 안전 저장소" },
+  { term: "TAC", suggestedPlainKorean: "인쇄 잉크 총량" },
 ]);
 
-export const STANDARD_GESTURE_BINDINGS: readonly TouchGestureBinding[] = Object.freeze([
+export const STANDARD_GESTURE_BINDINGS: readonly TouchGestureBinding[] = deepFreeze([
   { id: "two-finger-tap-undo", gestureKo: "두 손가락 탭", actionKo: "방금 작업 되돌리기", fingerCount: 2 },
   { id: "three-finger-swipe-tidy", gestureKo: "세 손가락 쓸어내리기", actionKo: "주변 패널 깔끔히 정리", fingerCount: 3 },
   { id: "three-finger-split-compare", gestureKo: "세 손가락 좌우 쓸기", actionKo: "0.2초 반갈라 전후 비교", fingerCount: 3 },
@@ -253,7 +275,7 @@ export const STANDARD_GESTURE_BINDINGS: readonly TouchGestureBinding[] = Object.
 
 export const RADIAL_QUICK_RING_CATALOG: Readonly<
   Record<RadialTargetKind, RadialRingCatalogEntry>
-> = Object.freeze({
+> = deepFreeze({
   lineart: {
     targetLabelKo: "선화 위",
     actions: [
