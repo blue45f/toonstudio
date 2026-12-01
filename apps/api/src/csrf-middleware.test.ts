@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isAppleOAuthFormPostCallback,
   isAuthMutationRequest,
   isAllowedCsrfOrigin,
+  isSamlFormPostCallback,
   isSameRequestOrigin,
   isStudioRealtimeTicketMutationRequest,
 } from "./csrf-middleware";
@@ -138,5 +140,40 @@ describe("studio realtime ticket mutation path recognition", () => {
         query: {},
       } as never),
     ).toBe(false);
+  });
+});
+
+describe("cross-site form_post callback recognition", () => {
+  const formPost = (path: string, method = "POST") =>
+    ({
+      method,
+      path,
+      originalUrl: path,
+      query: {},
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }) as never;
+
+  it("recognizes the SAML callback for any provider id", () => {
+    expect(isSamlFormPostCallback(formPost("/api/auth/sso/provider-1/callback"))).toBe(true);
+    expect(isSamlFormPostCallback(formPost("/API/AUTH/SSO/PROVIDER-1/CALLBACK"))).toBe(true);
+    expect(isSamlFormPostCallback(formPost("/api/auth/sso/provider-1/callback", "GET"))).toBe(false);
+    expect(isSamlFormPostCallback(formPost("/api/auth/sso/provider-1/start"))).toBe(false);
+    expect(isSamlFormPostCallback(formPost("/api/auth/sso/callback"))).toBe(false);
+    expect(isSamlFormPostCallback(formPost("/api/auth/sso/a/b/callback"))).toBe(false);
+    expect(
+      isSamlFormPostCallback({
+        method: "POST",
+        path: "/api/auth/sso/provider-1/callback",
+        originalUrl: "/api/auth/sso/provider-1/callback",
+        query: {},
+        headers: { "content-type": "application/json" },
+      } as never),
+    ).toBe(false);
+  });
+
+  it("keeps the Apple callback recognition unchanged", () => {
+    expect(isAppleOAuthFormPostCallback(formPost("/api/auth/oauth/apple/callback"))).toBe(true);
+    expect(isAppleOAuthFormPostCallback(formPost("/api/auth/sso/provider-1/callback"))).toBe(false);
+    expect(isSamlFormPostCallback(formPost("/api/auth/oauth/apple/callback"))).toBe(false);
   });
 });

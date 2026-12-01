@@ -3,14 +3,19 @@ import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundExce
 import type { Pool, PoolClient } from "pg";
 import {
   ORGANIZATION_SSO_FREE_POLICY, canManageOrganizationSso, maskSsoClientId,
-  normalizeSsoAllowedDomains, normalizeSsoIssuer, ssoAccountProvider, ssoDomainOfEmail, ssoIssuerHost,
-  type OrganizationSsoDiscoverResult, type OrganizationSsoProviderDetail, type OrganizationSsoProviderSummary,
+  normalizeSamlEntityId, normalizeSamlSsoUrl, normalizeSsoAllowedDomains, normalizeSsoIssuer, ssoAccountProvider, ssoDomainOfEmail, ssoIssuerHost,
+  type OrganizationSsoDiscoverResult, type OrganizationSsoProviderDetail, type OrganizationSsoProviderKind, type OrganizationSsoProviderSummary,
 } from "@toonstudio/contracts/organization-sso";
 import { ORGANIZATION_FREE_POLICY, type OrganizationRole } from "@toonstudio/contracts/production-organization";
 import {
   buildOidcAuthorizeUrl, discoverOidcConfiguration, exchangeOidcCode, OrganizationSsoOidcError,
   verifyOidcIdToken, type OidcDiscovery, type VerifiedSsoIdentity,
 } from "./organization-sso-oidc";
+import {
+  buildSamlClient, buildSamlLoginUrl, buildSamlServiceProviderMetadata, normalizeSamlCertificatePem,
+  OrganizationSsoSamlError, parseSamlIdpMetadata, samlBaseUrlFromCallbackUrl, samlCertificateFingerprint, verifySamlResponse,
+  type VerifiedSamlIdentity,
+} from "./organization-sso-saml";
 import { decryptOrganizationSsoSecret, encryptOrganizationSsoSecret, resolveOrganizationSsoEncryptionKey } from "./organization-sso-crypto";
 import { createPkceCodeChallenge, issuePkceVerifier } from "../../server/oauth";
 import { issueSsoNonce, issueSsoState, readSsoStateProvider, verifyBrowserBoundSsoState } from "./organization-sso-state";
@@ -29,8 +34,9 @@ export class OrganizationSsoLoginError extends Error {
 }
 
 interface SsoProviderRow {
-  id: string; organization_id: string; display_name: string; issuer: string; client_id: string;
-  client_secret_ciphertext: string; allowed_domains: string[]; auto_provision: boolean;
+  id: string; organization_id: string; kind: string; display_name: string; issuer: string; client_id: string | null;
+  client_secret_ciphertext: string | null; saml_sso_url: string | null; saml_certificate: string | null;
+  allowed_domains: string[]; auto_provision: boolean;
   require_sso: boolean; enabled: boolean; created_at: Date; updated_at: Date;
 }
 
@@ -100,11 +106,13 @@ export class OrganizationSsoRepository {
     return {
       id: row.id,
       organizationId: row.organization_id,
-      kind: "oidc",
+      kind: (row.kind === "saml" ? "saml" : "oidc") as OrganizationSsoProviderKind,
       displayName: row.display_name,
       issuer: row.issuer,
       issuerHost: ssoIssuerHost(row.issuer),
-      clientIdMasked: maskSsoClientId(row.client_id),
+      clientIdMasked: row.client_id ? maskSsoClientId(row.client_id) : null,
+      samlSsoUrl: row.saml_sso_url,
+      samlCertificateFingerprint: row.saml_certificate ? samlCertificateFingerprint(row.saml_certificate) : null,
       allowedDomains: [...row.allowed_domains],
       autoProvision: row.auto_provision,
       requireSso: row.require_sso,
@@ -171,9 +179,32 @@ export class OrganizationSsoRepository {
     return this.transaction(async (client) => {
       await this.activeUser(client, actor);
       await this.managerAccess(client, actor, organizationId);
-      const issuer = normalizeSsoIssuer(input.issuer);
       const allowedDomains = normalizeSsoAllowedDomains(input.allowedDomains);
-      if (!issuer || !allowedDomains) throw new ConflictException("회사 계정 제공자 주소나 허용 도메인이 올바르지 않아요.");
+      if (!allowedDomains) throw new ConflictException("허용 도메인이 올바르지 않아요.");
+      let issuer: string | null;
+      let clientId: string | null = null;
+      let ciphertext: string | null = null;
+      let samlSsoUrl: string | null = null;
+      let samlCertificate: string | null = null;
+      if (input.kind === "oidc") {
+        if (!input.clientId || !input.clientSecret) {
+          throw new ConflictException("client_id와 client_secret이 필요해요.");
+        }
+        issuer = normalizeSsoIssuer(input.issuer);
+        if (!issuer) throw new ConflictException("회사 계정 제공자 주소가 올바르지 않아요.");
+        clientId = input.clientId;
+        ciphertext = encryptOrganizationSsoSecret(input.clientSecret, this.requireEncryptionKey());
+      } else {
+        if (!input.samlSsoUrl || !input.samlCertificate) {
+          throw new ConflictException("SAML IdP SSO URL과 서명 인증서가 필요해요.");
+        }
+        issuer = normalizeSamlEntityId(input.issuer);
+        samlSsoUrl = normalizeSamlSsoUrl(input.samlSsoUrl);
+        samlCertificate = normalizeSamlCertificatePem(input.samlCertificate);
+        if (!issuer || !samlSsoUrl || !samlCertificate) {
+          throw new ConflictException("SAML IdP 엔티티 ID·SSO URL·서명 인증서가 올바르지 않아요.");
+        }
+      }
       const count = (await client.query<{ count: number }>(
         `SELECT count(*)::int count FROM organization_sso_provider WHERE organization_id=$1`,
         [organizationId],
@@ -182,13 +213,12 @@ export class OrganizationSsoRepository {
         throw new ConflictException(`조직당 SSO 제공자는 최대 ${ORGANIZATION_SSO_FREE_POLICY.providersPerOrganization}개까지 등록할 수 있어요.`);
       }
       const id = randomUUID();
-      const ciphertext = encryptOrganizationSsoSecret(input.clientSecret, this.requireEncryptionKey());
       try {
         await client.query(
-          `INSERT INTO organization_sso_provider(id,organization_id,display_name,issuer,client_id,client_secret_ciphertext,allowed_domains,auto_provision,require_sso,enabled,created_by)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-          [id, organizationId, input.displayName, issuer, input.clientId, ciphertext, allowedDomains,
-            input.autoProvision, input.requireSso, input.enabled, actor],
+          `INSERT INTO organization_sso_provider(id,organization_id,display_name,issuer,client_id,client_secret_ciphertext,allowed_domains,auto_provision,require_sso,enabled,created_by,kind,saml_sso_url,saml_certificate)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+          [id, organizationId, input.displayName, issuer, clientId, ciphertext, allowedDomains,
+            input.autoProvision, input.requireSso, input.enabled, actor, input.kind, samlSsoUrl, samlCertificate],
         );
       } catch (error: unknown) {
         if ((error as { code?: string }).code === "23505") {
@@ -214,20 +244,78 @@ export class OrganizationSsoRepository {
       const row = await this.providerRow(client, organizationId, providerId);
       const allowedDomains = normalizeSsoAllowedDomains(input.allowedDomains);
       if (!allowedDomains) throw new ConflictException("허용 도메인이 올바르지 않아요.");
-      const ciphertext = input.clientSecret
-        ? encryptOrganizationSsoSecret(input.clientSecret, this.requireEncryptionKey())
-        : row.client_secret_ciphertext;
-      const clientId = input.clientId ?? row.client_id;
-      await client.query(
-        `UPDATE organization_sso_provider SET display_name=$3,client_id=$4,client_secret_ciphertext=$5,
-         allowed_domains=$6,auto_provision=$7,require_sso=$8,enabled=$9,updated_at=now() WHERE id=$1 AND organization_id=$2`,
-        [providerId, organizationId, input.displayName, clientId, ciphertext, allowedDomains,
-          input.autoProvision, input.requireSso, input.enabled],
-      );
+      if ((row.kind === "saml" ? "saml" : "oidc") !== input.kind) {
+        throw new ConflictException("제공자 종류는 바꿀 수 없어요. 삭제한 뒤 다시 등록해 주세요.");
+      }
+      if (input.kind === "oidc") {
+        const ciphertext = input.clientSecret
+          ? encryptOrganizationSsoSecret(input.clientSecret, this.requireEncryptionKey())
+          : row.client_secret_ciphertext;
+        const clientId = input.clientId ?? row.client_id;
+        await client.query(
+          `UPDATE organization_sso_provider SET display_name=$3,client_id=$4,client_secret_ciphertext=$5,
+           allowed_domains=$6,auto_provision=$7,require_sso=$8,enabled=$9,updated_at=now() WHERE id=$1 AND organization_id=$2`,
+          [providerId, organizationId, input.displayName, clientId, ciphertext, allowedDomains,
+            input.autoProvision, input.requireSso, input.enabled],
+        );
+      } else {
+        const samlSsoUrl = input.samlSsoUrl
+          ? normalizeSamlSsoUrl(input.samlSsoUrl)
+          : row.saml_sso_url;
+        const samlCertificate = input.samlCertificate
+          ? normalizeSamlCertificatePem(input.samlCertificate)
+          : row.saml_certificate;
+        if (!samlSsoUrl || !samlCertificate) {
+          throw new ConflictException("SAML IdP SSO URL·서명 인증서가 올바르지 않아요.");
+        }
+        await client.query(
+          `UPDATE organization_sso_provider SET display_name=$3,saml_sso_url=$4,saml_certificate=$5,
+           allowed_domains=$6,auto_provision=$7,require_sso=$8,enabled=$9,updated_at=now() WHERE id=$1 AND organization_id=$2`,
+          [providerId, organizationId, input.displayName, samlSsoUrl, samlCertificate, allowedDomains,
+            input.autoProvision, input.requireSso, input.enabled],
+        );
+      }
       await this.audit(client, organizationId, actor, "organization.sso.provider-updated", providerId);
       const updated = await this.providerRow(client, organizationId, providerId);
       return this.summary(client, updated);
     }, true);
+  }
+
+  /** IdP 메타데이터 붙여넣기를 파싱한다. 관리자만 쓸 수 있고, 인증서는 공개키라 응답에 그대로 돌려준다. */
+  async parseSamlIdpMetadataForOrganization(
+    actor: string,
+    organizationId: string,
+    metadataXml: string,
+  ): Promise<{ ok: true; entityId: string; ssoUrl: string; certificate: string } | { ok: false; reason: string }> {
+    return this.transaction(async (client) => {
+      await this.activeUser(client, actor);
+      await this.managerAccess(client, actor, organizationId);
+      return parseSamlIdpMetadata(metadataXml);
+    });
+  }
+
+  /** SAML 제공자의 SP 메타데이터 XML. IdP에 SP를 등록할 때 관리자가 복사해 쓴다. */
+  async getSamlServiceProviderMetadata(
+    actor: string,
+    organizationId: string,
+    providerId: string,
+    callbackUrl: string,
+  ): Promise<{ metadataXml: string }> {
+    return this.transaction(async (client) => {
+      await this.activeUser(client, actor);
+      await this.managerAccess(client, actor, organizationId);
+      const row = await this.providerRow(client, organizationId, providerId);
+      if (row.kind !== "saml" || !row.saml_sso_url || !row.saml_certificate) {
+        throw new NotFoundException("SAML 제공자를 찾을 수 없어요.");
+      }
+      const baseUrl = samlBaseUrlFromCallbackUrl(callbackUrl);
+      if (!baseUrl) throw new NotFoundException("SAML 제공자를 찾을 수 없어요.");
+      const samlClient = buildSamlClient(
+        { id: row.id, issuer: row.issuer, samlSsoUrl: row.saml_sso_url, samlCertificate: row.saml_certificate },
+        baseUrl,
+      );
+      return { metadataXml: buildSamlServiceProviderMetadata(samlClient) };
+    });
   }
 
   async deleteProvider(actor: string, organizationId: string, providerId: string): Promise<{ deleted: true }> {
@@ -293,7 +381,7 @@ export class OrganizationSsoRepository {
     });
   }
 
-  /** SSO 로그인 시작. IdP 인가 URL과 브라우저에 맡길 state·nonce·PKCE verifier를 만든다. */
+  /** SSO 로그인 시작. IdP 인가 URL과 브라우저에 맡길 state·nonce·PKCE verifier를 만든다. SAML은 nonce·verifier를 쓰지 않아 빈 문자열을 둔다. */
   async buildLoginStart(
     providerId: string,
     redirectUri: string,
@@ -306,6 +394,29 @@ export class OrganizationSsoRepository {
       return rows[0] ?? null;
     });
     if (!provider) throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+    const state = issueSsoState(provider.id);
+    if (provider.kind === "saml") {
+      if (!provider.saml_sso_url || !provider.saml_certificate) {
+        throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+      }
+      const baseUrl = samlBaseUrlFromCallbackUrl(redirectUri);
+      if (!baseUrl) throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+      let authorizeUrl: string;
+      try {
+        const samlClient = buildSamlClient(
+          { id: provider.id, issuer: provider.issuer, samlSsoUrl: provider.saml_sso_url, samlCertificate: provider.saml_certificate },
+          baseUrl,
+        );
+        authorizeUrl = await buildSamlLoginUrl(samlClient, state);
+      } catch (error: unknown) {
+        if (error instanceof OrganizationSsoSamlError) throw new OrganizationSsoLoginError(error.code, error.message);
+        throw new OrganizationSsoLoginError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
+      }
+      return { authorizeUrl, state, nonce: "", codeVerifier: "" };
+    }
+    if (!provider.client_id || !provider.client_secret_ciphertext) {
+      throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+    }
     let discovery: OidcDiscovery;
     try {
       discovery = await discoverOidcConfiguration(provider.issuer, this.fetchImpl);
@@ -313,7 +424,6 @@ export class OrganizationSsoRepository {
       if (error instanceof OrganizationSsoOidcError) throw new OrganizationSsoLoginError(error.code, error.message);
       throw new OrganizationSsoLoginError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
     }
-    const state = issueSsoState(provider.id);
     const nonce = issueSsoNonce();
     const codeVerifier = issuePkceVerifier();
     const authorizeUrl = buildOidcAuthorizeUrl(discovery, {
@@ -327,7 +437,7 @@ export class OrganizationSsoRepository {
   }
 
   /**
-   * SSO 로그인 완료. IdP 코드 교환 → id_token 검증 → 도메인 검사 → 구성원
+   * OIDC 로그인 완료. IdP 코드 교환 → id_token 검증 → 도메인 검사 → 구성원
    * 확인(또는 자동 가입·초대 수락) → 계정 연결 순으로 진행한다.
    * 구성원이 아니면 어떤 행도 만들지 않고 거절한다.
    */
@@ -346,7 +456,7 @@ export class OrganizationSsoRepository {
       )).rows;
       return rows[0] ?? null;
     });
-    if (!provider) throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+    if (!provider || provider.kind === "saml") throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
     let discovery: OidcDiscovery;
     try {
       discovery = await discoverOidcConfiguration(provider.issuer, this.fetchImpl);
@@ -355,6 +465,9 @@ export class OrganizationSsoRepository {
       throw new OrganizationSsoLoginError("provider_unreachable", "회사 계정 제공자에 연결하지 못했어요.");
     }
     let clientSecret: string;
+    if (!provider.client_id || !provider.client_secret_ciphertext) {
+      throw new OrganizationSsoLoginError("sso_not_configured", "회사 계정 로그인이 아직 설정되지 않았어요.");
+    }
     try {
       clientSecret = decryptOrganizationSsoSecret(provider.client_secret_ciphertext, this.requireEncryptionKey());
     } catch {
@@ -382,6 +495,61 @@ export class OrganizationSsoRepository {
       if (error instanceof OrganizationSsoOidcError) throw new OrganizationSsoLoginError(error.code, error.message);
       throw new OrganizationSsoLoginError("provider_error", "회사 계정 인증을 마치지 못했어요.");
     }
+    return this.completeLoginWithIdentity(provider, identity);
+  }
+
+  /**
+   * SAML 로그인 완료. SAML Response 서명·발급자·대상·시간을 검증한 뒤
+   * OIDC와 같은 멤버십·프로비저닝 트랜잭션으로 이어진다.
+   */
+  async completeSamlLogin(
+    providerId: string,
+    input: { samlResponse: string; state: string; expectedState: string; redirectUri: string },
+  ): Promise<{ userId: string; email: string; name: string; sessionVersion: number; isNewAccount: boolean; organizationId: string; role: string }> {
+    if (!verifyBrowserBoundSsoState(input.state, input.expectedState)
+      || readSsoStateProvider(input.state) !== providerId) {
+      throw new OrganizationSsoLoginError("bad_state", "로그인 요청이 올바르지 않아요. 처음부터 다시 시도해 주세요.");
+    }
+    const provider = await this.transaction(async (client) => {
+      const rows = (await client.query<SsoProviderRow>(
+        `SELECT * FROM organization_sso_provider WHERE id=$1 AND enabled`,
+        [providerId],
+      )).rows;
+      return rows[0] ?? null;
+    });
+    if (!provider || provider.kind !== "saml" || !provider.saml_sso_url || !provider.saml_certificate) {
+      throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+    }
+    const baseUrl = samlBaseUrlFromCallbackUrl(input.redirectUri);
+    if (!baseUrl) throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+    let identity: VerifiedSamlIdentity;
+    try {
+      const samlClient = buildSamlClient(
+        { id: provider.id, issuer: provider.issuer, samlSsoUrl: provider.saml_sso_url, samlCertificate: provider.saml_certificate },
+        baseUrl,
+      );
+      identity = await verifySamlResponse(samlClient, input.samlResponse, input.state);
+    } catch (error: unknown) {
+      if (error instanceof OrganizationSsoSamlError) throw new OrganizationSsoLoginError(error.code, error.message);
+      throw new OrganizationSsoLoginError("provider_error", "회사 계정 인증을 마치지 못했어요.");
+    }
+    return this.completeLoginWithIdentity(provider, {
+      sub: identity.nameId,
+      email: identity.email,
+      name: identity.name,
+      picture: null,
+    });
+  }
+
+  /**
+   * 검증된 IdP 정체성으로 로그인을 마친다. 도메인 검사 → 구성원 확인(또는
+   * 자동 가입·초대 수락) → 계정 연결 순으로 진행한다.
+   * 구성원이 아니면 어떤 행도 만들지 않고 거절한다. OIDC·SAML 공용이다.
+   */
+  private async completeLoginWithIdentity(
+    provider: SsoProviderRow,
+    identity: VerifiedSsoIdentity,
+  ): Promise<{ userId: string; email: string; name: string; sessionVersion: number; isNewAccount: boolean; organizationId: string; role: string }> {
     const domain = ssoDomainOfEmail(identity.email);
     if (!domain || !provider.allowed_domains.includes(domain)) {
       throw new OrganizationSsoLoginError("domain_not_allowed", "이 조직에서 허용하지 않은 회사 계정이에요.");

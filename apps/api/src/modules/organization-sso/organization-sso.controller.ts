@@ -12,7 +12,7 @@ import {
 } from "../../session-cookie";
 import {
   CreateOrganizationSsoProviderDto, DiscoverOrganizationSsoDto, OrganizationSsoOrganizationParamsDto,
-  OrganizationSsoParamsDto, RevokeOrganizationSsoMemberDto, UpdateOrganizationSsoProviderDto,
+  OrganizationSsoParamsDto, OrganizationSsoSamlMetadataDto, RevokeOrganizationSsoMemberDto, UpdateOrganizationSsoProviderDto,
 } from "./organization-sso.dto";
 import {
   OrganizationSsoLoginError, OrganizationSsoRepository,
@@ -50,7 +50,8 @@ const SSO_RATE_LIMIT_MAX_REQUESTS = 30;
 /**
  * 조직 SSO 관리(제공자 설정·구성원 연결 해제)와 SSO 로그인(시작·콜백).
  * 설정은 대표·운영 관리자만 바꿀 수 있고, client_secret 원문은 어떤 응답에도
- * 내보내지 않는다. 로그인 흐름은 OIDC 인가 코드 + PKCE + 서명 state + nonce다.
+ * 내보내지 않는다. 로그인 흐름은 OIDC 인가 코드 + PKCE + 서명 state + nonce,
+ * SAML은 POST 바인딩 Response + 서명 state + Assertion 서명 검증이다.
  */
 @Controller()
 export class OrganizationSsoController {
@@ -113,6 +114,31 @@ export class OrganizationSsoController {
     return this.repository.deleteProvider(actor(userId), params.organizationId, params.providerId);
   }
 
+  @Get("/production/organizations/:organizationId/sso/providers/:providerId/saml-metadata")
+  @Header("Cache-Control", "private, no-store")
+  samlServiceProviderMetadata(
+    @Param(new ZodValidationPipe(OrganizationSsoParamsDto)) params: OrganizationSsoParamsDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.repository.getSamlServiceProviderMetadata(
+      actor(userId), params.organizationId, params.providerId, ssoCallbackUrl(params.providerId),
+    );
+  }
+
+  @Post("/production/organizations/:organizationId/sso/saml-metadata/parse")
+  @Header("Cache-Control", "private, no-store")
+  async parseSamlIdpMetadata(
+    @Param(new ZodValidationPipe(OrganizationSsoOrganizationParamsDto)) params: OrganizationSsoOrganizationParamsDto,
+    @Body(new ZodValidationPipe(OrganizationSsoSamlMetadataDto)) body: OrganizationSsoSamlMetadataDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    const parsed = await this.repository.parseSamlIdpMetadataForOrganization(
+      actor(userId), params.organizationId, body.metadataXml,
+    );
+    if (!parsed.ok) throw new BadRequestException(parsed.reason);
+    return parsed;
+  }
+
   @Post("/production/organizations/:organizationId/sso/revoke-member")
   @Header("Cache-Control", "private, no-store")
   revokeMember(
@@ -148,9 +174,66 @@ export class OrganizationSsoController {
       return response.redirect(`${webAppBaseUrl()}/auth/callback#error=sso_unavailable`);
     }
     response.cookie(ssoStateCookieName(), started.state, resolveSsoStateCookieOptions());
-    response.cookie(ssoNonceCookieName(), started.nonce, resolveSsoNonceCookieOptions());
-    response.cookie(ssoVerifierCookieName(), started.codeVerifier, resolveSsoVerifierCookieOptions());
+    // SAML은 nonce·PKCE verifier를 쓰지 않는다. 빈 쿠키는 두지 않는다.
+    if (started.nonce) response.cookie(ssoNonceCookieName(), started.nonce, resolveSsoNonceCookieOptions());
+    if (started.codeVerifier) response.cookie(ssoVerifierCookieName(), started.codeVerifier, resolveSsoVerifierCookieOptions());
     return response.redirect(started.authorizeUrl);
+  }
+
+  /**
+   * SAML 로그인 콜백. IdP가 SAMLResponse를 form POST로 보낸다.
+   * CSRF 미들웨어는 이 경로만 예외로 두고, 서명된 브라우저 바운드 state와
+   * Assertion 서명 검증이 위조를 막는다. 응답 본문은 로그에 남기지 않는다.
+   */
+  @Post("/auth/sso/:providerId/callback")
+  async samlCallback(
+    @Param("providerId") providerId: string,
+    @Body() body: Record<string, unknown>,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const web = webAppBaseUrl();
+    const fail = (codeValue: string) => response.redirect(`${web}/auth/callback#error=${encodeURIComponent(codeValue)}`);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]*$/u.test(providerId) || providerId.length > 160) {
+      return fail("sso_unavailable");
+    }
+    if (!this.enforceRateLimit(`sso-callback:${providerId}`)) {
+      return fail("sso_rate_limited");
+    }
+    const clearFlowCookies = () => {
+      response.clearCookie(ssoStateCookieName(), resolveSsoCookieClearOptions());
+      response.clearCookie(ssoNonceCookieName(), resolveSsoCookieClearOptions());
+      response.clearCookie(ssoVerifierCookieName(), resolveSsoCookieClearOptions());
+    };
+    const samlResponse = body.SAMLResponse;
+    const relayState = body.RelayState;
+    if (typeof samlResponse !== "string" || samlResponse.length === 0 || samlResponse.length > 65536) {
+      clearFlowCookies();
+      return fail("sso_no_response");
+    }
+    const expectedState = resolveCookieValue(request.headers.cookie, ssoStateCookieName());
+    clearFlowCookies();
+    if (!expectedState) {
+      return fail("sso_bad_state");
+    }
+    try {
+      const user = await this.repository.completeSamlLogin(providerId, {
+        samlResponse,
+        state: typeof relayState === "string" ? relayState : "",
+        expectedState,
+        redirectUri: ssoCallbackUrl(providerId),
+      });
+      const token = signSession(user.userId, normalizeSessionVersion(user.sessionVersion));
+      response.cookie(resolveSessionCookieName(), token, resolveSessionCookieOptions());
+      return response.redirect(`${web}/auth/callback#session=1`);
+    } catch (caught: unknown) {
+      if (caught instanceof OrganizationSsoLoginError) {
+        this.logger.warn({ event: "auth.sso.login_failed", reason: caught.code });
+        return fail(`sso_${caught.code}`);
+      }
+      this.logger.error({ event: "auth.sso.login_failed", reason: "unexpected" });
+      return fail("sso_failed");
+    }
   }
 
   @Get("/auth/sso/:providerId/callback")
