@@ -43,6 +43,14 @@ export interface CharacterShaperCommitResult {
   readonly reason: string | null;
 }
 
+/** 여러 항목을 한 번에 커밋한 결과. 이 모델에서 못 쓰는 항목은 건너뛰고 이유를 남긴다. */
+export interface CharacterShaperBatchCommitResult {
+  readonly ok: boolean;
+  readonly applied: readonly string[];
+  readonly skipped: readonly { readonly entryId: string; readonly reason: string | null }[];
+  readonly reason: string | null;
+}
+
 export interface CharacterShaperBinding {
   readonly catalog: CharacterSlotCatalog;
   readonly profile: CharacterCapabilityProfile;
@@ -74,6 +82,8 @@ export interface CharacterShaperBinding {
   commitPreview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
   /** Apply a complete supported preset atomically; an unsupported field rejects the whole edit. */
   commitPreset(preset: CharacterPartPresetV1, document: CharacterDocumentV2): { readonly ok: boolean; readonly reason: string | null };
+  /** 서로 다른 슬롯의 항목 여러 개를 기록(실행 취소) 한 단계로 적용한다(얼굴 파츠 추천). */
+  commitEntries?(entries: readonly CharacterSlotEntry[], label: string): CharacterShaperBatchCommitResult;
   /** Clear a slot back to "없음 / 원본" where the slot supports it. */
   clear(slot: CharacterSlotKind): CharacterShaperCommitResult | null;
   /** Remove one entry from a multi slot (accessory). */

@@ -14,6 +14,7 @@ export type StudioMediaPipeVisionInitOwner =
   | "mannequin-video-hand"
   | "mannequin-video-pose"
   | "vrm-avatar-reference-image"
+  | "vrm-photo-face"
   | "vrm-photo-hand"
   | "vrm-photo-pose"
   | "vrm-video-face"

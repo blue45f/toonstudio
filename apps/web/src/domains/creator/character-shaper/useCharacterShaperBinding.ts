@@ -52,6 +52,7 @@ import {
   shaperCharacterFromRecipe,
 } from "./character-shaper-grade-bridge";
 import { useCharacterShaperHistory } from "./useCharacterShaperHistory";
+import { CHARACTER_SHAPER_COLOR_LABELS as COLOR_LABELS, CHARACTER_SHAPER_EMPTY_SNAPSHOT as EMPTY_SNAPSHOT } from "./character-binding-defaults";
 
 import type { ShaperCharacter, ShaperImage } from "./character-shaper-grade";
 
@@ -144,37 +145,6 @@ interface CharacterShaperPreviewState {
 
 const HAND_SIDES: readonly CharacterHandSide[] = ["left", "right", "both"];
 const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
-
-const COLOR_LABELS: Readonly<Record<keyof CharacterRecipe["colors"], string>> = {
-  skin: "피부",
-  hairBase: "머리 기본색",
-  hairTip: "머리 끝 색",
-  iris: "눈동자",
-  top: "상의",
-  bottom: "하의",
-  shoes: "신발",
-};
-
-const EMPTY_SNAPSHOT: CharacterHostSnapshot = {
-  forgeFace: { headWidth: 1, headHeight: 1, headDepth: 1, cheekVolume: 0.35, chinLength: 1 },
-  semanticMorphs: {},
-  hairStyle: "none",
-  hairBangStyle: "full",
-  hairReplaceOriginal: false,
-  hairBaseColor: "#2b2320",
-  hairTipColor: "#4a3b33",
-  proportionPresetId: null,
-  bodyPresetId: "balanced",
-  wardrobe: {},
-  propIds: [],
-  activePoseId: null,
-  activeExpressionId: null,
-  expressionWeights: {},
-  customColors: {},
-  irisColor: null,
-  handSide: "both",
-  lastHandPoseType: null,
-};
 
 function readString(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
@@ -997,6 +967,21 @@ export function useCharacterShaperBinding(
     }
   }, [profile, planContext, captureHostState, runSteps, restoreHostState, pushHistory]);
 
+  /** 여러 슬롯 항목(얼굴 파츠 추천 등)을 기록 한 단계로 적용한다. 이 모델에서 못 쓰는 항목은 건너뛰고 알린다. */
+  const commitEntries = useCallback<NonNullable<CharacterShaperBinding["commitEntries"]>>((entries, label) => {
+    const blocked = busyRef.current ?? (previewRef.current !== null ? shaperPreviewLockReason() : null);
+    if (blocked !== null) return { ok: false, applied: [], skipped: [], reason: blocked };
+    const plans = entries.map((entry) => planForContext(entry, planContext));
+    const usable = plans.filter((item) => item.availability.status !== "unavailable");
+    const skipped = plans.filter((item) => item.availability.status === "unavailable")
+      .map((item) => ({ entryId: item.entryId, reason: item.availability.reason ?? frozenStatus6Text("studio.frozenStatus6.shaper.modelUnavailable", "이 모델에는 적용할 수 없어요.") }));
+    if (usable.length === 0) return { ok: false, applied: [], skipped, reason: skipped[0]?.reason ?? null };
+    const before = captureHostState();
+    runSteps(usable.flatMap((item) => item.steps));
+    pushHistory(label, before);
+    return { ok: true, applied: usable.map((item) => item.entryId), skipped, reason: null };
+  }, [captureHostState, planContext, planForContext, pushHistory, runSteps]);
+
 
   const applyGradeRecommend = useCallback((image: ShaperImage) => {
     if (busyRef.current !== null || previewRef.current !== null) {
@@ -1086,6 +1071,7 @@ export function useCharacterShaperBinding(
     cancelPreview,
     commitPreview,
     commitPreset,
+    commitEntries,
     clear,
     remove,
     setHandSide,
@@ -1121,6 +1107,7 @@ export function useCharacterShaperBinding(
     cancelPreview,
     commitPreview,
     commitPreset,
+    commitEntries,
     clear,
     remove,
     setHandSide,

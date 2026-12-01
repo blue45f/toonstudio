@@ -427,6 +427,19 @@ function fieldDelta(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector
   return delta;
 }
 
+/**
+ * 모델 좌표 한 점을 런타임 정점 변형과 같은 장(field)으로 옮긴 새 점. 홍채 크기 항은 넣지 않는다(홍채 메시 전용).
+ * 얼굴 파츠 추천(G05)의 중립 두상 색인이 메시 밖 표식점(코끝 · 콧방울)을 같은 식으로 옮길 때 쓴다.
+ */
+export function displaceStudioVrmAdaptiveFacePoint(
+  landmarks: StudioVrmAdaptiveFaceLandmarks,
+  state: AvatarForgeSemanticFaceMorphState,
+  point: THREE.Vector3,
+): THREE.Vector3 {
+  const input: FieldInput = { landmarks, state, enabled: new Set(FACE_CONTROL_IDS), iris: false };
+  return point.clone().add(fieldDelta(point, input, new THREE.Vector3()));
+}
+
 function hasActiveValue(
   state: AvatarForgeSemanticFaceMorphState,
   ids: ReadonlySet<AvatarForgeSemanticFaceMorphId>,

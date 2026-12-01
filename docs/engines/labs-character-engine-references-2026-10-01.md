@@ -154,7 +154,7 @@
 ## 6. 미확인 항목(후속 세션에서 확인)
 
 vrm-specification 저장소 LICENSE, UniVRM VRM10 하위 파일 경로, Kajiya-Kay 1989·Hyun 2005·Lake 2000 공개 PDF, Pinocchio 저장소 LICENSE,
-1€ Filter GitHub 루트 LICENSE, MediaPipe `.task` 모델 카드, HF ONNX 모델 카드, glTF 2.0 사양 저작권 문구, SHAPER 출력 해상도·PSD 레이어 구조 수치,
+1€ Filter GitHub 루트 LICENSE, MediaPipe `.task` 모델 카드(Face Landmarker 는 2026-12-01 [캐릭터 셰이퍼 설명서](../studio/character-shaper.md) 3절에 기록), HF ONNX 모델 카드, glTF 2.0 사양 저작권 문구, SHAPER 출력 해상도·PSD 레이어 구조 수치,
 VRoid 텍스처 해상도 옵션, 원신 캐릭터 셰이더 세부(비공식 자료 의존), Chrome 외 브라우저 timestamp 양자화 정책.
 
 ## 7. 관련 저장소 문서
