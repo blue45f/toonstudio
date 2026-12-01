@@ -21,7 +21,7 @@ export type ColorBalance = {
   midtones: RgbShift;
   highlights: RgbShift;
   /**
-   * 휘도 보존(Photoshop Color Balance의 Preserve Luminosity) — true면 채널
+   * 휘도 보존(Photoshop Color Balance의 Preserve Luminosity, CSP 의 Keep brightness) — true면 채널
    * 쉬프트를 적용한 뒤 각 픽셀의 휘도(Rec.601 luma)를 적용 전 값으로 되돌린다.
    * 미설정/false가 기존 동작이며, PSD 가져오기가 원본 옵션을 그대로 실어 보낸다.
    */
@@ -217,7 +217,8 @@ export const COLOR_BALANCE_PRESETS: ColorBalancePreset[] = [
 
 /**
  * Konva 필터 함수 — node(`this`).attrs에서 cbShadows/cbMidtones/cbHighlights
- * (각 길이 3 number[])를 읽어 normalizeColorBalance로 안전 변환 후 applyColorBalance.
+ * (각 길이 3 number[])와 밝기 유지 cbPreserve(1 일 때만 켬, pfPreserve 관례)를 읽어 normalizeColorBalance로
+ * 안전 변환 후 applyColorBalance.
  * 항등이거나 attrs가 비면 no-op.
  */
 export function colorBalanceKonvaFilter(
@@ -230,6 +231,7 @@ export function colorBalanceKonvaFilter(
     shadows: normalizeShift(attrs.cbShadows),
     midtones: normalizeShift(attrs.cbMidtones),
     highlights: normalizeShift(attrs.cbHighlights),
+    ...(attrs.cbPreserve === 1 ? { preserveLuminosity: true } : {}),
   });
   if (isIdentityColorBalance(cb)) return;
   applyColorBalance(imageData, cb);

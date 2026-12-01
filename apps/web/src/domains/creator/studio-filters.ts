@@ -237,6 +237,12 @@ export const STUDIO_PIXEL_FILTERS: Record<
 // 이미지 보정 범위(인스펙터 슬라이더용)
 // ---------------------------------------------------------------------------
 
+/**
+ * 포스터화 단계 상한 — CSP 사용 설명서(Tonal Correction › Posterization: "You can set between 2 and 20 levels")와
+ * 같은 2~20단계. 실시간 필터·Worker·스마트 필터·조정 스택·이미지 보정 패널이 이 값 하나를 함께 쓴다.
+ */
+export const STUDIO_POSTERIZE_MAX_LEVELS = 20;
+
 export const IMAGE_ADJUSTMENT_RANGES = {
   saturation: { min: -1, max: 1, step: 0.05 }, // Konva HSL 필터에 전달
   hue: { min: -180, max: 180, step: 5 },
@@ -300,7 +306,7 @@ export function imageFilterResetPatch(): ImageFilterPatch {
 export type ImageFilterPreset = { id: string; label: string; tip: string; patch: ImageFilterPatch };
 
 // 웹툰 연출 중심 원클릭 프리셋. patch 값은 IMAGE_ADJUSTMENT_RANGES와
-// 기존 범위(blur 0..30, brightness -0.8..0.8, contrast -80..80, chromatic 0..12, posterize 0..8, noise 0..100) 안.
+// 기존 범위(blur 0..30, brightness -0.8..0.8, contrast -80..80, chromatic 0..12, posterize 0..20, noise 0..100) 안.
 export const IMAGE_FILTER_PRESETS: ImageFilterPreset[] = [
   { id: "original", label: "원본", tip: "모든 보정을 제거하고 원본으로 되돌립니다.", patch: imageFilterResetPatch() },
   {

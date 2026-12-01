@@ -1,11 +1,12 @@
 /**
  * Studio Color Balance Panel
  * 선택된 이미지의 색상 균형(Color Balance) 보정 인스펙터 — 원클릭 톤 프리셋 +
- * 그림자/중간톤/하이라이트별 R·G·B 슬라이더.
+ * 그림자/중간톤/하이라이트별 R·G·B 슬라이더 + 밝기 유지(CSP Keep brightness).
  * studio-color-balance 엔진의 ColorBalance를 props로 읽고 onPatch/onApplyPreset/onReset으로만 쓴다.
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
  */
 import { RotateCcw } from "lucide-react";
+import { useId } from "react";
 
 import {
   COLOR_BALANCE_PRESETS,
@@ -14,8 +15,10 @@ import {
   type ColorBalance,
   type RgbShift,
 } from "./studio-color-balance";
+import { STUDIO_COLOR_BALANCE_I18N_KO } from "./filter/studio-color-balance-i18n";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 
@@ -51,8 +54,15 @@ export function StudioColorBalancePanel({
   onApplyPreset: (balance: ColorBalance) => void;
   onReset: () => void;
 }): React.ReactElement {
+  const t = useT();
+  const keepBrightnessHintId = useId();
   // 세 영역 전부 0(보정 없음)이면 리셋 비활성 + "기본" 프리셋 칩을 활성으로 표시.
   const isIdentity = isIdentityColorBalance(value);
+  const keepBrightness = value.preserveLuminosity === true;
+  const keepBrightnessHint = t(
+    "studio.colorBalance.keepBrightnessHint",
+    STUDIO_COLOR_BALANCE_I18N_KO["studio.colorBalance.keepBrightnessHint"],
+  );
 
   return (
     <div className="space-y-2">
@@ -71,7 +81,7 @@ export function StudioColorBalancePanel({
         </button>
       </div>
 
-      {/* 원클릭 색감 프리셋 칩 — 절대값으로 덮어쓴다(누적 아님). */}
+      {/* 원클릭 색감 프리셋 칩 — 쉬프트는 절대값으로 덮어쓰고(누적 아님) 밝기 유지 선택은 그대로 둔다. */}
       <div className="flex flex-wrap gap-1.5">
         {COLOR_BALANCE_PRESETS.map((preset) => {
           const active = preset.id === "neutral" && isIdentity;
@@ -79,7 +89,9 @@ export function StudioColorBalancePanel({
             <button
               key={preset.id}
               type="button"
-              onClick={() => onApplyPreset(preset.balance)}
+              onClick={() =>
+                onApplyPreset(keepBrightness ? { ...preset.balance, preserveLuminosity: true } : preset.balance)
+              }
               title={preset.tip}
               className={cn(CHIP_CLASS, active && "border-accent bg-raised text-fg")}
             >
@@ -87,6 +99,23 @@ export function StudioColorBalancePanel({
             </button>
           );
         })}
+      </div>
+
+      {/* 밝기 유지(CSP Keep brightness) — 쉬프트 뒤 픽셀마다 휘도를 원래 값으로 되돌린다. */}
+      <div className="space-y-0.5">
+        <label className={cn(LABEL_ROW, "cursor-pointer")}>
+          {t("studio.colorBalance.keepBrightness", STUDIO_COLOR_BALANCE_I18N_KO["studio.colorBalance.keepBrightness"])}
+          <input
+            type="checkbox"
+            checked={keepBrightness}
+            onChange={(e) => onPatch({ preserveLuminosity: e.target.checked })}
+            aria-describedby={keepBrightnessHintId}
+            className="size-4 cursor-pointer accent-accent"
+          />
+        </label>
+        <p id={keepBrightnessHintId} className="text-[0.6rem] text-fg-3">
+          {keepBrightnessHint}
+        </p>
       </div>
 
       {/* 그림자/중간톤/하이라이트 톤 영역별 R·G·B 슬라이더 — 범위는 COLOR_BALANCE_RANGE에서. */}

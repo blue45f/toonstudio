@@ -69,7 +69,10 @@ export const STUDIO_GPU_LUT3_UNIFORM_BYTES = 16;
 /** lut3 스토리지 버퍼 엔트리 수 — r 0..255, g 256..511, b 512..767. */
 export const STUDIO_GPU_LUT3_ENTRY_COUNT = 768;
 
-/** 컬러 밸런스 uniform — shadows/midtones/highlights 각 vec4(w 미사용). */
+/**
+ * 컬러 밸런스 uniform — shadows/midtones/highlights 각 vec4. shadows.w 는 밝기 유지(preserveLuminosity)
+ * 플래그 1/0 이고 midtones.w·highlights.w 는 0 이다.
+ */
 export const STUDIO_GPU_COLOR_BALANCE_OFFSETS = {
   shadows: 16,
   midtones: 32,
@@ -179,6 +182,7 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 /**
  * ⑤ 컬러 밸런스 — applyColorBalance verbatim: 휘도 t 로 그림자/중간톤/하이라이트 가중치를
  * 섞어 채널별 쉬프트. GAIN 1.275 는 CPU 의 COLOR_BALANCE_GAIN 과 동일한 상수다.
+ * shadows.w 가 켜지면(밝기 유지) CPU 와 같이 양자화 전 쉬프트 결과를 원래 휘도 비율로 되돌린다.
  */
 const WGSL_COLOR_BALANCE = /* wgsl */ `
 struct Params {
@@ -205,7 +209,8 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
   let r = studio_unpack_r(texel);
   let g = studio_unpack_g(texel);
   let b = studio_unpack_b(texel);
-  let t = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+  let luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  let t = luma / 255.0;
   let sw = (1.0 - t) * (1.0 - t);
   let hw = t * t;
   let mid = 2.0 * t - 1.0;
@@ -216,10 +221,22 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     * STUDIO_COLOR_BALANCE_GAIN;
   let shift_b = (sw * params.shadows.z + mw * params.midtones.z + hw * params.highlights.z)
     * STUDIO_COLOR_BALANCE_GAIN;
+  var nr = r + shift_r;
+  var ng = g + shift_g;
+  var nb = b + shift_b;
+  if (params.shadows.w > 0.5) {
+    let shifted = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+    if (shifted > 0.0) {
+      let scale = luma / shifted;
+      nr = nr * scale;
+      ng = ng * scale;
+      nb = nb * scale;
+    }
+  }
   dst[i] = studio_repack(
-    studio_quantize_byte(r + shift_r),
-    studio_quantize_byte(g + shift_g),
-    studio_quantize_byte(b + shift_b),
+    studio_quantize_byte(nr),
+    studio_quantize_byte(ng),
+    studio_quantize_byte(nb),
     studio_unpack_a(texel),
   );
 }
@@ -464,13 +481,13 @@ export function packStudioGpuColorBalanceParams(cb?: Partial<ColorBalance> | nul
   const safe = normalizeColorBalance(cb);
   const uniform = new ArrayBuffer(STUDIO_GPU_COLOR_BALANCE_UNIFORM_BYTES);
   const view = new DataView(uniform);
-  const writeZone = (offset: number, shift: readonly [number, number, number]) => {
+  const writeZone = (offset: number, shift: readonly [number, number, number], w = 0) => {
     view.setFloat32(offset, shift[0], true);
     view.setFloat32(offset + 4, shift[1], true);
     view.setFloat32(offset + 8, shift[2], true);
-    view.setFloat32(offset + 12, 0, true);
+    view.setFloat32(offset + 12, w, true);
   };
-  writeZone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.shadows, safe.shadows);
+  writeZone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.shadows, safe.shadows, safe.preserveLuminosity === true ? 1 : 0);
   writeZone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.midtones, safe.midtones);
   writeZone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.highlights, safe.highlights);
   return uniform;

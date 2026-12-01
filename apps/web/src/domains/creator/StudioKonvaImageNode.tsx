@@ -154,10 +154,8 @@ export const STUDIO_DENSITY_INVARIANT_FILTER_ATTRS: ReadonlySet<string> = new Se
   "curvePointsR",
   "curvePointsG",
   "curvePointsB",
-  // 컬러 밸런스 — per-pixel 톤 영역 가중 시프트.
-  "cbShadows",
-  "cbMidtones",
-  "cbHighlights",
+  // 컬러 밸런스 — per-pixel 톤 영역 가중 시프트와 밝기 유지(휘도 복원) 플래그.
+  "cbShadows", "cbMidtones", "cbHighlights", "cbPreserve",
   // 채널 믹서 — per-pixel 3×3 색 행렬.
   "channelMixer",
   // 선택 색상(HSL 밴드) — per-pixel 색상 분류·보정.
