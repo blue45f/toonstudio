@@ -195,7 +195,9 @@ export function StudioRoleSpecializedCockpitPanel(
       signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
       authoritativeNowMs: verifyNowMs,
       expectedTitleId: "title-clockwork",
+      expectedEpisodeId: "ep-014",
       expectedRecipientId: "ext-publisher-09",
+      revokedSessionIds: [],
     });
   }, [authoritativeNowMs, watermarkMode, watermarkNonceIdx]);
 
@@ -547,7 +549,7 @@ export function StudioRoleSpecializedCockpitPanel(
                   {`기여도 합계 ${creditsResult.totalSharePercent.toFixed(2)}% · 정산액 ${creditsResult.totalAllocatedPayoutKrw.toLocaleString("ko-KR")}원`}
                 </p>
                 <p className="mt-1 truncate" style={{ color: COCKPIT_OKLCH_TOKENS.inkMuted }}>
-                  {`로컬 무결성 SHA-256: ${creditsResult.localIntegrityDigestSha256.slice(0, 20)}…`}
+                  {`로컬 무결성 HMAC-SHA256: ${creditsResult.localIntegrityDigestSha256.slice(0, 20)}…`}
                 </p>
               </div>
             </div>

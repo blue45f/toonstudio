@@ -7,13 +7,18 @@ import {
   RoleCockpitError,
   assertFiniteInRange,
   assertIntegerInRange,
+  assertOwnEnum,
   assertSafeIdentifier,
+  assertSafeMachineId,
   assertValidOklchColor,
   evaluateRoleCapabilityAccess,
   formatOklchColor,
+  resolveAuthoritativeActorGrant,
   roundTo,
+  type AssistantStyleRoleSlot,
   type LocalizationTargetLocale,
   type OklchColor,
+  type ResolveActorGrantFn,
   type StudioSpecializedRoleId,
 } from "./role-cockpit-types";
 
@@ -32,7 +37,7 @@ export interface MainArtistStyleAnchor {
 
 export interface AssistantPanelStyleSubmission {
   readonly panelId: string;
-  readonly roleSlot: "skin" | "hair" | "accent";
+  readonly roleSlot: AssistantStyleRoleSlot;
   readonly appliedBaseColor: OklchColor;
   readonly appliedShadowColor: OklchColor;
   readonly observedCelStops: number;
@@ -43,6 +48,7 @@ export interface AssistantStyleAssistInput {
   readonly assistantActorId: string;
   readonly actorRole: StudioSpecializedRoleId | string;
   readonly assignedPanelIds: readonly string[];
+  readonly resolveActorGrant?: ResolveActorGrantFn;
   readonly mainArtistAnchor: MainArtistStyleAnchor;
   readonly submissions: readonly AssistantPanelStyleSubmission[];
 }
@@ -64,7 +70,7 @@ export interface AssistantPanelStyleAudit {
   readonly panelId: string;
   readonly accessStatus: "authorized" | "blocked-out-of-scope";
   readonly accessReasonKo: string;
-  readonly roleSlot: "skin" | "hair" | "accent";
+  readonly roleSlot: AssistantStyleRoleSlot;
   readonly deltaEOk: number;
   readonly deltaE100: number;
   readonly shadowDropError: number;
@@ -121,6 +127,7 @@ export interface Bg3dCutShotInput {
 export interface LetteringAndBg3dHandoffInput {
   readonly actorId: string;
   readonly actorRole: StudioSpecializedRoleId | string;
+  readonly resolveActorGrant?: ResolveActorGrantFn;
   readonly letteringChecks: readonly LetteringExpansionCheckInput[];
   readonly bg3dSceneAnchor: Bg3dSceneConsistencyAnchor;
   readonly bg3dCutShots: readonly Bg3dCutShotInput[];
@@ -171,12 +178,12 @@ export interface LetteringAndBg3dHandoffResult {
 
 const LOCALIZATION_EXPANSION_TABLE: Readonly<
   Record<LocalizationTargetLocale, { readonly widthFactor: number; readonly verticalLineBoost: number }>
-> = {
-  en: { widthFactor: 1.28, verticalLineBoost: 1.0 },
-  de: { widthFactor: 1.44, verticalLineBoost: 1.02 },
-  th: { widthFactor: 1.34, verticalLineBoost: 1.18 },
-  ja: { widthFactor: 1.12, verticalLineBoost: 1.04 },
-};
+> = Object.freeze({
+  en: Object.freeze({ widthFactor: 1.28, verticalLineBoost: 1.0 }),
+  de: Object.freeze({ widthFactor: 1.44, verticalLineBoost: 1.02 }),
+  th: Object.freeze({ widthFactor: 1.34, verticalLineBoost: 1.18 }),
+  ja: Object.freeze({ widthFactor: 1.12, verticalLineBoost: 1.04 }),
+});
 
 /** 문자 코드 포인트별 시각적 폭 계수를 계산한다. */
 export function measureCodePointWidthFactor(code: number): number {
@@ -202,7 +209,7 @@ export function measureCodePointWidthFactor(code: number): number {
   return 0.44;
 }
 
-/** 말풍선 유효 폭 기준 줄 바꿈 수와 가중 글자 단위를 계산한다. */
+/** 말풍선 유효 폭 기준 문단 개행을 보존하며 줄 수와 가중 글자 단위를 계산한다. */
 export function estimateWrappedLinesAndGlyphUnits(
   text: string,
   usableWidthPx: number,
@@ -267,63 +274,41 @@ export function computeCircularAngleDriftDeg(angleA: number, angleB: number): nu
 export function buildAssistantStyleAssistPlan(
   input: AssistantStyleAssistInput,
 ): AssistantStyleAssistResult {
-  const assistantActorId = assertSafeIdentifier(input.assistantActorId, "assistantActorId");
+  const grant = resolveAuthoritativeActorGrant({
+    actorId: input.assistantActorId,
+    claimedRole: input.actorRole,
+    claimedAssignedPanelIds: input.assignedPanelIds,
+    resolveActorGrant: input.resolveActorGrant,
+  });
+  const assistantActorId = grant.actorId;
   const paletteName = assertSafeIdentifier(input.mainArtistAnchor.paletteName, "paletteName");
   const skinBase = assertValidOklchColor(input.mainArtistAnchor.skinBase, "anchor.skinBase");
   const hairBase = assertValidOklchColor(input.mainArtistAnchor.hairBase, "anchor.hairBase");
   const accentBase = assertValidOklchColor(input.mainArtistAnchor.accentBase, "anchor.accentBase");
-  const shadowDropRatio = assertFiniteInRange(
-    input.mainArtistAnchor.shadowLuminanceDropRatio,
-    "anchor.shadowLuminanceDropRatio",
-    0.05,
-    0.55,
-  );
-  const shadowChromaShift = assertFiniteInRange(
-    input.mainArtistAnchor.shadowChromaShift,
-    "anchor.shadowChromaShift",
-    -0.2,
-    0.2,
-  );
-  const anchorLineWidthPx = assertFiniteInRange(
-    input.mainArtistAnchor.lineWidthPx,
-    "anchor.lineWidthPx",
-    0.4,
-    24,
-  );
-  const maxAllowedDeltaE = assertFiniteInRange(
-    input.mainArtistAnchor.maxAllowedDeltaE,
-    "anchor.maxAllowedDeltaE",
-    0.005,
-    0.5,
-  );
-  const maxLineDriftPx = assertFiniteInRange(
-    input.mainArtistAnchor.maxAllowedLineWidthDriftPx ?? 0.35,
-    "anchor.maxAllowedLineWidthDriftPx",
-    0.05,
-    4,
-  );
+  const shadowDropRatio = assertFiniteInRange(input.mainArtistAnchor.shadowLuminanceDropRatio, "anchor.shadowLuminanceDropRatio", 0.05, 0.55);
+  const shadowChromaShift = assertFiniteInRange(input.mainArtistAnchor.shadowChromaShift, "anchor.shadowChromaShift", -0.2, 0.2);
+  const anchorLineWidthPx = assertFiniteInRange(input.mainArtistAnchor.lineWidthPx, "anchor.lineWidthPx", 0.4, 24);
+  const maxAllowedDeltaE = assertFiniteInRange(input.mainArtistAnchor.maxAllowedDeltaE, "anchor.maxAllowedDeltaE", 0.005, 0.5);
+  const maxLineDriftPx = assertFiniteInRange(input.mainArtistAnchor.maxAllowedLineWidthDriftPx ?? 0.35, "anchor.maxAllowedLineWidthDriftPx", 0.05, 4);
+
   if (input.mainArtistAnchor.celShadowStops !== 2 && input.mainArtistAnchor.celShadowStops !== 3) {
     throw new RoleCockpitError("OUT_OF_RANGE", "셀 명암 단수는 2단 또는 3단만 허용됩니다.");
   }
 
-  const assignedPanelList = [
-    ...new Set(
-      input.assignedPanelIds.map((panelId, idx) =>
-        assertSafeIdentifier(panelId, `assignedPanelIds[${idx}]`),
-      ),
-    ),
-  ];
+  const assignedPanelList = [...new Set(grant.assignedPanelIds ?? [])];
 
+  // 역할 수준 사전 검증은 scopeCheck: "role-only"를 명시한다(F1).
   const baseAccess = evaluateRoleCapabilityAccess({
     actorId: assistantActorId,
-    roleId: input.actorRole,
+    roleId: grant.roleId,
     capability: "paint-assigned-panels",
+    scopeCheck: "role-only",
   });
   if (!baseAccess.allowed) {
     throw new RoleCockpitError("UNAUTHORIZED_ROLE_ACTION", baseAccess.reasonKo);
   }
 
-  const anchorBySlot: Readonly<Record<AssistantPanelStyleSubmission["roleSlot"], OklchColor>> = {
+  const anchorBySlot: Readonly<Record<AssistantStyleRoleSlot, OklchColor>> = {
     skin: skinBase,
     hair: hairBase,
     accent: accentBase,
@@ -336,20 +321,16 @@ export function buildAssistantStyleAssistPlan(
   let totalCorrectionCommands = 0;
 
   for (const sub of input.submissions) {
-    const panelId = assertSafeIdentifier(sub.panelId, "submission.panelId");
+    const panelId = assertSafeMachineId(sub.panelId, "submission.panelId");
+    const anchorColor = assertOwnEnum(anchorBySlot, sub.roleSlot, `${panelId}.roleSlot`);
     const appliedBase = assertValidOklchColor(sub.appliedBaseColor, `${panelId}.appliedBaseColor`);
     const appliedShadow = assertValidOklchColor(sub.appliedShadowColor, `${panelId}.appliedShadowColor`);
     const observedCelStops = assertIntegerInRange(sub.observedCelStops, `${panelId}.observedCelStops`, 1, 6);
-    const observedLineWidthPx = assertFiniteInRange(
-      sub.observedLineWidthPx,
-      `${panelId}.observedLineWidthPx`,
-      0.2,
-      36,
-    );
+    const observedLineWidthPx = assertFiniteInRange(sub.observedLineWidthPx, `${panelId}.observedLineWidthPx`, 0.2, 36);
 
     const panelAccess = evaluateRoleCapabilityAccess({
       actorId: assistantActorId,
-      roleId: input.actorRole,
+      roleId: grant.roleId,
       capability: "paint-assigned-panels",
       targetPanelId: panelId,
       assignedPanelIds: assignedPanelList,
@@ -374,7 +355,6 @@ export function buildAssistantStyleAssistPlan(
     }
 
     authorizedPanelCount += 1;
-    const anchorColor = anchorBySlot[sub.roleSlot];
     const deltaEOk = computeOklchDeltaE(anchorColor, appliedBase);
     const deltaE100 = roundTo(deltaEOk * 100, 2);
     deltaSum += deltaEOk;
@@ -454,66 +434,70 @@ export function buildAssistantStyleAssistPlan(
   };
 }
 
-/** 식자·번역 다국어 텍스트 팽창 안전 박스와 배경·3D 카메라/지평선/광원 일관성을 검수한다. */
+/** 식자·번역 다국어 텍스트 팽창 안전 박스와 배경·3D 카메라/지평선/광원 일관성을 검수한다(F4·F5·F11). */
 export function auditLetteringAndBg3dHandoff(
   input: LetteringAndBg3dHandoffInput,
 ): LetteringAndBg3dHandoffResult {
-  const canLetter = evaluateRoleCapabilityAccess({
+  const grant = resolveAuthoritativeActorGrant({
     actorId: input.actorId,
-    roleId: input.actorRole,
+    claimedRole: input.actorRole,
+    resolveActorGrant: input.resolveActorGrant,
+  });
+  const canLetter = evaluateRoleCapabilityAccess({
+    actorId: grant.actorId,
+    roleId: grant.roleId,
     capability: "edit-localized-lettering",
   }).allowed;
   const canBg3d = evaluateRoleCapabilityAccess({
-    actorId: input.actorId,
-    roleId: input.actorRole,
+    actorId: grant.actorId,
+    roleId: grant.roleId,
     capability: "edit-bg3d-camera-lighting",
   }).allowed;
   const isPd = evaluateRoleCapabilityAccess({
-    actorId: input.actorId,
-    roleId: input.actorRole,
+    actorId: grant.actorId,
+    roleId: grant.roleId,
     capability: "review-multi-title-dashboard",
   }).allowed;
+
   if (!canLetter && !canBg3d && !isPd) {
     throw new RoleCockpitError(
       "UNAUTHORIZED_ROLE_ACTION",
       "식자·현지화, 배경·3D 또는 PD 직군만 핸드오프 검수를 실행할 수 있습니다.",
     );
   }
+  if (input.letteringChecks.length > 0 && !canLetter && !isPd) {
+    throw new RoleCockpitError(
+      "UNAUTHORIZED_ROLE_ACTION",
+      "식자·현지화 또는 PD 직군만 다국어 식자 안전 박스 검수를 승인할 수 있습니다.",
+    );
+  }
+  if (input.bg3dCutShots.length > 0 && !canBg3d && !isPd) {
+    throw new RoleCockpitError(
+      "UNAUTHORIZED_ROLE_ACTION",
+      "배경·3D 또는 PD 직군만 카메라·지평선·광원 일관성 검수를 승인할 수 있습니다.",
+    );
+  }
 
-  const sceneId = assertSafeIdentifier(input.bg3dSceneAnchor.sceneId, "bg3dSceneAnchor.sceneId");
+  const sceneId = assertSafeMachineId(input.bg3dSceneAnchor.sceneId, "bg3dSceneAnchor.sceneId");
   const refFov = assertFiniteInRange(input.bg3dSceneAnchor.referenceFovDeg, "referenceFovDeg", 12, 140);
-  const refHorizon = assertFiniteInRange(
-    input.bg3dSceneAnchor.referenceHorizonRatio,
-    "referenceHorizonRatio",
-    0.05,
-    0.95,
-  );
-  const refAzimuth = assertFiniteInRange(
-    input.bg3dSceneAnchor.referenceLightAzimuthDeg,
-    "referenceLightAzimuthDeg",
-    0,
-    360,
-  );
+  const refHorizon = assertFiniteInRange(input.bg3dSceneAnchor.referenceHorizonRatio, "referenceHorizonRatio", 0.05, 0.95);
+  const refAzimuth = assertFiniteInRange(input.bg3dSceneAnchor.referenceLightAzimuthDeg, "referenceLightAzimuthDeg", 0, 360);
   const maxFovDrift = assertFiniteInRange(input.bg3dSceneAnchor.maxFovDriftDeg ?? 6, "maxFovDriftDeg", 0.5, 45);
-  const maxHorizonDrift = assertFiniteInRange(
-    input.bg3dSceneAnchor.maxHorizonDriftRatio ?? 0.08,
-    "maxHorizonDriftRatio",
-    0.01,
-    0.4,
-  );
-  const maxAzimuthDrift = assertFiniteInRange(
-    input.bg3dSceneAnchor.maxLightAzimuthDriftDeg ?? 18,
-    "maxLightAzimuthDriftDeg",
-    1,
-    90,
-  );
+  const maxHorizonDrift = assertFiniteInRange(input.bg3dSceneAnchor.maxHorizonDriftRatio ?? 0.08, "maxHorizonDriftRatio", 0.01, 0.4);
+  const maxAzimuthDrift = assertFiniteInRange(input.bg3dSceneAnchor.maxLightAzimuthDriftDeg ?? 18, "maxLightAzimuthDriftDeg", 1, 90);
 
   let totalLetteringOverflows = 0;
   const letteringAudits: LetteringBalloonAudit[] = [];
 
   for (const check of input.letteringChecks) {
-    const cutId = assertSafeIdentifier(check.cutId, "lettering.cutId");
-    const balloonId = assertSafeIdentifier(check.balloonId, "lettering.balloonId");
+    const cutId = assertSafeMachineId(check.cutId, "lettering.cutId");
+    const balloonId = assertSafeMachineId(check.balloonId, "lettering.balloonId");
+    if (!Array.isArray(check.targetLocales) || check.targetLocales.length === 0) {
+      throw new RoleCockpitError(
+        "INVALID_INPUT",
+        `식자 검수(${balloonId})의 대상 언어 목록(targetLocales)이 비어 있습니다.`,
+      );
+    }
     const boxWidthPx = assertFiniteInRange(check.boxWidthPx, `${balloonId}.boxWidthPx`, 48, 1800);
     const boxHeightPx = assertFiniteInRange(check.boxHeightPx, `${balloonId}.boxHeightPx`, 36, 2400);
     const fontSizePx = assertFiniteInRange(check.fontSizePx, `${balloonId}.fontSizePx`, 10, 96);
@@ -529,19 +513,20 @@ export function auditLetteringAndBg3dHandoff(
       );
     }
 
-    const baseMeasured = estimateWrappedLinesAndGlyphUnits(
-      check.sourceKoreanText,
-      usableWidthPx,
-      fontSizePx,
-      1.0,
-    );
+    const baseMeasured = estimateWrappedLinesAndGlyphUnits(check.sourceKoreanText, usableWidthPx, fontSizePx, 1.0);
     let hasLocaleOverflow = false;
     const projections: LocalizedSafeBoxProjection[] = [];
 
     for (const locale of check.targetLocales) {
-      const profile = LOCALIZATION_EXPANSION_TABLE[locale];
-      const expandedWidthPx = baseMeasured.weightedGlyphUnits * fontSizePx * profile.widthFactor;
-      const projectedLines = Math.max(baseMeasured.lines, Math.ceil(expandedWidthPx / usableWidthPx));
+      const profile = assertOwnEnum(LOCALIZATION_EXPANSION_TABLE, locale, `${balloonId}.targetLocales`);
+      // 문단 개행을 반영해 로케일별 팽창 계수로 실제 줄 수를 산출한다(F11).
+      const projectedMeasured = estimateWrappedLinesAndGlyphUnits(
+        check.sourceKoreanText,
+        usableWidthPx,
+        fontSizePx,
+        profile.widthFactor,
+      );
+      const projectedLines = projectedMeasured.lines;
       const effectiveLinePx = fontSizePx * lineHeightRatio * profile.verticalLineBoost;
       const requiredHeightPx = roundTo(projectedLines * effectiveLinePx, 1);
       const overflowPx = roundTo(Math.max(0, requiredHeightPx - usableHeightPx), 1);
@@ -556,6 +541,7 @@ export function auditLetteringAndBg3dHandoff(
       }
 
       const fitScale = overflowPx > 0 ? Math.sqrt(usableHeightPx / requiredHeightPx) : 1;
+      const recommendedFontSizePx = roundTo(Math.min(fontSizePx, Math.max(10, fontSizePx * fitScale)), 1);
       projections.push({
         locale,
         expansionRatio: profile.widthFactor,
@@ -564,7 +550,7 @@ export function auditLetteringAndBg3dHandoff(
         overflowPx,
         status,
         recommendedBoxHeightPx: Math.ceil(requiredHeightPx + paddingPx * 2 + effectiveLinePx * 0.25),
-        recommendedFontSizePx: roundTo(Math.max(11, fontSizePx * fitScale), 1),
+        recommendedFontSizePx,
       });
     }
 
@@ -581,7 +567,7 @@ export function auditLetteringAndBg3dHandoff(
   const bg3dAudits: Bg3dCutConsistencyAudit[] = [];
 
   for (const shot of input.bg3dCutShots) {
-    const cutId = assertSafeIdentifier(shot.cutId, "bg3d.cutId");
+    const cutId = assertSafeMachineId(shot.cutId, "bg3d.cutId");
     const shotLabel = assertSafeIdentifier(shot.shotLabel, `${cutId}.shotLabel`);
     const cameraFovDeg = assertFiniteInRange(shot.cameraFovDeg, `${cutId}.cameraFovDeg`, 12, 140);
     const horizonRatio = assertFiniteInRange(shot.horizonRatio, `${cutId}.horizonRatio`, 0.05, 0.95);
@@ -597,9 +583,7 @@ export function auditLetteringAndBg3dHandoff(
       issuesKo.push(`화각(FOV) 편차 ${fovDriftDeg}°가 허용치(${maxFovDrift}°)를 초과했습니다.`);
     }
     if (horizonDriftRatio > maxHorizonDrift) {
-      issuesKo.push(
-        `지평선 높이 편차 ${Math.round(horizonDriftRatio * 100)}%가 기준(${Math.round(maxHorizonDrift * 100)}%)을 초과했습니다.`,
-      );
+      issuesKo.push(`지평선 높이 편차 ${Math.round(horizonDriftRatio * 100)}%가 기준(${Math.round(maxHorizonDrift * 100)}%)을 초과했습니다.`);
     }
     if (lightAzimuthDriftDeg > maxAzimuthDrift) {
       issuesKo.push(`광원 방위각 편차 ${lightAzimuthDriftDeg}°가 기준(${maxAzimuthDrift}°)을 초과했습니다.`);
@@ -633,12 +617,13 @@ export function auditLetteringAndBg3dHandoff(
     });
   }
 
+  const auditedCount = letteringAudits.length + bg3dAudits.length;
   return {
     sceneId,
     letteringAudits,
     totalLetteringOverflows,
     bg3dAudits,
     totalBg3dMismatches,
-    handoffReady: totalLetteringOverflows === 0 && totalBg3dMismatches === 0,
+    handoffReady: auditedCount > 0 && totalLetteringOverflows === 0 && totalBg3dMismatches === 0,
   };
 }

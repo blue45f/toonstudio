@@ -283,6 +283,7 @@ describe("보조 작가 · 식자/현지화 · 배경/3D 핸드오프 워크플�
       ...seed.handoff,
       actorId: "letter-01",
       actorRole: "letterer-localizer",
+      bg3dCutShots: [],
     });
 
     const first = audit.letteringAudits[0];
@@ -305,6 +306,7 @@ describe("보조 작가 · 식자/현지화 · 배경/3D 핸드오프 워크플�
       ...seed.handoff,
       actorId: "bg3d-01",
       actorRole: "bg3d-artist",
+      letteringChecks: [],
     });
 
     expect(audit.bg3dAudits[0].lightAzimuthDriftDeg).toBe(9);
@@ -437,33 +439,27 @@ describe("PD 멀티-타이틀 콕핏 · 동적 워터마크 스트리밍 · WAL 
       signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
     });
 
-    const ok = verifyWatermarkedReviewSession({
+    const baseTimeScope = {
       token,
       signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-      authoritativeNowMs: NOW_MS + 120_000,
       expectedTitleId: "title-clockwork",
+      expectedEpisodeId: "ep-14",
       expectedRecipientId: "ext-partner-9",
-    });
+      revokedSessionIds: [] as readonly string[],
+    };
+    const ok = verifyWatermarkedReviewSession({ ...baseTimeScope, authoritativeNowMs: NOW_MS + 120_000 });
     expect(ok.valid).toBe(true);
     expect(ok.allowStreamPlayback).toBe(true);
     expect(ok.allowSourceDownload).toBe(false);
     expect(ok.remainingSeconds).toBe(480);
     expect(ok.dynamicOverlayForViewer?.viewedAtIso).toBe(new Date(NOW_MS + 120_000).toISOString());
 
-    const expired = verifyWatermarkedReviewSession({
-      token,
-      signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-      authoritativeNowMs: NOW_MS + 600_000,
-    });
+    const expired = verifyWatermarkedReviewSession({ ...baseTimeScope, authoritativeNowMs: NOW_MS + 600_000 });
     expect(expired.valid).toBe(false);
     expect(expired.reasonCode).toBe("TOKEN_EXPIRED");
     expect(expired.allowStreamPlayback).toBe(false);
 
-    const notYet = verifyWatermarkedReviewSession({
-      token,
-      signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-      authoritativeNowMs: NOW_MS - 30_000,
-    });
+    const notYet = verifyWatermarkedReviewSession({ ...baseTimeScope, authoritativeNowMs: NOW_MS - 30_000 });
     expect(notYet.valid).toBe(false);
     expect(notYet.reasonCode).toBe("TOKEN_NOT_YET_VALID");
   });
@@ -482,39 +478,26 @@ describe("PD 멀티-타이틀 콕핏 · 동적 워터마크 스트리밍 · WAL 
       ttlSeconds: 1800,
       signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
     });
+    const baseVerify = {
+      signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
+      authoritativeNowMs: NOW_MS + 10_000,
+      expectedTitleId: "title-clockwork",
+      expectedEpisodeId: "ep-14",
+      expectedRecipientId: "ext-partner-11",
+      revokedSessionIds: [] as readonly string[],
+    };
 
     expect(
-      verifyWatermarkedReviewSession({
-        token: { ...token, signature: `aaaa${token.signature.slice(4)}` },
-        signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-        authoritativeNowMs: NOW_MS + 10_000,
-      }).reasonCode,
+      verifyWatermarkedReviewSession({ ...baseVerify, token: { ...token, signature: `aaaa${token.signature.slice(4)}` } }).reasonCode,
     ).toBe("SIGNATURE_INVALID");
-
     expect(
-      verifyWatermarkedReviewSession({
-        token: { ...token, allowSourceDownload: true as unknown as false },
-        signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-        authoritativeNowMs: NOW_MS + 10_000,
-      }).reasonCode,
+      verifyWatermarkedReviewSession({ ...baseVerify, token: { ...token, allowSourceDownload: true as unknown as false } }).reasonCode,
     ).toBe("POLICY_TAMPERED");
-
     expect(
-      verifyWatermarkedReviewSession({
-        token,
-        signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-        authoritativeNowMs: NOW_MS + 10_000,
-        revokedSessionIds: ["sess-tamper"],
-      }).reasonCode,
+      verifyWatermarkedReviewSession({ ...baseVerify, token, revokedSessionIds: ["sess-tamper"] }).reasonCode,
     ).toBe("SESSION_REVOKED");
-
     expect(
-      verifyWatermarkedReviewSession({
-        token,
-        signingSecret: DEMO_WATERMARK_SIGNING_SECRET,
-        authoritativeNowMs: NOW_MS + 10_000,
-        expectedRecipientId: "ext-other-user",
-      }).reasonCode,
+      verifyWatermarkedReviewSession({ ...baseVerify, token, expectedRecipientId: "ext-other-user" }).reasonCode,
     ).toBe("SCOPE_MISMATCH");
   });
 

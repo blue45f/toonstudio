@@ -1,13 +1,12 @@
 /**
  * 5대 직군 스튜디오 콕핏용 순수 ES2017 동기 FIPS 180-4 SHA-256 · RFC 2104 HMAC-SHA256
- * 및 결정론적 정규화 JSON 직렬화 유틸리티.
- *
- * 호스트 Node crypto·WebCrypto에 의존하지 않고 브라우저/워커/테스트에서 동일하게 동작한다.
+ * 및 결정론적 정규화 JSON 직렬화 유틸리티(F13·F14 하드닝 적용).
  */
 
 import { RoleCockpitError } from "./role-cockpit-types";
 
 const HEX_DIGITS = "0123456789abcdef";
+const MAX_CANONICAL_JSON_DEPTH = 32;
 
 const SHA256_K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -22,18 +21,34 @@ const SHA256_K = new Uint32Array([
 
 const FORBIDDEN_CANONICAL_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-/** 순수 UTF-8 바이트 인코더(서로게이트 쌍 지원). */
+/** 순수 UTF-8 바이트 인코더(짝이 없는 단독 서로게이트 Fail-Closed 거부, F14). */
 export function encodeUtf8Bytes(text: string): Uint8Array {
   const bytes: number[] = [];
   for (let i = 0; i < text.length; i += 1) {
     let cp = text.charCodeAt(i);
-    if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < text.length) {
-      const low = text.charCodeAt(i + 1);
-      if (low >= 0xdc00 && low <= 0xdfff) {
-        cp = ((cp - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
-        i += 1;
+    if (cp >= 0xd800 && cp <= 0xdbff) {
+      if (i + 1 >= text.length) {
+        throw new RoleCockpitError(
+          "INVALID_INPUT",
+          "UTF-8 인코딩 대상에 짝이 없는 상위 서로게이트가 포함되었습니다.",
+        );
       }
+      const low = text.charCodeAt(i + 1);
+      if (low < 0xdc00 || low > 0xdfff) {
+        throw new RoleCockpitError(
+          "INVALID_INPUT",
+          "UTF-8 인코딩 대상에 짝이 없는 상위 서로게이트가 포함되었습니다.",
+        );
+      }
+      cp = ((cp - 0xd800) << 10) + (low - 0xdc00) + 0x10000;
+      i += 1;
+    } else if (cp >= 0xdc00 && cp <= 0xdfff) {
+      throw new RoleCockpitError(
+        "INVALID_INPUT",
+        "UTF-8 인코딩 대상에 짝이 없는 하위 서로게이트가 포함되었습니다.",
+      );
     }
+
     if (cp <= 0x7f) {
       bytes.push(cp);
     } else if (cp <= 0x7ff) {
@@ -194,8 +209,13 @@ export function constantTimeEqualString(left: string, right: string): boolean {
   return diff === 0;
 }
 
-/** 키 순서에 무관한 결정론적 JSON 직렬화(비유한 숫자 및 오염 키 Fail-Closed). */
-export function canonicalizeJsonDeterministic(value: unknown): string {
+function serializeCanonicalNode(value: unknown, depth: number, ancestors: Set<object>): string {
+  if (depth > MAX_CANONICAL_JSON_DEPTH) {
+    throw new RoleCockpitError(
+      "INVALID_INPUT",
+      `정규화 JSON 최대 중첩 깊이(${MAX_CANONICAL_JSON_DEPTH})를 초과했습니다.`,
+    );
+  }
   if (value === null) return "null";
   const kind = typeof value;
   if (kind === "boolean") return value ? "true" : "false";
@@ -208,16 +228,51 @@ export function canonicalizeJsonDeterministic(value: unknown): string {
     }
     return Object.is(value, -0) ? "0" : String(value);
   }
-  if (kind === "string") return JSON.stringify(value);
+  if (kind === "string") {
+    encodeUtf8Bytes(value as string);
+    return JSON.stringify(value);
+  }
   if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalizeJsonDeterministic(item)).join(",")}]`;
+    if (ancestors.has(value)) {
+      throw new RoleCockpitError("INVALID_INPUT", "순환 참조 배열은 정규화 JSON에 포함할 수 없습니다.");
+    }
+    ancestors.add(value);
+    const items: string[] = [];
+    for (let i = 0; i < value.length; i += 1) {
+      if (!Object.prototype.hasOwnProperty.call(value, i) || value[i] === undefined) {
+        ancestors.delete(value);
+        throw new RoleCockpitError(
+          "INVALID_INPUT",
+          "성긴 배열(sparse array) 또는 undefined 원소는 서명 대상 JSON에 포함할 수 없습니다.",
+        );
+      }
+      items.push(serializeCanonicalNode(value[i], depth + 1, ancestors));
+    }
+    ancestors.delete(value);
+    return `[${items.join(",")}]`;
   }
   if (kind === "object") {
+    const obj = value as object;
+    const proto = Object.getPrototypeOf(obj);
+    if (proto !== Object.prototype && proto !== null) {
+      throw new RoleCockpitError(
+        "INVALID_INPUT",
+        "Date·Map·Set·RegExp 등 비-순수 객체는 정규화 JSON에 포함할 수 없습니다.",
+      );
+    }
+    if (ancestors.has(obj)) {
+      throw new RoleCockpitError("INVALID_INPUT", "순환 참조 객체는 정규화 JSON에 포함할 수 없습니다.");
+    }
     const record = value as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(record, "__proto__")) {
+      throw new RoleCockpitError("INVALID_IDENTIFIER", "서명 대상 객체에 오염 키(__proto__)가 포함되었습니다.");
+    }
+    ancestors.add(obj);
     const keys = Object.keys(record).sort();
     const parts: string[] = [];
     for (const key of keys) {
       if (FORBIDDEN_CANONICAL_KEYS.has(key)) {
+        ancestors.delete(obj);
         throw new RoleCockpitError(
           "INVALID_IDENTIFIER",
           `서명 대상 객체에 허용되지 않는 키(${key})가 포함되었습니다.`,
@@ -225,9 +280,15 @@ export function canonicalizeJsonDeterministic(value: unknown): string {
       }
       const fieldValue = record[key];
       if (fieldValue === undefined) continue;
-      parts.push(`${JSON.stringify(key)}:${canonicalizeJsonDeterministic(fieldValue)}`);
+      parts.push(`${JSON.stringify(key)}:${serializeCanonicalNode(fieldValue, depth + 1, ancestors)}`);
     }
+    ancestors.delete(obj);
     return `{${parts.join(",")}}`;
   }
   throw new RoleCockpitError("INVALID_INPUT", "직렬화할 수 없는 데이터 형식입니다.");
+}
+
+/** 키 순서에 무관한 결정론적 JSON 직렬화(비-순수 객체·성긴 배열·깊이 32·순환 참조 Fail-Closed, F13). */
+export function canonicalizeJsonDeterministic(value: unknown): string {
+  return serializeCanonicalNode(value, 0, new Set<object>());
 }
