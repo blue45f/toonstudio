@@ -337,7 +337,7 @@ function reportDefaultedLayerValues(ctx: ClipReaderContext, rows: ReadonlyMap<nu
     ctx.warnings.add(
       "semantic",
       "clip-layer-visibility-missing",
-      `LayerVisibility가 없거나 NULL인 레이어 ${visibilityMissing}개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 둔다. 열이 없을 때는 확인하지 못했다)`,
+      `LayerVisibility가 없거나 NULL인 레이어 ${visibilityMissing}개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 두고, 없는 열은 NULL로 더한다)`,
     );
   }
 }
