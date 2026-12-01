@@ -143,7 +143,8 @@ export interface ClipDocumentLimits {
   readonly maxLayerPixels: number;
   /**
    * 모든 레이어의 RGBA8 출력과 모든 마스크 값(1바이트/픽셀)을 합친 최대 바이트. 레이어를 모두 먼저 풀고 마스크는 그 뒤에 푼다. 같은
-   * 오프스크린을 가리키는 레이어마다 따로 복사본을 주므로 복사본도 센다. 풀다가 실패한 버퍼는 버려지므로 센 몫을 되돌려 준다.
+   * 오프스크린을 가리키는 레이어마다 따로 복사본을 주므로 복사본도 센다. 풀다가 실패한 버퍼는 버려지므로 센 몫을 되돌려 준다. 넘겨받는 함수
+   * (`pixelSink`)가 있으면 아직 넘기지 않은 버퍼의 합이다(넘긴 버퍼의 몫은 되돌려 받는다. 설계 문서 5.4절).
    */
   readonly maxDecodedBytes: number;
   /**
@@ -151,7 +152,8 @@ export interface ClipDocumentLimits {
    * 데이터가 있는 블록마다 해제 후 크기와 DEFLATE 블록 수 x 4,096을 더한다. `maxDecodedBytes`는 살아 있는 버퍼의 합이고 실패하면
    * 돌려주므로, 같은 큰 버퍼를 잡았다 버리기를 되풀이하는 입력이나 얇은 띠 하나가 수천 블록을 푸는 입력을 막지 못한다. 이 한도가 적대적 입력이
    * 작은 출력과 작은 파일로 큰 CPU를 쓰는 것을 막는다. 가득 찬 블록은 출력 크기의 약 2.3~2.6배를 쓰므로(Node zlib 수준 1로 만든 327,680바이트
-   * 블록 4종의 측정) 기본값(4 GiB)은 `maxDecodedBytes`(1 GiB)를 가득 채운 문서도 받는다.
+   * 블록 4종의 측정) 기본값(4 GiB)은 `maxDecodedBytes`(1 GiB)를 가득 채운 문서도 받는다. 넘겨받는 함수(`pixelSink`)가 있으면 기본값이
+   * `CLIP_STREAMING_MAX_WORK_BYTES`(16 GiB)다.
    */
   readonly maxWorkBytes: number;
   /** 미리보기 PNG 최대 바이트. 넘으면 읽지 않는다. */
@@ -183,6 +185,33 @@ export interface ClipDocumentImportOptions {
   readonly signal?: AbortSignal;
   /** false면 구조만 읽고 픽셀·마스크 값은 디코드하지 않는다. 기본은 true. */
   readonly decodePixels?: boolean;
+  /**
+   * 있으면 레이어 픽셀과 마스크 값을 풀자마자 레이어마다 넘기고 결과의 `pixels`·`mask.values`는 null로 둔다(설계 문서 5.4절). 이때는
+   * - 초기 값이 비어 있는 오프스크린(색은 투명, 마스크는 보임)을 저장된 블록이 덮는 사각형으로 잘라 담는다(결과의 `extent`도 그 사각형이다).
+   * - `maxDecodedBytes`는 아직 넘기지 않은 버퍼에만 걸린다(넘긴 버퍼의 몫은 되돌려 받는다).
+   * - `maxWorkBytes`의 기본값이 `CLIP_STREAMING_MAX_WORK_BYTES`(16 GiB)다. 큰 실제 파일이 쓰는 작업량 때문이다(R0에서 최대 9.8 GiB).
+   * 함수가 던지면 가져오기를 멈추고 그 오류를 그대로 던진다. 넘긴 버퍼는 가져오기가 다시 쓰지 않으므로 함수가 가져도 된다.
+   */
+  readonly pixelSink?: ClipPixelSink;
+}
+
+/** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */
+export const CLIP_STREAMING_MAX_WORK_BYTES = 17_179_869_184;
+
+/** 레이어 하나의 픽셀 또는 마스크 값을 넘겨받는 함수. */
+export type ClipPixelSink = (delivery: ClipPixelDelivery) => void | Promise<void>;
+
+/** `pixelSink`가 받는 버퍼 하나. */
+export interface ClipPixelDelivery {
+  /** 결과 `layers`의 위치. */
+  readonly index: number;
+  /** `Layer.MainId`. */
+  readonly id: number;
+  /** `pixels`면 RGBA8 직선 알파(가로 우선, 너비 x 높이 x 4바이트), `mask`면 픽셀당 1바이트(0 = 가림, 255 = 보임). */
+  readonly target: "pixels" | "mask";
+  /** 버퍼가 덮는 이미지 좌표 사각형(레이어의 `extent` 또는 `mask.extent`와 같다). 비어 있는 버퍼는 넘기지 않는다. */
+  readonly extent: ClipExtent;
+  readonly data: Uint8Array;
 }
 
 // ---------------------------------------------------------------------------
@@ -297,13 +326,16 @@ export interface ClipLayer {
     readonly black: boolean;
     readonly white: boolean;
   } | null;
-  /** `pixels`가 덮는 이미지 좌표 사각형. 픽셀이 없으면 null. */
+  /**
+   * `pixels`가 덮는 이미지 좌표 사각형. 픽셀이 없으면 null. 넘겨받는 함수(`pixelSink`)가 있으면 넘긴 버퍼의 사각형이고, 초기 색이 투명하면
+   * 저장된 블록의 범위로 잘라 낸 것이다(저장된 블록이 없으면 크기 0).
+   */
   readonly extent: ClipExtent | null;
   /** 오프스크린 형식: 색 또는 회색. 픽셀을 읽지 않았으면 null. */
   readonly colorMode: "color" | "gray" | null;
   /** 저장된 블록이 없는 곳의 픽셀(RGBA8). 읽지 않았으면 null. */
   readonly initialPixel: readonly [number, number, number, number] | null;
-  /** `extent`를 채운 직선(비 premultiplied) RGBA8, 가로 우선, 너비 * 높이 * 4바이트. 읽지 않았거나 읽지 못했으면 null. */
+  /** `extent`를 채운 직선(비 premultiplied) RGBA8, 가로 우선, 너비 * 높이 * 4바이트. 읽지 않았거나 읽지 못했거나 `pixelSink`로 넘겼으면 null. */
   readonly pixels: Uint8Array | null;
   /**
    * 압축 데이터가 있어 실제로 푼 블록 수. 픽셀을 읽지 않았거나 읽지 못했으면 null이고, 0이면 레이어 전체가 초기 색이다(저장된 데이터가 없다).

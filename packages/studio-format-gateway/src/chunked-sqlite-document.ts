@@ -38,42 +38,25 @@
  */
 
 import { readClipLayerAdjustments } from "./chunked-sqlite-adjustment";
-import {
-  CLIP_BLOCK_LIMITS,
-  ClipBlockError,
-  parseClipOffscreenAttribute,
-  resolveClipBlockLayout,
-  stepClipOffscreenDecode,
-  type ClipOffscreenAttribute,
-  type ClipOffscreenPixels,
-} from "./chunked-sqlite-blocks";
 import { parseClipContainer, type ClipExternalBlock } from "./chunked-sqlite-container";
 import {
-  CLIP_ATTRIBUTE_MAX_BYTES,
-  chunkClipIds,
   createClipOffscreenReader,
   readClipCanvas,
   readClipLayerRows,
   readClipPreviewPng,
   readClipVectorLayerIds,
-  resolveClipMipmapChains,
   throwIfClipAborted,
-  type ClipChainFailure,
-  type ClipOffscreenRef,
-  type ClipOffscreenRow,
-  type ClipOffscreenRowReader,
   type ClipReaderContext,
 } from "./chunked-sqlite-document-reader";
 import {
   CLIP_DOCUMENT_LIMITS,
+  CLIP_STREAMING_MAX_WORK_BYTES,
   ClipDocumentError,
   type ClipDocumentImportOptions,
   type ClipDocumentImportResult,
   type ClipDocumentLimits,
-  type ClipExtent,
   type ClipLayer,
   type ClipLayerKind,
-  type ClipLayerMask,
   type ClipSqliteDatabase,
 } from "./chunked-sqlite-document-types";
 import { readClipLayerEffects } from "./chunked-sqlite-effects";
@@ -82,19 +65,26 @@ import {
   CLIP_PASS_THROUGH_COMPOSITE,
   classifyClipLayer,
   clipCompositeModeId,
-  clipCoverageGray,
   clipExpressionColorMode,
   flattenClipLayerTree,
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
 import { createClipPacer } from "./chunked-sqlite-pacing";
+import {
+  clipExternalKey,
+  decodeClipLayerMasks,
+  decodeClipLayerPixels,
+  describeClipExternalId,
+  emptyClipLayerPixelOutcome,
+  type ClipLayerPixelOutcome,
+  type ClipPixelDecodeSetup,
+} from "./chunked-sqlite-pixels";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { readClipLayerVectors } from "./chunked-sqlite-vector";
-import { stripTrailingNuls } from "./format-common";
 import { openRasterSha256Hex } from "./openraster";
 
 export type * from "./chunked-sqlite-document-types";
-export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, ClipDocumentError } from "./chunked-sqlite-document-types";
+export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, CLIP_STREAMING_MAX_WORK_BYTES, ClipDocumentError } from "./chunked-sqlite-document-types";
 export { clipCompositeModeId } from "./chunked-sqlite-layer-model";
 
 /**
@@ -111,27 +101,23 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-frame-mask-not-stored",
 ]);
 
-/** 오프스크린 좌표(레이어 오프셋 + 렌더 오프셋)로 인정하는 절댓값 상한(부호 있는 32비트 정수의 최댓값). */
-const MAX_COORDINATE = 2 ** 31 - 1;
-/** 한 번에 `Offscreen` 행을 읽는 개수. `Attribute` BLOB가 커질 수 있어 작게 잡는다. */
-const OFFSCREEN_BATCH = 16;
 /** `LayerLock` 비트(제3자 명세 S2만 적었다): 비트 0 = 편집 잠금, 비트 4 = 투명 픽셀 잠금. */
 const LOCK_EDIT_BIT = 1;
 const LOCK_TRANSPARENCY_BIT = 16;
-/**
- * 첫 단계 `MipmapInfo.ThisScale`이 원본 크기(100)에서 벗어나도 받아들이는 허용 오차. 구현의 선택이다(S1의 0.5% 기준은 미리보기 배율과 단계
- * 배율을 비교하는 문장이라 이 용도의 근거가 아니다).
- */
-const FULL_SCALE_TOLERANCE = 0.5;
 
 // ---------------------------------------------------------------------------
 // 한도·입력
 // ---------------------------------------------------------------------------
 
-function resolveLimits(requested: Partial<ClipDocumentLimits> | null | undefined): ClipDocumentLimits {
-  if (requested === undefined || requested === null) return CLIP_DOCUMENT_LIMITS;
+/**
+ * 호출자의 한도를 기본값 안에서 정한다(낮추기만 할 수 있다). 레이어를 하나씩 넘겨받는 가져오기(`streaming`)는 `maxWorkBytes`의 기본값이
+ * `CLIP_STREAMING_MAX_WORK_BYTES`다(설계 문서 5.4절).
+ */
+function resolveLimits(requested: Partial<ClipDocumentLimits> | null | undefined, streaming: boolean): ClipDocumentLimits {
+  const defaults: ClipDocumentLimits = streaming ? Object.freeze({ ...CLIP_DOCUMENT_LIMITS, maxWorkBytes: CLIP_STREAMING_MAX_WORK_BYTES }) : CLIP_DOCUMENT_LIMITS;
+  if (requested === undefined || requested === null) return defaults;
   if (typeof requested !== "object") throw new ClipDocumentError("limits는 객체여야 한다", "limit-invalid");
-  const resolved = { ...CLIP_DOCUMENT_LIMITS } as { -readonly [K in keyof ClipDocumentLimits]: number };
+  const resolved = { ...defaults } as { -readonly [K in keyof ClipDocumentLimits]: number };
   for (const key of Object.keys(requested)) {
     if (!Object.hasOwn(CLIP_DOCUMENT_LIMITS, key)) {
       throw new ClipDocumentError(`알 수 없는 한도 이름 ${clipDiagnosticText(key)}`, "limit-invalid");
@@ -140,8 +126,8 @@ function resolveLimits(requested: Partial<ClipDocumentLimits> | null | undefined
   for (const key of Object.keys(CLIP_DOCUMENT_LIMITS) as Array<keyof ClipDocumentLimits>) {
     const value = requested[key];
     if (value === undefined) continue;
-    if (!Number.isSafeInteger(value) || value < 0 || value > CLIP_DOCUMENT_LIMITS[key]) {
-      throw new ClipDocumentError(`${key}는 0 이상 ${CLIP_DOCUMENT_LIMITS[key]} 이하의 정수여야 한다`, "limit-invalid");
+    if (!Number.isSafeInteger(value) || value < 0 || value > defaults[key]) {
+      throw new ClipDocumentError(`${key}는 0 이상 ${defaults[key]} 이하의 정수여야 한다`, "limit-invalid");
     }
     resolved[key] = value;
   }
@@ -183,181 +169,8 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return openRasterSha256Hex(bytes);
 }
 
-// ---------------------------------------------------------------------------
-// 오프스크린 디코드
-// ---------------------------------------------------------------------------
-
-interface DecodeBudget {
-  /** 출력 버퍼(레이어 픽셀·마스크 값·공유 복사본)로 잡은 바이트의 합. 버려진 버퍼는 되돌려 준다. */
-  decoded: number;
-  /** 레코드 순회·출력 버퍼 만들기·압축 블록 풀기에 쓴 작업량의 합(`ClipDocumentLimits.maxWorkBytes`). 되돌려 주지 않는다. */
-  work: number;
-}
-
-interface DecodeSetup {
-  readonly bytes: Uint8Array;
-  readonly externals: ReadonlyMap<string, ClipExternalBlock>;
-  /** 컨테이너를 끝까지 읽었고 해석하지 못한 외부 블록도 없는지. 아니면 없는 외부 블록을 "저장된 데이터 없음"으로 단정할 수 없다. */
-  readonly externalsComplete: boolean;
-  readonly limits: ClipDocumentLimits;
-  readonly budget: DecodeBudget;
-  readonly pace: () => Promise<void>;
-}
-
-interface DecodedOffscreen {
-  readonly ok: true;
-  readonly attribute: ClipOffscreenAttribute;
-  readonly pixels: ClipOffscreenPixels;
-  /** 데이터 청크가 컨테이너에 없어 초기 색으로 채운 경우의 외부 ID. 청크를 찾았거나 ID가 없으면 null. */
-  readonly absentExternalId: string | null;
-}
-
-interface FailedOffscreen {
-  readonly ok: false;
-  readonly code: string;
-  readonly message: string;
-}
-
-type OffscreenOutcome = DecodedOffscreen | FailedOffscreen;
-
-function failure(code: string, message: string): FailedOffscreen {
-  return { ok: false, code, message };
-}
-
-function decodedBudgetMessage(limits: ClipDocumentLimits): string {
-  return `디코드 예산 ${limits.maxDecodedBytes}바이트를 넘는다`;
-}
-
-function workBudgetMessage(limits: ClipDocumentLimits): string {
-  return `디코드 작업량 예산 ${limits.maxWorkBytes}바이트를 넘는다`;
-}
-
-/** 출력 버퍼가 잡은 바이트 수. */
-function outputBytes(pixels: ClipOffscreenPixels): number {
-  return (pixels.pixels?.byteLength ?? 0) + (pixels.values?.byteLength ?? 0);
-}
-
-/**
- * 오프스크린 하나를 풀어 돌려준다. `expect`가 `mask`면 알파 한 평면 형식만, `image`면 색·회색 형식만 받는다(`coverageGray`가 있으면 알파 한
- * 평면도 받아 그 회색으로 펼친다: 덮임 정도만 저장된 렌더, 설계 문서 3.6절). 어긋나는 데이터는 던지지 않고
- * 실패 결과로 돌려주어 호출자가 레이어 하나만 `unsupported`로 남기게 한다. 중단 신호(`ClipDocumentError`)만 그대로 던진다. 실패한 해독이
- * 잡았던 출력 예산(살아 있는 버퍼의 합)은 되돌려 주고, 레코드를 훑고 버퍼를 만들고 채우고 푸는 데 쓴 작업량은 되돌려 주지 않는다.
- */
-async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row: ClipOffscreenRow, coverageGray: number | null): Promise<OffscreenOutcome> {
-  if (row.attributeOversized) return failure("clip-offscreen-attribute-oversized", `오프스크린의 Attribute BLOB가 ${CLIP_ATTRIBUTE_MAX_BYTES}바이트를 넘어 읽지 않는다`);
-  if (row.attribute === null) return failure("clip-offscreen-attribute-missing", "오프스크린의 Attribute BLOB가 없다");
-  let attribute: ClipOffscreenAttribute;
-  try {
-    attribute = parseClipOffscreenAttribute(row.attribute, { maxBlocks: CLIP_BLOCK_LIMITS.maxBlocks, maxPixels: setup.limits.maxLayerPixels });
-  } catch (error) {
-    if (error instanceof ClipBlockError) return failure(`clip-offscreen-${error.code}`, error.message);
-    throw error;
-  }
-  const layout = resolveClipBlockLayout(attribute);
-  const isMaskLayout = layout?.kind === "mask8" || layout?.kind === "mask1";
-  const matches = layout !== null && (expect === "mask" ? isMaskLayout : !isMaskLayout || coverageGray !== null);
-  if (!matches) {
-    return failure("clip-offscreen-format", `${expect === "mask" ? "마스크" : "레이어"}에 맞지 않는 블록 형식이다 (채널 순서 0x${attribute.channelOrder.toString(16)}, 바이트 코드 ${attribute.pixelBytesCode})`);
-  }
-
-  // 외부 ID가 없거나 그 데이터 청크가 컨테이너에 없으면 저장된 데이터가 없는 것이다(S1·S2): 모든 블록이 초기 색을 따른다. 컨테이너를 끝까지
-  // 읽지 못했거나 해석하지 못한 외부 블록이 있으면 청크가 사라진 것일 수 있어 단정하지 않고 실패로 알린다.
-  let payload: Uint8Array | null = null;
-  let absentExternalId: string | null = null;
-  if (row.externalIdInvalid) {
-    return failure("clip-offscreen-external-invalid", "오프스크린의 BlockData가 외부 ID(글자·BLOB)가 아니라 숫자다. 저장된 데이터가 있는지 알 수 없어 읽지 않는다");
-  }
-  if (row.externalId !== null) {
-    const block = setup.externals.get(externalKey(row.externalId));
-    if (block !== undefined) {
-      payload = setup.bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength);
-    } else if (setup.externalsComplete) {
-      absentExternalId = row.externalId;
-    } else {
-      return failure(
-        "clip-offscreen-external-missing",
-        `외부 블록(${describeExternalId(row.externalId)})이 컨테이너에 없다. 컨테이너를 끝까지 읽지 못했거나 해석하지 못한 외부 블록이 있어 저장된 데이터가 없다고 단정할 수 없다`,
-      );
-    }
-  }
-
-  let reserved = 0;
-  try {
-    const steps = stepClipOffscreenDecode({
-      attribute,
-      payload,
-      coverageGray: expect === "image" ? coverageGray : null,
-      reserve: (bytes) => {
-        if (setup.budget.decoded + bytes > setup.limits.maxDecodedBytes) throw new ClipBlockError(decodedBudgetMessage(setup.limits), "limit");
-        setup.budget.decoded += bytes;
-        reserved += bytes;
-      },
-      chargeWork: (bytes) => {
-        if (setup.budget.work + bytes > setup.limits.maxWorkBytes) throw new ClipBlockError(workBudgetMessage(setup.limits), "limit");
-        setup.budget.work += bytes;
-      },
-    });
-    for (;;) {
-      const step = steps.next();
-      if (step.done === true) return { ok: true, attribute, pixels: step.value, absentExternalId };
-      await setup.pace();
-    }
-  } catch (error) {
-    if (error instanceof ClipBlockError) {
-      setup.budget.decoded -= reserved;
-      return failure(`clip-offscreen-${error.code}`, error.message);
-    }
-    throw error;
-  }
-}
-
-/**
- * 같은 오프스크린을 가리키는 다른 레이어에 줄 복사본을 만든다. 복사본도 출력 버퍼이므로 만들기 전에 출력 예산을 잡고, 복사하는 비용은 되돌려
- * 주지 않는 작업량에 센다(위치가 범위를 벗어나 버려질 복사본을 되풀이해 만드는 입력을 막는다). 풀기는 다시 하지 않는다.
- */
-function copyDecodedOffscreen(setup: DecodeSetup, source: DecodedOffscreen): OffscreenOutcome {
-  const bytes = outputBytes(source.pixels);
-  if (setup.budget.decoded + bytes > setup.limits.maxDecodedBytes) return failure("clip-offscreen-limit", decodedBudgetMessage(setup.limits));
-  if (setup.budget.work + bytes > setup.limits.maxWorkBytes) return failure("clip-offscreen-limit", workBudgetMessage(setup.limits));
-  setup.budget.work += bytes;
-  setup.budget.decoded += bytes;
-  try {
-    return { ...source, pixels: { ...source.pixels, pixels: source.pixels.pixels?.slice() ?? null, values: source.pixels.values?.slice() ?? null } };
-  } catch (error) {
-    setup.budget.decoded -= bytes;
-    if (error instanceof RangeError) return failure("clip-offscreen-limit", "복사본을 만들 메모리가 없다");
-    throw error;
-  }
-}
-
-/**
- * 외부 ID로 컨테이너의 데이터 청크를 찾는 열쇠. 청크와 DB의 ID는 같은 40자(`extrnlid` + 16진 32자)지만 16진 글자의 대소문자가 양쪽에서
- * 같다는 근거는 없다(S2는 대문자라고 적었고 S1은 대소문자를 적지 않았다). 대소문자만 달라 짝을 못 찾으면 레이어가 조용히 투명해지므로 소문자로
- * 맞춰 비교한다. 형식을 확인한 ID에만 의미가 있고, 형식이 아닌 문자열도 같은 방식으로 비교될 뿐이다.
- */
-function externalKey(externalId: string): string {
-  // 끝의 NUL은 양쪽 모두 떼고 맞춘다(DB 쪽은 판독기가 이미 떼므로 컨테이너 쪽 ID에만 차이가 난다).
-  return stripTrailingNuls(externalId).toLowerCase();
-}
-
-const WELL_FORMED_EXTERNAL_ID = /^extrnlid[0-9a-f]{32}$/iu;
-
 /** 이 진단이 있으면 컨테이너에서 외부 블록을 다 찾았다고 볼 수 없다(개수 한도 초과, 읽지 않은 남은 바이트, 해석하지 않은 낯선 종류의 청크). */
 const INCOMPLETE_CONTAINER_CODES: ReadonlySet<string> = new Set(["clip-external-count-exceeded", "clip-trailing-bytes", "clip-chunk-type-unknown"]);
-
-/**
- * 진단 문구에 싣는 외부 ID. 형식(`extrnlid` + 16진 32자리, 끝의 NUL은 떼고 본다)을 갖춘 ID만 그대로 싣고 아니면 길이만 적는다.
- * `Offscreen.BlockData`는 형식을 확인하지 않고 읽은 셀이라 임의의 행 내용일 수 있기 때문이다.
- */
-function describeExternalId(externalId: string): string {
-  const trimmed = stripTrailingNuls(externalId);
-  return WELL_FORMED_EXTERNAL_ID.test(trimmed) ? `ID "${trimmed}"` : `형식이 다른 값 ${[...externalId].length}자`;
-}
-
-function safeOrigin(base: number, ...offsets: number[]): number | null {
-  const sum = offsets.reduce((total, offset) => total + offset, base);
-  return Number.isSafeInteger(sum) && Math.abs(sum) <= MAX_COORDINATE ? sum : null;
-}
 
 // ---------------------------------------------------------------------------
 // 가져오기
@@ -379,28 +192,6 @@ const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
   fill: "채움(그라데이션·단색) 레이어: 저장된 픽셀이 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않고 채움 정보도 해석하지 않는다",
 };
 
-interface LayerOutcome {
-  extent: ClipExtent | null;
-  colorMode: "color" | "gray" | null;
-  initialPixel: readonly [number, number, number, number] | null;
-  pixels: Uint8Array | null;
-  storedBlocks: number | null;
-  mask: ClipLayerMask | null;
-}
-
-function chainFailureMessage(reason: ClipChainFailure): string {
-  switch (reason) {
-    case "tables-missing":
-      return "Mipmap·MipmapInfo·Offscreen 표가 없다";
-    case "mipmap-missing":
-      return "Layer가 가리키는 Mipmap 행이 없다";
-    case "mipmap-info-missing":
-      return "Mipmap이 가리키는 첫 MipmapInfo 행이 없다";
-    case "offscreen-link-missing":
-      return "MipmapInfo가 가리키는 Offscreen이 없다";
-  }
-}
-
 /**
  * `.clip` 문서를 가져온다. 구조적으로 읽을 수 없는 문서(컨테이너·DB가 아님, 필수 표 없음)는 `ClipDocumentError`로 던지고, 레이어 하나의
  * 픽셀·마스크를 읽지 못한 것은 던지지 않고 `unsupported`에 남긴다.
@@ -410,9 +201,11 @@ export async function importChunkedSqliteDocument(
   options: ClipDocumentImportOptions,
 ): Promise<ClipDocumentImportResult> {
   if (typeof options?.openSqlite !== "function") throw new ClipDocumentError("openSqlite는 함수여야 한다", "options-invalid");
-  const limits = resolveLimits(options.limits);
+  const limits = resolveLimits(options.limits, options.pixelSink !== undefined && options.pixelSink !== null);
   const signal = options.signal;
   const decodePixels = options.decodePixels !== false;
+  const pixelSink = options.pixelSink ?? null;
+  if (pixelSink !== null && typeof pixelSink !== "function") throw new ClipDocumentError("pixelSink는 함수여야 한다", "options-invalid");
   const bytes = await readSourceBytes(source, limits.maxSourceBytes, signal);
 
   const warnings = new ClipIssueList(limits.maxIssues);
@@ -438,9 +231,9 @@ export async function importChunkedSqliteDocument(
   const externals = new Map<string, ClipExternalBlock>();
   for (const block of container.externalBlocks) {
     if (!block.parsed) continue;
-    const key = externalKey(block.externalId);
+    const key = clipExternalKey(block.externalId);
     if (externals.has(key)) {
-      warnings.add("container", "clip-external-duplicate-id", `같은 외부 블록(${describeExternalId(block.externalId)})이 둘 이상의 CHNKExta에 있다(대소문자만 다른 것 포함). 처음 것만 쓴다`);
+      warnings.add("container", "clip-external-duplicate-id", `같은 외부 블록(${describeClipExternalId(block.externalId)})이 둘 이상의 CHNKExta에 있다(대소문자만 다른 것 포함). 처음 것만 쓴다`);
       continue;
     }
     externals.set(key, block);
@@ -484,7 +277,7 @@ export async function importChunkedSqliteDocument(
     }
 
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
-    const outcomes: LayerOutcome[] = flat.map(() => ({ extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null }));
+    const outcomes: ClipLayerPixelOutcome[] = flat.map(() => emptyClipLayerPixelOutcome());
     reportKinds(flat, kinds, unsupported);
     // 레이어 속성을 읽은 행들을 넘긴다. 벡터 연결 열은 그 행의 값을 쓰고, 텍스트 칸은 그 행의 행 ID(`_PW_ID`가 없으면 `MainId`)로 다시
     // 읽으며 돌아온 행의 캔버스를 그 행의 `CanvasId` 셀과 견준다.
@@ -499,7 +292,7 @@ export async function importChunkedSqliteDocument(
       unsupported,
       flat.flatMap((entry, index) => (vectorIds.has(entry.row.id) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
       (externalId) => {
-        const block = externals.get(externalKey(externalId));
+        const block = externals.get(clipExternalKey(externalId));
         if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
         return { kind: externalsComplete ? "absent" : "missing" };
       },
@@ -517,10 +310,12 @@ export async function importChunkedSqliteDocument(
     );
 
     if (decodePixels) {
-      const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
+      const setup: ClipPixelDecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace, sink: pixelSink };
       const readOffscreens = await createClipOffscreenReader(ctx);
-      await decodeLayerPixels(ctx, setup, readOffscreens, flat, kinds, outcomes, unsupported);
-      await decodeLayerMasks(ctx, setup, readOffscreens, flat, kinds, outcomes, unsupported);
+      const pathOf = (index: number): string => layerPath(flat[index]!, index);
+      const pixelTargets = flat.flatMap((entry, index) => (PIXEL_KINDS.has(kinds[index]!) && entry.row.renderMipmap > 0 ? [index] : []));
+      await decodeClipLayerPixels(ctx, setup, readOffscreens, flat, pixelTargets, outcomes, unsupported, pathOf);
+      await decodeClipLayerMasks(ctx, setup, readOffscreens, flat, maskTargets(flat, kinds, unsupported), outcomes, unsupported, pathOf);
     }
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
@@ -577,168 +372,25 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
   });
 }
 
-async function decodeLayerPixels(
-  ctx: ClipReaderContext,
-  setup: DecodeSetup,
-  readOffscreens: ClipOffscreenRowReader | null,
-  flat: readonly ClipFlatLayer[],
-  kinds: readonly ClipLayerKind[],
-  outcomes: LayerOutcome[],
-  unsupported: ClipIssueList,
-): Promise<void> {
-  const targets = flat.flatMap((entry, index) => (PIXEL_KINDS.has(kinds[index]!) && entry.row.renderMipmap > 0 ? [index] : []));
-  const chains = await resolveClipMipmapChains(ctx, targets.map((index) => flat[index]!.row.renderMipmap));
-  await decodeTargets(ctx, setup, readOffscreens, flat, targets, chains, "image", unsupported, (index, decoded) => {
-    const row = flat[index]!.row;
-    const x = safeOrigin(row.offsetX, row.renderOffsetX);
-    const y = safeOrigin(row.offsetY, row.renderOffsetY);
-    if (x === null || y === null) return "레이어 위치가 허용 범위를 벗어난다";
-    const { pixels, attribute } = decoded;
-    outcomes[index]!.extent = { x, y, width: attribute.width, height: attribute.height };
-    outcomes[index]!.colorMode = pixels.kind === "gray" ? "gray" : "color";
-    const [r, g, b, a] = pixels.initial;
-    outcomes[index]!.initialPixel = [r!, g!, b!, a!];
-    outcomes[index]!.pixels = pixels.pixels;
-    outcomes[index]!.storedBlocks = pixels.decodedBlocks;
-    return null;
-  });
-}
-
-async function decodeLayerMasks(
-  ctx: ClipReaderContext,
-  setup: DecodeSetup,
-  readOffscreens: ClipOffscreenRowReader | null,
-  flat: readonly ClipFlatLayer[],
-  kinds: readonly ClipLayerKind[],
-  outcomes: LayerOutcome[],
-  unsupported: ClipIssueList,
-): Promise<void> {
+/** 마스크를 읽을 레이어. 컷 틀 폴더는 마스크를 저장하지 않으므로(S1만 적음) 마스크 연결 값이 있어도 빼고 알린다. */
+function maskTargets(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKind[], unsupported: ClipIssueList): number[] {
   const targets: number[] = [];
   flat.forEach((entry, index) => {
     if (entry.row.maskMipmap <= 0) return;
     if (kinds[index] === "frame-folder") {
-      // S1: 컷 틀 폴더는 마스크를 저장하지 않는다(S1만 적음). 마스크 연결 값이 있어도 레이어 마스크로 해석하지 않는다.
       unsupported.add("semantic", "clip-layer-frame-mask-not-stored", "컷 틀 폴더: 마스크를 저장하지 않는다고 제3자 명세 S1이 적어(S2에는 컷 틀 폴더 서술이 없다) 마스크 연결을 레이어 마스크로 읽지 않는다", layerPath(entry, index));
       return;
     }
     targets.push(index);
   });
-  const chains = await resolveClipMipmapChains(ctx, targets.map((index) => flat[index]!.row.maskMipmap));
-  await decodeTargets(ctx, setup, readOffscreens, flat, targets, chains, "mask", unsupported, (index, decoded) => {
-    const row = flat[index]!.row;
-    const x = safeOrigin(row.offsetX, row.maskOffsetX, row.maskRenderOffsetX);
-    const y = safeOrigin(row.offsetY, row.maskOffsetY, row.maskRenderOffsetY);
-    if (x === null || y === null) return "마스크 위치가 허용 범위를 벗어난다";
-    const { pixels, attribute } = decoded;
-    outcomes[index]!.mask = {
-      extent: { x, y, width: attribute.width, height: attribute.height },
-      defaultValue: pixels.initial[0] ?? 0,
-      values: pixels.values,
-      storedBlocks: pixels.decodedBlocks,
-      enabled: (row.visibility & 2) !== 0,
-    };
-    return null;
-  });
-}
-
-/**
- * 대상 레이어마다 연결을 따라 오프스크린을 읽고 풀어 `apply`에 넘긴다. 레이어 하나의 실패는 `unsupported`로 남기고 계속한다. 같은 오프스크린을
- * 가리키는 레이어들은 한 번만 풀고 첫 레이어가 원본 버퍼를, 나머지가 예산을 잡은 복사본을 받는다. `apply`가 문제를 알리면 그 버퍼의 예산을
- * 되돌려 준다.
- */
-async function decodeTargets(
-  ctx: ClipReaderContext,
-  setup: DecodeSetup,
-  readOffscreens: ClipOffscreenRowReader | null,
-  flat: readonly ClipFlatLayer[],
-  targets: readonly number[],
-  chains: ReadonlyMap<number, ClipOffscreenRef | ClipChainFailure>,
-  expect: "image" | "mask",
-  unsupported: ClipIssueList,
-  apply: (index: number, decoded: DecodedOffscreen) => string | null,
-): Promise<void> {
-  const area = expect === "mask" ? "mask" : "pixels";
-  const label = expect === "mask" ? "마스크" : "픽셀";
-  const initial = expect === "mask" ? "초기 값" : "초기 색";
-  const unreachable = `clip-layer-${area}-unreachable`;
-  const mipmapOf = (index: number): number => (expect === "mask" ? flat[index]!.row.maskMipmap : flat[index]!.row.renderMipmap);
-  const layersByOffscreen = new Map<number, number[]>();
-  for (const index of targets) {
-    const chain = chains.get(mipmapOf(index));
-    const path = layerPath(flat[index]!, index);
-    if (chain === undefined || typeof chain === "string") {
-      unsupported.add("resource", unreachable, `${label} 읽기 실패: ${chainFailureMessage(chain ?? "mipmap-missing")}`, path);
-    } else if (chain.scale !== null && Math.abs(chain.scale - 100) > FULL_SCALE_TOLERANCE) {
-      unsupported.add("resource", `clip-layer-${area}-scale`, `${label} 읽기 실패: 첫 단계 MipmapInfo의 배율이 ${chain.scale}이다 (원본 크기 100이 아니다)`, path);
-    } else if (readOffscreens === null) {
-      unsupported.add("resource", unreachable, `${label} 읽기 실패: Offscreen 표가 없다`, path);
-    } else {
-      const sharing = layersByOffscreen.get(chain.offscreenId);
-      if (sharing === undefined) layersByOffscreen.set(chain.offscreenId, [index]);
-      else sharing.push(index);
-    }
-  }
-
-  const fail = (index: number, code: string, message: string): void => {
-    unsupported.add("resource", code, `${label} 읽기 실패: ${message}`, layerPath(flat[index]!, index));
-  };
-  // Offscreen 표가 없어 판독기가 null이면 위에서 모든 대상이 unsupported로 남아 `layersByOffscreen`이 비므로 이 루프는 돌지 않는다. 도는 동안 판독기는 null이 아니다.
-  for (const batch of chunkClipIds([...layersByOffscreen.keys()], OFFSCREEN_BATCH)) {
-    const rows = await readOffscreens!(batch);
-    for (const offscreenId of batch) {
-      const sharers = layersByOffscreen.get(offscreenId)!;
-      const row = rows.get(offscreenId);
-      if (row === undefined) {
-        for (const index of sharers) fail(index, unreachable, `Offscreen 행 ${offscreenId}가 없다`);
-        continue;
-      }
-      // 같은 오프스크린을 함께 쓰는 레이어는 첫 레이어의 표현색으로 푼다.
-      const outcome = await decodeOffscreen(setup, expect, row, expect === "image" ? clipCoverageGray(flat[sharers[0]!]!.row) : null);
-      // 실패하는 오프스크린이 줄줄이 이어져도 중단 신호를 보고 이벤트 루프에 양보한다(성공 쪽은 레이어마다 아래에서 한 번 더 부른다).
-      await setup.pace();
-      if (!outcome.ok) {
-        for (const index of sharers) fail(index, outcome.code, outcome.message);
-        continue;
-      }
-      let originalAvailable = true;
-      for (const index of sharers) {
-        let decoded: DecodedOffscreen = outcome;
-        if (!originalAvailable) {
-          const copy = copyDecodedOffscreen(setup, outcome);
-          if (!copy.ok) {
-            fail(index, copy.code, copy.message);
-            continue;
-          }
-          decoded = copy;
-        }
-        const problem = apply(index, decoded);
-        if (problem !== null) {
-          fail(index, unreachable, problem);
-          if (!originalAvailable) setup.budget.decoded -= outputBytes(decoded.pixels);
-          continue;
-        }
-        originalAvailable = false;
-        if (decoded.absentExternalId !== null) {
-          ctx.warnings.add(
-            "resource",
-            "clip-offscreen-external-absent",
-            `${label}: 외부 블록(${describeExternalId(decoded.absentExternalId)})이 컨테이너에 없어 저장된 데이터가 없는 것으로 보고 ${initial}을 썼다 (제3자 명세 S1·S2)`,
-            layerPath(flat[index]!, index),
-          );
-        }
-        await setup.pace();
-      }
-      // 어느 레이어도 원본을 받지 못했으면 그 버퍼는 버려진다.
-      if (originalAvailable) setup.budget.decoded -= outputBytes(outcome.pixels);
-    }
-  }
+  return targets;
 }
 
 function buildLayer(
   entry: ClipFlatLayer,
   index: number,
   kind: ClipLayerKind,
-  outcome: LayerOutcome,
+  outcome: ClipLayerPixelOutcome,
   { text, vector, adjustment, effects }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects">,
 ): ClipLayer {
   const { row } = entry;

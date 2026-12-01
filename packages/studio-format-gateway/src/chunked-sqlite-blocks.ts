@@ -329,8 +329,12 @@ export function parseClipBlockRecords(payload: Uint8Array, attribute: ClipOffscr
 
 export interface ClipOffscreenPixels {
   readonly kind: "rgba" | "gray" | "mask";
+  /** 출력의 너비와 높이. 잘라 담지 않았으면 오프스크린의 크기다. */
   readonly width: number;
   readonly height: number;
+  /** 오프스크린 안에서 출력의 왼쪽 위(`cropToStoredBlocks`로 잘라 담았을 때). 자르지 않았으면 0이다. */
+  readonly originX: number;
+  readonly originY: number;
   /** `kind`가 `rgba`·`gray`일 때: 직선 알파 RGBA8(회색은 R=G=B), 가로 우선. 마스크는 null. */
   readonly pixels: Uint8Array | null;
   /** `kind`가 `mask`일 때: 한 픽셀당 1바이트(255 = 보임), 가로 우선. 그 밖에는 null. */
@@ -363,6 +367,11 @@ export interface ClipOffscreenDecodeRequest {
    * 검정·흰색 가운데 하나만 그리는 레이어의 렌더가 그렇게 저장된다(설계 문서 3.6절, R0 실측). 다른 형식에서는 쓰지 않는다.
    */
   readonly coverageGray?: number | null;
+  /**
+   * 초기 값이 비어 있으면(색·회색은 알파 0, 마스크는 255 = 보임) 출력을 저장된 블록이 덮는 사각형(블록 격자 단위)으로 잘라 담는다. 그 밖의 곳은
+   * 초기 값과 같다. 저장된 블록이 없으면 0x0이다. 레이어를 하나씩 넘겨받는 가져오기(`pixelSink`)가 쓴다(설계 문서 5.4절).
+   */
+  readonly cropToStoredBlocks?: boolean;
 }
 
 /** 블록 하나를 푸는 zlib 스트림에 허용하는 DEFLATE 블록 수. 정상 스트림은 수십 개 안쪽이다(zlib은 수천 심볼마다 블록을 끊는다). */
@@ -436,7 +445,36 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   const isMask = isAlphaPlane && coverage === null;
   const maskInitial = attribute.initColor.hasColor ? attribute.initColor.packedRgba & 0xff : 0;
   const rgba = coverage === null ? initialRgba(attribute.initColor) : [coverage, coverage, coverage, maskInitial];
-  const outputBytes = isMask ? width * height : width * height * 4;
+  // 잘라 담기: 초기 값이 비어 있을 때만 저장된 블록의 외접 사각형(블록 격자 단위)으로 출력을 줄인다.
+  let cropX = 0;
+  let cropY = 0;
+  let outWidth = width;
+  let outHeight = height;
+  if (request.cropToStoredBlocks === true && (isMask ? maskInitial === 255 : rgba[3] === 0)) {
+    let minColumn = columns;
+    let maxColumn = -1;
+    let minRow = Number.MAX_SAFE_INTEGER;
+    let maxRow = -1;
+    for (const record of records) {
+      if (record.compressed === null) continue;
+      const column = record.index % columns;
+      const row = Math.floor(record.index / columns);
+      minColumn = Math.min(minColumn, column);
+      maxColumn = Math.max(maxColumn, column);
+      minRow = Math.min(minRow, row);
+      maxRow = Math.max(maxRow, row);
+    }
+    if (maxColumn < 0) {
+      outWidth = 0;
+      outHeight = 0;
+    } else {
+      cropX = minColumn * CLIP_BLOCK_EDGE;
+      cropY = minRow * CLIP_BLOCK_EDGE;
+      outWidth = Math.min(width, (maxColumn + 1) * CLIP_BLOCK_EDGE) - cropX;
+      outHeight = Math.min(height, (maxRow + 1) * CLIP_BLOCK_EDGE) - cropY;
+    }
+  }
+  const outputBytes = isMask ? outWidth * outHeight : outWidth * outHeight * 4;
   request.reserve?.(outputBytes);
   request.chargeWork?.(outputBytes);
   let output: Uint8Array;
@@ -469,14 +507,17 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
       if (cause instanceof ClipBlockError) throw cause;
       throw decodeFailure(record.index, cause);
     }
-    const originX = (record.index % columns) * CLIP_BLOCK_EDGE;
-    const originY = Math.floor(record.index / columns) * CLIP_BLOCK_EDGE;
-    const usableWidth = Math.min(CLIP_BLOCK_EDGE, width - originX);
-    const usableHeight = Math.min(CLIP_BLOCK_EDGE, height - originY);
+    const blockX = (record.index % columns) * CLIP_BLOCK_EDGE;
+    const blockY = Math.floor(record.index / columns) * CLIP_BLOCK_EDGE;
+    const usableWidth = Math.min(CLIP_BLOCK_EDGE, width - blockX);
+    const usableHeight = Math.min(CLIP_BLOCK_EDGE, height - blockY);
+    // 출력 안의 자리(잘라 담았으면 잘라 낸 왼쪽 위만큼 옮긴다. 데이터가 있는 블록은 모두 잘라 낸 사각형 안에 있다).
+    const originX = blockX - cropX;
+    const originY = blockY - cropY;
     if (coverage !== null) {
       // 덮임 정도만 저장된 렌더: 색은 정해진 회색이고 알파가 평면 값이다.
       for (let y = 0; y < usableHeight; y += 1) {
-        let to = ((originY + y) * width + originX) * 4;
+        let to = ((originY + y) * outWidth + originX) * 4;
         for (let x = 0; x < usableWidth; x += 1) {
           output[to] = coverage;
           output[to + 1] = coverage;
@@ -487,17 +528,17 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
       }
     } else if (layout.kind === "mask8") {
       for (let y = 0; y < usableHeight; y += 1) {
-        output.set(block.subarray(y * CLIP_BLOCK_EDGE, y * CLIP_BLOCK_EDGE + usableWidth), (originY + y) * width + originX);
+        output.set(block.subarray(y * CLIP_BLOCK_EDGE, y * CLIP_BLOCK_EDGE + usableWidth), (originY + y) * outWidth + originX);
       }
     } else if (layout.kind === "mask1") {
       for (let y = 0; y < usableHeight; y += 1) {
-        const to = (originY + y) * width + originX;
+        const to = (originY + y) * outWidth + originX;
         for (let x = 0; x < usableWidth; x += 1) output[to + x] = bitAt(block, 0, x, y) * 255;
       }
     } else if (layout.kind === "gray1") {
       // 알파 평면 뒤에 값 평면이 온다. 값 0은 검정, 1은 흰색이다.
       for (let y = 0; y < usableHeight; y += 1) {
-        let to = ((originY + y) * width + originX) * 4;
+        let to = ((originY + y) * outWidth + originX) * 4;
         for (let x = 0; x < usableWidth; x += 1) {
           const gray = bitAt(block, BIT_PLANE_BYTES, x, y) * 255;
           output[to] = gray;
@@ -509,7 +550,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
       }
     } else if (layout.kind === "rgba") {
       for (let y = 0; y < usableHeight; y += 1) {
-        let to = ((originY + y) * width + originX) * 4;
+        let to = ((originY + y) * outWidth + originX) * 4;
         let alphaAt = y * CLIP_BLOCK_EDGE;
         let colorAt = BLOCK_PIXELS + y * CLIP_BLOCK_EDGE * 4;
         for (let x = 0; x < usableWidth; x += 1) {
@@ -525,7 +566,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
       }
     } else {
       for (let y = 0; y < usableHeight; y += 1) {
-        let to = ((originY + y) * width + originX) * 4;
+        let to = ((originY + y) * outWidth + originX) * 4;
         let alphaAt = y * CLIP_BLOCK_EDGE;
         let grayAt = BLOCK_PIXELS + y * CLIP_BLOCK_EDGE;
         for (let x = 0; x < usableWidth; x += 1) {
@@ -550,8 +591,10 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
 
   return {
     kind: isMask ? "mask" : coverage !== null || layout.kind === "gray8" || layout.kind === "gray1" ? "gray" : "rgba",
-    width,
-    height,
+    width: outWidth,
+    height: outHeight,
+    originX: cropX,
+    originY: cropY,
     pixels: isMask ? null : output,
     values: isMask ? output : null,
     initial: isMask ? [maskInitial] : rgba,

@@ -730,6 +730,43 @@ describe("decodeClipOffscreen: 덮임 정도만 저장된 렌더(coverageGray)",
   });
 });
 
+describe("decodeClipOffscreen: 저장된 블록 범위로 잘라 담기(cropToStoredBlocks)", () => {
+  it("초기 색이 투명하면 데이터가 있는 블록의 외접 사각형만 담고 그 왼쪽 위를 origin으로 알린다", () => {
+    // 600x600 = 3x3 블록. 데이터는 가운데 행의 가운데·오른쪽(블록 4·5)에만 있다.
+    const built = buildOffscreenFixture({ width: 600, height: 600, kind: "rgba", pixelAt: (x, y) => [x & 255, y & 255, 7, 255], emptyBlocks: new Set([0, 1, 2, 3, 6, 7, 8]) });
+    const attribute = parseClipOffscreenAttribute(built.attribute);
+    let reserved = 0;
+    const result = decodeClipOffscreen({ attribute, payload: built.payload, cropToStoredBlocks: true, reserve: (bytes) => (reserved += bytes) });
+
+    expect(result).toMatchObject({ width: 600 - 256, height: 256, originX: 256, originY: 256, decodedBlocks: 2 });
+    expect(reserved).toBe((600 - 256) * 256 * 4);
+    for (const [x, y] of [[0, 0], [343, 0], [0, 255], [343, 255], [100, 17]] as const) {
+      const at = (y * 344 + x) * 4;
+      expect(Array.from(result.pixels!.subarray(at, at + 4))).toEqual([(256 + x) & 255, (256 + y) & 255, 7, 255]);
+    }
+  });
+
+  it("저장된 블록이 없으면 0x0이고, 초기 값이 비어 있지 않으면 자르지 않는다(마스크는 255만 비어 있다고 본다)", () => {
+    const none = buildOffscreenFixture({ width: 300, height: 300, kind: "rgba", pixelAt: () => [0, 0, 0, 0], emptyBlocks: new Set([0, 1, 2, 3]) });
+    expect(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(none.attribute), payload: none.payload, cropToStoredBlocks: true })).toMatchObject({
+      width: 0, height: 0, originX: 0, originY: 0, decodedBlocks: 0,
+    });
+
+    const opaque = buildOffscreenFixture({ width: 300, height: 4, kind: "rgba", hasColor: true, packedRgba: 0xffff_ffff, pixelAt: () => [1, 2, 3, 4], emptyBlocks: new Set([1]) });
+    expect(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(opaque.attribute), payload: opaque.payload, cropToStoredBlocks: true })).toMatchObject({ width: 300, originX: 0 });
+
+    const shown = buildOffscreenFixture({ width: 300, height: 4, kind: "mask8", hasColor: true, packedRgba: 0xffff_ffff, pixelAt: () => [9], emptyBlocks: new Set([1]) });
+    const hidden = buildOffscreenFixture({ width: 300, height: 4, kind: "mask8", hasColor: true, packedRgba: 0xffff_ff00, pixelAt: () => [9], emptyBlocks: new Set([1]) });
+    expect(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(shown.attribute), payload: shown.payload, cropToStoredBlocks: true })).toMatchObject({ width: 256, height: 4 });
+    expect(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(hidden.attribute), payload: hidden.payload, cropToStoredBlocks: true })).toMatchObject({ width: 300, height: 4 });
+  });
+
+  it("자르지 않으면 origin은 0이고 크기는 오프스크린 크기다", () => {
+    const built = buildOffscreenFixture({ width: 300, height: 4, kind: "rgba", pixelAt: () => [1, 2, 3, 4], emptyBlocks: new Set([0]) });
+    expect(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(built.attribute), payload: built.payload })).toMatchObject({ width: 300, height: 4, originX: 0, originY: 0 });
+  });
+});
+
 describe("decodeClipOffscreen: 오류와 자원 회계", () => {
   const built = buildOffscreenFixture({ width: 600, height: 300, kind: "rgba", pixelAt: (x, y) => [x % 256, y % 256, 0, 255] });
   const attribute = parseClipOffscreenAttribute(built.attribute);
