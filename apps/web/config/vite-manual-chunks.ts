@@ -138,6 +138,27 @@ export function createStudioManualChunks(predicates: {
       return "studio-tool-hints";
     }
     if (
+      id.endsWith("/src/shared/lib/i18n.ts")
+      || id.endsWith("/src/shared/lib/i18n-core.ts")
+      || id.endsWith("/src/shared/lib/i18n-bilingual-copy.ts")
+      || id.endsWith("/src/shared/lib/i18n-constants.ts")
+      || id.endsWith("/src/shared/lib/i18n-dictionary.ts")
+      || id.endsWith("/src/shared/lib/i18n-intl-utils.ts")
+      || id.endsWith("/src/shared/lib/i18n-runtime-translation.ts")
+      || id.endsWith("/src/shared/lib/i18n-asset-loader.ts")
+      || id.endsWith("/src/shared/lib/i18n-asset-manifest.ts")
+      || id.endsWith("/src/shared/lib/i18n-built-in-dictionaries.ts")
+      || id.endsWith("/src/shared/lib/i18n-locale-catalog.ts")
+      || id.endsWith("/src/shared/lib/i18n-locale-list.ts")
+      || id.endsWith("/src/shared/lib/i18n-locale-metrics.ts")
+      || id.endsWith("/src/shared/lib/i18n-namespace-contract.ts")
+    ) {
+      // 공용 앱 셸 i18n 런타임을 별도 청크로 유지해 rolldown이 지연 Studio 청크
+      // (studio-page-orchestration-runtime 등) 안으로 공용 색상을 흡수해 index.html
+      // critical precache가 수백 KiB 불어나는 회귀를 막는다.
+      return "app-i18n-core";
+    }
+    if (
       id.endsWith("/src/domains/creator/studio-page-orchestration-runtime.ts")
       || id.endsWith("/src/domains/creator/render/studio-raster-export-orchestration-runtime.ts")
     ) {

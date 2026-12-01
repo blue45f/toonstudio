@@ -4,6 +4,157 @@ import { fileURLToPath } from "node:url";
 
 const workflowPath = ".github/workflows/ci.yml";
 const requiredJobs = ["core", "verify"];
+const GITHUB_API_ORIGIN = "https://api.github.com";
+const TLS_CA_ERROR_PATTERN = /x509:|unknown authority|certificate/iu;
+const MAX_PAGINATED_PAGES = 25;
+
+function hasCustomCaBundle(env) {
+  return Boolean((env?.SSL_CERT_FILE ?? "").trim() || (env?.CURL_CA_BUNDLE ?? "").trim());
+}
+
+function isTlsCertificateError(error) {
+  const detail = [
+    error instanceof Error ? error.message : String(error ?? ""),
+    typeof error?.stderr === "string" ? error.stderr : Buffer.isBuffer(error?.stderr) ? error.stderr.toString("utf8") : "",
+  ].join("\n");
+  return TLS_CA_ERROR_PATTERN.test(detail);
+}
+
+function parseCurlHeaderAndBody(rawResponse) {
+  let remaining = rawResponse;
+  let lastHeaders = "";
+  for (let block = 0; block < 5; block += 1) {
+    if (!/^HTTP\/\d(?:\.\d)?\s+\d{3}\b/u.test(remaining)) break;
+    const separator = remaining.indexOf("\r\n\r\n");
+    const lfSeparator = remaining.indexOf("\n\n");
+    const splitAt = separator >= 0 && (lfSeparator < 0 || separator < lfSeparator) ? separator : lfSeparator;
+    const step = splitAt === separator ? 4 : 2;
+    if (splitAt < 0) break;
+    lastHeaders = remaining.slice(0, splitAt);
+    remaining = remaining.slice(splitAt + step);
+  }
+  return { headers: lastHeaders, body: remaining };
+}
+
+function parseNextGitHubApiUrl(headers) {
+  const linkLine = headers
+    .split(/\r?\n/u)
+    .find((line) => /^link:/iu.test(line));
+  if (!linkLine) return null;
+  const match = linkLine.match(/<([^>]+)>;\s*rel="next"/iu);
+  if (!match) return null;
+  let parsed;
+  try {
+    parsed = new URL(match[1]);
+  } catch {
+    throw new Error("GitHub API 페이지네이션 URL이 올바르지 않습니다.");
+  }
+  if (parsed.origin !== GITHUB_API_ORIGIN) {
+    throw new Error("GitHub API 외부 호스트로의 페이지네이션 이동을 차단했습니다.");
+  }
+  return parsed.toString();
+}
+
+function resolveGitHubToken({ rootDir, execEnv, execFileImpl }) {
+  const fromEnv = (execEnv?.GH_TOKEN ?? execEnv?.GITHUB_TOKEN ?? "").trim();
+  if (fromEnv) return fromEnv;
+  const raw = execFileImpl("gh", ["auth", "token"], {
+    cwd: rootDir,
+    env: execEnv,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+  if (!raw) throw new Error("GitHub 인증 토큰을 확인할 수 없습니다.");
+  return raw;
+}
+
+function readGitHubApiViaVerifiedCurl(endpoint, { rootDir, execEnv, paginate, execFileImpl }) {
+  const token = resolveGitHubToken({ rootDir, execEnv, execFileImpl });
+  if (/[\r\n"]/u.test(token)) {
+    throw new Error("GitHub 인증 토큰 형식이 올바르지 않습니다.");
+  }
+  const normalizedPath = endpoint.replace(/^\/+/u, "");
+  let nextUrl = `${GITHUB_API_ORIGIN}/${normalizedPath}`;
+  const curlConfig = [
+    'header = "Accept: application/vnd.github+json"',
+    'header = "X-GitHub-Api-Version: 2022-11-28"',
+    `header = "Authorization: Bearer ${token}"`,
+    "",
+  ].join("\n");
+  const pages = [];
+  for (let pageIndex = 0; pageIndex < MAX_PAGINATED_PAGES && nextUrl; pageIndex += 1) {
+    const raw = execFileImpl(
+      "curl",
+      ["--fail", "--silent", "--show-error", "--dump-header", "-", "--config", "-", nextUrl],
+      {
+        cwd: rootDir,
+        env: execEnv,
+        input: curlConfig,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
+    const { headers, body } = parseCurlHeaderAndBody(raw);
+    const parsed = JSON.parse(body);
+    if (!paginate) return parsed;
+    pages.push(parsed);
+    nextUrl = parseNextGitHubApiUrl(headers);
+  }
+  return pages;
+}
+
+/**
+ * GitHub REST API를 gh CLI로 우선 조회하고, macOS 프록시 CA 환경(SSL_CERT_FILE/CURL_CA_BUNDLE)에서
+ * Go gh 바이너리가 x509 CA 검증 오류를 낼 때만 검증된 TLS curl로 폴백한다.
+ */
+export function readGitHubApiJson(endpoint, { rootDir, execEnv = process.env, paginate = false, execFileImpl = execFileSync } = {}) {
+  const args = paginate ? ["api", endpoint, "--paginate", "--slurp"] : ["api", endpoint];
+  try {
+    const raw = execFileImpl("gh", args, {
+      cwd: rootDir,
+      env: execEnv,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return JSON.parse(raw);
+  } catch (error) {
+    if (!hasCustomCaBundle(execEnv) || !isTlsCertificateError(error)) {
+      throw error;
+    }
+    return readGitHubApiViaVerifiedCurl(endpoint, { rootDir, execEnv, paginate, execFileImpl });
+  }
+}
+
+/** 정식 GitHub 저장소의 main 브랜치 끝 40자리 SHA를 조회한다. */
+export function readGitHubMainTipSha(repoSlug, { rootDir, execEnv = process.env, timeout = 45_000, execFileImpl = execFileSync } = {}) {
+  const endpoint = `repos/${repoSlug}/git/ref/heads/main`;
+  try {
+    return execFileImpl("gh", ["api", endpoint, "--jq", ".object.sha"], {
+      cwd: rootDir,
+      env: execEnv,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout,
+    }).trim();
+  } catch (error) {
+    if (!hasCustomCaBundle(execEnv) || !isTlsCertificateError(error)) {
+      throw error;
+    }
+    const payload = readGitHubApiViaVerifiedCurl(endpoint, {
+      rootDir,
+      execEnv,
+      paginate: false,
+      execFileImpl,
+    });
+    const sha = typeof payload?.object?.sha === "string" ? payload.object.sha.trim() : "";
+    if (!/^[a-f0-9]{40}$/u.test(sha)) {
+      throw new Error("정식 GitHub 저장소 main SHA 형식이 올바르지 않습니다.", { cause: error });
+    }
+    return sha;
+  }
+}
 
 /** 로컬 상태 조회와 수동 배포가 같은 main push의 최신 시도만 승인한다. */
 export function inspectReleaseCi(sha, { repoSlug, rootDir, execEnv, execFileImpl = execFileSync }) {
@@ -13,12 +164,14 @@ export function inspectReleaseCi(sha, { repoSlug, rootDir, execEnv, execFileImpl
   const api = (path, field) => {
     let pages;
     try {
-      const raw = execFileImpl("gh", ["api", `repos/${repoSlug}/${path}`, "--paginate", "--slurp"], {
-        cwd: rootDir, env: execEnv, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 16 * 1024 * 1024,
+      pages = readGitHubApiJson(`repos/${repoSlug}/${path}`, {
+        rootDir,
+        execEnv: execEnv ?? process.env,
+        paginate: true,
+        execFileImpl,
       });
-      pages = JSON.parse(raw);
-    } catch {
-      throw new Error("GitHub Actions에서 필수 CI 실행 정보를 읽지 못했습니다.");
+    } catch (error) {
+      throw new Error("GitHub Actions에서 필수 CI 실행 정보를 읽지 못했습니다.", { cause: error });
     }
     if (!Array.isArray(pages) || !pages.every((page) => Array.isArray(page?.[field]))) {
       throw new Error("GitHub Actions의 실행 목록을 확인하지 못했습니다.");
