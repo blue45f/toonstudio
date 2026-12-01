@@ -21,7 +21,7 @@ mod free_list_validation;
 
 pub mod extra_kernels;
 pub mod kernels;
-pub mod sim_kernels;
+pub mod extended_kernels;
 
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,
@@ -30,7 +30,7 @@ pub use kernels::{
     meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
     sdf_gap_close_flood_fill_u8, FastKernelError, OilBristleConfig,
 };
-pub use sim_kernels::{
+pub use extended_kernels::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
@@ -1018,7 +1018,7 @@ pub mod wasm_ffi {
 }
 
 #[cfg(test)]
-mod sim_kernel_tests;
+mod extended_tests;
 
 #[cfg(test)]
 mod tests {

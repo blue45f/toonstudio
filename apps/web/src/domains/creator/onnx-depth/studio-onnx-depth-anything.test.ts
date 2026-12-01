@@ -20,7 +20,7 @@ import {
   studioDepthAnythingModelIdForSize,
 } from "./studio-onnx-depth-anything";
 
-const MODEL_PATH = new URL("../assets/depth-anything-small-q4f16.onnx", import.meta.url);
+const MODEL_PATH = new URL("../assets/depth-anything-v2-small-q4f16.onnx", import.meta.url);
 
 function shapeOf(schemas: readonly { readonly name: string; readonly elementType: string; readonly shape: readonly number[] }[]) {
   return schemas.map((schema) => [schema.name, schema.elementType, [...schema.shape]]);

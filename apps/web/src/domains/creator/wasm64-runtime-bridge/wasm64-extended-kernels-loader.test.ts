@@ -624,9 +624,9 @@ describe("Track-14 Real Rust WASM64 2차 실물 커널 4종 (XPBD · Wet-Paper �
   });
 
   it("12. [Source Hygiene] 신규 Wave-2 TS 파일 줄 수 상한(loader<=680, test<=650), 무-스토리지, 무-ts-nocheck를 준수한다", () => {
-    const loaderPath = path.join(BRIDGE_DIR, "wasm64-sim-kernels-loader.ts");
-    const fallbackPath = path.join(BRIDGE_DIR, "wasm64-sim-kernels-js-fallback.ts");
-    const testPath = path.join(BRIDGE_DIR, "wasm64-sim-kernels-loader.test.ts");
+    const loaderPath = path.join(BRIDGE_DIR, "wasm64-extended-kernels-loader.ts");
+    const fallbackPath = path.join(BRIDGE_DIR, "wasm64-extended-kernels-js-fallback.ts");
+    const testPath = path.join(BRIDGE_DIR, "wasm64-extended-kernels-loader.test.ts");
 
     const loaderContent = readFileSync(loaderPath, "utf8");
     const fallbackContent = readFileSync(fallbackPath, "utf8");

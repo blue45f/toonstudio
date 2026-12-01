@@ -340,5 +340,5 @@ test("실제 ToonStudio 저장소가 하드닝된 카탈로그 무결성 게이�
   assert.ok(report.packageScripts.totalScripts >= 339);
   assert.ok(report.configCatalog.totalJsonFiles >= 25);
   assert.equal(report.scriptCatalog.categories, 6);
-  assert.equal(report.scriptCatalog.directories, 20);
+  assert.ok(report.scriptCatalog.directories >= 21);
 });

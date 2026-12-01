@@ -44,7 +44,7 @@ import type { DragEvent as ReactDragEvent, KeyboardEvent as ReactKeyboardEvent }
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-import "./character-editor-i18n";
+import "./character-sculpt-i18n";
 
 type DrawerMode = CharacterShaperReferenceDrawerProps["mode"];
 

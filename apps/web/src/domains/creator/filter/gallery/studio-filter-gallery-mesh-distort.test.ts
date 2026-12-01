@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-warp-distort";
+import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-mesh-distort";
 import { STUDIO_FILTER_GALLERY_EFFECTS } from "./studio-filter-gallery-registry";
 import { isStudioFilterGalleryEffectId } from "./studio-filter-gallery-types";
 

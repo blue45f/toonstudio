@@ -7,7 +7,7 @@
  * 한국어 기본 문구와 같아야 한다. 같은 네임스페이스의 나머지 키는 스튜디오 JSON 팩(character)이 맡는다.
  *
  * ko/en 밖의 로케일은 폴백 사슬(en → ko)을 따른다. 스튜디오 JSON 팩(키 수 래칫)에는 넣지 않는다.
- * 키 짝·자리표시·실제 참조·기본 문구 일치는 character-editor-i18n.test.ts가 고정한다.
+ * 키 짝·자리표시·실제 참조·기본 문구 일치는 character-sculpt-i18n.test.ts가 고정한다.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 

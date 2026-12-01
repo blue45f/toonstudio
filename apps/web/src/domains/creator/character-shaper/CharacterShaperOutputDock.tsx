@@ -20,7 +20,7 @@ import { encodeStudioVrmCapturePngBlob, captureStudioVrmRgbaCooperatively } from
 
 import { characterFrameRect, characterFramedExportSize, createCharacterFramedCamera, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
 import { CharacterShaperFramingControls } from "./CharacterShaperFramingControls";
-import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterProjectFileActions";
+import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterSculptProjectFileActions";
 import { acquireCharacterExportSession, CHARACTER_EXPORT_EDGES } from "./character-shaper-export";
 import { resolveCharacterSemanticSceneInputs } from "./character-shaper-psd-scene-inputs";
 import { boundCharacterSemanticCaptureSize, exportCharacterSemanticPsd } from "./character-shaper-semantic-psd";
@@ -35,7 +35,7 @@ import type { Camera as ThreeCamera } from "three";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
-import "./character-editor-i18n";
+import "./character-sculpt-i18n";
 
 type DrawerMode = Exclude<CharacterShaperDrawerMode, null>;
 type ExportKind = "png" | "psd" | "sheet4" | "sheet8";
