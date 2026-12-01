@@ -31,6 +31,7 @@ import {
   type StudioCommandExecutionBinding,
 } from "./studio-command-execution-registry";
 import { searchStudio } from "./studio-command-search";
+import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
   STUDIO_COMMAND_SEARCH_SCOPE_KINDS,
   STUDIO_COMMAND_SEARCH_SCOPE_LABELS,
@@ -455,6 +456,7 @@ export function StudioCommandSearchDialog({
         onClose();
         return;
       }
+      if (handleStudioCommandSearchScopeKey(event, setScope)) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         if (flat.length === 0) return;
@@ -613,6 +615,7 @@ export function StudioCommandSearchDialog({
                 type="button"
                 role="radio"
                 aria-checked={checked}
+                tabIndex={checked ? 0 : -1}
                 data-scope={candidate}
                 onClick={() => setScope(candidate)}
                 className={`min-h-11 rounded-full border px-3 text-xs font-semibold break-keep transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${

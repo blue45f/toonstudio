@@ -127,7 +127,7 @@ describe("saveRecoveryAnnouncementForSequence (C6 상태 전이열)", () => {
     expect(step.announcement).toBe("none");
     state = step.state;
     step = advanceSaveRecoveryAnnouncement(state, "saved");
-    expect(step.announcement).toBe("recovered");
+    expect(step.announcement).toBe("local-save-recovered");
     // 한 번 확인된 뒤의 일반 저장은 다시 "saved"다.
     state = step.state;
     step = advanceSaveRecoveryAnnouncement(state, "saving");
@@ -135,7 +135,16 @@ describe("saveRecoveryAnnouncementForSequence (C6 상태 전이열)", () => {
     expect(step.announcement).toBe("saved");
   });
 
-  it("does not announce connection-lost twice for offline → server-unavailable drift", () => {
+  it("retains the reason when already mounted in a failed or offline state", () => {
+    expect(saveRecoveryAnnouncementForSequence(["failed", "saving", "saved"])).toBe("local-save-recovered");
+    expect(saveRecoveryAnnouncementForSequence(["offline", "saving", "saved"])).toBe("recovered");
+  });
+
+  it("still announces connection recovery when a local failure also occurred", () => {
+    expect(saveRecoveryAnnouncementForSequence(["offline", "failed", "saving", "saved"])).toBe("recovered");
+  });
+
+  it("preserves the pending confirmation across offline → server-unavailable drift", () => {
     let state = initialSaveRecoveryAnnouncementState("saved");
     let step = advanceSaveRecoveryAnnouncement(state, "offline");
     expect(step.announcement).toBe("connection-lost");
@@ -143,7 +152,7 @@ describe("saveRecoveryAnnouncementForSequence (C6 상태 전이열)", () => {
     step = advanceSaveRecoveryAnnouncement(state, "server-unavailable");
     // 종류가 달라 전이로 잡히지만, 이미 연결 상실을 알린 구간이라 최종
     // 알림은 connection-lost 유지 + 확인 대기도 유지된다.
-    expect(step.state.syncConfirmationPending).toBe(true);
+    expect(step.state.awaitingConfirmation).toBe("connection");
     step = advanceSaveRecoveryAnnouncement(step.state, "saved");
     expect(step.announcement).toBe("recovered");
   });
@@ -153,6 +162,7 @@ describe("saveRecoveryAnnouncement", () => {
   const cases: ReadonlyArray<[SaveRecoveryKind, SaveRecoveryKind, string]> = [
     ["saving", "saved", "saved"],
     ["saved", "failed", "failed"],
+    ["failed", "saved", "local-save-recovered"],
     ["saved", "offline", "connection-lost"],
     ["saved", "server-unavailable", "connection-lost"],
     ["offline", "saved", "recovered"],

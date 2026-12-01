@@ -109,6 +109,10 @@ export function StudioSaveStatusBar({
         "저장됐는지 확인하지 못했어요. 화면을 닫기 전에 다시 시도해 주세요.",
         "Save could not be confirmed. Please retry before closing this page.",
       ));
+    } else if (kind === "local-save-recovered") {
+      setAnnouncement(hasLocalReceipt
+        ? bi("저장을 확인했어요. 모든 변경이 이 기기에 저장됐어요.", "Save confirmed. All changes saved on this device.")
+        : bi("다시 확인했어요. 아직 이 기기에 저장된 기록은 없어요.", "Save checked again. No save has been recorded on this device yet."));
     } else if (kind === "connection-lost") {
       setAnnouncement(bi("연결이 끊겼어요.", "Connection lost."));
     } else if (kind === "recovered") {
