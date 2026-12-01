@@ -34,6 +34,7 @@ import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./ch
 import { CharacterShaperSessionSettingsProvider } from "./CharacterShaperSessionSettingsProvider";
 import { StudioCharacterShaperDialog } from "./StudioCharacterShaperDialog";
 import { sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
+import { useCharacterProjectFile, withCharacterProjectFileLock } from "./use-character-project-file";
 import { useLinkedCutCapture, type LinkedCutCaptureRequest } from "./use-linked-cut-capture";
 import { useStudioCharacterAssets } from "./use-studio-character-assets";
 import { useCharacterShaperBinding } from "./useCharacterShaperBinding";
@@ -182,13 +183,24 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     } };
     return () => { place.current = null; };
   }, [admitOutput, assets, captureScope, deliver, documentId, linkedCutCapture, placement]);
-  const binding = controller.binding;
+  // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
+  // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
+  const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {
+    const previous = selection;
+    setSelected(null);
+    return () => setSelection(previous);
+  } });
+  // 열기·저장이 도는 동안에는 라이브러리·에셋·요약 바 모델 선택·편집을 잠근다. 공유 저작 도구도 같은 바인딩을 본다.
+  const binding = withCharacterProjectFileLock(controller.binding, projectFile.busyReason);
+  const workbenchController = binding === controller.binding ? controller : { ...controller, binding };
   const cutFingers = placement && documentId && placement.characterDocumentId === documentId
     ? placement.pose.fingerOverrides : undefined;
   const inputHost = useCharacterAuthoringInputs(h, controller.authoring, !advanced, cutFingers);
   const variantHost = {
     ...inputHost,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {
+      // 프로젝트 파일 작업이 쓰고 있는 모델을 바꾸지 않는다(복원·저장이 다른 캐릭터에 섞이지 않게).
+      if (projectFile.busyReason) return false;
       setSelected(null);
       return h.loadModelFromLibraryEntry(entry);
     },
@@ -196,7 +208,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     handleSaveFullLocal: () => controller.authoring.hydrated && h.handleSaveFullLocal(controller.authoring.exportJson()),
     handleLoadFullLocal: async (name: string) => {
       const variant = h.savedFullStates?.[name];
-      if (!variant || !controller.authoring.hydrated || (variant.modelId && variant.modelId !== h.activeModelId)) return false;
+      if (projectFile.busyReason || !variant || !controller.authoring.hydrated || (variant.modelId && variant.modelId !== h.activeModelId)) return false;
       if (typeof variant.characterDocumentV3 === "string") return controller.authoring.importJson(variant.characterDocumentV3);
       if (h.handleLoadFullLocal(name) !== true) return false;
       setAdvanced(true);
@@ -258,9 +270,9 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         </>
       ) : (
         <>
-          <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} />
+          <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
           <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
-          <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={controller} />
+          <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
         </>
       )}
     </CharacterShaperSessionSettingsProvider>

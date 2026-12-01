@@ -123,7 +123,12 @@ export async function prepareBlenderCharacterPackage(files: readonly File[], opt
   if (manifests.length !== 1) throw new Error("character-package.json 을 하나만 함께 선택해 주세요.");
   const manifestEntry = manifests[0]!;
   if (manifestEntry.size > BLENDER_PACKAGE_LIMITS.manifest) throw new Error("패키지 설명 파일은 1 MB 이하여야 해요.");
-  const manifest = parseStudioVrmBlenderCharacterPackage(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await manifestEntry.read())));
+  const manifestValue: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await manifestEntry.read()));
+  // 같은 매니페스트 이름을 쓰는 셰이퍼 프로젝트 파일(kind로 구분)은 모델만 떼어 오지 않고 전용 열기로 안내한다.
+  if (typeof manifestValue === "object" && manifestValue !== null && "kind" in manifestValue && manifestValue.kind === "toonstudio.character-project") {
+    throw new Error("캐릭터 프로젝트 파일이에요. 출력 설정의 「프로젝트 파일 열기」로 열면 모델과 저작 상태를 함께 복원해요.");
+  }
+  const manifest = parseStudioVrmBlenderCharacterPackage(manifestValue);
   checkAbort(options.signal);
   const asset = selectStudioVrmBlenderRuntimeAsset(manifest, { prefer: options.prefer });
   const entry = runtimeEntry(entries, manifestEntry.path, asset.file.path);

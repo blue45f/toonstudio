@@ -27,6 +27,7 @@ import type {
   CharacterSlotAvailability,
 } from "./character-shaper-contract";
 import type { CharacterShaperBinding, CharacterShaperDrawerMode } from "./character-shaper-ui-contract";
+import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 const exportCharacterSemanticPsd = vi.hoisted(() => vi.fn());
@@ -581,4 +582,32 @@ it("HUD 단축키 안내는 실제 세션 카메라 조작 방식과 함께 바�
     <CharacterShaperViewportHud h={h} binding={makeBinding()} compact={false} /></CharacterShaperSessionSettingsProvider>);
   fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value: "blender" } });
   expect(screen.getByTestId("shaper-hud-context-keycaps").textContent).toContain("MMB");
+});
+
+it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토를 취소한다", () => {
+  const cancelReview = vi.fn();
+  const projectFile: CharacterProjectFileControl = {
+    busy: false, busyReason: null, cancellable: false, saveDisabledReason: null, openDisabledReason: null,
+    status: { tone: "info", text: { raw: "확인을 마쳤어요. 내용을 보고 「이 프로젝트 열기」를 눌러 주세요." }, details: [] },
+    review: {
+      fileName: "hero.toonchar.zip", displayName: "히어로", savedAt: "2026-12-01T00:00:00.000Z", fromBlender: false, modelName: "히어로",
+      modelSize: "1.00 MB", modelEmbedded: true, licenseLine: "재배포 제한", licensePersonal: true,
+      entries: [{ role: "model", ok: true }], issues: [], notes: [], thumbnailUrl: null,
+    },
+    save: vi.fn(), openFile: vi.fn(), confirmOpen: vi.fn(), cancelReview, cancelTask: vi.fn(), dismiss: vi.fn(),
+  };
+  render(<CharacterShaperOutputDock h={makeHost()} binding={makeBinding()} drawer={null} projectFile={projectFile}
+    onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={false} collapsedSettings />);
+  const trigger = screen.getByRole("button", { name: "출력 설정" });
+  fireEvent.click(trigger);
+  expect(screen.getByRole("group", { name: "열 프로젝트" })).toBeTruthy();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(document.querySelector("[data-character-export-sheet]")).toBeNull();
+  expect(cancelReview).toHaveBeenCalledTimes(1);
+  // 검토가 남아 있어도 말풍선에 버튼 없는 「이 프로젝트 열기」 안내를 띄우지 않는다.
+  expect(document.querySelector("[data-character-project-file-bubble]")).toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.pointerDown(document.body);
+  expect(document.querySelector("[data-character-export-sheet]")).toBeNull();
+  expect(cancelReview).toHaveBeenCalledTimes(2);
 });
