@@ -28,6 +28,9 @@ import {
 import {
   DEFAULT_OFFICE2D_FLOOR_ZONES,
   OFFICE2D_FLOOR_MATERIAL_SPECS,
+  playOffice2dFootstepFoley,
+  resolveOffice2dFloorMaterialSpec,
+  type Office2dAudioContextLike,
 } from "./office2d-footstep-foley";
 import {
   OFFICE2D_WASM64_BODY_STRIDE,
@@ -42,8 +45,10 @@ import {
   resolveNearbyTeammateDesk,
   setOffice2dDeadlineTimerMode,
   setOffice2dViewMode,
-  stepOffice2dDeadlineTimer,
+  settleOffice2dAvatarIdle,
+  syncOffice2dDeadlineTimer,
   teleportToTeammateDesk,
+  toggleOffice2dDeadlineTimer,
   toggleOffice2dDndMode,
   toggleOffice2dPrivateRoom,
   type Office2dDeadlineTimerMode,
@@ -54,6 +59,7 @@ import {
 } from "./office2d-work-zones-and-hud";
 import { Office2dAvatarCustomizerDetails } from "./Office2dAvatarCustomizerDetails";
 import { Office2dAvatarSvg } from "./Office2dAvatarSvg";
+import { Office2dCompactTeamList } from "./Office2dCompactTeamList";
 
 export interface Office2dProWorkspaceHudProps {
   readonly onWorkAction?: (payload: {
@@ -62,6 +68,8 @@ export interface Office2dProWorkspaceHudProps {
   }) => void;
   readonly onClose?: () => void;
   readonly initialState?: Office2dProWorkspaceState;
+  /** 테스트·커스텀 호스트용 Web Audio 컨텍스트 팩토리(미지정 시 브라우저 AudioContext 지연 생성). */
+  readonly createAudioContext?: () => Office2dAudioContextLike | null;
 }
 
 const FOCUS_RING =
@@ -81,14 +89,29 @@ function readReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function createDefaultBrowserAudioContext(): Office2dAudioContextLike | null {
+  if (typeof window === "undefined") return null;
+  const Ctor =
+    (window as unknown as { AudioContext?: new () => Office2dAudioContextLike; webkitAudioContext?: new () => Office2dAudioContextLike }).AudioContext
+    ?? (window as unknown as { webkitAudioContext?: new () => Office2dAudioContextLike }).webkitAudioContext;
+  if (typeof Ctor !== "function") return null;
+  try {
+    return new Ctor();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 순수 2D 실무 협업 워크스페이스 HUD (Gather · ZEP · SoWork · Kumospace · CRECO 핵심 UX 통합).
- * Calm Atelier 5–9 컨트롤 예산, WAI-ARIA 로빙 포커스, 강제 색상 모드 포커스, prefers-reduced-motion 실시간 구독을 준수한다.
+ * Calm Atelier 5–9 컨트롤 예산, WAI-ARIA 로빙 포커스·탭패널, 강제 색상 모드 포커스,
+ * 실시간 prefers-reduced-motion 구독(Safari 폴백 포함), 재질별 발소리 Web Audio 브리지를 준수한다.
  */
 export function Office2dProWorkspaceHud({
   onWorkAction,
   onClose,
   initialState,
+  createAudioContext,
 }: Office2dProWorkspaceHudProps) {
   const [state, setState] = useState<Office2dProWorkspaceState>(() =>
     initialState ?? createDefaultOffice2dProWorkspaceState(),
@@ -99,7 +122,42 @@ export function Office2dProWorkspaceHud({
     "2d-map": null,
     "compact-list": null,
   });
+  const audioCtxRef = useRef<Office2dAudioContextLike | null>(null);
+  const lastFoleyAtMsRef = useRef<number>(0);
+  const idleTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
 
+  const ensureAudioContextOnGesture = (): Office2dAudioContextLike | null => {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = createAudioContext
+        ? createAudioContext()
+        : createDefaultBrowserAudioContext();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+      try {
+        void ctx.resume();
+      } catch {
+        /* autoplay policy fallback */
+      }
+    }
+    return ctx;
+  };
+
+  // 언마운트 시 공유 AudioContext 및 이산 이동 idle 타이머 정리
+  useEffect(() => () => {
+    if (idleTimerRef.current !== null) globalThis.clearTimeout(idleTimerRef.current);
+    const ctx = audioCtxRef.current;
+    audioCtxRef.current = null;
+    if (ctx && typeof ctx.close === "function") {
+      try {
+        void ctx.close();
+      } catch {
+        /* ignore close errors */
+      }
+    }
+  }, []);
+
+  // prefers-reduced-motion 실시간 구독 (addEventListener + 구형 Safari addListener 폴백)
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -109,16 +167,45 @@ export function Office2dProWorkspaceHud({
       mq.addEventListener("change", handleChange);
       return () => mq.removeEventListener("change", handleChange);
     }
+    const legacyMq = mq as MediaQueryList & {
+      addListener?: (cb: () => void) => void;
+      removeListener?: (cb: () => void) => void;
+    };
+    if (typeof legacyMq.addListener === "function") {
+      legacyMq.addListener(handleChange);
+      return () => legacyMq.removeListener?.(handleChange);
+    }
     return undefined;
   }, []);
 
+  // 종료 시각(targetEndAtMs) 기반 마감 공용 타이머 동기화 (백그라운드 탭 스로틀링 드리프트 0)
   useEffect(() => {
     if (!state.deadlineTimer.running) return undefined;
     const timer = window.setInterval(() => {
-      setState((prev) => stepOffice2dDeadlineTimer(prev, 1));
-    }, 1000);
+      setState((prev) => syncOffice2dDeadlineTimer(prev, Date.now()));
+    }, 250);
     return () => window.clearInterval(timer);
   }, [state.deadlineTimer.running]);
+
+  // 바닥 재질별 발걸음 폴리 이벤트 → 재질별 쿨다운 적용 Web Audio 합성 재생
+  useEffect(() => {
+    if (state.soundMuted || state.lastFootstepEvents.length === 0) return;
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    for (const event of state.lastFootstepEvents) {
+      const spec = resolveOffice2dFloorMaterialSpec(event.material);
+      const nowMs = Date.now();
+      if (nowMs - lastFoleyAtMsRef.current < spec.cooldownMs) continue;
+      const result = playOffice2dFootstepFoley(event, {
+        audioContext: ctx,
+        muted: state.soundMuted,
+        prefersReducedMotion: reducedMotion,
+      });
+      if (result.played) {
+        lastFoleyAtMsRef.current = nowMs;
+      }
+    }
+  }, [reducedMotion, state.lastFootstepEvents, state.soundMuted]);
 
   const spatialAudio = useMemo(() => computeWorkspaceSpatialAudio(state), [state]);
   const nearbyDesk = useMemo(
@@ -141,6 +228,7 @@ export function Office2dProWorkspaceHud({
         kind: "prop" as const,
         x: prop.x,
         y: prop.y,
+        radius: prop.radius,
         footY: prop.y + prop.radius,
         labelKo: prop.labelKo,
       })),
@@ -166,8 +254,8 @@ export function Office2dProWorkspaceHud({
     return buildOffice2dRenderQueue(items, dpr);
   }, [dpr, state.physics.avatar.x, state.physics.avatar.y, state.physics.props, state.teammates]);
 
-  const floorSpec = OFFICE2D_FLOOR_MATERIAL_SPECS[state.activeFloorMaterial];
-  const inPrivateRoom = state.physics.avatar.privateRoomId !== null;
+  const floorSpec = resolveOffice2dFloorMaterialSpec(state.activeFloorMaterial);
+  const inPrivateRoom = spatialAudio.listenerPrivateRoomId !== null;
   const activePoseSpec =
     OFFICE2D_AVATAR_POSES.find((p) => p.id === state.selfPoseState.pose) ?? OFFICE2D_AVATAR_POSES[0]!;
 
@@ -202,6 +290,9 @@ export function Office2dProWorkspaceHud({
   };
 
   const handleNudge = (dx: number, dy: number) => {
+    if (!state.soundMuted) {
+      ensureAudioContextOnGesture();
+    }
     setState((prev) =>
       nudgeOffice2dAvatar(prev, {
         inputX: dx,
@@ -210,6 +301,10 @@ export function Office2dProWorkspaceHud({
         prefersReducedMotion: reducedMotion,
       }),
     );
+    if (idleTimerRef.current !== null) globalThis.clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = globalThis.setTimeout(() => {
+      setState((prev) => settleOffice2dAvatarIdle(prev, reducedMotion));
+    }, 320);
   };
 
   const handleRandomLook = () => {
@@ -255,10 +350,12 @@ export function Office2dProWorkspaceHud({
               return (
                 <button
                   key={mode}
+                  id={`office2d-pro-tab-${mode}`}
                   ref={(node) => { tabRefs.current[mode] = node; }}
                   type="button"
                   role="tab"
                   aria-selected={selected}
+                  aria-controls={`office2d-pro-panel-${mode}`}
                   tabIndex={selected ? 0 : -1}
                   data-testid={`office2d-pro-view-tab-${mode}`}
                   onKeyDown={handleViewTabKeyDown}
@@ -307,13 +404,9 @@ export function Office2dProWorkspaceHud({
           <button
             type="button"
             data-testid="office2d-pro-timer-toggle-btn"
+            aria-label="마감 공용 타이머"
             aria-pressed={state.deadlineTimer.running}
-            onClick={() =>
-              setState((prev) => ({
-                ...prev,
-                deadlineTimer: { ...prev.deadlineTimer, running: !prev.deadlineTimer.running },
-              }))
-            }
+            onClick={() => setState((prev) => toggleOffice2dDeadlineTimer(prev, Date.now()))}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums ${TACTILE_BTN} ${FOCUS_RING} ${
               state.deadlineTimer.running
                 ? "border-good bg-good-soft text-good"
@@ -321,7 +414,7 @@ export function Office2dProWorkspaceHud({
             }`}
           >
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{formatOffice2dTimerClock(state.deadlineTimer.remainingSec)}</span>
+            <span aria-hidden="true">{formatOffice2dTimerClock(state.deadlineTimer.remainingSec)}</span>
             {state.deadlineTimer.running ? (
               <Pause className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
@@ -332,15 +425,19 @@ export function Office2dProWorkspaceHud({
           <button
             type="button"
             data-testid="office2d-pro-sound-toggle-btn"
+            aria-label="발소리 및 공간 음향"
             aria-pressed={!state.soundMuted}
-            aria-label={state.soundMuted ? "발소리 및 공간 음향 켜기" : "발소리 및 공간 음향 음소거"}
-            onClick={() => setState((prev) => ({ ...prev, soundMuted: !prev.soundMuted }))}
+            onClick={() => {
+              const nextUnmuted = state.soundMuted;
+              if (nextUnmuted) ensureAudioContextOnGesture();
+              setState((prev) => ({ ...prev, soundMuted: !prev.soundMuted }));
+            }}
             className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
               state.soundMuted ? "text-fg-2" : "text-fg hover:border-accent"
             }`}
           >
             {state.soundMuted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
-            <span>{state.soundMuted ? "음소거" : "발소리 켜짐"}</span>
+            <span aria-hidden="true">{state.soundMuted ? "음소거" : "발소리 켜짐"}</span>
           </button>
 
           {onClose ? (
@@ -356,14 +453,27 @@ export function Office2dProWorkspaceHud({
         </div>
       </div>
 
-      {state.lastWorkActionNoticeKo ? (
-        <p role="status" aria-live="polite" data-testid="office2d-pro-status-notice" className="rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg">
-          {state.lastWorkActionNoticeKo}
-        </p>
-      ) : null}
+      {/* 상시 마운트된 라이브 리전: 첫 상태 알림도 스크린리더가 놓치지 않는다 */}
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="office2d-pro-status-notice"
+        className={
+          state.lastWorkActionNoticeKo
+            ? "rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg"
+            : "sr-only"
+        }
+      >
+        {state.lastWorkActionNoticeKo ?? ""}
+      </p>
 
       {state.viewMode === "2d-map" ? (
-        <div className="space-y-3">
+        <div
+          id="office2d-pro-panel-2d-map"
+          role="tabpanel"
+          aria-labelledby="office2d-pro-tab-2d-map"
+          className="space-y-3"
+        >
           <div className="relative overflow-hidden rounded-xl border border-line bg-panel p-2">
             <svg viewBox="0 0 720 360" role="img" aria-label="2D 실무 협업 스튜디오 플로어 맵" data-testid="office2d-pro-floor-svg" className="h-64 w-full select-none rounded-lg bg-canvas">
               {DEFAULT_OFFICE2D_FLOOR_ZONES.slice().reverse().map((zone) => (
@@ -392,8 +502,8 @@ export function Office2dProWorkspaceHud({
                 if (item.kind === "prop") {
                   return (
                     <g key={item.id} transform={`translate(${item.snappedX} ${item.snappedY})`} data-testid={`office2d-pro-prop-${item.id}`}>
-                      <circle r="12" fill="var(--color-raised)" stroke="var(--color-fg-2)" strokeWidth="1.4" />
-                      <text y="22" textAnchor="middle" fontSize="9" fill="var(--color-fg-2)">{item.labelKo}</text>
+                      <circle r={item.radius} fill="var(--color-raised)" stroke="var(--color-fg-2)" strokeWidth="1.4" />
+                      <text y={item.radius + 10} textAnchor="middle" fontSize="9" fill="var(--color-fg-2)">{item.labelKo}</text>
                     </g>
                   );
                 }
@@ -463,22 +573,30 @@ export function Office2dProWorkspaceHud({
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {nearbyDesk.actions.map((action) => (
-                  <button
-                    key={action.id}
-                    type="button"
-                    disabled={action.disabled}
-                    title={action.disabledReasonKo}
-                    data-testid={`office2d-pro-desk-action-${action.id}`}
-                    onClick={() => triggerWorkAction(action.id, nearbyDesk.teammate)}
-                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
-                      action.disabled ? "cursor-not-allowed border-line bg-panel text-fg-2 opacity-60" : "border-accent bg-card text-accent hover:bg-accent-soft"
-                    }`}
-                  >
-                    {action.id === "open-cut-pin-review" ? <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" /> : action.id === "open-version-compare" ? <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" /> : <Headphones className="h-3.5 w-3.5" aria-hidden="true" />}
-                    <span>{action.labelKo}</span>
-                  </button>
-                ))}
+                {nearbyDesk.actions.map((action) => {
+                  const reasonId = action.disabled && action.disabledReasonKo
+                    ? `office2d-pro-action-reason-${action.id}`
+                    : undefined;
+                  return (
+                    <span key={action.id} className="inline-flex">
+                      <button
+                        type="button"
+                        disabled={action.disabled}
+                        title={action.disabledReasonKo}
+                        aria-describedby={reasonId}
+                        data-testid={`office2d-pro-desk-action-${action.id}`}
+                        onClick={() => triggerWorkAction(action.id, nearbyDesk.teammate)}
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
+                          action.disabled ? "cursor-not-allowed border-line bg-panel text-fg-2 opacity-60" : "border-accent bg-card text-accent hover:bg-accent-soft"
+                        }`}
+                      >
+                        {action.id === "open-cut-pin-review" ? <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" /> : action.id === "open-version-compare" ? <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" /> : <Headphones className="h-3.5 w-3.5" aria-hidden="true" />}
+                        <span>{action.labelKo}</span>
+                      </button>
+                      {reasonId ? <span id={reasonId} className="sr-only">{action.disabledReasonKo}</span> : null}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           ) : (
@@ -488,31 +606,15 @@ export function Office2dProWorkspaceHud({
           )}
         </div>
       ) : (
-        <ul data-testid="office2d-pro-compact-list" className="grid gap-2 sm:grid-cols-2" aria-label="간편 팀 작업 현황 목록">
-          {state.teammates.map((mate) => {
-            const peerAudio = spatialAudio.peers.find((p) => p.peerId === mate.memberId);
-            return (
-              <li key={mate.memberId} className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-3">
-                <div className="flex items-center gap-2.5">
-                  <Office2dAvatarSvg look={mate.look} pose={mate.pose} expression={mate.expression} reducedMotion={reducedMotion} sizePx={44} label={`${mate.displayNameKo} 아바타`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-fg">{mate.displayNameKo} <span className="font-normal text-fg-2">· {mate.roleKo}</span></p>
-                    <p className="text-xs text-fg-2 tabular-nums">{mate.episodeLabel} {OFFICE2D_PIPELINE_STAGE_LABELS[mate.pipelineStage].ko} · {mate.progressPercent}% · {mate.cutLabel}</p>
-                    <p className="text-[11px] text-fg-2">{peerAudio?.isolatedByPrivateRoom ? "방음 회의실 격리 중 (외부 음량 0%)" : `음향 도달 ${Math.round((peerAudio?.gain ?? 0) * 100)}%`}</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button type="button" data-testid={`office2d-pro-list-teleport-${mate.memberId}`} onClick={() => setState((prev) => setOffice2dViewMode(teleportToTeammateDesk(prev, mate.memberId), "2d-map"))} className={`min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:border-accent ${TACTILE_BTN} ${FOCUS_RING}`}>
-                    책상 옆으로 이동
-                  </button>
-                  <button type="button" data-testid={`office2d-pro-list-review-${mate.memberId}`} onClick={() => triggerWorkAction("open-cut-pin-review", mate)} className={`min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent ${TACTILE_BTN} ${FOCUS_RING}`}>
-                    컷 핀 리뷰 열기
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <Office2dCompactTeamList
+          teammates={state.teammates}
+          peerAudios={spatialAudio.peers}
+          reducedMotion={reducedMotion}
+          onTeleportToDesk={(memberId) =>
+            setState((prev) => setOffice2dViewMode(teleportToTeammateDesk(prev, memberId), "2d-map"))
+          }
+          onWorkAction={triggerWorkAction}
+        />
       )}
 
       <Office2dAvatarCustomizerDetails

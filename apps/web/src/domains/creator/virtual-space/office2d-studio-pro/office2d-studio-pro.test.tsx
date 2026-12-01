@@ -111,11 +111,13 @@ describe("A. 가상 스튜디오 저품질 3D 전환 완전 제거 (순수 2D �
     expect(screen.getByTestId("spatial-view-mode-2d-architectural").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("URL ?stage=3d · 과거 3d 저장값 · engineMode='3d' 모두 office2d/2d로 강제 정규화한다", () => {
+  it("URL ?stage=3d · 비권한 ?stage=legacy · 과거 3d 저장값 모두 office2d/2d로 강제 정규화한다", () => {
     expect(readStudioVirtualPreferredEngineMode("?stage=3d")).toBe("2d");
     expect(readStudioVirtualStageMode("?stage=3d")).toBe("2d");
-    expect(applyStudioVirtualStageSearch("?place=hq&stage=3d", "3d")).toBe("?place=hq");
-    expect(resolveStudioVirtualStageKind({ engineMode: "3d", authoringMode: false, search: "?stage=3d" })).toBe("office2d");
+    expect(readStudioVirtualStageMode("?stage=legacy")).toBe("2d");
+    expect(applyStudioVirtualStageSearch("?place=hq&stage=3d", "2d")).toBe("?place=hq");
+    expect(resolveStudioVirtualStageKind({ engineMode: "2d", authoringMode: false, search: "?stage=3d" })).toBe("office2d");
+    expect(resolveStudioVirtualStageKind({ engineMode: "2d", authoringMode: false, search: "?stage=legacy" })).toBe("office2d");
     expect(resolveStudioVirtualStageKind({ engineMode: "2d", authoringMode: false, search: "" })).toBe("office2d");
   });
 
@@ -314,13 +316,14 @@ describe("B. WASM64 SoA 호환 2D 강체 슬라이딩 · 소품 밀기 · 공간
       prefersReducedMotion: true,
     });
     expect(reducedStep.events[0]?.emitVfx).toBe(false);
+    // P2-6: prefers-reduced-motion은 시각 VFX만 억제하고 오디오 재생은 유지한다.
     const reducedAudio = playOffice2dFootstepFoley(reducedStep.events[0]!, {
       audioContext: mockCtx,
       prefersReducedMotion: true,
     });
-    expect(reducedAudio.played).toBe(false);
+    expect(reducedAudio.played).toBe(true);
     expect(reducedAudio.vfxSuppressed).toBe(true);
-    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(startSpy).toHaveBeenCalledTimes(2);
   });
 });
 

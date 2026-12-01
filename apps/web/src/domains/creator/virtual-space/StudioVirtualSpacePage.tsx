@@ -182,10 +182,11 @@ export function VirtualSpaceExperience({
   const effectiveSearch = location.search || (typeof window === "undefined" ? "" : window.location.search);
   const stageKind = resolveStudioVirtualStageKind({ engineMode, authoringMode, search: effectiveSearch });
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("stage") !== "3d") return;
+    const requestedStage = new URLSearchParams(location.search).get("stage");
+    if (requestedStage !== "3d" && (authoringMode || requestedStage !== "legacy")) return;
     writeStudioVirtualPreferredEngineMode("2d");
     navigate({ pathname: location.pathname, search: applyStudioVirtualStageSearch(location.search, "2d") }, { replace: true });
-  }, [location.pathname, location.search, navigate]);
+  }, [authoringMode, location.pathname, location.search, navigate]);
   const preferences = useSpacePreferences({ initialArtStyle: initialArtStyleOverride, decorationScope, decorationOwner: privateActorId, notify });
   const { artStyle, characterCustomization, initialExperiencePreference, experiencePreference, selectExperiencePreference, spaceTheme, selectSpaceTheme, decorations, selectDecorations, placedFixtureRequests, selectPlacedFixtureRequests } = preferences;
 

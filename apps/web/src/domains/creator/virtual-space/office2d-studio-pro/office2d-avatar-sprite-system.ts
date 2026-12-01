@@ -294,12 +294,13 @@ export function stepAvatarPoseExpressionState(
     readonly prefersReducedMotion?: boolean;
   },
 ): Office2dAvatarPoseState {
+  // DND(방해금지) 활성 중에는 강제 포즈가 없는 한 집중 헤드폰 포즈를 유지해 이동 클릭으로 덮어쓰지 않는다.
   const nextPose: Office2dAvatarPoseId = input.forcedPose
     ? input.forcedPose
-    : input.moving
-      ? "walk-4dir"
-      : input.dndActive
-        ? "focus-dnd-headphones"
+    : input.dndActive
+      ? "focus-dnd-headphones"
+      : input.moving
+        ? "walk-4dir"
         : current.pose === "walk-4dir"
           ? "idle-breathe"
           : current.pose;
@@ -363,7 +364,8 @@ export function snapToDevicePixel(value: number, dpr = 1): number {
 }
 
 /**
- * 모든 아바타·책상·소품을 발바닥 기준 footY 오름차순으로 엄격 정렬하고 픽셀 스냅 좌표를 부여한다.
+ * 모든 아바타·책상·소품을 발바닥 기준 snappedFootY → zBias → 코드포인트 순으로 엄격 전순서(strict total order) 정렬한다.
+ * 비유한 키(NaN/Infinity)는 0으로 정규화하며 로캘 의존적인 localeCompare나 비추이 엡실론을 쓰지 않는다.
  */
 export function buildOffice2dRenderQueue<T extends Office2dRenderQueueInput>(
   items: readonly T[],
@@ -373,20 +375,28 @@ export function buildOffice2dRenderQueue<T extends Office2dRenderQueueInput>(
   readonly snappedY: number;
   readonly snappedFootY: number;
 })[] {
-  const mapped = items.map((item) => ({
-    ...item,
-    snappedX: snapToDevicePixel(item.x, dpr),
-    snappedY: snapToDevicePixel(item.y, dpr),
-    snappedFootY: snapToDevicePixel(item.footY, dpr),
-  }));
-  mapped.sort((a, b) => {
-    const diffY = a.footY - b.footY;
-    if (Math.abs(diffY) > 1e-6) return diffY;
-    const diffZ = (a.zBias ?? 0) - (b.zBias ?? 0);
-    if (diffZ !== 0) return diffZ;
-    return a.id.localeCompare(b.id);
+  const wrapped = items.map((item) => {
+    const safeFootY = Number.isFinite(item.footY) ? item.footY : 0;
+    const safeZBias = Number.isFinite(item.zBias) ? (item.zBias ?? 0) : 0;
+    const snappedFootY = snapToDevicePixel(safeFootY, dpr);
+    return {
+      entry: {
+        ...item,
+        snappedX: snapToDevicePixel(item.x, dpr),
+        snappedY: snapToDevicePixel(item.y, dpr),
+        snappedFootY,
+      },
+      snappedFootY,
+      safeZBias,
+      id: item.id,
+    };
   });
-  return mapped;
+  wrapped.sort((a, b) => {
+    if (a.snappedFootY !== b.snappedFootY) return a.snappedFootY - b.snappedFootY;
+    if (a.safeZBias !== b.safeZBias) return a.safeZBias - b.safeZBias;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return wrapped.map((w) => w.entry);
 }
 
 export interface Office2dCanvasDrawOptions {

@@ -1,12 +1,13 @@
 /**
  * 실제 웹툰 마감에 도움이 되는 2D 실무 협업 워크스페이스 모델 (Gather · ZEP · SoWork · Kumospace · CRECO 통합).
  *
- * - 동료 책상 근접 시 화수·공정(콘티/선화/채색/식자)·진행률% 및 원클릭 컷 핀 리뷰 / 버전 비교 / 공간 음성 허들 연결
- * - 프라이빗 회의실(자동 방음 gain=0) + 집중(DND) 원클릭 + 마감 공용 타이머(뽀모도로/화수 마감 보드)
- * - 간편 리스트 모드(SoWork 방식): 키보드 이동 없이 클릭 1번으로 동료 책상 옆 이동 또는 컴팩트 현황 리스트 전환
+ * - 방음 격리·책상 근접 판정은 항상 실제 좌표의 룸 기하(findPrivateRoomForPoint)를 정본으로 계산
+ * - 이산 이동(nudge)은 stepAvatarPoseExpressionState를 거치고 잔여 속도를 0으로 정리해 드리프트·포즈 고착 방지
+ * - 마감 공용 타이머는 종료 타임스탬프(targetEndAtMs) 기반으로 백그라운드 탭 스로틀링 드리프트 0 보장
  */
 import {
   assignUniqueTeamAvatarLooks,
+  stepAvatarPoseExpressionState,
   type Office2dAvatarExpressionId,
   type Office2dAvatarLook,
   type Office2dAvatarPoseId,
@@ -24,6 +25,7 @@ import {
 import {
   computeSpatialAudioAndProximity,
   createDefaultOffice2dPhysicsWorld,
+  findPrivateRoomForPoint,
   stepOffice2dPhysicsWorld,
   type Office2dPhysicsWorldState,
   type Office2dSpatialAudioSnapshot,
@@ -82,6 +84,8 @@ export interface Office2dDeadlineTimerState {
   readonly mode: Office2dDeadlineTimerMode;
   readonly remainingSec: number;
   readonly running: boolean;
+  /** 드리프트 방지를 위한 절대 종료 epoch(ms). 일시정지 시 null. */
+  readonly targetEndAtMs: number | null;
   readonly episodeTargetLabel: string;
   readonly completedCuts: number;
   readonly totalCuts: number;
@@ -100,6 +104,7 @@ export interface Office2dProWorkspaceState {
   readonly activeFloorMaterial: Office2dFloorMaterial;
   readonly footstepTracker: Office2dFootstepTrackerState;
   readonly lastFootstep: Office2dFootstepEvent | null;
+  readonly lastFootstepEvents: readonly Office2dFootstepEvent[];
   readonly deadlineTimer: Office2dDeadlineTimerState;
   readonly lastWorkActionNoticeKo: string | null;
 }
@@ -231,10 +236,12 @@ export function createDefaultOffice2dProWorkspaceState(
     activeFloorMaterial: initialFloor,
     footstepTracker: INITIAL_OFFICE2D_FOOTSTEP_TRACKER,
     lastFootstep: null,
+    lastFootstepEvents: [],
     deadlineTimer: {
       mode: "pomodoro-25",
       remainingSec: OFFICE2D_TIMER_PRESET_SECONDS["pomodoro-25"],
       running: false,
+      targetEndAtMs: null,
       episodeTargetLabel: "42화 원고 마감",
       completedCuts: 46,
       totalCuts: 64,
@@ -243,7 +250,7 @@ export function createDefaultOffice2dProWorkspaceState(
   };
 }
 
-/** 현재 아바타와 모든 동료 간의 공간 음향·벽 차폐·방음 격리 상태를 계산한다. */
+/** 현재 아바타와 모든 동료 간의 공간 음향·벽 차폐·방음 격리 상태를 기하 좌표 정본으로 계산한다. */
 export function computeWorkspaceSpatialAudio(
   state: Office2dProWorkspaceState,
 ): Office2dSpatialAudioSnapshot {
@@ -252,13 +259,11 @@ export function computeWorkspaceSpatialAudio(
       id: state.physics.avatar.id,
       x: state.physics.avatar.x,
       y: state.physics.avatar.y,
-      privateRoomId: state.physics.avatar.privateRoomId,
     },
     peers: state.teammates.map((mate) => ({
       id: mate.memberId,
       x: mate.x,
       y: mate.y,
-      privateRoomId: mate.privateRoomId,
     })),
     walls: state.physics.walls,
     privateRooms: state.physics.privateRooms,
@@ -268,7 +273,7 @@ export function computeWorkspaceSpatialAudio(
 }
 
 /**
- * 아바타와 가장 가까운 동료 책상을 판정하고 원클릭 실무 협업 액션 카드를 구성한다.
+ * 아바타와 가장 가까운 동료 책상을 실제 기하 방음 경계 기준으로 판정하고 원클릭 실무 협업 액션 카드를 구성한다.
  */
 export function resolveNearbyTeammateDesk(
   state: Office2dProWorkspaceState,
@@ -276,11 +281,18 @@ export function resolveNearbyTeammateDesk(
 ): Office2dNearbyDeskContext | null {
   const audio = spatialAudio ?? computeWorkspaceSpatialAudio(state);
   const audioByPeer = new Map(audio.peers.map((item) => [item.peerId, item] as const));
+  const avatarRoomId =
+    findPrivateRoomForPoint(
+      state.physics.avatar.x,
+      state.physics.avatar.y,
+      state.physics.privateRooms,
+    )?.id ?? null;
 
   let nearest: { teammate: Office2dTeammateDesk; distancePx: number } | null = null;
   for (const mate of state.teammates) {
-    // 방음 회의실 안팎이 서로 다르면 책상 근접 카드도 방음 경계를 존중한다.
-    if (mate.privateRoomId !== state.physics.avatar.privateRoomId) continue;
+    const mateRoomId =
+      findPrivateRoomForPoint(mate.x, mate.y, state.physics.privateRooms)?.id ?? null;
+    if (mateRoomId !== avatarRoomId) continue;
     const dist = Math.hypot(mate.x - state.physics.avatar.x, mate.y - state.physics.avatar.y);
     if (dist <= DESK_PROXIMITY_RADIUS_PX && (!nearest || dist < nearest.distancePx)) {
       nearest = { teammate: mate, distancePx: dist };
@@ -312,7 +324,10 @@ export function resolveNearbyTeammateDesk(
   };
 }
 
-/** 원클릭으로 동료 책상 옆으로 순간이동(Teleport)한다(SoWork 방식, 키보드 이동 불필요). */
+/**
+ * 원클릭으로 동료 책상 옆으로 순간이동(Teleport)한다.
+ * 최종 클램프된 좌표에서 실제 방음실 기하(findPrivateRoomForPoint)를 파생해 룸 ID 불일치를 방지한다.
+ */
 export function teleportToTeammateDesk(
   state: Office2dProWorkspaceState,
   memberId: string,
@@ -320,9 +335,24 @@ export function teleportToTeammateDesk(
   const target = state.teammates.find((mate) => mate.memberId === memberId);
   if (!target) return state;
 
-  const offsetX = target.privateRoomId ? -32 : 28;
-  const nextX = Math.max(24, Math.min(state.physics.width - 24, target.x + offsetX));
-  const nextY = Math.max(24, Math.min(state.physics.height - 24, target.y + 18));
+  const targetGeomRoom = findPrivateRoomForPoint(target.x, target.y, state.physics.privateRooms);
+  const offsetX = targetGeomRoom ? -32 : 28;
+  let nextX = Math.max(24, Math.min(state.physics.width - 24, target.x + offsetX));
+  let nextY = Math.max(24, Math.min(state.physics.height - 24, target.y + 18));
+
+  // 대상이 방음 회의실 내부(경계 근처 포함)에 있으면 방 내부 안전 여백 안으로 클램프한다.
+  if (targetGeomRoom) {
+    const pad = Math.max(12, state.physics.avatar.radius);
+    const minX = Math.min(targetGeomRoom.minX, targetGeomRoom.maxX) + pad;
+    const maxX = Math.max(targetGeomRoom.minX, targetGeomRoom.maxX) - pad;
+    const minY = Math.min(targetGeomRoom.minY, targetGeomRoom.maxY) + pad;
+    const maxY = Math.max(targetGeomRoom.minY, targetGeomRoom.maxY) - pad;
+    if (minX <= maxX) nextX = Math.max(minX, Math.min(maxX, nextX));
+    if (minY <= maxY) nextY = Math.max(minY, Math.min(maxY, nextY));
+  }
+
+  const resolvedRoomId =
+    findPrivateRoomForPoint(nextX, nextY, state.physics.privateRooms)?.id ?? null;
   const floorMaterial = resolveOffice2dFloorMaterialAt(nextX, nextY, DEFAULT_OFFICE2D_FLOOR_ZONES);
 
   return {
@@ -335,10 +365,11 @@ export function teleportToTeammateDesk(
         y: nextY,
         vx: 0,
         vy: 0,
-        privateRoomId: target.privateRoomId,
+        privateRoomId: resolvedRoomId,
       },
     },
     activeFloorMaterial: floorMaterial,
+    lastFootstepEvents: [],
     lastWorkActionNoticeKo: `${target.displayNameKo} 책상(${target.episodeLabel} · ${OFFICE2D_PIPELINE_STAGE_LABELS[target.pipelineStage].ko}) 옆으로 이동했어요.`,
   };
 }
@@ -350,10 +381,16 @@ export function toggleOffice2dPrivateRoom(
 ): Office2dProWorkspaceState {
   const room = state.physics.privateRooms.find((r) => r.id === roomId);
   if (!room) return state;
-  const currentlyInside = state.physics.avatar.privateRoomId === room.id;
+  const currentGeomRoom = findPrivateRoomForPoint(
+    state.physics.avatar.x,
+    state.physics.avatar.y,
+    state.physics.privateRooms,
+  );
+  const currentlyInside = currentGeomRoom?.id === room.id;
   const nextX = currentlyInside ? 184 : Math.round((room.minX + room.maxX) * 0.45);
   const nextY = currentlyInside ? 196 : Math.round((room.minY + room.maxY) * 0.56);
-  const nextRoomId = currentlyInside ? null : room.id;
+  const resolvedRoomId =
+    findPrivateRoomForPoint(nextX, nextY, state.physics.privateRooms)?.id ?? null;
   const nextFloor = resolveOffice2dFloorMaterialAt(nextX, nextY, DEFAULT_OFFICE2D_FLOOR_ZONES);
 
   return {
@@ -366,10 +403,11 @@ export function toggleOffice2dPrivateRoom(
         y: nextY,
         vx: 0,
         vy: 0,
-        privateRoomId: nextRoomId,
+        privateRoomId: resolvedRoomId,
       },
     },
     activeFloorMaterial: nextFloor,
+    lastFootstepEvents: [],
     lastWorkActionNoticeKo: currentlyInside
       ? "오픈 작업실로 돌아왔어요."
       : `${room.labelKo}에 입장했어요. 외부와 소리가 완전히 차단돼요.`,
@@ -403,7 +441,32 @@ export function setOffice2dViewMode(
   return { ...state, viewMode };
 }
 
-/** 아바타 한 걸음 이동 + 물리 충돌·소품 밀기 + 바닥 재질별 발소리 폴리 스텝. */
+/** 이산 이동 후 정지 상태로 전환(walk-4dir → idle-breathe 또는 DND 헤드폰 유지). */
+export function settleOffice2dAvatarIdle(
+  state: Office2dProWorkspaceState,
+  prefersReducedMotion = false,
+): Office2dProWorkspaceState {
+  return {
+    ...state,
+    physics: {
+      ...state.physics,
+      avatar: { ...state.physics.avatar, vx: 0, vy: 0 },
+    },
+    selfPoseState: stepAvatarPoseExpressionState(state.selfPoseState, {
+      dtMs: 0,
+      moving: false,
+      dndActive: state.dndActive,
+      prefersReducedMotion,
+    }),
+    lastFootstepEvents: [],
+  };
+}
+
+/**
+ * 아바타 한 걸음 이산 이동 + 물리 충돌·소품 밀기 + 바닥 재질별 발소리 폴리 스텝.
+ * - 포즈/프레임은 stepAvatarPoseExpressionState를 통해 DND·reducedMotion을 존중한다.
+ * - 이산 클릭 후 아바타 잔여 속도를 0으로 정리해 다음 방향 클릭 시 과거 모멘텀 드리프트를 막는다.
+ */
 export function nudgeOffice2dAvatar(
   state: Office2dProWorkspaceState,
   input: {
@@ -414,10 +477,28 @@ export function nudgeOffice2dAvatar(
     readonly prefersReducedMotion?: boolean;
   },
 ): Office2dProWorkspaceState {
-  const step = stepOffice2dPhysicsWorld(state.physics, {
-    inputX: input.inputX,
-    inputY: input.inputY,
-    dtSec: input.dtSec ?? 0.04,
+  const dtSec = Number.isFinite(input.dtSec ?? 0.045) && (input.dtSec ?? 0.045) > 0 ? (input.dtSec ?? 0.045) : 0.045;
+  const rawX = Number.isFinite(input.inputX) ? input.inputX : 0;
+  const rawY = Number.isFinite(input.inputY) ? input.inputY : 0;
+  const mag = Math.hypot(rawX, rawY);
+  const dirX = mag > 1e-6 ? rawX / mag : 0;
+  const dirY = mag > 1e-6 ? rawY / mag : 0;
+  const stepSpeed =
+    (Number.isFinite(state.physics.avatar.maxSpeed) ? state.physics.avatar.maxSpeed : 220) *
+    (input.sprint ? 1.45 : 1);
+  // 이산 넛지는 이전 방향 모멘텀을 버리고 요청 방향으로만 즉각 한 걸음 속도 시드 후 정지한다.
+  const seededWorld: Office2dPhysicsWorldState = {
+    ...state.physics,
+    avatar: {
+      ...state.physics.avatar,
+      vx: dirX * stepSpeed,
+      vy: dirY * stepSpeed,
+    },
+  };
+  const step = stepOffice2dPhysicsWorld(seededWorld, {
+    inputX: rawX,
+    inputY: rawY,
+    dtSec,
     sprint: input.sprint,
   });
   const floorMaterial = resolveOffice2dFloorMaterialAt(
@@ -438,23 +519,30 @@ export function nudgeOffice2dAvatar(
     Math.abs(input.inputX) >= Math.abs(input.inputY)
       ? input.inputX < 0 ? "left" : "right"
       : input.inputY < 0 ? "up" : "down";
+  const moved = step.avatarMovedDistancePx > 0.5;
+  const nextPoseState = stepAvatarPoseExpressionState(state.selfPoseState, {
+    dtMs: Math.max(120, dtSec * 1000),
+    moving: moved,
+    dndActive: state.dndActive,
+    facing,
+    prefersReducedMotion: input.prefersReducedMotion,
+  });
 
   return {
     ...state,
-    physics: step.state,
+    physics: {
+      ...step.state,
+      avatar: { ...step.state.avatar, vx: 0, vy: 0 },
+    },
     activeFloorMaterial: floorMaterial,
     footstepTracker: footstepRes.tracker,
     lastFootstep: footstepRes.events.at(-1) ?? state.lastFootstep,
-    selfPoseState: {
-      ...state.selfPoseState,
-      pose: step.avatarMovedDistancePx > 0.5 ? "walk-4dir" : state.selfPoseState.pose,
-      facing,
-      frameIndex: (state.selfPoseState.frameIndex + 1) % 8,
-    },
+    lastFootstepEvents: footstepRes.events,
+    selfPoseState: nextPoseState,
   };
 }
 
-/** 마감 공용 타이머 모드 변경 또는 1초 틱 진행. */
+/** 마감 공용 타이머 프리셋 변경. */
 export function setOffice2dDeadlineTimerMode(
   state: Office2dProWorkspaceState,
   mode: Office2dDeadlineTimerMode,
@@ -466,10 +554,69 @@ export function setOffice2dDeadlineTimerMode(
       mode,
       remainingSec: OFFICE2D_TIMER_PRESET_SECONDS[mode],
       running: false,
+      targetEndAtMs: null,
     },
   };
 }
 
+/** 종료 시각(targetEndAtMs)을 고정해 타이머 시작/일시정지(백그라운드 드리프트 0). */
+export function toggleOffice2dDeadlineTimer(
+  state: Office2dProWorkspaceState,
+  nowMs = Date.now(),
+): Office2dProWorkspaceState {
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  if (state.deadlineTimer.running) {
+    const synced = syncOffice2dDeadlineTimer(state, safeNow);
+    return {
+      ...synced,
+      deadlineTimer: {
+        ...synced.deadlineTimer,
+        running: false,
+        targetEndAtMs: null,
+      },
+    };
+  }
+  const baseRemaining =
+    state.deadlineTimer.remainingSec > 0
+      ? state.deadlineTimer.remainingSec
+      : OFFICE2D_TIMER_PRESET_SECONDS[state.deadlineTimer.mode];
+  return {
+    ...state,
+    deadlineTimer: {
+      ...state.deadlineTimer,
+      remainingSec: baseRemaining,
+      running: true,
+      targetEndAtMs: safeNow + baseRemaining * 1000,
+    },
+  };
+}
+
+/** 절대 종료 타임스탬프(targetEndAtMs)와 현재 시각 차이로 남은 초를 드리프트 없이 동기화한다. */
+export function syncOffice2dDeadlineTimer(
+  state: Office2dProWorkspaceState,
+  nowMs = Date.now(),
+): Office2dProWorkspaceState {
+  if (!state.deadlineTimer.running || state.deadlineTimer.targetEndAtMs === null) {
+    return state;
+  }
+  const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const diffMs = Math.max(0, state.deadlineTimer.targetEndAtMs - safeNow);
+  const nextRemaining = Math.ceil(diffMs / 1000);
+  if (nextRemaining === state.deadlineTimer.remainingSec && nextRemaining > 0) {
+    return state;
+  }
+  return {
+    ...state,
+    deadlineTimer: {
+      ...state.deadlineTimer,
+      remainingSec: nextRemaining,
+      running: nextRemaining > 0,
+      targetEndAtMs: nextRemaining > 0 ? state.deadlineTimer.targetEndAtMs : null,
+    },
+  };
+}
+
+/** 델타 초 기반 결정론적 타이머 진행(서브초 deltaSec도 유실하지 않고 반영). */
 export function stepOffice2dDeadlineTimer(
   state: Office2dProWorkspaceState,
   deltaSec: number,
@@ -477,19 +624,20 @@ export function stepOffice2dDeadlineTimer(
   if (!state.deadlineTimer.running || !Number.isFinite(deltaSec) || deltaSec <= 0) {
     return state;
   }
-  const nextRemaining = Math.max(0, state.deadlineTimer.remainingSec - Math.floor(deltaSec));
+  const nextRemaining = Math.max(0, Number((state.deadlineTimer.remainingSec - deltaSec).toFixed(3)));
   return {
     ...state,
     deadlineTimer: {
       ...state.deadlineTimer,
       remainingSec: nextRemaining,
       running: nextRemaining > 0,
+      targetEndAtMs: nextRemaining > 0 ? state.deadlineTimer.targetEndAtMs : null,
     },
   };
 }
 
 export function formatOffice2dTimerClock(remainingSec: number): string {
-  const safe = Math.max(0, Math.floor(Number.isFinite(remainingSec) ? remainingSec : 0));
+  const safe = Math.max(0, Math.ceil(Number.isFinite(remainingSec) ? remainingSec : 0));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;

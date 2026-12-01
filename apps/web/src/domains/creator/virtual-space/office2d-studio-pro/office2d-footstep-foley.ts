@@ -1,9 +1,9 @@
 /**
  * 바닥 재질별 발걸음 폴리(Foley) 이벤트 생성기 및 Web Audio 합성 브리지.
  *
- * 4종 바닥 재질(원목 마루 · 저소음 카펫 · 스튜디오 타일 · 옥상 테라스 잔디)별 음향 프로파일과
- * 보폭 누적(strideDistancePx) 기반 좌/우 교대 발소리 이벤트를 결정론적으로 발행한다.
- * prefersReducedMotion 및 음소거(muted) 정책을 엄격히 존중한다.
+ * - 4종 바닥 재질(원목 마루 · 저소음 카펫 · 스튜디오 타일 · 옥상 테라스 잔디)별 음향 프로파일 + 미등록 재질 안전 폴백
+ * - AudioContext.state === "running" 일 때만 노드를 생성해 suspended 큐 폭주 방지 + onended 노드 정리
+ * - prefersReducedMotion은 시각 VFX만 억제(emitVfx / vfxSuppressed)하고 음향 재생을 차단하지 않음
  */
 
 export type Office2dFloorMaterial =
@@ -29,10 +29,13 @@ export interface Office2dFloorMaterialSpec {
   readonly filterQ: number;
   readonly decayMs: number;
   readonly baseGain: number;
+  readonly cooldownMs: number;
   readonly vfxKind: Office2dFootstepVfxKind;
   /** CSS 시맨틱 토큰(OKLCH/변수) 기반 파동 색상. */
   readonly vfxColorToken: string;
 }
+
+export const OFFICE2D_FOOTSTEP_MAX_GAIN = 0.45 as const;
 
 export const OFFICE2D_FLOOR_MATERIAL_SPECS: Readonly<
   Record<Office2dFloorMaterial, Office2dFloorMaterialSpec>
@@ -46,6 +49,7 @@ export const OFFICE2D_FLOOR_MATERIAL_SPECS: Readonly<
     filterQ: 2.1,
     decayMs: 68,
     baseGain: 0.22,
+    cooldownMs: 90,
     vfxKind: "wood-dust",
     vfxColorToken: "oklch(0.76 0.08 72)",
   }),
@@ -58,6 +62,7 @@ export const OFFICE2D_FLOOR_MATERIAL_SPECS: Readonly<
     filterQ: 0.9,
     decayMs: 52,
     baseGain: 0.11,
+    cooldownMs: 110,
     vfxKind: "carpet-ripple",
     vfxColorToken: "oklch(0.72 0.06 164)",
   }),
@@ -70,6 +75,7 @@ export const OFFICE2D_FLOOR_MATERIAL_SPECS: Readonly<
     filterQ: 3.4,
     decayMs: 44,
     baseGain: 0.26,
+    cooldownMs: 75,
     vfxKind: "tile-spark",
     vfxColorToken: "oklch(0.80 0.06 232)",
   }),
@@ -82,10 +88,19 @@ export const OFFICE2D_FLOOR_MATERIAL_SPECS: Readonly<
     filterQ: 1.5,
     decayMs: 84,
     baseGain: 0.17,
+    cooldownMs: 105,
     vfxKind: "grass-blade",
     vfxColorToken: "oklch(0.70 0.14 146)",
   }),
 });
+
+/** 미등록/손상된 재질 ID가 들어와도 예외 없이 원목 마루로 안전 폴백한다. */
+export function resolveOffice2dFloorMaterialSpec(material: string): Office2dFloorMaterialSpec {
+  if (Object.hasOwn(OFFICE2D_FLOOR_MATERIAL_SPECS, material)) {
+    return OFFICE2D_FLOOR_MATERIAL_SPECS[material as Office2dFloorMaterial];
+  }
+  return OFFICE2D_FLOOR_MATERIAL_SPECS["wood-atelier"];
+}
 
 export interface Office2dFloorMaterialZone {
   readonly id: string;
@@ -115,7 +130,7 @@ export function resolveOffice2dFloorMaterialAt(
     const minY = Math.min(zone.minY, zone.maxY);
     const maxY = Math.max(zone.minY, zone.maxY);
     if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
-      return zone.material;
+      return resolveOffice2dFloorMaterialSpec(zone.material).id;
     }
   }
   return "wood-atelier";
@@ -189,9 +204,8 @@ export function advanceOffice2dFootstepTracker(
   const baseStride = Number.isFinite(input.strideThresholdPx ?? 34)
     ? Math.max(12, input.strideThresholdPx ?? 34)
     : 34;
-  // 달릴수록 보폭 주기가 살짝 촘촘해져 경쾌한 발걸음 리듬을 만든다.
   const effectiveStride = baseStride * (speedRatio > 1.15 ? 0.88 : 1.0);
-  const spec = OFFICE2D_FLOOR_MATERIAL_SPECS[input.material];
+  const spec = resolveOffice2dFloorMaterialSpec(input.material);
   const muted = Boolean(input.muted);
   const reducedMotion = Boolean(input.prefersReducedMotion);
 
@@ -200,7 +214,6 @@ export function advanceOffice2dFootstepTracker(
   let lastFoot = tracker.lastFoot;
   const events: Office2dFootstepEvent[] = [];
 
-  // 비정상 대형 점프에서 과도한 이벤트 폭주를 막기 위해 1프레임당 최대 3보로 제한한다.
   let guard = 0;
   while (accumulated >= effectiveStride && guard < 3) {
     accumulated -= effectiveStride;
@@ -215,7 +228,12 @@ export function advanceOffice2dFootstepTracker(
     const pitchMultiplier = Number((footBias * (0.94 + pitchHash * 0.12) * (0.95 + speedRatio * 0.08)).toFixed(4));
     const gain = muted
       ? 0
-      : Number(Math.min(0.45, spec.baseGain * (0.88 + gainHash * 0.24) * (0.78 + speedRatio * 0.28)).toFixed(4));
+      : Number(
+          Math.min(
+            OFFICE2D_FOOTSTEP_MAX_GAIN,
+            spec.baseGain * (0.88 + gainHash * 0.24) * (0.78 + speedRatio * 0.28),
+          ).toFixed(4),
+        );
     const lateralOffset = foot === "left" ? -4 : 4;
     const safeX = Number.isFinite(input.x) ? input.x : 0;
     const safeY = Number.isFinite(input.y) ? input.y : 0;
@@ -223,7 +241,7 @@ export function advanceOffice2dFootstepTracker(
     events.push({
       stepIndex,
       foot,
-      material: input.material,
+      material: spec.id,
       speedRatio,
       pitchMultiplier,
       gain,
@@ -257,11 +275,13 @@ export interface Office2dAudioContextLike {
   createOscillator(): OscillatorNode;
   createBiquadFilter(): BiquadFilterNode;
   createGain(): GainNode;
+  resume?: () => Promise<void> | void;
+  close?: () => Promise<void> | void;
 }
 
 export interface Office2dFootstepSynthResult {
   readonly played: boolean;
-  readonly reason: "played" | "muted" | "reduced-motion" | "unavailable";
+  readonly reason: "played" | "muted" | "unavailable";
   readonly frequencyHz: number;
   readonly gain: number;
   readonly vfxSuppressed: boolean;
@@ -269,7 +289,9 @@ export interface Office2dFootstepSynthResult {
 
 /**
  * 발걸음 폴리 이벤트를 Web Audio API로 경량 합성한다.
- * 음소거(muted) 또는 prefersReducedMotion 상태에서는 합성을 건너뛰고 사유를 반환한다.
+ * - AudioContext.state === "running"일 때만 노드를 생성해 suspended 큐 폭주를 방지한다.
+ * - 재생 종료 시 onended에서 모든 노드를 disconnect하여 누수를 방지한다.
+ * - prefersReducedMotion은 시각 VFX 억제(vfxSuppressed)에만 반영하며 오디오를 음소거하지 않는다.
  */
 export function playOffice2dFootstepFoley(
   event: Office2dFootstepEvent,
@@ -279,38 +301,33 @@ export function playOffice2dFootstepFoley(
     readonly prefersReducedMotion?: boolean;
   },
 ): Office2dFootstepSynthResult {
-  const spec = OFFICE2D_FLOOR_MATERIAL_SPECS[event.material];
-  const frequencyHz = Math.round(spec.baseFrequencyHz * event.pitchMultiplier);
-  const isMuted = Boolean(options?.muted ?? event.muted);
-  const isReducedMotion = Boolean(options?.prefersReducedMotion ?? !event.emitVfx);
+  const spec = resolveOffice2dFloorMaterialSpec(event.material);
+  const safePitch = Number.isFinite(event.pitchMultiplier) && event.pitchMultiplier > 0 ? event.pitchMultiplier : 1;
+  const frequencyHz = Math.round(spec.baseFrequencyHz * safePitch);
+  const clampedGain = Number.isFinite(event.gain)
+    ? Math.max(0, Math.min(OFFICE2D_FOOTSTEP_MAX_GAIN, event.gain))
+    : 0;
+  const isMuted = Boolean(options?.muted) || Boolean(event.muted);
+  const vfxSuppressed = Boolean(options?.prefersReducedMotion) || !event.emitVfx;
 
-  if (isMuted || event.gain <= 0) {
+  if (isMuted || clampedGain <= 0) {
     return {
       played: false,
       reason: "muted",
       frequencyHz,
       gain: 0,
-      vfxSuppressed: isReducedMotion,
-    };
-  }
-  if (isReducedMotion) {
-    return {
-      played: false,
-      reason: "reduced-motion",
-      frequencyHz,
-      gain: 0,
-      vfxSuppressed: true,
+      vfxSuppressed,
     };
   }
 
   const ctx = options?.audioContext ?? null;
-  if (!ctx || ctx.state === "closed") {
+  if (!ctx || ctx.state !== "running") {
     return {
       played: false,
       reason: "unavailable",
       frequencyHz,
-      gain: event.gain,
-      vfxSuppressed: false,
+      gain: clampedGain,
+      vfxSuppressed,
     };
   }
 
@@ -321,20 +338,30 @@ export function playOffice2dFootstepFoley(
     const filter = ctx.createBiquadFilter();
     const gainNode = ctx.createGain();
 
-    osc.type = event.material === "studio-tile" ? "triangle" : "sine";
+    osc.type = spec.id === "studio-tile" ? "triangle" : "sine";
     osc.frequency.setValueAtTime(frequencyHz, now);
     osc.frequency.exponentialRampToValueAtTime(Math.max(48, frequencyHz * 0.55), now + decaySec);
 
-    filter.type = event.material === "terrace-grass" ? "bandpass" : "lowpass";
+    filter.type = spec.id === "terrace-grass" ? "bandpass" : "lowpass";
     filter.frequency.setValueAtTime(spec.filterFrequencyHz, now);
     filter.Q.setValueAtTime(spec.filterQ, now);
 
-    gainNode.gain.setValueAtTime(Math.max(0.0001, event.gain), now);
+    gainNode.gain.setValueAtTime(Math.max(0.0001, clampedGain), now);
     gainNode.gain.exponentialRampToValueAtTime(0.0001, now + decaySec);
 
     osc.connect(filter);
     filter.connect(gainNode);
     gainNode.connect(ctx.destination);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        gainNode.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+    };
 
     osc.start(now);
     osc.stop(now + decaySec + 0.01);
@@ -343,16 +370,16 @@ export function playOffice2dFootstepFoley(
       played: true,
       reason: "played",
       frequencyHz,
-      gain: event.gain,
-      vfxSuppressed: false,
+      gain: clampedGain,
+      vfxSuppressed,
     };
   } catch {
     return {
       played: false,
       reason: "unavailable",
       frequencyHz,
-      gain: event.gain,
-      vfxSuppressed: false,
+      gain: clampedGain,
+      vfxSuppressed,
     };
   }
 }

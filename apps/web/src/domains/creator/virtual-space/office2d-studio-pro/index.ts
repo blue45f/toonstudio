@@ -10,6 +10,7 @@ export {
   createDefaultOffice2dPhysicsWorld,
   createDefaultOffice2dPushableProps,
   findPrivateRoomForPoint,
+  OFFICE2D_PHYSICS_LIMITS,
   OFFICE2D_SOA_FLAG_AVATAR,
   OFFICE2D_SOA_FLAG_PROP,
   OFFICE2D_SOA_OFFSET,
@@ -38,8 +39,10 @@ export {
   DEFAULT_OFFICE2D_FLOOR_ZONES,
   INITIAL_OFFICE2D_FOOTSTEP_TRACKER,
   OFFICE2D_FLOOR_MATERIAL_SPECS,
+  OFFICE2D_FOOTSTEP_MAX_GAIN,
   playOffice2dFootstepFoley,
   resolveOffice2dFloorMaterialAt,
+  resolveOffice2dFloorMaterialSpec,
   type Office2dAudioContextLike,
   type Office2dFloorMaterial,
   type Office2dFloorMaterialSpec,
@@ -92,8 +95,11 @@ export {
   resolveNearbyTeammateDesk,
   setOffice2dDeadlineTimerMode,
   setOffice2dViewMode,
+  settleOffice2dAvatarIdle,
   stepOffice2dDeadlineTimer,
+  syncOffice2dDeadlineTimer,
   teleportToTeammateDesk,
+  toggleOffice2dDeadlineTimer,
   toggleOffice2dDndMode,
   toggleOffice2dPrivateRoom,
   type Office2dDeadlineTimerMode,
@@ -111,4 +117,5 @@ export {
   Office2dAvatarCustomizerDetails,
   type Office2dAvatarCustomizerDetailsProps,
 } from "./Office2dAvatarCustomizerDetails";
+export { Office2dCompactTeamList, type Office2dCompactTeamListProps } from "./Office2dCompactTeamList";
 export { Office2dProWorkspaceHud, type Office2dProWorkspaceHudProps } from "./Office2dProWorkspaceHud";
