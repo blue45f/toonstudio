@@ -22,6 +22,7 @@ import { STUDIO_FILTER_GALLERY_DECOR_EFFECTS, STUDIO_FILTER_GALLERY_LIGHT_EFFECT
 import { STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS } from "./studio-filter-gallery-lines-and-tones";
 import { STUDIO_FILTER_GALLERY_EDGE_EFFECTS, STUDIO_FILTER_GALLERY_MAP_EFFECTS } from "./studio-filter-gallery-map-edge";
 import { STUDIO_FILTER_GALLERY_BLUR_EFFECTS, STUDIO_FILTER_GALLERY_NOISE_EFFECTS } from "./studio-filter-gallery-noise";
+import { STUDIO_FILTER_GALLERY_NORMAL_MAP_EFFECTS } from "./studio-filter-gallery-normal-map";
 import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-measured-cost";
 import { STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS } from "./studio-filter-gallery-parallel-extrude";
 import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
@@ -34,6 +35,7 @@ import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-q
 import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
 import { STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS } from "./studio-filter-gallery-replace-color";
+import { STUDIO_FILTER_GALLERY_RETRO_FILM_EFFECTS } from "./studio-filter-gallery-retro-film";
 import { STUDIO_FILTER_GALLERY_SHEER_EFFECTS } from "./studio-filter-gallery-sheer";
 import { STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS } from "./studio-filter-gallery-screentone";
 import { STUDIO_FILTER_GALLERY_SKETCH_EFFECTS } from "./studio-filter-gallery-sketch";
@@ -98,10 +100,12 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,
   STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS,
+  STUDIO_FILTER_GALLERY_RETRO_FILM_EFFECTS,
   STUDIO_FILTER_GALLERY_EDGE_EFFECTS,
   STUDIO_FILTER_GALLERY_LIGHT_EFFECTS,
   STUDIO_FILTER_GALLERY_DECOR_EFFECTS,
   STUDIO_FILTER_GALLERY_MAP_EFFECTS,
+  STUDIO_FILTER_GALLERY_NORMAL_MAP_EFFECTS,
 ];
 
 const CATEGORY_ORDER = new Map<string, number>(STUDIO_FILTER_GALLERY_CATEGORIES.map((category, index) => [category, index]));
