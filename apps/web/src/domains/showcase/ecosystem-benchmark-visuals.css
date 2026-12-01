@@ -232,6 +232,11 @@
   overscroll-behavior: contain;
 }
 
+.eb-scroll-panel:focus-visible {
+  outline: 2px solid var(--eb-forest);
+  outline-offset: 2px;
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .eb-shell,
   .eb-linen,
@@ -246,9 +251,20 @@
     border-width: 2px;
   }
 
+  .eb-interactive:focus-visible,
+  .eb-scroll-panel:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
   .eb-tab-active,
   .eb-chip-active,
-  .eb-primary-btn {
+  .eb-primary-btn,
+  .eb-root [aria-selected="true"],
+  .eb-root [aria-pressed="true"] {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }
@@ -258,5 +274,6 @@
   .eb-interactive {
     transition: none !important;
     transform: none !important;
+    scale: none !important;
   }
 }

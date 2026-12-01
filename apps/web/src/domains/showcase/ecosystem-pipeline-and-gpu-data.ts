@@ -176,12 +176,12 @@ export const P2P_GPU_COMPARISON_ENTRIES: readonly P2pGpuComparisonEntry[] = [
   {
     id: "toonstudio-p2p",
     name: bi("ToonStudio 로컬 + P2P 홈 GPU", "ToonStudio Local + P2P Home GPU"),
-    status: "in-progress",
+    status: "target",
     securityScore: 95,
     dataEfficiencyScore: 92,
     costPredictabilityScore: 90,
-    securityNote: bi("로컬 OPFS 정본(현재 구현) + 본인 기기 간 WebRTC STUN·MLS/SFrame E2EE(확장 중)", "Local OPFS authority (Current) + owned-device WebRTC STUN & MLS/SFrame E2EE (In Progress)"),
-    transportNote: bi("픽셀 영상 대신 64 KB FastCDC 타일·레이어 패스 차분 전송(확장 중)", "Structured 64 KB FastCDC tile & layer-pass diffs instead of raw video (In Progress)"),
-    costNote: bi("브라우저 로컬 연산 기본 + 클라우드 초과 청구 막는 월 기본 크레딧 안전핀(목표)", "Browser local compute first + monthly base-credit safety cap preventing surprise bills (Target)"),
+    securityNote: bi("로컬 OPFS 정본(현재 구현) + 본인 기기 간 WebRTC STUN·MLS/SFrame E2EE(향후 목표)", "Local OPFS authority (Current) + owned-device WebRTC STUN & MLS/SFrame E2EE (Target)"),
+    transportNote: bi("픽셀 영상 대신 64 KB FastCDC 타일·레이어 패스 차분 전송(향후 목표)", "Structured 64 KB FastCDC tile & layer-pass diffs instead of raw video (Target)"),
+    costNote: bi("브라우저 로컬 연산 기본(현재 구현) + 클라우드 초과 청구 막는 월 기본 크레딧 안전핀(향후 목표)", "Browser local compute first (Current) + monthly base-credit safety cap preventing surprise bills (Target)"),
   },
 ];

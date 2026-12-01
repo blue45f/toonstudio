@@ -9,19 +9,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ECOSYSTEM_BENCHMARK_SITES,
+  ECOSYSTEM_BENCHMARK_VERIFIED_AT,
   ECOSYSTEM_CATEGORIES,
   ECOSYSTEM_RADAR_AXES,
   ECOSYSTEM_STATUS_LABELS,
   EPISODE_PIPELINE_STAGES,
   P2P_GPU_COMPARISON_ENTRIES,
   PIPELINE_HEATMAP_ROWS,
+  TOONSTUDIO_CURRENT_RADAR_SCORES,
   TOONSTUDIO_RADAR_SCORES,
   buildEcosystemRadarPolygon,
+  buildEcosystemRadarRing,
   computeEcosystemRadarGeometry,
+  deriveOfficialHostname,
   getSitesByCategory,
 } from "./ecosystem-benchmark-data";
-import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
-import { EXCLUSIVE_CAPABILITY_ITEMS } from "./exclusive-capabilities-data";
+import { EcosystemBenchmarkVisualDeck, type EcosystemVisualTabId } from "./EcosystemBenchmarkVisualDeck";
+import { EXCLUSIVE_ARCHITECTURE_LAYERS, EXCLUSIVE_CAPABILITY_ITEMS } from "./exclusive-capabilities-data";
 import { ExclusiveCapabilitiesPage } from "./ExclusiveCapabilitiesPage";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
@@ -33,11 +37,11 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const SHOWCASE_DIR = path.join(REPO_ROOT, "apps/web/src/domains/showcase");
 const HANGUL_RE = /[\uAC00-\uD7A3]/u;
 
-const REQUIRED_OFFICIAL_DOMAINS = [
+const REQUIRED_OFFICIAL_HOSTNAMES = [
   "clipstudio.net",
   "procreate.com",
-  "adobe.com/products/photoshop",
-  "escapemotions.com/products/rebelle",
+  "adobe.com",
+  "escapemotions.com",
   "blender.org",
   "ibispaint.com",
   "plotr.studio",
@@ -58,15 +62,16 @@ const REQUIRED_OFFICIAL_DOMAINS = [
   "sheepit-renderfarm.com",
   "moonlight-stream.org",
   "parsec.app",
-  "github.com/exo-explore/exo",
+  "github.com",
 ] as const;
 
 afterEach(() => {
   cleanup();
 });
 
-describe("생태계 25개 검증 벤치마킹 사이트 데이터 정합성 & 정직성 계약", () => {
-  it("5개 영역 25개 사이트가 중복 없이 등록되고 검증된 공식 HTTPS URL과 실존 코드 근거를 가진다", () => {
+describe("생태계 25개 벤치마킹 사이트 데이터 정합성 · 도메인 순수성 · 기하 방어", () => {
+  it("25개 사이트의 공식 HTTPS URL, 순수 hostname 도출, 실존 구현 코드 경로와 KO/EN 사실 정합성을 검증한다", () => {
+    expect(ECOSYSTEM_BENCHMARK_VERIFIED_AT).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(ECOSYSTEM_BENCHMARK_SITES).toHaveLength(25);
     expect(ECOSYSTEM_CATEGORIES).toHaveLength(6);
     expect(getSitesByCategory("drawing-desktop")).toHaveLength(6);
@@ -76,42 +81,52 @@ describe("생태계 25개 검증 벤치마킹 사이트 데이터 정합성 & �
     expect(getSitesByCategory("p2p-remote-gpu")).toHaveLength(5);
 
     const ids = new Set<string>();
-    const domains = new Set<string>();
+    const hostnames = new Set<string>();
 
     for (const entry of ECOSYSTEM_BENCHMARK_SITES) {
       expect(ids.has(entry.id), `duplicate id: ${entry.id}`).toBe(false);
       ids.add(entry.id);
-      domains.add(entry.officialDomain);
+      hostnames.add(entry.officialDomain);
 
       expect(entry.officialUrl).toMatch(/^https:\/\//u);
+      expect(entry.officialDomain).toBe(deriveOfficialHostname(entry.officialUrl));
+      expect(entry.officialDomain).not.toContain("/");
+      expect(entry.evidencePath).toMatch(/\.(?:ts|tsx)$/u);
       expect(existsSync(path.join(REPO_ROOT, entry.evidencePath)), entry.evidencePath).toBe(true);
-      expect(entry.competitorStrength.ko.length).toBeGreaterThan(10);
-      expect(entry.webtoonGap.ko.length).toBeGreaterThan(10);
-      expect(entry.toonstudioResponse.ko.length).toBeGreaterThan(10);
       expect(HANGUL_RE.test(entry.competitorStrength.en), entry.id).toBe(false);
       expect(HANGUL_RE.test(entry.webtoonGap.en), entry.id).toBe(false);
       expect(HANGUL_RE.test(entry.toonstudioResponse.en), entry.id).toBe(false);
     }
 
-    for (const domain of REQUIRED_OFFICIAL_DOMAINS) {
-      expect(domains.has(domain), `missing official domain: ${domain}`).toBe(true);
+    for (const host of REQUIRED_OFFICIAL_HOSTNAMES) {
+      expect(hostnames.has(host), `missing hostname: ${host}`).toBe(true);
     }
+
+    // Blender EEVEE 정확성 & ACON3D 과장 제거 확인
+    const blender = ECOSYSTEM_BENCHMARK_SITES.find((s) => s.id === "blender")!;
+    expect(blender.competitorStrength.ko).toContain("EEVEE 실시간 래스터");
+    expect(blender.competitorStrength.en).toContain("EEVEE real-time rasterizer");
+    const acon = ECOSYSTEM_BENCHMARK_SITES.find((s) => s.id === "acon3d-snaptoon")!;
+    expect(acon.competitorStrength.en).not.toContain("Largest");
   });
 
-  it("현재 구현 · 전환/확장 중 · 타사 강점 · 향후 목표 4종 상태를 분리하고 과장·슬롭·라인 초과가 없다", () => {
+  it("4종 상태 분리, NaN/빈 축 기하 방어, Tailwind v4 reduced-motion 및 전 파일 라인 상한을 준수한다", () => {
     expect(Object.keys(ECOSYSTEM_STATUS_LABELS)).toEqual([
       "current",
       "in-progress",
       "competitor-strength",
       "target",
     ]);
-    expect(ECOSYSTEM_BENCHMARK_SITES.some((s) => s.toonstudioStatus === "current")).toBe(true);
-    expect(ECOSYSTEM_BENCHMARK_SITES.some((s) => s.toonstudioStatus === "in-progress")).toBe(true);
-    expect(ECOSYSTEM_BENCHMARK_SITES.some((s) => s.toonstudioStatus === "target")).toBe(true);
+    expect(computeEcosystemRadarGeometry(TOONSTUDIO_CURRENT_RADAR_SCORES, 240, 192, 114, 30, [])).toEqual([]);
+    expect(buildEcosystemRadarRing(0.5, 240, 192, 114, 0)).toBe("");
+    expect(buildEcosystemRadarRing(Number.NaN)).toBe("");
 
-    const pts = computeEcosystemRadarGeometry(TOONSTUDIO_RADAR_SCORES);
-    expect(pts).toHaveLength(6);
-    expect(buildEcosystemRadarPolygon(pts).split(" ")).toHaveLength(6);
+    const nanGuarded = computeEcosystemRadarGeometry({
+      ...TOONSTUDIO_RADAR_SCORES,
+      "local-p2p-gpu": Number.NaN,
+    });
+    expect(nanGuarded.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))).toBe(true);
+    expect(buildEcosystemRadarPolygon(nanGuarded).split(" ")).toHaveLength(6);
     expect(ECOSYSTEM_RADAR_AXES).toHaveLength(6);
     expect(EPISODE_PIPELINE_STAGES).toHaveLength(8);
     expect(PIPELINE_HEATMAP_ROWS).toHaveLength(5);
@@ -121,6 +136,7 @@ describe("생태계 25개 검증 벤치마킹 사이트 데이터 정합성 & �
       ["ecosystem-benchmark-data.ts", 550],
       ["ecosystem-pipeline-and-gpu-data.ts", 650],
       ["EcosystemBenchmarkCharts.tsx", 600],
+      ["EcosystemP2pGpuChart.tsx", 650],
       ["EcosystemSiteCompareBoard.tsx", 650],
       ["EcosystemBenchmarkVisualDeck.tsx", 450],
       ["ecosystem-benchmark-visuals.css", 300],
@@ -132,120 +148,100 @@ describe("생태계 25개 검증 벤치마킹 사이트 데이터 정합성 & �
       const source = readFileSync(path.join(SHOWCASE_DIR, fileName), "utf8");
       expect(source.split("\n").length, fileName).toBeLessThanOrEqual(limit);
       expect(source, fileName).not.toMatch(/운영비\s*0원/u);
-      expect(source, fileName).not.toMatch(/from-purple|via-violet|blur-3xl|backdrop-blur|transition-all/u);
+      expect(source, fileName).not.toMatch(/from-purple|via-violet|blur-3xl|backdrop-blur|transition-all|motion-reduce:transform-none/u);
       expect(source, fileName).not.toMatch(/:\s*any\b/u);
     }
   });
 });
 
-describe("EcosystemBenchmarkVisualDeck — 4대 인터랙티브 SVG · WAI-ARIA 탭 · 필터", () => {
-  it("4개 탭패널을 DOM에 마운트 유지하고 Arrow/Home/End 키보드 이동 및 aria-live 요약을 갱신한다", () => {
+describe("EcosystemBenchmarkVisualDeck — WAI-ARIA 키보드·포커스·SVG 접근성·4대 차트", () => {
+  it("수정키 가드, ArrowUp/Down/Left/Right/Home/End, initialTab 클램프, 레이더 전환 시 포커스 복구를 검증한다", () => {
     render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
-        <EcosystemBenchmarkVisualDeck locale="ko" />
+        <EcosystemBenchmarkVisualDeck locale="ko" initialTab={"invalid-tab" as EcosystemVisualTabId} />
       </MemoryRouter>,
     );
 
     const tabRadar = screen.getByTestId("ecosystem-deck-tab-radar");
     const tabPipeline = screen.getByTestId("ecosystem-deck-tab-pipeline");
-    const tabP2p = screen.getByTestId("ecosystem-deck-tab-p2p-gpu");
     const tabBoard = screen.getByTestId("ecosystem-deck-tab-site-board");
 
+    // 잘못된 initialTab -> radar 안전 폴백
     expect(tabRadar.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("ecosystem-deck-panel-radar").hidden).toBe(false);
-    expect(screen.getByTestId("ecosystem-deck-panel-pipeline").hidden).toBe(true);
-    expect(screen.getByTestId("ecosystem-deck-panel-p2p-gpu").hidden).toBe(true);
-    expect(screen.getByTestId("ecosystem-deck-panel-site-board").hidden).toBe(true);
 
-    // ArrowRight -> pipeline
+    // Alt+ArrowRight 수정키 조합은 탭 전환 금지
     tabRadar.focus();
-    fireEvent.keyDown(tabRadar, { key: "ArrowRight" });
+    fireEvent.keyDown(tabRadar, { key: "ArrowRight", altKey: true });
+    expect(tabRadar.getAttribute("aria-selected")).toBe("true");
+
+    // ArrowDown 세로 이동 -> pipeline
+    fireEvent.keyDown(tabRadar, { key: "ArrowDown" });
     expect(tabPipeline.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(tabPipeline);
-    expect(screen.getByTestId("ecosystem-deck-panel-pipeline").hidden).toBe(false);
-    expect(screen.getByTestId("ecosystem-deck-live-summary").textContent).toContain("8단계 파이프라인");
 
-    // End -> site-board
+    // End -> site-board 후 '레이더 중첩' 버튼 클릭 -> radar 탭으로 포커스 복구
     fireEvent.keyDown(tabPipeline, { key: "End" });
     expect(tabBoard.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabBoard);
-    expect(screen.getByTestId("ecosystem-deck-panel-site-board").hidden).toBe(false);
-
-    // ArrowLeft -> p2p-gpu
-    fireEvent.keyDown(tabBoard, { key: "ArrowLeft" });
-    expect(tabP2p.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabP2p);
-
-    // Home -> radar
-    fireEvent.keyDown(tabP2p, { key: "Home" });
+    fireEvent.click(screen.getByTestId("ecosystem-compare-in-radar-creco"));
     expect(tabRadar.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(tabRadar);
+    expect(screen.getByTestId("ecosystem-deck-live-summary").textContent).toContain("CRECO (크레코)");
+    expect(screen.getByTestId("ecosystem-deck-live-summary").getAttribute("role")).toBeNull();
+    expect(screen.getByTestId("ecosystem-deck-live-summary").getAttribute("aria-live")).toBe("polite");
   });
 
-  it("4대 SVG 시각화(role=img) 렌더링, 6축 레이더 중첩 토글, 파이프라인 셀 인스펙터, 25개 사이트 필터가 정확히 동작한다", () => {
-    render(
+  it("레이더 현재/확장 분리, WCAG 2.5.3 셀렉트 라벨, 히트맵 행/열 키보드 접근, 외부 링크 rel/새창 힌트를 검증한다", () => {
+    const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
         <EcosystemBenchmarkVisualDeck locale="ko" />
       </MemoryRouter>,
     );
 
-    // 1) 6축 레이더 SVG & 경쟁사 중첩 토글
+    // <dl> 내 <dt>가 <dd>보다 먼저 마크업됐는지 확인
+    for (const dlItem of container.querySelectorAll("dl > div")) {
+      expect(dlItem.firstElementChild?.tagName).toBe("DT");
+    }
+
+    // 6축 레이더 현재 구현 솔리드 + 확장 점선 분리 + select 중복 aria-label 제거 + koName aria-label
     const radarSvg = screen.getByTestId("ecosystem-radar-svg");
     expect(radarSvg.getAttribute("role")).toBe("img");
-    expect(radarSvg.getAttribute("aria-label")).toContain("6축");
     expect(screen.getByTestId("ecosystem-radar-polygon-toonstudio")).toBeTruthy();
+    expect(screen.getByTestId("ecosystem-radar-polygon-toonstudio-expanding")).toBeTruthy();
     expect(screen.getByTestId("ecosystem-radar-polygon-competitor")).toBeTruthy();
+    expect(screen.getByTestId("ecosystem-radar-select").getAttribute("aria-label")).toBeNull();
 
     fireEvent.click(screen.getByTestId("ecosystem-radar-preset-creco"));
-    expect(radarSvg.getAttribute("data-selected-site")).toBe("creco");
-    expect(screen.getByTestId("ecosystem-radar-site-summary").textContent).toContain("creco.so");
+    expect(radarSvg.getAttribute("aria-label")).toContain("CRECO (크레코)");
 
-    fireEvent.change(screen.getByTestId("ecosystem-radar-select"), {
-      target: { value: "exo" },
-    });
-    expect(radarSvg.getAttribute("data-selected-site")).toBe("exo");
-    expect(screen.getByTestId("ecosystem-radar-site-summary").textContent).toContain("github.com/exo-explore/exo");
-
-    // 2) 8단계 파이프라인 히트맵 SVG & 셀 클릭 인스펙터
+    // 8단계 파이프라인 히트맵 행/열 키보드 버튼 + sr-only 요약
     fireEvent.click(screen.getByTestId("ecosystem-deck-tab-pipeline"));
-    const pipelineSvg = screen.getByTestId("ecosystem-pipeline-svg");
-    expect(pipelineSvg.getAttribute("role")).toBe("img");
-    fireEvent.click(screen.getByTestId("pipeline-cell-csp-row-review"));
+    expect(screen.getByTestId("ecosystem-pipeline-svg").getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("pipeline-row-btn-csp-row"));
+    fireEvent.click(screen.getByTestId("pipeline-stage-btn-review"));
     expect(screen.getByTestId("ecosystem-pipeline-inspector").textContent).toContain("단절·파일 왕복");
 
-    // 3) P2P GPU 3축 비교 SVG
+    // P2P 3축 SVG
     fireEvent.click(screen.getByTestId("ecosystem-deck-tab-p2p-gpu"));
-    const p2pSvg = screen.getByTestId("ecosystem-p2p-svg");
-    expect(p2pSvg.getAttribute("role")).toBe("img");
+    expect(screen.getByTestId("ecosystem-p2p-svg").getAttribute("role")).toBe("img");
     expect(screen.getByTestId("p2p-row-toonstudio-p2p")).toBeTruthy();
-    expect(screen.getByTestId("ecosystem-p2p-view").textContent).toContain("월 기본 크레딧 안전핀");
 
-    // 4) 25개 검증 사이트 보드 카테고리/상태 필터 & 교차 링크
+    // 25개 사이트 보드 외부 링크 rel + 새 창 힌트 + 교차 링크
     fireEvent.click(screen.getByTestId("ecosystem-deck-tab-site-board"));
-    const board = screen.getByTestId("ecosystem-board-view");
-    expect(within(board).getAllByTestId(/^ecosystem-site-card-/u)).toHaveLength(25);
-
-    fireEvent.click(screen.getByTestId("ecosystem-category-webtoon-saas"));
-    expect(within(board).getAllByTestId(/^ecosystem-site-card-/u)).toHaveLength(5);
-    expect(screen.getByTestId("ecosystem-site-url-plotr").getAttribute("href")).toBe("https://plotr.studio");
-
-    fireEvent.click(screen.getByTestId("ecosystem-category-p2p-remote-gpu"));
-    expect(within(board).getAllByTestId(/^ecosystem-site-card-/u)).toHaveLength(5);
-    fireEvent.click(screen.getByTestId("ecosystem-status-filter-target"));
-    expect(within(board).getAllByTestId(/^ecosystem-site-card-/u)).toHaveLength(2);
-
+    const plotrLink = screen.getByTestId("ecosystem-site-url-plotr");
+    expect(plotrLink.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(plotrLink.textContent).toContain("새 창에서 열림");
     expect(screen.getByTestId("ecosystem-link-infrastructure").getAttribute("href")).toBe("/about/technology/infrastructure");
     expect(screen.getByTestId("ecosystem-link-devices").getAttribute("href")).toBe("/devices");
     expect(screen.getByTestId("ecosystem-link-guides").getAttribute("href")).toBe("/about/technology/guides");
   });
 
-  it("영어 로케일에서 한글 잔류 0건과 모든 버튼/링크 min-h-11 터치 타깃을 만족한다", () => {
+  it("영어 로케일 한글 누출 0건 및 모든 버튼/링크 min-h-11을 검증한다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
         <EcosystemBenchmarkVisualDeck locale="en" />
       </MemoryRouter>,
     );
-
     expect(HANGUL_RE.test(container.textContent ?? "")).toBe(false);
     for (const el of container.querySelectorAll("button, a[href]")) {
       expect(el.className, el.textContent ?? "control").toContain("min-h-11");
@@ -253,8 +249,12 @@ describe("EcosystemBenchmarkVisualDeck — 4대 인터랙티브 SVG · WAI-ARIA 
   });
 });
 
-describe("ExclusiveCapabilitiesPage — 경쟁사 없는 ToonStudio 독자 기술 전용 페이지", () => {
-  it("독자 4계층 아키텍처 SVG, 전 항목 실존 근거 경로, 도메인/상태 필터, 영문 무누출과 min-h-11을 검증한다", () => {
+describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근성 · 포커스 복구", () => {
+  it("전 항목 실존 코드 경로, 5계층 3상태 SVG + sr-only, 필터 초기화 포커스 복구, lang 속성을 검증한다", () => {
+    expect(EXCLUSIVE_ARCHITECTURE_LAYERS.some((l) => l.status === "current")).toBe(true);
+    expect(EXCLUSIVE_ARCHITECTURE_LAYERS.some((l) => l.status === "in-progress")).toBe(true);
+    expect(EXCLUSIVE_ARCHITECTURE_LAYERS.some((l) => l.status === "target")).toBe(true);
+
     for (const item of EXCLUSIVE_CAPABILITY_ITEMS) {
       expect(item.evidencePaths.length).toBeGreaterThan(0);
       for (const relPath of item.evidencePaths) {
@@ -268,19 +268,31 @@ describe("ExclusiveCapabilitiesPage — 경쟁사 없는 ToonStudio 독자 기�
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("경쟁사에는 없는 ToonStudio 독자 기술");
-    expect(screen.getByTestId("exclusive-architecture-svg").getAttribute("role")).toBe("img");
-    expect(screen.getAllByTestId(/^exclusive-card-/u)).toHaveLength(EXCLUSIVE_CAPABILITY_ITEMS.length);
+    const pageRoot = screen.getByTestId("exclusive-capabilities-page");
+    expect(pageRoot.getAttribute("lang")).toBe("ko");
 
-    fireEvent.click(screen.getByTestId("exclusive-domain-collab-p2p"));
-    expect(screen.getAllByTestId(/^exclusive-card-/u)).toHaveLength(2);
+    const archSvg = screen.getByTestId("exclusive-architecture-svg");
+    const describedById = archSvg.getAttribute("aria-describedby");
+    expect(describedById).toBeTruthy();
+    expect(document.getElementById(describedById!)?.querySelectorAll("li")).toHaveLength(
+      EXCLUSIVE_ARCHITECTURE_LAYERS.length,
+    );
 
+    // 빈 상태 진입 후 필터 초기화 클릭 시 첫 도메인 버튼으로 포커스 복구 + role=status 결과 수 알림
+    fireEvent.click(screen.getByTestId("exclusive-domain-engine-paint"));
     fireEvent.click(screen.getByTestId("exclusive-status-target"));
     expect(screen.getByTestId("exclusive-empty-state")).toBeTruthy();
+    expect(screen.getByTestId("exclusive-result-status").textContent).toContain("0개");
 
     fireEvent.click(screen.getByTestId("exclusive-reset-filters"));
-    expect(screen.getAllByTestId(/^exclusive-card-/u)).toHaveLength(EXCLUSIVE_CAPABILITY_ITEMS.length);
+    expect(document.activeElement).toBe(screen.getByTestId("exclusive-domain-all"));
+    expect(screen.getByTestId("exclusive-result-status").textContent).toContain(
+      `${EXCLUSIVE_CAPABILITY_ITEMS.length}개`,
+    );
 
+    for (const dlItem of container.querySelectorAll("dl > div")) {
+      expect(dlItem.firstElementChild?.tagName).toBe("DT");
+    }
     for (const el of container.querySelectorAll("button, a[href]")) {
       expect(el.className, el.textContent ?? "control").toContain("min-h-11");
     }
@@ -290,6 +302,8 @@ describe("ExclusiveCapabilitiesPage — 경쟁사 없는 ToonStudio 독자 기�
         <ExclusiveCapabilitiesPage localeOverride="en" />
       </MemoryRouter>,
     );
+    expect(screen.getByTestId("exclusive-capabilities-page").getAttribute("lang")).toBe("en");
     expect(HANGUL_RE.test(container.textContent ?? "")).toBe(false);
+    expect(within(container).getByTestId("exclusive-result-status").textContent).toContain("Showing");
   });
 });

@@ -34,8 +34,8 @@ const BOARD_COPY = {
     rivalLabel: "타사 강점 (정직 인정)",
     gapLabel: "웹툰 제작 시 공백",
     tsLabel: "ToonStudio 대응 현황",
-    evidenceLabel: "코드 근거",
-    visitLabel: "공식 사이트",
+    evidenceLabel: "참조 코드",
+    visitLabel: "공식 사이트 (새 창에서 열림)",
     radarAction: "레이더 중첩",
     linksTitle: "관련 기술 아키텍처·기기·가이드 바로가기",
     linkInfra: "인프라·비용 설계",
@@ -51,8 +51,8 @@ const BOARD_COPY = {
     rivalLabel: "Competitor Strength (Candid)",
     gapLabel: "Webtoon Production Gap",
     tsLabel: "ToonStudio Response",
-    evidenceLabel: "Repo evidence",
-    visitLabel: "Official site",
+    evidenceLabel: "Repo reference",
+    visitLabel: "Official site (opens in a new tab)",
     radarAction: "Radar Overlay",
     linksTitle: "Continue to Infrastructure, Devices & Engineering Guides",
     linkInfra: "Infrastructure & Cost Architecture",
@@ -116,7 +116,7 @@ export function EcosystemSiteBoardView(props: {
                 aria-pressed={isSelected}
                 onClick={() => onSelectCategory(category.id)}
                 className={cn(
-                  "eb-interactive min-h-11 rounded-lg px-3 py-2 text-xs font-bold enabled:active:scale-[0.98] motion-reduce:transform-none",
+                  "eb-interactive min-h-11 rounded-lg px-3 py-2 text-xs font-bold motion-safe:enabled:active:scale-[0.98] motion-reduce:active:scale-100",
                   isSelected ? "eb-tab-active" : "eb-chip",
                 )}
               >

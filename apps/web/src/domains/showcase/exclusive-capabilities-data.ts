@@ -3,7 +3,7 @@
  *
  * 작성 원칙:
  * - 실제 저장소에 구현된 코드 경로(`evidencePaths`)만 근거로 연결한다.
- * - 현재 구현(current), 전환·확장 중(in-progress), 향후 목표(target)를 과장 없이 분리하고
+ * - 현재 구현(current), 전환·확장 중(in-progress), 향후 목표(target)를 단일 상태 소스로 일관 관리하고
  *   현재 브라우저/환경 한계도 정직하게 함께 적는다.
  */
 
@@ -37,6 +37,13 @@ export interface ExclusiveDomainTab {
   readonly label: BilingualText;
 }
 
+export interface ExclusiveArchitectureLayer {
+  readonly id: string;
+  readonly title: BilingualText;
+  readonly detail: BilingualText;
+  readonly status: ToonStudioDeliveryStatus;
+}
+
 const bi = (ko: string, en: string): BilingualText => ({ ko, en });
 
 export const EXCLUSIVE_DOMAIN_TABS: readonly ExclusiveDomainTab[] = [
@@ -45,6 +52,39 @@ export const EXCLUSIVE_DOMAIN_TABS: readonly ExclusiveDomainTab[] = [
   { id: "spatial-3d", label: bi("웹 3D·OpenSKP·CAD", "Web 3D, OpenSKP & CAD") },
   { id: "pipeline-rights", label: bi("웹툰 공정·Rights BOM", "Pipeline & Rights BOM") },
   { id: "collab-p2p", label: bi("가상 스튜디오·P2P·기기", "Virtual Studio, P2P & Devices") },
+];
+
+export const EXCLUSIVE_ARCHITECTURE_LAYERS: readonly ExclusiveArchitectureLayer[] = [
+  {
+    id: "layer-authority",
+    title: bi("1층 · 로컬 OPFS SQLite 정본 + WebGPU KM7 분광", "Layer 1 · Local OPFS SQLite + WebGPU KM7 Spectral"),
+    detail: bi("설치 0초 · 오프라인 크래시 복구 · 7밴드 안료 혼색", "Zero-install · offline crash recovery · 7-band pigment"),
+    status: "current",
+  },
+  {
+    id: "layer-3d-cad",
+    title: bi("2층 · OpenSKP .skp 변환 + HLR 벡터 선화 + 다이렉트 CAD", "Layer 2 · OpenSKP .skp + HLR Vector Lineart + Direct CAD"),
+    detail: bi("256 MiB 가드 · VRM 포즈 · 3D↔2D 컷 직결", "256 MiB guard · VRM posing · direct 3D-to-2D cut"),
+    status: "current",
+  },
+  {
+    id: "layer-rights-qa",
+    title: bi("3층 · 비학습 로컬 보조 + Rights BOM + /devices 보조기기 버스", "Layer 3 · Zero-Training Assist + Rights BOM + /devices Bus"),
+    detail: bi("Watershed · PatchMatch · 출고 전 라이선스 감사 · WebHID/QR", "Watershed · PatchMatch · pre-export license audit · WebHID/QR"),
+    status: "current",
+  },
+  {
+    id: "layer-office-crdt",
+    title: bi("4층 · 원고 직결 2D 가상 스튜디오 + 역할별 레이어 CRDT", "Layer 4 · Canvas-Linked 2D Virtual Studio + Role-Seat CRDT"),
+    detail: bi("공간 캠퍼스·원고 핀 구현 · 대규모 팀 상주 실증 확장 중", "Spatial campus & pins live · scaling large-team validation"),
+    status: "in-progress",
+  },
+  {
+    id: "layer-p2p-gpu-cap",
+    title: bi("5층 · E2EE P2P 개인 GPU 오프로드 + 월 기본 크레딧 안전핀", "Layer 5 · E2EE P2P Home GPU Offload + Monthly Credit Cap"),
+    detail: bi("WebRTC STUN · MLS/SFrame E2EE · 64 KB FastCDC 타일 · 초과 청구 차단", "WebRTC STUN · MLS/SFrame E2EE · 64 KB FastCDC tiles · overage cap"),
+    status: "target",
+  },
 ];
 
 export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
@@ -169,6 +209,35 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     relatedRouteLabel: bi("엔지니어링 가이드", "Engineering Guides"),
   },
   {
+    id: "peripheral-command-bus",
+    domainId: "collab-p2p",
+    status: "current",
+    badge: bi("/devices 보조기기 버스", "/devices Peripheral Bus"),
+    title: bi("웹 보조기기 통합 커맨드 버스 (WebHID 다이얼 · MIDI · 풋 페달 · QR 리모컨)", "Web Peripheral Command Bus (WebHID Dials, MIDI, Foot Pedals & QR Remote)"),
+    whyUnique: bi(
+      "별도 드라이버 설치 없이 브라우저 `/devices` 허브 한 곳에서 왼손 다이얼·MIDI 노브·풋 페달·스마트폰 QR 리모컨을 감지하고 캔버스 단축키 버스에 즉시 바인딩합니다.",
+      "Detects left-hand WebHID dials, MIDI knobs, foot pedals and QR phone remotes in one `/devices` browser hub and maps them straight onto the canvas command bus without native drivers.",
+    ),
+    legacyFragmentation: bi(
+      "기존에는 장치 제조사별 OS 드라이버와 매핑 유틸리티를 PC마다 따로 설치하고 앱 전환 시 프로필이 자주 꼬입니다.",
+      "Creators normally install vendor-specific desktop drivers per machine and juggle brittle app-switching shortcut profiles.",
+    ),
+    technicalCore: bi(
+      "패시브 브라우저 하드웨어 프로브, 통합 하드웨어 커맨드 버스, WebHID 왼손 다이얼 파서와 스마트폰 QR 페어링을 구현했습니다.",
+      "Implements passive browser hardware probing, a unified hardware command bus, WebHID left-hand device handlers and QR phone pairing.",
+    ),
+    honestLimit: bi(
+      "WebHID/WebMIDI는 Chromium 계열 브라우저에서 우선 동작하며, Safari·iPadOS 환경에서는 포인터 입력과 스마트폰 QR 리모컨 중심으로 안내합니다.",
+      "WebHID and WebMIDI target Chromium browsers first; Safari and iPadOS guide creators through pointer input and QR phone remotes.",
+    ),
+    evidencePaths: [
+      "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+      "apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts",
+    ],
+    relatedRoute: "/devices",
+    relatedRouteLabel: bi("보조 기기 허브 열기", "Open Devices Hub"),
+  },
+  {
     id: "canvas-linked-virtual-studio-pins",
     domainId: "collab-p2p",
     status: "in-progress",
@@ -187,8 +256,8 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "Connects SpatialCampusFrame, StudioPinnedReviewPanel coordinates, role-seat layer benches and Yjs offline compaction.",
     ),
     honestLimit: bi(
-      "20인 이상 대규모 스튜디오의 장시간 동시 화상·드로잉 실증은 현재 확대 중이며, 수백 명 행사장 규모 운영은 ZEP·Gather가 여전히 앞섭니다.",
-      "Long-duration 20+ artist stress testing is still expanding; hundreds-of-attendees events remain Gather/ZEP territory.",
+      "20인 이상 대규모 스튜디오의 장시간 동시 화상·드로잉 실증은 현재 확대 중이며, 수백~수천 명 행사장 규모 운영은 ZEP·Gather가 여전히 앞섭니다.",
+      "Long-duration 20+ artist stress testing is still expanding; large-scale events for hundreds to thousands remain Gather/ZEP territory.",
     ),
     evidencePaths: [
       "apps/web/src/app/spatial-campus/SpatialCampusFrame.tsx",
@@ -200,33 +269,33 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     relatedRouteLabel: bi("협업·가상 오피스 비교", "Collab & Office Compare"),
   },
   {
-    id: "peripheral-bus-and-e2ee-home-gpu",
+    id: "e2ee-home-gpu-credit-cap",
     domainId: "collab-p2p",
-    status: "in-progress",
-    badge: bi("/devices + E2EE 홈 GPU", "/devices + E2EE Home GPU"),
-    title: bi("웹 보조기기 통합 커맨드 버스 + E2EE P2P 개인 GPU 오프로드 설계", "Web Peripheral Command Bus + E2EE P2P Home-GPU Offload Architecture"),
+    status: "target",
+    badge: bi("E2EE 홈 GPU + 안전핀", "E2EE Home GPU + Cap"),
+    title: bi("E2EE P2P 개인 GPU 오프로드 + 월 기본 크레딧 안전핀 (향후 목표)", "E2EE P2P Personal GPU Offload + Monthly Base-Credit Safety Cap (Target)"),
     whyUnique: bi(
-      "WebHID 왼손 다이얼·MIDI·풋 페달·스마트폰 QR 리모컨을 `/devices` 한 곳에서 바인딩하고, 향후 본인 소유 데스크톱 GPU와 WebRTC STUN + MLS/SFrame E2EE·64 KB FastCDC 타일로 연산을 연결하는 구조입니다.",
-      "Unifies WebHID dials, MIDI, foot pedals and QR phone remotes at `/devices`, extending toward owned-device WebRTC STUN + MLS/SFrame E2EE and 64 KB FastCDC tile GPU offload.",
+      "미공개 NDA 원고를 제3자 렌더 팜에 올리지 않고, 본인 소유 데스크톱 GPU로 WebRTC STUN + MLS/SFrame E2EE·64 KB FastCDC 타일 패스를 직접 주고받으며 클라우드 초과 청구를 차단하는 목표 설계입니다.",
+      "Target architecture that keeps NDA episodes off third-party farms by routing 64 KB FastCDC tile passes over WebRTC STUN + MLS/SFrame E2EE to owned desktop GPUs, backed by a monthly credit safety cap.",
     ),
     legacyFragmentation: bi(
-      "기존 원격 GPU 스트림(Moonlight·Parsec)은 전체 화면 픽셀 영상만 보내고, 클라우드 GPU 팜은 NDA 업로드 부담과 마감 주간 초과 과금 위험이 큽니다.",
-      "Remote desktop streams send raw pixel video only, while central cloud GPU farms raise NDA upload exposure and deadline overage bills.",
+      "기존 원격 스트림(Moonlight·Parsec)은 전체 화면 픽셀 영상만 전송하고, 중앙 클라우드 GPU 팜은 원고 업로드 노출과 마감 주간 종량 과금 급증 위험이 큽니다.",
+      "Remote desktop streams send raw pixel video only, while central cloud GPU farms expose source files and spike metered bills before deadlines.",
     ),
     technicalCore: bi(
-      "현재 구현: `/devices` 브라우저 하드웨어 프로브·커맨드 버스·QR 페어링. 전환·확장 중/목표: WebRTC STUN + MLS/SFrame E2EE 타일 오프로드 및 월 기본 크레딧 안전핀.",
-      "Current: `/devices` browser hardware probe, command bus & QR pairing. Expanding/Target: WebRTC STUN + MLS/SFrame E2EE tile offload and monthly base-credit safety cap.",
+      "현재 구현된 OPFS 로컬 정본과 `/devices` 기기 페어링 토대 위에 WebRTC STUN 직접 연결, MLS/SFrame 종단간 암호화, FastCDC 차분 타일 전송과 월 기본 크레딧 상한을 단계적으로 구축할 계획입니다.",
+      "Builds atop the live OPFS local authority and `/devices` pairing layer to roll out WebRTC STUN, MLS/SFrame E2EE, FastCDC diff tiles and a monthly base-credit ceiling.",
     ),
     honestLimit: bi(
-      "WebHID/WebMIDI는 Chromium 계열에서 우선 동작(Safari/iPadOS는 QR 리모컨·포인터 중심 안내)하며, P2P 홈 GPU 분산 렌더와 월 기본 크레딧 안전핀은 단계적 검증 중인 확장 과제입니다.",
-      "WebHID/WebMIDI target Chromium browsers first (Safari/iPadOS uses QR remote & pointer fallbacks), and P2P home-GPU offload plus the credit safety cap remain staged rollout items.",
+      "이 항목은 현재 로드맵(향후 목표) 단계이며, 실제 브라우저-데스크톱 간 P2P 홈 GPU 분산 렌더와 정식 크레딧 안전핀 정산은 아직 운영 배포되지 않았습니다.",
+      "This item is currently on the Target roadmap; live browser-to-desktop P2P home GPU rendering and production credit-cap billing are not yet shipped.",
     ),
     evidencePaths: [
+      "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
       "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
-      "apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts",
     ],
-    relatedRoute: "/devices",
-    relatedRouteLabel: bi("보조 기기 허브 열기", "Open Devices Hub"),
+    relatedRoute: "/about/technology/infrastructure",
+    relatedRouteLabel: bi("인프라·비용 설계 보기", "View Infrastructure Design"),
   },
 ];
 
