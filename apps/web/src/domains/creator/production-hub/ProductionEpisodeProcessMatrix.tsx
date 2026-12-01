@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import { useT } from "@/shared/lib/i18n";
 import {
   CalendarClock,
@@ -203,9 +204,9 @@ export function ProductionEpisodeProcessMatrix({
         type: "upsert-task-batch",
         tasks: seededUpdates,
         expectedTasks: cells.filter((cell) => selected.has(cell.key) && cell.task).map((cell) => cell.task!),
-      }, `${seededUpdates.length}개 회차·공정 업무를 일괄 업데이트했습니다.`);
+      }, `${seededUpdates.length}개 회차·공정 업무를 일괄 업데이트했어요.`);
       setSelected(new Set());
-      setNotice(`${seededUpdates.length}개 셀의 담당자·기한·상태를 저장했습니다.`);
+      setNotice(`${seededUpdates.length}개 셀의 담당자, 기한, 상태를 저장했어요.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : t("productionHub.status.episodeProcessSaveFailed", "회차·공정 업무를 저장하지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
@@ -217,7 +218,7 @@ export function ProductionEpisodeProcessMatrix({
 
   return <section data-own-control-size="" className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="production-matrix-title" data-production-process-matrix="">
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">EPISODE × PROCESS MATRIX</p><h2 id="production-matrix-title" className="mt-2 text-xl font-black text-fg">회차와 공정을 한 표에서 운영합니다</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">각 셀에서 담당자·기한·HEAD·FINAL·필수 수정을 확인하고, 여러 셀을 선택해 실제 Production 업무를 일괄 갱신합니다.</p></div>
+      <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">EPISODE × PROCESS MATRIX</p><h2 id="production-matrix-title" className="mt-2 text-xl font-black text-fg">회차와 공정을 한 표에서 운영해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">각 셀에서 담당자, 기한, HEAD, FINAL, 필수 수정을 확인하고, 여러 셀을 선택해 실제 Production 업무를 일괄 갱신해요.</p></div>
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="매트릭스 보기 방식" className="flex overflow-hidden rounded-xl border border-line">
           <button type="button" aria-pressed={!compareMode} onClick={() => setCompareMode(false)} className={cn("min-h-11 min-w-11 px-4 text-xs font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", !compareMode ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised")}>매트릭스</button>
@@ -231,14 +232,14 @@ export function ProductionEpisodeProcessMatrix({
 
     {compareMode ? <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-3xl text-xs leading-5 text-fg-2">검수 제출 기준으로 나눈 차수(1차·2차·수정본)를 공정별로 나란히 비교합니다. 요약과 상세를 함께 스크롤할 수 있습니다.</p>
+        <p className="max-w-3xl text-xs leading-5 text-fg-2">검수 제출 기준으로 나눈 차수(1차, 2차, 수정본)를 공정별로 나란히 비교해요. 요약과 상세를 함께 스크롤할 수 있어요.</p>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-fg-2"><input type="checkbox" checked={compareScrollLinked} onChange={(event) => setCompareScrollLinked(event.target.checked)} className="size-5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" /> 스크롤 동기화</label>
       </div>
-      {compareColumns.length === 0 ? <p className="mt-3 rounded-2xl border border-line bg-panel p-4 text-xs text-fg-2" role="status">{t("productionHub.status.noCompareRounds", "비교할 차수 기록이 없어요. 리비전이 쌓이면 1차·2차·수정본으로 나뉘어 표시돼요.")}</p> : <>
+      {compareColumns.length === 0 ? <p className="mt-3 rounded-2xl border border-line bg-panel p-4 text-xs text-fg-2" role="status">{t("productionHub.status.noCompareRounds", "비교할 차수 기록이 없어요. 리비전이 쌓이면 1차, 2차, 수정본으로 나눠서 보여 줘요.")}</p> : <>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Wide comparison strip needs keyboard scrolling. */}
         <div ref={compareStripRef} onScroll={handleCompareScroll("strip")} className="mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-line [contain:inline-size]" role="region" aria-label="차수 요약" tabIndex={0}>
           <table className="min-w-[60rem] border-collapse text-left text-xs">
-            <caption className="sr-only">공정별 차수 제출 현황 요약입니다.</caption>
+            <caption className="sr-only">공정별 차수 제출 현황 요약이에요.</caption>
             <tbody><tr className="bg-panel">
               <th scope="row" className="sticky left-0 z-10 min-w-48 border-r border-line bg-panel p-3 font-black text-fg">차수 요약</th>
               {compareColumns.map((column) => {
@@ -255,7 +256,7 @@ export function ProductionEpisodeProcessMatrix({
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Wide comparison table needs keyboard scrolling. */}
         <div ref={compareDetailRef} onScroll={handleCompareScroll("detail")} className="mt-3 w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-line [contain:inline-size]" role="region" aria-label="차수별 상세 비교" tabIndex={0}>
           <table className="min-w-[60rem] border-collapse text-left text-xs">
-            <caption className="sr-only">행은 회차, 열은 공정별 차수입니다. 각 차수 셀에서 제출일과 리비전 수를 확인합니다.</caption>
+            <caption className="sr-only">행은 회차, 열은 공정별 차수예요. 각 차수 셀에서 제출일과 리비전 수를 확인해요.</caption>
             <thead>
               <tr className="bg-panel">
                 <th scope="col" rowSpan={2} className="sticky left-0 z-20 min-w-48 border-b border-r border-line bg-panel p-3 font-black text-fg">회차</th>
@@ -318,7 +319,7 @@ export function ProductionEpisodeProcessMatrix({
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Wide matrix needs keyboard scrolling. */}
     <div className="mt-5 hidden w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border border-line [contain:inline-size] lg:block" role="region" aria-label="회차별 공정 운영 표" tabIndex={0}>
       <table className="min-w-[60rem] border-collapse text-left text-xs">
-        <caption className="sr-only">행은 회차, 열은 제작 공정입니다. 각 셀에서 현재 버전과 업무 상태를 확인합니다.</caption>
+        <caption className="sr-only">행은 회차, 열은 제작 공정이에요. 각 셀에서 현재 버전과 업무 상태를 확인해요.</caption>
         <thead><tr className="bg-panel"><th scope="col" className="sticky left-0 z-20 min-w-48 border-b border-r border-line bg-panel p-3 font-black text-fg">회차</th>{columns.map((column) => <th key={column.key} scope="col" className="min-w-56 border-b border-line p-3 font-black text-fg">{column.label}</th>)}</tr></thead>
         <tbody>{rows.map((episodeId) => <tr key={episodeId ?? "project"} className="align-top"><th scope="row" className="sticky left-0 z-10 border-r border-t border-line bg-card p-3"><p className="font-black text-fg">{episodeLabel(aggregate, episodeId)}</p><p className="mt-1 text-[0.625rem] text-fg-3">{cells.filter((cell) => cell.episodeId === episodeId).length}개 공정</p></th>{columns.map((column) => {
           const matching = cells.filter((cell) => cell.episodeId === episodeId && productionProcessKey(cell.process) === column.key);

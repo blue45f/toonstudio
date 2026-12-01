@@ -9,7 +9,7 @@ const KEYWORDS: Record<string, string> = {
   의자: "chair", 탁자: "table", 나무: "wood", 돌: "stone", 금속: "metal", 벽: "wall", 바닥: "floor",
   하늘: "sky", 해변: "beach", 바다: "sea", 숲: "forest", 산: "mountain", 공장: "industrial", 자동차: "car",
 };
-const typeLabel = (value: unknown) => value === 0 ? "HDRI" : value === 1 ? "텍스처" : value === 2 ? "3D 모델" : "에셋";
+const typeLabel = (value: unknown) => value === 0 ? "HDRI" : value === 1 ? "텍스처" : value === 2 ? "3D 모델" : "소재";
 const plain = (value: unknown, max = 1200) => textOf(value, 20000).replace(/<[^>]*>/gu, " ").replace(/\s+/gu, " ").trim().slice(0, max);
 const rows = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const safeCount = (value: unknown): number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
@@ -96,6 +96,6 @@ export async function polyHavenSearch(query: string, page: number, request: Requ
     hasMore: page < 20 && matched.length > page * SIZE,
     total: matched.length,
     fetchedAt: sources[0]?.fetchedAt ?? null,
-    message: `Poly Haven의 CC0 HDRI·텍스처·3D 모델을 메타데이터로 검색합니다. 라이브 API 출처를 표시하며 실제 파일 크기·포맷·의존성은 원문에서 확인하세요.${sources.length < TYPES.length ? " 일부 에셋 유형은 현재 응답하지 않았습니다." : ""}`,
+    message: `Poly Haven의 CC0 HDRI·텍스처·3D 모델을 메타데이터로 검색해요. 라이브 API 출처를 표시하며 실제 파일 크기·포맷·의존성은 원문에서 확인하세요.${sources.length < TYPES.length ? " 일부 소재 유형은 현재 응답하지 않았어요." : ""}`,
   };
 }

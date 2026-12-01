@@ -143,7 +143,7 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
         <>
           <h1 className="sr-only" data-route-semantic-heading="">{accessibleTitle}</h1>
           <p className="sr-only" data-route-semantic-heading="">
-            {formatI18nTemplate(String(bi("{value0} 화면입니다. 도구와 상태 안내를 준비하는 동안 현재 주소와 작업 문맥을 유지합니다.", "{value0} page. The current address and work context remain available while tools and status information load.")), { value0: accessibleTitle })}
+            {formatI18nTemplate(String(bi("{value0} 화면이에요. 도구와 상태 안내를 준비하는 동안 현재 주소와 작업 흐름은 그대로 유지돼요.", "{value0} page. The current address and work context remain available while tools and status information load.")), { value0: accessibleTitle })}
           </p>
         </>
       ) : null}
@@ -161,7 +161,7 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
                 {bi("화면 표시가 예상보다 오래 걸리고 있어요.", "This page is taking longer than expected.")}
               </h2>
               <p className="mt-1 text-sm leading-6 text-fg-2">
-                {bi("현재 주소는 유지했습니다. 계속 기다리거나 페이지를 다시 불러오고, 문제가 반복되면 전체 메뉴에서 다른 경로로 이동하세요.", "Your current address is preserved. Keep waiting, reload the page, or use the directory when the problem continues.")}
+                {bi("현재 주소는 그대로예요. 조금 더 기다리거나 페이지를 다시 불러와 주세요. 문제가 반복되면 전체 메뉴에서 다른 화면으로 이동하세요.", "Your current address is preserved. Keep waiting, reload the page, or use the directory when the problem continues.")}
               </p>
               <p className="mt-2 break-all rounded-lg bg-black/10 px-3 py-2 font-mono text-[0.7rem] text-fg-3">{pathname}{search}</p>
             </div>

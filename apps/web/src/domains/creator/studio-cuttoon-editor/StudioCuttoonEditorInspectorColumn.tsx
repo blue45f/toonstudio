@@ -7,6 +7,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Suspense } from "react";
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility-v1";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
+import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
 import { StudioEdgeRailButton } from "../studio-chrome-ui";
 import { LazyStudioInspectorAside } from "../studio-inspector-aside-loader";
 import { StudioInspectorAsideFallback } from "../studio-mobile-dock-presets";
@@ -185,7 +186,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     perspectiveEyeLevelY,
     perspectiveLockHorizon,
     perspectiveRulerActive,
-    pixelBrushRadius,
+    pixelBrushRadius, gapRepairPenActive,
     pixelBusy,
     pixelCombine,
     pixelForceCircle,
@@ -292,7 +293,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     setLayerMaskStrength,
     setLiquifyMode,
     setLiquifyRadius,
-    setLiquifyStrength,
+    setLiquifyStrength, refineLiquifyStroke,
     setMagicResizeStrategy,
     setMarqueeIds,
     setMenu,
@@ -310,9 +311,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     setPixelForceCircle,
     setPixelMagneticLasso,
     setPixelTool,
-    setPoserInitialDataUrl,
-    setPoserInitialElementId,
-    setPoserVrmOpen,
     setPostCorrection,
     setPreserveCorners,
     setPressureCurve,
@@ -617,7 +615,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           perspectiveRulerActive={perspectiveRulerActive}
           perspectiveEyeLevelY={perspectiveEyeLevelY}
           perspectiveLockHorizon={perspectiveLockHorizon}
-          pixelBrushRadius={pixelBrushRadius}
+          pixelBrushRadius={pixelBrushRadius} gapRepairPenActive={gapRepairPenActive}
           pixelBusy={pixelBusy}
           pixelCombine={pixelCombine}
           pixelMagneticLasso={pixelMagneticLasso}
@@ -715,6 +713,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           setLayerMaskStrength={setLayerMaskStrength}
           setLiquifyRadius={setLiquifyRadius}
           setLiquifyMode={setLiquifyMode}
+          refineLiquifyStroke={refineLiquifyStroke}
           setLiquifyStrength={setLiquifyStrength}
           setMagicResizeStrategy={setMagicResizeStrategy}
           setMenu={setMenu}
@@ -747,9 +746,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           setColorRangePreviewEnabled={setColorRangePreviewEnabled}
           setColorRangeSamples={setColorRangeSamples}
           setPixelTool={setPixelTool as import("../StudioInspectorAsideTypes").StudioInspectorAsideProps["setPixelTool"]}
-          setPoserInitialDataUrl={setPoserInitialDataUrl}
-          setPoserInitialElementId={setPoserInitialElementId}
-          setPoserVrmOpen={setPoserVrmOpen}
+          onEditVrmElement={(element) => reopenStudioVrmCut(element, s)}
           setPostCorrection={setPostCorrection}
           setPreserveCorners={setPreserveCorners}
           setPressureCurve={setPressureCurve}
@@ -810,7 +807,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
             if (selected?.type !== "image") return "이미지 요소를 선택하세요.";
             const index = elements.findIndex((element: El) => element.id === selected.id);
             const below = index > 0 ? elements[index - 1] : undefined;
-            if (below?.type !== "image") return "바로 아래에 이미지 레이어가 있어야 합니다.";
+            if (below?.type !== "image") return "바로 아래에 이미지 레이어가 있어야 해요.";
             return null;
           })()}
           applyExtendedBlendMergeDown={applyExtendedBlendMergeDown}

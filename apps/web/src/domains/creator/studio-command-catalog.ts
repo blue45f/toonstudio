@@ -71,7 +71,7 @@ const NORMALIZED_BASE_CATALOG: readonly StudioCommandCatalogEntry[] = Object.fre
           {
             locale: "ko",
             label: STUDIO_BRUSH_LABELS.editCurrent,
-            description: "캔버스를 떠나지 않고 현재 브러시의 펜촉·필압·도장·입력·엔진 조합을 빠르게 편집합니다.",
+            description: "캔버스를 떠나지 않고 현재 브러시의 펜촉, 필압, 도장, 입력, 엔진 조합을 빠르게 바꿔요.",
           },
           {
             locale: "en",
@@ -98,7 +98,7 @@ const MANUAL_COMMAND: StudioCommandCatalogEntry = {
   id: "help.user-manual",
   category: "help",
   labels: [
-    { locale: "ko", label: "사용자 매뉴얼", description: "편집 중인 원고를 유지한 채 기능별 사용자 매뉴얼을 새 탭으로 엽니다." },
+    { locale: "ko", label: "사용자 매뉴얼", description: "편집 중인 원고는 그대로 두고 기능별 사용자 매뉴얼을 새 탭으로 열어요." },
     { locale: "en", label: "User manual · Korean", description: "Open the Korean reference manual in a new tab without leaving the editor." },
   ],
   aliases: [
@@ -114,7 +114,7 @@ const BRUSH_LAB_COMMAND: StudioCommandCatalogEntry = {
   id: "brush.lab",
   category: "brush",
   labels: [
-    { locale: "ko", label: STUDIO_BRUSH_LABELS.create, description: "시작 브러시를 고르고 실제로 시험한 뒤 재질·물리·패턴·전문 엔진까지 전체 편집합니다." },
+    { locale: "ko", label: STUDIO_BRUSH_LABELS.create, description: "시작 브러시를 고르고 직접 시험해 본 뒤 재질, 물리, 패턴, 전문 엔진까지 모두 편집해요." },
     { locale: "en", label: "Create a new brush", description: "Choose a starting brush, test it live, then refine material, physics, pattern, and expert engines in the full Brush Studio." },
   ],
   aliases: [
@@ -135,7 +135,7 @@ const FLOATING_LAYOUT_COMMAND: StudioCommandCatalogEntry = {
     {
       locale: "ko",
       label: "플로팅 UI · 배치 설정",
-      description: "플로팅 요소의 표시, 위치, 크기, 잠금과 작업공간 프리셋을 편집합니다.",
+      description: "플로팅 요소의 표시, 위치, 크기, 잠금과 작업공간 프리셋을 바꿔요.",
     },
     {
       locale: "en",
@@ -163,7 +163,7 @@ const FILTER_GALLERY_COMMAND: StudioCommandCatalogEntry = {
     {
       locale: "ko",
       label: "필터 갤러리…",
-      description: "예술 효과·붓 터치·스케치·텍스처·왜곡·렌더 등 효과를 미리 보며 여러 겹 쌓아 비파괴로 적용합니다.",
+      description: "예술 효과, 붓 터치, 스케치, 텍스처, 왜곡, 렌더 같은 효과를 미리 보며 여러 겹 쌓고, 원본은 그대로 둔 채 적용해요.",
     },
     {
       locale: "en",
@@ -441,7 +441,7 @@ export const STUDIO_MENUBAR_INVENTORY: readonly StudioMenubarInventoryEntry[] =
     { id: "menubar:menubar-undo", nativeId: "menubar-undo", hintId: "menubar-undo", label: "실행취소", tier: "core", surfaces: ["menubar"], shortcut: "⌘Z", catalogId: "edit.undo", commandBarId: "undo", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
     { id: "menubar:menubar-redo", nativeId: "menubar-redo", hintId: "menubar-redo", label: "다시실행", tier: "core", surfaces: ["menubar"], shortcut: "⌘⇧Z", catalogId: "edit.redo", commandBarId: "redo", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
     { id: "menubar:menubar-history", nativeId: "menubar-history", hintId: "menubar-history", label: "작업 내역", tier: "core", surfaces: ["menubar"], catalogId: "edit.history", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
-    { id: "menubar:menubar-assets", nativeId: "menubar-assets", hintId: "menubar-assets", label: "템플릿·에셋", tier: "core", surfaces: ["menubar"], catalogId: "insert.template", commandBarId: "assets", note: "라벨 divergence: 카탈로그 정본은 「템플릿 · 에셋」(띄어쓰기) — 표면 라벨을 verbatim으로 고정한다.", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
+    { id: "menubar:menubar-assets", nativeId: "menubar-assets", hintId: "menubar-assets", label: "템플릿·소재", tier: "core", surfaces: ["menubar"], catalogId: "insert.template", commandBarId: "assets", note: "라벨 divergence: 카탈로그 정본은 「템플릿 · 소재」(띄어쓰기) — 표면 라벨을 verbatim으로 고정한다.", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
     { id: "menubar:menubar-bubbles", nativeId: "menubar-bubbles", hintId: "menubar-bubbles", label: "말풍선", tier: "core", surfaces: ["menubar"], stage: "lettering", catalogId: "insert.balloon", commandBarId: "bubbles", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
     { id: "menubar:menubar-pages", nativeId: "menubar-pages", hintId: "menubar-pages", label: "페이지", tier: "core", surfaces: ["menubar"], note: "페이지 목록 크롬 — 카탈로그 명령이 아니라 표면 등록만 한다.", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
     { id: "menubar:menubar-download", nativeId: "menubar-download", hintId: "menubar-download", label: "다운로드", tier: "core", surfaces: ["menubar"], catalogId: "file.export", commandBarId: "download", note: "라벨 divergence: 카탈로그 정본은 「내보내기 / 다운로드」 — 고정 버튼은 즉시 다운로드만 가리킨다.", source: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS" } },
@@ -469,12 +469,12 @@ export const STUDIO_MENUBAR_INVENTORY: readonly StudioMenubarInventoryEntry[] =
  */
 export const STUDIO_LAUNCHER_INVENTORY: readonly StudioCommandInventoryEntry[] =
   Object.freeze([
-    { id: "launcher:draw", nativeId: "draw", label: "드로잉", tier: "core", surfaces: ["launcher"], stage: "art", note: "브러시·선화·채색", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:story", nativeId: "story", label: "스토리", tier: "core", surfaces: ["launcher"], stage: "storyboard", note: "컷·대사·말풍선", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:character", nativeId: "character", label: "캐릭터", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "3D 캐릭터·포즈·의상", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:background", nativeId: "background", label: "배경", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "장면·원근·3D 배경", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:assets", nativeId: "assets", label: "에셋", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "소재·이미지·참고", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:ai", nativeId: "ai", label: "AI 디렉터", tier: "advanced", surfaces: ["launcher"], stage: "storyboard", note: "구도·연출·생성", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:draw", nativeId: "draw", label: "드로잉", tier: "core", surfaces: ["launcher"], stage: "art", note: "브러시, 선화, 채색", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:story", nativeId: "story", label: "스토리", tier: "core", surfaces: ["launcher"], stage: "storyboard", note: "컷, 대사, 말풍선", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:character", nativeId: "character", label: "캐릭터", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "3D 캐릭터, 포즈, 의상", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:background", nativeId: "background", label: "배경", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "장면, 원근, 3D 배경", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:assets", nativeId: "assets", label: "소재", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "이미지와 참고 자료", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:ai", nativeId: "ai", label: "AI 디렉터", tier: "advanced", surfaces: ["launcher"], stage: "storyboard", note: "구도, 연출, 생성", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
   ]);
 
 /* --------------------------------------------------------- aggregate */

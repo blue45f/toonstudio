@@ -129,10 +129,10 @@ export function ResearchFocusPanel({
     </label>
     <p role="status" className="text-xs leading-5 text-fg-2">
       {sessionError || (!sessionReady
-        ? bt("로컬 리서치 세션을 불러오는 중입니다.", "Loading the local research session.")
+        ? bt("로컬 리서치 세션을 불러오는 중이에요.", "Loading the local research session.")
         : sessionWritable
-          ? bt("초점과 최근 검색은 이 브라우저에만 저장되며 계정과 동기화되지 않습니다.", "Focus and recent searches stay in this browser and are not synced to your account.")
-          : bt("이 환경에서는 세션을 저장할 수 없어 현재 탭에서만 유지됩니다.", "This environment can't save the session, so it lasts only in this tab."))}
+          ? bt("초점과 최근 검색은 이 브라우저에만 저장되며 계정과 동기화되지 않아요.", "Focus and recent searches stay in this browser and are not synced to your account.")
+          : bt("이 환경에서는 세션을 저장할 수 없어 현재 탭에서만 유지돼요.", "This environment can't save the session, so it lasts only in this tab."))}
     </p>
   </section>;
 }

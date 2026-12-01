@@ -38,7 +38,7 @@ describe("담당 원고 그룹 키의 식별·공개 경로 계약", () => {
     { pageId: "page", id: "page-root" },
   ])("빈 식별자와 예약된 그룹은 기존 Error 메시지로 거부한다: %j", ({ pageId, id }) => {
     expect(() => studioCrdtProjectionGroupKey(pageId, id)).toThrowError(
-      new Error("레이어 그룹 식별자가 올바르지 않습니다."),
+      new Error("레이어 그룹 식별자가 올바르지 않아요."),
     );
   });
 });

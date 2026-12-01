@@ -105,7 +105,7 @@ export function Studio3dAssetQualityPanel({
       const saved = emptyScene || await onBeforeEnable();
       if (generation.current !== token || getStudio3dAssetQualitySnapshot() !== selection) return;
       if (!saved) {
-        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointIncomplete", "장면 사본 저장을 완료하지 못해 자동 모드를 유지했습니다. 저장 공간과 장면 상태를 확인해 주세요."));
+        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointIncomplete", "장면 사본 저장을 완료하지 못해 자동 모드를 유지했어요. 저장 공간과 장면 상태를 확인해 주세요."));
         return;
       }
       enableStudio3dHighAssetQuality();
@@ -113,7 +113,7 @@ export function Studio3dAssetQualityPanel({
       setAcknowledged(false);
     } catch {
       if (generation.current === token) {
-        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointSaveFailed", "장면 사본을 저장하지 못했습니다. 고품질 설정은 적용하지 않았습니다."));
+        setError(panelStatusText("studio.panelStatus.assetQuality3d.checkpointSaveFailed", "장면 사본을 저장하지 못했어요. 고품질 설정은 적용하지 않았어요."));
       }
     } finally {
       if (generation.current === token) setSaving(false);
@@ -124,12 +124,12 @@ export function Studio3dAssetQualityPanel({
     <section aria-labelledby={headingId} className="mb-4 space-y-2 rounded-xl border border-line bg-raised/60 p-3" data-studio-3d-asset-quality={mode}>
       <h3 id={headingId} className="text-sm font-bold text-fg">3D 모델 메모리 모드</h3>
       <p className="text-xs leading-relaxed text-fg-3">
-        기본은 자동 모드입니다. 고품질은 모바일 모델별 텍스처 예상 용량을 128MiB에서 최대 256MiB로 완화합니다.
-        더 엄격한 문서 한도와 파일·메시·형식 검사는 유지하며, 화면 해상도·그림자나 기기의 실제 메모리 한도는 바꾸지 않습니다.
+        기본은 자동 모드예요. 고품질을 켜면 모바일에서 모델마다 허용하는 텍스처 예상 용량이 128MiB에서 최대 256MiB로 늘어나요.
+        더 엄격한 문서 한도와 파일, 메시, 형식 검사는 그대로 두고, 화면 해상도나 그림자, 기기의 실제 메모리 한도도 바꾸지 않아요.
       </p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="3D 모델 메모리 모드 선택">
         <button type="button" className={BUTTON} aria-pressed={mode === "auto"} disabled={saving} onClick={() => {
-          resetStudio3dAssetQualityMode(panelStatusText("studio.panelStatus.assetQuality3d.backToAuto", "자동 모드로 돌아왔습니다. 다음 모델 불러오기부터 안전 한도를 적용합니다."));
+          resetStudio3dAssetQualityMode(panelStatusText("studio.panelStatus.assetQuality3d.backToAuto", "자동 모드로 돌아왔어요. 다음 모델 불러오기부터 안전 한도를 적용해요."));
           setConfirming(false); setAcknowledged(false); setError(null);
         }}>자동 · 기본</button>
         <button type="button" className={BUTTON} aria-pressed={mode === "high"} disabled={!active || disabled || saving || gpuUnavailable || mode === "high"} onClick={() => {
@@ -138,13 +138,13 @@ export function Studio3dAssetQualityPanel({
       </div>
       {confirming && mode === "auto" && <div className="space-y-2 rounded-lg border border-line bg-card p-3">
         <p className="text-xs leading-relaxed text-fg-2">
-          고품질 원본은 느려짐·발열·페이지 재로딩을 유발할 수 있습니다.
-          {emptyScene ? panelStatusText("studio.panelStatus.assetQuality3d.emptySceneSkip", " 현재 배경 장면이 비어 있어 사본 저장은 생략합니다.") : " 전환 전에 현재 배경 장면을 이 기기의 템플릿 라이브러리에 사본으로 저장합니다."}
-          이는 전체 작품의 백업을 대신하지 않습니다.
+          고품질 원본을 쓰면 느려지거나 기기가 뜨거워지고, 페이지가 다시 로드될 수 있어요.
+          {emptyScene ? panelStatusText("studio.panelStatus.assetQuality3d.emptySceneSkip", " 현재 배경 장면이 비어 있어 사본 저장은 생략해요.") : " 바꾸기 전에 지금 배경 장면을 이 기기의 템플릿 라이브러리에 사본으로 저장해요."}
+          이 사본이 작품 전체의 백업을 대신하지는 않아요.
         </p>
         <label className="flex min-h-11 items-start gap-2 text-xs leading-relaxed text-fg-2">
           <input type="checkbox" className="mt-1" checked={acknowledged} disabled={saving} onChange={event => setAcknowledged(event.target.checked)} />
-          <span>기기 메모리 부족으로 페이지가 종료될 수 있으며, 새로고침 후 자동 모드로 시작한다는 점을 확인했습니다.</span>
+          <span>기기 메모리가 부족하면 페이지가 닫힐 수 있고, 새로고침하면 자동 모드로 시작한다는 점을 확인했어요.</span>
         </label>
         <button type="button" className={`${BUTTON} w-full`} disabled={!acknowledged || disabled || saving || !active || gpuUnavailable} onClick={() => { void enableAfterCheckpoint(); }}>
           {saving ? panelStatusText("studio.panelStatus.assetQuality3d.savingCheckpoint", "장면 사본 저장 중") : emptyScene ? "확인 후 고품질 사용" : "장면 사본 저장 후 고품질 사용"}
@@ -152,12 +152,12 @@ export function Studio3dAssetQualityPanel({
       </div>}
       {error && <p role="alert" className="text-xs leading-relaxed text-fg-2">{error}</p>}
       {active && gpuUnavailable && <p role="alert" className="text-xs leading-relaxed text-fg-2">
-        {deviceLostMessage ?? copy("GPU 연결이 끊겨 화면 복구를 기다리고 있습니다.", "The GPU connection was lost. Waiting for viewport recovery.")}
-        {" "}{copy("선택한 메모리 모드는 유지하며, 화면 복구 전에는 고품질 허용을 새로 켜지 않습니다.", "The selected memory mode is preserved. High-quality admission cannot be newly enabled before viewport recovery.")}
+        {deviceLostMessage ?? copy("GPU 연결이 끊겨 화면이 복구되기를 기다리고 있어요.", "The GPU connection was lost. Waiting for viewport recovery.")}
+        {" "}{copy("고른 메모리 모드는 그대로 두고, 화면이 복구되기 전에는 고품질을 새로 켜지 않아요.", "The selected memory mode is preserved. High-quality admission cannot be newly enabled before viewport recovery.")}
       </p>}
       {notice && <p role="status" className="text-xs leading-relaxed text-fg-2">{notice}</p>}
       <p className="text-[0.65rem] leading-relaxed text-fg-3">
-        새로 불러오는 배경 3D 모델부터 적용합니다. 이미 배치한 원본을 자동 삭제·교체하지 않으며, 자동 모드 전환만으로 현재 메모리가 즉시 줄어들지는 않습니다.
+        새로 불러오는 배경 3D 모델부터 적용돼요. 이미 놓은 원본을 자동으로 지우거나 바꾸지 않고, 자동 모드로 돌아가도 지금 쓰는 메모리가 바로 줄지는 않아요.
         CC0 라이브러리에서 원본 또는 텍스처 메모리 절약본을 선택해 가져오세요.
       </p>
     </section>

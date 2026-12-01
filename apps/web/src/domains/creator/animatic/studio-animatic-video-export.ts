@@ -23,21 +23,21 @@ export async function exportStudioAnimaticVideo(request: StudioAnimaticVideoRequ
   const planned = planStudioAnimaticPreview(request.snapshot.timeline, false);
   if (!planned.ok) throw new Error(resolveStudioAnimaticError(planned.error));
   const { plan } = planned;
-  if (plan.totalDurationMs <= 0) throw new Error("내보낼 컷이 없습니다.");
+  if (plan.totalDurationMs <= 0) throw new Error("내보낼 컷이 없어요.");
   for (const segment of request.snapshot.timeline.segments) {
     const artwork = request.snapshot.artwork.find((item) => item.pageId === segment.pageId);
     if (!artwork || !request.images.has(artwork.asset.hash)) throw new Error("모든 컷의 원고를 캡처한 뒤 영상을 내보내세요.");
   }
-  if (request.signal?.aborted) throw new DOMException("내보내기를 취소했습니다.", "AbortError");
+  if (request.signal?.aborted) throw new DOMException("내보내기를 취소했어요.", "AbortError");
   const deps = { ...createDefaultMotionExportDeps(), ...request.deps };
   const mimeType = pickMotionVideoMime(deps.isMimeSupported);
-  if (!mimeType) throw new Error("이 브라우저는 WebM 영상 내보내기를 지원하지 않습니다. 미디어를 포함한 작업 ZIP을 저장할 수 있습니다.");
-  if ((request.width !== undefined && !Number.isFinite(request.width)) || (request.height !== undefined && !Number.isFinite(request.height))) throw new Error("영상의 가로·세로 크기가 올바르지 않습니다.");
+  if (!mimeType) throw new Error("이 브라우저는 WebM 영상 내보내기를 지원하지 않아요. 미디어를 포함한 작업 ZIP을 저장할 수 있어요.");
+  if ((request.width !== undefined && !Number.isFinite(request.width)) || (request.height !== undefined && !Number.isFinite(request.height))) throw new Error("영상의 가로·세로 크기가 올바르지 않아요.");
   const width = Math.max(160, Math.min(1920, Math.round(request.width ?? 720)));
   const height = Math.max(160, Math.min(1920, Math.round(request.height ?? 1280)));
   const canvas = deps.createCanvas(width, height);
   const context = canvas.getContext("2d");
-  if (!context) { canvas.width = 1; canvas.height = 1; throw new Error("영상 캔버스를 만들지 못했습니다."); }
+  if (!context) { canvas.width = 1; canvas.height = 1; throw new Error("영상 캔버스를 만들지 못했어요."); }
   const draw = (timeMs: number) => {
     const sample = sampleStudioAnimaticPreview(request.snapshot.timeline, plan, Math.min(timeMs, plan.totalDurationMs - 1), false);
     if (sample) drawStudioAnimaticFrame(context, width, height, request.snapshot, sample, request.images);
@@ -53,10 +53,10 @@ export async function exportStudioAnimaticVideo(request: StudioAnimaticVideoRequ
     interruption ??= reason;
     interrupt?.(interruption);
   };
-  const aborted = () => stopExport(new DOMException("내보내기를 취소했습니다.", "AbortError"));
+  const aborted = () => stopExport(new DOMException("내보내기를 취소했어요.", "AbortError"));
   request.signal?.addEventListener("abort", aborted, { once: true });
   const hidden = () => {
-    if (document.visibilityState === "hidden") stopExport(new Error("화면이 숨겨져 영상 기록을 중단했습니다. 스토리보드 화면을 열고 다시 내보내세요."));
+    if (document.visibilityState === "hidden") stopExport(new Error("화면이 숨겨져 영상 기록을 중단했어요. 스토리보드 화면을 열고 다시 내보내세요."));
   };
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", hidden);
   try {
@@ -92,7 +92,7 @@ export async function exportStudioAnimaticVideo(request: StudioAnimaticVideoRequ
     recorder.ondataavailable = (event) => {
       encodedBytes += event.data.size;
       if (encodedBytes > 256 * 1024 * 1024) {
-        encoderError = new Error("영상이 256MB 한도를 넘었습니다. 컷 길이를 줄여 나누어 내보내세요.");
+        encoderError = new Error("영상이 256MB 한도를 넘었어요. 컷 길이를 줄여 나누어 내보내세요.");
         interrupt?.(encoderError);
         return;
       }
@@ -100,7 +100,7 @@ export async function exportStudioAnimaticVideo(request: StudioAnimaticVideoRequ
     };
     recorder.onstop = () => stoppedResolve();
     recorder.onerror = () => {
-      encoderError = new Error("영상 인코딩 중 오류가 발생했습니다.");
+      encoderError = new Error("영상 인코딩 중 오류가 발생했어요.");
       interrupt?.(encoderError);
       stoppedResolve();
     };
@@ -130,16 +130,16 @@ export async function exportStudioAnimaticVideo(request: StudioAnimaticVideoRequ
     });
     recorder.stop();
     await new Promise<void>((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("영상 인코더가 기록 종료에 응답하지 않았습니다.")), 5000);
+      const timeout = setTimeout(() => reject(new Error("영상 인코더가 기록 종료에 응답하지 않았어요.")), 5000);
       interrupt = reject;
       void stopped.then(() => { clearTimeout(timeout); resolve(); });
     });
-    if (request.signal?.aborted) throw new DOMException("내보내기를 취소했습니다.", "AbortError");
+    if (request.signal?.aborted) throw new DOMException("내보내기를 취소했어요.", "AbortError");
     if (encoderError) throw encoderError;
-    if (!chunks.length) throw new Error("영상 데이터가 생성되지 않았습니다.");
+    if (!chunks.length) throw new Error("영상 데이터가 생성되지 않았어요.");
     request.onProgress?.(1);
     const finalized = await finalizeStudioAnimaticRecordedWebm(new Blob(chunks, { type: recorder.mimeType || mimeType }), plan.totalDurationMs);
-    if (request.signal?.aborted) throw new DOMException("내보내기를 취소했습니다.", "AbortError");
+    if (request.signal?.aborted) throw new DOMException("내보내기를 취소했어요.", "AbortError");
     return finalized;
   } finally {
     interrupt = null;

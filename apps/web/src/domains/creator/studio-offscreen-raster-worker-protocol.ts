@@ -530,7 +530,7 @@ export function adoptStudioOffscreenPixelBuffer(view: ArrayBufferView): StudioOf
  */
 export function adoptStudioOffscreenBitmap(bitmap: ImageBitmap): StudioOffscreenOwnedBitmap {
   if (!isStudioOffscreenBitmapLike(bitmap)) {
-    throw new TypeError("OffscreenCanvas 래스터 소스로 쓸 수 없는 비트맵입니다.");
+    throw new TypeError("OffscreenCanvas 래스터 소스로 쓸 수 없는 비트맵이에요.");
   }
   return bitmap as StudioOffscreenOwnedBitmap;
 }

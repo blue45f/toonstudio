@@ -10,7 +10,7 @@ import { StudioScopedWriteDeniedError } from "./studio-scoped-write-effects";
 const forbiddenResponse = {
   ok: false,
   code: "forbidden",
-  message: "현재 편집 배정이나 권한을 확인할 수 없습니다. 초안을 보존하고 배정을 다시 확인하세요.",
+  message: "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요.",
 };
 
 describe.each(["sync", "update"] as const)("공용 ACK의 %s HTTP 오류 경계", (operation) => {
@@ -32,7 +32,7 @@ describe.each(["sync", "update"] as const)("공용 ACK의 %s HTTP 오류 경계"
     expect(mapped.response).toEqual({
       ok: false,
       code: "internal_error",
-      message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했습니다.",
+      message: "CRDT 데이터를 안전하게 저장하거나 불러오지 못했어요.",
     });
     expect(mapped.diagnostic).toEqual({
       workId: "work-2", operation, error: "내부 오류 상세", corruption: false,

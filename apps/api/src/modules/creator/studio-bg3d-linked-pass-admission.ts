@@ -24,7 +24,7 @@ export async function extractStudioBg3dLinkedPassRequirementsInTransaction(trans
       const manifest = manifests.find((value) => value.bundleId === ref.bundleId && value.renderRevisionId === ref.renderRevisionId);
       const layer = manifest?.layers.find((value) => value.role === "main-line");
       // 앞선 검사에서 같은 작품의 봉인 manifest와 결박했다. marker 자체를 예외 근거로 쓰지 않는다.
-      if (!manifest || !layer) throw new Error("검증한 6패스 main-line 원본이 없습니다.");
+      if (!manifest || !layer) throw new Error("검증한 6패스 main-line 원본이 없어요.");
       admissions.push({ pageId: manifest.pageId, bundleId: manifest.bundleId, elementId: layer.elementId,
         contentHash: layer.artifact.contentHash, byteSize: layer.artifact.byteSize, width: layer.artifact.width, height: layer.artifact.height });
     }

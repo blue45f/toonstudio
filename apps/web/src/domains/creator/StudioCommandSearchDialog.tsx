@@ -31,6 +31,7 @@ import {
   type StudioCommandExecutionBinding,
 } from "./studio-command-execution-registry";
 import { searchStudio } from "./studio-command-search";
+import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
   STUDIO_COMMAND_SEARCH_SCOPE_KINDS,
   STUDIO_COMMAND_SEARCH_SCOPE_LABELS,
@@ -131,7 +132,7 @@ const noAction = (): StudioCommandSearchAction =>
   Object.freeze({
     kind: "none",
     badge: "열 수 없음",
-    hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없습니다"),
+    hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없어요"),
   });
 
 const SELECTION_REQUIRED_ACTION: StudioCommandSearchAction = Object.freeze({
@@ -158,7 +159,7 @@ function studioCommandSearchAction(
       return {
         kind: "none",
         badge: panelStatusText("studio.panelStatus.commandSearch.unavailableBadge", "사용 불가"),
-        hint: unavailability.footerHint || panelStatusText("studio.panelStatus.commandSearch.unavailableHint", "현재 상태에서는 이 명령을 사용할 수 없습니다"),
+        hint: unavailability.footerHint || panelStatusText("studio.panelStatus.commandSearch.unavailableHint", "현재 상태에서는 이 명령을 사용할 수 없어요"),
       };
     }
     return noAction();
@@ -455,6 +456,7 @@ export function StudioCommandSearchDialog({
         onClose();
         return;
       }
+      if (handleStudioCommandSearchScopeKey(event, setScope)) return;
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         if (flat.length === 0) return;
@@ -613,6 +615,7 @@ export function StudioCommandSearchDialog({
                 type="button"
                 role="radio"
                 aria-checked={checked}
+                tabIndex={checked ? 0 : -1}
                 data-scope={candidate}
                 onClick={() => setScope(candidate)}
                 className={`min-h-11 rounded-full border px-3 text-xs font-semibold break-keep transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
@@ -630,7 +633,7 @@ export function StudioCommandSearchDialog({
         <p role="status" aria-live="polite" className="sr-only">
           {query.trim().length === 0
             ? "검색어를 입력하세요."
-            : `${outcome.totalMatched}개 중 ${outcome.totalShown}개를 표시합니다.`}
+            : `${outcome.totalMatched}개 중 ${outcome.totalShown}개를 보여 줘요.`}
         </p>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
@@ -639,7 +642,7 @@ export function StudioCommandSearchDialog({
               <p className="px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
                 쓰던 프로그램의 이름 그대로 찾아보세요.
                 <br />
-                다른 앱에서 쓰던 용어를 우리 기능으로 이어 줍니다.
+                다른 앱에서 쓰던 용어로 찾아도 맞는 기능을 알려 드려요.
               </p>
               <StudioCommandSearchBeginnerGuide
                 onPickQuery={(next) => {
@@ -652,8 +655,8 @@ export function StudioCommandSearchDialog({
             <div className="px-2 py-6 text-center text-xs text-fg-3">
               <p>
                 {scopeKinds
-                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": SCOPE_LABELS[scope], "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없습니다.")
-                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했습니다.")}
+                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": SCOPE_LABELS[scope], "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없어요.")
+                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했어요.")}
               </p>
               {fallbackOutcome && fallbackOutcome.totalMatched > 0 ? (
                 <button

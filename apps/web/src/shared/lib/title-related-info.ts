@@ -330,7 +330,7 @@ export function getRelatedInfoForTitle(title: Title): RelatedInfoItem[] {
       url: `https://namu.wiki/w/${encT}`,
       sourceName: "나무위키",
       dateOrViews: "위키 문서",
-      snippet: `${t}의 개요·줄거리·등장인물 등을 정리한 나무위키 문서로 이동합니다.`,
+      snippet: `${t}의 개요·줄거리·등장인물 등을 정리한 나무위키 문서로 이동해요.`,
       badge: "세계관 설정",
     },
   ];

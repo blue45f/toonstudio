@@ -227,7 +227,7 @@ function normalizeWikimedia(article: string, raw: unknown, fetchedAt: string): C
     id: `wikimedia:${sourceSlug.slice(0, 150)}`,
     provider: "wikimedia",
     title: `${articleName.replaceAll("_", " ")} · 최근 30일 백과 조회`,
-    description: `총 ${total.toLocaleString("ko-KR")}회 · 일평균 ${Math.round(total / items.length).toLocaleString("ko-KR")}회 · 최고 ${peakDay} ${views[peakIndex].toLocaleString("ko-KR")}회. 백과 문서 조회 신호이며 독자 수·매출·작품 성공 가능성을 뜻하지 않습니다.`,
+    description: `총 ${total.toLocaleString("ko-KR")}회 · 일평균 ${Math.round(total / items.length).toLocaleString("ko-KR")}회 · 최고 ${peakDay} ${views[peakIndex].toLocaleString("ko-KR")}회. 백과 문서 조회 신호이며 독자 수·매출·작품 성공 가능성을 뜻하지 않아요.`,
     sourceUrl: `https://ko.wikipedia.org/wiki/${sourceSlug}`,
     credit: "Wikimedia Pageviews API · ko.wikipedia",
     dateLabel: `${day(start)}–${day(end)}`,
@@ -249,7 +249,7 @@ export async function internationalDiscoverySearch(
 ): Promise<ResourceSearchResult> {
   if (provider === "wikimedia" && page > 1) {
     return { provider, status: "ready", items: [], page, hasMore: false, fetchedAt: null, total: 0,
-      message: "Wikimedia 관심 신호는 검색어별 최근 30일 집계 1건만 제공합니다." };
+      message: "Wikimedia 관심 신호는 검색어별 최근 30일 집계 1건만 제공해요." };
   }
   const url = provider === "smithsonian" ? smithsonianUrl(query, page, key)
     : provider === "europeana" ? europeanaUrl(query, page, key)
@@ -264,7 +264,7 @@ export async function internationalDiscoverySearch(
     // (F-B14-2). 그 밖의 오류는 종전대로 엔진의 장애 경로로 올린다.
     if (provider === "wikimedia" && error instanceof UpstreamHttpError && error.status === 404) {
       return { provider, status: "ready", items: [], page, hasMore: false, total: 0, fetchedAt: null,
-        message: "한국어 위키백과에서 해당 문서를 찾지 못했습니다. 문서 제목이 정확한지 확인해 보세요." };
+        message: "한국어 위키백과에서 해당 문서를 찾지 못했어요. 문서 제목이 정확한지 확인해 보세요." };
     }
     throw error;
   }
@@ -279,23 +279,23 @@ export async function internationalDiscoverySearch(
     candidates = rows(response.rows).slice(0, SIZE);
     total = count(response.rowCount);
     normalize = normalizeSmithsonian;
-    message = "Smithsonian Open Access 검색 메타데이터입니다. 레코드의 CC0 메타데이터 표시와 별개로 이미지·3D·인물·상표 등 미디어 권리는 원문에서 다시 확인합니다.";
+    message = "Smithsonian Open Access 검색 메타데이터예요. 레코드의 CC0 메타데이터 표시와 별개로 이미지·3D·인물·상표 등 미디어 권리는 원문에서 다시 확인해요.";
   } else if (provider === "europeana") {
     candidates = rows(root.items).slice(0, SIZE);
     total = count(root.totalResults);
     normalize = normalizeEuropeana;
-    message = "Europeana 통합검색 메타데이터입니다. 에셋 이용 범위는 각 원 제공기관의 현재 rights statement를 최종 기준으로 합니다.";
+    message = "Europeana 통합검색 메타데이터예요. 소재 이용 범위는 각 원 제공기관의 현재 rights statement를 최종 기준으로 해요.";
   } else if (provider === "dpla") {
     candidates = rows(root.docs).slice(0, SIZE);
     total = count(root.count);
     normalize = normalizeDpla;
-    message = "DPLA 통합검색 메타데이터입니다. 이미지·원문은 직접 가져오지 않으며 원 제공기관의 현재 권리와 이용조건을 확인합니다.";
+    message = "DPLA 통합검색 메타데이터예요. 이미지·원문은 직접 가져오지 않으며 원 제공기관의 현재 권리와 이용조건을 확인해요.";
   } else {
     const item = normalizeWikimedia(query, root, source.fetchedAt);
     return {
       provider, status: item ? "ready" : "partial", items: item ? [item] : [], page,
       hasMore: false, total: item ? 1 : 0, fetchedAt: source.fetchedAt,
-      message: "한국어 위키백과 문서의 최근 30일 조회 추이입니다. 검색 관심 참고 신호로만 사용하며 사실 검증·독자 수·매출과 합산하지 않습니다.",
+      message: "한국어 위키백과 문서의 최근 30일 조회 추이예요. 검색 관심 참고 신호로만 사용하며 사실 검증·독자 수·매출과 합산하지 않아요.",
     };
   }
   const normalized = candidates.map((item) => normalize(item, source.fetchedAt))

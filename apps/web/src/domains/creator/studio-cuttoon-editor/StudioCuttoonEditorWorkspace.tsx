@@ -14,7 +14,7 @@ import { useStudioInspectorDockSide } from "../studio-inspector-dock";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import { StudioCuttoonEditorCanvasColumn } from "./StudioCuttoonEditorCanvasColumn";
-import { StudioCuttoonEditorInspectorColumn } from "./StudioCuttoonEditorInspectorColumn";
+import { StudioInspectorFirstDisplay } from "./StudioInspectorFirstDisplay";
 import { StudioCuttoonEditorPanels } from "./StudioCuttoonEditorPanels";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionDialogs";
@@ -24,6 +24,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas-v4.css";
 
+const StudioCuttoonEditorInspectorColumn = lazyRetry(() => import("./StudioCuttoonEditorInspectorColumn").then((module) => ({ default: module.StudioCuttoonEditorInspectorColumn })), "StudioCuttoonEditorInspectorColumn");
 const LazyStudioDrawingClarityPaneHeading = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityPaneHeading })), "StudioDrawingClarityPaneHeading");
 const LazyStudioDrawingClarityRail = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityRail })), "StudioDrawingClarityRail");
 const LazyStudioBrushWorkbenchDock = lazy(() => import("../brush/StudioBrushWorkbenchDock").then((module) => ({ default: module.StudioBrushWorkbenchDock })));
@@ -250,7 +251,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               type="button"
               onClick={() => setUiAdvancedToolsExpanded?.(true)}
               aria-label="접힌 페이지 목록 펼치기"
-              title="이 단계에서는 페이지 목록을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+              title="이 단계에서는 페이지 목록을 접어 둬요. 펼치면 바로 쓸 수 있어요."
               className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
             >
               페이지 펼치기
@@ -314,7 +315,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               type="button"
               onClick={() => setUiAdvancedToolsExpanded?.(true)}
               aria-label="접힌 도구 레일 펼치기"
-              title="이 단계에서는 도구 레일을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+              title="이 단계에서는 도구 레일을 접어 둬요. 펼치면 바로 쓸 수 있어요."
               className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
             >
               도구 펼치기
@@ -423,17 +424,19 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
                 type="button"
                 onClick={() => setUiAdvancedToolsExpanded?.(true)}
                 aria-label="접힌 속성 패널 펼치기"
-                title="이 단계에서는 속성 패널을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+                title="이 단계에서는 속성 패널을 접어 둬요. 펼치면 바로 쓸 수 있어요."
                 className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
               >
                 속성 펼치기
               </button>
             </div>
           ) : (
+            <StudioInspectorFirstDisplay compact={compact} layersOpen={clarity?.panel === "layers"}>
             <StudioCuttoonEditorInspectorColumn {...s}
               presentationPanelsHidden={compact ? false : s.presentationPanelsHidden}
               visibleRightPanelOpen={compact ? clarity.panel === "layers" : s.visibleRightPanelOpen}
               setRightPanelOpenWithOverride={compact ? (next) => setClarityPanelOpen("layers", next) : s.setRightPanelOpenWithOverride} />
+            </StudioInspectorFirstDisplay>
           )}
             </div>
           </div>

@@ -23,7 +23,7 @@ describe("pinned review policy history UI", () => {
     render(ui()); open(); expect(f.read).not.toHaveBeenCalled(); await load();
     expect(f.read).toHaveBeenCalledExactlyOnceWith("r", undefined);
     expect(screen.getByText("원고별 검토 사유")).toBeTruthy();
-    expect(screen.getByText(/현재 승인 수를 대신하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 승인 수를 대신하지 않아요/u)).toBeTruthy();
   });
   it("requests earlier pages with the server cursor rather than a guessed page number", async () => {
     const first = history();

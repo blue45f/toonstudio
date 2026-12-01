@@ -431,31 +431,31 @@ export const LIGHT_PRESETS: LightPreset[] = [
   {
     id: "lens-flare",
     label: "렌즈 플레어",
-    tip: "광원에서 번지는 밝은 코어와 고스트로 카메라 렌즈 플레어를 연출합니다.",
+    tip: "광원에서 번지는 밝은 코어와 고스트로 카메라 렌즈 플레어를 연출해요.",
     value: normalizeLight({ type: "lensFlare", intensity: 65, x: 72, y: 24, hue: 45 }),
   },
   {
     id: "sunburst-warm",
     label: "햇살",
-    tip: "따뜻한 방사 광선으로 창문이나 하늘에서 쏟아지는 햇살을 표현합니다.",
+    tip: "따뜻한 방사 광선으로 창문이나 하늘에서 쏟아지는 햇살을 표현해요.",
     value: normalizeLight({ type: "sunburst", intensity: 70, x: 30, y: 18, hue: 42 }),
   },
   {
     id: "light-leak",
     label: "라이트 릭",
-    tip: "마젠타·틸 빛이 모서리에서 새어 드는 필름 라이트 릭 무드를 더합니다.",
+    tip: "마젠타·틸 빛이 모서리에서 새어 드는 필름 라이트 릭 무드를 더해요.",
     value: normalizeLight({ type: "lightLeak", intensity: 55, x: 92, y: 88, hue: 315 }),
   },
   {
     id: "glow-streak",
     label: "광선 스트릭",
-    tip: "가로로 길게 늘어진 아나모픽 빛줄기로 시네마틱 글로우를 만듭니다.",
+    tip: "가로로 길게 늘어진 아나모픽 빛줄기로 시네마틱 글로우를 만들어요.",
     value: normalizeLight({ type: "glowStreak", intensity: 60, x: 50, y: 38, hue: 205 }),
   },
   {
     id: "golden-hour",
     label: "골든아워",
-    tip: "황금빛 누출로 해 질 녘 골든아워의 포근한 빛을 감쌉니다.",
+    tip: "황금빛 누출로 해 질 녘 골든아워의 포근한 빛을 감싸요.",
     value: normalizeLight({ type: "lightLeak", intensity: 50, x: 8, y: 16, hue: 38 }),
   },
 ];

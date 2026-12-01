@@ -12,7 +12,7 @@ const AT = "2026-10-28T00:00:00.000Z";
 function fixture(patch: Partial<ProductionTask> = {}): ProductionProjectAggregate {
   const project = createProductionDemoProject();
   const task = project.tasks[0];
-  if (!task) throw new Error("분업 테스트 기준 작업이 없습니다.");
+  if (!task) throw new Error("분업 테스트 기준 작업이 없어요.");
   return { ...project, workflowProfile: null, tasks: [{ ...task, status: "ready", dependencyTaskIds: [], ...patch }] };
 }
 
@@ -20,7 +20,7 @@ describe("실제 프로젝트 분업 인계 작업함", () => {
   it("회차 하위 컷을 포함하고 다른 회차·프로젝트·취소 작업은 제외한다", () => {
     const project = fixture();
     const task = project.tasks[0];
-    if (!task) throw new Error("기준 작업이 없습니다.");
+    if (!task) throw new Error("기준 작업이 없어요.");
     const aggregate = { ...project, tasks: [
       task,
       { ...task, id: "cut-task", scope: { kind: "cut" as const, id: "cut-1", ancestors: [{ kind: "episode" as const, id: "episode-12" }] } },
@@ -42,7 +42,7 @@ describe("실제 프로젝트 분업 인계 작업함", () => {
   it("상태만 승인인 선행 작업은 현재 제출본의 실제 승인 없이 인계 완료로 표시하지 않는다", () => {
     const project = fixture();
     const task = project.tasks[0];
-    if (!task) throw new Error("기준 작업이 없습니다.");
+    if (!task) throw new Error("기준 작업이 없어요.");
     const aggregate = { ...project, tasks: [
       { ...task, id: "upstream", status: "approved" as const },
       { ...task, id: "downstream", dependencyTaskIds: ["upstream"] },

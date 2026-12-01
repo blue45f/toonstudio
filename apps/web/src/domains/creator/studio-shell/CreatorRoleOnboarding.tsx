@@ -160,7 +160,7 @@ export function CreatorRoleOnboarding({
       setError(cause instanceof Error
         ? cause.message
         : locale === "ko"
-          ? "직무 설정을 저장하지 못했습니다."
+          ? "직무 설정을 저장하지 못했어요."
           : "Could not save role settings.");
       return false;
     } finally {
@@ -230,7 +230,7 @@ export function CreatorRoleOnboarding({
             </h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">
               {locale === "ko"
-                ? "직무에 따라 시작 동선, 실제 업무 우선순위와 추천 도구가 달라집니다."
+                ? "직무에 따라 시작 동선, 실제 업무 우선순위와 추천 도구가 달라져요."
                 : "Your role personalizes starting paths, task priority and recommended tools."}
             </p>
           </div>
@@ -265,7 +265,7 @@ export function CreatorRoleOnboarding({
           <div>
             <h3 className="text-base font-black text-fg">지금 주로 어떤 일을 하나요?</h3>
             <p className="mt-1 text-xs leading-5 text-fg-2">
-              {locale === "ko" ? "직군을 선택해 추천 작업 환경을 미리 확인하세요. 다음 단계에서 프로필을 저장합니다." : "Choose a role to preview a suggested workspace. Your profile is saved in the next step."}
+              {locale === "ko" ? "직군을 선택해 추천 작업 환경을 미리 확인하세요. 다음 단계에서 프로필을 저장해요." : "Choose a role to preview a suggested workspace. Your profile is saved in the next step."}
             </p>
             <div
               className="mt-3 flex flex-wrap gap-1.5"
@@ -350,7 +350,7 @@ export function CreatorRoleOnboarding({
                     </div>
                     <p className="mt-1 leading-4 text-fg-2">
                       {locale === "ko"
-                        ? "개인 직무는 추천 환경을 정하는 데 사용합니다. 실제 편집 권한과 레이어 잠금은 프로젝트의 팀 설정에서 확인하세요."
+                        ? "개인 직무는 추천 환경을 정하는 데 사용해요. 실제 편집 권한과 레이어 잠금은 프로젝트의 팀 설정에서 확인하세요."
                         : "Your personal role guides workspace suggestions. Check the project's team settings for actual edit permissions and layer locks."}
                     </p>
                     <p className="mt-2 text-fg-3">{locale === "ko" ? "계획할 업무 항목" : "Tasks to plan"}</p>
@@ -389,7 +389,7 @@ export function CreatorRoleOnboarding({
         {step === 2 ? (
           <div>
             <h3 className="text-base font-black text-fg">어떤 작업에 강점이 있나요?</h3>
-            <p className="mt-1 text-xs leading-5 text-fg-2">현재 직무와 가까운 분야를 먼저 표시합니다. 선택 없이 넘어가도 됩니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">현재 직무와 가까운 분야를 먼저 표시해요. 선택 없이 넘어가도 돼요.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {[...CREATOR_SPECIALTY_DEFINITIONS]
                 .sort((left, right) => Number(recommended.has(right.id)) - Number(recommended.has(left.id)))
@@ -422,7 +422,7 @@ export function CreatorRoleOnboarding({
         {step === 3 ? (
           <div>
             <h3 className="text-base font-black text-fg">툰스튜디오를 어디에 사용할까요?</h3>
-            <p className="mt-1 text-xs leading-5 text-fg-2">목적에 맞는 시작 화면과 체크리스트를 우선 추천합니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">목적에 맞는 시작 화면과 체크리스트를 우선 추천해요.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {CREATOR_USAGE_PURPOSE_DEFINITIONS.map((definition) => {
                 const selected = draft.usagePurposes.includes(definition.id);
@@ -454,7 +454,7 @@ export function CreatorRoleOnboarding({
         {step === 4 ? (
           <div>
             <h3 className="text-base font-black text-fg">공개할 정보만 선택하세요</h3>
-            <p className="mt-1 text-xs leading-5 text-fg-2">모든 항목은 기본 비공개이며, 공개 설정은 작업공간 개인화에 영향을 주지 않습니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">모든 항목은 기본 비공개이며, 공개 설정은 작업공간 개인화에 영향을 주지 않아요.</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {([
                 ["roles", "대표·보조 직무"],

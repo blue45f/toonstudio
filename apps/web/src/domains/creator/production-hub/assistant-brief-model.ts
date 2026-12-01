@@ -338,7 +338,7 @@ export function buildAssistantBriefText(brief: AssistantBrief, locale: "ko" | "e
   if (brief.palette) {
     lines.push(`${brief.palette.name}: ${brief.palette.swatches.map((swatch) => `${swatch.name} ${swatch.hex}`).join(", ")}`);
   } else {
-    lines.push(locale === "ko" ? "(연결된 팔레트 없음 — 작업 전에 팔레트를 확인하세요)" : "(No palette linked — confirm the palette before starting)");
+    lines.push(locale === "ko" ? "(연결된 팔레트 없음: 작업 전에 팔레트를 확인하세요)" : "(No palette linked — confirm the palette before starting)");
   }
   lines.push(locale === "ko" ? "■ 참조 컷" : "■ Reference cuts");
   if (brief.referenceCuts.length === 0) lines.push(locale === "ko" ? "(연결된 참조 컷 없음)" : "(No reference cuts linked)");

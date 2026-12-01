@@ -31,7 +31,7 @@ describe("SharedResourcePriorityBoard 집계", () => {
 
     expect(screen.getByRole("status")).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByText(/아직 집계할 열린 작업이나 에셋 요구가 없습니다|No open work or asset needs/u)).toBeTruthy();
+      expect(screen.getByText(/아직 집계할 열린 작업이나 소재 요구가 없어요|No open work or asset needs/u)).toBeTruthy();
     });
   });
 

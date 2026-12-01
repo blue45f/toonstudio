@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  resolveStudioDisplayName,
+  studioConflictCopyCommandId,
+  studioConflictCopyMessage,
   studioIdempotencyKeyHash,
   studioRequestHash,
   studioUnreadyBlobHashes,
@@ -9,6 +12,41 @@ import {
 const HASH_A = "a".repeat(64);
 const HASH_B = "b".repeat(64);
 const HASH_C = "c".repeat(64);
+
+describe("Studio conflict display names", () => {
+  it("keeps a real author name and falls back to 창작자 when unknown", () => {
+    expect(resolveStudioDisplayName("동료 창작자")).toBe("동료 창작자");
+    expect(resolveStudioDisplayName("  동료 창작자  ")).toBe("동료 창작자");
+    expect(resolveStudioDisplayName(null)).toBe("창작자");
+    expect(resolveStudioDisplayName(undefined)).toBe("창작자");
+    expect(resolveStudioDisplayName("   ")).toBe("창작자");
+  });
+});
+
+describe("Studio conflict copy identifiers", () => {
+  it("suffixes the original command id so a later re-commit stays unique", () => {
+    expect(studioConflictCopyCommandId("command-1")).toBe("command-1:conflict-copy");
+    expect(studioConflictCopyCommandId("command-1:conflict-copy"))
+      .toBe("command-1:conflict-copy:conflict-copy");
+  });
+
+  it("keeps the suffix inside the 160-character operation command limit", () => {
+    const longId = "c".repeat(160);
+    const suffixed = studioConflictCopyCommandId(longId);
+    expect(suffixed).toHaveLength(160);
+    expect(suffixed.endsWith(":conflict-copy")).toBe(true);
+  });
+
+  it("prefixes the copy message and truncates it to the 500-character revision limit", () => {
+    expect(studioConflictCopyMessage("내 작업", "revision-current"))
+      .toBe("[충돌 사본] 내 작업");
+    expect(studioConflictCopyMessage(undefined, "revision-current"))
+      .toBe("[충돌 사본] revision-current");
+    const longMessage = studioConflictCopyMessage("가".repeat(600), "revision-current");
+    expect(longMessage).toHaveLength(500);
+    expect(longMessage.startsWith("[충돌 사본] ")).toBe(true);
+  });
+});
 
 describe("Studio ProjectGraph deterministic mutation contracts", () => {
   it("hashes canonical request JSON independent of object key order", () => {

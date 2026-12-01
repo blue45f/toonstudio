@@ -140,7 +140,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             실무 원고 마감 워크벤치 (인터랙티브 플로어 · 레이어 검수 체크리스트 · 리테이크 지시서 · 일일 인계서)
           </strong>
           <p className="mt-0.5 text-[11px] text-fg-2">
-            아바타 이동과 동시에 실제 작업 파일({activeDeskWb.dccFileName}) 검수, 뽀모도로 마감 타이머, 파트간 인계를 한 화면에서 처리합니다.
+            아바타 이동과 동시에 실제 작업 파일({activeDeskWb.dccFileName}) 검수, 뽀모도로 마감 타이머, 파트간 인계를 한 화면에서 처리해요.
           </p>
         </div>
 
@@ -564,7 +564,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-1 text-[11px] font-semibold text-fg">
                 <ShieldAlert className="h-3.5 w-3.5 text-accent" />
-                교대·마감용 일일 업무 인수인계서 자동 생성 (슬랙·노션·PD 보고용)
+                교대·마감용 일일 업무 인수인계서 자동 생성 (슬랙, 노션, PD 보고용)
               </span>
               <button
                 type="button"
@@ -573,7 +573,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                   const next = generateDailyStudioHandoffMarkdown(wbState, engineState);
                   setWbState(next);
                   onBannerChange?.(
-                    "[일일 업무 인수인계서 생성] 전 데스크 파일·레이어 검수율·리테이크 현황이 마크다운 브리핑으로 요약되었습니다.",
+                    "[일일 업무 인수인계서 생성] 전 데스크 파일·레이어 검수율·리테이크 현황이 마크다운 브리핑으로 요약됐어요.",
                   );
                 }}
                 className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-[10px] font-semibold text-accent"

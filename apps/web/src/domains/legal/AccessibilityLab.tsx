@@ -16,7 +16,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const COPY = {
   ko: {
-    title: "표시 방식을 직접 확인하세요",
+    title: "표시 방식 직접 확인하기",
     body: "이 체험은 아래 미리보기에만 적용되며 계정이나 운영체제 설정을 바꾸지 않습니다.",
     textSize: "미리보기 글자 크기",
     contrast: "강한 대비",
@@ -47,7 +47,7 @@ const LIMITATIONS = {
   ko: [
     ["캔버스 직접 조작", "드로잉과 3D 관절 조작은 포인터 중심 기능이 남아 있으며 키보드 대체 경로를 확대하고 있습니다."],
     ["복잡한 그래프·3D", "동등한 설명을 기능별로 보강 중이며 핵심 상태와 오류는 텍스트로 제공합니다."],
-    ["외부 에셋", "마켓 이미지·영상의 대체 텍스트 품질은 제작자 입력에 따라 달라질 수 있습니다."],
+    ["외부 소재", "마켓 이미지·영상의 대체 텍스트 품질은 제작자 입력에 따라 달라질 수 있습니다."],
   ],
   en: [
     ["Direct canvas input", "Drawing and 3D joint manipulation still include pointer-first operations; keyboard alternatives continue to expand."],

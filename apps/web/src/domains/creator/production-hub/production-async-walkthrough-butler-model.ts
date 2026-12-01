@@ -141,13 +141,13 @@ export function evaluateAsyncWalkthroughButler(
   let summaryBannerEn: string;
 
   if (butlerTriggerState === "waiting_on_blockers") {
-    summaryBannerKo = `Trello Butler 대기: Loom 워크스루(${safeClipCode}) 내 미해결 블로커 핀 ${unresolvedBlockerCount}건이 남아 있어 [${input.fromStageKo} → ${input.toStageKo}] 자동 카드 이동이 차단되었습니다.`;
+    summaryBannerKo = `Trello Butler 대기: Loom 워크스루(${safeClipCode}) 내 미해결 블로커 핀 ${unresolvedBlockerCount}건이 남아 있어 [${input.fromStageKo} → ${input.toStageKo}] 자동 카드 이동이 차단됐어요.`;
     summaryBannerEn = `Trello Butler Hold: ${unresolvedBlockerCount} unresolved blocker pin(s) in Loom clip (${safeClipCode}) block automatic [${input.fromStageKo} → ${input.toStageKo}] card transition.`;
   } else if (butlerTriggerState === "waiting_on_polish_pins") {
-    summaryBannerKo = `Trello Butler 대기(엄격 모드): 블로커는 해소되었으나 세부 보정(Polish) 핀 ${unresolvedPolishCount}건이 남아 있어 전량 체크 완료 시 다음 공정으로 이동합니다.`;
+    summaryBannerKo = `Trello Butler 대기(엄격 모드): 블로커는 해소되었으나 세부 보정(Polish) 핀 ${unresolvedPolishCount}건이 남아 있어 전량 체크 완료 시 다음 공정으로 이동해요.`;
     summaryBannerEn = `Trello Butler Hold (Strict Mode): Blockers cleared, waiting on ${unresolvedPolishCount} polish pin(s) before stage transition.`;
   } else if (butlerTriggerState === "manual_pd_hold") {
-    summaryBannerKo = `수동 PD 게이트 대기: 모든 타임스탬프 핀 조건이 충족되었으며(${completionRatioPct}%), PD 최종 승인 시 [${input.toStageKo}] 보드로 이동합니다.`;
+    summaryBannerKo = `수동 PD 게이트 대기: 모든 타임스탬프 핀 조건이 충족되었으며(${completionRatioPct}%), PD 최종 승인 시 [${input.toStageKo}] 보드로 이동해요.`;
     summaryBannerEn = `Manual PD Gate Hold: Timestamp pins satisfied (${completionRatioPct}%); awaiting manual PD sign-off to move to [${input.toStageKo}].`;
   } else {
     summaryBannerKo = `Trello Butler 자동 실행 완료: [${input.fromStageKo} → ${input.toStageKo}] 공정 카드 자동 이동됨 · ${assigneePinged ? "후행 담당자 슬랙/앱 멘션 발송" : "멘션 생략"} · ${milestoneTrancheUnlocked ? "에스크로 단계 정산금 해금 승인" : "정산 수동 유지"}`;

@@ -240,7 +240,7 @@ export function AiCapabilityStatusBoard({
             기능별 AI 사용 상태
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
-            연결됨 하나로 표시하지 않고, 실행 위치·비용 부담·저장 위치를 기능마다 구분합니다.
+            연결됨 하나로 표시하지 않고, 실행 위치, 비용 부담, 저장 위치를 기능마다 구분해요.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 text-center">
@@ -284,7 +284,7 @@ export function AiCapabilityStatusBoard({
               </div>
               {!item.generative && (
                 <p className="mt-3 rounded-lg border border-line bg-raised/60 px-2 py-1.5 text-xs leading-4 text-fg-3">
-                  생성형 AI가 아닌 로컬 규칙 기반 도구입니다.
+                  생성형 AI가 아닌 로컬 규칙 기반 도구예요.
                 </p>
               )}
             </article>

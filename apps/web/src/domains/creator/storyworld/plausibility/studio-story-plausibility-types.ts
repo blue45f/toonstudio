@@ -42,55 +42,55 @@ export const PLAUSIBILITY_CATEGORIES: readonly PlausibilityCategoryInfo[] = Obje
     id: "cause-effect",
     label: "원인과 결과",
     question: "이 일은 무엇 때문에 일어났고, 그래서 무엇이 달라졌나?",
-    description: "앞 장면의 결과가 다음 장면의 원인이 되는지, 필요한 일이 먼저 일어났는지 봅니다.",
+    description: "앞 장면의 결과가 다음 장면의 원인이 되는지, 필요한 일이 먼저 일어났는지 봐요.",
   },
   {
     id: "motive",
     label: "동기",
     question: "인물은 왜 그렇게 행동했나?",
-    description: "중요한 선택을 하는 장면에서 행동의 이유가 있는지 봅니다.",
+    description: "중요한 선택을 하는 장면에서 행동의 이유가 있는지 봐요.",
   },
   {
     id: "information",
     label: "정보",
     question: "인물은 그걸 어떻게 알았고, 독자는 언제 알았나?",
-    description: "알 수 없는 사실을 쓰는 장면, 너무 이르거나 빠진 독자 공개를 봅니다.",
+    description: "알 수 없는 사실을 쓰는 장면, 너무 이르거나 빠진 독자 공개를 봐요.",
   },
   {
     id: "time-place",
     label: "시간과 장소",
     question: "이 장면은 언제, 어디에서 벌어지나?",
-    description: "시간이 거꾸로 가거나 같은 시간에 두 곳에 있는 인물을 봅니다.",
+    description: "시간이 거꾸로 가거나 같은 시간에 두 곳에 있는 인물을 봐요.",
   },
   {
     id: "setting-rules",
     label: "설정·규칙",
     question: "세계의 규칙과 사실이 앞뒤가 맞나?",
-    description: "같은 설정이 서로 다른 값으로 적혀 있거나, 끊어진 참조가 있는지 봅니다.",
+    description: "같은 설정이 서로 다른 값으로 적혀 있거나, 끊어진 참조가 있는지 봐요.",
   },
   {
     id: "foreshadowing",
     label: "복선과 회수",
     question: "심어 둔 것을 거두었나? 거두는 것은 심은 뒤인가?",
-    description: "회수 없는 복선, 심기 전에 나온 회수, 약속한 기한을 봅니다.",
+    description: "회수 없는 복선, 심기 전에 나온 회수, 약속한 기한을 봐요.",
   },
   {
     id: "character-consistency",
     label: "인물 일관성",
     question: "같은 사람으로 읽히나?",
-    description: "이름 표기, 나이, 등장 여부가 앞뒤로 맞는지 봅니다.",
+    description: "이름 표기, 나이, 등장 여부가 앞뒤로 맞는지 봐요.",
   },
   {
     id: "emotion",
     label: "감정 변화",
     question: "감정이 이유 없이 뒤집히지 않나?",
-    description: "연결 없이 크게 바뀌는 감정, 장면에 없는 인물의 감정을 봅니다.",
+    description: "연결 없이 크게 바뀌는 감정, 장면에 없는 인물의 감정을 봐요.",
   },
   {
     id: "coincidence",
     label: "우연·해결 방식",
     question: "문제가 풀리는 이유가 앞에서 보였나?",
-    description: "해결이 앞에서 준비되지 않은 사실이나 단서 없는 우연에 기대는지 봅니다.",
+    description: "해결이 앞에서 준비되지 않은 사실이나 단서 없는 우연에 기대는지 봐요.",
   },
 ]);
 
@@ -310,7 +310,7 @@ export const PLAUSIBILITY_DISPOSITION_LABELS: Readonly<Record<PlausibilityDispos
 
 export function plausibilityCategoryInfo(id: PlausibilityCategoryId): PlausibilityCategoryInfo {
   const info = PLAUSIBILITY_CATEGORIES.find((category) => category.id === id);
-  if (!info) throw new Error(`알 수 없는 개연성 범주입니다: ${id}`);
+  if (!info) throw new Error(`알 수 없는 개연성 범주예요: ${id}`);
   return info;
 }
 

@@ -57,7 +57,7 @@ export const CAMERA_LENS_PRESET_UI: Readonly<Record<CameraLensPreset, CameraLens
       labelEn: "12mm Fisheye",
       descriptionKo: "극단적 광각. 공간이 휘어지는 박력 연출.",
       descriptionEn: "Extreme wide. Warped, punchy space.",
-      tooltipKo: "12mm 어안 — 122° 초광각. 배경이 휘어지며 속도감·박력이 살아납니다.",
+      tooltipKo: "122° 초광각이에요. 배경이 휘어지면서 속도감과 박력이 살아나요.",
       tooltipEn: "12mm fisheye — 122° ultra-wide. Warped, high-energy space.",
     }),
     "24mm-dramatic-low-angle": Object.freeze({
@@ -65,7 +65,7 @@ export const CAMERA_LENS_PRESET_UI: Readonly<Record<CameraLensPreset, CameraLens
       labelEn: "24mm Dramatic",
       descriptionKo: "넓은 화각의 로우앵글. 인물을 웅장하게.",
       descriptionEn: "Wide low-angle. Heroic, towering figures.",
-      tooltipKo: "24mm 드라마틱 — 84° 광각. 로우앵글과 궁합이 좋은 웅장 연출.",
+      tooltipKo: "84° 광각이에요. 로우앵글과 잘 어울려 장면이 웅장해 보여요.",
       tooltipEn: "24mm dramatic — 84° wide. Great with low angles.",
     }),
     "50mm-natural-dialogue": Object.freeze({
@@ -73,7 +73,7 @@ export const CAMERA_LENS_PRESET_UI: Readonly<Record<CameraLensPreset, CameraLens
       labelEn: "50mm Standard",
       descriptionKo: "사람 눈에 가장 가까운 자연스러운 화각.",
       descriptionEn: "Closest to human vision. Natural dialogue.",
-      tooltipKo: "50mm 표준 — 46.8°. 왜곡 없는 자연스러운 대화·일상 컷.",
+      tooltipKo: "화각 46.8°예요. 왜곡이 없어 자연스러운 대화나 일상 컷에 좋아요.",
       tooltipEn: "50mm standard — 46.8°. Undistorted everyday shots.",
     }),
     "85mm-portrait-bokeh": Object.freeze({
@@ -81,7 +81,7 @@ export const CAMERA_LENS_PRESET_UI: Readonly<Record<CameraLensPreset, CameraLens
       labelEn: "85mm Portrait",
       descriptionKo: "배경이 녹아내리는 인물 클로즈업.",
       descriptionEn: "Melting background. Portrait close-ups.",
-      tooltipKo: "85mm 인물 — 28.5°. 배경 흐림(보케)이 예쁜 인물·감정 컷.",
+      tooltipKo: "화각 28.5°예요. 배경이 예쁘게 흐려져서 인물이나 감정 컷에 좋아요.",
       tooltipEn: "85mm portrait — 28.5°. Creamy bokeh for emotion shots.",
     }),
     "200mm-telephoto-compression": Object.freeze({
@@ -89,7 +89,7 @@ export const CAMERA_LENS_PRESET_UI: Readonly<Record<CameraLensPreset, CameraLens
       labelEn: "200mm Telephoto",
       descriptionKo: "원근 압축. 멀리서 훔쳐보는 듯한 긴장감.",
       descriptionEn: "Compressed depth. Voyeuristic tension.",
-      tooltipKo: "200mm 망원 — 12.3°. 원근이 압축되어 밀착·감시 느낌.",
+      tooltipKo: "화각 12.3°예요. 원근이 압축돼 바짝 붙어 있거나 누가 지켜보는 느낌을 줘요.",
       tooltipEn: "200mm telephoto — 12.3°. Compressed, watchful tension.",
     }),
   });

@@ -541,7 +541,7 @@ export function parseSketchUpArrayInput(raw: unknown): SketchUpParsedArrayComman
         mode: "multiply",
         count: 0,
         normalizedToken: trimmed,
-        messageKo: `복제 개수는 1~${SKETCHUP_ARRAY_MAX_COUNT} 사이의 정수여야 합니다.`,
+        messageKo: `복제 개수는 1~${SKETCHUP_ARRAY_MAX_COUNT} 사이의 정수여야 해요.`,
       });
     }
     return Object.freeze({
@@ -549,7 +549,7 @@ export function parseSketchUpArrayInput(raw: unknown): SketchUpParsedArrayComman
       mode: "multiply",
       count,
       normalizedToken: `*${count}`,
-      messageKo: `외부 배수 배열 (*${count}) — 간격마다 ${count}개 사본 생성`,
+      messageKo: `외부 배수 배열(*${count}): 간격마다 사본 ${count}개 생성`,
     });
   }
 
@@ -562,7 +562,7 @@ export function parseSketchUpArrayInput(raw: unknown): SketchUpParsedArrayComman
         mode: "divide",
         count: 0,
         normalizedToken: trimmed,
-        messageKo: `등분 개수는 1~${SKETCHUP_ARRAY_MAX_COUNT} 사이의 정수여야 합니다.`,
+        messageKo: `등분 개수는 1~${SKETCHUP_ARRAY_MAX_COUNT} 사이의 정수여야 해요.`,
       });
     }
     return Object.freeze({
@@ -570,7 +570,7 @@ export function parseSketchUpArrayInput(raw: unknown): SketchUpParsedArrayComman
       mode: "divide",
       count,
       normalizedToken: `/${count}`,
-      messageKo: `내부 등분 배열 (/${count}) — 시작과 끝 사이를 ${count}등분 배치`,
+      messageKo: `내부 등분 배열(/${count}): 시작과 끝 사이를 ${count}등분해 배치`,
     });
   }
 
@@ -579,7 +579,7 @@ export function parseSketchUpArrayInput(raw: unknown): SketchUpParsedArrayComman
     mode: null,
     count: 0,
     normalizedToken: trimmed,
-    messageKo: "올바른 배열 문법이 아닙니다. '*3', '3x'(외부 반복) 또는 '/4'(내부 등분) 형식으로 입력하세요.",
+    messageKo: "올바른 배열 문법이 아니에요. '*3', '3x'(외부 반복) 또는 '/4'(내부 등분) 형식으로 입력하세요.",
   });
 }
 

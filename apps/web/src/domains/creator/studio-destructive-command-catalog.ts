@@ -152,7 +152,7 @@ export function studioRestoreCheckpointRequest(input: {
     gains: [`'${input.checkpointName}' 시점의 문서 전체`],
     reversibility: "undoable",
     undoNote:
-      "다만 실행 취소는 페이지에만 적용됩니다. 제목·설명·마스터 같은 문서 정보는 되돌아오지 않아요.",
+      "다만 실행 취소는 페이지에만 적용돼요. 제목, 설명, 마스터 같은 문서 정보는 되돌아오지 않아요.",
   };
 }
 
@@ -459,7 +459,7 @@ export function studioImportPosesRequest(
   return {
     id: "studio.vrm-pose.import",
     title: "포즈 파일 가져오기",
-    intro: "기존 포즈는 그대로 두고 이 기기의 포즈 목록 끝에 추가합니다.",
+    intro: "기존 포즈는 그대로 두고, 이 기기의 포즈 목록 끝에 추가해요.",
     losses: [],
     gains: [`가져온 포즈 ${poseCount}개`],
     reversibility: "document-untouched",
@@ -557,7 +557,7 @@ export function studioVrmPoseShareUseContextConsentRequest(
     losses: [],
     gains: ["현재 공유 시도에만 사용하는 이용 맥락 확인"],
     reversibility: "document-untouched",
-    undoNote: "취소하면 이용 맥락 receipt를 만들지 않고 공유를 중단합니다.",
+    undoNote: "취소하면 이용 맥락 확인 기록을 만들지 않고 공유를 멈춰요.",
     confirmLabel: "위 내용을 확인하고 계속",
   };
 }
@@ -606,7 +606,7 @@ export function studioExportSplitChoiceRequest(input: {
     title: "한 장으로 합치면 캔버스 한계를 넘어요",
     intro:
       `${input.scale}×로 모든 페이지를 한 장에 합치면 브라우저 캔버스 한계`
-      + `(약 ${input.maxCanvasDimLabel}px)를 넘습니다. 저장 방식을 골라 주세요.`,
+      + `(약 ${input.maxCanvasDimLabel}px)를 넘어요. 저장 방식을 골라 주세요.`,
     losses: [],
     gains: [
       `나눠 저장: ${input.scale}× 화질 그대로 ${input.partCount}개 파일`,
@@ -627,7 +627,7 @@ export function studioExportSplitRequiredRequest(input: {
     id: "studio.export.split-required",
     title: "나눠 저장해야 해요",
     intro:
-      `페이지가 길어 ${input.scale}× 한 파일로는 저장할 수 없습니다. `
+      `페이지가 길어서 ${input.scale}× 한 파일로는 저장할 수 없어요. `
       + `${input.partCount}개 파일로 나눠 저장할까요?`,
     losses: [],
     reversibility: "document-untouched",
@@ -703,7 +703,7 @@ export function studioClearAutosaveRequest(input: {
   return {
     id: "studio.autosave.clear",
     title: "이전 그림을 삭제할까요?",
-    intro: "이 기기에 남겨 둔 이전 그림만 삭제합니다. 지금 화면의 그림과 서버에 저장한 작품을 지우는 기능이 아니에요. 삭제하면 되돌릴 수 없으니, 필요하다면 취소하고 백업 파일을 먼저 받아 주세요.",
+    intro: "이 기기에 남겨 둔 이전 그림만 삭제해요. 지금 화면의 그림과 서버에 저장한 작품을 지우는 기능이 아니에요. 삭제하면 되돌릴 수 없으니, 필요하다면 취소하고 백업 파일을 먼저 받아 주세요.",
     losses: [
       {
         label: "이 기기에 남겨 둔 이전 그림",

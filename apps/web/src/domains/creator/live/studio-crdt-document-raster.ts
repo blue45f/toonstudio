@@ -76,7 +76,7 @@ export function mergeRasterOperationLogWithBrushRenderProvenance(host: StudioCrd
     sidecars: readonly unknown[]
   ): StudioRasterOperationLog {
     if (!Array.isArray(sidecars) || sidecars.length === 0) {
-      throw new Error("원자적으로 게시할 브러시 렌더 provenance가 없습니다.");
+      throw new Error("원자적으로 게시할 브러시 렌더 provenance가 없어요.");
     }
     return mergeRasterOperationLogInternal(host, value, sidecars);
   }
@@ -102,7 +102,7 @@ export function mergeRasterOperationLogInternal(host: StudioCrdtDocumentHost,
     const surfaceJson = canonicalStudioRasterJson(incoming.surface);
     const existingSurfaceValue = host.rasterSurfaces.get(surfaceId);
     if (existingSurfaceValue !== undefined && existingSurfaceValue !== surfaceJson) {
-      throw new Error("같은 래스터 surfaceId가 서로 다른 표면 계약을 가리킵니다.");
+      throw new Error("같은 래스터 surfaceId가 서로 다른 표면 계약을 가리켜요.");
     }
     const current = snapshot.logs.get(surfaceId) ?? createStudioRasterOperationLog({
       version: STUDIO_RASTER_CRDT_VERSION,
@@ -155,7 +155,7 @@ export function mergeRasterOperationLogInternal(host: StudioCrdtDocumentHost,
         host.rasterUndoOperations.size + missingUndos.length > STUDIO_RASTER_MAX_UNDO_OPERATIONS ||
         host.rasterUndoAcknowledgements.size + missingAcknowledgements.length >
           STUDIO_RASTER_MAX_UNDO_OPERATIONS) {
-      throw new Error("래스터 CRDT 문서 전역 root 수가 허용 한도를 초과했습니다.");
+      throw new Error("래스터 CRDT 문서 전역 root 수가 허용 한도를 초과했어요.");
     }
     assertRasterProjectedAssetBudget(host, snapshot, incoming.operations, []);
     if (
@@ -274,7 +274,7 @@ export function assertImmutableRasterEntries(host: StudioCrdtDocumentHost,
     for (const entry of entries) {
       const existing = root.get(entry.id);
       if (existing !== undefined && existing !== entry.value) {
-        throw new Error(`같은 ${label} ID가 서로 다른 불변 내용을 가리킵니다.`);
+        throw new Error(`같은 ${label} ID가 서로 다른 불변 내용을 가리켜요.`);
       }
     }
   }
@@ -289,20 +289,20 @@ export function readExactBrushRenderProvenanceSnapshot(host: StudioCrdtDocumentH
       host.brushRenderProvenanceContentIndex.size >
         STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_ENTRIES
     ) {
-      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했습니다.");
+      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했어요.");
     }
 
     let totalBytes = 0;
     for (const [key, value] of host.brushRenderProvenance) {
       totalBytes += crdtMapEntryBytes(key, value);
       if (totalBytes > STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_BYTES) {
-        throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했습니다.");
+        throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했어요.");
       }
     }
     for (const [key, value] of host.brushRenderProvenanceContentIndex) {
       totalBytes += crdtMapEntryBytes(key, value);
       if (totalBytes > STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_BYTES) {
-        throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했습니다.");
+        throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했어요.");
       }
     }
 
@@ -326,7 +326,7 @@ export function readExactBrushRenderProvenanceSnapshot(host: StudioCrdtDocumentH
         !rasterOperation
       ) {
         throw new Error(
-          "브러시 렌더 provenance CRDT에 비정규 또는 고아 항목이 있습니다."
+          "브러시 렌더 provenance CRDT에 비정규 또는 고아 항목이 있어요."
         );
       }
       if (
@@ -334,7 +334,7 @@ export function readExactBrushRenderProvenanceSnapshot(host: StudioCrdtDocumentH
           sidecar.provenanceSha256.slice("sha256:".length)
       ) {
         throw new Error(
-          "래스터 작업 semantic hash가 브러시 렌더 provenance hash와 일치하지 않습니다."
+          "래스터 작업 semantic hash가 브러시 렌더 provenance hash와 일치하지 않아요."
         );
       }
       const expectedIndexKey = brushRenderProvenanceContentIndexKey(sidecar);
@@ -342,14 +342,14 @@ export function readExactBrushRenderProvenanceSnapshot(host: StudioCrdtDocumentH
         host.brushRenderProvenanceContentIndex.get(expectedIndexKey) !==
           sidecar.provenanceSha256
       ) {
-        throw new Error("브러시 렌더 provenance content index가 일치하지 않습니다.");
+        throw new Error("브러시 렌더 provenance content index가 일치하지 않아요.");
       }
       byOperationId.set(operationId, sidecar);
     }
 
     if (host.brushRenderProvenanceContentIndex.size !== byOperationId.size) {
       throw new Error(
-        "브러시 렌더 provenance에 동시 충돌 또는 고아 content index가 있습니다."
+        "브러시 렌더 provenance에 동시 충돌 또는 고아 content index가 있어요."
       );
     }
     for (const [indexKey, provenanceSha256] of host.brushRenderProvenanceContentIndex) {
@@ -362,7 +362,7 @@ export function readExactBrushRenderProvenanceSnapshot(host: StudioCrdtDocumentH
         indexKey !== brushRenderProvenanceContentIndexKey(sidecar)
       ) {
         throw new Error(
-          "브러시 렌더 provenance content index가 비정규이거나 충돌했습니다."
+          "브러시 렌더 provenance content index가 비정규이거나 충돌했어요."
         );
       }
     }
@@ -381,7 +381,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
     incomingOperationsById: ReadonlyMap<string, StudioRasterOperation>
   ): StudioCrdtBrushRenderProvenanceMutation {
     if (values.length > STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_ENTRIES) {
-      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했습니다.");
+      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했어요.");
     }
     const current = readExactBrushRenderProvenanceSnapshot(host, rasterSnapshot);
     const canonicalByOperationId = new Map<string, {
@@ -392,13 +392,13 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
       const parsed = parseStudioBrushRenderProvenanceCrdtSidecar(value);
       if (parsed.status !== "ready") {
         throw new Error(
-          `브러시 렌더 provenance sidecar가 거부되었습니다: ${parsed.reason} ${parsed.path}`
+          `브러시 렌더 provenance sidecar가 거부됐어요: ${parsed.reason} ${parsed.path}`
         );
       }
       const operation = incomingOperationsById.get(parsed.sidecar.operationId);
       if (!operation) {
         throw new Error(
-          "브러시 렌더 provenance는 같은 원자 게시 요청의 래스터 작업을 가리켜야 합니다."
+          "브러시 렌더 provenance는 같은 원자 게시 요청의 래스터 작업을 가리켜야 해요."
         );
       }
       if (
@@ -406,18 +406,18 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
           parsed.sidecar.provenanceSha256.slice("sha256:".length)
       ) {
         throw new Error(
-          "래스터 작업 semantic hash가 브러시 렌더 provenance hash와 일치하지 않습니다."
+          "래스터 작업 semantic hash가 브러시 렌더 provenance hash와 일치하지 않아요."
         );
       }
       const canonical =
         serializeStudioBrushRenderProvenanceCrdtSidecarCanonical(parsed.sidecar);
       if (!canonical) {
-        throw new Error("브러시 렌더 provenance를 정규 직렬화할 수 없습니다.");
+        throw new Error("브러시 렌더 provenance를 정규 직렬화할 수 없어요.");
       }
       const duplicate = canonicalByOperationId.get(parsed.sidecar.operationId);
       if (duplicate && duplicate.canonical !== canonical) {
         throw new Error(
-          "같은 래스터 작업 ID가 서로 다른 불변 브러시 렌더 provenance를 가리킵니다."
+          "같은 래스터 작업 ID가 서로 다른 불변 브러시 렌더 provenance를 가리켜요."
         );
       }
       canonicalByOperationId.set(parsed.sidecar.operationId, {
@@ -427,7 +427,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
     }
     if (canonicalByOperationId.size !== incomingOperationsById.size) {
       throw new Error(
-        "원자 브러시 래스터 게시에는 모든 작업의 렌더 provenance가 필요합니다."
+        "원자 브러시 래스터 게시에는 모든 작업의 렌더 provenance가 필요해요."
       );
     }
 
@@ -437,7 +437,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
       const existing = host.brushRenderProvenance.get(sidecar.operationId);
       if (existing !== undefined && existing !== canonical) {
         throw new Error(
-          "같은 래스터 작업 ID가 서로 다른 불변 브러시 렌더 provenance를 가리킵니다."
+          "같은 래스터 작업 ID가 서로 다른 불변 브러시 렌더 provenance를 가리켜요."
         );
       }
       const indexKey = brushRenderProvenanceContentIndexKey(sidecar);
@@ -446,7 +446,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
         existingIndex !== undefined &&
         existingIndex !== sidecar.provenanceSha256
       ) {
-        throw new Error("브러시 렌더 provenance content index가 불변 값을 위반합니다.");
+        throw new Error("브러시 렌더 provenance content index가 불변 값을 위반해요.");
       }
       if (existing === undefined) {
         registry.push({ id: sidecar.operationId, value: canonical });
@@ -462,7 +462,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
       host.brushRenderProvenanceContentIndex.size + contentIndex.length >
         STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_ENTRIES
     ) {
-      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했습니다.");
+      throw new Error("브러시 렌더 provenance CRDT 항목 수가 허용 한도를 초과했어요.");
     }
     let projectedBytes = current.totalBytes;
     for (const entry of registry) {
@@ -472,7 +472,7 @@ export function prepareBrushRenderProvenanceMutation(host: StudioCrdtDocumentHos
       projectedBytes += crdtMapEntryBytes(entry.id, entry.value);
     }
     if (projectedBytes > STUDIO_CRDT_BRUSH_RENDER_PROVENANCE_MAX_BYTES) {
-      throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했습니다.");
+      throw new Error("브러시 렌더 provenance CRDT 바이트 예산을 초과했어요.");
     }
     return Object.freeze({
       sidecars: Object.freeze(
@@ -517,7 +517,7 @@ export function assertRasterCheckpointMatchesLog(host: StudioCrdtDocumentHost,
       key.actorId === checkpoint.through.actorId &&
       key.eventId === checkpoint.through.eventId
     ))) {
-      throw new Error("래스터 checkpoint 경계가 실제 이벤트와 일치하지 않습니다.");
+      throw new Error("래스터 checkpoint 경계가 실제 이벤트와 일치하지 않아요.");
     }
     const sealedOperationIds = log.operations
       .filter((operation) => compareStudioRasterEventOrder(operationKey(operation), checkpoint.through) <= 0)
@@ -539,7 +539,7 @@ export function assertRasterCheckpointMatchesLog(host: StudioCrdtDocumentHost,
           canonicalStudioRasterJson(checkpoint.sealedUndoOperationIds) ||
         canonicalStudioRasterJson(sealedUndoAcknowledgementIds) !==
           canonicalStudioRasterJson(checkpoint.sealedUndoAcknowledgementIds)) {
-      throw new Error("래스터 checkpoint 봉인 집합이 안정 prefix와 일치하지 않습니다.");
+      throw new Error("래스터 checkpoint 봉인 집합이 안정 prefix와 일치하지 않아요.");
     }
     const sealedOperations = new Set(sealedOperationIds);
     const sealedUndos = new Set(sealedUndoOperationIds);
@@ -550,7 +550,7 @@ export function assertRasterCheckpointMatchesLog(host: StudioCrdtDocumentHost,
       compareStudioRasterEventOrder(acknowledgementKey(acknowledgement), checkpoint.through) > 0 &&
       sealedUndos.has(acknowledgement.undoOperationId)
     ))) {
-      throw new Error("래스터 checkpoint가 닫히지 않은 undo horizon을 봉인합니다.");
+      throw new Error("래스터 checkpoint가 닫히지 않은 undo horizon을 봉인해요.");
     }
   }
 
@@ -565,7 +565,7 @@ export function assertRasterGlobalIdentities(host: StudioCrdtDocumentHost,
     for (const entry of projected) {
       const existingKind = identities.get(entry.id);
       if (existingKind !== undefined && existingKind !== entry.kind) {
-        throw new Error("래스터 이벤트 UUID는 operation/undo/ack/checkpoint 전체에서 전역 고유해야 합니다.");
+        throw new Error("래스터 이벤트 UUID는 operation/undo/ack/checkpoint 전체에서 전역 고유해야 해요.");
       }
       identities.set(entry.id, entry.kind);
     }
@@ -590,7 +590,7 @@ export function assertRasterProjectedAssetBudget(host: StudioCrdtDocumentHost,
       referencedBytes += addRasterAsset(assets, asset, "래스터 checkpoint 자산");
     }
     if (referencedBytes > STUDIO_CRDT_RASTER_MAX_REFERENCED_BYTES) {
-      throw new Error("래스터 CRDT 문서 전역 자산 참조 예산을 초과했습니다.");
+      throw new Error("래스터 CRDT 문서 전역 자산 참조 예산을 초과했어요.");
     }
   }
 
@@ -627,7 +627,7 @@ export function assertRasterMutationFitsTransport(host: StudioCrdtDocumentHost, 
       if (encoded.byteLength + RASTER_LOCAL_UPDATE_ENCODING_HEADROOM_BYTES >
           STUDIO_CRDT_UPDATE_MAX_BYTES) {
         throw new Error(
-          "래스터 CRDT 로컬 업데이트가 전송 한도를 초과합니다. 더 작은 이벤트 묶음으로 나눠 주세요."
+          "래스터 CRDT 로컬 업데이트가 전송 한도를 초과해요. 더 작은 이벤트 묶음으로 나눠 주세요."
         );
       }
     } finally {

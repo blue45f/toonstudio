@@ -27,7 +27,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
       "A single font can be tens of megabytes and a 3D model more. Uploading the same font twice would stack two copies, and deleting one risks removing a file another library still uses. So files are named after a fingerprint of their content (a SHA-256 hash). Identical content has an identical fingerprint and is stored once, and matching fingerprints mean matching content, so damage can be checked by recomputing.",
     ),
     t(
-      "저장은 세 겹입니다. ① 파일시스템 래퍼: 읽기·쓰기·삭제·목록·크기 다섯 함수만 보이고, 경로는 소문자 영숫자와 . _ - 로 4단계·200자까지만 허용합니다. 쓰기는 createWritable()이 임시 파일에 쓰고 닫을 때 바꿔치기해 중간에 꺼져도 원본이 남습니다. ② 저장소: 압축 전 원본의 SHA-256을 키로 blobs 폴더에 두고, 이미 압축된 형식(PNG·WOFF2·GLB 등)은 압축하지 않습니다. ③ 소유자: 글꼴 보관함 같은 소유자가 ‘내가 지금 참조하는 해시 집합’을 통째로 선언합니다.",
+      "저장은 세 겹입니다. ① 파일시스템 래퍼: 읽기, 쓰기, 삭제, 목록, 크기 다섯 함수만 보이고, 경로는 소문자 영숫자와 . _ - 로 4단계·200자까지만 허용합니다. 쓰기는 createWritable()이 임시 파일에 쓰고 닫을 때 바꿔치기해 중간에 꺼져도 원본이 남습니다. ② 저장소: 압축 전 원본의 SHA-256을 키로 blobs 폴더에 두고, 이미 압축된 형식(PNG, WOFF2, GLB 등)은 압축하지 않습니다. ③ 소유자: 글꼴 보관함 같은 소유자가 ‘내가 지금 참조하는 해시 집합’을 통째로 선언합니다.",
       "Storage has three layers. ① A file-system wrapper that shows only five functions (read, write, remove, list, size) and allows only lowercase alphanumerics plus . _ - in paths, up to 4 levels and 200 characters. Writes use createWritable(), which writes a temporary file and swaps it on close, so a crash leaves the original. ② The store, which keys blobs by the SHA-256 of the original bytes and skips compression for already-compressed formats such as PNG, WOFF2 and GLB. ③ Owners, such as the font library, each declaring ‘the full set of hashes I reference right now’.",
     ),
     t(
@@ -188,21 +188,21 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 참조 카운트를 쓰지 않나요?", "Why not reference counting?"),
+        question: t("왜 참조 카운트를 쓰지 않습니까?", "Why not reference counting?"),
         answer: t(
           "코드 주석이 세 가지를 듭니다. 보관함은 목록 전체를 다시 쓰는 연산이 자연스럽고, 카운트는 스스로 고쳐지지 않으며, 증가를 놓치면 살아 있는 자산을 지워 되돌릴 수 없기 때문입니다.",
           "Code comments give three reasons: libraries naturally rewrite their whole list, counts cannot heal themselves, and a missed increment deletes a live asset irrecoverably.",
         ),
       },
       {
-        question: t("방금 저장한 파일을 sweep이 지우면요?", "What if sweep deletes a file that was just saved?"),
+        question: t("방금 저장한 파일을 sweep이 지우면 어떻게 됩니까?", "What if sweep deletes a file that was just saved?"),
         answer: t(
           "삭제 대상은 ‘미참조이면서 만든 지 5분이 지난 것’뿐이라 저장과 참조 확정 사이의 짧은 틈은 유예가 막아 줍니다.",
           "Only files that are unreferenced and older than five minutes are candidates, so the grace period covers the short gap between saving and committing a reference.",
         ),
       },
       {
-        question: t("OPFS를 쓸 수 없는 브라우저는요?", "What about browsers without OPFS?"),
+        question: t("OPFS를 쓸 수 없는 브라우저는 어떻게 됩니까?", "What about browsers without OPFS?"),
         answer: t(
           "실제로 디렉터리를 열어 보고 실패하면 ‘이번 탭 메모리에서만 유지, 창을 닫으면 사라짐’이라고 알립니다. 존재 검사만으로는 시크릿 모드를 구분할 수 없어서 열어 보는 방식을 씁니다.",
           "It actually tries to open the directory and, on failure, tells the user assets stay in this tab’s memory only and vanish when the window closes. An existence check alone cannot tell private mode, so it probes by opening.",
@@ -210,7 +210,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "localStorage를 OPFS의 제품 폴백이라고 말하지 마세요. 폴백은 메모리뿐입니다. studio-opfs-migration.ts는 이전 도구로 코드에 있지만 제품에서 호출하는 곳이 없으니 ‘자동 마이그레이션이 돈다’고 말하면 안 됩니다. 벤치마크 수치는 개발 기기 1대(Chromium·macOS)의 값입니다.",
+      "localStorage를 OPFS의 제품 폴백이라고 말하면 안 됩니다. 폴백은 메모리뿐입니다. studio-opfs-migration.ts는 이전 도구로 코드에 있지만 제품에서 호출하는 곳이 없으니 ‘자동 마이그레이션이 돈다’고 말하면 안 됩니다. 벤치마크 수치는 개발 기기 1대(Chromium·macOS)의 값입니다.",
       "Do not call localStorage a product fallback for OPFS; the fallback is memory only. studio-opfs-migration.ts is a migration tool that exists in code but nothing in the product calls it, so do not say an automatic migration is running. Benchmark figures come from one development machine (Chromium on macOS).",
     ),
   },
@@ -341,7 +341,7 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
     {
       feature: t("프로젝트 보관 · 내보내기와 개인 클라우드", "Project keeping · export and personal cloud"),
       role: t(
-        "프로젝트를 .toonstudio 패키지로 저장하거나, 연결한 개인 클라우드(Google Drive·Dropbox·OneDrive)에 올리는 경로가 따로 있습니다. 공급자 연결은 설정에 따릅니다.",
+        "프로젝트를 .toonstudio 패키지로 저장하거나, 연결한 개인 클라우드(Google Drive, Dropbox, OneDrive)에 올리는 경로가 따로 있습니다. 공급자 연결은 설정에 따릅니다.",
         "A project can be saved as a .toonstudio package or uploaded to a connected personal cloud (Google Drive, Dropbox, OneDrive) through separate paths. Provider connection depends on configuration.",
       ),
       paths: [`${CREATOR}/save-first/studio-project-package.ts`, `${CREATOR}/save-first/personal-cloud-upload.ts`, `${CREATOR}/save-first/personal-cloud-client.ts`],
@@ -380,7 +380,7 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
       language: "ts",
       source: `${CREATOR}/offline/studio-offline-client.ts`,
       ...sampleLines([
-        ["/** 저장소 API가 응답하지 않아도 화면이 멈추지 않게 시간 제한으로 감싼다. */", "/** Wrap a storage call in a time limit so the screen never hangs on a silent API. */"],
+        ["/** 저장소 API가 응답하지 않아도 화면이 멈추지 않게 시간 제한으로 감쌉니다. */", "/** Wrap a storage call in a time limit so the screen never hangs on a silent API. */"],
         "export async function bounded<T>(operation: () => Promise<T>, fallback: T, timeoutMs = 2000): Promise<T> {",
         "  let timer: ReturnType<typeof setTimeout> | undefined;",
         "  try {",
@@ -424,28 +424,28 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("영구 보관을 자동으로 요청하면 안 되나요?", "Why not request persistence automatically?"),
+        question: t("영구 보관을 자동으로 요청하면 안 됩니까?", "Why not request persistence automatically?"),
         answer: t(
           "허용 여부는 브라우저가 사용자 동의와 사용 맥락을 보고 정합니다. 그래서 버튼을 눌렀을 때만 요청하고, 거부되면 내보내기 사본을 안내합니다. 오프라인 복원력 문서에도 ‘영구 저장은 다른 명시적 사용자 동작으로만 요청한다’고 적혀 있습니다.",
           "The browser decides based on user consent and usage context. So it is requested only on a button press and, if refused, an export copy is suggested. The offline-resilience document also states that persistent storage is requested only by another explicit user action.",
         ),
       },
       {
-        question: t("Safe Mode가 작품을 바꾸나요?", "Does Safe Mode change the artwork?"),
+        question: t("Safe Mode가 작품을 바꿉니까?", "Does Safe Mode change the artwork?"),
         answer: t(
-          "아니요. GPU 레인과 라이브 잉크 두 가지 화면 품질만 낮추고 문서의 의미는 그대로입니다. 라이브 잉크가 꺼져도 획은 보통 획으로 그려져 남습니다.",
+          "아닙니다. GPU 레인과 라이브 잉크 두 가지 화면 품질만 낮추고 문서의 의미는 그대로입니다. 라이브 잉크가 꺼져도 획은 보통 획으로 그려져 남습니다.",
           "No. It lowers only two display features, the GPU lanes and live ink, and the document’s meaning stays the same. Even with live ink off, strokes are drawn as ordinary strokes and kept.",
         ),
       },
       {
-        question: t("공간 회수는 무엇을 지우나요?", "What does reclaiming space delete?"),
+        question: t("공간 회수는 무엇을 지웁니까?", "What does reclaiming space delete?"),
         answer: t(
           "복구 저널에서 더 이상 필요 없는 오래된 항목만 정리합니다. 회수할 것이 없으면 아무것도 지우지 않고 ‘브라우저 저장소 설정에서 공간을 직접 확보해 주세요’라고 안내합니다.",
           "Only obsolete old entries in the recovery journal are cleaned. If there is nothing to reclaim, nothing is deleted and the user is asked to free space in the browser’s storage settings.",
         ),
       },
       {
-        question: t("내보내기만 하면 안전한가요?", "Is exporting alone safe enough?"),
+        question: t("내보내기만 하면 안전합니까?", "Is exporting alone safe enough?"),
         answer: t(
           "내보낸 파일은 브라우저 밖 사본이라 사이트 데이터 삭제에는 안전하지만, 파일 자체를 잃으면 같습니다. 개인 클라우드 업로드 경로가 코드에 있으나 공급자 연결은 설정에 따라 달라서 운영 활성 여부는 확인하지 못했습니다.",
           "An exported file is a copy outside the browser and survives site-data deletion, but losing the file is the same loss. A personal-cloud upload path exists in code, but provider connection depends on configuration and I could not confirm it is active in production.",
@@ -453,7 +453,7 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘영구 보관을 받으면 안전하다’고 말하지 마세요. 사용자가 사이트 데이터를 지우거나 기기를 잃으면 사라집니다. 10 MB·100 MB·64 MiB·80%/95% 같은 값은 코드 상수이며 브라우저의 실제 quota와는 무관한 제품 정책입니다. 코드의 순서는 ‘Safe Mode 진입 → 회수 → 성공 시 사유 해제’입니다.",
+      "‘영구 보관을 받으면 안전하다’고 말하면 안 됩니다. 사용자가 사이트 데이터를 지우거나 기기를 잃으면 사라집니다. 10 MB·100 MB·64 MiB·80%/95% 같은 값은 코드 상수이며 브라우저의 실제 quota와는 무관한 제품 정책입니다. 코드의 순서는 ‘Safe Mode 진입 → 회수 → 성공 시 사유 해제’입니다.",
       "Do not say persistence makes data safe: it is lost if the user clears site data or loses the device. Values such as 10 MB, 100 MB, 64 MiB and 80%/95% are code constants and product policy, unrelated to the browser’s real quota. The order in code is enter Safe Mode, reclaim, then clear the reason on success.",
     ),
   },
@@ -478,7 +478,7 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "브라우저의 기본 저장은 ‘다운로드’입니다. 저장할 때마다 다운로드 폴더에 사본이 쌓이고 같은 파일을 덮어쓸 수 없습니다. 원고처럼 같은 파일을 계속 갱신하고 싶을 때는 불편하지요. File System Access API는 사용자가 고른 실제 파일을 열어 둘 수 있게 해 주어, 위치를 한 번 정하면 다음부터는 ‘저장’만 눌러도 그 파일이 갱신됩니다. 이 파일은 브라우저 밖 사본이라 백업의 역할도 합니다.",
+      "브라우저의 기본 저장은 ‘다운로드’입니다. 저장할 때마다 다운로드 폴더에 사본이 쌓이고 같은 파일을 덮어쓸 수 없습니다. 원고처럼 같은 파일을 계속 갱신하고 싶을 때는 불편합니다. File System Access API는 사용자가 고른 실제 파일을 열어 둘 수 있게 해 주어, 위치를 한 번 정하면 다음부터는 ‘저장’만 눌러도 그 파일이 갱신됩니다. 이 파일은 브라우저 밖 사본이라 백업의 역할도 합니다.",
       "Saving in a browser normally means ‘download’. Every save piles another copy into the downloads folder, and an existing file cannot be overwritten, which is awkward for a manuscript that keeps changing. The File System Access API lets a page keep a real file the user chose, so after choosing a location once, pressing ‘save’ updates that same file. Because it is a copy outside the browser, it also acts as a backup.",
     ),
     t(
@@ -486,7 +486,7 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
       "How it works: ① The location picker opens first, inside the click that started the save; the expensive snapshot collection comes after. ② The chosen file handle is kept in IndexedDB (toonstudio-fs-handles) for reuse. ③ On reuse, write permission is checked again, and if it was revoked the handle is deleted and the caller’s fallback (download) takes over. ④ If the user cancels the picker, that counts as ‘cancelled’, not a failure, and no download is forced.",
     ),
     t(
-      "대안은 어디서나 되는 앵커 다운로드지만 덮어쓰기가 불가능합니다. 저장 선택기는 주로 Chromium 계열 데스크톱 브라우저에서 제공되는 것으로 알려져 있어(MDN에서 재확인 권장), 기능이 없으면 다운로드로 자동 강등합니다. 어느 쪽이든 같은 파일을 만들고, 호출자는 결과(파일 핸들·다운로드·취소)를 구분해 받습니다.",
+      "대안은 어디서나 되는 앵커 다운로드지만 덮어쓰기가 불가능합니다. 저장 선택기는 주로 Chromium 계열 데스크톱 브라우저에서 제공되는 것으로 알려져 있어(MDN에서 재확인 권장), 기능이 없으면 다운로드로 자동 강등합니다. 어느 쪽이든 같은 파일을 만들고, 호출자는 결과(파일 핸들, 다운로드, 취소)를 구분해 받습니다.",
       "The alternative is an anchor download that works everywhere but cannot overwrite. The save picker is known to ship mainly in Chromium-based desktop browsers (worth re-checking on MDN), so without it the app falls back to a download automatically. Either way the same file is produced, and the caller receives the outcome (file handle, download or cancelled).",
     ),
     t(
@@ -495,9 +495,9 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("선택창은 클릭 안에서 먼저 연다(비싼 작업은 그 뒤에)", "Open the picker first, inside the click; heavy work comes after"),
+    t("선택창은 클릭 안에서 먼저 엽니다(비싼 작업은 그 뒤에)", "Open the picker first, inside the click; heavy work comes after"),
     t("고른 파일 핸들을 기억해 다음엔 묻지 않고 덮어씀", "The chosen handle is remembered and overwritten without asking"),
-    t("취소는 실패가 아니다 — 다운로드를 강행하지 않음", "Cancel is not failure — no download is forced"),
+    t("취소는 실패가 아닙니다. 다운로드를 강행하지 않음", "Cancel is not failure — no download is forced"),
     t("미지원·권한 회수면 다운로드로 강등", "Unsupported or revoked falls back to a download"),
   ],
   diagram: {
@@ -527,7 +527,7 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
       { from: "user", to: "code", label: t("다음 ‘저장’ 클릭", "Next ‘Save’ click") },
       { from: "code", to: "store", label: t("핸들과 쓰기 권한 확인", "Check handle and permission"), note: t("회수됐으면 핸들 삭제", "A revoked handle is deleted") },
       { from: "code", to: "file", label: t("묻지 않고 덮어쓰기", "Overwrite without asking") },
-      { from: "code", to: "code", label: t("미지원이면 다운로드", "Unsupported: download"), note: t("앵커 download 로 강등", "Falls back to an anchor download") },
+      { from: "code", to: "code", label: t("미지원이면 다운로드", "Unsupported: download"), note: t("앵커 download로 강등", "Falls back to an anchor download") },
     ],
   },
   usage: [
@@ -543,7 +543,7 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 · 내보내기 (일부만 연결)", "Studio · exports (partly wired)"),
       role: t(
-        "내보내기용 저장 도우미(saveExportBlob, chooseExportSaveTarget·writeExportBlobToTarget)는 취소를 취소로 돌려주고 실패하거나 지원하지 않을 때만 다운로드로 폴백합니다. 제품에서 이 경로를 쓰는 곳은 기기 안 채색의 레이어 PSD 저장(StudioOnnxColorizePanel)뿐이고, 일반 내보내기 메뉴는 아직 downloadBlob 다운로드를 씁니다(saveExportBlob 은 테스트에서만 호출).",
+        "내보내기용 저장 도우미(saveExportBlob, chooseExportSaveTarget·writeExportBlobToTarget)는 취소를 취소로 돌려주고 실패하거나 지원하지 않을 때만 다운로드로 폴백합니다. 제품에서 이 경로를 쓰는 곳은 기기 안 채색의 레이어 PSD 저장(StudioOnnxColorizePanel)뿐이고, 일반 내보내기 메뉴는 아직 downloadBlob 다운로드를 씁니다(saveExportBlob은 테스트에서만 호출).",
         "The export save helpers (saveExportBlob, chooseExportSaveTarget and writeExportBlobToTarget) report cancel as cancel and fall back to a download only on failure or lack of support. The only product use of this path is saving the layered PSD of on-device colorizing (StudioOnnxColorizePanel); the regular export menus still use downloadBlob downloads (saveExportBlob is called only in tests).",
       ),
       paths: [`${CREATOR}/export/studio-export.ts#chooseExportSaveTarget`, `${CREATOR}/ai/StudioOnnxColorizePanel.tsx`],
@@ -645,21 +645,21 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("사파리나 파이어폭스에서도 되나요?", "Does it work in Safari or Firefox?"),
+        question: t("사파리나 파이어폭스에서도 됩니까?", "Does it work in Safari or Firefox?"),
         answer: t(
-          "저장 선택기는 주로 Chromium 계열 데스크톱에서 제공되는 것으로 알려져 있어, 지원하지 않으면 다운로드로 자동 강등합니다. 정확한 지원 현황은 발표 전에 MDN에서 다시 확인하세요.",
+          "저장 선택기는 주로 Chromium 계열 데스크톱에서 제공되는 것으로 알려져 있어, 지원하지 않으면 다운로드로 자동 강등합니다. 정확한 지원 현황은 발표 전에 MDN에서 다시 확인하십시오.",
           "The save picker is known to be offered mainly in Chromium-based desktop browsers, so otherwise the app falls back to a download automatically. Re-check the exact support on MDN before presenting.",
         ),
       },
       {
-        question: t("파일 권한을 잃으면요?", "What if permission is lost?"),
+        question: t("파일 권한을 잃으면 어떻게 됩니까?", "What if permission is lost?"),
         answer: t(
           "권한이 회수된 핸들은 지우고 이번 저장은 다운로드 폴백에 맡깁니다. 사용자는 다음에 새 위치를 고르면 됩니다.",
           "A handle whose permission was revoked is deleted and this save goes to the download fallback. The user simply picks a new location next time.",
         ),
       },
       {
-        question: t("왜 선택창을 맨 먼저 여나요?", "Why open the picker first?"),
+        question: t("왜 선택창을 맨 먼저 엽니까?", "Why open the picker first?"),
         answer: t(
           "브라우저는 선택창을 클릭 같은 사용자 제스처 안에서만 열어 줍니다. 대형 문서는 스냅샷을 모으는 데 시간이 걸려서, 먼저 위치를 정하고 나중에 모아 쓰는 순서로 만들었습니다.",
           "Browsers open the picker only inside a user gesture such as a click. Large documents take time to snapshot, so the location is chosen first and the data is collected and written afterwards.",
@@ -667,7 +667,7 @@ export const FILE_SYSTEM_ACCESS_RESAVE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘모든 브라우저에서 같은 파일에 덮어쓴다’고 말하지 마세요. 지원하지 않는 브라우저는 다운로드입니다. 열기·폴더 선택기의 실사용은 코드에서 확인하지 못했습니다. 저장 확장자는 코드 기준 .toonstudio이고 화면 문구는 .toonproject.zip 사본이라 용어를 맞춰야 합니다. 이 파일은 백업의 한 형태일 뿐, 파일을 잃으면 복구할 수 없습니다.",
+      "‘모든 브라우저에서 같은 파일에 덮어쓴다’고 말하면 안 됩니다. 지원하지 않는 브라우저는 다운로드입니다. 열기·폴더 선택기의 실사용은 코드에서 확인하지 못했습니다. 저장 확장자는 코드 기준 .toonstudio이고 화면 문구는 .toonproject.zip 사본이라 용어를 맞춰야 합니다. 이 파일은 백업의 한 형태일 뿐, 파일을 잃으면 복구할 수 없습니다.",
       "Do not say the same file is overwritten in every browser; unsupported browsers download instead. I could not confirm real use of the open-file and folder pickers in code. The saved extension is .toonstudio in code while the screen text says a .toonproject.zip copy, so the terms need aligning. The file is one form of backup only; if it is lost it cannot be recovered.",
     ),
   },
@@ -691,20 +691,20 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "웹앱 매니페스트는 ‘이 사이트를 앱으로 설치하면 이름·아이콘·시작 화면은 무엇인가’를 적은 신분증(JSON 파일)입니다. 이것이 있으면 브라우저가 설치를 제안하고, 설치한 앱은 주소창 없이 독립 창으로 열리며, 아이콘을 길게 누르면 ‘새 작품’ 같은 바로가기가 나옵니다. 그림 도구에서는 브라우저 탭을 찾아 들어가는 수고가 줄어드는 만큼 체감 차이가 큽니다.",
+      "웹앱 매니페스트는 ‘이 사이트를 앱으로 설치하면 이름, 아이콘, 시작 화면은 무엇인가’를 적은 신분증(JSON 파일)입니다. 이것이 있으면 브라우저가 설치를 제안하고, 설치한 앱은 주소창 없이 독립 창으로 열리며, 아이콘을 길게 누르면 ‘새 작품’ 같은 바로가기가 나옵니다. 그림 도구에서는 브라우저 탭을 찾아 들어가는 수고가 줄어드는 만큼 체감 차이가 큽니다.",
       "A web app manifest is an identity card (a JSON file) saying what name, icon and start screen the site has when installed as an app. With it, the browser offers installation, the installed app opens in its own window without an address bar, and a long press on the icon shows shortcuts such as ‘New work’. For a drawing tool, not having to hunt for a browser tab makes a noticeable difference.",
     ),
     t(
-      "메인 매니페스트는 id ‘/’, 시작 주소 /studio, display standalone을 쓰고, display_override로 창 컨트롤 오버레이 → standalone → minimal-ui 순서를 제안합니다. 바로가기는 4개(새 작품·2D·3D·연재 준비), 스크린샷은 데스크톱·모바일 2장, 아이콘은 일반 3종과 maskable 2종입니다. 설치 이벤트(beforeinstallprompt, appinstalled)는 앱 진입 즉시 붙잡아 두었다가 사용자가 버튼을 누를 때 설치창을 띄우고, iOS처럼 이벤트가 없으면 ‘홈 화면에 추가’를 안내합니다.",
+      "메인 매니페스트는 id ‘/’, 시작 주소 /studio, display standalone을 쓰고, display_override로 창 컨트롤 오버레이 → standalone → minimal-ui 순서를 제안합니다. 바로가기는 4개(새 작품, 2D, 3D, 연재 준비), 스크린샷은 데스크톱·모바일 2장, 아이콘은 일반 3종과 maskable 2종입니다. 설치 이벤트(beforeinstallprompt, appinstalled)는 앱 진입 즉시 붙잡아 두었다가 사용자가 버튼을 누를 때 설치창을 띄우고, iOS처럼 이벤트가 없으면 ‘홈 화면에 추가’를 안내합니다.",
       "The main manifest uses id ‘/’, start URL /studio and display standalone, and proposes display_override in the order window-controls-overlay, standalone, minimal-ui. It declares four shortcuts (new work, 2D, 3D, publishing prep), two screenshots (desktop and mobile) and five icons (three regular, two maskable). The install events (beforeinstallprompt, appinstalled) are captured as soon as the app starts and the install dialog is shown when the user presses a button; where no event exists, as on iOS, a ‘Add to Home Screen’ guide is shown.",
     ),
     t(
-      "설치 정체성이 둘입니다. 메인 앱(id ‘/’)과 별도로 /draw-app 매니페스트(id ‘/draw-app’)가 있어 ‘툰드로잉’으로 따로 설치할 수 있고, 시작 주소는 캔버스 중심 모드(drawingShell=app&uiMode=focus…)입니다. 같은 스튜디오 엔진을 다른 신분증으로 여는 방식입니다. 반대로 file_handlers, share_target, launch_handler 같은 고급 항목은 두 매니페스트에 선언돼 있지 않습니다.",
-      "There are two install identities. Besides the main app (id ‘/’), a /draw-app manifest (id ‘/draw-app’) lets users install ‘Toon Draw’ separately, starting in a canvas-first mode (drawingShell=app&uiMode=focus and so on). It opens the same studio engine under a different identity card. Advanced members such as file_handlers, share_target and launch_handler are not declared in either manifest.",
+      "설치 정체성이 둘입니다. 메인 앱(id ‘/’)과 별도로 /draw-app 매니페스트(id ‘/draw-app’)가 있어 ‘툰드로잉’으로 따로 설치할 수 있고, 시작 주소는 캔버스 중심 모드(drawingShell=app&uiMode=focus…)입니다. 같은 스튜디오 엔진을 다른 신분증으로 여는 방식입니다. 메인 앱은 file_handlers와 launch_handler를 선언하고, 툰드로잉은 이를 별도로 선언하지 않습니다. share_target은 두 매니페스트 모두에 없습니다.",
+      "There are two install identities. Besides the main app (id ‘/’), a /draw-app manifest (id ‘/draw-app’) lets users install ‘Toon Draw’ separately, starting in a canvas-first mode (drawingShell=app&uiMode=focus and so on). It opens the same studio engine under a different identity card. The main app declares file_handlers and launch_handler; Toon Draw does not declare them separately. Neither manifest declares share_target.",
     ),
     t(
-      "주의: index.html이 연결하는 매니페스트는 /brand/spectrum-ribbon-v2/manifest.webmanifest인데, 루트 /manifest.webmanifest와 내용이 같습니다(2026-10-07 diff로 확인). 테스트는 루트 사본만 전수 검사하므로 두 파일이 갈라질 위험이 있습니다. 또 display_override 첫 항목이 창 컨트롤 오버레이인데 이를 위한 env(titlebar-area-*) CSS가 코드에 없어, 그 모드에서 상단 UI가 겹치는지는 실기로 확인하지 못했습니다.",
-      "Note: the manifest linked from index.html is /brand/spectrum-ribbon-v2/manifest.webmanifest, and it is identical to the root /manifest.webmanifest (confirmed with a diff on 2026-10-07). The tests check only the root copy in full, so the two could drift apart. Also display_override lists window-controls-overlay first, yet no env(titlebar-area-*) CSS exists in the code, and I could not check on a real device whether the top UI overlaps in that mode.",
+      "index.html은 현재 브랜드의 /brand/jewel-atelier-v1/manifest.webmanifest를 연결합니다. 루트 /manifest.webmanifest와 현재 브랜드 사본의 바이트 일치 및 file_handlers·launch_handler는 회귀 테스트로 검사합니다. 이전 Spectrum 경로는 호환용으로 보존하며 현재 PWA metadata와 별도로 관리합니다.",
+      "index.html links the current brand manifest at /brand/jewel-atelier-v1/manifest.webmanifest. Regression tests check byte equality with the root /manifest.webmanifest plus file_handlers and launch_handler. The previous Spectrum path remains available for compatibility and is maintained separately from the current PWA metadata.",
     ),
   ],
   keyPoints: [
@@ -750,10 +750,10 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
     {
       feature: t("전 사이트 · 설치 가능한 PWA", "Whole site · an installable PWA"),
       role: t(
-        "메인 매니페스트가 이름·아이콘·시작 주소(/studio)·바로가기 4개·스크린샷 2장·display_override를 선언하고, index.html이 이를 연결합니다.",
+        "메인 매니페스트가 이름, 아이콘, 시작 주소(/studio)·바로가기 4개·스크린샷 2장·display_override를 선언하고, index.html이 이를 연결합니다.",
         "The main manifest declares the name, icons, start URL (/studio), four shortcuts, two screenshots and display_override, and index.html links it.",
       ),
-      paths: ["apps/web/index.html", "apps/web/public/brand/spectrum-ribbon-v2/manifest.webmanifest", "apps/web/public/manifest.webmanifest"],
+      paths: ["apps/web/index.html", "apps/web/public/brand/jewel-atelier-v1/manifest.webmanifest", "apps/web/public/manifest.webmanifest"],
       route: "/",
     },
     {
@@ -768,7 +768,7 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
     {
       feature: t("설치 안내 UI", "Install guidance UI"),
       role: t(
-        "beforeinstallprompt·appinstalled·display-mode를 앱 진입 즉시 캡처해 설치 가능·설치됨·수동 안내(iOS) 상태를 화면에 알립니다.",
+        "beforeinstallprompt, appinstalled, display-mode를 앱 진입 즉시 캡처해 설치 가능, 설치됨, 수동 안내(iOS) 상태를 화면에 알립니다.",
         "Captures beforeinstallprompt, appinstalled and display-mode at startup and reports installable, installed or manual-guide (iOS) states.",
       ),
       paths: [`${SHARED_LIB}/pwa-install-store.ts`, "apps/web/src/app/main.tsx"],
@@ -776,7 +776,7 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
     {
       feature: t("품질 게이트 · 매니페스트 검증", "Quality gate · manifest checks"),
       role: t(
-        "아이콘·바로가기·스크린샷 파일이 실제로 있는지 루트 매니페스트 사본으로 전수 검사합니다.",
+        "아이콘, 바로가기, 스크린샷 파일이 실제로 있는지 루트 매니페스트 사본으로 전수 검사합니다.",
         "Checks in full that icon, shortcut and screenshot files exist, against the root copy of the manifest.",
       ),
       paths: [`${SHARED_LIB}/__tests__/pwa-manifest.test.ts`],
@@ -845,7 +845,7 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
   chapterIds: ["pwa-continuity"],
   talk: {
     pitch: t(
-      "웹앱 매니페스트는 사이트를 앱으로 설치할 때의 신분증입니다. ToonStudio는 이름·아이콘·시작 주소와 함께 바로가기 4개와 스크린샷을 선언했고, 메인 앱과 별개로 캔버스 중심의 ‘툰드로잉’을 다른 id로 따로 설치할 수 있게 했습니다. 두 앱은 같은 스튜디오 엔진을 열 뿐 코드가 둘로 갈라진 것이 아닙니다.",
+      "웹앱 매니페스트는 사이트를 앱으로 설치할 때의 신분증입니다. ToonStudio는 이름, 아이콘, 시작 주소와 함께 바로가기 4개와 스크린샷을 선언했고, 메인 앱과 별개로 캔버스 중심의 ‘툰드로잉’을 다른 id로 따로 설치할 수 있게 했습니다. 두 앱은 같은 스튜디오 엔진을 열 뿐 코드가 둘로 갈라진 것이 아닙니다.",
       "A web app manifest is the identity card for installing a site as an app. ToonStudio declares a name, icons and start URL along with four shortcuts and screenshots, and also lets users install a canvas-first ‘Toon Draw’ separately under a different id. The two apps simply open the same studio engine; the code is not forked.",
     ),
     analogy: t(
@@ -854,21 +854,21 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("앱스토어에 올리는 건가요?", "Is this an app-store listing?"),
+        question: t("앱스토어에 올립니까?", "Is this an app-store listing?"),
         answer: t(
           "아닙니다. 브라우저가 매니페스트를 보고 제안하는 설치(PWA)입니다. 모바일 앱 셸(Capacitor)이 따로 있지만 원격 웹을 그대로 싣는 얇은 껍데기로 알려져 있고, 그쪽 동작은 이 카드에서 검증하지 않았습니다.",
           "No. This is browser-offered installation (a PWA) driven by the manifest. A separate mobile shell (Capacitor) exists but is known to be a thin wrapper around the remote web app, and I did not verify its behavior in this card.",
         ),
       },
       {
-        question: t("왜 매니페스트가 둘인가요?", "Why two manifests?"),
+        question: t("왜 매니페스트가 둘입니까?", "Why two manifests?"),
         answer: t(
           "하나는 전체 제작 스튜디오, 하나는 캔버스 중심 드로잉이라는 서로 다른 시작 경험을 별개의 앱으로 설치할 수 있게 하려는 것입니다. id가 다르면 브라우저가 서로 다른 앱으로 취급합니다.",
           "One is the full production studio and the other a canvas-first drawing experience, so each can be installed as its own app. A different id makes the browser treat them as different apps.",
         ),
       },
       {
-        question: t("iOS에서는 설치 버튼이 없나요?", "No install button on iOS?"),
+        question: t("iOS에서는 설치 버튼이 없습니까?", "No install button on iOS?"),
         answer: t(
           "beforeinstallprompt 이벤트가 없는 환경에서는 ‘홈 화면에 추가’를 안내하는 수동 UI를 보여 줍니다.",
           "Where the beforeinstallprompt event is absent, a manual UI explains how to use ‘Add to Home Screen’.",
@@ -876,13 +876,13 @@ export const WEB_APP_MANIFEST_INSTALL_IDENTITY: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "‘창 컨트롤 오버레이를 지원한다’고 말하지 마세요. 선언만 했고 관련 CSS(env(titlebar-area-*))는 코드에 없어 실기 확인이 안 됐습니다. 매니페스트 파일이 루트와 brand 폴더에 두 벌인 점과, 테스트가 루트 사본만 검사한다는 점도 위험 요소입니다. 설치 가능 여부는 브라우저별 조건에 달려 있습니다.",
+      "‘창 컨트롤 오버레이를 지원한다’고 말하면 안 됩니다. 선언만 했고 관련 CSS(env(titlebar-area-*))는 코드에 없어 실기 확인이 안 됐습니다. 매니페스트 파일이 루트와 brand 폴더에 두 벌인 점과, 테스트가 루트 사본만 검사한다는 점도 위험 요소입니다. 설치 가능 여부는 브라우저별 조건에 달려 있습니다.",
       "Do not say window-controls-overlay is supported: it is declared, but no related CSS (env(titlebar-area-*)) exists and it was not checked on a device. The manifest existing twice, at the root and in the brand folder, with tests covering only the root copy is also a risk. Whether installation is offered depends on each browser’s criteria.",
     ),
   },
   technologies: ["Web App Manifest", "Service Worker", "Window Controls Overlay"],
   facts: [
-    { value: "4 · 2 · 5", label: t("메인 매니페스트의 바로가기 · 스크린샷 · 아이콘 수", "Main manifest: shortcuts, screenshots and icons"), source: "apps/web/public/brand/spectrum-ribbon-v2/manifest.webmanifest" },
+    { value: "4 · 2 · 5", label: t("메인 매니페스트의 바로가기 · 스크린샷 · 아이콘 수", "Main manifest: shortcuts, screenshots and icons"), source: "apps/web/public/brand/jewel-atelier-v1/manifest.webmanifest" },
     { value: "/ · /draw-app", label: t("두 설치 정체성의 id", "The ids of the two install identities"), source: "apps/web/public/draw-app/manifest.webmanifest" },
   ],
   reviewedAt: "2026-10-07",

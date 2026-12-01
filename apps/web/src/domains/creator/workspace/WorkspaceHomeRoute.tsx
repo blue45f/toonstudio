@@ -53,7 +53,7 @@ function GuestModeBanner() {
         <Sparkles size={13} aria-hidden="true" className="text-accent" />
         {translateBilingualPair(
           SCOPE,
-          "게스트로 둘러보는 중이에요. 작업물은 이 브라우저에만 저장됩니다.",
+          "게스트로 둘러보는 중이에요. 작업물은 이 브라우저에만 저장돼요.",
           "You're exploring as a guest. Work is saved in this browser only.",
         )}
       </span>
@@ -103,7 +103,7 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
         <div className="relative grid max-w-md gap-4 text-center">
           <span className="mx-auto size-12 animate-pulse rounded-2xl border border-accent/35 bg-accent-soft shadow-[0_0_40px_var(--color-accent-soft)] motion-reduce:animate-none" />
           <p className="font-display text-sm font-bold tracking-[0.12em] text-fg-2">TOONSTUDIO</p>
-          <p className="text-sm text-fg-3">창작 공간을 준비하고 있습니다.</p>
+          <p className="text-sm text-fg-3">창작 공간을 준비하고 있어요.</p>
         </div>
       </section>
     );
@@ -166,7 +166,7 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
         <p className="mt-4 text-xs leading-relaxed text-fg-3">
           {translateBilingualPair(
             SCOPE,
-            "게스트 작업물은 이 브라우저에만 저장돼요. 나중에 가입하면 그대로 가져올 수 있습니다.",
+            "게스트 작업물은 이 브라우저에만 저장돼요. 나중에 가입하면 그대로 가져올 수 있어요.",
             "Guest work stays in this browser. Sign up later to bring it along.",
           )}
         </p>

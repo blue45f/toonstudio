@@ -329,7 +329,7 @@ describe("StudioCommandSearchDialog — 결과 활성화", () => {
     expect(option?.getAttribute("aria-disabled")).toBe("true");
     expect(within(option as HTMLElement).getByText("열 수 없음")).toBeTruthy();
     expect(footerText()).not.toContain("Enter 실행");
-    expect(footerText()).toContain("열 수 없습니다");
+    expect(footerText()).toContain("열 수 없어요");
   });
 
   it("푸터는 활성 행이 실제로 하는 일을 말한다", () => {

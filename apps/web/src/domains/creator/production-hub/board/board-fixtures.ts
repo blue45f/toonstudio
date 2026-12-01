@@ -7,7 +7,7 @@ import { createProductionDemoProject } from "../production-demo";
 export function boardTask(overrides: Partial<ProductionTask> & Pick<ProductionTask, "id">): ProductionTask {
   const aggregate = createProductionDemoProject();
   const source = aggregate.tasks[0];
-  if (!source) throw new Error("샘플 작업이 없습니다.");
+  if (!source) throw new Error("샘플 작업이 없어요.");
   return {
     ...source,
     title: overrides.id,
@@ -26,7 +26,7 @@ export function smallBoardFixture(): ProductionProjectAggregate {
   const aggregate = createProductionDemoProject();
   const source = aggregate.tasks[0];
   const assignment = aggregate.assignments.find((entry) => entry.status === "active");
-  if (!source || !assignment) throw new Error("샘플 데이터가 없습니다.");
+  if (!source || !assignment) throw new Error("샘플 데이터가 없어요.");
   const task: ProductionTask = {
     ...source,
     id: "board-ready",

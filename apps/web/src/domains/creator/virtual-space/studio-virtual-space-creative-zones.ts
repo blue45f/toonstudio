@@ -224,10 +224,10 @@ export function creativeZoneResultNotice(
     case "stop-rest":
       return { ko: "휴식을 마쳤어요.", en: "Break over." };
     case "open-canvas":
-      return { ko: `"${labelKo}" — 캔버스로 이동합니다.`, en: `"${labelEn}" — opening the canvas.` };
+      return { ko: `"${labelKo}": 캔버스로 이동해요.`, en: `"${labelEn}" — opening the canvas.` };
     case "open-gallery":
-      return { ko: `"${labelKo}" — 작품 감상을 시작합니다.`, en: `"${labelEn}" — starting artwork viewing.` };
+      return { ko: `"${labelKo}": 작품 감상을 시작해요.`, en: `"${labelEn}" — starting artwork viewing.` };
     case "open-board":
-      return { ko: `"${labelKo}" — 협업 보드를 엽니다.`, en: `"${labelEn}" — opening the collaboration board.` };
+      return { ko: `"${labelKo}": 협업 보드를 열어요.`, en: `"${labelEn}" — opening the collaboration board.` };
   }
 }

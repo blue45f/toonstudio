@@ -128,7 +128,7 @@ export async function exportStudioPdfConformanceCandidate(
   if (!iccPolicy.ok) {
     return failure(
       "icc-policy-rejected",
-      `ICC 프로필 정책 검사에 실패했습니다(${iccPolicy.code}).`,
+      `ICC 프로필 정책 검사에 실패했어요(${iccPolicy.code}).`,
       { iccPolicy: iccPolicy.receipt },
     );
   }
@@ -148,7 +148,7 @@ export async function exportStudioPdfConformanceCandidate(
   if (!scan.ok) {
     return failure(
       "pdf-scan-failed",
-      `생성된 PDF를 독립적으로 다시 읽지 못했습니다(${scan.error.code}).`,
+      `생성된 PDF를 독립적으로 다시 읽지 못했어요(${scan.error.code}).`,
       { iccPolicy: iccPolicy.receipt },
     );
   }
@@ -163,7 +163,7 @@ export async function exportStudioPdfConformanceCandidate(
   if (!receiptVerification.valid) {
     return failure(
       "receipt-integrity-failed",
-      `PDF 적합성 영수증 무결성 검사에 실패했습니다(${receiptVerification.code}).`,
+      `PDF 적합성 영수증 무결성 검사에 실패했어요(${receiptVerification.code}).`,
       { iccPolicy: iccPolicy.receipt, conformance },
     );
   }

@@ -25,9 +25,14 @@ const STUDIO_SPACE_PAN_INTERACTIVE_SELECTOR = [
   "[role='treeitem']",
 ].join(",");
 
+/** Modal dialogs and shortcut boundaries own their keys; the canvas behind them must not pan. */
+const STUDIO_SPACE_PAN_BLOCKING_SCOPE_SELECTOR = "[aria-modal='true'],[data-studio-shortcut-boundary='true']";
+
 /**
  * Space pans the canvas only from canvas/background focus. Native controls must keep their
  * browser activation behavior; preventing Space on a focused button makes it look keyboard-dead.
+ * Inside a modal or shortcut boundary Space keeps its native meaning too (for example scrolling a
+ * focused preview region), and the hidden canvas must not arm space-pan behind the dialog.
  */
 export function shouldStartStudioSpacePan(input: {
   readonly code: string;
@@ -37,5 +42,6 @@ export function shouldStartStudioSpacePan(input: {
 }): boolean {
   if (input.code !== "Space" || input.editing || input.isSpacePressed) return false;
   const candidate = input.target as { closest?: (selector: string) => Element | null } | null;
-  return !candidate?.closest?.(STUDIO_SPACE_PAN_INTERACTIVE_SELECTOR);
+  return !candidate?.closest?.(STUDIO_SPACE_PAN_INTERACTIVE_SELECTOR)
+    && !candidate?.closest?.(STUDIO_SPACE_PAN_BLOCKING_SCOPE_SELECTOR);
 }

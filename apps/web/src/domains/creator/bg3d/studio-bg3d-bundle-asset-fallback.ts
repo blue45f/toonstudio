@@ -52,7 +52,7 @@ export function resolveStudioBg3dBundleAssetFallback(input: {
       status: "unavailable",
       url: null,
       fallback: "local-catalog",
-      reasonKo: "R2 서빙이 완료되지 않았습니다. 번들 에셋을 배치 가능으로 표시하지 않고 로컬 카탈로그 에셋을 사용하세요.",
+      reasonKo: "R2 서빙이 완료되지 않았어요. 번들 소재를 배치 가능으로 표시하지 않고 로컬 카탈로그 소재를 사용하세요.",
     });
   }
   const hash = (input.sha256 as string).slice("sha256:".length);
@@ -60,6 +60,6 @@ export function resolveStudioBg3dBundleAssetFallback(input: {
     status: "available",
     url: `${root}${hash}.glb`,
     fallback: "none",
-    reasonKo: "배포 인덱스에서 R2 서빙 완료가 확인됐습니다.",
+    reasonKo: "배포 인덱스에서 R2 서빙 완료가 확인됐어요.",
   });
 }

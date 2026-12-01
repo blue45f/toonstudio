@@ -21,7 +21,7 @@ export class HiringStore {
       if (client) { try { await client.query("ROLLBACK"); } catch { /* Connection may already be lost. */ } }
       if (error instanceof HttpException) throw error;
       // Never expose SQL arguments, resume content, contacts or database diagnostics.
-      throw new ServiceUnavailableException("저장소 응답을 확인하지 못했어요. 완료로 처리하지 않았습니다.");
+      throw new ServiceUnavailableException("저장소 응답을 확인하지 못했어요. 완료로 처리하지 않았어요.");
     } finally { client?.release(); }
   }
   async active(client: PoolClient, actor: string): Promise<void> {

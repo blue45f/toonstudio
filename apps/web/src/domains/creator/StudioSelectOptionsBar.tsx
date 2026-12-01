@@ -181,7 +181,7 @@ export function StudioSelectOptionsBar({
 
       {onTransform ? (
         <button type="button" onClick={onTransform} disabled={locked}
-          title={locked ? r3c07StatusText("studio.panelStatus.r3c07.selectOptions.lockedTransform", "잠긴 선택 항목은 변형할 수 없습니다") : "선택한 레이어 또는 픽셀 영역 변형"}
+          title={locked ? r3c07StatusText("studio.panelStatus.r3c07.selectOptions.lockedTransform", "잠긴 선택 항목은 변형할 수 없어요") : "선택한 레이어 또는 픽셀 영역 변형"}
           className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <Maximize2 size={15} aria-hidden />변형
         </button>
@@ -191,7 +191,7 @@ export function StudioSelectOptionsBar({
           id="edit-text"
           icon={MessageSquareText}
           label={textEditLabel}
-          description="선택한 레터링을 캔버스 위에서 바로 수정합니다."
+          description="선택한 레터링을 캔버스에서 바로 고쳐요."
           preview="text"
           tip="T를 눌러도 선택한 말풍선이나 글자를 즉시 편집할 수 있어요."
           showLabel
@@ -203,7 +203,7 @@ export function StudioSelectOptionsBar({
         id="duplicate"
         icon={Copy}
         label="복제"
-        description="선택한 요소를 같은 위치에 복제합니다."
+        description="선택한 요소를 같은 자리에 복제해요."
         preview="layer-duplicate"
         onClick={onDuplicate}
       />
@@ -213,7 +213,7 @@ export function StudioSelectOptionsBar({
           id={locked ? "unlock" : "lock"}
           icon={locked ? LockOpen : Lock}
           label={locked ? "잠금 해제" : "잠금"}
-          description={locked ? "선택 요소의 잠금을 풉니다." : "선택 요소를 고정해 실수 편집을 막습니다."}
+          description={locked ? "선택한 요소의 잠금을 풀어요." : "선택한 요소를 잠가 실수로 고치지 않게 해요."}
           preview="layer-lock"
           onClick={onToggleLock}
         />
@@ -223,7 +223,7 @@ export function StudioSelectOptionsBar({
         id="delete"
         icon={Trash2}
         label="삭제"
-        description="현재 선택한 요소를 제거합니다. 실행취소로 되돌릴 수 있어요."
+        description="선택한 요소를 지워요. 실행 취소로 되돌릴 수 있어요."
         preview="layer-delete"
         danger
         onClick={onDelete}
@@ -251,7 +251,7 @@ export function StudioSelectOptionsBar({
             id="bring-front"
             icon={ArrowUpToLine}
             label="맨 앞"
-            description="선택한 요소를 현재 페이지의 가장 앞쪽으로 올립니다."
+            description="선택한 요소를 이 페이지의 맨 앞으로 올려요."
             preview="layer-reorder-front"
             showLabel
             onClick={onBringFront}
@@ -260,7 +260,7 @@ export function StudioSelectOptionsBar({
             id="send-back"
             icon={ArrowDownToLine}
             label="맨 뒤"
-            description="선택한 요소를 현재 페이지의 가장 뒤쪽으로 보냅니다."
+            description="선택한 요소를 이 페이지의 맨 뒤로 보내요."
             preview="layer-reorder-back"
             showLabel
             onClick={onSendBack}
@@ -270,7 +270,7 @@ export function StudioSelectOptionsBar({
               id="fit-bubble"
               icon={ScanText}
               label="텍스트 맞춤"
-              description="대사 길이에 맞춰 말풍선 높이를 자동으로 조절합니다."
+              description="대사 길이에 맞춰 말풍선 높이를 자동으로 맞춰요."
               preview="bubble"
               previewVariant="fit-text"
               showLabel

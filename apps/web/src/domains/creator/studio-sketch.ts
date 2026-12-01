@@ -347,31 +347,31 @@ export const SKETCH_PRESETS: SketchPreset[] = [
   {
     id: "photocopy",
     label: "포토카피",
-    tip: "윤곽만 검은 잉크로 남기고 평면은 하얗게 날려 복사기 톤을 만듭니다.",
+    tip: "윤곽만 검은 잉크로 남기고 평면은 하얗게 날려 복사기 톤을 만들어요.",
     value: normalizeSketch({ type: "photocopy", strength: 100, detail: 4 }),
   },
   {
     id: "hatch-light",
     label: "크로스해치(연한)",
-    tip: "성긴 대각 해치선으로 은은한 펜 음영을 넣습니다.",
+    tip: "성긴 대각 해치선으로 은은한 펜 음영을 넣어요.",
     value: normalizeSketch({ type: "crosshatch", strength: 80, detail: 6 }),
   },
   {
     id: "hatch-dense",
     label: "진한 해치",
-    tip: "촘촘한 교차 해치로 어두운 면을 강하게 채운 망가 톤을 냅니다.",
+    tip: "촘촘한 교차 해치로 어두운 면을 강하게 채운 망가 톤을 내요.",
     value: normalizeSketch({ type: "crosshatch", strength: 100, detail: 2 }),
   },
   {
     id: "stamp",
     label: "스탬프",
-    tip: "흑백 2계조 도장으로 강렬한 실루엣 잉크 스탬프를 찍습니다.",
+    tip: "흑백 2계조 도장으로 강렬한 실루엣 잉크 스탬프를 찍어요.",
     value: normalizeSketch({ type: "stamp", strength: 100, detail: 5 }),
   },
   {
     id: "mezzotint",
     label: "메조틴트",
-    tip: "규칙적인 흑백 점 입자로 동판화 같은 메조틴트 질감을 더합니다.",
+    tip: "규칙적인 흑백 점 입자로 동판화 같은 메조틴트 질감을 더해요.",
     value: normalizeSketch({ type: "mezzotint", strength: 90, detail: 2 }),
   },
 ];

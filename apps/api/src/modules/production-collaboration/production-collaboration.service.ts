@@ -1,6 +1,6 @@
-import { validateProductionWorkflowMutation } from "@toonstudio/contracts/production-workflow";
+import { applyCheckedProductionMutation } from "./production-resubmission-command";
 import { applyProductionWorkflowCommand } from "./production-workflow-command";
-import { applyProductionReviewDecision, assertProductionTaskMutationSafety } from "./production-approval-command";
+import { applyProductionReviewDecision } from "./production-approval-command";
 import { applyProductionSubmissionCommand } from "./production-submission-command";
 import { applyProductionReviewPolicyCommand } from "./production-review-policy-command";
 import { productionTaskBatchPreconditions } from "./production-task-batch-concurrency";
@@ -122,7 +122,7 @@ function assertProjectIdentity(
   value: { readonly projectId: string },
 ): void {
   if (value.projectId !== aggregate.projectId) {
-    throw new BadRequestException("명령의 프로젝트 식별자가 현재 프로젝트와 일치하지 않습니다.");
+    throw new BadRequestException("명령의 프로젝트 식별자가 현재 프로젝트와 일치하지 않아요.");
   }
 }
 
@@ -145,7 +145,7 @@ function assertTaskBatchPreconditions(
   const expectedDuplicates = duplicateIds(expectedTasks);
   if (taskDuplicates.length > 0 || expectedDuplicates.length > 0) {
     throw new BadRequestException({
-      message: "작업 묶음에 중복 식별자가 있습니다.",
+      message: "작업 묶음에 중복 식별자가 있어요.",
       taskDuplicates,
       expectedDuplicates,
     });
@@ -155,7 +155,7 @@ function assertTaskBatchPreconditions(
   const unrelated = expectedTasks.filter((task) => !updateIds.has(task.id)).map((task) => task.id);
   if (unrelated.length > 0) {
     throw new BadRequestException({
-      message: "비교할 작업은 같은 작업 묶음에 포함되어야 합니다.",
+      message: "비교할 작업은 같은 작업 묶음에 포함되어야 해요.",
       taskIds: unrelated,
     });
   }
@@ -169,7 +169,7 @@ function assertTaskBatchPreconditions(
   }
   if (conflicts.length > 0) {
     throw new ConflictException({
-      message: "다른 변경이 감지되어 작업 묶음을 안전하게 적용하지 않았습니다.",
+      message: "다른 변경이 감지되어 작업 묶음을 안전하게 적용하지 않았어요.",
       taskIds: conflicts,
     });
   }
@@ -183,7 +183,7 @@ function assertAssignmentCanAct(
   const partyId = actorPartyId(aggregate, actorUserId);
   const assignment = aggregate.assignments.find((entry) => entry.id === assignmentId);
   if (!partyId || !assignment || assignment.partyId !== partyId || assignment.status !== "active") {
-    throw new ForbiddenException("현재 사용자의 활성 역할 배정으로만 이 결정을 기록할 수 있습니다.");
+    throw new ForbiddenException("현재 사용자의 활성 역할 배정으로만 이 결정을 기록할 수 있어요.");
   }
 }
 
@@ -214,6 +214,8 @@ function eventTarget(command: ProductionCommand): { type: string; id: string } {
       return { type: "deliverable", id: command.deliverable.id };
     case "upsert-submission":
       return { type: "submission", id: command.submission.id };
+    case "resubmit-for-review":
+      return { type: "submission", id: command.previousSubmissionId };
     case "submit-task-output":
       return { type: "submission", id: command.submissionId };
     case "upsert-studio-revision-link":
@@ -329,7 +331,7 @@ function applyEpisodeCommand(
   let nextEpisode = episode;
   if (!current) {
     if (episode.revision !== 0 || !["episode-planning", "story-drafting"].includes(episode.state)) {
-      throw new BadRequestException("새 회차 협업은 기획 또는 스토리 초안 상태의 revision 0으로 시작해야 합니다.");
+      throw new BadRequestException("새 회차 협업은 기획 또는 스토리 초안 상태의 revision 0으로 시작해야 해요.");
     }
   } else if (current.state !== episode.state) {
     nextEpisode = transitionEpisodeCollaboration(current, episode.state, {
@@ -372,7 +374,7 @@ function applyHandoffCommand(
   }
   if (["accepted-by-art", "production-started"].includes(next.status) && !readiness.ready) {
     throw new BadRequestException({
-      message: "인수인계 준비 조건이 충족되지 않았습니다.",
+      message: "인수인계 준비 조건이 충족되지 않았어요.",
       readiness,
     });
   }
@@ -429,7 +431,7 @@ function applyPlanningRecord(
     );
     if (inactive.length > 0 || missingEvidence.length > 0) {
       throw new BadRequestException({
-        message: "승인된 기획 문서의 역할·검수 증빙이 부족합니다.",
+        message: "승인된 기획 문서의 역할·검수 증빙이 부족해요.",
         inactiveAssignmentIds: inactive,
         missingApprovalEvidenceAssignmentIds: missingEvidence,
       });
@@ -442,7 +444,7 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateProjectBrief(record.value),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "Project Brief를 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "Project Brief를 저장할 수 없어요.", issues });
       return { ...aggregate, projectBriefs: upsertById(aggregate.projectBriefs, record.value) };
     }
     case "series-master": {
@@ -451,7 +453,7 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateSeriesMaster(record.value),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "Series Master를 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "Series Master를 저장할 수 없어요.", issues });
       return { ...aggregate, seriesMasters: upsertById(aggregate.seriesMasters, record.value) };
     }
     case "season-plan": {
@@ -460,7 +462,7 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateSeasonPlan(record.value),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "시즌 계획을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "시즌 계획을 저장할 수 없어요.", issues });
       return { ...aggregate, seasonPlans: upsertById(aggregate.seasonPlans, record.value) };
     }
     case "episode-plan": {
@@ -469,7 +471,7 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateEpisodePlan(record.value),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "회차 계획을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "회차 계획을 저장할 수 없어요.", issues });
       return { ...aggregate, episodePlans: upsertById(aggregate.episodePlans, record.value) };
     }
     case "scene-plan": {
@@ -481,7 +483,7 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateScenePlan(record.value, episodePlan),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "장면 계획을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "장면 계획을 저장할 수 없어요.", issues });
       return { ...aggregate, scenePlans: upsertById(aggregate.scenePlans, record.value) };
     }
     case "cut-plan": {
@@ -493,23 +495,23 @@ function applyPlanningRecord(
         ...validatePlanningRevision(current, record.value),
         ...validateCutPlan(record.value, scenePlan),
       ];
-      if (issues.length > 0) throw new BadRequestException({ message: "컷 계획을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "컷 계획을 저장할 수 없어요.", issues });
       return { ...aggregate, cutPlans: upsertById(aggregate.cutPlans, record.value) };
     }
     case "asset-requirement": {
       const issues = validateAssetRequirement(record.value);
-      if (issues.length > 0) throw new BadRequestException({ message: "에셋 요구사항을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "소재 요구사항을 저장할 수 없어요.", issues });
       return { ...aggregate, assetRequirements: upsertById(aggregate.assetRequirements, record.value) };
     }
     case "risk": {
       if (record.value.ownerAssignmentId) {
         const owner = aggregate.assignments.find((entry) => entry.id === record.value.ownerAssignmentId);
         if (!owner || owner.status !== "active") {
-          throw new BadRequestException("위험 담당자는 활성 역할 배정이어야 합니다.");
+          throw new BadRequestException("위험 담당자는 활성 역할 배정이어야 해요.");
         }
       }
       const issues = validateProductionRisk(record.value);
-      if (issues.length > 0) throw new BadRequestException({ message: "위험 항목을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "위험 항목을 저장할 수 없어요.", issues });
       return { ...aggregate, risks: upsertById(aggregate.risks, record.value) };
     }
     case "decision": {
@@ -533,7 +535,7 @@ function applyPlanningRecord(
           issues.push("superseded-decision-missing-or-domain-mismatch");
         }
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "결정 기록을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "결정 기록을 저장할 수 없어요.", issues });
       return { ...aggregate, decisions: upsertById(aggregate.decisions, record.value) };
     }
   }
@@ -544,7 +546,7 @@ function commercialActorParty(
   actorUserId: string,
 ): string {
   const partyId = actorPartyId(aggregate, actorUserId);
-  if (!partyId) throw new ForbiddenException("프로젝트 당사자만 상업 기록을 작성할 수 있습니다.");
+  if (!partyId) throw new ForbiddenException("프로젝트 당사자만 상업 기록을 작성할 수 있어요.");
   return partyId;
 }
 
@@ -559,14 +561,14 @@ function applyCommercialRecord(
     case "proposal": {
       if (["draft", "submitted", "clarification", "withdrawn"].includes(record.value.status)
         && record.value.proposerPartyId !== actorParty) {
-        throw new ForbiddenException("제안 당사자만 제안서를 작성·제출·철회할 수 있습니다.");
+        throw new ForbiddenException("제안 당사자만 제안서를 작성·제출·철회할 수 있어요.");
       }
       const scopePackage = aggregate.scopePackages.find(
         (entry) => entry.id === record.value.scopePackageId
           && entry.revision === record.value.scopePackageRevision,
       ) ?? null;
       const issues = validateProcurementProposal(record.value, scopePackage);
-      if (issues.length > 0) throw new BadRequestException({ message: "제안서를 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "제안서를 저장할 수 없어요.", issues });
       return { ...aggregate, proposals: upsertById(aggregate.proposals, record.value) };
     }
     case "agreement": {
@@ -599,7 +601,7 @@ function applyCommercialRecord(
           issues.push(`illegal-agreement-transition:${current.status}:${record.value.status}`);
         }
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "계약 기록을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "계약 기록을 저장할 수 없어요.", issues });
       return { ...aggregate, agreements: upsertById(aggregate.agreements, record.value) };
     }
     case "change-order": {
@@ -614,19 +616,19 @@ function applyCommercialRecord(
         !aggregate.assignments.some((assignment) => assignment.id === assignmentId && assignment.status === "active"))) {
         issues.push("change-order-approver-inactive");
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "ChangeOrder를 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "ChangeOrder를 저장할 수 없어요.", issues });
       return { ...aggregate, changeOrders: upsertById(aggregate.changeOrders, record.value) };
     }
     case "milestone": {
       const agreement = aggregate.agreements.find((entry) => entry.id === record.value.agreementId);
-      if (!agreement) throw new BadRequestException("마일스톤의 계약을 찾을 수 없습니다.");
+      if (!agreement) throw new BadRequestException("마일스톤의 계약을 찾을 수 없어요.");
       const milestones = upsertById(aggregate.contractMilestones, record.value);
       const issues = [...validateContractMilestones(agreement, milestones)];
       if (record.value.acceptedSubmissionIds.some((submissionId) =>
         !aggregate.submissions.some((submission) => submission.id === submissionId && submission.status === "approved"))) {
         issues.push("milestone-approved-submission-missing");
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "계약 마일스톤을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "계약 마일스톤을 저장할 수 없어요.", issues });
       return { ...aggregate, contractMilestones: milestones };
     }
     case "delivery-revision": {
@@ -647,19 +649,19 @@ function applyCommercialRecord(
       if (current?.status === "accepted" && record.value.status !== "superseded") {
         issues.push("accepted-delivery-requires-supersession");
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "납품 revision을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "납품 revision을 저장할 수 없어요.", issues });
       return { ...aggregate, deliveryRevisions: upsertById(aggregate.deliveryRevisions, record.value) };
     }
     case "invoice": {
       if (["draft", "issued"].includes(record.value.status) && record.value.issuerPartyId !== actorParty) {
-        throw new ForbiddenException("청구 발행 당사자만 청구서를 작성·발행할 수 있습니다.");
+        throw new ForbiddenException("청구 발행 당사자만 청구서를 작성·발행할 수 있어요.");
       }
       const agreement = aggregate.agreements.find((entry) => entry.id === record.value.agreementId) ?? null;
       const milestone = record.value.milestoneId
         ? aggregate.contractMilestones.find((entry) => entry.id === record.value.milestoneId) ?? null
         : null;
       const issues = validateInvoice(record.value, agreement, milestone);
-      if (issues.length > 0) throw new BadRequestException({ message: "청구 기록을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "청구 기록을 저장할 수 없어요.", issues });
       return { ...aggregate, invoices: upsertById(aggregate.invoices, record.value) };
     }
     case "payment": {
@@ -669,12 +671,12 @@ function applyCommercialRecord(
         invoice,
         aggregate.assignments.filter((assignment) => assignment.status === "active").map((assignment) => assignment.id),
       );
-      if (issues.length > 0) throw new BadRequestException({ message: "지급 기록을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "지급 기록을 저장할 수 없어요.", issues });
       return { ...aggregate, paymentRecords: upsertById(aggregate.paymentRecords, record.value) };
     }
     case "dispute": {
       if (["open", "response"].includes(record.value.status) && record.value.openedByPartyId !== actorParty) {
-        throw new ForbiddenException("분쟁 제기 당사자만 이 진술을 기록할 수 있습니다.");
+        throw new ForbiddenException("분쟁 제기 당사자만 이 진술을 기록할 수 있어요.");
       }
       const agreement = aggregate.agreements.find((entry) => entry.id === record.value.agreementId) ?? null;
       const issues = [...validateProductionDispute(record.value, agreement)];
@@ -682,7 +684,7 @@ function applyCommercialRecord(
         !aggregate.parties.some((party) => party.id === partyId))) {
         issues.push("dispute-respondent-party-missing");
       }
-      if (issues.length > 0) throw new BadRequestException({ message: "분쟁 기록을 저장할 수 없습니다.", issues });
+      if (issues.length > 0) throw new BadRequestException({ message: "분쟁 기록을 저장할 수 없어요.", issues });
       return { ...aggregate, disputes: upsertById(aggregate.disputes, record.value) };
     }
   }
@@ -695,17 +697,17 @@ function applyPlanningSnapshot(
 ): { readonly aggregate: ProductionProjectAggregate; readonly derived: unknown } {
   assertProjectIdentity(aggregate, input);
   if (aggregate.planningSnapshots.some((entry) => entry.id === input.id)) {
-    throw new BadRequestException("동일한 기획 snapshot 식별자가 이미 존재합니다.");
+    throw new BadRequestException("같은 기획 snapshot 식별자가 이미 있어요.");
   }
   const activeIds = new Set(aggregate.assignments
     .filter((assignment) => assignment.status === "active")
     .map((assignment) => assignment.id));
   if (input.approvedByAssignmentIds.some((assignmentId) => !activeIds.has(assignmentId))) {
-    throw new BadRequestException("기획 snapshot 승인자는 모두 활성 역할 배정이어야 합니다.");
+    throw new BadRequestException("기획 snapshot 승인자는 모두 활성 역할 배정이어야 해요.");
   }
   const actorAssignments = activeActorAssignmentIds(aggregate, actorUserId);
   if (!actorAssignments.some((assignmentId) => input.approvedByAssignmentIds.includes(assignmentId))) {
-    throw new ForbiddenException("snapshot 승인자 중 한 명만 snapshot을 확정할 수 있습니다.");
+    throw new ForbiddenException("snapshot 승인자 중 한 명만 snapshot을 확정할 수 있어요.");
   }
   const approvalAssignments = new Set(aggregate.reviewDecisions
     .filter((decision) => decision.reviewRoundId === input.id
@@ -716,7 +718,7 @@ function applyPlanningSnapshot(
   );
   if (missingApprovalEvidence.length > 0) {
     throw new BadRequestException({
-      message: "snapshot 승인 결정 증빙이 부족합니다.",
+      message: "snapshot 승인 결정 증빙이 부족해요.",
       missingApprovalAssignmentIds: missingApprovalEvidence,
     });
   }
@@ -724,25 +726,25 @@ function applyPlanningSnapshot(
   let episodes = aggregate.episodes;
   if (["story-lock", "thumbnail-lock", "joint-proof", "publication"].includes(snapshot.type)) {
     if (snapshot.scope.kind !== "episode") {
-      throw new BadRequestException("회차 잠금 snapshot은 episode scope여야 합니다.");
+      throw new BadRequestException("회차 잠금 snapshot은 episode scope여야 해요.");
     }
     const episode = episodes.find((entry) => entry.episodeId === snapshot.scope.id);
-    if (!episode) throw new BadRequestException("snapshot 대상 회차를 찾을 수 없습니다.");
+    if (!episode) throw new BadRequestException("snapshot 대상 회차를 찾을 수 없어요.");
     let next = { ...episode, revision: episode.revision + 1, updatedAt: snapshot.createdAt };
     if (snapshot.type === "story-lock") {
       const revision = [...snapshot.sourceRevisionRefs].reverse().find((entry) => entry.lineage === "narrative");
-      if (!revision) throw new BadRequestException("StoryLock에는 narrative revision이 필요합니다.");
+      if (!revision) throw new BadRequestException("StoryLock에는 narrative revision이 필요해요.");
       next = { ...next, storyLockApproved: true, narrativeRevisionRef: revision };
     } else if (snapshot.type === "thumbnail-lock") {
       const revision = [...snapshot.sourceRevisionRefs].reverse().find((entry) => entry.lineage === "visual");
-      if (!revision) throw new BadRequestException("ThumbnailLock에는 visual revision이 필요합니다.");
+      if (!revision) throw new BadRequestException("ThumbnailLock에는 visual revision이 필요해요.");
       next = { ...next, thumbnailLockApproved: true, visualRevisionRef: revision };
     } else if (snapshot.type === "joint-proof") {
       const revision = [...snapshot.sourceRevisionRefs].reverse().find((entry) => entry.lineage === "integrated");
-      if (!revision) throw new BadRequestException("JointProof에는 integrated revision이 필요합니다.");
+      if (!revision) throw new BadRequestException("JointProof에는 integrated revision이 필요해요.");
       next = { ...next, jointProofApproved: true, integratedRevisionRef: revision };
     } else {
-      if (!episode.jointProofApproved) throw new BadRequestException("게시 snapshot 전에 JointProof 승인이 필요합니다.");
+      if (!episode.jointProofApproved) throw new BadRequestException("게시 snapshot 전에 JointProof 승인이 필요해요.");
       const manifest = [...aggregate.creditManifests]
         .filter((entry) => entry.episodeId === episode.episodeId)
         .sort((left, right) => right.revision - left.revision)[0] ?? null;
@@ -754,7 +756,7 @@ function applyPlanningSnapshot(
         requiredApproverAssignmentIds: input.approvedByAssignmentIds,
       });
       if (!preflight.passed) {
-        throw new BadRequestException({ message: "게시 snapshot의 크레딧·권리 preflight가 실패했습니다.", preflight });
+        throw new BadRequestException({ message: "게시 snapshot의 크레딧·권리 preflight가 실패했어요.", preflight });
       }
       next = { ...next, creditPreflightPassed: true, publicationPreflightPassed: true };
     }
@@ -852,7 +854,7 @@ function sanitizeBoardOrderColumns(
 
 function applyCommand(
   aggregate: ProductionProjectAggregate,
-  command: ProductionCommand,
+  command: Exclude<ProductionCommand, { type: "resubmit-for-review" }>,
   actorUserId: string,
   at: string,
   taskOutputCaptures?: ProductionTaskOutputCaptures,
@@ -871,11 +873,11 @@ function applyCommand(
         authorityRules: command.authorityRules,
       });
       if (issues.length > 0) {
-        throw new BadRequestException({ message: "협업 역할·권한 그래프가 올바르지 않습니다.", issues });
+        throw new BadRequestException({ message: "협업 역할·권한 그래프가 올바르지 않아요.", issues });
       }
       for (const party of aggregate.parties.filter((entry) => entry.accountUserId === actorUserId)) {
         if (!command.parties.some((entry) => entry.id === party.id && entry.accountUserId === actorUserId)) {
-          throw new BadRequestException("프로젝트 소유 당사자는 협업 설정에서 제거할 수 없습니다.");
+          throw new BadRequestException("프로젝트 소유 당사자는 협업 설정에서 제거할 수 없어요.");
         }
       }
       const charters = command.charter
@@ -888,7 +890,7 @@ function applyCommand(
           .map((assignment) => assignment.id);
         const charterIssues = validateCreativeCharter(command.charter, criticalAssignments);
         if (charterIssues.length > 0) {
-          throw new BadRequestException({ message: "Creative Charter가 완료되지 않았습니다.", issues: charterIssues });
+          throw new BadRequestException({ message: "Creative Charter가 완료되지 않았어요.", issues: charterIssues });
         }
       }
       return {
@@ -908,7 +910,7 @@ function applyCommand(
     case "upsert-clarification": {
       const clarification = command.clarification;
       if (!aggregate.handoffs.some((handoff) => handoff.id === clarification.handoffId)) {
-        throw new BadRequestException("질문이 참조하는 인수인계 패키지가 없습니다.");
+        throw new BadRequestException("질문이 참조하는 인수인계 패키지가 없어요.");
       }
       assertAssignmentCanAct(aggregate, actorUserId, clarification.askedByAssignmentId);
       return {
@@ -928,7 +930,7 @@ function applyCommand(
         aggregate,
       });
       if (issues.length > 0) {
-        throw new BadRequestException({ message: "창작 branch를 저장할 수 없습니다.", issues });
+        throw new BadRequestException({ message: "창작 branch를 저장할 수 없어요.", issues });
       }
       return {
         aggregate: {
@@ -948,18 +950,18 @@ function applyCommand(
         branch,
       });
       if (issues.length > 0) {
-        throw new BadRequestException({ message: "병합 요청을 저장할 수 없습니다.", issues });
+        throw new BadRequestException({ message: "병합 요청을 저장할 수 없어요.", issues });
       }
       if (["approved", "merged"].includes(command.mergeRequest.status)) {
         const policy = aggregate.reviewPolicies.find((entry) => entry.id === command.mergeRequest.mergePolicyId);
-        if (!policy) throw new BadRequestException("병합 승인 정책을 찾을 수 없습니다.");
+        if (!policy) throw new BadRequestException("병합 승인 정책을 찾을 수 없어요.");
         const requiredLanes = new Set(command.mergeRequest.requiredReviewLanes);
         const scopedPolicy = {
           ...policy,
           lanes: policy.lanes.filter((lane) => requiredLanes.has(lane.lane)),
         };
         if (scopedPolicy.lanes.length !== requiredLanes.size) {
-          throw new BadRequestException("병합 요청의 필수 검수 lane이 정책에 모두 포함되지 않았습니다.");
+          throw new BadRequestException("병합 요청의 필수 검수 lane이 정책에 모두 포함되지 않았어요.");
         }
         const approval = evaluateReviewApproval(
           scopedPolicy,
@@ -968,18 +970,18 @@ function applyCommand(
           ),
         );
         if (!approval.approved) {
-          throw new BadRequestException({ message: "필수 검수 lane이 승인되지 않았습니다.", approval });
+          throw new BadRequestException({ message: "필수 검수 lane이 승인되지 않았어요.", approval });
         }
       }
       let branches = aggregate.branches;
       let episodes = aggregate.episodes;
       if (command.mergeRequest.status === "merged") {
         if (!branch || !command.mergeRequest.mergedRevisionRef) {
-          throw new BadRequestException("병합 결과 revision과 source branch가 필요합니다.");
+          throw new BadRequestException("병합 결과 revision과 source branch가 필요해요.");
         }
         branches = upsertById(branches, Object.freeze({ ...branch, status: "merged" as const }));
         const episode = episodes.find((entry) => entry.episodeId === command.mergeRequest.episodeId);
-        if (!episode) throw new BadRequestException("병합 대상 회차를 찾을 수 없습니다.");
+        if (!episode) throw new BadRequestException("병합 대상 회차를 찾을 수 없어요.");
         const revision = command.mergeRequest.mergedRevisionRef;
         const nextEpisode = command.mergeRequest.targetLineage === "narrative"
           ? { ...episode, narrativeRevisionRef: revision, revision: episode.revision + 1 }
@@ -1017,15 +1019,15 @@ function applyCommand(
       const tasks = upsertById(aggregate.tasks, task);
       const cycles = detectTaskDependencyCycles(tasks);
       if (cycles.length > 0) {
-        throw new BadRequestException({ message: "작업 의존성에 순환이 있습니다.", cycles });
+        throw new BadRequestException({ message: "작업 의존성에 순환이 있어요.", cycles });
       }
       return { aggregate: { ...aggregate, tasks } };
     }
     case "upsert-task-batch": {
       assertTaskBatchPreconditions(aggregate, command.tasks, command.expectedTasks);
       const absentIds = command.expectedAbsentTaskIds ?? [];
-      if (new Set(absentIds).size !== absentIds.length || absentIds.some((id) => !command.tasks.some((task) => task.id === id))) throw new BadRequestException("새 작업 사전 조건이 올바르지 않습니다.");
-      if (absentIds.some((id) => aggregate.tasks.some((task) => task.id === id))) throw new ConflictException("같은 작업이 이미 저장되었습니다. 최신 작업을 확인하세요.");
+      if (new Set(absentIds).size !== absentIds.length || absentIds.some((id) => !command.tasks.some((task) => task.id === id))) throw new BadRequestException("새 작업 사전 조건이 올바르지 않아요.");
+      if (absentIds.some((id) => aggregate.tasks.some((task) => task.id === id))) throw new ConflictException("같은 작업이 이미 저장됐어요. 최신 작업을 확인하세요.");
       let tasks = aggregate.tasks;
       for (const task of command.tasks) {
         assertProjectIdentity(aggregate, task);
@@ -1033,7 +1035,7 @@ function applyCommand(
       }
       const cycles = detectTaskDependencyCycles(tasks);
       if (cycles.length > 0) {
-        throw new BadRequestException({ message: "작업 묶음의 의존성에 순환이 있습니다.", cycles });
+        throw new BadRequestException({ message: "작업 묶음의 의존성에 순환이 있어요.", cycles });
       }
       return {
         aggregate: { ...aggregate, tasks },
@@ -1041,20 +1043,20 @@ function applyCommand(
       };
     }
     case "upsert-episode-operations": {
-      if ((aggregate.workflowProfile || command.expectedWorkflowRevision !== undefined) && (aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new ConflictException("제작 공정이 변경되었습니다. 최신 설정에서 일정을 다시 확인하세요.");
+      if ((aggregate.workflowProfile || command.expectedWorkflowRevision !== undefined) && (aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new ConflictException("제작 공정이 변경됐어요. 최신 설정에서 일정을 다시 확인하세요.");
       if (!command.episode && !command.episodePlan && command.tasks.length === 0) {
-        throw new BadRequestException("회차 운영 명령에 저장할 내용이 없습니다.");
+        throw new BadRequestException("회차 운영 명령에 저장할 내용이 없어요.");
       }
       if (command.episode && command.episode.episodeId !== command.episodeId) {
-        throw new BadRequestException("회차 운영 명령의 회차 식별자가 일치하지 않습니다.");
+        throw new BadRequestException("회차 운영 명령의 회차 식별자가 일치하지 않아요.");
       }
       if (command.episodePlan && command.episodePlan.episodeId !== command.episodeId) {
-        throw new BadRequestException("회차 계획의 회차 식별자가 일치하지 않습니다.");
+        throw new BadRequestException("회차 계획의 회차 식별자가 일치하지 않아요.");
       }
       let next = aggregate;
       if (command.episode) next = applyEpisodeCommand(next, command.episode);
       if (!next.episodes.some((episode) => episode.episodeId === command.episodeId)) {
-        throw new BadRequestException("운영 일정을 저장할 회차가 없습니다.");
+        throw new BadRequestException("운영 일정을 저장할 회차가 없어요.");
       }
       if (command.episodePlan) {
         next = applyPlanningRecord(next, {
@@ -1066,13 +1068,13 @@ function applyCommand(
       for (const task of command.tasks) {
         assertProjectIdentity(next, task);
         if (task.scope.kind !== "episode" || task.scope.id !== command.episodeId) {
-          throw new BadRequestException("회차 운영 작업의 범위가 대상 회차와 일치하지 않습니다.");
+          throw new BadRequestException("회차 운영 작업의 범위가 대상 회차와 일치하지 않아요.");
         }
         tasks = upsertById(tasks, normalizeTaskTiming({ ...next, tasks }, task, at));
       }
       const cycles = detectTaskDependencyCycles(tasks);
       if (cycles.length > 0) {
-        throw new BadRequestException({ message: "회차 공정 의존성에 순환이 있습니다.", cycles });
+        throw new BadRequestException({ message: "회차 공정 의존성에 순환이 있어요.", cycles });
       }
       return {
         aggregate: { ...next, tasks },
@@ -1096,7 +1098,7 @@ function applyCommand(
       const issues = validateProductionOperationsRecord(aggregate, record);
       if (issues.length > 0) {
         throw new BadRequestException({
-          message: "제작 운영 기록을 저장할 수 없습니다.",
+          message: "제작 운영 기록을 저장할 수 없어요.",
           issues,
         });
       }
@@ -1187,14 +1189,14 @@ function applyCommand(
         && command.notifications.length === 0
         && command.evaluatedRules.length === 0
       ) {
-        throw new BadRequestException("자동화 실행 결과가 비어 있습니다.");
+        throw new BadRequestException("자동화 실행 결과가 비어 있어요.");
       }
       assertTaskBatchPreconditions(aggregate, command.tasks, []);
       const notificationDuplicates = duplicateIds(command.notifications);
       const ruleDuplicates = duplicateIds(command.evaluatedRules);
       if (notificationDuplicates.length > 0 || ruleDuplicates.length > 0) {
         throw new BadRequestException({
-          message: "자동화 실행 결과에 중복 식별자가 있습니다.",
+          message: "자동화 실행 결과에 중복 식별자가 있어요.",
           notificationDuplicates,
           ruleDuplicates,
         });
@@ -1206,7 +1208,7 @@ function applyCommand(
       }
       const cycles = detectTaskDependencyCycles(tasks);
       if (cycles.length > 0) {
-        throw new BadRequestException({ message: "자동화 업무 의존성에 순환이 있습니다.", cycles });
+        throw new BadRequestException({ message: "자동화 업무 의존성에 순환이 있어요.", cycles });
       }
       let next: ProductionProjectAggregate = { ...aggregate, tasks };
       for (const notification of command.notifications) {
@@ -1214,7 +1216,7 @@ function applyCommand(
         const issues = validateProductionOperationsRecord(next, record);
         if (issues.length > 0) {
           throw new BadRequestException({
-            message: "자동화 알림을 저장할 수 없습니다.",
+            message: "자동화 알림을 저장할 수 없어요.",
             issues,
           });
         }
@@ -1228,7 +1230,7 @@ function applyCommand(
         const issues = validateProductionOperationsRecord(next, record);
         if (issues.length > 0) {
           throw new BadRequestException({
-            message: "자동화 실행 상태를 저장할 수 없습니다.",
+            message: "자동화 실행 상태를 저장할 수 없어요.",
             issues,
           });
         }
@@ -1266,7 +1268,7 @@ function applyCommand(
       if (cycles.length > 0) issues.push("schedule-task-cycle");
       if (issues.length > 0) {
         throw new BadRequestException({
-          message: "일정 회복안을 적용할 수 없습니다.",
+          message: "일정 회복안을 적용할 수 없어요.",
           issues,
           cycles,
         });
@@ -1302,7 +1304,7 @@ function applyCommand(
     case "publish-scope-package": {
       assertProjectIdentity(aggregate, command.scopePackage);
       if (aggregate.scopePackages.some((entry) => entry.id === command.scopePackage.id)) {
-        throw new BadRequestException("기존 발주 범위는 Addendum 명령으로만 변경할 수 있습니다.");
+        throw new BadRequestException("기존 발주 범위는 Addendum 명령으로만 변경할 수 있어요.");
       }
       const scopePackage = createImmutableScopePackage(command.scopePackage) as ScopePackage;
       return {
@@ -1315,7 +1317,7 @@ function applyCommand(
     }
     case "amend-scope-package": {
       const previous = aggregate.scopePackages.find((entry) => entry.id === command.previousPackageId);
-      if (!previous) throw new BadRequestException("변경할 발주 범위를 찾을 수 없습니다.");
+      if (!previous) throw new BadRequestException("변경할 발주 범위를 찾을 수 없어요.");
       assertProjectIdentity(aggregate, command.replacement);
       const replacement = createImmutableScopePackage(command.replacement) as ScopePackage;
       const addendum = createScopePackageAddendum({
@@ -1359,7 +1361,7 @@ function applyCommand(
         requiredApproverAssignmentIds: command.requiredApproverAssignmentIds,
       });
       if (command.manifest.status === "approved" && !preflight.passed) {
-        throw new BadRequestException({ message: "크레딧 승인 조건이 충족되지 않았습니다.", preflight });
+        throw new BadRequestException({ message: "크레딧 승인 조건이 충족되지 않았어요.", preflight });
       }
       return {
         aggregate: {
@@ -1382,7 +1384,7 @@ function applyCommand(
       assertProjectIdentity(aggregate, command.plan);
       const issues = validateCompensationPlan(command.plan as CompensationPlan);
       if (issues.length > 0) {
-        throw new BadRequestException({ message: "보상·수익 배분 계획이 올바르지 않습니다.", issues });
+        throw new BadRequestException({ message: "보상·수익 배분 계획이 올바르지 않아요.", issues });
       }
       return {
         aggregate: {
@@ -1396,25 +1398,25 @@ function applyCommand(
       assertProjectIdentity(aggregate, risk);
       const current = aggregate.risks.find((entry) => entry.id === risk.id) ?? null;
       if ((!current && risk.revision !== 1) || (current && risk.revision !== current.revision + 1)) {
-        throw new ConflictException("위험 항목 revision이 현재 값과 일치하지 않습니다.");
+        throw new ConflictException("위험 항목 revision이 현재 값과 일치하지 않아요.");
       }
       if (risk.ownerAssignmentId) {
         const owner = aggregate.assignments.find((entry) => entry.id === risk.ownerAssignmentId);
         if (!owner || owner.status !== "active") {
-          throw new BadRequestException("위험 담당자는 활성 역할 배정이어야 합니다.");
+          throw new BadRequestException("위험 담당자는 활성 역할 배정이어야 해요.");
         }
       }
       const issues = validateProductionRisk(risk);
       if (issues.length > 0) {
-        throw new BadRequestException({ message: "위험 항목을 저장할 수 없습니다.", issues });
+        throw new BadRequestException({ message: "위험 항목을 저장할 수 없어요.", issues });
       }
       return { aggregate: { ...aggregate, risks: upsertById(aggregate.risks, risk) } };
     }
     case "transition-risk": {
       const risk = aggregate.risks.find((entry) => entry.id === command.riskId);
-      if (!risk) throw new BadRequestException("변경할 위험 항목을 찾을 수 없습니다.");
+      if (!risk) throw new BadRequestException("변경할 위험 항목을 찾을 수 없어요.");
       if (risk.revision !== command.expectedRiskRevision) {
-        throw new ConflictException("위험 항목이 다른 사용자에 의해 변경되었습니다.");
+        throw new ConflictException("위험 항목이 다른 사용자에 의해 변경됐어요.");
       }
       const next = transitionProductionRisk(risk, command.toStatus, {
         reason: command.reason,
@@ -1427,22 +1429,22 @@ function applyCommand(
       assertProjectIdentity(aggregate, response);
       const current = aggregate.riskResponses.find((entry) => entry.id === response.id) ?? null;
       if (!aggregate.risks.some((risk) => risk.id === response.riskId)) {
-        throw new BadRequestException("대응을 연결할 위험 항목을 찾을 수 없습니다.");
+        throw new BadRequestException("대응을 연결할 위험 항목을 찾을 수 없어요.");
       }
       if (current && current.riskId !== response.riskId) {
-        throw new BadRequestException("위험 대응의 연결 대상은 변경할 수 없습니다.");
+        throw new BadRequestException("위험 대응의 연결 대상은 변경할 수 없어요.");
       }
       if ((!current && response.status !== "proposed") || (current && response.status !== current.status)) {
-        throw new BadRequestException("위험 대응 상태 변경은 전용 상태 전이 명령을 사용해야 합니다.");
+        throw new BadRequestException("위험 대응 상태 변경은 전용 상태 전이 명령을 사용해야 해요.");
       }
       if (response.ownerAssignmentId) {
         const owner = aggregate.assignments.find((entry) => entry.id === response.ownerAssignmentId);
         if (!owner || owner.status !== "active") {
-          throw new BadRequestException("위험 대응 담당자는 활성 역할 배정이어야 합니다.");
+          throw new BadRequestException("위험 대응 담당자는 활성 역할 배정이어야 해요.");
         }
       }
       if (response.linkedTaskId && !aggregate.tasks.some((task) => task.id === response.linkedTaskId)) {
-        throw new BadRequestException("위험 대응에 연결할 작업을 찾을 수 없습니다.");
+        throw new BadRequestException("위험 대응에 연결할 작업을 찾을 수 없어요.");
       }
       return {
         aggregate: {
@@ -1453,9 +1455,9 @@ function applyCommand(
     }
     case "transition-risk-response": {
       const response = aggregate.riskResponses.find((entry) => entry.id === command.responseId);
-      if (!response) throw new BadRequestException("상태를 변경할 위험 대응을 찾을 수 없습니다.");
+      if (!response) throw new BadRequestException("상태를 변경할 위험 대응을 찾을 수 없어요.");
       if (command.expectedResponseRevision !== undefined && command.expectedResponseRevision !== (response.revision ?? 0)) {
-        throw new ConflictException("위험 대응 revision이 현재 값과 일치하지 않습니다.");
+        throw new ConflictException("위험 대응 revision이 현재 값과 일치하지 않아요.");
       }
       try {
         const next = transitionProductionRiskResponse(response, command.toStatus, {
@@ -1470,15 +1472,15 @@ function applyCommand(
           },
         };
       } catch (error) {
-        throw new BadRequestException(error instanceof Error ? error.message : "위험 대응 상태를 변경할 수 없습니다.");
+        throw new BadRequestException(error instanceof Error ? error.message : "위험 대응 상태를 변경할 수 없어요.");
       }
     }
 
     case "suppress-risk-signal": {
       const signal = aggregate.riskSignals.find((entry) => entry.id === command.signalId);
-      if (!signal) throw new BadRequestException("숨길 위험 신호를 찾을 수 없습니다.");
+      if (!signal) throw new BadRequestException("숨길 위험 신호를 찾을 수 없어요.");
       if (signal.severity === "critical") {
-        throw new BadRequestException("긴급 위험 신호는 숨길 수 없습니다.");
+        throw new BadRequestException("긴급 위험 신호는 숨길 수 없어요.");
       }
       assertAssignmentCanAct(aggregate, actorUserId, command.suppressedByAssignmentId);
       const nextSignal: ProductionRiskSignal = Object.freeze({
@@ -1502,13 +1504,13 @@ function applyCommand(
       const policy = command.policy;
       assertProjectIdentity(aggregate, policy);
       if (policy.revision !== aggregate.riskPolicy.revision + 1) {
-        throw new ConflictException("위험 정책 revision이 현재 값과 일치하지 않습니다.");
+        throw new ConflictException("위험 정책 revision이 현재 값과 일치하지 않아요.");
       }
       if (policy.blockedWarningHours > policy.blockedCriticalHours) {
-        throw new BadRequestException("차단 경고 기준은 긴급 기준보다 클 수 없습니다.");
+        throw new BadRequestException("차단 경고 기준은 긴급 기준보다 클 수 없어요.");
       }
       if (policy.capacityWarningPercent > policy.capacityCriticalPercent) {
-        throw new BadRequestException("작업량 주의 기준은 긴급 기준보다 클 수 없습니다.");
+        throw new BadRequestException("작업량 주의 기준은 긴급 기준보다 클 수 없어요.");
       }
       return { aggregate: { ...aggregate, riskPolicy: Object.freeze(policy) } };
     }
@@ -1533,14 +1535,14 @@ function applyCommand(
     }
     case "rebaseline-task": {
       const task = aggregate.tasks.find((entry) => entry.id === command.taskId);
-      if (!task) throw new BadRequestException("재기준화할 작업을 찾을 수 없습니다.");
+      if (!task) throw new BadRequestException("재기준화할 작업을 찾을 수 없어요.");
       if (task.sourceAgreementMilestoneId && !command.sourceChangeRequestId) {
-        throw new BadRequestException("계약 마일스톤 작업의 재기준화에는 승인된 변경 요청이 필요합니다.");
+        throw new BadRequestException("계약 마일스톤 작업의 재기준화에는 승인된 변경 요청이 필요해요.");
       }
       if (command.sourceChangeRequestId) {
         const request = aggregate.changeRequests.find((entry) => entry.id === command.sourceChangeRequestId);
         if (!request || !["approved", "implementing", "verification", "completed"].includes(request.status)) {
-          throw new BadRequestException("승인된 변경 요청을 찾을 수 없습니다.");
+          throw new BadRequestException("승인된 변경 요청을 찾을 수 없어요.");
         }
       }
       const nextTask = Object.freeze({
@@ -1591,7 +1593,7 @@ function requireExternalReviewAccess(
     || Date.parse(access.expiresAt) <= Date.now()
     || !externalReviewTokenMatches(access.tokenDigest, token)
   ) {
-    throw new NotFoundException("유효한 외부 검수 링크를 찾을 수 없습니다.");
+    throw new NotFoundException("유효한 외부 검수 링크를 찾을 수 없어요.");
   }
   return access;
 }
@@ -1790,17 +1792,17 @@ export class ProductionCollaborationService {
     body: SubmitProductionExternalReviewDto,
   ) {
     if (body.decision !== "approve" && !body.note.trim()) {
-      throw new BadRequestException("댓글 또는 수정 요청에는 내용을 입력해야 합니다.");
+      throw new BadRequestException("댓글 또는 수정 요청에는 내용을 입력해야 해요.");
     }
     const result = await this.run(() => this.repository.mutatePublicReview({
       projectId,
       mutate: (current) => {
         const access = requireExternalReviewAccess(current, reviewId, body.token);
         if (!access.permissions.includes("comment") && body.decision === "comment") {
-          throw new ForbiddenException("이 링크에는 댓글 권한이 없습니다.");
+          throw new ForbiddenException("이 링크에는 댓글 권한이 없어요.");
         }
         if (!access.permissions.includes("approve") && body.decision !== "comment") {
-          throw new ForbiddenException("이 링크에는 승인 결정 권한이 없습니다.");
+          throw new ForbiddenException("이 링크에는 승인 결정 권한이 없어요.");
         }
         const response: ExternalReviewResponse = {
           id: body.responseId,
@@ -1816,12 +1818,12 @@ export class ProductionCollaborationService {
             || existingResponse.decision !== response.decision
             || existingResponse.note !== response.note
           ) {
-            throw new ConflictException("같은 외부 검수 응답 식별자가 다른 내용에 이미 사용되었습니다.");
+            throw new ConflictException("같은 외부 검수 응답 식별자가 다른 내용에 이미 사용됐어요.");
           }
           return { aggregate: current, derived: externalReviewProjection(current, access) };
         }
         if (access.responses.length >= MAX_EXTERNAL_REVIEW_RESPONSES) {
-          throw new HttpException("외부 검수 응답 한도에 도달했습니다.", HttpStatus.TOO_MANY_REQUESTS);
+          throw new HttpException("외부 검수 응답 한도에 도달했어요.", HttpStatus.TOO_MANY_REQUESTS);
         }
         const responseTime = Date.parse(response.createdAt);
         const recentResponseCount = access.responses.filter((entry) => {
@@ -1831,7 +1833,7 @@ export class ProductionCollaborationService {
         }).length;
         if (recentResponseCount >= MAX_EXTERNAL_REVIEW_RESPONSES_PER_WINDOW) {
           throw new HttpException(
-            "짧은 시간에 너무 많은 검수 응답이 제출되었습니다.",
+            "짧은 시간에 너무 많은 검수 응답이 제출됐어요.",
             HttpStatus.TOO_MANY_REQUESTS,
           );
         }
@@ -1934,14 +1936,12 @@ export class ProductionCollaborationService {
         if (input.command.type === "upsert-operations-record" && input.command.record.kind === "saved-view") {
           const id = input.command.record.value.id;
           const previous = current.savedViews?.find((view) => view.id === id);
-          if (previous?.shared && previous.filters["board-kind"] === "workflow-board" && !access.manage) throw new ForbiddenException("팀 보기는 관리자만 변경할 수 있습니다.");
+          if (previous?.shared && previous.filters["board-kind"] === "workflow-board" && !access.manage) throw new ForbiddenException("팀 보기는 관리자만 변경할 수 있어요.");
         }
         const beforeDigest = stableProductionFingerprint(current);
         const at = new Date().toISOString();
-        const mutation = applyCommand(current, input.command, actorUserId, at, taskOutputCaptures);
-        assertProductionTaskMutationSafety(current, mutation.aggregate, at);
-        const workflowIssues = validateProductionWorkflowMutation(current, mutation.aggregate, at);
-        if (workflowIssues.length) throw new BadRequestException({ message: "공정 운영 조건을 충족하지 못했습니다.", issues: workflowIssues });
+        const mutation = applyCheckedProductionMutation(current, input.command, actorUserId, at, access,
+          applyCommand, taskOutputCaptures);
         const riskEvaluation = evaluateRiskAggregate(mutation.aggregate, at);
         const aggregate = commitProductionAggregate(current, {
           expectedRevision: taskBatchPreconditions && input.expectedRevision < current.revision ? current.revision : input.expectedRevision,
@@ -1969,34 +1969,34 @@ export class ProductionCollaborationService {
     } catch (error) {
       if (error instanceof ProductionProjectNotFoundError) {
         throw new NotFoundException(error.target === "work"
-          ? "연결할 작품을 찾을 수 없습니다."
-          : "제작 프로젝트를 찾을 수 없습니다.");
+          ? "연결할 작품을 찾을 수 없어요."
+          : "제작 프로젝트를 찾을 수 없어요.");
       }
       if (error instanceof ProductionProjectForbiddenError) {
         throw new ForbiddenException(
           error.operation === "create"
-            ? "작품 소유자만 제작 프로젝트를 만들 수 있습니다."
+            ? "작품 소유자만 제작 프로젝트를 만들 수 있어요."
             : error.operation === "manage"
-              ? "프로젝트 운영 권한이 필요합니다."
+              ? "프로젝트 운영 권한이 필요해요."
               : error.operation === "view"
-                ? "이 제작 프로젝트를 볼 권한이 없습니다."
-                : "이 제작 프로젝트를 변경할 권한이 없습니다.",
+                ? "이 제작 프로젝트를 볼 권한이 없어요."
+                : "이 제작 프로젝트를 변경할 권한이 없어요.",
         );
       }
       if (error instanceof ProductionProjectRevisionConflictError) {
         throw new ConflictException({
-          message: "제작 프로젝트가 다른 사용자에 의해 변경되었습니다.",
+          message: "제작 프로젝트가 다른 사용자에 의해 변경됐어요.",
           currentRevision: error.currentRevision,
         });
       }
       if (error instanceof ProductionProjectMutationConflictError) {
-        throw new ConflictException("같은 명령 식별자가 다른 내용에 이미 사용되었습니다.");
+        throw new ConflictException("같은 명령 식별자가 다른 내용에 이미 사용됐어요.");
       }
       if (error instanceof ProductionProjectIdentityConflictError) {
         throw new ConflictException(
           error.code === "work_already_linked"
-            ? "이 작품에는 이미 제작 프로젝트가 연결되어 있습니다."
-            : "같은 제작 프로젝트 식별자가 이미 사용 중입니다.",
+            ? "이 작품에는 이미 제작 프로젝트가 연결되어 있어요."
+            : "같은 제작 프로젝트 식별자가 이미 사용 중이에요.",
         );
       }
       if (error instanceof BadRequestException || error instanceof ForbiddenException) {

@@ -89,18 +89,18 @@ function successMessage(item: StudioUnifiedAssetItem): string {
     return frozenStatus4Text(
       "studio.frozenStatus4.assets.successOpened",
       { title: item.title },
-      "{title} 편집 도구를 열었습니다."
+      "{title} 편집 도구를 열었어요."
     );
   if (item.useMode === "apply")
     return frozenStatus4Text(
       "studio.frozenStatus4.assets.successApplied",
       { title: item.title },
-      "{title} 장면을 배치했습니다."
+      "{title} 장면을 배치했어요."
     );
   return frozenStatus4Text(
     "studio.frozenStatus4.assets.successInserted",
     { title: item.title },
-    "{title}을(를) 캔버스에 삽입했습니다."
+    "{title}을(를) 캔버스에 삽입했어요."
   );
 }
 
@@ -318,7 +318,7 @@ export function StudioUnifiedAssetWorkspace({
           tone: "error",
           message: frozenStatus4Text(
             "studio.frozenStatus4.assets.addLocked",
-            "검토 잠금을 해제한 뒤 에셋을 추가해 주세요."
+            "검토 잠금을 해제한 뒤 소재를 추가해 주세요."
           ),
         },
       });
@@ -335,7 +335,7 @@ export function StudioUnifiedAssetWorkspace({
           tone: "error",
           message: frozenStatus4Text(
             "studio.frozenStatus4.assets.cautionRights",
-            "권리와 출처 확인이 필요한 에셋입니다. 상세 패널에서 확인 후 사용해 주세요."
+            "권리와 출처 확인이 필요한 소재예요. 상세 패널에서 확인 후 사용해 주세요."
           ),
         },
       });
@@ -348,7 +348,7 @@ export function StudioUnifiedAssetWorkspace({
         throw new Error(
           frozenStatus4Text(
             "studio.frozenStatus4.assets.cannotUseAsset",
-            "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다."
+            "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요."
           )
         );
       commitPreferences(
@@ -364,7 +364,7 @@ export function StudioUnifiedAssetWorkspace({
               ? caught.message
               : frozenStatus4Text(
                   "studio.frozenStatus4.assets.useFailed",
-                  "에셋을 사용하지 못했습니다. 캔버스 상태를 확인해 주세요."
+                  "소재를 사용하지 못했어요. 캔버스 상태를 확인해 주세요."
                 ),
         },
       });
@@ -398,7 +398,7 @@ export function StudioUnifiedAssetWorkspace({
         throw new Error(
           frozenStatus4Text(
             "studio.frozenStatus4.assets.cannotOpenTool",
-            "현재 상태에서는 이 도구를 열 수 없습니다."
+            "현재 상태에서는 이 도구를 열 수 없어요."
           )
         );
     } catch (caught: unknown) {
@@ -410,7 +410,7 @@ export function StudioUnifiedAssetWorkspace({
               ? caught.message
               : frozenStatus4Text(
                   "studio.frozenStatus4.assets.openToolFailed",
-                  "도구를 열지 못했습니다."
+                  "도구를 열지 못했어요."
                 ),
         },
       });
@@ -431,7 +431,7 @@ export function StudioUnifiedAssetWorkspace({
   return (
     <section
       ref={workspaceRef}
-      aria-label={bi("통합 에셋 작업 공간", "Unified asset workspace")}
+      aria-label={bi("통합 소재 작업 공간", "Unified asset workspace")}
       data-studio-unified-asset-workspace="true"
       data-studio-asset-workspace-layout="results-first"
       className="studio-unified-assets"
@@ -460,7 +460,7 @@ export function StudioUnifiedAssetWorkspace({
         <div>
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
-              {bi("에셋 통합 검색", "Search all assets")}
+              {bi("소재 통합 검색", "Search all assets")}
             </label>
             <Search
               size={16}
@@ -483,7 +483,7 @@ export function StudioUnifiedAssetWorkspace({
               <button
                 type="button"
                 onClick={() => changeQuery("")}
-                aria-label={bi("통합 에셋 검색어 지우기", "Clear asset search")}
+                aria-label={bi("통합 소재 검색어 지우기", "Clear asset search")}
                 className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3"
               >
                 <X size={16} aria-hidden="true" />
@@ -552,7 +552,7 @@ export function StudioUnifiedAssetWorkspace({
                             ? caught.message
                             : frozenStatus4Text(
                                 "studio.frozenStatus4.assets.importFailed",
-                                "이미지를 가져오지 못했습니다."
+                                "이미지를 가져오지 못했어요."
                               ),
                       },
                     })
@@ -648,7 +648,7 @@ export function StudioUnifiedAssetWorkspace({
               ) : (
                 <p className="py-3 text-xs text-fg-3">
                   {bi(
-                    "에셋을 선택하면 실제 미리보기와 적용 옵션이 표시됩니다.",
+                    "소재를 고르면 실제 미리보기와 적용 옵션이 나타나요.",
                     "Select an asset to preview it and choose how to apply it."
                   )}
                 </p>

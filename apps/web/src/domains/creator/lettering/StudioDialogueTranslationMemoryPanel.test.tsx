@@ -96,7 +96,7 @@ describe("StudioDialogueTranslationMemoryPanel local-only contract", () => {
     ).toBe("storage-compat");
     expect(screen.getByText("호스트 로컬 저장소 사용")).toBeTruthy();
     expect(
-      screen.getByText(/서버·팀원·다른 기기에는 자동 동기화하지 않습니다/u)
+      screen.getByText(/서버·팀원·다른 기기에는 자동 동기화하지 않아요/u)
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "JSON 내보내기" }).hasAttribute(
@@ -114,12 +114,12 @@ describe("StudioDialogueTranslationMemoryPanel local-only contract", () => {
     renderPanel({ storage: null, initialTranslation: "Hello" });
 
     expect(screen.getByText("현재 탭 메모리에서만 유지")).toBeTruthy();
-    expect(screen.getByText(/새로고침하면 사라질 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/새로고침하면 사라질 수 있어요/u)).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: "번역을 초안으로 저장" })
     );
     expect(
-      screen.getAllByText(/로컬 저장소가 없어 현재 탭에서만 유지됩니다/u)
+      screen.getAllByText(/로컬 저장소가 없어 현재 탭에서만 유지돼요/u)
         .length
     ).toBeGreaterThanOrEqual(1);
   });
@@ -200,7 +200,7 @@ describe("StudioDialogueTranslationMemoryPanel local-only contract", () => {
         async (): Promise<StudioTranslationMemoryLoadResult> => ({
           entries: [],
           status: "invalid",
-          error: "번역 메모리 JSON을 해석하지 못했습니다.",
+          error: "번역 메모리 JSON을 해석하지 못했어요.",
         }),
       ),
       save,
@@ -210,7 +210,7 @@ describe("StudioDialogueTranslationMemoryPanel local-only contract", () => {
       persistence: corruptPersistence,
       initialTranslation: "Hello",
     });
-    await screen.findByText("번역 메모리 JSON을 해석하지 못했습니다.");
+    await screen.findByText("번역 메모리 JSON을 해석하지 못했어요.");
     expect(
       screen
         .getByRole("button", { name: "번역을 초안으로 저장" })
@@ -343,8 +343,8 @@ describe("StudioDialogueTranslationMemoryPanel author workflow", () => {
     });
 
     expect(screen.getByRole("region", { name: "유사 번역 제안" })).toBeTruthy();
-    expect(screen.getByText(/유사 번역은/u)).toBeTruthy();
-    expect(screen.getByText(/자동 적용하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/비슷한 번역은/u)).toBeTruthy();
+    expect(screen.getByText(/자동으로 적용하지 않아요/u)).toBeTruthy();
     expect(onReuse).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "번역 재사용" }));
@@ -383,7 +383,7 @@ describe("StudioDialogueTranslationMemoryPanel author workflow", () => {
     ).toBe(true);
     expect(screen.queryByRole("button", { name: "승인" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "무효화" }));
-    expect(screen.getByText(/재검토 대상으로 표시했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/재검토 대상으로 표시했어요/u)).toBeTruthy();
     expect(
       JSON.parse(
         localStorage.getItem(STUDIO_TRANSLATION_MEMORY_STORAGE_KEY) ?? "{}"

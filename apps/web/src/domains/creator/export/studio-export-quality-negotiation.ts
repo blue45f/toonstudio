@@ -229,12 +229,12 @@ export function studioQualityNegotiationMessage(
     case "lossless-format":
       return `PNG는 화질로 용량을 줄일 수 없어 ${megabytes(
         result.baselineByteSize
-      )} 그대로 저장했어요 — JPG로 바꾸거나 더 잘게 나눠주세요.`;
+      )} 그대로 저장했어요. JPG로 바꾸거나 더 잘게 나눠 주세요.`;
     case "floor-reached":
       return `화질 하한(${Math.round(STUDIO_EXPORT_QUALITY_FLOOR * 100)}%)에서도 ${megabytes(
         result.floorByteSize ?? result.baselineByteSize
       )}라 상한 ${megabytes(
         maxBytes
-      )}를 맞추지 못했어요 — 화질을 더 버리는 대신 원본 그대로 저장했으니 해상도를 줄이거나 더 잘게 나눠주세요.`;
+      )}를 맞추지 못했어요. 화질을 더 낮추는 대신 원본 그대로 저장했으니 해상도를 줄이거나 더 잘게 나눠 주세요.`;
   }
 }

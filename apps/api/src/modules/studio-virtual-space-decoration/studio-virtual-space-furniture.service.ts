@@ -67,15 +67,15 @@ export class StudioVirtualSpaceFurnitureService {
 
   private async requireActiveUser(userId: string | undefined): Promise<string> {
     const id = userId?.trim();
-    if (!id) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!id) throw new ForbiddenException("로그인이 필요해요.");
 
     const [row] = await db
       .select({ status: users.status })
       .from(users)
       .where(eq(users.id, id))
       .limit(1);
-    if (!row) throw new ForbiddenException("로그인이 필요합니다.");
-    if (row.status !== "active") throw new ForbiddenException("사용할 수 없는 계정입니다.");
+    if (!row) throw new ForbiddenException("로그인이 필요해요.");
+    if (row.status !== "active") throw new ForbiddenException("사용할 수 없는 계정이에요.");
     return id;
   }
 

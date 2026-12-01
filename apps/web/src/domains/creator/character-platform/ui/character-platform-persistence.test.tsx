@@ -288,7 +288,7 @@ describe("character SQLite persistence", () => {
     database.set.mockImplementation(writeRow);
     fireEvent.click(button);
     await waitFor(() => expect(name.value).toBe(""));
-    expect(screen.getByRole("status").textContent).toContain("저장했습니다");
+    expect(screen.getByRole("status").textContent).toContain("저장했어요");
   });
 });
 
@@ -365,10 +365,10 @@ describe("workbench document and pose actions", () => {
     expect(hook.result.current.notice).toBe("Unsupported camera");
     commitPreset.mockReturnValueOnce({ ok: false });
     act(() => expect(hook.result.current.applyPreset(preset)).toBe(false));
-    expect(hook.result.current.notice).toContain("적용하지 못했습니다");
+    expect(hook.result.current.notice).toContain("적용하지 못했어요");
     commitPreset.mockReturnValueOnce({ ok: true });
     act(() => expect(hook.result.current.applyPreset(preset)).toBe(true));
-    expect(hook.result.current.notice).toContain("Atomic 프리셋을 적용했습니다");
+    expect(hook.result.current.notice).toContain("Atomic 프리셋을 적용했어요");
   });
   it("does not report old-model import or preset save completion in a new scope", async () => {
     const hook = renderHook(({ id }) => {

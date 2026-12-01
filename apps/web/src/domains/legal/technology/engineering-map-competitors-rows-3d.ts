@@ -31,7 +31,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "배움: 손 포즈 프리셋, 포즈 강도 슬라이더, 라이팅 스튜디오, 카메라 북마크·화각, 신체 모프, 포즈 복제, 조작 핸들 가이드, VRM 표정(MP1~MP8). 상용 소재는 가져오지 않음.",
       "Learned: hand-pose presets, a pose-intensity slider, a lighting studio, camera bookmarks and FOV, body morphs, pose cloning, handle guides and VRM expressions (MP1 to MP8). No commercial materials are imported.",
     ),
-    overlap: t("3D 데생 인형의 Magic Poser 패널(손 포즈·조명·카메라 북마크).", "The 3D drawing mannequin's Magic Poser panel (hand poses, lighting, camera bookmarks)."),
+    overlap: t("3D 데생 인형의 Magic Poser 패널(손 포즈, 조명, 카메라 북마크).", "The 3D drawing mannequin's Magic Poser panel (hand poses, lighting, camera bookmarks)."),
     evidence: [INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/scene-3d/StudioMagicPoserPanel.tsx`, `${CREATOR}/scene-3d/studio-mannequin-hand-presets.ts`, `${CREATOR}/scene-3d/studio-camera-bookmarks.ts`],
   }),
   row({
@@ -40,7 +40,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
     domain: D.threeD,
     url: "https://posemy.art/",
     what: t(
-      "브라우저에서 캐릭터 포즈와 카메라를 잡아 그림 참고를 만드는 웹 도구입니다. 포즈·카메라·참고 이미지가 관찰 초점이었습니다.",
+      "브라우저에서 캐릭터 포즈와 카메라를 잡아 그림 참고를 만드는 웹 도구입니다. 포즈, 카메라, 참고 이미지가 관찰 초점이었습니다.",
       "A web tool for setting character poses and cameras to make drawing references in the browser. Pose, camera and reference images were the focus.",
     ),
     learned: t(
@@ -56,7 +56,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
     domain: D.threeD,
     url: "https://justsketch.me/",
     what: t(
-      "웹에서 관절·손 포즈, 소품, 지면, 빛·그림자·화각을 잡아 참고 장면을 만드는 포즈 도구입니다. 적은 조작으로 참고 장면을 만드는 기준으로 비교했습니다.",
+      "웹에서 관절·손 포즈, 소품, 지면, 빛, 그림자, 화각을 잡아 참고 장면을 만드는 포즈 도구입니다. 적은 조작으로 참고 장면을 만드는 기준으로 비교했습니다.",
       "A web pose tool for building reference scenes with joints, hand poses, props, ground, light, shadow and field of view. It was compared as the standard for making a reference scene with few steps.",
     ),
     learned: t(
@@ -80,7 +80,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "Learned: its auto-rigger is limited to humanoid, neutral-pose meshes, so unsupported structures are checked and reported before retargeting rather than producing low-confidence results. Mixamo bone naming is also recognized.",
     ),
     overlap: t("리타깃 전 자산 검사(지원 불가 구조 보고)와 본 이름 매핑.", "Pre-retarget asset checks (reporting unsupported topologies) and bone-name mapping."),
-    evidence: [WAVE_3D, COMPETITOR_REGISTRY, "apps/character-lab/docs/parity/vision.md"],
+    evidence: [WAVE_3D, COMPETITOR_REGISTRY, "docs/archive/character-lab/parity/vision.md"],
   }),
   row({
     id: "plask",
@@ -108,7 +108,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "A browser 3D design tool for shaping rounded forms quickly and applying materials. The document describes it together with Spline.",
     ),
     learned: t(
-      "배움(Spline과 묶음 서술): 중력·반발로 물건을 자연스럽게 떨어뜨려 놓는 물리 배치, 글자의 입체 돌출(효과음), 매트캡·유리·툰 재질. 이 서술은 자체 평가표와 함께 적혀 있어 우열 근거로 쓰지 않음.",
+      "배움(Spline과 묶음 서술): 중력·반발로 물건을 자연스럽게 떨어뜨려 놓는 물리 배치, 글자의 입체 돌출(효과음), 매트캡, 유리, 툰 재질. 이 서술은 자체 평가표와 함께 적혀 있어 우열 근거로 쓰지 않음.",
       "Learned (described together with Spline): physics placement that drops objects naturally, extruded 3D lettering for sound effects, and MatCap, glass and toon materials. The write-up sits beside a self-assessment table, so it is not used as proof of superiority.",
     ),
     overlap: t("물리 배치(Rapier), 3D 효과음 글자 돌출, 매트캡 셰이더 스튜디오.", "Physics placement (Rapier), 3D sound-effect text extrusion and the MatCap shader studio."),
@@ -124,7 +124,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "A texture-painting tool for painting materials directly on 3D model surfaces. Smart materials and masks, UV reprojection and handling large textures in tiles were compared.",
     ),
     learned: t(
-      "배움: 표면 맞힘 → UV·월드·삼평면 투영 → 재질 채널 스택 → 희소 텍스처 타일 → 굽기 영수증으로 이어지는 계약. 3D 표면 페인트의 기초는 있고 BVH·glTF 제공자를 추가 중.",
+      "배움: 표면 맞힘 → UV, 월드, 삼평면 투영 → 재질 채널 스택 → 희소 텍스처 타일 → 굽기 영수증으로 이어지는 계약. 3D 표면 페인트의 기초는 있고 BVH·glTF 제공자를 추가 중.",
       "Learned: a contract from surface hit to UV, world and triplanar projection, a material-channel stack, sparse texture tiles and bake receipts. Basic 3D surface painting exists and BVH and glTF providers are being added.",
     ),
     overlap: t("VRM 표면 브러시 제공자와 텍스처 팽창(dilation), 3D 텍스처 페인트 패널.", "The VRM surface-brush provider, texture dilation and the 3D texture-paint panel."),
@@ -172,7 +172,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "A 3D design tool for sketching in space, working with surfaces and meshes, and reviewing together.",
     ),
     learned: t(
-      "배움: 3D 배경 배치·포즈·실척 검토 UX를 참고. 이번 범위에 새 모델링 엔진은 만들지 않고 기존 메시 파이프라인을 유지.",
+      "배움: 3D 배경 배치, 포즈, 실척 검토 UX를 참고. 이번 범위에 새 모델링 엔진은 만들지 않고 기존 메시 파이프라인을 유지.",
       "Learned: its 3D layout, pose and real-scale review UX was a reference. No new modeling engine is built; the existing mesh pipeline stays.",
     ),
     overlap: t("공간 콘티·XR 검토 흐름(새 모델링 엔진 없음).", "The spatial-storyboard and XR review flow (no new modeling engine)."),
@@ -188,7 +188,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "An open-source 3D painting tool that draws in VR space and exports formats such as GLB.",
     ),
     learned: t(
-      "배움: 3D 효과선·공간 필기용 확장 후보로만 보고 브러시 재질·알파·애니메이션 호환 검증이 필요하다고 기록. 아직 통합하지 않음.",
+      "배움: 3D 효과선·공간 필기용 확장 후보로만 보고 브러시 재질, 알파, 애니메이션 호환 검증이 필요하다고 기록. 아직 통합하지 않음.",
       "Learned: considered only as a candidate for 3D effect lines and spatial annotation, with brush material, alpha and animation compatibility still to verify. It is not integrated.",
     ),
     overlap: t("공간 드로잉 후속 후보(미통합).", "A follow-up candidate for spatial drawing (not integrated)."),

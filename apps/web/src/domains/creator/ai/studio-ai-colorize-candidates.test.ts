@@ -4,6 +4,7 @@ import {
   addColorizeCandidate,
   colorizeCandidateCostUnits,
   createColorizeCandidateSession,
+  isStudioAiColorizeCandidateSessionReusable,
   selectColorizeCandidate,
   selectedColorizeCandidate,
 } from "./studio-ai-colorize-candidates";
@@ -13,6 +14,27 @@ const candidate = (id: string) => ({
   dataUrl: `data:image/png;base64,${id}`,
   prompt: "채색",
   createdAt: 1,
+});
+
+describe("채색 후보 세션 이어 쓰기 판정", () => {
+  const key = {
+    surface: { kind: "page", pageId: "cut-a" },
+    elementId: "line-art",
+    src: "data:image/png;base64,bGluZQ==",
+    ticket: { documentGeneration: 3, accessGeneration: 1, authScopeKey: "user-1", workId: "work-1" },
+  };
+
+  it("같은 면·요소·원본·문서 세대일 때만 이어 쓴다", () => {
+    expect(isStudioAiColorizeCandidateSessionReusable(key, { ...key })).toBe(true);
+    expect(isStudioAiColorizeCandidateSessionReusable(null, key)).toBe(false);
+    expect(isStudioAiColorizeCandidateSessionReusable(key, { ...key, elementId: "other" })).toBe(false);
+  });
+
+  it("후보를 적용해 원본이 바뀌었거나 원고가 바뀌면 새 세션이다(상한에 막히지 않는다)", () => {
+    expect(isStudioAiColorizeCandidateSessionReusable(key, { ...key, src: "data:image/png;base64,Y29sb3JlZA==" })).toBe(false);
+    expect(isStudioAiColorizeCandidateSessionReusable(key, { ...key, ticket: { ...key.ticket, documentGeneration: 4 } })).toBe(false);
+    expect(isStudioAiColorizeCandidateSessionReusable(key, { ...key, surface: { kind: "master", pageId: "cut-a" } })).toBe(false);
+  });
 });
 
 describe("studio-ai-colorize-candidates", () => {

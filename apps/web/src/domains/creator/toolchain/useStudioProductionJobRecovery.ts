@@ -106,7 +106,7 @@ function createSession(
       writeFailed = true;
       if (current()) {
         persistence = "memory";
-        notice(`작업 이력을 영구 저장하지 못해 이 탭에만 유지합니다: ${cause instanceof Error ? cause.message : String(cause)}`);
+        notice(`작업 이력을 영구 저장하지 못해 이 탭에만 유지해요: ${cause instanceof Error ? cause.message : String(cause)}`);
         emit();
       }
     }
@@ -125,7 +125,7 @@ function createSession(
       const next = retainStudioProductionJobs([...jobs, ...scoped]);
       if (JSON.stringify(next) !== JSON.stringify(jobs)) await session.commitJobs(next);
     } catch (cause) {
-      if (current()) notice(`로컬 실행기의 작업 목록을 조회하지 못했습니다. 저장된 이력은 유지됩니다: ${cause instanceof Error ? cause.message : String(cause)}`);
+      if (current()) notice(`로컬 실행기의 작업 목록을 조회하지 못했어요. 저장된 이력은 유지돼요: ${cause instanceof Error ? cause.message : String(cause)}`);
     }
   };
   const session: Session = {
@@ -155,7 +155,7 @@ function createSession(
           jobs = transfer.jobs;
           persistence = "memory";
           ready = true;
-          notice("저장하지 못한 작업 이력은 이 탭에 유지합니다. 실행기 연결을 바꿔도 자동으로 다시 실행하지 않습니다.");
+          notice("저장하지 못한 작업 이력은 이 탭에 유지해요. 실행기 연결을 바꿔도 자동으로 다시 실행하지 않아요.");
           emit();
           return;
         }
@@ -172,7 +172,7 @@ function createSession(
       } catch (cause) {
         if (!current()) return;
         persistence = "memory";
-        notice(`SQLite/OPFS 작업 이력을 열지 못해 이 탭에만 보관합니다: ${cause instanceof Error ? cause.message : String(cause)}`);
+        notice(`SQLite/OPFS 작업 이력을 열지 못해 이 탭에만 보관해요: ${cause instanceof Error ? cause.message : String(cause)}`);
       }
       if (!current()) return;
       ready = true;

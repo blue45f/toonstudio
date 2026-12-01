@@ -15,3 +15,8 @@ export const StudioCollagePanel = lazyRetry(
   () => import("./StudioCollagePanel").then((mod) => ({ default: mod.StudioCollagePanel })),
   "StudioCollagePanel"
 );
+
+export const StudioDocumentViewAreaGuide = lazyRetry(
+  () => import("./reader-preview/StudioDocumentViewAreaGuide"),
+  "StudioDocumentViewAreaGuide"
+);

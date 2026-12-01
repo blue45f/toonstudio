@@ -88,7 +88,7 @@ export function ProductionRoleTransitionBanner({
         {nonEmptyCount > 0 ? (
           <p className="text-xs font-semibold text-fg-2">
             {bt(
-              `작성 중이던 내용 ${nonEmptyCount}건을 지우지 않고 정책 범위에서 그대로 보존했습니다.`,
+              `작성 중이던 내용 ${nonEmptyCount}건을 지우지 않고 정책 범위에서 그대로 보존했어요.`,
               `Preserved ${nonEmptyCount} authored draft(s) in place within policy bounds.`,
             )}
           </p>
@@ -203,7 +203,7 @@ export function ProductionStaleDecisionBanner({
         </p>
         <p className="leading-5 text-fg-2">
           {bt(
-            `검수 응답 도착 중 새 리비전${latestRev ? `(${latestRev}차 · ${notice.latestSubmission?.revisionRef.id})` : ""}이 제출되었습니다. 뒤늦은 응답이 최신본의 승인이나 검수 상태를 덮어쓰지 않도록 보호했으며, ${notice.staleRevisionNumber}차 구버전 이력에만 남겼습니다.`,
+            `검수 응답 도착 중 새 리비전${latestRev ? `(${latestRev}차 · ${notice.latestSubmission?.revisionRef.id})` : ""}이 제출됐어요. 뒤늦은 응답이 최신본의 승인이나 검수 상태를 덮어쓰지 않도록 보호했으며, ${notice.staleRevisionNumber}차 구버전 이력에만 남겼어요.`,
             `A newer revision${latestRev ? ` (rev. ${latestRev})` : ""} was submitted while your review was in flight. Your late response stayed on rev. ${notice.staleRevisionNumber} and did not overwrite the latest state.`,
           )}
         </p>
@@ -281,11 +281,11 @@ export function ProductionWorkspaceDeepLinkBanners({
             <p className="leading-5 text-fg-2">
               {freshness.latestSubmission
                 ? bt(
-                    `현재 열람 중인 고정 대상은 ${episodeId} · ${cutId ?? "컷 미선택"} · ${submission.revisionRef.revision}차(${submission.revisionRef.id})입니다. 이 산출물에는 더 최신 제출본인 ${freshness.latestSubmission.revisionRef.revision}차(${freshness.latestSubmission.revisionRef.id})가 따로 있으므로 최신본과 혼동하지 마세요. 구버전에서는 새 승인이 잠깁니다.`,
+                    `현재 열람 중인 고정 대상은 ${episodeId} · ${cutId ?? "컷 미선택"} · ${submission.revisionRef.revision}차(${submission.revisionRef.id})예요. 이 산출물에는 더 최신 제출본인 ${freshness.latestSubmission.revisionRef.revision}차(${freshness.latestSubmission.revisionRef.id})가 따로 있으므로 최신본과 혼동하지 마세요. 구버전에서는 새 승인이 잠겨요.`,
                     `You are viewing ${episodeId} · ${cutId ?? "no-cut"} · rev ${submission.revisionRef.revision} (${submission.revisionRef.id}). A newer current submission rev ${freshness.latestSubmission.revisionRef.revision} (${freshness.latestSubmission.revisionRef.id}) exists; approval is locked on older revisions.`,
                   )
                 : bt(
-                    `현재 산출물의 활성 최신 제출본이 아닌 이전 고정 리비전(${submission.revisionRef.id})을 열람 중입니다. 최신본과 혼동하지 마세요.`,
+                    `현재 산출물의 활성 최신 제출본이 아닌 이전 고정 리비전(${submission.revisionRef.id})을 열람 중이에요. 최신본과 혼동하지 마세요.`,
                     `Viewing a non-current pinned revision (${submission.revisionRef.id}). Do not confuse it with the latest manuscript.`,
                   )}
             </p>
@@ -380,7 +380,7 @@ export function ProductionCollabHubDeepLinkBanner({
           {isHistorical ? (
             <p className="font-semibold text-warn">
               {bt(
-                `이전 고정 리비전 열람 중 (${episodeId} · ${selectedCutId} · ${viewedRevisionId}) — 최신본(${latestRevisionId})과 혼동하지 마세요 (구버전 승인 잠금)`,
+                `이전 고정 리비전 열람 중 (${episodeId} · ${selectedCutId} · ${viewedRevisionId}): 최신본(${latestRevisionId})과 혼동하지 마세요 (구버전 승인 잠금)`,
                 `Viewing pinned older revision (${episodeId} · ${selectedCutId} · ${viewedRevisionId}) — latest is ${latestRevisionId} (approval locked)`,
               )}
             </p>
@@ -465,7 +465,7 @@ export function ProductionReviewClarificationCards({
           <h3 className="text-xs font-semibold text-fg">컷 위치 질문</h3>
         </div>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {selectedCut ? `${selectedCut.cutId}에 고정됩니다.` : "먼저 컷을 선택하세요."}
+          {selectedCut ? `${selectedCut.cutId}에 고정돼요.` : "먼저 컷을 선택하세요."}
         </p>
         <textarea
           aria-label="검수 질문"
@@ -499,7 +499,7 @@ export function ProductionReviewClarificationCards({
           <div className="mt-2 rounded-xl border border-warn/35 bg-warn/10 p-2.5 text-xs text-fg-2">
             <p className="leading-4">
               {bt(
-                "작성 내용을 그대로 보존했습니다. 다시 보내도 같은 질문 ID를 재사용해 중복 생성되지 않습니다.",
+                "작성 내용을 그대로 보존했어요. 다시 보내도 같은 질문 ID를 재사용해 중복 생성되지 않아요.",
                 "Your input is preserved. Retrying reuses the same ID so no duplicate comment is created.",
               )}
             </p>

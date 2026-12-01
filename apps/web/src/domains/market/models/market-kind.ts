@@ -34,7 +34,7 @@ export const MARKET_KINDS: readonly MarketKindMeta[] = Object.freeze([
   },
   {
     kind: "asset",
-    label: "2D 에셋",
+    label: "2D 소재",
     english: "2D ASSET",
     description: "캔버스에 바로 배치하는 배경·소품·효과·그래픽",
     icon: Images,
@@ -42,7 +42,7 @@ export const MARKET_KINDS: readonly MarketKindMeta[] = Object.freeze([
   },
   {
     kind: "3d-asset",
-    label: "3D 에셋",
+    label: "3D 소재",
     english: "3D ASSET",
     description: "배경·소품·인체·자연물을 카메라로 돌려 바로 배치",
     icon: Cuboid,

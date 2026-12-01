@@ -29,7 +29,7 @@ export const STUDIO_VRM_EXPRESSION_COMBOS: readonly StudioVrmExpressionCombo[] =
     {
       id: "smile",
       label: "미소",
-      description: "밝은 미소 표정입니다. 일상·로맨스 컷에 사용합니다.",
+      description: "밝은 미소 표정이에요. 일상·로맨스 컷에 사용해요.",
       labelEn: "Smile",
       descriptionEn: "A bright smile. For slice-of-life and romance panels.",
       weights: { happy: 1 },
@@ -37,7 +37,7 @@ export const STUDIO_VRM_EXPRESSION_COMBOS: readonly StudioVrmExpressionCombo[] =
     {
       id: "surprised",
       label: "놀람",
-      description: "눈을 크게 뜬 놀람 표정입니다. 반전·개그 컷에 사용합니다.",
+      description: "눈을 크게 뜬 놀람 표정이에요. 반전·개그 컷에 사용해요.",
       labelEn: "Surprised",
       descriptionEn: "Wide-eyed surprise. For twist and comedy panels.",
       weights: { surprised: 1 },
@@ -45,7 +45,7 @@ export const STUDIO_VRM_EXPRESSION_COMBOS: readonly StudioVrmExpressionCombo[] =
     {
       id: "angry",
       label: "분노",
-      description: "화가 난 표정입니다. 갈등·전투 컷에 사용합니다.",
+      description: "화가 난 표정이에요. 갈등·전투 컷에 사용해요.",
       labelEn: "Angry",
       descriptionEn: "An angry face. For conflict and action panels.",
       weights: { angry: 1 },
@@ -53,7 +53,7 @@ export const STUDIO_VRM_EXPRESSION_COMBOS: readonly StudioVrmExpressionCombo[] =
     {
       id: "sad",
       label: "슬픔",
-      description: "슬픈 표정입니다. 감정선·회상 컷에 사용합니다.",
+      description: "슬픈 표정이에요. 감정선·회상 컷에 사용해요.",
       labelEn: "Sad",
       descriptionEn: "A sad face. For emotional and flashback panels.",
       weights: { sad: 1 },
@@ -61,7 +61,7 @@ export const STUDIO_VRM_EXPRESSION_COMBOS: readonly StudioVrmExpressionCombo[] =
     {
       id: "neutral",
       label: "무표정",
-      description: "중립 표정입니다. 모든 가중치가 0입니다.",
+      description: "중립 표정이에요. 모든 가중치가 0이에요.",
       labelEn: "Neutral",
       descriptionEn: "Neutral expression. All weights are 0.",
       weights: {},

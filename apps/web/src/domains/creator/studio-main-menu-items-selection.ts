@@ -112,9 +112,9 @@ const SELECT_TOOL_ROWS: readonly SelectToolRow[] = [
 // `rasterRetouchTargetAvailable` 이 곧 "선택/유일 이미지가 있거나, 보이는 페이지
 // 내용을 편집 가능한 래스터로 만들 수 있다" 다 — 픽셀 선택이 실패하는 지점과 같다.
 const PIXEL_SELECTION_UNAVAILABLE_REASON =
-  "픽셀 선택은 편집 가능한 이미지가 필요합니다. 이미지 레이어를 추가·선택하거나 먼저 펜, 도형 또는 텍스트를 그리세요.";
+  "픽셀 선택은 편집할 수 있는 이미지에서만 쓸 수 있어요. 이미지 레이어를 추가하거나 고르고, 아니면 먼저 펜이나 도형, 텍스트로 그려 보세요.";
 const QUICK_MASK_UNAVAILABLE_REASON =
-  "퀵 마스크는 편집 가능한 이미지 레이어 위에서 칠합니다. 이미지 레이어를 먼저 선택하고 편집 잠금을 해제하세요.";
+  "퀵 마스크는 편집할 수 있는 이미지 레이어 위에 칠해요. 이미지 레이어를 먼저 고르고 편집 잠금을 해제하세요.";
 
 /**
  * Select tool rows. Radio semantics: arming one disarms the rest, and picking the

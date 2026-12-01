@@ -179,7 +179,7 @@ describe("자동 atlas와 실제 작업공간의 정본 연결", () => {
     const changed = workspaceUnwrapUvActive(original, "planar-xz");
     const changedJournal = serializeStudioCommandJournal(changed.session.journal);
     const changedState = changed.session.state;
-    expect(() => assertStudioHybridDccUvAtlasSnapshot(changed, snapshot)).toThrow(/원본이 바뀌었습니다/u);
+    expect(() => assertStudioHybridDccUvAtlasSnapshot(changed, snapshot)).toThrow(/원본이 바뀌었어요/u);
     expect(changed.session.state).toBe(changedState);
     expect(serializeStudioCommandJournal(changed.session.journal)).toBe(changedJournal);
     expect(serializeStudioCommandJournal(original.session.journal)).toBe(journal);

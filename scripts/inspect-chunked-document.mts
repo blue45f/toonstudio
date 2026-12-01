@@ -4,30 +4,50 @@
  * 사용자가 소유한 실제 샘플로 `importChunkedSqliteDocument`가 따른 제3자 명세의 가정(캔버스 크기 환산, 레이어 트리, 위치 계산, 픽셀 디코드)을
  * 검증하기 위한 도구다. 가져오기를 실행하고 **집계만** 출력한다: 레이어 종류별 개수, 합성 모드·잠금·표시 비트의 분포, 위치 오프셋 관계,
  * 픽셀을 읽은 레이어 수와 그 범위가 캔버스와 맞는지, 저장된 블록을 실제로 푼 레이어 수(전부 0이면 외부 ID 대조 가정을 의심한다), 접히기 전의
- * 진단 코드별 건수. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트, 경로는 출력하지 않고
- * 파일은 SHA-256과 파일명(경로 제외)으로만 식별한다. 출력은 샘플 파일을 공유하지 않고도 가설 검증 결과를 공유할 수 있게 하려는 것이다.
+ * 진단 코드별 건수. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트, 경로, 외부 블록 ID는 출력하지 않고(코드마다 싣는 예시 문구도 외부 ID를 가린다)
+ * 파일은 SHA-256과 파일명(경로 제외)으로만 식별한다. 파일에서 나온 문자열은 제어 문자를 이스케이프해 쓴다. 출력은 샘플 파일을 공유하지 않고도
+ * 가설 검증 결과를 공유할 수 있게 하려는 것이다.
  *
  * 컨테이너 수준(청크 목록, SQLite 스키마)은 `inspect-chunked-container.mts`가 다룬다. 이 도구는 SQLite를 `node:sqlite`로 읽으므로
  * 테스트 보조 모듈 `tests/corpus/formats/node-sqlite-clip-reader.ts`를 쓴다.
  *
  * 사용법:
- *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] <파일>...
+ *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] [--] <파일>...
  *
- * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패(읽은 파일 중 하나라도).
+ * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류(도구 결함 의심), 130 중단(SIGINT·SIGTERM).
+ * 파일이 여럿이고 실패가 섞이면 가장 큰 코드를 쓴다.
+ *
+ * 검사하는 동안 문서 DB가 OS 임시 폴더에 잠시 복사된다(소유자만 읽는 폴더와 파일). Ctrl-C(SIGINT)·SIGTERM은 가져오기를 멈추고 복사본을 지운 뒤
+ * 남은 파일은 검사하지 않고 끝낸다. 신호 처리기는 가져오기를 하는 동안에만 걸어 둔다(파일을 읽는 동안에는 기본 동작대로 곧바로 끝난다).
+ * SQLite 질의 하나가 오래 걸리면 그 질의가 끝난 뒤에 멈추며, 그 사이 신호를 한 번 더 보내면 기본 동작대로 곧바로 끝나고 `clip-reader-*`
+ * 임시 폴더가 남을 수 있다(직접 지운다).
  */
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { ClipDocumentError, importChunkedSqliteDocument } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 import { openNodeSqlite } from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
+
+import { describeReadFailure, describeUnexpectedError, escapeForTerminal, isEntryPoint } from "./inspect-chunked-common.mts";
 
 import type { ClipDocumentImportResult, ClipSqliteOpener } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 
 const MAX_ERROR_CHARACTERS = 200;
 const PNG_SIGNATURE_BYTES = 8;
 const ASPECT_TOLERANCE = 0.01;
+/** 진단 문구에 든 외부 블록 ID(`extrnlid` + 16진 32자리). 예시 문구에서는 가린다. */
+const EXTERNAL_ID_PATTERN = /extrnlid[0-9a-f]{32}/giu;
+const EXTERNAL_ID_PLACEHOLDER = "extrnlid…(생략)";
+const EXIT_READ_FAILED = 1;
+const EXIT_IMPORT_FAILED = 3;
+const EXIT_UNEXPECTED = 4;
+const EXIT_INTERRUPTED = 130;
+
+/** 출력에 싣는 진단 문구: 외부 ID를 가리고 제어 문자를 이스케이프한다. */
+function printableMessage(message: string): string {
+  return escapeForTerminal(message.replace(EXTERNAL_ID_PATTERN, EXTERNAL_ID_PLACEHOLDER));
+}
 
 export type Counts = Readonly<Record<string, number>>;
 
@@ -157,7 +177,7 @@ export function summarizeChunkedDocument(result: ClipDocumentImportResult): Chun
   const unsupported: Record<string, number> = { ...result.diagnosticCounts.unsupported };
   const exampleMessages: Record<string, string> = {};
   for (const issue of [...result.warnings, ...result.unsupported]) {
-    if (issue.code in warnings || issue.code in unsupported) exampleMessages[issue.code] ??= issue.message;
+    if (issue.code in warnings || issue.code in unsupported) exampleMessages[issue.code] ??= printableMessage(issue.message);
   }
 
   let preview: ChunkedDocumentSummary["preview"] = null;
@@ -201,13 +221,13 @@ export function summarizeChunkedDocument(result: ClipDocumentImportResult): Chun
 
 function describeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.length > MAX_ERROR_CHARACTERS ? `${message.slice(0, MAX_ERROR_CHARACTERS)}…` : message;
+  return printableMessage(message.length > MAX_ERROR_CHARACTERS ? `${message.slice(0, MAX_ERROR_CHARACTERS)}…` : message);
 }
 
 /** 파일을 가져와 요약한다. 가져오기 실패는 던지지 않고 `ok: false`로 돌려준다. */
-export async function describeChunkedDocument(bytes: Uint8Array, openSqlite: ClipSqliteOpener = openNodeSqlite): Promise<ChunkedDocumentReport> {
+export async function describeChunkedDocument(bytes: Uint8Array, openSqlite: ClipSqliteOpener = openNodeSqlite, signal?: AbortSignal): Promise<ChunkedDocumentReport> {
   try {
-    const result = await importChunkedSqliteDocument(bytes, { openSqlite });
+    const result = await importChunkedSqliteDocument(bytes, signal === undefined ? { openSqlite } : { openSqlite, signal });
     return { ok: true, byteLength: bytes.byteLength, sha256: result.source.sha256, summary: summarizeChunkedDocument(result) };
   } catch (error) {
     if (error instanceof ClipDocumentError) return { ok: false, code: error.code, message: describeError(error) };
@@ -253,19 +273,28 @@ export function formatDocumentReportText(fileName: string, report: ChunkedDocume
 }
 
 const USAGE = [
-  "사용법: pnpm exec tsx scripts/inspect-chunked-document.mts [--json] <파일>...",
+  "사용법: pnpm exec tsx scripts/inspect-chunked-document.mts [--json] [--] <파일>...",
   "",
   "  --json   집계 보고서를 JSON 배열로 출력한다.",
+  "  --       뒤의 인자는 모두 파일로 본다(-로 시작하는 파일 이름).",
   "",
   "레이어 종류·합성 모드·오프셋 관계·디코드 범위 같은 집계만 출력한다. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트는",
   "출력하지 않는다. 사용자가 소유하거나 사용 허락을 받은 파일만 검사하고, 샘플을 저장소에 커밋하지 않는다.",
 ].join("\n");
+
+/** 중단 신호를 받는 곳(기본은 `process`). 시험은 따로 만든 이벤트 발신기를 넘긴다. */
+export interface SignalSource {
+  once(event: "SIGINT" | "SIGTERM", listener: () => void): unknown;
+  removeListener(event: "SIGINT" | "SIGTERM", listener: () => void): unknown;
+}
 
 export interface DocumentCliDeps {
   readonly readFile: (path: string) => Uint8Array;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
   readonly openSqlite: ClipSqliteOpener;
+  /** 가져오기를 하는 동안 SIGINT·SIGTERM을 받을 곳. 없으면 신호를 처리하지 않는다. */
+  readonly signals?: SignalSource;
 }
 
 const DEFAULT_DEPS: DocumentCliDeps = {
@@ -277,19 +306,24 @@ const DEFAULT_DEPS: DocumentCliDeps = {
     process.stderr.write(text);
   },
   openSqlite: openNodeSqlite,
+  signals: process,
 };
 
-/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패. */
+/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류, 130 중단. 파일이 여럿이면 가장 큰 코드를 쓴다. */
 export async function runDocumentInspectCli(argv: readonly string[], deps: DocumentCliDeps = DEFAULT_DEPS): Promise<number> {
   let json = false;
   const files: string[] = [];
+  let filesOnly = false;
   for (const arg of argv) {
-    if (arg === "--json") json = true;
+    if (filesOnly) files.push(arg);
+    else if (arg === "--") filesOnly = true;
+    else if (arg === "--json") json = true;
     else if (arg === "--help" || arg === "-h") {
       deps.stdout(`${USAGE}\n`);
       return 0;
-    } else if (arg.startsWith("--")) {
-      deps.stderr(`알 수 없는 옵션: ${arg}\n${USAGE}\n`);
+    } else if (arg.startsWith("-") && arg !== "-") {
+      // `-json` 같은 오타를 파일 이름으로 받지 않는다.
+      deps.stderr(`알 수 없는 옵션: ${escapeForTerminal(arg)}\n${USAGE}\n`);
       return 2;
     } else files.push(arg);
   }
@@ -301,17 +335,36 @@ export async function runDocumentInspectCli(argv: readonly string[], deps: Docum
   let exitCode = 0;
   const reports: Array<{ file: string; report: ChunkedDocumentReport }> = [];
   for (const filePath of files) {
+    const file = escapeForTerminal(basename(filePath));
     let bytes: Uint8Array;
     try {
       bytes = deps.readFile(filePath);
     } catch (error) {
-      deps.stderr(`${basename(filePath)}: 읽기 실패: ${describeError(error)}\n`);
-      exitCode = 1;
+      deps.stderr(`${file}: ${describeReadFailure(error)}\n`);
+      exitCode = Math.max(exitCode, EXIT_READ_FAILED);
       continue;
     }
-    const report = await describeChunkedDocument(bytes, deps.openSqlite);
-    if (!report.ok && exitCode === 0) exitCode = 3;
-    reports.push({ file: basename(filePath), report });
+    const controller = new AbortController();
+    const interrupt = (): void => controller.abort();
+    deps.signals?.once("SIGINT", interrupt);
+    deps.signals?.once("SIGTERM", interrupt);
+    try {
+      const report = await describeChunkedDocument(bytes, deps.openSqlite, controller.signal);
+      if (controller.signal.aborted) {
+        // 가져오기는 중단 오류로 끝나며 판독기를 닫아 임시 복사본을 지운다. 남은 파일은 검사하지 않는다.
+        deps.stderr(`${file}: 중단했다(SIGINT·SIGTERM). 남은 파일은 검사하지 않는다\n`);
+        exitCode = Math.max(exitCode, EXIT_INTERRUPTED);
+        break;
+      }
+      if (!report.ok) exitCode = Math.max(exitCode, EXIT_IMPORT_FAILED);
+      reports.push({ file, report });
+    } catch (error) {
+      deps.stderr(`${file}: ${describeUnexpectedError(error)}\n`);
+      exitCode = Math.max(exitCode, EXIT_UNEXPECTED);
+    } finally {
+      deps.signals?.removeListener("SIGINT", interrupt);
+      deps.signals?.removeListener("SIGTERM", interrupt);
+    }
   }
 
   if (json) deps.stdout(`${JSON.stringify(reports, null, 2)}\n`);
@@ -319,6 +372,6 @@ export async function runDocumentInspectCli(argv: readonly string[], deps: Docum
   return exitCode;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url, process.argv[1])) {
   process.exitCode = await runDocumentInspectCli(process.argv.slice(2));
 }

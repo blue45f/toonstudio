@@ -160,14 +160,14 @@ export function parseStudioCrdtShared3dStageCompositeKey(
 
 export function studioCrdtShared3dStageRecordRootName(compositeKey: string): string {
   if (!parseStudioCrdtShared3dStageCompositeKey(compositeKey)) {
-    throw new Error("공유 3D 장면 Stage composite key가 올바르지 않습니다.");
+    throw new Error("공유 3D 장면 Stage composite key가 올바르지 않아요.");
   }
   return `${STUDIO_CRDT_SHARED_3D_STAGE_RECORD_ROOT_PREFIX}${encodeURIComponent(compositeKey)}`;
 }
 
 export function studioCrdtShared3dStageVisibilityReceiptRootName(compositeKey: string): string {
   if (!parseStudioCrdtShared3dStageCompositeKey(compositeKey)) {
-    throw new Error("공유 3D 장면 영수증 composite key가 올바르지 않습니다.");
+    throw new Error("공유 3D 장면 영수증 composite key가 올바르지 않아요.");
   }
   return `${STUDIO_CRDT_SHARED_3D_STAGE_VISIBILITY_RECEIPT_ROOT_PREFIX}${encodeURIComponent(compositeKey)}`;
 }
@@ -265,7 +265,7 @@ function parseStageRecord(compositeKey: string, value: unknown): ParsedStageReco
     || !key
     || !hasExactRecordKeys(value, STAGE_RECORD_REQUIRED_KEYS)
   ) {
-    throw new Error("공유 3D 장면 CRDT Stage 레코드가 손상되었습니다.");
+    throw new Error("공유 3D 장면 CRDT Stage 레코드가 손상됐어요.");
   }
   const pageId = value.get("pageId");
   const stageId = value.get("stageId");
@@ -290,7 +290,7 @@ function parseStageRecord(compositeKey: string, value: unknown): ParsedStageReco
     || typeof payload !== "string"
     || !entry
   ) {
-    throw new Error("공유 3D 장면 CRDT Stage 레코드가 손상되었습니다.");
+    throw new Error("공유 3D 장면 CRDT Stage 레코드가 손상됐어요.");
   }
   return Object.freeze({ compositeKey, pageId, stageId, ...generations, order, payload, entry });
 }
@@ -303,7 +303,7 @@ function parseReceiptRecord(compositeKey: string, value: unknown): ParsedReceipt
     || !key
     || !hasExactRecordKeys(value, RECEIPT_RECORD_REQUIRED_KEYS)
   ) {
-    throw new Error("공유 3D 장면 CRDT 가시성 영수증이 손상되었습니다.");
+    throw new Error("공유 3D 장면 CRDT 가시성 영수증이 손상됐어요.");
   }
   const pageId = value.get("pageId");
   const elementId = value.get("elementId");
@@ -326,7 +326,7 @@ function parseReceiptRecord(compositeKey: string, value: unknown): ParsedReceipt
     || !MODEL_RUNTIME_KEY_PATTERN.test(modelRuntimeKey)
     || !modelRuntimeKey.startsWith(`${elementId}:sha256:`)
   ) {
-    throw new Error("공유 3D 장면 CRDT 가시성 영수증이 손상되었습니다.");
+    throw new Error("공유 3D 장면 CRDT 가시성 영수증이 손상됐어요.");
   }
   return Object.freeze({ compositeKey, pageId, elementId, ...generations, modelRuntimeKey });
 }
@@ -337,27 +337,27 @@ function readRegistry(
   receiptRoot: Y.Map<boolean>,
 ): ParsedRegistry {
   if (stageRoot.size > MAX_SIDECAR_RECORDS || receiptRoot.size > MAX_SIDECAR_RECORDS) {
-    throw new Error("공유 3D 장면 CRDT sidecar 항목 수가 허용 한도를 초과했습니다.");
+    throw new Error("공유 3D 장면 CRDT sidecar 항목 수가 허용 한도를 초과했어요.");
   }
   const stages = [...stageRoot].map(([key, indexed]) => {
-    if (indexed !== true) throw new Error("공유 3D 장면 CRDT Stage 인덱스가 손상되었습니다.");
+    if (indexed !== true) throw new Error("공유 3D 장면 CRDT Stage 인덱스가 손상됐어요.");
     const rootName = studioCrdtShared3dStageRecordRootName(key);
     let value: Y.Map<unknown>;
     try {
       value = doc.getMap<unknown>(rootName);
     } catch {
-      throw new Error("공유 3D 장면 CRDT Stage root 형식이 손상되었습니다.");
+      throw new Error("공유 3D 장면 CRDT Stage root 형식이 손상됐어요.");
     }
     return parseStageRecord(key, value);
   });
   const receipts = [...receiptRoot].map(([key, indexed]) => {
-    if (indexed !== true) throw new Error("공유 3D 장면 CRDT 영수증 인덱스가 손상되었습니다.");
+    if (indexed !== true) throw new Error("공유 3D 장면 CRDT 영수증 인덱스가 손상됐어요.");
     const rootName = studioCrdtShared3dStageVisibilityReceiptRootName(key);
     let value: Y.Map<unknown>;
     try {
       value = doc.getMap<unknown>(rootName);
     } catch {
-      throw new Error("공유 3D 장면 CRDT 영수증 root 형식이 손상되었습니다.");
+      throw new Error("공유 3D 장면 CRDT 영수증 root 형식이 손상됐어요.");
     }
     return parseReceiptRecord(key, value);
   });
@@ -366,26 +366,26 @@ function readRegistry(
     0,
   );
   if (totalEventCount > MAX_SIDECAR_RECORDS) {
-    throw new Error("공유 3D 장면 CRDT generation 이벤트 총량이 허용 한도를 초과했습니다.");
+    throw new Error("공유 3D 장면 CRDT generation 이벤트 총량이 허용 한도를 초과했어요.");
   }
   for (const rootName of doc.share.keys()) {
     const stageKey = compositeKeyFromDynamicRoot(rootName, STUDIO_CRDT_SHARED_3D_STAGE_RECORD_ROOT_PREFIX);
     if (stageKey !== null && stageRoot.get(stageKey) !== true) {
-      throw new Error("인덱스에 없는 공유 3D 장면 Stage root가 있습니다.");
+      throw new Error("인덱스에 없는 공유 3D 장면 Stage root가 있어요.");
     }
     const receiptKey = compositeKeyFromDynamicRoot(
       rootName,
       STUDIO_CRDT_SHARED_3D_STAGE_VISIBILITY_RECEIPT_ROOT_PREFIX,
     );
     if (receiptKey !== null && receiptRoot.get(receiptKey) !== true) {
-      throw new Error("인덱스에 없는 공유 3D 장면 영수증 root가 있습니다.");
+      throw new Error("인덱스에 없는 공유 3D 장면 영수증 root가 있어요.");
     }
     if (
       (rootName.startsWith(STUDIO_CRDT_SHARED_3D_STAGE_RECORD_ROOT_PREFIX) && stageKey === null)
       || (rootName.startsWith(STUDIO_CRDT_SHARED_3D_STAGE_VISIBILITY_RECEIPT_ROOT_PREFIX)
         && receiptKey === null)
     ) {
-      throw new Error("공유 3D 장면 dynamic root 이름이 손상되었습니다.");
+      throw new Error("공유 3D 장면 dynamic root 이름이 손상됐어요.");
     }
   }
   return Object.freeze({
@@ -412,7 +412,7 @@ function registryPageStates(registry: ParsedRegistry): readonly StudioCrdtShared
     const pageStageRecords = stagesByPageId.get(pageId) ?? [];
     const pageReceiptRecords = receiptsByPageId.get(pageId) ?? [];
     if (pageStageRecords.length === 0 && pageReceiptRecords.length > 0) {
-      throw new Error("공유 3D 장면 CRDT 영수증에 연결된 Stage 기록이 없습니다.");
+      throw new Error("공유 3D 장면 CRDT 영수증에 연결된 Stage 기록이 없어요.");
     }
     const stages = pageStageRecords
       .filter((record) => record.active)
@@ -442,7 +442,7 @@ function registryPageStates(registry: ParsedRegistry): readonly StudioCrdtShared
       stages,
       visibilityReceipts: receipts,
     });
-    if (!value) throw new Error("공유 3D 장면 CRDT sidecar aggregate가 손상되었습니다.");
+    if (!value) throw new Error("공유 3D 장면 CRDT sidecar aggregate가 손상됐어요.");
     return Object.freeze({ pageId, managed: true, value });
   }));
 }
@@ -478,7 +478,7 @@ export function decoratePageWithShared3dStage(
 ): StudioCrdtPageRecord {
   const state = precomputedState ?? getShared3dStagePageState(host, page.id);
   if (state.pageId !== page.id) {
-    throw new Error("공유 3D 장면 page cache 상태가 다른 페이지를 가리킵니다.");
+    throw new Error("공유 3D 장면 page cache 상태가 다른 페이지를 가리켜요.");
   }
   const { shared3dStage: _ignored, ...base } = page;
   const decorated = {
@@ -494,7 +494,7 @@ function canonicalCollection(
 ): StudioShared3dStageCollectionDocument | undefined {
   if (value === undefined) return undefined;
   const collection = migrateStudioShared3dStageCollectionDocument(value);
-  if (!collection) throw new Error(`${label} 공유 3D 장면 상태가 손상되었습니다.`);
+  if (!collection) throw new Error(`${label} 공유 3D 장면 상태가 손상됐어요.`);
   return collection;
 }
 
@@ -622,7 +622,7 @@ function writeReceiptRecord(
 
 function activateRecord(record: Y.Map<unknown>): void {
   const state = generationState(record);
-  if (!state) throw new Error("공유 3D 장면 generation 기록이 손상되었습니다.");
+  if (!state) throw new Error("공유 3D 장면 generation 기록이 손상됐어요.");
   if (state.active) return;
   const generation = Math.max(
     state.activationGeneration ?? -1,
@@ -633,21 +633,21 @@ function activateRecord(record: Y.Map<unknown>): void {
     || state.generationEventKeys.length >=
       STUDIO_CRDT_SHARED_3D_STAGE_MAX_GENERATION_EVENTS_PER_RECORD - 1
   ) {
-    throw new Error("공유 3D 장면 generation이 허용 한도를 초과했습니다.");
+    throw new Error("공유 3D 장면 generation이 허용 한도를 초과했어요.");
   }
   record.set(`activate:${generation}`, true);
 }
 
 function deactivateRecord(record: Y.Map<unknown>): void {
   const state = generationState(record);
-  if (!state) throw new Error("공유 3D 장면 generation 기록이 손상되었습니다.");
+  if (!state) throw new Error("공유 3D 장면 generation 기록이 손상됐어요.");
   if (!state.active) return;
   if (
     state.activationGeneration! > 255
     || state.generationEventKeys.length >=
       STUDIO_CRDT_SHARED_3D_STAGE_MAX_GENERATION_EVENTS_PER_RECORD
   ) {
-    throw new Error("공유 3D 장면 generation이 허용 한도를 초과했습니다.");
+    throw new Error("공유 3D 장면 generation이 허용 한도를 초과했어요.");
   }
   record.set(`deactivate:${state.activationGeneration!}`, true);
 }
@@ -666,16 +666,16 @@ function applyMutationGroup(
     const existing = doc.share.has(rootName) ? doc.getMap<unknown>(rootName) : undefined;
     if (indexed !== true) {
       if (indexed !== undefined || existing !== undefined) {
-        throw new Error("공유 3D 장면 Stage 인덱스가 손상되었습니다.");
+        throw new Error("공유 3D 장면 Stage 인덱스가 손상됐어요.");
       }
       const record = doc.getMap<unknown>(rootName);
       writeStageRecord(record, stage, stage.kind !== "delete");
       stageRoot.set(key, true);
     } else if (stage.kind === "delete") {
-      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 Stage root가 손상되었습니다.");
+      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 Stage root가 손상됐어요.");
       deactivateRecord(existing);
     } else {
-      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 Stage root가 손상되었습니다.");
+      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 Stage root가 손상됐어요.");
       setIfChanged(existing, "order", stage.order);
       setIfChanged(existing, "payload", JSON.stringify(stage.entry));
       if (stage.kind === "add") activateRecord(existing);
@@ -688,16 +688,16 @@ function applyMutationGroup(
     const existing = doc.share.has(rootName) ? doc.getMap<unknown>(rootName) : undefined;
     if (indexed !== true) {
       if (indexed !== undefined || existing !== undefined) {
-        throw new Error("공유 3D 장면 영수증 인덱스가 손상되었습니다.");
+        throw new Error("공유 3D 장면 영수증 인덱스가 손상됐어요.");
       }
       const record = doc.getMap<unknown>(rootName);
       writeReceiptRecord(record, receipt, receipt.kind !== "delete");
       receiptRoot.set(key, true);
     } else if (receipt.kind === "delete") {
-      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 영수증 root가 손상되었습니다.");
+      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 영수증 root가 손상됐어요.");
       deactivateRecord(existing);
     } else {
-      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 영수증 root가 손상되었습니다.");
+      if (!(existing instanceof Y.Map)) throw new Error("공유 3D 장면 영수증 root가 손상됐어요.");
       setIfChanged(existing, "modelRuntimeKey", receipt.modelRuntimeKey);
       if (receipt.kind === "add") activateRecord(existing);
     }
@@ -812,7 +812,7 @@ function preflightTransactionGroups(
             selectedIndex = index;
             break;
           }
-          lastError = new Error("공유 3D 장면 CRDT 증분 업데이트가 48KiB 한도를 초과했습니다.");
+          lastError = new Error("공유 3D 장면 CRDT 증분 업데이트가 48KiB 한도를 초과했어요.");
         } catch (error) {
           lastError = error;
         } finally {
@@ -822,7 +822,7 @@ function preflightTransactionGroups(
       if (selectedIndex < 0) {
         throw lastError instanceof Error
           ? lastError
-          : new Error("공유 3D 장면 변경을 유효한 증분 업데이트로 분할할 수 없습니다.");
+          : new Error("공유 3D 장면 변경을 유효한 증분 업데이트로 분할할 수 없어요.");
       }
       const group = remaining.splice(selectedIndex, 1)[0]!;
       const before = Y.encodeStateVector(probe.doc);
@@ -832,7 +832,7 @@ function preflightTransactionGroups(
       );
       const update = Y.encodeStateAsUpdate(probe.doc, before);
       if (update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES - UPDATE_ENCODING_HEADROOM_BYTES) {
-        throw new Error("공유 3D 장면 CRDT 증분 업데이트가 48KiB 한도를 초과했습니다.");
+        throw new Error("공유 3D 장면 CRDT 증분 업데이트가 48KiB 한도를 초과했어요.");
       }
       registryPageStates(readRegistry(probe.doc, probe.stageRoot, probe.receiptRoot));
       transactionGroups.push(Object.freeze([group]));

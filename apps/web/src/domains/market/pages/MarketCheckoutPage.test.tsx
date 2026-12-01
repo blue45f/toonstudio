@@ -209,7 +209,7 @@ describe("MarketCheckoutPage 조회 실패 복구", () => {
     api.detail.mockReturnValue({ record: null, loading: false, notFound: true, error: null, reload: api.reloadDetail });
     render(view());
 
-    expect(await screen.findByText("결제할 리소스 정보를 찾을 수 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("결제할 리소스 정보를 찾을 수 없어요.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "리소스 다시 찾기" }).getAttribute("href")).toBe("/market/browse");
     expect(screen.getByRole("link", { name: "위시리스트에서 확인" }).getAttribute("href")).toBe("/market/wishlist");
     expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
@@ -315,7 +315,7 @@ describe("MarketCheckoutPage payment guards", () => {
     await acceptTermsAndPrepare();
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("다릅니다");
+    expect(alert.textContent).toContain("달라요");
     expect(alert.textContent).toContain("9,900");
     expect(alert.textContent).toContain("4,900");
     // The mismatched order is discarded: no Toss SDK load, no payment window.
@@ -385,7 +385,7 @@ describe("MarketCheckoutPage payment guards", () => {
     );
     expect(
       await screen.findByRole("heading", {
-        name: "구매 및 내 에셋 추가가 완료됐습니다",
+        name: "구매 및 내 소재 추가가 완료됐어요",
       }),
     ).toBeTruthy();
     expect(api.acquire).toHaveBeenCalledTimes(1);
@@ -398,13 +398,13 @@ describe("MarketCheckoutPage payment guards", () => {
 
     render(view());
     const freeButton = await screen.findByRole("button", {
-      name: "무료로 내 에셋에 추가",
+      name: "무료로 내 소재에 추가",
     });
     fireEvent.click(freeButton);
 
     expect(
       await screen.findByRole("heading", {
-        name: "구매 및 내 에셋 추가가 완료됐습니다",
+        name: "구매 및 내 소재 추가가 완료됐어요",
       }),
     ).toBeTruthy();
     expect(api.acquire).toHaveBeenCalledTimes(1);

@@ -99,7 +99,7 @@ export function StudioSavedBrushShelf({
       status: result.status,
       message:
         result.reason
-        ?? `"${target.name}" — ${t("브러시를 적용하지 못했어요. 현재 브러시는 그대로 유지됩니다.", "Could not apply this brush. Keeping the current brush.")}`,
+        ?? `"${target.name}": ${t("브러시를 적용하지 못했어요. 지금 브러시는 그대로 유지돼요.", "Could not apply this brush. Keeping the current brush.")}`,
       blockedNodeIds: result.blockedNodeIds ?? [],
     });
     if (restoreFocus) restoreFocusToBrushChip(target.id);

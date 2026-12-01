@@ -404,7 +404,7 @@ export function buildVroidHairStrandGroupGeometry(
   const merged = mergeGeometries(strandGeometries, false);
   for (const geo of strandGeometries) geo.dispose();
   if (!merged) {
-    throw new Error(`VRoid 헤어 스트랜드 병합에 실패했습니다: ${options.group}`);
+    throw new Error(`VRoid 헤어 스트랜드 병합에 실패했어요: ${options.group}`);
   }
   smoothStudioVrmCoincidentNormals(merged, { creaseAngleDeg: 180 });
   merged.computeBoundingBox();

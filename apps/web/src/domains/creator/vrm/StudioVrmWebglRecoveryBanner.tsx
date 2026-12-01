@@ -16,7 +16,7 @@ export function StudioVrmWebglRecoveryBanner({ h }: { readonly h: StudioVrmPoser
     >
       <p className="font-medium leading-relaxed">
         {bt(
-          "3D 그래픽 컨텍스트가 중단되었습니다. 불러온 캐릭터·포즈·표정·체형 설정은 그대로 보존되어 있습니다.",
+          "3D 그래픽 컨텍스트가 중단됐어요. 불러온 캐릭터, 포즈, 표정, 체형 설정은 그대로 보존되어 있어요.",
           "The 3D graphics context was lost. Your loaded character, pose, expression, and body settings are preserved.",
         )}
       </p>

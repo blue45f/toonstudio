@@ -13,10 +13,12 @@
  * 위해 sourceUrl과 체크섬을 함께 보존합니다.
  */
 
-export type StudioBg3dHdriEnvironmentAssetId =
-  | "combination-room"
-  | "cobblestone-street-night"
-  | "konigsallee";
+import {
+  isStudioBg3dHdriEnvironmentAssetId,
+  type StudioBg3dHdriEnvironmentAssetId,
+} from "../contracts/studio-bg3d-environment-settings";
+
+export { isStudioBg3dHdriEnvironmentAssetId, type StudioBg3dHdriEnvironmentAssetId };
 
 /** HDRI 파일 해상도 티어. 1k는 모바일·기본, 2k는 데스크톱 품질 프로파일용입니다. */
 export type StudioBg3dHdriFileTier = "1k" | "2k";
@@ -70,7 +72,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "실내 · 낮",
       labelEn: "Indoor Day",
       descriptionKo:
-        "창가의 자연광과 실내등이 섞인 일반적인 실내. 아파트·카페·교실 같은 실내 배경 전반의 환경광 기준입니다.",
+        "창가의 자연광과 실내등이 섞인 일반적인 실내. 아파트, 카페, 교실 같은 실내 배경 전반의 환경광 기준이에요.",
       descriptionEn:
         "A generic interior mixing window daylight and practicals. The reference environment for apartment, cafe, and classroom scenes.",
       suggestedTimeOfDay: "daylight",
@@ -100,7 +102,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "거리 · 밤",
       labelEn: "Street Night",
       descriptionKo:
-        "가로등과 상점 불빛이 젖은 돌바닥에 반사되는 도시 야간 거리. 네온 골목·편의점 밤 장면의 환경광 기준입니다.",
+        "가로등과 상점 불빛이 젖은 돌바닥에 반사되는 도시 야간 거리. 네온 골목·편의점 밤 장면의 환경광 기준이에요.",
       descriptionEn:
         "An urban night street with lamps and shop lights reflecting on wet cobblestones. The reference for neon-alley and night-store scenes.",
       suggestedTimeOfDay: "night",
@@ -130,7 +132,7 @@ export const STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS: readonly StudioBg3dHdriEnviron
       labelKo: "거리 · 황혼",
       labelEn: "Boulevard Dusk",
       descriptionKo:
-        "해 질 녘 가로수 거리의 낮은 따뜻한 빛과 긴 그림자. 옥상·거리 황혼 장면의 환경광 기준입니다.",
+        "해 질 녘 가로수 거리의 낮은 따뜻한 빛과 긴 그림자. 옥상·거리 황혼 장면의 환경광 기준이에요.",
       descriptionEn:
         "Low warm light and long shadows on a tree-lined boulevard at sunset. The reference for rooftop and street scenes at dusk.",
       suggestedTimeOfDay: "twilight",
@@ -162,16 +164,6 @@ export function getStudioBg3dHdriEnvironmentAsset(
 ): StudioBg3dHdriEnvironmentAsset | undefined {
   if (typeof id !== "string") return undefined;
   return STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS.find((asset) => asset.id === id);
-}
-
-/** 저장된 문서 값 등이 카탈로그 ID인지 판정합니다(정규화용 타입 가드). */
-export function isStudioBg3dHdriEnvironmentAssetId(
-  value: unknown,
-): value is StudioBg3dHdriEnvironmentAssetId {
-  return (
-    typeof value === "string" &&
-    STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS.some((asset) => asset.id === value)
-  );
 }
 
 /** 에셋 파일이 앱 안에서 서빙되는 로컬 파일명. `public/assets/3d/hdri/` 아래에 둡니다. */

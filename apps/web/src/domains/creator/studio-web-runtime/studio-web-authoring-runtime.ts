@@ -91,7 +91,7 @@ function rendererPlan(
       providerId: "three-webgpu",
       execution: "browser-webgpu",
       capabilities: ["interactive-editing", "semantic-capture", "compute"],
-      reasons: ["WebGPU를 브라우저의 기본 3D viewport로 사용합니다."],
+      reasons: ["WebGPU를 브라우저의 기본 3D viewport로 사용해요."],
     });
   }
   if (evidence.webgl2) {
@@ -104,8 +104,8 @@ function rendererPlan(
       capabilities: ["interactive-editing", "semantic-capture"],
       reasons: [
         evidence.secureContext
-          ? "WebGPU를 사용할 수 없어 WebGL2 호환 viewport를 사용합니다."
-          : "보안 연결이 아니므로 WebGPU 대신 WebGL2를 사용합니다.",
+          ? "WebGPU를 사용할 수 없어 WebGL2 호환 viewport를 사용해요."
+          : "보안 연결이 아니므로 WebGPU 대신 WebGL2를 사용해요.",
       ],
     });
   }
@@ -116,7 +116,7 @@ function rendererPlan(
     providerId: "unavailable",
     execution: "browser-main",
     capabilities: [],
-    reasons: ["이 브라우저에서 WebGPU와 WebGL2를 모두 사용할 수 없습니다."],
+    reasons: ["이 브라우저에서 WebGPU와 WebGL2를 모두 사용할 수 없어요."],
   });
 }
 
@@ -136,7 +136,7 @@ function wasmKernel(input: {
       providerId: "unavailable",
       execution: "browser-main",
       capabilities: [],
-      reasons: ["이 브라우저에서 WebAssembly를 사용할 수 없습니다."],
+      reasons: ["이 브라우저에서 WebAssembly를 사용할 수 없어요."],
     });
   }
   if (input.evidence.moduleWorker) {
@@ -149,8 +149,8 @@ function wasmKernel(input: {
       capabilities: input.capabilities,
       reasons: [
         input.evidence.wasmThreads
-          ? "WASM 커널을 격리 Worker와 공유 메모리 경로에서 실행합니다."
-          : "WASM 커널을 격리 module Worker에서 실행합니다.",
+          ? "WASM 커널을 격리 Worker와 공유 메모리 경로에서 실행해요."
+          : "WASM 커널을 격리 module Worker에서 실행해요.",
       ],
     });
   }
@@ -161,7 +161,7 @@ function wasmKernel(input: {
     providerId: input.mainProvider,
     execution: "browser-wasm-main",
     capabilities: input.capabilities,
-    reasons: ["Worker를 사용할 수 없어 동일한 WASM 커널을 브라우저 main realm에서 제한적으로 실행합니다."],
+    reasons: ["Worker를 사용할 수 없어 동일한 WASM 커널을 브라우저 main realm에서 제한적으로 실행해요."],
   });
 }
 
@@ -176,7 +176,7 @@ function deformationPlan(
       providerId: "webgpu-deformation+wasm-cpu",
       execution: "browser-webgpu",
       capabilities: ["semantic-morph", "control-cage", "corrective", "skinning"],
-      reasons: ["상호작용 변형은 WebGPU, 결정적 커밋은 브라우저 WASM/CPU 경로가 담당합니다."],
+      reasons: ["상호작용 변형은 WebGPU, 결정적 커밋은 브라우저 WASM/CPU 경로가 담당해요."],
     });
   }
   if (evidence.moduleWorker) {
@@ -187,7 +187,7 @@ function deformationPlan(
       providerId: evidence.webAssembly ? "wasm-deformation-worker" : "js-deformation-worker",
       execution: evidence.webAssembly ? "browser-wasm-worker" : "browser-worker",
       capabilities: ["semantic-morph", "control-cage", "corrective", "skinning"],
-      reasons: ["GPU compute 없이 Worker 기반 CPU 변형을 사용합니다."],
+      reasons: ["GPU compute 없이 Worker 기반 CPU 변형을 사용해요."],
     });
   }
   return frozenKernel({
@@ -197,7 +197,7 @@ function deformationPlan(
     providerId: "js-deformation-main",
     execution: "browser-main",
     capabilities: ["semantic-morph", "control-cage", "skinning"],
-    reasons: ["변형을 브라우저 main realm에서 작은 작업 단위로 실행합니다."],
+    reasons: ["변형을 브라우저 main realm에서 작은 작업 단위로 실행해요."],
   });
 }
 
@@ -212,7 +212,7 @@ function groomPlan(
       providerId: "webgpu-groom-derivatives",
       execution: "browser-webgpu",
       capabilities: ["guide-curves", "ribbon-mesh", "lod", "surface-attachment"],
-      reasons: ["가이드 커브는 문서에 보존하고 viewport 파생 메시만 WebGPU로 생성합니다."],
+      reasons: ["가이드 커브는 문서에 보존하고 viewport 파생 메시만 WebGPU로 생성해요."],
     });
   }
   return frozenKernel({
@@ -222,7 +222,7 @@ function groomPlan(
     providerId: evidence.moduleWorker ? "groom-worker" : "groom-main",
     execution: evidence.moduleWorker ? "browser-worker" : "browser-main",
     capabilities: ["guide-curves", "ribbon-mesh", "lod", "surface-attachment"],
-    reasons: ["가이드 커브 파생 메시를 브라우저 CPU 경로에서 생성합니다."],
+    reasons: ["가이드 커브 파생 메시를 브라우저 CPU 경로에서 생성해요."],
   });
 }
 
@@ -237,7 +237,7 @@ function posePlan(
       providerId: "manual-pose-only",
       execution: "browser-main",
       capabilities: ["manual-pose", "preset-pose", "ik"],
-      reasons: ["AI 추론 런타임이 없어 수동·프리셋 포즈만 제공합니다."],
+      reasons: ["AI 추론 런타임이 없어 수동·프리셋 포즈만 제공해요."],
     });
   }
   const execution: StudioWebExecutionPath = evidence.webgpu && evidence.secureContext
@@ -254,8 +254,8 @@ function posePlan(
     capabilities: ["photo-pose", "hand-pose", "retarget", "ik", "contact", "balance"],
     reasons: [
       evidence.mediaDevices
-        ? "사진과 웹캠 추론을 모두 브라우저 안에서 실행합니다."
-        : "카메라 권한/API가 없어 파일 기반 사진 포즈만 사용할 수 있습니다.",
+        ? "사진과 웹캠 추론을 모두 브라우저 안에서 실행해요."
+        : "카메라 권한/API가 없어 파일 기반 사진 포즈만 사용할 수 있어요.",
     ],
   });
 }
@@ -271,7 +271,7 @@ function storagePlan(
       providerId: "sqlite-wasm-opfs-worker",
       execution: "browser-wasm-worker",
       capabilities: ["transactions", "opfs", "autosave", "recovery", "offline"],
-      reasons: ["브라우저 OPFS의 SQLite WASM 저장소를 프로젝트 권위로 사용합니다."],
+      reasons: ["브라우저 OPFS의 SQLite WASM 저장소를 프로젝트 권위로 사용해요."],
     });
   }
   if (evidence.indexedDb) {
@@ -282,7 +282,7 @@ function storagePlan(
       providerId: "indexeddb-project-store",
       execution: "browser-main",
       capabilities: ["autosave", "recovery", "offline"],
-      reasons: ["OPFS SQLite를 사용할 수 없어 IndexedDB 호환 저장소를 사용합니다."],
+      reasons: ["OPFS SQLite를 사용할 수 없어 IndexedDB 호환 저장소를 사용해요."],
     });
   }
   return frozenKernel({
@@ -292,7 +292,7 @@ function storagePlan(
     providerId: "memory-session",
     execution: "browser-main",
     capabilities: [],
-    reasons: ["브라우저 영구 저장 API를 사용할 수 없어 저장이 차단됩니다."],
+    reasons: ["브라우저 영구 저장 API를 사용할 수 없어 저장이 차단돼요."],
   });
 }
 
@@ -307,7 +307,7 @@ function outputPlan(
       providerId: "offscreen-semantic-worker",
       execution: "browser-worker",
       capabilities: ["png", "psd", "tiled-output", "semantic-passes", "cancellation"],
-      reasons: ["고해상도 PNG·PSD를 OffscreenCanvas Worker에서 타일 단위로 생성합니다."],
+      reasons: ["고해상도 PNG·PSD를 OffscreenCanvas Worker에서 타일 단위로 생성해요."],
     });
   }
   return frozenKernel({
@@ -317,7 +317,7 @@ function outputPlan(
     providerId: "cooperative-main-thread-output",
     execution: "browser-main",
     capabilities: ["png", "psd", "tiled-output", "semantic-passes", "cancellation"],
-    reasons: ["OffscreenCanvas Worker가 없어 cooperative 타일 출력으로 main thread 장기 점유를 피합니다."],
+    reasons: ["OffscreenCanvas Worker가 없어 cooperative 타일 출력으로 main thread 장기 점유를 피해요."],
   });
 }
 
@@ -354,7 +354,7 @@ export function buildStudioWebAuthoringRuntimePlan(
     .filter((kernel) => kernel.status !== "ready")
     .flatMap((kernel) => kernel.reasons.map((reason) => `${kernel.label}: ${reason}`));
   if (!evidence.secureContext) {
-    warnings.push("보안 연결(HTTPS)이 아니므로 WebGPU·카메라·일부 저장 기능이 제한될 수 있습니다.");
+    warnings.push("보안 연결(HTTPS)이 아니므로 WebGPU, 카메라, 일부 저장 기능이 제한될 수 있어요.");
   }
   return Object.freeze({
     version: STUDIO_WEB_AUTHORING_RUNTIME_VERSION,

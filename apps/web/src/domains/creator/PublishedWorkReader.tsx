@@ -114,7 +114,7 @@ function PagedPublishedWorkReader({
     >
       {pages.length === 0 ? (
         <p className="px-4 py-16 text-center text-sm text-fg-3">
-          {r3c07StatusText("studio.panelStatus.r3c07.publishedReader.pagesEmpty", "표시할 페이지가 없습니다.")}
+          {r3c07StatusText("studio.panelStatus.r3c07.publishedReader.pagesEmpty", "표시할 페이지가 없어요.")}
         </p>
       ) : (
         <>
@@ -132,7 +132,7 @@ function PagedPublishedWorkReader({
               className="max-h-[78vh] max-w-full rounded-lg object-contain shadow-lg"
               fallback={
                 <span className="grid aspect-[3/4] w-full max-w-xl place-items-center rounded-lg bg-raised/40 text-xs text-fg-3">
-                  {r3c07StatusText("studio.panelStatus.r3c07.publishedReader.imageLoadFailed", "이미지를 불러올 수 없습니다.")}
+                  {r3c07StatusText("studio.panelStatus.r3c07.publishedReader.imageLoadFailed", "이미지를 불러올 수 없어요.")}
                 </span>
               }
             />
@@ -281,11 +281,11 @@ export function PublishedWorkReader({
             <ShieldAlert size={22} aria-hidden />
           </span>
           <h3 id="mature-content-heading" className="mt-4 text-lg font-bold text-fg">
-            성인 대상 콘텐츠입니다
+            성인 대상 콘텐츠예요
           </h3>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-fg-2">
-            작가가 성인 대상 등급으로 게시한 작품입니다. 민감하거나 강한 표현이 포함될 수
-            있으므로 내용을 확인한 뒤 열어 주세요.
+            작가가 성인 대상 등급으로 올린 작품이에요. 민감하거나 강한 표현이 있을 수
+            있으니 내용을 확인한 뒤 열어 주세요.
           </p>
           <button
             type="button"

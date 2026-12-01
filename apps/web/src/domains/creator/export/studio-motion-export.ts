@@ -99,9 +99,9 @@ export const MOTION_RESOLUTION_PRESETS = [
 
 // 패널 UI용 컷 읽기 시간(hold) 프리셋 — 영상 길이를 결정한다.
 export const MOTION_HOLD_PRESETS = [
-  { id: "fast", label: "빠르게 — 컷당 약 1.6초", holdSec: 1.6 },
-  { id: "normal", label: "보통 — 컷당 약 2.4초", holdSec: 2.4 },
-  { id: "slow", label: "여유롭게 — 컷당 약 3.6초", holdSec: 3.6 },
+  { id: "fast", label: "빠르게 (컷당 약 1.6초)", holdSec: 1.6 },
+  { id: "normal", label: "보통 (컷당 약 2.4초)", holdSec: 2.4 },
+  { id: "slow", label: "여유롭게 (컷당 약 3.6초)", holdSec: 3.6 },
 ] as const;
 
 // ── 순수 타임라인 플래너 ─────────────────────────────────────────────

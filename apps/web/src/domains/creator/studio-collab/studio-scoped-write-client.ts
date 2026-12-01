@@ -8,7 +8,7 @@ interface InFlightPolicy {
   readonly promise: Promise<StudioScopedWritePolicy>; readonly consumers: Set<symbol>; settled: boolean;
 }
 const inFlight = new Map<string, InFlightPolicy>();
-const cancelled = () => new DOMException("편집 정책 조회를 취소했습니다.", "AbortError");
+const cancelled = () => new DOMException("편집 정책 조회를 취소했어요.", "AbortError");
 listeners.add(() => {
   for (const [key, entry] of inFlight) if (entry.actorId !== getAuthUserId() || entry.revision !== getAuthSessionRevision()) {
     inFlight.delete(key); entry.controller.abort();
@@ -21,7 +21,7 @@ function path(workId: string): string {
 }
 function policy(raw: unknown, workId: string): StudioScopedWritePolicy {
   const value = StudioScopedWritePolicySchema.parse(raw);
-  if (value.workId !== workId) throw new Error("다른 작품의 편집 정책을 사용할 수 없습니다.");
+  if (value.workId !== workId) throw new Error("다른 작품의 편집 정책을 사용할 수 없어요.");
   return value;
 }
 export async function getStudioScopedWritePolicy(workId: string, signal?: AbortSignal): Promise<StudioScopedWritePolicy> {

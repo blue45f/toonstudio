@@ -51,7 +51,7 @@ describe("작업실 JSON 가져오기", () => {
     const save = vi.fn();
     render(<WorkspaceImportDialog state={createAdminWorkspace()} scope="business" canExport backup={backup} editable busy={false} onSave={save} onClose={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("백업 JSON 파일"), { target: { files: [file('{"broken":')] } });
-    expect((await screen.findByRole("alert")).textContent).toContain("JSON 파일을 읽을 수 없습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("JSON 파일을 읽을 수 없어요");
     expect(screen.queryByRole("region", { name: "가져오기 미리보기" })).toBeNull();
     expect(save).not.toHaveBeenCalled();
     expect(backup).not.toHaveBeenCalled();

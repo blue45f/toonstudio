@@ -97,18 +97,18 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
       className="mt-3 space-y-2 rounded-xl border border-line bg-card px-3 py-2.5"
     >
       <h3 id={titleId} className="text-xs font-bold text-fg">
-        {t("studio.mannequinDuo.title", "2인 구도 — 상대 인형")}
+        {t("studio.mannequinDuo.title", "2인 구도: 상대 인형")}
       </h3>
       <p role="status" className="text-[0.7rem] leading-relaxed text-fg-2">
         {placement
           ? describeStudioMannequinDuoPlacement(placement)
-          : t("studio.mannequinDuo.restored", "저장된 2인 구도입니다. 상대 인형도 함께 그려지고 캡처에 담깁니다.")}
+          : t("studio.mannequinDuo.restored", "저장된 2인 구도예요. 상대 인형도 함께 그려지고 캡처에 담겨요.")}
       </p>
       <p className="text-[0.66rem] leading-relaxed text-fg-3">
         {t(
           "studio.mannequinDuo.position",
           { z: partner.offset[2].toFixed(2), x: partner.offset[0].toFixed(2) },
-          "상대 위치 — 앞뒤 {z}m · 좌우 {x}m",
+          "상대 위치: 앞뒤 {z}m, 좌우 {x}m",
         )}
         {placement?.warnings[0] ? ` — ${placement.warnings[0]}` : ""}
       </p>
@@ -121,7 +121,7 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
       <p className="text-[0.66rem] leading-relaxed text-fg-3">
         {t(
           "studio.mannequinDuo.hint",
-          "상대를 고르면 뷰포트의 IK 핸들·관절 드래그와 1인 포즈 프리셋이 상대에게 적용됩니다. 뷰포트에서 인형을 눌러도 바뀝니다.",
+          "상대를 고르면 뷰포트의 IK 핸들·관절 드래그와 1인 포즈 프리셋이 상대에게 적용돼요. 뷰포트에서 인형을 눌러도 바뀌어요.",
         )}
       </p>
       <div className="flex flex-wrap gap-1.5">

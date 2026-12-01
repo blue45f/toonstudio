@@ -124,7 +124,7 @@ describe("team join sheet", () => {
     expect(await screen.findByTestId("onboarding-package-panel")).toBeTruthy();
     expect(screen.getByText(/온보딩 패키지 · 선화 작가/)).toBeTruthy();
     expect(screen.getByText(/대표 선화 컷 3장/)).toBeTruthy();
-    expect(screen.getByText(/첫 컷은 전체 마감보다 먼저 확인받습니다/)).toBeTruthy();
+    expect(screen.getByText(/첫 컷은 전체 마감보다 먼저 확인받아요/)).toBeTruthy();
     // 패키지가 보여도 수락 자체는 여전히 명시적 행동이다.
     expect(mocks.accept).not.toHaveBeenCalled();
   });
@@ -208,7 +208,7 @@ describe("team join sheet", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "초대 수락하기" }));
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("초대를 수락하지 못했습니다.");
+    expect(alert.textContent).toContain("초대를 수락하지 못했어요.");
     expect((screen.getByLabelText("초대 코드") as HTMLInputElement).value).toBe(TOKEN);
   });
 });

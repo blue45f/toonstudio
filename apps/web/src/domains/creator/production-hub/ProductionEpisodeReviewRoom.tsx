@@ -792,16 +792,16 @@ function ScopedProductionEpisodeReviewRoom({
   const compareOpenPins = comparePinGate?.openCount ?? 0;
   const manuscriptsHref = productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episodeId)}&manuscriptView=feedback`);
   const lockReason = !canEdit
-    ? bt("편집 권한이 있어야 승인할 수 있습니다.", "You need edit access to approve.")
+    ? bt("편집 권한이 있어야 승인할 수 있어요.", "You need edit access to approve.")
     : !approver || !myLaneState
       ? isDemo
-        ? bt("이 회차 검수 정책에 선택한 역할의 승인 항목이 없습니다.", "The selected role has no approval lane in this review policy.")
-        : bt("이 회차에서 내 계정이 승인할 항목이 없습니다.", "Your account has no approval lane in this episode.")
+        ? bt("이 회차 검수 정책에 선택한 역할의 승인 항목이 없어요.", "The selected role has no approval lane in this review policy.")
+        : bt("이 회차에서 내 계정이 승인할 항목이 없어요.", "Your account has no approval lane in this episode.")
       : myLaneState.approved
-        ? bt("내 역할의 승인이 이미 기록되었습니다.", "Your approval is already recorded.")
+        ? bt("내 역할의 승인이 이미 기록됐어요.", "Your approval is already recorded.")
         : urgentOpen + compareUrgentOpen > 0
             ? bt(
-              `필수 수정 핀 ${urgentOpen + compareUrgentOpen}개${compareUrgentOpen > 0 ? ` (원고 ${urgentOpen} · 비교 ${compareUrgentOpen}${comparePinGate?.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : ""})` : ""}를 먼저 해결해야 승인할 수 있습니다.`,
+              `필수 수정 핀 ${urgentOpen + compareUrgentOpen}개${compareUrgentOpen > 0 ? ` (원고 ${urgentOpen} · 비교 ${compareUrgentOpen}${comparePinGate?.urgentSourceLabels.length ? ` · ${comparePinGate.urgentSourceLabels.join(", ")}` : ""})` : ""}를 먼저 해결해야 승인할 수 있어요.`,
               `Resolve ${urgentOpen + compareUrgentOpen} required-fix pins${compareUrgentOpen > 0 ? ` (page ${urgentOpen} · compare ${compareUrgentOpen})` : ""} before approving.`,
             )
             : null;
@@ -835,7 +835,7 @@ function ScopedProductionEpisodeReviewRoom({
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
             {bt(
-              "원고 위를 눌러 핀을 꽂고 의견을 남기세요. '긴급'으로 표시한 핀은 필수 수정이 되어, 해결될 때까지 내 역할의 승인이 잠깁니다.",
+              "원고 위를 눌러 핀을 꽂고 의견을 남기세요. '긴급'으로 표시한 핀은 필수 수정이 되어, 해결될 때까지 내 역할의 승인이 잠겨요.",
               "Click the page to drop a pin. Pins marked urgent become required fixes and lock your approval until they are resolved.",
             )}
           </p>
@@ -954,10 +954,10 @@ function ScopedProductionEpisodeReviewRoom({
             ) : (
               <div className="rounded-2xl border border-dashed border-line bg-panel p-6 text-center">
                 <MessageSquareMore className="mx-auto size-7 text-accent" aria-hidden="true" />
-                <p className="mt-3 text-sm font-bold text-fg">{bt("원고와 핀 코멘트는 고정 검수본에서 엽니다", "Pages and pins open from a pinned review")}</p>
+                <p className="mt-3 text-sm font-bold text-fg">{bt("원고와 핀 코멘트는 고정 검수본에서 열어요", "Pages and pins open from a pinned review")}</p>
                 <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-fg-2">
                   {bt(
-                    "실제 원고 이미지와 코멘트는 Studio 원고 버전에 고정된 검수본이 기준입니다. 원고·버전의 피드백 탭에서 이 회차 검수본을 선택하세요.",
+                    "실제 원고 이미지와 코멘트는 Studio 원고 버전에 고정된 검수본이 기준이에요. 원고·버전의 피드백 탭에서 이 회차 검수본을 선택하세요.",
                     "Real pages and comments come from a review snapshot pinned to a Studio version. Pick this episode's snapshot in the Feedback tab.",
                   )}
                 </p>
@@ -970,22 +970,22 @@ function ScopedProductionEpisodeReviewRoom({
             <div className="space-y-3">
               {compareLoadState === "loading" ? (
                 <p className="rounded-2xl border border-line bg-panel p-4 text-xs leading-5 text-fg-2" role="status">
-                  {bt("이 회차의 버전을 불러오는 중입니다. 외부 이미지는 지금 바로 추가해 비교할 수 있습니다.", "Loading this episode's versions. You can add an external image and start comparing right away.")}
+                  {bt("이 회차의 버전을 불러오는 중이에요. 외부 이미지는 지금 바로 추가해 비교할 수 있어요.", "Loading this episode's versions. You can add an external image and start comparing right away.")}
                 </p>
               ) : null}
               {compareLoadState === "error" ? (
                 <p className="rounded-2xl border border-bad/30 bg-bad/10 p-4 text-xs leading-5 text-fg" role="alert">
-                  {bt("버전을 불러오지 못했습니다. 외부 이미지 비교와 핀은 계속 사용할 수 있고, 버전을 다시 불러오려면 회차 룸을 새로고침하세요.", "Couldn't load versions. External-image compare and pins still work; reload the episode room to retry.")}
+                  {bt("버전을 불러오지 못했어요. 외부 이미지 비교와 핀은 계속 사용할 수 있고, 버전을 다시 불러오려면 회차 룸을 새로고침하세요.", "Couldn't load versions. External-image compare and pins still work; reload the episode room to retry.")}
                 </p>
               ) : null}
               {compareLoadState === "ready" && (compareProcesses?.length ?? 0) === 0 ? (
                 <div className="rounded-2xl border border-line bg-panel p-4">
                   <p className="flex items-center gap-2 text-sm font-bold text-fg">
                     <Columns2 className="size-4 text-accent" aria-hidden="true" />
-                    {bt("불러온 버전이 아직 없습니다 — 외부 이미지부터 비교할 수 있습니다", "No versions loaded yet — start by comparing an external image")}
+                    {bt("불러온 버전이 아직 없어요. 외부 이미지부터 비교할 수 있어요", "No versions loaded yet — start by comparing an external image")}
                   </p>
                   <p className="mt-1 text-xs leading-5 text-fg-2">
-                    {bt("아래 소스 풀에서 클라이언트 시안 같은 외부 이미지를 추가하면 바로 비교가 시작됩니다. 버전은 Studio 원고의 수정 기록에서 오며, 원고·버전에서 이 회차 버전을 저장하면 여기에 함께 나타납니다.", "Add an external image (such as a client draft) in the source pool below to start comparing right away. Versions come from the Studio history and appear here once saved for this episode.")}
+                    {bt("아래 소스 풀에서 클라이언트 시안 같은 외부 이미지를 추가하면 바로 비교가 시작돼요. 버전은 Studio 원고의 수정 기록에서 오며, 원고·버전에서 이 회차 버전을 저장하면 여기에 함께 나타나요.", "Add an external image (such as a client draft) in the source pool below to start comparing right away. Versions come from the Studio history and appear here once saved for this episode.")}
                   </p>
                   <Link className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })} to={productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episodeId)}&manuscriptView=versions`)}>
                     {bt("원고·버전에서 버전 보기", "See versions in Manuscripts")}
@@ -1015,7 +1015,7 @@ function ScopedProductionEpisodeReviewRoom({
               <Columns2 className="mx-auto size-7 text-accent" aria-hidden="true" />
               <p className="mt-3 text-sm font-bold text-fg">{bt("비교할 버전을 원고·버전에서 고르세요", "Pick versions to compare in Manuscripts")}</p>
               <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-fg-2">
-                {bt("버전은 Studio 원고의 수정 기록에서 옵니다. 과거 버전을 덮어쓰지 않고 새 버전으로 복원합니다.", "Versions come from the Studio history. Restores create a new version instead of overwriting.")}
+                {bt("버전은 Studio 원고의 수정 기록에서 와요. 과거 버전을 덮어쓰지 않고 새 버전으로 복원해요.", "Versions come from the Studio history. Restores create a new version instead of overwriting.")}
               </p>
               <Link className={buttonClass({ size: "sm", className: "mt-4 min-h-11" })} to={productionSurfacePath(aggregate.projectId, "manuscripts", `episode=${encodeURIComponent(episodeId)}&manuscriptView=versions`)}>
                 {bt("버전 비교 열기", "Open version compare")}
@@ -1030,7 +1030,7 @@ function ScopedProductionEpisodeReviewRoom({
             {bt("승인 게이트", "Approval gate")}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            {bt("모든 필수 역할이 승인해야 다음 공정과 게시로 넘어갑니다.", "Every required role must approve before the next step or publishing.")}
+            {bt("모든 필수 역할이 승인해야 다음 공정과 게시로 넘어가요.", "Every required role must approve before the next step or publishing.")}
           </p>
           {gate.lanes.length ? (
             <ul className="mt-3 space-y-2">
@@ -1051,7 +1051,7 @@ function ScopedProductionEpisodeReviewRoom({
             </ul>
           ) : (
             <p className="mt-3 rounded-xl border border-dashed border-line p-3 text-xs text-fg-3">
-              {bt("이 회차에는 검수 정책이 없습니다. 검수 화면에서 역할별 승인 기준을 정하세요.", "No review policy for this episode yet. Set one in Review.")}
+              {bt("이 회차에는 검수 정책이 없어요. 검수 화면에서 역할별 승인 기준을 정하세요.", "No review policy for this episode yet. Set one in Review.")}
             </p>
           )}
 
@@ -1093,7 +1093,7 @@ function ScopedProductionEpisodeReviewRoom({
           </button>
           <p id="episode-approval-lock-reason" className="mt-2 flex items-start gap-1.5 text-[0.6875rem] leading-5 text-fg-3" role="status">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            {lockReason ?? bt("승인하면 되돌릴 수 없는 결정 기록으로 남습니다.", "Approval is kept as a permanent decision record.")}
+            {lockReason ?? bt("승인하면 되돌릴 수 없는 결정 기록으로 남아요.", "Approval is kept as a permanent decision record.")}
           </p>
         </aside>
       </div>
@@ -1120,7 +1120,7 @@ function ScopedProductionEpisodeReviewRoom({
               tracks={episodeVoiceTracks}
               loading={voiceListState === "loading"}
               error={[voiceSaveError, voiceListState === "error"
-                ? bt("서버에 저장된 해설을 불러오지 못했습니다. 이 탭에서 녹음한 해설은 계속 들을 수 있고, 다시 불러오려면 회차 룸을 새로고침하세요.", "Couldn't load commentary saved on the server. Recordings from this tab still play; reload the episode room to load again.")
+                ? bt("서버에 저장된 해설을 불러오지 못했어요. 이 탭에서 녹음한 해설은 계속 들을 수 있고, 다시 불러오려면 회차 룸을 새로고침하세요.", "Couldn't load commentary saved on the server. Recordings from this tab still play; reload the episode room to load again.")
                 : null].filter(Boolean).join("\n") || null}
               authorName={selfActorName}
               authorId={selfActorId}
@@ -1149,7 +1149,7 @@ function ScopedProductionEpisodeReviewRoom({
         ) : (
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "화면을 이동하며 말로 남기는 비동기 검수 해설입니다. 해설이 없어도 핀 검수는 종전대로 동작합니다. 음성은 1건 최대 5MB, 서버 보관 기본 14일·최대 30일입니다.",
+              "화면을 이동하며 말로 남기는 비동기 검수 해설이에요. 해설이 없어도 핀 검수는 종전대로 동작해요. 음성은 1건 최대 5MB, 서버 보관 기본 14일·최대 30일이에요.",
               "Asynchronous voice commentary recorded while moving around the review surface. Pins keep working as before, with or without commentary. Audio is capped at 5MB per track and kept on the server for 14 days by default, up to 30 days.",
             )}
           </p>

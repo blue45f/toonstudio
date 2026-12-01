@@ -164,7 +164,7 @@ describe("remote reference image browser transport", () => {
 
     await expect(importStudioRemoteReferenceImage(
       "https://images.example.org/truncated.png"
-    )).rejects.toThrow("Content-Length와 일치하지 않습니다");
+    )).rejects.toThrow("Content-Length와 일치하지 않아요");
   });
 
   it("rejects foreign response fields, malformed data URL lengths and SHA mismatch", async () => {
@@ -192,7 +192,7 @@ describe("remote reference image browser transport", () => {
 
     await expect(importStudioRemoteReferenceImage(
       "https://images.example.org/corrupt.png"
-    )).rejects.toThrow("압축 픽셀 데이터를 해석하지 못했습니다");
+    )).rejects.toThrow("압축 픽셀 데이터를 해석하지 못했어요");
   });
 
   it("rejects a decoded dimension that disagrees with the bounded server contract", async () => {
@@ -206,7 +206,7 @@ describe("remote reference image browser transport", () => {
 
     await expect(importStudioRemoteReferenceImage(
       "https://images.example.org/wrong-dimensions.png"
-    )).rejects.toThrow("실제 크기가 서버 검증 결과와 일치하지 않습니다");
+    )).rejects.toThrow("실제 크기가 서버 검증 결과와 일치하지 않아요");
   });
 
   it("maps authenticated API failures to a status-bearing UI error", async () => {

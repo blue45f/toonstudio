@@ -167,18 +167,24 @@ export function StudioOnnxColorizePanel({
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      abortRef.current?.abort();
     };
   }, []);
 
   useEffect(() => {
+    setBusy(false);
     setPreviewSrc(null);
     setError(null);
     setLayered(null);
     setExportNote(null);
     setExportError(null);
+    return () => {
+      const controller = abortRef.current;
+      abortRef.current = null;
+      controller?.abort();
+    };
   }, [src]);
 
   const selectedTags = TAG_GROUPS
@@ -200,13 +206,13 @@ export function StudioOnnxColorizePanel({
         tags: selectedTags,
         signal: controller.signal,
       });
-      if (!mountedRef.current) return;
+      if (abortRef.current !== controller || controller.signal.aborted) return;
       setPreviewSrc(result.dataUrl);
       setLayered(result);
       onResult(result.dataUrl);
     } catch (cause) {
-      if (!mountedRef.current) return;
-      if (cause instanceof Error && cause.name === "AbortError") {
+      if (abortRef.current !== controller) return;
+      if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) {
         setError(T("채색을 취소했어요."));
       } else {
         setError(
@@ -216,8 +222,10 @@ export function StudioOnnxColorizePanel({
         );
       }
     } finally {
-      if (mountedRef.current) setBusy(false);
-      if (abortRef.current === controller) abortRef.current = null;
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setBusy(false);
+      }
     }
   };
 
@@ -291,8 +299,8 @@ export function StudioOnnxColorizePanel({
 
       <p className="text-[0.68rem] leading-relaxed text-fg-2">
         {cloudConfigured
-          ? T("서버 AI 대신 이 기기에서 바로 채색해요. 오프라인에서도 됩니다.")
-          : T("AI 키가 없어도 괜찮아요 — 이 기기에서 바로 채색할 수 있어요.")}
+          ? T("서버 AI 대신 이 기기에서 바로 채색해요. 오프라인에서도 돼요.")
+          : T("AI 키가 없어도 괜찮아요. 이 기기에서 바로 채색할 수 있어요.")}
       </p>
 
       {previewSrc && (
@@ -323,7 +331,7 @@ export function StudioOnnxColorizePanel({
             {exporting ? T("PSD 만드는 중…") : T("레이어를 나눠 PSD로 저장")}
           </button>
           <p className="text-[0.66rem] leading-relaxed text-fg-3">
-            {T("선화·음영·밑색 레이어로 나눈 PSD예요. 포토샵·클립스튜디오에서 이어서 편집할 수 있어요.")}
+            {T("선화, 음영, 밑색 레이어로 나눈 PSD예요. 포토샵·클립스튜디오에서 이어서 편집할 수 있어요.")}
           </p>
           {exportNote && (
             <p className="text-xs leading-relaxed text-fg-2">{exportNote}</p>
@@ -419,7 +427,7 @@ export function StudioOnnxColorizePanel({
         </p>
       ) : (
         <p className="text-[0.66rem] leading-relaxed text-fg-3">
-          {T("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성합니다. 기기에 따라 10~30초쯤 걸리고, 처음 한 번은 모델(약 79MB)을 내려받아요.")}
+          {T("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸리고, 처음 한 번은 모델(약 79MB)을 내려받아요.")}
         </p>
       )}
     </div>

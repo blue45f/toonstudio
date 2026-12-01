@@ -46,7 +46,7 @@ test("curriculum, glossary and invalid addresses render", async ({ page }) => {
   await showEveryGlossaryTerm(page);
   await expect(page.locator(".learn-term-card")).toHaveCount(TERMS.length);
   await page.goto("/learn/lessons/does-not-exist");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("학습 페이지를 찾을 수 없습니다.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("학습 페이지를 찾을 수 없어요.");
   expect(errors).toEqual([]);
 });
 
@@ -137,7 +137,7 @@ test("malformed storage and unavailable persistent writes do not crash learning"
   await expect(page.getByLabel("나의 실습 메모", { exact: true })).toHaveValue("저장 실패 중에도 유지할 메모");
   const warning = page.locator(".learn-page > [role=status]");
   await expect(warning).toBeVisible();
-  await expect(warning).toContainText("기록을 기기에 저장하지 못했습니다");
+  await expect(warning).toContainText("기록을 기기에 저장하지 못했어요");
 });
 
 test("reset is explicit and does not erase records on cancel", async ({ page }) => {

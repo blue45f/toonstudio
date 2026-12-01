@@ -93,5 +93,18 @@ export async function restoreIfPrompted(page: Page, ready: () => Promise<boolean
 
 export async function waitForStudioPageRestored(page: Page, expectedPage: Record<string, unknown>): Promise<void> {
   const expected = studioPageReadinessExpectation(expectedPage);
-  await restoreIfPrompted(page, async () => studioPageIsApplied(await page.evaluate(readStudioPageReadiness), expected));
+  let layerPanelRequested = false;
+  await restoreIfPrompted(page, async () => {
+    const observed = await page.evaluate(readStudioPageReadiness);
+    // 간단 모드처럼 레이어 탐색기를 처음부터 띄우지 않는 화면에서는 레일의 레이어 버튼으로 한 번만 연다.
+    if (observed.length === 0 && !layerPanelRequested) {
+      const layers = page.getByRole("navigation", { name: "기본 그리기" }).getByRole("button", { name: "레이어", exact: true });
+      if (await layers.isVisible()) {
+        layerPanelRequested = true;
+        await layers.click();
+      }
+      return false;
+    }
+    return studioPageIsApplied(observed, expected);
+  });
 }

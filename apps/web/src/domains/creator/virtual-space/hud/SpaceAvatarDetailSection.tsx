@@ -18,7 +18,7 @@ export function SpaceAvatarDetailSection({ identity }: { readonly identity: stri
     <details className="space-panel-section space-avatar-detail" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
         <span>{bt("아바타 세부 꾸미기", "Avatar details")}</span>
-        <small>{bt("2D 액세서리·강조색 적용 · 피부·헤어·의상 미리보기", "2D accessories & accent color · skin, hair & outfit preview")}</small>
+        <small>{bt("2D 액세서리·강조색 적용 · 피부, 헤어, 의상 미리보기", "2D accessories & accent color · skin, hair & outfit preview")}</small>
       </summary>
       {open ? <StudioVirtualAvatarCustomizer identity={identity} /> : null}
     </details>

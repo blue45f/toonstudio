@@ -112,7 +112,7 @@ export function buildWorkflowPackFromAssistantState(input: {
     id: `custom-${slug || "pack"}-${timestamp.toString(36)}`,
     name: trimmedName,
     genre: input.genre?.trim() || "커스텀",
-    summary: "현재 보조 센터의 플랫폼·피부톤·투시·타이머·페이싱 세팅을 저장한 사용자 팩입니다.",
+    summary: "현재 보조 센터의 플랫폼, 피부톤, 투시, 타이머, 페이싱 세팅을 저장한 사용자 팩이에요.",
     platformId: input.platformId,
     skinToneId: input.skinToneId,
     perspectivePreset: input.perspectivePreset,

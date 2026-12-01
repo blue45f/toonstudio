@@ -97,7 +97,7 @@ export function evaluateCrowdfundingCampaign(input: CrowdfundingCampaignInput): 
   const isFunded = totalRaisedKrw >= goalAmountKrw;
   const deficitWarningKo =
     netDistributableKrw < 0
-      ? `제작·배송 원가와 수수료가 모금액을 ${Math.abs(netDistributableKrw).toLocaleString("ko-KR")}원 초과했습니다. 리워드 단가를 조정하세요.`
+      ? `제작·배송 원가와 수수료가 모금액을 ${Math.abs(netDistributableKrw).toLocaleString("ko-KR")}원 초과했어요. 리워드 단가를 조정하세요.`
       : null;
 
   return {
@@ -153,21 +153,21 @@ export function validateCopyrightSplitAndDistribute(
 ): CopyrightSplitValidationResult {
   const errors: string[] = [];
   if (stakeholders.length === 0) {
-    errors.push("최소 1명 이상의 저작권·수익 분배 참여자가 필요합니다.");
+    errors.push("최소 1명 이상의 저작권·수익 분배 참여자가 필요해요.");
   }
 
   const seenIds = new Set<string>();
   const normalized = stakeholders.map((party) => {
     const bps = Number.isFinite(party.sharePercent) ? Math.round(party.sharePercent * 100) : -1;
     if (!party.partyId.trim() || !party.name.trim()) {
-      errors.push("모든 참여자의 ID와 이름을 입력해야 합니다.");
+      errors.push("모든 참여자의 ID와 이름을 입력해야 해요.");
     }
     if (seenIds.has(party.partyId)) {
-      errors.push(`중복된 참여자 ID(${party.partyId})가 있습니다.`);
+      errors.push(`중복된 참여자 ID(${party.partyId})가 있어요.`);
     }
     seenIds.add(party.partyId);
     if (bps <= 0) {
-      errors.push(`${party.name || party.partyId}의 지분율은 0%보다 커야 합니다.`);
+      errors.push(`${party.name || party.partyId}의 지분율은 0%보다 커야 해요.`);
     }
     return { party, bps };
   });
@@ -178,7 +178,7 @@ export function validateCopyrightSplitAndDistribute(
 
   if (totalShareBps !== TOTAL_REQUIRED_BPS) {
     errors.push(
-      `지분 합계가 ${totalSharePercent.toFixed(2)}%입니다. 계약 원장은 정확히 100.00%(차이 ${deltaPercent > 0 ? `+${deltaPercent.toFixed(2)}` : deltaPercent.toFixed(2)}%)일 때만 서명할 수 있습니다.`,
+      `지분 합계가 ${totalSharePercent.toFixed(2)}%예요. 계약 원장은 정확히 100.00%(차이 ${deltaPercent > 0 ? `+${deltaPercent.toFixed(2)}` : deltaPercent.toFixed(2)}%)일 때만 서명할 수 있어요.`,
     );
   }
 
@@ -323,7 +323,7 @@ export function createContractLedgerGenesis(input: {
     return { ok: false, errors: split.errors };
   }
   if (input.signerIds.length === 0) {
-    return { ok: false, errors: ["최소 1명 이상의 서명자가 필요합니다."] };
+    return { ok: false, errors: ["최소 1명 이상의 서명자가 필요해요."] };
   }
 
   const eventType: ContractLedgerEventType = "genesis-rights-registration";
@@ -375,7 +375,7 @@ export function appendContractLedgerBlock(
   if (!currentCheck.valid || chain.length === 0) {
     return {
       ok: false,
-      errors: currentCheck.issues.length > 0 ? currentCheck.issues : ["유효한 제네시스 계약 원장이 필요합니다."],
+      errors: currentCheck.issues.length > 0 ? currentCheck.issues : ["유효한 제네시스 계약 원장이 필요해요."],
     };
   }
   const split = validateCopyrightSplitAndDistribute(input.stakeholders, input.netDistributableKrw);
@@ -383,7 +383,7 @@ export function appendContractLedgerBlock(
     return { ok: false, errors: split.errors };
   }
   if (input.signerIds.length === 0) {
-    return { ok: false, errors: ["계약 블록 추가에는 최소 1명의 서명자가 필요합니다."] };
+    return { ok: false, errors: ["계약 블록 추가에는 최소 1명의 서명자가 필요해요."] };
   }
 
   const head = chain[chain.length - 1];
@@ -430,7 +430,7 @@ export function verifyContractHashChain(chain: readonly ContractLedgerBlock[]): 
       totalGasFeeKrw: 0,
       headHash: GENESIS_PREVIOUS_HASH,
       tamperedBlockIndex: 0,
-      issues: ["계약 원장이 비어 있습니다."],
+      issues: ["계약 원장이 비어 있어요."],
     };
   }
 
@@ -455,7 +455,7 @@ export function verifyContractHashChain(chain: readonly ContractLedgerBlock[]): 
 
     const expectedPrevHash = i === 0 ? GENESIS_PREVIOUS_HASH : chain[i - 1].blockHash;
     if (block.previousHash !== expectedPrevHash) {
-      recordTamper("이전 블록 해시 연결이 끊어졌습니다.");
+      recordTamper("이전 블록 해시 연결이 끊어졌어요.");
     }
 
     const split = validateCopyrightSplitAndDistribute(block.stakeholders, block.netDistributableKrw);
@@ -472,7 +472,7 @@ export function verifyContractHashChain(chain: readonly ContractLedgerBlock[]): 
       signerIds: block.signerIds,
     });
     if (block.payloadHash !== expectedPayloadHash) {
-      recordTamper("계약 페이로드가 서명 이후 변조되었습니다(payloadHash 불일치).");
+      recordTamper("계약 페이로드가 서명 이후 변조됐어요(payloadHash 불일치).");
     }
 
     const expectedBlockHash = computeContractBlockHash({
@@ -483,7 +483,7 @@ export function verifyContractHashChain(chain: readonly ContractLedgerBlock[]): 
       gasFeeKrw: block.gasFeeKrw,
     });
     if (block.blockHash !== expectedBlockHash) {
-      recordTamper("블록 헤더 해시가 위변조되었습니다(blockHash 불일치).");
+      recordTamper("블록 헤더 해시가 위변조됐어요(blockHash 불일치).");
     }
   }
 

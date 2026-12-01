@@ -44,7 +44,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
   const [notice, setNotice] = useState<string | null>(null);
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!token) {
-      setState({ kind: "error", message: r3c04StatusText("studio.r3c04Status.production.externalReview.noToken", "검토 링크 토큰이 없습니다.") });
+      setState({ kind: "error", message: r3c04StatusText("studio.r3c04Status.production.externalReview.noToken", "검토 링크 토큰이 없어요.") });
       return;
     }
     setState({ kind: "loading" });
@@ -56,7 +56,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
       if (signal?.aborted) return;
       setState({
         kind: "error",
-        message: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.loadFailed", "검토 원고를 불러오지 못했습니다."),
+        message: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.loadFailed", "검토 원고를 불러오지 못했어요."),
       });
     }
   }, [token]);
@@ -89,7 +89,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
     setPageId(targetPageId);
     setSelectedAnchor({ pageId: targetPageId, x, y });
-    setNotice("선택한 위치에 검토 의견을 연결합니다.");
+    setNotice("선택한 위치에 검토 의견을 연결해요.");
   };
 
   const submit = async () => {
@@ -122,9 +122,9 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         : current);
       setBody("");
       setSelectedAnchor(null);
-      setNotice(kind === "approve" ? "승인 의견을 저장했습니다." : "검토 의견을 저장했습니다.");
+      setNotice(kind === "approve" ? "승인 의견을 저장했어요." : "검토 의견을 저장했어요.");
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.saveFailed", "검토 의견을 저장하지 못했습니다."));
+      setNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.saveFailed", "검토 의견을 저장하지 못했어요."));
     } finally {
       setSubmitting(false);
     }
@@ -134,16 +134,16 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     return (
       <div className="flex min-h-72 items-center justify-center rounded-2xl border border-line bg-card" role="status">
         <Loader2 className="mr-2 size-5 animate-spin text-accent" aria-hidden="true" />
-        {r3c04StatusText("studio.r3c04Status.production.externalReview.loading", "검토 원고를 불러오는 중입니다.")}
+        {r3c04StatusText("studio.r3c04Status.production.externalReview.loading", "검토 원고를 불러오는 중이에요.")}
       </div>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6" role="alert">
-        <AlertTriangle className="size-8 text-red-600" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-black">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없습니다")}</h2>
+      <div className="rounded-2xl border border-bad/30 bg-bad/10 p-6" role="alert">
+        <AlertTriangle className="size-8 text-bad" aria-hidden="true" />
+        <h2 className="mt-3 text-base font-black">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없어요")}</h2>
         <p className="mt-1 text-sm text-fg-2">{state.message}</p>
         <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-4")} onClick={() => void load()}>
           {r3c04StatusText("studio.r3c04Status.production.externalReview.retry", "다시 시도")}
@@ -178,7 +178,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         </header>
 
         {snapshot.work.pages.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.externalReview.emptyPages", "이 링크에 공개된 렌더 페이지가 없습니다.")}</p>
+          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.externalReview.emptyPages", "이 링크에 공개된 렌더 페이지가 없어요.")}</p>
         ) : (
           <div className="space-y-5">
             {snapshot.work.pages.map((page, index) => (
@@ -214,11 +214,11 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                         event.preventDefault();
                         setPageId(page.id);
                         setSelectedAnchor({ pageId: page.id, x: 0.5, y: 0.5 });
-                        setNotice("키보드 입력으로 페이지 중앙을 선택했습니다.");
+                        setNotice("키보드 입력으로 페이지 중앙을 선택했어요.");
                       }}
                       aria-label={`${index + 1}페이지에서 검토 의견 위치 선택`}
                     >
-                      <span className="sr-only">페이지를 클릭해 댓글 위치를 선택합니다.</span>
+                      <span className="sr-only">페이지를 클릭해 댓글 위치를 선택해요.</span>
                     </button>
                   ) : null}
                   {(groupedFeedback.get(page.id) ?? []).map((feedback, feedbackIndex) => (
@@ -238,7 +238,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                   ))}
                   {selectedAnchor?.pageId === page.id ? (
                     <span
-                      className="pointer-events-none absolute z-20 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-red-500 shadow-lg"
+                      className="pointer-events-none absolute z-20 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-bad shadow-lg"
                       style={{
                         left: `${selectedAnchor.x * 100}%`,
                         top: `${selectedAnchor.y * 100}%`,
@@ -278,7 +278,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
           </div>
           {!commenter ? (
             <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-              이 링크는 열람 전용입니다. 의견을 남기려면 댓글 권한이 있는 링크를 요청하세요.
+              이 링크는 열람 전용이에요. 의견을 남기려면 댓글 권한이 있는 링크를 요청하세요.
             </p>
           ) : (
             <div className="mt-3 space-y-3">
@@ -390,9 +390,9 @@ function FeedbackItem({ feedback }: { readonly feedback: StudioExternalReviewFee
         <Icon className={cn(
           "size-4",
           feedback.kind === "approve"
-            ? "text-emerald-600"
+            ? "text-good"
             : feedback.kind === "reject"
-              ? "text-red-600"
+              ? "text-bad"
               : "text-accent",
         )} aria-hidden="true" />
         <strong>{feedback.reviewerName}</strong>

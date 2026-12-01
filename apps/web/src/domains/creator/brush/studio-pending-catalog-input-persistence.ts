@@ -1,4 +1,4 @@
-import type Konva from "konva";
+import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import { sanitizeBrushSnapshot, type StudioBrushSnapshot } from "./studio-brush-library";
 import type { StudioAsyncKeyValueStore } from "../studio-local-database";
 import { snapshotStudioCatalogPointer, type StudioCatalogInputGesture, type StudioCatalogPointerBatch } from "./studio-pending-catalog-input";
@@ -25,7 +25,7 @@ function storeBatch(batch: StudioCatalogPointerBatch): StoredBatch {
   const a = batch.mapper.pointFor({ clientX: 0, clientY: 0 });
   const b = batch.mapper.pointFor({ clientX: 1, clientY: 0 });
   const c = batch.mapper.pointFor({ clientX: 0, clientY: 1 });
-  if (!a || !b || !c) throw new Error("입력 좌표계를 보관하지 못했습니다.");
+  if (!a || !b || !c) throw new Error("입력 좌표계를 보관하지 못했어요.");
   return { pointer: storePointer(batch.pointer), matrix: [a.x, a.y, b.x - a.x, b.y - a.y, c.x - a.x, c.y - a.y] };
 }
 export function serializeStudioCatalogInputRecovery(gesture: StudioCatalogInputGesture, restoredStrokeId?: string): StudioCatalogInputRecoveryRecord {
@@ -44,7 +44,7 @@ function restoreBatch(batch: StoredBatch): StudioCatalogPointerBatch {
   const [x, y, xx, xy, yx, yy] = batch.matrix as [number, number, number, number, number, number];
   return { pointer: restorePointer(batch.pointer), mapper: { pointFor: ({ clientX, clientY }) => ({ x: x + xx * clientX + yx * clientY, y: y + xy * clientX + yy * clientY }) } };
 }
-export function restoreStudioCatalogInputRecovery(record: StudioCatalogInputRecoveryRecord, stage: Konva.Stage, scope: string): StudioCatalogInputGesture {
+export function restoreStudioCatalogInputRecovery(record: StudioCatalogInputRecoveryRecord, stage: StudioStageLike, scope: string): StudioCatalogInputGesture {
   const start = restoreBatch(record.start);
   const moves = record.moves.map(restoreBatch);
   return { id: record.id, ownerScope: record.ownerScope, sourceScope: record.sourceScope, scope, catalogId: record.catalogId, operation: record.operation, brushSnapshot: record.brushSnapshot, stage, start, moves,
@@ -71,7 +71,7 @@ function validBatch(value: unknown): value is StoredBatch {
 export function parseStudioCatalogInputRecovery(raw: string | null, ownerScope: string): StudioCatalogInputRecoveryRecord[] {
   if (!raw) return [];
   const data: unknown = JSON.parse(raw);
-  if (!object(data) || data.version !== 1 || data.ownerScope !== ownerScope || !Array.isArray(data.records)) throw new Error("브러시 입력 복구 경계가 올바르지 않습니다.");
+  if (!object(data) || data.version !== 1 || data.ownerScope !== ownerScope || !Array.isArray(data.records)) throw new Error("브러시 입력 복구 경계가 올바르지 않아요.");
   for (const record of data.records) {
     if (!object(record) || record.ownerScope !== ownerScope || typeof record.id !== "string" || !record.id
       || typeof record.catalogId !== "string" || typeof record.sourceScope !== "string"
@@ -79,12 +79,12 @@ export function parseStudioCatalogInputRecovery(raw: string | null, ownerScope: 
       || record.end !== null && !validPointer(record.end)
       || record.endMatrix !== undefined && (!Array.isArray(record.endMatrix) || record.endMatrix.length !== 6 || !record.endMatrix.every(Number.isFinite))
       || record.operation !== undefined && record.operation !== "paint" && record.operation !== "erase"
-      || record.restoredStrokeId !== undefined && typeof record.restoredStrokeId !== "string") throw new Error("브러시 입력 복구 원본이 손상되었습니다.");
+      || record.restoredStrokeId !== undefined && typeof record.restoredStrokeId !== "string") throw new Error("브러시 입력 복구 원본이 손상됐어요.");
   }
   return (data.records as StudioCatalogInputRecoveryRecord[]).map((record) => {
     if (!record.brushSnapshot) return record;
     const checked = sanitizeBrushSnapshot(record.brushSnapshot);
-    if (checked.adjustedFields.length) throw new Error("복구 브러시 설정이 손상되었습니다.");
+    if (checked.adjustedFields.length) throw new Error("복구 브러시 설정이 손상됐어요.");
     return { ...record, brushSnapshot: checked.snapshot };
   });
 }

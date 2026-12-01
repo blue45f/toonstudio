@@ -74,11 +74,11 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
   const blockedReasonId = useId();
   const blocked = s.activeSurfaceReviewLocked || s.pageEditLocked || (s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true);
   const blockedReason = s.activeSurfaceReviewLocked
-    ? bt("검수 잠금 상태에서는 캔버스 도구를 사용할 수 없습니다", "Canvas tools are locked during review")
+    ? bt("검수 잠금 상태에서는 캔버스 도구를 사용할 수 없어요", "Canvas tools are locked during review")
     : s.pageEditLocked
-      ? bt("현재 페이지 편집이 잠겨 있어 도구를 사용할 수 없습니다", "Page editing is locked")
+      ? bt("현재 페이지 편집이 잠겨 있어 도구를 사용할 수 없어요", "Page editing is locked")
       : s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true
-        ? bt("현재 편집 권한이 잠겨 있어 캔버스 도구를 사용할 수 없습니다", "Canvas editing is currently locked")
+        ? bt("현재 편집 권한이 잠겨 있어 캔버스 도구를 사용할 수 없어요", "Canvas editing is currently locked")
         : undefined;
   const placingPin = Boolean(s.commentPinArmed || s.commentPlacementActive);
   const filling = !placingPin && Boolean(s.advancedFillArmed);
@@ -144,6 +144,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
       </RailCommand>
       <button
         type="button"
+        data-studio-rail-tool-id="color"
         data-studio-rail-core-group="true"
         className="studio-drawing-clarity-button"
         disabled={blocked}
@@ -162,6 +163,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
       {onOpenLayers ? (
         <button
           type="button"
+          data-studio-rail-tool-id="layers"
           data-studio-rail-core-group="true"
           className="studio-drawing-clarity-button"
           aria-expanded={s.clarityPanel === "layers"}
@@ -255,7 +257,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           className="studio-drawing-clarity-button studio-drawing-clarity-all-tools-btn"
           aria-haspopup="dialog"
           onClick={(event) => v4Actions.onOpenAllTools(event.currentTarget)}
-          title={bt("전체 도구 35종 한눈에 열기", "Open all 35 tools")}
+          title={bt("전체 도구 35종 모두 보기", "Open all 35 tools")}
         >
           <StudioToolArtwork tool="tools" />
           <span className="studio-drawing-rail-label">{bt("전체 도구", "All tools")}</span>
@@ -280,8 +282,8 @@ export function StudioDrawingClarityHistory({ session: s }: { readonly session: 
   const redoCaption = bt("다시", "Redo"), redoPurpose = bt("다시실행", "Redo");
   const { title: undoTitle, "aria-keyshortcuts": undoKeys } = drawingCommandShortcut(s.appSettings, "undo", undoCaption);
   const { title: redoTitle, "aria-keyshortcuts": redoKeys } = drawingCommandShortcut(s.appSettings, "redo", redoCaption);
-  const undoDisabledReason = s.menuEditUndoDisabled ? bt("되돌릴 작업 이력이 없습니다", "Nothing to undo") : undefined;
-  const redoDisabledReason = s.menuEditRedoDisabled ? bt("다시 실행할 작업 이력이 없습니다", "Nothing to redo") : undefined;
+  const undoDisabledReason = s.menuEditUndoDisabled ? bt("되돌릴 작업 이력이 없어요", "Nothing to undo") : undefined;
+  const redoDisabledReason = s.menuEditRedoDisabled ? bt("다시 실행할 작업 이력이 없어요", "Nothing to redo") : undefined;
 
   return (
     <div className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")}>

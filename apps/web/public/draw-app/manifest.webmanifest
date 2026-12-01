@@ -17,35 +17,35 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "theme_color": "#10182d",
-  "background_color": "#10182d",
+  "theme_color": "#f7f5ef",
+  "background_color": "#f7f5ef",
   "icons": [
     {
-      "src": "/brand/spectrum-ribbon-v2/favicon.svg",
+      "src": "/brand/jewel-atelier-v1/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+      "src": "/brand/jewel-atelier-v1/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-512.png",
+      "src": "/brand/jewel-atelier-v1/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-maskable-192.png",
+      "src": "/brand/jewel-atelier-v1/icon-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-maskable-512.png",
+      "src": "/brand/jewel-atelier-v1/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

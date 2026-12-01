@@ -25,9 +25,9 @@ import { clickStudioToolThroughUi } from "./lib/studio-tool-interactions";
 import { readDurableStudioAutosaveDocument } from "./lib/studio-verify-durable-autosave.mjs";
 import { findFreePort, spawnVitePreview, stopChildProcess, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
-import type { StudioInAppRuntimeError } from "./lib/studio-inapp-sweep-harness.mjs";
 import type { StudioAutosavePayload } from "../apps/web/src/domains/creator/studio-autosave";
 import type { PageState } from "../apps/web/src/domains/creator/studio-page-state";
+import type { StudioInAppRuntimeError } from "./lib/studio-inapp-sweep-harness.mjs";
 import type { ChildProcess } from "node:child_process";
 import type { Browser, BrowserContext, Page, Request as BrowserRequest } from "playwright";
 
@@ -246,7 +246,7 @@ async function runScenario(browser: Browser, origin: string, scenario: Scenario)
     }
     async function addReference(): Promise<void> {
       const dialog = await scenarioDialog();
-      await dialog.getByRole("combobox", { name: "Style에 추가할 에셋", exact: true }).selectOption({ label: "favicon-32" });
+      await dialog.getByRole("combobox", { name: "Style에 추가할 소재", exact: true }).selectOption({ label: "favicon-32" });
       await dialog.getByRole("button", { name: "Style 참조 추가", exact: true }).click();
       await dialog.getByRole("textbox", { name: guidanceLabel, exact: true }).waitFor();
       await closeScenario();
@@ -366,7 +366,7 @@ async function runScenario(browser: Browser, origin: string, scenario: Scenario)
         const dialog = await scenarioDialog();
         assert.equal(await redo.isEnabled(), true, "opening the reference editor must preserve Redo");
         if (operation === "add") {
-          await dialog.getByRole("combobox", { name: "Style에 추가할 에셋", exact: true }).selectOption({ label: "favicon-32" });
+          await dialog.getByRole("combobox", { name: "Style에 추가할 소재", exact: true }).selectOption({ label: "favicon-32" });
           assert.equal(await redo.isEnabled(), true, "picker draft must preserve Redo");
           await dialog.getByRole("button", { name: "Style 참조 추가", exact: true }).click();
           await dialog.getByRole("textbox", { name: guidanceLabel, exact: true }).waitFor();

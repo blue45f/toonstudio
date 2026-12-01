@@ -46,6 +46,7 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { COMMUNITY_PROMOTION_LEAGUE_TIERS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
@@ -235,7 +236,7 @@ const COPY = {
   heroArtCaption: defineBilingualText(
     "communityPage",
     "heroArtCaption",
-    "브랜드 콘셉트 아트 · 실제 커뮤니티 화면이 아닙니다",
+    "브랜드 콘셉트 아트 · 실제 커뮤니티 화면이 아니에요",
     "Brand concept art · not a live community screen",
   ),
   tagline: defineBilingualText(
@@ -256,7 +257,7 @@ const COPY = {
   promoteDescription: defineBilingualText(
     "communityPage",
     "promoteDescription",
-    "작품 소개·홍보 영상·제작 과정을 공개하고 응원과 피드백을 나눠요. 홍보 게시물은 전용 공간에서 모아볼 수 있습니다.",
+    "작품 소개·홍보 영상·제작 과정을 공개하고 응원과 피드백을 나눠요. 홍보 게시물은 전용 공간에서 모아볼 수 있어요.",
     "Share your work intro, trailers, and production process — and trade cheers and feedback. Promotion posts are collected in a dedicated space.",
   ),
   promoteAmateur: defineBilingualText("communityPage", "promoteAmateur", "아마추어 작가 찾기", "Find amateur creators"),
@@ -265,11 +266,11 @@ const COPY = {
   directoriesTitle: defineBilingualText("communityPage", "directoriesTitle", "어떤 이야기부터 나눌까요?", "Which story will you talk about first?"),
   directoriesCta: defineBilingualText("communityPage", "directoriesCta", "영감을 내 웹툰으로", "Turn inspiration into my webtoon"),
   promoteEyebrow: defineBilingualText("communityPage", "promoteEyebrow", "작품 쇼케이스", "Work showcase"),
-  promoteAmateurBody: defineBilingualText("communityPage", "promoteAmateurBody", "첫 연재를 시작한 작가의 소개 글을 모아 봅니다.", "Browse introductions from creators starting their first series."),
-  promoteTrailerBody: defineBilingualText("communityPage", "promoteTrailerBody", "작품 소개 영상과 제작 과정 영상을 모아 봅니다.", "Watch work trailers and making-of videos in one place."),
+  promoteAmateurBody: defineBilingualText("communityPage", "promoteAmateurBody", "첫 연재를 시작한 작가의 소개 글을 모아 봐요.", "Browse introductions from creators starting their first series."),
+  promoteTrailerBody: defineBilingualText("communityPage", "promoteTrailerBody", "작품 소개 영상과 제작 과정 영상을 모아 봐요.", "Watch work trailers and making-of videos in one place."),
   promoteNewBody: defineBilingualText("communityPage", "promoteNewBody", "내 작품 소개와 홍보 영상을 올리고 피드백을 받아요.", "Post your work intro or trailer and collect feedback."),
   promoteStudio: defineBilingualText("communityPage", "promoteStudio", "홍보 영상 스튜디오", "Promo video studio"),
-  promoteStudioBody: defineBilingualText("communityPage", "promoteStudioBody", "웹툰 컷으로 10·15·30·60초 예고편과 세로 쇼츠를 바로 만듭니다.", "Turn webtoon panels into 10, 15, 30, or 60-second trailers and vertical shorts."),
+  promoteStudioBody: defineBilingualText("communityPage", "promoteStudioBody", "웹툰 컷으로 10·15·30·60초 예고편과 세로 쇼츠를 바로 만들어요.", "Turn webtoon panels into 10, 15, 30, or 60-second trailers and vertical shorts."),
   promoteStudioCta: defineBilingualText("communityPage", "promoteStudioCta", "예고편 만들기", "Create trailer"),
   promoteOpen: defineBilingualText("communityPage", "promoteOpen", "둘러보기", "Browse"),
   unifiedFeedRegion: defineBilingualText("communityPage", "unifiedFeedRegion", "통합 커뮤니티 피드", "Unified community feed"),
@@ -378,6 +379,13 @@ export function CommunityPage() {
           </Link>
         </div>
       </header>
+
+      <VibrantPageIdentityBanner
+        pageId="community"
+        compact
+        activeStep={sectionView === "promote" ? 2 : 1}
+        className="mt-4"
+      />
 
       <div className="mt-2">
         <p className="sr-only">{t(COPY.tagline)}</p>

@@ -107,7 +107,7 @@ describe("기본 제공 소품 가져오기", () => {
       expect.any(AbortSignal),
     ));
     expect(props.onFileChange).not.toHaveBeenCalled();
-    expect(screen.getByTestId("bg3d-essential-status").textContent).toContain("가져왔습니다");
+    expect(screen.getByTestId("bg3d-essential-status").textContent).toContain("가져왔어요");
   });
 
   it("다운로드 중 작업 대상이 바뀌면 새 장면에 소품을 넘기지 않는다", async () => {

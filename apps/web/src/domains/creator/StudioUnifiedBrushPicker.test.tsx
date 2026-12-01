@@ -147,7 +147,7 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(mobileDockSource.match(/<StudioUnifiedBrushPicker/g)).toHaveLength(1);
     expect(inspectorSource).not.toContain("<StudioUnifiedBrushPicker");
     expect(inspectorUtilitySource).toContain('data-studio-inspector-brush-summary="true"');
-    expect(inspectorUtilitySource).toContain("하단 빠른 바와 같은 브러시 목록을 사용합니다");
+    expect(inspectorUtilitySource).toContain("하단 빠른 바와 같은 브러시 목록을 써요");
     expect(inspectorUtilitySource).toContain("onOpenBrushCatalog");
     expect(inspectorUtilitySource).toContain("기본 브러시");
     expect(studioPageSource).toContain("brushCatalogSession");
@@ -190,8 +190,8 @@ describe("StudioUnifiedBrushPicker", () => {
     expect(handler.indexOf("return;")).toBeLessThan(handler.indexOf("setDrawingPaletteLayout"));
     expect(studioPageSource).toContain("focusBrushDockOwner === currentWorkspaceOwnerScope");
     expect(studioPageSource).toContain("}, [uiDensityMode, currentWorkspaceOwnerScope]);");
-    expect(studioPageSource).toContain("libraryDockOpen: focusBrushDockOpen ||");
-    expect(studioPageSource).toContain("brushCatalogOpen: focusBrushDockOpen ||");
+    expect(studioPageSource).toMatch(/const libraryDockOpen =\s*input\.focusBrushDockOpen\s*\|\|/u);
+    expect(studioPageSource).toContain("brushCatalogOpen: libraryDockOpen ||");
   });
 
   it("keeps the mobile catalogue open while settings inspect a non-drawing tool", () => {

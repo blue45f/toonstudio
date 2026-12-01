@@ -29,6 +29,12 @@ import {
   normalizeStudioSharpCornerConfig,
 } from "./studio-stroke-corner-sharpen";
 import type { StudioRuledLineConfig } from "./studio-stroke-ruled-line";
+import type { StudioBrushDabColorShift } from "./studio-brush-material-dynamics";
+import {
+  studioBrushInputColorShift,
+  studioBrushStrokeSecondaryMix,
+  type StudioBrushInputColorSettings,
+} from "./studio-brush-input-color-dynamics";
 import {
   DEFAULT_STUDIO_RULED_LINE_CONFIG,
   normalizeStudioRuledLineConfig,
@@ -131,6 +137,13 @@ export function normalizeStudioCspBrushExtensions(
   };
 }
 
+/** Normalizer field: keeps non-identity CSP extensions; identity stays absent so canonical JSON is unchanged. */
+export function studioCspBrushExtensionsField(value: unknown): { cspBrushExtensions?: NormalizedStudioCspBrushExtensions } {
+  if (value === null || typeof value !== "object") return {};
+  const normalized = normalizeStudioCspBrushExtensions(value as Parameters<typeof normalizeStudioCspBrushExtensions>[0]);
+  return isStudioCspBrushExtensionsIdentity(normalized) ? {} : { cspBrushExtensions: normalized };
+}
+
 export function isStudioCspBrushExtensionsIdentity(
   ext?: NormalizedStudioCspBrushExtensions | null,
 ): boolean {
@@ -157,102 +170,82 @@ function seededSigned(strokeSeed: number, channel: number): number {
   h ^= h >>> 13;
   h = Math.imul(h, 0xc2b2ae35) >>> 0;
   h ^= h >>> 16;
-  return (h / 0xffffffff) * 2 - 1;
+  return ((h >>> 0) / 0xffffffff) * 2 - 1; // `^` is signed; unsigned keeps the result in [-1, 1].
 }
 
-function rgbToHsv(r: number, g: number, b: number): [number, number, number] {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const d = max - min;
-  let h = 0;
-  if (d > 1e-6) {
-    if (max === rn) h = ((gn - bn) / d) % 6;
-    else if (max === gn) h = (bn - rn) / d + 2;
-    else h = (rn - gn) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
+/** Sub-colour mix weight (0..max mix) from the chosen input; 0 when off. The renderer mixes the real colours. */
+export function studioSubColorMixWeight(
+  config: StudioStrokeColorAndScaleConfig,
+  sample: Readonly<{ pressure?: number; speedNormalized?: number; tiltMagnitude?: number }>,
+): number {
+  const normalized = normalizeStudioStrokeColorAndScaleConfig(config);
+  if (normalized.subColorMixSource === "off" || normalized.subColorMaxMix <= 0) return 0;
+  let driver = 0;
+  if (normalized.subColorMixSource === "pressure") {
+    driver = sample.pressure ?? 0.5;
+  } else if (normalized.subColorMixSource === "speed") {
+    driver = sample.speedNormalized ?? 0;
+  } else if (normalized.subColorMixSource === "tilt") {
+    driver = sample.tiltMagnitude ?? 0;
   }
-  const s = max <= 1e-6 ? 0 : d / max;
-  return [h, s, max];
+  const clamped = Math.min(1, Math.max(0, driver));
+  const oriented = normalized.subColorInvert ? 1 - clamped : clamped;
+  return Math.pow(oriented, normalized.subColorCurve) * normalized.subColorMaxMix;
 }
 
-function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-  const hue = ((h % 360) + 360) % 360;
-  const c = v * s;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = v - c;
-  let r1: number;
-  let g1: number;
-  let b1: number;
-  if (hue < 60) [r1, g1, b1] = [c, x, 0];
-  else if (hue < 120) [r1, g1, b1] = [x, c, 0];
-  else if (hue < 180) [r1, g1, b1] = [0, c, x];
-  else if (hue < 240) [r1, g1, b1] = [0, x, c];
-  else if (hue < 300) [r1, g1, b1] = [x, 0, c];
-  else [r1, g1, b1] = [c, 0, x];
-  return [
-    Math.round((r1 + m) * 255),
-    Math.round((g1 + m) * 255),
-    Math.round((b1 + m) * 255),
-  ];
-}
+const NO_DAB_COLOR = Object.freeze({});
 
 /**
- * 한 획 전체에 동일한 결정론적 HSV 오프셋을 적용하고, 필압·속도·기울기 입력원에 따라
- * 주 전경색과 보조색을 연속 혼합한 RGB 색상을 반환한다.
+ * Colour fields for one dab from its own input sample and the stroke seed (prefix-stable): CSP sub
+ * colour and per-stroke shift plus the Procreate pen-input shift (`colorDynamics.inputColor`).
  */
-export function evaluateStudioStrokeAndSubColorRgb(
-  foregroundRgb: readonly [number, number, number],
-  subColorRgb: readonly [number, number, number],
-  config: StudioStrokeColorAndScaleConfig,
-  sample: Readonly<{
-    strokeSeed: number;
-    pressure?: number;
-    speedNormalized?: number;
-    tiltMagnitude?: number;
+export function studioDabColorFields(
+  settings: Readonly<{
+    seed: number;
+    maxSpeed: number;
+    cspBrushExtensions?: NormalizedStudioCspBrushExtensions | null;
+    colorDynamics?: Readonly<{ inputColor?: StudioBrushInputColorSettings; strokeSecondaryJitter?: number }> | null;
   }>,
-): [number, number, number] {
-  const normalized = normalizeStudioStrokeColorAndScaleConfig(config);
-  let [r, g, b] = foregroundRgb;
-
-  if (normalized.subColorMixSource !== "off" && normalized.subColorMaxMix > 0) {
-    let driver = 0;
-    if (normalized.subColorMixSource === "pressure") {
-      driver = sample.pressure ?? 0.5;
-    } else if (normalized.subColorMixSource === "speed") {
-      driver = sample.speedNormalized ?? 0;
-    } else if (normalized.subColorMixSource === "tilt") {
-      driver = sample.tiltMagnitude ?? 0;
+  sample: Readonly<{ pressure: number; speed: number; tiltX: number; tiltY: number; twist?: number }>,
+): { subColorMix?: number; strokeColorShift?: StudioBrushDabColorShift } {
+  const config = settings.cspBrushExtensions?.strokeColorAndScale, inputColor = settings.colorDynamics?.inputColor;
+  const strokeSecondary = settings.colorDynamics?.strokeSecondaryJitter;
+  if (!config && !inputColor && !strokeSecondary) return NO_DAB_COLOR;
+  let shift: StudioBrushDabColorShift | null = config ? studioStrokeColorShift(config, settings.seed) : null;
+  let mix = config ? studioSubColorMixWeight(config, {
+    pressure: sample.pressure,
+    speedNormalized: Math.min(1, Math.max(0, sample.speed / Math.max(0.05, settings.maxSpeed))),
+    tiltMagnitude: Math.min(1, Math.hypot(sample.tiltX, sample.tiltY) / 90),
+  }) : 0;
+  if (inputColor) {
+    const input = studioBrushInputColorShift(inputColor, sample);
+    mix = Math.max(mix, input.secondary);
+    if (input.hue !== 0 || input.saturation !== 0 || input.lightness !== 0) {
+      shift = [(shift?.[0] ?? 0) + input.hue, (shift?.[1] ?? 0) + input.saturation, shift?.[2] ?? 0, input.lightness];
     }
-    const clamped = Math.min(1, Math.max(0, driver));
-    const oriented = normalized.subColorInvert ? 1 - clamped : clamped;
-    const mixWeight = Math.pow(oriented, normalized.subColorCurve) * normalized.subColorMaxMix;
-    r = Math.round(r + (subColorRgb[0] - r) * mixWeight);
-    g = Math.round(g + (subColorRgb[1] - g) * mixWeight);
-    b = Math.round(b + (subColorRgb[2] - b) * mixWeight);
   }
+  // Procreate Stroke color jitter › Secondary color: one primary→secondary weight for the whole stroke.
+  mix = Math.max(mix, studioBrushStrokeSecondaryMix(strokeSecondary, settings.seed));
+  return { ...(mix > 0 ? { subColorMix: mix } : {}), ...(shift ? { strokeColorShift: shift } : {}) };
+}
 
+/** One HSV shift [hue °, saturation, value] per stroke seed, or null when per-stroke colour change is off. */
+export function studioStrokeColorShift(
+  config: StudioStrokeColorAndScaleConfig,
+  strokeSeed: number,
+): readonly [number, number, number] | null {
+  const normalized = normalizeStudioStrokeColorAndScaleConfig(config);
   if (
-    normalized.perStrokeColorJitter
-    && (normalized.strokeHueJitterDeg > 0
-      || normalized.strokeSaturationJitter > 0
-      || normalized.strokeValueJitter > 0)
+    !normalized.perStrokeColorJitter
+    || (normalized.strokeHueJitterDeg <= 0 && normalized.strokeSaturationJitter <= 0 && normalized.strokeValueJitter <= 0)
   ) {
-    const [h, s, v] = rgbToHsv(r, g, b);
-    const dh = seededSigned(sample.strokeSeed, 1) * normalized.strokeHueJitterDeg;
-    const ds = seededSigned(sample.strokeSeed, 2) * normalized.strokeSaturationJitter;
-    const dv = seededSigned(sample.strokeSeed, 3) * normalized.strokeValueJitter;
-    return hsvToRgb(
-      h + dh,
-      Math.min(1, Math.max(0, s + ds)),
-      Math.min(1, Math.max(0, v + dv)),
-    );
+    return null;
   }
-
-  return [r, g, b];
+  return [
+    seededSigned(strokeSeed, 1) * normalized.strokeHueJitterDeg,
+    seededSigned(strokeSeed, 2) * normalized.strokeSaturationJitter,
+    seededSigned(strokeSeed, 3) * normalized.strokeValueJitter,
+  ];
 }
 
 /**

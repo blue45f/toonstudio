@@ -72,7 +72,7 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
             이 리소스를 지금 쓸 수 있나요?
           </h2>
           <p className="mt-1.5 text-xs leading-5 text-fg-3 sm:text-sm sm:leading-6">
-            Studio 버전, 지원 엔진, 기기 환경과 사용권을 한 번에 확인합니다. 어려운 기술 정보를 직접 비교하지 않아도 됩니다.
+            Studio 버전, 지원 엔진, 기기 환경과 사용권을 한 번에 확인해요. 어려운 기술 정보를 직접 비교하지 않아도 돼요.
           </p>
         </div>
         <span
@@ -122,7 +122,7 @@ export function MarketProductionFitWorkbench({ record, className }: MarketProduc
         </summary>
         <div className="border-t border-line p-3 sm:p-4">
           <p className="mb-3 text-xs leading-5 text-fg-3">
-            아래 값은 서버 manifest와 브라우저에 저장한 제작 환경을 대조한 기술 상세입니다. 문제가 생길 때 원인을 확인하거나 전문 설정을 맞출 때 사용하세요.
+            아래 값은 서버 manifest와 브라우저에 저장한 제작 환경을 대조한 기술 상세예요. 문제가 생길 때 원인을 확인하거나 전문 설정을 맞출 때 사용하세요.
           </p>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.82fr)]">
             <ul className="grid gap-2 sm:grid-cols-2" aria-label="제작 적합성 세부 검사 결과">

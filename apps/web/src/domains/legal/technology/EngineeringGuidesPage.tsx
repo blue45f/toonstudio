@@ -158,17 +158,17 @@ export function EngineeringGuidesPage() {
         eyebrow="IMPLEMENTATION GUIDES"
         title={bi("다른 서비스에 옮길 수 있는 단계로 정리했습니다.", "Steps another service can actually adopt.")}
         description={bi(
-          "먼저 재사용 청사진으로 첫 경계와 첫 완료 기준을 정하고, 가이드마다 완성 결과 → 구현 순서 → 완료 체크 순서로 따라 합니다.",
+          "먼저 재사용 청사진으로 첫 경계와 첫 완료 기준을 정합니다. 그다음 가이드마다 완성 결과, 구현 순서, 완료 체크를 차례로 따라 합니다.",
           "Start with a reuse blueprint to pick the first boundary and milestone, then follow each guide from outcome to steps to completion checks.",
         )}
       />
 
       <EngineeringKeySummary
         points={[
-          bi("가져가야 하는 것은 패키지가 아니라 경계입니다. 입력·출력·권위·실패·대체 경로를 유지하면 기술이 바뀌어도 계약은 지켜집니다.", "Reuse boundaries, not packages: keep inputs, outputs, authority, failure and fallback and the contract survives technology changes."),
-          bi("재사용 청사진 여섯 가지에서 서비스 유형에 맞는 첫 경계·첫 완료·장애 훈련을 고릅니다.", "Pick the first boundary, milestone and failure drill for your product type from six blueprints."),
+          bi("가져가야 하는 것은 패키지가 아니라 경계입니다. 입력과 출력, 권위, 실패, 대체 경로를 그대로 두면 기술이 바뀌어도 계약은 지켜집니다.", "Reuse boundaries, not packages: keep inputs, outputs, authority, failure and fallback and the contract survives technology changes."),
+          bi("재사용 청사진 여섯 가지 가운데 서비스 유형에 맞는 것을 골라 첫 경계와 첫 완료, 장애 훈련을 정합니다.", "Pick the first boundary, milestone and failure drill for your product type from six blueprints."),
           bi("상태 필터로 운영 중인 가이드만 골라 볼 수 있고, 각 가이드는 펼쳐서 구현 순서와 완료 체크를 봅니다.", "Filter to live guides only, and expand each guide for its steps and completion checks."),
-          bi("예제에는 비밀값·실제 계정을 넣지 않고, 공급자 정책과 라이선스는 적용 시점에 다시 확인합니다.", "Examples contain no secrets or real accounts; recheck provider policies and licenses at adoption time."),
+          bi("예제에는 비밀값이나 실제 계정을 넣지 않고, 공급자 정책과 라이선스는 적용할 때 다시 확인합니다.", "Examples contain no secrets or real accounts; recheck provider policies and licenses at adoption time."),
         ]}
         meta={(
           <>
@@ -184,7 +184,7 @@ export function EngineeringGuidesPage() {
             <header className="grid gap-3">
               <p className="eyebrow text-accent">REUSE BLUEPRINTS</p>
               <h2 id="guides-blueprints-title" className="max-w-4xl text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
-                {bi("시작 전: 서비스 유형별 첫 경계·첫 완료·장애 훈련", "Before you start: first boundary, milestone and failure drill by product type")}
+                {bi("시작 전: 서비스 유형별 첫 경계, 첫 완료, 장애 훈련", "Before you start: first boundary, milestone and failure drill by product type")}
               </h2>
             </header>
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -245,7 +245,7 @@ export function EngineeringGuidesPage() {
             </p>
             {guides.length === 0 ? (
               <p className="rounded-3xl border border-dashed border-line-strong bg-card/45 p-8 text-center text-sm text-fg-2">
-                {bi("이 상태의 가이드가 없습니다. ‘전체’를 선택해 보세요.", "No guides have this status. Try ‘All’.")}
+                {bi("이 상태의 가이드가 없습니다. ‘전체’를 고르면 모든 가이드가 보입니다.", "No guides have this status. Try ‘All’.")}
               </p>
             ) : (
               guides.map((guide) => <GuideArticle key={guide.id} guide={guide} />)
@@ -257,14 +257,14 @@ export function EngineeringGuidesPage() {
               <AlertTriangle size={22} className="text-warn" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-black text-fg">{bi("Toss 인증을 단순 유료 제외로 설명하지 않습니다.", "Toss authentication is not reduced to a pricing decision.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
-                {bi("현재 허용 공급자는 Google, Apple, Kakao, Naver와 GitHub입니다. Toss는 일반 웹 OAuth 어댑터와 적용 범위·심사·보안 운영 조건이 달라 현재 제품 범위에서 제외하며, 가격 하나만을 이유로 주장하지 않습니다.", "The current allowlist is Google, Apple, Kakao, Naver and GitHub. Toss remains outside the present scope because product, review and security operations differ from a general web OAuth adapter; price alone is not presented as the reason.")}
+                {bi("현재 허용 공급자는 Google, Apple, Kakao, Naver와 GitHub입니다. Toss는 일반 웹 OAuth 어댑터와 적용 범위, 심사, 보안 운영 조건이 달라 지금 제품 범위에서 뺐습니다. 가격만을 이유로 들지 않습니다.", "The current allowlist is Google, Apple, Kakao, Naver and GitHub. Toss remains outside the present scope because product, review and security operations differ from a general web OAuth adapter; price alone is not presented as the reason.")}
               </p>
             </article>
             <article className="rounded-[2rem] border border-accent/25 bg-accent-soft/20 p-6">
               <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-black text-fg">{bi("Testifly는 CI를 대신하지 않습니다.", "Testifly does not replace CI.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
-                {bi("Vitest, Playwright, 성능·보안·라이선스 검사가 병합 판단의 정본입니다. Testifly를 연결할 때는 기능 카탈로그와 수동 피드백을 이해하기 쉽게 보여주는 선택형 포털로만 사용합니다.", "Vitest, Playwright, performance, security and license checks remain authoritative for merge decisions. When connected, Testifly is only an optional portal for understandable feature catalogues and manual feedback.")}
+                {bi("Vitest와 Playwright, 성능과 보안, 라이선스 검사가 병합 판단의 정본입니다. Testifly를 연결할 때는 기능 카탈로그와 수동 피드백을 이해하기 쉽게 보여 주는 선택형 포털로만 씁니다.", "Vitest, Playwright, performance, security and license checks remain authoritative for merge decisions. When connected, Testifly is only an optional portal for understandable feature catalogues and manual feedback.")}
               </p>
             </article>
             <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">

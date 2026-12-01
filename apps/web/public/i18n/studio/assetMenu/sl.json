@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Ustvarjanje sredstev AI",
   "studio.assetMenu.aiCreatorIdle": "Ustvarjanje sredstev AI",
   "studio.assetMenu.aiCreatorSubtext": "Ustvarite lastno gradivo z opisi",
-  "studio.assetMenu.aiDisclosureLine1": "Ustvarite slike z generativnim AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Ustvarite slike z generativnim AI (če nimate lastnega ključa za slike, brezplačni AI ponudnika Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Prikaže se značka,",
   "studio.assetMenu.aiDisclosureLine3": "Ne ustvarjam del drugih ljudi ali resničnih ljudi.",
   "studio.assetMenu.promptPlaceholder": "Primeri: ozadje deževne ulice, čarobni rekviziti, lik s presenečenim izrazom",

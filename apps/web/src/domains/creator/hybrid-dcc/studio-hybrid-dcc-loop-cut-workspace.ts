@@ -43,7 +43,7 @@ export function applyStudioHybridDccLoopCut(
   if (inspectStudioMeshSurfaceForInteractiveProjection(record.mesh).ok) {
     const projection = inspectStudioMeshSurfaceForInteractiveProjection(result.value);
     if (!projection.ok) {
-      throw new StudioHybridDccLoopCutError("surface-unavailable", `절단 결과를 화면에 표시할 수 없어 취소했습니다. 원본과 편집 이력은 그대로입니다. ${projection.message}`);
+      throw new StudioHybridDccLoopCutError("surface-unavailable", `절단 결과를 화면에 표시할 수 없어 취소했어요. 원본과 편집 이력은 그대로예요. ${projection.message}`);
     }
   }
   return commit(workspace, assetId, result.value);

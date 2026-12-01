@@ -218,7 +218,7 @@ export function parseMusicBrief(input: unknown): MusicBrief {
   const b = input as Record<string, unknown>;
   const defaults = defaultMusicBrief();
   const known = Object.keys(defaults);
-  if (Object.keys(b).some((key) => !known.includes(key))) throw new Error("지원하지 않는 음악 설정입니다.");
+  if (Object.keys(b).some((key) => !known.includes(key))) throw new Error("지원하지 않는 음악 설정이에요.");
   const title = text(b.title, "제목", 80, true);
   const scene = text(b.scene, "장면 설명", 600, true);
   const lyrics = text(b.lyrics, "가사", 1200);
@@ -239,7 +239,7 @@ export function parseMusicBrief(input: unknown): MusicBrief {
   if (!MUSIC_VOCAL_STYLES.some((entry) => entry.id === vocalStyle)) throw new Error("보컬 스타일을 선택해 주세요.");
   if (!MUSIC_SONG_STRUCTURES.some((entry) => entry.id === songStructure)) throw new Error("곡 구조를 선택해 주세요.");
   if (!MUSIC_DURATIONS.some((seconds) => seconds === b.seconds)) throw new Error("음악 길이는 15·30·45·60초 중 선택해 주세요.");
-  if (typeof b.bpm !== "number" || !Number.isInteger(b.bpm) || b.bpm < 60 || b.bpm > 180) throw new Error("템포는 60~180 BPM 범위입니다.");
+  if (typeof b.bpm !== "number" || !Number.isInteger(b.bpm) || b.bpm < 60 || b.bpm > 180) throw new Error("템포는 60~180 BPM 범위예요.");
   if (!Array.isArray(b.instruments) || b.instruments.length < 1 || b.instruments.length > 4 || new Set(b.instruments).size !== b.instruments.length || b.instruments.some((instrument) => !MUSIC_INSTRUMENTS.some((knownInstrument) => knownInstrument.id === instrument))) throw new Error("서로 다른 악기를 1~4개 선택해 주세요.");
   if (typeof b.vocals !== "boolean" || typeof b.loop !== "boolean" || b.rightsConfirmed !== true) throw new Error("원본 콘텐츠 이용 권한과 외부 AI 전송 안내를 확인해 주세요.");
   if (!b.vocals && lyrics) throw new Error("보컬을 켜거나 가사를 지워 주세요.");
@@ -269,7 +269,7 @@ export function parseMusicBrief(input: unknown): MusicBrief {
 
 export function applyMusicThemePack(brief: MusicBrief, themeId: string): MusicBrief {
   const theme = MUSIC_THEME_PACKS.find((entry) => entry.id === themeId);
-  if (!theme) throw new Error("웹툰 음악 테마를 찾을 수 없습니다.");
+  if (!theme) throw new Error("웹툰 음악 테마를 찾을 수 없어요.");
   const mood = MUSIC_MOODS.find((entry) => entry.id === theme.mood)!;
   return {
     ...brief,
@@ -387,7 +387,7 @@ function sectionStyles(section: string): readonly string[] {
 
 export function buildMusicCompositionPlan(brief: MusicBrief): MusicCompositionPlan {
   const b = parseMusicBrief(brief);
-  if (!b.vocals) throw new Error("보컬 OST에만 구조화된 곡 구성을 사용할 수 있습니다.");
+  if (!b.vocals) throw new Error("보컬 OST에만 구조화된 곡 구성을 사용할 수 있어요.");
   const mood = MUSIC_MOODS.find((item) => item.id === b.mood)!;
   const purpose = MUSIC_PURPOSES.find((item) => item.id === b.purpose)!;
   const intensity = MUSIC_INTENSITIES.find((item) => item.id === b.intensity)!;

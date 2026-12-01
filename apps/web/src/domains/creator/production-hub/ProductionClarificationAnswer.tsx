@@ -10,7 +10,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 샘플 체험에서만 미리 채우는 예시 답변. 실제 프로젝트에는 사용자가 입력한 답만 기록한다. */
-export const SAMPLE_CLARIFICATION_ANSWER = "문양은 보여도 되지만 발신인을 특정할 수 있는 글자와 도상은 마지막 컷 전까지 가립니다.";
+export const SAMPLE_CLARIFICATION_ANSWER = "문양은 보여도 되지만 발신인을 특정할 수 있는 글자와 도상은 마지막 컷 전까지 가려요.";
 
 const MAX_ANSWER_LENGTH = 2_000;
 
@@ -62,13 +62,13 @@ export function ProductionClarificationAnswer({
           decisionRecordId: `decision-${thread.id}`,
           updatedAt,
         },
-      }, bt("질문 답변과 결정을 기록했습니다.", "Recorded the answer and decision."));
+      }, bt("질문 답변과 결정을 기록했어요.", "Recorded the answer and decision."));
       attemptRef.current = null;
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : bt("답변을 저장하지 못했습니다. 작성한 내용은 그대로 유지되었습니다.", "Could not save answer. Your input was preserved."),
+          : bt("답변을 저장하지 못했어요. 작성한 내용은 그대로 유지됐어요.", "Could not save answer. Your input was preserved."),
       );
     } finally {
       savingRef.current = false;
@@ -121,7 +121,7 @@ export function ProductionClarificationAnswer({
       ) : null}
       <p id={hintId} className="text-[0.6875rem] leading-4 text-fg-3">
         {canAnswer
-          ? bt("기록한 결정은 인계와 검수의 근거로 남습니다.", "The decision is kept as evidence for handoff and review.")
+          ? bt("기록한 결정은 인계와 검수의 근거로 남아요.", "The decision is kept as evidence for handoff and review.")
           : lockedHint}
       </p>
     </form>

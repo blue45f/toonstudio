@@ -71,7 +71,7 @@ export function StudioHslCmykSliders({ mode, value, onChange }: {
   return (
     <div className="space-y-2.5">
       {mode === "cmyk" && (
-        <p className="text-xs text-fg-3">장치 CMYK 근삿값입니다. 선택한 색은 RGB로 저장되며 인쇄용 ICC 프로필은 적용되지 않습니다.</p>
+        <p className="text-xs text-fg-3">장치 CMYK 근삿값이에요. 고른 색은 RGB로 저장되고, 인쇄용 ICC 프로필은 적용되지 않아요.</p>
       )}
       {CHANNELS[mode].map(({ name, max }, index) => {
         const label = `${mode.toUpperCase()} ${name}`;

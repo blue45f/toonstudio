@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 function request(): CharacterPsdWorkerRequest {
-  return { version: 1, kind: "assemble", requestId: 42, title: "worker",
+  return { version: 3, kind: "assemble", requestId: 42, title: "worker",
     passes: [{ id: "beauty", width: 4, height: 1, rgba: new Uint8ClampedArray([
       30, 50, 70, 255, 80, 90, 100, 128, 0, 0, 0, 0, 0, 0, 0, 0,
     ]) }], skipped: [] };
@@ -27,7 +27,7 @@ function send(data: unknown) { receive({ data } as MessageEvent<unknown>); }
 
 describe("actual character PSD Worker entry", () => {
   it("assembles one RGB8 PSD without a DOM canvas and ignores additional requests", async () => {
-    expect(output).toEqual([{ version: 1, kind: "ready" }]);
+    expect(output).toEqual([{ version: 3, kind: "ready" }]);
     send(request());
     expect(output).toHaveLength(2);
     const result = output[1]!;
@@ -47,6 +47,6 @@ describe("actual character PSD Worker entry", () => {
   it("returns a bounded error when no actual layer can be assembled", () => {
     const input = request();
     send({ ...input, passes: [{ ...input.passes[0], id: "mask-skin", rgba: new Uint8ClampedArray(16) }] });
-    expect(output[1]).toEqual({ version: 1, kind: "error", requestId: 42, code: "assembly-failed" });
+    expect(output[1]).toEqual({ version: 3, kind: "error", requestId: 42, code: "assembly-failed" });
   });
 });

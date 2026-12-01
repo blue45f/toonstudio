@@ -908,7 +908,7 @@ async function drawAndCapture(
   const { app: perf, captureInduced } = attributePerf(await readPerfProbe(page));
   const refusals = await page.evaluate(`Array.from(document.querySelectorAll('[role="alert"]'))
     .map((element) => (element.textContent || "").trim())
-    .filter((text) => text.includes("획을 시작하지 않았습니다") || text.includes("현재 획을 취소했습니다"))`) as string[];
+    .filter((text) => text.includes("획을 시작하지 않았") || text.includes("현재 획을 취소했"))`) as string[];
   return {
     baseline,
     live,

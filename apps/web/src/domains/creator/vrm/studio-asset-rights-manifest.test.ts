@@ -467,7 +467,7 @@ describe("studio asset rights deterministic interchange", () => {
     await expect(parseStudioAssetRightsManifestJson(
       serialized,
       Date.parse("2026-07-28T00:00:00.000Z")
-    )).rejects.toThrow("미확인 권리");
+    )).rejects.toThrow("확인하지 않은 권리");
   });
 
   it("rejects non-canonical ordering even when the integrity hash matches", async () => {

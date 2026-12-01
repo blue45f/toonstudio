@@ -120,7 +120,7 @@ export function NewsPage() {
   const bt = useBilingual("NewsPage");
   const { data, loading, error, reload } = useApiResource<NewsResponse>(
     "/data/news.json",
-    bt("뉴스를 불러오지 못했습니다.", "Couldn't load the news."),
+    bt("뉴스를 불러오지 못했어요.", "Couldn't load the news."),
   );
   const [tab, setTab] = useState<CategoryFilter>("all");
   const [q, setQ] = useState("");
@@ -201,13 +201,13 @@ export function NewsPage() {
             ))}
           </ul>
         ) : error ? (
-          <ErrorState title={bt("뉴스를 불러오지 못했습니다.", "Couldn't load the news.")} message={error} onRetry={reload} />
+          <ErrorState title={bt("뉴스를 불러오지 못했어요.", "Couldn't load the news.")} message={error} onRetry={reload} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-card/40 px-6 py-14 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-raised text-fg-3"><Newspaper size={22} aria-hidden="true" /></span>
             <div>
               <p className="font-semibold text-fg">{bt("표시할 소식이 없어요", "No news to show")}</p>
-              <p className="mt-1 max-w-xs text-sm text-fg-2">{bt("새 헤드라인이 모이면 이곳에 표시됩니다. 잠시 후 다시 확인해 주세요.", "New headlines will appear here. Please check back in a moment.")}</p>
+              <p className="mt-1 max-w-xs text-sm text-fg-2">{bt("새 헤드라인이 모이면 이곳에 표시돼요. 잠시 후 다시 확인해 주세요.", "New headlines will appear here. Please check back in a moment.")}</p>
             </div>
           </div>
         ) : filtered.length === 0 ? (
@@ -261,7 +261,7 @@ export function NewsPage() {
       </section>
 
       <p className="mt-6 text-sm leading-relaxed text-fg-2">
-        {bt("헤드라인·출처·날짜만 표기하며 본문은 각 발행처에 있습니다. 출처: Google News.", "Only headlines, sources and dates are shown; full articles stay with each publisher. Source: Google News.")}
+        {bt("헤드라인·출처·날짜만 표기하며 본문은 각 발행처에 있어요. 출처: Google News.", "Only headlines, sources and dates are shown; full articles stay with each publisher. Source: Google News.")}
         {generatedAtLabel ? <span className="tnum"> · {generatedAtLabel} {bt("갱신", "updated")}</span> : null}
       </p>
     </Container>

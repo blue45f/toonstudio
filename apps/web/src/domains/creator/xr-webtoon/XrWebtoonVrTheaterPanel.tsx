@@ -115,7 +115,7 @@ export function XrWebtoonVrTheaterPanel({
           </h2>
           <p style={xrSubtitleStyle}>
             {t(
-              "웹툰 컷을 VR 공간의 대형 스크린에 펼쳐 놓습니다. 고개를 돌리면 다음 컷, 시선이 머문 컷만 대사가 열려 스포일러 없이 감상해요.",
+              "웹툰 컷을 VR 공간의 대형 스크린에 펼쳐 놓아요. 고개를 돌리면 다음 컷, 시선이 머문 컷만 대사가 열려 스포일러 없이 감상해요.",
               "Webtoon cuts unfold on giant screens in VR space. Turn your head for the next cut — dialogue opens only where your gaze rests, spoiler-free.",
             )}
           </p>
@@ -146,7 +146,7 @@ export function XrWebtoonVrTheaterPanel({
               <span aria-hidden style={{ fontSize: 20 }}>🎬</span>
               <span>
                 {t(
-                  "감상할 컷이 없어요. 먼저 회차에 컷을 추가하면 VR 시어터에서 바로 볼 수 있습니다.",
+                  "감상할 컷이 없어요. 먼저 회차에 컷을 추가하면 VR 시어터에서 바로 볼 수 있어요.",
                   "No cuts to watch yet. Add cuts to an episode first, then come back to the VR theater.",
                 )}
               </span>
@@ -206,7 +206,7 @@ export function XrWebtoonVrTheaterPanel({
               aria-label={t("컷 배치 탑다운 도식", "Top-down cut layout diagram")}
               style={{ display: "block", margin: "0 auto" }}
             >
-              <circle cx={mapCenter} cy={mapCenter} r={radiusM * mapScale} fill="none" stroke="#8b5cf6" strokeWidth="1.5" strokeDasharray="6 5" opacity="0.6" />
+              <circle cx={mapCenter} cy={mapCenter} r={radiusM * mapScale} fill="none" stroke="var(--color-accent)" strokeWidth="1.5" strokeDasharray="6 5" opacity="0.6" />
               {panelDots.map((dot, i) => (
                 <g key={i}>
                   <rect
@@ -226,8 +226,8 @@ export function XrWebtoonVrTheaterPanel({
                 </g>
               ))}
               {/* 시청자 */}
-              <circle cx={mapCenter} cy={mapCenter} r="10" fill="#f472b6" />
-              <text x={mapCenter} y={mapCenter + 4} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">
+              <circle cx={mapCenter} cy={mapCenter} r="10" fill="var(--color-accent)" />
+              <text x={mapCenter} y={mapCenter + 4} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--color-on-accent)">
                 {t("나", "Me")}
               </text>
             </svg>

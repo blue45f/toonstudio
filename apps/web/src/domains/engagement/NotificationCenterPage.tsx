@@ -281,7 +281,7 @@ export function NotificationCenterPage() {
           <p className="eyebrow text-accent">NOTIFICATION CENTER</p>
           <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">알림 센터</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-            연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인합니다.
+            연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인해요.
             플랫폼의 실제 공개 여부와 가격은 이동한 제공처에서 마지막으로 확인해 주세요.
           </p>
         </div>
@@ -319,7 +319,7 @@ export function NotificationCenterPage() {
           <TriangleAlert size={18} className="shrink-0 text-warn" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-fg">{engagementStatusText("engagement.status.notifications.loadLatestFailed", "최신 알림을 불러오지 못했어요")}</p>
-            <p className="mt-0.5 text-xs text-fg-3">{engagementStatusText("engagement.status.notifications.loadLatestHint", "저장된 알림은 그대로 볼 수 있습니다. 네트워크를 확인하고 다시 시도해 주세요.")}</p>
+            <p className="mt-0.5 text-xs text-fg-3">{engagementStatusText("engagement.status.notifications.loadLatestHint", "저장된 알림은 그대로 볼 수 있어요. 네트워크를 확인하고 다시 시도해 주세요.")}</p>
           </div>
           <button
             type="button"
@@ -360,8 +360,8 @@ export function NotificationCenterPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3">
           <p className="min-w-0 flex-1 text-xs leading-5 text-fg-2">
             {showRoleFiltered
-              ? r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenShowing", { count: roleHiddenCount }, "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있습니다.")
-              : r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenNotice", { count: roleHiddenCount }, "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있습니다. 숨긴 알림은 삭제되지 않습니다.")}
+              ? r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenShowing", { count: roleHiddenCount }, "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있어요.")
+              : r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenNotice", { count: roleHiddenCount }, "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있어요. 숨긴 알림은 삭제되지 않아요.")}
           </p>
           <button
             type="button"
@@ -382,8 +382,8 @@ export function NotificationCenterPage() {
       ) : disabledCategory ? (
         <div className="mt-8 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
           <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 font-black text-fg">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있습니다</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-fg-3">알림 설정에서 다시 켜면 해당 종류의 알림을 확인할 수 있습니다.</p>
+          <h2 className="mt-3 font-black text-fg">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있어요</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-fg-3">알림 설정에서 다시 켜면 해당 종류의 알림을 확인할 수 있어요.</p>
           <Link
             href="/settings/notifications"
             className={buttonClass({ size: "sm", className: "mt-4 gap-1.5" })}
@@ -396,10 +396,10 @@ export function NotificationCenterPage() {
           className="mt-8"
           art="notifications"
           icon={BellRing}
-          title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없습니다") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없습니다")}
+          title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
           description={filter === "archived"
-            ? "알림을 보관하면 나중에 다시 확인할 수 있습니다. 보관하지 않은 알림은 전체 탭에 남습니다."
-            : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인합니다."}
+            ? "알림을 보관하면 나중에 다시 확인할 수 있어요. 보관하지 않은 알림은 전체 탭에 남아요."
+            : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인해요."}
           primary={{ href: "/library?tab=alerts", label: "연재 알림 설정" }}
           secondary={{ href: "/production/projects", label: "제작 프로젝트 보기" }}
           sample={{ href: "/production/projects/sample-project/overview", label: "샘플 알림 흐름 미리 보기" }}

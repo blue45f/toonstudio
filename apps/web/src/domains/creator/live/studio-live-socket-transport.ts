@@ -189,7 +189,7 @@ export class StudioLiveSocketTransport implements StudioLiveTransport {
     dependencies: StudioLiveSocketTransportDependencies = {}
   ) {
     if (!safeString(sessionToken, MAX_TOKEN_LENGTH)) {
-      throw new Error("실시간 팀 연결에 사용할 로그인 세션이 없습니다.");
+      throw new Error("실시간 팀 연결에 사용할 로그인 세션이 없어요.");
     }
     this.context = context;
     this.sessionToken = sessionToken;

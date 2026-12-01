@@ -191,7 +191,7 @@ export function StudioVirtualSpaceCollaborationHub({
       npcId: npcConv.npcId,
       archetypeKey: npcConv.archetypeKey,
       npcName: npcConv.npcName,
-      userText: "배경 에셋 어디 있어?",
+      userText: "배경 소재 어디 있어?",
       locale: "ko",
       history: npcConv.turns,
     });
@@ -284,9 +284,9 @@ export function StudioVirtualSpaceCollaborationHub({
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="공간 협업 도구">
           {(
             [
-              ["presence-coview", "참여자·초대·화면 공유"],
+              ["presence-coview", "참여자, 초대, 화면 공유"],
               ["whiteboard-sticky", "보드·메모"],
-              ["apps-bot-clone", "앱·녹화·공간 복제"],
+              ["apps-bot-clone", "앱, 녹화, 공간 복제"],
               ["spatial-npc-engine", "공간·NPC 동작"],
               ["dynamic-sprite-workspace", "캐릭터 동작·효과"],
               ["enterprise-virtual-office", "가상 사무실 운영"],
@@ -345,7 +345,7 @@ export function StudioVirtualSpaceCollaborationHub({
       {subTab === "spatial-npc-engine" ? (
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-3 rounded-lg border border-line bg-panel p-3">
-            <h4 className="text-xs font-semibold">이동·음성·NPC 동작 미리보기</h4>
+            <h4 className="text-xs font-semibold">이동, 음성, NPC 동작 미리보기</h4>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -400,7 +400,7 @@ export function StudioVirtualSpaceCollaborationHub({
               </div>
               <div className="rounded border border-line bg-card p-2">
                 <dt className="text-fg-2">룸 템플릿 / 스프라이트 / 날씨</dt>
-                <dd className="font-medium">{spatialTelemetry.extraRoomCount}룸 · {spatialTelemetry.spriteAssetCount}에셋 · {spatialTelemetry.weatherSample}</dd>
+                <dd className="font-medium">{spatialTelemetry.extraRoomCount}룸 · {spatialTelemetry.spriteAssetCount}소재 · {spatialTelemetry.weatherSample}</dd>
               </div>
             </dl>
           </div>

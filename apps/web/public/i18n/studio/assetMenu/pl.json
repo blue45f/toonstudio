@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Tworzenie zasobów AI",
   "studio.assetMenu.aiCreatorIdle": "Tworzenie zasobów AI",
   "studio.assetMenu.aiCreatorSubtext": "Stwórz własny materiał z opisami",
-  "studio.assetMenu.aiDisclosureLine1": "Twórz obrazy za pomocą generatywnej sztucznej inteligencji (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Twórz obrazy za pomocą generatywnej AI (bez własnego klucza do obrazów – bezpłatna AI od Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Wyświetlana jest odznaka,",
   "studio.assetMenu.aiDisclosureLine3": "Nie tworzę dzieł innych osób ani prawdziwych ludzi.",
   "studio.assetMenu.promptPlaceholder": "Przykłady: tło deszczowej alei, magiczne rekwizyty, postać ze zdziwioną miną",

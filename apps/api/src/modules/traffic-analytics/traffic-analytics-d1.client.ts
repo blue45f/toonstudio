@@ -19,7 +19,7 @@ export interface TrafficD1Config {
 export function trafficD1Unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
     code: "TRAFFIC_ANALYTICS_UNAVAILABLE",
-    message: "트래픽 분석 저장소를 사용할 수 없습니다.",
+    message: "트래픽 분석 저장소를 사용할 수 없어요.",
   });
 }
 
@@ -28,7 +28,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 export function resolveTrafficD1Config(environment: Readonly<Record<string, string | undefined>>): TrafficD1Config {
-  const fail = (): never => { throw new Error("트래픽 분석 D1 설정이 올바르지 않습니다."); };
+  const fail = (): never => { throw new Error("트래픽 분석 D1 설정이 올바르지 않아요."); };
   let url: URL;
   try { url = new URL(environment.TRAFFIC_ANALYTICS_D1_RPC_URL ?? ""); }
   catch { return fail(); }

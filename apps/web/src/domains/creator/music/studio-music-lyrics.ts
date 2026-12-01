@@ -55,7 +55,7 @@ export function normalizeGeneratedLyrics(value: string): string {
     .join("\n")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
-  if (!result) throw new Error("AI가 사용할 수 있는 가사를 만들지 못했습니다.");
+  if (!result) throw new Error("AI가 사용할 수 있는 가사를 만들지 못했어요.");
   if (result.length > 1200) result = result.slice(0, 1200).trimEnd();
   return result;
 }

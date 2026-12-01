@@ -36,7 +36,7 @@ export const STREAK_TRACK_META: Readonly<Record<StreakTrack, {
   learning: {
     label: "학습 연속 기록",
     activityLabel: "오늘 학습 기록하기",
-    gentleNote: "하루 쉬어도 괜찮아요. 프리즈와 휴재 선언이 기록을 지켜줍니다.",
+    gentleNote: "하루 쉬어도 괜찮아요. 프리즈와 휴재 선언이 기록을 지켜줘요.",
   },
   serialization: {
     label: "연재 기록",
@@ -368,7 +368,7 @@ export function evaluateTrack(state: StreakState, track: StreakTrack, today: str
   if (!trackState.activityDates.length) {
     return {
       track, label: meta.label, status: "not-started",
-      statusLine: "아직 기록이 없어요. 오늘 한 번이 첫 기록이 됩니다.",
+      statusLine: "아직 기록이 없어요. 오늘 한 번이 첫 기록이 돼요.",
       currentStreak: 0, longestStreak: 0, totalActiveDays: 0,
       freezeBalance: trackState.freezeBalance, activeHiatus: hiatusToday,
       lastFreezeCoveredDate: lastCovered,
@@ -384,21 +384,21 @@ export function evaluateTrack(state: StreakState, track: StreakTrack, today: str
   let statusLine: string;
   if (hiatusToday) {
     status = "on-hiatus";
-    statusLine = `휴재 중이에요. ${hiatusToday.endsOn}까지 기록이 그대로 보존됩니다.`;
+    statusLine = `휴재 중이에요. ${hiatusToday.endsOn}까지 기록이 그대로 보존돼요.`;
   } else if (streak > 0 && coveredYesterday) {
     status = "protected-by-freeze";
-    statusLine = "하루 빈 날은 프리즈가 지켜줬어요. 기록은 그대로 이어집니다.";
+    statusLine = "하루 빈 날은 프리즈가 지켜줬어요. 기록은 그대로 이어져요.";
   } else if (streak > 0 && gapDays <= 1) {
     status = "active";
     statusLine = gapDays === 0 ? "오늘도 이어가고 있어요." : "어제까지의 기록이 이어지고 있어요. 오늘도 한 번 더!";
   } else if (streak > 0 && stoppedAtMissedDate === addDays(today, -1)) {
     // 어제 하루만 비었다 — 프리즈가 없었어도 오늘 하면 리셋 없이 이어진다.
     status = "recoverable-today";
-    statusLine = "어제 하루 비었지만 괜찮아요. 오늘 기록하면 끊기지 않고 이어집니다.";
+    statusLine = "어제 하루 비었지만 괜찮아요. 오늘 기록하면 끊기지 않고 이어져요.";
   } else if (streak > 0) {
     // 휴재일을 건너뛰어 이어진 기록 — 끊기지 않았다.
     status = "recoverable-today";
-    statusLine = "휴재 기간은 기록을 끊지 않아요. 오늘 기록하면 그대로 이어집니다.";
+    statusLine = "휴재 기간은 기록을 끊지 않아요. 오늘 기록하면 그대로 이어져요.";
   } else {
     status = "reset-preserved";
     statusLine = "현재 기록은 여기서 멈췄지만, 쌓아온 성과는 포트폴리오에 그대로 남아 있어요.";
@@ -620,7 +620,7 @@ export function evaluateSignupGate(input: SignupGateInput): SignupGate {
   return {
     canStartWithoutAccount: true,
     showSignupPrompt: true,
-    promptReason: "첫 기록을 만들었어요. 가입하면 이 기록이 계정에 안전하게 이어집니다.",
+    promptReason: "첫 기록을 만들었어요. 가입하면 이 기록이 계정에 안전하게 이어져요.",
     step: "signup-prompt",
   };
 }

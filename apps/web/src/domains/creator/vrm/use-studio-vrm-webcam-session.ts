@@ -33,7 +33,11 @@ import {
 } from "./studio-vrm-webcam-tracking";
 
 import type { StudioVrmTrackingCalibrationRepository } from "./studio-vrm-tracking-calibration-sqlite-repository";
-import type { FaceLandmarker, HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+import type {
+  StudioMediaPipeVisionFaceLandmarker as FaceLandmarker,
+  StudioMediaPipeVisionHandLandmarker as HandLandmarker,
+  StudioMediaPipeVisionPoseLandmarker as PoseLandmarker,
+} from "../studio-mediapipe-vision-init-arbiter";
 
 /** `useRef` 결과를 그대로 받되 React 타입 버전에 묶이지 않는 구조적 별칭. */
 type MutableRef<T> = { current: T };
@@ -90,7 +94,7 @@ const FACE_HOLD_FRAMES = 10;
 const FACE_LOST_HINT_FRAMES = 150;
 
 function parseCameraError(error: unknown): string {
-  let errMsg = "카메라 권한 접근에 실패했습니다.";
+  let errMsg = "카메라 권한 접근에 실패했어요.";
   if (error instanceof Error) {
     const name = error.name;
     const msg = error.message;
@@ -111,31 +115,31 @@ function parseCameraError(error: unknown): string {
     const isSecure = typeof window !== "undefined" && (window.isSecureContext || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 
     if (!isSecure) {
-      return "보안 접속(HTTPS 또는 localhost) 환경이 아니기 때문에 브라우저가 카메라 권한 팝업을 띄우지 않고 요청을 원천 차단했습니다.\n\n" +
+      return "보안 접속(HTTPS 또는 localhost) 환경이 아니기 때문에 브라우저가 카메라 권한 팝업을 띄우지 않고 요청을 원천 차단했어요.\n\n" +
         "[해결 방법]\n" +
-        `1. 현재 비보안 주소로 접속 중입니다. 브라우저 보안 규정상 웹캠은 HTTPS 또는 localhost에서만 허용됩니다.\n` +
+        `1. 현재 비보안 주소로 접속 중이에요. 브라우저 보안 규정상 웹캠은 HTTPS 또는 localhost에서만 허용돼요.\n` +
         `2. 로컬 개발 시: 주소창에 'http://localhost:5173' (또는 현재 Vite 포트)을 직접 입력해 접속하세요.\n` +
-        `3. 운영/배포 환경에서는 반드시 HTTPS 주소(${recommended})로 접속하세요. 운영 도메인은 HTTPS로 제공되어야 합니다.\n` +
+        `3. 운영/배포 환경에서는 반드시 HTTPS 주소(${recommended})로 접속하세요. 운영 도메인은 HTTPS로 제공되어야 해요.\n` +
         `4. 외부 IP(예: http://192.168.x.x:xxxx)로 직접 접속 중이라면, 도메인 또는 localhost를 사용하거나 ngrok/cloudflare tunnel 같은 HTTPS 터널을 이용하세요.`;
     }
 
     if (name === "NotAllowedError" || msg.includes("Permission denied") || msg.includes("denied")) {
-      errMsg = "카메라 사용 권한이 거부되었거나 즉시 차단되었습니다. (브라우저가 동의 팝업을 띄우지 않는 상태)\n\n" +
+      errMsg = "카메라 사용 권한이 거부되었거나 즉시 차단됐어요. (브라우저가 동의 팝업을 띄우지 않는 상태)\n\n" +
         "[원인 및 해결 방법]\n" +
         "1. 브라우저 주소창 왼쪽 '자물쇠' 아이콘 클릭 → '카메라'가 '허용'인지 확인 (이 사이트 origin에서 별도로 설정해야 함: localhost vs https://www.toonstudio.cloud 별개).\n" +
         "2. macOS: 시스템 설정 → 개인정보 보호 및 보안 → 카메라 에서 사용 중인 브라우저 스위치를 **켜기**. (브라우저 권한과 별도의 시스템 권한임)\n" +
         "3. 위 설정 변경 후: 브라우저 **완전 종료 → 재실행 → F5** 후 다시 '트래킹 시작' 클릭.\n" +
         `4. 여전히 안 되면 '${recommended}' 로 직접 접속했는지, 다른 앱이 카메라 점유 중인지 확인.`;
     } else if (name === "TypeError" && (msg.includes("undefined") || msg.includes("Insecure Context") || msg.includes("getUserMedia"))) {
-      errMsg = "보안 접속 환경(HTTPS 또는 localhost)이 아니어서 브라우저가 카메라 접근 요청을 원천 차단했습니다.\n\n" +
+      errMsg = "보안 접속 환경(HTTPS 또는 localhost)이 아니어서 브라우저가 카메라 접근 요청을 원천 차단했어요.\n\n" +
         "[해결 방법]\n" +
-        `현재 주소가 비보안(HTTP IP 등)입니다. 로컬 개발은 'http://localhost:5173' (또는 dev server), 운영 환경은 HTTPS 주소(${recommended})로 직접 접속해 주세요.`;
+        `현재 주소가 비보안(HTTP IP 등)이에요. 로컬 개발은 'http://localhost:5173' (또는 dev server), 운영 환경은 HTTPS 주소(${recommended})로 직접 접속해 주세요.`;
     } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
-      errMsg = "연결된 카메라(웹캠) 장치를 찾을 수 없습니다. 카메라가 컴퓨터에 올바르게 연결되어 있고 전원이 켜져 있는지 확인해 주세요.";
+      errMsg = "연결된 카메라(웹캠) 장치를 찾을 수 없어요. 카메라가 컴퓨터에 올바르게 연결되어 있고 전원이 켜져 있는지 확인해 주세요.";
     } else if (name === "NotReadableError" || name === "TrackStartError") {
-      errMsg = "카메라 장치를 사용할 수 없습니다. 이미 다른 앱(Zoom, Discord, FaceTime, Skype, 또는 다른 브라우저 탭)에서 카메라를 사용 중일 가능성이 높습니다. 카메라를 점유 중인 다른 프로그램을 완전히 종료하고 다시 시도해 주세요.";
+      errMsg = "카메라 장치를 사용할 수 없어요. 이미 다른 앱(Zoom, Discord, FaceTime, Skype, 또는 다른 브라우저 탭)에서 카메라를 사용 중일 가능성이 높아요. 카메라를 점유 중인 다른 프로그램을 완전히 종료하고 다시 시도해 주세요.";
     } else if (name === "SecurityError") {
-      errMsg = `보안 정책(Feature Policy 또는 Sandbox) 제한이나 비보안 컨텍스트 문제로 인해 카메라에 접근할 수 없습니다. '${recommended}' 주소로 직접 접속했는지 확인해 주세요.`;
+      errMsg = `보안 정책(Feature Policy 또는 Sandbox) 제한이나 비보안 컨텍스트 문제로 인해 카메라에 접근할 수 없어요. '${recommended}' 주소로 직접 접속했는지 확인해 주세요.`;
     } else {
       errMsg = `카메라 접근 오류 (${name}): ${msg}\n\n브라우저 주소창의 자물쇠 설정과 macOS 시스템 보안 설정에서 카메라 권한이 켜져 있는지 다시 한번 확인해 주세요.`;
     }
@@ -276,7 +280,7 @@ export function useStudioVrmWebcamSession({
         } catch (modelErr) {
           console.error("Tracking AI models initialization failed:", modelErr);
           throw new Error(
-            "얼굴 및 전신 동작 인식 엔진을 준비하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하고, 계속되면 페이지를 새로고침해 주세요.",
+            "얼굴 및 전신 동작 인식 엔진을 준비하지 못했어요. 네트워크를 확인한 뒤 다시 시도하고, 계속되면 페이지를 새로고침해 주세요.",
             { cause: modelErr },
           );
         }
@@ -446,7 +450,7 @@ export function useStudioVrmWebcamSession({
                       setCalibrationPersistenceStatus("memory");
                       setCalibrationPersistenceMessage(
                         creatorStorageDetail(creatorStorageText(
-                          "정면 보정을 저장하지 못해 현재 탭에만 적용합니다. 새로고침하면 사라집니다. 저장 공간을 확보한 뒤 다시 보정해 주세요.",
+                          "정면 보정을 저장하지 못해 현재 탭에만 적용해요. 새로고침하면 사라져요. 저장 공간을 확보한 뒤 다시 보정해 주세요.",
                           "The front-facing adjustment could not be saved and applies to this tab only. It will be lost on refresh. Free device storage and adjust again.",
                         ), caughtError),
                       );
@@ -511,7 +515,7 @@ export function useStudioVrmWebcamSession({
         scheduleNext();
       } catch (err) {
         console.error("Webcam start failed:", err);
-        const errMsg = err instanceof Error ? err.message : "카메라 권한 접근에 실패했거나 트래킹 로드 오류가 발생했습니다.";
+        const errMsg = err instanceof Error ? err.message : "카메라 권한 접근에 실패했거나 트래킹 로드 오류가 발생했어요.";
         setWebcamErrorStage(failureStage);
         setWebcamError(errMsg);
         setWebcamActive(false);

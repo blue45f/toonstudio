@@ -27,7 +27,7 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
     {
       title: t("기기에서 끝낼 수 있는 일은 기기에서", "Do on the device what the device can finish"),
       body: t(
-        "그림 한 장을 받아 한 장을 돌려주는 작은 모델(채색·배경 제거·선 추출·업스케일·애니풍)과 웹캠 자세·윤곽선 같은 가벼운 일은 기기에서 돌립니다. 서버 GPU 비용과 업로드가 사라지고, 큰 언어·확산 모델은 클라우드 경로(내 키·무료 공급자)에 맡깁니다.",
+        "그림 한 장을 받아 한 장을 돌려주는 작은 모델(채색·배경 제거·선 추출, 업스케일, 애니풍)과 웹캠 자세·윤곽선 같은 가벼운 일은 기기에서 돌립니다. 서버 GPU 비용과 업로드가 사라지고, 큰 언어·확산 모델은 클라우드 경로(내 키·무료 공급자)에 맡깁니다.",
         "Small models that take one image and return one (colorizing, cutout, line extraction, upscaling, anime style) and light jobs such as webcam pose or contour tracing run on the device. That removes server GPU cost and uploads, while large language and diffusion models go to cloud routes (your own key or free providers).",
       ),
     },
@@ -39,16 +39,16 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       ),
     },
     {
-      title: t("무료 AI는 허용 목록과 하루 예산으로 닫는다", "Free AI is fenced by an allowlist and a budget"),
+      title: t("무료 AI는 허용 목록과 하루 예산으로 닫습니다", "Free AI is fenced by an allowlist and a budget"),
       body: t(
         "무료로 검토된 공급자 주소·모델만 자동 경로에 넣고, 호출 직전에 하루(UTC) 예산을 예약합니다. 유료 키는 사용자가 허락해야 순서에 들어오고, 무료가 소진돼도 몰래 유료로 넘어가지 않습니다.",
         "Only provider addresses and models reviewed as free join the automatic route, and the daily (UTC) budget is reserved right before each call. A paid key joins the order only when the user allows it, and nothing slips into paid use when the free allowance runs out.",
       ),
     },
     {
-      title: t("애매한 실패는 다른 공급자로 다시 보내지 않는다", "An unclear failure is not resent elsewhere"),
+      title: t("애매한 실패는 다른 공급자로 다시 보내지 않습니다", "An unclear failure is not resent elsewhere"),
       body: t(
-        "402·429처럼 호출 전에 분명히 거절된 경우만 다음 키·모델로 넘어갑니다. 네트워크 오류·타임아웃·5xx는 그대로 알립니다. 첫 공급자가 이미 요청을 받았을 수 있어 같은 요청을 두 번 보내지 않습니다.",
+        "402·429처럼 호출 전에 분명히 거절된 경우만 다음 키·모델로 넘어갑니다. 네트워크 오류, 타임아웃, 5xx는 그대로 알립니다. 첫 공급자가 이미 요청을 받았을 수 있어 같은 요청을 두 번 보내지 않습니다.",
         "Only a clear refusal before the call, such as 402 or 429, moves on to the next key or model. Network errors, timeouts and 5xx are reported as they are. The first provider may already have accepted the request, so the same request is never sent twice.",
       ),
     },
@@ -100,11 +100,11 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       package: "onnxruntime-web",
       oneLine: t("AI 모델 파일을 서버 없이 내 기기에서 실행하는 엔진", "An engine that runs AI model files on your own device, no server needed"),
       usedFor: t(
-        "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환을 기기 안 모델 6개로 처리합니다. 그림은 서버로 나가지 않습니다.",
-        "Handles colorizing, cutout, line extraction from photos, 4x upscaling and anime-style conversion with six on-device models. The drawing never goes to a server.",
+        "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭 물체 선택, 말풍선 글자 읽기를 기기 안 모델 파일 10개로 처리합니다. 그림은 서버로 나가지 않습니다(번역할 때는 읽은 글자만 보냅니다).",
+        "Handles colorizing, cutout, line extraction from photos, 4x upscaling, anime-style conversion, click-to-select objects and balloon text reading with ten on-device model files. The drawing never goes to a server (for translation, only the recognized text is sent).",
       ),
       why: t(
-        "그림 한 장을 받아 한 장을 돌려주는 작은 모델은 기기에서 돌려 서버 GPU 비용과 업로드를 없앴습니다. 배포본 라이선스가 MIT·BSD-3-Clause·Apache-2.0인 모델을 골랐고(학습 데이터 출처는 모델별 LICENSE.md에 기록), 크기·속도·품질 한계는 받아들였습니다.",
+        "그림 한 장을 받아 한 장을 돌려주는 작은 모델은 기기에서 돌려 서버 GPU 비용과 업로드를 없앴습니다. 배포본 라이선스가 MIT, BSD-3-Clause, Apache-2.0인 모델을 골랐고(학습 데이터 출처는 모델별 LICENSE.md에 기록), 크기, 속도, 품질 한계는 받아들였습니다.",
         "Small models that take one picture and return one run on the device, which removes server GPU cost and uploads. We chose models whose published license is MIT, BSD-3-Clause or Apache-2.0 (training-data provenance is recorded per model in its LICENSE.md); size, speed and quality limits are accepted.",
       ),
       alternatives: t(
@@ -130,7 +130,7 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       name: "MediaPipe Tasks Vision",
       kind: "library",
       package: "@mediapipe/tasks-vision",
-      oneLine: t("웹캠 영상에서 얼굴·손·몸 자세를 읽는 구글의 비전 도구", "Google's vision toolkit that reads face, hands and body pose from a webcam"),
+      oneLine: t("웹캠 영상에서 얼굴, 손, 몸 자세를 읽는 구글의 비전 도구", "Google's vision toolkit that reads face, hands and body pose from a webcam"),
       usedFor: t(
         "웹캠이나 사진의 자세로 VRM 마네킹을 움직이고, 인물 배경을 분리하고, 아바타 참고 이미지를 비슷한 순서로 추천합니다.",
         "Moves a VRM mannequin from the pose in a webcam or photo, separates a person from the background, and ranks avatar reference images by similarity.",
@@ -140,8 +140,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "It meets the need to read webcam video and photos on the device without uploading them. The production CSP blocks external WASM, so after checking SIMD support it loads a same-origin hashed file exactly once.",
       ),
       cost: t(
-        "WASM 약 11.2MB는 같은 출처에서 받고, 모델 파일은 실행할 때 구글 저장소에서 받습니다(SHA-256 고정은 임베더 1개뿐). '전부 로컬'이 아니며 대안과 비교한 문서는 찾지 못했습니다.",
-        "About 11.2 MB of WASM comes from our origin, while model files are downloaded from Google storage at run time (only the embedder is pinned by SHA-256). It is not fully local, and we found no document comparing alternatives.",
+        "SIMD WASM 약 14.7MB(미지원 기기의 non-SIMD는 약 10.5MB)는 같은 출처에서 받고, 모델 파일은 실행할 때 구글 저장소에서 받습니다(SHA-256 고정은 임베더 1개뿐). '전부 로컬'이 아니며 대안과 비교한 문서는 찾지 못했습니다.",
+        "About 14.7 MB of SIMD WASM (10.5 MB of non-SIMD WASM on unsupported devices) comes from our origin, while model files are downloaded from Google storage at run time (only the embedder is pinned by SHA-256). It is not fully local, and we found no document comparing alternatives.",
       ),
       paths: [
         `${CREATOR}/studio-mediapipe-vision-assets.ts`,
@@ -215,7 +215,7 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       kind: "service",
       oneLine: t("돈이 드는 길은 닫고 무료로 확인된 공급자만 순서대로 부르는 길 안내", "A route guide that keeps paid paths closed and calls only providers verified as free, in order"),
       usedFor: t(
-        "글·대사·번역·콘티 도움 요청을 서버 공유 풀 또는 사용자 무료 키로 보냅니다. 호출 전에 하루 예산을 예약하고 결과는 '제안'으로만 보여 줍니다.",
+        "글, 대사, 번역, 콘티 도움 요청을 서버 공유 풀 또는 사용자 무료 키로 보냅니다. 호출 전에 하루 예산을 예약하고 결과는 '제안'으로만 보여 줍니다.",
         "Sends text, dialogue, translation and storyboard help requests to the shared server pool or the user's free key. The daily budget is reserved before the call and the result is shown only as a proposal.",
       ),
       why: t(

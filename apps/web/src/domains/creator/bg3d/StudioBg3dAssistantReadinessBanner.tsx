@@ -48,6 +48,7 @@ export function StudioBg3dAssistantReadinessBanner({
         role="status"
         aria-live="polite"
         data-testid="studio-bg3d-assistant-initializing"
+        data-bg3d-assistant-viewport-dedupe="true"
         className="mx-3 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft/60 px-3 py-2.5 text-xs text-fg"
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -62,7 +63,7 @@ export function StudioBg3dAssistantReadinessBanner({
             </strong>
             <span className="text-xs text-fg-2 [word-break:keep-all]">
               {bt(
-                "엔진 연결이 끝나면 장면 프리셋과 배치 도구가 바로 열립니다.",
+                "엔진 연결이 끝나면 장면 프리셋과 배치 도구가 바로 열려요.",
                 "Scene presets and placement controls unlock as soon as the engine connects.",
               )}
             </span>
@@ -91,6 +92,7 @@ export function StudioBg3dAssistantReadinessBanner({
       role="alert"
       data-testid="studio-bg3d-assistant-error"
       data-bg3d-readiness-compact="true"
+      data-bg3d-assistant-viewport-dedupe="true"
       className="mx-3 mt-2 rounded-[var(--atelier-radius-inner,10px)] border border-warn/45 bg-panel text-xs text-fg shadow-[var(--atelier-specular-top)]"
     >
       <details className="group">
@@ -115,11 +117,11 @@ export function StudioBg3dAssistantReadinessBanner({
           <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             {hasDraftScene
               ? bt(
-                  "직접 선택한 엔진 설정과 작업 중인 3D 장면 초안은 그대로 보존됩니다.",
+                  "직접 선택한 엔진 설정과 작업 중인 3D 장면 초안은 그대로 보존돼요.",
                   "Your explicit engine choice and current 3D scene draft remain preserved.",
                 )
               : bt(
-                  "직접 선택한 엔진 설정은 자동 변경되지 않으며, 사용할 엔진을 선택하면 프리셋이 바로 활성화됩니다.",
+                  "직접 선택한 엔진 설정은 자동 변경되지 않으며, 사용할 엔진을 선택하면 프리셋이 바로 활성화돼요.",
                   "Your explicit engine choice is preserved; select an available engine to unlock presets.",
                 )}
           </p>

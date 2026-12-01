@@ -124,8 +124,8 @@ describe("CreatorEcosystemViewerPage: 회차 피드백", () => {
     openPackage(BETA_PACKAGE);
     await screen.findByRole("heading", { level: 2, name: "이미지 검토본" });
     openPackage({ kind: "toonstudio-reader-feedback", version: 1 });
-    await screen.findByText("지원하는 베타 검토 또는 제작 과정 패키지가 아닙니다.");
-    expect(screen.getByRole("alert").textContent).toContain("지원하는 베타 검토 또는 제작 과정 패키지가 아닙니다.");
+    await screen.findByText("지원하는 베타 검토 또는 제작 과정 패키지가 아니에요.");
+    expect(screen.getByRole("alert").textContent).toContain("지원하는 베타 검토 또는 제작 과정 패키지가 아니에요.");
     expect(screen.queryByRole("heading", { name: "이미지 검토본" })).toBeNull();
     expect(screen.getByRole("button", { name: "패키지 없이 회차 피드백만 남기기" })).toBeTruthy();
   });
@@ -208,7 +208,7 @@ describe("CreatorEcosystemViewerPage: 영어 화면", () => {
     openPackage(REVIEW_PACKAGE);
     await screen.findByRole("heading", { level: 2, name: "새 연재작 1화" });
     expect(screen.getByText(/This is a text review package/u)).toBeTruthy();
-    expect(screen.queryByText(/텍스트 검토 패키지입니다/u)).toBeNull();
+    expect(screen.queryByText(/텍스트 검토 패키지예요/u)).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Leave feedback on an episode" })).toBeTruthy();
   });
 });

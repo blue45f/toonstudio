@@ -6,7 +6,7 @@ import type {
 } from "./admin-nestjs-quality";
 
 function status(value: unknown, field: string): Status {
-  if (typeof value !== "string" || !STATUSES.includes(value as Status)) throw new Error(`${field}: 허용된 작업 상태가 아닙니다.`);
+  if (typeof value !== "string" || !STATUSES.includes(value as Status)) throw new Error(`${field}: 허용된 작업 상태가 아니에요.`);
   return value as Status;
 }
 function link(value: unknown): Link {
@@ -29,7 +29,7 @@ function isRepositoryPr(value: string, number?: number): boolean {
 function task(value: unknown, now: number): Task {
   const item = record(value, "작업");
   const priority = item.priority;
-  if (priority !== "P0" && priority !== "P1" && priority !== "P2") throw new Error("작업 우선순위가 올바르지 않습니다.");
+  if (priority !== "P0" && priority !== "P1" && priority !== "P2") throw new Error("작업 우선순위가 올바르지 않아요.");
   const result: Task = {
     id: identifier(item.id, "작업 ID"), title: text(item.title, "작업 제목", 300, true),
     category: text(item.category, "작업 분류", 100, true), priority, status: status(item.status, "작업 상태"),
@@ -45,15 +45,15 @@ function task(value: unknown, now: number): Task {
     revision: integer(item.revision, "작업 수정 번호"),
     ...(item.updatedAt === undefined ? {} : { updatedAt: date(item.updatedAt, "작업 수정 시각", now) }),
   };
-  if (result.approvalRequired && result.status !== "승인 대기") throw new Error("실행 승인이 필요한 작업은 승인 대기 상태로만 기록합니다.");
+  if (result.approvalRequired && result.status !== "승인 대기") throw new Error("실행 승인이 필요한 작업은 승인 대기 상태로만 기록해요.");
   if (result.status === "검증 완료" || result.status === "main 머지 완료") {
     if (!evidence(result.verificationDate) || !evidence(result.result) || !evidence(result.afterEvidence) || !result.evidenceLinks.length) {
-      throw new Error("완료 상태에는 검증일·확인된 결과·변경 후 증거·근거 링크가 필요합니다.");
+      throw new Error("완료 상태에는 검증일·확인된 결과·변경 후 증거·근거 링크가 필요해요.");
     }
   }
   if (result.status === "main 머지 완료"
     && (!/^[a-f0-9]{7,40}$/iu.test(result.commit) || !result.evidenceLinks.some(item => isRepositoryPr(item.url)))) {
-    throw new Error("main 머지 완료에는 커밋 SHA와 ToonStudio PR 링크가 필요합니다.");
+    throw new Error("main 머지 완료에는 커밋 SHA와 ToonStudio PR 링크가 필요해요.");
   }
   return result;
 }
@@ -71,7 +71,7 @@ function prRow(value: unknown, now: number): PRRow {
   const item = record(value, "PR");
   const number = integer(item.number, "PR 번호", 1);
   const prUrl = url(item.url, "PR 링크");
-  if (!isRepositoryPr(prUrl, number)) throw new Error("PR 링크와 ToonStudio PR 번호가 일치해야 합니다.");
+  if (!isRepositoryPr(prUrl, number)) throw new Error("PR 링크와 ToonStudio PR 번호가 일치해야 해요.");
   return {
     number, title: text(item.title, "PR 제목", 500, true), state: text(item.state, "PR 상태", 200, true),
     sha: commit(item.sha, "PR 커밋"), mergedAt: date(item.mergedAt, "PR 병합 시각", now, true, true),
@@ -100,7 +100,7 @@ function exclusion(value: unknown): Exclusion {
 }
 function snapshot(value: unknown, now: number): Snapshot {
   const item = record(value, "기준 스냅샷");
-  if (item.repository !== NEST_BOARD_REPOSITORY) throw new Error("ToonStudio 저장소의 스냅샷이 필요합니다.");
+  if (item.repository !== NEST_BOARD_REPOSITORY) throw new Error("ToonStudio 저장소의 스냅샷이 필요해요.");
   return {
     observedAt: date(item.observedAt, "스냅샷 관측 시각", now), observedKst: date(item.observedKst, "한국 관측 시각", now, false, true),
     repository: NEST_BOARD_REPOSITORY, mainSha: commit(item.mainSha, "기준 main SHA", true),
@@ -128,13 +128,13 @@ function historyEntry(value: unknown, now: number): HistoryEntry {
 }
 function document(value: unknown, now: number): NestBoardDocument {
   const input = record(value, "NestJS 검증 보드");
-  if (input.schemaVersion !== 1 || input.repository !== NEST_BOARD_REPOSITORY) throw new Error("ToonStudio NestJS 보드 schemaVersion 1 형식이 필요합니다.");
+  if (input.schemaVersion !== 1 || input.repository !== NEST_BOARD_REPOSITORY) throw new Error("ToonStudio NestJS 보드 schemaVersion 1 형식이 필요해요.");
   const tasks = unique(list(input.tasks, "작업 목록", 300).map(item => task(item, now)), item => item.id, "작업 목록");
-  if (!tasks.length) throw new Error("검증 작업이 최소 한 개 필요합니다.");
+  if (!tasks.length) throw new Error("검증 작업이 최소 한 개 필요해요.");
   const basis = snapshot(input.snapshot, now);
   const taskIds = new Set(tasks.map(item => item.id));
   if ([...basis.packages, ...basis.paths].some(item => !taskIds.has(item.taskId))) {
-    throw new Error("패키지·실행 경로가 참조하는 작업이 보드에 없습니다.");
+    throw new Error("패키지·실행 경로가 참조하는 작업이 보드에 없어요.");
   }
   return {
     schemaVersion: 1, repository: NEST_BOARD_REPOSITORY, snapshot: basis, tasks,
@@ -148,7 +148,7 @@ export function parseNestBoardDocument(value: unknown, now = Date.now()): NestBo
 export function parseNestBoardMutation(value: unknown, now = Date.now()): NestBoardMutation {
   const input = record(boundedJson(value), "보드 저장 요청");
   const mutationId = text(input.mutationId, "요청 ID", 128, true);
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/u.test(mutationId)) throw new Error("재시도에 사용할 올바른 요청 ID가 필요합니다.");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/u.test(mutationId)) throw new Error("재시도에 사용할 올바른 요청 ID가 필요해요.");
   return {
     expectedRevision: integer(input.expectedRevision, "기대 수정 번호"), mutationId,
     document: document(input.document, now), reason: text(input.reason, "변경 사유", 1000, true),
@@ -159,7 +159,7 @@ export function parseNestBoardImport(value: unknown, now = Date.now()): NestBoar
   const input = record(boundedJson(value), "가져오기 JSON");
   if (input.document !== undefined) return document(input.document, now);
   if (input.repository !== undefined) return document(input, now);
-  if (input.schemaVersion !== 1) throw new Error("Sites 보드 schemaVersion 1 형식이 필요합니다.");
+  if (input.schemaVersion !== 1) throw new Error("Sites 보드 schemaVersion 1 형식이 필요해요.");
   if (input.exportedAt !== undefined) date(input.exportedAt, "원본 내보내기 시각", now);
   return document({
     schemaVersion: 1, repository: NEST_BOARD_REPOSITORY, snapshot: input.snapshot,

@@ -139,7 +139,7 @@ try {
   await page.locator('article').first().getByRole('button', { name: '캔버스에 삽입', exact: true }).click();
   await page.waitForFunction(() => window.lastInserted?.width === 2048);
   await page.getByRole('button', { name: '2D 투명 소품', exact: true }).click();
-  await page.getByRole('searchbox', { name: '에셋 검색' }).fill('의자');
+  await page.getByRole('searchbox', { name: '소재 검색' }).fill('의자');
   await page.waitForTimeout(200);
   await page.locator('article').first().getByRole('button', { name: '캔버스에 삽입', exact: true }).click();
   await page.waitForFunction(() => window.lastInserted?.width === 1536);

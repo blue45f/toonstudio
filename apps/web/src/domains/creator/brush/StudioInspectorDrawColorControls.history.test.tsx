@@ -80,7 +80,7 @@ describe("Inspector color history lifecycle", () => {
     fireEvent.click(toggle);
     await screen.findByRole("button", { name: "#445566 색상 선택" });
     fireEvent.click(screen.getByRole("button", { name: "히스토리 전체 지우기" }));
-    expect(screen.getByText("기록된 색상이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("기록된 색상이 없어요.")).toBeTruthy();
     fireEvent.click(toggle); fireEvent.click(toggle);
     expect(screen.queryByRole("button", { name: "#445566 색상 선택" })).toBeNull();
     await waitFor(() => expect(f.values.get("recent-colors")).toBe("[]"));

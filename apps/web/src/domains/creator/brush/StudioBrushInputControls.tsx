@@ -97,7 +97,7 @@ export function StudioBrushInputControls({
           </span>
         </label>
         <p className={cx("leading-relaxed text-fg-3", touch ? "text-[0.62rem]" : "text-[0.65rem]")}>
-          필압 0에서도 남는 굵기 비율입니다. 0%면 아주 약한 필압은 거의 안 그려지고, CSP의 Size Min과 같은 역할입니다.
+          필압 0에서도 남는 굵기 비율이에요. 0%면 아주 약한 필압은 거의 안 그려지고, CSP의 Size Min과 같은 역할이에요.
         </p>
         <div className="flex flex-wrap gap-1">
           {[0, 0.1, 0.25, 0.5].map((value) => (

@@ -234,7 +234,7 @@ export function StudioBlendIfPanel({
             <h3 className="text-sm font-bold text-fg">명도 조건 합성</h3>
           </div>
           <p className="mt-0.5 text-xs text-fg-2">
-            어둡거나 밝은 구간만 비파괴로 투명하게 섞습니다.
+            어둡거나 밝은 구간만 비파괴로 투명하게 섞어요.
           </p>
         </div>
 

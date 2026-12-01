@@ -92,7 +92,7 @@ export function StudioBg3dPhysicsPanel({
               물리 배치 미리보기
             </h3>
             <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-              선택한 소품을 떨어뜨려 바닥과 주변 오브젝트에 자연스럽게 놓습니다.
+              선택한 소품을 떨어뜨려 바닥과 주변 오브젝트에 자연스럽게 놓아요.
             </p>
           </div>
         </div>
@@ -205,7 +205,7 @@ export function StudioBg3dPhysicsPanel({
             />
           </div>
           <p className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
-            임시 결과는 저장되지 않습니다. 화면 아래 도구에서 초기화하거나 현재 자세를 적용하세요.
+            임시 결과는 저장되지 않아요. 화면 아래 도구에서 초기화하거나 현재 자세를 적용하세요.
           </p>
         </div>
       )}
@@ -220,7 +220,7 @@ export function StudioBg3dPhysicsPanel({
         ) : (
           <p className="flex items-center gap-1 text-fg-3">
             <Check size={12} className="text-accent" aria-hidden />
-            현재 선택은 물리 미리보기에 사용할 수 있습니다.
+            현재 선택은 물리 미리보기에 사용할 수 있어요.
           </p>
         )}
       </div>

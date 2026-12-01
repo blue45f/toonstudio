@@ -99,7 +99,7 @@ export const KITBASH_BACKGROUND_ARCHETYPES: readonly {
   {
     id: "korean-commercial-facade",
     labelKo: "한국형 상가·편의점 파사드",
-    descriptionKo: "간판·어닝·통유리 멀리언·옥상 물탱크/실외기가 결합된 다층 스트리트 상가",
+    descriptionKo: "간판, 어닝, 통유리 멀리언·옥상 물탱크/실외기가 결합된 다층 스트리트 상가",
   },
   {
     id: "hanok-courtyard-pavilion",
@@ -108,7 +108,7 @@ export const KITBASH_BACKGROUND_ARCHETYPES: readonly {
   },
   {
     id: "urban-alley-utility-set",
-    labelKo: "뒷골목 전신주·배관·간판 세트",
+    labelKo: "뒷골목 전신주, 배관, 간판 세트",
     descriptionKo: "전신주·주상 변압기·돌출 네온 간판·실외기 랙·배관 매니폴드 클러스터",
   },
   {
@@ -568,43 +568,43 @@ export function generateKitbashCharacterModelingFreshIdeas(
     {
       id: "contrarian-take",
       badgeKo: "1. 🔥 CONTRARIAN TAKE",
-      lensTitle: "배경이 단조로워 보이는 진짜 원인은 폴리곤 개수가 아니라 '중경·근경 생활 소품 레이어(Secondary Silhouette)'의 부재입니다.",
-      pitchKo: `거대 박스 건물 1개 대신 ${bgResult.subAssemblyCount}개 모듈형 파사드·어닝·설비 파츠로 화면 밀도를 바꾸는 역발상`,
-      angleKo: `많은 3D 배경 툴이 고해상도 텍스처 한 장으로 단조로움을 가리려 하지만, 웹툰 LT(선화 추출) 공정에서는 텍스처가 사라지고 외곽선만 남습니다. 간판 돌출부·창틀 멀리언·옥상 실외기처럼 실루엣이 꺾이는 조형 파츠(${bgResult.subAssemblyCount}개)를 배치해야 선화 변환 직후에도 작가의 손그림 같은 밀도가 살아납니다.`,
+      lensTitle: "배경이 단조로워 보이는 진짜 원인은 폴리곤 개수가 아니라 '중경·근경 생활 소품 레이어(Secondary Silhouette)'의 부재예요.",
+      pitchKo: `거대 박스 건물 1개 대신 ${bgResult.subAssemblyCount}개 모듈형 파사드, 어닝, 설비 파츠로 화면 밀도를 바꾸는 역발상`,
+      angleKo: `많은 3D 배경 툴이 고해상도 텍스처 한 장으로 단조로움을 가리려 하지만, 웹툰 LT(선화 추출) 공정에서는 텍스처가 사라지고 외곽선만 남아요. 간판 돌출부·창틀 멀리언·옥상 실외기처럼 실루엣이 꺾이는 조형 파츠(${bgResult.subAssemblyCount}개)를 배치해야 선화 변환 직후에도 작가의 손그림 같은 밀도가 살아나요.`,
     },
     {
       id: "personal-story-hook",
       badgeKo: "2. 📖 PERSONAL STORY HOOK",
       lensTitle: `매주 반복되는 편의점·골목길 설정 컷에서 '빈 상자 배경'을 덧그리느라 밤새우던 루틴을 끊어낸 과정`,
       pitchKo: "단순 3D 블록 위에 창문과 전신주를 일일이 펜선으로 채우던 마감 병목을 파라메트릭 킷배시로 해결한 전환점",
-      angleKo: `(1) Setup: 회차마다 등장하는 일상 상가·복도 배경에 기본 도형 3개짜리 블록만 놓으니 원고가 휑해 보임 → (2) Friction: 결국 3D 위에 어닝·전신주·인체 비례 가이드를 손으로 다시 그리느라 3D 도입 효과가 반감됨 → (3) Lesson: 경간·층수·설비 밀도를 즉시 조합하는 ${bgResult.labelKo}와 ${charResult.effectiveHeadRatio}등신 캐릭터 블록아웃(${charResult.primitives.length}파츠)을 함께 세워 구도와 선화 밀도를 한 번에 확보.`,
+      angleKo: `(1) Setup: 회차마다 등장하는 일상 상가·복도 배경에 기본 도형 3개짜리 블록만 놓으니 원고가 휑해 보임 → (2) Friction: 결국 3D 위에 어닝, 전신주, 인체 비례 가이드를 손으로 다시 그리느라 3D 도입 효과가 반감됨 → (3) Lesson: 경간, 층수, 설비 밀도를 즉시 조합하는 ${bgResult.labelKo}와 ${charResult.effectiveHeadRatio}등신 캐릭터 블록아웃(${charResult.primitives.length}파츠)을 함께 세워 구도와 선화 밀도를 한 번에 확보.`,
     },
     {
       id: "data-evidence-angle",
       badgeKo: "3. 📊 DATA / EVIDENCE ANGLE",
       lensTitle: `단일 프리셋 평균 3.8파츠 → 킷배시 ${bgResult.subAssemblyCount}파츠 확장 및 ${charResult.totalHeightMeters}m 인체 스케일 정합성 검증`,
       pitchKo: "추상적인 '디테일 업'이 아닌 조형 파츠 밀도와 실루엣 대비 점수로 확인하는 모델링 고도화 지표",
-      angleKo: `기존 저밀도 소품(간판 2파츠·쓰레기통 2파츠·고층빌딩 3파츠) 대비 14종 신규 복합 프리셋(10~14파츠)과 Blender 5.2 CC0 V9 GLB 6종, 파라메트릭 조형기(${bgResult.subAssemblyCount}파츠, 실루엣 점수 ${bgResult.silhouetteContrastScore}점)를 결합했습니다. 여기에 전고 ${charResult.totalHeightMeters}m(${charResult.effectiveHeadRatio}등신) 캐릭터 아나토미 ${charResult.primitives.length}파츠를 바닥(y=0) 기준으로 동기화해 문틀·난간·카운터와의 비례 오차를 원천 차단합니다.`,
+      angleKo: `기존 저밀도 소품(간판 2파츠·쓰레기통 2파츠·고층빌딩 3파츠) 대비 14종 신규 복합 프리셋(10~14파츠)과 Blender 5.2 CC0 V9 GLB 6종, 파라메트릭 조형기(${bgResult.subAssemblyCount}파츠, 실루엣 점수 ${bgResult.silhouetteContrastScore}점)를 결합했어요. 여기에 전고 ${charResult.totalHeightMeters}m(${charResult.effectiveHeadRatio}등신) 캐릭터 아나토미 ${charResult.primitives.length}파츠를 바닥(y=0) 기준으로 동기화해 문틀, 난간, 카운터와의 비례 오차를 원천 차단해요.`,
     },
     {
       id: "practical-playbook",
       badgeKo: "4. ✅ PRACTICAL PLAYBOOK",
       lensTitle: "단조로운 3D 배경 컷을 3분 만에 출판급 원고 밀도로 끌어올리는 4단계 조형 플레이북",
       pitchKo: "배경 파사드 조형 → 근경 설비 킷배시 → 등신대 캐릭터 배치 → LT 선화 동기화 실전 순서",
-      angleKo: "지금 열린 3D 배경 편집기와 스페셜리스트 워크벤치에서 바로 실행할 수 있는 단계별 가이드입니다:",
+      angleKo: "지금 열린 3D 배경 편집기와 스페셜리스트 워크벤치에서 바로 실행할 수 있는 단계별 가이드예요:",
       actionableStepsKo: [
         `주배경 골격 생성: [${bgResult.labelKo}]에서 경간·층수와 '풍부/고밀도' 디테일을 선택해 ${bgResult.subAssemblyCount}개 파츠 파사드를 배치`,
-        `근경 실루엣 보강: 복합 블록아웃 또는 Blender 킷배시 V9 카탈로그에서 전신주·버스정류장·포장마차·실외기 랙을 전경 가장자리에 추가`,
+        `근경 실루엣 보강: 복합 블록아웃 또는 Blender 킷배시 V9 카탈로그에서 전신주, 버스정류장, 포장마차, 실외기 랙을 전경 가장자리에 추가`,
         `인체 비례 기준 고정: [${charResult.effectiveHeadRatio}등신 캐릭터 조형]으로 전고 ${charResult.totalHeightMeters}m 아나토미·의상 실루엣(${charResult.primitives.length}파츠)을 세워 카메라 눈높이 점검`,
-        `선화·투시 마감: 2점 투시(shift_y) 보정 후 Freestyle/LT 선화 미리보기를 켜서 창틀·몰딩·의상 주름 외곽선 밀도 최종 확인`,
+        `선화·투시 마감: 2점 투시(shift_y) 보정 후 Freestyle/LT 선화 미리보기를 켜서 창틀, 몰딩, 의상 주름 외곽선 밀도 최종 확인`,
       ],
     },
     {
       id: "what-they-missed",
       badgeKo: "5. 🎯 WHAT THEY MISSED",
-      lensTitle: "배경 모델링과 캐릭터 모델링을 따로 고도화하면, 정작 컷에 합쳤을 때 '스케일 불일치와 선 굵기 이질감'이 발생합니다.",
+      lensTitle: "배경 모델링과 캐릭터 모델링을 따로 고도화하면, 정작 컷에 합쳤을 때 '스케일 불일치와 선 굵기 이질감'이 발생해요.",
       pitchKo: "배경 오브젝트 치수(문 높이 2.1m·카운터 1.0m)와 웹툰 등신대(4.5~8.5등신) 조형을 한 공간에서 맞물려야 하는 이유",
-      angleKo: `배경 에셋만 정교하게 만들어도 6등신 학원물 캐릭터와 8등신 판타지 히어로의 눈높이·어깨너비가 다르면 계단 단차나 창문 높이가 어색해집니다. 배경 킷배시 모듈과 ${charResult.effectiveHeadRatio}등신 캐릭터 아나토미 블록아웃을 동일한 미터(m) 좌표계·바닥 접지 규칙으로 통합해 모델링 단계부터 인물-배경 일체감을 보장했습니다.`,
+      angleKo: `배경 소재만 정교하게 만들어도 6등신 학원물 캐릭터와 8등신 판타지 히어로의 눈높이·어깨너비가 다르면 계단 단차나 창문 높이가 어색해져요. 배경 킷배시 모듈과 ${charResult.effectiveHeadRatio}등신 캐릭터 아나토미 블록아웃을 동일한 미터(m) 좌표계·바닥 접지 규칙으로 통합해 모델링 단계부터 인물-배경 일체감을 보장했어요.`,
     },
   ]);
 

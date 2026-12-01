@@ -63,3 +63,57 @@
 @media (prefers-contrast: more) { .pwa-install-nudge { border-width: 2px; background: var(--color-panel); box-shadow: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .pwa-install-nudge, .pwa-install-nudge * { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { .pwa-install-nudge, .pwa-install-nudge__icon, .pwa-install-nudge__action, .pwa-install-nudge__close { border: 2px solid CanvasText; background: Canvas; color: CanvasText; box-shadow: none; forced-color-adjust: auto; } }
+
+/* 데스크톱에서는 홈(/)·작품 시작(/create) 등 상단 히어로 일러스트를 가리지 않도록 설치 안내를 우하단(플로팅 조작 열 왼쪽)에 배치한다. */
+@media (min-width: 641px) {
+  .pwa-install-nudge,
+  .pwa-install-nudge[data-surface="home"] {
+    top: auto;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    right: max(4.75rem, env(safe-area-inset-right));
+    animation-name: pwa-install-nudge-enter-up;
+  }
+}
+
+/* 모바일(<=640px) 홈(/)에서는 히어로 일러스트와 "원고 그리기" CTA를 가리지 않도록 설치 안내를 1줄 콤팩트 바(~60px)로 축약한다. */
+@media (max-width: 640px) {
+  .pwa-install-nudge[data-surface="home"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.5rem;
+    max-height: none;
+    overflow: hidden;
+    padding: 0.5rem 0.65rem;
+  }
+  .pwa-install-nudge[data-surface="home"] .pwa-install-nudge__body {
+    display: block;
+    min-width: 0;
+    padding: 0;
+  }
+  .pwa-install-nudge[data-surface="home"] :is(.pwa-install-nudge__icon, .pwa-install-nudge__description) {
+    display: none;
+  }
+  .pwa-install-nudge[data-surface="home"] .pwa-install-nudge__title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-wrap: nowrap;
+  }
+  .pwa-install-nudge[data-surface="home"] .pwa-install-nudge__action {
+    width: auto;
+    min-width: 4.5rem;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    white-space: nowrap;
+  }
+  .pwa-install-nudge[data-surface="home"] .pwa-install-nudge__close {
+    position: static;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}

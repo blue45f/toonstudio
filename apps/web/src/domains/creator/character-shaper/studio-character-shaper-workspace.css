@@ -3,6 +3,10 @@
   top: var(--studio-3d-viewport-top, 0px);
   bottom: auto;
   height: var(--studio-3d-viewport-height, 100dvh);
+  padding: max(var(--character-shaper-dialog-inset, 0.5rem), env(safe-area-inset-top))
+    max(var(--character-shaper-dialog-inset, 0.5rem), env(safe-area-inset-right))
+    max(var(--character-shaper-dialog-inset, 0.5rem), env(safe-area-inset-bottom))
+    max(var(--character-shaper-dialog-inset, 0.5rem), env(safe-area-inset-left));
 }
 [data-character-shaper-surface="true"] {
   border-radius: 1.25rem;
@@ -107,6 +111,22 @@
 [data-character-shaper-main="true"][data-inspector-column="true"] {
   grid-template-columns: 64px minmax(230px, 280px) minmax(0, 1fr) minmax(240px, 280px);
 }
+@media (max-width: 1023px) {
+  [data-character-tablet-workspace][data-inspector-column="true"] {
+    grid-template-columns: 64px minmax(216px, 32%) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  [data-character-tablet-workspace][data-inspector-column="true"] > :first-child { grid-row: 1 / -1; }
+  [data-character-tablet-workspace][data-inspector-column="true"] > [data-character-shaper-model-workspace] {
+    grid-column: 3;
+    grid-row: 1 / -1;
+  }
+  [data-character-tablet-workspace] > [data-character-shaper-inspector] {
+    grid-column: 2;
+    grid-row: 2;
+    border-top: 1px solid var(--color-line);
+  }
+}
 [data-character-shaper-rail="vertical"] { width: 100%; }
 [data-character-shaper-mobile-body="true"] {
   height: 100%;
@@ -152,9 +172,18 @@
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar="true"] {
   flex-wrap: nowrap;
+  overflow: visible;
+}
+/* 세부 설정과 정면광은 고정하고, 화면보다 긴 시점 목록만 가로로 넘긴다. */
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] {
+  min-width: 0;
+  flex: 1;
+  flex-wrap: nowrap;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
+[data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button[aria-expanded] { display: inline-flex; }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] > [role="group"] {
   border: 0;
   padding: 0;
@@ -181,11 +210,30 @@
   font-size: max(1rem, 16px);
   touch-action: manipulation;
 }
+[data-character-shaper-layout="mobile"] [data-character-camera-gaze="compact"] > select {
+  flex: 1 1 0;
+  width: 0;
+}
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] button {
   min-height: 44px;
   padding-inline: 0.75rem;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 480px) {
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    padding-inline: 6px;
+    font-size: 0.65rem;
+    line-height: 1.15;
+  }
+  [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
 }
 /* reduced-motion 전역 규칙(transition-duration: 0.01ms)이 3D 캔버스 리사이즈 중 높이를 지연 보간하지 않도록 차단한다. */
 [data-character-shaper-stage] canvas,
@@ -204,23 +252,44 @@
   min-height: 128px;
   grid-template-rows: minmax(0, 1fr) auto;
 }
-[data-character-shaper-layout="mobile"] [data-character-shaper-hud] > [aria-label="뷰포트 보기 설정"] {
+[data-character-shaper-layout="mobile"] [data-character-shaper-hud] > [data-character-shaper-hud-controls="true"] {
   display: flex;
   position: static;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.375rem;
   padding: 0.375rem;
   min-height: 56px;
+}
+[data-character-shaper-layout="mobile"] [data-character-hud-compact-bar="true"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+[data-character-shaper-layout="mobile"] [data-character-hud-tools="true"][data-compact-tools-open="false"] {
+  display: none;
+}
+[data-character-shaper-layout="mobile"] [data-character-hud-tools="true"][data-compact-tools-open="true"] {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.25rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+  padding: 0.375rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
-[data-character-shaper-layout="mobile"] [data-character-shaper-hud] > [role="status"] {
+[data-character-shaper-layout="mobile"] [data-character-shaper-hud] > [data-character-hud-status="true"] {
   top: 0.375rem;
   bottom: auto;
   max-width: calc(100% - 7rem);
   pointer-events: none;
 }
-[data-character-shaper-layout="mobile"] [data-character-shaper-hud] button {
+[data-character-shaper-layout="mobile"] [data-character-shaper-hud] button:not([aria-pressed="true"]):not([aria-expanded="true"]) {
   background-color: color-mix(in oklab, var(--color-panel) 94%, transparent);
   box-shadow: none;
 }
@@ -338,16 +407,33 @@
   bottom: auto;
   height: calc(var(--studio-3d-viewport-height, 100dvh) - max(0.5rem, env(safe-area-inset-top)) - max(0.5rem, env(safe-area-inset-bottom)));
 }
-[data-character-authoring-workbench="true"][data-drawing="true"] {
+[data-character-authoring-workbench="true"][data-drawing="true"],
+[data-character-authoring-workbench="true"][data-groom-preview="true"] {
   top: auto;
   bottom: max(0.5rem, env(safe-area-inset-bottom));
   height: auto;
+}
+
+/* 가이드 미리보기 동안에만 원래 편집 시트를 접어 두고, 실제 미리보기 버튼 높이만큼 모델 아래에 자리를 둔다. */
+[data-character-shaper-layout="mobile"]:has(> [data-groom-preview="true"]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+[data-character-shaper-layout="mobile"] > [data-character-authoring-workbench="true"][data-groom-preview="true"] {
+  position: relative;
+  inset: auto;
+  justify-self: center;
+  margin-block: 4px;
+}
+[data-character-shaper-layout="mobile"]:has(> [data-groom-preview="true"]) :is([data-character-shaper-mobile-tools], [data-character-shaper-dock], [data-character-shaper-hud], [data-character-gesture-guide], [data-character-viewport-focus]) {
+  display: none;
 }
 
 [data-character-shaper-layout="mobile"] [data-character-shaper-hud="true"] {
   position: static;
   background: var(--color-panel);
   border-top: 1px solid var(--color-line);
+  pointer-events: auto;
 }
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-hud] { display: none; }
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-viewport] { min-height: 72px; }
@@ -366,7 +452,7 @@
 }
 [data-character-paint-options][hidden],
 [data-character-shaper-mobile-tools][hidden] { display: none; }
-[data-character-shaper-view-tools="true"] [data-character-shaper-hud] > [role="status"] {
+[data-character-shaper-view-tools="true"] [data-character-shaper-hud] > [data-character-hud-status="true"] {
   position: static;
   display: block;
   max-width: none;
@@ -414,9 +500,23 @@
   flex-direction: column;
   align-items: stretch;
 }
-[data-character-shaper-landscape="true"] [data-character-shaper-view-tools] [data-character-shaper-hud] > [aria-label="뷰포트 보기 설정"] {
+[data-character-shaper-landscape="true"] [data-character-shaper-view-tools] [data-character-hud-tools-toggle="true"] {
+  display: none;
+}
+[data-character-shaper-landscape="true"] [data-character-shaper-view-tools] [data-character-hud-compact-bar="true"] {
+  justify-content: flex-start;
+}
+[data-character-shaper-landscape="true"] [data-character-shaper-view-tools] [data-character-hud-tools="true"][data-compact-tools-open] {
+  display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 [data-character-shaper-landscape="true"] [data-character-shaper-drawer] { left: auto; width: min(52%, 26rem); }
 [data-character-shaper-landscape="true"][data-character-shaper-paint="true"] [data-character-shaper-viewport="true"] {

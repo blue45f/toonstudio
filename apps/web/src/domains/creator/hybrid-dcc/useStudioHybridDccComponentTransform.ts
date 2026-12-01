@@ -41,17 +41,17 @@ export function useStudioHybridDccComponentTransform(
     setApplying(false);
     applyLock.current = false;
     if (dirty) setNotice(applying
-      ? bt("적용했습니다. 되돌리기 한 번으로 원래 메시를 복원할 수 있습니다.", "Applied. One undo step restores the original mesh.")
-      : bt("문서나 선택이 바뀌어 변형 미리보기를 취소했습니다.", "The document or selection changed, so the transform preview was cancelled."));
+      ? bt("적용했어요. 되돌리기 한 번으로 원래 메시를 복원할 수 있어요.", "Applied. One undo step restores the original mesh.")
+      : bt("문서나 선택이 바뀌어 변형 미리보기를 취소했어요.", "The document or selection changed, so the transform preview was cancelled."));
   }
   const unavailable = !run
-    ? bt("이 화면은 읽기 전용입니다.", "This view is read-only.")
+    ? bt("이 화면은 읽기 전용이에요.", "This view is read-only.")
     : props.onSculptStroke || props.sculptGesture
       ? bt("조형을 마친 뒤 모델 모드에서 사용하세요.", "Finish sculpting and use this in model mode.")
       : facePreviewActive
         ? bt("면 모델링 미리보기를 적용하거나 취소한 뒤 사용하세요.", "Apply or cancel the face-modeling preview first.")
         : !selection?.elementIds.length
-          ? bt("3D 화면에서 변형할 점·선·면을 선택하세요.", "Select vertices, edges or faces in the 3D view.")
+          ? bt("3D 화면에서 변형할 점, 선, 면을 선택하세요.", "Select vertices, edges or faces in the 3D view.")
           : null;
 
   const candidate = useMemo(() => {
@@ -60,7 +60,7 @@ export function useStudioHybridDccComponentTransform(
       const value = { x: 0, y: 0, z: 0 };
       for (const axis of ["x", "y", "z"] as const) {
         const text = fields[axis].trim();
-        if (!text || !Number.isFinite(Number(text))) throw new Error(bt("X·Y·Z에 유효한 숫자를 입력하세요.", "Enter a valid number for X, Y and Z."));
+        if (!text || !Number.isFinite(Number(text))) throw new Error(bt("X, Y, Z에 유효한 숫자를 입력하세요.", "Enter a valid number for X, Y and Z."));
         value[axis] = Number(text) * (kind === "rotate" ? Math.PI / 180 : 1);
       }
       const neutral = Object.values(value).every((number) => number === (kind === "scale" ? 1 : 0));
@@ -68,7 +68,7 @@ export function useStudioHybridDccComponentTransform(
       const unchanged = result?.workspace.session.state.stateHash === workspace.session.state.stateHash;
       return { result: unchanged ? null : result, error: "", neutral: neutral || unchanged };
     } catch (cause) {
-      return { result: null, error: cause instanceof Error ? cause.message : bt("선택한 요소를 변형할 수 없습니다.", "The selected elements cannot be transformed."), neutral: false };
+      return { result: null, error: cause instanceof Error ? cause.message : bt("선택한 요소를 변형할 수 없어요.", "The selected elements cannot be transformed."), neutral: false };
     }
   }, [bt, dirty, fields, kind, selection, unavailable, visible, workspace]);
 
@@ -78,7 +78,7 @@ export function useStudioHybridDccComponentTransform(
     const timer = setTimeout(() => {
       applyLock.current = false;
       setApplying(false);
-      setApplyError(bt("변형 확정을 확인하지 못했습니다. 작업 기록을 확인하고 다시 적용하세요.", "The transform could not be confirmed. Check the activity log before applying again."));
+      setApplyError(bt("변형 확정을 확인하지 못했어요. 작업 기록을 확인하고 다시 적용하세요.", "The transform could not be confirmed. Check the activity log before applying again."));
     }, 0);
     return () => clearTimeout(timer);
   }, [applying, bt, editingDisabled]);
@@ -88,7 +88,7 @@ export function useStudioHybridDccComponentTransform(
     setFields(defaults(kind));
     setDirty(false);
     setApplyError("");
-    setNotice(bt("미리보기를 취소했습니다. 원본 메시와 되돌리기 기록은 보존됩니다.", "Preview cancelled. The original mesh and undo history are preserved."));
+    setNotice(bt("미리보기를 취소했어요. 원본 메시와 되돌리기 기록은 보존돼요.", "Preview cancelled. The original mesh and undo history are preserved."));
   };
   const cancelFromKey = useEffectEvent(cancel);
   useEffect(() => {
@@ -110,7 +110,7 @@ export function useStudioHybridDccComponentTransform(
     selectionCount: selection?.elementIds.length ?? 0,
     error: applyError || candidate.error,
     notice: notice || (previewing
-      ? bt("화면은 미리보기입니다. 적용하면 한 번의 편집으로 기록됩니다.", "The view shows a preview. Apply records one edit.")
+      ? bt("화면은 미리보기예요. 적용하면 한 번의 편집으로 기록돼요.", "The view shows a preview. Apply records one edit.")
       : candidate.neutral ? bt("변경할 값을 입력하세요.", "Enter a value that changes the selection.") : ""),
     otherToolsUnavailable: bt("요소 변형 미리보기를 적용하거나 취소한 뒤 사용하세요.", "Apply or cancel the component-transform preview first."),
     setKind: (next: TransformKind) => {
@@ -132,11 +132,11 @@ export function useStudioHybridDccComponentTransform(
       const expectedSelection = selectionKey(selection);
       run(bt("선택 요소 변형", "Transform selected elements"), (current, currentSelection) => {
         try {
-          if (current.session.state.stateHash !== expectedState || selectionKey(currentSelection) !== expectedSelection) throw new Error(bt("문서나 선택이 바뀌었습니다. 새 선택에서 다시 입력하세요.", "The document or selection changed. Enter the transform again for the new selection."));
+          if (current.session.state.stateHash !== expectedState || selectionKey(currentSelection) !== expectedSelection) throw new Error(bt("문서나 선택이 바뀌었어요. 새 선택에서 다시 입력하세요.", "The document or selection changed. Enter the transform again for the new selection."));
           return workspaceTransformComponents(current, currentSelection, request);
         } catch (cause) {
           applyLock.current = false; setApplying(false);
-          setApplyError(cause instanceof Error ? cause.message : bt("요소 변형을 적용하지 못했습니다.", "Could not apply the component transform."));
+          setApplyError(cause instanceof Error ? cause.message : bt("요소 변형을 적용하지 못했어요.", "Could not apply the component transform."));
           throw cause;
         }
       });

@@ -17,8 +17,8 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.integrations.aiKey.empty": "아직 연결된 AI 키가 없어요. 키 하나만 연결하면 글·이미지 생성 기능을 바로 쓸 수 있습니다. 무료 제공자부터 시작할 수 있어요.",
-  "r5cat1.integrations.catalog.loadFailed": "연동 목록을 불러오지 못했습니다.",
+  "r5cat1.integrations.aiKey.empty": "아직 연결된 AI 키가 없어요. 키 하나만 연결하면 글·이미지 생성 기능을 바로 쓸 수 있어요. 무료 제공자부터 시작할 수 있어요.",
+  "r5cat1.integrations.catalog.loadFailed": "연동 목록을 불러오지 못했어요.",
 });
 
 registerI18nLocaleEntries("en", {

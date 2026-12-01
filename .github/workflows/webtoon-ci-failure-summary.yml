@@ -29,12 +29,6 @@ on:
       - '.github/workflows/webtoon-ci-failure-summary.yml'
       - 'scripts/ci-failure-analytics.mjs'
       - 'scripts/ci-failure-analytics.test.mjs'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/webtoon-ci-failure-summary.yml'
-      - 'scripts/ci-failure-analytics.mjs'
-      - 'scripts/ci-failure-analytics.test.mjs'
   schedule:
     - cron: '17 0 * * *'
 
@@ -84,5 +78,5 @@ jobs:
         with:
           name: ci-failure-analytics-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/ci-failure-analytics/
-          retention-days: 30
+          retention-days: 7
           if-no-files-found: warn

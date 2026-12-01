@@ -73,7 +73,7 @@ export function StudioFinishingEffectsPanel({
       }
       return { graph: next, error: null as string | null };
     } catch {
-      return { graph: baseGraph, error: creatorRestStatusText("creatorRest.status.finishing.previewFailed", "효과를 붙일 연결이 없어 미리보기를 만들지 못했습니다.") };
+      return { graph: baseGraph, error: creatorRestStatusText("creatorRest.status.finishing.previewFailed", "효과를 붙일 연결이 없어 미리보기를 만들지 못했어요.") };
     }
   }, [baseGraph, selected]);
 
@@ -125,7 +125,7 @@ export function StudioFinishingEffectsPanel({
       onCommit?.(candidate.graph);
       setCommitted(true);
     } catch {
-      setError(creatorRestStatusText("creatorRest.status.finishing.applyFailed", "효과 적용에 실패했습니다. 그래프를 확인해 주세요."));
+      setError(creatorRestStatusText("creatorRest.status.finishing.applyFailed", "효과 적용에 실패했어요. 그래프를 확인해 주세요."));
     }
   };
 
@@ -163,8 +163,8 @@ export function StudioFinishingEffectsPanel({
       </div>
 
       <p className="text-[11px] leading-relaxed text-fg-3">
-        마감에 자주 쓰는 효과를 한 번에 켜고 끕니다. 확정하기 전에 아래에서 전/후를
-        비교할 수 있습니다.
+        마감에 자주 쓰는 효과를 한 번에 켜고 꺼요. 확정하기 전에 아래에서 전/후를
+        비교할 수 있어요.
       </p>
 
       <div className="grid grid-cols-3 gap-1.5">
@@ -278,7 +278,7 @@ export function StudioFinishingEffectsPanel({
         </p>
       )}
       {committed && (
-        <p className="text-[11px] text-fg-2">마감 효과를 적용했습니다.</p>
+        <p className="text-[11px] text-fg-2">마감 효과를 적용했어요.</p>
       )}
 
       <div className="flex items-center justify-end gap-2 border-t border-line/60 pt-2">

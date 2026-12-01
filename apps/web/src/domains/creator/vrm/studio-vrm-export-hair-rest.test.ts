@@ -37,7 +37,17 @@ async function settledHair(bytes: Uint8Array<ArrayBuffer>, gravity: GravityMode,
   if (joints.length > 0) expect(authoredGravity.some((power) => power > 0)).toBe(true);
   for (const joint of joints) {
     // 비교군에서 바꾸는 것은 이 두 독립 조건뿐이다. 시간·스프링 강성·저항·hitRadius는 같다.
-    expect(joint.colliderGroups.map((group) => group.name)).toEqual(["Torso", "Skull"]);
+    expect(joint.colliderGroups.map((group) => group.name)).toEqual([
+      "Torso",
+      "Skull",
+      "Neck",
+      "LeftUpperArm",
+      "RightUpperArm",
+      "LeftLowerArm",
+      "RightLowerArm",
+      "LeftHand",
+      "RightHand",
+    ]);
     if (gravity === "zero") joint.settings.gravityPower = 0;
     if (colliders === "removed") joint.colliderGroups = [];
   }

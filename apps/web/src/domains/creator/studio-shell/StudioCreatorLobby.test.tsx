@@ -228,7 +228,7 @@ describe("StudioCreatorLobby", () => {
       /1\. 기획·콘티|1\. Plan & Storyboard/u,
       /2\. 캐릭터·배경 준비|2\. Characters & 3D Sets/u,
       /3\. 원고 캔버스 작화|3\. Manuscript Canvas/u,
-      /4\. 에셋 Fit Lab|4\. Asset Fit Lab/u,
+      /4\. 소재 Fit Lab|4\. Asset Fit Lab/u,
       /5\. 검수·연재 발행|5\. Review & Publish/u,
     ]) {
       expect(within(region).getByRole("heading", { name: stepTitle })).toBeTruthy();

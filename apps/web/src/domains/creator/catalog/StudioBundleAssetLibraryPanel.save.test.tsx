@@ -121,7 +121,7 @@ describe("번들 패널의 개인 라이브러리 저장 동선", () => {
     const saved = {...record(), id: "personal-001"};
     await act(async () => {pending.resolve(saved);});
     expect(button("개인 라이브러리에 저장됨").disabled).toBe(true);
-    expect(host.textContent).toContain("‘내 에셋’ 탭에서 다시 사용할 수 있습니다");
+    expect(host.textContent).toContain("‘내 소재’ 탭에서 다시 사용할 수 있어요");
     expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved);
     expect(onSaved.mock.calls[0]?.[0].bundleSourceCredit?.assetId).toBe("cbv1-008-bench-1-1");
   });
@@ -133,7 +133,7 @@ describe("번들 패널의 개인 라이브러리 저장 동선", () => {
     await click("개인 라이브러리에 저장");
     expect(mocks.save).not.toHaveBeenCalled();
     expect(onSaved).toHaveBeenCalledExactlyOnceWith(existing);
-    expect(host.textContent).toContain("이미 저장된 소품입니다");
+    expect(host.textContent).toContain("이미 저장된 소품이에요");
     expect(onUse).not.toHaveBeenCalled();
   });
 
@@ -141,7 +141,7 @@ describe("번들 패널의 개인 라이브러리 저장 동선", () => {
     mocks.save.mockRejectedValueOnce(new Error("storage unavailable"));
     await openPanel();
     await click("개인 라이브러리에 저장");
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("개인 라이브러리에 저장하지 못했습니다");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("개인 라이브러리에 저장하지 못했어요");
     expect(button("저장 다시 시도").disabled).toBe(false);
     expect(mocks.save).toHaveBeenCalledTimes(1);
     expect(onSaved).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe("번들 패널의 개인 라이브러리 저장 동선", () => {
     await openPanel();
     await click("캔버스에 삽입");
     expect(onUse).toHaveBeenCalledExactlyOnceWith(record());
-    expect(host.textContent).toContain("캔버스에 삽입하지 못했습니다");
+    expect(host.textContent).toContain("캔버스에 삽입하지 못했어요");
     expect(mocks.find).not.toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();

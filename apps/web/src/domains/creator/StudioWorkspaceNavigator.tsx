@@ -120,7 +120,7 @@ export function StudioWorkspaceNavigator() {
     target.focus({ preventScroll: true });
     target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     const label = studioWorkspaceLandmarkLabel(id);
-    setAnnouncement(`${label} 영역으로 이동했습니다.`);
+    setAnnouncement(`${label} 영역으로 이동했어요.`);
     const root = studioRoot();
     if (root) root.dataset.studioActiveZone = id;
     return true;

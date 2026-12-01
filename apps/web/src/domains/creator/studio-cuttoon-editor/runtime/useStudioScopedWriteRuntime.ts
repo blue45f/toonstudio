@@ -22,7 +22,7 @@ export function useStudioScopedWriteRuntime({ actorId, workId, accessRef, canMut
   const epoch = useSyncExternalStore(authority?.subscribe ?? noopSubscribe, authority?.getEpoch ?? zero, zero);
   const refresh = useCallback(async () => {
     if (!authority || !actorId || !workId) return null;
-    try { authority.suspend(); } catch (cause) { setState({ owner: authority, loading: false, error: cause instanceof Error ? cause.message : "대기 원고를 보존했습니다. 동기화 경계를 다시 확인하세요." }); return null; }
+    try { authority.suspend(); } catch (cause) { setState({ owner: authority, loading: false, error: cause instanceof Error ? cause.message : "대기 원고를 보존했어요. 동기화 경계를 다시 확인하세요." }); return null; }
     controller.current?.abort(); const request = new AbortController(); controller.current = request;
     setState({ owner: authority, loading: true, error: null });
     const current = () => mounted.current && !request.signal.aborted && getAuthSession()?.user.id === actorId;
@@ -31,7 +31,7 @@ export function useStudioScopedWriteRuntime({ actorId, workId, accessRef, canMut
       if (!current()) return null;
       authority.setPolicy(policy); setState({ owner: authority, loading: false, error: null }); return policy;
     } catch (cause) {
-      if (current()) { authority.expire(); setState({ owner: authority, loading: false, error: cause instanceof Error ? cause.message : "담당 원고 편집 권한을 확인하지 못했습니다." }); }
+      if (current()) { authority.expire(); setState({ owner: authority, loading: false, error: cause instanceof Error ? cause.message : "담당 원고 편집 권한을 확인하지 못했어요." }); }
       return null;
     } finally { if (controller.current === request) controller.current = null; }
   }, [authority, actorId, workId]);

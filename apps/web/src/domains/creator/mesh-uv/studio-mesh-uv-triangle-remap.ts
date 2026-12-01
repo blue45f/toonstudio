@@ -14,14 +14,14 @@ export function remapStudioMeshUvTriangleSoup(
 ): StudioEditableMesh {
   const sourceValid = validateStudioEditableMeshSerializableAuthority(source);
   const resultValid = validateStudioEditableMeshSerializableAuthority(result);
-  if (!sourceValid.ok || !resultValid.ok) throw new Error("삼각화 UV의 원본 또는 결과 메시 정본이 올바르지 않습니다.");
+  if (!sourceValid.ok || !resultValid.ok) throw new Error("삼각화 UV의 원본 또는 결과 메시 정본이 올바르지 않아요.");
   if (indices.length % 3 !== 0 || indices.length > STUDIO_EDITABLE_MESH_LIMITS.maxEdges
     || result.vertices.length !== source.vertices.length || result.halfEdges.length !== indices.length
-    || result.faces.length * 3 !== indices.length) throw new Error("삼각화 UV의 정점·삼각형·코너 수가 일치하지 않습니다.");
+    || result.faces.length * 3 !== indices.length) throw new Error("삼각화 UV의 정점, 삼각형, 코너 수가 일치하지 않아요.");
   const layer = source.uvLayer === undefined ? undefined : decodeStudioMeshUvLayer(source.uvLayer, source);
   const surface = planStudioMeshSurface(source, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-  if (!surface.ok) throw new Error(`삼각화 UV의 원본 표면을 확인할 수 없습니다: ${surface.issue.detail}`);
-  if (surface.value.triangles.length * 3 !== indices.length) throw new Error("삼각화 UV의 공통 표면과 코너 수가 일치하지 않습니다.");
+  if (!surface.ok) throw new Error(`삼각화 UV의 원본 표면을 확인할 수 없어요: ${surface.issue.detail}`);
+  if (surface.value.triangles.length * 3 !== indices.length) throw new Error("삼각화 UV의 공통 표면과 코너 수가 일치하지 않아요.");
   const vertexIndex = new Map(source.vertices.map(({ id }, index) => [id, index]));
   const facesById = new Map(source.faces.map((face) => [face.id, face]));
   const corners: StudioMeshUvCorner[] = [];
@@ -29,12 +29,12 @@ export function remapStudioMeshUvTriangleSoup(
   const creases: number[] = [];
   for (const triangle of surface.value.triangles) {
     const face = facesById.get(triangle.faceId);
-    if (!face) throw new Error("삼각화 UV의 원본 면 ID가 없습니다.");
+    if (!face) throw new Error("삼각화 UV의 원본 면 ID가 없어요.");
     const sourceIds = triangle.cornerHalfEdgeIds;
     const triangleIndex = faces.length;
     const targetFace = result.faces[triangleIndex];
     if (!targetFace || targetFace.id !== triangleIndex || targetFace.he !== triangleIndex * 3) {
-      throw new Error("삼각화 UV의 원본 면과 결과 삼각형 순서가 일치하지 않습니다.");
+      throw new Error("삼각화 UV의 원본 면과 결과 삼각형 순서가 일치하지 않아요.");
     }
     faces.push({ ...targetFace, materialSlot: face.materialSlot, smooth: face.smooth });
     for (let cornerIndex = 0; cornerIndex < 3; cornerIndex += 1) {
@@ -50,7 +50,7 @@ export function remapStudioMeshUvTriangleSoup(
         || origin !== triangle.vertexIds[cornerIndex] || vertexIndex.get(origin) !== indices[offset] || !targetEdge || targetEdge.id !== offset
         || targetEdge.face !== triangleIndex || targetEdge.next !== expectedNext
         || result.halfEdges[targetEdge.prev]?.vertex !== indices[offset]) {
-        throw new Error("삼각화 UV의 공통 표면·정점 인덱스·결과 origin 대응이 일치하지 않습니다.");
+        throw new Error("삼각화 UV의 공통 표면·정점 인덱스·결과 origin 대응이 일치하지 않아요.");
       }
       if (uv) corners.push({ halfEdgeId: offset, u: uv.u, v: uv.v });
       // 원본 polygon 경계만 crease를 전달하고 새 내부 대각선은 crease 0으로 둔다.
@@ -58,14 +58,14 @@ export function remapStudioMeshUvTriangleSoup(
     }
   }
   if ((layer && corners.length !== indices.length) || faces.length !== result.faces.length) {
-    throw new Error("삼각화 UV의 원본 면·코너 대응이 누락됐습니다.");
+    throw new Error("삼각화 UV의 원본 면·코너 대응이 누락됐어요.");
   }
   const attributed: StudioEditableMesh = {
     ...result,
     vertices: result.vertices.map((vertex, index) => {
       const original = source.vertices[index];
       if (!original || vertex.id !== index || vertexIndex.get(original.id) !== index) {
-        throw new Error("삼각화 UV의 정점 인덱스 순서가 다릅니다.");
+        throw new Error("삼각화 UV의 정점 인덱스 순서가 달라요.");
       }
       return { ...vertex, crease: original.crease };
     }),

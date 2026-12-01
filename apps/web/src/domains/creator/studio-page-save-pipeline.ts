@@ -45,7 +45,7 @@ import type {
 } from "./studio-publish-preflight";
 import type { StudioSharedDocument } from "./studio-shared-document-client";
 import type { WorkDetail } from "@/platform/creator-client";
-import type Konva from "konva";
+import type { StudioExportStageLike } from "./canvas/studio-stage-handle-types";
 import type { Location, NavigateFunction } from "react-router-dom";
 import { frozenStatus6Text } from "./status-i18n/studio-frozen6-status-i18n";
 
@@ -154,7 +154,7 @@ export interface StudioPageSavePipelineDeps {
   readonly openWorkMetadataStep: (status: "published" | "draft") => void;
   readonly clearPendingSaveIntent: () => void;
   // ── 캡처 파이프라인
-  readonly captureReadyStageForPage: (page: PageState) => Promise<Konva.Stage>;
+  readonly captureReadyStageForPage: (page: PageState) => Promise<StudioExportStageLike>;
   readonly preserveStudioViewBeforeCapture: () => void;
   readonly hideStrokeGuide: () => void;
   readonly setIsExporting: (busy: boolean) => void;
@@ -421,17 +421,17 @@ export async function runStudioPageSavePipeline(
         const authoritativeSaveBarrier = studioCrdtAuthoritativeSaveBarrierRef.current;
         if (!authoritativeSaveBarrier) {
           throw new Error(
-            "팀 원고의 서버 승인 경계가 준비되지 않아 저장을 시작하지 않았습니다. 연결을 확인해 주세요."
+            "팀 원고를 서버가 확인할 준비가 되지 않아 저장을 시작하지 않았어요. 연결을 확인해 주세요."
           );
         }
-        setSharedDocumentNotice("대기 중인 공동 편집 변경을 서버에 승인받은 뒤 저장합니다.");
+        setSharedDocumentNotice("대기 중인 공동 편집 변경을 서버가 확인하면 저장할게요.");
         const barrierResult = await authoritativeSaveBarrier(10_000);
         authoritativeCrdtServerSequence = barrierResult.serverSequence;
       } else {
         const draftProtectionRuntime = studioCrdtSceneRuntimeRef.current;
         if (draftProtectionRuntime) {
           setSharedDocumentNotice(
-            "최근 변경을 이 기기에 먼저 보호한 뒤 서버 초안과 자동으로 맞춥니다."
+            "최근 변경을 이 기기에 먼저 보관한 뒤 서버 초안과 자동으로 맞출게요."
           );
           const protection = await draftProtectionRuntime.flushAndWaitForDraftProtection(10_000);
           if (protection.protectedUpdateIds.length > 0) {
@@ -445,7 +445,7 @@ export async function runStudioPageSavePipeline(
           // and the OPFS/SQLite autosave remain canonical, so realtime readiness must not block the
           // first private draft creation.
           setSharedDocumentNotice(
-            "실시간 연결 준비를 기다리지 않고 이 기기의 최신 원고로 초안을 저장합니다."
+            "실시간 연결을 기다리지 않고 이 기기의 최신 원고로 초안을 저장할게요."
           );
         }
       }
@@ -453,8 +453,8 @@ export async function runStudioPageSavePipeline(
       if (!canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true })) {
         throw new Error(
           requiresAuthoritativeBoundary
-            ? "서버 승인 중 원고가 변경되어 저장을 중단했습니다. 최신 원고를 확인한 뒤 다시 저장해 주세요."
-            : "초안 보호 중 원고가 변경되어 최신 상태로 다시 저장합니다."
+            ? "서버가 확인하는 사이 원고가 바뀌어 저장을 멈췄어요. 최신 원고를 확인한 뒤 다시 저장해 주세요."
+            : "초안을 보관하는 사이 원고가 바뀌어 최신 상태로 다시 저장할게요."
         );
       }
       setSharedDocumentNotice(null);
@@ -583,14 +583,14 @@ export async function runStudioPageSavePipeline(
         linkedCloudUploadWorkId = workId;
       } else {
         if (!saveAuthScopeKey) {
-          throw new Error("연결형 3D cloud-save 소유자 범위를 확인하지 못했습니다.");
+          throw new Error("연결형 3D cloud-save 소유자 범위를 확인하지 못했어요.");
         }
         if (
           remixId
           || (payload.remixFromId !== undefined && payload.remixFromId !== null)
         ) {
           throw new Error(
-            "연결형 3D 리믹스 신규 저장은 원본 provenance를 원자 승격할 수 없어 지원하지 않습니다.",
+            "연결형 3D 리믹스 신규 저장은 원본 provenance를 원자 승격할 수 없어 지원하지 않아요.",
           );
         }
         let draftIdentity = draftCollaboration?.identity;
@@ -630,7 +630,7 @@ export async function runStudioPageSavePipeline(
             baseRevision: undefined,
           });
           if (directSavePlan.kind !== "create") {
-            throw new Error("새 작품 cloud-save 계획이 create 경계와 일치하지 않습니다.");
+            throw new Error("새 작품 cloud-save 계획이 create 경계와 일치하지 않아요.");
           }
           const cloudSaveResult = await saveStudioLinked3dNewWorkThroughCloudRoom({
             actorAuthScopeKey: saveAuthScopeKey,
@@ -662,7 +662,7 @@ export async function runStudioPageSavePipeline(
               inspectWorkRevision: async (provisionalWorkId, signal) => {
                 const staged = await getWork(provisionalWorkId, signal);
                 if (staged.id !== provisionalWorkId) {
-                  throw new Error("임시 cloud-save 작품 조회 영수증의 작품 ID가 다릅니다.");
+                  throw new Error("임시 cloud-save 작품 조회 영수증의 작품 ID가 달라요.");
                 }
                 return staged.revision ?? 0;
               },
@@ -673,7 +673,7 @@ export async function runStudioPageSavePipeline(
                 assertStudioApiJsonPayloadSize(stagedPayload);
                 const staged = await updateWork(provisionalWorkId, stagedPayload, signal);
                 if (staged.id !== provisionalWorkId) {
-                  throw new Error("임시 cloud-save 작품 저장 영수증의 작품 ID가 다릅니다.");
+                  throw new Error("임시 cloud-save 작품 저장 영수증의 작품 ID가 달라요.");
                 }
                 return staged.revision ?? 0;
               },
@@ -702,7 +702,7 @@ export async function runStudioPageSavePipeline(
               identity: draftIdentity,
               message: cause instanceof Error
                 ? cause.message
-                : "연결형 3D cloud-save 작업실을 준비하지 못했습니다.",
+                : "연결형 3D cloud-save 작업실을 준비하지 못했어요.",
             });
           }
           throw cause;
@@ -727,7 +727,7 @@ export async function runStudioPageSavePipeline(
       ) return;
       if (authoritativeCrdtServerSequence === null) {
         throw new Error(
-          "팀 원고의 CRDT 서버 순번을 확인하지 못해 저장을 시작하지 않았습니다."
+          "팀 원고의 CRDT 서버 순번을 확인하지 못해 저장을 시작하지 않았어요."
         );
       }
       const sharedPatch = buildStudioSharedSavePatch({
@@ -786,8 +786,8 @@ export async function runStudioPageSavePipeline(
       setLoadedWork(invalidateStudioOwnerDetailAfterSharedSave);
       setSharedDocumentNotice(
         status === "published"
-          ? `공동 문서 revision ${saved.revision}로 게시 상태를 저장했습니다.`
-          : `공동 문서 revision ${saved.revision}로 저장했습니다.`
+          ? `공동 문서 revision ${saved.revision}로 게시 상태를 저장했어요.`
+          : `공동 문서 revision ${saved.revision}로 저장했어요.`
       );
     } else {
       const { createWork, updateWork } = await import("@/platform/creator-client");
@@ -818,7 +818,7 @@ export async function runStudioPageSavePipeline(
             && receivedRevision !== directSavePlan.payload.baseRevision + 1
           )
         ) {
-          throw new Error("작품 저장 영수증의 ID·revision이 요청과 일치하지 않습니다.");
+          throw new Error("작품 저장 영수증의 ID·revision이 요청과 일치하지 않아요.");
         }
         linkedCloudSaveCommitted = true;
       } else {
@@ -833,7 +833,7 @@ export async function runStudioPageSavePipeline(
     }
 
     if (!canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true })) {
-      setError(frozenStatus6Text("studio.frozenStatus6.pageSave.changedDuringSave", "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했습니다. 내용을 확인한 뒤 다시 저장해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.pageSave.changedDuringSave", "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했어요. 내용을 확인한 뒤 다시 저장해 주세요."));
       return;
     }
 
@@ -859,7 +859,7 @@ export async function runStudioPageSavePipeline(
         );
       } catch (cause) {
         setSharedDocumentNotice(
-          "서버 초안 저장은 완료했지만 이 기기의 동기화 대기 기록을 정리하지 못했습니다. 다음 연결에서 안전하게 다시 확인합니다."
+          "서버에 초안은 저장했지만 이 기기의 동기화 대기 기록을 정리하지 못했어요. 다음에 연결되면 안전하게 다시 확인할게요."
         );
         if (import.meta.env.DEV) {
           console.warn("Studio draft protection cleanup failed after server save.", cause);
@@ -872,7 +872,7 @@ export async function runStudioPageSavePipeline(
     try {
       await acknowledgeStudioDurableSaveIntent(durableIntentScope, capturedDurableIntent);
     } catch {
-      setSharedDocumentNotice("서버 저장은 완료했지만 기기의 저장 대기 기록을 정리하지 못했습니다.");
+      setSharedDocumentNotice("서버에는 저장했지만 이 기기의 저장 대기 기록을 정리하지 못했어요.");
     }
     if (!saveScopeStillCurrent()) return;
     if (!canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true })) return;
@@ -916,7 +916,7 @@ export async function runStudioPageSavePipeline(
                 : current
             );
             if (fresh.access !== "edit") {
-              message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionChanged", "팀 편집 권한이 변경되어 서버 저장을 중단했습니다. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.");
+              message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionChanged", "팀 편집 권한이 변경되어 서버 저장을 중단했어요. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.");
             }
           }
         } catch {
@@ -937,7 +937,7 @@ export async function runStudioPageSavePipeline(
                   }
                 : current
             );
-            message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionUnknown", "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했습니다. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.");
+            message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionUnknown", "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했어요. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.");
           }
         }
       }
@@ -956,7 +956,7 @@ export async function runStudioPageSavePipeline(
         });
       } catch {
         if (saveScopeStillCurrent()) {
-          setError(frozenStatus6Text("studio.frozenStatus6.pageSave.cleanupIncomplete", "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했습니다. 다음 저장에서 같은 영수증으로 다시 확인해 주세요."));
+          setError(frozenStatus6Text("studio.frozenStatus6.pageSave.cleanupIncomplete", "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했어요. 다음 저장에서 같은 영수증으로 다시 확인해 주세요."));
         }
       }
     }

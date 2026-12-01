@@ -8,6 +8,8 @@ import {
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 import { carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { bakeStudioVrmBodyShape, createStudioVrmBakedColliderFactor } from "./studio-vrm-body-shape-bake";
+import { studioVrmExportError } from "./studio-vrm-export-error";
 import {
   serializeStudioVrmExport,
   type StudioVrmExportMesh,
@@ -21,15 +23,21 @@ import {
   type StudioVrmEditableExpressionPreset,
   type StudioVrmExpressionAuthoring,
 } from "./studio-vrm-generate-expressions";
+import { buildStudioVrmGeneratedHairColliders, type StudioVrmColliderRadiusFactor } from "./studio-vrm-generate-hair-colliders";
 import {
   applyStudioVrmHairSway,
+  resolveStudioVrmHairSwayHitRadiusScale,
   STUDIO_VRM_HAIR_SWAY_GROUPS,
   studioVrmHairSwayGroupForRole,
   type StudioVrmHairSwayAuthoring,
   type StudioVrmHairSwayGroupId,
 } from "./studio-vrm-generate-hair-sway";
+import { buildStudioVrmSkirtSpringBone, mergeStudioVrmSpringBoneConfigs } from "./studio-vrm-generate-skirt-springs";
+import { listStudioVrmSpringChainIssues } from "./studio-vrm-generate-spring-chain";
 import {
+  studioVrmHairChainStiffnessScale,
   studioVrmHairRigInverseBindMatrices,
+  type StudioVrmHairChainKind,
   type StudioVrmHairRig,
 } from "./studio-vrm-hair-rig";
 import {
@@ -38,14 +46,14 @@ import {
   STUDIO_VRM_HUMANOID_MATERIALS,
   type StudioVrmHumanoidMesh,
 } from "./studio-vrm-humanoid-mesh";
-import { meshClamp } from "./studio-vrm-humanoid-mesh-geometry";
 import {
   STUDIO_VRM_RIG_BONES,
-  STUDIO_VRM_RIG_NEUTRAL_HEIGHT,
   STUDIO_VRM_RIG_PARENTS,
   studioVrmRigInverseBindMatrices,
   type StudioVrmRig,
+  type StudioVrmRigBone,
 } from "./studio-vrm-humanoid-rig";
+import { studioVrmSkirtRigInverseBindMatrices } from "./studio-vrm-generate-skirt-rig";
 
 import type { StudioVrmExportLookAt } from "./studio-vrm-export-look-at";
 import type {
@@ -214,7 +222,7 @@ function humanoidBones(): StudioVrmExportHumanoidBones {
  */
 function buildBoneNodes(
   rig: StudioVrmRig,
-  headChildren: readonly number[] = [],
+  extraChildren: Readonly<Partial<Record<StudioVrmRigBone, readonly number[]>>> = {},
 ): StudioVrmExportNode[] {
   const childrenOf = new Map<string, number[]>();
   STUDIO_VRM_RIG_BONES.forEach((bone, index) => {
@@ -224,8 +232,8 @@ function buildBoneNodes(
     siblings.push(index + FIRST_BONE_NODE);
     childrenOf.set(parent, siblings);
   });
-  if (headChildren.length > 0) {
-    childrenOf.set("head", [...(childrenOf.get("head") ?? []), ...headChildren]);
+  for (const [bone, extra] of Object.entries(extraChildren)) {
+    if (extra && extra.length > 0) childrenOf.set(bone, [...(childrenOf.get(bone) ?? []), ...extra]);
   }
 
   return STUDIO_VRM_RIG_BONES.map((bone) => {
@@ -241,119 +249,11 @@ function buildBoneNodes(
 }
 
 /**
- * 콜라이더 배율의 하한. 정지 헤어에 맞추려면 대개 0.6 근처까지 줄어드는데, 그건 이상 현상이
- * 아니라 표준적인 값이다 — 콜라이더는 살갗이 아니라 **살갗에서 가닥 반경만큼 안쪽**에 있어야
- * 가닥이 표면에 얹힌 채로 평형이 된다. 하한은 병적인 경우에 보호가 통째로 사라지는 것만 막는다.
+ * 헤어 스프링과 콜라이더. 콜라이더는 내보내는 마디(본 수로 다시 놓은 체인 포함)에 맞춘다. 다시 놓은 마디는
+ * 자동 배치 마디 사이에 놓여, 자동 배치에 맞춘 캡슐 안에서 시작할 수 있다 — 머리가 큰 체형에서는 옆머리
+ * 가운데 마디가 위팔 캡슐에 8~9cm 묻혀 첫 프레임에 튀고 25cm 다른 자리에 가라앉았다. 본 수를 정하지
+ * 않으면 리그가 기본 배치 그대로라 출력이 이전과 같다.
  */
-const COLLIDER_MIN_FIT = 0.5;
-
-type SkullEllipsoid = {
-  readonly center: readonly [number, number, number];
-  readonly radiusX: number;
-  readonly radiusY: number;
-  readonly radiusZ: number;
-};
-
-/** 점에서 선분까지의 거리. three-vrm 의 캡슐 판정과 같은 식이다. */
-function segmentDistance(
-  point: readonly [number, number, number],
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-): number {
-  const ax = to[0] - from[0];
-  const ay = to[1] - from[1];
-  const az = to[2] - from[2];
-  const lengthSq = ax * ax + ay * ay + az * az;
-  const px = point[0] - from[0];
-  const py = point[1] - from[1];
-  const pz = point[2] - from[2];
-  const t = lengthSq === 0 ? 0 : meshClamp((px * ax + py * ay + pz * az) / lengthSq, 0, 1);
-  return Math.hypot(px - ax * t, py - ay * t, pz - az * t);
-}
-
-/**
- * 헤어 마디들이 콜라이더에 남기는 최소 여유. `surfaceGap` 은 마디 위치에서 콜라이더 표면까지의
- * 거리이고, 거기서 마디의 `hitRadius` 를 뺀 값이 스프링 해석이 보는 침투량이다.
- */
-function hairJointClearance(
-  hairRig: StudioVrmHairRig,
-  origin: readonly [number, number, number],
-  surfaceGap: (point: readonly [number, number, number]) => number,
-): number {
-  let worst = Number.POSITIVE_INFINITY;
-  for (const chain of hairRig.chains) {
-    for (const joint of chain.joints) {
-      const point: [number, number, number] = [
-        joint.worldRest[0] - origin[0],
-        joint.worldRest[1] - origin[1],
-        joint.worldRest[2] - origin[2],
-      ];
-      worst = Math.min(worst, surfaceGap(point) - joint.hitRadius);
-    }
-  }
-  return worst;
-}
-
-/**
- * 정지 헤어를 밀어내지 않는 가장 큰 반경을 찾는다. 여유는 반경에 대해 단조감소라 이분법으로
- * 정확히 푼다.
- */
-function fitRadiusInsideHair(nominal: number, clearance: (radius: number) => number): number {
-  if (clearance(nominal) >= 0) return nominal;
-  const floor = nominal * COLLIDER_MIN_FIT;
-  if (clearance(floor) < 0) return floor;
-  let low = floor;
-  let high = nominal;
-  for (let step = 0; step < 24; step += 1) {
-    const mid = (low + high) / 2;
-    if (clearance(mid) >= 0) low = mid;
-    else high = mid;
-  }
-  return low;
-}
-
-/** 배율 `fit` 로 줄인 두개골 캡슐 두 개에 대해, 모든 헤어 마디가 남기는 최소 여유. */
-function skullClearance(
-  skull: SkullEllipsoid,
-  hairRig: StudioVrmHairRig,
-  headJoint: readonly [number, number, number],
-  fit: number,
-): number {
-  const verticalRadius = fit * Math.min(skull.radiusX, skull.radiusZ);
-  const verticalHalf = Math.max(0, fit * skull.radiusY - verticalRadius);
-  const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
-  const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
-  const [cx, cy, cz] = skull.center;
-  return hairJointClearance(hairRig, headJoint, (point) =>
-    Math.min(
-      segmentDistance(point, [cx, cy - verticalHalf, cz], [cx, cy + verticalHalf, cz]) -
-        verticalRadius,
-      segmentDistance(point, [cx - lateralHalf, cy, cz], [cx + lateralHalf, cy, cz]) - lateralRadius,
-    ),
-  );
-}
-
-/**
- * 두개골 콜라이더를 **정지 상태의 헤어 안쪽**에 맞추는 배율을 찾는다.
- *
- * 헤어는 렌더링된 두상 표면에 붙도록 저작된다. 그 표면은 원 타원체가 아니다 — 정면은
- * `headFrontFlatten` 으로 0.87 배 눌린다. 그래서 원 타원체에서 뽑은 캡슐은 이마 앞으로 1cm 넘게
- * 삐져나오고, 거기에 마디의 `hitRadius` 까지 더해져 **머리를 전혀 움직이지 않아도** 스프링
- * 해석이 앞머리를 4.5cm 앞으로 밀어냈다.
- *
- * 고칠 지점은 헤어가 아니라 콜라이더다. 정지 포즈가 곧 보이길 원하는 포즈이므로, 콜라이더는
- * 그 포즈를 밀어내지 않으면서 **그보다 더 파고드는 것만** 막아야 한다. 즉 정지 헤어에
- * 내접해야 한다 — 손으로 만든 VRM 에서 두상 콜라이더를 살갗보다 작게 두는 것과 같은 이유다.
- */
-function skullColliderFit(
-  skull: SkullEllipsoid,
-  hairRig: StudioVrmHairRig,
-  headJoint: readonly [number, number, number],
-): number {
-  if (hairRig.chains.length === 0) return 1;
-  return fitRadiusInsideHair(1, (fit) => skullClearance(skull, hairRig, headJoint, fit));
-}
-
 function buildHairSpringBone(
   hairRig: StudioVrmHairRig,
   rig: StudioVrmRig,
@@ -363,99 +263,47 @@ function buildHairSpringBone(
     readonly authoring?: StudioVrmHairSwayAuthoring;
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
+  colliderFactor?: StudioVrmColliderRadiusFactor,
 ): StudioVrmExportSpringBoneConfig {
-  const spine = rig.worldRest.spine;
-  const unit = rig.heightScale * STUDIO_VRM_RIG_NEUTRAL_HEIGHT;
-  const spineNode = STUDIO_VRM_RIG_BONES.indexOf("spine") + FIRST_BONE_NODE;
-  const torsoNominal = 0.076 * unit;
-  // 캡슐의 **외곽**이 엉덩이~어깨가 되도록 끝점을 반경만큼 안으로 넣는다. 예전처럼 끝점을
-  // 그대로 두면 위쪽 반구가 어깨보다 반경만큼(12cm) 더 올라가 목과 목덜미를 통째로 삼켰고,
-  // 정지 상태의 나페·포니테일 뿌리가 그 안에 들어가 첫 프레임부터 3cm 밀려났다.
-  const spanBottom = rig.worldRest.hips[1] - 0.02 * rig.heightScale;
-  const spanTop = rig.worldRest.leftUpperArm[1] - 0.02 * rig.heightScale;
-  // 끝점은 엉덩이·어깨 관절에 **그대로** 둔다. 반경만큼 안으로 넣어 겉면을 맞추던 방식은
-  // 두 가지를 깨뜨렸다 — 체형이 바뀔 때 반경은 굵기(불변)를 따르고 끝점은 관절(가변)을 따르므로
-  // 인셋이 함께 커지지 않아 캡슐이 어깨에서 7cm 모자랐고, 애초에 그 인셋은 캡슐이 목덜미를
-  // 삼키지 못하게 하려던 장치인데 지금은 `fitRadiusInsideHair` 가 정지 헤어를 기준으로 반경을
-  // 직접 줄여 같은 일을 더 정확히 한다. 관절에 붙여 두면 체형 배율이 그대로 곱해진다.
-
-  // 두개골 캡슐 — 앞머리·옆머리가 이제 스프링 체인이라, 이게 없으면 고개를 흔들 때
-  // 얼굴을 그대로 통과한다(실측: 두개골 정규거리 0.19~0.24 까지, 1.0 이 표면이다).
-  // 예전에는 헤어가 `head` 에 강체로 묶여 있어 애초에 일어날 수 없던 일이다.
-  //
-  // 콜라이더는 **헤어 피벗**에 붙인다. 그 노드는 월드 스케일이 정확히 1 이라(머리 노드의
-  // 조형 스케일을 상쇄한다) 반경·오프셋을 조형이 반영된 월드 단위로 그대로 줄 수 있다.
-  // `head` 에 붙이면 비균등 스케일이 구/캡슐 반경에 모호하게 걸린다.
-  const headScale = rig.nodeScale.head ?? [1, 1, 1];
-  const headJoint = rig.worldRest.head;
-  const skull = {
-    center: [0, 1, 2].map(
-      (axis) => (rig.head.center[axis] - headJoint[axis]) * headScale[axis],
-    ) as [number, number, number],
-    radiusX: rig.head.radiusX * headScale[0],
-    radiusY: rig.head.radiusY * headScale[1],
-    radiusZ: rig.head.radiusZ * headScale[2],
-  };
-  // 타원체를 캡슐 **두 개의 합집합**으로 덮는다. 하나로는 가로 두 축 중 작은 쪽밖에 못
-  // 감싼다 — 폭 1.6 · 깊이 0.6 처럼 가로가 크게 찌그러진 머리에서 옆머리가 두개골 안으로
-  // 10% 들어갔다.
-  //  - 세로 캡슐: 반경 min(rx, rz), Y 축으로 신장 → 정수리·턱과 좁은 가로 축을 덮는다.
-  //  - 가로 캡슐: 반경 min(ry, rz), X 축으로 신장 → 넓은 가로 축을 끝까지 덮는다.
-  //
-  // 그리고 그 합집합을 **정지 상태의 머리카락 안쪽으로** 집어넣는다(`skullColliderFit`).
-  // 그러지 않으면 rest 자체가 평형이 아니어서, 고개를 전혀 움직이지 않아도 첫 프레임부터
-  // 앞머리가 앞으로 튀어나간다.
-  // 몸통도 같은 원칙으로 정지 헤어 안쪽에 넣는다. 끝점은 위에서 정한 채로 반경만 줄인다.
-  const bottomY = spanBottom;
-  const topY = spanTop;
-  const torsoRadius = fitRadiusInsideHair(torsoNominal, (radius) =>
-    hairJointClearance(hairRig, [0, 0, 0], (point) =>
-      segmentDistance(point, [spine[0], bottomY, spine[2]], [spine[0], topY, spine[2]]) - radius,
-    ),
+  const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
+    hairRig,
+    rig,
+    hairPivotNode,
+    boneNodeOf,
+    colliderFactor,
   );
-  const fit = skullColliderFit(skull, hairRig, headJoint);
-  const verticalRadius = fit * Math.min(skull.radiusX, skull.radiusZ);
-  const verticalHalf = Math.max(0, fit * skull.radiusY - verticalRadius);
-  const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
-  const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
-
   return {
-    colliders: [
-      {
-        node: spineNode,
-        shape: "capsule",
-        offset: [0, bottomY - spine[1], 0],
-        radius: torsoRadius,
-        tail: [0, topY - spine[1], 0],
-      },
-      {
-        node: hairPivotNode,
-        shape: "capsule",
-        offset: [skull.center[0], skull.center[1] - verticalHalf, skull.center[2]],
-        radius: verticalRadius,
-        tail: [skull.center[0], skull.center[1] + verticalHalf, skull.center[2]],
-      },
-      {
-        node: hairPivotNode,
-        shape: "capsule",
-        offset: [skull.center[0] - lateralHalf, skull.center[1], skull.center[2]],
-        radius: lateralRadius,
-        tail: [skull.center[0] + lateralHalf, skull.center[1], skull.center[2]],
-      },
-    ],
-    colliderGroups: [
-      { name: "Torso", colliders: [0] },
-      { name: "Skull", colliders: [1, 2] },
-    ],
+    colliders,
+    colliderGroups,
     springs: hairRig.chains.map((chain) => {
       const group = studioVrmHairSwayGroupForRole(sway.roleOf.get(chain.id));
-      const tuning = applyStudioVrmHairSway(chain, sway.authoring, group, chain.id);
+      // 작가 배율과 그 상한은 본 수 보정(D/2) 전의 자동 값에 건다. 보정한 값에 상한(8)을 걸면 '거의 고정'
+      // 같은 단단한 설정에서 본 8 의 앞머리가 자동 배치보다 더 처진다.
+      const stiffnessScale = studioVrmHairChainStiffnessScale(chain);
+      const swayed = applyStudioVrmHairSway(
+        stiffnessScale === 1 ? chain : { ...chain, stiffness: chain.stiffness / stiffnessScale },
+        sway.authoring,
+        group,
+        chain.id,
+      );
+      const tuning = stiffnessScale === 1 ? swayed : { ...swayed, stiffness: swayed.stiffness * stiffnessScale };
+      const reach = resolveStudioVrmHairSwayHitRadiusScale(sway.authoring, group, chain.id);
+      // 충돌 반경 배율. three-vrm 은 마디 i 의 반경으로 마디 i+1 위치를 판정하므로 그 위치의 정지 여유가
+      // 키울 수 있는 상한이다 — 넘기면 가만히 있어도 첫 프레임부터 밀려난다. 콜라이더는 배율 전 반경으로
+      // 맞췄으므로 그대로 두고, 이미 닿아 있는 마디는 원래 굵기에 머문다. 마지막 마디의 반경은 쓰이지 않는다.
+      const hitRadiusOf = (index: number): number => {
+        const radius = chain.joints[index]?.hitRadius ?? 0;
+        const next = chain.joints[index + 1];
+        if (reach === 1 || !next) return radius;
+        if (reach < 1) return radius * reach;
+        return Math.max(radius, Math.min(radius * reach, restSurfaceGap(chain.id, next.worldRest)));
+      };
       return {
         name: `Hair_${chain.id}`,
-        colliderGroups: [0, 1],
-        joints: chain.joints.map((joint, index) => ({
+        colliderGroups: groupsForChain(chain.id),
+        joints: chain.joints.map((_joint, index) => ({
           node: firstHairNode + chain.jointOffset + index,
-          hitRadius: joint.hitRadius,
+          hitRadius: hitRadiusOf(index),
           stiffness: tuning.stiffness,
           gravityPower: tuning.gravityPower,
           dragForce: tuning.dragForce,
@@ -482,6 +330,8 @@ export type StudioVrmGenerateHairSwayChain = {
   /** 헤어 리그 체인 id. 가닥별 배율의 키다. */
   readonly id: string;
   readonly group: StudioVrmHairSwayGroupId;
+  /** 땋은 머리는 구슬 하나에 본이 하나라 본 수를 받지 않는다. */
+  readonly kind: StudioVrmHairChainKind;
   /** 같은 묶음 안에서 화면 왼쪽(아바타의 오른쪽, -X)부터 센 1 기반 번호. */
   readonly order: number;
 };
@@ -493,6 +343,7 @@ export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState): re
   const rows = chains.map((chain) => ({
     id: chain.id,
     group: studioVrmHairSwayGroupForRole(roleOf.get(chain.id)),
+    kind: chain.kind,
     rootX: chain.joints[0]?.worldRest[0] ?? 0,
   }));
   const groupRank = new Map(STUDIO_VRM_HAIR_SWAY_GROUPS.map((group, index) => [group.id, index]));
@@ -501,10 +352,10 @@ export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState): re
     || left.rootX - right.rootX
     || left.id.localeCompare(right.id, "en"));
   const counts = new Map<StudioVrmHairSwayGroupId, number>();
-  return rows.map(({ id, group }) => {
+  return rows.map(({ id, group, kind }) => {
     const order = (counts.get(group) ?? 0) + 1;
     counts.set(group, order);
-    return { id, group, order };
+    return { id, group, kind, order };
   });
 }
 
@@ -524,8 +375,11 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
   recipe: StudioVrmGenerateRecipe,
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
-  const humanoid = buildStudioVrmHumanoidMesh(state);
+  // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
+  const humanoid = bakeStudioVrmBodyShape(buildStudioVrmHumanoidMesh(state), state.proportions.bodyShape);
   const rig = humanoid.rig;
+  // 콜라이더 반경도 런타임 어댑터처럼 구운 둘레를 따른다(헤어 · 치마 맞춤은 늘어난 반경에서 다시 한다).
+  const colliderFactor = createStudioVrmBakedColliderFactor(rig, state.proportions.bodyShape);
 
   const meshNodeIndex = (partIndex: number): number => FIRST_MESH_NODE + partIndex;
   const meshNodes: StudioVrmExportNode[] = humanoid.parts.map((part, index) => ({
@@ -586,6 +440,17 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
       : [],
   };
 
+  // 치마 조인트는 헤어 노드 뒤에 붙이고 체인 뿌리는 `hips` 의 자식이다(본 노드에는 회전·스케일이 없어 로컬 이동이
+  // 곧 월드 차이다). 체인 안에서는 다음 조인트가 자식이고 끝 마디는 자식이 없다.
+  const skirtRig = humanoid.skirtRig;
+  const firstSkirtNode = hairPivotNode + (hairRig ? 1 + hairRig.joints.length : 0);
+  const skirtJointNodes: StudioVrmExportNode[] = (skirtRig?.chains ?? []).flatMap((chain) =>
+    chain.joints.map((joint, index) => ({
+      name: joint.name,
+      translation: joint.localTranslation,
+      ...(index < chain.joints.length - 1 ? { children: [firstSkirtNode + chain.jointOffset + index + 1] } : {}),
+    } satisfies StudioVrmExportNode)));
+
   const nodes: StudioVrmExportNode[] = [
     {
       name: "Armature",
@@ -594,9 +459,13 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         ...humanoid.parts.map((_part, index) => meshNodeIndex(index)),
       ],
     },
-    ...buildBoneNodes(rig, hairRig ? [hairPivotNode] : []),
+    ...buildBoneNodes(rig, {
+      head: hairRig ? [hairPivotNode] : [],
+      hips: (skirtRig?.chains ?? []).map((chain) => firstSkirtNode + chain.jointOffset),
+    }),
     ...meshNodes,
     ...(hairRig ? [hairPivot, ...hairJointNodes] : []),
+    ...skirtJointNodes,
   ];
 
   const meshes: StudioVrmExportMesh[] = humanoid.parts.map((part) => ({
@@ -662,11 +531,13 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         joints: [
           ...Array.from({ length: BONE_COUNT }, (_unused, index) => index + FIRST_BONE_NODE),
           ...(hairRig?.joints ?? []).map((_joint, index) => firstHairJointNode + index),
+          ...(skirtRig?.joints ?? []).map((_joint, index) => firstSkirtNode + index),
         ],
         skeleton: FIRST_BONE_NODE,
         inverseBindMatrices: [
           ...studioVrmRigInverseBindMatrices(rig),
           ...(hairRig ? studioVrmHairRigInverseBindMatrices(hairRig) : []),
+          ...(skirtRig ? studioVrmSkirtRigInverseBindMatrices(skirtRig) : []),
         ],
       },
     ],
@@ -674,15 +545,25 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     expressions: { preset, ...(Object.keys(custom).length > 0 ? { custom } : {}) },
     firstPerson,
     lookAt: generatedLookAt(humanoid),
-    ...(hairRig
-      ? {
-          springBone: buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
-            authoring: authoring?.hairSway,
-            roleOf: hairSwayRoles(state),
-          }),
-        }
-      : {}),
+    ...withSpringBone(mergeStudioVrmSpringBoneConfigs(
+      hairRig
+        ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
+          authoring: authoring?.hairSway,
+          roleOf: hairSwayRoles(state),
+        }, colliderFactor)
+        : undefined,
+      skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf, colliderFactor) : undefined,
+    )),
   };
+}
+
+/** 리그 본의 glTF 노드 번호. */
+function boneNodeOf(bone: StudioVrmRigBone): number {
+  return STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE;
+}
+
+function withSpringBone(springBone: StudioVrmExportSpringBoneConfig | undefined): { springBone?: StudioVrmExportSpringBoneConfig } {
+  return springBone ? { springBone } : {};
 }
 
 /**
@@ -727,5 +608,9 @@ function generatedLookAt(humanoid: StudioVrmHumanoidMesh): StudioVrmExportLookAt
 export function exportStudioVrmFromGenerateRecipe(
   recipe: StudioVrmGenerateRecipe,
 ): Uint8Array<ArrayBuffer> {
-  return serializeStudioVrmExport(buildStudioVrmGenerateAuthoringSnapshot(recipe));
+  const snapshot = buildStudioVrmGenerateAuthoringSnapshot(recipe);
+  // 스프링 체인 구조는 값 검증이 보지 않는다. 헤어·의상 체인이 곧은 사슬이고 서로 노드를 나누지 않는지 본다.
+  const issues = listStudioVrmSpringChainIssues(snapshot);
+  if (issues.length > 0) throw studioVrmExportError("spring-bone-invalid", { issues });
+  return serializeStudioVrmExport(snapshot);
 }

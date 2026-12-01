@@ -96,7 +96,7 @@ export async function createCreatorWorkRevisionComparisonSnapshot(
 export function parseCreatorWorkRevision(value: unknown, fieldName = "revision"): number {
   const parsed = typeof value === "number" ? value : Number(value);
   if (!Number.isInteger(parsed) || parsed < 1 || parsed > CREATOR_WORK_REVISION_MAX) {
-    throw new Error(`${fieldName}은(는) 1 이상의 정수여야 합니다.`);
+    throw new Error(`${fieldName}은(는) 1 이상의 정수여야 해요.`);
   }
   return parsed;
 }
@@ -112,7 +112,7 @@ export class CreatorWorkRevisionConflictError extends Error {
   readonly currentRevision: number;
 
   constructor(currentRevision: number) {
-    super("다른 저장이 먼저 반영되어 현재 문서와 서버 revision이 달라졌습니다.");
+    super("다른 저장이 먼저 반영되어 현재 문서와 서버 revision이 달라졌어요.");
     this.name = "CreatorWorkRevisionConflictError";
     this.currentRevision = parseCreatorWorkRevision(currentRevision, "현재 revision");
   }
@@ -121,7 +121,7 @@ export class CreatorWorkRevisionConflictError extends Error {
 /** 작품 또는 snapshot의 존재 여부와 소유자 여부를 외부에 구분해 노출하지 않는 owner-only 오류. */
 export class CreatorWorkRevisionNotFoundError extends Error {
   constructor() {
-    super("작품 revision을 찾을 수 없습니다.");
+    super("작품 revision을 찾을 수 없어요.");
     this.name = "CreatorWorkRevisionNotFoundError";
   }
 }

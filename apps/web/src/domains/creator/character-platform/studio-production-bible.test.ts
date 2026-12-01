@@ -445,7 +445,7 @@ describe("studio production bible local-only persistence", () => {
       persisted: false,
       localOnly: true,
     });
-    expect(saved.warning).toMatch(/새로고침 전/);
+    expect(saved.warning).toMatch(/새로고침하기 전/);
     expect((await repository.load("project-3")).bible).toEqual(bible);
   });
 
@@ -478,7 +478,7 @@ describe("studio production bible local-only persistence", () => {
       bible: createEmptyStudioProductionBible(),
       backend: "memory",
       persisted: false,
-      warning: expect.stringContaining("가져오지 않았습니다"),
+      warning: expect.stringContaining("가져오지 않았어요"),
     });
   });
 });

@@ -104,7 +104,7 @@ describe("배경 장면 keyboard authority 경계", () => {
     dispatch(h.target, { key: "T" }); expect(h.cancelMeasurement).not.toHaveBeenCalled();
     h.measurementActiveRef.current = true; dispatch(h.target, { key: "r" }); dispatch(h.target, { key: "S" });
     expect(h.setTransformMode.mock.calls).toEqual([["translate"], ["rotate"], ["scale"]]);
-    expect(h.cancelMeasurement.mock.calls).toEqual([["변형 도구로 전환해 줄자 측정을 취소했습니다."], ["변형 도구로 전환해 줄자 측정을 취소했습니다."]]);
+    expect(h.cancelMeasurement.mock.calls).toEqual([["변형 도구로 전환해 줄자 측정을 취소했어요."], ["변형 도구로 전환해 줄자 측정을 취소했어요."]]);
     expect(dispatch(h.target, { key: "r", ctrlKey: true }).defaultPrevented).toBe(false);
     dispatch(h.target, { key: "s", metaKey: true }); dispatch(h.target, { key: "q" });
     expect(h.setTransformMode).toHaveBeenCalledTimes(3);

@@ -14,7 +14,7 @@ export function describeStudioMannequinFootGroundingResult(
   result: StudioMannequinFootGroundingResult,
 ): string {
   if (result.applied) {
-    return `자동 접지: 발바닥 밀착을 위해 골반을 ${(result.pelvisLiftMeters * 100).toFixed(1)}cm 올렸어요`;
+    return `자동 접지: 발바닥이 바닥에 닿도록 골반을 ${(result.pelvisLiftMeters * 100).toFixed(1)}cm 올렸어요`;
   }
   if (result.supportGuardBlocked) {
     return "자동 접지: 앉은 자세로 보고 발 관통을 그대로 뒀어요";

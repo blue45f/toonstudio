@@ -196,7 +196,7 @@ describe("runStudioPageSavePipeline metadata entry", () => {
 
     expect(clearPendingSaveIntent).toHaveBeenCalledTimes(1);
     expect(setError).toHaveBeenCalledWith(
-      expect.stringContaining("서버 승인 경계가 준비되지 않아"),
+      expect.stringContaining("서버가 확인할 준비가 되지 않아"),
     );
     expect(openWorkMetadataStep).toHaveBeenCalledWith("draft");
   });

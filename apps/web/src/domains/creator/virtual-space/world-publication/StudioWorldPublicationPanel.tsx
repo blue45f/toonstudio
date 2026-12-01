@@ -30,7 +30,7 @@ export function StudioWorldPublicationPanel({ publication, draft, draftBaseRevis
           : snapshot.retryIntent ? bt("게시 결과를 확정하지 못했어요. 같은 게시 요청으로 확인할 수 있어요. 초안을 바꿔 새 요청을 보내지 않아요.", "Publication is uncertain. Retry the same request to confirm it; the frozen draft and request ID are retained.")
             : snapshot.phase === "preparing" ? bt("게시된 공간의 이미지를 준비하고 있어요. 준비가 끝날 때까지 현재 공간을 유지해요.", "Preparing published images while keeping the current space.")
               : snapshot.phase === "publishing" ? bt("현재 권한과 게시 버전을 확인하고 게시하는 중…", "Checking current access and publishing…")
-                : different ? bt("새 게시 공간이 있어요. 적용하면 대화·자리·이동을 마치고 입구에서 시작해요.", "A new publication is available. Applying it ends calls, seats and movement, then starts at the entrance.")
+                : different ? bt("새 게시 공간이 있어요. 적용하면 대화, 자리, 이동을 마치고 입구에서 시작해요.", "A new publication is available. Applying it ends calls, seats and movement, then starts at the entrance.")
                   : snapshot.active ? bt("서버에 게시된 공간을 사용 중이에요.", "Using the server-published space.")
                     : snapshot.authority ? bt("게시된 공간이 없어 기본 공간을 사용해요. 초안은 이 브라우저에만 저장돼요.", "No published space yet. Using the built-in space; drafts remain in this browser.")
                       : bt("공간 게시 상태를 확인해 주세요. 브라우저 초안은 공동 게시가 아니에요.", "Check publication status. A browser draft is not a shared publication.");

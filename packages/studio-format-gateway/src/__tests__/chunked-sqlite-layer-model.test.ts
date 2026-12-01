@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CLIP_CANVAS_ID_COLUMN,
   CLIP_LAYER_COLUMNS,
   CLIP_PASS_THROUGH_COMPOSITE,
+  CLIP_ROW_ID_COLUMN,
   CLIP_TEXT_CELL_LIMIT,
   classifyClipLayer,
   clipCompositeModeId,
+  clipCoverageGray,
+  clipExpressionColorMode,
+  clipNumberColumn,
   flattenClipLayerTree,
   projectClipLayerRow,
   readClipInteger,
   readClipNumber,
   readClipText,
+  truncateClipText,
   type ClipLayerMarkers,
   type ClipLayerRow,
   type ClipRowCells,
@@ -48,6 +54,12 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     drawColor: null,
     drawToRenderType: null,
     markers: NO_MARKERS,
+    vectorLinks: { stroke: null, fill: null, balloon: null },
+    effectsAttached: false,
+    expressionColor: null,
+    keyframeEnabled: false,
+    invalidColumns: [],
+    visibilityMissing: false,
     ...overrides,
   };
 }
@@ -94,6 +106,16 @@ describe("readClipNumber", () => {
     expect(readClipNumber(null)).toBeNull();
     expect(readClipNumber(undefined)).toBeNull();
     expect(readClipNumber(Uint8Array.of(1))).toBeNull();
+  });
+});
+
+describe("truncateClipText", () => {
+  it("앞의 n자로 자르고, 끝에 서로게이트 쌍의 앞 절반만 남으면 버린다(원래 글자열을 놓는 사본인지는 기능 시험으로 가릴 수 없어 측정으로 확인했다)", () => {
+    expect(truncateClipText("abcdef", 3)).toBe("abc");
+    expect(truncateClipText("ab😀c", 3)).toBe("ab");
+    expect(truncateClipText("ab😀c", 4)).toBe("ab😀");
+    expect(truncateClipText("가".repeat(20), 16)).toBe("가".repeat(16));
+    expect(truncateClipText("", 3)).toBe("");
   });
 });
 
@@ -158,33 +180,47 @@ describe("clipCompositeModeId", () => {
 });
 
 describe("CLIP_LAYER_COLUMNS", () => {
-  it("큰 BLOB 열은 길이·존재만 묻고 나머지는 값을 읽는다", () => {
+  it("큰 BLOB 열은 길이만 묻고 나머지는 값을 읽는다", () => {
     const modes = new Map(CLIP_LAYER_COLUMNS.map((column) => [column.name, column.mode ?? "value"]));
 
     expect(modes.get("TextLayerString")).toBe("length");
     expect(modes.get("GradationFillInfo")).toBe("length");
     expect(modes.get("FilterLayerInfo")).toBe("length");
-    expect(modes.get("VectorNormalStrokeIndex")).toBe("present");
+    // 벡터 연결 열은 레이어 속성과 같은 행에서 값을 읽는다(정수 열이라 수만 받는다).
+    expect(modes.get("VectorNormalStrokeIndex")).toBe("value");
+    expect(CLIP_LAYER_COLUMNS.filter((column) => column.name.startsWith("VectorNormal")).map((column) => [column.name, column.limit])).toEqual([
+      ["VectorNormalStrokeIndex", 16],
+      ["VectorNormalFillIndex", 16],
+      ["VectorNormalBalloonIndex", 16],
+    ]);
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(34);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(34);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(41);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(41);
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
 
   it("ResizableImageInfo는 BLOB 열이라 내용을 옮기지 않고 길이만 묻는다", () => {
     expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ResizableImageInfo")).toEqual({ name: "ResizableImageInfo", mode: "length" });
-    expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ComicFrameLineMipmap")).toEqual({ name: "ComicFrameLineMipmap" });
+    expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ComicFrameLineMipmap")).toEqual(clipNumberColumn("ComicFrameLineMipmap"));
   });
 
-  it("이름·UUID 열은 판독기가 자를 길이(기본 maxTextCharacters의 4배)를 함께 요청한다", () => {
+  it("이름·UUID 열은 TEXT도 BLOB과 같은 4,096바이트까지, 그 밖의 값 열은 정수라 수만 받도록 요청한다", () => {
     expect(CLIP_TEXT_CELL_LIMIT).toBe(4096);
-    expect(CLIP_LAYER_COLUMNS.filter((column) => column.limit !== undefined)).toEqual([
-      { name: "LayerName", limit: 4096 },
-      { name: "LayerUuid", limit: 4096 },
+    expect(CLIP_LAYER_COLUMNS.filter((column) => column.name === "LayerName" || column.name === "LayerUuid")).toEqual([
+      { name: "LayerName", limit: 4096, textLimit: 1024 },
+      { name: "LayerUuid", limit: 4096, textLimit: 1024 },
     ]);
+    // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
+    expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
+    const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
+    expect(values).toHaveLength(35);
+    expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
+    expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
+    // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
+    expect(CLIP_CANVAS_ID_COLUMN).toEqual({ name: "CanvasId", limit: 16 });
   });
 });
 
@@ -246,14 +282,73 @@ describe("projectClipLayerRow", () => {
     expect(color("1", 0, 0)).toBeNull();
   });
 
-  it("종류 표지: 길이·정수가 0보다 클 때만 있다고 본다", () => {
+  it("종류 표지: 길이·정수가 0보다 클 때만 있다고 보고, 획 연결 열만은 NULL이 아니면(0이어도) 있다고 본다", () => {
     const markers = (values: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!.markers;
 
     expect(markers({ TextLayerString: 12, GradationFillInfo: 1, FilterLayerInfo: 9, FirstLayerObject: 4, ResizableImageInfo: 8, ComicFrameLineMipmap: 3, VectorNormalStrokeIndex: 1 })).toEqual({
       text: true, fill: true, filter: true, model3d: true, imageMaterial: true, frameLine: true, vectorStroke: true,
     });
-    expect(markers({ TextLayerString: 0, GradationFillInfo: null, FilterLayerInfo: -3, FirstLayerObject: 0, ResizableImageInfo: null, ComicFrameLineMipmap: 0, VectorNormalStrokeIndex: 0 })).toEqual(NO_MARKERS);
-    expect(markers({ VectorNormalStrokeIndex: 2 }).vectorStroke).toBe(false);
+    expect(markers({ TextLayerString: 0, GradationFillInfo: null, FilterLayerInfo: -3, FirstLayerObject: 0, ResizableImageInfo: null, ComicFrameLineMipmap: 0, VectorNormalStrokeIndex: null })).toEqual(NO_MARKERS);
+    // 벡터 획 표지는 연결 열이 NULL이 아니면 있다고 본다(값과 형식은 보지 않는다). 열이 없어도 없다고 본다.
+    expect([0, 21, 21n, "x", Uint8Array.of(1)].map((value) => markers({ VectorNormalStrokeIndex: value }).vectorStroke)).toEqual([true, true, true, true, true]);
+    expect(markers({}).vectorStroke).toBe(false);
+  });
+
+  it("벡터 목록 연결 열 셋을 정수로 읽고, 정수가 아니거나 열이 없으면 null이다", () => {
+    const links = (values: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!.vectorLinks;
+
+    expect(links({ VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22n, VectorNormalBalloonIndex: 23 })).toEqual({ stroke: 21, fill: 22, balloon: 23 });
+    expect(links({ VectorNormalStrokeIndex: "21", VectorNormalFillIndex: Uint8Array.of(1), VectorNormalBalloonIndex: null })).toEqual({ stroke: null, fill: null, balloon: null });
+    expect(links({})).toEqual({ stroke: null, fill: null, balloon: null });
+  });
+
+  it("값이 있는데 안전 정수가 아닌 정수 열은 기본값을 쓰고 invalidColumns에 남긴다(NULL·없는 열은 남기지 않는다)", () => {
+    const projected = projectClipLayerRow(
+      cellsOf({ MainId: 1, LayerOpacity: "x", LayerOffsetX: 1.5, LayerFirstChildIndex: 2 ** 60, DrawColorMainRed: Uint8Array.of(1), VectorNormalFillIndex: "", LayerClip: null, LayerLock: 3 }),
+      100,
+    )!;
+
+    expect([projected.opacity, projected.offsetX, projected.firstChild, projected.drawColor, projected.vectorLinks.fill, projected.lock]).toEqual([256, 0, 0, null, null, 3]);
+    expect(projected.invalidColumns).toEqual(["DrawColorMainRed", "LayerOpacity", "LayerFirstChildIndex", "LayerOffsetX", "VectorNormalFillIndex"]);
+    expect(projectClipLayerRow(cellsOf({ MainId: 1, LayerOpacity: 128 }), 100)!.invalidColumns).toEqual([]);
+  });
+
+  it("LayerVisibility가 NULL이거나 열이 없으면 보임으로 읽고 visibilityMissing을 세운다", () => {
+    const visibility = (values: Record<string, ClipSqliteValue>) => {
+      const projected = projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!;
+      return [projected.visibility, projected.visibilityMissing];
+    };
+
+    expect([visibility({}), visibility({ LayerVisibility: null }), visibility({ LayerVisibility: 0 }), visibility({ LayerVisibility: 3 })]).toEqual([
+      [1, true],
+      [1, true],
+      [0, false],
+      [3, false],
+    ]);
+    // 값이 있지만 정수가 아니면 없는 것이 아니라 잘못된 값이다.
+    expect(projectClipLayerRow(cellsOf({ MainId: 1, LayerVisibility: "x" }), 100)).toMatchObject({ visibility: 1, visibilityMissing: false, invalidColumns: ["LayerVisibility"] });
+  });
+
+  it("표현색: LayerColorTypeIndex가 있으면 번호와 검정·흰색 체크(값이 없으면 켜짐)를 싣고, 없으면 null이다", () => {
+    const colorOf = (cells: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...cells }), 100)!.expressionColor;
+
+    expect(colorOf({})).toBeNull();
+    expect(colorOf({ LayerColorTypeIndex: null, LayerColorTypeBlackChecked: 1 })).toBeNull();
+    expect(colorOf({ LayerColorTypeIndex: 2, LayerColorTypeBlackChecked: 1, LayerColorTypeWhiteChecked: 0 })).toEqual({ index: 2, black: true, white: false });
+    expect(colorOf({ LayerColorTypeIndex: 1, LayerColorTypeBlackChecked: 0 })).toEqual({ index: 1, black: false, white: true });
+    expect(colorOf({ LayerColorTypeIndex: 0 })).toEqual({ index: 0, black: true, white: true });
+  });
+
+  it("TimeLineLayerKeyFrameEnabled가 1일 때만 키프레임이 켜졌다고 본다", () => {
+    const keyframe = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, TimeLineLayerKeyFrameEnabled: value }), 100)!.keyframeEnabled;
+
+    expect([1, 0, 2, null, undefined, "1"].map(keyframe)).toEqual([true, false, false, false, false, false]);
+  });
+
+  it("LayerEffectAttached가 1일 때만 레이어 효과가 켜졌다고 본다(S1 03)", () => {
+    const attached = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, LayerEffectAttached: value }), 100)!.effectsAttached;
+
+    expect([1, 1n, 0, 2, null, undefined, "1"].map(attached)).toEqual([true, true, false, false, false, false, false]);
   });
 
   it("이름과 UUID는 maxTextCharacters에서 자른다", () => {
@@ -293,18 +388,49 @@ describe("classifyClipLayer: 판정 순서", () => {
     expect(classifyClipLayer(row(1, { layerType: 8720 }), false)).toBe("other");
   });
 
-  it("그린 것이 없는 벡터는 LayerType 0 + 획 열일 때만이다", () => {
-    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 0 }), false)).toBe("vector");
-    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 2 }), false)).toBe("other");
-    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 1 }), false)).toBe("raster");
+  it("키프레임 레이어는 다른 판정이 모두 빠진 LayerType 0 레이어에 키프레임이 켜졌을 때다(R0 실측)", () => {
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true }), false)).toBe("keyframe");
+    expect(classifyClipLayer(row(1, { layerType: 2, keyframeEnabled: true }), false)).toBe("keyframe");
+    // 래스터·벡터·폴더에 켜진 키프레임은 종류를 바꾸지 않는다.
+    expect(classifyClipLayer(row(1, { layerType: 1, keyframeEnabled: true }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true, markers: { ...NO_MARKERS, vectorStroke: true } }), false)).toBe("vector");
+    expect(classifyClipLayer(row(1, { layerType: 0, keyframeEnabled: true, folder: 1 }), false)).toBe("folder");
+    expect(classifyClipLayer(row(1, { layerType: 256, keyframeEnabled: true }), false)).toBe("other");
   });
 
-  it("용지와 작품 정보는 폴더 비트가 있어도 폴더보다 먼저 판정된다", () => {
+  it("표현색 번호는 0 컬러, 1 그레이, 2 모노크롬이고, 덮임 정도로 칠할 회색은 그레이·모노크롬에서 한쪽만 켜졌을 때만 있다", () => {
+    expect([0, 1, 2, 3, -1].map(clipExpressionColorMode)).toEqual(["color", "gray", "monochrome", null, null]);
+    const gray = (index: number, black: boolean, white: boolean) => clipCoverageGray({ expressionColor: { index, black, white } });
+    expect([gray(1, true, false), gray(2, true, false), gray(1, false, true), gray(2, false, true)]).toEqual([0, 0, 255, 255]);
+    expect([gray(1, true, true), gray(2, false, false), gray(0, true, false), gray(3, true, false)]).toEqual([null, null, null, null]);
+    expect(clipCoverageGray({ expressionColor: null })).toBeNull();
+  });
+
+  it("그린 것이 없는 벡터는 마스크 비트(2)를 뗀 LayerType이 0이고 획 열이 있을 때다", () => {
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 0 }), false)).toBe("vector");
+    // S1 03: 마스크를 붙인 벡터 레이어는 LayerType이 2다.
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 2 }), false)).toBe("vector");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 4 }), false)).toBe("other");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 6 }), false)).toBe("other");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 1 }), false)).toBe("raster");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 3 }), false)).toBe("raster");
+  });
+
+  it("용지와 작품 정보는 폴더 비트가 있어도 폴더보다 먼저 판정되고, 마스크 비트(2)는 떼고 비교한다", () => {
     expect(classifyClipLayer(row(1, { layerType: 1584, folder: 1 }), false)).toBe("paper");
     expect(classifyClipLayer(row(1, { layerType: 800, folder: 1 }), false)).toBe("story-info");
     expect(classifyClipLayer(row(1, { layerType: 800, folder: 0 }), false)).toBe("story-info");
+    expect(classifyClipLayer(row(1, { layerType: 1586 }), false)).toBe("paper");
+    expect(classifyClipLayer(row(1, { layerType: 802 }), false)).toBe("story-info");
     expect(classifyClipLayer(row(1, { layerType: 1585 }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 1587 }), false)).toBe("raster");
     expect(classifyClipLayer(row(1, { layerType: 801 }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 1588 }), false)).toBe("other");
+  });
+
+  it("마스크 비트를 뗀 값으로 필터 비트를 본다(4098은 마스크가 있는 색조 보정)", () => {
+    expect(classifyClipLayer(row(1, { layerType: 4098 }), false)).toBe("adjustment");
+    expect(classifyClipLayer(row(1, { layerType: 4099 }), false)).toBe("adjustment");
   });
 
   it("텍스트 표지는 LayerType의 필터 비트(4096)와 래스터 비트(1)보다 앞선다", () => {

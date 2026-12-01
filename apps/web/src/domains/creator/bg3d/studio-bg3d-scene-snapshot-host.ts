@@ -123,7 +123,7 @@ export function useStudioBg3dSceneSnapshotPorts(
       setSnapshots((prev) => appendStudioBg3dSceneSnapshot(prev, captured));
       host.setError(null);
       setNotice(
-        `"${captured.name}"에 현재 카메라·조명·가구/오브젝트 배치를 저장했습니다.`,
+        `"${captured.name}"에 현재 카메라, 조명, 가구/오브젝트 배치를 저장했어요.`,
       );
     },
     onDuplicateSnapshot: (id: string) => {
@@ -137,8 +137,8 @@ export function useStudioBg3dSceneSnapshotPorts(
       });
       setNotice(
         duplicated
-          ? "스냅샷 복제본을 생성했습니다. 재배치 뒤 복제본으로 안전하게 되돌릴 수 있습니다."
-          : `씬 스냅샷은 최대 ${STUDIO_BG3D_SCENE_SNAPSHOT_MAX}개까지 보관할 수 있습니다.`,
+          ? "스냅샷 복제본을 생성했어요. 재배치 뒤 복제본으로 안전하게 되돌릴 수 있어요."
+          : `씬 스냅샷은 최대 ${STUDIO_BG3D_SCENE_SNAPSHOT_MAX}개까지 보관할 수 있어요.`,
       );
     },
     onRestoreSnapshot: (id: string) => {
@@ -155,8 +155,8 @@ export function useStudioBg3dSceneSnapshotPorts(
       if (!plan.ok) {
         const reasonMessage =
           plan.reason === "missing-model-attachment"
-            ? "스냅샷에 포함된 GLB 모델 자산이 삭제되어 현재 씬을 손상 없이 그대로 유지했습니다."
-            : "스냅샷 데이터가 현재 장면 예산과 맞지 않아 현재 씬을 그대로 유지했습니다.";
+            ? "스냅샷에 포함된 GLB 모델 자산이 삭제되어 현재 씬을 손상 없이 그대로 유지했어요."
+            : "스냅샷 데이터가 현재 장면 예산과 맞지 않아 현재 씬을 그대로 유지했어요.";
         setNotice(reasonMessage);
         host.setError(reasonMessage);
         return;
@@ -203,13 +203,13 @@ export function useStudioBg3dSceneSnapshotPorts(
       host.setViewportHinted(true);
       host.setError(null);
       setNotice(
-        `"${target?.name ?? "스냅샷"}"의 카메라·조명·가구 배치를 손상 없이 복원했습니다.`,
+        `"${target?.name ?? "스냅샷"}"의 카메라, 조명, 가구 배치를 손상 없이 복원했어요.`,
       );
     },
     onDeleteSnapshot: (id: string) => {
       if (host.cameraLensInteractionLocked()) return;
       setSnapshots((prev) => removeStudioBg3dSceneSnapshot(prev, id));
-      setNotice("선택한 씬 스냅샷을 삭제했습니다.");
+      setNotice("선택한 씬 스냅샷을 삭제했어요.");
     },
   };
 }

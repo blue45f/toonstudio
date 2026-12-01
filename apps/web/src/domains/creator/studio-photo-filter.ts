@@ -142,19 +142,19 @@ export const PHOTO_FILTER_PRESETS: PhotoFilterPreset[] = [
   {
     id: "sepia",
     label: "세피아",
-    tip: "누런 갈색 톤으로 오래된 사진 같은 색조를 입힙니다.",
+    tip: "누런 갈색 톤으로 오래된 사진 같은 색조를 입혀요.",
     value: normalizePhotoFilter({ color: "#ac7a33", density: 40 }),
   },
   {
     id: "underwater",
     label: "언더워터",
-    tip: "청록빛을 더해 물속에서 본 듯한 색조를 만듭니다.",
+    tip: "청록빛을 더해 물속에서 본 듯한 색조를 만들어요.",
     value: normalizePhotoFilter({ color: "#00c2cc", density: 40 }),
   },
   {
     id: "sunset",
     label: "선셋 노을",
-    tip: "짙은 주황빛으로 노을 진 해질녘 색조를 냅니다.",
+    tip: "짙은 주황빛으로 노을 진 해질녘 색조를 내요.",
     value: normalizePhotoFilter({ color: "#ff7b00", density: 45 }),
   },
   {
@@ -166,7 +166,7 @@ export const PHOTO_FILTER_PRESETS: PhotoFilterPreset[] = [
   {
     id: "cyberpunk",
     label: "사이버펑크",
-    tip: "자줏빛과 네온의 조화로 미래지향적 도시 분위기를 극대화합니다.",
+    tip: "자줏빛과 네온의 조화로 미래지향적 도시 분위기를 극대화해요.",
     value: normalizePhotoFilter({ color: "#e040fb", density: 42 }),
   },
   {
@@ -202,25 +202,25 @@ export const PHOTO_FILTER_PRESETS: PhotoFilterPreset[] = [
   {
     id: "deep-blue",
     label: "딥 블루",
-    tip: "짙은 청색으로 깊은 밤·심해 같은 색조를 만듭니다.",
+    tip: "짙은 청색으로 깊은 밤·심해 같은 색조를 만들어요.",
     value: normalizePhotoFilter({ color: "#0033aa", density: 40 }),
   },
   {
     id: "green",
     label: "그린",
-    tip: "초록빛을 더해 숲·이질적인 분위기의 색조를 냅니다.",
+    tip: "초록빛을 더해 숲·이질적인 분위기의 색조를 내요.",
     value: normalizePhotoFilter({ color: "#1f8a3a", density: 30 }),
   },
   {
     id: "violet",
     label: "바이올렛",
-    tip: "보랏빛을 더해 몽환적이고 신비로운 색조를 만듭니다.",
+    tip: "보랏빛을 더해 몽환적이고 신비로운 색조를 만들어요.",
     value: normalizePhotoFilter({ color: "#7b3fd0", density: 30 }),
   },
   {
     id: "pink",
     label: "핑크",
-    tip: "분홍빛을 더해 화사하고 로맨틱한 색조를 냅니다.",
+    tip: "분홍빛을 더해 화사하고 로맨틱한 색조를 내요.",
     value: normalizePhotoFilter({ color: "#ff5e9a", density: 30 }),
   },
 ];

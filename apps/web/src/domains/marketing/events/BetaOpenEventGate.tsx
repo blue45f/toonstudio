@@ -4,11 +4,12 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { useElementHeight } from "@/shared/lib/overlay-clearance";
 import Link from "@/shared/navigation/router-link";
 import { betaOpenEventGateVariant } from "./beta-open-event-gate-policy";
 import { BETA_OPEN_EVENT, resolveMarketingEventStatus } from "./event-catalog";
@@ -52,6 +53,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
   const { data: session, ready, status } = useSession();
   const [visible, setVisible] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const compactAsideRef = useRef<HTMLElement>(null);
   const userId = status === "authenticated" ? session?.user?.id ?? null : null;
   const signupMonths = BETA_OPEN_EVENT.signupFreeMonths;
   const publicContentCount = BETA_OPEN_EVENT.minimumPublicContentCount;
@@ -60,6 +62,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
   const gateVariant = active ? betaOpenEventGateVariant(pathname) : null;
   const eligible = gateVariant !== null;
   const compact = gateVariant === "compact";
+  useElementHeight(compactAsideRef, "--beta-open-compact-height", visible && compact);
 
   const dismiss = useCallback(() => {
     markMarketingEventSeen(BETA_OPEN_EVENT.id, userId);
@@ -129,6 +132,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
   if (compact) {
     return createPortal(
       <aside
+        ref={compactAsideRef}
         role="region"
         aria-live="polite"
         aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
@@ -196,7 +200,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
           <h2 className="text-balance break-keep text-base font-semibold leading-6 text-fg">{text(BETA_OPEN_EVENT.title)}</h2>
           <p data-beta-open-copy className="mt-1 break-keep text-xs leading-5 text-fg-2">
             {text({
-              ko: "먼저 둘러본 뒤 필요할 때 가입하세요. 혜택과 조건은 한 화면에서 확인할 수 있습니다",
+              ko: "먼저 둘러본 뒤 필요할 때 가입하세요. 혜택과 조건은 한 화면에서 확인할 수 있어요",
               en: "Explore first, then join when it is useful. Review every benefit and condition in one place",
             })}
           </p>
@@ -224,7 +228,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
           ))}
           <p className="py-2 text-xs leading-5 text-fg-3">
             {text({
-              ko: "무료 기간 종료 후 일부 기능이 유료화될 수 있으며, 적용 전 충분히 안내합니다",
+              ko: "무료 기간 종료 후 일부 기능이 유료화될 수 있으며, 적용 전 충분히 안내해요",
               en: "Some features may become paid after the free period, with advance notice before any change",
             })}
           </p>

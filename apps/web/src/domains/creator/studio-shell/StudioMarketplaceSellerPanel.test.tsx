@@ -29,7 +29,7 @@ describe("StudioMarketplaceSellerPanel", () => {
   it("persists a real draft and never presents a remote upload as complete", async () => {
     render(<StudioMarketplaceSellerPanel sellerId="seller-1" locale="ko" />);
 
-    fireEvent.change(screen.getByLabelText("에셋 이름"), {
+    fireEvent.change(screen.getByLabelText("소재 이름"), {
       target: { value: "웹툰 잉크 브러시" },
     });
     fireEvent.change(screen.getByLabelText("설명"), {
@@ -77,7 +77,7 @@ describe("StudioMarketplaceSellerPanel", () => {
   it("enables a review request only after required quality and rights checks", async () => {
     render(<StudioMarketplaceSellerPanel sellerId="seller-ready" locale="ko" />);
 
-    fireEvent.change(screen.getByLabelText("에셋 이름"), {
+    fireEvent.change(screen.getByLabelText("소재 이름"), {
       target: { value: "웹툰 잉크 브러시" },
     });
     fireEvent.change(screen.getByLabelText("설명"), {

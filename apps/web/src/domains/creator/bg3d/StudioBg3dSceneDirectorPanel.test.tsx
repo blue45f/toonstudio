@@ -62,7 +62,7 @@ describe("StudioBg3dSceneDirectorPanel", () => {
   it("shows continuity context without making it a required decision", () => {
     renderPanel({ sceneHasContent: true, savedShotCount: 3, lineArtPreview: true });
 
-    expect(screen.getByText(/현재 장면을 편집 중입니다 · 저장된 컷 3개/)).toBeDefined();
+    expect(screen.getByText(/현재 장면을 편집 중이에요 · 저장된 컷 3개/)).toBeDefined();
     expect(screen.getByRole("button", { name: /웹툰 변환/ }).getAttribute("aria-pressed"))
       .toBe("false");
   });

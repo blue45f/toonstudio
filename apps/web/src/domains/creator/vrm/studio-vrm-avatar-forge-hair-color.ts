@@ -22,7 +22,7 @@ export const AVATAR_FORGE_HAIR_ACCENT_MODE_OPTIONS: ReadonlyArray<{
   readonly label: string;
   readonly hint: string;
 }> = [
-  { id: "none", label: "없음", hint: "기본색에서 끝 색으로만 흐릅니다." },
+  { id: "none", label: "없음", hint: "기본색에서 끝 색으로만 흘러요." },
   { id: "streak", label: "브릿지", hint: "가르마 쪽 앞머리·옆머리 한 갈래와 정수리 줄무늬에 하이라이트 색" },
   { id: "inner", label: "이너 컬러", hint: "늘어진 머리의 안쪽 면과 아래쪽에 하이라이트 색" },
 ];

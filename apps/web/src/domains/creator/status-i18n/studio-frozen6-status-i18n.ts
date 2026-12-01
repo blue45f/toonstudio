@@ -27,7 +27,7 @@ import {
 
 // ── studio-pdf-conformance-profile.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.pdfProfile.scanFailed": "PDF conformance evidence를 끝까지 수집하지 못했습니다.",
+  "studio.frozenStatus6.pdfProfile.scanFailed": "PDF conformance evidence를 끝까지 수집하지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.pdfProfile.scanFailed": "Could not finish collecting the PDF conformance evidence.",
@@ -43,7 +43,7 @@ registerI18nLocaleEntries("en", {
 
 // ── studio-screen-share.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.screenShare.iceSendFailed": "WebRTC 네트워크 후보를 보내지 못했습니다.",
+  "studio.frozenStatus6.screenShare.iceSendFailed": "WebRTC 네트워크 후보를 보내지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.screenShare.iceSendFailed": "Could not send the WebRTC network candidate.",
@@ -51,7 +51,7 @@ registerI18nLocaleEntries("en", {
 
 // ── live/studio-peer-bulk-transfer.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.peerBulk.receiveFailed": "P2P 수신 처리에 실패했습니다.",
+  "studio.frozenStatus6.peerBulk.receiveFailed": "P2P 수신 처리에 실패했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.peerBulk.receiveFailed": "P2P receive processing failed.",
@@ -59,8 +59,8 @@ registerI18nLocaleEntries("en", {
 
 // ── studio-cuttoon-editor/studio-cuttoon-stage-pointers-release.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.pointersRelease.physicsFrameUnverified": "최종 물리 프레임을 검증하지 못했습니다.",
-  "studio.frozenStatus6.pointersRelease.textureResultUnverified": "최종 질감 결과를 검증하지 못했습니다.",
+  "studio.frozenStatus6.pointersRelease.physicsFrameUnverified": "최종 물리 프레임을 검증하지 못했어요.",
+  "studio.frozenStatus6.pointersRelease.textureResultUnverified": "최종 질감 결과를 검증하지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.pointersRelease.physicsFrameUnverified": "Could not verify the final physics frame.",
@@ -83,10 +83,10 @@ registerI18nLocaleEntries("en", {
 
 // ── layer/studio-layer-lift-workflow.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.layerLift.applyCanceled": "레이어 분리 적용을 취소했습니다.",
-  "studio.frozenStatus6.layerLift.documentChanged": "원고가 바뀌어 레이어 분리 결과를 적용하지 않았습니다.",
-  "studio.frozenStatus6.layerLift.finalStateUnknown": "최종 원고 상태를 확인하지 못해 결과를 적용하지 않았습니다.",
-  "studio.frozenStatus6.layerLift.pngConversionFailed": "검증된 배경·전경 PNG를 로컬 레이어 데이터로 변환하지 못했습니다.",
+  "studio.frozenStatus6.layerLift.applyCanceled": "레이어 분리 적용을 취소했어요.",
+  "studio.frozenStatus6.layerLift.documentChanged": "원고가 바뀌어 레이어 분리 결과를 적용하지 않았어요.",
+  "studio.frozenStatus6.layerLift.finalStateUnknown": "최종 원고 상태를 확인하지 못해 결과를 적용하지 않았어요.",
+  "studio.frozenStatus6.layerLift.pngConversionFailed": "검증된 배경·전경 PNG를 로컬 레이어 데이터로 변환하지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.layerLift.applyCanceled": "Applying the layer separation was canceled.",
@@ -97,7 +97,7 @@ registerI18nLocaleEntries("en", {
 
 // ── studio-project-archive-orchestration-runtime.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.archiveOrch.jsonExportFailed": "프로젝트 JSON을 만들지 못했습니다. 대용량 원본 자산은 무결성 archive를 이용해 주세요.",
+  "studio.frozenStatus6.archiveOrch.jsonExportFailed": "프로젝트 JSON을 만들지 못했어요. 대용량 원본 자산은 무결성 archive를 이용해 주세요.",
   "studio.frozenStatus6.archiveOrch.drawingChanged": "그림이 바뀌어 이전 내용의 백업을 멈췄어요. 다시 시도해 주세요.",
   "studio.frozenStatus6.archiveOrch.createFailed": "프로젝트 archive를 만들지 못했어요.",
   "studio.frozenStatus6.archiveOrch.readFailed": "프로젝트 archive를 읽지 못했어요.",
@@ -111,15 +111,15 @@ registerI18nLocaleEntries("en", {
 
 // ── bg3d/studio-bg3d-editor-scene-ops-host.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.sceneOps.losslessSourceUnavailable": "현재 장면을 손실 없는 템플릿 원본으로 만들 수 없습니다. 문제가 있는 도형이나 모델을 확인해 주세요.",
-  "studio.frozenStatus6.sceneOps.templateSaveFailed": "현재 장면 템플릿을 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
-  "studio.frozenStatus6.sceneOps.templateDeleteFailed": "템플릿을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  "studio.frozenStatus6.sceneOps.objectLimit": "이 장면에는 오브젝트를 최대 {limit}개까지 둘 수 있습니다. 장면을 나누거나 기존 오브젝트를 정리해 주세요.",
-  "studio.frozenStatus6.sceneOps.bundleIdFailed": "템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았습니다.",
-  "studio.frozenStatus6.sceneOps.childTransformUnpreservable": "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했습니다.",
-  "studio.frozenStatus6.sceneOps.cloneBundleIdFailed": "템플릿 복제 묶음의 안전한 식별자를 만들지 못해 장면을 변경하지 않았습니다.",
-  "studio.frozenStatus6.sceneOps.organizerLoadFailed": "템플릿 정리 도구를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-  "studio.frozenStatus6.sceneOps.generatedPartsRejected": "저장 가능한 장면 용량이나 도형 정보의 범위를 초과해 배치하지 못했습니다.",
+  "studio.frozenStatus6.sceneOps.losslessSourceUnavailable": "현재 장면을 손실 없는 템플릿 원본으로 만들 수 없어요. 문제가 있는 도형이나 모델을 확인해 주세요.",
+  "studio.frozenStatus6.sceneOps.templateSaveFailed": "현재 장면 템플릿을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.sceneOps.templateDeleteFailed": "템플릿을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "studio.frozenStatus6.sceneOps.objectLimit": "이 장면에는 오브젝트를 최대 {limit}개까지 둘 수 있어요. 장면을 나누거나 기존 오브젝트를 정리해 주세요.",
+  "studio.frozenStatus6.sceneOps.bundleIdFailed": "템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요.",
+  "studio.frozenStatus6.sceneOps.childTransformUnpreservable": "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했어요.",
+  "studio.frozenStatus6.sceneOps.cloneBundleIdFailed": "템플릿 복제 묶음의 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요.",
+  "studio.frozenStatus6.sceneOps.organizerLoadFailed": "템플릿 정리 도구를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "studio.frozenStatus6.sceneOps.generatedPartsRejected": "저장 가능한 장면 용량이나 도형 정보의 범위를 초과해 배치하지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.sceneOps.losslessSourceUnavailable": "The current scene cannot be made into a lossless template source. Check the shapes or models causing the problem.",
@@ -135,12 +135,12 @@ registerI18nLocaleEntries("en", {
 
 // ── bg3d/studio-bg3d-editor-placement-host.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.placement.outOfBounds": "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했습니다.",
-  "studio.frozenStatus6.placement.attachmentUnknown": "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았습니다.",
-  "studio.frozenStatus6.placement.budgetUnknown": "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았습니다.",
-  "studio.frozenStatus6.placement.integrityUnknown": "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았습니다.",
-  "studio.frozenStatus6.placement.templateOriginalMissing": "이 템플릿이 참조하는 3D 모델 원본을 현재 기기에서 찾을 수 없습니다. 모델 라이브러리에서 원본을 다시 가져온 뒤 재시도해 주세요.",
-  "studio.frozenStatus6.placement.templateIntegrityUnknown": "템플릿의 모든 모델 원본과 무결성을 확인하지 못해 장면을 변경하지 않았습니다.",
+  "studio.frozenStatus6.placement.outOfBounds": "선택한 위치가 3D 장면의 안전 범위를 벗어나 배치를 취소했어요.",
+  "studio.frozenStatus6.placement.attachmentUnknown": "배치할 3D 모델의 장면 연결 정보를 확인할 수 없어 장면을 변경하지 않았어요.",
+  "studio.frozenStatus6.placement.budgetUnknown": "3D 모델 원본 개수 예산을 확인할 수 없어 장면을 변경하지 않았어요.",
+  "studio.frozenStatus6.placement.integrityUnknown": "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았어요.",
+  "studio.frozenStatus6.placement.templateOriginalMissing": "이 템플릿이 참조하는 3D 모델 원본을 현재 기기에서 찾을 수 없어요. 모델 라이브러리에서 원본을 다시 가져온 뒤 재시도해 주세요.",
+  "studio.frozenStatus6.placement.templateIntegrityUnknown": "템플릿의 모든 모델 원본과 무결성을 확인하지 못해 장면을 변경하지 않았어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.placement.outOfBounds": "The chosen position is outside the 3D scene's safe range, so placement was canceled.",
@@ -153,26 +153,26 @@ registerI18nLocaleEntries("en", {
 
 // ── bg3d/studio-bg3d-editor-transform-host.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.transform.skewParent": "현재 부모 변환에는 기울어짐이 생겨 위치를 보존할 수 없습니다. 부모의 비균일 크기 조정을 확인해 주세요.",
+  "studio.frozenStatus6.transform.skewParent": "현재 부모 변환에는 기울어짐이 생겨 위치를 보존할 수 없어요. 부모의 비균일 크기 조정을 확인해 주세요.",
   "studio.frozenStatus6.transform.enableConstraintFirst": "굽기 전에 강도가 0보다 큰 IK 또는 에임 제약을 켜 주세요.",
-  "studio.frozenStatus6.transform.rigFixFailed": "현재 리그 결과를 안전하게 고정할 수 없습니다. 조인트 계층·크기 변환과 모델 준비 상태를 확인해 주세요.",
-  "studio.frozenStatus6.transform.frameNormalizeFailed": "현재 표시 프레임을 정적 포즈로 정규화하지 못했습니다.",
-  "studio.frozenStatus6.transform.physicsLocked": "물리 미리보기 중에는 장면 변형 도구를 잠급니다.",
+  "studio.frozenStatus6.transform.rigFixFailed": "현재 리그 결과를 안전하게 고정할 수 없어요. 조인트 계층·크기 변환과 모델 준비 상태를 확인해 주세요.",
+  "studio.frozenStatus6.transform.frameNormalizeFailed": "현재 표시 프레임을 정적 포즈로 정규화하지 못했어요.",
+  "studio.frozenStatus6.transform.physicsLocked": "물리 미리보기 중에는 장면 변형 도구를 잠가요.",
   "studio.frozenStatus6.transform.selectCustomModel": "배치 정리할 커스텀 모델을 선택해 주세요.",
-  "studio.frozenStatus6.transform.arrangeMaxInputs": "배치 정리는 한 번에 최대 {max}개까지 지원합니다.",
-  "studio.frozenStatus6.transform.customModelOnly": "배치 정리는 커스텀 모델에만 사용할 수 있습니다.",
+  "studio.frozenStatus6.transform.arrangeMaxInputs": "배치 정리는 한 번에 최대 {max}개까지 지원해요.",
+  "studio.frozenStatus6.transform.customModelOnly": "배치 정리는 커스텀 모델에만 사용할 수 있어요.",
   "studio.frozenStatus6.transform.unlockObjectFirst": "선택한 객체의 잠금을 먼저 해제해 주세요.",
-  "studio.frozenStatus6.transform.arrangeFailed": "배치 정리를 적용할 수 없습니다.",
-  "studio.frozenStatus6.transform.geometryNotReady": "선택한 객체의 지오메트리를 아직 준비하지 못했습니다. 모델이 표시된 뒤 다시 시도해 주세요.",
-  "studio.frozenStatus6.transform.geometryBoundsInvalid": "선택한 객체의 지오메트리 경계가 올바르지 않아 원점 정렬을 취소했습니다.",
-  "studio.frozenStatus6.transform.cameraViewUnsafe": "카메라 구도를 안전한 장면 상태로 만들지 못해 명령을 취소했습니다.",
-  "studio.frozenStatus6.transform.projectionNotReady": "현재 카메라 투영이 아직 준비되지 않아 구도를 변경하지 않았습니다.",
-  "studio.frozenStatus6.transform.cameraNotReady": "카메라가 아직 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.",
-  "studio.frozenStatus6.transform.zoomLimit": "현재 카메라에서는 더 확대하거나 축소할 수 없습니다.",
-  "studio.frozenStatus6.transform.presetApplyFailed": "선택한 카메라 프리셋을 적용하지 못했습니다.",
+  "studio.frozenStatus6.transform.arrangeFailed": "배치 정리를 적용할 수 없어요.",
+  "studio.frozenStatus6.transform.geometryNotReady": "선택한 객체의 지오메트리를 아직 준비하지 못했어요. 모델이 표시된 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.transform.geometryBoundsInvalid": "선택한 객체의 지오메트리 경계가 올바르지 않아 원점 정렬을 취소했어요.",
+  "studio.frozenStatus6.transform.cameraViewUnsafe": "카메라 구도를 안전한 장면 상태로 만들지 못해 명령을 취소했어요.",
+  "studio.frozenStatus6.transform.projectionNotReady": "현재 카메라 투영이 아직 준비되지 않아 구도를 변경하지 않았어요.",
+  "studio.frozenStatus6.transform.cameraNotReady": "카메라가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.",
+  "studio.frozenStatus6.transform.zoomLimit": "현재 카메라에서는 더 확대하거나 축소할 수 없어요.",
+  "studio.frozenStatus6.transform.presetApplyFailed": "선택한 카메라 프리셋을 적용하지 못했어요.",
   "studio.frozenStatus6.transform.fitAfterCapture": "3D 장면 캡처가 끝난 뒤 화면 맞춤을 사용해 주세요.",
-  "studio.frozenStatus6.transform.boundsNotReady": "선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했습니다. 모델이 표시된 뒤 다시 시도해 주세요.",
-  "studio.frozenStatus6.transform.fitOutOfRange": "선택한 객체를 현재 카메라 투영과 렌즈 이동 범위 안에 맞출 수 없어 구도를 유지했습니다.",
+  "studio.frozenStatus6.transform.boundsNotReady": "선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했어요. 모델이 표시된 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.transform.fitOutOfRange": "선택한 객체를 현재 카메라 투영과 렌즈 이동 범위 안에 맞출 수 없어 구도를 유지했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.transform.skewParent": "The current parent transform introduces skew, so the position cannot be preserved. Check the parent's non-uniform scaling.",
@@ -199,16 +199,16 @@ registerI18nLocaleEntries("en", {
 
 // ── bg3d/studio-bg3d-shot-batch-export-run.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.shotBatch.captureBusy": "다른 3D 캡처가 진행 중입니다. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요.",
+  "studio.frozenStatus6.shotBatch.captureBusy": "다른 3D 캡처가 진행 중이에요. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요.",
   "studio.frozenStatus6.shotBatch.recordShotsFirst": "일괄 렌더할 컷을 먼저 기록해 주세요.",
-  "studio.frozenStatus6.shotBatch.revisionPinFailed": "컷 배치 장면 revision을 안전하게 고정하지 못했습니다.",
-  "studio.frozenStatus6.shotBatch.recoveryScopePreparing": "컷 배치 복구 범위를 준비하는 중입니다. 잠시 후 다시 실행해 주세요.",
-  "studio.frozenStatus6.shotBatch.viewportNotReady": "컷을 렌더할 3D 뷰포트가 아직 준비되지 않았습니다.",
+  "studio.frozenStatus6.shotBatch.revisionPinFailed": "컷 배치 장면 revision을 안전하게 고정하지 못했어요.",
+  "studio.frozenStatus6.shotBatch.recoveryScopePreparing": "컷 배치 복구 범위를 준비하는 중이에요. 잠시 후 다시 실행해 주세요.",
+  "studio.frozenStatus6.shotBatch.viewportNotReady": "컷을 렌더할 3D 뷰포트가 아직 준비되지 않았어요.",
   "studio.frozenStatus6.shotBatch.runtimeLoading": "컷 출력 런타임 불러오는 중",
-  "studio.frozenStatus6.shotBatch.accessChangedAbort": "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 안전하게 중단했습니다.",
-  "studio.frozenStatus6.shotBatch.aborted": "컷 일괄 렌더를 중단했습니다.",
-  "studio.frozenStatus6.shotBatch.planFailed": "결정적 컷 계획을 만들지 못했습니다.",
-  "studio.frozenStatus6.shotBatch.cameraRestoreDeferred": "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했습니다. viewport가 준비되면 자동으로 다시 적용합니다.",
+  "studio.frozenStatus6.shotBatch.accessChangedAbort": "작품 열람 권한 또는 저장 대상이 변경되어 컷 일괄 렌더를 안전하게 중단했어요.",
+  "studio.frozenStatus6.shotBatch.aborted": "컷 일괄 렌더를 중단했어요.",
+  "studio.frozenStatus6.shotBatch.planFailed": "결정적 컷 계획을 만들지 못했어요.",
+  "studio.frozenStatus6.shotBatch.cameraRestoreDeferred": "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했어요. viewport가 준비되면 자동으로 다시 적용해요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.shotBatch.captureBusy": "Another 3D capture is in progress. Finish or cancel it, then run the shot batch output again.",
@@ -225,15 +225,15 @@ registerI18nLocaleEntries("en", {
 
 // ── layer/studio-layer-operations.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.layerOps.alreadyGrouped": "기존 그룹이 포함된 선택입니다. 먼저 그룹을 해제한 뒤 다시 그룹화해 주세요.",
-  "studio.frozenStatus6.layerOps.masterMergeBlocked": "마스터 편집 중에는 레이어 병합을 사용할 수 없습니다.",
-  "studio.frozenStatus6.layerOps.reviewLockedEdit": "이 페이지는 검토 잠금 상태입니다. 잠금을 해제한 뒤 레이어를 편집해 주세요.",
-  "studio.frozenStatus6.layerOps.imageLayersOnly": "이미지 레이어끼리만 확장 블렌드로 합칠 수 있습니다.",
-  "studio.frozenStatus6.layerOps.blendApplyFailed": "확장 블렌드를 적용하지 못했습니다(이미지 픽셀 읽기/인코딩 실패).",
-  "studio.frozenStatus6.layerOps.frameNotFound": "컷 폴더로 묶을 프레임을 찾지 못했습니다.",
+  "studio.frozenStatus6.layerOps.alreadyGrouped": "기존 그룹이 포함된 선택이에요. 먼저 그룹을 해제한 뒤 다시 그룹화해 주세요.",
+  "studio.frozenStatus6.layerOps.masterMergeBlocked": "마스터 편집 중에는 레이어 병합을 사용할 수 없어요.",
+  "studio.frozenStatus6.layerOps.reviewLockedEdit": "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 레이어를 편집해 주세요.",
+  "studio.frozenStatus6.layerOps.imageLayersOnly": "이미지 레이어끼리만 확장 블렌드로 합칠 수 있어요.",
+  "studio.frozenStatus6.layerOps.blendApplyFailed": "확장 블렌드를 적용하지 못했어요(이미지 픽셀 읽기/인코딩 실패).",
+  "studio.frozenStatus6.layerOps.frameNotFound": "컷 폴더로 묶을 프레임을 찾지 못했어요.",
   "studio.frozenStatus6.layerOps.selectOtherLayers": "컷 폴더에 묶을 다른 레이어를 먼저 선택해 주세요.",
-  "studio.frozenStatus6.layerOps.reviewLockedDelete": "이 페이지는 검토 잠금 상태입니다. 잠금을 해제한 뒤 레이어를 삭제해 주세요.",
-  "studio.frozenStatus6.layerOps.stageLinkCleanupFailed": "삭제할 3D 배경의 원본 연결을 안전하게 정리하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.layerOps.reviewLockedDelete": "이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 레이어를 삭제해 주세요.",
+  "studio.frozenStatus6.layerOps.stageLinkCleanupFailed": "삭제할 3D 배경의 원본 연결을 안전하게 정리하지 못했어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.layerOps.alreadyGrouped": "The selection includes an existing group. Ungroup it first, then group again.",
@@ -263,8 +263,8 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.vectorOps.staleLockedCombine": "계산 중 페이지나 도형이 잠겨 결합 결과를 적용하지 않았어요.",
   "studio.frozenStatus6.vectorOps.staleChangedCombine": "계산 중 페이지·선택 또는 도형이 바뀌어 오래된 결합 결과를 적용하지 않았어요.",
   "studio.frozenStatus6.vectorOps.skiaTimeout": "선택한 Skia 도형 결합 시간이 초과되어 원본 도형을 유지했어요. 다음 작업 전에 provider를 다시 선택해 주세요.",
-  "studio.frozenStatus6.vectorOps.skiaProviderUnavailable": "선택한 Skia 도형 결합 provider를 사용할 수 없어 원본 도형을 유지했어요. 다른 엔진은 자동으로 실행하지 않았습니다.",
-  "studio.frozenStatus6.vectorOps.quickCombineFailed": "빠른 결합(다각형)을 처리하지 못해 원본 도형을 유지했어요. 기본 결합은 자동으로 실행하지 않았습니다.",
+  "studio.frozenStatus6.vectorOps.skiaProviderUnavailable": "선택한 Skia 도형 결합 provider를 사용할 수 없어 원본 도형을 유지했어요. 다른 엔진은 자동으로 실행하지 않았어요.",
+  "studio.frozenStatus6.vectorOps.quickCombineFailed": "빠른 결합(다각형)을 처리하지 못해 원본 도형을 유지했어요. 기본 결합은 자동으로 실행하지 않았어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vectorOps.engineStartFailed": "Could not start the vector path engine. Please try again.",
@@ -287,24 +287,24 @@ registerI18nLocaleEntries("en", {
 
 // ── vrm/useStudioVrmPoserRuntimeE.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded": "업로드한 VRM의 콘텐츠 해시를 확인하지 못했거나 휴대 가능한 프로젝트 자산 크기(96MB)를 넘었습니다.",
-  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "체형 리그를 안전하게 확인할 수 없습니다. 캐릭터를 다시 불러온 뒤 추가해 주세요.",
+  "studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded": "업로드한 VRM의 콘텐츠 해시를 확인하지 못했거나 휴대 가능한 프로젝트 자산 크기(96MB)를 넘었어요.",
+  "studio.frozenStatus6.vrmRuntimeE.rigUnverifiable": "체형 리그를 안전하게 확인할 수 없어요. 캐릭터를 다시 불러온 뒤 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.jointsPending": "현재 체형의 관절·의상·소품 계산이 끝난 뒤 다시 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm": "현재 캐릭터를 저장하지 못해 이 탭에만 유지합니다. 새로고침하면 사라집니다. 저장 공간을 확보하고 다시 업로드한 뒤 프로젝트에 추가해 주세요.",
+  "studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm": "현재 캐릭터를 저장하지 못해 이 탭에만 유지해요. 새로고침하면 사라져요. 저장 공간을 확보하고 다시 업로드한 뒤 프로젝트에 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.surfaceStrokeBusy": "V12 UV 표면 획의 저장 또는 취소가 끝난 뒤 이 포즈를 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.paintStrokeActive": "표면 페인트 획을 마친 뒤 이 포즈를 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.restoringPaint": "저장된 표면 페인팅 복원이 끝난 뒤 이 포즈를 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.restoreOriginalFailed": "저장된 표면 페인팅 원본을 복원하지 못해 재편집 장면을 안전하게 저장할 수 없습니다.",
+  "studio.frozenStatus6.vrmRuntimeE.restoreOriginalFailed": "저장된 표면 페인팅 원본을 복원하지 못해 재편집 장면을 안전하게 저장할 수 없어요.",
   "studio.frozenStatus6.vrmRuntimeE.modelPreparing": "저장된 표면 페인팅의 모델 준비가 끝난 뒤 이 포즈를 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.sceneNotReady": "캡처할 VRM 장면이 아직 준비되지 않았습니다.",
+  "studio.frozenStatus6.vrmRuntimeE.sceneNotReady": "캡처할 VRM 장면이 아직 준비되지 않았어요.",
   "studio.frozenStatus6.vrmRuntimeE.clothPosePending": "천 물리 스커트의 최신 포즈 계산이 준비된 뒤 다시 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "손·발 고정점을 현재 포즈에 맞추는 중입니다. 보정 완료 후 다시 추가해 주세요.",
+  "studio.frozenStatus6.vrmRuntimeE.ikFixing": "손·발 고정점을 현재 포즈에 맞추는 중이에요. 보정 완료 후 다시 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.faceRigPending": "얼굴 조형이 현재 리그에 안전하게 반영된 뒤 다시 추가해 주세요.",
   "studio.frozenStatus6.vrmRuntimeE.trackingActive": "실시간 추적·대기 애니메이션을 끈 뒤 현재 포즈를 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.captureBusy": "다른 3D 캡처가 진행 중입니다. 완료된 뒤 다시 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.captureViewNotReady": "추가할 3D 화면과 카메라가 아직 준비되지 않았습니다.",
-  "studio.frozenStatus6.vrmRuntimeE.wardrobeChanged": "캡처 중 의상 설정이 바뀌어 이미지를 추가하지 않았습니다. 현재 의상으로 다시 추가해 주세요.",
-  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "3D 데생 인형 캡처를 추가하지 못했습니다.",
+  "studio.frozenStatus6.vrmRuntimeE.captureBusy": "다른 3D 캡처가 진행 중이에요. 완료된 뒤 다시 추가해 주세요.",
+  "studio.frozenStatus6.vrmRuntimeE.captureViewNotReady": "추가할 3D 화면과 카메라가 아직 준비되지 않았어요.",
+  "studio.frozenStatus6.vrmRuntimeE.wardrobeChanged": "캡처 중 의상 설정이 바뀌어 이미지를 추가하지 않았어요. 현재 의상으로 다시 추가해 주세요.",
+  "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "3D 데생 인형 캡처를 추가하지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded": "Could not verify the uploaded VRM's content hash, or it exceeds the portable project asset size (96MB).",
@@ -371,11 +371,11 @@ registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.pageSave.commitFirstSave": "마지막 획을 원고에 확정하지 못해 저장을 시작하지 않았어요. 잠금·동기화 상태를 확인한 뒤 다시 시도해 주세요.",
   "studio.frozenStatus6.pageSave.changesRequested": "수정 요청 상태인 페이지가 있어 게시할 수 없어요. 검토 메모를 반영한 뒤 상태를 변경해 주세요.",
   "studio.frozenStatus6.pageSave.blockedChecks": "게시 전 필수 점검 {count}개를 확인해 주세요.",
-  "studio.frozenStatus6.pageSave.changedDuringSave": "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했습니다. 내용을 확인한 뒤 다시 저장해 주세요.",
+  "studio.frozenStatus6.pageSave.changedDuringSave": "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했어요. 내용을 확인한 뒤 다시 저장해 주세요.",
   "studio.frozenStatus6.pageSave.saveFailed": "저장에 실패했어요.",
-  "studio.frozenStatus6.pageSave.teamPermissionChanged": "팀 편집 권한이 변경되어 서버 저장을 중단했습니다. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.",
-  "studio.frozenStatus6.pageSave.teamPermissionUnknown": "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했습니다. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.",
-  "studio.frozenStatus6.pageSave.cleanupIncomplete": "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했습니다. 다음 저장에서 같은 영수증으로 다시 확인해 주세요.",
+  "studio.frozenStatus6.pageSave.teamPermissionChanged": "팀 편집 권한이 변경되어 서버 저장을 중단했어요. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.",
+  "studio.frozenStatus6.pageSave.teamPermissionUnknown": "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했어요. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.",
+  "studio.frozenStatus6.pageSave.cleanupIncomplete": "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했어요. 다음 저장에서 같은 영수증으로 다시 확인해 주세요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.pageSave.loginForDraft": "Sign in to save as a server draft.",
@@ -393,24 +393,24 @@ registerI18nLocaleEntries("en", {
 
 // ── character-shaper/useCharacterShaperBinding.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.shaper.capturing": "캡처가 끝난 뒤에 다시 적용할 수 있습니다.",
-  "studio.frozenStatus6.shaper.thumbnailing": "썸네일을 만드는 중입니다. 잠시 뒤 다시 시도해 주세요.",
-  "studio.frozenStatus6.shaper.sharingPose": "포즈를 공유하는 중입니다. 끝나면 다시 적용할 수 있습니다.",
-  "studio.frozenStatus6.shaper.broadcastPreview": "방송 미리보기를 끄면 다시 적용할 수 있습니다.",
-  "studio.frozenStatus6.shaper.rigApplying": "체형 리그를 적용하는 중입니다.",
-  "studio.frozenStatus6.shaper.rigReloadRequired": "체형 리그를 다시 불러와야 합니다.",
-  "studio.frozenStatus6.shaper.characterLoading": "VRM 캐릭터를 불러오는 중입니다.",
-  "studio.frozenStatus6.shaper.characterLoadFailed": "VRM 캐릭터를 불러오지 못했습니다. 모델 상태를 확인한 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.shaper.capturing": "캡처가 끝난 뒤에 다시 적용할 수 있어요.",
+  "studio.frozenStatus6.shaper.thumbnailing": "썸네일을 만드는 중이에요. 잠시 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.shaper.sharingPose": "포즈를 공유하는 중이에요. 끝나면 다시 적용할 수 있어요.",
+  "studio.frozenStatus6.shaper.broadcastPreview": "방송 미리보기를 끄면 다시 적용할 수 있어요.",
+  "studio.frozenStatus6.shaper.rigApplying": "체형 리그를 적용하는 중이에요.",
+  "studio.frozenStatus6.shaper.rigReloadRequired": "체형 리그를 다시 불러와야 해요.",
+  "studio.frozenStatus6.shaper.characterLoading": "VRM 캐릭터를 불러오는 중이에요.",
+  "studio.frozenStatus6.shaper.characterLoadFailed": "VRM 캐릭터를 불러오지 못했어요. 모델 상태를 확인한 뒤 다시 시도해 주세요.",
   "studio.frozenStatus6.shaper.characterNotLoaded": "VRM 캐릭터를 먼저 불러오세요.",
-  "studio.frozenStatus6.shaper.wardrobeLocked": "지금은 옷을 바꿀 수 없습니다. 잠시 뒤 다시 시도해 주세요.",
-  "studio.frozenStatus6.shaper.documentApplyFailed": "캐릭터 문서를 화면에 적용하지 못했습니다.",
+  "studio.frozenStatus6.shaper.wardrobeLocked": "지금은 옷을 바꿀 수 없어요. 잠시 뒤 다시 시도해 주세요.",
+  "studio.frozenStatus6.shaper.documentApplyFailed": "캐릭터 문서를 화면에 적용하지 못했어요.",
   "studio.frozenStatus6.shaper.restoreFailedDetail": "복원 오류",
-  "studio.frozenStatus6.shaper.modelUnavailable": "이 모델에는 적용할 수 없습니다.",
-  "studio.frozenStatus6.shaper.previewUnavailable": "후보를 미리 볼 수 없습니다.",
-  "studio.frozenStatus6.shaper.presetApplyUnavailable": "프리셋을 적용할 수 없습니다.",
-  "studio.frozenStatus6.shaper.presetApplyFailed": "프리셋을 적용하지 못했습니다.",
-  "studio.frozenStatus6.shaper.recommendBusy": "미리보기 중에는 추천을 적용할 수 없습니다.",
-  "studio.frozenStatus6.shaper.poseBusy": "미리보기 중에는 포즈를 적용할 수 없습니다.",
+  "studio.frozenStatus6.shaper.modelUnavailable": "이 모델에는 적용할 수 없어요.",
+  "studio.frozenStatus6.shaper.previewUnavailable": "후보를 미리 볼 수 없어요.",
+  "studio.frozenStatus6.shaper.presetApplyUnavailable": "프리셋을 적용할 수 없어요.",
+  "studio.frozenStatus6.shaper.presetApplyFailed": "프리셋을 적용하지 못했어요.",
+  "studio.frozenStatus6.shaper.recommendBusy": "미리보기 중에는 추천을 적용할 수 없어요.",
+  "studio.frozenStatus6.shaper.poseBusy": "미리보기 중에는 포즈를 적용할 수 없어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.shaper.capturing": "It can be applied again after the capture finishes.",
@@ -435,27 +435,27 @@ registerI18nLocaleEntries("en", {
 
 // ── live/studio-live-collaboration-room.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.liveRoom.unsupportedAuthority": "서버가 확인하는 공유 자리 기능을 사용할 수 없습니다.",
-  "studio.frozenStatus6.liveRoom.authorityConnectionChanged": "공유 자리 서버 연결이 변경되었습니다.",
-  "studio.frozenStatus6.liveRoom.lockRequestInvalid": "편집 잠금 요청이 올바르지 않습니다.",
-  "studio.frozenStatus6.liveRoom.connectionNotReady": "공동작업 연결이 준비되지 않았습니다.",
-  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}가 이 영역을 편집 중입니다.",
-  "studio.frozenStatus6.liveRoom.localLockSendFailed": "로컬 편집 잠금 요청을 보내지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.lockTaken": "다른 편집 세션이 이 영역의 잠금을 먼저 획득했습니다.",
-  "studio.frozenStatus6.liveRoom.lockUnsupported": "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않습니다.",
-  "studio.frozenStatus6.liveRoom.lockResponseTimeout": "팀 서버의 편집 잠금 응답 시간이 초과되었습니다.",
-  "studio.frozenStatus6.liveRoom.lockSendFailed": "편집 잠금 요청을 보내지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.lockConfirmFailed": "편집 잠금 요청을 확인하지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.unlockRequestInvalid": "편집 잠금 해제 요청이 올바르지 않습니다.",
-  "studio.frozenStatus6.liveRoom.noOwnedLock": "현재 세션이 소유한 편집 잠금이 없습니다.",
-  "studio.frozenStatus6.liveRoom.unlockUnsupported": "현재 팀 연결은 서버 확인형 잠금 해제를 지원하지 않습니다.",
-  "studio.frozenStatus6.liveRoom.unlockResponseTimeout": "팀 서버의 편집 잠금 해제 응답 시간이 초과되었습니다.",
-  "studio.frozenStatus6.liveRoom.unlockSendFailed": "편집 잠금 해제 요청을 보내지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.unlockConfirmFailed": "편집 잠금 해제를 확인하지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.crdtSyncFailed": "CRDT 문서를 동기화하지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.crdtPublishFailed": "CRDT 변경을 게시하지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.inkSendFailed": "실시간 잉크 메시지를 보내지 못했습니다.",
-  "studio.frozenStatus6.liveRoom.envelopeSendFailed": "공동작업 메시지를 보내지 못했습니다.",
+  "studio.frozenStatus6.liveRoom.unsupportedAuthority": "서버가 확인하는 공유 자리 기능을 사용할 수 없어요.",
+  "studio.frozenStatus6.liveRoom.authorityConnectionChanged": "공유 자리 서버 연결이 변경됐어요.",
+  "studio.frozenStatus6.liveRoom.lockRequestInvalid": "편집 잠금 요청이 올바르지 않아요.",
+  "studio.frozenStatus6.liveRoom.connectionNotReady": "공동작업 연결이 준비되지 않았어요.",
+  "studio.frozenStatus6.liveRoom.lockConflictOwner": "{owner}가 이 영역을 편집 중이에요.",
+  "studio.frozenStatus6.liveRoom.localLockSendFailed": "로컬 편집 잠금 요청을 보내지 못했어요.",
+  "studio.frozenStatus6.liveRoom.lockTaken": "다른 편집 세션이 이 영역의 잠금을 먼저 획득했어요.",
+  "studio.frozenStatus6.liveRoom.lockUnsupported": "현재 팀 연결은 서버 확인형 편집 잠금을 지원하지 않아요.",
+  "studio.frozenStatus6.liveRoom.lockResponseTimeout": "팀 서버의 편집 잠금 응답 시간이 초과됐어요.",
+  "studio.frozenStatus6.liveRoom.lockSendFailed": "편집 잠금 요청을 보내지 못했어요.",
+  "studio.frozenStatus6.liveRoom.lockConfirmFailed": "편집 잠금 요청을 확인하지 못했어요.",
+  "studio.frozenStatus6.liveRoom.unlockRequestInvalid": "편집 잠금 해제 요청이 올바르지 않아요.",
+  "studio.frozenStatus6.liveRoom.noOwnedLock": "현재 세션이 소유한 편집 잠금이 없어요.",
+  "studio.frozenStatus6.liveRoom.unlockUnsupported": "현재 팀 연결은 서버 확인형 잠금 해제를 지원하지 않아요.",
+  "studio.frozenStatus6.liveRoom.unlockResponseTimeout": "팀 서버의 편집 잠금 해제 응답 시간이 초과됐어요.",
+  "studio.frozenStatus6.liveRoom.unlockSendFailed": "편집 잠금 해제 요청을 보내지 못했어요.",
+  "studio.frozenStatus6.liveRoom.unlockConfirmFailed": "편집 잠금 해제를 확인하지 못했어요.",
+  "studio.frozenStatus6.liveRoom.crdtSyncFailed": "CRDT 문서를 동기화하지 못했어요.",
+  "studio.frozenStatus6.liveRoom.crdtPublishFailed": "CRDT 변경을 게시하지 못했어요.",
+  "studio.frozenStatus6.liveRoom.inkSendFailed": "실시간 잉크 메시지를 보내지 못했어요.",
+  "studio.frozenStatus6.liveRoom.envelopeSendFailed": "공동작업 메시지를 보내지 못했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.liveRoom.unsupportedAuthority": "The server-verified shared-seat feature is unavailable.",
@@ -483,20 +483,20 @@ registerI18nLocaleEntries("en", {
 
 // ── studio-creator-pack-runtime.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.packRuntime.libraryFull": "해당 Studio 라이브러리가 가득 차서 아무 항목도 설치하지 않았습니다.",
-  "studio.frozenStatus6.packRuntime.installIncompleteRolledBack": "설치를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸습니다.",
-  "studio.frozenStatus6.packRuntime.validationFailed": "팩 검증에 실패했습니다.",
-  "studio.frozenStatus6.packRuntime.bundledReference": "이미 Studio에 내장된 안정적인 참조입니다.",
-  "studio.frozenStatus6.packRuntime.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없습니다.",
-  "studio.frozenStatus6.packRuntime.alreadyInstalled": "동일한 버전이 이미 실제 도구 라이브러리에 설치되어 있습니다.",
-  "studio.frozenStatus6.packRuntime.installStorageUnreadable": "브라우저 로컬 저장소를 안전하게 읽을 수 없어 설치하지 않았습니다.",
-  "studio.frozenStatus6.packRuntime.installedCount": "{count}개 항목을 실제 Studio 라이브러리에 설치했습니다.",
-  "studio.frozenStatus6.packRuntime.installRolledBack": "설치 확인에 실패해 기존 상태로 되돌렸습니다.",
-  "studio.frozenStatus6.packRuntime.bundledNotRemovable": "Studio 내장 참조는 로컬 라이브러리에서 제거하지 않습니다.",
-  "studio.frozenStatus6.packRuntime.noLocalItems": "이 팩이 만든 로컬 항목이 없습니다.",
-  "studio.frozenStatus6.packRuntime.removeStorageUnreadable": "브라우저 로컬 저장소를 안전하게 읽을 수 없어 제거하지 않았습니다.",
-  "studio.frozenStatus6.packRuntime.removeRolledBack": "제거를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸습니다.",
-  "studio.frozenStatus6.packRuntime.removedCount": "{count}개 팩 항목과 설치 마커를 이 기기에서 제거했습니다.",
+  "studio.frozenStatus6.packRuntime.libraryFull": "해당 Studio 라이브러리가 가득 차서 아무 항목도 설치하지 않았어요.",
+  "studio.frozenStatus6.packRuntime.installIncompleteRolledBack": "설치를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸어요.",
+  "studio.frozenStatus6.packRuntime.validationFailed": "팩 검증에 실패했어요.",
+  "studio.frozenStatus6.packRuntime.bundledReference": "이미 Studio에 내장된 안정적인 참조예요.",
+  "studio.frozenStatus6.packRuntime.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없어요.",
+  "studio.frozenStatus6.packRuntime.alreadyInstalled": "동일한 버전이 이미 실제 도구 라이브러리에 설치되어 있어요.",
+  "studio.frozenStatus6.packRuntime.installStorageUnreadable": "브라우저 로컬 저장소를 안전하게 읽을 수 없어 설치하지 않았어요.",
+  "studio.frozenStatus6.packRuntime.installedCount": "{count}개 항목을 실제 Studio 라이브러리에 설치했어요.",
+  "studio.frozenStatus6.packRuntime.installRolledBack": "설치 확인에 실패해 기존 상태로 되돌렸어요.",
+  "studio.frozenStatus6.packRuntime.bundledNotRemovable": "Studio 내장 참조는 로컬 라이브러리에서 제거하지 않아요.",
+  "studio.frozenStatus6.packRuntime.noLocalItems": "이 팩이 만든 로컬 항목이 없어요.",
+  "studio.frozenStatus6.packRuntime.removeStorageUnreadable": "브라우저 로컬 저장소를 안전하게 읽을 수 없어 제거하지 않았어요.",
+  "studio.frozenStatus6.packRuntime.removeRolledBack": "제거를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸어요.",
+  "studio.frozenStatus6.packRuntime.removedCount": "{count}개 팩 항목과 설치 마커를 이 기기에서 제거했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.packRuntime.libraryFull": "That Studio library is full, so no items were installed.",
@@ -517,13 +517,13 @@ registerI18nLocaleEntries("en", {
 
 // ── studio-document-envelope.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.envelope.invalidJsonValue": "Studio 문서 envelope를 안전하게 검증하지 못했습니다.",
-  "studio.frozenStatus6.envelope.canonicalMismatch": "Studio 문서 envelope가 canonical JSON 표현과 일치하지 않습니다.",
-  "studio.frozenStatus6.envelope.stepBudgetExceeded": "Studio 문서 migration 단계 수가 실행 budget을 넘었습니다.",
-  "studio.frozenStatus6.envelope.byteBudgetExceeded": "Studio 문서 migration 누적 바이트가 실행 budget을 넘었습니다.",
-  "studio.frozenStatus6.envelope.checksumFailed": "Studio 문서 migration provenance checksum을 계산하지 못했습니다.",
-  "studio.frozenStatus6.envelope.pathBroken": "등록된 Studio 문서 migration 경로가 실행 중 끊어졌습니다.",
-  "studio.frozenStatus6.envelope.migratorFailed": "Studio 문서 migrator 실행이 실패했습니다.",
+  "studio.frozenStatus6.envelope.invalidJsonValue": "Studio 문서 envelope를 안전하게 검증하지 못했어요.",
+  "studio.frozenStatus6.envelope.canonicalMismatch": "Studio 문서 envelope가 canonical JSON 표현과 일치하지 않아요.",
+  "studio.frozenStatus6.envelope.stepBudgetExceeded": "Studio 문서 migration 단계 수가 실행 budget을 넘었어요.",
+  "studio.frozenStatus6.envelope.byteBudgetExceeded": "Studio 문서 migration 누적 바이트가 실행 budget을 넘었어요.",
+  "studio.frozenStatus6.envelope.checksumFailed": "Studio 문서 migration provenance checksum을 계산하지 못했어요.",
+  "studio.frozenStatus6.envelope.pathBroken": "등록된 Studio 문서 migration 경로가 실행 중 끊어졌어요.",
+  "studio.frozenStatus6.envelope.migratorFailed": "Studio 문서 migrator 실행이 실패했어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.envelope.invalidJsonValue": "Could not safely validate the Studio document envelope.",
@@ -579,19 +579,19 @@ registerI18nLocaleEntries("en", {
 
 // ── vrm/studio-vrm-project-library.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.vrmLibrary.bytesInvalid": "로컬 VRM이 GLB/VRM 안전 검사를 통과하지 못해 archive에 포함하지 않았습니다.",
-  "studio.frozenStatus6.vrmLibrary.hashMismatch": "로컬 VRM의 실제 SHA-256이 장면 문서의 모델 해시와 일치하지 않습니다.",
-  "studio.frozenStatus6.vrmLibrary.licenseRestricted": "VRM 이용 조건이 프로젝트 archive 재배포를 허용하지 않아 모델 파일을 포함하지 않았습니다.",
-  "studio.frozenStatus6.vrmLibrary.metadataConflict": "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌합니다.",
-  "studio.frozenStatus6.vrmLibrary.mimeMismatch": "로컬 VRM의 검증된 MIME 정보가 VRM 라이브러리 계약과 일치하지 않습니다.",
-  "studio.frozenStatus6.vrmLibrary.notFound": "장면이 가리키는 VRM을 이 기기의 검증 라이브러리에서 찾지 못했습니다.",
-  "studio.frozenStatus6.vrmLibrary.sizeMismatch": "로컬 VRM의 실제 크기가 장면 문서의 모델 크기와 일치하지 않습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentBytesInvalid": "archive의 VRM attachment가 GLB/VRM 안전 검사를 통과하지 못했습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentHashMismatch": "archive VRM attachment의 실제 SHA-256이 장면 문서와 일치하지 않습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentMetadataMismatch": "archive VRM attachment가 장면 문서의 모델 해시 위치와 안전하게 연결되지 않았습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentMimeMismatch": "archive attachment의 kind 또는 MIME이 VRM 계약과 일치하지 않습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentMissing": "가져온 archive에 장면이 사용하는 VRM attachment가 없습니다.",
-  "studio.frozenStatus6.vrmLibrary.attachmentSizeMismatch": "archive VRM attachment의 실제 크기가 장면 문서와 일치하지 않습니다.",
+  "studio.frozenStatus6.vrmLibrary.bytesInvalid": "로컬 VRM이 GLB/VRM 안전 검사를 통과하지 못해 archive에 포함하지 않았어요.",
+  "studio.frozenStatus6.vrmLibrary.hashMismatch": "로컬 VRM의 실제 SHA-256이 장면 문서의 모델 해시와 일치하지 않아요.",
+  "studio.frozenStatus6.vrmLibrary.licenseRestricted": "VRM 이용 조건이 프로젝트 archive 재배포를 허용하지 않아 모델 파일을 포함하지 않았어요.",
+  "studio.frozenStatus6.vrmLibrary.metadataConflict": "같은 VRM 해시를 참조하는 장면들의 모델 크기 또는 MIME 정보가 충돌해요.",
+  "studio.frozenStatus6.vrmLibrary.mimeMismatch": "로컬 VRM의 검증된 MIME 정보가 VRM 라이브러리 계약과 일치하지 않아요.",
+  "studio.frozenStatus6.vrmLibrary.notFound": "장면이 가리키는 VRM을 이 기기의 검증 라이브러리에서 찾지 못했어요.",
+  "studio.frozenStatus6.vrmLibrary.sizeMismatch": "로컬 VRM의 실제 크기가 장면 문서의 모델 크기와 일치하지 않아요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentBytesInvalid": "archive의 VRM attachment가 GLB/VRM 안전 검사를 통과하지 못했어요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentHashMismatch": "archive VRM attachment의 실제 SHA-256이 장면 문서와 일치하지 않아요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentMetadataMismatch": "archive VRM attachment가 장면 문서의 모델 해시 위치와 안전하게 연결되지 않았어요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentMimeMismatch": "archive attachment의 kind 또는 MIME이 VRM 계약과 일치하지 않아요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentMissing": "가져온 archive에 장면이 사용하는 VRM attachment가 없어요.",
+  "studio.frozenStatus6.vrmLibrary.attachmentSizeMismatch": "archive VRM attachment의 실제 크기가 장면 문서와 일치하지 않아요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmLibrary.bytesInvalid": "The local VRM did not pass the GLB/VRM safety checks, so it was not included in the archive.",
@@ -611,22 +611,22 @@ registerI18nLocaleEntries("en", {
 
 // ── vrm/studio-vrm-surface-paint-tool.ts
 registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus6.surfacePaint.brushReady": "V12 UV 브러시가 준비됐습니다.",
-  "studio.frozenStatus6.surfacePaint.memoryInsufficient": "이 획을 원자적으로 되돌릴 메모리가 부족해 텍스처를 변경하지 않았습니다.",
-  "studio.frozenStatus6.surfacePaint.uploadFailed": "아틀라스 업로드가 실패해 획 전체를 되돌리고 마지막 성공 결과를 유지했습니다. 다음 작업 전에 provider 또는 도구를 명시적으로 선택하세요.",
-  "studio.frozenStatus6.surfacePaint.runtimeEnded": "선택한 V12 UV 표면 브러시 runtime이 이미 종료됐습니다.",
-  "studio.frozenStatus6.surfacePaint.runtimeBusy": "선택한 V12 UV 표면 브러시 runtime이 다른 표면 작업을 처리 중입니다.",
-  "studio.frozenStatus6.surfacePaint.targetInvalid": "선택한 V12 UV 표면 브러시 runtime의 현재 텍스처 대상이 유효하지 않습니다.",
-  "studio.frozenStatus6.surfacePaint.toolEnded": "선택한 V12 UV 표면 브러시 도구가 이미 종료됐습니다.",
-  "studio.frozenStatus6.surfacePaint.previousStrokeActive": "이전 V12 UV 표면 획이 아직 끝나지 않았습니다.",
-  "studio.frozenStatus6.surfacePaint.providerDisconnected": "선택한 V12 UV 표면 브러시 provider가 연결되지 않았습니다.",
-  "studio.frozenStatus6.surfacePaint.invalidPointerOrBrush": "포인터 또는 브러시 값이 유효하지 않아 선택한 표면 획을 거부했습니다.",
-  "studio.frozenStatus6.surfacePaint.seamFaceMissing": "UV seam을 증명할 faceIndex가 없어 선택한 표면 획을 거부했습니다.",
-  "studio.frozenStatus6.surfacePaint.collectingStroke": "V12 UV 획을 수집 중입니다. 포인터를 놓으면 한 번에 아틀라스에 저장합니다.",
-  "studio.frozenStatus6.surfacePaint.chartSplitting": "UV chart 경계를 나눈 뒤 아틀라스에 한 획으로 저장하는 중입니다.",
-  "studio.frozenStatus6.surfacePaint.strokeDataFailed": "V12 획 데이터를 만들 수 없어 표면을 변경하지 않았습니다.",
-  "studio.frozenStatus6.surfacePaint.strokeCanceled": "V12 UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했습니다.",
-  "studio.frozenStatus6.surfacePaint.strokeCanceling": "진행 중인 V12 UV 획을 원자적으로 취소하는 중입니다.",
+  "studio.frozenStatus6.surfacePaint.brushReady": "V12 UV 브러시가 준비됐어요.",
+  "studio.frozenStatus6.surfacePaint.memoryInsufficient": "이 획을 원자적으로 되돌릴 메모리가 부족해 텍스처를 변경하지 않았어요.",
+  "studio.frozenStatus6.surfacePaint.uploadFailed": "아틀라스 업로드가 실패해 획 전체를 되돌리고 마지막 성공 결과를 유지했어요. 다음 작업 전에 provider 또는 도구를 명시적으로 선택하세요.",
+  "studio.frozenStatus6.surfacePaint.runtimeEnded": "선택한 V12 UV 표면 브러시 runtime이 이미 종료됐어요.",
+  "studio.frozenStatus6.surfacePaint.runtimeBusy": "선택한 V12 UV 표면 브러시 runtime이 다른 표면 작업을 처리 중이에요.",
+  "studio.frozenStatus6.surfacePaint.targetInvalid": "선택한 V12 UV 표면 브러시 runtime의 현재 텍스처 대상이 유효하지 않아요.",
+  "studio.frozenStatus6.surfacePaint.toolEnded": "선택한 V12 UV 표면 브러시 도구가 이미 종료됐어요.",
+  "studio.frozenStatus6.surfacePaint.previousStrokeActive": "이전 V12 UV 표면 획이 아직 끝나지 않았어요.",
+  "studio.frozenStatus6.surfacePaint.providerDisconnected": "선택한 V12 UV 표면 브러시 provider가 연결되지 않았어요.",
+  "studio.frozenStatus6.surfacePaint.invalidPointerOrBrush": "포인터 또는 브러시 값이 유효하지 않아 선택한 표면 획을 거부했어요.",
+  "studio.frozenStatus6.surfacePaint.seamFaceMissing": "UV seam을 증명할 faceIndex가 없어 선택한 표면 획을 거부했어요.",
+  "studio.frozenStatus6.surfacePaint.collectingStroke": "V12 UV 획을 수집 중이에요. 포인터를 놓으면 한 번에 아틀라스에 저장해요.",
+  "studio.frozenStatus6.surfacePaint.chartSplitting": "UV chart 경계를 나눈 뒤 아틀라스에 한 획으로 저장하는 중이에요.",
+  "studio.frozenStatus6.surfacePaint.strokeDataFailed": "V12 획 데이터를 만들 수 없어 표면을 변경하지 않았어요.",
+  "studio.frozenStatus6.surfacePaint.strokeCanceled": "V12 UV 획을 취소해 아틀라스와 실행 취소 기록을 그대로 유지했어요.",
+  "studio.frozenStatus6.surfacePaint.strokeCanceling": "진행 중인 V12 UV 획을 원자적으로 취소하는 중이에요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.surfacePaint.brushReady": "The V12 UV brush is ready.",

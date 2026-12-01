@@ -45,7 +45,7 @@ const READINESS_METRIC_LABELS: Readonly<Record<string, BilingualLabel>> = Object
   continuity: { ko: "연속성", en: "Continuity" },
   technical: { ko: "규격", en: "Technical" },
   reviewOwnership: { ko: "검수 담당", en: "Review owners" },
-  rightsAiCredit: { ko: "권리·AI·크레딧", en: "Rights, AI & credit" },
+  rightsAiCredit: { ko: "권리, AI, 크레딧", en: "Rights, AI & credit" },
 });
 
 const INSTRUCTION_GROUPS: readonly { readonly priority: CreativeInstructionPriority; readonly label: BilingualLabel; readonly hint: BilingualLabel }[] = [
@@ -78,7 +78,7 @@ export function ProductionHandoffSurface({
       <div className="space-y-4">
         <ProductionDivisionHandoffTriageSuite aggregate={aggregate} episodeId={null} episodeLabel={bt("전체 회차", "All episodes")} canEdit={canEdit} execute={execute} />
         <ProductionEmptyState
-          title={bt("스토리 인계 패키지가 없습니다", "No story handoff package")}
+          title={bt("스토리 인계 패키지가 없어요", "No story handoff package")}
           description={bt("스토리 확정 후 회차 의도와 참고 파일을 묶어 다음 작업자에게 전달하세요.", "After locking the story, bundle the episode intent and references for the next artist.")}
         />
       </div>
@@ -105,7 +105,7 @@ export function ProductionHandoffSurface({
         <div className="xl:col-span-2">
           <ProductionSectionCard
             title={bt(`진행 중인 인계 ${activeHandoffs.length}건`, `${activeHandoffs.length} handoffs in progress`)}
-            description={bt("회차를 골라 인계 내용을 확인하세요. 주간 연재는 여러 회차의 인계가 함께 진행됩니다.", "Pick an episode to review its handoff. A weekly series often runs several episode handoffs in parallel.")}
+            description={bt("회차를 골라 인계 내용을 확인하세요. 주간 연재는 여러 회차의 인계가 함께 진행돼요.", "Pick an episode to review its handoff. A weekly series often runs several episode handoffs in parallel.")}
           >
             <div className="flex flex-wrap gap-2" role="group" aria-label={bt("인계 선택", "Choose a handoff")}>
               {activeHandoffs.map((entry) => {
@@ -142,7 +142,7 @@ export function ProductionHandoffSurface({
       </div>
       <ProductionSectionCard
         title={bt("인계 준비도", "Handoff readiness")}
-        description={bt("필수 확인 항목이 하나라도 남으면 다음 작업을 시작할 수 없습니다.", "The next step can't start while a required item is missing.")}
+        description={bt("필수 확인 항목이 하나라도 남으면 다음 작업을 시작할 수 없어요.", "The next step can't start while a required item is missing.")}
       >
         <div className="flex items-end justify-between gap-4 rounded-xl border border-line bg-panel p-4">
           <div>
@@ -168,11 +168,11 @@ export function ProductionHandoffSurface({
                 <p className="mt-2 text-[0.6875rem] leading-4 text-fg-3">
                   {nextProcess.taskCount > 0
                     ? bt(
-                        `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 공정 보드에 있습니다.`,
+                        `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 공정 보드에 있어요.`,
                         `${nextProcess.openTaskCount} of ${nextProcess.taskCount} ${nextProcessLabel} tasks for this episode are open on the board.`,
                       )
                     : bt(
-                        `${episodeName} ${nextProcessLabel} 작업이 아직 없습니다. 공정 보드에서 만들 수 있습니다.`,
+                        `${episodeName} ${nextProcessLabel} 작업이 아직 없어요. 공정 보드에서 만들 수 있어요.`,
                         `No ${nextProcessLabel} tasks yet for this episode — you can create them on the board.`,
                       )}
                 </p>
@@ -180,7 +180,7 @@ export function ProductionHandoffSurface({
             ) : (
               <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2">
                 {bt(
-                  `막힌 항목 ${readiness.hardBlocks.length}개를 해결하면 다음 공정(${nextProcessLabel})을 바로 열 수 있습니다.`,
+                  `막힌 항목 ${readiness.hardBlocks.length}개를 해결하면 다음 공정(${nextProcessLabel})을 바로 열 수 있어요.`,
                   `Clear the ${readiness.hardBlocks.length} blockers to open the next process (${nextProcessLabel}) right away.`,
                 )}
               </p>
@@ -243,7 +243,7 @@ export function ProductionHandoffSurface({
               <p className="text-xs font-bold text-fg">{bt("이 회차의 인계 방향", "Handoff directions for this episode")}</p>
               <p className="mt-0.5 text-[0.6875rem] leading-4 text-fg-3">
                 {bt(
-                  "방향을 누르면 그 공정의 보드 열로 이동합니다. 첫 방향이 지금 열 다음 공정이고, 나머지는 후단 인계입니다.",
+                  "방향을 누르면 그 공정의 보드 열로 이동해요. 첫 방향이 지금 열 다음 공정이고, 나머지는 후단 인계예요.",
                   "Select a direction to open that process column on the board. The first direction is the next process; the rest are downstream handoffs.",
                 )}
               </p>
@@ -271,7 +271,7 @@ export function ProductionHandoffSurface({
 
         <ProductionSectionCard
           title={bt("질문·결정", "Questions & decisions")}
-          description={bt("막힌 질문은 답변이나 명시적인 위험 감수 전까지 다음 공정을 열지 않습니다.", "Blocking questions keep the next step closed until answered or the risk is accepted.")}
+          description={bt("막힌 질문은 답변이나 명시적인 위험 감수 전까지 다음 공정을 열지 않아요.", "Blocking questions keep the next step closed until answered or the risk is accepted.")}
         >
           <div className="space-y-2">
             {clarifications.map((thread) => {
@@ -303,7 +303,7 @@ export function ProductionHandoffSurface({
                 </article>
               );
             })}
-            {clarifications.length === 0 ? <p className="text-xs text-fg-3">{bt("질문이 없습니다.", "No questions.")}</p> : null}
+            {clarifications.length === 0 ? <p className="text-xs text-fg-3">{bt("질문이 없어요.", "No questions.")}</p> : null}
           </div>
         </ProductionSectionCard>
       </div>

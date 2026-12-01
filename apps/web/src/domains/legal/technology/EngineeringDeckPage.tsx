@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -84,6 +86,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 /** 주소를 위치로 바꿀 때 쓰는 트랙별 슬라이드 수·id(번역 없이 계산된다). 모듈 상수라 렌더마다 새로 만들지 않는다. */
 const DECK_POSITION_SOURCE: DeckPositionSource = { count: deckTrackSlideCount, ids: deckTrackSlideIds };
+
+const TechSeminarShowcaseStudio = lazy(() => import("./seminar-showcase/TechSeminarShowcaseStudio"));
 
 const PRIMARY_BUTTON =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
@@ -221,8 +225,8 @@ export function EngineeringDeckPage() {
     });
     const opened = window.open(href, "toonstudio-deck-presenter", "popup=yes,width=1280,height=800");
     setNotice(opened
-      ? bi("발표자 창을 열었습니다. 이 창은 프로젝터에서 발표 시작(F)을 누르세요.", "Presenter window opened. Press Present (F) in this window on the projector.")
-      : bi("팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 시도하세요.", "The popup was blocked. Allow popups and try again."));
+      ? bi("발표자 창을 열었습니다. 프로젝터에 띄운 이 창에서 발표 시작(F)을 누르면 됩니다.", "Presenter window opened. Press Present (F) in this window on the projector.")
+      : bi("팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 열면 됩니다.", "The popup was blocked. Allow popups and try again."));
   };
 
   const copyCurrentSlideLink = async (): Promise<void> => {
@@ -230,7 +234,7 @@ export function EngineeringDeckPage() {
     const href = `${window.location.origin}${engineeringDeckHref({ track: position.track, index, slideId: slide?.id })}`;
     try {
       await navigator.clipboard.writeText(href);
-      setNotice(bi("현재 슬라이드 링크를 복사했어요.", "Current slide link copied."));
+      setNotice(bi("현재 슬라이드 링크를 복사했습니다.", "Current slide link copied."));
     } catch {
       setNotice(formatI18nTemplate(String(bi("복사할 링크: {value0}", "Copy this link: {value0}")), { value0: href }));
     }
@@ -259,11 +263,11 @@ export function EngineeringDeckPage() {
       filename,
     );
     setNotice(scope.section
-      ? formatI18nTemplate(String(bi("오프라인 발표본을 만들었습니다({value0} {value1}장만 포함). 영상·외부 링크·서비스 기능은 포함하지 않습니다.", "Offline deck created ({value0}, {value1} slides only). Videos, external links and service capabilities are not included.")), {
+      ? formatI18nTemplate(String(bi("오프라인 발표본을 만들었습니다({value0} {value1}장만 포함). 영상과 외부 링크, 서비스 기능은 넣지 않습니다.", "Offline deck created ({value0}, {value1} slides only). Videos, external links and service capabilities are not included.")), {
         value0: scope.section.title,
         value1: scope.slides.length,
       })
-      : bi("오프라인 발표본을 만들었습니다. 영상·외부 링크·서비스 기능은 포함하지 않습니다.", "Offline deck created. Videos, external links and service capabilities are not included."));
+      : bi("오프라인 발표본을 만들었습니다. 영상과 외부 링크, 서비스 기능은 넣지 않습니다.", "Offline deck created. Videos, external links and service capabilities are not included."));
   };
 
   const toggleOverview = useCallback(() => {
@@ -421,7 +425,7 @@ export function EngineeringDeckPage() {
             "The presenter window keeps the same slide as the audience screen over BroadcastChannel. The timer compares each slide's planned time with the actual pace against the section budget.",
           ),
           bi(
-            "오프라인 발표본과 인쇄 덱은 영상·외부 링크·서비스 기능을 빼고 내보냅니다. 네트워크가 없는 발표장에서도 같은 슬라이드를 보여 주기 위한 제약입니다.",
+            "오프라인 발표본과 인쇄 덱은 영상과 외부 링크, 서비스 기능을 빼고 내보냅니다. 네트워크가 없는 발표장에서도 같은 슬라이드를 보여 주려는 제약입니다.",
             "The offline deck and the print deck are exported without videos, external links or service capabilities — a deliberate constraint so the same slides work in a venue with no network.",
           ),
         ]}
@@ -520,7 +524,7 @@ export function EngineeringDeckPage() {
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft/25 px-4 py-3 text-sm text-fg-2" role="status">
             <RotateCcw size={16} className="text-accent" aria-hidden="true" />
             <span className="flex-1">
-              {formatI18nTemplate(String(bi("이 탭에서 {value0}번 슬라이드까지 보셨어요.", "You were on slide {value0} in this tab.")), { value0: position.resumeIndex + 1 })}
+              {formatI18nTemplate(String(bi("이 탭에서 {value0}번 슬라이드까지 보셨습니다.", "You were on slide {value0} in this tab.")), { value0: position.resumeIndex + 1 })}
             </span>
             <button type="button" className={CONTROL_BUTTON} onClick={() => goTo(position.resumeIndex ?? 0)}>
               {bi("이어서 보기", "Resume")}
@@ -631,6 +635,15 @@ export function EngineeringDeckPage() {
       {position.track === "talk" ? <EngineeringSeminarPrep model={model} onJump={goTo} onOpenAtlas={openAtlasCard} /> : null}
       <WorkshopModules />
       <EngineeringSeminarResources />
+      <Suspense
+        fallback={(
+          <div className="mt-10 rounded-3xl border border-line/60 bg-panel/40 px-6 py-5 text-xs font-bold text-fg-3" aria-busy="true">
+            {bi("Remotion 모션 도식과 실무 레시피 6가지를 불러오는 중입니다…", "Loading Remotion motion diagrams and reusable recipes…")}
+          </div>
+        )}
+      >
+        <TechSeminarShowcaseStudio />
+      </Suspense>
       <EngineeringFreeAiTokenGuide />
 
       <PrintDeck slides={scope.slides} firstIndex={scope.firstIndex} total={model.slides.length} sections={model.sections} />

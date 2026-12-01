@@ -76,7 +76,7 @@ export function StudioExportOpenRasterSection({
         {openRasterBusy ? "픽셀 인코딩 중" : `${openRasterFormat.toUpperCase()} 저장`}
       </button>
       <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
-        QOI·TGA·PAM·TIFF는 투명도를 보존합니다. BMP·PPM은 호환성을 위해 흰색 배경에 합성합니다.
+        QOI, TGA, PAM, TIFF는 투명도를 보존해요. BMP와 PPM은 호환성을 위해 흰색 배경에 합성해요.
       </p>
       <p
         aria-live="polite"

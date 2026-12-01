@@ -140,7 +140,7 @@ export function ResourceLayout({
             className="aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
           <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
-            {layoutTx("브랜드 콘셉트 아트 · 실제 화면이 아닙니다")}
+            {layoutTx("브랜드 콘셉트 아트 · 실제 화면이 아니에요")}
           </figcaption>
         </figure>
       ) : null}
@@ -166,7 +166,7 @@ export function ResourceLayout({
     <details className="resource-follow-up group/follow-up">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between border-t border-line py-3 text-sm font-medium text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">{layoutTx("다음 창작 단계")}<span aria-hidden="true">⌄</span></summary>
     <footer className="resource-next-work">
-      <div><p className="text-xs font-medium text-accent">{layoutTx("자료에서 원고로")}</p><h2>{layoutTx("찾아낸 장면을, 웹툰으로 그릴 시간")}</h2><p className="max-sm:hidden">{layoutTx("자료에서 얻은 형태와 분위기를 내 이야기로 바꿔보세요. ToonStudio의 브러시와 레이어로 구도를 잡고, 필요한 표현은 제작 강좌에서 익힐 수 있습니다.")}</p></div>
+      <div><p className="text-xs font-medium text-accent">{layoutTx("자료에서 원고로")}</p><h2>{layoutTx("찾아낸 장면을, 웹툰으로 그릴 시간")}</h2><p className="max-sm:hidden">{layoutTx("자료에서 얻은 형태와 분위기를 내 이야기로 바꿔보세요. ToonStudio의 브러시와 레이어로 구도를 잡고, 필요한 표현은 제작 강좌에서 익힐 수 있어요.")}</p></div>
       <div className="flex flex-wrap gap-2">
         <Link className={`${RESOURCE_BUTTON} border-accent bg-accent text-on-accent hover:bg-accent-2`} to="/studio" reloadDocument>{layoutTx("스튜디오 열기 ↗")}</Link>
         <Link className={RESOURCE_BUTTON} to="/learn">{layoutTx("제작 강좌")}</Link>
@@ -184,9 +184,9 @@ export function LocalSaveNotice({ error, saving = false, writable = true }: { er
   return <div className="local-save-caption grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 gap-y-1 text-xs leading-5 text-fg-3">
     <HardDrive size={14} strokeWidth={1.5} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-3" />
     <div className="min-w-0 space-y-1">
-      <p>{noticeTx("자료와 기획서는 이 브라우저에만 저장됩니다. 계정·다른 기기로 동기화되지 않습니다. 공용 기기에서는 개인 작업 정보를 저장하지 마세요.")}</p>
-      {saving && <p role="status" className="text-fg-2">{noticeTx("다른 탭의 변경을 확인하며 저장하고 있습니다…")}</p>}
-      {!writable && <p className="text-fg-2">{noticeTx("이 환경에서는 안전한 동시 저장을 사용할 수 없습니다. 읽기·내보내기는 가능하며, 저장은 HTTPS의 최신 브라우저를 이용하세요.")}</p>}
+      <p>{noticeTx("자료와 기획서는 이 브라우저에만 저장돼요. 계정·다른 기기로 동기화되지 않아요. 공용 기기에서는 개인 작업 정보를 저장하지 마세요.")}</p>
+      {saving && <p role="status" className="text-fg-2">{noticeTx("다른 탭의 변경을 확인하며 저장하고 있어요…")}</p>}
+      {!writable && <p className="text-fg-2">{noticeTx("이 환경에서는 안전한 동시 저장을 사용할 수 없어요. 읽기·내보내기는 가능하며, 저장은 HTTPS의 최신 브라우저를 이용하세요.")}</p>}
       {error && <p role="alert" className="font-medium text-fg">{formatI18nTemplate(noticeTx("저장 오류: {v0}"), { v0: error })}</p>}
     </div>
   </div>;

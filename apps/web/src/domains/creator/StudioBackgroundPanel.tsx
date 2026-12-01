@@ -251,7 +251,7 @@ export function StudioBackgroundPanel({
 
       {preferenceAuthority === "memory-only" ? (
         <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
-          최근 배경은 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다.
+          최근 배경은 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
         </p>
       ) : null}
 

@@ -45,7 +45,7 @@ describe("StudioMagicPoserPanel", () => {
 
   it("빈 상태 안내를 표시한다 (씬 미연결)", () => {
     render(<StudioMagicPoserPanel scene={null} />);
-    expect(screen.getByText("3D 씬이 연결되지 않았습니다")).toBeTruthy();
+    expect(screen.getByText("3D 씬이 연결되지 않았어요")).toBeTruthy();
   });
 
   it("8개 탭을 표시한다", () => {
@@ -65,6 +65,32 @@ describe("StudioMagicPoserPanel", () => {
       "rightHand",
       expect.any(Array),
     );
+  });
+
+  it("오른손 미러는 오른손목에만 반사하고 컬 미세 조정은 그 손가락만 편집한다", () => {
+    const scene = { ...createSceneStub(), setFingerCurls: vi.fn(), setFingerSpread: vi.fn() };
+    render(<StudioMagicPoserPanel scene={scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "손" }));
+    fireEvent.click(screen.getByRole("button", { name: "좌우 미러" }));
+    fireEvent.click(screen.getByRole("button", { name: "가리키기" }));
+    expect(scene.setJointRotation).toHaveBeenCalledExactlyOnceWith("rightHand", expect.arrayContaining([-0.2]));
+    fireEvent.change(screen.getByLabelText(/검지/), { target: { value: "38" } });
+    expect(scene.setFingerCurls).toHaveBeenLastCalledWith("right", { index: 38 });
+    expect(scene.setJointRotation).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "왼손" }));
+    expect((screen.getByLabelText(/검지/) as HTMLInputElement).value).toBe("0");
+    fireEvent.click(screen.getByRole("button", { name: "오른손" }));
+    expect((screen.getByLabelText(/검지/) as HTMLInputElement).value).toBe("38");
+  });
+
+  it("손 스캐너나 포즈 라이브러리에서 갱신한 관절 값을 현재 손의 슬라이더에 표시한다", () => {
+    const scene = createSceneStub();
+    const view = render(<StudioMagicPoserPanel scene={scene} currentFingerPose={{ right: { index: [73, 52, 31] } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "손" }));
+    const slider = screen.getByLabelText(/검지/) as HTMLInputElement;
+    expect(slider.value).toBe("73");
+    view.rerender(<StudioMagicPoserPanel scene={scene} currentFingerPose={{ right: { index: [26, 40, 30] } }} />);
+    expect(slider.value).toBe("26");
   });
 
   it("손가락 컬 슬라이더가 동작한다 (MP1)", () => {
@@ -240,10 +266,10 @@ describe("StudioMagicPoserPanel", () => {
     render(<StudioMagicPoserPanel scene={scene} />);
     fireEvent.click(screen.getByRole("button", { name: "복제" }));
     fireEvent.click(screen.getByRole("button", { name: "현재 포즈 복사" }));
-    expect(screen.getByText(/복사했습니다/)).toBeTruthy();
+    expect(screen.getByText(/복사했어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "붙여넣기" }));
     expect(scene.setPose).toHaveBeenCalled();
-    expect(screen.getByText(/적용했습니다/)).toBeTruthy();
+    expect(screen.getByText(/적용했어요/)).toBeTruthy();
   });
 
   it("핸들 가이드 4종을 표시한다 (MP7)", () => {
@@ -295,10 +321,10 @@ describe("StudioMagicPoserPanel", () => {
     render(<StudioMagicPoserPanel scene={createSceneStub()} />);
     fireEvent.click(screen.getByRole("button", { name: "손" }));
     expect(
-      screen.getByRole("note", { name: "손 프리셋 — 10초 가이드 안내" }),
+      screen.getByRole("note", { name: "손 프리셋 10초 사용법 안내" }),
     ).toBeTruthy();
     expect(
-      screen.getByText(/손 모양 카드를 클릭하면 3D 손에 바로 적용됩니다/),
+      screen.getByText(/손 모양 카드를 클릭하면 3D 손에 바로 적용돼요/),
     ).toBeTruthy();
   });
 

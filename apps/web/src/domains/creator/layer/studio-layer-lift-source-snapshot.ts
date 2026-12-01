@@ -144,7 +144,7 @@ function abortFailure(
   return snapshotFailure(
     "state",
     "aborted",
-    "의미 레이어 분리 원본 준비를 취소했습니다.",
+    "의미 레이어 분리 원본 준비를 취소했어요.",
     sourceId,
   );
 }
@@ -227,7 +227,7 @@ function defaultReadPixels(
 ): Uint8ClampedArray {
   const prepared = createPixelEditCanvas(width, height);
   if (!prepared) {
-    throw new Error("의미 레이어 분리용 sRGB 캔버스를 만들 수 없습니다.");
+    throw new Error("의미 레이어 분리용 sRGB 캔버스를 만들 수 없어요.");
   }
   const { ctx } = prepared;
   ctx.clearRect(0, 0, width, height);
@@ -306,7 +306,7 @@ function revalidateCurrent(
     return snapshotFailure(
       "state",
       "source-changed",
-      "원본 준비 중 현재 이미지 상태를 다시 확인하지 못했습니다.",
+      "원본 준비 중 현재 이미지 상태를 다시 확인하지 못했어요.",
       expected.sourceId,
     );
   }
@@ -314,7 +314,7 @@ function revalidateCurrent(
     return snapshotFailure(
       "state",
       "source-changed",
-      "원본 준비 중 선택 이미지가 바뀌었습니다. 최신 이미지에서 다시 실행해 주세요.",
+      "원본 준비 중 선택 이미지가 바뀌었어요. 최신 이미지에서 다시 실행해 주세요.",
       expected.sourceId,
     );
   }
@@ -335,7 +335,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "availability",
       "source-state-invalid",
-      "선택 이미지 상태를 안전하게 확인하지 못했습니다.",
+      "선택 이미지 상태를 안전하게 확인하지 못했어요.",
       input.availability.selectedIds[0] ?? null,
     );
   }
@@ -351,7 +351,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "state",
       "source-state-invalid",
-      "선택 이미지 스냅샷이 현재 문서와 일치하지 않습니다.",
+      "선택 이미지 스냅샷이 현재 문서와 일치하지 않아요.",
       initial.sourceId,
     );
   }
@@ -363,7 +363,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "state",
       "source-state-invalid",
-      "선택 이미지 속성을 안전하게 복제하지 못했습니다.",
+      "선택 이미지 속성을 안전하게 복제하지 못했어요.",
       initial.sourceId,
     );
   }
@@ -380,7 +380,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "state",
       "source-state-invalid",
-      "선택 이미지 속성을 같은 상태로 고정하지 못했습니다.",
+      "선택 이미지 속성을 같은 상태로 고정하지 못했어요.",
       initial.sourceId,
     );
   }
@@ -405,8 +405,8 @@ export async function createStudioLayerLiftSourceSnapshot(
       "decode",
       "source-load-failed",
       initial.readbackRequirement === "cors-probe"
-        ? "외부 이미지가 CORS 읽기를 허용하지 않거나 원본을 불러오지 못했습니다."
-        : "선택 이미지 원본을 불러오지 못했습니다.",
+        ? "외부 이미지가 CORS 읽기를 허용하지 않거나 원본을 불러오지 못했어요."
+        : "선택 이미지 원본을 불러오지 못했어요.",
       initial.sourceId,
     );
   }
@@ -420,7 +420,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "decode",
       "source-decoded-dimensions-invalid",
-      "디코드된 이미지의 자연 해상도를 확인할 수 없습니다.",
+      "디코드된 이미지의 자연 해상도를 확인할 수 없어요.",
       initial.sourceId,
     );
   }
@@ -436,7 +436,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "decode",
       "source-decoded-budget-exceeded",
-      "디코드된 이미지 원본이 의미 레이어 분리 안전 해상도를 넘습니다.",
+      "디코드된 이미지 원본이 의미 레이어 분리 안전 해상도를 넘어요.",
       initial.sourceId,
     );
   }
@@ -457,14 +457,14 @@ export async function createStudioLayerLiftSourceSnapshot(
       return snapshotFailure(
         "readback",
         "source-readback-blocked",
-        "브라우저가 외부 이미지 픽셀 읽기를 차단했습니다. CORS가 허용된 원본이 필요합니다.",
+        "브라우저가 외부 이미지 픽셀 읽기를 차단했어요. CORS가 허용된 원본이 필요해요.",
         initial.sourceId,
       );
     }
     return snapshotFailure(
       "readback",
       "source-rasterization-failed",
-      "선택 이미지를 요소 로컬 sRGB 픽셀로 변환하지 못했습니다.",
+      "선택 이미지를 요소 로컬 sRGB 픽셀로 변환하지 못했어요.",
       initial.sourceId,
     );
   }
@@ -473,7 +473,7 @@ export async function createStudioLayerLiftSourceSnapshot(
     return snapshotFailure(
       "readback",
       "source-pixel-buffer-invalid",
-      "이미지 픽셀 길이가 요소 로컬 해상도와 일치하지 않습니다.",
+      "이미지 픽셀 길이가 요소 로컬 해상도와 일치하지 않아요.",
       initial.sourceId,
     );
   }
@@ -509,7 +509,7 @@ export async function createStudioLayerLiftSourceSnapshot(
       return snapshotFailure(
         "filter",
         "source-filter-failed",
-        "선택 이미지의 필터 외형을 정확하게 굽지 못해 분리를 중단했습니다.",
+        "선택 이미지의 필터 외형을 정확하게 굽지 못해 분리를 중단했어요.",
         initial.sourceId,
       );
     }

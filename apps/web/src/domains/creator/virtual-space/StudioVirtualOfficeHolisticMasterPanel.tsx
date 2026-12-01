@@ -96,7 +96,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
               <Sparkles className="h-4 w-4 text-accent" />
-              발표·일정·공간 설정
+              발표, 일정, 공간 설정
             </h3>
             <p className="mt-0.5 text-xs text-fg-2">
               아래에서 조정할 항목을 선택하세요.
@@ -126,9 +126,9 @@ export function StudioVirtualOfficeHolisticMasterPanel({
           {(
             [
               { id: "all", label: "전체" },
-              { id: "ai-collab", label: "발표·음성·일정" },
-              { id: "theme-cast", label: "테마·캐릭터·소품" },
-              { id: "engine", label: "물리·음향·마감" },
+              { id: "ai-collab", label: "발표, 음성, 일정" },
+              { id: "theme-cast", label: "테마, 캐릭터, 소품" },
+              { id: "engine", label: "물리, 음향, 마감" },
             ] as const
           ).map((tab) => (
             <button
@@ -491,7 +491,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
 
         {filteredPlatforms.length === 0 ? (
           <div className="mt-3 space-y-1 text-xs text-fg-2">
-            <p role="status">검색 조건에 맞는 제품이 없습니다.</p>
+            <p role="status">검색 조건에 맞는 제품이 없어요.</p>
             <button type="button" className="min-h-11 text-accent underline" onClick={() => {
               setPlatformQuery("");
               setWaveFilter("all");

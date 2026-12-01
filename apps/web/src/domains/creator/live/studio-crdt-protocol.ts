@@ -247,14 +247,14 @@ function decodeCanonicalBase64(value: unknown, maximumBytes: number): Uint8Array
 
 export function encodeStudioCrdtUpdate(update: Uint8Array): string {
   if (update.byteLength === 0 || update.byteLength > STUDIO_CRDT_UPDATE_MAX_BYTES) {
-    throw new StudioCrdtProtocolError("CRDT 업데이트 크기가 허용 범위를 벗어났습니다.");
+    throw new StudioCrdtProtocolError("CRDT 업데이트 크기가 허용 범위를 벗어났어요.");
   }
   return fromUint8Array(update);
 }
 
 export function decodeStudioCrdtUpdate(value: string): Uint8Array {
   const decoded = decodeCanonicalBase64(value, STUDIO_CRDT_UPDATE_MAX_BYTES);
-  if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 업데이트입니다.");
+  if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 업데이트예요.");
   return decoded;
 }
 
@@ -263,20 +263,20 @@ export function encodeStudioCrdtStateVector(stateVector: Uint8Array): string {
     stateVector.byteLength === 0 ||
     stateVector.byteLength > STUDIO_CRDT_STATE_VECTOR_MAX_BYTES
   ) {
-    throw new StudioCrdtProtocolError("CRDT 상태 벡터 크기가 허용 범위를 벗어났습니다.");
+    throw new StudioCrdtProtocolError("CRDT 상태 벡터 크기가 허용 범위를 벗어났어요.");
   }
   return fromUint8Array(stateVector);
 }
 
 export function decodeStudioCrdtStateVector(value: string): Uint8Array {
   const decoded = decodeCanonicalBase64(value, STUDIO_CRDT_STATE_VECTOR_MAX_BYTES);
-  if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 상태 벡터입니다.");
+  if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 상태 벡터예요.");
   return decoded;
 }
 
 export function encodeStudioCrdtSyncChunks(update: Uint8Array): string[] {
   if (update.byteLength === 0 || update.byteLength > STUDIO_CRDT_SYNC_MAX_BYTES) {
-    throw new StudioCrdtProtocolError("CRDT 동기화 데이터 크기가 허용 범위를 벗어났습니다.");
+    throw new StudioCrdtProtocolError("CRDT 동기화 데이터 크기가 허용 범위를 벗어났어요.");
   }
   const chunks: string[] = [];
   for (let offset = 0; offset < update.byteLength; offset += STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES) {
@@ -292,21 +292,21 @@ export function decodeStudioCrdtSyncChunks(
   expectedTotalBytes?: number
 ): Uint8Array {
   if (chunks.length === 0 || chunks.length > STUDIO_CRDT_SYNC_MAX_CHUNKS) {
-    throw new StudioCrdtProtocolError("CRDT 동기화 청크 수가 허용 범위를 벗어났습니다.");
+    throw new StudioCrdtProtocolError("CRDT 동기화 청크 수가 허용 범위를 벗어났어요.");
   }
   const decodedChunks: Uint8Array[] = [];
   let totalBytes = 0;
   for (const chunk of chunks) {
     const decoded = decodeCanonicalBase64(chunk, STUDIO_CRDT_SYNC_CHUNK_MAX_BYTES);
-    if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 동기화 청크입니다.");
+    if (!decoded) throw new StudioCrdtProtocolError("유효하지 않은 CRDT 동기화 청크예요.");
     totalBytes += decoded.byteLength;
     if (totalBytes > STUDIO_CRDT_SYNC_MAX_BYTES) {
-      throw new StudioCrdtProtocolError("CRDT 동기화 데이터가 최대 크기를 초과했습니다.");
+      throw new StudioCrdtProtocolError("CRDT 동기화 데이터가 최대 크기를 초과했어요.");
     }
     decodedChunks.push(decoded);
   }
   if (expectedTotalBytes !== undefined && totalBytes !== expectedTotalBytes) {
-    throw new StudioCrdtProtocolError("CRDT 동기화 청크의 전체 크기가 일치하지 않습니다.");
+    throw new StudioCrdtProtocolError("CRDT 동기화 청크의 전체 크기가 일치하지 않아요.");
   }
   const merged = new Uint8Array(totalBytes);
   let offset = 0;
@@ -521,7 +521,7 @@ export function createStudioCrdtLocalWireMessage(
   const parsed = parseStudioCrdtLocalWireMessage(wire, {
     expectedWorkId: message.workId,
   });
-  if (!parsed) throw new StudioCrdtProtocolError("유효하지 않은 로컬 CRDT 메시지입니다.");
+  if (!parsed) throw new StudioCrdtProtocolError("유효하지 않은 로컬 CRDT 메시지예요.");
   return parsed;
 }
 

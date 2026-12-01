@@ -161,8 +161,8 @@ function StudioPageListResizeHandle({ leftResize }: { readonly leftResize: Resiz
         </span>
       </div>
       <span id={helpId} className="sr-only">
-        좌우 방향키로 조금씩 조절하고 Home과 End로 최소·최대 너비를 선택할 수 있습니다.
-        Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아갑니다.
+        좌우 방향키로 조금씩 조절하고, Home과 End로 최소·최대 너비를 고를 수 있어요.
+        Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아가요.
       </span>
     </>
   );
@@ -698,9 +698,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               </button>
             </div>
             <span id={navigationHelpId} className="sr-only">
-              검색은 페이지 이름, 번호, 콘티 메모, 샷 태그, 검토 상태와 담당자를 함께 찾습니다.
+              검색하면 페이지 이름, 번호, 콘티 메모, 샷 태그, 검토 상태와 담당자를 함께 찾아요.
               페이지 카드에서 방향키, Home, End, Page Up, Page Down으로 이동하고 Shift를 함께
-              눌러 연속 선택할 수 있습니다. Control 또는 Command+A는 현재 표시 결과를 모두 선택합니다. 터치에서는 '여러 개 선택'을 켜고 카드를 탭해 여러 페이지를 고를 수 있습니다.
+              눌러 연속 선택할 수 있어요. Control이나 Command+A를 누르면 지금 보이는 결과를 모두 선택해요. 터치에서는 '여러 개 선택'을 켜고 카드를 탭해 여러 페이지를 고를 수 있어요.
             </span>
             <div className="mt-1 flex min-h-8 flex-wrap items-center gap-1 text-[0.65rem] text-fg-3">
               <span aria-live="polite" aria-atomic="true" className="mr-auto tabular-nums">
@@ -728,7 +728,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     ? "bg-accent-soft text-accent"
                     : "text-fg-2 hover:bg-raised",
                 )}
-                title="수정 키 없이 탭으로 여러 페이지를 선택합니다"
+                title="보조 키 없이 탭으로 여러 페이지를 골라요"
               >
                 여러 개 선택{touchMultiSelect ? " 중" : ""}
               </button>
@@ -767,8 +767,8 @@ export const StudioPageListPane = memo(function StudioPageListPane({
             </div>
             {navigationActive ? (
               <p className="mt-1 rounded-md border border-line/70 bg-raised/40 px-2 py-1 text-[0.62rem] leading-snug text-fg-3">
-                검색·필터 중에는 숨은 페이지 사이로 잘못 놓이지 않도록 드래그 정렬을 잠급니다.
-                순서 변경 버튼과 일괄 이동은 전체 문서 순서를 기준으로 계속 동작합니다.
+                검색하거나 필터를 쓰는 동안에는 숨은 페이지 사이로 잘못 놓이지 않게 드래그 정렬을 잠가요.
+                순서 변경 버튼과 일괄 이동은 전체 문서 순서를 기준으로 그대로 동작해요.
               </p>
             ) : null}
 
@@ -839,7 +839,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
             </div>
             {preferenceAuthority === "memory-only" ? (
               <p role="status" className="mt-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
-                미리보기 크기는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다.
+                미리보기 크기는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
               </p>
             ) : null}
             {multiSelectActive ? (
@@ -909,9 +909,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               <div aria-live="polite" className="grid min-h-40 place-items-center rounded-xl border border-dashed border-line bg-card/50 p-5 text-center">
                 <div>
                   <Search size={22} aria-hidden className="mx-auto mb-2 text-fg-3" />
-                  <p className="text-sm font-bold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.pageList.pagesEmpty", "조건에 맞는 페이지가 없습니다")}</p>
+                  <p className="text-sm font-bold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.pageList.pagesEmpty", "조건에 맞는 페이지가 없어요")}</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                    이름, 번호, 콘티 메모, 샷 태그, 검토 상태와 담당자를 검색할 수 있습니다.
+                    이름, 번호, 콘티 메모, 샷 태그, 검토 상태와 담당자로 검색할 수 있어요.
                   </p>
                   <button
                     type="button"
@@ -941,8 +941,8 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   data-selected={isMultiSelected ? "true" : undefined}
                   {...(dndProps ?? { draggable: false })}
                   title={navigationActive
-                    ? "검색·필터 중에는 드래그 정렬이 잠깁니다 · Shift/⌘/Ctrl+클릭으로 다중 선택 · '여러 개 선택'을 켜면 탭으로 다중 선택"
-                    : "드래그하여 순서 변경 · Shift 연속 선택 · ⌘/Ctrl+클릭 개별 선택 · 더블클릭 이름 편집 · 카드 버튼으로 순서 변경·이름 편집 · '여러 개 선택'을 켜면 탭으로 다중 선택"}
+                    ? "검색이나 필터 중에는 드래그 정렬이 잠겨요. Shift, ⌘, Ctrl+클릭으로 여러 개를 고를 수 있고, '여러 개 선택'을 켜면 탭으로 다중 선택할 수 있어요."
+                    : "드래그해 순서를 바꾸고, Shift로 연속 선택, ⌘/Ctrl+클릭으로 하나씩 선택, 더블클릭으로 이름을 편집해요. 카드 버튼으로 순서 변경·이름 편집도 할 수 있고, '여러 개 선택'을 켜면 탭으로 다중 선택할 수 있어요."}
                   className={cn(
                     "relative flex w-full flex-col gap-0.5 rounded-lg border p-1.5 transition-all hover:bg-raised/50 [content-visibility:auto] [contain-intrinsic-size:auto_12rem]",
                     isActive || isMultiSelected

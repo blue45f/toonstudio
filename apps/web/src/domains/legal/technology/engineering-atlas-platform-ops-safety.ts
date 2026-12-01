@@ -25,21 +25,21 @@ const SECURITY_SUPPLY_CHAIN_CHAIN: EngineeringAtlasEntry = {
       "Supply-chain security is about risk that comes not from the code we wrote but from the hundreds of open-source parts we use. Typical cases are a part with a known flaw, a package that quietly runs a program at install time, and a developer who pushes a password by mistake. No single tool stops all of these, so ToonStudio stacks devices that each catch something different.",
     ),
     t(
-      "비밀값은 Secretlint가 텍스트 파일을 검사합니다(코어의 lint 잡은 저장소 전체, pre-push 훅은 바뀐 파일). 알려진 취약점은 audit:security가 맡는데, 먼저 pnpm-workspace.yaml에 audit 예외(ignore*)가 하나라도 있으면 실패시키고 이어 pnpm audit --audit-level low로 개발 의존성과 낮은 심각도까지 봅니다. 설치 스크립트는 allowBuilds에 적은 패키지만 실행하고 7개는 명시적으로 거부합니다. 버전은 frozen-lockfile과 overrides 62개, 패치 9개로 고정하고(braces는 패치 대신 저장소 포크라 audit 대상이 아닙니다), 코드 자체는 CodeQL이 5개 언어를 분석합니다.",
-      "Secrets are checked by Secretlint over text files (the core lint job scans the whole repository, the pre-push hook only changed files). Known vulnerabilities belong to audit:security, which first fails if pnpm-workspace.yaml has any audit exception (ignore*) and then runs pnpm audit --audit-level low, which covers dev dependencies and low severities. Install scripts run only for packages listed in allowBuilds, with 7 explicitly denied. Versions are pinned by frozen-lockfile, 62 overrides and 9 patches (braces is a repository fork instead of a patch, so audit does not cover it), and CodeQL analyzes the code itself in 5 languages.",
+      "비밀값은 Secretlint가 텍스트 파일을 검사합니다(코어의 lint 잡은 저장소 전체, pre-push 훅은 바뀐 파일). 알려진 취약점은 audit:security가 맡는데, 먼저 pnpm-workspace.yaml에 audit 예외(ignore*)가 하나라도 있으면 실패시키고 이어 pnpm audit --audit-level low로 개발 의존성과 낮은 심각도까지 봅니다. 설치 스크립트는 allowBuilds에 적은 패키지만 실행하고 7개는 명시적으로 거부합니다. 버전은 frozen-lockfile과 overrides 62개, 패치 12개로 고정하고(braces는 레지스트리 3.0.3이라 audit 대상이고 깊이 100 가드는 패치로 얹습니다), 코드 자체는 CodeQL이 5개 언어를 분석합니다.",
+      "Secrets are checked by Secretlint over text files (the core lint job scans the whole repository, the pre-push hook only changed files). Known vulnerabilities belong to audit:security, which first fails if pnpm-workspace.yaml has any audit exception (ignore*) and then runs pnpm audit --audit-level low, which covers dev dependencies and low severities. Install scripts run only for packages listed in allowBuilds, with 7 explicitly denied. Versions are pinned by frozen-lockfile, 62 overrides and 12 patches (braces is registry 3.0.3, so audit covers it, with the depth-100 guard applied as a patch), and CodeQL analyzes the code itself in 5 languages.",
     ),
     t(
       "어디서 도는지가 중요합니다. Secretlint는 병합을 막는 코어의 lint 잡에 있고, 설치 단계(pnpm install --frozen-lockfile)는 모든 코어 잡에 있습니다. CodeQL은 PR과 main push와 매주 목요일에 돕니다. 반면 audit:security는 코어 ci.yml에 없고 야간 진단(매일 02:37 KST), 의존성 파일이 바뀐 push의 pre-push 훅, 수동 검증에서 돕니다. 즉 취약한 의존성이 PR 병합을 자동으로 막는 구조는 아닙니다.",
       "Where each one runs matters. Secretlint is in the core lint job that blocks merges, and the install step (pnpm install --frozen-lockfile) is in every core job. CodeQL runs on PRs, main pushes and weekly on Thursday. In contrast audit:security is not in the core ci.yml; it runs in the nightly diagnostics (daily 02:37 KST), in the pre-push hook for pushes that change dependency files, and in manual verification. So a vulnerable dependency does not automatically block a PR merge.",
     ),
     t(
-      "pnpm의 신규 릴리스 숙성 게이트(minimumReleaseAge, 주석 기준 24시간)는 최신 그래픽 런타임을 즉시 검증하려는 제품 정책으로 0(비활성)이며, 그 틈은 lockfile·audit·설치 허용목록으로 메운다고 설정 파일에 적혀 있습니다. 한계: 의존성 자동 업데이트 도구(Dependabot·Renovate)의 설정 파일은 저장소에 없고, GitHub 쪽 secret scanning 활성 여부나 브랜치 보호는 저장소 파일로 확인할 수 없습니다.",
+      "pnpm의 신규 릴리스 숙성 게이트(minimumReleaseAge, 주석 기준 24시간)는 최신 그래픽 런타임을 즉시 검증하려는 제품 정책으로 0(비활성)이며, 그 틈은 lockfile, audit, 설치 허용목록으로 메운다고 설정 파일에 적혀 있습니다. 한계: 의존성 자동 업데이트 도구(Dependabot·Renovate)의 설정 파일은 저장소에 없고, GitHub 쪽 secret scanning 활성 여부나 브랜치 보호는 저장소 파일로 확인할 수 없습니다.",
       "The pnpm new-release cool-down gate (minimumReleaseAge, 24 hours per the comment) is set to 0 (off) as a product policy to validate the newest graphics runtimes immediately, and the config file says the gap is covered by the lockfile, audit and the install allowlist. Limits: no config file for a dependency-update tool (Dependabot or Renovate) is in the repository, and whether GitHub secret scanning is enabled or branch protection is set cannot be confirmed from repository files.",
     ),
   ],
   keyPoints: [
     t("audit 예외 금지를 코드로 강제: ignore* 키가 있으면 실패", "Audit exceptions are banned in code: any ignore* key fails"),
-    t("Secretlint는 코어 필수, pnpm audit는 야간·pre-push·수동", "Secretlint is in core; pnpm audit runs nightly, pre-push and manually"),
+    t("Secretlint는 코어 필수, pnpm audit는 야간, pre-push, 수동", "Secretlint is in core; pnpm audit runs nightly, pre-push and manually"),
     t("설치 스크립트는 allowBuilds만: 허용 6 · 거부 7", "Install scripts run only if allowed: 6 allowed, 7 denied"),
     t("신규 릴리스 숙성 게이트는 의도적으로 꺼 둠(0)", "The new-release cool-down gate is deliberately off (0)"),
   ],
@@ -73,7 +73,7 @@ const SECURITY_SUPPLY_CHAIN_CHAIN: EngineeringAtlasEntry = {
       {
         id: "pin",
         label: t("버전 고정과 패치", "Version pinning and patches"),
-        sub: t("frozen-lockfile · overrides 62 · 패치 9 · braces 포크", "frozen-lockfile, 62 overrides, 9 patches, braces fork"),
+        sub: t("frozen-lockfile · overrides 62 · 패치 12", "frozen-lockfile, 62 overrides, 12 patches"),
         tone: "good",
         chips: ["frozen-lockfile", "overrides", "patches"],
       },
@@ -295,29 +295,29 @@ const SECURITY_SUPPLY_CHAIN_CHAIN: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("비밀번호를 실수로 올리면 어떻게 되나요?", "What happens if a password is pushed by mistake?"),
+        question: t("비밀번호를 실수로 올리면 어떻게 됩니까?", "What happens if a password is pushed by mistake?"),
         answer: t(
           "Secretlint(recommend 규칙 세트)가 코어 CI에서 텍스트 파일을 검사해 실패시킵니다. 이미 노출된 값은 폐기하고 다시 발급해야 하며, 도구가 모든 형식을 잡는다는 보장은 없습니다.",
           "Secretlint (the recommend rule preset) scans text files in core CI and fails the run. A value that was already exposed must be revoked and reissued, and there is no guarantee the tool catches every format.",
         ),
       },
       {
-        question: t("왜 audit 예외를 아예 금지했나요?", "Why ban audit exceptions entirely?"),
+        question: t("왜 audit 예외를 아예 금지했습니까?", "Why ban audit exceptions entirely?"),
         answer: t(
           "예외가 쌓이면 위험이 보이지 않게 되기 때문입니다. workspace에 예외 키가 하나라도 있으면 검사가 실패하고, 과거의 예외 한 건도 수정 릴리스가 나오자 제거했다고 문서에 기록돼 있습니다.",
           "Because accumulating exceptions hide risk. The check fails if the workspace has even one exception key, and the documentation records that a past single exception was removed once a fixed release appeared.",
         ),
       },
       {
-        question: t("설치할 때 악성 스크립트가 돌면요?", "What if a malicious script runs at install time?"),
+        question: t("설치할 때 악성 스크립트가 돌면 어떻게 됩니까?", "What if a malicious script runs at install time?"),
         answer: t(
-          "allowBuilds에 승인한 패키지만 설치 스크립트를 돌리도록 설정돼 있습니다. 다만 신규 릴리스 숙성 게이트는 0이라 새 버전을 곧바로 받을 수 있고, 그 틈은 lockfile·audit·허용목록으로 메운다고 설정 파일에 적혀 있습니다.",
+          "allowBuilds에 승인한 패키지만 설치 스크립트를 돌리도록 설정돼 있습니다. 다만 신규 릴리스 숙성 게이트는 0이라 새 버전을 곧바로 받을 수 있고, 그 틈은 lockfile, audit, 허용목록으로 메운다고 설정 파일에 적혀 있습니다.",
           "Only packages approved in allowBuilds are set to run install scripts. But the new-release cool-down gate is 0, so a new version can be pulled immediately, and the config file says the gap is covered by the lockfile, audit and the allowlist.",
         ),
       },
     ],
     pitfall: t(
-      "'모든 PR이 취약점 감사를 통과한다'고 말하지 마세요. audit:security는 코어 ci.yml에 없고 야간·훅·수동에서만 돌며, 문서(docs/SECURITY_ADVISORY_EXCEPTIONS.md)도 같은 내용으로 맞춰 두었습니다. '예외 0건'은 '취약점 0건'과 다른 말이고 감사 결과는 매일 바뀌므로 발표 직전에 pnpm audit를 다시 실행해 보세요. GitHub 쪽 설정과 자동 업데이트 도구는 확인하지 못했습니다.",
+      "'모든 PR이 취약점 감사를 통과한다'고 말하면 안 됩니다. audit:security는 코어 ci.yml에 없고 야간, 훅, 수동에서만 돌며, 문서(docs/SECURITY_ADVISORY_EXCEPTIONS.md)도 같은 내용으로 맞춰 두었습니다. '예외 0건'은 '취약점 0건'과 다른 말이고 감사 결과는 매일 바뀌므로 발표 직전에 pnpm audit를 다시 실행해 보십시오. GitHub 쪽 설정과 자동 업데이트 도구는 확인하지 못했습니다.",
       "Do not say 'every PR passes the vulnerability audit'. audit:security is not in the core ci.yml and runs only nightly, in a hook and manually, and the documentation (docs/SECURITY_ADVISORY_EXCEPTIONS.md) now says the same. 'Zero exceptions' is not 'zero vulnerabilities' and audit results change daily, so rerun pnpm audit just before the talk. GitHub-side settings and any auto-update tool were not confirmed.",
     ),
   },
@@ -437,7 +437,7 @@ const FAULT_INJECTION_AND_SOAK: EngineeringAtlasEntry = {
     {
       feature: t("5시간 소크(야간·수동)와 10시간 소크(브랜치 push·수동)", "5-hour soak (nightly and manual) and 10-hour soak (branch push and manual)"),
       role: t(
-        "편집기 한 페이지를 켜 둔 채 그리기·브러시 전환·되돌리기를 반복하고, 5시간 소크는 데스크톱(WebGPU 끔·켬)과 인앱 브라우저 프로필 3종(카카오톡·인스타그램·네이버), 모두 5건으로 나눠 산출물을 남깁니다. 10시간 워크플로는 야간이 아니라 전용 브랜치 push 나 수동 실행으로 310분짜리 두 단계를 순서대로 돌립니다.",
+        "편집기 한 페이지를 켜 둔 채 그리기·브러시 전환·되돌리기를 반복하고, 5시간 소크는 데스크톱(WebGPU 끔·켬)과 인앱 브라우저 프로필 3종(카카오톡, 인스타그램, 네이버), 모두 5건으로 나눠 산출물을 남깁니다. 10시간 워크플로는 야간이 아니라 전용 브랜치 push나 수동 실행으로 310분짜리 두 단계를 순서대로 돌립니다.",
         "One editor page stays open while drawing, brush switching and undo repeat, leaving artifacts for five runs: desktop with WebGPU off and on, plus three in-app-browser profiles (KakaoTalk, Instagram, Naver). The 5-hour soak is the nightly one; the 10-hour workflow is not nightly but runs on a push to its dedicated branch or manually, as two 310-minute phases in sequence.",
       ),
       paths: [
@@ -642,21 +642,21 @@ const FAULT_INJECTION_AND_SOAK: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("실제 GPU나 브라우저 크래시로도 시험했나요?", "Was it also tested with real GPUs or browser crashes?"),
+        question: t("실제 GPU나 브라우저 크래시로도 시험했습니까?", "Was it also tested with real GPUs or browser crashes?"),
         answer: t(
-          "아니요. 매트릭스는 Node에서 상태 기계를 돌린 시뮬레이션이고, 실제 장치 손실·프로세스 종료·OPFS 한도 같은 6가지는 required-not-run으로 파일에 남아 있습니다.",
+          "아닙니다. 매트릭스는 Node에서 상태 기계를 돌린 시뮬레이션이고, 실제 장치 손실·프로세스 종료·OPFS 한도 같은 6가지는 required-not-run으로 파일에 남아 있습니다.",
           "No. The matrix is a simulation that runs state machines in Node, and six items such as real device loss, process kill and OPFS quota are recorded in the file as required-not-run.",
         ),
       },
       {
-        question: t("사용자가 쓰는 저장도 이 저널인가요?", "Is the save users rely on this journal too?"),
+        question: t("사용자가 쓰는 저장도 이 저널입니까?", "Is the save users rely on this journal too?"),
         answer: t(
           "아직 아닙니다. 저널 기반 경로는 구현·시험되어 있지만 라이브 저장 경로에서 호출하는 코드는 찾지 못했습니다. 코드 주석은 이를 레거시 오토세이브를 건드리지 않는 관찰 전용 섀도 미러로 설명합니다.",
           "Not yet. The journal-based path is implemented and tested, but no code that calls it from the live save path was found. A code comment describes it as an observation-only shadow mirror that leaves the legacy autosave untouched.",
         ),
       },
       {
-        question: t("소크 결과는 어떤가요?", "What do the soak results look like?"),
+        question: t("소크 결과는 어떻습니까?", "What do the soak results look like?"),
         answer: t(
           "이 저장소에서는 실행 결과를 확인할 수 없습니다. 산출물 폴더(artifacts/)는 git이 추적하지 않으므로 통과율이나 수치는 말하지 않습니다.",
           "They cannot be confirmed from this repository. The artifacts folder (artifacts/) is not tracked by git, so no pass rate or figures are quoted.",
@@ -664,7 +664,7 @@ const FAULT_INJECTION_AND_SOAK: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'저장이 크래시에도 안전하다'고 단정하지 마세요. 시험은 시뮬레이션(메모리 저널·결정적 주입)이고, 실제 GPU·워커 프로세스·OPFS 한도·네트워크 분할 등 6가지는 실행하지 않았다고 파일에 적혀 있으며 릴리스 게이트는 이 산출물만으로 충족되지 않는다고 스스로 밝힙니다. 이 저널 경로의 라이브 호출부와 엔진 워커 클라이언트의 비테스트 사용처는 찾지 못했고, 결함 주입 테스트는 PR의 전체 진단에서 돌지만 코어 집계에는 지정돼 있지 않습니다.",
+      "'저장이 크래시에도 안전하다'고 단정하면 안 됩니다. 시험은 시뮬레이션(메모리 저널·결정적 주입)이고, 실제 GPU·워커 프로세스·OPFS 한도·네트워크 분할 등 6가지는 실행하지 않았다고 파일에 적혀 있으며 릴리스 게이트는 이 산출물만으로 충족되지 않는다고 스스로 밝힙니다. 이 저널 경로의 라이브 호출부와 엔진 워커 클라이언트의 비테스트 사용처는 찾지 못했고, 결함 주입 테스트는 PR의 전체 진단에서 돌지만 코어 집계에는 지정돼 있지 않습니다.",
       "Do not state that saving is safe against crashes. The tests are simulations (in-memory journal, deterministic injection); the file says six items such as real GPUs, worker processes, OPFS quota and network partitions were not run, and it states itself that the release gate is not satisfied by this artifact alone. No live caller of this journal path and no non-test use of the engine worker client was found, and the fault-injection tests run in the full PR diagnostic but are not named in the core aggregate.",
     ),
   },

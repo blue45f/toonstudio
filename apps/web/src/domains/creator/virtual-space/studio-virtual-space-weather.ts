@@ -461,13 +461,13 @@ export class StudioVirtualWeatherProvider {
         latitude,
         longitude,
       });
-      if (!reading) throw new Error("날씨 응답 형식이 올바르지 않습니다");
+      if (!reading) throw new Error("날씨 응답 형식이 올바르지 않아요");
       this.update({ phase: "ready", reading, error: null });
     } catch (error) {
       if (this.disposed || generation !== this.generation) return;
       const message = cause instanceof Error ? cause.message
         : error instanceof Error ? error.message
-        : "날씨를 불러오지 못했습니다";
+        : "날씨를 불러오지 못했어요";
       // 이전 reading 유지, phase만 error
       this.update({ phase: this.state.reading ? "ready" : "error", error: message });
     } finally {

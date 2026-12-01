@@ -57,7 +57,7 @@ export function StudioExtendedBlendPanel({
   const statusText = busy
     ? "병합하는 중..."
     : unavailableReason
-      ?? "선택한 이미지 레이어를 바로 아래 이미지 레이어에 확장 블렌드로 구워 합칩니다(⌘Z로 한 번에 되돌리기). 캔버스 특성상 이 모드들은 실시간 미리보기 대신 병합으로만 적용됩니다.";
+      ?? "선택한 이미지 레이어를 바로 아래 이미지 레이어에 확장 블렌드로 구워 합쳐요. ⌘Z 한 번으로 되돌릴 수 있어요. 캔버스 특성상 이 모드들은 실시간 미리보기 없이 병합할 때만 적용돼요.";
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
@@ -76,7 +76,7 @@ export function StudioExtendedBlendPanel({
             active={mode === entry.id}
             disabled={busy}
             onClick={() => onModeChange(entry.id)}
-            title={busy ? "병합이 끝난 뒤 모드를 바꿀 수 있습니다." : entry.tip}
+            title={busy ? "병합이 끝나면 모드를 바꿀 수 있어요." : entry.tip}
           >
             {entry.label}
           </StudioToggleChip>
@@ -108,7 +108,7 @@ export function StudioExtendedBlendPanel({
         disabled={applyDisabled}
         title={
           unavailableReason
-            ?? "선택한 이미지와 바로 아래 이미지를 확장 블렌드로 합쳐 하나의 이미지로 만듭니다."
+            ?? "선택한 이미지와 바로 아래 이미지를 확장 블렌드로 합쳐 하나의 이미지로 만들어요."
         }
         className={cn(
           PANEL_CHIP_CLASS,

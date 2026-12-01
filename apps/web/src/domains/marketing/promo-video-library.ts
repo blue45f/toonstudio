@@ -96,7 +96,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "shorts",
     ko: {
       title: "세로 쇼츠",
-      body: "소셜과 짧은 홍보에 바로 쓰는 세로(9:16) 쇼츠입니다. 마흔여덟 편은 제품 투어 페이지의 쇼츠 섹션에도 걸려 있고, 한 편은 품질 메모와 함께 자료실에만 보관합니다.",
+      body: "소셜과 짧은 홍보에 바로 쓰는 세로(9:16) 쇼츠예요. 마흔여덟 편은 제품 투어 페이지의 쇼츠 섹션에도 걸려 있고, 한 편은 품질 메모와 함께 자료실에만 보관해요.",
     },
     en: {
       title: "Vertical shorts",
@@ -107,7 +107,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "tour",
     ko: {
       title: "투어 배경·전환",
-      body: "제품 투어의 도입·마무리를 여는 배경 클립과, 챕터 사이를 잇던 전환 클립입니다. 전환 클립은 플레이어 구조상 투어 안에 끼우지 못해 소개 표면의 배경으로 옮겨 쓰고 있습니다.",
+      body: "제품 투어의 도입·마무리를 여는 배경 클립과, 챕터 사이를 잇던 전환 클립이에요. 전환 클립은 플레이어 구조상 투어 안에 끼우지 못해 소개 표면의 배경으로 옮겨 쓰고 있어요.",
     },
     en: {
       title: "Tour backdrops & transitions",
@@ -118,7 +118,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "chapter-loops",
     ko: {
       title: "챕터 배경 루프",
-      body: "제품 투어 챕터 카드마다 은은하게 깔리는 챕터별 분위기 루프입니다. 가로 아홉 편은 챕터 카드 배경으로 걸려 있고, 세로 아홉 편은 가로본과 1:1로 맞춘 변형으로 함께 보관합니다.",
+      body: "제품 투어 챕터 카드마다 은은하게 깔리는 챕터별 분위기 루프예요. 가로 아홉 편은 챕터 카드 배경으로 걸려 있고, 세로 아홉 편은 가로본과 1:1로 맞춘 변형으로 함께 보관해요.",
     },
     en: {
       title: "Chapter backdrop loops",
@@ -129,7 +129,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "brand",
     ko: {
       title: "브랜드 클립",
-      body: "브랜드 필름의 장면 패널과 마무리, 기능 요약·소개 페이지의 밴드 배경으로 쓰는 분위기 클립입니다.",
+      body: "브랜드 필름의 장면 패널과 마무리, 기능 요약·소개 페이지의 밴드 배경으로 쓰는 분위기 클립이에요.",
     },
     en: {
       title: "Brand clips",
@@ -140,7 +140,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "tools",
     ko: {
       title: "도구 클립",
-      body: "도구마다 하나씩 만든 분위기 클립입니다. 기능 요약 페이지의 카테고리 밴드와 제작 과정 단계 패널, 제작 허브 히어로에 나뉘어 걸려 있습니다.",
+      body: "도구마다 하나씩 만든 분위기 클립이에요. 기능 요약 페이지의 카테고리 밴드와 제작 과정 단계 패널, 제작 허브 히어로에 나뉘어 걸려 있어요.",
     },
     en: {
       title: "Tool clips",
@@ -151,7 +151,7 @@ export const PROMO_VIDEO_CATEGORIES: readonly PromoVideoCategory[] = [
     id: "pages",
     ko: {
       title: "페이지 클립",
-      body: "소개·요금·제작 과정 같은 페이지 표면을 위해 만들었지만 아직 배선하지 않은 클립입니다. 페이지 개편 때 바로 꺼내 쓸 수 있게 보관합니다.",
+      body: "소개·요금·제작 과정 같은 페이지 표면을 위해 만들었지만 아직 배선하지 않은 클립이에요. 페이지 개편 때 바로 꺼내 쓸 수 있게 보관해요.",
     },
     en: {
       title: "Page clips",
@@ -187,7 +187,7 @@ const SHORTS_USAGE = {
  * 사항을 자료실 항목에만 정직하게 단다. 쇼츠 섹션에서는 메모 없이 그대로 배선한다.
  */
 const INK_CLOSEUP_NOTE = {
-  ko: "품질 메모: 펜촉의 금속 장식 부분에 작은 각인 같은 형태가 보일 수 있습니다. 읽을 수 있는 글자는 아니어서 그대로 수록합니다.",
+  ko: "품질 메모: 펜촉의 금속 장식 부분에 작은 각인 같은 형태가 보일 수 있어요. 읽을 수 있는 글자는 아니어서 그대로 수록해요.",
   en: "Quality note: the pen nib's metal ornament may show small engraving-like marks. They are not readable letters, so the clip is kept as is.",
 } as const;
 
@@ -215,7 +215,7 @@ const shorts: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "반응이 쏟아지는 순간",
-      body: "새 회차가 오르자 하트와 댓글 반응이 쏟아지는 장면을 그린 클립입니다.",
+      body: "새 회차가 오르자 하트와 댓글 반응이 쏟아지는 장면을 그린 클립이에요.",
     },
     en: {
       title: "Reactions pouring in",
@@ -223,7 +223,7 @@ const shorts: readonly PromoVideoItem[] = [
     },
     usage: { ko: "자료실 보관 · 품질 메모(말풍선 유사 글자)", en: "Library only · Quality note (letter-like shapes in balloons)" },
     note: {
-      ko: "품질 메모: 말풍선에 읽을 수 없는 깨진 글자 형태가 일부 섞여 있어, 쇼츠 섹션에는 걸지 않고 자료실에만 보관합니다.",
+      ko: "품질 메모: 말풍선에 읽을 수 없는 깨진 글자 형태가 일부 섞여 있어, 쇼츠 섹션에는 걸지 않고 자료실에만 보관해요.",
       en: "Quality note: some speech balloons hold garbled, unreadable letter-like shapes, so this clip stays in the library and out of the shorts section.",
     },
   },
@@ -237,7 +237,7 @@ const tour: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "투어 도입 배경",
-      body: "램프 불빛 아래 작업실로 들어서는 장면으로 제품 투어의 첫 화면을 여는 배경 클립입니다.",
+      body: "램프 불빛 아래 작업실로 들어서는 장면으로 제품 투어의 첫 화면을 여는 배경 클립이에요.",
     },
     en: {
       title: "Tour opening backdrop",
@@ -269,7 +269,7 @@ const tour: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "전환 · 작화",
-      body: "펜 끝에서 잉크가 흘러 컷이 그려지는 장면을 그린 전환용 클립입니다.",
+      body: "펜 끝에서 잉크가 흘러 컷이 그려지는 장면을 그린 전환용 클립이에요.",
     },
     en: {
       title: "Transition · Drawing",
@@ -284,7 +284,7 @@ const tour: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "전환 · 3D 배경",
-      body: "3D 배경 공간을 천천히 도는 장면을 그린 전환용 클립입니다.",
+      body: "3D 배경 공간을 천천히 도는 장면을 그린 전환용 클립이에요.",
     },
     en: {
       title: "Transition · 3D backdrop",
@@ -299,7 +299,7 @@ const tour: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "전환 · 연재",
-      body: "연재 캘린더에 체크가 하나씩 채워지는 장면을 그린 전환용 클립입니다.",
+      body: "연재 캘린더에 체크가 하나씩 채워지는 장면을 그린 전환용 클립이에요.",
     },
     en: {
       title: "Transition · Serialisation",
@@ -338,7 +338,7 @@ const chapterVerticalLoop = (
   durationLabel: "0:14",
   ko: {
     title: `${ko.title} · 배경 루프 세로`,
-    body: `${ko.chapter} 챕터의 가로 배경 루프를 세로(9:16)로 다시 그린 변형입니다. 세로 표면용 소재로 보관합니다.`,
+    body: `${ko.chapter} 챕터의 가로 배경 루프를 세로(9:16)로 다시 그린 변형이에요. 세로 표면용 소재로 보관해요.`,
   },
   en: {
     title: `${en.title} · Backdrop loop, vertical`,
@@ -387,25 +387,25 @@ const chapterLoops: readonly PromoVideoItem[] = [
 const brandSceneCopy = {
   imagine: {
     id: "brand-dawn-studio",
-    ko: { title: "새벽의 작업실", body: "여명이 드는 작업실의 공기를 그린 클립입니다." },
+    ko: { title: "새벽의 작업실", body: "여명이 드는 작업실의 공기를 그린 클립이에요." },
     en: { title: "Dawn studio", body: "The air of a studio at first light." },
     usage: { ko: "브랜드 필름 · 상상 장면 패널 배경", en: "Brand film · Imagine scene panel backdrop" },
   },
   draw: {
     id: "brand-pen-particles",
-    ko: { title: "펜 끝의 입자", body: "펜 끝에서 빛 입자가 흩어지는 장면을 그린 클립입니다." },
+    ko: { title: "펜 끝의 입자", body: "펜 끝에서 빛 입자가 흩어지는 장면을 그린 클립이에요." },
     en: { title: "Particles from a pen tip", body: "Light particles scattering from the tip of a pen." },
     usage: { ko: "브랜드 필름 · 그리기 장면 패널 배경", en: "Brand film · Draw scene panel backdrop" },
   },
   create: {
     id: "brand-shared-canvas",
-    ko: { title: "함께 그리는 캔버스", body: "여러 손이 한 캔버스를 함께 채우는 장면을 그린 클립입니다." },
+    ko: { title: "함께 그리는 캔버스", body: "여러 손이 한 캔버스를 함께 채우는 장면을 그린 클립이에요." },
     en: { title: "A canvas drawn together", body: "Several hands filling one shared canvas." },
     usage: { ko: "브랜드 필름 · 만들기 장면 패널 배경", en: "Brand film · Create scene panel backdrop" },
   },
   finish: {
     id: "brand-publish-light",
-    ko: { title: "게시되는 빛", body: "완성한 원고가 빛으로 게시되는 장면을 그린 클립입니다." },
+    ko: { title: "게시되는 빛", body: "완성한 원고가 빛으로 게시되는 장면을 그린 클립이에요." },
     en: { title: "Light, published", body: "A finished manuscript going out as light." },
     usage: { ko: "브랜드 필름 · 마무리 장면 패널 배경", en: "Brand film · Finish scene panel backdrop" },
   },
@@ -453,7 +453,7 @@ const brand: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "밤하늘로 번지는 웹툰",
-      body: "웹툰 컷이 밤하늘로 번져 나가는 장면을 그린 클립입니다.",
+      body: "웹툰 컷이 밤하늘로 번져 나가는 장면을 그린 클립이에요.",
     },
     en: {
       title: "A webtoon spreading into the night sky",
@@ -468,7 +468,7 @@ const brand: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "기능 카드 위 빛 궤적",
-      body: "기능 카드 위를 빛의 궤적이 흐르는 장면을 그린 클립입니다.",
+      body: "기능 카드 위를 빛의 궤적이 흐르는 장면을 그린 클립이에요.",
     },
     en: {
       title: "Light trails over feature cards",
@@ -483,7 +483,7 @@ const brand: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "낮의 스튜디오 파노라마",
-      body: "밝은 낮의 스튜디오를 넓게 담은 파노라마 클립입니다.",
+      body: "밝은 낮의 스튜디오를 넓게 담은 파노라마 클립이에요.",
     },
     en: {
       title: "Daytime studio panorama",
@@ -500,7 +500,7 @@ const brand: readonly PromoVideoItem[] = [
     durationLabel: "0:14",
     ko: {
       title: "3D 카페 거리 비행",
-      body: "3D로 만든 카페 거리를 천천히 비행하는 장면을 그린 클립입니다.",
+      body: "3D로 만든 카페 거리를 천천히 비행하는 장면을 그린 클립이에요.",
     },
     en: {
       title: "Flying through a 3D café street",
@@ -510,119 +510,119 @@ const brand: readonly PromoVideoItem[] = [
   },
   brandLibraryItem("brand-night-studio", BRAND_NIGHT_STUDIO_CLIP, {
     title: "밤의 스튜디오",
-    body: "도시 불빛과 램프 아래 밤의 작업실을 그린 클립입니다. 낮 파노라마의 짝으로 만들었습니다.",
+    body: "도시 불빛과 램프 아래 밤의 작업실을 그린 클립이에요. 낮 파노라마의 짝으로 만들었어요.",
   }, {
     title: "Night studio",
     body: "A night studio under city lights and a desk lamp — the counterpart to the daytime panorama.",
   }),
   brandLibraryItem("brand-rainy-studio", BRAND_RAINY_STUDIO_CLIP, {
     title: "비 오는 날의 스튜디오",
-    body: "빗소리가 창을 두드리는 날의 작업실을 그린 클립입니다.",
+    body: "빗소리가 창을 두드리는 날의 작업실을 그린 클립이에요.",
   }, {
     title: "Rainy-day studio",
     body: "A studio on a day when rain taps at the window.",
   }),
   brandLibraryItem("brand-weekend-morning", BRAND_WEEKEND_MORNING_CLIP, {
     title: "주말 아침의 스튜디오",
-    body: "느긋한 주말 아침 빛이 드는 작업실을 그린 클립입니다.",
+    body: "느긋한 주말 아침 빛이 드는 작업실을 그린 클립이에요.",
   }, {
     title: "Weekend-morning studio",
     body: "A studio in slow weekend-morning light.",
   }),
   brandLibraryItem("brand-desk-closeup", BRAND_DESK_CLOSEUP_CLIP, {
     title: "책상 클로즈업",
-    body: "펜과 태블릿, 원고가 놓인 책상을 가까이에서 담은 클립입니다.",
+    body: "펜과 태블릿, 원고가 놓인 책상을 가까이에서 담은 클립이에요.",
   }, {
     title: "Desk close-up",
     body: "A close look at a desk with a pen, a tablet and manuscript pages.",
   }),
   brandLibraryItem("brand-home-hero-night", HOME_HERO_NIGHT_CLIP, {
     title: "밤의 파노라마",
-    body: "낮 파노라마의 밤 버전으로 그린 스튜디오 파노라마입니다. 히어로 자리의 분위기 교체 소재로 보관합니다.",
+    body: "낮 파노라마의 밤 버전으로 그린 스튜디오 파노라마예요. 히어로 자리의 분위기 교체 소재로 보관해요.",
   }, {
     title: "Night panorama",
     body: "A studio panorama drawn as the night version of the daytime one — kept as a hero-mood swap.",
   }),
   brandLibraryItem("brand-home-hero-evening", HOME_HERO_EVENING_CLIP, {
     title: "노을의 파노라마",
-    body: "노을빛이 드는 스튜디오 파노라마입니다. 낮·밤 파노라마와 한 세트로 보관합니다.",
+    body: "노을빛이 드는 스튜디오 파노라마예요. 낮·밤 파노라마와 한 세트로 보관해요.",
   }, {
     title: "Evening panorama",
     body: "A studio panorama in evening glow, kept as a set with the day and night panoramas.",
   }),
   brandLibraryItem("brand-window-cat", BRAND_CAT_CLIP, {
     title: "창가의 고양이",
-    body: "창가에 앉아 작업실을 내려다보는 고양이를 그린 클립입니다.",
+    body: "창가에 앉아 작업실을 내려다보는 고양이를 그린 클립이에요.",
   }, {
     title: "A cat by the window",
     body: "A cat sitting by the window, watching over the studio below.",
   }),
   brandLibraryItem("brand-square-sting", BRAND_SQUARE_STING_CLIP, {
     title: "정사각 브랜드 스팅",
-    body: "짧은 소셜 포스트와 카드에 붙이는 1:1 정사각 브랜드 스팅입니다.",
+    body: "짧은 소셜 포스트와 카드에 붙이는 1:1 정사각 브랜드 스팅이에요.",
   }, {
     title: "Square brand sting",
     body: "A 1:1 square brand sting for short social posts and cards.",
   }),
   brandLibraryItem("brand-wide-pan", BRAND_WIDE_PAN_CLIP, {
     title: "넓게 도는 스튜디오 팬",
-    body: "작업실을 넓게 가로지르며 도는 파노라마 팬 장면을 그린 클립입니다.",
+    body: "작업실을 넓게 가로지르며 도는 파노라마 팬 장면을 그린 클립이에요.",
   }, {
     title: "A wide studio pan",
     body: "A panoramic pan sweeping wide across the studio.",
   }),
   brandLibraryItem("brand-home-hero-rain", HOME_HERO_RAIN_CLIP, {
     title: "비의 파노라마",
-    body: "비 내리는 창 너머의 스튜디오 파노라마입니다. 낮·노을·밤 파노라마와 한 세트로 보관합니다.",
+    body: "비 내리는 창 너머의 스튜디오 파노라마예요. 낮·노을·밤 파노라마와 한 세트로 보관해요.",
   }, {
     title: "Rain panorama",
     body: "A studio panorama beyond a rain-streaked window, kept as a set with the day, evening and night panoramas.",
   }),
   brandLibraryItem("brand-home-hero-snow", HOME_HERO_SNOW_CLIP, {
     title: "눈의 파노라마",
-    body: "눈 내리는 창 너머의 스튜디오 파노라마입니다. 낮·노을·밤·비 파노라마와 한 세트로 보관합니다.",
+    body: "눈 내리는 창 너머의 스튜디오 파노라마예요. 낮·노을·밤·비 파노라마와 한 세트로 보관해요.",
   }, {
     title: "Snow panorama",
     body: "A studio panorama beyond a snow-falling window, kept as a set with the day, evening, night and rain panoramas.",
   }),
   brandLibraryItem("brand-golden-hour", BRAND_GOLDEN_HOUR_CLIP, {
     title: "황금빛 노을의 스튜디오",
-    body: "노을이 황금빛으로 번지는 시간의 작업실을 그린 클립입니다.",
+    body: "노을이 황금빛으로 번지는 시간의 작업실을 그린 클립이에요.",
   }, {
     title: "Golden-hour studio",
     body: "A studio in the hour when the evening glow turns golden.",
   }),
   brandLibraryItem("brand-square-orbit", BRAND_SQUARE_ORBIT_CLIP, {
     title: "정사각 궤도 스팅",
-    body: "빛의 궤도가 감도는 1:1 정사각 브랜드 스팅입니다. 정사각 스팅의 짝으로 보관합니다.",
+    body: "빛의 궤도가 감도는 1:1 정사각 브랜드 스팅이에요. 정사각 스팅의 짝으로 보관해요.",
   }, {
     title: "Square orbit sting",
     body: "A 1:1 square brand sting with orbits of light winding through it — kept as the square sting's counterpart.",
   }),
   brandLibraryItem("brand-starlight", BRAND_STARLIGHT_CLIP, {
     title: "별빛 아래의 스튜디오",
-    body: "별이 빛나는 밤하늘 아래 작업실을 그린 클립입니다.",
+    body: "별이 빛나는 밤하늘 아래 작업실을 그린 클립이에요.",
   }, {
     title: "Studio under starlight",
     body: "A studio under a night sky full of starlight.",
   }),
   brandLibraryItem("brand-home-hero-dawn", HOME_HERO_DAWN_CLIP, {
     title: "새벽의 파노라마",
-    body: "새벽빛이 드는 스튜디오 파노라마입니다. 낮·노을·밤·비·눈 파노라마와 한 세트로 보관합니다.",
+    body: "새벽빛이 드는 스튜디오 파노라마예요. 낮·노을·밤·비·눈 파노라마와 한 세트로 보관해요.",
   }, {
     title: "Dawn panorama",
     body: "A studio panorama in dawn light, kept as a set with the day, evening, night, rain and snow panoramas.",
   }),
   brandLibraryItem("brand-square-prism", BRAND_SQUARE_PRISM_CLIP, {
     title: "정사각 프리즘 스팅",
-    body: "프리즘을 지난 빛이 색으로 갈라지는 1:1 정사각 브랜드 스팅입니다. 정사각 스팅 세트와 함께 보관합니다.",
+    body: "프리즘을 지난 빛이 색으로 갈라지는 1:1 정사각 브랜드 스팅이에요. 정사각 스팅 세트와 함께 보관해요.",
   }, {
     title: "Square prism sting",
     body: "A 1:1 square brand sting of light splitting into colors through a prism — kept with the square sting set.",
   }),
   brandLibraryItem("brand-library", BRAND_LIBRARY_CLIP, {
     title: "책장 높은 도서관",
-    body: "높은 책장과 사다리가 있는 도서관의 고요한 공기를 그린 클립입니다.",
+    body: "높은 책장과 사다리가 있는 도서관의 고요한 공기를 그린 클립이에요.",
   }, {
     title: "The tall-shelved library",
     body: "The quiet air of a library with tall shelves and a ladder.",
@@ -642,51 +642,51 @@ const WORKFLOW_STAGE_USAGE = {
 
 const toolCopy = {
   canvas: {
-    ko: { title: "캔버스 · 드로잉", body: "브러시와 레이어가 오가는 드로잉 작업의 공기를 그린 클립입니다." },
+    ko: { title: "캔버스 · 드로잉", body: "브러시와 레이어가 오가는 드로잉 작업의 공기를 그린 클립이에요." },
     en: { title: "Canvas · Drawing", body: "The feel of drawing work, brushes and layers in motion." },
   },
   story: {
-    ko: { title: "스토리 · 기획", body: "세계관과 회차를 짜는 기획 단계의 분위기를 그린 클립입니다." },
+    ko: { title: "스토리 · 기획", body: "세계관과 회차를 짜는 기획 단계의 분위기를 그린 클립이에요." },
     en: { title: "Story · Planning", body: "The mood of the planning stage, shaping worlds and episodes." },
   },
   comic: {
-    ko: { title: "컷툰 · 컷 구성", body: "컷을 나누고 말풍선을 얹는 편집의 리듬을 그린 클립입니다." },
+    ko: { title: "컷툰 · 컷 구성", body: "컷을 나누고 말풍선을 얹는 편집의 리듬을 그린 클립이에요." },
     en: { title: "Panels · Layout", body: "The rhythm of splitting panels and placing balloons." },
   },
   bg3d: {
-    ko: { title: "3D 배경", body: "배경 공간을 구성하고 카메라를 잡는 장면을 그린 클립입니다." },
+    ko: { title: "3D 배경", body: "배경 공간을 구성하고 카메라를 잡는 장면을 그린 클립이에요." },
     en: { title: "3D backgrounds", body: "Composing a background set and framing the camera." },
   },
   poser: {
-    ko: { title: "포저 · 데생 인형", body: "데생 인형의 포즈를 돌려 보는 장면을 그린 클립입니다." },
+    ko: { title: "포저 · 데생 인형", body: "데생 인형의 포즈를 돌려 보는 장면을 그린 클립이에요." },
     en: { title: "Poser · Drawing mannequin", body: "Turning a drawing mannequin through poses." },
   },
   shaper: {
-    ko: { title: "캐릭터 셰이퍼", body: "3D 캐릭터를 빚는 작업의 분위기를 그린 클립입니다." },
+    ko: { title: "캐릭터 셰이퍼", body: "3D 캐릭터를 빚는 작업의 분위기를 그린 클립이에요." },
     en: { title: "Character shaper", body: "The mood of shaping a 3D character." },
   },
   ailab: {
-    ko: { title: "AI 변환실", body: "선화가 채색으로 바뀌는 AI 보조의 흐름을 그린 클립입니다." },
+    ko: { title: "AI 변환실", body: "선화가 채색으로 바뀌는 AI 보조의 흐름을 그린 클립이에요." },
     en: { title: "AI lab", body: "Line art turning into color with AI assistance." },
   },
   publish: {
-    ko: { title: "검수 · 게시", body: "원고를 검수하고 게시로 넘기는 마무리의 공기를 그린 클립입니다." },
+    ko: { title: "검수 · 게시", body: "원고를 검수하고 게시로 넘기는 마무리의 공기를 그린 클립이에요." },
     en: { title: "Review · Publish", body: "The final pass — reviewing a manuscript and sending it out." },
   },
   learn: {
-    ko: { title: "배우기", body: "강좌와 레퍼런스를 곁에 두는 학습의 분위기를 그린 클립입니다." },
+    ko: { title: "배우기", body: "강좌와 레퍼런스를 곁에 두는 학습의 분위기를 그린 클립이에요." },
     en: { title: "Learn", body: "The mood of learning with lessons and references at hand." },
   },
   collab: {
-    ko: { title: "협업", body: "여러 창작자가 같은 작업물을 오가는 협업의 공기를 그린 클립입니다." },
+    ko: { title: "협업", body: "여러 창작자가 같은 작업물을 오가는 협업의 공기를 그린 클립이에요." },
     en: { title: "Collaboration", body: "Creators passing the same work back and forth." },
   },
   community: {
-    ko: { title: "커뮤니티", body: "작품을 나누고 반응이 오가는 커뮤니티의 공기를 그린 클립입니다." },
+    ko: { title: "커뮤니티", body: "작품을 나누고 반응이 오가는 커뮤니티의 공기를 그린 클립이에요." },
     en: { title: "Community", body: "Works being shared and reactions coming back." },
   },
   production: {
-    ko: { title: "제작 관리", body: "일정과 공정이 흐르는 제작 관리 보드의 분위기를 그린 클립입니다." },
+    ko: { title: "제작 관리", body: "일정과 공정이 흐르는 제작 관리 보드의 분위기를 그린 클립이에요." },
     en: { title: "Production", body: "A production board with schedules and stages in flow." },
   },
 } as const;
@@ -726,7 +726,7 @@ const toolSquareItem = (clip: (typeof TOOL_CLIPS_SQUARE)[number]): PromoVideoIte
   durationLabel: "0:14",
   ko: {
     title: `${toolCopy[clip.toolId].ko.title} · 정사각`,
-    body: "같은 주제를 정사각(1:1)으로 다시 그린 소셜 피드용 변형입니다.",
+    body: "같은 주제를 정사각(1:1)으로 다시 그린 소셜 피드용 변형이에요.",
   },
   en: {
     title: `${toolCopy[clip.toolId].en.title} · Square`,
@@ -744,7 +744,7 @@ const toolVerticalItem = (clip: (typeof TOOL_CLIPS_VERTICAL)[number]): PromoVide
   durationLabel: "0:14",
   ko: {
     title: `${toolCopy[clip.toolId].ko.title} · 세로`,
-    body: "같은 주제를 세로(9:16)로 다시 그린 소셜 카드용 변형입니다.",
+    body: "같은 주제를 세로(9:16)로 다시 그린 소셜 카드용 변형이에요.",
   },
   en: {
     title: `${toolCopy[clip.toolId].en.title} · Vertical`,

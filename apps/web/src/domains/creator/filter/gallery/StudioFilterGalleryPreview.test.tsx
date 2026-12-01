@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
@@ -25,7 +25,11 @@ const MASK_URL = "data:image/png;base64,mask";
 const SURFACE_ID = "filter-mask:v1:11111111-1111-4111-8111-111111111111";
 const images: ControlledImage[] = [];
 let painted = new WeakMap<HTMLCanvasElement, Uint8ClampedArray>();
+/** 칠한 ImageData 의 버퍼(복사 없이 칠하는지 본다). */
+let paintedBuffers = new WeakMap<HTMLCanvasElement, ArrayBufferLike>();
 const writes: HTMLCanvasElement[] = [];
+/** 원본 스냅샷의 getImageData 가 던질 오류(출처 제한·할당 실패 흉내). */
+let snapshotError: Error | null = null;
 
 class ControlledImage {
   onload: ((event: Event) => void) | null = null;
@@ -65,8 +69,15 @@ function contextFor(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
         }
       }
     }),
-    getImageData: vi.fn(() => new ImageData(pixels.slice(), canvas.width, canvas.height)),
-    putImageData: vi.fn((image: ImageData) => { painted.set(canvas, image.data.slice()); writes.push(canvas); }),
+    getImageData: vi.fn(() => {
+      if (snapshotError) throw snapshotError;
+      return new ImageData(pixels.slice(), canvas.width, canvas.height);
+    }),
+    putImageData: vi.fn((image: ImageData) => {
+      painted.set(canvas, image.data.slice());
+      paintedBuffers.set(canvas, image.data.buffer);
+      writes.push(canvas);
+    }),
   };
   // jsdom의 픽셀 API 경계만 대체한다. 제품 마스크 커널과 scheduler는 실제 구현을 쓴다.
   return context as unknown as CanvasRenderingContext2D;
@@ -115,6 +126,8 @@ beforeEach(async () => {
   vi.useFakeTimers();
   images.length = writes.length = 0;
   painted = new WeakMap();
+  paintedBuffers = new WeakMap();
+  snapshotError = null;
   client.create.mockReset(); client.run.mockReset(); client.dispose.mockReset();
   client.create.mockReturnValue({ run: client.run, dispose: client.dispose });
   client.run.mockImplementation(async ({ imageData }) => resultPixels(imageData.width, imageData.height));
@@ -287,5 +300,118 @@ describe("내부 미리보기의 실제 마스크 합성", () => {
     complete(SOURCE_URL, SOURCE, 2, 2); await calculate();
     expect(client.create).toHaveBeenCalledWith({ executionMode: "direct" });
     expect(screen.getByText(/이 브라우저에서는 이 작업량을 대화상자 안에서 계산할 수 없어요/u)).toBeTruthy();
+  });
+});
+
+describe("메모리와 보기", () => {
+  it("결과는 복사하지 않고 칠하고, 원본 캔버스는 원본 보기를 켠 동안에만 채운다", async () => {
+    const result = resultPixels();
+    client.run.mockResolvedValueOnce(result);
+    const view = render(<StudioFilterGalleryPreview {...props()} />);
+    complete(SOURCE_URL, SOURCE, 2, 2);
+    await calculate();
+    const resultCanvas = screen.getByRole("img", { name: "효과를 적용한 결과" });
+    if (!(resultCanvas instanceof HTMLCanvasElement)) throw new Error("결과 canvas가 필요합니다.");
+    expect(paintedBuffers.get(resultCanvas)).toBe(result.imageData.data.buffer);
+    const sourceCanvas = view.container.querySelector<HTMLCanvasElement>('[data-gallery-preview-canvas="source"]');
+    if (!sourceCanvas) throw new Error("원본 canvas가 필요합니다.");
+    expect([sourceCanvas.width, sourceCanvas.height]).toEqual([0, 0]);
+    const showOriginal = screen.getByRole("button", { name: /원본 보기/u });
+    fireEvent.click(showOriginal);
+    expect(showOriginal.getAttribute("aria-pressed")).toBe("true");
+    expect([sourceCanvas.width, sourceCanvas.height]).toEqual([2, 2]);
+    expect(painted.get(sourceCanvas)).toEqual(SOURCE);
+    expect(screen.getByRole("img", { name: "원본" })).toBe(sourceCanvas);
+    expect(screen.queryByRole("img", { name: "효과를 적용한 결과" })).toBeNull();
+    fireEvent.click(showOriginal);
+    expect([sourceCanvas.width, sourceCanvas.height]).toEqual([0, 0]);
+  });
+
+  it("실제 크기는 키보드로 스크롤할 영역을 드러내고 화소를 그대로 늘리며, 끄면 거둔다", async () => {
+    render(<StudioFilterGalleryPreview {...props()} />);
+    complete(SOURCE_URL, SOURCE, 2, 2);
+    await calculate();
+    const actual = screen.getByRole("button", { name: /실제 크기/u });
+    fireEvent.click(actual);
+    expect(actual.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: "실제 크기 미리보기(스크롤해 살펴보기)" }).tabIndex).toBe(0);
+    expect(screen.getByRole("img", { name: "효과를 적용한 결과" }).getAttribute("class")).toContain("[image-rendering:pixelated]");
+    fireEvent.click(actual);
+    expect(screen.queryByRole("region", { name: /실제 크기 미리보기/u })).toBeNull();
+    // 창 이름은 보이는 제목 하나에서 온다.
+    expect(screen.getByRole("region", { name: "결과 미리보기" })).toBeTruthy();
+  });
+});
+
+describe("상태 문구와 낭독기", () => {
+  it("계산 중·결과는 상태 영역에 알리지 않고, 실패만 알리며 지난 결과를 최신 아님으로 흐리게 둔다", async () => {
+    const view = render(<StudioFilterGalleryPreview {...props()} />);
+    complete(SOURCE_URL, SOURCE, 2, 2);
+    const statusRegion = screen.getByRole("status");
+    const caption = () => view.container.querySelector("[data-gallery-preview-caption]")?.textContent ?? "";
+    expect(caption()).toBe("계산 중… · 2×2px");
+    expect(view.container.querySelector("[data-gallery-preview-surface]")?.getAttribute("aria-busy")).toBe("true");
+    expect(statusRegion.textContent).toBe("");
+    await calculate();
+    expect(caption()).toBe("결과 · 2×2px");
+    expect(statusRegion.textContent).toBe("");
+    client.run.mockRejectedValueOnce(new Error("worker crashed"));
+    view.rerender(<StudioFilterGalleryPreview {...props({ fields: { invert: true, brightness: 0.2 } })} />);
+    await calculate();
+    expect(statusRegion.textContent).toMatch(/미리보기를 계산하지 못했어요/u);
+    expect(screen.getByRole("img", { name: "마지막으로 계산한 결과(최신 아님)" }).getAttribute("class")).toContain("opacity-40");
+    // 다시 바꾸면 계산을 기다리는 동안 지난 실패 문구를 지운다.
+    view.rerender(<StudioFilterGalleryPreview {...props({ fields: { invert: true, brightness: 0.3 } })} />);
+    expect(statusRegion.textContent).toBe("");
+    expect(caption()).toBe("계산 중… · 2×2px");
+    await calculate();
+    expect(screen.getByRole("img", { name: "효과를 적용한 결과" })).toBeTruthy();
+  });
+
+  it("캔버스로 보라는 안내에는 캔버스 미리보기가 꺼져 있을 때만 켜는 단추를 붙인다", () => {
+    const onEnable = vi.fn();
+    const unsized = props({ plan: { kind: "unsized" }, onEnableCanvasPreview: onEnable });
+    const view = render(<StudioFilterGalleryPreview {...unsized} canvasPreviewEnabled={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "캔버스 미리보기 켜기" }));
+    expect(onEnable).toHaveBeenCalledTimes(1);
+    view.rerender(<StudioFilterGalleryPreview {...unsized} canvasPreviewEnabled />);
+    expect(screen.queryByRole("button", { name: "캔버스 미리보기 켜기" })).toBeNull();
+    // 캔버스도 계산하지 않는 크기에는 붙이지 않는다.
+    view.rerender(<StudioFilterGalleryPreview {...unsized} plan={{ kind: "too-large", width: 5000, height: 4000 }} canvasPreviewEnabled={false} />);
+    expect(screen.queryByRole("button", { name: "캔버스 미리보기 켜기" })).toBeNull();
+  });
+
+  it("원본 단계는 출처 제한(SecurityError)만 출처 문구로 알리고, 다른 실패(메모리 부족)는 따로 알린다", () => {
+    snapshotError = Object.assign(new Error("tainted"), { name: "SecurityError" });
+    const view = render(<StudioFilterGalleryPreview {...props()} />);
+    complete(SOURCE_URL, SOURCE, 2, 2);
+    expect(screen.getByRole("status").textContent).toMatch(/이미지 출처 제한/u);
+    snapshotError = new RangeError("Array buffer allocation failed");
+    const next = `${SOURCE_URL}-next`;
+    view.rerender(<StudioFilterGalleryPreview {...props({ src: next })} />);
+    complete(next, SOURCE, 2, 2);
+    expect(screen.getByRole("status").textContent).toMatch(/원본을 준비하지 못했어요\(메모리 부족 등\)/u);
+    expect(client.create).not.toHaveBeenCalled();
+  });
+
+  it("결과를 칠하다 던지면(큰 ImageData 할당 실패) 실패로 알리고 처리되지 않은 거부를 남기지 않는다", async () => {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", listener);
+    try {
+      render(<StudioFilterGalleryPreview {...props()} />);
+      complete(SOURCE_URL, SOURCE, 2, 2);
+      vi.stubGlobal("ImageData", class {
+        constructor() { throw new RangeError("Array buffer allocation failed"); }
+      });
+      await calculate();
+      // 처리되지 않은 거부는 실제 타이머 한 바퀴 뒤에야 보고된다.
+      vi.useRealTimers();
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      expect(screen.getByRole("status").textContent).toMatch(/미리보기를 계산하지 못했어요/u);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", listener);
+    }
   });
 });

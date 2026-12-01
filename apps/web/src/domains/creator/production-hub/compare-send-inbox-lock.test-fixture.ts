@@ -35,7 +35,7 @@ export function createCompareSendInboxTestLocks(): CompareSendInboxLockProvider 
           if (started || cancelled) return;
           cancelled = true;
           options.signal?.removeEventListener("abort", onAbort);
-          reject(new DOMException("잠금 대기가 취소되었습니다.", "AbortError"));
+          reject(new DOMException("잠금 대기가 취소됐어요.", "AbortError"));
         };
         if (options.signal?.aborted) { onAbort(); return; }
         options.signal?.addEventListener("abort", onAbort, { once: true });

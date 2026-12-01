@@ -95,10 +95,10 @@ export function PriceTransitionTimeline({
       ) : events.length === 0 ? (
         <div className="mt-3 space-y-1.5 py-2 text-xs text-fg-2">
           <p className="font-medium text-fg [word-break:keep-all]">
-            최근 스냅샷 기준 무료 전환이나 이용 방식 변동이 없습니다.
+            최근 스냅샷 기준 무료 전환이나 이용 방식 변동이 없어요.
           </p>
           <p className="leading-relaxed text-fg-3 [word-break:keep-all]">
-            카탈로그 스냅샷이 갱신될 때 유료에서 기다무·무료로 바뀌거나 완결로 전환되면 이곳에 기록됩니다.
+            카탈로그 스냅샷이 갱신될 때 유료에서 기다무·무료로 바뀌거나 완결로 전환되면 이곳에 기록돼요.
           </p>
         </div>
       ) : (
@@ -142,7 +142,7 @@ export function PriceTransitionTimeline({
       )}
 
       <p className="mt-2.5 border-t border-line/50 pt-2 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
-        ※ 스냅샷 비교로 감지된 이용 방식(무료·기다무·유료·완결) 변동 기록입니다. 실제 프로모션과 단가는 제공 플랫폼에서 최종 확인하세요.
+        ※ 스냅샷 비교로 감지된 이용 방식(무료·기다무·유료·완결) 변동 기록이에요. 실제 프로모션과 단가는 제공 플랫폼에서 최종 확인하세요.
       </p>
     </section>
   );

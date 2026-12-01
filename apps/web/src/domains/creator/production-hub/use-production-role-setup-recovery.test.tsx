@@ -120,7 +120,7 @@ describe("참여 역할 setup의 실제 session hook 복구 계약", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     const command = roleCommand(), originalBody = structuredClone(command);
     await act(async () => {
-      await expect(result.current.executeStrict(command, "역할 저장 완료", { expectedRevision: 3 })).rejects.toThrow("기기 복구 영역에서 확인하지 못해 전송하지 않았습니다");
+      await expect(result.current.executeStrict(command, "역할 저장 완료", { expectedRevision: 3 })).rejects.toThrow("참여 역할 요청을 확인하지 못해서 보내지 않았어요");
     });
     expect(mocks.save).not.toHaveBeenCalled(); expect(result.current.hasUnconfirmedCommand).toBe(true);
     const original = attemptedRequest(attempted[0]);

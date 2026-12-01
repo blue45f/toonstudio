@@ -491,7 +491,7 @@ describe("presentStudioAutosaveDocumentLeadership", () => {
     expect(notice.canDraw).toBe(true);
     expect(notice.tone).toBe("good");
     expect(notice.title).toContain("같이 그리는 중");
-    expect(notice.detail).toContain("이 탭에서도 바로 그릴 수 있습니다");
+    expect(notice.detail).toContain("이 탭에서도 바로 그릴 수 있어요");
     expect(notice.actionLabel).toBeNull();
   });
 
@@ -962,7 +962,7 @@ describe("studioAutosaveDocumentBusy", () => {
       [
         new StudioOpfsRecoveryJournalError(
           "LEASE_LOST",
-          "OPFS 복구 저널 writer lease가 만료되었거나 교체되었습니다.",
+          "OPFS 복구 저널 writer lease가 만료되었거나 교체됐어요.",
         ),
         new Error("SQLite autosave authority is unavailable"),
       ],

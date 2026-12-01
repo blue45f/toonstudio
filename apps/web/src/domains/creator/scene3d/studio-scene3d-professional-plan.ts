@@ -63,7 +63,7 @@ function assetReadiness(
         result: null,
         status: "missing-evidence" as const,
         blockers: Object.freeze([
-          "실제 렌더 golden view·LOD·압축·GPU 예산 admission receipt가 없습니다.",
+          "실제 렌더 golden view, LOD, 압축, GPU 예산 admission receipt가 없어요.",
         ]),
         warnings: Object.freeze([]),
       });
@@ -121,7 +121,7 @@ export function buildStudioScene3dProfessionalPlan(input: {
   const blockers = assets.flatMap(({ blockers }) => blockers);
   for (const asset of assets) {
     if (asset.status === "review") {
-      blockers.push(`자산 ${asset.label}은 production 승격 전 품질·성능 검토가 필요합니다.`);
+      blockers.push(`자산 ${asset.label}은 production 승격 전 품질·성능 검토가 필요해요.`);
     }
   }
   if (characters.blockedCount > 0) {
@@ -133,56 +133,56 @@ export function buildStudioScene3dProfessionalPlan(input: {
       ({ id }) => id === input.authority.document.activeCameraId,
     )
   ) {
-    blockers.push("활성 카메라가 SceneDocument에 없습니다.");
+    blockers.push("활성 카메라가 SceneDocument에 없어요.");
   }
   if (
     input.linkedLayerRoundTripReady === false &&
     input.authority.bg3d.activeShotId !== null
   ) {
-    blockers.push("현재 Shot의 Linked 3D Layer round-trip receipt가 준비되지 않았습니다.");
+    blockers.push("현재 Shot의 Linked 3D Layer round-trip receipt가 준비되지 않았어요.");
   }
   if (
     input.authority.document.assets.some(({ kind }) => kind === "gaussian-splat")
     && renderGraph.runtimePlan.features.gaussianSplatBackend === "unavailable"
   ) {
     blockers.push(
-      "Gaussian Splat 자산이 있지만 검증·승격된 runtime provider가 없어 전문 출력을 만들 수 없습니다.",
+      "Gaussian Splat 자산이 있지만 검증·승격된 runtime provider가 없어 전문 출력을 만들 수 없어요.",
     );
   }
 
   const requestedRender = input.authority.document.render;
   const admittedRender = renderGraph.runtimePlan.features;
   if (requestedRender.antialiasing === "taa" && !admittedRender.taa) {
-    blockers.push("이 장면은 TAA를 요청하지만 제품에 승격된 TAA runtime이 없습니다.");
+    blockers.push("이 장면은 TAA를 요청하지만 제품에 승격된 TAA runtime이 없어요.");
   }
   if (requestedRender.antialiasing === "taau" && !admittedRender.taau) {
-    blockers.push("이 장면은 TAAU를 요청하지만 제품에 승격된 TAAU runtime이 없습니다.");
+    blockers.push("이 장면은 TAAU를 요청하지만 제품에 승격된 TAAU runtime이 없어요.");
   }
   if (
     requestedRender.shadows.enabled
     && requestedRender.shadows.mode === "vsm"
     && !admittedRender.vsm
   ) {
-    blockers.push("이 장면은 VSM 그림자를 요청하지만 제품에 승격된 VSM runtime이 없습니다.");
+    blockers.push("이 장면은 VSM 그림자를 요청하지만 제품에 승격된 VSM runtime이 없어요.");
   }
   if (
     requestedRender.shadows.enabled
     && requestedRender.shadows.mode === "csm"
     && !admittedRender.csm
   ) {
-    blockers.push("이 장면은 CSM 그림자를 요청하지만 제품에 승격된 CSM runtime이 없습니다.");
+    blockers.push("이 장면은 CSM 그림자를 요청하지만 제품에 승격된 CSM runtime이 없어요.");
   }
   if (requestedRender.effects.ssgi && !admittedRender.ssgi) {
-    blockers.push("이 장면은 SSGI를 요청하지만 제품에 승격된 SSGI runtime이 없습니다.");
+    blockers.push("이 장면은 SSGI를 요청하지만 제품에 승격된 SSGI runtime이 없어요.");
   }
   if (requestedRender.effects.sss && !admittedRender.sss) {
-    blockers.push("이 장면은 SSS를 요청하지만 제품에 승격된 SSS runtime이 없습니다.");
+    blockers.push("이 장면은 SSS를 요청하지만 제품에 승격된 SSS runtime이 없어요.");
   }
   if (requestedRender.effects.bloom && !admittedRender.bloom) {
-    blockers.push("이 장면은 Bloom을 요청하지만 제품에 승격된 Bloom runtime이 없습니다.");
+    blockers.push("이 장면은 Bloom을 요청하지만 제품에 승격된 Bloom runtime이 없어요.");
   }
   if (requestedRender.effects.depthOfField && !admittedRender.depthOfField) {
-    blockers.push("이 장면은 DoF를 요청하지만 제품에 승격된 DoF runtime이 없습니다.");
+    blockers.push("이 장면은 DoF를 요청하지만 제품에 승격된 DoF runtime이 없어요.");
   }
 
   const warnings = [

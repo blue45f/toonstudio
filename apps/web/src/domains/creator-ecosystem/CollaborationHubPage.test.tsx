@@ -73,7 +73,7 @@ describe("협업 허브 페이지", () => {
     renderPage();
     expect(await screen.findByText("별작가")).toBeTruthy();
     expect(
-      screen.getByText(/작가 제안 설정, 기업 인증, 제안 송수신은 로그인 후 사용할 수 있습니다/),
+      screen.getByText(/작가 제안 설정, 기업 인증, 제안 송수신은 로그인 후 사용할 수 있어요/),
     ).toBeTruthy();
     // 비공개 설정 API는 로그인 전에는 호출하지 않는다
     expect(mocks.apiGet).toHaveBeenCalledTimes(1);

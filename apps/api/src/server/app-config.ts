@@ -42,9 +42,15 @@ const ensureSettingsTable = createSchemaReadinessCheck([
   'SELECT "key", "value", "updatedAt" FROM "app_setting" WHERE FALSE',
 ]);
 
+export type BillingMode = "free" | "paid";
+
 export interface AppConfig {
   // 광고형 수익화(제휴 링크·스폰서 슬롯) 전역 스위치. 기본 false = 전 기능 무료·광고 없음.
   monetizationEnabled: boolean;
+  // 구독 요금 모드. 기본 "free" = 전 기능 무료, 요금·한도를 적용하지 않는다.
+  // "paid"로 바꾸면 팀 구독 티어 한도(저장용량·좌석)가 적용되고 월 이용료는
+  // 장부로만 기록한다. 사업자 등록 전이라 실제 결제는 하지 않는다(Toss 제외).
+  billingMode: BillingMode;
   // 카카오/네이버 로그인 노출. 기본 false(off) — 관리자가 켜야 로그인 모달에 표시된다.
   authKakao: boolean;
   authNaver: boolean;
@@ -63,6 +69,7 @@ export interface AppConfig {
 
 const DEFAULTS: AppConfig = {
   monetizationEnabled: false,
+  billingMode: "free",
   authKakao: false,
   authNaver: false,
   showCovers: true,
@@ -88,6 +95,9 @@ function sanitize(patch: Partial<AppConfig>): Partial<AppConfig> {
   const output: Partial<AppConfig> = {};
   if (typeof patch.monetizationEnabled === "boolean") {
     output.monetizationEnabled = patch.monetizationEnabled;
+  }
+  if (patch.billingMode === "free" || patch.billingMode === "paid") {
+    output.billingMode = patch.billingMode;
   }
   if (typeof patch.authKakao === "boolean") output.authKakao = patch.authKakao;
   if (typeof patch.authNaver === "boolean") output.authNaver = patch.authNaver;

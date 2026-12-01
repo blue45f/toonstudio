@@ -195,7 +195,7 @@ export function ProductionWebtoonNowPmsSuite() {
 
   return (
     <section
-      aria-label="웹툰나우(Webtoon Now) 전용 파이프라인(콘티·선화·채색·후가공), PSD/CLIP 레이어 검수 및 빨간 펜 칸별 피드백"
+      aria-label="웹툰나우(Webtoon Now) 전용 파이프라인(콘티, 선화, 채색, 후가공), PSD/CLIP 레이어 검수 및 빨간 펜 칸별 피드백"
       data-testid="production-webtoon-now-pms-suite"
       style={{ display: "grid", gap: "1rem", padding: "1rem", borderRadius: "12px", border: "1px solid var(--border-subtle, #cbd5e1)", background: "var(--surface-elevated, #ffffff)" }}
     >
@@ -208,7 +208,7 @@ export function ProductionWebtoonNowPmsSuite() {
             웹툰나우(Webtoon Now) 4단계 핵심 공정 대시보드 (콘티 ➡️ 선화 ➡️ 채색 ➡️ 후가공)
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            레이어 분리 파일(PSD/CLIP) 상태, 대용량 이미지 델타 수정, 칸별 빨간 펜 피드백을 한눈에 관제합니다.
+            레이어 분리 파일(PSD/CLIP) 상태, 대용량 이미지 델타 수정, 칸별 빨간 펜 피드백을 한곳에서 확인해요.
           </p>
         </div>
 

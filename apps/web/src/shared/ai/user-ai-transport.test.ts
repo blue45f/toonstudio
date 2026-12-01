@@ -5,7 +5,13 @@ import {
   resetFreeAiRuntimeBudget,
 } from "./free-ai-runtime-budget";
 import { lockUserAi, setUserAiConfiguration } from "./user-ai-store";
-import { completeUserAiTextDetailed, UserAiEmptyTruncatedError, userAiFetch } from "./user-ai-transport";
+import {
+  completeUserAiTextDetailed,
+  UserAiEmptyTruncatedError,
+  userAiFetch,
+  userAiLegacyForm,
+  userAiLegacyJson,
+} from "./user-ai-transport";
 import type { UserAiConnection } from "./user-ai-types";
 
 const managedConnection: UserAiConnection = {
@@ -19,6 +25,7 @@ const managedConnection: UserAiConnection = {
   imageEditPath: "/images/edits",
   chatCompletionsPath: "/chat/completions",
   costPolicy: "openrouter-free",
+  openRouterFreeBillingConfirmed: true,
 };
 
 beforeEach(() => {
@@ -76,18 +83,52 @@ describe("managed cloud AI transport", () => {
         messages: [{ role: "user", content: "hello" }],
         max_tokens: 50_000,
         n: 9,
+        models: ["vendor/paid:online"],
+        provider: { max_price: { request: 10 }, allow_fallbacks: true },
+        plugins: [{ id: "web", enabled: true }],
+        response_format: { type: "json_schema", json_schema: { name: "test", schema: { type: "object" } } },
       },
     );
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    const request: unknown = JSON.parse(String(init.body));
+    expect(request).not.toHaveProperty("models");
+    expect(request).toMatchObject({
+      provider: { max_price: { prompt: 0, completion: 0, request: 0 }, allow_fallbacks: false },
+      plugins: [{ id: "web", enabled: false }],
+      response_format: { type: "json_schema", json_schema: { name: "test", schema: { type: "object" } } },
       model: "openrouter/free",
       max_tokens: 1_024,
       n: 1,
     });
     expect(init.credentials).toBe("omit");
     expect(init.redirect).toBe("error");
+  });
+
+  it("계정 확인이 없는 예전 고정 키로는 무료 요청을 보내지 않는다", async () => {
+    setUserAiConfiguration({
+      version: 1,
+      connections: [{ ...managedConnection, openRouterFreeBillingConfirmed: false }],
+      assignments: { text: managedConnection.id, image: null, inference: null, "three-d": null },
+      routing: { mode: "manual", allowPaidFallback: false, managedPoolPriority: 50, serverProviderOrder: [] },
+    });
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(completeUserAiTextDetailed("system", "user")).rejects.toMatchObject({ code: "not-configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("텍스트 무료 경로에서 유료 검색 도구와 첨부 파일 호출을 전송 전에 거절한다", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    for (const body of [
+      { messages: [{ role: "user", content: "search" }], tools: [{ type: "openrouter:web_search" }] },
+      { messages: [{ role: "user", content: [{ type: "file", file: { filename: "sample.pdf" } }] }] },
+    ]) {
+      await expect(userAiFetch("text", "/chat/completions", body)).rejects.toThrow(/OpenRouter 무료/u);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports a missing cloud route without sending a request", async () => {
@@ -333,8 +374,8 @@ describe("managed cloud AI transport", () => {
       connections: [{
         ...managedConnection,
         apiKeys: [
-          { id: "primary", label: "Primary", apiKey: "key-a", enabled: true, priority: 10 },
-          { id: "backup", label: "Backup", apiKey: "key-b", enabled: true, priority: 20 },
+          { id: "primary", label: "Primary", apiKey: "key-a", enabled: true, openRouterFreeBillingConfirmed: true, priority: 10 },
+          { id: "backup", label: "Backup", apiKey: "key-b", enabled: true, openRouterFreeBillingConfirmed: true, priority: 20 },
         ],
         models: [
           { id: "fast", label: "Fast", model: "openrouter/free", capability: "text", enabled: true, priority: 10 },
@@ -510,5 +551,162 @@ describe("managed cloud AI transport", () => {
     // 두 번째 요청은 인증 대기 중이라 제공자에 보내지 않고 같은 인증 오류로 끝난다(다음 경로로 넘길 수 있다).
     await expect(completeUserAiTextDetailed("system", "user")).rejects.toMatchObject({ code: "authentication" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("normalizes max_completion_tokens and strips temperature for OpenAI GPT-5/GPT-6/o3 reasoning models", async () => {
+    for (const reasoningModel of ["gpt-5-mini", "gpt-5.5", "gpt-6.2-astra", "o3"]) {
+      const connectionId = `openai-${reasoningModel.replaceAll(".", "-")}`;
+      setUserAiConfiguration({
+        version: 1,
+        connections: [{
+          ...managedConnection,
+          id: connectionId,
+          label: "OpenAI",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "paid-openai-key",
+          textModel: reasoningModel,
+          imageModel: "",
+          costPolicy: "user-funded-byok",
+          paidAutoUse: true,
+        }],
+        assignments: { text: connectionId, image: null, inference: null, "three-d": null },
+        routing: { mode: "automatic", allowPaidFallback: true, preferPaidKeys: true, managedPoolPriority: 50, serverProviderOrder: [] },
+      });
+
+      const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
+        choices: [{ message: { content: `ok:${reasoningModel}` }, finish_reason: "stop" }],
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const detailed = await completeUserAiTextDetailed("sys", "usr");
+      expect(detailed.content).toBe(`ok:${reasoningModel}`);
+      const detailedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+      expect(detailedBody.max_tokens).toBeUndefined();
+      expect(detailedBody.temperature).toBeUndefined();
+      expect(detailedBody.max_completion_tokens).toBe(4096);
+
+      await userAiLegacyJson("text", {
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: "ping" }],
+        temperature: 0.7,
+        max_tokens: 400,
+      });
+      const legacyBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
+      expect(legacyBody.model).toBe(reasoningModel);
+      expect(legacyBody.max_tokens).toBeUndefined();
+      expect(legacyBody.temperature).toBeUndefined();
+      expect(legacyBody.max_completion_tokens).toBeGreaterThanOrEqual(2048);
+    }
+  });
+
+  it("strips response_format and normalizes 1024x1792 / 1792x1024 for gpt-image-* and chatgpt-image-* across legacy JSON and FormData", async () => {
+    for (const imageModel of ["gpt-image-1.5", "gpt-image-2.6-sunburst", "chatgpt-image-latest"]) {
+      const connectionId = `openai-img-${imageModel.replaceAll(".", "-")}`;
+      setUserAiConfiguration({
+        version: 1,
+        connections: [{
+          ...managedConnection,
+          id: connectionId,
+          label: "OpenAI Image",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "paid-openai-key",
+          textModel: "",
+          imageModel,
+          costPolicy: "user-funded-byok",
+          paidAutoUse: true,
+        }],
+        assignments: { text: null, image: connectionId, inference: null, "three-d": null },
+        routing: { mode: "automatic", allowPaidFallback: true, preferPaidKeys: true, managedPoolPriority: 50, serverProviderOrder: [] },
+      });
+
+      const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
+        data: [{ b64_json: "AA==" }],
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await userAiLegacyJson("image", {
+        model: "dall-e-3",
+        prompt: "빗속 서울 골목",
+        n: 1,
+        size: "1024x1792",
+        response_format: "b64_json",
+      });
+      const jsonBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+      expect(jsonBody.model).toBe(imageModel);
+      expect(jsonBody.size).toBe("1024x1536");
+      expect(jsonBody.response_format).toBeUndefined();
+
+      const form = new FormData();
+      form.append("image", new Blob(["png"], { type: "image/png" }), "src.png");
+      form.append("prompt", "채색");
+      form.append("size", "1792x1024");
+      form.append("response_format", "b64_json");
+      await userAiLegacyForm(form);
+      const sentForm = fetchMock.mock.calls[1]?.[1]?.body as FormData;
+      expect(sentForm.get("model")).toBe(imageModel);
+      expect(sentForm.get("size")).toBe("1536x1024");
+      expect(sentForm.get("response_format")).toBeNull();
+    }
+  });
+
+  it("strips reasoning_effort when failing over from a GPT-5 reasoning model to a non-reasoning GPT-4.1 model", async () => {
+    setUserAiConfiguration({
+      version: 1,
+      connections: [
+        {
+          ...managedConnection,
+          id: "openai-gpt5",
+          label: "OpenAI GPT-5",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "gpt5-key",
+          textModel: "gpt-5.4-mini",
+          imageModel: "",
+          costPolicy: "user-funded-byok",
+          paidAutoUse: true,
+          priority: 1,
+        },
+        {
+          ...managedConnection,
+          id: "openai-gpt41",
+          label: "OpenAI GPT-4.1",
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "gpt41-key",
+          textModel: "gpt-4.1-mini",
+          imageModel: "",
+          costPolicy: "user-funded-byok",
+          paidAutoUse: true,
+          priority: 2,
+        },
+      ],
+      assignments: { text: "openai-gpt5", image: null, inference: null, "three-d": null },
+      routing: { mode: "automatic", allowPaidFallback: true, preferPaidKeys: true, managedPoolPriority: 50, serverProviderOrder: [] },
+    });
+
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "rate limit" } }), {
+        status: 429,
+        headers: { "content-type": "application/json" },
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        choices: [{ message: { content: "fallback-ok" } }],
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await userAiLegacyJson("text", {
+      model: "gpt-5.4-mini",
+      messages: [{ role: "user", content: "ping" }],
+      max_completion_tokens: 4_000,
+      reasoning_effort: "low",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const primaryBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    const fallbackBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)) as Record<string, unknown>;
+    expect(primaryBody.model).toBe("gpt-5.4-mini");
+    expect(primaryBody.reasoning_effort).toBe("low");
+    expect(fallbackBody.model).toBe("gpt-4.1-mini");
+    expect(fallbackBody.reasoning_effort).toBeUndefined();
+    expect(fallbackBody.max_tokens).toBe(4_000);
+    expect(fallbackBody.max_completion_tokens).toBeUndefined();
   });
 });

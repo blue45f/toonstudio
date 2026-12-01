@@ -49,9 +49,9 @@ describe("날씨·빛 참고판 (S4-05)", () => {
     expect(screen.getByRole("heading", { name: "같은 거리, 네 가지 빛" })).toBeTruthy();
     const expected: ReadonlyArray<{ label: string; art: string; note: RegExp }> = [
       { label: "맑음", art: "/assets/studio/backgrounds/webtoon_street_clear.webp", note: /직사광/u },
-      { label: "흐림", art: "/assets/studio/backgrounds/webtoon_street_overcast.webp", note: /그림자가 거의 사라집니다/u },
+      { label: "흐림", art: "/assets/studio/backgrounds/webtoon_street_overcast.webp", note: /그림자가 거의 사라져요/u },
       { label: "비", art: "/assets/studio/backgrounds/webtoon_street_rain.webp", note: /젖은 노면이/u },
-      { label: "노을", art: "/assets/studio/backgrounds/webtoon_street.jpg", note: /색온도가 가장 따뜻합니다/u },
+      { label: "노을", art: "/assets/studio/backgrounds/webtoon_street.jpg", note: /색온도가 가장 따뜻해요/u },
     ];
     for (const { label, art, note } of expected) {
       expect(screen.getByText(label, { exact: true })).toBeTruthy();
@@ -64,14 +64,14 @@ describe("날씨·빛 참고판 (S4-05)", () => {
 
   it("실시간 날씨·예보가 아닌 창작 참고용 보드임을 명시한다", () => {
     mount("metweather");
-    expect(screen.getByText(/창작 참고용 일러스트 보드입니다/u)).toBeTruthy();
+    expect(screen.getByText(/창작 참고용 일러스트 보드예요/u)).toBeTruthy();
     expect(screen.getByText(/실시간 날씨나 예보 자료가 아니며/u)).toBeTruthy();
   });
 
   it("보드는 정적이고, 아래 예보 검색의 기존 빈 상태 구성을 그대로 유지한다", async () => {
     mount("metweather");
     expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByText(/외부 API는 검색할 때만 호출합니다/u)).toBeTruthy();
+    expect(screen.getByText(/외부 API는 검색할 때만 호출해요/u)).toBeTruthy();
     expect(searchCalls()).toHaveLength(0);
   });
 

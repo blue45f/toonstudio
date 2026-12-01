@@ -112,7 +112,7 @@ function writable(scene: Scene, slot: StudioBg3dEnvironmentSlot): boolean {
 function write(scene: Scene, value: SlotState, rotation: Euler): void {
   // 기존 Euler의 onChange callback을 실행하지 않고 개인 사본을 설치한다.
   if (value.slot === "environment") {
-    if (value.value instanceof Color) throw new TypeError("환경광 슬롯에 Color를 설치할 수 없습니다.");
+    if (value.value instanceof Color) throw new TypeError("환경광 슬롯에 Color를 설치할 수 없어요.");
     scene.environment = value.value;
     scene.environmentIntensity = value.intensity;
     scene.environmentRotation = rotation;

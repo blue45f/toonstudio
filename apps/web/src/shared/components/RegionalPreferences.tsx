@@ -45,7 +45,7 @@ export function RegionalPreferences(props: RegionalPreferencesProps) {
       </div>
       <p className="mt-1 text-sm text-fg-2">
         {korean
-          ? "국가, 언어, 통화, 시간대를 각각 독립적으로 설정합니다."
+          ? "국가, 언어, 통화, 시간대를 각각 독립적으로 설정해요."
           : "Country, language, currency, and time zone are stored independently."}
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

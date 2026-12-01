@@ -485,7 +485,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                   <StudioBg3dSceneOutliner controller={h.outlinerController} variant="panel" />
                 </div>
                 <p className="hidden rounded-lg border border-line bg-raised/60 px-3 py-2.5 text-xs leading-relaxed text-fg-3 xl:block">
-                  장면 계층은 왼쪽 패널에서 관리할 수 있습니다. 선택한 객체의 상세 설정은 이 패널에서 이어서 편집하세요.
+                  장면 계층은 왼쪽 패널에서 관리할 수 있어요. 선택한 객체의 상세 설정은 이 패널에서 이어서 편집하세요.
                 </p>
               </section>
               <div inert={immersiveSceneActive || undefined}>
@@ -732,7 +732,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                         범용 3D 모델
                       </h3>
                       <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                        GLB·glTF·OBJ/MTL 모델을 가져와 전체 변환, 리그 포즈, 애니메이션과 재질 상태를 확인합니다.
+                        GLB·glTF·OBJ/MTL 모델을 가져와 전체 변환, 리그 포즈, 애니메이션과 재질 상태를 확인해요.
                       </p>
                     </div>
                     <span className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-[0.62rem] font-bold text-fg-3">
@@ -740,7 +740,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                     </span>
                   </div>
                   <p className="mt-2 border-l-2 border-accent/55 pl-2.5 text-[0.65rem] leading-relaxed text-fg-3">
-                    VRM 아바타의 humanoid·표정·이용 조건과 섞지 않고, 일반 모델의 실제 본·스킨·모프 구조만 사용합니다.
+                    VRM 아바타의 humanoid, 표정, 이용 조건과 섞지 않고, 일반 모델의 실제 본, 스킨, 모프 구조만 사용해요.
                   </p>
                 </div>
 
@@ -773,7 +773,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                     className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-card/55 px-3 py-3 text-xs text-fg-2"
                   >
                     <Loader2 size={14} className="shrink-0 animate-spin motion-reduce:animate-none text-accent" aria-hidden />
-                    선택 모델의 검증된 구조를 준비하는 중입니다.
+                    선택 모델의 검증된 구조를 준비하는 중이에요.
                   </div>
                 ) : (
                   <div className="mb-5 rounded-xl border border-dashed border-line bg-card/35 px-3 py-4 text-center">
@@ -783,7 +783,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                         : "아래 라이브러리에서 범용 3D 파일을 가져오세요."}
                     </p>
                     <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-                      모델을 선택하면 리그·스킨·애니메이션·모프·기기 예산과 라이선스 상태를 한곳에서 확인할 수 있습니다.
+                      모델을 선택하면 리그, 스킨, 애니메이션, 모프, 기기 예산과 라이선스 상태를 한곳에서 확인할 수 있어요.
                     </p>
                   </div>
                 )}

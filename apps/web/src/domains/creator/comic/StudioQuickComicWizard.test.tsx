@@ -50,7 +50,7 @@ describe("StudioQuickComicWizard", () => {
     expect(
       (screen.getByRole("radio", { name: /장면 없음/u }) as HTMLInputElement).checked
     ).toBe(true);
-    expect(screen.getByText(/캐릭터나 3D 배경을 자동 생성하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/캐릭터나 3D 배경을 자동 생성하지 않아요/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     fireEvent.change(screen.getByRole("textbox", { name: "웹툰 대사" }), {

@@ -122,7 +122,7 @@ describe("StudioFilterMaskPanel", () => {
     rerender(
       <StudioFilterMaskPanel {...makeProps({ hasMask: true, hasActiveFilters: false })} />
     );
-    expect(screen.getByRole("status").textContent).toContain("활성 필터·보정이 없어");
+    expect(screen.getByRole("status").textContent).toContain("켜진 필터나 보정이 없어서");
 
     rerender(
       <StudioFilterMaskPanel

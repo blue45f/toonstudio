@@ -99,7 +99,7 @@ export const DEFAULT_VERSION_STACK_SNAPSHOTS: readonly VersionStackSnapshot[] = 
   },
   {
     versionTag: "v3",
-    labelKo: "v3 · 후보정 조명(LUT)·이펙트·식자 마스터",
+    labelKo: "v3 · 후보정 조명(LUT), 이펙트, 식자 마스터",
     labelEn: "v3 · Compositing LUT, VFX & Lettering Master",
     uploadedAt: "2026-10-27 03:10",
     authorRoleKo: "후보정·식자 QC팀",
@@ -121,7 +121,7 @@ export const DEFAULT_CUT_DRAW_OVER_PINS: readonly CutDrawOverAnnotationPin[] = [
     department: "directing_pd",
     authorName: "한연출 총괄PD",
     severity: "must-fix",
-    commentKo: "C019 주인공 눈동자 하이라이트 레이어가 역광 림라이트와 겹쳐 시선이 분산됨 — 하이라이트 불투명도 65%로 조정 요망",
+    commentKo: "C019 주인공 눈동자 하이라이트 레이어가 역광 림라이트와 겹쳐 시선이 분산됨: 하이라이트 불투명도 65%로 조정 요망",
     commentEn: "C019 protagonist eye highlight clashes with rim light; reduce highlight opacity to 65%",
     resolved: false,
   },
@@ -189,7 +189,7 @@ export const DEFAULT_DEPARTMENT_CONSENSUS_VOTES: readonly DepartmentConsensusVot
     requiredForPublish: true,
     status: "approved",
     slaHoursRemaining: 8,
-    noteKo: "전 72컷 인체 데생·의상 디테일·벡터 펜선 규격 검수 통과",
+    noteKo: "전 72컷 인체 데생, 의상 디테일, 벡터 펜선 규격 검수 통과",
     noteEn: "All 72 cuts anatomy, costume detail, and vector ink specs approved",
   },
   {
@@ -200,12 +200,12 @@ export const DEFAULT_DEPARTMENT_CONSENSUS_VOTES: readonly DepartmentConsensusVot
     requiredForPublish: true,
     status: "approved",
     slaHoursRemaining: 10,
-    noteKo: "황궁·마차 씬 카메라 투시 및 에셋 라이선스 검증 완료",
+    noteKo: "황궁·마차 씬 카메라 투시 및 소재 라이선스 검증 완료",
     noteEn: "Palace & carriage camera perspective and asset licenses verified",
   },
   {
     department: "color_vfx_lead",
-    departmentLabelKo: "채색·후보정·VFX 데스크",
+    departmentLabelKo: "채색, 후보정, VFX 데스크",
     departmentLabelEn: "Color & VFX Lead",
     reviewerName: "최보정 VFX팀장",
     requiredForPublish: true,
@@ -267,7 +267,7 @@ export function evaluateCreativeReviewConsensus(
     c2paAllVerified,
     publishReadinessScore,
     statusBannerKo: quorumReached
-      ? `5대 분업 데스크 전원 승인(${approvedRequiredCount}/${totalRequiredCount}) 및 필수 드로오버 핀 0건 — 연재 마스터 반출 가능`
+      ? `5대 분업 데스크 전원 승인(${approvedRequiredCount}/${totalRequiredCount}) 및 필수 드로오버 핀 0건: 연재 마스터 반출 가능`
       : `필수 데스크 승인 ${approvedRequiredCount}/${totalRequiredCount} · 미해결 필수 수정 핀 ${unresolvedMustFixPins}건 해결 시 최종 반출 잠금 해제`,
     statusBannerEn: quorumReached
       ? `All ${approvedRequiredCount}/${totalRequiredCount} department leads approved & 0 must-fix draw-over pins — ready for master release`

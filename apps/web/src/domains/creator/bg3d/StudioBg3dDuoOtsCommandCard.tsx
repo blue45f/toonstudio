@@ -42,7 +42,7 @@ export interface StudioBg3dDuoOtsCommandCardProps {
  */
 export function StudioBg3dDuoOtsCommandCard({
   disabled = false,
-  disabledReason = "읽기 전용 상태에서는 듀오 프리셋과 연출축 설정을 변경할 수 없습니다",
+  disabledReason = "읽기 전용 상태에서는 듀오 프리셋과 연출축 설정을 변경할 수 없어요",
   cameraAxisSide,
   networkOnline,
   quickCommandQuery,

@@ -15,9 +15,9 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
   id: "server-data",
   number: 7,
   title: t("서버와 데이터", "Server and data"),
-  question: t("서버·원장·파일은 무엇으로 만들었나?", "What are the server, the ledger and the files built with?"),
+  question: t("서버, 원장, 파일은 무엇으로 만들었나?", "What are the server, the ledger and the files built with?"),
   oneLine: t(
-    "정적 화면은 Cloudflare가 곧장 내주고, 원장(회원·작품·결제)은 NestJS 서버가 Supabase PostgreSQL 한 곳에만 씁니다.",
+    "정적 화면은 Cloudflare가 곧장 내주고, 원장(회원, 작품, 결제)은 NestJS 서버가 Supabase PostgreSQL 한 곳에만 씁니다.",
     "Cloudflare serves static screens directly, and the NestJS server writes the ledger (members, works, payments) to Supabase PostgreSQL alone.",
   ),
   easy: t(
@@ -26,28 +26,28 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
   ),
   designWhy: [
     {
-      title: t("정적은 서버를 깨우지 않는다", "Static files never wake the server"),
+      title: t("정적은 서버를 깨우지 않습니다", "Static files never wake the server"),
       body: t(
         "화면 파일은 Cloudflare Static Assets가 코드 실행 없이 내주고, Worker는 지정한 55개 경로(API·링크 미리보기·대형 파일·R2 미디어)만 먼저 받습니다. 방문자가 늘어도 Worker 호출과 잠든 API 서버를 깨우는 일은 동적 요청으로만 한정됩니다.",
         "Cloudflare Static Assets serves screen files without running code, and the Worker first receives only 55 listed path patterns (API, link previews, large files, R2 media). Even with more visitors, Worker calls and wake-ups of the sleeping API server stay limited to dynamic requests.",
       ),
     },
     {
-      title: t("데이터마다 쓰기 권위는 하나만 둔다", "One write authority per kind of data"),
+      title: t("데이터마다 쓰기 권위는 하나만 둡니다", "One write authority per kind of data"),
       body: t(
         "원장 DB는 Supabase PostgreSQL 하나가 현재 권위이고 Neon은 legacy로 보존만 합니다. 이중 쓰기와 장애 시 자동 failover는 두지 않으며, 2026-09-26 Neon 무료 한도에 막히자 사람이 승인해 새 DB에서 시작했습니다.",
         "Supabase PostgreSQL is the one current write authority for the ledger, and Neon is only kept as legacy. There is no double write or automatic failover; when the Neon free limit blocked access on 2026-09-26, a person approved starting fresh on a new database.",
       ),
     },
     {
-      title: t("하나의 코어를 역할로 나눠 연다", "One core, opened by role"),
+      title: t("하나의 코어를 역할로 나눠 엽니다", "One core, opened by role"),
       body: t(
         "같은 NestJS 빌드를 환경변수 API_RUNTIME_ROLE이 정하는 역할 3가지 중 full·studio-live 두 모양(Render 서비스 2개)으로 띄웁니다. capability-worker는 별도 모듈 그래프와 배포 틀이 준비돼 있으나 기본은 꺼져 있습니다. 역할 밖 경로는 404로 닫고 미들웨어 순서는 테스트가 고정합니다.",
         "The same NestJS build runs in two of its three roles, full and studio-live (two Render services), chosen by the API_RUNTIME_ROLE environment variable. capability-worker is prepared with its own small module graph and deployment template but is off by default. Paths outside a role return 404, and a test pins the middleware order.",
       ),
     },
     {
-      title: t("입구에서 검사하고, 바꾼 SQL은 지문으로 잠근다", "Check at the door, lock changed SQL by fingerprint"),
+      title: t("입구에서 검사하고, 바꾼 SQL은 지문으로 잠급니다", "Check at the door, lock changed SQL by fingerprint"),
       body: t(
         "DTO(createZodDto)로 정의한 요청은 컨트롤러에 닿기 전에 Zod 파이프가 검사하고, 본문을 unknown으로 받는 핸들러는 서비스 안에서 따로 검증합니다. 이미 배포한 SQL은 SHA-256 지문을 기록해 두고 빌드가 원문이 바뀌면 실패시키며, 운영 빌드·시작 명령에서 drizzle-kit push는 쓰지 않습니다.",
         "A request defined as a DTO (createZodDto) is checked by the Zod pipe before it reaches a controller, while handlers that take the body as unknown validate it themselves inside the service. Already deployed SQL has a recorded SHA-256 fingerprint and the build fails if the text changes, and drizzle-kit push is never run in production build or start commands.",
@@ -120,7 +120,7 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
       package: "@nestjs/core",
       oneLine: t("서버 코드를 모듈로 나눠 짜는 Node.js 웹 서버 틀", "A Node.js web-server framework that splits server code into modules"),
       usedFor: t(
-        "로그인·카탈로그·협업을 맡는 Core API 서버의 틀입니다. 같은 빌드를 환경변수로 full·studio-live 역할로 띄우고 capability-worker는 별도 모듈로 준비돼 있습니다.",
+        "로그인, 카탈로그, 협업을 맡는 Core API 서버의 틀입니다. 같은 빌드를 환경변수로 full·studio-live 역할로 띄우고 capability-worker는 별도 모듈로 준비돼 있습니다.",
         "The frame of the Core API server that handles sign-in, catalog and collaboration. One build runs as full or studio-live through an environment variable, and capability-worker is prepared as a separate module.",
       ),
       why: t(
@@ -141,9 +141,9 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
       id: "supabase-postgresql",
       name: "Supabase PostgreSQL",
       kind: "service",
-      oneLine: t("서비스의 '기록'(회원·작품·결제)을 보관하는 원장 데이터베이스", "The ledger database that keeps the service's records (members, works, payments)"),
+      oneLine: t("서비스의 '기록'(회원, 작품, 결제)을 보관하는 원장 데이터베이스", "The ledger database that keeps the service's records (members, works, payments)"),
       usedFor: t(
-        "회원·세션·작품·커뮤니티·결제·협업 기록을 보관합니다. 지금 쓰기 권위는 Supabase PostgreSQL 하나이고 Neon은 legacy로 보존만 합니다.",
+        "회원, 세션, 작품, 커뮤니티, 결제, 협업 기록을 보관합니다. 지금 쓰기 권위는 Supabase PostgreSQL 하나이고 Neon은 legacy로 보존만 합니다.",
         "Keeps records of members, sessions, works, community, payments and collaboration. Supabase PostgreSQL is the only write authority today, and Neon is only kept as legacy.",
       ),
       why: t(
@@ -214,8 +214,8 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
         "The screen and the server share shape definitions from the common contracts package (@toonstudio/contracts), so one exact version is pinned. A DTO-defined request is validated before it reaches a controller and errors come back as a list of messages.",
       ),
       cost: t(
-        "8개 워크스페이스가 같은 버전(4.6.7)에 묶이고 릴리스 검사는 그중 6곳을 확인합니다. 환경변수는 스키마 위반이면 경고만 하지만, 운영의 로그인 서명 비밀이 32바이트 미만이면 부팅이 멈춥니다. 검증 도구 비교 문서는 못 찾았습니다.",
-        "8 workspaces pin the same version (4.6.7) and the release check covers six of them. Environment schema violations only warn, but in production a sign-in signing secret under 32 bytes stops boot. We found no document comparing validators.",
+        "7개 워크스페이스가 같은 버전(4.6.7)에 묶이고 릴리스 검사는 그중 6곳을 확인합니다. 환경변수는 스키마 위반이면 경고만 하지만, 운영의 로그인 서명 비밀이 32바이트 미만이면 부팅이 멈춥니다. 검증 도구 비교 문서는 못 찾았습니다.",
+        "7 workspaces pin the same version (4.6.7) and the release check covers six of them. Environment schema violations only warn, but in production a sign-in signing secret under 32 bytes stops boot. We found no document comparing validators.",
       ),
       paths: [
         `${API}/platform/http/zod-validation.pipe.ts`,
@@ -263,7 +263,7 @@ export const LIBRARY_AREA_SERVER_DATA: LibraryGuideArea = {
       kind: "service",
       oneLine: t("Core API 서버를 무료 웹 서비스로 돌리는 호스팅", "Hosting that runs the Core API server as a free web service"),
       usedFor: t(
-        "Core API(로그인·권한·결제·원장 트랜잭션)와 선택형 실시간 서버(studio-live)를 무료 플랜으로 돌립니다. 자동 배포는 꺼 두고 승인한 커밋만 손으로 올립니다.",
+        "Core API(로그인, 권한, 결제, 원장 트랜잭션)와 선택형 실시간 서버(studio-live)를 무료 플랜으로 돌립니다. 자동 배포는 꺼 두고 승인한 커밋만 손으로 올립니다.",
         "Runs the Core API (sign-in, permissions, payments, ledger transactions) and the optional realtime server (studio-live) on the free plan. Auto-deploy is off and only an approved commit is released by hand.",
       ),
       why: t(

@@ -158,8 +158,8 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     expect(statusStrip.textContent).toContain("계정 버전 미연결 (로그인·서버 저장 후 사용)");
 
     const guide = screen.getByTestId("checkpoint-mode-guide");
-    expect(guide.textContent).toContain("확인 창이 먼저 열립니다");
-    expect(guide.textContent).toContain("페이지는 ⌘Z 가능");
+    expect(guide.textContent).toContain("확인 창이 먼저 열려요");
+    expect(guide.textContent).toContain("페이지는 ⌘Z로 되돌릴 수 있지만");
 
     const serverTab = screen.getByRole("tab", { name: /계정의 저장 기록/u });
     expect(serverTab.hasAttribute("disabled")).toBe(true);
@@ -204,10 +204,10 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     expect(props.onReloadServer).toHaveBeenCalledTimes(1);
 
     expect(screen.getByTestId("checkpoint-mode-guide").textContent).toContain(
-      "‘변경 검토’는 현재 원고를 바꾸지 않는 읽기 전용 비교",
+      "‘변경 검토’는 현재 원고를 바꾸지 않고 비교만 해요",
     );
     expect(screen.getByTestId("checkpoint-mode-guide").textContent).toContain(
-      "복원 확정 시 현재 편집본을 이 기기에 자동 백업",
+      "복원을 확정하면 지금 편집본을 이 기기에 자동으로 백업",
     );
 
     const serverList = screen.getByRole("list", { name: "계정의 저장 기록" });
@@ -227,7 +227,7 @@ describe("StudioCheckpointPanel · 저장 기록 이해 및 안전한 복구 선
     fireEvent.keyDown(serverTab, { key: "End" });
     expect(document.activeElement).toBe(collabTab);
     expect(screen.getByTestId("checkpoint-mode-guide").textContent).toContain(
-      "현재 원고 변경 없이 나란히 대조",
+      "현재 원고를 바꾸지 않고 이 기기 보관본과 서버 버전을 나란히 비교해요",
     );
 
     rerender(<StudioCheckpointPanel {...props} open={false} />);

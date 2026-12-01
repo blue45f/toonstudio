@@ -31,21 +31,21 @@ const STEPS: readonly {
     icon: ImagePlus,
     illustration: "camera",
     title: "레퍼런스를 선택해 가이드 시작",
-    body: "Studio 레퍼런스에서 이미지를 선택하고 ‘이 이미지로 따라 그리기’를 누르세요. 선택한 이미지는 참고용 가이드로 표시되며 내보내는 결과에는 포함되지 않습니다.",
+    body: "Studio 레퍼런스에서 이미지를 선택하고 ‘이 이미지로 따라 그리기’를 누르세요. 선택한 이미지는 참고용 가이드로 표시되며 내보내는 결과에는 포함되지 않아요.",
     bodyEn: "Choose an image in Studio references and select ‘Trace this image’. The image is displayed as a reference guide and is excluded from exports.",
   },
   {
     icon: Eye,
     illustration: "eye",
     title: "겹쳐 보고 선을 익히기",
-    body: "겹쳐 보기와 옆에 보기를 전환하고 불투명도·흑백·반전을 조절하세요. 잠긴 가이드는 펜 입력을 받지 않아 그대로 그릴 수 있습니다.",
+    body: "겹쳐 보기와 옆에 보기를 전환하고 불투명도·흑백·반전을 조절하세요. 잠긴 가이드는 펜 입력을 받지 않아 그대로 그릴 수 있어요.",
     bodyEn: "Switch between overlay and side-by-side views, and adjust opacity, grayscale, and flipping. A locked guide does not receive pen input, so you can draw over it.",
   },
   {
     icon: Layers3,
     illustration: "drawing-hand",
     title: "내 원고에서 직접 그리기",
-    body: "실제 획은 현재 원고의 일반 드로잉 도구로 기록됩니다. 참고판을 숨기거나 닫아도 원고 획은 그대로 유지됩니다.",
+    body: "실제 획은 현재 원고의 일반 드로잉 도구로 기록돼요. 참고판을 숨기거나 닫아도 원고 획은 그대로 유지돼요.",
     bodyEn: "Your strokes are recorded on the current manuscript using the normal drawing tools. Hiding or closing the reference keeps your manuscript strokes intact.",
   },
 ] as const;
@@ -60,7 +60,7 @@ export function TracePracticePage() {
       <p className="eyebrow text-accent">ACADEMY · TRACE PRACTICE</p>
       <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-5xl">참고 이미지는 가이드로, 내 선은 원고에.</h1>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
-        {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있습니다.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
+        {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link to="/studio/canvas?practice=trace" className={buttonClass({ size: "lg" })}>
@@ -71,7 +71,7 @@ export function TracePracticePage() {
     </header>
     {/* 10초 이해 원칙 — 연습 흐름을 한 눈에 보여주는 단계 다이어그램. */}
     <MotionReveal className="mt-6">
-      <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-label="따라 그리기 흐름 한눈에 보기">
+      <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-label="따라 그리기 흐름 요약">
         <MotionStepFlow
           steps={STEPS.map((step, index) => ({
             title: `STEP ${index + 1} · ${step.title}`,
@@ -87,7 +87,7 @@ export function TracePracticePage() {
       </summary>
       <section className="mt-4" aria-label={t("연습 방법 참고", "Practice suggestions")}>
         <p className="text-sm leading-7 text-fg-2">
-          {t("아래 선택은 참고 설명만 바꿉니다. Studio 설정은 자동으로 바뀌지 않으며, 타이머도 실행되지 않습니다.", "These choices only change the suggestions below. They do not change Studio settings or start a timer.")}
+          {t("아래 선택은 참고 설명만 바꿔요. Studio 설정은 자동으로 바뀌지 않으며, 타이머도 실행되지 않아요.", "These choices only change the suggestions below. They do not change Studio settings or start a timer.")}
         </p>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t("연습 목표 참고", "Suggested practice focus")}>
           {PRACTICE_FOCUS.map((item) => <button
@@ -137,14 +137,14 @@ export function TracePracticePage() {
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={18} className="text-accent" />공개·권리 확인</h2>
         <p className="mt-3 text-sm leading-7 text-fg-2">
-          참고 이미지를 볼 수 있다는 사실이 재배포 권한을 뜻하지 않습니다. 공개·내보내기 전에 원본의 이용 조건을 직접 확인하세요.
-          이 실습은 다른 사람의 원본 이미지를 자동 게시하거나 학습 데이터로 전송하지 않습니다.
+          참고 이미지를 볼 수 있다는 사실이 재배포 권한을 뜻하지 않아요. 공개·내보내기 전에 원본의 이용 조건을 직접 확인하세요.
+          이 실습은 다른 사람의 원본 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요.
         </p>
       </div>
     </section>
     <aside className="mt-6 rounded-2xl border border-warn/35 bg-warn/10 p-4 text-sm leading-7 text-fg-2">
       화면 공유 중이라면 개인 사진이나 비공개 참고자료가 보이지 않는지 먼저 확인하세요.
-      브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않습니다.
+      브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않아요.
     </aside>
   </Container>;
 }

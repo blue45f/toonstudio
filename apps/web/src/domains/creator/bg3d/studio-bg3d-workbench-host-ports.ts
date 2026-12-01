@@ -85,14 +85,14 @@ export function createStudioBg3dWorkbenchHostPorts(host: StudioBg3dSurfaceMateri
     const renderer = host.modelRenderer, isMaterialBackendCurrent = host.isMaterialBackendCurrent;
     try {
       const backend = resolveStudioBg3dMaterialBackend({ renderer, materialBackend: host.materialBackend });
-      if (isMaterialBackendCurrent?.() === false) return { ok: false, code: "unavailable", messageKo: "현재 재질 backend를 준비 중입니다." };
+      if (isMaterialBackendCurrent?.() === false) return { ok: false, code: "unavailable", messageKo: "현재 재질 backend를 준비 중이에요." };
       const { applyStudioBg3dSkpSourceCamera } = await import("./studio-bg3d-skp-camera-restore-command");
       if (isMaterialBackendCurrent?.() === false || host.modelRenderer !== renderer || resolveStudioBg3dMaterialBackend({ renderer: host.modelRenderer, materialBackend: host.materialBackend }) !== backend) {
-        return { ok: false, code: "selection-changed", messageKo: "카메라 도구를 준비하는 동안 재질 backend가 바뀌었습니다." };
+        return { ok: false, code: "selection-changed", messageKo: "카메라 도구를 준비하는 동안 재질 backend가 바뀌었어요." };
       }
       return applyStudioBg3dSkpSourceCamera(host, request);
     } catch {
-      return { ok: false, code: "unavailable", messageKo: "원본 카메라 도구를 준비하지 못했습니다. 다시 시도하세요." };
+      return { ok: false, code: "unavailable", messageKo: "원본 카메라 도구를 준비하지 못했어요. 다시 시도하세요." };
     }
   };
   const selected = readSurfaceMaterialTarget(host);

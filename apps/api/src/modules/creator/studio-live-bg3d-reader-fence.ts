@@ -65,7 +65,7 @@ export async function broadcastStudioBg3dReaderSafe(host: StudioLiveGatewayHost,
   try {
     const sockets = await Promise.race([
       host.server.in(room).fetchSockets(),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("6패스 수신자 확인 시간이 초과되었습니다.")), STUDIO_LIVE_ADAPTER_DISCOVERY_TIMEOUT_MS); }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("6패스 수신자 확인 시간이 초과됐어요.")), STUDIO_LIVE_ADAPTER_DISCOVERY_TIMEOUT_MS); }),
     ]);
     for (const socket of sockets) {
       if (socket.id === sender.id) continue;

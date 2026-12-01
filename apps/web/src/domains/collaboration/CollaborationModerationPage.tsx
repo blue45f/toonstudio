@@ -59,7 +59,7 @@ function Reports() {
         icon={ShieldCheck}
         art="generic"
         title={bt("접수된 신고가 없어요", "No reports received")}
-        description={bt("현재 검토 대기 중인 구인·의뢰 신고가 없습니다. 새로운 신고가 접수되면 여기에 표시됩니다.", "No gig or commission reports are waiting for review. New reports will appear here.")}
+        description={bt("현재 검토 대기 중인 구인·의뢰 신고가 없어요. 새로운 신고가 접수되면 여기에 표시돼요.", "No gig or commission reports are waiting for review. New reports will appear here.")}
         primary={{ href: "/collaborate", label: bt("구인·의뢰 게시판 보기", "View the gigs board") }}
         secondary={{ href: "/collaborate/new", label: bt("공고 등록하기", "Post a gig") }}
       />

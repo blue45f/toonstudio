@@ -32,7 +32,7 @@ function syncSnapshot(
     lastAckAt: 1_000_000,
     lastAckServerSequence: "18",
     editsDurablyProtected: true,
-    message: "팀 원고가 실시간으로 동기화됩니다.",
+    message: "팀 원고가 실시간으로 동기화돼요.",
     mode: "server",
     ...overrides,
   };
@@ -145,8 +145,8 @@ describe("StudioLiveCollaborationPanelView", () => {
     expect(html).toContain('data-studio-live-mode="local"');
     expect(html).toContain("동일 브라우저 테스트");
     expect(html).toContain("이 기기 테스트 연결");
-    expect(html).toContain("다른 사용자와 연결되지 않습니다");
-    expect(html).toContain("이 기기 안에서만 테스트합니다");
+    expect(html).toContain("다른 사용자와 연결되지 않아요");
+    expect(html).toContain("이 기기 안에서만 테스트해요");
   });
 
   it("renders an injected authenticated server transport as a separate mode", () => {
@@ -188,7 +188,7 @@ describe("StudioLiveCollaborationPanelView", () => {
       availability: "error",
       mode: "server",
       serverAvailable: true,
-      error: "팀 서버에 연결하지 못했습니다.",
+      error: "팀 서버에 연결하지 못했어요.",
     });
     expect(failed).toContain("팀 서버 다시 연결");
     expect(failed).toContain("이 기기 테스트 모드");
@@ -258,7 +258,7 @@ describe("StudioLiveCollaborationPanelView", () => {
     expect(recoveryRequired).not.toContain("이 기기 테스트 모드");
     expect(recoveryRequired).not.toContain("private-vault-id");
     expect(recoveryRequired).toMatch(
-      /<button[^>]*disabled=""[^>]*title="복구 파일을 먼저 내보내야 서버 원고를 다시 열 수 있습니다\."[^>]*>[\s\S]*?서버 원고 다시 열기/
+      /<button[^>]*disabled=""[^>]*title="복구 파일을 먼저 내보내야 서버 원고를 다시 열 수 있어요\."[^>]*>[\s\S]*?서버 원고 다시 열기/
     );
 
     const exported = renderView({
@@ -279,7 +279,7 @@ describe("StudioLiveCollaborationPanelView", () => {
       },
     });
     expect(exported).toContain("복구 파일 다시 내보내기");
-    expect(exported).toContain("현재 낙관적 화면을 버리고 서버 권위 원고를 새로 엽니다");
+    expect(exported).toContain("현재 낙관적 화면을 버리고 서버 권위 원고를 새로 열어요");
   });
 
   it("shows ephemeral tab names and roles without rendering session, page or database ids", () => {
@@ -364,7 +364,7 @@ describe("StudioLiveCollaborationPanelView", () => {
     });
 
     expect(html).toContain("시청 승인 대기");
-    expect(html).toContain("승인하기 전에는 화면 트랙이나 WebRTC 연결 제안을 만들지 않습니다");
+    expect(html).toContain("승인하기 전에는 화면 트랙이나 WebRTC 연결 제안을 만들지 않아요");
     expect(html).toContain('aria-label="민호 · 이 탭 시청 요청 승인"');
     expect(html).toContain('aria-label="민호 · 이 탭 시청 요청 거절"');
     expect(html).toContain("현재 시청자");
@@ -445,16 +445,16 @@ describe("StudioLiveCollaborationPanelView", () => {
     const writable = renderView({ chatDraft: "안녕하세요" });
     expect(writable).toContain('id="studio-live-chat-input"');
     expect(writable).toContain('aria-label="채팅 메시지 보내기"');
-    expect(writable).not.toContain("열람자 권한은 채팅을 보낼 수 없습니다");
+    expect(writable).not.toContain("열람자 권한은 채팅을 보낼 수 없어요");
 
     const readOnly = renderView({ canChat: false });
-    expect(readOnly).toContain("열람자 권한은 채팅을 보낼 수 없습니다");
+    expect(readOnly).toContain("열람자 권한은 채팅을 보낼 수 없어요");
     expect(readOnly).toContain("disabled");
 
     const notice = renderView({
-      chatNotice: "채팅 메시지를 보내지 못했습니다. 연결 상태를 확인해 주세요.",
+      chatNotice: "채팅 메시지를 보내지 못했어요. 연결 상태를 확인해 주세요.",
     });
-    expect(notice).toContain("채팅 메시지를 보내지 못했습니다");
+    expect(notice).toContain("채팅 메시지를 보내지 못했어요");
   });
 
   it("discloses consent, no-audio, memory-only signaling and deterministic cleanup", () => {

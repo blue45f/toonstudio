@@ -4,7 +4,8 @@ import {
   studioAdjustmentDefaultParams,
   type StudioAdjustmentEngineId,
 } from "../studio-adjustment-stack";
-import { IMAGE_FILTER_PRESETS, type StudioImageDataLike } from "../studio-filters";
+import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
+import { IMAGE_FILTER_PRESETS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../studio-filters";
 
 import {
   hasActiveImageFilters as hasLightweightActiveImageFilters,
@@ -1074,5 +1075,59 @@ describe("imageFilterCacheKey", () => {
     expect(imageFilterCacheKey(withChroma)).toBe(
       imageFilterCacheKey({ grain: { type: "film", amount: 30, size: 1, seed: 7, chroma: 40 } }),
     );
+  });
+});
+
+describe("CSP 포스터화 2~20단계·색 균형 밝기 유지", () => {
+  it("포스터화는 2~20단계를 그대로 싣고 범위 밖은 2·20으로 자른다", () => {
+    const konva = fakeKonva();
+    registerStudioKonvaFilters(konva);
+    expect(STUDIO_POSTERIZE_MAX_LEVELS).toBe(20);
+    expect(buildImageFilters({ posterize: 12 }, konva).attrs.posterize).toBe(12);
+    expect(buildImageFilters({ posterize: 20 }, konva).attrs.posterize).toBe(20);
+    expect(buildImageFilters({ posterize: 1e6 }, konva).attrs.posterize).toBe(20);
+    expect(buildImageFilters({ posterize: 1 }, konva).attrs.posterize).toBe(2);
+  });
+
+  it("Posterize 20단계는 0~255 램프를 255/19 간격의 값 20개로 양자화한다", () => {
+    const konva: KonvaLike = { Filters: {} };
+    registerStudioKonvaFilters(konva);
+    const F = konva.Filters as Record<string, (imageData: StudioImageDataLike) => void>;
+    const ramp = solidImage(256, 1, 0, 0, 0);
+    for (let i = 0; i < 256; i += 1) {
+      ramp.data[i * 4] = i;
+      ramp.data[i * 4 + 1] = i;
+      ramp.data[i * 4 + 2] = i;
+    }
+    F.Posterize!.call({ attrs: { posterize: 20 } }, ramp);
+    const values = new Set<number>();
+    for (let i = 0; i < 256; i += 1) values.add(ramp.data[i * 4]!);
+    const expected = Array.from({ length: 20 }, (_, k) => Math.round((k * 255) / 19));
+    expect([...values].sort((a, b) => a - b)).toEqual(expected);
+  });
+
+  it("색 균형 밝기 유지는 켰을 때만 cbPreserve 로 싣고, 결과·캐시 키가 엔진 설정을 따른다", () => {
+    const konva = fakeKonva();
+    registerStudioKonvaFilters(konva);
+    const shifts: Pick<ColorBalance, "shadows" | "midtones" | "highlights"> = {
+      shadows: [0, 0, 0],
+      midtones: [100, 0, 0],
+      highlights: [0, 0, 0],
+    };
+    expect("cbPreserve" in buildImageFilters({ colorBalance: { ...shifts } }, konva).attrs).toBe(false);
+    expect(
+      "cbPreserve" in buildImageFilters({ colorBalance: { ...shifts, preserveLuminosity: false } }, konva).attrs,
+    ).toBe(false);
+    const on = buildImageFilters({ colorBalance: { ...shifts, preserveLuminosity: true } }, konva);
+    expect(on.attrs.cbPreserve).toBe(1);
+
+    const image = patternedImage();
+    const expected = { data: new Uint8ClampedArray(image.data), width: image.width, height: image.height };
+    applyColorBalance(expected, { ...shifts, preserveLuminosity: true });
+    applyImageFilters(image, on.filters, on.attrs);
+    expect(Array.from(image.data)).toEqual(Array.from(expected.data));
+
+    expect(imageFilterCacheKey({ colorBalance: { ...shifts, preserveLuminosity: true } }))
+      .not.toBe(imageFilterCacheKey({ colorBalance: { ...shifts } }));
   });
 });

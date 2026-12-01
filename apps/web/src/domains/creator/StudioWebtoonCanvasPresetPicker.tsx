@@ -45,7 +45,7 @@ export function StudioWebtoonCanvasPresetPicker({
         </p>
         <p className="mt-0.5 text-[0.6rem] leading-snug text-fg-3">
           {korean
-            ? "현재 원고의 비율을 바꾸고, 선택한 내용 맞춤 방식으로 요소를 재배치합니다."
+            ? "현재 원고의 비율을 바꾸고, 고른 맞춤 방식대로 요소를 다시 배치해요."
             : "Resize the current work and reflow its content with the selected strategy."}
         </p>
       </div>
@@ -100,7 +100,7 @@ export function StudioWebtoonCanvasPresetPicker({
 
       <p className="mt-1.5 text-[0.56rem] leading-snug text-fg-3">
         {korean
-          ? "편집 폭 720px을 유지하면서 목표 플랫폼의 가로세로 비율을 높이에 반영합니다. 변경은 한 번의 실행취소로 되돌릴 수 있어요."
+          ? "편집 폭 720px은 그대로 두고, 목표 플랫폼의 가로세로 비율을 높이에 반영해요. 실행 취소 한 번으로 되돌릴 수 있어요."
           : "The editor keeps its 720px working width and maps the target aspect ratio to canvas height. One undo restores the previous size."}
       </p>
     </section>

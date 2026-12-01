@@ -156,9 +156,9 @@ describe("MarketAcquisitionModal", () => {
     );
 
     await screen.findByText("무료 운영 테스트 정책");
-    await agreeAndSubmit("내 에셋에 추가");
+    await agreeAndSubmit("내 소재에 추가");
 
-    await screen.findByText(/현재 공개 버전 v2\.0\.0으로 설치 대상이 변경되었습니다/);
+    await screen.findByText(/현재 공개 버전 v2\.0\.0으로 설치 대상이 변경되었어요/);
     expect(mocks.acquireResource).not.toHaveBeenCalled();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
     expect(screen.getByText("현재 버전 출처", { exact: false })).toBeTruthy();
@@ -215,7 +215,7 @@ describe("MarketAcquisitionModal", () => {
     );
 
     await screen.findByText("무료 운영 테스트 정책");
-    await agreeAndSubmit("내 에셋에 추가");
+    await agreeAndSubmit("내 소재에 추가");
 
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     expect(mocks.acquireResource).toHaveBeenCalledWith(

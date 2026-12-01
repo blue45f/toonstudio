@@ -17,24 +17,26 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.creator.aiComicDirector.qualityFailed": "후보 품질을 분석하지 못했습니다.",
-  "r5cat1.creator.aiComicDirector.layerSplitFailed": "레이어를 분리하지 못했습니다.",
+  "r5cat1.creator.aiComicDirector.qualityFailed": "후보 품질을 분석하지 못했어요.",
+  "r5cat1.creator.aiComicDirector.repairFailed": "선택 영역을 수리하지 못했어요.",
+  "r5cat1.creator.aiComicDirector.layerSplitFailed": "레이어를 분리하지 못했어요.",
   "r5cat1.creator.localizationQa.unscorable": "채점 불가",
-  "r5cat1.creator.localizationQa.emptyCues": "검사할 대사가 없어 점수를 낼 수 없습니다.",
-  "r5cat1.creator.publication.noBlockingIssues": "공개를 막는 문제가 없습니다. 최종 미리보기에서 독자 화면을 확인하세요.",
-  "r5cat1.creator.revisionCompare.noChangeOnRestore": "복원해도 서버와 편집 내용은 달라지지 않습니다.",
-  "r5cat1.creator.pathBoolean.fastIdleStatus": "곡선을 다각형으로 근사해 즉시 결합합니다. 구멍·분리 영역도 결과에 그대로 남습니다. 기본 결합이 실패해도 이 경로가 자동으로 실행되지는 않습니다.",
-  "r5cat1.creator.browserTransfer.localOnlyNotice": "로컬·새 원고는 주소만으로 다른 브라우저에 옮길 수 없습니다. 기본 편집기에서 프로젝트 파일로 내보낸 뒤 다른 브라우저에서 가져와 주세요.",
-  "r5cat1.creator.deliveryHub.offlineGate": "현재 화면 링크는 복사할 수 있지만, 연결이 복구되어 서버 권한을 다시 읽기 전에는 외부 공유와 공식 전달을 실행하지 않습니다.",
+  "r5cat1.creator.localizationQa.emptyCues": "검사할 대사가 없어 점수를 낼 수 없어요.",
+  "r5cat1.creator.publication.noBlockingIssues": "공개를 막는 문제가 없어요. 최종 미리보기에서 독자 화면을 확인하세요.",
+  "r5cat1.creator.revisionCompare.noChangeOnRestore": "복원해도 서버와 편집 내용은 달라지지 않아요.",
+  "r5cat1.creator.pathBoolean.fastIdleStatus": "곡선을 다각형으로 근사해 즉시 결합해요. 구멍·분리 영역도 결과에 그대로 남아요. 기본 결합이 실패해도 이 경로가 자동으로 실행되지는 않아요.",
+  "r5cat1.creator.browserTransfer.localOnlyNotice": "로컬·새 원고는 주소만으로 다른 브라우저에 옮길 수 없어요. 기본 편집기에서 프로젝트 파일로 내보낸 뒤 다른 브라우저에서 가져와 주세요.",
+  "r5cat1.creator.deliveryHub.offlineGate": "현재 화면 링크는 복사할 수 있지만, 연결이 복구되어 서버 권한을 다시 읽기 전에는 외부 공유와 공식 전달을 실행하지 않아요.",
   "r5cat1.creator.bg3dLt.noDepthCaptured": "깊이 정보가 있을 때만 적용돼요. 지금은 깊이를 캡처하지 않아 효과가 없어요. ‘깊이선 검출’이나 ‘내부선 억제’를 켜면 함께 캡처해요.",
-  "r5cat1.creator.bg3dTexturePaint.clearedNotice": "표면 그림을 모두 지웠습니다. 실행 취소로 되돌릴 수 없습니다.",
-  "r5cat1.creator.brushProgram.noSamePreset": " — 같은 기본 프리셋은 없습니다",
-  "r5cat1.creator.brushV6.notAppliedToCurrentStroke": "현재 획에는 적용되지 않습니다. 가져온 설정은 보관합니다.",
+  "r5cat1.creator.bg3dTexturePaint.clearedNotice": "표면 그림을 모두 지웠어요. 실행 취소로 되돌릴 수 없어요.",
+  "r5cat1.creator.brushProgram.noSamePreset": " · 같은 기본 프리셋은 없어요",
+  "r5cat1.creator.brushV6.notAppliedToCurrentStroke": "현재 획에는 적용되지 않아요. 가져온 설정은 보관해요.",
   "r5cat1.creator.plausibility.exampleSeedHint": "지금 설정은 처음 보여 드린 예시라서, 새로 시작해도 잃을 내 작업이 없어요.",
 });
 
 registerI18nLocaleEntries("en", {
   "r5cat1.creator.aiComicDirector.qualityFailed": "Could not analyze the candidate quality.",
+  "r5cat1.creator.aiComicDirector.repairFailed": "Could not repair the selected area.",
   "r5cat1.creator.aiComicDirector.layerSplitFailed": "Could not split the layers.",
   "r5cat1.creator.localizationQa.unscorable": "Cannot be scored",
   "r5cat1.creator.localizationQa.emptyCues": "There are no lines to check, so no score can be given.",

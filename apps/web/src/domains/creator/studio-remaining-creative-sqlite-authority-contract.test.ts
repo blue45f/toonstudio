@@ -42,7 +42,7 @@ describe("remaining durable creative data uses the shared V12 SQLite authority",
     const emeresPanel = source("./StudioEmeresLibraryPanel.tsx");
 
     expect(scenePanel).toContain("data-studio-scene-snapshot-authority");
-    expect(scenePanel).toContain("저장되지 않았습니다");
+    expect(scenePanel).toContain("저장되지 않았어요");
     expect(emeresPanel).toContain("data-studio-emeres-authority");
     expect(emeresPanel).toContain("현재 탭 메모리 임시");
     expect(emeresPanel).toContain("memoryModeRef");

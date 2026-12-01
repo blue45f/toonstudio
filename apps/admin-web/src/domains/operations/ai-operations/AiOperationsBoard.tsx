@@ -17,7 +17,7 @@ import "./ai-operations.css";
 type Modal = { kind: "item"; item: BoardItem } | { kind: "source"; source: BoardSource } | { kind: "import" | "meta" | "new" | "reload" } | null;
 
 export function AiOperationsBoard({ userIdentity, authorized = true }: { userIdentity: string; authorized?: boolean }) {
-  if (!userIdentity.trim()) return <p role="alert">관리자 인증 후 운영 보드를 열 수 있습니다.</p>;
+  if (!userIdentity.trim()) return <p role="alert">관리자 인증을 마친 뒤에 운영 보드를 열 수 있어요.</p>;
   return <AiOperationsWorkspace key={userIdentity} userIdentity={userIdentity} authorized={authorized} />;
 }
 function AiOperationsWorkspace({ userIdentity, authorized }: { userIdentity: string; authorized: boolean }) {
@@ -46,10 +46,10 @@ function AiOperationsWorkspace({ userIdentity, authorized }: { userIdentity: str
   return <>{authorized && <section className="ai-ops" aria-labelledby="ai-operations-title">
     <header className="ai-ops-header"><div><p className="ai-ops-eyebrow">TOONSTUDIO / 운영 근거</p><h1 id="ai-operations-title">AI·무료 플랜 운영</h1><p>Cloudflare 모델 종료 · Onpod 처리 한도 · 근거와 다음 조치</p></div><div className="ai-ops-actions"><button type="button" disabled={board.busy} onClick={() => board.dirty ? setModal({ kind: "reload" }) : reload()}>저장 기록 새로 읽기</button>{server?.canEdit && <button type="button" disabled={!canEdit} onClick={() => setModal({ kind: "import" })}>JSON 가져오기</button>}<button type="button" disabled={!snapshot} onClick={exportJson}>JSON 내보내기</button></div></header>
     {board.notice && <p role="status" className="ai-ops-notice">{board.notice}</p>}
-    {(board.error || localError) && <div role="alert" className="ai-ops-error"><strong>{board.error || localError}</strong><p>{snapshot ? "현재 화면의 기록은 유지됩니다. JSON으로 백업한 뒤 저장 상태를 확인하세요." : "기록을 읽지 못한 상태를 빈 보드로 처리하지 않습니다. 관리자 권한과 서버 저장 준비 상태를 확인하세요."}</p>{board.conflict && <p>다른 관리자가 먼저 저장했습니다. 현재 기록을 백업하고 최신 저장본을 다시 읽으세요.</p>}</div>}
-    {!server && <div className="ai-ops-panel"><p>{board.busy ? "서버에서 운영 기록을 확인하고 있습니다." : "서버 저장 기록을 확인한 뒤 보드를 사용할 수 있습니다."}</p></div>}
+    {(board.error || localError) && <div role="alert" className="ai-ops-error"><strong>{board.error || localError}</strong><p>{snapshot ? "현재 화면의 기록은 그대로 남아 있어요. JSON으로 백업한 뒤 저장 상태를 확인하세요." : "기록을 읽지 못했다고 빈 보드로 처리하지 않아요. 관리자 권한과 서버 저장 준비 상태를 확인하세요."}</p>{board.conflict && <p>다른 관리자가 먼저 저장했어요. 현재 기록을 백업하고 최신 저장본을 다시 읽으세요.</p>}</div>}
+    {!server && <div className="ai-ops-panel"><p>{board.busy ? "서버에서 운영 기록을 확인하고 있어요." : "서버 저장 기록을 확인한 뒤에 보드를 쓸 수 있어요."}</p></div>}
     {server && <div className="ai-ops-savebar"><div><strong>{server.canEdit ? "관리자 공용 기록" : "운영자 열람 전용"}</strong><span>리비전 {server.revision} · 마지막 저장 {aiDate(server.updatedAt)}</span><span className={board.dirty ? "ai-ops-unsaved" : "ai-ops-muted"}>{board.dirty ? "아직 서버에 저장하지 않은 변경 있음" : "저장본과 일치"}</span></div>{server.canEdit && <button type="button" className="ai-ops-primary" disabled={!canEdit || !board.dirty || !snapshot} onClick={() => { void board.save(); }}>{board.busy ? "처리 중…" : "서버에 저장"}</button>}</div>}
-    {server && !snapshot && <section className="ai-ops-panel ai-ops-empty"><h2>저장된 운영 보드가 없습니다</h2><p>공개 코드의 기준 자료로 시작하거나, 기존 Sites 보드의 JSON을 가져올 수 있습니다. 개인 메일과 내부 관측은 기본 번들에 포함하지 않습니다.</p>{server.canEdit ? <div className="ai-ops-actions"><button type="button" disabled={!canEdit} className="ai-ops-primary" onClick={start}>공개 기준으로 시작</button><button type="button" disabled={!canEdit} onClick={() => setModal({ kind: "import" })}>기존 Sites 기록 가져오기</button></div> : <p>관리자가 보드를 등록하면 이 화면에서 확인할 수 있습니다.</p>}</section>}
+    {server && !snapshot && <section className="ai-ops-panel ai-ops-empty"><h2>저장된 운영 보드가 없어요</h2><p>공개 코드의 기준 자료로 시작하거나, 기존 Sites 보드의 JSON을 가져올 수 있어요. 개인 메일과 내부 관측은 기본 번들에 넣지 않아요.</p>{server.canEdit ? <div className="ai-ops-actions"><button type="button" disabled={!canEdit} className="ai-ops-primary" onClick={start}>공개 기준으로 시작</button><button type="button" disabled={!canEdit} onClick={() => setModal({ kind: "import" })}>기존 Sites 기록 가져오기</button></div> : <p>관리자가 보드를 등록하면 이 화면에서 확인할 수 있어요.</p>}</section>}
     {server && snapshot && <>
       <div className="ai-ops-basis"><span>기준 관측: {aiDate(snapshot.meta.snapshotAt)}</span><strong>{aiFreshness(snapshot)}</strong><span>기준 main: {snapshot.meta.mainCommitUrl ? <a href={snapshot.meta.mainCommitUrl} target="_blank" rel="noopener noreferrer"><code>{snapshot.meta.mainSha.slice(0, 10) || "미확인"}</code></a> : "미확인"}</span>{server.canEdit && <button type="button" disabled={!canEdit} onClick={() => setModal({ kind: "meta" })}>기준 정보</button>}</div>
       <nav className="ai-ops-nav" aria-label="AI·무료 운영 보드 화면">{AI_PAGES.map(([key, label]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => setPage(key)}>{label}</button>)}</nav>
@@ -66,15 +66,15 @@ function AiOperationsWorkspace({ userIdentity, authorized }: { userIdentity: str
       {page === "tasks" && <AiTasks items={visible} status={filters.status} onItem={(item) => setModal({ kind: "item", item })} />}
       {page === "sources" && <AiSources sources={sources} onSource={(source) => setModal({ kind: "source", source })} />}
       <AiAudit server={server} snapshot={snapshot} />
-      <details className="ai-ops-panel"><summary>근거 해석 기준</summary><ul>{snapshot.meta.caveats.map((caveat, index) => <li key={index}>{caveat}</li>)}</ul><p>처리량·동시성·재시도·장시간 요청·중복 실행은 각각 근거를 대조합니다. 근거가 없는 수치와 해결 완료 표시는 만들지 않습니다.</p></details>
+      <details className="ai-ops-panel"><summary>근거 해석 기준</summary><ul>{snapshot.meta.caveats.map((caveat, index) => <li key={index}>{caveat}</li>)}</ul><p>처리량, 동시성, 재시도, 장시간 요청, 중복 실행은 각각 근거를 대조해요. 근거 없는 수치나 해결 완료 표시는 만들지 않아요.</p></details>
     </>}
-    <footer className="ai-ops-footer">수동 관측·검토 기록 · 외부 서비스 자동 조회 없음 · 코드·푸시·병합·배포·요금제 변경 실행 없음</footer>
+    <footer className="ai-ops-footer">수동으로 관측하고 검토한 기록이에요. 외부 서비스를 자동으로 조회하지 않고, 코드 수정, 푸시, 병합, 배포, 요금제 변경도 실행하지 않아요.</footer>
   </section>}
     {server && modal?.kind === "import" && <AiOperationsImport current={snapshot} visible={authorized} onClose={close} onImport={board.replaceDraft} />}
     {snapshot && modal?.kind === "item" && <AiItemEditor visible={authorized} key={modal.item.id} item={modal.item} snapshot={snapshot} canEdit={canEdit} onApply={applyItem} onClose={close} />}
     {snapshot && modal?.kind === "source" && <AiSourceEditor visible={authorized} key={modal.source.id} source={modal.source} canEdit={canEdit} onApply={applySource} onClose={close} />}
     {snapshot && modal?.kind === "meta" && <AiMetaEditor visible={authorized} snapshot={snapshot} onApply={board.replaceDraft} onClose={close} />}
-    {snapshot && modal?.kind === "new" && <AiOperationsDialog visible={authorized} title="새 운영 기록" description="실제 관측과 근거를 기록할 종류를 선택하세요. 운영 변경 항목은 승인 대기로 시작합니다." onClose={close}><label>기록 종류<select value={newType} onChange={(event) => setNewType(event.target.value as BoardItem["type"])}>{ITEM_TYPES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="ai-ops-primary" onClick={() => setModal({ kind: "item", item: newAiItem(newType) })}>기록 내용 입력</button></AiOperationsDialog>}
-    {modal?.kind === "reload" && <AiOperationsDialog visible={authorized} title="최신 저장본 다시 읽기" description="현재 화면의 미저장 변경을 버리고 서버 저장본을 읽습니다. 필요한 기록을 먼저 JSON으로 백업하세요." onClose={close}><div className="ai-ops-actions"><button type="button" onClick={exportJson}>현재 기록 JSON 백업</button><button type="button" onClick={reload}>변경을 버리고 다시 읽기</button><button type="button" onClick={close}>취소</button></div></AiOperationsDialog>}
+    {snapshot && modal?.kind === "new" && <AiOperationsDialog visible={authorized} title="새 운영 기록" description="실제 관측과 근거를 기록할 종류를 선택하세요. 운영 변경 항목은 승인 대기로 시작해요." onClose={close}><label>기록 종류<select value={newType} onChange={(event) => setNewType(event.target.value as BoardItem["type"])}>{ITEM_TYPES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="ai-ops-primary" onClick={() => setModal({ kind: "item", item: newAiItem(newType) })}>기록 내용 입력</button></AiOperationsDialog>}
+    {modal?.kind === "reload" && <AiOperationsDialog visible={authorized} title="최신 저장본 다시 읽기" description="현재 화면에서 저장하지 않은 변경을 버리고 서버 저장본을 읽어요. 필요한 기록은 먼저 JSON으로 백업하세요." onClose={close}><div className="ai-ops-actions"><button type="button" onClick={exportJson}>현재 기록 JSON 백업</button><button type="button" onClick={reload}>변경을 버리고 다시 읽기</button><button type="button" onClick={close}>취소</button></div></AiOperationsDialog>}
   </>;
 }

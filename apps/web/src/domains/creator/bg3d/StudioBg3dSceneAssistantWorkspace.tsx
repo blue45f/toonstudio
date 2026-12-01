@@ -4,13 +4,14 @@
 import {
   ArrowLeft, ArrowRight, Box, Camera, Check, CircleUserRound, Compass,
   Copy, Cuboid, Focus, ImagePlus, Layers3, Loader2, Maximize2, Move3d, Rotate3d,
-  Save, Scaling, ScanLine, SlidersHorizontal, SunMedium, Trash2, Upload, UserPlus,
+  Scaling, ScanLine, SlidersHorizontal, Trash2, Upload, UserPlus,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useReducer, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
 
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
+import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { StudioBg3dAssistantHostReadinessBanner, type StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
@@ -18,7 +19,7 @@ import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./stu
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
-import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS, STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES, STUDIO_BG3D_ASSISTANT_STEPS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep, studioBg3dAssistantOutputSettings, studioBg3dAssistantStepIndex } from "./studio-bg3d-scene-assistant";
+import { STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS, STUDIO_BG3D_ASSISTANT_STEPS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep, studioBg3dAssistantOutputSettings, studioBg3dAssistantStepIndex } from "./studio-bg3d-scene-assistant";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
@@ -43,6 +44,8 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly transformMode?: "translate" | "rotate" | "scale";
   readonly lineArtPreview?: boolean;
   readonly ltToneSettings?: { readonly mode?: string; readonly type?: string };
+  readonly ltExportAspectRatio?: number | null;
+  readonly updateLtExportAspectRatio?: (aspectRatio: number | null) => void;
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;
@@ -114,6 +117,7 @@ function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
     h.genericModelClassifications?.size ?? 0,
     h.transformMode ?? "",
     h.lineArtPreview ? 1 : 0,
+    h.ltExportAspectRatio ?? "",
     h.placementActive ? 1 : 0,
     h.placementSession?.phase ?? "",
     h.groundSelectionDisabledReason ?? "",
@@ -197,7 +201,7 @@ function ChooseStep({
     <div className="scene-assistant__step-body" data-step="choose">
       <div className="scene-assistant__section-title compact">
         <h3>3D 장면 구성</h3>
-        <span>{bt("배경·인물·소품 선택", "Select stage, cast, or props")}</span>
+        <span>{bt("배경, 인물, 소품 선택", "Select stage, cast, or props")}</span>
       </div>
 
       <GoalPicker goal={goal} onChange={onGoalChange} />
@@ -224,7 +228,7 @@ function ChooseStep({
               <AssetCard key={asset.id} asset={asset} disabled={busy} onAdd={onAssetAdd} />
             ))}
           </div>
-          {matches.length === 0 && <p role="status">{bt("검색한 배경이 없습니다.", "No matching environments.")}</p>}
+          {matches.length === 0 && <p role="status">{bt("검색한 배경이 없어요.", "No matching environments.")}</p>}
           {matches.length > visibleCount && <button type="button"
             className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
             onClick={() => setVisibleCount(count => count + 8)}>
@@ -244,7 +248,7 @@ function ChooseStep({
             <div className="scene-assistant__tool-links" aria-label="인물 제작 도구">
               <a href={studioAssistantSurfaceHref("poser")}>
                 <CircleUserRound size={18} aria-hidden />
-                <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정·포즈·의상 조정</small></span>
+                <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정, 포즈, 의상 조정</small></span>
                 <ArrowRight size={15} aria-hidden />
               </a>
               <a href={studioAssistantSurfaceHref("character")}>
@@ -263,8 +267,8 @@ function ChooseStep({
           ) : (
             <div className="scene-assistant__empty-state">
               <Box size={24} aria-hidden />
-              <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없습니다.")}</strong>
-              <span>정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있습니다.</span>
+              <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없어요.")}</strong>
+              <span>정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있어요.</span>
               <button type="button" onClick={onOpenProfessional}><SlidersHorizontal size={15} aria-hidden /> 전체 라이브러리 열기</button>
             </div>
           )}
@@ -272,7 +276,7 @@ function ChooseStep({
       ) : null}
 
       <section className="scene-assistant__handoff" aria-label="이미지에서 3D 만들기">
-        <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터·소품·배경 이미지를 입체 장면으로 변환</small></span></div>
+        <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터, 소품, 배경 이미지를 입체 장면으로 변환</small></span></div>
         <a href="/studio/lift3d">이미지 선택</a>
       </section>
     </div>
@@ -305,7 +309,7 @@ function ArrangeStep({
             {placementActive
               ? "화면에서 원하는 바닥이나 표면을 누르세요."
               : selectedCount > 0
-                ? `${selectedCount}개 항목을 선택했습니다.`
+                ? `${selectedCount}개 항목을 선택했어요.`
                 : "화면의 물체를 눌러 바로 조정하세요."}
           </strong>
         </div>
@@ -409,7 +413,7 @@ function FrameStep({
       <section aria-labelledby="scene-assistant-camera-title">
         <div className="scene-assistant__section-title compact">
           <h4 id="scene-assistant-camera-title">추천 구도</h4>
-          <span>언제든 다시 바꿀 수 있습니다</span>
+          <span>언제든 다시 바꿀 수 있어요</span>
         </div>
         <div className="scene-assistant__camera-grid">
           {STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS.map((preset) => (
@@ -431,7 +435,7 @@ function FrameStep({
       </section>
 
       <section className="scene-assistant__camera-tune" aria-label="카메라 간단 조정">
-        <div><strong>거리 미세 조정</strong><small>장면을 더 가깝게 또는 넓게 봅니다.</small></div>
+        <div><strong>거리 미세 조정</strong><small>장면을 더 가깝게 또는 넓게 봐요.</small></div>
         <div>
           <button type="button" disabled={busy} onClick={() => h.zoomCameraBy(1.18)}>더 멀리</button>
           <button type="button" disabled={busy} onClick={() => h.zoomCameraBy(0.84)}>더 가까이</button>
@@ -445,70 +449,8 @@ function FrameStep({
         onClick={() => h.setLineArtPreview((current: boolean) => !current)}
       >
         <ScanLine size={18} aria-hidden />
-        <span><strong>선화로 미리 보기</strong><small>배경선의 밀도와 인물 가독성을 미리 확인합니다.</small></span>
+        <span><strong>선화로 미리 보기</strong><small>배경선의 밀도와 인물 가독성을 미리 확인해요.</small></span>
         <span className="scene-assistant__switch" aria-hidden><span /></span>
-      </button>
-    </div>
-  );
-}
-function FinishStep({
-  h,
-  outputStyle,
-  busy,
-  hasScene,
-  onOutputStyle,
-}: {
-  readonly h: StudioBg3dSceneAssistantHost;
-  readonly outputStyle: StudioBg3dAssistantOutputStyle;
-  readonly busy: boolean;
-  readonly hasScene: boolean;
-  readonly onOutputStyle: (style: StudioBg3dAssistantOutputStyle) => void;
-}) {
-  return (
-    <div className="scene-assistant__step-body" data-step="finish">
-      <section className="scene-assistant__finish-hero">
-        <div className="scene-assistant__finish-art" aria-hidden>
-          <span className="color" /><span className="line" /><span className="tone" />
-        </div>
-        <div>
-          <p><SunMedium size={13} aria-hidden /> 웹툰 적용 준비</p>
-          <h3>어떤 모습으로 넣을까요?</h3>
-          <span>적용 후에도 연결된 장면을 다시 열어 구도와 스타일을 바꿀 수 있습니다.</span>
-        </div>
-      </section>
-
-      <section aria-labelledby="scene-assistant-output-title">
-        <div className="scene-assistant__section-title compact">
-          <h4 id="scene-assistant-output-title">작화 스타일</h4>
-          <span>추천: 컬러 배경</span>
-        </div>
-        <div className="scene-assistant__output-grid">
-          {STUDIO_BG3D_ASSISTANT_OUTPUT_STYLES.map((style) => (
-            <button
-              key={style.id}
-              type="button"
-              aria-pressed={outputStyle === style.id}
-              disabled={busy}
-              onClick={() => onOutputStyle(style.id)}
-            >
-              <span className={`scene-assistant__output-preview is-${style.id}`} aria-hidden>
-                <span /><span /><span />
-              </span>
-              <span><strong>{style.label}</strong><small>{style.description}</small></span>
-              {outputStyle === style.id ? <Check size={15} aria-hidden /> : null}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="scene-assistant__apply-benefits">
-        <div><Check size={14} aria-hidden /><span>현재 컷 비율에 맞춰 출력</span></div>
-        <div><Check size={14} aria-hidden /><span>원본 3D 장면을 함께 보존</span></div>
-        <div><Check size={14} aria-hidden /><span>캔버스에서 다시 편집 가능</span></div>
-      </section>
-
-      <button type="button" className="scene-assistant__save" disabled={busy || !hasScene} onClick={h.handleSaveToLibrary}>
-        <Save size={16} aria-hidden /><span><strong>장면을 소재로도 저장</strong><small>다른 컷과 다음 화에서 다시 사용합니다.</small></span>
       </button>
     </div>
   );
@@ -529,6 +471,10 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [sceneFramingRequest, requestSceneFraming] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
   const completedSceneFramingRequestRef = useRef(0);
+  const sheetHandleRef = useRef<HTMLButtonElement>(null);
+  const panelScrollRef = useRef<HTMLDivElement>(null);
+  const aspectSelectRef = useRef<HTMLSelectElement>(null);
+  const cropPreviewReturnRef = useRef<{ sheet: "half" | "full"; scrollTop: number } | null>(null);
 
   useEffect(() => {
     if (!h.open) return undefined;
@@ -547,6 +493,20 @@ export function StudioBg3dSceneAssistantWorkspace({
     + (h.sharedCharacterCaptureElementIds?.length ?? 0);
   const hasScene = objectCount > 0;
   const modalOpen = h.open;
+  useLayoutEffect(() => {
+    const previous = cropPreviewReturnRef.current;
+    if (!previous) return;
+    if (!modalOpen || step !== "finish") {
+      cropPreviewReturnRef.current = null;
+    } else if (sheetState === "peek") {
+      sheetHandleRef.current?.focus({ preventScroll: true });
+    } else {
+      cropPreviewReturnRef.current = null;
+      const select = aspectSelectRef.current;
+      if (select && !select.disabled) select.focus({ preventScroll: true });
+      if (panelScrollRef.current) panelScrollRef.current.scrollTop = previous.scrollTop;
+    }
+  }, [modalOpen, sheetState, step]);
   const readinessPhase = h.readinessState?.phase ?? (h.isRestoringScene ? "initializing" : "ready");
   const restoringScene = Boolean(h.isRestoringScene) && readinessPhase !== "error";
   const selectedCount = h.selectedIds?.size ?? 0;
@@ -563,6 +523,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
   const insertDisabled = !hasScene
     || busy
+    || placementActive
     || Boolean(h.insertBlocked)
     || Boolean(h.immersiveSceneActive)
     || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
@@ -618,6 +579,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     .filter((entry) => classifyAssistantAsset(entry, h.genericModelClassifications) === goal);
 
   const changeStep = (next: StudioBg3dAssistantStep) => {
+    if (next === "finish" && placementActive) return;
     if (studioBg3dAssistantStepIndex(next) > 0 && !hasScene) {
       setStep("choose");
       setSheetState("full");
@@ -635,7 +597,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (busy) return;
     if (hasScene) {
       const accepted = window.confirm(
-        `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지됩니다.`,
+        `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지돼요.`,
       );
       if (!accepted) return;
     }
@@ -675,6 +637,16 @@ export function StudioBg3dSceneAssistantWorkspace({
     h.setLineArtPreview(settings.lineArtPreview);
     h.updateLtToneSettings(settings.tone);
   };
+  const selectAspectRatio = (aspectRatio: number | null) => {
+    h.updateLtExportAspectRatio?.(aspectRatio);
+    (onHostChange ?? refreshMutableHost)();
+  };
+  const viewCrop = () => {
+    if (sheetState === "peek") return;
+    cropPreviewReturnRef.current = { sheet: sheetState, scrollTop: panelScrollRef.current?.scrollTop ?? 0 };
+    setSheetState("peek");
+  };
+  const openInsertSettings = () => setSheetState(cropPreviewReturnRef.current?.sheet ?? "half");
   const advance = () => {
     if (step === "finish") {
       if (!insertDisabled) void h.handleInsert();
@@ -736,12 +708,18 @@ export function StudioBg3dSceneAssistantWorkspace({
     );
   } else {
     stepContent = (
-      <FinishStep
-        h={h}
+      <StudioBg3dAssistantFinishStep
         outputStyle={outputStyle}
         busy={busy}
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
+        aspectRatio={h.ltExportAspectRatio ?? null}
+        aspectRatioDisabled={insertDisabled}
+        aspectSelectRef={aspectSelectRef}
+        onAspectRatio={h.updateLtExportAspectRatio ? selectAspectRatio : undefined}
+        onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
+        saveDisabled={placementActive}
+        onSaveToLibrary={h.handleSaveToLibrary}
       />
     );
   }
@@ -758,8 +736,11 @@ export function StudioBg3dSceneAssistantWorkspace({
     onOpenProfessional();
   };
 
-  const primaryDisabled = busy || !hasScene || (step === "finish" && insertDisabled);
-  const primaryLabel = step === "finish" && h.operation === "update"
+  const placementBlocksAdvance = placementActive && (step === "frame" || step === "finish");
+  const primaryDisabled = busy || !hasScene || placementBlocksAdvance || (step === "finish" && insertDisabled);
+  const primaryLabel = placementBlocksAdvance
+    ? bt("배치를 먼저 확정하거나 취소하세요", "Confirm or cancel the placement first")
+    : step === "finish" && h.operation === "update"
     ? "현재 컷에 다시 적용"
     : stepActionLabel(step);
 
@@ -780,9 +761,9 @@ export function StudioBg3dSceneAssistantWorkspace({
     >
       <div className="scene-assistant__viewport">
         {viewport ?? <StudioBg3dEditorViewport h={h} simplified />}
-        <div className="scene-assistant__viewport-status" aria-live="polite">
+        <div className={placementActive ? "sr-only" : "scene-assistant__viewport-status"} aria-live="polite">
           {placementActive
-            ? "화면에서 배치할 위치를 선택하세요"
+            ? null
             : selectedCount > 0
               ? `${selectedCount}개 선택 · ${TRANSFORM_ACTIONS.find((item) => item.id === h.transformMode)?.label ?? "위치 조정"}`
               : hasScene
@@ -792,7 +773,8 @@ export function StudioBg3dSceneAssistantWorkspace({
       </div>
 
       <aside className="scene-assistant__panel" aria-label="장면 도우미">
-        <SheetHandle state={sheetState} onChange={setSheetState} />
+        <SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
+          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />
         <div className="scene-assistant__panel-head">
           <div className="scene-assistant__panel-title">
             <span><Compass size={15} aria-hidden /></span>
@@ -803,8 +785,8 @@ export function StudioBg3dSceneAssistantWorkspace({
           </button>
         </div>
 
-        <AssistantStepper step={step} onStepChange={changeStep} />
-        <div className="scene-assistant__panel-scroll">
+        <AssistantStepper step={step} onStepChange={changeStep} finishDisabled={placementActive} />
+        <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} />
           <SceneAssistantTouchGuide />

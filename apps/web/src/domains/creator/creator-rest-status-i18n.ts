@@ -16,21 +16,21 @@ import {
 
 registerI18nLocaleEntries("ko", {
   "creatorRest.status.sceneAssembly.aiFallback": "AI 구조화에 실패해 규칙 기반으로 초안을 만들었어요.",
-  "creatorRest.status.sceneAssembly.createFailed": "장면 초안을 만들지 못했습니다.",
-  "creatorRest.status.sceneAssembly.applyFailed": "초안을 올리지 못했습니다.",
-  "creatorRest.status.sceneAssembly.noPlace": "문장에서 장소를 찾지 못했습니다. 단색 프레임으로 시작합니다.",
-  "creatorRest.status.wizard.defaultsApplied": "비어 있던 항목에 기본값이 자동 적용됐어요. 나중에 전문 에디터에서 바꿀 수 있습니다.",
-  "creatorRest.status.wizard.emptyDialogue": "지금은 비어 있어요. 다음으로 넘어가면 시작 대사가 기본값으로 자동 적용됩니다.",
-  "creatorRest.status.finishing.previewFailed": "효과를 붙일 연결이 없어 미리보기를 만들지 못했습니다.",
-  "creatorRest.status.finishing.applyFailed": "효과 적용에 실패했습니다. 그래프를 확인해 주세요.",
+  "creatorRest.status.sceneAssembly.createFailed": "장면 초안을 만들지 못했어요.",
+  "creatorRest.status.sceneAssembly.applyFailed": "초안을 올리지 못했어요.",
+  "creatorRest.status.sceneAssembly.noPlace": "문장에서 장소를 찾지 못했어요. 단색 프레임으로 시작해요.",
+  "creatorRest.status.wizard.defaultsApplied": "비어 있던 항목에 기본값이 자동 적용됐어요. 나중에 전문 에디터에서 바꿀 수 있어요.",
+  "creatorRest.status.wizard.emptyDialogue": "지금은 비어 있어요. 다음으로 넘어가면 시작 대사가 기본값으로 자동 적용돼요.",
+  "creatorRest.status.finishing.previewFailed": "효과를 붙일 연결이 없어 미리보기를 만들지 못했어요.",
+  "creatorRest.status.finishing.applyFailed": "효과 적용에 실패했어요. 그래프를 확인해 주세요.",
   "creatorRest.status.writingPolish.staleSuggestion": "원문이 바뀌어 이 제안을 적용할 수 없어요. 제안을 새로 받아 주세요.",
   "creatorRest.status.writingPolish.empty": "지금 글에서는 다듬을 곳을 찾지 못했어요. 잘 쓰인 글이에요.",
   "creatorRest.status.vectorLine.demoFailed": "데모 선 생성 실패",
-  "creatorRest.status.lift3d.unsupported": "이 브라우저에서는 3D 미리보기를 열 수 없습니다. GLB 파일 저장은 그대로 사용할 수 있습니다.",
-  "creatorRest.status.ltConvert.noCanvas": "이미지를 만들 캔버스가 없습니다.",
+  "creatorRest.status.lift3d.unsupported": "이 브라우저에서는 3D 미리보기를 열 수 없어요. GLB 파일 저장은 그대로 사용할 수 있어요.",
+  "creatorRest.status.ltConvert.noCanvas": "이미지를 만들 캔버스가 없어요.",
   "creatorRest.status.panelSource.rightsRequired": "원고 권리 확인 없이는 파일을 읽을 수 없어요.",
   "creatorRest.status.pdfMetadata.empty": "기록된 속성이 없어요.",
-  "creatorRest.status.vectorStroke.empty": "스트로크가 없습니다. 먼저 벡터 레이어에 선을 그리세요.",
+  "creatorRest.status.vectorStroke.empty": "스트로크가 없어요. 먼저 벡터 레이어에 선을 그리세요.",
 });
 
 registerI18nLocaleEntries("en", {

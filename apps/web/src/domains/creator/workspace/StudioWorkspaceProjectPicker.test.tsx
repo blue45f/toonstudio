@@ -40,7 +40,7 @@ describe("searchable workspace project picker", () => {
   it("supports explicit personal scope even with a search query", () => {
     const { props } = mount();
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "없는 제목" } });
-    expect(screen.getByText(/검색 결과가 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/검색 결과가 없어요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /개인 작업실/ }));
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith("");
   });
@@ -73,7 +73,7 @@ describe("searchable workspace project picker", () => {
   });
   it("distinguishes an empty device library from no matching results", () => {
     mount({ projects: [], selectedId: null, personal: true });
-    expect(screen.getByText(/아직 이 기기에 등록된 작품이 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/아직 이 기기에 등록된 작품이 없어요/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /개인 작업실/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

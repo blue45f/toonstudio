@@ -41,7 +41,7 @@ describe("op 제출의 HTTP 권한 오류 ACK", () => {
     expect(response).toEqual({
       ok: false,
       code: "forbidden",
-      message: "현재 편집 배정이나 권한을 확인할 수 없습니다. 초안을 보존하고 배정을 다시 확인하세요.",
+      message: "현재 편집 배정이나 권한을 확인할 수 없어요. 초안을 보존하고 배정을 다시 확인하세요.",
     });
     expect(ack).toHaveBeenCalledExactlyOnceWith(response);
     expect(ack.mock.calls[0]?.[0]).toBe(response);

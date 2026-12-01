@@ -69,7 +69,7 @@ export const CREATOR_JOURNEY_STAGES: readonly CreatorJourneyStage[] = Object.fre
     stageNumber: 4, stepCode: "04", stageId: "discover-market", circleBadge: "④",
     badgeKo: "④ 탐색·마켓", badgeEn: "4 · Discover & Market",
     shortLabelKo: "탐색·마켓", shortLabelEn: "Discover & Market",
-    subtitleKo: "통합 소재 검색·에셋 마켓·배우기", subtitleEn: "Asset search, market & learn",
+    subtitleKo: "통합 소재 검색·마켓·배우기", subtitleEn: "Asset search, market & learn",
     primaryHref: "/market", accentTone: "market",
   },
   {
@@ -107,6 +107,7 @@ const SHELL_ROUTE_TUPLES: readonly ShellRouteTuple[] = [
   ["/studio", 2, "creation", true],
   ["/studio/comic", 2, "creation"],
   ["/studio/bg3d", 2, "three-d"],
+  ["/studio/ai-lab", 2, "three-d"],
   ["/studio/assets/characters", 2, "three-d"],
   ["/studio/assets", 2, "three-d"],
   ["/studio/publish", 2, "creation"],

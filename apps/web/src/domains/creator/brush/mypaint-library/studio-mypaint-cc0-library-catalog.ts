@@ -83,11 +83,11 @@ export function findStudioMypaintCc0Brush(id: string): StudioMypaintCc0Brush | n
 export function studioMypaintCc0SurfaceBlockReason(brush: StudioMypaintCc0Brush): string | null {
   switch (brush.surface) {
     case "paint": return null;
-    case "eraser": return "지우개 브러시라 빈 표면에서는 지울 물감이 없습니다.";
-    case "smudge-only": return "문지르기 전용 브러시라 빈 표면에서는 섞을 물감이 없습니다.";
-    case "lock-alpha": return "알파 잠금 브러시라 이미 칠한 곳에만 색을 입힙니다.";
-    case "colorize": return "색입히기 브러시라 이미 칠한 물감의 색만 바꿉니다.";
-    case "posterize": return "포스터화 전용 브러시라 이미 칠한 물감의 색 단계만 줄이며, 고정된 libmypaint 1.6.1 획 경로는 포스터화를 실행하지 않습니다.";
+    case "eraser": return "지우개 브러시라 빈 표면에서는 지울 물감이 없어요.";
+    case "smudge-only": return "문지르기 전용 브러시라 빈 표면에서는 섞을 물감이 없어요.";
+    case "lock-alpha": return "알파 잠금 브러시라 이미 칠한 곳에만 색을 입혀요.";
+    case "colorize": return "색입히기 브러시라 이미 칠한 물감의 색만 바꿔요.";
+    case "posterize": return "포스터화 전용 브러시라 이미 칠한 물감의 색 단계만 줄이며, 고정된 libmypaint 1.6.1 획 경로는 포스터화를 실행하지 않아요.";
   }
 }
 

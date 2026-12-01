@@ -130,10 +130,10 @@ async function requestProvider(
     signal,
     headers: { Accept: "application/json" },
   });
-  if (response.status === 429) throw new Error(tx("요청이 많습니다. 잠시 후 다시 검색하세요."));
-  if (!response.ok) throw new Error(tx("검색 제공처에 연결하지 못했습니다."));
+  if (response.status === 429) throw new Error(tx("요청이 많아요. 잠시 후 다시 검색하세요."));
+  if (!response.ok) throw new Error(tx("검색 제공처에 연결하지 못했어요."));
   const parsed = parseSearchResult(await response.json());
-  if (!parsed || parsed.provider !== provider) throw new Error(tx("검색 응답 형식을 확인하지 못했습니다."));
+  if (!parsed || parsed.provider !== provider) throw new Error(tx("검색 응답 형식을 확인하지 못했어요."));
   return parsed;
 }
 
@@ -187,13 +187,13 @@ export function GlobalBooksPage() {
         return {
           provider,
           result: null,
-          error: entry.reason instanceof Error ? entry.reason.message : tx("검색하지 못했습니다."),
+          error: entry.reason instanceof Error ? entry.reason.message : tx("검색하지 못했어요."),
         };
       });
       setStates(next);
-      if (next.every((entry) => !entry.result)) setRequestError(tx("모든 제공처의 응답을 확인하지 못했습니다. 잠시 후 다시 시도하세요."));
+      if (next.every((entry) => !entry.result)) setRequestError(tx("모든 제공처의 응답을 확인하지 못했어요. 잠시 후 다시 시도하세요."));
     }).catch(() => {
-      if (!disposed) setRequestError(tx("검색 결과를 정리하지 못했습니다. 다시 시도하세요."));
+      if (!disposed) setRequestError(tx("검색 결과를 정리하지 못했어요. 다시 시도하세요."));
     }).finally(() => {
       window.clearTimeout(timeout);
       if (!disposed) setLoading(false);
@@ -240,7 +240,7 @@ export function GlobalBooksPage() {
   return (
     <ResourceLayout
       title={tx("글로벌 만화·도서 판본 탐색")}
-      intro={tx("공급자를 고르지 않아도 Open Library와 무료 Google Books API의 글로벌 서지, openBD의 일본 ISBN 정보를 함께 확인합니다. 결과는 판본 조사와 원문 연결을 위한 메타데이터이며, 표지·본문 이용 권한을 의미하지 않습니다.")}
+      intro={tx("공급자를 고르지 않아도 Open Library와 무료 Google Books API의 글로벌 서지, openBD의 일본 ISBN 정보를 함께 확인해요. 결과는 판본 조사와 원문 연결을 위한 메타데이터이며, 표지·본문 이용 권한을 의미하지 않아요.")}
     >
       <section aria-labelledby="global-books-providers-title">
         <h2 id="global-books-providers-title" className="sr-only">{tx("검색 제공처 상태")}</h2>
@@ -303,15 +303,15 @@ export function GlobalBooksPage() {
       <section aria-labelledby="global-books-results-title">
       <h2 id="global-books-results-title" className="sr-only">{tx("검색 결과")}</h2>
       <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
-        {loading ? <MotionEmptyState kind="loading" title={tx("글로벌 도서 메타데이터를 확인하고 있습니다")} description={tx("Open Library·Google Books·openBD 제공처에 검색을 요청하는 중입니다.")} /> : null}
+        {loading ? <MotionEmptyState kind="loading" title={tx("글로벌 도서 메타데이터를 확인하고 있어요")} description={tx("Open Library·Google Books·openBD 제공처에 검색을 요청하는 중이에요.")} /> : null}
         {requestError ? <p role="alert">{requestError}</p> : null}
-        {!query ? <p>{tx("작품명·작가를 입력하면 Open Library와 Google Books를 검색하고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회합니다.")}</p> : null}
+        {!query ? <p>{tx("작품명·작가를 입력하면 Open Library와 Google Books를 검색하고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회해요.")}</p> : null}
         {!loading && query && !requestError && items.length === 0 ? <MotionEmptyState
           kind="search"
-          title={tx("현재 검색 범위에서 표시할 판본을 찾지 못했습니다")}
+          title={tx("현재 검색 범위에서 표시할 판본을 찾지 못했어요")}
           description={tx("다른 표기나 ISBN으로 다시 확인하세요.")}
         /> : null}
-        {hasPartialFailure && items.length > 0 ? <p>{tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시합니다.")}</p> : null}
+        {hasPartialFailure && items.length > 0 ? <p>{tx("일부 제공처는 응답하지 않았지만 확인된 결과는 계속 표시해요.")}</p> : null}
         {states.map((state) => state.result?.message ? <p key={state.provider}>{RESOURCE_LABELS[state.provider]} · {state.result.message}</p> : null)}
       </div>
 

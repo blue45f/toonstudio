@@ -7,12 +7,10 @@ import {
 } from "@react-three/fiber";
 import {
   AlertTriangle,
-  Loader2,
   Maximize2,
   Redo2,
   RotateCw,
   Undo2,
-  Upload,
   X,
   ZoomIn,
   ZoomOut,
@@ -28,25 +26,15 @@ import {
   type StudioVrmPoseBalanceReport,
 } from "./studio-vrm-pose-balance";
 import { useStudioVrmViewportBudget } from "./useStudioVrmViewportBudget";
-
-import {
-  StudioToolHintTarget,
-} from "../StudioToolHint";
-
+import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
+import { StudioToolHintTarget } from "../StudioToolHint";
 import {
   enabledStudioVrmIkPolesSceneLocal,
   enabledStudioVrmIkTargetsSceneLocal,
 } from "./studio-vrm-ik-constraints";
-import {
-  cx,
-} from "./studio-vrm-poser-helpers";
-import {
-  SCENE_PROPS,
-  SceneProp3D,
-} from "./studio-vrm-procedural-scene-props";
-import {
-  WARDROBE_SLOTS,
-} from "./studio-vrm-wardrobe";
+import { cx } from "./studio-vrm-poser-helpers";
+import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
+import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
 import { VrmActor } from "./StudioVrmActor";
 import {
   StudioVrmAvatarForge,
@@ -54,6 +42,7 @@ import {
 import {
   StudioVrmBroadcastPreviewBridge,
 } from "./StudioVrmBroadcastPreview";
+import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
 import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
 import {
   StudioVrmJointHandles,
@@ -65,10 +54,10 @@ import {
   VrmPoseBoneOverlay,
 } from "./StudioVrmPoseBoneOverlay";
 import {
-  CONTROL_BUTTON,
   VIEWPORT_BTN,
   VRM_VIEWPORT_HINTS,
 } from "./StudioVrmPoserTypes";
+import { StudioVrmViewportStatusOverlay } from "./StudioVrmViewportStatusOverlay";
 import {
   ViewportController,
   CameraDirector,
@@ -77,12 +66,11 @@ import {
   StudioVrmViewportReadyFrame, CaptureBridge, StudioVrmCanvasSizeSync
 } from "./StudioVrmViewportHelpers";
 import {
-  StudioVrmPropAttachment,
   StudioVrmRuntimeCommit,
   StudioVrmWardrobeAttachment,
 } from "./StudioVrmWardrobePropsProjection";
 
-import type { PropInstance } from "./studio-vrm-props";
+import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
 import type {
@@ -349,8 +337,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
               >
                 <p id={viewportInstructionsId} className="sr-only">
                   {texturePaintModeSelected
-                    ? "3D 캐릭터 표면 페인트 모드입니다. 캐릭터 회전은 잠겨 있습니다. B로 직접 그리기, F로 ColorDrop, I로 스포이드를 선택합니다. 직접 그리기는 검증된 round 촉으로 UV 경계를 안전하게 나누고, 한 번의 제스처를 하나의 실행 취소 단계로 저장합니다."
-                    : "3D 캐릭터 편집 뷰포트입니다. 관절 원을 끌면 해당 부위를 직접 회전하고 손·발 마름모를 끌면 IK 목표를 이동합니다. 우클릭 또는 터치 길게 누르기로 관절을 잠그며, 빈 공간 드래그와 휠·핀치로 시점을 조절하세요."}
+                    ? "3D 캐릭터 표면 페인트 모드예요. 캐릭터 회전은 잠겨 있어요. B로 직접 그리기, F로 ColorDrop, I로 스포이드를 선택해요. 직접 그리기는 검증된 round 촉으로 UV 경계를 안전하게 나누고, 한 번의 제스처를 하나의 실행 취소 단계로 저장해요."
+                    : "3D 캐릭터 편집 뷰포트예요. 관절 원을 끌면 해당 부위를 직접 회전하고 손·발 마름모를 끌면 IK 목표를 이동해요. 우클릭 또는 터치 길게 누르기로 관절을 잠그며, 빈 공간 드래그와 휠·핀치로 시점을 조절하세요."}
                 </p>
                 <Canvas
                   events={createStudio3dPointerEvents}
@@ -530,26 +518,24 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       onReport={handlePoseBalanceReport}
                     />
                   ) : null}
-                  {vrm
-                    ? vrmPropItems.map((item: PropInstance) => (
-                        <StudioVrmPropAttachment
-                          key={`${proportionRigRevision}:${item.uid}`}
-                          vrm={vrm}
-                          instance={item}
-                          capturePaused={isCapturing}
-                          metrics={effectivePropRigMetrics}
-                          rigRevision={proportionRigRevision}
-                        />
-                      ))
-                    : null}
+                  {vrm && (
+                    <StudioVrmViewportPropAttachments
+                      vrm={vrm}
+                      instances={vrmPropItems}
+                      onAttachmentStatus={h.onLinkedCutPropStatus}
+                      capturePaused={isCapturing}
+                      metrics={effectivePropRigMetrics}
+                      rigRevision={proportionRigRevision}
+                    />
+                  )}
                   {vrm && vrmPropItems.length > 0 ? (
                     <StudioVrmGripContactRefine
                       vrm={vrm}
                       items={vrmPropItems}
                       metrics={effectivePropRigMetrics}
                       rigRevision={proportionRigRevision}
-                      lockedBones={lockedPoseBones}
-                      capturePaused={isCapturing}
+                      lockedBones={lockedPoseBones} capturePaused={isCapturing}
+                      idleGripPoseId={idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId}
                       disabled={webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled}
                     />
                   ) : null}
@@ -576,6 +562,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                             capturePaused={isCapturing}
                             rigRevision={proportionRigRevision}
                             onSurfaceReceipt={handleWardrobeSurfaceReceipt}
+                            onAttachmentStatus={h.onLinkedCutWardrobeStatus}
                             onXpbdCaptureSyncChange={handleWardrobeXpbdCaptureSyncChange}
                           />
                         ) : null;
@@ -595,10 +582,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       />
                     );
                   })}
-                  <mesh ref={groundShadowRef} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.48, 0.82, 1]} renderOrder={-1}>
-                    <circleGeometry args={[1, 72]} />
-                    <meshBasicMaterial color={0x000000} transparent opacity={0.18} depthWrite={false} side={THREE.DoubleSide} />
-                  </mesh>
+                  {vrm ? <StudioVrmGroundShadow vrm={vrm} groundRef={groundShadowRef} /> : null}
                   <CharacterShaperOrbitControls lookAt={vrm?.lookAt} gazePaused={Boolean(webcamActive)} captureFrozen={Boolean(isCapturing || isSharingPose || isThumbnailCapturing)}
                     makeDefault
                     enabled={
@@ -635,8 +619,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         hint={VRM_VIEWPORT_HINTS.undo}
                         disabled={!viewportCanUndo}
                         unavailableReason={texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있습니다.")
-                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없습니다.") : undefined}
+                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoPaintLocked", "표면 페인트 획을 마친 뒤 실행 취소할 수 있어요.")
+                          : !viewportCanUndo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.undoUnavailable", "되돌릴 캐릭터 변경이 없어요.") : undefined}
                         preferredSide="right"
                       >
                         <button
@@ -653,8 +637,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         hint={VRM_VIEWPORT_HINTS.redo}
                         disabled={!viewportCanRedo}
                         unavailableReason={texturePaintStrokeActive
-                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있습니다.")
-                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없습니다.") : undefined}
+                          ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoPaintLocked", "표면 페인트 획을 마친 뒤 다시 실행할 수 있어요.")
+                          : !viewportCanRedo ? frozenStatus5Text("studio.frozenStatus5.vrmViewport.redoUnavailable", "다시 적용할 캐릭터 변경이 없어요.") : undefined}
                         preferredSide="right"
                       >
                         <button
@@ -691,7 +675,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomIn}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="확대" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(0.82)}>
@@ -701,7 +685,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomOut}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="축소" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={() => zoomViewport(1.22)}>
@@ -711,7 +695,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.resetView}
                         disabled={viewportCameraInteractionLocked}
-                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정합니다." : undefined}
+                        unavailableReason={viewportCameraInteractionLocked ? "3D 캡처 중에는 카메라를 고정해요." : undefined}
                         preferredSide="left"
                       >
                         <button type="button" aria-label="시점 초기화" disabled={viewportCameraInteractionLocked} className={VIEWPORT_BTN} onClick={handleViewReset}>
@@ -723,9 +707,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         disabled={texturePaintModeSelected || viewportCameraInteractionLocked}
                         unavailableReason={
                           viewportCameraInteractionLocked
-                            ? "3D 캡처 중에는 카메라를 고정합니다."
+                            ? "3D 캡처 중에는 카메라를 고정해요."
                           : texturePaintModeSelected
-                            ? "표면 페인트 중에는 캐릭터가 움직이지 않도록 턴테이블을 잠급니다."
+                            ? "표면 페인트 중에는 캐릭터가 움직이지 않도록 턴테이블을 잠가요."
                             : undefined
                         }
                         preferredSide="left"
@@ -784,56 +768,16 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   </div>
                 ) : null}
 
-                {status === "empty" && presentation === "poser" ? (
-                  <div className="absolute inset-0 grid place-items-center bg-card/50 p-6 text-center backdrop-blur-[1px]">
-                    <div className="max-w-[22rem]">
-                      <div className="mx-auto grid size-12 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
-                        <Upload size={22} aria-hidden />
-                      </div>
-                      <p className="mt-4 text-sm font-bold text-fg">VRM 모델을 불러와 장면을 시작하세요.</p>
-                      <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                        내 .vrm 파일을 업로드하거나 모델 라이브러리에서 준비된 모델을 선택하세요. 불러온 뒤 조형, 포즈, 의상과 소품을 자유롭게 편집할 수 있습니다.
-                      </p>
-                      <div className="mt-4 flex justify-center gap-2">
-                        <button
-                          type="button"
-                          className={cx(CONTROL_BUTTON, "border-accent/50 bg-accent text-on-accent")}
-                          onClick={() => {
-                            handlePanelTabChange("character");
-                            handleCharacterSectionChange("library");
-                          }}
-                        >
-                          <Upload size={14} aria-hidden />
-                          모델 라이브러리
-                        </button>
-                        <button type="button" className={cx(CONTROL_BUTTON, "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg")} onClick={handleSampleLoad}>
-                          루미 불러오기
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {status === "loading" ? (
-                  <div className="absolute inset-0 grid place-items-center bg-card/45 p-6 text-center backdrop-blur-sm" role="status" aria-live="polite">
-                    <div>
-                      <Loader2 className="mx-auto animate-spin motion-reduce:animate-none text-accent" size={30} aria-hidden />
-                      <p className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.vrmViewport.loading", "VRM을 불러오는 중입니다.")}</p>
-                    </div>
-                  </div>
-                ) : null}
-
-                {status === "error" ? (
-                  <div className="absolute inset-x-3 bottom-3 rounded-xl border border-line bg-panel/95 p-3 text-sm shadow-xl backdrop-blur" role="alert">
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle className="mt-0.5 shrink-0 text-accent" size={16} aria-hidden />
-                      <div>
-                        <p className="font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailed", "불러오기에 실패했습니다.")}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{error || frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailedDetail", "파일 형식 또는 경로를 확인해 주세요.")}</p>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
+                <StudioVrmViewportStatusOverlay
+                  status={status}
+                  presentation={presentation}
+                  error={error}
+                  onOpenLibrary={() => {
+                    handlePanelTabChange("character");
+                    handleCharacterSectionChange("library");
+                  }}
+                  onSampleLoad={handleSampleLoad}
+                />
               </div>
             </div>
           </section>

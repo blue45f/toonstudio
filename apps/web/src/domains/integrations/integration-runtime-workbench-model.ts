@@ -27,7 +27,7 @@ export function parseRuntimeInput(text: string): Readonly<Record<string, unknown
     throw new Error("입력 JSON 형식을 확인해 주세요.");
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("공급자 입력은 JSON 객체여야 합니다.");
+    throw new Error("공급자 입력은 JSON 객체여야 해요.");
   }
   return value as Readonly<Record<string, unknown>>;
 }
@@ -42,7 +42,7 @@ export function buildRuntimeExecutionRequest(input: {
 }): IntegrationRuntimeExecuteRequest {
   const projectId = input.projectId.trim();
   if (!projectId) throw new Error("제작 프로젝트 ID를 입력해 주세요.");
-  if (!input.mutationId) throw new Error("요청 식별자를 만들지 못했습니다.");
+  if (!input.mutationId) throw new Error("요청 식별자를 만들지 못했어요.");
   if (!input.dryRun && !input.confirm) {
     throw new Error("실제 외부 실행 전 확인란을 선택해 주세요.");
   }

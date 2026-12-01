@@ -121,8 +121,8 @@ function ProductionModelSelector({
     <section id="production-models" className="scroll-mt-24 rounded-3xl border border-line bg-panel p-5 sm:p-7" aria-labelledby="production-model-title">
       <SectionHeading
         eyebrow="PRODUCTION MODEL"
-        title="같은 웹툰도 제작 조직에 따라 운영 방식이 달라집니다."
-        description="단계 자체를 없애기보다 누가 여러 역할을 겸하는지, 어떤 시점에 검수하고 잠그는지를 다르게 설정해야 합니다."
+        title="같은 웹툰도 제작 조직에 따라 운영 방식이 달라져요."
+        description="단계 자체를 없애기보다 누가 여러 역할을 겸하는지, 어떤 시점에 검수하고 잠그는지를 다르게 설정해야 해요."
       />
       <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4" aria-label="웹툰 제작 방식">
         {WEBTOON_PRODUCTION_MODELS.map((model) => {
@@ -168,8 +168,8 @@ function LifecycleGuide() {
     <section id="lifecycle" className="scroll-mt-24" aria-labelledby="lifecycle-title">
       <SectionHeading
         eyebrow="SERIES LIFECYCLE"
-        title="작품은 제작 전에 개발되고, 공개 뒤에도 계속 운영됩니다."
-        description="상업 연재에서는 콘셉트와 작화 사이에 피치·계약·프리프로덕션·버퍼 구축이 있으며, 마지막 회차 뒤에는 정산·아카이브·현지화·IP 확장이 이어집니다."
+        title="작품은 제작 전에 개발되고, 공개 뒤에도 계속 운영돼요."
+        description="상업 연재에서는 콘셉트와 작화 사이에 피치·계약·프리프로덕션·버퍼 구축이 있으며, 마지막 회차 뒤에는 정산·아카이브·현지화·IP 확장이 이어져요."
       />
       <ol className="mt-7 grid gap-4 lg:grid-cols-2">
         {WEBTOON_LIFECYCLE_PHASES.map((phase) => (
@@ -223,8 +223,8 @@ function EpisodePipelineGuide() {
     <section id="episode-pipeline" className="scroll-mt-24" aria-labelledby="episode-pipeline-title">
       <SectionHeading
         eyebrow="EPISODE PIPELINE"
-        title="한 회차는 14개 작업·검수 단계로 반복됩니다."
-        description="순서는 작품마다 일부 겹치지만, 이야기 수정은 대본에서, 연출 수정은 콘티에서, 포즈 수정은 스케치에서 발견해야 후반 공정의 재작업을 줄일 수 있습니다."
+        title="한 회차는 14개 작업·검수 단계로 반복돼요."
+        description="순서는 작품마다 일부 겹치지만, 이야기 수정은 대본에서, 연출 수정은 콘티에서, 포즈 수정은 스케치에서 발견해야 후반 공정의 재작업을 줄일 수 있어요."
       />
       <MotionReveal>
         <div className="mt-6 rounded-3xl border border-line bg-panel p-5 sm:p-7" aria-label="회차 파이프라인 전체 흐름">
@@ -282,8 +282,8 @@ function RollingPipelineGuide() {
     <section id="rolling-pipeline" className="scroll-mt-24" aria-labelledby="rolling-pipeline-title">
       <SectionHeading
         eyebrow="ROLLING SERIALIZATION"
-        title="실제 연재는 한 회차가 아니라 여러 회차가 동시에 흐릅니다."
-        description="‘23화 70%’만으로는 병목을 찾을 수 없습니다. 회차별 현재 공정, 다음 의존 작업, 담당자 처리량, 버퍼 감소 속도를 함께 봐야 합니다."
+        title="실제 연재는 한 회차가 아니라 여러 회차가 동시에 흘러요."
+        description="‘23화 70%’만으로는 병목을 찾을 수 없어요. 회차별 현재 공정, 다음 의존 작업, 담당자 처리량, 버퍼 감소 속도를 함께 봐야 해요."
       />
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {WEBTOON_ROLLING_PIPELINE.map((item) => (
@@ -298,8 +298,8 @@ function RollingPipelineGuide() {
         ))}
       </div>
       <div className="mt-8 rounded-3xl border border-line bg-panel p-5 sm:p-7">
-        <h3 className="text-xl font-bold">승인 게이트는 ‘완료’와 ‘다음 공정 시작 가능’을 구분합니다.</h3>
-        <p className="mt-2 text-sm leading-6 text-fg-2">각 게이트에는 필수 산출물, 승인자, 잠금 버전, 잠금 해제 사유와 후속 일정 영향이 남아야 합니다.</p>
+        <h3 className="text-xl font-bold">승인 게이트는 ‘완료’와 ‘다음 공정 시작 가능’을 구분해요.</h3>
+        <p className="mt-2 text-sm leading-6 text-fg-2">각 게이트에는 필수 산출물, 승인자, 잠금 버전, 잠금 해제 사유와 후속 일정 영향이 남아야 해요.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {WEBTOON_APPROVAL_GATES.map((gate) => (
             <div key={gate.id} className="rounded-2xl border border-line bg-canvas p-4">
@@ -374,8 +374,8 @@ function OnboardingGuide({
     <section id="production-onboarding" className="scroll-mt-24" aria-labelledby="production-onboarding-title">
       <SectionHeading
         eyebrow="PRODUCTION ONBOARDING"
-        title="기능 투어가 아니라 현재 가진 자료에서 첫 산출물까지 연결합니다."
-        description="현재 상태·목표·팀 구조·연재 주기를 선택하면 새 프로젝트 화면에 그대로 전달되고, 생성된 프로젝트에는 추천 작업공간과 실제 첫 작업 체크리스트가 저장됩니다."
+        title="기능 투어가 아니라 현재 가진 자료에서 첫 산출물까지 연결해요."
+        description="현재 상태·목표·팀 구조·연재 주기를 선택하면 새 프로젝트 화면에 그대로 전달되고, 생성된 프로젝트에는 추천 작업공간과 실제 첫 작업 체크리스트가 저장돼요."
       />
       <div className="mt-6 grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,.85fr)]">
         <div className="grid gap-4 rounded-3xl border border-line bg-panel p-5 sm:p-6">
@@ -430,7 +430,7 @@ function OnboardingGuide({
           <Link className={cn(primaryLinkClass, "mt-6 w-full")} to={href}>
             이 제작 트랙으로 시작<ArrowRight size={16} aria-hidden="true" />
           </Link>
-          <p className="mt-3 text-xs leading-5 text-fg-3">선택값은 새 프로젝트 화면에서 다시 확인·수정할 수 있습니다.</p>
+          <p className="mt-3 text-xs leading-5 text-fg-3">선택값은 새 프로젝트 화면에서 다시 확인·수정할 수 있어요.</p>
         </aside>
       </div>
     </section>
@@ -453,7 +453,7 @@ export function WebtoonProcessPage() {
     <LearningReferenceLayout
       eyebrow="REAL WEBTOON PRODUCTION SYSTEM"
       title="기획부터 계약·제작·연재 운영까지"
-      intro="웹툰 제작을 단순한 작화 순서가 아니라 작품 생애주기, 회차 반복 공정, 병렬 연재 운영으로 나누어 설명합니다. 현재 준비 상태를 선택하면 실제 ToonStudio 프로젝트 시작 안내로 이어집니다."
+      intro="웹툰 제작을 단순한 작화 순서가 아니라 작품 생애주기, 회차 반복 공정, 병렬 연재 운영으로 나누어 설명해요. 현재 준비 상태를 선택하면 실제 ToonStudio 프로젝트 시작 안내로 이어져요."
       actions={(
         <>
           <button type="button" className={primaryLinkClass} onClick={() => jumpToView("onboarding")}>
@@ -467,8 +467,8 @@ export function WebtoonProcessPage() {
       <section id="industry-flow" className="scroll-mt-24" aria-labelledby="industry-flow-title">
         <SectionHeading
           eyebrow="THREE FLOWS AT ONCE"
-          title="실무에서는 세 개의 흐름이 동시에 돌아갑니다."
-          description="작품 전체를 개발하고 계약·론칭하는 흐름, 매 회차를 반복 제작하는 흐름, 일정·인력·예산·권리·플랫폼을 관리하는 흐름을 따로 보되 하나의 프로젝트에서 연결해야 합니다."
+          title="실무에서는 세 개의 흐름이 동시에 돌아가요."
+          description="작품 전체를 개발하고 계약·론칭하는 흐름, 매 회차를 반복 제작하는 흐름, 일정·인력·예산·권리·플랫폼을 관리하는 흐름을 따로 보되 하나의 프로젝트에서 연결해야 해요."
         />
         <MotionReveal>
           <div className="mt-6 rounded-3xl border border-line bg-panel p-5 sm:p-7" aria-label="세 가지 제작 흐름 연결도">
@@ -486,7 +486,7 @@ export function WebtoonProcessPage() {
                 },
                 {
                   title: "프로덕션 운영",
-                  description: "병렬 회차·담당자 처리량·버퍼·변경 영향·승인 게이트·휴재·현지화·정산을 관리합니다.",
+                  description: "병렬 회차·담당자 처리량·버퍼·변경 영향·승인 게이트·휴재·현지화·정산을 관리해요.",
                   icon: <MotionIllustration name="layers" size="lg" />,
                 },
               ]}
@@ -507,7 +507,7 @@ export function WebtoonProcessPage() {
           <article className="rounded-3xl border border-line bg-panel p-5">
             <Factory className="size-7 text-accent" aria-hidden="true" />
             <h3 className="mt-4 text-lg font-bold">프로덕션 운영</h3>
-            <p className="mt-2 text-sm leading-6 text-fg-2">병렬 회차·담당자 처리량·버퍼·변경 영향·승인 게이트·휴재·현지화·정산을 관리합니다.</p>
+            <p className="mt-2 text-sm leading-6 text-fg-2">병렬 회차·담당자 처리량·버퍼·변경 영향·승인 게이트·휴재·현지화·정산을 관리해요.</p>
           </article>
         </div>
       </section>
@@ -559,8 +559,8 @@ export function WebtoonProcessPage() {
       <section className="grid gap-5 rounded-3xl border border-line bg-panel p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.8fr)]" aria-labelledby="sustainable-title">
         <div>
           <div className="flex items-center gap-3 text-accent"><ShieldCheck size={22} aria-hidden="true" /><span className="text-xs font-black tracking-[.14em]">SUSTAINABLE SERIALIZATION</span></div>
-          <h2 id="sustainable-title" className="mt-3 text-2xl font-bold">마감 관리는 속도 경쟁이 아니라 연재를 지속할 수 있는 시스템입니다.</h2>
-          <p className="mt-3 leading-7 text-fg-2">버퍼·병목·누적 수정·작가 건강·휴재 가능성·예산을 함께 관리하고, 휴재를 실패가 아닌 정상적인 운영 상태로 취급해야 합니다.</p>
+          <h2 id="sustainable-title" className="mt-3 text-2xl font-bold">마감 관리는 속도 경쟁이 아니라 연재를 지속할 수 있는 시스템이에요.</h2>
+          <p className="mt-3 leading-7 text-fg-2">버퍼·병목·누적 수정·작가 건강·휴재 가능성·예산을 함께 관리하고, 휴재를 실패가 아닌 정상적인 운영 상태로 취급해야 해요.</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
           {["공정별 처리량과 실제 소요시간", "선행 완성 회차와 버퍼 감소 속도", "마감 오버·수정 누적·담당자 부재", "휴재·복귀·긴급 수정 런북"].map((item) => (
@@ -573,8 +573,8 @@ export function WebtoonProcessPage() {
         <div className="flex items-start gap-3">
           <BookOpen className="mt-1 size-6 shrink-0 text-accent" aria-hidden="true" />
           <div>
-            <h2 id="process-sources-title" className="text-xl font-bold">공개된 업계·기관 자료를 바탕으로 일반화했습니다.</h2>
-            <p className="mt-2 text-sm leading-6 text-fg-2">작품·계약·플랫폼마다 컷 수, 버퍼, 승인자, 납품 규격은 다릅니다. 아래 자료와 실제 계약 조건을 함께 확인하세요.</p>
+            <h2 id="process-sources-title" className="text-xl font-bold">공개된 업계·기관 자료를 바탕으로 일반화했어요.</h2>
+            <p className="mt-2 text-sm leading-6 text-fg-2">작품·계약·플랫폼마다 컷 수, 버퍼, 승인자, 납품 규격은 달라요. 아래 자료와 실제 계약 조건을 함께 확인하세요.</p>
           </div>
         </div>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -591,7 +591,7 @@ export function WebtoonProcessPage() {
         <div>
           <p className="text-xs font-black tracking-[.14em] text-accent">GUIDE → ONBOARDING → PROJECT</p>
           <h2 id="process-final-title" className="mt-2 text-2xl font-bold">현재 준비 상태에서 바로 실제 제작 프로젝트를 시작하세요.</h2>
-          <p className="mt-3 leading-7 text-fg-2">선택한 제작 트랙은 프로젝트 생성 화면으로 전달되고, 프로젝트 안에서 첫 승인 마일스톤과 작업 체크리스트로 이어집니다.</p>
+          <p className="mt-3 leading-7 text-fg-2">선택한 제작 트랙은 프로젝트 생성 화면으로 전달되고, 프로젝트 안에서 첫 승인 마일스톤과 작업 체크리스트로 이어져요.</p>
         </div>
         <button type="button" onClick={() => jumpToView("onboarding")} className={cn(primaryLinkClass, "w-full lg:w-auto")}>
           시작 안내 설정하기<ClipboardCheck size={17} aria-hidden="true" />

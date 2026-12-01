@@ -89,15 +89,15 @@ const ROLE_COPY: Readonly<Record<ProductionManagementLens, {
 }>> = Object.freeze({
   story: {
     label: "스토리 작가 관점",
-    description: "차단 질문, 대본·콘티 검수, 정보 공개 순서와 다음 인계를 먼저 정리합니다.",
+    description: "차단 질문, 대본·콘티 검수, 정보 공개 순서와 다음 인계를 먼저 정리해요.",
   },
   art: {
     label: "작화팀 관점",
-    description: "입력 준비 상태, 병렬 작화 공정, 수정 요청과 담당자 작업량을 먼저 정리합니다.",
+    description: "입력 준비 상태, 병렬 작화 공정, 수정 요청과 담당자 작업량을 먼저 정리해요.",
   },
   producer: {
     label: "PD·편집자 관점",
-    description: "연재 마감, 회차 비축, 검수 병목, 과부하와 외부 의존성을 먼저 정리합니다.",
+    description: "연재 마감, 회차 비축, 검수 병목, 과부하와 외부 의존성을 먼저 정리해요.",
   },
 });
 
@@ -333,7 +333,7 @@ export function ProductionManagementWorkspace({
           ...recommendation.task,
           assignmentIds: [recommendation.candidate.id],
         },
-      }, `${recommendation.task.title} 담당자를 ${recommendation.candidateName}에게 배정했습니다.`);
+      }, `${recommendation.task.title} 담당자를 ${recommendation.candidateName}에게 배정했어요.`);
     } finally {
       setAssigningTaskId(null);
     }
@@ -352,10 +352,10 @@ export function ProductionManagementWorkspace({
               <Pill tone={healthTone(overview.health)}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "건강 점수 ")}{overview.healthScore} · {overview.healthLabel}</Pill>
             </div>
             <h2 id="production-management-heading" className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
-              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "프로젝트 상태 한눈에")}</h2>
+              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "프로젝트 상태 요약")}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">{roleCopy.description}</p>
             <p className="mt-2 max-w-3xl text-xs leading-5 text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "실제 회차·업무·검수·배정 데이터에서 우선순위를 계산합니다. 숫자를 누르면 원인이 되는 작업으로 이동합니다.")}</p>
+              {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "실제 회차, 업무, 검수, 배정 데이터에서 우선순위를 계산해요. 숫자를 누르면 원인이 되는 작업으로 이동해요.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className={buttonClass({ size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>
                 <CalendarClock className="size-4" aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "일정·작업량")}</Link>
@@ -447,7 +447,7 @@ export function ProductionManagementWorkspace({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
         <Section
           title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "오늘의 운영 판단")}
-          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "차단·마감·검수·배정 순으로 정렬하고, 현재 역할과 관련된 항목을 같은 위험도 안에서 먼저 표시합니다.")}
+          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "차단, 마감, 검수, 배정 순으로 정렬하고, 현재 역할과 관련된 항목을 같은 위험도 안에서 먼저 표시해요.")}
           action={(
             <div className="flex flex-wrap rounded-xl border border-line bg-panel p-1" role="group" aria-label={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "운영 판단 필터")}>
               {ACTION_FILTERS.map((filter) => (
@@ -472,8 +472,8 @@ export function ProductionManagementWorkspace({
             {visibleActions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-line p-8 text-center">
                 <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
-                <p className="mt-3 text-sm font-semibold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "이 조건에서 처리할 항목이 없습니다")}</p>
-                <p className="mt-1 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "새로운 차단·검수·배정 이슈가 생기면 자동으로 표시됩니다.")}</p>
+                <p className="mt-3 text-sm font-semibold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "이 조건에서 처리할 항목이 없어요")}</p>
+                <p className="mt-1 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "새로운 차단, 검수, 배정 이슈가 생기면 자동으로 표시돼요.")}</p>
               </div>
             ) : null}
           </div>
@@ -481,7 +481,7 @@ export function ProductionManagementWorkspace({
 
         <Section
           title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "운영 복구 지점")}
-          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "점수 자체보다 일정에 직접 영향을 주는 원인을 먼저 해결합니다.")}
+          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "점수 자체보다 일정에 직접 영향을 주는 원인을 먼저 해결해요.")}
         >
           <div className="space-y-2">
             {[
@@ -512,7 +512,7 @@ export function ProductionManagementWorkspace({
               {
                 label: "변경 영향 분석",
                 value: overview.activeChangeRequestCount,
-                detail: "승인본·일정·계약에 영향을 줄 수 있는 변경",
+                detail: "승인본, 일정, 계약에 영향을 줄 수 있는 변경",
                 href: `${projectBase}/review`,
                 icon: GitBranch,
                 tone: overview.activeChangeRequestCount > 0 ? "warning" : "success" as Tone,
@@ -557,7 +557,7 @@ export function ProductionManagementWorkspace({
       <Section
         id="assignment-recommendations"
         title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "추천 업무 배정")}
-        description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "개인 생산성 순위가 아니라 역할·범위·활성 기간·향후 14일 예상 부하만 사용합니다. 사용자 확인 전에는 담당자를 변경하지 않습니다.")}
+        description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "개인 생산성 순위가 아니라 역할, 범위, 활성 기간, 향후 14일 예상 부하만 사용해요. 사용자 확인 전에는 담당자를 변경하지 않아요.")}
         action={(
           <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
             {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 역할 확인 ")}<ArrowRight className="size-3.5" aria-hidden="true" />
@@ -633,11 +633,11 @@ export function ProductionManagementWorkspace({
               ? <CheckCircle2 className="mx-auto size-8 text-good" aria-hidden="true" />
               : <Users className="mx-auto size-8 text-warn" aria-hidden="true" />}
             <p className="mt-3 text-sm font-semibold text-fg">
-              {overview.unassignedTaskCount === 0 ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "모든 열린 업무에 책임자가 있습니다") : translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "현재 규칙으로 추천할 담당자가 없습니다")}
+              {overview.unassignedTaskCount === 0 ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "모든 열린 업무에 책임자가 있어요") : translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "현재 규칙으로 추천할 담당자가 없어요")}
             </p>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {overview.unassignedTaskCount === 0
-                ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "새 업무가 생성되면 역할과 작업량을 다시 계산합니다.")
+                ? translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "새 업무가 생성되면 역할과 작업량을 다시 계산해요.")
                 : translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "해당 공정의 역할 범위, 활성 기간 또는 프로젝트 참여자를 확인해 주세요.")}
             </p>
           </div>
@@ -646,7 +646,7 @@ export function ProductionManagementWorkspace({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warn/35 bg-warn/10 p-3">
             <div>
               <p className="text-xs font-semibold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "적합 후보가 없는 업무 ")}{overview.uncoveredUnassignedTaskCount}{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "개")}</p>
-              <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "역할 범위 또는 참여 기간을 보강해야 배정 추천을 만들 수 있습니다.")}</p>
+              <p className="mt-1 text-xs leading-5 text-fg-2">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "역할 범위 또는 참여 기간을 보강해야 배정 추천을 만들 수 있어요.")}</p>
             </div>
             <Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/settings"), { v0: String(projectBase) })}>
               {translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 설정 열기")}</Link>
@@ -656,7 +656,7 @@ export function ProductionManagementWorkspace({
 
       <Section
         title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 공정 매트릭스")}
-        description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차, 공정, 게시 마감과 차단 상태를 한 행에서 비교합니다. 셀의 색상과 텍스트를 함께 제공해 고대비 환경에서도 상태를 구분합니다.")}
+        description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차, 공정, 게시 마감과 차단 상태를 한 행에서 비교해요. 셀의 색상과 텍스트를 함께 제공해 고대비 환경에서도 상태를 구분해요.")}
         action={<Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/episodes"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "회차 운영실 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
       >
         <div className="overflow-x-auto rounded-xl border border-line">
@@ -716,7 +716,7 @@ export function ProductionManagementWorkspace({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.55fr)]">
         <Section
           title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "팀 작업량")}
-          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "향후 14일의 미완료 업무를 기본 주 40시간 가용량과 비교합니다. 실제 근무 캘린더가 연결되면 해당 값으로 대체할 수 있습니다.")}
+          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "향후 14일의 미완료 업무를 기본 주 40시간 가용량과 비교해요. 실제 근무 캘린더가 연결되면 해당 값으로 대체할 수 있어요.")}
           action={<Link className={buttonClass({ variant: "outline", size: "sm" })} to={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "en", "{v0}/schedule"), { v0: String(projectBase) })}>{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "작업량 조정 ")}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
         >
           <div className="grid gap-3 md:grid-cols-2">
@@ -748,7 +748,7 @@ export function ProductionManagementWorkspace({
 
         <Section
           title={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "최근 프로젝트 활동")}
-          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "승인·권리·보상과 일정 변경은 수정할 수 없는 기록으로 남깁니다.")}
+          description={translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "승인, 권리, 보상과 일정 변경은 수정할 수 없는 기록으로 남겨요.")}
         >
           <div className="space-y-2">
             {[...aggregate.auditEvents].reverse().slice(0, 6).map((event) => (
@@ -766,7 +766,7 @@ export function ProductionManagementWorkspace({
             {aggregate.auditEvents.length === 0 ? (
               <div className="rounded-xl border border-dashed border-line p-6 text-center">
                 <Sparkles className="mx-auto size-6 text-fg-3" aria-hidden="true" />
-                <p className="mt-2 text-xs font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "기록된 활동이 없습니다")}</p>
+                <p className="mt-2 text-xs font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "기록된 활동이 없어요")}</p>
               </div>
             ) : null}
           </div>

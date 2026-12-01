@@ -265,19 +265,19 @@ export function StudioVirtualSpaceP2pBoard({
       </article>)}
       {!snapshot.available ? <div className="studio-p2p-board-offline">
         <Pencil size={20} aria-hidden />
-        {bt("같은 프로젝트의 P2P 연결을 확인 중입니다.", "Waiting for a P2P connection to this project.")}
+        {bt("같은 프로젝트의 P2P 연결을 확인 중이에요.", "Waiting for a P2P connection to this project.")}
       </div> : null}
     </div>
     {showLocalSaveRetry ? <div className="studio-p2p-board-tools">
-      <p role="alert">{bt("이 기기에 저장하지 못했습니다. 보드를 닫기 전에 다시 저장하세요.", "Couldn't save on this device. Save again before closing the board.")}</p>
+      <p role="alert">{bt("이 기기에 저장하지 못했어요. 보드를 닫기 전에 다시 저장하세요.", "Couldn't save on this device. Save again before closing the board.")}</p>
       <button type="button" onClick={onRetryLocalSave}>{bt("이 기기에 다시 저장", "Save on this device again")}</button>
     </div> : <p className="studio-p2p-board-foot">{snapshot.canEdit
       ? bt(
-          "이 브라우저에서 만든 항목만 로컬 복구되고, 팀원 항목은 연결 중에만 유지됩니다.",
+          "이 브라우저에서 만든 항목만 로컬 복구되고, 팀원 항목은 연결 중에만 유지돼요.",
           "Only items made in this browser are recovered locally; teammate items live only while connected.",
         )
       : bt(
-          "보기 권한으로 참여 중이어서 보드를 수정할 수 없습니다.",
+          "보기 권한으로 참여 중이어서 보드를 수정할 수 없어요.",
           "You joined with view-only access and cannot edit the board.",
         )}</p>}
   </section>;

@@ -326,7 +326,7 @@ describe("SVG export Worker R8 transfer protocol", () => {
 
       await vi.advanceTimersByTimeAsync(100);
       await expect(rejection).resolves.toMatchObject({
-        message: expect.stringContaining("계산 시간이 초과되었습니다"),
+        message: expect.stringContaining("계산 시간이 초과됐어요"),
       });
       expect(worker.terminated).toBe(true);
       expect([...worker.posted!.r8GrainAssets[0]!.decodedBytes]).toEqual([0, 0, 0, 0]);
@@ -345,12 +345,12 @@ describe("SVG export Worker R8 transfer protocol", () => {
 
     await expect(runStudioSvgExportWorker(input, {
       workerFactory: null,
-    })).rejects.toThrow("Worker를 사용할 수 없습니다");
+    })).rejects.toThrow("Worker를 사용할 수 없어요");
     await expect(runStudioSvgExportWorker(input, {
       workerFactory: () => {
         throw new Error("CSP blocked Worker");
       },
-    })).rejects.toThrow("Worker를 생성하지 못했습니다");
+    })).rejects.toThrow("Worker를 생성하지 못했어요");
   });
 
   it("keeps Worker ready timeout and pre-ready error terminal", async () => {
@@ -374,7 +374,7 @@ describe("SVG export Worker R8 transfer protocol", () => {
       expect(terminateTimedOut).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(25_000);
       await expect(rejection).resolves.toMatchObject({
-        message: expect.stringContaining("준비 시간이 초과되었습니다"),
+        message: expect.stringContaining("준비 시간이 초과됐어요"),
       });
       expect(terminateTimedOut).toHaveBeenCalledOnce();
       expect(neverReady.postMessage).not.toHaveBeenCalled();
@@ -540,7 +540,7 @@ describe("SVG export Worker R8 transfer protocol", () => {
 
     await expect(runStudioSvgExportWorker(r8ExportInput(source), {
       workerFactory: () => worker,
-    })).rejects.toThrow("요청을 전달하지 못했습니다");
+    })).rejects.toThrow("요청을 전달하지 못했어요");
 
     expect(resolveStudioBrushR8GrainSampler(source)).not.toBeNull();
     expect(worker.terminated).toBe(true);

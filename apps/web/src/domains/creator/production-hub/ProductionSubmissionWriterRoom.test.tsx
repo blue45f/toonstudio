@@ -66,7 +66,7 @@ describe("같은 제출 버전의 고정 대본 읽기", () => {
       submissionId: f.submission.id, subject: f.response.subject, sourceServerRevision: 3, captureSequence: 7, reviewStatus: "open", status: "missing" });
     render(<ProductionSubmissionWriterRoom aggregate={f.aggregate} submission={f.submission} />);
     fireEvent.click(screen.getByRole("button", { name: "제출 고정 대본 열기" }));
-    expect(await screen.findByText("이 고정 원고에는 Writer Room 본문이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("이 고정 원고에는 Writer Room 본문이 없어요.")).toBeTruthy();
     expect(screen.queryByLabelText("고정 Writer Room 전체 본문")).toBeNull();
   });
 

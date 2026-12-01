@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, desc, eq, inArray, max, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, max, ne, sql } from "drizzle-orm";
 
 import {
   createDefaultCreatorPublicationDirective,
@@ -297,7 +297,7 @@ export async function createCreatorWorkRelease(
     const [lockedWork] = await transaction
       .select({ ownerUserId: creatorWorks.userId })
       .from(creatorWorks)
-      .where(eq(creatorWorks.id, workId))
+      .where(and(eq(creatorWorks.id, workId), isNull(creatorWorks.deletedAt)))
       .limit(1)
       .for("update");
     if (!lockedWork || lockedWork.ownerUserId !== userId) {
@@ -369,6 +369,7 @@ export async function resolvePublishedCreatorWorkIdBySlug(
     .where(and(
       eq(creatorWorks.status, "published"),
       eq(creatorWorks.hidden, false),
+      isNull(creatorWorks.deletedAt),
       sql`coalesce(${creatorWorks.doc}->'publication'->>'canonicalSlug', '') = ${canonicalSlug}`,
       sql`coalesce(${creatorWorks.doc}->'publication'->>'visibility', 'public') = 'public'`,
     ))

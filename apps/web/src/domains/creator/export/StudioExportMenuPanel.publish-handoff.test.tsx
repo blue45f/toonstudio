@@ -80,7 +80,7 @@ describe("StudioExportMenuPanel publish handoff", () => {
       "/studio/work/work-1/publish?handoff=handoff-ui",
     );
     expect(
-      await screen.findByText(/2페이지를 게시 명령 센터로 전달합니다/u),
+      await screen.findByText(/2페이지를 게시 명령 센터로 전달해요/u),
     ).toBeTruthy();
   });
 });

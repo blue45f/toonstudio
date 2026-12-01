@@ -108,29 +108,29 @@ const BACKEND_RUNTIME_IDS: Readonly<Record<StudioBg3dEngineBackend, StudioBg3dRu
 
 export const STUDIO_BG3D_ENGINE_SELECTION_NOTICES:
   Readonly<Record<StudioBg3dEngineSelectionReason, string>> = Object.freeze({
-  "user-webgpu-override": "직접 선택한 WebGPU 엔진으로 실행 중입니다.",
-  "user-webgl2-override": "직접 선택한 WebGL2 엔진으로 실행 중입니다.",
+  "user-webgpu-override": "직접 선택한 WebGPU 엔진으로 실행 중이에요.",
+  "user-webgl2-override": "직접 선택한 WebGL2 엔진으로 실행 중이에요.",
   "webgl2-unavailable":
-    "이 기기나 브라우저에서 WebGL2를 사용할 수 없습니다. 그래픽 가속을 확인하거나 2D 원고로 복귀해 주세요.",
+    "이 기기나 브라우저에서 WebGL2를 사용할 수 없어요. 그래픽 가속을 확인하거나 2D 원고로 복귀해 주세요.",
   "webgl2-runtime-failed":
-    "WebGL2 엔진을 시작하지 못했습니다. 다시 시도하거나 2D 원고로 복귀해 주세요.",
+    "WebGL2 엔진을 시작하지 못했어요. 다시 시도하거나 2D 원고로 복귀해 주세요.",
   "webgpu-runtime-unavailable":
-    "이 빌드에서는 WebGPU를 사용할 수 없습니다. WebGL2를 쓰려면 직접 선택해 주세요.",
+    "이 빌드에서는 WebGPU를 사용할 수 없어요. WebGL2를 쓰려면 직접 선택해 주세요.",
   "webgpu-runtime-failed":
-    "WebGPU 엔진을 시작하지 못했습니다. 다시 선택하거나 WebGL2를 직접 선택해 주세요.",
+    "WebGPU 엔진을 시작하지 못했어요. 다시 선택하거나 WebGL2를 직접 선택해 주세요.",
   "webgpu-probe-unsupported":
-    "WebGPU 지원 여부를 확인하지 못했습니다. 편집기를 다시 열거나 WebGL2를 직접 선택해 주세요.",
+    "WebGPU 지원 여부를 확인하지 못했어요. 편집기를 다시 열거나 WebGL2를 직접 선택해 주세요.",
   "webgpu-compute-unavailable":
-    "필요한 WebGPU 기능을 사용할 수 없습니다. WebGL2를 직접 선택해 주세요.",
+    "필요한 WebGPU 기능을 사용할 수 없어요. WebGL2를 직접 선택해 주세요.",
   "inapp-browser-blocked":
-    "이 인앱 브라우저에서는 WebGPU를 사용할 수 없습니다. WebGL2를 직접 선택해 주세요.",
-  "inapp-browser-opt-in-required": "인앱 브라우저의 WebGPU 안정성이 제한될 수 있습니다.",
-  "save-data-enabled": "데이터 절약 모드에서는 WebGPU 시작 비용이 커질 수 있습니다.",
-  "low-device-memory": "기기 메모리가 적어 WebGPU 성능이 제한될 수 있습니다.",
+    "이 인앱 브라우저에서는 WebGPU를 사용할 수 없어요. WebGL2를 직접 선택해 주세요.",
+  "inapp-browser-opt-in-required": "인앱 브라우저의 WebGPU 안정성이 제한될 수 있어요.",
+  "save-data-enabled": "데이터 절약 모드에서는 WebGPU 시작 비용이 커질 수 있어요.",
+  "low-device-memory": "기기 메모리가 적어 WebGPU 성능이 제한될 수 있어요.",
   "runtime-capability-unavailable":
-    "선택한 엔진에 필수 기능이 없습니다. 다른 엔진을 직접 선택해 주세요.",
+    "선택한 엔진에 필수 기능이 없어요. 다른 엔진을 직접 선택해 주세요.",
   "webgl-only-webxr":
-    "WebXR은 WebGPU에서 열 수 없습니다. WebGL2를 직접 선택해 주세요.",
+    "WebXR은 WebGPU에서 열 수 없어요. WebGL2를 직접 선택해 주세요.",
   "webgl-only-vrm-character":
     "3D 캐릭터 색을 유지하려면 WebGL2 엔진을 직접 선택해 주세요.",
 });
@@ -139,17 +139,17 @@ export const STUDIO_BG3D_ENGINE_SELECTION_NOTICES:
 function describeProbeFailure(probe: StudioBg3dWebGpuProbeResult | undefined): string {
   switch (probe?.reason) {
     case "insecure-context":
-      return "WebGPU는 보안 연결(HTTPS)에서만 사용할 수 있습니다. 보안 연결로 다시 열어 주세요.";
+      return "WebGPU는 보안 연결(HTTPS)에서만 사용할 수 있어요. 보안 연결로 다시 열어 주세요.";
     case "api-unavailable":
-      return "이 브라우저에서 WebGPU API를 사용할 수 없습니다. WebGL2를 직접 선택해 주세요.";
+      return "이 브라우저에서 WebGPU API를 사용할 수 없어요. WebGL2를 직접 선택해 주세요.";
     case "adapter-unavailable":
-      return "사용 가능한 WebGPU 어댑터를 찾지 못했습니다. 브라우저의 그래픽 가속 설정을 확인해 주세요.";
+      return "사용 가능한 WebGPU 어댑터를 찾지 못했어요. 브라우저의 그래픽 가속 설정을 확인해 주세요.";
     case "insufficient-limits":
-      return "WebGPU 어댑터의 메모리 한도가 부족합니다. WebGL2를 직접 선택해 주세요.";
+      return "WebGPU 어댑터의 메모리 한도가 부족해요. WebGL2를 직접 선택해 주세요.";
     case "timeout":
-      return "WebGPU 응답 확인이 지연됐습니다. 미지원으로 확정된 것은 아니며, 편집기를 다시 열어 확인해 주세요.";
+      return "WebGPU 응답 확인이 지연됐어요. 미지원으로 확정된 것은 아니며, 편집기를 다시 열어 확인해 주세요.";
     case "aborted":
-      return "WebGPU 지원 확인이 중단됐습니다. 편집기를 다시 열어 확인해 주세요.";
+      return "WebGPU 지원 확인이 중단됐어요. 편집기를 다시 열어 확인해 주세요.";
     default:
       return STUDIO_BG3D_ENGINE_SELECTION_NOTICES["webgpu-probe-unsupported"];
   }

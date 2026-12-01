@@ -221,10 +221,10 @@ export function solveStudioMannequinTwoBoneIk(
     !Number.isFinite(upperLength) || upperLength <= LENGTH_EPSILON ||
     !Number.isFinite(lowerLength) || lowerLength <= LENGTH_EPSILON
   ) {
-    throw new RangeError("마네킹 IK 본 길이가 유효하지 않습니다.");
+    throw new RangeError("마네킹 IK 본 길이가 유효하지 않아요.");
   }
   if (!isFiniteVec3(input.root) || !isFiniteVec3(input.target)) {
-    throw new RangeError("마네킹 IK 좌표가 유한하지 않습니다.");
+    throw new RangeError("마네킹 IK 좌표가 유한하지 않아요.");
   }
 
   const hingeSign: 1 | -1 = input.hingeSign === -1 ? -1 : 1;

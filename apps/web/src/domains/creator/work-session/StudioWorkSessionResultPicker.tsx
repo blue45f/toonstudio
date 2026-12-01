@@ -44,12 +44,12 @@ export function StudioWorkSessionResultPicker({ workId, actorId, input, controll
   }, [open, attempt, workId, actorId, pin]);
   return <div className="space-y-2"><button className={control} type="button" disabled={busy} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{bt("기존 산출물·작업 연결", "Link an existing outcome or task")}</button>
     {open ? <div className="space-y-2 rounded-lg border border-line p-3">
-      {loading ? <p role="status">{bt("접근 가능한 결과를 확인 중입니다.", "Checking available outcomes.")}</p> : null}
+      {loading ? <p role="status">{bt("볼 수 있는 결과를 확인하고 있어요.", "Checking available outcomes.")}</p> : null}
       <label className="block text-sm">{bt("연결할 기존 기록", "Existing record to link")}<select className={`${control} mt-1 w-full`} value={selected} disabled={busy || loading} onChange={(event) => select(event.target.value)}>
         <option value="">{bt("선택하세요", "Choose a record")}</option>
         {choices.map((choice) => <option key={choice.key} value={choice.key}>{choice.result.type === "review" ? bt("검수본", "Review") : choice.result.type === "task" ? bt("작업", "Task") : bt("봉투", "Handoff")} · {choice.label}</option>)}
       </select></label>
-      {failures.length ? <p role="status" className="text-xs text-fg-2">{bt("일부 목록을 확인하지 못했거나 표시 범위·유효 시간이 제한되었습니다. 확인된 항목만 선택할 수 있습니다.", "Some lists are unavailable, truncated or expired. Only verified options may be selected.")}</p> : null}
+      {failures.length ? <p role="status" className="text-xs text-fg-2">{bt("일부 목록을 확인하지 못했거나, 표시 범위나 유효 시간에 제한이 걸렸어요. 확인된 항목만 고를 수 있어요.", "Some lists are unavailable, truncated or expired. Only verified options may be selected.")}</p> : null}
       <div className="flex flex-wrap gap-2"><button className={control} type="button" disabled={busy || loading} onClick={() => reload((value) => value + 1)}>{bt("목록 다시 읽기", "Reload choices")}</button>
         <button className={control} type="button" disabled={busy || loading || !choices.some((choice) => choice.key === selected)} onClick={() => {
           const choice = choices.find((item) => item.key === selected); if (choice) void controller.command({ action: "attach-result", result: choice.result });

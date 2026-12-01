@@ -98,7 +98,7 @@ export function buildStudioWindowMenuItems({
       ...(isPresentationSuppressed
         ? {
             disabled: true,
-            unavailableReason: "전체화면·브라우저 맞춤에서는 작업 패널을 임시로 숨깁니다.",
+            unavailableReason: "전체화면이나 브라우저 맞춤에서는 작업 패널을 잠시 숨겨요.",
           }
         : {}),
       onSelect: () => {
@@ -154,7 +154,7 @@ export function buildStudioWindowMenuItems({
         : {
             disabled: true,
             unavailableReason:
-              "이 화면에는 명령 바 표시 전환이 아직 연결되지 않았습니다. 메뉴바의 명령 바 설정에서 표시를 바꿀 수 있어요.",
+              "이 화면에는 명령 바 표시 전환이 아직 연결되지 않았어요. 메뉴바의 명령 바 설정에서 표시를 바꿀 수 있어요.",
           }),
       onSelect: () => {
         ui.toggleCommandBar?.();
@@ -164,7 +164,7 @@ export function buildStudioWindowMenuItems({
       id: "template",
       commandId: "insert.template",
       legacyPath: "insert/template",
-      label: "템플릿 · 에셋",
+      label: "템플릿 · 소재",
       icon: LayoutTemplate,
       onSelect: () => {
         ui.openAssetMenu();

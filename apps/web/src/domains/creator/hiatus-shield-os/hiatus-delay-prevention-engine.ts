@@ -82,6 +82,37 @@ export {
 
 export { createInitialHiatusShieldState } from "./hiatus-shield-seed";
 
+export {
+  DEFAULT_BACKGROUND_CUT_SHARE,
+  DEFAULT_DANGER_BUFFER_WEEKS,
+  DEFAULT_VELOCITY_EMA_ALPHA,
+  DEFAULT_VELOCITY_WINDOW_WEEKS,
+  DEFAULT_WORK_HOURS_PER_DAY,
+  DEFAULT_WRIST_BREAK_DURATION_MINUTES,
+  DEFAULT_WRIST_BREAK_INTERVAL_MINUTES,
+  LATE_NIGHT_QUIET_END_HOUR,
+  LATE_NIGHT_QUIET_START_HOUR,
+  computeWeeklyVelocityMovingAverages,
+  createStarterWeeklyVelocitySamples,
+  evaluateHiatusCoachingSurface,
+  evaluateLateNightCoachingSuppression,
+  evaluateWristMicroBreakState,
+  forecastThreeWeekHiatusRisk,
+  type BgOutsourceSplitRecommendation,
+  type DeterministicLocalClock,
+  type HiatusCoachingSurfaceState,
+  type LateNightSuppressionPolicy,
+  type ThreeWeekHiatusForecast,
+  type ThreeWeekHiatusForecastInput,
+  type VelocityForecastStage,
+  type VelocityMovingAverageMetrics,
+  type WeeklyBufferTrajectoryPoint,
+  type WeeklyCutVelocitySample,
+  type WristMicroBreakBadgeState,
+  type WristMicroBreakInput,
+  type WristMicroBreakVisibility,
+} from "./hiatus-velocity-forecast-engine";
+
 const KST_UTC_OFFSET = 9;
 const WORK_HOURS_PER_DAY = 8;
 
@@ -224,7 +255,7 @@ export function assessBufferAndBurnoutRisk(input: EpisodeRiskInput): BufferAndBu
     earlyWarnings.push({
       id: "warn-buffer-zero",
       tier: "red",
-      titleKo: "비축 원고 0주 — 당일 지연이 곧바로 휴재로 직결됩니다",
+      titleKo: "비축 원고 0주 — 당일 지연이 곧바로 휴재로 직결돼요",
       titleEn: "0 Weeks Buffer — Any delay directly causes hiatus",
       detailKo: "긴급 대타 투입 또는 비상 연재 방어 플랜(B/C안)을 사전 대기 상태로 전환하세요.",
       detailEn: "Pre-stage standby relief or activate Emergency Defense Plan B/C.",
@@ -235,7 +266,7 @@ export function assessBufferAndBurnoutRisk(input: EpisodeRiskInput): BufferAndBu
       tier: "amber",
       titleKo: `비축 원고 ${safeBufferWeeks}주 — 안전선(3주) 미달`,
       titleEn: `${safeBufferWeeks}w Buffer — Below 3-week safety threshold`,
-      detailKo: "주간 추가 비축 0.5화 확보와 야근 상한 관리가 필요합니다.",
+      detailKo: "주간 추가 비축 0.5화 확보와 야근 상한 관리가 필요해요.",
       detailEn: "Rebuild +0.5 ep/week buffer and cap team overtime.",
     });
   }
@@ -258,7 +289,7 @@ export function assessBufferAndBurnoutRisk(input: EpisodeRiskInput): BufferAndBu
       tier: "amber",
       titleKo: `${topBurnout?.name ?? "팀원"} 번아웃 위험(${topBurnout?.burnoutIndex ?? maxBurnoutIndex}점)`,
       titleEn: `${topBurnout?.name ?? "Member"} Burnout Alert (${topBurnout?.burnoutIndex ?? maxBurnoutIndex})`,
-      detailKo: "손목·목 피로와 야근 누적이 임계치를 넘었습니다. 병목 슬라이스 3분할을 권장합니다.",
+      detailKo: "손목·목 피로와 야근 누적이 임계치를 넘었어요. 병목 슬라이스 3분할을 권장해요.",
       detailEn: "Wrist/neck strain and overtime crossed threshold; split bottleneck slice.",
     });
   }
@@ -511,7 +542,7 @@ export function transferSliceLeaseToStandby(params: {
   if (!target) {
     return {
       ok: false,
-      reasonKo: `대상 슬라이스(${params.sliceId})를 찾을 수 없습니다.`,
+      reasonKo: `대상 슬라이스(${params.sliceId})를 찾을 수 없어요.`,
       reasonEn: `Slice ${params.sliceId} not found.`,
       transferredSliceId: null,
       leaseToken: null,
@@ -523,7 +554,7 @@ export function transferSliceLeaseToStandby(params: {
   if (target.lockStatus !== "released_sos") {
     return {
       ok: false,
-      reasonKo: `잠금 해제(SOS) 상태인 슬라이스만 긴급 이관할 수 있습니다(현재: ${target.lockStatus}).`,
+      reasonKo: `잠금 해제(SOS) 상태인 슬라이스만 긴급 이관할 수 있어요(현재: ${target.lockStatus}).`,
       reasonEn: `Only unlocked SOS slices can be transferred (current: ${target.lockStatus}).`,
       transferredSliceId: null,
       leaseToken: null,
@@ -535,7 +566,7 @@ export function transferSliceLeaseToStandby(params: {
   if (!params.candidate.stages.includes(target.stage)) {
     return {
       ok: false,
-      reasonKo: `${params.candidate.name} 작가는 ${STAGE_LABELS[target.stage].ko} 공정 매칭 대상이 아닙니다.`,
+      reasonKo: `${params.candidate.name} 작가는 ${STAGE_LABELS[target.stage].ko} 공정 매칭 대상이 아니에요.`,
       reasonEn: `${params.candidate.name} is not qualified for ${STAGE_LABELS[target.stage].en}.`,
       transferredSliceId: null,
       leaseToken: null,

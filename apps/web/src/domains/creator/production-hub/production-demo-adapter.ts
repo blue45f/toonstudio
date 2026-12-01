@@ -6,12 +6,14 @@
  *   서버·다른 사용자·다른 기기에는 저장되지 않는다.
  * - 명령 처리는 서버 계약과 같은 공정 검증(`validateProductionWorkflowMutation`)을 통과해야 한다.
  */
+import "./production-hub-i18n";
 import { buildProductionWorkflowTasks, transitionProductionTaskBatch, validateProductionWorkflowMutation, validateProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 import {
   applyProductionStudioRevisionLink,
   activeAssignments,
   applyProductionSubmissionReviewToTasks,
   applySubmissionToDeliverable,
+  planProductionReviewResubmission,
   createImmutableScopePackage,
   createPlanningSnapshot,
   evaluateProductionRisks,
@@ -32,7 +34,7 @@ import { decisionsForProductionSubmission, plainSubmissionApproval, policyForPro
 import { registerI18nEnglishSourceEntries, registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 const TASK_OUTPUT_SERVER_KEY = "productionHub.demo.taskOutputRequiresServer";
-const TASK_OUTPUT_SERVER_KO = "작업물 제출에는 서버의 저장 원고 검증이 필요합니다. 실제 프로젝트에서 제출해 주세요.";
+const TASK_OUTPUT_SERVER_KO = "작업물 제출에는 서버의 저장 원고 검증이 필요해요. 실제 프로젝트에서 제출해 주세요.";
 // 샘플 전용 안내는 해당 화면을 불러올 때 등록해 앱 셸 사전을 늘리지 않는다.
 registerI18nLocaleEntries("ko", { [TASK_OUTPUT_SERVER_KEY]: TASK_OUTPUT_SERVER_KO });
 registerI18nEnglishSourceEntries({ [TASK_OUTPUT_SERVER_KEY]: "Task output submission requires server verification of saved manuscripts. Submit it from a real project." });
@@ -69,6 +71,17 @@ export function reduceProductionDemoCommand(
 ): ProductionProjectAggregate {
   const base = { ...aggregate, revision: aggregate.revision + 1, updatedAt: new Date().toISOString() };
   switch (command.type) {
+    case "resubmit-for-review": {
+      const { commands } = planProductionReviewResubmission(aggregate, command, base.updatedAt);
+      let current = aggregate;
+      for (const step of commands) {
+        const next = reduceProductionDemoCommand(current, step, translate);
+        const issues = validateProductionWorkflowMutation(current, next, base.updatedAt);
+        if (issues.length) throw new Error(issues.join("\n"));
+        current = next;
+      }
+      return { ...current, revision: base.revision, updatedAt: base.updatedAt };
+    }
     case "submit-task-output":
       throw new Error(translate(TASK_OUTPUT_SERVER_KEY, TASK_OUTPUT_SERVER_KO));
     case "upsert-planning-record": {
@@ -120,7 +133,7 @@ export function reduceProductionDemoCommand(
       const current = aggregate.submissions.find((entry) => entry.id === submission.id) ?? null;
       const issues = validateSubmission({ submission, current, deliverable,
         activeAssignmentIds: activeAssignments(aggregate.assignments, base.updatedAt).map((assignment) => assignment.id) });
-      if (issues.length || !deliverable) throw new Error(issues.join("\n") || "제출본의 산출물이 없습니다.");
+      if (issues.length || !deliverable) throw new Error(issues.join("\n") || "제출본의 산출물이 없어요.");
       if (submission.status === "approved" && current?.status !== "approved") {
         const policy = policyForProductionSubmission(aggregate, submission);
         if (current?.status !== "in-review" || !policy || !policy.lanes.length
@@ -135,9 +148,9 @@ export function reduceProductionDemoCommand(
     case "upsert-studio-revision-link":
       return applyProductionStudioRevisionLink(base, command.link);
     case "record-review-decision": {
-      if (aggregate.reviewDecisions.some((decision) => decision.id === command.decision.id)) throw new Error("이미 기록된 검수 결정은 바꿀 수 없습니다. 새 결정을 기록하세요.");
+      if (aggregate.reviewDecisions.some((decision) => decision.id === command.decision.id)) throw new Error("이미 기록된 검수 결정은 바꿀 수 없어요. 새 결정을 기록하세요.");
       const policy = aggregate.reviewPolicies.find((entry) => entry.id === command.policyId);
-      if (!policy) throw new Error("검수 정책을 찾을 수 없습니다.");
+      if (!policy) throw new Error("검수 정책을 찾을 수 없어요.");
       const issues = validateReviewDecision(policy, command.decision);
       if (issues.length) throw new Error(issues.join("\n"));
       return { ...base, reviewDecisions: [...aggregate.reviewDecisions, { ...command.decision, createdAt: base.updatedAt }] };
@@ -145,13 +158,13 @@ export function reduceProductionDemoCommand(
     case "upsert-episode":
       return { ...base, episodes: replaceById(aggregate.episodes, command.episode) };
     case "configure-workflow": {
-      if ((aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new Error(translate("productionHub.demo.workflowChanged", "공정 설정이 변경되었습니다."));
+      if ((aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new Error(translate("productionHub.demo.workflowChanged", "공정 설정이 변경되었어요."));
       const issues = validateProductionWorkflowProfile(aggregate, command.profile);
       if (issues.length) throw new Error(issues.join("\n"));
       return { ...base, workflowProfile: command.profile };
     }
     case "instantiate-workflow": {
-      if (aggregate.workflowProfile?.revision !== command.workflowRevision) throw new Error(translate("productionHub.demo.workflowChanged", "공정 설정이 변경되었습니다."));
+      if (aggregate.workflowProfile?.revision !== command.workflowRevision) throw new Error(translate("productionHub.demo.workflowChanged", "공정 설정이 변경되었어요."));
       const tasks = buildProductionWorkflowTasks(aggregate, command.episodeId, command.instanceId, base.updatedAt);
       return { ...base, tasks: [...aggregate.tasks, ...tasks] };
     }
@@ -162,11 +175,11 @@ export function reduceProductionDemoCommand(
     case "upsert-task":
       return { ...base, tasks: replaceById(aggregate.tasks, command.task) };
     case "upsert-task-batch": {
-      if ((command.expectedAbsentTaskIds ?? []).some((id) => aggregate.tasks.some((task) => task.id === id))) throw new Error(translate("productionHub.demo.taskAlreadySaved", "같은 작업이 이미 저장되었습니다. 최신 작업을 확인하세요."));
+      if ((command.expectedAbsentTaskIds ?? []).some((id) => aggregate.tasks.some((task) => task.id === id))) throw new Error(translate("productionHub.demo.taskAlreadySaved", "같은 작업이 이미 저장되었어요. 최신 작업을 확인하세요."));
       for (const expected of command.expectedTasks ?? []) {
         const current = aggregate.tasks.find((task) => task.id === expected.id);
         if (!current || JSON.stringify(current) !== JSON.stringify(expected)) {
-          throw new Error(translate("productionHub.demo.batchConflict", "다른 변경이 감지되어 작업 묶음을 안전하게 적용하지 않았습니다."));
+          throw new Error(translate("productionHub.demo.batchConflict", "다른 변경이 감지되어 작업 묶음을 안전하게 적용하지 않았어요."));
         }
       }
       const tasks = command.tasks.reduce<readonly ProductionTask[]>(
@@ -176,7 +189,7 @@ export function reduceProductionDemoCommand(
       return { ...base, tasks };
     }
     case "upsert-episode-operations": {
-      if ((aggregate.workflowProfile || command.expectedWorkflowRevision !== undefined) && (aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new Error(translate("productionHub.demo.workflowChangedSchedule", "제작 공정이 변경되었습니다. 최신 설정에서 일정을 다시 확인하세요."));
+      if ((aggregate.workflowProfile || command.expectedWorkflowRevision !== undefined) && (aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) throw new Error(translate("productionHub.demo.workflowChangedSchedule", "제작 공정이 변경되었어요. 최신 설정에서 일정을 다시 확인하세요."));
       const episodes = command.episode
         ? replaceById(aggregate.episodes, command.episode)
         : aggregate.episodes;
@@ -263,9 +276,9 @@ export function reduceProductionDemoCommand(
       return { ...base, riskResponses: replaceById(aggregate.riskResponses, command.response) };
     case "transition-risk-response": {
       const response = aggregate.riskResponses.find((entry) => entry.id === command.responseId);
-      if (!response) throw new Error(translate("productionHub.demo.riskResponseNotFound", "상태를 변경할 위험 대응을 찾을 수 없습니다."));
+      if (!response) throw new Error(translate("productionHub.demo.riskResponseNotFound", "상태를 변경할 위험 대응을 찾을 수 없어요."));
       if (command.expectedResponseRevision !== undefined && command.expectedResponseRevision !== (response.revision ?? 0)) {
-        throw new Error(translate("productionHub.demo.riskResponseRevisionMismatch", "위험 대응 revision이 현재 값과 일치하지 않습니다."));
+        throw new Error(translate("productionHub.demo.riskResponseRevisionMismatch", "위험 대응 revision이 현재 값과 일치하지 않아요."));
       }
       const next = transitionProductionRiskResponse(response, command.toStatus, {
         at: new Date().toISOString(),
@@ -461,7 +474,8 @@ export const productionDemoAdapter = {
         ? demoSession
         : current;
     const next = evaluateProductionDemoRiskState(reduceProductionDemoCommand(authoritative, command, translate));
-    const issues = validateProductionWorkflowMutation(authoritative, next);
+    // 재제출은 중간 작업 전환마다 검사하므로 시작과 끝만 비교하면 합법적인 두 단계 전환을 거부한다.
+    const issues = command.type === "resubmit-for-review" ? [] : validateProductionWorkflowMutation(authoritative, next);
     if (issues.length) throw new Error(issues.join("\n"));
     if (demoSession && demoSession.projectId === next.projectId) {
       demoSession = next;

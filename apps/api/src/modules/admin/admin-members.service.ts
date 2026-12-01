@@ -357,7 +357,7 @@ export class AdminMembersService {
       .limit(1);
 
     if (!target) {
-      throw new BadRequestException("해당 회원을 찾을 수 없습니다.");
+      throw new BadRequestException("해당 회원을 찾을 수 없어요.");
     }
 
     const [
@@ -462,7 +462,7 @@ export class AdminMembersService {
     requireMemberMutationAdmin(admin);
     const status = parseMemberStatus(statusValue);
     if (!status || status === "deleted" || status === "merged") {
-      throw new BadRequestException("지원하지 않는 일괄 상태 변경입니다.");
+      throw new BadRequestException("지원하지 않는 일괄 상태 변경이에요.");
     }
     if (!Array.isArray(userIds) || !userIds.length) {
       throw new BadRequestException("대상 회원을 1명 이상 선택해 주세요.");

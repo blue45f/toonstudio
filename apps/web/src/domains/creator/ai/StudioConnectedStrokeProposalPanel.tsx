@@ -15,7 +15,7 @@ export function StudioConnectedStrokeProposalPanel() {
         className="rounded-xl border border-line bg-card p-3 text-xs text-fg-3"
         data-studio-stroke-proposal-panel="disconnected"
       >
-        현재 캔버스가 준비되면 최근 확정 획을 읽는 로컬 선 보정 도구가 연결됩니다.
+        현재 캔버스가 준비되면 최근 확정 획을 읽는 로컬 선 보정 도구가 연결돼요.
       </section>
     );
   }

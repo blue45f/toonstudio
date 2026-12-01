@@ -22,6 +22,77 @@ function delayedBodyResponse(signal: AbortSignal | null | undefined, status: num
 }
 
 describe("studio-openai-creative-assist-client", () => {
+  it("요청 모드가 일치하는 정본 결과만 수락한다", async () => {
+    const response = {
+      provider: "openai",
+      model: "mock-model",
+      result: {
+        mode: "continuity-plot-audit",
+        data: {
+          overallConsistencyScore: 90,
+          summary: "흐름 점검",
+          issues: [{
+            severity: "tip",
+            category: "소품",
+            locationHint: "첫 장면",
+            conflictDetail: "반복되는 소품의 모양을 확인하세요.",
+            fixSuggestion: "등장 장면의 소품을 같은 모양으로 그리세요.",
+          }],
+        },
+      },
+      privacy: { storeData: false, piiRedactedCount: 0 },
+      quota: { remainingDaily: 1, dailyLimit: 2 },
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    };
+    const request = async (body: unknown, mode: Parameters<typeof runStudioOpenAiCreativeAssist>[0]["mode"]) => {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(body));
+      const result = await runStudioOpenAiCreativeAssist(
+        { mode, inputText: "합성 원고" },
+        { fetchImpl, sessionToken: "test-session" },
+      );
+      expect(fetchImpl).toHaveBeenCalledOnce();
+      return result;
+    };
+
+    expect(await request(response, "continuity-plot-audit")).toEqual({ ok: true, data: response });
+    const invalid = { ok: false, status: 502, code: "INVALID_SERVER_PAYLOAD" };
+    expect(await request(response, "idea-remix")).toMatchObject(invalid);
+    expect(await request({ ...response, usage: null }, "continuity-plot-audit")).toMatchObject(invalid);
+    const brokenResult = { ...response.result, data: { ...response.result.data, issues: [null] } };
+    expect(await request({ ...response, result: brokenResult }, "continuity-plot-audit")).toMatchObject(invalid);
+  });
+
+  it("실제 전송 본문으로 요청 키를 결정하고 인증·CSRF와 함께 보낸다", async () => {
+    const key = crypto.randomUUID();
+    const getIdempotencyKey = vi.fn(() => key);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      code: "OPENAI_REQUEST_IN_PROGRESS", message: "이 초안을 이미 처리하고 있어요.",
+    }, { status: 425 }));
+    const result = await runStudioOpenAiCreativeAssist(
+      { mode: "dialogue-polish", inputText: "  합성 원고  ", projectTitle: "  작품  ", targetPlatform: "cuttoon" },
+      { fetchImpl, sessionToken: "test-session", getIdempotencyKey },
+    );
+    const init = fetchImpl.mock.calls[0]?.[1];
+    const headers = new Headers(init?.headers);
+    expect(fetchImpl).toHaveBeenCalledOnce();
+    expect(getIdempotencyKey).toHaveBeenCalledWith(init?.body);
+    expect(JSON.parse(String(init?.body))).toEqual({ mode: "dialogue-polish", inputText: "합성 원고", projectTitle: "작품", targetPlatform: "cuttoon" });
+    expect(headers.get("Idempotency-Key")).toBe(key);
+    expect(headers.get("x-user-id")).toBe("test-session");
+    expect(headers.has("x-toonstudio-csrf")).toBe(true);
+    expect(result).toMatchObject({ ok: false, status: 425, code: "OPENAI_REQUEST_IN_PROGRESS", message: "이 초안을 이미 처리하고 있어요." });
+  });
+
+  it("안전한 요청 키를 만들 수 없으면 서버에 보내지 않는다", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const result = await runStudioOpenAiCreativeAssist(
+      { mode: "idea-remix", inputText: "합성 원고" },
+      { fetchImpl, getIdempotencyKey() { throw new Error("unavailable"); } },
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: false, code: "CLIENT_REQUEST_KEY_UNAVAILABLE" });
+  });
+
   it("서버가 연결되지 않았을 때도 오류 없이 안전한 미설정 안내 상태를 반환한다", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
     const status = await fetchStudioOpenAiAssistStatus({ fetchImpl: fetchMock });

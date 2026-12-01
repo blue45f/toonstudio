@@ -122,7 +122,7 @@ beforeEach(() => {
 describe("StudioInsertHubWorkspace", () => {
   it("focuses unified search with slash and searches insertion actions", () => {
     renderWorkspace();
-    const search = screen.getByRole("searchbox", { name: "에셋 통합 검색" });
+    const search = screen.getByRole("searchbox", { name: "소재 통합 검색" });
     fireEvent.keyDown(window, { key: "/" });
     expect(document.activeElement).toBe(search);
 
@@ -182,7 +182,7 @@ describe("StudioInsertHubWorkspace", () => {
     );
     expect(
       await screen.findByText(
-        "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다.",
+        "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요.",
       ),
     ).toBeTruthy();
     expect(
@@ -261,7 +261,7 @@ describe("StudioInsertHubWorkspace", () => {
     });
     expect(confirm.hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", {
-      name: "라이선스와 원본 출처를 확인했습니다.",
+      name: "라이선스와 원본 출처를 확인했어요.",
     }));
     expect(confirm.hasAttribute("disabled")).toBe(false);
     fireEvent.click(confirm);
@@ -289,7 +289,7 @@ describe("StudioInsertHubWorkspace", () => {
       }),
     );
     fireEvent.click(screen.getByRole("checkbox", {
-      name: "라이선스와 원본 출처를 확인했습니다.",
+      name: "라이선스와 원본 출처를 확인했어요.",
     }));
     expect(screen.getByRole("button", {
       name: "외부 배경 A 캔버스에 삽입 확정",
@@ -317,7 +317,7 @@ describe("StudioInsertHubWorkspace", () => {
       "button",
       { name: "추격 장면 비교 추가" },
     ));
-    expect(screen.getByRole("region", { name: "에셋 비교함" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "소재 비교함" })).toBeTruthy();
     expect(screen.getByText("비교함 2/3")).toBeTruthy();
   });
 
@@ -344,7 +344,7 @@ describe("StudioInsertHubWorkspace", () => {
     fireEvent.change(input, { target: { files: [file] } });
     await waitFor(() => expect(onUploadImage).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText("기기 이미지를 캔버스에 가져왔습니다."),
+      await screen.findByText("기기 이미지를 캔버스에 가져왔어요."),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /최근 사용 1/u }),

@@ -28,6 +28,12 @@ import {
   type StudioBrushTextureSettingsV1,
 } from "./studio-brush-texture-combine-v1";
 
+import {
+  studioBrushInputColorField,
+  studioBrushStrokeSecondaryJitterField,
+  type StudioBrushInputColorSettings,
+} from "./studio-brush-input-color-dynamics";
+
 export type {
   StudioBrushR8GrainAssetReference,
   StudioBrushR8TextureGrainSource,
@@ -39,6 +45,7 @@ export const STUDIO_BRUSH_COLOR_DYNAMICS_LIMITS = {
   hueJitter: { min: 0, max: 180 },
   saturationJitter: { min: 0, max: 1 },
   valueJitter: { min: 0, max: 1 },
+  valueJitterBalance: { min: -1, max: 1 },
 } as const;
 
 export type StudioBrushGrainSpace = "canvas-fixed" | "stroke-fixed";
@@ -63,6 +70,12 @@ export interface StudioBrushColorDynamicsSettings {
   /** Maximum signed value/lightness delta (0..1) for each dab. */
   valueJitter?: number;
   /**
+   * Shifts the value jitter range toward lighter (+1) or darker (−1) dabs: the delta is uniform in
+   * valueJitter × [balance − 1, balance + 1] (Procreate Color dynamics › Lightness/Darkness). It has no
+   * effect while valueJitter is 0, so every "static colour" check that reads the jitters stays valid.
+   */
+  valueJitterBalance?: number;
+  /**
    * Opt-in pigment program for the foreground↔background mix (F3, 2026-08-13).
    * Only the exact `spectral-wgm-v1` id survives normalization; anything else —
    * including every legacy snapshot that omits the key — keeps the historical
@@ -71,6 +84,10 @@ export interface StudioBrushColorDynamicsSettings {
    * `wetEdgeBloomProgramId` / stamp `paperProgramId`.
    */
   pigmentMixProgramId?: string | null;
+  /** Procreate Color Pressure/Tilt/barrel roll amounts per pen input (studio-brush-input-color-dynamics). */
+  inputColor?: StudioBrushInputColorSettings | null;
+  /** Procreate Stroke color jitter › Secondary color 0..1 (studio-brush-input-color-dynamics). */
+  strokeSecondaryJitter?: number;
 }
 
 export interface NormalizedStudioBrushColorDynamicsSettings {
@@ -80,8 +97,14 @@ export interface NormalizedStudioBrushColorDynamicsSettings {
   hueJitter: number;
   saturationJitter: number;
   valueJitter: number;
+  /** Present only when non-zero (legacy snapshots keep their canonical JSON). */
+  valueJitterBalance?: number;
   /** Present only for a strictly admitted pigment-mix program pin. */
   pigmentMixProgramId?: StudioSpectralWgmColorMixProgramId;
+  /** Present only with a non-zero amount. */
+  inputColor?: StudioBrushInputColorSettings;
+  /** Present only with a non-zero amount. */
+  strokeSecondaryJitter?: number;
 }
 
 export interface StudioBrushGrainSettings {
@@ -265,7 +288,42 @@ export function normalizeStudioBrushColorDynamicsSettings(
     ...(isStudioSpectralWgmColorMixProgramId(source.pigmentMixProgramId)
       ? { pigmentMixProgramId: source.pigmentMixProgramId }
       : {}),
+    // Appended like the pin above and omitted at 0, so legacy canonical JSON is unchanged.
+    ...valueJitterBalanceField(source.valueJitterBalance),
+    ...studioBrushInputColorField(source.inputColor),
+    ...studioBrushStrokeSecondaryJitterField(source.strokeSecondaryJitter),
   };
+}
+
+function valueJitterBalanceField(value: unknown): { valueJitterBalance?: number } {
+  const { min, max } = STUDIO_BRUSH_COLOR_DYNAMICS_LIMITS.valueJitterBalance;
+  const balance = clamp(finiteNumber(value, 0), min, max);
+  return balance !== 0 ? { valueJitterBalance: balance } : {};
+}
+
+/**
+ * Procreate-style lightness/darkness ranges (0..1 each) for the editor: the dab value moves up to
+ * `lightness` brighter and `darkness` darker. Values above 1 (possible for imported settings) are
+ * reported as 1.
+ */
+export function studioBrushValueJitterLightnessDarkness(
+  settings: Pick<NormalizedStudioBrushColorDynamicsSettings, "valueJitter" | "valueJitterBalance">,
+): { lightness: number; darkness: number } {
+  const balance = settings.valueJitterBalance ?? 0;
+  return {
+    lightness: Math.min(1, settings.valueJitter * (1 + balance)),
+    darkness: Math.min(1, settings.valueJitter * (1 - balance)),
+  };
+}
+
+/** Inverse of {@link studioBrushValueJitterLightnessDarkness}: half the total range and its balance. */
+export function studioBrushValueJitterFromLightnessDarkness(
+  lightness: number,
+  darkness: number,
+): { valueJitter: number; valueJitterBalance: number } {
+  const light = clamp(finiteNumber(lightness, 0), 0, 1), dark = clamp(finiteNumber(darkness, 0), 0, 1);
+  const total = light + dark;
+  return { valueJitter: total / 2, valueJitterBalance: total > 0 ? (light - dark) / total : 0 };
 }
 
 export function normalizeStudioBrushGrainSettings(
@@ -421,6 +479,47 @@ function rgbToHex(rgb: readonly number[]): string {
   )).join("")}`;
 }
 
+/** HSV shift plus an optional lightness mix toward white (+) or black (−) from the pen input. */
+export type StudioBrushDabColorShift = readonly [hue: number, saturation: number, value: number, lightness?: number];
+
+/** Planner colour fields on a dab. */
+export interface StudioBrushDabStrokeColor {
+  readonly subColorMix?: number;
+  readonly strokeColorShift?: StudioBrushDabColorShift;
+}
+
+/** Mixes toward the second colour (white, the CSP/editor default, when unset), shifts HSV, then lightness; no fields = input unchanged. */
+export function applyStudioBrushDabStrokeColor(
+  foregroundColor: string,
+  dab: StudioBrushDabStrokeColor | undefined,
+  secondaryColor: string | null,
+): string {
+  const mix = dab?.subColorMix ?? 0, shift = dab?.strokeColorShift;
+  if (!(mix > 0) && !shift) return foregroundColor;
+  const foreground = hexToRgb(foregroundColor);
+  if (!foreground) return foregroundColor;
+  let rgb = foreground;
+  if (mix > 0) {
+    const secondary = hexToRgb(secondaryColor ?? "#ffffff") ?? [1, 1, 1];
+    const weight = clamp01(mix);
+    rgb = [
+      foreground[0] + (secondary[0] - foreground[0]) * weight,
+      foreground[1] + (secondary[1] - foreground[1]) * weight,
+      foreground[2] + (secondary[2] - foreground[2]) * weight,
+    ];
+  }
+  if (shift) {
+    const hsv = rgbToHsv(rgb);
+    rgb = hsvToRgb(hsv[0] + shift[0] / 360, clamp01(hsv[1] + shift[1]), clamp01(hsv[2] + shift[2]));
+    const lightness = shift[3];
+    if (lightness) {
+      const white = Math.max(0, lightness), keep = 1 + Math.min(0, lightness);
+      rgb = [rgb[0] * keep + white * (1 - rgb[0]), rgb[1] * keep + white * (1 - rgb[1]), rgb[2] * keep + white * (1 - rgb[2])];
+    }
+  }
+  return rgbToHex(rgb);
+}
+
 /** Resolves one dab colour from the persisted foreground/background and HSV contract. */
 export function resolveStudioBrushDabColor(
   foregroundColor: string,
@@ -432,13 +531,15 @@ export function resolveStudioBrushDabColor(
   return resolveNormalizedStudioBrushDabColor(foregroundColor, dabIndex, strokeSeed, settings);
 }
 
-/** Renderer fast path for a settings snapshot that already crossed normalization. */
+/** Renderer fast path for normalized settings; `dab` CSP colour fields apply to the stroke colour first. */
 export function resolveNormalizedStudioBrushDabColor(
-  foregroundColor: string,
+  strokeColor: string,
   dabIndex: number,
   strokeSeed: number,
-  settings: NormalizedStudioBrushColorDynamicsSettings
+  settings: NormalizedStudioBrushColorDynamicsSettings,
+  dab?: StudioBrushDabStrokeColor,
 ): string {
+  const foregroundColor = applyStudioBrushDabStrokeColor(strokeColor, dab, settings.backgroundColor);
   if (!normalizedColorDynamicsIsActive(settings)) return foregroundColor;
   const foreground = hexToRgb(foregroundColor);
   if (!foreground) return foregroundColor;
@@ -489,8 +590,8 @@ export function resolveNormalizedStudioBrushDabColor(
     * settings.hueJitter / 360;
   hsv[1] = clamp01(hsv[1] + (seededUnit(strokeSeed, dabIndex, 0x9e37_79b9) * 2 - 1)
     * settings.saturationJitter);
-  hsv[2] = clamp01(hsv[2] + (seededUnit(strokeSeed, dabIndex, 0x243f_6a88) * 2 - 1)
-    * settings.valueJitter);
+  hsv[2] = clamp01(hsv[2] + (seededUnit(strokeSeed, dabIndex, 0x243f_6a88) * 2 - 1
+    + (settings.valueJitterBalance ?? 0)) * settings.valueJitter);
   return rgbToHex(hsvToRgb(hsv[0], hsv[1], hsv[2]));
 }
 

@@ -192,7 +192,7 @@ export function LanguagePicker({
               </h2>
               <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
                 {korean
-                  ? "번역 완료 언어는 바로 보이고, 다른 언어는 이름이나 코드로 검색할 수 있습니다. '번역 진행 중' 표시는 아직 번역이 끝나지 않아 일부 화면이 영어로 보일 수 있는 언어입니다."
+                  ? "번역 완료 언어는 바로 보이고, 다른 언어는 이름이나 코드로 검색할 수 있어요. '번역 진행 중' 표시는 아직 번역이 끝나지 않아 일부 화면이 영어로 보일 수 있는 언어예요."
                   : "Translated languages appear first. Search by language name or code for the full catalog. Languages marked 'Translation in progress' are not fully translated yet, so some screens may still appear in English."}
               </p>
             </div>
@@ -283,14 +283,14 @@ export function LanguagePicker({
               </button>
             )) : (
               <p className="px-3 py-8 text-center text-xs text-fg-3">
-                {korean ? "일치하는 언어가 없습니다." : "No matching language."}
+                {korean ? "일치하는 언어가 없어요." : "No matching language."}
               </p>
             )}
           </div>
           {visibleOptions.total > visibleOptions.options.length ? (
             <p className="mt-2 text-[0.68rem] text-fg-3" role="status">
               {korean
-                ? `결과가 많아 ${visibleOptions.options.length}개만 표시합니다. 더 구체적으로 검색하세요.`
+                ? `결과가 많아 ${visibleOptions.options.length}개만 표시해요. 더 구체적으로 검색하세요.`
                 : `Showing the first ${visibleOptions.options.length} results. Refine your search.`}
             </p>
           ) : null}

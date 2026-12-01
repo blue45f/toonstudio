@@ -32,7 +32,7 @@ import {
   type StudioBg3dPrimitiveNode,
   type StudioBg3dSceneDocument,
   type StudioBg3dSceneNode,
-} from "../bg3d/studio-bg3d-scene-document";
+} from "../contracts/studio-bg3d-scene-document";
 import { attachStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
 import {
   assertRenderCacheIsNotAuthority,
@@ -393,7 +393,7 @@ async function resolveStudioHybridDccDeliveryRecords(
       || bridgeHash !== cache.derivedFromHash) {
       throw new StudioHybridDccBg3dHandoffError(
         "modifier-preview-invalid",
-        `${record.assetId}: 화면에 검증된 비파괴 변형 결과가 없습니다. 미리보기를 다시 계산하거나 변형을 적용한 뒤 전달해 주세요.`,
+        `${record.assetId}: 화면에 검증된 비파괴 변형 결과가 없어요. 미리보기를 다시 계산하거나 변형을 적용한 뒤 전달해 주세요.`,
       );
     }
 
@@ -405,14 +405,14 @@ async function resolveStudioHybridDccDeliveryRecords(
     } catch (error) {
       throw new StudioHybridDccBg3dHandoffError(
         "modifier-preview-invalid",
-        `${record.assetId}: ${error instanceof Error ? error.message : "비파괴 변형을 평가하지 못했습니다."}`,
+        `${record.assetId}: ${error instanceof Error ? error.message : "비파괴 변형을 평가하지 못했어요."}`,
       );
     }
     throwIfHandoffAborted(signal);
     if (!evaluated.ok || evaluated.value.resultHash !== cache.derivedFromHash) {
       throw new StudioHybridDccBg3dHandoffError(
         "modifier-preview-invalid",
-        `${record.assetId}: 화면용 변형 결과와 내보내기 재평가 결과가 일치하지 않습니다.`,
+        `${record.assetId}: 화면용 변형 결과와 내보내기 재평가 결과가 일치하지 않아요.`,
       );
     }
     resolved.push({
@@ -656,14 +656,14 @@ export async function handoffStudioHybridDccWorkspaceToBg3d(
   if (authorityRecords.length === 0 && procedural.nodes.length === 0) {
     throw new StudioHybridDccBg3dHandoffError(
       "empty-workspace",
-      "3D 배경 편집기로 보낼 DCC 오브젝트가 없습니다.",
+      "3D 배경 편집기로 보낼 DCC 오브젝트가 없어요.",
     );
   }
   if (authorityRecords.length > STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS) {
     throw new StudioHybridDccBg3dHandoffError(
       "asset-budget-exceeded",
       `DCC 오브젝트 ${authorityRecords.length}개가 배경 편집기 첨부 한도 `
-      + `${STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS}개를 넘습니다. `
+      + `${STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS}개를 넘어요. `
       + "불필요한 방 파츠·복제본을 줄인 뒤 다시 전달하세요.",
     );
   }
@@ -671,7 +671,7 @@ export async function handoffStudioHybridDccWorkspaceToBg3d(
     throw new StudioHybridDccBg3dHandoffError(
       "asset-budget-exceeded",
       `DCC 컷 ${workspace.bridge.shots.length}개가 배경 편집기 컷 한도 `
-      + `${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개를 넘습니다.`,
+      + `${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개를 넘어요.`,
     );
   }
   const records = await resolveStudioHybridDccDeliveryRecords(

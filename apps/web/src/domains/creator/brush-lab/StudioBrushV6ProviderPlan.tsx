@@ -2,7 +2,7 @@ import { brushStudioV6Node } from "./brush-studio-v6-engine";
 
 import type { BrushStudioV6ProviderRuntimePlan } from "./brush-studio-v6-provider-runtime";
 
-const ITEM = "rounded-xl border border-line bg-bg-2/55 p-3";
+const ITEM = "rounded-xl border border-line bg-panel/55 p-3";
 
 const BLOCKED_REASON = Object.freeze({
   "license-profile": "현재 라이선스 프로필에서 제외",
@@ -25,7 +25,7 @@ export function StudioBrushV6ProviderPlan({
         <div>
           <h2 className="text-sm font-black text-fg">무폴백 엔진 바인딩</h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            저장·협업·재생은 같은 실행 정보를 유지합니다. 실행 불가 시 다른 엔진으로 바꾸지 않습니다.
+            저장·협업·재생은 같은 실행 정보를 유지해요. 실행 불가 시 다른 엔진으로 바꾸지 않아요.
           </p>
         </div>
         <span className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1 text-[0.68rem] font-black text-accent">

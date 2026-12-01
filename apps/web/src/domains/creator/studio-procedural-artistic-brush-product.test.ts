@@ -277,7 +277,7 @@ describe("studio procedural artistic brush product facade", () => {
     expect(result).toEqual({
       available: true,
       message:
-        "전용 Worker · OffscreenCanvas · WebGL 2.0 · PNG 경로를 사용할 수 있습니다.",
+        "전용 Worker · OffscreenCanvas · WebGL 2.0 · PNG 경로를 사용할 수 있어요.",
     });
     expect(runtimeMocks.probe).toHaveBeenCalledWith({
       signal: expect.any(AbortSignal),

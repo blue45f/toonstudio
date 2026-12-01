@@ -25,7 +25,7 @@ describe("MarketProductionProfileEditor", () => {
     );
 
     expect(screen.getByRole("heading", { name: "내 제작 조건" })).toBeTruthy();
-    expect(screen.getByText(/결제, 획득, 설치 또는 원고를 변경하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/결제, 획득, 설치 또는 원고를 변경하지 않아요/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(/현재 Studio 버전/), {
       target: { value: "2.3.0" },
@@ -55,6 +55,6 @@ describe("MarketProductionProfileEditor", () => {
     expect(screen.getByLabelText(/현재 Studio 버전/).getAttribute("aria-invalid"))
       .toBe("true");
     expect(screen.getByText(/SemVer/)).toBeTruthy();
-    expect(screen.getByText(/이 탭을 닫으면 조건이 초기화될 수 있습니다/)).toBeTruthy();
+    expect(screen.getByText(/이 탭을 닫으면 조건이 초기화될 수 있어요/)).toBeTruthy();
   });
 });

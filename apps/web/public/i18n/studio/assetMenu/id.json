@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Membuat aset AI",
   "studio.assetMenu.aiCreatorIdle": "Pembuatan aset AI",
   "studio.assetMenu.aiCreatorSubtext": "Buat materi Anda sendiri dengan deskripsi",
-  "studio.assetMenu.aiDisclosureLine1": "Buat gambar dengan AI generatif (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Buat gambar dengan AI generatif (AI gambar gratis dari Cloudflare jika Anda tidak punya kunci gambar sendiri).",
   "studio.assetMenu.aiDisclosureLine2": "Lencana ditampilkan,",
   "studio.assetMenu.aiDisclosureLine3": "Saya tidak menciptakan karya orang lain atau orang sungguhan.",
   "studio.assetMenu.promptPlaceholder": "Contoh: latar belakang gang hujan, alat peraga sulap, karakter dengan ekspresi terkejut",

@@ -75,7 +75,7 @@ export interface StudioSaveProfilesController {
   readonly reload: () => void;
 }
 
-const READ_ERROR = "저장 위치 정보를 읽지 못했습니다.";
+const READ_ERROR = "저장 위치 정보를 읽지 못했어요.";
 
 type SaveProfilesSnapshot =
   | { readonly kind: "ready"; readonly state: StudioSaveProfileState }
@@ -136,7 +136,7 @@ export function useStudioSaveProfiles(): StudioSaveProfilesController {
       setError(null);
       return value;
     } catch {
-      setError("저장 위치 정보를 갱신하지 못했습니다.");
+      setError("저장 위치 정보를 갱신하지 못했어요.");
       return null;
     }
   }, []);

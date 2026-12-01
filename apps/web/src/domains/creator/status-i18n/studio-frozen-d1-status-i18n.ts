@@ -36,12 +36,12 @@ import {
 
 // ── StudioCommunityMarketplacePanel (설계 §1.3 확정 문안)
 registerI18nLocaleEntries("ko", {
-  "studio.frozenD1.community.revalidationNotFound": "{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했습니다. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있습니다. 공개 목록을 새로고침한 뒤 다시 시도해 주세요.",
-  "studio.frozenD1.community.revalidationUnconfirmed": "{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했습니다. {detail} 다시 시도해 주세요.",
-  "studio.frozenD1.community.revalidationEvidenceChanged": "{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했습니다. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요.",
+  "studio.frozenD1.community.revalidationNotFound": "{name}의 공개 상태를 더 이상 확인할 수 없어 {action} 중단했어요. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있어요. 공개 목록을 새로고침한 뒤 다시 시도해 주세요.",
+  "studio.frozenD1.community.revalidationUnconfirmed": "{name}의 현재 공개 상태를 다시 확인하지 못해 {action} 안전하게 중단했어요. {detail} 다시 시도해 주세요.",
+  "studio.frozenD1.community.revalidationEvidenceChanged": "{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요.",
   "studio.frozenD1.community.revalidationDetailFallback": "네트워크 상태를 확인해 주세요.",
   "studio.frozenD1.community.actionLocalInstall": "로컬 설치를",
-  "studio.frozenD1.community.actionAssetInsert": "에셋 삽입을",
+  "studio.frozenD1.community.actionAssetInsert": "소재 삽입을",
 });
 registerI18nLocaleEntries("en", {
   "studio.frozenD1.community.revalidationNotFound": "Could not confirm that {name} is still public, so {action} was stopped. It may have been hidden by an admin, delisted by the publisher, or affected by a publisher account change. Refresh the public list and try again.",

@@ -45,7 +45,7 @@ export function planStudioLivingInkProductExecutionConfig(input: Readonly<{
       ok: false,
       reason: "display-resolution-below-floor",
       message:
-        "현재 초장편 캔버스는 Living Ink 최종 PNG의 짧은 변이 512px 아래로 내려가므로 원본 벡터·수채 리본 경로를 사용합니다.",
+        "현재 초장편 캔버스는 Living Ink 최종 PNG의 짧은 변이 512px 아래로 내려가므로 원본 벡터·수채 리본 경로를 사용해요.",
     });
   }
   if (
@@ -56,7 +56,7 @@ export function planStudioLivingInkProductExecutionConfig(input: Readonly<{
       ok: false,
       reason: "field-resolution-below-floor",
       message:
-        "현재 초장편 캔버스는 물리 필드의 짧은 변이 128셀 아래로 내려가므로 저해상도 결과를 저장하지 않습니다.",
+        "현재 초장편 캔버스는 물리 필드의 짧은 변이 128셀 아래로 내려가므로 저해상도 결과를 저장하지 않아요.",
     });
   }
   return Object.freeze({

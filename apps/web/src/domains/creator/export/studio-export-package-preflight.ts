@@ -389,17 +389,17 @@ export function planStudioExportPrintGeometry(
       "PRINT_DPI_UNREACHABLE",
       "error",
       `현재 캔버스(${input.canvasWidthPx}×${input.canvasHeightPx}px)로는 ${Math.round(input.dpi)}DPI `
-        + `${outputWidthMm}×${outputHeightMm}mm 원고를 만들 수 없습니다. `
-        + `안전 배율 상한 ${maxSafeScale}×에서 최대 ${Math.round(recommended.dpi)}DPI입니다. `
+        + `${outputWidthMm}×${outputHeightMm}mm 원고를 만들 수 없어요. `
+        + `안전 배율 상한 ${maxSafeScale}×에서는 최대 ${Math.round(recommended.dpi)}DPI까지 가능해요. `
         + `캔버스를 ${requiredCanvasWidthPx}×${requiredCanvasHeightPx}px 이상으로 키운 뒤 다시 내보내세요. `
-        + `지금 저장하면 파일에는 실제 해상도 ${Math.round(current.dpi)}DPI가 기록됩니다.`
+        + `지금 저장하면 파일에는 실제 해상도 ${Math.round(current.dpi)}DPI가 기록돼요.`
     );
   } else if (!meetsTargetDpi) {
     planIssue = issue(
       "PRINT_DPI_BELOW_TARGET",
       "error",
       `현재 배율 ${currentScale}×는 ${current.widthPx}×${current.heightPx}px = 실제 `
-        + `${Math.round(current.dpi)}DPI라 목표 ${Math.round(input.dpi)}DPI에 못 미칩니다. `
+        + `${Math.round(current.dpi)}DPI라 목표 ${Math.round(input.dpi)}DPI에 못 미쳐요. `
         + `"배율 권장"으로 ${recommendedScale}×(${recommended.widthPx}×${recommended.heightPx}px, `
         + `${Math.round(recommended.dpi)}DPI)를 적용하세요.`
     );
@@ -455,7 +455,7 @@ export function resolveStudioExportPageRange(
         issue(
           "PAGE_COUNT_INVALID",
           "error",
-          "내보낼 페이지가 없습니다. 페이지를 하나 이상 만든 뒤 다시 시도해 주세요."
+          "내보낼 페이지가 없어요. 페이지를 하나 이상 만든 뒤 다시 시도해 주세요."
         ),
       ],
     };
@@ -477,7 +477,7 @@ export function resolveStudioExportPageRange(
         issue(
           "PAGE_RANGE_INVALID",
           "error",
-          `페이지 범위가 올바르지 않습니다. 1~${pageCount} 사이의 시작·끝 번호를 지정해 주세요.`
+          `페이지 범위가 올바르지 않아요. 1~${pageCount} 사이의 시작·끝 번호를 지정해 주세요.`
         ),
       ],
     };
@@ -488,7 +488,7 @@ export function resolveStudioExportPageRange(
     return {
       ok: false,
       issues: [
-        issue("PAGE_RANGE_EMPTY", "error", "선택한 페이지 범위에 내보낼 페이지가 없습니다."),
+        issue("PAGE_RANGE_EMPTY", "error", "선택한 페이지 범위에 내보낼 페이지가 없어요."),
       ],
     };
   }
@@ -524,7 +524,7 @@ export function validateStudioExportGeometry(
       issue(
         "DIMENSIONS_INVALID",
         "error",
-        `페이지 크기가 안전 범위(${MIN_PX}~${MAX_PX}px)를 벗어났습니다.`
+        `페이지 크기가 안전 범위(${MIN_PX}~${MAX_PX}px)를 벗어났어요.`
       )
     );
   }
@@ -534,7 +534,7 @@ export function validateStudioExportGeometry(
       issue(
         "DPI_INVALID",
         "error",
-        `해상도(DPI)는 ${MIN_DPI}~${MAX_DPI} 사이여야 합니다. 웹툰은 72, 인쇄 원고는 300을 권장합니다.`
+        `해상도(DPI)는 ${MIN_DPI}~${MAX_DPI} 사이여야 해요. 웹툰은 72, 인쇄 원고는 300을 권장해요.`
       )
     );
   } else if (dpi < 72) {
@@ -542,7 +542,7 @@ export function validateStudioExportGeometry(
       issue(
         "DPI_INVALID",
         "warning",
-        "DPI가 72 미만입니다. 화면용 미리보기에는 쓸 수 있지만 게시·인쇄 품질이 낮을 수 있습니다."
+        "DPI가 72 미만이에요. 화면용 미리보기에는 쓸 수 있지만 게시·인쇄 품질이 낮을 수 있어요."
       )
     );
   }
@@ -564,7 +564,7 @@ export function validateStudioExportGeometry(
         issue(
           "TRIM_INVALID",
           "error",
-          `재단(트림) 크기가 올바르지 않습니다. 0보다 크고 ${MAX_MM}mm 이하여야 합니다.`
+          `재단(트림) 크기가 올바르지 않아요. 0보다 크고 ${MAX_MM}mm 이하여야 해요.`
         )
       );
     }
@@ -576,7 +576,7 @@ export function validateStudioExportGeometry(
         issue(
           "BLEED_INVALID",
           "error",
-          `도련(블리드)은 0~${MAX_BLEED_MM}mm 사이여야 합니다.`
+          `도련(블리드)은 0~${MAX_BLEED_MM}mm 사이여야 해요.`
         )
       );
     }
@@ -596,7 +596,7 @@ export function validateStudioExportGeometry(
         issue(
           "BLEED_EXCEEDS_TRIM",
           "error",
-          "도련이 재단 크기보다 크거나 같아 유효 인쇄 영역이 없습니다. 도련을 줄이거나 트림을 키워 주세요."
+          "도련이 재단 크기보다 크거나 같아 유효 인쇄 영역이 없어요. 도련을 줄이거나 트림을 키워 주세요."
         )
       );
     } else {
@@ -777,7 +777,7 @@ export function preflightStudioExportPackage(
         issue(
           "DIALOGUE_TXT_REQUIRED",
           "error",
-          "대사 TXT를 포함하도록 선택했지만 페이지 문서가 없어 내보낼 수 없습니다."
+          "대사 TXT를 포함하도록 선택했지만 페이지 문서가 없어 내보낼 수 없어요."
         )
       );
     } else if (!dialogueTxt || dialogueTxt.cueCount === 0) {
@@ -785,7 +785,7 @@ export function preflightStudioExportPackage(
         issue(
           "DIALOGUE_TXT_EMPTY",
           "error",
-          "선택한 페이지 범위에 내보낼 대사가 없습니다. 말풍선·텍스트를 추가하거나 대사 TXT 옵션을 끄세요."
+          "선택한 페이지 범위에 내보낼 대사가 없어요. 말풍선·텍스트를 추가하거나 대사 TXT 옵션을 끄세요."
         )
       );
     }

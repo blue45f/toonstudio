@@ -86,12 +86,12 @@ const LEARN_HASH_TABS: Readonly<Record<string, LearnHubTab>> = {
 };
 
 const LEARN_NEXT_STEPS: readonly { href: string; icon: LucideIcon; title: string; description: string }[] = [
-  { href: "/research", icon: Telescope, title: "리서치 데스크에서 자료 찾기", description: "배운 장면에 필요한 레퍼런스·3D 재료·폰트를 출처와 함께 모읍니다." },
-  { href: "/learn/studio", icon: PenTool, title: "작업 화면에서 직접 해보기", description: "기존 작업을 바꾸지 않는 툰스튜디오 실습으로 이어집니다." },
-  { href: "/learn/resources", icon: Library, title: "외부 강좌·공식 자료 찾기", description: "에듀코카·WEBTOON Academy 등 공식 자료를 직군별로 봅니다." },
-  { href: "/learn/classroom", icon: GraduationCap, title: "교육기관용 Classroom", description: "주차별 커리큘럼에 강좌·자료·실습 과제를 묶습니다." },
-  { href: "/learn/glossary", icon: BookOpen, title: "용어 사전", description: `한국어·영문·다른 이름으로 핵심 용어 ${TERMS.length}개를 찾고 저장합니다.` },
-  { href: "/learn/records", icon: Archive, title: "학습 기록 백업·복원", description: "이 브라우저의 완료 기록과 메모를 파일로 지킵니다." },
+  { href: "/research", icon: Telescope, title: "리서치 데스크에서 자료 찾기", description: "배운 장면에 필요한 레퍼런스·3D 재료·폰트를 출처와 함께 모아요." },
+  { href: "/learn/studio", icon: PenTool, title: "작업 화면에서 직접 해보기", description: "기존 작업을 바꾸지 않는 툰스튜디오 실습으로 이어져요." },
+  { href: "/learn/resources", icon: Library, title: "외부 강좌·공식 자료 찾기", description: "에듀코카·WEBTOON Academy 등 공식 자료를 직군별로 봐요." },
+  { href: "/learn/classroom", icon: GraduationCap, title: "교육기관용 Classroom", description: "주차별 커리큘럼에 강좌·자료·실습 과제를 묶어요." },
+  { href: "/learn/glossary", icon: BookOpen, title: "용어 사전", description: `한국어·영문·다른 이름으로 핵심 용어 ${TERMS.length}개를 찾고 저장해요.` },
+  { href: "/learn/records", icon: Archive, title: "학습 기록 백업·복원", description: "이 브라우저의 완료 기록과 메모를 파일로 지켜요." },
 ];
 
 type InkPanelStyle = CSSProperties & { "--ink-radius"?: string; "--ink-dash"?: number };
@@ -168,7 +168,7 @@ export function LearningHome() {
 
   function updateProfile(next: LearningProfile) {
     setProfile(next);
-    setProfileWarning(saveLearningProfile(browserStorage(), next) ? "" : learnStatusText("learn.status.home.profileSaveFailed", "학습 목표를 기기에 저장하지 못했습니다. 현재 화면에서는 계속 사용할 수 있습니다."));
+    setProfileWarning(saveLearningProfile(browserStorage(), next) ? "" : learnStatusText("learn.status.home.profileSaveFailed", "학습 목표를 기기에 저장하지 못했어요. 현재 화면에서는 계속 사용할 수 있어요."));
   }
   function setFilter(key: string, value: string, replace = false) {
     setParams(updateSearchParam(params, key, value), { replace });
@@ -266,7 +266,7 @@ export function LearningHome() {
               <div className="learn-session-heading">
                 <div>
                   <h3 className="tabular-nums">{profile.sessionMinutes}분 안에 이어갈 학습</h3>
-                  <p className="learn-small tabular-nums">{recommendedStats.completed === recommendedStats.total ? "경로를 완료해 복습 강좌를 제안합니다" : `추천 경로의 남은 시간 약 ${recommendedStats.remainingMinutes}분`}</p>
+                  <p className="learn-small tabular-nums">{recommendedStats.completed === recommendedStats.total ? "경로를 완료해 복습 강좌를 제안해요" : `추천 경로의 남은 시간 약 ${recommendedStats.remainingMinutes}분`}</p>
                 </div>
                 <button type="button" className="learn-secondary" aria-expanded={planOpen} aria-controls="learn-plan" onClick={editPlan}>학습 설정 바꾸기</button>
               </div>
@@ -304,7 +304,7 @@ export function LearningHome() {
               <section id="learning-paths" aria-labelledby="learning-paths-title">
                 <div className="learn-section-heading">
                   <div><p className="learn-eyebrow">단계별 커리큘럼</p><h2 id="learning-paths-title">목표까지 길을 잃지 않는 학습 경로</h2></div>
-                  <p className="learn-small">강좌를 건너뛰어도 막지 않으며, 필요한 부분만 골라 학습할 수 있습니다</p>
+                  <p className="learn-small">강좌를 건너뛰어도 막지 않으며, 필요한 부분만 골라 학습할 수 있어요</p>
                 </div>
                 <SiteRail label="학습 경로 목록" className={activeTab === "paths" ? "learn-path-rail ink-cascade" : "learn-path-rail"} columns="sm:grid-cols-2 xl:grid-cols-3">
                   {LEARNING_PATHS.map((path) => <PathCard key={path.id} path={path} store={store} recommended={path.id === recommendedPath.id} />)}
@@ -333,7 +333,7 @@ export function LearningHome() {
                 filteredLessons={filteredLessons}
                 visibleCount={library.visible}
                 remainingCount={library.remaining}
-                emptyTitle={learnStatusText("learn.status.home.coursesEmpty", "조건에 맞는 강좌가 없습니다.")}
+                emptyTitle={learnStatusText("learn.status.home.coursesEmpty", "조건에 맞는 강좌가 없어요.")}
                 store={store}
                 onSetFilter={setFilter}
                 onResetFilters={resetFilters}
@@ -349,7 +349,7 @@ export function LearningHome() {
               <section className="learn-skill-section" aria-labelledby="learn-skills-title">
                 <div className="learn-section-heading">
                   <div><p className="learn-eyebrow">역량 분포</p><h2 id="learn-skills-title">완료한 강좌로 보는 나의 제작 경험</h2></div>
-                  <p className="learn-small">숙련도 평가가 아니라 관련 강좌의 완료 비율입니다.</p>
+                  <p className="learn-small">숙련도 평가가 아니라 관련 강좌의 완료 비율이에요.</p>
                 </div>
                 <div className={activeTab === "skills" ? "learn-skill-grid ink-cascade" : "learn-skill-grid"}>
                   {skillProgress.map((item, idx) => <SkillCard key={item.id} skill={item} index={idx} maxTotal={maxSkillTotal} store={store} onBrowse={browseSkill} />)}
@@ -396,7 +396,7 @@ export function LearningHome() {
           <section className="learn-next-steps pt-2" aria-labelledby="learn-next-steps-title">
             <div className="learn-section-heading">
               <div><p className="learn-eyebrow">다음 단계</p><h2 id="learn-next-steps-title">배운 것을 자료와 작업으로 잇기</h2></div>
-              <p className="learn-small">학습 → 자료 찾기 → 실제 작업 순서로 이어집니다</p>
+              <p className="learn-small">학습 → 자료 찾기 → 실제 작업 순서로 이어져요</p>
             </div>
             <SiteRail label="학습 다음 단계" columns="sm:grid-cols-2 xl:grid-cols-3">
               {LEARN_NEXT_STEPS.map((step) => (
@@ -408,8 +408,8 @@ export function LearningHome() {
       </details>
 
       <footer className="learn-local-footer">
-        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록과 목표 설정은 현재 브라우저에만 저장됩니다.</p>
-        <p>완료 표시는 자기주도 점검 기록이며 공인 수료증, 작품 심사 또는 자동 품질 평가가 아닙니다.</p>
+        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록과 목표 설정은 현재 브라우저에만 저장돼요.</p>
+        <p>완료 표시는 자기주도 점검 기록이며 공인 수료증, 작품 심사 또는 자동 품질 평가가 아니에요.</p>
         {confirmReset ? (
           <div className="learn-actions" role="group" aria-label="학습 기록 초기화 확인">
             <p>이 브라우저의 학습 완료 기록·메모·저장한 용어를 모두 지울까요?</p>
@@ -435,8 +435,8 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
     return (
       <div className="learn-page learn-path-page" lang="ko">
         <section className="learn-empty">
-          <h1>{learnStatusText("learn.status.home.pathNotFound", "학습 경로를 찾을 수 없습니다.")}</h1>
-          <p>주소가 변경되었거나 존재하지 않는 경로입니다.</p>
+          <h1>{learnStatusText("learn.status.home.pathNotFound", "학습 경로를 찾을 수 없어요.")}</h1>
+          <p>주소가 변경되었거나 존재하지 않는 경로예요.</p>
           <Link className="learn-primary" to="/learn#learning-paths">학습 경로 보기</Link>
         </section>
       </div>
@@ -472,7 +472,7 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
 
       <div className="learn-path-detail-layout">
         <section aria-labelledby="learn-path-course-title">
-          <div className="learn-section-heading"><div><p className="learn-eyebrow">단계별 실습 순서</p><h2 id="learn-path-course-title">결과물을 쌓는 순서</h2></div><p className="learn-small">완료 조건은 각 강좌의 실습 체크리스트와 확인 퀴즈입니다</p></div>
+          <div className="learn-section-heading"><div><p className="learn-eyebrow">단계별 실습 순서</p><h2 id="learn-path-course-title">결과물을 쌓는 순서</h2></div><p className="learn-small">완료 조건은 각 강좌의 실습 체크리스트와 확인 퀴즈예요</p></div>
           <div className="learn-path-course-stage">
             <svg className="learn-path-spine" viewBox="0 0 4 800" preserveAspectRatio="none" aria-hidden="true">
               <line x1="2" y1="0" x2="2" y2="800" className="learn-path-spine__rail" />
@@ -500,15 +500,15 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
         </section>
         <aside className="learn-path-side">
           {stats.completed === stats.total
-            ? <section><p className="learn-eyebrow">경로 완료</p><h2>이 경로를 모두 마쳤습니다</h2><p>결과물을 실제 작품으로 이어 가거나, 다른 경로로 실력을 넓혀 보세요.</p><Link className="learn-primary ink-arrow" to="/create">첫 회차 만들기<ArrowRight size={15} aria-hidden="true" /></Link></section>
+            ? <section><p className="learn-eyebrow">경로 완료</p><h2>이 경로를 모두 마쳤어요</h2><p>결과물을 실제 작품으로 이어 가거나, 다른 경로로 실력을 넓혀 보세요.</p><Link className="learn-primary ink-arrow" to="/create">첫 회차 만들기<ArrowRight size={15} aria-hidden="true" /></Link></section>
             : <section><p className="learn-eyebrow">다음 수업</p><h2>{nextLesson.title}</h2><p>{getLessonMeta(nextLesson.id).outcome}</p><Link className="learn-primary ink-arrow" to={lessonUrlInPath(nextLesson.id, path.id)}>다음 강좌 열기<ArrowRight size={15} aria-hidden="true" /></Link></section>}
           <section><h2>이 경로가 다루는 역량</h2><div className="learn-card-skills">{[...new Set(lessons.flatMap((lesson) => getLessonMeta(lesson.id).skills))].map((skillId) => <span key={skillId}>{SKILLS.find((skill) => skill.id === skillId)?.label}</span>)}</div></section>
-          <section><h2>기억할 점</h2><p>경로는 권장 순서입니다. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장됩니다.</p></section>
+          <section><h2>기억할 점</h2><p>경로는 권장 순서예요. 이미 아는 강좌는 건너뛰고, 필요한 강좌만 골라 학습해도 기록은 정상적으로 저장돼요.</p></section>
         </aside>
       </div>
 
-      <section className="learn-banner"><div><p className="learn-eyebrow">결과물 중심 학습</p><h2>설명보다 결과물로 확인하세요</h2><p>각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구입니다. 자동 채점이나 작품 품질 인증으로 사용하지 않습니다.</p></div><Link className="learn-secondary ink-arrow" to="/learn/records">내 학습 기록 보기<ArrowRight size={15} aria-hidden="true" /></Link></section>
-      <footer className="learn-local-footer"><p>학습 경로와 진행률은 현재 브라우저에서 계산됩니다. 계정·다른 기기로 자동 동기화되지 않습니다.</p></footer>
+      <section className="learn-banner"><div><p className="learn-eyebrow">결과물 중심 학습</p><h2>설명보다 결과물로 확인하세요</h2><p>각 강좌의 체크리스트는 스스로 작업을 검수하기 위한 도구예요. 자동 채점이나 작품 품질 인증으로 사용하지 않아요.</p></div><Link className="learn-secondary ink-arrow" to="/learn/records">내 학습 기록 보기<ArrowRight size={15} aria-hidden="true" /></Link></section>
+      <footer className="learn-local-footer"><p>학습 경로와 진행률은 현재 브라우저에서 계산돼요. 계정·다른 기기로 자동 동기화되지 않아요.</p></footer>
     </div>
   );
 }

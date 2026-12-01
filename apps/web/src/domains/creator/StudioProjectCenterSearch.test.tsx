@@ -157,18 +157,18 @@ describe("StudioProjectCenterSearch", () => {
     expect(document.activeElement).toBe(search);
 
     fireEvent.change(search, { target: { value: "없는 도구" } });
-    await screen.findByText("일치하는 프로젝트 도구가 없습니다");
+    await screen.findByText("일치하는 프로젝트 도구가 없어요");
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(search.value).toBe("");
-    expect(screen.queryByText("일치하는 프로젝트 도구가 없습니다")).toBeNull();
+    expect(screen.queryByText("일치하는 프로젝트 도구가 없어요")).toBeNull();
 
     const favorites = document.querySelector<HTMLButtonElement>(
       '[data-project-center-scope="favorites"]',
     );
     expect(favorites).not.toBeNull();
     fireEvent.click(favorites as HTMLButtonElement);
-    await screen.findByText("즐겨찾기한 프로젝트 도구가 없습니다");
+    await screen.findByText("즐겨찾기한 프로젝트 도구가 없어요");
 
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => {

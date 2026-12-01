@@ -44,7 +44,7 @@ export interface ValidatedSharedAssetContent {
 }
 
 function invalid(): never {
-  throw new Error("공유 에셋 응답이 올바르지 않습니다.");
+  throw new Error("공유 소재 응답이 올바르지 않아요.");
 }
 
 function readUint32Be(bytes: Uint8Array, offset: number): number {
@@ -62,7 +62,7 @@ function ascii(bytes: Uint8Array, start: number, end: number): string {
   return value;
 }
 
-function readPngDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+export function readPngDimensions(bytes: Uint8Array): { width: number; height: number } | null {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
   if (
     bytes.length < 24 ||

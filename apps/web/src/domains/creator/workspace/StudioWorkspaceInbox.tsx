@@ -16,7 +16,7 @@ export function StudioWorkspaceInbox({ workId }: { readonly workId: string }) {
   const bt = useBilingual("StudioWorkspaceInbox");
   const session = useSession(), actor = session.data?.user.id;
   return actor ? <InboxForActor key={`${actor}:${workId}:${getAuthSessionRevision()}`} actor={actor} workId={workId} />
-    : <p role="status">{bt("로그인 후 이 작품의 검수 요청과 인수인계를 확인할 수 있습니다.", "Sign in to view this work's reviews and handoffs.")}</p>;
+    : <p role="status">{bt("로그인 후 이 작품의 검수 요청과 인수인계를 확인할 수 있어요.", "Sign in to view this work's reviews and handoffs.")}</p>;
 }
 function InboxForActor({ actor, workId }: { readonly actor: string; readonly workId: string }) {
   const bt = useBilingual("StudioWorkspaceInbox");
@@ -53,12 +53,12 @@ function InboxForActor({ actor, workId }: { readonly actor: string; readonly wor
   const tasks = snapshot ? studioWorkspaceAssignedTasks(snapshot.document, actor).filter((task) => matches(task.title)) : [];
   const choices = reviews?.ok ? reviews.choices.filter((choice) => matches(`${choice.title} ${choice.artifactTitle}`)) : [];
   return <div className="space-y-5" data-workspace-inbox="true">
-    <p className="text-sm text-fg-2">{bt("검수·담당 작업·인수인계를 같은 작품에서 확인합니다. 열람, 인수, 작업 완료와 승인은 별도입니다.", "Review requests, assigned work and handoffs for this work. Viewing, acceptance, completion and approval remain separate.")}</p>
-    {expired ? <p role="status" className="text-sm">{bt("권한 확인 유효 시간이 지났습니다. 최신 상태를 다시 읽어 주세요.", "The access-check lease has expired. Read the latest state again.")}</p> : null}
+    <p className="text-sm text-fg-2">{bt("이 작품의 검수와 담당 작업, 인수인계를 함께 확인해요. 열람, 인수, 작업 완료, 승인은 각각 따로 처리해요.", "Review requests, assigned work and handoffs for this work. Viewing, acceptance, completion and approval remain separate.")}</p>
+    {expired ? <p role="status" className="text-sm">{bt("권한 확인 시간이 지났어요. 최신 상태를 다시 불러와 주세요.", "The access-check lease has expired. Read the latest state again.")}</p> : null}
     <label className="block text-sm">{bt("검수·담당 작업 찾기", "Find reviews or assigned tasks")}<input type="search" className={`${control} mt-1 w-full`} maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
     <button type="button" className={control} onClick={() => refresh((value) => value + 1)}>{bt("최신 상태 다시 확인", "Refresh current status")}</button>
     <section aria-label={bt("담당 작업", "Assigned work")}><h3 className="font-semibold">{bt("내 담당 작업", "Assigned to me")}</h3>
-      {taskFailure ? <p role="status">{bt("담당 작업을 확인하지 못했습니다. 인수인계와 검수 상태는 각각 확인합니다.", "Assigned work could not be loaded. Handoffs and reviews have independent status.")}</p>
+      {taskFailure ? <p role="status">{bt("담당 작업을 확인하지 못했어요. 인수인계와 검수 상태는 따로 확인해요.", "Assigned work could not be loaded. Handoffs and reviews have independent status.")}</p>
         : !snapshot ? <p role="status">{bt("담당 작업 확인 중…", "Checking assigned work…")}</p>
           : tasks.length ? <ul className="mt-2 space-y-2">{tasks.map((task) => <li key={task.id} className="rounded-lg border border-line p-3">
             <strong>{task.title}</strong><p className="text-sm">{task.due} · {task.status === "blocked" ? bt("막힘", "Blocked") : task.status === "doing" ? bt("진행 중", "In progress") : bt("시작 전", "To do")}</p>
@@ -67,24 +67,24 @@ function InboxForActor({ actor, workId }: { readonly actor: string; readonly wor
               {task.reviewRef ? bt("연결된 검수본 확인", "Open linked review") : bt("제작 보드에서 확인", "Open production board")}</Link>
           </li>)}</ul> : <ActionableEmptyState
             icon={ClipboardList}
-            title={bt("미완료 담당 작업이 없습니다", "No open assigned work")}
-            description={bt("현재 조건에 맞는 미완료 담당 작업이 없습니다. 새 작업이 배정되면 이곳에 표시됩니다.", "No incomplete assigned work matches the current filters. New assignments will appear here.")}
+            title={bt("미완료 담당 작업이 없어요", "No open assigned work")}
+            description={bt("현재 조건에 맞는 미완료 담당 작업이 없어요. 새 작업이 배정되면 이곳에 표시돼요.", "No incomplete assigned work matches the current filters. New assignments will appear here.")}
             primary={{ href: `/studio/p/${encodeURIComponent(workId)}/production`, label: bt("제작 보드에서 확인", "Open production board") }}
           />}
     </section>
     <section aria-label={bt("고정 검수 요청", "Pinned review requests")}><h3 className="font-semibold">{bt("이 작품의 열린 검수", "Open reviews in this work")}</h3>
       {!reviews ? <p role="status">{bt("검수 요청 확인 중…", "Checking review requests…")}</p>
-        : !reviews.ok ? <p role="status">{bt("열람 가능한 검수 목록을 확인하지 못했습니다. 권한 또는 서버 상태를 다시 확인하세요.", "Available reviews could not be verified. Check access and server status.")}</p>
+        : !reviews.ok ? <p role="status">{bt("볼 수 있는 검수 목록을 불러오지 못했어요. 권한이나 서버 상태를 확인해 주세요.", "Available reviews could not be verified. Check access and server status.")}</p>
           : choices.length ? <ul className="mt-2 space-y-2">{choices.map((choice) => <li key={choice.subject.reviewId} className="rounded-lg border border-line p-3">
             <strong>{choice.title}</strong><p className="break-all text-xs text-fg-3">{choice.artifactTitle} · {choice.subject.revisionId}</p>
             <Link className="inline-flex min-h-11 items-center underline" href={studioVirtualSpaceReviewHref(choice.subject)}>{bt("이 고정 검수본 열기", "Open this pinned review")}</Link>
           </li>)}</ul> : <ActionableEmptyState
             icon={ClipboardCheck}
-            title={bt("열린 검수가 없습니다", "No open reviews")}
-            description={bt("현재 조건에 맞는 열린 검수가 없습니다. 검수 요청이 오면 이곳에서 바로 확인할 수 있습니다.", "No open reviews match the current filters. Incoming review requests will appear here.")}
+            title={bt("열린 검수가 없어요", "No open reviews")}
+            description={bt("현재 조건에 맞는 열린 검수가 없어요. 검수 요청이 오면 이곳에서 바로 확인할 수 있어요.", "No open reviews match the current filters. Incoming review requests will appear here.")}
             primary={{ href: `/studio/p/${encodeURIComponent(workId)}/review`, label: bt("검수 작업실 열기", "Open review workspace") }}
           />}
-      {reviews?.ok && reviews.truncated ? <p className="text-xs">{bt("일부 최신 검수만 표시합니다. 전체 검수함에서 나머지를 확인하세요.", "Only a bounded set of recent reviews is shown. Check the review workspace for more.")}</p> : null}
+      {reviews?.ok && reviews.truncated ? <p className="text-xs">{bt("최근 검수 일부만 보여 줘요. 나머지는 전체 검수함에서 확인하세요.", "Only a bounded set of recent reviews is shown. Check the review workspace for more.")}</p> : null}
     </section>
     <StudioWorkSessionEntry workId={workId} />
     <StudioHandoffEnvelopeInbox workId={workId} />

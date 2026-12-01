@@ -97,14 +97,14 @@ export function planStudioScene3dCharacterPerformance(input: {
     );
 
     if (!sourceReady) {
-      warnings.push("연결 VRM 원본 바인딩이 없어 포즈를 원본 레이어에 기록할 수 없습니다.");
+      warnings.push("연결 VRM 원본 바인딩이 없어 포즈를 원본 레이어에 기록할 수 없어요.");
     }
-    if (entity.locked) warnings.push("캐릭터가 잠겨 있어 IK와 접촉 보정을 실행하지 않습니다.");
+    if (entity.locked) warnings.push("캐릭터가 잠겨 있어 IK와 접촉 보정을 실행하지 않아요.");
     if (requireGrounding && !groundingReceipt) {
-      warnings.push("접지 영수증이 없어 발 위치를 확정하지 않았습니다.");
+      warnings.push("접지 영수증이 없어 발 위치를 확정하지 않았어요.");
     }
     if (requireContact && !hasPropContact) {
-      warnings.push("소품 접촉 대상이 없으므로 손 접촉은 선택 작업으로 남깁니다.");
+      warnings.push("소품 접촉 대상이 없으므로 손 접촉은 선택 작업으로 남겨요.");
     }
 
     const tasks = Object.freeze([
@@ -168,12 +168,12 @@ export function planStudioScene3dCharacterPerformance(input: {
   }
 
   if (entries.length === 0) {
-    planWarnings.push("장면에 연결된 캐릭터가 없어 캐릭터 연출 작업을 만들지 않았습니다.");
+    planWarnings.push("장면에 연결된 캐릭터가 없어 캐릭터 연출 작업을 만들지 않았어요.");
   }
   const readyCount = entries.filter(({ ready }) => ready).length;
   const blockedCount = entries.length - readyCount;
   if (blockedCount > 0) {
-    planWarnings.push(`${blockedCount}명의 캐릭터가 원본·잠금·접지 조건을 충족하지 못했습니다.`);
+    planWarnings.push(`${blockedCount}명의 캐릭터가 원본, 잠금, 접지 조건을 충족하지 못했어요.`);
   }
   return Object.freeze({
     version: 1 as const,

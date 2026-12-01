@@ -56,6 +56,12 @@ export const creatorWorks = pgTable(
     challengeId: text("challengeId"),
     // 리믹스 (이어서 편집하기) 원작 ID 링크
     remixFromId: text("remixFromId"),
+    // 휴지통(소프트 삭제): 설정되면 일반 목록·공개 보드·검색에서 제외된다.
+    // 복원하면 null로 되돌리고, 30일이 지나면 자동 완전 삭제된다.
+    deletedAt: timestamp("deletedAt", { mode: "date", withTimezone: true }),
+    deletedBy: text("deletedBy").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("createdAt", { mode: "date" }).$defaultFn(() => new Date()),
     updatedAt: timestamp("updatedAt", { mode: "date" }).$defaultFn(() => new Date()),
   },
@@ -66,6 +72,7 @@ export const creatorWorks = pgTable(
     index("creator_work_series_idx").on(t.seriesId, t.episodeNo), // 시리즈 회차 정렬
     index("creator_work_challenge_idx").on(t.challengeId), // 챌린지 참여작
     index("idx_creator_work_remix").on(t.remixFromId), // 리믹스 쿼리 최적화
+    index("idx_creator_work_trash").on(t.deletedAt, t.updatedAt), // 휴지통 목록
     check("creator_work_revision_value_positive_check", sql`${t.revision} >= 1`),
   ]
 );
@@ -1815,7 +1822,6 @@ export const studioAiDailyQuotas = pgTable(
   ]
 );
 
-
 export const studioAiUsageLedger = pgTable(
   "studio_ai_usage_ledger",
   {
@@ -1840,9 +1846,10 @@ export const studioAiUsageLedger = pgTable(
     index("idx_studio_ai_usage_user_started").on(t.userId, t.startedAt),
     index("idx_studio_ai_usage_status_started").on(t.status, t.startedAt),
     index("idx_studio_ai_usage_provider_started").on(t.provider, t.startedAt),
+    index("idx_studio_ai_usage_task_started").on(t.task, t.startedAt),
     check(
       "studio_ai_usage_task_check",
-      sql`${t.task} in ('assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette')`
+      sql`${t.task} in ('assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette', 'image')`
     ),
     check(
       "studio_ai_usage_provider_check",

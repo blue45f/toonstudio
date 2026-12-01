@@ -288,7 +288,7 @@ describe("StudioVrmPoseMaterialPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "JSON 내보내기" }));
     expect(createObjectURL).toHaveBeenCalledOnce();
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:pose-export");
-    expect(screen.getByText(/canonical JSON으로 내보냈습니다/)).toBeTruthy();
+    expect(screen.getByText(/canonical JSON으로 내보냈어요/)).toBeTruthy();
   });
 
   it("resets a stale apply scope and invalidates provenance when import replaces the same id", async () => {
@@ -389,7 +389,7 @@ describe("StudioVrmPoseMaterialPanel", () => {
     const save = screen.getByRole("button", { name: "현재 자세를 범용 소재로 저장" });
     expect((save as HTMLButtonElement).disabled).toBe(true);
     expect(save.className).toContain("min-h-11");
-    expect(screen.getByText(/실시간 추적·애니메이션·캡처·관절 드래그/)).toBeTruthy();
+    expect(screen.getByText(/실시간 추적, 애니메이션, 캡처, 관절 드래그/)).toBeTruthy();
   });
 
   it("hydrates from the async product repository and keeps a failed durable save explicitly in memory", async () => {

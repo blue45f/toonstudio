@@ -142,13 +142,13 @@ describe("Studio ToolBelt rich hint coverage", () => {
     expect(target).not.toBeNull();
     expect(jsxAttribute(target!, "disabled")).toBeUndefined();
     expect(jsxAttribute(target!, "unavailableReason")?.getText()).toContain(
-      "안전한 단일 래스터 후보",
+      "채울 수 있는 래스터 이미지 하나",
     );
   });
 
   it("keeps stateful actions on purpose-built previews instead of generic fallbacks", () => {
-    expect(allSource).toContain('aria-label="템플릿·에셋"');
-    expect(allSource).toContain('className="max-[359px]:hidden">템플릿·</span>에셋');
+    expect(allSource).toContain('aria-label="템플릿·소재"');
+    expect(allSource).toContain('className="max-[359px]:hidden">템플릿·</span>소재');
     expect(allSource).toContain('aria-label="컷 추가 · 만화 패널"');
     expect(allSource).toContain('/> 컷 추가');
     expect(allSource).toContain('"컷 패널 추가",');

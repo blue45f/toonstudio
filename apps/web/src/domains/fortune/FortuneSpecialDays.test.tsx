@@ -24,7 +24,7 @@ it.each(["month", "category", "expired", "duplicate", "private"])("discards %s r
   if (mode === "private") data.birthDate = "1990-01-01";
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(data)))); view();
   fireEvent.click(screen.getByRole("button", { name: "특일 정보 확인" }));
-  await waitFor(() => expect(screen.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지합니다.")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("특일 데이터를 확인할 수 없어 기본 달력을 유지해요.")).toBeTruthy());
 });
 it.each(["cancel", "category", "month"])("ignores late responses after %s changes", async (mode) => {
   let complete!: (response: Response) => void;
@@ -41,7 +41,7 @@ it("distinguishes empty provider results from an unavailable connection", async 
   const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ ...payload(), items: [] })))
     .mockResolvedValueOnce(new Response(JSON.stringify({ ...payload(), status: "local-fallback", source: "local", items: [], reason: "not-configured" })));
   vi.stubGlobal("fetch", fetcher); view(); fireEvent.click(screen.getByRole("button", { name: "특일 정보 확인" }));
-  await waitFor(() => expect(screen.getByText(/이 달에 제공된 공휴일 항목이 없습니다/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText(/이 달에 제공된 공휴일 항목이 없어요/)).toBeTruthy());
   fireEvent.click(screen.getByRole("button", { name: "특일 정보 확인" }));
   await waitFor(() => expect(screen.getByText(/특일 데이터 연결은 아직 활성화되지 않았어요/)).toBeTruthy());
 });

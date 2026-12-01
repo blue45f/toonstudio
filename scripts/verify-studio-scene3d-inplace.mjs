@@ -194,7 +194,7 @@ try {
   await page
     .getByRole("button", { name: `${artifactName} 선택 객체에 적용`, exact: true })
     .click();
-  await page.waitForFunction(() => document.body.innerText.includes("선택 객체에 적용했습니다") || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
+  await page.waitForFunction(() => document.body.innerText.includes("선택 객체에 적용했어요") || document.querySelector('[role="alert"]'), undefined, { timeout: 120000 });
   const alert = await page.locator('[role="alert"]').allTextContents();
   if (alert.length) throw new Error("In-place apply failed: " + alert.join("; "));
   const applied = await page.evaluate(() => window.__scene3dInplace.check());

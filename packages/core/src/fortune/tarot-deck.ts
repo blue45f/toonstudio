@@ -29,12 +29,12 @@ const RANKS = [
 export function fortuneTarotCatalog() {
   const majors = fortuneMajorArcanaCatalog().map((card) => ({ ...card, keywords: [...card.keywords], reversed: [...card.reversed],
     uprightText: `${card.name}의 '${card.keywords[0]}'을 한 컷의 소재로 삼아 보세요. 내가 선택할 수 있는 다음 행동을 적어 보세요.`,
-    reversedText: `${card.name}의 상징을 뒤집어 읽어 보세요. '${card.reversed[0]}'은 운명이나 진단이 아니라 다른 관점을 찾는 질문입니다.` }));
+    reversedText: `${card.name}의 상징을 뒤집어 읽어 보세요. '${card.reversed[0]}'은 운명이나 진단이 아니라 다른 관점을 찾는 질문이에요.` }));
   const minors = SUITS.flatMap((suit, suitIndex) => RANKS.map(([ko, en, keyword, action], rank) => ({
     id: 22 + suitIndex * 14 + rank, name: `${suit.ko} ${ko}`, nameEn: `${en} of ${suit.en}`,
     keywords: [suit.theme, keyword, "창작 질문"], reversed: ["다른 관점", "속도 조절", keyword],
     uprightText: `${suit.theme}에서 ${suit.question}을 떠올려 보세요. ${action}`,
-    reversedText: `${suit.caution}이 필요할 수 있습니다. ${action} 카드가 상황을 판정하지는 않습니다.`,
+    reversedText: `${suit.caution}이 필요할 수 있어요. ${action} 카드가 상황을 판정하지는 않아요.`,
   })));
   return [...majors, ...minors];
 }
@@ -42,7 +42,7 @@ export async function drawFortuneTarot(deck: FortuneTarotDeck, date: string, pic
   resolveFortuneBirth({ date });
   if (!Number.isInteger(pick) || pick < 0 || pick > (deck === "full-78" ? 77 : 21) || !["one", "three"].includes(spread)) throw new Error("카드 선택을 확인해 주세요.");
   if (deck === "major-22") return (await drawTarot([], "leona", pick, spread, undefined, date)).cards;
-  if (deck !== "full-78") throw new Error("지원하지 않는 타로 덱입니다.");
+  if (deck !== "full-78") throw new Error("지원하지 않는 타로 덱이에요.");
   const cards = fortuneTarotCatalog();
   const random = seededRandom(`${FORTUNE_FULL_TAROT_REVISION}:${date}`);
   // Fisher-Yates: bounded work, no duplicate/retry exhaustion, same selection can be replayed.
@@ -90,7 +90,7 @@ export const TAROT_SPREADS: Record<TarotSpreadId, TarotSpread> = {
     cardCount: 1,
     summaryKo: "오늘 가장 집중할 질문 하나에 대한 핵심 조언",
     positions: [
-      { ko: "오늘의 질문", en: "Today's Question", meaningKo: "오늘 당신이 품은 질문에 대한 핵심 메시지", meaningEn: "The core message for the question you hold today" },
+      { ko: "오늘의 질문", en: "Today's Question", meaningKo: "오늘 품은 질문에 주는 핵심 메시지", meaningEn: "The core message for the question you hold today" },
     ],
   },
   three: {
@@ -98,10 +98,10 @@ export const TAROT_SPREADS: Record<TarotSpreadId, TarotSpread> = {
     ko: "과거 · 현재 · 미래",
     en: "Past · Present · Future",
     cardCount: 3,
-    summaryKo: "시간의 흐름 속에서 상황의 맥락과 다음 행동을 읽는다",
+    summaryKo: "시간 흐름에 따라 상황의 맥락과 다음 행동을 읽어요",
     positions: [
       { ko: "과거", en: "Past", meaningKo: "지금 상황에 영향을 준 지나온 배경", meaningEn: "The background that shaped the current situation" },
-      { ko: "현재", en: "Present", meaningKo: "지금 당신이 서 있는 자리와 기운", meaningEn: "Where you stand right now" },
+      { ko: "현재", en: "Present", meaningKo: "지금 내가 서 있는 자리와 기운", meaningEn: "Where you stand right now" },
       { ko: "미래", en: "Future", meaningKo: "이 흐름이 향하는 방향과 가능성", meaningEn: "Where this flow is heading" },
     ],
   },
@@ -116,9 +116,9 @@ export const TAROT_SPREADS: Record<TarotSpreadId, TarotSpread> = {
       { ko: "장애물", en: "Challenge", meaningKo: "상황을 가로막거나 교차하는 힘", meaningEn: "What crosses or challenges the situation" },
       { ko: "과거의 기반", en: "Past Foundation", meaningKo: "이미 지나갔지만 여전히 작용하는 뿌리", meaningEn: "The root already in the past" },
       { ko: "가까운 과거", en: "Recent Past", meaningKo: "막 지나간 일, 물러나가는 영향", meaningEn: "What is receding from influence" },
-      { ko: "목표·이상", en: "Goal", meaningKo: "당신이 의식적으로 바라는 방향", meaningEn: "The direction you consciously desire" },
+      { ko: "목표·이상", en: "Goal", meaningKo: "내가 의식적으로 바라는 방향", meaningEn: "The direction you consciously desire" },
       { ko: "가까운 미래", en: "Near Future", meaningKo: "곧 다가오는 흐름", meaningEn: "The approaching influence" },
-      { ko: "당신의 태도", en: "Self", meaningKo: "이 상황에 임하는 당신의 자세", meaningEn: "Your attitude toward the situation" },
+      { ko: "나의 태도", en: "Self", meaningKo: "이 상황을 대하는 나의 자세", meaningEn: "Your attitude toward the situation" },
       { ko: "주변 환경", en: "Environment", meaningKo: "주변 사람들과 환경의 영향", meaningEn: "The influence of people and environment around you" },
       { ko: "희망과 두려움", en: "Hopes and Fears", meaningKo: "마음 깊은 곳의 기대와 불안", meaningEn: "Your deep hopes and fears" },
       { ko: "최종 결과", en: "Outcome", meaningKo: "이 흐름이 모이는 결론", meaningEn: "The culmination of this flow" },
@@ -129,9 +129,9 @@ export const TAROT_SPREADS: Record<TarotSpreadId, TarotSpread> = {
     ko: "관계 스프레드",
     en: "Relationship Spread",
     cardCount: 6,
-    summaryKo: "두 사람의 마음과 관계의 흐름을 6개 위치로 읽는다",
+    summaryKo: "두 사람의 마음과 관계 흐름을 6개 위치로 읽어요",
     positions: [
-      { ko: "나", en: "You", meaningKo: "관계 속에서 지금의 당신", meaningEn: "You in this relationship right now" },
+      { ko: "나", en: "You", meaningKo: "관계 속에서 지금의 나", meaningEn: "You in this relationship right now" },
       { ko: "상대", en: "Partner", meaningKo: "관계 속에서 지금의 상대", meaningEn: "Your partner in this relationship right now" },
       { ko: "관계의 현재", en: "Current Dynamic", meaningKo: "두 사람 사이에 흐르는 지금의 기운", meaningEn: "The current energy between you two" },
       { ko: "보이는 장애물", en: "Visible Obstacle", meaningKo: "겉으로 드러난 갈등이나 거리", meaningEn: "The visible conflict or distance" },
@@ -157,7 +157,7 @@ export function drawFortuneTarotSpread(
   const spread = getTarotSpread(spreadId);
   if (!Number.isInteger(pick) || pick < 0) throw new Error("카드 선택을 확인해 주세요.");
   const cards = fortuneTarotCatalog();
-  if (deck !== "full-78" && deck !== "major-22") throw new Error("지원하지 않는 타로 덱입니다.");
+  if (deck !== "full-78" && deck !== "major-22") throw new Error("지원하지 않는 타로 덱이에요.");
   const pool = deck === "major-22" ? cards.slice(0, 22) : cards;
   if (pick > pool.length - 1) throw new Error("카드 선택을 확인해 주세요.");
   const random = seededRandom(`${FORTUNE_FULL_TAROT_REVISION}:${spreadId}:${date}`);

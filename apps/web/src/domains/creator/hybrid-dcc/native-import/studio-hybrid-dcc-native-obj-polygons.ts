@@ -2,6 +2,7 @@
 import { validateStudioHybridDccFanPolygon, type StudioHybridDccPolygonPoint3 } from "../studio-hybrid-dcc-polygon-validation";
 
 export interface StudioNativeObjPolygonBudget { spend(amount?: number): void }
+export const STUDIO_NATIVE_OBJ_MAX_POLYGON_WORK = 10_000_000;
 type Point2 = readonly [number, number];
 function cross(a: Point2, b: Point2, c: Point2): number {
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -18,7 +19,7 @@ function intersects(a: Point2, b: Point2, c: Point2, d: Point2, epsilon: number)
 
 /** 결과 배열은 원본 face의 corner 색인이다. 원본 다각형을 그대로 둘 수 있으면 한 loop다. */
 export function studioNativeObjPolygonLoops(points: readonly StudioHybridDccPolygonPoint3[], budget: StudioNativeObjPolygonBudget): readonly (readonly number[])[] {
-  if (points.length < 3 || points.length > 4096) throw new Error("OBJ 면은 3개 이상 4096개 이하의 코너여야 합니다.");
+  if (points.length < 3 || points.length > 4096) throw new Error("OBJ 면은 3개 이상 4096개 이하의 코너여야 해요.");
   budget.spend(points.length * points.length);
   try {
     validateStudioHybridDccFanPolygon(points, 0);
@@ -35,10 +36,10 @@ export function studioNativeObjPolygonLoops(points: readonly StudioHybridDccPoly
     span = Math.max(span, Math.abs(a[0] - anchor[0]), Math.abs(a[1] - anchor[1]), Math.abs(a[2] - anchor[2]));
   }
   const length = Math.hypot(nx, ny, nz);
-  if (!Number.isFinite(length) || length <= 1e-10) throw new Error("OBJ 면의 면적이 0이거나 방향을 정할 수 없습니다.");
+  if (!Number.isFinite(length) || length <= 1e-10) throw new Error("OBJ 면의 면적이 0이거나 방향을 정할 수 없어요.");
   const normal = [nx / length, ny / length, nz / length] as const;
   if (points.some((point) => Math.abs((point[0] - anchor[0]) * normal[0] + (point[1] - anchor[1]) * normal[1] + (point[2] - anchor[2]) * normal[2]) > Math.max(1e-7, span * 1e-5))) {
-    throw new Error("이 OBJ 비평면 다각형은 검증된 편집 삼각화로 표현할 수 없습니다.");
+    throw new Error("이 OBJ 비평면 다각형은 검증된 편집 삼각화로 표현할 수 없어요.");
   }
   const axis = Math.abs(nx) >= Math.abs(ny) && Math.abs(nx) >= Math.abs(nz) ? 0 : Math.abs(ny) >= Math.abs(nz) ? 1 : 2;
   const projected: readonly Point2[] = points.map(([x, y, z]) => axis === 0 ? [y, z] : axis === 1 ? [x, z] : [x, y]);
@@ -46,15 +47,15 @@ export function studioNativeObjPolygonLoops(points: readonly StudioHybridDccPoly
   let twiceArea = 0;
   for (let index = 0; index < points.length; index += 1) {
     const a = projected[index]!; const b = projected[(index + 1) % projected.length]!;
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-12) throw new Error("OBJ 면에 길이 0인 모서리가 있습니다.");
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-12) throw new Error("OBJ 면에 길이 0인 모서리가 있어요.");
     twiceArea += a[0] * b[1] - b[0] * a[1];
     for (let other = index + 1; other < projected.length; other += 1) {
       budget.spend(); const next = (other + 1) % projected.length;
       if (other === (index + 1) % projected.length || next === index) continue;
-      if (intersects(a, b, projected[other]!, projected[next]!, epsilon)) throw new Error("OBJ 면이 자기 교차하여 가져올 수 없습니다.");
+      if (intersects(a, b, projected[other]!, projected[next]!, epsilon)) throw new Error("OBJ 면이 자기 교차하여 가져올 수 없어요.");
     }
   }
-  if (Math.abs(twiceArea) <= epsilon) throw new Error("OBJ 면의 투영 면적이 0입니다.");
+  if (Math.abs(twiceArea) <= epsilon) throw new Error("OBJ 면의 투영 면적이 0이에요.");
   const winding = Math.sign(twiceArea);
   const remaining = points.map((_, index) => index);
   const triangles: Array<readonly [number, number, number]> = [];
@@ -75,19 +76,19 @@ export function studioNativeObjPolygonLoops(points: readonly StudioHybridDccPoly
       }
       if (!contains) { triangles.push([a, b, c]); remaining.splice(cursor, 1); clipped = true; break; }
     }
-    if (!clipped) throw new Error("OBJ 면의 모든 코너를 보존하는 삼각화를 찾지 못했습니다.");
+    if (!clipped) throw new Error("OBJ 면의 모든 코너를 보존하는 삼각화를 찾지 못했어요.");
   }
   const [a, b, c] = remaining;
-  if (a === undefined || b === undefined || c === undefined || cross(projected[a]!, projected[b]!, projected[c]!) * winding <= epsilon) throw new Error("OBJ 삼각화의 마지막 면이 퇴화합니다.");
+  if (a === undefined || b === undefined || c === undefined || cross(projected[a]!, projected[b]!, projected[c]!) * winding <= epsilon) throw new Error("OBJ 삼각화의 마지막 면이 퇴화해요.");
   triangles.push([a, b, c]);
   const used = new Set(triangles.flat());
-  if (used.size !== points.length) throw new Error("OBJ 삼각화에서 원본 코너가 누락됐습니다.");
+  if (used.size !== points.length) throw new Error("OBJ 삼각화에서 원본 코너가 누락됐어요.");
   let area = 0;
   for (const triangle of triangles) {
     budget.spend(9); validateStudioHybridDccFanPolygon(triangle.map((id) => points[id]!), 0);
     validateStudioHybridDccFanPolygon(triangle.map((id) => { const p = points[id]!; return [Math.fround(p[0]), Math.fround(p[1]), Math.fround(p[2])]; }), 0);
     area += cross(projected[triangle[0]]!, projected[triangle[1]]!, projected[triangle[2]]!);
   }
-  if (Math.abs(area - twiceArea) > Math.max(Math.abs(twiceArea) * 1e-8, epsilon * points.length)) throw new Error("OBJ 삼각화가 원본 면적을 보존하지 못했습니다.");
+  if (Math.abs(area - twiceArea) > Math.max(Math.abs(twiceArea) * 1e-8, epsilon * points.length)) throw new Error("OBJ 삼각화가 원본 면적을 보존하지 못했어요.");
   return triangles;
 }

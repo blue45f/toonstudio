@@ -181,7 +181,7 @@ export const SITE_NAVIGATION_ITEMS = {
     SquarePen,
     "작품 시작하기",
     "Start a work",
-    "새 작품·템플릿·이어가기를 한 화면에서 고르기",
+    "새 작품, 템플릿, 이어 하기를 한 화면에서 고르기",
     "Start new, begin from a template or continue — in one place",
     true, "creation", "contextual", "public",
   ),
@@ -204,7 +204,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Cpu,
     "제작 기술",
     "Engineering",
-    "제작 과정·아키텍처·오픈소스·적용 가이드",
+    "제작 과정과 아키텍처, 오픈소스, 적용 가이드",
     "Build process, architecture, open source and implementation guides",
   ),
   comic: item(
@@ -213,7 +213,7 @@ export const SITE_NAVIGATION_ITEMS = {
     LayoutGrid,
     "웹툰 만들기",
     "Webtoon",
-    "컷·말풍선·대사를 한 화면에서",
+    "컷과 말풍선, 대사를 한 화면에서",
     "Arrange panels, dialogue and balloons",
     false, "creation", "contextual", "public",
   ),
@@ -223,7 +223,7 @@ export const SITE_NAVIGATION_ITEMS = {
     UserRoundPen,
     "캐릭터 만들기",
     "Character",
-    "캐릭터·표정·포즈와 3D 참고",
+    "캐릭터의 표정과 포즈, 3D 참고 자료",
     "Build characters, expressions, poses and 3D reference",
     false, "creation", "contextual", "public",
   ),
@@ -243,7 +243,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Store,
     "소재 찾기",
     "Assets",
-    "호환성과 사용 권리를 확인하고 새 에셋 탐색",
+    "호환성과 사용 권리를 확인하고 새 소재 찾기",
     "Discover assets with compatibility and rights information",
     false, "discovery", "primary", "public",
   ),
@@ -263,7 +263,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Compass,
     "작품 찾기",
     "Discover",
-    "검색·취향·추천에서 원하는 작품 발견",
+    "검색이나 취향, 추천으로 원하는 작품 찾기",
     "Find stories through search, taste and recommendations",
     false, "discovery", "primary", "public",
   ),
@@ -303,7 +303,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Lightbulb,
     "오늘의 영감",
     "Daily inspiration",
-    "빈 화면의 부담을 줄이는 짧은 창작 시작",
+    "빈 화면 앞에서도 부담 없이 짧게 시작하기",
     "A small creative prompt to overcome the blank page",
     false, "discovery", "contextual", "public",
   ),
@@ -313,7 +313,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Moon,
     "운세",
     "Fortune",
-    "오늘의 운세·별자리·사주·궁합·타로·독서 처방",
+    "오늘의 운세와 별자리, 사주, 궁합, 타로, 독서 처방",
     "Explore daily fortune, zodiac, saju, compatibility, tarot and reading prescriptions",
     false, "reference", "directory", "public",
   ),
@@ -323,7 +323,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Mountain,
     "배경 · 3D",
     "Background · 3D",
-    "장면·카메라·원근을 잡아 배경 완성",
+    "장면과 카메라, 원근을 잡아 배경 완성하기",
     "Frame scenes, cameras and perspective to finish backgrounds",
     false, "creation", "contextual", "public",
   ),
@@ -333,7 +333,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Telescope,
     "리서치 데스크",
     "Research desk",
-    "출처·작품·트렌드 자료를 창작 소재와 판단으로 연결",
+    "출처와 작품, 트렌드 자료를 창작 소재와 판단으로 잇기",
     "Turn sourced references, works and trends into creative direction",
     false, "reference", "contextual", "public",
   ),
@@ -343,7 +343,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Trophy,
     "창작 기회",
     "Opportunities",
-    "공모전·지원사업·제작 기회",
+    "공모전과 지원사업, 제작 기회",
     "Find contests, programs and opportunities",
     false, "social", "contextual", "public",
   ),
@@ -367,7 +367,7 @@ export const SITE_NAVIGATION_ITEMS = {
     "Read and write thoughtful reviews",
     false, "social", "contextual", "public",
   ),
-  collaborate: item("collaborate", "/collaborate", Briefcase, "구인·의뢰", "Collaborate", "웹툰 팀원 모집·작업 의뢰·작업자 홍보", "Find teammates, commission work and share your skills", false, "social", "contextual", "public"),
+  collaborate: item("collaborate", "/collaborate", Briefcase, "구인·의뢰", "Collaborate", "웹툰 팀원 모집과 작업 의뢰, 작업자 홍보", "Find teammates, commission work and share your skills", false, "social", "contextual", "public"),
   community: item(
     "community",
     "/community",
@@ -404,7 +404,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Bell,
     "알림 센터",
     "Notifications",
-    "연재·제공처 변화·제작 업무를 한곳에서",
+    "연재와 제공처 변화, 제작 업무를 한곳에서",
     "Release, availability and production updates in one place",
     false, "personal", "contextual", "signed-in",
   ),
@@ -424,7 +424,7 @@ export const SITE_NAVIGATION_ITEMS = {
     UserRound,
     "내 정보",
     "My account",
-    "작품·활동·프로필과 계정 관리",
+    "작품과 활동, 프로필, 계정 관리",
     "Works, activity, profile and account",
     false, "personal", "contextual", "signed-in",
   ),
@@ -434,7 +434,7 @@ export const SITE_NAVIGATION_ITEMS = {
     Settings,
     "설정",
     "Settings",
-    "언어·데이터·서비스 환경",
+    "언어와 데이터, 서비스 환경",
     "Language, data and service preferences",
     false, "personal", "contextual", "signed-in",
   ),
@@ -454,7 +454,7 @@ export const SITE_NAVIGATION_ITEMS = {
     LifeBuoy,
     "도움말",
     "Help",
-    "작업과 문제에서 바로 해결 경로 찾기",
+    "하던 작업에서 바로 해결 방법 찾기",
     "Find help from the task or problem",
   ),
 } as const satisfies Record<string, SiteNavigationItem>;
@@ -520,7 +520,7 @@ export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
     id: "grow",
     label: { ko: "자료·성장", en: "Research & grow" },
     description: {
-      ko: "영감·자료·기회를 실제 작업으로",
+      ko: "영감과 자료, 기회를 실제 작업으로",
       en: "Connect inspiration, research and opportunity",
     },
     journey: "create",
@@ -575,8 +575,8 @@ export const SITE_NAVIGATION_GROUPS: readonly SiteNavigationGroup[] = [
 export const TOONSTUDIO_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 export const TOONSPECTRUM_NAVIGATION_GROUPS = SITE_NAVIGATION_GROUPS;
 
-/** 모바일·태블릿의 목적지 순서는 공개/개인 문맥에서 동일하다. 권한은 각 기존 목적지가 확인한다. */
-export const TOONSTUDIO_MOBILE_TABS = [I.studio, I.explore, I.market, I.me] as const;
+/** 모바일은 홈·만들기·내 작업과 별도 더보기 버튼에 집중한다. 권한은 각 기존 목적지가 확인한다. */
+export const TOONSTUDIO_MOBILE_TABS = [I.home, I.make, I.studio] as const;
 export const TOONSPECTRUM_MOBILE_TABS = TOONSTUDIO_MOBILE_TABS;
 export const UNIFIED_MOBILE_TABS = TOONSPECTRUM_MOBILE_TABS;
 

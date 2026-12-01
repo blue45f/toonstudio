@@ -20,8 +20,8 @@ export function ProductionScopedWriteSection({ aggregate }: { readonly aggregate
       {bt("실제 원고의 담당 편집 범위 배정", "Assign editing ranges in saved manuscripts")}
     </summary>
     {open ? <div className="mt-4 space-y-3">
-      {loading ? <p role="status">{bt("편집 범위 관리를 불러오고 있습니다.", "Loading editing range management.")}</p> : null}
-      {error ? <div role="alert"><p>{bt("편집 범위 관리를 불러오지 못했습니다.", "Could not load editing range management.")}</p>
+      {loading ? <p role="status">{bt("편집 범위 관리를 불러오고 있어요.", "Loading editing range management.")}</p> : null}
+      {error ? <div role="alert"><p>{bt("편집 범위 관리를 불러오지 못했어요.", "Could not load editing range management.")}</p>
         <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => void load()}>{bt("다시 불러오기", "Reload")}</button></div> : null}
       {Panel ? <Panel aggregate={aggregate} /> : null}
     </div> : null}

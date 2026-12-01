@@ -314,14 +314,14 @@ export class StudioCompanionPairingHost {
     readonly platform: CompanionPeerInfo["platform"];
     readonly nowMs: number;
   }): { readonly ok: boolean; readonly reason?: string } {
-    if (this.status === "revoked") return { ok: false, reason: "폐기된 페어링 세션입니다." };
-    if (this.status === "paired") return { ok: false, reason: "이미 다른 기기가 연결되어 있습니다." };
+    if (this.status === "revoked") return { ok: false, reason: "폐기된 페어링 세션이에요." };
+    if (this.status === "paired") return { ok: false, reason: "이미 다른 기기가 연결되어 있어요." };
     if (request.nowMs > this.ticket.expiresAtMs) {
       this.status = "expired";
-      return { ok: false, reason: "QR 페어링 유효 시간이 만료되었습니다." };
+      return { ok: false, reason: "QR 페어링 유효 시간이 만료됐어요." };
     }
     if (request.sessionId !== this.ticket.sessionId || request.pairingCode !== this.ticket.pairingCode) {
-      return { ok: false, reason: "페어링 코드가 일치하지 않습니다." };
+      return { ok: false, reason: "페어링 코드가 일치하지 않아요." };
     }
     this.status = "paired";
     this.peer = {

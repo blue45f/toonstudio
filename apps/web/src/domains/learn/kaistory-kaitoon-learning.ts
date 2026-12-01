@@ -238,8 +238,8 @@ export function gradeKaitoonQuestionAttempt(params: {
       transactionType: txType,
       feedbackKo: isCorrect
         ? earnedPoints > 0
-          ? `정답입니다! (${KAITOON_POINT_TRANSACTION_LABELS[txType!]} +${earnedPoints}P)`
-          : "정답입니다! (이미 포인트를 획득한 문항입니다)"
+          ? `정답이에요! (${KAITOON_POINT_TRANSACTION_LABELS[txType!]} +${earnedPoints}P)`
+          : "정답이에요! (이미 포인트를 획득한 문항이에요)"
         : "아쉽네요! 해설과 개념 카드를 확인한 뒤 다시 도전해 보세요.",
     };
   }
@@ -408,7 +408,7 @@ export function unlockEpisodeWithPoints(params: {
       ok: false,
       remainingPoints: params.currentPoints,
       pass: null,
-      messageKo: `포인트가 부족합니다 (보유 ${params.currentPoints}P / 필요 ${params.costPoints}P). 학습 문제를 풀고 포인트를 모아 보세요!`,
+      messageKo: `포인트가 부족해요 (보유 ${params.currentPoints}P / 필요 ${params.costPoints}P). 학습 문제를 풀고 포인트를 모아 보세요!`,
     };
   }
 
@@ -426,8 +426,8 @@ export function unlockEpisodeWithPoints(params: {
       costPoints: params.costPoints,
       unlockedAtIso: params.nowIso,
       expiresAtIso,
-      noticeKo: `${params.costPoints}포인트를 사용하여 1주일 동안 볼 수 있습니다 (만료: ${expiresAtIso.slice(0, 10)}).`,
+      noticeKo: `${params.costPoints}포인트를 사용하여 1주일 동안 볼 수 있어요 (만료: ${expiresAtIso.slice(0, 10)}).`,
     },
-    messageKo: `에피소드 '${params.episodeTitle}' 1주일 열람권이 활성화되었습니다 (잔여 ${remainingPoints}P).`,
+    messageKo: `에피소드 '${params.episodeTitle}' 1주일 열람권이 활성화되었어요 (잔여 ${remainingPoints}P).`,
   };
 }

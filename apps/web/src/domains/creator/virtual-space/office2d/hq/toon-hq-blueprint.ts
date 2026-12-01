@@ -204,7 +204,7 @@ export const TOON_HQ_ROOMS: readonly ToonHqRoom[] = Object.freeze([
     action: "assistant", privacy: "public", zoneType: "studio", workMode: "conference", doors: { north: 44.5 * T, south: 44.5 * T }, wallTone: "#e7e2da", ambient: "#ffe0d0",
     spawn: point(44.5 * T, 21 * T) }),
   room({ id: "hq-south-hall", labelKo: "남쪽 홀", labelEn: "South Hall", row: "corridor",
-    descriptionKo: "로비·라운지·회의실로 이어지는 복도예요.", descriptionEn: "The corridor to the lobby, lounge and meeting rooms.",
+    descriptionKo: "로비, 라운지, 회의실로 이어지는 복도예요.", descriptionEn: "The corridor to the lobby, lounge and meeting rooms.",
     x: T, y: 22 * T, width: 48 * T, height: 2 * T, floor: "terrazzo", pipelineStep: null,
     privacy: "public", doors: {}, wallTone: "#ece6dc", ambient: "#fff6e8", spawn: point(25 * T, 23 * T) }),
   room({ id: "hq-lobby", labelKo: "로비·리셉션", labelEn: "Lobby & Reception", mapShortKo: "로비", mapShortEn: "Lobby", row: "bottom",

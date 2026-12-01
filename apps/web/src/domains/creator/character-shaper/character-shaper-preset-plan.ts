@@ -29,11 +29,11 @@ export function planCharacterPresetApplication(
   const { payload } = preset;
   if (["partial-pose", "full-pose", "hand-grip", "camera-shot"].includes(preset.kind)
     || payload.pose !== undefined || payload.cameraShotId !== undefined) {
-    throw new Error("전체 포즈·손 관절·카메라 프리셋은 현재 편집기에서 지원하지 않습니다.");
+    throw new Error("전체 포즈·손 관절·카메라 프리셋은 현재 편집기에서 지원하지 않아요.");
   }
   const projected = applyCharacterPartPreset(document, preset);
   if (!projected.ok || projected.skipped.length > 0) {
-    throw new Error(projected.skipped.map((item) => item.reason).join(" · ") || "적용할 수 있는 값이 없습니다.");
+    throw new Error(projected.skipped.map((item) => item.reason).join(" · ") || "적용할 수 있는 값이 없어요.");
   }
   const next = projected.document;
   const steps: CharacterApplyStep[] = [];
@@ -45,7 +45,7 @@ export function planCharacterPresetApplication(
   if ((slot && !CHARACTER_SLOT_KINDS.includes(slot)) || (!slot && selections.length > 0)
     || (slot !== "accessory" && selections.length > 1)
     || new Set(selections.map((selection) => selection.entryId)).size !== selections.length) {
-    throw new Error("프리셋의 파츠 슬롯 구성을 지원하지 않습니다.");
+    throw new Error("프리셋의 파츠 슬롯 구성을 지원하지 않아요.");
   }
   const savedHands = payload.handPose;
   const selectedTargets = savedHands
@@ -57,11 +57,11 @@ export function planCharacterPresetApplication(
   const targets = selectedTargets.map(({ selection, handSide }) => {
     const entry = CHARACTER_SLOT_CATALOG.entries.find((candidate) => candidate.id === selection.entryId);
     if (!entry || entry.slot !== slot || (selection.overrides && Object.keys(selection.overrides).length > 0)) {
-      throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없습니다.`);
+      throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없어요.`);
     }
     const plan = planCharacterSlotApply(entry, profile, slot === "hand-pose" ? { ...context, handSide } : context);
     if (plan.availability.status !== "available") {
-      throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요합니다.");
+      throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요해요.");
     }
     return { entry, plan };
   });
@@ -81,14 +81,14 @@ export function planCharacterPresetApplication(
     const morphKey = key.slice(6) as keyof CharacterSemanticMorphBundle;
     if (key.startsWith("face.") && Object.hasOwn(context.snapshot.forgeFace, faceKey)) face[faceKey] = value;
     else if (key.startsWith("morph.") && AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS.includes(morphKey) && profile.semanticMorphs[morphKey]) morphs[morphKey] = value;
-    else throw new Error(`프리셋 세부 조절 ${key}을 현재 모델에서 지원하지 않습니다.`);
+    else throw new Error(`프리셋 세부 조절 ${key}을 현재 모델에서 지원하지 않아요.`);
   }
   // The host sanitizer clamps numeric controls; rejecting them here avoids partial success.
   const defaults = createAvatarForgeState();
   const normalized = sanitizeAvatarForgeState({ ...defaults, face: { ...defaults.face, ...face }, semanticFaceMorphs: morphs });
   if (Object.entries(face).some(([key, value]) => normalized.face[key as keyof typeof face] !== value)
     || Object.entries(morphs).some(([key, value]) => (normalized.semanticFaceMorphs?.[key as keyof typeof morphs] ?? 0) !== value)) {
-    throw new Error("프리셋 세부 조절 값이 지원 범위를 벗어났습니다.");
+    throw new Error("프리셋 세부 조절 값이 지원 범위를 벗어났어요.");
   }
   if (Object.keys(face).length > 0) steps.push({ kind: "forge-face", face });
   if (Object.keys(morphs).length > 0) steps.push({ kind: "semantic-morph", morphs });
@@ -100,10 +100,10 @@ export function planCharacterPresetApplication(
   const colors: Partial<Record<keyof CharacterRecipe["colors"], string | null>> = {};
   const required = new Set<string>();
   for (const rawKey of Object.keys(payload.colors ?? {})) {
-    if (!Object.hasOwn(document.colors, rawKey)) throw new Error(`프리셋 색상 ${rawKey}을 지원하지 않습니다.`);
+    if (!Object.hasOwn(document.colors, rawKey)) throw new Error(`프리셋 색상 ${rawKey}을 지원하지 않아요.`);
     const key = rawKey as keyof CharacterRecipe["colors"];
     const color = next.colors[key];
-    if (color !== null && (typeof color !== "string" || !/^#[0-9a-f]{6}$/iu.test(color))) throw new Error(`프리셋 색상 ${rawKey} 형식이 올바르지 않습니다.`);
+    if (color !== null && (typeof color !== "string" || !/^#[0-9a-f]{6}$/iu.test(color))) throw new Error(`프리셋 색상 ${rawKey} 형식이 올바르지 않아요.`);
     const changesColor = steps.some((step) =>
       (key === "iris" && step.kind === "iris-color")
       || (["hairBase", "hairTip"].includes(key) && step.kind === "forge-hair")
@@ -114,7 +114,7 @@ export function planCharacterPresetApplication(
       || (key === "top" && color === null && (worn.has("top") || worn.has("outer")))
       || (key === "bottom" && color === null && worn.has("bottom"))
       || (key === "shoes" && (!worn.has("shoes") || color === null)) || (key === "iris" && color !== null && !profile.irisTintable)) {
-      throw new Error(`프리셋 색상 ${rawKey}을 현재 모델에서 지원하지 않습니다.`);
+      throw new Error(`프리셋 색상 ${rawKey}을 현재 모델에서 지원하지 않아요.`);
     }
     colors[key] = color;
     if (key === "hairBase" || key === "hairTip") required.add("handleAvatarForgeChange");
@@ -127,7 +127,7 @@ export function planCharacterPresetApplication(
     if (payload.expression === null || !expression || (expression.activeEntryId !== null && typeof expression.activeEntryId !== "string")
       || !expression.weights || typeof expression.weights !== "object" || Array.isArray(expression.weights)
       || Object.entries(expression.weights).some(([key, value]) => !profile.expressions.includes(key) || !Number.isFinite(value) || value < 0 || value > 1)) {
-      throw new Error("프리셋 표정 값을 현재 모델에서 지원하지 않습니다.");
+      throw new Error("프리셋 표정 값을 현재 모델에서 지원하지 않아요.");
     }
     required.add("setActiveExpressionId");
     required.add("setExpressionWeights");

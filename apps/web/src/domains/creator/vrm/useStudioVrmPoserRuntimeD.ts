@@ -23,6 +23,7 @@ import {
   getErrorMessage,
   roundThumbnailCaptureSize,
 } from "./studio-vrm-poser-helpers";
+import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
 import {
   DEFAULT_VRM_PROP_RIG_METRICS,
 } from "./studio-vrm-prop-rig";
@@ -38,7 +39,7 @@ import {
   queryUploadedVrmLibraryEntriesPage,
   SAMPLE_VRM_ID,
   SAMPLE_VRM_ENTRIES,
-  saveVrmThumbnail,
+  saveVrmThumbnail, savedLegacySampleVrmEntry,
   type VrmLibraryEntry,
 } from "./vrm-library";
 
@@ -336,7 +337,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       if (!targetEntry) {
         setStatus("error");
         setLibraryStatus("error");
-        setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했습니다. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
+        setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했어요. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
         return;
       }
       // Skip only when this model is actually installed. A matching target id alone is not
@@ -355,12 +356,19 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       loadModelRef.current(SAMPLE_VRM_ENTRIES[0]);
     }
 
+    const bundledForScene = () => {
+      const pending = pendingPoseDataRef.current;
+      if (pending?.modelHash) return [...SAMPLE_VRM_ENTRIES];
+      const id = pending?.modelId ?? (pending?.modelName ? undefined : activeModelIdRef.current);
+      const legacy = savedLegacySampleVrmEntry(id, pending?.modelName);
+      return legacy ? [...SAMPLE_VRM_ENTRIES, legacy] : [...SAMPLE_VRM_ENTRIES];
+    };
     void (async () => {
       try {
         const firstPage = await queryUploadedVrmLibraryEntriesPage({
           signal: controller.signal,
         });
-        const entries: VrmLibraryEntry[] = [...SAMPLE_VRM_ENTRIES];
+        const entries = bundledForScene();
         const appendUnique = (entry: VrmLibraryEntry) => {
           if (entries.some((candidate) => (
             candidate.id === entry.id ||
@@ -410,11 +418,12 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
         loadResolvedEntry(entries);
       } catch (caughtError: unknown) {
         if (cancelled) return;
-        setLibraryEntries(SAMPLE_VRM_ENTRIES);
+        const entries = bundledForScene();
+        setLibraryEntries(entries);
         setLibraryNextCursor(null);
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "저장된 VRM 라이브러리를 불러오지 못했습니다."));
-        loadResolvedEntry(SAMPLE_VRM_ENTRIES);
+        setLibraryError(getErrorMessage(caughtError, "저장된 VRM 라이브러리를 불러오지 못했어요."));
+        loadResolvedEntry(entries);
       }
     })();
 
@@ -456,7 +465,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
         });
         setLibraryNextCursor(refreshed?.nextCursor ?? null);
         setLibraryStatus("error");
-        setLibraryError("다른 작업에서 VRM 라이브러리가 변경되어 첫 페이지부터 안전하게 다시 불러왔습니다.");
+        setLibraryError("다른 작업에서 VRM 라이브러리가 변경되어 첫 페이지부터 안전하게 다시 불러왔어요.");
         return;
       }
       setLibraryEntries((current: VrmLibraryEntry[]) => {
@@ -474,7 +483,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       setLibraryStatus("ready");
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
-      setLibraryError(getErrorMessage(caughtError, "저장된 VRM 다음 페이지를 불러오지 못했습니다."));
+      setLibraryError(getErrorMessage(caughtError, "저장된 VRM 다음 페이지를 불러오지 못했어요."));
     } finally {
       setIsLoadingLibraryPage(false);
     }
@@ -509,7 +518,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       setLibraryStatus("error");
       setLibraryError(getErrorMessage(
         caughtError,
-        "VRM 라이브러리를 다시 불러오지 못했습니다. 현재 목록을 유지하고 있습니다.",
+        "VRM 라이브러리를 다시 불러오지 못했어요. 현재 목록을 유지하고 있어요.",
       ));
     } finally {
       setIsLoadingLibraryPage(false);
@@ -550,7 +559,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       }).catch((caughtError: unknown) => {
         if (controller.signal.aborted || thumbnailWindowAbortRef.current !== controller) return;
         setLibraryStatus("error");
-        setLibraryError(getErrorMessage(caughtError, "표시 중인 VRM 썸네일을 불러오지 못했습니다."));
+        setLibraryError(getErrorMessage(caughtError, "표시 중인 VRM 썸네일을 불러오지 못했어요."));
       });
     },
     [],
@@ -601,70 +610,82 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
     const thumbnailFaceControllerSnapshot = avatarForgeFaceController.getSnapshot();
     const thumbnailVisualAuthority = captureVisualAuthorityRef.current;
     if (!thumbnailVisualAuthority) return;
-    if (!acquireVrmCaptureOperation("thumbnail")) return;
-    const releaseCaptureHelpers = acquireVrmCaptureHelperLease();
-    let finished = false;
+    const controller = new AbortController();
+    let firstFrame: number | null = null;
     let secondFrame: number | null = null;
-    setIsThumbnailCapturing(true);
+    let releaseHelpers: (() => void) | undefined;
     const finish = () => {
-      if (finished) return;
-      finished = true;
-      releaseCaptureHelpers();
+      if (!releaseHelpers) return;
+      releaseHelpers();
+      releaseHelpers = undefined;
       releaseVrmCaptureOperation("thumbnail");
       setIsThumbnailCapturing(false);
     };
-    const firstFrame = requestAnimationFrame(() => {
-      secondFrame = requestAnimationFrame(() => {
-        try {
-          if (
-            requestId !== thumbnailRequestRef.current
-            || proportionRigReceiptRef.current !== thumbnailProportionRigReceipt
-            || avatarForgeAuthorityIdentityRef.current !== thumbnailAvatarForgeIdentity
-            || avatarForgeFaceController.getSnapshot() !== thumbnailFaceControllerSnapshot
-            || captureVisualAuthorityRef.current?.identity !== thumbnailVisualAuthority.identity
-          ) return;
+    const capture = () => {
+      try {
+        if (
+          requestId !== thumbnailRequestRef.current
+          || proportionRigReceiptRef.current !== thumbnailProportionRigReceipt
+          || avatarForgeAuthorityIdentityRef.current !== thumbnailAvatarForgeIdentity
+          || avatarForgeFaceController.getSnapshot() !== thumbnailFaceControllerSnapshot
+          || captureVisualAuthorityRef.current?.identity !== thumbnailVisualAuthority.identity
+        ) return;
 
-          const currentCapture = captureRef.current;
-          if (!currentCapture.gl || !currentCapture.scene || !currentCapture.camera) return;
+        const currentCapture = captureRef.current;
+        if (!currentCapture.gl || !currentCapture.scene || !currentCapture.camera) return;
 
-          const { width, height } = roundThumbnailCaptureSize(currentCapture.gl.domElement);
-          const rgba = captureStudioVrmRgba(
-            currentCapture.gl,
-            currentCapture.scene,
-            currentCapture.camera,
-            { width, height },
-          );
-          const thumbnail = createCharacterThumbnail(rgba, width, height);
-          if (!thumbnail) return;
+        const { width, height } = roundThumbnailCaptureSize(currentCapture.gl.domElement);
+        const rgba = captureStudioVrmRgba(
+          currentCapture.gl,
+          currentCapture.scene,
+          currentCapture.camera,
+          { width, height },
+        );
+        const thumbnail = createCharacterThumbnail(rgba, width, height);
+        if (!thumbnail) return;
 
-          setLibraryEntries((entries: VrmLibraryEntry[]) => entries.map((entry: VrmLibraryEntry) => (entry.id === activeLibraryEntry.id ? { ...entry, thumbnail } : entry)));
-          if (activeLibraryEntry.source === "memory") {
-            const memoryModel = memoryVrmModelsRef.current.get(activeLibraryEntry.id);
-            if (memoryModel) {
-              memoryVrmModelsRef.current.set(activeLibraryEntry.id, {
-                ...memoryModel,
-                thumbnail,
-                updatedAt: Date.now(),
-              });
-            }
-            return;
+        setLibraryEntries((entries: VrmLibraryEntry[]) => entries.map((entry: VrmLibraryEntry) => (entry.id === activeLibraryEntry.id ? { ...entry, thumbnail } : entry)));
+        if (activeLibraryEntry.source === "memory") {
+          const memoryModel = memoryVrmModelsRef.current.get(activeLibraryEntry.id);
+          if (memoryModel) {
+            memoryVrmModelsRef.current.set(activeLibraryEntry.id, {
+              ...memoryModel,
+              thumbnail,
+              updatedAt: Date.now(),
+            });
           }
-          saveVrmThumbnail(activeLibraryEntry.id, thumbnail).catch((caughtError: unknown) => {
-            setLibraryError(getErrorMessage(caughtError, "썸네일을 저장하지 못했습니다."));
-          });
-        } catch (caughtError) {
-          setLibraryError(getErrorMessage(caughtError, "썸네일을 만들지 못했습니다."));
-        } finally {
-          finish();
+          return;
+        }
+        saveVrmThumbnail(activeLibraryEntry.id, thumbnail).catch((caughtError: unknown) => {
+          setLibraryError(getErrorMessage(caughtError, "썸네일을 저장하지 못했어요."));
+        });
+      } catch (caughtError) {
+        setLibraryError(getErrorMessage(caughtError, "썸네일을 만들지 못했어요."));
+      } finally {
+        finish();
+      }
+    };
+    const scheduleCapture = () => {
+      // 자동 미리보기는 손이 준비된 뒤에만 캡처 권한을 얻어 사용자의 원고 출력을 막지 않는다.
+      if (controller.signal.aborted || requestId !== thumbnailRequestRef.current || !acquireVrmCaptureOperation("thumbnail")) return;
+      releaseHelpers = acquireVrmCaptureHelperLease();
+      setIsThumbnailCapturing(true);
+      firstFrame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(capture); });
+    };
+    const pendingGrip = pendingStudioVrmGripSettlement(vrm, controller.signal);
+    if (pendingGrip) {
+      void pendingGrip.then(scheduleCapture, (error: unknown) => {
+        if (!controller.signal.aborted && !(error instanceof Error && error.name === "AbortError")) {
+          setLibraryError(getErrorMessage(error, "썸네일을 만들지 못했어요."));
         }
       });
-    });
-
+    } else {
+      scheduleCapture();
+    }
     return () => {
-      cancelAnimationFrame(firstFrame);
-      if (secondFrame !== null) {
-        cancelAnimationFrame(secondFrame);
-      }
+      controller.abort();
+      if (firstFrame !== null) cancelAnimationFrame(firstFrame);
+      if (secondFrame !== null) cancelAnimationFrame(secondFrame);
       finish();
     };
   }, [

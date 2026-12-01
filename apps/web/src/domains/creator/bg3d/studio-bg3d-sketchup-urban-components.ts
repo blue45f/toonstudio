@@ -45,7 +45,7 @@ export function buildSketchUpUrbanArchitecturalPrimitives(options: {
 
   switch (kind) {
     case "storefront-awning": {
-      const labelKo = "어닝·간판·쇼윈도 상가 파사드 (Storefront)";
+      const labelKo = "어닝, 간판, 쇼윈도 상가 파사드 (Storefront)";
       primitives.push(
         makeUrbanPrim("skp-arch-shop-wall", "Storefront_Main_Wall", "box", [0, round3(h * 0.5), 0], [round3(w), round3(h), round3(d * 0.45)], "#f1faee", "Arch_Storefront"),
         makeUrbanPrim("skp-arch-shop-sign", "Storefront_Sign_Fascia", "box", [0, round3(h * 0.86), round3(d * 0.25)], [round3(w * 0.96), round3(h * 0.18), 0.18], "#1d3557", "Arch_Storefront"),
@@ -62,7 +62,7 @@ export function buildSketchUpUrbanArchitecturalPrimitives(options: {
       return { labelKo, primitives };
     }
     case "rooftop-mechanical": {
-      const labelKo = "옥상 실외기·물탱크·배관 클러스터 (Rooftop)";
+      const labelKo = "옥상 실외기, 물탱크, 배관 클러스터 (Rooftop)";
       primitives.push(
         makeUrbanPrim("skp-arch-roof-curb", "Rooftop_Concrete_Pad", "box", [0, 0.1, 0], [round3(w), 0.2, round3(d)], "#adb5bd", "Arch_Rooftop"),
         makeUrbanPrim("skp-arch-roof-tank", "Rooftop_Water_Tank", "cylinder", [round3(-w * 0.26), round3(0.2 + h * 0.48), 0], [round3(Math.min(w, d) * 0.36), round3(h * 0.78), round3(Math.min(w, d) * 0.36)], "#457b9d", "Arch_Rooftop"),

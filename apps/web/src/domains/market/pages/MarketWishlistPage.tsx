@@ -28,7 +28,7 @@ import {
 
 export function MarketWishlistPage() {
   const bt = useBilingual("MarketWishlistPage");
-  useDocumentTitle(bt("찜 목록 · 창작 마켓", "Wishlist · Creator Market"));
+  useDocumentTitle(bt("찜한 소재 · 창작 마켓", "Wishlist · Creator Market"));
   useMetaDescription(
     bt(
       "내가 찜한 웹툰 창작 마켓 리소스들을 프로젝트별 무드보드 컬렉션으로 묶고, 공정 준비도와 출처 표기를 한 번에 점검하세요.",
@@ -104,14 +104,14 @@ export function MarketWishlistPage() {
         <div>
           <div className="flex items-center gap-2">
             <FolderHeart className="size-5 text-warn" />
-            <h1 className="text-xl font-bold text-fg sm:text-2xl">{bt("찜 목록", "Wishlist")}</h1>
+            <h1 className="text-xl font-bold text-fg sm:text-2xl">{bt("찜한 소재", "Wishlist")}</h1>
             <span className="numeral tnum rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-bold text-fg">
               {bt(`${wishlistCount}개`, `${wishlistCount} items`)}
             </span>
           </div>
           <p className="mt-1 text-xs text-fg-3">
             {bt(
-              "이 브라우저에 저장한 찜 목록 및 프로젝트 무드보드입니다. 소장·기기 설치와는 별개이며 소재 상세에서 현재 공개 상태와 사용권을 확인하세요.",
+              "이 브라우저에 저장한 찜한 소재와 프로젝트 무드보드예요. 소장이나 기기 설치와는 별개라서, 현재 공개 상태와 사용권은 소재 상세에서 확인하세요.",
               "Saved in this browser along with your project moodboards, separately from ownership and device installation.",
             )}
           </p>
@@ -137,24 +137,24 @@ export function MarketWishlistPage() {
           art="generic"
           className="mt-10"
           icon={Heart}
-          title={bt("찜한 에셋이 아직 없어요", "No saved assets yet")}
+          title={bt("찜한 소재가 아직 없어요", "No saved assets yet")}
           description={bt(
-            "마켓 카탈로그를 둘러보시면서 마음에 드는 에셋 카드 좌측 상단의 하트 버튼을 눌러보세요.",
+            "마켓 카탈로그를 둘러보시면서 마음에 드는 소재 카드 좌측 상단의 하트 버튼을 눌러보세요.",
             "Browse the market catalog and tap the heart button at the top-left of any asset card you like.",
           )}
-          primary={{ href: "/market/browse", label: bt("에셋 탐색하러 가기", "Explore assets") }}
+          primary={{ href: "/market/browse", label: bt("소재 탐색하러 가기", "Explore assets") }}
         />
       ) : (
         <section aria-label={bt("찜한 소재 목록", "Saved materials")}>
           <div
             data-testid="market-wishlist-quick-actions"
             role="group"
-            aria-label={bt("찜 목록 빠른 도구", "Wishlist quick tools")}
+            aria-label={bt("찜한 소재 빠른 도구", "Wishlist quick tools")}
             className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-4 py-3"
           >
             <span className="text-xs font-semibold text-fg-2">
               {bt(
-                "찜한 에셋을 구매하기 전에 내 원고 컷에서 시험하거나 스펙을 나란히 비교해 보세요.",
+                "찜한 소재를 구매하기 전에 내 원고 컷에서 시험하거나 스펙을 나란히 비교해 보세요.",
                 "Before buying saved assets, test them on your manuscript cut or compare specs side by side.",
               )}
             </span>
@@ -169,7 +169,7 @@ export function MarketWishlistPage() {
                 href="/market/compare"
                 className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9" })}
               >
-                {bt("에셋 나란히 비교", "Compare side by side")}
+                {bt("소재 나란히 비교", "Compare side by side")}
               </Link>
             </div>
           </div>
@@ -201,7 +201,7 @@ export function MarketWishlistPage() {
             <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
               <p className="text-sm font-bold text-fg">
                 {bt(
-                  `“${activeCollection.name}” 컬렉션에 배정된 찜 소재가 아직 없습니다`,
+                  `“${activeCollection.name}” 컬렉션에 배정된 찜 소재가 아직 없어요`,
                   `No saved items assigned to “${activeCollection.name}” yet`,
                 )}
               </p>

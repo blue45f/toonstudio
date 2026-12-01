@@ -75,10 +75,10 @@ function semanticMorphCount(profile: Partial<CharacterCapabilityProfile>): numbe
 }
 
 function identityFeature(ready: boolean, count: number): CharacterCompatibilityFeature {
-  if (!ready) return feature("identity", "unsupported", "캐릭터가 아직 준비되지 않았습니다.");
-  if (count >= 7) return feature("identity", "supported", `의미 조절 ${count}개를 사용할 수 있습니다.`);
-  if (count > 0) return feature("identity", "partial", `의미 조절 ${count}개만 사용할 수 있습니다.`);
-  return feature("identity", "unsupported", "이 모델에서 안전한 얼굴 조절을 찾지 못했습니다.");
+  if (!ready) return feature("identity", "unsupported", "캐릭터가 아직 준비되지 않았어요.");
+  if (count >= 7) return feature("identity", "supported", `의미 조절 ${count}개를 사용할 수 있어요.`);
+  if (count > 0) return feature("identity", "partial", `의미 조절 ${count}개만 사용할 수 있어요.`);
+  return feature("identity", "unsupported", "이 모델에서 안전한 얼굴 조절을 찾지 못했어요.");
 }
 
 function gradeFor(input: {
@@ -127,33 +127,33 @@ export function createCharacterCompatibilityReport(
   const features = Object.freeze([
     identityFeature(ready, morphCount),
     iris
-      ? feature("iris", "supported", "홍채를 다른 눈 재질과 분리해 조절할 수 있습니다.")
-      : feature("iris", ready ? "partial" : "unsupported", "홍채 재질을 확실하게 분리하지 못했습니다."),
+      ? feature("iris", "supported", "홍채를 다른 눈 재질과 분리해 조절할 수 있어요.")
+      : feature("iris", ready ? "partial" : "unsupported", "홍채 재질을 확실하게 분리하지 못했어요."),
     expressions.length >= 5
-      ? feature("expression", "supported", `표정 채널 ${expressions.length}개를 사용할 수 있습니다.`)
+      ? feature("expression", "supported", `표정 채널 ${expressions.length}개를 사용할 수 있어요.`)
       : expressions.length > 0
-        ? feature("expression", "partial", `표정 채널 ${expressions.length}개만 찾았습니다.`)
-        : feature("expression", "unsupported", "표정 채널을 찾지 못했습니다."),
+        ? feature("expression", "partial", `표정 채널 ${expressions.length}개만 찾았어요.`)
+        : feature("expression", "unsupported", "표정 채널을 찾지 못했어요."),
     humanoid
-      ? feature("pose", "supported", "휴머노이드 리그로 포즈와 손을 적용할 수 있습니다.")
-      : feature("pose", "unsupported", "휴머노이드 리그가 없어 포즈를 적용할 수 없습니다."),
+      ? feature("pose", "supported", "휴머노이드 리그로 포즈와 손을 적용할 수 있어요.")
+      : feature("pose", "unsupported", "휴머노이드 리그가 없어 포즈를 적용할 수 없어요."),
     wardrobe
-      ? feature("wardrobe", "supported", "몸 치수에 맞춰 의상을 배치할 수 있습니다.")
-      : feature("wardrobe", ready ? "partial" : "unsupported", "의상 피팅에 필요한 몸 치수가 준비되지 않았습니다."),
+      ? feature("wardrobe", "supported", "몸 치수에 맞춰 의상을 배치할 수 있어요.")
+      : feature("wardrobe", ready ? "partial" : "unsupported", "의상 피팅에 필요한 몸 치수가 준비되지 않았어요."),
     props
-      ? feature("accessories", "supported", "액세서리 부착 지점을 사용할 수 있습니다.")
-      : feature("accessories", ready ? "partial" : "unsupported", "액세서리 부착 기능을 확인하지 못했습니다."),
+      ? feature("accessories", "supported", "액세서리 부착 지점을 사용할 수 있어요.")
+      : feature("accessories", ready ? "partial" : "unsupported", "액세서리 부착 기능을 확인하지 못했어요."),
     originalHairCount > 0
-      ? feature("authored-hair", "supported", `모델 원본 헤어 메시 ${originalHairCount}개를 찾았습니다.`)
-      : feature("authored-hair", ready ? "partial" : "unsupported", "모델 원본 헤어를 찾지 못해 절차형 헤어만 사용할 수 있습니다."),
+      ? feature("authored-hair", "supported", `모델 원본 헤어 메시 ${originalHairCount}개를 찾았어요.`)
+      : feature("authored-hair", ready ? "partial" : "unsupported", "모델 원본 헤어를 찾지 못해 절차형 헤어만 사용할 수 있어요."),
     paint
-      ? feature("surface-paint", "supported", "읽을 수 있는 기본색 텍스처에 채색할 수 있습니다.")
-      : feature("surface-paint", "unsupported", "칠할 수 있는 기본색 텍스처를 준비하지 못했습니다."),
+      ? feature("surface-paint", "supported", "읽을 수 있는 기본색 텍스처에 채색할 수 있어요.")
+      : feature("surface-paint", "unsupported", "칠할 수 있는 기본색 텍스처를 준비하지 못했어요."),
     canonical
-      ? feature("semantic-psd", "supported", "공식 시맨틱 파츠로 분리 PSD를 만들 수 있습니다.")
+      ? feature("semantic-psd", "supported", "공식 시맨틱 파츠로 분리 PSD를 만들 수 있어요.")
       : ready && (morphCount > 0 || costumeSlots.length > 0 || originalHairCount > 0)
-        ? feature("semantic-psd", "partial", "이름·재질 구조에 따라 일부 PSD 레이어가 생략될 수 있습니다.")
-        : feature("semantic-psd", "unsupported", "분리 PSD에 필요한 파츠 구조를 찾지 못했습니다."),
+        ? feature("semantic-psd", "partial", "이름·재질 구조에 따라 일부 PSD 레이어가 생략될 수 있어요.")
+        : feature("semantic-psd", "unsupported", "분리 PSD에 필요한 파츠 구조를 찾지 못했어요."),
   ]);
 
   const grade = gradeFor({ canonical, ready, humanoid, morphCount, wardrobe, props, iris, paint });
@@ -162,9 +162,9 @@ export function createCharacterCompatibilityReport(
   const unsupportedCount = features.length - supportedCount - partialCount;
   const label = characterCompatibilityGradeLabel(grade);
   const summary = grade === "canonical"
-    ? "ToonStudio 공식 캐릭터 규격을 충족합니다."
+    ? "ToonStudio 공식 캐릭터 규격을 충족해요."
     : grade === "viewer"
-      ? "기본 보기와 제한된 출력만 권장합니다."
+      ? "기본 보기와 제한된 출력만 권장해요."
       : `${label} · 완전 지원 ${supportedCount} · 일부 지원 ${partialCount} · 미지원 ${unsupportedCount}`;
 
   return Object.freeze({

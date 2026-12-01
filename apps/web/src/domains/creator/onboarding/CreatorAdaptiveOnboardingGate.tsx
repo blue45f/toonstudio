@@ -99,19 +99,19 @@ const ACCOUNT_CONTEXT_COPY: Readonly<Record<CreatorAccountContext, {
   individual: {
     ko: "개인 창작",
     en: "Individual",
-    descriptionKo: "혼자 만들거나 개인 프로젝트 중심으로 작업합니다.",
+    descriptionKo: "혼자 만들거나 개인 프로젝트 중심으로 작업해요.",
     descriptionEn: "Create solo or focus on personal projects.",
   },
   education: {
     ko: "교육",
     en: "Education",
-    descriptionKo: "학생·수강생·강사처럼 학습과 수업 흐름을 함께 사용합니다.",
+    descriptionKo: "학생, 수강생, 강사처럼 배우고 가르치는 흐름에서 써요.",
     descriptionEn: "Use learning and teaching workflows for students or educators.",
   },
   studio: {
     ko: "팀 · 스튜디오",
     en: "Team · Studio",
-    descriptionKo: "여러 역할이 함께 제작하고 일정·검수·인계를 관리합니다.",
+    descriptionKo: "여러 역할이 함께 만들고 일정, 검수, 인계를 관리해요.",
     descriptionEn: "Coordinate roles, schedules, reviews and handoffs across a team.",
   },
 };
@@ -125,19 +125,19 @@ const EXPERIENCE_COPY: Readonly<Record<CreatorExperienceLevel, {
   beginner: {
     ko: "처음 · 입문",
     en: "Beginner",
-    descriptionKo: "제작 흐름과 도구 안내가 도움이 됩니다.",
+    descriptionKo: "제작 흐름과 도구 안내가 도움이 돼요.",
     descriptionEn: "More guidance around workflow and tools is useful.",
   },
   experienced: {
     ko: "경험 있음",
     en: "Experienced",
-    descriptionKo: "기본 제작 흐름을 알고 직접 선택하며 작업합니다.",
+    descriptionKo: "기본 제작 흐름을 알고 직접 선택하며 작업해요.",
     descriptionEn: "You know the core workflow and prefer choosing tools directly.",
   },
   professional: {
     ko: "현업 · 전문",
     en: "Professional",
-    descriptionKo: "연재·외주·납품처럼 빠른 제작 동선이 중요합니다.",
+    descriptionKo: "연재, 외주, 납품처럼 빠른 작업 동선이 중요해요.",
     descriptionEn: "Fast paths matter for serialization, client work and delivery.",
   },
 };
@@ -151,19 +151,19 @@ const MODE_COPY: Readonly<Record<CreatorWorkspaceMode, {
   guided: {
     ko: "Guided",
     en: "Guided",
-    descriptionKo: "큰 동선과 설명, 학습 도움을 더 많이 보여줍니다.",
+    descriptionKo: "큰 동선과 설명, 학습 도움을 더 많이 보여줘요.",
     descriptionEn: "Shows clearer actions, explanations and learning help.",
   },
   creator: {
     ko: "Creator",
     en: "Creator",
-    descriptionKo: "창작 도구와 안내의 균형을 맞춘 기본 작업 환경입니다.",
+    descriptionKo: "창작 도구와 안내의 균형을 맞춘 기본 작업 환경이에요.",
     descriptionEn: "Balances creation tools with lightweight guidance.",
   },
   production: {
     ko: "Production",
     en: "Production",
-    descriptionKo: "현업 제작을 위해 정보 밀도와 빠른 작업 동선을 높입니다.",
+    descriptionKo: "현업 제작에 맞춰 한 화면에 정보를 더 보여 주고 작업 동선을 줄여요.",
     descriptionEn: "Increases information density and fast production paths.",
   },
 };
@@ -284,7 +284,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
         if (!alive || controller.signal.aborted) return;
         setProfileError(cause instanceof Error
           ? cause.message
-          : localized(locale, "개인화 설정을 불러오지 못했습니다.", "Could not load personalization settings."));
+          : localized(locale, "개인화 설정을 불러오지 못했어요.", "Could not load personalization settings."));
       })
       .finally(() => {
         if (alive) setProfileLoading(false);
@@ -437,7 +437,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
       if (!mountedRef.current) return;
       if (saved.status !== "ready" || !saved.snapshot.document.onboardingComplete) {
         throw new Error(saved.error ?? localized(locale,
-          "작업 환경을 저장하지 못했습니다.", "Could not save your workspace."));
+          "작업 환경을 저장하지 못했어요.", "Could not save your workspace."));
       }
       setDismissed(true);
       acknowledgeCreatorOnboarding(userId);
@@ -447,7 +447,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
       if (!mountedRef.current) return;
       setProfileError(cause instanceof Error
         ? cause.message
-        : localized(locale, "작업 환경을 저장하지 못했습니다.", "Could not save your workspace."));
+        : localized(locale, "작업 환경을 저장하지 못했어요.", "Could not save your workspace."));
     } finally {
       savingRef.current = false;
       if (mountedRef.current) setSaving(false);
@@ -488,7 +488,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
               {localized(locale, "나에게 맞는 작업 환경 만들기", "Build a workspace around how you create")}
             </h1></Dialog.Title>
             <Dialog.Description asChild><p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">
-              {localized(locale, "기능을 없애지 않고 홈·메뉴·도움말의 우선순위만 조정합니다. 설정에서 언제든 다시 바꿀 수 있습니다.", "We never remove tools—only tune home, menu and guidance priority. You can change everything later.")}
+              {localized(locale, "기능은 그대로 두고 홈, 메뉴, 도움말의 순서만 바꿔요. 설정에서 언제든 다시 바꿀 수 있어요.", "We never remove tools—only tune home, menu and guidance priority. You can change everything later.")}
             </p></Dialog.Description>
           </div>
           <button
@@ -528,7 +528,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "어떤 환경에서 창작하나요?", "What kind of environment do you create in?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "계정 환경과 제작 경험을 분리해 설정합니다. 어떤 선택도 도구 접근 권한을 줄이지 않습니다.", "Set account context and creation experience separately. No choice removes tool access.")}
+                {localized(locale, "계정 환경과 제작 경험을 분리해 설정해요. 어떤 선택도 도구 접근 권한을 줄이지 않아요.", "Set account context and creation experience separately. No choice removes tool access.")}
               </p>
               <div className="mt-5 grid gap-2 md:grid-cols-3">
                 {CREATOR_ACCOUNT_CONTEXTS.map((id) => {
@@ -561,7 +561,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "제작 경험은 어느 정도인가요?", "How much creation experience do you have?")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-fg-2">
-                {localized(locale, "학생·아마추어·프로 같은 신분이 아니라 필요한 안내 수준을 판단하기 위한 값입니다.", "This measures desired guidance, not whether you are a student, amateur or professional by identity.")}
+                {localized(locale, "학생이나 프로 같은 신분이 아니라, 안내를 얼마나 보여 줄지 정하는 값이에요.", "This measures desired guidance, not whether you are a student, amateur or professional by identity.")}
               </p>
               <div className="mt-3 grid gap-2 md:grid-cols-3">
                 {CREATOR_EXPERIENCE_LEVELS.map((id) => {
@@ -607,8 +607,8 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
               </h2>
               <p className="mt-1 text-sm text-fg-2">
                 {experienceLevel === "beginner"
-                  ? localized(locale, "아직 어떤 역할인지 몰라도 괜찮아요. 정하지 않고 시작하면 모든 도구를 그대로 쓸 수 있고, 역할은 나중에 설정에서 정할 수 있습니다.", "It is fine not to know your role yet. Starting undecided keeps every tool available, and you can pick a role later in Settings.")
-                  : localized(locale, "여러 역할을 선택하고 대표 역할 하나를 지정하세요. 프로젝트별 실제 권한은 별도로 유지됩니다.", "Choose multiple roles and one primary role. Project permissions remain separate.")}
+                  ? localized(locale, "아직 어떤 역할인지 몰라도 괜찮아요. 정하지 않고 시작하면 모든 도구를 그대로 쓸 수 있고, 역할은 나중에 설정에서 정할 수 있어요.", "It is fine not to know your role yet. Starting undecided keeps every tool available, and you can pick a role later in Settings.")
+                  : localized(locale, "여러 역할을 선택하고 대표 역할 하나를 지정하세요. 프로젝트별 실제 권한은 별도로 유지돼요.", "Choose multiple roles and one primary role. Project permissions remain separate.")}
               </p>
               {experienceLevel === "beginner" ? (
                 <button
@@ -629,7 +629,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                       {localized(locale, "아직 정하지 않음", "Not decided yet")}
                     </span>
                     <span className="mt-1 block text-[0.72rem] leading-5 text-fg-2">
-                      {localized(locale, "역할 없이 전체 도구를 사용합니다. 이 상태 그대로 다음으로 건너뛸 수 있어요.", "Use all tools without a role. You can skip ahead exactly as you are.")}
+                      {localized(locale, "역할 없이 전체 도구를 사용해요. 이 상태 그대로 다음으로 건너뛸 수 있어요.", "Use all tools without a role. You can skip ahead exactly as you are.")}
                     </span>
                   </span>
                   {rolesUndecided ? <Check size={16} aria-hidden="true" className="shrink-0 text-accent" /> : null}
@@ -676,7 +676,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "ToonStudio에서 무엇을 하고 싶나요?", "What do you want to do in ToonStudio?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "복수 선택할 수 있으며 홈의 추천 카드와 빠른 실행 순서에 반영됩니다.", "Choose multiple goals. They tune recommendation cards and quick actions.")}
+                {localized(locale, "복수 선택할 수 있으며 홈의 추천 카드와 빠른 실행 순서에 반영돼요.", "Choose multiple goals. They tune recommendation cards and quick actions.")}
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {CREATOR_ROLE_USAGE_GOALS.map((goal) => {
@@ -707,7 +707,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "주로 혼자 작업하나요, 함께 작업하나요?", "Do you mostly create solo or with a team?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "계정 종류를 고정하지 않습니다. 개인 프로젝트는 단순하게 유지하고, 사람을 초대하면 협업 기능이 자연스럽게 확장됩니다.", "This never locks your account type. Solo projects stay simple, and collaboration tools expand naturally when you invite people.")}
+                {localized(locale, "계정 종류를 고정하지 않아요. 개인 프로젝트는 단순하게 유지하고, 사람을 초대하면 협업 기능이 자연스럽게 확장돼요.", "This never locks your account type. Solo projects stay simple, and collaboration tools expand naturally when you invite people.")}
               </p>
               <div className="mt-5 grid gap-3 md:grid-cols-2">
                 {([
@@ -715,7 +715,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                     id: "solo",
                     titleKo: "혼자 작업해요",
                     titleEn: "I work solo",
-                    descriptionKo: "멤버·역할·검수·실시간 협업 UI를 최소화해 캔버스와 내 작업에 집중합니다.",
+                    descriptionKo: "멤버, 역할, 검수, 실시간 협업 화면을 줄여 캔버스와 내 작업에 집중해요.",
                     descriptionEn: "Keeps member, role, review and realtime collaboration chrome out of the way so you can focus on your work.",
                     icon: UserRound,
                   },
@@ -723,7 +723,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                     id: "team",
                     titleKo: "함께 작업해요",
                     titleEn: "I work with a team",
-                    descriptionKo: "초대·역할·댓글·업무 배정·검수·Presence 등 협업 동선을 우선 노출합니다.",
+                    descriptionKo: "초대, 역할, 댓글, 업무 배정, 검수, 접속 상태 같은 협업 기능을 먼저 보여 줘요.",
                     descriptionEn: "Prioritizes invites, roles, comments, assignments, reviews and presence workflows.",
                     icon: UsersRound,
                   },
@@ -753,7 +753,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 })}
               </div>
               <p className="mt-3 text-xs leading-5 text-fg-3">
-                {localized(locale, "실제 팀 프로젝트에 참여하거나 멤버를 초대하면 Solo 선호여도 필요한 협업 기능은 자동으로 다시 표시됩니다.", "Actual team membership always re-enables required collaboration tools even if your default preference is Solo.")}
+                {localized(locale, "실제 팀 프로젝트에 참여하거나 멤버를 초대하면 Solo 선호여도 필요한 협업 기능은 자동으로 다시 표시돼요.", "Actual team membership always re-enables required collaboration tools even if your default preference is Solo.")}
               </p>
             </section>
           ) : null}
@@ -764,7 +764,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "어떤 작업 화면을 선호하나요?", "What kind of workspace do you prefer?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "기능 접근 권한은 동일하며 정보 밀도와 안내 수준만 달라집니다.", "Tool access stays the same; only information density and guidance change.")}
+                {localized(locale, "기능 접근 권한은 동일하며 정보 밀도와 안내 수준만 달라져요.", "Tool access stays the same; only information density and guidance change.")}
               </p>
               <div className="mt-5 grid gap-3 md:grid-cols-3">
                 {(["guided", "creator", "production"] as const).map((mode) => {
@@ -808,7 +808,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 {localized(locale, "내 작업 환경 미리보기", "Preview your workspace")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
-                {localized(locale, "저장하면 이 구성을 기본값으로 사용합니다. 프로젝트 역할이 있는 경우 프로젝트 역할이 우선합니다.", "This becomes your default. A project-specific role takes priority inside that project.")}
+                {localized(locale, "저장하면 이 구성을 기본값으로 사용해요. 프로젝트 역할이 있는 경우 프로젝트 역할이 우선해요.", "This becomes your default. A project-specific role takes priority inside that project.")}
               </p>
               <div className="mt-5 overflow-hidden rounded-3xl border border-accent/30 bg-panel">
                 <div className="border-b border-line bg-accent-soft/40 p-5 sm:p-6">
@@ -827,7 +827,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                     {primaryDefinition ? creatorText(primaryDefinition.workspaceTitle, locale) : localized(locale, "내 작업실", "My workspace")}
                   </h3>
                   <p className="mt-1 text-sm leading-6 text-fg-2">
-                    {primaryDefinition ? creatorText(primaryDefinition.workspaceSummary, locale) : localized(locale, "대표 역할을 선택하면 맞춤 작업실을 미리 볼 수 있습니다.", "Choose a primary role to preview your workspace.")}
+                    {primaryDefinition ? creatorText(primaryDefinition.workspaceSummary, locale) : localized(locale, "대표 역할을 선택하면 맞춤 작업실을 미리 볼 수 있어요.", "Choose a primary role to preview your workspace.")}
                   </p>
                 </div>
                 <div className={cn("grid gap-3 p-4 sm:p-5", workspaceMode === "production" ? "lg:grid-cols-[0.8fr_1.2fr]" : "lg:grid-cols-[1fr_1.4fr]")}>
@@ -860,10 +860,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 notificationOverrides={workspace.snapshot.document.notificationOverrides}
               />
               <p className="mt-3 text-xs leading-5 text-fg-3">
-                {localized(locale, "전체 도구는 항상 ‘모든 도구’와 검색에서 접근할 수 있습니다. 개인화는 기능을 숨기거나 권한을 변경하지 않습니다.", "All tools remain available through All Tools and search. Personalization never removes capabilities or changes permissions.")}
+                {localized(locale, "전체 도구는 항상 ‘모든 도구’와 검색에서 접근할 수 있어요. 개인화는 기능을 숨기거나 권한을 변경하지 않아요.", "All tools remain available through All Tools and search. Personalization never removes capabilities or changes permissions.")}
               </p>
               <p className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/40 px-3 py-2 text-xs font-bold leading-5 text-fg">
-                {localized(locale, `완료하면 바로 “${completionAction.labelKo}”(으)로 이동합니다.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
+                {localized(locale, `완료하면 바로 “${completionAction.labelKo}”(으)로 이동해요.`, `When you finish, you will go straight to “${completionAction.labelEn}”.`)}
               </p>
             </section>
           ) : null}

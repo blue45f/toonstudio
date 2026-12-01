@@ -10,11 +10,13 @@
 import { MToonMaterial, type VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 
-import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
+import { isStudioVrmCustomPart, STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmGarmentWeaveNormalTexture,
   createStudioVrmHairAngelRingMatcapTexture,
+  createStudioVrmHairStrandAlbedoTexture,
+  createStudioVrmHairStrandNormalTexture,
   createStudioVrmSmoothOutlineGeometry,
   createStudioVrmSpecularMatcapTexture,
   smoothStudioVrmCoincidentNormals,
@@ -36,16 +38,47 @@ export {
   createStudioVrmFeatheredDiscAlphaTexture,
   createStudioVrmGarmentWeaveNormalTexture,
   createStudioVrmHairAngelRingMatcapTexture,
+  createStudioVrmHairStrandAlbedoTexture,
+  createStudioVrmHairStrandNormalTexture,
   createStudioVrmSmoothOutlineGeometry,
   createStudioVrmSpecularMatcapTexture,
   smoothStudioVrmCoincidentNormals,
 };
 
 export const STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY = "studioVrmCustomPartMaterial";
-export const STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY = "studioVrmCustomPartOutline";
+export { STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY };
 export const STUDIO_VRM_CUSTOM_PART_OWNED_TEXTURES_KEY = "studioVrmCustomPartOwnedTextures";
 export const STUDIO_VRM_ACTIVE_MATERIAL_FX_KEY = "__studioVrmActiveMaterialFx";
 export const STUDIO_VRM_ACTIVE_MTOON_CONTROLS_KEY = "__studioVrmActiveMtoonControls";
+
+const MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX = ",vcolor-rgb-v1";
+const PATCHED_MTOON_MATERIALS = new WeakSet<MToonMaterial>();
+
+/**
+ * Three.js r170+에서 `USE_COLOR` 활성화 시 `vColor`가 `vec4`로 선언되지만,
+ * `@pixiv/three-vrm-materials-mtoon@3.5.5` 프래그먼트 셰이더가 `vec3 *= vColor;`를 써서
+ * WebGLProgram 컴파일 오류가 나는 문제를 패치한다(`.rgb` swizzle은 `vec3`/`vec4` 모두 유효).
+ */
+export function patchStudioVrmMToonVertexColorShader<T extends MToonMaterial>(material: T): T {
+  if (typeof material.fragmentShader === "string") {
+    material.fragmentShader = material.fragmentShader
+      .replace(/\bdiffuseColor\.rgb\s*\*=\s*vColor\s*;/gu, "diffuseColor.rgb *= vColor.rgb;")
+      .replace(/\bmaterial\.shadeColor\.rgb\s*\*=\s*vColor\s*;/gu, "material.shadeColor.rgb *= vColor.rgb;");
+  }
+  if (!PATCHED_MTOON_MATERIALS.has(material)) {
+    PATCHED_MTOON_MATERIALS.add(material);
+    const originalCacheKey = typeof material.customProgramCacheKey === "function"
+      ? material.customProgramCacheKey.bind(material)
+      : null;
+    material.customProgramCacheKey = () => {
+      const base = originalCacheKey ? originalCacheKey() : "";
+      return base.includes(MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX)
+        ? base
+        : `${base}${MTOON_VCOLOR_PATCH_CACHE_KEY_SUFFIX}`;
+    };
+  }
+  return material;
+}
 
 export interface StudioVrmActiveMaterialFxSnapshot {
   readonly shadeColor: string | null;
@@ -121,25 +154,6 @@ function median(values: readonly number[], fallback: number): number {
   return sorted[Math.floor(sorted.length / 2)] ?? fallback;
 }
 
-function isCustomOrDerivativeObject(object: THREE.Object3D): boolean {
-  let current: THREE.Object3D | null = object;
-  while (current) {
-    const data = current.userData;
-    if (
-      data.toonSpectrumAvatarForge === true
-      || data[STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY] === true
-      || typeof data.characterAuthoringDerivative === "string"
-      || data.characterCanonicalPart === true
-      || current.name.startsWith("wardrobe:")
-      || current.name.startsWith("prop:")
-    ) {
-      return true;
-    }
-    current = current.parent;
-  }
-  return isStudioAuthoredAttachment(object);
-}
-
 /**
  * VRM 본체 메시의 MToon 파라미터(셀 경계·그림자 색조·외곽선·림라이트)를 샘플링한다.
  * 커스텀 파츠 자체는 건너뛰어 자기 참조로 프로필이 드리프트하지 않게 한다.
@@ -166,7 +180,7 @@ export function sampleStudioVrmBodyMtoonProfile(
 
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.visible || isCustomOrDerivativeObject(mesh)) return;
+    if (!mesh.isMesh || !mesh.visible || isStudioVrmCustomPart(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const raw of materials) {
       const mat = raw as MToonReadableMaterial | undefined;
@@ -327,54 +341,72 @@ export function createStudioVrmHairMToonMaterials(
 ): StudioVrmHairMaterialBundle {
   const baseColor = new THREE.Color(hair.baseColor);
   const tipColor = new THREE.Color(hair.tipColor);
+  const shine = clamp(hair.shine, 0, 1);
   const shadeColor = deriveStudioVrmHarmonizedShadeColor(
     new THREE.Color(0xffffff),
     profile,
     hair.shadowColor
-      ? `#${new THREE.Color(hair.shadowColor).lerp(new THREE.Color("#b8bfd8"), 0.36).getHexString()}`
+      ? `#${new THREE.Color(hair.shadowColor).lerp(new THREE.Color("#c2cae2"), 0.42).getHexString()}`
       : undefined,
   );
-  // vertexColors가 이미 baseColor를 담고 있으므로 shadeColorFactor는 밝기·색조 배율로 동작한다.
-  shadeColor.copy(new THREE.Color(profile.shadeTintHex)).multiplyScalar(clamp(profile.shadeDarkness * 1.06, 0.62, 0.84));
+  // vertexColors가 기본색·결 그림자를 담고 있으므로 shadeColorFactor는 과하게 바래지 않는 선명한 셀 톤 배율로 맞춘다.
+  shadeColor.copy(new THREE.Color(profile.shadeTintHex)).multiplyScalar(clamp(profile.shadeDarkness * 1.0, 0.68, 0.8));
   if (hair.shadowColor) {
     const customShadow = new THREE.Color(hair.shadowColor);
     const hsl = { h: 0, s: 0, l: 0 };
     customShadow.getHSL(hsl);
-    shadeColor.lerp(new THREE.Color().setHSL(hsl.h, clamp(hsl.s * 0.55, 0.05, 0.45), 0.72), 0.42);
+    shadeColor.lerp(new THREE.Color().setHSL(hsl.h, clamp(hsl.s * 0.55, 0.06, 0.48), 0.72), 0.35);
   }
 
-  const outlineColor = deriveStudioVrmHarmonizedOutlineColor(baseColor, profile, hair.shadowColor);
-  const matcap = createStudioVrmHairAngelRingMatcapTexture(hair.shine);
-  const matcapFactor = tipColor.clone().lerp(new THREE.Color("#fff9f2"), 0.55).multiplyScalar(0.18 + clamp(hair.shine, 0, 1) * 0.34);
-  const rimColor = tipColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.65);
+  // 헤어 외곽선은 검은 띠로 뜨지 않도록 모발 본연의 색조를 섞고 조명 반영률을 높인다.
+  const outlineColor = deriveStudioVrmHarmonizedOutlineColor(baseColor, profile, hair.shadowColor)
+    .lerp(baseColor.clone().multiplyScalar(0.56), 0.35);
+  const strandAlbedo = createStudioVrmHairStrandAlbedoTexture(shine);
+  const strandNormal = createStudioVrmHairStrandNormalTexture();
+  const matcap = createStudioVrmHairAngelRingMatcapTexture(clamp(0.24 + shine * 0.76, 0, 1));
+  // 링 외부 배경이 순수 암부(0)인 이중 초승달 매트캡에 맞춰, 어두운 모발색은 깊게 유지하면서 링 대역만 선명하게 띄운다.
+  const matcapFactor = tipColor
+    .clone()
+    .lerp(new THREE.Color("#fff7ec"), 0.58)
+    .multiplyScalar(0.3 + shine * 0.68);
+  const rimColor = tipColor.clone().lerp(new THREE.Color(profile.rimColorHex), 0.42);
+  const hairShadingShift = clamp(profile.shadingShiftFactor - 0.04, -0.35, 0.14);
+  const hairGiEqualization = clamp(profile.giEqualizationFactor * 0.85, 0.65, 0.82);
+  const hairOutlineLightingMix = clamp(Math.max(profile.outlineLightingMixFactor, 0.66), 0.25, 0.9);
+  const hairRimLightingMix = clamp(profile.rimLightingMixFactor * 0.9 + 0.06, 0.22, 0.74);
+  const hairRimFresnelPower = clamp(Math.max(profile.parametricRimFresnelPowerFactor, 4.4), 4.2, 6.2);
+  const hairRimLift = clamp(profile.parametricRimLiftFactor * 0.45 + shine * 0.04, 0.02, 0.11);
 
-  const main = new MToonMaterial({
+  const main = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     color: new THREE.Color(0xffffff),
+    map: strandAlbedo,
+    normalMap: strandNormal,
+    normalScale: new THREE.Vector2(0.45, 0.25),
     vertexColors: true,
     ignoreVertexColor: false,
     shadeColorFactor: shadeColor,
     shadingToonyFactor: profile.shadingToonyFactor,
-    shadingShiftFactor: profile.shadingShiftFactor,
-    giEqualizationFactor: profile.giEqualizationFactor,
+    shadingShiftFactor: hairShadingShift,
+    giEqualizationFactor: hairGiEqualization,
     matcapTexture: matcap,
     matcapFactor,
     parametricRimColorFactor: rimColor,
-    rimLightingMixFactor: profile.rimLightingMixFactor,
-    parametricRimFresnelPowerFactor: profile.parametricRimFresnelPowerFactor,
-    parametricRimLiftFactor: profile.parametricRimLiftFactor,
+    rimLightingMixFactor: hairRimLightingMix,
+    parametricRimFresnelPowerFactor: hairRimFresnelPower,
+    parametricRimLiftFactor: hairRimLift,
     outlineWidthMode: profile.outlineWidthMode,
     outlineWidthFactor: profile.outlineWidthFactor,
     outlineColorFactor: outlineColor,
-    outlineLightingMixFactor: profile.outlineLightingMixFactor,
+    outlineLightingMixFactor: hairOutlineLightingMix,
     side: THREE.DoubleSide,
     transparent: false,
     depthWrite: true,
-  });
+  }));
   main.name = "ToonStudioAvatarForgeHair_MToon";
   main.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "hair" };
   main.userData.toonstudioComponent = "hair";
 
-  const outline = new MToonMaterial({
+  const outline = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     color: new THREE.Color(0xffffff),
     isOutline: true,
     side: THREE.BackSide,
@@ -382,20 +414,20 @@ export function createStudioVrmHairMToonMaterials(
     depthWrite: true,
     outlineWidthMode: profile.outlineWidthMode,
     outlineWidthFactor: profile.outlineWidthMode === "screenCoordinates"
-      ? clamp(profile.outlineWidthFactor * 0.9, 0.0009, 0.0022)
-      : clamp(profile.outlineWidthFactor * 0.95, 0.001, 0.0024),
+      ? clamp(profile.outlineWidthFactor * 0.78, 0.0008, 0.0018)
+      : clamp(profile.outlineWidthFactor * 0.8, 0.0008, 0.002),
     outlineColorFactor: outlineColor,
-    outlineLightingMixFactor: profile.outlineLightingMixFactor,
+    outlineLightingMixFactor: hairOutlineLightingMix,
     shadeColorFactor: shadeColor,
     shadingToonyFactor: profile.shadingToonyFactor,
-    shadingShiftFactor: profile.shadingShiftFactor,
-    giEqualizationFactor: profile.giEqualizationFactor,
-  });
+    shadingShiftFactor: hairShadingShift,
+    giEqualizationFactor: hairGiEqualization,
+  }));
   outline.name = "ToonStudioAvatarForgeHairOutline_MToon";
   outline.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "hair-outline" };
   outline.userData.toonstudioComponent = "hair";
 
-  return { main, outline, ownedTextures: [matcap] };
+  return { main, outline, ownedTextures: [matcap, strandAlbedo, strandNormal] };
 }
 
 /** 워드로브·스커트용 통합 `MToonMaterial`을 생성·갱신한다(금속 블랙 붕괴 방지 + 직조 노멀맵 + 셀 셰이딩). */
@@ -406,11 +438,11 @@ export function createStudioVrmGarmentMToonMaterial(
   weaveNormalTexture: THREE.DataTexture | null,
   profile: StudioVrmBodyMtoonProfile = DEFAULT_STUDIO_VRM_MTOON_PROFILE,
 ): MToonMaterial {
-  const material = new MToonMaterial({
+  const material = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     side: THREE.DoubleSide,
     transparent: false,
     depthWrite: true,
-  });
+  }));
   material.name = part ? `wardrobe-mtoon:${part.bone}` : `wardrobe-mtoon:${fabricId}`;
   material.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "garment", profile };
   applyStudioVrmGarmentMToonStyle(material, part, itemColor, fabricId, weaveNormalTexture, profile);
@@ -430,6 +462,7 @@ export function applyStudioVrmGarmentMToonStyle(
 ): void {
   const fabric = wardrobeFabricById(fabricId) ?? WARDROBE_FABRICS[0];
   const color = new THREE.Color(part?.color ?? itemColor);
+  if (part?.shape.kind === "lathe" && part.shape.tailoring === "blazer-facing") color.offsetHSL(0, -0.015, 0.033);
   const metalness = part?.metalness ?? fabric.metalness;
   const roughness = part?.metalness !== undefined && part.metalness > 0.35
     ? part.roughness ?? fabric.roughness
@@ -502,7 +535,7 @@ export function attachStudioVrmGarmentOutlineMesh(
   profile: StudioVrmBodyMtoonProfile,
 ): THREE.Mesh | null {
   if (profile.outlineWidthMode === "none" || profile.outlineWidthFactor <= 0) return null;
-  const outlineMaterial = new MToonMaterial({
+  const outlineMaterial = patchStudioVrmMToonVertexColorShader(new MToonMaterial({
     color: new THREE.Color(0xffffff),
     isOutline: true,
     side: THREE.BackSide,
@@ -516,7 +549,7 @@ export function attachStudioVrmGarmentOutlineMesh(
     shadingToonyFactor: baseMaterial.shadingToonyFactor,
     shadingShiftFactor: baseMaterial.shadingShiftFactor,
     giEqualizationFactor: baseMaterial.giEqualizationFactor,
-  });
+  }));
   outlineMaterial.name = `${hostMesh.name || "wardrobe"}:outline`;
   outlineMaterial.userData[STUDIO_VRM_CUSTOM_PART_MATERIAL_KEY] = { role: "garment-outline", profile };
 

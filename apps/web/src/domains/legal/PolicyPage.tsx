@@ -20,6 +20,7 @@ import {
   type PolicyDocument,
   type PolicySlug,
 } from "./policy-content";
+import { DocumentToneSurface } from "./document-tone-surface";
 import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
 import { PrivacyPolicyLayout } from "./PrivacyPolicyLayout";
 import "./policy-page.css";
@@ -54,8 +55,8 @@ const POLICY_SUMMARIES: Record<PolicySlug, { ko: readonly string[]; en: readonly
   "privacy-policy": {
     ko: [
       "서비스 제공에 필요한 계정·이용 정보만 목적별로 구분해 처리합니다.",
-      "기기 내 AI와 MediaPipe 처리는 가능한 한 브라우저 안에서 수행하며 전송 범위를 별도로 안내합니다.",
-      "사용자는 개인정보 열람·정정·삭제와 처리 제한을 요청할 수 있습니다.",
+      "기기 안 AI와 MediaPipe 처리는 되도록 브라우저 안에서 하고, 밖으로 보내는 범위는 따로 안내합니다.",
+      "사용자는 개인정보의 열람과 정정, 삭제, 처리 제한을 요청할 수 있습니다.",
     ],
     en: [
       "Only account and usage information needed to provide the service is processed, separated by purpose.",
@@ -158,7 +159,7 @@ export function PolicyArticle({ doc, focusableSections = false }: { doc: PolicyD
 export function PolicyErrorFallback({ slug, label, onRetry }: { slug: PolicySlug; label: string; onRetry?: () => void }) {
   return (
     <div className="mt-8 space-y-4">
-      <ErrorState title={bi(`${label}을 표시하지 못했습니다.`, `Could not display ${label}.`)} message={bi("페이지를 새로고침하거나 잠시 후 다시 시도해 주세요.", "Reload the page or try again in a moment.")} onRetry={onRetry} />
+      <ErrorState title={bi(`${label}을 표시하지 못했습니다.`, `Could not display ${label}.`)} message={bi("페이지를 새로고침하거나 잠시 후 다시 시도해 주십시오.", "Reload the page or try again in a moment.")} onRetry={onRetry} />
       <a href={policyPublicUrl(slug)} className={buttonClass({ size: "sm", variant: "outline" })}>{bi("자사 정책 페이지 다시 열기", "Reopen the first-party policy page")}</a>
     </div>
   );
@@ -174,68 +175,70 @@ function PolicyPageShell({ slug, eyebrow, fallbackName }: { slug: PolicySlug; ey
   useDocumentTitle(title);
 
   return (
-    <Container size="wide" className="policy-page py-8 sm:py-12 lg:py-16">
-      <DocumentReadingProgress />
-      <header className="max-w-4xl">
-        <p className="eyebrow text-accent">{eyebrow}</p>
-        <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,7vw,4.5rem)] font-bold leading-[1] tracking-[-0.055em] text-fg">{title}</h1>
-        <div className="mt-5 flex flex-wrap gap-2 text-xs text-fg-2">
-          {effective ? <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3"><CalendarDays size={14} aria-hidden="true" />{bi("시행일", "Effective")} {effective}</span> : null}
-          <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3"><FileText size={14} aria-hidden="true" />{doc.versionLabel}</span>
-          <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3 font-mono">ID {shortContentHash(doc.contentHash)}</span>
-        </div>
-      </header>
-
-      <SectionArt
-        image="explore"
-        className="mt-8 aspect-[21/9] w-full rounded-3xl border border-line object-cover print:hidden"
-      />
-
-      <section className="policy-page__summary mt-8 rounded-3xl border border-accent/25 bg-accent-soft/25 p-5 sm:p-7" aria-labelledby="policy-summary-title">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-card text-accent"><ShieldCheck size={19} aria-hidden="true" /></span>
-          <div>
-            <h2 id="policy-summary-title" className="font-display text-lg font-bold text-fg">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
-            <p className="mt-1 text-xs leading-6 text-fg-3">{bi("아래 요약은 이해를 돕기 위한 안내이며, 권리와 의무는 전체 정책 본문을 기준으로 합니다.", "The summary below is a guide to help understanding; rights and duties follow the full policy text.")}</p>
+    <DocumentToneSurface kind="legal">
+      <Container size="wide" className="policy-page py-8 sm:py-12 lg:py-16">
+        <DocumentReadingProgress />
+        <header className="max-w-4xl">
+          <p className="eyebrow text-accent">{eyebrow}</p>
+          <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,7vw,4.5rem)] font-bold leading-[1] tracking-[-0.055em] text-fg">{title}</h1>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs text-fg-2">
+            {effective ? <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3"><CalendarDays size={14} aria-hidden="true" />{bi("시행일", "Effective")} {effective}</span> : null}
+            <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3"><FileText size={14} aria-hidden="true" />{doc.versionLabel}</span>
+            <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-card px-3 font-mono">ID {shortContentHash(doc.contentHash)}</span>
           </div>
-        </div>
-        <ul className="mt-5 grid gap-3 md:grid-cols-3">
-          {bi(POLICY_SUMMARIES[slug].ko, POLICY_SUMMARIES[slug].en).map((item, index) => (
-            <li key={item} className="rounded-2xl border border-line bg-card/80 p-4 text-sm leading-6 text-fg-2">
-              <strong className="mb-2 block font-display text-xs text-accent">0{index + 1}</strong>{item}
-            </li>
-          ))}
-        </ul>
-      </section>
+        </header>
 
-      <div className="policy-page__layout mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,46rem)] lg:items-start lg:justify-between">
-        <aside className="policy-page__toc lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
-          <div className="rounded-2xl border border-line bg-panel/60 p-4">
-            <h2 className="font-display text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
-            <nav className="mt-3 max-h-[58vh] overflow-y-auto pr-1">
-              <ol className="space-y-1">
-                {outline.map((item, index) => (
-                  <li key={item.id}>
-                    <a href={`#${item.id}`} className="flex min-h-10 items-start gap-2 rounded-lg px-2 py-2 text-xs leading-5 text-fg-3 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                      <span className="mt-px font-mono text-xs text-accent">{String(index + 1).padStart(2, "0")}</span>
-                      <span>{item.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            <button type="button" onClick={() => window.print()} className="policy-page__print mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-xs font-bold text-fg-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-              <Printer size={15} aria-hidden="true" />{bi("인쇄·PDF 저장", "Print / save as PDF")}
-            </button>
+        <SectionArt
+          image="explore"
+          className="mt-8 aspect-[21/9] w-full rounded-3xl border border-line object-cover print:hidden"
+        />
+
+        <section className="policy-page__summary mt-8 rounded-3xl border border-accent/25 bg-accent-soft/25 p-5 sm:p-7" aria-labelledby="policy-summary-title">
+          <div className="flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-card text-accent"><ShieldCheck size={19} aria-hidden="true" /></span>
+            <div>
+              <h2 id="policy-summary-title" className="font-display text-lg font-bold text-fg">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
+              <p className="mt-1 text-xs leading-6 text-fg-3">{bi("아래 요약은 이해를 돕기 위한 안내이며, 권리와 의무는 전체 정책 본문을 기준으로 합니다.", "The summary below is a guide to help understanding; rights and duties follow the full policy text.")}</p>
+            </div>
           </div>
-        </aside>
-        <article aria-label={`${title} 전체 본문`} className="min-w-0 max-w-[46rem]">
-          <PolicyArticle doc={doc} />
-        </article>
-      </div>
+          <ul className="mt-5 grid gap-3 md:grid-cols-3">
+            {bi(POLICY_SUMMARIES[slug].ko, POLICY_SUMMARIES[slug].en).map((item, index) => (
+              <li key={item} className="rounded-2xl border border-line bg-card/80 p-4 text-sm leading-6 text-fg-2">
+                <strong className="mb-2 block font-display text-xs text-accent">0{index + 1}</strong>{item}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <LegalRelatedDocs currentHref={policyPublicUrl(slug)} />
-    </Container>
+        <div className="policy-page__layout mt-10 grid gap-10 lg:grid-cols-[15rem_minmax(0,46rem)] lg:items-start lg:justify-between">
+          <aside className="policy-page__toc lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
+            <div className="rounded-2xl border border-line bg-panel/60 p-4">
+              <h2 className="font-display text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
+              <nav className="mt-3 max-h-[58vh] overflow-y-auto pr-1">
+                <ol className="space-y-1">
+                  {outline.map((item, index) => (
+                    <li key={item.id}>
+                      <a href={`#${item.id}`} className="flex min-h-10 items-start gap-2 rounded-lg px-2 py-2 text-xs leading-5 text-fg-3 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                        <span className="mt-px font-mono text-xs text-accent">{String(index + 1).padStart(2, "0")}</span>
+                        <span>{item.label}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+              <button type="button" onClick={() => window.print()} className="policy-page__print mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-card px-3 text-xs font-bold text-fg-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                <Printer size={15} aria-hidden="true" />{bi("인쇄·PDF 저장", "Print / save as PDF")}
+              </button>
+            </div>
+          </aside>
+          <article aria-label={`${title} 전체 본문`} className="min-w-0 max-w-[46rem]">
+            <PolicyArticle doc={doc} />
+          </article>
+        </div>
+
+        <LegalRelatedDocs currentHref={policyPublicUrl(slug)} />
+      </Container>
+    </DocumentToneSurface>
   );
 }
 

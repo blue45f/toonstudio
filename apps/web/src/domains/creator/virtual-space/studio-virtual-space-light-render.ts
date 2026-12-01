@@ -361,7 +361,7 @@ export function buildStudioLightGlowSprite(
   const size = STUDIO_LIGHT_GLOW_SIZE;
   const canvas = deps.createCanvas(size, size);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   gradient.addColorStop(0, "rgba(255, 255, 255, 0.85)");
   gradient.addColorStop(0.35, "rgba(255, 255, 255, 0.38)");

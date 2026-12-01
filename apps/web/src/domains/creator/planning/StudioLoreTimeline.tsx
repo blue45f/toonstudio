@@ -40,7 +40,7 @@ export function StudioLoreTimeline({ lore, characters, worldHref }: StudioLoreTi
         <p>
           세계관 설정에 적어 둔 사건을 시간 순서로 모은 전용 보기예요. 허브의
           연표와 같은 설정을 보므로, 허브에서 사건을 고치면 여기도 바로
-          따라갑니다. 사건을 추가하거나 시기·순서를 바꾸려면 세계관 설정에서
+          따라가요. 사건을 추가하거나 시기·순서를 바꾸려면 세계관 설정에서
           해 주세요.
         </p>
         {worldHref && (
@@ -56,7 +56,7 @@ export function StudioLoreTimeline({ lore, characters, worldHref }: StudioLoreTi
             <p>{r3c04StatusText("studio.r3c04Status.planning.loreTimeline.empty", "아직 세계관 설정이 없어서 보여 줄 연표가 없어요.")}</p>
             <p>
               세계관 설정에서 장소·세력 같은 항목과 함께 사건을 적어 두면,
-              그 사건들이 여기서 시간 순서대로 쌓입니다. 예시 세계로 시작하면
+              그 사건들이 여기서 시간 순서대로 쌓여요. 예시 세계로 시작하면
               연표가 어떻게 보이는지 바로 확인할 수 있어요.
             </p>
             {worldHref && (
@@ -74,7 +74,7 @@ export function StudioLoreTimeline({ lore, characters, worldHref }: StudioLoreTi
             <p>
               세계관 설정에서 항목 종류를 &ldquo;연표 사건&rdquo;으로 골라
               사건을 추가하고, 시기 표기(예: 대침수 12년 뒤)와 순서를 적어
-              주세요. 적힌 순서 그대로 여기 나타납니다.
+              주세요. 적힌 순서 그대로 여기 나타나요.
             </p>
             {worldHref && (
               <p>
@@ -90,7 +90,7 @@ export function StudioLoreTimeline({ lore, characters, worldHref }: StudioLoreTi
             <p>
               시기 미정인 사건은 순서가 정해지지 않아 연표 맨 뒤에 이름
               순서로 놓여 있어요. 세계관 설정에서 시기 표기나 순서를 적으면
-              제자리를 찾습니다.
+              제자리를 찾아요.
             </p>
           )}
           <ol>

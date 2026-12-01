@@ -1,4 +1,13 @@
 import {
+  DEFAULT_CONDITIONAL_BATCH_MACRO,
+  createBatchMacroCutsFromStoryboard,
+  executeEpisodeBatchMacro,
+  type CutAssetIntegrity,
+  type EpisodeBatchMacroReport,
+  type MacroCommitPolicy,
+  type RecordedEpisodeMacro,
+} from "./conditional-episode-batch-macro";
+import {
   computeLightballShading,
   createCharacterDnaProfile,
   updateCharacterDnaSelection,
@@ -106,7 +115,7 @@ export function runHyperAutomationPipeline(options: {
 }): HyperAutomationPipelineRun {
   const validation = validateRequiredMinimalInput(options.input);
   if (!validation.valid) {
-    throw new Error(validation.message ?? "아이디어 한 줄이 필요합니다.");
+    throw new Error(validation.message ?? "아이디어 한 줄이 필요해요.");
   }
 
   const profile = getSpectrumProfile(options.mode);
@@ -352,13 +361,13 @@ export function rerunSinglePipelineStage(
 ): SingleStageRerunResult {
   const target = run.stages.find((stage) => stage.id === stageId);
   if (!target) {
-    return { run, skippedBecauseLocked: false, message: "대상 단계를 찾지 못했습니다." };
+    return { run, skippedBecauseLocked: false, message: "대상 단계를 찾지 못했어요." };
   }
   if (target.manualLocked) {
     return {
       run,
       skippedBecauseLocked: true,
-      message: `"${target.title}" 단계는 수동 잠금 상태라 보호됩니다. 잠금을 해제한 뒤 다시 생성하세요.`,
+      message: `"${target.title}" 단계는 수동 잠금 상태라 보호돼요. 잠금을 해제한 뒤 다시 생성하세요.`,
     };
   }
 
@@ -411,7 +420,7 @@ export function rerunSinglePipelineStage(
       stages,
     },
     skippedBecauseLocked: false,
-    message: `"${target.title}" 단계만 v${target.generationCount + 1}(변주 #${nextSeed})로 다시 생성했습니다.`,
+    message: `"${target.title}" 단계만 v${target.generationCount + 1}(변주 #${nextSeed})로 다시 생성했어요.`,
   };
 }
 
@@ -519,4 +528,30 @@ export function updateMasterLayer(
     ...run,
     masterLayers,
   };
+}
+
+/**
+ * 9단계 파이프라인 실행 결과를 60컷 조건 분기 배치 매크로 엔진에 직결해 실행한다.
+ */
+export function runPipelineConditionalBatchMacro(
+  run: HyperAutomationPipelineRun,
+  options: {
+    readonly targetCutCount?: number;
+    readonly macro?: RecordedEpisodeMacro;
+    readonly commitPolicy?: MacroCommitPolicy;
+    readonly pauseAfterCount?: number;
+    readonly faultInjections?: Readonly<Record<number, CutAssetIntegrity>>;
+  } = {},
+): EpisodeBatchMacroReport {
+  const cuts = createBatchMacroCutsFromStoryboard(
+    run.cuts,
+    options.targetCutCount ?? 60,
+    options.faultInjections ?? {},
+  );
+  return executeEpisodeBatchMacro({
+    cuts,
+    macro: options.macro ?? DEFAULT_CONDITIONAL_BATCH_MACRO,
+    commitPolicy: options.commitPolicy ?? "isolate-failures",
+    pauseAfterCount: options.pauseAfterCount,
+  });
 }

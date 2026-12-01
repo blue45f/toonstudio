@@ -62,7 +62,15 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(source).not.toContain(
       "(showPoseBoneOverlay || photoPoseLowConfidenceOverlayVisible)",
     );
-    expect(source).toContain("const releaseCaptureHelpers = acquireVrmCaptureHelperLease()");
+    // 캡처 보조 표시는 RGBA를 읽기 직전에 빌리고, 읽은 직후 PNG 인코딩 전에 돌려준다.
+    const leaseStart = source.indexOf("releaseCaptureHelpers = acquireVrmCaptureHelperLease({");
+    const captureAt = source.indexOf("captureStudioVrmRgba(gl, scene, camera", leaseStart);
+    const releaseAt = source.indexOf("releaseLocalCapture();", captureAt);
+    const encodeAt = source.indexOf("encodeStudioVrmCapturePngDataUrl(", releaseAt);
+    expect(leaseStart).toBeGreaterThan(-1);
+    expect(captureAt).toBeGreaterThan(leaseStart);
+    expect(releaseAt).toBeGreaterThan(captureAt);
+    expect(encodeAt).toBeGreaterThan(releaseAt);
     expect(source).toContain("await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))");
   });
 
@@ -119,12 +127,15 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).toContain("solveStudioVrmFullBodyIk(currentVrm");
     expect(previewSource).toContain("baseTranslations: transaction.baseline.translations");
     expect(previewSource).toContain('(["leftFoot", "rightFoot"] as const).flatMap');
-    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있습니다");
+    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있어요");
     expect(previewSource).toContain("applyStudioVrmRotationPose(currentVrm");
     const convergenceGuard = previewSource.indexOf("if (!canCommitStudioVrmIkResult(result))");
-    const latestPreview = previewSource.indexOf("transaction.latest = result");
+    const latestPreview = previewSource.indexOf("transaction.latest = guardedResult");
     expect(convergenceGuard).toBeGreaterThan(-1);
     expect(latestPreview).toBeGreaterThan(convergenceGuard);
+    expect(previewSource.slice(convergenceGuard, latestPreview)).toContain(
+      "clampVrmPoseAnatomicalJoints(result.bones",
+    );
     expect(previewSource.slice(convergenceGuard, latestPreview)).toContain(
       "applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale)",
     );

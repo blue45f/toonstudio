@@ -48,7 +48,7 @@ function fixture(source = availableSource()) {
   const page = source.manifest.pages.items.find(({ parallel }) => parallel);
   if (!page) throw new Error("평행 Page가 없습니다.");
   const scopeKey = inspectStudioBg3dSkpSourceSelection(host).scopeKey;
-  if (!scopeKey) throw new Error("선택이 없습니다.");
+  if (!scopeKey) throw new Error("선택이 없어요.");
   return { host, model, root, source, page, view, commit, request: { scopeKey, pageKey: page.key }, camera: () => camera };
 }
 
@@ -91,7 +91,7 @@ describe("실제 선택 SKP의 파서 평행 카메라 적용", () => {
     f.root.position.set(0.3, 0.4, 0.5); f.root.rotation.set(0.1, 0, 0);
     const compose = (entity: StudioBg3dThreeHierarchyEntity) => new Matrix4().compose(new Vector3(...entity.position), new Quaternion().setFromEuler(new Euler(...entity.rotation)), new Vector3(...entity.scale));
     const model = f.host.physicsRuntimeSourceRef.current.customModels[0];
-    if (!model) throw new Error("모델이 없습니다.");
+    if (!model) throw new Error("모델이 없어요.");
     const matrix = compose(parent).multiply(compose(model)).multiply(new Matrix4().compose(f.root.position, f.root.quaternion, f.root.scale));
     const expected = new Vector3(0, 12.7, 0).applyMatrix4(matrix);
     expect(applyStudioBg3dSkpSourceCamera(f.host, f.request).ok).toBe(true);

@@ -36,13 +36,16 @@ const PURPOSE_PASSES: Readonly<Record<CharacterApplyPurpose, readonly {
 }[]>> = {
   manuscript: [
     { pass: "beauty", required: true },
-    { pass: "line", required: false },
+    { pass: "line-outer", required: false },
+    { pass: "line-inner", required: false },
     { pass: "shadow", required: false },
     { pass: "mask-face", required: false },
   ],
   "line-and-color": [
     { pass: "flat", required: true },
-    { pass: "line", required: true },
+    { pass: "line-outer", required: true },
+    { pass: "line-inner", required: false },
+    { pass: "line-ink", required: false },
     { pass: "shadow", required: false },
     { pass: "highlight", required: false },
     { pass: "mask-face", required: false },
@@ -54,7 +57,8 @@ const PURPOSE_PASSES: Readonly<Record<CharacterApplyPurpose, readonly {
     { pass: "depth", required: true },
     { pass: "normal", required: false },
     { pass: "part-id", required: false },
-    { pass: "line", required: false },
+    { pass: "line-outer", required: false },
+    { pass: "line-inner", required: false },
   ],
   review: [
     { pass: "beauty", required: true },
@@ -63,7 +67,9 @@ const PURPOSE_PASSES: Readonly<Record<CharacterApplyPurpose, readonly {
   "file-export": [
     { pass: "beauty", required: true },
     { pass: "flat", required: false },
-    { pass: "line", required: false },
+    { pass: "line-outer", required: false },
+    { pass: "line-inner", required: false },
+    { pass: "line-ink", required: false },
     { pass: "shadow", required: false },
     { pass: "highlight", required: false },
     { pass: "surface-paint", required: false },
@@ -83,8 +89,8 @@ export function planCharacterPurposeApply(input: {
       return Object.freeze({ pass, required, status: "planned" as const, reason: null });
     }
     const reason = required
-      ? `${pass} 필수 패스를 현재 렌더러가 생성할 수 없습니다.`
-      : `${pass} 선택 패스를 지원하지 않아 건너뜁니다.`;
+      ? `${pass} 필수 패스를 현재 렌더러가 생성할 수 없어요.`
+      : `${pass} 선택 패스를 지원하지 않아 건너뛰어요.`;
     if (required) blockers.push(reason);
     return Object.freeze({ pass, required, status: "skipped" as const, reason });
   });

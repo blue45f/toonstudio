@@ -34,7 +34,7 @@ function resolveProducerError(
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.revisionCompare.complexityExceeded": "버전 비교 입력이 안전 한도를 넘었습니다: {detail}",
+  "studio.producerError.revisionCompare.complexityExceeded": "버전 비교 입력이 안전 한도를 넘었어요: {detail}",
   "studio.producerError.revisionCompare.label.inputFormat": "입력 객체 형식",
   "studio.producerError.revisionCompare.label.revisionFormat": "revision 형식",
   "studio.producerError.revisionCompare.label.individualString": "개별 문자열 최대 {max}자",
@@ -56,17 +56,17 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.revisionCompare.label.accessorProperty": "접근자 속성은 허용되지 않음",
   "studio.producerError.revisionCompare.label.unverifiableStructure": "검증할 수 없는 객체 구조",
   "studio.producerError.revisionCompare.label.projectionFormat": "안전 투영 결과 형식",
-  "studio.producerError.revisionCompare.directLimitExceeded": "선택한 direct 버전 비교는 안전 상한({max}개 요소)을 적용합니다.",
-  "studio.producerError.revisionCompare.workerContractInvalid": "버전 비교 Worker 응답 계약이 올바르지 않습니다.",
-  "studio.producerError.revisionCompare.workerVersionInvalid": "버전 비교 Worker 응답 버전이 올바르지 않습니다.",
-  "studio.producerError.revisionCompare.workerFailed": "버전 비교 Worker 실행에 실패했습니다.",
-  "studio.producerError.revisionCompare.workerTimeout": "버전 비교 시간이 너무 오래 걸려 중단했습니다.",
-  "studio.producerError.revisionCompare.workerRevisionMismatch": "버전 비교 Worker가 다른 revision 결과를 반환했습니다.",
-  "studio.producerError.revisionCompare.workerRequestFailed": "버전 비교 Worker 요청을 시작하지 못했습니다.",
-  "studio.producerError.revisionCompare.workerUnavailable": "버전 비교 Worker를 사용할 수 없습니다.",
-  "studio.producerError.revisionCompare.workerCreateFailed": "버전 비교 Worker를 생성하지 못했습니다.",
-  "studio.producerError.revisionCompare.backendInvalid": "버전 비교 실행 backend가 올바르지 않습니다.",
-  "studio.producerError.revisionCompare.aborted": "버전 비교를 취소했습니다.",
+  "studio.producerError.revisionCompare.directLimitExceeded": "선택한 direct 버전 비교는 안전 상한({max}개 요소)을 적용해요.",
+  "studio.producerError.revisionCompare.workerContractInvalid": "버전 비교 Worker 응답 계약이 올바르지 않아요.",
+  "studio.producerError.revisionCompare.workerVersionInvalid": "버전 비교 Worker 응답 버전이 올바르지 않아요.",
+  "studio.producerError.revisionCompare.workerFailed": "버전 비교 Worker 실행에 실패했어요.",
+  "studio.producerError.revisionCompare.workerTimeout": "버전 비교 시간이 너무 오래 걸려 중단했어요.",
+  "studio.producerError.revisionCompare.workerRevisionMismatch": "버전 비교 Worker가 다른 revision 결과를 반환했어요.",
+  "studio.producerError.revisionCompare.workerRequestFailed": "버전 비교 Worker 요청을 시작하지 못했어요.",
+  "studio.producerError.revisionCompare.workerUnavailable": "버전 비교 Worker를 사용할 수 없어요.",
+  "studio.producerError.revisionCompare.workerCreateFailed": "버전 비교 Worker를 생성하지 못했어요.",
+  "studio.producerError.revisionCompare.backendInvalid": "버전 비교 실행 backend가 올바르지 않아요.",
+  "studio.producerError.revisionCompare.aborted": "버전 비교를 취소했어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -145,18 +145,18 @@ const REVISION_COMPARE_ERROR_KEYS: Readonly<Record<StudioRevisionCompareErrorCod
 };
 
 const REVISION_COMPARE_ERROR_KO: Readonly<Record<StudioRevisionCompareErrorCode, string>> = {
-  complexityExceeded: "버전 비교 입력이 안전 한도를 넘었습니다: {detail}",
-  directLimitExceeded: "선택한 direct 버전 비교는 안전 상한({max}개 요소)을 적용합니다.",
-  workerContractInvalid: "버전 비교 Worker 응답 계약이 올바르지 않습니다.",
-  workerVersionInvalid: "버전 비교 Worker 응답 버전이 올바르지 않습니다.",
-  workerFailed: "버전 비교 Worker 실행에 실패했습니다.",
-  workerTimeout: "버전 비교 시간이 너무 오래 걸려 중단했습니다.",
-  workerRevisionMismatch: "버전 비교 Worker가 다른 revision 결과를 반환했습니다.",
-  workerRequestFailed: "버전 비교 Worker 요청을 시작하지 못했습니다.",
-  workerUnavailable: "버전 비교 Worker를 사용할 수 없습니다.",
-  workerCreateFailed: "버전 비교 Worker를 생성하지 못했습니다.",
-  backendInvalid: "버전 비교 실행 backend가 올바르지 않습니다.",
-  aborted: "버전 비교를 취소했습니다.",
+  complexityExceeded: "버전 비교 입력이 안전 한도를 넘었어요: {detail}",
+  directLimitExceeded: "선택한 direct 버전 비교는 안전 상한({max}개 요소)을 적용해요.",
+  workerContractInvalid: "버전 비교 Worker 응답 계약이 올바르지 않아요.",
+  workerVersionInvalid: "버전 비교 Worker 응답 버전이 올바르지 않아요.",
+  workerFailed: "버전 비교 Worker 실행에 실패했어요.",
+  workerTimeout: "버전 비교 시간이 너무 오래 걸려 중단했어요.",
+  workerRevisionMismatch: "버전 비교 Worker가 다른 revision 결과를 반환했어요.",
+  workerRequestFailed: "버전 비교 Worker 요청을 시작하지 못했어요.",
+  workerUnavailable: "버전 비교 Worker를 사용할 수 없어요.",
+  workerCreateFailed: "버전 비교 Worker를 생성하지 못했어요.",
+  backendInvalid: "버전 비교 실행 backend가 올바르지 않아요.",
+  aborted: "버전 비교를 취소했어요.",
 };
 
 /** 표시 지점 전용 해석 (revisionCompare): 구조화 오류를 직접 받는 표시 지점이 부른다. */

@@ -25,13 +25,13 @@ export function StudioPrivateRoomPanel({room,zones,zoneId,onZone,peers,labels,on
     invalid:bt("방 권한 응답을 검증하지 못했어요.","The room authority response could not be verified."),
     expired:bt("방 권한이 만료되어 대화와 장치 연결을 종료했어요.","Room authority expired. Conversation and devices were disconnected."),
     boundary:bt("참여자가 허용된 대화 구역을 벗어나 연결을 종료했어요.","A participant left the permitted area. The conversation ended."),
-    context:bt("계정·월드·연결이 바뀌어 권한을 다시 확인해야 해요.","Account, world or connection changed. Verify access again."),
+    context:bt("계정, 월드, 연결이 바뀌어 권한을 다시 확인해야 해요.","Account, world or connection changed. Verify access again."),
     left:bt("비공개 방에서 나왔어요.","You left the private room."),"door-changed":bt("문 설정을 저장했어요. 다시 입장하려면 현재 권한을 확인해 주세요.","Door settings saved. Verify current access before entering again.")};
   if(!zones.length)return null;
   return <section className="vs2-panel space-y-3" aria-label={bt("비공개 대화방","Private conversation room")} data-space-interactive="true">
     <h2>{bt("비공개 대화방","Private conversation room")}</h2>
     <label className="block text-sm">{bt("대화 구역","Conversation area")}<select className="block min-h-11 w-full" value={zoneId??""} onChange={e=>onZone(e.target.value)}>{zones.map((zone,index)=><option key={zone.id} value={zone.id}>{labels?.[zone.id]??`${bt("비공개 방","Private room")} ${index+1}`}</option>)}</select></label>
-    <p className="text-xs">{bt("게시된 방과 현재 서버 연결을 확인합니다. 각자 수락한 2–4명만 대화하며, 마이크·카메라는 직접 켜야 합니다.","The published room and your server connection are verified. Two to four people must each accept. You turn on your own mic and camera.")}</p>
+    <p className="text-xs">{bt("게시된 방과 현재 서버 연결을 확인해요. 각자 수락한 2–4명만 대화하며, 마이크·카메라는 직접 켜야 해요.","The published room and your server connection are verified. Two to four people must each accept. You turn on your own mic and camera.")}</p>
     {!room.available?<p role="status">{bt("아직 입장할 수 없어요. 팀 공간에 연결한 뒤 게시된 방을 확인해 주세요.","Entry is not available yet. Connect to your team space and check the published room.")}</p>:null}
     {s.reason?<p role="status">{errors[s.reason]??bt("현재 방 권한을 확인해 주세요.","Verify current room authority.")}</p>:null}
     {room.entryReason==="outside"?<div><p>{bt("아바타가 이 방에 도착한 뒤 입장을 확인할 수 있어요.","Your avatar must arrive in this room before entering.")}</p>
@@ -44,7 +44,7 @@ export function StudioPrivateRoomPanel({room,zones,zoneId,onZone,peers,labels,on
       <button className="min-h-11 rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" type="button" disabled={s.busy||!s.door?.permitted} onClick={()=>void controller?.retryEntry()}>{bt("같은 입장 요청 다시 보내기","Retry the same entry request")}</button></div>:null}
     {s.door?<p>{s.door.open?bt("문 열림","Door open"):bt("문 닫힘","Door closed")}{!s.door.permitted?` · ${bt("입장 허가 없음","Entry not permitted")}`:""}</p>:null}
     {!own&&s.door&&(!s.door.open||!s.door.permitted)?<div className="rounded-lg border border-line p-3">
-      <p className="text-sm">{bt("문 앞에서 노크하면 공간 관리자에게 입장 요청만 전달돼요. 수락하면 현재 문 허용 목록에 추가되며 관리자가 문 정책을 바꿀 때까지 유지돼요. 노크만으로 문서·대화·마이크 권한은 생기지 않아요.","Knocking sends an admission request to space managers. Acceptance adds you to the current door allowlist until a manager changes the door policy. A knock never grants document, conversation, microphone or camera access.")}</p>
+      <p className="text-sm">{bt("문 앞에서 노크하면 공간 관리자에게 입장 요청만 전달돼요. 수락하면 현재 문 허용 목록에 추가되며 관리자가 문 정책을 바꿀 때까지 유지돼요. 노크만으로 문서, 대화, 마이크 권한은 생기지 않아요.","Knocking sends an admission request to space managers. Acceptance adds you to the current door allowlist until a manager changes the door policy. A knock never grants document, conversation, microphone or camera access.")}</p>
       <button className="mt-2 min-h-11 rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" type="button" disabled={s.busy||s.knockPending||!controller?.canKnock()} onClick={()=>controller?.knock()}>{s.knockPending?bt("응답을 기다리는 중…","Waiting for a response…"):bt("문 두드리기","Knock on the door")}</button>
       {s.knockOutcome?<p role="status" className="mt-2 text-sm">{s.knockOutcome.decision==="accepted"?bt("입장 요청이 수락됐어요. 현재 문 상태를 확인한 뒤 직접 입장하세요.","Your request was accepted. Check the current door state, then enter explicitly."):bt("지금은 입장하기 어려워요. 관리자에게 메시지를 남기거나 나중에 다시 시도하세요.","Entry was declined for now. Leave a message or try again later.")}</p>:null}
     </div>:null}

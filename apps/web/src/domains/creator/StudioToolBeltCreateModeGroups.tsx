@@ -175,14 +175,14 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
       />
       {(allows("toolbar-assets") || activeToolbarGroup === "assetGroup") ? (
         <StudioToolbarCluster
-          label="에셋 라이브러리"
+          label="소재 라이브러리"
           className={cn(!allows("toolbar-assets") && "border-0 bg-transparent p-0 shadow-none")}
         >
           <div ref={activeToolbarGroup === "assetGroup" ? menuRef : undefined} className="relative">
             <StudioToolBeltHintTarget hint={hints.assets}>
               <button
                 type="button"
-                aria-label="템플릿·에셋"
+                aria-label="템플릿·소재"
                 onClick={() => {
                   preloadStudioAssetToolPopoverBody();
                   setMenu(activeToolbarGroup === "assetGroup" ? null : "asset");
@@ -206,7 +206,7 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
                     active: activeToolbarGroup === "assetGroup",
                   })}
                 />
-                <span><span className="max-[359px]:hidden">템플릿·</span>에셋</span>
+                <span><span className="max-[359px]:hidden">템플릿·</span>소재</span>
                 <ChevronDown
                   size={STUDIO_ICON_SIZE.subtab}
                   strokeWidth={STUDIO_ICON_STROKE}
@@ -225,7 +225,7 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
                   : "lg:w-[22rem] lg:max-w-[min(24rem,calc(100vw-1.5rem))]",
               )}
               desktopWindow={{
-                label: "에셋",
+                label: "소재",
                 surfaceId: "toolbar-assets",
                 defaultLayout: STUDIO_FLOATING_MENU_LAYOUTS.asset,
                 onClose: () => setMenu(null),
@@ -370,7 +370,7 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
               hint={hints.fill}
               unavailableReason={
                 advancedFillUnsupportedReason
-                  ? `${advancedFillUnsupportedReason} 채우기를 누르면 안전한 단일 래스터 후보를 찾거나 필요한 조건을 안내합니다.`
+                  ? `${advancedFillUnsupportedReason} 채우기를 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 알려 줘요.`
                   : undefined
               }
             >

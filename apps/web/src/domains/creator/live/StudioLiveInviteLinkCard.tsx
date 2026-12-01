@@ -53,9 +53,9 @@ export function StudioLiveInviteLinkCard({
         </select>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-fg-3">
-        고른 권한은 이 링크로 처음 들어오는 참가자에게만 적용됩니다. 링크는 현재 작품의 서버
-        권한을 우회하지 않으며, 팀원으로 추가된 사용자는 로그인 뒤 서버 권한이 우선합니다.
-        팀원이 열면 같은 캔버스에서 실시간 획과 커서를 안전하게 동기화합니다.
+        고른 권한은 이 링크로 처음 들어오는 참가자에게만 적용돼요. 링크는 현재 작품의 서버
+        권한을 우회하지 않으며, 팀원으로 추가된 사용자는 로그인 뒤 서버 권한이 우선해요.
+        팀원이 열면 같은 캔버스에서 실시간 획과 커서를 안전하게 동기화해요.
       </p>
       {inviteLinkNotice ? (
         <p aria-live="polite" className="mt-2 text-xs font-medium text-good" role="status">

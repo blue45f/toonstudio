@@ -118,7 +118,7 @@ export function planStudioMergeBakeMode(
   if (!studioMergeSourcesAreRasterizable(sources)) {
     return {
       mode: "group",
-      reason: "이미지 외 요소가 포함되어 비파괴 그룹으로 묶습니다.",
+      reason: "이미지 외 요소가 포함되어 비파괴 그룹으로 묶어요.",
     };
   }
   return { mode: "raster" };
@@ -150,7 +150,7 @@ function composeStudioMergeCanvas(input: {
     .filter((source): source is StudioMergeBakeImageSource => Boolean(source));
 
   if (ordered.length < 2) {
-    return { ok: false, reason: "병합할 이미지 소스가 부족합니다." };
+    return { ok: false, reason: "병합할 이미지 소스가 부족해요." };
   }
 
   const bounds = studioMergeBoundsFromSources(ordered, input.plan.bounds);
@@ -158,12 +158,12 @@ function composeStudioMergeCanvas(input: {
   const height = Math.max(1, Math.ceil(bounds.height));
   const canvas = input.createCanvas(width, height);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return { ok: false, reason: "캔버스 컨텍스트를 만들 수 없습니다." };
+  if (!ctx) return { ok: false, reason: "캔버스 컨텍스트를 만들 수 없어요." };
 
   ctx.clearRect(0, 0, width, height);
   for (const source of ordered) {
     const image = input.imagesById.get(source.id);
-    if (!image) return { ok: false, reason: "이미지 소스를 불러오지 못했습니다." };
+    if (!image) return { ok: false, reason: "이미지 소스를 불러오지 못했어요." };
     ctx.save();
     ctx.globalAlpha = Math.min(1, Math.max(0, source.opacity ?? 1));
     const cx = source.x - bounds.x + source.width / 2;
@@ -229,7 +229,7 @@ export function bakeStudioMergeCompositeSync(input: {
   try {
     src = composed.canvas.toDataURL("image/png");
   } catch {
-    return { ok: false, reason: "병합 이미지를 인코딩하지 못했습니다." };
+    return { ok: false, reason: "병합 이미지를 인코딩하지 못했어요." };
   }
 
   return compositeFromEncodedCanvas({
@@ -266,7 +266,7 @@ export async function bakeStudioMergeComposite(input: {
     try {
       imagesById.set(source.id, await loadImage(source.src));
     } catch {
-      return { ok: false, reason: "이미지 소스를 불러오지 못했습니다." };
+      return { ok: false, reason: "이미지 소스를 불러오지 못했어요." };
     }
   }
 
@@ -290,7 +290,7 @@ export async function bakeStudioMergeComposite(input: {
       resultName: composed.resultName,
     }, src);
   } catch {
-    return { ok: false, reason: "병합 이미지를 인코딩하지 못했습니다." };
+    return { ok: false, reason: "병합 이미지를 인코딩하지 못했어요." };
   }
 }
 

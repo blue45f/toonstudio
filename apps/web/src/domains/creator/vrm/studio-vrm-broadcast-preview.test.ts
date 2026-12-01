@@ -40,11 +40,11 @@ describe("studio VRM broadcast preview planner", () => {
 
   it.each([
     ["model-unavailable", "VRM 모델"],
-    ["asset-mutation", "업로드·삭제"],
+    ["asset-mutation", "업로드, 삭제"],
     ["capture", "캡처·공유"],
     ["creative-persistence", "포즈·상태 저장"],
     ["texture-paint", "표면 페인트"],
-    ["pose-transaction", "포즈·체형·관절"],
+    ["pose-transaction", "포즈, 체형, 관절"],
     ["camera-motion", "턴테이블"],
     ["tracking-transition", "추적 준비·보정"],
   ] as const)("fails closed on %s", (blocker, expected) => {

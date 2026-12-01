@@ -25,9 +25,9 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain("독자 무료 스타터 마켓");
     expect(html).toContain("96 FREE");
     expect(html).toContain("LOCAL PHASE 1");
-    expect(html).toContain("결제·클라우드 동기화 없이");
-    expect(html).toContain("결제 기능도 비활성");
-    expect(html).toContain("로그인 동기화·결제·구독·판매자 정산은 Phase 1 범위에 포함되지 않습니다.");
+    expect(html).toContain("결제나 클라우드 동기화 없이");
+    expect(html).toContain("결제 기능도 꺼져 있어요");
+    expect(html).toContain("로그인 동기화, 결제, 구독, 판매자 정산은 Phase 1 범위에 들어 있지 않아요.");
     expect(html).not.toContain("구매 완료");
     expect(html).not.toContain("결제 완료");
     expect(html).not.toContain("클라우드 저장 완료");
@@ -68,7 +68,7 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain('data-studio-original-asset="original-ui-system-window"');
     expect(html).toContain('data-studio-original-asset="original-fantasy-magic-book"');
     expect(html).toContain("선택한 컷 또는 현재 보이는 위치에 추가");
-    expect(html).toContain("캔버스로 끌어 배치할 수 있습니다.");
+    expect(html).toContain("캔버스로 끌어 놓을 수 있어요.");
     expect(html).toContain('draggable="true"');
     expect(html).toContain("클릭·탭");
     expect(html).toContain("끌어 놓기");
@@ -77,7 +77,7 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
   it("provides search, multi-filter, local library, updates and pricing states", () => {
     const html = renderPanel();
 
-    expect(html).toContain('aria-label="독자 무료 스타터 에셋 검색"');
+    expect(html).toContain('aria-label="독자 무료 스타터 소재 검색"');
     expect(html).toContain('aria-controls="studio-original-marketplace-filters"');
     expect(html).toContain("카테고리 · 복수 선택");
     expect(html).toContain("<option");
@@ -105,8 +105,8 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain("직접 만든 원본·절차형 자료");
     expect(html).toContain("CC0 또는 재배포를 명시적으로 허용한 라이선스");
     expect(html).toContain("권리자의 명시적 재배포 허가와 증빙");
-    expect(html).toContain("다른 마켓에서 받은 소재와 구매 파일은 무료 여부와 관계없이 재배포할 수 없습니다.");
-    expect(html).toContain("서버 판매·정산·권리 인증 기능은 아직 제공하지 않습니다.");
+    expect(html).toContain("다른 마켓에서 받은 소재와 구매한 파일은 무료라도 다시 배포할 수 없어요.");
+    expect(html).toContain("서버 판매, 정산, 권리 인증 기능은 아직 없어요.");
   });
 
   it("owns preview focus, Escape, tab trapping and success-only dismissal through the shared modal contract", () => {

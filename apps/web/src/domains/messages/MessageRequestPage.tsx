@@ -25,10 +25,10 @@ const CATEGORY_OPTIONS: ReadonlyArray<{
   label: string;
   description: string;
 }> = [
-  { value: "feedback", label: "작품 피드백", description: "공개 댓글보다 자세하거나 비공개인 감상을 전합니다." },
-  { value: "collaboration", label: "협업 제안", description: "공동 창작, 편집, 제작 참여를 제안합니다." },
-  { value: "business", label: "비즈니스 문의", description: "연재, 외주, 라이선스 등 업무 목적의 문의입니다." },
-  { value: "general", label: "일반 문의", description: "위 항목에 해당하지 않는 개인 문의입니다." },
+  { value: "feedback", label: "작품 피드백", description: "공개 댓글보다 자세하거나 비공개인 감상을 전해요." },
+  { value: "collaboration", label: "협업 제안", description: "공동 창작, 편집, 제작 참여를 제안해요." },
+  { value: "business", label: "비즈니스 문의", description: "연재, 외주, 라이선스 등 업무 목적의 문의예요." },
+  { value: "general", label: "일반 문의", description: "위 항목에 해당하지 않는 개인 문의예요." },
 ];
 
 function contextType(value: string | null): MessagingContextType {
@@ -103,7 +103,7 @@ export function MessageRequestPage() {
         <div role="alert" className="rounded-3xl border border-warn/35 bg-card p-8 text-center sm:p-12">
           <MailPlus size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">새 메시지</h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.request.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지됩니다.")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.request.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지돼요.")}</p>
           <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>다시 확인</button>
         </div>
       </Container>
@@ -118,7 +118,7 @@ export function MessageRequestPage() {
           <div className="p-8 text-center sm:p-12">
             <MailPlus size={36} className="mx-auto text-accent" />
             <h1 className="mt-4 text-2xl font-bold">로그인 후 메시지를 보낼 수 있어요.</h1>
-            <p className="mt-2 text-sm text-fg-2">스팸 방지를 위해 인증된 회원만 새 메시지 요청을 보낼 수 있습니다.</p>
+            <p className="mt-2 text-sm text-fg-2">스팸 방지를 위해 인증된 회원만 새 메시지 요청을 보낼 수 있어요.</p>
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "message-request", mode: "login" })}
@@ -157,7 +157,7 @@ export function MessageRequestPage() {
           <p className="eyebrow text-accent">MESSAGE REQUEST</p>
           <h1 className="mt-2 text-2xl font-bold">{recipientName} 님에게 메시지 요청</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">
-            상대가 수락하기 전에는 이 첫 메시지 한 건만 전달됩니다.
+            상대가 수락하기 전에는 이 첫 메시지 한 건만 전달돼요.
           </p>
           {linkedContextLabel && (
             <div className="mt-4 rounded-xl border border-line bg-card/80 px-4 py-3 text-sm">
@@ -213,7 +213,7 @@ export function MessageRequestPage() {
               onChange={(event) => setText(event.target.value.slice(0, 300))}
               rows={7}
               required
-              placeholder="간단한 소개와 연락 목적을 적어 주세요. 첫 요청에는 외부 링크를 넣을 수 없습니다."
+              placeholder="간단한 소개와 연락 목적을 적어 주세요. 첫 요청에는 외부 링크를 넣을 수 없어요."
               className="mt-3 w-full resize-none rounded-2xl border border-line bg-bg px-4 py-3 text-sm leading-relaxed outline-none placeholder:text-fg-3 focus:border-accent"
             />
             <span className="mt-1.5 block text-right text-xs text-fg-3">{text.length}/300</span>
@@ -225,9 +225,9 @@ export function MessageRequestPage() {
               <div>
                 <h2 className="text-base font-semibold">안전한 첫 연락</h2>
                 <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fg-2">
-                  <li>상대가 수락하기 전에는 추가 메시지를 보낼 수 없습니다.</li>
-                  <li>동일 문구 반복과 과도한 요청은 자동으로 제한됩니다.</li>
-                  <li>상대는 요청을 거절하거나 회원을 차단·신고할 수 있습니다.</li>
+                  <li>상대가 수락하기 전에는 추가 메시지를 보낼 수 없어요.</li>
+                  <li>동일 문구 반복과 과도한 요청은 자동으로 제한돼요.</li>
+                  <li>상대는 요청을 거절하거나 회원을 차단·신고할 수 있어요.</li>
                 </ul>
               </div>
             </div>

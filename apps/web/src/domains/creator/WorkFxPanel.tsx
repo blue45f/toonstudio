@@ -108,7 +108,7 @@ export function WorkFxPanel({
       onUpdated(nextDoc, saved.revision);
       setSavedMsg(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.workFx.saveFailed", "효과 설정을 저장하지 못했습니다."));
+      setError(err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.workFx.saveFailed", "효과 설정을 저장하지 못했어요."));
     } finally {
       setSaving(false);
     }

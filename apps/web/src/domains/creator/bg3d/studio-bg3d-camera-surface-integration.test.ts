@@ -100,7 +100,7 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     expect(fit).toContain("orthographicFrustumAtZoomOne");
     expect(fit).toContain("exportAspectRatio: sceneBaseDocument.output.exportAspectRatio");
     expect(fit.match(/commitCameraViewCommand/gu)).toHaveLength(1);
-    expect(fit).toContain("선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했습니다.");
+    expect(fit).toContain("선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했어요.");
 
     expect(commit.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
     expect(commit).toContain("{ preserveBeforeCamera: true }");
@@ -178,7 +178,7 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     // Multi path: iterate selection (cap 64), not single-id early return.
     expect(recipe).toContain("for (const id of selectedIds)");
     expect(recipe).toContain("selectedIds.size > STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS");
-    expect(recipe).toContain("배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원합니다.");
+    expect(recipe).toContain("배치 정리는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원해요.");
     expect(recipe).toContain("planStudioBg3dModelPlacementRecipe({");
     expect(recipe).toContain("autoFitTargetSize: 2");
     expect(recipe).toContain("STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS");

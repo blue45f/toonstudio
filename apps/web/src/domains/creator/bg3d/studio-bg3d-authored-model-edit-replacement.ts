@@ -59,13 +59,13 @@ export function replaceStudioBg3dAuthoredModelEditSource(
         !== fingerprintStudioBg3dModelSourceRestriction(expectedRestriction)
       || fingerprintStudioBg3dModelSourceRestriction(readStudioBg3dEffectiveModelSourceRestriction(cache.record))
         !== fingerprintStudioBg3dModelSourceRestriction(expectedRestriction)) {
-      return failure("asset-mismatch", "새 편집 모델의 저장 연결·권리가 원본과 다르거나 교체할 새 원본이 없습니다.");
+      return failure("asset-mismatch", "새 편집 모델의 저장 연결·권리가 원본과 다르거나 교체할 새 원본이 없어요.");
     }
     const validated = validateStudioBg3dEditReplacementAsset(host, asset);
     if (!validated.ok) return validated;
     const scale = source.objectTransform.scale.map((value) => value / validated.normalizationScale);
     if (scale.some((value) => !Number.isFinite(value) || value < 0.001 || value > 1_000)) {
-      return failure("scale-out-of-range", "현재 원본 크기를 보존하는 역배율이 장면 범위를 벗어났습니다. 크기를 잘라 교체하지 않았습니다.");
+      return failure("scale-out-of-range", "현재 원본 크기를 보존하는 역배율이 장면 범위를 벗어났어요. 크기를 잘라 교체하지 않았어요.");
     }
     const measured = measureStudioBg3dEditReplacementAsset(asset, current.runtime.document.budgets);
     if (!measured.ok) return measured;
@@ -74,7 +74,7 @@ export function replaceStudioBg3dAuthoredModelEditSource(
       ...(current.node.tags ? { tags: [...current.node.tags] } : {}), materialOverride: createStudioBg3dPrimitiveEditMaterial(source.sourceColorSrgb) };
     const primitives = current.runtime.primitives, customModels = current.runtime.customModels.map((item) => item.id === source.sourceNodeId ? model : item);
     if (primitives.length + customModels.length > Math.min(STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, current.runtime.document.budgets.complexity.maxNodes)) {
-      return failure("budget-exceeded", "교체 후보가 현재 장면의 노드 예산을 초과합니다.");
+      return failure("budget-exceeded", "교체 후보가 현재 장면의 노드 예산을 초과해요.");
     }
     const oldAttachmentId = source.recordIdentity.attachmentId;
     const shared = current.document.nodes.some((node) => node.id !== source.sourceNodeId && node.kind === "model" && node.attachmentId === oldAttachmentId);
@@ -92,19 +92,19 @@ export function replaceStudioBg3dAuthoredModelEditSource(
       || adapted.value.diagnostics.length || new TextEncoder().encode(adapted.value.serialized).byteLength > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES
       || serializeStudioBg3dSceneDocument(adapted.value.document) !== adapted.value.serialized
       || !preservedScene(current.document, adapted.value.document, source.sourceNodeId, removableAttachmentId)) {
-      return failure("document-rejected", "모델 교체 후보를 다른 장면·원본 연결 정보 손실 없이 저장할 수 없습니다.");
+      return failure("document-rejected", "모델 교체 후보를 다른 장면·원본 연결 정보 손실 없이 저장할 수 없어요.");
     }
     const persisted = adapted.value.document.nodes.find(({ id }) => id === source.sourceNodeId);
     if (!persisted || persisted.kind !== "model" || persisted.attachmentId !== attachment.id) {
-      return failure("asset-mismatch", "교체 후보의 정본 모델 연결을 확인하지 못했습니다.");
+      return failure("asset-mismatch", "교체 후보의 정본 모델 연결을 확인하지 못했어요.");
     }
     candidate = { primitives, customModels, document: adapted.value.document };
   } catch {
-    return failure("document-rejected", "교체 후보의 모델·용량·정본 검증을 통과하지 못했습니다.");
+    return failure("document-rejected", "교체 후보의 모델, 용량, 정본 검증을 통과하지 못했어요.");
   }
   const finalSource = revalidateStudioBg3dAuthoredModelEditSource(host, source);
   if (!finalSource.ok) return finalSource;
-  if (finalSource.runtime !== current.runtime) return failure("source-changed", "교체 검사 중 장면 상태가 바뀌었습니다. 최신 원본에서 다시 시도하세요.");
+  if (finalSource.runtime !== current.runtime) return failure("source-changed", "교체 검사 중 장면 상태가 바뀌었어요. 최신 원본에서 다시 시도하세요.");
   const before = createStudioBg3dHistorySnapshot(current.runtime);
   host.commitImmediateHistoryTransition(candidate.primitives, candidate.customModels, candidate.document, before,
     { commandId: "studio.bg3d.authored-model-edit.replace", label: "모델 원본 면 재편집", source: "menu" });

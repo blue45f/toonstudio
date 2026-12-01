@@ -34,7 +34,7 @@ import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSet
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
-import { useSiteExperience } from "@/shared/components/site-experience/site-experience-context";
+import { useSiteExperienceMode } from "@/shared/components/site-experience/use-site-experience-mode";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
 import { SectionNav, type SectionNavItem } from "@/shared/components/section-nav";
@@ -92,7 +92,7 @@ export function SettingsPage() {
   const location = useLocation();
   const overview = new URLSearchParams(location.search).get("view") === "overview" && !location.hash;
   const hydrated = useHydrated();
-  const experience = useSiteExperience();
+  const experience = useSiteExperienceMode();
   const lang = useI18n((s) => s.lang);
   const userId = useApp((s) => s.userId);
   const setLang = useI18n((s) => s.setLang);
@@ -262,7 +262,7 @@ export function SettingsPage() {
       setRegionStatus("error");
       setRegionMessage(
         langRef.current.startsWith("ko")
-          ? "지역 설정을 서버와 동기화하지 못했습니다. 이 기기의 설정은 유지됩니다."
+          ? "지역 설정을 서버와 동기화하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
           : "Could not sync region settings. Local preferences are preserved.",
       );
     });
@@ -330,7 +330,7 @@ export function SettingsPage() {
       setRegionStatus("error");
       setRegionMessage(
         lang.startsWith("ko")
-          ? "지원하지 않는 지역 설정입니다."
+          ? "지원하지 않는 지역 설정이에요. 다른 값을 선택해 주세요."
           : "That regional preference is not supported.",
       );
       return;
@@ -359,7 +359,7 @@ export function SettingsPage() {
         setRegionStatus("error");
         setRegionMessage(
           lang.startsWith("ko")
-            ? "서버 저장에 실패했습니다. 이 기기의 설정은 유지됩니다."
+            ? "서버에 저장하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
             : "Server save failed. Local preferences are preserved.",
         );
       });
@@ -422,14 +422,14 @@ export function SettingsPage() {
 
         {/* 표시 설정 */}
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.display")}>
-          {experience && <Row icon={Sliders}
+          <Row icon={Sliders}
             title={lang.startsWith("ko") ? "화면 효과" : "Appearance"}
-            desc={lang.startsWith("ko") ? "화려한 색채와 차분한 화면 중 선택하세요. 스튜디오는 변경되지 않습니다." : "Choose a vivid or calm appearance. Studio remains unchanged."}>
+            desc={lang.startsWith("ko") ? "화려한 색채와 차분한 화면 중에서 고르세요. 스튜디오 화면은 바뀌지 않아요." : "Choose a vivid or calm appearance. Studio remains unchanged."}>
             <Choice options={[
               { id: "vivid", label: lang.startsWith("ko") ? "화려하게" : "Vivid" },
               { id: "calm", label: lang.startsWith("ko") ? "차분하게" : "Calm" },
             ]} value={experience.mode} label={lang.startsWith("ko") ? "화면 효과" : "Appearance"} onChange={(next) => { experience.setMode(next); flashSaved(); }} />
-          </Row>}
+          </Row>
           <Row icon={Star} title={t("settings.rating.title")} desc={t("settings.rating.desc")}>
             <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
           </Row>
@@ -716,7 +716,7 @@ export function SettingsPage() {
           </Row>
           <p className="border-t border-line/60 px-1 py-3 text-xs leading-5 text-fg-3">
             {bi(
-              "초기화 범위는 서재 활동 데이터(별점·리뷰·읽음 상태·구독·컬렉션·최근 기록)뿐입니다. 테마·언어·알림 같은 환경설정과 연령 확인 상태, 계정 정보는 그대로 유지됩니다.",
+              "초기화 범위는 서재 활동 데이터(별점, 리뷰, 읽음 상태, 구독, 컬렉션, 최근 기록)뿐이에요. 테마, 언어, 알림 같은 환경설정과 연령 확인 상태, 계정 정보는 그대로 남아요.",
               "This reset only covers library activity data (ratings, reviews, read state, subscriptions, collections, recent history). Preferences such as theme, language and notifications, your age-verification state, and your account stay as they are.",
             )}
           </p>

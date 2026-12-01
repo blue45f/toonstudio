@@ -126,10 +126,10 @@ export function validateCreatorSupportApplication(input: unknown):
   const applicantRole = body.applicantRole === "guardian" ? "guardian" : "self";
   const guardianConfirmed = body.guardianConfirmed === true;
   if (body.ageBand === "under14_guardian" && (applicantRole !== "guardian" || !guardianConfirmed)) {
-    return { ok: false, error: "만 14세 미만 신청은 법정대리인이 직접 신청하고 동의해야 합니다." };
+    return { ok: false, error: "만 14세 미만 신청은 법정대리인이 직접 신청하고 동의해야 해요." };
   }
   if (body.ageBand === "youth_14_18" && !guardianConfirmed) {
-    return { ok: false, error: "미성년 창작자 지원은 보호자 확인이 필요합니다." };
+    return { ok: false, error: "미성년 창작자 지원은 보호자 확인이 필요해요." };
   }
   if (body.consentAccepted !== true) {
     return { ok: false, error: "지원 프로그램 운영 및 연락 안내에 동의해 주세요." };

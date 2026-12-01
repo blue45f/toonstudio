@@ -132,15 +132,15 @@ function summarizeBlockedProviderReasonKo(
   const nodeSummary = blockedNodes.map((entry) => entry.nodeId).join(", ");
   const reasons = new Set(blockedNodes.map((entry) => entry.reason));
   if (reasons.has("license-profile")) {
-    return `"${brushName}" 프리셋은 현재 라이선스·권리 게이트(${licenseProfile})에서 허용되지 않는 재료(${nodeSummary})를 사용해 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지합니다.`;
+    return `"${brushName}" 프리셋은 현재 라이선스·권리 게이트(${licenseProfile})에서 허용되지 않는 재료(${nodeSummary})를 사용해 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지해요.`;
   }
   if (reasons.has("provider-not-connected")) {
-    return `"${brushName}" 프리셋의 재료 엔진 provider(${nodeSummary})가 현재 런타임에 연결되지 않아 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지합니다.`;
+    return `"${brushName}" 프리셋의 재료 엔진 provider(${nodeSummary})가 현재 런타임에 연결되지 않아 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지해요.`;
   }
   if (reasons.has("wrong-product-path")) {
-    return `"${brushName}" 프리셋은 원고 접촉 경로(material-contact)와 호환되지 않는 전용 경로 엔진(${nodeSummary})을 요구해 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지합니다.`;
+    return `"${brushName}" 프리셋은 원고 접촉 경로(material-contact)와 호환되지 않는 전용 경로 엔진(${nodeSummary})을 요구해 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지해요.`;
   }
-  return `"${brushName}" 프리셋에 등록되지 않은 재료 엔진 노드(${nodeSummary})가 포함되어 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지합니다.`;
+  return `"${brushName}" 프리셋에 등록되지 않은 재료 엔진 노드(${nodeSummary})가 포함되어 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지해요.`;
 }
 
 /**
@@ -159,7 +159,7 @@ export function inspectSavedBrushV6ProviderGate(
       licenseProfile,
       blockedNodeIds: Object.freeze([]),
       blockedNodes: Object.freeze([]),
-      reason: `"${brushName}" 프리셋의 재료 엔진 슬롯 구성을 읽을 수 없어 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지합니다.`,
+      reason: `"${brushName}" 프리셋의 재료 엔진 슬롯 구성을 읽을 수 없어 적용할 수 없어요. 무폴백 정책에 따라 현재 브러시를 그대로 유지해요.`,
     };
   }
   const carrierId = (rawMaterial as { slots?: { carrier?: unknown } }).slots?.carrier;
@@ -190,7 +190,7 @@ export function inspectSavedBrushV6ProviderGate(
         licenseProfile,
         blockedNodeIds: Object.freeze([]),
         blockedNodes: Object.freeze([]),
-        reason: `"${brushName}" 프리셋의 무폴백(fallbackPolicy: "none") 실행 영수증이 유효하지 않아 현재 브러시를 그대로 유지합니다.`,
+        reason: `"${brushName}" 프리셋의 무폴백(fallbackPolicy: "none") 실행 영수증이 유효하지 않아 현재 브러시를 그대로 유지해요.`,
       };
     }
     const disallowedBindings: typeof runtime.bindings = Array.isArray(runtime.bindings)
@@ -275,8 +275,8 @@ function formatCanvasApplyRuntimeError(brushName: string, error: unknown): strin
       ? error.message.trim()
       : null;
   return detail
-    ? `"${brushName}" 브러시를 캔버스에 적용하지 못했어요(${detail}). 현재 브러시는 그대로 유지됩니다.`
-    : `"${brushName}" 브러시를 캔버스에 적용하지 못했어요. 현재 브러시는 그대로 유지됩니다.`;
+    ? `"${brushName}" 브러시를 캔버스에 적용하지 못했어요(${detail}). 현재 브러시는 그대로 유지돼요.`
+    : `"${brushName}" 브러시를 캔버스에 적용하지 못했어요. 현재 브러시는 그대로 유지돼요.`;
 }
 
 /**
@@ -294,7 +294,7 @@ export function recoverStudioSavedBrushForQuickShelfApply(
       brush: null,
       status: "invalid-brush",
       adjustedFields: ["brush"],
-      reason: "선택한 브러시 정보를 읽을 수 없어 현재 브러시를 그대로 유지합니다.",
+      reason: "선택한 브러시 정보를 읽을 수 없어 현재 브러시를 그대로 유지해요.",
     };
   }
 
@@ -346,7 +346,7 @@ export function recoverStudioSavedBrushForQuickShelfApply(
           brush: null,
           status: "provider-unavailable",
           adjustedFields,
-          reason: `"${rawName}" 프리셋의 무폴백 재료 실행 영수증을 확인할 수 없어 현재 브러시를 그대로 유지합니다.`,
+          reason: `"${rawName}" 프리셋의 무폴백 재료 실행 영수증을 확인할 수 없어 현재 브러시를 그대로 유지해요.`,
         };
       }
       const catalogId = sanitizedBrush.sourcePresetId ?? studioV6BrushCatalogId(recipeId);

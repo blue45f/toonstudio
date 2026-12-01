@@ -195,8 +195,8 @@ export function MaterialAdvantageBanner({
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
           경쟁사처럼 3D·텍스처·브러시·포즈·효과음 사이트를 따로 돌며 라이선스를 수동 확인할 필요가
-          없습니다. ToonStudio 통합 소재 검색은 찾은 자료의 상업 라이선스를 자동 검증해 장면 보드에
-          담고, 원클릭으로 스튜디오 캔버스에 바로 투입합니다. 가입·API 키·카드 등록이 필요 없습니다.
+          없어요. ToonStudio 통합 소재 검색은 찾은 자료의 상업 라이선스를 자동 검증해 장면 보드에
+          담고, 원클릭으로 스튜디오 캔버스에 바로 투입해요. 가입·API 키·카드 등록이 필요 없어요.
         </p>
       </div>
 

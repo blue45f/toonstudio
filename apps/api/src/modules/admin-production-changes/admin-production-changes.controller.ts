@@ -6,7 +6,7 @@ import { AdminProductionChangesRepository } from "./admin-production-changes.rep
 import { AdminProductionChangesCaptureService, PRODUCTION_CAPTURE_MAX_BYTES, type ProductionCaptureFile } from "./admin-production-changes-capture.service";
 
 function actor(value: string | undefined): string {
-  if (typeof value !== "string" || !value.trim() || value.length > 256) throw new UnauthorizedException("로그인이 필요합니다.");
+  if (typeof value !== "string" || !value.trim() || value.length > 256) throw new UnauthorizedException("로그인이 필요해요.");
   return value;
 }
 function parse<T>(schema: { parse(value: unknown): T }, value: unknown): T {

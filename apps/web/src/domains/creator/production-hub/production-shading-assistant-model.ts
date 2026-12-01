@@ -73,13 +73,13 @@ export function recommendShadingResolution(
     return {
       resolution: "4K",
       estimatedTokens: 55,
-      reasonKo: `선택 영역 긴 변(${maxSide}px)이 2048px을 초과해 선명도 유지를 위해 4K(55토큰)를 권장합니다.`,
+      reasonKo: `선택 영역 긴 변(${maxSide}px)이 2048px을 초과해 선명도 유지를 위해 4K(55토큰)를 권장해요.`,
     };
   }
   return {
     resolution: "2K",
     estimatedTokens: 40,
-    reasonKo: `선택 영역 긴 변(${maxSide}px)이 2048px 이하이므로 2K(40토큰)로 빠르게 생성할 수 있습니다.`,
+    reasonKo: `선택 영역 긴 변(${maxSide}px)이 2048px 이하이므로 2K(40토큰)로 빠르게 생성할 수 있어요.`,
   };
 }
 

@@ -122,7 +122,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었습니다. 캔버스를 다시 탭해 주세요.");
+            throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -150,7 +150,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorPlan.target.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었습니다. 캔버스를 다시 탭해 주세요.");
+              throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -297,7 +297,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "고급 채우기에 실패했습니다.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "고급 채우기에 실패했어요.");
       setAdvancedFillStatus(message);
       setError(message);
     } finally {
@@ -351,6 +351,60 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
   ) {
     if (advancedFillAbortRef.current || advancedFillBusy || !advancedFillArmed) return;
     if (!advancedFillSettings.lassoFill) return;
+    const scope = advancedFillSettings.lassoFill;
+    if (scope === "erase-current" || scope === "erase-visible") {
+      if (!advancedFillRasterArmed || selected?.type !== "image" || host.activeSurfaceReviewLockedRef.current) {
+        setAdvancedFillStatus(host.t("studio.lassoEraser.selectRaster", "편집할 래스터 레이어를 선택하세요."));
+        return;
+      }
+      const ticket = captureStudioMutationTicket();
+      const historyIndex = pagesHiRef.current;
+      const snapshot = activeElementsRef.current;
+      const groups = host.activeGroupsRef.current;
+      const hidden = host.localHiddenElementIdsRef.current;
+      const runId = ++advancedFillRunIdRef.current;
+      const controller = new AbortController();
+      advancedFillAbortRef.current = controller;
+      setAdvancedFillBusy(true);
+      try {
+        const { prepareStudioLassoErasure } = await import("../fill/studio-lasso-eraser");
+        const next = await prepareStudioLassoErasure({
+          elements: snapshot, groups, locallyHidden: hidden, selectedId: selected.id,
+          scope, path, signal: controller.signal,
+        });
+        if (controller.signal.aborted || runId !== advancedFillRunIdRef.current ||
+          host.pendingStrokeCommitsRef.current || !canApplyStudioMutation(ticket) || host.activeSurfaceReviewLockedRef.current) return;
+        if (pagesHiRef.current !== historyIndex || activeElementsRef.current !== snapshot ||
+          host.activeGroupsRef.current !== groups || host.localHiddenElementIdsRef.current !== hidden) {
+          setAdvancedFillStatus(host.t("studio.lassoEraser.stale", "원고나 레이어가 바뀌어 지우기를 취소했어요. 다시 둘러싸 주세요."));
+          return;
+        }
+        if (!next) {
+          setAdvancedFillStatus(host.t("studio.lassoEraser.noPixels", "둘러싼 영역에 지울 수 있는 래스터 픽셀이 없어요."));
+          return;
+        }
+        host.advancedFillApplyingRef.current = true;
+        try {
+          if (!host.commit(next)) return;
+        } finally {
+          host.advancedFillApplyingRef.current = false;
+        }
+        setAdvancedFillPreview(null);
+        setAdvancedFillStatus(host.t("studio.lassoEraser.applied", "둘러싼 영역을 지웠어요. 한 번에 실행 취소할 수 있어요."));
+        setError(null);
+      } catch (err) {
+        if (controller.signal.aborted || runId !== advancedFillRunIdRef.current) return;
+        const message = err instanceof Error ? err.message : host.t("studio.lassoEraser.failed", "올가미 지우기에 실패했어요.");
+        setAdvancedFillStatus(message);
+        setError(message);
+      } finally {
+        if (runId === advancedFillRunIdRef.current) {
+          setAdvancedFillBusy(false);
+          advancedFillAbortRef.current = null;
+        }
+      }
+      return;
+    }
     const rasterTarget = advancedFillRasterArmed && selected?.type === "image" ? selected : null;
     let vectorTarget = rasterTarget ? null : advancedFillVirtualTarget;
     if (!rasterTarget && !vectorTarget) return;
@@ -409,7 +463,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었습니다. 다시 둘러싸 주세요.");
+            throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -437,7 +491,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었습니다. 다시 둘러싸 주세요.");
+              throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -561,7 +615,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "둘러싸기 채우기에 실패했습니다.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "둘러싸기 채우기에 실패했어요.");
       setAdvancedFillStatus(message);
       setError(message);
     } finally {

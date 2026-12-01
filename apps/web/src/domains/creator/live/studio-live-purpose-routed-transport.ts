@@ -77,7 +77,7 @@ interface RecentMergedFingerprint {
 
 function defaultRandomId(): string {
   if (typeof globalThis.crypto?.randomUUID !== "function") {
-    throw new Error("안전한 실시간 이벤트 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 실시간 이벤트 식별자를 만들 수 없어요.");
   }
   return globalThis.crypto.randomUUID();
 }
@@ -277,7 +277,7 @@ class StudioPurposeRoutedLiveTransport implements StudioLiveTransport {
 
   async connect(): Promise<void> {
     if (this.closed) {
-      throw new Error("이미 닫힌 실시간 연결입니다.");
+      throw new Error("이미 닫힌 실시간 연결이에요.");
     }
     this.unsubscribePrimary = this.primary.subscribe((value) => {
       const envelope = parseStudioLiveEnvelope(value, {
@@ -368,14 +368,14 @@ class StudioPurposeRoutedLiveTransport implements StudioLiveTransport {
       ? operation
           .call(this.primary, request)
           .then((result) => this.canonicalizeLockAcquireResult(result))
-      : Promise.reject(new Error("현재 연결은 서버 잠금을 지원하지 않습니다."));
+      : Promise.reject(new Error("현재 연결은 서버 잠금을 지원하지 않아요."));
   };
 
   releaseLock: StudioLiveTransport["releaseLock"] = (request) => {
     const operation = this.primary.releaseLock;
     return operation
       ? operation.call(this.primary, request)
-      : Promise.reject(new Error("현재 연결은 서버 잠금 해제를 지원하지 않습니다."));
+      : Promise.reject(new Error("현재 연결은 서버 잠금 해제를 지원하지 않아요."));
   };
 
   requestCrdtSync?(
@@ -384,7 +384,7 @@ class StudioPurposeRoutedLiveTransport implements StudioLiveTransport {
     const operation = this.primary.requestCrdtSync;
     return operation
       ? operation.call(this.primary, request)
-      : Promise.reject(new Error("현재 연결은 CRDT 동기화를 지원하지 않습니다."));
+      : Promise.reject(new Error("현재 연결은 CRDT 동기화를 지원하지 않아요."));
   }
 
   respondCrdtSync?(
@@ -408,7 +408,7 @@ class StudioPurposeRoutedLiveTransport implements StudioLiveTransport {
     const operation = this.primary.publishCrdtUpdate;
     return operation
       ? operation.call(this.primary, request)
-      : Promise.reject(new Error("현재 연결은 CRDT 게시를 지원하지 않습니다."));
+      : Promise.reject(new Error("현재 연결은 CRDT 게시를 지원하지 않아요."));
   }
 
   subscribeCrdt?(
@@ -658,7 +658,7 @@ class StudioPurposeRoutedLiveTransport implements StudioLiveTransport {
           payload: envelope.payload,
         };
       default:
-        throw new Error("이 실시간 작업은 목적별 경로로 이동하지 않았습니다.");
+        throw new Error("이 실시간 작업은 목적별 경로로 이동하지 않았어요.");
     }
   }
 

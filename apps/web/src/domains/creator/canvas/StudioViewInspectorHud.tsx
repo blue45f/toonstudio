@@ -112,6 +112,39 @@ function useStudioViewPerformanceMetrics(
   return metrics;
 }
 
+function useStudioGpuNextTelemetrySummary(
+  enabled: boolean,
+  metrics: StudioViewPerformanceMetrics
+): string | null {
+  const [summary, setSummary] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void import("../render/gpu-next/gpu-next-runtime-bridge")
+      .then((bridge) => {
+        if (!active) return;
+        const hub = bridge.getStudioGpuNextRuntimeHub();
+        if (metrics.sampleCount > 0 && metrics.averageFrameMs > 0) {
+          hub.recordFrameSample(metrics.averageFrameMs, "idle");
+        }
+        setSummary(
+          bridge.formatStudioGpuNextTelemetrySummary(
+            hub.getDiagnosticsSnapshot()
+          )
+        );
+      })
+      .catch(() => {
+        // 선택적 GPU 텔레메트리 로드 실패는 기본 성능 HUD 표시에 영향을 주지 않는다.
+      });
+    return () => {
+      active = false;
+    };
+  }, [enabled, metrics.averageFrameMs, metrics.sampleCount]);
+
+  return enabled ? summary : null;
+}
+
 function useStudioViewportSize(
   viewportRef: RefObject<HTMLDivElement | null>,
   enabled: boolean
@@ -247,12 +280,14 @@ function PerformanceCard({
   zoomPercent,
   rotation,
   flipped,
+  gpuNextSummary,
 }: {
   readonly metrics: StudioViewPerformanceMetrics;
   readonly viewportSize: ViewportSize;
   readonly zoomPercent: number;
   readonly rotation: number;
   readonly flipped: boolean;
+  readonly gpuNextSummary: string | null;
 }) {
   const dpr =
     typeof window === "undefined"
@@ -302,6 +337,14 @@ function PerformanceCard({
         <span>회전 {rotation}°</span>
         <span>{flipped ? "좌우 반전" : "원본 방향"}</span>
       </div>
+      {gpuNextSummary ? (
+        <p
+          className="mt-1.5 truncate border-t border-line/60 pt-1.5 font-mono text-[10px] tabular-nums text-fg-3"
+          data-studio-gpu-next-telemetry
+        >
+          {gpuNextSummary}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -329,6 +372,10 @@ export function StudioViewInspectorHud({
     getStudioViewInspectionSnapshot
   );
   const metrics = useStudioViewPerformanceMetrics(snapshot.performanceHudEnabled);
+  const gpuNextSummary = useStudioGpuNextTelemetrySummary(
+    snapshot.performanceHudEnabled,
+    metrics
+  );
   const viewportSize = useStudioViewportSize(
     viewportRef,
     snapshot.performanceHudEnabled
@@ -365,7 +412,7 @@ export function StudioViewInspectorHud({
   const selectionDisabledReason =
     viewDisabledReason ??
     (selectionCount === 0
-      ? t("studio.brushCanvasStatus.canvas.noSelectionFit", "선택한 개체가 없어 맞춤 확대를 사용할 수 없습니다.")
+      ? t("studio.brushCanvasStatus.canvas.noSelectionFit", "선택한 개체가 없어 맞춤 확대를 사용할 수 없어요.")
       : null);
 
   if (
@@ -398,8 +445,8 @@ export function StudioViewInspectorHud({
                 </h2>
               </div>
               <p className="mt-1 text-[11px] leading-4 text-fg-3">
-                선택·배율·회전·픽셀·렌더 상태를 한곳에서 검수합니다. 문서와
-                내보내기 결과는 바뀌지 않습니다.
+                선택, 배율, 회전, 픽셀, 렌더 상태를 한곳에서 점검해요. 문서와
+                내보내기 결과는 바뀌지 않아요.
               </p>
             </div>
             <button
@@ -493,14 +540,14 @@ export function StudioViewInspectorHud({
             <ViewToggle
               icon={Grid3x3}
               label="래스터 픽셀 경계"
-              description="캔버스 표면의 보간을 끄고 확대 시 픽셀 경계를 선명하게 확인합니다."
+              description="캔버스 표면의 보간을 끄고 확대 시 픽셀 경계를 선명하게 확인해요."
               pressed={snapshot.pixelPreviewEnabled}
               onClick={toggleStudioPixelPreview}
             />
             <ViewToggle
               icon={Gauge}
               label="렌더 성능 HUD"
-              description="FPS·평균 프레임·P95·DPR·뷰포트 크기를 저빈도로 측정합니다."
+              description="FPS, 평균 프레임, P95, DPR, 뷰포트 크기를 낮은 빈도로 측정해요."
               pressed={snapshot.performanceHudEnabled}
               onClick={toggleStudioPerformanceHud}
             />
@@ -508,7 +555,7 @@ export function StudioViewInspectorHud({
 
           <p className="mt-2 text-[10px] leading-4 text-fg-3">
             픽셀 경계 모드는 래스터 표시 보간만 바꾸며 벡터·텍스트 원본이나
-            저장 데이터에는 영향을 주지 않습니다.
+            저장 데이터에는 영향을 주지 않아요.
           </p>
         </section>
       ) : null}
@@ -532,6 +579,7 @@ export function StudioViewInspectorHud({
           zoomPercent={zoomPercent}
           rotation={normalizedRotation}
           flipped={canvasFlipH}
+          gpuNextSummary={gpuNextSummary}
         />
       ) : null}
     </div>

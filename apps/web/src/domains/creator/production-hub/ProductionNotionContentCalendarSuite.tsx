@@ -153,7 +153,7 @@ export function ProductionNotionContentCalendarSuite() {
 
   const handleStatusChange = (episodeId: string, nextStatus: PlatformSubmissionStatus) => {
     setRecords((prev) => prev.map((r) => (r.episodeId === episodeId ? { ...r, platformSubmissionStatus: nextStatus } : r)));
-    setFeedbackNotice(`회차(${episodeId}) 플랫폼 제출 상태를 '${PLATFORM_SUBMISSION_STATUS_LABELS[nextStatus]}'(으)로 변경했습니다.`);
+    setFeedbackNotice(`회차(${episodeId}) 플랫폼 제출 상태를 '${PLATFORM_SUBMISSION_STATUS_LABELS[nextStatus]}'(으)로 변경했어요.`);
   };
 
   const handlePaymentStatusChange = (episodeId: string, lineItemId: string, nextPaymentStatus: AssistantPaymentStatus) => {
@@ -164,12 +164,12 @@ export function ProductionNotionContentCalendarSuite() {
           : { ...r, assistantSettlements: r.assistantSettlements.map((l) => (l.id === lineItemId ? { ...l, paymentStatus: nextPaymentStatus } : l)) },
       ),
     );
-    setFeedbackNotice(`정산 항목(${lineItemId}) 상태를 '${ASSISTANT_PAYMENT_STATUS_LABELS[nextPaymentStatus]}'(으)로 업데이트했습니다.`);
+    setFeedbackNotice(`정산 항목(${lineItemId}) 상태를 '${ASSISTANT_PAYMENT_STATUS_LABELS[nextPaymentStatus]}'(으)로 업데이트했어요.`);
   };
 
   const handleShiftTimeline = (episodeId: string, deltaDays: number) => {
     setRecords((prev) => shiftEpisodeTimelineWithDependencies(prev, episodeId, deltaDays, timelineConfig.avoidWeekendsOnShift));
-    setFeedbackNotice(`${episodeId} 및 후속 의존 회차 마감을 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일(${timelineConfig.avoidWeekendsOnShift ? "주말 자동 회피" : "달력 기준"}) 이동했습니다.`);
+    setFeedbackNotice(`${episodeId} 및 후속 의존 회차 마감을 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일(${timelineConfig.avoidWeekendsOnShift ? "주말 자동 회피" : "달력 기준"}) 이동했어요.`);
   };
 
   const handleAddAssistantSettlement = () => {
@@ -190,7 +190,7 @@ export function ProductionNotionContentCalendarSuite() {
     setRecords((prev) =>
       prev.map((r) => (r.episodeId === targetEpisodeId ? { ...r, assistantSettlements: [...r.assistantSettlements, newItem] } : r)),
     );
-    setFeedbackNotice(`${targetEpisodeId}에 '${cleanName}' 정산(${formatKrw(computeAssistantLineItemAmountKrw(newItem))})을 추가했습니다.`);
+    setFeedbackNotice(`${targetEpisodeId}에 '${cleanName}' 정산(${formatKrw(computeAssistantLineItemAmountKrw(newItem))})을 추가했어요.`);
   };
 
   return (
@@ -208,7 +208,7 @@ export function ProductionNotionContentCalendarSuite() {
             콘텐츠 캘린더 · 플랫폼 제출 &amp; 어시스턴트 정산 롤업 뷰
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            갤러리 뷰와 타임라인 뷰를 전환하며 회차별 마감일, 플랫폼 제출 여부, 고용 어시스턴트별 컷당·정액 정산 금액을 한눈에 집계합니다.
+            갤러리 뷰와 타임라인 뷰를 전환하며 회차별 마감일, 플랫폼 제출 여부, 고용 어시스턴트별 컷당·정액 정산 금액을 모아 계산해요.
           </p>
         </div>
 
@@ -273,7 +273,7 @@ export function ProductionNotionContentCalendarSuite() {
           <p className="mt-1 text-xl font-black text-fg">
             {formatKrw(records.reduce((acc, r) => acc + r.cutCount, 0) > 0 ? grandTotalSettlement / records.reduce((acc, r) => acc + r.cutCount, 0) : 0)}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-2">선화·채색·배경 롤업 합산 단가</p>
+          <p className="mt-0.5 text-[0.6875rem] text-fg-2">선화, 채색, 배경 롤업 합산 단가</p>
         </div>
       </div>
 
@@ -325,7 +325,7 @@ export function ProductionNotionContentCalendarSuite() {
           aria-label="콘텐츠 캘린더 검색"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="회차 제목·시놉시스·어시스턴트 검색"
+          placeholder="회차 제목, 시놉시스, 어시스턴트 검색"
           className="min-h-8 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
         />
       </div>

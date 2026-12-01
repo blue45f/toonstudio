@@ -50,6 +50,23 @@ describe("Studio import compatibility", () => {
     ]);
   });
 
+  it("recognizes .clip without offering an import or using a misleading MIME type", () => {
+    const plan = planStudioImport([
+      { name: "Episode.CLIP", sizeBytes: 1024, mimeType: "image/png" },
+      { name: "episode.psd", sizeBytes: 1024, mimeType: "application/octet-stream" },
+    ]);
+    expect(plan.items[0]).toMatchObject({
+      format: "clip",
+      status: "blocked",
+      destination: "none",
+      preservedFeatures: [],
+      safeAction: "reject",
+      requiresConfirmation: false,
+    });
+    expect(plan.items[0]?.warnings).toEqual([expect.stringContaining("layered PSD copy")]);
+    expect(plan.items[1]).toMatchObject({ format: "psd", status: "review", safeAction: "convert-copy" });
+  });
+
   it("uses trusted MIME fallbacks only when the extension is absent", () => {
     expect(detectStudioImportFormat({ name: "clipboard", mimeType: "image/png" })).toBe("png");
     expect(detectStudioImportFormat({ name: "voice", mimeType: "audio/mpeg" })).toBe("mp3");

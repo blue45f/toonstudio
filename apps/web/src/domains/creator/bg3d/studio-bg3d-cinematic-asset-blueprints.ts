@@ -416,7 +416,7 @@ const CHARACTER_ASSETS = Object.freeze([
     id: "ts3d-character-seated-reader-v1",
     category: "character",
     label: "앉아서 읽는 인물",
-    description: "책과 의자를 포함해 대화·카페·교실 컷에 바로 배치하는 독서 포즈",
+    description: "책과 의자를 포함해 대화, 카페, 교실 컷에 바로 배치하는 독서 포즈",
     tags: ["character", "seated", "reader", "book", "캐릭터", "앉기", "독서", "책"],
     bounds: { width: 1.05, height: 1.8, depth: 1.2 },
     parts: characterParts({
@@ -603,7 +603,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-studio-apartment-v1",
     category: "scene",
     label: "모던 스튜디오 아파트",
-    description: "창가 소파·테이블·플로어 램프까지 한 번에 배치하는 생활 공간 세트",
+    description: "창가 소파, 테이블, 플로어 램프까지 한 번에 배치하는 생활 공간 세트",
     tags: ["scene", "apartment", "interior", "living room", "배경", "아파트", "실내", "거실"],
     bounds: { width: 6.2, height: 3.0, depth: 5.2 },
     parts: [
@@ -629,7 +629,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-classroom-corner-v1",
     category: "scene",
     label: "교실 코너 세트",
-    description: "칠판·교탁·학생 책상 4조를 포함한 웹툰 학교 장면 기본 배경",
+    description: "칠판, 교탁, 학생 책상 4조를 포함한 웹툰 학교 장면 기본 배경",
     tags: ["scene", "classroom", "school", "desks", "배경", "교실", "학교", "책상"],
     bounds: { width: 7.0, height: 3.1, depth: 5.6 },
     parts: [
@@ -655,7 +655,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-cafe-counter-v1",
     category: "scene",
     label: "카페 카운터 세트",
-    description: "진열장·메뉴보드·바 스툴·펜던트 조명을 갖춘 상업 공간 배경",
+    description: "진열장, 메뉴보드, 바 스툴·펜던트 조명을 갖춘 상업 공간 배경",
     tags: ["scene", "cafe", "counter", "commercial", "배경", "카페", "카운터", "매장"],
     bounds: { width: 6.4, height: 3.2, depth: 4.8 },
     parts: [
@@ -681,7 +681,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-subway-platform-v1",
     category: "scene",
     label: "지하철 승강장 베이",
-    description: "선로·안전선·벤치·안내판·자판기를 묶은 도시 교통 배경 모듈",
+    description: "선로, 안전선, 벤치, 안내판, 자판기를 묶은 도시 교통 배경 모듈",
     tags: ["scene", "subway", "platform", "urban", "배경", "지하철", "승강장", "도시"],
     bounds: { width: 7.2, height: 3.3, depth: 6.4 },
     parts: [
@@ -707,7 +707,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-urban-rooftop-v1",
     category: "scene",
     label: "도심 옥상 세트",
-    description: "난간·옥탑문·실외기·물탱크·안테나가 있는 드라마용 옥상 배경",
+    description: "난간, 옥탑문, 실외기, 물탱크, 안테나가 있는 드라마용 옥상 배경",
     tags: ["scene", "rooftop", "city", "drama", "배경", "옥상", "도시", "드라마"],
     bounds: { width: 7.4, height: 3.4, depth: 6.2 },
     parts: [
@@ -733,7 +733,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-forest-path-v1",
     category: "scene",
     label: "숲길 클러스터",
-    description: "레이어 나무·바위·표지판을 배치한 판타지와 일상 공용 자연 배경",
+    description: "레이어 나무, 바위, 표지판을 배치한 판타지와 일상 공용 자연 배경",
     tags: ["scene", "forest", "path", "nature", "배경", "숲", "산책로", "자연"],
     bounds: { width: 7.2, height: 4.2, depth: 7.0 },
     parts: [
@@ -759,7 +759,7 @@ const SCENE_ASSETS = Object.freeze([
     id: "ts3d-scene-fantasy-ruins-v1",
     category: "scene",
     label: "판타지 유적 관문",
-    description: "계단·석주·부서진 문틀·룬 코어로 구성한 모험 장면용 고대 유적",
+    description: "계단, 석주, 부서진 문틀·룬 코어로 구성한 모험 장면용 고대 유적",
     tags: ["scene", "fantasy", "ruins", "gate", "배경", "판타지", "유적", "관문"],
     bounds: { width: 6.2, height: 4.1, depth: 5.4 },
     parts: [
@@ -814,7 +814,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-cinema-camera-rig-v1",
     category: "prop",
     label: "시네마 카메라 리그",
-    description: "렌즈·모니터·마이크·레일·삼각대를 분리 편집하는 촬영 장비 소품",
+    description: "렌즈, 모니터, 마이크, 레일, 삼각대를 분리 편집하는 촬영 장비 소품",
     tags: ["prop", "camera", "cinema", "tripod", "소품", "카메라", "촬영", "삼각대"],
     bounds: { width: 1.5, height: 1.8, depth: 1.45 },
     parts: [
@@ -858,7 +858,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-gaming-desk-v1",
     category: "prop",
     label: "크리에이터 게이밍 데스크",
-    description: "울트라와이드 모니터·본체·입력장치·체어를 갖춘 방송 작업 공간",
+    description: "울트라와이드 모니터, 본체, 입력장치, 체어를 갖춘 방송 작업 공간",
     tags: ["prop", "gaming", "computer", "creator", "소품", "게이밍", "컴퓨터", "방송"],
     bounds: { width: 2.6, height: 1.65, depth: 1.75 },
     parts: [
@@ -882,7 +882,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-street-food-cart-v1",
     category: "prop",
     label: "야시장 푸드 카트",
-    description: "차양·그릴·바퀴·조미료를 갖춘 거리 음식점 이동식 카트",
+    description: "차양, 그릴, 바퀴, 조미료를 갖춘 거리 음식점 이동식 카트",
     tags: ["prop", "food cart", "street", "market", "소품", "푸드카트", "야시장", "거리"],
     bounds: { width: 2.25, height: 2.35, depth: 1.45 },
     parts: [
@@ -905,7 +905,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-city-bicycle-v1",
     category: "prop",
     label: "시티 바이시클",
-    description: "두 바퀴와 프레임·핸들·안장을 실제 비례로 조립한 도시 자전거",
+    description: "두 바퀴와 프레임, 핸들, 안장을 실제 비례로 조립한 도시 자전거",
     tags: ["prop", "bicycle", "transport", "city", "소품", "자전거", "교통", "도시"],
     bounds: { width: 1.95, height: 1.25, depth: 0.55 },
     parts: [
@@ -927,7 +927,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-arcade-cabinet-v1",
     category: "prop",
     label: "레트로 아케이드 캐비닛",
-    description: "마키·스크린·조이스틱·버튼을 분리한 게임센터용 오락기",
+    description: "마키, 스크린, 조이스틱, 버튼을 분리한 게임센터용 오락기",
     tags: ["prop", "arcade", "game", "retro", "소품", "오락기", "게임", "레트로"],
     bounds: { width: 1.05, height: 2.15, depth: 1.05 },
     parts: [
@@ -949,7 +949,7 @@ const PROP_ASSETS = Object.freeze([
     id: "ts3d-prop-kitchen-island-v1",
     category: "prop",
     label: "키친 아일랜드 세트",
-    description: "싱크·수전·스툴·조리 냄비·펜던트를 포함한 주방 중심 소품",
+    description: "싱크, 수전, 스툴, 조리 냄비·펜던트를 포함한 주방 중심 소품",
     tags: ["prop", "kitchen", "island", "interior", "소품", "주방", "아일랜드", "실내"],
     bounds: { width: 2.8, height: 2.4, depth: 1.9 },
     parts: [

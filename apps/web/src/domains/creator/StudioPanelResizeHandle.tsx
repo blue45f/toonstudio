@@ -53,7 +53,7 @@ export function StudioPanelResizeHandle({
         id={helpId}
         className="sr-only"
       >
-        좌우 방향키로 조금씩 조절하고 Home과 End로 최소·최대 너비를 선택할 수 있습니다. Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아갑니다.
+        좌우 방향키로 조금씩 조절하고, Home과 End로 최소·최대 너비를 고를 수 있어요. Enter를 누르거나 더블클릭·더블탭하면 기본 너비로 돌아가요.
       </span>
     </>
   );

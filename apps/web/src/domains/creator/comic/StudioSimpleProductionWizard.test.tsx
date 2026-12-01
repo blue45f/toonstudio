@@ -81,7 +81,7 @@ describe("StudioSimpleProductionWizard", () => {
 
     goNext();
     expect(screen.getByText("4/4 · 효과")).toBeTruthy();
-    expect(screen.getByText("이렇게 완성됩니다")).toBeTruthy();
+    expect(screen.getByText("이렇게 완성돼요")).toBeTruthy();
 
     fireEvent.click(
       screen.getByRole("button", { name: /전문 에디터에서 이어서 편집/u }),

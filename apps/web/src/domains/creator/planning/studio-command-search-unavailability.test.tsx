@@ -121,7 +121,7 @@ describe("Item 13 — 현 문서 불가 검색 항목의 이유·필요 모드·
         />,
       );
 
-      expect(screen.queryByText(/일치하는 도구가 없습니다/u)).toBeNull();
+      expect(screen.queryByText(/일치하는 도구가 없어요/u)).toBeNull();
       const region = screen.getByRole("region", { name: /다른 메뉴·인스펙터에 있는 관련 기능 안내/u });
       expect(within(region).getByText(/필요 모드:/u)).toBeTruthy();
 

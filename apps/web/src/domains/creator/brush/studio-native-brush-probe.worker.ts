@@ -52,7 +52,7 @@ async function initialize(selected: NativeBrushProbeEngine) {
     if (warm.status === "unavailable") throw new Error(warm.reason);
     if (warm.status === "transferred") warm.bitmap.close();
   } else {
-    if (!navigator.gpu) throw new Error("Vello 시험에는 WebGPU가 필요합니다.");
+    if (!navigator.gpu) throw new Error("Vello 시험에는 WebGPU가 필요해요.");
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("No WebGPU adapter available");
     device = await adapter.requestDevice();

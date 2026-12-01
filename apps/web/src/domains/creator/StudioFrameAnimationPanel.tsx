@@ -352,7 +352,7 @@ export function StudioFrameAnimationPanel({
               hint={{
                 id: "frame-reorder-previous",
                 title: "프레임을 앞으로 이동",
-                description: "선택 프레임을 필름스트립에서 한 칸 앞으로 옮겨 재생 순서를 바꿉니다.",
+                description: "선택한 프레임을 필름스트립에서 한 칸 앞으로 옮겨 재생 순서를 바꿔요.",
                 preview: "frame-reorder",
               }}
             >
@@ -375,7 +375,7 @@ export function StudioFrameAnimationPanel({
               hint={{
                 id: "frame-duplicate",
                 title: "프레임 복제",
-                description: "선택 프레임을 바로 다음 칸에 복제해 이어지는 동작을 빠르게 만듭니다.",
+                description: "선택한 프레임을 바로 다음 칸에 복제해 이어지는 동작을 빠르게 만들어요.",
                 preview: "frame-duplicate",
               }}
             >
@@ -398,7 +398,7 @@ export function StudioFrameAnimationPanel({
               hint={{
                 id: "frame-delete",
                 title: "프레임 삭제",
-                description: "선택 프레임을 애니메이션에서 제거하고 인접 프레임으로 이동합니다.",
+                description: "선택한 프레임을 애니메이션에서 빼고 이웃한 프레임으로 이동해요.",
                 preview: "frame-delete",
               }}
             >
@@ -421,7 +421,7 @@ export function StudioFrameAnimationPanel({
               hint={{
                 id: "frame-reorder-next",
                 title: "프레임을 뒤로 이동",
-                description: "선택 프레임을 필름스트립에서 한 칸 뒤로 옮겨 재생 순서를 바꿉니다.",
+                description: "선택한 프레임을 필름스트립에서 한 칸 뒤로 옮겨 재생 순서를 바꿔요.",
                 preview: "frame-reorder",
               }}
             >
@@ -449,9 +449,9 @@ export function StudioFrameAnimationPanel({
             hint={{
               id: "frame-capture",
               title: "현재 그림을 새 프레임으로 캡처",
-              description: "캔버스의 현재 모습을 래스터 프레임으로 저장해 필름스트립 끝에 추가합니다.",
+              description: "캔버스의 지금 모습을 래스터 프레임으로 저장해 필름스트립 끝에 추가해요.",
               preview: "frame-capture",
-              tip: "새 프레임에서 그림을 조금씩 바꾸고 다시 캡처하면 자연스러운 플립북 동작이 됩니다.",
+              tip: "새 프레임에서 그림을 조금씩 바꾸고 다시 캡처하면 자연스러운 플립북 동작이 돼요.",
             }}
           >
             <button
@@ -520,14 +520,14 @@ export function StudioFrameAnimationPanel({
                 hint={playing ? {
                   id: "frame-playback-pause",
                   title: "프레임 애니메이션 정지",
-                  description: "현재 플립북 미리보기를 멈추고 재생헤드를 지금 확인 중인 프레임에 유지합니다.",
+                  description: "플립북 미리보기를 멈추고 재생헤드를 지금 보고 있는 프레임에 둬요.",
                   preview: "frame-playback",
                   previewVariant: "pause",
                   tip: "정지한 프레임에서 그림이나 개별 표시 시간을 바로 다듬을 수 있어요.",
                 } : {
                   id: "frame-playback",
                   title: "프레임 애니메이션 재생",
-                  description: "필름스트립을 프레임별 시간과 FPS 설정에 맞춰 플립북처럼 미리 재생합니다.",
+                  description: "필름스트립을 프레임별 시간과 FPS 설정에 맞춰 플립북처럼 미리 재생해요.",
                   preview: "frame-playback",
                   previewVariant: "play",
                   tip: "각 프레임에 개별 시간을 입력하면 강조할 동작만 더 오래 보여줄 수 있어요.",
@@ -556,7 +556,7 @@ export function StudioFrameAnimationPanel({
                 hint={{
                   id: "frame-onion-skin",
                   title: "어니언스키닝",
-                  description: "현재 프레임 앞뒤 그림을 반투명하게 겹쳐 포즈와 선의 이동 간격을 맞춥니다.",
+                  description: "현재 프레임 앞뒤 그림을 반투명하게 겹쳐 보며 포즈와 선이 움직이는 간격을 맞춰요.",
                   preview: "onion-skin",
                   tip: "가까운 프레임 한 장부터 켜고 동작 간격을 잡은 뒤 필요할 때만 범위를 늘려보세요.",
                 }}
@@ -576,7 +576,7 @@ export function StudioFrameAnimationPanel({
                     hint={{
                       id: "frame-onion-prev-count",
                       title: "이전 프레임 수",
-                      description: "현재 프레임보다 앞선 그림을 최대 3장까지 겹쳐 표시합니다.",
+                      description: "현재 프레임보다 앞선 그림을 최대 3장까지 겹쳐 보여 줘요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -595,7 +595,7 @@ export function StudioFrameAnimationPanel({
                     hint={{
                       id: "frame-onion-next-count",
                       title: "다음 프레임 수",
-                      description: "현재 프레임보다 뒤의 그림을 최대 3장까지 겹쳐 표시합니다.",
+                      description: "현재 프레임보다 뒤에 있는 그림을 최대 3장까지 겹쳐 보여 줘요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -614,7 +614,7 @@ export function StudioFrameAnimationPanel({
                     hint={{
                       id: "frame-onion-opacity",
                       title: "어니언스킨 투명도",
-                      description: "앞뒤 그림이 현재 프레임을 가리지 않도록 겹침 강도를 조절합니다.",
+                      description: "앞뒤 그림이 현재 프레임을 가리지 않게 겹침 강도를 조절해요.",
                       preview: "onion-skin",
                     }}
                   >
@@ -634,7 +634,7 @@ export function StudioFrameAnimationPanel({
                     hint={{
                       id: "frame-onion-tint",
                       title: "앞뒤 프레임 색 구분",
-                      description: "이전 그림은 빨강, 다음 그림은 파랑으로 표시해 시간 방향을 구분합니다.",
+                      description: "이전 그림은 빨강, 다음 그림은 파랑으로 표시해 시간 방향을 구분해요.",
                       preview: "onion-skin",
                     }}
                   >

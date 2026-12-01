@@ -38,10 +38,10 @@ export const STUDIO_HEAD_RATIO_PRESETS: readonly {
   readonly headCount: number;
   readonly description: string;
 }[] = Object.freeze([
-  { id: "realistic", label: "사실적", headCount: 7.5, description: "성인 실사 비율의 웹툰 캐릭터에 사용합니다." },
-  { id: "six", label: "6등신", headCount: 6, description: "일반 웹툰 주인공 체형에 사용합니다." },
-  { id: "four", label: "4등신", headCount: 4, description: "준 SD 체형에 사용합니다." },
-  { id: "chibi", label: "SD", headCount: 3, description: "SD·데포르메 체형에 사용합니다." },
+  { id: "realistic", label: "사실적", headCount: 7.5, description: "성인 실사 비율의 웹툰 캐릭터에 사용해요." },
+  { id: "six", label: "6등신", headCount: 6, description: "일반 웹툰 주인공 체형에 사용해요." },
+  { id: "four", label: "4등신", headCount: 4, description: "준 SD 체형에 사용해요." },
+  { id: "chibi", label: "SD", headCount: 3, description: "SD·데포르메 체형에 사용해요." },
 ]);
 
 /**
@@ -82,7 +82,7 @@ export function applyStudioHeadRatioPreset(
 ): StudioMannequinBodyParams {
   const preset = STUDIO_HEAD_RATIO_PRESETS.find((entry) => entry.id === presetId);
   if (!preset) {
-    throw new Error(`알 수 없는 두신 프리셋입니다: ${String(presetId)}`);
+    throw new Error(`알 수 없는 두신 프리셋이에요: ${String(presetId)}`);
   }
   return clampStudioMannequinBodyParams({ ...params, headCount: preset.headCount });
 }

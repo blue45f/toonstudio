@@ -13,7 +13,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 
-import { StudioOpenAiCreativeAssistDto } from "./studio-openai-creative-assist.dto";
+import { StudioApprovedDialogueReviewDto, StudioOpenAiCreativeAssistDto } from "./studio-openai-creative-assist.dto";
 import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assist.service";
 
 import type { Request, Response } from "express";
@@ -52,7 +52,15 @@ async function withRequestAbort<T>(
   };
   request.once("aborted", abort);
   response.once("close", onClose);
-  if (request.aborted || request.destroyed) abort();
+  // Node 18+에서는 body-parser가 POST 본문을 끝까지 읽으면 request.complete === true인 상태로
+  // request.destroyed === true가 되므로, 본문 미완료 파기나 응답 소켓 종료만 실제 취소로 판정한다.
+  if (
+    request.aborted ||
+    (response.destroyed && !response.writableEnded) ||
+    (request.destroyed && request.complete === false)
+  ) {
+    abort();
+  }
 
   try {
     return await run(controller.signal);
@@ -81,6 +89,21 @@ export class StudioOpenAiCreativeAssistController {
     return this.assistService.freeQuotaStatus();
   }
 
+  @Post("approved-dialogue-review")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  reviewApprovedDialogue(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: StudioApprovedDialogueReviewDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const actor = resolveOpenAiAssistActorKey(userId, request);
+    return withRequestAbort(request, response, (signal) =>
+      this.assistService.reviewApprovedDialogue(actor, body, { signal }),
+    );
+  }
+
   @Post()
   @HttpCode(HttpStatus.OK)
   @Header("Cache-Control", "no-store, max-age=0")
@@ -92,7 +115,7 @@ export class StudioOpenAiCreativeAssistController {
   ) {
     const actor = resolveOpenAiAssistActorKey(userId, request);
     return withRequestAbort(request, response, (signal) =>
-      this.assistService.assist(actor, body, { signal }),
+      this.assistService.assist(actor, body, { signal, idempotencyKey: request.headers?.["idempotency-key"] }),
     );
   }
 }

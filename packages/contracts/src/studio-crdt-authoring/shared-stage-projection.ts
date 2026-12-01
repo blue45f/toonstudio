@@ -16,9 +16,9 @@ const rawCompare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 function composite(value: string): { pageId: string; entryId: string } {
   const colon = value.indexOf(":"), firstLength = Number(value.slice(0, colon)), firstStart = colon + 1, firstEnd = firstStart + firstLength;
   const nextColon = value.indexOf(":", firstEnd), nextLength = Number(value.slice(firstEnd, nextColon)), nextStart = nextColon + 1;
-  if (colon < 1 || nextColon <= firstEnd || !Number.isSafeInteger(firstLength) || firstLength < 1 || !Number.isSafeInteger(nextLength) || nextLength < 1 || nextStart + nextLength !== value.length) fail("공유 3D 장면 식별자가 올바르지 않습니다.");
+  if (colon < 1 || nextColon <= firstEnd || !Number.isSafeInteger(firstLength) || firstLength < 1 || !Number.isSafeInteger(nextLength) || nextLength < 1 || nextStart + nextLength !== value.length) fail("공유 3D 장면 식별자가 올바르지 않아요.");
   const pageId = authoringId(value.slice(firstStart, firstEnd)), entryId = authoringId(value.slice(nextStart));
-  if (`${pageId.length}:${pageId}${entryId.length}:${entryId}` !== value) fail("공유 3D 장면 식별자가 비정규 형식입니다.");
+  if (`${pageId.length}:${pageId}${entryId.length}:${entryId}` !== value) fail("공유 3D 장면 식별자가 비정규 형식이에요.");
   return { pageId, entryId };
 }
 function active(record: Y.Map<unknown>): boolean {
@@ -27,13 +27,13 @@ function active(record: Y.Map<unknown>): boolean {
   for (const [key, value] of record) {
     if (value !== true) continue;
     const match = /^(activate|deactivate):(0|[1-9][0-9]*)$/u.exec(key); if (!match) continue;
-    const generation = Number(match[2]); if (!Number.isSafeInteger(generation) || generation > 255) fail("공유 3D 장면 세대가 올바르지 않습니다.");
+    const generation = Number(match[2]); if (!Number.isSafeInteger(generation) || generation > 255) fail("공유 3D 장면 세대가 올바르지 않아요.");
     if (match[1] === "activate") { activations.add(generation); activation = Math.max(activation ?? -1, generation); }
     else { deactivations.add(generation); deactivation = Math.max(deactivation ?? -1, generation); }
   }
-  if (activation === undefined && deactivation === undefined) fail("공유 3D 장면 세대 기록이 없습니다.");
-  for (const value of activations) if (value > 0 && !deactivations.has(value - 1)) fail("공유 3D 장면 재활성화 기록이 불완전합니다.");
-  for (const value of deactivations) if (value > 0 && !activations.has(value)) fail("공유 3D 장면 비활성화 기록이 불완전합니다.");
+  if (activation === undefined && deactivation === undefined) fail("공유 3D 장면 세대 기록이 없어요.");
+  for (const value of activations) if (value > 0 && !deactivations.has(value - 1)) fail("공유 3D 장면 재활성화 기록이 불완전해요.");
+  for (const value of deactivations) if (value > 0 && !activations.has(value)) fail("공유 3D 장면 비활성화 기록이 불완전해요.");
   return activation !== undefined && activation > (deactivation ?? -1);
 }
 function collection(stages: StageEntry[], visibilityReceipts: Receipt[]): unknown {
@@ -60,27 +60,27 @@ export function readValidatedStudioCrdtSharedStagePages(doc: Y.Doc): readonly Pa
   const stagesByPage = new Map<string, Array<{ order: number; id: string; active: boolean; entry: StageEntry }>>();
   const receiptsByPage = new Map<string, Array<{ active: boolean; receipt: Receipt }>>();
   for (const [key, indexed] of stageIndex) {
-    if (indexed !== true) fail("공유 3D 장면 인덱스가 올바르지 않습니다.");
+    if (indexed !== true) fail("공유 3D 장면 인덱스가 올바르지 않아요.");
     const { pageId, entryId } = composite(key), record = doc.getMap<unknown>(`${STAGE_PREFIX}${encodeURIComponent(key)}`);
     const payload = record.get("payload"), order = record.get("order");
-    if (record.get("pageId") !== pageId || record.get("stageId") !== entryId || record.get("payloadVersion") !== 1 || typeof payload !== "string" || typeof order !== "number" || !Number.isFinite(order)) fail("공유 3D 장면 기록이 올바르지 않습니다.");
+    if (record.get("pageId") !== pageId || record.get("stageId") !== entryId || record.get("payloadVersion") !== 1 || typeof payload !== "string" || typeof order !== "number" || !Number.isFinite(order)) fail("공유 3D 장면 기록이 올바르지 않아요.");
     const entry = authoringRecord(JSON.parse(payload));
-    if (entry.id !== entryId || !Array.isArray(entry.characters) || JSON.stringify(entry) !== payload) fail("공유 3D 장면 원본이 비정규 형식입니다.");
+    if (entry.id !== entryId || !Array.isArray(entry.characters) || JSON.stringify(entry) !== payload) fail("공유 3D 장면 원본이 비정규 형식이에요.");
     const characters = entry.characters.map(authoringRecord), typed: StageEntry = { ...entry, id: entryId, characters };
     const list = stagesByPage.get(pageId) ?? []; list.push({ id: entryId, order, active: active(record), entry: typed }); stagesByPage.set(pageId, list);
   }
   for (const [key, indexed] of receiptIndex) {
-    if (indexed !== true) fail("공유 3D 장면 영수증 인덱스가 올바르지 않습니다.");
+    if (indexed !== true) fail("공유 3D 장면 영수증 인덱스가 올바르지 않아요.");
     const { pageId, entryId } = composite(key), record = doc.getMap<unknown>(`${RECEIPT_PREFIX}${encodeURIComponent(key)}`), runtime = record.get("modelRuntimeKey");
-    if (record.get("pageId") !== pageId || record.get("elementId") !== entryId || record.get("payloadVersion") !== 1 || typeof runtime !== "string") fail("공유 3D 장면 영수증이 올바르지 않습니다.");
+    if (record.get("pageId") !== pageId || record.get("elementId") !== entryId || record.get("payloadVersion") !== 1 || typeof runtime !== "string") fail("공유 3D 장면 영수증이 올바르지 않아요.");
     const list = receiptsByPage.get(pageId) ?? []; list.push({ active: active(record), receipt: { elementId: entryId, modelRuntimeKey: runtime } }); receiptsByPage.set(pageId, list);
   }
   for (const name of doc.share.keys()) for (const [prefix, index] of [[STAGE_PREFIX, stageIndex], [RECEIPT_PREFIX, receiptIndex]] as const) if (name.startsWith(prefix)) {
     const key = decodeURIComponent(name.slice(prefix.length)); composite(key);
-    if (index.get(key) !== true || `${prefix}${encodeURIComponent(key)}` !== name) fail("인덱스 없는 공유 3D 장면 root가 있습니다.");
+    if (index.get(key) !== true || `${prefix}${encodeURIComponent(key)}` !== name) fail("인덱스 없는 공유 3D 장면 root가 있어요.");
   }
   return [...new Set([...stagesByPage.keys(), ...receiptsByPage.keys()])].sort(rawCompare).map((pageId) => {
-    const records = stagesByPage.get(pageId) ?? []; if (!records.length && (receiptsByPage.get(pageId)?.length ?? 0)) fail("공유 3D 장면 영수증의 Stage가 없습니다.");
+    const records = stagesByPage.get(pageId) ?? []; if (!records.length && (receiptsByPage.get(pageId)?.length ?? 0)) fail("공유 3D 장면 영수증의 Stage가 없어요.");
     const stages = records.filter((record) => record.active).sort((a, b) => a.order - b.order || rawCompare(a.id, b.id)).map((record) => record.entry);
     const authorities = new Set(stages.flatMap((stage) => stage.characters.map((character) => `${character.elementId}\0${character.modelRuntimeKey}`)));
     const receipts = (receiptsByPage.get(pageId) ?? []).filter((entry) => entry.active && authorities.has(`${entry.receipt.elementId}\0${entry.receipt.modelRuntimeKey}`)).map((entry) => entry.receipt).sort((a, b) => rawCompare(a.elementId, b.elementId));
@@ -92,9 +92,9 @@ export function readValidatedStudioCrdtSharedStagePages(doc: Y.Doc): readonly Pa
 export function validatedStudioSharedStageOverlay(value: unknown, elements: readonly StudioCrdtCompatibleElement[]): ReadonlySet<string> {
   const state = authoringRecord(value);
   const receipts = Array.isArray(state.visibilityReceipts) ? state.visibilityReceipts : Array.isArray(state.visibilityReceiptPages)
-    ? state.visibilityReceiptPages.flatMap((page) => { const record = authoringRecord(page); return Array.isArray(record.items) ? record.items : fail("공유 3D 장면 영수증 페이지가 올바르지 않습니다."); })
+    ? state.visibilityReceiptPages.flatMap((page) => { const record = authoringRecord(page); return Array.isArray(record.items) ? record.items : fail("공유 3D 장면 영수증 페이지가 올바르지 않아요."); })
     : state.version === 1 && Array.isArray(state.characters) ? state.characters.filter((character) => authoringRecord(character).hiddenByStage === true).map((character) => { const record = authoringRecord(character); return { elementId: record.elementId, modelRuntimeKey: record.modelRuntimeKey }; })
-    : fail("지원하지 않는 공유 3D 장면 원고입니다.");
+    : fail("지원하지 않는 공유 3D 장면 원고예요.");
   const result = new Set<string>();
   for (const raw of receipts) {
     const receipt = authoringRecord(raw), matches = elements.filter((element) => element.id === receipt.elementId), element = matches[0];

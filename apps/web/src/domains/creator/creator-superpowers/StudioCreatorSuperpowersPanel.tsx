@@ -627,7 +627,7 @@ export function StudioCreatorSuperpowersPanel({
                   onClick={() => {
                     setSessionSeed((prev) => prev + 1);
                     setRemoteLog([]);
-                    setRemoteStatus("새 QR 페어링 세션을 발급했습니다.");
+                    setRemoteStatus("새 QR 페어링 세션을 발급했어요.");
                   }}
                 >
                   <RefreshCw size={14} aria-hidden="true" />

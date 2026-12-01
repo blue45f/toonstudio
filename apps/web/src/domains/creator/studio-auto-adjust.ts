@@ -314,25 +314,25 @@ export const AUTO_ADJUST_PRESETS: AutoAdjustPreset[] = [
   {
     id: "auto-contrast",
     label: "자동 대비",
-    tip: "휘도 양끝을 0.5%씩 잘라 검정~흰색 폭을 또렷하게 펴줍니다.",
+    tip: "휘도 양 끝을 0.5%씩 잘라 검정부터 흰색까지의 폭을 또렷하게 펴 줘요.",
     value: normalizeAutoAdjust({ mode: "contrast", strength: 100 }),
   },
   {
     id: "auto-tone",
     label: "자동 톤",
-    tip: "채널마다 따로 폭을 펴 칙칙한 톤과 옅은 색 치우침을 함께 잡습니다.",
+    tip: "채널마다 따로 폭을 펴서 칙칙한 톤과 옅은 색 치우침을 함께 잡아요.",
     value: normalizeAutoAdjust({ mode: "tone", strength: 100 }),
   },
   {
     id: "auto-color",
     label: "자동 색보정",
-    tip: "그레이월드로 채널 평균을 맞춰 전체 색 캐스트를 중립으로 되돌립니다.",
+    tip: "그레이월드 방식으로 채널 평균을 맞춰 전체 색 캐스트를 중립으로 되돌려요.",
     value: normalizeAutoAdjust({ mode: "color", strength: 100 }),
   },
   {
     id: "auto-white-balance",
     label: "자동 화이트밸런스",
-    tip: "가장 밝은 영역을 흰색 기준으로 맞춰 조명 색온도를 보정합니다.",
+    tip: "가장 밝은 영역을 흰색 기준으로 맞춰 조명 색온도를 보정해요.",
     value: normalizeAutoAdjust({ mode: "whiteBalance", strength: 100 }),
   },
 ];

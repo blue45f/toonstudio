@@ -648,7 +648,7 @@ export function StudioDialogueBatchPanel({
       );
       setInterchangeStatus({ tone: file.lossy ? "warn" : "good", text: [frozenStatus2Text("studio.frozenStatus2.dialogue.exported", { count: draftItems.length, ext: file.extension }, "{count}개 대사를 {ext} 파일로 내보냈어요."), ...file.warnings.map((warning) => resolveStudioDialogueInterchangeWarning(warning))].join(" ") });
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.createFileFailed", "대사 파일을 만들지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.createFileFailed", "대사 파일을 만들지 못했어요.") });
     }
   };
 
@@ -656,7 +656,7 @@ export function StudioDialogueBatchPanel({
     parsed: StudioDialogueInterchangeResult
   ): Promise<void> => {
     if (!onImportInterchange) {
-      throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없습니다."));
+      throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없어요."));
     }
     const applied = await onImportInterchange(parsed.document, interchangeMatchMode);
     setDrafts({});
@@ -676,11 +676,11 @@ export function StudioDialogueBatchPanel({
   const importInterchange = async (file: File) => {
     const format = dialogueFormatFromFileName(file.name);
     if (!format) {
-      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.unsupportedExtension", "지원하는 대사 파일 확장자가 아닙니다.") });
+      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.unsupportedExtension", "지원하는 대사 파일 확장자가 아니에요.") });
       return;
     }
     if (!onImportInterchange) {
-      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없습니다.") });
+      setInterchangeStatus({ tone: "bad", text: frozenStatus2Text("studio.frozenStatus2.dialogue.importUnavailable", "현재 문서에서는 대사 가져오기를 사용할 수 없어요.") });
       return;
     }
     setInterchangeBusy(true);
@@ -689,14 +689,14 @@ export function StudioDialogueBatchPanel({
     try {
       const parsed = parseStudioDialogueInterchange(format, await file.arrayBuffer());
       if (format === "fdx") {
-        if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했습니다."));
+        if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했어요."));
         setPendingFdxImport({ fileName: file.name, parsed });
-        setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewNotice", "FDX는 장면·액션 구조를 페이지와 컷으로 바꿉니다. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.") });
+        setInterchangeStatus({ tone: "warn", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewNotice", "FDX는 장면·액션 구조를 페이지와 컷으로 바꿔요. 아래 손실 미리보기를 확인한 뒤 적용해 주세요.") });
       } else {
         await applyParsedInterchange(parsed);
       }
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.importFailed", "대사 파일을 가져오지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.importFailed", "대사 파일을 가져오지 못했어요.") });
     } finally {
       setInterchangeBusy(false);
     }
@@ -710,7 +710,7 @@ export function StudioDialogueBatchPanel({
       await applyParsedInterchange(pendingFdxImport.parsed);
       setPendingFdxImport(null);
     } catch (error) {
-      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했습니다.") });
+      setInterchangeStatus({ tone: "bad", text: error instanceof StudioDialogueInterchangeError ? resolveStudioDialogueInterchangeError(error) : error instanceof Error ? error.message : frozenStatus2Text("studio.frozenStatus2.dialogue.fdxApplyFailed", "FDX 대사를 반영하지 못했어요.") });
     } finally {
       setInterchangeBusy(false);
     }
@@ -719,7 +719,7 @@ export function StudioDialogueBatchPanel({
   const cancelPendingFdxImport = () => {
     if (interchangeBusy) return;
     setPendingFdxImport(null);
-    setInterchangeStatus({ tone: "good", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았습니다.") });
+    setInterchangeStatus({ tone: "good", text: frozenStatus2Text("studio.frozenStatus2.dialogue.fdxCancelled", "FDX 가져오기를 취소했어요. 문서는 변경되지 않았어요.") });
   };
 
   const canPause = playback.status === "playing" || playback.status === "paused";
@@ -836,8 +836,8 @@ export function StudioDialogueBatchPanel({
               </label>
             </div>
             <p className="text-[0.6rem] leading-relaxed">
-              ID가 있는 JSON/CSV는 가장 정확합니다. FDX는 적용 전 구조 손실을 확인하며,
-              SRT·VTT는 캔버스 좌표가 없어 순서로 연결합니다.
+              ID가 있는 JSON/CSV가 가장 정확해요. FDX는 적용 전에 구조가 얼마나 빠지는지 확인하고,
+              SRT와 VTT는 캔버스 좌표가 없어서 순서대로 연결해요.
             </p>
             {pendingFdxImport?.parsed.lossPreview ? (
               <section
@@ -919,20 +919,20 @@ export function StudioDialogueBatchPanel({
                         {pendingFdxImport.parsed.lossPreview.items.filter(
                           (item) => item.disposition !== "mapped"
                         ).length - 12}
-                        개 항목은 요약 수치에 포함되어 있습니다.
+                        개 항목은 요약 수치에 들어 있어요.
                       </p>
                     ) : null}
                   </div>
                 ) : (
                   <p className="rounded-lg border border-good/35 bg-good/10 px-2 py-1.5 text-[0.6rem] text-good">
-                    {frozenStatus2Text("studio.frozenStatus2.dialogue.noExcludedParagraphs", "지원 범위 밖에서 제외되는 문단이 없습니다.")}
+                    {frozenStatus2Text("studio.frozenStatus2.dialogue.noExcludedParagraphs", "지원 범위 밖에서 제외되는 문단이 없어요.")}
                   </p>
                 )}
 
                 {pendingFdxImport.parsed.lossPreview.truncated ? (
                   <p className="text-[0.58rem] leading-relaxed text-warn">
-                    매우 큰 파일이라 상세 목록은 안전 예산에서 줄였습니다. 위 합계에는 전체
-                    분석 결과가 반영되어 있습니다.
+                    파일이 너무 커서 상세 목록은 안전 한도에 맞춰 줄였어요. 위 합계에는 전체
+                    분석 결과가 반영돼 있어요.
                   </p>
                 ) : null}
 
@@ -955,7 +955,7 @@ export function StudioDialogueBatchPanel({
                   </button>
                 </div>
                 <p className="text-[0.56rem] leading-relaxed">
-                  적용은 문서 기록 한 번으로 반영되며 실행 취소 한 번으로 되돌릴 수 있습니다.
+                  적용하면 문서 기록 하나로 반영되고, 실행 취소 한 번으로 되돌릴 수 있어요.
                 </p>
               </section>
             ) : null}
@@ -1167,7 +1167,7 @@ export function StudioDialogueBatchPanel({
                 onClick={convertAllVisibleTextToBubble}
                 disabled={!shown.some((item) => item.elType === "text" && !item.locked)}
                 className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/40 px-2 text-[0.66rem] font-semibold text-fg hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-                title="목록에 보이는 자유 텍스트를 한 번에 말풍선으로 바꿉니다"
+                title="목록에 보이는 자유 텍스트를 한 번에 말풍선으로 바꿔요"
               >
                 <MessageCircle size={13} aria-hidden /> 목록 텍스트 → 말풍선
               </button>
@@ -1184,7 +1184,7 @@ export function StudioDialogueBatchPanel({
               </p>
             ) : (
               <p className="text-[0.58rem] leading-snug">
-                서식·말풍선 변환은 문서에 바로 저장되며 실행 취소 1회로 되돌립니다.
+                서식과 말풍선 변환은 문서에 바로 저장되고, 실행 취소 한 번으로 되돌릴 수 있어요.
               </p>
             )}
           </div>
@@ -1224,7 +1224,7 @@ export function StudioDialogueBatchPanel({
             role="status"
             className="rounded-lg border border-line bg-card/45 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3"
           >
-            {frozenStatus2Text("studio.frozenStatus2.dialogue.speechUnsupportedLong", "이 브라우저는 음성 낭독을 지원하지 않아요. 대사 편집은 그대로 사용할 수 있습니다.")}
+            {frozenStatus2Text("studio.frozenStatus2.dialogue.speechUnsupportedLong", "이 브라우저는 음성 낭독을 지원하지 않아요. 대사 편집은 그대로 사용할 수 있어요.")}
           </p>
         ) : (
           <>
@@ -1319,12 +1319,12 @@ export function StudioDialogueBatchPanel({
                 <span>
                   <span className="font-semibold">온라인 음성 허용</span>
                   <span className="mt-0.5 block text-fg-3">
-                    선택하면 대사가 운영체제·브라우저의 음성 서비스로 전송될 수 있어요. ToonStudio 서버와 AI에는 보내지 않습니다.
+                    선택하면 대사가 운영체제·브라우저의 음성 서비스로 전송될 수 있어요. ToonStudio 서버와 AI에는 보내지 않아요.
                   </span>
                 </span>
               </label>
             ) : (
-              <p className="text-[0.6rem] leading-snug text-good">확인된 기기 내 음성만 사용합니다.</p>
+              <p className="text-[0.6rem] leading-snug text-good">확인된 기기 내 음성만 써요.</p>
             )}
 
             <p
@@ -1556,7 +1556,7 @@ export function StudioDialogueBatchPanel({
                                 onPointerDown={(event) => event.preventDefault()}
                                 onClick={() => splitAtCaret(item)}
                                 className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                title="대사 입력 커서가 있는 위치에서 둘로 나눕니다"
+                                title="대사 입력 커서가 있는 위치에서 둘로 나눠요"
                               >
                                 <Scissors size={13} aria-hidden /> 커서에서 나누기
                               </button>
@@ -1567,7 +1567,7 @@ export function StudioDialogueBatchPanel({
                                 onClick={() => mergeWithNext(item)}
                                 disabled={!nextDialogueById.get(item.id) || nextDialogueById.get(item.id)?.locked}
                                 className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-                                title="같은 페이지의 다음 대사를 현재 대사 뒤에 합칩니다"
+                                title="같은 페이지의 다음 대사를 현재 대사 뒤에 합쳐요"
                               >
                                 <Combine size={13} aria-hidden /> 다음과 합치기
                               </button>
@@ -1577,7 +1577,7 @@ export function StudioDialogueBatchPanel({
                                 type="button"
                                 onClick={() => convertTextToBubble(item)}
                                 className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                title="자유 텍스트를 말풍선으로 바꿉니다. 한 번의 실행 취소로 되돌릴 수 있어요."
+                                title="자유 텍스트를 말풍선으로 바꿔요. 실행 취소 한 번으로 되돌릴 수 있어요."
                               >
                                 <MessageCircle size={13} aria-hidden /> 텍스트 → 말풍선
                               </button>
@@ -1612,7 +1612,7 @@ export function StudioDialogueBatchPanel({
                                     onClick={() => applyRubyAtSelection(item)}
                                     disabled={!(rubyReadingByItem[item.id] ?? "").trim()}
                                     className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-[0.64rem] font-semibold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-                                    title="선택한 글자에 루비(후리가나)를 답니다"
+                                    title="선택한 글자에 루비(후리가나)를 달아요"
                                   >
                                     루비 달기
                                   </button>
@@ -1627,7 +1627,7 @@ export function StudioDialogueBatchPanel({
                                     "flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                                     !onApplyDialogueRuby && "col-span-2"
                                   )}
-                                  title="선택 구간과 겹치는 루비를 지웁니다"
+                                  title="선택 구간과 겹치는 루비를 지워요"
                                 >
                                   선택 루비 지우기
                                 </button>

@@ -17,7 +17,7 @@ function nextRoomInstanceId(workspace: StudioHybridDccWorkspace, presetId: strin
     const prefix = `room-${instanceId}-part-`;
     if (![...occupied].some((assetId) => assetId.startsWith(prefix))) return instanceId;
   }
-  throw new Error("방 인스턴스 수가 너무 많습니다. 기존 방을 정리해 주세요.");
+  throw new Error("방 인스턴스 수가 너무 많아요. 기존 방을 정리해 주세요.");
 }
 
 export function workspaceLoadEditableRoomPreset(
@@ -33,7 +33,7 @@ export function workspaceLoadEditableRoomPreset(
     > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets) {
     throw new Error(
       `현재 ${existingAssetCount}개 오브젝트에 방 파츠 ${build.assets.length}개를 더하면 `
-      + `${STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets}개 안전 한도를 넘습니다.`,
+      + `${STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets}개 안전 한도를 넘어요.`,
     );
   }
   const session = hybridDccRegisterAssets(

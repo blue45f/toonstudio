@@ -16,7 +16,7 @@ export function StudioHybridDccComponentTransformTools({ model }: { readonly mod
     <section ref={model.sectionRef} className="mt-2 space-y-3 rounded-xl border border-line bg-panel p-3" aria-labelledby={`${id}-title`} data-studio-hybrid-dcc-component-transform="true" data-previewing={model.previewing || undefined}>
       <h3 id={`${id}-title`} className="text-sm font-semibold text-fg">{bt("선택 요소 변형", "Transform selected elements")}</h3>
       <p id={`${id}-hint`} className="text-xs leading-relaxed text-fg-2">
-        {bt("로컬 X·Y·Z 좌표로 점·선·면을 편집합니다. 회전과 크기는 선택한 정점들의 평균 중심을 기준으로 합니다.", "Edit vertices, edges and faces in local X, Y and Z. Rotation and scale use the median of the selected vertices as the pivot.")}
+        {bt("로컬 X·Y·Z 좌표로 점, 선, 면을 편집해요. 회전과 크기는 선택한 정점들의 평균 중심을 기준으로 해요.", "Edit vertices, edges and faces in local X, Y and Z. Rotation and scale use the median of the selected vertices as the pivot.")}
       </p>
       <p className="text-xs text-fg-3">{formatI18nTemplate(bt("선택한 요소 {count}개", "{count} elements selected"), { count: model.selectionCount })}</p>
       <form onSubmit={(event) => { event.preventDefault(); model.apply(); }} className="space-y-3">

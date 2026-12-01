@@ -176,7 +176,7 @@ describe("모바일에서도 예측할 수 있는 이미지 다운로드", () =>
     expect(output.textContent).toContain("이미지 크기 안내");
     expect(output.textContent).toContain(large
       ? "큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요."
-      : "선택한 이미지 크기입니다.");
+      : "선택한 이미지 크기예요.");
     expect(output.textContent).not.toMatch(/Rights BOM|규격 적합|자동 점검|자동 슬라이스/u);
   });
 });

@@ -49,7 +49,7 @@ export function StudioPercentGuideControls({
       </legend>
       <p id={helpId} className="text-[0.62rem] leading-relaxed text-fg-3">
         세로 가이드는 캔버스 너비, 가로 가이드는 캔버스 높이를 기준으로 즉시 px 위치로
-        변환합니다. 0보다 크고 100보다 작은 값을 입력하세요.
+        바꿔요. 0보다 크고 100보다 작은 값을 입력하세요.
       </p>
       <div
         role="radiogroup"
@@ -131,7 +131,7 @@ export function StudioPercentGuideControls({
         <button
           type="submit"
           disabled={disabled || directPosition === null}
-          className="min-h-11 shrink-0 rounded-md bg-accent px-3 text-[0.68rem] font-bold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-11 shrink-0 rounded-md bg-accent px-3 text-[0.68rem] font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           추가
         </button>

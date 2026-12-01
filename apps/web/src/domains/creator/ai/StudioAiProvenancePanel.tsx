@@ -236,7 +236,7 @@ function SafeTechnicalDetails({ operation }: { operation: StudioAiOperation }) {
           )}
         </dl>
         <p className="mt-3 text-[0.65rem] leading-relaxed text-fg-3">
-          요청 식별자, 문서·에셋 식별자, 시드, 프롬프트 해시는 기술 세부 정보에도 표시하지 않습니다.
+          요청 식별자, 문서·소재 식별자, 시드, 프롬프트 해시는 기술 세부 정보에도 표시하지 않아요.
         </p>
       </div>
     </details>
@@ -414,7 +414,7 @@ export function StudioAiProvenancePanel({
     setError(null);
     try {
       await onExportPublicSummary(projectStudioAiProvenanceForPublish(safeDocument));
-      setNotice("개인 식별 정보를 제외한 공개용 AI 사용 요약을 전달했습니다.");
+      setNotice("개인 식별 정보를 제외한 공개용 AI 사용 요약을 전달했어요.");
     } catch {
       setError(t("studio.aiStatus.provenanceExportFailed", "공개용 요약을 내보내지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
@@ -430,7 +430,7 @@ export function StudioAiProvenancePanel({
     try {
       await onClearHistory();
       setConfirmClear(false);
-      setNotice("AI 작업 이력을 비웠습니다.");
+      setNotice("AI 작업 이력을 비웠어요.");
     } catch {
       setError(t("studio.aiStatus.provenanceClearFailed", "AI 작업 이력을 비우지 못했어요. 문서 저장 상태를 확인해 주세요."));
     } finally {
@@ -478,7 +478,7 @@ export function StudioAiProvenancePanel({
                 id="studio-ai-provenance-description"
                 className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3"
               >
-                이 문서에서 실행한 AI 작업을 확인합니다. 최신 작업부터 최대 {formatCount(STUDIO_AI_PROVENANCE_LIMITS.maxOperations)}건만 보관합니다.
+                이 문서에서 실행한 AI 작업을 확인해요. 최신 작업부터 최대 {formatCount(STUDIO_AI_PROVENANCE_LIMITS.maxOperations)}건만 보관해요.
               </p>
             </div>
             <button type="button" onClick={onClose} aria-label="AI 작업 이력 닫기" className={ICON_BUTTON_CLASS}>
@@ -493,7 +493,7 @@ export function StudioAiProvenancePanel({
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-fg">내용을 보여주지 않는 작업 기록</h3>
               <p className="mt-1 max-w-[75ch] text-[0.68rem] leading-relaxed text-fg-2">
-                프롬프트 원문·해시, 제공자 요청 ID, 문서·컷·에셋 내부 ID, 시드는 이 화면에 표시하지 않습니다. 공개용 요약도 작업 종류·상태·제공자·모델·토큰 같은 비식별 정보만 전달합니다.
+                프롬프트 원문·해시, 제공자 요청 ID, 문서, 컷, 소재 내부 ID, 시드는 이 화면에 표시하지 않아요. 공개용 요약도 작업 종류, 상태, 제공자, 모델, 토큰 같은 비식별 정보만 전달해요.
               </p>
               <p
                 id="studio-ai-provenance-trust-boundary"
@@ -501,7 +501,7 @@ export function StudioAiProvenancePanel({
               >
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
                 <span>
-                  <strong className="font-semibold">검증 범위</strong> · 이 기록은 이 브라우저와 프로젝트에서 편집 가능한 로컬 작업 이력입니다. 제공자 서명·C2PA 콘텐츠 자격 증명·서버 검증 증명이 아닙니다.
+                  <strong className="font-semibold">검증 범위</strong> · 이 기록은 이 브라우저와 프로젝트에서 편집 가능한 로컬 작업 이력이에요. 제공자 서명, C2PA 콘텐츠 자격 증명, 서버 검증 증명이 아니에요.
                 </span>
               </p>
             </div>
@@ -642,7 +642,7 @@ export function StudioAiProvenancePanel({
               <div className="grid min-h-full place-items-center px-6 py-12 text-center">
                 <div className="max-w-sm">
                   <ShieldCheck size={28} className="mx-auto text-fg-3" aria-hidden />
-                  <h3 className="mt-3 text-sm font-bold text-fg-2">{t("studio.aiStatus.noProvenanceRecords", "아직 기록된 AI 작업이 없습니다")}</h3>
+                  <h3 className="mt-3 text-sm font-bold text-fg-2">{t("studio.aiStatus.noProvenanceRecords", "아직 기록된 AI 작업이 없어요")}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     이 문서에서 AI 기능을 실행하면 제공자와 모델, 작업 상태, 토큰 사용량을 내용 없이 확인할 수 있어요.
                   </p>
@@ -652,7 +652,7 @@ export function StudioAiProvenancePanel({
               <div className="grid min-h-full place-items-center px-6 py-12 text-center">
                 <div className="max-w-sm">
                   <Filter size={26} className="mx-auto text-fg-3" aria-hidden />
-                  <h3 className="mt-3 text-sm font-bold text-fg-2">{t("studio.aiStatus.noProvenanceMatches", "조건에 맞는 작업이 없습니다")}</h3>
+                  <h3 className="mt-3 text-sm font-bold text-fg-2">{t("studio.aiStatus.noProvenanceMatches", "조건에 맞는 작업이 없어요")}</h3>
                   <p className="mt-1 text-xs text-fg-3">상태나 세부 필터를 조정해 보세요.</p>
                   <button type="button" onClick={resetFilters} className={`${BUTTON_CLASS} mt-4`}>
                     <RotateCcw size={14} aria-hidden /> 모든 작업 보기
@@ -695,7 +695,7 @@ export function StudioAiProvenancePanel({
                 <div className="min-w-0 flex-1">
                   <h3 id="studio-ai-clear-title" className="text-xs font-bold text-fg">이 문서의 AI 작업 이력을 비울까요?</h3>
                   <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-2">
-                    {formatCount(safeDocument.operations.length)}건의 감사 기록이 삭제됩니다. 이 작업은 패널에서 되돌릴 수 없습니다.
+                    {formatCount(safeDocument.operations.length)}건의 감사 기록이 삭제돼요. 이 작업은 패널에서 되돌릴 수 없어요.
                   </p>
                 </div>
               </div>
@@ -719,7 +719,7 @@ export function StudioAiProvenancePanel({
             id="studio-ai-public-summary-trust-note"
             className="mb-2 max-w-[75ch] text-[0.65rem] leading-relaxed text-fg-3"
           >
-            공개용 요약은 이 편집 가능한 로컬 기록을 비식별 형태로 변환한 파일입니다. 제공자 서명·C2PA·서버 검증 증명을 포함하지 않습니다.
+            공개용 요약은 이 편집 가능한 로컬 기록을 비식별 형태로 변환한 파일이에요. 제공자 서명, C2PA, 서버 검증 증명을 포함하지 않아요.
           </p>
           <div className="flex flex-wrap gap-2">
             <button

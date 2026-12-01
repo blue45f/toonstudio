@@ -73,7 +73,7 @@ export function planStudioBg3dModelPlacementRecipe(
   input: StudioBg3dModelPlacementRecipeInput,
 ): StudioBg3dModelPlacementRecipeResult {
   if (typeof input !== "object" || input === null) {
-    return fail("배치 입력이 올바르지 않습니다.");
+    return fail("배치 입력이 올바르지 않아요.");
   }
   if (
     !isFiniteVec3(input.position) ||
@@ -81,12 +81,12 @@ export function planStudioBg3dModelPlacementRecipe(
     !isFiniteVec3(input.scale) ||
     !isFiniteVec3(input.boundingSize)
   ) {
-    return fail("위치·회전·스케일·바운딩 값이 유한 수가 아닙니다.");
+    return fail("위치, 회전, 스케일, 바운딩 값이 유한 수가 아니에요.");
   }
 
   // Scale components must stay positive so half-extents and auto-fit stay well-defined.
   if (input.scale[0] === 0 || input.scale[1] === 0 || input.scale[2] === 0) {
-    return fail("스케일은 0이 될 수 없습니다.");
+    return fail("스케일은 0이 될 수 없어요.");
   }
 
   let scaleX = input.scale[0];
@@ -95,19 +95,19 @@ export function planStudioBg3dModelPlacementRecipe(
 
   if (input.autoFitTargetSize !== undefined) {
     if (!isFiniteNumber(input.autoFitTargetSize) || input.autoFitTargetSize <= 0) {
-      return fail("자동 맞춤 목표 크기가 올바르지 않습니다.");
+      return fail("자동 맞춤 목표 크기가 올바르지 않아요.");
     }
     const extentX = Math.abs(input.boundingSize[0] * scaleX);
     const extentY = Math.abs(input.boundingSize[1] * scaleY);
     const extentZ = Math.abs(input.boundingSize[2] * scaleZ);
     const maxExtent = Math.max(extentX, extentY, extentZ);
     if (!Number.isFinite(maxExtent) || maxExtent < EPSILON) {
-      return fail("바운딩 크기로부터 자동 맞춤 비율을 계산할 수 없습니다.");
+      return fail("바운딩 크기로부터 자동 맞춤 비율을 계산할 수 없어요.");
     }
     if (maxExtent > input.autoFitTargetSize) {
       const factor = input.autoFitTargetSize / maxExtent;
       if (!Number.isFinite(factor) || factor <= 0) {
-        return fail("자동 맞춤 비율이 올바르지 않습니다.");
+        return fail("자동 맞춤 비율이 올바르지 않아요.");
       }
       scaleX *= factor;
       scaleY *= factor;
@@ -117,7 +117,7 @@ export function planStudioBg3dModelPlacementRecipe(
 
   const yawDegrees = input.yawDegrees ?? 0;
   if (!isFiniteNumber(yawDegrees)) {
-    return fail("요(yaw) 각도가 유한 수가 아닙니다.");
+    return fail("요(yaw) 각도가 유한 수가 아니에요.");
   }
   const yawRadians = (yawDegrees * Math.PI) / 180;
   const rotation: [number, number, number] = [
@@ -126,12 +126,12 @@ export function planStudioBg3dModelPlacementRecipe(
     input.rotation[2],
   ];
   if (!rotation.every(isFiniteNumber)) {
-    return fail("회전 결과가 유한 수가 아닙니다.");
+    return fail("회전 결과가 유한 수가 아니에요.");
   }
 
   const groundY = input.groundY ?? 0;
   if (!isFiniteNumber(groundY)) {
-    return fail("접지 높이가 유한 수가 아닙니다.");
+    return fail("접지 높이가 유한 수가 아니에요.");
   }
 
   const scale = freezeVec3([scaleX, scaleY, scaleZ]);
@@ -143,7 +143,7 @@ export function planStudioBg3dModelPlacementRecipe(
     groundY,
   );
   if (!position.every(isFiniteNumber)) {
-    return fail("접지 위치 결과가 유한 수가 아닙니다.");
+    return fail("접지 위치 결과가 유한 수가 아니에요.");
   }
 
   return Object.freeze({

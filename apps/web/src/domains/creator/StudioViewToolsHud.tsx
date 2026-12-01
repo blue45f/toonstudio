@@ -393,7 +393,7 @@ export function StudioViewToolsHud({
             />
             <span
               aria-hidden
-              className="pointer-events-none absolute right-2 text-[0.65rem] font-black text-fg-3"
+              className="pointer-events-none absolute right-2 text-xs font-bold text-fg-3"
             >
               %
             </span>
@@ -408,7 +408,7 @@ export function StudioViewToolsHud({
                 ? `현재 확대율 ${zoomPercent}퍼센트`
                 : `현재 회전 각도 ${rotation}도`
             }
-            className="min-w-11 rounded-lg border border-line/70 bg-card px-2 py-1 text-center text-[0.72rem] font-bold tabular-nums text-fg-2"
+            className="min-w-11 rounded-lg border border-line/70 bg-card px-2 py-1 text-center text-xs font-bold tabular-nums text-fg-2"
           >
             {currentValue}
           </span>
@@ -430,7 +430,7 @@ export function StudioViewToolsHud({
               icon={Minus}
               onClick={onZoomOut}
               disabled={!canZoomOut}
-              unavailableReason="최소 축소 배율에 도달했습니다."
+              unavailableReason="가장 작은 배율이에요."
             />
             {precisionZoomAvailable ? (
               <div className="flex h-11 shrink-0 items-center px-1.5">
@@ -473,7 +473,7 @@ export function StudioViewToolsHud({
               icon={Plus}
               onClick={onZoomIn}
               disabled={!canZoomIn}
-              unavailableReason="최대 확대 배율에 도달했습니다."
+              unavailableReason="가장 큰 배율이에요."
             />
             <HudAction
               label={STUDIO_VIEW_ACTION_HINTS.fitViewport.title}

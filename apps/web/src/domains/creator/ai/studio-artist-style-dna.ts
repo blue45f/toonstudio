@@ -299,7 +299,7 @@ export function auditStoryboardStyleConsistency(
       genreMatchScore: 75,
       warnings: style
         ? []
-        : ["연결된 작가 그림체 모델이 없어 기본 웹툰 화풍으로만 연출되었습니다. 화풍 모델을 연결하면 컷 간 선화·채색 일관성이 높아집니다."],
+        : ["연결된 작가 그림체 모델이 없어 기본 웹툰 화풍으로만 연출됐어요. 화풍 모델을 연결하면 컷 간 선화·채색 일관성이 높아져요."],
       cutRecommendations: [],
       dnaProfile: style ? buildArtistStyleDnaProfile(style) : null,
     });
@@ -318,13 +318,13 @@ export function auditStoryboardStyleConsistency(
   const cutRecommendations: string[] = [];
 
   if (triggerCoverageRatio < 1) {
-    warnings.push("일부 컷 프롬프트에 작가 그림체 트리거 워드가 누락되었습니다.");
+    warnings.push("일부 컷 프롬프트에 작가 그림체 트리거 워드가 누락됐어요.");
   }
 
   const extremeCuts = result.cuts.filter((c) => c.shotScale === "extreme-close-up");
   if (extremeCuts.length > 0 && dna.lineWeight === "bold") {
     cutRecommendations.push(
-      `굵은 외곽선(${dna.artistLabel}) 화풍에서는 익스트림 클로즈업(컷 ${extremeCuts.map((c) => c.cutNumber).join(", ")})의 눈동자·속눈썹 내부 선 두께를 한 단계 줄여야 표정이 뭉개지지 않습니다.`,
+      `굵은 외곽선(${dna.artistLabel}) 화풍에서는 익스트림 클로즈업(컷 ${extremeCuts.map((c) => c.cutNumber).join(", ")})의 눈동자·속눈썹 내부 선 두께를 한 단계 줄여야 표정이 뭉개지지 않아요.`,
     );
   }
   if (dna.paletteMood === "noir" || dna.paletteMood === "monochrome") {
@@ -542,27 +542,27 @@ export function analyzeArtistDatasetSamples(
   const coachingTips: string[] = [];
   if (count < 4) {
     coachingTips.push(
-      `현재 학습 샘플이 ${count}장입니다. 표정 클로즈업·반신·전신 원고를 최소 4~8장 제공하면 작가 고유 필압과 눈매 특징이 훨씬 정교하게 학습됩니다.`,
+      `현재 학습 샘플이 ${count}장이에요. 표정 클로즈업, 반신, 전신 원고를 최소 4~8장 제공하면 작가 고유 필압과 눈매 특징이 훨씬 정교하게 학습돼요.`,
     );
   }
   if (!hasFullBody) {
     coachingTips.push(
-      "전신(full-body) 비율 샘플을 1장 이상 추가하면 롱샷·액션 컷에서 캐릭터 등신대와 체형 일관성이 크게 향상됩니다.",
+      "전신(full-body) 비율 샘플을 1장 이상 추가하면 롱샷·액션 컷에서 캐릭터 등신대와 체형 일관성이 크게 향상돼요.",
     );
   }
   if (!hasCloseUp) {
     coachingTips.push(
-      "얼굴 클로즈업(close-up) 샘플을 추가하면 감정 연기 컷에서 작가 특유의 눈동자 하이라이트와 속눈썹 선화가 선명하게 보존됩니다.",
+      "얼굴 클로즈업(close-up) 샘플을 추가하면 감정 연기 컷에서 작가 특유의 눈동자 하이라이트와 속눈썹 선화가 선명하게 보존돼요.",
     );
   }
   if (highResRatio < 1 && count > 0) {
     coachingTips.push(
-      "일부 샘플의 단변 해상도가 768px 미만입니다. 고해상도 원고 클롭본을 사용하면 세필 선화 디테일 손실을 막을 수 있습니다.",
+      "일부 샘플의 단변 해상도가 768px 미만이에요. 고해상도 원고 클롭본을 사용하면 세필 선화 디테일 손실을 막을 수 있어요.",
     );
   }
   if (coachingTips.length === 0) {
     coachingTips.push(
-      "학습 데이터셋의 해상도·샷 다양성·화풍 밀도가 모두 최상급입니다. 즉시 작가 전용 그림체 모델을 생성해 전 회차 스토리보드에 연결할 수 있습니다.",
+      "학습 데이터셋의 해상도, 샷 다양성, 화풍 밀도가 모두 최상급이에요. 즉시 작가 전용 그림체 모델을 생성해 전 회차 스토리보드에 연결할 수 있어요.",
     );
   }
 

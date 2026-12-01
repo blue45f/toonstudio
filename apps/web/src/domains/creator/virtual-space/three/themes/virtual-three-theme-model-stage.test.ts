@@ -365,7 +365,7 @@ describe("검증된 private GLB 바이트를 사용하는 테마 stage", () => {
     await expect(prepareVirtualThreeThemeModels({
       scene, manifest, theme: recipe([role("unknown-image", "accent", "unknown-image")]),
       signal: new AbortController().signal, onProgress, onBeforeDecode,
-    })).rejects.toThrow("decode 크기를 확인할 수 없습니다");
+    })).rejects.toThrow("decode 크기를 확인할 수 없어요");
     expect(loadSource).toHaveBeenCalledTimes(1); expect(onBeforeDecode).not.toHaveBeenCalled();
     expect(copy).not.toHaveBeenCalled(); expect(parse).not.toHaveBeenCalled(); expect(clone).not.toHaveBeenCalled();
     expect(add).not.toHaveBeenCalled(); expect(onProgress).not.toHaveBeenCalled();

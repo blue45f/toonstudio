@@ -37,7 +37,7 @@ import { StudioFloatingSurface } from "../StudioFloatingSurface";
 import { VirtualizedBrushGrid } from "./studio-brush-virtual";
 import { useStudioFloatingSurfaceLayout } from "../use-studio-floating-surface-layout";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
-
+import { prepareStudioFoleyOnToolClick } from "../studio-cuttoon-editor/studio-foley-tool-gesture";
 import {
   filterStudioBrushCatalogItems,
   isStudioDefaultQualityBrushCatalogId,
@@ -72,7 +72,6 @@ import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
 import { STUDIO_BRUSH_LIBRARY_TABS } from "./studio-draw-ux";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
 import { StudioNextGenBrushPreview } from "./StudioNextGenBrushPreview";
-
 
 import type { StudioToolOperation } from "../studio-brush";
 import type { StudioBrushCatalogItem } from "./studio-brush-catalog";
@@ -885,7 +884,7 @@ function StudioBrushProfileCard({
           data-studio-brush-text-size-policy="preserve"
           className="mt-1.5 text-[0.56rem] font-semibold text-fg-3"
         >
-          브러시를 바꾸면 획 굵기만 이 기본값으로 바뀌며, 텍스트 글자 크기는 유지됩니다.
+          브러시를 바꾸면 획 굵기만 이 기본값으로 바뀌며, 텍스트 글자 크기는 유지돼요.
         </p>
       ) : null}
     </section>
@@ -1149,7 +1148,7 @@ export function StudioBrushLibrarySheet({
     try {
       const selection = await materializeStudioBrushCatalogSelection(item.id);
       if (!requestIsCurrent()) return;
-      if (!selection) throw new Error(frozenStatus5Text("studio.frozenStatus5.brushSheet.profileNotFound", "브러시 프로필을 찾을 수 없습니다."));
+      if (!selection) throw new Error(frozenStatus5Text("studio.frozenStatus5.brushSheet.profileNotFound", "브러시 프로필을 찾을 수 없어요."));
       waitForActivation = !closeOnSelection && item.id !== activeBrushId;
       if (waitForActivation) setAwaitingActivationId(item.id);
       onSelect(selection);
@@ -1172,7 +1171,7 @@ export function StudioBrushLibrarySheet({
       onSelectionLifecycle?.(failed);
       setSelectionError(error instanceof Error && error.message
         ? error.message
-        : frozenStatus5Text("studio.frozenStatus5.brushSheet.loadFailed", "브러시를 불러오지 못했습니다. 다시 시도해 주세요."));
+        : frozenStatus5Text("studio.frozenStatus5.brushSheet.loadFailed", "브러시를 불러오지 못했어요. 다시 시도해 주세요."));
     } finally {
       if (requestIsCurrent() && !waitForActivation) setPendingSelectionId(null);
     }
@@ -1370,7 +1369,7 @@ export function StudioBrushLibrarySheet({
           )}
         >
           {personalSearch
-            ? `${tab === "favorites" ? "즐겨찾기" : "최근 사용"} 안에서 검색합니다. 다른 브러시는 전체 탭에서 찾으세요.`
+            ? `${tab === "favorites" ? "즐겨찾기" : "최근 사용"} 안에서 검색해요. 다른 브러시는 전체 탭에서 찾으세요.`
             : normalizedQuery
             ? frozenStatus5Text("studio.frozenStatus5.brushSheet.searchingAll", { count: operationCatalogCount }, "재질 분류와 관계없이 전체 {count}종에서 검색 중")
             : operation === "erase"
@@ -1558,7 +1557,7 @@ export function StudioBrushLibrarySheet({
           </div>
         ) : null}
         <p role="status" aria-live="polite" className="sr-only">
-          {visibleItems.length}/{items.length}개의 {operationLabel}가 표시됩니다.
+          {visibleItems.length}/{items.length}개의 {operationLabel}가 표시돼요.
         </p>
         {inspectedCatalogItem && !workbench ? (
           <StudioBrushProfileCard
@@ -1586,7 +1585,7 @@ export function StudioBrushLibrarySheet({
                 ? frozenStatus5Text("studio.frozenStatus5.brushSheet.emptyFavorites", { label: operationLabel }, "즐겨찾기한 {label}가 없어요. ☆로 추가해 보세요.")
                 : tab === "recent"
                   ? frozenStatus5Text("studio.frozenStatus5.brushSheet.emptyRecent", { label: operationLabel }, "최근 사용한 {label}가 아직 없어요.")
-                  : frozenStatus5Text("studio.frozenStatus5.brushSheet.emptySearch", "검색 결과가 없습니다.")}
+                  : frozenStatus5Text("studio.frozenStatus5.brushSheet.emptySearch", "검색 결과가 없어요.")}
             </p>
           </div>
         ) : (
@@ -1653,6 +1652,7 @@ export function StudioBrushLibrarySheet({
                       void preloadStudioBrushCatalogSelection(item.id).catch(() => undefined);
                     }}
                     onClick={() => void selectCatalogItem(item)}
+                    onClickCapture={prepareStudioFoleyOnToolClick}
                     title={`${profile.engineFamilyLabel} · ${profile.traits.join(" · ")} · ${item.hint}`}
                     aria-label={`${item.name} 선택`}
                     aria-pressed={active}
@@ -1920,7 +1920,7 @@ export function StudioBrushCatalogPortal({
       onToggleFavorite={onToggleFavorite}
       className={desktop
         ? "h-full w-full"
-        : "fixed pointer-events-auto inset-x-2 top-3 w-auto max-h-[calc(100dvh-1.5rem)]"}
+        : "fixed pointer-events-auto left-[max(0.5rem,env(safe-area-inset-left))] right-[max(0.5rem,env(safe-area-inset-right))] top-[max(3.25rem,calc(env(safe-area-inset-top)+3rem))] z-[65] w-auto max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] overscroll-contain"}
       style={desktop ? undefined : mobileStyle}
     />
   );
@@ -1936,10 +1936,10 @@ export function StudioBrushCatalogPortal({
         minHeight={420}
         maxWidth={900}
         maxHeight={1_100}
-        insetTop={76}
+        insetTop={100}
         insetRight={12}
         insetBottom={12}
-        insetLeft={12}
+        insetLeft={56}
         snapDistance={12}
         allowedDockEdges={["left", "right"]}
         onLayoutChange={setLayout}

@@ -299,8 +299,8 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       <span className="block text-xs font-bold text-fg">
                         캐릭터만 투명 추출
                         <span className="mt-0.5 block text-[0.68rem] font-normal leading-relaxed text-fg-3">
-                          삽입 PNG에서 바닥·벽 환경을 빼고 캐릭터(및 소품)만 남깁니다. 끄면 단색
-                          배경색으로 불투명하게 넣습니다.
+                          삽입 PNG에서 바닥·벽 환경을 빼고 캐릭터(및 소품)만 남겨요. 끄면 단색
+                          배경색으로 불투명하게 넣어요.
                         </span>
                       </span>
                     </label>
@@ -326,7 +326,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                       <div>
                         <p className="text-xs font-semibold text-fg-3">손 모양 정밀 편집</p>
                         <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
-                          손가락을 각각 굽히고 실제 손·소품 접촉을 확대해서 확인합니다.
+                          손가락을 각각 굽히고 실제 손·소품 접촉을 확대해서 확인해요.
                         </p>
                       </div>
                       <div className="grid shrink-0 grid-cols-2 gap-1">
@@ -423,10 +423,10 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   {/* 전체 상태 저장 · 불러오기 */}
                   <div className="space-y-2 border-t border-line/45 pt-3">
                     <p className="text-xs font-semibold text-fg-3">전체 상태 저장 · 불러오기</p>
-                    <p className="text-[0.68rem] leading-relaxed text-fg-3">포즈 · 비율 · 손가락 · 의상 · 조명 · 소품을 한 번에 저장하고 불러옵니다.</p>
+                    <p className="text-[0.68rem] leading-relaxed text-fg-3">포즈 · 비율 · 손가락 · 의상 · 조명 · 소품을 한 번에 저장하고 불러와요.</p>
                     {vrmCreativePersistenceStatus === "memory" ? (
                       <p className="text-[0.65rem] leading-relaxed text-warn">
-                        현재 탭 메모리 임시 · 새로고침 시 저장되지 않은 전체 상태가 사라집니다.
+                        현재 탭 메모리 임시 · 새로고침 시 저장되지 않은 전체 상태가 사라져요.
                       </p>
                     ) : null}
                     <div className="flex gap-1.5">
@@ -488,7 +488,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-                  캐릭터가 정지해 있지 않고 자연스럽게 숨을 쉬고 눈을 깜빡이도록 설정하여 씬을 생생하게 연출합니다.
+                  캐릭터가 정지해 있지 않고 자연스럽게 숨을 쉬고 눈을 깜빡이도록 설정하여 씬을 생생하게 연출해요.
                 </p>
                 <div className="flex items-center justify-between text-xs text-fg-2 bg-card/40 border border-line/60 rounded-lg p-2.5">
                   <span className="font-semibold">자연스러운 대기 모션 (숨쉬기 & 눈 깜빡임)</span>
@@ -498,13 +498,13 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                     checked={idleAnimation}
                     disabled={webcamActive}
                     onChange={(e) => setIdleAnimation(e.target.checked)}
-                    title={webcamActive ? "웹캠 트래킹 중에는 비활성화됩니다" : "대기 애니메이션 토글"}
+                    title={webcamActive ? "웹캠 트래킹 중에는 비활성화돼요" : "대기 애니메이션 토글"}
                   />
                 </div>
                 {webcamActive && (
                   <p className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold leading-relaxed text-accent">
                     <Info size={16} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden />
-                    <span>웹캠 실시간 페이스 트래킹이 활성화되어 대기 모션이 자동으로 일시 중지되었습니다.</span>
+                    <span>웹캠 실시간 페이스 트래킹이 활성화되어 대기 모션이 자동으로 일시 중지됐어요.</span>
                   </p>
                 )}
               </details>
@@ -542,7 +542,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                 ) : (
                   <>
                     <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-                      탐지된 의상 메시를 슬롯별로 표시/숨김 토글하거나 색을 바꿉니다. 피부·얼굴·머리는 보호됩니다.
+                      탐지된 의상 메시를 슬롯별로 표시/숨김 토글하거나 색을 바꿔요. 피부, 얼굴, 머리는 보호돼요.
                     </p>
                     {(Object.keys(COSTUME_SLOT_LABELS) as CostumeSlot[]).map((slot) => {
                       const meshesInSlot = costumeMeshes.filter((m: StudioVrmCostumeMeshEntry) => m.slot === slot);
@@ -576,7 +576,7 @@ export function StudioVrmPoserPanelBodyC({ h }: { h: StudioVrmPoserHost }) {
                                     <button
                                       type="button"
                                       disabled={autoHidden}
-                                      title={autoHidden ? "몸 맞춤 워드로브가 같은 부위의 원본 의상을 자동으로 숨겼습니다." : undefined}
+                                      title={autoHidden ? "몸 맞춤 워드로브가 같은 부위의 원본 의상을 자동으로 숨겼어요." : undefined}
                                       className={cx(
                                         "rounded px-1.5 py-0.5 text-[0.64rem] font-semibold transition-colors disabled:cursor-help",
                                         hidden || autoHidden ? "bg-card text-fg-3 line-through" : "bg-accent-soft text-accent"

@@ -208,8 +208,8 @@ export function ProductionWorkspaceSheetDriveSuite() {
     setExportedSheetText(text);
     setStatusBanner(
       delimiter === ","
-        ? "구글 스프레드시트/엑셀 호환 CSV 마감 체크리스트 데이터를 생성했습니다."
-        : "구글 스프레드시트 붙여넣기용 TSV 데이터를 생성했습니다.",
+        ? "구글 스프레드시트/엑셀 호환 CSV 마감 체크리스트 데이터를 생성했어요."
+        : "구글 스프레드시트 붙여넣기용 TSV 데이터를 생성했어요.",
     );
   };
 
@@ -217,7 +217,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
     const result = triggerDriveContinuousSyncPass(driveFolders);
     setDriveFolders(result.folders);
     setStatusBanner(
-      `구글 드라이브 상시 동기화 패스를 실행하여 대기 중이던 원고 폴더 ${result.newlySyncedCount}개를 최신 리비전으로 동기화했습니다.`,
+      `구글 드라이브 상시 동기화 패스를 실행하여 대기 중이던 원고 폴더 ${result.newlySyncedCount}개를 최신 리비전으로 동기화했어요.`,
     );
   };
 
@@ -228,8 +228,8 @@ export function ProductionWorkspaceSheetDriveSuite() {
     setDriveFolders((prev) => resolveDriveFolderConflict(prev, folderId, strategy));
     setStatusBanner(
       strategy === "keep-both-with-suffix"
-        ? "버전 충돌 폴더를 양쪽 사본 보존 방식으로 안전하게 병합하고 상시 동기화를 재개했습니다."
-        : "버전 충돌 폴더를 최신 리비전 우선 방식으로 통합하고 상시 동기화를 재개했습니다.",
+        ? "버전 충돌 폴더를 양쪽 사본 보존 방식으로 안전하게 병합하고 상시 동기화를 재개했어요."
+        : "버전 충돌 폴더를 최신 리비전 우선 방식으로 통합하고 상시 동기화를 재개했어요.",
     );
   };
 
@@ -259,7 +259,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
     setDriveFolders((prev) => [...prev, ...newFolders]);
     setSelectedEpisodeForDrive(nextEpId);
     setStatusBanner(
-      `${nextNum}화 시트 체크리스트 행과 구글 드라이브 7대 공정 공유 폴더 트리를 자동 생성해 상시 동기화에 연결했습니다.`,
+      `${nextNum}화 시트 체크리스트 행과 구글 드라이브 7대 공정 공유 폴더 트리를 자동 생성해 상시 동기화에 연결했어요.`,
     );
   };
 
@@ -278,7 +278,7 @@ export function ProductionWorkspaceSheetDriveSuite() {
             스프레드시트 마감 체크리스트 &amp; 구글 드라이브 원고 공유 폴더 상시 동기화
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            복잡한 설정 없이 엑셀·스프레드시트 형태의 공유 표로 공정별 마감을 체크하고, 각 셀과 연결된 원고 공유 폴더를 상시 동기화 상태로 유지합니다.
+            복잡한 설정 없이 엑셀·스프레드시트 형태의 공유 표로 공정별 마감을 체크하고, 각 셀과 연결된 원고 공유 폴더를 상시 동기화 상태로 유지해요.
           </p>
         </div>
 

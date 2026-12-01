@@ -15,21 +15,21 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   title: t("기기 안에서 돌리는 AI 모델", "AI models that run on your device"),
   status: "live",
   tagline: t(
-    "채색·배경 제거·선 추출·업스케일·애니풍 변환을 기기 안 모델이 맡아, 그림이 서버로 나가지 않습니다.",
-    "On-device models colorize, cut out, extract lines, upscale and restyle, so the drawing never leaves your device.",
+    "채색, 배경 제거, 선 추출, 업스케일, 애니풍 변환, 클릭 물체 선택, 말풍선 글자 읽기를 기기 안 모델이 맡아 그림이 서버로 나가지 않습니다.",
+    "On-device models colorize, cut out, extract lines, upscale, restyle, select clicked objects and read balloon text, so the drawing never leaves your device.",
   ),
   background: [
     t(
-      "AI라고 하면 멀리 있는 서버의 똑똑한 컴퓨터를 떠올리기 쉽습니다. 하지만 '그림 한 장을 받아 한 장을 돌려주는' 작은 모델은 사용자의 브라우저 안에서도 돌 수 있습니다. 식당에 주문하는 대신 밀키트를 집에서 데워 먹는 것과 같습니다. 처음에 밀키트(모델 파일)를 한 번 받아 와야 하지만, 그림이 서버로 나가지 않고 키도 한도도 필요 없습니다. ToonStudio는 이 방식으로 채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환을 합니다.",
-      "When people hear 'AI' they picture a clever computer far away. But a small model that takes one picture and returns one picture can run inside the user's own browser. It is like heating a meal kit at home instead of ordering from a restaurant. You download the kit (the model file) once, but your drawing never goes to a server and no key or quota is needed. ToonStudio uses this approach for colorizing, background removal, line extraction from photos, 4x upscaling and anime-style conversion.",
+      "AI라고 하면 멀리 있는 서버의 똑똑한 컴퓨터를 떠올리기 쉽습니다. 하지만 '그림 한 장을 받아 한 장을 돌려주는' 작은 모델은 사용자의 브라우저 안에서도 돌 수 있습니다. 식당에 주문하는 대신 밀키트를 집에서 데워 먹는 것과 같습니다. 처음에 밀키트(모델 파일)를 한 번 받아 와야 하지만, 그림이 서버로 나가지 않고 키도 한도도 필요 없습니다. ToonStudio는 이 방식으로 채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭 물체 선택을 하고, 그림 속 말풍선 글자도 기기 안에서 읽습니다(번역할 때는 읽은 글자만 서버 텍스트 AI로 보냅니다).",
+      "When people hear 'AI' they picture a clever computer far away. But a small model that takes one picture and returns one picture can run inside the user's own browser. It is like heating a meal kit at home instead of ordering from a restaurant. You download the kit (the model file) once, but your drawing never goes to a server and no key or quota is needed. ToonStudio uses this approach for colorizing, background removal, line extraction from photos, 4x upscaling, anime-style conversion and click-to-select objects, and it also reads balloon text in images on the device (for translation, only the recognized text is sent to the server text AI).",
     ),
     t(
       "ONNX는 AI 모델을 담는 공통 파일 형식이고, ONNX Runtime Web은 그 파일을 브라우저에서 실행하는 엔진입니다. 실행 장치(execution provider)는 둘입니다. WebGPU는 그래픽 칩을 직접 써서 빠르지만 기기·브라우저마다 지원이 다르고, WASM은 어디서나 돌지만 CPU라 느립니다. 흐름은 모델마다 같습니다. 이미지를 모델 크기로 줄이고, 모델을 돌리고, 결과를 원본 해상도에 다시 합성합니다. 받은 모델 바이트의 SHA-256이 등록값과 다르면 거절하고, 추론이 끝난 뒤 문서가 바뀌었으면(에포크 번호가 다르면) 결과를 버립니다.",
       "ONNX is a common file format for AI models, and ONNX Runtime Web is the engine that runs such a file in the browser. It has two execution providers. WebGPU uses the graphics chip directly and is fast, but support varies by device and browser; WASM runs anywhere but on the CPU, so it is slower. The flow is the same for every model: shrink the image to the model's size, run the model, and composite the result back at the original resolution. Downloaded model bytes are rejected if their SHA-256 differs from the registered value, and if the document changed by the time inference ends (a different epoch number), the result is thrown away.",
     ),
     t(
-      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 고른 모델 파일 6개(합계 119,438,571바이트)은 모두 상업 사용이 가능한 허용형 라이선스(MIT·BSD-3-Clause·Apache-2.0)입니다. 코드 주석은 크기·속도·품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
-      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). The six chosen model files (119,438,571 bytes in total) all carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
+      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 고른 모델 파일 10개(합계 157,764,436바이트) 가운데 8개는 상업 사용이 가능한 허용형 라이선스(MIT, BSD-3-Clause, Apache-2.0)이고(그중 Face Paint와 말풍선 글자 검출기는 학습 출처를 추가 검토 중), 채색(Tag2Pix)과 풍경 애니풍(AnimeGANv2 Paprika) 가중치 2개는 비상업·불명확한 조건이라 상용 배포 차단 대상입니다(모델 라이선스 표). 코드 주석은 크기, 속도, 품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
+      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). Of the ten chosen model files (157,764,436 bytes in total), eight carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0), with the training provenance of Face Paint and the balloon text detector still under additional review; the colorizing (Tag2Pix) and scenery anime (AnimeGANv2 Paprika) weights have non-commercial or unresolved terms and are blocked from commercial distribution (see the model license table). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
     ),
     t(
       "정직한 한계도 있습니다. 첫 사용 때 모델(채색은 79.3MB)과 실행 엔진을 내려받아야 합니다. 채색 모델(Tag2Pix)은 2019년 모델이라 512×512 고정에 옅은 파스텔 색감이고, 클라우드 키가 있으면 클라우드 채색이 우선인 대체 경로입니다. WebGPU가 실패하면 모델 모듈이 WASM으로 넘어가는데, 이는 ADR-0018 §12의 '실패 뒤 두 번째 provider를 만들지 않는다'와 어긋나며 코드와 테스트는 폴백을 합니다. 브라우저 WebGPU 실측 성능은 확인하지 못했습니다.",
@@ -38,7 +38,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("그림은 기기를 떠나지 않고, 모델·엔진만 내려받습니다", "Pixels never leave the device; only the model and engine are downloaded"),
-    t("모델 파일 6개 합계 119,438,571바이트, 허용형 라이선스만", "Six model files, 119,438,571 bytes in total, permissive licenses only"),
+    t("모델 파일 10개 합계 157,764,436바이트, 허용형 8개·상용 배포 차단 2개", "Ten model files, 157,764,436 bytes in total: eight permissive, two blocked from commercial distribution"),
     t("WebGPU가 안 되면 WASM으로, 받은 모델은 SHA-256 검증", "No WebGPU means WASM, and every model is checked by SHA-256"),
     t("추론 중 문서가 바뀌면 에포크 번호로 결과를 버립니다", "If the document changes mid-run, the epoch number discards the result"),
   ],
@@ -103,22 +103,22 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       route: "/studio",
     },
     {
-      feature: t("이미지 도구 · 선 추출 · 업스케일 ×4 · 애니풍 변환", "Image tools · line extraction · 4x upscale · anime restyle"),
+      feature: t("이미지 도구 · 선 추출 · 업스케일 ×4 · 애니풍 변환 · 클릭 물체 선택 · 말풍선 글자 읽기", "Image tools · line extraction · 4x upscale · anime restyle · click-to-select · balloon text reading"),
       role: t(
-        "TEED가 사진에서 선만 뽑고, Real-ESRGAN이 256px 타일을 32px 겹쳐 4배로 키우며, AnimeGANv2 두 가지(풍경·컷 / 인물)가 화풍을 바꿉니다.",
-        "TEED pulls only the lines from a photo, Real-ESRGAN enlarges 256 px tiles 4x with a 32 px overlap, and two AnimeGANv2 weights (scenery and panels / portraits) restyle the picture.",
+        "TEED가 사진에서 선만 뽑고, Real-ESRGAN이 256px 타일을 32px 겹쳐 4배로 키우며, AnimeGANv2 두 가지(풍경·컷 / 인물)가 화풍을 바꿉니다. SlimSAM-77(Segment Anything 경량판, 양자화라 WASM)은 클릭한 점이 속한 물체를 마스크로 찾아 AI 코믹 디렉터의 수리 마스크에 더하거나 뺍니다. 말풍선 글자 읽기는 말풍선·글자 검출기(int8)가 말풍선과 글자 상자를 찾고 한국어 PP-OCRv5 인식기가 가로 글줄을 읽으며(둘 다 WASM), 사람이 검수한 번역만 원문을 지운 자리에 다시 식자합니다.",
+        "TEED pulls only the lines from a photo, Real-ESRGAN enlarges 256 px tiles 4x with a 32 px overlap, two AnimeGANv2 weights (scenery and panels / portraits) restyle the picture, and SlimSAM-77 (a slim Segment Anything, quantized so it runs on WASM) finds the object under a click as a mask to add to or remove from the AI comic director's repair mask. For balloon text reading, a balloon and text detector (int8) finds balloons and text boxes and the Korean PP-OCRv5 recognizer reads horizontal lines (both on WASM); only human-reviewed translations are lettered back where the original text was erased.",
       ),
       paths: [
         "apps/web/src/domains/creator/studio-onnx-teed.ts",
         "apps/web/src/domains/creator/studio-onnx-realesrgan.ts",
-        "apps/web/src/domains/creator/studio-onnx-animegan.ts",
+        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx", "apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-models.ts", "apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx",
       ],
       route: "/studio",
     },
     {
       feature: t("추론 엔진 공통부", "Shared inference engine"),
       role: t(
-        "모델 레지스트리(크기·SHA-256·텐서 모양), 한 번만 시도하는 제공자, WebGPU 어댑터 프로브, 필요할 때만 불러오는 런타임을 맡습니다.",
+        "모델 레지스트리(크기, SHA-256, 텐서 모양), 한 번만 시도하는 제공자, WebGPU 어댑터 프로브, 필요할 때만 불러오는 런타임을 맡습니다.",
         "Holds the model registry (size, SHA-256, tensor shapes), the single-attempt provider, the WebGPU adapter probe and the lazily loaded runtime.",
       ),
       paths: [
@@ -182,7 +182,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
     },
     {
       kind: "simplified",
-      title: t("실행 경로 퇴역: 한 번 실패한 길은 다시 쓰지 않는다", "Route retirement: a failed route is not used again"),
+      title: t("실행 경로 퇴역: 한 번 실패한 길은 다시 쓰지 않습니다", "Route retirement: a failed route is not used again"),
       language: "ts",
       code: [
         "// WebGPU → WASM 순서로 시도하고, 한 번 실패한 경로는 이 인스턴스에서 다시 쓰지 않는다.",
@@ -227,7 +227,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "채색 모델 모듈의 경로 퇴역 루프를 줄인 예제입니다. 제공자 한 개는 한 번만 시도하고(fail-closed), 폴백은 이렇게 호출하는 모듈이 맡습니다. 같은 구조가 U-2-Netp·TEED·Real-ESRGAN·AnimeGAN 모듈에도 있고 테스트가 WebGPU 실패 뒤 WASM 폴백을 확인합니다.",
+        "채색 모델 모듈의 경로 퇴역 루프를 줄인 예제입니다. 제공자 한 개는 한 번만 시도하고(fail-closed), 폴백은 이렇게 호출하는 모듈이 맡습니다. 같은 구조가 U-2-Netp, TEED, Real-ESRGAN, AnimeGAN 모듈에도 있고 테스트가 WebGPU 실패 뒤 WASM 폴백을 확인합니다.",
         "A trimmed version of the route-retirement loop in the colorizer module. One provider makes a single attempt (fail-closed), and the calling module owns the fallback like this. The same structure exists in the U-2-Netp, TEED, Real-ESRGAN and AnimeGAN modules, and tests confirm the WASM fallback after a WebGPU failure.",
       ),
       source: "apps/web/src/domains/creator/studio-onnx-tag2pix.ts",
@@ -272,8 +272,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   chapterIds: ["on-device-inference", "browser-local-compute", "cost-engineering"],
   talk: {
     pitch: t(
-      "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환은 사용자의 브라우저 안에서 ONNX 모델이 처리합니다. 그림은 서버로 나가지 않고 키도 한도도 필요 없습니다. 모델 파일 6개는 합쳐서 약 119MB이고 모두 상업 사용이 가능한 허용형 라이선스입니다. 처음 쓸 때 모델과 엔진을 한 번 내려받아야 하고, WebGPU가 안 되는 기기에서는 느린 WASM으로 동작합니다.",
-      "Colorizing, background removal, line extraction from photos, 4x upscaling and anime restyling all run as ONNX models inside the user's browser. The drawing never goes to a server, and no key or quota is needed. The six model files total about 119 MB and all carry permissive, commercially usable licenses. The first use downloads the models and engine once, and on devices without WebGPU it falls back to the slower WASM.",
+      "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택, 말풍선 글자 읽기는 사용자의 브라우저 안에서 ONNX 모델이 처리합니다. 그림은 서버로 나가지 않고 키도 한도도 필요 없습니다(말풍선 글자를 번역할 때만 읽은 글자를 서버 무료 텍스트 AI로 보내며, 이때는 로그인이 필요합니다). 모델 파일 10개는 합쳐서 약 158MB이고, 그중 2개(채색·풍경 애니풍)는 라이선스 조건 때문에 상용 배포 차단 대상입니다. 처음 쓸 때 모델과 엔진을 한 번 내려받아야 하고, WebGPU가 안 되는 기기에서는 느린 WASM으로 동작합니다.",
+      "Colorizing, background removal, line extraction from photos, 4x upscaling, anime restyling, click-to-select objects and balloon text reading all run as ONNX models inside the user's browser. The drawing never goes to a server, and no key or quota is needed (only translating balloon text sends the recognized text to the free server text AI, which requires a login). The ten model files total about 158 MB; two of them (colorizing and scenery anime restyle) are blocked from commercial distribution over their license terms. The first use downloads the models and engine once, and on devices without WebGPU it falls back to the slower WASM.",
     ),
     analogy: t(
       "식당에 주문하는 대신 밀키트를 집에서 데워 먹는 것과 같습니다. 처음에 밀키트를 받아 와야 하지만, 재료(그림)는 집 밖으로 나가지 않습니다.",
@@ -281,28 +281,28 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("서버 GPU로 돌리면 더 좋지 않나요?", "Wouldn't a server GPU be better?"),
+        question: t("서버 GPU로 돌리면 더 좋지 않습니까?", "Wouldn't a server GPU be better?"),
         answer: t(
           "빠르고 큰 모델을 쓸 수 있지만 그림이 서버로 가고 GPU 비용이 운영자에게 생깁니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 생성 모델은 내 키로 쓰는 클라우드 경로에 맡깁니다.",
           "It is faster and allows big models, but the drawing goes to a server and the GPU bill falls on the operator. So only small single-image models run on the device, and big generative models are left to the cloud route with your own key.",
         ),
       },
       {
-        question: t("WebGPU가 없는 기기는요?", "What about devices without WebGPU?"),
+        question: t("WebGPU가 없는 기기는 어떻게 됩니까?", "What about devices without WebGPU?"),
         answer: t(
           "어댑터 프로브가 없다고 확인하면 세션 생성을 시도하지 않고 빠르게 실패하고, 모델 모듈이 WASM(CPU)으로 넘어갑니다. 느리지만 동작합니다.",
           "If the adapter probe finds none, it fails fast without trying to create a session, and the model module moves to WASM (CPU). It is slower but works.",
         ),
       },
       {
-        question: t("모델 파일이 바뀌어 있으면요?", "What if a model file has been swapped?"),
+        question: t("모델 파일이 바뀌어 있으면 어떻게 됩니까?", "What if a model file has been swapped?"),
         answer: t(
           "받은 바이트의 SHA-256이 레지스트리 값과 다르면 거절하고, 세션을 만든 뒤에도 입출력 이름이 다르면 거절합니다.",
           "Bytes whose SHA-256 differs from the registry are rejected, and so is a session whose input or output names differ.",
         ),
       },
       {
-        question: t("속도는 얼마나 걸리나요?", "How fast is it?"),
+        question: t("속도는 얼마나 걸립니까?", "How fast is it?"),
         answer: t(
           "기기와 브라우저에 따라 다릅니다. 저장소에는 2026-10-03 측정(Node + WASM, 2 vCPU 고부하 VM, U-2-Netp 320×320, 중앙값 2,632ms)만 기록돼 있고, 브라우저 WebGPU 실측은 없습니다.",
           "It depends on the device and browser. The repository records only a measurement from 2026-10-03 (Node + WASM, a loaded 2-vCPU VM, U-2-Netp at 320x320, median 2,632 ms); no real browser WebGPU measurement exists.",
@@ -310,15 +310,15 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'모든 AI가 기기 안에서 돈다'고 말하면 안 됩니다. 기기 안에서 도는 것은 소형 이미지 모델, MediaPipe, (모델을 배치하면) 번역 모델이고 글·이미지 생성은 클라우드입니다. 채색은 클라우드 키가 있으면 그쪽이 우선이고, 배경 제거는 인물은 MediaPipe·일반 피사체는 ONNX로 나뉩니다. 첫 사용 때 다운로드가 필요하고 WebGPU 실측은 없다는 점도 함께 말하세요.",
-      "Do not say 'all AI runs on the device'. What runs there are small image models, MediaPipe and, once its files are placed, the translation model; text and image generation are in the cloud. Colorizing prefers the cloud route when a key exists, and background removal splits into MediaPipe for people and ONNX for other subjects. Also say that the first use needs a download and that no WebGPU measurement exists.",
+      "'모든 AI가 기기 안에서 돈다'고 말하면 안 됩니다. 기기 안에서 도는 것은 소형 이미지 모델, MediaPipe, (모델을 배치하면) 번역 모델이고 글·이미지 생성은 클라우드입니다. 채색은 클라우드 키가 있으면 그쪽이 우선이고, 배경 제거는 인물은 MediaPipe·일반 피사체는 ONNX로 나뉩니다. 말풍선 글자 읽기도 글자를 읽는 데까지만 기기 안이고 번역은 서버 텍스트 AI가 맡습니다. 첫 사용 때 다운로드가 필요하고 WebGPU 실측은 없다는 점도 함께 말하십시오.",
+      "Do not say 'all AI runs on the device'. What runs there are small image models, MediaPipe and, once its files are placed, the translation model; text and image generation are in the cloud. Colorizing prefers the cloud route when a key exists, and background removal splits into MediaPipe for people and ONNX for other subjects. Balloon text reading stays on the device only up to reading the text; translation is done by the server text AI. Also say that the first use needs a download and that no WebGPU measurement exists.",
     ),
   },
   technologies: ["ONNX Runtime Web", "WebGPU", "WASM", "MediaPipe", "SHA-256"],
   facts: [
     {
-      value: "6 files / 119,438,571 B",
-      label: t("기기 안 ONNX 모델 파일 수와 합계(모델 5종)", "On-device ONNX model files and total size (five models)"),
+      value: "10 files / 157,764,436 B",
+      label: t("기기 안 ONNX 모델 파일 수와 합계(모델 7종)", "On-device ONNX model files and total size (seven models)"),
       source: "apps/web/src/domains/creator/assets",
     },
     {
@@ -352,7 +352,7 @@ const TRANSFORMERS_JS_TRANSLATION: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "해외 자료 사이트는 대부분 영어 검색어를 받습니다. 한글로 '고양이 지붕'이라고 쓰면 못 찾는 일이 생기죠. 이때 외부 번역 서비스에 검색어를 보내는 대신, 브라우저 안의 작은 번역 모델로 영어로 바꾸는 것이 이 기능입니다. 통역사를 부르는 대신 휴대용 번역기를 가방에 넣어 두는 셈입니다. 다만 번역기 파일(약 123MB)은 처음 한 번 받아야 하고, 이 모델 파일은 아직 배포에 배치되지 않아 지금은 내장 사전 변환이 대신합니다.",
+      "해외 자료 사이트는 대부분 영어 검색어를 받습니다. 한글로 '고양이 지붕'이라고 쓰면 못 찾는 일이 생깁니다. 이때 외부 번역 서비스에 검색어를 보내는 대신, 브라우저 안의 작은 번역 모델로 영어로 바꾸는 것이 이 기능입니다. 통역사를 부르는 대신 휴대용 번역기를 가방에 넣어 두는 셈입니다. 다만 번역기 파일(약 123MB)은 처음 한 번 받아야 하고, 이 모델 파일은 아직 배포에 배치되지 않아 지금은 내장 사전 변환이 대신합니다.",
       "Most overseas reference sites accept English queries only, so a Korean search for 'cat on a roof' can come back empty. This feature turns the query into English with a small translation model inside the browser instead of sending it to an outside translation service. It is like carrying a pocket translator instead of calling an interpreter. The translator files (about 123 MB) must be downloaded once, though, and they are not yet placed in the deployment, so the built-in dictionary converter does the work for now.",
     ),
     t(
@@ -360,7 +360,7 @@ const TRANSFORMERS_JS_TRANSLATION: EngineeringAtlasEntry = {
       "A Korean query climbs a four-step ladder. (1) English input skips every layer. (2) A built-in term dictionary converts instantly and offline. (3) Only when the dictionary cannot resolve everything is Transformers.js loaded late to translate with OPUS-MT (Korean to English, 8-bit quantized q8). (4) If the model fails, returns the original text or leaves Hangul behind, the search uses the partial dictionary result or the original. The translator contract is to return null on failure rather than throw, so search is never blocked. The code turns allowRemoteModels off to close the door to outside model downloads and reads only from the self-hosted path (/models/).",
     ),
     t(
-      "대안은 외부 번역 API를 쓰는 것인데, 검색어가 밖으로 나가고 키와 비용이 생깁니다. 검색어는 짧은 문장이라 모델 품질 요구가 낮고, 한 번 받으면 이후 비용이 없어 기기 안 모델을 골랐습니다. 다만 번역된 영어 검색어는 이후 각 자료 제공처 API로 나가므로 '검색어가 아예 밖으로 나가지 않는다'는 뜻은 아닙니다. 번역 과정에서 외부 번역 업체에 보내지 않는다는 뜻입니다. 화면에는 변환 방식(사전·모델·원문)과 다운로드 진행률이 보이고, 변환된 검색어는 사용자가 직접 고칠 수 있습니다.",
+      "대안은 외부 번역 API를 쓰는 것인데, 검색어가 밖으로 나가고 키와 비용이 생깁니다. 검색어는 짧은 문장이라 모델 품질 요구가 낮고, 한 번 받으면 이후 비용이 없어 기기 안 모델을 골랐습니다. 다만 번역된 영어 검색어는 이후 각 자료 제공처 API로 나가므로 '검색어가 아예 밖으로 나가지 않는다'는 뜻은 아닙니다. 번역 과정에서 외부 번역 업체에 보내지 않는다는 뜻입니다. 화면에는 변환 방식(사전, 모델, 원문)과 다운로드 진행률이 보이고, 변환된 검색어는 사용자가 직접 고칠 수 있습니다.",
       "The alternative is an outside translation API, which sends the query out and adds keys and cost. A query is a short sentence, so the quality bar for the model is low, and once downloaded it costs nothing more; that is why an on-device model was chosen. Note that the translated English query still goes on to each source API, so this does not mean the query never leaves the device; it means translation itself sends nothing to an outside translation vendor. The screen shows the method (dictionary, model, original) and download progress, and the user can edit the converted query.",
     ),
     t(
@@ -369,7 +369,7 @@ const TRANSFORMERS_JS_TRANSLATION: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("사전 → 기기 안 모델 → 원문 순으로, 어느 층이 실패해도 검색은 계속", "Dictionary, then on-device model, then original; search continues if any layer fails"),
+    t("사전, 기기 안 모델, 원문 순으로, 어느 층이 실패해도 검색은 계속", "Dictionary, then on-device model, then original; search continues if any layer fails"),
     t("모델은 같은 출처 /models/에서만 읽고 외부에서 받는 길은 닫음", "The model loads only from same-origin /models/; outside downloads are closed"),
     t("모델 파일(약 123MB)은 아직 배치 전: '설정 필요'", "The model files (about 123 MB) are not placed yet: 'setup required'"),
   ],
@@ -576,21 +576,21 @@ const TRANSFORMERS_JS_TRANSLATION: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("지금 번역 모델이 켜져 있나요?", "Is the translation model on right now?"),
+        question: t("지금 번역 모델이 켜져 있습니까?", "Is the translation model on right now?"),
         answer: t(
-          "아니요. 코드·화면·테스트는 끝났지만 모델 파일이 저장소와 배포에 없어, 지금은 사전 변환과 원문 검색이 대신합니다. 배치한 뒤 운영 CSP에서 실제로 도는지는 스테이징 검증 항목입니다.",
+          "아닙니다. 코드, 화면, 테스트는 끝났지만 모델 파일이 저장소와 배포에 없어, 지금은 사전 변환과 원문 검색이 대신합니다. 배치한 뒤 운영 CSP에서 실제로 도는지는 스테이징 검증 항목입니다.",
           "No. The code, screens and tests are done, but the model files are neither in the repository nor in the deployment, so dictionary conversion and original search stand in. Whether it actually runs under the production CSP after placement is a staging check.",
         ),
       },
       {
-        question: t("검색어가 밖으로 안 나가나요?", "Does the query stay inside?"),
+        question: t("검색어가 밖으로 안 나갑니까?", "Does the query stay inside?"),
         answer: t(
           "번역 단계에서는 외부 번역 업체로 나가지 않습니다. 하지만 번역된 영어 검색어는 이후 각 자료 제공처 API로 나갑니다. 둘을 구분해서 말해야 합니다.",
           "The translation step sends nothing to an outside translation vendor. The English query it produces, however, goes on to each source API. The two should be told apart.",
         ),
       },
       {
-        question: t("번역이 틀리면요?", "What if the translation is wrong?"),
+        question: t("번역이 틀리면 어떻게 됩니까?", "What if the translation is wrong?"),
         answer: t(
           "화면에 변환 방식과 결과가 보이고, 사용자가 변환된 검색어를 직접 고쳐 다시 검색할 수 있습니다. 직접 고친 값이 사전·모델 결과보다 우선합니다.",
           "The screen shows the method and the result, and the user can edit the converted query and search again. A hand edit outranks both the dictionary and the model.",
@@ -598,7 +598,7 @@ const TRANSFORMERS_JS_TRANSLATION: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'기기 안 번역이 동작한다'고 말하면 과장입니다. 모델 파일이 배치되지 않았고, 배치해도 Transformers.js의 ONNX 런타임 주소(기본 jsDelivr)와 운영 CSP가 충돌할 가능성은 실브라우저로 확인하지 못했습니다(미확인). 한글 검색어가 사전에 있으면 지금도 영어로 바뀌지만 그것은 모델이 아니라 사전 덕분입니다. 이 모델(약 123MB)을 ONNX 이미지 모델 합계(약 119MB)와 혼동하지 마세요.",
+      "'기기 안 번역이 동작한다'고 말하면 과장입니다. 모델 파일이 배치되지 않았고, 배치해도 Transformers.js의 ONNX 런타임 주소(기본 jsDelivr)와 운영 CSP가 충돌할 가능성은 실브라우저로 확인하지 못했습니다(미확인). 한글 검색어가 사전에 있으면 지금도 영어로 바뀌지만 그것은 모델이 아니라 사전 덕분입니다. 이 모델(약 123MB)을 ONNX 이미지 모델 합계(약 119MB)와 혼동하면 안 됩니다.",
       "Saying 'on-device translation works' would overstate it. The model files are not placed, and even once placed, a possible clash between Transformers.js's default ONNX runtime address (jsDelivr) and the production CSP was not checked in a real browser (unverified). Korean queries that are in the dictionary do become English today, but thanks to the dictionary, not the model. Do not confuse this model (about 123 MB) with the ONNX image models' total (about 119 MB).",
     ),
   },
@@ -643,7 +643,7 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
       "services/creator-inference in the repository is the reference build (FastAPI) of that server. It runs Wan2.1 (picture to video), TripoSR (one picture to a 3D shape) and SDXL + ControlNet (3D to webtoon illustration), stores jobs in SQLite and runs one GPU job at a time. Uploads are verified in 1 MiB chunks with SHA-256, and result files are checked against SHA-256 too. The defaults are 2 concurrent jobs per user, 12 queued overall and 12 per day, and an unconfigured model returns 503 instead of a fake result.",
     ),
     t(
-      "운영 서버에서 GPU를 직접 돌리는 길은 2026-09-16 클라우드 전용 계약으로 대체되었습니다. 지금 API의 studio-ai/inference와 studio-ai/media 경로 가운데 업로드·작업·결과 경로는 모두 503 PERSONAL_CREATOR_RUNTIME_REQUIRED를 돌려주는 스텁이고, 상태 조회는 200으로 꺼져 있음(enabled·configured: false)을 알려 줍니다. 생성 실험실(/studio/generate)은 이 상태를 읽어 가짜 결과 대신 이유와 '추론 서버 없이도 같은 결과를 직접 만드는 도구'(모션 웹툰, 캐릭터 3D 셰이퍼, 3D 배경 스튜디오)를 안내하고, AI Runtime 화면(/studio/ai-lab)은 등록한 내 Runtime에 직접 연결합니다. 모델 파일은 저장소에 넣지 않고, 설치 스크립트는 40자리 revision과 라이선스 수락 없이는 받지 않으며 파일별 SHA-256 목록을 남깁니다.",
+      "운영 서버에서 GPU를 직접 돌리는 길은 2026-09-16 클라우드 전용 계약으로 대체되었습니다. 지금 API의 studio-ai/inference와 studio-ai/media 경로 가운데 업로드, 작업, 결과 경로는 모두 503 PERSONAL_CREATOR_RUNTIME_REQUIRED를 돌려주는 스텁이고, 상태 조회는 200으로 꺼져 있음(enabled·configured: false)을 알려 줍니다. 생성 실험실(/studio/generate)은 이 상태를 읽어 가짜 결과 대신 이유와 '추론 서버 없이도 같은 결과를 직접 만드는 도구'(모션 웹툰, 캐릭터 3D 셰이퍼, 3D 배경 스튜디오)를 안내하고, AI Runtime 화면(/studio/ai-lab)은 등록한 내 Runtime에 직접 연결합니다. 모델 파일은 저장소에 넣지 않고, 설치 스크립트는 40자리 revision과 라이선스 수락 없이는 받지 않으며 파일별 SHA-256 목록을 남깁니다.",
       "Running GPUs directly on the production server was superseded by a cloud-only contract on 2026-09-16. Of the API's studio-ai/inference and studio-ai/media routes today, the upload, job and result routes are stubs that all return 503 PERSONAL_CREATOR_RUNTIME_REQUIRED, while the status check answers 200 and reports that it is off (enabled and configured: false). The generative lab (/studio/generate) reads that status and, instead of a fake result, shows the reason and tools that make the same result by hand without an inference server (Motion Webtoon, Character Shaper, 3D Background Studio), and the AI Runtime screen (/studio/ai-lab) connects straight to the Runtime you registered. Model files stay out of the repository, and the install script refuses to download without a 40-character revision and a license acknowledgement, leaving a per-file SHA-256 list.",
     ),
     t(
@@ -720,7 +720,7 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
     {
       feature: t("ToonStudio API의 추론 경로 (꺼짐)", "Inference routes of the ToonStudio API (off)"),
       role: t(
-        "studio-ai/inference/*와 studio-ai/media/* 의 업로드·작업·결과 경로는 모두 503 PERSONAL_CREATOR_RUNTIME_REQUIRED를 돌려주고, 상태 조회(…/status)는 200으로 꺼져 있음을 알려 줍니다. 운영자 비용으로 돌리지 않는다는 뜻(operatorFunded: false)입니다.",
+        "studio-ai/inference/*와 studio-ai/media/* 의 업로드, 작업, 결과 경로는 모두 503 PERSONAL_CREATOR_RUNTIME_REQUIRED를 돌려주고, 상태 조회(…/status)는 200으로 꺼져 있음을 알려 줍니다. 운영자 비용으로 돌리지 않는다는 뜻(operatorFunded: false)입니다.",
         "The upload, job and result routes of studio-ai/inference/* and studio-ai/media/* all return 503 PERSONAL_CREATOR_RUNTIME_REQUIRED, while the status check (…/status) answers 200 and reports that it is off. Nothing runs on operator money (operatorFunded: false).",
       ),
       paths: [
@@ -731,7 +731,7 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
     {
       feature: t("참조 구현 서버 (Python)", "Reference server (Python)"),
       role: t(
-        "Wan2.1·TripoSR·SDXL ControlNet 작업 큐와 한도, 모델 설치 스크립트를 담은 별도 서비스입니다. 성공처럼 보이는 가짜 추론은 만들지 않습니다.",
+        "Wan2.1, TripoSR, SDXL ControlNet 작업 큐와 한도, 모델 설치 스크립트를 담은 별도 서비스입니다. 성공처럼 보이는 가짜 추론은 만들지 않습니다.",
         "A separate service with the job queue and limits for Wan2.1, TripoSR and SDXL ControlNet, plus the model install script. It never produces a success-looking fake inference.",
       ),
       paths: [
@@ -767,7 +767,7 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
         '        raise HTTPException(429, "Inference queue or daily limit reached")',
       ].join("\n"),
       explain: t(
-        "app.py의 작업 접수 부분을 줄인 예제입니다. active는 사용자 한 명의 진행 중 작업 수, queued는 전체 대기·실행 수, today는 최근 24시간 접수 수입니다. 기본 한도 2·12·12는 환경변수(CREATOR_DAILY_JOB_LIMIT)로 하루 접수만 바꿀 수 있습니다.",
+        "app.py의 작업 접수 부분을 줄인 예제입니다. active는 사용자 한 명의 진행 중 작업 수, queued는 전체 대기·실행 수, today는 최근 24시간 접수 수입니다. 기본 한도 2, 12, 12는 환경변수(CREATOR_DAILY_JOB_LIMIT)로 하루 접수만 바꿀 수 있습니다.",
         "A trimmed version of the admission part of app.py. active is one user's running jobs, queued is all queued and running jobs, and today is submissions in the last 24 hours. Of the defaults 2, 12 and 12, only the daily one can be changed, via the CREATOR_DAILY_JOB_LIMIT environment variable.",
       ),
       source: "services/creator-inference/app.py",
@@ -810,7 +810,7 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "personal-inference-client.ts의 request 함수를 줄인 예제입니다. 경로는 영숫자·점·밑줄·하이픈 조각만 허용하고, 토큰은 Authorization 헤더로만 보내며, 실패해도 자동으로 다시 보내지 않습니다. 실제 코드는 응답 크기 상한과 결과 파일 SHA-256 대조도 합니다.",
+        "personal-inference-client.ts의 request 함수를 줄인 예제입니다. 경로는 영숫자, 점, 밑줄, 하이픈 조각만 허용하고, 토큰은 Authorization 헤더로만 보내며, 실패해도 자동으로 다시 보내지 않습니다. 실제 코드는 응답 크기 상한과 결과 파일 SHA-256 대조도 합니다.",
         "A trimmed request function from personal-inference-client.ts. The path allows only segments of letters, digits, dot, underscore and hyphen, the token goes only in the Authorization header, and a failure is never resent automatically. The real code also caps response size and checks result-file SHA-256.",
       ),
       source: "apps/web/src/domains/creator/ai/personal-inference-client.ts",
@@ -859,21 +859,21 @@ const CREATOR_INFERENCE_SERVICE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("영상·3D 기능은 지금 쓸 수 없나요?", "Can't I use the video and 3D features right now?"),
+        question: t("영상·3D 기능은 지금 쓸 수 없습니까?", "Can't I use the video and 3D features right now?"),
         answer: t(
           "운영 서버 경로로는 쓸 수 없습니다. 내 Runtime을 연결하면 /studio/ai-lab에서 쓸 수 있고, 생성 실험실(/studio/generate)은 모션 웹툰·캐릭터 3D 셰이퍼·3D 배경 스튜디오 같은 직접 만드는 도구를 안내합니다.",
           "Not through the production server. With your own Runtime connected you can use it at /studio/ai-lab, and the generative lab (/studio/generate) points to hands-on tools such as Motion Webtoon, Character Shaper and 3D Background Studio.",
         ),
       },
       {
-        question: t("왜 서버에서 GPU를 안 돌리나요?", "Why not run GPUs on the server?"),
+        question: t("왜 서버에서 GPU를 안 돌립니까?", "Why not run GPUs on the server?"),
         answer: t(
           "GPU 호스팅 비용이 운영자에게 남기 때문입니다. 자체 호스팅 GPU 경로는 2026-09-16 클라우드 전용 계약으로 대체되었고, 운영자 비용으로 돌리는 AI는 기본 비활성입니다.",
           "Because hosting GPUs leaves the cost with the operator. The self-hosted GPU route was superseded by a cloud-only contract on 2026-09-16, and AI paid for by the operator is off by default.",
         ),
       },
       {
-        question: t("모델 라이선스는요?", "What about model licenses?"),
+        question: t("모델 라이선스는 어떻게 됩니까?", "What about model licenses?"),
         answer: t(
           "README에 Wan은 Apache-2.0, TripoSR은 MIT, SDXL·ControlNet은 사용 제한이 있는 OpenRAIL++-M으로 적혀 있습니다. 모델 파일은 저장소에 넣지 않고, 공개 전에 라이선스와 사용 제한을 검토해야 한다고 명시합니다.",
           "The README lists Wan as Apache-2.0, TripoSR as MIT, and SDXL and ControlNet as the use-restricted OpenRAIL++-M. Model files stay out of the repository, and it states that licenses and use restrictions must be reviewed before release.",

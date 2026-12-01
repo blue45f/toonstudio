@@ -19,23 +19,8 @@ on:
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations*'
       - 'apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions*'
       - '.github/workflows/studio-asset-library-regression.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'apps/web/src/domains/creator/*Asset*.tsx'
-      - 'apps/web/src/domains/creator/studio-asset-*'
-      - 'apps/web/src/domains/creator/studio-generated-2d-*'
-      - 'apps/web/src/domains/creator/StudioInsertHubDirectDragBoundary*'
-      - 'apps/web/src/domains/creator/studio-insert-hub-drag*'
-      - 'scripts/verify-studio-vector-environments-v3.mjs'
-      - 'apps/web/src/domains/creator/studio-unified-asset-*'
-      - 'apps/web/src/domains/creator/studio-template-*'
-      - 'apps/web/src/domains/creator/studio-shell/StudioTemplate*'
-      - 'scripts/verify-studio-asset-workspace.mts'
-      - 'package.json'
-      - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations*'
-      - 'apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions*'
-      - '.github/workflows/studio-asset-library-regression.yml'
+  schedule:
+    - cron: "29 16 * * 4"
 
 permissions:
   contents: read
@@ -54,11 +39,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm

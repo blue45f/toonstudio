@@ -126,7 +126,7 @@ export function StudioOsmuIpExpansionPanel({
         // 클립보드 권한이 막힌 환경에서도 UI 상태 안내는 유지한다.
       });
     }
-    setStatusMessage(`${label} (${text.length.toLocaleString("ko-KR")}자) 복사를 준비했습니다.`);
+    setStatusMessage(`${label} (${text.length.toLocaleString("ko-KR")}자) 복사를 준비했어요.`);
   };
 
   return (
@@ -151,7 +151,7 @@ export function StudioOsmuIpExpansionPanel({
           </div>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "한 편의 웹툰 원고를 1화 연재 웹소설, OTT/숏폼 영상화 피치 바이블, 24fps X-Sheet·2.5D 패럴랙스 애니 제작 패킷으로 손실 없이 확장합니다.",
+              "한 편의 웹툰 원고를 1화 연재 웹소설, OTT/숏폼 영상화 피치 바이블, 24fps X-Sheet·2.5D 패럴랙스 애니 제작 패킷으로 손실 없이 확장해요.",
               "Expand one webtoon source deterministically into serialized webnovel prose, OTT pitch bibles, and 24fps X-Sheet animation packets.",
             )}
             {projectId ? ` · 프로젝트 ${projectId}` : ""}
@@ -254,7 +254,7 @@ export function StudioOsmuIpExpansionPanel({
           onSyncRoundTrip={() => {
             setReverseInput(novelResult.fullProse);
             setNovelDirection("novel-to-webtoon");
-            setStatusMessage("생성한 웹소설 1화 산문을 웹툰 콘티 추출기로 동기화했습니다.");
+            setStatusMessage("생성한 웹소설 1화 산문을 웹툰 콘티 추출기로 동기화했어요.");
           }}
           onToggleExport={setNovelExport}
           onCopyText={handleCopyText}

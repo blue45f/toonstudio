@@ -91,7 +91,7 @@ export function StudioP2pActivitiesPanel({ controller }: { controller: StudioP2p
           {activity.self && <button type="button" className={control} onClick={() => controller.clearPoll()}>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "투표 지우기")}</button>}
         </div>}
       </section>)}
-      <p className="text-[11px] leading-relaxed break-keep text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "타이머는 네트워크 지연만큼 차이 날 수 있습니다. 활동을 만든 사람만 일시정지·삭제할 수 있습니다. 투표는 비밀 투표가 아닌 실시간 피드백이며 세션당 한 표입니다. 나간 참여자의 활동·표는 제거되고 서버에 저장되지 않습니다.")}</p>
+      <p className="text-[11px] leading-relaxed break-keep text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "타이머는 네트워크 지연만큼 차이 날 수 있어요. 활동을 만든 사람만 일시정지·삭제할 수 있어요. 투표는 비밀 투표가 아닌 실시간 피드백이며 세션당 한 표예요. 나간 참여자의 활동·표는 제거되고 서버에 저장되지 않아요.")}</p>
     </div>
   </details>;
 }

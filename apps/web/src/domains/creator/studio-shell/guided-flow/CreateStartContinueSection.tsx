@@ -313,7 +313,7 @@ export function CreateStartContinueSection({
           <p className="mt-4 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
             {userId
               ? bt(
-                  "이어가기 목록은 로그인한 계정에 동기화돼요 — 다른 기기에서도 이어서 작업할 수 있어요.",
+                  "이어가기 목록은 로그인한 계정에 동기화돼서 다른 기기에서도 이어서 작업할 수 있어요.",
                   "Your continue list syncs to your account — pick up on another device, too.",
                 )
               : bt(

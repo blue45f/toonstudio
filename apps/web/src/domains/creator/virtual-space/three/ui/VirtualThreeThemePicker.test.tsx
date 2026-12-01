@@ -94,7 +94,7 @@ describe("3D 전용 테마 선택기", () => {
     expect(input.onRevert).toHaveBeenCalledTimes(1);
     expect(input.onApply).not.toHaveBeenCalled();
     view.rerender(<VirtualThreeThemePicker {...input} savedThemeId="creator-campus" requestedThemeId="sflab" shownThemeId="sflab" notice={VIRTUAL_THREE_THEME_NOTICES.writeFailed} />);
-    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
     fireEvent.click(screen.getByRole("button", { name: "저장 다시 시도" }));
     expect(input.onApply).toHaveBeenCalledExactlyOnceWith("sflab");
     fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));

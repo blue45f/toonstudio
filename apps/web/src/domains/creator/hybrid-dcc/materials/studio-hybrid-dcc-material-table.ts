@@ -18,26 +18,26 @@ const SLOT = /^(?:0|[1-9]\d*)$/u;
 export function normalizeStudioHybridDccMaterials(value: unknown, geometry: StudioGeometryAuthorityRegistry, reconcile = false): StudioHybridDccMaterials | undefined {
   if (value === undefined) return undefined;
   const table = studioToonMaterialObject(value, ["revision", "definitions", "bindings"]);
-  if (table.revision !== 1) throw new Error("지원하지 않는 재질 표 revision입니다.");
+  if (table.revision !== 1) throw new Error("지원하지 않는 재질 표 revision이에요.");
   const definitions = studioToonMaterialObject(table.definitions); const bindings = studioToonMaterialObject(table.bindings);
   const normalized: Record<string, StudioHybridDccToonMaterial> = Object.fromEntries(Object.keys(definitions).sort().map((id) => {
     const material = normalizeStudioHybridDccToonMaterial(definitions[id]);
-    if (!MATERIAL_ID.test(id) || id !== hashStudioHybridDccToonMaterial(material)) throw new Error("재질 정의의 내용 해시 ID가 일치하지 않습니다.");
+    if (!MATERIAL_ID.test(id) || id !== hashStudioHybridDccToonMaterial(material)) throw new Error("재질 정의의 내용 해시 ID가 일치하지 않아요.");
     return [id, material] as const;
   }));
   const used = new Set<string>(); const output: Record<string, Readonly<Record<string, string>>> = {};
   for (const assetId of Object.keys(bindings).sort()) {
     const slots = studioToonMaterialObject(bindings[assetId]);
     const record = Object.hasOwn(geometry.records, assetId) ? geometry.records[assetId] : undefined;
-    if (!record && !reconcile) throw new Error("재질 표가 현재 문서에 없는 자산을 참조합니다.");
+    if (!record && !reconcile) throw new Error("재질 표가 현재 문서에 없는 자산을 참조해요.");
     const actual = new Set(record?.mesh.faces.map(({ materialSlot }) => materialSlot));
     const entries: Array<readonly [string, string]> = [];
     for (const slot of Object.keys(slots).sort((a, b) => Number(a) - Number(b))) {
       const id = slots[slot]; const slotId = Number(slot);
       if (!SLOT.test(slot) || !Number.isSafeInteger(slotId) || typeof id !== "string" || !MATERIAL_ID.test(id) || !Object.hasOwn(normalized, id)) {
-        throw new Error("재질 slot 또는 정의 참조가 올바르지 않습니다.");
+        throw new Error("재질 slot 또는 정의 참조가 올바르지 않아요.");
       }
-      if (!record || !actual.has(slotId)) { if (reconcile) continue; throw new Error("재질 표가 실제 면에 없는 slot을 참조합니다."); }
+      if (!record || !actual.has(slotId)) { if (reconcile) continue; throw new Error("재질 표가 실제 면에 없는 slot을 참조해요."); }
       entries.push([slot, id]); used.add(id);
     }
     if (entries.length) Object.defineProperty(output, assetId, { value: Object.freeze(Object.fromEntries(entries)), enumerable: true });
@@ -53,11 +53,11 @@ export function hashStudioHybridDccMaterials(materials: StudioHybridDccMaterials
 export function setStudioHybridDccAssetToonMaterial(geometry: StudioGeometryAuthorityRegistry, previous: StudioHybridDccMaterials | undefined,
   assetId: string, requestedSlots: readonly number[], value: StudioHybridDccToonMaterial | null): StudioHybridDccMaterials | undefined {
   const record = Object.hasOwn(geometry.records, assetId) ? geometry.records[assetId] : undefined;
-  if (!record) throw new Error("툰 재질을 적용할 자산이 현재 문서에 없습니다.");
-  if (!Array.isArray(requestedSlots) || !requestedSlots.length || requestedSlots.length > STUDIO_EDITABLE_MESH_LIMITS.maxFaces) throw new Error("적용할 실제 재질 slot을 선택해야 합니다.");
+  if (!record) throw new Error("툰 재질을 적용할 자산이 현재 문서에 없어요.");
+  if (!Array.isArray(requestedSlots) || !requestedSlots.length || requestedSlots.length > STUDIO_EDITABLE_MESH_LIMITS.maxFaces) throw new Error("적용할 실제 재질 slot을 선택해야 해요.");
   const actual = new Set(record.mesh.faces.map(({ materialSlot }) => materialSlot));
   const slots = [...new Set(requestedSlots)].sort((a, b) => a - b);
-  if (slots.some((slot) => !Number.isSafeInteger(slot) || slot < 0 || !actual.has(slot))) throw new Error("실제 면이 사용하는 slot에만 툰 재질을 적용할 수 있습니다.");
+  if (slots.some((slot) => !Number.isSafeInteger(slot) || slot < 0 || !actual.has(slot))) throw new Error("실제 면이 사용하는 slot에만 툰 재질을 적용할 수 있어요.");
   const material = value === null ? null : normalizeStudioHybridDccToonMaterial(value);
   const id = material ? hashStudioHybridDccToonMaterial(material) : null;
   const current = previous && Object.hasOwn(previous.bindings, assetId) ? previous.bindings[assetId] : undefined;

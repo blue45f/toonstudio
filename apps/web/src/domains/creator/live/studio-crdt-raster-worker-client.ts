@@ -51,9 +51,9 @@ export function createStudioCrdtRasterModuleWorker(): StudioCrdtRasterWorkerLike
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("래스터 문서 파싱을 취소했습니다.", "AbortError");
+    return new DOMException("래스터 문서 파싱을 취소했어요.", "AbortError");
   }
-  const error = new Error("래스터 문서 파싱을 취소했습니다.");
+  const error = new Error("래스터 문서 파싱을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -121,7 +121,7 @@ function runCrdtRasterWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (response.version !== STUDIO_CRDT_RASTER_WORKER_PROTOCOL_VERSION) {
-        finish(() => reject(new Error("래스터 문서 파싱 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("래스터 문서 파싱 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-crdt-raster/ready") {
@@ -134,12 +134,12 @@ function runCrdtRasterWithWorker(
           worker.postMessage(message);
           requestPosted = true;
         } catch (error) {
-          rejectWorkerUnavailable("래스터 문서 파싱 Worker에 요청을 전달하지 못했습니다.", error);
+          rejectWorkerUnavailable("래스터 문서 파싱 Worker에 요청을 전달하지 못했어요.", error);
         }
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("래스터 문서 파싱 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("래스터 문서 파싱 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-crdt-raster/failure") {
@@ -152,7 +152,7 @@ function runCrdtRasterWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "래스터 문서 파싱 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "래스터 문서 파싱 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -160,7 +160,7 @@ function runCrdtRasterWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "래스터 문서 파싱 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "래스터 문서 파싱 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -170,7 +170,7 @@ function runCrdtRasterWithWorker(
       return;
     }
     readyTimer = setTimeout(
-      () => rejectWorkerUnavailable("래스터 문서 파싱 Worker 준비 시간이 초과되었습니다."),
+      () => rejectWorkerUnavailable("래스터 문서 파싱 Worker 준비 시간이 초과됐어요."),
       3_000,
     );
   });
@@ -192,14 +192,14 @@ export async function runStudioCrdtRasterWorker(
   if (executionMode === "direct") return runCrdtRasterDirect(roots, options.signal);
   const factory =
     options.workerFactory === undefined ? createStudioCrdtRasterModuleWorker : options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없어요.");
 
   let worker: StudioCrdtRasterWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("래스터 문서 파싱 Worker를 만들 수 없어요.");
   return runCrdtRasterWithWorker(worker, roots, options.signal);
 }

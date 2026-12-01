@@ -170,7 +170,7 @@ describe("studio raster interchange worker client", () => {
       workerFactory: null,
     })).rejects.toMatchObject({
       name: "StudioRasterInterchangeWorkerError",
-      message: "래스터 Worker를 사용할 수 없습니다.",
+      message: "래스터 Worker를 사용할 수 없어요.",
     });
   });
 
@@ -380,7 +380,7 @@ describe("studio raster interchange worker client", () => {
 
     await expect(pending).rejects.toMatchObject({
       name: "StudioRasterInterchangeWorkerError",
-      message: "래스터 Worker 요청을 시작하지 못했습니다.",
+      message: "래스터 Worker 요청을 시작하지 못했어요.",
     });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
     expect(worker.onmessageerror).toBeNull();
@@ -398,7 +398,7 @@ describe("studio raster interchange worker client", () => {
 
     await expect(pending).rejects.toMatchObject({
       name: "StudioRasterInterchangeWorkerError",
-      message: "래스터 Worker 응답을 복제하지 못했습니다.",
+      message: "래스터 Worker 응답을 복제하지 못했어요.",
     });
     expect(worker.terminate).toHaveBeenCalledTimes(1);
     expect(worker.onmessage).toBeNull();
@@ -430,7 +430,7 @@ describe("studio raster interchange worker client", () => {
     } as MessageEvent<unknown>);
     await expect(wrongId).rejects.toMatchObject({
       name: "StudioRasterInterchangeWorkerError",
-      message: "래스터 Worker 응답 프로토콜이 올바르지 않습니다.",
+      message: "래스터 Worker 응답 프로토콜이 올바르지 않아요.",
     });
     expect(wrongIdWorker.terminate).toHaveBeenCalledTimes(1);
 

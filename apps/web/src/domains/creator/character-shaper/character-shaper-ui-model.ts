@@ -73,7 +73,7 @@ import type { LucideIcon } from "lucide-react";
 /* Breakpoints                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Desktop ≥ 1280 keeps four columns; tablet ≥ 768 folds the inspector into a slide-over. */
+/** 일반 포인터 기준 작업 공간 배치 폭. 터치 기기는 방향과 가용 높이도 함께 고려한다. */
 export const CHARACTER_SHAPER_BREAKPOINTS = Object.freeze({ desktop: 1280, tablet: 768 });
 
 export const CHARACTER_SHAPER_DESKTOP_QUERY = `(min-width: ${CHARACTER_SHAPER_BREAKPOINTS.desktop}px)`;
@@ -310,13 +310,13 @@ export function describeAvailabilityBadge(availability: CharacterSlotAvailabilit
       return {
         label: "일부 적용",
         tone: "warn",
-        detail: availability.reason ?? "이 모델에서는 일부 값만 적용됩니다.",
+        detail: availability.reason ?? "이 모델에서는 일부 값만 적용돼요.",
       };
     case "unavailable":
       return {
         label: "적용 불가",
         tone: "bad",
-        detail: availability.reason ?? "이 모델에서는 적용할 수 없습니다.",
+        detail: availability.reason ?? "이 모델에서는 적용할 수 없어요.",
       };
     default:
       return { label: "적용 가능", tone: "good", detail: null };

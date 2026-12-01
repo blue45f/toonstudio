@@ -47,7 +47,7 @@ export function resolveStudioFigmaSelectionLayoutMetrics(
     rotationDisabledReason: supportsRotation
       ? null
       : multi
-        ? "선택 안에 함께 회전할 수 없는 요소가 있어요 — 패널·도형·대칭 획은 각도를 저장할 수 없습니다. 해당 요소를 빼거나 개별 회전해 주세요."
+        ? "선택 안에 함께 회전할 수 없는 요소가 있어요. 패널과 도형, 대칭 획은 각도를 저장할 수 없어요. 그 요소를 빼거나 하나씩 회전해 주세요."
         : legacy.rotationDisabledReason,
     aspectLocked,
     supportsAspectLock,

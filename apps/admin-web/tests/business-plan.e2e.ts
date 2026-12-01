@@ -164,7 +164,7 @@ test("일반 사용자 역할을 차단하고 서버 권한 거부 시 초안과
   const fixture = await boardFixture(page);
   fixture.role("user");
   await page.goto(boardPath);
-  await expect(page.getByRole("alert")).toContainText("관리자 권한을 확인할 수 없습니다. 로그인과 계정 권한을 확인하세요.");
+  await expect(page.getByRole("alert")).toContainText("관리자 권한을 확인할 수 없어요. 로그인과 계정 권한을 확인하세요.");
   await expect(page.locator(".business-plan")).toHaveCount(0);
   fixture.role("admin");
   await page.getByRole("button", { name: "관리자 권한 다시 확인", exact: true }).click();

@@ -143,7 +143,7 @@ export function CharacterShaperLearnCenter() {
     <div id="learn-center" data-character-shaper-learn="true">
       <p className="mb-3 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
         {bt(
-          "30초 분량의 짧은 수업 네 가지 트랙. 바로 해보기로 같은 패널을 편집기에서 열 수 있습니다.",
+          "30초짜리 짧은 수업이 네 갈래로 준비돼 있어요. ‘바로 해보기’를 누르면 같은 패널을 편집기에서 열 수 있어요.",
           "Four tracks of short 30-second lessons. Use Try it now to open the same panel in the editor.",
         )}
       </p>
@@ -183,7 +183,7 @@ export function CharacterShaperLearnCenter() {
         {videoPending ? (
           <p className="mt-3 rounded-xl border border-dashed border-line-strong px-3 py-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt(
-              "영상은 아직 준비 중입니다. 아래 설명을 보며 편집기에서 바로 따라 해 보세요.",
+              "영상은 아직 준비 중이에요. 아래 설명을 보며 편집기에서 바로 따라 해 보세요.",
               "Videos are still in production. Follow the steps below in the editor for now.",
             )}
           </p>

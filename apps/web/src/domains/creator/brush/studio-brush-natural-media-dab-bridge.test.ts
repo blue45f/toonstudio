@@ -7,47 +7,47 @@ import {
   applyDynamicDualTip8ModeToDabs,
   resampleFlatStrokeWithCentripetalV2,
   resolveNaturalMediaDipPenNibId,
-  resolveStrokeRgbTuple,
 } from "./studio-brush-natural-media-dab-bridge";
+import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import { planStudioDynamicBrush } from "./studio-brush-dynamics-plan";
+import { resolveNormalizedStudioBrushDabColor } from "./studio-brush-material-dynamics";
 import { DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS } from "./studio-brush-stroke-color-dynamics";
 
 describe("studio-brush-natural-media-dab-bridge", () => {
-  it("활성 전경/보조 hex·RGB를 파싱해 rgbTint 하드코딩 버그를 해소한다", () => {
-    expect(resolveStrokeRgbTuple(null, "#102030", [0, 0, 0])).toEqual([16, 32, 48]);
-    expect(resolveStrokeRgbTuple([250, 120, 40], null, [0, 0, 0])).toEqual([250, 120, 40]);
-
+  it("보조색 섞기는 하드코딩 색 없이 실제 획 색·두 번째 색과 섞는다", () => {
+    const settings = normalizeStudioBrushDynamicsSettings({
+      colorDynamics: { backgroundColor: "#fedcba" },
+      cspBrushExtensions: {
+        ...DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS,
+        strokeColorAndScale: {
+          perStrokeColorJitter: false,
+          strokeHueJitterDeg: 0,
+          strokeSaturationJitter: 0,
+          strokeValueJitter: 0,
+          subColorMixSource: "pressure",
+          subColorMaxMix: 1,
+          subColorCurve: 1,
+          subColorInvert: false,
+          syncSizeWithViewScale: false,
+        },
+      },
+    });
     const plan = planStudioDynamicBrush({
       points: [0, 0, 30, 10, 60, 0],
       pressures: [0.2, 0.6, 0.95],
       baseWidth: 10,
       baseOpacity: 1,
-      foregroundHex: "#123456",
-      secondaryHex: "#fedcba",
-      settings: {
-        cspBrushExtensions: {
-          ...DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS,
-          strokeColorAndScale: {
-            perStrokeColorJitter: false,
-            strokeHueJitterDeg: 0,
-            strokeSaturationJitter: 0,
-            strokeValueJitter: 0,
-            subColorMixSource: "pressure",
-            subColorMaxMix: 1,
-            subColorCurve: 1,
-            subColorInvert: false,
-            syncSizeWithViewScale: false,
-          },
-        },
-      },
+      settings,
     });
     expect(plan.dabs.length).toBeGreaterThan(2);
-    const lastTint = plan.dabs.at(-1)?.rgbTint;
-    expect(lastTint).toBeDefined();
-    // 고필압(0.95)이므로 보조색 #fedcba (254, 220, 186)에 매우 근접해야 함 (이전 하드코딩 [220,96,64]가 아님)
-    expect(lastTint![0]).toBeGreaterThan(230);
-    expect(lastTint![1]).toBeGreaterThan(195);
-    expect(lastTint![2]).toBeGreaterThan(165);
+    const last = plan.dabs.at(-1)!;
+    expect(last.subColorMix).toBeGreaterThan(0.9);
+    // 고필압(0.95)이므로 획 색 #123456 이 두 번째 색 #fedcba (254, 220, 186)에 매우 근접해야 함(예전 하드코딩 [220,96,64]가 아님).
+    const color = resolveNormalizedStudioBrushDabColor("#123456", last.index, settings.seed, settings.colorDynamics, last);
+    const [red, green, blue] = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
+    expect(red!).toBeGreaterThan(230);
+    expect(green!).toBeGreaterThan(195);
+    expect(blue!).toBeGreaterThan(165);
   });
 
   it("구심 Catmull-Rom V2 리샘플러와 딥펜 레일로딩·8모드 듀얼팁·원심 스플레이·3D 치즐 투영이 실구동한다", () => {

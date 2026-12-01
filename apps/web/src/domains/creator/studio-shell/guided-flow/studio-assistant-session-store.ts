@@ -1,9 +1,14 @@
+import { sha256HexPortable } from "@toonstudio/contracts/sha256-portable";
+
+import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import type { BilingualText } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioAiAssistToolId } from "../../ai/studio-ai-assist-ux";
-import type {
-  StudioOpenAiAssistMode,
-  StudioOpenAiAssistSuccess,
+import {
+  isStudioOpenAiAssistMode,
+  isValidStudioOpenAiAssistSuccess,
+  type StudioOpenAiAssistMode,
+  type StudioOpenAiAssistSuccess,
 } from "../../ai/studio-openai-creative-assist-client";
 
 export type StudioProjectAssistantSectionId =
@@ -22,66 +27,8 @@ export type AssistantSuggestionSpec = Readonly<{
   prompt: BilingualText;
 }>;
 
-const VALID_OPENAI_MODES: ReadonlySet<StudioOpenAiAssistMode> = new Set([
-  "idea-remix",
-  "script-to-cuts",
-  "dialogue-polish",
-  "export-preflight-coach",
-]);
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function isValidOpenAiMode(value: unknown): value is StudioOpenAiAssistMode {
-  return (
-    typeof value === "string" &&
-    VALID_OPENAI_MODES.has(value as StudioOpenAiAssistMode)
-  );
-}
-
-function isValidStoredSuccess(value: unknown): value is StudioOpenAiAssistSuccess {
-  if (!isRecord(value) || value.provider !== "openai" || typeof value.model !== "string") {
-    return false;
-  }
-  const privacy = value.privacy;
-  const quota = value.quota;
-  const result = value.result;
-  if (
-    !isRecord(privacy) ||
-    privacy.storeData !== false ||
-    typeof privacy.piiRedactedCount !== "number" ||
-    !isRecord(quota) ||
-    typeof quota.remainingDaily !== "number" ||
-    typeof quota.dailyLimit !== "number" ||
-    !isRecord(result) ||
-    !isValidOpenAiMode(result.mode) ||
-    !isRecord(result.data)
-  ) {
-    return false;
-  }
-
-  if (result.mode === "idea-remix") {
-    return typeof result.data.summary === "string" && Array.isArray(result.data.angles);
-  }
-  if (result.mode === "script-to-cuts") {
-    return (
-      typeof result.data.episodeGoal === "string" &&
-      typeof result.data.pacingTip === "string" &&
-      Array.isArray(result.data.cuts)
-    );
-  }
-  if (result.mode === "dialogue-polish") {
-    return (
-      typeof result.data.readabilityNote === "string" &&
-      Array.isArray(result.data.balloons)
-    );
-  }
-  return (
-    typeof result.data.readinessSummary === "string" &&
-    typeof result.data.episodeBlurbSuggestion === "string" &&
-    Array.isArray(result.data.checks)
-  );
 }
 
 export const STUDIO_ASSISTANT_SUGGESTIONS: Readonly<
@@ -256,12 +203,48 @@ export function defaultOpenAiModeForSection(
   return "export-preflight-coach";
 }
 
-const SESSION_KEY_PREFIX = "toonstudio:assistant-draft:v1:";
+const SESSION_KEY_PREFIX = "toonstudio:assistant-draft:v2:";
+
+/** 이전 프로젝트 단독 키에는 소유자 정보가 없어 자동 복원하지 않는다. */
+export function studioAssistantSessionKey(projectId: string, ownerId: string | null = null): string {
+  const scope = ownerId === null ? ["guest", projectId] : ["account", ownerId, projectId];
+  return SESSION_KEY_PREFIX + JSON.stringify(scope);
+}
+
+export interface StudioAssistantPendingRequest {
+  readonly key: string;
+  readonly requestHash: string;
+  readonly issuedAt: number;
+}
+
+// 서버의 유료 작업 영수증 보존 기간이다. 만료하면 사용자가 새 생성을 직접 선택해야 한다.
+const RECEIPT_RETENTION_MS = 30 * 60 * 1_000;
+const MAX_PENDING_REQUESTS = 32;
+
+function readPendingRequest(value: unknown): StudioAssistantPendingRequest | undefined {
+  if (!isRecord(value) || typeof value.key !== "string" ||
+    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(value.key) ||
+    typeof value.requestHash !== "string" || !/^[a-f0-9]{64}$/u.test(value.requestHash) ||
+    typeof value.issuedAt !== "number" || !Number.isSafeInteger(value.issuedAt) || value.issuedAt <= 0) return undefined;
+  return { key: value.key, requestHash: value.requestHash, issuedAt: value.issuedAt };
+}
+
+const MAX_PROMPT_CHARS = 6_000;
+// 기존 결과 저장 공간에 제출 원문 필드의 최대 JSON 이스케이프 길이를 더한다.
+const MAX_SESSION_CHARS = 64_000 + ',"submittedPrompt":""'.length + MAX_PROMPT_CHARS * 6 + MAX_PENDING_REQUESTS * 200;
 
 export interface StudioAssistantSessionSnapshot {
   readonly prompt: string;
   readonly openAiMode: StudioOpenAiAssistMode;
   readonly lastResult: StudioOpenAiAssistSuccess | null;
+  readonly submittedPrompt?: string;
+  readonly pendingRequests?: readonly StudioAssistantPendingRequest[];
+}
+
+function readSubmittedPrompt(value: unknown): string | undefined {
+  return typeof value === "string" && value.length <= MAX_PROMPT_CHARS && value.trim()
+    ? value
+    : undefined;
 }
 
 /** 명시한 null/Storage를 우선하고, 기본 브라우저 저장소 getter 거부만 안전하게 처리한다. */
@@ -274,80 +257,178 @@ function resolveStudioAssistantSessionStorage(override: Storage | null | undefin
   }
 }
 
+function readSessionRecord(storage: Storage, projectId: string, ownerId: string | null): Record<string, unknown> | null {
+  const raw = storage.getItem(studioAssistantSessionKey(projectId, ownerId));
+  if (raw === null) return null;
+  if (raw.length > MAX_SESSION_CHARS) throw new Error("도우미 탭 기록이 저장 한도를 초과했어요.");
+  const parsed: unknown = JSON.parse(raw);
+  if (!isRecord(parsed)) throw new Error("도우미 탭 기록의 형식이 잘못됐어요.");
+  return parsed;
+}
+
+/** 읽을 수 없는 표식이 하나라도 있으면 기존 요청을 덮어쓰거나 새로 보내지 않는다. */
+function readPendingRequests(record: Record<string, unknown> | null, ownerId: string | null): StudioAssistantPendingRequest[] | null {
+  if (!ownerId || !record) return [];
+  const list = record.pendingRequests === undefined ? [] : record.pendingRequests;
+  if (!Array.isArray(list) || list.length > MAX_PENDING_REQUESTS) return null;
+  // 도입 초기의 v2 저장본에는 같은 소유 범위 안에 단일 표식만 있다.
+  const values = record.pendingRequest === undefined ? list : [...list, record.pendingRequest];
+  const byHash = new Map<string, StudioAssistantPendingRequest>();
+  for (const value of values) {
+    const marker = readPendingRequest(value);
+    if (!marker) return null;
+    const previous = byHash.get(marker.requestHash);
+    if (previous && (previous.key !== marker.key || previous.issuedAt !== marker.issuedAt)) return null;
+    byHash.set(marker.requestHash, marker);
+  }
+  return byHash.size <= MAX_PENDING_REQUESTS ? [...byHash.values()] : null;
+}
+
+function readDraft(record: Record<string, unknown> | null, pendingRequests: readonly StudioAssistantPendingRequest[]): StudioAssistantSessionSnapshot | null {
+  if (!record) return null;
+  const prompt = typeof record.prompt === "string" ? record.prompt : record.inputText;
+  const openAiMode = record.openAiMode ?? record.mode;
+  if (typeof prompt !== "string" || !isStudioOpenAiAssistMode(openAiMode)) return null;
+  const lastResult = isValidStudioOpenAiAssistSuccess(record.lastResult) ? record.lastResult : null;
+  if (!prompt.trim() && !lastResult && pendingRequests.length === 0) return null;
+  const submittedPrompt = lastResult ? readSubmittedPrompt(record.submittedPrompt) : undefined;
+  return {
+    prompt: prompt.slice(0, MAX_PROMPT_CHARS),
+    openAiMode,
+    lastResult,
+    ...(submittedPrompt === undefined ? {} : { submittedPrompt }),
+    ...(pendingRequests.length ? { pendingRequests } : {}),
+  };
+}
+
 export function readStudioAssistantSessionState(
   projectId: string,
   storageOverride?: Storage | null,
+  ownerId: string | null = null,
 ): StudioAssistantSessionSnapshot | null {
   const storage = resolveStudioAssistantSessionStorage(storageOverride);
   if (!storage || !projectId) return null;
   try {
-    const raw = storage.getItem(`${SESSION_KEY_PREFIX}${projectId}`);
-    if (!raw || raw.length > 64_000) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    if (!isRecord(parsed)) return null;
-    const prompt =
-      typeof parsed.prompt === "string"
-        ? parsed.prompt
-        : typeof parsed.inputText === "string"
-          ? parsed.inputText
-          : null;
-    const rawMode = parsed.openAiMode ?? parsed.mode;
-    if (prompt === null || !isValidOpenAiMode(rawMode)) {
-      return null;
-    }
-    const lastResult = isValidStoredSuccess(parsed.lastResult)
-      ? parsed.lastResult
-      : null;
-    if (!prompt.trim() && lastResult === null) {
-      return null;
-    }
-    return {
-      prompt: prompt.slice(0, 6_000),
-      openAiMode: rawMode,
-      lastResult,
-    };
+    const record = readSessionRecord(storage, projectId, ownerId);
+    return readDraft(record, readPendingRequests(record, ownerId) ?? []);
   } catch {
     return null;
   }
+}
+
+function persistSnapshot(
+  storage: Storage, projectId: string, ownerId: string | null,
+  snapshot: StudioAssistantSessionSnapshot, pendingRequests: readonly StudioAssistantPendingRequest[],
+  clearDefaultDraft = false,
+): void {
+  const sanitizedResult = isValidStudioOpenAiAssistSuccess(snapshot.lastResult) ? snapshot.lastResult : null;
+  if (!sanitizedResult && pendingRequests.length === 0 && (clearDefaultDraft || !snapshot.prompt.trim())) {
+    storage.removeItem(studioAssistantSessionKey(projectId, ownerId));
+    return;
+  }
+  storage.setItem(
+    studioAssistantSessionKey(projectId, ownerId),
+    JSON.stringify({
+      prompt: snapshot.prompt.slice(0, MAX_PROMPT_CHARS),
+      openAiMode: snapshot.openAiMode,
+      lastResult: sanitizedResult,
+      submittedPrompt: sanitizedResult ? readSubmittedPrompt(snapshot.submittedPrompt) : undefined,
+      pendingRequests: pendingRequests.length ? pendingRequests : undefined,
+    }),
+  );
 }
 
 export function writeStudioAssistantSessionState(
   projectId: string,
   snapshot: StudioAssistantSessionSnapshot,
   storageOverride?: Storage | null,
+  ownerId: string | null = null,
+  clearDefaultDraft = false,
 ): void {
   const storage = resolveStudioAssistantSessionStorage(storageOverride);
-  if (!storage || !projectId || !isValidOpenAiMode(snapshot.openAiMode)) return;
-  const sanitizedResult = isValidStoredSuccess(snapshot.lastResult)
-    ? snapshot.lastResult
-    : null;
-  if (!snapshot.prompt.trim() && sanitizedResult === null) {
-    clearStudioAssistantSessionState(projectId, storage);
-    return;
-  }
+  if (!storage || !projectId || !isStudioOpenAiAssistMode(snapshot.openAiMode)) return;
   try {
-    storage.setItem(
-      `${SESSION_KEY_PREFIX}${projectId}`,
-      JSON.stringify({
-        prompt: snapshot.prompt.slice(0, 6_000),
-        openAiMode: snapshot.openAiMode,
-        lastResult: sanitizedResult,
-      }),
-    );
+    // 다른 패널의 완료·추가를 취소하지 않도록 React가 보관한 과거 표식은 쓰지 않는다.
+    const pending = readPendingRequests(readSessionRecord(storage, projectId, ownerId), ownerId);
+    if (pending) persistSnapshot(storage, projectId, ownerId, snapshot, pending, clearDefaultDraft);
   } catch {
-    // sessionStorage 할당량 초과나 사생활 보호 모드에서는 조용히 건너뛴다.
+    // 저장 실패 때도 기존 탭 기록과 화면의 편집 상태를 유지한다.
   }
 }
 
 export function clearStudioAssistantSessionState(
   projectId: string,
   storageOverride?: Storage | null,
+  ownerId: string | null = null,
 ): void {
-  const storage = resolveStudioAssistantSessionStorage(storageOverride);
-  if (!storage || !projectId) return;
+  writeStudioAssistantSessionState(projectId, { prompt: "", openAiMode: "script-to-cuts", lastResult: null },
+    storageOverride, ownerId);
+}
+
+type PreparedRequest =
+  | { kind: "ready"; pending: StudioAssistantPendingRequest }
+  | { kind: "expired"; key: string }
+  | { kind: "pending-limit" }
+  | { kind: "storage-unavailable" };
+
+/** 같은 탭에서 중간 await 없이 현재 표식을 읽고 쓰며, 보관을 확인한 키만 송신한다. */
+export function prepareStudioAssistantRequest(
+  projectId: string, ownerId: string, snapshot: StudioAssistantSessionSnapshot, requestBody: string,
+  confirmedExpiredKey?: string,
+): PreparedRequest {
+  const storage = resolveStudioAssistantSessionStorage(undefined);
+  if (!storage || !projectId || !ownerId) return { kind: "storage-unavailable" };
+  const requestHash = sha256HexPortable(new TextEncoder().encode(requestBody));
+  let pendingRequests: StudioAssistantPendingRequest[] | null;
   try {
-    storage.removeItem(`${SESSION_KEY_PREFIX}${projectId}`);
+    pendingRequests = readPendingRequests(readSessionRecord(storage, projectId, ownerId), ownerId);
   } catch {
-    // 무시
+    return { kind: "storage-unavailable" };
+  }
+  if (!pendingRequests) return { kind: "storage-unavailable" };
+  const now = Date.now();
+  const previous = pendingRequests.find((entry) => entry.requestHash === requestHash);
+  if (previous) {
+    const age = now - previous.issuedAt;
+    if (age >= 0 && age < RECEIPT_RETENTION_MS) return { kind: "ready", pending: previous };
+    if (previous.key !== confirmedExpiredKey) return { kind: "expired", key: previous.key };
+  } else if (pendingRequests.length >= MAX_PENDING_REQUESTS) {
+    return { kind: "pending-limit" };
+  }
+
+  const pending = { key: createSecureRandomUuid(), requestHash, issuedAt: now };
+  const updated = previous ? pendingRequests.map((entry) => entry === previous ? pending : entry) : [...pendingRequests, pending];
+  try {
+    persistSnapshot(storage, projectId, ownerId, snapshot, updated);
+    const stored = readPendingRequests(readSessionRecord(storage, projectId, ownerId), ownerId);
+    if (stored?.length === updated.length && stored.every((entry, index) => {
+      const expected = updated[index];
+      return expected?.key === entry.key && expected.requestHash === entry.requestHash && expected.issuedAt === entry.issuedAt;
+    })) {
+      return { kind: "ready", pending };
+    }
+  } catch {
+    // 요청을 보관할 수 없는 탭에서는 공급자 호출을 시작하지 않는다.
+  }
+  return { kind: "storage-unavailable" };
+}
+
+/** 성공한 작업의 키만 제거한다. 이전 시도의 지연 응답은 명시적으로 교체된 키를 완료할 수 없다. */
+export function completeStudioAssistantRequest(
+  projectId: string, ownerId: string, completed: StudioAssistantPendingRequest,
+  result?: { lastResult: StudioOpenAiAssistSuccess; submittedPrompt: string },
+): void {
+  const storage = resolveStudioAssistantSessionStorage(undefined);
+  if (!storage) return;
+  try {
+    const record = readSessionRecord(storage, projectId, ownerId);
+    const pending = readPendingRequests(record, ownerId);
+    if (!pending) return;
+    const remaining = pending.filter((entry) => entry.requestHash !== completed.requestHash || entry.key !== completed.key);
+    if (remaining.length === pending.length) return;
+    const draft = readDraft(record, pending);
+    if (draft) persistSnapshot(storage, projectId, ownerId, { ...draft, ...result }, remaining);
+  } catch {
+    // 완료 기록 쓰기가 실패하면 원래 키가 남아 다음 확인 때 재생성을 막는다.
   }
 }

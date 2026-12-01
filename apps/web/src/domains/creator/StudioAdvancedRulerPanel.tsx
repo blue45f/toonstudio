@@ -11,7 +11,7 @@ import {
   Target,
   Trash2,
 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import {
   STUDIO_ADVANCED_RULER_MAX_COUNT,
@@ -44,6 +44,12 @@ import type { ReactElement } from "react";
 const StudioVectorSurgeryInteractiveSection = lazy(() =>
   import("./vector/StudioVectorSurgeryInteractiveSection").then((m) => ({
     default: m.StudioVectorSurgeryInteractiveSection,
+  })),
+);
+
+const LazyMangaRulersEffectLinesPanel = lazy(() =>
+  import("./rulers-pro/StudioMangaRulersEffectLinesPanel").then((m) => ({
+    default: m.StudioMangaRulersEffectLinesPanel,
   })),
 );
 
@@ -149,16 +155,17 @@ export function StudioAdvancedRulerPanel({
   vectorStrokes,
   onVectorStrokesChange,
 }: StudioAdvancedRulerPanelProps): ReactElement {
+  const [proRulersOpened, setProRulersOpened] = useState(false);
   const selected = selectedRuler(document);
   const atLimit = document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT;
-  const disabledTitle = disabledReason ?? r3c07StatusText("studio.panelStatus.r3c07.advancedRuler.editUnavailable", "현재 문서에서는 자를 편집할 수 없습니다.");
+  const disabledTitle = disabledReason ?? r3c07StatusText("studio.panelStatus.r3c07.advancedRuler.editUnavailable", "현재 문서에서는 자를 편집할 수 없어요.");
 
   return (
     <div className="space-y-2 border-t border-line/35 pt-2.5">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-fg-3">고급 자</p>
-          <p className="text-[0.58rem] text-fg-3">곡선·어안·평행선·동심원·방사선 가이드는 여러 개 표시하고 하나만 스냅합니다.</p>
+          <p className="text-[0.58rem] text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 스냅은 하나에만 걸려요.</p>
         </div>
         <span className="text-[0.6rem] tabular-nums text-fg-3">
           {document.rulers.length}/{STUDIO_ADVANCED_RULER_MAX_COUNT}
@@ -479,7 +486,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(originX, originY) => onPatch(selected.id, { originX, originY })}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 시작점을 지나는 같은 각도의 평행선에 스냅됩니다. 가이드 간격은 표시 전용입니다.
+                획은 시작점을 지나는 같은 각도의 평행선에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
           ) : null}
@@ -505,7 +512,7 @@ export function StudioAdvancedRulerPanel({
                 formatReadout={(value) => `${Math.round(value)}px`}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 시작점을 지나는 중심 기준 원에 스냅됩니다. 가이드 간격은 표시 전용입니다.
+                획은 시작점을 지나고 중심이 같은 원에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
           ) : null}
@@ -520,7 +527,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(centerX, centerY) => onPatch(selected.id, { centerX, centerY })}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 중심에서 시작점을 지나는 방사선에 스냅되고 중심 반대쪽으로는 넘어가지 않습니다.
+                획은 중심에서 시작점을 지나는 방사선에 스냅되고, 중심 반대쪽으로는 넘어가지 않아요.
               </p>
             </>
           ) : null}
@@ -541,6 +548,26 @@ export function StudioAdvancedRulerPanel({
             disabled={disabled}
           />
         </Suspense>
+      </details>
+
+      <details
+        onToggle={(event) => setProRulersOpened(event.currentTarget.open)}
+        className="rounded-lg border border-line/70 bg-card/45 px-2.5 py-1.5 text-xs [word-break:keep-all]"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span>다점 투시·대칭·분할 스냅 · 효과선</span>
+          <span className="tabular-nums text-[0.72rem] text-fg-3">1·2·3·5점</span>
+        </summary>
+        {proRulersOpened ? (
+          <Suspense fallback={null}>
+            <LazyMangaRulersEffectLinesPanel
+              defaultTab="rulers-snap"
+              canvasWidth={canvasWidth}
+              canvasHeight={canvasHeight}
+              disabled={disabled}
+            />
+          </Suspense>
+        ) : null}
       </details>
     </div>
   );

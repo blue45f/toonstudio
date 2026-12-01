@@ -46,30 +46,30 @@ function ownerKey(ownerId: string): string {
 
 function optionalText(value: unknown, max: number): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== "string") throw new Error("음원 제작 정보가 올바르지 않습니다.");
+  if (typeof value !== "string") throw new Error("음원 제작 정보가 올바르지 않아요.");
   const clean = value.trim();
   if (!clean || clean.length > max || [...clean].some((character) => {
     const code = character.charCodeAt(0);
     return code < 32 || code === 127;
   })) {
-    throw new Error("음원 제작 정보가 올바르지 않습니다.");
+    throw new Error("음원 제작 정보가 올바르지 않아요.");
   }
   return clean;
 }
 
 function safeTermsUrl(value: unknown): string {
-  if (typeof value !== "string" || value.length > 500) throw new Error("음원 이용 조건 주소가 올바르지 않습니다.");
+  if (typeof value !== "string" || value.length > 500) throw new Error("음원 이용 조건 주소가 올바르지 않아요.");
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") throw new Error();
     return url.toString();
   } catch {
-    throw new Error("음원 이용 조건 주소가 올바르지 않습니다.");
+    throw new Error("음원 이용 조건 주소가 올바르지 않아요.");
   }
 }
 
 function metadata(value: unknown): MusicTrackMetadata {
-  if (!value || typeof value !== "object") throw new Error("음원 제작 정보가 올바르지 않습니다.");
+  if (!value || typeof value !== "object") throw new Error("음원 제작 정보가 올바르지 않아요.");
   const m = value as MusicTrackMetadata;
   const source = m.source ?? "generated";
   const generatedByElevenLabs = source === "generated"
@@ -85,14 +85,14 @@ function metadata(value: unknown): MusicTrackMetadata {
     || (!generatedByElevenLabs && !imported)
     || (m.format === MUSIC_OUTPUT_FORMAT && (m.c2paRequested !== true || m.storeForInpainting !== true))
     || typeof m.createdAt !== "string" || m.createdAt.length > 40 || !Number.isFinite(Date.parse(m.createdAt))) {
-    throw new Error("음원 제작 정보가 올바르지 않습니다.");
+    throw new Error("음원 제작 정보가 올바르지 않아요.");
   }
 
   const termsUrl = generatedByElevenLabs ? MUSIC_TERMS_URL : safeTermsUrl(m.termsUrl);
   const sourceFilename = optionalText(m.sourceFilename, 255);
   const licenseNote = optionalText(m.licenseNote, 600);
   if (m.sha256 !== undefined && (typeof m.sha256 !== "string" || !/^[a-f0-9]{64}$/iu.test(m.sha256))) {
-    throw new Error("음원 무결성 정보가 올바르지 않습니다.");
+    throw new Error("음원 무결성 정보가 올바르지 않아요.");
   }
 
   return {
@@ -122,11 +122,11 @@ function isExpectedAudio(bytes: Uint8Array, value: MusicTrackMetadata): boolean 
 }
 function parseRow(raw: string | null, ownerId: string): MusicRow | null {
   if (raw === null || raw === "") return null;
-  if (raw.length > MAX_ROW_LENGTH) throw new Error("저장된 음원이 크기 제한을 초과했습니다.");
+  if (raw.length > MAX_ROW_LENGTH) throw new Error("저장된 음원이 크기 제한을 초과했어요.");
   const row = JSON.parse(raw) as MusicRow;
   if (!row || row.version !== 1 || row.ownerId !== ownerId || typeof row.audioBase64 !== "string"
     || row.audioBase64.length > MAX_BASE64_LENGTH || !/^[A-Za-z0-9+/]+={0,2}$/u.test(row.audioBase64)) {
-    throw new Error("음원 보관함의 데이터 또는 계정 범위가 올바르지 않습니다.");
+    throw new Error("음원 보관함의 데이터 또는 계정 범위가 올바르지 않아요.");
   }
   return { version: 1, ownerId, metadata: metadata(row.metadata), audioBase64: row.audioBase64 };
 }
@@ -134,7 +134,7 @@ function parseRow(raw: string | null, ownerId: string): MusicRow | null {
 function decodeAudio(base64: string, value: MusicTrackMetadata): Blob {
   const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
   if (bytes.byteLength > byteLimit(value) || !isExpectedAudio(bytes, value)) {
-    throw new Error("보관함 음원 형식이 올바르지 않습니다.");
+    throw new Error("보관함 음원 형식이 올바르지 않아요.");
   }
   return new Blob([bytes], { type: musicMimeType(value.format) });
 }
@@ -156,7 +156,7 @@ async function encodeTrack(track: LocalMusicTrack): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
   }
   const raw = JSON.stringify({ version: 1, ownerId, metadata: cleanMetadata, audioBase64: btoa(binary) });
-  if (raw.length > MAX_ROW_LENGTH) throw new Error("저장할 음원의 크기 제한을 초과했습니다.");
+  if (raw.length > MAX_ROW_LENGTH) throw new Error("저장할 음원의 크기 제한을 초과했어요.");
   return raw;
 }
 
@@ -165,7 +165,7 @@ async function encodeTrack(track: LocalMusicTrack): Promise<string> {
  */
 const withProductLock: MusicLibraryLock = async (name, operation) => {
   if (typeof navigator === "undefined" || !navigator.locks) {
-    throw new Error("이 환경에서는 안전한 음원 저장을 지원하지 않습니다. 음원 파일을 다운로드해 주세요.");
+    throw new Error("이 환경에서는 안전한 음원 저장을 지원하지 않아요. 음원 파일을 다운로드해 주세요.");
   }
   return navigator.locks.request(name, { mode: "exclusive", signal: AbortSignal.timeout(10_000) }, operation);
 };
@@ -197,7 +197,7 @@ export function createMusicLibrary(acquireDatabase: () => Promise<Database>, loc
       await access(row.ownerId, async (database, rows, keys) => {
         const existing = rows.findIndex((item) => item?.metadata.id === row.metadata.id);
         const slot = existing >= 0 ? existing : rows.findIndex((item) => item === null);
-        if (slot < 0) throw new Error("보관함은 계정당 20곡까지입니다. 음원을 다운로드하거나 기존 곡을 삭제해 주세요.");
+        if (slot < 0) throw new Error("보관함은 계정당 20곡까지예요. 음원을 다운로드하거나 기존 곡을 삭제해 주세요.");
         // One bounded SQLite row contains both audio and metadata: no partial two-file commit.
         await database.kvSet(MUSIC_LIBRARY_NAMESPACE, keys[slot], raw);
       });

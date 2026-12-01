@@ -106,7 +106,7 @@ export function packageLocalLoraDataset(input: {
       excludedSamples.push({
         id: sample.id,
         reason: "unauthorized-source",
-        reasonKo: "작가 본인 소유 또는 학습 동의 서명이 없는 컷이라 로컬 학습 세트에서 차단했습니다.",
+        reasonKo: "작가 본인 소유 또는 학습 동의 서명이 없는 컷이라 로컬 학습 세트에서 차단했어요.",
       });
       continue;
     }
@@ -114,7 +114,7 @@ export function packageLocalLoraDataset(input: {
       excludedSamples.push({
         id: sample.id,
         reason: "low-resolution",
-        reasonKo: `해상도(${sample.widthPx}×${sample.heightPx})가 최소 기준(${minRes}px) 미만입니다.`,
+        reasonKo: `해상도(${sample.widthPx}×${sample.heightPx})가 최소 기준(${minRes}px) 미만이에요.`,
       });
       continue;
     }
@@ -122,7 +122,7 @@ export function packageLocalLoraDataset(input: {
       excludedSamples.push({
         id: sample.id,
         reason: "text-bubble-clutter",
-        reasonKo: "말풍선·식자가 포함된 컷이라 화풍 오염 방지를 위해 제외했습니다.",
+        reasonKo: "말풍선·식자가 포함된 컷이라 화풍 오염 방지를 위해 제외했어요.",
       });
       continue;
     }
@@ -132,7 +132,7 @@ export function packageLocalLoraDataset(input: {
       excludedSamples.push({
         id: sample.id,
         reason: "duplicate-hash",
-        reasonKo: "이미 포함된 컷과 시각 지문이 중복(해밍 거리 <= 3)돼 과적합 방지를 위해 제외했습니다.",
+        reasonKo: "이미 포함된 컷과 시각 지문이 중복(해밍 거리 <= 3)돼 과적합 방지를 위해 제외했어요.",
       });
       continue;
     }
@@ -268,13 +268,13 @@ export function runCopyrightCleanroomAudit(input: {
     if (asset.license === "non-commercial-only" || asset.license === "unknown") {
       severity = "blocked";
       riskAccumulator += 45;
-      const msg = `${asset.nameKo}: 상업 연재 불가 또는 미확인 라이선스(${asset.license})로 내보내기가 차단됩니다.`;
+      const msg = `${asset.nameKo}: 상업 연재 불가 또는 미확인 라이선스(${asset.license})로 내보내기가 차단돼요.`;
       notes.push(msg);
       blockingReasonsKo.push(msg);
     } else if (asset.license === "commercial-free-attribution" && !asset.attributionProvided) {
       severity = "warning";
       riskAccumulator += 22;
-      const msg = `${asset.nameKo}: 출처 표기 필수 라이선스지만 크레딧 문구가 누락됐습니다.`;
+      const msg = `${asset.nameKo}: 출처 표기 필수 라이선스지만 크레딧 문구가 누락됐어요.`;
       notes.push(msg);
       warningsKo.push(msg);
     }
@@ -282,13 +282,13 @@ export function runCopyrightCleanroomAudit(input: {
     if (asset.similarityScore >= 80) {
       severity = "blocked";
       riskAccumulator += 45;
-      const msg = `${asset.nameKo}: 외부 레퍼런스 유사도 ${asset.similarityScore}%로 트레이싱 고위험 경보가 발령됐습니다.`;
+      const msg = `${asset.nameKo}: 외부 레퍼런스 유사도 ${asset.similarityScore}%로 트레이싱 고위험 경보가 발령됐어요.`;
       notes.push(msg);
       blockingReasonsKo.push(msg);
     } else if (asset.similarityScore >= 65) {
       if (severity === "pass") severity = "warning";
       riskAccumulator += 18;
-      const msg = `${asset.nameKo}: 외부 레퍼런스 유사도 ${asset.similarityScore}% — 구도 변형 검토가 필요합니다.`;
+      const msg = `${asset.nameKo}: 외부 레퍼런스 유사도 ${asset.similarityScore}% — 구도 변형 검토가 필요해요.`;
       notes.push(msg);
       warningsKo.push(msg);
     }
@@ -296,7 +296,7 @@ export function runCopyrightCleanroomAudit(input: {
     if (asset.license !== "author-original" && asset.sourceProof.trim().length === 0) {
       if (severity === "pass") severity = "warning";
       riskAccumulator += 14;
-      const msg = `${asset.nameKo}: 외부 에셋 영수증 또는 출처 URL 증빙이 비어 있습니다.`;
+      const msg = `${asset.nameKo}: 외부 소재 영수증이나 출처 URL 증빙이 비어 있어요.`;
       notes.push(msg);
       warningsKo.push(msg);
     }

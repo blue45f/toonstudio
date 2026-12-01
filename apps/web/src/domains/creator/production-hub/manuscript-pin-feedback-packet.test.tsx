@@ -71,7 +71,7 @@ describe("ManuscriptPinFeedback 핀 피드백 패킷 장착", () => {
     expect(handlers.onAddPin).not.toHaveBeenCalled();
 
     // 본문을 채우면 제출 가능. 레퍼런스 안내는 제출을 막지 않는 권장으로 남는다
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "여기 표정을 더 날카롭게" },
     });
     expect(screen.getByText(/원하는 느낌의 레퍼런스를 하나 붙이면 왕복이 줄어요/)).toBeTruthy();

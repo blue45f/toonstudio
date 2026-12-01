@@ -45,7 +45,7 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     const { rerender } = renderFooter({ webglContextState: "lost" });
     const lostBanner = screen.getByRole("status");
     expect(lostBanner.getAttribute("data-studio-bg3d-webgl-recovery")).toBe("true");
-    expect(lostBanner.textContent).toContain("백그라운드 전환으로 3D 화면이 잠시 중단되었습니다");
+    expect(lostBanner.textContent).toContain("백그라운드 전환으로 3D 화면이 잠시 중단됐어요");
     expect(lostBanner.className).toContain("break-keep");
 
     rerender(
@@ -76,7 +76,7 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
         onSave={() => undefined}
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("3D 그래픽 컨텍스트를 복구하고 있습니다");
+    expect(screen.getByRole("status").textContent).toContain("3D 그래픽 컨텍스트를 복구하고 있어요");
   });
 
   it("preserves mobile safe-area footer padding, tabular-nums, and 44px touch targets", () => {
@@ -88,6 +88,19 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     const insertButton = screen.getByRole("button", { name: /3명과 연결해 추가/u });
     expect(insertButton.className).toContain("tabular-nums");
     fireEvent.click(insertButton);
+    expect(onInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { hasFilledOutput: false, toneOutputType: "color", label: "선화만 추가" },
+    { hasFilledOutput: true, toneOutputType: "color", label: "컬러 배경 추가" },
+    { hasFilledOutput: true, toneOutputType: "monochrome", label: "톤 배경 추가" },
+  ])("현재 출력 형식을 한 개의 동일한 버튼 이름으로 표시한다: $label", ({ hasFilledOutput, toneOutputType, label }) => {
+    const onInsert = vi.fn();
+    renderFooter({ hasFilledOutput, toneOutputType, mutationKind: "background-only", onInsert });
+    const action = screen.getByRole("button", { name: label });
+    expect(action.textContent).toBe(label);
+    fireEvent.click(action);
     expect(onInsert).toHaveBeenCalledTimes(1);
   });
 });

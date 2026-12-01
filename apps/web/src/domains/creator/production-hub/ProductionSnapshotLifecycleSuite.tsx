@@ -106,7 +106,7 @@ const LEFT_TEXT_BLOCKS: readonly TextProcessBlockItem[] = [
   {
     blockId: "blk-Legacy-note",
     kind: "text",
-    content: "(초고 메모: 성문 수비대 교대 장면 — v3에서 생략 예정)",
+    content: "(초고 메모: 성문 수비대 교대 장면, v3에서 생략 예정)",
     feedbackCount: 1,
   },
 ];
@@ -182,7 +182,7 @@ export function ProductionSnapshotLifecycleSuite() {
 
   return (
     <section
-      aria-label="버전 라이프사이클·페이지 5종 배지 인스펙터·2단계 마감·텍스트 블록 Diff"
+      aria-label="버전 라이프사이클, 페이지 5종 배지 인스펙터, 2단계 마감, 텍스트 블록 Diff"
       data-testid="production-snapshot-lifecycle-suite"
       style={{
         display: "grid",
@@ -198,7 +198,7 @@ export function ProductionSnapshotLifecycleSuite() {
         <div>
           <strong style={{ fontSize: "0.95rem" }}>버전 업로드 모드 &amp; 3단계 공개 범위 · 아카이브 관리</strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            기본 일괄 업로드 · 개별 페이지 슬롯 업로드 · 기존 버전 페이지 조합 생성 및 PDF 페이지 자동 분할을 지원합니다.
+            기본 일괄 업로드 · 개별 페이지 슬롯 업로드 · 기존 버전 페이지 조합 생성 및 PDF 페이지 자동 분할을 지원해요.
           </p>
         </div>
 
@@ -597,7 +597,7 @@ export function ProductionSnapshotLifecycleSuite() {
                     ) : null}
                   </>
                 ) : (
-                  <em style={{ color: "#94a3b8" }}>(빈 자리 — 이전 버전에 없음)</em>
+                  <em style={{ color: "#94a3b8" }}>(빈 자리: 이전 버전에 없음)</em>
                 )}
               </div>
 
@@ -605,7 +605,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 {row.right ? (
                   <span>{row.right.content}</span>
                 ) : (
-                  <em style={{ color: "#94a3b8" }}>(빈 자리 — 새 버전에서 삭제됨)</em>
+                  <em style={{ color: "#94a3b8" }}>(빈 자리: 새 버전에서 삭제됨)</em>
                 )}
               </div>
 

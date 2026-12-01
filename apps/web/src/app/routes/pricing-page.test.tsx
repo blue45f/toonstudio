@@ -38,7 +38,7 @@ describe("pricing page", () => {
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(within(table).getByRole("columnheader", { name: plan })).toBeTruthy();
     }
-    expect(screen.getByText("베타 기간이라 결제가 꺼져 있습니다", { exact: false })).toBeTruthy();
+    expect(screen.getByText("베타 기간이라 결제가 꺼져 있어요", { exact: false })).toBeTruthy();
   });
 
   it("answers the pricing FAQ grounded in the support policy", () => {

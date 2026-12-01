@@ -97,7 +97,7 @@ function generatedPoster(
     alt: `${item.title} 기능 포스터`,
     facts: Object.freeze([
       item.categoryLabel,
-      item.useMode === "open" ? "전용 편집 도구" : "Studio 에셋",
+      item.useMode === "open" ? "전용 편집 도구" : "Studio 소재",
     ]),
     reason,
   };
@@ -218,7 +218,7 @@ export function resolveStudioUnifiedAssetRichPreview(
       aspectRatio,
       facts: Object.freeze([
         item.categoryLabel,
-        source.kind === "local" ? "내 에셋" : "이미지 에셋",
+        source.kind === "local" ? "내 소재" : "이미지 소재",
         aspectRatio ? `${Math.round(aspectRatio * 100) / 100}:1 비율` : "원본 비율 유지",
       ]),
     };

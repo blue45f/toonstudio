@@ -36,7 +36,7 @@ function float32(value: number): number | null {
 export function encodeStudioHybridDccGlbBinary(geometry: StudioHybridDccGlbVertexStreams): StudioHybridDccGlbBinaryResult {
   if (geometry.positions.length === 0 || geometry.positions.length % 3 !== 0
     || geometry.normals.length !== geometry.positions.length || geometry.indices.length % 3 !== 0) {
-    return { ok: false, code: "invalid-input", detail: "GLB 정점·법선·삼각형 스트림의 길이가 맞지 않습니다." };
+    return { ok: false, code: "invalid-input", detail: "GLB 정점, 법선, 삼각형 스트림의 길이가 맞지 않아요." };
   }
   const positions: number[] = [];
   const normals: number[] = [];
@@ -57,17 +57,17 @@ export function encodeStudioHybridDccGlbBinary(geometry: StudioHybridDccGlbVerte
   }
   const vertexCount = positions.length / 3;
   if (geometry.indices.some((index) => !Number.isSafeInteger(index) || index < 0 || index >= vertexCount)) {
-    return { ok: false, code: "invalid-input", detail: "GLB 삼각형 인덱스가 출력 정점 범위를 벗어났습니다." };
+    return { ok: false, code: "invalid-input", detail: "GLB 삼각형 인덱스가 출력 정점 범위를 벗어났어요." };
   }
   let texcoords: number[] | undefined;
   if (geometry.texcoords !== undefined) {
     if (geometry.texcoords.length !== vertexCount * 2) {
-      return { ok: false, code: "uv-coordinate-invalid", detail: "GLB UV 좌표와 출력 정점 수가 맞지 않습니다." };
+      return { ok: false, code: "uv-coordinate-invalid", detail: "GLB UV 좌표와 출력 정점 수가 맞지 않아요." };
     }
     texcoords = [];
     for (const source of geometry.texcoords) {
       const value = float32(source);
-      if (value === null) return { ok: false, code: "uv-coordinate-invalid", detail: "GLB UV 좌표를 유한한 Float32로 표현할 수 없습니다." };
+      if (value === null) return { ok: false, code: "uv-coordinate-invalid", detail: "GLB UV 좌표를 유한한 Float32로 표현할 수 없어요." };
       texcoords.push(value);
     }
   }

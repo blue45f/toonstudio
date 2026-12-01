@@ -14,7 +14,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r4cat1.community.reviewReplies.closed": "이 단계에서는 더 이상 답글을 달 수 없습니다.",
+  "r4cat1.community.reviewReplies.closed": "이 단계에서는 더 이상 답글을 달 수 없어요.",
 });
 
 registerI18nLocaleEntries("en", {

@@ -97,10 +97,10 @@ describe("research command center", () => {
     const { container } = renderPage();
     const tools = container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")!;
     expect(tools.open).toBe(false);
-    const notice = screen.getByText(/자료와 기획서는 이 브라우저에만 저장됩니다/u);
+    const notice = screen.getByText(/자료와 기획서는 이 브라우저에만 저장돼요/u);
     expect(notice.closest("details")).toBeNull();
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("저장 보드를 읽을 수 없습니다");
+    expect(alert.textContent).toContain("저장 보드를 읽을 수 없어요");
     expect(alert.closest("details")).toBeNull();
     expect(localStorage.getItem(GUEST_WORKSPACE_KEY)).toBe("invalid-synthetic-backup");
     expect(screen.getAllByRole("tab")).toHaveLength(5);
@@ -277,7 +277,7 @@ describe("research command center", () => {
     if (typeof file.text !== "function") Object.defineProperty(file, "text", { value: async () => JSON.stringify(incoming) });
     fireEvent.change(input, { target: { files: [file] } });
 
-    expect(await screen.findByText("현재 작업을 유지하고 백업을 합쳤습니다.")).toBeTruthy();
+    expect(await screen.findByText("현재 작업을 유지하고 백업을 합쳤어요.")).toBeTruthy();
     const restored = JSON.parse(localStorage.getItem(GUEST_WORKSPACE_KEY)!) as CreatorWorkspace;
     expect(restored.saved.map((item) => item.title)).toEqual(["Current source", "Backup source"]);
     expect(restored.story.title).toBe("Current title");

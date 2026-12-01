@@ -20,7 +20,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
     domain: D.animation,
     url: "https://www.toonboom.com/products/harmony",
     what: t(
-      "2D 셀 애니메이션·리깅 전문 프로그램입니다. 질감이 있는 벡터 붓과, 뼈·곡선·점을 섞어 질감이 찢어지지 않게 변형하는 가중 변형이 비교 대상이었습니다.",
+      "2D 셀 애니메이션·리깅 전문 프로그램입니다. 질감이 있는 벡터 붓과, 뼈, 곡선, 점을 섞어 질감이 찢어지지 않게 변형하는 가중 변형이 비교 대상이었습니다.",
       "A professional 2D cel animation and rigging program. Its textured vector brush and weighted deformation, which blends bones, curves and points so textures do not tear, were compared.",
     ),
     learned: t(
@@ -56,7 +56,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "A rigging tool that turns illustrations into moving 2D characters. Its parent and child 'deformers' that bend art without damaging it were compared.",
     ),
     learned: t(
-      "배움: 메시·워프·회전 디포머 그래프와 매개변수 키폼, 결정적 보간, 물리는 선택 제공자로 둠. 퍼핏·워프 코어와 합치는 설계 단계이며 완료로 세지 않음.",
+      "배움: 메시, 워프, 회전 디포머 그래프와 매개변수 키폼, 결정적 보간, 물리는 선택 제공자로 둠. 퍼핏·워프 코어와 합치는 설계 단계이며 완료로 세지 않음.",
       "Learned: a graph of mesh, warp and rotation deformers with parameter keyforms, deterministic interpolation, and physics as an optional provider. It is at the design stage with the puppet and warp core, not counted as finished.",
     ),
     overlap: t("퍼핏 워프와 가중 변형 제공자(통합 설계 대상).", "Puppet warp and the weighted-deformation provider (integration is at the design stage)."),
@@ -72,7 +72,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "A skeletal animation tool that moves 2D characters with bones. Mesh deformation, constraints and runtime export were compared at the product-group level.",
     ),
     learned: t(
-      "배움(제품군 기록): 메시 변형·제약·스킨, 물리와 동작 동기화, 런타임 내보내기. 이 제품만의 적용 위치와 불채택은 문서에 따로 없음(미확인).",
+      "배움(제품군 기록): 메시 변형, 제약, 스킨, 물리와 동작 동기화, 런타임 내보내기. 이 제품만의 적용 위치와 불채택은 문서에 따로 없음(미확인).",
       "Learned (group-level record): mesh deformation, constraints and skins, physics and motion sync, and runtime export. No product-specific adoption or exclusion is recorded (unconfirmed).",
     ),
     overlap: t("겹치는 ToonStudio 기능은 문서에 적혀 있지 않음(미확인).", "No overlapping ToonStudio feature is recorded (unconfirmed)."),
@@ -136,7 +136,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "A service for making motion graphics quickly in the browser. Its editable AI results and bulk variant generation from CSV data were observed.",
     ),
     learned: t(
-      "적용 방향(계획): AI·템플릿 결과를 한 장의 영상이 아니라 편집 가능한 레이어·효과·타임라인 클립으로 받고, 컷·말풍선·제목을 변수로 묶어 회차 변형을 일괄 생성. 완료로 세지 않음.",
+      "적용 방향(계획): AI·템플릿 결과를 한 장의 영상이 아니라 편집 가능한 레이어, 효과, 타임라인 클립으로 받고, 컷, 말풍선, 제목을 변수로 묶어 회차 변형을 일괄 생성. 완료로 세지 않음.",
       "Planned direction: take AI and template output as editable layers, effects and timeline clips instead of flat video, and bind cuts, balloons and titles to variables for episode variants. Not counted as finished.",
     ),
     overlap: t("효과 그래프와 일괄 변형 생성(계획 단계).", "The effect graph and batch variant generation (planned)."),
@@ -184,7 +184,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "A tool for animation where vector shapes morph smoothly. Vector morph, corner rounding, boolean operations and trim paths were observed.",
     ),
     learned: t(
-      "적용 방향(계획): 벡터 노드의 불리언·트림·모프를 키프레임 가능한 속성으로 통합. 완료로 세지 않음.",
+      "적용 방향(계획): 벡터 노드의 불리언, 트림, 모프를 키프레임 가능한 속성으로 통합. 완료로 세지 않음.",
       "Planned direction: fold the vector node's boolean, trim and morph into properties that can be keyframed. Not counted as finished.",
     ),
     overlap: t("벡터 노드와 키프레임 속성(적용 방향).", "Vector nodes and keyframeable properties (planned direction)."),

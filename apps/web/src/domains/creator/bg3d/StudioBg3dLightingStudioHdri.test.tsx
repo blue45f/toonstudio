@@ -236,7 +236,7 @@ describe("StudioBg3dLightingStudio HDRI gallery", () => {
     for (const bundleLink of STUDIO_BG3D_GENRE_SCENE_PACK_BUNDLE_LINKS) {
       const badge = screen.getByTestId(`bg3d-scene-pack-bundle-link-${bundleLink.presetId}`);
       expect(badge.textContent).toContain(`번들 팩 ${bundleLink.packs.length}종`);
-      expect(badge.textContent).toContain(`에셋 ${bundleLink.totalPlaceable}개`);
+      expect(badge.textContent).toContain(`소재 ${bundleLink.totalPlaceable}개`);
     }
 
     fireEvent.click(screen.getByTestId("bg3d-scene-composition-preset-fantasy-forest-shrine"));

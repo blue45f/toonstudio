@@ -161,7 +161,7 @@ describe("studio panel loading i18n", () => {
       "웹툰 배경 도구를 불러오는 중이에요…",
     );
     expect(ko["studio.canvas.panelLoading.lift3dWorkbench"]).toBe(
-      "2D → 3D 변환 작업대를 여는 중...",
+      "2D를 3D로 바꾸는 작업대를 여는 중…",
     );
   });
 
@@ -224,7 +224,7 @@ describe("studio panel loading i18n", () => {
 
   it("이중언어 쌍 선례 파일은 useBilingual 쌍으로 표시한다", () => {
     const source = readSource("bg3d/StudioBg3dProSuitePanelContent.tsx");
-    expect(source).toContain('t("제작 도구를 불러오는 중입니다.", "Loading production tools.")');
+    expect(source).toContain('t("제작 도구를 불러오는 중이에요.", "Loading production tools.")');
     expect(HARDCODED_LABEL.test(source)).toBe(false);
   });
 });

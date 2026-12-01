@@ -651,6 +651,6 @@ export async function resolveUniqueSlug(name: string, requested?: string): Promi
     if (requested) conflict("이미 사용 중인 커뮤니티 주소예요.");
     candidate = `${base.slice(0, 55)}-${randomBytes(3).toString("hex")}`;
   }
-  conflict("고유 주소를 만들지 못했습니다. 이름을 바꿔 다시 시도해 주세요.");
+  conflict("고유 주소를 만들지 못했어요. 이름을 바꿔 다시 시도해 주세요.");
 }
 

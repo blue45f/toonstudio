@@ -87,7 +87,7 @@ export function migrateProductionRisk(
     source: risk.source === "automatic" ? "automatic" : "manual",
     signalIds: Object.freeze([...arrayValue<string>(risk.signalIds)]),
     title: stringValue(risk.title, "제작 위험"),
-    description: stringValue(risk.description, "위험 설명이 필요합니다."),
+    description: stringValue(risk.description, "위험 설명이 필요해요."),
     probability,
     impact,
     exposureScore,

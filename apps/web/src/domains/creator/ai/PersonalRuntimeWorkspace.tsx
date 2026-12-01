@@ -34,9 +34,9 @@ const MODES: readonly {
   readonly title: { readonly ko: string; readonly en: string };
   readonly description: { readonly ko: string; readonly en: string };
 }[] = [
-  { id: "image-to-video", icon: Film, title: { ko: "컷 → 애니메이션", en: "Panel → animation" }, description: { ko: "원본 디자인을 참고한 짧은 움직임을 만듭니다.", en: "Creates short motion based on the source design." } },
-  { id: "image-to-3d", icon: Box, title: { ko: "2D → 3D", en: "2D → 3D" }, description: { ko: "단일 캐릭터 이미지에서 텍스처 GLB를 추론합니다.", en: "Infers a textured GLB from a single character image." } },
-  { id: "model-to-2d", icon: Square, title: { ko: "3D → 웹툰 이미지", en: "3D → webtoon image" }, description: { ko: "GLB 렌더를 웹툰 이미지로 변환합니다.", en: "Converts a GLB render into a webtoon image." } },
+  { id: "image-to-video", icon: Film, title: { ko: "컷 → 애니메이션", en: "Panel → animation" }, description: { ko: "원본 디자인을 참고한 짧은 움직임을 만들어요.", en: "Creates short motion based on the source design." } },
+  { id: "image-to-3d", icon: Box, title: { ko: "2D → 3D", en: "2D → 3D" }, description: { ko: "단일 캐릭터 이미지에서 텍스처 GLB를 추론해요.", en: "Infers a textured GLB from a single character image." } },
+  { id: "model-to-2d", icon: Square, title: { ko: "3D → 웹툰 이미지", en: "3D → webtoon image" }, description: { ko: "GLB 렌더를 웹툰 이미지로 변환해요.", en: "Converts a GLB render into a webtoon image." } },
 ];
 
 const JOB_STATE_LABELS: Readonly<Record<PersonalInferenceJob["state"], { readonly ko: string; readonly en: string }>> = {
@@ -72,7 +72,7 @@ export function PersonalRuntimeWorkspace() {
 
   const [mode, setMode] = useState<PersonalInferenceMode>("image-to-video");
   const [file, setFile] = useState<File | null>(null);
-  const [prompt, setPrompt] = useState(() => bt("캐릭터의 외형과 색상을 유지하고 자연스럽게 눈을 깜빡이며 옷자락이 움직입니다.", "Keep the character's look and colors; blink naturally while the clothes sway."));
+  const [prompt, setPrompt] = useState(() => bt("캐릭터의 외형과 색상을 유지하고 자연스럽게 눈을 깜빡이며 옷자락이 움직여요.", "Keep the character's look and colors; blink naturally while the clothes sway."));
   const [negative, setNegative] = useState("");
   const [seed, setSeed] = useState(42);
   const [frames, setFrames] = useState(49);
@@ -107,7 +107,7 @@ export function PersonalRuntimeWorkspace() {
     const controller = new AbortController();
     setError("");
     void refresh(controller.signal).catch((cause: unknown) => {
-      if (!controller.signal.aborted) setError(errorMessage(cause, bt("클라우드 추론 런타임 상태를 확인하지 못했습니다.", "Couldn't check the cloud inference runtime status.")));
+      if (!controller.signal.aborted) setError(errorMessage(cause, bt("클라우드 추론 런타임 상태를 확인하지 못했어요.", "Couldn't check the cloud inference runtime status.")));
     });
     const timer = globalThis.setInterval(() => {
       if (!document.hidden && configured) void refresh(controller.signal).catch(() => undefined);
@@ -129,7 +129,7 @@ export function PersonalRuntimeWorkspace() {
     setProgress(0);
     setError("");
     try {
-      setNotice(bt("원본을 관리형 클라우드 런타임으로 분할 업로드하고 SHA-256으로 확인하는 중입니다.", "Uploading the source to the managed cloud runtime in chunks and verifying with SHA-256…"));
+      setNotice(bt("원본을 관리형 클라우드 런타임으로 분할 업로드하고 SHA-256으로 확인하는 중이에요.", "Uploading the source to the managed cloud runtime in chunks and verifying with SHA-256…"));
       const assetId = await uploadPersonalInferenceAsset(file, controller.signal, setProgress);
       const job = await submitPersonalInferenceJob({
         mode,
@@ -144,9 +144,9 @@ export function PersonalRuntimeWorkspace() {
         yaw,
       }, crypto.randomUUID(), controller.signal);
       setJobs((current) => [job, ...current.filter((item) => item.id !== job.id)]);
-      setNotice(bt("클라우드 런타임이 작업을 접수했습니다. 같은 요청을 자동 재전송하지 않습니다.", "The cloud runtime accepted the job. The same request won't be auto-resubmitted."));
+      setNotice(bt("클라우드 런타임이 작업을 접수했어요. 같은 요청을 자동 재전송하지 않아요.", "The cloud runtime accepted the job. The same request won't be auto-resubmitted."));
     } catch (cause) {
-      setError(errorMessage(cause, bt("클라우드 추론 작업을 시작하지 못했습니다.", "Couldn't start the cloud inference job.")));
+      setError(errorMessage(cause, bt("클라우드 추론 작업을 시작하지 못했어요.", "Couldn't start the cloud inference job.")));
     } finally {
       operation.current = null;
       setBusy(false);
@@ -158,7 +158,7 @@ export function PersonalRuntimeWorkspace() {
       const next = await cancelPersonalInferenceJob(job.id);
       setJobs((current) => current.map((item) => item.id === next.id ? next : item));
     } catch (cause) {
-      setError(errorMessage(cause, bt("취소 요청에 실패했습니다.", "The cancel request failed.")));
+      setError(errorMessage(cause, bt("취소 요청에 실패했어요.", "The cancel request failed.")));
     }
   };
 
@@ -171,9 +171,9 @@ export function PersonalRuntimeWorkspace() {
     try {
       const blob = await downloadPersonalInferenceArtifact(job, artifact, controller.signal, setProgress);
       saveBlob(blob, artifact.name);
-      setNotice(bt("결과 파일의 SHA-256 무결성을 확인했습니다. Studio에 가져오기 전 형태와 권리를 검토하세요.", "SHA-256 integrity of the result file verified. Review its form and rights before importing into Studio."));
+      setNotice(bt("결과 파일의 SHA-256 무결성을 확인했어요. Studio에 가져오기 전 형태와 권리를 검토하세요.", "SHA-256 integrity of the result file verified. Review its form and rights before importing into Studio."));
     } catch (cause) {
-      setError(errorMessage(cause, bt("결과 파일을 받지 못했습니다.", "Couldn't download the result file.")));
+      setError(errorMessage(cause, bt("결과 파일을 받지 못했어요.", "Couldn't download the result file.")));
     } finally {
       operation.current = null;
       setBusy(false);
@@ -194,7 +194,7 @@ export function PersonalRuntimeWorkspace() {
             {bt("내 AI 런타임으로 영상·3D 변환", "Video and 3D conversion on my AI runtime")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-            {bt("통합 AI 설정에 등록한 Creator Runtime으로 브라우저가 직접 요청합니다. 운영측 AI 비용·자동 유료 폴백·숨은 재시도는 없습니다.", "Your browser sends requests straight to the Creator Runtime registered in unified AI settings. No operator AI billing, automatic paid fallback or hidden retries.")}
+            {bt("통합 AI 설정에 등록한 Creator Runtime으로 브라우저가 직접 요청해요. 운영측 AI 비용, 자동 유료 폴백, 숨은 재시도는 없어요.", "Your browser sends requests straight to the Creator Runtime registered in unified AI settings. No operator AI billing, automatic paid fallback or hidden retries.")}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export function PersonalRuntimeWorkspace() {
       {error ? <p className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg" role="alert">{error}</p> : null}
       {!configured ? (
         <div className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 p-4">
-          <h3 className="font-black text-fg">{bt("클라우드 런타임 연결이 필요합니다.", "Connect a cloud runtime first.")}</h3>
+          <h3 className="font-black text-fg">{bt("클라우드 런타임 연결이 필요해요.", "Connect a cloud runtime first.")}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2">{bt("Creator Runtime 주소와 32자 이상의 토큰을 통합 AI 설정에 등록하세요. CORS는 ToonStudio origin만 명시적으로 허용하세요.", "Register your Creator Runtime address and a token of 32+ characters in unified AI settings. Allow CORS explicitly for the ToonStudio origin only.")}</p>
         </div>
       ) : null}
@@ -275,8 +275,8 @@ export function PersonalRuntimeWorkspace() {
             {!configured || !modeReady ? (
               <p className="text-xs leading-5 text-fg-3">
                 {!configured
-                  ? bt("런타임을 연결하면 생성 버튼이 활성화됩니다.", "Connect a runtime to enable generation.")
-                  : bt("선택한 변환 방식의 모델이 런타임에 준비되지 않았습니다.", "The selected conversion isn't ready on your runtime.")}
+                  ? bt("런타임을 연결하면 생성 버튼이 활성화돼요.", "Connect a runtime to enable generation.")
+                  : bt("선택한 변환 방식의 모델이 런타임에 준비되지 않았어요.", "The selected conversion isn't ready on your runtime.")}
               </p>
             ) : null}
             {busy ? <button type="button" className={BUTTON} onClick={() => operation.current?.abort()}><X size={15} aria-hidden="true" /> {bt("현재 전송 중지", "Stop current transfer")}</button> : null}
@@ -294,10 +294,10 @@ export function PersonalRuntimeWorkspace() {
               className="mt-4 p-4 sm:p-5"
               art="none"
               icon={configured ? Sparkles : Server}
-              title={configured ? bt("첫 변환 작업을 시작하세요", "Start your first conversion job") : bt("런타임을 연결하면 작업 기록이 여기에 모입니다", "Job history will appear here once a runtime is connected")}
+              title={configured ? bt("첫 변환 작업을 시작하세요", "Start your first conversion job") : bt("런타임을 연결하면 작업 기록이 여기에 모여요", "Job history will appear here once a runtime is connected")}
               description={configured
-                ? bt("생성 설정에서 원본 파일과 설명을 선택하면 모델·시드·처리 단계와 결과 파일을 이 목록에서 확인할 수 있습니다.", "Pick a source file and description in generation settings — model, seed, processing stages, and result files will appear in this list.")
-                : bt("통합 AI 설정에 Creator Runtime 주소와 토큰을 등록한 뒤 이 화면으로 돌아오세요. 자동 유료 폴백이나 다른 공급자로의 숨은 전환은 없습니다.", "Register your Creator Runtime address and token in unified AI settings, then return here. There is no automatic paid fallback or hidden switching to other providers.")}
+                ? bt("생성 설정에서 원본 파일과 설명을 선택하면 모델, 시드, 처리 단계와 결과 파일을 이 목록에서 확인할 수 있어요.", "Pick a source file and description in generation settings — model, seed, processing stages, and result files will appear in this list.")
+                : bt("통합 AI 설정에 Creator Runtime 주소와 토큰을 등록한 뒤 이 화면으로 돌아오세요. 자동 유료 폴백이나 다른 공급자로의 숨은 전환은 없어요.", "Register your Creator Runtime address and token in unified AI settings, then return here. There is no automatic paid fallback or hidden switching to other providers.")}
               primary={configured
                 ? { href: "#ai-generation-settings", label: bt("생성 설정으로 이동", "Go to generation settings") }
                 : { href: "/settings/ai", label: bt("클라우드 런타임 연결", "Connect cloud runtime") }}

@@ -62,7 +62,7 @@ export class StudioHybridDccCanvasBoundary extends Component<
         <div className="absolute inset-0 grid place-items-center bg-canvas px-5 text-center" role="alert">
           <div className="max-w-sm">
             <AlertTriangle className="mx-auto mb-3 text-bad" size={24} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{subStatusText("studio.subStatus.viewport.startFailed", "3D 뷰포트를 시작하지 못했습니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{subStatusText("studio.subStatus.viewport.startFailed", "3D 뷰포트를 시작하지 못했어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
               {subStatusText("studio.subStatus.viewport.startFailedDesc", "그래픽 가속을 확인한 뒤 뷰포트를 다시 열어 주세요.")}
             </p>

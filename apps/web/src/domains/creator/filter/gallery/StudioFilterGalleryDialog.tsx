@@ -2,10 +2,11 @@
  * 필터 갤러리 대화상자 — 효과를 분류·검색으로 골라 최대 8겹까지 쌓고, 겹마다 매개변수·불투명도·표시를 조절한다.
  *
  * 단일 필터 대화상자(StudioFilterDialog)와 같은 세션 계약(props)을 받아 세션 대화상자가 종류에 따라 둘 중 하나를
- * 띄운다. 미리보기는 두 곳에 보인다. 캔버스 미리보기는 기존 대화상자처럼 onPreview 패치로 캔버스에 직접 그리고(필터
- * 엔진이 같은 커널을 실행), 대화상자가 캔버스를 대부분 가리므로 대화상자 안 결과 미리보기 창(StudioFilterGalleryPreview)이
- * 같은 필드·같은 픽셀 크기로 계산한 결과를 함께 보인다. 적용하면 { filterGallery } 패치 하나를 넘긴다. 이 파일은 지연
- * 로드 청크라 등록부(커널 전체)를 바로 가져온다.
+ * 띄운다. 미리보기는 두 곳에 보인다. 대화상자가 캔버스를 대부분 가리므로 대화상자 안 결과 미리보기 창
+ * (StudioFilterGalleryPreview)이 캔버스와 같은 필드·같은 픽셀 크기로 계산한 결과를 보인다. 캔버스 미리보기는 기존
+ * 대화상자처럼 onPreview 패치로 캔버스에 직접 그린다(필터 엔진이 같은 커널을 실행). 같은 계산을 두 번 하지 않도록 대화상자
+ * 안 미리보기가 결과를 보일 수 있으면 캔버스 미리보기는 꺼 둔 채 열고(켜서 함께 볼 수 있다), 보일 수 없으면 켜 둔 채 연다.
+ * 적용하면 { filterGallery } 패치 하나를 넘긴다. 이 파일은 지연 로드 청크라 등록부(커널 전체)를 바로 가져온다.
  */
 import { useStudioFilterTargetDescription, type StudioFilterTargetKind } from "../studio-filter-target-presentation";
 import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, RotateCcw, Search, Shuffle, Trash2, X } from "lucide-react";
@@ -16,7 +17,13 @@ import { useStudioModalSheet } from "../../useStudioModalSheet";
 import { studioFilterDraftToPatch } from "../studio-filter-menu";
 
 import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
-import { planStudioFilterGalleryPreview, studioFilterGalleryPreviewFields } from "./studio-filter-gallery-preview";
+import { readStudioFilterGalleryRecent, rememberStudioFilterGalleryRecent } from "./studio-filter-gallery-recent";
+import { STUDIO_FILTER_GALLERY_RECENT_I18N_KO } from "./studio-filter-gallery-recent-i18n";
+import {
+  planStudioFilterGalleryPreview,
+  studioFilterGalleryPreviewFields,
+  studioFilterGalleryPreviewStack,
+} from "./studio-filter-gallery-preview";
 import {
   STUDIO_FILTER_GALLERY_EFFECTS,
   defaultStudioFilterGalleryParams,
@@ -47,6 +54,7 @@ import type { StudioFilterDraft, StudioFilterKind } from "../studio-filter-menu"
 import type { FilterMaskLike } from "../studio-filter-mask";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 type FilterPatch = Partial<ImageFilterFields>;
@@ -82,7 +90,8 @@ export interface StudioFilterGalleryDialogProps {
   onClose: () => void;
 }
 
-type CategoryView = "all" | StudioFilterGalleryCategory;
+/** "recent" 는 최근에 적용한 효과(최대 20개, ibisPaint 의 필터 History 분류)다. */
+type CategoryView = "all" | "recent" | StudioFilterGalleryCategory;
 
 const EMPTY_STACK: StudioFilterGalleryStack = { version: 1, seed: 1, entries: [] };
 
@@ -200,6 +209,21 @@ function ParamControl({
           />
         </label>
       );
+    case "text":
+      return (
+        <div className="grid gap-1">
+          <label htmlFor={id} className={labelClass}>{spec.label}</label>
+          <input
+            id={id}
+            type="text"
+            value={typeof value === "string" ? value : spec.default}
+            maxLength={spec.maxLength}
+            disabled={disabled}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            className={cn("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+          />
+        </div>
+      );
   }
 }
 
@@ -229,8 +253,14 @@ export function StudioFilterGalleryDialog({
   const [moveFocus, setMoveFocus] = useState<{ readonly key: number; readonly delta: -1 | 1 } | null>(null);
   const [selected, setSelected] = useState<number | null>(() => (stack.entries.length > 0 ? 0 : null));
   const [category, setCategory] = useState<CategoryView>("all");
+  // 기록은 대화상자를 열 때 한 번 읽는다(적용하면 대화상자가 닫히므로 열린 동안 바뀌지 않는다).
+  const [recent] = useState<readonly string[]>(() => readStudioFilterGalleryRecent());
+  const t = useT();
   const [query, setQuery] = useState("");
-  const [previewEnabled, setPreviewEnabled] = useState(true);
+  // 대화상자 안 미리보기가 결과를 보일 수 있으면 캔버스 미리보기는 꺼 둔 채 연다(같은 픽셀을 두 번 계산하지 않는다).
+  const [previewEnabled, setPreviewEnabled] = useState(
+    () => !imageSrc || planStudioFilterGalleryPreview({ width: image.width, height: image.height }, stack).kind !== "ready",
+  );
   const [announcement, setAnnouncement] = useState("");
   const targetDescription = useStudioFilterTargetDescription(targetKind, true);
   const canUseSelectionScope = targetKind === "image" && selectionAvailable;
@@ -277,11 +307,16 @@ export function StudioFilterGalleryDialog({
     for (const effect of STUDIO_FILTER_GALLERY_EFFECTS) counts.set(effect.category, (counts.get(effect.category) ?? 0) + 1);
     return counts;
   }, []);
-  const visibleEffects = useMemo(
-    () => STUDIO_FILTER_GALLERY_EFFECTS.filter((effect) =>
-      (category === "all" || effect.category === category) && matchesQuery(effect, query)),
-    [category, query],
-  );
+  const visibleEffects = useMemo(() => {
+    if (category === "recent") {
+      return recent.flatMap((id) => {
+        const effect = findStudioFilterGalleryEffect(id);
+        return effect && matchesQuery(effect, query) ? [effect] : [];
+      });
+    }
+    return STUDIO_FILTER_GALLERY_EFFECTS.filter((effect) =>
+      (category === "all" || effect.category === category) && matchesQuery(effect, query));
+  }, [category, query, recent]);
   const stackFull = stack.entries.length >= STUDIO_FILTER_GALLERY_MAX_ENTRIES;
   const selectedEntry = selected === null ? undefined : stack.entries[selected];
   const selectedEffect = selectedEntry ? findStudioFilterGalleryEffect(selectedEntry.id) : undefined;
@@ -290,7 +325,9 @@ export function StudioFilterGalleryDialog({
     () => planStudioFilterGalleryPreview({ width: image.width, height: image.height }, stack),
     [image.width, image.height, stack],
   );
-  const previewFields = useMemo(() => studioFilterGalleryPreviewFields(image, stack), [image, stack]);
+  // 작업량 상한을 넘으면 늘 같은 빈 스택이 되어, 스택을 고쳐도 결과가 같은 계산을 되풀이하지 않는다.
+  const previewStack = studioFilterGalleryPreviewStack(previewPlan, stack);
+  const previewFields = useMemo(() => studioFilterGalleryPreviewFields(image, previewStack), [image, previewStack]);
 
   const replaceEntries = (entries: readonly StudioFilterGalleryEntry[]) => setStack((current) => ({ ...current, entries }));
   const addEffect = (effect: StudioFilterGalleryEffectDef) => {
@@ -339,7 +376,7 @@ export function StudioFilterGalleryDialog({
     setAnnouncement(`${label} 효과를 뺐어요.`);
   };
 
-  const lockMessage = mutationLockReason ?? "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없습니다. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있습니다.";
+  const lockMessage = mutationLockReason ?? "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있어요.";
   const describedBy = ["studio-filter-gallery-description", mutationLocked ? "studio-filter-gallery-lock" : null,
     applicationError ? "studio-filter-gallery-error" : null].filter(Boolean).join(" ");
 
@@ -362,7 +399,7 @@ export function StudioFilterGalleryDialog({
         aria-busy={applying || undefined}
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative flex max-h-[min(90dvh,46rem)] w-[min(60rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg shadow-2xl lg:w-[min(80rem,calc(100vw-2rem))]"
+        className="relative flex h-[calc(100dvh-1rem)] w-[min(60rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel text-fg shadow-2xl sm:h-[calc(100dvh-2rem)] sm:w-[min(60rem,calc(100vw-2rem))] md:h-auto md:max-h-[min(92dvh,72rem)] lg:w-[min(80rem,calc(100vw-2rem))]"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
@@ -386,8 +423,11 @@ export function StudioFilterGalleryDialog({
 
         <p aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
 
-        {/* 좁으면 미리보기를 위 띠로, 넓으면(lg) 왼쪽 열로 둔다. */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[9rem_minmax(0,1fr)_minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[11rem_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
+        {/*
+          md 미만은 화면 높이를 다 쓰고 본문을 한 줄로 쌓아 통째로 스크롤한다(미리보기 띠와 효과 목록은 높이를 정해 둔다).
+          md 는 미리보기를 화면 높이에 맞춘 위 띠로, lg 는 왼쪽 열로 둔다.
+        */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:thin] md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[minmax(11rem,36dvh)_minmax(0,1fr)] md:overflow-hidden lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
           <StudioFilterGalleryPreview
             src={imageSrc}
             plan={previewPlan}
@@ -395,9 +435,11 @@ export function StudioFilterGalleryDialog({
             flippedY={image.flippedY === true}
             fields={previewFields}
             filterMask={image}
-            className="md:col-span-2 lg:col-span-1"
+            canvasPreviewEnabled={previewEnabled}
+            onEnableCanvasPreview={() => setPreviewEnabled(true)}
+            className="h-[clamp(9rem,30dvh,18rem)] shrink-0 md:col-span-2 md:h-auto lg:col-span-1"
           />
-          <section aria-label="효과 찾기" className="flex min-h-0 flex-col gap-2 border-b border-line p-3 md:border-b-0 md:border-r">
+          <section aria-label="효과 찾기" className="flex min-h-0 shrink-0 flex-col gap-2 border-b border-line p-3 md:border-b-0 md:border-r">
             <label className="relative block">
               <span className="sr-only">효과 검색</span>
               <Search size={14} aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -414,13 +456,24 @@ export function StudioFilterGalleryDialog({
               <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")} className={studioSegmentChipClass(category === "all")}>
                 전체 {STUDIO_FILTER_GALLERY_EFFECTS.length}
               </button>
+              {recent.length > 0 ? (
+                <button
+                  type="button"
+                  aria-pressed={category === "recent"}
+                  onClick={() => setCategory("recent")}
+                  title={t("studio.filterGallery.recentCategoryHint", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategoryHint"])}
+                  className={studioSegmentChipClass(category === "recent")}
+                >
+                  {t("studio.filterGallery.recentCategory", STUDIO_FILTER_GALLERY_RECENT_I18N_KO["studio.filterGallery.recentCategory"])} {recent.length}
+                </button>
+              ) : null}
               {STUDIO_FILTER_GALLERY_CATEGORIES.filter((entry) => categoryCounts.has(entry)).map((entry) => (
                 <button key={entry} type="button" aria-pressed={category === entry} onClick={() => setCategory(entry)} className={studioSegmentChipClass(category === entry)}>
                   {STUDIO_FILTER_GALLERY_CATEGORY_LABELS[entry]} {categoryCounts.get(entry)}
                 </button>
               ))}
             </div>
-            <ul aria-label="효과 목록" className="grid min-h-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1 sm:grid-cols-2 [scrollbar-width:thin]">
+            <ul aria-label="효과 목록" className="grid max-h-[min(55dvh,26rem)] min-h-0 flex-1 grid-cols-1 content-start gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 md:max-h-none md:overscroll-contain [scrollbar-width:thin]">
               {visibleEffects.map((effect) => (
                 <li key={effect.id}>
                   <button
@@ -443,7 +496,7 @@ export function StudioFilterGalleryDialog({
             </ul>
           </section>
 
-          <section aria-label="효과 스택" className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-3 [scrollbar-width:thin]">
+          <section aria-label="효과 스택" className="flex min-h-0 shrink-0 flex-col gap-3 p-3 md:overflow-y-auto md:overscroll-contain [scrollbar-width:thin]">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">효과 스택 {stack.entries.length}/{STUDIO_FILTER_GALLERY_MAX_ENTRIES}</h3>
               <div className="flex items-center gap-1">
@@ -467,7 +520,7 @@ export function StudioFilterGalleryDialog({
             </div>
             {stack.entries.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[0.7rem] text-fg-3">
-                왼쪽에서 효과를 고르면 위에서부터 차례로 쌓여요. 아래로 갈수록 나중에 적용됩니다.
+                왼쪽에서 효과를 고르면 위에서부터 차례로 쌓여요. 아래로 갈수록 나중에 적용돼요.
               </p>
             ) : (
               <ol aria-label="쌓인 효과" className="grid gap-1">
@@ -557,7 +610,7 @@ export function StudioFilterGalleryDialog({
                 ))}
               </div>
               <p className="text-[0.66rem] leading-relaxed text-fg-3">
-                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장합니다.
+                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장해요.
               </p>
             </fieldset>
           ) : null}
@@ -578,6 +631,7 @@ export function StudioFilterGalleryDialog({
             onClick={() => {
               if (editingLocked) return;
               const draft: StudioFilterDraft = { kind: "filter-gallery", stack };
+              rememberStudioFilterGalleryRecent(stack.entries.filter((entry) => entry.enabled !== false).map((entry) => entry.id));
               onApply(studioFilterDraftToPatch(draft), draft, applicationScope);
             }}
             className={buttonClass({ variant: "solid", className: "min-h-10" })}

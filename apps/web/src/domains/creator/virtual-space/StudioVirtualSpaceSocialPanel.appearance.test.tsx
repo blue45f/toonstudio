@@ -11,8 +11,8 @@ afterEach(cleanup);
 
 const messages = {
   legacy: "이전 버전으로 접속한 팀원이에요. 캐릭터 일부 동작은 다르게 보일 수 있어요.",
-  unknown: "상대 캐릭터가 아직 지원되지 않아 기본 캐릭터로 표시합니다.",
-  revision: "캐릭터 버전이 달라 함께 지원하는 동작으로 표시합니다.",
+  unknown: "상대 캐릭터가 아직 지원되지 않아 기본 캐릭터로 표시해요.",
+  revision: "캐릭터 버전이 달라 함께 지원하는 동작으로 표시해요.",
 };
 const peer: StudioVirtualSpacePeer = {
   participant: { sessionId: "peer", displayName: "Teammate", role: "editor" },

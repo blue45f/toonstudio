@@ -64,7 +64,7 @@ const authSchema = z.object({
   password: z
     .string()
     .min(1, "비밀번호를 입력해 주세요.")
-    .max(128, "비밀번호가 너무 깁니다."),
+    .max(128, "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요."),
   name: z.string(),
   avatar: z.string(),
   image: z.string().nullable(),
@@ -420,12 +420,12 @@ export function AuthForm({
                 ? translateCurrentStaticSourceText(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "작품, 서재와 스튜디오 작업을 어느 기기에서나 이어가세요."
+                    "작품과 서재, 스튜디오 작업을 어느 기기에서나 이어 가세요."
                   )
                 : translateCurrentStaticSourceText(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "하나의 계정으로 감상 기록과 제작 프로젝트를 안전하게 연결하세요."
+                    "계정 하나로 감상 기록과 제작 프로젝트를 안전하게 이어 두세요."
                   )}
             </p>
           </div>
@@ -475,7 +475,7 @@ export function AuthForm({
           </div>
 
           {emailAvailable === false ? <div role="status" className="mb-4 rounded-xl border border-warn/40 bg-panel p-3 text-sm leading-6 text-fg">
-            <p>{translateCurrentStaticSourceText("domains.auth.components.auth.modal", "ko", "이메일 신규 가입·인증 메일 발송이 아직 준비되지 않았습니다. 기존 계정 로그인은 아래에서, 소셜 로그인은 설정된 제공자에서 시도할 수 있습니다.")}</p>
+            <p>{translateCurrentStaticSourceText("domains.auth.components.auth.modal", "ko", "이메일 가입과 인증 메일 발송은 아직 준비 중이에요. 기존 계정은 아래에서 로그인할 수 있고, 소셜 로그인은 설정된 서비스에서 시도할 수 있어요.")}</p>
             <button type="button" disabled={providerStatus === "loading"} onClick={() => setProviderAttempt((value) => value + 1)}
               className="mt-2 min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
               {translateCurrentStaticSourceText("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
@@ -1129,7 +1129,7 @@ export function AuthForm({
                   {translateCurrentStaticSourceText(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "데모 표시는 실제 소셜 연동이 아직 설정되지 않아 체험용 계정으로 로그인됨을 뜻해요."
+                    "‘데모’ 표시는 실제 소셜 연동이 아직 설정되지 않아 체험용 계정으로 로그인된다는 뜻이에요."
                   )}
                 </p>
               )}
@@ -1157,7 +1157,7 @@ export function AuthForm({
               {translateCurrentStaticSourceText(
                 "domains.auth.components.auth.modal",
                 "ko",
-                "로그인하면 작품·서재·스튜디오 작업이 계정에 안전하게 연결됩니다. 공용 기기에서는 작업 후 로그아웃해 주세요."
+                "로그인하면 작품과 서재, 스튜디오 작업이 계정에 안전하게 연결돼요. 공용 기기에서는 작업이 끝나면 로그아웃해 주세요."
               )}
             </p>
           </div>

@@ -263,14 +263,14 @@ export function buildStudioShadingAssistDraft(
     return {
       status: "refused",
       reason: "invalid-source",
-      detail: "이미지 크기나 픽셀 데이터가 올바르지 않습니다.",
+      detail: "이미지 크기나 픽셀 데이터가 올바르지 않아요.",
     };
   }
   if (width * height > SHADING_ASSIST_MAX_PIXELS) {
     return {
       status: "refused",
       reason: "source-too-large",
-      detail: `이미지가 너무 큽니다(최대 ${SHADING_ASSIST_MAX_PIXELS.toLocaleString()}픽셀).`,
+      detail: `이미지가 너무 커요(최대 ${SHADING_ASSIST_MAX_PIXELS.toLocaleString()}픽셀).`,
     };
   }
 
@@ -295,7 +295,7 @@ export function buildStudioShadingAssistDraft(
     return {
       status: "refused",
       reason: "no-opaque-pixels",
-      detail: "채색된(불투명한) 영역이 없어 음영 초안을 만들 수 없습니다.",
+      detail: "채색된(불투명한) 영역이 없어 음영 초안을 만들 수 없어요.",
     };
   }
 

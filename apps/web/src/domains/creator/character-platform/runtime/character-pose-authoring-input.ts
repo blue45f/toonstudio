@@ -2,6 +2,8 @@ import { Euler } from "three";
 
 import { STUDIO_HUMANOID_BONE_NAMES, getStudioHumanoidBoneDescriptor } from "../../studio-humanoid-bones";
 import { createStudioVrmPhotoPoseApplyPlan } from "../../vrm/studio-vrm-photo-pose-apply";
+import { fitStudioVrmHandPresetContact } from "../../vrm/studio-vrm-hand-preset-contact";
+import type { StudioVrmHandPoseType } from "../../vrm/studio-vrm-hand-poses";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
 import { validateCharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
@@ -19,6 +21,7 @@ export interface CharacterPoseAuthoringInput {
   readonly bones: StudioVrmPhotoPoseApplyInput["scannedBones"];
   readonly fingers?: StudioVrmPhotoPoseApplyInput["scannedFingerEdits"];
   readonly lockedBones?: readonly string[];
+  readonly handPreset?: StudioVrmHandPoseType;
   readonly clampRotation?: StudioVrmPhotoPoseApplyInput["clampRotation"];
   readonly yOffset?: number;
   readonly confidence?: number;
@@ -26,9 +29,9 @@ export interface CharacterPoseAuthoringInput {
 
 /** 기존 포즈·손 축 보정을 분리 뼈대에서 계산한다. 검증 전에는 실제 모델을 쓰지 않는다. */
 export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInput): CharacterPoseDocumentV3 {
-  if (input.yOffset !== undefined && !Number.isFinite(input.yOffset)) throw new Error("포즈 높이가 올바르지 않습니다.");
+  if (input.yOffset !== undefined && !Number.isFinite(input.yOffset)) throw new Error("포즈 높이가 올바르지 않아요.");
   if (input.confidence !== undefined && (!Number.isFinite(input.confidence) || input.confidence < 0 || input.confidence > 1)) {
-    throw new Error("포즈 신뢰도가 올바르지 않습니다.");
+    throw new Error("포즈 신뢰도가 올바르지 않아요.");
   }
   const isolated = createCharacterPoseEvaluationVrm(input.source, input.previous);
   applyCharacterPoseRuntimeV3(isolated, input.previous);
@@ -48,7 +51,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     clampRotation: input.clampRotation,
   });
   if (!plan.appliedBodyBones.length && !plan.appliedFingerBones.length) {
-    throw new Error("적용할 수 있는 잠금 해제 관절을 찾지 못했습니다.");
+    throw new Error("적용할 수 있는 잠금 해제 관절을 찾지 못했어요.");
   }
   for (const name of plan.appliedBodyBones) {
     const rotation = plan.bones[name]?.rotation;
@@ -63,17 +66,34 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
     const target = isolated.humanoid.getNormalizedBoneNode(name);
     if (before && target) target.quaternion.copy(before);
   }
+  if (input.handPreset && input.kind === "manual") {
+    for (const side of ["left", "right"] as const) {
+      fitStudioVrmHandPresetContact(isolated, side, input.handPreset, plan.fingerEdits);
+    }
+  }
   if (input.yOffset !== undefined) isolated.scene.position.y = input.yOffset;
   const captured = captureCharacterPoseRuntimeV3({ source: isolated,
     poseId: `${input.kind}:${input.previous.generationId + 1}`, generationId: input.previous.generationId + 1, includeFingers: true });
+  const fingerOnly = input.kind === "manual" && !plan.appliedBodyBones.length;
+  let bones = captured.bones;
+  if (fingerOnly) {
+    // Runtime fingers can come from idle animation or an equipped prop. Only edited joints
+    // become authored overrides, preserving sparse poses and any locked or opposite fingers.
+    const authored = { ...input.previous.bones };
+    for (const name of plan.appliedFingerBones) {
+      const rotation = captured.bones[name];
+      if (rotation) authored[name] = rotation;
+    }
+    bones = authored;
+  }
   const result = validateCharacterPoseDocumentV3({
-    ...input.previous, root: captured.root, bones: captured.bones,
+    ...input.previous, root: fingerOnly && input.yOffset === undefined ? input.previous.root : captured.root, bones,
     poseId: captured.poseId, generationId: captured.generationId, source: input.kind,
     confidence: { ...input.previous.confidence, overall: input.confidence ?? input.previous.confidence.overall },
     sourceWarnings: [
-      ...(plan.skippedLocked.length ? [`잠긴 관절 ${plan.skippedLocked.length}개는 유지했습니다.`] : []),
-      ...(plan.skippedMissing.length ? [`모델에 없는 관절 ${plan.skippedMissing.length}개는 적용하지 않았습니다.`] : []),
-      ...(plan.skippedInvalid.length ? [`유효하지 않은 관절 ${plan.skippedInvalid.length}개는 적용하지 않았습니다.`] : []),
+      ...(plan.skippedLocked.length ? [`잠긴 관절 ${plan.skippedLocked.length}개는 유지했어요.`] : []),
+      ...(plan.skippedMissing.length ? [`모델에 없는 관절 ${plan.skippedMissing.length}개는 적용하지 않았어요.`] : []),
+      ...(plan.skippedInvalid.length ? [`유효하지 않은 관절 ${plan.skippedInvalid.length}개는 적용하지 않았어요.`] : []),
     ], solveReceipt: null,
   });
   assertCharacterPoseConstraintAdmission(input.source, input.previous, result);

@@ -28,7 +28,7 @@ function unavailableRequest(reason: StudioBg3dWebGpuProbeReason): StudioBg3dEngi
 const cases = [
   ["insecure-context", "보안 연결"],
   ["api-unavailable", "API"],
-  ["adapter-unavailable", "어댑터를 찾지 못했습니다"],
+  ["adapter-unavailable", "어댑터를 찾지 못했어요"],
   ["insufficient-limits", "메모리 한도"],
   ["timeout", "응답 확인이 지연"],
   ["aborted", "확인이 중단"],
@@ -75,6 +75,6 @@ describe("BG3D capability failure notices", () => {
   it("uses an inconclusive notice for an inconsistent or missing probe reason", () => {
     const result = resolveStudioBg3dEngineRuntime(unavailableRequest("available"));
     expect(result.status).toBe("unavailable");
-    expect(result.notice).toContain("지원 여부를 확인하지 못했습니다");
+    expect(result.notice).toContain("지원 여부를 확인하지 못했어요");
   });
 });

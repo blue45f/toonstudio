@@ -196,7 +196,7 @@ describe("studio publish handoff repository", () => {
     await expect(repository.save({
       title: "불일치",
       pages: [{ ...page(), width: 999 }],
-    })).rejects.toThrow(/실제 바이트와 일치하지 않습니다/u);
+    })).rejects.toThrow(/실제 파일과 맞지 않아요/u);
   });
 
   it("CAS 바이트가 손상되면 인계를 제거하고 명시적인 오류를 반환한다", async () => {

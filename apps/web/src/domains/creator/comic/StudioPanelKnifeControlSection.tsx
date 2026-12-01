@@ -168,7 +168,7 @@ export function StudioPanelKnifeControlSection({
     setDragSession({ ...updated, phase: "committed" });
     setFeedback(
       updated.preview.valid
-        ? "칼선 미리보기가 준비되었습니다. 아래 버튼으로 컷을 나누세요."
+        ? "칼선 미리보기가 준비됐어요. 아래 버튼으로 컷을 나누세요."
         : updated.preview.statusMessage,
     );
   };
@@ -176,14 +176,14 @@ export function StudioPanelKnifeControlSection({
   const handlePointerCancel = (): void => {
     if (!activeDragSession) return;
     setDragSession(cancelPanelKnifePointerSession(activeDragSession));
-    setFeedback("드래그 칼선을 취소했습니다.");
+    setFeedback("드래그 칼선을 취소했어요.");
   };
 
   const handlePadKeyDown = (event: KeyboardEvent<SVGSVGElement>): void => {
     if (event.key === "Escape" && activeDragSession) {
       event.preventDefault();
       setDragSession(null);
-      setFeedback("직접 그은 칼선을 초기화했습니다.");
+      setFeedback("직접 그은 칼선을 초기화했어요.");
       return;
     }
     if (event.key === "ArrowLeft") {
@@ -229,7 +229,7 @@ export function StudioPanelKnifeControlSection({
       onCommitKnifeSplit?.(outcome.result);
       onReplaceSplitFrames?.(outcome.result.frames);
       setDragSession(null);
-      setFeedback("사선 나이프로 컷을 2개로 나누었습니다.");
+      setFeedback("사선 나이프로 컷을 2개로 나누었어요.");
       return;
     }
 
@@ -239,14 +239,14 @@ export function StudioPanelKnifeControlSection({
     }
     onCommitKnifeSplit?.(anglePlan.result);
     onReplaceSplitFrames?.(anglePlan.result.frames);
-    setFeedback(`기울기 ${formatAngleLabel(angleDeg)}로 컷을 나누었습니다.`);
+    setFeedback(`기울기 ${formatAngleLabel(angleDeg)}로 컷을 나누었어요.`);
   };
 
   const handleReset = (): void => {
     setDragSession(null);
     setCustomGutterPx(null);
     setAngleDeg(15);
-    setFeedback("기본 사선 설정으로 되돌렸습니다.");
+    setFeedback("기본 사선 설정으로 되돌렸어요.");
   };
 
   const bladeLine = activePreview.cutSegment ?? [activePreview.start, activePreview.end];

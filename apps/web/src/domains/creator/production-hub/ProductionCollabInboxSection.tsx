@@ -75,7 +75,7 @@ export function ProductionCollabInboxSection({
         onMarkAllRead={() => persist(markAllCollabInboxRead(items))}
       />
       <p className="mt-3 text-[0.6875rem] leading-5 text-fg-3">
-        {bt("읽음 표시는 이 기기에 저장됩니다.", "Read marks are stored on this device.")}
+        {bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}
       </p>
     </div>
   );

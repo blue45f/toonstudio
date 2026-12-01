@@ -6,6 +6,7 @@
 //  - 부착 본은 VRM humanoid 표준 본 이름만 사용(StudioVrmPoser의 본 집합과 호환).
 //  - 직렬화는 옵셔널·버전 필드 → 기존 스튜디오 문서 하위호환.
 
+import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import { geometrySourceForPropId } from "./studio-vrm-prop-assets";
 
 export { BLENDER_PROP_GLTF_URLS } from "./studio-vrm-prop-assets";
@@ -130,7 +131,7 @@ const VRM_PROP_BASES = [
   // 손 소품
   { id: "smartphone", label: "스마트폰", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0.03], defaultRotationDeg: [10, 0, 0], defaultScale: 1, defaultColor: "#1c1c22", hint: "셀카·통화 컷에. 회전으로 화면 각도를 잡으세요." },
   { id: "mug", label: "머그컵", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e8e2d6", hint: "카페·일상 컷. 손 안쪽으로 당겨 쥐게 보정하세요." },
-  { id: "sword", label: "검", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, -90], defaultScale: 1, defaultColor: "#c8ccd4", hint: "액션 컷. 손바닥 방향에 맞춰 자동 정렬되며 회전 보정으로 칼끝을 다듬을 수 있습니다." },
+  { id: "sword", label: "검", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, -90], defaultScale: 1, defaultColor: "#c8ccd4", hint: "액션 컷. 손바닥 방향에 맞춰 자동 정렬되며 회전 보정으로 칼끝을 다듬을 수 있어요." },
   { id: "staff", label: "지팡이", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, 5], defaultScale: 1, defaultColor: "#8a6a3c", hint: "판타지·마법사 컷에." },
   { id: "mic", label: "마이크", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.02, 0.02], defaultRotationDeg: [25, 0, 0], defaultScale: 1, defaultColor: "#26262c", hint: "무대·노래 컷. 입 쪽으로 기울이세요." },
   { id: "book", label: "책", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.01, 0.04], defaultRotationDeg: [60, 0, 0], defaultScale: 1, defaultColor: "#7a3b3b", hint: "학원물·독서 컷. 두 손에 각각 얹어도 좋아요." },
@@ -138,23 +139,23 @@ const VRM_PROP_BASES = [
   { id: "bouquet", label: "꽃다발", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.03, 0.02], defaultRotationDeg: [-15, 0, 0], defaultScale: 1, defaultColor: "#e86a9b", hint: "고백·축하 컷. 색상으로 꽃 색을 바꾸세요." },
   { id: "clipboard", label: "의료 차트", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.02, 0.04], defaultRotationDeg: [70, 0, 5], defaultScale: 1, defaultColor: "#d6b37a", hint: "회진·진료 컷. 왼손 안쪽으로 붙여 차트를 받쳐 주세요." },
   { id: "syringe", label: "주사기", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, -80], defaultScale: 0.9, defaultColor: "#dbeafe", hint: "처치·실험 컷. 손가락 사이에 오도록 위치와 크기를 조정하세요." },
-  { id: "medicalBag", label: "응급 의료 가방", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, -0.06, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#dc2626", hint: "응급실·구급대 컷. 손 아래에 매달리도록 배치됩니다." },
+  { id: "medicalBag", label: "응급 의료 가방", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, -0.06, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#dc2626", hint: "응급실·구급대 컷. 손 아래에 매달리도록 배치돼요." },
   // 머리 소품
   { id: "cap", label: "캡모자", category: "head", defaultBone: "head", defaultPosition: [0, 0.08, 0.01], defaultRotationDeg: [-8, 0, 0], defaultScale: 1, defaultColor: "#2b3a55", hint: "캐주얼 컷. 앞뒤로 당겨 깊이를 맞추세요." },
-  { id: "beret", label: "베레모", category: "head", defaultBone: "head", defaultPosition: [-0.03, 0.09, 0], defaultRotationDeg: [0, 0, 12], defaultScale: 1, defaultColor: "#7a3b52", hint: "아트·감성 컷. 한쪽으로 비스듬히." },
+  { id: "beret", label: "베레모", category: "head", defaultBone: "head", defaultPosition: [-0.022, 0.076, -0.016], defaultRotationDeg: [-5, 0, 14], defaultScale: 0.94, defaultColor: "#7a3b52", hint: "아트·감성 컷. 한쪽으로 비스듬히." },
   { id: "glasses", label: "안경", category: "head", defaultBone: "head", defaultPosition: [0, 0.02, 0.07], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#1c1c22", hint: "지적 캐릭터. 색상으로 뿔테/투명 느낌을." },
-  { id: "sunglasses", label: "선글라스", category: "head", defaultBone: "head", defaultPosition: [0, 0.02, 0.07], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#101014", hint: "쿨한 컷. 살짝 내려 콧등에 걸쳐도." },
+  { id: "sunglasses", label: "선글라스", category: "head", defaultBone: "head", defaultPosition: [0, 0.018, 0.068], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#101014", hint: "쿨한 컷. 살짝 내려 콧등에 걸쳐도." },
   { id: "crown", label: "왕관", category: "head", defaultBone: "head", defaultPosition: [0, 0.11, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e7c14b", hint: "공주·왕자 컷. 색으로 금/은을 선택." },
   { id: "ribbon", label: "머리 리본", category: "head", defaultBone: "head", defaultPosition: [0.05, 0.08, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e8536e", hint: "소녀 캐릭터. 좌우로 옮겨 사이드 포인트." },
   { id: "surgicalCap", label: "수술 모자", category: "head", defaultBone: "head", defaultPosition: [0, 0.09, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#0f766e", hint: "수술실 컷. 머리 크기에 맞춰 스케일과 높이를 조정하세요." },
-  { id: "faceMask", label: "의료 마스크", category: "head", defaultBone: "head", defaultPosition: [0, -0.025, 0.085], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#bfdbfe", hint: "수술·감염병 컷. 얼굴 앞쪽으로 당겨 코와 입을 덮습니다." },
+  { id: "faceMask", label: "의료 마스크", category: "head", defaultBone: "head", defaultPosition: [0, -0.025, 0.085], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#bfdbfe", hint: "수술·감염병 컷. 얼굴 앞쪽으로 당겨 코와 입을 덮어요." },
   // 몸 소품
   { id: "backpack", label: "백팩", category: "body", defaultBone: "chest", defaultPosition: [0, -0.05, -0.1], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#3b4a3b", hint: "학생·여행 컷. 등 쪽으로 밀어 자연스럽게." },
   { id: "shoulderbag", label: "숄더백", category: "body", defaultBone: "chest", defaultPosition: [0.08, -0.08, 0.04], defaultRotationDeg: [0, 0, 10], defaultScale: 1, defaultColor: "#5a4632", hint: "데일리 컷. 한쪽 어깨로 사선 배치." },
   { id: "cape", label: "망토", category: "body", defaultBone: "chest", defaultPosition: [0, 0, -0.06], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#3a2b55", hint: "히어로·판타지 컷. 색으로 진영을 표현." },
   { id: "wings", label: "날개", category: "body", defaultBone: "chest", defaultPosition: [0, 0.02, -0.08], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f2f2f5", hint: "천사·요정 컷. 스케일을 키워 존재감을." },
   { id: "stethoscope", label: "청진기", category: "body", defaultBone: "neck", defaultPosition: [0, -0.055, 0.055], defaultRotationDeg: [90, 0, 0], defaultScale: 1, defaultColor: "#1e293b", hint: "의사·간호사 컷. 목 아래에 걸리도록 위치를 미세 조정하세요." },
-  { id: "idBadge", label: "의료진 명찰", category: "body", defaultBone: "chest", defaultPosition: [0.08, 0.02, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "병원·연구실 컷. 가슴 한쪽에 붙는 ID 카드입니다." },
+  { id: "idBadge", label: "의료진 명찰", category: "body", defaultBone: "chest", defaultPosition: [0.08, 0.02, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "병원·연구실 컷. 가슴 한쪽에 붙는 ID 카드예요." },
   // 추가 12종 (손/머리/몸 다양)
   { id: "umbrella", label: "우산", category: "hand", defaultBone: "rightHand", defaultPosition: [0.03, 0.05, 0.02], defaultRotationDeg: [0, 0, 10], defaultScale: 1.1, defaultColor: "#1e293b", hint: "비·그늘 컷. 색으로 천 변경." },
   { id: "flute", label: "플루트", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0, 0.01], defaultRotationDeg: [80, 10, 0], defaultScale: 0.9, defaultColor: "#854d0e", hint: "음악·판타지." },
@@ -222,7 +223,7 @@ const VRM_PROP_BASES = [
   { id: "blender_crystal_orb", label: "마법 수정구", category: "hand", defaultBone: "rightHand", defaultPosition: [0, 0.02, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "발광 마법 수정구." },
   { id: "blender_tactical_helmet", label: "택티컬 헬멧", category: "head", defaultBone: "head", defaultPosition: [0, 0.05, 0.01], defaultRotationDeg: [0, 0, 0], defaultScale: 0.45, defaultColor: null, hint: "SF 택티컬 헬멧." },
   { id: "blender_school_desk", label: "학교 책상", category: "body", defaultBone: "hips", defaultPosition: [0, -0.7, 0.3], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "학교/오피스 책상." },
-  { id: "blender_adaptive_power_wheelchair", label: "어댑티브 전동휠체어", category: "body", defaultBone: "hips", defaultPosition: [0, -0.39, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "어댑티브 전동휠체어. 좌석 앵커로 캐릭터 골반을 자연스럽게 맞춥니다." },
+  { id: "blender_adaptive_power_wheelchair", label: "어댑티브 전동휠체어", category: "body", defaultBone: "hips", defaultPosition: [0, -0.39, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "어댑티브 전동휠체어. 좌석 앵커로 캐릭터 골반을 자연스럽게 맞춰요." },
   // Blender 5.2 diverse props pack v6 (음식·자연·거리·인테리어·판타지·SF)
   { id: "blender_ramen_bowl", label: "라면 그릇", category: "hand", defaultBone: "leftHand", defaultPosition: [0, 0.02, 0.02], defaultRotationDeg: [10, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "계란·노리 라면 그릇." },
   { id: "blender_ice_cream_cone", label: "아이스크림 콘", category: "hand", defaultBone: "rightHand", defaultPosition: [0, 0.01, 0.01], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "3단 스쿱 아이스크림." },
@@ -262,24 +263,7 @@ type PropProfile = Pick<PropDef, "anchors" | "fit"> & {
   wearSocket?: PropWearSocket;
 };
 
-const FORWARD: Vec3 = [0, 0, 1];
 const NEGATIVE_Z_FORWARD: Vec3 = [0, 0, -1];
-const UP: Vec3 = [0, 1, 0];
-
-function anchor(id: string, role: PropAnchorRole, position: Vec3, forward: Vec3 = FORWARD, up: Vec3 = UP): PropAnchorDef {
-  return { id, role, position, forward, up };
-}
-
-function handAnchor(
-  id: string,
-  role: "primary" | "secondary",
-  position: Vec3,
-  gripRadius: number,
-  forward: Vec3 = FORWARD,
-  up: Vec3 = UP,
-): PropAnchorDef {
-  return { ...anchor(id, role, position, forward, up), gripRadius };
-}
 
 function grip(kind: PropGripKind, radius: number, fingerCurlDeg: number, thumbOppositionDeg: number): PropGripProfile {
   return { kind, radius, fingerCurlDeg, thumbOppositionDeg };
@@ -300,8 +284,8 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
     fit: fit("hand", 0.075, 0.72, 1.4),
   },
   mug: {
-    // 손바닥을 고리의 빈 중심이 아니라 바깥쪽 튜브 중심선에 맞춰 컵 본체 관통을 줄인다.
-    anchors: [handAnchor("primary", "primary", [0.07, 0, 0], 0.008)],
+    anchors: [handAnchor("handle-grip", "primary", [0.071, 0, 0], 0.0065),
+      handAnchor("primary", "primary", [0.07, 0, 0], 0.008)],
     grip: grip("handle", 0.008, 58, 42),
     fit: fit("hand", 0.075, 0.72, 1.45),
     smartRotationDeg: [180, 0, -90],
@@ -327,13 +311,17 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
     secondaryGripInfluence: 0.8,
   },
   mic: {
-    anchors: [handAnchor("primary", "primary", [0, -0.025, 0], 0.012)],
+    // 이전 컷의 primary는 원래 좌표를 유지한다. 신규 장착/맞춤 초기화만 손가락 너비 방향을 사용한다.
+    anchors: [
+      handAnchor("palm-grip", "primary", [0, -0.025, 0], 0.012),
+      handAnchor("primary", "primary", [0, -0.025, 0], 0.012),
+    ],
     grip: grip("cylinder", 0.012, 58, 44),
     fit: fit("hand", 0.075, 0.72, 1.4),
   },
   book: {
     anchors: [
-      // 왼쪽·오른쪽 모서리(Book_Left/RightGripEdge)가 손바닥 접점이다. 책은 XY 평면에 눕고 두께가 Z다.
+      handAnchor("cover-grip", "primary", [-0.07, -0.045, 0], 0.015, [1, 0, 0], [0, -1, 0]),
       handAnchor("primary", "primary", [-0.07, -0.045, 0], 0.015, [1, 0, 0], [0, -1, 0]),
       handAnchor("secondary", "secondary", [0.07, -0.045, 0], 0.015, [1, 0, 0], [0, -1, 0]),
     ],
@@ -378,9 +366,9 @@ const PROP_PROFILES: Record<OriginalVrmPropId, PropProfile> = {
     fit: fit("hand", 0.075, 0.72, 1.45),
   },
   cap: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
-  beret: { anchors: [anchor("surface", "surface", [0, -0.02, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
-  glasses: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.45), wearSocket: "face" },
-  sunglasses: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.45), wearSocket: "face" },
+  beret: { anchors: [anchor("surface", "surface", [0, -0.02, 0])], fit: fit("head", 0.195, 0.72, 1.38), smartRotationDeg: [0, 0, 0] },
+  glasses: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.064, 0.72, 1.45), smartRotationDeg: [4, 0, 0], wearSocket: "face" },
+  sunglasses: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("eyeDistance", 0.068, 0.72, 1.42), smartRotationDeg: [3, 0, 0], wearSocket: "face" },
   crown: { anchors: [anchor("surface", "surface", [0, -0.055, 0])], fit: fit("head", 0.18, 0.68, 1.55) },
   ribbon: { anchors: [anchor("surface", "surface", [-0.05, 0, 0])], fit: fit("head", 0.18, 0.68, 1.55) },
   surgicalCap: { anchors: [anchor("surface", "surface", [0, 0, 0])], fit: fit("head", 0.18, 0.72, 1.45) },
@@ -841,7 +829,7 @@ function propUidCandidate(seed?: string): string {
   try {
     globalThis.crypto.getRandomValues(bytes);
   } catch (cause) {
-    throw new Error("안전한 소품 식별자를 생성할 수 없습니다.", { cause });
+    throw new Error("안전한 소품 식별자를 생성할 수 없어요.", { cause });
   }
   const entropy = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${prefix}-${entropy}-${counter}`;
@@ -877,7 +865,7 @@ function defaultSecondaryGripForInstance(def: PropDef): PropRigSecondary | undef
 export function createPropInstance(propId: string, uid?: string): PropInstance | null {
   const def = propDefById(propId);
   if (!def) return null;
-  const primaryAnchor = def.anchors.find((candidate) => candidate.role === "primary" || candidate.role === "surface")!;
+  const primaryAnchor = primaryPropAnchor(def);
   const secondary = defaultSecondaryGripForInstance(def);
   const instanceUid = uid ?? nextPropUid(propId);
   if (isValidPropUid(instanceUid)) issuedPropUids.add(instanceUid);
@@ -898,7 +886,7 @@ export function createPropInstance(propId: string, uid?: string): PropInstance |
       gripFit: 1,
       deltaPosition: [0, 0, 0],
       deltaRotationDeg: [0, 0, 0],
-      deltaScale: 1,
+      deltaScale: def.id === "glasses" ? 0.9 : 1,
       ...(secondary ? { secondary } : {}),
     },
   };
@@ -941,19 +929,14 @@ function clamp(value: unknown, fallback: number, min: number, max: number): numb
   return Math.min(max, Math.max(min, n));
 }
 
-function primaryAnchorOf(def: PropDef): PropAnchorDef {
-  return def.anchors.find((candidate) => candidate.role === "primary" || candidate.role === "surface") ?? def.anchors[0];
-}
-
 function parseV2Rig(raw: unknown, def: PropDef, primaryBone: PropAttachBone): PropRigV2 | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const value = raw as Partial<Record<keyof PropRigV2, unknown>>;
   if (value.version !== VRM_PROPS_VERSION) return undefined;
 
-  const fallbackAnchor = primaryAnchorOf(def);
-  const requestedAnchor = typeof value.anchorId === "string"
-    ? def.anchors.find((candidate) => candidate.id === value.anchorId && candidate.role !== "secondary")
-    : undefined;
+  const requestedId = typeof value.anchorId === "string" ? value.anchorId : undefined;
+  // 저장한 V2 컷에서 접점이 누락되면 당시의 기본 접점으로 복구한다.
+  const selectedAnchor = primaryPropAnchor(def, requestedId, ["mic", "mug", "book"].includes(def.id) ? "primary" : undefined);
   const secondaryAnchor = def.anchors.find((candidate) => candidate.role === "secondary");
 
   let secondary: PropRigSecondary | undefined;
@@ -978,7 +961,7 @@ function parseV2Rig(raw: unknown, def: PropDef, primaryBone: PropAttachBone): Pr
   return {
     version: VRM_PROPS_VERSION,
     mode: value.mode === "custom" ? "custom" : "auto",
-    anchorId: (requestedAnchor ?? fallbackAnchor).id,
+    anchorId: selectedAnchor.id,
     autoScale: bool(value.autoScale, true),
     autoFingerPose: bool(value.autoFingerPose, Boolean(def.grip)),
     gripFit: clamp(value.gripFit, 1, VRM_PROP_GRIP_FIT_MIN, VRM_PROP_GRIP_FIT_MAX),

@@ -65,7 +65,7 @@ describe("문서 기반 실제 외곽선 제어", () => {
     render(<f.Harness />);
     await waitFor(() => expect(screen.getByTestId("outline-runtime").textContent).toBe("ready"));
     expect((screen.getByLabelText("실제 외곽선 두께") as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText(/월드 단위 외곽선을 안전하게 조절할 재질을 찾지 못했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/월드 단위 외곽선을 안전하게 조절할 재질을 찾지 못했어요/u)).toBeTruthy();
     expect(f.material.outlineWidthFactor).toBe(0.002);
   });
 });

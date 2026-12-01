@@ -13,7 +13,7 @@ export function getDependencyReviewStorageKey(userIdentity: string): string {
 }
 function getStorage(storage?: DependencyReviewStorage | null): DependencyReviewStorage {
   const selected = storage === undefined ? globalThis.localStorage : storage;
-  if (!selected) throw new Error("브라우저 저장소를 사용할 수 없습니다.");
+  if (!selected) throw new Error("브라우저 저장소를 쓸 수 없어요.");
   return selected;
 }
 function message(cause: unknown): string { return cause instanceof Error ? cause.message : "저장소 접근 오류"; }
@@ -24,19 +24,19 @@ export function loadDependencyReviewBoard(userIdentity: string, storage?: Depend
     const board = source === null ? createDependencyReviewBoard(now) : validateDependencyReviewBoard(parseReviewJson(source), now);
     return { board, source, error: null };
   } catch (cause) {
-    return { board: null, source, error: `의존성 기록을 읽지 못했습니다. 원본은 보존합니다. (${message(cause)})` };
+    return { board: null, source, error: `의존성 기록을 읽지 못했어요. 원본은 보존해요. (${message(cause)})` };
   }
 }
 export function saveDependencyReviewBoard(userIdentity: string, board: DependencyReviewBoard, expectedSource: string | null | undefined, storage?: DependencyReviewStorage | null, now = Date.now()): DependencyReviewSave {
   try {
     const key = getDependencyReviewStorageKey(userIdentity);
     const encoded = exportDependencyReviewBoard(board, now);
-    if (expectedSource === undefined) throw new Error("저장소 원본을 먼저 다시 읽어야 합니다.");
+    if (expectedSource === undefined) throw new Error("저장소 원본을 먼저 다시 읽어야 해요.");
     const selected = getStorage(storage);
-    if (selected.getItem(key) !== expectedSource) return { ok: false, conflict: true, error: "다른 탭에서 의존성 기록이 변경되었습니다. 현재 초안을 JSON으로 백업한 뒤 최신 저장본을 다시 읽으세요." };
+    if (selected.getItem(key) !== expectedSource) return { ok: false, conflict: true, error: "다른 탭에서 의존성 기록이 바뀌었어요. 현재 초안을 JSON으로 백업한 뒤 최신 저장본을 다시 읽으세요." };
     selected.setItem(key, encoded);
     return { ok: true, error: null, source: encoded };
   } catch (cause) {
-    return { ok: false, conflict: false, error: `의존성 기록을 저장하지 못했습니다. 현재 초안을 JSON으로 백업하세요. (${message(cause)})` };
+    return { ok: false, conflict: false, error: `의존성 기록을 저장하지 못했어요. 현재 초안을 JSON으로 백업하세요. (${message(cause)})` };
   }
 }

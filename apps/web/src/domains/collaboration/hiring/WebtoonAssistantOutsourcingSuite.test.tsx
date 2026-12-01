@@ -44,7 +44,7 @@ describe("WebtoonAssistantOutsourcingSuite UI", () => {
     // 유급 샘플 테스트 체크 해제 시 경고 노출 확인
     fireEvent.click(screen.getByTestId("check-paid-sample-test"));
     expect(screen.getByTestId("contract-safety-warnings").textContent).toContain(
-      "샘플 테스트가 무급으로 설정되어 있습니다",
+      "샘플 테스트가 무급으로 설정되어 있어요",
     );
   });
 

@@ -29,11 +29,11 @@ export interface StudioBg3dModelReadLeaseOptions {
   readonly authority?: StudioBg3dLibrariesAuthority;
 }
 const MESSAGES: Readonly<Record<StudioBg3dModelReadLeaseErrorCode, string>> = {
-  aborted: "모델 원본 검증 또는 장면 반영이 취소되어 읽기 잠금을 해제했습니다.",
-  "unsupported-authority": "현재 저장소는 모델 원본을 함께 보호하는 읽기를 지원하지 않아 장면을 교체하지 않았습니다.",
-  "invalid-record": "함께 확인할 모델 원본의 ID·해시·크기 정보가 올바르지 않습니다.",
-  "record-changed": "저장된 모델 원본 또는 새 파생본의 연결·권리·출처 제한·바이트가 바뀌어 장면을 교체하지 않았습니다.",
-  "read-failed": "모델 원본을 같은 저장 snapshot에서 확인하지 못해 장면을 교체하지 않았습니다.",
+  aborted: "모델 원본 검증 또는 장면 반영이 취소되어 읽기 잠금을 해제했어요.",
+  "unsupported-authority": "현재 저장소는 모델 원본을 함께 보호하는 읽기를 지원하지 않아 장면을 교체하지 않았어요.",
+  "invalid-record": "함께 확인할 모델 원본의 ID, 해시, 크기 정보가 올바르지 않아요.",
+  "record-changed": "저장된 모델 원본 또는 새 파생본의 연결, 권리, 출처 제한·바이트가 바뀌어 장면을 교체하지 않았어요.",
+  "read-failed": "모델 원본을 같은 저장 snapshot에서 확인하지 못해 장면을 교체하지 않았어요.",
 };
 class ReadLeaseFailure extends Error {
   constructor(readonly code: StudioBg3dModelReadLeaseErrorCode) { super(MESSAGES[code]); }

@@ -27,7 +27,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
   const [cursorBubbleDraft, setCursorBubbleDraft] = useState<string>("/38컷 역광 그라데이션 레이어 오케이!");
   const [selectedStamp, setSelectedStamp] = useState<FigJamStampKind>("fire-composition");
   const [panelNoticeKo, setPanelNoticeKo] = useState<string>(
-    "Wave 4 (Welo · Claap · Miro · FigJam · Discord · Kosy · Slack) 7대 플랫폼 역공학 기능이 활성화되었습니다.",
+    "Wave 4 (Welo · Claap · Miro · FigJam · Discord · Kosy · Slack) 7대 플랫폼 역공학 기능이 활성화됐어요.",
   );
 
   const wave4Coverage = useMemo(() => evaluateWave4WarroomAsyncStageCoverage(), []);
@@ -81,7 +81,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
               data-testid="welo-issue-visitor-pass-btn"
               onClick={() => {
                 setWave4State((prev) => issueWeloVisitorPass(prev, "nb-bg-3d", guestNameDraft));
-                setPanelNoticeKo("3D 배경·라이팅 네이버후드에 외부 방문자 패스를 발급하고 자동 방음 경계를 잠갔습니다.");
+                setPanelNoticeKo("3D 배경·라이팅 네이버후드에 외부 방문자 패스를 발급하고 자동 방음 경계를 잠갔어요.");
               }}
               className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
             >
@@ -139,7 +139,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                       setWave4State((prev) =>
                         updateAsyncCutPinDecision(prev, thread.threadId, "approved-signoff"),
                       );
-                      setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷 비동기 비디오 피드백을 최종 승인(Approved)했습니다.`);
+                      setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷 비동기 비디오 피드백을 최종 승인(Approved)했어요.`);
                     }}
                     className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
                   >
@@ -151,7 +151,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                       setWave4State((prev) =>
                         updateAsyncCutPinDecision(prev, thread.threadId, "changes-requested"),
                       );
-                      setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷에 재수정 요청(Changes Requested)을 표시했습니다.`);
+                      setPanelNoticeKo(`${thread.episodeLabel} #${thread.cutNumber}컷에 재수정 요청(Changes Requested)을 표시했어요.`);
                     }}
                     className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
                   >
@@ -179,7 +179,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
               data-testid="miro-bring-everyone-btn"
               onClick={() => {
                 setWave4State((prev) => toggleWarroomBringEveryoneToHost(prev, 42));
-                setPanelNoticeKo("전원 뷰포트를 총괄 PD의 42컷 콘티 프레임으로 동기화(Bring Everyone to Me)했습니다.");
+                setPanelNoticeKo("전원 뷰포트를 총괄 PD의 42컷 콘티 프레임으로 동기화(Bring Everyone to Me)했어요.");
               }}
               className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
             >
@@ -192,7 +192,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
               data-testid="miro-reveal-private-btn"
               onClick={() => {
                 setWave4State((prev) => revealWarroomPrivateDrafts(prev));
-                setPanelNoticeKo("프라이빗 브레인스토밍 포스트잇 초안을 전원에게 일괄 공개했습니다.");
+                setPanelNoticeKo("프라이빗 브레인스토밍 포스트잇 초안을 전원에게 일괄 공개했어요.");
               }}
               className="rounded border border-line bg-panel px-2.5 py-1 text-xs"
             >
@@ -216,7 +216,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   data-testid={`miro-vote-${option.optionId}`}
                   onClick={() => {
                     setWave4State((prev) => castWarroomDotVote(prev, option.optionId));
-                    setPanelNoticeKo(`${option.labelKo}에 닷 보팅(Dot Vote) 1점을 행사했습니다.`);
+                    setPanelNoticeKo(`${option.labelKo}에 닷 보팅(Dot Vote) 1점을 행사했어요.`);
                   }}
                   className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
                 >
@@ -270,7 +270,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     stampKind: selectedStamp,
                   }),
                 );
-                setPanelNoticeKo("캔버스 위에 즉석 커서 챗 버블을 띄우고 인접 작업자와 하이파이브 스파크를 발동했습니다.");
+                setPanelNoticeKo("캔버스 위에 즉석 커서 챗 버블을 띄우고 인접 작업자와 하이파이브 스파크를 발동했어요.");
               }}
               className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
             >
@@ -319,7 +319,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   data-testid={`discord-spotlight-${stream.streamId}`}
                   onClick={() => {
                     setWave4State((prev) => switchGoLiveSpotlightStream(prev, stream.streamId));
-                    setPanelNoticeKo(`${stream.streamerName}의 ${stream.resolution} 스트림을 시어터 메인 스포트라이트로 전환했습니다.`);
+                    setPanelNoticeKo(`${stream.streamerName}의 ${stream.resolution} 스트림을 시어터 메인 스포트라이트로 전환했어요.`);
                   }}
                   className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
                 >
@@ -342,7 +342,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   data-testid={`discord-promote-${req.memberId}`}
                   onClick={() => {
                     setWave4State((prev) => promoteStageHandRaiseToSpeaker(prev, req.memberId));
-                    setPanelNoticeKo(`${req.memberName} 님을 스테이지 공식 발언자로 승격했습니다.`);
+                    setPanelNoticeKo(`${req.memberName} 님을 스테이지 공식 발언자로 승격했어요.`);
                   }}
                   className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
                 >
@@ -376,7 +376,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   setWave4State((prev) =>
                     switchBiophilicHabitatTheme(prev, themeId as BiophilicHabitatThemeId),
                   );
-                  setPanelNoticeKo(`스튜디오 바이오필릭 환경을 '${labelKo}' 테마로 전환했습니다.`);
+                  setPanelNoticeKo(`스튜디오 바이오필릭 환경을 '${labelKo}' 테마로 전환했어요.`);
                 }}
                 className={`rounded border px-2 py-0.5 text-[11px] ${
                   wave4State.biophilicWellness.activeThemeId === themeId
@@ -406,7 +406,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                     data-testid={`slack-check-${item.itemId}`}
                     onClick={() => {
                       setWave4State((prev) => toggleThreadHuddleChecklistItem(prev, item.itemId));
-                      setPanelNoticeKo(`스레드 허들 사이드카 체크리스트(${item.textKo}) 상태를 갱신했습니다.`);
+                      setPanelNoticeKo(`스레드 허들 사이드카 체크리스트(${item.textKo}) 상태를 갱신했어요.`);
                     }}
                     className="rounded border border-line bg-card px-2 py-0.5 text-[11px]"
                   >
@@ -423,7 +423,7 @@ export function StudioVirtualOfficeWarroomAsyncStagePanel() {
                   data-testid={`slack-burst-${emoji}`}
                   onClick={() => {
                     setWave4State((prev) => triggerThreadHuddleEmojiBurst(prev, emoji));
-                    setPanelNoticeKo(`스레드 허들에 ${emoji} 이모지 파운틴 리액션을 발사했습니다.`);
+                    setPanelNoticeKo(`스레드 허들에 ${emoji} 이모지 파운틴 리액션을 발사했어요.`);
                   }}
                   className="rounded border border-line bg-card px-2 py-0.5 text-xs"
                 >

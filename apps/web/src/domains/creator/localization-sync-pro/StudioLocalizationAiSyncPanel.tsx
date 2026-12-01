@@ -52,6 +52,7 @@ import {
 } from "./StudioLocalizationAiSyncTabs";
 import { StudioOfflineSyncLegacyExport } from "./StudioOfflineSyncLegacyExport";
 import { OFFLINE_SYNC_COPY } from "./studio-offline-sync-storage-copy";
+import { StudioOpfsSelfHealPanel } from "../storage/StudioOpfsSelfHealPanel";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -209,7 +210,7 @@ export function StudioLocalizationAiSyncPanel({
     setGlossary((prev) => [...prev, entry]);
     setNewSourceTerm("");
     setNewTargetTerm("");
-    setStatusNotice(`고유명사 '${src}' → '${dst}' 용어집 잠금을 추가했습니다.`);
+    setStatusNotice(`고유명사 '${src}' → '${dst}' 용어집 잠금을 추가했어요.`);
   };
 
   const handleRunComfyDryRun = () => {
@@ -267,7 +268,7 @@ export function StudioLocalizationAiSyncPanel({
 
   const handleMoveParticipantCloser = (participantId: string) => {
     setReviewTable((prev) => moveProximityParticipant(prev, participantId, 0.4, -0.8));
-    setStatusNotice("아바타를 합평 테이블 반경 안으로 이동해 음성·합평 채널에 자동 결합했습니다.");
+    setStatusNotice("아바타를 합평 테이블 반경 안으로 이동해 음성·합평 채널에 자동 결합했어요.");
   };
 
   const handleAddPinNote = () => {
@@ -321,7 +322,7 @@ export function StudioLocalizationAiSyncPanel({
             글로벌 현지화 · 일본 인쇄 · 로컬 AI · 협업 동기화 프로
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-            과금 0원 로컬 우선 설계로 다국어 식자, 일본 세로쓰기·PDF/X-1a 출고, 웹소설 3D 콘티, 오프라인 합평을 한곳에서 처리합니다.
+            과금 0원 로컬 우선 설계로 다국어 식자, 일본 세로쓰기·PDF/X-1a 출고, 웹소설 3D 콘티, 오프라인 합평을 한곳에서 처리해요.
           </p>
         </div>
         {statusNotice ? (
@@ -434,6 +435,7 @@ export function StudioLocalizationAiSyncPanel({
             onStopScreenShare={handleStopScreenShare}
           />
           <StudioOfflineSyncLegacyExport key={projectId} projectId={projectId} />
+          <StudioOpfsSelfHealPanel key={`self-heal-${projectId}`} projectId={projectId} />
           </>
         ) : null}
       </div>

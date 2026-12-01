@@ -56,7 +56,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -110,8 +110,8 @@ jobs:
             ((page += 1))
           done
           echo "file=$changed_file_path" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -124,7 +124,7 @@ jobs:
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
       - name: Restore ESLint result cache
         id: eslint-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/eslint
           key: core-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
@@ -146,7 +146,7 @@ jobs:
         run: pnpm run verify:studio-manual-docs
       - name: Save ESLint result cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.eslint-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules/.cache/eslint
           key: core-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           filter: blob:none
@@ -187,13 +187,13 @@ jobs:
             /docs/AGENTS.md
             /docs/operations/agent-harness.md
             !/tests/benchmarks/results/
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
       - name: Verify mandatory CI wiring before installing dependencies
-        run: node --test scripts/ci-core-gate.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
+        run: node --test scripts/ci-core-gate.test.mjs scripts/agent-harness.test.mjs scripts/deployment-preflight.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/ci-executed-gates.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs scripts/studio-bundle-temporary-allowance.test.mjs scripts/ci-merge-reliability.test.mjs scripts/architecture-workflow-concurrency.test.mjs scripts/ci-throughput-policy.test.mjs scripts/ci-queue-and-typecheck-cache.test.mjs scripts/type-coverage-gate-contract.test.mjs scripts/code-structure-gates-contract.test.mjs scripts/check-source-file-size.test.mjs scripts/ci-shared-typecheck.test.mjs scripts/ci-typecheck-receipt.test.mjs scripts/ci-typecheck-lookup.test.mjs scripts/onpod-admin-db-audit-payload.test.mjs scripts/run-onpod-admin-readonly-audit.test.mjs
       - name: Verify QA classification and failure exit codes before installing dependencies
         run: node --test scripts/lib/qa-page-state.test.mjs scripts/qa-studio-cross-browser-soak.test.mjs
       - name: 수동 배포의 CI 승인·실행 추적 계약
@@ -220,16 +220,31 @@ jobs:
         run: pnpm run check:studio-eager-graph
       - name: Restore TypeScript incremental state
         id: typescript-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             **/*.tsbuildinfo
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
             core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-
+      - name: Compute typecheck-shards cache key
+        id: typecheck-shards-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            "${RUNNER_OS}" "${RUNNER_ARCH}" \
+            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore typecheck-shards checkpoint cache
+        id: typecheck-shards-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: Typecheck application, API and realtime worker
         env:
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
+          # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
@@ -245,7 +260,7 @@ jobs:
       - name: 완료한 Core 타입 검사 영수증 기록
         run: node scripts/ci-shared-typecheck.mjs publish "$RUNNER_TEMP/core-typecheck/receipt.json"
       - name: 동일 입력의 도메인 검사용 타입 검사 영수증 공유
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: core-typecheck-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/core-typecheck/receipt.json
@@ -253,11 +268,17 @@ jobs:
           retention-days: 1
       - name: Save TypeScript incremental state on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.typescript-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             **/*.tsbuildinfo
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
+      - name: Save typecheck-shards checkpoint cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.typecheck-shards-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
 
   static:
     name: Core regression shard / ${{ matrix.shard }}
@@ -275,7 +296,7 @@ jobs:
           - studio-3d
           - studio-character
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           filter: blob:none
@@ -285,6 +306,7 @@ jobs:
             !/apps/web/public/assets/
             /apps/web/public/assets/virtual-studio/world/
             /apps/web/public/assets/reference-rebuild/
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}
             /apps/web/public/assets/3d/environments/refined-v6/manifest.json
             /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
             /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
@@ -343,6 +365,9 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/docs/studio-bg3d-webgpu-engine-promotion-2026-08-29.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/candidates/engine-portfolio/capability-survey.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/third-party/opencascade-lgpl.md' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/docs/tech/toonstudio-nextgen-engineering-whitepaper.md' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/docs/benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/docs/ir/toonstudio-ir-promo-differentiation-brief-2026-11.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/romance/gpt25-bg-romance-cherry-path-vertical-depth/background.png' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/wuxia/gpt25-bg-wuxia-palace-courtyard-vertical-depth/background.png' || '' }}
@@ -377,6 +402,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/cinematic-v9/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/world-v2/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/props/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/vibrant-sprites/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-cast-v2/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/office-themes-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/toon-office-v1/characters/' || '' }}
@@ -450,6 +476,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-female.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/romance-male.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female.vrm' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-female-blazer.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/academy-male.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/rofan-empress.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/rofan-duke.vrm' || '' }}
@@ -486,15 +513,15 @@ jobs:
             git fetch --no-tags --filter=blob:none ${harness_history_flag:+"$harness_history_flag"} origin "$GITHUB_SHA" refs/heads/main:refs/remotes/origin/main
           fi
           node scripts/restore-documentation-checkout.mjs
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: 번들 Python 검증 환경 준비
         if: matrix.shard == 'studio-foundation'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
       - name: 번들 Python 검증 의존성 설치
@@ -509,6 +536,22 @@ jobs:
           python -m unittest discover -s scripts/tests -p 'test_studio_asset_glb.py' -v
       - name: Run semantic regression shard
         run: node scripts/ci-core-regression-shards.mjs "${{ matrix.shard }}"
+      - name: Compute typecheck-shards cache key for manual harness
+        if: github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing'
+        id: typecheck-shards-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            "${RUNNER_OS}" "${RUNNER_ARCH}" \
+            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore typecheck-shards checkpoint cache for manual harness
+        if: github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing'
+        id: typecheck-shards-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: 수동 후보의 전체 하네스 검증
         if: github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing'
         env: { TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728' }
@@ -591,7 +634,7 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: 체크아웃 후 디스크·inode 사용량 확인
@@ -612,8 +655,8 @@ jobs:
               if test -d "$store"; then du -s -B1 -- "$store"; fi
             fi
           fi
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -659,7 +702,7 @@ jobs:
           mkdir -p artifacts/core
           git rev-parse HEAD > artifacts/core/commit.txt
           pnpm run test:perf 2>&1 | tee artifacts/core/serial.log
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-serial-attempt-${{ github.run_attempt }}
@@ -740,7 +783,7 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           filter: blob:none
@@ -784,8 +827,8 @@ jobs:
               if test -d "$store"; then du -s -B1 -- "$store"; fi
             fi
           fi
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -838,9 +881,27 @@ jobs:
             RUNNER_ARCH="${RUNNER_ARCH:?}" \
             ImageOS="${ImageOS:?}" \
             "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright Chromium cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         id: chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright Chromium cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: ThorVG 고정 WASM과 WebGPU 32회 수명주기 검증
+        if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+        run: pnpm run verify:studio-thorvg-browser --reporter=verbose --silent=false
+      - name: MediaPipe 실제 모델·SIMD 호환·개인정보 경계 검증
+        if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
+        run: pnpm run verify:studio-mediapipe-browser
       - name: 자체 안료·23종 브러시·GPU 공개 기능 검증
         run: node scripts/verify-latent-pigment-browser.mjs
       - name: Run serious and critical accessibility smoke
@@ -848,15 +909,17 @@ jobs:
         run: pnpm run test:a11y
       - name: 제작 작업 보드 실제 흐름과 반응형 접근성 검증
         if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
-        run: pnpm exec playwright test --config playwright.production-workflows.config.ts
+        run: pnpm exec playwright test --config config/playwright/playwright.production-workflows.config.ts
       - name: 관리자 CI·QA 기록·권한·JSON·모바일 브라우저 검증
         if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
         run: pnpm run test:admin:e2e
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-admin-quality-browser-attempt-${{ github.run_attempt }}
-          path: artifacts/operation-policy-browser
+          path: |
+            artifacts/operation-policy-browser
+            artifacts/studio-mediapipe-browser/report.json
           retention-days: 7
           if-no-files-found: warn
       - name: 자체 안료 실제 제품 UI·저장·재열기·명시 전환
@@ -870,22 +933,22 @@ jobs:
           # 수동 부분 진단은 V2 clipping 입력 대조만 선택한다. 일반·main 실행은 원래 세 시험을 유지한다.
           TOONSTUDIO_PIGMENT_CLIP_CONTRAST: ${{ github.event_name == 'workflow_dispatch' && inputs.pigment_diagnostics == true && github.ref != 'refs/heads/main' && '1' || '0' }}
           TOONSTUDIO_PIGMENT_TEST_FILTER: "${{ github.event_name == 'workflow_dispatch' && inputs.pigment_diagnostics == true && github.ref != 'refs/heads/main' && '(^| )분리 진단: V2 클리핑 교차 픽셀 의미' || '.*' }}"
-        run: pnpm exec playwright test --config playwright.pigment-product.config.ts --project=chromium --workers=1 --retries=0 --global-timeout=540000 --grep "$TOONSTUDIO_PIGMENT_TEST_FILTER"
-      - uses: actions/upload-artifact@v7
+        run: pnpm exec playwright test --config config/playwright/playwright.pigment-product.config.ts --project=chromium --workers=1 --retries=0 --global-timeout=540000 --grep "$TOONSTUDIO_PIGMENT_TEST_FILTER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-pigment-product-workflow-attempt-${{ github.run_attempt }}
           path: .qa/mixbox-internalization/product-workflow
           retention-days: 7
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-production-workflows-attempt-${{ github.run_attempt }}
           path: .qa/production-workflows
           retention-days: 7
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-pigment-browser-attempt-${{ github.run_attempt }}
@@ -969,7 +1032,7 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: 체크아웃 후 디스크·inode 사용량 확인
@@ -990,8 +1053,8 @@ jobs:
               if test -d "$store"; then du -s -B1 -- "$store"; fi
             fi
           fi
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -1031,6 +1094,20 @@ jobs:
               if test -d "$store"; then du -s -B1 -- "$store"; fi
             fi
           fi
+      - name: Compute typecheck-shards cache key
+        id: typecheck-shards-key
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
+            "${RUNNER_OS}" "${RUNNER_ARCH}" \
+            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Restore typecheck-shards checkpoint cache
+        id: typecheck-shards-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules/.cache/typecheck-shards/report.json
+          key: ${{ steps.typecheck-shards-key.outputs.key }}
       - name: Build API and web without repeating the required web typecheck
         run: |
           set -euo pipefail
@@ -1051,7 +1128,7 @@ jobs:
           set -euo pipefail
           pnpm run test:studio-virtual-art
           pnpm run verify:studio-virtual-art
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: core-build-attempt-${{ github.run_attempt }}
@@ -1147,7 +1224,7 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: 체크아웃 후 디스크·inode 사용량 확인
@@ -1168,8 +1245,8 @@ jobs:
               if test -d "$store"; then du -s -B1 -- "$store"; fi
             fi
           fi
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -1222,6 +1299,7 @@ jobs:
           apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts
           apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts
           apps/api/src/modules/business-plan/business-plan.integration.test.ts
+          apps/api/src/modules/final-submission/final-submission.integration.test.ts
           apps/api/src/modules/admin/ai-operations/ai-operations.repository.integration.test.ts
           apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts
           apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts

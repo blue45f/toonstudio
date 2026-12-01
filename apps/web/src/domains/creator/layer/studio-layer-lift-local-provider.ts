@@ -70,9 +70,9 @@ const PERSON_CHARACTER_SUBJECT_PROFILE: StudioLayerLiftSubjectProfile =
     layerRole: "character",
     layerLabel: "인물·캐릭터 전경",
     layerIdSuffix: "person-character-foreground",
-    fallbackDiagnosticMessage: "로컬 베타는 인물·캐릭터 전경 한 개만 제안합니다.",
+    fallbackDiagnosticMessage: "로컬 베타는 인물·캐릭터 전경 한 개만 제안해요.",
     lowConfidenceDiagnosticMessage:
-      "인물·캐릭터 전경 신뢰도가 낮아 마스크 검수가 필요합니다.",
+      "인물·캐릭터 전경 신뢰도가 낮아 마스크 검수가 필요해요.",
     unsupportedCapabilityMessage:
       "The local beta supports only person or character foreground extraction.",
     unsupportedCapabilityDetail:
@@ -87,9 +87,9 @@ const GENERAL_SUBJECT_PROFILE: StudioLayerLiftSubjectProfile = Object.freeze({
   layerRole: "foreground",
   layerLabel: "일반 피사체 전경",
   layerIdSuffix: "general-subject-foreground",
-  fallbackDiagnosticMessage: "로컬 베타는 일반 피사체 전경 한 개만 제안합니다.",
+  fallbackDiagnosticMessage: "로컬 베타는 일반 피사체 전경 한 개만 제안해요.",
   lowConfidenceDiagnosticMessage:
-    "일반 피사체 전경 신뢰도가 낮아 마스크 검수가 필요합니다.",
+    "일반 피사체 전경 신뢰도가 낮아 마스크 검수가 필요해요.",
   unsupportedCapabilityMessage:
     "The local beta supports only general subject foreground extraction.",
   unsupportedCapabilityDetail: "request.requestedRoles.general-subject-foreground",

@@ -138,7 +138,7 @@ export function sanitizeCreatorMarketplaceArchivePath(value: string): string {
     .filter((part) => part.length > 0 && part !== ".")
     .map((part) => replaceUnsafeNameCharacters(part, ":*?\"<>|").slice(0, 120));
   if (parts.some((part) => part === "..") || parts.length === 0) {
-    throw new CreatorMarketplacePackageError("unsafe-name", "안전하지 않은 패키지 파일 이름입니다.");
+    throw new CreatorMarketplacePackageError("unsafe-name", "안전하지 않은 패키지 파일 이름이에요.");
   }
   return parts.join("/");
 }
@@ -233,7 +233,7 @@ export async function buildCreatorMarketplaceSourcePackage({
   if (sourceFiles.length > MAX_SOURCE_FILES) {
     throw new CreatorMarketplacePackageError(
       "file-count",
-      `원본 파일은 최대 ${MAX_SOURCE_FILES}개까지 묶을 수 있습니다.`,
+      `원본 파일은 최대 ${MAX_SOURCE_FILES}개까지 묶을 수 있어요.`,
     );
   }
   const draft = normalizeCreatorMarketplaceAuthoringDraft(draftInput);
@@ -255,14 +255,14 @@ export async function buildCreatorMarketplaceSourcePackage({
     if (file.size > MAX_SOURCE_FILE_BYTES) {
       throw new CreatorMarketplacePackageError(
         "file-size",
-        `${file.name} 파일이 ${(MAX_SOURCE_FILE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했습니다.`,
+        `${file.name} 파일이 ${(MAX_SOURCE_FILE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했어요.`,
       );
     }
     projectedBytes += file.size;
     if (projectedBytes > MAX_PACKAGE_BYTES) {
       throw new CreatorMarketplacePackageError(
         "package-size",
-        `패키지가 ${(MAX_PACKAGE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했습니다.`,
+        `패키지가 ${(MAX_PACKAGE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했어요.`,
       );
     }
     const base = sanitizeCreatorMarketplaceArchivePath(file.name || `source-${index + 1}.bin`);
@@ -322,7 +322,7 @@ export async function buildCreatorMarketplaceSourcePackage({
   if (archive.byteLength > MAX_PACKAGE_BYTES) {
     throw new CreatorMarketplacePackageError(
       "package-size",
-      `패키지가 ${(MAX_PACKAGE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했습니다.`,
+      `패키지가 ${(MAX_PACKAGE_BYTES / 1024 / 1024).toFixed(0)}MB 제한을 초과했어요.`,
     );
   }
   const fileName = `${safePackageBaseName(draft.title)}-${safePackageBaseName(draft.release.version)}.toonmarket.zip`;
@@ -348,21 +348,21 @@ function findEndOfCentralDirectory(bytes: Uint8Array): number {
 export function extractCreatorMarketplaceManifestFromZip(input: ArrayBuffer | Uint8Array): unknown {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.byteLength > MAX_PACKAGE_BYTES) {
-    throw new CreatorMarketplacePackageError("package-size", "마켓 패키지가 허용 크기를 초과했습니다.");
+    throw new CreatorMarketplacePackageError("package-size", "마켓 패키지가 허용 크기를 초과했어요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = findEndOfCentralDirectory(bytes);
-  if (end < 0) throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 중앙 디렉터리를 찾지 못했습니다.");
+  if (end < 0) throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 중앙 디렉터리를 찾지 못했어요.");
   const entryCount = view.getUint16(end + 10, true);
   const centralOffset = view.getUint32(end + 16, true);
   if (entryCount > MAX_ARCHIVE_ENTRIES || centralOffset >= bytes.byteLength) {
-    throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 엔트리 수 또는 오프셋이 잘못되었습니다.");
+    throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 엔트리 수 또는 오프셋이 잘못됐어요.");
   }
 
   let cursor = centralOffset;
   for (let index = 0; index < entryCount; index += 1) {
     if (cursor + 46 > bytes.byteLength || view.getUint32(cursor, true) !== ZIP_CENTRAL_DIRECTORY_HEADER) {
-      throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 중앙 디렉터리가 손상되었습니다.");
+      throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 중앙 디렉터리가 손상됐어요.");
     }
     const method = view.getUint16(cursor + 10, true);
     const compressedSize = view.getUint32(cursor + 20, true);
@@ -374,32 +374,32 @@ export function extractCreatorMarketplaceManifestFromZip(input: ArrayBuffer | Ui
     const nameStart = cursor + 46;
     const nameEnd = nameStart + nameLength;
     if (nameEnd > bytes.byteLength) {
-      throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 파일 이름이 손상되었습니다.");
+      throw new CreatorMarketplacePackageError("invalid-archive", "ZIP 파일 이름이 손상됐어요.");
     }
     const path = sanitizeCreatorMarketplaceArchivePath(decode(bytes.subarray(nameStart, nameEnd)));
     if (path === "manifest.json") {
       if (method !== ZIP_STORE_METHOD) {
         throw new CreatorMarketplacePackageError(
           "unsupported-compression",
-          "압축된 manifest는 현재 브라우저 복구 경로에서 지원하지 않습니다.",
+          "압축된 manifest는 현재 브라우저 복구 경로에서 지원하지 않아요.",
         );
       }
       if (uncompressedSize > MAX_MANIFEST_BYTES || compressedSize !== uncompressedSize) {
-        throw new CreatorMarketplacePackageError("manifest-size", "manifest 크기가 허용 범위를 초과했습니다.");
+        throw new CreatorMarketplacePackageError("manifest-size", "manifest 크기가 허용 범위를 초과했어요.");
       }
       if (localOffset + 30 > bytes.byteLength || view.getUint32(localOffset, true) !== ZIP_LOCAL_FILE_HEADER) {
-        throw new CreatorMarketplacePackageError("invalid-archive", "manifest 로컬 헤더가 손상되었습니다.");
+        throw new CreatorMarketplacePackageError("invalid-archive", "manifest 로컬 헤더가 손상됐어요.");
       }
       const localNameLength = view.getUint16(localOffset + 26, true);
       const localExtraLength = view.getUint16(localOffset + 28, true);
       const dataStart = localOffset + 30 + localNameLength + localExtraLength;
       const dataEnd = dataStart + uncompressedSize;
       if (dataEnd > bytes.byteLength) {
-        throw new CreatorMarketplacePackageError("invalid-archive", "manifest 데이터가 잘렸습니다.");
+        throw new CreatorMarketplacePackageError("invalid-archive", "manifest 데이터가 잘렸어요.");
       }
       return JSON.parse(decode(bytes.subarray(dataStart, dataEnd)));
     }
     cursor = nameEnd + extraLength + commentLength;
   }
-  throw new CreatorMarketplacePackageError("manifest-missing", "패키지에 manifest.json이 없습니다.");
+  throw new CreatorMarketplacePackageError("manifest-missing", "패키지에 manifest.json이 없어요.");
 }

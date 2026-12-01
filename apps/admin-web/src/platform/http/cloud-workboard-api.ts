@@ -8,7 +8,7 @@ export const CLOUD_WORKBOARD_PATH = "/api/admin/cloud-workboard";
 
 function response(value: unknown): CloudWorkboardResponse {
   const result = cloudWorkboardResponseSchema.safeParse(value);
-  if (!result.success) throw new Error("서버 작업 기록의 형식을 확인할 수 없습니다. 기록을 수정하지 않고 다시 확인해 주세요.");
+  if (!result.success) throw new Error("서버 작업 기록의 형식을 확인할 수 없어요. 기록을 수정하지 말고 다시 확인해 주세요.");
   return result.data;
 }
 
@@ -21,8 +21,9 @@ export async function saveCloudWorkboard(
   expectedRevision: number,
   mutationId: string,
   signal?: AbortSignal,
+  importHistory = false,
 ): Promise<CloudWorkboardResponse> {
   return response(await requestAdminJson<unknown>(CLOUD_WORKBOARD_PATH, {
-    body: { board, expectedRevision, mutationId }, signal,
+    body: { board, expectedRevision, mutationId, ...(importHistory ? { importHistory: true } : {}) }, signal,
   }));
 }

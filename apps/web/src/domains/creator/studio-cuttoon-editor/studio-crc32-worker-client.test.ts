@@ -177,7 +177,7 @@ describe("createStudioCrc32WorkerSession", () => {
         executionMode: "direct-headless",
       });
       await expect(session.run(pattern())).rejects.toThrow(
-        "DOM이 없는 실행 환경에서만 사용할 수 있습니다",
+        "DOM이 없는 실행 환경에서만 쓸 수 있어요",
       );
       session.dispose();
     } finally {
@@ -192,7 +192,7 @@ describe("createStudioCrc32WorkerSession", () => {
     });
     await expect(unavailable.run(pattern())).rejects.toMatchObject({
       name: "StudioCrc32WorkerError",
-      message: "CRC32 계산 Worker를 사용할 수 없습니다.",
+      message: "CRC32 계산 Worker를 쓸 수 없어요.",
     });
     unavailable.dispose();
 
@@ -204,7 +204,7 @@ describe("createStudioCrc32WorkerSession", () => {
     });
     await expect(constructionFailure.run(pattern())).rejects.toMatchObject({
       name: "StudioCrc32WorkerError",
-      message: "CRC32 Worker를 생성하지 못했습니다.",
+      message: "CRC32 Worker를 만들지 못했어요.",
     });
     constructionFailure.dispose();
   });
@@ -221,7 +221,7 @@ describe("createStudioCrc32WorkerSession", () => {
       const timed = timedSession.run(timedInput);
       const timedRejection = expect(timed).rejects.toMatchObject({
         name: "StudioCrc32WorkerError",
-        message: "CRC32 Worker 준비 시간이 초과되었습니다.",
+        message: "CRC32 Worker 준비 시간이 초과됐어요.",
       });
       await vi.advanceTimersByTimeAsync(3_000);
       await timedRejection;

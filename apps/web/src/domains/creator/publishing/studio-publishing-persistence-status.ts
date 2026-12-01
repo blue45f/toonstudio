@@ -136,7 +136,7 @@ export function deriveStudioPublishingPersistenceStatus(
       confirmedRevision,
       summaryKo: "서버에 저장 중…",
       summaryEn: "Saving to server…",
-      dockKo: "서버에 변경사항을 저장하고 있습니다…",
+      dockKo: "서버에 변경사항을 저장하고 있어요…",
       dockEn: "Saving changes to the server…",
     });
   }
@@ -149,7 +149,7 @@ export function deriveStudioPublishingPersistenceStatus(
       confirmedRevision,
       summaryKo: "원고 상태를 확인하는 중…",
       summaryEn: "Checking manuscript status…",
-      dockKo: "원고 준비가 끝나면 저장 상태를 표시합니다",
+      dockKo: "원고 준비가 끝나면 저장 상태를 표시해요",
       dockEn: "Save status will appear once preparation finishes",
     });
   }
@@ -162,7 +162,7 @@ export function deriveStudioPublishingPersistenceStatus(
       hasConfirmedServerPersistence,
       confirmedRevision,
       summaryKo: !loggedIn
-        ? "저장 불가 · 서버 저장과 게시는 로그인 후 가능합니다"
+        ? "저장 불가 · 서버 저장과 게시는 로그인 후 가능해요"
         : unpersisted
           ? "서버 저장 실패 · 변경사항이 아직 서버에 반영되지 않았어요"
           : "저장·게시 요청 실패 · 이전 서버 버전은 유지되며 방금 요청은 반영되지 않았어요",
@@ -171,7 +171,7 @@ export function deriveStudioPublishingPersistenceStatus(
         : unpersisted
           ? "Server save failed · Changes have not been saved to the server"
           : "Save or publish failed · Previous server version is intact; latest request was not applied",
-      dockKo: "마지막 서버 저장 요청이 실패했습니다 · 오류를 확인한 뒤 다시 시도해 주세요",
+      dockKo: "마지막 서버 저장 요청이 실패했어요 · 오류를 확인한 뒤 다시 시도해 주세요",
       dockEn: "Last server save failed · Check the error and try again",
     });
   }
@@ -201,7 +201,7 @@ export function deriveStudioPublishingPersistenceStatus(
       confirmedRevision: null,
       summaryKo: "로그인 전 미저장 상태 · 로그인하면 준비한 원고를 서버에 저장할 수 있어요",
       summaryEn: "Unsaved guest draft · Sign in to save your prepared manuscript to the server",
-      dockKo: "서버 미저장 · 로그인 후 초안 저장 및 게시가 가능합니다",
+      dockKo: "서버 미저장 · 로그인 후 초안 저장 및 게시가 가능해요",
       dockEn: "Not saved to server · Sign in to save a draft or publish",
     });
   }
@@ -218,7 +218,7 @@ export function deriveStudioPublishingPersistenceStatus(
       summaryEn: hasConfirmedServerPersistence
         ? "Unsaved changes · Use \"Save draft\" below to update the server version"
         : "Not saved to the server yet · Use \"Save draft\" below to save your first draft",
-      dockKo: "저장 또는 게시하면 현재 변경이 새 서버 버전에 반영됩니다",
+      dockKo: "저장 또는 게시하면 현재 변경이 새 서버 버전에 반영돼요",
       dockEn: "Saving or publishing records current changes in a new server version",
     });
   }
@@ -257,7 +257,7 @@ export function deriveStudioPublishingPersistenceStatus(
       : "No saved manuscript yet · Add images and a title to save a draft",
     dockKo: !loggedIn
       ? "서버 미저장 · 원고를 준비한 뒤 로그인해 저장하세요"
-      : "아직 서버에 저장된 버전이 없습니다",
+      : "아직 서버에 저장된 버전이 없어요",
     dockEn: !loggedIn
       ? "Not saved to server · Prepare your manuscript, then sign in to save"
       : "No version saved to the server yet",

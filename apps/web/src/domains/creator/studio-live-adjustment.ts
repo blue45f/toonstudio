@@ -11,7 +11,7 @@ export function isStudioLiveAdjustment(element: El): element is StudioLiveAdjust
 
 export function createStudioLiveAdjustment(id: string, width: number, height: number): StudioLiveAdjustmentElement {
   if (!id || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-    throw new Error("보정 레이어의 문서 크기가 올바르지 않습니다.");
+    throw new Error("보정 레이어의 문서 크기가 올바르지 않아요.");
   }
   return { id, type: "image", name: "보정 레이어", src: STUDIO_ADJUSTMENT_PLACEHOLDER_SRC,
     x: 0, y: 0, width, height, rotation: 0, opacity: 1,

@@ -55,7 +55,7 @@ function isNotAllowedError(error: unknown): boolean {
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
-  return "로컬 폰트 목록을 읽지 못했습니다.";
+  return "로컬 폰트 목록을 읽지 못했어요.";
 }
 
 /**

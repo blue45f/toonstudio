@@ -88,7 +88,7 @@ export function ReaderTrustSealBadge({
       <ul className="mt-2.5 flex flex-wrap gap-1.5 text-[0.65rem] text-fg-2">
         <li className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-2 py-1">
           <CheckCircle2 className="size-3 text-good" aria-hidden />
-          <span>{seal.commercialAssetsCleared ? "상업 클린 에셋 인증" : "에셋 검토 필요"}</span>
+          <span>{seal.commercialAssetsCleared ? "상업 클린 소재 인증" : "소재 검토 필요"}</span>
         </li>
         <li className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-2 py-1">
           <ShieldCheck className="size-3 text-accent" aria-hidden />

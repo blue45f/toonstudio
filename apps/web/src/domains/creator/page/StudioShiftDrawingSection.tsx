@@ -253,7 +253,7 @@ export function StudioShiftDrawingSection({
               </ul>
             ) : (
               <p className="text-xs text-fg-3">
-                현재 기준선에 걸친 레이어나 컷이 없어 깔끔하게 이동됩니다.
+                현재 기준선에 걸친 레이어나 컷이 없어 깔끔하게 이동돼요.
               </p>
             )}
           </div>

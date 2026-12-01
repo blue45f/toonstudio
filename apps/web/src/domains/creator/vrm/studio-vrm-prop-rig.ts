@@ -1,11 +1,13 @@
 import * as THREE from "three";
-
+import { resolveStudioVrmHeldPropContacts } from "./studio-vrm-held-prop-contacts";
 import {
   resolveStudioVrmHeadwearCrownCompression,
   type StudioVrmHeadwearCrownCompression,
 } from "./studio-vrm-hair-hand-equip-refiner";
-import { measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
+import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
+import { primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
   VRM_PROP_GRIP_FIT_MAX,
   VRM_PROP_GRIP_FIT_MIN,
@@ -64,6 +66,11 @@ export interface VrmPropFaceSocket extends VrmPropHandSocket {
   surfaceMeasured?: boolean;
   /** Crown height in head-bone local metres, unaffected by body root scale. */
   surfaceCrownHeight?: number;
+  /** 원래 헤어에 닿는 모자 밴드의 추가 높이(머리 본 로컬 m). */
+  beretRimLift?: number;
+  beanieRimLift?: number;
+  /** 비니 아랫단에서 실측한 앞머리·뒤통수 깊이의 중앙, 얼굴 방향이 양수다. */
+  beanieRimDepth?: number;
   hairClearanceRequired?: boolean;
 }
 
@@ -313,12 +320,7 @@ export function sanitizeVrmPropRigMetrics(raw: unknown): VrmPropRigMetrics {
     },
     faceSocket: {
       ...sanitizeHandSocket(value.faceSocket, FALLBACK_FACE_SOCKET),
-      ...(value.faceSocket?.surfaceMeasured === true
-        && Number.isFinite(value.faceSocket.surfaceCrownHeight)
-        && value.faceSocket.surfaceCrownHeight! > 0
-        && value.faceSocket.surfaceCrownHeight! < 0.5
-        ? { surfaceMeasured: true, surfaceCrownHeight: value.faceSocket.surfaceCrownHeight,
-          ...(value.faceSocket.hairClearanceRequired ? { hairClearanceRequired: true } : {}) } : {}),
+      ...measuredHeadSocketFields(value.faceSocket),
     },
     boneWorldPositions,
     sources: {
@@ -748,15 +750,6 @@ function anchorBasisQuaternion(anchor: PropAnchorDef): THREE.Quaternion {
   return new THREE.Quaternion().setFromRotationMatrix(basis).normalize();
 }
 
-function primaryAnchor(def: PropDef, instance: PropInstance): PropAnchorDef {
-  const requested = instance.rig?.anchorId
-    ? def.anchors.find((anchor) => anchor.id === instance.rig?.anchorId && anchor.role !== "secondary")
-    : undefined;
-  return requested
-    ?? def.anchors.find((anchor) => anchor.role === "primary" || anchor.role === "surface")
-    ?? def.anchors[0];
-}
-
 /** Definition-only placement contract; persisted instances remain schema-compatible. */
 export function usesVrmPropFaceSocket(def: PropDef, bone: PropAttachBone): boolean {
   return bone === "head" && def.wearSocket === "face";
@@ -797,9 +790,8 @@ export function resolvePropAttachment(
   rawMetrics: VrmPropRigMetrics
 ): ResolvedPropAttachment {
   const metrics = sanitizeVrmPropRigMetrics(rawMetrics);
-  const anchor = primaryAnchor(def, instance);
+  const anchor = primaryPropAnchor(def, instance.rig?.anchorId);
   const rig = instance.rig;
-
   // V1 문서는 top-level transform이 이미 geometry 원점 기준으로 저작되어 있다.
   // anchor를 소급 적용하면 기존 컷이 이동하므로 스마트 리그는 rig가 명시된 V2에만 적용한다.
   if (!rig) {
@@ -839,21 +831,23 @@ export function resolvePropAttachment(
   const faceSocket = faceWear ? metrics.faceSocket : null;
   const headwearSocket = rig.mode === "auto"
     ? studioVrmHeadwearSurfaceSocket(def.id, instance.bone, metrics.faceSocket) : null;
-  const activeSocket = handSocket ?? headwearSocket ?? faceSocket;
+  const fit = getPropFitStatus(def, instance, metrics);
+  const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
+  const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
+  const measuredGrip = measuredPropGripSocket(def.id, anchor, targetHand, metrics, scale, rig.mode === "auto");
+  const activeSocket = measuredGrip ?? handSocket ?? headwearSocket ?? faceSocket;
   const socketBasis = activeSocket
     ? new THREE.Quaternion(...activeSocket.rotationQuaternion).normalize()
     : new THREE.Quaternion();
+  const anchorBasis = anchorBasisQuaternion(anchor);
+  if (measuredGrip) socketBasis.multiply(anchorBasis);
   let adjustedDeltaPosition: Vec3 = [...deltaPosition];
-  let userRotationDeg = addVec3(def.smartRotationDeg ?? def.defaultRotationDeg, deltaRotation);
+  let userRotationDeg: Vec3 = measuredGrip ? [...deltaRotation] : addVec3(def.smartRotationDeg ?? def.defaultRotationDeg, deltaRotation);
   if (mirrored) {
     adjustedDeltaPosition = mirrorPosition(adjustedDeltaPosition);
     userRotationDeg = mirrorEulerDeg(userRotationDeg);
   }
   const socketPosition = addVec3(activeSocket?.position ?? def.defaultPosition, adjustedDeltaPosition);
-
-  const fit = getPropFitStatus(def, instance, metrics);
-  const baseScale = clamp(finite(def.defaultScale) ?? 1, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
-  const scale = clamp(baseScale * fit.fitScale * deltaScale, PROP_RIG_FIT_MIN, PROP_RIG_FIT_MAX);
 
   const userRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(
     THREE.MathUtils.degToRad(userRotationDeg[0]),
@@ -861,8 +855,7 @@ export function resolvePropAttachment(
     THREE.MathUtils.degToRad(userRotationDeg[2]),
     "XYZ"
   ));
-  const anchorInverseRotation = anchorBasisQuaternion(anchor).invert();
-  const wrapperRotation = socketBasis.clone().multiply(userRotation).multiply(anchorInverseRotation).normalize();
+  const wrapperRotation = socketBasis.clone().multiply(userRotation).multiply(anchorBasis.invert()).normalize();
   const euler = new THREE.Euler().setFromQuaternion(wrapperRotation, "XYZ");
   const rotationDeg: Vec3 = [
     THREE.MathUtils.radToDeg(euler.x),
@@ -1470,7 +1463,7 @@ export function inspectAutoGripReadiness(
   ));
   if (
     countValidAutoGripContactsForHand(
-      prospectiveItems,
+      resolveStudioVrmHeldPropContacts(prospectiveItems, metrics),
       hand,
       resolveDefinition,
       metrics,
@@ -1498,7 +1491,7 @@ export function createAutoGripFingerOverrides(
     // 소품을 덮어쓰지 않고 해당 손만 fail-closed해 결정성과 관통 방지를 지킨다.
     posesByHand.set(hand, posesByHand.has(hand) ? null : pose);
   };
-  for (const item of items) {
+  for (const item of resolveStudioVrmHeldPropContacts(items, metrics)) {
     if ((item.rig?.autoFingerPose ?? false) !== true) continue;
     const side = handSide(item.bone);
     if (!side) continue;

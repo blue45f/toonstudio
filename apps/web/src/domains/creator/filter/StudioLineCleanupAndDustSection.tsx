@@ -1,10 +1,10 @@
 /**
  * CSP 선화 정리·먼지 제거·입체 팽창·분위기 색감 맞추기 통합 한국어 인스펙터 섹션.
  *
- * `imageSrc`와 `onCommitImageSrc`가 전달되면 모든 버튼이 실제 픽셀 엔진(`applyDustRemoval`,
- * `selectDustMask`, `applyBrightnessToAlpha`, `applyChangeLineColor`, `applyAdjustLineWidth`,
+ * `imageSrc`와 `onCommitImageSrc`가 전달되면 보정 버튼이 실제 픽셀 엔진(`applyDustRemoval`,
+ * `applyBrightnessToAlpha`, `applyChangeLineColor`, `applyAdjustLineWidth`,
  * `applyInflateFilter`, `buildMoodPresetColorTransferLut` + `applyLabColorTransferLut`)을
- * 오프스크린 캔버스에서 직접 실행해 레이어 이미지를 갱신한다.
+ * 오프스크린 캔버스에서 직접 실행해 레이어 이미지를 갱신한다. 먼지 선택은 픽셀 선택 이력으로만 전달한다.
  *
  * Clean-room implementation based on Ghidra/REA behavioral specification:
  * - evidence_id: ev_15e228e28971596b30e7ed81ed1948b9b94a4f9f1077f50da55441fb336580be
@@ -14,7 +14,7 @@
  */
 
 import { Eraser, Palette, PenLine, Sparkles, SunMedium, WandSparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   applyLabColorTransferLut,
@@ -25,7 +25,6 @@ import {
 
 import {
   applyDustRemoval,
-  selectDustMask,
   STUDIO_DUST_REMOVAL_MODE_LABELS,
   STUDIO_DUST_REMOVAL_MODES,
 } from "./studio-dust-removal";
@@ -36,7 +35,6 @@ import {
   applyChangeLineColor,
 } from "./studio-line-art-cleanup";
 import {
-  overlayDustSelectionMaskRgba,
   runStudioRasterDataUrlProcessor,
 } from "./studio-raster-dataurl-runner";
 
@@ -59,7 +57,7 @@ export interface StudioLineCleanupAndDustSectionProps {
   readonly onCommitImageSrc?: (nextSrc: string) => void;
   readonly disabled?: boolean;
   readonly onApplyDustRemoval?: (options: DustRemovalOptions) => void;
-  readonly onSelectDustMask?: (options: DustRemovalOptions) => void;
+  readonly onSelectDustMask?: (options: DustRemovalOptions, signal: AbortSignal) => boolean | void | Promise<boolean | void>;
   readonly onApplyBrightnessToAlpha?: (options: BrightnessToAlphaOptions) => void;
   readonly onApplyChangeLineColor?: (options: ChangeLineColorOptions) => void;
   readonly onApplyAdjustLineWidth?: (options: AdjustLineWidthOptions) => void;
@@ -151,6 +149,26 @@ export function StudioLineCleanupAndDustSection({
     }
   };
 
+  const selectionRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => selectionRequest.current?.abort(), [imageSrc, disabled]);
+
+  async function selectDust() {
+    if (!onSelectDustMask || selectionRequest.current) return;
+    const controller = new AbortController();
+    selectionRequest.current = controller;
+    setBusy(true);
+    setStatusNote(null);
+    try {
+      const selected = await onSelectDustMask(currentDustOptions, controller.signal);
+      if (!controller.signal.aborted) setStatusNote(selected === false ? "조건에 맞는 먼지나 빈틈이 없어요." : "원고에서 해당 픽셀을 선택했어요.");
+    } catch (error) {
+      if (!controller.signal.aborted) setStatusNote(error instanceof Error ? error.message : "먼지를 선택하지 못했어요.");
+    } finally {
+      selectionRequest.current = null;
+      setBusy(false);
+    }
+  }
+
   const controlsLocked = disabled || busy;
 
   return (
@@ -240,17 +258,11 @@ export function StudioLineCleanupAndDustSection({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              disabled={controlsLocked}
-              onClick={() => {
-                onSelectDustMask?.(currentDustOptions);
-                void executeLivePixelOp("먼지 마스크 표시", (rgba, width, height) => {
-                  const detected = selectDustMask({ data: rgba, width, height }, currentDustOptions);
-                  return overlayDustSelectionMaskRgba({ data: rgba, width, height }, detected.mask);
-                });
-              }}
+              disabled={controlsLocked || !onSelectDustMask}
+              onClick={() => void selectDust()}
               className={cn(BUTTON_BASE, "border-line bg-card text-fg-2 hover:bg-raised")}
             >
-              먼지 마스크 표시
+              먼지 선택
             </button>
             <button
               type="button"

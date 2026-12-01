@@ -148,7 +148,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
   const policy = input.capacityProfile?.policy ?? input.policy ?? VIRTUAL_THREE_RENDERER_CAPACITY_POLICY;
   const unknowns: { resource: string; reason: string }[] = [];
   const unknown = (resource: string, reason: string) => { unknowns.push({ resource, reason }); };
-  if (input.capacityProfile !== undefined && input.policy !== undefined) unknown("capacity-policy", "capacity profile과 개별 policy를 중복 전달할 수 없습니다.");
+  if (input.capacityProfile !== undefined && input.policy !== undefined) unknown("capacity-policy", "capacity profile과 개별 policy를 중복 전달할 수 없어요.");
   const cpuBuffers = new Set<ArrayBufferLike>();
   const measuredAttributes = new Set<object>();
   const gpuAttributes = new Set<object>();
@@ -162,7 +162,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
   let cpuBytes = 0, geometryBytes = 0, instanceBytes = 0, boneBytes = 0, gpuGeometry = 0;
   let gpuTextures = 0, decodedCpu = 0, targetExtra = 0, shadows = 0, boneAndMorph = 0, morphCpu = 0, pendingGpu = 0, sourceCpu = 0;
   const safe = (resource: string, value: number): number => {
-    if (!validBytes(value)) { unknown(resource, "안전한 바이트 상한을 계산할 수 없습니다."); return 0; }
+    if (!validBytes(value)) { unknown(resource, "안전한 바이트 상한을 계산할 수 없어요."); return 0; }
     return value;
   };
   const addCpu = (value: unknown) => {
@@ -172,7 +172,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
   const attribute = (value: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | THREE.GLBufferAttribute, kind: "geometry" | "instance", gpuUpload = true) => {
     const storage = value instanceof THREE.InterleavedBufferAttribute ? value.data : value;
     if (!(storage instanceof THREE.BufferAttribute) && !(storage instanceof THREE.InterleavedBuffer)) {
-      unknown("external-geometry-buffer", "외부 GLBufferAttribute의 byteLength를 관측할 수 없습니다."); return;
+      unknown("external-geometry-buffer", "외부 GLBufferAttribute의 byteLength를 관측할 수 없어요."); return;
     }
     addCpu(storage.array);
     if (!measuredAttributes.has(storage)) {
@@ -208,13 +208,13 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
     const rawImage: unknown = value.image;
     for (const mip of value.mipmaps) countImageData(mip);
     const images: readonly unknown[] = Array.isArray(rawImage) ? rawImage : [rawImage];
-    if (images.length === 0) { unknown(resource, "texture 이미지가 없습니다."); return; }
+    if (images.length === 0) { unknown(resource, "texture 이미지가 없어요."); return; }
     const pixelBytes = bytesPerPixel(value);
-    if (pixelBytes === null) { unknown(resource, "texture format/type의 할당 상한을 알 수 없습니다."); return; }
+    if (pixelBytes === null) { unknown(resource, "texture format/type의 할당 상한을 알 수 없어요."); return; }
     let gpuBytes = 0;
     for (const image of images) {
       const size = imageSize(image);
-      if (!size) { unknown(resource, "실제 decoded texture 치수를 알 수 없습니다."); continue; }
+      if (!size) { unknown(resource, "실제 decoded texture 치수를 알 수 없어요."); continue; }
       countImageData(image);
       let width = size.width, height = size.height, depth = size.depth, bytes = 0;
       const mips = value.generateMipmaps || value.mipmaps.length > 1 || (isRecord(image) && Array.isArray(image.mipmaps) && image.mipmaps.length > 1);
@@ -239,13 +239,13 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
     if (targets.has(value)) return;
     targets.add(value);
     if (!dimension(value.width) || !dimension(value.height) || !dimension(value.depth) || !validBytes(value.samples)) {
-      unknown("render-target", "target 치수·depth·sample 수가 유효하지 않습니다."); return;
+      unknown("render-target", "target 치수, depth, sample 수가 유효하지 않아요."); return;
     }
     let colorBytes = 0;
     for (const color of value.textures) {
       texture(color, "render-target-color");
       const perPixel = bytesPerPixel(color);
-      if (perPixel === null) unknown("render-target-color", "MSAA color attachment 형식을 알 수 없습니다.");
+      if (perPixel === null) unknown("render-target-color", "MSAA color attachment 형식을 알 수 없어요.");
       else colorBytes += perPixel;
     }
     if (value.depthTexture) texture(value.depthTexture, "render-target-depth");
@@ -268,7 +268,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
   const uniform = (value: unknown): void => {
     if (value instanceof THREE.Texture) { texture(value); return; }
     if (!isRecord(value) || ArrayBuffer.isView(value) || isMathPrimitive(value) || uniformObjects.has(value)) return;
-    if (uniformObjects.size >= 4096) { unknown("shader-uniforms", "uniform 자원 그래프의 상한을 넘었습니다."); return; }
+    if (uniformObjects.size >= 4096) { unknown("shader-uniforms", "uniform 자원 그래프의 상한을 넘었어요."); return; }
     uniformObjects.add(value);
     if (Array.isArray(value)) for (const child of value) uniform(child);
     else for (const child of Object.values(value)) uniform(child);
@@ -289,10 +289,10 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
     const morphAttribute = value.morphAttributes.position || value.morphAttributes.normal || value.morphAttributes.color;
     const morphs = morphAttribute?.length ?? 0;
     if (morphs > 0) {
-      if (!dimension(input.maxTextureSize)) unknown(value.uuid, "morph texture 상한에 필요한 maxTextureSize가 없습니다.");
+      if (!dimension(input.maxTextureSize)) unknown(value.uuid, "morph texture 상한에 필요한 maxTextureSize가 없어요.");
       else {
         const vertices = value.attributes.position?.count;
-        if (!dimension(vertices)) unknown(value.uuid, "morph 정점 수를 알 수 없습니다.");
+        if (!dimension(vertices)) unknown(value.uuid, "morph 정점 수를 알 수 없어요.");
         else {
           // WebGLMorphtargets의 고정 RGBA 슬롯: position=0, normal=1, color=2다.
           const streams = value.morphAttributes.color !== undefined ? 3 : value.morphAttributes.normal !== undefined ? 2 : 1;
@@ -326,7 +326,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
     if (node instanceof THREE.SkinnedMesh && !skeletons.has(node.skeleton)) {
       const skeleton = node.skeleton; skeletons.add(skeleton);
       const boneMatrices = skeleton.boneMatrices;
-      if (boneMatrices === null) unknown(skeleton.uuid, "실제 bone matrix buffer를 확인할 수 없습니다.");
+      if (boneMatrices === null) unknown(skeleton.uuid, "실제 bone matrix buffer를 확인할 수 없어요.");
       else { addCpu(boneMatrices); boneBytes += boneMatrices.byteLength; }
       if (skeleton.boneTexture) texture(skeleton.boneTexture, "bone-texture");
       else if (boneMatrices !== null && skeleton.bones.length > 0) {
@@ -342,7 +342,7 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
       if (!shadow.map) {
         const extents = shadow.getFrameExtents();
         const width = shadow.mapSize.x * extents.x, height = shadow.mapSize.y * extents.y;
-        if (!dimension(width) || !dimension(height)) unknown(node.uuid, "shadow map 치수를 알 수 없습니다.");
+        if (!dimension(width) || !dimension(height)) unknown(node.uuid, "shadow map 치수를 알 수 없어요.");
         else shadows += safe("anticipated-shadow-target", page(width * height * (input.shadowMapType === THREE.VSMShadowMap ? 20 : 8)));
       } else if (input.shadowMapType === THREE.VSMShadowMap && !shadow.mapPass) {
         shadows += safe("anticipated-shadow-pass", page(shadow.map.width * shadow.map.height * 12));
@@ -354,17 +354,17 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
   for (const value of input.renderTargets ?? []) target(value);
   const sourceIds = new Set<string>();
   for (const source of input.sourceInputs) {
-    if (!source.id || sourceIds.has(source.id)) { unknown("source-lease", "동시 source lease ID는 중복 없이 구분해야 합니다."); continue; }
+    if (!source.id || sourceIds.has(source.id)) { unknown("source-lease", "동시 source lease ID는 중복 없이 구분해야 해요."); continue; }
     sourceIds.add(source.id);
     const values = [source.blobBytes, source.bufferCopyBytes, source.decodedGeometryBytes, source.decodedImageBytes];
-    if (!values.every(validBytes)) { unknown(source.id, "source/decode/copy byte 수가 유효하지 않습니다."); continue; }
+    if (!values.every(validBytes)) { unknown(source.id, "source/decode/copy byte 수가 유효하지 않아요."); continue; }
     sourceCpu += safe(source.id, values.reduce((sum, value) => sum + value, 0));
     // 종횡비를 모르는 decode 전에는 가늘고 긴 1D 유사 이미지의 mip chain(최대 2배)도 포함한다.
     if (source.pendingDecode) pendingGpu += safe(source.id, page(source.decodedGeometryBytes) + page(source.decodedImageBytes * 2));
   }
   const fb = input.framebuffer;
   let framebufferBytes = 0;
-  if (!fb.contextAvailable || !dimension(fb.width) || !dimension(fb.height) || !validBytes(fb.samples)) unknown("default-framebuffer", "renderer context·실제 drawing buffer 치수·sample 수를 알 수 없습니다.");
+  if (!fb.contextAvailable || !dimension(fb.width) || !dimension(fb.height) || !validBytes(fb.samples)) unknown("default-framebuffer", "renderer context·실제 drawing buffer 치수·sample 수를 알 수 없어요.");
   else {
     // 표시/합성용 단일 sample color 3개 예약에 MSAA 배율을 다시 곱하지 않는다.
     // antialias가 없으면 color 3개+depth, 있으면 별도의 color/depth MSAA attachment를 센다.
@@ -372,10 +372,10 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
     const attachments = 4 * 3 + (fb.samples > 1 ? (4 + depthBytes) * fb.samples : depthBytes);
     framebufferBytes = safe("default-framebuffer", page(fb.width * fb.height * attachments));
   }
-  if (!dimension(policy.maxAccountedBytes) || !validBytes(policy.jsWasmAndDriverReservationBytes)) unknown("capacity-policy", "명시 정책 예산이 유효하지 않습니다.");
+  if (!dimension(policy.maxAccountedBytes) || !validBytes(policy.jsWasmAndDriverReservationBytes)) unknown("capacity-policy", "명시 정책 예산이 유효하지 않아요.");
   const knownConservative = gpuGeometry + gpuTextures + decodedCpu + targetExtra + shadows + framebufferBytes + boneAndMorph + morphCpu + pendingGpu;
   const knownAccounted = cpuBytes + sourceCpu + knownConservative + policy.jsWasmAndDriverReservationBytes;
-  if (!validBytes(knownAccounted)) unknown("accounted-total", "합계가 안전한 정수 범위를 넘었습니다.");
+  if (!validBytes(knownAccounted)) unknown("accounted-total", "합계가 안전한 정수 범위를 넘었어요.");
   return {
     schema: "toonstudio.virtual-three-renderer-inventory.v1", cameraId: input.camera.uuid,
     deviceVramMeasured: false, physicalRamMeasured: false, calibrated: false,
@@ -387,22 +387,22 @@ export function collectVirtualThreeSceneInventory(input: VirtualThreeSceneInvent
       capacityProfileValidation: input.policy === undefined ? input.capacityProfile?.validation ?? null : null },
     unknowns, knownAccountedSubtotalBytes: knownAccounted, accountedTotalBytes: unknowns.length ? null : knownAccounted,
     assumptions: [
-      "관측한 ArrayBuffer/attribute 길이와 texture 치수는 기기 VRAM 또는 프로세스 물리 RAM 측정이 아니다.",
-      "GPU texture는 실제 source 객체와 Three의 14필드 cache key 및 업로드 타입으로 공유를 센다. RenderTarget attachment는 합치지 않는다. 공유 Texture의 CPU/mipmap은 계속 조사한다.",
+      "관측한 ArrayBuffer/attribute 길이와 texture 치수는 기기 VRAM 또는 프로세스 물리 RAM 측정이 아니에요.",
+      "GPU texture는 실제 source 객체와 Three의 14필드 cache key 및 업로드 타입으로 공유를 세요. RenderTarget attachment는 합치지 않아요. 공유 Texture의 CPU/mipmap은 계속 조사해요.",
       "GPU 논리 할당은 공유 자원 중복 제거·4096B 정렬·RGB padding·mip/cube/depth/MSAA 및 미생성 bone/morph/shadow를 보수 계수로 센다.",
-      "morph 원본 attribute는 CPU만 세고, Three의 고정 position/normal/color 슬롯으로 생성하는 별도 Float32Array CPU와 RGBA32F array texture GPU를 각각 예약한다.",
-      `압축 texture는 RGBA32F 전개 상한을 예약한다. 미관측 엔진 cache/PMREM·JS/WASM·driver는 명시 ${policy.jsWasmAndDriverReservationBytes}B 정책 예약의 범위이며 기기 보장이 아니다.`,
-      "source CPU peak는 호출자가 보고한 blob/copy/decode의 동시존재량을 scene CPU와 추가 합산한 보수 예약이다. lease는 SHA로 합치지 않는다.",
-      "default framebuffer는 단일 sample 표시용 color 3개와 별도의 MSAA color/depth를 보수 예약한다. 표시용 color에 MSAA 배율을 중복 적용하지 않으며 실제 swapchain 수나 물리 allocation 증명이 아니다.",
-      "다른 target이 bound 상태면 default framebuffer sample 수는 GL 상태 변경 없이 MAX_SAMPLES 상한으로 예약한다.",
-      "상한 초과 또는 unknown이면 기존 테마를 유지한다. 화질·기능·해상도를 낮추는 fallback 근거가 아니다.",
+      "morph 원본 attribute는 CPU만 세고, Three의 고정 position/normal/color 슬롯으로 생성하는 별도 Float32Array CPU와 RGBA32F array texture GPU를 각각 예약해요.",
+      `압축 texture는 RGBA32F 전개 상한을 예약해요. 미관측 엔진 cache/PMREM, JS/WASM, driver는 명시 ${policy.jsWasmAndDriverReservationBytes}B 정책 예약의 범위이며 기기 보장이 아니에요.`,
+      "source CPU peak는 호출자가 보고한 blob/copy/decode의 동시존재량을 scene CPU와 추가 합산한 보수 예약이에요. lease는 SHA로 합치지 않아요.",
+      "default framebuffer는 단일 sample 표시용 color 3개와 별도의 MSAA color/depth를 보수 예약해요. 표시용 color에 MSAA 배율을 중복 적용하지 않으며 실제 swapchain 수나 물리 allocation 증명이 아니에요.",
+      "다른 target이 bound 상태면 default framebuffer sample 수는 GL 상태 변경 없이 MAX_SAMPLES 상한으로 예약해요.",
+      "상한을 넘거나 unknown이면 기존 테마를 유지해요. 화질, 기능, 해상도를 낮추는 fallback 근거가 아니에요.",
     ],
   };
 }
 
 export class VirtualThreeRendererCapacityError extends Error {
   constructor(readonly inventory: VirtualThreeRendererInventory) {
-    super(inventory.unknowns.length ? "3D 자원 크기를 확인할 수 없어 기존 테마를 유지합니다." : "3D 테마의 명시 자원 예산을 초과해 기존 테마를 유지합니다.");
+    super(inventory.unknowns.length ? "3D 자원 크기를 확인할 수 없어 기존 테마를 유지해요." : "3D 테마의 명시 자원 예산을 초과해 기존 테마를 유지해요.");
     this.name = "VirtualThreeRendererCapacityError";
   }
 }

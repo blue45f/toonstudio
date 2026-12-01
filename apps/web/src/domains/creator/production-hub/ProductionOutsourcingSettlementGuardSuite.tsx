@@ -69,7 +69,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
         "Division Outsourcing Escrow Settlement · Revision Scope Guard · 3.3% Withholding / Biz Postpaid Ledger",
       )}
       description={bt(
-        "크몽 엔터프라이즈(/enterprise/simple-apply/gate · /kmongbiz/biz-postpaid/histories) 역공학 근거를 바탕으로 컷 단가·난이도 할증·무료 수정 초과 할증·3.3% 원천징수/10% 세금계산서를 자동 정산합니다.",
+        "크몽 엔터프라이즈(/enterprise/simple-apply/gate · /kmongbiz/biz-postpaid/histories) 역공학 근거를 바탕으로 컷 단가·난이도 할증·무료 수정 초과 할증·3.3% 원천징수/10% 세금계산서를 자동 정산해요.",
         "Automated per-cut rate, scene difficulty multiplier, excess revision surcharge guard, and 3.3% freelancer withholding vs. 10% corporate VAT settlement ledger.",
       )}
       action={(

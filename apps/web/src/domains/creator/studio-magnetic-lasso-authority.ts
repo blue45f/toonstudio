@@ -82,6 +82,6 @@ export function resolveStudioMagneticLassoGesture(
     status: "rejected",
     providerId: STUDIO_MAGNETIC_LASSO_PROVIDER_ID,
     field: null,
-    reason: "선택한 자석 올가미 표면을 아직 준비하지 못했습니다.",
+    reason: "선택한 자석 올가미 표면을 아직 준비하지 못했어요.",
   };
 }

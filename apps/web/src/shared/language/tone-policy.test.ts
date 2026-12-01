@@ -12,11 +12,19 @@ import {
 } from "./tone-policy";
 
 describe("말투 정책 선언 (BLUEPRINT §3.4)", () => {
-  it("기본은 해요체이고 법적·결제 표면만 합니다체를 허용한다", () => {
-    expect(TONE_POLICY).toEqual({ general: "polite", legal: "formal", payment: "formal" });
+  it("기본은 해요체이고 법적·결제·설명 문서 표면만 합니다체를 허용한다", () => {
+    expect(TONE_POLICY).toEqual({ general: "polite", legal: "formal", payment: "formal", explanation: "formal" });
     expect(toneForSurface("general")).toBe("polite");
     expect(toneForSurface("legal")).toBe("formal");
     expect(toneForSurface("payment")).toBe("formal");
+  });
+
+  it("설명 문서(기술 소개) 예외는 합니다체로 통일하며 혼재는 여전히 위반이다 (2026-11-30 사용자 결정)", () => {
+    expect(toneForSurface("explanation")).toBe("formal");
+    expect(resolveToneRegister({ surfaceKind: "explanation", templateTone: "polite" })).toBe("formal");
+    const doc = "작업 종류마다 권위를 하나만 둡니다. 서버가 잠들어도 그림은 기기에 남습니다.";
+    expect(findToneViolations(doc, toneForSurface("explanation"))).toEqual([]);
+    expect(findToneViolations(`${doc} 질문이 나오면 여기서 찾으세요.`, toneForSurface("explanation")).map((v) => v.tone)).toEqual(["polite"]);
   });
 
   it("표면 종류 선언이 템플릿 변형 기본 말투보다 우선한다", () => {

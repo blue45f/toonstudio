@@ -94,7 +94,7 @@ export function FeedbackPage() {
     <header className="fb-hero">
       <div>
         <h1 className="fb-hero-title">{bi("제보와 제안", "Feedback")}</h1>
-        <p className="fb-hero-description">{bi("버그를 제보하거나 필요한 기능을 제안하세요. 접수된 글에서 답변과 처리 상태를 확인할 수 있습니다.", "Report a bug or suggest a feature. Open a post to see replies and track its progress.")}</p>
+        <p className="fb-hero-description">{bi("버그를 제보하거나 필요한 기능을 제안하세요. 접수된 글에서 답변과 처리 상태를 확인할 수 있어요.", "Report a bug or suggest a feature. Open a post to see replies and track its progress.")}</p>
       </div>
       <div className="fb-hero-aside">
         <div className="fb-process" aria-label={bi("제보 처리 과정", "Feedback handling process")}><span><b>01</b>{bi("접수", "Intake")}</span><span><b>02</b>{bi("검토·논의", "Review & discussion")}</span><span><b>03</b>{bi("반영 안내", "Resolution notes")}</span></div>
@@ -113,16 +113,16 @@ export function FeedbackPage() {
         <div className="fb-tabs" role="group" aria-label={bi("제보 유형 필터", "Filter by feedback type")}>{(["all", ...FEEDBACK_KINDS] as const).map((value) => <button type="button" key={value} aria-pressed={filters.category === value} onClick={() => setFilters((previous) => ({ ...previous, category: value }))}>{value === "all" ? bi("전체", "All") : kindLabels[value]}</button>)}</div>
         <div className="fb-filters"><div className="fb-status-filter"><label htmlFor="fb-progress-filter">{bi("처리 상태", "Progress")}</label><select id="fb-progress-filter" value={filters.progress} onChange={(event) => setFilters((previous) => ({ ...previous, progress: event.target.value as FeedbackFilters["progress"] }))}><option value="all">{bi("전체 상태", "All statuses")}</option>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{progressLabels[value]}</option>)}</select></div><button type="button" className="fb-my-posts" aria-pressed={filters.mine && !!userId} disabled={!userId} title={!userId ? bi("로그인 후 사용할 수 있어요", "Available after sign-in") : undefined} onClick={() => setFilters((previous) => ({ ...previous, mine: !previous.mine }))}><Check size={13} aria-hidden="true" /> {bi("내 제보", "My posts")}</button><span className="fb-caption fb-order">{bi("최신순", "Newest first")}</span></div>
         {filtered && <div className="fb-active-filters">{filters.query && <span>{bi("검색:", "Search:")} {filters.query}</span>}{filters.tag && <span>{bi("태그:", "Tag:")} #{filters.tag}</span>}<button type="button" className="fb-text-button" onClick={() => { setFilters(EMPTY_FILTERS); setSearch(""); }}>{bi("필터 초기화", "Clear filters")} <X size={13} aria-hidden="true" /></button></div>}
-        {createdNotice && <p className="fb-success fb-confirmation" role="status"><Check size={17} aria-hidden="true" />{bi("제보가 등록되었습니다. 운영자의 검토와 다른 사용자의 의견을 이곳에서 확인할 수 있어요.", "Your feedback was posted. Follow the operator's review and other users' opinions right here.")}<button type="button" className="fb-icon-button" aria-label={bi("등록 알림 닫기", "Dismiss the confirmation")} onClick={() => setCreatedNotice(false)}><X size={15} aria-hidden="true" /></button></p>}
+        {createdNotice && <p className="fb-success fb-confirmation" role="status"><Check size={17} aria-hidden="true" />{bi("제보를 등록했어요. 운영자의 검토와 다른 사용자의 의견을 여기서 확인할 수 있어요.", "Your feedback was posted. Follow the operator's review and other users' opinions right here.")}<button type="button" className="fb-icon-button" aria-label={bi("등록 알림 닫기", "Dismiss the confirmation")} onClick={() => setCreatedNotice(false)}><X size={15} aria-hidden="true" /></button></p>}
         <div aria-busy={feed.loading}>
           {feed.loading && (feed.items.length
-            ? <p className="fb-caption" role="status">{bi("최신 제보를 확인하고 있어요. 작성 중인 내용은 유지됩니다.", "Fetching the latest feedback. Your draft is preserved.")}</p>
+            ? <p className="fb-caption" role="status">{bi("최신 제보를 확인하고 있어요. 작성 중인 내용은 그대로 있어요.", "Fetching the latest feedback. Your draft is preserved.")}</p>
             : <div className="fb-skeletons" role="status" aria-label={bi("제보 목록을 불러오는 중", "Loading the feedback list")}>{[0, 1, 2].map((key) => <div key={key} className="fb-skeleton skeleton" />)}</div>)}
           {feed.error && <MotionEmptyState
             kind="error"
             title={bi("제보 목록을 불러오지 못했어요", "Could not load the feedback list")}
             description={feed.items.length > 0
-              ? bi(`${feed.error} 아래는 이전에 불러온 목록입니다. 최신 내용을 확인한 뒤 다시 참여할 수 있어요.`, `${feed.error} Below is the previously loaded list. You can join again after checking for updates.`)
+              ? bi(`${feed.error} 아래는 이전에 불러온 목록이에요. 최신 내용을 확인한 뒤 다시 참여할 수 있어요.`, `${feed.error} Below is the previously loaded list. You can join again after checking for updates.`)
               : feed.error}
             action={
               <button type="button" className="fb-button" onClick={feed.refresh}>{bi("다시 불러오기", "Reload")}</button>
@@ -152,7 +152,7 @@ export function FeedbackPage() {
           <summary><span><MessageSquarePlus size={18} aria-hidden="true" />{bi("새 제보 작성", "Write a new post")}</span><span className="fb-caption">{bi("열기 / 접기", "Open / close")}</span></summary>
           <div className="fb-composer-content"><FeedbackComposer key={userId ?? "guest"} kind={kind} onKindChange={setKind} userId={userId} hydrated={hydrated} apiReady={feed.apiReady} onCreated={created} onSearch={searchExisting} /></div>
         </details>
-        <section className="fb-guidelines" aria-labelledby="fb-guidelines-title"><h2 id="fb-guidelines-title">{bi("제보 작성 안내", "Posting guidelines")}</h2><p><b>{bi("하나의 글에는 하나의 주제", "One post, one topic")}</b><br />{bi("관련 기능과 원하는 결과를 구체적으로 알려주세요.", "Describe the related feature and the outcome you want, concretely.")}</p><p><b>{bi("같은 의견에는 공감과 댓글", "Empathy and comments on similar posts")}</b><br />{bi("중복 제보 대신 경험을 보태면 검토에 도움이 됩니다.", "Adding your experience instead of duplicating helps the review.")}</p><p><b>{bi("답변과 실제 반영은 구분합니다", "Answers and real resolutions are different")}</b><br />{bi("‘운영자 답변’은 응답 여부, ‘처리 상태’는 개선 진행 상황입니다.", "'Operator answer' means a response; 'progress' shows how the fix is going.")}</p><a href="/contact" className="fb-text-button">{bi("문의·제휴 안내", "Contact & partnership guide")} <ArrowUpRight size={14} aria-hidden="true" /></a></section>
+        <section className="fb-guidelines" aria-labelledby="fb-guidelines-title"><h2 id="fb-guidelines-title">{bi("제보 작성 안내", "Posting guidelines")}</h2><p><b>{bi("하나의 글에는 하나의 주제", "One post, one topic")}</b><br />{bi("관련 기능과 원하는 결과를 구체적으로 알려주세요.", "Describe the related feature and the outcome you want, concretely.")}</p><p><b>{bi("같은 의견에는 공감과 댓글", "Empathy and comments on similar posts")}</b><br />{bi("중복 제보 대신 경험을 보태면 검토에 도움이 돼요.", "Adding your experience instead of duplicating helps the review.")}</p><p><b>{bi("답변과 실제 반영은 달라요", "Answers and real resolutions are different")}</b><br />{bi("‘운영자 답변’은 응답 여부, ‘처리 상태’는 개선 진행 상황이에요.", "'Operator answer' means a response; 'progress' shows how the fix is going.")}</p><a href="/contact" className="fb-text-button">{bi("문의·제휴 안내", "Contact & partnership guide")} <ArrowUpRight size={14} aria-hidden="true" /></a></section>
       </aside>
     </div>
   </Container>;

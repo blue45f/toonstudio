@@ -87,7 +87,7 @@ const LIMITED_AREA_LABELS: Record<StudioProductionLimitedArea, string> = {
   pages: "페이지",
   frames: "컷",
   text: "텍스트",
-  assets: "에셋",
+  assets: "소재",
   issues: "이슈",
 };
 
@@ -256,7 +256,7 @@ export function StudioProductionInsightsPanel({
               id="studio-production-insights-description"
               className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3"
             >
-              현재 에피소드의 문서 구조를 읽어 제작량, 검토 흐름, AI 에셋과 해결할 이슈를 한눈에 정리합니다.
+              현재 에피소드의 문서 구조를 읽어 제작량, 검토 흐름, AI 소재, 해결할 이슈를 한 화면에 정리해요.
             </p>
           </div>
           <button
@@ -283,10 +283,10 @@ export function StudioProductionInsightsPanel({
                   {panelStatusText("studio.panelStatus.productionInsights.structureEmpty", "아직 분석할 제작 구조가 없어요")}
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                  페이지에 컷, 대사, 내레이션이나 에셋을 추가하면 제작량과 검토 커버리지가 여기에 자동으로 나타납니다.
+                  페이지에 컷, 대사, 내레이션이나 소재를 추가하면 제작량과 검토 범위가 여기에 자동으로 나타나요.
                 </p>
                 <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
-                  읽기 시간은 독자 추적값이 아니라 공백 제외 300자/분과 컷당 2초를 더한 편집용 추정치입니다.
+                  읽기 시간은 독자를 추적한 값이 아니라, 공백을 뺀 분당 300자와 컷당 2초를 더한 편집용 추정치예요.
                 </p>
               </div>
             </section>
@@ -306,7 +306,7 @@ export function StudioProductionInsightsPanel({
                     <h3 id="production-volume-title" className="text-sm font-bold text-fg">
                       제작량
                     </h3>
-                    <p className="mt-0.5 text-xs text-fg-3">페이지부터 읽기 흐름까지, 현재 저장 구조의 스냅샷입니다.</p>
+                    <p className="mt-0.5 text-xs text-fg-3">페이지부터 읽기 흐름까지, 지금 저장 구조를 찍어 둔 스냅샷이에요.</p>
                   </div>
                   <span className="text-[0.68rem] text-fg-3">공백 제외 텍스트 기준</span>
                 </div>
@@ -386,7 +386,7 @@ export function StudioProductionInsightsPanel({
                     <h3 id="review-pipeline-title" className="text-sm font-bold text-fg">
                       검토 파이프라인
                     </h3>
-                    <p className="mt-0.5 text-xs text-fg-3">상태 추적과 편집 잠금이 전체 페이지에 얼마나 적용됐는지 보여줍니다.</p>
+                    <p className="mt-0.5 text-xs text-fg-3">상태 추적과 편집 잠금이 전체 페이지에 얼마나 적용됐는지 보여 줘요.</p>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[0.68rem] font-semibold text-fg-2">
                     <LockKeyhole size={11} aria-hidden /> 잠금 {formatCount(insights.review.lockedPageCount)}
@@ -432,7 +432,7 @@ export function StudioProductionInsightsPanel({
                     {insights.review.approvedUnlockedPageCount > 0 && (
                       <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-warn">
                         <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
-                        승인된 페이지 {formatCount(insights.review.approvedUnlockedPageCount)}개가 잠겨 있지 않습니다. 실수 편집 위험을 확인하세요.
+                        승인된 페이지 {formatCount(insights.review.approvedUnlockedPageCount)}개가 잠겨 있지 않아요. 실수로 고칠 위험이 없는지 확인하세요.
                       </p>
                     )}
                   </div>
@@ -441,25 +441,25 @@ export function StudioProductionInsightsPanel({
                     <CoverageRow
                       label="상태 추적 커버리지"
                       value={insights.review.coverage.trackedPercent}
-                      detail={`${formatCount(reviewTrackedCount)}개 페이지에 검토 상태가 있습니다.`}
+                      detail={`페이지 ${formatCount(reviewTrackedCount)}개에 검토 상태가 있어요.`}
                       barClassName="bg-cool"
                     />
                     <CoverageRow
                       label="승인 커버리지"
                       value={insights.review.coverage.approvedPercent}
-                      detail={`${formatCount(insights.review.statusCounts.approved)}개 페이지가 승인됐습니다.`}
+                      detail={`페이지 ${formatCount(insights.review.statusCounts.approved)}개가 승인됐어요.`}
                       barClassName="bg-good"
                     />
                     <CoverageRow
                       label="잠금 커버리지"
                       value={insights.review.coverage.lockedPercent}
-                      detail={`${formatCount(insights.review.lockedPageCount)}개 페이지가 로컬 편집 잠금 상태입니다.`}
+                      detail={`페이지 ${formatCount(insights.review.lockedPageCount)}개가 로컬에서 편집이 잠겨 있어요.`}
                       barClassName="bg-accent"
                     />
                     <CoverageRow
                       label="수정 요청 비율"
                       value={insights.review.coverage.changesRequestedPercent}
-                      detail={`${formatCount(insights.review.statusCounts["changes-requested"])}개 페이지에 수정 요청이 있습니다.`}
+                      detail={`페이지 ${formatCount(insights.review.statusCounts["changes-requested"])}개에 수정 요청이 있어요.`}
                       barClassName="bg-warn"
                     />
                   </div>
@@ -472,9 +472,9 @@ export function StudioProductionInsightsPanel({
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h3 id="ai-provenance-title" className="flex items-center gap-1.5 text-sm font-bold text-fg">
-                      <Bot size={15} className="text-accent" aria-hidden /> AI 에셋 출처
+                      <Bot size={15} className="text-accent" aria-hidden /> AI 소재 출처
                     </h3>
-                    <p className="mt-0.5 text-xs text-fg-3">문서에 명시적으로 기록된 생성·편집 표지만 집계합니다.</p>
+                    <p className="mt-0.5 text-xs text-fg-3">문서에 분명히 기록된 생성, 편집 표시만 세요.</p>
                   </div>
                   <span className="font-display text-sm font-bold tabular-nums text-fg">
                     {formatCount(insights.assets.aiAffectedCount)}/{formatCount(insights.assets.totalCount)} 영향
@@ -483,17 +483,17 @@ export function StudioProductionInsightsPanel({
 
                 {insights.assets.totalCount === 0 ? (
                   <p className="mt-3 rounded-xl border border-dashed border-line bg-card/25 px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
-                    {panelStatusText("studio.panelStatus.productionInsights.assetsEmpty", "집계할 이미지·소재 에셋이 없습니다. 에셋을 추가하고 AI 생성 또는 편집 표지를 남기면 출처 현황이 표시됩니다.")}
+                    {panelStatusText("studio.panelStatus.productionInsights.assetsEmpty", "집계할 이미지나 소재가 없어요. 소재를 추가하고 AI 생성 또는 편집 표지를 남기면 출처 현황이 표시돼요.")}
                   </p>
                 ) : (
                   <div className="mt-3 rounded-xl border border-line bg-card/35 p-3.5">
                     <div className="flex items-center justify-between gap-3 text-xs">
-                      <span className="font-semibold text-fg-2">AI 영향 에셋 비율</span>
+                      <span className="font-semibold text-fg-2">AI 영향 소재 비율</span>
                       <span className="font-display tabular-nums text-fg">{formatPercent(insights.assets.aiAffectedPercent)}</span>
                     </div>
                     <div
                       role="progressbar"
-                      aria-label="AI 영향 에셋 비율"
+                      aria-label="AI 영향 소재 비율"
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={clampPercent(insights.assets.aiAffectedPercent)}
@@ -523,7 +523,7 @@ export function StudioProductionInsightsPanel({
                       </div>
                     </dl>
                     <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">
-                      생성과 편집 수치는 서로 겹칠 수 있습니다. 표지가 없는 에셋을 AI 미사용으로 추정하지 않으며, 전달된 명시값만 반영합니다.
+                      생성과 편집 수치는 서로 겹칠 수 있어요. 표시가 없는 소재를 AI를 안 쓴 것으로 추정하지 않고, 분명히 기록된 값만 반영해요.
                     </p>
                   </div>
                 )}
@@ -541,7 +541,7 @@ export function StudioProductionInsightsPanel({
                     <h3 id="issue-status-title" className="text-sm font-bold text-fg">
                       이슈 상태
                     </h3>
-                    <p className="mt-0.5 text-xs text-fg-3">해결·제외 상태를 구분해 지금 조치할 항목만 드러냅니다.</p>
+                    <p className="mt-0.5 text-xs text-fg-3">해결과 제외 상태를 나눠 지금 조치할 항목만 보여 줘요.</p>
                   </div>
                   {insights.issues.blockingCount > 0 ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-bad/40 bg-bad/10 px-2 py-1 text-[0.68rem] font-semibold text-bad">
@@ -606,7 +606,7 @@ export function StudioProductionInsightsPanel({
 
                 {(insights.issues.unclassifiedCount > 0 || unresolvedIssueCount > insights.issues.actionableCount) && (
                   <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
-                    분류되지 않은 이슈 {formatCount(insights.issues.unclassifiedCount)}개 · 조치 대상에서 명시적으로 제외된 열린 이슈 {formatCount(insights.issues.suppressedCount)}개. 분류되지 않은 이슈는 자동으로 차단 처리하지 않습니다.
+                    분류되지 않은 이슈 {formatCount(insights.issues.unclassifiedCount)}개 · 조치 대상에서 명시적으로 제외된 열린 이슈 {formatCount(insights.issues.suppressedCount)}개. 분류되지 않은 이슈는 자동으로 차단하지 않아요.
                   </p>
                 )}
               </section>
@@ -624,13 +624,13 @@ export function StudioProductionInsightsPanel({
                 <div className="flex items-start gap-2">
                   <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold">일부 입력을 안전하게 정리해 계산했습니다</p>
+                    <p className="text-xs font-semibold">일부 입력을 안전하게 정리해서 계산했어요</p>
                     <ul className="mt-1.5 space-y-1 text-[0.68rem] leading-relaxed">
                       {insights.normalization.malformedEntryCount > 0 && (
-                        <li>형식이 맞지 않는 항목 {formatCount(insights.normalization.malformedEntryCount)}개를 무시했습니다.</li>
+                        <li>형식이 맞지 않는 항목 {formatCount(insights.normalization.malformedEntryCount)}개는 무시했어요.</li>
                       )}
                       {insights.normalization.limitsApplied && (
-                        <li>과도한 입력을 제한해 실제 문서보다 합계가 작을 수 있습니다.</li>
+                        <li>입력이 너무 많아 일부만 세어서, 합계가 실제 문서보다 작을 수 있어요.</li>
                       )}
                     </ul>
                     {insights.normalization.limitedAreas.length > 0 && (
@@ -648,7 +648,7 @@ export function StudioProductionInsightsPanel({
             ) : (
               <p className="mt-2.5 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2.5 text-xs leading-relaxed text-good" role="status">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0" aria-hidden />
-                {r44CreatorStatusText("r44cat1.creator.productionInsights.cleanStatus", "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했습니다.")}
+                {r44CreatorStatusText("r44cat1.creator.productionInsights.cleanStatus", "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했어요.")}
               </p>
             )}
           </section>
@@ -658,9 +658,9 @@ export function StudioProductionInsightsPanel({
           <div className="flex items-start gap-2.5">
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-cool" aria-hidden />
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-fg-2">로컬 문서 구조만 사용합니다</p>
+              <p className="text-xs font-semibold text-fg-2">로컬 문서 구조만 써요</p>
               <p className="mt-0.5 max-w-[75ch] text-[0.68rem] leading-relaxed text-fg-3">
-                이 화면은 전달된 페이지·컷·텍스트·에셋·검토·이슈 구조를 집계한 편집 보조 정보입니다. 독자 행동, 조회·완독 성과, 원격 분석 또는 텔레메트리 데이터는 수집하거나 표시하지 않습니다.
+                이 화면은 페이지, 컷, 텍스트, 소재, 검토, 이슈 구조를 집계한 편집 보조 정보예요. 독자 행동, 조회나 완독 성과, 원격 분석이나 텔레메트리 데이터는 모으지도 보여 주지도 않아요.
               </p>
             </div>
           </div>

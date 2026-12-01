@@ -149,7 +149,7 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
     void api.get<OperationPolicyAdminView>("/admin/production/operation-policy").then((result) => {
       if (current) setData(result);
     }).catch(async (cause: unknown) => {
-      const message = await getApiErrorMessage(cause, ko ? "검토 근거를 불러오지 못했습니다." : "Could not load policy review evidence.");
+      const message = await getApiErrorMessage(cause, ko ? "검토 근거를 불러오지 못했어요." : "Could not load policy review evidence.");
       if (current) setError(message);
     });
     return () => { current = false; };
@@ -165,7 +165,7 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
   return <div className="space-y-5">
     <header>
       <h2 className="text-lg font-bold">{ko ? "정책 검토 근거·최근 변경" : "Policy evidence & recent changes"}</h2>
-      <p className="mt-2 text-sm text-fg-2">{ko ? "서버에 저장된 검토 근거를 확인합니다. 정책 변경은 운영 정책에서 미리보기 후 적용하세요." : "Review saved evidence. Preview and apply changes in Operating policy."}</p>
+      <p className="mt-2 text-sm text-fg-2">{ko ? "서버에 저장된 검토 근거를 확인해요. 정책 변경은 운영 정책에서 미리보기 후 적용하세요." : "Review saved evidence. Preview and apply changes in Operating policy."}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" onClick={onManage} className="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold">{ko ? "운영 정책으로 돌아가기" : "Back to operating policy"}</button>
         <button type="button" onClick={() => setReload((value) => value + 1)} className="min-h-11 rounded-xl border border-line px-3 text-sm">{ko ? "검토 근거 다시 읽기" : "Reload evidence"}</button>
@@ -184,7 +184,7 @@ export function AdminPolicyEvidence({ onManage }: { readonly onManage: () => voi
       </section>)}</div>
       <section className="rounded-2xl border border-line bg-card p-4">
         <h3 className="font-bold">{ko ? "최근 변경 이력" : "Recent policy changes"}</h3>
-        {data.audit.length ? <ol className="mt-3 space-y-3 text-sm">{data.audit.map((entry) => <li key={entry.revision} className="break-words">revision {entry.revision} · {entry.reason}<br /><span className="text-fg-2">{entry.occurredAt}</span></li>)}</ol> : <p className="mt-3 text-sm text-fg-2">{ko ? "아직 변경 이력이 없습니다." : "No changes yet."}</p>}
+        {data.audit.length ? <ol className="mt-3 space-y-3 text-sm">{data.audit.map((entry) => <li key={entry.revision} className="break-words">revision {entry.revision} · {entry.reason}<br /><span className="text-fg-2">{entry.occurredAt}</span></li>)}</ol> : <p className="mt-3 text-sm text-fg-2">{ko ? "아직 변경 이력이 없어요." : "No changes yet."}</p>}
       </section>
     </>}
   </div>;

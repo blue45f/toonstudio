@@ -212,7 +212,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
           </h3>
           <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3 [word-break:keep-all]">
             {copy(
-              "조명·안개 밀도·외곽선 두께·날씨를 한 번에 바꿔 컷 분위기를 즉시 완성합니다.",
+              "조명·안개 밀도·외곽선 두께·날씨를 한 번에 바꿔 컷 분위기를 즉시 완성해요.",
               "Switch lighting, fog density, outline weight, and weather in one click.",
             )}
           </p>

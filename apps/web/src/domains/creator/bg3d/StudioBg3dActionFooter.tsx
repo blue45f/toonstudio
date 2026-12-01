@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, Save, X } from "lucide-react";
 
 import { useT } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import "../studio-bg3d-panel-status-i18n";
 
 import {
@@ -96,8 +97,8 @@ export function StudioBg3dActionFooter({
           <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none text-warn" size={14} strokeWidth={1.5} aria-hidden />
           <span>
             {webglContextState === "restoring"
-              ? "3D 그래픽 컨텍스트를 복구하고 있습니다. 잠시만 기다려 주세요."
-              : "백그라운드 전환으로 3D 화면이 잠시 중단되었습니다. 자동으로 다시 연결합니다."}
+              ? "3D 그래픽 컨텍스트를 복구하고 있어요. 잠시만 기다려 주세요."
+              : "백그라운드 전환으로 3D 화면이 잠시 중단됐어요. 자동으로 다시 연결해요."}
           </span>
         </div>
       ) : null}
@@ -106,7 +107,7 @@ export function StudioBg3dActionFooter({
         <div role="alert" className="mx-4 mb-2 flex items-start gap-2 rounded-lg border border-bad/45 bg-[oklch(0.66_0.20_25/0.10)] px-3 py-2 text-xs leading-relaxed break-keep text-fg sm:mx-5">
           <AlertTriangle className="mt-0.5 shrink-0 text-bad" size={14} strokeWidth={1.5} aria-hidden />
           <span>
-            {sceneRecoveryError ?? t("studio.bg3dPanelStatus.actionFooter.renderInstanceFailed", "검증된 모델의 렌더 인스턴스를 만들지 못했습니다. 기존 PNG를 보존하기 위해 저장을 막았습니다.")}
+            {sceneRecoveryError ?? t("studio.bg3dPanelStatus.actionFooter.renderInstanceFailed", "검증된 모델의 렌더 인스턴스를 만들지 못했어요. 기존 PNG를 보존하기 위해 저장을 막았어요.")}
           </span>
         </div>
       ) : null}
@@ -114,7 +115,7 @@ export function StudioBg3dActionFooter({
       {isRestoringScene || hasPendingClone || hasPendingSharedCharacter ? (
         <div aria-live="polite" className="mx-4 mb-2 flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed break-keep text-fg-2 sm:mx-5">
           <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none text-accent" size={14} strokeWidth={1.5} aria-hidden />
-          {isRestoringScene ? "검증된 3D 장면 원본을 복원하는 중입니다." : "모델 렌더 인스턴스를 준비하는 중입니다."}
+          {isRestoringScene ? "검증된 3D 장면 원본을 복원하는 중이에요." : "모델 렌더 인스턴스를 준비하는 중이에요."}
         </div>
       ) : null}
 
@@ -125,7 +126,7 @@ export function StudioBg3dActionFooter({
         >
           <span className="flex min-w-0 flex-1 items-start gap-2">
             <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={14} strokeWidth={1.5} aria-hidden />
-            <span>현재 설정은 재질색과 명암을 빼고 선화만 추가합니다.</span>
+            <span>현재 설정은 재질색과 명암을 빼고 선화만 추가해요.</span>
           </span>
           <button
             type="button"
@@ -217,16 +218,15 @@ export function StudioBg3dActionFooter({
         </div>
         <button
           type="button"
-          className={cx(
+          className={cn(
             CONTROL_BUTTON,
-            "min-w-0 shrink whitespace-nowrap tabular-nums border-accent/60 bg-accent text-on-accent hover:bg-accent/90 min-[360px]:min-w-36",
+            "min-w-0 shrink whitespace-normal break-keep tabular-nums border-accent/60 bg-accent text-on-accent hover:bg-accent/90 min-[360px]:min-w-36 sm:min-h-11 motion-reduce:transition-none",
           )}
-          aria-label={fixedCutLabel ?? undefined}
           disabled={insertDisabled}
           onClick={onInsert}
         >
-          {isPreparing ? <Loader2 className="animate-spin motion-reduce:animate-none" size={14} strokeWidth={1.5} aria-hidden /> : <ImagePlus size={14} strokeWidth={1.5} aria-hidden />}
-          <span className="max-[359px]:hidden">
+          {isPreparing ? <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none" size={14} strokeWidth={1.5} aria-hidden /> : <ImagePlus className="shrink-0" size={14} strokeWidth={1.5} aria-hidden />}
+          <span>
             {fixedCutLabel ?? (mutationKind === "unlink"
               ? materializationKind === "detached-editable-composite"
                 ? "3D 원본 유지 · 한 장으로 정리"
@@ -244,19 +244,6 @@ export function StudioBg3dActionFooter({
                         : toneOutputType === "color"
                           ? "컬러 배경 추가"
                           : "톤 배경 추가")}
-          </span>
-          <span className="hidden max-[359px]:inline">
-            {fixedCutLabel ?? (mutationKind === "unlink"
-              ? materializationKind === "detached-editable-composite"
-                ? "한 장 정리"
-                : "연결 해제"
-              : mutationKind === "relink"
-                ? "다시 연결"
-                : mutationKind === "connect"
-                  ? "연결해 적용"
-                  : simpleMode
-                    ? operation === "update" ? "다시 적용" : "적용"
-                    : operation === "update" ? "업데이트" : "배경 추가")}
           </span>
         </button>
       </footer>

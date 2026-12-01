@@ -60,7 +60,7 @@ afterEach(cleanup);
 describe("내 직군 · 작업환경 설정 (R-3)", () => {
   it("로그인하지 않으면 직군을 저장할 수 없다는 안내와 로그인 링크를 보인다", () => {
     renderPage();
-    expect(screen.getByText("로그인이 필요합니다")).toBeTruthy();
+    expect(screen.getByText("로그인이 필요해요")).toBeTruthy();
     expect(screen.getByRole("link", { name: "로그인하기" }).getAttribute("href")).toBe("/auth/login");
     expect(screen.getByTestId("role-workspace-rea-ergonomics-bar").textContent).toContain(
       "15개 세부직무 인지부하 47~58% 절감",

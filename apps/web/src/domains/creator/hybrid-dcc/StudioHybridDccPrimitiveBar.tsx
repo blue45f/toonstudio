@@ -74,7 +74,7 @@ export function StudioHybridDccPrimitiveBar({
       if (!response.ok) {
         throw new Error(
           bt(
-            `스타터 에셋을 불러오지 못했습니다 (${response.status}).`,
+            `스타터 소재를 불러오지 못했어요 (${response.status}).`,
             `Could not load starter asset (${response.status}).`,
           ),
         );
@@ -98,7 +98,7 @@ export function StudioHybridDccPrimitiveBar({
         error instanceof Error
           ? error.message
           : bt(
-              "스타터 에셋 로드에 실패했습니다.",
+              "스타터 소재 로드에 실패했어요.",
               "Failed to load the starter asset.",
             ),
       );
@@ -110,13 +110,13 @@ export function StudioHybridDccPrimitiveBar({
   const disabled = busy || fetchingId !== null;
   const busyReason = disabled
     ? bt(
-        "진행 중인 에셋 작업을 마친 뒤 선택할 수 있습니다",
+        "진행 중인 소재 작업을 마친 뒤 선택할 수 있어요",
         "Wait for the current asset operation to finish",
       )
     : undefined;
   const recipeDisabledReason = !hasActiveAsset
     ? bt(
-        "먼저 도형이나 에셋을 하나 선택한 뒤 마감 레시피를 적용하세요",
+        "먼저 도형이나 소재를 하나 선택한 뒤 마감 레시피를 적용하세요",
         "Select a shape or asset before applying a finish recipe",
       )
     : busyReason;
@@ -157,7 +157,7 @@ export function StudioHybridDccPrimitiveBar({
   return (
     <section
       aria-label={bt(
-        "빠른 도형·마감 레시피·스타터 에셋",
+        "빠른 도형·마감 레시피·스타터 소재",
         "Quick primitives, finish recipes & starter assets",
       )}
       data-studio-hybrid-dcc-primitive-bar="true"

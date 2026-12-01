@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Panduan Imej AI Generatif",
-  "studio.aiNotice.description": "Fungsi ini mencipta imej menggunakan AI generatif (OpenAI). Lencana AI dipaparkan pada hasil yang dibuat.",
+  "studio.aiNotice.description": "Fungsi ini mencipta imej menggunakan AI generatif. Jika anda mempunyai kunci API imej anda sendiri, pembekal kunci itu akan digunakan; jika tidak, AI imej percuma ToonStudio (Cloudflare Workers AI) akan digunakan, dan penerangan yang anda masukkan dihantar kepada pembekal tersebut. Lencana AI dipaparkan pada hasil yang dibuat.",
   "studio.aiNotice.ruleCopyright": "Jangan cipta karya atau watak milik orang lain, atau wajah orang sebenar.",
   "studio.aiNotice.ruleAccuracy": "Hasil AI mungkin tidak tepat atau berbeza daripada yang dimaksudkan.",
   "studio.aiNotice.ruleResponsibility": "Anda bertanggungjawab atas penggunaan imej yang anda cipta.",

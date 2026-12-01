@@ -53,7 +53,7 @@ const voiceCompareSchema = z.object({
   blink: z.object({ enabled: z.boolean(), intervalMs: z.number().min(250).max(2000), phase: z.boolean() }).strict(),
   focusedPane: z.number().int().min(0).max(3),
 }).strict().refine((view) => view.locals.length === view.panes.length && view.focusedPane < view.panes.length,
-  { message: "각 비교 페인의 뷰포트와 집중 페인이 구성에 맞아야 합니다." });
+  { message: "각 비교 페인의 뷰포트와 집중 페인이 구성에 맞아야 해요." });
 
 const voiceViewSnapshotSchema = z.object({
   surface: z.enum(["compare", "manuscript"]),
@@ -64,7 +64,7 @@ const voiceViewSnapshotSchema = z.object({
   tx: z.number().finite(),
   ty: z.number().finite(),
   compare: voiceCompareSchema.optional(),
-}).strict().refine((view) => !view.compare || view.surface === "compare", { message: "비교 상태는 비교 표면에서만 기록할 수 있습니다." });
+}).strict().refine((view) => !view.compare || view.surface === "compare", { message: "비교 상태는 비교 표면에서만 기록할 수 있어요." });
 
 const voiceKeyframeSchema = z.object({
   atMs: z.number().int().min(0).max(86_400_000),

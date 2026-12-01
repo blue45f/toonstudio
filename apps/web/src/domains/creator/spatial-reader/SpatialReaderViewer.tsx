@@ -171,7 +171,7 @@ export function SpatialReaderViewer({
                 <span aria-hidden className="skeleton block size-16 rounded-2xl" />
                 <p className="text-sm font-semibold text-fg">{bt("3D 공간을 준비하고 있어요", "Preparing the 3D space")}</p>
                 <p className="max-w-xs text-xs text-fg-2">
-                  {bt("그래픽 기능을 불러오는 중입니다. 문제가 생기면 일반 보기로 자동 전환해요.", "Loading graphics. If anything fails, we switch back to the flat view automatically.")}
+                  {bt("그래픽 기능을 불러오는 중이에요. 문제가 생기면 일반 보기로 자동 전환해요.", "Loading graphics. If anything fails, we switch back to the flat view automatically.")}
                 </p>
               </div>
             </div>

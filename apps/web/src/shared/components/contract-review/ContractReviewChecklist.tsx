@@ -72,7 +72,7 @@ export function ContractReviewChecklist({ headingLevel = 2, className }: Contrac
         </p>
         <p className="mt-2 text-sm leading-relaxed text-fg">
           {bt(
-            "이 체크리스트는 문화체육관광부가 공개한 만화 분야 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료입니다. 내 계약서가 유효한지·공정한지는 판단하지 않습니다. 서명하기 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
+            "이 체크리스트는 문화체육관광부가 공개한 만화 분야 표준계약서와 해설집이 다루는 항목을 정리한 참고 자료예요. 내 계약서가 유효한지·공정한지는 판단하지 않아요. 서명하기 전에 변호사나 공공 상담 창구의 도움을 받으세요.",
             "This checklist organizes the topics covered by the comics-field standard contracts and commentary published by Korea's Ministry of Culture, Sports and Tourism. It does not judge whether your contract is valid or fair. Get help from a lawyer or a public advice service before you sign.",
           )}
         </p>

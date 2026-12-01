@@ -83,7 +83,7 @@ export const STUDIO_CMYK_MODEL_IDS: readonly StudioCmykModelId[] = ["device", "c
 
 /** UI 가 그대로 노출해야 하는 정직성 고지(§정직성 규약). */
 export const PROFILE_DISCLOSURE =
-  "ICC 프로파일 기반 인쇄 교정이 아니라 공표된 코팅지 목표값을 쓴 근사 분해입니다. 최종 색은 인쇄소 프로파일로 다시 확인하세요.";
+  "ICC 프로파일 기반 인쇄 교정이 아니라 공표된 코팅지 목표값을 쓴 근사 분해예요. 최종 색은 인쇄소 프로파일로 다시 확인하세요.";
 
 // ---------------------------------------------------------------------------
 // 인쇄 조건 프리셋 — 총 잉크량(TAC)·블랙 정책의 출처는 ISO 12647-2/-3 관용값이다.
@@ -667,25 +667,25 @@ export const STUDIO_RICH_BLACKS: Readonly<Record<StudioRichBlackKind, StudioRich
     kind: "neutral",
     label: "중성 리치 블랙 (60/40/40/100)",
     build: { c: 0.6, m: 0.4, y: 0.4, k: 1 },
-    note: "넓은 검정 면적의 기본값입니다. 4mm 이하 작은 글자에는 쓰지 마세요(핀 어긋남이 보입니다).",
+    note: "넓은 검정 면적의 기본값이에요. 4mm 이하 작은 글자에는 쓰지 마세요(핀 어긋남이 보여요).",
   },
   cool: {
     kind: "cool",
     label: "쿨 리치 블랙 (60/0/0/100)",
     build: { c: 0.6, m: 0, y: 0, k: 1 },
-    note: "푸른 기가 도는 검정입니다. 밤 장면·차가운 톤에 씁니다.",
+    note: "푸른 기가 도는 검정이에요. 밤 장면·차가운 톤에 써요.",
   },
   warm: {
     kind: "warm",
     label: "웜 리치 블랙 (0/60/30/100)",
     build: { c: 0, m: 0.6, y: 0.3, k: 1 },
-    note: "붉은 기가 도는 검정입니다. 세피아·노을 장면에 씁니다.",
+    note: "붉은 기가 도는 검정이에요. 세피아·노을 장면에 써요.",
   },
   registration: {
     kind: "registration",
     label: "레지스트레이션 (400%)",
     build: { c: 1, m: 1, y: 1, k: 1 },
-    note: "재단선·맞춤 마크 전용입니다. 그림이나 글자에 쓰면 인쇄 사고가 납니다.",
+    note: "재단선·맞춤 마크 전용이에요. 그림이나 글자에 쓰면 인쇄 사고가 나요.",
   },
 };
 
@@ -707,15 +707,15 @@ export function buildRichBlack(kind: StudioRichBlackKind, press: StudioPressCond
   const warnings: string[] = [];
   const capped = enforceTotalInkLimit(recipe.build, press.totalInkLimit, "scale-cmy", press.blackLimit);
   if (kind === "registration") {
-    warnings.push("레지스트레이션 블랙(400%)은 재단·맞춤 마크 전용입니다. 그림이나 글자에 쓰지 마세요.");
+    warnings.push("레지스트레이션 블랙(400%)은 재단·맞춤 마크 전용이에요. 그림이나 글자에 쓰지 마세요.");
   }
   if (capped.applied) {
     warnings.push(
-      `총 잉크량 ${Math.round(capped.before * 100)}%가 인쇄 조건 상한 ${Math.round(press.totalInkLimit * 100)}%를 넘어 CMY를 줄였습니다(현재 ${Math.round(capped.after * 100)}%).`,
+      `총 잉크량 ${Math.round(capped.before * 100)}%가 인쇄 조건 상한 ${Math.round(press.totalInkLimit * 100)}%를 넘어 CMY를 줄였어요(현재 ${Math.round(capped.after * 100)}%).`,
     );
   }
   if (kind === "flat" && press.totalInkLimit >= 2.4) {
-    warnings.push("넓은 면적이라면 중성 리치 블랙(60/40/40/100)이 더 깊은 검정을 냅니다.");
+    warnings.push("넓은 면적이라면 중성 리치 블랙(60/40/40/100)이 더 깊은 검정을 내요.");
   }
   return { recipe, cmyk: capped.cmyk, inkLimit: capped, warnings };
 }
@@ -807,15 +807,15 @@ function describeGamutMiss(source: StudioRgb, proof: StudioRgb, inkLimited: bool
   const chromaDrop = Math.hypot(a.a, a.b) - Math.hypot(b.a, b.b);
   const lightnessDrop = a.l - b.l;
   if (inkLimited) {
-    return "총 잉크량 상한 때문에 그림자 색이 옅어졌어요. 어두운 부분의 채도를 낮추면 화면과 가까워집니다.";
+    return "총 잉크량 상한 때문에 그림자 색이 옅어졌어요. 어두운 부분의 채도를 낮추면 화면과 가까워져요.";
   }
   if (chromaDrop > Math.abs(lightnessDrop)) {
-    return "인쇄 잉크가 낼 수 없는 채도예요. 채도를 낮추면 화면과 가까워집니다.";
+    return "인쇄 잉크가 낼 수 없는 채도예요. 채도를 낮추면 화면과 가까워져요.";
   }
   if (lightnessDrop > 0) {
     return "인쇄에서 이만큼 밝게 나오지 않아요. 밝기를 낮추거나 대비를 조정하세요.";
   }
-  return "인쇄에서 이만큼 어둡게 나오지 않아요. 검정을 리치 블랙으로 바꾸면 깊어집니다.";
+  return "인쇄에서 이만큼 어둡게 나오지 않아요. 검정을 리치 블랙으로 바꾸면 깊어져요.";
 }
 
 /** 목표 sRGB 와 고정된 K 에 대해 CMY 를 감쇠 뉴턴법으로 푼다(결정적). */
@@ -953,8 +953,8 @@ export function reportGamut(
     entries.length === 0
       ? "검사할 색이 없어요."
       : outOfGamutCount === 0
-        ? `색 ${entries.length}개 모두 ${options.press.label} 조건에서 인쇄 가능합니다.`
-        : `색 ${entries.length}개 중 ${outOfGamutCount}개가 ${options.press.label} 색역을 벗어납니다(잉크 제한 적용 ${inkLimitedCount}개).`;
+        ? `색 ${entries.length}개 모두 ${options.press.label} 조건에서 인쇄 가능해요.`
+        : `색 ${entries.length}개 중 ${outOfGamutCount}개가 ${options.press.label} 색역을 벗어나요(잉크 제한 적용 ${inkLimitedCount}개).`;
   return {
     press: options.press,
     model: options.model,

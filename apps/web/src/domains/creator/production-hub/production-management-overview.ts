@@ -10,7 +10,7 @@ import {
   type ProductionTaskStatus,
   type RoleAssignment,
 } from "@toonstudio/core/production";
-
+import "./production-hub-i18n";
 import {
   deriveProductionOperationsOverview,
   type EpisodeDeadlineHealth,
@@ -388,15 +388,15 @@ export function deriveAssignmentRecommendations(
       const selected = candidates[0];
       if (!selected) return [];
       const reasons = [
-        `${department.label} 담당 역할과 작업 범위가 일치합니다.`,
+        `${department.label} 담당 역할과 작업 범위가 일치해요.`,
         selected.capabilityMatch
-          ? `${task.processKey} 공정 역량 태그가 연결되어 있습니다.`
-          : "담당 역할 규칙을 충족하는 후보입니다.",
-        `예상 ${addedHours}h 반영 시 작업량 ${selected.currentLoadPercent}% → ${selected.projectedLoadPercent}%입니다.`,
+          ? `${task.processKey} 공정 역량 태그가 연결되어 있어요.`
+          : "담당 역할 규칙을 충족하는 후보예요.",
+        `예상 ${addedHours}h 반영 시 작업량 ${selected.currentLoadPercent}% → ${selected.projectedLoadPercent}%예요.`,
       ];
-      if (eligible.length > 1) reasons.push(`후보 ${eligible.length}명 중 예상 부하가 가장 낮습니다.`);
+      if (eligible.length > 1) reasons.push(`후보 ${eligible.length}명 중 예상 부하가 가장 낮아요.`);
       if (selected.projectedLoadPercent > 100) {
-        reasons.push(translate("productionHub.management.overloadReason", "배정 후 예상 부하가 100%를 넘어 일정 조정 또는 작업 분할이 필요합니다."));
+        reasons.push(translate("productionHub.management.overloadReason", "배정하면 예상 부하가 100%를 넘어요. 일정을 조정하거나 작업을 나눠 주세요."));
       }
       return [{
         task,
@@ -842,7 +842,7 @@ export function deriveProductionManagementOverview(
   if (riskIntelligence.predictedOverrunTaskCount > 0) healthReasons.push(`예측 마감 초과 ${riskIntelligence.predictedOverrunTaskCount}개`);
   if (riskIntelligence.dependencyBottleneckCount > 0) healthReasons.push(`의존성 병목 ${riskIntelligence.dependencyBottleneckCount}개`);
   if (riskIntelligence.revisionGapCount > 0) healthReasons.push(`Revision 연결 누락 ${riskIntelligence.revisionGapCount}개`);
-  if (healthReasons.length === 0) healthReasons.push(translate("productionHub.management.healthy", "현재 기준으로 차단·지연·과부하가 없습니다."));
+  if (healthReasons.length === 0) healthReasons.push(translate("productionHub.management.healthy", "지금은 차단, 지연, 과부하가 없어요."));
 
   return {
     healthScore,

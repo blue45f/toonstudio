@@ -40,7 +40,7 @@ describe("IpfsContentAddressPanel", () => {
     expect(screen.getByText(/raw/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /검증하며 가져오기/u }));
     await waitFor(() => {
-      expect(screen.getByText(/재검증까지 일치합니다/u)).toBeTruthy();
+      expect(screen.getByText(/재검증까지 일치해요/u)).toBeTruthy();
     });
     expect(ipfs.fetchVerifiedContent).toHaveBeenCalledWith(HELLO_WORLD_RAW_CID);
   });
@@ -49,7 +49,7 @@ describe("IpfsContentAddressPanel", () => {
     render(<IpfsContentAddressPanel />);
     const input = screen.getByPlaceholderText(/bafkrei/u);
     fireEvent.change(input, { target: { value: "not-a-cid" } });
-    expect(screen.getByRole("alert").textContent).toContain("올바르지 않습니다");
+    expect(screen.getByRole("alert").textContent).toContain("올바르지 않아요");
     expect(screen.queryByRole("button", { name: /검증하며 가져오기/u })).toBeNull();
   });
 
@@ -60,7 +60,7 @@ describe("IpfsContentAddressPanel", () => {
     fireEvent.change(input, { target: { value: HELLO_WORLD_RAW_CID } });
     fireEvent.click(screen.getByRole("button", { name: /검증하며 가져오기/u }));
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("가져오지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("가져오지 못했어요");
     });
     // 원인 후보에 CSP 차단을 포함한다("콘텐츠 없음/검증 실패"로만 단정하지 않는다).
     expect(screen.getByRole("alert").textContent).toContain("보안 정책(CSP)");
@@ -84,7 +84,7 @@ describe("IpfsContentAddressPanel", () => {
       const blocked = ipfs.VERIFIED_FETCH_GATEWAYS.filter((gateway) => !connectSrc.split(/\s+/u).includes(gateway));
 
       render(<IpfsContentAddressPanel />);
-      const notice = screen.queryByText(/보안 정책\(CSP\)은 허용한 주소로만 연결을 열고/u);
+      const notice = screen.queryByText(/보안 정책\(CSP\)은 허용한 주소로만 연결하는데/u);
       if (blocked.length > 0) {
         expect(notice, `connect-src 에 없는 게이트웨이: ${blocked.join(", ")}`).not.toBeNull();
         for (const gateway of blocked) {

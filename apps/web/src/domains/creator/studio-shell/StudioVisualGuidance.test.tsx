@@ -28,7 +28,7 @@ describe("Studio visual guidance", () => {
   it("keeps the empty My Work state action-first and visual", () => {
     render(routed(<StudioProjectLibraryEmptyVisual locale="ko" />));
 
-    expect(screen.getByRole("heading", { name: "표시할 작업이 없습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "표시할 작업이 없어요" })).toBeTruthy();
     expect(screen.getByRole("img", { name: /오리지널 스튜디오 비주얼/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /새 작업 시작/ }).getAttribute("href")).toBe("/studio/new");
     expect(screen.getByRole("link", { name: /기존 파일 가져오기/ }).getAttribute("href")).toBe("/studio/import");

@@ -1,8 +1,8 @@
 /**
  * 아바타 조형 상태의 **생성 VRM 전용 저작 설정**(`AvatarForgeState.authoring`).
  *
- * 표정 편집과 헤어 흔들림은 새로 만드는 VRM 의 모프 타깃·스프링본에만 들어간다. 불러온 VRM 위에
- * 얹는 비파괴 조형(오버레이)은 이 값을 읽지 않는다 — 남의 모델이 가진 표정·스프링을 덮어쓰지 않는다.
+ * 표정 편집·헤어 흔들림·의상(하의)은 새로 만드는 VRM 의 모프 타깃·스프링본·메시에만 들어간다. 불러온 VRM 위에
+ * 얹는 비파괴 조형(오버레이)은 이 값을 읽지 않는다 — 남의 모델이 가진 표정·스프링·옷을 덮어쓰지 않는다.
  *
  * 저장 계약
  *  - 조형 코어(studio-vrm-avatar-forge)는 Studio 편집기가 처음부터 불러오는 모듈이다. 거기서 표정·흔들림
@@ -20,6 +20,7 @@ import {
   sanitizeStudioVrmHairSwayAuthoring,
   type StudioVrmHairSwayAuthoring,
 } from "./studio-vrm-generate-hair-sway";
+import { sanitizeStudioVrmOutfitAuthoring, type StudioVrmOutfitAuthoring } from "./studio-vrm-generate-outfit";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 
@@ -29,6 +30,7 @@ export type AvatarForgeVrmAuthoringDocument = NonNullable<AvatarForgeState["auth
 export type AvatarForgeVrmAuthoring = {
   readonly expressions?: StudioVrmExpressionAuthoring;
   readonly hairSway?: StudioVrmHairSwayAuthoring;
+  readonly outfit?: StudioVrmOutfitAuthoring;
 };
 
 export function sanitizeAvatarForgeVrmAuthoring(raw: unknown): AvatarForgeVrmAuthoring | undefined {
@@ -36,8 +38,13 @@ export function sanitizeAvatarForgeVrmAuthoring(raw: unknown): AvatarForgeVrmAut
   const source = raw as Record<string, unknown>;
   const expressions = sanitizeStudioVrmExpressionAuthoring(source.expressions);
   const hairSway = sanitizeStudioVrmHairSwayAuthoring(source.hairSway);
-  if (!expressions && !hairSway) return undefined;
-  return { ...(expressions ? { expressions } : {}), ...(hairSway ? { hairSway } : {}) };
+  const outfit = sanitizeStudioVrmOutfitAuthoring(source.outfit);
+  if (!expressions && !hairSway && !outfit) return undefined;
+  return {
+    ...(expressions ? { expressions } : {}),
+    ...(hairSway ? { hairSway } : {}),
+    ...(outfit ? { outfit } : {}),
+  };
 }
 
 /** 조형 상태에서 검증된 저작 설정을 읽는다. 저장본이 오염됐으면 그 부분만 버린다. */

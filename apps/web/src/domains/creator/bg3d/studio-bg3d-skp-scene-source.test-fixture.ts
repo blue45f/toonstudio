@@ -28,7 +28,7 @@ function f64(...values: readonly number[]): Uint8Array {
 }
 
 function id(value: number): Uint8Array {
-  if (!Number.isSafeInteger(value) || value < 0 || value > 255) throw new Error("픽스처 ID는 한 바이트 범위여야 합니다.");
+  if (!Number.isSafeInteger(value) || value < 0 || value > 255) throw new Error("픽스처 ID는 한 바이트 범위여야 해요.");
   return new Uint8Array([value]);
 }
 

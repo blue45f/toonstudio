@@ -4,45 +4,31 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const fileUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
-// The scenario image executors moved verbatim into the ctx-parameterized factory module.
-const scenarioModuleUrl = new URL("./studio-scenario-image-generation.ts", import.meta.url);
 const source = readFileSync(fileUrl, "utf8");
 const modalsSource = readFileSync(
   new URL("../canvas/StudioCanvasModalsBody.tsx", import.meta.url),
   "utf8",
 );
-const file = ts.createSourceFile(
-  fileUrl.pathname,
-  source,
-  ts.ScriptTarget.Latest,
-  true,
-  ts.ScriptKind.TSX
-);
-const scenarioModuleFile = ts.createSourceFile(
-  scenarioModuleUrl.pathname,
-  readFileSync(scenarioModuleUrl, "utf8"),
-  ts.ScriptTarget.Latest,
-  true,
-  ts.ScriptKind.TS
-);
+const sourceFiles = [
+  ts.createSourceFile(fileUrl.pathname, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
+  ...[
+    new URL("./studio-scenario-image-generation.ts", import.meta.url),
+    new URL("../studio-cuttoon-edit/studio-image-ai-executors.ts", import.meta.url),
+  ].map((url) =>
+    ts.createSourceFile(url.pathname, readFileSync(url, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  ),
+];
 
 function functionSource(name: string): string {
-  let match: ts.FunctionDeclaration | null = null;
-  let matchFile: ts.SourceFile = file;
-  function visit(node: ts.Node): void {
-    if (ts.isFunctionDeclaration(node) && node.name?.text === name) {
-      match = node;
-      return;
-    }
-    ts.forEachChild(node, visit);
+  function find(node: ts.Node): ts.FunctionDeclaration | undefined {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name) return node;
+    return ts.forEachChild(node, find);
   }
-  visit(file);
-  if (!match) {
-    matchFile = scenarioModuleFile;
-    visit(scenarioModuleFile);
+  for (const file of sourceFiles) {
+    const match = find(file);
+    if (match) return match.getText(file);
   }
-  if (!match) throw new Error(`Missing function ${name}`);
-  return (match as ts.FunctionDeclaration).getText(matchFile);
+  throw new Error(`Missing function ${name}`);
 }
 
 function expectInOrder(value: string, fragments: readonly string[]): void {
@@ -77,15 +63,18 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     expect(modalsSource).not.toContain("setAiNoticeOpen={setAiNoticeOpen}");
   });
 
-  it("keeps asset generation BYOK-only and fails closed without an operator-paid fallback", () => {
+  it("uses the creator's image key when present, otherwise only the quota-limited free image route, and never an operator-paid fallback", () => {
     const value = functionSource("executeGenerateAsset");
     expectInOrder(value, [
-      "if (!isStudioAiConfigured(aiSettings))",
+      "const useFreeImage = !personalImageAi",
+      "if (useFreeImage && serverAiStatus?.images?.configured !== true)",
       "setError(t(\"studio.hostStatus.apiKeyRequired\", \"설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요.\"))",
       "return;",
-      "const provider = studioImageAiProviderContext(aiSettings)",
+      "studioFreeImageAiProviderContext(serverAiStatus?.images?.model)",
+      "studioImageAiProviderContext(imageAiSettings)",
       "captureStudioAiGeneratedAssetProvenance(provider, \"generated\")",
       "beginTrackedStudioAiOperation",
+      ".generateFreeServerBackgroundImage(providerPrompt)",
       "await generateBackgroundImage",
       "saveStudioAssetMutation",
       "addRenderedImage",
@@ -93,6 +82,20 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     expect(value).not.toContain('import("@/platform/creator-client")');
     expect(value).not.toContain("await generateAsset");
     expect(value).not.toContain('transport: "server"');
+  });
+
+  it("loads image executors only after AI notice and rechecks the mutation ticket before use", () => {
+    for (const name of ["onGenerateAiBackground", "requestColorize", "onGenerateAiCharacter"]) {
+      expectInOrder(functionSource(name), ["captureStudioMutationTicket()", "runWithAiNotice", "runImageAiRequest"]);
+    }
+    expectInOrder(functionSource("runImageAiRequest"), [
+      "canApplyStudioMutation(ticket)",
+      "setBusy(true)",
+      "await import(",
+      "canApplyStudioMutation(ticket)",
+      "await execute(",
+    ]);
+    expect(source).not.toMatch(/^import [^{]*\{\s*createStudioImageAiExecutors\b/mu);
   });
 
   it("captures request provenance before image awaits and never derives it after completion", () => {
@@ -106,7 +109,7 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     ] as const) {
       expectProvenanceBeforeFirstAwait(functionName);
     }
-    expect(source).not.toContain("currentImageAiProvenance");
+    for (const file of sourceFiles) expect(file.text).not.toContain("currentImageAiProvenance");
   });
 
   it("fails closed before recording or paying for unresolved scenario references", () => {
@@ -155,29 +158,97 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     ]);
     expectInOrder(functionSource("executeAiBackgroundGenerate"), [
       "if (!insertAiBackgroundImage",
-      "setAiBgError",
+      "setFailure",
       "return;",
       "setMenu(null)",
     ]);
     expectInOrder(functionSource("executeAiCharacterConsistency"), [
-      "if (!addRenderedImage",
-      "setAiCharacterError",
+      "requestPageId !== currentPageIdRef.current",
+      "return commitPages(",
+      "addRenderedImage",
+      "if (!addedOk)",
+      "setFailure",
       "return;",
       "setMenu(null)",
     ]);
-    expect(functionSource("executeAiColorize")).toContain("if (!patchEl(elId");
-    expect(functionSource("executeAiColorize")).toContain("setAiColorizeError");
+    expectInOrder(functionSource("executeAiColorize"), [
+      "const resolved = resolveColorizeTarget(target, surfaceAccess)",
+      "if (!resolved.patch(",
+      "setFailure",
+      "return;",
+    ]);
+    expectInOrder(functionSource("resolveColorizeTarget"), [
+      "isRequestSurfaceActive(surface, access)",
+      "access.readCurrentPages()",
+      "access.readCurrentMasterElements()",
+      "element.src !== src",
+      "isEffectivelyLocked(element",
+      "!locked",
+      "access.patchMasterImageEl(elementId, patch)",
+      "access.patchImageElOnPage(surface.pageId, elementId, patch)",
+    ]);
+    expectInOrder(functionSource("applyStudioImageAiCandidate"), [
+      "canApplyMutation(target.ticket)",
+      "resolveColorizeTarget(target, access)",
+      "resolved?.patch(patch)",
+    ]);
+    expectInOrder(functionSource("patchImageElOnPage"), [
+      "if (masterEditModeRef.current) return false;",
+      "pageId === currentPageIdRef.current && pageId === aiImagePatchElRef.current.pageId",
+      "return aiImagePatchElRef.current.patchEl(elId, patch);",
+      "rejectElementSourceReplacement(target, patch)",
+      "return commitPages(",
+    ]);
+    expectInOrder(functionSource("rejectElementSourceReplacement"), [
+      "studioWorkAssetSourceReplacementReason",
+      "studioLinked3dPassSourceReplacementReason",
+      "setError(reason)",
+    ]);
+  });
+
+  it("lets keyless scene image generation reach the free server image route, and nothing else", () => {
+    // 개인 이미지 키가 없을 때 장면 이미지 버튼은 서버 무료 이미지가 준비돼 있으면 열린다(코믹 디렉터).
+    // 호스트 처리기가 개인 키만 보고 먼저 빠져나가면 버튼이 아무 일도 하지 않는다.
+    for (const name of ["onGenerateScenarioImages", "onRegenerateScenarioImage"]) {
+      expect(functionSource(name)).toContain(
+        "if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;",
+      );
+    }
+  });
+
+  it("lets keyless colorize and character generation reach only the free reference-edit route", () => {
+    // 개인 이미지 키가 없을 때 채색·캐릭터 생성은 서버 무료 참조 편집(klein)이 준비돼 있을 때만 열린다.
+    // 실행부도 같은 상태를 받아야 무료 경로로 가고, 그 밖의 경우는 지금처럼 개인 키 경로만 쓴다.
+    const freeReferences = "serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured";
+    expect(functionSource("requestColorize")).toContain(
+      `if (!selected || selected.type !== "image" || aiColorizeBusy || (!personalImageAi && !(${freeReferences}))) return;`,
+    );
+    expect(functionSource("onGenerateAiCharacter")).toContain(
+      `if (!selected || selected.type !== "image" || aiCharacterBusy || (!personalImageAi && !(${freeReferences}))) return;`,
+    );
+    expect(functionSource("runImageAiRequest")).toContain(`freeImageReferences: ${freeReferences} ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,`);
+    // 개인 키 판정은 텍스트 키·동의하지 않은 유료 키만 있으면 거짓인 개인 이미지 경로 기준이고(통합 AI 설정에서 한 번
+    // 계산한다), 이미지 실행기·배경 생성은 그 경로(자동으로 써도 되는 첫 이미지 경로)로 요청하고 출처를 남긴다.
+    expect(source).toContain("personalImageRoute = studioPersonalImageRoutes(unifiedAi.configuration)[0], personalImageAi = personalImageRoute !== undefined, imageAiSettings: StudioAiSettings = personalImageRoute ?? aiSettings;");
+    expect(functionSource("runImageAiRequest")).toContain("aiSettings: imageAiSettings, t,");
+    expect(source).toContain("generateBackgroundImage(imageAiSettings, providerPrompt");
+    expect(source).toContain("studioImageAiProviderContext(imageAiSettings)");
+    expect(source).toContain("aiSettings: imageAiSettings, personalImageConfigured: personalImageAi,");
   });
 
   it("requires a successful document commit before dismissing a scenario preview", () => {
     const applyScenario = functionSource("onApplyScenarioPreview");
-    expect(applyScenario).toContain("if (!commitPages(populatedPages))");
-    expect(applyScenario).toContain("if (!commit([...elements, ...newEls]");
     expectInOrder(applyScenario, [
+      "if (!commitPages(populatedPages))",
+      "scenarioNewPageApplyFailed",
+      "return false;",
+      "setCurrentPageId(insertedPage.id)",
       "if (!commit([...elements, ...newEls]",
-      "return;",
+      "scenarioCurrentPageApplyFailed",
+      "return false;",
       "setScenarioResult(null)",
       "setScenarioOpen(false)",
+      "return true;",
     ]);
   });
 });

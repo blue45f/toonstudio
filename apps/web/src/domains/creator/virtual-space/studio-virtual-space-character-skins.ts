@@ -31,6 +31,7 @@ import {
   studioCharacterPresetPalette,
   studioCharacterPresetParts,
 } from "./studio-virtual-space-character-parts";
+import { isStudioCrewKey, STUDIO_CREW_SKINS } from "./studio-virtual-space-crew-characters";
 import { STUDIO_LPC_PLAYER_SKINS } from "./lpc/studio-lpc-characters";
 
 export type StudioCharacterSkinKey = string;
@@ -236,12 +237,13 @@ export const STUDIO_CHARACTER_SKINS: readonly StudioCharacterSkin[] = Object.fre
   ...STUDIO_THEME_CHARACTER_SOURCES.map(createStudioThemeCharacterSkin),
   // LPC 픽셀 프리셋은 기존 인덱스·자동 배정을 바꾸지 않게 끝에 붙이고 명시 선택에만 노출한다.
   ...STUDIO_LPC_PLAYER_SKINS,
+  ...STUDIO_CREW_SKINS,
 ]);
 
 const FALLBACK_SKIN = STUDIO_CHARACTER_SKINS[0]!;
 
-// LPC 픽셀 프리셋 12종을 붙인 뒤의 등록부. 다른 판의 피어는 registry-mismatch로 표시되고 모르는 스킨은 기본값으로 대체된다.
-export const STUDIO_CHARACTER_REGISTRY_REVISION = "drawn-characters-v3-lpc-pixel-presets";
+// 직접 선택하는 제작진 2종을 끝에 추가한 등록부. 다른 판의 피어는 registry-mismatch로 표시되고 모르는 스킨은 기본값으로 대체된다.
+export const STUDIO_CHARACTER_REGISTRY_REVISION = "drawn-characters-v4-studio-crew";
 export const STUDIO_CHARACTER_APPEARANCE_REGISTRY: StudioVirtualSpaceAppearanceRegistry = Object.freeze({
   revision: STUDIO_CHARACTER_REGISTRY_REVISION,
   fallbackSkinKey: FALLBACK_SKIN.key,
@@ -387,7 +389,7 @@ export function studioCharacterSkinForArtStyle(
   artStyle: StudioVirtualArtStyleKey,
 ): StudioCharacterSkin {
   // 네이티브 걷기 원본을 보존한다. 나머지 v6 행동은 별도 교체가 필요한 레거시다. LPC 픽셀 원본도 테마와 무관하다.
-  if (source.key === "imagegen25" || source.nativeArtStyle || source.pixelArt) return source;
+  if (source.key === "imagegen25" || isStudioCrewKey(source.key) || source.nativeArtStyle || source.pixelArt) return source;
   const cacheKey = `${source.key}:${artStyle}:v5`;
   const cached = STYLED_SKIN_CACHE.get(cacheKey);
   if (cached) return cached;
@@ -450,13 +452,23 @@ function proceduralPlayerSkinDef(def: StudioProceduralPlayerSkinDefinition): Stu
   return Object.freeze(def);
 }
 
+// NPC 프로시저럴 프리셋(guide·barista·guard·cleaner·mentor·visitor·shopkeeper)과 0% 겹치도록
+// 플레이어 전용 고유 파츠 프리셋 14종(기본 6종 + 스튜디오 직군 신규 8종)을 매핑한다.
 export const STUDIO_PROCEDURAL_PLAYER_SKIN_DEFINITIONS: readonly StudioProceduralPlayerSkinDefinition[] = Object.freeze([
-  proceduralPlayerSkinDef({ key: "procedural-mint", labelKo: "민트", labelEn: "Mint", presetKey: "cleaner" }),
-  proceduralPlayerSkinDef({ key: "procedural-coral", labelKo: "코랄", labelEn: "Coral", presetKey: "barista" }),
-  proceduralPlayerSkinDef({ key: "procedural-navy", labelKo: "네이비", labelEn: "Navy", presetKey: "guard" }),
-  proceduralPlayerSkinDef({ key: "procedural-cream", labelKo: "크림", labelEn: "Cream", presetKey: "mentor" }),
-  proceduralPlayerSkinDef({ key: "procedural-forest", labelKo: "포레스트", labelEn: "Forest", presetKey: "guide" }),
-  proceduralPlayerSkinDef({ key: "procedural-rose", labelKo: "로즈", labelEn: "Rose", presetKey: "visitor" }),
+  proceduralPlayerSkinDef({ key: "procedural-mint", labelKo: "민트", labelEn: "Mint", presetKey: "creator" }),
+  proceduralPlayerSkinDef({ key: "procedural-coral", labelKo: "코랄", labelEn: "Coral", presetKey: "campus" }),
+  proceduralPlayerSkinDef({ key: "procedural-navy", labelKo: "네이비", labelEn: "Navy", presetKey: "office" }),
+  proceduralPlayerSkinDef({ key: "procedural-cream", labelKo: "크림", labelEn: "Cream", presetKey: "editor" }),
+  proceduralPlayerSkinDef({ key: "procedural-forest", labelKo: "포레스트", labelEn: "Forest", presetKey: "archivist" }),
+  proceduralPlayerSkinDef({ key: "procedural-rose", labelKo: "로즈", labelEn: "Rose", presetKey: "broadcast" }),
+  proceduralPlayerSkinDef({ key: "procedural-storyboard", labelKo: "스토리보드 감독", labelEn: "Storyboard Director", presetKey: "storyboard-director" }),
+  proceduralPlayerSkinDef({ key: "procedural-watercolor", labelKo: "수채화 채색 아티스트", labelEn: "Watercolor Artist", presetKey: "watercolor-artist" }),
+  proceduralPlayerSkinDef({ key: "procedural-bg3d", labelKo: "3D 배경 테크니컬", labelEn: "3D Tech Artist", presetKey: "bg3d-tech-artist" }),
+  proceduralPlayerSkinDef({ key: "procedural-letterer", labelKo: "효과음·식자 디자이너", labelEn: "SFX & Letterer", presetKey: "sfx-letterer" }),
+  proceduralPlayerSkinDef({ key: "procedural-indie-editor", labelKo: "인디 출판 편집장", labelEn: "Indie Chief Editor", presetKey: "indie-publisher" }),
+  proceduralPlayerSkinDef({ key: "procedural-night-barista", labelKo: "야간 마감 바리스타", labelEn: "Night Barista", presetKey: "night-barista" }),
+  proceduralPlayerSkinDef({ key: "procedural-shortform", labelKo: "숏폼 애니메이션 감독", labelEn: "Short-Form Director", presetKey: "shortform-animator" }),
+  proceduralPlayerSkinDef({ key: "procedural-community", labelKo: "팬 커뮤니티 매니저", labelEn: "Community Manager", presetKey: "community-manager" }),
 ]);
 
 const proceduralPlayerSkinCache = new Map<string, StudioCharacterSkin>();

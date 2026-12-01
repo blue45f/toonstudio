@@ -19,7 +19,7 @@ test("휴대폰 장면 도우미에서 소품 이름으로 배경을 찾아 원�
   await dialog.getByRole("button", { name: /배경 더 보기/ }).tap();
   await expect(grid.getByRole("button")).toHaveCount(16);
   await search.fill("해당 없음");
-  await expect(dialog.getByText("검색한 배경이 없습니다.")).toBeVisible();
+  await expect(dialog.getByText("검색한 배경이 없어요.")).toBeVisible();
   await search.fill("물뿌리개");
   const greenhouse = grid.getByRole("button", { name: /햇살 드는 유리온실/ });
   const [response] = await Promise.all([

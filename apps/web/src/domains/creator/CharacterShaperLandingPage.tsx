@@ -1,10 +1,10 @@
 import { SITE_URL } from "@toonstudio/core/business";
 import { Suspense, useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
-import { CharacterShaperEditorLoading } from "./character-shaper/CharacterShaperEditorLoading";
 import {
   CHARACTER_SHAPER_LANDING_PATH,
+  characterShaperCanvasLocation,
   probeCharacterShaperWebGl,
 } from "./character-shaper/character-shaper-entry";
 import { CharacterShaperLandingClosing } from "./character-shaper/landing/CharacterShaperLandingClosing";
@@ -27,17 +27,10 @@ import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 // 캐릭터 셰이퍼 워크벤치 진입(/studio/assets/characters/new, /shaper 별칭).
-// 기본 진입 시 마케팅 랜딩 게이트를 두지 않고 WebGL 지원 환경이면 인터랙티브 3D 편집기를 즉시 마운트한다.
-// 사용 가이드·FAQ·단축키 안내가 필요할 때는 편집기를 닫거나 `?guide=1` / `#how-to`로 진입해 확인한다.
+// 기본 진입과 예전 편집기 링크는 같은 Studio 원고에서 캐릭터를 만들고 배치한다.
+// `?guide=1` / `#how-to`로 들어온 사용자는 가이드를 먼저 본다.
 
 const SHAPER_PATH = CHARACTER_SHAPER_LANDING_PATH;
-
-const CharacterShaperStandaloneEditor = lazyRetry(
-  () => import("./character-shaper/CharacterShaperStandaloneEditor").then((module) => ({
-    default: module.CharacterShaperStandaloneEditor,
-  })),
-  "CharacterShaperStandaloneEditor",
-);
 
 const LazyStudioCharacterShaperUnifiedPanel = lazyRetry(
   () =>
@@ -74,7 +67,7 @@ export function CharacterShaperLandingPage() {
 
   const shaperTitle = bt("캐릭터 셰이퍼", "Character Shaper");
   const shaperDescription = bt(
-    "프리셋으로 3D 웹툰 캐릭터를 만들고, 사진·웹캠으로 포즈를 잡고, 모델 위에 직접 그려 투명 PNG와 레이어 PSD로 컷에 넣는 브라우저 도구입니다. 설치 없이 스튜디오에서 바로 엽니다.",
+    "프리셋으로 3D 웹툰 캐릭터를 만들고, 사진이나 웹캠으로 포즈를 잡은 뒤, 모델 위에 직접 그려 투명 PNG와 레이어 PSD로 컷에 넣는 브라우저 도구예요. 설치하지 않고 스튜디오에서 바로 열 수 있어요.",
     "Create 3D webtoon characters from presets, pose them with photos or a webcam, draw directly on the model, and drop them into your panels as transparent PNGs and layered PSDs — right in the studio, no installation.",
   );
   const socialTitle = bt("캐릭터 셰이퍼 · 툰스튜디오", "Character Shaper · ToonStudio");
@@ -104,17 +97,15 @@ export function CharacterShaperLandingPage() {
     },
   });
 
+  if (showEditor) return <Navigate replace to={characterShaperCanvasLocation(searchParams)} />;
+
   return (
     <div className="studio-character-guide">
       <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
         <SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" className="mb-4" />
       </div>
       <CharacterShaperLandingHero
-        editor={
-          webglStatus === "unsupported" && !editor.webglBlocked
-            ? { ...editor, webglBlocked: true, close: handleCloseEditor }
-            : editor
-        }
+        editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
       />
       <CharacterShaperLandingSteps />
       <CharacterShaperLandingGuide />
@@ -141,7 +132,7 @@ export function CharacterShaperLandingPage() {
                 fallback={
                   <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                     {bt(
-                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중입니다.",
+                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중이에요.",
                       "Loading the unified 3D character shaper and page consolidation map.",
                     )}
                   </div>
@@ -154,11 +145,6 @@ export function CharacterShaperLandingPage() {
         </details>
       </section>
 
-      {showEditor ? (
-        <Suspense fallback={<CharacterShaperEditorLoading />}>
-          <CharacterShaperStandaloneEditor onClose={handleCloseEditor} />
-        </Suspense>
-      ) : null}
     </div>
   );
 }

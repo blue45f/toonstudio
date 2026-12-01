@@ -61,7 +61,7 @@ const CreatorMarketplacePackagePublisherIdSchema = z
   .max(160)
   .refine(
     (value) => !value.includes("\0"),
-    "배급자 식별자에는 NUL 문자를 사용할 수 없습니다.",
+    "배급자 식별자에는 NUL 문자를 사용할 수 없어요.",
   );
 
 function parsePackageIdentity(
@@ -119,7 +119,7 @@ const CreatorMarketplaceConfirmedStudioInstallSchema =
         context.addIssue({
           code: "custom",
           path: ["lastConfirmedAt"],
-          message: "마지막 설치 확인 시각은 최초 확인 시각보다 빠를 수 없습니다.",
+          message: "마지막 설치 확인 시각은 최초 확인 시각보다 빠를 수 없어요.",
         });
       }
     });
@@ -223,7 +223,7 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["membership"],
-        message: "보관 상태와 라이브러리 멤버십이 일치해야 합니다.",
+        message: "보관 상태와 라이브러리 멤버십이 일치해야 해요.",
       });
     }
     if (item.catalog.state === "unavailable") {
@@ -231,7 +231,7 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
         context.addIssue({
           code: "custom",
           path: ["updateState"],
-          message: "카탈로그를 사용할 수 없으면 업데이트 상태도 사용할 수 없어야 합니다.",
+          message: "카탈로그를 사용할 수 없으면 업데이트 상태도 사용할 수 없어야 해요.",
         });
       }
       return;
@@ -241,7 +241,7 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
         context.addIssue({
           code: "custom",
           path: ["updateState"],
-          message: "설치 확인 전에는 업데이트 여부를 표시할 수 없습니다.",
+          message: "설치 확인 전에는 업데이트 여부를 표시할 수 없어요.",
         });
       }
       return;
@@ -250,14 +250,14 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["catalog", "head", "kind"],
-        message: "패키지 종류는 공개 release history 전체에서 같아야 합니다.",
+        message: "패키지 종류는 공개 release history 전체에서 같아야 해요.",
       });
     }
     if (item.confirmation.releaseOrdinal > item.catalog.head.releaseOrdinal) {
       context.addIssue({
         code: "custom",
         path: ["confirmation", "releaseOrdinal"],
-        message: "설치 확인 ordinal이 현재 공개 head보다 앞설 수 없습니다.",
+        message: "설치 확인 ordinal이 현재 공개 head보다 앞설 수 없어요.",
       });
       return;
     }
@@ -273,7 +273,7 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["confirmation"],
-        message: "같은 ordinal의 설치 확인과 공개 head 증거가 일치해야 합니다.",
+        message: "같은 ordinal의 설치 확인과 공개 head 증거가 일치해야 해요.",
       });
       return;
     }
@@ -284,7 +284,7 @@ export const CreatorMarketplaceCloudLibraryItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["updateState"],
-        message: "설치 확인 버전과 현재 공개 head의 업데이트 상태가 일치해야 합니다.",
+        message: "설치 확인 버전과 현재 공개 head의 업데이트 상태가 일치해야 해요.",
       });
     }
   });
@@ -306,7 +306,7 @@ export const CreatorMarketplaceCloudLibraryPageSchema = z
       context.addIssue({
         code: "custom",
         path: ["nextCursor"],
-        message: "다음 페이지 여부와 커서가 일치해야 합니다.",
+        message: "다음 페이지 여부와 커서가 일치해야 해요.",
       });
     }
   });
@@ -365,7 +365,7 @@ export const CreatorMarketplaceStudioInstallConfirmationReceiptSchema =
         context.addIssue({
           code: "custom",
           path: ["acknowledgement", "manifestHash"],
-          message: "같은 릴리스의 요청 확인과 계정 설치 이력 지문이 일치해야 합니다.",
+          message: "같은 릴리스의 요청 확인과 계정 설치 이력 지문이 일치해야 해요.",
         });
       }
     });

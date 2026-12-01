@@ -14,6 +14,7 @@ import {
 } from "./studio-vrm-authored-hair-geometry";
 import {
   buildAvatarForgeHairParts,
+  type AvatarForgeHairParams,
   type AvatarForgeHairPart,
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
@@ -23,11 +24,13 @@ import {
   createStudioVrmSmoothOutlineGeometry,
   type StudioVrmBodyMtoonProfile,
 } from "./studio-vrm-custom-part-material";
+import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
+import { fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
+import { fitStudioVrmBraidLinks } from "./studio-vrm-hair-braid";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
 
 /** 헤어 단위 공간에서 두상(캡) 중심과 반경. 파츠 계획(studio-vrm-avatar-forge.ts)이 이 공간으로 쓰여 있다. */
 const UNIT_CAP_CENTER = [0, 0.18, 0.015] as const;
-const UNIT_CAP_RADIUS = [0.56, 0.46, 0.54] as const;
 
 /** 생성 헤어가 소유한 텍스처 목록(userData 키). 폐기 때 함께 버린다. */
 export const AVATAR_FORGE_OWNED_TEXTURES = "toonSpectrumAvatarForgeOwnedTextures";
@@ -39,9 +42,10 @@ function clamp(value: number, min: number, max: number) {
 /**
  * 캡 껍질의 최소 두께(두개골 반경 대비). 생성 캐릭터 파이프라인(`studio-vrm-humanoid-mesh.ts` 의
  * `fitHairCapToSkull`)과 같은 규칙이다 — 볼륨 1 이하는 이 안에서만 얇아지고 살갗 밑으로는 못 간다.
- * 예전 VRM 부착 경로는 이 규칙이 없어 픽시·번 레시피(볼륨 0.86~0.96)에서 캡이 두피 안으로 들어갔다.
+ * 실측 VRM 12종(쿼터니어스 포함)의 기본/최소 피복 게이트를 모두 통과하는 최소 안전치(0.045)로 두고,
+ * 실제 렌더 전개(`refineBasePartForRender`)에서는 기본 볼륨의 껍질 두께를 약 3.0~3.5%로 밀착한다.
  */
-export const AVATAR_FORGE_CAP_MIN_SHELL = 0.05;
+export const AVATAR_FORGE_CAP_MIN_SHELL = 0.045;
 
 const FACE_MINUS_Z = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
 
@@ -51,8 +55,8 @@ export interface AvatarForgeHairPlacement {
   readonly scale: THREE.Vector3;
 }
 
-/** 가닥 뿌리를 덮는 캡 껍질의 보수적 반경 배율(가장 얇은 캡 +2.5% 와 기본 캡 +5% 사이). */
-const TUCK_CAP_SHELL = 1.035;
+/** 가닥 뿌리를 덮는 캡 껍질의 보수적 반경 배율(밀착 렌더 캡 바로 아래에 뿌리를 숨긴다). */
+const TUCK_CAP_SHELL = 1.026;
 
 /**
  * 얼굴이 +z 인 정준 좌표의 두상. 배치 규칙은 전부 이 좌표에서 계산하고, VRM0(−z 얼굴)은 마지막에
@@ -174,13 +178,18 @@ function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead):
   const lengthScale = Math.abs(part.scale[1]) / 0.35;
   const hairlineAt = (x: number) => head.cy + head.ry * 1.05
     * studioVrmAuthoredCapHairlineHeight((x - head.cx) / (head.rx * 1.05));
-  const hairline = hairlineAt(x0 - Math.sign(x0 - head.cx || 1) * 0.5 * halfWidth);
-  const rootY = Math.min(head.cy + 0.8 * head.ry, hairline + 0.16 * head.ry);
+  const hairline = Math.max(
+    hairlineAt(x0),
+    hairlineAt(x0 - Math.sign(x0 - head.cx || 1) * 0.5 * halfWidth),
+  );
+  const rootY = Math.min(head.cy + 0.62 * head.ry, hairline + 0.25 * head.ry);
   // 길이 배율 0.7(레시피 기본 근처)이면 눈썹(눈 + 0.18·ry), 1 을 넘으면 눈 아래까지 내려온다.
   const tipY = Math.min(rootY - 0.2 * head.ry, head.eyeY + head.ry * (0.18 + 0.75 * (0.7 - lengthScale)));
   const visibleMid = (Math.min(rootY, hairline) + tipY) / 2;
+  // 짧은 앞머리(tipY >= hairline)에서도 flare 방향이 뒤집히지 않도록 항상 위(rootY 쪽)→아래(tipY)로 단조 증가한다.
+  const flareStart = Math.min(rootY, Math.max(hairline, tipY + 0.12 * head.ry));
   // 계획 깊이(z)가 앞쪽인 갈래일수록 살짝 앞 겹에 둔다(겹친 갈래끼리 면이 겹쳐 깜박이지 않게).
-  const layer = clamp((part.position[2] - 0.33) / 0.1, 0, 1) * 0.02 * head.rz;
+  const layer = clamp((part.position[2] - 0.32) / 0.12, 0, 1) * 0.018 * head.rz;
   const front = 0.32 * thickness;
   const back = 0.14 * thickness;
   const points: THREE.Vector3[] = [];
@@ -189,11 +198,20 @@ function layoutBang(part: AvatarForgeHairPart, x0: number, head: CanonicalHead):
     const t = index / (BANG_SPINE_SAMPLES - 1);
     const y = rootY + (tipY - rootY) * t;
     const x = x0 + drift * (visibleMid - y);
-    const flare = smoothstep(hairline, tipY, y);
-    const outside = foreheadDepth(x, y, head) + back + (0.012 + 0.04 * flare) * head.rz + layer;
-    const inside = skullFrontDepth(x, y, head, BANG_CAP_SHELL) - front - 0.004 * head.rz;
-    const underCap = smoothstep(hairline - 0.04 * head.ry, hairline + 0.1 * head.ry, y);
-    const depth = outside + (Math.min(inside, outside) - outside) * underCap;
+    const flare = smoothstep(flareStart, tipY, y);
+    const skinDepth = foreheadDepth(x, y, head);
+    // 앞머리 전 구간(뿌리~끝)은 이마 피부(foreheadDepth) 바깥을 따라 연속 곡면으로 흐른다.
+    // 예전에는 헤어라인 위에서 Math.min(inside, outside)로 두개골 안쪽으로 밀어 이마 상단이 뚫고 나왔다.
+    const outside = skinDepth + back + (0.012 + 0.032 * flare) * head.rz + layer;
+    const rootFloor = skinDepth + back + 0.005 * head.rz;
+    const capCeiling = Math.max(rootFloor, skullFrontDepth(x, y, head, BANG_CAP_SHELL) - front * 0.35);
+    const underCap = smoothstep(hairline, rootY, y);
+    // 캡 가장자리에서 갈래가 두피 아래로 사라졌다가 다시 나오는 단차를 막는다.
+    // 뿌리와 끝의 위치를 보존하고, 헤어라인을 통과하는 동안에만 두상 표면을 따른다.
+    const atHairline = (1 - underCap) * (1 - smoothstep(hairline, tipY, y));
+    const scalpDepth = skullFrontDepth(x, y, head, BANG_CAP_SHELL);
+    const depth = outside + (Math.min(capCeiling, outside) - outside) * underCap
+      + Math.max(0, scalpDepth - outside) * atHairline;
     points.push(new THREE.Vector3(x, y, depth));
     normals.push(new THREE.Vector3(
       (x - head.cx) / (head.rx * head.rx),
@@ -297,9 +315,385 @@ export function transformAvatarForgeHairPart(part: AvatarForgeHairPart, fit: Stu
 }
 
 export function avatarForgeHairInstance(part: AvatarForgeHairPart, fit: StudioVrmHeadFit): StudioVrmAuthoredHairInstance {
+  if (part.role === "back" && part.primitive === "ellipsoid" && (FLOWING_BACK_SHELL_IDS.has(part.id) || part.id === "wolf-layer")) {
+    const matrix = new THREE.Matrix4().compose(
+      new THREE.Vector3(...fit.center),
+      fit.frontSign < 0 ? FACE_MINUS_Z : new THREE.Quaternion(),
+      new THREE.Vector3(fit.radiusX, fit.radiusY, fit.radiusZ),
+    );
+    return { part, matrix, drapeLength: (0.18 - part.position[1] + Math.abs(part.scale[1])) / UNIT_CAP_RADIUS[1] };
+  }
   const layout = layoutAvatarForgeHairPart(part, fit);
   const matrix = new THREE.Matrix4().compose(layout.position, layout.quaternion, layout.scale);
-  return Object.freeze(layout.spine ? { part, matrix, spine: layout.spine } : { part, matrix });
+  if (part.id === "twin-left" || part.id === "twin-right") {
+    return { part, matrix, spine: fitStudioVrmTwinTailSpine(part, fit), rootGirthScale: 0.44 };
+  }
+  const flowingLock = part.primitive === "tapered-capsule"
+    && (part.role === "back" || part.id.startsWith("wolf-nape-") || (part.role === "side" && part.position[1] < 0.18));
+  const spine = flowingLock ? fitStudioVrmHairLockSpine(part, fit, layout) : layout.spine;
+  // 정면과 측후면 모두에서 넓고 각진 가닥의 시작 단면을 숨긴다.
+  return Object.freeze(spine ? { part, matrix, spine, rootGirthScale: 0.035 } : { part, matrix });
+}
+
+/** 매듭과 꼬리를 한 두상 좌표계에서 맞춘 뒤 병합한다. */
+export function fitAvatarForgeHairParts(
+  parts: readonly AvatarForgeHairPart[],
+  fit: StudioVrmHeadFit,
+): StudioVrmAuthoredHairInstance[] {
+  const instances = parts.map((part) => avatarForgeHairInstance(part, fit));
+  fitStudioVrmBraidLinks(instances, fit);
+  const knot = instances.find(({ part }) => part.id === "pony-root");
+  const tailIndex = instances.findIndex(({ part }) => part.id === "pony-tail");
+  const tail = instances[tailIndex];
+  if (!knot || !tail) return instances;
+
+  // 매듭 뒤쪽 안에 가닥의 뿌리(local y = 1)를 심는다. 두상 피팅 뒤의 매듭을 써야
+  // 묶음 높이·모델 정면 축이 바뀌어도 머리카락이 매듭에서 떨어지지 않는다.
+  const root = new THREE.Vector3(0, 0, -0.35).applyMatrix4(knot.matrix);
+  const position = new THREE.Vector3();
+  const rotation = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  tail.matrix.decompose(position, rotation, scale);
+  const down = new THREE.Vector3(0, -1, 0).applyQuaternion(rotation);
+  const forward = new THREE.Vector3(0, 0, 1).transformDirection(knot.matrix);
+  const towardFace = down.dot(forward);
+  if (towardFace > 0) {
+    // 같은 기울기와 길이를 유지하며 목 안쪽으로 향하던 꼬리를 뒤로 내린다.
+    const outward = down.clone().addScaledVector(forward, -2 * towardFace);
+    rotation.premultiply(new THREE.Quaternion().setFromUnitVectors(down, outward));
+    down.copy(outward);
+  }
+  position.copy(root).addScaledVector(down, scale.y);
+  const knotScale = new THREE.Vector3().setFromMatrixScale(knot.matrix);
+  instances[tailIndex] = {
+    part: tail.part,
+    matrix: tail.matrix.compose(position, rotation, scale),
+    rootGirthScale: Math.min(1, knotScale.x / scale.x, knotScale.y / scale.z, knotScale.z / scale.z),
+  };
+  return instances;
+}
+
+function deriveRenderHairStrand(
+  template: AvatarForgeHairPart,
+  patch: Pick<AvatarForgeHairPart, "id" | "role" | "position" | "rotation" | "scale" | "taper">
+    & Partial<Pick<AvatarForgeHairPart, "curl" | "wave" | "waveFrequency">>,
+): AvatarForgeHairPart {
+  return {
+    ...template,
+    ...patch,
+    primitive: "tapered-capsule",
+  };
+}
+
+/**
+ * v1 파츠 계획의 하위호환(JSON 바이트 고정)을 깨지 않으면서 실제 3D 렌더 메시의 앞머리 밀도·
+ * 비대칭 깃털 잔머리·볼선 C-컬 잔머리·다층 사이드 커튼·뒷머리 드레이프 리본을 전개한다.
+ */
+export function expandAvatarForgeHairPartsForRender(
+  parts: readonly AvatarForgeHairPart[],
+  hair: Pick<AvatarForgeHairParams, "bangStyle" | "strandWidth" | "fringe" | "length">
+    & Partial<Pick<AvatarForgeHairParams, "style" | "wave" | "curl">>,
+): AvatarForgeHairPart[] {
+  if (parts.length === 0) return [];
+  const expanded: AvatarForgeHairPart[] = parts.map(refineBasePartForRender);
+  const w = hair.strandWidth;
+  const f = hair.fringe;
+  const l = hair.length;
+
+  const baseBang = parts.find((part) => part.role === "bang");
+  if (baseBang && hair.bangStyle !== "none") {
+    const bangTemplate: AvatarForgeHairPart = {
+      ...baseBang,
+      accentMode: baseBang.accentMode === "inner" ? "inner" : undefined,
+      accentColor: baseBang.accentMode === "inner" ? baseBang.accentColor : undefined,
+    };
+    const pushBang = (
+      id: string,
+      position: readonly [number, number, number],
+      rotation: readonly [number, number, number],
+      scale: readonly [number, number, number],
+      taper: number,
+    ) => {
+      expanded.push(deriveRenderHairStrand(bangTemplate, { id, role: "bang", position, rotation, scale, taper }));
+    };
+
+    if (hair.bangStyle === "full") {
+      pushBang("bang-full-fill-left", [-0.105, 0.04, 0.39], [0.05, 0, -0.04], [0.145 * w, 0.36 * f, 0.076 * w], 0.46);
+      pushBang("bang-full-fill-right", [0.105, 0.04, 0.39], [0.05, 0, 0.04], [0.145 * w, 0.36 * f, 0.076 * w], 0.46);
+      pushBang("bang-full-temple-left", [-0.31, 0.01, 0.34], [0.04, 0, -0.06], [0.135 * w, 0.4 * f, 0.074 * w], 0.48);
+      pushBang("bang-full-temple-right", [0.31, 0.01, 0.34], [0.04, 0, 0.06], [0.135 * w, 0.4 * f, 0.074 * w], 0.48);
+    } else if (hair.bangStyle === "curtain") {
+      pushBang("bang-curtain-crown-left", [-0.048, 0.03, 0.395], [0.03, 0, -0.24], [0.14 * w, 0.34 * f, 0.078 * w], 0.52);
+      pushBang("bang-curtain-crown-right", [0.048, 0.03, 0.395], [0.03, 0, 0.24], [0.14 * w, 0.34 * f, 0.078 * w], 0.52);
+      pushBang("bang-curtain-temple-left", [-0.35, -0.04, 0.335], [0.02, 0, -0.05], [0.125 * w, 0.5 * f, 0.076 * w], 0.46);
+      pushBang("bang-curtain-temple-right", [0.35, -0.04, 0.335], [0.02, 0, 0.05], [0.125 * w, 0.5 * f, 0.076 * w], 0.46);
+    } else if (hair.bangStyle === "split") {
+      pushBang("bang-split-crown-left", [-0.045, 0.05, 0.395], [0.04, 0, -0.28], [0.125 * w, 0.31 * f, 0.076 * w], 0.58);
+      pushBang("bang-split-crown-right", [0.045, 0.05, 0.395], [0.04, 0, 0.28], [0.125 * w, 0.31 * f, 0.076 * w], 0.58);
+      pushBang("bang-split-temple-left", [-0.34, 0, 0.335], [0.04, 0, -0.06], [0.12 * w, 0.43 * f, 0.075 * w], 0.52);
+      pushBang("bang-split-temple-right", [0.34, 0, 0.335], [0.04, 0, 0.06], [0.12 * w, 0.43 * f, 0.075 * w], 0.52);
+    } else if (hair.bangStyle === "blunt") {
+      pushBang("bang-blunt-under-left", [-0.18, 0.05, 0.385], [0.03, 0, 0], [0.115 * w, 0.295 * f, 0.072 * w], 0.14);
+      pushBang("bang-blunt-under-right", [0.18, 0.05, 0.385], [0.03, 0, 0], [0.115 * w, 0.295 * f, 0.072 * w], 0.14);
+      pushBang("bang-blunt-temple-left", [-0.33, 0.02, 0.34], [0.03, 0, -0.06], [0.12 * w, 0.38 * f, 0.076 * w], 0.36);
+      pushBang("bang-blunt-temple-right", [0.33, 0.02, 0.34], [0.03, 0, 0.06], [0.12 * w, 0.38 * f, 0.076 * w], 0.36);
+    } else if (hair.bangStyle === "side-swept") {
+      pushBang("bang-sweep-fill-center", [0.09, 0.04, 0.395], [0.05, 0, 0.24], [0.145 * w, 0.35 * f, 0.078 * w], 0.58);
+      pushBang("bang-sweep-temple-left", [-0.34, 0.01, 0.34], [0.05, 0, 0.08], [0.12 * w, 0.35 * f, 0.074 * w], 0.56);
+      pushBang("bang-sweep-temple-right", [0.33, 0.01, 0.34], [0.05, 0, -0.06], [0.12 * w, 0.38 * f, 0.074 * w], 0.54);
+    }
+
+    // 비대칭 깃털 잔머리 서브 가닥(layoutBang 중심선 경로를 타므로 VRM 12종 전체에서 0관통 보장)
+    const isBlunt = hair.bangStyle === "blunt";
+    const innerLeftLen = isBlunt ? 0.305 * f : 0.365 * f;
+    const innerRightLen = isBlunt ? 0.308 * f : 0.405 * f;
+    const innerTaper = isBlunt ? 0.58 : 0.82;
+    pushBang("bang-feather-inner-left", [-0.068, 0.04, 0.412], [0.04, 0, isBlunt ? -0.02 : -0.09], [0.072 * w, innerLeftLen, 0.056 * w], innerTaper);
+    pushBang("bang-feather-inner-right", [0.134, 0.035, 0.416], [0.04, 0, isBlunt ? 0.03 : 0.12], [0.068 * w, innerRightLen, 0.054 * w], innerTaper);
+    pushBang("bang-feather-outer-left", [-0.255, 0.01, 0.372], [0.03, 0, -0.11], [0.078 * w, (isBlunt ? 0.37 : 0.44) * f, 0.058 * w], 0.8);
+    pushBang("bang-feather-outer-right", [0.268, 0.005, 0.376], [0.03, 0, 0.13], [0.074 * w, (isBlunt ? 0.39 : 0.46) * f, 0.056 * w], 0.8);
+  }
+
+  // 관자놀이~볼선 연결 브리지 + 안쪽 턱선 C-컬 잔머리(`cheek-wisp-left/right`)
+  const leftSide = parts.find((part) => part.role === "side" && part.position[0] < 0);
+  const rightSide = parts.find((part) => part.role === "side" && part.position[0] > 0);
+  const cheekWispLength = clamp(0.32 * l, 0.22, 0.44);
+  if (leftSide && rightSide) {
+    const bridgeY = Math.min(-0.06, leftSide.position[1] * 0.72);
+    const bridgeWidth = Math.max(0.125 * w, leftSide.scale[0] * 0.82);
+    const bridgeLength = Math.max(0.28 * l, leftSide.scale[1] * 0.76);
+    const bridgeDepth = Math.max(0.085 * w, leftSide.scale[2] * 0.72);
+    const bridgeTaper = clamp(leftSide.taper + 0.14, 0.44, 0.7);
+    const cheekY = Math.min(-0.11, leftSide.position[1] * 0.54);
+    const cheekCurl = Math.max(leftSide.curl, 0.26);
+    const cheekWave = Math.max(leftSide.wave ?? 0, 0.18);
+    expanded.push(
+      deriveRenderHairStrand(leftSide, {
+        id: "temple-bridge-left",
+        role: "side",
+        position: [-0.41, bridgeY, 0.145],
+        rotation: [0.03, 0, 0.04],
+        scale: [bridgeWidth, bridgeLength, bridgeDepth],
+        taper: bridgeTaper,
+        curl: Math.max(leftSide.curl, 0.2),
+        wave: Math.max(leftSide.wave ?? 0, 0.18),
+        waveFrequency: 2.4,
+      }),
+      deriveRenderHairStrand(rightSide, {
+        id: "temple-bridge-right",
+        role: "side",
+        position: [0.41, bridgeY, 0.145],
+        rotation: [0.03, 0, -0.04],
+        scale: [bridgeWidth, bridgeLength, bridgeDepth],
+        taper: bridgeTaper,
+        curl: Math.max(rightSide.curl, 0.2),
+        wave: Math.max(rightSide.wave ?? 0, 0.18),
+        waveFrequency: 2.4,
+      }),
+      deriveRenderHairStrand(leftSide, {
+        id: "cheek-wisp-left",
+        role: "side",
+        position: [-0.365, cheekY, 0.225],
+        rotation: [0.04, 0, -0.09],
+        scale: [0.086 * w, cheekWispLength, 0.064 * w],
+        taper: 0.78,
+        curl: cheekCurl,
+        wave: cheekWave,
+        waveFrequency: 2.2,
+      }),
+      deriveRenderHairStrand(rightSide, {
+        id: "cheek-wisp-right",
+        role: "side",
+        position: [0.365, cheekY, 0.225],
+        rotation: [0.04, 0, 0.09],
+        scale: [0.086 * w, cheekWispLength, 0.064 * w],
+        taper: 0.78,
+        curl: cheekCurl,
+        wave: cheekWave,
+        waveFrequency: 2.2,
+      }),
+    );
+  } else if (baseBang && hair.bangStyle !== "none") {
+    const wispLength = 0.26 * Math.min(1.1, l);
+    expanded.push(
+      deriveRenderHairStrand(baseBang, {
+        id: "temple-wisp-left",
+        role: "side",
+        position: [-0.41, -0.06, 0.18],
+        rotation: [0.03, 0, 0.05],
+        scale: [0.105 * w, wispLength, 0.075 * w],
+        taper: 0.68,
+        curl: Math.max(baseBang.curl, 0.22),
+      }),
+      deriveRenderHairStrand(baseBang, {
+        id: "temple-wisp-right",
+        role: "side",
+        position: [0.41, -0.06, 0.18],
+        rotation: [0.03, 0, -0.05],
+        scale: [0.105 * w, wispLength, 0.075 * w],
+        taper: 0.68,
+        curl: Math.max(baseBang.curl, 0.22),
+      }),
+      deriveRenderHairStrand(baseBang, {
+        id: "cheek-wisp-left",
+        role: "side",
+        position: [-0.365, -0.1, 0.225],
+        rotation: [0.04, 0, -0.09],
+        scale: [0.082 * w, cheekWispLength * 0.85, 0.06 * w],
+        taper: 0.78,
+        curl: Math.max(baseBang.curl, 0.26),
+        wave: 0.16,
+        waveFrequency: 2.2,
+      }),
+      deriveRenderHairStrand(baseBang, {
+        id: "cheek-wisp-right",
+        role: "side",
+        position: [0.365, -0.1, 0.225],
+        rotation: [0.04, 0, 0.09],
+        scale: [0.082 * w, cheekWispLength * 0.85, 0.06 * w],
+        taper: 0.78,
+        curl: Math.max(baseBang.curl, 0.26),
+        wave: 0.16,
+        waveFrequency: 2.2,
+      }),
+    );
+  }
+
+  // 흐르는 스타일(웨이브·롱·보브·히메컷·반묶음): 외곽 S-웨이브 사이드 커튼 + 다층 뒷머리 드레이프 리본 전개
+  const backShell = parts.find(
+    (part) => part.role === "back" && part.primitive === "ellipsoid" && FLOWING_BACK_SHELL_IDS.has(part.id),
+  );
+  const inferredStyle = hair.style
+    ?? (backShell?.id === "wavy-back"
+      ? "wavy"
+      : backShell?.id === "hime-back"
+        ? "hime"
+        : backShell?.id === "halfup-back"
+          ? "half-up"
+          : backShell
+            ? (backShell.scale[1] > 0.65 * l ? "long" : "bob")
+            : undefined);
+  const isFlowingStyle = inferredStyle === "wavy"
+    || inferredStyle === "long"
+    || inferredStyle === "bob"
+    || inferredStyle === "hime"
+    || inferredStyle === "half-up";
+
+  if (isFlowingStyle && leftSide && rightSide) {
+    const isWavy = inferredStyle === "wavy";
+    const isBob = inferredStyle === "bob";
+    const isHime = inferredStyle === "hime";
+    const isHalfUp = inferredStyle === "half-up";
+    const flowLength = (isBob ? 0.54 : isHalfUp ? 0.72 : isWavy ? 0.92 : 0.88) * l;
+    const flowWave = isWavy
+      ? Math.max(leftSide.wave ?? 0, 0.62)
+      : isHime
+        ? Math.max(leftSide.wave ?? 0, 0.14)
+        : Math.max(leftSide.wave ?? 0, 0.28);
+    const flowFreq = isWavy ? 2.85 : 2.3;
+    const flowCurl = isWavy
+      ? Math.max(leftSide.curl, 0.34)
+      : isHime
+        ? Math.max(leftSide.curl, 0.14)
+        : Math.max(leftSide.curl, 0.24);
+    expanded.push(
+      deriveRenderHairStrand(leftSide, {
+        id: "side-flow-left",
+        role: "side",
+        position: [-0.465, -0.25 * l, -0.065],
+        rotation: [0.02, 0, 0.06],
+        scale: [0.132 * w, flowLength, 0.098 * w],
+        taper: 0.66,
+        curl: flowCurl,
+        wave: flowWave,
+        waveFrequency: flowFreq,
+      }),
+      deriveRenderHairStrand(rightSide, {
+        id: "side-flow-right",
+        role: "side",
+        position: [0.465, -0.25 * l, -0.065],
+        rotation: [0.02, 0, -0.06],
+        scale: [0.132 * w, flowLength, 0.098 * w],
+        taper: 0.66,
+        curl: flowCurl,
+        wave: flowWave,
+        waveFrequency: flowFreq,
+      }),
+      deriveRenderHairStrand(leftSide, {
+        id: "side-layer-left",
+        role: "side",
+        position: [-0.435, -0.17 * l, -0.185],
+        rotation: [0.03, 0, 0.08],
+        scale: [0.118 * w, flowLength * 0.78, 0.09 * w],
+        taper: 0.74,
+        curl: flowCurl * 0.92,
+        wave: flowWave * 0.9,
+        waveFrequency: flowFreq,
+      }),
+      deriveRenderHairStrand(rightSide, {
+        id: "side-layer-right",
+        role: "side",
+        position: [0.435, -0.17 * l, -0.185],
+        rotation: [0.03, 0, -0.08],
+        scale: [0.118 * w, flowLength * 0.78, 0.09 * w],
+        taper: 0.74,
+        curl: flowCurl * 0.92,
+        wave: flowWave * 0.9,
+        waveFrequency: flowFreq,
+      }),
+    );
+  }
+
+  if (isFlowingStyle && backShell) {
+    const isWavy = inferredStyle === "wavy";
+    const isBob = inferredStyle === "bob";
+    const isHime = inferredStyle === "hime";
+    const isHalfUp = inferredStyle === "half-up";
+    const drapeLength = Math.max(backShell.scale[1] * 1.08, (isBob ? 0.56 : isHalfUp ? 0.86 : 0.96) * l);
+    const drapeWave = isWavy
+      ? Math.max(hair.wave ?? 0, 0.56)
+      : isHime
+        ? Math.max(hair.wave ?? 0, 0.12)
+        : Math.max(hair.wave ?? 0, 0.22);
+    const drapeFreq = isWavy ? 2.7 : 2.2;
+    const drapeCurl = isWavy ? Math.max(backShell.curl, 0.28) : Math.max(backShell.curl, 0.16);
+    // 뒷머리 드레이프 리본은 Y축 180° 회전해 볼록한 앞면 광택이 뒤통수 바깥쪽(-z)을 향하게 한다.
+    const pushBackDrape = (
+      id: string,
+      position: readonly [number, number, number],
+      rotation: readonly [number, number, number],
+      scale: readonly [number, number, number],
+      taper: number,
+    ) => {
+      expanded.push(deriveRenderHairStrand(backShell, {
+        id,
+        role: "back",
+        position,
+        rotation,
+        scale,
+        taper,
+        curl: drapeCurl,
+        wave: drapeWave,
+        waveFrequency: drapeFreq,
+      }));
+    };
+    pushBackDrape("back-drape-center", [0, -0.34 * l, -0.44], [-0.06, Math.PI, 0], [0.195 * w, drapeLength * 1.03, 0.112 * w], 0.62);
+    pushBackDrape("back-drape-left", [-0.215, -0.32 * l, -0.415], [-0.05, Math.PI + 0.3, -0.04], [0.178 * w, drapeLength * 0.98, 0.106 * w], 0.66);
+    pushBackDrape("back-drape-right", [0.215, -0.32 * l, -0.415], [-0.05, Math.PI - 0.3, 0.04], [0.178 * w, drapeLength * 0.98, 0.106 * w], 0.66);
+    pushBackDrape("back-drape-outer-left", [-0.375, -0.28 * l, -0.295], [-0.04, Math.PI + 0.72, -0.05], [0.158 * w, drapeLength * 0.92, 0.098 * w], 0.7);
+    pushBackDrape("back-drape-outer-right", [0.375, -0.28 * l, -0.295], [-0.04, Math.PI - 0.72, 0.05], [0.158 * w, drapeLength * 0.92, 0.098 * w], 0.7);
+  }
+
+  if (inferredStyle === "pixie") return expanded.map((part) => cropPixieHairPart(part, hair.bangStyle === "side-swept"));
+  if (inferredStyle !== "bob") return expanded;
+  // 단발은 목 뒤로 모이고 턱 옆이 살짝 길다. 어깨 아래까지 뻗는 롱 드레이프와 길이를 구분한다.
+  return expanded.map((part) => {
+    if (part.role !== "back" && part.role !== "side") return part;
+    const hemScale = part.role === "back" ? 0.65 : 0.72;
+    const [x, y, z] = part.position;
+    const [width, length, thickness] = part.scale;
+    return { ...part, position: [x, 0.18 + (y - 0.18) * hemScale, z], scale: [width, length * hemScale, thickness] };
+  });
 }
 
 /**
@@ -313,9 +707,10 @@ export function addAvatarForgeHairParts(
   fit: StudioVrmHeadFit,
   profile?: StudioVrmBodyMtoonProfile,
 ): void {
-  const parts = buildAvatarForgeHairParts(state);
+  const parts = buildAvatarForgeHairParts(state, expandAvatarForgeHairPartsForRender);
   const merged = mergeStudioVrmAuthoredHairGeometry(
-    parts.map((part) => avatarForgeHairInstance(part, fit)),
+    fitAvatarForgeHairParts(parts, fit),
+    { minScalpMargin: 0.004, crownCompression: 0.24, crownLatitudeMin: 0.36, earArchRelief: 0.25 },
   );
   if (!merged) return;
 

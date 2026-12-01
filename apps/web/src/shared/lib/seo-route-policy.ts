@@ -43,6 +43,7 @@ const CRAWLABLE_UTILITY_ROUTES = new Set([
 const INDEXABLE_EXACT_ROUTES = new Set([
   "/",
   "/about",
+  "/about/compare",
   "/about/crawler",
   "/about/data",
   "/about/principles",
@@ -59,6 +60,7 @@ const INDEXABLE_EXACT_ROUTES = new Set([
   "/community/pencafe",
   "/community/promote",
   "/community/title",
+  "/compare/studio",
   "/contact",
   "/copyright",
   "/design",
@@ -93,6 +95,7 @@ const INDEXABLE_EXACT_ROUTES = new Set([
   "/support-creators",
   "/support-us",
   "/tags",
+  "/tech",
   "/terms",
 ]);
 

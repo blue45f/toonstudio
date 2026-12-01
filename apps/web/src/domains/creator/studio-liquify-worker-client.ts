@@ -1,10 +1,13 @@
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
+  assertStudioLiquifyField,
+  studioLiquifyRequestExpectsField,
   assertStudioLiquifyImageData,
   assertStudioLiquifyRequest,
   studioLiquifyRequestTransfers,
   type StudioLiquifyWorkerResponseMessage,
   type StudioLiquifyWorkerRunMessage,
+  type LiquifyDisplacementField,
   type StudioLiquifyWorkerRunRequest,
 } from "./studio-liquify-worker-protocol";
 
@@ -41,6 +44,14 @@ export interface StudioLiquifyWorkerClientResult {
   /** false면 스트로크가 유효한 변위 필드를 만들지 못해 dst가 원본 그대로다. */
   applied: boolean;
   dst: StudioImageDataLike;
+  /**
+   * 세션 필드(전체 canvas 좌표): `returnField` 스트로크는 합성(또는 새 획) 필드, `refine` 필드 요청은
+   * 보정한 필드. 그 밖의 요청에는 없다.
+   */
+  field?: LiquifyDisplacementField;
+  /** 스트로크 `accumulate` 합성에 성공했는지. */
+  fieldComposed?: boolean;
+  fieldHasDisplacement?: boolean;
 }
 
 const DEFAULT_READY_TIMEOUT_MS = 3_000;
@@ -58,15 +69,15 @@ export function createStudioLiquifyModuleWorker(): StudioLiquifyWorkerLike | nul
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("리퀴파이 계산을 취소했습니다.", "AbortError");
+    return new DOMException("리퀴파이 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("리퀴파이 계산을 취소했습니다.");
+  const error = new Error("리퀴파이 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
 
 function createTimeoutError(): Error {
-  const error = new Error("리퀴파이 Worker가 제한 시간 안에 완료되지 않았습니다.");
+  const error = new Error("리퀴파이 Worker가 제한 시간 안에 완료되지 않았어요.");
   error.name = "TimeoutError";
   return error;
 }
@@ -133,6 +144,15 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
         strength: request.stroke.strength,
         ...(request.stroke.options === undefined ? {} : { options: { ...request.stroke.options } }),
       },
+      ...(request.returnField === true ? { returnField: true } : {}),
+      // 세션 누적 필드는 호출자 상태라 Worker 실패 뒤에도 남도록 개인 사본을 보낸다.
+      ...(request.accumulate === undefined ? {} : {
+        accumulate: {
+          ...request.accumulate,
+          dx: new Float32Array(request.accumulate.dx),
+          dy: new Float32Array(request.accumulate.dy),
+        },
+      }),
     };
   }
   return {
@@ -148,6 +168,7 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
       dx: new Float32Array(request.field.dx),
       dy: new Float32Array(request.field.dy),
     },
+    ...(request.refine === undefined ? {} : { refine: { ...request.refine } }),
   };
 }
 
@@ -158,23 +179,44 @@ async function runLiquifyDirect(
   throwIfAborted(signal);
   // Direct is an independently selected mode and is never entered after Worker failure.
   const { applyLiquifyDisplacement, buildLiquifyDisplacementField } = await import("./studio-liquify");
+  const { planStudioLiquifySessionRun } = await import("./liquify/studio-liquify-session-field");
   throwIfAborted(signal);
-  const field = "stroke" in request
+  const canvasWidth = request.region?.canvasWidth ?? request.src.width;
+  const canvasHeight = request.region?.canvasHeight ?? request.src.height;
+  const isStroke = "stroke" in request;
+  const field = isStroke
     ? buildLiquifyDisplacementField(
         request.stroke.points,
         request.stroke.radiusPx,
         request.stroke.strength,
-        request.region?.canvasWidth ?? request.src.width,
-        request.region?.canvasHeight ?? request.src.height,
+        canvasWidth,
+        canvasHeight,
         { ...request.stroke.options, signal },
       )
     : request.field;
-  if (!field) return { execution: "direct", applied: false, dst: request.dst };
-  applyLiquifyDisplacement(request.src, request.dst, field, {
-    signal,
-    ...(request.region === undefined ? {} : { region: request.region }),
+  const plan = planStudioLiquifySessionRun({
+    field,
+    isStroke,
+    returnField: isStroke && request.returnField === true,
+    ...(isStroke && request.accumulate ? { accumulate: request.accumulate } : {}),
+    ...(!isStroke && request.refine ? { refine: request.refine } : {}),
+    canvasWidth,
+    canvasHeight,
   });
-  return { execution: "direct", applied: true, dst: request.dst };
+  if (plan.applyField) {
+    applyLiquifyDisplacement(request.src, request.dst, plan.applyField, {
+      signal,
+      ...(request.region === undefined ? {} : { region: request.region }),
+    });
+  }
+  return {
+    execution: "direct",
+    applied: plan.applyField !== null,
+    dst: request.dst,
+    ...(plan.sessionField ? { field: plan.sessionField } : {}),
+    ...(plan.composed === undefined ? {} : { fieldComposed: plan.composed }),
+    ...(plan.hasDisplacement === undefined ? {} : { fieldHasDisplacement: plan.hasDisplacement }),
+  };
 }
 
 function deserializeWorkerError(response: Extract<
@@ -251,7 +293,7 @@ function runLiquifyWithWorker(
         finish(() => reject(
           error instanceof Error
             ? error
-            : new Error("리퀴파이 Worker로 픽셀 소유권을 전송하지 못했습니다."),
+            : new Error("리퀴파이 Worker로 픽셀 소유권을 전송하지 못했어요."),
         ));
       }
     };
@@ -263,7 +305,7 @@ function runLiquifyWithWorker(
         || typeof response !== "object"
         || response.version !== STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION
       ) {
-        finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-liquify/ready") {
@@ -271,7 +313,7 @@ function runLiquifyWithWorker(
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("리퀴파이 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("리퀴파이 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-liquify/failure") {
@@ -281,30 +323,46 @@ function runLiquifyWithWorker(
           || typeof response.error.name !== "string"
           || typeof response.error.message !== "string"
         ) {
-          finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했습니다.")));
+          finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했어요.")));
           return;
         }
         finish(() => reject(deserializeWorkerError(response)));
         return;
       }
       if (response.type !== "studio-liquify/success") {
-        finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("리퀴파이 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       try {
         assertStudioLiquifyImageData(response.dst, "리퀴파이 Worker 결과");
         if (typeof response.applied !== "boolean") {
-          throw new TypeError("리퀴파이 Worker 적용 여부가 올바르지 않습니다.");
+          throw new TypeError("리퀴파이 Worker 적용 여부가 올바르지 않아요.");
         }
         if (response.dst.width !== request.dst.width || response.dst.height !== request.dst.height) {
-          throw new RangeError("리퀴파이 Worker 결과 크기가 요청과 일치하지 않습니다.");
+          throw new RangeError("리퀴파이 Worker 결과 크기가 요청과 일치하지 않아요.");
+        }
+        // 요청하지 않은 필드는 받지 않는다. 요청한 필드는 세션 상태가 되므로 형식을 다시 확인한다.
+        if (response.field !== undefined) {
+          if (!studioLiquifyRequestExpectsField(request)) {
+            throw new TypeError("리퀴파이 Worker가 요청하지 않은 변위 필드를 반환했어요.");
+          }
+          assertStudioLiquifyField(response.field, "리퀴파이 Worker 변위 필드");
         }
       } catch (error) {
         finish(() => reject(error));
         return;
       }
       finish(
-        () => resolve({ execution: "worker", applied: response.applied, dst: response.dst }),
+        () => resolve({
+          execution: "worker",
+          applied: response.applied,
+          dst: response.dst,
+          ...(response.field === undefined ? {} : { field: response.field }),
+          ...(response.fieldComposed === undefined ? {} : { fieldComposed: response.fieldComposed }),
+          ...(response.fieldHasDisplacement === undefined
+            ? {}
+            : { fieldHasDisplacement: response.fieldHasDisplacement }),
+        }),
         lifecycle.keepAlive === true,
       );
     };
@@ -312,7 +370,7 @@ function runLiquifyWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "리퀴파이 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "리퀴파이 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
@@ -321,7 +379,7 @@ function runLiquifyWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "리퀴파이 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "리퀴파이 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -335,7 +393,7 @@ function runLiquifyWithWorker(
       postRequest();
     } else {
       readyTimer = setTimeout(
-        () => rejectWorkerUnavailable("리퀴파이 Worker 준비 시간이 초과되었습니다."),
+        () => rejectWorkerUnavailable("리퀴파이 Worker 준비 시간이 초과됐어요."),
         boundedTimeout(options.readyTimeoutMilliseconds, DEFAULT_READY_TIMEOUT_MS),
       );
     }
@@ -435,7 +493,7 @@ function runLiquifyWithSharedModuleWorker(
     }
     const worker = sharedLiquifyWorker;
     if (!worker) {
-      throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없습니다.", creationError);
+      throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없어요.", creationError);
     }
     const epoch = sharedLiquifyWorkerEpoch;
     const controller = new AbortController();
@@ -484,14 +542,14 @@ export async function runStudioLiquifyWorker(
     return runLiquifyWithSharedModuleWorker(cloneSafeRequest, options);
   }
   const factory = options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없어요.");
 
   let worker: StudioLiquifyWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("리퀴파이 Worker를 만들 수 없어요.");
   return runLiquifyWithWorker(worker, cloneSafeRequest, options);
 }

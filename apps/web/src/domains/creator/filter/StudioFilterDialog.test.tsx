@@ -206,7 +206,7 @@ describe("StudioFilterDialog", () => {
   it("keeps image targeting as the default non-destructive workflow", () => {
     const html = renderMotionFilterDialog();
 
-    expect(html).toContain("선택한 이미지 레이어에 비파괴 필터로 적용합니다.");
+    expect(html).toContain("선택한 이미지 레이어에 비파괴 필터로 적용해요.");
     expect(html).not.toContain('id="studio-filter-composite-notice"');
   });
 
@@ -259,8 +259,8 @@ describe("StudioFilterDialog", () => {
     expect(html).not.toContain("선택 안에 적용");
     if (targetKind === "layer-composite") {
       expect(html).toContain('aria-describedby="studio-filter-dialog-description"');
-      expect(html).toContain("선택한 레이어에만 효과를 적용합니다.");
-      expect(html).toContain("원본 레이어는 숨겨 두고, 실행 취소하면 원본이 다시 보입니다.");
+      expect(html).toContain("선택한 레이어에만 효과를 적용해요.");
+      expect(html).toContain("원본 레이어는 숨겨 두고, 실행 취소하면 원본이 다시 보여요.");
       expect(html).not.toContain("현재 보이는 페이지");
     }
   });
@@ -272,12 +272,12 @@ describe("StudioFilterDialog", () => {
       'aria-describedby="studio-filter-dialog-description studio-filter-composite-notice"',
     );
     expect(html).toContain(
-      "현재 보이는 페이지를 편집 가능한 합성 레이어로 만들고, 원본 레이어를 보존한 채 필터를 적용합니다.",
+      "현재 보이는 페이지를 편집 가능한 합성 레이어로 만들고, 원본 레이어를 보존한 채 필터를 적용해요.",
     );
     expect(html).toContain('id="studio-filter-composite-notice" role="note"');
-    expect(html).toContain("원본은 그대로 유지됩니다.");
+    expect(html).toContain("원본은 그대로 유지돼요.");
     expect(html).toContain(
-      "적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있습니다.",
+      "적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있어요.",
     );
   });
 
@@ -308,7 +308,7 @@ describe("StudioFilterDialog", () => {
     );
     expect(html).toContain('id="studio-filter-lock-message"');
     expect(html).toContain('role="status"');
-    expect(html).toContain("선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없습니다.");
+    expect(html).toContain("선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요.");
     expect(html).toContain(
       'disabled="" aria-describedby="studio-filter-lock-message"',
     );
@@ -324,7 +324,7 @@ describe("StudioFilterDialog", () => {
 
     expect(html).toContain(`role="status" aria-live="polite" aria-atomic="true"`);
     expect(html).toContain(reason);
-    expect(html).not.toContain("선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없습니다.");
+    expect(html).not.toContain("선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요.");
     expect(html).toContain('aria-describedby="studio-filter-lock-message"');
   });
 
@@ -342,7 +342,7 @@ describe("StudioFilterDialog", () => {
   });
 
   it("적용 거절 사유를 열린 필터 창 안에서 알리고 원본 복귀와 재시도를 유지한다", () => {
-    const reason = "에셋 참조 요소는 서버 정본 연결 후 수정해 주세요.";
+    const reason = "소재 참조 요소는 서버 정본 연결 후 수정해 주세요.";
     const onApply = vi.fn(), onClose = vi.fn();
     const props = {
       activeKey: "filter:motion-blur", kind: "motion-blur" as const, image: {},
@@ -477,7 +477,7 @@ describe("StudioFilterDialog", () => {
     expect(container.querySelector("[data-studio-filter-library-authority]")
       ?.getAttribute("data-studio-filter-library-authority")).toBe("memory-session");
     expect(screen.getByText("현재 세션 Creator Pack 필터 프리셋")).toBeTruthy();
-    expect(screen.getByText(/현재 세션에만 유지됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 세션에만 유지돼요/u)).toBeTruthy();
     expect(container.textContent).not.toContain("무제한");
     expect(container.textContent).not.toContain("호환 저장소");
   });

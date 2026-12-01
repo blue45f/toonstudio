@@ -140,9 +140,9 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             aria-label="닫기"
             title={
               isCapturing
-                ? "캡처가 끝난 뒤 닫을 수 있습니다."
+                ? "캡처가 끝난 뒤 닫을 수 있어요."
                 : texturePaintStrokeActive
-                  ? "닫기 · 진행 중인 표면 페인트 작업은 취소됩니다. (Esc)"
+                  ? "닫기 · 진행 중인 표면 페인트 작업은 취소돼요. (Esc)"
                 : "닫기 (Esc)"
             }
             className={ICON_BUTTON}

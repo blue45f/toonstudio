@@ -13,6 +13,6 @@ scope.addEventListener("message", ({ data }: MessageEvent<WorkfileRequest>) => {
       scope.postMessage({ kind: "decoded", workspace: packWorkfileWorkspace(workspace) } satisfies WorkfileResponse);
     }
   } catch (error) {
-    scope.postMessage({ kind: "error", message: error instanceof Error ? error.message : "작업파일을 처리하지 못했습니다." } satisfies WorkfileResponse);
+    scope.postMessage({ kind: "error", message: error instanceof Error ? error.message : "작업파일을 처리하지 못했어요." } satisfies WorkfileResponse);
   }
 });

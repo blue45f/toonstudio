@@ -45,19 +45,19 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 const PAGE_COPY = {
   ko: {
     eyebrow: "TOONSTUDIO DIRECTORY",
-    title: "서비스 전체를 한눈에 찾으세요.",
-    description: "새 프로젝트를 시작하는 순간부터 드로잉·3D·AI·소재·학습·공유·커뮤니티·지원까지, 하고 싶은 일 기준으로 가장 가까운 화면부터 찾을 수 있게 다시 정리했습니다.",
+    title: "서비스 전체에서 필요한 화면을 찾아보세요.",
+    description: "새 프로젝트를 시작할 때부터 드로잉, 3D, AI, 소재, 학습, 공유, 커뮤니티, 지원까지, 하고 싶은 일을 기준으로 가장 가까운 화면부터 찾을 수 있게 다시 정리했어요.",
     newProject: "작품 시작하기",
     projects: "내 작업",
     brandFilm: "제품 투어",
     search: "작품 검색",
     core: "목적별 빠른 시작",
-    coreDescription: "제작 시작, 배우고 준비하기, 작품 발견, 함께하고 관리하기 네 흐름으로 자주 쓰는 목적지를 먼저 모았습니다.",
+    coreDescription: "제작 시작, 배우고 준비하기, 작품 발견, 함께하고 관리하기 네 흐름으로 자주 쓰는 목적지를 먼저 모았어요.",
     personal: "내 공간과 환경",
     extended: "전체 기능과 페이지",
-    extendedDescription: "직접 열 수 있는 제작·3D·AI·학습·에셋·리서치·데이터·지원 페이지는 필요할 때 펼쳐 확인합니다.",
+    extendedDescription: "직접 열 수 있는 제작, 3D, AI, 학습, 소재, 리서치, 데이터, 지원 페이지는 필요할 때 펼쳐서 확인해요.",
     levels: "서비스 단계",
-    levelsDescription: "핵심 제작 흐름은 항상 앞에 두고, 연결 서비스와 실험 도구는 필요할 때만 꺼냅니다.",
+    levelsDescription: "핵심 제작 흐름은 항상 앞에 두고, 연결 서비스와 실험 도구는 필요할 때만 꺼내요.",
     statsLabel: "디렉터리 규모",
     statsDestinations: "전체 목적지",
     statsExtended: "전체 디렉터리 묶음",
@@ -190,7 +190,7 @@ export function SitemapDirectoryPage() {
             </h2>
             <p className="mt-1 text-xs leading-5 text-fg-3 sm:text-sm">
               {bi(
-                "첫 화면 밀도를 낮추기 위해 대표 허브만 먼저 펼치고, 나머지 허브와 6단계 파이프라인은 제목을 눌러 바로 펼쳐 탐색합니다",
+                "첫 화면을 가볍게 하려고 대표 허브만 먼저 펼쳤어요. 나머지 허브와 6단계 파이프라인은 제목을 누르면 펼쳐져요",
                 "To keep the first screen focused, the primary hub opens first while remaining hubs and the 6-stage pipeline expand on demand",
               )}
             </p>
@@ -323,13 +323,13 @@ export function SitemapDirectoryPage() {
               tier: "core",
               icon: Target,
               title: bi("핵심 제작", "Core production"),
-              body: bi("새 작품·프로젝트·제작 관리·소재·검토·내보내기의 완결된 작업 흐름", "The complete path through new work, projects, production, assets, review and export"),
+              body: bi("새 작품, 프로젝트, 제작 관리, 소재, 검토, 내보내기까지 이어지는 작업 흐름", "The complete path through new work, projects, production, assets, review and export"),
             },
             {
               tier: "ecosystem",
               icon: Blocks,
               title: bi("연결 생태계", "Connected ecosystem"),
-              body: bi("학습·리서치·마켓·협업·커뮤니티·작품 탐색을 현재 작업에 연결", "Connect learning, research, market, collaboration, community and discovery to the current work"),
+              body: bi("학습, 리서치, 마켓, 협업, 커뮤니티, 작품 탐색을 지금 작업에 연결", "Connect learning, research, market, collaboration, community and discovery to the current work"),
             },
             {
               tier: "labs",

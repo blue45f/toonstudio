@@ -22,6 +22,16 @@ describe("studio liquify performance boundaries", () => {
     expect(client).toContain("export function disposeStudioLiquifyModuleWorker()");
     expect(client).toContain("import.meta.hot.dispose(disposeStudioLiquifyModuleWorker)");
     expect(worker).toContain("buildLiquifyDisplacementField(");
+    // 복원·매끄럽게 세션 필드 합성·보정도 Worker(와 지연 direct)에서만 하고 browser 청크에 넣지 않는다.
+    expect(worker).toContain("planStudioLiquifySessionRun(");
+    expect(client).toContain('await import("./liquify/studio-liquify-session-field")');
+    expect(browser).not.toContain("studio-liquify-session-field");
+    expect(source("./studio-cuttoon-edit/studio-host-liquify-session-helpers.ts"))
+      .not.toContain("studio-liquify-session-field");
+    // 커밋 본문은 처음 확정할 때 지연 로드한다. 호스트는 보관소 훅과 타입만 정적으로 읽는다.
+    const host = source("./StudioCuttoonEditorHost.tsx");
+    expect(host).not.toMatch(/^import \{[^}]*\} from "\.\/studio-cuttoon-edit\/studio-host-liquify-session-helpers";$/mu);
+    expect(host).toContain("await loadStudioLiquifySessionCommitRuntime()");
   });
 
   it("pointer move 누적 경로에 points 전체 복사가 다시 들어오지 않는다", () => {

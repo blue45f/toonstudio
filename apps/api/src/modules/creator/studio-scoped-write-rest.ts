@@ -50,16 +50,16 @@ export async function saveStudioScopedRestDocument(input: {
       // 승격 전에 성공한 동일 원문은 현재 full CAS로 재실행하지 않고 원래 영수증만 재현한다.
       if (work.access.edit) return null;
       const authorization = await authorizeStudioScopedWrite(query, work, input.scoped.writeContext);
-      if (!authorization.context) throw new ForbiddenException("제한 편집 권한을 확인할 수 없습니다.");
+      if (!authorization.context) throw new ForbiddenException("제한 편집 권한을 확인할 수 없어요.");
       const unit = new DrizzleCreatorCollaborationUnitOfWork(transaction), sequence = await unit.getStudioCrdtServerSequence(input.workId);
       if (sequence !== input.crdtServerSequence) throw new ConflictException({ code: "creator_crdt_sequence_conflict",
         currentCrdtServerSequence: sequence.toString(), message: "최신 팀 편집을 동기화한 뒤 다시 저장하세요." });
       if (work.revision !== input.baseRevision) throw new ConflictException({ code: "creator_work_revision_conflict",
-        currentRevision: work.revision, message: "다른 팀원이 먼저 저장했습니다. 최신 원고를 확인하세요." });
-      if (work.revision >= CREATOR_WORK_REVISION_MAX) throw new ConflictException("원고 버전 한도에 도달했습니다.");
+        currentRevision: work.revision, message: "다른 팀원이 먼저 저장했어요. 최신 원고를 확인하세요." });
+      if (work.revision >= CREATOR_WORK_REVISION_MAX) throw new ConflictException("원고 버전 한도에 도달했어요.");
       // 전체 preview·제목·납품 설정은 독립 전역 권위다. 원고 편집은 doc-only 계약을 쓴다.
       if (!Object.hasOwn(input.patch, "doc") || Object.keys(input.patch).some((key) => key !== "doc")) {
-        throw new BadRequestException({ code: "studio_scoped_document_only", message: "담당 원고는 문서 저장을 사용하세요. 표지·납품 이미지·작품 설정은 제작 관리자 권한입니다." });
+        throw new BadRequestException({ code: "studio_scoped_document_only", message: "담당 원고는 문서 저장을 사용하세요. 표지·납품 이미지·작품 설정은 제작 관리자 권한이에요." });
       }
       const beforeDocument = await loadStudioScopedRestAuthority(transaction, input.workId, work.document, input.readerCapabilities ?? []);
       assertStudioLegacyPigmentArchiveReader(work.document, input.readerCapabilities ?? []);
@@ -71,7 +71,7 @@ export async function saveStudioScopedRestDocument(input: {
         after: projectStudioScopedAuthoringDocument(input.patch.doc), context: authorization.context,
         targets: authorization.targets, ownership: new Map(Object.entries(authorization.policy.ownership)) });
       const current = await unit.findAccessibleDocument(input.actorUserId, input.workId);
-      if (!current) throw new ForbiddenException("이 원고를 저장할 수 없습니다.");
+      if (!current) throw new ForbiddenException("이 원고를 저장할 수 없어요.");
       const requirements = await extractStudioBg3dLinkedPassRequirementsInTransaction(transaction, input.workId,
         { cover: current.cover, pages: current.pages, doc: input.patch.doc }, input.readerCapabilities ?? [], beforeDocument);
       if (requirements.length) assertStudioLinked3dPassAssetRows({ workId: input.workId, requirements,
@@ -85,7 +85,7 @@ export async function saveStudioScopedRestDocument(input: {
           AND EXISTS (SELECT 1 FROM creator_work_scoped_write_policy policy WHERE policy."workId"=${input.workId}
             AND policy."policyVersion"=${authorization.policy.policyVersion}) RETURNING revision,"updatedAt"`);
       const row = updated.rows[0];
-      if (updated.rows.length !== 1 || !row) throw new ConflictException("편집 권한 또는 원고가 변경됐습니다.");
+      if (updated.rows.length !== 1 || !row) throw new ConflictException("편집 권한 또는 원고가 변경됐어요.");
       const response = savedSchema.parse({ workId: input.workId, revision: row.revision,
         updatedAt: z.date().parse(creatorWorks.updatedAt.mapFromDriverValue(row.updatedAt)).toISOString() });
       await unit.appendWorkRevision(input.workId, response.revision, createCreatorWorkRevisionSnapshot({ ...current, doc: input.patch.doc }), new Date(work.now));

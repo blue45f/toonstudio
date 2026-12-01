@@ -301,7 +301,7 @@ export function StudioWebtoonMasterPipelineCard({
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="inline-flex items-center gap-1 font-bold text-fg-2">
             <MessageSquareQuote size={12} className="text-accent" aria-hidden="true" />
-            캐릭터 말투 아키타입 대사·독백·효과음(SFX) 교차 추천 ({dialogueExchange.speechEndingStyle} · 일관성{" "}
+            캐릭터 말투 아키타입 대사, 독백, 효과음(SFX) 교차 추천 ({dialogueExchange.speechEndingStyle} · 일관성{" "}
             {dialogueExchange.voiceConsistencyScore}점)
           </span>
           <button
@@ -697,12 +697,12 @@ export function StudioWebtoonMasterPipelineCard({
           {(
             [
               ["국악·종묘제례악", () => runAssistJongmyoGayageumGeomungoDaegeumJangguDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "국악" }).then((r) => onApplyScript(`${scriptInput}\n[국악고증] ${r.data.gayageum12AnjokAndGeomungoSuldaeKo}`))],
-              ["하회탈·경극·토가", () => runAssistHahoeMaskLianpuKabukiTogaThuribleDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "가면극" }).then((r) => onApplyScript(`${scriptInput}\n[가면/토가] ${r.data.hahoeSplitChinAndPekingLianpuColorKo}`))],
-              ["오르간·하프·백파이프", () => runAssistPipeOrganPedalHarpAccordionBagpipeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "악기" }).then((r) => onApplyScript(`${scriptInput}\n[클래식악기] ${r.data.pedalHarp47StringRedCBlueFRightShoulderKo}`))],
-              ["F1·WRC·서핑·요트", () => runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "레이싱" }).then((r) => onApplyScript(`${scriptInput}\n[익스트림스포츠] ${r.data.f1ApexKerbTireCompoundAndWrcRollcageKo}`))],
-              ["마샬러·등대·시계탑", () => runAssistMarshallerLighthouseAntarcticObservatoryClockDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "등대" }).then((r) => onApplyScript(`${scriptInput}\n[특수시설] ${r.data.observatoryDomeSlitAndClockTowerEscapementKo}`))],
-              ["유리·루시어·보석루페", () => runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "공예" }).then((r) => onApplyScript(`${scriptInput}\n[명장공예] ${r.data.gemologist10xLoupeAtEyeAndLockingTweezersKo}`))],
-              ["3DGS·NeRF·FACS·시선", () => runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "3DGS" }).then((r) => onApplyScript(`${scriptInput}\n[3DGS/FACS] ${r.data.controlnet4WayMixerAndFacsDuchenneSmileKo}`))],
+              ["하회탈, 경극, 토가", () => runAssistHahoeMaskLianpuKabukiTogaThuribleDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "가면극" }).then((r) => onApplyScript(`${scriptInput}\n[가면/토가] ${r.data.hahoeSplitChinAndPekingLianpuColorKo}`))],
+              ["오르간, 하프, 백파이프", () => runAssistPipeOrganPedalHarpAccordionBagpipeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "악기" }).then((r) => onApplyScript(`${scriptInput}\n[클래식악기] ${r.data.pedalHarp47StringRedCBlueFRightShoulderKo}`))],
+              ["F1, WRC, 서핑, 요트", () => runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "레이싱" }).then((r) => onApplyScript(`${scriptInput}\n[익스트림스포츠] ${r.data.f1ApexKerbTireCompoundAndWrcRollcageKo}`))],
+              ["마샬러, 등대, 시계탑", () => runAssistMarshallerLighthouseAntarcticObservatoryClockDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "등대" }).then((r) => onApplyScript(`${scriptInput}\n[특수시설] ${r.data.observatoryDomeSlitAndClockTowerEscapementKo}`))],
+              ["유리, 루시어, 보석루페", () => runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "공예" }).then((r) => onApplyScript(`${scriptInput}\n[명장공예] ${r.data.gemologist10xLoupeAtEyeAndLockingTweezersKo}`))],
+              ["3DGS, NeRF, FACS, 시선", () => runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "3DGS" }).then((r) => onApplyScript(`${scriptInput}\n[3DGS/FACS] ${r.data.controlnet4WayMixerAndFacsDuchenneSmileKo}`))],
               ["1140대하이퍼·독소조항", () => runAssistToonstudio1140HyperSynthesisLegalOstDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "하이퍼" }).then((r) => onApplyScript(`${scriptInput}\n[1140하이퍼] ${r.data.unfairContractLegalScannerAndBirthdayCafeSpecKo}`))],
             ] as const
           ).map(([label, act]) => (
@@ -723,12 +723,12 @@ export function StudioWebtoonMasterPipelineCard({
           <span className="font-semibold text-accent">Wave 60~62 (1,200대 플랫폼 · 196태스크):</span>
           {(
             [
-              ["에니그마·암실·활판", () => runAssistEnigmaMorseDarkroomLetterpressPhonographDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "에니그마" }).then((r) => onApplyScript(`${scriptInput}\n[근대통신/인쇄] ${r.data.trenchPeriscopeAndEnigma3RotorPlugboardKo}`))],
+              ["에니그마, 암실, 활판", () => runAssistEnigmaMorseDarkroomLetterpressPhonographDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "에니그마" }).then((r) => onApplyScript(`${scriptInput}\n[근대통신/인쇄] ${r.data.trenchPeriscopeAndEnigma3RotorPlugboardKo}`))],
               ["4굴뚝여객선·복엽기", () => runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "여객선" }).then((r) => onApplyScript(`${scriptInput}\n[근대교통] ${r.data.airshipMooringMastAndOceanLiner4thDummyFunnelKo}`))],
-              ["안전등·인력거·잠수모", () => runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "탄광" }).then((r) => onApplyScript(`${scriptInput}\n[근대소품] ${r.data.divingDress12BoltSwitchboardPatchAndSundialGnomonKo}`))],
-              ["장독대·한지·나전칠기", () => runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "전통공예" }).then((r) => onApplyScript(`${scriptInput}\n[전통발효/공예] ${r.data.jangdokdaeMejuStrawRopeAndKimjangBuriedOnggiKo}`))],
-              ["와인배럴·하몽·증류기", () => runAssistWineBarriqueCheeseJamonChocolatePotStillDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "양조" }).then((r) => onApplyScript(`${scriptInput}\n[미식/양조] ${r.data.oakWineBarrique225LAndParmigianoSoundingHammerKo}`))],
-              ["방패연·씨름샅바·택견", () => runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "민속" }).then((r) => onApplyScript(`${scriptInput}\n[민속/무예] ${r.data.danoSwingStandingWaitAndSsireumSatbaRightLoopKo}`))],
+              ["안전등, 인력거, 잠수모", () => runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "탄광" }).then((r) => onApplyScript(`${scriptInput}\n[근대소품] ${r.data.divingDress12BoltSwitchboardPatchAndSundialGnomonKo}`))],
+              ["장독대, 한지, 나전칠기", () => runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "전통공예" }).then((r) => onApplyScript(`${scriptInput}\n[전통발효/공예] ${r.data.jangdokdaeMejuStrawRopeAndKimjangBuriedOnggiKo}`))],
+              ["와인배럴, 하몽, 증류기", () => runAssistWineBarriqueCheeseJamonChocolatePotStillDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "양조" }).then((r) => onApplyScript(`${scriptInput}\n[미식/양조] ${r.data.oakWineBarrique225LAndParmigianoSoundingHammerKo}`))],
+              ["방패연, 씨름샅바, 택견", () => runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "민속" }).then((r) => onApplyScript(`${scriptInput}\n[민속/무예] ${r.data.danoSwingStandingWaitAndSsireumSatbaRightLoopKo}`))],
               ["1000화패러독스·SFX복원", () => runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "패러독스" }).then((r) => onApplyScript(`${scriptInput}\n[패러독스/SFX] ${r.data.multiStudioCrossoverBridgeAnd1000EpParadoxSolverKo}`))],
               ["1200밀레니엄·4:4:4무손실", () => runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "밀레니엄" }).then((r) => onApplyScript(`${scriptInput}\n[1200밀레니엄] ${r.data.simulpub6PlatformRoyaltySplitAndChroma444LosslessKo}`))],
             ] as const

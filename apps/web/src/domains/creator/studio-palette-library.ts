@@ -208,7 +208,7 @@ function canonicalPaletteLibrary(values: readonly unknown[]): StudioNamedPalette
   if (values.length > MAX_PALETTES) {
     throw new StudioPaletteLibraryError(
       "library-too-large",
-      `팔레트 라이브러리는 ${MAX_PALETTES}개를 넘을 수 없습니다.`,
+      `팔레트 라이브러리는 ${MAX_PALETTES}개를 넘을 수 없어요.`,
     );
   }
   const ids = new Set<string>();
@@ -217,7 +217,7 @@ function canonicalPaletteLibrary(values: readonly unknown[]): StudioNamedPalette
     if (!palette || ids.has(palette.id)) {
       throw new StudioPaletteLibraryError(
         "invalid-palette",
-        "팔레트 라이브러리에 손상되거나 중복된 항목이 있습니다.",
+        "팔레트 라이브러리에 손상되거나 중복된 항목이 있어요.",
       );
     }
     ids.add(palette.id);
@@ -240,7 +240,7 @@ export function serializeStudioPaletteLibrary(
   if (new TextEncoder().encode(serialized).byteLength > MAX_PALETTE_LIBRARY_SERIALIZED_BYTES) {
     throw new StudioPaletteLibraryError(
       "library-too-large",
-      "팔레트 라이브러리가 SQLite 저장 상한을 넘었습니다.",
+      "팔레트 라이브러리가 SQLite 저장 상한을 넘었어요.",
     );
   }
   return serialized;
@@ -253,17 +253,17 @@ export function parseCanonicalStudioPaletteLibrary(raw: string): StudioNamedPale
   ) {
     throw new StudioPaletteLibraryError(
       "library-too-large",
-      "팔레트 라이브러리 저장값이 허용 크기를 넘었습니다.",
+      "팔레트 라이브러리 저장값이 허용 크기를 넘었어요.",
     );
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 JSON이 손상되었습니다.");
+    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 JSON이 손상됐어요.");
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 envelope가 올바르지 않습니다.");
+    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 envelope가 올바르지 않아요.");
   }
   const envelope = parsed as Record<string, unknown>;
   if (
@@ -272,11 +272,11 @@ export function parseCanonicalStudioPaletteLibrary(raw: string): StudioNamedPale
     || envelope.version !== 1
     || !Array.isArray(envelope.items)
   ) {
-    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 계약이 올바르지 않습니다.");
+    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리 계약이 올바르지 않아요.");
   }
   const items = canonicalPaletteLibrary(envelope.items);
   if (serializeStudioPaletteLibrary(items) !== raw) {
-    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리가 canonical 형식이 아닙니다.");
+    throw new StudioPaletteLibraryError("corrupt-data", "팔레트 라이브러리가 canonical 형식이 아니에요.");
   }
   return items;
 }
@@ -288,13 +288,13 @@ export function upsertPaletteInMemory(
   const current = canonicalPaletteLibrary(values);
   const canonical = canonicalPalette(palette);
   if (!canonical) {
-    throw new StudioPaletteLibraryError("invalid-palette", "유효하지 않은 팔레트입니다.");
+    throw new StudioPaletteLibraryError("invalid-palette", "유효하지 않은 팔레트예요.");
   }
   const exists = current.some((item) => item.id === canonical.id);
   if (!exists && current.length >= MAX_PALETTES) {
     throw new StudioPaletteLibraryError(
       "library-too-large",
-      `팔레트 라이브러리는 ${MAX_PALETTES}개를 넘을 수 없습니다. 기존 항목을 먼저 삭제해 주세요.`,
+      `팔레트 라이브러리는 ${MAX_PALETTES}개를 넘을 수 없어요. 기존 항목을 먼저 삭제해 주세요.`,
     );
   }
   return [canonical, ...current.filter((item) => item.id !== canonical.id)];
@@ -310,7 +310,7 @@ export function renamePaletteInMemory(
   const trimmed = name.trim();
   if (!trimmed) return current;
   if (trimmed.length > MAX_PALETTE_NAME_LENGTH || !Number.isSafeInteger(now) || now < 0) {
-    throw new StudioPaletteLibraryError("invalid-palette", "팔레트 이름 또는 수정 시각이 올바르지 않습니다.");
+    throw new StudioPaletteLibraryError("invalid-palette", "팔레트 이름 또는 수정 시각이 올바르지 않아요.");
   }
   return current.map((palette) => palette.id === id
     ? { ...palette, name: trimmed, updatedAt: Math.max(palette.createdAt, now) }
@@ -390,14 +390,14 @@ export function createPalette(name: string, colors: string[]): StudioNamedPalett
   if (validated.length > MAX_COLORS_PER_PALETTE) {
     throw new StudioPaletteLibraryError(
       "library-too-large",
-      `팔레트 하나에는 최대 ${MAX_COLORS_PER_PALETTE}색만 저장할 수 있습니다.`,
+      `팔레트 하나에는 최대 ${MAX_COLORS_PER_PALETTE}색만 저장할 수 있어요.`,
     );
   }
   const normalizedName = name.trim() || DEFAULT_PALETTE_NAME;
   if (normalizedName.length > MAX_PALETTE_NAME_LENGTH) {
     throw new StudioPaletteLibraryError(
       "invalid-palette",
-      `팔레트 이름은 ${MAX_PALETTE_NAME_LENGTH}자를 넘을 수 없습니다.`,
+      `팔레트 이름은 ${MAX_PALETTE_NAME_LENGTH}자를 넘을 수 없어요.`,
     );
   }
   const now = Date.now();

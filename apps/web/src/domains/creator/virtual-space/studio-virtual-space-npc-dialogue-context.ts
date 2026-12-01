@@ -285,7 +285,7 @@ export const STUDIO_NPC_GUIDE_MIRO_DIALOGUE_TREE: StudioNpcDialogueTree = Object
     }),
     Object.freeze({
       id: "minigame-info",
-      textKo: "미니게임 존은 각 방에 있어요! 🎮 가까이 가면 초대 메시지가 뜹니다.",
+      textKo: "미니게임 존은 각 방에 있어요! 🎮 가까이 가면 초대 메시지가 떠요.",
       textEn: "Mini-game zones are in each room! 🎮 Walk close to see an invitation.",
       choices: Object.freeze([{ id: "ok", labelKo: "신나네요!", labelEn: "Exciting!", next: "farewell" }]),
     }),

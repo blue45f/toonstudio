@@ -816,10 +816,10 @@ function unresolvedDiagnostic(
     severity: "error",
     code,
     message: code === "LIBRARY_UNAVAILABLE"
-      ? "로컬 VRM 표면 페인팅 저장소의 사용 가능 여부를 확인하지 못했습니다."
+      ? "로컬 VRM 표면 페인팅 저장소의 사용 가능 여부를 확인하지 못했어요."
       : code === "LIBRARY_ARTIFACT_MISSING"
-        ? "로컬 라이브러리에서 VRM 표면 페인팅 PNG를 찾지 못했습니다."
-        : "프로젝트 archive에서 VRM 표면 페인팅 PNG를 찾지 못했습니다.",
+        ? "로컬 라이브러리에서 VRM 표면 페인팅 PNG를 찾지 못했어요."
+        : "프로젝트 archive에서 VRM 표면 페인팅 PNG를 찾지 못했어요.",
     contentHash: artifact.contentHash,
     pointers: Object.freeze(artifact.references.map((reference) => reference.pointer)),
   });

@@ -84,32 +84,32 @@ const ROLE_LABELS_EN: Record<ProductionRolePreset["id"], string> = {
 /** 역할별 작업 규칙 — 허용/차단으로 다 못 적는 "이 팀에서 이 역할이 일하는 방식"의 기본값. */
 const WORKING_RULES: Record<ProductionRolePreset["id"], readonly OnboardingPackageCopy[]> = {
   "invite-producer": [
-    { ko: "일정·담당 변경은 제작 보드에서만 확정하고, 채팅으로 정한 내용은 보드에 옮겨 적습니다.", en: "Schedule and assignment changes are final only on the production board — copy anything agreed in chat onto the board." },
-    { ko: "최종 승인·공식 전달 전에는 검수 핀이 모두 닫혔는지 확인합니다.", en: "Before final approval or official delivery, check that every review pin is closed." },
+    { ko: "일정·담당 변경은 제작 보드에서만 확정하고, 채팅으로 정한 내용은 보드에 옮겨 적어요.", en: "Schedule and assignment changes are final only on the production board — copy anything agreed in chat onto the board." },
+    { ko: "최종 승인·공식 전달 전에는 검수 핀이 모두 닫혔는지 확인해요.", en: "Before final approval or official delivery, check that every review pin is closed." },
   ],
   "invite-story-writer": [
-    { ko: "대본은 회차 단위로 제출하고, 제출 후 수정은 검수 의견에 답하는 방식으로 진행합니다.", en: "Submit scripts per episode; after submitting, revise by replying to review comments." },
-    { ko: "설정과 어긋나는 전개가 필요하면 임의로 바꾸지 말고 먼저 의견으로 남깁니다.", en: "If a story beat must break established canon, leave a comment first instead of changing it silently." },
+    { ko: "대본은 회차 단위로 제출하고, 제출 후 수정은 검수 의견에 답하는 방식으로 진행해요.", en: "Submit scripts per episode; after submitting, revise by replying to review comments." },
+    { ko: "설정과 어긋나는 전개가 필요하면 임의로 바꾸지 말고 먼저 의견으로 남겨요.", en: "If a story beat must break established canon, leave a comment first instead of changing it silently." },
   ],
   "invite-storyboard": [
-    { ko: "콘티는 컷 번호 기준으로 제출하고, 컷 추가·삭제는 검수 제출 메모에 적습니다.", en: "Submit storyboards by cut number and note added or removed cuts in the submission memo." },
-    { ko: "연출 의도가 갈릴 장면은 비교 확인으로 이전 회차 컷과 나란히 보고 결정합니다.", en: "For debatable staging, compare side by side with earlier-episode cuts before deciding." },
+    { ko: "콘티는 컷 번호 기준으로 제출하고, 컷 추가·삭제는 검수 제출 메모에 적어요.", en: "Submit storyboards by cut number and note added or removed cuts in the submission memo." },
+    { ko: "연출 의도가 갈릴 장면은 비교 확인으로 이전 회차 컷과 나란히 보고 결정해요.", en: "For debatable staging, compare side by side with earlier-episode cuts before deciding." },
   ],
   "invite-line-art": [
-    { ko: "선 굵기·마감 방식은 참조 컷의 대표 선화와 맞춥니다. 기준이 없으면 첫 컷에서 먼저 확인받습니다.", en: "Match line weight and finishing to the reference line-art cuts. If unsure, get the first cut checked before continuing." },
-    { ko: "수정 요청은 핀이 달린 컷 단위로 처리하고, 처리하면 검수 제출로 돌려줍니다.", en: "Handle revision requests per pinned cut and send them back as a review submission when done." },
+    { ko: "선 굵기·마감 방식은 참조 컷의 대표 선화와 맞춰요. 기준이 없으면 첫 컷에서 먼저 확인받아요.", en: "Match line weight and finishing to the reference line-art cuts. If unsure, get the first cut checked before continuing." },
+    { ko: "수정 요청은 핀이 달린 컷 단위로 처리하고, 처리하면 검수 제출로 돌려줘요.", en: "Handle revision requests per pinned cut and send them back as a review submission when done." },
   ],
   "invite-color": [
-    { ko: "채색은 작품 팔레트와 참조 컷의 톤을 기준으로 합니다. 새 색을 쓰면 팔레트에 먼저 등록합니다.", en: "Color against the project palette and reference-cut tones. Register any new color in the palette first." },
-    { ko: "장면별 시간대(낮·밤) 톤 차이는 참조 컷 안내를 따릅니다.", en: "Follow the reference-cut guide for per-scene time-of-day tone differences." },
+    { ko: "채색은 작품 팔레트와 참조 컷의 톤을 기준으로 해요. 새 색을 쓰면 팔레트에 먼저 등록해요.", en: "Color against the project palette and reference-cut tones. Register any new color in the palette first." },
+    { ko: "장면별 시간대(낮·밤) 톤 차이는 참조 컷 안내를 따라요.", en: "Follow the reference-cut guide for per-scene time-of-day tone differences." },
   ],
   "invite-lettering": [
-    { ko: "말풍선·효과음 표기는 참조 컷의 식자 예시와 맞춥니다.", en: "Match balloon and SFX lettering to the reference-cut lettering examples." },
-    { ko: "대사가 말풍선에 넘치면 임의로 줄이지 말고 핏 경고를 확인해 의견으로 남깁니다.", en: "If dialogue overflows a balloon, don't shorten it silently — check the fit warning and leave a comment." },
+    { ko: "말풍선·효과음 표기는 참조 컷의 식자 예시와 맞춰요.", en: "Match balloon and SFX lettering to the reference-cut lettering examples." },
+    { ko: "대사가 말풍선에 넘치면 임의로 줄이지 말고 핏 경고를 확인해 의견으로 남겨요.", en: "If dialogue overflows a balloon, don't shorten it silently — check the fit warning and leave a comment." },
   ],
   "invite-external-reviewer": [
-    { ko: "검토는 고정 검수본만 대상으로 합니다. 최신 원본과의 차이는 의견으로 묻습니다.", en: "Review only the fixed review copy. Ask about differences from the latest original in comments." },
-    { ko: "의견은 컷·장면 위치를 특정해서 남깁니다.", en: "Pin every comment to a specific cut or scene." },
+    { ko: "검토는 고정 검수본만 대상으로 해요. 최신 원본과 다른 점은 의견으로 물어요.", en: "Review only the fixed review copy. Ask about differences from the latest original in comments." },
+    { ko: "의견은 컷·장면 위치를 특정해서 남겨요.", en: "Pin every comment to a specific cut or scene." },
   ],
 };
 
@@ -129,15 +129,15 @@ const REFERENCE_GUIDE: Record<ProductionRolePreset["id"], readonly OnboardingPac
     { ko: "자주 쓰는 배경 투시 기준 컷", en: "Frequently used background perspective reference cuts" },
   ],
   "invite-line-art": [
-    { ko: "대표 선화 컷 3장 (얼굴 클로즈업·전신·배경)", en: "Three representative line-art cuts (face close-up, full body, background)" },
+    { ko: "대표 선화 컷 3장 (얼굴 클로즈업, 전신, 배경)", en: "Three representative line-art cuts (face close-up, full body, background)" },
     { ko: "주인공 표정·손 동작 기준 컷", en: "Lead character expression & hand reference cuts" },
   ],
   "invite-color": [
-    { ko: "대표 채색 컷 3장 (낮·실내·밤)", en: "Three representative colored cuts (day, interior, night)" },
+    { ko: "대표 채색 컷 3장 (낮, 실내, 밤)", en: "Three representative colored cuts (day, interior, night)" },
     { ko: "주요 등장인물 확정 색상 컷", en: "Finalized character color cuts" },
   ],
   "invite-lettering": [
-    { ko: "식자 완료 컷 3장 (대사·나레이션·효과음)", en: "Three finished lettering cuts (dialogue, narration, SFX)" },
+    { ko: "식자 완료 컷 3장 (대사, 나레이션, 효과음)", en: "Three finished lettering cuts (dialogue, narration, SFX)" },
     { ko: "말풍선 꼬리·강조 표기 예시 컷", en: "Balloon tail & emphasis style example cuts" },
   ],
   "invite-external-reviewer": [
@@ -149,32 +149,32 @@ const REFERENCE_GUIDE: Record<ProductionRolePreset["id"], readonly OnboardingPac
 /** 역할별 일정 규칙(기본값). 실제 날짜는 작품 제작 보드의 회차 마감이 정본이다. */
 const SCHEDULE_RULES: Record<ProductionRolePreset["id"], readonly OnboardingPackageCopy[]> = {
   "invite-producer": [
-    { ko: "회차 마감과 공정별 기한은 제작 보드에서 확정합니다.", en: "Episode and per-stage deadlines are set on the production board." },
-    { ko: "기한 변경은 영향받는 공정 담당자에게 먼저 알립니다.", en: "Notify affected stage owners before changing a deadline." },
+    { ko: "회차 마감과 공정별 기한은 제작 보드에서 확정해요.", en: "Episode and per-stage deadlines are set on the production board." },
+    { ko: "기한 변경은 영향받는 공정 담당자에게 먼저 알려요.", en: "Notify affected stage owners before changing a deadline." },
   ],
   "invite-story-writer": [
-    { ko: "대본 마감은 다음 공정(콘티)이 시작되기 전입니다 — 정확한 날짜는 브리프에서 확인합니다.", en: "The script is due before the next stage (storyboard) starts — check the exact date in the brief." },
-    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알립니다.", en: "If you'll be late, say so as soon as you know — not on the due day." },
+    { ko: "대본 마감은 다음 공정(콘티)이 시작되기 전이에요. 정확한 날짜는 브리프에서 확인해요.", en: "The script is due before the next stage (storyboard) starts — check the exact date in the brief." },
+    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알려요.", en: "If you'll be late, say so as soon as you know — not on the due day." },
   ],
   "invite-storyboard": [
-    { ko: "콘티 마감은 선화 시작 전입니다 — 정확한 날짜는 브리프에서 확인합니다.", en: "Storyboards are due before line art starts — check the exact date in the brief." },
-    { ko: "분량이 큰 회차는 절반 지점에서 중간 제출로 방향을 먼저 확인합니다.", en: "For long episodes, submit a halfway checkpoint to confirm direction early." },
+    { ko: "콘티 마감은 선화 시작 전이에요. 정확한 날짜는 브리프에서 확인해요.", en: "Storyboards are due before line art starts — check the exact date in the brief." },
+    { ko: "분량이 큰 회차는 절반 지점에서 중간 제출로 방향을 먼저 확인해요.", en: "For long episodes, submit a halfway checkpoint to confirm direction early." },
   ],
   "invite-line-art": [
-    { ko: "첫 컷은 전체 마감보다 먼저 확인받습니다(방향이 어긋난 채 전량을 그리는 일을 막기 위해).", en: "Get the first cut checked well before the full deadline, so a wrong direction never reaches the whole batch." },
-    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알립니다.", en: "If you'll be late, say so as soon as you know — not on the due day." },
+    { ko: "첫 컷은 전체 마감보다 먼저 확인받아요(방향이 어긋난 채 전량을 그리는 일을 막기 위해).", en: "Get the first cut checked well before the full deadline, so a wrong direction never reaches the whole batch." },
+    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알려요.", en: "If you'll be late, say so as soon as you know — not on the due day." },
   ],
   "invite-color": [
-    { ko: "채색은 선화 확정본에서만 시작합니다. 미확정 컷을 먼저 칠하지 않습니다.", en: "Start coloring only from finalized line art. Don't color unconfirmed cuts ahead of time." },
-    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알립니다.", en: "If you'll be late, say so as soon as you know — not on the due day." },
+    { ko: "채색은 선화 확정본에서만 시작해요. 미확정 컷을 먼저 칠하지 않아요.", en: "Start coloring only from finalized line art. Don't color unconfirmed cuts ahead of time." },
+    { ko: "지연이 예상되면 마감 당일이 아니라 알자마자 알려요.", en: "If you'll be late, say so as soon as you know — not on the due day." },
   ],
   "invite-lettering": [
-    { ko: "식자는 채색 확정본 기준으로 진행합니다.", en: "Letter against finalized colored cuts." },
-    { ko: "플랫폼 출력 확인까지가 마감에 포함됩니다.", en: "The deadline includes the platform output check." },
+    { ko: "식자는 채색 확정본 기준으로 진행해요.", en: "Letter against finalized colored cuts." },
+    { ko: "플랫폼 출력 확인까지가 마감에 포함돼요.", en: "The deadline includes the platform output check." },
   ],
   "invite-external-reviewer": [
-    { ko: "검토 기한은 검수본을 받은 날이 아니라 초대·브리프에 적힌 날짜 기준입니다.", en: "The review deadline is the date in the invite/brief, not the day the copy arrives." },
-    { ko: "기한 안에 못 보면 의견을 못 남긴 채 마감되지 않게 미리 알립니다.", en: "If you can't review in time, say so early so the round doesn't close without your comments." },
+    { ko: "검토 기한은 검수본을 받은 날이 아니라 초대·브리프에 적힌 날짜 기준이에요.", en: "The review deadline is the date in the invite/brief, not the day the copy arrives." },
+    { ko: "기한 안에 못 보면 의견을 못 남긴 채 마감되지 않게 미리 알려요.", en: "If you can't review in time, say so early so the round doesn't close without your comments." },
   ],
 };
 
@@ -209,12 +209,12 @@ export function buildOnboardingPackage(input: OnboardingPackageInput): Onboardin
   ]);
   const firstSteps: OnboardingPackageCopy[] = [];
   if (briefHref) {
-    firstSteps.push({ ko: "이 패키지를 끝까지 읽고, 브리프에서 첫 작업과 마감을 확인합니다.", en: "Read this package, then open the brief to check your first task and deadline." });
+    firstSteps.push({ ko: "이 패키지를 끝까지 읽고, 브리프에서 첫 작업과 마감을 확인해요.", en: "Read this package, then open the brief to check your first task and deadline." });
   } else {
-    firstSteps.push({ ko: "이 패키지를 끝까지 읽습니다. 작품이 정해지면 브리프가 이어집니다.", en: "Read this package. Once a project is assigned, the brief follows from it." });
+    firstSteps.push({ ko: "이 패키지를 끝까지 읽어요. 작품이 정해지면 브리프가 이어져요.", en: "Read this package. Once a project is assigned, the brief follows from it." });
   }
-  firstSteps.push({ ko: "참조 컷 안내의 컷부터 열어 봅니다.", en: "Start by opening the reference cuts in the guide." });
-  firstSteps.push({ ko: "막히는 규칙이 있으면 작업 전에 의견으로 묻습니다.", en: "Ask about any unclear rule in comments before starting work." });
+  firstSteps.push({ ko: "참조 컷 안내의 컷부터 열어 봐요.", en: "Start by opening the reference cuts in the guide." });
+  firstSteps.push({ ko: "막히는 규칙이 있으면 작업 전에 의견으로 물어요.", en: "Ask about any unclear rule in comments before starting work." });
   return Object.freeze({
     presetId: preset.id,
     roleLabel: Object.freeze({ ko: preset.label, en: ROLE_LABELS_EN[preset.id] }),
@@ -261,7 +261,7 @@ export function buildOnboardingPackageText(
   for (const cut of pkg.suppliedCuts) lines.push(`- ${cut.title}${cut.note ? ` — ${cut.note}` : ""}`);
   if (pkg.referenceCutsMissing) {
     lines.push(locale === "ko"
-      ? "(연결된 참조 컷이 아직 없습니다 — 작품 참조 보드에서 위 안내에 맞는 컷을 골라 주세요.)"
+      ? "(연결된 참조 컷이 아직 없어요. 작품 참조 보드에서 위 안내에 맞는 컷을 골라 주세요.)"
       : "(No reference cuts are linked yet — pick cuts matching the guide above from the project reference board.)");
   }
   lines.push(locale === "ko" ? "■ 일정 규칙" : "■ Schedule rules");

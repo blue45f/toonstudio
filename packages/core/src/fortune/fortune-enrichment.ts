@@ -54,7 +54,7 @@ export function fortunePeriodWindow(date: string, period: FortunePeriod) {
     const days = fortuneMonthDays(valid.slice(0, 7));
     return { periodStart: days[0].date, periodEndExclusive: shiftFortuneDate(days[days.length - 1].date, 1) };
   }
-  if (period !== "weekly") throw new Error("지원하지 않는 조회 기간입니다.");
+  if (period !== "weekly") throw new Error("지원하지 않는 조회 기간이에요.");
   const offset = (new Date(`${valid}T00:00:00Z`).getUTCDay() + 6) % 7;
   const start = shiftFortuneDate(valid, -offset);
   return { periodStart: start, periodEndExclusive: shiftFortuneDate(valid, 7 - offset) };
@@ -74,6 +74,6 @@ export function localFortuneHoroscope(sign: FortuneZodiacId, period: FortunePeri
   const window = fortunePeriodWindow(date, period);
   const random = seededRandom(`${FORTUNE_CONTENT_REVISION}:${sign}:${period}:${window.periodStart}`);
   return { kind: "horoscope", sign, period, referenceDate: date, ...window, status: "local", source: "local", language: "ko",
-    text: `${MOTIFS[index]}을 창작의 질문으로 읽어 보세요. ${QUESTIONS[Math.floor(random() * QUESTIONS.length)]} 별자리 상징에서 출발한 자체 편집 콘텐츠이며 미래를 예측하지 않습니다.`,
+    text: `${MOTIFS[index]}을 창작의 질문으로 읽어 보세요. ${QUESTIONS[Math.floor(random() * QUESTIONS.length)]} 별자리 상징에서 출발한 자체 편집 콘텐츠이며 미래를 예측하지 않아요.`,
     policyRevision: FORTUNE_CONTENT_REVISION };
 }

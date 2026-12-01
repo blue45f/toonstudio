@@ -17,16 +17,16 @@ export const paidOperationsI18n = {
   ko: {
     "admin.paidOperations.title": "유료 운영",
     "admin.paidOperations.desc":
-      "어드민에서 이 스위치를 켠 경우에만 유료 서비스가 실행됩니다. 끈 상태에서는 유료 호출이 거부되고 무료 기능은 그대로 동작합니다.",
+      "관리자 콘솔에서 이 스위치를 켰을 때만 유료 서비스가 실행돼요. 끈 상태에서는 유료 호출을 거부하고, 무료 기능은 그대로 동작해요.",
     "admin.paidOperations.enabled": "유료 운영 중",
     "admin.paidOperations.disabled": "유료 운영 중단",
     "admin.paidOperations.toggleOn": "유료 운영 켜기",
     "admin.paidOperations.toggleOff": "유료 운영 끄기",
     "admin.paidOperations.saving": "저장하는 중…",
-    "admin.paidOperations.loadFailed": "유료 운영 상태를 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
-    "admin.paidOperations.saveFailed": "유료 운영 상태 저장에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "admin.paidOperations.loadFailed": "유료 운영 상태를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+    "admin.paidOperations.saveFailed": "유료 운영 상태를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
     "admin.paidOperations.retry": "다시 불러오기",
-    "admin.paidOperations.freeNote": "무료 기능은 이 스위치와 무관하게 동작합니다.",
+    "admin.paidOperations.freeNote": "무료 기능은 이 스위치와 관계없이 동작해요.",
   },
   en: {
     "admin.paidOperations.title": "Paid operations",
@@ -51,20 +51,51 @@ registerI18nLocaleEntries("ko", paidOperationsI18n.ko);
 registerI18nLocaleEntries("en", paidOperationsI18n.en);
 registerI18nEnglishSourceEntries(paidOperationsI18n.en);
 
+export const billingModeI18n = {
+  ko: {
+    "admin.ops.billingModeTitle": "구독 요금 모드",
+    "admin.ops.billingModeDesc": "서비스 전체의 요금 모드를 정해요. 무료 모드에서는 요금·한도를 적용하지 않아요.",
+    "admin.ops.billingModeFree": "무료 모드",
+    "admin.ops.billingModePaid": "유료 모드",
+    "admin.ops.billingModeSaving": "저장하는 중…",
+    "admin.ops.billingModeSaveFailed": "요금 모드를 저장하지 못했어요.",
+    "admin.ops.billingModeNote":
+      "사업자 등록 전이라 실제 결제는 하지 않아요. 유료 모드에서는 요금제 한도(저장용량·좌석)가 적용되고 월 이용료는 장부로만 기록돼요.",
+  },
+  en: {
+    "admin.ops.billingModeTitle": "Subscription billing mode",
+    "admin.ops.billingModeDesc": "Set the billing mode for the whole service. Free mode applies no fees or limits.",
+    "admin.ops.billingModeFree": "Free mode",
+    "admin.ops.billingModePaid": "Paid mode",
+    "admin.ops.billingModeSaving": "Saving…",
+    "admin.ops.billingModeSaveFailed": "Could not save the billing mode.",
+    "admin.ops.billingModeNote":
+      "No real payments are collected before business registration. In paid mode, tier limits (storage and seats) apply and monthly fees are recorded in the ledger only.",
+  },
+} as const;
+
+registerI18nLocaleEntries("ko", billingModeI18n.ko);
+registerI18nLocaleEntries("en", billingModeI18n.en);
+registerI18nEnglishSourceEntries(billingModeI18n.en);
+
 registerI18nLocaleEntries("ko", {
   "admin.productionChanges.title": "제작 변경·충돌·검증",
-  "admin.productionChanges.description": "제작 변경 요청의 승인, 로컬·원격 충돌 해결, 적용 기록과 사후 검증 증빙을 관리합니다. 코드 수정·외부 배포·운영 데이터 변경은 실행하지 않습니다.",
+  "admin.productionChanges.description": "제작 변경 요청의 승인, 로컬·원격 충돌 해결, 적용 기록과 사후 검증 증빙을 관리해요. 코드 수정, 외부 배포, 운영 데이터 변경은 하지 않아요.",
   "admin.productionChanges.open": "제작 변경 보드 열기",
   "admin.workspace.title": "사업계획·운영 통합 작업실",
-  "admin.workspace.description": "사업계획, 클라우드, NestJS, 의존성·CI, AI 운영 자료의 근거와 문서 버전을 함께 관리합니다. 제출 전 점검과 승인 대기 항목을 확인하세요.",
+  "admin.workspace.description": "사업계획, 클라우드, NestJS, 의존성·CI, AI 운영 자료의 근거와 문서 버전을 함께 관리해요. 제출 전 점검과 승인 대기 항목을 확인하세요.",
   "admin.workspace.open": "통합 작업실 열기",
+  "admin.evidenceCoordination.title": "증빙·승인 조정",
+  "admin.finalSubmission.title": "1R 최종 제출",
+  "admin.finalSubmission.description": "개인별 점검 기록에서 최신 파일 후보와 실제 제출 근거를 비교하고 남은 보완사항을 관리해요.",
+  "admin.finalSubmission.open": "최종 제출 점검 열기",
   "admin.businessPlan.title": "사업계획서·제출 준비",
-  "admin.businessPlan.description": "보완 작업, 주장별 근거, 문서 버전, 멘토 요청과 제출 전 점검을 관리자 전용 보드에서 관리합니다.",
+  "admin.businessPlan.description": "보완 작업, 주장별 근거, 문서 버전, 멘토 요청과 제출 전 점검을 관리자 전용 보드에서 관리해요.",
   "admin.businessPlan.open": "사업계획서 보드 열기",
   "admin.ciQuality.title": "CI·QA 검증",
-  "admin.ciQuality.description": "CI 결과, 외부 QA 참고 자료와 근거의 최신성을 기록합니다. 무료 수동 기록 보드이며 코드 수정·배포·계정 설정은 실행하지 않습니다.",
+  "admin.ciQuality.description": "CI 결과, 외부 QA 참고 자료와 근거의 최신성을 기록해요. 무료 수동 기록 보드이며 코드 수정·배포·계정 설정은 실행하지 않아요.",
   "admin.ciQuality.open": "검증 보드 열기",
-  "adminRest.status.integrations.loadFailed": "연동 운영 상태를 불러오지 못했습니다.",
+  "adminRest.status.integrations.loadFailed": "연동 운영 상태를 불러오지 못했어요.",
   "adminRest.status.webVitals.loading": "성능 실측 불러오는 중",
   "adminRest.status.webVitals.retry": "다시 불러오기",
 });
@@ -76,6 +107,10 @@ registerI18nLocaleEntries("en", {
   "admin.workspace.title": "Business and operations workspace",
   "admin.workspace.description": "Manage evidence and document versions for business planning, cloud, NestJS, dependencies and CI, and AI operations. Review submission checks and pending approvals.",
   "admin.workspace.open": "Open integrated workspace",
+  "admin.evidenceCoordination.title": "Evidence and approval review",
+  "admin.finalSubmission.title": "1R final submission",
+  "admin.finalSubmission.description": "Compare file candidates with observed submission evidence and track remaining checks in your private board.",
+  "admin.finalSubmission.open": "Open final submission checks",
   "admin.businessPlan.title": "Business plan & submission",
   "admin.businessPlan.description": "Manage revisions, claim evidence, document versions, mentor requests and submission checks in the administrator board.",
   "admin.businessPlan.open": "Open business plan board",

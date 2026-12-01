@@ -1,7 +1,7 @@
 /**
  * CSP 메쉬 변형(`editactiontransformmesh`) `rows x cols` 제어 격자 및 역방향 무게중심(barycentric) 래스터 워프 엔진.
  *
- * `2..8 x 2..8` 제어점 격자 생성, 노드 이동, 4종 실무 프리셋(`arc`, `bulge`, `flag`, `perspective-arch`),
+ * `2..13 x 2..13` 제어점 격자 생성(칸 1~12), 노드 이동(세로·가로 연동 포함), 4종 실무 프리셋(`arc`, `bulge`, `flag`, `perspective-arch`),
  * 셀 중심 대칭 4분할 삼각화(cell triangle subdivision), 그리고 역방향 무게중심 양선형 RGBA 샘플링을 제공한다.
  * 항등(identity) 격자에서는 입력 RGBA 바이트를 1바이트 오차 없이 그대로 재현한다.
  *
@@ -10,12 +10,24 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
+import {
+  sampleRgbaWithResampler,
+  type StudioTransformResampleMode,
+} from "../render/studio-webgpu-transform-resample-wgsl";
+import {
+  packMeshControlPointsInto,
+  STUDIO_MESH_CONTROL_STRIDE_FLOATS,
+} from "../render/studio-webgpu-zero-copy-pack";
 import { sampleInverseBilinearRgba } from "./studio-corner-pin-transform";
 
 import type { StudioImageDataLike } from "../studio-filters";
 
 export const RASTER_MESH_GRID_MIN = 2;
-export const RASTER_MESH_GRID_MAX = 8;
+/**
+ * 제어점 줄 수 상한 13 = 칸 12. MediBang Paint 메시 변형의 열·행 입력 범위("[PC] Using Mesh Transformation":
+ * 1~12)와 같고, 기존 CSP 근거 범위(2..8 줄)를 포함한다.
+ */
+export const RASTER_MESH_GRID_MAX = 13;
 
 export const RASTER_MESH_PRESET_IDS = [
   "arc",
@@ -67,6 +79,8 @@ export interface RasterMeshTriangle {
 export interface RasterMeshTransformOptions {
   readonly outputWidth?: number;
   readonly outputHeight?: number;
+  /** 고품질 리샘플러(`lanczos3` · `catmull-rom` · `nearest-sharp`). 미지정 시 기존 양선형 동작을 유지한다. */
+  readonly resampler?: StudioTransformResampleMode;
 }
 
 function clampGridCount(value: number, fallback = 4): number {
@@ -75,7 +89,7 @@ function clampGridCount(value: number, fallback = 4): number {
 }
 
 /**
- * `2..8 x 2..8` 크기의 항등 제어점 격자(`rows * cols` 노드)를 생성한다.
+ * `2..13 x 2..13` 크기의 항등 제어점 격자(`rows * cols` 노드)를 생성한다.
  */
 export function createRasterMeshLattice(
   width: number,
@@ -112,13 +126,28 @@ export function getRasterMeshNode(
   return lattice.nodes[row * lattice.cols + col] ?? null;
 }
 
-/** 특정 `(row, col)` 제어점의 현재 좌표를 변경한 새 격자를 반환한다. */
+/**
+ * 제어점 연동(MediBang Paint 메시 변형의 Vertical Link·Horizontal Link: 켜면 줄이 함께 움직인다).
+ * 둘 다 켜면 잡은 점이 지나는 세로줄과 가로줄이 함께 움직인다.
+ */
+export interface RasterMeshNodeLink {
+  /** 세로 연동 — 같은 열(세로줄)의 제어점을 같은 만큼 옮긴다. */
+  readonly vertical?: boolean;
+  /** 가로 연동 — 같은 행(가로줄)의 제어점을 같은 만큼 옮긴다. */
+  readonly horizontal?: boolean;
+}
+
+/**
+ * 특정 `(row, col)` 제어점의 현재 좌표를 변경한 새 격자를 반환한다. `link` 가 켜져 있으면 같은 세로줄·가로줄의
+ * 제어점도 잡은 점과 같은 이동량(dx, dy)만큼 옮긴다.
+ */
 export function moveRasterMeshNode(
   lattice: RasterMeshLattice,
   row: number,
   col: number,
   nextX: number,
   nextY: number,
+  link?: RasterMeshNodeLink,
 ): RasterMeshLattice {
   if (
     row < 0 ||
@@ -131,11 +160,21 @@ export function moveRasterMeshNode(
     return lattice;
   }
   const targetIdx = row * lattice.cols + col;
+  const target = lattice.nodes[targetIdx];
+  if (!target) return lattice;
+  const dx = nextX - target.x;
+  const dy = nextY - target.y;
+  const linkColumn = link?.vertical === true;
+  const linkRow = link?.horizontal === true;
   return {
     ...lattice,
-    nodes: lattice.nodes.map((node, idx) =>
-      idx === targetIdx ? { ...node, x: nextX, y: nextY } : node,
-    ),
+    nodes: lattice.nodes.map((node, idx) => {
+      if (idx === targetIdx) return { ...node, x: nextX, y: nextY };
+      if ((linkColumn && node.col === col) || (linkRow && node.row === row)) {
+        return { ...node, x: node.x + dx, y: node.y + dy };
+      }
+      return node;
+    }),
   };
 }
 
@@ -282,10 +321,30 @@ export function applyRasterMeshTransform(
         visited[pixelIndex] = 1;
         const sx = w0 * a.restX + w1 * b.restX + w2 * c.restX;
         const sy = w0 * a.restY + w1 * b.restY + w2 * c.restY;
-        sampleInverseBilinearRgba(data, width, height, sx, sy, out, pixelIndex * 4);
+        const outOffset = pixelIndex * 4;
+        if (options.resampler && options.resampler !== "bilinear") {
+          sampleRgbaWithResampler(data, width, height, sx, sy, out, outOffset, options.resampler, 1, 1);
+        } else {
+          sampleInverseBilinearRgba(data, width, height, sx, sy, out, outOffset);
+        }
       }
     }
   }
 
   return { width: outW, height: outH, data: out };
+}
+
+/**
+ * `RasterMeshLattice` 제어점을 WebGPU Compute 셰이더(`mesh_nodes: array<vec4<f32>>`) 및
+ * 제로카피 Worker 패킷용 연속 `Float32Array` 버퍼에 패킹한다.
+ */
+export function packRasterMeshControlPoints(
+  lattice: RasterMeshLattice,
+  target?: Float32Array,
+  offset = 0,
+): Float32Array {
+  const required = offset + lattice.nodes.length * STUDIO_MESH_CONTROL_STRIDE_FLOATS;
+  const buffer = target ?? new Float32Array(required);
+  packMeshControlPointsInto(buffer, offset, lattice.nodes);
+  return buffer;
 }

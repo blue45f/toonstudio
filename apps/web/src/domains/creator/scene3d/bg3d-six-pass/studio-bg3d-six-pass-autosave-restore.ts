@@ -18,6 +18,6 @@ export async function verifyStudioBg3dSixPassAutosaveRestore(payload: StudioAuto
     const bytes = await lineAuthority.get(reference.contentHash, { verify: true });
     const png = bytes ? inspectStudioLinked3dPassPng(bytes) : null;
     if (!bytes || bytes.byteLength !== reference.byteSize || !png || png.width !== reference.width || png.height !== reference.height
-      || `sha256:${sha256HexPortable(bytes)}` !== reference.contentHash) throw new Error("복구할 기존 3D 선화 본문의 영수증이 일치하지 않습니다.");
+      || `sha256:${sha256HexPortable(bytes)}` !== reference.contentHash) throw new Error("복구할 기존 3D 선화 본문의 영수증이 일치하지 않아요.");
   }
 }

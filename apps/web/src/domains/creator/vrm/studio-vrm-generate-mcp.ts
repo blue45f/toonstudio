@@ -37,7 +37,7 @@ export type StudioVrmGenerateUnavailable = {
 export type StudioVrmGenerateResult = StudioVrmGenerateSuccess | StudioVrmGenerateUnavailable;
 
 export const STUDIO_VRM_GENERATE_UNAVAILABLE_MESSAGE =
-  "VRM 생성 MCP 호스트를 사용할 수 없습니다. Blender MCP 또는 스튜디오 생성 호스트를 연결해 주세요.";
+  "VRM 생성 MCP 호스트를 사용할 수 없어요. Blender MCP 또는 스튜디오 생성 호스트를 연결해 주세요.";
 
 /** In-process generate MCP. Emits real VRM bytes through the shipped exporter. */
 export function createLocalStudioVrmGenerateMcpHost(): StudioVrmGenerateMcpHost {
@@ -102,7 +102,7 @@ export async function generateStudioVrmCharacter(
       return {
         status: "unavailable",
         code: STUDIO_VRM_GENERATE_UNAVAILABLE_CODE,
-        message: "생성 MCP가 휴머노이드 VRM을 반환하지 않았습니다.",
+        message: "생성 MCP가 휴머노이드 VRM을 반환하지 않았어요.",
         hostId: host.id,
       };
     }

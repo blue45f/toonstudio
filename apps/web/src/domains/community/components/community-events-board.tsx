@@ -178,7 +178,7 @@ export function CommunityEventsBoard() {
         </h2>
         <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">
           {t(
-            "공식 이벤트를 진행 중·예정·종료로 나눠 모았습니다. 카드를 누르면 상세와 참여 방법을 볼 수 있어요.",
+            "공식 이벤트를 진행 중·예정·종료로 나눠 모았어요. 카드를 누르면 상세와 참여 방법을 볼 수 있어요.",
             "Official events grouped by running, upcoming, and ended. Open a card for details and how to join.",
           )}
         </p>

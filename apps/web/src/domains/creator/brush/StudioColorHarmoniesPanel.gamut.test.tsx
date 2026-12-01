@@ -84,7 +84,7 @@ describe("StudioColorHarmoniesPanel — gamut mask · luminosity lock · mixer",
     expect(colors).toHaveLength(5);
     expect(colors.every((hex) => /^#[0-9a-f]{6}$/.test(hex))).toBe(true);
     expect(screen.getByRole("status", { name: "믹서 팔레트 저장 상태" }).textContent).toBe(
-      "믹서 단계색을 내 팔레트에 저장했습니다.",
+      "믹서 단계색을 내 팔레트에 저장했어요.",
     );
   });
 

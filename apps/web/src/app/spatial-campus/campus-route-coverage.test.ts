@@ -55,6 +55,30 @@ describe("campus route authority coverage", () => {
   it("does not turn an unknown future route into a fake plaza page", () => {
     expect(campusBinding("future-unregistered", "/unknown")).toBeNull();
   });
+  it.each([
+    ["creator-character-shaper-alias", "/character-shaper", "creator-studio-assets-character-new", "/studio/assets/characters/new"],
+    ["creator-character-lab", "/character-lab", "creator-studio", "/studio/character"],
+    ["creator-studio-character-lab", "/studio/character-lab", "creator-studio", "/studio/character"],
+    ["creator-research-character-3d", "/research/character-3d", "creator-studio", "/studio/character"],
+  ])("%s는 정식 캐릭터 화면과 같은 캠퍼스 분류를 유지한다", (id, pathname, targetId, targetPath) => {
+    expect(routes.find((route) => route.id === id)).toEqual({ id, path: pathname });
+    const target = campusBinding(targetId, targetPath);
+    expect(target).toMatchObject({ districtId: "atelier", private: true });
+    expect(campusBinding(id, pathname)).toEqual({ ...target, routeId: id });
+    expect(campusBinding(id, pathname, "?shareToken=fixture")).toMatchObject({ surface: "protected", private: true });
+  });
+  it.each([
+    ["catalog-compare-studio", "/compare/studio", "legal-about-technology-benchmarks", "/about/technology/benchmarks"],
+    ["catalog-tech", "/tech", "legal-about-technology", "/about/technology"],
+  ])("%s는 기존 기술 안내와 같은 공개 학습실이며 민감한 검색값은 보호한다", (id, pathname, referenceId, referencePath) => {
+    expect(routes.find((route) => route.id === id)).toEqual({ id, path: pathname });
+    expect(campusBinding(referenceId, referencePath))
+      .toMatchObject({ districtId: "academy", surface: "room", private: false });
+    expect(campusBinding(id, pathname))
+      .toEqual({ routeId: id, districtId: "academy", surface: "room", private: false });
+    expect(campusBinding(id, pathname, "?shareToken=private-token"))
+      .toEqual({ routeId: id, districtId: "academy", surface: "protected", private: false });
+  });
   it("MCP·CLI 연동 안내는 제작 도구 학습실에 속하고 Studio 표시 보호를 유지한다", () => {
     expect(routes.find((route) => route.id === "creator-studio-mcp"))
       .toEqual({ id: "creator-studio-mcp", path: "/studio/mcp" });

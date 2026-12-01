@@ -369,8 +369,8 @@ export function StudioPaletteLibraryPanel({
         setStorageState("unavailable");
         setMessage({
           tone: "error",
-          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 팔레트 라이브러리를 열지 못했습니다: {detail}"),
-          details: [frozenStatusText("studio.frozenStatus.palette.localStorageNotRead", "기존 localStorage 팔레트는 자동으로 읽지 않습니다.")],
+          title: frozenStatusText("studio.frozenStatus.palette.openFailed", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 팔레트 라이브러리를 열지 못했어요: {detail}"),
+          details: [frozenStatusText("studio.frozenStatus.palette.localStorageNotRead", "기존 localStorage 팔레트는 자동으로 읽지 않아요.")],
         });
       }
     };
@@ -401,7 +401,7 @@ export function StudioPaletteLibraryPanel({
       } catch (cause) {
         setMessage({
           tone: "error",
-          title: cause instanceof Error ? cause.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했습니다."),
+          title: cause instanceof Error ? cause.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
           details: [],
         });
         return "rejected";
@@ -429,7 +429,7 @@ export function StudioPaletteLibraryPanel({
       } catch (validationError) {
         setMessage({
           tone: "error",
-          title: validationError instanceof Error ? validationError.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했습니다."),
+          title: validationError instanceof Error ? validationError.message : frozenStatusText("studio.frozenStatus.palette.applyFailed", "팔레트 변경을 적용하지 못했어요."),
           details: [],
         });
         return "rejected";
@@ -438,9 +438,9 @@ export function StudioPaletteLibraryPanel({
       setStorageState("memory");
       setMessage({
         tone: "error",
-        title: frozenStatusText("studio.frozenStatus.palette.memorySaveFailed", "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지합니다."),
+        title: frozenStatusText("studio.frozenStatus.palette.memorySaveFailed", "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요."),
         details: [
-          frozenStatusText("studio.frozenStatus.palette.refreshLosesChange", "새로고침하면 이 변경은 사라집니다."),
+          frozenStatusText("studio.frozenStatus.palette.refreshLosesChange", "새로고침하면 이 변경은 사라져요."),
           cause instanceof Error ? cause.message : String(cause),
         ],
       });
@@ -544,7 +544,7 @@ export function StudioPaletteLibraryPanel({
         if (!mountedRef.current || outcome === "rejected") return;
         setMessage(outcome === "durable"
           ? { tone: "success", title: frozenStatusText("studio.frozenStatus.palette.created", { name: palette.name }, "“{name}” 팔레트를 만들었어요."), details: [frozenStatusText("studio.frozenStatus.palette.colorCount", { count: palette.colors.length }, "{count}색")] }
-          : { tone: "warning", title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있습니다."), details: [frozenStatusText("studio.frozenStatus.palette.refreshLoses", "새로고침하면 사라집니다.")] });
+          : { tone: "warning", title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있어요."), details: [frozenStatusText("studio.frozenStatus.palette.refreshLoses", "새로고침하면 사라져요.")] });
       });
     } catch (error) {
       setMessage({
@@ -567,7 +567,7 @@ export function StudioPaletteLibraryPanel({
         if (!mountedRef.current || outcome === "rejected") return;
         setMessage(outcome === "durable"
           ? { tone: "success", title: frozenStatusText("studio.frozenStatus.palette.created", { name: palette.name }, "“{name}” 팔레트를 만들었어요."), details: [frozenStatusText("studio.frozenStatus.palette.colorCount", { count: palette.colors.length }, "{count}색")] }
-          : { tone: "warning", title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있습니다."), details: [frozenStatusText("studio.frozenStatus.palette.refreshLoses", "새로고침하면 사라집니다.")] });
+          : { tone: "warning", title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있어요."), details: [frozenStatusText("studio.frozenStatus.palette.refreshLoses", "새로고침하면 사라져요.")] });
         setNewName("");
         setNewColorsText("");
         setCreatorOpen(false);
@@ -591,7 +591,7 @@ export function StudioPaletteLibraryPanel({
     try {
       const interchange = await loadStudioPaletteInterchangeModule();
       if (file.size > interchange.STUDIO_PALETTE_INTERCHANGE_LIMITS.maxBytes) {
-        throw new Error(frozenStatusText("studio.frozenStatus.palette.fileTooLarge", "팔레트 파일이 4MB 안전 처리 한도를 초과했습니다."));
+        throw new Error(frozenStatusText("studio.frozenStatus.palette.fileTooLarge", "팔레트 파일이 4MB 안전 처리 한도를 초과했어요."));
       }
       const bytes = new Uint8Array(await file.arrayBuffer());
       const format = detectPaletteFormat(file.name, bytes);
@@ -608,9 +608,9 @@ export function StudioPaletteLibraryPanel({
       const namedColorCount = imported.palette.colors.filter((color) => Boolean(color.name)).length;
       const details = uniqueDetails([
         ...imported.warnings.map((item) => resolveStudioPaletteInterchangeWarning(item)),
-        ...(imported.skippedColors > 0 ? [frozenStatusText("studio.frozenStatus.palette.importSkipped", { count: imported.skippedColors }, "해석하지 못한 색 {count}개를 건너뛰었습니다.")] : []),
-        ...(imported.truncated ? [frozenStatusText("studio.frozenStatus.palette.importTruncated", { max: interchange.STUDIO_PALETTE_INTERCHANGE_LIMITS.maxColors }, "앞쪽 {max}색만 저장했습니다.")] : []),
-        ...(namedColorCount > 0 ? [frozenStatusText("studio.frozenStatus.palette.namedColorsValuesOnly", { count: namedColorCount }, "색 이름 {count}개는 현재 라이브러리에서 색값만 저장됩니다.")] : []),
+        ...(imported.skippedColors > 0 ? [frozenStatusText("studio.frozenStatus.palette.importSkipped", { count: imported.skippedColors }, "해석하지 못한 색 {count}개를 건너뛰었어요.")] : []),
+        ...(imported.truncated ? [frozenStatusText("studio.frozenStatus.palette.importTruncated", { max: interchange.STUDIO_PALETTE_INTERCHANGE_LIMITS.maxColors }, "앞쪽 {max}색만 저장했어요.")] : []),
+        ...(namedColorCount > 0 ? [frozenStatusText("studio.frozenStatus.palette.namedColorsValuesOnly", { count: namedColorCount }, "색 이름 {count}개는 현재 라이브러리에서 색값만 저장돼요.")] : []),
       ]);
       setMessage(outcome === "durable" ? {
         tone: details.length > 0 ? "warning" : "success",
@@ -618,8 +618,8 @@ export function StudioPaletteLibraryPanel({
         details,
       } : {
         tone: "warning",
-        title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있습니다."),
-        details: [frozenStatusText("studio.frozenStatus.palette.sqliteSaveFailedRefresh", "SQLite/OPFS 저장에 실패했습니다. 새로고침하면 사라집니다."), ...details],
+        title: frozenStatusText("studio.frozenStatus.palette.memoryOnly", { name: palette.name }, "“{name}” 팔레트는 현재 탭 메모리에만 있어요."),
+        details: [frozenStatusText("studio.frozenStatus.palette.sqliteSaveFailedRefresh", "SQLite/OPFS 저장에 실패했어요. 새로고침하면 사라져요."), ...details],
       });
     } catch (error) {
       setMessage({
@@ -650,11 +650,11 @@ export function StudioPaletteLibraryPanel({
       downloadBlob(new Blob([part], { type: option.mimeType }), fileName);
       const details = uniqueDetails([
         ...result.warnings.map((item) => resolveStudioPaletteInterchangeWarning(item)),
-        ...(result.skippedColors > 0 ? [frozenStatusText("studio.frozenStatus.palette.exportSkipped", { count: result.skippedColors }, "해석하지 못한 색 {count}개를 제외했습니다.")] : []),
+        ...(result.skippedColors > 0 ? [frozenStatusText("studio.frozenStatus.palette.exportSkipped", { count: result.skippedColors }, "해석하지 못한 색 {count}개를 제외했어요.")] : []),
         ...(result.truncated ? [
           frozenStatusText("studio.frozenStatus.palette.exportTruncated", { max: exportFormat === "act" || exportFormat === "pal"
             ? interchange.STUDIO_INDEXED_PALETTE_MAX_COLORS
-            : interchange.STUDIO_PALETTE_INTERCHANGE_LIMITS.maxColors }, "앞쪽 {max}색만 내보냈습니다."),
+            : interchange.STUDIO_PALETTE_INTERCHANGE_LIMITS.maxColors }, "앞쪽 {max}색만 내보냈어요."),
         ] : []),
       ]);
       setMessage({
@@ -689,7 +689,7 @@ export function StudioPaletteLibraryPanel({
       <div className="mb-2">
         <p className="text-xs font-semibold text-fg">내 팔레트</p>
         <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-          GPL·Adobe·JASC·CSS·JSON을 한 곳에서 교환합니다.
+          GPL, Adobe, JASC, CSS, JSON 팔레트를 한곳에서 주고받아요.
         </p>
       </div>
 
@@ -910,7 +910,7 @@ export function StudioPaletteLibraryPanel({
 
           {palettes.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-[0.68rem] leading-relaxed text-fg-3">
-              {frozenStatusText("studio.frozenStatus.palette.emptyTitle", "아직 저장된 팔레트가 없어요.")}<br />{frozenStatusText("studio.frozenStatus.palette.emptyDesc", "GPL·Adobe·JASC·CSS·JSON 파일을 가져오거나 최근 색으로 시작하세요.")}
+              {frozenStatusText("studio.frozenStatus.palette.emptyTitle", "아직 저장된 팔레트가 없어요.")}<br />{frozenStatusText("studio.frozenStatus.palette.emptyDesc", "GPL, Adobe, JASC, CSS, JSON 파일을 가져오거나 최근 색으로 시작하세요.")}
             </p>
           ) : (
             <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1" aria-label={`저장된 팔레트 ${palettes.length}개`}>

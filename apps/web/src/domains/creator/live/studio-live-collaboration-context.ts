@@ -73,7 +73,7 @@ export const EMPTY_STUDIO_LIVE_CONTEXT: StudioLiveCollaborationContextValue = {
   sync: INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT,
   recovery: null,
   offlineBranch: null,
-  resolveOfflineConflict: async () => { throw new Error("현재 오프라인 변경 보관함이 없습니다."); },
+  resolveOfflineConflict: async () => { throw new Error("현재 오프라인 변경 보관함이 없어요."); },
   exportRecovery: async () => undefined,
   reloadAuthoritative: () => undefined,
   retryServer: () => undefined,

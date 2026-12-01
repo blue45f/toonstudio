@@ -68,7 +68,7 @@ describe("StudioLift3dPage", () => {
   it("인앱 브라우저용 출구와 제목을 렌더링한다", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2D → 3D 변환");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("2D를 3D로 변환");
     expect(document.querySelector('[data-studio-route-exit="editor"]')).not.toBeNull();
     expect(document.querySelector('[data-studio-route-exit="site"]')).not.toBeNull();
   });
@@ -103,7 +103,7 @@ describe("StudioLift3dPage", () => {
 
   it("디코드 실패 사유를 그대로 보여주고 변환을 열지 않는다", async () => {
     decodeStudioLift3dFile.mockRejectedValue(
-      new Error("이미지를 읽지 못했습니다"),
+      new Error("이미지를 읽지 못했어요"),
     );
     renderPage();
     pickFile();
@@ -128,7 +128,7 @@ describe("StudioLift3dPage", () => {
     pickFile();
 
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("피사체를 찾지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("피사체를 찾지 못했어요");
     });
     expect(downloadButton().disabled).toBe(true);
   });
@@ -487,7 +487,7 @@ describe("StudioLift3dPage", () => {
     pickFile();
 
     await waitFor(() => {
-      expect(screen.getByText(/이미지를 여는 중 문제가 생겼습니다/u)).toBeDefined();
+      expect(screen.getByText(/이미지를 여는 중 문제가 생겼어요/u)).toBeDefined();
     });
     expect(screen.queryByRole("status")).toBeNull();
   });

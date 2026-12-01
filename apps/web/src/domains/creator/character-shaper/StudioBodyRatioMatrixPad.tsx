@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
@@ -10,12 +10,16 @@ import {
   HAIR_COLOR_TOKEN_PRESETS,
   SIDE_HAIR_PART_OPTIONS,
   WEBTOON_21_BODY_SLIDER_SPECS,
+  WEBTOON_BODY_GIRTH_SLIDER_IDS,
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
+  WEBTOON_BODY_RIG_SLIDER_IDS,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
   resolveThreePartHairColors,
   switchThreePartHairStyle,
   type BodySliderGroupId,
   type StudioWebtoonBodyAndHairState,
+  type WebtoonBodySliderId,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
 import { cn } from "@/shared/lib/utils";
@@ -23,7 +27,10 @@ import { cn } from "@/shared/lib/utils";
 export interface StudioBodyRatioMatrixPadProps {
   readonly state: StudioWebtoonBodyAndHairState;
   readonly disabled?: boolean;
+  readonly hairEditor?: ReactNode;
   readonly className?: string;
+  /** 둘레를 바꿀 스킨 메시가 없는 모델이면 그 이유. 둘레 슬라이더 12개를 잠그고 이 문구를 보여 준다. */
+  readonly girthLockReason?: string | null;
   readonly onChange: (next: StudioWebtoonBodyAndHairState) => void;
 }
 
@@ -46,11 +53,14 @@ export function StudioBodyRatioMatrixPad({
   state,
   disabled = false,
   className,
+  hairEditor,
+  girthLockReason = null,
   onChange,
 }: StudioBodyRatioMatrixPadProps) {
   const [activeTab, setActiveTab] = useState<"body" | "hair">("body");
   const [bodyGroup, setBodyGroup] = useState<BodySliderGroupId>("overall");
   const padRef = useRef<HTMLDivElement | null>(null);
+  const pendingReasonId = useId();
 
   const resolved21 = useMemo(
     () => resolveBodyMatrixTo21Sliders(state.matrix, state.sliderOffsets),
@@ -64,6 +74,8 @@ export function StudioBodyRatioMatrixPad({
     () => WEBTOON_21_BODY_SLIDER_SPECS.filter((spec) => spec.group === bodyGroup),
     [bodyGroup],
   );
+  const isLocked = (id: WebtoonBodySliderId) =>
+    !WEBTOON_BODY_RIG_SLIDER_IDS.has(id) || (girthLockReason !== null && WEBTOON_BODY_GIRTH_SLIDER_IDS.has(id));
 
   const commitMatrix = (muscularityX: number, fullnessY: number) => {
     if (disabled) return;
@@ -114,13 +126,14 @@ export function StudioBodyRatioMatrixPad({
         <div>
           <h3 className="text-xs font-semibold text-fg">체형 매트릭스 · 3분할 헤어</h3>
           <p className="text-[0.6875rem] text-fg-3">
-            2D 체형 패드, 21부위 비율, 앞·옆·뒷머리 독립 조합
+            2D 체형 패드, 21부위 비율, 앞, 옆, 뒷머리 독립 조합
           </p>
         </div>
         <button
           type="button"
           disabled={disabled}
           onClick={() => onChange(createDefaultBodyAndHairState())}
+          hidden={activeTab === "hair" && Boolean(hairEditor)}
           className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
         >
           <RotateCcw className="size-3.5" aria-hidden="true" />
@@ -155,7 +168,7 @@ export function StudioBodyRatioMatrixPad({
               : "border-line bg-panel text-fg-2 hover:bg-raised",
           )}
         >
-          헤어 3분할 (앞·옆·뒤)
+          헤어 3분할 (앞, 옆, 뒤)
         </button>
       </div>
 
@@ -240,10 +253,17 @@ export function StudioBodyRatioMatrixPad({
           </div>
 
           <div className="mt-2 space-y-1.5">
-            {visibleSliders.map((spec) => (
-              <label key={spec.id} className="block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5">
+            {visibleSliders.some((spec) => isLocked(spec.id)) ? (
+              <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-[0.6875rem] text-fg-3">
+                {girthLockReason ?? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON}
+              </p>
+            ) : null}
+            {visibleSliders.map((spec) => {
+              const applied = !isLocked(spec.id);
+              return (
+              <label key={spec.id} className={cn("block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5", !applied && "opacity-60")}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-fg-2">{spec.labelKo}</span>
+                  <span className="font-medium text-fg-2">{spec.labelKo}{applied ? null : " · 잠김"}</span>
                   <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
                     {Math.round(resolved21[spec.id] * 100)}%
                   </span>
@@ -251,11 +271,12 @@ export function StudioBodyRatioMatrixPad({
                 <input
                   type="range"
                   aria-label={spec.labelKo}
+                  aria-describedby={applied ? undefined : pendingReasonId}
                   min={spec.min}
                   max={spec.max}
                   step={spec.step}
                   value={state.sliderOffsets[spec.id] ?? 0}
-                  disabled={disabled}
+                  disabled={disabled || !applied}
                   onChange={(event) => onChange({
                     ...state,
                     sliderOffsets: {
@@ -263,19 +284,20 @@ export function StudioBodyRatioMatrixPad({
                       [spec.id]: event.currentTarget.valueAsNumber,
                     },
                   })}
-                  className="mt-1 h-7 w-full cursor-pointer accent-accent"
+                  className="mt-1 h-7 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
                 />
               </label>
-            ))}
+              );
+            })}
           </div>
         </div>
-      ) : (
+      ) : hairEditor ?? (
         <div className="mt-2.5 space-y-2.5">
           <StudioThreeDToggleControl
             checked={state.hair.lockMainColor}
             disabled={disabled}
             label="메인 헤어 색 고정"
-            description="앞·옆·뒷머리 파츠를 바꿔도 캐릭터 고유 머리색이 바뀌지 않습니다."
+            description="앞, 옆, 뒷머리 파츠를 바꿔도 캐릭터 고유 머리색이 바뀌지 않아요."
             labelClassName="text-xs font-medium text-fg-2"
             descriptionClassName="text-[0.6875rem] text-fg-3"
             onChange={(lockMainColor) => onChange({

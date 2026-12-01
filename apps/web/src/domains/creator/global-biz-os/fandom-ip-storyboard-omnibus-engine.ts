@@ -182,7 +182,7 @@ export function validateFandomSplitInvariant(
       valid: false,
       totalPercent: 0,
       deltaPercent: -100,
-      errorKo: "각 당사자 분배율은 0% 이상 100% 이하 숫자여야 합니다.",
+      errorKo: "각 당사자 분배율은 0% 이상 100% 이하 숫자여야 해요.",
     };
   }
   const totalPercent = round2(values.reduce((acc, value) => acc + value, 0));
@@ -193,7 +193,7 @@ export function validateFandomSplitInvariant(
       valid: false,
       totalPercent,
       deltaPercent,
-      errorKo: `원작자·스튜디오·2차 창작자·플랫폼 분배 합계가 100%여야 합니다 (현재 ${totalPercent}%, ${direction}).`,
+      errorKo: `원작자·스튜디오·2차 창작자·플랫폼 분배 합계가 100%여야 해요 (현재 ${totalPercent}%, ${direction}).`,
     };
   }
   return {
@@ -358,7 +358,7 @@ export function createFandomLicenseLedgerEntry(
       shares: input.shares,
       invariant,
       status: "blocked-split-invariant",
-      statusMessageKo: invariant.errorKo ?? "분배율 합계 100% 불변식 위반으로 원장 발급이 차단되었습니다.",
+      statusMessageKo: invariant.errorKo ?? "분배율 합계 100% 불변식 위반으로 원장 발급이 차단됐어요.",
       payouts: zeroPayouts,
     };
   }
@@ -380,7 +380,7 @@ export function createFandomLicenseLedgerEntry(
       invariant,
       status: "blocked-non-commercial-policy",
       statusMessageKo:
-        "1단계 비상업 팬아트 라이선스에서는 유료 판매나 수익화가 금지됩니다. 2단계 공식 승인 소량 굿즈로 전환하세요.",
+        "1단계 비상업 팬아트 라이선스에서는 유료 판매나 수익화가 금지돼요. 2단계 공식 승인 소량 굿즈로 전환하세요.",
       payouts: zeroPayouts,
     };
   }
@@ -406,7 +406,7 @@ export function createFandomLicenseLedgerEntry(
       invariant,
       status: "requires-spinoff-upgrade",
       statusMessageKo:
-        "소량 굿즈 허용 한도(300개 / ₩5,000,000)를 초과했습니다. 3단계 공식 스핀오프 계약으로 승격한 뒤 정산하세요.",
+        "소량 굿즈 허용 한도(300개 / ₩5,000,000)를 초과했어요. 3단계 공식 스핀오프 계약으로 승격한 뒤 정산하세요.",
       payouts: distributeExactKrw(netDistributableKrw, input.shares),
     };
   }
@@ -427,7 +427,7 @@ export function createFandomLicenseLedgerEntry(
       shares: input.shares,
       invariant,
       status: "approved-non-commercial",
-      statusMessageKo: "비상업 팬아트 공식 등록 완료 · 출처 표기 및 무료 공유 라이선스가 발급되었습니다.",
+      statusMessageKo: "비상업 팬아트 공식 등록 완료 · 출처 표기 및 무료 공유 라이선스가 발급됐어요.",
       payouts: zeroPayouts,
     };
   }
@@ -447,7 +447,7 @@ export function createFandomLicenseLedgerEntry(
     shares: input.shares,
     invariant,
     status: "approved-active",
-    statusMessageKo: "분배 합계 100% 불변식 검증 완료 · 투명 수익 쉐어 계약 원장이 생성되었습니다.",
+    statusMessageKo: "분배 합계 100% 불변식 검증 완료 · 투명 수익 쉐어 계약 원장이 생성됐어요.",
     payouts: distributeExactKrw(netDistributableKrw, input.shares),
   };
 }

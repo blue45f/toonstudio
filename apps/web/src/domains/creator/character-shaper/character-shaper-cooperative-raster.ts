@@ -3,9 +3,11 @@ import {
   alphaOnly,
   deriveCharacterShadingLayers,
   sobelEdgeAlpha,
+  sobelEdgeSplit,
+  splitCharacterOutlineInk,
 } from "./character-shaper-image-math";
 
-import type { CharacterShadingLayers, CharacterSobelOptions } from "./character-shaper-image-math";
+import type { CharacterLineSplit, CharacterShadingLayers, CharacterSobelOptions } from "./character-shaper-image-math";
 
 // Each task processes at most this many pixels (Sobel additionally reads two halo rows).
 const CHUNK_PIXELS = 16_384;
@@ -19,7 +21,7 @@ export interface CharacterRasterWorkOptions {
 
 function checkWork(options: CharacterRasterWorkOptions): void {
   if (options.signal?.aborted) {
-    const error = new Error("캐릭터 레이어 계산을 취소했습니다.");
+    const error = new Error("캐릭터 레이어 계산을 취소했어요.");
     error.name = "AbortError";
     throw error;
   }
@@ -36,7 +38,7 @@ export function yieldCharacterRasterWork(options: CharacterRasterWorkOptions = {
     };
     const abort = () => {
       cleanup();
-      const error = new Error("캐릭터 레이어 계산을 취소했습니다.");
+      const error = new Error("캐릭터 레이어 계산을 취소했어요.");
       error.name = "AbortError";
       reject(error);
     };
@@ -57,7 +59,7 @@ export function yieldCharacterRasterWork(options: CharacterRasterWorkOptions = {
 function assertRaster(rgba: Uint8ClampedArray): void {
   if (!(rgba instanceof Uint8ClampedArray) || !(rgba.buffer instanceof ArrayBuffer) ||
     rgba.length === 0 || rgba.length % 4 !== 0 || rgba.length > MAX_EDGE * MAX_EDGE * 4) {
-    throw new TypeError("캐릭터 레이어 RGBA 저장소가 올바르지 않거나 2K 예산을 초과했습니다.");
+    throw new TypeError("캐릭터 레이어 RGBA 저장소가 올바르지 않거나 2K 예산을 초과했어요.");
   }
 }
 
@@ -85,7 +87,7 @@ export async function deriveCharacterShadingLayersCooperatively(
 ): Promise<CharacterShadingLayers> {
   assertRaster(flat);
   assertRaster(beauty);
-  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 다릅니다.");
+  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 달라요.");
   checkWork(options);
   const shadow = new Uint8ClampedArray(flat.length);
   const highlight = new Uint8ClampedArray(flat.length);
@@ -95,6 +97,35 @@ export async function deriveCharacterShadingLayersCooperatively(
     highlight.set(chunk.highlight, start * 4);
   }, options);
   return { shadow, highlight };
+}
+
+function assertStripeRaster(rgba: Uint8ClampedArray, width: number, height: number, message: string): void {
+  assertRaster(rgba);
+  if (!Number.isSafeInteger(width) || width < 1 || width > MAX_EDGE ||
+    !Number.isSafeInteger(height) || height < 1 || height > MAX_EDGE || rgba.length !== width * height * 4) {
+    throw new TypeError(message);
+  }
+}
+
+/**
+ * Full-width row stripes with a one-row halo above and below. A 3×3 neighbourhood never reaches past
+ * the halo, so running the reference function on the haloed band and keeping the band's own rows
+ * reproduces the whole-frame result exactly.
+ */
+async function visitHaloStripes(
+  width: number,
+  height: number,
+  visit: (haloStart: number, haloEnd: number, offset: number, start: number, end: number) => void,
+  options: CharacterRasterWorkOptions,
+): Promise<void> {
+  const rows = Math.max(1, Math.floor(CHUNK_PIXELS / width));
+  await visitChunks(width * height, rows * width, (start, end) => {
+    const firstRow = start / width;
+    const lastRow = end / width;
+    const haloStart = Math.max(0, firstRow - 1);
+    const haloEnd = Math.min(height, lastRow + 1);
+    visit(haloStart, haloEnd, (firstRow - haloStart) * width * 4, start, end);
+  }, options);
 }
 
 /** Full-width stripes with a one-row halo on both sides exactly preserve the reference Sobel. */
@@ -108,7 +139,7 @@ export async function sobelEdgeAlphaCooperatively(
   assertRaster(rgba);
   if (!Number.isSafeInteger(width) || width < 1 || width > MAX_EDGE ||
     !Number.isSafeInteger(height) || height < 1 || height > MAX_EDGE || rgba.length !== width * height * 4) {
-    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않습니다.");
+    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않아요.");
   }
   checkWork(options);
   const output = new Uint8ClampedArray(rgba.length);
@@ -123,6 +154,50 @@ export async function sobelEdgeAlphaCooperatively(
     output.set(chunk.subarray(offset, offset + (end - start) * 4), start * 4);
   }, options);
   return output;
+}
+
+/** `sobelEdgeSplit` in bounded stripes; identical to the reference on the whole frame. */
+export async function sobelEdgeSplitCooperatively(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  sobelOptions: CharacterSobelOptions = {},
+  options: CharacterRasterWorkOptions = {},
+): Promise<CharacterLineSplit> {
+  assertStripeRaster(rgba, width, height, "선 나누기 버퍼 크기가 가로·세로와 맞지 않아요.");
+  checkWork(options);
+  const outer = new Uint8ClampedArray(rgba.length);
+  const inner = new Uint8ClampedArray(rgba.length);
+  await visitHaloStripes(width, height, (haloStart, haloEnd, offset, start, end) => {
+    const band = sobelEdgeSplit(rgba.subarray(haloStart * width * 4, haloEnd * width * 4), width, haloEnd - haloStart, sobelOptions);
+    outer.set(band.outer.subarray(offset, offset + (end - start) * 4), start * 4);
+    inner.set(band.inner.subarray(offset, offset + (end - start) * 4), start * 4);
+  }, options);
+  return { outer, inner };
+}
+
+/** `splitCharacterOutlineInk` in bounded stripes; identical to the reference on the whole frame. */
+export async function splitCharacterOutlineInkCooperatively(
+  ink: Uint8ClampedArray,
+  base: Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: CharacterRasterWorkOptions = {},
+): Promise<CharacterLineSplit> {
+  const message = "외곽선 나누기 버퍼 크기가 가로·세로와 맞지 않아요.";
+  assertStripeRaster(ink, width, height, message);
+  assertStripeRaster(base, width, height, message);
+  checkWork(options);
+  const outer = new Uint8ClampedArray(ink.length);
+  const inner = new Uint8ClampedArray(ink.length);
+  await visitHaloStripes(width, height, (haloStart, haloEnd, offset, start, end) => {
+    const from = haloStart * width * 4;
+    const to = haloEnd * width * 4;
+    const band = splitCharacterOutlineInk(ink.subarray(from, to), base.subarray(from, to), width, haloEnd - haloStart);
+    outer.set(band.outer.subarray(offset, offset + (end - start) * 4), start * 4);
+    inner.set(band.inner.subarray(offset, offset + (end - start) * 4), start * 4);
+  }, options);
+  return { outer, inner };
 }
 
 export async function alphaOnlyCooperatively(

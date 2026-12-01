@@ -45,7 +45,7 @@ export function StudioScene3dBg3dCutPanel({
   const waitingPanel = (
     <p role="status" className="p-3 text-xs text-fg-2">
       {t(
-        "장면과 렌더러가 준비되면 컷 패널을 엽니다.",
+        "장면과 렌더러가 준비되면 컷 패널을 열어요.",
         "The cut panel opens when the scene and renderer are ready."
       )}
     </p>

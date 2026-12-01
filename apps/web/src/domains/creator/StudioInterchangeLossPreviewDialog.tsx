@@ -226,7 +226,7 @@ export function StudioInterchangeLossPreviewDialog({
     result: { ...preview.result, layerCount: 1, editability: "pixels" },
     constraints: [
       ...(preview.constraints ?? []).filter((constraint) => constraint.gate === "blocking" || constraint.category === "color-space"),
-      { category: "editability", severity: "warning", message: "PSD 파일에 저장된 원본 합성 이미지를 가져옵니다. 개별 레이어는 합성본 안에서 편집할 수 없으며 원본 PSD를 함께 보관합니다. 저장 시점의 합성본이므로 원본 앱에서 저장하지 않은 변경은 포함하지 않아요." },
+      { category: "editability", severity: "warning", message: "PSD 파일에 저장된 원본 합성 이미지를 가져와요. 합성본 안에서는 레이어를 하나씩 편집할 수 없고, 원본 PSD를 함께 보관해요. 저장할 때의 합성본이라 원본 앱에서 저장하지 않은 변경은 들어 있지 않아요." },
     ],
   } : preview);
   const visibleChoices = uniqueChoices(choices);
@@ -344,7 +344,7 @@ export function StudioInterchangeLossPreviewDialog({
                 <img src={psdResult.compositeElement.src} alt="PSD 원본에 저장된 합성 이미지"
                   className="mx-auto max-h-48 max-w-full object-contain" />
               ) : <p className="text-xs text-fg-3">원본에 합성 이미지가 없어 레이어 방식만 사용할 수 있어요.</p>}
-              <p className="text-xs text-fg-3">복잡한 효과·그룹 합성은 개별 레이어와 다를 수 있어요. 원본 PSD는 적용할 때 함께 보관합니다.</p>
+              <p className="text-xs text-fg-3">복잡한 효과·그룹 합성은 개별 레이어와 다를 수 있어요. 원본 PSD는 적용할 때 함께 보관해요.</p>
             </fieldset>
           ) : null}
           {choiceRequired ? (
@@ -416,7 +416,7 @@ export function StudioInterchangeLossPreviewDialog({
                   className="mt-2 flex items-center gap-1.5 text-[0.68rem] font-semibold text-warn"
                   role="status"
                 >
-                  <AlertTriangle size={13} aria-hidden /> 가져올 위치를 선택해야 계속할 수 있습니다.
+                  <AlertTriangle size={13} aria-hidden /> 가져올 위치를 골라야 계속할 수 있어요.
                 </p>
               ) : null}
             </fieldset>
@@ -425,7 +425,7 @@ export function StudioInterchangeLossPreviewDialog({
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-fg">변환 항목</h3>
-              <p className="mt-0.5 text-[0.68rem] text-fg-3">원본과 가져온 뒤 상태를 7개 기준으로 비교합니다.</p>
+              <p className="mt-0.5 text-[0.68rem] text-fg-3">원본과 가져온 뒤 상태를 7가지 기준으로 비교해요.</p>
             </div>
             <button
               type="button"
@@ -458,7 +458,7 @@ export function StudioInterchangeLossPreviewDialog({
           {busy ? (
             <p className="mb-2 flex items-center gap-2 text-[0.68rem] font-semibold text-accent" role="status" aria-live="polite">
               <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />
-              {panelStatusText("studio.panelStatus.interchangeLoss.importing", "파일을 안전하게 가져오는 중입니다. 필요하면 아래에서 중단할 수 있어요.")}
+              {panelStatusText("studio.panelStatus.interchangeLoss.importing", "파일을 안전하게 가져오는 중이에요. 필요하면 아래에서 중단할 수 있어요.")}
             </p>
           ) : null}
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
@@ -485,7 +485,7 @@ export function StudioInterchangeLossPreviewDialog({
                 if (!confirmDisabled) onConfirm(compositeSelected ? `${selectedChoice?.id ?? "new-page"}:composite` : selectedChoice?.id ?? null);
               }}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45",
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}

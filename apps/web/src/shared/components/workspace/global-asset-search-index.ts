@@ -73,7 +73,7 @@ export const GLOBAL_ASSET_QUICK_HUBS: readonly {
   readonly labelEn: string;
 }[] = Object.freeze([
   { id: "hub-materials", href: "/research/materials", labelKo: "통합 소재 검색", labelEn: "Unified Materials" },
-  { id: "hub-market", href: "/market", labelKo: "에셋 마켓", labelEn: "Asset Market" },
+  { id: "hub-market", href: "/market", labelKo: "마켓", labelEn: "Asset Market" },
   { id: "hub-bg3d", href: "/studio/bg3d", labelKo: "3D 배경 스테이지", labelEn: "3D Stage" },
   { id: "hub-studio", href: "/studio", labelKo: "스튜디오 캔버스", labelEn: "Studio Canvas" },
 ]);

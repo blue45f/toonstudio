@@ -9,35 +9,57 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
-  "theme_color": "#10182d",
-  "background_color": "#10182d",
+  "launch_handler": {
+    "client_mode": ["focus-existing", "auto"]
+  },
+  "file_handlers": [
+    {
+      "action": "/studio",
+      "name": "툰스튜디오 원고·레이어 파일 열기",
+      "launch_type": "single-client",
+      "accept": {
+        "application/vnd.toonstudio.project": [".toon", ".toonstudio"],
+        "image/openraster": [".ora"],
+        "image/vnd.adobe.photoshop": [".psd"]
+      },
+      "icons": [
+        {
+          "src": "/brand/jewel-atelier-v1/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "theme_color": "#f7f5ef",
+  "background_color": "#f7f5ef",
   "icons": [
     {
-      "src": "/brand/spectrum-ribbon-v2/favicon.svg",
+      "src": "/brand/jewel-atelier-v1/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+      "src": "/brand/jewel-atelier-v1/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-512.png",
+      "src": "/brand/jewel-atelier-v1/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-maskable-192.png",
+      "src": "/brand/jewel-atelier-v1/icon-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/brand/spectrum-ribbon-v2/icon-maskable-512.png",
+      "src": "/brand/jewel-atelier-v1/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -51,7 +73,7 @@
       "url": "/studio/new",
       "icons": [
         {
-          "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+          "src": "/brand/jewel-atelier-v1/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -64,7 +86,7 @@
       "url": "/studio",
       "icons": [
         {
-          "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+          "src": "/brand/jewel-atelier-v1/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -77,7 +99,7 @@
       "url": "/studio/bg3d",
       "icons": [
         {
-          "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+          "src": "/brand/jewel-atelier-v1/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -90,7 +112,7 @@
       "url": "/studio/publish",
       "icons": [
         {
-          "src": "/brand/spectrum-ribbon-v2/icon-192.png",
+          "src": "/brand/jewel-atelier-v1/icon-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

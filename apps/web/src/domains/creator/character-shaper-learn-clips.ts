@@ -60,7 +60,7 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
   {
     id: "presets",
     title: "프리셋 활용",
-    blurb: "15개 슬롯 카드를 고르고 되돌리는 기본 동작을 30초씩 익힙니다.",
+    blurb: "슬롯 카드 15개를 고르고 되돌리는 기본 동작을 30초씩 익혀요.",
     // 예전 작업실 별칭(/studio/character)은 소개 페이지의 `?editor=open` 주소로 바꿔 연다.
     studioHref: "/studio/character",
     studioLabel: "캐릭터 작업실",
@@ -68,21 +68,21 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
       {
         id: "presets-slots-tour",
         title: "얼굴형부터 손 포즈까지: 슬롯 레일 둘러보기",
-        description: "오른쪽 카테고리와 세부 부위 탭을 차례로 훑으며 각 부위가 무엇을 바꾸는지 확인합니다.",
+        description: "오른쪽 카테고리와 세부 부위 탭을 차례로 훑으며 각 부위가 무엇을 바꾸는지 확인해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 1,
       },
       {
         id: "presets-expression-swap",
         title: "카드 한 번으로 표정 바꾸기",
-        description: "표정 슬롯 카드를 눌러 바로 적용하고, 요약 바에서 바뀐 점을 확인합니다.",
+        description: "표정 슬롯 카드를 눌러 바로 적용하고, 요약 바에서 바뀐 점을 확인해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 1,
       },
       {
         id: "presets-undo-safely",
         title: "되돌리기로 안전하게 실험하기",
-        description: "마음에 안 드는 조합은 ⌘Z로 한 단계씩 되돌립니다. 슬롯 하나를 바꿔도 나머지는 그대로입니다.",
+        description: "마음에 안 드는 조합은 ⌘Z로 한 단계씩 되돌려요. 슬롯 하나를 바꿔도 나머지는 그대로예요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
@@ -91,7 +91,7 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
   {
     id: "draw",
     title: "직접 그리기 · 포즈 편집",
-    blurb: "모델 위에 직접 그리고, 포즈를 잡은 뒤에도 선이 따라가는 흐름을 배웁니다.",
+    blurb: "모델 위에 직접 그리고, 포즈를 잡은 뒤에도 선이 따라가는 흐름을 배워요.",
     // 표면 드로잉(B 키)과 사진·웹캠 포즈는 캐릭터 셰이퍼의 기능이다. 예전에는 /studio/poser(데생 인형 독립 페이지)로
     // 보냈지만 그곳에는 표면 드로잉이 없어 클립 내용과 어긋났다. 예전 작업실 별칭은 편집기를 바로 여는 주소로 바뀐다.
     studioHref: "/studio/character",
@@ -100,21 +100,21 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
       {
         id: "draw-surface-on",
         title: "표면 드로잉 켜기: 모델 위에 바로 그리기",
-        description: "B 키나 도크에서 표면 드로잉을 켜고 브러시로 모델의 UV 표면에 직접 칠합니다.",
+        description: "B 키나 도크에서 표면 드로잉을 켜고 브러시로 모델의 UV 표면에 직접 칠해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 1,
       },
       {
         id: "draw-pose-first",
         title: "포즈를 먼저 잡고 그리기",
-        description: "원하는 포즈를 잡은 뒤 그리면 확인이 편합니다. 그린 선은 포즈를 바꿔도 모델을 따라갑니다.",
+        description: "원하는 포즈를 잡은 뒤 그리면 확인하기 편해요. 그린 선은 포즈를 바꿔도 모델을 따라가요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
       {
         id: "draw-picker-eraser",
         title: "스포이드와 지우개로 정리하기",
-        description: "스포이드로 모델 색을 집어 쓰고, 지우개로 삐져나온 선을 정리합니다.",
+        description: "스포이드로 모델 색을 집어 쓰고, 지우개로 삐져나온 선을 정리해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
@@ -123,7 +123,7 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
   {
     id: "ai",
     title: "AI 기능",
-    blurb: "사진에서 포즈를 읽고 참고 이미지로 추천받는 과정을 따라 합니다. 모두 기기 안에서 처리됩니다.",
+    blurb: "사진에서 포즈를 읽고 참고 이미지로 추천받는 과정을 따라 해요. 모두 기기 안에서 처리돼요.",
     // AI 보조(레퍼런스 서랍·사진/웹캠 포즈)는 캐릭터 셰이퍼의 기능.
     studioHref: "/studio/character",
     studioLabel: "캐릭터 작업실",
@@ -131,21 +131,21 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
       {
         id: "ai-reference-recommend",
         title: "참고 이미지를 놓으면 프리셋·팔레트 추천",
-        description: "참고 이미지를 서랍에 놓으면 어울리는 프리셋 조합과 팔레트를 추천받아 한 번에 적용합니다.",
+        description: "참고 이미지를 서랍에 놓으면 어울리는 프리셋 조합과 팔레트를 추천받아 한 번에 적용해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 1,
       },
       {
         id: "ai-photo-to-pose",
         title: "사진 한 장으로 포즈 옮기기",
-        description: "사진에서 포즈를 읽어 모델에 옮깁니다. 남길 신체 부위를 골라 부분 적용할 수 있습니다.",
+        description: "사진에서 포즈를 읽어 모델에 옮겨요. 남길 신체 부위를 골라 일부만 적용할 수도 있어요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
       {
         id: "ai-webcam-pose",
         title: "웹캠으로 실시간 포즈 잡기",
-        description: "브라우저 권한에 동의한 뒤 웹캠을 켜면 내 포즈가 모델에 바로 반영됩니다. 원하면 고정해 둡니다.",
+        description: "브라우저 권한에 동의한 뒤 웹캠을 켜면 내 포즈가 모델에 바로 반영돼요. 원하면 그대로 고정해 둘 수 있어요.",
         durationSeconds: THIRTY_SECONDS,
         level: 3,
       },
@@ -154,7 +154,7 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
   {
     id: "workflow",
     title: "실전 워크플로우",
-    blurb: "구도 잡기부터 투명 PNG·PSD 내보내기까지, 컷 제작 파이프라인을 순서대로 익힙니다.",
+    blurb: "구도 잡기부터 투명 PNG와 PSD 내보내기까지, 컷 만드는 과정을 차례로 익혀요.",
     // MakeHub "4컷·컷툰" 항목에서 검증된 실제 프리셋 딥링크 — 컷 제작 작업실로 연결.
     studioHref: "/studio?preset=4cut",
     studioLabel: "컷툰 프리셋 스튜디오",
@@ -162,21 +162,21 @@ export const SHAPER_LEARN_TABS: readonly ShaperLearnTab[] = [
       {
         id: "workflow-camera-frame",
         title: "카메라 프리셋으로 구도 잡기",
-        description: "정면·사선·상반신 카메라 프리셋을 컷 구도에 맞춰 두면 출력 뒤에 다시 자를 일이 줄어듭니다.",
+        description: "정면, 사선, 상반신 카메라 프리셋을 컷 구도에 맞춰 두면 출력한 뒤에 다시 자를 일이 줄어요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
       {
         id: "workflow-png-to-canvas",
         title: "투명 PNG로 컷에 바로 넣기",
-        description: "투명 배경을 켜고 '캔버스에 추가'를 누르면 렌더가 현재 컷에 바로 들어갑니다.",
+        description: "투명 배경을 켜고 '캔버스에 추가'를 누르면 렌더가 현재 컷에 바로 들어가요.",
         durationSeconds: THIRTY_SECONDS,
         level: 2,
       },
       {
         id: "workflow-psd-layers",
         title: "PSD 레이어로 넘겨 마무리하기",
-        description: "PSD는 밑색·음영·하이라이트·주선이 의미 단위 레이어로 나뉘어 나와 후작업이 편합니다.",
+        description: "PSD는 밑색, 음영, 하이라이트, 주선이 각각 레이어로 나뉘어 나와서 후작업이 편해요.",
         durationSeconds: THIRTY_SECONDS,
         level: 3,
       },

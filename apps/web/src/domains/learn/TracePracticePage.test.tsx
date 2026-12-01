@@ -26,7 +26,7 @@ describe("따라 그리기 실습 안내", () => {
     const summary = screen.getByText("연습 방법과 가이드 도구 알아보기");
     expect(summary.closest("details")?.open).toBe(false);
     expect(start.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("region", { name: "따라 그리기 흐름 한눈에 보기" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "따라 그리기 흐름 요약" })).toBeTruthy();
     // 권리와 화면 공유 확인은 추가 안내를 펼치지 않아도 읽을 수 있다.
     expect(screen.getByRole("heading", { name: "공개·권리 확인" }).closest("details")).toBeNull();
     expect(screen.getByText(/화면 공유 중이라면/).closest("details")).toBeNull();
@@ -38,7 +38,7 @@ describe("따라 그리기 실습 안내", () => {
   it("로컬 선택은 참고 설명을 바꾸고 실제 Studio 설정 적용이나 타이머 실행을 주장하지 않는다", () => {
     render(<MemoryRouter><TracePracticePage /></MemoryRouter>);
     const guide = openSuggestions();
-    expect(guide.getByText(/참고 설명만 바꿉니다/).textContent).toContain("타이머도 실행되지 않습니다");
+    expect(guide.getByText(/참고 설명만 바꿔요/).textContent).toContain("타이머도 실행되지 않아요");
     const gesture = guide.getByRole("button", { name: "30초 동세 연습" });
     const anatomy = guide.getByRole("button", { name: "2분 형태 연습" });
     const balanced = guide.getByRole("button", { name: "반투명 가이드" });

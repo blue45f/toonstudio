@@ -340,7 +340,7 @@ export function resolveMoodboardCardImage(
     const entry = catalog.find((item) => item.refId === assetId && item.scope === scope);
     if (!entry) continue;
     if (!entry.imageUrl) {
-      return { status: "broken", reason: `에셋 ${assetId}의 이미지 주소를 해석할 수 없어요.` };
+      return { status: "broken", reason: `소재 ${assetId}의 이미지 주소를 해석할 수 없어요.` };
     }
     return {
       status: "resolved",
@@ -352,8 +352,8 @@ export function resolveMoodboardCardImage(
   return {
     status: "broken",
     reason: wantedScope
-      ? `${wantedScope === "project" ? "프로젝트" : "개인"} 에셋 ${assetId}를 찾을 수 없어요.`
-      : `에셋 ${assetId}를 찾을 수 없어요.`,
+      ? `${wantedScope === "project" ? "프로젝트" : "개인"} 소재 ${assetId}를 찾을 수 없어요.`
+      : `소재 ${assetId}를 찾을 수 없어요.`,
   };
 }
 

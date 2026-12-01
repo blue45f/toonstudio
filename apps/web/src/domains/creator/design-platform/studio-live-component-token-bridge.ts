@@ -148,12 +148,12 @@ function lookupNestedField(obj: unknown, fieldPath: string): unknown {
 /** Detach 없이 슬롯에 자식을 삽입하며 `SlotSettings` 가드레일을 강제한다. */
 export function insertChildIntoComponentSlot(container: LiveComponentSlotContainer, slotId: string, child: LiveSlotChildItem): SlotMutationResult {
   const slot = container.slots.find((s) => s.slotId === slotId);
-  if (!slot) return { ok: false, code: "UNKNOWN_SLOT", messageKo: "지정한 슬롯을 찾을 수 없습니다." };
+  if (!slot) return { ok: false, code: "UNKNOWN_SLOT", messageKo: "지정한 슬롯을 찾을 수 없어요." };
   const existing = container.slotChildren[slotId] ?? [];
-  if (existing.some((it) => it.id === child.id)) return { ok: false, code: "DUPLICATE_CHILD_ID", messageKo: "같은 ID의 슬롯 요소가 이미 존재합니다." };
-  if (existing.length >= slot.maxChildren) return { ok: false, code: "MAX_CHILDREN_EXCEEDED", messageKo: `이 슬롯에는 최대 ${slot.maxChildren}개까지 넣을 수 있습니다.` };
+  if (existing.some((it) => it.id === child.id)) return { ok: false, code: "DUPLICATE_CHILD_ID", messageKo: "같은 ID의 슬롯 요소가 이미 존재해요." };
+  if (existing.length >= slot.maxChildren) return { ok: false, code: "MAX_CHILDREN_EXCEEDED", messageKo: `이 슬롯에는 최대 ${slot.maxChildren}개까지 넣을 수 있어요.` };
   if (slot.allowPreferredValuesOnly && !(child.componentId && slot.preferredComponentIds.includes(child.componentId))) {
-    return { ok: false, code: "PREFERRED_COMPONENT_REQUIRED", messageKo: "권장 컴포넌트로 지정된 항목만 이 슬롯에 삽입할 수 있습니다." };
+    return { ok: false, code: "PREFERRED_COMPONENT_REQUIRED", messageKo: "권장 컴포넌트로 지정된 항목만 이 슬롯에 삽입할 수 있어요." };
   }
   const insertedChild: LiveSlotChildItem = slot.stretchChildOnInsert
     ? { ...child, x: round2(container.x + slot.bounds.x), y: round2(container.y + slot.bounds.y), width: round2(slot.bounds.width), height: round2(slot.bounds.height) }
@@ -164,10 +164,10 @@ export function insertChildIntoComponentSlot(container: LiveComponentSlotContain
 /** 슬롯에서 자식을 제거하며 `minChildren` 하한을 보호한다. */
 export function removeChildFromComponentSlot(container: LiveComponentSlotContainer, slotId: string, childId: string): SlotMutationResult {
   const slot = container.slots.find((s) => s.slotId === slotId);
-  if (!slot) return { ok: false, code: "UNKNOWN_SLOT", messageKo: "지정한 슬롯을 찾을 수 없습니다." };
+  if (!slot) return { ok: false, code: "UNKNOWN_SLOT", messageKo: "지정한 슬롯을 찾을 수 없어요." };
   const existing = container.slotChildren[slotId] ?? [];
-  if (!existing.some((it) => it.id === childId)) return { ok: false, code: "CHILD_NOT_FOUND", messageKo: "제거할 슬롯 요소를 찾지 못했습니다." };
-  if (existing.length - 1 < slot.minChildren) return { ok: false, code: "MIN_CHILDREN_VIOLATION", messageKo: `이 슬롯에는 최소 ${slot.minChildren}개 이상의 요소가 필요합니다.` };
+  if (!existing.some((it) => it.id === childId)) return { ok: false, code: "CHILD_NOT_FOUND", messageKo: "제거할 슬롯 요소를 찾지 못했어요." };
+  if (existing.length - 1 < slot.minChildren) return { ok: false, code: "MIN_CHILDREN_VIOLATION", messageKo: `이 슬롯에는 최소 ${slot.minChildren}개 이상의 요소가 필요해요.` };
   return { ok: true, container: { ...container, slotChildren: { ...container.slotChildren, [slotId]: existing.filter((it) => it.id !== childId) } } };
 }
 
@@ -247,9 +247,9 @@ export function importDtcgToWebtoonTokenDocument(dtcgRoot: DtcgTokenGroup): Dtcg
       const m = /^\{([a-zA-Z0-9._-]+)\}$/.exec(raw.trim());
       if (m) {
         const refPath = m[1]!;
-        if (trail.has(refPath)) { warnings.push(`순환 토큰 별칭 참조를 차단했습니다: ${refPath}`); return undefined; }
+        if (trail.has(refPath)) { warnings.push(`순환 토큰 별칭 참조를 차단했어요: ${refPath}`); return undefined; }
         const target = leaves.get(refPath);
-        if (!target) { warnings.push(`존재하지 않는 토큰 별칭 참조입니다: ${refPath}`); return undefined; }
+        if (!target) { warnings.push(`존재하지 않는 토큰 별칭 참조예요: ${refPath}`); return undefined; }
         resolvedAliasCount += 1;
         const nextTrail = new Set(trail);
         nextTrail.add(refPath);

@@ -29,7 +29,7 @@ export const ENGINEERING_ATLAS_REALTIME_MEDIA: readonly EngineeringAtlasEntry[] 
         "RTCDataChannel is a direct pipe drilled between two browsers. Text or chunks of data go straight across without a server, and, like a parcel service, you can choose between 'must arrive in order' and 'may be dropped if late'. That lets you treat data where only the latest value matters, like a cursor position, differently from data that must not be lost, like a document change.",
       ),
       t(
-        "ToonStudio는 상대마다 'studio-live-p2p'라는 통로 하나를 옵션 없이 열어 순서 보장·완전 신뢰 모드로 쓰고, 그 위에 규칙이 다른 레인을 얹었습니다. ① 직접 레인(studio-direct-v1)은 허들의 상태·채팅·통화 신호를 상대 한 명에게 보내며, 프레임은 64KiB 이하이고 보내는 쪽 대기량이 128KiB를 넘으면 포기합니다. ② 피어 패브릭(studio-peer-fabric-v2)은 15가지 기능 이름과 control·realtime·bulk 세 등급(최대 24·16·48KiB, 수명 제한)을 둔 범용 메시지 층입니다. ③ 일회성 메시지(커서·하트비트·채팅·미리보기)는 모두에게 못 보내면 부분 전송 대신 전체를 서버 경로로 보냅니다.",
+        "ToonStudio는 상대마다 'studio-live-p2p'라는 통로 하나를 옵션 없이 열어 순서 보장·완전 신뢰 모드로 쓰고, 그 위에 규칙이 다른 레인을 얹었습니다. ① 직접 레인(studio-direct-v1)은 허들의 상태, 채팅, 통화 신호를 상대 한 명에게 보내며, 프레임은 64KiB 이하이고 보내는 쪽 대기량이 128KiB를 넘으면 포기합니다. ② 피어 패브릭(studio-peer-fabric-v2)은 15가지 기능 이름과 control, realtime, bulk 세 등급(최대 24, 16, 48KiB, 수명 제한)을 둔 범용 메시지 층입니다. ③ 일회성 메시지(커서, 하트비트, 채팅, 미리보기)는 모두에게 못 보내면 부분 전송 대신 전체를 서버 경로로 보냅니다.",
         "ToonStudio opens one channel named 'studio-live-p2p' per peer with default options, so it is ordered and fully reliable, and stacks lanes with different rules on it. 1) The direct lane (studio-direct-v1) carries the huddle's state, chat and call signals to one peer, with frames up to 64 KiB, and gives up if the sender's backlog passes 128 KiB. 2) The peer fabric (studio-peer-fabric-v2) is a general message layer with 15 named capabilities and three classes, control, realtime and bulk (up to 24, 16 and 48 KiB, with lifetime limits). 3) One-shot messages (cursor, heartbeat, chat, previews) go over the server path as a whole when they cannot reach everyone, instead of partial delivery.",
       ),
       t(
@@ -84,7 +84,7 @@ export const ENGINEERING_ATLAS_REALTIME_MEDIA: readonly EngineeringAtlasEntry[] 
       {
         feature: t("공동 작업실 · P2P 채팅·통화(허들)", "Shared workroom · P2P chat and calls (huddle)"),
         role: t(
-          "상태·채팅·통화 신호를 직접 레인으로만 보냅니다. 보낼 수 없으면 false를 돌려줄 뿐 서버로 대신 보내지 않습니다.",
+          "상태, 채팅, 통화 신호를 직접 레인으로만 보냅니다. 보낼 수 없으면 false를 돌려줄 뿐 서버로 대신 보내지 않습니다.",
           "Sends state, chat and call signals only on the direct lane. When it cannot send it just returns false and never sends via the server instead.",
         ),
         paths: [`${LIVE}/studio-live-direct-port.ts`, `${LIVE}/studio-live-p2p-overlay-transport.ts`],
@@ -93,7 +93,7 @@ export const ENGINEERING_ATLAS_REALTIME_MEDIA: readonly EngineeringAtlasEntry[] 
       {
         feature: t("공동 작업실 · 커서와 접속 상태", "Shared workroom · cursors and presence"),
         role: t(
-          "커서·하트비트·채팅·제스처 미리보기를 모든 상대와 통로가 열려 있을 때만 직접 보내고, 아니면 전체를 서버 경로로 보내 전원이 같은 패킷을 봅니다.",
+          "커서, 하트비트, 채팅, 제스처 미리보기를 모든 상대와 통로가 열려 있을 때만 직접 보내고, 아니면 전체를 서버 경로로 보내 전원이 같은 패킷을 봅니다.",
           "Sends cursors, heartbeats, chat and gesture previews directly only when channels to every peer are open; otherwise all go over the server path so everyone sees the same packet.",
         ),
         paths: [`${LIVE}/studio-live-p2p-overlay-transport.ts#sendEphemeral`],
@@ -231,21 +231,21 @@ export function parseDirect(value: unknown, workId: string): string | null {
       ),
       questions: [
         {
-          question: t("직접 레인이 막히면 서버로 대신 보내나요?", "If the direct lane is blocked, does it go through the server?"),
+          question: t("직접 레인이 막히면 서버로 대신 보냅니까?", "If the direct lane is blocked, does it go through the server?"),
           answer: t(
-            "아니요. 직접 레인은 막히면 false를 돌려주고 호출한 쪽이 실패를 처리합니다. 서버로 돌리지 않는 것이 '서버로 새지 않는다'는 약속입니다.",
+            "아닙니다. 직접 레인은 막히면 false를 돌려주고 호출한 쪽이 실패를 처리합니다. 서버로 돌리지 않는 것이 '서버로 새지 않는다'는 약속입니다.",
             "No. The direct lane returns false and the caller handles the failure. Not rerouting through the server is how it keeps the promise that nothing leaks to the server.",
           ),
         },
         {
-          question: t("큰 파일이 중간에 깨지면요?", "What if a large file is corrupted midway?"),
+          question: t("큰 파일이 중간에 깨지면 어떻게 됩니까?", "What if a large file is corrupted midway?"),
           answer: t(
             "받는 쪽이 모든 조각을 모은 뒤 SHA-256을 계산해 보낸 쪽이 알린 값과 대조합니다. 다르면 실패 영수증을 보내고 데이터를 사용하지 않습니다.",
             "After collecting all chunks, the receiver computes SHA-256 and compares it with the sender's value. On a mismatch it sends a failure receipt and does not use the data.",
           ),
         },
         {
-          question: t("P2P 통로는 암호화되나요?", "Is the P2P channel encrypted?"),
+          question: t("P2P 통로는 암호화됩니까?", "Is the P2P channel encrypted?"),
           answer: t(
             "WebRTC 데이터 통로는 표준상 DTLS 위에서 동작해 전송 구간이 암호화됩니다. 다만 P2P 특성상 상대에게 네트워크 주소가 보일 수 있어 참여 안내에서 먼저 알립니다.",
             "By standard, WebRTC data channels run over DTLS, so the transport is encrypted. Because it is P2P, peers can see your network address, which the join notice states up front.",
@@ -253,7 +253,7 @@ export function parseDirect(value: unknown, workId: string): string | null {
         },
       ],
       pitfall: t(
-        "15가지 패브릭 기능이 모두 쓰이는 것처럼 말하지 마세요. 제품 연결을 확인한 것은 화면 공유 신호와 오프라인 변경 동기화뿐입니다. 통로는 순서·신뢰 모드 하나뿐이라 '손실 허용 레인'은 없습니다. 속도·지연 수치는 측정한 적이 없으므로 말하지 않습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
+        "15가지 패브릭 기능이 모두 쓰이는 것처럼 말하면 안 됩니다. 제품 연결을 확인한 것은 화면 공유 신호와 오프라인 변경 동기화뿐입니다. 통로는 순서·신뢰 모드 하나뿐이라 '손실 허용 레인'은 없습니다. 속도·지연 수치는 측정한 적이 없으므로 말하지 않습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
         "Do not imply all 15 fabric capabilities are in use; only screen-share signaling and offline-change sync were confirmed as wired. The channel has just the ordered, reliable mode, so there is no lossy lane. No speed or latency figures have been measured, so none are quoted. Why it is marked experimental: the code is wired into the product path (the huddle launcher mounts by default), but real-device and per-NAT verification is not finished.",
       ),
     },
@@ -311,7 +311,7 @@ export function parseDirect(value: unknown, workId: string): string | null {
         "The server path handles only announcements and approval state; the screen video flows directly to the approved viewer.",
       ),
       alt: t(
-        "호스트가 화면을 고르고 공유를 알리면 서버 경로가 시청자에게 전달합니다. 시청자가 요청하면 호스트가 시청자별로 승인하고, 승인된 뒤에만 호스트가 그 시청자용 연결과 offer를 만들어 보냅니다. 시청자의 answer와 ICE가 돌아오면 화면 영상이 직접 흐르고, 시청을 끝내면 서버 경로를 통해 호스트에게 알려 연결을 정리합니다.",
+        "호스트가 화면을 고르고 공유를 알리면 서버 경로가 시청자에게 전달합니다. 시청자가 요청하면 호스트가 시청자별로 승인하고, 승인된 뒤에만 호스트가 그 시청자용 연결과 offer를 만들어 보냅니다. 시청자의 answer와 ICE가 돌아오면 화면 영상이 직접 흐르고, 시청을 끝내면 서버 경로로 호스트에게 알려 연결을 정리합니다.",
         "The host picks a screen and announces it, and the server path passes it to the viewer. When the viewer asks, the host approves per viewer, and only then creates and sends an offer on a connection made for that viewer. Once the viewer's answer and ICE return, the video flows directly; when watching ends, the server path tells the host so the connection is cleaned up.",
       ),
       actors: [
@@ -366,7 +366,7 @@ export function parseDirect(value: unknown, workId: string): string | null {
       {
         feature: t("작업실 서버 · Socket.IO 화면 공유 릴레이", "Workroom server · Socket.IO screen-share relay"),
         role: t(
-          "Durable Objects를 쓰지 못할 때를 위한 Socket.IO 경로의 공유 알림·요청·승인·중지 처리입니다. 알림은 분당 30회로 제한합니다.",
+          "Durable Objects를 쓰지 못할 때 쓰는 Socket.IO 경로의 공유 알림, 요청, 승인, 중지 처리입니다. 알림은 분당 30회로 제한합니다.",
           "Handles announce, request, approve and stop over the Socket.IO path for when Durable Objects is unavailable. Announcements are limited to 30 per minute.",
         ),
         paths: ["apps/api/src/modules/creator/studio-live-gateway-handlers-lock-screen.ts#announceScreenShare"],
@@ -442,7 +442,7 @@ export class ScreenShareHost {
     chapterIds: ["webrtc-media-authority"],
     talk: {
       pitch: t(
-        "ToonStudio의 화면 공유는 방송이 아니라 초대입니다. 시청자가 요청하고 호스트가 한 명씩 승인해야만 그 사람을 위한 연결이 만들어지고, 영상은 서버를 거치지 않고 그 사람에게만 직접 흐릅니다. 서버는 승인된 쌍의 신호만 통과시키고, 동시에 볼 수 있는 사람은 4명까지입니다. 4명을 넘는 방송은 아직 범위가 아닙니다.",
+        "ToonStudio의 화면 공유는 방송이 아니라 초대입니다. 시청자가 요청하고 호스트가 한 명씩 승인해야만 그 사람과의 연결이 만들어지고, 영상은 서버를 거치지 않고 그 사람에게만 직접 흐릅니다. 서버는 승인된 쌍의 신호만 통과시키고, 동시에 볼 수 있는 사람은 4명까지입니다. 4명을 넘는 방송은 아직 범위가 아닙니다.",
         "Screen sharing in ToonStudio is an invitation, not a broadcast. A connection exists for a person only after they ask and the host approves them one by one, and the video flows directly and only to them, never via the server. The server passes signals for approved pairs only, and at most 4 people can watch at once. Broadcasting beyond that is not in scope yet.",
       ),
       analogy: t(
@@ -451,21 +451,21 @@ export class ScreenShareHost {
       ),
       questions: [
         {
-          question: t("화면 공유를 켜면 방 전체에 보이나요?", "If I start sharing, does the whole room see it?"),
+          question: t("화면 공유를 켜면 방 전체에 보입니까?", "If I start sharing, does the whole room see it?"),
           answer: t(
-            "아니요. 방에는 '공유 중'이라는 알림만 보이고, 영상은 호스트가 승인한 시청자 연결로만 갑니다.",
+            "아닙니다. 방에는 '공유 중'이라는 알림만 보이고, 영상은 호스트가 승인한 시청자 연결로만 갑니다.",
             "No. The room sees only a 'sharing' notice; the video goes only over connections to viewers the host approved.",
           ),
         },
         {
-          question: t("소리도 같이 공유되나요?", "Is sound shared as well?"),
+          question: t("소리도 같이 공유됩니까?", "Is sound shared as well?"),
           answer: t(
-            "아니요. 코드는 화면을 요청할 때 소리를 요구하지 않고, 소리 트랙이 딸려 와도 즉시 멈춥니다.",
+            "아닙니다. 코드는 화면을 요청할 때 소리를 요구하지 않고, 소리 트랙이 딸려 와도 즉시 멈춥니다.",
             "No. The code does not request audio when capturing the screen, and stops any audio track that comes along.",
           ),
         },
         {
-          question: t("5명이 보고 싶다면요?", "What if five people want to watch?"),
+          question: t("5명이 보고 싶다면 어떻게 됩니까?", "What if five people want to watch?"),
           answer: t(
             "정원 4명이 차면 새 요청은 자동으로 거절됩니다. 더 큰 시청은 SFU 같은 구조가 필요한데 현재 범위가 아닙니다.",
             "Once the cap of 4 is full, new requests are rejected automatically. Larger viewing needs a structure like an SFU, which is out of scope today.",
@@ -473,7 +473,7 @@ export class ScreenShareHost {
         },
       ],
       pitfall: t(
-        "서버가 화면을 중계한다고 오해하지 않게 하세요. 서버는 SDP/ICE 신호와 승인 상태만 다룹니다. TURN은 쓰지 않기로 결정했으므로 제한된 네트워크의 시청자는 연결에 실패합니다. 서로 다른 네트워크에서의 성공은 검증한 적이 없으므로 보장처럼 말하지 마세요. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
+        "서버가 화면을 중계한다고 오해하지 않게 하십시오. 서버는 SDP/ICE 신호와 승인 상태만 다룹니다. TURN은 쓰지 않기로 결정했으므로 제한된 네트워크의 시청자는 연결에 실패합니다. 서로 다른 네트워크에서의 성공은 검증한 적이 없으므로 보장처럼 말하면 안 됩니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
         "Do not let people think the server relays the screen; it handles only SDP/ICE signals and approval state. TURN was decided against, so a viewer on a restrictive network will fail to connect. Success across different networks has never been verified, so do not present it as guaranteed. Why it is marked experimental: the code is wired into the product path (the huddle launcher mounts by default), but real-device and per-NAT verification is not finished.",
       ),
     },
@@ -499,7 +499,7 @@ export class ScreenShareHost {
     ),
     background: [
       t(
-        "카메라와 마이크는 가장 민감한 센서입니다. 집 현관과 같아서 초인종이 울렸다고 문을 자동으로 열면 안 되고 집주인이 직접 열어야 합니다. ToonStudio의 P2P 채팅·통화는 '참여'를 누르면 글자 채팅만 시작하고, 마이크·카메라·화면 공유는 각각의 버튼을 직접 누를 때에만 브라우저에 권한을 요청합니다.",
+        "카메라와 마이크는 가장 민감한 센서입니다. 집 현관과 같아서 초인종이 울렸다고 문을 자동으로 열면 안 되고 집주인이 직접 열어야 합니다. ToonStudio의 P2P 채팅·통화는 '참여'를 누르면 글자 채팅만 시작하고, 마이크, 카메라, 화면 공유는 각각의 버튼을 직접 누를 때에만 브라우저에 권한을 요청합니다.",
         "The camera and microphone are the most sensitive sensors. Like a front door, it must not open automatically because the bell rang; the owner opens it. In ToonStudio's P2P chat and calls, pressing join starts only text chat, and the microphone, camera and screen sharing ask the browser for permission only when their own buttons are pressed.",
       ),
       t(
@@ -507,7 +507,7 @@ export class ScreenShareHost {
         "It works in four layers. 1) Consenting to join requests no device (a controller comment says starting alone never requests camera or microphone access). 2) One button maps to one getUserMedia or getDisplayMedia call. 3) If the user clicks Allow long after the prompt appeared, but the call was left, the conversation scope changed or authority was revoked meanwhile, the received tracks are stopped at once. 4) On leaving, a server-path drop or a room change, all tracks stop and the message history is cleared.",
       ),
       t(
-        "대안은 입장하자마자 장치를 켜 두는 방식(편하지만 의도치 않은 송출 위험)이나 서버에 기록을 남기는 방식입니다. ToonStudio는 '동의 → 최소 기능 → 명시적 켜기'를 택했고, 대화 기록은 최대 150개를 브라우저 메모리에만 두며 서버 저장·녹화·자동 전사는 없습니다. 상대방의 화면 녹화나 캡처는 막을 수 없고 P2P라 상대에게 네트워크 주소가 보일 수 있다는 점을 참여 안내에서 먼저 밝힙니다.",
+        "대안은 입장하자마자 장치를 켜 두는 방식(편하지만 의도치 않은 송출 위험)이나 서버에 기록을 남기는 방식입니다. ToonStudio는 '동의 → 최소 기능 → 명시적 켜기'를 택했고, 대화 기록은 최대 150개를 브라우저 메모리에만 두며 서버 저장, 녹화, 자동 전사는 없습니다. 상대방의 화면 녹화나 캡처는 막을 수 없고 P2P라 상대에게 네트워크 주소가 보일 수 있다는 점을 참여 안내에서 먼저 밝힙니다.",
         "Alternatives are turning devices on at entry (convenient but risks unintended broadcast) or keeping records on a server. ToonStudio chose consent, then minimal features, then explicit turn-on: chat history keeps at most 150 messages only in browser memory, with no server storage, recording or automatic transcription. The join notice states up front that a peer's own screen recording cannot be prevented and that, being P2P, peers may see your network address.",
       ),
       t(
@@ -557,7 +557,7 @@ export class ScreenShareHost {
       {
         feature: t("공동 작업실 · P2P 채팅·통화(허들)", "Shared workroom · P2P chat and calls (huddle)"),
         role: t(
-          "참여는 채팅만 시작하고, 마이크·카메라·화면 버튼을 누를 때만 장치를 요청합니다. 응답이 늦게 오면 통화 세대와 권한 번호를 다시 확인해 맞지 않으면 트랙을 멈춥니다.",
+          "참여는 채팅만 시작하고, 마이크, 카메라, 화면 버튼을 누를 때만 장치를 요청합니다. 응답이 늦게 오면 통화 세대와 권한 번호를 다시 확인해 맞지 않으면 트랙을 멈춥니다.",
           "Joining starts chat only and devices are requested only when the mic, camera or screen button is pressed. A late answer is rechecked against the call generation and authority revision, and tracks are stopped if they no longer match.",
         ),
         paths: [`${HUDDLE}/studio-p2p-huddle-controller.ts#acceptCapture`, `${HUDDLE}/StudioP2pHuddleLauncher.tsx#capture`],
@@ -671,7 +671,7 @@ Permissions-Policy: camera=(self), microphone=(self), geolocation=(), cross-orig
     chapterIds: ["webrtc-media-authority", "virtual-studio-world-authority"],
     talk: {
       pitch: t(
-        "카메라와 마이크는 가장 민감한 권한이라 ToonStudio는 '참여'와 '켜기'를 분리했습니다. 참여하면 글자 채팅만 시작하고, 마이크·카메라·화면 공유는 각 버튼을 누를 때만 브라우저 권한을 요청합니다. 권한 창에서 늦게 허용해도 그 사이 통화를 떠났다면 받은 장치는 즉시 꺼집니다. 대화 기록은 브라우저 메모리에만 두고 나가면 지웁니다.",
+        "카메라와 마이크는 가장 민감한 권한이라 ToonStudio는 '참여'와 '켜기'를 분리했습니다. 참여하면 글자 채팅만 시작하고, 마이크, 카메라, 화면 공유는 각 버튼을 누를 때만 브라우저 권한을 요청합니다. 권한 창에서 늦게 허용해도 그 사이 통화를 떠났다면 받은 장치는 즉시 꺼집니다. 대화 기록은 브라우저 메모리에만 두고 나가면 지웁니다.",
         "The camera and microphone are the most sensitive permissions, so ToonStudio separates joining from turning on. Joining starts text chat only, and the mic, camera and screen sharing ask the browser for permission only when each button is pressed. If someone allows late after leaving the call, the received device is switched off at once. Chat records live only in browser memory and are cleared on exit.",
       ),
       analogy: t(
@@ -680,29 +680,29 @@ Permissions-Policy: camera=(self), microphone=(self), geolocation=(), cross-orig
       ),
       questions: [
         {
-          question: t("서버에 대화나 영상이 저장되나요?", "Are chats or video stored on a server?"),
+          question: t("서버에 대화나 영상이 저장됩니까?", "Are chats or video stored on a server?"),
           answer: t(
             "허들 대화는 서버에 저장하지 않고 브라우저 메모리에 최대 150개만 둡니다. 영상·음성은 직접 연결로 흐르고 녹화 기능이 없습니다. 다만 상대방의 화면 녹화나 캡처는 막지 못합니다.",
             "Huddle chat is not stored on a server; the browser keeps at most 150 messages in memory. Voice and video flow over direct connections and there is no recording feature. A peer's own screen recording or capture cannot be prevented, though.",
           ),
         },
         {
-          question: t("연결 품질 측정이나 장치 선택은 있나요?", "Is there connection-quality measurement or a device picker?"),
+          question: t("연결 품질 측정이나 장치 선택은 있습니까?", "Is there connection-quality measurement or a device picker?"),
           answer: t(
             "아직 없습니다. 운영 코드에는 연결 통계(getStats), 비트레이트·코덱 제어, 마이크·스피커 선택 화면이 없고, 상태는 '직접 연결/연결 실패'로만 보여 줍니다.",
             "Not yet. Production code has no connection statistics (getStats), bitrate or codec control, or microphone and speaker picker, and the state shows only as direct or failed.",
           ),
         },
         {
-          question: t("상대방이 내 카메라를 켤 수 있나요?", "Can a peer turn on my camera?"),
+          question: t("상대방이 내 카메라를 켤 수 있습니까?", "Can a peer turn on my camera?"),
           answer: t(
-            "아니요. 장치 켜기는 내 브라우저의 버튼과 권한 창에서만 일어나고, 상대는 켜짐·꺼짐 같은 상태 신호만 받습니다.",
+            "아닙니다. 장치 켜기는 내 브라우저의 버튼과 권한 창에서만 일어나고, 상대는 켜짐·꺼짐 같은 상태 신호만 받습니다.",
             "No. Turning a device on happens only through my own browser's button and prompt; peers receive only status signals such as on or off.",
           ),
         },
       ],
       pitfall: t(
-        "'도청이 불가능하다' 같은 표현은 쓰지 마세요. 상대방 쪽 녹화·캡처는 막지 못하고, P2P 특성상 네트워크 주소가 상대에게 보일 수 있습니다. 허들 참여 안내도 '실패 시 서버 중계로 전환하지 않습니다'라고 실태를 그대로 밝히고, TURN 자격 발급은 코드에서 제거됐습니다(ICE 카드 참조). 전·후면 카메라 전환과 인앱 브라우저는 실기기로 검증하지 않았습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
+        "'도청이 불가능하다' 같은 표현은 쓰면 안 됩니다. 상대방 쪽 녹화·캡처는 막지 못하고, P2P 특성상 네트워크 주소가 상대에게 보일 수 있습니다. 허들 참여 안내도 '실패 시 서버 중계로 전환하지 않습니다'라고 실태를 그대로 밝히고, TURN 자격 발급은 코드에서 제거됐습니다(ICE 카드 참조). 전·후면 카메라 전환과 인앱 브라우저는 실기기로 검증하지 않았습니다. 실험으로 표시한 이유: 코드는 제품 경로에 연결돼 있지만(허들 런처가 기본으로 마운트됨) 실기기·NAT 환경별 검증이 끝나지 않았기 때문입니다.",
         "Do not claim eavesdropping is impossible: a peer's own recording cannot be prevented and, being P2P, peers may see your network address. The huddle join notice likewise states the reality directly (on failure it does not switch to a server relay), and TURN credential issuance has been removed from the code (see the ICE card). Front and rear camera switching and in-app browsers were not verified on real devices. Why it is marked experimental: the code is wired into the product path (the huddle launcher mounts by default), but real-device and per-NAT verification is not finished.",
       ),
     },

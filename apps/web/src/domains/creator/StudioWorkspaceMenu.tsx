@@ -461,7 +461,7 @@ function persistenceNotice(
   if (result.status === "persisted") {
     return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticePersisted", { action }, "{action} · 이 기기 저장을 확인했어요.");
   }
-  return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeSessionOnly", { action, reason: persistenceFailureText(result.failure) }, "{action} · {reason} 이 세션에서만 유지됩니다.");
+  return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeSessionOnly", { action, reason: persistenceFailureText(result.failure) }, "{action} · {reason} 이 세션에서만 유지돼요.");
 }
 
 export function StudioWorkspaceMenu({
@@ -742,7 +742,7 @@ export function StudioWorkspaceMenu({
     returnFocus?: HTMLElement | null
   ) {
     if (id === syncedState.activeWorkspaceId) {
-      setNotice(dirty ? frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeCurrentWorkspace", "현재 작업공간입니다. 변경을 버리려면 ‘저장된 배치 다시 불러오기’를 사용하세요.") : frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeAlreadyActive", "이미 사용 중인 작업공간입니다."));
+      setNotice(dirty ? frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeCurrentWorkspace", "현재 작업공간이에요. 변경을 버리려면 ‘저장된 배치 다시 불러오기’를 사용하세요.") : frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeAlreadyActive", "이미 사용 중인 작업공간이에요."));
       setNoticeTone("neutral");
       setError(null);
       return;
@@ -2087,7 +2087,7 @@ export function StudioWorkspaceMenu({
                             >
                               <p className="text-[0.6875rem] leading-relaxed text-fg-2">
                                 “{workspace.name}”을 삭제할까요? 원고 내용은 삭제되지 않아요.
-                                {active && dirty ? " 저장하지 않은 배치 변경도 사라집니다." : ""}
+                                {active && dirty ? " 저장하지 않은 배치 변경도 사라져요." : ""}
                               </p>
                               <div className="mt-1.5 grid min-w-0 grid-cols-2 gap-1.5">
                                 <button
@@ -2192,7 +2192,7 @@ export function StudioWorkspaceMenu({
                   <p className="text-xs font-bold text-fg-2">기기별 배치</p>
                   <p className="mt-0.5 text-[0.6875rem] text-fg-3">
                     {activeIsCustom
-                      ? "저장된 배치는 그대로 두고, 기기마다 도크만 다르게 세웁니다."
+                      ? "저장한 배치는 그대로 두고, 기기마다 도크만 다르게 맞춰요."
                       : frozenStatus3Text("studio.frozenStatus3.wsMenu.builtinCannotEdit", "기본 작업공간은 고칠 수 없어요. 복사본을 저장한 뒤 조정하세요.")}
                   </p>
                   <div
@@ -2428,11 +2428,11 @@ export function StudioWorkspaceMenu({
               변경을 저장하고 전환할까요?
             </h3>
             <p id={switchGuardDescriptionId} className="mt-1.5 text-xs leading-relaxed text-fg-2">
-              “{activeWorkspace?.name ?? "현재 작업공간"}”의 배치가 변경되었습니다. “{pendingWorkspace?.name ?? "선택한 작업공간"}”(으)로 전환하기 전에 저장 방법을 선택하세요.
+              “{activeWorkspace?.name ?? "현재 작업공간"}”의 배치가 바뀌었어요. “{pendingWorkspace?.name ?? "선택한 작업공간"}”(으)로 바꾸기 전에 저장 방법을 고르세요.
             </p>
             {!activeIsCustom ? (
               <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
-                기본 작업공간은 수정할 수 없어 “{createStudioWorkspaceCopyName(activeWorkspace?.name ?? "작업공간")}”으로 저장합니다.
+                기본 작업공간은 고칠 수 없어서 “{createStudioWorkspaceCopyName(activeWorkspace?.name ?? "작업공간")}”으로 저장해요.
               </p>
             ) : null}
             <div className="mt-4 grid min-w-0 gap-1.5">
@@ -2466,7 +2466,7 @@ export function StudioWorkspaceMenu({
                 {frozenStatus3Text("studio.frozenStatus3.wsMenu.limitReached", "내 작업공간이 24개라 사본을 만들 수 없어요. 취소한 뒤 하나를 삭제하거나 저장하지 않고 전환하세요.")}
               </p>
             ) : null}
-            <p className="mt-3 text-[0.6875rem] text-fg-3">Esc를 누르면 전환을 취소합니다.</p>
+            <p className="mt-3 text-[0.6875rem] text-fg-3">Esc를 누르면 전환을 취소해요.</p>
           </div>
         </div>
         </section>

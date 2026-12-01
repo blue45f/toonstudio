@@ -46,8 +46,8 @@ export function StudioBg3dWebglRecoveryNotice({
     >
       <p role={phase === "failed" ? "alert" : "status"}>
         {phase === "failed"
-          ? copy("3D 렌더러 초기화에 실패했습니다. 원본을 유지한 상태로 화면 복구를 다시 시도하세요.", "Renderer initialization failed. Retry viewport recovery with the source preserved.")
-          : copy("3D 그래픽 연결이 끊어져 브라우저 복구를 기다리고 있습니다. 배치한 도형·모델·카메라는 보존되어 있습니다.", "The graphics context was lost. Waiting for browser recovery while keeping your placed objects and camera.")}
+          ? copy("3D 렌더러 초기화에 실패했어요. 원본을 유지한 상태로 화면 복구를 다시 시도하세요.", "Renderer initialization failed. Retry viewport recovery with the source preserved.")
+          : copy("3D 그래픽 연결이 끊어져 브라우저 복구를 기다리고 있어요. 배치한 도형, 모델, 카메라는 보존되어 있어요.", "The graphics context was lost. Waiting for browser recovery while keeping your placed objects and camera.")}
       </p>
       {phase === "failed" || onReopenLowQuality || onReturnTo2d ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">

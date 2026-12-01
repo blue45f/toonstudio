@@ -73,7 +73,7 @@ export function MarketWishlistResource({
             className="rounded-xl border border-warn/40 bg-panel p-3 text-xs leading-6 text-fg"
           >
             {bt(
-              "마지막으로 확인한 사본입니다. 현재 공개 상태는 확인되지 않았어요.",
+              "마지막으로 확인한 사본이에요. 현재 공개 상태는 확인되지 않았어요.",
               "This is a previously verified copy. Current availability is unconfirmed.",
             )}
             <button
@@ -179,12 +179,12 @@ export function MarketWishlistResource({
     <div className="min-h-56 rounded-xl border border-line bg-card p-5">
       <h2 className="text-sm font-bold text-fg">
         {notFound
-          ? bt("현재 공개되지 않은 소재입니다", "This material is not currently listed")
+          ? bt("현재 공개되지 않은 소재예요", "This material is not currently listed")
           : bt("찜한 소재를 불러오지 못했어요", "Could not load this saved material")}
       </h2>
       <p className="mt-2 text-xs leading-6 text-fg-2">
         {bt(
-          "찜한 항목은 그대로 유지됩니다. 다시 확인하거나 이 브라우저의 찜 목록에서 제거할 수 있습니다.",
+          "찜한 항목은 그대로 있어요. 다시 확인하거나 이 브라우저에서 찜을 해제할 수 있어요.",
           "Your bookmark has been kept. Retry or remove it from this browser's wishlist.",
         )}
       </p>
@@ -203,7 +203,7 @@ export function MarketWishlistResource({
           className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
         >
           <HeartOff className="size-4" aria-hidden="true" />
-          {bt("찜 목록에서 제거", "Remove bookmark")}
+          {bt("찜 해제", "Remove bookmark")}
         </button>
       </div>
     </div>

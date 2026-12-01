@@ -26,15 +26,15 @@ import type { StudioLiveTransportControlEvent, StudioLiveTransportStatus } from 
 import type { StudioLiveSocketTransportHost } from "./studio-live-socket-transport-host";
 
 export function connect(this: StudioLiveSocketTransportHost): Promise<void> {
-  if (this.closed) return Promise.reject(new Error("이미 닫힌 팀 공동작업 연결입니다."));
+  if (this.closed) return Promise.reject(new Error("이미 닫힌 팀 공동작업 연결이에요."));
   if (this.accessRevoked) {
-    return Promise.reject(new Error("팀 권한이 해제되었습니다. 권한을 확인한 뒤 다시 연결해 주세요."));
+    return Promise.reject(new Error("팀 권한이 해제됐어요. 권한을 확인한 뒤 다시 연결해 주세요."));
   }
   if (this.ready) return Promise.resolve();
   if (this.connectPromise) return this.connectPromise;
   this.emitStatus({
     state: "connecting",
-    message: "팀 서버에 연결하고 작품 권한을 확인하는 중입니다.",
+    message: "팀 서버에 연결하고 작품 권한을 확인하는 중이에요.",
     recoverable: true,
   });
   const promise = new Promise<void>((resolve, reject) => {
@@ -43,7 +43,7 @@ export function connect(this: StudioLiveSocketTransportHost): Promise<void> {
   });
   this.connectPromise = promise;
   this.connectTimeout = this.scheduleTimeout(() => {
-    this.failInitialConnect("팀 서버 연결 시간이 초과되었습니다. 다시 연결하거나 이 기기 테스트 모드를 사용해 주세요.");
+    this.failInitialConnect("팀 서버 연결 시간이 초과됐어요. 다시 연결하거나 이 기기 테스트 모드를 사용해 주세요.");
   }, CONNECT_TIMEOUT_MS);
   if (this.socket.connected) this.beginJoin();
   else this.socket.connect();
@@ -54,15 +54,15 @@ export function close(this: StudioLiveSocketTransportHost): void {
   if (this.closed) return;
   this.revokePendingLockReleases(
     "connection_closed",
-    "팀 공동작업 연결이 종료되어 편집 잠금 해제 확인이 취소되었습니다."
+    "팀 공동작업 연결이 종료되어 편집 잠금 해제 확인이 취소됐어요."
   );
   this.revokePendingLockAcquisitions(
     "connection_closed",
-    "팀 공동작업 연결이 종료되어 편집 잠금 요청이 취소되었습니다."
+    "팀 공동작업 연결이 종료되어 편집 잠금 요청이 취소됐어요."
   );
   this.terminateVoiceIntent(
     "removed",
-    "팀 공동작업 연결이 종료되어 음성 작업실에서 나갔습니다."
+    "팀 공동작업 연결이 종료되어 음성 작업실에서 나갔어요."
   );
   this.closed = true;
   ++this.joinGeneration;
@@ -73,7 +73,7 @@ export function close(this: StudioLiveSocketTransportHost): void {
   this.clearSocketReconnectTimeout();
   this.clearJoinRetry(true);
   this.clearConnectTimeout();
-  this.rejectConnect?.(new Error("팀 공동작업 연결이 종료되었습니다."));
+  this.rejectConnect?.(new Error("팀 공동작업 연결이 종료됐어요."));
   this.clearConnectDeferred();
   this.socket.off("connect", this.onConnect);
   this.socket.off("connect_error", this.onConnectError);
@@ -109,7 +109,7 @@ export function close(this: StudioLiveSocketTransportHost): void {
   this.socket.off(STUDIO_LIVE_INK_SOCKET_EVENT, this.onInk);
   this.rejectPendingCrdtOperations(createStudioCrdtRetryableError(
     "connection_closed",
-    "팀 공동작업 연결이 종료되었습니다.",
+    "팀 공동작업 연결이 종료됐어요.",
     "connection"
   ));
   this.scrubCredentials();
@@ -152,7 +152,7 @@ export function onConnect(this: StudioLiveSocketTransportHost) {
 }
 
 export function onConnectError(this: StudioLiveSocketTransportHost, error: unknown) {
-  const message = eventMessage(error, "팀 서버에 연결하지 못했습니다.");
+  const message = eventMessage(error, "팀 서버에 연결하지 못했어요.");
   const code = connectErrorCode(error);
   if (
     code === "unauthenticated"
@@ -208,7 +208,7 @@ export function refreshCredentialAfterAuthenticationError(this: StudioLiveSocket
   ) return;
   this.emitStatus({
     state: "connecting",
-    message: "로그인 상태를 다시 확인하고 팀 서버에 재연결하는 중입니다.",
+    message: "로그인 상태를 다시 확인하고 팀 서버에 재연결하는 중이에요.",
     recoverable: true,
   });
   this.credentialRefreshPromise = Promise.resolve()
@@ -216,7 +216,7 @@ export function refreshCredentialAfterAuthenticationError(this: StudioLiveSocket
     .then((credential) => {
       if (this.closed || this.accessRevoked) return;
       if (!safeString(credential, MAX_TOKEN_LENGTH)) {
-        throw new Error("실시간 팀 연결 정보가 올바르지 않습니다.");
+        throw new Error("실시간 팀 연결 정보가 올바르지 않아요.");
       }
       this.sessionToken = credential;
       this.socket.auth = { sessionToken: credential };
@@ -268,11 +268,11 @@ export function onDisconnect(this: StudioLiveSocketTransportHost, reason: unknow
   if (this.closed) return;
   this.revokePendingLockReleases(
     "disconnected",
-    "팀 서버 연결이 끊겨 편집 잠금 해제 확인이 취소되었습니다."
+    "팀 서버 연결이 끊겨 편집 잠금 해제 확인이 취소됐어요."
   );
   this.revokePendingLockAcquisitions(
     "disconnected",
-    "팀 서버 연결이 끊겨 편집 잠금 요청이 취소되었습니다."
+    "팀 서버 연결이 끊겨 편집 잠금 요청이 취소됐어요."
   );
   // The room retains the user's desired call across a recoverable reconnect and republishes the
   // join after the next work-room ACK. Signals from the abandoned socket generation must not.
@@ -295,14 +295,14 @@ export function onDisconnect(this: StudioLiveSocketTransportHost, reason: unknow
   this.voiceMemberByConnection.clear();
   this.rejectPendingCrdtOperations(createStudioCrdtRetryableError(
     "disconnected",
-    "연결이 끊겨 CRDT 작업을 다시 시도해야 합니다.",
+    "연결이 끊겨 CRDT 작업을 다시 시도해야 해요.",
     "connection"
   ));
   this.pendingCrdtPublishes.clear();
   if (this.accessRevoked) return;
   this.emitStatus({
     state: "disconnected",
-    message: `팀 서버 연결이 끊겼습니다${typeof reason === "string" ? ` (${reason})` : ""}. 자동으로 다시 연결합니다.`,
+    message: `팀 서버 연결이 끊겼어요${typeof reason === "string" ? ` (${reason})` : ""}. 자동으로 다시 연결해요.`,
     recoverable: true,
   });
   // 서버가 끊은 연결은 Socket.IO Manager가 재시도하지 않으므로 기존 지연 재연결을 사용한다.
@@ -322,7 +322,7 @@ export function onAccessRevoked(this: StudioLiveSocketTransportHost, value: unkn
   const message =
     isRecord(value) && typeof value.message === "string" && value.message.trim()
       ? value.message.slice(0, 500)
-      : "팀 권한이 변경되어 실시간 작업실 연결이 종료되었습니다.";
+      : "팀 권한이 변경되어 실시간 작업실 연결이 종료됐어요.";
   this.revokePendingLockReleases("access_revoked", message);
   this.revokePendingLockAcquisitions("access_revoked", message);
   this.terminateVoiceIntent("revoked", message);
@@ -371,7 +371,7 @@ export function beginJoin(this: StudioLiveSocketTransportHost): void {
   this.inkInboundWindowBySender.clear();
   this.emitStatus({
     state: "connecting",
-    message: "작품 팀 권한을 확인하고 있습니다.",
+    message: "작품 팀 권한을 확인하고 있어요.",
     recoverable: true,
   });
   this.socket.emit(
@@ -381,7 +381,7 @@ export function beginJoin(this: StudioLiveSocketTransportHost): void {
       if (this.closed || generation !== this.joinGeneration || !this.socket.connected) return;
       const response = parseJoinAck(value);
       if (!response) {
-        this.failJoin("팀 서버의 참가 응답이 올바르지 않습니다.", true);
+        this.failJoin("팀 서버의 참가 응답이 올바르지 않아요.", true);
         return;
       }
       if ("ok" in response) {
@@ -459,7 +459,7 @@ export function finishAcceptedJoin(this: StudioLiveSocketTransportHost, wasJoine
   this.clearConnectDeferred();
   this.emitStatus({
     state: "ready",
-    message: wasJoined ? "팀 서버에 다시 연결되었습니다." : "팀 서버 연결이 준비되었습니다.",
+    message: wasJoined ? "팀 서버에 다시 연결됐어요." : "팀 서버 연결이 준비됐어요.",
     recoverable: true,
   });
 }
@@ -483,7 +483,7 @@ export function selectCrdtBinaryWire(this: StudioLiveSocketTransportHost,
       return;
     }
     this.restartAfterCrdtWireFailure(
-      "바이너리 공동 편집 채널 선택 응답이 없어 안전하게 다시 연결합니다."
+      "바이너리 공동 편집 채널 선택 응답이 없어 안전하게 다시 연결해요."
     );
   }, CRDT_WIRE_SELECT_ACK_TIMEOUT_MS);
   this.socket.emit(STUDIO_LIVE_CRDT_WIRE_SELECT_EVENT, payload, (value: unknown) => {
@@ -509,7 +509,7 @@ export function selectCrdtBinaryWire(this: StudioLiveSocketTransportHost,
         : null;
     if (!selected) {
       this.restartAfterCrdtWireFailure(
-        "바이너리 공동 편집 채널 선택 정보가 현재 연결과 일치하지 않아 다시 연결합니다."
+        "바이너리 공동 편집 채널 선택 정보가 현재 연결과 일치하지 않아 다시 연결해요."
       );
       return;
     }
@@ -699,7 +699,7 @@ export function flushInitialSnapshot(this: StudioLiveSocketTransportHost): boole
 export function restartJoinAfterUnsafeSnapshot(this: StudioLiveSocketTransportHost): void {
   this.revokePendingLockReleases(
     "lock_resync",
-    "최신 팀 상태를 다시 확인해야 해 진행 중인 편집 잠금 해제를 종료했습니다."
+    "최신 팀 상태를 다시 확인해야 해 진행 중인 편집 잠금 해제를 종료했어요."
   );
   this.abandonPendingLockAcquisitionsForResync();
   ++this.joinGeneration;
@@ -714,7 +714,7 @@ export function restartJoinAfterUnsafeSnapshot(this: StudioLiveSocketTransportHo
   this.pendingLockDeltaOverflowed = false;
   this.emitStatus({
     state: "connecting",
-    message: "편집 잠금 변경이 많아 최신 팀 상태를 다시 확인하고 있습니다.",
+    message: "편집 잠금 변경이 많아 최신 팀 상태를 다시 확인하고 있어요.",
     recoverable: true,
   });
   this.scheduleJoinRetry();

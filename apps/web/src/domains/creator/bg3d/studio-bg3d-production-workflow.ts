@@ -187,70 +187,70 @@ function resolveNextAction(
     return Object.freeze({
       kind: "none",
       label: "장면 상태 확인 중",
-      description: "3D 편집기에서 실제 장면 상태가 연결되면 다음 작업을 안내합니다.",
+      description: "3D 편집기에서 실제 장면 상태가 연결되면 다음 작업을 안내해요.",
     });
   }
   if (!sceneReady) {
     return Object.freeze({
       kind: "none",
-      label: "장면 또는 에셋을 먼저 추가",
-      description: "프리미티브나 GLB 에셋을 배치한 뒤 제작 흐름을 시작하세요.",
+      label: "장면 또는 소재를 먼저 추가",
+      description: "프리미티브나 GLB 소재를 배치한 뒤 제작 흐름을 시작하세요.",
     });
   }
   if (batch?.isRendering) {
     return Object.freeze({
       kind: "none",
       label: "배치 출력 진행 중",
-      description: "현재 컷과 패스를 순차 처리하고 있습니다. 진행 상태는 아래에 유지됩니다.",
+      description: "현재 컷과 패스를 순차 처리하고 있어요. 진행 상태는 아래에 유지돼요.",
     });
   }
   if (input.shotCount === 0) {
     return Object.freeze({
       kind: "capture-shot",
       label: "현재 장면을 첫 컷으로 저장",
-      description: "카메라·조명·가시성·LT 설정을 실제 SceneDocument 컷으로 기록합니다.",
+      description: "카메라, 조명, 가시성, LT 설정을 실제 SceneDocument 컷으로 기록해요.",
     });
   }
   if (!batch) {
     return Object.freeze({
       kind: "none",
       label: "출력 상태 준비 중",
-      description: "저장 컷을 출력 패널에서 열면 현재 문서의 멀티패스 복구 상태를 확인할 수 있습니다.",
+      description: "저장 컷을 출력 패널에서 열면 현재 문서의 멀티패스 복구 상태를 확인할 수 있어요.",
     });
   }
   if (!batch.recoveryReady || batch.blockedReason) {
     return Object.freeze({
       kind: "none",
       label: "출력 복구 상태 확인",
-      description: batch.blockedReason ?? "현재 문서의 복구 권한을 준비하지 못했습니다.",
+      description: batch.blockedReason ?? "현재 문서의 복구 권한을 준비하지 못했어요.",
     });
   }
   if (batch.selectedShotCount === 0) {
     return Object.freeze({
       kind: "select-all-shots",
       label: "저장된 컷 전체 선택",
-      description: "컷 덱의 모든 실제 컷을 배치 출력 대상으로 연결합니다.",
+      description: "컷 덱의 모든 실제 컷을 배치 출력 대상으로 연결해요.",
     });
   }
   if (batch.selectedPassCount === 0) {
     return Object.freeze({
       kind: "apply-manuscript-preset",
       label: "웹툰 원고 패스 자동 선택",
-      description: "LT 합성·컬러·톤·질감선·주선을 검증된 원고 프리셋으로 선택합니다.",
+      description: "LT 합성, 컬러, 톤, 질감선, 주선을 검증된 원고 프리셋으로 선택해요.",
     });
   }
   if (!lookReady && input.canToggleLineArtPreview) {
     return Object.freeze({
       kind: "enable-line-preview",
       label: "선화 미리보기로 최종 점검",
-      description: "출력 전에 주선과 실루엣 가독성을 현재 뷰포트에서 확인합니다.",
+      description: "출력 전에 주선과 실루엣 가독성을 현재 뷰포트에서 확인해요.",
     });
   }
 
   return Object.freeze({
     kind: "start-export",
     label: `${batch.selectedShotCount}컷 · ${batch.selectedPassCount}패스 출력 시작`,
-    description: "복구 가능한 순차 렌더·PSD·콘택트 시트·ZIP 무결성 경로를 실행합니다.",
+    description: "복구 가능한 순차 렌더, PSD, 콘택트 시트·ZIP 무결성 경로를 실행해요.",
   });
 }
 
@@ -280,14 +280,14 @@ export function planStudioBg3dProductionWorkflow(
           label: "장면",
           status: "attention",
           summary: "상태 연결 대기",
-          detail: "3D 편집기 런타임에서 장면 요약을 불러오고 있습니다.",
+          detail: "3D 편집기 런타임에서 장면 요약을 불러오고 있어요.",
         }
       : sceneReady
         ? {
             id: "scene",
             label: "장면",
             status: "ready",
-            summary: `${scene.nodeCount}개 노드 · ${scene.attachmentCount}개 에셋`,
+            summary: `${scene.nodeCount}개 노드 · ${scene.attachmentCount}개 소재`,
             detail: `${scene.visibleNodeCount}개 표시 · ${scene.selectedNodeCount}개 선택 · ${scene.lockedNodeCount}개 잠금`,
           }
         : {
@@ -295,7 +295,7 @@ export function planStudioBg3dProductionWorkflow(
             label: "장면",
             status: "blocked",
             summary: "비어 있음",
-            detail: "프리미티브나 GLB 에셋을 하나 이상 배치하세요.",
+            detail: "프리미티브나 GLB 소재를 하나 이상 배치하세요.",
           },
   );
 
@@ -307,8 +307,8 @@ export function planStudioBg3dProductionWorkflow(
           status: "optional",
           summary: scene ? "배경 전용 장면" : "상태 연결 대기",
           detail: scene
-            ? "모델 캐릭터가 없는 장면이므로 이 단계는 선택 사항입니다."
-            : "장면 모델 상태를 불러오고 있습니다.",
+            ? "모델 캐릭터가 없는 장면이므로 이 단계는 선택 사항이에요."
+            : "장면 모델 상태를 불러오고 있어요.",
         }
       : subjectFeatureCount > 0
         ? {
@@ -323,7 +323,7 @@ export function planStudioBg3dProductionWorkflow(
             label: "캐릭터·포즈",
             status: "attention",
             summary: `${scene.modelNodeCount}개 모델 기본 상태`,
-            detail: "필요하면 포즈·표정·IK·애니메이션을 적용한 뒤 컷을 저장하세요.",
+            detail: "필요하면 포즈, 표정, IK, 애니메이션을 적용한 뒤 컷을 저장하세요.",
           },
   );
 
@@ -334,7 +334,7 @@ export function planStudioBg3dProductionWorkflow(
           label: "카메라·컷",
           status: "blocked",
           summary: "장면 필요",
-          detail: "장면을 구성해야 카메라 컷을 기록할 수 있습니다.",
+          detail: "장면을 구성해야 카메라 컷을 기록할 수 있어요.",
         }
       : input.shotCount > 0
         ? {
@@ -343,7 +343,7 @@ export function planStudioBg3dProductionWorkflow(
             status: "ready",
             summary: `${input.shotCount}개 컷 저장`,
             detail: scene?.activeShotId
-              ? "저장 컷이 현재 장면에 적용되어 있습니다."
+              ? "저장 컷이 현재 장면에 적용되어 있어요."
               : "컷 덱을 순서대로 검수하고 필요하면 현재 카메라를 추가 저장하세요.",
           }
         : {
@@ -351,7 +351,7 @@ export function planStudioBg3dProductionWorkflow(
             label: "카메라·컷",
             status: "attention",
             summary: "저장 컷 없음",
-            detail: "현재 카메라·조명·가시성을 첫 컷으로 기록하세요.",
+            detail: "현재 카메라, 조명, 가시성을 첫 컷으로 기록하세요.",
           },
   );
 
@@ -362,7 +362,7 @@ export function planStudioBg3dProductionWorkflow(
           label: "룩·선화",
           status: "attention",
           summary: "상태 연결 대기",
-          detail: "LT·톤·투명 배경 상태를 불러오고 있습니다.",
+          detail: "LT, 톤, 투명 배경 상태를 불러오고 있어요.",
         }
       : lookReady
         ? {
@@ -375,8 +375,8 @@ export function planStudioBg3dProductionWorkflow(
                 ? `${scene.toneMode} 톤`
                 : "선화 출력 켜짐",
             detail: scene.transparentBackground
-              ? "투명 배경으로 2D 합성을 준비합니다."
-              : "장면 배경을 포함해 출력합니다.",
+              ? "투명 배경으로 2D 합성을 준비해요."
+              : "장면 배경을 포함해 출력해요.",
           }
         : {
             id: "look",
@@ -394,7 +394,7 @@ export function planStudioBg3dProductionWorkflow(
           label: "출력·전달",
           status: "attention",
           summary: "런타임 연결 대기",
-          detail: "멀티패스 배치 런타임을 준비하고 있습니다.",
+          detail: "멀티패스 배치 런타임을 준비하고 있어요.",
         }
       : batch.isRendering
         ? {
@@ -402,7 +402,7 @@ export function planStudioBg3dProductionWorkflow(
             label: "출력·전달",
             status: "working",
             summary: "배치 출력 진행 중",
-            detail: `${batch.selectedShotCount}컷 · ${batch.selectedPassCount}패스를 복구 가능한 경로로 처리합니다.`,
+            detail: `${batch.selectedShotCount}컷 · ${batch.selectedPassCount}패스를 복구 가능한 경로로 처리해요.`,
           }
         : batch.blockedReason
           ? {
@@ -418,7 +418,7 @@ export function planStudioBg3dProductionWorkflow(
                 label: "출력·전달",
                 status: "blocked",
                 summary: "복구 저장소 필요",
-                detail: "현재 문서의 복구 권한을 준비하지 못했습니다.",
+                detail: "현재 문서의 복구 권한을 준비하지 못했어요.",
               }
             : batch.selectedShotCount === 0 || batch.selectedPassCount === 0
               ? {

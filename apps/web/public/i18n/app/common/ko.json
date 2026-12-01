@@ -9,8 +9,8 @@
   "common.backToTop": "맨 위로 이동",
   "common.backToHome": "홈으로",
   "common.loading.search": "검색 중…",
-  "common.notFoundWithQuery": "'{query}' 검색 결과가 없습니다.",
+  "common.notFoundWithQuery": "'{query}' 검색 결과가 없어요.",
   "common.openSearch": "전체 검색에서 다시 찾기 →",
-  "common.loading.empty": "응답 데이터가 비어 있습니다.",
+  "common.loading.empty": "응답 데이터가 비어 있어요.",
   "common.retry.all": "다시 시도하거나 홈으로 이동해 주세요."
 }

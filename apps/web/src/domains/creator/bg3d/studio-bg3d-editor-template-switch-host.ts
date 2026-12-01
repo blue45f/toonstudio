@@ -57,7 +57,7 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
       customModels: live.customModels,
     });
     if (!switchPlan) {
-      setError("현재 템플릿에 연결된 외부 오브젝트가 있어 안전하게 전환하지 못했습니다.");
+      setError("현재 템플릿에 연결된 외부 오브젝트가 있어 안전하게 전환하지 못했어요.");
       return false;
     }
     const rawParts = instantiateSceneTemplate(template, switchPlan.insertionOffset);
@@ -70,7 +70,7 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
       + switchPlan.retainedCustomModels.length
       + rawParts.length;
     if (finalNodeCount > nodeLimit) {
-      setError(`이 장면에는 오브젝트를 최대 ${formatNumber(nodeLimit)}개까지 둘 수 있습니다.`);
+      setError(`이 장면에는 오브젝트를 최대 ${formatNumber(nodeLimit)}개까지 둘 수 있어요.`);
       return false;
     }
     const allocation = allocateStudioBg3dTemplateInstanceNodeIds({
@@ -82,7 +82,7 @@ export function attachStudioBg3dEditorTemplateSwitchHost(h: StudioBg3dEditorTemp
       createSeed: () => generateId(),
     });
     if (!allocation) {
-      setError("템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았습니다.");
+      setError("템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요.");
       return false;
     }
     const parts = rawParts.map((part, index) => ({

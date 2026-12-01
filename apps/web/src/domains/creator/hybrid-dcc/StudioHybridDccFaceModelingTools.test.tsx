@@ -211,9 +211,9 @@ describe("면 모델링 작업대: 접힘·도구·상태 이름", () => {
     const field = distanceField();
     expect(field.value).toBe("");
     expect(field.getAttribute("aria-invalid")).toBeNull();
-    expect(section.textContent).toContain("양수는 바깥쪽(법선 방향)으로 밀고, 음수는 안쪽으로 당깁니다.");
+    expect(section.textContent).toContain("양수는 바깥쪽(법선 방향)으로 밀고, 음수는 안쪽으로 당겨요.");
     expect(section.textContent).toContain("허용 범위");
-    expect(section.textContent).toContain("단위를 생략하면 m입니다. 예: 0.25 · 25cm · 250mm");
+    expect(section.textContent).toContain("단위가 없으면 미터로 계산해요. 예: 0.25, 25cm, 250mm");
     expect(section.textContent).toContain("Esc로 취소");
     const slider = screen.getByRole("slider", { name: "거리 핸들" });
     // 윗면을 아래로 끝까지 당기면 마주 보는 면과 만나므로 한 변(1 m)보다 조금 덜 당길 수 있다.
@@ -231,7 +231,7 @@ describe("면 모델링 작업대: 접힘·도구·상태 이름", () => {
     setup();
     const section = open();
     chooseTool("안쪽 테두리");
-    expect(section.textContent).toContain("0보다 큰 값만 입력할 수 있습니다. 음수는 쓸 수 없습니다.");
+    expect(section.textContent).toContain("0보다 큰 값만 입력할 수 있어요. 음수는 쓸 수 없어요.");
     expect(screen.queryByRole("radio", { name: "바깥쪽" })).toBeNull();
     chooseTool("오프셋");
     expect(screen.getByRole("radio", { name: "안쪽" })).toHaveProperty("checked", true);
@@ -527,7 +527,7 @@ describe("면 모델링 작업대: 범위 검증 메시지", () => {
     const field = distanceField();
     type(field, "abc");
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("거리를 읽을 수 없습니다");
+    expect(alert.textContent).toContain("거리를 읽을 수 없어요");
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(field.getAttribute("aria-describedby")!.split(" ")).toContain(alert.id);
     expect(viewport().getAttribute("data-mesh-hash")).toBe(originalHash);
@@ -542,7 +542,7 @@ describe("면 모델링 작업대: 범위 검증 메시지", () => {
     open();
     chooseTool("안쪽 테두리");
     type(distanceField(), "-0.1");
-    expect(screen.getByRole("alert").textContent).toContain("음수 거리를 쓸 수 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("음수 거리를 쓸 수 없어요");
     expect(viewport().getAttribute("data-mesh-hash")).toBe(originalHash);
   });
 
@@ -551,17 +551,17 @@ describe("면 모델링 작업대: 범위 검증 메시지", () => {
     const section = open();
     chooseTool("안쪽 테두리");
     type(distanceField(), "5");
-    expect(screen.getByRole("alert").textContent).toMatch(/최대 0\.\d+ m까지 입력할 수 있습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/최대 0\.\d+ m까지 입력할 수 있어요/u);
     type(distanceField(), "0");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(section.textContent).toContain("거리가 0이라 바뀌는 것이 없습니다.");
+    expect(section.textContent).toContain("거리가 0이라 바뀌는 것이 없어요.");
   });
 
   it("밀기/당기기에서 너무 깊은 당기기는 한계 깊이를 알린다", () => {
     setup();
     open();
     type(distanceField(), "-5");
-    expect(screen.getByRole("alert").textContent).toMatch(/너무 깊이 당겼습니다\. 최대 [0-9.]+ m까지 당길 수 있습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/너무 깊이 당겼어요\. 최대 [0-9.]+ m까지 당길 수 있어요/u);
   });
 
   it("같은 평면 이웃이 없는 면의 바깥쪽 오프셋은 이유를 알리고 안쪽으로 돌아갈 수 있다", () => {
@@ -569,7 +569,7 @@ describe("면 모델링 작업대: 범위 검증 메시지", () => {
     open();
     chooseTool("오프셋");
     fireEvent.click(screen.getByRole("radio", { name: "바깥쪽" }));
-    expect(screen.getByRole("status").textContent).toContain("바깥쪽 오프셋은 같은 평면의 이웃 면이 있어야 합니다");
+    expect(screen.getByRole("status").textContent).toContain("바깥쪽 오프셋은 같은 평면의 이웃 면이 있어야 해요");
     expect(distanceField().disabled).toBe(true);
     expect(viewport().getAttribute("data-mesh-hash")).toBe(originalHash);
     // 방향 선택은 열려 있어서 안쪽으로 되돌리면 다시 쓸 수 있다.
@@ -724,7 +724,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
       "점 1: u -0.2 · v 0.2 m",
       "점 2: u 0.2 · v 0.2 m",
     ]);
-    expect(screen.getByText("점을 3개 이상 찍어야 도형이 닫힙니다.")).toBeTruthy();
+    expect(screen.getByText("점을 3개 이상 찍어야 도형이 닫혀요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.querySelector("[data-studio-hybrid-dcc-face-modeling-state]")!.getAttribute("data-state")).toBe("previewing");
   });
@@ -759,7 +759,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
     for (const [x, y] of [[200, 200], [400, 400], [400, 200], [200, 400]] as const) {
       fireEvent.click(svg, { clientX: x, clientY: y });
     }
-    expect(screen.getByRole("alert").textContent).toContain("서로 교차하거나 닿습니다");
+    expect(screen.getByRole("alert").textContent).toContain("서로 교차하거나 닿아요");
     expect(viewport().getAttribute("data-mesh-hash")).toBe(originalHash);
     expect(screen.getByRole("button", { name: "적용" }).getAttribute("aria-disabled")).toBe("true");
     const flagged = within(screen.getByRole("list", { name: "찍은 점 목록" })).getAllByRole("listitem")
@@ -771,7 +771,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
     const { svg } = openDraw();
     // 가장자리 바로 위(±0.5 m)와 밖에 놓인 삼각형.
     for (const [x, y] of [[0, 300], [600, 300], [300, 0]] as const) fireEvent.click(svg, { clientX: x, clientY: y });
-    expect(screen.getByRole("alert").textContent).toMatch(/면 안쪽에 있어야 합니다|면 밖/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/면 안쪽에 있어야 해요|면 밖/u);
   });
 
   it("오목한 도형은 볼록만 가능하다고 알린다", () => {
@@ -779,7 +779,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
     for (const [x, y] of [[200, 200], [400, 200], [300, 260], [400, 400], [200, 400]] as const) {
       fireEvent.click(svg, { clientX: x, clientY: y });
     }
-    expect(screen.getByRole("alert").textContent).toContain("오목합니다");
+    expect(screen.getByRole("alert").textContent).toContain("오목해요");
   });
 
   it("좌표 입력칸으로도 점을 찍고(Enter) 읽을 수 없는 값은 경고한다", () => {
@@ -789,7 +789,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
     type(u, "x");
     type(v, "0.1");
     fireEvent.keyDown(v, { key: "Enter" });
-    expect(screen.getByRole("alert").textContent).toContain("좌표를 읽을 수 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("좌표를 읽을 수 없어요");
     expect(u.getAttribute("aria-invalid")).toBe("true");
     for (const [uu, vv] of [["-0.2", "-0.2"], ["20cm", "-0.2"], ["0.2", "0.2"], ["-0.2", "0.2"]] as const) {
       type(u, uu);
@@ -805,7 +805,7 @@ describe("면 모델링 작업대: 면 그리기", () => {
     setup({ selectedFaces: [TOP, 0] });
     open();
     chooseTool("면 그리기");
-    expect(screen.getByRole("status").textContent).toContain("이 도구는 면 하나에만 쓸 수 있습니다");
+    expect(screen.getByRole("status").textContent).toContain("이 도구는 면 하나에만 쓸 수 있어요");
     expect(screen.queryByRole("img", { name: /^면 그리기 패드/u })).toBeNull();
   });
 });
@@ -822,10 +822,10 @@ describe("면 모델링 작업대: 쓸 수 없는 상태", () => {
   it("읽기 전용 화면과 조형 모드에서는 쓸 수 없다고 알린다", () => {
     setup({ readOnly: true });
     open();
-    expect(screen.getByRole("status").textContent).toContain("읽기 전용이라 면 모델링을 적용할 수 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("읽기 전용이라 면 모델링을 적용할 수 없어요");
     cleanup();
     setup({ sculpt: true });
     open();
-    expect(screen.getByRole("status").textContent).toContain("조형 모드에서는 면 모델링을 쓸 수 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("조형 모드에서는 면 모델링을 쓸 수 없어요");
   });
 });

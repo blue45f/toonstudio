@@ -84,7 +84,7 @@ export function StudioProjectReviewActions({
       id: "anim-timeline",
       label: "다중 레이어 타임라인",
       ariaLabel: "다중 레이어 타임라인",
-      title: "레이어별 키프레임과 재생 구간을 시간축에서 편집합니다.",
+      title: "레이어별 키프레임과 재생 구간을 시간축에서 편집해요.",
       icon: GanttChartSquare,
       disabled: masterEditMode,
       disabledReason: MASTER_EDIT_REASON,
@@ -94,7 +94,7 @@ export function StudioProjectReviewActions({
       id: "timelapse",
       label: "타임랩스 녹화",
       ariaLabel: "타임랩스 녹화",
-      title: "그리기 과정을 기록해 작업 흐름을 타임랩스 영상으로 만듭니다.",
+      title: "그리는 과정을 기록해 타임랩스 영상으로 만들어요.",
       icon: Video,
       disabled: masterEditMode,
       disabledReason: MASTER_EDIT_REASON,
@@ -104,7 +104,7 @@ export function StudioProjectReviewActions({
       id: "storyboard-grid",
       label: "스토리보드 그리드",
       ariaLabel: "스토리보드 그리드 보기",
-      title: "모든 페이지를 격자로 펼쳐 컷 흐름, 밀도와 장면 전환을 한눈에 비교합니다.",
+      title: "모든 페이지를 격자로 펼쳐 컷 흐름, 밀도, 장면 전환을 나란히 비교해요.",
       icon: LayoutGrid,
       disabled: false,
       onSelect: handlers.openStoryboardGrid,
@@ -113,7 +113,7 @@ export function StudioProjectReviewActions({
       id: "scroll-preview",
       label: "세로 스크롤 미리보기",
       ariaLabel: "세로 스크롤 미리보기",
-      title: "페이지를 모바일 독자 폭으로 이어 붙여 컷 간격과 읽기 흐름을 확인합니다.",
+      title: "페이지를 모바일 독자 폭으로 이어 붙여 컷 간격과 읽는 흐름을 확인해요.",
       icon: Smartphone,
       disabled: false,
       onSelect: handlers.openScrollPreview,
@@ -131,7 +131,7 @@ export function StudioProjectReviewActions({
       id: "continuity",
       label: "마감·품질 검사",
       ariaLabel: "마감·품질 검사",
-      title: "문서 무결성·이미지 해상도·레이어·식자·컷 간격·검토 상태와 이야기 연속성을 한 번에 검사합니다.",
+      title: "문서 무결성, 이미지 해상도, 레이어, 식자, 컷 간격, 검토 상태, 이야기 연속성을 한 번에 검사해요.",
       icon: CheckCircle2,
       disabled: false,
       onSelect: handlers.openContinuityCheck,
@@ -141,7 +141,7 @@ export function StudioProjectReviewActions({
       label: "문서 댓글",
       ariaLabel:
         openCommentCount > 0 ? `문서 댓글, 열림 ${openCommentCount}개` : "문서 댓글",
-      title: "페이지·컷·요소에 댓글을 남기고 검토자와 해결 상태를 함께 관리합니다.",
+      title: "페이지, 컷, 요소에 댓글을 남기고 검토자와 함께 해결 상태를 관리해요.",
       icon: MessageCircle,
       disabled: commentsLocked,
       disabledReason: commentsLockedReason,
@@ -154,7 +154,7 @@ export function StudioProjectReviewActions({
       ariaLabel: pageEditLocked
         ? "페이지 검토, 현재 검토 중 편집 제한"
         : "페이지 검토와 편집 제한",
-      title: "페이지별 승인 상태·담당자·메모를 관리하고 검토 중 편집을 잠급니다.",
+      title: "페이지별 승인 상태, 담당자, 메모를 관리하고 검토하는 동안 편집을 잠가요.",
       icon: ClipboardCheck,
       disabled: false,
       onSelect: handlers.openPageReview,
@@ -166,7 +166,7 @@ export function StudioProjectReviewActions({
       <div className="col-span-2 border-t border-line/60 px-2 pb-1 pt-2 sm:col-span-3">
         <span className="block text-xs font-bold text-fg">검수 · 미리보기</span>
         <span className="mt-0.5 block text-[0.65rem] text-fg-3">
-          타임라인 · 스토리보드 · 독자 시점 · 검토와 댓글
+          타임라인, 스토리보드, 독자 시점, 검토와 댓글
         </span>
       </div>
       {actions.map((action) => {

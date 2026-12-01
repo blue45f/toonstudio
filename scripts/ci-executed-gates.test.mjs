@@ -185,8 +185,8 @@ test("호스팅 full 검사와 Market의 SDK 정리는 실제 shell과 가짜 �
     assert.match(step, /shell: bash/u);
     assert.ok(step.includes("TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}"));
     assert.ok(step.includes("TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}"));
-    assert.ok(block.indexOf(step) < block.indexOf("uses: actions/checkout@v7"));
-    assert.match(block, /uses: actions\/setup-node@v7\n {8}with:\n {10}node-version: 24\n {10}cache: pnpm/u);
+    assert.ok(block.indexOf(step) < block.indexOf("uses: actions/checkout@"));
+    assert.match(block, /uses: actions\/setup-node@[0-9a-f]{40}(?: # v7)?\n {8}with:\n {10}node-version: 24\n {10}cache: pnpm/u);
     assert.ok(block.includes("run: pnpm install --frozen-lockfile --prefer-offline"));
     assert.doesNotMatch(block.replace(step, ""), /android|dotnet|sdkmanager|gradlew/u, "이 검사에는 제거 대상 SDK 소비자가 없어야 합니다.");
     const body = step.match(/^ {8}run: \|\n((?: {10}[^\n]*\n)+)/mu)?.[1].replace(/^ {10}/gmu, "");
@@ -298,7 +298,7 @@ test("번들 Python 회귀는 foundation에서 고정 wheel을 준비하고 두 
   const setup = named("번들 Python 검증 환경 준비");
   const install = named("번들 Python 검증 의존성 설치");
   const tests = named("번들 정규화·렌더 Python 회귀 검증");
-  assert.match(setup, /uses: actions\/setup-python@v7\n {8}with:\n {10}python-version: '3\.12'/u);
+  assert.match(setup, /uses: actions\/setup-python@[0-9a-f]{40}(?: # v7)?\n {8}with:\n {10}python-version: '3\.12'/u);
   const requirementPath = "scripts/requirements-creator-bundle-verification.txt";
   const installCommand = `python -m pip install --only-binary=:all: --require-hashes -r ${requirementPath}`;
   assert.ok(install.includes(`        run: >-\n          ${installCommand}\n`));
@@ -768,10 +768,17 @@ test("공통 scripts checkout은 Linux Chemy 골든과 selector를 다섯 shard�
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("다섯 shard는 기존 48개·foundation 63개·hero VRM 8개·페이지 시각 14개·문서 16개 선언을 최초 checkout에서 정확히 보존한다", () => {
+test("다섯 shard는 기존 48개·foundation 63개·vibrant/Atelier 각 1개·hero VRM 9개·페이지 시각 14개·문서 19개 선언을 최초 checkout에서 정확히 보존한다", () => {
   assertStaticCheckoutInputContract(job("static"), repoRoot, job("typecheck"));
+  const atelier = "            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/atelier/' || '' }}\n";
+  assert.equal(job("static").split(atelier).length, 2);
+  for (const replacement of ["", atelier.repeat(2), atelier.replace("studio-foundation", "studio-editing")]) {
+    const altered = job("static").replace(atelier, replacement);
+    assert.throws(() => assertStaticCheckoutInputContract(altered, repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
+      "Atelier 선언의 누락·중복·다른 shard 소유를 거부해야 합니다.");
+  }
   const foundationDocuments = [...job("static").matchAll(/\$\{\{ matrix\.shard == 'studio-foundation' && '(\/docs\/[^']+)' \|\| '' \}\}/gu)];
-  assert.equal(foundationDocuments.length, 16, "foundation 문서 선언은 정확히 16개여야 합니다.");
+  assert.equal(foundationDocuments.length, 19, "foundation 문서 선언은 정확히 19개여야 합니다.");
 });
 
 test("필수 정적·lint·타입 checkout은 실제 3D import 메타데이터를 보존하고 모델 본문은 제외한다", () => {
@@ -888,10 +895,10 @@ test("PR caches restore without paying cache-save post steps", () => {
     ["typecheck", "typescript-cache"],
   ]) {
     const block = job(name);
-    assert.match(block, new RegExp(`id: ${cacheId}\\n\\s+uses: actions/cache/restore@v\\d+`));
-    assert.match(block, /uses: actions\/cache\/save@v\d+/);
+    assert.match(block, new RegExp(`id: ${cacheId}\\n\\s+uses: actions/cache/restore@[0-9a-f]{40}(?: # v\\d+)?`));
+    assert.match(block, /uses: actions\/cache\/save@[0-9a-f]{40}(?: # v\d+)?/);
     assert.match(block, /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
-    assert.doesNotMatch(block, /uses: actions\/cache@v\d+/);
+    assert.doesNotMatch(block, /uses: actions\/cache@/);
   }
 });
 
@@ -1154,8 +1161,8 @@ test("full-suite health probes cannot race the target database's NOLOGIN bootstr
 
 test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 lane에 연결된다", () => {
   const source = job("a11y");
-  assert.match(source, /run: pnpm exec playwright test --config playwright\.production-workflows\.config\.ts/u);
+  assert.match(source, /run: pnpm exec playwright test --config config\/playwright\/playwright\.production-workflows\.config\.ts/u);
   assert.match(source, /path: \.qa\/production-workflows/u);
-  assert.ok(source.indexOf("pnpm run test:a11y") < source.indexOf("playwright.production-workflows.config.ts"));
+  assert.ok(source.indexOf("pnpm run test:a11y") < source.indexOf("config/playwright/playwright.production-workflows.config.ts"));
   assert.doesNotMatch(source, /continue-on-error|\|\| true/u);
 });

@@ -50,7 +50,7 @@ describe("StudioProceduralArtisticBrushPanel", () => {
     });
     expect(panel.getAttribute("aria-busy")).toBe("false");
     expect(
-      within(panel).getByText(/설정한 기법과 시드로 결정적 질감/),
+      within(panel).getByText(/정한 기법과 시드로 전용 GPU Worker에서 질감을 렌더링/),
     ).toBeTruthy();
     const techniqueGroup = within(panel).getByRole("group", {
       name: "질감 기법",
@@ -85,7 +85,7 @@ describe("StudioProceduralArtisticBrushPanel", () => {
         ?.querySelector(".lucide-paint-bucket"),
     ).toBeTruthy();
     expect(within(panel).getByRole("status").textContent).toContain(
-      "결정적 질감을 생성할 준비",
+      "질감을 만들 준비가 됐어요",
     );
     expect(
       (within(panel).getByRole("button", {

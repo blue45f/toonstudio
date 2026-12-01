@@ -56,7 +56,7 @@ function Harness({ initial = "/music?workId=work-a" }: { initial?: string }) {
     <Route path="/showcase/work/:id" element={<p>작품으로 이동함</p>} />
   </Routes></MemoryRouter></StrictMode>;
 }
-const consent = () => screen.getByRole("checkbox", { name: /입력한 장면·가사를 사용할 권한/ });
+const consent = () => screen.getByRole("checkbox", { name: /입력한 장면과 가사를 쓸 권한/ });
 const submit = () => screen.getByRole("form", { name: "오리지널 애니 OST 만들기" });
 const generateButton = () => screen.getByRole("button", { name: /AI (?:오리지널 OST|장면 BGM) 생성/u });
 function fillBrief() {
@@ -151,7 +151,7 @@ describe("music workspace rendered recovery and route regression", () => {
     fireEvent.change(within(panel).getByLabelText(/MP3 또는 WAV/u), {
       target: { files: [new File([bytes.buffer], "external-result.mp3", { type: "audio/mpeg" })] },
     });
-    fireEvent.click(within(panel).getByRole("checkbox", { name: /이 파일과 입력 자료를 사용할 권한/u }));
+    fireEvent.click(within(panel).getByRole("checkbox", { name: /이 파일과 입력 자료를 쓸 권한/u }));
     fireEvent.click(within(panel).getByRole("button", { name: "검증 후 보관함에 가져오기" }));
 
     await waitFor(() => expect(mocks.importTrack).toHaveBeenCalledTimes(1));
@@ -232,7 +232,7 @@ describe("music workspace rendered recovery and route regression", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "보관함 다시 확인" })).toHaveProperty("disabled", false));
     const original = mocks.save.mock.calls[0][0] as LocalMusicTrack;
     fireEvent.click(screen.getByRole("button", { name: "보관함 다시 확인" }));
-    await screen.findByText("보관함을 다시 확인했습니다. 저장되지 않은 음원도 화면에 유지됩니다.");
+    await screen.findByText("보관함을 다시 확인했어요. 저장되지 않은 음원도 화면에 유지돼요.");
     expect(screen.getByRole("article", { name: "새 음악 음원" })).toBe(card);
     expect(createUrl).toHaveBeenCalledWith(original.audio);
     expect(mocks.generate).toHaveBeenCalledTimes(1);
@@ -343,7 +343,7 @@ describe("music workspace rendered recovery and route regression", () => {
         }),
       }),
     }));
-    expect(await within(publication).findByText(/독자용 BGM을 저장했습니다/)).toBeTruthy();
+    expect(await within(publication).findByText(/독자용 BGM을 저장했어요/)).toBeTruthy();
   });
 
   it("preserves original lyric text when toggling vocals off and on", async () => {
@@ -434,7 +434,7 @@ describe("music workspace rendered recovery and route regression", () => {
       target: { value: "https://cdn.example.test/work-a-opening.mp3" },
     });
     fireEvent.click(within(publication).getByRole("button", { name: "작품 독자용 BGM으로 저장" }));
-    await within(publication).findByText(/독자용 BGM을 저장했습니다/);
+    await within(publication).findByText(/독자용 BGM을 저장했어요/);
     expect(steps().some((step) => step.getAttribute("aria-current") === "step")).toBe(false);
   });
 

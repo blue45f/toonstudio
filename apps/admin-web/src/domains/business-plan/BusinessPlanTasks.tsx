@@ -32,7 +32,7 @@ export function BusinessPlanTasks({ board, onCommit }: { board: BusinessPlanStat
     setError(onCommit({ ...board, tasks: board.tasks.map((item) => item.id === task.id ? candidate : item) }, `${task.title}: ${task.status} → ${nextStatus}`) ?? "");
   }
 
-  return <BusinessPlanPanel id="bp-tasks" title="보완 작업" eyebrow="WORKSTREAM" description="작업 상태와 주장 검증 상태를 각각 관리합니다." actions={<button type="button" className="bp-button bp-button--small" disabled={!canWrite} onClick={() => setEditing(newTask())}>작업 추가</button>}>
+  return <BusinessPlanPanel id="bp-tasks" title="보완 작업" eyebrow="WORKSTREAM" description="작업 상태와 주장 검증 상태를 따로 관리해요." actions={<button type="button" className="bp-button bp-button--small" disabled={!canWrite} onClick={() => setEditing(newTask())}>작업 추가</button>}>
     <div className="bp-toolbar">
       <label className="bp-search"><span className="bp-sr-only">작업 검색</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="항목, 담당자, 다음 조치 검색" /></label>
       <label><span className="bp-sr-only">작업 분류 필터</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="전체">전체 분류</option>{taskCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -46,9 +46,9 @@ export function BusinessPlanTasks({ board, onCommit }: { board: BusinessPlanStat
         <select disabled={!canWrite} className="bp-task-status" aria-label={`${task.title} 진행 상태`} value={task.status} onChange={(event) => changeStatus(task, event.target.value)}>{STATUS.map((item) => <option key={item}>{item}</option>)}</select>
         <span className="bp-task-evidence">{board.claims.filter((claim) => claim.taskId === task.id).length}개</span>
       </div>)}
-      {!filtered.length && <p className="bp-empty">검색 조건에 맞는 작업이 없습니다.</p>}
+      {!filtered.length && <p className="bp-empty">검색 조건에 맞는 작업이 없어요.</p>}
     </div></> : <div className="bp-kanban">{STATUS.map((item) => <section className="bp-kanban-column" key={item} aria-label={`${item} 작업`}><div className="bp-kanban-title"><span>{item}</span><span>{filtered.filter((task) => task.status === item).length}</span></div>{filtered.filter((task) => task.status === item).map((task) => <button className="bp-kanban-card" type="button" key={task.id} onClick={() => setEditing(task)} aria-label={`${task.title} 작업 편집`}><strong>{task.title}</strong><small>{task.owner || "담당 미지정"}</small><small>{task.nextAction || "다음 조치 미등록"}</small></button>)}</section>)}</div>}
-    <div className="bp-panel-footer">{filtered.length}/{board.tasks.length}개 항목 · 근거가 없거나 확인되지 않은 수치는 미확인으로 표시합니다.</div>
+    <div className="bp-panel-footer">{filtered.length}/{board.tasks.length}개 항목 · 근거가 없거나 확인하지 않은 수치는 미확인으로 표시해요.</div>
     {editing && <TaskEditor key={editing.id} task={editing} board={board} onCommit={onCommit} onClose={() => setEditing(null)} />}
   </BusinessPlanPanel>;
 }
@@ -63,7 +63,7 @@ function TaskEditor({ task, board, onCommit, onClose }: { task: BusinessPlanTask
       const data = new FormData(event.currentTarget); const value = (name: string) => formText(data, name);
       const status = STATUS.find((item) => item === value("status"));
       if (!status) { setError("작업 상태를 선택하세요."); return; }
-      if (value("verifiedAt") && value("verifiedAt") > todayKst()) { setError("작업 검증일은 미래 날짜일 수 없습니다."); return; }
+      if (value("verifiedAt") && value("verifiedAt") > todayKst()) { setError("작업 검증일은 미래 날짜로 정할 수 없어요."); return; }
       const candidate: BusinessPlanTask = { ...task, title: value("title"), status, category: value("category"), priority: value("priority"), description: value("description"), owner: value("owner"), assignment: value("assignment"), nextAction: value("nextAction"), notes: value("notes"), evidenceUrl: value("evidenceUrl"), sourceUrl: value("sourceUrl"), sourceTitle: value("sourceTitle"), verifiedAt: value("verifiedAt") === businessPlanDateInput(task.verifiedAt) ? task.verifiedAt : value("verifiedAt"), dueDate: value("dueDate"), updatedAt: new Date().toISOString() };
       const failure = onCommit({ ...board, tasks: exists ? board.tasks.map((item) => item.id === task.id ? candidate : item) : [...board.tasks, candidate] }, `${candidate.title}: 작업 기록 ${exists ? "수정" : "추가"}`);
       if (failure) setError(failure); else onClose();

@@ -20,11 +20,11 @@ describe("StudioShaperPanel", () => {
       expect(screen.getByRole("tab", { name })).toBeTruthy();
     }
     // 첫 진입 가이드 (localStorage toonstudio.shaper.guide.v1)
-    expect(screen.getByText(/10초 가이드/)).toBeTruthy();
-    expect(screen.getByText(/얼굴·체형·표정을 골라/)).toBeTruthy();
+    expect(screen.getByText(/10초 사용법/)).toBeTruthy();
+    expect(screen.getByText(/얼굴, 체형, 표정을 골라/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "가이드 닫기" }));
-    expect(screen.queryByText(/10초 가이드/)).toBeNull();
+    expect(screen.queryByText(/10초 사용법/)).toBeNull();
     expect(window.localStorage.getItem("toonstudio.shaper.guide.v1")).toBe("1");
   });
 
@@ -106,7 +106,7 @@ describe("StudioShaperPanel", () => {
     fireEvent.click(screen.getByRole("tab", { name: "출력" }));
 
     expect((screen.getByRole("button", { name: "레이어드 PSD 내보내기" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/가짜 픽셀이나 빈 PSD를 만들지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/가짜 픽셀이나 빈 PSD를 만들지 않아요/)).toBeTruthy();
     expect(screen.getByText(/데생 인형에는 존재하지 않는 UV 기능/)).toBeTruthy();
   });
 
@@ -147,7 +147,7 @@ describe("StudioShaperPanel", () => {
       },
       colors: expect.objectContaining({ "top-school": "#4f6fb3" }),
     });
-    expect(screen.getByText(/'학원 로맨스' 팩을 적용했습니다/)).toBeTruthy();
+    expect(screen.getByText(/'학원 로맨스' 팩을 적용했어요/)).toBeTruthy();
   });
 
   it("스타일 팩 미리보기는 바뀔 항목을 보여주고 현재 코디는 바꾸지 않는다", () => {
@@ -181,7 +181,7 @@ describe("StudioShaperPanel", () => {
 
     // 받은 코드를 다시 가져오면 이미 있는 팩이라고 알려준다 (중복 저장 없음)
     fireEvent.click(screen.getByRole("button", { name: "코드로 가져오기" }));
-    expect(screen.getByText(/이미 내 스타일 팩에 있는 팩입니다/)).toBeTruthy();
+    expect(screen.getByText(/이미 내 스타일 팩에 있는 팩이에요/)).toBeTruthy();
     expect(JSON.parse(stored)).toHaveLength(1);
   });
 

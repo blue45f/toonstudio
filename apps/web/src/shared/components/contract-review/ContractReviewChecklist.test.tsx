@@ -252,7 +252,7 @@ describe("요약 내려받기·복사", () => {
     expect(clicked[0]?.download).toMatch(/^toonstudio-contract-review-\d{4}-\d{2}-\d{2}\.md$/u);
     const text = await blobs[0]?.text();
     expect(text?.startsWith("# 계약서 검토 체크리스트 요약")).toBe(true);
-    expect(text).toContain("법률 자문이 아닙니다");
+    expect(text).toContain("법률 자문이 아니에요");
     expect(text).toContain("- [ ] **지체상금(마감 지연 패널티)** — 내 답: 있음 · 먼저 확인 필요");
     expect(screen.getByRole("status").textContent).toContain("서버로 보내지 않았어요");
   });

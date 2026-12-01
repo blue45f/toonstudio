@@ -16,6 +16,7 @@
 //        (JSON.stringify 결과가 v1과 문자 단위로 같아야 하므로).
 //   studio-vrm-avatar-forge.test.ts의 V1_GEOMETRY_DIGESTS가 이 계약을 SHA-256으로 잠근다.
 
+import { composeHairSections, mergeAvatarForgeHair, sanitizeHairSections, type AvatarForgeHairParams } from "./studio-vrm-hair-sections";
 import {
   decorateAvatarForgeHairParts,
   sanitizeAvatarForgeHairColorExtras,
@@ -26,6 +27,8 @@ import {
   sanitizeStudioVrmProportions,
   type StudioVrmProportions,
 } from "./studio-vrm-proportion-core";
+
+export type { AvatarForgeHairParams } from "./studio-vrm-hair-sections";
 
 export const AVATAR_FORGE_VERSION = 4 as const;
 
@@ -107,37 +110,6 @@ export type AvatarForgeBodyPresetId =
   | "long-line"
   | "compact"
   | "soft";
-
-export type AvatarForgeHairParams = {
-  style: AvatarForgeHairStyle;
-  replaceOriginal: boolean;
-  volume: number;
-  length: number;
-  strandWidth: number;
-  fringe: number;
-  curl: number;
-  shine: number;
-  baseColor: string;
-  /** Optional authored cel-shadow colour. Omitted legacy states derive it from baseColor. */
-  shadowColor?: string;
-  tipColor: string;
-  /** v2: 앞머리 형태. "full"이 v1과 동일한 3가닥 뱅. */
-  bangStyle: AvatarForgeBangStyle;
-  /** v2: 웨이브 진폭(0=직모). 0일 때 파츠에 wave 키가 생기지 않는다. */
-  wave: number;
-  /** v2: 삐침머리 길이(0=없음). */
-  ahoge: number;
-  /** v2: 묶음(포니/트윈/번/하프업) 높이. 0.5가 v1 위치. */
-  tailHeight: number;
-  /** 하이라이트 방식(브릿지·이너 컬러). 생략 = 없음. 색 확장 필드는 전부 기본값이면 키가 없다. */
-  accentMode?: Exclude<AvatarForgeHairAccentMode, "none">;
-  /** 하이라이트 색. 방식을 꺼도 남겨 다시 켤 때 쓴다. */
-  accentColor?: string;
-  /** 끝 색이 시작되는 길이 비율(0 뿌리 ~ 1 끝). 생략 = 0.5(예전 선형 그라데이션). */
-  gradientPosition?: number;
-  /** 기본색→끝 색 경계 폭(0 또렷한 투톤 ~ 1 예전 선형). 생략 = 1. */
-  gradientSoftness?: number;
-};
 
 export type AvatarForgeFaceAccent = {
   id: AvatarForgeFaceAccentId;
@@ -264,7 +236,7 @@ export const AVATAR_FORGE_HAIR_STYLE_OPTIONS: ReadonlyArray<{
   emoji: string;
   hint: string;
 }> = [
-  { id: "none", label: "헤어 없음", emoji: "◌", hint: "추가 헤어 파츠를 끕니다." },
+  { id: "none", label: "헤어 없음", emoji: "◌", hint: "추가 헤어 파츠를 꺼요." },
   { id: "short", label: "숏", emoji: "✦", hint: "가벼운 숏 커트" },
   { id: "bob", label: "보브", emoji: "●", hint: "턱선 보브 커트" },
   { id: "long", label: "롱", emoji: "│", hint: "등을 따라 흐르는 긴 머리" },
@@ -284,18 +256,18 @@ export const AVATAR_FORGE_HAIR_STYLE_RECIPES: Readonly<
   Record<AvatarForgeHairStyle, Readonly<Partial<AvatarForgeHairParams>>>
 > = Object.freeze({
   none: Object.freeze({}),
-  short: Object.freeze({ volume: 0.94, length: 0.72, strandWidth: 0.9, fringe: 0.58, curl: 0.08, wave: 0, ahoge: 0, bangStyle: "side-swept" }),
-  bob: Object.freeze({ volume: 1, length: 0.9, strandWidth: 0.96, fringe: 0.72, curl: 0.14, wave: 0, ahoge: 0, bangStyle: "curtain" }),
-  long: Object.freeze({ volume: 1.02, length: 1.18, strandWidth: 0.94, fringe: 0.76, curl: 0.12, wave: 0.06, ahoge: 0, bangStyle: "curtain" }),
+  short: Object.freeze({ volume: 0.94, length: 0.72, strandWidth: 0.98, fringe: 0.58, curl: 0.08, wave: 0, ahoge: 0, bangStyle: "side-swept" }),
+  bob: Object.freeze({ volume: 1, length: 0.9, strandWidth: 1.04, fringe: 0.74, curl: 0.14, wave: 0, ahoge: 0, bangStyle: "curtain" }),
+  long: Object.freeze({ volume: 1.02, length: 1.18, strandWidth: 1.02, fringe: 0.76, curl: 0.12, wave: 0.06, ahoge: 0, bangStyle: "curtain" }),
   ponytail: Object.freeze({ volume: 1.02, length: 1.08, strandWidth: 0.92, fringe: 0.62, curl: 0.16, wave: 0.06, ahoge: 0, tailHeight: 0.72, bangStyle: "side-swept" }),
   twintail: Object.freeze({ volume: 1.06, length: 1.05, strandWidth: 0.9, fringe: 0.68, curl: 0.22, wave: 0.12, ahoge: 0, tailHeight: 0.7, bangStyle: "split" }),
   bun: Object.freeze({ volume: 0.96, length: 0.72, strandWidth: 0.9, fringe: 0.6, curl: 0.12, wave: 0, ahoge: 0, tailHeight: 0.7, bangStyle: "side-swept" }),
-  wavy: Object.freeze({ volume: 1.08, length: 1.18, strandWidth: 0.95, fringe: 0.74, curl: 0.28, wave: 0.58, ahoge: 0, bangStyle: "curtain" }),
+  wavy: Object.freeze({ volume: 1.08, length: 1.18, strandWidth: 1.04, fringe: 0.76, curl: 0.28, wave: 0.58, ahoge: 0, bangStyle: "curtain" }),
   braid: Object.freeze({ volume: 0.98, length: 1.12, strandWidth: 0.9, fringe: 0.64, curl: 0.08, wave: 0.05, ahoge: 0, tailHeight: 0.58, bangStyle: "split" }),
   "twin-braid": Object.freeze({ volume: 0.98, length: 1.04, strandWidth: 0.86, fringe: 0.64, curl: 0.08, wave: 0.05, ahoge: 0, tailHeight: 0.58, bangStyle: "split" }),
-  hime: Object.freeze({ volume: 1, length: 1.2, strandWidth: 0.94, fringe: 0.82, curl: 0.04, wave: 0, ahoge: 0, bangStyle: "blunt" }),
-  wolf: Object.freeze({ volume: 1.03, length: 0.86, strandWidth: 0.82, fringe: 0.62, curl: 0.12, wave: 0.05, ahoge: 0, bangStyle: "side-swept" }),
-  "half-up": Object.freeze({ volume: 1.02, length: 1.08, strandWidth: 0.92, fringe: 0.68, curl: 0.16, wave: 0.12, ahoge: 0, tailHeight: 0.68, bangStyle: "curtain" }),
+  hime: Object.freeze({ volume: 1, length: 1.2, strandWidth: 1.02, fringe: 0.82, curl: 0.04, wave: 0, ahoge: 0, bangStyle: "blunt" }),
+  wolf: Object.freeze({ volume: 1.03, length: 0.86, strandWidth: 0.88, fringe: 0.62, curl: 0.12, wave: 0.05, ahoge: 0, bangStyle: "side-swept" }),
+  "half-up": Object.freeze({ volume: 1.02, length: 1.08, strandWidth: 1, fringe: 0.68, curl: 0.16, wave: 0.12, ahoge: 0, tailHeight: 0.68, bangStyle: "curtain" }),
   pixie: Object.freeze({ volume: 0.9, length: 0.58, strandWidth: 0.72, fringe: 0.42, curl: 0.05, wave: 0, ahoge: 0, bangStyle: "side-swept" }),
 });
 
@@ -318,9 +290,9 @@ export const AVATAR_FORGE_FACE_ACCENT_OPTIONS: ReadonlyArray<{
   label: string;
   hint: string;
 }> = [
-  { id: "blush", label: "홍조", hint: "볼에 부드러운 색을 더합니다." },
-  { id: "freckles", label: "주근깨", hint: "코와 볼 주변에 작은 점을 더합니다." },
-  { id: "beauty-mark", label: "매력점", hint: "얼굴에 작은 포인트를 더합니다." },
+  { id: "blush", label: "홍조", hint: "볼에 부드러운 색을 더해요." },
+  { id: "freckles", label: "주근깨", hint: "코와 볼 주변에 작은 점을 더해요." },
+  { id: "beauty-mark", label: "매력점", hint: "얼굴에 작은 포인트를 더해요." },
 ] as const;
 
 const DEFAULT_FACE: AvatarForgeFaceParams = {
@@ -449,7 +421,7 @@ export const AVATAR_FORGE_PRESETS: ReadonlyArray<AvatarForgePreset> = [
   preset("romance-long", "로맨스 롱", "🌙", "로맨스 판타지 컷에 어울리는 긴 실루엣", { headHeight: 1.04, chinLength: 1.05 }, { style: "long", length: 1.3, shine: 0.68, baseColor: "#2c253f", tipColor: "#725d8d" }),
   preset("action-pony", "액션 포니", "⚡", "움직임이 또렷한 높은 포니테일", { headWidth: 0.97 }, { style: "ponytail", length: 1.12, volume: 1.08, curl: 0.18, baseColor: "#222936", tipColor: "#485a70" }),
   preset("pop-twin", "팝 트윈", "🎧", "아이돌·학원물용 트윈테일", { headWidth: 1.04, cheekVolume: 0.55 }, { style: "twintail", volume: 1.12, length: 1.08, curl: 0.55, baseColor: "#33274f", tipColor: "#c064a2" }, { blush: { enabled: true } }),
-  preset("elegant-bun", "엘리건트 번", "✨", "사극·오피스·의료 장면에 단정한 올림머리", { headHeight: 1.02 }, { style: "bun", volume: 0.95, shine: 0.55, baseColor: "#29211f", tipColor: "#59443e" }),
+  preset("elegant-bun", "엘리건트 번", "✨", "사극, 오피스, 의료 장면에 단정한 올림머리", { headHeight: 1.02 }, { style: "bun", volume: 0.95, shine: 0.55, baseColor: "#29211f", tipColor: "#59443e" }),
   preset("androgynous-crop", "앤드로지너스", "◇", "성별 표현에 구애받지 않는 짧은 커트", { headWidth: 0.96, headHeight: 1.04, chinLength: 1.04 }, { style: "short", fringe: 0.48, volume: 0.9, baseColor: "#3b3d42", tipColor: "#747980" }),
   preset("silver-senior", "실버 시니어", "🕊️", "중·노년 캐릭터용 은빛 보브", { headWidth: 1.04, cheekVolume: 0.48 }, { style: "bob", volume: 0.9, curl: 0.12, shine: 0.28, baseColor: "#a7a6a2", tipColor: "#e4e1db" }, { freckles: { enabled: true, intensity: 0.24 } }),
   preset("fiery-long", "파이어 롱", "🔥", "강렬한 붉은 긴 머리", { headWidth: 0.98 }, { style: "long", length: 1.25, volume: 1.15, shine: 0.72, baseColor: "#7f1d1d", tipColor: "#f97316" }, { blush: { enabled: true, intensity: 0.35, color: "#fb7185" } }),
@@ -678,6 +650,7 @@ export function sanitizeAvatarForgeState(raw: unknown): AvatarForgeState {
         : clampNumber(hair.tailHeight, AVATAR_FORGE_HAIR_LIMITS.tailHeight, DEFAULT_HAIR.tailHeight),
       // v1 문서가 색 확장 키를 가질 방법은 없다 — 있다면 오염된 입력이므로 v2 필드처럼 무시한다.
       ...(legacy ? {} : sanitizeAvatarForgeHairColorExtras(hair)),
+      ...(legacy ? {} : sanitizeHairSections(hair)),
     },
     faceAccents: DEFAULT_ACCENTS.map((fallback) => {
       const entry = byId.get(fallback.id) ?? {};
@@ -748,9 +721,7 @@ export function applyAvatarForgeHairStyleRecipe(
     ...current,
     presetId: undefined,
     hair: {
-      ...current.hair,
-      ...recipe,
-      style,
+      ...mergeAvatarForgeHair(current.hair, { ...recipe, style }),
       replaceOriginal: current.hair.replaceOriginal,
       baseColor: current.hair.baseColor,
       shadowColor: current.hair.shadowColor,
@@ -854,27 +825,27 @@ function buildBangParts(hair: AvatarForgeHairParams): AvatarForgeHairPart[] {
 
   if (hair.bangStyle === "split") {
     return [
-      hairPart(hair, "bang-split-left", "bang", "tapered-capsule", [-0.13, 0.05, 0.42], [0.05, 0, 0.3], [0.13 * w, 0.34 * f, 0.085 * w], 0.68),
-      hairPart(hair, "bang-split-right", "bang", "tapered-capsule", [0.13, 0.05, 0.42], [0.05, 0, -0.3], [0.13 * w, 0.34 * f, 0.085 * w], 0.68),
-      hairPart(hair, "bang-split-outer-left", "bang", "tapered-capsule", [-0.29, -0.01, 0.35], [0.04, 0, 0.14], [0.1 * w, 0.42 * f, 0.075 * w], 0.6),
-      hairPart(hair, "bang-split-outer-right", "bang", "tapered-capsule", [0.29, -0.01, 0.35], [0.04, 0, -0.14], [0.1 * w, 0.42 * f, 0.075 * w], 0.6),
+      hairPart(hair, "bang-split-left", "bang", "tapered-capsule", [-0.1, 0.05, 0.425], [0.04, 0, -0.24], [0.16 * w, 0.36 * f, 0.09 * w], 0.54),
+      hairPart(hair, "bang-split-right", "bang", "tapered-capsule", [0.1, 0.05, 0.425], [0.04, 0, 0.24], [0.16 * w, 0.36 * f, 0.09 * w], 0.54),
+      hairPart(hair, "bang-split-outer-left", "bang", "tapered-capsule", [-0.26, 0, 0.37], [0.04, 0, -0.1], [0.135 * w, 0.44 * f, 0.08 * w], 0.52),
+      hairPart(hair, "bang-split-outer-right", "bang", "tapered-capsule", [0.26, 0, 0.37], [0.04, 0, 0.1], [0.135 * w, 0.44 * f, 0.08 * w], 0.52),
     ];
   }
 
   if (hair.bangStyle === "side-swept") {
     return [
-      hairPart(hair, "bang-sweep-main", "bang", "tapered-capsule", [-0.06, 0.06, 0.42], [0.05, 0, 0.52], [0.16 * w, 0.4 * f, 0.09 * w], 0.66),
-      hairPart(hair, "bang-sweep-short", "bang", "tapered-capsule", [-0.27, 0.02, 0.37], [0.07, 0, 0.24], [0.09 * w, 0.24 * f, 0.07 * w], 0.76),
-      hairPart(hair, "bang-sweep-tail", "bang", "tapered-capsule", [0.23, 0, 0.38], [0.06, 0, -0.1], [0.09 * w, 0.3 * f, 0.07 * w], 0.74),
+      hairPart(hair, "bang-sweep-main", "bang", "tapered-capsule", [-0.04, 0.06, 0.43], [0.05, 0, 0.42], [0.195 * w, 0.4 * f, 0.095 * w], 0.56),
+      hairPart(hair, "bang-sweep-short", "bang", "tapered-capsule", [-0.25, 0.02, 0.38], [0.06, 0, 0.16], [0.14 * w, 0.28 * f, 0.08 * w], 0.62),
+      hairPart(hair, "bang-sweep-tail", "bang", "tapered-capsule", [0.22, 0.01, 0.39], [0.05, 0, -0.08], [0.14 * w, 0.33 * f, 0.08 * w], 0.6),
     ];
   }
 
   if (hair.bangStyle === "curtain") {
     return [
-      hairPart(hair, "bang-curtain-left", "bang", "tapered-capsule", [-0.16, 0, 0.41], [0.02, 0, 0.16], [0.12 * w, 0.52 * f, 0.085 * w], 0.5),
-      hairPart(hair, "bang-curtain-right", "bang", "tapered-capsule", [0.16, 0, 0.41], [0.02, 0, -0.16], [0.12 * w, 0.52 * f, 0.085 * w], 0.5),
-      hairPart(hair, "bang-curtain-wisp-left", "bang", "tapered-capsule", [-0.32, -0.07, 0.33], [0.02, 0, 0.1], [0.085 * w, 0.44 * f, 0.07 * w], 0.58),
-      hairPart(hair, "bang-curtain-wisp-right", "bang", "tapered-capsule", [0.32, -0.07, 0.33], [0.02, 0, -0.1], [0.085 * w, 0.44 * f, 0.07 * w], 0.58),
+      hairPart(hair, "bang-curtain-left", "bang", "tapered-capsule", [-0.14, 0.02, 0.425], [0.02, 0, -0.34], [0.16 * w, 0.48 * f, 0.092 * w], 0.44),
+      hairPart(hair, "bang-curtain-right", "bang", "tapered-capsule", [0.14, 0.02, 0.425], [0.02, 0, 0.34], [0.16 * w, 0.48 * f, 0.092 * w], 0.44),
+      hairPart(hair, "bang-curtain-wisp-left", "bang", "tapered-capsule", [-0.28, -0.05, 0.37], [0.02, 0, -0.14], [0.135 * w, 0.48 * f, 0.08 * w], 0.48),
+      hairPart(hair, "bang-curtain-wisp-right", "bang", "tapered-capsule", [0.28, -0.05, 0.37], [0.02, 0, 0.14], [0.135 * w, 0.48 * f, 0.08 * w], 0.48),
     ];
   }
 
@@ -888,9 +859,9 @@ function buildBangParts(hair: AvatarForgeHairParams): AvatarForgeHairPart[] {
           `bang-blunt-${index}`,
           "bang",
           "tapered-capsule",
-          [x, 0.05, 0.43 - Math.abs(x) * 0.18],
+          [x, 0.05, 0.435 - Math.abs(x) * 0.16 + (index % 2 === 0 ? 0.008 : 0)],
           [0.03, 0, 0],
-          [0.085 * w, 0.3 * f, 0.075 * w],
+          [0.12 * w, 0.3 * f, 0.082 * w],
           0.06
         )
       );
@@ -950,7 +921,8 @@ function buildBraidStrand(
  * 순수 함수 — 같은 입력이면 항상 같은 배열(난수·시간·전역 상태 없음).
  */
 export function buildAvatarForgeHairParts(
-  stateOrHair: AvatarForgeState | AvatarForgeHairParams
+  stateOrHair: AvatarForgeState | AvatarForgeHairParams,
+  detail?: (parts: AvatarForgeHairPart[], hair: AvatarForgeHairParams) => AvatarForgeHairPart[],
 ): AvatarForgeHairPart[] {
   const hair = "hair" in stateOrHair
     ? sanitizeAvatarForgeState(stateOrHair).hair
@@ -958,6 +930,13 @@ export function buildAvatarForgeHairParts(
     : sanitizeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: stateOrHair }).hair;
   if (hair.style === "none") return [];
 
+  return composeHairSections(hair, (section) => {
+    const parts = buildBaseHairParts(section);
+    return detail ? detail(parts, section) : parts;
+  });
+}
+
+function buildBaseHairParts(hair: AvatarForgeHairParams): AvatarForgeHairPart[] {
   const v = hair.volume;
   const l = hair.length;
   const w = hair.strandWidth;
@@ -1016,11 +995,11 @@ export function buildAvatarForgeHairParts(
     const spec: WaveSpec = { amount: Math.min(1, 0.45 + hair.wave * 0.55), frequency: 2.9 };
     const sideLength = 0.86 * l;
     parts.push(
-      hairPart(hair, "wavy-side-left", "side", "tapered-capsule", [-0.44, -0.26 * l, 0.03], [0, 0, 0.06], [0.16 * w, sideLength, 0.14 * w], 0.34, spec),
-      hairPart(hair, "wavy-side-right", "side", "tapered-capsule", [0.44, -0.26 * l, 0.03], [0, 0, -0.06], [0.16 * w, sideLength, 0.14 * w], 0.34, spec),
-      hairPart(hair, "wavy-back", "back", "ellipsoid", [0, -0.3 * l, -0.35], [0, 0, 0], [0.48 * v, 0.92 * l, 0.19 * v], 0.08),
-      hairPart(hair, "wavy-inner-left", "back", "tapered-capsule", [-0.24, -0.52 * l, -0.4], [0, 0, 0.03], [0.13 * w, 0.78 * l, 0.12 * w], 0.42, spec),
-      hairPart(hair, "wavy-inner-right", "back", "tapered-capsule", [0.24, -0.52 * l, -0.4], [0, 0, -0.03], [0.13 * w, 0.78 * l, 0.12 * w], 0.42, spec)
+      hairPart(hair, "wavy-side-left", "side", "tapered-capsule", [-0.44, -0.26 * l, 0.08], [0, 0, 0.06], [0.185 * w, sideLength, 0.145 * w], 0.32, spec),
+      hairPart(hair, "wavy-side-right", "side", "tapered-capsule", [0.44, -0.26 * l, 0.08], [0, 0, -0.06], [0.185 * w, sideLength, 0.145 * w], 0.32, spec),
+      hairPart(hair, "wavy-back", "back", "ellipsoid", [0, -0.3 * l, -0.35], [0, 0, 0], [0.52 * v, 0.94 * l, 0.21 * v], 0.08),
+      hairPart(hair, "wavy-inner-left", "back", "tapered-capsule", [-0.24, -0.52 * l, -0.4], [0, 0, 0.03], [0.15 * w, 0.78 * l, 0.125 * w], 0.4, spec),
+      hairPart(hair, "wavy-inner-right", "back", "tapered-capsule", [0.24, -0.52 * l, -0.4], [0, 0, -0.03], [0.15 * w, 0.78 * l, 0.125 * w], 0.4, spec)
     );
   }
 
@@ -1043,11 +1022,11 @@ export function buildAvatarForgeHairParts(
   if (hair.style === "hime") {
     // 히메컷: 턱선에서 뚝 끊기는 일자 사이드락 + 등까지 오는 긴 생머리.
     parts.push(
-      hairPart(hair, "hime-lock-left", "side", "tapered-capsule", [-0.42, -0.3 * l, 0.16], [0, 0, 0.02], [0.15 * w, 0.34 * l, 0.12 * w], 0.04),
-      hairPart(hair, "hime-lock-right", "side", "tapered-capsule", [0.42, -0.3 * l, 0.16], [0, 0, -0.02], [0.15 * w, 0.34 * l, 0.12 * w], 0.04),
+      hairPart(hair, "hime-lock-left", "side", "tapered-capsule", [-0.42, -0.3 * l, 0.16], [0, 0, 0.02], [0.165 * w, 0.34 * l, 0.125 * w], 0.04),
+      hairPart(hair, "hime-lock-right", "side", "tapered-capsule", [0.42, -0.3 * l, 0.16], [0, 0, -0.02], [0.165 * w, 0.34 * l, 0.125 * w], 0.04),
       hairPart(hair, "hime-back", "back", "ellipsoid", [0, -0.44 * l, -0.33], [0, 0, 0], [0.5 * v, 1.02 * l, 0.19 * v], 0.05),
-      hairPart(hair, "hime-back-left", "back", "tapered-capsule", [-0.3, -0.5 * l, -0.3], [0, 0, 0.02], [0.12 * w, 0.9 * l, 0.11 * w], 0.12, wave),
-      hairPart(hair, "hime-back-right", "back", "tapered-capsule", [0.3, -0.5 * l, -0.3], [0, 0, -0.02], [0.12 * w, 0.9 * l, 0.11 * w], 0.12, wave)
+      hairPart(hair, "hime-back-left", "back", "tapered-capsule", [-0.3, -0.5 * l, -0.3], [0, 0, 0.02], [0.13 * w, 0.9 * l, 0.115 * w], 0.12, wave),
+      hairPart(hair, "hime-back-right", "back", "tapered-capsule", [0.3, -0.5 * l, -0.3], [0, 0, -0.02], [0.13 * w, 0.9 * l, 0.115 * w], 0.12, wave)
     );
   }
 
@@ -1055,20 +1034,20 @@ export function buildAvatarForgeHairParts(
     // 울프컷: 윗머리 레이어 볼륨 + 목덜미에서만 길게 빠지는 얇은 가닥.
     parts.push(
       hairPart(hair, "wolf-layer", "back", "ellipsoid", [0, 0.06, -0.16], [0, 0, 0], [0.52 * v, 0.32 * v, 0.5 * v], 0.14),
-      hairPart(hair, "wolf-side-left", "side", "tapered-capsule", [-0.44, -0.08, 0.06], [0.05, 0, 0.1], [0.1 * w, 0.3 * l, 0.1 * w], 0.68, wave),
-      hairPart(hair, "wolf-side-right", "side", "tapered-capsule", [0.44, -0.08, 0.06], [0.05, 0, -0.1], [0.1 * w, 0.3 * l, 0.1 * w], 0.68, wave),
-      hairPart(hair, "wolf-nape-center", "tail", "tapered-capsule", [0, -0.5 * l, -0.44], [-0.06, 0, 0], [0.09 * w, 0.72 * l, 0.09 * w], 0.74, wave),
-      hairPart(hair, "wolf-nape-left", "tail", "tapered-capsule", [-0.19, -0.44 * l, -0.42], [-0.04, 0, 0.06], [0.075 * w, 0.62 * l, 0.075 * w], 0.78, wave),
-      hairPart(hair, "wolf-nape-right", "tail", "tapered-capsule", [0.19, -0.44 * l, -0.42], [-0.04, 0, -0.06], [0.075 * w, 0.62 * l, 0.075 * w], 0.78, wave)
+      hairPart(hair, "wolf-side-left", "side", "tapered-capsule", [-0.44, -0.08, 0.1], [0.05, 0, 0.1], [0.125 * w, 0.3 * l, 0.105 * w], 0.62, wave),
+      hairPart(hair, "wolf-side-right", "side", "tapered-capsule", [0.44, -0.08, 0.1], [0.05, 0, -0.1], [0.125 * w, 0.3 * l, 0.105 * w], 0.62, wave),
+      hairPart(hair, "wolf-nape-center", "tail", "tapered-capsule", [0, -0.5 * l, -0.44], [-0.06, 0, 0], [0.095 * w, 0.72 * l, 0.09 * w], 0.74, wave),
+      hairPart(hair, "wolf-nape-left", "tail", "tapered-capsule", [-0.19, -0.44 * l, -0.42], [-0.04, 0, 0.06], [0.08 * w, 0.62 * l, 0.075 * w], 0.78, wave),
+      hairPart(hair, "wolf-nape-right", "tail", "tapered-capsule", [0.19, -0.44 * l, -0.42], [-0.04, 0, -0.06], [0.08 * w, 0.62 * l, 0.075 * w], 0.78, wave)
     );
   }
 
   if (hair.style === "half-up") {
     parts.push(
       hairPart(hair, "halfup-knot", "bun", "sphere", [0, 0.3 * v + tailLift, -0.42], [0, 0, 0], [0.19 * v, 0.17 * v, 0.17 * v], 0),
-      hairPart(hair, "halfup-back", "back", "ellipsoid", [0, -0.3 * l, -0.34], [0, 0, 0], [0.46 * v, 0.8 * l, 0.18 * v], 0.1),
-      hairPart(hair, "halfup-side-left", "side", "tapered-capsule", [-0.43, -0.24 * l, 0.05], [0, 0, 0.05], [0.13 * w, 0.62 * l, 0.12 * w], 0.44, wave),
-      hairPart(hair, "halfup-side-right", "side", "tapered-capsule", [0.43, -0.24 * l, 0.05], [0, 0, -0.05], [0.13 * w, 0.62 * l, 0.12 * w], 0.44, wave)
+      hairPart(hair, "halfup-back", "back", "ellipsoid", [0, -0.3 * l, -0.34], [0, 0, 0], [0.48 * v, 0.82 * l, 0.19 * v], 0.1),
+      hairPart(hair, "halfup-side-left", "side", "tapered-capsule", [-0.43, -0.24 * l, 0.09], [0, 0, 0.05], [0.155 * w, 0.62 * l, 0.125 * w], 0.4, wave),
+      hairPart(hair, "halfup-side-right", "side", "tapered-capsule", [0.43, -0.24 * l, 0.09], [0, 0, -0.05], [0.155 * w, 0.62 * l, 0.125 * w], 0.4, wave)
     );
   }
 

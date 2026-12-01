@@ -148,113 +148,113 @@ function option<Id extends string>(
 }
 
 export const BRUSH_STUDIO_V5_MOTIONS: readonly BrushStudioV5Option<BrushStudioV5MotionId>[] = Object.freeze([
-  option("direct", "직접 추종", "Pointer Events", "보정 없이 가장 낮은 지연으로 추종합니다.", 1, 2, ["정밀"]),
-  option("adaptive-ema", "적응형 부드러움", "Input Worker", "저속 흔들림만 줄이고 빠른 획은 직접 추종합니다.", 1, 3, ["범용"]),
-  option("spring", "탄성 스트로크", "Spring Model", "질량·마찰·탄성으로 자연스러운 필기감을 만듭니다.", 2, 4, ["잉크"]),
-  option("google-ink-modeler", "모델링 잉크", "Google Ink", "예측과 종점 보정을 포함한 모델링 경로입니다.", 3, 5, ["필기"]),
-  option("brush-inertia", "붓 관성", "Brush Inertia", "큰 촉과 물감 질량이 포인터를 조금 늦게 따라옵니다.", 2, 5, ["유화"]),
-  option("lazy-leash", "풀드 스트링", "lazy-brush / Croquis", "긴 곡선과 헤어 라인을 안정적으로 끌어냅니다.", 2, 4, ["장식"]),
+  option("direct", "직접 추종", "Pointer Events", "보정 없이 가장 낮은 지연으로 추종해요.", 1, 2, ["정밀"]),
+  option("adaptive-ema", "적응형 부드러움", "Input Worker", "저속 흔들림만 줄이고 빠른 획은 직접 추종해요.", 1, 3, ["범용"]),
+  option("spring", "탄성 스트로크", "Spring Model", "질량·마찰·탄성으로 자연스러운 필기감을 만들어요.", 2, 4, ["잉크"]),
+  option("google-ink-modeler", "모델링 잉크", "Google Ink", "예측과 종점 보정을 포함한 모델링 경로예요.", 3, 5, ["필기"]),
+  option("brush-inertia", "붓 관성", "Brush Inertia", "큰 촉과 물감 질량이 포인터를 조금 늦게 따라와요.", 2, 5, ["유화"]),
+  option("lazy-leash", "풀드 스트링", "lazy-brush / Croquis", "긴 곡선과 헤어 라인을 안정적으로 끌어내요.", 2, 4, ["장식"]),
 ]);
 
 export const BRUSH_STUDIO_V5_STROKE_ENGINES: readonly BrushStudioV5Option<BrushStudioV5StrokeEngineId>[] = Object.freeze([
-  option("native-webgpu", "Native WebGPU", "ToonStudio WebGPU", "다브·리본·입자·타일을 단일 GPU 그래프로 실행합니다.", 1, 4, ["고성능"]),
-  option("perfect-freehand", "Perfect Freehand", "perfect-freehand + WebGPU", "필압 외곽선과 매끈한 테이퍼를 생성합니다.", 1, 4, ["G펜"]),
-  option("google-ink", "Google Ink", "Google Ink WASM + WebGPU", "모델링된 경로와 삼각 메시를 사용합니다.", 3, 5, ["메시"]),
-  option("libmypaint", "libmypaint", "libmypaint WASM", "MYB 다브·스머지·자연매체 동역학을 사용합니다.", 3, 5, ["MYB"]),
-  option("hokusai", "Hokusai", "Hokusai Rust/WASM", "타일 기반 MYB 호환 자연매체 엔진입니다.", 3, 5, ["Rust"]),
-  option("krita", "Krita PaintOp", "Krita GPL/WASM", "Hairy·Dual Tip·Spray·Color Smudge를 사용합니다.", 4, 5, ["GPL"]),
-  option("inkwash", "Inkwash", "Inkwash WebGPU", "이동 안료·수분·유속·건조 필드를 사용합니다.", 4, 5, ["유체"]),
-  option("p5-brush", "p5.brush", "p5.brush WebGL2 Worker", "플로우필드·해칭·mass stroke를 정착형으로 생성합니다.", 4, 4, ["생성형"]),
+  option("native-webgpu", "Native WebGPU", "ToonStudio WebGPU", "다브·리본·입자·타일을 단일 GPU 그래프로 실행해요.", 1, 4, ["고성능"]),
+  option("perfect-freehand", "Perfect Freehand", "perfect-freehand + WebGPU", "필압 외곽선과 매끈한 테이퍼를 생성해요.", 1, 4, ["G펜"]),
+  option("google-ink", "Google Ink", "Google Ink WASM + WebGPU", "모델링된 경로와 삼각 메시를 사용해요.", 3, 5, ["메시"]),
+  option("libmypaint", "libmypaint", "libmypaint WASM", "MYB 다브·스머지·자연매체 동역학을 사용해요.", 3, 5, ["MYB"]),
+  option("hokusai", "Hokusai", "Hokusai Rust/WASM", "타일 기반 MYB 호환 자연매체 엔진이에요.", 3, 5, ["Rust"]),
+  option("krita", "Krita PaintOp", "Krita GPL/WASM", "Hairy·Dual Tip·Spray·Color Smudge를 사용해요.", 4, 5, ["GPL"]),
+  option("inkwash", "Inkwash", "Inkwash WebGPU", "이동 안료·수분·유속·건조 필드를 사용해요.", 4, 5, ["유체"]),
+  option("p5-brush", "p5.brush", "p5.brush WebGL2 Worker", "플로우필드·해칭·mass stroke를 정착형으로 생성해요.", 4, 4, ["생성형"]),
 ]);
 
 export const BRUSH_STUDIO_V5_GEOMETRIES: readonly BrushStudioV5Option<BrushStudioV5GeometryId>[] = Object.freeze([
-  option("centerline", "센터라인", "Native WebGPU", "중심 경로를 직접 래스터화합니다.", 1, 2, ["클린"]),
-  option("pressure-outline", "필압 외곽선", "perfect-freehand", "필압 폭과 시작·끝 테이퍼를 가진 외곽선입니다.", 1, 4, ["선화"]),
-  option("google-mesh", "잉크 메시", "Google Ink", "급회전과 코너를 안정적으로 표현하는 메시입니다.", 3, 5, ["메시"]),
-  option("angled-ribbon", "각진 리본", "Native WebGPU", "틸트·트위스트에 반응하는 평붓 캐리어입니다.", 2, 4, ["캘리"]),
-  option("bristle-bundle", "강모 번들", "WebGPU / Krita Hairy", "여러 털과 레인이 독립적으로 접촉합니다.", 4, 5, ["유화"]),
-  option("particle-stream", "입자 스트림", "WebGPU Particle", "선 대신 입자와 비말 흐름을 생성합니다.", 3, 4, ["FX"]),
-  option("motif-path", "모티프 경로", "Pattern Graph", "경로를 따라 문양·글리프·스탬프를 배치합니다.", 2, 4, ["패턴"]),
+  option("centerline", "센터라인", "Native WebGPU", "중심 경로를 직접 래스터화해요.", 1, 2, ["클린"]),
+  option("pressure-outline", "필압 외곽선", "perfect-freehand", "필압 폭과 시작·끝 테이퍼를 가진 외곽선이에요.", 1, 4, ["선화"]),
+  option("google-mesh", "잉크 메시", "Google Ink", "급회전과 코너를 안정적으로 표현하는 메시예요.", 3, 5, ["메시"]),
+  option("angled-ribbon", "각진 리본", "Native WebGPU", "틸트·트위스트에 반응하는 평붓 캐리어예요.", 2, 4, ["캘리"]),
+  option("bristle-bundle", "강모 번들", "WebGPU / Krita Hairy", "여러 털과 레인이 독립적으로 접촉해요.", 4, 5, ["유화"]),
+  option("particle-stream", "입자 스트림", "WebGPU Particle", "선 대신 입자와 비말 흐름을 생성해요.", 3, 4, ["FX"]),
+  option("motif-path", "모티프 경로", "Pattern Graph", "경로를 따라 문양·글리프·스탬프를 배치해요.", 2, 4, ["패턴"]),
 ]);
 
 export const BRUSH_STUDIO_V5_TIPS: readonly BrushStudioV5Option<BrushStudioV5TipId>[] = Object.freeze([
-  option("round-sdf", "원형 SDF", "Native WebGPU", "확대해도 매끈한 원형·타원형 촉입니다.", 1, 2, ["범용"]),
-  option("chisel-sdf", "치즐 SDF", "Native WebGPU", "회전 가능한 평촉과 날카로운 모서리입니다.", 1, 4, ["마커"]),
-  option("grain-stamp", "그레인 스탬프", "Stamp Engine", "사용자 알파와 종이 결을 반복 도포합니다.", 2, 4, ["건식"]),
-  option("dual-tip", "듀얼 팁", "Krita-inspired", "두 팁을 multiply·screen·overlay로 결합합니다.", 3, 5, ["복합"]),
-  option("bristle-fan", "팬 강모", "WebGPU / Krita Hairy", "여러 강모 접촉을 가진 부채꼴 촉입니다.", 4, 5, ["유화"]),
-  option("normal-map-tip", "노멀맵 촉", "pigment-painter derived", "높이와 방향 정보를 가진 입체 촉입니다.", 3, 5, ["릴리프"]),
-  option("motif-atlas", "모티프 아틀라스", "Pattern Atlas", "여러 SVG·SDF·알파 모티프를 시드로 선택합니다.", 2, 4, ["문양"]),
+  option("round-sdf", "원형 SDF", "Native WebGPU", "확대해도 매끈한 원형·타원형 촉이에요.", 1, 2, ["범용"]),
+  option("chisel-sdf", "치즐 SDF", "Native WebGPU", "회전 가능한 평촉과 날카로운 모서리예요.", 1, 4, ["마커"]),
+  option("grain-stamp", "그레인 스탬프", "Stamp Engine", "사용자 알파와 종이 결을 반복 도포해요.", 2, 4, ["건식"]),
+  option("dual-tip", "듀얼 팁", "Krita-inspired", "두 팁을 multiply·screen·overlay로 결합해요.", 3, 5, ["복합"]),
+  option("bristle-fan", "팬 강모", "WebGPU / Krita Hairy", "여러 강모 접촉을 가진 부채꼴 촉이에요.", 4, 5, ["유화"]),
+  option("normal-map-tip", "노멀맵 촉", "pigment-painter derived", "높이와 방향 정보를 가진 입체 촉이에요.", 3, 5, ["릴리프"]),
+  option("motif-atlas", "모티프 아틀라스", "Pattern Atlas", "여러 SVG·SDF·알파 모티프를 시드로 선택해요.", 2, 4, ["문양"]),
 ]);
 
 export const BRUSH_STUDIO_V5_SURFACES: readonly BrushStudioV5Option<BrushStudioV5SurfaceId>[] = Object.freeze([
-  option("smooth-film", "매끈한 필름", "Analytic Surface", "표면 요철 없이 깨끗한 선을 표현합니다.", 1, 1, ["클린"]),
-  option("kent-paper", "켄트지", "Paper Height Field", "고운 종이 이빨과 균일한 흡수입니다.", 1, 3, ["연필"]),
-  option("watercolor-coldpress", "콜드프레스 수채지", "Height + Absorbency", "굵은 요철·과립 침전·엣지 농축입니다.", 2, 5, ["수채"]),
-  option("printmaking-tooth", "판화지", "Deep Tooth Field", "깊은 골과 봉우리에 건식 입자가 걸립니다.", 2, 5, ["목탄"]),
-  option("linen-canvas", "리넨 캔버스", "Woven Surface", "경사·위사 직조와 방향성 마찰입니다.", 2, 5, ["유화"]),
-  option("porous-fiber", "다공성 섬유지", "Porous Paper Solver", "섬유 방향과 모세관 확산을 강조합니다.", 3, 5, ["수묵"]),
-  option("custom-scan", "사용자 스캔 표면", "Exemplar Surface", "스캔한 height·normal·fiber 맵을 사용합니다.", 3, 5, ["실물"]),
+  option("smooth-film", "매끈한 필름", "Analytic Surface", "표면 요철 없이 깨끗한 선을 표현해요.", 1, 1, ["클린"]),
+  option("kent-paper", "켄트지", "Paper Height Field", "고운 종이 이빨과 균일한 흡수예요.", 1, 3, ["연필"]),
+  option("watercolor-coldpress", "콜드프레스 수채지", "Height + Absorbency", "굵은 요철·과립 침전·엣지 농축이에요.", 2, 5, ["수채"]),
+  option("printmaking-tooth", "판화지", "Deep Tooth Field", "깊은 골과 봉우리에 건식 입자가 걸려요.", 2, 5, ["목탄"]),
+  option("linen-canvas", "리넨 캔버스", "Woven Surface", "경사·위사 직조와 방향성 마찰이에요.", 2, 5, ["유화"]),
+  option("porous-fiber", "다공성 섬유지", "Porous Paper Solver", "섬유 방향과 모세관 확산을 강조해요.", 3, 5, ["수묵"]),
+  option("custom-scan", "사용자 스캔 표면", "Exemplar Surface", "스캔한 height·normal·fiber 맵을 사용해요.", 3, 5, ["실물"]),
 ]);
 
 export const BRUSH_STUDIO_V5_MATERIALS: readonly BrushStudioV5Option<BrushStudioV5MaterialId>[] = Object.freeze([
-  option("clean-ink", "클린 잉크", "WebGPU Coverage", "깨끗한 불투명 잉크와 필압 선화입니다.", 1, 2, ["선화"]),
-  option("marker", "마커", "WebGPU Deposition", "평면 도포·펠트 그레인·알코올 중첩입니다.", 1, 3, ["채색"]),
-  option("graphite", "흑연", "Dry Contact", "종이 요철·심 경도·측면 접촉입니다.", 2, 5, ["연필"]),
-  option("charcoal", "목탄", "Dry Contact", "큰 탄소 입자·가루·압축 모서리입니다.", 2, 5, ["건식"]),
-  option("wax", "왁스·오일파스텔", "Dry Contact + Pigment", "종이 골을 건너뛰는 점착성 왁스막입니다.", 2, 5, ["크레용"]),
-  option("watercolor", "수채", "Wet Field", "투명 워시·과립·엣지 블룸입니다.", 3, 5, ["습식"]),
-  option("living-ink", "리빙 잉크", "Inkwash", "안료가 물을 따라 흐르고 건조되며 정착합니다.", 4, 5, ["수묵"]),
-  option("gouache", "과슈", "Opaque Pigment", "불투명하고 매트한 바디와 제한된 재활성입니다.", 2, 4, ["불투명"]),
-  option("acrylic", "아크릴", "Polymer Film", "빠른 고정과 단단한 외곽·폴리머막입니다.", 3, 4, ["페인트"]),
-  option("oil", "유화", "Bristle + Reservoir", "물감 적재·픽업·강모·높이와 느린 혼색입니다.", 4, 5, ["강모"]),
-  option("particle-paint", "입자 페인트", "Particle Deposition", "스프레이·비말·글리터 입자를 도포합니다.", 3, 4, ["입자"]),
-  option("light", "발광 재료", "Additive Light", "네온·오로라·광택 입자를 가산 합성합니다.", 2, 3, ["FX"]),
+  option("clean-ink", "클린 잉크", "WebGPU Coverage", "깨끗한 불투명 잉크와 필압 선화예요.", 1, 2, ["선화"]),
+  option("marker", "마커", "WebGPU Deposition", "평면 도포·펠트 그레인·알코올 중첩이에요.", 1, 3, ["채색"]),
+  option("graphite", "흑연", "Dry Contact", "종이 요철·심 경도·측면 접촉이에요.", 2, 5, ["연필"]),
+  option("charcoal", "목탄", "Dry Contact", "큰 탄소 입자·가루·압축 모서리예요.", 2, 5, ["건식"]),
+  option("wax", "왁스·오일파스텔", "Dry Contact + Pigment", "종이 골을 건너뛰는 점착성 왁스막이에요.", 2, 5, ["크레용"]),
+  option("watercolor", "수채", "Wet Field", "투명 워시·과립·엣지 블룸이에요.", 3, 5, ["습식"]),
+  option("living-ink", "리빙 잉크", "Inkwash", "안료가 물을 따라 흐르고 건조되며 정착해요.", 4, 5, ["수묵"]),
+  option("gouache", "과슈", "Opaque Pigment", "불투명하고 매트한 바디와 제한된 재활성이에요.", 2, 4, ["불투명"]),
+  option("acrylic", "아크릴", "Polymer Film", "빠른 고정과 단단한 외곽·폴리머막이에요.", 3, 4, ["페인트"]),
+  option("oil", "유화", "Bristle + Reservoir", "물감 적재·픽업·강모·높이와 느린 혼색이에요.", 4, 5, ["강모"]),
+  option("particle-paint", "입자 페인트", "Particle Deposition", "스프레이·비말·글리터 입자를 도포해요.", 3, 4, ["입자"]),
+  option("light", "발광 재료", "Additive Light", "네온·오로라·광택 입자를 가산 합성해요.", 2, 3, ["FX"]),
 ]);
 
 export const BRUSH_STUDIO_V5_PIGMENTS: readonly BrushStudioV5Option<BrushStudioV5PigmentId>[] = Object.freeze([
-  option("rgb", "RGB / OKLab", "Native Shader", "빠른 일반 색상과 발광 합성입니다.", 1, 1, ["고성능"]),
-  option("spectral", "Spectral.js", "Spectral WGSL", "스펙트럼 반사율 기반 범용 안료 혼합입니다.", 2, 4, ["MIT"]),
-  option("open-km", "Open K/S", "open-km derived WGSL", "검증 K·S 곡선과 두께·바탕색을 사용합니다.", 3, 5, ["KM"]),
-  option("pigment-painter-lut", "Pigment LUT", "pigment-painter GPL", "사용자 안료 세트를 최적화한 LUT 혼합입니다.", 2, 5, ["GPL"]),
-  option("mixbox", "Mixbox", "Mixbox licensed", "대체하기 어려운 포화 색상 경로를 제공합니다.", 2, 5, ["조건부"]),
-  option("inkwash-density", "Inkwash 광학 밀도", "Inkwash Shader", "이동·고정 잉크의 광학 밀도를 사용합니다.", 2, 5, ["수묵"]),
+  option("rgb", "RGB / OKLab", "Native Shader", "빠른 일반 색상과 발광 합성이에요.", 1, 1, ["고성능"]),
+  option("spectral", "Spectral.js", "Spectral WGSL", "스펙트럼 반사율 기반 범용 안료 혼합이에요.", 2, 4, ["MIT"]),
+  option("open-km", "Open K/S", "open-km derived WGSL", "검증 K·S 곡선과 두께·바탕색을 사용해요.", 3, 5, ["KM"]),
+  option("pigment-painter-lut", "Pigment LUT", "pigment-painter GPL", "사용자 안료 세트를 최적화한 LUT 혼합이에요.", 2, 5, ["GPL"]),
+  option("mixbox", "Mixbox", "Mixbox licensed", "대체하기 어려운 포화 색상 경로를 제공해요.", 2, 5, ["조건부"]),
+  option("inkwash-density", "Inkwash 광학 밀도", "Inkwash Shader", "이동·고정 잉크의 광학 밀도를 사용해요.", 2, 5, ["수묵"]),
 ]);
 
 export const BRUSH_STUDIO_V5_PHYSICS: readonly BrushStudioV5Option<BrushStudioV5PhysicsId>[] = Object.freeze([
-  option("dry-contact", "건식 접촉", "Native WebGPU", "종이 이빨·마찰·마모·가루를 계산합니다.", 2, 5, ["건식"]),
-  option("paper-absorption", "종이 흡수", "Porous Paper WebGPU", "흡수율·섬유·모세관 확산을 계산합니다.", 3, 5, ["습식"]),
-  option("inkwash-flow", "Inkwash 유체", "Inkwash WebGPU", "수분·유속·이동 안료·건조를 계산합니다.", 4, 5, ["유체"]),
-  option("thin-film", "박막 드립", "Thin-film WebGPU", "중력에 따른 페인트 드립을 계산합니다.", 4, 5, ["중력"]),
-  option("bristle-dynamics", "강모 역학", "WebGPU / Krita Hairy", "털의 강성·휘어짐·벌어짐을 계산합니다.", 4, 5, ["강모"]),
-  option("krita-color-smudge", "Color Smudge", "Krita GPL/WASM", "아래색 픽업·스머지·도포를 처리합니다.", 4, 5, ["픽업"]),
-  option("pigment-reservoir", "안료 Reservoir", "pigment-painter derived", "촉 내부에 여러 색과 물감량을 유지합니다.", 3, 5, ["혼색"]),
-  option("particle-ballistics", "입자 탄도", "WebGPU Particle", "중력·속도·충돌을 가진 비말을 계산합니다.", 3, 4, ["스플래터"]),
-  option("reaction-diffusion", "반응 확산", "Reaction-Diffusion WebGPU", "덴드라이트·녹·이끼처럼 성장하는 필드입니다.", 4, 5, ["성장"]),
-  option("height-relief", "높이·릴리프", "WebGPU Height Field", "물감 두께·능선·노멀·광택을 계산합니다.", 3, 5, ["임파스토"]),
+  option("dry-contact", "건식 접촉", "Native WebGPU", "종이 이빨·마찰·마모·가루를 계산해요.", 2, 5, ["건식"]),
+  option("paper-absorption", "종이 흡수", "Porous Paper WebGPU", "흡수율·섬유·모세관 확산을 계산해요.", 3, 5, ["습식"]),
+  option("inkwash-flow", "Inkwash 유체", "Inkwash WebGPU", "수분·유속·이동 안료·건조를 계산해요.", 4, 5, ["유체"]),
+  option("thin-film", "박막 드립", "Thin-film WebGPU", "중력에 따른 페인트 드립을 계산해요.", 4, 5, ["중력"]),
+  option("bristle-dynamics", "강모 역학", "WebGPU / Krita Hairy", "털의 강성·휘어짐·벌어짐을 계산해요.", 4, 5, ["강모"]),
+  option("krita-color-smudge", "Color Smudge", "Krita GPL/WASM", "아래색 픽업·스머지·도포를 처리해요.", 4, 5, ["픽업"]),
+  option("pigment-reservoir", "안료 Reservoir", "pigment-painter derived", "촉 내부에 여러 색과 물감량을 유지해요.", 3, 5, ["혼색"]),
+  option("particle-ballistics", "입자 탄도", "WebGPU Particle", "중력·속도·충돌을 가진 비말을 계산해요.", 3, 4, ["스플래터"]),
+  option("reaction-diffusion", "반응 확산", "Reaction-Diffusion WebGPU", "덴드라이트·녹·이끼처럼 성장하는 필드예요.", 4, 5, ["성장"]),
+  option("height-relief", "높이·릴리프", "WebGPU Height Field", "물감 두께·능선·노멀·광택을 계산해요.", 3, 5, ["임파스토"]),
 ]);
 
 export const BRUSH_STUDIO_V5_PATTERNS: readonly BrushStudioV5Option<BrushStudioV5PatternId>[] = Object.freeze([
-  option("none", "패턴 없음", "-", "재료의 기본 자국만 사용합니다.", 0, 0, []),
-  option("dot-tone", "도트 스크린톤", "WebGPU Document Grid", "문서 위상에 고정되는 망점입니다.", 1, 3, ["만화"]),
-  option("line-tone", "라인 스크린톤", "WebGPU Line Grid", "각도와 밀도를 가진 평행선 톤입니다.", 1, 3, ["만화"]),
-  option("cross-hatch", "크로스해칭", "WebGPU / Krita Hatching", "진행 방향을 따르는 교차 음영선입니다.", 2, 4, ["해칭"]),
-  option("fabric-weave", "패브릭 위브", "WebGPU Pattern", "경사·위사의 교차 직조입니다.", 2, 5, ["직조"]),
-  option("brick", "브릭 모르타르", "WebGPU Staggered Pattern", "반단 위상의 벽돌과 줄눈입니다.", 2, 4, ["건축"]),
-  option("foliage", "폴리지 클러스터", "Blue-noise Scatter", "겹침을 억제한 유기적 잎 군집입니다.", 2, 5, ["잎"]),
-  option("stitch", "스티치·체인", "Along-path Decorator", "경로를 따라 연결 모티프를 배치합니다.", 2, 4, ["장식"]),
-  option("kaleido", "칼레이도", "WebGPU Symmetry", "미러·방사·회전 대칭으로 획을 증식합니다.", 2, 4, ["대칭"]),
-  option("flow-field", "플로우필드", "p5.brush / WebGPU", "벡터장을 따라 mass stroke를 생성합니다.", 4, 5, ["생성형"]),
-  option("rainbow-flow", "레인보우 플로우", "Arc-length Color", "진행 거리에 따라 색상 궤적이 변합니다.", 2, 4, ["색상"]),
+  option("none", "패턴 없음", "-", "재료의 기본 자국만 사용해요.", 0, 0, []),
+  option("dot-tone", "도트 스크린톤", "WebGPU Document Grid", "문서 위상에 고정되는 망점이에요.", 1, 3, ["만화"]),
+  option("line-tone", "라인 스크린톤", "WebGPU Line Grid", "각도와 밀도를 가진 평행선 톤이에요.", 1, 3, ["만화"]),
+  option("cross-hatch", "크로스해칭", "WebGPU / Krita Hatching", "진행 방향을 따르는 교차 음영선이에요.", 2, 4, ["해칭"]),
+  option("fabric-weave", "패브릭 위브", "WebGPU Pattern", "경사·위사의 교차 직조예요.", 2, 5, ["직조"]),
+  option("brick", "브릭 모르타르", "WebGPU Staggered Pattern", "반단 위상의 벽돌과 줄눈이에요.", 2, 4, ["건축"]),
+  option("foliage", "폴리지 클러스터", "Blue-noise Scatter", "겹침을 억제한 유기적 잎 군집이에요.", 2, 5, ["잎"]),
+  option("stitch", "스티치·체인", "Along-path Decorator", "경로를 따라 연결 모티프를 배치해요.", 2, 4, ["장식"]),
+  option("kaleido", "칼레이도", "WebGPU Symmetry", "미러·방사·회전 대칭으로 획을 증식해요.", 2, 4, ["대칭"]),
+  option("flow-field", "플로우필드", "p5.brush / WebGPU", "벡터장을 따라 mass stroke를 생성해요.", 4, 5, ["생성형"]),
+  option("rainbow-flow", "레인보우 플로우", "Arc-length Color", "진행 거리에 따라 색상 궤적이 변해요.", 2, 4, ["색상"]),
 ]);
 
 export const BRUSH_STUDIO_V5_FINISHES: readonly BrushStudioV5Option<BrushStudioV5FinishId>[] = Object.freeze([
-  option("edge-bloom", "엣지 블룸", "WebGPU Post", "젖은 가장자리에 안료 링을 만듭니다.", 2, 4, ["수채"]),
-  option("wet-sheen", "젖은 광택", "WebGPU Lighting", "수분량에 따라 미세 광택을 추가합니다.", 2, 4, ["습식"]),
-  option("relief-lighting", "릴리프 조명", "WebGPU Normal Lighting", "높이·노멀에 따른 능선을 표시합니다.", 2, 5, ["임파스토"]),
-  option("neon-bloom", "네온 블룸", "WebGPU Multipass", "밝은 코어와 다단 발광층을 만듭니다.", 2, 3, ["FX"]),
-  option("grain-boost", "미세 그레인", "WebGPU Texture", "미세 입자와 공극을 보강합니다.", 1, 4, ["질감"]),
-  option("chroma-fringe", "크로마 프린지", "Channel Mobility", "채널별 이동 차이로 색 가장자리를 만듭니다.", 2, 4, ["색분리"]),
+  option("edge-bloom", "엣지 블룸", "WebGPU Post", "젖은 가장자리에 안료 링을 만들어요.", 2, 4, ["수채"]),
+  option("wet-sheen", "젖은 광택", "WebGPU Lighting", "수분량에 따라 미세 광택을 추가해요.", 2, 4, ["습식"]),
+  option("relief-lighting", "릴리프 조명", "WebGPU Normal Lighting", "높이·노멀에 따른 능선을 표시해요.", 2, 5, ["임파스토"]),
+  option("neon-bloom", "네온 블룸", "WebGPU Multipass", "밝은 코어와 다단 발광층을 만들어요.", 2, 3, ["FX"]),
+  option("grain-boost", "미세 그레인", "WebGPU Texture", "미세 입자와 공극을 보강해요.", 1, 4, ["질감"]),
+  option("chroma-fringe", "크로마 프린지", "Channel Mobility", "채널별 이동 차이로 색 가장자리를 만들어요.", 2, 4, ["색분리"]),
 ]);
 
 export interface BrushStudioV5Tuning {
@@ -403,7 +403,7 @@ function recipe(id: string, name: string, description: string, values: RecipeOve
 }
 
 export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.freeze([
-  recipe("velvet-graphite", "벨벳 그래파이트", "종이 이빨과 틸트 측면 음영을 가진 흑연입니다.", {
+  recipe("velvet-graphite", "벨벳 그래파이트", "종이 이빨과 틸트 측면 음영을 가진 흑연이에요.", {
     geometryId: "angled-ribbon",
     tipId: "grain-stamp",
     surfaceId: "printmaking-tooth",
@@ -415,7 +415,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, grain: 0.78, viscosity: 0.15, relief: 0.2 },
     sensorMapping: { pressure: "pigment-load", tilt: "contact-width", speed: "opacity", dwell: "none" },
   }),
-  recipe("mineral-bloom", "미네랄 블룸 워시", "광물 안료·다공성 종이·과립·백런 수채입니다.", {
+  recipe("mineral-bloom", "미네랄 블룸 워시", "광물 안료·다공성 종이·과립·백런 수채예요.", {
     motionId: "brush-inertia",
     strokeEngineId: "inkwash",
     geometryId: "angled-ribbon",
@@ -430,7 +430,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, wetness: 0.78, grain: 0.68, flow: 0.56, viscosity: 0.25 },
     sensorMapping: { pressure: "wetness", tilt: "contact-width", speed: "dryness", dwell: "pooling" },
   }),
-  recipe("chroma-sumi", "크로마 수묵", "먹 중심과 섬유 번짐, 청보라색 프린지를 결합합니다.", {
+  recipe("chroma-sumi", "크로마 수묵", "먹 중심과 섬유 번짐, 청보라색 프린지를 결합해요.", {
     motionId: "spring",
     strokeEngineId: "inkwash",
     geometryId: "pressure-outline",
@@ -445,7 +445,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, wetness: 0.64, grain: 0.38, flow: 0.7, viscosity: 0.34 },
     sensorMapping: { pressure: "flow", tilt: "bristle-spread", speed: "dryness", dwell: "pooling" },
   }),
-  recipe("oil-hair-mixer", "오일 헤어 믹서", "개별 강모·안료 reservoir·높이 릴리프 유화입니다.", {
+  recipe("oil-hair-mixer", "오일 헤어 믹서", "개별 강모·안료 reservoir·높이 릴리프 유화예요.", {
     motionId: "brush-inertia",
     strokeEngineId: "krita",
     geometryId: "bristle-bundle",
@@ -460,7 +460,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, size: 42, flow: 0.72, viscosity: 0.82, relief: 0.74, grain: 0.32 },
     sensorMapping: { pressure: "pigment-load", tilt: "bristle-spread", speed: "spacing", dwell: "height" },
   }),
-  recipe("dripping-neon", "드리핑 네온 잉크", "리빙 잉크와 박막 중력, 네온 블룸을 결합합니다.", {
+  recipe("dripping-neon", "드리핑 네온 잉크", "리빙 잉크와 박막 중력, 네온 블룸을 결합해요.", {
     motionId: "spring",
     strokeEngineId: "inkwash",
     geometryId: "centerline",
@@ -474,7 +474,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, wetness: 0.72, viscosity: 0.3, relief: 0.2, flow: 0.88 },
     sensorMapping: { pressure: "flow", tilt: "none", speed: "particle-tail", dwell: "pooling" },
   }),
-  recipe("dendritic-copper", "덴드라이트 코퍼", "구리색 안료가 다공성 표면에서 가지형으로 성장합니다.", {
+  recipe("dendritic-copper", "덴드라이트 코퍼", "구리색 안료가 다공성 표면에서 가지형으로 성장해요.", {
     geometryId: "particle-stream",
     tipId: "grain-stamp",
     surfaceId: "porous-fiber",
@@ -487,7 +487,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, scatter: 0.42, grain: 0.54, wetness: 0.44, viscosity: 0.34 },
     sensorMapping: { pressure: "pigment-load", tilt: "pattern-rotation", speed: "spacing", dwell: "reaction-growth" },
   }),
-  recipe("holographic-stitch", "홀로그래픽 스티치", "경로 문양과 틸트 회전, 색상 순환을 결합합니다.", {
+  recipe("holographic-stitch", "홀로그래픽 스티치", "경로 문양과 틸트 회전, 색상 순환을 결합해요.", {
     motionId: "lazy-leash",
     geometryId: "motif-path",
     tipId: "motif-atlas",
@@ -500,7 +500,7 @@ export const BRUSH_STUDIO_V5_RECIPES: readonly BrushStudioV5Recipe[] = Object.fr
     tuning: { ...DEFAULT_TUNING, patternScale: 1.25, scatter: 0.04, relief: 0.16 },
     sensorMapping: { pressure: "size", tilt: "pattern-rotation", speed: "spacing", dwell: "none" },
   }),
-  recipe("moss-flow", "모스 플로우", "플로우필드를 따라 잎·이끼 모티프가 증식합니다.", {
+  recipe("moss-flow", "모스 플로우", "플로우필드를 따라 잎·이끼 모티프가 증식해요.", {
     motionId: "brush-inertia",
     strokeEngineId: "p5-brush",
     geometryId: "motif-path",
@@ -635,10 +635,10 @@ export function analyzeBrushStudioV5Draft(input: BrushStudioV5Draft): BrushStudi
   const thickMaterials: readonly BrushStudioV5MaterialId[] = ["gouache", "acrylic", "oil"];
 
   if (draft.strokeEngineId === "perfect-freehand" && draft.geometryId !== "pressure-outline") {
-    issues.push(issue("perfect-outline", "error", "Perfect Freehand 기하 불일치", "필압 외곽선 기하가 필요합니다."));
+    issues.push(issue("perfect-outline", "error", "Perfect Freehand 기하 불일치", "필압 외곽선 기하가 필요해요."));
   }
   if (draft.strokeEngineId === "google-ink" && draft.geometryId !== "google-mesh") {
-    issues.push(issue("google-mesh", "error", "Google Ink 메시 필요", "Google Ink는 잉크 메시 기하가 필요합니다."));
+    issues.push(issue("google-mesh", "error", "Google Ink 메시 필요", "Google Ink는 잉크 메시 기하가 필요해요."));
   }
   if (draft.strokeEngineId === "inkwash") {
     if (!wetMaterials.includes(draft.materialId)) {
@@ -649,10 +649,10 @@ export function analyzeBrushStudioV5Draft(input: BrushStudioV5Draft): BrushStudi
     }
   }
   if (draft.strokeEngineId === "p5-brush" && !(["flow-field", "cross-hatch", "kaleido"] as readonly string[]).includes(draft.patternId)) {
-    issues.push(issue("p5-pattern", "warning", "p5.brush 활용도가 낮음", "플로우필드·해칭·칼레이도에서 차이가 큽니다."));
+    issues.push(issue("p5-pattern", "warning", "p5.brush 활용도가 낮음", "플로우필드·해칭·칼레이도에서 차이가 커요."));
   }
   if ((draft.strokeEngineId === "libmypaint" || draft.strokeEngineId === "hokusai") && (draft.materialId === "light" || draft.materialId === "particle-paint")) {
-    issues.push(issue("mypaint-material", "warning", "자연매체 엔진과 재료가 어울리지 않음", "잉크·건식·회화 재료를 권장합니다."));
+    issues.push(issue("mypaint-material", "warning", "자연매체 엔진과 재료가 어울리지 않음", "잉크·건식·회화 재료를 권장해요."));
   }
   if (draft.strokeEngineId === "krita"
     && !(["dual-tip", "bristle-fan", "normal-map-tip"] as readonly string[]).includes(draft.tipId)
@@ -662,34 +662,34 @@ export function analyzeBrushStudioV5Draft(input: BrushStudioV5Draft): BrushStudi
     issues.push(issue("krita-specialist", "warning", "Krita 전문 기능 미선택", "Dual Tip·Hairy·Spray·Color Smudge를 선택하세요."));
   }
   if (physics.has("dry-contact") && !dryMaterials.includes(draft.materialId)) {
-    issues.push(issue("dry-contact-material", "warning", "건식 접촉과 재료가 다름", "흑연·목탄·왁스에서 가장 자연스럽습니다."));
+    issues.push(issue("dry-contact-material", "warning", "건식 접촉과 재료가 다름", "흑연·목탄·왁스에서 가장 자연스러워요."));
   }
   if (physics.has("paper-absorption") && !wetMaterials.includes(draft.materialId) && draft.materialId !== "particle-paint") {
-    issues.push(issue("absorption-material", "warning", "흡수 물리와 재료가 다름", "수분이나 묽은 재료가 필요합니다."));
+    issues.push(issue("absorption-material", "warning", "흡수 물리와 재료가 다름", "수분이나 묽은 재료가 필요해요."));
   }
   if (physics.has("inkwash-flow") && !wetMaterials.includes(draft.materialId)) {
     issues.push(issue("flow-material", "error", "유체가 이동시킬 재료가 없음", "습식 또는 발광 유체 재료를 선택하세요."));
   }
   if (physics.has("thin-film") && !wetMaterials.includes(draft.materialId)) {
-    issues.push(issue("film-material", "error", "박막 재료 필요", "흐를 수 있는 재료가 필요합니다."));
+    issues.push(issue("film-material", "error", "박막 재료 필요", "흐를 수 있는 재료가 필요해요."));
   }
   if (physics.has("bristle-dynamics") && draft.geometryId !== "bristle-bundle" && draft.tipId !== "bristle-fan") {
-    issues.push(issue("bristle-contact", "warning", "강모 접촉 형상 부족", "강모 번들 기하 또는 팬 강모 촉을 권장합니다."));
+    issues.push(issue("bristle-contact", "warning", "강모 접촉 형상 부족", "강모 번들 기하 또는 팬 강모 촉을 권장해요."));
   }
   if (physics.has("height-relief") && !thickMaterials.includes(draft.materialId)) {
-    issues.push(issue("height-material", "warning", "릴리프가 얇은 재료에 적용됨", "과슈·아크릴·유화에서 가장 사실적입니다."));
+    issues.push(issue("height-material", "warning", "릴리프가 얇은 재료에 적용됨", "과슈·아크릴·유화에서 가장 사실적이에요."));
   }
   if (physics.has("reaction-diffusion") && draft.tuning.wetness < 0.15) {
     issues.push(issue("reaction-medium", "warning", "반응 확산 매질 부족", "수분을 높여 성장 패턴을 드러내세요."));
   }
   if (draft.pigmentId === "inkwash-density" && draft.materialId !== "watercolor" && draft.materialId !== "living-ink") {
-    issues.push(issue("density-material", "error", "Inkwash 광학 밀도 불일치", "수채 또는 리빙 잉크에만 연결할 수 있습니다."));
+    issues.push(issue("density-material", "error", "Inkwash 광학 밀도 불일치", "수채 또는 리빙 잉크에만 연결할 수 있어요."));
   }
   if (draft.pigmentId === "mixbox" && !(["marker", "watercolor", "gouache", "acrylic", "oil", "wax"] as readonly string[]).includes(draft.materialId)) {
     issues.push(issue("mixbox-material", "warning", "Mixbox 차이가 작을 가능성", "혼색이 핵심인 회화 재료에서 사용하세요."));
   }
   if (draft.pigmentId === "rgb" && (physics.has("pigment-reservoir") || physics.has("krita-color-smudge")) && draft.materialId !== "clean-ink" && draft.materialId !== "light") {
-    issues.push(issue("rgb-pickup", "info", "광학 혼합 모드", "회화 혼색은 Spectral·Open K/S·Pigment LUT가 더 자연스럽습니다."));
+    issues.push(issue("rgb-pickup", "info", "광학 혼합 모드", "회화 혼색은 Spectral·Open K/S·Pigment LUT가 더 자연스러워요."));
   }
   if (finishes.has("relief-lighting") && !physics.has("height-relief")) {
     issues.push(issue("relief-source", "warning", "릴리프 조명의 높이 필드 누락", "높이·릴리프 물리를 추가하세요."));

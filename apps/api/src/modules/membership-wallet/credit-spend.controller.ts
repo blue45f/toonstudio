@@ -44,7 +44,7 @@ export class CreditSpendController {
       throw new ForbiddenException({
         code: PAID_OPERATIONS_DISABLED,
         message:
-          "유료 운영이 비활성화되어 있어 크레딧 지출을 실행할 수 없습니다.",
+          "유료 운영이 비활성화되어 있어 크레딧 지출을 실행할 수 없어요.",
       });
     }
     return this.spendService.spend(userId, body ?? {});

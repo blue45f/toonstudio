@@ -32,7 +32,7 @@ export interface StudioAdvancedFillSettings {
   antiAlias: boolean;
   continuousFill: boolean;
   /** 둘러싸기(래소) 채우기: 켜면 무장 중 드래그가 탭 대신 둘러싸기 경로로 동작한다. 기본 꺼짐. */
-  lassoFill: boolean;
+  lassoFill: boolean | "erase-current" | "erase-visible";
   leakGuard: boolean;
   leakGuardMaxFillRatio: number;
   treatCanvasEdgeAsBoundary: boolean;
@@ -83,9 +83,9 @@ export const STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_LABELS: Readonly<
 export const STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS: Readonly<
   Record<StudioAdvancedFillReferenceScope, string>
 > = Object.freeze({
-  current: "현재 편집 중인 레이어의 픽셀만 경계로 사용합니다.",
-  reference: "참조로 지정한 선화 레이어를 경계로 사용합니다.",
-  "all-visible": "현재 편집 대상은 제외하고 화면에 보이는 래스터 원본을 경계로 사용합니다.",
+  current: "지금 편집 중인 레이어의 픽셀만 경계로 써요.",
+  reference: "참조로 지정한 선화 레이어를 경계로 써요.",
+  "all-visible": "지금 편집 중인 대상은 빼고, 화면에 보이는 래스터 원본을 경계로 써요.",
 });
 
 export const STUDIO_ADVANCED_FILL_SETTING_LABELS: Readonly<
@@ -128,22 +128,22 @@ export const STUDIO_ADVANCED_FILL_LEAK_REMEDIES: readonly StudioAdvancedFillLeak
     Object.freeze({
       id: "cancel-fill",
       label: "채우기 취소",
-      description: "넓게 번진 결과를 적용하지 않고 캔버스로 돌아갑니다.",
+      description: "넓게 번진 결과를 적용하지 않고 캔버스로 돌아가요.",
     }),
     Object.freeze({
       id: "increase-close-gap",
       label: "선 틈 메우기 늘리기",
-      description: "끊어진 선 사이의 간격을 더 크게 막은 뒤 다시 채웁니다.",
+      description: "끊어진 선 사이의 틈을 더 넓게 막은 뒤 다시 채워요.",
     }),
     Object.freeze({
       id: "lower-tolerance",
       label: "허용 오차 낮추기",
-      description: "비슷하지만 다른 색을 경계로 인식하도록 허용 오차를 낮춥니다.",
+      description: "비슷하지만 다른 색도 경계로 알아보도록 허용 오차를 낮춰요.",
     }),
     Object.freeze({
       id: "use-reference-layer",
       label: "참조 선화 사용",
-      description: "채색과 선화를 분리하고 참조 레이어의 선만 경계로 사용합니다.",
+      description: "채색과 선화를 나누고 참조 레이어의 선만 경계로 써요.",
     }),
   ]);
 
@@ -239,10 +239,9 @@ export function normalizeStudioAdvancedFillSettings(raw: unknown): StudioAdvance
       parsed.continuousFill,
       DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.continuousFill
     ),
-    lassoFill: normalizeBoolean(
-      parsed.lassoFill,
-      DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.lassoFill
-    ),
+    lassoFill: parsed.lassoFill === "erase-current" || parsed.lassoFill === "erase-visible"
+      ? parsed.lassoFill
+      : parsed.lassoFill === true,
     leakGuard: normalizeBoolean(parsed.leakGuard, DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.leakGuard),
     leakGuardMaxFillRatio: normalizeSteppedNumber(
       parsed.leakGuardMaxFillRatio,

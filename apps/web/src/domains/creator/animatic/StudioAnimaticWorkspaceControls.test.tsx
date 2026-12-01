@@ -115,7 +115,7 @@ describe("animatic subtitle track controls", () => {
   it("shows an empty-state hint instead of export buttons when the episode has no dialogue", () => {
     const h = renderControls();
     expect(h.initial.timeline.segments.every((segment) => segment.cues.length === 0)).toBe(true);
-    expect(screen.getByText(/이 회차에는 아직 대사가 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/이 회차에는 아직 대사가 없어요/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "자막 SRT 내보내기" })).toBeNull();
   });
 });

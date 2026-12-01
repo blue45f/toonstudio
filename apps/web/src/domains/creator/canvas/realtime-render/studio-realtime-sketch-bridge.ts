@@ -340,7 +340,7 @@ export class StudioRealtimeSketchBridge {
       return {
         accepted: false,
         reason: "disabled",
-        guidanceKo: "실시간 고스트 프리뷰가 꺼져 있습니다. 상단 토글에서 켜고 다시 시도하세요.",
+        guidanceKo: "실시간 고스트 프리뷰가 꺼져 있어요. 상단 토글에서 켜고 다시 시도하세요.",
       };
     }
 
@@ -349,7 +349,7 @@ export class StudioRealtimeSketchBridge {
         accepted: false,
         reason: "provider-disconnected",
         guidanceKo:
-          "로컬 GPU 브리지 또는 BYOK 실시간 엔드포인트가 연결되지 않았습니다. 연결 설정 후 실시간 프리뷰를 사용할 수 있습니다.",
+          "로컬 GPU 브리지 또는 BYOK 실시간 엔드포인트가 연결되지 않았어요. 연결 설정 후 실시간 프리뷰를 사용할 수 있어요.",
       };
     }
 
@@ -359,7 +359,7 @@ export class StudioRealtimeSketchBridge {
       return {
         accepted: false,
         reason: "unchanged",
-        guidanceKo: "변경된 타일이나 파라미터가 없어 새 요청을 건너뛰었습니다.",
+        guidanceKo: "변경된 타일이나 파라미터가 없어 새 요청을 건너뛰었어요.",
       };
     }
 
@@ -369,7 +369,7 @@ export class StudioRealtimeSketchBridge {
       return {
         accepted: false,
         reason: "budget-exceeded",
-        guidanceKo: "분당 실시간 크레딧 예산 상한에 도달했습니다. 잠시 후 자동 재개되거나 예산을 조정하세요.",
+        guidanceKo: "분당 실시간 크레딧 예산 상한에 도달했어요. 잠시 후 자동 재개되거나 예산을 조정하세요.",
       };
     }
 

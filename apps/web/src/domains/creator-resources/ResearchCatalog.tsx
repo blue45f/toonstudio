@@ -106,7 +106,7 @@ export function ResearchRecipeRail() {
     <header>
       <p className="text-xs font-medium text-accent">{bt("제작 연결 흐름", "Production flows")}</p>
       <h2 id="research-recipes-title" className="mt-1 text-xl font-semibold sm:text-2xl">{bt("작업별 추천 조합", "Recipes by task")}</h2>
-      <p className="mt-1 text-sm text-fg-2 break-keep">{bt("만들 장면을 고르면 필요한 자료를 순서대로 열고 바로 제작으로 넘어갑니다.", "Pick a scene, open the sources in order, then jump straight into making it.")}</p>
+      <p className="mt-1 text-sm text-fg-2 break-keep">{bt("만들 장면을 고르면 필요한 자료를 순서대로 열고 바로 제작으로 넘어가요.", "Pick a scene, open the sources in order, then jump straight into making it.")}</p>
     </header>
     <SiteRail label={bt("작업별 추천 조합", "Recipes by task")} columns="sm:grid-cols-2 xl:grid-cols-4">
       {RESEARCH_RECIPES.map((recipe) => <article key={recipe.id} className="ink-frame flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby={`research-recipe-${recipe.id}`}>

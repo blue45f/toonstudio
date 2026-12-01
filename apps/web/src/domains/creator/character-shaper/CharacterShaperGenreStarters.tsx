@@ -71,7 +71,7 @@ export function CharacterShaperGenreStarters({
       {open ? (
         <div className="mt-1.5 space-y-1.5">
           <p className="px-1 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
-            하나를 누르면 얼굴·헤어·피부·음영이 한 번에 맞춰집니다.
+            하나를 누르면 얼굴, 헤어, 피부, 음영이 한 번에 맞춰져요.
           </p>
           <div role="group" aria-label="장르 프리셋 선택" className="grid grid-cols-2 gap-1.5">
             {CHARACTER_GENRE_STARTERS.map((starter) => {

@@ -105,12 +105,12 @@ export function resolveStudioUserWorkState(
     const storage = attentionReasons.includes("storage-pressure");
     const localMissing = attentionReasons.includes("missing-local-copy");
     const detailKo = conflict
-      ? "같은 부분을 다르게 수정한 결과를 모두 보관했습니다. 추천 결과를 확인하세요."
+      ? "같은 부분을 다르게 수정한 결과를 모두 보관했어요. 추천 결과를 확인하세요."
       : storage
-        ? "작업은 보관되어 있지만 저장 공간을 정리하면 더 안전하게 계속할 수 있습니다."
+        ? "작업은 보관되어 있지만 저장 공간을 정리하면 더 안전하게 계속할 수 있어요."
         : localMissing
-          ? "현재 변경 내용을 이 기기에 안전하게 보관하지 못했습니다."
-          : "안전하게 계속하려면 확인해야 할 내용이 있습니다.";
+          ? "현재 변경 내용을 이 기기에 안전하게 보관하지 못했어요."
+          : "안전하게 계속하려면 확인해야 할 내용이 있어요.";
     const detailEn = conflict
       ? "Both versions of a conflicting edit were kept. Review the recommended result."
       : storage
@@ -124,7 +124,7 @@ export function resolveStudioUserWorkState(
       labelEn: "Needs attention",
       detailKo,
       detailEn,
-      politeAnnouncementKo: "작업 안전을 위해 확인할 내용이 있습니다.",
+      politeAnnouncementKo: "작업 안전을 위해 확인할 내용이 있어요.",
       politeAnnouncementEn: "Something needs attention to keep your work safe.",
       requiresAttention: true,
       blocksClose: !signals.localSnapshotSafe || signals.saveFailed,
@@ -143,12 +143,12 @@ export function resolveStudioUserWorkState(
     || (signals.online && !signals.cloudSynced);
   if (isProcessing) {
     const detailKo = signals.activeJobs > 0
-      ? `작업 ${signals.activeJobs}건을 처리하고 있습니다. 원고 편집은 계속할 수 있습니다.`
+      ? `작업 ${signals.activeJobs}건을 처리하고 있어요. 원고 편집은 계속할 수 있어요.`
       : signals.queuedJobs > 0
-        ? `작업 ${signals.queuedJobs}건이 순서대로 처리될 예정입니다.`
+        ? `작업 ${signals.queuedJobs}건이 순서대로 처리될 예정이에요.`
         : signals.retrying
-          ? "연결이 회복되어 안전하게 다시 저장하고 있습니다."
-          : "변경 내용을 안전하게 저장하고 있습니다.";
+          ? "연결이 회복되어 안전하게 다시 저장하고 있어요."
+          : "변경 내용을 안전하게 저장하고 있어요.";
     const detailEn = signals.activeJobs > 0
       ? `${signals.activeJobs} job(s) are processing. You can keep editing.`
       : signals.queuedJobs > 0
@@ -162,7 +162,7 @@ export function resolveStudioUserWorkState(
       labelEn: "Processing",
       detailKo,
       detailEn,
-      politeAnnouncementKo: "변경 내용을 처리하고 있습니다.",
+      politeAnnouncementKo: "변경 내용을 처리하고 있어요.",
       politeAnnouncementEn: "Processing your changes.",
       requiresAttention: false,
       blocksClose: !signals.localSnapshotSafe,
@@ -178,9 +178,9 @@ export function resolveStudioUserWorkState(
       id: "offline-safe",
       labelKo: "오프라인에서도 안전",
       labelEn: "Safe offline",
-      detailKo: "이 기기에 안전하게 저장했습니다. 연결되면 자동으로 이어서 저장합니다.",
+      detailKo: "이 기기에 안전하게 저장했어요. 연결되면 자동으로 이어서 저장해요.",
       detailEn: "Saved safely on this device. Cloud saving will resume automatically when connected.",
-      politeAnnouncementKo: "오프라인 상태지만 작업은 안전합니다.",
+      politeAnnouncementKo: "오프라인 상태지만 작업은 안전해요.",
       politeAnnouncementEn: "You are offline, but your work is safe.",
       requiresAttention: false,
       blocksClose: false,
@@ -195,9 +195,9 @@ export function resolveStudioUserWorkState(
     id: "saved",
     labelKo: "저장됨",
     labelEn: "Saved",
-    detailKo: "이 기기와 클라우드에 안전하게 저장했습니다.",
+    detailKo: "이 기기와 클라우드에 안전하게 저장했어요.",
     detailEn: "Saved safely on this device and in the cloud.",
-    politeAnnouncementKo: "저장되었습니다.",
+    politeAnnouncementKo: "저장됐어요.",
     politeAnnouncementEn: "Saved.",
     requiresAttention: false,
     blocksClose: false,

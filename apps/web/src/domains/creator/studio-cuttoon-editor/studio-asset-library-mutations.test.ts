@@ -99,7 +99,7 @@ describe("asset library mutation convergence", () => {
     expect(context.assetsRef.current).toEqual([asset]);
     expect(context.assetMemoryModeRef.current).toBe(false);
     expect(context.removeAssetFavorite).not.toHaveBeenCalled();
-    expect(context.setError).toHaveBeenCalledWith(expect.stringContaining("보관함에 유지"));
+    expect(context.setError).toHaveBeenCalledWith(expect.stringContaining("서재에 그대로 두었어요"));
     expect(context.setAssetsLoading).toHaveBeenLastCalledWith(false);
   });
 

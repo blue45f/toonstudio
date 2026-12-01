@@ -196,7 +196,7 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
   {
     id: "bg3d",
     title: ["3D 배경 세트", "3D background set"],
-    outcome: ["HDRI 조명 + PBR 재질 + 소품 모델로 배경 컷의 바탕을 만듭니다.", "HDRI light, PBR materials and prop models for a background base."],
+    outcome: ["HDRI 조명 + PBR 재질 + 소품 모델로 배경 컷의 바탕을 만들어요.", "HDRI light, PBR materials and prop models for a background base."],
     art: "/brand/illustrated-20260928/background-city-320.webp",
     steps: [
       { label: ["HDRI 조명", "HDRI light"], href: search("/research/3d-assets", "sunset") },
@@ -208,7 +208,7 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
   {
     id: "period",
     title: ["시대극 장면 고증", "Period scene research"],
-    outcome: ["복식·직물·장소 근거를 모아 의상과 배경의 시대감을 맞춥니다.", "Match costume and setting to the era with sourced evidence."],
+    outcome: ["복식·직물·장소 근거를 모아 의상과 배경의 시대감을 맞춰요.", "Match costume and setting to the era with sourced evidence."],
     art: "/brand/illustrated-20260928/canvas-noir-320.webp",
     steps: [
       { label: ["복식 레퍼런스", "Costume reference"], href: search("/research/assets", "costume") },
@@ -220,7 +220,7 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
   {
     id: "lettering",
     title: ["말풍선·타이틀 레터링", "Balloon & title lettering"],
-    outcome: ["대사 톤에 맞는 한글 글꼴과 말투 어휘를 함께 고릅니다.", "Pick Korean fonts and wording that fit each voice."],
+    outcome: ["대사 톤에 맞는 한글 글꼴과 말투 어휘를 함께 골라요.", "Pick Korean fonts and wording that fit each voice."],
     art: "/brand/illustrated-20260928/character-pink-320.webp",
     steps: [
       { label: ["손글씨 글꼴", "Handwritten fonts"], href: search("/research/fonts", "손글씨") },
@@ -231,7 +231,7 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
   {
     id: "creature",
     title: ["판타지 크리처 설계", "Fantasy creature design"],
-    outcome: ["실제 생물의 형태와 서식 환경을 섞어 설득력 있는 크리처를 만듭니다.", "Blend real anatomy and habitat into a believable creature."],
+    outcome: ["실제 생물의 형태와 서식 환경을 섞어 설득력 있는 크리처를 만들어요.", "Blend real anatomy and habitat into a believable creature."],
     art: "/brand/illustrated-20260928/character-blue-320.webp",
     steps: [
       { label: ["생물 도감", "Species guide"], href: search("/research/creatures", "여우") },

@@ -669,7 +669,7 @@ export function StudioHybridDccViewport({
   useEffect(() => {
     if (isolatedAssetId && !isolatedAsset) {
       setIsolatedAssetId(null);
-      setInteractionNotice("격리 대상이나 선택이 바뀌어 전체 보기로 돌아왔습니다.");
+      setInteractionNotice("격리 대상이나 선택이 바뀌어 전체 보기로 돌아왔어요.");
     }
   }, [isolatedAssetId, isolatedAsset]);
   const effectiveFrameTarget = frameTarget === "selection" && selectedAsset ? "selection" : "scene";
@@ -734,7 +734,7 @@ export function StudioHybridDccViewport({
     if (isolatedAssetId) {
       setIsolatedAssetId(null);
       setFrameTarget("scene");
-      setInteractionNotice("전체 보기 · 문서의 숨김 상태는 변경하지 않았습니다.");
+      setInteractionNotice("전체 보기 · 문서의 숨김 상태는 변경하지 않았어요.");
     } else if (selectedAsset) {
       setIsolatedAssetId(selectedAsset.assetId);
       setFrameTarget("selection");
@@ -976,7 +976,7 @@ export function StudioHybridDccViewport({
         <div className="absolute inset-0 grid place-items-center px-5 text-center" role="status">
           <div className="max-w-sm">
             <CircleDashed className="mx-auto mb-3 animate-spin text-fg-3 motion-reduce:animate-none" size={26} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.rendererChecking", "3D 렌더러를 확인하는 중입니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.rendererChecking", "3D 렌더러를 확인하는 중이에요.")}</p>
           </div>
         </div>
       ) : detectedWebgl === false ? (
@@ -984,9 +984,9 @@ export function StudioHybridDccViewport({
         <div className="absolute inset-0 grid place-items-center px-5 text-center" role="alert">
           <div className="max-w-sm">
             <AlertTriangle className="mx-auto mb-3 text-warn" size={26} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.webglUnavailable", "WebGL 3D 렌더링을 사용할 수 없습니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.webglUnavailable", "WebGL 3D 렌더링을 사용할 수 없어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
-              {frozenStatus2Text("studio.frozenStatus2.hybrid.webglUnavailableDetail", "브라우저의 하드웨어 가속을 켠 뒤 뷰포트를 다시 열어 주세요. 편집 메시 원본은 변경되지 않았습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.hybrid.webglUnavailableDetail", "브라우저의 하드웨어 가속을 켠 뒤 뷰포트를 다시 열어 주세요. 편집 메시 원본은 변경되지 않았어요.")}
             </p>
           </div>
         </div>
@@ -994,7 +994,7 @@ export function StudioHybridDccViewport({
         <div className="absolute inset-0 grid place-items-center px-5 text-center">
           <div className="max-w-sm">
             <AlertTriangle className="mx-auto mb-3 text-bad" size={26} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.noDisplayableMesh", "표시할 수 있는 메시가 없습니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.noDisplayableMesh", "표시할 수 있는 메시가 없어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
               {snapshot.errors[0]?.message
                 ?? frozenStatus2Text("studio.frozenStatus2.hybrid.meshDiagnosticFallback", "메시 진단을 실행해 잘못된 정점 또는 면을 복구해 주세요.")}
@@ -1014,8 +1014,8 @@ export function StudioHybridDccViewport({
         >
           <div className="pointer-events-auto max-w-sm rounded-2xl border border-line bg-panel/90 px-5 py-4 shadow-[0_18px_48px_oklch(0.08_0.008_70/0.34)] backdrop-blur">
             <CircleDashed className="mx-auto mb-3 text-fg-3" size={26} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStage", "3D 작업대가 비어 있습니다.")}</p>
-            <p className="mt-1 text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStageDesc", "큐브를 추가하거나 모델을 가져오면 실제 편집 메시가 여기에 나타납니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStage", "3D 작업대가 비어 있어요.")}</p>
+            <p className="mt-1 text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.hybrid.emptyStageDesc", "큐브를 추가하거나 모델을 가져오면 실제 편집 메시가 여기에 나타나요.")}</p>
             {onEmptyStart ? (
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 <button
@@ -1221,7 +1221,7 @@ export function StudioHybridDccViewport({
 
       {snapshot.assets.length > 0 ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2 p-2 sm:p-3">
-          <div role="group" className="pointer-events-auto flex max-w-[min(72%,34rem)] gap-1 overflow-x-auto rounded-xl border border-line bg-panel/95 p-1 shadow-[0_8px_22px_oklch(0.08_0.008_70/0.28)]" aria-label="뷰포트 에셋">
+          <div role="group" className="pointer-events-auto flex max-w-[min(72%,34rem)] gap-1 overflow-x-auto rounded-xl border border-line bg-panel/95 p-1 shadow-[0_8px_22px_oklch(0.08_0.008_70/0.28)]" aria-label="뷰포트 소재">
             {renderedAssets.map((asset) => {
               const selected = asset.assetId === selectedAssetId;
               return (
@@ -1282,8 +1282,8 @@ export function StudioHybridDccViewport({
           <span className="flex items-center gap-1.5 font-semibold">
             <AlertTriangle size={14} aria-hidden="true" />
             {snapshot.errors.length > 0
-              ? `${snapshot.errors.length}개 메시를 제외했습니다.`
-              : `${snapshot.warnings.length}개 변형 미리보기를 원본으로 대체했습니다.`}
+              ? `${snapshot.errors.length}개 메시를 제외했어요.`
+              : `${snapshot.warnings.length}개 변형 미리보기를 원본으로 대체했어요.`}
             {snapshot.errors.length > 0 && snapshot.warnings.length > 0
               ? ` · 원본 대체 ${snapshot.warnings.length}개`
               : null}
@@ -1298,9 +1298,9 @@ export function StudioHybridDccViewport({
         <div className="absolute inset-0 z-30 grid place-items-center bg-canvas/95 px-5 text-center" role="alert">
           <div className="max-w-sm">
             <AlertTriangle className="mx-auto mb-3 text-warn" size={26} aria-hidden="true" />
-            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.contextLost", "그래픽 컨텍스트가 중단되었습니다.")}</p>
+            <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.contextLost", "그래픽 컨텍스트가 중단됐어요.")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-2">
-              {frozenStatus2Text("studio.frozenStatus2.hybrid.contextLostDetail", "브라우저가 WebGL을 복구할 때까지 3D 미리보기를 잠시 멈췄습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.hybrid.contextLostDetail", "브라우저가 WebGL을 복구할 때까지 3D 미리보기를 잠시 멈췄어요.")}
             </p>
           </div>
         </div>

@@ -65,7 +65,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
         </span>
       </div>
       <p className="mb-3 text-[0.66rem] leading-relaxed text-fg-3">
-        현재 장면을 이 브라우저의 SQLite/OPFS에 저장하고 다시 불러올 수 있습니다.
+        현재 장면을 이 브라우저의 SQLite/OPFS에 저장하고 다시 불러올 수 있어요.
       </p>
       <button
         type="button"
@@ -89,7 +89,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
           role="status"
           className="mb-3 rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3"
         >
-          {t("studio.bg3dPanelStatus.userTemplateLibrary.loadingList", "템플릿을 불러오는 중입니다.")}
+          {t("studio.bg3dPanelStatus.userTemplateLibrary.loadingList", "템플릿을 불러오는 중이에요.")}
         </div>
       ) : null}
       {status === "error" ? (
@@ -98,7 +98,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
           className="mb-3 rounded-xl border border-danger/40 bg-danger/5 px-3 py-3 text-xs leading-relaxed text-fg-2"
         >
           <p>
-            {notice?.message ?? t("studio.bg3dPanelStatus.userTemplateLibrary.listLoadFailed", "템플릿 목록을 불러오지 못했습니다.")}
+            {notice?.message ?? t("studio.bg3dPanelStatus.userTemplateLibrary.listLoadFailed", "템플릿 목록을 불러오지 못했어요.")}
           </p>
           <button
             type="button"
@@ -121,7 +121,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
       ) : null}
       {status === "ready" && entries.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line bg-card/45 px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
-          {t("studio.bg3dPanelStatus.userTemplateLibrary.savedEmpty", "저장된 템플릿이 없습니다.")}
+          {t("studio.bg3dPanelStatus.userTemplateLibrary.savedEmpty", "저장된 템플릿이 없어요.")}
         </div>
       ) : null}
 

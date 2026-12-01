@@ -354,7 +354,7 @@ function ownDescriptors(
   } catch {
     validationAbort(
       "INVALID_JSON_VALUE",
-      "Studio 문서에 안전하게 읽을 수 없는 객체가 포함되어 있습니다.",
+      "Studio 문서에 안전하게 읽을 수 없는 객체가 들어 있어요.",
       { path }
     );
   }
@@ -370,14 +370,14 @@ function cloneJsonValue(
   if (state.nodes > state.limits.maxNodes) {
     validationAbort(
       "LIMIT_EXCEEDED",
-      "Studio 문서의 JSON 노드 수가 안전 한도를 넘었습니다.",
+      "Studio 문서의 JSON 노드 수가 안전 한도를 넘었어요.",
       { path }
     );
   }
   if (depth > state.limits.maxDepth) {
     validationAbort(
       "LIMIT_EXCEEDED",
-      "Studio 문서의 JSON 중첩 깊이가 안전 한도를 넘었습니다.",
+      "Studio 문서의 JSON 중첩 깊이가 안전 한도를 넘었어요.",
       { path }
     );
   }
@@ -386,7 +386,7 @@ function cloneJsonValue(
     if (!Number.isFinite(value)) {
       validationAbort(
         "INVALID_JSON_VALUE",
-        "Studio 문서의 모든 숫자는 유한해야 합니다.",
+        "Studio 문서의 모든 숫자는 유한해야 해요.",
         { path }
       );
     }
@@ -396,14 +396,14 @@ function cloneJsonValue(
     if (hasUnpairedSurrogate(value)) {
       validationAbort(
         "INVALID_JSON_VALUE",
-        "Studio 문서 문자열에 올바르지 않은 Unicode surrogate가 있습니다.",
+        "Studio 문서 문자열에 올바르지 않은 Unicode surrogate가 있어요.",
         { path }
       );
     }
     if (utf8Length(value) > state.limits.maxStringBytes) {
       validationAbort(
         "LIMIT_EXCEEDED",
-        "Studio 문서 문자열이 안전 한도를 넘었습니다.",
+        "Studio 문서 문자열이 안전 한도를 넘었어요.",
         { path }
       );
     }
@@ -412,7 +412,7 @@ function cloneJsonValue(
   if (typeof value !== "object" || value === null) {
     validationAbort(
       "INVALID_JSON_VALUE",
-      "Studio 문서에는 JSON 값만 사용할 수 있습니다.",
+      "Studio 문서에는 JSON 값만 쓸 수 있어요.",
       { path }
     );
   }
@@ -421,7 +421,7 @@ function cloneJsonValue(
   if (state.active.has(object)) {
     validationAbort(
       "INVALID_JSON_VALUE",
-      "Studio 문서에 순환 참조가 포함되어 있습니다.",
+      "Studio 문서에 순환 참조가 들어 있어요.",
       { path }
     );
   }
@@ -431,7 +431,7 @@ function cloneJsonValue(
       if (value.length > state.limits.maxArrayItems) {
         validationAbort(
           "LIMIT_EXCEEDED",
-          "Studio 문서 배열 길이가 안전 한도를 넘었습니다.",
+          "Studio 문서 배열 길이가 안전 한도를 넘었어요.",
           { path }
         );
       }
@@ -442,7 +442,7 @@ function cloneJsonValue(
       if (symbols.length > 0) {
         validationAbort(
           "INVALID_JSON_VALUE",
-          "Studio 문서 배열에는 Symbol 속성을 사용할 수 없습니다.",
+          "Studio 문서 배열에는 Symbol 속성을 쓸 수 없어요.",
           { path }
         );
       }
@@ -455,7 +455,7 @@ function cloneJsonValue(
         if (!descriptor || !descriptor.enumerable || !("value" in descriptor)) {
           validationAbort(
             "INVALID_JSON_VALUE",
-            "Studio 문서 배열은 빈 슬롯이나 접근자 속성을 포함할 수 없습니다.",
+            "Studio 문서 배열은 빈 슬롯이나 접근자 속성을 넣을 수 없어요.",
             { path: childPath(path, index) }
           );
         }
@@ -464,7 +464,7 @@ function cloneJsonValue(
       if (Object.keys(descriptors).some((key) => !allowedKeys.has(key))) {
         validationAbort(
           "INVALID_JSON_VALUE",
-          "Studio 문서 배열에는 인덱스 외 속성을 사용할 수 없습니다.",
+          "Studio 문서 배열에는 인덱스 외 속성을 쓸 수 없어요.",
           { path }
         );
       }
@@ -474,7 +474,7 @@ function cloneJsonValue(
     if (!isPlainRecord(value)) {
       validationAbort(
         "INVALID_JSON_VALUE",
-        "Studio 문서 객체는 일반 JSON 객체여야 합니다.",
+        "Studio 문서 객체는 일반 JSON 객체여야 해요.",
         { path }
       );
     }
@@ -482,7 +482,7 @@ function cloneJsonValue(
     if (Reflect.ownKeys(descriptors).some((key) => typeof key === "symbol")) {
       validationAbort(
         "INVALID_JSON_VALUE",
-        "Studio 문서 객체에는 Symbol 속성을 사용할 수 없습니다.",
+        "Studio 문서 객체에는 Symbol 속성을 쓸 수 없어요.",
         { path }
       );
     }
@@ -490,7 +490,7 @@ function cloneJsonValue(
     if (keys.length > state.limits.maxObjectKeys) {
       validationAbort(
         "LIMIT_EXCEEDED",
-        "Studio 문서 객체의 키 수가 안전 한도를 넘었습니다.",
+        "Studio 문서 객체의 키 수가 안전 한도를 넘었어요.",
         { path }
       );
     }
@@ -506,14 +506,14 @@ function cloneJsonValue(
       ) {
         validationAbort(
           "INVALID_JSON_VALUE",
-          "Studio 문서 객체 키 또는 속성 형식이 올바르지 않습니다.",
+          "Studio 문서 객체 키 또는 속성 형식이 올바르지 않아요.",
           { path: childPath(path, key) }
         );
       }
       if (utf8Length(key) > state.limits.maxKeyBytes) {
         validationAbort(
           "LIMIT_EXCEEDED",
-          "Studio 문서 객체 키가 안전 한도를 넘었습니다.",
+          "Studio 문서 객체 키가 안전 한도를 넘었어요.",
           { path: childPath(path, key) }
         );
       }
@@ -560,7 +560,7 @@ function exactKeys(
   if (actual.length !== expected.size || actual.some((key) => !expected.has(key))) {
     validationAbort(
       "INVALID_ENVELOPE",
-      "Studio 문서 envelope의 필드 구성이 올바르지 않습니다.",
+      "Studio 문서 envelope의 필드 구성이 올바르지 않아요.",
       { path }
     );
   }
@@ -573,7 +573,7 @@ function jsonObject(
   if (typeof value !== "object" || value === null || isJsonArray(value)) {
     validationAbort(
       "INVALID_ENVELOPE",
-      "Studio 문서 envelope 필드는 JSON 객체여야 합니다.",
+      "Studio 문서 envelope 필드는 JSON 객체여야 해요.",
       { path }
     );
   }
@@ -587,7 +587,7 @@ function requiredString(
   if (typeof value !== "string") {
     validationAbort(
       "INVALID_ENVELOPE",
-      "Studio 문서 envelope 문자열 필드가 올바르지 않습니다.",
+      "Studio 문서 envelope 문자열 필드가 올바르지 않아요.",
       { path }
     );
   }
@@ -606,7 +606,7 @@ function boundedFormatVersion(
   ) {
     validationAbort(
       "INVALID_ENVELOPE",
-      `Studio 문서 format version은 1 이상 ${MAX_FORMAT_VERSION.toLocaleString("en-US")} 이하의 정수여야 합니다.`,
+      `Studio 문서 format version은 1 이상 ${MAX_FORMAT_VERSION.toLocaleString("en-US")} 이하의 정수여야 해요.`,
       { path }
     );
   }
@@ -622,7 +622,7 @@ function canonicalTimestamp(value: StudioDocumentJsonValue, path: string): strin
   ) {
     validationAbort(
       "INVALID_ENVELOPE",
-      "Studio 문서 timestamp는 밀리초를 포함한 UTC ISO-8601 형식이어야 합니다.",
+      "Studio 문서 timestamp는 밀리초를 포함한 UTC ISO-8601 형식이어야 해요.",
       { path }
     );
   }
@@ -645,7 +645,7 @@ function resolveEnvelopeLimits(
     ) {
       throw new StudioDocumentRegistryError(
         "INVALID_BUDGET",
-        `${key} envelope 한도는 ${minimum.toLocaleString("en-US")} 이상 ${hardMaximum.toLocaleString("en-US")} 이하의 정수여야 합니다.`
+        `${key} envelope 한도는 ${minimum.toLocaleString("en-US")} 이상 ${hardMaximum.toLocaleString("en-US")} 이하의 정수여야 해요.`
       );
     }
     return candidate;
@@ -670,7 +670,7 @@ function decodeEnvelopeInput(
   if (utf8Length(input) > limits.maxBytes) {
     validationAbort(
       "LIMIT_EXCEEDED",
-      "Studio 문서 envelope 바이트 크기가 안전 한도를 넘었습니다.",
+      "Studio 문서 envelope 바이트 크기가 안전 한도를 넘었어요.",
       { path: "" }
     );
   }
@@ -679,7 +679,7 @@ function decodeEnvelopeInput(
   } catch {
     validationAbort(
       "INVALID_JSON",
-      "Studio 문서 envelope JSON을 해석하지 못했습니다.",
+      "Studio 문서 envelope JSON을 읽지 못했어요.",
       { path: "" }
     );
   }
@@ -718,7 +718,7 @@ export function canonicalizeStudioDocumentEnvelope<
     ) {
       validationAbort(
         "INVALID_ENVELOPE",
-        "Studio 문서 format id는 소문자 namespace 형식이어야 합니다.",
+        "Studio 문서 format id는 소문자 namespace 형식이어야 해요.",
         { path: "/format/id" }
       );
     }
@@ -734,7 +734,7 @@ export function canonicalizeStudioDocumentEnvelope<
     if (!DOCUMENT_ID_PATTERN.test(documentId)) {
       validationAbort(
         "INVALID_ENVELOPE",
-        "Studio 문서 id 형식이 올바르지 않습니다.",
+        "Studio 문서 id 형식이 올바르지 않아요.",
         { path: "/document/id" }
       );
     }
@@ -745,7 +745,7 @@ export function canonicalizeStudioDocumentEnvelope<
     ) {
       validationAbort(
         "INVALID_ENVELOPE",
-        "Studio 문서 revision은 0 이상의 안전한 정수여야 합니다.",
+        "Studio 문서 revision은 0 이상의 안전한 정수여야 해요.",
         { path: "/document/revision" }
       );
     }
@@ -754,7 +754,7 @@ export function canonicalizeStudioDocumentEnvelope<
     if (Date.parse(updatedAt) < Date.parse(createdAt)) {
       validationAbort(
         "INVALID_ENVELOPE",
-        "Studio 문서 updatedAt은 createdAt보다 빠를 수 없습니다.",
+        "Studio 문서 updatedAt은 createdAt보다 빠를 수 없어요.",
         { path: "/document/updatedAt" }
       );
     }
@@ -768,7 +768,7 @@ export function canonicalizeStudioDocumentEnvelope<
     ) {
       validationAbort(
         "INVALID_ENVELOPE",
-        "Studio 문서 payload type 형식이 올바르지 않습니다.",
+        "Studio 문서 payload type 형식이 올바르지 않아요.",
         { path: "/payload/type" }
       );
     }
@@ -777,7 +777,7 @@ export function canonicalizeStudioDocumentEnvelope<
     if (Object.keys(extensions).length > limits.maxExtensions) {
       validationAbort(
         "LIMIT_EXCEEDED",
-        "Studio 문서 extension 수가 안전 한도를 넘었습니다.",
+        "Studio 문서 extension 수가 안전 한도를 넘었어요.",
         { path: "/extensions" }
       );
     }
@@ -805,7 +805,7 @@ export function canonicalizeStudioDocumentEnvelope<
     if (utf8Length(serialized) > limits.maxBytes) {
       validationAbort(
         "LIMIT_EXCEEDED",
-        "Studio 문서 envelope 바이트 크기가 안전 한도를 넘었습니다.",
+        "Studio 문서 envelope 바이트 크기가 안전 한도를 넘었어요.",
         { path: "" }
       );
     }
@@ -820,7 +820,7 @@ export function canonicalizeStudioDocumentEnvelope<
       diagnostics: [
         diagnostic({
           severity: "error", code: "INVALID_JSON_VALUE",
-          message: frozenStatus6Text("studio.frozenStatus6.envelope.invalidJsonValue", "Studio 문서 envelope를 안전하게 검증하지 못했습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.envelope.invalidJsonValue", "Studio 문서 envelope를 안전하게 검증하지 못했어요."),
           recoverable: false,
           recovery: "repair-source",
         }),
@@ -860,7 +860,7 @@ export function parseCanonicalStudioDocumentEnvelope<
         diagnostic({
           severity: "error",
           code: "NON_CANONICAL_SERIALIZATION",
-          message: frozenStatus6Text("studio.frozenStatus6.envelope.canonicalMismatch", "Studio 문서 envelope가 canonical JSON 표현과 일치하지 않습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.envelope.canonicalMismatch", "Studio 문서 envelope가 canonical JSON 표현과 일치하지 않아요."),
           recoverable: true,
           recovery: "preserve-source",
         }),
@@ -906,7 +906,7 @@ export async function checksumCanonicalStudioDocumentEnvelope(
     return `sha256:${sha256HexPortable(bytes)}` as StudioDocumentChecksum;
   } catch {
     throw new StudioDocumentChecksumError(
-      "Studio 문서 SHA-256 checksum 계산이 실패했습니다."
+      "Studio 문서 SHA-256 checksum 계산에 실패했어요."
     );
   }
 }
@@ -1051,7 +1051,7 @@ function assertNoMigratorCycle(
     if (active.has(version)) {
       registryError(
         "MIGRATOR_CYCLE",
-        "Studio 문서 migrator 그래프에 순환 경로가 있습니다.",
+        "Studio 문서 migrator 그래프에 순환 경로가 있어요.",
         definition,
         byFrom.get(version)
       );
@@ -1082,7 +1082,7 @@ function validateFormatDefinition(
   ) {
     registryError(
       "INVALID_DEFINITION",
-      "Studio 문서 format 정의의 id, payload type, 또는 current version이 올바르지 않습니다.",
+      "Studio 문서 format 정의의 id, payload type, 또는 current version이 올바르지 않아요.",
       definition
     );
   }
@@ -1093,7 +1093,7 @@ function validateFormatDefinition(
   ) {
     registryError(
       "INVALID_DEFINITION",
-      "Studio 문서 format의 minimum version이 올바르지 않습니다.",
+      "Studio 문서 format의 minimum version이 올바르지 않아요.",
       definition
     );
   }
@@ -1103,7 +1103,7 @@ function validateFormatDefinition(
   ) {
     registryError(
       "MIGRATOR_GAP",
-      "Studio 문서 format의 migration 경로가 등록 가능한 최대 단계 수를 넘었습니다.",
+      "Studio 문서 format의 migration 경로가 등록 가능한 최대 단계 수를 넘었어요.",
       definition
     );
   }
@@ -1120,7 +1120,7 @@ function validateFormatDefinition(
     ) {
       registryError(
         "INVALID_DEFINITION",
-        "Studio 문서 migrator 정의가 올바르지 않습니다.",
+        "Studio 문서 migrator 정의가 올바르지 않아요.",
         definition,
         migrator
       );
@@ -1128,7 +1128,7 @@ function validateFormatDefinition(
     if (ids.has(migrator.id) || fromVersions.has(migrator.fromVersion)) {
       registryError(
         "DUPLICATE_MIGRATOR",
-        "같은 id 또는 시작 version을 가진 Studio 문서 migrator가 중복 등록되었습니다.",
+        "같은 id나 시작 version을 가진 Studio 문서 migrator가 중복 등록됐어요.",
         definition,
         migrator
       );
@@ -1142,7 +1142,7 @@ function validateFormatDefinition(
     if (migrator.toVersion < migrator.fromVersion) {
       registryError(
         "MIGRATOR_DOWNGRADE",
-        "Studio 문서 migrator는 이전 version으로 되돌릴 수 없습니다.",
+        "Studio 문서 migrator는 이전 version으로 되돌릴 수 없어요.",
         definition,
         migrator
       );
@@ -1158,7 +1158,7 @@ function validateFormatDefinition(
   if (ordered.length !== definition.currentVersion - minimumVersion) {
     registryError(
       "MIGRATOR_GAP",
-      "Studio 문서 format의 migration version 경로가 연속적이지 않습니다.",
+      "Studio 문서 format의 migration version 경로가 연속적이지 않아요.",
       definition
     );
   }
@@ -1175,7 +1175,7 @@ function validateFormatDefinition(
     ) {
       registryError(
         "MIGRATOR_GAP",
-        "Studio 문서 migrator는 모든 지원 version을 정확히 한 단계씩 연결해야 합니다.",
+        "Studio 문서 migrator는 모든 지원 version을 정확히 한 단계씩 연결해야 해요.",
         definition,
         migrator
       );
@@ -1218,7 +1218,7 @@ function resolveMigrationBudget(
   ) {
     throw new StudioDocumentRegistryError(
       "INVALID_BUDGET",
-      "Studio 문서 migration budget이 허용 범위를 벗어났습니다."
+      "Studio 문서 migration budget이 허용 범위를 벗어났어요."
     );
   }
   return { maxSteps, maxCumulativeBytes };
@@ -1234,7 +1234,7 @@ function resolveRegistryEnvelopeLimits(
     if (resolved[key] > configured[key]) {
       throw new StudioDocumentRegistryError(
         "INVALID_BUDGET",
-        `${key} envelope 한도는 registry에 설정된 한도보다 높일 수 없습니다.`
+        `${key} envelope 한도는 registry에 설정된 한도보다 높일 수 없어요.`
       );
     }
   }
@@ -1306,7 +1306,7 @@ export class StudioDocumentMigratorRegistry {
     if (this.formats.has(key)) {
       registryError(
         "DUPLICATE_FORMAT",
-        "같은 format id와 payload type의 Studio 문서 format이 이미 등록되어 있습니다.",
+        "같은 format id와 payload type의 Studio 문서 format이 이미 등록돼 있어요.",
         definition
       );
     }
@@ -1366,8 +1366,8 @@ export class StudioDocumentMigratorRegistry {
             ? "PAYLOAD_TYPE_NOT_REGISTERED"
             : "FORMAT_NOT_REGISTERED",
           message: formatKnown
-            ? "이 Studio 문서 payload type을 처리할 format이 등록되어 있지 않습니다."
-            : "이 Studio 문서 format이 registry에 등록되어 있지 않습니다.",
+            ? "이 Studio 문서 payload type을 처리할 format이 등록돼 있지 않아요."
+            : "이 Studio 문서 format이 registry에 등록돼 있지 않아요.",
           recoverable: true,
           recovery: "register-format",
           formatId: source.format.id,
@@ -1384,7 +1384,7 @@ export class StudioDocumentMigratorRegistry {
           severity: "error",
           code: "UNKNOWN_FUTURE_VERSION",
           message:
-            `이 Studio 문서는 현재 빌드(지원 v${definition.currentVersion})보다 새로운 format version(v${source.format.version})으로 저장되었습니다.`,
+            `이 Studio 문서는 현재 빌드(지원 v${definition.currentVersion})보다 새로운 format version(v${source.format.version})으로 저장됐어요. ToonStudio를 업데이트한 뒤 다시 열어 주세요.`,
           recoverable: true,
           recovery: "upgrade-client",
           formatId: source.format.id,
@@ -1401,7 +1401,7 @@ export class StudioDocumentMigratorRegistry {
           severity: "error",
           code: "UNSUPPORTED_PAST_VERSION",
           message:
-            "이 Studio 문서의 format version은 registry가 보존하는 migration 범위보다 오래되었습니다.",
+            "이 Studio 문서의 format version은 registry가 보존하는 migration 범위보다 오래됐어요.",
           recoverable: true,
           recovery: "preserve-source",
           formatId: source.format.id,
@@ -1422,7 +1422,7 @@ export class StudioDocumentMigratorRegistry {
         {
           severity: "error",
           code: "MIGRATION_BUDGET_EXCEEDED",
-          message: frozenStatus6Text("studio.frozenStatus6.envelope.stepBudgetExceeded", "Studio 문서 migration 단계 수가 실행 budget을 넘었습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.envelope.stepBudgetExceeded", "Studio 문서 migration 단계 수가 실행 budget을 넘었어요."),
           recoverable: true,
           recovery: "increase-budget",
           formatId: source.format.id,
@@ -1443,7 +1443,7 @@ export class StudioDocumentMigratorRegistry {
         {
           severity: "error",
           code: "MIGRATION_BUDGET_EXCEEDED",
-          message: frozenStatus6Text("studio.frozenStatus6.envelope.byteBudgetExceeded", "Studio 문서 migration 누적 바이트가 실행 budget을 넘었습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.envelope.byteBudgetExceeded", "Studio 문서 migration 누적 바이트가 실행 budget을 넘었어요."),
           recoverable: true,
           recovery: "increase-budget",
           formatId: source.format.id,
@@ -1463,7 +1463,7 @@ export class StudioDocumentMigratorRegistry {
         {
           severity: "error",
           code: "CHECKSUM_UNAVAILABLE",
-          message: frozenStatus6Text("studio.frozenStatus6.envelope.checksumFailed", "Studio 문서 migration provenance checksum을 계산하지 못했습니다."),
+          message: frozenStatus6Text("studio.frozenStatus6.envelope.checksumFailed", "Studio 문서 migration provenance checksum을 계산하지 못했어요."),
           recoverable: true,
           recovery: "retry-runtime",
           formatId: source.format.id,
@@ -1485,7 +1485,7 @@ export class StudioDocumentMigratorRegistry {
           {
             severity: "error",
             code: "MIGRATION_INVARIANT_VIOLATION",
-            message: frozenStatus6Text("studio.frozenStatus6.envelope.pathBroken", "등록된 Studio 문서 migration 경로가 실행 중 끊어졌습니다."),
+            message: frozenStatus6Text("studio.frozenStatus6.envelope.pathBroken", "등록된 Studio 문서 migration 경로가 실행 중 끊어졌어요."),
             recoverable: true,
             recovery: "fix-migrator",
             formatId: source.format.id,
@@ -1515,7 +1515,7 @@ export class StudioDocumentMigratorRegistry {
           {
             severity: "error",
             code: "MIGRATOR_FAILED",
-            message: frozenStatus6Text("studio.frozenStatus6.envelope.migratorFailed", "Studio 문서 migrator 실행이 실패했습니다."),
+            message: frozenStatus6Text("studio.frozenStatus6.envelope.migratorFailed", "Studio 문서 migrator 실행이 실패했어요."),
             recoverable: true,
             recovery: "fix-migrator",
             formatId: source.format.id,
@@ -1538,7 +1538,7 @@ export class StudioDocumentMigratorRegistry {
             severity: "error",
             code: "MIGRATION_INVARIANT_VIOLATION",
             message:
-              "Studio 문서 migrator가 유효한 canonical envelope를 반환하지 않았습니다.",
+              "Studio 문서 migrator가 유효한 canonical envelope를 돌려주지 않았어요.",
             recoverable: true,
             recovery: "fix-migrator",
             formatId: source.format.id,
@@ -1563,7 +1563,7 @@ export class StudioDocumentMigratorRegistry {
             severity: "error",
             code: "MIGRATION_INVARIANT_VIOLATION",
             message:
-              "Studio 문서 migrator가 format, payload type, document identity, 또는 extension 보존 규칙을 위반했습니다.",
+              "Studio 문서 migrator가 format, payload type, document identity, extension 보존 규칙 중 하나를 어겼어요.",
             recoverable: true,
             recovery: "fix-migrator",
             formatId: source.format.id,
@@ -1585,7 +1585,7 @@ export class StudioDocumentMigratorRegistry {
           {
             severity: "error",
             code: "MIGRATION_BUDGET_EXCEEDED",
-            message: frozenStatus6Text("studio.frozenStatus6.envelope.byteBudgetExceeded", "Studio 문서 migration 누적 바이트가 실행 budget을 넘었습니다."),
+            message: frozenStatus6Text("studio.frozenStatus6.envelope.byteBudgetExceeded", "Studio 문서 migration 누적 바이트가 실행 budget을 넘었어요."),
             recoverable: true,
             recovery: "increase-budget",
             formatId: source.format.id,
@@ -1605,7 +1605,7 @@ export class StudioDocumentMigratorRegistry {
           {
             severity: "error",
             code: "CHECKSUM_UNAVAILABLE",
-            message: frozenStatus6Text("studio.frozenStatus6.envelope.checksumFailed", "Studio 문서 migration provenance checksum을 계산하지 못했습니다."),
+            message: frozenStatus6Text("studio.frozenStatus6.envelope.checksumFailed", "Studio 문서 migration provenance checksum을 계산하지 못했어요."),
             recoverable: true,
             recovery: "retry-runtime",
             formatId: source.format.id,

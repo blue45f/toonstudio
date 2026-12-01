@@ -61,7 +61,7 @@ function wrapError(error: unknown, operation: string): never {
   const invalid = message.includes("마켓 라이브러리");
   throw new StudioMarketplaceLibrarySqliteError(
     invalid ? "invalid" : "unavailable",
-    `마켓 라이브러리 SQLite ${operation}를 완료하지 못했습니다: ${message}`,
+    `마켓 라이브러리 SQLite ${operation} 작업을 끝내지 못했어요: ${message}`,
     { cause: error },
   );
 }
@@ -130,7 +130,7 @@ export function createStudioMarketplaceLibrarySqliteRepository(
           if (packages.length > STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES) {
             throw new StudioMarketplaceLibrarySqliteError(
               "limit",
-              `마켓 라이브러리는 ${STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES}개를 초과할 수 없습니다. 기존 항목은 삭제하지 않았습니다.`,
+              `마켓 라이브러리는 ${STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES}개까지 담을 수 있어요. 기존 항목은 지우지 않았어요.`,
             );
           }
           const persisted: StudioMarketplaceLibraryState = {

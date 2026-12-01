@@ -179,7 +179,7 @@ export async function createStudioProjectWorkspaceSnapshotReader(
           await session.dispose().catch(() => undefined);
         }
       }
-      if (strict && !durableRead) throw new Error("원고의 기기 저장소를 읽을 수 없습니다.");
+      if (strict && !durableRead) throw new Error("원고의 기기 저장소를 읽을 수 없어요.");
       return newestCandidate(candidates);
     },
     dispose: async () => {

@@ -200,7 +200,7 @@ export function StudioPhotoCharacterWizard({
           </p>
           <p className="max-w-sm text-xs leading-relaxed text-fg-3">
             {bt(
-              `"${savedSheet.name}"이(가) 캐릭터 목록에 들어갔어요. AI 코믹 디렉터에서 이 캐릭터를 골라 컷 프롬프트에 반영하면, 매 컷 같은 얼굴로 그려집니다.`,
+              `"${savedSheet.name}"이(가) 캐릭터 목록에 들어갔어요. AI 코믹 디렉터에서 이 캐릭터를 골라 컷 프롬프트에 반영하면, 매 컷 같은 얼굴로 그려져요.`,
               `"${savedSheet.name}" is now in your character list. Pick it in the AI comic director to inject it into panel prompts so every panel draws the same face.`,
             )}
           </p>
@@ -359,7 +359,7 @@ export function StudioPhotoCharacterWizard({
           </div>
           <p className="text-[0.65rem] leading-relaxed text-fg-3">
             {bt(
-              "편집기에서 사진에 거는 필터 프리셋과 같은 스타일들이에요. 다음 단계에서 AI 생성이 이 스타일로 캐릭터를 새로 그립니다.",
+              "편집기에서 사진에 거는 필터 프리셋과 같은 스타일들이에요. 다음 단계에서 AI 생성이 이 스타일로 캐릭터를 새로 그려요.",
               "These are the same styles as the photo filter presets in the editor. In the next step, AI generation redraws your character in this style.",
             )}
           </p>
@@ -374,7 +374,7 @@ export function StudioPhotoCharacterWizard({
             ) : null}
             <p className="text-xs leading-relaxed text-fg-2">
               {selectedStyle
-                ? bt(`"${selectedStyle.label}" 스타일로 캐릭터를 만듭니다.`, `Creating your character in the "${selectedStyle.label}" style.`)
+                ? bt(`"${selectedStyle.label}" 스타일로 캐릭터를 만들어요.`, `Creating your character in the "${selectedStyle.label}" style.`)
                 : null}
             </p>
           </div>
@@ -469,7 +469,7 @@ export function StudioPhotoCharacterWizard({
               </button>
               <p className="text-[0.65rem] leading-relaxed text-fg-3">
                 {bt(
-                  "키가 없어도 사진 자체를 캐릭터 레퍼런스로 캐논에 저장할 수 있어요. 나중에 키를 등록하면 같은 사진으로 다시 생성할 수 있습니다.",
+                  "키가 없어도 사진 자체를 캐릭터 레퍼런스로 캐논에 저장할 수 있어요. 나중에 키를 등록하면 같은 사진으로 다시 생성할 수 있어요.",
                   "Without a key you can still keep the photo itself as the character reference. Register a key later to regenerate from the same photo.",
                 )}
               </p>
@@ -490,8 +490,8 @@ export function StudioPhotoCharacterWizard({
             ) : null}
             <p className="text-[0.68rem] leading-relaxed text-fg-3">
               {generatedDataUrl
-                ? bt("생성된 캐릭터를 캐논에 보관합니다.", "The generated character will be kept in your canon.")
-                : bt("원본 사진을 캐릭터 레퍼런스로 캐논에 보관합니다.", "The original photo will be kept as the character reference.")}
+                ? bt("생성된 캐릭터를 캐논에 보관해요.", "The generated character will be kept in your canon.")
+                : bt("원본 사진을 캐릭터 레퍼런스로 캐논에 보관해요.", "The original photo will be kept as the character reference.")}
               {selectedStyle ? ` ${bt("스타일", "Style")}: ${selectedStyle.label}` : null}
             </p>
           </div>
@@ -513,7 +513,7 @@ export function StudioPhotoCharacterWizard({
               maxLength={CANON_APPEARANCE_MAX}
               rows={3}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder={bt("얼굴·머리·체형이 드러나게 써 주세요. 컷을 그릴 때 이 설명이 함께 쓰여요.", "Describe the face, hair, and build — this text is used when panels are drawn.")}
+              placeholder={bt("얼굴, 머리, 체형이 드러나게 써 주세요. 컷을 그릴 때 이 설명이 함께 쓰여요.", "Describe the face, hair, and build — this text is used when panels are drawn.")}
               className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
           </label>

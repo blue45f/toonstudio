@@ -87,7 +87,7 @@ try {
     const dialog = page.getByRole("dialog", { name: rooftop.title, exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("button", { name: "이 배경 삽입", exact: true })).toBeEnabled();
-    await expect(dialog.getByText(/이용 권리 기록 미확인/u)).toBeVisible();
+    await expect(dialog.getByText(/이용 권리 기록을 아직 확인하지 않았어요/u)).toBeVisible();
     await page.screenshot({ path: path.join(evidence, `${viewport.name}-preview.png`), fullPage: true });
     await dialog.getByRole("button", { name: "원본 픽셀 보기", exact: true }).click();
     await expect(dialog.getByAltText(rooftop.title, { exact: true })).toHaveCSS("width", `${rooftop.width}px`);
@@ -120,7 +120,7 @@ try {
     assert.equal(sceneCounts.emptyQuery, 0, "the empty-state query must not match the catalog");
     await page.getByLabel("배경 이름·장소·분위기 검색", { exact: true }).fill("__studio_2d_smoke_no_matching_scene__");
     await expectSceneCount(page, 0);
-    await expect(page.getByText(/조건에 맞는 배경이 없습니다/u)).toBeVisible();
+    await expect(page.getByText(/조건에 맞는 배경이 없어요/u)).toBeVisible();
     await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
     await page.locator("[data-studio-2d-content-filters] summary").click();
     await page.getByLabel("장소", { exact: true }).selectOption("실내");

@@ -108,7 +108,7 @@ function SharedElementCard({ registry, universe, element, project, scopeKey, lor
 
       <div className="storyworld-universe-usage">
         <h4>작품별 사용 현황</h4>
-        {universe.members.length === 0 ? <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.noMemberWorks", "멤버 작품이 없습니다.")}</p> : null}
+        {universe.members.length === 0 ? <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.noMemberWorks", "멤버 작품이 없어요.")}</p> : null}
         <ul>
           {matrix?.cells.map((cell) => (
             <li key={cell.scopeKey}>
@@ -126,8 +126,8 @@ function SharedElementCard({ registry, universe, element, project, scopeKey, lor
       <div className="storyworld-universe-designate">
         {element.kind === "lore" && options.length === 0 ? (
           <p className="storyworld-settings-hint">
-            이 작품에서 지정할 설정 항목이 아직 연결되지 않았습니다. 세계관 설정 허브에 설정을 등록하고
-            이 화면에 연결되면, 그 설정을 아래에서 골라 공유 요소로 지정할 수 있습니다.
+            이 작품에서 지정할 설정 항목이 아직 연결되지 않았어요. 세계관 설정 허브에 설정을 등록하고
+            이 화면에 연결되면, 그 설정을 아래에서 골라 공유 요소로 지정할 수 있어요.
           </p>
         ) : null}
         <label>
@@ -214,7 +214,7 @@ function SharedElementCard({ registry, universe, element, project, scopeKey, lor
             }}
             type="button"
           >
-            <Trash2 aria-hidden size={15} /> {confirmDelete ? "정말 삭제 — 지정 기록도 함께 지워집니다" : "공유 요소 삭제"}
+            <Trash2 aria-hidden size={15} /> {confirmDelete ? "정말 삭제: 지정 기록도 함께 지워져요" : "공유 요소 삭제"}
           </button>
         </div>
       </details>
@@ -248,7 +248,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
     void loadStoryworldUniverseRegistry().then((loaded) => {
       if (active) setRegistry(loaded);
     }).catch((caught: unknown) => {
-      if (active) setLoadError(caught instanceof Error ? caught.message : translateNow("studio.storyworldStatus.universe.loadFailed", "공유 세계관을 열 수 없습니다."));
+      if (active) setLoadError(caught instanceof Error ? caught.message : translateNow("studio.storyworldStatus.universe.loadFailed", "공유 세계관을 열 수 없어요."));
     });
     return () => { active = false; };
   }, [attempt]);
@@ -268,7 +268,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
     setRegistry(next);
     setSaveError(null);
     void saveStoryworldUniverseRegistry(next).catch(() => {
-      setSaveError(t("studio.storyworldStatus.universe.saveFailed", "공유 세계관을 저장하지 못했습니다. 변경은 이 탭에만 남아 있습니다."));
+      setSaveError(t("studio.storyworldStatus.universe.saveFailed", "공유 세계관을 저장하지 못했어요. 변경은 이 탭에만 남아 있어요."));
     });
   };
 
@@ -276,8 +276,8 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
     return (
       <div className="storyworld-tab-stack">
         <section className="storyworld-panel">
-          <h2>{t("studio.storyworldStatus.universe.loadFailedTitle", "공유 세계관을 열 수 없습니다")}</h2>
-          <p role="alert">{loadError} 저장된 원본은 변경하지 않았습니다.</p>
+          <h2>{t("studio.storyworldStatus.universe.loadFailedTitle", "공유 세계관을 열 수 없어요")}</h2>
+          <p role="alert">{loadError} 저장된 원본은 변경하지 않았어요.</p>
           <button className="storyworld-button" onClick={() => setAttempt((value) => value + 1)} type="button">다시 열기</button>
         </section>
       </div>
@@ -287,7 +287,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
     return (
       <div className="storyworld-tab-stack">
         <section className="storyworld-panel">
-          <p role="status">{t("studio.storyworldStatus.universe.loadingRegistry", "공유 세계관 레지스트리를 여는 중입니다.")}</p>
+          <p role="status">{t("studio.storyworldStatus.universe.loadingRegistry", "공유 세계관 레지스트리를 여는 중이에요.")}</p>
         </section>
       </div>
     );
@@ -303,14 +303,14 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
           <div>
             <h2><Globe2 aria-hidden size={18} /> 공유 세계관</h2>
             <p>
-              여러 작품이 한 세계관을 공유하도록 묶고, 캐릭터·장소·사실·설정 항목을 작품 간 공유 요소로 명시 지정합니다.
-              공유는 복사가 아니라 참조 기록이며, 자동 연결은 하지 않습니다.
+              여러 작품이 한 세계관을 공유하도록 묶고, 캐릭터, 장소, 사실, 설정 항목을 작품 간 공유 요소로 명시 지정해요.
+              공유는 복사가 아니라 참조 기록이며, 자동 연결은 하지 않아요.
             </p>
           </div>
         </div>
         <p className="storyworld-settings-hint">
-          경계: 이 레지스트리는 이 브라우저의 로컬 저장소 범위에서만 관리됩니다. 서버 동기화·협업자 공유·다른 기기 전파는
-          서버 계약이 필요합니다. 다른 작품의 요소 실재 여부는 그 작품의 스토리월드 랩을 열 때 현재 작품 기준으로만 확정됩니다.
+          경계: 이 레지스트리는 이 브라우저의 로컬 저장소 범위에서만 관리돼요. 서버 동기화, 협업자 공유, 다른 기기 전파는
+          서버 계약이 필요해요. 다른 작품의 요소 실재 여부는 그 작품의 스토리월드 랩을 열 때 현재 작품 기준으로만 확정돼요.
         </p>
         {saveError ? <p className="storyworld-inline-error" role="alert">{saveError}</p> : null}
 
@@ -342,7 +342,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
         </div>
 
         {universe === null ? (
-          <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.emptyUniverses", "아직 공유 세계관이 없습니다. 위에서 만들면 이 작품을 멤버로 넣을 수 있습니다.")}</p>
+          <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.emptyUniverses", "아직 공유 세계관이 없어요. 위에서 만들면 이 작품을 멤버로 넣을 수 있어요.")}</p>
         ) : (
           <>
             <div className="storyworld-universe-meta">
@@ -377,7 +377,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
             <div className="storyworld-universe-members">
               <h3>멤버 작품 ({universe.members.length})</h3>
               <p className="storyworld-settings-hint">
-                현재 작품: {project.title} <code>{scopeKey}</code> — {isMember ? "멤버입니다." : "아직 멤버가 아닙니다."}
+                현재 작품: {project.title} <code>{scopeKey}</code> — {isMember ? "멤버예요." : "아직 멤버가 아니에요."}
               </p>
               {isMember ? (
                 <button
@@ -442,7 +442,7 @@ export function StudioStoryworldUniverse({ project, scopeKey, loreElements }: {
 
             <div className="storyworld-universe-elements">
               {universe.sharedElements.length === 0 ? (
-                <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.emptySharedElements", "아직 공유 요소가 없습니다. 공유할 캐릭터·장소·사실·설정 항목을 정의하고, 각 작품에서 자기 요소를 지정해 연결하세요.")}</p>
+                <p className="storyworld-settings-hint">{t("studio.storyworldStatus.universe.emptySharedElements", "아직 공유 요소가 없어요. 공유할 캐릭터, 장소, 사실, 설정 항목을 정하고, 각 작품에서 자기 요소를 지정해 연결하세요.")}</p>
               ) : null}
               {universe.sharedElements.map((element) => (
                 <SharedElementCard

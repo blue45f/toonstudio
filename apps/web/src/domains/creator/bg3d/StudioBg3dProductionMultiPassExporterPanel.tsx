@@ -51,8 +51,8 @@ function resolveStartDisabledReason(
   disabled: boolean,
   batch: StudioBg3dProductionBatchRuntime,
 ): string | null {
-  if (disabled || batch.isRendering) return "다른 3D 캡처 또는 장면 작업이 진행 중입니다.";
-  if (!batch.recoveryReady) return bg3dPanelStatusText("studio.bg3dPanelStatus.productionMultiPassExporter.recoveryPermissionFailed", "현재 문서의 복구 권한을 준비하지 못했습니다.");
+  if (disabled || batch.isRendering) return "다른 3D 캡처 또는 장면 작업이 진행 중이에요.";
+  if (!batch.recoveryReady) return bg3dPanelStatusText("studio.bg3dPanelStatus.productionMultiPassExporter.recoveryPermissionFailed", "현재 문서의 복구 권한을 준비하지 못했어요.");
   if (batch.blockedReason) return batch.blockedReason;
   if (batch.selectedShotIds.length === 0) return "배치 출력할 컷을 하나 이상 선택하세요.";
   if (batch.selectedPasses.length === 0) return "PNG 렌더 패스를 하나 이상 선택하세요.";
@@ -105,7 +105,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
             <span>프로덕션 컷 멀티패스</span>
           </div>
           <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-            저장된 실제 컷을 기존 복구 저장소·LT Worker·PSD·ZIP 검증 파이프라인으로 출력합니다.
+            저장된 실제 컷을 기존 복구 저장소·LT Worker·PSD·ZIP 검증 파이프라인으로 출력해요.
           </p>
         </div>
         <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-[0.56rem] font-bold text-good">
@@ -274,7 +274,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           <span>
             컷별 레이어 PSD
             <span className="mt-0.5 block font-normal leading-relaxed text-fg-3">
-              모든 컷의 PSD가 준비되어야 다운로드합니다.
+              모든 컷의 PSD가 준비되어야 다운로드해요.
             </span>
           </span>
         </label>
@@ -290,7 +290,7 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           <span>
             컷 검수 콘택트 시트
             <span className="mt-0.5 block font-normal leading-relaxed text-fg-3">
-              대표 이미지를 12컷씩 묶어 순서·연속성을 빠르게 확인합니다.
+              대표 이미지를 12컷씩 묶어 순서·연속성을 빠르게 확인해요.
             </span>
           </span>
         </label>
@@ -389,8 +389,8 @@ export function StudioBg3dProductionMultiPassExporterPanel({
           Capture v2 고급 패스 연결 현황
         </summary>
         <p className="mt-2 text-[0.56rem] leading-relaxed text-fg-3">
-          아래 데이터는 캡처 계약에는 존재하지만, 복구·manifest·PNG/PSD 무결성 검증까지 끝난 뒤에만
-          프로덕션 선택 항목으로 승격합니다.
+          아래 데이터는 캡처 계약에는 존재하지만, 복구, manifest, PNG/PSD 무결성 검증까지 끝난 뒤에만
+          프로덕션 선택 항목으로 승격해요.
         </p>
         <ul className="mt-2 grid gap-1.5">
           {STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES.map((pass) => (

@@ -9,13 +9,20 @@ import { StudioAiProjectHandoffHost } from "../ai/StudioAiProjectHandoffHost";
 import { STUDIO_BRUSH_PACK_ACCEPT } from "../brush/studio-brush-pack-format";
 import { STUDIO_CANVAS_IMAGE_ACCEPT } from "../studio-legacy-editor-runtime-helpers";
 import { StudioDestructiveConfirmHost } from "../StudioDestructiveConfirmHost";
+import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-supergap-runtime-hub-lazy";
 import { StudioVrmProjectArchiveAttestationHost } from "../runtime-leaves/studio-vrm-archive-attestation-lazy";
-import { StudioImportHandoffHost } from "./StudioImportHandoffHost";
+import { lazy, Suspense } from "react";
+import { useLocation } from "react-router-dom";
+import { POSER_CUT_QUERY } from "../studio-workspace-route";
+import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioMobileBackStackHost } from "./StudioMobileBackStackHost";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
+const PoserCutHandoff = lazy(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })));
+
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
+  const poserCut = new URLSearchParams(useLocation().search).get(POSER_CUT_QUERY);
   const {
     brushPackImportInputRef,
     brushPackImporting,
@@ -26,6 +33,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
     handleImportProject,
     handleImportProjectArchive,
     handleImportPsd,
+    importWorkspaceReady,
     interchangeImportBusy,
     interchangeImportInputRef,
     onPickImage,
@@ -56,7 +64,13 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
     {/* AI 보조 대화상자. 열림 상태가 저장소에 있어 AI 허브(도구 팝오버)가 닫혀도 대화상자는 남는다. */}
     <AiAssistDialogHostEntry />
     <StudioVrmProjectArchiveAttestationHost />
-    <StudioImportHandoffHost
+    <StudioSupergapRuntimeHubLazyHost />
+    {poserCut && <Suspense fallback={null}><PoserCutHandoff key={poserCut} id={poserCut} owner={s.studioAuthUserId}
+      ready={s.poserCutInsertReady && !collaborationDocumentLocked && !s.pageEditLocked}
+      exists={(id) => s.pages.some((page) => page.elements.some((el) => el.id === id))}
+      insert={s.insertPoserCut} /></Suspense>}
+    <StudioImportHandoffEntry
+      workspaceReady={importWorkspaceReady}
       brushPackImporting={brushPackImporting}
       collaborationDocumentLocked={collaborationDocumentLocked}
       interchangeImportBusy={interchangeImportBusy}
@@ -87,7 +101,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         className="mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger-soft/20 px-3 py-2 text-xs text-danger"
       >
         <span className="min-w-0 flex-1 font-medium leading-relaxed">
-          {editorShellStatusText("studio.editorShellStatus.hosts.recoverySaveFailed", "이 기기에 복구 기록을 저장하지 못했습니다. 편집은 계속할 수 있지만, 탭을 닫기 전에 프로젝트를 저장하거나 완전한 사본을 받아 주세요.")}
+          {editorShellStatusText("studio.editorShellStatus.hosts.recoverySaveFailed", "이 기기에 복구 기록을 저장하지 못했어요. 편집은 계속할 수 있지만, 탭을 닫기 전에 프로젝트를 저장하거나 완전한 사본을 받아 주세요.")}
         </span>
         <button
           type="button"
@@ -104,7 +118,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         aria-live="polite"
         className="mx-3 mt-2 shrink-0 rounded-xl border border-warning/35 bg-warning-soft/20 px-3 py-2 text-xs font-medium text-warning"
       >
-        복구 기록을 다시 저장하고 있습니다. 편집은 계속할 수 있습니다.
+        복구 기록을 다시 저장하고 있어요. 편집은 계속할 수 있어요.
       </div>
     ) : null}
     {watermarkPreferenceSnapshot.state === "memory-only" ? (
@@ -165,7 +179,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         className="hidden"
         disabled={brushPackImporting}
         onChange={(event) => void handleBrushPackImportFromMenu(event)}
-        aria-label="브러시 가져오기 (ABR · MYB · KPP · SUT · SUTG · Krita 번들 · JSON)"
+        aria-label="브러시 가져오기 (ABR, MYB, KPP, SUT, SUTG, Krita 번들, JSON)"
       />
       <input
         ref={psdImportInputRef}

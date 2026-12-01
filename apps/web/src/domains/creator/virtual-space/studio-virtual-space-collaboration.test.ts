@@ -279,7 +279,7 @@ describe("follow distance band", () => {
     expect(followModeCopy("following", "희준").ko).toContain("희준");
     expect(followModeCopy("paused").ko).toContain("일시정지");
     expect(followModeCopy("reconnecting").en).toContain("leader");
-    expect(followModeCopy("leader-left").ko).toContain("떠났습니다");
+    expect(followModeCopy("leader-left").ko).toContain("떠났어요");
     expect(followBandCopy("too-close").ko).toContain("가까워요");
     expect(followBandCopy("lost").en).toContain("far away");
   });

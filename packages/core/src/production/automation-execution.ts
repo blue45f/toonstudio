@@ -106,7 +106,7 @@ function notificationHref(projectId: string): string {
 function explanationText(match: AutomationRuleMatch): string {
   return match.explanation.length > 0
     ? match.explanation.join(" · ")
-    : "자동화 조건이 충족됐습니다.";
+    : "자동화 조건이 충족됐어요.";
 }
 
 export function deriveProductionAutomationExecutionPlan(
@@ -228,7 +228,7 @@ export function deriveProductionAutomationExecutionPlan(
             dueAt: new Date(now.getTime() + action.dueInHours * 3_600_000).toISOString(),
             estimateHours: null,
             completionCriteria: [
-              "자동화가 감지한 원인을 확인합니다.",
+              "자동화가 감지한 원인을 확인해요.",
               ...match.explanation.slice(0, 4),
             ],
             sourceAgreementMilestoneId: null,
@@ -245,7 +245,7 @@ export function deriveProductionAutomationExecutionPlan(
             actionFingerprint: semanticAction,
             assignmentId,
             title: `${sourceTask?.title ?? match.sourceId} 상태 변경 검토`,
-            body: `${action.taskStatus} 상태 전환은 사람 확인 후 수행해야 합니다. · ${explanationText(match)}`,
+            body: `${action.taskStatus} 상태로 바꾸기 전에 사람이 확인해야 해요. · ${explanationText(match)}`,
             urgency: "warning",
             occurrence,
           });

@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI aktiboak sortzea",
   "studio.assetMenu.aiCreatorIdle": "AI aktiboak sortzea",
   "studio.assetMenu.aiCreatorSubtext": "Sortu zure materiala deskribapenekin",
-  "studio.assetMenu.aiDisclosureLine1": "Sortu irudiak AI sortzailearekin (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Sortu irudiak AI sortzailearekin (irudietarako zure gakorik ez baduzu, Cloudflare-ren AI doakoa).",
   "studio.assetMenu.aiDisclosureLine2": "txapa bat bistaratzen da,",
   "studio.assetMenu.aiDisclosureLine3": "Ez ditut besteen lanak edo benetako pertsonak sortzen.",
   "studio.assetMenu.promptPlaceholder": "Adibideak: kale euritsuaren hondoa, atrezzo magikoa, harridurazko espresioa duen pertsonaia",

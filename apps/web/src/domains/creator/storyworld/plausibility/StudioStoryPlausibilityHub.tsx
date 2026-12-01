@@ -299,7 +299,7 @@ export function StudioStoryPlausibilityHub(props: StudioStoryPlausibilityHubProp
                 <input checked={includeQuotes} onChange={(event) => setIncludeQuotes(event.target.checked)} type="checkbox" />
                 {" "}근거에 원고 인용 넣기
               </label>
-              <p className="plausibility-hint">이메일·전화번호·주소 같은 개인 정보와 긴 토큰은 [가림]으로 바꿔요. 원고 전문은 담지 않아요.</p>
+              <p className="plausibility-hint">이메일, 전화번호, 주소 같은 개인 정보와 긴 토큰은 [가림]으로 바꿔요. 원고 전문은 담지 않아요.</p>
               <div className="plausibility-hub__actions">
                 <button className="storyworld-button" disabled={!check.report} onClick={() => exportAs("md")} type="button">Markdown 파일</button>
                 <button className="storyworld-button" disabled={!check.report} onClick={() => exportAs("json")} type="button">JSON 파일</button>

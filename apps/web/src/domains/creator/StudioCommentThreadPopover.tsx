@@ -338,7 +338,7 @@ export function StudioCommentThreadPopover({
   const busy = syncing || submitting || pendingMutation !== null;
   const replyRestriction = mutationDisabledReason
     ?? (thread.resolved
-      ? frozenStatus4Text("studio.frozenStatus4.comment.resolvedReason", "해결된 댓글입니다. 다시 열면 답글을 남길 수 있어요.")
+      ? frozenStatus4Text("studio.frozenStatus4.comment.resolvedReason", "해결된 댓글이에요. 다시 열면 답글을 남길 수 있어요.")
       : atReplyLimit
         ? frozenStatus4Text("studio.frozenStatus4.comment.replyLimit", { max: STUDIO_COMMENTS_MAX_REPLIES_PER_THREAD }, "답글은 댓글당 최대 {max}개까지 남길 수 있어요.")
         : !capabilities.reply
@@ -753,7 +753,7 @@ export function StudioCommentThreadPopover({
           </header>
 
           <p id={descriptionId} className="sr-only">
-            캔버스 위치에 연결된 댓글 대화입니다. 필요하면 전체 대화를 펼치고 빠르게 답글을 남길 수 있습니다.
+            캔버스 위치에 연결된 댓글 대화예요. 필요하면 전체 대화를 펼치고 바로 답글을 남길 수 있어요.
           </p>
 
           <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:thin]">
@@ -959,7 +959,7 @@ export function StudioCommentThreadPopover({
                 <button
                   type="submit"
                   disabled={!replyAllowed || busy || !replyBody.trim()}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                 >
                   {pendingMutation === "reply" || submitting ? (
                     <LoaderCircle size={13} className="animate-spin motion-reduce:animate-none" aria-hidden />

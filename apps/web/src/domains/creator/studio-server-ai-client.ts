@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
 import { completeWithUserTextKey } from "@/shared/ai/unified-ai-settings";
 import {
@@ -80,6 +82,36 @@ export type StudioServerAiStatus = {
     globalDailyRequestLimit?: number;
     globalDailyTokenLimit?: number;
   };
+  /** 키 없는 무료 이미지 생성(`POST /studio-ai/images`). 서버가 이 능력을 모르면 없다. */
+  images?: StudioServerFreeImageStatus;
+};
+
+export type StudioServerFreeImageStatus = {
+  configured: boolean;
+  model: string;
+  width: number;
+  height: number;
+  userDailyLimit: number;
+  /** 제공자의 데이터 학습 정책 분류(화면 언어로 옮길 때 쓴다). 서버가 모르면 없다. */
+  dataUsage?: "training" | "no-training" | "unconfirmed" | "varies";
+  /** 제공자별 데이터 약관 문구(서버가 한국어로만 준다). */
+  dataTermsLabel?: string;
+  /** 캐릭터 시트 등 참조 이미지를 함께 받는 무료 생성(FLUX.2 klein). 서버가 모르면 없다. */
+  references?: StudioServerFreeImageReferenceStatus;
+};
+
+export type StudioServerFreeImageReferenceStatus = {
+  configured: boolean;
+  model: string;
+  maxReferences: number;
+  /** 참조 한 장의 가로·세로 상한(px). */
+  maxEdge: number;
+};
+
+/** 무료 참조 생성에 보내는 참조 한 장(서버가 형식·크기를 다시 검사한다). */
+export type StudioServerFreeImageReference = {
+  contentType: "image/png" | "image/jpeg";
+  base64: string;
 };
 
 /** 텍스트 AI 요청에서 내 키와 ToonStudio AI의 순서(화면 표시용). completeStudioServerText와 같은 규칙이다. */
@@ -194,13 +226,136 @@ function parseStudioServerAiStatus(value: unknown): StudioServerAiStatus {
       ? {}
       : { settingsHref: text(source.settingsHref, 500) }),
     ...(quota ? { quota } : {}),
+    ...(parseFreeImageStatus(source.images) ?? {}),
+  };
+}
+
+const FREE_IMAGE_DATA_USAGES = ["training", "no-training", "unconfirmed", "varies"] as const;
+
+function parseFreeImageStatus(value: unknown): { images: StudioServerFreeImageStatus } | undefined {
+  if (!isRecord(value)) return undefined;
+  const width = count(value.width);
+  const height = count(value.height);
+  const userDailyLimit = count(value.userDailyLimit);
+  if (!width || !height || userDailyLimit === undefined) return undefined;
+  const dataTermsLabel = text(value.dataTermsLabel, 200);
+  const dataUsage = FREE_IMAGE_DATA_USAGES.find((usage) => usage === value.dataUsage);
+  const references = parseFreeImageReferenceStatus(value.references);
+  return {
+    images: {
+      configured: value.configured === true,
+      model: text(value.model, 200) ?? "",
+      width,
+      height,
+      userDailyLimit,
+      ...(dataUsage ? { dataUsage } : {}),
+      ...(dataTermsLabel ? { dataTermsLabel } : {}),
+      ...(references ? { references } : {}),
+    },
+  };
+}
+
+function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageReferenceStatus | undefined {
+  if (!isRecord(value)) return undefined;
+  const maxReferences = count(value.maxReferences);
+  const maxEdge = count(value.maxEdge);
+  if (!maxReferences || !maxEdge) return undefined;
+  return {
+    configured: value.configured === true,
+    model: text(value.model, 200) ?? "",
+    maxReferences: Math.min(maxReferences, 4),
+    maxEdge: Math.min(maxEdge, 1_024),
   };
 }
 
 export async function getStudioServerAiStatus(signal?: AbortSignal): Promise<StudioServerAiStatus> {
-  return parseStudioServerAiStatus(
-    await api.get<unknown>("/studio-ai/status", { signal }),
+  let status: StudioServerAiStatus;
+  try {
+    status = parseStudioServerAiStatus(await api.get<unknown>("/studio-ai/status", { signal }));
+  } catch (error) {
+    // 다시 받지 못한 상태는 믿지 않는다. 호스트도 상태를 비우므로 패널이 지난 "준비됨"으로 버튼을 열어 두지 않게 한다.
+    publishStudioServerFreeImageStatus(null);
+    throw error;
+  }
+  publishStudioServerFreeImageStatus(status.images ?? null);
+  return status;
+}
+
+// 서버 무료 이미지 상태 구독. 상태 응답은 편집기 호스트가 한 번 받아 두는데, 배경 패널·장면 이미지
+// 화면처럼 호스트 props가 닿지 않는 곳도 "개인 키 없이 그릴 수 있는가"를 알아야 해서 마지막 응답의
+// images 항목만 모듈 범위에 둔다. 아직 받지 못했으면 null(무료 이미지 없음으로 본다).
+let latestFreeImageStatus: StudioServerFreeImageStatus | null = null;
+const freeImageStatusListeners = new Set<() => void>();
+
+function publishStudioServerFreeImageStatus(status: StudioServerFreeImageStatus | null): void {
+  latestFreeImageStatus = status;
+  for (const listener of freeImageStatusListeners) listener();
+}
+
+function subscribeStudioServerFreeImageStatus(listener: () => void): () => void {
+  freeImageStatusListeners.add(listener);
+  return () => {
+    freeImageStatusListeners.delete(listener);
+  };
+}
+
+/** 마지막으로 받은 서버 상태의 무료 이미지 항목. 상태를 아직 받지 못했으면 null. */
+export function useStudioServerFreeImageStatus(): StudioServerFreeImageStatus | null {
+  return useSyncExternalStore(
+    subscribeStudioServerFreeImageStatus,
+    () => latestFreeImageStatus,
+    () => null,
   );
+}
+
+/**
+ * 무료 이미지 생성 응답이 알려 준 오늘(UTC) 장수. 상태 응답에는 남은 장수가 없어 생성 응답·한도 오류에서 받아 둔다.
+ * 하루 잠금은 사용자 장수가 0일 때뿐이다. 서버는 서비스 전체 한도와 제공자의 짧은 속도 제한을 같은 코드
+ * (FREE_AI_IMAGE_POOL_EXHAUSTED)로 알려서, 그때는 coolingDownUntil까지 잠시만 쉬고 시각이 지나면 저절로 푼다.
+ */
+export type StudioServerFreeImageQuota = {
+  readonly userRemaining?: number;
+  readonly userDailyLimit?: number;
+  readonly coolingDownUntil?: number;
+  readonly utcDate: string;
+};
+
+export const STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS = 60_000;
+let latestFreeImageQuota: StudioServerFreeImageQuota | null = null;
+const freeImageQuotaListeners = new Set<() => void>();
+const utcDateOf = (now: Date) => now.toISOString().slice(0, 10);
+
+/** 오늘(UTC) 받은 장수. 날짜가 지났으면 null(UTC 자정에 장수가 다시 찬다). */
+export function readStudioServerFreeImageQuota(now: Date = new Date()): StudioServerFreeImageQuota | null {
+  return latestFreeImageQuota?.utcDate === utcDateOf(now) ? latestFreeImageQuota : null;
+}
+
+function publishStudioServerFreeImageQuota(next: Omit<StudioServerFreeImageQuota, "utcDate">): void {
+  latestFreeImageQuota = { ...next, utcDate: utcDateOf(new Date()) };
+  for (const listener of freeImageQuotaListeners) listener();
+}
+
+function coolDownStudioServerFreeImage(known: StudioServerFreeImageQuota | null): void {
+  const until = Date.now() + STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS;
+  publishStudioServerFreeImageQuota({ ...known, coolingDownUntil: until });
+  globalThis.setTimeout(() => {
+    const current = latestFreeImageQuota;
+    if (current?.coolingDownUntil !== until) return;
+    const { coolingDownUntil: _ended, ...rest } = current;
+    latestFreeImageQuota = rest;
+    for (const listener of freeImageQuotaListeners) listener();
+  }, STUDIO_SERVER_FREE_IMAGE_COOLDOWN_MS);
+}
+
+function subscribeStudioServerFreeImageQuota(listener: () => void): () => void {
+  freeImageQuotaListeners.add(listener);
+  return () => {
+    freeImageQuotaListeners.delete(listener);
+  };
+}
+
+export function useStudioServerFreeImageQuota(): StudioServerFreeImageQuota | null {
+  return useSyncExternalStore(subscribeStudioServerFreeImageQuota, readStudioServerFreeImageQuota, () => null);
 }
 
 const OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/u;
@@ -324,7 +479,7 @@ const PERSONAL_FALLBACK_CODES = new Set([
 ]);
 
 function loginRequiredMessage(): string {
-  return aiErrorText("studio.aiError.server.loginRequired", "로그인하면 자동 무료 AI를 바로 사용할 수 있어요. 현재 입력은 그대로 유지됩니다. 로그인하지 않으려면 통합 AI 설정에서 개인 무료 API 키를 연결하세요.");
+  return aiErrorText("studio.aiError.server.loginRequired", "로그인하면 자동 무료 AI를 바로 사용할 수 있어요. 현재 입력은 그대로 유지돼요. 로그인하지 않으려면 통합 AI 설정에서 개인 무료 API 키를 연결하세요.");
 }
 
 function exhaustedMessage(): string {
@@ -468,13 +623,136 @@ export async function completeStudioServerText(
       return {
         ok: false,
         code: "network_error",
-        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소되었습니다. 같은 요청을 다른 공급자로 자동 재전송하지 않았습니다."),
+        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
       };
     }
     return {
       ok: false,
       code: code === "FREE_AI_POOL_EXHAUSTED" ? "free_exhausted" : "http_error",
       error: await getApiErrorMessage(error, aiErrorText("studio.aiError.server.requestFailed", "자동 무료 AI 요청에 실패했어요.")),
+    };
+  }
+}
+
+export interface StudioServerFreeImage {
+  dataUrl: string;
+  width: number;
+  height: number;
+  provider: string;
+  model: string;
+  userRemaining?: number;
+  userDailyLimit?: number;
+}
+
+/** 서버의 이미지 제한 시간(60초)보다 조금 길게 기다려, 이미 만든 이미지를 브라우저가 먼저 끊지 않게 한다. */
+export const STUDIO_SERVER_FREE_IMAGE_TIMEOUT_MS = 75_000;
+/** 서버가 받는 무료 이미지 설명 상한(POST /studio-ai/images의 strict 검증과 같다). */
+export const STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH = 2_000;
+const BASE64_PAYLOAD = /^[A-Za-z0-9+/]+={0,2}$/u;
+const FREE_IMAGE_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+let freeImageOperationSequence = 0;
+
+function nextFreeImageOperationId(): string {
+  freeImageOperationSequence += 1;
+  const entropy = globalThis.crypto?.randomUUID?.()
+    ?? `${Date.now().toString(36)}-${freeImageOperationSequence.toString(36)}`;
+  return `free-image-${entropy}-${freeImageOperationSequence.toString(36)}`.slice(0, 128);
+}
+
+function parseStudioServerFreeImage(value: unknown): StudioServerFreeImage | null {
+  if (!isRecord(value) || !isRecord(value.image)) return null;
+  const base64 = typeof value.image.base64 === "string" ? value.image.base64 : "";
+  if (!base64 || base64.length % 4 !== 0 || !BASE64_PAYLOAD.test(base64)) return null;
+  const contentType = typeof value.image.contentType === "string" ? value.image.contentType : "";
+  if (!FREE_IMAGE_CONTENT_TYPES.has(contentType)) return null;
+  const width = count(value.image.width);
+  const height = count(value.image.height);
+  if (!width || !height) return null;
+  const quota = isRecord(value.quota) ? value.quota : {};
+  const userRemaining = count(quota.userRemaining);
+  const userDailyLimit = count(quota.userDailyLimit);
+  return {
+    dataUrl: `data:${contentType};base64,${base64}`,
+    width,
+    height,
+    provider: text(value.provider, 40) ?? "unknown",
+    model: text(value.model, 200) ?? "unknown",
+    ...(userRemaining === undefined ? {} : { userRemaining }),
+    ...(userDailyLimit === undefined ? {} : { userDailyLimit }),
+  };
+}
+
+/**
+ * 키 없는 무료 이미지 생성. 서버가 무료 풀(Cloudflare FLUX.1-schnell, 참조가 있으면 FLUX.2 klein)로
+ * 1024×1024 이미지 한 장을 만들고, 사용자·서비스 전체 일일 장수를 지킨다. 같은 요청을 자동으로 다시 보내지
+ * 않는다(작업 식별자당 한 번).
+ */
+export async function generateStudioServerFreeImage(
+  input: {
+    prompt: string;
+    seed?: number;
+    operationId?: string;
+    references?: readonly StudioServerFreeImageReference[];
+  },
+  signal?: AbortSignal,
+): Promise<StudioServerAiResult<StudioServerFreeImage>> {
+  const operationId = canonicalStudioServerAiOperationId(input.operationId ?? nextFreeImageOperationId());
+  if (!operationId) {
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.server.invalidOperationId", "AI 요청 식별자가 올바르지 않아요.") };
+  }
+  try {
+    const raw = await api.post<unknown>("/studio-ai/images", {
+      promptVersion: 1,
+      prompt: input.prompt.trim().slice(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH),
+      ...(input.seed === undefined ? {} : { seed: input.seed }),
+      ...(input.references?.length ? { references: input.references.slice(0, 4) } : {}),
+    }, {
+      signal,
+      headers: { "Idempotency-Key": operationId },
+      timeout: STUDIO_SERVER_FREE_IMAGE_TIMEOUT_MS,
+      totalTimeout: STUDIO_SERVER_FREE_IMAGE_TIMEOUT_MS + 5_000,
+    });
+    const image = parseStudioServerFreeImage(raw);
+    if (image?.userRemaining !== undefined) {
+      const { userRemaining, userDailyLimit } = image;
+      publishStudioServerFreeImageQuota({ userRemaining, ...(userDailyLimit === undefined ? {} : { userDailyLimit }) });
+    }
+    if (image) return { ok: true, data: image };
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.server.freeImageResponseInvalid", "무료 이미지 AI 응답에서 그림을 찾지 못했어요.") };
+  } catch (error) {
+    if (signal?.aborted) {
+      return {
+        ok: false,
+        code: "network_error",
+        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
+      };
+    }
+    const code = httpErrorCode(error);
+    if (code === "FREE_AI_LOGIN_REQUIRED") {
+      return { ok: false, code: "login_required", error: aiErrorText("studio.aiError.server.freeImageLoginRequired", "로그인하면 무료 이미지 AI로 바로 그릴 수 있어요. 로그인하지 않으려면 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
+    }
+    const knownQuota = readStudioServerFreeImageQuota();
+    if (code === "FREE_AI_IMAGE_DAILY_LIMIT") {
+      publishStudioServerFreeImageQuota({ ...knownQuota, userRemaining: 0 });
+      return { ok: false, code: "free_exhausted", error: aiErrorText("studio.aiError.server.freeImageDailyLimit", "오늘 만들 수 있는 무료 이미지를 모두 만들었어요. UTC 자정 이후 다시 시도하거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
+    }
+    if (code === "FREE_AI_IMAGE_POOL_EXHAUSTED") {
+      coolDownStudioServerFreeImage(knownQuota);
+      return { ok: false, code: "free_exhausted", error: aiErrorText("studio.aiError.server.freeImagePoolExhausted", "오늘 서비스 전체의 무료 이미지 한도가 소진됐어요. UTC 자정 이후 다시 시도하거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요.") };
+    }
+    if (code === "FREE_AI_IMAGE_UNAVAILABLE") {
+      return { ok: false, code: "http_error", error: aiErrorText("studio.aiError.server.freeImageUnavailable", "무료 이미지 AI를 지금 쓸 수 없어요. 통합 AI 설정에서 내 이미지 API 키를 연결하면 바로 그릴 수 있어요.") };
+    }
+    if (code === "FREE_AI_IMAGE_REFERENCE_INVALID") {
+      return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.server.freeImageReferenceInvalid", "참조 이미지를 무료 이미지 AI로 보낼 수 없어요. 참조 팩의 이미지를 PNG나 JPEG로 다시 넣어 주세요.") };
+    }
+    if (code === "FREE_AI_IMAGE_REJECTED") {
+      return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.server.freeImageRejected", "이미지 AI가 이 설명으로는 그리지 않았어요. 표현을 바꿔 다시 시도해 주세요.") };
+    }
+    return {
+      ok: false,
+      code: "http_error",
+      error: await getApiErrorMessage(error, aiErrorText("studio.aiError.server.freeImageFailed", "무료 이미지 AI 요청을 마치지 못했어요. 같은 요청을 자동으로 다시 보내지 않았으니 잠시 후 다시 시도해 주세요.")),
     };
   }
 }

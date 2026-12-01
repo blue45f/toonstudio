@@ -11,7 +11,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
     id: "background",
     title: { ko: "배경·3D", en: "Backgrounds & 3D" },
     summary: {
-      ko: "공간의 투시와 카메라 기준을 잡아 배경 작화의 토대를 만드는 단계입니다.",
+      ko: "공간의 투시와 카메라 기준을 잡아 배경 작화의 토대를 만드는 단계예요.",
       en: "The stage that sets spatial perspective and camera references as the foundation for background art.",
     },
     tools: [
@@ -69,7 +69,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
       {
         name: { ko: "APOC 에셋", en: "APOC Asset" },
         role: {
-          ko: "각도를 바꿔 쓸 수 있는 3D와 바로 쓰는 2D 소재를 사고파는 에셋 스토어",
+          ko: "각도를 바꿔 쓸 수 있는 3D와 바로 쓰는 2D 소재를 사고파는 소재 스토어",
           en: "Asset store for ready-to-use 2D assets and angle-adjustable 3D assets",
         },
         kind: "external",
@@ -242,7 +242,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
       {
         name: { ko: "3D·질감 소재 탐색", en: "3D & Texture Materials" },
         role: {
-          ko: "Poly Haven·AmbientCG 같은 3D 에셋과 질감 소재 탐색",
+          ko: "Poly Haven·AmbientCG 같은 3D 소재와 질감 소재 탐색",
           en: "Browse 3D assets and texture materials from sources like Poly Haven and AmbientCG",
         },
         kind: "builtin",
@@ -251,7 +251,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
       {
         name: { ko: "마켓", en: "Market" },
         role: {
-          ko: "제작 소재와 에셋을 탐색·거래하는 마켓",
+          ko: "제작 소재와 소재를 탐색·거래하는 마켓",
           en: "Marketplace for browsing and trading production assets",
         },
         kind: "builtin",
@@ -263,7 +263,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
     id: "line",
     title: { ko: "선화·드로잉", en: "Line art & drawing" },
     summary: {
-      ko: "스케치에서 검수한 포즈·표정을 최종 선으로 정리하는 단계입니다.",
+      ko: "스케치에서 검수한 포즈·표정을 최종 선으로 정리하는 단계예요.",
       en: "The stage where reviewed poses and expressions from the sketch become final lines.",
     },
     tools: [
@@ -394,7 +394,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
     id: "color",
     title: { ko: "채색·밑색", en: "Coloring" },
     summary: {
-      ko: "캐릭터 팔레트와 장면 광원을 기준으로 밑색부터 최종 채색까지 채우는 단계입니다.",
+      ko: "캐릭터 팔레트와 장면 광원을 기준으로 밑색부터 최종 채색까지 채우는 단계예요.",
       en: "The stage that fills flats through final color, guided by character palettes and scene lighting.",
     },
     tools: [
@@ -524,7 +524,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
     id: "post",
     title: { ko: "보정·후보정", en: "Finishing & post" },
     summary: {
-      ko: "조명·효과와 화면 완성도를 다듬는 단계입니다.",
+      ko: "조명·효과와 화면 완성도를 다듬는 단계예요.",
       en: "The stage that polishes lighting, effects, and overall frame finish.",
     },
     tools: [
@@ -585,9 +585,9 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
         kind: "builtin",
       },
       {
-        name: { ko: "오디오 에셋", en: "Audio Assets" },
+        name: { ko: "오디오 소재", en: "Audio Assets" },
         role: {
-          ko: "BGM과 오디오 에셋을 관리하는 라이브러리",
+          ko: "BGM과 오디오 소재를 관리하는 라이브러리",
           en: "Library for managing BGM and audio assets",
         },
         kind: "builtin",
@@ -599,7 +599,7 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
     id: "lettering",
     title: { ko: "식자·편집", en: "Lettering" },
     summary: {
-      ko: "대사와 효과음을 말풍선에 넣고 독서 흐름에 맞게 배치하는 단계입니다.",
+      ko: "대사와 효과음을 말풍선에 넣고 독서 흐름에 맞게 배치하는 단계예요.",
       en: "The stage that sets dialogue and sound effects into balloons along the reading flow.",
     },
     tools: [

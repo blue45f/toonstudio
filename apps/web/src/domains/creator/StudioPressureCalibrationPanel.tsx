@@ -482,7 +482,7 @@ export function StudioPressureCalibrationPanel({
                 recommendation === null
                   ? r3c07StatusText(
                       "studio.panelStatus.r3c07.pressureCalibration.samplesRequired",
-                      "서로 다른 압력의 유효 샘플이 8개 이상 필요합니다",
+                      "서로 다른 압력의 유효 샘플이 8개 이상 필요해요",
                     )
                   : `권장 감마 ${recommendation.toFixed(2)} 적용`
               }

@@ -40,13 +40,13 @@ export function createLatentPigmentWebGlResource(
   gl: PigmentWebGl,
   options: LatentPigmentWebGlOptions = {},
 ): LatentPigmentWebGlResource {
-  if (gl.isContextLost()) throw new Error("안료 텍스처를 만들 WebGL 컨텍스트가 유실되었습니다.");
+  if (gl.isContextLost()) throw new Error("안료 텍스처를 만들 WebGL 컨텍스트가 유실됐어요.");
   const webGl2 = isWebGl2(gl);
   const version = webGl2 ? 300 : 100;
   const floatSupported = webGl2 || (options.textureEncoding !== "packed-float32" && !!gl.getExtension("OES_texture_float"));
   let textureEncoding = options.textureEncoding ?? (floatSupported ? "float32" : "packed-float32");
-  if (textureEncoding !== "float32" && textureEncoding !== "packed-float32") throw new RangeError("안료 텍스처 인코딩이 올바르지 않습니다.");
-  if (textureEncoding === "float32" && !floatSupported) throw new Error("이 WebGL1 장치는 부동소수 안료 텍스처를 지원하지 않습니다.");
+  if (textureEncoding !== "float32" && textureEncoding !== "packed-float32") throw new RangeError("안료 텍스처 인코딩이 올바르지 않아요.");
+  if (textureEncoding === "float32" && !floatSupported) throw new Error("이 WebGL1 장치는 부동소수 안료 텍스처를 지원하지 않아요.");
   let packed = textureEncoding === "packed-float32";
   const tableLayout = options.tableLayout ?? (packed || !webGl2 ? "atlas-2d" : "texture-3d");
   const table = assertLatentPigmentTable(options.table ?? getLatentPigmentTable());
@@ -63,7 +63,7 @@ export function createLatentPigmentWebGlResource(
     }
   }
   if (!Number.isFinite(maximum) || width > maximum || height > maximum) {
-    throw new RangeError("안료 표가 장치의 텍스처 크기 한도를 넘습니다.");
+    throw new RangeError("안료 표가 장치의 텍스처 크기 한도를 넘어요.");
   }
   const shader = buildLatentPigmentGlsl({ version, tableLayout, tableSize: table.size, samplerName: options.samplerName, textureEncoding });
   const data = packed ? packLatentPigmentFloat32Atlas(table).data : atlas ? packLatentPigmentTableAtlas2d(table) : table.concentrations;
@@ -75,7 +75,7 @@ export function createLatentPigmentWebGlResource(
   const unpackValues = unpackParameters.map((parameter) => gl.getParameter(parameter) as number | boolean);
   const previousUnpackBuffer = webGl2 ? gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING) as WebGLBuffer | null : null;
   const texture = gl.createTexture();
-  if (!texture) throw new Error("안료 텍스처를 할당하지 못했습니다.");
+  if (!texture) throw new Error("안료 텍스처를 할당하지 못했어요.");
   try {
     if (webGl2) gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
     for (const parameter of unpackParameters) {

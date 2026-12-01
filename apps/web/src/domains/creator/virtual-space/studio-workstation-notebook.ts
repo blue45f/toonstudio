@@ -42,11 +42,11 @@ export function accessWorkstationNotebook(
   acquire: (retry: boolean) => Promise<StudioAsyncKeyValueStore> = openStore,
 ): Promise<WorkstationMark[]> {
   async function access() {
-    if (!currentOwner()) throw new Error("작업대 사용자가 변경되었습니다.");
+    if (!currentOwner()) throw new Error("작업대 사용자가 변경됐어요.");
     const store = await acquire(retry);
     const raw = await store.get(key);
     const saved = raw === null ? [] : notebook.parse(JSON.parse(raw)).marks;
-    if (!currentOwner()) throw new Error("작업대 사용자가 변경되었습니다.");
+    if (!currentOwner()) throw new Error("작업대 사용자가 변경됐어요.");
     if (!incoming.length) return saved;
     const next = mergeWorkstationMarks(saved, incoming);
     await store.set(key, JSON.stringify({ version: 1, marks: next }));

@@ -143,7 +143,7 @@ describe("Studio creator marketplace owned lifecycle", () => {
       />,
     );
 
-    expect(screen.getByText(/관리자 숨김 중에도 이 head를 목록에서 내릴 수 있습니다/u))
+    expect(screen.getByText(/관리자 숨김 중에도 이 head를 목록에서 내릴 수 있어요/u))
       .toBeTruthy();
     expect(screen.queryByRole("button", { name: "다시 공개" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "목록에서 내리기" }));

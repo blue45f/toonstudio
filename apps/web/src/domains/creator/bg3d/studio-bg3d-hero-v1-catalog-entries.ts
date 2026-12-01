@@ -269,7 +269,7 @@ export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] 
     slug: "kr_highschool_classroom_corridor",
     labelKo: "한국 고등학교 교실·복도",
     genreKo: "학원물·청춘",
-    descriptionKo: "칠판·교탁·창가 6열 책걸상·복도 미닫이문과 창문 채광 그림자를 갖춘 한국 고등학교 교실",
+    descriptionKo: "칠판, 교탁, 창가 6열 책걸상·복도 미닫이문과 창문 채광 그림자를 갖춘 한국 고등학교 교실",
     theme: "education",
     tags: ["교실", "복도", "학교", "학원물", "창가"],
     bounds: [9.6, 3.0, 9.2],
@@ -287,8 +287,8 @@ export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] 
   buildHeroSceneEntry({
     slug: "kr_school_rooftop_hero",
     labelKo: "학교 옥상 히어로 세트",
-    genreKo: "학원물·액션·고백",
-    descriptionKo: "철망 펜스·물탱크실·철제 출입문·벤치·난간 베벨 디테일이 살아있는 한국 학교 옥상",
+    genreKo: "학원물, 액션, 고백",
+    descriptionKo: "철망 펜스, 물탱크실, 철제 출입문, 벤치, 난간 베벨 디테일이 살아있는 한국 학교 옥상",
     theme: "education",
     tags: ["옥상", "학교", "펜스", "고백", "액션", "실외"],
     bounds: [14.0, 4.492, 11.0],
@@ -306,8 +306,8 @@ export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] 
   buildHeroSceneEntry({
     slug: "kr_seoul_alley_street_hero",
     labelKo: "서울 도심 골목·거리",
-    genreKo: "액션·스릴러·현대",
-    descriptionKo: "다세대 빌라 외벽·외부 계단·전신주·에어컨 실외기·아스팔트 경계석이 정교한 서울 골목길",
+    genreKo: "액션, 스릴러, 현대",
+    descriptionKo: "다세대 빌라 외벽·외부 계단, 전신주, 에어컨 실외기·아스팔트 경계석이 정교한 서울 골목길",
     theme: "urban",
     tags: ["골목", "거리", "서울", "액션", "추격", "실외"],
     bounds: [8.0, 7.469, 16.0],
@@ -326,7 +326,7 @@ export const STUDIO_BG3D_HERO_V1_ENTRIES: readonly StudioBg3dHeroV1SceneEntry[] 
     slug: "rofan_imperial_palace_hall_balcony",
     labelKo: "로판 황궁 대연회장·발코니",
     genreKo: "로맨스판타지·무도회",
-    descriptionKo: "플루티드 대리석 열주·아치형 테라스 발코니·대계단·샹들리에와 컷어웨이 벽체를 갖춘 황궁 홀",
+    descriptionKo: "플루티드 대리석 열주·아치형 테라스 발코니, 대계단, 샹들리에와 컷어웨이 벽체를 갖춘 황궁 홀",
     theme: "fantasy",
     tags: ["로판", "황궁", "궁전", "무도회", "발코니", "판타지"],
     bounds: [14.002, 8.5, 18.0656],
@@ -401,7 +401,7 @@ export function validateBg3dHeroV1CatalogContracts(): {
   const hashes = new Set<string>();
   for (const entry of STUDIO_BG3D_HERO_V1_ENTRIES) {
     for (const asset of [entry.desktopAsset, entry.mobileAsset]) {
-      if (ids.has(asset.id)) issues.push(`중복 에셋 ID: ${asset.id}`);
+      if (ids.has(asset.id)) issues.push(`중복 소재 ID: ${asset.id}`);
       ids.add(asset.id);
       if (hashes.has(asset.sha256)) issues.push(`중복 SHA-256: ${asset.id}`);
       hashes.add(asset.sha256);

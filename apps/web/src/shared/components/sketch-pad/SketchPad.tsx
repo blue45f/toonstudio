@@ -29,14 +29,14 @@ export function SketchPad({ strokes, onChange, guide, label = "드로잉 캔버�
     return { x: clamp((event.clientX - rect.left) / rect.width, 0, 1), y: clamp((event.clientY - rect.top) / rect.height, 0, 1) };
   };
   const begin = (point: Point, pointer: number) => {
-    if (!available || active.current) { if (!available) setHint("캔버스 한도에 도달했습니다. 결과를 저장한 뒤 새로 시작해 주세요."); return; }
+    if (!available || active.current) { if (!available) setHint("캔버스 한도에 도달했어요. 결과를 저장한 뒤 새로 시작해 주세요."); return; }
     const stroke = { points: [point], color, size, erase };
     active.current = { pointer, stroke }; setLive(stroke); setHint("");
   };
   const append = (point: Point) => {
     const current = active.current;
     if (!current) return;
-    if (pointCount + current.stroke.points.length >= MAX_POINTS) { setHint("점 개수 한도에 도달했습니다. 선을 확정한 뒤 파일로 저장해 주세요."); return; }
+    if (pointCount + current.stroke.points.length >= MAX_POINTS) { setHint("점 개수 한도에 도달했어요. 선을 확정한 뒤 파일로 저장해 주세요."); return; }
     const last = current.stroke.points[current.stroke.points.length - 1];
     if (Math.hypot(point.x - last.x, point.y - last.y) < .001) return;
     current.stroke = { ...current.stroke, points: [...current.stroke.points, point] };
@@ -97,7 +97,7 @@ export function SketchPad({ strokes, onChange, guide, label = "드로잉 캔버�
       {live && <StrokePaths strokes={[live]} />}
       {keyboard && <g stroke={INK} strokeWidth="1.5" fill="none"><circle cx={cursor.x * 960} cy={cursor.y * 600} r="9" /><path d={`M ${cursor.x * 960 - 15} ${cursor.y * 600} h 30 M ${cursor.x * 960} ${cursor.y * 600 - 15} v 30`} /></g>}
     </svg>
-    <p id={helpId} className="play-note">마우스·펜·터치 지원. 키보드: 방향키 이동 · Space 펜 내리기/들기 · Enter 선 확정 · Esc 취소. 격자·가이드는 결과 파일에 포함되지 않습니다.</p>
+    <p id={helpId} className="play-note">마우스·펜·터치 지원. 키보드: 방향키 이동 · Space 펜 내리기/들기 · Enter 선 확정 · Esc 취소. 격자·가이드는 결과 파일에 포함되지 않아요.</p>
     <p className="play-note" role="status">{hint}</p>
   </div>;
 }

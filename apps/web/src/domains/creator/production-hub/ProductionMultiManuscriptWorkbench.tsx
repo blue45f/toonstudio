@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   Columns3,
   GalleryHorizontalEnd,
@@ -139,7 +140,7 @@ function WorkbenchPane({
         </div>
       ) : !preview.result.ok ? (
         <div className="grid min-h-72 place-items-center p-6 text-center" role="alert">
-          <div><LockKeyhole className="mx-auto size-6 text-warn" aria-hidden="true" /><p className="mt-2 text-xs font-bold text-fg">{t("productionHub.workbench.paneCannotShow", "이 고정 검수본을 표시할 수 없습니다")}</p><button type="button" onClick={preview.refresh} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}><RefreshCcw className="size-4" aria-hidden="true" /> 다시 확인</button></div>
+          <div><LockKeyhole className="mx-auto size-6 text-warn" aria-hidden="true" /><p className="mt-2 text-xs font-bold text-fg">{t("productionHub.workbench.paneCannotShow", "이 고정 검수본을 표시할 수 없어요")}</p><button type="button" onClick={preview.refresh} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}><RefreshCcw className="size-4" aria-hidden="true" /> 다시 확인</button></div>
         </div>
       ) : layout === "overview" ? (
         <div className="overflow-x-auto overscroll-x-contain p-3" role="region" aria-label={`${candidate.artifactTitle} 가로 페이지 개요`}>
@@ -325,11 +326,11 @@ export function ProductionMultiManuscriptWorkbench({
   }, []);
 
   if (candidates.length === 0) {
-    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없습니다")}</h2><p className="mt-1 text-sm text-fg-2">편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있습니다.</p></section>;
+    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없어요")}</h2><p className="mt-1 text-sm text-fg-2">편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있어요.</p></section>;
   }
 
   if (parsed.invalidReviewIds.length > 0) {
-    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없습니다")}</h2><p className="mt-1 text-sm text-fg-2">다른 검수본으로 자동 대체하지 않았습니다. 잘못된 좌표: {parsed.invalidReviewIds.join(", ")}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>안전한 기본 비교로 초기화</button></section>;
+    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">다른 검수본으로 자동 대체하지 않았어요. 잘못된 좌표: {parsed.invalidReviewIds.join(", ")}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>안전한 기본 비교로 초기화</button></section>;
   }
 
   const visibleCandidates = state.reviewIds.map((id) => candidateById.get(id)).filter((candidate): candidate is ProductionReviewCandidate => Boolean(candidate));
@@ -340,7 +341,7 @@ export function ProductionMultiManuscriptWorkbench({
   return <div className="space-y-4" data-production-multi-workbench="">
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="multi-workbench-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-black text-fg">여러 공정·회차 원고를 한 작업대에서 비교합니다</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용합니다. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남습니다.</p></div>
+        <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-black text-fg">여러 공정·회차 원고를 한 작업대에서 비교해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.</p></div>
         <div className="flex flex-wrap gap-2" aria-label="비교 작업대 설정">
           {([2, 3, 4] as const).map((count) => <button key={count} type="button" aria-pressed={state.paneCount === count} onClick={() => setPaneCount(count)} className={buttonClass({ variant: state.paneCount === count ? "solid" : "outline", size: "sm" })}>{count}분할</button>)}
           <button type="button" aria-pressed={state.layout === "columns"} onClick={() => update((current) => ({ ...current, layout: "columns" }))} className={buttonClass({ variant: state.layout === "columns" ? "solid" : "outline", size: "sm" })}><Columns3 className="size-4" aria-hidden="true" /> 세로 비교</button>
@@ -367,7 +368,7 @@ export function ProductionMultiManuscriptWorkbench({
         <label className="flex items-center gap-2 text-xs font-bold text-fg-2">원고 배경
           <select value={state.background} onChange={(event) => update((current) => ({ ...current, background: event.target.value as ProductionWorkbenchBackground }))} className="min-h-11 rounded-lg border border-line bg-card px-2 text-sm text-fg"><option value="neutral">중립 회색</option><option value="light">밝게</option><option value="dark">어둡게</option></select>
         </label>
-        <span className="text-xs text-fg-3">설정과 선택 페이지는 URL에 보존됩니다.</span>
+        <span className="text-xs text-fg-3">설정과 선택 페이지는 URL에 보존돼요.</span>
       </div>
     </section>
 

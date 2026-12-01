@@ -87,7 +87,7 @@ export function usePersonalCloudConnections(): PersonalCloudConnectionsControlle
       commitError(
         epoch,
         requestId,
-        message(cause, "개인 저장소 연결 상태를 확인하지 못했습니다."),
+        message(cause, "개인 저장소 연결 상태를 확인하지 못했어요."),
       );
     } finally {
       if (isCurrentReload(epoch, requestId)) {
@@ -143,7 +143,7 @@ export function usePersonalCloudConnections(): PersonalCloudConnectionsControlle
       commitError(
         epoch,
         requestId,
-        message(cause, "개인 저장소 연결을 시작하지 못했습니다."),
+        message(cause, "개인 저장소 연결을 시작하지 못했어요."),
       );
       if (isCurrentAction(epoch, requestId)) {
         setBusyProvider(null);
@@ -168,7 +168,7 @@ export function usePersonalCloudConnections(): PersonalCloudConnectionsControlle
       commitError(
         epoch,
         requestId,
-        message(cause, "개인 저장소 연결을 해제하지 못했습니다."),
+        message(cause, "개인 저장소 연결을 해제하지 못했어요."),
       );
     } finally {
       if (isCurrentAction(epoch, requestId)) {

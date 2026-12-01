@@ -162,17 +162,17 @@ function walkRiffSubchunks(
     const dataStart = cursor + 8;
     const dataEnd = dataStart + size;
     if (dataEnd > endOffset) {
-      throw new Error(`WebP 청크("${fourCC}") 크기가 컨테이너 경계를 초과합니다.`);
+      throw new Error(`WebP 청크("${fourCC}") 크기가 컨테이너 경계를 초과해요.`);
     }
     const pad = size & 1;
     if (pad === 1 && dataEnd >= endOffset) {
-      throw new Error(`WebP 홀수 길이 청크("${fourCC}")의 RIFF 짝수 패딩 바이트가 누락되었습니다.`);
+      throw new Error(`WebP 홀수 길이 청크("${fourCC}")의 RIFF 짝수 패딩 바이트가 누락됐어요.`);
     }
     chunks.push({ fourCC, data: bytes.subarray(dataStart, dataEnd) });
     cursor = dataEnd + pad;
   }
   if (cursor !== endOffset) {
-    throw new Error("WebP 컨테이너 끝부분에 정렬되지 않은 잔여 바이트가 있습니다.");
+    throw new Error("WebP 컨테이너 끝부분에 정렬되지 않은 잔여 바이트가 있어요.");
   }
   return chunks;
 }
@@ -205,10 +205,10 @@ function extractSingleFrameWebp(
   overrideHeight?: number,
 ): ExtractedSingleFrameWebp {
   if (webpBytes.byteLength < 20) {
-    throw new Error("입력 WebP 프레임 바이트가 너무 짧습니다.");
+    throw new Error("입력 WebP 프레임 바이트가 너무 짧아요.");
   }
   if (readFourCC(webpBytes, 0) !== "RIFF" || readFourCC(webpBytes, 8) !== "WEBP") {
-    throw new Error("입력 프레임이 올바른 RIFF/WEBP 시그니처를 갖지 않습니다.");
+    throw new Error("입력 프레임이 올바른 RIFF/WEBP 시그니처를 갖지 않아요.");
   }
   const declaredFileSize = readUint32LE(webpBytes, 4);
   const riffEnd = Math.min(webpBytes.byteLength, 8 + declaredFileSize + (declaredFileSize & 1));
@@ -223,7 +223,7 @@ function extractSingleFrameWebp(
 
   for (const ch of chunks) {
     if (ch.fourCC === "ANMF" || ch.fourCC === "ANIM") {
-      throw new Error("ANMF 입력으로는 단일 정지 프레임 WebP만 허용됩니다.");
+      throw new Error("ANMF 입력으로는 단일 정지 프레임 WebP만 허용돼요.");
     }
     if (ch.fourCC === "VP8X" && ch.data.byteLength >= 10) {
       vp8xAlpha = (ch.data[0]! & VP8X_FLAG_ALPHA) !== 0;
@@ -238,7 +238,7 @@ function extractSingleFrameWebp(
   }
 
   if (!bitstreamFourCC || !bitstreamPayload) {
-    throw new Error("입력 WebP에서 VP8 또는 VP8L 비트스트림 청크를 찾을 수 없습니다.");
+    throw new Error("입력 WebP에서 VP8 또는 VP8L 비트스트림 청크를 찾을 수 없어요.");
   }
 
   let parsedW = vp8xWidth;
@@ -263,10 +263,10 @@ function extractSingleFrameWebp(
   const width = Math.floor(overrideWidth ?? parsedW);
   const height = Math.floor(overrideHeight ?? parsedH);
   if (!Number.isFinite(width) || width < 1 || width > MAX_UINT24 + 1) {
-    throw new Error("WebP 프레임 폭을 결정할 수 없거나 유효 범위를 벗어났습니다.");
+    throw new Error("WebP 프레임 폭을 결정할 수 없거나 유효 범위를 벗어났어요.");
   }
   if (!Number.isFinite(height) || height < 1 || height > MAX_UINT24 + 1) {
-    throw new Error("WebP 프레임 높이를 결정할 수 없거나 유효 범위를 벗어났습니다.");
+    throw new Error("WebP 프레임 높이를 결정할 수 없거나 유효 범위를 벗어났어요.");
   }
 
   return {
@@ -299,7 +299,7 @@ export function muxAnimatedWebpFrames(
   options: MuxAnimatedWebpOptions = {},
 ): Uint8Array {
   if (frames.length === 0) {
-    throw new Error("애니메이션 WebP를 생성하려면 최소 1개 이상의 프레임이 필요합니다.");
+    throw new Error("애니메이션 WebP를 생성하려면 최소 1개 이상의 프레임이 필요해요.");
   }
 
   const extracted = frames.map((f) => extractSingleFrameWebp(f.webpBytes, f.width, f.height));
@@ -312,10 +312,10 @@ export function muxAnimatedWebpFrames(
     const x = f.x ?? 0;
     const y = f.y ?? 0;
     if (!Number.isInteger(x) || x < 0 || x % 2 !== 0) {
-      throw new Error(`ANMF 프레임[${i}] X 오프셋(${x})은 0 이상의 짝수 픽셀이어야 합니다.`);
+      throw new Error(`ANMF 프레임[${i}] X 오프셋(${x})은 0 이상의 짝수 픽셀이어야 해요.`);
     }
     if (!Number.isInteger(y) || y < 0 || y % 2 !== 0) {
-      throw new Error(`ANMF 프레임[${i}] Y 오프셋(${y})은 0 이상의 짝수 픽셀이어야 합니다.`);
+      throw new Error(`ANMF 프레임[${i}] Y 오프셋(${y})은 0 이상의 짝수 픽셀이어야 해요.`);
     }
     maxRight = Math.max(maxRight, x + ext.width);
     maxBottom = Math.max(maxBottom, y + ext.height);
@@ -324,10 +324,10 @@ export function muxAnimatedWebpFrames(
   const canvasWidth = Math.floor(options.canvasWidth ?? maxRight);
   const canvasHeight = Math.floor(options.canvasHeight ?? maxBottom);
   if (canvasWidth < maxRight || canvasHeight < maxBottom) {
-    throw new Error("지정한 캔버스 크기가 ANMF 프레임 영역보다 작습니다.");
+    throw new Error("지정한 캔버스 크기가 ANMF 프레임 영역보다 작아요.");
   }
   if (canvasWidth < 1 || canvasWidth > MAX_UINT24 + 1 || canvasHeight < 1 || canvasHeight > MAX_UINT24 + 1) {
-    throw new Error("WebP 캔버스 해상도가 24-bit 한도를 벗어났습니다.");
+    throw new Error("WebP 캔버스 해상도가 24-bit 한도를 벗어났어요.");
   }
 
   const anyAlpha = options.hasAlpha ?? extracted.some((e) => e.hasAlpha);
@@ -394,20 +394,20 @@ export function muxAnimatedWebpFrames(
  */
 export function parseAnimatedWebpSummary(bytes: Uint8Array): AnimatedWebpSummary {
   if (bytes.byteLength < 30) {
-    throw new Error("애니메이션 WebP 컨테이너 바이트 길이가 너무 짧습니다.");
+    throw new Error("애니메이션 WebP 컨테이너 바이트 길이가 너무 짧아요.");
   }
   if (readFourCC(bytes, 0) !== "RIFF" || readFourCC(bytes, 8) !== "WEBP") {
-    throw new Error("RIFF/WEBP 시그니처가 일치하지 않습니다.");
+    throw new Error("RIFF/WEBP 시그니처가 일치하지 않아요.");
   }
   const riffSize = readUint32LE(bytes, 4);
   if (riffSize + 8 !== bytes.byteLength) {
-    throw new Error(`RIFF 선언 크기(${riffSize + 8})와 실제 바이트 수(${bytes.byteLength})가 다릅니다.`);
+    throw new Error(`RIFF 선언 크기(${riffSize + 8})와 실제 바이트 수(${bytes.byteLength})가 달라요.`);
   }
 
   const topChunks = walkRiffSubchunks(bytes, 12, bytes.byteLength);
   const vp8x = topChunks.find((c) => c.fourCC === "VP8X");
   if (!vp8x || vp8x.data.byteLength !== 10) {
-    throw new Error("유효한 VP8X(10바이트) 청크가 없습니다.");
+    throw new Error("유효한 VP8X(10바이트) 청크가 없어요.");
   }
   const flags = vp8x.data[0]!;
   const hasAnimationFlag = (flags & VP8X_FLAG_ANIMATION) !== 0;
@@ -417,7 +417,7 @@ export function parseAnimatedWebpSummary(bytes: Uint8Array): AnimatedWebpSummary
 
   const anim = topChunks.find((c) => c.fourCC === "ANIM");
   if (!anim || anim.data.byteLength !== 6) {
-    throw new Error("유효한 ANIM(6바이트) 청크가 없습니다.");
+    throw new Error("유효한 ANIM(6바이트) 청크가 없어요.");
   }
   const backgroundBgra: readonly [number, number, number, number] = [
     anim.data[0]!,
@@ -432,7 +432,7 @@ export function parseAnimatedWebpSummary(bytes: Uint8Array): AnimatedWebpSummary
   for (const chunk of topChunks) {
     if (chunk.fourCC !== "ANMF") continue;
     if (chunk.data.byteLength < 24) {
-      throw new Error(`ANMF[${frameIdx}] 청크 길이가 최소 헤더보다 짧습니다.`);
+      throw new Error(`ANMF[${frameIdx}] 청크 길이가 최소 헤더보다 짧아요.`);
     }
     const x = readUint24LE(chunk.data, 0) * 2;
     const y = readUint24LE(chunk.data, 3) * 2;
@@ -449,7 +449,7 @@ export function parseAnimatedWebpSummary(bytes: Uint8Array): AnimatedWebpSummary
     const hasAlphChunk = innerChunks.some((ic) => ic.fourCC === "ALPH");
     const bitstream = innerChunks.find((ic) => ic.fourCC === "VP8 " || ic.fourCC === "VP8L");
     if (!bitstream || (bitstream.fourCC !== "VP8 " && bitstream.fourCC !== "VP8L")) {
-      throw new Error(`ANMF[${frameIdx}] 내부에 VP8/VP8L 비트스트림이 없습니다.`);
+      throw new Error(`ANMF[${frameIdx}] 내부에 VP8/VP8L 비트스트림이 없어요.`);
     }
 
     frames.push({
@@ -469,7 +469,7 @@ export function parseAnimatedWebpSummary(bytes: Uint8Array): AnimatedWebpSummary
   }
 
   if (frames.length === 0) {
-    throw new Error("애니메이션 WebP에 ANMF 프레임이 하나도 없습니다.");
+    throw new Error("애니메이션 WebP에 ANMF 프레임이 하나도 없어요.");
   }
 
   return {

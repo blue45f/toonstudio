@@ -63,9 +63,9 @@ export function parseResearchSnapshot(value: unknown): ResearchDataset {
   if (data.version !== 1 || !Array.isArray(dictionary) || dictionary.length > MAX_RECORDS * 2 ||
     !dictionary.every((word) => typeof word === "string" && word.length <= 240) ||
     !Array.isArray(data.rows) || data.rows.length > MAX_RECORDS || !Number.isSafeInteger(data.inputCount) || !Number.isSafeInteger(data.excludedCount) ||
-    Number(data.excludedCount) < 0 || Number(data.inputCount) !== data.rows.length + Number(data.excludedCount)) throw new Error("리서치 색인 형식이 올바르지 않습니다.");
+    Number(data.excludedCount) < 0 || Number(data.inputCount) !== data.rows.length + Number(data.excludedCount)) throw new Error("리서치 색인 형식이 올바르지 않아요.");
   if (typeof data.sourceHash !== "string" || !/^[a-f0-9]{16,64}$/u.test(data.sourceHash) || typeof data.sourceVersion !== "string" || data.sourceVersion.length > 200 ||
-    (data.collectedAt !== null && !date(data.collectedAt)) || (data.enrichedAt !== null && !date(data.enrichedAt))) throw new Error("리서치 출처 정보가 올바르지 않습니다.");
+    (data.collectedAt !== null && !date(data.collectedAt)) || (data.enrichedAt !== null && !date(data.enrichedAt))) throw new Error("리서치 출처 정보가 올바르지 않아요.");
   const words = dictionary as string[];
   const validIndex = (index: unknown): index is number => typeof index === "number" && Number.isInteger(index) && index >= 0 && index < words.length;
   const validList = (list: unknown): list is number[] => Array.isArray(list) && list.length <= 40 && list.every(validIndex);
@@ -74,7 +74,7 @@ export function parseResearchSnapshot(value: unknown): ResearchDataset {
     if (!Array.isArray(row) || row.length !== 11 || !row.slice(0, 3).every((cell) => typeof cell === "string" && cell.length > 0 && cell.length <= 240) ||
       !validIndex(row[3]) || ![0, 1].includes(row[4]) || ![-1, 0, 1, 2].includes(row[5]) ||
       (row[6] !== null && (!Number.isInteger(row[6]) || row[6] < 1800 || row[6] > 2100)) ||
-      !validList(row[7]) || !validList(row[8]) || !validList(row[9]) || typeof row[10] !== "boolean" || ids.has(row[0])) throw new Error("리서치 색인의 작품 항목이 손상되었습니다.");
+      !validList(row[7]) || !validList(row[8]) || !validList(row[9]) || typeof row[10] !== "boolean" || ids.has(row[0])) throw new Error("리서치 색인의 작품 항목이 손상됐어요.");
     ids.add(row[0]);
     works.push({ id: row[0], slug: row[1], title: row[2], author: words[row[3]]!, type: row[4] === 0 ? "webtoon" : "webnovel",
       status: RESEARCH_STATUSES[row[5]] ?? "unknown", year: row[6], genres: row[7].map((index) => words[index]!),
@@ -114,7 +114,7 @@ export function researchPrompts(works: readonly ResearchWork[]): string[] {
   return [`${genres[0]?.name ?? "선택한 장르"}의 첫 화에서 독자에게 던질 질문은 무엇인가요? 기존 작품의 설정 대신 나만의 상황을 적어보세요.`,
     `${tags.slice(0, 3).map((tag) => tag.name).join(" · ") || "인물 · 공간 · 갈등"} 중 한 요소를 반대로 바꾸면 어떤 새로운 갈등이 생기나요?`,
     "같은 장르라도 주인공의 욕망, 독자가 아는 정보, 마지막 컷의 질문은 어떻게 다른가요? 원문을 직접 확인하고 관찰과 추측을 구분하세요.",
-    "내 가설을 시험할 5컷 장면을 설계하세요. 도입 → 단서 → 선택 → 대가 → 다음 질문 순서로 구성해보세요."];
+    "내 가설을 시험할 5컷 장면을 설계하세요. 도입, 단서, 선택, 대가, 다음 질문 순서로 구성해 보세요."];
 }
 const csvCell = (value: string): string => `"${(/^[\s]*[=+@-]/u.test(value) ? "'" : "") + value.replace(/"/gu, '""')}"`;
 export function researchCsv(works: readonly ResearchWork[]): string {
@@ -129,22 +129,22 @@ export interface ResearchNotebook {
 export const emptyResearchNotebook = (): ResearchNotebook => ({ version: 1, question: "", observation: "", hypothesis: "", experiment: "", selected: [], savedAt: "", sourceHash: "" });
 export function parseResearchNotebook(raw: string | null): ResearchNotebook {
   if (!raw) return emptyResearchNotebook();
-  if (raw.length > 40000) throw new Error("저장된 노트의 크기가 너무 큽니다.");
+  if (raw.length > 40000) throw new Error("저장된 노트의 크기가 너무 커요.");
   const data = record(JSON.parse(raw));
   if (data.version !== 1 || !["question", "observation", "hypothesis", "experiment"].every((key) => typeof data[key] === "string" && String(data[key]).length <= 6000) ||
     !Array.isArray(data.selected) || data.selected.length > RESEARCH_LIMIT || !data.selected.every((id) => typeof id === "string" && id.length <= 120) ||
-    typeof data.savedAt !== "string" || (data.savedAt !== "" && !date(data.savedAt)) || typeof data.sourceHash !== "string" || data.sourceHash.length > 64) throw new Error("저장된 노트 형식이 손상되어 덮어쓰지 않았습니다.");
+    typeof data.savedAt !== "string" || (data.savedAt !== "" && !date(data.savedAt)) || typeof data.sourceHash !== "string" || data.sourceHash.length > 64) throw new Error("저장된 노트 형식이 손상되어 덮어쓰지 않았어요.");
   return data as unknown as ResearchNotebook;
 }
 export function saveResearchNotebook(storage: Pick<Storage, "getItem" | "setItem">, expected: string | null, note: ResearchNotebook, ownerKey?: string): string {
   const key = researchNoteStorageKey(ownerKey);
-  if (storage.getItem(key) !== expected) throw new Error("다른 탭에서 노트가 변경되었습니다. 내보내기로 현재 초안을 보관한 뒤 저장된 노트를 다시 불러오세요.");
+  if (storage.getItem(key) !== expected) throw new Error("다른 탭에서 노트가 변경됐어요. 내보내기로 현재 초안을 보관한 뒤 저장된 노트를 다시 불러오세요.");
   const raw = JSON.stringify(note); parseResearchNotebook(raw); storage.setItem(key, raw); return raw;
 }
 const markdownText = (value: string): string => value.replace(/[\\`*_[\]{}()<>#+.!|]/gu, "\\$&").replace(/[\r\n]+/gu, " ");
 export function researchMarkdown(note: ResearchNotebook, works: readonly ResearchWork[], snapshot: ResearchSnapshot): string {
   return ["# ToonStudio 작품 리서치 노트", "", `원본 수집: ${snapshot.collectedAt ?? "미상"} / 색인: ${snapshot.sourceHash}`,
-    "이 자료는 수록 카탈로그 표본입니다. 시장점유율·실시간 인기·성공 확률이 아니며, 작품 내용의 재사용 허락을 의미하지 않습니다.", "", "## 비교 작품",
+    "이 자료는 수록 카탈로그 표본이에요. 시장점유율·실시간 인기·성공 확률이 아니며, 작품 내용의 재사용 허락을 의미하지 않아요.", "", "## 비교 작품",
     ...works.map((work) => `- [${markdownText(work.title)}](https://www.toonstudio.cloud/title/${encodeURIComponent(work.slug)}) — ${markdownText(work.author || "작가 미상")}`), "",
     "## 조사 질문", note.question, "", "## 원문에서 직접 확인한 관찰", note.observation, "", "## 나의 가설 (사실과 구분)", note.hypothesis, "", "## 나만의 5컷 실험", note.experiment,
     "", "## 다음 제작 동선", "- 스토리 연구실: https://www.toonstudio.cloud/story-lab", "- 스튜디오: https://www.toonstudio.cloud/studio", ""].join("\n");

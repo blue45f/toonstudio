@@ -131,7 +131,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "provider-invalid",
-      "에셋 공급자 설정이 안전 기준을 충족하지 않습니다.",
+      "소재 공급자 설정이 안전 기준에 맞지 않아요.",
       "The asset provider configuration does not meet safety requirements.",
     );
   }
@@ -139,7 +139,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "access-control-bypass",
-      "로그인·결제·DRM을 우회하는 작업은 실행할 수 없습니다.",
+      "로그인, 결제, DRM을 우회하는 작업은 실행할 수 없어요.",
       "Operations that bypass authentication, payment or DRM are not allowed.",
     );
   }
@@ -147,7 +147,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "action-unsupported",
-      "이 연결 방식에서는 해당 작업을 지원하지 않습니다.",
+      "이 연결 방식에서는 이 작업을 지원하지 않아요.",
       "This connection mode does not support the requested action.",
     );
   }
@@ -155,7 +155,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "authentication-required",
-      "에셋 공급자 계정 연결이 필요합니다.",
+      "소재 공급자 계정을 연결해야 해요.",
       "Connect the asset provider account first.",
     );
   }
@@ -163,7 +163,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "domain-not-authorized",
-      "공급자가 허용한 주소가 아닙니다.",
+      "공급자가 허용한 주소가 아니에요.",
       "The URL is not on an authorized provider domain.",
     );
   }
@@ -171,7 +171,7 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "blocked",
       "background-action-disabled",
-      "사용자가 시작하지 않은 원격 작업은 허용되지 않습니다.",
+      "사용자가 직접 시작하지 않은 원격 작업은 실행할 수 없어요.",
       "Remote actions that were not initiated by the user are disabled.",
     );
   }
@@ -179,14 +179,14 @@ export function evaluateStudioAssetProviderRequest(
     return providerDecision(
       "confirmation",
       "user-confirmation",
-      "가격·라이선스·가져올 파일을 확인한 뒤 진행합니다.",
+      "가격, 라이선스, 가져올 파일을 확인한 뒤에 진행해요.",
       "Confirm price, license and selected files before continuing.",
     );
   }
   return providerDecision(
     "allowed",
     "allowed",
-    "이 작업을 실행할 수 있습니다.",
+    "이 작업을 실행할 수 있어요.",
     "This operation is allowed.",
   );
 }

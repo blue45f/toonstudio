@@ -64,11 +64,11 @@ export function SearchSmartIntentRibbon({
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
             {isBlankSearch
               ? bt(
-                  "검색어가 떠오르지 않아도 괜찮아요. 칩 하나를 누르면 조건과 검색어가 바로 채워집니다.",
+                  "검색어가 떠오르지 않아도 괜찮아요. 칩 하나를 누르면 조건과 검색어가 바로 채워져요.",
                   "Not sure what to type? Tap any chip to fill the query and filters instantly.",
                 )
               : bt(
-                  "다른 분위기 칩을 누르면 현재 검색 조건을 한 번에 전환합니다.",
+                  "다른 분위기 칩을 누르면 현재 검색 조건을 한 번에 전환해요.",
                   "Tap another chip to switch your query and filters in one click.",
                 )}
           </p>

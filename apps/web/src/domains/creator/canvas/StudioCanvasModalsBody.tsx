@@ -7,8 +7,8 @@ import {
 import {
   dialogueLocalesForPages,
   dialogueTranslationCoverage,
-  type DialogueTranslationCardContextMap,
 } from "../lettering/studio-dialogue-translate";
+import { useStudioDialogueOcrImport } from "../lettering/useStudioDialogueOcrImport";
 import { moveKeyframe, removeKeyframe, removeTrack, resolveTimelineComposite, type AnimationTimelineDoc } from "../studio-anim-tracks";
 import { defaultStudioAppSettings, type StudioAppSettings, type StudioAppSettingsTab } from "../studio-app-settings";
 import { elementLabel } from "../studio-element-label";
@@ -152,10 +152,10 @@ export interface StudioCanvasModalsOverlayProps {
   translateError: string | null;
   translateDraft: Map<string, string> | null;
   setTranslateDraft: import("react").Dispatch<import("react").SetStateAction<Map<string, string> | null>>;
-  executeGenerateTranslations: (cardContexts?: DialogueTranslationCardContextMap) => Promise<void>;
+  executeGenerateTranslations: StudioCanvasViewportHandlers["executeGenerateTranslations"];
   patchTranslateDraft: (id: string, text: string) => void;
   applyTranslationDraft: () => void;
-  switchToDialogueLocale: (locale: string) => void;
+  switchToDialogueLocale: StudioCanvasViewportHandlers["switchToDialogueLocale"];
   workId: string | null;
   authorizedWorkAssetScopeId: string | null;
   masterPanelOpen: boolean;
@@ -298,6 +298,12 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
   cancelEditText,
 }: StudioCanvasModalsOverlayProps) {
   const t = useT();
+  // 대사 OCR 가져오기(번역 패널 E 화면) 상태 — 이 본문은 한 번 로드되면 계속 마운트되므로 패널을 닫아도 초안이 남는다.
+  const dialogueOcr = useStudioDialogueOcrImport({
+    pages, activePage, selected, masterEditMode, collaborationDocumentLocked, commitPages, switchToDialogueLocale,
+    executeGenerateTranslations, translateTargetLocale, translateBusy, translateProgress, translateError,
+    dialogueTranslateOpen, setDialogueTranslateOpen,
+  });
 
   return (
     <>
@@ -502,7 +508,10 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
             onApplyDraft={applyTranslationDraft}
             onDiscardDraft={() => setTranslateDraft(null)}
             onSwitchLocale={switchToDialogueLocale}
-            onClose={() => setDialogueTranslateOpen(false)}
+            onClose={() => {
+              dialogueOcr.cancelScan();
+              setDialogueTranslateOpen(false);
+            }}
             workScope={workId ?? authorizedWorkAssetScopeId ?? undefined}
             qaOpen={dialogueTranslateOpen === "qa"}
             onQaOpenChange={(open) => setDialogueTranslateOpen(open ? "qa" : "translate")}
@@ -524,6 +533,7 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
                 setDialogueReviewStatus(pages, { pageId, elId, locale, status }) as PageState[]
               )
             }
+            {...dialogueOcr.panelProps}
             webtoonTheme={webtoonTheme}
             onRevealCue={selectDialogueElement}
           />

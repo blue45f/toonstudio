@@ -107,7 +107,7 @@ describe("명시한 작업 범위와 저장된 capture의 검수 연결", () => 
     "검증하지 않은 mapping $mapping을 고정 원고 연결로 신뢰하지 않는다", ({ mapping }) => {
       const f = fixture(), page = { ...f.page(1), mapping };
       expect(() => selectTaskOutputPreviewPages(f.source(), [page], true))
-        .toThrow("고정한 원고 사용 범위와 페이지 연결이 다릅니다.");
+        .toThrow("고정한 원고 사용 범위와 페이지 연결이 달라요.");
     },
   );
 });

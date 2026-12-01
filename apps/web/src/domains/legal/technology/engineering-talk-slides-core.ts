@@ -35,7 +35,7 @@ const WEB_LIMITS = sourcedTable(
     [
       "worker-envelope-64-workers",
       t("무거운 일이 화면(메인 스레드)을 멈춤", "Heavy work freezes the main thread"),
-      t("워커 70개 대부분이 공통 봉투 규약을 따름(일부는 미연결) — 요청 번호·취소·소유권 이전·제한 시간", "Most of the 70 Workers follow one envelope contract (a few are not wired) — request id, cancel, ownership transfer, time limit"),
+      t("워커 70개 대부분이 공통 봉투 규약을 따름(일부는 미연결) — 요청 번호, 취소, 소유권 이전·제한 시간", "Most of the 70 Workers follow one envelope contract (a few are not wired) — request id, cancel, ownership transfer, time limit"),
       statusCell("live"),
     ],
     [
@@ -79,7 +79,7 @@ const NEXTGEN_WEB = sourcedTable(
     [
       "webgpu-explicit-engine",
       t("WebGPU (3D 엔진)", "WebGPU (3D engine)"),
-      t("WebGL2와 둘 중 사용자가 고름 — VRM 캐릭터·WebXR·인앱 브라우저에서는 사용 불가로 표시", "Chosen against WebGL2 by the user — marked unavailable for VRM characters, WebXR and in-app browsers"),
+      t("WebGL2와 둘 중 사용자가 고름 — VRM 캐릭터, WebXR, 인앱 브라우저에서는 사용 불가로 표시", "Chosen against WebGL2 by the user — marked unavailable for VRM characters, WebXR and in-app browsers"),
       statusCell("live"),
     ],
     [
@@ -145,7 +145,7 @@ export const CORE_SLIDES = [
     ],
     atlas: { id: "pointer-input-contract", view: "diagram" },
     notes: t(
-      "같은 손 움직임도 연필·펜·수채화는 달라야 해서 입력을 바로 픽셀로 칠하지 않습니다.\n브라우저가 묶어 준 펜 위치를 풀어 하드웨어가 준 점만 문서에 저장하고, 짐작한 점은 화면에만 씁니다. 택배 상자의 실제 물건만 쓰고 예고장은 문 앞에 잠깐 붙여 두는 셈이며, 중복 비교 창은 직전 128개입니다.\n고급 자연 재료는 아직 실험입니다. 근거는 studio-pointer-input.ts입니다. 다음은 저장입니다. 질문이 나오면 ‘Stroke surface route’ 카드를 엽니다.",
+      "같은 손 움직임도 연필, 펜, 수채화는 달라야 해서 입력을 바로 픽셀로 칠하지 않습니다.\n브라우저가 묶어 준 펜 위치를 풀어 하드웨어가 준 점만 문서에 저장하고, 짐작한 점은 화면에만 씁니다. 택배 상자의 실제 물건만 쓰고 예고장은 문 앞에 잠깐 붙여 두는 셈이며, 중복 비교 창은 직전 128개입니다.\n고급 자연 재료는 아직 실험입니다. 근거는 studio-pointer-input.ts입니다. 다음은 저장입니다. 질문이 나오면 ‘Stroke surface route’ 카드를 엽니다.",
       "The same hand movement must feel different for pencil, pen and watercolor, so input is never painted straight to pixels.\nWe unpack the pen positions the browser batches, save only the points the hardware reported and use guessed points only for the on-screen preview. It is like using the real goods from the parcel while the delivery notice is only taped to the door; the duplicate-filter window is the last 128 samples.\nAdvanced natural media are still experimental. The basis is studio-pointer-input.ts. Next, storage. If asked, open the ‘Stroke surface route’ card.",
     ),
     chapterId: "brush-engine",
@@ -201,13 +201,13 @@ export const CORE_SLIDES = [
     ),
     points: [
       t("바깥 파일·단순 목록은 HTML5 끌어 놓기 — 시작할 때와 놓을 때 두 번 검증", "Outside files and simple lists use HTML5 drag and drop, validated at start and again at drop"),
-      t("칸반·창·스플리터는 Pointer Events로 직접 구현", "Kanban, floating panels and splitters are hand-built on Pointer Events"),
+      t("칸반, 창, 스플리터는 Pointer Events로 직접 구현", "Kanban, floating panels and splitters are hand-built on Pointer Events"),
       t("캔버스·3D 안의 물체는 Konva·three.js 내장 기능", "Objects inside the canvas and 3D use Konva and three.js built-ins"),
       t("공통 계약: 미리보기 · 한 번만 확정 · Esc 취소 · 키보드·클릭 대안 경로", "Shared contract: preview, one commit, Esc to cancel, keyboard or click alternatives"),
     ],
     atlas: { id: "dnd-implementation-choice", view: "diagram" },
     notes: t(
-      "끌기는 일에 따라 세 방식을 씁니다. 바깥 파일과 단순 목록은 브라우저 표준, 칸반·창은 포인터 이벤트, 캔버스와 3D 안의 물체는 엔진 기능입니다. 택배 창구·손수레·컨베이어와 같습니다.\n끌어 놓기 라이브러리는 package.json에서 0개입니다. 다음은 협업입니다. 질문이 나오면 ‘HTML Drag and Drop’ 카드를 엽니다.",
+      "끌기는 일에 따라 세 방식을 씁니다. 바깥 파일과 단순 목록은 브라우저 표준, 칸반·창은 포인터 이벤트, 캔버스와 3D 안의 물체는 엔진 기능입니다. 택배 창구, 손수레, 컨베이어와 같습니다.\n끌어 놓기 라이브러리는 package.json에서 0개입니다. 다음은 협업입니다. 질문이 나오면 ‘HTML Drag and Drop’ 카드를 엽니다.",
       "Dragging uses three approaches by job: the browser standard for outside files and simple lists, Pointer Events for kanban and panels, and engine built-ins for objects in the canvas and 3D. Think of a parcel counter, a handcart and a conveyor.\nThere are zero drag-and-drop libraries in package.json. Next, collaboration. If asked, open the ‘HTML Drag and Drop’ card.",
     ),
     chapterId: "architecture",
@@ -227,11 +227,11 @@ export const CORE_SLIDES = [
     eyebrow: t("04 · 실시간 협업", "04 · REALTIME COLLABORATION"),
     title: t("CRDT에는 편집의 의미를, 서버에는 권한을", "Edit meaning in the CRDT, permissions on the server"),
     lead: t(
-      "Yjs가 레이어·획 편집을 같은 결과로 모으고, 서버가 권한·속도·불변식을 먼저 검사합니다.",
+      "Yjs가 레이어·획 편집을 같은 결과로 모으고, 서버가 권한, 속도, 불변식을 먼저 검사합니다.",
       "Yjs converges layer and stroke edits; the server checks permissions, rate and invariants first.",
     ),
     points: [
-      t("CRDT는 권한을 모릅니다 — 서버 문지기를 통과한 변경만 저장·전달", "A CRDT knows nothing about permissions; only changes that pass the server gate are stored and relayed"),
+      t("CRDT는 권한을 모릅니다. 서버 문지기를 통과한 변경만 저장·전달", "A CRDT knows nothing about permissions; only changes that pass the server gate are stored and relayed"),
       t("PSD·GLB 같은 큰 파일은 CRDT 밖: 해시와 영수증으로 참조", "Large files such as PSD or GLB stay outside the CRDT, referenced by hash and receipt"),
       t("서버 방: 연결 64 · 재개 요청 창 10초 · 놓친 이벤트 15분/2,048건 재생 (설정값, 부하 시험 아님)", "Server room: 64 connections, a 10 s resume-request window, missed events replayed for 15 min up to 2,048 (settings, not load tests)"),
       t("상태는 실험 — 스키마 마이그레이션과 스냅샷 압축은 운영 과제", "Status: experimental — schema migration and snapshot compaction remain operational work"),
@@ -267,7 +267,7 @@ export const CORE_SLIDES = [
       "The space is a signpost; the server holds the truth and the browser draws a copy.",
     ),
     points: [
-      t("공간 클라이언트는 웹 앱 안의 Phaser 캔버스 — 걷기와 근접 상호작용은 캔버스가, 계정·채팅·업무 패널은 같은 화면의 웹 앱이 맡는다", "The space client is a Phaser canvas inside the web app — the canvas handles walking and proximity interaction; accounts, chat and work panels live in the same web app screen"),
+      t("공간 클라이언트는 웹 앱 안의 Phaser 캔버스 — 걷기와 근접 상호작용은 캔버스가, 계정, 채팅, 업무 패널은 같은 화면의 웹 앱이 맡습니다", "The space client is a Phaser canvas inside the web app — the canvas handles walking and proximity interaction; accounts, chat and work panels live in the same web app screen"),
       t("정원은 숫자 하나가 아닌 사다리 — DO 방 64 · 재생 보존 15분/2,048건 · 허들 3", "Capacity is a ladder, not one number — DO room 64, replay retention 15 min / 2,048 events, huddle 3"),
       t("게스트는 초대 티켓으로 입장하되 권한은 viewer 상한 — 공간 프레즌스만 허용", "Guests enter with an invite ticket but are capped at viewer — presence in the space only"),
       t("ICE는 Cloudflare STUN 전용 — P2P가 막히면 WebSocket 릴레이로 폴백", "ICE is Cloudflare STUN only — when P2P is blocked, a WebSocket relay takes over"),
@@ -280,7 +280,7 @@ export const CORE_SLIDES = [
     stack: ["Phaser", "WebRTC", "WebSocket", "Zod", "NestJS"],
     atlas: { id: "virtual-studio-architecture-overview", view: "diagram" },
     notes: t(
-      "공간은 로비의 안내판입니다. 길만 알려 주고, 문은 출입증(서버 권한)이 엽니다.\n공간은 웹 앱 안의 Phaser 캔버스가 그리고, 계정·채팅·화상 패널은 같은 화면의 웹 앱이 맡습니다. 정원은 DO 방 64 · 재생 보존 15분/2,048건 · 허들 3의 사다리입니다. 게스트는 초대 티켓으로 들어오되 viewer 상한입니다. 근거는 StudioVirtualSpacePhaserCanvas.tsx와 wrangler.jsonc입니다. 다음은 WebRTC입니다. 질문이 나오면 ‘Proximity video’ 카드를 엽니다.",
+      "공간은 로비의 안내판입니다. 길만 알려 주고, 문은 출입증(서버 권한)이 엽니다.\n공간은 웹 앱 안의 Phaser 캔버스가 그리고, 계정, 채팅, 화상 패널은 같은 화면의 웹 앱이 맡습니다. 정원은 DO 방 64 · 재생 보존 15분/2,048건 · 허들 3의 사다리입니다. 게스트는 초대 티켓으로 들어오되 viewer 상한입니다. 근거는 StudioVirtualSpacePhaserCanvas.tsx와 wrangler.jsonc입니다. 다음은 WebRTC입니다. 질문이 나오면 ‘Proximity video’ 카드를 엽니다.",
       "The space is a lobby signpost: it shows the way, and a badge (server permission) opens the door.\nA Phaser canvas inside the web app draws the space, and the same screen keeps accounts, chat and video panels. Capacity is a ladder: DO room 64, replay retention 15 min / 2,048 events, huddle 3. Guests enter on an invite ticket, capped at viewer. The basis is StudioVirtualSpacePhaserCanvas.tsx and wrangler.jsonc. Next, WebRTC. If asked, open the ‘Proximity video’ card.",
     ),
     chapterId: "virtual-studio-world-authority",
@@ -347,7 +347,7 @@ export const CORE_SLIDES = [
       t("WebGPU와 WebGL2 중 사용자가 고르고, 막히면 상태와 사유만 바꾸며 자동 전환은 없음", "The user picks WebGPU or WebGL2; if blocked, only the status and reason change — there is no automatic switch"),
       t("같은 VRM 캐릭터도 두 엔진에서 색이 최대 169/255 달랐음(번들 VRM 1개 실측)", "The same VRM character differed by up to 169/255 in color between engines (one bundled VRM, measured)"),
       t("VRM 표준 뼈대 하나를 셰이퍼·포즈 도구·웹캠 추적(MediaPipe)이 공유", "One VRM standard skeleton is shared by the shaper, posing tools and webcam tracking (MediaPipe)"),
-      t("좌표계·단위·재질 변환은 왕복 검증이 필요한 실험 영역", "Coordinate, unit and material conversion is experimental and still needs round-trip validation"),
+      t("좌표계, 단위, 재질 변환은 왕복 검증이 필요한 실험 영역", "Coordinate, unit and material conversion is experimental and still needs round-trip validation"),
     ],
     atlas: { id: "webgpu-explicit-engine", view: "diagram" },
     notes: t(
@@ -376,19 +376,19 @@ export const CORE_SLIDES = [
       "Only routes verified as free open, in order; today's budget is reserved before each call, and ambiguous failures are never resent.",
     ),
     points: [
-      t("브라우저는 같은 주소·모델·키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024 — 우리가 건 안전 상한(UTC 기준, 공급자 한도 아님)", "In the browser, per address, model and key: 25 calls a day, 64,000 reserved tokens, 1,024 output — our own safety caps (UTC day, not provider limits)"),
+      t("브라우저는 같은 주소, 모델, 키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024 — 우리가 건 안전 상한(UTC 기준, 공급자 한도 아님)", "In the browser, per address, model and key: 25 calls a day, 64,000 reserved tokens, 1,024 output — our own safety caps (UTC day, not provider limits)"),
       t("시간 초과·5xx는 다른 길로 다시 보내지 않음 — 서버도 처리 여부가 모호한 작업은 재전송하지 않음", "Timeouts and 5xx are never replayed on another route — the server also refuses to resend a job whose outcome is ambiguous"),
       t("서버 공유 무료 풀은 ‘설정 필요’ — 이미지 도구는 기기 안 ONNX라 토큰을 쓰지 않음", "The server's shared free pool is ‘setup required’ — image tools run on-device with ONNX and spend no tokens"),
       t("유료 길은 내 키와 내 승인이 있어야 자동 순서에 들어옴", "A paid route joins the automatic order only with your key and your approval"),
     ],
     facts: [
-      { value: "25", label: t("브라우저 무료 AI 주소·모델·키당 하루 요청 상한(UTC)", "Browser free-AI daily request cap per address, model and key (UTC)") },
-      { value: "64,000", label: t("주소·모델·키당 하루 예약 토큰 상한", "Daily reserved-token cap per address, model and key") },
+      { value: "25", label: t("브라우저 무료 AI 주소, 모델, 키당 하루 요청 상한(UTC)", "Browser free-AI daily request cap per address, model and key (UTC)") },
+      { value: "64,000", label: t("주소, 모델, 키당 하루 예약 토큰 상한", "Daily reserved-token cap per address, model and key") },
       { value: "1,024", label: t("응답 최대 출력 토큰", "Maximum output tokens per response") },
     ],
     atlas: { id: "free-first-ai-routing", view: "diagram" },
     notes: t(
-      "AI는 내비게이션처럼 길을 제안할 뿐, 운전대는 사람이 잡습니다. 무료 우선은 공짜가 아니라 돈이 드는 지점을 숨기지 않는다는 뜻입니다.\n브라우저는 호출 전에 같은 주소·모델·키마다 하루 25회·예약 토큰 64,000·출력 1,024를 예약합니다. 공급자 한도가 아닌 우리의 안전 상한이고, 하루는 UTC 자정, 한국 시간 오전 9시에 바뀝니다. 시간 초과·5xx는 다시 보내지 않습니다. 근거는 free-ai-runtime-budget.ts입니다. 다음은 웹의 한계입니다. 질문이 나오면 ‘Quota ledger’ 카드를 엽니다.",
+      "AI는 내비게이션처럼 길을 제안할 뿐, 운전대는 사람이 잡습니다. 무료 우선은 공짜가 아니라 돈이 드는 지점을 숨기지 않는다는 뜻입니다.\n브라우저는 호출 전에 같은 주소, 모델, 키마다 하루 25회·예약 토큰 64,000·출력 1,024를 예약합니다. 공급자 한도가 아닌 우리의 안전 상한이고, 하루는 UTC 자정, 한국 시간 오전 9시에 바뀝니다. 시간 초과·5xx는 다시 보내지 않습니다. 근거는 free-ai-runtime-budget.ts입니다. 다음은 웹의 한계입니다. 질문이 나오면 ‘Quota ledger’ 카드를 엽니다.",
       "AI is like a navigator: it suggests the route and a person holds the wheel. Free-first does not mean free; it means the points where money is spent stay visible.\nBefore each call the browser reserves against 25 calls a day, 64,000 reserved tokens and 1,024 output tokens, per address, model and key. These are our own safety caps, not provider limits, and the day rolls over at UTC midnight, 9 a.m. Korea time. Timeouts and 5xx are never resent. The basis is free-ai-runtime-budget.ts. Next, the web's limits. If asked, open the ‘Quota ledger’ card.",
     ),
     chapterId: "free-ai-routing",

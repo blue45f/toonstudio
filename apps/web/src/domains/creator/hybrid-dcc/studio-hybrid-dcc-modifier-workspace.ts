@@ -65,7 +65,7 @@ function activeRecord(workspace: StudioHybridDccWorkspace): StudioGeometryAuthor
   const assetId = workspace.activeAssetId;
   if (!assetId) throw new Error("먼저 오브젝트를 선택하세요.");
   const record = workspace.session.state.geometry.records[assetId];
-  if (!record) throw new Error("선택한 오브젝트의 원본 메시를 찾지 못했습니다.");
+  if (!record) throw new Error("선택한 오브젝트의 원본 메시를 찾지 못했어요.");
   return record;
 }
 
@@ -100,7 +100,7 @@ function transformTriangleSoupIntoActiveLocalSpace(
     ], cutterTransform);
     const local = inverseTransformStudioHybridDccPoint(world, activeTransform);
     if (local.some((value) => !Number.isFinite(value) || Math.abs(value) > coordinateLimit)) {
-      throw new Error("Boolean 커터 변환 결과가 안전한 좌표 범위를 벗어났습니다.");
+      throw new Error("Boolean 커터 변환 결과가 안전한 좌표 범위를 벗어났어요.");
     }
     transformed[index] = local[0];
     transformed[index + 1] = local[1];
@@ -128,7 +128,7 @@ async function resolveBooleanOperands(
   readonly receipts: readonly StudioHybridDccBooleanOperandEvaluationReceipt[];
 }> {
   const activeTransform = workspace.session.state.objectTransforms[active.assetId];
-  if (!activeTransform) throw new Error("선택한 오브젝트의 변환 정보를 찾지 못했습니다.");
+  if (!activeTransform) throw new Error("선택한 오브젝트의 변환 정보를 찾지 못했어요.");
   const backend = createStudioDefaultSolidBooleanBackend();
   const receipts: StudioHybridDccBooleanOperandEvaluationReceipt[] = [];
   const resolved: StudioMeshModifier[] = [];
@@ -138,12 +138,12 @@ async function resolveBooleanOperands(
       continue;
     }
     if (modifier.operandAssetId === active.assetId) {
-      throw new Error("Boolean 커터는 편집 중인 오브젝트와 달라야 합니다.");
+      throw new Error("Boolean 커터는 편집 중인 오브젝트와 달라야 해요.");
     }
     const cutter = workspace.session.state.geometry.records[modifier.operandAssetId];
     const cutterTransform = workspace.session.state.objectTransforms[modifier.operandAssetId];
     if (!cutter || !cutterTransform) {
-      throw new Error(`Boolean 커터 ${modifier.operandAssetId}를 찾지 못했습니다.`);
+      throw new Error(`Boolean 커터 ${modifier.operandAssetId}를 찾지 못했어요.`);
     }
     const cutterEvaluation = await evaluateStudioMeshModifierStack(cutter.modifierStack, {
       booleanBackend: backend,
@@ -185,7 +185,7 @@ function nextModifierId(stack: StudioMeshModifierStack, kind: StudioMeshModifier
     const candidate = `${base}-${suffix}`;
     if (!stack.modifiers.some(({ id }) => id === candidate)) return candidate;
   }
-  throw new Error("변형 기록 수가 너무 많습니다. 일부 변형을 적용하거나 삭제해 주세요.");
+  throw new Error("변형 기록 수가 너무 많아요. 일부 변형을 적용하거나 삭제해 주세요.");
 }
 
 function defaultModifier(
@@ -512,7 +512,7 @@ export async function workspacePatchActiveModifier(
 ): Promise<StudioHybridDccWorkspace> {
   const record = activeRecord(workspace);
   const index = record.modifierStack.modifiers.findIndex(({ id }) => id === modifierId);
-  if (index < 0) throw new Error("선택한 변형 기록을 찾지 못했습니다.");
+  if (index < 0) throw new Error("선택한 변형 기록을 찾지 못했어요.");
   const modifiers = record.modifierStack.modifiers.map((modifier, itemIndex) => (
     itemIndex === index
       ? patchModifier(workspace, record.assetId, modifier, patch)
@@ -527,7 +527,7 @@ export function workspaceToggleActiveModifier(
 ): Promise<StudioHybridDccWorkspace> {
   const record = activeRecord(workspace);
   const modifier = record.modifierStack.modifiers.find(({ id }) => id === modifierId);
-  if (!modifier) throw new Error("선택한 변형 기록을 찾지 못했습니다.");
+  if (!modifier) throw new Error("선택한 변형 기록을 찾지 못했어요.");
   return workspacePatchActiveModifier(workspace, modifierId, { enabled: !modifier.enabled });
 }
 
@@ -539,7 +539,7 @@ export async function workspaceMoveActiveModifier(
   const record = activeRecord(workspace);
   const modifiers = [...record.modifierStack.modifiers];
   const currentIndex = modifiers.findIndex(({ id }) => id === modifierId);
-  if (currentIndex < 0) throw new Error("선택한 변형 기록을 찾지 못했습니다.");
+  if (currentIndex < 0) throw new Error("선택한 변형 기록을 찾지 못했어요.");
   const nextIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
   if (nextIndex < 0 || nextIndex >= modifiers.length) return workspace;
   const current = modifiers[currentIndex]!;
@@ -554,7 +554,7 @@ export async function workspaceRemoveActiveModifier(
 ): Promise<StudioHybridDccWorkspace> {
   const record = activeRecord(workspace);
   if (!record.modifierStack.modifiers.some(({ id }) => id === modifierId)) {
-    throw new Error("선택한 변형 기록을 찾지 못했습니다.");
+    throw new Error("선택한 변형 기록을 찾지 못했어요.");
   }
   return commitPreviewStack(
     workspace,
@@ -682,7 +682,7 @@ export const STUDIO_HYBRID_DCC_MODELING_RECIPES: readonly StudioHybridDccModelin
     {
       id: "radial-array-6",
       label: ["원형 배열 ×6", "Radial ×6"],
-      hint: ["기둥·톱니·장식 6각 원형 배치", "6-fold circular array"],
+      hint: ["기둥, 톱니, 장식 6각 원형 배치", "6-fold circular array"],
     },
     {
       id: "hollow-shell-vessel",

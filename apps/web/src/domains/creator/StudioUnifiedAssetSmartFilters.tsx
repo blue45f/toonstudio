@@ -97,14 +97,14 @@ export function StudioUnifiedAssetSmartFilters({
         ) : null}
       </div>
 
-      <div className="flex gap-1 overflow-x-auto pb-1" aria-label="에셋 기술 형식">
+      <div className="flex gap-1 overflow-x-auto pb-1" aria-label="소재 기술 형식">
         {FORMATS.map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => onFormatChange(option)}
             aria-pressed={format === option}
-            aria-label={`에셋 형식 ${STUDIO_UNIFIED_ASSET_FORMAT_LABELS[option]}`}
+            aria-label={`소재 형식 ${STUDIO_UNIFIED_ASSET_FORMAT_LABELS[option]}`}
             className={cn(
               "min-h-10 shrink-0 rounded-lg border px-2 text-[0.56rem] font-semibold pointer-coarse:min-h-11",
               SMART_LIBRARY_FOCUS,
@@ -148,7 +148,7 @@ export function StudioUnifiedAssetSmartFilters({
             }
             className="size-4 accent-[var(--accent)]"
           />
-          계속 편집 가능한 에셋만
+          계속 편집할 수 있는 소재만
         </label>
         <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.58rem] font-semibold text-fg-2">
           정렬
@@ -157,7 +157,7 @@ export function StudioUnifiedAssetSmartFilters({
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
               onSortChange(event.target.value as StudioUnifiedAssetSort)
             }
-            aria-label="스마트 에셋 정렬"
+            aria-label="스마트 소재 정렬"
             className={cn(
               "min-h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-2 text-[0.58rem] text-fg",
               SMART_LIBRARY_FOCUS,

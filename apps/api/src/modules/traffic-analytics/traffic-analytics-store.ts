@@ -88,7 +88,7 @@ export async function persistTrafficPageView(input: {
 }): Promise<void> {
   const { event, session } = input;
   if (event.sessionHash !== session.sessionHash || event.visitorHash !== session.visitorHash) {
-    throw new Error("트래픽 세션과 이벤트 소유자가 일치하지 않습니다.");
+    throw new Error("트래픽 세션과 이벤트 소유자가 일치하지 않아요.");
   }
   const client = await dbPool.connect();
   try {

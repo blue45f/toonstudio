@@ -62,7 +62,7 @@ const COPY = {
   sub: defineBilingualText(
     "StudioVectorLinePanel",
     "sub",
-    "구간을 고르고 굵게·가늘게·테이퍼·곡선 집기·교차점 정리를 눌러보세요. 모든 편집은 되돌릴 수 있습니다.",
+    "구간을 고르고 굵게, 가늘게, 테이퍼, 곡선 집기, 교차점 정리를 눌러 보세요. 모든 편집은 되돌릴 수 있어요.",
     "Pick a range, then widen, narrow, taper, pinch, or trim overhangs. Every edit is undoable.",
   ),
   demoAria: defineBilingualText(
@@ -146,17 +146,17 @@ const COPY = {
     "브러시 반경 일정 폭 수렴 보정",
     "Applied fixed-width brush convergence",
   ),
-  step1: defineBilingualText("StudioVectorLinePanel", "step1", "선을 그립니다", "Draw a line"),
+  step1: defineBilingualText("StudioVectorLinePanel", "step1", "선을 그려요", "Draw a line"),
   step2: defineBilingualText(
     "StudioVectorLinePanel",
     "step2",
-    "조절할 구간을 선택합니다",
+    "조절할 구간을 선택해요",
     "Select the range to adjust",
   ),
   step3: defineBilingualText(
     "StudioVectorLinePanel",
     "step3",
-    "굵기를 어루만지듯 바꿉니다",
+    "굵기를 어루만지듯 바꿔요",
     "Reshape the weight by touch",
   ),
 } as const;

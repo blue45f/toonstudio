@@ -9,13 +9,13 @@ import { studioCrdtWorkAdvisoryLockQuery } from "./studio-crdt.repository";
 import { scopedRecord, StudioScopedWriteDeniedError } from "./studio-scoped-write-effects";
 import { loadStudioScopedProduction, lockStudioScopedWork, studioScopedDrizzle, type StudioScopedSql, type StudioScopedWork } from "./studio-scoped-write-store";
 
-const unavailable = () => new NotFoundException({ code: "studio_writer_room_capture_unavailable", message: "이 제출본의 고정 대본 원고를 확인할 수 없습니다." });
+const unavailable = () => new NotFoundException({ code: "studio_writer_room_capture_unavailable", message: "이 제출본의 고정 대본 원고를 확인할 수 없어요." });
 
 /** 현재 view ACL을 잠근 같은 transaction에서 불변 capture와 실제 Production 제출 귀속을 읽는다. */
 export async function readStudioWriterRoomCapture(query: StudioScopedSql, work: StudioScopedWork,
   raw: StudioWriterRoomCaptureRequest): Promise<StudioWriterRoomCaptureResponse> {
   const input = StudioWriterRoomCaptureRequestSchema.parse(raw), pin = input.subject;
-  if (!work.access.view) throw new ForbiddenException("이 고정 대본을 열람할 수 없습니다.");
+  if (!work.access.view) throw new ForbiddenException("이 고정 대본을 열람할 수 없어요.");
   if (pin.workId !== work.workId) throw unavailable();
   const aggregate = await loadStudioScopedProduction(query, work.workId, input.productionProjectId).catch((error: unknown) => {
     if (error instanceof StudioScopedWriteDeniedError) throw unavailable();
@@ -44,7 +44,7 @@ export async function readStudioWriterRoomCapture(query: StudioScopedSql, work: 
     || submission.revisionRef.revision !== capture.sourceServerRevision || deliverables.length !== 1 || !deliverable
     || deliverable.projectId !== aggregate.projectId || canonicalJson(evidence.scope) !== canonicalJson(deliverable.scope)
     || !aggregate.tasks.some((task) => task.id === evidence.taskId && task.projectId === aggregate.projectId && task.outputDeliverableIds.includes(deliverable.id))) {
-    throw new ConflictException({ code: "studio_writer_room_submission_mismatch", message: "선택한 제출본과 고정 대본의 버전·업무 범위가 다릅니다." });
+    throw new ConflictException({ code: "studio_writer_room_submission_mismatch", message: "선택한 제출본과 고정 대본의 버전·업무 범위가 달라요." });
   }
   const document = scopedRecord(proof.payload.sourceSnapshot);
   if (!document || !Object.hasOwn(document, "writerRoom") || document.writerRoom === null) return StudioWriterRoomCaptureResponseSchema.parse({ ...base, status: "missing" });

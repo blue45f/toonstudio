@@ -58,7 +58,7 @@ describe("2D content discovery and source replacement", () => {
     fireEvent.change(screen.getByLabelText("장르"), { target: { value: "일상·학원" } });
     fireEvent.click(screen.getByText("장소·시간·문자 필터"));
     fireEvent.change(screen.getByLabelText("장소"), { target: { value: "실외" } });
-    expect(screen.getByText(/조건에 맞는 배경이 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/조건에 맞는 배경이 없어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "장소·시간·문자 조건만 지우기" }));
     expect((screen.getByLabelText("배경 이름·장소·분위기 검색") as HTMLInputElement).value).toBe("태블릿");
     expect((screen.getByLabelText("장르") as HTMLSelectElement).value).toBe("일상·학원");

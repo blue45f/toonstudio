@@ -106,7 +106,7 @@ function StickyNoteEmptyBoard({
     <StickyNoteEmptyIllustration />
     <strong>{bt("아직 포스트잇이 없어요.", "No sticky notes yet.")}</strong>
     <p>{bt(
-      "아이디어와 할 일을 자유롭게 붙여보세요. 완료 체크하면 칸반처럼 정리됩니다.",
+      "아이디어와 할 일을 자유롭게 붙여보세요. 완료 체크하면 칸반처럼 정리돼요.",
       "Stick ideas and to-dos freely. Check them off to tidy up like a kanban.",
     )}</p>
     {canEdit ? <button
@@ -427,7 +427,7 @@ export function StudioVirtualSpaceStickyNotes({
       <div>
         <h2>{bt("포스트잇 보드", "Sticky notes board")}</h2>
         <p>{bt(
-          "드래그로 옮기고 모서리를 잡아 크기를 조절하세요. 완료 체크하면 칸반처럼 정리됩니다.",
+          "드래그로 옮기고 모서리를 잡아 크기를 조절하세요. 완료 체크하면 칸반처럼 정리돼요.",
           "Drag to move, grab a corner to resize. Check done to tidy up like a kanban.",
         )}</p>
       </div>

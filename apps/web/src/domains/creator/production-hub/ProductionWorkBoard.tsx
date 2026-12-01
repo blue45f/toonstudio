@@ -3,7 +3,7 @@ import "./production-workboard.css";
 import { Filter } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-
+import "./production-hub-i18n";
 import { type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ProductionTaskStatus } from "@toonstudio/core/production";
 
 import { BoardColumns } from "./board/BoardColumns";
@@ -121,7 +121,7 @@ function ProductionWorkBoardForProject({
   const syncBoardOrder = useCallback((nextOrder: ProductionBoardOrder) => {
     void execute(
       { type: "set-board-order", columns: nextOrder },
-      bt("카드 순서를 저장했습니다.", "Card order saved."),
+      bt("카드 순서를 저장했어요.", "Card order saved."),
     );
   }, [execute, bt]);
   const [order, setOrder] = useProductionBoardOrder(serverAggregate.projectId, persistOrder, {
@@ -335,14 +335,14 @@ function ProductionWorkBoardForProject({
     if (outside.length === 0) {
       if (!reordered) return;
       applyOrder();
-      const message = bt("카드 순서를 바꿨습니다.", "Card order updated.");
+      const message = bt("카드 순서를 바꿨어요.", "Card order updated.");
       actions.announce(message);
       actions.show({
         tone: "success",
         message,
         detail: persistOrder
-          ? bt("‘직접 정렬’로 보여 드려요. 이 순서는 프로젝트에 저장되어 팀원도 같은 순서로 봅니다.", "Now shown as Manual order. It's saved to the project, so your team sees the same order.")
-          : bt("‘직접 정렬’로 보여 드려요. 샘플에서는 이 탭에서만 유지되고 새로고침하면 처음으로 돌아갑니다.", "Now shown as Manual order. In the sample it only lasts in this tab and resets on reload."),
+          ? bt("‘직접 정렬’로 보여 드려요. 이 순서는 프로젝트에 저장되어 팀원도 같은 순서로 봐요.", "Now shown as Manual order. It's saved to the project, so your team sees the same order.")
+          : bt("‘직접 정렬’로 보여 드려요. 샘플에서는 이 탭에서만 유지되고 새로고침하면 처음으로 돌아가요.", "Now shown as Manual order. In the sample it only lasts in this tab and resets on reload."),
         action: { label: bt("되돌리기", "Undo"), run: () => setOrder(orderPruned) },
       });
       restoreFocusAfter(focused);
@@ -381,7 +381,7 @@ function ProductionWorkBoardForProject({
       return task ? !column.statuses.includes(task.status) : false;
     });
     if (outside.length === 0) {
-      return { column, allowed: true, reason: bt("같은 열에서 순서만 바꿉니다", "Only reorders within this column"), wip: [] as { text: string; over: boolean }[] };
+      return { column, allowed: true, reason: bt("같은 열에서 순서만 바꿔요", "Only reorders within this column"), wip: [] as { text: string; over: boolean }[] };
     }
     const preview = previewProductionBoardMove(aggregate, outside, column.target, new Date(now).toISOString(), modelTranslate);
     const wip = boardWipForMove(aggregate, outside, column.target, bt)
@@ -405,7 +405,7 @@ function ProductionWorkBoardForProject({
       const index = dropColumns.findIndex((column) => column.id === place.columnId);
       const next = dropColumns[index + (direction === "right" ? 1 : -1)];
       if (!next) {
-        actions.announce(bt("더 옮길 열이 없습니다.", "There are no more columns that way."));
+        actions.announce(bt("더 옮길 열이 없어요.", "There are no more columns that way."));
         return;
       }
       handleDrop(ids, { columnId: next.id, laneId: place.laneId, beforeId: null });
@@ -415,7 +415,7 @@ function ProductionWorkBoardForProject({
     if (!column) return;
     const beforeId = neighborBeforeId(cellTasks(column, place.laneId).map((task) => task.id), taskId, direction === "up" ? -1 : 1);
     if (beforeId === undefined) {
-      actions.announce(bt("이 열에서 더 옮길 곳이 없습니다.", "Already at the edge of this column."));
+      actions.announce(bt("이 열에서 더 옮길 곳이 없어요.", "Already at the edge of this column."));
       return;
     }
     handleDrop([taskId], { columnId: place.columnId, laneId: place.laneId, beforeId });
@@ -492,7 +492,7 @@ function ProductionWorkBoardForProject({
       actions.show({ tone: "success", message });
       return true;
     } catch (cause) {
-      setDialogError(cause instanceof Error ? cause.message : bt("변경을 저장하지 못했습니다.", "Couldn't save the change."));
+      setDialogError(cause instanceof Error ? cause.message : bt("변경을 저장하지 못했어요.", "Couldn't save the change."));
       return false;
     } finally {
       saving.current = false;
@@ -523,7 +523,7 @@ function ProductionWorkBoardForProject({
       });
       return next;
     });
-    actions.announce(`${view.name} 보기를 적용했습니다.`);
+    actions.announce(`${view.name} 보기를 적용했어요.`);
   };
   const saveView = async () => {
     if (!canManage || !viewName.trim()) return;
@@ -545,8 +545,8 @@ function ProductionWorkBoardForProject({
       updatedAt: new Date().toISOString(),
     };
     const saved = await runDialog(
-      () => execute({ type: "upsert-operations-record", record: { kind: "saved-view", value: view } }, "팀 보기를 저장했습니다."),
-      "팀 보기를 저장했습니다.",
+      () => execute({ type: "upsert-operations-record", record: { kind: "saved-view", value: view } }, "팀 보기를 저장했어요."),
+      "팀 보기를 저장했어요.",
     );
     if (saved) {
       setSaveViewOpen(false);
@@ -570,8 +570,8 @@ function ProductionWorkBoardForProject({
       instanceId: crypto.randomUUID(),
     };
     const saved = await runDialog(
-      () => execute(command, "회차에 필요한 공정 작업을 생성했습니다."),
-      "기존 작업을 유지하고 빠진 공정만 생성했습니다.",
+      () => execute(command, "회차에 필요한 공정 작업을 생성했어요."),
+      "기존 작업을 유지하고 빠진 공정만 생성했어요.",
     );
     if (saved) {
       setGenerationOpen(false);
@@ -653,10 +653,10 @@ function ProductionWorkBoardForProject({
   };
   const emptyText = (columnId: string) =>
     columnId === "archive"
-      ? bt("보관된 작업이 없습니다", "No archived tasks")
+      ? bt("보관된 작업이 없어요", "No archived tasks")
       : columnId === "complete"
         ? bt("검수 승인된 작업을 완료 처리하세요", "Mark approved tasks as done")
-        : bt("이 단계의 작업이 없습니다", "No tasks in this step");
+        : bt("이 단계의 작업이 없어요", "No tasks in this step");
 
   return (
     <div ref={rootRef} className="production-workboard min-w-0 space-y-3" data-testid="production-work-board" aria-busy={pending > 0}>
@@ -707,7 +707,7 @@ function ProductionWorkBoardForProject({
       />
       {!canEdit ? (
         <p className="rounded-xl border border-line bg-raised p-3 text-sm text-fg-2">
-          {productionText("읽기 전용으로 보고 있습니다. 검색·필터·공정 열람은 사용할 수 있습니다.")}
+          {productionText("읽기 전용으로 보고 있어요. 검색, 필터, 공정 열람은 사용할 수 있어요.")}
         </p>
       ) : null}
       <p role="status" aria-live="polite" className="sr-only">
@@ -716,12 +716,12 @@ function ProductionWorkBoardForProject({
       <p id="production-board-move-help" className="sr-only">
         {layout === "board"
           ? bt(
-              "손잡이: Space로 잡기 · 좌우 방향키로 열 선택 · 위아래 방향키로 위치 선택 · Enter로 이동 · Esc로 취소. 카드에서 Alt+방향키로 바로 옮기거나 상태 메뉴를 사용할 수도 있습니다.",
+              "손잡이: Space로 잡기 · 좌우 방향키로 열 선택 · 위아래 방향키로 위치 선택 · Enter로 이동 · Esc로 취소. 카드에서 Alt+방향키로 바로 옮기거나 상태 메뉴를 사용할 수도 있어요.",
               "Handle: Space to pick up, Left/Right to choose a column, Up/Down to choose a position, Enter to move, Esc to cancel. On a card, Alt+arrow keys move it directly, or use the status menu.",
             )
           : layout === "process"
-            ? bt("공정별 보기: 열은 공정이고, 카드의 '상태 이동'으로 진행 상태를 바꿉니다. 열 머리의 숫자는 지금 작업 중인 수와 팀 한도입니다.", "Process view: columns are processes; change status with each card's status menu. Column headers show work in progress and the team limit.")
-            : bt("목록 보기: 카드의 '상태 이동'으로 진행 상태를 바꿉니다.", "List view: change status with each card's status menu.")}
+            ? bt("공정별 보기: 열은 공정이고, 카드의 '상태 이동'으로 진행 상태를 바꿔요. 열 머리의 숫자는 지금 작업 중인 수와 팀 한도예요.", "Process view: columns are processes; change status with each card's status menu. Column headers show work in progress and the team limit.")
+            : bt("목록 보기: 카드의 '상태 이동'으로 진행 상태를 바꿔요.", "List view: change status with each card's status menu.")}
       </p>
       {drag && dragPreview && columnTitle ? (
         <div
@@ -765,7 +765,7 @@ function ProductionWorkBoardForProject({
       {visible.length === 0 && aggregate.tasks.length > 0 ? (
         <div className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
           <Filter size={28} className="mx-auto mb-4 text-accent" aria-hidden="true" />
-          <h3 className="text-lg font-bold">{bt("조건에 맞는 작업이 없습니다", "No tasks match")}</h3>
+          <h3 className="text-lg font-bold">{bt("조건에 맞는 작업이 없어요", "No tasks match")}</h3>
           <p className="mt-2 text-sm leading-6 text-fg-2">{bt("검색어나 필터를 초기화해 다른 작업을 확인하세요.", "Reset the search or filters to see other tasks.")}</p>
           <button type="button" className={cn(buttonClass({ variant: "outline" }), "mt-5 min-h-11")} onClick={clearFilters}>
             {productionText("모든 작업 보기")}
@@ -789,7 +789,7 @@ function ProductionWorkBoardForProject({
           {aggregate.tasks.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line bg-card p-4 text-sm leading-6 text-fg-2">
               {bt(
-                "첫 번째 제작 작업을 시작하세요. '준비' 열 아래의 '카드 추가'로 바로 만들거나, 공정을 설정해 회차별 작업을 한꺼번에 만들 수 있습니다.",
+                "첫 번째 제작 작업을 시작하세요. '준비' 열 아래의 '카드 추가'로 바로 만들거나, 공정을 설정해 회차별 작업을 한꺼번에 만들 수 있어요.",
                 "Start your first task: use Add a card under Ready, or set up a workflow to create tasks for each episode.",
               )}
             </p>
@@ -827,8 +827,8 @@ function ProductionWorkBoardForProject({
           onSaved={(count) => {
             setBulkTasks(null);
             setSelection([]);
-            actions.announce(`${count}개 작업의 선택한 필드를 변경했습니다.`);
-            actions.show({ tone: "success", message: `${count}개 작업의 선택한 필드를 변경했습니다.` });
+            actions.announce(`${count}개 작업의 선택한 필드를 변경했어요.`);
+            actions.show({ tone: "success", message: `${count}개 작업의 선택한 필드를 변경했어요.` });
           }}
         />
       ) : null}
@@ -851,7 +851,7 @@ function ProductionWorkBoardForProject({
       {generationOpen ? (
         <ProductionWorkspaceDialog
           title={productionText("회차 공정 작업 만들기")}
-          description={productionText("현재 팀 프로세스의 빠진 작업만 추가합니다. 이미 존재하는 작업의 담당자·상태·검수 결과는 바꾸지 않습니다.")}
+          description={productionText("현재 팀 프로세스의 빠진 작업만 추가해요. 이미 존재하는 작업의 담당자, 상태, 검수 결과는 바꾸지 않아요.")}
           onClose={() => setGenerationOpen(false)}
           busy={dialogBusy}
         >
@@ -886,10 +886,10 @@ function ProductionWorkBoardForProject({
             ))}
           </div>
           {!previewTasks.length ? (
-            <p className="mt-4 text-sm text-fg-2">{productionText("이 회차에는 이미 필요한 공정이 있거나 생성할 공정이 없습니다.")}</p>
+            <p className="mt-4 text-sm text-fg-2">{productionText("이 회차에는 이미 필요한 공정이 있거나 생성할 공정이 없어요.")}</p>
           ) : (
             <p className="mt-4 text-xs leading-5 text-fg-3">
-              {productionText("새 작업은 초안으로 생성됩니다. 역할에 맞는 활성 담당자가 정확히 한 명일 때만 자동 배정하며, 입력 버전과 검수자는 별도로 확인해야 합니다.")}
+              {productionText("새 작업은 초안으로 생성돼요. 역할에 맞는 활성 담당자가 정확히 한 명일 때만 자동 배정하며, 입력 버전과 검수자는 별도로 확인해야 해요.")}
             </p>
           )}
           {dialogError ? (
@@ -905,7 +905,7 @@ function ProductionWorkBoardForProject({
       {saveViewOpen ? (
         <ProductionWorkspaceDialog
           title={productionText("팀에 공유할 보기 저장")}
-          description={productionText("현재 필터·정렬·보드 구성을 이 프로젝트의 팀 보기로 저장합니다. 새로운 접근 권한을 부여하거나 외부에 공개하지 않습니다.")}
+          description={productionText("현재 필터, 정렬, 보드 구성을 이 프로젝트의 팀 보기로 저장해요. 새로운 접근 권한을 부여하거나 외부에 공개하지 않아요.")}
           onClose={() => setSaveViewOpen(false)}
           dirty={Boolean(viewName)}
           busy={dialogBusy}

@@ -73,7 +73,7 @@ function notificationForTask(
     return {
       id: `task-due-soon:${task.id}`,
       title: `${task.title} · 48시간 이내 마감`,
-      detail: assigned ? "내 담당 작업입니다." : "현재 직무와 관련된 작업입니다.",
+      detail: assigned ? "내 담당 작업이에요." : "현재 직무와 관련된 작업이에요.",
       tone: "warning",
       score: 700 + (assigned ? 100 : 0),
       taskId: task.id,
@@ -84,10 +84,10 @@ function notificationForTask(
       id: `task-active:${task.id}`,
       title: task.title,
       detail: assigned
-        ? "내게 배정된 진행 작업입니다."
+        ? "내게 배정된 진행 작업이에요."
         : roleMatched
-          ? "현재 직무와 관련된 작업입니다."
-          : "우선순위가 높은 미배정 작업입니다.",
+          ? "현재 직무와 관련된 작업이에요."
+          : "우선순위가 높은 미배정 작업이에요.",
       tone: urgent ? "warning" : "info",
       score: 400 + (assigned ? 100 : 0) + (urgent ? 80 : 0),
       taskId: task.id,

@@ -84,7 +84,7 @@ const KEY_GUIDE = [
     icon: Sparkles,
     name: { ko: "AI API 키", en: "AI API keys" },
     unlocks: {
-      ko: "글·이미지·영상 생성을 내 AI 계정으로 실행합니다. 키가 없어도 기본 무료 AI가 먼저 동작하고, 연결하면 모델 선택과 한도가 내 계정 기준으로 넓어집니다.",
+      ko: "글·이미지·영상 생성을 내 AI 계정으로 실행해요. 키가 없어도 기본 무료 AI가 먼저 동작하고, 연결하면 모델 선택과 한도가 내 계정 기준으로 넓어져요.",
       en: "Runs text, image and video generation on your own AI account. The built-in free AI works without a key; connecting one widens model choice and limits to your account.",
     },
   },
@@ -93,7 +93,7 @@ const KEY_GUIDE = [
     icon: Images,
     name: { ko: "Unsplash 키", en: "Unsplash key" },
     unlocks: {
-      ko: "소재 찾기에서 실제 사진을 검색해 원고에 넣을 수 있게 합니다. 키가 없으면 사진 검색이 비활성화됩니다.",
+      ko: "소재 찾기에서 실제 사진을 검색해 원고에 넣을 수 있게 해요. 키가 없으면 사진 검색이 비활성화돼요.",
       en: "Enables real photo search in the asset finder. Without a key, photo search stays off.",
     },
   },
@@ -102,7 +102,7 @@ const KEY_GUIDE = [
     icon: Mail,
     name: { ko: "Resend 키", en: "Resend key" },
     unlocks: {
-      ko: "작가 뉴스레터를 실제로 발송합니다. 키가 없으면 발송 대신 발송 기록만 남습니다.",
+      ko: "작가 뉴스레터를 실제로 발송해요. 키가 없으면 발송 대신 발송 기록만 남아요.",
       en: "Sends author newsletters for real. Without a key, sends are only recorded locally.",
     },
   },
@@ -111,7 +111,7 @@ const KEY_GUIDE = [
     icon: Layers,
     name: { ko: "fal.ai 키", en: "fal.ai key" },
     unlocks: {
-      ko: "캐릭터·화풍 LoRA 학습과 생성을 내 fal 계정으로 실행합니다. 키가 없으면 학습·생성이 비활성화됩니다.",
+      ko: "캐릭터·화풍 LoRA 학습과 생성을 내 fal 계정으로 실행해요. 키가 없으면 학습·생성이 비활성화돼요.",
       en: "Runs character and style LoRA training and generation on your fal account. Without a key, training and generation stay off.",
     },
   },
@@ -194,7 +194,7 @@ export function ApiKeyHubPage() {
             </div>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               {ko
-                ? "필요한 서비스의 키만 연결하세요. 키를 연결한 서비스의 비용은 내 서비스 계정으로 청구됩니다. 키는 마스킹해서 표시합니다."
+                ? "필요한 서비스의 키만 연결하세요. 키를 연결한 서비스의 비용은 내 서비스 계정으로 청구돼요. 키는 마스킹해서 표시해요."
                 : "Connect only the services you need. Connected services bill your own service account. Stored keys are shown masked."}
             </p>
         </div>
@@ -238,10 +238,10 @@ export function ApiKeyHubPage() {
         <p className="mt-3 text-xs leading-5 text-fg-3">
           {hubSummary.noneConfigured
             ? ko
-              ? "아직 연결된 키가 없어요. 필요한 기능의 키만 골라 아래 카드에서 연결하면 됩니다 — 전부 연결할 필요는 없습니다."
+              ? "아직 연결된 키가 없어요. 필요한 기능의 키만 골라 아래 카드에서 연결하면 돼요. 전부 연결할 필요는 없어요."
               : "No keys connected yet. Connect only the keys for features you need — there is no need to connect them all."
             : ko
-              ? "연결한 서비스의 기능은 각 기능 화면에서 바로 사용할 수 있어요. 칩을 누르면 해당 키 카드로 이동합니다."
+              ? "연결한 서비스의 기능은 각 기능 화면에서 바로 사용할 수 있어요. 칩을 누르면 해당 키 카드로 이동해요."
               : "Connected services are available right away in their feature screens. Select a chip to jump to its key card."}
         </p>
       </section>
@@ -294,7 +294,7 @@ export function ApiKeyHubPage() {
             <h2 className="font-bold text-fg">{ko ? "키는 내 브라우저에만" : "Keys stay in your browser"}</h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">
               {ko
-                ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장됩니다. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송됩니다. 키를 다른 사람과 공유하지 마세요."
+                ? "AI 키는 메모리 전용 또는 암호화 보관함에, Unsplash·Resend·fal 키는 현재 탭 세션에만 저장돼요. 키가 서버에 보관되지는 않지만, Resend 키는 뉴스레터 발송 순간에만 서버 릴레이로 한 번 전달되고, fal 키는 학습·생성 순간에 브라우저에서 fal로 직접 전송돼요. 키를 다른 사람과 공유하지 마세요."
                 : "AI keys live in memory or an encrypted vault; the Unsplash, Resend and fal keys live in this tab's session only. Keys are never stored on ToonStudio servers, though the Resend key is passed to the sending relay once, at the moment you send a newsletter, and the fal key is sent from your browser directly to fal when you train or generate. Never share your keys."}
             </p>
           </div>
@@ -314,7 +314,7 @@ export function ApiKeyHubPage() {
             className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
           <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
-            {ko ? "브랜드 콘셉트 아트 · 실제 화면이 아닙니다" : "Brand concept art · not a product screen"}
+            {ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen"}
           </figcaption>
         </figure>
       </details>
@@ -337,7 +337,7 @@ export function ApiKeyHubPage() {
         </h2>
         <p className="mt-2 text-sm leading-7 text-fg-2">
           {ko
-            ? "저장소·업무·알림·게시·결제 공급자는 연동 센터에서 확인하세요. 키가 필요한 공급자는 여기에 카드가 추가됩니다."
+            ? "저장소·업무·알림·게시·결제 공급자는 연동 센터에서 확인하세요. 키가 필요한 공급자는 여기에 카드가 추가돼요."
             : "See storage, work, notification, publishing and payment providers in the integration center. Providers that need keys will appear here as cards."}
         </p>
         <Link

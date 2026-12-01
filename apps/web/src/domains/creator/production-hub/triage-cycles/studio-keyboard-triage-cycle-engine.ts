@@ -183,7 +183,7 @@ export function reduceTriageKeyAction(
     if (!top) {
       return {
         handled: true,
-        state: { ...state, lastStatusMessageKo: "되돌릴 최근 트리아지 작업이 없습니다." },
+        state: { ...state, lastStatusMessageKo: "되돌릴 최근 트리아지 작업이 없어요." },
         outboxCommand: null,
       };
     }
@@ -193,7 +193,7 @@ export function reduceTriageKeyAction(
         state: {
           ...state,
           undoStack: Object.freeze([]),
-          lastStatusMessageKo: "5초 실행취소 유효 시간이 지났습니다.",
+          lastStatusMessageKo: "5초 실행취소 유효 시간이 지났어요.",
         },
         outboxCommand: null,
       };
@@ -208,7 +208,7 @@ export function reduceTriageKeyAction(
         items: Object.freeze(restoredItems),
         cursorIndex: top.previousCursorIndex,
         undoStack: Object.freeze(state.undoStack.slice(0, -1)),
-        lastStatusMessageKo: `${top.actionLabelKo} 작업을 되돌렸습니다.`,
+        lastStatusMessageKo: `${top.actionLabelKo} 작업을 되돌렸어요.`,
       },
       outboxCommand: {
         kind: "rollback",
@@ -253,7 +253,7 @@ export function reduceTriageKeyAction(
       state: {
         ...state,
         splitPeekOpen: nextOpen,
-        lastStatusMessageKo: nextOpen ? "전·후 판본 비교 피크를 열었습니다." : "비교 피크를 닫았습니다.",
+        lastStatusMessageKo: nextOpen ? "전·후 판본 비교 피크를 열었어요." : "비교 피크를 닫았어요.",
       },
       outboxCommand: null,
     };
@@ -276,7 +276,7 @@ export function reduceTriageKeyAction(
           actionLabelKo: `긴급도 ${TRIAGE_PRIORITY_LABELS_KO[priority]} 지정`,
           timestampMs: nowMs,
         }),
-        lastStatusMessageKo: `${currentItem.cutId} 긴급도를 '${TRIAGE_PRIORITY_LABELS_KO[priority]}'으로 변경했습니다.`,
+        lastStatusMessageKo: `${currentItem.cutId} 긴급도를 '${TRIAGE_PRIORITY_LABELS_KO[priority]}'으로 변경했어요.`,
       },
       outboxCommand: { kind: "set-priority", itemId: currentItem.id, priority },
     };
@@ -539,8 +539,8 @@ export function computeEpisodeCycleBurndown(
   } else if (remainingCuts > 0 && overallProgress01 + 0.15 < expectedProgress) {
     riskLevel = "watch";
     alertMessageKo = bottleneckStage
-      ? `진행 속도 주의: '${bottleneckStage.labelKo}' 공정이 목표 일정보다 지연되고 있습니다.`
-      : "진행 속도가 목표 번다운 곡선보다 뒤처져 있습니다.";
+      ? `진행 속도 주의: '${bottleneckStage.labelKo}' 공정이 목표 일정보다 지연되고 있어요.`
+      : "진행 속도가 목표 번다운 곡선보다 뒤처져 있어요.";
   }
 
   return {

@@ -169,7 +169,7 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
     slug: "kr_modern_office_suite",
     labelKo: "한국 현대 오피스·회의실",
     genreKo: "현대 로맨스·오피스 드라마",
-    descriptionKo: "통유리 커튼월·6인 듀얼모니터 워크스테이션·유리 회의실 화이트보드·대표실·탕비실을 갖춘 서울 오피스",
+    descriptionKo: "통유리 커튼월·6인 듀얼모니터 워크스테이션·유리 회의실 화이트보드, 대표실, 탕비실을 갖춘 서울 오피스",
     theme: "urban",
     tags: ["오피스", "회사", "사무실", "회의실", "현대", "실내"],
     bounds: [12.0, 3.2, 8.9187],
@@ -189,8 +189,8 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
   buildHeroV2SceneEntry({
     slug: "kr_seoul_subway_train_platform",
     labelKo: "서울 지하철 2호선 객실·승강장",
-    genreKo: "현대 로맨스·스릴러·일상",
-    descriptionKo: "2호선 그린라인 전동차 객실·28개 손잡이·일반/노약자석·스크린도어·열차 도착 전광판·점자블록 승강장 세트",
+    genreKo: "현대 로맨스, 스릴러, 일상",
+    descriptionKo: "2호선 그린라인 전동차 객실·28개 손잡이, 일반/노약자석, 스크린도어, 열차 도착 전광판·점자블록 승강장 세트",
     theme: "urban",
     tags: ["지하철", "전동차", "승강장", "서울", "출퇴근", "2호선"],
     bounds: [16.0, 3.4, 6.5],
@@ -209,8 +209,8 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
   }),
   buildHeroV2SceneEntry({
     slug: "kr_hospital_ward_corridor",
-    labelKo: "종합병원 병실·복도·간호사실",
-    genreKo: "메디컬·드라마·스릴러",
+    labelKo: "종합병원 병실, 복도, 간호사실",
+    genreKo: "메디컬, 드라마, 스릴러",
     descriptionKo: "전동 병상 2대·주름 프라이버시 커튼·IV 링거 스탠드·심전도 모니터·L자 간호사실·휠체어 복도 세트",
     theme: "urban",
     tags: ["병원", "병실", "복도", "간호사실", "메디컬", "실내"],
@@ -232,7 +232,7 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
     slug: "rofan_noble_study_parlor",
     labelKo: "로판 북부대공 서재·응접실",
     genreKo: "로맨스판타지·귀족",
-    descriptionKo: "아치형 3베이 대형 서가·이동식 사다리·3단 크리스털 샹들리에·대리석 벽난로·집무책상·티타임 응접실",
+    descriptionKo: "아치형 3베이 대형 서가·이동식 사다리·3단 크리스털 샹들리에·대리석 벽난로, 집무책상, 티타임 응접실",
     theme: "fantasy",
     tags: ["로판", "서재", "응접실", "북부대공", "벽난로", "판타지"],
     bounds: [11.7745, 4.4, 9.1781],
@@ -252,8 +252,8 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
   buildHeroV2SceneEntry({
     slug: "kr_rooftop_studio_oneroom",
     labelKo: "한국 옥탑방 원룸·야외 테라스",
-    genreKo: "현대 일상·청춘·로맨스",
-    descriptionKo: "슬라이딩 테라스 문·스트링 전구 옥탑 마당·캠핑 의자·빨래 건조대·작업 PC 책상·주방·침대 원룸 세트",
+    genreKo: "현대 일상, 청춘, 로맨스",
+    descriptionKo: "슬라이딩 테라스 문·스트링 전구 옥탑 마당·캠핑 의자·빨래 건조대·작업 PC 책상, 주방, 침대 원룸 세트",
     theme: "home",
     tags: ["옥탑방", "원룸", "자취방", "테라스", "일상", "청춘"],
     bounds: [9.5, 2.8, 7.5],
@@ -273,7 +273,7 @@ export const STUDIO_BG3D_HERO_V2_ENTRIES: readonly StudioBg3dHeroV2SceneEntry[] 
   buildHeroV2SceneEntry({
     slug: "kr_convenience_store_night",
     labelKo: "한국 24시 편의점 야간 세트",
-    genreKo: "현대 일상·청춘·스릴러",
+    genreKo: "현대 일상, 청춘, 스릴러",
     descriptionKo: "야외 파라솔 테이블·24시 간판·창가 컵라면 시식 바·4도어 음료 냉장고·스낵 진열대·계산대 POS 세트",
     theme: "hospitality",
     tags: ["편의점", "야간", "24시", "컵라면", "알바", "현대"],
@@ -337,7 +337,7 @@ export function validateBg3dHeroV2CatalogContracts(): {
   const hashes = new Set<string>();
   for (const entry of STUDIO_BG3D_HERO_ALL_ENTRIES) {
     for (const asset of [entry.desktopAsset, entry.mobileAsset]) {
-      if (ids.has(asset.id)) issues.push(`중복 에셋 ID: ${asset.id}`);
+      if (ids.has(asset.id)) issues.push(`중복 소재 ID: ${asset.id}`);
       ids.add(asset.id);
       if (hashes.has(asset.sha256)) issues.push(`중복 SHA-256: ${asset.id}`);
       hashes.add(asset.sha256);

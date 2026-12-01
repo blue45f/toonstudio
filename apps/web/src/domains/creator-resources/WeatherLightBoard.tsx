@@ -21,28 +21,28 @@ const WEATHER_LIGHT_PANELS: readonly WeatherLightPanel[] = [
     label: "맑음",
     art: "/assets/studio/backgrounds/webtoon_street_clear.webp",
     alt: "맑은 날의 거리 — 왼쪽 위 태양빛에 전봇대 그림자가 노면을 가로질러 길게 드리운 같은 거리 풍경",
-    note: "왼쪽 위에서 오는 직사광이라 전봇대 그림자가 노면을 가로질러 길게 드리웁니다. 명암 경계가 네 장면 중 가장 또렷합니다.",
+    note: "왼쪽 위에서 오는 직사광이라 전봇대 그림자가 노면을 가로질러 길게 드리워요. 명암 경계가 네 장면 중 가장 또렷해요.",
   },
   {
     id: "overcast",
     label: "흐림",
     art: "/assets/studio/backgrounds/webtoon_street_overcast.webp",
     alt: "흐린 날의 거리 — 구름이 빛을 흩어 그림자가 사라지고 전체가 한 톤 가라앉은 같은 거리 풍경",
-    note: "구름이 빛을 고르게 흩어 그림자가 거의 사라집니다. 채도가 한 톤 가라앉고 명암 경계가 부드러워집니다.",
+    note: "구름이 빛을 고르게 흩어 그림자가 거의 사라져요. 채도가 한 톤 가라앉고 명암 경계가 부드러워져요.",
   },
   {
     id: "rain",
     label: "비",
     art: "/assets/studio/backgrounds/webtoon_street_rain.webp",
     alt: "비 오는 거리 — 어두운 하늘 아래 젖은 노면이 간판과 전조등 빛을 아래로 길게 반사하는 같은 거리 풍경",
-    note: "젖은 노면이 간판·전조등 빛을 아래로 길게 반사합니다. 전체는 어둡고 차갑지만 광원 주변의 색만 살아납니다.",
+    note: "젖은 노면이 간판·전조등 빛을 아래로 길게 반사해요. 전체는 어둡고 차갑지만 광원 주변의 색만 살아나요.",
   },
   {
     id: "sunset",
     label: "노을",
     art: "/assets/studio/backgrounds/webtoon_street.jpg",
     alt: "노을의 거리 — 거리 끝 낮은 해가 건물 옆면을 주황으로 물들이는 같은 거리 풍경",
-    note: "해가 거리 끝 낮은 곳에 있어 건물 옆면이 주황으로 물들고, 하늘은 위로 갈수록 보라로 식습니다. 네 장면 중 색온도가 가장 따뜻합니다.",
+    note: "해가 거리 끝 낮은 곳에 있어 건물 옆면이 주황으로 물들고, 하늘은 위로 갈수록 보라로 식어요. 네 장면 중 색온도가 가장 따뜻해요.",
   },
 ];
 
@@ -77,9 +77,9 @@ export function WeatherLightBoard() {
       <div>
         <h2 id="weather-light-board-heading" className="text-lg font-bold">같은 거리, 네 가지 빛</h2>
         <p className="mt-1 text-sm leading-6 text-fg-2">
-          같은 거리 풍경을 맑음·흐림·비·노을로 바꿔 그린 창작 참고용 일러스트 보드입니다.
+          같은 거리 풍경을 맑음·흐림·비·노을로 바꿔 그린 창작 참고용 일러스트 보드예요.
           장면의 날씨를 정할 때 그림자 방향·색온도·반사가 어떻게 달라지는지 비교하세요.
-          실시간 날씨나 예보 자료가 아니며, 위치 예보 검색은 아래에서 이용합니다.
+          실시간 날씨나 예보 자료가 아니며, 위치 예보 검색은 아래에서 이용해요.
         </p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

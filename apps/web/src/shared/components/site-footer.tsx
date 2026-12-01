@@ -11,6 +11,8 @@ import { ToonStudioBrand } from "./toonstudio-brand";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+import { usePathname } from "@/shared/navigation/navigation";
 import Link from "@/shared/navigation/router-link";
 
 import "./site-footer.css";
@@ -32,15 +34,19 @@ const POLICY_LINKS = [
   { key: "footer.link.copyright", href: "/copyright" },
 ] as const;
 
-/** 목적지 이름은 단일 지도의 정본 라벨을 그대로 쓴다. 표면별 덮어씀 금지. */
+/** 디렉터리 그룹은 단일 지도를 사용하고 푸터 바로가기는 도착 화면을 명시한다. */
 export function SiteFooter() {
   useBilingualI18nRevision();
   const language = useI18n((state) => state.lang);
   const locale = siteNavigationLocale(language);
   const t = useT();
+  const pathname = canonicalSitePath(usePathname());
+  const mobileBottomPadding = pathname === "/"
+    ? "pb-[env(safe-area-inset-bottom)]"
+    : "pb-[calc(3.75rem+env(safe-area-inset-bottom))]";
+  const current = (href: string) => pathname === href ? "page" : undefined;
   const year = new Date().getFullYear();
-  const make = SITE_NAVIGATION_ITEMS.make;
-  const research = SITE_NAVIGATION_ITEMS.research;
+  const { make, research, help, allMenu: sitemap } = SITE_NAVIGATION_ITEMS;
   /**
    * S1-3: 모바일 메뉴·⌘K와 같은 정책 함수(resolveNavigationGroupsFor)를
    * 소비한다. 그룹 순서와 그룹 안 tier 순서가 표면마다 달라지지 않는다.
@@ -48,23 +54,23 @@ export function SiteFooter() {
   const navigationGroups = resolveNavigationGroupsFor();
 
   return (
-    <footer data-site-chrome="footer" className="site-footer pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
+    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} md:pb-0`}>
       <div className="site-footer__inner">
         <div className="site-footer__story-band">
           <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
           </Link>
           <p className="site-footer__story [word-break:keep-all]">
-            <span>{bi("그리는 사람들을 위한 작업실 · 그리는 순간 이야기가 살아납니다", "A studio for people who draw · where stories come alive")}</span>
+            <span>{bi("그리는 사람들을 위한 작업실. 그리는 순간 이야기가 살아나요.", "A studio for people who draw · where stories come alive")}</span>
           </p>
           <Link href={make.href} className="site-footer__create min-h-11 [word-break:keep-all]">
             {siteNavigationText(make.label, locale)}<ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
           </Link>
         </div>
 
-        <nav className="site-footer__quick [word-break:keep-all]" aria-label={bi("메뉴와 도움말", "Menus and help")}>
-          <Link href="/sitemap">{siteNavigationText(SITE_NAVIGATION_ITEMS.allMenu.label, locale)}<ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" /></Link>
-          <Link href="/help">{siteNavigationText(SITE_NAVIGATION_ITEMS.help.label, locale)}</Link>
+        <nav className="site-footer__quick [word-break:keep-all]" aria-label={bi("도움말과 사이트맵", "Help and sitemap")}>
+          <Link href={help.href} aria-current={current(help.href)}>{siteNavigationText(help.label, locale)}</Link>
+          <Link href={sitemap.href} aria-current={current(sitemap.href)}>{t("footer.link.sitemap")}<ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" /></Link>
         </nav>
         <details className="site-footer__more">
           <summary className="min-h-11 [word-break:keep-all]">{bi("서비스 안내 더 보기", "More service information")}<ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" /></summary>
@@ -118,8 +124,10 @@ export function SiteFooter() {
             {META_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
             {/* /pricing 페이지는 routes 팀이 제공. 푸터에서 요금제 진입점을 유지한다. */}
             <Link href="/pricing">{bi("요금제", "Pricing")}</Link>
-            {/* 제품 투어(/product-tour), 브랜드 필름(/brand-film), 홍보 영상 자료실(/promo-library) 진입점을 푸터에서도 유지한다. */}
+            {/* 제품 투어(/product-tour), 브랜드 필름(/brand-film), 홍보 영상 자료실(/promo-library), 비교(/compare/studio), 기술·API(/tech) 진입점을 푸터에서도 유지한다. */}
             <Link href="/product-tour">{bi("제품 투어", "Product tour")}</Link>
+            <Link href="/compare/studio">{bi("경쟁 도구 비교", "Compare tools")}</Link>
+            <Link href="/tech">{bi("차세대 기술 · MCP API", "Tech · MCP API")}</Link>
             <Link href="/brand-film">{bi("브랜드 필름", "Brand film")}</Link>
             <Link href="/promo-library">{bi("홍보 영상 자료실", "Promo video library")}</Link>
             <Link href="/install">{bi("앱 설치", "Install app")}</Link>

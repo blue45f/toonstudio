@@ -35,9 +35,9 @@ export const BRUSH_OPACITY_HINT_VARIANT = {
 } as const satisfies Record<(typeof STUDIO_BRUSH_OPACITY_CHIPS)[number]["id"], string>;
 
 export const STUDIO_STABILIZER_STRENGTH_PRESETS = [
-  { value: 0, label: "끔", description: "입력 지연 없이 원본 제스처를 그대로 사용합니다.", previewVariant: "standard" },
-  { value: 2, label: "스케치", description: "빠른 러프와 짧은 선을 가볍게 안정화합니다.", previewVariant: "standard" },
-  { value: 5, label: "선화", description: "일반적인 캐릭터 선화에 균형 잡힌 보정을 적용합니다.", previewVariant: "adaptive" },
-  { value: 8, label: "정밀", description: "긴 곡선과 장식선을 강하게 안정화합니다.", previewVariant: "precision" },
+  { value: 0, label: "끔", description: "입력 지연 없이 원본 제스처를 그대로 사용해요.", previewVariant: "standard" },
+  { value: 2, label: "스케치", description: "빠른 러프와 짧은 선을 가볍게 안정화해요.", previewVariant: "standard" },
+  { value: 5, label: "선화", description: "일반적인 캐릭터 선화에 균형 잡힌 보정을 적용해요.", previewVariant: "adaptive" },
+  { value: 8, label: "정밀", description: "긴 곡선과 장식선을 강하게 안정화해요.", previewVariant: "precision" },
 ] as const;
 

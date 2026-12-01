@@ -216,6 +216,9 @@ describe("canonical dry-media renderer selection", () => {
     ["tip layer", { tipLayers: [{ tip: { shape: "hard" } }] }, "unsupported-multi-tip"],
     ["dual tip", { dualBrush: { enabled: true, tip: { shape: "hard" } } }, "unsupported-multi-tip"],
     ["color dynamics", { colorDynamics: { hueJitter: 0.2 } }, "unsupported-color-dynamics"],
+    ["pen input colour", { colorDynamics: { inputColor: { pressure: { lightness: -1 } } } }, "unsupported-color-dynamics"],
+    ["CSP sub colour", { cspBrushExtensions: { strokeColorAndScale: { subColorMixSource: "pressure", subColorMaxMix: 1 } } }, "unsupported-color-dynamics"],
+    ["CSP per-stroke colour", { cspBrushExtensions: { strokeColorAndScale: { perStrokeColorJitter: true, strokeHueJitterDeg: 20 } } }, "unsupported-color-dynamics"],
     ["external grain", { grain: { source: { kind: "r8-texture-v1", asset: { assetId: "paper.test", encodedSha256: `sha256:${"a".repeat(64)}`, decodedSha256: `sha256:${"b".repeat(64)}`, byteLength: 2048, mediaType: "image/png", width: 32, height: 32, channel: "luminance", encoding: "r8-unorm" } } } }, "unsupported-grain-source"],
   ])("retains the authored %s renderer without mounting the specialist", (_name, settings, reason) => {
     const authored = { ...dry, brushDynamics: normalizeStudioBrushDynamicsSettings(settings) };

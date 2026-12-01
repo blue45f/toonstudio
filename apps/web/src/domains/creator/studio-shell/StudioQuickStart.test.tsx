@@ -104,7 +104,7 @@ it("그리기 이미지 카드의 저장 실패는 기존 작업과 시작 위�
     throw new DOMException("Blocked test storage", "QuotaExceededError");
   });
   fireEvent.click(button);
-  expect(screen.getByRole("alert").textContent).toContain("기존 작업은 변경하지 않았습니다");
+  expect(screen.getByRole("alert").textContent).toContain("기존 작업은 변경하지 않았어요");
   expect(button.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
   expect(button.hasAttribute("disabled")).toBe(false);
   expect(screen.getByLabelText("location").textContent).toBe("/create");

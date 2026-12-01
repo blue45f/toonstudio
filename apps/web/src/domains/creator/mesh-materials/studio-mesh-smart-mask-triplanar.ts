@@ -68,31 +68,31 @@ export const WEBTOON_SMART_MASK_PRESETS: Readonly<Record<WebtoonSmartMaskPresetI
   "edge-wear-highlight": {
     id: "edge-wear-highlight",
     labelKo: "모서리 마모 하이라이트",
-    descriptionKo: "볼록한 모서리와 갑옷·가구 능선에 밝은 툰 하이라이트를 얹습니다.",
+    descriptionKo: "볼록한 모서리와 갑옷·가구 능선에 밝은 툰 하이라이트를 얹어요.",
     defaults: { presetId: "edge-wear-highlight", balance: 0.52, contrast: 2.1, grungeStrength: 0.25, grungeScale: 6, invert: false },
   },
   "crevice-ink-hatch": {
     id: "crevice-ink-hatch",
     labelKo: "틈새 잉크 해칭",
-    descriptionKo: "오목하게 접힌 틈새와 관절 구석에 만화 해칭 톤을 집중시킵니다.",
+    descriptionKo: "오목하게 접힌 틈새와 관절 구석에 만화 해칭 톤을 집중시켜요.",
     defaults: { presetId: "crevice-ink-hatch", balance: 0.48, contrast: 2.4, grungeStrength: 0.2, grungeScale: 9, invert: false },
   },
   "cavity-dirt-grime": {
     id: "cavity-dirt-grime",
     labelKo: "구석 때·오염 웨더링",
-    descriptionKo: "AO가 낮은 골목 벽 하단과 바닥 틈새에 거친 오염 질감을 입힙니다.",
+    descriptionKo: "AO가 낮은 골목 벽 하단과 바닥 틈새에 거친 오염 질감을 입혀요.",
     defaults: { presetId: "cavity-dirt-grime", balance: 0.55, contrast: 1.8, grungeStrength: 0.45, grungeScale: 5, invert: false },
   },
   "top-dust-rim": {
     id: "top-dust-rim",
     labelKo: "상단 면 먼지·눈 쌓임",
-    descriptionKo: "위쪽(+Y)을 향하는 지붕·어깨·난간 윗면만 선별해 마스크를 만듭니다.",
+    descriptionKo: "위쪽(+Y)을 향하는 지붕, 어깨, 난간 윗면만 선별해 마스크를 만들어요.",
     defaults: { presetId: "top-dust-rim", balance: 0.5, contrast: 2.0, grungeStrength: 0.15, grungeScale: 4, invert: false },
   },
   "fabric-seam-shadow": {
     id: "fabric-seam-shadow",
     labelKo: "의상 주름·재봉선 음영",
-    descriptionKo: "오목 곡률과 AO를 결합해 옷 주름 속 부드러운 그림자 톤을 생성합니다.",
+    descriptionKo: "오목 곡률과 AO를 결합해 옷 주름 속 부드러운 그림자 톤을 생성해요.",
     defaults: { presetId: "fabric-seam-shadow", balance: 0.5, contrast: 1.9, grungeStrength: 0.1, grungeScale: 8, invert: false },
   },
 });

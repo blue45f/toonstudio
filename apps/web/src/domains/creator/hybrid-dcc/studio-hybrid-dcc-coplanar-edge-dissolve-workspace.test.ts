@@ -41,7 +41,7 @@ function need<T>(value: T | undefined | null, detail: string): T {
   return value;
 }
 function record(workspace: StudioHybridDccWorkspace, assetId = "cube") {
-  return need(workspace.session.state.geometry.records[assetId], "실제 geometry record가 없습니다.");
+  return need(workspace.session.state.geometry.records[assetId], "실제 geometry record가 없어요.");
 }
 function edgeBetween(mesh: StudioEditableMesh, from: number, to: number): number {
   const edge = need(mesh.halfEdges.find((item) => mesh.halfEdges[item.prev]?.vertex === from && item.vertex === to), "실제 모서리가 없습니다.");
@@ -62,7 +62,7 @@ function sourceCurrent(): Current {
   const original = record(cube).mesh, loops = need(readStudioMeshFaceLoops(original), "cube 루프가 없습니다.");
   const top = need(loops.find((loop) => loop.vertexIds.every((id) => original.vertices[id]?.position.z === 0.5)), "+Z 면이 없습니다.");
   if (top.vertexIds.length !== 4) throw new Error("시험 원본은 실제 사각 cube 면이어야 합니다.");
-  const a = need(top.vertexIds[0], "첫 코너가 없습니다."), b = need(top.vertexIds[1], "둘째 코너가 없습니다.");
+  const a = need(top.vertexIds[0], "첫 코너가 없어요."), b = need(top.vertexIds[1], "둘째 코너가 없습니다.");
   const c = need(top.vertexIds[2], "셋째 코너가 없습니다."), d = need(top.vertexIds[3], "넷째 코너가 없습니다.");
   const mesh = createStudioEditableMeshFromPolygons(
     original.vertices.map(({ position }) => ({ ...position, x: position.x + 2 ** -40 })),
@@ -195,7 +195,7 @@ describe("공유 모서리 치유의 원본·후보·발행 수명", () => {
     expect(after.mesh.vertices.map(({ position, crease }) => ({ position, crease })))
       .toEqual(original.mesh.vertices.map(({ position, crease }) => ({ position, crease })));
     expect(after.mesh.vertices.some(({ position }) => Math.fround(position.x) !== position.x)).toBe(true);
-    const selected = need(original.mesh.halfEdges[need(h.initial.selection.elementIds[0], "선택 모서리가 없습니다.")], "선택한 원본 모서리가 없습니다.");
+    const selected = need(original.mesh.halfEdges[need(h.initial.selection.elementIds[0], "선택 모서리가 없습니다.")], "선택한 원본 모서리가 없어요.");
     const drop = Math.max(selected.face, need(original.mesh.halfEdges[selected.twin], "선택한 twin이 없습니다.").face);
     expect(after.mesh.faces.map(({ materialSlot, smooth }) => ({ materialSlot, smooth })))
       .toEqual(original.mesh.faces.filter(({ id }) => id !== drop).map(({ materialSlot, smooth }) => ({ materialSlot, smooth })));

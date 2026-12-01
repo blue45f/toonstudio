@@ -72,13 +72,13 @@ export const TRENDING_TAGS = [
 export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-toggle-sfx",
-    title: "효과음(SFX) 토글",
-    subtitle: "버튼 클릭 및 모달 상호작용 사운드 켜기/끄기",
+    title: "효과음(SFX) 켜고 끄기",
+    subtitle: "버튼을 누르거나 창을 열고 닫을 때 나는 소리",
     category: "audio",
     icon: Volume2,
     shortcut: ["⌥", "S"],
     keywords: ["소리", "사운드", "효과음", "음향", "sfx", "sound", "audio", "volume", "mute"],
-    description: "ToonStudio 전역의 상호작용 피드백 효과음(SFX)을 활성화하거나 음소거합니다.",
+    description: "ToonStudio 전체에서 조작할 때 나는 효과음(SFX)을 켜거나 꺼요.",
     getState: () => {
       const state = getAudioState();
       return {
@@ -90,31 +90,31 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
       const current = getAudioState().sfxEnabled && !getAudioState().muted;
       const next = !current;
       setSfxEnabled(next);
-      ctx.showToast(next ? "효과음이 켜졌습니다." : "효과음이 꺼졌습니다.", { tone: next ? "success" : "default" });
+      ctx.showToast(next ? "효과음을 켰어요." : "효과음을 껐어요.", { tone: next ? "success" : "default" });
       if (next) ctx.playSfx("success");
     },
   },
   {
     id: "cmd-toggle-bgm",
-    title: "배경음악(BGM) 토글",
-    subtitle: "현재 페이지와 웹툰 테마에 맞춘 사운드스케이프",
+    title: "배경음악(BGM) 켜고 끄기",
+    subtitle: "지금 페이지와 웹툰 테마에 맞춘 배경 소리",
     category: "audio",
     icon: Music,
     shortcut: ["⌥", "M"],
     keywords: ["음악", "bgm", "배경음", "노래", "music", "ambient", "ost"],
-    description: "페이지별 자동 선곡, 장르 테마, 보컬 OST를 제공하는 사이트 배경음악을 토글합니다.",
+    description: "페이지별 자동 선곡, 장르 테마, 보컬 OST가 나오는 사이트 배경음악을 켜거나 꺼요.",
     getState: () => {
       const state = getAudioState();
       return {
         active: state.bgmEnabled && !state.muted,
-        label: state.bgmEnabled && !state.muted ? "재생중" : "정지",
+        label: state.bgmEnabled && !state.muted ? "재생 중" : "정지",
       };
     },
     action: (ctx) => {
       const current = getAudioState().bgmEnabled && !getAudioState().muted;
       const next = !current;
       setBgmEnabled(next);
-      ctx.showToast(next ? "배경음악이 켜졌습니다." : "배경음악이 정지되었습니다.", { tone: next ? "success" : "default" });
+      ctx.showToast(next ? "배경음악을 켰어요." : "배경음악을 멈췄어요.", { tone: next ? "success" : "default" });
       if (next) ctx.playSfx("pop");
     },
   },
@@ -126,29 +126,29 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     icon: Copy,
     shortcut: ["⌘", "C"],
     keywords: ["링크", "복사", "공유", "url", "share", "copy"],
-    description: "현재 보고 있는 페이지의 웹 주소를 클립보드에 복사하여 다른 사람에게 공유합니다.",
+    description: "지금 보는 페이지 주소를 클립보드에 복사해 다른 사람과 나눠요.",
     action: async (ctx) => {
       try {
         if (typeof window !== "undefined" && navigator.clipboard) {
           await navigator.clipboard.writeText(window.location.href);
-          ctx.showToast("현재 페이지 링크가 복사되었습니다.", { tone: "success" });
+          ctx.showToast("페이지 링크를 복사했어요.", { tone: "success" });
           ctx.playSfx("success");
           ctx.closePalette();
         }
       } catch {
-        ctx.showToast(r5SharedStatusText("r5cat1.shared.commandPalette.linkCopyFailed", "링크 복사에 실패했습니다."));
+        ctx.showToast(r5SharedStatusText("r5cat1.shared.commandPalette.linkCopyFailed", "링크 복사에 실패했어요."));
       }
     },
   },
   {
     id: "cmd-random-pick",
-    title: "랜덤 웹툰 발견",
-    subtitle: "운명적인 다음 정주행 작품 무작위 추첨",
+    title: "랜덤 웹툰 뽑기",
+    subtitle: "다음에 정주행할 작품을 무작위로 뽑기",
     category: "navigation",
     icon: Shuffle,
     shortcut: ["R"],
     keywords: ["랜덤", "뽑기", "무작위", "추천", "발견", "random", "shuffle"],
-    description: "수천 편의 카탈로그 중에서 엄선된 추천 웹툰을 무작위로 뽑아 미리 보고 선택합니다.",
+    description: "카탈로그 수천 편 가운데 추천 웹툰을 무작위로 뽑아 미리 보고 고를 수 있어요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -158,11 +158,11 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-new-canvas-webtoon",
     title: "새 웹툰 캔버스 (800 × 12800)",
-    subtitle: "모바일 표준 세로 스크롤 웹툰 작업 문서 생성",
+    subtitle: "모바일 표준 세로 스크롤 웹툰 문서 만들기",
     category: "studio",
     icon: FileCode,
     keywords: ["웹툰", "스크롤", "캔버스", "새작업", "도화지", "만화", "webtoon", "canvas"],
-    description: "네이버·카카오 표준 모바일 세로 스크롤 규격(800px 너비)으로 스튜디오 캔버스를 즉시 생성합니다.",
+    description: "네이버와 카카오의 모바일 세로 스크롤 규격(800px 너비)으로 스튜디오 캔버스를 바로 만들어요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -172,11 +172,11 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-new-canvas-4cut",
     title: "새 4컷 만화 캔버스 (1600 × 2400)",
-    subtitle: "인스타그램·SNS 컷툰/단편 전용 템플릿",
+    subtitle: "인스타그램과 SNS용 컷툰, 단편 템플릿",
     category: "studio",
     icon: Sliders,
     keywords: ["4컷", "컷툰", "만화", "인스타", "sns", "comic", "cut"],
-    description: "SNS 연재 및 단편 웹툰에 최적화된 4컷 만화 프레임 규격으로 스튜디오를 엽니다.",
+    description: "SNS 연재와 단편 웹툰에 맞춘 4컷 만화 프레임 규격으로 스튜디오를 열어요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -186,11 +186,11 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-new-canvas-illustration",
     title: "새 일러스트 캔버스 (2048 × 2048)",
-    subtitle: "고해상도 정사각 표지 및 캐릭터 일러스트",
+    subtitle: "고해상도 정사각 표지와 캐릭터 일러스트",
     category: "studio",
     icon: Paintbrush,
     keywords: ["일러스트", "표지", "정사각", "그림", "드로잉", "illustration"],
-    description: "웹툰 표지, 캐릭터 시트, 고해상도 그래픽 작업용 2K 정사각 캔버스를 로드합니다.",
+    description: "웹툰 표지, 캐릭터 시트, 고해상도 그래픽 작업에 쓰는 2K 정사각 캔버스를 열어요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -199,12 +199,12 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: "cmd-open-market",
-    title: "창작 에셋 마켓",
-    subtitle: "무료 브러시·팔레트·3D 소품·템플릿 탐색",
+    title: "창작 마켓",
+    subtitle: "무료 브러시와 팔레트, 3D 소품, 템플릿 둘러보기",
     category: "studio",
     icon: Store,
     keywords: ["마켓", "소재", "에셋", "브러시", "팔레트", "3d", "market", "asset"],
-    description: "웹툰 제작에 필요한 다양한 창작 리소스와 3D 에셋을 둘러보고 스튜디오로 가져옵니다.",
+    description: "웹툰 제작에 필요한 창작 리소스와 3D 소재를 둘러보고 스튜디오로 가져와요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -214,11 +214,11 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-open-cuts",
     title: "숏폼 컷츠 피드 열기",
-    subtitle: "세로형 웹툰 명장면 클립 감상 및 리믹스 제작",
+    subtitle: "세로형 웹툰 명장면 클립을 보고 리믹스 만들기",
     category: "navigation",
     icon: Sparkles,
     keywords: ["컷츠", "숏폼", "클립", "리믹스", "릴스", "쇼츠", "cuts", "short", "remix"],
-    description: "웹툰 명장면을 세로형 짧은 클립으로 감상하고 직접 팬 리믹스를 제작합니다.",
+    description: "웹툰 명장면을 세로형 짧은 클립으로 보고 직접 팬 리믹스를 만들어요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -232,7 +232,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     category: "navigation",
     icon: MessageSquare,
     keywords: ["캐릭터", "토크", "채팅", "대화", "챗봇", "character", "chat", "talk"],
-    description: "작가가 승인한 성격·말투·세계관 그대로 작품 속 인물과 1:1 대화를 나눕니다.",
+    description: "작가가 승인한 성격과 말투, 세계관 그대로 작품 속 인물과 1:1로 대화해요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -241,12 +241,12 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: "cmd-open-fit-lab",
-    title: "에셋 Fit Lab (원고 위 시험)",
-    subtitle: "구매·적용 전 내 원고 톤과 에셋 어울림 비교",
+    title: "소재 Fit Lab (원고 위 시험)",
+    subtitle: "사거나 적용하기 전에 내 원고 톤과 소재가 어울리는지 비교",
     category: "studio",
     icon: Layers,
     keywords: ["핏랩", "fit lab", "fit", "에셋 시험", "비교", "미리보기", "적합성"],
-    description: "마켓 에셋을 실제 웹툰 원고 위에 올려 선 굵기·조명·색감이 어울리는지 즉시 시험합니다.",
+    description: "마켓 소재를 실제 웹툰 원고 위에 올려 선 굵기와 조명, 색감이 어울리는지 바로 시험해요.",
     action: (ctx) => {
       ctx.playSfx("pop");
       ctx.closePalette();
@@ -256,14 +256,14 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   {
     id: "cmd-clear-history",
     title: "최근 검색 기록 전체 삭제",
-    subtitle: "로컬에 저장된 모든 최근 검색어 비우기",
+    subtitle: "이 기기에 저장된 최근 검색어 모두 비우기",
     category: "history",
     icon: Trash2,
     keywords: ["기록", "삭제", "비우기", "검색어", "clear", "history", "delete"],
-    description: "팔레트 및 검색 화면에 누적된 최근 검색어 기록을 모두 초기화합니다.",
+    description: "팔레트와 검색 화면에 쌓인 최근 검색어 기록을 모두 지워요.",
     action: (ctx) => {
       useApp.getState().clearRecentSearches();
-      ctx.showToast("최근 검색 기록이 모두 삭제되었습니다.", { tone: "info" });
+      ctx.showToast("최근 검색 기록을 모두 지웠어요.", { tone: "info" });
       ctx.playSfx("tick");
     },
   },
@@ -276,7 +276,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "B",
     category: "draw",
     icon: Paintbrush,
-    tip: "웹툰 선화와 드로잉의 기본이 되는 압력 감응 G펜 브러시 도구입니다.",
+    tip: "웹툰 선화와 드로잉의 기본이 되는 필압 감응 G펜 브러시예요.",
     keywords: ["펜", "브러시", "선화", "스케치", "pen", "brush", "draw"],
   },
   {
@@ -285,7 +285,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "E",
     category: "draw",
     icon: Eraser,
-    tip: "선이나 채색 레이어의 획을 부드럽거나 선명하게 지웁니다.",
+    tip: "선이나 채색 레이어의 획을 부드럽게, 또는 선명하게 지워요.",
     keywords: ["지우개", "삭제", "지우기", "eraser", "clear"],
   },
   {
@@ -294,7 +294,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "G",
     category: "edit",
     icon: Palette,
-    tip: "틈새 닫힘 및 인접 영역 자동 감지 기능이 적용된 밑색 채우기 버킷입니다.",
+    tip: "틈을 닫고 이웃한 영역을 자동으로 찾아 밑색을 채우는 버킷이에요.",
     keywords: ["채우기", "페인트", "버킷", "색칠", "fill", "bucket", "paint"],
   },
   {
@@ -303,7 +303,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "I",
     category: "edit",
     icon: Pipette,
-    tip: "캔버스나 참고 이미지 위의 색상을 클릭해 전경색으로 즉시 추출합니다.",
+    tip: "캔버스나 참고 이미지의 색을 클릭해 바로 전경색으로 가져와요.",
     keywords: ["스포이드", "색추출", "컬러픽커", "eyedropper", "picker", "sample"],
   },
   {
@@ -312,7 +312,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "M",
     category: "edit",
     icon: MousePointer,
-    tip: "원하는 부위를 사각 또는 자유형 올가미로 지정해 변형/이동/복사합니다.",
+    tip: "원하는 부분을 사각형이나 자유형 올가미로 지정해 변형하거나 옮기거나 복사해요.",
     keywords: ["선택", "영역", "마키", "올가미", "select", "marquee", "lasso"],
   },
   {
@@ -321,7 +321,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "T",
     category: "canvas",
     icon: Type,
-    tip: "웹툰 전용 대사 입력 및 꼬리 달린 벡터 말풍선을 생성하고 편집합니다.",
+    tip: "웹툰 대사를 입력하고, 꼬리 달린 벡터 말풍선을 만들어 편집해요.",
     keywords: ["텍스트", "대사", "말풍선", "글자", "폰트", "text", "balloon", "bubble"],
   },
   {
@@ -330,7 +330,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "H",
     category: "canvas",
     icon: Hand,
-    tip: "긴 세로 스크롤 웹툰 캔버스를 화면 비율 그대로 자연스럽게 스크롤합니다.",
+    tip: "긴 세로 스크롤 웹툰 캔버스를 화면 비율 그대로 부드럽게 스크롤해요.",
     keywords: ["손", "팬", "이동", "스크롤", "화면", "hand", "pan"],
   },
   {
@@ -339,7 +339,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "Z",
     category: "canvas",
     icon: ZoomIn,
-    tip: "원하는 배율로 확대하거나 전체 캔버스 맞춤 보기를 실행합니다.",
+    tip: "원하는 배율로 확대하거나 캔버스 전체가 보이게 맞춰요.",
     keywords: ["줌", "확대", "축소", "돋보기", "zoom", "fit"],
   },
   {
@@ -350,7 +350,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "F1",
     category: "panel",
     icon: SlidersHorizontal,
-    tip: "선택한 대상의 속성과 그리기 도구 설정을 한곳에서 조절합니다.",
+    tip: "선택한 대상의 속성과 그리기 도구 설정을 한곳에서 조절해요.",
     // "속성 패널"은 이 패널의 옛 이름이다 — 손버릇이 끊기지 않게 검색어로 남긴다.
     // 구(句) 전체를 한 항목으로 넣는다: matchesCommandSearch 는 키워드 **하나가** 질의 전체를
     // 포함하는지 보므로, "속성"·"패널"로 쪼개 두면 "속성 패널"이라고 친 사람은 0건을 본다.
@@ -374,7 +374,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     category: "panel",
     icon: Sparkles,
     actionPath: "/studio/character",
-    tip: "프리셋 카드로 3D 캐릭터를 만들고 포즈를 잡아 투명 PNG·레이어 PSD로 내보냅니다.",
+    tip: "프리셋 카드로 3D 캐릭터를 만들고 포즈를 잡아 투명 PNG나 레이어 PSD로 내보내요.",
     keywords: ["셰이퍼", "shaper", "캐릭터", "프리셋", "3d", "vrm", "포즈", "의상", "character"],
   },
   {
@@ -383,7 +383,7 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
     shortcutKey: "L",
     category: "panel",
     icon: Layers,
-    tip: "선화, 채색, 말풍선, 배경 레이어의 순서와 블렌드 모드를 관리합니다.",
+    tip: "선화, 채색, 말풍선, 배경 레이어의 순서와 블렌드 모드를 관리해요.",
     keywords: ["레이어", "패널", "합성", "블렌드", "layer", "opacity"],
   },
 ];
@@ -410,7 +410,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-discover-hub",
     href: "/discover",
     title: "찾기",
-    subtitle: "검색·취향 탐색·추천·랭킹·캘린더를 목적별로 선택",
+    subtitle: "검색, 취향 탐색, 추천, 랭킹, 캘린더 중 목적에 맞게 고르기",
     icon: Compass,
     category: "main",
     keywords: ["찾기", "검색", "탐색", "추천", "랭킹", "discover", "find", "search"],
@@ -419,7 +419,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-make-hub",
     href: "/create",
     title: "만들기",
-    subtitle: "프로젝트·캔버스·캐릭터·에셋·리서치에서 창작 시작",
+    subtitle: "프로젝트, 캔버스, 캐릭터, 소재, 리서치에서 창작 시작",
     icon: Palette,
     category: "creator",
     keywords: ["만들기", "창작", "프로젝트", "캔버스", "create", "make", "project", "새 작품", "New work"],
@@ -428,7 +428,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-my-space",
     href: "/my",
     title: "내 공간",
-    subtitle: "프로젝트·내 작품·서재·에셋·활동·프로필·설정",
+    subtitle: "프로젝트, 내 작품, 서재, 소재, 활동, 프로필, 설정",
     icon: Library,
     category: "main",
     keywords: ["내공간", "내 공간", "프로젝트", "서재", "에셋", "프로필", "my", "account"],
@@ -437,7 +437,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-help-center",
     href: "/help",
     title: "도움말 센터",
-    subtitle: "작업 목적과 문제에서 기능·가이드·복구 경로 검색",
+    subtitle: "작업 목적이나 문제로 기능과 가이드, 복구 방법 찾기",
     icon: HelpCircle,
     category: "main",
     keywords: ["도움말", "문의", "문제", "복구", "가이드", "help", "support", "recovery"],
@@ -446,7 +446,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-ranking",
     href: "/ranking",
     title: "다축 통합 랭킹",
-    subtitle: "인기·별점·정주행·성장세 기준 랭킹",
+    subtitle: "인기, 별점, 정주행, 성장세 기준 랭킹",
     icon: TrendingUp,
     shortcut: ["G", "R"],
     category: "discover",
@@ -456,7 +456,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-explore",
     href: "/explore",
     title: "장르 스펙트럼 탐색",
-    subtitle: "장르 색상환과 키워드 다차원 필터",
+    subtitle: "장르 색상환과 키워드 필터",
     icon: Compass,
     category: "discover",
     keywords: ["탐색", "장르", "스펙트럼", "분류", "explore", "genre"],
@@ -465,7 +465,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-library",
     href: "/library",
     title: "내 서재",
-    subtitle: "관심 등록, 별점 준 작품, 최근 열람 목록",
+    subtitle: "찜한 작품, 별점 준 작품, 최근 본 작품",
     icon: Library,
     shortcut: ["G", "L"],
     category: "main",
@@ -475,7 +475,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-recommend",
     href: "/recommend",
     title: "취향 맞춤 추천",
-    subtitle: "사용자의 열람·평가 데이터 기반 개인화 추천",
+    subtitle: "내가 본 작품과 평가를 바탕으로 한 맞춤 추천",
     icon: Sparkles,
     category: "discover",
     keywords: ["추천", "맞춤", "취향", "개인화", "recommend", "curation"],
@@ -484,7 +484,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-calendar",
     href: "/calendar",
     title: "요일별 발행 캘린더",
-    subtitle: "월~일 요일별 연재작 및 신작 업데이트 일정",
+    subtitle: "월요일부터 일요일까지 요일별 연재작과 신작 일정",
     icon: CalendarDays,
     category: "discover",
     keywords: ["캘린더", "달력", "요일", "신작", "연재", "calendar", "schedule"],
@@ -493,7 +493,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-compare",
     href: "/compare",
     title: "작품 1:1 비교 분석",
-    subtitle: "두 작품의 지표·평점·독자 스펙트럼 대조",
+    subtitle: "두 작품의 지표와 평점, 독자 스펙트럼 비교",
     icon: Swords,
     category: "discover",
     keywords: ["비교", "대결", "분석", "스펙트럼", "compare", "vs"],
@@ -502,7 +502,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-fortune",
     href: "/fortune",
     title: "사주 & 타로 운세 추천",
-    subtitle: "오늘의 일진과 기운에 어울리는 스토리 매칭",
+    subtitle: "오늘의 일진에 어울리는 이야기 추천",
     icon: Moon,
     category: "discover",
     keywords: ["운세", "사주", "타로", "별자리", "오늘의운세", "fortune", "tarot"],
@@ -511,7 +511,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-insights",
     href: "/insights",
     title: "시장 트렌드 인사이트",
-    subtitle: "장르 점유율과 플랫폼 흐름을 데이터로 한눈에",
+    subtitle: "장르 점유율과 플랫폼 흐름을 데이터로 보기",
     icon: BarChart3,
     category: "discover",
     keywords: ["인사이트", "통계", "트렌드", "차트", "분석", "insights", "analytics"],
@@ -520,7 +520,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-studio",
     href: "/studio",
     title: "웹툰 창작 스튜디오",
-    subtitle: "브라우저 기반 2D·3D 통합 만화 제작 워크스페이스",
+    subtitle: "브라우저에서 2D와 3D를 함께 쓰는 만화 제작 작업실",
     icon: Paintbrush,
     shortcut: ["G", "S"],
     category: "creator",
@@ -530,7 +530,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-shaper",
     href: "/shaper",
     title: "캐릭터 셰이퍼 소개",
-    subtitle: "프리셋·AI 추천·표면 드로잉·PSD 내보내기 사용 안내",
+    subtitle: "프리셋, AI 추천, 표면 드로잉, PSD 내보내기 사용 안내",
     icon: Sparkles,
     category: "creator",
     keywords: ["셰이퍼", "shaper", "캐릭터", "프리셋", "3d", "가이드", "character"],
@@ -538,8 +538,8 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-market",
     href: "/market",
-    title: "창작 에셋 마켓",
-    subtitle: "브러시·팔레트·3D 에셋 커뮤니티 리소스",
+    title: "창작 마켓",
+    subtitle: "브러시와 팔레트, 3D 소재 같은 커뮤니티 리소스",
     icon: Store,
     category: "creator",
     keywords: ["마켓", "소재", "에셋", "리소스", "브러시", "팔레트", "market", "assets"],
@@ -557,7 +557,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-reviews",
     href: "/reviews",
     title: "실시간 독자 리뷰",
-    subtitle: "검증된 별점 및 심층 작품 서평 모아보기",
+    subtitle: "검증된 별점과 깊이 있는 작품 서평 모아 보기",
     icon: Star,
     category: "community",
     keywords: ["리뷰", "서평", "평가", "별점", "한줄평", "reviews", "ratings"],
@@ -566,7 +566,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-guide",
     href: "/guide",
     title: "서비스 이용 가이드",
-    subtitle: "플랫폼 비교 및 스튜디오 제작 튜토리얼",
+    subtitle: "플랫폼 비교와 스튜디오 제작 튜토리얼",
     icon: HelpCircle,
     category: "main",
     keywords: ["가이드", "도움말", "설명서", "튜토리얼", "guide", "help"],
@@ -575,7 +575,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-cuts",
     href: "/cuts",
     title: "숏폼 컷츠 피드",
-    subtitle: "세로형 웹툰 명장면 클립 감상 및 리믹스",
+    subtitle: "세로형 웹툰 명장면 클립 감상과 리믹스",
     icon: Sparkles,
     category: "discover",
     keywords: ["컷츠", "숏폼", "클립", "리믹스", "릴스", "쇼츠", "cuts", "shorts", "reels"],
@@ -602,7 +602,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-showcase-promo",
     href: "/showcase/promo",
     title: "홍보 영상·소재 스튜디오",
-    subtitle: "작품 홍보 영상·트레일러·카드뉴스 소재 제작",
+    subtitle: "작품 홍보 영상과 트레일러, 카드뉴스 소재 만들기",
     icon: Sparkles,
     category: "creator",
     keywords: ["홍보 영상", "트레일러", "티저", "프로모션", "영상 홍보", "promo video", "trailer"],
@@ -611,7 +611,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-promo-library",
     href: "/promo-library",
     title: "홍보 영상 자료실 (204편)",
-    subtitle: "생성형 AI 홍보 영상 204편 카테고리별 열람·다운로드",
+    subtitle: "생성형 AI 홍보 영상 204편을 분류별로 보고 내려받기",
     icon: Sparkles,
     category: "discover",
     keywords: ["홍보 영상 자료실", "영상 홍보", "브랜드 영상", "204편", "promo library", "video library"],
@@ -620,7 +620,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-community-promote",
     href: "/community/promote",
     title: "작품·작가 홍보 게시판",
-    subtitle: "신작·연재·트레일러를 독자와 동료에게 소개",
+    subtitle: "신작과 연재, 트레일러를 독자와 동료에게 소개",
     icon: MessageSquare,
     category: "community",
     keywords: ["홍보 게시판", "작품 홍보", "신작 홍보", "promote", "promotion board"],
@@ -629,7 +629,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-creator-revenue",
     href: "/creator/revenue",
     title: "창작자 수익·정산 대시보드",
-    subtitle: "후원·멤버십·선공개·마켓 수익 집계와 정산 내역",
+    subtitle: "후원, 멤버십, 얼리 액세스, 마켓 수익과 정산 내역",
     icon: BarChart3,
     category: "creator",
     keywords: ["수익", "정산", "매출", "출금", "창작자 수익", "revenue", "payout", "earnings"],
@@ -638,7 +638,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-creator-membership",
     href: "/creator/membership",
     title: "창작자 멤버십 설정",
-    subtitle: "후원 티어 생성·수정과 월 정기 수익 관리",
+    subtitle: "후원 티어를 만들고 고치며 월 정기 수익 관리",
     icon: Star,
     category: "creator",
     keywords: ["창작자 멤버십", "후원 티어", "구독 설정", "creator membership", "tiers"],
@@ -646,8 +646,8 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-creator-early-access",
     href: "/creator/early-access",
-    title: "유료 미리보기 설정",
-    subtitle: "작품별 서포터 선공개 기간과 정책 관리",
+    title: "얼리 액세스 관리",
+    subtitle: "작품별 얼리 액세스 기간과 정책 관리",
     icon: CalendarDays,
     category: "creator",
     keywords: ["미리보기", "선공개", "얼리 액세스", "유료분", "early access", "paywall"],
@@ -665,7 +665,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-newsletter",
     href: "/newsletter",
     title: "내 뉴스레터 구독",
-    subtitle: "구독 작가 새 화 소식지 수신 주기 및 해지 관리",
+    subtitle: "구독한 작가의 새 화 소식지 받는 주기와 해지 관리",
     icon: MessageSquare,
     category: "community",
     keywords: ["뉴스레터", "소식지", "이메일 구독", "newsletter", "digest"],
@@ -674,7 +674,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-newsletter-compose",
     href: "/newsletter/compose",
     title: "작가용 뉴스레터 발송",
-    subtitle: "내 구독자에게 새 화 소식과 근황 이메일 발송",
+    subtitle: "내 구독자에게 새 화 소식과 근황을 이메일로 보내기",
     icon: MessageSquare,
     category: "creator",
     keywords: ["뉴스레터 발송", "뉴스레터 작성", "구독자 메일", "send newsletter", "compose newsletter"],
@@ -682,8 +682,8 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-features",
     href: "/features",
-    title: "기능 한눈에 보기",
-    subtitle: "툰스튜디오 전체 기능을 카테고리별로 탐색",
+    title: "전체 기능 보기",
+    subtitle: "툰스튜디오 기능을 분류별로 둘러보기",
     icon: Compass,
     category: "main",
     keywords: ["기능 한눈에", "전체 기능", "기능 소개", "features", "overview"],
@@ -692,7 +692,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-product-tour",
     href: "/product-tour",
     title: "전체 제품 투어 영상",
-    subtitle: "9분 18초 장편 영상으로 살펴보는 전체 제작 흐름",
+    subtitle: "4분 52초 장편 영상으로 살펴보는 전체 제작 흐름",
     icon: Sparkles,
     category: "main",
     keywords: ["제품 투어", "소개 영상", "투어", "product tour", "walkthrough"],

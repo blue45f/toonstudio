@@ -44,7 +44,7 @@ export function fitCreatorAssetPreviewDimensions(
     sourceWidth < 1 ||
     sourceHeight < 1
   ) {
-    throw new Error("에셋 미리보기의 원본 크기를 확인할 수 없습니다.");
+    throw new Error("소재 미리보기의 원본 크기를 확인할 수 없어요.");
   }
   const scale = Math.min(1, maxDimension / Math.max(sourceWidth, sourceHeight));
   return {
@@ -62,7 +62,7 @@ const browserPreviewRuntime: StudioSharedAssetPreviewRuntime = {
         const height = image.naturalHeight || image.height;
         resolve({ image, width, height });
       };
-      image.onerror = () => reject(new Error("에셋 미리보기 원본을 불러오지 못했습니다."));
+      image.onerror = () => reject(new Error("소재 미리보기 원본을 불러오지 못했어요."));
       image.src = dataUrl;
     });
   },
@@ -71,7 +71,7 @@ const browserPreviewRuntime: StudioSharedAssetPreviewRuntime = {
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("에셋 미리보기 캔버스를 준비하지 못했습니다.");
+    if (!context) throw new Error("소재 미리보기 캔버스를 준비하지 못했어요.");
     context.drawImage(image, 0, 0, width, height);
     return canvas.toDataURL("image/webp", quality);
   },
@@ -101,5 +101,5 @@ export async function createStudioSharedAssetPreview(
       }
     }
   }
-  throw new Error("에셋 미리보기를 128KiB 이하로 줄이지 못했습니다.");
+  throw new Error("소재 미리보기를 128KiB 이하로 줄이지 못했어요.");
 }

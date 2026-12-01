@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioOnCanvasMeshWarpOverlay } from "./StudioOnCanvasMeshWarpOverlay";
 import { createIdentityCornerPinQuad } from "./studio-corner-pin-transform";
+import { STUDIO_MESH_LINK_I18N_EN, STUDIO_MESH_LINK_I18N_KO } from "./studio-mesh-link-i18n";
 import { createRasterMeshLattice } from "./studio-raster-mesh-transform";
 
 afterEach(() => {
@@ -85,5 +86,40 @@ describe("StudioOnCanvasMeshWarpOverlay", () => {
     expect((screen.getByRole("button", { name: "변형 적용" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
+  });
+
+  it("세로·가로 연동 토글을 켜면 같은 세로줄·가로줄 제어점이 함께 움직인다", () => {
+    const lattice = createRasterMeshLattice(100, 100, 3, 3);
+    const onLatticeChange = vi.fn();
+    render(
+      <StudioOnCanvasMeshWarpOverlay
+        mode="mesh"
+        frame={{ leftPx: 0, topPx: 0, widthPx: 100, heightPx: 100, zoomScale: 1 }}
+        lattice={lattice}
+        onLatticeChange={onLatticeChange}
+      />,
+    );
+    const vertical = screen.getByRole("button", { name: "세로 연동" });
+    const horizontal = screen.getByRole("button", { name: "가로 연동" });
+    expect(vertical.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(vertical);
+    expect(vertical.getAttribute("aria-pressed")).toBe("true");
+    const center = screen.getByRole("button", { name: /메쉬 제어점 2행 2열/u });
+    fireEvent.keyDown(center, { key: "ArrowRight" });
+    const columnMoved = onLatticeChange.mock.calls[0]![0];
+    for (const index of [1, 4, 7]) expect(columnMoved.nodes[index].x).toBeCloseTo(lattice.nodes[index]!.x + 1, 6);
+    for (const index of [0, 2, 3, 5, 6, 8]) expect(columnMoved.nodes[index].x).toBe(lattice.nodes[index]!.x);
+
+    fireEvent.click(vertical);
+    fireEvent.click(horizontal);
+    fireEvent.keyDown(center, { key: "ArrowDown" });
+    const rowMoved = onLatticeChange.mock.calls[1]![0];
+    for (const index of [3, 4, 5]) expect(rowMoved.nodes[index].y).toBeCloseTo(lattice.nodes[index]!.y + 1, 6);
+    for (const index of [0, 1, 2, 6, 7, 8]) expect(rowMoved.nodes[index].y).toBe(lattice.nodes[index]!.y);
+  });
+
+  it("연동 문구의 두 로케일 키 목록이 같다", () => {
+    expect(Object.keys(STUDIO_MESH_LINK_I18N_EN).sort()).toEqual(Object.keys(STUDIO_MESH_LINK_I18N_KO).sort());
   });
 });

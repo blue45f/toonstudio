@@ -43,14 +43,14 @@ export const WEBTOON_SKP_MARKETPLACE_PLATFORMS: readonly WebtoonSkpMarketplacePl
   {
     id: "dontdraw",
     label: "돈드로우 (DontDraw)",
-    summary: "웹툰 전용 3D 배경(현대·판타지·동서양)·소품·360도 파노라마 및 SKP·CS3O·CLIP 다중 포맷 라이선스 반입",
+    summary: "웹툰 전용 3D 배경(현대, 판타지, 동서양)·소품·360도 파노라마 및 SKP·CS3O·CLIP 다중 포맷 라이선스 반입",
     primaryFormat: "skp",
     supportsDynamicComponents: true,
   },
   {
     id: "pixel",
     label: "픽셀 (Pixel 호환)",
-    summary: "기성 웹툰 3D 스케치업 소재 아카이브 패키지(.skp 레이어·장면·동적 구성 요소) 호환 반입",
+    summary: "기성 웹툰 3D 스케치업 소재 아카이브 패키지(.skp 레이어, 장면, 동적 구성 요소) 호환 반입",
     primaryFormat: "skp",
     supportsDynamicComponents: true,
   },
@@ -67,7 +67,7 @@ const FANTASY_IMPERIAL_PALACE_PRESETS: readonly WebtoonArchetypeCutDirectionPres
   {
     id: "imperial-entrance",
     label: "황실 알현 공식 입장 연출",
-    description: "대형 양개문을 완전히 개방하고 수정 샹들리에를 점등해 주인공의 당당한 입장 컷을 연출합니다.",
+    description: "대형 양개문을 완전히 개방하고 수정 샹들리에를 점등해 주인공의 당당한 입장 컷을 연출해요.",
     recommendedTimeOfDay: "day",
     componentValues: {
       "palace-grand-double-door": 1.0,
@@ -80,7 +80,7 @@ const FANTASY_IMPERIAL_PALACE_PRESETS: readonly WebtoonArchetypeCutDirectionPres
   {
     id: "secret-conspiracy",
     label: "심야 밀실 음모 연출",
-    description: "정문을 닫고 샹들리에를 소등한 뒤 옥좌 뒤 비밀 통로와 성물함을 열어 긴박한 잠입 컷을 연출합니다.",
+    description: "정문을 닫고 샹들리에를 소등한 뒤 옥좌 뒤 비밀 통로와 성물함을 열어 긴박한 잠입 컷을 연출해요.",
     recommendedTimeOfDay: "night",
     componentValues: {
       "palace-grand-double-door": 0.0,
@@ -93,7 +93,7 @@ const FANTASY_IMPERIAL_PALACE_PRESETS: readonly WebtoonArchetypeCutDirectionPres
   {
     id: "terrace-breeze",
     label: "황실 발코니 환기·산책 연출",
-    description: "테라스 여닫이창을 활짝 열고 양개문을 반개방해 정원 채광이 들어오는 로맨스 컷을 연출합니다.",
+    description: "테라스 여닫이창을 활짝 열고 양개문을 반개방해 정원 채광이 들어오는 로맨스 컷을 연출해요.",
     recommendedTimeOfDay: "morning",
     componentValues: {
       "palace-grand-double-door": 0.5,
@@ -109,7 +109,7 @@ const MODERN_CLASSROOM_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "morning-homeroom",
     label: "등교 및 아침 조례 연출",
-    description: "앞문·뒷문을 열고 교탁 서랍과 형광등을 켜 활기찬 등교 및 담임 조례 장면을 연출합니다.",
+    description: "앞문·뒷문을 열고 교탁 서랍과 형광등을 켜 활기찬 등교 및 담임 조례 장면을 연출해요.",
     recommendedTimeOfDay: "morning",
     componentValues: {
       "classroom-front-sliding-door": 1.0,
@@ -123,7 +123,7 @@ const MODERN_CLASSROOM_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "after-school-sunset",
     label: "방과 후 노을 창가 독백·고백 연출",
-    description: "교실 문을 닫고 형광등을 끈 뒤 운동장측 미닫이창과 사물함을 열어 서정적인 노을 컷을 연출합니다.",
+    description: "교실 문을 닫고 형광등을 끈 뒤 운동장측 미닫이창과 사물함을 열어 서정적인 노을 컷을 연출해요.",
     recommendedTimeOfDay: "sunset",
     componentValues: {
       "classroom-front-sliding-door": 0.0,
@@ -137,7 +137,7 @@ const MODERN_CLASSROOM_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "exam-silence",
     label: "정적의 시험 시간 연출",
-    description: "모든 미닫이문, 창문, 서랍, 사물함을 완전히 닫고 형광등만 점등해 긴장감 있는 시험 장면을 연출합니다.",
+    description: "모든 미닫이문, 창문, 서랍, 사물함을 완전히 닫고 형광등만 점등해 긴장감 있는 시험 장면을 연출해요.",
     recommendedTimeOfDay: "day",
     componentValues: {
       "classroom-front-sliding-door": 0.0,
@@ -154,7 +154,7 @@ const STUDIO_APARTMENT_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "late-night-focus",
     label: "새벽 야작·단서 탐색 연출",
-    description: "현관문과 옷장을 닫고 책상 서랍을 연 뒤 독서 스탠드만 켜서 주인공의 심야 집중 컷을 연출합니다.",
+    description: "현관문과 옷장을 닫고 책상 서랍을 연 뒤 독서 스탠드만 켜서 주인공의 심야 집중 컷을 연출해요.",
     recommendedTimeOfDay: "night",
     componentValues: {
       "studio-entrance-door": 0.0,
@@ -167,7 +167,7 @@ const STUDIO_APARTMENT_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "hurried-outing",
     label: "지각 직전 급한 외출 연출",
-    description: "현관문과 옷장 문을 활짝 열어젖히고 책상 서랍이 반쯤 열린 분주한 아침 출근·등교 컷을 연출합니다.",
+    description: "현관문과 옷장 문을 활짝 열어젖히고 책상 서랍이 반쯤 열린 분주한 아침 출근·등교 컷을 연출해요.",
     recommendedTimeOfDay: "morning",
     componentValues: {
       "studio-entrance-door": 1.0,
@@ -180,7 +180,7 @@ const STUDIO_APARTMENT_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = 
   {
     id: "weekend-cleaning",
     label: "주말 아침 환기·정리 연출",
-    description: "베란다 미닫이창과 옷장을 완전히 개방해 햇살이 가득 들어오는 일상 회복 컷을 연출합니다.",
+    description: "베란다 미닫이창과 옷장을 완전히 개방해 햇살이 가득 들어오는 일상 회복 컷을 연출해요.",
     recommendedTimeOfDay: "day",
     componentValues: {
       "studio-entrance-door": 0.3,
@@ -196,7 +196,7 @@ const JOSEON_TAVERN_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = [
   {
     id: "daytime-bustle",
     label: "대낮 저막 성황 영업 연출",
-    description: "싸리문 대문을 활짝 열고 대청 들어열개 들창을 들어올려 마당과 대청이 탁 트인 낮 영업 컷을 연출합니다.",
+    description: "싸리문 대문을 활짝 열고 대청 들어열개 들창을 들어올려 마당과 대청이 탁 트인 낮 영업 컷을 연출해요.",
     recommendedTimeOfDay: "day",
     componentValues: {
       "tavern-brushwood-gate": 1.0,
@@ -210,7 +210,7 @@ const JOSEON_TAVERN_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = [
   {
     id: "night-secret-meeting",
     label: "심야 객주 내실 밀담 연출",
-    description: "대문과 들창, 한식 격자 방문을 모두 닫고 산수화 병풍을 펼친 뒤 초롱불만 밝혀 은밀한 접선 컷을 연출합니다.",
+    description: "대문과 들창, 한식 격자 방문을 모두 닫고 산수화 병풍을 펼친 뒤 초롱불만 밝혀 은밀한 접선 컷을 연출해요.",
     recommendedTimeOfDay: "night",
     componentValues: {
       "tavern-brushwood-gate": 0.0,
@@ -224,7 +224,7 @@ const JOSEON_TAVERN_PRESETS: readonly WebtoonArchetypeCutDirectionPreset[] = [
   {
     id: "stormy-wayfarer",
     label: "비바람 속 나그네 도착 연출",
-    description: "싸리문이 반쯤 열리고 한식 방문이 열린 상태에서 처마 초롱불이 켜져 나그네를 맞이하는 극적 컷을 연출합니다.",
+    description: "싸리문이 반쯤 열리고 한식 방문이 열린 상태에서 처마 초롱불이 켜져 나그네를 맞이하는 극적 컷을 연출해요.",
     recommendedTimeOfDay: "sunset",
     componentValues: {
       "tavern-brushwood-gate": 0.5,

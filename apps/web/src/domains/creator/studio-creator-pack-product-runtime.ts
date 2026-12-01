@@ -630,7 +630,7 @@ function errorResult(action: string, error: unknown): StudioCreatorPackInstallRe
     return {
       status: "full",
       installedCount: 0,
-      message: `${action}에 실패했습니다. 팔레트 라이브러리가 가득 찼습니다.`,
+      message: `${action}에 실패했어요. 팔레트 라이브러리가 가득 찼어요. 안 쓰는 팔레트를 지운 뒤 다시 시도해 주세요.`,
     };
   }
   const detail = resolveStudioCommunityPackErrorFromCause(error) ?? (error instanceof Error ? error.message : String(error));
@@ -639,7 +639,7 @@ function errorResult(action: string, error: unknown): StudioCreatorPackInstallRe
     installedCount: 0,
     message: studioLocalDatabaseOwnershipBusyUserMessage(error,
       "다른 Studio 탭이 기기 저장소를 사용 중이라 설치하지 못했어요. 다른 탭의 작업을 저장하고 닫은 뒤, 이 탭을 새로고침하고 마켓에서 다시 설치해 주세요.",
-    ) ?? `${action}에 실패했습니다. SQLite 오류: ${detail}`,
+    ) ?? `${action}에 실패했어요. SQLite 오류: ${detail}`,
   };
 }
 
@@ -665,14 +665,14 @@ async function installStudioCreatorPackProductUnlocked(
     return {
       status: "invalid",
       installedCount: 0,
-      message: validation.issues[0] ?? "팩 검증에 실패했습니다.",
+      message: validation.issues[0] ?? "팩 검증에 실패했어요.",
     };
   }
   if (pack.entries.every((entry) => entry.delivery.mode === "builtin-ref")) {
     return {
       status: "bundled",
       installedCount: pack.entries.length,
-      message: "이미 Studio에 내장된 안정적인 참조입니다.",
+      message: "이미 Studio에 내장된 참조예요.",
     };
   }
   if (pack.metadata.kind === "brush") {
@@ -683,7 +683,7 @@ async function installStudioCreatorPackProductUnlocked(
         return {
           status: "already-installed",
           installedCount: pack.entries.length,
-          message: "동일한 브러시 팩이 로컬 SQL 카탈로그에 이미 설치되어 있습니다.",
+          message: "같은 브러시 팩이 로컬 SQL 카탈로그에 이미 설치돼 있어요.",
         };
       }
       if (state === "conflict" || state === "downgrade-blocked") {
@@ -691,8 +691,8 @@ async function installStudioCreatorPackProductUnlocked(
           status: "conflict",
           installedCount: 0,
           message: state === "downgrade-blocked"
-            ? "설치된 버전보다 오래된 브러시 팩은 SQL 레코드를 덮어쓰지 않습니다."
-            : "같은 버전에 다른 브러시 팩 내용이 있어 덮어쓰지 않았습니다.",
+            ? "설치된 버전보다 오래된 브러시 팩으로는 SQL 기록을 덮어쓰지 않아요."
+            : "같은 버전에 다른 브러시 팩 내용이 있어서 덮어쓰지 않았어요.",
         };
       }
       const product = await brushRepository(options);
@@ -742,7 +742,7 @@ async function installStudioCreatorPackProductUnlocked(
         installedCount: saved.savedCount,
         message: `${saved.savedCount}개 브러시를 무제한 ${
           product.authority === "sqlite" ? "OPFS SQLite" : "호환 저장소"
-        } 카탈로그에 설치했습니다.`,
+        } 카탈로그에 설치했어요.`,
       };
     } catch (error) {
       return errorResult("브러시 팩 설치", error);
@@ -756,7 +756,7 @@ async function installStudioCreatorPackProductUnlocked(
         return {
           status: "already-installed",
           installedCount: pack.entries.length,
-          message: "동일한 팔레트 팩이 로컬 SQL 카탈로그에 이미 설치되어 있습니다.",
+          message: "같은 팔레트 팩이 로컬 SQL 카탈로그에 이미 설치돼 있어요.",
         };
       }
       if (state === "conflict" || state === "downgrade-blocked") {
@@ -764,8 +764,8 @@ async function installStudioCreatorPackProductUnlocked(
           status: "conflict",
           installedCount: 0,
           message: state === "downgrade-blocked"
-            ? "설치된 버전보다 오래된 팔레트 팩은 SQL 레코드를 덮어쓰지 않습니다."
-            : "같은 버전에 다른 팔레트 팩 내용이 있어 덮어쓰지 않았습니다.",
+            ? "설치된 버전보다 오래된 팔레트 팩으로는 SQL 기록을 덮어쓰지 않아요."
+            : "같은 버전에 다른 팔레트 팩 내용이 있어서 덮어쓰지 않았어요.",
         };
       }
       const product = await paletteRepository(options);
@@ -814,7 +814,7 @@ async function installStudioCreatorPackProductUnlocked(
       return {
         status: "installed",
         installedCount: committed.upsertedCount,
-        message: `${committed.upsertedCount}개 팔레트를 무제한 OPFS SQLite 카탈로그에 설치했습니다.`,
+        message: `팔레트 ${committed.upsertedCount}개를 무제한 OPFS SQLite 카탈로그에 설치했어요.`,
       };
     } catch (error) {
       return errorResult("팔레트 팩 설치", error);
@@ -827,7 +827,7 @@ async function installStudioCreatorPackProductUnlocked(
       return {
         status: "already-installed",
         installedCount: pack.entries.length,
-        message: "동일한 필터 팩이 로컬 SQL 카탈로그에 이미 설치되어 있습니다.",
+        message: "같은 필터 팩이 로컬 SQL 카탈로그에 이미 설치돼 있어요.",
       };
     }
     if (state === "conflict" || state === "downgrade-blocked") {
@@ -835,8 +835,8 @@ async function installStudioCreatorPackProductUnlocked(
         status: "conflict",
         installedCount: 0,
         message: state === "downgrade-blocked"
-          ? "설치된 버전보다 오래된 필터 팩은 SQL 레코드를 덮어쓰지 않습니다."
-          : "같은 버전에 다른 필터 팩 내용이 있어 덮어쓰지 않았습니다.",
+          ? "설치된 버전보다 오래된 필터 팩으로는 SQL 기록을 덮어쓰지 않아요."
+          : "같은 버전에 다른 필터 팩 내용이 있어서 덮어쓰지 않았어요.",
       };
     }
     const product = await filterRepository(options);
@@ -870,7 +870,7 @@ async function installStudioCreatorPackProductUnlocked(
       installedCount,
       message: `${installedCount}개 필터를 무제한 ${
         product.authority === "sqlite" ? "OPFS SQLite" : "호환 저장소"
-      } 카탈로그에 설치했습니다.`,
+      } 카탈로그에 설치했어요.`,
     };
   } catch (error) {
     return errorResult("필터 팩 설치", error);
@@ -931,7 +931,7 @@ async function uninstallStudioCreatorPackProductUnlocked(
     return {
       status: "invalid",
       installedCount: 0,
-      message: validation.issues[0] ?? "팩 검증에 실패했습니다.",
+      message: validation.issues[0] ?? "팩 검증에 실패했어요.",
     };
   }
   if (pack.metadata.kind === "brush") {
@@ -952,14 +952,14 @@ async function uninstallStudioCreatorPackProductUnlocked(
         return {
           status: "already-uninstalled",
           installedCount: 0,
-          message: "제거할 브러시 프리셋이 없습니다.",
+          message: "제거할 브러시 프리셋이 없어요.",
         };
       }
       notifyStudioBrushLibraryChanged();
       return {
         status: "uninstalled",
         installedCount: deletedCount,
-        message: `${deletedCount}개 브러시를 로컬 SQL 카탈로그에서 제거했습니다.`,
+        message: `브러시 ${deletedCount}개를 로컬 SQL 카탈로그에서 제거했어요.`,
       };
     } catch (error) {
       return errorResult("브러시 팩 제거", error);
@@ -981,13 +981,13 @@ async function uninstallStudioCreatorPackProductUnlocked(
         return {
           status: "already-uninstalled",
           installedCount: 0,
-          message: "제거할 팔레트가 없습니다.",
+          message: "제거할 팔레트가 없어요.",
         };
       }
       return {
         status: "uninstalled",
         installedCount: committed.deletedCount,
-        message: `${committed.deletedCount}개 팔레트를 로컬 SQL 카탈로그에서 제거했습니다.`,
+        message: `팔레트 ${committed.deletedCount}개를 로컬 SQL 카탈로그에서 제거했어요.`,
       };
     } catch (error) {
       return errorResult("팔레트 팩 제거", error);
@@ -1001,14 +1001,14 @@ async function uninstallStudioCreatorPackProductUnlocked(
       return {
         status: "already-uninstalled",
         installedCount: 0,
-        message: "제거할 필터 프리셋이 없습니다.",
+        message: "제거할 필터 프리셋이 없어요.",
       };
     }
     notifyStudioFilterLibraryChanged();
     return {
       status: "uninstalled",
       installedCount: deletedCount,
-      message: `${deletedCount}개 필터를 로컬 SQL 카탈로그에서 제거했습니다.`,
+      message: `필터 ${deletedCount}개를 로컬 SQL 카탈로그에서 제거했어요.`,
     };
   } catch (error) {
     return errorResult("필터 팩 제거", error);

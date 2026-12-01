@@ -59,7 +59,7 @@ function eventLabel(event: AssetPointEvent, t: (ko: string, en: string) => strin
     return rule ? t(rule.labelKo, rule.labelEn) : t("활동 보상", "Activity reward");
   }
   if (event.kind === "spend") {
-    return t(`에셋 구매 · ${event.resourceName ?? event.resourceId ?? ""}`, `Asset purchase · ${event.resourceName ?? event.resourceId ?? ""}`);
+    return t(`소재 구매 · ${event.resourceName ?? event.resourceId ?? ""}`, `Asset purchase · ${event.resourceName ?? event.resourceId ?? ""}`);
   }
   return t(`구매 취소 환불 · ${event.resourceName ?? ""}`, `Purchase refund · ${event.resourceName ?? ""}`);
 }
@@ -118,7 +118,7 @@ export function AssetPointsWalletPage() {
       data-own-control-size=""
       data-testid="wallet-rea-fifo-exchange-bar"
       aria-label={t(
-        "REA 선입선출(FIFO) 소멸 방지 및 마켓 에셋 교환 시뮬레이터",
+        "REA 선입선출(FIFO) 소멸 방지와 마켓 소재 교환 시뮬레이터",
         "REA FIFO Point Expiry Guard & Market Asset Exchange Simulator",
       )}
       className="mt-6 rounded-3xl border border-line bg-panel p-4 text-xs"
@@ -127,7 +127,7 @@ export function AssetPointsWalletPage() {
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
-          aria-label={t("에셋 교환 티어 시뮬레이션", "Asset Exchange Tier Simulation")}
+          aria-label={t("소재 교환 티어 시뮬레이션", "Asset Exchange Tier Simulation")}
         >
           <span className="font-extrabold text-accent">
             {t("교환 티어:", "Exchange Tier:")}
@@ -221,7 +221,7 @@ export function AssetPointsWalletPage() {
           <h1 className="mt-2 text-3xl font-black text-fg">{t("포인트 지갑", "Points wallet")}</h1>
           <p className="mt-4 text-sm leading-6 text-fg-2">
             {t(
-              "스튜디오 포인트는 로그인·작품 활동으로 쌓이는 보상 재화입니다. 잔액과 적립 내역은 로그인 후 확인할 수 있습니다.",
+              "스튜디오 포인트는 로그인·작품 활동으로 쌓이는 보상 재화예요. 잔액과 적립 내역은 로그인 후 확인할 수 있어요.",
               "Studio Points are rewards you earn from signing in and creating. Sign in to see your balance and history.",
             )}
           </p>
@@ -235,21 +235,21 @@ export function AssetPointsWalletPage() {
               <li className="flex gap-2">
                 <Coins size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
                 {t(
-                  "쌓은 포인트는 마켓에서 브러시·소재 같은 에셋으로 교환할 수 있습니다.",
+                  "쌓은 포인트는 마켓에서 브러시나 배경 같은 소재로 바꿀 수 있어요.",
                   "Exchange earned points for market assets such as brushes and materials.",
                 )}
               </li>
               <li className="flex gap-2">
                 <Sparkles size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
                 {t(
-                  "로그인하면 오늘의 보너스부터 자동 적립됩니다. 작품 활동으로도 쌓입니다.",
+                  "로그인하면 오늘의 보너스부터 자동 적립돼요. 작품 활동으로도 쌓여요.",
                   "Signing in grants today's bonus automatically, and creating earns more.",
                 )}
               </li>
               <li className="flex gap-2">
                 <Info size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
                 {t(
-                  "포인트는 현금이 아니며 충전할 수 없습니다. 지급일로부터 365일 동안 유효합니다.",
+                  "포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효해요.",
                   "Points are not cash and cannot be purchased. They stay valid for 365 days.",
                 )}
               </li>
@@ -289,7 +289,7 @@ export function AssetPointsWalletPage() {
           <div className="mt-3 h-9 w-52 animate-pulse rounded-lg bg-raised" aria-hidden />
           <div className="mt-6 h-32 animate-pulse rounded-3xl bg-raised" aria-hidden />
           <p role="status" className="mt-4 text-sm text-fg-2">
-            {t("포인트 원장을 불러오는 중입니다…", "Loading your points ledger…")}
+            {t("포인트 원장을 불러오는 중이에요…", "Loading your points ledger…")}
           </p>
         </div>
       </Container>
@@ -304,7 +304,7 @@ export function AssetPointsWalletPage() {
           eyebrow="STUDIO POINTS"
           title={t("포인트 지갑", "Points wallet")}
           description={t(
-            "활동으로 쌓은 스튜디오 포인트로 마켓 에셋을 교환할 수 있습니다. 포인트는 현금이 아니며 충전·환전·양도는 할 수 없습니다.",
+            "활동으로 쌓은 스튜디오 포인트로 마켓 소재를 교환할 수 있어요. 포인트는 현금이 아니라서 충전, 환전, 양도는 할 수 없어요.",
             "Exchange Studio Points earned from activity for market assets. Points are not cash and cannot be purchased, cashed out, or transferred.",
           )}
           aside={
@@ -325,7 +325,7 @@ export function AssetPointsWalletPage() {
           >
             <Sparkles size={16} className="text-good" aria-hidden />
             {t(
-              `오늘의 로그인 보너스 +${loginBonusPoints}P가 적립됐습니다.`,
+              `오늘의 로그인 보너스 +${loginBonusPoints}P가 적립됐어요.`,
               `Today's login bonus +${loginBonusPoints}P has been added.`,
             )}
           </div>
@@ -357,11 +357,11 @@ export function AssetPointsWalletPage() {
             <p className="mt-2 text-xs leading-5 text-fg-3">
               {summary.nextExpiryAt
                 ? t(
-                    `30일 안에 만료되는 포인트입니다. 가장 빠른 만료: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
+                    `30일 안에 만료되는 포인트예요. 가장 빠른 만료: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
                     `Points expiring within 30 days. Earliest expiry: ${new Date(summary.nextExpiryAt).toLocaleDateString(locale)}`,
                   )
                 : t(
-                    "30일 안에 만료되는 포인트가 없습니다. 포인트는 지급일로부터 365일 동안 유효합니다.",
+                    "30일 안에 만료되는 포인트가 없어요. 포인트는 지급일로부터 365일 동안 유효해요.",
                     "No points expire within 30 days. Points stay valid for 365 days from the grant date.",
                   )}
             </p>
@@ -369,7 +369,7 @@ export function AssetPointsWalletPage() {
 
           <article className="rounded-3xl border border-line bg-panel p-6">
             <ShoppingBag size={20} className="text-accent" aria-hidden />
-            <p className="mt-4 text-xs font-bold text-fg-3">{t("포인트로 산 에셋", "Assets bought with points")}</p>
+            <p className="mt-4 text-xs font-bold text-fg-3">{t("포인트로 산 소재", "Assets bought with points")}</p>
             <p className="mt-1 text-3xl font-black text-fg">
               {number.format(ownedSpends.length)}
               <span className="ml-1 text-base font-bold text-fg-3">{t("개", "")}</span>
@@ -378,7 +378,7 @@ export function AssetPointsWalletPage() {
               to="/market/library"
               className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              {t("내 에셋 관리", "My assets")}
+              {t("내 소재 관리", "My assets")}
               <ArrowRight size={14} aria-hidden />
             </Link>
           </article>
@@ -401,7 +401,7 @@ export function AssetPointsWalletPage() {
                   )
                 : summary.balance > 0
                   ? t(
-                      `지금 ${number.format(summary.balance)}P로 에셋을 교환할 수 있어요`,
+                      `지금 ${number.format(summary.balance)}P로 소재를 교환할 수 있어요`,
                       `You can exchange ${number.format(summary.balance)}P for assets now`,
                     )
                   : t("아직 쓸 포인트가 없어요", "No points to spend yet")}
@@ -409,12 +409,12 @@ export function AssetPointsWalletPage() {
             <p className="mt-1 text-sm leading-6 text-fg-2">
               {summary.expiringSoonPoints > 0
                 ? t(
-                    "포인트는 만료가 가까운 순서대로 차감됩니다. 만료 전에 마켓 에셋으로 교환하세요.",
+                    "포인트는 만료가 가까운 순서대로 차감돼요. 만료 전에 마켓 소재로 교환하세요.",
                     "Points closest to expiry are spent first. Exchange them for market assets before they lapse.",
                   )
                 : summary.balance > 0
                   ? t(
-                      "마켓에서 포인트로 살 수 있는 에셋을 확인하고, 산 에셋은 내 에셋에서 관리하세요.",
+                      "마켓에서 포인트로 살 수 있는 소재를 확인하고, 산 소재는 내 소재에서 관리하세요.",
                       "Browse assets you can buy with points in the market, and manage purchases under My assets.",
                     )
                   : t(
@@ -430,7 +430,7 @@ export function AssetPointsWalletPage() {
                 className: "min-h-11 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               })}
             >
-              {t("포인트로 살 에셋 보기", "Browse assets to buy with points")}
+              {t("포인트로 살 소재 보기", "Browse assets to buy with points")}
               <ArrowRight size={15} aria-hidden />
             </Link>
           ) : (
@@ -468,7 +468,7 @@ export function AssetPointsWalletPage() {
                             `하루 ${rule.dailyLimit}회까지 · 오늘 ${remaining}회 남음`,
                             `Up to ${rule.dailyLimit} a day · ${remaining} left today`,
                           )
-                        : t("연결 준비 중입니다.", "Coming soon.")}
+                        : t("연결 준비 중이에요.", "Coming soon.")}
                     </p>
                   </div>
                 );
@@ -476,7 +476,7 @@ export function AssetPointsWalletPage() {
             </div>
             <p className="mt-4 text-xs leading-5 text-fg-3">
               {t(
-                "작품 공개·댓글 같은 활동 포인트는 서버 멤버십 지갑에 따로 쌓입니다.",
+                "작품 공개·댓글 같은 활동 포인트는 서버 멤버십 지갑에 따로 쌓여요.",
                 "Activity points for publishing and comments are tracked separately in the server membership wallet.",
               )}{" "}
               <Link
@@ -498,12 +498,12 @@ export function AssetPointsWalletPage() {
                 art="none"
                 icon={Coins}
                 className="mt-5 p-4 sm:p-5"
-                title={t("아직 내역이 없습니다", "No history yet")}
+                title={t("아직 내역이 없어요", "No history yet")}
                 description={t(
-                  "오늘의 로그인 보너스부터 시작해 보세요. 쌓은 포인트는 마켓 에셋으로 교환할 수 있습니다.",
+                  "오늘의 로그인 보너스부터 시작해 보세요. 쌓은 포인트는 마켓 소재로 교환할 수 있어요.",
                   "Your daily login bonus is a good start. Earned points can be exchanged for market assets.",
                 )}
-                primary={{ href: "/market", label: t("포인트로 살 에셋 보기", "Browse assets to buy with points") }}
+                primary={{ href: "/market", label: t("포인트로 살 소재 보기", "Browse assets to buy with points") }}
               />
             ) : (
               <ul className="mt-5 space-y-2">
@@ -539,7 +539,7 @@ export function AssetPointsWalletPage() {
           <Info className="mt-0.5 shrink-0 text-fg-3" size={18} aria-hidden />
           <p className="text-xs leading-6 text-fg-2">
             {t(
-              "스튜디오 포인트는 현금성 재화가 아닙니다. 충전·환전·양도·환불 대상이 아니며, 지급일로부터 365일이 지나면 만료됩니다. 사용할 때는 만료가 가까운 포인트부터 먼저 차감됩니다.",
+              "스튜디오 포인트는 현금성 재화가 아니에요. 충전·환전·양도·환불 대상이 아니며, 지급일로부터 365일이 지나면 만료돼요. 사용할 때는 만료가 가까운 포인트부터 먼저 차감돼요.",
               "Studio Points are not a cash equivalent. They cannot be purchased, cashed out, transferred, or refunded, and they expire 365 days after they are granted. Points closest to expiry are spent first.",
             )}
           </p>

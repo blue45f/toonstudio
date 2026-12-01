@@ -108,7 +108,7 @@ export function StudioInspectorSection({
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`${heading}${activeCount > 0 && !open ? `, 설정 ${activeCount}개 켜짐` : ""}, 세부 설정 ${open ? "접기" : "펼치기"}`}
-        title="세밀한 옵션입니다. 필요할 때만 펼쳐도 기본 작업에는 문제가 없습니다."
+        title="세밀한 옵션이에요. 필요할 때만 펼쳐도 기본 작업에는 지장이 없어요."
         onClick={toggleOpen}
         data-inspector-control-id={`section.${sectionId}`}
         data-inspector-priority="chrome"
@@ -124,7 +124,7 @@ export function StudioInspectorSection({
               <span
                 aria-hidden
                 className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-[0.6rem] font-bold tabular-nums text-accent"
-                title={`${activeCount}개 설정이 켜져 있습니다.`}
+                title={`${activeCount}개 설정이 켜져 있어요.`}
               >
                 {activeCount}
               </span>

@@ -362,13 +362,13 @@ export function StudioNovelConvertPanel({
         {aiTextReady ? (
           <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             통합 API 키 설정에 텍스트 AI 키가 등록되어 있어요. 문장 단위 장면 감지 같은 AI 보강은
-            다음 단계에서 이 자리로 연결됩니다. 지금 변환은 규칙 기반으로만 동작해요.
+            다음 단계에서 이 자리에 연결돼요. 지금 변환은 규칙 기반으로만 동작해요.
           </p>
         ) : (
           <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             <KeyRound size={12} className="mr-1 inline" aria-hidden />
             통합 API 키 설정에서 텍스트 AI 키를 등록하면 AI 보강을 켤 수 있어요. 키가 없어도 규칙
-            기반 변환은 그대로 동작합니다.{" "}
+            기반 변환은 그대로 동작해요.{" "}
             <Link
               to={USER_AI_SETTINGS_HREF}
               className="font-semibold text-accent underline-offset-2 hover:underline"
@@ -459,7 +459,7 @@ export function StudioNovelConvertPanel({
               <h4 className="text-xs font-bold text-fg">등장인물 연결</h4>
               <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
                 화자 이름을 캐릭터 사전의 인물과 연결하면 작가실 대사에 인물로 반영돼요. 연결하지
-                않은 화자는 이름 없이 대사만 반영됩니다.
+                않은 화자는 이름 없이 대사만 반영돼요.
               </p>
               <ul className="mt-2 space-y-2">
                 {speakers.map((speaker) => {
@@ -563,7 +563,7 @@ export function StudioNovelConvertPanel({
               </ul>
               {scene.cuts.length === 0 ? (
                 <p className="mt-2 rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-3">
-                  {panelStatusText("studio.panelStatus.novelConvert.sceneNoCuts", "이 장면에는 컷이 없어요. 작가실에 반영하면 빈 장면으로 들어갑니다.")}
+                  {panelStatusText("studio.panelStatus.novelConvert.sceneNoCuts", "이 장면에는 컷이 없어요. 작가실에 반영하면 빈 장면으로 들어가요.")}
                 </p>
               ) : null}
             </div>
@@ -580,7 +580,7 @@ export function StudioNovelConvertPanel({
                 />
                 <span>
                   작가실에 이미 장면·컷·대사가 있어요. 변환 결과를 반영하면{" "}
-                  <strong className="text-bad">기존 장면·컷·대사는 초안으로 교체</strong>됩니다.
+                  <strong className="text-bad">기존 장면, 컷, 대사가 초안으로 바뀌어요</strong>.
                   (기획·시놉시스·비트와 효과음은 유지돼요.)
                 </span>
               </label>

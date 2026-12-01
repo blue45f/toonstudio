@@ -21,5 +21,5 @@ export function resolveStudioInterchangeExportErrorMessage(error: unknown): stri
     ?? resolveStudioOpenRasterErrorFromCause(error)
     ?? (error instanceof Error
       ? error.message
-      : frozenStatusText("studio.frozenStatus.export.archiveFailed", "문서 교환 파일을 만들지 못했습니다."));
+      : frozenStatusText("studio.frozenStatus.export.archiveFailed", "문서 교환 파일을 만들지 못했어요."));
 }

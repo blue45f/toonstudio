@@ -9,8 +9,10 @@ import {
   runMultiFormatReflow,
   runPlatformPreflightPackage,
   type EpisodeCutInput,
+  type PreflightRightsBomAsset,
   type PublishingPlatformId,
 } from "./platform-preflight-reflow-engine";
+import { StudioSmartSliceAndRightsSection } from "./StudioSmartSliceAndRightsSection";
 import {
   analyzeReaderRetentionHeatmap,
   computeOklchDeltaE,
@@ -34,6 +36,7 @@ interface StudioPublishingPreflightPanelProps {
   readonly seriesTitle?: string;
   readonly episodeNumber?: number;
   readonly initialCuts?: readonly EpisodeCutInput[];
+  readonly initialRightsBomAssets?: readonly PreflightRightsBomAsset[];
 }
 
 function formatMb(bytes: number): string {
@@ -54,6 +57,7 @@ export function StudioPublishingPreflightPanel({
   seriesTitle = "밤의 우편배달부",
   episodeNumber = 12,
   initialCuts,
+  initialRightsBomAssets,
 }: StudioPublishingPreflightPanelProps) {
   const [activeTab, setActiveTab] = useState<PreflightSuiteTabId>("preflight");
   const [platformId, setPlatformId] = useState<PublishingPlatformId>("naver-webtoon");
@@ -186,7 +190,7 @@ export function StudioPublishingPreflightPanel({
             {seriesTitle} {episodeNumber}화 · 출판 프리플라이트 &amp; 품질 관제
           </h3>
           <p className="ppf-subtitle">
-            원고 {activeCuts.length}컷 기준으로 6대 플랫폼 규격 패키징, 3종 멀티포맷 리플로우, 독자 이탈 예측, 크래시 보호, 외주 3컷 검증을 한 자리에서 점검합니다.
+            원고 {activeCuts.length}컷 기준으로 6대 플랫폼 규격 패키징, 3종 멀티포맷 리플로우, 독자 이탈 예측, 크래시 보호, 외주 3컷 검증을 한 자리에서 점검해요.
           </p>
         </div>
         <span className={verdictBadgeClass(preflightResult.status)} data-testid="ppf-overall-status">
@@ -285,7 +289,7 @@ export function StudioPublishingPreflightPanel({
               data-testid="ppf-toggle-autofix"
               onClick={() => setAutoFixApplied((prev) => !prev)}
             >
-              {autoFixApplied ? "원본 원고 상태로 되돌리기" : "규격·안전여백·오타 자동 교정 적용"}
+              {autoFixApplied ? "원본 원고 상태로 되돌리기" : "규격, 안전여백, 오타 자동 교정 적용"}
             </button>
             <button
               type="button"
@@ -309,7 +313,7 @@ export function StudioPublishingPreflightPanel({
               ))}
             </ul>
           ) : (
-            <p className="ppf-badge ppf-badge-good">모든 규격·안전여백·금지어 검사를 통과했습니다.</p>
+            <p className="ppf-badge ppf-badge-good">모든 규격, 안전여백, 금지어 검사를 통과했어요.</p>
           )}
 
           {showManifestJson ? (
@@ -317,6 +321,11 @@ export function StudioPublishingPreflightPanel({
               {preflightResult.manifestJson}
             </pre>
           ) : null}
+
+          <StudioSmartSliceAndRightsSection
+            cuts={activeCuts}
+            initialRightsBomAssets={initialRightsBomAssets}
+          />
         </div>
       ) : null}
 
@@ -611,7 +620,7 @@ export function StudioPublishingPreflightPanel({
               ))}
             </ul>
           ) : (
-            <p className="ppf-subtitle">현재 메모리와 GPU 컨텍스트가 안정 범위 안에 있습니다.</p>
+            <p className="ppf-subtitle">현재 메모리와 GPU 컨텍스트가 안정 범위 안에 있어요.</p>
           )}
         </div>
       ) : null}

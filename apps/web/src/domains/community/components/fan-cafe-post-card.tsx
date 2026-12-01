@@ -33,7 +33,7 @@ export default function FanPostCard({
 
   async function handleDelete() {
     if (!userId || deleting) return;
-    if (!globalThis.confirm("이 글을 삭제할까요? 답글도 함께 삭제됩니다.")) return;
+    if (!globalThis.confirm("이 글을 삭제할까요? 답글도 함께 삭제돼요.")) return;
     setDeleting(true);
     try {
       const res = await apiFetch(

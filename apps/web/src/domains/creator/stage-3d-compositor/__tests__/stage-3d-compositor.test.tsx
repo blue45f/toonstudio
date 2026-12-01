@@ -445,7 +445,7 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
     expect(screen.getByText(/② 캐릭터 배치 \(3\/3인\)/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: /AI 추천 구도·조명 자동 맞추기/ }));
-    expect(screen.getByRole("status").textContent).toContain("자동 동기화했습니다");
+    expect(screen.getByRole("status").textContent).toContain("자동 동기화했어요");
 
     fireEvent.click(screen.getByRole("button", { name: /5레이어 분리 컷 굽기/ }));
     expect(onBake).toHaveBeenCalledOnce();

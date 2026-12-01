@@ -57,19 +57,19 @@ export function decodeCanonicalStudioProductionBible(
   try {
     decoded = JSON.parse(serialized) as unknown;
   } catch {
-    return { ok: false, error: "SQLite 바이블 JSON이 손상되었습니다." };
+    return { ok: false, error: "SQLite 바이블 JSON이 손상됐어요." };
   }
 
   const validated = StudioProductionBibleSchema.safeParse(decoded);
   if (!validated.success) {
-    return { ok: false, error: "SQLite 바이블 문서가 V12 스키마를 통과하지 못했습니다." };
+    return { ok: false, error: "SQLite 바이블 문서가 V12 스키마를 통과하지 못했어요." };
   }
 
   const bible = normalizeStudioProductionBible(validated.data);
   if (serializeStudioProductionBible(bible) !== serialized) {
     return {
       ok: false,
-      error: "SQLite 바이블 문서가 정규 필드·항목 순서의 canonical JSON이 아닙니다.",
+      error: "SQLite 바이블 문서가 정규 필드·항목 순서의 canonical JSON이 아니에요.",
     };
   }
   return { ok: true, bible };
@@ -127,7 +127,7 @@ export function createStudioProductionBibleSqlitePersistence(
       if (!normalizedKey) {
         return memoryResult(
           createEmptyStudioProductionBible(),
-          "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지합니다."
+          "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지해요."
         );
       }
 
@@ -171,7 +171,7 @@ export function createStudioProductionBibleSqlitePersistence(
           );
         }
         return unavailableResult(
-          `SQLite/OPFS 바이블 저장소를 열지 못했습니다: ${errorText(error)}`
+          `SQLite/OPFS 바이블 저장소를 열지 못했어요: ${errorText(error)}`
         );
       }
     },
@@ -183,7 +183,7 @@ export function createStudioProductionBibleSqlitePersistence(
       if (!normalizedKey) {
         return memoryResult(
           bible,
-          "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지합니다."
+          "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지해요."
         );
       }
 

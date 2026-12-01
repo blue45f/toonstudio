@@ -80,7 +80,7 @@ describe("native document inspector", () => {
     render(<Inspector {...props({ onPrepare: () => null })} />); open();
     fireEvent.click(screen.getByRole("button", { name: "선택 획 변환" }));
     expect(renderProduct).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("시작할 수 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("시작할 수 없어요");
   });
   it.each(["cancel", "unmount", "source", "page", "lock"])("aborts on %s and ignores a late result", async (change) => {
     let resolve!: (value: StudioNativeBrushDocumentResult) => void;
@@ -105,7 +105,7 @@ describe("native document inspector", () => {
     renderProduct.mockResolvedValue(result);
     render(<Inspector {...props({ onPrepare: () => () => false })} />); open();
     fireEvent.click(screen.getByRole("button", { name: "선택 획 변환" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("결과를 적용하지 않았습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("결과를 적용하지 않았어요"));
   });
   it("shows missing-sensor assumptions before the artist chooses conversion", () => {
     render(<Inspector {...props({ selected: { ...source, pressures: undefined, sampleTimeOffsets: undefined } })} />); open();
@@ -133,7 +133,7 @@ describe("native preview and scoped engine lifecycle", () => {
     await waitFor(() => expect(screen.getByRole("img")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "미리보기 적용" }));
     expect(renderProduct).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status").textContent).toContain("미리보기를 적용하지 않았습니다");
+    expect(screen.getByRole("status").textContent).toContain("미리보기를 적용하지 않았어요");
   });
   it("reuses an idle session across style changes but discards stale preview pixels", async () => {
     renderProduct.mockResolvedValue(result); render(<Inspector {...props()} />); open();

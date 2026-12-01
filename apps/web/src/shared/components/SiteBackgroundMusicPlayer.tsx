@@ -239,7 +239,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         registerBgmPlaylist(tracks.map(siteOstTrackToPlaylistEntry));
         if (tracks.length === 0) {
           setBgmEnabled(false);
-          setSourceError(korean ? "검수 완료된 오리지널 OST가 아직 게시되지 않았습니다." : "No reviewed original OST has been published yet.");
+          setSourceError(korean ? "검수 완료된 오리지널 OST가 아직 게시되지 않았어요." : "No reviewed original OST has been published yet.");
         }
       })
       .catch((reason: unknown) => {
@@ -247,7 +247,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         registerBgmPlaylist([]);
         setPlaylistTracks([]);
         setBgmEnabled(false);
-        setSourceError(reason instanceof Error ? reason.message : (korean ? "오리지널 OST를 불러오지 못했습니다." : "Could not load the original OST."));
+        setSourceError(reason instanceof Error ? reason.message : (korean ? "오리지널 OST를 불러오지 못했어요." : "Could not load the original OST."));
       });
     return () => controller.abort();
   }, [korean, setBgmEnabled]);
@@ -313,7 +313,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
     } catch {
       if (playbackEpoch.current !== epoch) return;
       setBgmEnabled(false);
-      setSourceError(korean ? "음악 재생을 시작하지 못했습니다. 재생 버튼을 다시 눌러 주세요." : "Could not start playback. Press play to try again.");
+      setSourceError(korean ? "음악 재생을 시작하지 못했어요. 재생 버튼을 다시 눌러 주세요." : "Could not start playback. Press play to try again.");
     }
   };
 
@@ -368,7 +368,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
           <div className="min-h-0 max-h-[min(65dvh,38rem,calc(100dvh-var(--service-status-overlay-clearance,0px)-12rem))] space-y-4 overflow-y-auto overscroll-contain p-4">
             <div className="rounded-xl border border-accent/25 bg-accent/5 px-3 py-2 text-xs leading-5 text-fg-2">
               <span className="font-black text-accent">{korean ? "오리지널 전용" : "Original only"}</span>
-              <span>{korean ? " · 레퍼런스/스톡/브라우저 합성 BGM으로 자동 대체하지 않습니다." : " · No automatic fallback to reference, stock, or browser-synthesized music."}</span>
+              <span>{korean ? " · 레퍼런스/스톡/브라우저 합성 BGM으로 자동 대체하지 않아요." : " · No automatic fallback to reference, stock, or browser-synthesized music."}</span>
             </div>
 
             <label className="flex min-h-10 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2">

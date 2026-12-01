@@ -125,7 +125,7 @@ describe("평문 내보내기 (인계 패키지·외부 전달)", () => {
   it("판정이 없는 세션은 평문에서도 없다고 정직하게 쓴다", () => {
     const built = buildReviewSessionSummaryExport(endedSession(), at(70_000));
     const text = formatSessionSummaryExportText(built as ReviewSessionSummaryExport);
-    expect(text).toContain("이 세션에서 남긴 판정은 없습니다.");
+    expect(text).toContain("이 세션에서 남긴 판정은 없어요.");
   });
 });
 

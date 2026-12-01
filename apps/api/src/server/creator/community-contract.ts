@@ -70,7 +70,7 @@ export function validateFollowPair(
   const follower = clampText(followerId, 160);
   const creator = clampText(creatorId, 160);
   if (!follower || !creator) return { error: "로그인이 필요해요." };
-  if (follower === creator) return { error: "자기 자신은 팔로우할 수 없습니다." };
+  if (follower === creator) return { error: "자기 자신은 팔로우할 수 없어요." };
   return { followerId: follower, creatorId: creator };
 }
 
@@ -111,7 +111,7 @@ export const SEED_CHALLENGES: SeedChallengeDef[] = [
   {
     slug: "remake-my-fav",
     title: "나의 최애 리메이크",
-    theme: "내가 사랑하는 작품의 명장면을 나만의 그림체로 리메이크해 공유하는 챌린지입니다.",
+    theme: "내가 사랑하는 작품의 명장면을 나만의 그림체로 리메이크해 공유하는 챌린지예요.",
     durationDays: 21,
   },
   {

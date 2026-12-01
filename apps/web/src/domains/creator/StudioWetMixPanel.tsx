@@ -36,11 +36,19 @@ import {
   subscribeStudioWetMixModelPreference,
   type StudioWetMixModel,
 } from "./brush/studio-wet-mix-model";
+import {
+  getStudioWetMixTexturePreference,
+  setStudioWetMixTexturePreference,
+  subscribeStudioWetMixTexturePreference,
+} from "./brush/studio-wet-mix-texture";
+import { STUDIO_WET_MIX_TEXTURE_I18N_KO as TEXTURE_KO } from "./brush/studio-wet-mix-texture-i18n";
 import { StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { studioRetouchToolHelp } from "./studio-retouch-help";
 import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
+
+import { useT } from "@/shared/lib/i18n";
 
 export type StudioWetMixPanelProps = {
   /** 혼색 브러시가 무장(켜짐) 상태인지. */
@@ -76,13 +84,13 @@ export type StudioWetMixPanelProps = {
 /** 섞는 방식 칩의 짧은 이름과 설명(설명은 선택된 방식 아래 한 줄과 title 로 보여 준다). */
 const STUDIO_WET_MIX_MODEL_COPY: Readonly<Record<StudioWetMixModel, { label: string; description: string }>> =
   Object.freeze({
-    lerp: { label: "RGB 평균", description: "지금까지의 방식입니다. 두 색의 RGB 값을 그대로 평균합니다." },
-    "spectral-wgm": { label: "분광 물감", description: "빛의 파장별 반사율로 섞어 실제 물감처럼 깊고 어둡게 섞입니다." },
+    lerp: { label: "RGB 평균", description: "지금까지 쓰던 방식이에요. 두 색의 RGB 값을 그대로 평균해요." },
+    "spectral-wgm": { label: "분광 물감", description: "빛의 파장별 반사율로 섞어서 실제 물감처럼 깊고 어둡게 섞여요." },
     "latent-pigment": {
       label: "잠재 안료",
-      description: "안료 농도 공간에서 섞어 파랑과 노랑이 초록이 됩니다. 처음 쓸 때 혼합표를 한 번 만듭니다.",
+      description: "안료 농도로 섞어서 파랑과 노랑을 섞으면 초록이 돼요. 처음 쓸 때 혼합표를 한 번 만들어요.",
     },
-    ryb: { label: "빨노파 색상환", description: "빨강·노랑·파랑 전통 색상환을 따라 섞습니다." },
+    ryb: { label: "빨노파 색상환", description: "빨강, 노랑, 파랑 전통 색상환을 따라 섞어요." },
   });
 
 function useWetMixModel(
@@ -126,6 +134,12 @@ export function StudioWetMixPanel({
   const help = studioRetouchToolHelp("wet-mix");
   const locked = disabled || busy;
   const [mixModel, changeMixModel] = useWetMixModel(mixModelProp, onMixModelChange);
+  const t = useT();
+  const texture = useSyncExternalStore(
+    subscribeStudioWetMixTexturePreference,
+    getStudioWetMixTexturePreference,
+    getStudioWetMixTexturePreference,
+  );
 
   return (
     <section
@@ -151,7 +165,7 @@ export function StudioWetMixPanel({
           <span
             role="img"
             aria-label="현재 칠할 색"
-            title="현재 그리기 색 — 이 색이 안료로 섞입니다."
+            title="현재 그리기 색이에요. 이 색이 안료로 섞여요."
             data-testid="wet-mix-paint-swatch"
             className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-black/10"
             style={{ backgroundColor: paintColor }}
@@ -164,7 +178,7 @@ export function StudioWetMixPanel({
         disabled={locked}
         onClick={onToggleActive}
         aria-label={`${help.actionName} ${active ? "끄기" : "켜기"}`}
-        title={`${help.summary} 결과는 손을 뗄 때 한 획으로 반영됩니다.`}
+        title={`${help.summary} 결과는 손을 뗄 때 한 획으로 반영돼요.`}
       >
         <span className="inline-flex items-center gap-1">
           <Droplets className="size-3" aria-hidden />
@@ -226,6 +240,21 @@ export function StudioWetMixPanel({
         onChange={onHardnessChange}
         readout={`${Math.round(hardness * 100)}%`}
       />
+
+      {/* Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택이라 호스트가 획을 보낼 때 읽는다. */}
+      {(["dilution", "charge", "grade", "blur", "blurJitter", "wetnessJitter"] as const).map((key) => (
+        <StudioSliderRow
+          key={key}
+          label={t(`studio.wetMixTexture.${key}`, TEXTURE_KO[`studio.wetMixTexture.${key}`])}
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(texture[key] * 100)}
+          disabled={locked}
+          onChange={(value) => setStudioWetMixTexturePreference({ [key]: value / 100 })}
+          readout={`${Math.round(texture[key] * 100)}%`}
+        />
+      ))}
 
       <div role="group" aria-labelledby={modelLegendId} className="space-y-1" data-testid="wet-mix-model-group">
         <p id={modelLegendId} className="text-xs text-fg-2">섞는 방식</p>

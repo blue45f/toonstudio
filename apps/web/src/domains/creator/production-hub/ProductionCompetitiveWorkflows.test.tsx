@@ -246,7 +246,7 @@ describe("CRECO competitive production workflows", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "여러 공정·회차 원고를 한 작업대에서 비교합니다" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "여러 공정·회차 원고를 한 작업대에서 비교해요" })).toBeTruthy();
     expect(screen.getAllByTestId("review-image")).toHaveLength(2);
     fireEvent.click(screen.getByRole("button", { name: "4분할" }));
     await waitFor(() => expect(screen.getAllByTestId("review-image")).toHaveLength(4));
@@ -278,7 +278,7 @@ describe("CRECO competitive production workflows", () => {
         <ProductionMultiManuscriptWorkbench candidates={reviews} preferredReviewId={reviews[0]?.id ?? null} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { name: "요청한 비교 검수본을 찾을 수 없습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "요청한 비교 검수본을 찾을 수 없어요" })).toBeTruthy();
     expect(screen.queryByTestId("review-image")).toBeNull();
   });
 
@@ -306,7 +306,7 @@ describe("CRECO competitive production workflows", () => {
     fireEvent.click(screen.getByRole("button", { name: "CBZ 빠른 출력" }));
     await waitFor(() => expect(f.buildArchive).toHaveBeenCalledTimes(1));
     expect(f.downloadArchive).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/2페이지 CBZ를 만들었습니다/u)).toBeTruthy();
+    expect(screen.getByText(/2페이지 CBZ를 만들었어요/u)).toBeTruthy();
   });
 
   it("bulk-updates episode-process cells using canonical Production scopes", async () => {
@@ -359,12 +359,12 @@ describe("CRECO competitive production workflows", () => {
     );
 
     fireEvent.change(screen.getByLabelText("처리 방식"), { target: { value: "external" } });
-    expect(screen.getByText(/외부 AI 공급자에게 전송될 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/외부 AI 공급자에게 전송될 수 있어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /편집기에서 미리보기·비용 확인/u }));
     expect(f.createHandoff).toHaveBeenCalledTimes(1);
     expect(f.writeHandoff).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("current-location").textContent).toContain("/studio/work/work/canvas?artifact=art-a");
-    expect(screen.getByText(/아직 생성이나 과금은 시작되지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/아직 생성이나 과금은 시작되지 않았어요/u)).toBeTruthy();
   });
 
   it("uses the same work-review-approval lifecycle for text, quick export and adoption journeys", async () => {
@@ -383,14 +383,14 @@ describe("CRECO competitive production workflows", () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { name: "텍스트 공정도 같은 제출·검수·승인 기준을 사용합니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "텍스트 공정도 같은 제출, 검수, 승인 기준을 사용해요" })).toBeTruthy();
     expect(screen.getByText("완료 기준본 · 읽기 우선")).toBeTruthy();
     expect(screen.getByText("PINNED story-a-review")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체 페이지 빠른 출력" }));
     await waitFor(() => expect(f.collectPages).toHaveBeenCalledTimes(1));
     expect(f.buildArchive).toHaveBeenCalledTimes(1);
     expect(f.downloadArchive).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/승인 FINAL CBZ로 저장했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/승인 FINAL CBZ로 저장했어요/u)).toBeTruthy();
 
     rerender(
       <MemoryRouter initialEntries={["/production/projects/p/manuscripts"]}>

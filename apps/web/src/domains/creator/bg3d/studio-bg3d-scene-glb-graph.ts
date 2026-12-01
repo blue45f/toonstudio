@@ -193,7 +193,7 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
     assertSceneGlbActive(signal); scene.updateMatrixWorld(true);
     return { ok: true, scene, animations, hiddenNodeIds, sourceMetadata: [...sourceMetadata.values()], animationState, dispose };
   } catch (error) {
-    try { dispose(); } catch { return { ok: false, code: "build-failed", messageKo: "장면 그래프의 임시 자원 정리를 확인하지 못했습니다.", reason: "resource-cleanup-failed" }; }
+    try { dispose(); } catch { return { ok: false, code: "build-failed", messageKo: "장면 그래프의 임시 자원 정리를 확인하지 못했어요.", reason: "resource-cleanup-failed" }; }
     const failure = error instanceof StudioBg3dSceneGlbGraphError ? error : new StudioBg3dSceneGlbGraphError("build-failed", activeNodeId ? [activeNodeId] : []);
     return { ok: false, code: failure.code, messageKo: failure.message, ...(failure.nodeIds.length ? { nodeIds: failure.nodeIds } : activeNodeId ? { nodeIds: [activeNodeId] } : {}),
       ...(failure.reason ? { reason: failure.reason } : {}) };

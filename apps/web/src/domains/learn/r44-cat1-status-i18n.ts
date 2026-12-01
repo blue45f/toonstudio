@@ -17,9 +17,9 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.learn.learnContent.missionIdleNote": "새 탭에서 열립니다. 기존 작업을 자동 변경하지 않습니다.",
-  "r44cat1.learn.linkButton.copied": "현재 예제 설정과 설명 단계의 링크를 복사했습니다. 개인 메모와 학습 기록은 포함하지 않습니다.",
-  "r44cat1.learn.streakRecovery.hiatusDeclared": "{track} 휴재를 선언했어요. 그 기간은 기록이 끊기지 않습니다.",
+  "r44cat1.learn.learnContent.missionIdleNote": "새 탭에서 열려요. 기존 작업을 자동 변경하지 않아요.",
+  "r44cat1.learn.linkButton.copied": "현재 예제 설정과 설명 단계의 링크를 복사했어요. 개인 메모와 학습 기록은 포함하지 않아요.",
+  "r44cat1.learn.streakRecovery.hiatusDeclared": "{track} 휴재를 선언했어요. 그 기간은 기록이 끊기지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {

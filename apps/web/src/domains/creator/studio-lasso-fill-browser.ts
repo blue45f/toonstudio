@@ -37,10 +37,10 @@ export interface StudioLassoFillBrowserRequest {
 }
 
 function lassoAbortError(): DOMException {
-  return new DOMException("채우기를 취소했습니다.", "AbortError");
+  return new DOMException("채우기를 취소했어요.", "AbortError");
 }
 
-async function loadLassoPixels(
+export async function loadLassoPixels(
   src: string,
   outputSize: { width: number; height: number } | undefined,
   abort?: AbortSignal,
@@ -50,7 +50,7 @@ async function loadLassoPixels(
   if (abort?.aborted) throw lassoAbortError();
   const naturalWidth = image.naturalWidth || image.width;
   const naturalHeight = image.naturalHeight || image.height;
-  if (!naturalWidth || !naturalHeight) throw new Error("채우기 이미지 크기를 확인할 수 없습니다.");
+  if (!naturalWidth || !naturalHeight) throw new Error("채우기 이미지 크기를 확인할 수 없어요.");
   const width = outputSize?.width ?? naturalWidth;
   const height = outputSize?.height ?? naturalHeight;
   let safeDimensions: { width: number; height: number };
@@ -63,7 +63,7 @@ async function loadLassoPixels(
   } catch (error) {
     throw new RangeError(formatStudioAdvancedFillRasterSizeError(error), { cause: error });
   }
-  if (typeof document === "undefined") throw new Error("이 브라우저에서는 채우기 캔버스를 만들 수 없습니다.");
+  if (typeof document === "undefined") throw new Error("이 브라우저에서는 채우기 캔버스를 만들 수 없어요.");
   const canvas = document.createElement("canvas");
   canvas.width = safeDimensions.width;
   canvas.height = safeDimensions.height;
@@ -71,7 +71,7 @@ async function loadLassoPixels(
   if (!context) {
     canvas.width = 0;
     canvas.height = 0;
-    throw new Error("채우기 픽셀을 읽을 수 없습니다.");
+    throw new Error("채우기 픽셀을 읽을 수 없어요.");
   }
   try {
     context.imageSmoothingEnabled = true;

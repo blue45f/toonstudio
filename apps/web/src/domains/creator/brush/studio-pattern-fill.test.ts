@@ -252,7 +252,7 @@ describe("loadPatternTileImage / loadPatternImage (주입형 팩토리)", () => 
 
   it("onerror 시 한글 메시지로 reject", async () => {
     await expect(loadPatternTileImage("data:broken", () => makeSyncFakeImage(true))).rejects.toThrow(
-      "패턴 타일 이미지를 로드하지 못했습니다."
+      "패턴 타일 이미지를 로드하지 못했어요."
     );
   });
 });

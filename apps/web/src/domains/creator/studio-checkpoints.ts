@@ -70,7 +70,7 @@ export interface StudioCheckpointInput {
 
 export function studioServerRestoreCheckpointName(revision: number, now = new Date()): string {
   if (!Number.isInteger(revision) || revision < 1 || revision > 2_147_483_647) {
-    throw new RangeError("복원할 서버 revision이 올바르지 않습니다.");
+    throw new RangeError("복원할 서버 revision이 올바르지 않아요.");
   }
   const formatted = new Intl.DateTimeFormat("ko-KR", {
     dateStyle: "short",
@@ -141,13 +141,13 @@ function parseSqliteCheckpointList(raw: string | null): StudioCheckpoint[] {
   try {
     candidate = JSON.parse(raw);
   } catch {
-    throw new Error("SQLite 복구 지점 문서가 손상되어 안전하게 열 수 없습니다.");
+    throw new Error("SQLite 복구 지점 문서가 손상돼서 안전하게 열 수 없어요.");
   }
   const parsed = StudioCheckpointSqliteFileSchema.safeParse(candidate);
   if (!parsed.success || parsed.data.checkpoints.some(
     (checkpoint) => !Number.isFinite(Date.parse(checkpoint.createdAt))
   )) {
-    throw new Error("SQLite 복구 지점 문서가 손상되어 안전하게 열 수 없습니다.");
+    throw new Error("SQLite 복구 지점 문서가 손상돼서 안전하게 열 수 없어요.");
   }
   return normalizeCheckpointList(parsed.data);
 }
@@ -193,11 +193,11 @@ function parseSqliteCheckpointKeys(raw: string | null): string[] {
   try {
     candidate = JSON.parse(raw);
   } catch {
-    throw new Error("SQLite 복구 지점 색인이 손상되어 안전하게 열 수 없습니다.");
+    throw new Error("SQLite 복구 지점 색인이 손상돼서 안전하게 열 수 없어요.");
   }
   const parsed = StudioCheckpointSqliteIndexSchema.safeParse(candidate);
   if (!parsed.success || new Set(parsed.data.keys).size !== parsed.data.keys.length) {
-    throw new Error("SQLite 복구 지점 색인이 손상되어 안전하게 열 수 없습니다.");
+    throw new Error("SQLite 복구 지점 색인이 손상돼서 안전하게 열 수 없어요.");
   }
   return [...parsed.data.keys].sort((left, right) => left.localeCompare(right));
 }

@@ -56,7 +56,7 @@ import {
   studioStoryPlanningViewItem,
   type StudioProjectStoryPlanningView,
 } from "./studio-story-planning-views";
-import type { StorySeedDraft, StorySeedPlanPatch, StorySeedSettingRef } from "./studio-story-seed";
+import { buildStorySeedEpisodeUpdate, hasStorySeedEpisodeContent, restoreStorySeedEpisodeUpdate, type StorySeedDraft, type StorySeedEpisodeUpdate, type StorySeedPlanPatch, type StorySeedSettingRef } from "./studio-story-seed";
 import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from "./studio-story-seed-settings";
 import { createWorldLoreExamples, type StudioLoreEntry } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
@@ -273,7 +273,7 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
       <StoryPlanningViewSwitcher activeView={activeView} onSelectView={selectView} />
       <div role="tabpanel" id={`story-planning-panel-${activeView}`} aria-labelledby={`story-planning-tab-${activeView}`} data-story-planning-panel={activeView}>
         {activeView === "episodes" ? (
-          <EpisodeSynopsisSurface projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
+          <EpisodeSynopsisSurface key={projectId} projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
         ) : activeView === "characters" ? (
           <CharacterSheetSurface projectId={projectId} />
         ) : (
@@ -314,13 +314,7 @@ function EpisodeSynopsisSurface({
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
   const [lore] = useProjectWorldLore(projectId);
-
-  useEffect(() => {
-    setSaveError(null);
-    setFreshIdeasMounted(false);
-    setLivingSpecMounted(false);
-    setStorySeedNotice(null);
-  }, [projectId]);
+  const lastSeedUndoRef = useRef<StorySeedEpisodeUpdate | null>(null);
 
   const bibleCharacters = useMemo(() => source?.story.bible.characters ?? [], [source]);
   const settingRefs = useMemo<readonly StorySeedSettingRef[]>(
@@ -329,7 +323,7 @@ function EpisodeSynopsisSurface({
   );
   const metricsResource = useApiResource<CreatorAnalyticsResponse>(
     "/api/creator/analytics?period=30d",
-    r3c04StatusText("studio.r3c04Status.planning.storyPlanning.metricsLoadFailed", "회차 성과를 불러오지 못했습니다."),
+    r3c04StatusText("studio.r3c04Status.planning.storyPlanning.metricsLoadFailed", "회차 성과를 불러오지 못했어요."),
   );
   const episodeMetrics = resolveEpisodeMetricsLoad(metricsResource);
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
@@ -340,30 +334,55 @@ function EpisodeSynopsisSurface({
     const metricParts = [`기획 회차 ${planning?.plans.length ?? 0}화`, ...(bibleCharacters.length > 0 ? [`등장인물 ${bibleCharacters.length}명`] : []), ...(lore && lore.entries.length > 0 ? [`세계관 설정 ${lore.entries.length}건`] : [])];
     return {
       sourceTitle,
-      sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색합니다.",
+      sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색해요.",
       sourceMetricsSummaryKo: metricParts.join(" · "),
     };
   }, [planning, pickedEpisodeId, bibleCharacters.length, lore]);
 
   if (!planning) return null;
 
-  const handleSavePlan = (plan: EpisodePlanWithSynopsis) => {
+  const handleSavePlan = (plan: EpisodePlanWithSynopsis, failureMessage?: string) => {
     try {
       setPlanning(saveStudioEpisodePlan(window.localStorage, projectId, plan, window));
       setSaveError(null);
       return true;
     } catch {
-      setSaveError(t("회차 기획을 저장하지 못해 원고를 열지 않았습니다. 입력은 유지됩니다. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved, so the manuscript was not opened. Your input is kept. Check device storage and save again."));
+      setSaveError(failureMessage ?? t("회차 기획을 저장하지 못해 원고를 열지 않았어요. 입력은 유지돼요. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved, so the manuscript was not opened. Your input is kept. Check device storage and save again."));
       return false;
     }
   };
 
-  const targetPlan = planning.plans[0];
-  const targetHasContent = Boolean(targetPlan && (targetPlan.logline.trim() || targetPlan.goal?.trim() || targetPlan.synopsis?.trim()));
-  const handleApplySeed = (patch: StorySeedPlanPatch, draft: StorySeedDraft) => {
-    if (!targetPlan) return;
-    const seedSettingRefs = resolveStorySeedReferencedSettings(settingRefs, draft.referencedSettingIds).map((ref) => ({ id: ref.id, kind: ref.kind, name: ref.name }));
-    handleSavePlan({ ...targetPlan, ...patch, seedSettingRefs });
+  const targetPlan = planning.plans.find((plan) => plan.episodeId === pickedEpisodeId) ?? planning.plans[0];
+  const readSeedTarget = (episodeId: string | undefined) =>
+    safeLoad(() => readStudioProjectPlanning(window.localStorage, projectId)?.plans.find((plan) => plan.episodeId === episodeId));
+  const refuseSeedChange = (): false => {
+    setSaveError(t("초안을 만든 회차가 바뀌었거나 사라졌어요. 회차를 확인해 주세요.", "The episode for this draft changed or is unavailable. Check the episode."));
+    return false;
+  };
+  const saveSeedPlan = (plan: EpisodePlanWithSynopsis) => handleSavePlan(plan, t(
+    "씨앗 변경을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+    "Story seed changes could not be saved. Check device storage and try again.",
+  ));
+  const handleApplySeed = (patch: StorySeedPlanPatch, draft: StorySeedDraft, episodeId?: string, revision?: number) => {
+    const target = readSeedTarget(episodeId ?? targetPlan?.episodeId);
+    if (!target || (revision !== undefined && target.revision !== revision)) return refuseSeedChange();
+    const seedSettingRefs = resolveStorySeedReferencedSettings(settingRefs, draft.referencedSettingIds).map(({ id, kind, name }) => ({ id, kind, name }));
+    const update = buildStorySeedEpisodeUpdate(target, { ...patch, seedSettingRefs });
+    if (!saveSeedPlan(update.after)) return false;
+    lastSeedUndoRef.current = update;
+    return true;
+  };
+  const handleUndoSeed = (episodeId: string) => {
+    const update = lastSeedUndoRef.current;
+    const target = readSeedTarget(episodeId);
+    if (!target || update?.before.episodeId !== episodeId) return refuseSeedChange();
+    const restored = restoreStorySeedEpisodeUpdate(target, update);
+    const changed = restored !== target;
+    if (changed && !saveSeedPlan(restored)) return false;
+    setSaveError(null);
+    lastSeedUndoRef.current = null;
+    const { revision, logline, goal, synopsis } = restored;
+    return { snapshot: { revision: revision + Number(changed), logline, goal, synopsis }, hasContent: hasStorySeedEpisodeContent(restored), changed };
   };
 
   const reactionCard = buildReaderReactionQuoteCard(episodeMetrics);
@@ -381,7 +400,15 @@ function EpisodeSynopsisSurface({
       </div>
       {targetPlan && (
         <div className="mb-4">
-          <StudioStorySeedBuilder settingRefs={settingRefs} targetHasContent={targetHasContent} onApplySeed={handleApplySeed} />
+          <StudioStorySeedBuilder
+            settingRefs={settingRefs}
+            targetHasContent={hasStorySeedEpisodeContent(targetPlan)}
+            targetEpisodeId={targetPlan.episodeId}
+            targetEpisodeLabel={`${targetPlan.episodeNumber}화 · ${targetPlan.title.trim() || "회차 기획"}`}
+            targetCurrentSnapshot={{ revision: targetPlan.revision, logline: targetPlan.logline, goal: targetPlan.goal, synopsis: targetPlan.synopsis }}
+            onApplySeed={handleApplySeed}
+            onUndoAppliedSeed={handleUndoSeed}
+          />
         </div>
       )}
       <label className="mb-3 block text-sm font-semibold text-fg [word-break:keep-all]">
@@ -604,7 +631,7 @@ function RelationsSurface({
         <section aria-label={t("설정 관계도 시작 안내", "Start lore relationship graph")} className="rounded-xl border border-line bg-panel p-5">
           <h2 className="text-base font-semibold text-fg [word-break:keep-all]">{t("설정 관계도", "Lore relationship graph")}</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {t("세계관 설정을 추가하고 이어지는 설정·캐릭터를 연결하면 이곳에 관계도가 자동으로 그려집니다.", "Add world lore entries and link related settings or characters to render the relationship graph here.")}
+            {t("세계관 설정을 추가하고 이어지는 설정·캐릭터를 연결하면 이곳에 관계도가 자동으로 그려져요.", "Add world lore entries and link related settings or characters to render the relationship graph here.")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={handleSeedExampleLore} className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">

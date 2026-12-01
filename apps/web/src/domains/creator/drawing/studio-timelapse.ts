@@ -86,28 +86,28 @@ export function validateTimelapseStroke(
 ): { readonly ok: boolean; readonly errors: ReadonlyArray<string> } {
   const errors: string[] = [];
   if (!stroke.id || stroke.id.trim().length === 0) {
-    errors.push("스트로크 id가 필요합니다.");
+    errors.push("스트로크 id가 필요해요.");
   }
   if (!Number.isFinite(stroke.width) || stroke.width <= 0) {
-    errors.push("스트로크 굵기는 0보다 커야 합니다.");
+    errors.push("스트로크 굵기는 0보다 커야 해요.");
   }
   if (stroke.samples.length === 0) {
-    errors.push("샘플이 비어 있습니다.");
+    errors.push("샘플이 비어 있어요.");
   }
   if (stroke.samples.length > TIMELAPSE_LIMITS.maxSamplesPerStroke) {
-    errors.push(`샘플이 너무 많습니다 (최대 ${TIMELAPSE_LIMITS.maxSamplesPerStroke}).`);
+    errors.push(`샘플이 너무 많아요 (최대 ${TIMELAPSE_LIMITS.maxSamplesPerStroke}).`);
   }
   if (stroke.startedAtMs > stroke.endedAtMs) {
-    errors.push("시작 시각이 종료 시각보다 늦습니다.");
+    errors.push("시작 시각이 종료 시각보다 늦어요.");
   }
   let prev = -Infinity;
   for (const s of stroke.samples) {
     if (!Number.isFinite(s.timeMs) || !Number.isFinite(s.x) || !Number.isFinite(s.y)) {
-      errors.push("샘플 좌표/시각이 유효하지 않습니다.");
+      errors.push("샘플 좌표/시각이 유효하지 않아요.");
       break;
     }
     if (s.timeMs < prev) {
-      errors.push("샘플 시각이 단조 증가하지 않습니다.");
+      errors.push("샘플 시각이 단조 증가하지 않아요.");
       break;
     }
     prev = s.timeMs;

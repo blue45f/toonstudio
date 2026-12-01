@@ -79,7 +79,7 @@ describe("summarizeStudioAutoColorHintPlan", () => {
     expect(summary.conflictCount).toBe(0);
     expect(summary.headline).toContain("힌트 계획 준비됨");
     expect(summary.headline).toContain("영역 2");
-    expect(summary.detailLines.some((line) => line.includes("픽셀을 자동으로 덮어쓰지 않습니다"))).toBe(
+    expect(summary.detailLines.some((line) => line.includes("픽셀은 자동으로 덮어쓰지 않아요"))).toBe(
       true,
     );
     expect(summary.copyText).toContain("ToonStudio 자동 채색 힌트 계획");

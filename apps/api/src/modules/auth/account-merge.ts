@@ -434,7 +434,7 @@ export async function previewAccountMerge(
       deduplicatedRecordCount,
       expiresAt: prepared.grant.expiresAt.toISOString(),
       warnings: [
-        "프로젝트·에셋·구매·활동 소유권과 로그인 수단은 유지할 계정으로 이전돼요.",
+        "프로젝트·소재·구매·활동 소유권과 로그인 수단은 유지할 계정으로 이전돼요.",
         "좋아요·북마크·팔로우처럼 같은 항목이 겹쳐도 의미가 같은 데이터는 중복을 제거한 뒤 합쳐요.",
         "AI 일일 사용량과 최근 요청 제한은 두 계정의 사용량을 합쳐 무료 한도가 초기화되지 않아요.",
         "리뷰·평점·멤버 역할처럼 자동 선택하면 의미가 달라지는 충돌은 전체 통합을 중단해요.",

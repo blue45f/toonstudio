@@ -8,11 +8,16 @@
  * 읽어 질량이 보존된다.
  *
  * 검증: `wesl`의 `link()`로 파싱·링크하고, 같은 식을 TypeScript로 옮긴 CPU 미러가 제품 물 패스(교환·증발을
- * 끈 구성)와 같은 분포를 내는지 `studio-wet-paper-lbm-wgsl.test.ts`가 확인한다. 이 파일은 테스트만
- * import 한다(Studio 진입 그래프·SVG 내보내기 폐포에 `@compute` 본문이 실리지 않는다).
+ * 끈 구성)와 같은 분포를 내는지 `studio-wet-paper-lbm-wgsl.test.ts`가 확인한다. 이 파일은 테스트와 지연 로드하는
+ * 런타임만 import 한다(Studio 진입 그래프·SVG 내보내기 폐포에 `@compute` 본문이 실리지 않는다).
  *
- * 레이아웃: 분포는 방향 우선(f[q·cells + i]), κ는 링크 클래스 우선(κ[c·cells + i]), 워크그룹 64, 1D 디스패치.
+ * 레이아웃: 분포는 방향 우선(f[q·cells + i]), 워크그룹 64, 1D 디스패치. 읽기 전용 f32 평면 다섯(κ 4개 링크 클래스·표면 물·
+ * 모세관 물·용량 역수·종이 높이)은 `fields` 저장 버퍼 하나에 [κ(c·cells + i) | 표면 | 모세관 | 용량 역수 | 종이 높이] 순서로
+ * 묶는다. 저장 버퍼가 7개라 WebGPU 기본 한도(maxStorageBuffersPerShaderStage 8) 안에서 파이프라인을 만든다(예전에는 11개라
+ * 한도를 올려 달라고 하지 않은 장치에서 createComputePipeline 이 실패했다).
  */
+
+import type { WetPaperKernel } from "./studio-wet-paper-kernel";
 
 /** 균일 버퍼 필드 순서(16바이트 정렬, f32/u32 16개 = 64 B). */
 export const STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS = Object.freeze([
@@ -35,6 +40,89 @@ export const STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS = Object.freeze([
 ] as const);
 
 export const STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE = 64;
+
+/** 그룹 0 바인딩 번호. */
+export const STUDIO_WET_PAPER_LBM_WGSL_BINDINGS = Object.freeze({
+  params: 0,
+  fIn: 1,
+  fOut: 2,
+  rhoIn: 3,
+  rhoOut: 4,
+  fields: 5,
+  wall: 6,
+  velocity: 7,
+} as const);
+
+/** 한 계산 단계가 묶는 저장 버퍼 수(WebGPU 기본 한도 maxStorageBuffersPerShaderStage = 8 이하여야 한다). */
+export const STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS = 7;
+
+/** `fields` 버퍼 안 평면의 시작 위치(셀 수 배). 총 길이는 total × cells 다. */
+export const STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS = Object.freeze({
+  kappa: 0,
+  surface: 4,
+  capillary: 5,
+  invCapacity: 6,
+  paperHeight: 7,
+  total: 8,
+} as const);
+
+export interface StudioWetPaperLbmFieldPlanes {
+  /** 링크 클래스 우선 κ(4 × cells: E·S·SE·NE 소유 셀). */
+  readonly kappa: ArrayLike<number>;
+  readonly surface: ArrayLike<number>;
+  readonly capillary: ArrayLike<number>;
+  readonly invCapacity: ArrayLike<number>;
+  readonly paperHeight: ArrayLike<number>;
+}
+
+/** 균일 버퍼에 싣는 커널 상수. 제품 CPU 물 패스(`stepWetPaperWater`)가 쓰는 `createWetPaperKernel` 값과 같아야 한다. */
+export type StudioWetPaperLbmKernelParams = Pick<
+  WetPaperKernel,
+  "rhoFull" | "rhoDry" | "pinThreshold" | "surfaceTension" | "uMax" | "aMax" | "capillaryForce" | "slopeForce" | "edgeFlow"
+  | "blurFull" | "waterEps"
+>;
+
+/**
+ * 균일 버퍼 64 B. 필드 순서는 STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS 이고, CPU 물 패스처럼 halfInvRhoFull = 0.5 / rhoFull,
+ * indicatorFull = blurFull 이다.
+ */
+export function packStudioWetPaperLbmParams(width: number, height: number, kernel: StudioWetPaperLbmKernelParams): ArrayBuffer {
+  const data = new ArrayBuffer(64);
+  const u32 = new Uint32Array(data), f32 = new Float32Array(data);
+  u32[0] = width;
+  u32[1] = height;
+  u32[2] = width * height;
+  u32[3] = 0;
+  f32[4] = kernel.rhoDry;
+  f32[5] = kernel.pinThreshold;
+  f32[6] = 0.5 / kernel.rhoFull;
+  f32[7] = kernel.surfaceTension;
+  f32[8] = kernel.uMax;
+  f32[9] = kernel.aMax;
+  f32[10] = kernel.capillaryForce;
+  f32[11] = kernel.slopeForce;
+  f32[12] = kernel.edgeFlow;
+  f32[13] = kernel.blurFull;
+  f32[14] = kernel.waterEps;
+  f32[15] = 0;
+  return data;
+}
+
+/** 읽기 전용 평면 다섯을 `fields` 저장 버퍼 배치(Float32)로 묶는다. */
+export function packStudioWetPaperLbmFields(cells: number, planes: StudioWetPaperLbmFieldPlanes): Float32Array {
+  const sections = STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS;
+  const out = new Float32Array(sections.total * cells);
+  const put = (plane: ArrayLike<number>, section: number, length: number, name: string): void => {
+    if (plane.length < length) throw new RangeError(`${name} 평면이 ${length}개보다 짧아요(${plane.length}).`);
+    for (let index = 0; index < length; index += 1) out[section * cells + index] = plane[index] as number;
+  };
+  put(planes.kappa, sections.kappa, 4 * cells, "kappa");
+  put(planes.surface, sections.surface, cells, "surface");
+  put(planes.capillary, sections.capillary, cells, "capillary");
+  put(planes.invCapacity, sections.invCapacity, cells, "invCapacity");
+  put(planes.paperHeight, sections.paperHeight, cells, "paperHeight");
+  return out;
+}
 export const STUDIO_WET_PAPER_LBM_WGSL_ENTRY_POINT = "wet_paper_lbm_step";
 
 export const STUDIO_WET_PAPER_LBM_WGSL = /* wgsl */ `
@@ -62,13 +150,30 @@ struct WetPaperLbmParams {
 @group(0) @binding(2) var<storage, read_write> f_out: array<f32>;
 @group(0) @binding(3) var<storage, read> rho_in: array<f32>;
 @group(0) @binding(4) var<storage, read_write> rho_out: array<f32>;
-@group(0) @binding(5) var<storage, read> kappa: array<f32>;
+// 읽기 전용 f32 평면 묶음: [κ(링크 클래스 c·cells + i, 4개) | 표면 | 모세관 | 용량 역수 | 종이 높이].
+@group(0) @binding(5) var<storage, read> fields: array<f32>;
 @group(0) @binding(6) var<storage, read> wall: array<u32>;
-@group(0) @binding(7) var<storage, read> surface: array<f32>;
-@group(0) @binding(8) var<storage, read> capillary: array<f32>;
-@group(0) @binding(9) var<storage, read> inv_capacity: array<f32>;
-@group(0) @binding(10) var<storage, read> paper_height: array<f32>;
-@group(0) @binding(11) var<storage, read_write> velocity: array<vec2<f32>>;
+@group(0) @binding(7) var<storage, read_write> velocity: array<vec2<f32>>;
+
+fn kappa_at(link_class: u32, cell: u32) -> f32 {
+  return fields[link_class * params.cells + cell];
+}
+
+fn surface_at(cell: u32) -> f32 {
+  return fields[4u * params.cells + cell];
+}
+
+fn capillary_at(cell: u32) -> f32 {
+  return fields[5u * params.cells + cell];
+}
+
+fn inv_capacity_at(cell: u32) -> f32 {
+  return fields[6u * params.cells + cell];
+}
+
+fn paper_height_at(cell: u32) -> f32 {
+  return fields[7u * params.cells + cell];
+}
 
 struct StreamSum {
   rho: f32,
@@ -98,7 +203,7 @@ fn stream_link(
     if (forward) {
       owner = up;
     }
-    let kappa_paper = kappa[link_class * cells + owner];
+    let kappa_paper = kappa_at(link_class, owner);
     let rho_up = rho_in[up];
     var link_kappa = kappa_paper;
     let lo = min(rho_up, rho_here);
@@ -118,7 +223,7 @@ fn stream_link(
 }
 
 fn indicator(cell: u32) -> f32 {
-  let wet = surface[cell] + rho_in[cell];
+  let wet = surface_at(cell) + rho_in[cell];
   if (wet >= params.indicator_full) {
     return 1.0;
   }
@@ -176,11 +281,11 @@ fn wet_paper_lbm_step(@builtin(global_invocation_id) gid: vec3<u32>) {
   let south = i + width;
   let north = i - width;
   var accel = vec2<f32>(
-    -params.capillary_force * 0.5 * (capillary[east] * inv_capacity[east] - capillary[west] * inv_capacity[west])
-      - params.slope_force * 0.5 * (paper_height[east] - paper_height[west])
+    -params.capillary_force * 0.5 * (capillary_at(east) * inv_capacity_at(east) - capillary_at(west) * inv_capacity_at(west))
+      - params.slope_force * 0.5 * (paper_height_at(east) - paper_height_at(west))
       - params.edge_flow * 0.5 * (indicator(east) - indicator(west)),
-    -params.capillary_force * 0.5 * (capillary[south] * inv_capacity[south] - capillary[north] * inv_capacity[north])
-      - params.slope_force * 0.5 * (paper_height[south] - paper_height[north])
+    -params.capillary_force * 0.5 * (capillary_at(south) * inv_capacity_at(south) - capillary_at(north) * inv_capacity_at(north))
+      - params.slope_force * 0.5 * (paper_height_at(south) - paper_height_at(north))
       - params.edge_flow * 0.5 * (indicator(south) - indicator(north)),
   );
   accel = clamp_magnitude(accel, params.a_max);
@@ -197,7 +302,7 @@ fn wet_paper_lbm_step(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   // (4) 잔량 접힘: 물이 거의 없으면 0으로 접는다(제품 패스는 이 양을 증발 장부에 넣는다).
   var target_rho = sum.rho;
-  if (surface[i] + target_rho + capillary[i] < params.water_eps) {
+  if (surface_at(i) + target_rho + capillary_at(i) < params.water_eps) {
     write_cell(i, zero, 0.0, vec2<f32>(0.0, 0.0));
     return;
   }

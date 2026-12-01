@@ -103,7 +103,7 @@ export function buildLocalSketchToLineartLayerSplit(
 
   return {
     inkingTimeReductionEstPct: 82,
-    artistBrushDnaSummaryKo: `[AiD & CSP 5.0 하이브리드] '${styleLabel}' 필압 프로파일을 기반으로 러프 스케치를 L4(벡터 선화)·L3(셀 명암)·L2(밑색 ID)·L1(3D 배경 LT) 4개 레이어로 자동 분리해 펜선 공정 시간을 약 82% 단축합니다.`,
+    artistBrushDnaSummaryKo: `[AiD & CSP 5.0 하이브리드] '${styleLabel}' 필압 프로파일을 기반으로 러프 스케치를 L4(벡터 선화)·L3(셀 명암)·L2(밑색 ID)·L1(3D 배경 LT) 4개 레이어로 자동 분리해 펜선 공정 시간을 약 82% 단축해요.`,
     cutSpecs,
   };
 }
@@ -170,7 +170,7 @@ export function buildLocalStyleTransferAndRelighting(
 
   return {
     selectedStyleFamilyKo: `Komiko & LlamaGen 30+ 화풍 패밀리 (${preferredPreset})`,
-    ocUniverseConsistencyRuleKo: `${input.protagonistName ?? "서진"}·${input.partnerName ?? "하윤"} OC 유니버스 고유 안구 그라데이션·헤어 하이라이트 링·피부 서브서피스 스캐터링(SSS) 비율을 화풍 변환 후에도 100% 고정합니다.`,
+    ocUniverseConsistencyRuleKo: `${input.protagonistName ?? "서진"}·${input.partnerName ?? "하윤"} OC 유니버스 고유 안구 그라데이션·헤어 하이라이트 링·피부 서브서피스 스캐터링(SSS) 비율을 화풍 변환 후에도 100% 고정해요.`,
     cutDirectives,
   };
 }
@@ -224,7 +224,7 @@ export function buildLocalSakugaMotionAndFacialMatrix(
   return {
     totalTrailerDurationSec: Number((keyframes.length * 2.5).toFixed(1)),
     facialMatrixSummaryKo:
-      "[SkyReels 33-Expression & Mootion Sakuga] 33종 미세 안면 근육(FACS) 매트릭스와 2.5D 레이어 패럴랙스·사쿠가 카메라 무빙 곡선을 결합해 정지 원고를 9:16 숏폼 트레일러 및 모션웹툰으로 즉시 변환합니다.",
+      "[SkyReels 33-Expression & Mootion Sakuga] 33종 미세 안면 근육(FACS) 매트릭스와 2.5D 레이어 패럴랙스·사쿠가 카메라 무빙 곡선을 결합해 정지 원고를 9:16 숏폼 트레일러 및 모션웹툰으로 즉시 변환해요.",
     keyframes,
   };
 }
@@ -274,7 +274,7 @@ export function buildLocal3dHandHeadPoseAndLtRig(
 
   return {
     anatomyRigSummaryKo:
-      "[Clip Studio Paint 5.0 & Posemaniacs 3D Rig] 고난도 손 관절(3D Hand)·두개안면 각도(3D Head)·과장 투시 인체 데생(Posemaniacs)과 3D-to-2D 카툰 LT 윤곽선/그림자 임계값을 컷별로 설계합니다.",
+      "[Clip Studio Paint 5.0 & Posemaniacs 3D Rig] 고난도 손 관절(3D Hand)·두개안면 각도(3D Head)·과장 투시 인체 데생(Posemaniacs)과 3D-to-2D 카툰 LT 윤곽선/그림자 임계값을 컷별로 설계해요.",
     cutRigs,
   };
 }
@@ -339,7 +339,7 @@ export function buildLocalScreenplayBeatAndLoraLock(
   return {
     pipelineCompatibilityScore: 98,
     mcpBridgeSummaryKo:
-      "[Katalist.ai & Anifusion MCP Bridge] 시나리오 원고를 원자 단위 액션 비트와 패널 그리드 템플릿으로 분해하고, FLUX.1/Animagine 캐릭터 LoRA 가중치(0.88) 및 REA 재구성 의무 원장(Obligation ID)과 1:1 매핑합니다.",
+      "[Katalist.ai & Anifusion MCP Bridge] 시나리오 원고를 원자 단위 액션 비트와 패널 그리드 템플릿으로 분해하고, FLUX.1/Animagine 캐릭터 LoRA 가중치(0.88) 및 REA 재구성 의무 원장(Obligation ID)과 1:1 매핑해요.",
     actionBeats,
   };
 }
@@ -436,7 +436,7 @@ export function buildLocalTurnaroundOrthographicSheetLock(
   return {
     orthographicConsistencyScore: 98,
     characterName: protagonist,
-    turnaroundSummaryKo: `[360° 5-View Orthographic Turnaround Lock] ${protagonist}의 정면(0°)·반측면(45°)·좌측면(90°)·우측면(270°)·후면(180°) 5뷰 정투영 수평 등신대 기준선과 비대칭 장신구/흉터/검집 차폐 규칙을 100% 동기화합니다.`,
+    turnaroundSummaryKo: `[360° 5-View Orthographic Turnaround Lock] ${protagonist}의 정면(0°)·반측면(45°)·좌측면(90°)·우측면(270°)·후면(180°) 5뷰 정투영 수평 등신대 기준선과 비대칭 장신구/흉터/검집 차폐 규칙을 100% 동기화해요.`,
     views,
   };
 }
@@ -497,7 +497,7 @@ export function buildLocalBackgroundPerspectivePropScaleLock(
   return {
     perspectiveAlignmentScore: 96,
     spatialIntegrationSummaryKo:
-      "[3D Background Perspective & Prop Scale Lock] SketchUp/Snaptoon/Blender 3D 배경의 지평선(Eye-Level)·1/2/3점 소실점 그리드와 2D 작화 인물의 발 접지(Foot Contact AO)·문틀/가구/소품 인체 비례를 컷마다 오차 없이 정렬합니다.",
+      "[3D Background Perspective & Prop Scale Lock] SketchUp/Snaptoon/Blender 3D 배경의 지평선(Eye-Level)·1/2/3점 소실점 그리드와 2D 작화 인물의 발 접지(Foot Contact AO)·문틀/가구/소품 인체 비례를 컷마다 오차 없이 정렬해요.",
     cutLocks,
   };
 }
@@ -556,7 +556,7 @@ export function buildLocalSpeechBubbleTailOcclusionLock(
   return {
     antiOcclusionHealthScore: 99,
     letteringSpatialSummaryKo:
-      "[Anti-Occlusion Bubble & SFX Tail Vector Lock] 말풍선과 대형 효과음(SFX)이 캐릭터의 눈빛·표정·비대칭 흉터·무기 타격 지점을 절대 가리지 않도록 네거티브 여백 좌표를 계산하고, 다중 인물 대화 시 말풍선 꼬리가 정확한 화자의 입 방향을 가리키도록 고정합니다.",
+      "[Anti-Occlusion Bubble & SFX Tail Vector Lock] 말풍선과 대형 효과음(SFX)이 캐릭터의 눈빛·표정·비대칭 흉터·무기 타격 지점을 절대 가리지 않도록 네거티브 여백 좌표를 계산하고, 다중 인물 대화 시 말풍선 꼬리가 정확한 화자의 입 방향을 가리키도록 고정해요.",
     cutBubbleLocks,
   };
 }
@@ -619,7 +619,7 @@ export function buildLocalActionWeaponMotionArcSmearLock(
   return {
     kineticContinuityScore: 97,
     combatChoreographySummaryKo:
-      "[Kinetic Action Arc & Smear Continuity Director] 예비 동작(Wind-up) → 참격 궤적(Slash Smear) → 타격 역경직(Hit-Stop) → 잔심(Follow-through) 4단계 액션 컷 사이에서 검기/마법 궤적 각도가 갑자기 끊기거나 뒤집히지 않도록 진입·이탈 벡터를 수학적으로 연결합니다.",
+      "[Kinetic Action Arc & Smear Continuity Director] 예비 동작(Wind-up) → 참격 궤적(Slash Smear) → 타격 역경직(Hit-Stop) → 잔심(Follow-through) 4단계 액션 컷 사이에서 검기/마법 궤적 각도가 갑자기 끊기거나 뒤집히지 않도록 진입·이탈 벡터를 수학적으로 연결해요.",
     cutArcs,
   };
 }
@@ -650,7 +650,7 @@ export function buildLocalVehicleSteedCarriageHarnessLock(
     steeringOrReinSide: "dual-rein-stirrup",
     stirrupAndSeatHeightAnchorKo: `${protagonist} 기승 시 말 어깨높이(Withers 165cm) 대비 기수 앉은키 비율을 0.54로 고정하고, 발볼이 등자(Stirrup) 고리에 정확히 결착되도록 잠금`,
     harnessContinuityRuleKo:
-      "컷 전환 시 재갈(Bit)·고삐(Reins)·안장 흉걸이 가죽끈이 증발하거나 말의 크기가 조랑말처럼 축소되는 스케일 붕괴를 원천 차단합니다.",
+      "컷 전환 시 재갈(Bit)·고삐(Reins)·안장 흉걸이 가죽끈이 증발하거나 말의 크기가 조랑말처럼 축소되는 스케일 붕괴를 원천 차단해요.",
   };
 }
 
@@ -680,7 +680,7 @@ export function buildLocalMagicAuraElementalSigilLock(
     coreGlowHex: "#E0F2FE",
     outerRimAuraHex: "#2563EB",
     blendLayerMode: "Linear Dodge (Add)",
-    sigilGeometryLockRuleKo: `${protagonist} 고유 8각 성좌 마법진(외곽 3중 고대 룬 링) 기하 도면을 3D 평면 투영으로 고정해, 비스듬한 카메라 앵글에서도 꼭짓점 수(8개)와 회전 방향(시계방향)이 변형되지 않도록 유지합니다.`,
+    sigilGeometryLockRuleKo: `${protagonist} 고유 8각 성좌 마법진(외곽 3중 고대 룬 링) 기하 도면을 3D 평면 투영으로 고정해, 비스듬한 카메라 앵글에서도 꼭짓점 수(8개)와 회전 방향(시계방향)이 변형되지 않도록 유지해요.`,
     consistencyScore: 98,
   };
 }

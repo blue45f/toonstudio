@@ -61,7 +61,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
     const v = parseStudioFaceDrawCoordinate(vText);
     if (u === null || v === null) {
       setEntryError(bt(
-        "좌표를 읽을 수 없습니다. 가로(u)와 세로(v)에 숫자를 입력하세요. 예: 0.1 · -25cm",
+        "좌표를 읽을 수 없어요. 가로(u)와 세로(v)에 숫자를 입력하세요. 예: 0.1 · -25cm",
         "Could not read the coordinates. Enter numbers for u and v. Examples: 0.1, -25cm",
       ));
       return;
@@ -81,7 +81,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
     <div className="space-y-2" data-studio-hybrid-dcc-face-draw-pad="true">
       <p className="text-[11px] leading-relaxed text-fg-3" id={`${id}-rules`}>
         {bt(
-          "규칙: 점 3~64개, 모든 점이 면 안쪽(가장자리에 닿지 않음), 선이 서로 교차하지 않는 볼록 도형만 가능합니다. 구멍은 만들지 않고 면을 도형과 그 둘레 면으로 나눕니다.",
+          "규칙: 점 3~64개, 모든 점이 면 안쪽(가장자리에 닿지 않음), 선이 서로 교차하지 않는 볼록 도형만 가능해요. 구멍은 만들지 않고 면을 도형과 그 둘레 면으로 나눠요.",
           "Rules: 3 to 64 points, every point strictly inside the face, and the outline must be convex without crossings. No holes: the face is split into the shape and the faces around it.",
         )}
       </p>
@@ -89,7 +89,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
         ref={svgRef}
         role="img"
         aria-label={bt(
-          "면 그리기 패드. 면을 법선 쪽에서 본 모습이며 면 안쪽을 눌러 점을 찍습니다. 키보드는 아래 좌표 입력칸을 쓰세요.",
+          "면 그리기 패드. 면을 법선 쪽에서 본 모습이며 면 안쪽을 눌러 점을 찍어요. 키보드는 아래 좌표 입력칸을 쓰세요.",
           "Face drawing pad, seen along the face normal. Click inside the face to place points; use the coordinate fields below for the keyboard.",
         )}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}

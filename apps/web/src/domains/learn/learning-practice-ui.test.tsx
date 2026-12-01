@@ -71,7 +71,7 @@ describe("강좌 상세 실습 미션", () => {
     fireEvent.click(screen.getByRole("button", { name: "실습 완료로 표시" }));
     fireEvent.click(screen.getByRole("button", { name: "이 강좌 학습 완료" }));
 
-    expect(screen.getByRole("heading", { name: "수업을 완료했습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "수업을 완료했어요" })).toBeTruthy();
     const suggestion = screen.getByRole("heading", { name: /다음 실습 미션/u });
     expect(suggestion.textContent).toContain("컷과 여백으로 스크롤의 호흡 만들기");
     expect(screen.getByRole("link", { name: /미션 강좌로 이동/u }).getAttribute("href")).toBe(

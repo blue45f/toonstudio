@@ -117,13 +117,13 @@ function authorityBounds(mesh: StudioEditableMesh): {
 } {
   if (mesh.vertices.length > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxVerticesPerAsset) {
     throw new Error(
-      `정점 예산을 초과했습니다 (${mesh.vertices.length.toLocaleString("en-US")}).`,
+      `정점 예산을 초과했어요 (${mesh.vertices.length.toLocaleString("en-US")}).`,
     );
   }
   if (mesh.faces.length > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxFacesPerAsset) {
-    throw new Error(`면 예산을 초과했습니다 (${mesh.faces.length.toLocaleString("en-US")}).`);
+    throw new Error(`면 예산을 초과했어요 (${mesh.faces.length.toLocaleString("en-US")}).`);
   }
-  if (mesh.vertices.length === 0) throw new Error("렌더링할 정점이 없습니다.");
+  if (mesh.vertices.length === 0) throw new Error("렌더링할 정점이 없어요.");
 
   let minX = Infinity;
   let minY = Infinity;
@@ -134,19 +134,19 @@ function authorityBounds(mesh: StudioEditableMesh): {
   for (const vertex of mesh.vertices) {
     const { x, y, z } = vertex.position;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-      throw new Error("메시에 유한하지 않은 좌표가 있습니다.");
+      throw new Error("메시에 유한하지 않은 좌표가 있어요.");
     }
     if ([x, y, z].some((coordinate) => (
       Math.abs(coordinate) > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAbsoluteCoordinate
     ))) {
-      throw new Error("메시 좌표가 안전 범위 ±1,000,000을 벗어났습니다.");
+      throw new Error("메시 좌표가 안전 범위 ±1,000,000을 벗어났어요.");
     }
     if ([x, y, z].some((coordinate) => {
       const projected = Math.fround(coordinate);
       return !Number.isFinite(projected)
         || Math.abs(projected) > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAbsoluteCoordinate;
     })) {
-      throw new Error("메시 좌표를 안전한 Float32 범위로 변환할 수 없습니다.");
+      throw new Error("메시 좌표를 안전한 Float32 범위로 변환할 수 없어요.");
     }
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
@@ -178,15 +178,15 @@ function presentationBounds(input: StudioHybridDccAssetLayoutInput): {
     };
   }
   const { derivedFromHash, positions } = input.presentation;
-  if (!derivedFromHash) throw new Error("화면용 메시의 파생 해시가 없습니다.");
+  if (!derivedFromHash) throw new Error("화면용 메시의 파생 해시가 없어요.");
   if (!(positions instanceof Float32Array)
     || positions.length === 0
     || positions.length % 3 !== 0) {
-    throw new Error("화면용 메시의 정점 배열 형식이 잘못되었습니다.");
+    throw new Error("화면용 메시의 정점 배열 형식이 잘못됐어요.");
   }
   const vertexCount = positions.length / 3;
   if (vertexCount > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxVerticesPerAsset) {
-    throw new Error(`화면용 정점 예산을 초과했습니다 (${vertexCount.toLocaleString("en-US")}).`);
+    throw new Error(`화면용 정점 예산을 초과했어요 (${vertexCount.toLocaleString("en-US")}).`);
   }
   let minX = Infinity;
   let minY = Infinity;
@@ -199,12 +199,12 @@ function presentationBounds(input: StudioHybridDccAssetLayoutInput): {
     const y = positions[index + 1]!;
     const z = positions[index + 2]!;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
-      throw new Error("화면용 메시에 유한하지 않은 좌표가 있습니다.");
+      throw new Error("화면용 메시에 유한하지 않은 좌표가 있어요.");
     }
     if ([x, y, z].some((coordinate) => (
       Math.abs(coordinate) > STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAbsoluteCoordinate
     ))) {
-      throw new Error("화면용 메시 좌표가 안전 범위 ±1,000,000을 벗어났습니다.");
+      throw new Error("화면용 메시 좌표가 안전 범위 ±1,000,000을 벗어났어요.");
     }
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
@@ -230,7 +230,7 @@ export function deriveStudioHybridDccAssetLayout(
   const bounded = sorted.slice(0, STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets);
   if (sorted.length > bounded.length) {
     for (const input of sorted.slice(bounded.length)) {
-      errors.push({ assetId: input.assetId, message: "동시 표시 에셋 예산을 초과했습니다." });
+      errors.push({ assetId: input.assetId, message: "동시 표시 소재 예산을 초과했어요." });
     }
   }
 
@@ -251,7 +251,7 @@ export function deriveStudioHybridDccAssetLayout(
     } catch (error) {
       errors.push({
         assetId: input.assetId,
-        message: error instanceof Error ? error.message : "메시 경계를 계산하지 못했습니다.",
+        message: error instanceof Error ? error.message : "메시 경계를 계산하지 못했어요.",
       });
     }
   }

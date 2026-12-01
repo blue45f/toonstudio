@@ -52,7 +52,7 @@ try {
   });
   assert.match(await page.locator(".manual-result").first().innerText(), /브러시와 지우개/);
   await search.fill("not-a-real-term-938271");
-  await page.getByRole("heading", { name: "검색 결과가 없습니다" }).waitFor();
+  await page.getByRole("heading", { name: "검색 결과가 없어요" }).waitFor();
   await page.getByRole("button", { name: "전체 문서 보기", exact: true }).click();
   assert.equal(await page.locator(".manual-category-card li a").count(), 18);
   await page.getByLabel("매뉴얼 분류", { exact: true }).selectOption("three");
@@ -61,9 +61,9 @@ try {
   checks.push("ranked alias search including body mentions, empty state, reset, category filtering");
 
   await page.goto(`${base}/studio/manual/save-recovery#backup`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "저장·백업·복구", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "저장과 백업, 복구", exact: true }).waitFor();
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "저장·백업·복구", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "저장과 백업, 복구", exact: true }).waitFor();
   await page.waitForFunction(() => {
     // .manual-header 는 더 이상 sticky 가 아니라 문서 흐름 안에 있어 스크롤하면 화면 밖(bottom < 0)으로 나간다.
     // 조각 이동의 계약은 "목표 제목이 앱 셸 머리글 바로 아래(실측 약 97px)로 올라온다"이다.
@@ -72,11 +72,11 @@ try {
     const targetTop = target.getBoundingClientRect().top;
     return targetTop >= 0 && targetTop <= 200 && targetTop < innerHeight;
   });
-  assert.match(await page.title(), /저장·백업·복구/);
+  assert.match(await page.title(), /저장과 백업, 복구/);
   await page.screenshot({ path: `${output}/desktop-article.png` });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "주소 복사", exact: true }).click();
-  await page.getByText("주소를 복사했습니다.", { exact: true }).waitFor();
+  await page.getByText("주소를 복사했어요.", { exact: true }).waitFor();
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /save-recovery#backup$/);
   await page.emulateMedia({ media: "print" });
   assert.equal(await page.locator(".manual-header").isVisible(), false);
@@ -85,7 +85,7 @@ try {
   checks.push("direct article URL, reload and fragment scrolling, article title, copy with anchor, print unclipping");
 
   await page.goto(`${base}/studio/manual/not-a-chapter`);
-  await page.getByRole("heading", { name: "문서를 찾을 수 없습니다", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "문서를 찾을 수 없어요", exact: true }).waitFor();
   await page.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).click();
   await page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }).waitFor();
   await page.keyboard.press("/");

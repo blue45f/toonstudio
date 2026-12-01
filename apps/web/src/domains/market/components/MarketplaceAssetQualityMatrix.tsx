@@ -63,7 +63,7 @@ const QUALITY_SCENARIOS: Readonly<Record<CreatorMarketplaceAuthoringKind, readon
     { id: "template-pages", label: "페이지·컷 구조", description: "페이지 수·마스터·컷 순서", required: true },
     { id: "template-fonts", label: "폰트 종속성", description: "누락 폰트와 대체 규칙", required: true },
     { id: "template-guides", label: "가이드·재단선", description: "웹툰·인쇄 프리셋 안전 영역", required: false },
-    { id: "template-assets", label: "연결 에셋", description: "톤·말풍선·팔레트·3D 의존성", required: false },
+    { id: "template-assets", label: "연결 소재", description: "톤·말풍선·팔레트·3D 의존성", required: false },
   ],
   material: [
     { id: "material-install", label: "설치 위치", description: "브러시·톤·팔레트·템플릿별 대상", required: true },
@@ -121,10 +121,10 @@ export function MarketplaceAssetQualityMatrix({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h4 id="market-asset-quality-heading" className="text-base font-bold text-fg">
-            {draft.kind === "brush" ? "브러시" : "에셋"} 품질 시나리오
+            {draft.kind === "brush" ? "브러시" : "소재"} 품질 시나리오
           </h4>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            완료로 선택한 항목은 미리보기와 검수 계획에 포함됩니다. 실제 자동 검증 결과와 혼동하지 않습니다.
+            완료로 선택한 항목은 미리보기와 검수 계획에 포함돼요. 실제 자동 검증 결과와 혼동하지 않아요.
           </p>
         </div>
         <div className="min-w-28 rounded-xl border border-line bg-card px-3 py-2 text-right">

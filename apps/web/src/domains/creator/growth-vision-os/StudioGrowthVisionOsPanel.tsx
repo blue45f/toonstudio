@@ -37,12 +37,12 @@ export function StudioGrowthVisionOsPanel() {
     if (target.growthTabId) {
       setActiveTab(target.growthTabId);
       setJumpNotice(
-        `"${target.label}" 워크벤치 탭을 바로 열었습니다. (연결 경로: ${target.routePath})`,
+        `"${target.label}" 워크벤치 탭을 바로 열었어요. (연결 경로: ${target.routePath})`,
       );
       workbenchAnchorRef.current?.scrollIntoView?.({ behavior: "auto", block: "nearest" });
       return;
     }
-    setJumpNotice(`"${target.label}" 1클릭 진입 경로가 준비되었습니다: ${target.routePath}`);
+    setJumpNotice(`"${target.label}" 1클릭 진입 경로가 준비됐어요: ${target.routePath}`);
   };
 
   return (

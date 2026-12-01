@@ -10,21 +10,22 @@ concurrency:
   group: openwiki-update
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     env:
       OPENWIKI_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
       - name: Check OpenWiki configuration
@@ -43,7 +44,21 @@ jobs:
           fi
       - name: Install OpenWiki
         if: steps.openwiki-config.outputs.enabled == 'true'
-        run: npm install --global openwiki@0.5.2 mermaid@11.16.0 jsdom@29.1.1
+        run: |
+          mkdir -p "$RUNNER_TEMP/openwiki"
+          cp .github/ci-tools/openwiki/package.json .github/ci-tools/openwiki/package-lock.json "$RUNNER_TEMP/openwiki/"
+          cd "$RUNNER_TEMP/openwiki"
+          npm ci --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/openwiki/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "NODE_PATH=$RUNNER_TEMP/openwiki/node_modules" >> "$GITHUB_ENV"
+      - name: 잠긴 OpenWiki SQLite만 소스 빌드
+        if: steps.openwiki-config.outputs.enabled == 'true'
+        working-directory: ${{ runner.temp }}/openwiki
+        env:
+          npm_config_build_from_source: "true"
+        run: |
+          npm rebuild better-sqlite3@12.11.1 --ignore-scripts=false --strict-allow-scripts --no-audit --no-fund
+          node -e "const Database = require('better-sqlite3'); const db = new Database(':memory:'); if (db.prepare('SELECT 42 AS value').get().value !== 42) throw new Error('SQLite 네이티브 실행 실패'); db.close();"
       - name: Update repository wiki
         if: steps.openwiki-config.outputs.enabled == 'true'
         id: openwiki

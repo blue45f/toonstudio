@@ -115,7 +115,7 @@ describe("원본 도형 면 편집 launcher의 lazy 진입", () => {
     else f.begin.mockRejectedValueOnce(new Error("begin failed"));
     render(<StudioBg3dPrimitiveEditLauncher {...f.props} />);
     fireEvent.click(beginButton());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(failure === "false" ? "원본을 다시 선택" : "면 편집을 준비하지 못했습니다"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(failure === "false" ? "원본을 다시 선택" : "면 편집을 준비하지 못했어요"));
     expect(screen.queryByRole("dialog")).toBeNull(); expect(beginButton().disabled).toBe(false);
     fireEvent.click(beginButton());
     await screen.findByRole("dialog", { name: "선택한 상자 면 편집" });
@@ -123,7 +123,7 @@ describe("원본 도형 면 편집 launcher의 lazy 진입", () => {
   });
 
   it("실제 면 편집 반영이 성공하면 dialog를 닫고 callback의 목록 갱신 안내를 유지한다", async () => {
-    const f = fixture(), messageKo = "원본은 반영했지만 모델 목록을 갱신하지 못했습니다. 보관함을 다시 열어 확인하세요.";
+    const f = fixture(), messageKo = "원본은 반영했지만 모델 목록을 갱신하지 못했어요. 보관함을 다시 열어 확인하세요.";
     let clock = 1_000;
     const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => { clock += 6; return clock; });
     f.apply.mockImplementationOnce(() => new Promise((resolve) => { setTimeout(() => resolve({ ok: true, messageKo }), 0); }));
@@ -164,7 +164,7 @@ describe("원본 도형 면 편집 launcher의 lazy 진입", () => {
     view.rerender(<StudioBg3dPrimitiveEditLauncher {...f.props} {...patch} />);
     await act(async () => { pending.finish({ ok: true, context: f.context }); await pending.promise; });
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("선택 또는 편집 가능 상태가 바뀌었습니다");
+    expect(screen.getByRole("alert").textContent).toContain("선택 또는 편집 가능 상태가 바뀌었어요");
     expect(f.apply).not.toHaveBeenCalled();
     view.rerender(<StudioBg3dPrimitiveEditLauncher {...f.props} />);
     fireEvent.click(beginButton());
@@ -176,7 +176,7 @@ describe("원본 도형 면 편집 launcher의 lazy 진입", () => {
     const f = fixture(), wrong = fixture("unexpected-box");
     f.begin.mockResolvedValueOnce({ ok: true, context: wrong.context });
     render(<StudioBg3dPrimitiveEditLauncher {...f.props} />); fireEvent.click(beginButton());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("선택 또는 편집 가능 상태가 바뀌었습니다"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("선택 또는 편집 가능 상태가 바뀌었어요"));
     expect(screen.queryByRole("dialog")).toBeNull(); expect(f.apply).not.toHaveBeenCalled();
   });
 

@@ -182,7 +182,7 @@ try {
     const compoundSource = await page.evaluate(() => window.__scene3dCompoundFixture);
     const compoundCutter = await page.evaluate(() => window.__scene3dCompoundCutter);
     await page.getByLabel("원본 GLB", { exact: true }).setInputFiles({ name: "compound.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(compoundSource) });
-    await page.getByText("불리언 합치기·빼기·교집합", { exact: true }).click();
+    await page.getByText("불리언 합치기, 빼기, 교집합", { exact: true }).click();
     await page.getByLabel("두 번째 GLB", { exact: true }).setInputFiles({ name: "cutter.glb", mimeType: "model/gltf-binary", buffer: Buffer.from(compoundCutter) });
     await page.getByLabel(/^처리기/).selectOption("solid");
     await page.getByLabel(/^연산/).selectOption("subtract");

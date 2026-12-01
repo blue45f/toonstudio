@@ -200,11 +200,11 @@ export function createInitialStudioPairingXrFloorState(): StudioPairingXrFloorSt
     hatCatalog: STUDIO_AVATAR_STATUS_HAT_CATALOG,
     memberHats: [
       { memberId: "mem-lead-line", displayName: "김선화 메인작가", roleLabel: "선화·연출 총괄", equippedHatId: "pair-drawing-beret", customStatusNote: "EP.42 하이라이트 컷 24~29 공동 펜터치 중", updatedAtIso: "2026-10-26T10:00:00.000Z" },
-      { memberId: "mem-bg-3d", displayName: "박배경 3D디렉터", roleLabel: "배경·언리얼 에셋", equippedHatId: "deep-focus-helmet", customStatusNote: "블렌더 성채 외부 조명 베이킹 중 (호출 자제)", updatedAtIso: "2026-10-26T10:05:00.000Z" },
+      { memberId: "mem-bg-3d", displayName: "박배경 3D디렉터", roleLabel: "배경·언리얼 소재", equippedHatId: "deep-focus-helmet", customStatusNote: "블렌더 성채 외부 조명 베이킹 중 (호출 자제)", updatedAtIso: "2026-10-26T10:05:00.000Z" },
       { memberId: "mem-pd-review", displayName: "이피디 총괄PD", roleLabel: "편집·일정 프로듀서", equippedHatId: "review-open-crown", customStatusNote: "42화 가편집 검수 오픈 — 즉시 입장 가능", updatedAtIso: "2026-10-26T10:10:00.000Z" },
     ],
     kudosWall: [
-      { kudosId: "kudos-1", fromMemberId: "mem-pd-review", fromDisplayName: "이피디 총괄PD", toMemberId: "mem-lead-line", toDisplayName: "김선화 메인작가", episodeCode: "EP.41", category: "line-art-mastery", message: "41화 클라이맥스 양페이지 액션씬 역동성 덕분에 독자 별점 9.98 달성했습니다!", reactionsCount: 14, createdAtIso: "2026-10-26T09:30:00.000Z" },
+      { kudosId: "kudos-1", fromMemberId: "mem-pd-review", fromDisplayName: "이피디 총괄PD", toMemberId: "mem-lead-line", toDisplayName: "김선화 메인작가", episodeCode: "EP.41", category: "line-art-mastery", message: "41화 클라이맥스 양페이지 액션씬 역동성 덕분에 독자 별점 9.98 달성했어요!", reactionsCount: 14, createdAtIso: "2026-10-26T09:30:00.000Z" },
       { kudosId: "kudos-2", fromMemberId: "mem-lead-line", fromDisplayName: "김선화 메인작가", toMemberId: "mem-bg-3d", toDisplayName: "박배경 3D디렉터", episodeCode: "EP.42", category: "bg-3d-wizard", message: "황실 대성당 GLB 페데스탈 프리뷰 덕분에 로우앵글 투시 시간 4시간 단축했어요!", reactionsCount: 9, createdAtIso: "2026-10-26T09:50:00.000Z" },
     ],
     floorplanMediaMatrix: [

@@ -601,7 +601,7 @@ function licenseDetails(
       "LICENSE_MISSING",
       "missing",
       "error",
-      "에셋 사용권이 기록되지 않았습니다.",
+      "소재 사용권이 기록되지 않았어요.",
       context
     ));
   } else if (normalized.id === "unknown") {
@@ -609,7 +609,7 @@ function licenseDetails(
       "LICENSE_UNKNOWN",
       "unknown",
       "error",
-      "알 수 없는 에셋 사용권입니다. 원문 사용권을 직접 확인해 주세요.",
+      "알 수 없는 소재 사용권이에요. 원문 사용권을 직접 확인해 주세요.",
       context
     ));
   }
@@ -685,7 +685,7 @@ function normalizedSource(
       "SOURCE_MISSING",
       "missing",
       "error",
-      "에셋의 안정적인 출처와 출처 식별자가 필요합니다.",
+      "소재의 출처와 바뀌지 않는 출처 식별자가 필요해요.",
       context
     ));
   }
@@ -704,7 +704,7 @@ function normalizeExpiry(
       "EXPIRY_UNKNOWN",
       "unknown",
       "error",
-      "사용권 만료 여부를 확인하지 않았습니다.",
+      "사용권이 만료됐는지 확인하지 않았어요.",
       context
     ));
     return { expiryState: "unknown", expiresAt: null };
@@ -714,7 +714,7 @@ function normalizeExpiry(
       "EXPIRY_INVALID",
       "unknown",
       "error",
-      "사용권 만료 시각 형식이 올바르지 않습니다.",
+      "사용권 만료 시각 형식이 올바르지 않아요.",
       context
     ));
     return { expiryState: "unknown", expiresAt: null };
@@ -725,7 +725,7 @@ function normalizeExpiry(
       "EXPIRY_INVALID",
       "unknown",
       "error",
-      "사용권 만료 시각 형식이 올바르지 않습니다.",
+      "사용권 만료 시각 형식이 올바르지 않아요.",
       context
     ));
     return { expiryState: "unknown", expiresAt: null };
@@ -736,7 +736,7 @@ function normalizeExpiry(
       "RIGHTS_EXPIRED",
       "expired",
       "error",
-      "에셋 사용권이 만료되었습니다.",
+      "소재 사용권이 만료됐어요.",
       context
     ));
   }
@@ -756,7 +756,7 @@ function applyKnownPolicy(
       "LICENSE_DECLARATION_INCOMPATIBLE",
       "incompatible",
       "error",
-      "입력한 권리 허용 범위가 선택한 사용권의 기본 조건과 충돌합니다.",
+      "입력한 권리 허용 범위가 고른 사용권의 기본 조건과 맞지 않아요.",
       context
     ));
   }
@@ -786,7 +786,7 @@ function normalizeCandidate(
       "ASSET_ID_MISSING",
       "missing",
       "error",
-      "에셋의 안정적인 식별자가 없습니다.",
+      "소재에 바뀌지 않는 식별자가 없어요.",
       context
     ));
     return null;
@@ -800,7 +800,7 @@ function normalizeCandidate(
       "ASSET_VERSION_MISSING",
       "missing",
       "error",
-      "에셋 버전 또는 콘텐츠 해시가 없습니다.",
+      "소재 버전이나 콘텐츠 해시가 없어요.",
       context
     ));
   }
@@ -809,7 +809,7 @@ function normalizeCandidate(
       "USAGE_LOCATION_INCOMPATIBLE",
       "incompatible",
       "error",
-      "요소 단위 에셋 사용에는 페이지 식별자가 필요합니다.",
+      "요소 단위로 소재를 쓰려면 페이지 식별자가 필요해요.",
       context
     ));
   }
@@ -828,7 +828,7 @@ function normalizeCandidate(
       "LICENSE_DECLARATION_INCOMPATIBLE",
       "incompatible",
       "error",
-      "출처 표시 선언이 선택한 사용권 조건과 충돌합니다.",
+      "출처 표시 선언이 고른 사용권 조건과 맞지 않아요.",
       context
     ));
   }
@@ -842,7 +842,7 @@ function normalizeCandidate(
       "ATTRIBUTION_MISSING",
       "missing",
       "error",
-      "출처 표시가 필요한 에셋이지만 표시 문구가 비어 있습니다.",
+      "출처 표시가 필요한 소재인데 표시 문구가 비어 있어요.",
       context
     ));
   }
@@ -934,7 +934,7 @@ function mergeCandidateGroup(
       "SOURCE_CONFLICT",
       "incompatible",
       "error",
-      "같은 에셋 버전에 서로 다른 출처가 선언되었습니다.",
+      "같은 소재 버전에 서로 다른 출처가 선언됐어요.",
       context
     ));
   }
@@ -943,7 +943,7 @@ function mergeCandidateGroup(
       "LICENSE_CONFLICT",
       "incompatible",
       "error",
-      "같은 에셋 버전에 서로 다른 사용권이 선언되었습니다.",
+      "같은 소재 버전에 서로 다른 사용권이 선언됐어요.",
       context
     ));
   }
@@ -952,7 +952,7 @@ function mergeCandidateGroup(
       "ATTRIBUTION_CONFLICT",
       "incompatible",
       "error",
-      "같은 에셋 버전의 출처 표시 선언이 서로 다릅니다.",
+      "같은 소재 버전의 출처 표시 선언이 서로 달라요.",
       context
     ));
   }
@@ -961,7 +961,7 @@ function mergeCandidateGroup(
       "EXPIRY_CONFLICT",
       "incompatible",
       "error",
-      "같은 에셋 버전에 서로 다른 만료 조건이 선언되었습니다.",
+      "같은 소재 버전에 서로 다른 만료 조건이 선언됐어요.",
       context
     ));
   }
@@ -977,7 +977,7 @@ function mergeCandidateGroup(
       "DUPLICATE_USAGE",
       "duplicate",
       "warning",
-      "동일한 페이지·요소에 같은 에셋 사용이 중복 기록되었습니다.",
+      "같은 페이지와 요소에 같은 소재 사용이 두 번 기록됐어요.",
       context
     ));
   }
@@ -1101,8 +1101,8 @@ function permissionDiagnostics(
       check.permission === "unknown" ? "unknown" : "incompatible",
       "error",
       check.permission === "unknown"
-        ? `${check.label} 허용 여부가 확인되지 않았습니다.`
-        : `이 사용권은 ${check.label}을 허용하지 않습니다.`,
+        ? `${check.label} 허용 여부를 아직 확인하지 않았어요.`
+        : `이 사용권은 ${check.label} 용도를 허용하지 않아요.`,
       context
     ));
   }
@@ -1119,7 +1119,7 @@ function normalizeAttestation(
       "ATTESTATION_REQUIRED",
       "attestation",
       "error",
-      "사람이 에셋 사용권 명세를 검토하고 확인해야 합니다."
+      "사람이 소재 사용권 명세를 검토하고 확인해야 해요."
     ));
     return { status: "unreviewed", reviewedAt: null, reviewer: null };
   }
@@ -1128,7 +1128,7 @@ function normalizeAttestation(
       "ATTESTATION_INVALID",
       "attestation",
       "error",
-      "수동 검토 상태가 올바르지 않습니다."
+      "수동 검토 상태가 올바르지 않아요."
     ));
     return { status: "unreviewed", reviewedAt: null, reviewer: null };
   }
@@ -1153,7 +1153,7 @@ function normalizeAttestation(
       "ATTESTATION_INVALID",
       "attestation",
       "error",
-      "검토 시각과 검토자 표시 이름을 확인해 주세요. 계정 ID·이메일은 저장하지 않습니다."
+      "검토 시각과 검토자 표시 이름을 확인해 주세요. 계정 ID와 이메일은 저장하지 않아요."
     ));
     return { status: "unreviewed", reviewedAt: null, reviewer: null };
   }
@@ -1162,7 +1162,7 @@ function normalizeAttestation(
       "ATTESTATION_REJECTED",
       "attestation",
       "error",
-      "수동 검토에서 에셋 권리 명세가 반려되었습니다."
+      "수동 검토에서 소재 권리 명세가 반려됐어요."
     ));
   }
   return {
@@ -1262,7 +1262,7 @@ export function buildStudioAssetRightsManifest(
 ): StudioAssetRightsManifestResult {
   const now = input.now ?? Date.now();
   if (!Number.isFinite(now) || now < 0) {
-    throw new TypeError("에셋 권리 명세 기준 시각이 올바르지 않습니다.");
+    throw new TypeError("소재 권리 명세 기준 시각이 올바르지 않아요.");
   }
   const diagnostics: StudioAssetRightsDiagnostic[] = [];
   const workId = safeText(
@@ -1274,18 +1274,18 @@ export function buildStudioAssetRightsManifest(
       "WORK_ID_MISSING",
       "missing",
       "error",
-      "작품 식별자가 없어 권리 명세를 납품 기록에 연결할 수 없습니다."
+      "작품 식별자가 없어서 권리 명세를 납품 기록에 연결할 수 없어요."
     ));
   }
   if (!Array.isArray(input.usages)) {
-    throw new TypeError("에셋 사용 목록은 배열이어야 합니다.");
+    throw new TypeError("소재 사용 목록은 배열이어야 해요.");
   }
   if (input.usages.length > STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.usages) {
     diagnostics.push(diagnostic(
       "USAGE_LIMIT_EXCEEDED",
       "incompatible",
       "error",
-      "에셋 사용 기록이 안전 처리 한도를 초과했습니다."
+      "소재 사용 기록이 안전 처리 한도를 넘었어요."
     ));
   }
   const candidates = input.usages
@@ -1307,7 +1307,7 @@ export function buildStudioAssetRightsManifest(
       "ASSET_LIMIT_EXCEEDED",
       "incompatible",
       "error",
-      "작품의 고유 에셋 수가 권리 감사 한도를 초과했습니다."
+      "작품에 쓴 고유 소재 수가 권리 감사 한도를 넘었어요."
     ));
     assets = assets.slice(0, STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.assets);
   }
@@ -1325,7 +1325,7 @@ export function buildStudioAssetRightsManifest(
       "ASSET_VERSION_CONFLICT",
       "incompatible",
       "error",
-      "같은 에셋 식별자가 여러 버전으로 동시에 사용되었습니다.",
+      "같은 소재 식별자가 여러 버전으로 동시에 쓰였어요.",
       { assetId }
     ));
   }
@@ -1396,7 +1396,7 @@ function utf8Bytes(value: string): number {
 
 function assertJsonBudget(value: string): void {
   if (utf8Bytes(value) > STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.jsonBytes) {
-    throw new Error("에셋 권리 명세 JSON이 안전한 내보내기 크기를 초과했습니다.");
+    throw new Error("소재 권리 명세 JSON이 안전한 내보내기 크기를 넘었어요.");
   }
 }
 
@@ -1406,7 +1406,7 @@ export async function hashStudioAssetRightsManifest(
   const manifest = StudioAssetRightsManifestSchema.parse(value);
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error("이 브라우저에서는 에셋 권리 명세 해시를 계산할 수 없습니다.");
+    throw new Error("이 브라우저에서는 소재 권리 명세 해시를 계산할 수 없어요.");
   }
   const digest = await subtle.digest(
     "SHA-256",
@@ -1445,14 +1445,14 @@ function assertCanonicalManifestSemantics(
     || canonicalJson(manifest.diagnostics)
       !== canonicalJson([...manifest.diagnostics].sort(compareDiagnostic))
   ) {
-    throw new Error("에셋 권리 명세의 정렬 순서가 표준 형식과 다릅니다.");
+    throw new Error("소재 권리 명세의 정렬 순서가 표준 형식과 달라요.");
   }
   const assetKeys = new Set<string>();
   const usageKeys = new Set<string>();
   for (const asset of manifest.assets) {
     const assetKey = canonicalJson([asset.assetId, asset.assetVersion]);
     if (assetKeys.has(assetKey)) {
-      throw new Error("에셋 권리 명세에 중복된 에셋 버전이 있습니다.");
+      throw new Error("소재 권리 명세에 중복된 소재 버전이 있어요.");
     }
     assetKeys.add(assetKey);
     if (
@@ -1461,12 +1461,12 @@ function assertCanonicalManifestSemantics(
       || canonicalJson(asset.usages)
         !== canonicalJson([...asset.usages].sort(compareUsageLocation))
     ) {
-      throw new Error("에셋 권리 명세의 사용 범위 또는 위치 순서가 표준 형식과 다릅니다.");
+      throw new Error("소재 권리 명세의 사용 범위나 위치 순서가 표준 형식과 달라요.");
     }
     for (const usage of asset.usages) {
       const usageKey = canonicalJson([assetKey, usage]);
       if (usageKeys.has(usageKey)) {
-        throw new Error("에셋 권리 명세에 중복된 사용 위치가 있습니다.");
+        throw new Error("소재 권리 명세에 중복된 사용 위치가 있어요.");
       }
       usageKeys.add(usageKey);
     }
@@ -1487,7 +1487,7 @@ function assertCanonicalManifestSemantics(
     || manifest.summary.readyForPublishPreflight
       !== (errorCount === 0 && manifest.attestation.status === "confirmed")
   ) {
-    throw new Error("에셋 권리 명세 요약이 상세 기록과 일치하지 않습니다.");
+    throw new Error("소재 권리 명세 요약이 상세 기록과 맞지 않아요.");
   }
   if (
     manifest.summary.readyForPublishPreflight
@@ -1508,7 +1508,7 @@ function assertCanonicalManifestSemantics(
         && asset.redistribution !== "allowed")
     )
   ) {
-    throw new Error("에셋 권리 명세가 미확인 권리를 게시 가능 상태로 표시했습니다.");
+    throw new Error("소재 권리 명세가 확인하지 않은 권리를 게시 가능으로 표시했어요.");
   }
 }
 
@@ -1518,23 +1518,23 @@ export async function parseStudioAssetRightsManifestJson(
   now = Date.now()
 ): Promise<StudioAssetRightsManifest> {
   if (typeof serialized !== "string") {
-    throw new TypeError("에셋 권리 명세 JSON은 문자열이어야 합니다.");
+    throw new TypeError("소재 권리 명세 JSON은 문자열이어야 해요.");
   }
   assertJsonBudget(serialized);
   let decoded: unknown;
   try {
     decoded = JSON.parse(serialized) as unknown;
   } catch {
-    throw new Error("에셋 권리 명세 JSON을 해석할 수 없습니다.");
+    throw new Error("소재 권리 명세 JSON을 해석할 수 없어요. 내보낸 원본 파일인지 확인해 주세요.");
   }
   const parsed = ExportEnvelopeSchema.safeParse(decoded);
   if (!parsed.success) {
-    throw new Error("에셋 권리 명세 JSON 형식이 올바르지 않습니다.");
+    throw new Error("소재 권리 명세 JSON 형식이 올바르지 않아요.");
   }
   assertCanonicalManifestSemantics(parsed.data.manifest, now);
   const actualHash = await hashStudioAssetRightsManifest(parsed.data.manifest);
   if (actualHash !== parsed.data.integrity.canonicalHash) {
-    throw new Error("에셋 권리 명세 JSON의 무결성 해시가 일치하지 않습니다.");
+    throw new Error("소재 권리 명세 JSON의 무결성 해시가 맞지 않아요. 파일이 바뀌었을 수 있어요.");
   }
   return deepFreeze(parsed.data.manifest);
 }
@@ -1614,7 +1614,7 @@ export function serializeStudioAssetRightsManifestCsv(
   }
   const serialized = `${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
   if (utf8Bytes(serialized) > STUDIO_ASSET_RIGHTS_MANIFEST_LIMITS.csvBytes) {
-    throw new Error("에셋 권리 명세 CSV가 안전한 내보내기 크기를 초과했습니다.");
+    throw new Error("소재 권리 명세 CSV가 안전한 내보내기 크기를 넘었어요.");
   }
   return serialized;
 }

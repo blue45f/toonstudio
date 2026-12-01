@@ -33,22 +33,6 @@ function h01(i: number, s: number, seed: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-export function resolveStrokeRgbTuple(
-  rgb: readonly [number, number, number] | null | undefined,
-  hex: string | null | undefined,
-  fb: readonly [number, number, number],
-): readonly [number, number, number] {
-  if (Array.isArray(rgb) && rgb.length >= 3 && rgb.every((c) => Number.isFinite(c))) {
-    return [Math.round(cl(rgb[0]!, 0, 255)), Math.round(cl(rgb[1]!, 0, 255)), Math.round(cl(rgb[2]!, 0, 255))];
-  }
-  if (typeof hex === "string") {
-    const c = hex.trim().replace(/^#/, "");
-    if (/^[0-9a-fA-F]{6}$/.test(c)) return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
-    if (/^[0-9a-fA-F]{3}$/.test(c)) return [parseInt(c[0]! + c[0]!, 16), parseInt(c[1]! + c[1]!, 16), parseInt(c[2]! + c[2]!, 16)];
-  }
-  return fb;
-}
-
 export function resolveNaturalMediaDipPenNibId(id: unknown): MangaNibPersonalityId | null {
   switch (id) {
     case "gpen": case "g-pen": case "g-pen-flex": case "gpen--croquis-capsule": return "g-pen";

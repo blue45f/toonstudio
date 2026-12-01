@@ -42,11 +42,11 @@ export function NestTaskEditor({ task, isNew, canEdit, busy, error, conflict, on
   const area = (key: "summary" | "scope" | "nextAction" | "acceptance" | "beforeEvidence" | "afterEvidence", label: string, rows = 3) =>
     <label htmlFor={`${id}-${key}`}>{label}<textarea id={`${id}-${key}`} value={draft[key]} onChange={(event) => update(key, event.target.value)} rows={rows} /></label>;
 
-  return <NestDialog title={noteOnly ? "승인 검토 메모" : "NestJS 검증 기록"} description={`${task.id} · 관리 상태와 실제 확인 결과를 따로 기록합니다.`} onClose={close}>
+  return <NestDialog title={noteOnly ? "승인 검토 메모" : "NestJS 검증 기록"} description={`${task.id} · 관리 상태와 실제 확인 결과를 따로 기록해요.`} onClose={close}>
     <div className="nest-dialog-body">
       <div className="nest-toolbar"><NestStatus status={draft.status} /><span>서버 항목 버전 {task.revision} · 자료 확인 {nestDate(task.checkedAt)}</span></div>
-      {draft.approvalRequired && <p className="nest-notice">이 항목은 승인 대기로만 기록합니다. 저장 이후에는 검토 메모만 편집하며 코드 수정·CI 실행·PR 병합·배포를 시작하지 않습니다.</p>}
-      {!canEdit && <p className="nest-notice">읽기 전용입니다. 검증 기록과 근거를 확인할 수 있습니다.</p>}
+      {draft.approvalRequired && <p className="nest-notice">이 항목은 승인 대기로만 기록해요. 저장한 뒤에는 검토 메모만 편집하고, 코드 수정, CI 실행, PR 병합, 배포는 시작하지 않아요.</p>}
+      {!canEdit && <p className="nest-notice">읽기 전용이에요. 검증 기록과 근거를 확인할 수 있어요.</p>}
       <div className="nest-tabs" aria-label="검증 기록 구역">
         <button type="button" aria-pressed={tab === "detail"} onClick={() => setTab("detail")}>항목 · 시나리오</button>
         <button type="button" aria-pressed={tab === "evidence"} onClick={() => setTab("evidence")}>전후 증거 · 링크</button>
@@ -70,7 +70,7 @@ export function NestTaskEditor({ task, isNew, canEdit, busy, error, conflict, on
           <label className="nest-check"><input type="checkbox" checked={draft.archived} onChange={(event) => update("archived", event.target.checked)} />보관 · 기본 미완료 목록에서 제외</label>
         </div>
         <div hidden={tab !== "evidence"}>
-          <p className="nest-muted">기존 CI·정적 코드 검토와 새 실행 증거를 구분하세요. 미실행 시나리오의 검증일은 비워 둡니다.</p>
+          <p className="nest-muted">기존 CI나 정적 코드 검토와 새 실행 증거를 구분하세요. 실행하지 않은 시나리오의 검증일은 비워 두세요.</p>
           {text("commit", "해당 증거의 커밋 SHA")}
           <div className="nest-form-grid">{text("checkedAt", "자료 확인일", "ISO 8601 또는 YYYY-MM-DD")}{text("verificationDate", "검증·판정일", "실제 검증일, 미실행은 빈 값")}</div>
           {area("beforeEvidence", "변경 전 증거", 5)}{area("afterEvidence", "변경 후 증거", 5)}
@@ -82,16 +82,16 @@ export function NestTaskEditor({ task, isNew, canEdit, busy, error, conflict, on
             <button type="button" onClick={() => update("evidenceLinks", draft.evidenceLinks.filter((_, at) => at !== index))} aria-label={`근거 ${index + 1} 제거`}>제거</button>
           </div>)}
           <button type="button" onClick={() => update("evidenceLinks", [...draft.evidenceLinks, { label: "새 근거", url: "" }])}>근거 링크 추가</button>
-          <p className="nest-muted">검증 완료에는 검증일·결과·후속 증거·링크가 필요합니다. main 머지 완료에는 해당 저장소의 PR과 병합 커밋도 필요합니다.</p>
+          <p className="nest-muted">검증 완료로 기록하려면 검증일, 결과, 후속 증거, 링크가 필요해요. main 머지 완료에는 해당 저장소의 PR과 병합 커밋도 필요해요.</p>
         </div>
       </fieldset>
       <label htmlFor={`${id}-notes`}>{noteOnly ? "승인 검토 메모" : "메모 · 차단 요인"}<textarea id={`${id}-notes`} rows={4} disabled={!canEdit || busy} value={draft.notes} onChange={(event) => update("notes", event.target.value)} /></label>
       <NestLinks links={task.evidenceLinks} />
       {canEdit && <label htmlFor={`${id}-reason`}>변경 이유<input id={`${id}-reason`} value={reason} disabled={busy} onChange={(event) => setReason(event.target.value)} /></label>}
       {(validation || error) && <p className="nest-error" role="alert">{error || validation}</p>}
-      {conflict && <div className="nest-notice"><p>서버 기록은 덮어쓰지 않았습니다. 아래의 초안 JSON 내보내기로 보관한 뒤 최신 기록을 확인하세요.</p><button type="button" onClick={() => setConfirmReload(true)}>최신 기록 읽기</button></div>}
-      {confirmReload && <div className="nest-notice" role="alert"><p>현재 편집을 버리고 서버의 최신 기록을 불러옵니다.</p><button type="button" disabled={busy} onClick={() => void onReload()}>초안을 버리고 최신 기록 읽기</button><button type="button" onClick={() => setConfirmReload(false)}>계속 편집</button></div>}
-      {confirmClose && <div className="nest-notice" role="alert"><p>저장하지 않은 변경이 있습니다.</p><button type="button" onClick={() => setConfirmClose(false)}>계속 편집</button><button type="button" onClick={() => { onDirty(false); onClose(); }}>변경 버리고 닫기</button></div>}
+      {conflict && <div className="nest-notice"><p>서버 기록은 덮어쓰지 않았어요. 아래 초안 JSON 내보내기로 보관한 뒤 최신 기록을 확인하세요.</p><button type="button" onClick={() => setConfirmReload(true)}>최신 기록 읽기</button></div>}
+      {confirmReload && <div className="nest-notice" role="alert"><p>현재 편집을 버리고 서버의 최신 기록을 불러와요.</p><button type="button" disabled={busy} onClick={() => void onReload()}>초안을 버리고 최신 기록 읽기</button><button type="button" onClick={() => setConfirmReload(false)}>계속 편집</button></div>}
+      {confirmClose && <div className="nest-notice" role="alert"><p>저장하지 않은 변경이 있어요.</p><button type="button" onClick={() => setConfirmClose(false)}>계속 편집</button><button type="button" onClick={() => { onDirty(false); onClose(); }}>변경 버리고 닫기</button></div>}
     </div>
     <footer className="nest-dialog-footer"><span>{dirty ? "저장되지 않은 초안" : "서버 기록 확인"}</span><div className="nest-toolbar"><button type="button" disabled={busy} onClick={() => onExport(draft)}>초안 JSON 내보내기</button>{canEdit && <button type="button" className="nest-primary" disabled={busy || conflict} onClick={() => void save()}>{busy ? "저장 중…" : noteOnly ? "승인 메모 저장" : draft.approvalRequired ? "승인 항목 저장" : "검증 기록 저장"}</button>}</div></footer>
   </NestDialog>;

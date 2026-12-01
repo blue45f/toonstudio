@@ -71,6 +71,18 @@ export function studioTextAiProviderContext(
   };
 }
 
+/** 서버 무료 이미지 AI의 기본 모델(상태 응답에 모델이 없을 때의 표시값). */
+export const STUDIO_FREE_IMAGE_DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+
+/** 개인 이미지 키 없이 서버 무료 이미지 AI(Cloudflare Workers AI)로 그린 결과의 출처. */
+export function studioFreeImageAiProviderContext(model?: string | null): StudioAiOperationProviderContext {
+  return {
+    provider: "cloudflare",
+    model: model?.trim() || STUDIO_FREE_IMAGE_DEFAULT_MODEL,
+    transport: "server",
+  };
+}
+
 export function studioImageAiProviderContext(
   settings: Pick<StudioAiSettings, "baseUrl" | "imageModel">
 ): StudioAiOperationProviderContext {

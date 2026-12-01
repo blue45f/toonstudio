@@ -7,11 +7,13 @@ import {
 // 여기에 7대 웹툰 일관성 락(안면 골격·가르마 방향·비대칭 복식/흉터 좌우반전 방지·손 대비 무기 비례·
 // 180도 시선 축/키 차이·고유색 Albedo 고정·부상 누적 유지)과 5종 다각도 앵글 프리셋을 내재화하여
 // 원클릭으로 정밀 일관성 가드레일 프롬프트를 합성·주입한다.
-import { Check, Loader2, Lock, MousePointer2, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
+import { Check, Loader2, Lock, MousePointer2, ShieldCheck, UserRoundCheck, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
 export type WebtoonConsistencyLockId =
   | "face-cranial-ratio"
@@ -103,6 +105,7 @@ export function StudioAiCharacterConsistencyPanel({
   busy,
   error,
   onGenerate,
+  onCancel,
   onRequestSelectReference,
 }: {
   configured: boolean;
@@ -115,6 +118,7 @@ export function StudioAiCharacterConsistencyPanel({
   busy: boolean;
   error: string | null;
   onGenerate: () => void;
+  onCancel?: () => void;
   /** 캔버스 선택 모드로 전환해 기준 캐릭터 이미지를 고르게 한다. */
   onRequestSelectReference: () => void;
 }) {
@@ -126,7 +130,11 @@ export function StudioAiCharacterConsistencyPanel({
   ]);
   const [selectedAngleId, setSelectedAngleId] = useState<string>("three-quarter-left");
 
-  const canGenerate = configured && hasReference && !busy && prompt.trim().length > 0;
+  // 개인 키가 없으면 서버 무료 참조 생성(FLUX.2 klein)으로 같은 캐릭터를 그린다.
+  const serverFreeImage = useStudioServerFreeImageStatus();
+  const freeImage = !configured && serverFreeImage?.configured && serverFreeImage.references?.configured ? serverFreeImage : null;
+  const ready = configured || freeImage !== null;
+  const canGenerate = ready && hasReference && !busy && prompt.trim().length > 0;
 
   const consistencyScore = useMemo(() => {
     const sum = WEBTOON_7LAYER_CONSISTENCY_LOCKS.reduce(
@@ -163,9 +171,15 @@ export function StudioAiCharacterConsistencyPanel({
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <UserRoundCheck size={14} className="text-accent" aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={configured} /></div>
+        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={ready} /></div>
 
-      {!configured ? (
+      {freeImage ? (
+        <p data-testid="ai-character-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-[0.62rem] leading-relaxed text-fg-2">
+          {aiStatusText("studio.aiStatus.freeImageCharacterNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 같은 캐릭터를 새 상황에 그려요. 로그인이 필요하고, 기준 캐릭터 이미지가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 상황 설명은 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요. 결과는 1024×1024 정사각형이며, 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
+          {freeImageDataTermsSuffix(freeImage)}
+        </p>
+      ) : null}
+      {!ready ? (
         <AiRecoveryNotice
           code="not_configured"
           message="기준 이미지와 상황 프롬프트는 먼저 준비할 수 있어요. 생성하려면 통합 AI 설정에서 개인 이미지 API 키와 모델을 연결하세요."
@@ -278,7 +292,7 @@ export function StudioAiCharacterConsistencyPanel({
           data-testid="inject-consistency-dna-prompt-btn"
           className="inline-flex items-center justify-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-1 text-[0.6rem] font-bold text-accent transition-colors hover:bg-accent/25 disabled:opacity-50"
         >
-          <Sparkles size={11} aria-hidden />
+          <Wand2 size={11} aria-hidden />
           선택한 일관성 DNA 락 프롬프트 주입
         </button>
       </div>
@@ -295,15 +309,27 @@ export function StudioAiCharacterConsistencyPanel({
         className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-[0.65rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
 
-      <button
-        type="button"
-        onClick={onGenerate}
-        disabled={!canGenerate}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy ? <Loader2 size={14} className="animate-spin" /> : <UserRoundCheck size={14} />}
-        {busy ? translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "생성하는 중…") : translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "같은 캐릭터로 생성")}
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onGenerate}
+          disabled={!canGenerate}
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <UserRoundCheck size={14} aria-hidden />}
+          {busy ? translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "생성하는 중…") : translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "같은 캐릭터로 생성")}
+        </button>
+        {busy && onCancel ? (
+          <button
+            type="button"
+            data-testid="ai-character-cancel-btn"
+            onClick={onCancel}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:bg-raised"
+          >
+            취소
+          </button>
+        ) : null}
+      </div>
 
       {error ? (
         <AiRecoveryNotice
@@ -314,7 +340,7 @@ export function StudioAiCharacterConsistencyPanel({
       ) : null}
 
       <p className="text-[0.6rem] leading-relaxed text-fg-3">
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "참고 이미지 기반 근사치예요 — 매번 완벽히 동일한 얼굴을 보장하진 않아요. 생성된 이미지는 캔버스에 새 이미지 요소로 추가돼요(기준 이미지는 그대로 남아요).")}</p>
+        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "참고 이미지 기반 근사치예요. 매번 완벽히 동일한 얼굴을 보장하진 않아요. 생성된 이미지는 캔버스에 새 이미지 요소로 추가돼요(기준 이미지는 그대로 남아요).")}</p>
     </div>
   );
 }

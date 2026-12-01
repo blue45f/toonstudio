@@ -74,7 +74,7 @@ export function buildStudioProjectMenuItems({
     {
       id: "rights-manifest",
       commandId: "file.rights-manifest",
-      label: "에셋 권리 감사…",
+      label: "소재 권리 감사…",
       icon: ShieldCheck,
       onSelect: () => {
         ui.openAssetRightsAudit();

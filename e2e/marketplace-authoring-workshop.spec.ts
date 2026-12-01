@@ -69,7 +69,7 @@ test.describe("Creator Marketplace authoring workshop", () => {
       await expect(tab).toBeVisible();
     }
     await workshop
-      .getByRole("button", { name: "3D 에셋", exact: true })
+      .getByRole("button", { name: "3D 소재", exact: true })
       .click();
     await workshop.getByRole("tab", { name: /엔진·구성/u }).click();
     await expect(workshop.getByLabel("polygonCount")).toBeVisible();

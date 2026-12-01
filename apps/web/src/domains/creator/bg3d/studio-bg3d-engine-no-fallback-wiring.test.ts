@@ -36,7 +36,7 @@ describe("BG3D no-forced-fallback wiring", () => {
     expect(gate).toContain('engineRuntime.plan.status !== "available"');
     expect(gate).toContain('role="alert"');
     expect(gate).toContain('data-testid="studio-bg3d-engine-unavailable"');
-    expect(gate).toContain("자동으로 다른 엔진을 실행하지 않습니다");
+    expect(gate).toContain("자동으로 다른 엔진을 실행하지 않아요");
   });
 
   it("binds shipped Magic capture to exactly the explicit BG3D preference", () => {

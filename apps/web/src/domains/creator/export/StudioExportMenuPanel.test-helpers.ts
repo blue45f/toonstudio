@@ -5,7 +5,7 @@ export function openStudioExportSection(title: string): void {
   const summary = screen.getByText(title, { exact: true }).closest("summary");
   const details = summary?.parentElement;
   if (!summary || !(details instanceof HTMLDetailsElement)) {
-    throw new Error(`내보내기 섹션을 찾을 수 없습니다: ${title}`);
+    throw new Error(`내보내기 섹션을 찾을 수 없어요: ${title}`);
   }
   if (!details.open) fireEvent.click(summary);
 }

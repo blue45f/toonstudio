@@ -34,7 +34,7 @@ describe("Studio BG3D current-shot AI reference action", () => {
     const onUseCurrentFrameAsAiReference = renderAiReferenceAction();
     const button = screen.getByRole("button", { name: "현재 샷으로 AI 시안" });
     const description = screen.getByText(
-      "현재 프레임을 구도 참조로 보냅니다. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작됩니다.",
+      "현재 프레임을 구도 참조로 보내요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요.",
     );
 
     expect((button as HTMLButtonElement).disabled).toBe(false);
@@ -58,7 +58,7 @@ describe("Studio BG3D current-shot AI reference action", () => {
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(
       screen.getByText(
-        "현재 프레임을 구도 참조로 보내고 있습니다. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작됩니다.",
+        "현재 프레임을 구도 참조로 보내고 있어요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요.",
       ),
     ).toBeTruthy();
 
@@ -75,7 +75,7 @@ describe("Studio BG3D current-shot AI reference action", () => {
     expect(button.getAttribute("aria-busy")).toBe("false");
     expect(
       screen.getByText(
-        "현재 상태에서는 프레임을 구도 참조로 보낼 수 없습니다. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작됩니다.",
+        "현재 상태에서는 프레임을 구도 참조로 보낼 수 없어요. 실제 AI 호출은 다음 검토 화면에서 확인을 마친 뒤에만 시작돼요.",
       ),
     ).toBeTruthy();
 
@@ -120,12 +120,12 @@ describe("Studio BG3D explicit Babylon diagnostic", () => {
     expect((webGpuButton as HTMLButtonElement).disabled).toBe(false);
     expect(
       screen.getByText(
-        /실제 컬러\(beauty\)·깊이\(depth\)·\s*법선\(normal\)·객체 ID·재질 ID 패스를 확인합니다/,
+        /컬러, 깊이, 법선, 객체 ID, 재질 ID 패스를 확인해요/,
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "진단을 실행하기 전에는 Babylon 코드와 GPU 컨텍스트를 불러오지 않습니다.",
+        "진단을 실행하기 전에는 Babylon 코드와 GPU 컨텍스트를 불러오지 않아요.",
       ),
     ).toBeTruthy();
 
@@ -151,7 +151,7 @@ describe("Studio BG3D explicit Babylon diagnostic", () => {
     expect((webGpuButton as HTMLButtonElement).disabled).toBe(true);
     expect(webGlButton.getAttribute("aria-busy")).toBe("true");
     expect(webGpuButton.getAttribute("aria-busy")).toBe("false");
-    expect(screen.getByText("Babylon WebGL2 진단을 준비하고 있습니다.")).toBeTruthy();
+    expect(screen.getByText("Babylon WebGL2 진단을 준비하고 있어요.")).toBeTruthy();
 
     fireEvent.click(webGlButton);
     fireEvent.click(webGpuButton);
@@ -168,7 +168,7 @@ describe("Studio BG3D explicit Babylon diagnostic", () => {
 
     expect(screen.getByText("Babylon WebGPU 진단 완료 · 19ms")).toBeTruthy();
     expect(
-      screen.getByText(/현재 3D 편집기나 최종 렌더러를 전환하지 않으며/),
+      screen.getByText(/지금 쓰는 3D 편집기나 최종 렌더러는 바꾸지 않아요/),
     ).toBeTruthy();
   });
 
@@ -177,14 +177,14 @@ describe("Studio BG3D explicit Babylon diagnostic", () => {
       status: "error",
       backend: "webgpu",
       message:
-        "이 브라우저에서 WebGPU를 사용할 수 없습니다. WebGL2 진단은 자동 실행하지 않았습니다.",
+        "이 브라우저에서 WebGPU를 사용할 수 없어요. WebGL2 진단은 자동 실행하지 않았어요.",
     });
     const retry = screen.getByRole("button", {
       name: "Babylon WebGPU 진단 실행",
     });
 
     expect(screen.getByRole("alert").textContent).toContain(
-      "WebGL2 진단은 자동 실행하지 않았습니다.",
+      "WebGL2 진단은 자동 실행하지 않았어요.",
     );
     expect(retry.textContent).toContain("WebGPU 다시 진단");
 

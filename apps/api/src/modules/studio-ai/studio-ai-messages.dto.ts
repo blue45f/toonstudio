@@ -52,7 +52,7 @@ const ImageBlockSchema = z
           .string()
           .min(16)
           .max(STUDIO_AI_MESSAGES_LIMITS.maxImageBase64Chars)
-          .regex(BASE64_PATTERN, "이미지 데이터 형식이 올바르지 않습니다."),
+          .regex(BASE64_PATTERN, "이미지 데이터 형식이 올바르지 않아요."),
       })
       .strict(),
     cache_control: CacheControlSchema.optional(),
@@ -105,10 +105,10 @@ export const StudioAiMessagesSchema = z
   .strict()
   .superRefine((value, context) => {
     if (value.messages[0]?.role !== "user") {
-      context.addIssue({ code: "custom", path: ["messages", 0, "role"], message: "첫 메시지는 사용자 메시지여야 합니다." });
+      context.addIssue({ code: "custom", path: ["messages", 0, "role"], message: "첫 메시지는 사용자 메시지여야 해요." });
     }
     if (value.messages.at(-1)?.role !== "user") {
-      context.addIssue({ code: "custom", path: ["messages"], message: "마지막 메시지는 사용자 메시지여야 합니다." });
+      context.addIssue({ code: "custom", path: ["messages"], message: "마지막 메시지는 사용자 메시지여야 해요." });
     }
     let textChars = typeof value.system === "string"
       ? value.system.length
@@ -123,23 +123,23 @@ export const StudioAiMessagesSchema = z
           images += 1;
           imageChars += block.source.data.length;
           if (message.role !== "user") {
-            context.addIssue({ code: "custom", path: ["messages"], message: "이미지는 사용자 메시지에만 넣을 수 있습니다." });
+            context.addIssue({ code: "custom", path: ["messages"], message: "이미지는 사용자 메시지에만 넣을 수 있어요." });
           }
         }
       }
     }
     if (textChars > STUDIO_AI_MESSAGES_LIMITS.maxTotalTextChars) {
-      context.addIssue({ code: "custom", path: ["messages"], message: "AI 요청 글이 너무 깁니다." });
+      context.addIssue({ code: "custom", path: ["messages"], message: "AI 요청 글이 너무 길어요." });
     }
     if (images > STUDIO_AI_MESSAGES_LIMITS.maxImages) {
-      context.addIssue({ code: "custom", path: ["messages"], message: "이미지는 한 번에 4장까지 보낼 수 있습니다." });
+      context.addIssue({ code: "custom", path: ["messages"], message: "이미지는 한 번에 4장까지 보낼 수 있어요." });
     }
     if (imageChars > STUDIO_AI_MESSAGES_LIMITS.maxTotalImageBase64Chars) {
-      context.addIssue({ code: "custom", path: ["messages"], message: "이미지 용량 합계가 너무 큽니다." });
+      context.addIssue({ code: "custom", path: ["messages"], message: "이미지 용량 합계가 너무 커요." });
     }
     const schema = value.output_config?.format?.schema;
     if (schema && JSON.stringify(schema).length > STUDIO_AI_MESSAGES_LIMITS.maxSchemaChars) {
-      context.addIssue({ code: "custom", path: ["output_config", "format"], message: "출력 형식 정의가 너무 깁니다." });
+      context.addIssue({ code: "custom", path: ["output_config", "format"], message: "출력 형식 정의가 너무 길어요." });
     }
   });
 

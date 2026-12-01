@@ -210,7 +210,7 @@ describe("production scope at the actual React page", () => {
     expect(document.querySelector("[data-workspace-mode]")?.getAttribute("data-workspace-mode")).toBe(
       "server-work",
     );
-    expect(screen.getByText("등록된 제작 작업이 없습니다")).toBeTruthy();
+    expect(screen.getByText("등록된 제작 작업이 없어요")).toBeTruthy();
     expect(screen.queryByText("대사와 장면 의도 확정")).toBeNull();
     expect(screen.queryByText("3컷 시선 방향 불일치")).toBeNull();
     expect(database.kvSet).not.toHaveBeenCalled();
@@ -269,8 +269,8 @@ describe("production scope at the actual React page", () => {
     mount("/studio/share?scope=remix%3Achapter-1");
     await screen.findByText("이 기기에 저장됨");
 
-    expect(screen.getByText("이 모드에서는 초대 링크를 만들 수 없습니다")).toBeTruthy();
-    expect(screen.getByText(/인증 토큰으로 인정하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText("이 모드에서는 초대 링크를 만들 수 없어요")).toBeTruthy();
+    expect(screen.getByText(/인증 토큰으로 인정하지 않아요/u)).toBeTruthy();
     expect(database.kvSet).not.toHaveBeenCalled();
   });
 
@@ -278,7 +278,7 @@ describe("production scope at the actual React page", () => {
     mount("/studio/join?scope=work%3Achapter-1&invite=ts-local-token", "join");
     await screen.findByText("팀에 저장됨");
 
-    expect(screen.getByText("이 링크는 서버에서 검증되지 않았습니다")).toBeTruthy();
+    expect(screen.getByText("이 링크는 서버에서 검증되지 않았어요")).toBeTruthy();
     expect(screen.getByText(/권한 부여 안 됨/u)).toBeTruthy();
     expect(database.kvSet).not.toHaveBeenCalled();
   });
@@ -287,8 +287,8 @@ describe("production scope at the actual React page", () => {
     database.kvGet.mockResolvedValueOnce("{corrupt");
     mount("/studio/projects?scope=remix%3Achapter-1", "projects");
 
-    await screen.findByText("손상된 값을 빈 데이터로 덮어쓰지 않았습니다.");
-    expect(screen.getByRole("alert").textContent).toContain("안전하게 열지 못했습니다");
+    await screen.findByText("손상된 값을 빈 데이터로 덮어쓰지 않았어요.");
+    expect(screen.getByRole("alert").textContent).toContain("안전하게 열지 못했어요");
     expect(database.kvSet).not.toHaveBeenCalled();
   });
 });

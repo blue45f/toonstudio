@@ -90,7 +90,7 @@ export async function beginResearchCreditCharge(
     throw new ResearchCreditError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 리서치 크레딧 차감을 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 리서치 크레딧 차감을 실행할 수 없어요.",
     );
   }
   const units = Math.floor(input.estimatedUnits);
@@ -98,14 +98,14 @@ export async function beginResearchCreditCharge(
     throw new ResearchCreditError(
       "RESEARCH_CHARGE_INVALID",
       400,
-      "리서치 차감 단위가 올바르지 않습니다.",
+      "리서치 차감 단위가 올바르지 않아요.",
     );
   }
   if (units > RESEARCH_CREDIT_RESERVATION_MAX_UNITS) {
     throw new ResearchCreditError(
       "RESEARCH_CHARGE_TOO_LARGE",
       400,
-      `리서치 1요청의 차감 상한(${RESEARCH_CREDIT_RESERVATION_MAX_UNITS}단위)을 넘었습니다.`,
+      `리서치 1요청의 차감 상한(${RESEARCH_CREDIT_RESERVATION_MAX_UNITS}단위)을 넘었어요.`,
     );
   }
   if (units === 0) return { charged: false };
@@ -125,7 +125,7 @@ export async function beginResearchCreditCharge(
     throw new ResearchCreditError(
       "RESEARCH_CHARGE_FAILED",
       402,
-      "리서치 크레딧 예약에 실패했습니다. 잔액을 확인하세요.",
+      "리서치 크레딧 예약에 실패했어요. 잔액을 확인하세요.",
     );
   }
 }

@@ -172,7 +172,7 @@ export function ProductionMyReviewTriageSection({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "수정요청·재검수·승인 대기와 담당자로 좁힌 뒤 대상 컷으로 바로 들어갑니다. 뒤로 가기를 누르면 선택한 필터가 그대로 유지됩니다.",
+              "수정요청, 재검수, 승인 대기 상태와 담당자로 좁힌 뒤 대상 컷으로 바로 들어가요. 뒤로 가기를 눌러도 고른 필터는 그대로예요.",
               "Filter by changes requested, re-review, awaiting approval, and assignee to open the exact target cut. Browser Back preserves your filters.",
             )}
           </p>
@@ -333,7 +333,7 @@ export function ProductionMyReviewTriageSection({
           className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-5 text-center text-xs text-fg-2"
         >
           <p className="font-semibold text-fg">
-            {bt("선택한 상태·담당자 조건에 해당하는 검수 항목이 없습니다.", "No review items match the selected status and assignee filters.")}
+            {bt("고른 상태와 담당자에 맞는 검수 항목이 없어요.", "No review items match the selected status and assignee filters.")}
           </p>
           {hasActiveFilter ? (
             <button

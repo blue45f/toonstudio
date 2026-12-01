@@ -118,10 +118,10 @@ export function addProductionEpisode(
   const title = input.title.trim();
   if (!title) return { ok: false, error: "회차 제목을 입력해 주세요." };
   if (!Number.isSafeInteger(input.episodeNo) || input.episodeNo < 1) {
-    return { ok: false, error: "회차 번호는 1 이상의 정수여야 합니다." };
+    return { ok: false, error: "회차 번호는 1 이상의 정수여야 해요." };
   }
   if (state.episodes.some((episode) => episode.episodeNo === input.episodeNo)) {
-    return { ok: false, error: "이미 같은 회차 번호가 있습니다." };
+    return { ok: false, error: "이미 같은 회차 번호가 있어요." };
   }
   const episode: ProductionEpisode = {
     id: nextWorkflowId("ep"), episodeNo: input.episodeNo, title, stage: "outline", assigneeRole: "artist",
@@ -134,7 +134,7 @@ export function addProductionVersion(
   input: { episodeId: string; stage: ProductionStage; authorRole: ProductionRole; note: string },
 ): WorkflowResult {
   const episode = episodeOf(state, input.episodeId);
-  if (!episode) return { ok: false, error: "회차를 찾을 수 없습니다." };
+  if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   const revision = state.versions.filter((version) => version.episodeId === input.episodeId).length + 1;
   const version: ProductionVersion = {
     id: nextWorkflowId("ver"), episodeId: input.episodeId, stage: input.stage, revision,
@@ -155,11 +155,11 @@ export function requestProductionReview(
   input: { episodeId: string; versionId: string; actorRole: ProductionRole },
 ): WorkflowResult {
   const episode = episodeOf(state, input.episodeId);
-  if (!episode) return { ok: false, error: "회차를 찾을 수 없습니다." };
+  if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   const version = state.versions.find((candidate) => candidate.id === input.versionId);
-  if (!version || version.episodeId !== input.episodeId) return { ok: false, error: "버전을 찾을 수 없습니다." };
+  if (!version || version.episodeId !== input.episodeId) return { ok: false, error: "버전을 찾을 수 없어요." };
   if (state.queue.some((item) => item.versionId === input.versionId && (item.status === "pending" || item.status === "resubmitted"))) {
-    return { ok: false, error: "이미 검수 중인 버전입니다." };
+    return { ok: false, error: "이미 검수 중인 버전이에요." };
   }
   const item: ReviewQueueItem = {
     id: nextWorkflowId("q"), episodeId: input.episodeId, versionId: input.versionId, status: "pending", reviewerNote: "",
@@ -179,12 +179,12 @@ export function decideProductionReview(
   input: { queueId: string; decision: ReviewDecision; note: string },
 ): WorkflowResult {
   const item = state.queue.find((candidate) => candidate.id === input.queueId);
-  if (!item) return { ok: false, error: "검수 건을 찾을 수 없습니다." };
+  if (!item) return { ok: false, error: "검수 건을 찾을 수 없어요." };
   if (item.status !== "pending" && item.status !== "resubmitted") {
-    return { ok: false, error: "이미 결정된 검수 건입니다." };
+    return { ok: false, error: "이미 결정된 검수 건이에요." };
   }
   const episode = episodeOf(state, item.episodeId);
-  if (!episode) return { ok: false, error: "회차를 찾을 수 없습니다." };
+  if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   const nextStage: ProductionStage = input.decision === "approved" ? "ready" : "color";
   const nextAssignee: ProductionRole = input.decision === "approved" ? "pd" : "artist";
   const next: ProductionWorkflowState = {
@@ -206,10 +206,10 @@ export function resubmitProductionReview(
   input: { queueId: string },
 ): WorkflowResult {
   const item = state.queue.find((candidate) => candidate.id === input.queueId);
-  if (!item) return { ok: false, error: "검수 건을 찾을 수 없습니다." };
-  if (item.status !== "changes-requested") return { ok: false, error: "수정 요청 상태의 건만 재제출할 수 있습니다." };
+  if (!item) return { ok: false, error: "검수 건을 찾을 수 없어요." };
+  if (item.status !== "changes-requested") return { ok: false, error: "수정 요청 상태의 건만 재제출할 수 있어요." };
   const episode = episodeOf(state, item.episodeId);
-  if (!episode) return { ok: false, error: "회차를 찾을 수 없습니다." };
+  if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   const next: ProductionWorkflowState = {
     ...state,
     queue: state.queue.map((candidate) => (candidate.id === input.queueId ? { ...candidate, status: "resubmitted" } : candidate)),
@@ -235,9 +235,9 @@ export function handoffProductionEpisode(
   input: { episodeId: string; toRole: ProductionRole },
 ): WorkflowResult {
   const episode = episodeOf(state, input.episodeId);
-  if (!episode) return { ok: false, error: "회차를 찾을 수 없습니다." };
+  if (!episode) return { ok: false, error: "회차를 찾을 수 없어요." };
   if (!HANDOFF_ALLOWED[episode.assigneeRole].includes(input.toRole)) {
-    return { ok: false, error: `${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없습니다.` };
+    return { ok: false, error: `${PRODUCTION_ROLE_LABELS[episode.assigneeRole]}에서 ${PRODUCTION_ROLE_LABELS[input.toRole]}(으)로는 인계할 수 없어요.` };
   }
   const next: ProductionWorkflowState = {
     ...state,

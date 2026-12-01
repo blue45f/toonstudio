@@ -15,7 +15,7 @@ export class StudioBg3dBundleParamsDto extends createZodDto(keySchema) {}
 export class StudioBg3dBundleArtifactParamsDto extends createZodDto(keySchema.extend({ role: z.enum(STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES) }).strict()) {}
 export class PrepareStudioBg3dBundleDto extends createZodDto(z.object({ manifest: z.unknown(), writeContext: StudioScopedAssetContextSchema }).strict()) {}
 export class StudioBg3dBundleMutationDto extends createZodDto(z.object({ writeContext: StudioScopedAssetContextSchema }).strict()) {}
-const actor = (value?: string) => { if (!value) throw new ForbiddenException("로그인이 필요합니다."); return value; };
+const actor = (value?: string) => { if (!value) throw new ForbiddenException("로그인이 필요해요."); return value; };
 const key = (params: StudioBg3dBundleParamsDto) => ({ workId: params.id, bundleId: params.bundleId, renderRevisionId: params.renderRevisionId });
 
 @Controller("/creator/works/:id/bg3d-bundles/:bundleId/revisions/:renderRevisionId")

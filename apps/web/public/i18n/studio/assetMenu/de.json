@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "KI-Assets erstellen",
   "studio.assetMenu.aiCreatorIdle": "Erstellung von KI-Assets",
   "studio.assetMenu.aiCreatorSubtext": "Erstellen Sie Ihr eigenes Material mit Beschreibungen",
-  "studio.assetMenu.aiDisclosureLine1": "Erstellen Sie Bilder mit generativer KI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Erstellen Sie Bilder mit generativer KI (ohne eigenen Bildschlüssel: die kostenlose Bild-KI von Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Ein Abzeichen wird angezeigt,",
   "studio.assetMenu.aiDisclosureLine3": "Ich erschaffe keine Werke anderer Leute oder realer Menschen.",
   "studio.assetMenu.promptPlaceholder": "Beispiele: Hintergrund in einer verregneten Gasse, magische Requisiten, Charakter mit überraschtem Gesichtsausdruck",

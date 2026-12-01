@@ -41,7 +41,7 @@ export async function exportStudioAppearanceSvg(
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
       + `<title>원고 외관 보존 · 무손실 PNG</title>`
-      + `<desc>현재 내보내기 해상도의 원고 픽셀을 보존합니다. 획과 글자는 벡터로 편집할 수 없습니다.</desc>`
+      + `<desc>현재 내보내기 해상도의 원고 픽셀을 보존해요. 획과 글자는 벡터로 편집할 수 없어요.</desc>`
       + `<image width="${width}" height="${height}" href="${png}"/>`
       + `</svg>`,
     pixelWidth: width,

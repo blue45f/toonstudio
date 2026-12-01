@@ -86,7 +86,7 @@ Page의 `fovBasis`와 저장 상태 플래그는 파서가 노출하지 않으�
 관련 50파일·664개 회귀와 실제 파일 업로드→평행 Page 적용→Undo/Redo→PNG 캡처→저장 후 새 마운트를
 검증했다. 상세 범위와 발견한 경계는 [카메라 복원 검증](../reports/sketchup-camera-restore-2026-10-29.md)에 기록한다.
 
-## 한눈에 보기
+## 요약
 
 `.skp`를 고르면 브라우저 안에서 자체 포함 GLB로 변환해 기존 GLB 가져오기 경로(검증 Worker, 기기별 예산, 라이브러리 저장)에 합류한다. 파일은 외부로 전송하지 않는다. 변환은 요청마다 새로 만든 전용 Worker에서 실행하고, 끝나거나 취소·시간 초과가 되면 Worker를 종료한다.
 
@@ -184,7 +184,7 @@ OpenSKP 1.3.0 README와 소스에서 확인한 사실에 맞춘다.
 
 전체 가져오기를 사용자가 취소하면 다른 형식과 같은 `aborted`로 끝난다. 코드 안의 세부 원인(`reason`)은 진단·테스트용이며 사용자 문구가 아니다.
 
-## 변환 보고서 v1 — 안정 계약
+## 변환 보고서 v1: 안정 계약
 
 스키마 정본은 `studio-bg3d-skp-import-report.ts`의 `studioBg3dSkpImportReportSchema`(zod)다. 보고서를 만드는 쪽(`studio-bg3d-skp-report-builder.ts`)은 zod 없이 이 타입만 `import type`으로 쓰고, 변환 Worker의 모듈 그래프에는 zod가 들어가지 않는다(`studio-bg3d-skp-worker-boundary.test.ts`가 고정). `kind = "toonstudio-bg3d-skp-import-report"`, `version = 1`. 컴포넌트·태그·장면 이름 연결(SKP 사이드카)과 이름 검색은 저장된 `skpImport`의 이름만 읽는다([3D 장면의 컴포넌트·태그·장면 정보](bg3d-components-tags-scenes.md)).
 

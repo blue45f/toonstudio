@@ -58,14 +58,14 @@ function sortPresets(values: readonly CharacterPartPresetV1[]): readonly Charact
 function parseStored(raw: string | null): readonly CharacterPartPresetV1[] {
   if (raw === null || raw.length === 0) return Object.freeze([]);
   if (new TextEncoder().encode(raw).byteLength > MAX_SERIALIZED_BYTES) {
-    throw new Error("저장된 캐릭터 프리셋 데이터가 허용 크기를 넘었습니다.");
+    throw new Error("저장된 캐릭터 프리셋 데이터가 허용 크기를 넘었어요.");
   }
   const value: unknown = JSON.parse(raw);
   if (!Array.isArray(value) || value.length > MAX_PRESETS) {
-    throw new Error("저장된 캐릭터 프리셋 목록이 올바르지 않습니다.");
+    throw new Error("저장된 캐릭터 프리셋 목록이 올바르지 않아요.");
   }
   if (!value.every(isCharacterPartPresetV1)) {
-    throw new Error("일부 캐릭터 프리셋 형식이 올바르지 않습니다.");
+    throw new Error("일부 캐릭터 프리셋 형식이 올바르지 않아요.");
   }
   return sortPresets(value.map(parseCharacterPartPresetV1));
 }
@@ -115,7 +115,7 @@ export function createCharacterPartPresetStore(
   const failure = (error: unknown): CharacterPartPresetStoreSnapshot => publish({
     ...snapshot,
     status: "error",
-    message: error instanceof Error ? error.message : "프리셋 SQLite 저장소를 사용하지 못했습니다.",
+    message: error instanceof Error ? error.message : "프리셋 SQLite 저장소를 사용하지 못했어요.",
     revision: snapshot.revision + 1,
   });
   const ready = (presets: readonly CharacterPartPresetV1[]) => publish({
@@ -127,7 +127,7 @@ export function createCharacterPartPresetStore(
       const presets = update(parseStored(await storage.get(CHARACTER_PART_PRESET_STORAGE_KEY)));
       const serialized = JSON.stringify(presets);
       if (new TextEncoder().encode(serialized).byteLength > MAX_SERIALIZED_BYTES) {
-        throw new Error("프리셋 저장 공간이 가득 찼습니다. 사용하지 않는 프리셋을 삭제해 주세요.");
+        throw new Error("프리셋 저장 공간이 가득 찼어요. 사용하지 않는 프리셋을 삭제해 주세요.");
       }
       await storage.set(CHARACTER_PART_PRESET_STORAGE_KEY, serialized);
       return ready(presets);
@@ -137,7 +137,7 @@ export function createCharacterPartPresetStore(
   });
 
   const saveMany = (inputs: readonly unknown[]) => {
-    if (inputs.length > MAX_PRESETS) throw new Error("프리셋 목록 형식이 올바르지 않습니다.");
+    if (inputs.length > MAX_PRESETS) throw new Error("프리셋 목록 형식이 올바르지 않아요.");
     // Validate every entry before touching storage, then persist the complete import once.
     const incoming = inputs.map(parseCharacterPartPresetV1);
     return mutate((presets) => {

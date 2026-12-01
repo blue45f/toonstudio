@@ -220,12 +220,12 @@ export const LOCALE_TYPOGRAPHY_PROFILES: Readonly<
 };
 
 export const VERIFIED_SAFE_ALTERNATIVES: readonly SafeCommercialAlternative[] = [
-  { alternativeId: "alt-font-pretendard", assetKind: "font", name: "Pretendard (프리텐다드)", licenseBadge: "SIL OFL 1.1", provider: "OFL 오픈 폰트", noteKo: "상업 웹툰 말풍선·임베딩·2차 저작물 전면 허용" },
+  { alternativeId: "alt-font-pretendard", assetKind: "font", name: "Pretendard (프리텐다드)", licenseBadge: "SIL OFL 1.1", provider: "OFL 오픈 폰트", noteKo: "상업 웹툰 말풍선, 임베딩, 2차 저작물 전면 허용" },
   { alternativeId: "alt-font-nanum-square-neo", assetKind: "font", name: "나눔스퀘어 네오", licenseBadge: "SIL OFL 1.1", provider: "NAVER OFL", noteKo: "모바일 세로 스크롤 가독성 검증 · 상업 무료" },
   { alternativeId: "alt-3d-cc0-city-block", assetKind: "model-3d", name: "ToonStudio 도심 골목 모듈 팩", licenseBadge: "CC0", provider: "ToonStudio CC0 공용 라이브러리", noteKo: "저작자 표기 불필요 · 국내외 유료 연재 완전 자유" },
   { alternativeId: "alt-3d-cc0-interior", assetKind: "model-3d", name: "CC0 현대 실내·사무실 세트", licenseBadge: "CC0", provider: "ToonStudio CC0 공용 라이브러리", noteKo: "라이선스 분쟁 없는 검증 3D 배경 키트" },
-  { alternativeId: "alt-brush-cc0-gpen", assetKind: "brush", name: "오픈 잉크 G펜 & 효과선 팩", licenseBadge: "CC0", provider: "ToonStudio 기본 번들", noteKo: "선화·효과선·식자 브러시 상업 출판 무제한 허용" },
-  { alternativeId: "alt-tex-cc0-screentone", assetKind: "texture", name: "CC0 종이 질감 · 망점 스크린톤", licenseBadge: "CC0", provider: "ToonStudio 기본 번들", noteKo: "인쇄·전자책·글로벌 플랫폼 배포 안전" },
+  { alternativeId: "alt-brush-cc0-gpen", assetKind: "brush", name: "오픈 잉크 G펜 & 효과선 팩", licenseBadge: "CC0", provider: "ToonStudio 기본 번들", noteKo: "선화, 효과선, 식자 브러시 상업 출판 무제한 허용" },
+  { alternativeId: "alt-tex-cc0-screentone", assetKind: "texture", name: "CC0 종이 질감 · 망점 스크린톤", licenseBadge: "CC0", provider: "ToonStudio 기본 번들", noteKo: "인쇄, 전자책, 글로벌 플랫폼 배포 안전" },
   { alternativeId: "alt-sfx-cc0-action", assetKind: "sfx-template", name: "CC0 액션 의성어 템플릿 팩", licenseBadge: "상업 무료 검증", provider: "ToonStudio 기본 번들", noteKo: "다국어 식자 교체 대응 상업 무료 SFX 벡터" },
 ];
 

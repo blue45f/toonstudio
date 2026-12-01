@@ -124,7 +124,7 @@ describe("StudioGeneric3dModelModePanel", () => {
     render(<StudioGeneric3dModelModePanel {...props} />);
 
     expect(screen.getByText(`조작 가능 1/${props.proxies.length}`)).toBeTruthy();
-    expect(screen.getByText("가이드는 구도 참고용이며 메시를 변형하지 않습니다. 정적 부위 이동은 이음새가 벌어질 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("가이드는 구도를 잡는 참고용이라 메시를 변형하지 않아요. 움직이지 않는 부위를 옮기면 이음새가 벌어질 수 있어요.")).toBeTruthy();
     const headButton = screen.getByRole("button", { name: /머리\s*가이드/ });
     fireEvent.click(headButton);
     expect(props.onProxySelect).toHaveBeenCalledWith(
@@ -150,7 +150,7 @@ describe("StudioGeneric3dModelModePanel", () => {
 
     expect(screen.getByRole("alert").textContent).toContain("사용 차단");
     // A4 D4 (R11): 실패 코드는 집계 경계에서 해석돼 이관 전 생산자 원문이 표시된다.
-    expect(screen.getAllByText(/이 기기의 3D 모델 용량 기준을 초과했습니다/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/이 기기의 3D 모델 용량 기준을 초과했어요/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "전체" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "부위" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "포즈" }).hasAttribute("disabled")).toBe(true);

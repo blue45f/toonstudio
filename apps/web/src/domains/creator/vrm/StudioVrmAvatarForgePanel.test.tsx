@@ -65,6 +65,82 @@ describe("StudioVrmAvatarForgePanel VRM generation", () => {
     expect(file.size).toBeGreaterThan(200);
     expect(screen.getByRole("status").textContent).toContain("웨이브 디바");
   });
+
+  it("downloads a VRM 0.0 copy while the poser keeps the VRM 1.0 file", async () => {
+    const blobs: Blob[] = [];
+    const names: string[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:vrm0";
+    });
+    const originalCreate: unknown = Reflect.get(URL, "createObjectURL");
+    const originalRevoke: unknown = Reflect.get(URL, "revokeObjectURL");
+    Reflect.set(URL, "createObjectURL", createObjectURL);
+    Reflect.set(URL, "revokeObjectURL", vi.fn());
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    try {
+      const { onGeneratedFile } = renderPanel();
+      const vrm0 = screen.getByRole("button", { name: "VRM 0.0 내보내기(호환)" }) as HTMLButtonElement;
+      expect(vrm0.disabled).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      fireEvent.click(vrm0);
+      await waitFor(() => expect(names).toEqual(["웨이브 디바-vrm0.vrm"]), { timeout: 5_000 });
+      // 썸네일 SVG 도 Blob URL 을 거치므로 VRM Blob 만 고른다.
+      const vrmBlobs = blobs.filter((blob) => blob.type === "model/gltf-binary");
+      expect(vrmBlobs).toHaveLength(1);
+      const bytes = new Uint8Array(await vrmBlobs[0]!.arrayBuffer());
+      const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + new DataView(bytes.buffer).getUint32(12, true))));
+      expect(json.extensionsUsed).toContain("VRM");
+      expect(json.extensions.VRM.specVersion).toBe("0.0");
+      // 포저에 넘긴 파일은 그대로 VRM 1.0 이다.
+      const file = vi.mocked(onGeneratedFile).mock.calls[0]?.[0] as File;
+      const original = new Uint8Array(await file.arrayBuffer());
+      const originalJson = JSON.parse(new TextDecoder().decode(original.subarray(20, 20 + new DataView(original.buffer).getUint32(12, true))));
+      expect(originalJson.extensionsUsed).toContain("VRMC_vrm");
+    } finally {
+      click.mockRestore();
+      Reflect.set(URL, "createObjectURL", originalCreate);
+      Reflect.set(URL, "revokeObjectURL", originalRevoke);
+    }
+  });
+
+  it("asks for a reload, not a new VRM, when the VRM 0.0 converter chunk cannot be loaded", async () => {
+    vi.doMock("./studio-vrm-export-vrm0", () => {
+      throw new TypeError("Failed to fetch dynamically imported module");
+    });
+    try {
+      const { onGeneratedFile } = renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      fireEvent.click(screen.getByRole("button", { name: "VRM 0.0 내보내기(호환)" }));
+      expect(await screen.findByText(/VRM 0\.0 변환 도구를 불러오지 못했어요\. 인터넷 연결을 확인한 뒤 페이지를 새로 고쳐/u)).toBeTruthy();
+    } finally {
+      vi.doUnmock("./studio-vrm-export-vrm0");
+    }
+  });
+
+  it("points to the VRM 1.0 file, not a reload, when the VRM 0.0 conversion itself fails", async () => {
+    // 변환은 결정적이라 새로 고치거나 다시 만들어도 같은 결과다 — 불러온 모듈의 변환이 실패하면 1.0 파일을 쓰라고만 한다.
+    vi.doMock("./studio-vrm-export-vrm0", () => ({
+      convertStudioVrmToVrm0: () => {
+        throw new RangeError("conversion failed");
+      },
+      studioVrm0FileName: (fileName: string) => fileName,
+    }));
+    try {
+      const { onGeneratedFile } = renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      fireEvent.click(screen.getByRole("button", { name: "VRM 0.0 내보내기(호환)" }));
+      expect(await screen.findByText("VRM 0.0 파일을 만들지 못했어요. 이 캐릭터는 VRM 1.0 파일로 내려받아 주세요.")).toBeTruthy();
+      expect(screen.queryByText(/새로 고쳐/u)).toBeNull();
+    } finally {
+      vi.doUnmock("./studio-vrm-export-vrm0");
+    }
+  });
 });
 
 describe("StudioVrmAvatarForgePanel body creator", () => {
@@ -184,7 +260,7 @@ describe("StudioVrmAvatarForgePanel body creator", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "체형" }));
     expect(screen.getByRole("alert").textContent).toContain(
-      "아바타 조형을 잠시 중단했습니다.",
+      "아바타 조형을 잠시 중단했어요.",
     );
     fireEvent.click(screen.getByRole("tab", { name: "헤어" }));
     expect((screen.getByRole("button", { name: "숏" }) as HTMLButtonElement).disabled).toBe(true);

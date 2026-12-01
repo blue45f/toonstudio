@@ -3,20 +3,22 @@
  * 절대 API 키/토큰 원문을 출력하거나 저장하지 않으며 유료 과금 ₩0(Fail-Closed)만 허용한다.
  */
 
+import { requestCreativeAssist, reviewLocalManuscript, sanitizeManuscript } from "./creative-assist.mjs";
+
 export const FREE_AI_14_MODES_CATALOG = Object.freeze([
   { id: "idea-remix", labelKo: "5가지 발상 리믹스", categoryKo: "기획·스토리", benchmark: "플롯르 AI · Canva" },
   { id: "script-to-cuts", labelKo: "대본 → 컷 분할", categoryKo: "기획·스토리", benchmark: "튜닝 AI · 플롯르 AI" },
   { id: "dialogue-polish", labelKo: "말풍선 대사 다듬기", categoryKo: "기획·스토리", benchmark: "튜닝 AI · Figma AI" },
-  { id: "export-preflight-coach", labelKo: "마감·소개글 점검", categoryKo: "마감·효과·현지화", benchmark: "Canva · 편집 검수" },
+  { id: "export-preflight-coach", labelKo: "마감·소개글 점검", categoryKo: "마감, 효과, 현지화", benchmark: "Canva · 편집 검수" },
   { id: "character-bible-forge", labelKo: "캐릭터 바이블 생성", categoryKo: "기획·스토리", benchmark: "플롯르 AI · 튜닝 AI" },
   { id: "continuity-plot-audit", labelKo: "설정 오류·개연성 검수", categoryKo: "기획·스토리", benchmark: "플롯르 AI · 편집부" },
-  { id: "bg3d-camera-blocking", labelKo: "3D 배경·카메라 블로킹", categoryKo: "연출·3D·채색", benchmark: "CSP AI · Blender" },
-  { id: "color-mood-director", labelKo: "감정별 배색·조명 디렉터", categoryKo: "연출·3D·채색", benchmark: "Adobe Firefly · 페인터" },
-  { id: "sfx-onomatopoeia-lab", labelKo: "한·일·영 효과음 랩", categoryKo: "마감·효과·현지화", benchmark: "튜닝 AI · 글로벌 식자" },
-  { id: "photoshop-fx-recipe", labelKo: "포토샵 FX·ACR 보정 레시피", categoryKo: "연출·3D·채색", benchmark: "Adobe Firefly · Krita AI" },
-  { id: "scroll-pacing-auditor", labelKo: "세로 스크롤 호흡·엔딩 분석", categoryKo: "마감·효과·현지화", benchmark: "웹툰 페인터 · Canva" },
-  { id: "thumbnail-hook-optimizer", labelKo: "썸네일·제목 카피 A/B", categoryKo: "마감·효과·현지화", benchmark: "Canva · Figma AI" },
-  { id: "localization-glossary-check", labelKo: "다국어 번역 용어집·문화 검수", categoryKo: "마감·효과·현지화", benchmark: "글로벌 현지화 · Figma" },
+  { id: "bg3d-camera-blocking", labelKo: "3D 배경·카메라 블로킹", categoryKo: "연출, 3D, 채색", benchmark: "CSP AI · Blender" },
+  { id: "color-mood-director", labelKo: "감정별 배색·조명 디렉터", categoryKo: "연출, 3D, 채색", benchmark: "Adobe Firefly · 페인터" },
+  { id: "sfx-onomatopoeia-lab", labelKo: "한·일·영 효과음 랩", categoryKo: "마감, 효과, 현지화", benchmark: "튜닝 AI · 글로벌 식자" },
+  { id: "photoshop-fx-recipe", labelKo: "포토샵 FX·ACR 보정 레시피", categoryKo: "연출, 3D, 채색", benchmark: "Adobe Firefly · Krita AI" },
+  { id: "scroll-pacing-auditor", labelKo: "세로 스크롤 호흡·엔딩 분석", categoryKo: "마감, 효과, 현지화", benchmark: "웹툰 페인터 · Canva" },
+  { id: "thumbnail-hook-optimizer", labelKo: "썸네일·제목 카피 A/B", categoryKo: "마감, 효과, 현지화", benchmark: "Canva · Figma AI" },
+  { id: "localization-glossary-check", labelKo: "다국어 번역 용어집·문화 검수", categoryKo: "마감, 효과, 현지화", benchmark: "글로벌 현지화 · Figma" },
   { id: "mcp-workflow-macro", labelKo: "자연어 → MCP 툴 매크로", categoryKo: "MCP 자동화", benchmark: "ComfyUI · Figma AI" },
 ]);
 
@@ -183,7 +185,7 @@ export function inspectSafeFreeQuotaStatus(env = process.env) {
       model: openrouterModel,
       modelAllowed:
         openrouterModel.toLowerCase() === "openrouter/free" ||
-        openrouterModel.toLowerCase().endsWith(":free"),
+        /^[a-z0-9._-]+\/[a-z0-9._-]+:free$/iu.test(openrouterModel),
       dailyRequestCap: 100,
       safeRequestCutoff: 90,
       costUsdGuaranteed: "$0.00",
@@ -204,8 +206,18 @@ export function inspectSafeFreeQuotaStatus(env = process.env) {
   const configuredCloudCount = providers.filter(
     (p) => p.id !== "local-zero-cost-fallback" && p.configured,
   ).length;
+  const accountVendors = {
+    "openai-free-share": "OPENAI", "gemini-free": "GEMINI", "github-models-free": "GITHUB_MODELS",
+    "cloudflare-workers-ai-free": "CLOUDFLARE", "mistral-free": "MISTRAL",
+    "sambanova-free": "SAMBANOVA", "groq-free": "GROQ", "openrouter-free": "OPENROUTER",
+  };
+  for (const provider of providers) {
+    const vendor = accountVendors[provider.id];
+    const flag = `STUDIO_AI_FREE_${vendor}_CONFIRMED`;
+    provider.freeBillingConfirmed = !vendor || firstEnvValue(env, [flag, `ONPOD_API_ENV_${flag}`], "").toLowerCase() === "true";
+  }
   const activeCloudCount = providers.filter(
-    (p) => p.id !== "local-zero-cost-fallback" && p.configured && p.modelAllowed,
+    (p) => p.id !== "local-zero-cost-fallback" && p.configured && p.modelAllowed && p.freeBillingConfirmed,
   ).length;
 
   return {
@@ -214,6 +226,8 @@ export function inspectSafeFreeQuotaStatus(env = process.env) {
     guaranteedZeroCostLabel: "$0.00",
     guaranteedZeroCostKrwLabel: "₩0",
     paidBillingBlocked: true,
+    source: "local-configuration",
+    accountBalanceVerified: false,
     safetyCutoffRatio: 0.9,
     utcDay,
     nextResetUtcIso,
@@ -227,13 +241,7 @@ export function inspectSafeFreeQuotaStatus(env = process.env) {
   };
 }
 
-function redactText(raw) {
-  return String(raw || "")
-    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[A-Za-z0-9_-]{30,})\b/gu, "[비밀키 마스킹됨]")
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gu, "[이메일 비공개]");
-}
-
-export function createDivisionAndAiMcpTools({ state, persistState, syncToRemoteApi, env = process.env }) {
+export function createDivisionAndAiMcpTools({ state, persistState, apiUrl, remoteAiEnabled, dryRun, fetchImpl = fetch, env = process.env }) {
   return [
     {
       name: "studio.division.split_episode_cuts",
@@ -472,6 +480,8 @@ export function createDivisionAndAiMcpTools({ state, persistState, syncToRemoteA
           mode: { type: "string" },
           inputText: { type: "string" },
           projectTitle: { type: "string" },
+          remote: { type: "boolean", description: "연결한 ToonStudio API에서 구조화 결과를 받습니다." },
+          dryRun: { type: "boolean", description: "원격 전송과 실행 기록 저장 없이 로컬 점검만 합니다." },
         },
         required: ["mode", "inputText"],
       },
@@ -485,32 +495,49 @@ export function createDivisionAndAiMcpTools({ state, persistState, syncToRemoteA
             supportedModes: FREE_AI_14_MODES_CATALOG.map((m) => m.id),
           };
         }
-        const safeInput = redactText(args.inputText).slice(0, 6_000);
-        const title = String(args.projectTitle || state.canvas.title || "현재 원고");
-        const run = {
-          id: `ai-run-${state.ai.runs.length + 1}`,
-          mode,
-          labelKo: descriptor.labelKo,
-          provider: "local-zero-cost-fallback",
-          costGuaranteedZeroUsd: 0,
-          paidBillingBlocked: true,
-          summaryKo: `[₩0 Fail-Closed] '${title}' 대상 ${descriptor.labelKo} 초안을 생성했습니다.`,
-          inputPreview: safeInput.slice(0, 120),
-          recommendations: [
-            `${descriptor.labelKo} 핵심 점검을 현재 캔버스(${state.canvas.width}×${state.canvas.height})에 바로 적용하세요.`,
-            "유료 모델 자동 전환이 차단되어 있어 추가 과금은 $0.00(₩0)입니다.",
-          ],
-          createdAt: new Date().toISOString(),
+        const rawInput = typeof args.inputText === "string" ? args.inputText.trim() : "";
+        if (rawInput.length < 2 || rawInput.length > 6_000) {
+          return { ok: false, error: "검토할 원고를 2~6,000자로 입력하세요." };
+        }
+        if ((args.remote !== undefined && typeof args.remote !== "boolean") ||
+            (args.dryRun !== undefined && typeof args.dryRun !== "boolean")) {
+          return { ok: false, error: "remote와 dryRun은 true 또는 false로 지정하세요." };
+        }
+        const safeInput = sanitizeManuscript(rawInput);
+        const explicitTitle = typeof args.projectTitle === "string" ? sanitizeManuscript(args.projectTitle.trim())?.slice(0, 120) : "";
+        const title = explicitTitle || sanitizeManuscript(state.canvas.title || "현재 원고")?.slice(0, 120) || "현재 원고";
+        const preview = dryRun === true || args.dryRun === true;
+        const recommendations = reviewLocalManuscript(mode, safeInput ?? rawInput, state.canvas, safeInput !== null);
+        const finish = (remote) => {
+          const completed = remote.status === "completed";
+          const run = {
+            id: preview ? null : `ai-run-${state.ai.runs.length + 1}`,
+            mode, labelKo: descriptor.labelKo,
+            provider: completed ? remote.provider : "local-zero-cost-fallback",
+            costGuaranteedZeroUsd: 0, paidBillingBlocked: true,
+            summaryKo: completed
+              ? `'${title}'의 ${descriptor.labelKo} 결과를 받았습니다.`
+              : `'${title}'의 원고를 바탕으로 ${descriptor.labelKo} 작업을 준비했습니다.`,
+            inputPreview: safeInput?.slice(0, 120) ?? "",
+            recommendations,
+            remoteStatus: remote.status,
+            ...(remote.httpStatus ? { remoteHttpStatus: remote.httpStatus } : {}),
+            ...(completed ? { result: remote.result } : {}),
+            createdAt: new Date().toISOString(),
+          };
+          if (!preview) {
+            state.ai.runs.push(run);
+            persistState();
+          }
+          return { ok: true, run };
         };
-        state.ai.runs.push(run);
-        persistState();
-        syncToRemoteApi("/api/studio/ai/creative-assist", {
-          mode,
-          inputText: safeInput,
-          projectTitle: title,
-          allowZeroBillCascade: true,
-        });
-        return { ok: true, run };
+        if (preview) return finish({ status: "dry-run" });
+        if (!(args.remote ?? remoteAiEnabled)) return finish({ status: "not-requested" });
+        if (!apiUrl) return finish({ status: "not-configured" });
+        if (safeInput === null) return finish({ status: "contract-unavailable" });
+        return requestCreativeAssist(apiUrl, {
+          mode, inputText: safeInput, ...(explicitTitle ? { projectTitle: explicitTitle } : {}), allowZeroBillCascade: true,
+        }, fetchImpl).then(finish);
       },
     },
     {
@@ -564,13 +591,13 @@ export function createDivisionAndAiMcpTools({ state, persistState, syncToRemoteA
             enum: ["naver-webtoon", "kakao-webtoon", "webtoon-global", "print-cmyk"],
           },
           requireCleanRightsBom: { type: "boolean" },
-          rightsBomClean: { type: "boolean" },
+          rightsBomClean: { type: "boolean", description: "기본값은 미확인입니다. 권리 검토 완료를 확인한 경우에만 true를 전달하세요." },
         },
       },
       handler: (args = {}) => {
         const platform = String(args.platform || "naver-webtoon");
         const requireBom = args.requireCleanRightsBom !== false;
-        const bomClean = args.rightsBomClean !== false;
+        const bomClean = args.rightsBomClean === true;
         const checks = [];
 
         const minWidth = platform === "print-cmyk" ? 2_400 : 800;
@@ -579,13 +606,15 @@ export function createDivisionAndAiMcpTools({ state, persistState, syncToRemoteA
           status: state.canvas.width >= minWidth ? "pass" : "fix",
           detail: `현재 폭 ${state.canvas.width}px (기준 ${minWidth}px · ${platform})`,
         });
-        checks.push({
-          id: "rights-bom",
-          status: !requireBom || bomClean ? "pass" : "blocked",
-          detail: bomClean
-            ? "Rights BOM 상업 라이선스 검증 통과"
-            : "Rights BOM 미확인 에셋이 있어 출고를 차단합니다.",
-        });
+        if (requireBom) {
+          checks.push({
+            id: "rights-bom",
+            status: bomClean ? "pass" : "blocked",
+            detail: bomClean ? "입력에서 Rights BOM 권리 검토 완료를 확인했습니다." : "Rights BOM 권리 검토가 확인되지 않아 출고를 차단합니다.",
+          });
+        } else {
+          checks.push({ id: "rights-bom", status: "skipped", detail: "요청에 따라 Rights BOM 검사를 생략했습니다." });
+        }
         checks.push({
           id: "zero-bill-ai-provenance",
           status: "pass",

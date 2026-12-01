@@ -127,11 +127,11 @@ const PROGRESS_LABELS: Readonly<Record<StudioVrmPhotoPoseProgressStage | "infere
 };
 
 const HAND_WARNING_LABELS: Readonly<Record<StudioVrmPhotoHandWarningCode, string>> = {
-  "ambiguous-side": "같은 쪽 손이 겹쳐 보여 해당 손가락은 적용하지 않습니다.",
-  "inference-failed": "손가락 인식을 완료하지 못해 전신 포즈만 준비했습니다.",
-  "low-confidence": "손 인식 신뢰도가 낮아 해당 손가락은 적용하지 않습니다.",
-  "model-unavailable": "손 인식 모델을 준비하지 못해 전신 포즈만 준비했습니다.",
-  protocol: "손 인식 결과를 안전하게 확인하지 못해 전신 포즈만 준비했습니다.",
+  "ambiguous-side": "같은 쪽 손이 겹쳐 보여 해당 손가락은 적용하지 않아요.",
+  "inference-failed": "손가락 인식을 완료하지 못해 전신 포즈만 준비했어요.",
+  "low-confidence": "손 인식 신뢰도가 낮아 해당 손가락은 적용하지 않아요.",
+  "model-unavailable": "손 인식 모델을 준비하지 못해 전신 포즈만 준비했어요.",
+  protocol: "손 인식 결과를 안전하게 확인하지 못해 전신 포즈만 준비했어요.",
 };
 
 const LOW_CONFIDENCE_LABELS: Readonly<Record<string, string>> = {
@@ -226,8 +226,8 @@ function LowConfidenceJointList({
         ))}
       </ul>
       <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-        캐릭터에 적용하면 3D 뷰어에 노란색 마커로 표시됩니다. 마커를 클릭하면 해당 관절을
-        수동으로 조정할 수 있습니다.
+        캐릭터에 적용하면 3D 뷰어에 노란색 마커로 표시돼요. 마커를 클릭하면 해당 관절을
+        수동으로 조정할 수 있어요.
       </p>
     </div>
   );
@@ -254,8 +254,8 @@ const PHOTO_POSE_APPLY_SCOPES: ReadonlyArray<{
   readonly label: string;
   readonly hint: string;
 }> = [
-  { id: "full", label: "전신", hint: "몸통·팔·다리·손을 모두 적용" },
-  { id: "upper", label: "상체", hint: "몸통·머리·팔·손만 적용" },
+  { id: "full", label: "전신", hint: "몸통, 팔, 다리, 손을 모두 적용" },
+  { id: "upper", label: "상체", hint: "몸통, 머리, 팔, 손만 적용" },
   { id: "arms", label: "팔·손", hint: "현재 하체를 유지하고 팔과 손만 적용" },
 ] as const;
 
@@ -369,7 +369,7 @@ function SkeletonPreview({
       {imageUrl ? (
         <>
           <image href={imageUrl} width="100" height="100" preserveAspectRatio="xMidYMid slice" />
-          <rect width="100" height="100" fill="oklch(0.08 0.01 250 / 0.28)" />
+          <rect width="100" height="100" fill="var(--color-reader-canvas)" fillOpacity="0.28" />
         </>
       ) : null}
       {SKELETON_CONNECTIONS.map(([fromIndex, toIndex]) => {
@@ -612,7 +612,7 @@ export function StudioVrmPhotoPoseScanner({
       const displayedError = timedOut
         ? new StudioVrmPhotoPoseError("timeout")
         : caughtError;
-      setError(displayedError instanceof Error ? displayedError.message : frozenStatus5Text("studio.frozenStatus5.photoPose.recognizeFailed", "사진 포즈를 인식하지 못했습니다."));
+      setError(displayedError instanceof Error ? displayedError.message : frozenStatus5Text("studio.frozenStatus5.photoPose.recognizeFailed", "사진 포즈를 인식하지 못했어요."));
     } finally {
       globalThis.clearTimeout(timeout);
       bitmap?.close();
@@ -693,7 +693,7 @@ export function StudioVrmPhotoPoseScanner({
           </h4>
           <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
             사진은 서버로 보내지 않고, Worker 전처리 후 브라우저 안에서 한 사람의 전신 포즈
-            {includeHandDetection ? "와 보이는 손가락을" : "를"} 분석합니다.
+            {includeHandDetection ? "와 보이는 손가락을" : "를"} 분석해요.
           </p>
         </div>
         {busy ? (
@@ -788,7 +788,7 @@ export function StudioVrmPhotoPoseScanner({
           <LowConfidenceJointList candidate={candidate} />
           {!candidateMeetsMinimum ? (
             <p role="alert" className="text-[0.64rem] leading-relaxed text-danger">
-              신뢰도가 적용 기준보다 낮습니다. 사람이 더 크게 보이고 팔·다리가 선명한 사진을 다시 선택해 주세요.
+              신뢰도가 적용 기준보다 낮아요. 사람이 더 크게 보이고 팔·다리가 선명한 사진을 다시 선택해 주세요.
             </p>
           ) : null}
           {includeHandDetection ? (
@@ -851,7 +851,7 @@ export function StudioVrmPhotoPoseScanner({
             </div>
           </fieldset>
           {applyFailed ? (
-            <p role="alert" className="text-[0.64rem] leading-relaxed text-danger">{frozenStatus5Text("studio.frozenStatus5.photoPose.applyFailed", "포즈를 캐릭터에 적용하지 못했습니다. 다시 시도해 주세요.")}</p>
+            <p role="alert" className="text-[0.64rem] leading-relaxed text-danger">{frozenStatus5Text("studio.frozenStatus5.photoPose.applyFailed", "포즈를 캐릭터에 적용하지 못했어요. 다시 시도해 주세요.")}</p>
           ) : null}
           <div className="grid grid-cols-2 gap-2">
             <button

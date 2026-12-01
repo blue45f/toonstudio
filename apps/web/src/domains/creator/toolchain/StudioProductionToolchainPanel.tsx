@@ -91,8 +91,8 @@ export function StudioProductionToolchainPanel({
             외부 제작 도구 연결
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
-            필터·OCR·벡터화·애니메이션·영상·3D·출판 작업을 이 프로젝트의 결과물과 이력으로 연결합니다.
-            GPL 계열 실행 파일은 웹 번들에 포함하지 않고 로컬 프로세스로 격리합니다.
+            필터, OCR, 벡터화, 애니메이션, 영상, 3D, 출판 작업을 이 프로젝트의 결과물과 이력으로 연결해요.
+            GPL 계열 실행 파일은 웹 번들에 포함하지 않고 로컬 프로세스로 격리해요.
           </p>
         </div>
         <span className="inline-flex min-h-9 items-center gap-2 rounded-full bg-card px-3 text-xs font-bold text-fg-2">

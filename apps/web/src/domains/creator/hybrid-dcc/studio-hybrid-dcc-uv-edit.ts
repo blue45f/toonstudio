@@ -49,7 +49,7 @@ function source(workspace: StudioHybridDccWorkspace) {
   if (!assetId || !record) throw new Error("UV를 편집할 오브젝트를 먼저 선택하세요.");
   const admitted = validateStudioEditableMeshSerializableAuthority(record.mesh);
   if (!admitted.ok || record.meshHash !== hashStudioEditableMesh(record.mesh)) {
-    throw new Error("UV 원본 메시의 정본 결합을 확인할 수 없습니다.");
+    throw new Error("UV 원본 메시의 정본 결합을 확인할 수 없어요.");
   }
   return { assetId, record, mesh: record.mesh };
 }
@@ -135,13 +135,13 @@ export function createStudioHybridDccUvSelection(workspace: StudioHybridDccWorks
 }
 
 export function selectStudioHybridDccUvElements(model: StudioHybridDccUvEditorModel, islandIds: readonly number[], cornerIds: readonly number[]): StudioHybridDccUvSelection {
-  if (!Array.isArray(islandIds) || islandIds.length > model.islands.length) throw new Error("UV 아일랜드 선택 예산을 넘었습니다.");
-  if (!Array.isArray(cornerIds) || cornerIds.length > model.corners.length) throw new Error("UV 코너 선택 예산을 넘었습니다.");
+  if (!Array.isArray(islandIds) || islandIds.length > model.islands.length) throw new Error("UV 아일랜드 선택 예산을 넘었어요.");
+  if (!Array.isArray(cornerIds) || cornerIds.length > model.corners.length) throw new Error("UV 코너 선택 예산을 넘었어요.");
   const selectedCorners = [...new Set(cornerIds)].sort((a, b) => a - b);
-  if (selectedCorners.some((id) => !Number.isSafeInteger(id) || model.corners[id]?.halfEdgeId !== id)) throw new Error("현재 UV에 없는 코너를 선택할 수 없습니다.");
+  if (selectedCorners.some((id) => !Number.isSafeInteger(id) || model.corners[id]?.halfEdgeId !== id)) throw new Error("현재 UV에 없는 코너를 선택할 수 없어요.");
   const ids = [...new Set(islandIds)].sort((a, b) => a - b);
   const admitted = new Set(model.islands.map(({ id }) => id));
-  if (ids.some((id) => !Number.isSafeInteger(id) || !admitted.has(id))) throw new Error("현재 UV에 없는 아일랜드를 선택할 수 없습니다.");
+  if (ids.some((id) => !Number.isSafeInteger(id) || !admitted.has(id))) throw new Error("현재 UV에 없는 아일랜드를 선택할 수 없어요.");
   return {
     documentId: model.documentId, assetId: model.assetId, sourceHash: model.sourceHash,
     sourceRevision: model.sourceRevision, uvHash: model.uvHash, islandIds: ids, cornerIds: selectedCorners,
@@ -160,11 +160,11 @@ export function workspaceTransformUvIslands(workspace: StudioHybridDccWorkspace,
   const model = deriveStudioHybridDccUvEditorModel(workspace);
   if (!model || !selection || selection.documentId !== model.documentId || selection.assetId !== model.assetId
     || selection.sourceHash !== model.sourceHash || selection.sourceRevision !== model.sourceRevision || selection.uvHash !== model.uvHash) {
-    throw new Error("UV 선택이 현재 문서·오브젝트·편집 버전과 다릅니다. 다시 선택하세요.");
+    throw new Error("UV 선택이 현재 문서, 오브젝트, 편집 버전과 달라요. 다시 선택하세요.");
   }
   const admitted = selectStudioHybridDccUvElements(model, selection.islandIds, selection.cornerIds);
   if (admitted.islandIds.length === 0 && admitted.cornerIds.length === 0) throw new Error("변환할 UV 아일랜드를 먼저 선택하세요.");
-  if (!request || !["translate", "rotate", "scale"].includes(request.kind)) throw new Error("UV 변환 종류가 올바르지 않습니다.");
+  if (!request || !["translate", "rotate", "scale"].includes(request.kind)) throw new Error("UV 변환 종류가 올바르지 않아요.");
   if (request.kind === "rotate") {
     if (!Number.isFinite(request.angleRad)) throw new Error("유한한 UV 회전 각도를 입력하세요.");
   } else if (!request.value || !Number.isFinite(request.value.x) || !Number.isFinite(request.value.y)) {

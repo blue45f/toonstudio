@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function NestQualityBoard({ userIdentity, role, verified, onUnauthorized }: Props) {
-  if (!userIdentity.trim()) return <p role="alert">관리자 인증 후 NestJS 기록을 열 수 있습니다.</p>;
+  if (!userIdentity.trim()) return <p role="alert">관리자 인증을 마친 뒤에 NestJS 기록을 열 수 있어요.</p>;
   return <NestWorkspace key={userIdentity} role={role} verified={verified} onUnauthorized={onUnauthorized} />;
 }
 
@@ -47,7 +47,7 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
   function openId(id: string): void {
     const task = view?.document.tasks.find((item) => item.id === id);
     if (task) setSelected(task);
-    else setNotice("해당 항목은 현재 문서에 없습니다. 변경 이력과 가져오기 자료를 확인하세요.");
+    else setNotice("이 항목은 현재 문서에 없어요. 변경 이력과 가져오기 자료를 확인하세요.");
   }
   function documentWithTask(task: Task): NestBoardDocument {
     if (!view) throw new Error("서버 기록을 먼저 읽으세요.");
@@ -55,14 +55,14 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
       ? view.document.tasks.map((item) => item.id === task.id ? task : item) : [...view.document.tasks, task] };
   }
   async function persist(document: NestBoardDocument, reason: string): Promise<string | null> {
-    if (!canEdit) return "현재 계정은 읽기 전용입니다.";
+    if (!canEdit) return "현재 계정은 읽기 전용이에요.";
     try {
       const validated = parseNestBoardDocument(document);
-      if (!await save(validated, reason)) return "서버 저장이 완료되지 않았습니다. 초안은 현재 화면에 남아 있습니다.";
+      if (!await save(validated, reason)) return "서버 저장을 마치지 못했어요. 초안은 현재 화면에 남아 있어요.";
       setSelected(null);
       setJsonOpen(false);
       setDirty(false);
-      setNotice("서버에 검증 기록을 저장했습니다. 실제 코드·CI·병합·배포 작업은 실행하지 않았습니다.");
+      setNotice("서버에 검증 기록을 저장했어요. 실제 코드 수정, CI, 병합, 배포 작업은 실행하지 않았어요.");
       return null;
     } catch (cause) { return cause instanceof Error ? cause.message : "기록 형식을 확인하세요."; }
   }
@@ -71,13 +71,13 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
     setSelected(null);
     setJsonOpen(false);
     setDirty(false);
-    setNotice("서버의 최신 기록을 다시 읽었습니다.");
+    setNotice("서버의 최신 기록을 다시 읽었어요.");
     return true;
   }
   function exportDocument(document: NestBoardDocument, draft = false): void {
     if (!view) return;
-    try { nestExport(document, view, draft); setNotice(draft ? "미저장 초안과 서버 이력 요약을 JSON으로 내보냈습니다." : "문서 전체와 서버 이력 요약을 JSON으로 내보냈습니다."); }
-    catch (cause) { setNotice(cause instanceof Error ? cause.message : "내보내기 파일을 만들지 못했습니다."); }
+    try { nestExport(document, view, draft); setNotice(draft ? "저장하지 않은 초안과 서버 이력 요약을 JSON으로 내보냈어요." : "문서 전체와 서버 이력 요약을 JSON으로 내보냈어요."); }
+    catch (cause) { setNotice(cause instanceof Error ? cause.message : "내보내기 파일을 만들지 못했어요."); }
   }
   function addTask(): void {
     if (!view || !canEdit) return;
@@ -90,13 +90,13 @@ function NestWorkspace({ role, verified, onUnauthorized }: Omit<Props, "userIden
   const stale = !Number.isFinite(age) || age > 24 * 60 * 60 * 1000 || age < -60_000;
 
   return <section className="nest-board" aria-labelledby="nest-board-title">
-    <header className="nest-heading"><div><p className="nest-eyebrow">TOONSTUDIO / 호환성 검증</p><h1 id="nest-board-title">NestJS 호환성 검증</h1><p>API부터 실시간 협업까지, 커밋과 전후 증거를 비교합니다.</p></div><div className="nest-toolbar"><button type="button" disabled={!view} onClick={() => setJsonOpen(true)}>NestJS JSON 관리</button><button type="button" disabled={!view} onClick={() => view && exportDocument(view.document)}>기록 내보내기</button><button type="button" disabled={busy || dirty || !verified} onClick={() => void reloadAndClose()}>{busy && !view ? "기록 읽는 중…" : "서버 기록 새로고침"}</button></div></header>
+    <header className="nest-heading"><div><p className="nest-eyebrow">TOONSTUDIO / 호환성 검증</p><h1 id="nest-board-title">NestJS 호환성 검증</h1><p>API부터 실시간 협업까지, 커밋과 전후 증거를 비교해요.</p></div><div className="nest-toolbar"><button type="button" disabled={!view} onClick={() => setJsonOpen(true)}>NestJS JSON 관리</button><button type="button" disabled={!view} onClick={() => view && exportDocument(view.document)}>기록 내보내기</button><button type="button" disabled={busy || dirty || !verified} onClick={() => void reloadAndClose()}>{busy && !view ? "기록 읽는 중…" : "서버 기록 새로고침"}</button></div></header>
     {notice && <p role="status" className="nest-notice">{notice}</p>}
-    {error && !selected && !jsonOpen && <div className="nest-error" role="alert"><strong>서버 기록 연결 확인 필요</strong><p>{error}</p><p>서버 저장 성공으로 처리하거나 브라우저 저장으로 대체하지 않습니다.</p><button type="button" disabled={busy || !verified} onClick={() => void reload()}>서버 기록 다시 읽기</button></div>}
-    {!view ? !error && <p role="status" className="nest-empty">서버에서 NestJS 검증 기록을 읽고 있습니다.</p> : <>
+    {error && !selected && !jsonOpen && <div className="nest-error" role="alert"><strong>서버 기록 연결 확인 필요</strong><p>{error}</p><p>서버 저장에 성공한 것으로 처리하거나 브라우저 저장으로 대신하지 않아요.</p><button type="button" disabled={busy || !verified} onClick={() => void reload()}>서버 기록 다시 읽기</button></div>}
+    {!view ? !error && <p role="status" className="nest-empty">서버에서 NestJS 검증 기록을 읽고 있어요.</p> : <>
       <div className="nest-snapshot"><a href={view.document.snapshot.mainUrl} target="_blank" rel="noopener noreferrer">기록된 main <code>{view.document.snapshot.mainSha.slice(0, 12)}</code> ↗</a><span>자료 확인 {nestDate(view.document.snapshot.observedAt)}</span><span>서버 버전 {view.revision}</span></div>
-      <p className={stale ? "nest-notice nest-warning" : "nest-muted"}>{stale ? "자료 확인 후 24시간 이상 지났거나 시각을 확인해야 합니다. 최신 main·병합·CI 상태를 다시 확인하세요." : "수동 확인 스냅샷입니다. 최신 main·CI와 자동 동기화하지 않습니다."}</p>
-      {!canEdit && <p className="nest-notice">읽기 전용 · 이 계정은 기록 조회와 JSON 내보내기만 할 수 있습니다.</p>}
+      <p className={stale ? "nest-notice nest-warning" : "nest-muted"}>{stale ? "자료 확인 후 24시간 이상 지났거나 시각을 확인해야 해요. 최신 main, 병합, CI 상태를 다시 확인하세요." : "수동으로 확인한 스냅샷이에요. 최신 main, CI와 자동으로 동기화하지 않아요."}</p>
+      {!canEdit && <p className="nest-notice">읽기 전용 · 이 계정은 기록 조회와 JSON 내보내기만 할 수 있어요.</p>}
       <nav className="nest-tabs nest-navigation" aria-label="NestJS 보드 화면">{nestSections.map(([key, label]) => <button type="button" key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}</nav>
       {section === "overview" && <NestOverview document={view.document} onOpen={setSelected} onSection={setSection} />}
       {section === "versions" && <NestVersions snapshot={view.document.snapshot} onOpenId={openId} />}

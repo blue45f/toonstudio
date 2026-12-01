@@ -449,7 +449,7 @@ export function auditCharacterConsistencyAcrossCuts(
           characterName: speaker,
           canonicalName: resolved.asset.name,
           assetId: resolved.asset.id,
-          messageKo: `${cut.sceneTitle} 화자 '${speaker}'가 바이블 정식 이름 '${resolved.asset.name}'과 다릅니다.`,
+          messageKo: `${cut.sceneTitle} 화자 '${speaker}'가 바이블 정식 이름 '${resolved.asset.name}'과 달라요.`,
         });
       }
       if (!cut.referencedAssetIds.includes(resolved.asset.id)) {

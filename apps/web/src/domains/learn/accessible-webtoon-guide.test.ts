@@ -210,7 +210,7 @@ describe("사실 근거 대조", () => {
     for (const label of ["애플리케이션 설정", "작업 환경 빠른 맞춤", "집중·접근성", "터치 우선", "마우스·키보드", "OS 움직임 감소"]) {
       expect(settingsCenter.includes(label), `설정 센터에 없는 문구: ${label}`).toBe(true);
     }
-    expect(settingsCenter).toContain("큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄입니다.");
+    expect(settingsCenter).toContain("큰 조작 영역과 멀티터치 탐색을 우선해 실수 입력을 줄여요.");
     const settingsKo = read("apps/web/public/i18n/studio/settings/ko.json");
     expect(settingsKo).toContain('"studio.settings.other.motionReduceLabel": "동작 줄이기"');
     expect(settingsKo).toContain('"studio.settings.tabs.shortcuts": "단축키"');
@@ -226,7 +226,7 @@ describe("사실 근거 대조", () => {
     const controls = read("apps/web/src/domains/creator/StudioPublicationRightsControls.tsx");
     expect(controls).toContain("maxLength={1_000}");
     expect(controls).toContain("작품 대체 텍스트");
-    expect(controls).toContain("이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명합니다.");
+    expect(controls).toContain("이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명해요.");
     const contract = read("packages/contracts/src/creator-community-publication-contract.ts");
     expect(contract).toContain("${metadata.altText}${pageLabel}");
     expect(contract).toContain('"ALT_TEXT_REQUIRED"');

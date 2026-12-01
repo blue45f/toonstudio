@@ -71,7 +71,7 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
     expect(brandPanel).toContain("paletteLoadGenerationRef");
     expect(page).toContain("clipHydrationGenerationRef");
     expect(page).toContain("clipMutationGenerationRef");
-    expect(page).toContain("클립 변경을 현재 탭 메모리에만 유지합니다");
-    expect(page).toContain("제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았습니다");
+    expect(page).toContain("클립 변경을 현재 탭 메모리에만 유지해요");
+    expect(page).toContain("제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았어요");
   });
 });

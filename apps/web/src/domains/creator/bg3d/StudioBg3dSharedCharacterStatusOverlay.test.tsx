@@ -21,7 +21,7 @@ describe("StudioBg3dSharedCharacterStatusOverlay", () => {
     );
 
     expect(screen.getByText(/지원하지 않는 캐릭터 설정이 3개 있어요/u)).toBeTruthy();
-    expect(screen.getByText(/나머지 1명은 이번 미리보기에서 제외했어요/u)).toBeTruthy();
+    expect(screen.getByText(/나머지 1명은 이번 미리보기에서 뺐어요/u)).toBeTruthy();
     expect(screen.queryByText(/3명/u)).toBeNull();
   });
 

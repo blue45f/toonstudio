@@ -309,7 +309,7 @@ export const SUPPORT_CHAT_KNOWLEDGE_BASE: Readonly<Record<SupportChatTopicId, Su
     ],
     followUpSteps: [
       "개인 외부 API 키를 직접 연결한 경우에는 해당 외부 서비스의 과금 정책이 별도로 적용될 수 있어요.",
-      "AI 고객센터 자체는 항상 ₩0 무료 경로와 로컬 가이드만 사용합니다.",
+      "AI 고객센터 자체는 항상 ₩0 무료 경로와 로컬 가이드만 사용해요.",
       "계정별 별도 플랜이나 할당량 문의가 필요하면 담당자 연결로 남겨 주세요.",
     ],
     actionLinks: [
@@ -338,12 +338,12 @@ export const SUPPORT_CHAT_KNOWLEDGE_BASE: Readonly<Record<SupportChatTopicId, Su
       "에셋", "권리", "계약", "프리플라이트", "소재", "사용 허가",
     ],
     replyKo:
-      "연재·출판·상업 배포 전에는 작품에 쓰인 브러시·폰트·3D 배경·에셋의 라이선스를 Rights BOM(권리 목록)으로 한 번에 점검해야 해요. 내보내기 전 권리 경고가 뜬 항목은 에셋 보관함과 라이선스 화면에서 출처를 확인할 수 있어요.",
+      "연재, 출판, 상업 배포 전에는 작품에 쓰인 브러시, 폰트, 3D 배경, 소재의 라이선스를 Rights BOM(권리 목록)으로 한 번에 점검해야 해요. 내보내기 전 권리 경고가 뜬 항목은 소재 라이브러리와 라이선스 화면에서 출처를 확인할 수 있어요.",
     followUpReplyKo:
-      "특정 외부 소재의 상업적 이용 범위나 계약·분쟁 판단은 AI가 법률 자문을 대신할 수 없어요. 문제가 된 에셋명과 사용 목적을 정리해 담당자 연결로 넘기시면 권리 확인 절차를 안내해 드려요.",
+      "특정 외부 소재의 상업적 이용 범위나 계약·분쟁 판단은 AI가 법률 자문을 대신할 수 없어요. 문제가 된 소재 이름과 사용 목적을 정리해 담당자 연결로 넘기시면 권리 확인 절차를 안내해 드려요.",
     steps: [
-      "설치·라이선스(/studio/engines)와 에셋 보관함(/studio/assets)에서 사용 중인 소재의 상업 이용 조건을 확인하세요.",
-      "출처 미확인 또는 비상업 전용 소재는 내보내기 전 대체 에셋으로 교체하세요.",
+      "설치·라이선스(/studio/engines)와 소재 라이브러리(/studio/assets)에서 사용 중인 소재의 상업 이용 조건을 확인하세요.",
+      "출처 미확인 또는 비상업 전용 소재는 내보내기 전 대체 소재로 교체하세요.",
       "저작권·권리 기준은 저작권 안내(/copyright)에서 공식 정책을 확인할 수 있어요.",
     ],
     followUpSteps: [
@@ -352,7 +352,7 @@ export const SUPPORT_CHAT_KNOWLEDGE_BASE: Readonly<Record<SupportChatTopicId, Su
     ],
     actionLinks: [
       { id: "act-licenses", label: "설치·라이선스 확인", to: "/studio/engines", kind: "primary" },
-      { id: "act-assets", label: "에셋 보관함 열기", to: "/studio/assets", kind: "secondary" },
+      { id: "act-assets", label: "소재 라이브러리 열기", to: "/studio/assets", kind: "secondary" },
       { id: "act-copyright", label: "저작권·권리 안내", to: "/copyright", kind: "secondary" },
     ],
     followUpPrompts: [
@@ -360,9 +360,9 @@ export const SUPPORT_CHAT_KNOWLEDGE_BASE: Readonly<Record<SupportChatTopicId, Su
       "내보내기 전 권리 경고를 어떻게 해소하나요?",
     ],
     diagnosticChecklist: [
-      "경고가 표시된 에셋·폰트·3D 소재 이름 확인",
+      "경고가 뜬 소재, 폰트, 3D 모델 이름 확인",
       "배포 목적(무료 공개 / 유료 연재 / 출판 / 2차 사업) 정리",
-      "에셋 보관함(/studio/assets) 라이선스 태그 확인",
+      "소재 라이브러리(/studio/assets) 라이선스 태그 확인",
       "외부 구매·다운로드 영수증 또는 라이선스 URL 확보 여부 확인",
     ],
   },

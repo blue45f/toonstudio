@@ -169,15 +169,15 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Record exact checked revision
         run: |
           mkdir -p "$RUNNER_TEMP/quality-static"
           git rev-parse HEAD > "$RUNNER_TEMP/quality-static/revision.txt"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -192,11 +192,14 @@ jobs:
       - name: Frontend and API type contracts
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # 영수증이 없을 때도 Core와 같은 호스트 상한 안에서 전체 타입 검사를 실행한다.
+          CI: '1'
+          NODE_OPTIONS: --max-old-space-size=12288
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
           node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee "$RUNNER_TEMP/quality-static/typecheck.log"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: quality-static-${{ github.run_id }}-${{ github.run_attempt }}
@@ -207,6 +210,9 @@ jobs:
   finishing-quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     env:
       CI: 'true'
       NODE_OPTIONS: --max-old-space-size=8192
@@ -277,15 +283,15 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Record exact checked revision
         run: |
           mkdir -p "$RUNNER_TEMP/finishing-quality"
           git rev-parse HEAD > "$RUNNER_TEMP/finishing-quality/revision.txt"
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -323,10 +329,20 @@ jobs:
             apps/web/src/domains/creator/offline-branch/studio-offline-host-integration.test.ts \
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.test.ts \
             scripts/verify-studio-menus.test.ts
-      - name: Build the production browser surface with types and CSP checks
+      - name: Require frontend and API type contracts before the browser build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # 재사용 검증과 fallback 모두 quality-static 및 Core의 정본 조건을 따른다.
+          CI: '1'
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
-          pnpm run build 2>&1 | tee "$RUNNER_TEMP/finishing-quality/build.log"
+          node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee "$RUNNER_TEMP/finishing-quality/typecheck.log"
+      - name: Build the production browser surface with CSP checks
+        run: |
+          set -euo pipefail
+          pnpm run build:bundle 2>&1 | tee "$RUNNER_TEMP/finishing-quality/build.log"
           pnpm run check:studio-bundle 2>&1 | tee "$RUNNER_TEMP/finishing-quality/bundle.log"
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -334,7 +350,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec tsx scripts/verify-studio-menus-ci.mjs 2>&1 | tee "$RUNNER_TEMP/finishing-quality/menus.log"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: finishing-quality-${{ github.run_id }}-${{ github.run_attempt }}

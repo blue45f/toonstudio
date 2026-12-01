@@ -2,6 +2,7 @@ import { z } from "zod";
 import { canonicalJson, reviewPenStrokesSchema, studioReviewTaskReferenceSchema, type StudioReviewTaskReference, type ReviewPolicyExpectation } from "@toonstudio/studio-project-model";
 
 import { api } from "@/platform/api";
+import { isAppApiError } from "@/platform/api-error";
 
 import {
   compatibilityReportSchema,
@@ -15,6 +16,9 @@ import {
   studioReviewRecordSchema,
   studioReviewSummarySchema,
   studioRevisionCommitResponseSchema,
+  studioRevisionConflictBodySchema,
+  studioRevisionConflictCopyResponseSchema,
+  studioRevisionConflictDetailSchema,
   studioRevisionRecordSchema,
   type StudioArtifactBootstrapInput,
   type StudioBlobRegistration,
@@ -30,6 +34,10 @@ import {
   type StudioReviewSummary,
   type StudioRevisionCommitInput,
   type StudioRevisionCommitResponse,
+  type StudioRevisionConflictBody,
+  type StudioRevisionConflictCopyResponse,
+  type StudioRevisionConflictCurrent,
+  type StudioRevisionConflictDetail,
   type StudioRevisionRecord,
   type CompatibilityReport,
 } from "./studio-project-graph-contract";
@@ -83,6 +91,62 @@ export function newStudioProjectGraphId(prefix: string): string {
 
 export function newStudioMutationKey(prefix = "studio-mutation"): string {
   return `${safePrefix(prefix)}:${entropy()}`.slice(0, 240);
+}
+
+// ── 실시간 협업 충돌 (409 studio_revision_conflict) ───────────────────────
+// api 래퍼는 ky HTTPError 를 AppApiError 로 감싸므로, 409 본문은 원인 체인
+// (AppApiError.cause → HTTPError.data)에서 꺼낸다. 본문이 없거나 형식이
+// 다르면 타입드 오류를 만들지 않고 원래 오류를 그대로 던진다.
+
+export class StudioRevisionConflictError extends Error {
+  readonly code = "studio_revision_conflict" as const;
+  readonly currentRevisionId: string;
+  readonly current?: StudioRevisionConflictCurrent;
+
+  constructor(detail: StudioRevisionConflictBody) {
+    // 메시지는 플랫폼의 409 문구와 같게 둔다 — 이 오류를 모르는 호출부가
+    // getApiErrorMessage 로 보여줘도 기존 충돌 문구 그대로 나온다.
+    super("다른 곳에서 내용이 변경되었습니다. 최신 상태를 확인해 주세요.");
+    this.name = "StudioRevisionConflictError";
+    this.currentRevisionId = detail.currentRevisionId;
+    if (detail.current !== undefined) this.current = detail.current;
+  }
+}
+
+function studioRevisionConflictFromError(
+  error: unknown,
+): StudioRevisionConflictError | null {
+  // ky HTTPError 는 response.status 와 미리 파싱한 data 를 갖는다. 클래스에
+  // 직접 묶지 않고 구조로 읽으면 ky 판올림에도 같은 자리가 유지된다.
+  // 진짜 판정은 zod 스키마(code 리터럴 + currentRevisionId)가 한다.
+  const conflictBody = (value: unknown): unknown | null => {
+    if (typeof value !== "object" || value === null) return null;
+    const response = (value as { readonly response?: unknown }).response;
+    if (typeof response !== "object" || response === null) return null;
+    if ((response as { readonly status?: unknown }).status !== 409) return null;
+    return (value as { readonly data?: unknown }).data ?? null;
+  };
+
+  let current: unknown = error;
+  const seen = new Set<unknown>();
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    if (isAppApiError(current)) {
+      if (current.status !== 409 || current.code !== "studio_revision_conflict") return null;
+      current = current.cause;
+      continue;
+    }
+    const parsed = studioRevisionConflictBodySchema.safeParse(conflictBody(current));
+    return parsed.success ? new StudioRevisionConflictError(parsed.data) : null;
+  }
+  return null;
+}
+
+/** 409 충돌이면 타입드 오류로, 그 외는 원래 오류 그대로 다시 던진다. */
+function rethrowAsRevisionConflict(error: unknown): never {
+  const conflict = studioRevisionConflictFromError(error);
+  if (conflict) throw conflict;
+  throw error;
 }
 
 export async function getStudioProject(
@@ -150,12 +214,16 @@ export async function commitStudioRevision(
   input: StudioRevisionCommitInput,
   idempotencyKey = newStudioMutationKey("revision-commit"),
 ): Promise<StudioRevisionCommitResponse> {
-  const body = await api.post<unknown>(
-    `${BASE}/artifacts/${resourceId(artifactId)}/revisions`,
-    input,
-    { headers: revisionMutationHeaders(currentHeadRevisionId, idempotencyKey) },
-  );
-  return studioRevisionCommitResponseSchema.parse(body);
+  try {
+    const body = await api.post<unknown>(
+      `${BASE}/artifacts/${resourceId(artifactId)}/revisions`,
+      input,
+      { headers: revisionMutationHeaders(currentHeadRevisionId, idempotencyKey) },
+    );
+    return studioRevisionCommitResponseSchema.parse(body);
+  } catch (error) {
+    rethrowAsRevisionConflict(error);
+  }
 }
 
 export async function restoreStudioRevision(
@@ -166,12 +234,52 @@ export async function restoreStudioRevision(
   idempotencyKey = newStudioMutationKey("revision-restore"),
 ): Promise<StudioRevisionCommitResponse> {
   const input = studioRestoreRevisionInputSchema.parse(rawInput);
-  const body = await api.post<unknown>(
-    `${BASE}/artifacts/${resourceId(artifactId)}/revisions/${resourceId(targetRevisionId)}/restore`,
-    input,
-    { headers: revisionMutationHeaders(currentHeadRevisionId, idempotencyKey) },
+  try {
+    const body = await api.post<unknown>(
+      `${BASE}/artifacts/${resourceId(artifactId)}/revisions/${resourceId(targetRevisionId)}/restore`,
+      input,
+      { headers: revisionMutationHeaders(currentHeadRevisionId, idempotencyKey) },
+    );
+    return studioRevisionCommitResponseSchema.parse(body);
+  } catch (error) {
+    rethrowAsRevisionConflict(error);
+  }
+}
+
+/**
+ * 기준 리비전 이후 헤드가 어떻게 바뀌었는지 읽는다.
+ * GET /studio-project-graph/artifacts/:artifactId/conflicts
+ *   ?baseRevisionId=&currentRevisionId=
+ */
+export async function getStudioRevisionConflict(
+  artifactId: string,
+  baseRevisionId: string,
+  currentRevisionId: string,
+): Promise<StudioRevisionConflictDetail> {
+  const body = await api.get<unknown>(
+    `${BASE}/artifacts/${resourceId(artifactId)}/conflicts`,
+    { params: { baseRevisionId, currentRevisionId } },
   );
-  return studioRevisionCommitResponseSchema.parse(body);
+  return studioRevisionConflictDetailSchema.parse(body);
+}
+
+/**
+ * 밀린 저장을 헤드를 움직이지 않는 충돌 사본(체크포인트 분기)으로 저장한다.
+ * POST /studio-project-graph/artifacts/:artifactId/conflict-copies
+ * 본문은 커밋 본문 + conflictedHeadRevisionId, Idempotency-Key 필수.
+ */
+export async function saveStudioRevisionConflictCopy(
+  artifactId: string,
+  input: StudioRevisionCommitInput,
+  conflictedHeadRevisionId: string,
+  idempotencyKey = newStudioMutationKey("revision-conflict-copy"),
+): Promise<StudioRevisionConflictCopyResponse> {
+  const body = await api.post<unknown>(
+    `${BASE}/artifacts/${resourceId(artifactId)}/conflict-copies`,
+    { ...input, conflictedHeadRevisionId },
+    { headers: mutationHeaders(idempotencyKey) },
+  );
+  return studioRevisionConflictCopyResponseSchema.parse(body);
 }
 
 export async function listStudioCompatibilityReports(

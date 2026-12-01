@@ -457,7 +457,7 @@ function buildFrozenReferenceSection(
 ): StageHandoffSection | null {
   if (references.length === 0) return null;
   const lines = references.map((reference) => {
-    const parts: string[] = [`${reference.characterName} — 동결 기준본 ${reference.revision}판`];
+    const parts: string[] = [`${reference.characterName}: 동결 기준본 ${reference.revision}판`];
     if (reference.expressionRef) parts.push(`표정 ${reference.expressionRef}`);
     if (reference.poseRef) parts.push(`포즈 ${reference.poseRef}`);
     if (reference.assetRefs.length > 0) parts.push(`기타 기준 ${reference.assetRefs.length}개`);
@@ -483,7 +483,7 @@ function buildReviewSessionSection(
   const shown = latest.decisions.slice(0, REVIEW_SESSION_SECTION_DECISION_CAP);
   for (const decision of shown) lines.push(formatSessionDecisionLine(decision));
   const rest = latest.decisions.length - shown.length;
-  if (rest > 0) lines.push(`외 ${rest}건 — 검수 기록에서 전체를 볼 수 있어요`);
+  if (rest > 0) lines.push(`외 ${rest}건: 검수 기록에서 전체를 볼 수 있어요`);
   if (summaries.length > 1) lines.push(`이전 세션 ${summaries.length - 1}건도 검수 기록에 남아 있어요`);
   return section("reviewSession", lines);
 }

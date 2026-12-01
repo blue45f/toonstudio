@@ -91,7 +91,7 @@ export const ENGINEERING_READING_ROUTES: readonly ReadingRoute[] = [
     steps: [
       {
         pageId: "architecture",
-        note: t("구조: 브라우저·엣지·서버·데이터가 어떻게 맞물리는지 봅니다.", "Structure: see how the browser, edge, server and data fit together."),
+        note: t("구조: 브라우저와 엣지, 서버, 데이터가 어떻게 맞물리는지 봅니다.", "Structure: see how the browser, edge, server and data fit together."),
       },
       {
         pageId: "libraries",

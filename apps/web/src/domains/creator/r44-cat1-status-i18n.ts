@@ -17,10 +17,10 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.creator.colorizeMask.noMaskStatus": "힌트 채색 마스크를 추가하면 선화 위에 색 힌트를 몇 획 그어 영역별로 한 번에 칠할 수 있어요. 선화 원본은 바뀌지 않습니다.",
+  "r44cat1.creator.colorizeMask.noMaskStatus": "힌트 채색 마스크를 추가하면 선화 위에 색 힌트를 몇 획 그어 영역별로 한 번에 칠할 수 있어요. 선화 원본은 바뀌지 않아요.",
   "r44cat1.creator.onDemandModule.retry": "다시 시도",
-  "r44cat1.creator.productionInsights.cleanStatus": "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했습니다.",
-  "r44cat1.creator.puppetWarp.readyStatus": "변형을 적용할 준비가 됐습니다. 적용 전까지 원본 픽셀은 바뀌지 않습니다.",
+  "r44cat1.creator.productionInsights.cleanStatus": "잘못된 항목이나 입력 한도 적용 없이 전달된 문서 구조 전체를 계산했어요.",
+  "r44cat1.creator.puppetWarp.readyStatus": "변형을 적용할 준비가 됐어요. 적용 전까지 원본 픽셀은 바뀌지 않아요.",
   "r44cat1.creator.stockImage.idlePrompt": "검색어를 입력해 무료 사진을 찾아보세요.",
   "r44cat1.creator.workspaceRegion.retry": "다시 시도",
 });

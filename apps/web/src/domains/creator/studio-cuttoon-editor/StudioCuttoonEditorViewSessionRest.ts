@@ -1,5 +1,12 @@
 /* StudioPage/StudioCuttoonEditor의 기존 세션 계약. */
 import type { StudioAnimaticWorkspaceDocument } from "../animatic/studio-animatic-workspace";
+import type {
+  StudioCircleNodeLike,
+  StudioExportStageLike,
+  StudioLineNodeLike,
+  StudioReadonlyRef,
+  StudioSceneTransformerLike,
+} from "../canvas/studio-stage-handle-types";
 
 import type { StudioSaveIntentScope } from "../studio-durable-save-intent";
 import type {
@@ -73,6 +80,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   scopedHybridDccWorkspace: import("../hybrid-dcc/studio-hybrid-dcc-workspace").StudioHybridDccWorkspace | undefined;
   scrollPos: import("../studio-scroll-viewport-store").StudioScrollViewport;
   scrollPreviewOpen: boolean;
+  scrollPreviewDocumentEpoch: number;
   scrollViewportStore: import("../studio-scroll-viewport-store").StudioScrollViewportStore;
   selected: import("../studio-element-model").El | null;
   selectedBg3dEditSource: { readonly scene?: import("../bg3d/studio-bg3d-scene-document-types").StudioBg3dSceneDocument | undefined; readonly legacyDataUrl?: string | undefined; } | null;
@@ -149,7 +157,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setCurrentPageId: (next: import("react").SetStateAction<string>) => boolean;
   setDialogueBatchOpen: (value: import("react").SetStateAction<boolean>) => void;
   setDialogueScript: (value: import("react").SetStateAction<string>) => void;
-  setDialogueTranslateOpen: (value: import("react").SetStateAction<false | "review" | "translate" | "qa">) => void;
+  setDialogueTranslateOpen: (value: import("react").SetStateAction<false | "review" | "translate" | "qa" | "ocr">) => void;
   setDodgeBurnExposure: (value: import("react").SetStateAction<number>) => void;
   setDodgeBurnHardness: (value: import("react").SetStateAction<number>) => void;
   setDodgeBurnMode: (value: import("react").SetStateAction<import("../studio-dodge-burn").DodgeBurnMode>) => void;
@@ -212,6 +220,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setLeftPanelOpenWithOverride: (next: import("react").SetStateAction<boolean>, options?: { preserveWideRestore?: boolean | undefined; } | undefined) => void;
   setLiquifyMode: (value: import("react").SetStateAction<"push" | "twirl-clockwise" | "twirl-counterclockwise" | "pinch" | "bloat">) => void;
   setLiquifyRadius: (value: import("react").SetStateAction<number>) => void;
+  refineLiquifyStroke?: (mode: "reconstruct" | "smooth") => void;
   setLiquifyStrength: (value: import("react").SetStateAction<number>) => void;
   setLivingInkMode: (value: import("react").SetStateAction<import("../studio-living-ink-studio-coordinator").StudioLivingInkStrokeMode>) => void;
   setLivingInkScope: (value: import("react").SetStateAction<"all" | "selection">) => void;
@@ -371,18 +380,18 @@ export type StudioCuttoonEditorViewSessionRest = {
   smudgeActive: boolean;
   smudgeArmed: boolean;
   smudgeBusy: boolean;
-  smudgeCursorRef: import("react").RefObject<import("konva").default.Circle | null>;
+  smudgeCursorRef: StudioReadonlyRef<StudioCircleNodeLike | null>;
   smudgeRadius: number;
   smudgeStrength: number;
   snapEnabled: boolean;
   sourceHydrationPending: boolean;
   stabilizer: number;
   stabilizerMode: "standard" | "adaptive" | "precision" | "weighted";
-  stageRef: import("react").RefObject<import("konva").default.Stage | null>;
+  stageRef: StudioReadonlyRef<StudioExportStageLike | null>;
   stampTuning: import("../brush/studio-brush-library").StudioBrushStampTuning | null;
   startStudioCommentPlacementSession: () => void;
   storyboardGridOpen: boolean;
-  strokeGuideRef: import("react").RefObject<import("konva").default.Line | null>;
+  strokeGuideRef: StudioReadonlyRef<StudioLineNodeLike | null>;
   strokeWidth: number;
   studioAuthUserId: string | null;
   studioBgSceneAssetsError: string | null;
@@ -507,7 +516,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   toggleSelectedElementsLocked: () => void;
   toneSearchQuery: string;
   tool: "select" | "draw" | "hand";
-  trRef: import("react").RefObject<import("konva").default.Transformer | null>;
+  trRef: StudioReadonlyRef<StudioSceneTransformerLike | null>;
   translateBusy: boolean;
   translateDraft: Map<string, string> | null;
   translateError: string | null;

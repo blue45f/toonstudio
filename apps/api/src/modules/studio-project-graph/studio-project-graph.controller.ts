@@ -12,6 +12,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
 } from "@nestjs/common";
 
 import { studioEntityIdSchema } from "@toonstudio/studio-project-model";
@@ -22,6 +23,7 @@ import {
   AssignStudioReviewersDto,
   CommitStudioRevisionDto,
   CreateCompatibilityReportDto,
+  CreateStudioConflictCopyDto,
   CreateStudioProjectGraphDto,
   CreateStudioArtifactDto,
   DecideStudioReviewDto,
@@ -31,6 +33,7 @@ import {
   RegisterStudioBlobDto,
   RestoreStudioRevisionDto,
   StudioArtifactParamsDto,
+  StudioRevisionConflictQueryDto,
   StudioRevisionParamsDto,
   StudioProjectParamsDto,
   StudioReportParamsDto,
@@ -234,6 +237,23 @@ export class StudioProjectGraphController {
     );
   }
 
+  @Get("/artifacts/:artifactId/conflicts")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getRevisionConflict(
+    @Param(new ZodValidationPipe(StudioArtifactParamsDto))
+    params: StudioArtifactParamsDto,
+    @Query(new ZodValidationPipe(StudioRevisionConflictQueryDto))
+    query: StudioRevisionConflictQueryDto,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.getRevisionConflict(
+      authenticatedStudioUserId(userId),
+      params.artifactId,
+      query.baseRevisionId,
+      query.currentRevisionId,
+    );
+  }
+
   @Post("/artifacts/:artifactId/revisions")
   @HttpCode(HttpStatus.CREATED)
   @Header("Cache-Control", "private, no-store, max-age=0")
@@ -254,6 +274,26 @@ export class StudioProjectGraphController {
       body,
     );
   }
+
+  @Post("/artifacts/:artifactId/conflict-copies")
+  @HttpCode(HttpStatus.CREATED)
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  createConflictCopy(
+    @Param(new ZodValidationPipe(StudioArtifactParamsDto))
+    params: StudioArtifactParamsDto,
+    @Body(new ZodValidationPipe(CreateStudioConflictCopyDto))
+    body: CreateStudioConflictCopyDto,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Headers("x-user-id") userId?: string,
+  ) {
+    return this.service.createConflictCopy(
+      authenticatedStudioUserId(userId),
+      params.artifactId,
+      requireStudioIdempotencyKey(idempotencyKey),
+      body,
+    );
+  }
+
   @Post("/artifacts/:artifactId/revisions/:revisionId/restore")
   @HttpCode(HttpStatus.CREATED)
   @Header("Cache-Control", "private, no-store, max-age=0")

@@ -179,14 +179,14 @@ export interface CreatorDraftCollaborationClient {
 }
 
 export class CreatorDraftCollaborationInputError extends Error {
-  constructor(message = "초안 협업 요청 형식이 올바르지 않습니다.") {
+  constructor(message = "초안 협업 요청 형식이 올바르지 않아요.") {
     super(message);
     this.name = "CreatorDraftCollaborationInputError";
   }
 }
 
 export class CreatorDraftCollaborationResponseContractError extends Error {
-  constructor(message = "초안 협업 서버 응답 형식이 올바르지 않습니다.") {
+  constructor(message = "초안 협업 서버 응답 형식이 올바르지 않아요.") {
     super(message);
     this.name = "CreatorDraftCollaborationResponseContractError";
   }
@@ -196,7 +196,7 @@ export class CreatorDraftCollaborationTimeoutError extends Error {
   readonly timeoutMs: number;
 
   constructor(timeoutMs: number) {
-    super(`초안 협업 요청이 ${timeoutMs}ms 안에 완료되지 않았습니다.`);
+    super(`초안 협업 요청이 ${timeoutMs}ms 안에 끝나지 않았어요.`);
     this.name = "TimeoutError";
     this.timeoutMs = timeoutMs;
   }
@@ -204,7 +204,7 @@ export class CreatorDraftCollaborationTimeoutError extends Error {
 
 export class CreatorDraftCollaborationNetworkError extends Error {
   constructor(cause: unknown) {
-    super("초안 협업 서버에 연결하지 못했습니다. 네트워크 상태를 확인해 주세요.", {
+    super("초안 협업 서버에 연결하지 못했어요. 네트워크 상태를 확인해 주세요.", {
       cause,
     });
     this.name = "CreatorDraftCollaborationNetworkError";
@@ -323,14 +323,14 @@ function boundedTimeoutMs(value: number | undefined): number {
     || timeoutMs > MAX_REQUEST_TIMEOUT_MS
   ) {
     throw new CreatorDraftCollaborationInputError(
-      `timeoutMs는 1~${MAX_REQUEST_TIMEOUT_MS} 사이의 정수여야 합니다.`
+      `timeoutMs는 1~${MAX_REQUEST_TIMEOUT_MS} 사이의 정수여야 해요.`
     );
   }
   return timeoutMs;
 }
 
 function abortReason(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException("요청이 취소되었습니다.", "AbortError");
+  return signal.reason ?? new DOMException("요청이 취소됐어요.", "AbortError");
 }
 
 function combineAbort(signal: AbortSignal | undefined, timeoutMs: number): CombinedAbort {
@@ -372,13 +372,13 @@ async function readBoundedResponseText(response: Response): Promise<string> {
   const declaredBytes = declaredResponseBytes(response);
   if (declaredBytes !== null && declaredBytes > MAX_RESPONSE_BYTES) {
     throw new CreatorDraftCollaborationResponseContractError(
-      "초안 협업 서버 응답이 허용 크기를 초과했습니다."
+      "초안 협업 서버 응답이 허용 크기를 넘었어요."
     );
   }
   const text = await response.text();
   if (new TextEncoder().encode(text).byteLength > MAX_RESPONSE_BYTES) {
     throw new CreatorDraftCollaborationResponseContractError(
-      "초안 협업 서버 응답이 허용 크기를 초과했습니다."
+      "초안 협업 서버 응답이 허용 크기를 넘었어요."
     );
   }
   return text;
@@ -408,19 +408,19 @@ function defaultHttpMessage(status: number): string {
     case 401:
       return "로그인한 뒤 초안 협업을 다시 시도해 주세요.";
     case 403:
-      return "현재 계정에는 이 초안 협업 작업을 수행할 권한이 없습니다.";
+      return "지금 계정에는 이 초안 협업 작업을 할 권한이 없어요.";
     case 404:
-      return "임시 협업 작업실을 찾을 수 없습니다.";
+      return "임시 협업 작업실을 찾을 수 없어요.";
     case 409:
-      return "협업 상태가 먼저 변경되었습니다. 최신 상태를 확인해 주세요.";
+      return "다른 곳에서 협업 상태가 먼저 바뀌었어요. 최신 상태를 확인해 주세요.";
     case 410:
-      return "임시 협업 작업실이 만료되었습니다. 새 작업실을 만들어 주세요.";
+      return "임시 협업 작업실이 만료됐어요. 새 작업실을 만들어 주세요.";
     case 429:
-      return "초안 협업 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+      return "초안 협업 요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요.";
     default:
       return status >= 500
-        ? "초안 협업 서버가 요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
-        : "초안 협업 요청을 처리할 수 없습니다.";
+        ? "초안 협업 서버가 요청을 처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요."
+        : "초안 협업 요청을 처리할 수 없어요.";
   }
 }
 
@@ -550,7 +550,7 @@ export function createCreatorDraftCollaborationClient(
     const existing = mutationFingerprints.get(key);
     if (existing !== undefined && existing !== fingerprint) {
       throw new CreatorDraftCollaborationInputError(
-        "같은 요청 식별자를 서로 다른 초안 협업 작업에 재사용할 수 없습니다."
+        "같은 요청 식별자를 서로 다른 초안 협업 작업에 다시 쓸 수 없어요."
       );
     }
     mutationFingerprints.delete(key);
@@ -634,7 +634,7 @@ export function createCreatorDraftCollaborationClient(
         || (room.status === "active" && Date.parse(room.expiresAt) <= now())
       ) {
         throw new CreatorDraftCollaborationResponseContractError(
-          "다른 초안 또는 만료된 협업 작업실 응답을 받았습니다."
+          "다른 초안이나 만료된 협업 작업실의 응답을 받았어요."
         );
       }
       return toPublicRoom(room);
@@ -675,7 +675,7 @@ export function createCreatorDraftCollaborationClient(
         || room.graphRevision !== parsed.expectedGraphRevision + 1
       ) {
         throw new CreatorDraftCollaborationResponseContractError(
-          "임시 협업 작업실과 저장된 작품의 연결 응답이 일치하지 않습니다."
+          "임시 협업 작업실과 저장된 작품의 연결 응답이 서로 맞지 않아요."
         );
       }
       return toPublicRoom(room);

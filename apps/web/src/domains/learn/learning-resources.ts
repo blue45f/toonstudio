@@ -75,7 +75,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "toonstudio-three-panels",
     title: "한 문장에서 세 컷의 이야기로",
-    summary: "로그라인을 행동과 반응으로 나누고 작은 콘티로 이야기 흐름을 검증합니다.",
+    summary: "로그라인을 행동과 반응으로 나누고 작은 콘티로 이야기 흐름을 검증해요.",
     provider: "ToonStudio Academy",
     source: "toonstudio",
     format: "course",
@@ -94,7 +94,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "toonstudio-perspective",
     title: "아이레벨과 소실점으로 공간 설계하기",
-    summary: "1점 투시를 직접 조절하며 카메라 눈높이와 공간 깊이를 분리해서 익힙니다.",
+    summary: "1점 투시를 직접 조절하며 카메라 눈높이와 공간 깊이를 분리해서 익혀요.",
     provider: "ToonStudio Academy",
     source: "toonstudio",
     format: "course",
@@ -113,7 +113,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "webtoon-academy-home",
     title: "WEBTOON Academy · Creator Resources",
-    summary: "스토리텔링, 캐릭터, 연출, 색채와 연재 운영을 폭넓게 다루는 WEBTOON 공식 창작자 교육 자료입니다.",
+    summary: "스토리텔링, 캐릭터, 연출, 색채와 연재 운영을 폭넓게 다루는 WEBTOON 공식 창작자 교육 자료예요.",
     provider: "WEBTOON",
     source: "webtoon-academy",
     format: "course",
@@ -126,12 +126,12 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
     roles: ["artist", "story", "assistant", "producer", "educator"],
     skills: ["story", "direction", "drawing", "color", "workflow"],
     steps: ["story", "character", "storyboard", "drawing", "color", "publish"],
-    note: "외부 공식 사이트에서 열립니다.",
+    note: "외부 공식 사이트에서 열려요.",
   },
   {
     id: "webtoon-academy-publish",
     title: "WEBTOON Academy · Publish on CANVAS",
-    summary: "작품 공개와 연재 준비에 필요한 WEBTOON의 공식 크리에이터 자료 모음입니다.",
+    summary: "작품 공개와 연재 준비에 필요한 WEBTOON의 공식 크리에이터 자료 모음이에요.",
     provider: "WEBTOON",
     source: "webtoon-academy",
     format: "guide",
@@ -148,7 +148,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "kocca-character-2026",
     title: "웹툰 캐릭터 디자인 실습",
-    summary: "캐릭터 아이디어와 유형, 이야기 속 역할, 스케치와 캐릭터 시트까지 이어지는 공개 교육 과정입니다.",
+    summary: "캐릭터 아이디어와 유형, 이야기 속 역할, 스케치와 캐릭터 시트까지 이어지는 공개 교육 과정이에요.",
     provider: "한국콘텐츠진흥원 에듀코카",
     source: "kocca",
     format: "course",
@@ -165,7 +165,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "kocca-storyboard",
     title: "웹툰 스토리와 콘티 구성",
-    summary: "인물과 사건, 목적을 정리하고 칸 연결과 콘티 연출을 실습하는 공개 교육 과정입니다.",
+    summary: "인물과 사건, 목적을 정리하고 칸 연결과 콘티 연출을 실습하는 공개 교육 과정이에요.",
     provider: "한국콘텐츠진흥원 에듀코카",
     source: "kocca",
     format: "course",
@@ -182,7 +182,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "clip-perspective-ruler",
     title: "Perspective Rulers · 공식 매뉴얼",
-    summary: "투시자와 소실점, 가이드 조작을 공식 매뉴얼에서 단계별로 확인할 수 있습니다.",
+    summary: "투시자와 소실점, 가이드 조작을 공식 매뉴얼에서 단계별로 확인할 수 있어요.",
     provider: "CELSYS",
     source: "clip-studio",
     format: "guide",
@@ -200,7 +200,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "clip-webtoon-scroll",
     title: "세로 스크롤 웹툰 제작과 연출",
-    summary: "세로 스크롤 만화의 제작 흐름과 화면 구성 아이디어를 확인할 수 있는 CLIP STUDIO 공식 자료입니다.",
+    summary: "세로 스크롤 만화의 제작 흐름과 화면 구성 아이디어를 확인할 수 있는 CLIP STUDIO 공식 자료예요.",
     provider: "CELSYS",
     source: "clip-studio",
     format: "article",
@@ -217,7 +217,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "clip-layer-mask",
     title: "Layer masks · 공식 매뉴얼",
-    summary: "원본을 직접 지우지 않고 가림 영역을 관리하는 레이어 마스크의 기본 동작을 설명합니다.",
+    summary: "원본을 직접 지우지 않고 가림 영역을 관리하는 레이어 마스크의 기본 동작을 설명해요.",
     provider: "CELSYS",
     source: "clip-studio",
     format: "guide",
@@ -235,7 +235,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "toonstudio-lettering",
     title: "말풍선과 대사로 읽는 길 만들기",
-    summary: "말풍선의 순서와 여유 공간을 조절하며 독자가 자연스럽게 대화를 따라가도록 설계합니다.",
+    summary: "말풍선의 순서와 여유 공간을 조절하며 독자가 자연스럽게 대화를 따라가도록 설계해요.",
     provider: "ToonStudio Academy",
     source: "toonstudio",
     format: "course",
@@ -254,7 +254,7 @@ export const CURATED_LEARNING_RESOURCES: readonly LearningResource[] = [
   {
     id: "toonstudio-publish-check",
     title: "완성 원고를 게시용 파일로 검수하기",
-    summary: "작업 원본과 게시 파일을 분리하고 실제 내보낸 결과를 게시 전 체크리스트로 검수합니다.",
+    summary: "작업 원본과 게시 파일을 분리하고 실제 내보낸 결과를 게시 전 체크리스트로 검수해요.",
     provider: "ToonStudio Academy",
     source: "toonstudio",
     format: "worksheet",

@@ -170,9 +170,15 @@ async setConfig(userId: string, body: AppConfigPayload) {
       "showSynopsis",
       "showRelatedInfo",
     ] as const;
-    const patch: Partial<Record<(typeof BOOL_KEYS)[number], boolean>> = {};
+    const patch: Partial<Record<(typeof BOOL_KEYS)[number], boolean>> & {
+      billingMode?: "free" | "paid";
+    } = {};
     for (const key of BOOL_KEYS) {
       if (key in body) patch[key] = !!body[key];
+    }
+    // 요금 모드는 불리언이 아니라 "free" | "paid" 문자열이다. 유효한 값만 받는다.
+    if (body.billingMode === "free" || body.billingMode === "paid") {
+      patch.billingMode = body.billingMode;
     }
     return setAppConfig(patch);
   }

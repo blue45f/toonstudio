@@ -44,7 +44,7 @@ describe("actual work-session detail actions", () => {
     render(<StudioWorkSessionDetail {...f} actorId="host" busy={false} />);
     fireEvent.click(screen.getByRole("button", { name: "결과를 남기고 종료" })); expect(f.command).not.toHaveBeenCalled();
     const confirm = screen.getByRole("button", { name: "확인하고 적용" }); expect(confirm.hasAttribute("disabled")).toBe(true);
-    fireEvent.change(screen.getByRole("textbox", { name: /결론·미결/u }), { target: { value: "결론 보류. 수정 후 재검토." } });
+    fireEvent.change(screen.getByRole("textbox", { name: /결론, 미결/u }), { target: { value: "결론 보류. 수정 후 재검토." } });
     fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(confirm);
     expect(f.command).toHaveBeenCalledExactlyOnceWith({ action: "close", summary: "결론 보류. 수정 후 재검토." });
   });
@@ -63,7 +63,7 @@ it("shows a recovery warning and retains typed text when browser storage is full
     const field = screen.getByRole("textbox", { name: "내용" });
     fireEvent.change(field, { target: { value: "이 화면에 유지할 메모" } });
     expect((field as HTMLTextAreaElement).value).toBe("이 화면에 유지할 메모");
-    expect(screen.getByText(/탭 복구 저장을 사용할 수 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/탭 복구용 저장을 쓸 수 없어요/u)).toBeTruthy();
     expect(f.command).not.toHaveBeenCalled();
   } finally { write.mockRestore(); }
 });
@@ -117,7 +117,7 @@ it("applies a reviewed closing draft without closing or approving until separate
   expect(f.command).not.toHaveBeenCalled();
   const expected = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "검토용 종료 초안" }).value;
   fireEvent.click(screen.getByRole("button", { name: "검토한 초안 적용" }));
-  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /결론·미결/u }).value).toBe(expected);
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: /결론, 미결/u }).value).toBe(expected);
   expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
   expect(f.command).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(screen.getByRole("button", { name: "확인하고 적용" }));
@@ -152,7 +152,7 @@ it("requires fresh close confirmation after the summary text is edited", () => {
   render(<StudioWorkSessionDetail {...f} actorId="host" busy={false} />);
   fireEvent.click(screen.getByRole("button", { name: "결과를 남기고 종료" }));
   fireEvent.click(screen.getByRole("checkbox"));
-  fireEvent.change(screen.getByRole("textbox", { name: /결론·미결/u }), { target: { value: "새로운 결론" } });
+  fireEvent.change(screen.getByRole("textbox", { name: /결론, 미결/u }), { target: { value: "새로운 결론" } });
   expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "확인하고 적용" }).disabled).toBe(true);
   expect(f.command).not.toHaveBeenCalled();

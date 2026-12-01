@@ -79,8 +79,12 @@ describe("StudioLiquifyPanel", () => {
   it("누적 변위 세션이 연결된 경우에만 복원과 스무딩 작업을 제공한다", () => {
     const onReconstruct = vi.fn();
     const onSmooth = vi.fn();
-    render(<StudioLiquifyPanel {...props({ onReconstruct, onSmooth })} />);
-    fireEvent.click(screen.getByText("세부 조절"));
+    const { rerender } = render(<StudioLiquifyPanel {...props()} />);
+    expect(screen.queryByRole("button", { name: /원형 복원/ })).toBeNull();
+    rerender(<StudioLiquifyPanel {...props({ onReconstruct, onSmooth })} />);
+    // 다듬기는 "세부 조절"(경도·필압) 안에 숨지 않고 제 줄에 바로 보인다.
+    expect(screen.queryByText("세부 조절")).toBeNull();
+    expect(screen.getByText("변위 다듬기")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /원형 복원/ }));
     fireEvent.click(screen.getByRole("button", { name: /변위 매끄럽게/ }));

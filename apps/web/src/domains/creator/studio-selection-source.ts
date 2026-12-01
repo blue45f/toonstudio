@@ -40,11 +40,11 @@ function assertDimensions(width: number, height: number): number {
     || width > STUDIO_SELECTION_SOURCE_MAX_AXIS
     || height > STUDIO_SELECTION_SOURCE_MAX_AXIS
   ) {
-    throw new RangeError("선택 소스 이미지 크기가 안전 범위를 벗어났습니다.");
+    throw new RangeError("선택 소스 이미지 크기가 안전 범위를 벗어났어요.");
   }
   const pixels = width * height;
   if (!Number.isSafeInteger(pixels) || pixels > STUDIO_SELECTION_SOURCE_MAX_PIXELS) {
-    throw new RangeError("선택 소스 이미지 픽셀 수가 안전 범위를 벗어났습니다.");
+    throw new RangeError("선택 소스 이미지 픽셀 수가 안전 범위를 벗어났어요.");
   }
   return pixels;
 }
@@ -62,7 +62,7 @@ export function alphaMaskFromRgba(
 ): ColorRangeMask {
   const pixels = assertDimensions(width, height);
   if (rgba.length !== pixels * 4) {
-    throw new RangeError("선택 소스 RGBA 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("선택 소스 RGBA 길이가 이미지 크기와 일치하지 않아요.");
   }
   const alpha = new Uint8ClampedArray(pixels);
   for (let index = 0; index < pixels; index += 1) {
@@ -80,7 +80,7 @@ export function foregroundConfidenceToMask(
 ): ColorRangeMask {
   const pixels = assertDimensions(width, height);
   if (confidence.length !== pixels) {
-    throw new RangeError("피사체 신뢰도 길이가 마스크 크기와 일치하지 않습니다.");
+    throw new RangeError("피사체 신뢰도 길이가 마스크 크기와 일치하지 않아요.");
   }
   const threshold = clamp01(
     options.threshold ?? STUDIO_SELECTION_SUBJECT_THRESHOLD_DEFAULT,
@@ -118,7 +118,7 @@ export function multiplySelectionSourceMasks(
     || first.height !== second.height
     || first.alpha.length !== second.alpha.length
   ) {
-    throw new RangeError("결합할 선택 소스 마스크 크기가 서로 다릅니다.");
+    throw new RangeError("결합할 선택 소스 마스크 크기가 서로 달라요.");
   }
   const alpha = new Uint8ClampedArray(first.alpha.length);
   for (let index = 0; index < alpha.length; index += 1) {
@@ -147,7 +147,7 @@ export function applySelectionSourceMask(
 ): PixelSelection | null {
   assertDimensions(mask.width, mask.height);
   if (mask.alpha.length !== mask.width * mask.height) {
-    throw new RangeError("선택 소스 마스크 길이가 크기와 일치하지 않습니다.");
+    throw new RangeError("선택 소스 마스크 길이가 크기와 일치하지 않아요.");
   }
   const displayMask = options.flipX || options.flipY
     ? flipColorRangeMask(mask, options.flipX === true, options.flipY === true)

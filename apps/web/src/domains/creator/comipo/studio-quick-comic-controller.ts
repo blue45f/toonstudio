@@ -240,7 +240,7 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       return;
     }
     if (!assembled.composable) {
-      setError("예시 페이지를 조립하지 못했습니다. 레이아웃을 다시 시도해 주세요.");
+      setError("예시 페이지를 조립하지 못했어요. 레이아웃을 다시 시도해 주세요.");
       return;
     }
     const sample: El[] = comipoSeedsToEls(assembled.seeds);

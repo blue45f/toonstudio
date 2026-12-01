@@ -145,7 +145,7 @@ describe("research dashboard next action and exports", () => {
     expect(markdown).toContain("Night Train");
     expect(markdown).toContain("Costume reference");
     expect(markdown).toContain("https://www.metmuseum.org/art/collection/search/1");
-    expect(markdown).toContain("권리 허가서나 법률 검토를 대신하지 않습니다");
+    expect(markdown).toContain("권리 허가서나 법률 검토를 대신하지 않아요");
   });
 
   it("includes the explicit research focus and bounded recent search trail when provided", () => {

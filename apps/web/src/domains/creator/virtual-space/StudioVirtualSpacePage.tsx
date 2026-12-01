@@ -1,4 +1,4 @@
-import { LifeBuoy, PenTool, Presentation, StickyNote } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -51,9 +51,9 @@ import { SpaceSidePanel } from "./hud/SpaceSidePanel";
 import { SpaceToasts } from "./hud/SpaceToasts";
 import { SpaceTownBanner } from "./hud/SpaceTownBanner";
 import { SpaceWorkLauncher } from "./hud/SpaceWorkLauncher";
-import { SpaceCelebrationRibbon, SpaceWorkStatusBar } from "./hud/SpaceWorkStatusBar";
+import { SpaceTopLeftWorkDrawer } from "./hud/SpaceTopLeftWorkDrawer";
+import { SpaceCelebrationRibbon } from "./hud/SpaceWorkStatusBar";
 import { SpaceZoneSplash, type SpaceZoneSplashInput } from "./hud/SpaceZoneSplash";
-import { SpaceZoneWorkbar } from "./hud/SpaceZoneWorkbar";
 import { SpaceZoomControls } from "./hud/SpaceZoomControls";
 import { VirtualSpaceSidePanelContent } from "./hud/VirtualSpaceSidePanelContent";
 import { VirtualSpaceStagePopovers, type SoloBoardTab } from "./hud/VirtualSpaceStagePopovers";
@@ -62,7 +62,7 @@ import { spaceHudChatHintBlocked, spaceHudShowsEventBanner } from "./hud/space-h
 import { StudioP2pHuddleLauncher, StudioVirtualSpaceCustomizationPanel } from "./hud/space-lazy-panels";
 import { spaceMoreItems } from "./hud/space-more-items";
 import { SPACE_PROXIMITY_MEDIA_RADIUS } from "./hud/space-proximity-media";
-import { spaceZoneWorkItems, spaceZoneWorkKind } from "./hud/space-zone-workflow";
+import { buildZeroWalkShortcuts, resolveSpaceDeepLinkZone, spaceZoneWorkItems, spaceZoneWorkKind, type ZeroWalkShortcutItem } from "./hud/space-zone-workflow";
 import { useSpaceAttentionLoss } from "./hud/use-space-attention-loss";
 import { useSpaceAutoMeeting } from "./hud/use-space-auto-meeting";
 import { useSpaceBuildPlacement } from "./hud/use-space-build-placement";
@@ -94,7 +94,7 @@ import { EMPTY_STUDIO_VIRTUAL_RUNTIME_METRICS, type StudioVirtualRuntimeMetrics 
 import { createStudioVirtualSpaceInitialSnapshot, distanceBetween, SIDE_PANEL_ID, studioNearbyCards, studioPromptNpc, TALK_DISTANCE } from "./studio-virtual-space-page-helpers";
 import type { VirtualSpaceExperienceProps } from "./studio-virtual-space-page-props";
 import { captureStudioVirtualPhoto } from "./studio-virtual-space-photo-mode";
-import { readStudioVirtualPlaceId, studioVirtualPlaceWorldScope } from "./studio-virtual-space-place-world";
+import { readStudioVirtualPlaceId, studioVirtualPlaceIdForMode, studioVirtualPlaceWorldScope } from "./studio-virtual-space-place-world";
 import type { StudioSpacePose } from "./studio-virtual-space-pose-controller";
 import type { StudioVirtualSpacePresenceController, StudioVirtualSpaceSnapshot } from "./studio-virtual-space-presence";
 import { studioDefaultRecordingBoothConfig } from "./studio-virtual-space-recording-booth-defaults";
@@ -157,9 +157,13 @@ export function VirtualSpaceExperience({
   const { toasts, notify, dismiss: dismissToast } = useSpaceToasts();
   const spaceUi = useSpaceUiEvents(bt, notify);
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const deepLinkZone = useMemo(() => resolveSpaceDeepLinkZone(location.search), [location.search]);
   const authoringMode = searchParams.get("worldEdit") === "1" && !isGuest;
   const publishedWorld = publication.snapshot.active;
-  const selectedPlaceId = useMemo(() => readStudioVirtualPlaceId(location.search, personal), [location.search, personal]);
+  const selectedPlaceId = useMemo(
+    () => (!searchParams.has("place") && deepLinkZone ? studioVirtualPlaceIdForMode(deepLinkZone.placeId, personal) : readStudioVirtualPlaceId(location.search, personal)),
+    [deepLinkZone, location.search, personal, searchParams],
+  );
   const builtinPlaceWorld = !publishedWorld && !authoringMode;
   const builtin = useMemo(() => (builtinPlaceWorld ? resolveStudioVirtualBuiltinWorld(selectedPlaceId, personal, { arrivalFrom: searchParams.get("from") }) : null), [builtinPlaceWorld, personal, searchParams, selectedPlaceId]);
   const activeWorldScope = publishedWorld?.scope ?? builtin?.worldScope ?? studioVirtualPlaceWorldScope(selectedPlaceId);
@@ -275,7 +279,7 @@ export function VirtualSpaceExperience({
 
   const worldRuntime = useVirtualSpaceWorldRuntime({
     projectId, personal, signedIn, authoringMode, currentSessionReady: currentSession.ready,
-    builtin, builtinPlaceWorld, selectedPlaceId, explicitPlace: searchParams.has("place"), resumeRequested: searchParams.get("resume") === "1",
+    builtin, builtinPlaceWorld, selectedPlaceId, explicitPlace: searchParams.has("place") || deepLinkZone !== null, resumeRequested: searchParams.get("resume") === "1",
     publishedWorld, activeWorldScope, sharedWorldAllowed, positionScope, positionScopeKey, officeNavigationScope,
     fallbackIdentity, startLocation: initialExperiencePreference.startLocation, guestSpawn, live,
     connectivityMode: connectivity.mode, connectivityServerAvailable: connectivity.serverAvailable,
@@ -286,7 +290,7 @@ export function VirtualSpaceExperience({
     markMoved: () => markCoachProxyRef.current("moved"),
     setPanel: (p) => setPanelProxyRef.current(p),
     setMapOpen: (o) => setMapOpenProxyRef.current(o),
-    moveDestination: moveDestinationState, setMoveDestination: setMoveDestinationState,
+    moveDestination: moveDestinationState, setMoveDestination: setMoveDestinationState, engineReportsDestination: stageKind === "office2d",
     selectedPeerId, socialFocused: activity === "focused" || activity === "away" || atmosphere === "focus",
     cancelFollowing: () => cancelFollowingProxyRef.current(),
     locationPathname: location.pathname, locationSearch: location.search, navigate, notify, bt,
@@ -501,6 +505,7 @@ export function VirtualSpaceExperience({
   const peopleBadge = { nearby: personal ? 0 : snapshot.nearbyPeers.length, incoming: incomingRequests.length };
   const selfDock = { identity: fallbackIdentity, name: localName, activity: snapshot.self.activity, userStatus: snapshot.self.userStatus, avatarIndex: snapshot.self.avatarIndex, appearance: snapshot.self.appearance };
   const moreItems = spaceMoreItems({ personal, desktop, panel: overlays.panel, proximityVideoOn: socialAndMedia.proximity.enabled, pose: localPose, zoomLevel: userZoom.available ? userZoom.level : null }, {
+    openWorkChoices: !personal && workProject.resumeHref ? () => overlays.setDockPopover("work") : undefined,
     toggleProximityVideo: socialAndMedia.mediaAvailable ? () => { if (socialAndMedia.proximity.enabled) socialAndMedia.proximity.stop(); else overlays.setMediaConsentOpen(true); } : undefined,
     openPanel: overlays.setPanel, openSeats: () => openOfficeSeatsRef.current(), openSearch: () => overlays.setSearchOpen(true),
     capturePhoto: captureVirtualPhoto, unstuck: () => engineBridge.requestUnstuck(), openHelp: () => overlays.setHelpOpen(true),
@@ -513,6 +518,10 @@ export function VirtualSpaceExperience({
   const { people: nearbyPeopleCards, npcs: nearbyNpcCards } = studioNearbyCards({ personal, snapshot, nearbyNpcs: worldRuntime.nearbyNpcs, conversationMemberIds, promptNpcId: promptNpc?.id ?? null });
   const zoneWorkKind = worldRuntime.worldReady && !authoringMode ? spaceZoneWorkKind(locationZone.roomId, currentRoom?.action) : null;
   const zoneWorkItems = zoneWorkKind ? spaceZoneWorkItems(zoneWorkKind, { projectId, productionProjectId, personal }) : [];
+  const zeroWalkShortcuts = useMemo(
+    () => (worldRuntime.worldReady && !authoringMode ? buildZeroWalkShortcuts({ personal, activeZoneId: locationZone.roomId ?? "", reviewCount: operations.snapshot.inbox.length }) : []),
+    [authoringMode, locationZone.roomId, operations.snapshot.inbox.length, personal, worldRuntime.worldReady],
+  );
   const socialDisabledReason = !permissions.canVoice || !snapshot.direct || authoringMode || !socialAndMedia.socialInteractive ? bt("팀원 연결을 확인하는 중이에요", "Checking connection") : socialAndMedia.socialFocused ? bt("집중·자리 비움 중에는 요청을 보내지 않아요", "Paused while focusing") : null;
   const proximityWaitingReason = socialAndMedia.proximity.phase !== "waiting" ? null : socialAndMedia.proximity.viewer ? bt("관람 모드에서는 근접 음성을 쓸 수 없어요.", "Viewer mode cannot use proximity voice.") : bt("팀원 연결을 확인하는 중이에요.", "Checking teammate connection.");
 
@@ -522,7 +531,7 @@ export function VirtualSpaceExperience({
   ], [boothConfig.roomId, worldRuntime.worldManifest.rooms]);
 
   const workLauncher = (
-    <SpaceWorkLauncher project={workProject} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
+    <SpaceWorkLauncher project={workProject} personal={personal} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
       <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={false} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
         onOpenWork={() => { overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => openOfficeSeatsRef.current()}
         onGuide={(d) => { overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} />
@@ -531,7 +540,7 @@ export function VirtualSpaceExperience({
 
   const sidePanelKeepAlive = [
     ...(!personal ? [{ id: "huddle", visible: overlays.panel === "chat", node: <Suspense fallback={null}><StudioP2pHuddleLauncher placement="inline" /></Suspense> }] : []),
-    { id: "ambient-audio", visible: overlays.panel === "settings", node: <StudioVirtualSpaceAmbientAudio key={projectId} scope={worldRuntime.worldManifest} ready={worldRuntime.worldReady && !authoringMode} focused={atmosphere === "focus" || activity === "focused"} away={activity === "away"} /> },
+    { id: "ambient-audio", visible: overlays.panel === "settings", node: <StudioVirtualSpaceAmbientAudio key={projectId} scope={worldRuntime.worldManifest} ready={worldRuntime.worldReady && !authoringMode} focused={atmosphere === "focus" || activity === "focused"} away={activity === "away"} hour={lighting.lightHourOverride ?? lighting.lightHour} /> },
     {
       id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen>
         <StudioVirtualSpaceCustomizationPanel artStyle={artStyle} spaceTheme={spaceTheme} onSpaceThemeChange={selectSpaceTheme} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname}
@@ -568,6 +577,17 @@ export function VirtualSpaceExperience({
     else if (atelierPulse.quickActionId === "join-huddle") overlays.openCowork(null);
     else overlays.setPanel("places");
   };
+  const handleZeroWalkShortcut = useCallback((shortcut: ZeroWalkShortcutItem) => {
+    if (shortcut.targetKind === "focus-desk") { startFocusPulse(); applyWorkStatus("focusing", "focused"); openOfficeSeatsRef.current(); return; }
+    if (shortcut.targetKind === "panel" && shortcut.panel) { overlays.setPanel(shortcut.panel); return; }
+    const target = resolveSpaceDeepLinkZone(shortcut.href);
+    if (!target) return;
+    const nextSearch = new URLSearchParams(location.search);
+    nextSearch.set("zone", target.zone);
+    navigate({ pathname: location.pathname, search: `?${nextSearch.toString()}` }, { replace: true });
+    worldRuntime.moveToRoomOrPlace(target.roomId);
+    if (shortcut.panel && !personal) overlays.setPanel(shortcut.panel);
+  }, [applyWorkStatus, location.pathname, location.search, navigate, overlays, personal, startFocusPulse, worldRuntime]);
 
   const dockMedia = {
     available: socialAndMedia.mediaAvailable, onOpen: openMedia,
@@ -637,36 +657,26 @@ export function VirtualSpaceExperience({
                 pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null} engineMode={authoringMode ? undefined : engineMode}
                 onToggleEngineMode={() => { const next = engineMode === "3d" ? "2d" : "3d"; setEngineMode(next); writeStudioVirtualPreferredEngineMode(next); navigate({ pathname: location.pathname, search: applyStudioVirtualStageSearch(location.search, next) }, { replace: true }); }}
                 onQuickAction={handleAtelierPulseAction} onOpenSearch={() => { overlays.setDockPopover(null); overlays.setSearchOpen(true); }} />
-              <div className="space-top-tools-row" data-space-interactive="true">
-                <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl}
-                  onHostAction={dispatchHostAction} onOpenInvite={() => overlays.setInviteOpen(true)} onOpenAvatarCustomize={() => overlays.setPanel("build")}
-                  peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
-                {!touch ? <SpaceDeadlineCountdownWidget deadlines={yjsSpace.state.deadlines} compact /> : null}
-                {personal ? (
-                  <div className="flex items-center gap-1" data-space-interactive="true">
-                    <button type="button" data-testid="space-quick-whiteboard-btn" onClick={() => setSoloBoardOpen((c) => (c === "whiteboard" ? null : "whiteboard"))} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-medium text-fg shadow-sm hover:border-accent">
-                      <PenTool size={14} aria-hidden />{bt("화이트보드", "Board")}
-                    </button>
-                    <button type="button" data-testid="space-quick-stickies-btn" onClick={() => setSoloBoardOpen((c) => (c === "stickies" ? null : "stickies"))} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-medium text-fg shadow-sm hover:border-accent">
-                      <StickyNote size={14} aria-hidden />{bt("포스트잇", "Stickies")}
-                    </button>
-                    <button type="button" data-testid="space-quick-annotation-btn" onClick={() => setSoloBoardOpen((c) => (c === "annotation" ? null : "annotation"))} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-medium text-fg shadow-sm hover:border-accent">
-                      <Presentation size={14} aria-hidden />{bt("실시간 주석", "Annotate")}
-                    </button>
-                  </div>
-                ) : !touch ? (
-                  <button type="button" data-testid="space-quick-whiteboard-btn" onClick={() => overlays.togglePanel("board")} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-medium text-fg shadow-sm hover:border-accent">
-                    <PenTool size={14} aria-hidden />{bt("화이트보드", "Board")}
-                  </button>
-                ) : null}
-              </div>
-              {worldRuntime.worldReady && !authoringMode ? (
-                <SpaceWorkStatusBar activeStatusId={workStatusId} onSelectStatus={handleSelectWorkStatus} focusActive={focusActive && focusSession.phase !== "break"}
-                  onStartFocusSprint={startFocusPulse} onCompleteCheckpoint={() => { if (focusSession.phase === "running" || focusSession.phase === "paused") completeFocusSprintNow(); else triggerCelebration("milestone-check"); }} />
-              ) : null}
+              <SpaceTopLeftWorkDrawer
+                leadingTools={<>
+                  <SpaceInlineProfilePopover nickname={localName} onNicknameChange={onNicknameChange} permissions={permissions} roomControl={roomControl}
+                    onHostAction={dispatchHostAction} onOpenInvite={() => overlays.setInviteOpen(true)} onOpenAvatarCustomize={() => overlays.setPanel("build")}
+                    peers={snapshot.peers.map((p) => ({ sessionId: p.participant.sessionId, displayName: p.participant.displayName }))} />
+                  {!touch ? <SpaceDeadlineCountdownWidget deadlines={yjsSpace.state.deadlines} compact /> : null}
+                </>}
+                personal={personal} worldReady={worldRuntime.worldReady} authoringMode={authoringMode}
+                soloBoardOpen={soloBoardOpen} onToggleSoloBoard={(tab) => setSoloBoardOpen((c) => (c === tab ? null : tab))}
+                teamBoardOpen={overlays.panel === "board"} onToggleTeamBoard={() => overlays.togglePanel("board")}
+                teamAnnotationOpen={overlays.panel === "annotation"} onToggleTeamAnnotation={() => overlays.togglePanel("annotation")}
+                workStatusId={workStatusId} onSelectWorkStatus={handleSelectWorkStatus}
+                focusActive={focusActive && focusSession.phase !== "break"} onStartFocusSprint={startFocusPulse}
+                onCompleteCheckpoint={() => { if (focusSession.phase === "running" || focusSession.phase === "paused") completeFocusSprintNow(); else triggerCelebration("milestone-check"); }}
+                zoneWorkKind={zoneWorkKind} zoneWorkItems={zoneWorkItems} pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null}
+                zeroWalkShortcuts={zeroWalkShortcuts} onPanel={overlays.setPanel} onCowork={() => overlays.openCowork(null)}
+                onShare={shareScreenNearby} onPulseAction={handleAtelierPulseAction} onZeroWalkShortcut={handleZeroWalkShortcut}
+              />
               {homeHeader}
               {worldRuntime.worldReady && overlays.tourOpen ? <StudioVirtualSpaceMiniTour progress={overlays.tourProgress} touch={touch} onDone={overlays.finishMiniTour} /> : null}
-              <SpaceZoneWorkbar kind={zoneWorkKind} items={zoneWorkItems} pulse={worldRuntime.worldReady && !authoringMode ? atelierPulse : null} onPanel={overlays.setPanel} onCowork={() => overlays.openCowork(null)} onShare={shareScreenNearby} onPulseAction={handleAtelierPulseAction} />
               <StudioVirtualSpaceSilentZoneBadge zone={socialAndMedia.silentZone.zone} mutedByZone={socialAndMedia.silentZone.mutedByZone} />
             </>
           }
@@ -699,7 +709,7 @@ export function VirtualSpaceExperience({
                   onResetStatusUrgency={() => { writeSpaceStatusUrgency("normal"); emitSpaceStatusExtrasChange(); }} onStopFollowing={cancelFollowing} onStopLeading={socialAndMedia.finishSharedActivity}
                   onStopWhisper={() => socialAndMedia.proximityScope.setWhisperPeerId(null)} onResetProximityRange={() => socialAndMedia.proximityScope.setProximityRange("standard")} onConfig={updateFollowConfig} onRecentered={() => engineBridge.focusWorld()} />
                 {worldRuntime.stuck ? <button type="button" className="space-status-chip space-status-chip--warn" data-space-interactive="true" onClick={() => engineBridge.requestUnstuck()}><LifeBuoy size={16} aria-hidden />{bt("끼었나요? 제자리로 이동", "Stuck? Move to safe spot")}</button> : null}
-                {ghostMode ? <div className="space-status-chip" data-space-interactive="true"><p role="status">{bt("고스트 모드 · 벽과 사람을 통과합니다 (G)", "Ghost mode (G)")}</p><button type="button" data-testid="space-ghost-mode-off-btn" className="space-pill-button" onClick={() => { engineBridge.setGhostMode(false); setGhostMode(false); }}>{bt("끄기", "Off")}</button></div> : null}
+                {ghostMode ? <div className="space-status-chip" data-space-interactive="true"><p role="status">{bt("고스트 모드 · 벽과 사람을 통과해요 (G)", "Ghost mode (G)")}</p><button type="button" data-testid="space-ghost-mode-off-btn" className="space-pill-button" onClick={() => { engineBridge.setGhostMode(false); setGhostMode(false); }}>{bt("끄기", "Off")}</button></div> : null}
                 {worldRuntime.worldReady && !authoringMode ? <SpaceFocusChip session={focusSession} now={focusNow} onPause={pauseFocusSession} onResume={resumeFocusSession} onStop={stopFocusSession} onCompleteNow={completeFocusSprintNow} onEmote={emote} /> : null}
                 {worldRuntime.worldReady && !authoringMode && activeSuggestion ? <SpaceContextSuggestion suggestion={activeSuggestion} onAccept={acceptSuggestion} onDismiss={dismissSuggestion} /> : null}
                 {worldRuntime.worldReady ? <SpaceInteractPrompt target={interactTarget} touch={touch} onActivate={() => { if (currentInteraction) engineBridge.requestInteract(); else if (promptNpc?.interaction) handleEngineNpcInteract(promptNpc.interaction, promptNpc.npc); }} /> : null}
@@ -766,7 +776,7 @@ export function VirtualSpaceExperience({
 }
 
 export function StudioVirtualSpacePage(
-  props: Omit<ComponentProps<typeof StudioVirtualSpacePageRoot>, "Experience"> = {},
+  props: Omit<ComponentProps<typeof StudioVirtualSpacePageRoot>, "Experience">,
 ) {
   return <StudioVirtualSpacePageRoot {...props} Experience={VirtualSpaceExperience} />;
 }

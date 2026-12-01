@@ -30,7 +30,7 @@ async function shareCollection(collection: ReturnType<typeof useApp.getState>["c
       createdAt: collection.createdAt,
     });
   } catch {
-    toast(restStatusText("rest.status.libraryCollections.tooLarge", "공개 링크를 만들기에는 컬렉션이 너무 큽니다. 작품 수를 줄인 뒤 다시 시도해 주세요."), { tone: "error" });
+    toast(restStatusText("rest.status.libraryCollections.tooLarge", "공개 링크를 만들기에는 컬렉션이 너무 커요. 작품 수를 줄인 뒤 다시 시도해 주세요."), { tone: "error" });
     return;
   }
   const url = new URL(`/lists/${encodeURIComponent(publicCollectionSlug(collection.name))}`, window.location.origin);
@@ -56,7 +56,7 @@ async function shareCollection(collection: ReturnType<typeof useApp.getState>["c
     document.execCommand("copy");
     area.remove();
   }
-  toast("공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정됩니다.", { tone: "success" });
+  toast("공개 리스트 링크를 복사했어요. 현재 작품 구성이 링크 안에 고정돼요.", { tone: "success" });
 }
 
 export function CollectionsTab({

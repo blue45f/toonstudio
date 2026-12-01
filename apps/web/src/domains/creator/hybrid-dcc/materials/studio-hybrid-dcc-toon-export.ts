@@ -10,9 +10,9 @@ import type { StudioHybridDccMaterials } from "./studio-hybrid-dcc-material-tabl
 export type StudioHybridDccToonMaterialSlots = Readonly<Record<string, StudioHybridDccToonMaterial>>;
 export function normalizeStudioHybridDccToonMaterialSlots(value: unknown): StudioHybridDccToonMaterialSlots {
   const slots = studioToonMaterialObject(value); const keys = Object.keys(slots);
-  if (keys.length > STUDIO_EDITABLE_MESH_LIMITS.maxFaces) throw new Error("툰 내보내기 slot 수가 원본 면 예산을 넘었습니다.");
+  if (keys.length > STUDIO_EDITABLE_MESH_LIMITS.maxFaces) throw new Error("툰 내보내기 slot 수가 원본 면 예산을 넘었어요.");
   return Object.freeze(Object.fromEntries(keys.sort((a, b) => Number(a) - Number(b)).map((slot) => {
-    if (!/^(?:0|[1-9]\d*)$/u.test(slot) || !Number.isSafeInteger(Number(slot))) throw new Error("툰 내보내기 slot이 유효한 정수가 아닙니다.");
+    if (!/^(?:0|[1-9]\d*)$/u.test(slot) || !Number.isSafeInteger(Number(slot))) throw new Error("툰 내보내기 slot이 유효한 정수가 아니에요.");
     return [slot, normalizeStudioHybridDccToonMaterial(slots[slot])];
   })));
 }
@@ -26,7 +26,7 @@ export function resolveStudioHybridDccExportToonMaterials(table: StudioHybridDcc
   if (!entries.length) return undefined;
   return normalizeStudioHybridDccToonMaterialSlots(Object.fromEntries(entries.map(([slot, id]) => {
     const material = Object.hasOwn(table.definitions, id) ? table.definitions[id] : undefined;
-    if (!material || hashStudioHybridDccToonMaterial(material) !== id) throw new Error("툰 재질 정의와 binding 해시가 일치하지 않습니다.");
+    if (!material || hashStudioHybridDccToonMaterial(material) !== id) throw new Error("툰 재질 정의와 binding 해시가 일치하지 않아요.");
     return [slot, material];
   })));
 }
@@ -38,15 +38,15 @@ export interface StudioHybridDccGlbMaterialPlan {
 }
 export function planStudioHybridDccGlbMaterials(slots: StudioHybridDccToonMaterialSlots,
   faces: readonly { readonly id: number; readonly materialSlot: number }[], indices: readonly number[], sourceFaceIds: readonly number[]): StudioHybridDccGlbMaterialPlan {
-  if (indices.length !== sourceFaceIds.length * 3) throw new Error("GLB 재질 계획의 삼각형과 원본 면 수가 맞지 않습니다.");
+  if (indices.length !== sourceFaceIds.length * 3) throw new Error("GLB 재질 계획의 삼각형과 원본 면 수가 맞지 않아요.");
   const normalized = normalizeStudioHybridDccToonMaterialSlots(slots); const faceSlots = new Map(faces.map(({ id, materialSlot }) => [id, materialSlot]));
   const actualSlots = new Set(faces.map(({ materialSlot }) => materialSlot));
-  for (const slot of Object.keys(normalized)) if (!actualSlots.has(Number(slot))) throw new Error("툰 내보내기 재질이 원본에 없는 면 slot을 참조합니다.");
+  for (const slot of Object.keys(normalized)) if (!actualSlots.has(Number(slot))) throw new Error("툰 내보내기 재질이 원본에 없는 면 slot을 참조해요.");
   const groups = new Map<number, { indices: number[]; sourceFaceIds: number[] }>();
   for (const [triangle, id] of sourceFaceIds.entries()) {
-    const slot = faceSlots.get(id); if (slot === undefined) throw new Error("GLB 삼각형의 원본 면 slot이 없습니다.");
+    const slot = faceSlots.get(id); if (slot === undefined) throw new Error("GLB 삼각형의 원본 면 slot이 없어요.");
     const group = groups.get(slot) ?? { indices: [], sourceFaceIds: [] };
-    for (let corner = 0; corner < 3; corner += 1) { const index = indices[triangle * 3 + corner]; if (index === undefined) throw new Error("GLB 삼각형 index가 없습니다."); group.indices.push(index); }
+    for (let corner = 0; corner < 3; corner += 1) { const index = indices[triangle * 3 + corner]; if (index === undefined) throw new Error("GLB 삼각형 index가 없어요."); group.indices.push(index); }
     group.sourceFaceIds.push(id); groups.set(slot, group);
   }
   const materials: StudioHybridDccToonGltfMaterial[] = [], outputIndices: number[] = [], outputFaces: number[] = [];

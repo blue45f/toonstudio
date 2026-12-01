@@ -36,13 +36,13 @@ export function attachStudioFilterMaskSurfaceAcrossHistory<
   readonly surfaceId: StudioFilterMaskSurfaceId | string;
 }): StudioFilterMaskSurfaceHistoryAdmissionResult<TPage> {
   if (!isStudioFilterMaskSurfaceId(input.surfaceId)) {
-    throw new Error("승인된 필터 마스크 surface ID가 올바르지 않습니다.");
+    throw new Error("승인된 필터 마스크 surface ID가 올바르지 않아요.");
   }
   if (
     input.targetElementId.length === 0
     || !input.expectedInlineSource.startsWith("data:image/png;base64,")
   ) {
-    throw new Error("필터 마스크 승인 대상이 올바르지 않습니다.");
+    throw new Error("필터 마스크 승인 대상이 올바르지 않아요.");
   }
 
   const currentIndex = Math.max(

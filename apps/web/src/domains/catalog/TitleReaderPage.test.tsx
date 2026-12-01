@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Title } from "@/shared/lib/types";
 
 import { TitleReaderPage } from "./TitleReaderPage";
 
+import { readReaderDiaryIntent, setReaderDiaryReturnPending } from "@/domains/engagement/public/reader-diary-intent";
 import { useI18n } from "@/shared/lib/i18n-core";
+import { useApp } from "@/shared/lib/store";
 
 const resource = vi.hoisted(() => ({
   loading: false,
@@ -19,8 +21,12 @@ const resource = vi.hoisted(() => ({
 vi.mock("@/platform/use-api-resource", () => ({
   useApiResource: () => ({ ...resource }),
 }));
+const auth = vi.hoisted(() => ({ actorId: null as string | null }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
-  getAuthUserId: () => null,
+  getAuthUserId: () => auth.actorId,
+}));
+vi.mock("@/domains/auth/public/session/use-auth-actor-id", () => ({
+  useAuthActorId: () => auth.actorId,
 }));
 const appConfig = vi.hoisted(() => ({ showAvailability: true }));
 vi.mock("@/platform/environment/use-app-config", () => ({ useAppConfig: () => appConfig }));
@@ -251,7 +257,7 @@ describe("TitleReaderPage — 상태 구분", () => {
   it("조회 오류는 빈 상태와 구분해 재시도를 제공한다", () => {
     Object.assign(resource, { error: "네트워크 오류", data: null });
     renderReader("/title/fog-signal/read/1");
-    expect(screen.getByText("작품을 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("작품을 불러오지 못했어요")).toBeTruthy();
     // ErrorState의 재시도 버튼 (라벨은 셸 사전이 주입하므로 존재 자체로 확인)
     expect(within(screen.getByRole("alert")).getByRole("button")).toBeTruthy();
     expect(screen.getByRole("link", { name: "작품 상세로" }).getAttribute("href")).toBe("/title/fog-signal");
@@ -617,5 +623,54 @@ describe("리더 시안의 공식 감상 동선", () => {
     expect(within(enBar).getByRole("link", { name: "Try the spatial viewer" }).getAttribute("href")).toBe("/read/spatial");
     expect(within(enBar).getByRole("link", { name: "Create a 3-panel story" }).getAttribute("href")).toBe("/create");
     expect(within(enBar).getByRole("link", { name: "Take a product tour" }).getAttribute("href")).toBe("/product-tour");
+  });
+});
+
+describe("회차 안내에서 감상 일기 열기", () => {
+  it("현재 계정만 공개 작품 문맥을 읽고 매번 같은 기록 링크에 초점을 돌린다", async () => {
+    const previousOwner = useApp.getState().userId;
+    auth.actorId = "reader-diary-a";
+    useApp.setState({ userId: auth.actorId });
+    function DiaryDestination() {
+      const location = useLocation();
+      const navigate = useNavigate();
+      const intent = readReaderDiaryIntent(location.state, auth.actorId);
+      if (intent) setReaderDiaryReturnPending(intent, true);
+      return <div>
+        <output data-testid="diary-context">{intent?.titleId}:{intent?.slug}:{intent?.confirmedEpisode}</output>
+        <output data-testid="other-diary-context">{String(readReaderDiaryIntent(location.state, "reader-diary-b"))}</output>
+        <button type="button" onClick={() => navigate(-1)}>뒤로 가기</button>
+      </div>;
+    }
+    function ForwardButton() {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate(1)}>앞으로 가기</button>;
+    }
+    try {
+      render(<MemoryRouter initialEntries={["/title/fog-signal/read/2"]}>
+        <ForwardButton />
+        <Routes>
+          <Route path="/title/:slug/read/:episode" element={<TitleReaderPage />} />
+          <Route path="/library" element={<DiaryDestination />} />
+        </Routes>
+      </MemoryRouter>);
+      fireEvent.click(screen.getByText("감상 후 더 보기"));
+      fireEvent.click(screen.getByRole("link", { name: /감상 기록 남기기/ }));
+      expect((await screen.findByTestId("diary-context")).textContent).toBe("title-1:fog-signal:2");
+      expect(screen.getByTestId("other-diary-context").textContent).toBe("null");
+      for (let visit = 0; visit < 2; visit += 1) {
+        fireEvent.click(screen.getByRole("button", { name: "뒤로 가기" }));
+        const link = await screen.findByRole("link", { name: /감상 기록 남기기/ });
+        expect(link.closest("details")?.open).toBe(true);
+        expect(document.activeElement).toBe(link);
+        if (visit === 0) {
+          fireEvent.click(screen.getByRole("button", { name: "앞으로 가기" }));
+          await screen.findByTestId("diary-context");
+        }
+      }
+    } finally {
+      auth.actorId = null;
+      useApp.setState({ userId: previousOwner });
+    }
   });
 });

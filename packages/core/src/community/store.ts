@@ -305,7 +305,7 @@ export function createCommunityStore(config: CommunityStoreConfig): CommunitySto
     },
     addPost(input) {
       const body = input.body.trim();
-      if (!body) throw new Error("빈 메시지는 등록할 수 없습니다.");
+      if (!body) throw new Error("빈 메시지는 등록할 수 없어요.");
       const author = input.author.trim() || DEFAULT_NICKNAME;
       const post: Post = {
         id: createId("post"),
@@ -321,11 +321,11 @@ export function createCommunityStore(config: CommunityStoreConfig): CommunitySto
     },
     editPost(id, body) {
       const trimmed = body.trim();
-      if (!trimmed) throw new Error("빈 메시지로 수정할 수 없습니다.");
+      if (!trimmed) throw new Error("빈 메시지로 수정할 수 없어요.");
       const state = loadState();
       const target = state.posts.find((p) => p.id === id);
-      if (!target) throw new Error("메시지를 찾을 수 없습니다.");
-      if (!isOwner(target.authorId)) throw new Error("본인 글만 수정할 수 있습니다.");
+      if (!target) throw new Error("메시지를 찾을 수 없어요.");
+      if (!isOwner(target.authorId)) throw new Error("본인 글만 수정할 수 있어요.");
       const updated: Post = { ...target, body: trimmed, editedAt: new Date().toISOString() };
       saveState({ ...state, posts: state.posts.map((p) => (p.id === id ? updated : p)) });
       return updated;
@@ -374,8 +374,8 @@ export function createCommunityStore(config: CommunityStoreConfig): CommunitySto
       if (!body) throw new Error("내용을 입력해 주세요.");
       const state = loadState();
       const target = state.boardPosts.find((p) => p.id === id);
-      if (!target) throw new Error("글을 찾을 수 없습니다.");
-      if (!isOwner(target.authorId)) throw new Error("본인 글만 수정할 수 있습니다.");
+      if (!target) throw new Error("글을 찾을 수 없어요.");
+      if (!isOwner(target.authorId)) throw new Error("본인 글만 수정할 수 있어요.");
       const updated: BoardPost = { ...target, title, body, editedAt: new Date().toISOString() };
       saveState({ ...state, boardPosts: state.boardPosts.map((p) => (p.id === id ? updated : p)) });
       return updated;
@@ -417,11 +417,11 @@ export function createCommunityStore(config: CommunityStoreConfig): CommunitySto
     },
     editComment(id, body) {
       const trimmed = body.trim();
-      if (!trimmed) throw new Error("빈 댓글로 수정할 수 없습니다.");
+      if (!trimmed) throw new Error("빈 댓글로 수정할 수 없어요.");
       const state = loadState();
       const target = state.comments.find((c) => c.id === id);
-      if (!target) throw new Error("댓글을 찾을 수 없습니다.");
-      if (!isOwner(target.authorId)) throw new Error("본인 댓글만 수정할 수 있습니다.");
+      if (!target) throw new Error("댓글을 찾을 수 없어요.");
+      if (!isOwner(target.authorId)) throw new Error("본인 댓글만 수정할 수 있어요.");
       const updated: Comment = { ...target, body: trimmed, editedAt: new Date().toISOString() };
       saveState({ ...state, comments: state.comments.map((c) => (c.id === id ? updated : c)) });
       return updated;

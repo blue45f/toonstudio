@@ -138,7 +138,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
             allOf: [
               "entry.entry.reason",
               "픽셀 편집 대상",
-              "원본 레이어를 유지하면서 필요한 대상만 안전하게 준비합니다.",
+              "원본 레이어는 그대로 두고 필요한 대상만 안전하게 준비해요.",
             ],
           },
         ],
@@ -290,8 +290,8 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
         clauses: [{
           file: "apps/web/src/domains/creator/StudioLeftToolRail.tsx",
           allOf: [
-            "이미지 픽셀 내용 변형을 위해 사각 선택을 시작합니다",
-            "변형할 선·도형·이미지를 캔버스에서 먼저 고르세요",
+            "이미지 픽셀을 변형하려면 먼저 사각 선택을 시작해요",
+            "변형할 선, 도형, 이미지를 캔버스에서 먼저 고르세요",
             "objectFreeTransformReady",
             "objectTransformPickRecoveryAvailable",
           ],
@@ -312,11 +312,18 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "cta-changed-state",
         clauses: [{
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers.ts",
           allOf: [
             "onRequestPixelSelection: () => {",
             'activatePixelSelectionToolFromInspector("rect")',
             "Esc로 취소",
+          ],
+        }, {
+          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          allOf: [
+            'from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers"',
+            "buildStudioLeftToolRailHandlers({",
+            "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],
         }],
       },
@@ -362,11 +369,18 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "cta-changed-state",
         clauses: [{
-          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          file: "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers.ts",
           allOf: [
             "onRequestSelectImage: () => {",
             'setTool("select")',
             "프레임 애니메이션으로 편집할 이미지를 선택하세요 · Esc로 취소",
+          ],
+        }, {
+          file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+          allOf: [
+            'from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers"',
+            "buildStudioLeftToolRailHandlers({",
+            "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],
         }],
       },

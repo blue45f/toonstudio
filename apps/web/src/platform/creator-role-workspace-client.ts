@@ -48,7 +48,7 @@ export class CreatorRoleWorkspaceConflictError extends Error {
   constructor(
     readonly latest: CreatorRoleWorkspaceSnapshot,
   ) {
-    super("다른 화면에서 직무 작업 설정이 먼저 변경되었습니다.");
+    super("다른 화면에서 직무 작업 설정이 먼저 변경됐어요.");
     this.name = "CreatorRoleWorkspaceConflictError";
   }
 }

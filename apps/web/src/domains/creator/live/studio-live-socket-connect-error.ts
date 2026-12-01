@@ -13,10 +13,10 @@ export function eventMessage(error: unknown, fallback: string): string {
     rawMsg = error.message;
   }
   if (rawMsg.includes("503") || rawMsg.toLowerCase().includes("service unavailable")) {
-    return "실시간 서버를 준비 중이거나 점검 상태입니다. 캔버스 편집은 지속되며 잠시 후 자동 연결됩니다.";
+    return "실시간 서버를 준비 중이거나 점검 상태예요. 캔버스 편집은 지속되며 잠시 후 자동 연결돼요.";
   }
   if (rawMsg.toLowerCase().includes("xhr poll error") || rawMsg.toLowerCase().includes("websocket error")) {
-    return "팀 네트워크 연결이 원활하지 않습니다. 작업 내용은 지속적으로 보존되며 자동 재연결을 시도합니다.";
+    return "팀 네트워크 연결이 원활하지 않아요. 작업 내용은 지속적으로 보존되며 자동 재연결을 시도해요.";
   }
   return rawMsg ? rawMsg.slice(0, 500) : fallback;
 }

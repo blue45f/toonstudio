@@ -148,7 +148,7 @@ describe("MarketFitLabPage", () => {
       .toEqual(["Ready", "Blocked"]);
     expect(screen.getByRole("button", { name: /조건 일치 1/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /차단 1/ })).toBeTruthy();
-    expect(screen.getByText(/서버의 최신순 페이지 안에서 제작 적합성을 다시 계산합니다/))
+    expect(screen.getByText(/서버의 최신순 페이지 안에서 제작 적합성을 다시 계산해요/))
       .toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /차단 1/ }));

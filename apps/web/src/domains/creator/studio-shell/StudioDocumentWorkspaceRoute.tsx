@@ -84,7 +84,7 @@ export function StudioDocumentWorkspaceRoute() {
           {bi("문서 주소를 안전하게 열 수 없어요.", "This document address cannot be opened safely.")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-fg-3">
-          {bi("프로젝트와 원고는 변경하지 않았습니다. 주소의 문서·작업공간 정보를 확인하거나 내 작업에서 다시 열어 주세요.", "No project or manuscript data was changed. Check the document and workspace address, or reopen it from My work.")}
+          {bi("프로젝트와 원고는 변경하지 않았어요. 주소의 문서·작업공간 정보를 확인하거나 내 작업에서 다시 열어 주세요.", "No project or manuscript data was changed. Check the document and workspace address, or reopen it from My work.")}
         </p>
         <p className="mt-3 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs font-mono text-fg-3">
           {errorCode}

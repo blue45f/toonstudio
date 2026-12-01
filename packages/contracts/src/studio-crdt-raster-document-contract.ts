@@ -91,7 +91,7 @@ export function assertStudioCrdtRasterGlobalPatchCount(totalPatchCount: number):
     totalPatchCount < 0 ||
     totalPatchCount > STUDIO_RASTER_MAX_TOTAL_PATCHES
   ) {
-    fail("래스터 CRDT 문서 전역 타일 패치 수가 허용 한도를 초과했습니다.");
+    fail("래스터 CRDT 문서 전역 타일 패치 수가 허용 한도를 초과했어요.");
   }
 }
 
@@ -162,7 +162,7 @@ function addAsset(
   const existing = assets.get(asset.assetId);
   if (existing) {
     if (canonicalStudioRasterJson(existing) !== canonicalStudioRasterJson(asset)) {
-      fail("같은 래스터 assetId가 서로 다른 불변 메타데이터를 가리킵니다.");
+      fail("같은 래스터 assetId가 서로 다른 불변 메타데이터를 가리켜요.");
     }
     return 0;
   }
@@ -201,7 +201,7 @@ function assertCheckpointMatchesLog(
     ...log.undoAcknowledgements.map(acknowledgementKey),
   ];
   if (!allKeys.some((key) => sameOrderKey(key, checkpoint.through))) {
-    fail("래스터 checkpoint 경계가 실제 이벤트와 일치하지 않습니다.");
+    fail("래스터 checkpoint 경계가 실제 이벤트와 일치하지 않아요.");
   }
   const sealedOperationIds = log.operations
     .filter((operation) => (
@@ -227,7 +227,7 @@ function assertCheckpointMatchesLog(
     canonicalStudioRasterJson(sealedUndoAcknowledgementIds) !==
       canonicalStudioRasterJson(checkpoint.sealedUndoAcknowledgementIds)
   ) {
-    fail("래스터 checkpoint 봉인 집합이 안정 prefix와 일치하지 않습니다.");
+    fail("래스터 checkpoint 봉인 집합이 안정 prefix와 일치하지 않아요.");
   }
   const sealedOperations = new Set(sealedOperationIds);
   const sealedUndos = new Set(sealedUndoOperationIds);
@@ -241,7 +241,7 @@ function assertCheckpointMatchesLog(
       sealedUndos.has(acknowledgement.undoOperationId)
     ))
   ) {
-    fail("래스터 checkpoint가 닫히지 않은 undo horizon을 봉인합니다.");
+    fail("래스터 checkpoint가 닫히지 않은 undo horizon을 봉인해요.");
   }
 }
 
@@ -296,7 +296,7 @@ export function parseStudioCrdtRasterDocumentRoots(
     acknowledgementRoot.length > STUDIO_RASTER_MAX_UNDO_OPERATIONS ||
     checkpointRoot.length > STUDIO_CRDT_RASTER_MAX_CHECKPOINTS
   ) {
-    fail("래스터 CRDT 문서 전역 root 수가 허용 한도를 초과했습니다.");
+    fail("래스터 CRDT 문서 전역 root 수가 허용 한도를 초과했어요.");
   }
 
   const surfaces = new Map<string, StudioRasterSurfaceSpec>();
@@ -305,10 +305,10 @@ export function parseStudioCrdtRasterDocumentRoots(
     try {
       assertStudioRasterSurfaceSpec(parsed, `surfaces[${surfaceId}]`);
     } catch {
-      fail("래스터 surface root가 exact-schema 계약을 위반했습니다.");
+      fail("래스터 surface root가 exact-schema 계약을 위반했어요.");
     }
     if (parsed.surfaceId !== surfaceId) {
-      fail("래스터 surface root key와 surfaceId가 일치하지 않습니다.");
+      fail("래스터 surface root key와 surfaceId가 일치하지 않아요.");
     }
     surfaces.set(surfaceId, parsed);
   }
@@ -325,14 +325,14 @@ export function parseStudioCrdtRasterDocumentRoots(
   const identityKinds = new Map<string, StudioCrdtRasterIdentityKind>();
   const registerIdentity = (eventId: string, kind: StudioCrdtRasterIdentityKind) => {
     if (identityKinds.has(eventId)) {
-      fail("래스터 이벤트 UUID가 operation/undo/ack/checkpoint 전체에서 재사용되었습니다.");
+      fail("래스터 이벤트 UUID가 operation/undo/ack/checkpoint 전체에서 재사용됐어요.");
     }
     identityKinds.set(eventId, kind);
   };
   const requiredMutableLog = (surfaceId: unknown): MutableLog => {
-    if (typeof surfaceId !== "string") fail("래스터 이벤트 surfaceId가 올바르지 않습니다.");
+    if (typeof surfaceId !== "string") fail("래스터 이벤트 surfaceId가 올바르지 않아요.");
     const log = mutableLogs.get(surfaceId);
-    if (!log) fail("래스터 이벤트가 등록되지 않은 surface를 참조합니다.");
+    if (!log) fail("래스터 이벤트가 등록되지 않은 surface를 참조해요.");
     return log;
   };
 
@@ -342,7 +342,7 @@ export function parseStudioCrdtRasterDocumentRoots(
       !hasExactKeys(parsed, ["surfaceId", "operation"]) ||
       !isPlainRecord(parsed.operation) ||
       parsed.operation.operationId !== operationId
-    ) fail("래스터 operation root가 exact-schema 계약을 위반했습니다.");
+    ) fail("래스터 operation root가 exact-schema 계약을 위반했어요.");
     requiredMutableLog(parsed.surfaceId).operations.push(
       parsed.operation as unknown as StudioRasterOperation
     );
@@ -354,7 +354,7 @@ export function parseStudioCrdtRasterDocumentRoots(
       !hasExactKeys(parsed, ["surfaceId", "undoOperation"]) ||
       !isPlainRecord(parsed.undoOperation) ||
       parsed.undoOperation.undoOperationId !== undoOperationId
-    ) fail("래스터 undo root가 exact-schema 계약을 위반했습니다.");
+    ) fail("래스터 undo root가 exact-schema 계약을 위반했어요.");
     requiredMutableLog(parsed.surfaceId).undoOperations.push(
       parsed.undoOperation as unknown as StudioRasterUndoOperation
     );
@@ -366,7 +366,7 @@ export function parseStudioCrdtRasterDocumentRoots(
       !hasExactKeys(parsed, ["surfaceId", "acknowledgement"]) ||
       !isPlainRecord(parsed.acknowledgement) ||
       parsed.acknowledgement.acknowledgementId !== acknowledgementId
-    ) fail("래스터 undo acknowledgement root가 exact-schema 계약을 위반했습니다.");
+    ) fail("래스터 undo acknowledgement root가 exact-schema 계약을 위반했어요.");
     requiredMutableLog(parsed.surfaceId).undoAcknowledgements.push(
       parsed.acknowledgement as unknown as StudioRasterUndoAcknowledgement
     );
@@ -391,7 +391,7 @@ export function parseStudioCrdtRasterDocumentRoots(
         0
       );
     } catch {
-      fail("래스터 이벤트 root가 exact-schema 계약을 위반했습니다.");
+      fail("래스터 이벤트 root가 exact-schema 계약을 위반했어요.");
     }
   }
   assertStudioCrdtRasterGlobalPatchCount(totalPatchCount);
@@ -405,15 +405,15 @@ export function parseStudioCrdtRasterDocumentRoots(
         parsed as StudioRasterCompactionCheckpoint
       );
     } catch {
-      fail("래스터 checkpoint root가 exact-schema 계약을 위반했습니다.");
+      fail("래스터 checkpoint root가 exact-schema 계약을 위반했어요.");
     }
     if (
       checkpoint.checkpointId !== checkpointId ||
       canonicalStudioRasterJson(checkpoint) !== encoded
-    ) fail("래스터 checkpoint root key/value가 canonical 계약을 위반했습니다.");
+    ) fail("래스터 checkpoint root key/value가 canonical 계약을 위반했어요.");
     const surface = surfaces.get(checkpoint.surface.surfaceId);
     if (!surface || canonicalStudioRasterJson(surface) !== canonicalStudioRasterJson(checkpoint.surface)) {
-      fail("래스터 checkpoint가 등록되지 않았거나 다른 surface를 참조합니다.");
+      fail("래스터 checkpoint가 등록되지 않았거나 다른 surface를 참조해요.");
     }
     assertCheckpointMatchesLog(checkpoint, logs.get(checkpoint.surface.surfaceId)!);
     registerIdentity(checkpointId, "checkpoint");
@@ -434,7 +434,7 @@ export function parseStudioCrdtRasterDocumentRoots(
     for (const tile of checkpoint.tiles) referencedBytes += addAsset(assets, tile.asset);
   }
   if (referencedBytes > STUDIO_CRDT_RASTER_MAX_REFERENCED_BYTES) {
-    fail("래스터 CRDT 문서 전역 자산 참조 예산을 초과했습니다.");
+    fail("래스터 CRDT 문서 전역 자산 참조 예산을 초과했어요.");
   }
   return {
     surfaces,
@@ -461,7 +461,7 @@ export function readStudioCrdtRasterDocument(
   doc: Y.Doc
 ): StudioCrdtRasterDocumentSnapshot {
   const roots = extractStudioCrdtRasterRawRoots(doc);
-  if (!roots) fail("래스터 CRDT reserved root는 Y.Map이어야 합니다.");
+  if (!roots) fail("래스터 CRDT reserved root는 Y.Map이어야 해요.");
   return parseStudioCrdtRasterDocumentRoots(roots);
 }
 
@@ -529,7 +529,7 @@ function inspectStudioCrdtRasterAppendedActorEvents(
   readonly appended: readonly StudioCrdtRasterAppendedActorEvent[];
   readonly durableMaximumClock: string;
 } {
-  if (!snapshot) fail("래스터 actor 검증을 위한 durable root snapshot이 올바르지 않습니다.");
+  if (!snapshot) fail("래스터 actor 검증에 쓰는 durable root snapshot이 올바르지 않아요.");
   const parsed = readStudioCrdtRasterDocument(doc);
   const appended: StudioCrdtRasterAppendedActorEvent[] = [];
   let durableMaximumClock = "0";
@@ -608,7 +608,7 @@ export function appendedStudioCrdtRasterAssetReferences(
   snapshot: StudioCrdtRasterRootSnapshot | null,
   doc: Y.Doc
 ): readonly StudioRasterAssetReference[] {
-  if (!snapshot) fail("래스터 자산 검증을 위한 durable root snapshot이 올바르지 않습니다.");
+  if (!snapshot) fail("래스터 자산 검증에 쓰는 durable root snapshot이 올바르지 않아요.");
   const parsed = readStudioCrdtRasterDocument(doc);
   const assets = new Map<string, StudioRasterAssetReference>();
   const add = (reference: StudioRasterAssetReference) => {
@@ -617,7 +617,7 @@ export function appendedStudioCrdtRasterAssetReferences(
       existing &&
       canonicalStudioRasterJson(existing) !== canonicalStudioRasterJson(reference)
     ) {
-      fail("새 래스터 작업이 같은 assetId에 서로 다른 메타데이터를 사용합니다.");
+      fail("새 래스터 작업이 같은 assetId에 서로 다른 메타데이터를 사용해요.");
     }
     assets.set(reference.assetId, reference);
   };
@@ -641,7 +641,7 @@ export function assertStudioCrdtRasterAppendedEventActors(
 ): void {
   const appended = appendedStudioCrdtRasterActorEvents(snapshot, doc);
   if (appended.some(({ actorId }) => actorId !== actorUserId)) {
-    fail("새 래스터 이벤트 actorId가 인증된 사용자와 일치하지 않습니다.");
+    fail("새 래스터 이벤트 actorId가 인증된 사용자와 일치하지 않아요.");
   }
 }
 
@@ -657,7 +657,7 @@ export function assertStudioCrdtRasterAppendedEventAdmission(
 ): void {
   const inspected = inspectStudioCrdtRasterAppendedActorEvents(snapshot, doc);
   if (inspected.appended.some(({ actorId }) => actorId !== actorUserId)) {
-    fail("새 래스터 이벤트 actorId가 인증된 사용자와 일치하지 않습니다.");
+    fail("새 래스터 이벤트 actorId가 인증된 사용자와 일치하지 않아요.");
   }
   const maximumAcceptedClock = addStudioRasterClockAdvance(
     inspected.durableMaximumClock,
@@ -669,7 +669,7 @@ export function assertStudioCrdtRasterAppendedEventAdmission(
       (logicalClock.length === maximumAcceptedClock.length && logicalClock > maximumAcceptedClock)
     ))
   ) {
-    fail("새 래스터 이벤트 Lamport clock이 durable frontier를 비정상적으로 건너뜁니다.");
+    fail("새 래스터 이벤트 Lamport clock이 durable frontier를 비정상적으로 건너뛰어요.");
   }
 }
 
@@ -682,7 +682,7 @@ export function assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon(
   snapshot: StudioCrdtRasterRootSnapshot | null,
   doc: Y.Doc
 ): void {
-  if (!snapshot) fail("래스터 checkpoint horizon 검증을 위한 durable root snapshot이 올바르지 않습니다.");
+  if (!snapshot) fail("래스터 checkpoint horizon 검증에 쓰는 durable root snapshot이 올바르지 않아요.");
   const parsed = readStudioCrdtRasterDocument(doc);
   for (const [surfaceId, log] of parsed.logs) {
     const checkpoint = parsed.checkpoints
@@ -695,7 +695,7 @@ export function assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon(
       eventId: string
     ) => {
       if (compareStudioRasterEventOrder({ ...order, eventId }, checkpoint.through) <= 0) {
-        fail("새 래스터 이벤트가 서버 checkpoint의 닫힌 정렬 경계를 침범합니다.");
+        fail("새 래스터 이벤트가 서버 checkpoint의 닫힌 정렬 경계를 침범해요.");
       }
     };
     for (const operation of log.operations) {
@@ -706,14 +706,14 @@ export function assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon(
       if (snapshot.undoOperations.has(undoOperation.undoOperationId)) continue;
       assertAfter(undoOperation.order, undoOperation.undoOperationId);
       if (checkpoint.sealedOperationIds.includes(undoOperation.targetOperationId)) {
-        fail("새 래스터 실행 취소가 서버 checkpoint에 봉인된 작업을 대상으로 합니다.");
+        fail("새 래스터 실행 취소가 서버 checkpoint에 봉인된 작업을 대상으로 해요.");
       }
     }
     for (const acknowledgement of log.undoAcknowledgements) {
       if (snapshot.undoAcknowledgements.has(acknowledgement.acknowledgementId)) continue;
       assertAfter(acknowledgement.order, acknowledgement.acknowledgementId);
       if (checkpoint.sealedUndoOperationIds.includes(acknowledgement.undoOperationId)) {
-        fail("새 래스터 복원 확인이 서버 checkpoint에 봉인된 실행 취소를 대상으로 합니다.");
+        fail("새 래스터 복원 확인이 서버 checkpoint에 봉인된 실행 취소를 대상으로 해요.");
       }
     }
   }

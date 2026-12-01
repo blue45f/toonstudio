@@ -144,11 +144,11 @@ function convertXdtsToTimelineDoc(
 }
 
 async function rasterizeFrameToWebpBytes(frame: StudioAnimFrame): Promise<Uint8Array> {
-  if (typeof document === "undefined") throw new Error("브라우저 캔버스 환경을 사용할 수 없습니다.");
+  if (typeof document === "undefined") throw new Error("브라우저 캔버스 환경을 사용할 수 없어요.");
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error(`셀 이미지(${frame.id})를 읽지 못했습니다.`));
+    el.onerror = () => reject(new Error(`셀 이미지(${frame.id})를 읽지 못했어요.`));
     el.src = frame.src;
   });
   const w = Math.max(2, (img.naturalWidth || 128) & ~1);
@@ -157,7 +157,7 @@ async function rasterizeFrameToWebpBytes(frame: StudioAnimFrame): Promise<Uint8A
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 열 수 없습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 열 수 없어요.");
   ctx.drawImage(img, 0, 0, w, h);
   const blob = await canvasToBlob(canvas, "image/webp", 0.92);
   return new Uint8Array(await blob.arrayBuffer());
@@ -199,7 +199,7 @@ function resolveAllowedVideoMime(file: File): string | null {
 function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
   const safeVideoMime = resolveAllowedVideoMime(file);
   if (!safeVideoMime) {
-    throw new Error("지원하지 않는 동영상 파일 형식입니다.");
+    throw new Error("지원하지 않는 동영상 파일 형식이에요.");
   }
   // 허용된 video/* MIME으로 새 Blob을 감싸고 blob: 스킴과 URI 인코딩을 강제해 DOM XSS 경로를 차단한다.
   const safeVideoBlob = new Blob([file], { type: safeVideoMime });
@@ -208,12 +208,12 @@ function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
   try {
     const parsedUrl = new URL(rawUrl);
     if (parsedUrl.protocol !== "blob:") {
-      throw new Error("유효하지 않은 동영상 리소스 주소입니다.");
+      throw new Error("유효하지 않은 동영상 리소스 주소예요.");
     }
     safeBlobUrl = encodeURI(parsedUrl.href);
   } catch (err) {
     URL.revokeObjectURL(rawUrl);
-    throw err instanceof Error ? err : new Error("유효하지 않은 동영상 리소스 주소입니다.");
+    throw err instanceof Error ? err : new Error("유효하지 않은 동영상 리소스 주소예요.");
   }
   const video = document.createElement("video");
   video.preload = "auto";
@@ -226,7 +226,7 @@ function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
     if (video.readyState >= 1) return Promise.resolve();
     readyPromise ??= new Promise<void>((resolve, reject) => {
       video.onloadedmetadata = () => resolve();
-      video.onerror = () => reject(new Error("동영상 파일을 읽을 수 없습니다."));
+      video.onerror = () => reject(new Error("동영상 파일을 읽을 수 없어요."));
     });
     return readyPromise;
   };
@@ -237,7 +237,7 @@ function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
       if (Math.abs(video.currentTime - targetTime) > 1e-3) {
         await new Promise<void>((resolve, reject) => {
           video.onseeked = () => resolve();
-          video.onerror = () => reject(new Error("동영상 프레임 탐색에 실패했습니다."));
+          video.onerror = () => reject(new Error("동영상 프레임 탐색에 실패했어요."));
           video.currentTime = targetTime;
         });
       }
@@ -246,7 +246,7 @@ function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("동영상 캡처 캔버스를 초기화하지 못했습니다.");
+      if (!ctx) throw new Error("동영상 캡처 캔버스를 초기화하지 못했어요.");
       ctx.drawImage(video, 0, 0, width, height);
       return { src: canvas.toDataURL("image/png"), width, height };
     },
@@ -374,7 +374,7 @@ export function StudioAnimProToolsDrawer({
       const spanCount = parsed.timeTables.reduce((sum, tt) => sum + tt.resolvedCellExposures.length, 0);
       setStatusNotice(`노출표 문서를 타임라인에 반영했어요 (노출 구간 ${spanCount}개).`);
     } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : "노출표 해석에 실패했어요.");
+      setStatusNotice(err instanceof Error ? err.message : "노출표를 해석하지 못했어요. 파일 형식을 확인하고 다시 불러와 주세요.");
     }
   };
 
@@ -418,7 +418,7 @@ export function StudioAnimProToolsDrawer({
         })
       : availableCels.map((cel) => ({ frame: cel, durationMs: unitMs }));
     if (segments.length === 0) {
-      setStatusNotice("저장할 키프레임 셀이 없습니다. 먼저 트랙에 셀을 추가해 주세요.");
+      setStatusNotice("저장할 키프레임 셀이 없어요. 먼저 트랙에 셀을 추가해 주세요.");
       return;
     }
     setBusyExport(true);
@@ -432,7 +432,7 @@ export function StudioAnimProToolsDrawer({
       downloadBlob(new Blob([muxed.slice()], { type: "image/webp" }), "animation-export.webp");
       setStatusNotice(`움직이는 이미지 파일(${inputs.length}장)을 저장했어요.`);
     } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : "현재 브라우저 환경에서는 움직이는 이미지 저장을 완료하지 못했어요.");
+      setStatusNotice(err instanceof Error ? err.message : "이 브라우저에서는 움직이는 이미지를 저장하지 못했어요. 다른 브라우저에서 다시 시도해 주세요.");
     } finally {
       setBusyExport(false);
     }
@@ -453,7 +453,7 @@ export function StudioAnimProToolsDrawer({
         onRequestMovieImport?.(moviePlan);
         setStatusNotice(`동영상에서 셀 ${extracted.keyframes.length}장을 추출해 트랙에 넣었어요.`);
       } catch (err) {
-        setStatusNotice(err instanceof Error ? err.message : "동영상 프레임 추출에 실패했어요.");
+        setStatusNotice(err instanceof Error ? err.message : "동영상 프레임을 추출하지 못했어요. 다른 동영상 파일로 다시 시도해 주세요.");
       } finally {
         setBusyMovie(false);
       }
@@ -472,7 +472,7 @@ export function StudioAnimProToolsDrawer({
       <header className="space-y-0.5 px-1">
         <h3 className="text-sm font-bold text-fg">애니메이션 전문 도구</h3>
         <p className="text-xs leading-relaxed text-fg-3">
-          노출표 입출력·라이트 테이블·속도 곡선·카메라 경로·움직이는 이미지·동영상 불러오기를 단계별로 다룹니다.
+          노출표 입출력·라이트 테이블·속도 곡선·카메라 경로·움직이는 이미지·동영상 불러오기를 단계별로 다뤄요.
         </p>
       </header>
 
@@ -525,7 +525,7 @@ export function StudioAnimProToolsDrawer({
             </button>
             <button type="button" onClick={handleRegisterOnionToLightTable} className={ACTION_BTN_CLASS}>어니언스킨 프레임 등록</button>
           </div>
-          <p className="text-[0.7rem] leading-relaxed text-fg-3">참조 설정은 이 브라우저에 유지되며, 내보내기 결과물에는 합성되지 않습니다.</p>
+          <p className="text-[0.7rem] leading-relaxed text-fg-3">참조 설정은 이 브라우저에 유지되며, 내보내기 결과물에는 합성되지 않아요.</p>
         </div>
       </details>
 

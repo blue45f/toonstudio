@@ -95,7 +95,7 @@ export function CollaborationMultiHomingBriefSuite({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "공고에서 합의된 범위·단가·마감 브리프 블록을 복제 없이 4개 워크스페이스에 동시 귀속(Multi-Home)하되, 지원·합류 시 비공개 전체 원고 대신 담당 레이어 좌석만 최소 권한으로 개방합니다.",
+              "공고에서 합의된 범위·단가·마감 브리프 블록을 복제 없이 4개 워크스페이스에 동시 귀속(Multi-Home)하되, 지원·합류 시 비공개 전체 원고 대신 담당 레이어 좌석만 최소 권한으로 개방해요.",
               "Multi-homes the agreed gig brief across all 4 workspaces without duplicating cards, while isolating private manuscripts to the assigned layer seat only."
             )}
           </p>

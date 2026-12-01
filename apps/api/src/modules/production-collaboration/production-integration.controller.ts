@@ -39,19 +39,19 @@ import { ProductionIntegrationService } from "./production-integration.service";
 import type { ProductionPdfUpload } from "./production-documenso-provider";
 
 function authenticatedUserId(userId: string | undefined): string {
-  if (!userId) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!userId) throw new ForbiddenException("로그인이 필요해요.");
   return userId;
 }
 
 function parseDocumensoMetadata(raw: unknown) {
   if (typeof raw !== "string" || raw.length > 50_000) {
-    throw new BadRequestException("서명 요청 metadata가 필요합니다.");
+    throw new BadRequestException("서명 요청 metadata가 필요해요.");
   }
   try {
     return ProductionDocumensoEnvelopeMetadataSchema.parse(JSON.parse(raw));
   } catch (error) {
     if (error instanceof BadRequestException) throw error;
-    throw new BadRequestException("서명 요청 metadata가 올바르지 않습니다.");
+    throw new BadRequestException("서명 요청 metadata가 올바르지 않아요.");
   }
 }
 

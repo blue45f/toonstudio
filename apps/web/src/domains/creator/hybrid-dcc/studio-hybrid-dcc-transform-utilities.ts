@@ -21,7 +21,7 @@ export function copyStudioHybridDccTransformPart(
   const from = normalizeStudioHybridDccObjectTransform(source);
   if (part === "all") return from;
   if (part !== "position" && part !== "rotationEulerRad" && part !== "scale") {
-    throw new Error("지원하지 않는 변환 항목입니다.");
+    throw new Error("지원하지 않는 변환 항목이에요.");
   }
   return normalizeStudioHybridDccObjectTransform({ ...to, [part]: from[part] });
 }
@@ -34,7 +34,7 @@ export function resetStudioHybridDccTransformPart(
 export function mirrorStudioHybridDccTransformLocal(
   source: StudioHybridDccObjectTransform, axis: 0 | 1 | 2,
 ): StudioHybridDccObjectTransform {
-  if (axis !== 0 && axis !== 1 && axis !== 2) throw new Error("반전 축이 유효하지 않습니다.");
+  if (axis !== 0 && axis !== 1 && axis !== 2) throw new Error("반전 축이 유효하지 않아요.");
   const transform = normalizeStudioHybridDccObjectTransform(source);
   const scale: [number, number, number] = [...transform.scale];
   scale[axis] *= -1;
@@ -43,11 +43,11 @@ export function mirrorStudioHybridDccTransformLocal(
 function coordinate(bounds: StudioHybridDccWorldBounds, axis: 0 | 1 | 2, anchor: StudioHybridDccAlignAnchor): number {
   if (![0, 1, 2].every((index) => Object.hasOwn(bounds.min, index) && Object.hasOwn(bounds.max, index)
     && Number.isFinite(bounds.min[index]) && Number.isFinite(bounds.max[index])
-    && bounds.min[index]! <= bounds.max[index]!)) throw new Error("유효한 월드 경계가 필요합니다.");
+    && bounds.min[index]! <= bounds.max[index]!)) throw new Error("유효한 월드 경계가 필요해요.");
   if (anchor === "min") return bounds.min[axis];
   if (anchor === "max") return bounds.max[axis];
   if (anchor === "center") return bounds.min[axis] / 2 + bounds.max[axis] / 2;
-  throw new Error("정렬 기준점이 유효하지 않습니다.");
+  throw new Error("정렬 기준점이 유효하지 않아요.");
 }
 /** Align one world AABB anchor to another; useful for floors, shelves and prop spacing. */
 export function alignStudioHybridDccObjectBounds(
@@ -60,7 +60,7 @@ export function alignStudioHybridDccObjectBounds(
   gap = 0,
 ): StudioHybridDccObjectTransform {
   if ((axis !== 0 && axis !== 1 && axis !== 2) || !Number.isFinite(gap)) {
-    throw new Error("유효한 정렬 축과 간격이 필요합니다.");
+    throw new Error("유효한 정렬 축과 간격이 필요해요.");
   }
   const transform = normalizeStudioHybridDccObjectTransform(source);
   const delta = coordinate(reference, axis, referenceAnchor) + gap - coordinate(own, axis, ownAnchor);

@@ -685,12 +685,12 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
       {/* 법적 면책 조항 및 자체 캐릭터 안내문 (Disclaimer) */}
       <footer className="mt-16 border-t border-line/40 pt-6 text-center max-w-2xl mx-auto space-y-2">
         <p className="text-[10px] text-fg-3 leading-relaxed">
-          <strong>법적 고지</strong>: 본 운세 서비스는 가벼운 엔터테인먼트와 도서 큐레이션을 목적으로 제공됩니다.
-          풀이 내용 및 행운 지수는 인공지능 기반 가상의 결과이며 법적·과학적 효력을 지니지 않습니다.
+          <strong>법적 고지</strong>: 이 운세 서비스는 가벼운 재미와 도서 추천을 위해 만들었어요.
+          풀이와 행운 지수는 인공지능이 만든 가상의 결과라서 법적·과학적 효력이 없어요.
         </p>
         <p className="text-xs text-fg-3 leading-relaxed">
           본 서비스에 등장하는 에이전트(사서 아라, 도깨비 단우, 점술가 레오나, 검객 가온)는 ToonStudio이 독자적으로 기획·창작한 고유 캐릭터이며,
-          특정 실존 인물, 단체 또는 타사 웹툰 저작물과 무관합니다.
+          실존 인물이나 단체, 다른 회사의 웹툰 저작물과는 관계가 없어요.
         </p>
       </footer>
     </div>

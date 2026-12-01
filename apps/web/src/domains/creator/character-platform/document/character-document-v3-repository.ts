@@ -57,7 +57,7 @@ export class CharacterDocumentV3Repository {
       if (parsed.documentId !== documentId) {
         throw new CharacterDocumentV3RepositoryError(
           "identity-mismatch",
-          `저장된 캐릭터 문서 ${parsed.documentId}과 요청한 ${documentId}이 다릅니다.`,
+          `저장된 캐릭터 문서 ${parsed.documentId}과 요청한 ${documentId}이 달라요.`,
         );
       }
       return parsed;
@@ -66,14 +66,14 @@ export class CharacterDocumentV3Repository {
 
   async save(
     document: CharacterDocumentV3,
-    options: { readonly expectedStoredRevision?: number; readonly allowRevisionRegression?: boolean } = {},
+    options: { readonly expectedStoredRevision?: number | null; readonly allowRevisionRegression?: boolean } = {},
   ): Promise<CharacterDocumentV3SaveReceipt> {
     const serialized = serializeCharacterDocumentV3(document);
     const byteLength = bytes(serialized);
     if (byteLength > CHARACTER_DOCUMENT_V3_MAX_BYTES) {
       throw new CharacterDocumentV3RepositoryError(
         "capacity",
-        `캐릭터 문서가 ${CHARACTER_DOCUMENT_V3_MAX_BYTES}바이트 저장 한도를 넘었습니다.`,
+        `캐릭터 문서가 ${CHARACTER_DOCUMENT_V3_MAX_BYTES}바이트 저장 한도를 넘었어요.`,
       );
     }
     return this.#enqueue(document.documentId, async () => {
@@ -93,19 +93,19 @@ export class CharacterDocumentV3Repository {
           && current.revision !== options.expectedStoredRevision) {
           throw new CharacterDocumentV3RepositoryError(
             "revision-conflict",
-            `저장된 revision은 ${current.revision}이지만 ${options.expectedStoredRevision}을 예상했습니다.`,
+            `저장된 revision은 ${current.revision}이지만 ${options.expectedStoredRevision}을 예상했어요.`,
           );
         }
         if (document.revision < current.revision && options.allowRevisionRegression !== true) {
           throw new CharacterDocumentV3RepositoryError(
             "revision-regression",
-            `캐릭터 문서 revision을 ${current.revision}에서 ${document.revision}(으)로 되돌릴 수 없습니다.`,
+            `캐릭터 문서 revision을 ${current.revision}에서 ${document.revision}(으)로 되돌릴 수 없어요.`,
           );
         }
-      } else if (options.expectedStoredRevision !== undefined) {
+      } else if (typeof options.expectedStoredRevision === "number") {
         throw new CharacterDocumentV3RepositoryError(
           "revision-conflict",
-          "저장된 캐릭터 문서가 없지만 기존 revision을 예상했습니다.",
+          "저장된 캐릭터 문서가 없지만 기존 revision을 예상했어요.",
         );
       }
       await store.set(document.documentId, serialized);

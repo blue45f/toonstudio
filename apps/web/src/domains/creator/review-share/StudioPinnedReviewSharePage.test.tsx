@@ -163,7 +163,7 @@ describe("external immutable review page", () => {
     expect(revokeUrl).toHaveBeenCalledWith(originalUrl);
 
     act(() => { visibility = "visible"; document.dispatchEvent(new Event("visibilitychange")); });
-    await screen.findByRole("heading", { name: "고정 검수본을 열 수 없습니다" });
+    await screen.findByRole("heading", { name: "고정 검수본을 열 수 없어요" });
     expect(screen.queryByRole("img")).toBeNull();
     expect(mocks.image).toHaveBeenCalledOnce();
     expect(createUrl).toHaveBeenCalledOnce();
@@ -245,7 +245,7 @@ describe("external immutable review page", () => {
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: recorded.body } });
     const submit = screen.getByRole("button", { name: "의견 기록" });
     fireEvent.click(submit);
-    expect(await screen.findByText(/같은 내용으로 다시 시도하면 중복 의견을 만들지 않습니다/)).toBeTruthy();
+    expect(await screen.findByText(/같은 내용으로 다시 시도하면 중복 의견을 만들지 않아요/)).toBeTruthy();
     fireEvent.click(submit);
     await waitFor(() => expect(mocks.feedback).toHaveBeenCalledTimes(2));
     const first = mocks.feedback.mock.calls[0]![1];
@@ -267,14 +267,14 @@ describe("external immutable review page", () => {
 
   it("rejects an ambiguous URL that contains both a public id and private token", async () => {
     render(<Harness initial={`/showcase/reviews/${SHARE_ID}#token=${TOKEN}`} />);
-    expect(await screen.findByRole("heading", { name: "고정 검수본을 열 수 없습니다" })).toBeTruthy();
-    expect(screen.getByText("검토 링크가 올바르지 않습니다.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "고정 검수본을 열 수 없어요" })).toBeTruthy();
+    expect(screen.getByText("검토 링크가 올바르지 않아요.")).toBeTruthy();
     expect(mocks.view).not.toHaveBeenCalled();
   });
 
   it("explains likely causes and offers next steps instead of a dead end", async () => {
     render(<Harness initial={`/showcase/reviews/${SHARE_ID}#token=${TOKEN}`} />);
-    await screen.findByRole("heading", { name: "고정 검수본을 열 수 없습니다" });
+    await screen.findByRole("heading", { name: "고정 검수본을 열 수 없어요" });
     expect(screen.getByText(/링크 끝부분\(#token=…\)이 복사 중에 잘렸을 수 있어요/u)).toBeTruthy();
     expect(screen.getByText("링크를 보낸 분께 새 검수 링크를 요청해 주세요.")).toBeTruthy();
     // 모호한 주소는 다시 시도해도 같은 결과이므로 재시도 대신 다른 길을 연다.

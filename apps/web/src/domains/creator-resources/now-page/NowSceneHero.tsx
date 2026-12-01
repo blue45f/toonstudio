@@ -217,17 +217,17 @@ export function NowSceneHero({
           ) : null}
           {briefCopyStatus === "copied" && (
             <span className="sr-only" role="status">
-              브리프가 클립보드에 복사되었습니다.
+              브리프가 클립보드에 복사되었어요.
             </span>
           )}
           {linkCopyStatus === "copied" && (
             <span className="sr-only" role="status">
-              날짜가 포함된 영감 링크가 클립보드에 복사되었습니다.
+              날짜가 포함된 영감 링크가 클립보드에 복사되었어요.
             </span>
           )}
           {(briefCopyStatus === "error" || linkCopyStatus === "error") && (
             <p className="mt-3 text-sm font-semibold text-bad" role="alert">
-              {resourceStatusText("resources.status.nowHero.copyFailed", "클립보드에 복사하지 못했습니다. 브라우저 권한을 확인하세요.")}
+              {resourceStatusText("resources.status.nowHero.copyFailed", "클립보드에 복사하지 못했어요. 브라우저 권한을 확인하세요.")}
             </p>
           )}
         </div>

@@ -138,7 +138,7 @@ test("JSON 내보내기·파일 가져오기·검토 후 대체와 정책 위반
   await expect(dialog.getByRole("alert")).toContainText("reference-only");
   exported.checks[0].summary = "가져오기 검증 fixture";
   await dialog.getByLabel("JSON 파일 가져오기", { exact: true }).setInputFiles({ name: "qa.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(exported)) });
-  await expect(dialog.getByRole("status")).toContainText("파일을 읽었습니다");
+  await expect(dialog.getByRole("status")).toContainText("파일을 읽었어요");
   await dialog.getByRole("button", { name: "가져오기 검토", exact: true }).click();
   await expect(dialog.getByRole("region", { name: "가져오기 검토 결과" })).toBeVisible();
   await dialog.getByRole("button", { name: "전체 대체 확인", exact: true }).click();
@@ -154,7 +154,7 @@ test("계정별 기록을 격리하고 권한 거부·비관리자에게 보드�
   await page.unroute("**/api/admin/me");
   await adminFixture(page, { role: "user" });
   await page.getByRole("button", { name: "관리자 권한 다시 확인", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("관리자 권한을 확인할 수 없습니다");
+  await expect(page.getByRole("alert")).toContainText("관리자 권한을 확인할 수 없어요");
   await page.unroute("**/api/admin/me");
   await adminFixture(page, { id: "quality-admin-b", role: "operator" });
   const seed = createQualityBoard();
@@ -180,7 +180,7 @@ test("같은 관리자의 두 탭 저장 충돌은 기존 기록을 보호하고
   await second.bringToFront();
   await second.getByRole("textbox", { name: "외부 배포 검토 메모", exact: true }).fill("둘째 탭의 미저장 기록");
   await second.getByRole("button", { name: "외부 배포 메모 저장", exact: true }).click();
-  await expect(second.getByRole("alert")).toContainText("다른 창에서 저장된 기록이 변경되었습니다");
+  await expect(second.getByRole("alert")).toContainText("다른 창에서 저장된 기록이 바뀌었어요");
   await expect(second.getByRole("button", { name: "저장 다시 시도", exact: true })).toBeDisabled();
   const saved = await second.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), getQualityStorageKey("quality-admin-a"));
   expect(saved.approvals[0].note).toBe("첫 탭에서 저장한 기록");
@@ -280,7 +280,7 @@ test("390px에서 Sites 원본 완료 주장을 검토 상태로 가져오고 �
   const dialog = page.getByRole("dialog", { name: "의존성 JSON 가져오기·백업", exact: true });
   await expect(dialog.getByRole("button", { name: "대화상자 닫기", exact: true })).toBeFocused();
   await dialog.getByLabel("의존성 JSON 파일", { exact: true }).setInputFiles({ name: "sites.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(source)) });
-  await expect(dialog.getByRole("status")).toContainText("파일을 읽었습니다");
+  await expect(dialog.getByRole("status")).toContainText("파일을 읽었어요");
   await dialog.getByRole("button", { name: "변환 검토", exact: true }).click();
   await expect(dialog.getByRole("region", { name: "의존성 가져오기 검토 결과" })).toContainText("Sites 내보내기 · 원본 12개");
   await expect(dialog.getByText("원본 검증 완료 / 통과 → 검토 필요", { exact: false })).toBeVisible();
@@ -295,7 +295,7 @@ test("390px에서 Sites 원본 완료 주장을 검토 상태로 가져오고 �
   await dialog.getByLabel("가져올 의존성 JSON", { exact: true }).fill(JSON.stringify(source));
   await dialog.getByRole("button", { name: "변환 검토", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "검토한 변경 가져오기", exact: true })).toBeDisabled();
-  await expect(dialog.getByText("이미 가져온 원본입니다. 중복 적용하지 않습니다.", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("이미 가져온 원본이에요. 중복으로 적용하지 않아요.", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "가져오기 입력을 버리고 닫기", exact: true }).click();
   await expect(open).toBeFocused();

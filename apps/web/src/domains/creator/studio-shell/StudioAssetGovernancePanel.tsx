@@ -57,8 +57,8 @@ const PERMISSION_LABELS: Readonly<
 > = {
   "document-read": { ko: "문서 읽기", en: "Read documents" },
   "document-write": { ko: "문서 수정", en: "Edit documents" },
-  "asset-read": { ko: "에셋 읽기", en: "Read assets" },
-  "asset-write": { ko: "에셋 추가·수정", en: "Add or edit assets" },
+  "asset-read": { ko: "소재 읽기", en: "Read assets" },
+  "asset-write": { ko: "소재 추가·수정", en: "Add or edit assets" },
   network: { ko: "외부 서비스 연결", en: "Connect to external services" },
   filesystem: { ko: "기기 파일 사용", en: "Use device files" },
   ai: { ko: "AI 기능 사용", en: "Use AI capabilities" },
@@ -216,7 +216,7 @@ export function StudioAssetGovernancePanel({
       );
     setPreferences(normalized);
     setEvaluatedAt(new Date().toISOString());
-    setSavedMessage(bt("현재 프로젝트 기준을 저장했습니다.", "Saved project asset rules."));
+    setSavedMessage(bt("현재 프로젝트 기준을 저장했어요.", "Saved project asset rules."));
   };
 
   const patch = <K extends keyof StudioAssetGovernancePreferences>(
@@ -233,15 +233,15 @@ export function StudioAssetGovernancePanel({
 
   const summaryCopy: Readonly<Record<StudioAssetGovernanceStatus, BilingualText>> = {
     ready: {
-      ko: "현재 목적에 맞는 품질과 사용 조건을 확인했습니다.",
+      ko: "현재 목적에 맞는 품질과 사용 조건을 확인했어요.",
       en: "Quality and usage conditions match the current purpose.",
     },
     review: {
-      ko: "몇 가지 조건을 확인하면 사용할 수 있습니다.",
+      ko: "몇 가지 조건을 확인하면 사용할 수 있어요.",
       en: "Review a few conditions before use.",
     },
     blocked: {
-      ko: "사용 범위나 권한을 수정해야 합니다.",
+      ko: "사용 범위나 권한을 수정해야 해요.",
       en: "Usage scope or permissions must be changed.",
     },
   };
@@ -256,7 +256,7 @@ export function StudioAssetGovernancePanel({
             {bt("어디에 사용할지만 알려 주세요", "Tell us where the asset will be used")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("파일 품질, 팀 좌석, 상업 이용, 글꼴, 출처, AI 참조와 확장 기능 권한을 자동으로 함께 확인합니다. 라이선스 문구 대신 지금 할 수 있는 행동을 보여 줍니다.", "Check file quality, seats, commercial use, fonts, provenance, AI reference and extension permissions together, then show actionable results instead of legal codes.")}
+            {bt("파일 품질, 팀 좌석, 상업 이용, 글꼴, 출처, AI 참조와 확장 기능 권한을 자동으로 함께 확인해요. 라이선스 문구 대신 지금 할 수 있는 행동을 보여 줘요.", "Check file quality, seats, commercial use, fonts, provenance, AI reference and extension permissions together, then show actionable results instead of legal codes.")}
           </p>
         </div>
         <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-black", tone(report.status))}>
@@ -300,19 +300,19 @@ export function StudioAssetGovernancePanel({
           <CheckOption
             checked={preferences.providerAccountConnected}
             label={bt("구매한 계정 연결됨", "Purchased account connected")}
-            description={bt("구매 내역과 사용 좌석을 확인합니다.", "Verify purchase history and licensed seats.")}
+            description={bt("구매 내역과 사용 좌석을 확인해요.", "Verify purchase history and licensed seats.")}
             onChange={(checked) => patch("providerAccountConnected", checked)}
           />
           <CheckOption
             checked={preferences.attributionIncluded}
             label={bt("필요한 출처 문구 포함", "Required credits included")}
-            description={bt("출력 패키지에 필요한 출처를 자동으로 모읍니다.", "Collect required credits in the export package.")}
+            description={bt("출력 패키지에 필요한 출처를 자동으로 모아요.", "Collect required credits in the export package.")}
             onChange={(checked) => patch("attributionIncluded", checked)}
           />
           <CheckOption
             checked={preferences.sourceReferencesCleared}
             label={bt("참조 원본 사용 권리 확인", "Reference rights cleared")}
-            description={bt("AI 보조·생성 에셋의 참조 원본을 확인했습니다.", "Reference material for AI-assisted assets is cleared.")}
+            description={bt("AI 보조·생성 소재의 참조 원본을 확인했어요.", "Reference material for AI-assisted assets is cleared.")}
             onChange={(checked) => patch("sourceReferencesCleared", checked)}
           />
         </div>
@@ -337,28 +337,28 @@ export function StudioAssetGovernancePanel({
               icon={KeyRound}
               label={bt("사용 권리·출처", "Rights & provenance")}
               status={report.rights.status}
-              description={bt(`${report.rights.entries.length}개 사용 항목과 ${report.attributionTexts.length}개 출처 문구를 확인했습니다.`, `Checked ${report.rights.entries.length} usage entries and ${report.attributionTexts.length} attribution statements.`)}
+              description={bt(`${report.rights.entries.length}개 사용 항목과 ${report.attributionTexts.length}개 출처 문구를 확인했어요.`, `Checked ${report.rights.entries.length} usage entries and ${report.attributionTexts.length} attribution statements.`)}
               locale={locale}
             />
             <StatusCard
               icon={Type}
               label={bt("글꼴·글리프", "Fonts & glyphs")}
               status={report.fonts.status}
-              description={bt(`${report.fonts.fontIds.length}개 글꼴의 언어·임베딩·용도를 검사합니다.`, `Check language, embedding and destination rights for ${report.fonts.fontIds.length} fonts.`)}
+              description={bt(`${report.fonts.fontIds.length}개 글꼴의 언어·임베딩·용도를 검사해요.`, `Check language, embedding and destination rights for ${report.fonts.fontIds.length} fonts.`)}
               locale={locale}
             />
             <StatusCard
               icon={Plug}
               label={bt("확장 기능 권한", "Extension permissions")}
               status={report.plugin.status}
-              description={bt(`${report.plugin.confirmationPermissions.length}개 권한 확인이 필요합니다.`, `${report.plugin.confirmationPermissions.length} permissions need confirmation.`)}
+              description={bt(`${report.plugin.confirmationPermissions.length}개 권한 확인이 필요해요.`, `${report.plugin.confirmationPermissions.length} permissions need confirmation.`)}
               locale={locale}
             />
             <StatusCard
               icon={Store}
               label={bt("마켓 등록 준비", "Marketplace readiness")}
               status={report.marketplace.status}
-              description={bt(`${report.marketplace.findings.length}개 품질·미리보기·출처 항목을 확인했습니다.`, `Checked ${report.marketplace.findings.length} quality, preview and provenance findings.`)}
+              description={bt(`${report.marketplace.findings.length}개 품질·미리보기·출처 항목을 확인했어요.`, `Checked ${report.marketplace.findings.length} quality, preview and provenance findings.`)}
               locale={locale}
             />
           </div>
@@ -370,7 +370,7 @@ export function StudioAssetGovernancePanel({
                 {bt("확장 기능이 요청한 권한", "Permissions requested by extension")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-fg-3">
-                {bt("읽기 권한은 자동으로 제한하고, 수정·외부 연결·게시처럼 영향이 큰 기능만 직접 허용합니다.", "Read access is constrained automatically. Only editing, external connection and publishing require approval.")}
+                {bt("읽기 권한은 자동으로 제한하고, 수정·외부 연결·게시처럼 영향이 큰 기능만 직접 허용해요.", "Read access is constrained automatically. Only editing, external connection and publishing require approval.")}
               </p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {report.plugin.confirmationPermissions.map((permission) => (
@@ -378,7 +378,7 @@ export function StudioAssetGovernancePanel({
                     key={permission}
                     checked={preferences.confirmedPluginPermissions.includes(permission)}
                     label={bt(PERMISSION_LABELS[permission].ko, PERMISSION_LABELS[permission].en)}
-                    description={bt("이 프로젝트에서만 허용합니다.", "Allow only in this project.")}
+                    description={bt("이 프로젝트에서만 허용해요.", "Allow only in this project.")}
                     onChange={(checked) => togglePermission(permission, checked)}
                   />
                 ))}
@@ -394,31 +394,31 @@ export function StudioAssetGovernancePanel({
               <CheckOption
                 checked={preferences.commercial}
                 label={bt("상업 프로젝트", "Commercial project")}
-                description={bt("유료 연재·광고·클라이언트 작업을 포함합니다.", "Includes paid publishing, ads and client work.")}
+                description={bt("유료 연재·광고·클라이언트 작업을 포함해요.", "Includes paid publishing, ads and client work.")}
                 onChange={(checked) => patch("commercial", checked)}
               />
               <CheckOption
                 checked={preferences.modifiesAsset}
-                label={bt("에셋 편집·변형", "Modify the asset")}
-                description={bt("색상·형태·레이어를 바꾸어 사용합니다.", "Change colors, shape or layers.")}
+                label={bt("소재 편집·변형", "Modify the asset")}
+                description={bt("색상·형태·레이어를 바꾸어 사용해요.", "Change colors, shape or layers.")}
                 onChange={(checked) => patch("modifiesAsset", checked)}
               />
               <CheckOption
                 checked={preferences.deliversSourceFiles}
                 label={bt("원본 파일도 전달", "Deliver source files")}
-                description={bt("클라이언트나 팀에 편집 가능한 원본을 전달합니다.", "Deliver editable sources to clients or teammates.")}
+                description={bt("클라이언트나 팀에 편집 가능한 원본을 전달해요.", "Deliver editable sources to clients or teammates.")}
                 onChange={(checked) => patch("deliversSourceFiles", checked)}
               />
               <CheckOption
                 checked={preferences.usesAsAiReference}
                 label={bt("AI 생성 참고로 사용", "Use as AI generation reference")}
-                description={bt("생성 결과의 구도·캐릭터·스타일 참고에 사용합니다.", "Use as composition, character or style reference.")}
+                description={bt("생성 결과의 구도·캐릭터·스타일 참고에 사용해요.", "Use as composition, character or style reference.")}
                 onChange={(checked) => patch("usesAsAiReference", checked)}
               />
               <CheckOption
                 checked={preferences.usesForAiTraining}
                 label={bt("AI 학습에 사용", "Use for AI training")}
-                description={bt("대부분의 구매 에셋은 허용하지 않으므로 별도 확인합니다.", "Most purchased assets do not allow this and require separate review.")}
+                description={bt("대부분의 구매 소재는 허용하지 않아서 따로 확인해요.", "Most purchased assets do not allow this and require separate review.")}
                 onChange={(checked) => patch("usesForAiTraining", checked)}
               />
             </div>
@@ -440,7 +440,7 @@ export function StudioAssetGovernancePanel({
             <div className="mt-4 flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-soft/12 p-4">
               <CircleAlert size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
               <p className="text-xs leading-5 text-fg-2">
-                {bt(`수정이 필요한 항목 ${report.blockingCount}개, 조건 확인 ${report.reviewCount}개가 있습니다. 사용 목적이나 연결 상태를 바꾸면 즉시 다시 계산합니다.`, `${report.blockingCount} blocking and ${report.reviewCount} review items remain. Results update immediately when usage or connection choices change.`)}
+                {bt(`수정이 필요한 항목 ${report.blockingCount}개, 조건 확인 ${report.reviewCount}개가 있어요. 사용 목적이나 연결 상태를 바꾸면 즉시 다시 계산해요.`, `${report.blockingCount} blocking and ${report.reviewCount} review items remain. Results update immediately when usage or connection choices change.`)}
               </p>
             </div>
           ) : null}
@@ -449,7 +449,7 @@ export function StudioAssetGovernancePanel({
             <div className="flex items-start gap-3">
               <ShieldCheck size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
               <p className="text-xs leading-5 text-fg-2">
-                {bt("이 확인은 프로젝트의 사용 목적과 권리 조건을 정리하는 도구입니다. 작품·원고·원본 파일의 권리를 서비스로 이전하지 않습니다.", "This review organises project usage and rights conditions. It does not transfer ownership of artwork, manuscripts or source files to the service.")}
+                {bt("이 확인은 프로젝트의 사용 목적과 권리 조건을 정리하는 도구예요. 작품·원고·원본 파일의 권리를 서비스로 이전하지 않아요.", "This review organises project usage and rights conditions. It does not transfer ownership of artwork, manuscripts or source files to the service.")}
               </p>
             </div>
             <Link

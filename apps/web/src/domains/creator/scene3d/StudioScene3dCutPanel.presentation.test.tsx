@@ -58,7 +58,7 @@ describe("컷 패널의 responsive preference와 native 사용자 선택", () =>
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("이 기기의 저장소를 사용할 수 없어요");
     expect(alert.textContent).not.toContain("DedicatedWorker");
-    expect(screen.queryByText("로컬 컷 프로젝트를 저장했습니다.")).toBeNull();
+    expect(screen.queryByText("로컬 컷 프로젝트를 저장했어요.")).toBeNull();
     const diagnostic = screen.getByTestId("scene3d-cut-error-details");
     if (!(diagnostic instanceof HTMLDetailsElement)) throw Error("접힌 오류 상세 필요");
     expect(diagnostic.open).toBe(false);
@@ -80,7 +80,7 @@ describe("컷 패널의 responsive preference와 native 사용자 선택", () =>
     expect(screen.getByTestId("scene3d-cut-summary-state").textContent).toContain("저장하지 않은 변경");
     fireEvent.click(screen.getByText("문제 해결 정보")); expect(diagnostic.open).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "로컬 저장" }));
-    await waitFor(() => expect(screen.getByText("로컬 컷 프로젝트를 저장했습니다.")).toBeDefined());
+    await waitFor(() => expect(screen.getByText("로컬 컷 프로젝트를 저장했어요.")).toBeDefined());
     expect(f.session.read().dirty).toBe(false); expect(f.rows.size).toBeGreaterThan(0);
     expect(name.value).toBe("작성 중인 이름");
     expect(screen.queryByTestId("scene3d-cut-error-details")).toBeNull();
@@ -98,7 +98,7 @@ describe("컷 패널의 responsive preference와 native 사용자 선택", () =>
     if (!(save instanceof HTMLButtonElement)) throw Error("로컬 저장 버튼 필요");
     expect(save.disabled).toBe(true); expect([...f.rows.entries()]).toEqual(savedRows);
     fireEvent.click(screen.getByRole("button", { name: "로컬 다시 불러오기" }));
-    await waitFor(() => expect(screen.getByText("저장한 컷과 원본을 복원했습니다.")).toBeDefined());
+    await waitFor(() => expect(screen.getByText("저장한 컷과 원본을 복원했어요.")).toBeDefined());
     expect(screen.getByTestId("scene3d-cut-summary-state").textContent).toContain("고정한 컷 1");
     expect(screen.queryByTestId("scene3d-cut-error-details")).toBeNull();
     expect([...f.rows.entries()]).toEqual(savedRows);
@@ -156,7 +156,7 @@ describe("컷 패널의 responsive preference와 native 사용자 선택", () =>
     expect(save).toHaveBeenCalledTimes(2); expect(load).not.toHaveBeenCalled();
     expect(f.session.read().project?.shotVersions?.cuts).toEqual(unsaved?.shotVersions?.cuts);
     expect(name).toHaveProperty("value", "다음 컷 입력"); expect(json).toHaveProperty("value", "입력 중인 JSON");
-    expect(screen.getByText("로컬 컷 프로젝트를 저장했습니다.")).toBeDefined();
+    expect(screen.getByText("로컬 컷 프로젝트를 저장했어요.")).toBeDefined();
   });
   it("실제 소유권이 해소되지 않으면 명시 재시도 뒤에도 오류이며 저장본을 비우지 않는다", async () => {
     const f = await fixture(); f.session.capture("저장한 컷"); await f.session.save(); f.session.dispose();

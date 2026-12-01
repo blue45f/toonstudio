@@ -28,14 +28,14 @@ export async function runStudioScopedSaveOrPending(status: "draft" | "published"
   try {
     const policy = authority.snapshot?.requiresScopedSaveReconciliation === true ? authority.snapshot : await authority.refresh();
     if (!sameIdentity()) return true;
-    if (typeof policy?.requiresScopedSaveReconciliation !== "boolean") throw new Error("이전 담당 원고의 저장 이력을 확인하지 못했습니다. 기기 초안을 보존했습니다.");
+    if (typeof policy?.requiresScopedSaveReconciliation !== "boolean") throw new Error("이전 담당 원고의 저장 이력을 확인하지 못했어요. 기기 초안을 보존했어요.");
     if (!policy.requiresScopedSaveReconciliation) return false;
     const pending = await boundStudioSaveIntentOperation(studioScopedSavePendingRepository.load({ actorUserId, workId }));
     if (!sameIdentity()) return true;
     if (!pending) return false;
     await runStudioScopedPageSavePipeline(status, deps, pending); return true;
   } catch (error) {
-    if (sameIdentity()) deps.setError(error instanceof Error ? error.message : "이전 저장 상태를 확인하지 못했습니다. 기기 초안을 보존했습니다."); return true;
+    if (sameIdentity()) deps.setError(error instanceof Error ? error.message : "이전 저장 상태를 확인하지 못했어요. 기기 초안을 보존했어요."); return true;
   }
 }
 
@@ -46,7 +46,7 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
   const bindings = deps.scopedWrite, authority = bindings?.authority, workId = deps.workId, actor = deps.studioAuthUserId;
   if (deps.documentSaveInFlightRef.current || running.has(deps.documentSaveInFlightRef)) return;
   if (status !== "draft" || !bindings || !authority || !workId || !actor || !deps.sharedDocument) {
-    deps.setError("현재 담당 원고의 본문만 저장할 수 있습니다. 게시와 작품 설정은 제작 관리자에게 요청하세요."); return;
+    deps.setError("현재 담당 원고의 본문만 저장할 수 있어요. 게시와 작품 설정은 제작 관리자에게 요청하세요."); return;
   }
   const scope = { ownerId: actor, documentKey: deps.autosaveKey }, pendingScope = { actorUserId: actor, workId };
   let initial = deps.captureStudioMutationTicket();
@@ -78,7 +78,7 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
     if (!pending) {
       const intent = await boundStudioSaveIntentOperation(studioDurableSaveIntentRepository.load(scope));
       const barrier = deps.studioCrdtAuthoritativeSaveBarrierRef.current;
-      if (!barrier) throw new Error("공동 편집의 서버 승인 경계가 준비되지 않았습니다. 초안을 보존하고 연결을 확인하세요.");
+      if (!barrier) throw new Error("공동 편집의 서버 승인 경계가 준비되지 않았어요. 초안을 보존하고 연결을 확인하세요.");
       const acknowledged = await barrier(10_000); if (!current() || controller.signal.aborted) return;
       await authority.refresh(); if (!current()) return;
       const writeContext = authority.purposeContext(), contextKey = canonicalJson(writeContext);
@@ -103,10 +103,10 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
     const body = pending.body, response = await updateStudioScopedSharedDocument(workId, body, controller.signal);
     if (!current() || controller.signal.aborted) return;
     if (response.workId !== workId || response.revision !== body.baseRevision + 1 || !Number.isFinite(Date.parse(response.updatedAt))) {
-      throw new Error("이전 원고의 저장 ACK를 확인하지 못했습니다. 기기 초안을 보존했습니다.");
+      throw new Error("이전 원고의 저장 ACK를 확인하지 못했어요. 기기 초안을 보존했어요.");
     }
     if (!await boundStudioSaveIntentOperation(studioScopedSavePendingRepository.clear(pendingScope, body.mutationId))) {
-      throw new Error("서버 저장은 확인했지만 새로운 저장 대기 기록을 보존했습니다.");
+      throw new Error("서버 저장은 확인했지만 새로운 저장 대기 기록을 보존했어요.");
     }
     if (!current() || controller.signal.aborted) return;
     deps.setSharedDocumentScope((value) => value?.authScopeKey === actor && value.workId === workId ? { ...value,
@@ -119,15 +119,15 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
     if (!current() || controller.signal.aborted) return;
     if (pending.hasExcludedDraft || pending.snapshotDigest !== snapshotDigest || pending.intentScope.documentKey !== scope.documentKey
       || (currentIntent?.id ?? null) !== (pending.intent?.id ?? null)) {
-      deps.setSharedDocumentNotice("담당 원고 요소는 저장했습니다. 함께 저장할 수 없는 작품·페이지 설정 초안은 이 기기에 보존했습니다.");
+      deps.setSharedDocumentNotice("담당 원고 요소는 저장했어요. 함께 저장할 수 없는 작품·페이지 설정 초안은 이 기기에 보존했어요.");
       return;
     }
-    deps.setSharedDocumentNotice(`담당 원고를 공동 문서 revision ${response.revision}로 저장했습니다.`);
+    deps.setSharedDocumentNotice(`담당 원고를 공동 문서 revision ${response.revision}로 저장했어요.`);
     try { await acknowledgeStudioDurableSaveIntent(pending.intentScope, pending.intent); }
-    catch { deps.setSharedDocumentNotice("서버 저장은 완료했지만 기기의 저장 대기 기록을 정리하지 못했습니다."); return; }
+    catch { deps.setSharedDocumentNotice("서버 저장은 완료했지만 기기의 저장 대기 기록을 정리하지 못했어요."); return; }
     if (!current()) return;
     if (await boundStudioSaveIntentOperation(studioDurableSaveIntentRepository.load(scope))) {
-      deps.setSharedDocumentNotice("서버 저장은 확인했습니다. 이후에 만들어진 저장 대기와 기기 초안은 보존했습니다."); return;
+      deps.setSharedDocumentNotice("서버 저장은 확인했어요. 이후에 만들어진 저장 대기와 기기 초안은 보존했어요."); return;
     }
     if (!current()) return;
     deps.clearAutosaveDurableAuthority();
@@ -137,7 +137,7 @@ export async function runStudioScopedPageSavePipeline(status: "draft" | "publish
       deps.studioLifecycleDurablePendingFingerprintRef.current = "";
     } catch { /* 새 변경이나 정리 실패를 저장 성공으로 덮지 않는다. */ }
   } catch (error) {
-    if (sameIdentity()) deps.setError(error instanceof Error ? error.message : "담당 원고를 저장하지 못했습니다. 기기 초안을 보존했습니다.");
+    if (sameIdentity()) deps.setError(error instanceof Error ? error.message : "담당 원고를 저장하지 못했어요. 기기 초안을 보존했어요.");
   } finally {
     running.delete(deps.documentSaveInFlightRef);
     release?.();

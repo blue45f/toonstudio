@@ -76,7 +76,7 @@ export function CreatorAnalyticsPage() {
   const { data, loading, error, notFound, appError, stale, reload } =
     useApiResource<CreatorAnalyticsResponse>(
       url,
-      t("creatorAnalytics.error", "애널리틱스를 불러오지 못했습니다.")
+      t("creatorAnalytics.error", "애널리틱스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
     );
 
   // 실제 집계만 기본으로 표시한다. 서버가 목(mock:true)을 돌려주거나 API가 없으면(404)
@@ -124,7 +124,7 @@ export function CreatorAnalyticsPage() {
 
   return (
     <div className="creator-analytics">
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-accent/10 via-ledger to-panel">
+      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-accent/10 via-canvas to-panel">
         <div aria-hidden="true" className="h-0.5 w-full bg-gradient-to-r from-accent via-cool to-accent-2" />
         <div
           className="pointer-events-none absolute -top-1/2 right-1/4 h-[44rem] w-[44rem] opacity-30 blur-3xl"
@@ -148,7 +148,7 @@ export function CreatorAnalyticsPage() {
           <p className="mt-3 max-w-xl text-pretty break-keep text-base leading-relaxed text-fg-2">
             {t(
               "creatorAnalytics.subtitle",
-              "시리즈별 조회·좋아요·댓글·구독 전환과 회차별 리텐션을 한눈에 봅니다."
+              "시리즈별 조회수, 좋아요, 댓글, 구독 전환과 회차별 리텐션을 함께 봐요."
             )}
           </p>
             </div>
@@ -229,7 +229,7 @@ export function CreatorAnalyticsPage() {
           <ShowcaseEmptyState
             icon={BarChart3}
             title={bt("실제 집계가 아직 연결되지 않았어요", "Live analytics aren't connected yet")}
-            description={bt("연결 전이라 표시할 실제 수치가 없습니다. 작품을 발행하고 독자 반응이 쌓이면 이 화면에 실제 조회·좋아요·구독 전환이 표시됩니다. 화면 구성이 궁금하면 예시 데이터로 미리 볼 수 있어요.", "There are no real numbers to show yet. Publish work and, as reader responses build up, real views, likes and conversions will appear here. You can preview the layout with sample data.")}
+            description={bt("연결 전이라 표시할 실제 수치가 없어요. 작품을 발행하고 독자 반응이 쌓이면 이 화면에 실제 조회·좋아요·구독 전환이 표시돼요. 화면 구성이 궁금하면 예시 데이터로 미리 볼 수 있어요.", "There are no real numbers to show yet. Publish work and, as reader responses build up, real views, likes and conversions will appear here. You can preview the layout with sample data.")}
             action={
               <>
                 <button
@@ -254,7 +254,7 @@ export function CreatorAnalyticsPage() {
             <ShowcaseEmptyState
               icon={LogIn}
               title={bt("로그인하면 내 작품의 지표를 볼 수 있어요", "Log in to see your work's metrics")}
-              description={bt("조회·좋아요·구독 전환은 작품을 발행한 창작자 본인에게만 보입니다. 로그인 전에는 예시 데이터로 화면을 둘러볼 수 있어요.", "Views, likes and conversions are visible only to the creator. Before logging in, you can preview the layout with sample data.")}
+              description={bt("조회·좋아요·구독 전환은 작품을 발행한 창작자 본인에게만 보여요. 로그인 전에는 예시 데이터로 화면을 둘러볼 수 있어요.", "Views, likes and conversions are visible only to the creator. Before logging in, you can preview the layout with sample data.")}
               action={
                 <>
                   <button
@@ -275,7 +275,7 @@ export function CreatorAnalyticsPage() {
           ) : (
             <ShowcaseUnavailableState
               title={bt("애널리틱스를 잠시 불러올 수 없어요", "Analytics are temporarily unavailable")}
-              description={bt("집계 서버 연결을 준비하고 있거나 네트워크가 불안정합니다. 다시 시도하거나, 그동안 예시 데이터로 화면 구성을 먼저 살펴보세요.", "The aggregation server is warming up or the network is unstable. Try again, or preview the layout with sample data meanwhile.")}
+              description={bt("집계 서버 연결을 준비하고 있거나 네트워크가 불안정해요. 다시 시도하거나, 그동안 예시 데이터로 화면 구성을 먼저 살펴보세요.", "The aggregation server is warming up or the network is unstable. Try again, or preview the layout with sample data meanwhile.")}
               detail={error}
               onRetry={reload}
               actions={
@@ -318,7 +318,7 @@ export function CreatorAnalyticsPage() {
                 badge={sampleBadge}
                 insight={t(
                   "creatorAnalytics.retention.insight",
-                  "빨간 지점이 독자가 크게 떨어진 회차입니다. 그 회차의 도입부·전개를 먼저 점검하세요."
+                  "빨간 지점이 독자가 크게 떨어진 회차예요. 그 회차의 도입부·전개를 먼저 점검하세요."
                 )}
               >
                 <RetentionCurve points={payload.retention} />
@@ -334,7 +334,7 @@ export function CreatorAnalyticsPage() {
                 badge={sampleBadge}
                 insight={t(
                   "creatorAnalytics.traffic.insight",
-                  "어디서 독자가 들어오는지 알면 홍보·연재 전략이 선명해집니다."
+                  "독자가 어디서 들어오는지 알면 홍보와 연재 전략을 세우기 쉬워요."
                 )}
               >
                 <TrafficSources sources={payload.trafficSources} />
@@ -358,7 +358,7 @@ export function CreatorAnalyticsPage() {
 
         {!displayed && !loading && !error && !notConnected ? (
           <p className="py-16 text-center text-sm text-fg-3">
-            {t("creatorAnalytics.empty", "표시할 데이터가 없습니다.")}
+            {t("creatorAnalytics.empty", "표시할 데이터가 없어요.")}
           </p>
         ) : null}
       </Container>

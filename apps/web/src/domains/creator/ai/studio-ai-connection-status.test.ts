@@ -19,7 +19,7 @@ describe("studio-ai-connection-status (E1/E2 판정 정본)", () => {
       expect(meta.detailKo.length).toBeGreaterThan(0);
     }
     expect(STUDIO_AI_CONNECTION_STATUS_META["not-connected"].labelKo).toContain("연결 전");
-    expect(STUDIO_AI_CONNECTION_STATUS_META["provider-unconfigured"].detailKo).toContain("생성되지 않습니다");
+    expect(STUDIO_AI_CONNECTION_STATUS_META["provider-unconfigured"].detailKo).toContain("생성되지 않아요");
   });
 
   it("레지스트리 id는 중복이 없고 모든 항목에 판정 근거가 있다", () => {

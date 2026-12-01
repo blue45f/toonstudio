@@ -120,7 +120,7 @@ describe("normalizeStudioSharedWorks", () => {
       StudioSharedWorksResponseContractError
     );
     expect(() => normalizeStudioSharedWorks([{ nope: true }])).toThrow(
-      "공유 작품 응답에 열 수 있는 항목이 없습니다."
+      "공유 작품 응답에 열 수 있는 항목이 없어요."
     );
     expect(normalizeStudioSharedWorks([])).toEqual([]);
   });

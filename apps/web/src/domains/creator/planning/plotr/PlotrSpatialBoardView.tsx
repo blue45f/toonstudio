@@ -127,7 +127,7 @@ export function PlotrSpatialBoardView({
     onChange(nextDoc);
     setNewTitle("");
     setNewBody("");
-    setStatusNote(`하위 보드 '${titleKo}'를 만들었어요. 포털 카드를 누르면 바로 들어갑니다.`);
+    setStatusNote(`하위 보드 '${titleKo}'를 만들었어요. 포털 카드를 누르면 바로 들어가요.`);
   };
 
   const handleNudgeSelected = (dx: number, dy: number) => {

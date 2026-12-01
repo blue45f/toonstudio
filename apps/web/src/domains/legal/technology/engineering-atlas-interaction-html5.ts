@@ -18,25 +18,25 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "서점에서 책을 집어 계산대 위에 내려놓는 장면을 떠올려 보세요. 끌어 놓기(drag and drop)는 '집는다(dragstart) → 옮긴다(dragover) → 내려놓는다(drop)'를 브라우저가 표준 이벤트로 알려 주는 기능입니다. 삽입 허브에서 말풍선·이미지·3D 오브젝트 카드를 캔버스로 끌어 놓으면, 클릭할 때처럼 한가운데가 아니라 손을 놓은 바로 그 자리에 배치됩니다.",
+      "서점에서 책을 집어 계산대 위에 내려놓는 장면을 떠올려 보십시오. 끌어 놓기(drag and drop)는 '집는다(dragstart) → 옮긴다(dragover) → 내려놓는다(drop)'를 브라우저가 표준 이벤트로 알려 주는 기능입니다. 삽입 허브에서 말풍선, 이미지, 3D 오브젝트 카드를 캔버스로 끌어 놓으면, 클릭할 때처럼 한가운데가 아니라 손을 놓은 바로 그 자리에 배치됩니다.",
       "Picture picking up a book in a shop and setting it on the counter. Drag and drop is the browser reporting three steps through standard events: picked up (dragstart), moving (dragover) and set down (drop). When you drag a speech bubble, image or 3D object card from the insert hub onto the canvas, it lands exactly where you let go, not in the middle as a click would place it.",
     ),
     t(
-      "카드를 집는 순간 앱은 '무엇을 가져가는지'를 짐(DataTransfer)에 이름표(MIME 형식)를 붙여 싣습니다. 이 서비스는 이미지·SVG(application/json-asset), 텍스트·말풍선(application/json-insert), 3D 오브젝트(application/x-studio-object-insert+json) 세 가지 이름표로 의미를 나눕니다. 끌기를 시작할 때 내용을 해석·검증하고, 하나라도 실패하면 브라우저의 끌기 자체를 취소(preventDefault)합니다. 놓는 곳에서는 짐을 await 이전에 동기로 읽어야 하고, 파서가 모양·크기·위험 요소를 한 번 더 검사합니다.",
+      "카드를 집는 순간 앱은 '무엇을 가져가는지'를 짐(DataTransfer)에 이름표(MIME 형식)를 붙여 싣습니다. 이 서비스는 이미지·SVG(application/json-asset), 텍스트·말풍선(application/json-insert), 3D 오브젝트(application/x-studio-object-insert+json) 세 가지 이름표로 의미를 나눕니다. 끌기를 시작할 때 내용을 해석·검증하고, 하나라도 실패하면 브라우저의 끌기 자체를 취소(preventDefault)합니다. 놓는 곳에서는 짐을 await 이전에 동기로 읽어야 하고, 파서가 모양, 크기, 위험 요소를 한 번 더 검사합니다.",
       "When you pick up a card, the app loads a parcel (DataTransfer) and sticks a label on it (a MIME type). This service uses three labels to keep meanings apart: images and SVG (application/json-asset), text and speech bubbles (application/json-insert) and 3D objects (application/x-studio-object-insert+json). The content is resolved and validated at dragstart, and if anything fails the browser drag itself is cancelled with preventDefault. On drop the parcel must be read synchronously, before any await, and a parser checks shape, size and risky markup once more.",
     ),
     t(
-      "대안은 Pointer Events 로 따라다니는 복제본(고스트)과 충돌 검사를 직접 만드는 방식(칸반 보드가 이 방식)과 외부 라이브러리인데, 이 저장소의 package.json 에는 DnD 라이브러리가 없습니다. 이 기능은 설계 문서의 원칙대로 새 drag MIME 이나 별도 문서 변경 경로를 만들지 않고, 이미 있던 캔버스 drop 처리부에 데이터만 얹었습니다. 그래서 변경 티켓·페이지 고정·검토 잠금 같은 기존 규칙을 우회하지 않습니다.",
+      "대안은 Pointer Events로 따라다니는 복제본(고스트)과 충돌 검사를 직접 만드는 방식(칸반 보드가 이 방식)과 외부 라이브러리인데, 이 저장소의 package.json에는 DnD 라이브러리가 없습니다. 이 기능은 설계 문서의 원칙대로 새 drag MIME이나 별도 문서 변경 경로를 만들지 않고, 이미 있던 캔버스 drop 처리부에 데이터만 얹었습니다. 그래서 변경 티켓·페이지 고정·검토 잠금 같은 기존 규칙을 우회하지 않습니다.",
       "The alternatives are Pointer Events with a hand-built ghost (a following copy) and hit-testing, which the kanban board uses, or a library; the repository's package.json lists no drag-and-drop library. Following the design note, this feature creates no new drag MIME and no separate document-mutation path: it only puts data on the existing canvas drop handler. So existing rules such as mutation tickets, page pinning and review locks are not bypassed.",
     ),
     t(
-      "한계도 분명합니다. 터치 기기의 끌기는 브라우저마다 달라서 억지로 숨기지 않고, 클릭·키보드로 넣는 버튼을 그대로 두었습니다. 끌 수 있는 카드는 코드의 허용 목록(canDragStudioInsertHubEntry)과 안전 검사를 통과한 텍스트·말풍선·내 에셋 이미지·벡터 요소·3D 오브젝트 등이며, 장면 템플릿·AI 생성·기기 업로드 버튼은 끌기 대상이 아닙니다.",
+      "한계도 분명합니다. 터치 기기의 끌기는 브라우저마다 달라서 억지로 숨기지 않고, 클릭·키보드로 넣는 버튼을 그대로 두었습니다. 끌 수 있는 카드는 코드의 허용 목록(canDragStudioInsertHubEntry)과 안전 검사를 통과한 텍스트, 말풍선, 내 소재 이미지·벡터 요소·3D 오브젝트 등이며, 장면 템플릿·AI 생성·기기 업로드 버튼은 끌기 대상이 아닙니다.",
       "The limits are explicit. Touch dragging differs between browsers, so it is not papered over: the click and keyboard buttons stay in place. Only cards that pass the allow-list in code (canDragStudioInsertHubEntry) and the safety checks can be dragged, such as text, speech bubbles, your own images, vector elements and 3D objects. Scene templates, AI generation and device upload are not draggable.",
     ),
   ],
   keyPoints: [
     t("끌기 시작에서 검증하고, 실패하면 끌기를 취소", "Validate at dragstart; cancel the drag on failure"),
-    t("dragover 는 형식 이름만, 내용은 drop 에서 동기로 읽기", "dragover shows type names only; read content synchronously on drop"),
+    t("dragover는 형식 이름만, 내용은 drop에서 동기로 읽기", "dragover shows type names only; read content synchronously on drop"),
     t("기존 drop 처리부를 재사용해 잠금·검토 규칙을 우회하지 않음", "Reuses the existing drop handler, so locks and review rules still apply"),
   ],
   diagram: {
@@ -48,7 +48,7 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
       "Validate once when dragging starts and once on drop; document changes go through the one existing drop path.",
     ),
     alt: t(
-      "사용자가 삽입 카드의 핸들을 끌기 시작하면 카드가 내용을 검증해 DataTransfer 에 MIME 형식별로 싣고, 실패하면 끌기를 취소합니다. 캔버스 위에서는 형식 이름만 보고 복사 커서를 보여 주고, 놓는 순간 내용을 동기로 읽어 파서로 다시 검사합니다. 잠금과 대상 페이지를 확인한 뒤 기존 drop 처리부가 놓은 좌표에 요소를 추가합니다.",
+      "사용자가 삽입 카드의 핸들을 끌기 시작하면 카드가 내용을 검증해 DataTransfer에 MIME 형식별로 싣고, 실패하면 끌기를 취소합니다. 캔버스 위에서는 형식 이름만 보고 복사 커서를 보여 주고, 놓는 순간 내용을 동기로 읽어 파서로 다시 검사합니다. 잠금과 대상 페이지를 확인한 뒤 기존 drop 처리부가 놓은 좌표에 요소를 추가합니다.",
       "When the user starts dragging an insert card's handle, the card validates its content and loads it into DataTransfer under a MIME type, or cancels the drag on failure. Over the canvas only type names are visible, so a copy cursor is shown; on drop the content is read synchronously and checked again by a parser. After the lock and target page are rechecked, the existing drop path adds the element at the drop coordinates.",
     ),
     actors: [
@@ -75,7 +75,7 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 편집기 · 삽입 허브에서 끌기", "Studio editor · dragging from the insert hub"),
       role: t(
-        "카드의 전용 핸들 버튼에만 draggable 을 걸고, dragstart 에서 내용을 해석·검증해 DataTransfer 에 씁니다. 실패하면 끌기 자체를 취소하고, 검토 잠금 중에는 draggable 속성도 뺍니다.",
+        "카드의 전용 핸들 버튼에만 draggable을 걸고, dragstart에서 내용을 해석·검증해 DataTransfer에 씁니다. 실패하면 끌기 자체를 취소하고, 검토 잠금 중에는 draggable 속성도 뺍니다.",
         "Only the card's dedicated handle button is draggable; at dragstart the content is resolved, validated and written to DataTransfer. A failure cancels the drag itself, and during a review lock the draggable attribute is removed.",
       ),
       paths: [
@@ -89,7 +89,7 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 캔버스 · 놓을 자리 표시(dragover)", "Studio canvas · drop marker (dragover)"),
       role: t(
-        "dragover 에서는 내용을 읽을 수 없어 형식 이름과 Files 여부만으로 복사 커서를 판정하고, 놓을 자리를 data 속성과 CSS 변수로 그려 React 렌더 없이 따라가게 합니다.",
+        "dragover에서는 내용을 읽을 수 없어 형식 이름과 Files 여부만으로 복사 커서를 판정하고, 놓을 자리를 data 속성과 CSS 변수로 그려 React 렌더 없이 따라가게 합니다.",
         "During dragover the content cannot be read, so the copy cursor is decided from type names and Files only, and the drop marker follows through a data attribute and CSS variables without React re-renders.",
       ),
       paths: [
@@ -102,7 +102,7 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 캔버스 · 놓기(drop)", "Studio canvas · dropping"),
       role: t(
-        "drop 에서 내용을 동기로 읽고 파서로 검증한 뒤, 대상 페이지와 검토 잠금이 그대로일 때만 놓은 좌표에 요소를 추가합니다. 같은 DataTransfer 는 한 번만 처리합니다.",
+        "drop에서 내용을 동기로 읽고 파서로 검증한 뒤, 대상 페이지와 검토 잠금이 그대로일 때만 놓은 좌표에 요소를 추가합니다. 같은 DataTransfer는 한 번만 처리합니다.",
         "On drop the content is read synchronously and validated by a parser, and an element is added at the drop point only if the target page and review lock are unchanged. A given DataTransfer is handled only once.",
       ),
       paths: [
@@ -113,9 +113,9 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
       route: "/studio",
     },
     {
-      feature: t("끌어 놓기 출발점 · 요소·말풍선·마켓 패널", "Drag sources · elements, bubbles and market panels"),
+      feature: t("끌어 놓기 출발점 · 요소, 말풍선, 마켓 패널", "Drag sources · elements, bubbles and market panels"),
       role: t(
-        "요소 패널, 말풍선 라이브러리, 원본 에셋 마켓, 툴벨도 같은 writer 함수로 같은 MIME 을 씁니다. 무거운 삽입 카탈로그는 lazy import 로 초기 번들에 싣지 않습니다.",
+        "요소 패널, 말풍선 라이브러리, 원본 소재 마켓, 툴벨도 같은 writer 함수로 같은 MIME을 씁니다. 무거운 삽입 카탈로그는 lazy import로 초기 번들에 싣지 않습니다.",
         "The elements panel, speech-bubble library, original-asset market and tool belt write the same MIME types through the same writer functions. The heavy insert catalog is lazy-imported so it stays out of the initial bundle.",
       ),
       paths: [
@@ -170,7 +170,7 @@ export function readDrop(e: DragEvent): { id: string } | null {
   }
 }`,
       explain: t(
-        "writeDrag 는 이름표(MIME)를 붙여 내용을 싣고, readDrop 은 drop 이벤트 안에서 동기로 읽습니다. 길이 상한과 모양 검사를 통과하지 못하면 null 을 돌려 아무것도 하지 않습니다(fail-closed).",
+        "writeDrag는 이름표(MIME)를 붙여 내용을 싣고, readDrop은 drop 이벤트 안에서 동기로 읽습니다. 길이 상한과 모양 검사를 통과하지 못하면 null을 돌려 아무것도 하지 않습니다(fail-closed).",
         "writeDrag loads the content under a MIME label and readDrop reads it synchronously inside the drop event. If the size limit or shape check fails it returns null and nothing happens (fail-closed).",
       ),
       verify: "types",
@@ -218,7 +218,7 @@ export async function onDrop(
   apply(item, x, y);
 }`,
       explain: t(
-        "실제 onWrapDrop 의 핵심만 줄인 것입니다. 브라우저는 이벤트가 끝나면 DataTransfer 내용을 비우므로 getData 와 좌표는 await 앞에서 읽고, 파서가 늦게 도착한 뒤에는 대상 페이지(와 잠금)가 그대로인지 다시 확인합니다.",
+        "실제 onWrapDrop의 핵심만 줄인 것입니다. 브라우저는 이벤트가 끝나면 DataTransfer 내용을 비우므로 getData와 좌표는 await 앞에서 읽고, 파서가 늦게 도착한 뒤에는 대상 페이지(와 잠금)가 그대로인지 다시 확인합니다.",
         "This trims the real onWrapDrop to its core. The browser clears DataTransfer once the event ends, so getData and the coordinates are read before the await, and after the late-loaded parser the target page (and lock) is checked again.",
       ),
       source: `${CREATOR}/StudioCuttoonEditorHost.tsx`,
@@ -263,21 +263,21 @@ export async function onDrop(
     ),
     questions: [
       {
-        question: t("dnd-kit 같은 라이브러리는 왜 안 쓰나요?", "Why not use a library such as dnd-kit?"),
+        question: t("dnd-kit 같은 라이브러리는 왜 안 씁니까?", "Why not use a library such as dnd-kit?"),
         answer: t(
-          "이 저장소 package.json 에는 DnD 라이브러리가 없고 전부 직접 구현입니다. 이 기능의 목적은 기존 drop 처리부를 재사용하는 것이라 표준 이벤트에 데이터만 얹었습니다. 라이브러리를 비교해서 내린 결정 문서는 찾지 못했습니다.",
+          "이 저장소 package.json에는 DnD 라이브러리가 없고 전부 직접 구현입니다. 이 기능의 목적은 기존 drop 처리부를 재사용하는 것이라 표준 이벤트에 데이터만 얹었습니다. 라이브러리를 비교해서 내린 결정 문서는 찾지 못했습니다.",
           "The repository's package.json has no drag-and-drop library; everything is implemented directly. This feature's goal is to reuse the existing drop handler, so it only puts data on the standard events. I found no decision document that compared libraries.",
         ),
       },
       {
-        question: t("악성 SVG 나 초대형 이미지를 놓으면요?", "What if someone drops a malicious SVG or a huge image?"),
+        question: t("악성 SVG나 초대형 이미지를 놓으면 어떻게 됩니까?", "What if someone drops a malicious SVG or a huge image?"),
         answer: t(
           "끌기를 시작할 때와 놓을 때 같은 파서가 길이, data URL 형식, SVG 위험 요소(script·이벤트 속성·외부 href 등), 픽셀 예산을 검사합니다. 통과하지 못하면 끌기가 취소되거나 아무것도 추가되지 않습니다.",
           "The same parser checks length, data-URL format, risky SVG features (script, event attributes, external href and so on) and the pixel budget both when the drag starts and when you drop. If a check fails, the drag is cancelled or nothing is added.",
         ),
       },
       {
-        question: t("모바일·터치에서도 끌 수 있나요?", "Can I drag on mobile or touch devices?"),
+        question: t("모바일·터치에서도 끌 수 있습니까?", "Can I drag on mobile or touch devices?"),
         answer: t(
           "터치 끌기는 브라우저마다 달라서 보장하지 않습니다. 같은 카드에 클릭으로 넣는 버튼이 있고 키보드로도 실행됩니다. 끌기는 보조 경로라는 것이 설계 원칙입니다.",
           "Touch dragging varies by browser and is not guaranteed. The same card has a click-to-insert button that also works from the keyboard. The design treats dragging as a secondary path.",
@@ -285,7 +285,7 @@ export async function onDrop(
       },
     ],
     pitfall: t(
-      "과장 주의: ① 끌 수 있는 것은 허용 목록의 항목뿐입니다. ② 소재 도감 카드에는 '스튜디오 탭에 놓을 수도 있어요' 힌트와 데이터를 쓰는 코드가 있지만, 그 데이터를 읽어 캔버스에 놓는 코드는 이 저장소에서 찾지 못했습니다(미확인). 시연 기능처럼 말하지 마세요. ③ 실제 브라우저·터치 기기별 동작은 확인하지 못했습니다.",
+      "과장 주의: ① 끌 수 있는 것은 허용 목록의 항목뿐입니다. ② 소재 도감 카드에는 '스튜디오 탭에 놓을 수도 있어요' 힌트와 데이터를 쓰는 코드가 있지만, 그 데이터를 읽어 캔버스에 놓는 코드는 이 저장소에서 찾지 못했습니다(미확인). 시연 기능처럼 말하면 안 됩니다. ③ 실제 브라우저·터치 기기별 동작은 확인하지 못했습니다.",
       "Avoid overstating: (1) only allow-listed items can be dragged. (2) The material atlas cards show a hint that you can drop them on the studio tab and write drag data, but I found no code in this repository that reads that data and places it on the canvas (unconfirmed), so do not present it as a demo feature. (3) Behaviour across real browsers and touch devices was not verified.",
     ),
   },
@@ -303,7 +303,7 @@ export async function onDrop(
     },
     {
       value: "2 MiB",
-      label: t("끌어 놓는 SVG 의 디코드 크기 상한", "Maximum decoded size of a dropped SVG"),
+      label: t("끌어 놓는 SVG의 디코드 크기 상한", "Maximum decoded size of a dropped SVG"),
       source: `${CREATOR}/studio-shared-asset-drag.ts`,
     },
     {
@@ -327,26 +327,26 @@ const FILE_DROP_IMPORT_SAFETY: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "우체국 창구에 소포를 내려놓는다고 생각해 보세요. 직원은 상자 겉면(확장자·크기)부터 보고 열어도 되는 물건인지 가립니다. 바탕화면의 파일을 브라우저 창으로 끌어다 놓으면 브라우저는 drop 이벤트와 함께 파일 목록(DataTransfer.files)을 건네줍니다. ToonStudio 는 캔버스에 놓은 이미지·PSD·ORA·CBZ·WILL·브러시 팩을 각각 알맞은 가져오기 경로로 보냅니다.",
+      "우체국 창구에 소포를 내려놓는다고 생각해 보십시오. 직원은 상자 겉면(확장자·크기)부터 보고 열어도 되는 물건인지 가립니다. 바탕화면의 파일을 브라우저 창으로 끌어다 놓으면 브라우저는 drop 이벤트와 함께 파일 목록(DataTransfer.files)을 건네줍니다. ToonStudio는 캔버스에 놓은 이미지, PSD, ORA, CBZ, WILL, 브러시 팩을 각각 알맞은 가져오기 경로로 보냅니다.",
       "Imagine setting a parcel on a post-office counter. The clerk looks at the outside of the box (its extension and size) before deciding whether it may be opened. When you drag a desktop file into the browser, the browser fires a drop event with a file list (DataTransfer.files). ToonStudio routes an image, PSD, ORA, CBZ, WILL or brush pack dropped on the canvas to the import path that fits it.",
     ),
     t(
-      "끌고 오는 동안(dragover)에는 보안상 파일 이름이 숨겨지고 형식(MIME)만 보입니다. 그래서 이 단계에서는 받아도 될 듯한 형식인지만 보고 복사 커서나 금지 커서를 보여 주며, 놓은 뒤(drop)에 확장자로 길을 나눕니다. 일부 브라우저는 PSD 에 image/* 형식을 붙이기 때문에 형식이 아닌 확장자로 가립니다. 작업 파일은 프로젝트 센터의 파일 선택 창과 같은 가져오기 함수로 넘기고, 읽기·검사·손실 미리보기·확인은 그 함수가 맡습니다.",
+      "끌고 오는 동안(dragover)에는 보안상 파일 이름이 숨겨지고 형식(MIME)만 보입니다. 그래서 이 단계에서는 받아도 될 듯한 형식인지만 보고 복사 커서나 금지 커서를 보여 주며, 놓은 뒤(drop)에 확장자로 길을 나눕니다. 일부 브라우저는 PSD에 image/* 형식을 붙이기 때문에 형식이 아닌 확장자로 가립니다. 작업 파일은 프로젝트 센터의 파일 선택 창과 같은 가져오기 함수로 넘기고, 읽기, 검사, 손실 미리보기·확인은 그 함수가 맡습니다.",
       "While you are still dragging (dragover), the browser hides file names for security and shows only the type (MIME). So that step only asks whether the type looks acceptable and shows a copy or forbidden cursor; after the drop (drop), the extension decides the route. Some browsers label PSD files image/*, so the extension is used rather than the type. Work files go to the same import function as the Project Center file picker, which still does the reading, checking, loss preview and confirmation.",
     ),
     t(
-      "대안은 <input type=file> 선택 창(키보드·스크린리더에서도 쓰는 기본 경로)과 File System Access API 입니다. 끌어 놓기는 편의 경로라서 파일 선택 버튼과 같은 핸들러를 공유하게 했습니다. JPEG·PNG·WebP 이미지는 원본이 12 MiB 이하인지, 헤더에서 읽은 픽셀 수가 예산 이내인지 확인한 뒤에 디코드합니다. 프로젝트 백업(.json·.toonstudio·.zip)은 문서 전체를 바꾸므로 한 번의 드롭으로 열지 않고, 어디서 여는지만 안내합니다.",
+      "대안은 <input type=file> 선택 창(키보드·스크린리더에서도 쓰는 기본 경로)과 File System Access API입니다. 끌어 놓기는 편의 경로라서 파일 선택 버튼과 같은 핸들러를 공유하게 했습니다. JPEG, PNG, WebP 이미지는 원본이 12 MiB 이하인지, 헤더에서 읽은 픽셀 수가 예산 이내인지 확인한 뒤에 디코드합니다. 프로젝트 백업(.json, .toonstudio, .zip)은 문서 전체를 바꾸므로 한 번의 드롭으로 열지 않고, 어디서 여는지만 안내합니다.",
       "The alternatives are the <input type=file> picker, the default path that also works with keyboard and screen readers, and the File System Access API. Dropping is a convenience, so the picker button shares the same handler. For JPEG, PNG and WebP images, the source must be at most 12 MiB and the pixel count read from the header must fit the budget before decoding. Project backups (.json, .toonstudio, .zip) replace the whole document, so a single drop never opens them; the app only says where to open them.",
     ),
     t(
-      "한계와 과장 방지: 캔버스 드롭은 여러 장을 놓아도 첫 이미지 1장만 쓰고(여러 장은 삽입 허브의 다중 이미지 프리플라이트), 폴더 드롭은 구현하지 않았습니다(webkitGetAsEntry·getAsFileSystemHandle 사용처 없음). .clip(CLIP STUDIO)·.ai 는 독점 구조라 직접 열지 않는 bridge-only 이므로 'CLIP 호환'이라고 말하면 과장입니다.",
+      "한계와 과장 방지: 캔버스 드롭은 여러 장을 놓아도 첫 이미지 1장만 쓰고(여러 장은 삽입 허브의 다중 이미지 프리플라이트), 폴더 드롭은 구현하지 않았습니다(webkitGetAsEntry·getAsFileSystemHandle 사용처 없음). .clip(CLIP STUDIO)·.ai는 독점 구조라 직접 열지 않는 bridge-only 이므로 'CLIP 호환'이라고 말하면 과장입니다.",
       "Limits and no overstating: a canvas drop uses only the first image even if you drop several (several images go through the insert hub's batch preflight), and folder drop is not implemented (no use of webkitGetAsEntry or getAsFileSystemHandle). .clip (CLIP STUDIO) and .ai are proprietary and are not opened directly (bridge-only), so calling it CLIP compatible would be an overstatement.",
     ),
   ],
   keyPoints: [
     t("끌 때는 형식만 보이고, 확장자는 놓은 뒤에 판정", "While dragging only types show; the extension is judged after the drop"),
     t("작업 파일은 파일 선택과 같은 가져오기 함수로 전달", "Work files go to the same import function as the file picker"),
-    t("프로젝트 백업은 열지 않고 안내, .clip·.ai 는 직접 열지 않음", "Backups are not opened by drop; .clip and .ai are not opened directly"),
+    t("프로젝트 백업은 열지 않고 안내, .clip·.ai는 직접 열지 않음", "Backups are not opened by drop; .clip and .ai are not opened directly"),
   ],
   diagram: {
     id: "file-drop-import-safety-diagram",
@@ -384,7 +384,7 @@ const FILE_DROP_IMPORT_SAFETY: EngineeringAtlasEntry = {
     {
       feature: t("스튜디오 캔버스 · 파일 끌어 놓기", "Studio canvas · dropping files"),
       role: t(
-        "dragover 에서 형식만 보고 복사/금지 커서를 정하고, drop 에서 확장자로 PSD·ORA·CBZ·WILL·브러시 팩·프로젝트 백업·이미지를 나눕니다. 작업 파일은 한 번에 한 개만 받습니다.",
+        "dragover에서 형식만 보고 복사/금지 커서를 정하고, drop에서 확장자로 PSD, ORA, CBZ, WILL, 브러시 팩·프로젝트 백업·이미지를 나눕니다. 작업 파일은 한 번에 한 개만 받습니다.",
         "At dragover only the type decides a copy or forbidden cursor; at drop the extension separates PSD, ORA, CBZ, WILL, brush packs, project backups and images. Work files are accepted one at a time.",
       ),
       paths: [
@@ -408,7 +408,7 @@ const FILE_DROP_IMPORT_SAFETY: EngineeringAtlasEntry = {
     {
       feature: t("이미지 안전 검사", "Image safety checks"),
       role: t(
-        "원본 12 MiB 이하인지, JPEG·PNG·WebP 헤더에서 읽은 픽셀 수가 예산(데스크톱 16,777,216 · 모바일 8,388,608) 이내인지, 확장 형식과 내용이 맞는지를 디코드 전에 확인합니다.",
+        "원본 12 MiB 이하인지, JPEG, PNG, WebP 헤더에서 읽은 픽셀 수가 예산(데스크톱 16,777,216 · 모바일 8,388,608) 이내인지, 확장 형식과 내용이 맞는지를 디코드 전에 확인합니다.",
         "Before decoding, it checks that the source is at most 12 MiB, that the pixel count read from the JPEG, PNG or WebP header fits the budget (desktop 16,777,216; mobile 8,388,608), and that the declared type matches the content.",
       ),
       paths: [
@@ -419,7 +419,7 @@ const FILE_DROP_IMPORT_SAFETY: EngineeringAtlasEntry = {
     {
       feature: t("형식 레지스트리 · 직접 호환 범위", "Format registry · what is opened directly"),
       role: t(
-        "형식마다 크기 예산과 가져오기 상태를 선언합니다. PSD 128 MiB, 브러시 .abr 32 MiB·256개이고, .clip·.ai 는 bridge-only 로 직접 열지 않으며 PSD·PNG·SVG 로 우회하라고 안내합니다.",
+        "형식마다 크기 예산과 가져오기 상태를 선언합니다. PSD 128 MiB, 브러시 .abr 32 MiB·256개이고, .clip·.ai는 bridge-only로 직접 열지 않으며 PSD, PNG, SVG로 우회하라고 안내합니다.",
         "Each format declares a size budget and import status. PSD allows 128 MiB, a .abr brush pack 32 MiB and 256 brushes, and .clip and .ai are bridge-only: not opened directly, with PSD, PNG or SVG suggested instead.",
       ),
       paths: [`${CREATOR}/studio-interchange-capabilities.ts`],
@@ -465,7 +465,7 @@ const FILE_DROP_IMPORT_SAFETY: EngineeringAtlasEntry = {
   });
 }`,
       explain: t(
-        "dragover 에서 preventDefault 를 하지 않으면 drop 이 오지 않습니다. 표시는 React 상태가 아니라 data 속성으로 해서, dragover 가 초당 수십 번 와도 다시 그리지 않습니다.",
+        "dragover에서 preventDefault를 하지 않으면 drop이 오지 않습니다. 표시는 React 상태가 아니라 data 속성으로 해서, dragover가 초당 수십 번 와도 다시 그리지 않습니다.",
         "Without preventDefault in dragover the drop never arrives. The marker uses a data attribute instead of React state, so dozens of dragover events per second cause no re-render.",
       ),
       verify: "types",
@@ -519,7 +519,7 @@ export function planFileDrop(files: readonly File[]): DropPlan {
   return { kind: "none" };
 }`,
       explain: t(
-        "실제 planStudioCanvasFileDrop 을 줄인 것입니다. 작업 파일은 이미지와 섞여 있어도 먼저 고르고, 프로젝트 백업은 import 가 아니라 안내(guide)로 돌립니다.",
+        "실제 planStudioCanvasFileDrop을 줄인 것입니다. 작업 파일은 이미지와 섞여 있어도 먼저 고르고, 프로젝트 백업은 import가 아니라 안내(guide)로 돌립니다.",
         "A trimmed version of the real planStudioCanvasFileDrop. Work files are picked first even when mixed with images, and project backups become a notice (guide) rather than an import.",
       ),
       source: `${CREATOR}/canvas/studio-canvas-drop-import.ts`,
@@ -553,7 +553,7 @@ export function planFileDrop(files: readonly File[]): DropPlan {
   chapterIds: ["browser-local-compute", "quality"],
   talk: {
     pitch: t(
-      "캔버스에 파일을 끌어 놓으면 ToonStudio 가 확장자를 보고 이미지는 그 자리에 배치하고, PSD 같은 작업 파일은 프로젝트 센터와 같은 가져오기 절차로 보냅니다. 크기와 픽셀 수는 열기 전에 헤더로 확인하고, 프로젝트 백업처럼 문서 전체를 바꾸는 파일은 한 번의 드롭으로 열지 않습니다. CLIP STUDIO 의 .clip 은 직접 열지 않고 PSD·PNG·SVG 로 우회하도록 안내합니다.",
+      "캔버스에 파일을 끌어 놓으면 ToonStudio가 확장자를 보고 이미지는 그 자리에 배치하고, PSD 같은 작업 파일은 프로젝트 센터와 같은 가져오기 절차로 보냅니다. 크기와 픽셀 수는 열기 전에 헤더로 확인하고, 프로젝트 백업처럼 문서 전체를 바꾸는 파일은 한 번의 드롭으로 열지 않습니다. CLIP STUDIO의 .clip은 직접 열지 않고 PSD, PNG, SVG로 우회하도록 안내합니다.",
       "Drop a file on the canvas and ToonStudio looks at the extension: images are placed at that spot, and work files such as PSD go through the same import procedure as the Project Center. Size and pixel count are checked from the header before opening, and files that replace the whole document, like a project backup, are never opened by a single drop. CLIP STUDIO's .clip is not opened directly; the app suggests PSD, PNG or SVG instead.",
     ),
     analogy: t(
@@ -562,21 +562,21 @@ export function planFileDrop(files: readonly File[]): DropPlan {
     ),
     questions: [
       {
-        question: t("PSD 를 놓으면 레이어가 그대로 열리나요?", "Does dropping a PSD keep all layers intact?"),
+        question: t("PSD를 놓으면 레이어가 그대로 열립니까?", "Does dropping a PSD keep all layers intact?"),
         answer: t(
-          "아니요. PSD 는 부분 지원이라 텍스트·벡터·스마트 오브젝트·조정 레이어 일부는 래스터화되거나 생략됩니다. 그래서 가져오기 핸들러가 손실 미리보기와 확인 단계를 거칩니다.",
+          "아닙니다. PSD는 부분 지원이라 텍스트, 벡터, 스마트 오브젝트·조정 레이어 일부는 래스터화되거나 생략됩니다. 그래서 가져오기 핸들러가 손실 미리보기와 확인 단계를 거칩니다.",
           "No. PSD support is partial: parts of text, vector, smart-object and adjustment layers are rasterized or dropped. That is why the import handler shows a loss preview and asks for confirmation.",
         ),
       },
       {
-        question: t("CLIP STUDIO 파일(.clip)도 되나요?", "Does it open CLIP STUDIO files (.clip)?"),
+        question: t("CLIP STUDIO 파일(.clip)도 됩니까?", "Does it open CLIP STUDIO files (.clip)?"),
         answer: t(
-          "직접 열지 않습니다. 형식 레지스트리가 .clip 을 bridge-only 로 표시하고 '직접 호환을 지원한다고 표시하지 않습니다'라고 적어 두었습니다. PSD·PNG·SVG 로 내보낸 파일을 쓰도록 안내합니다.",
+          "직접 열지 않습니다. 형식 레지스트리가 .clip을 bridge-only로 표시하고 '직접 호환을 지원한다고 표시하지 않습니다'라고 적어 두었습니다. PSD, PNG, SVG로 내보낸 파일을 쓰도록 안내합니다.",
           "Not directly. The format registry marks .clip as bridge-only and states that it does not claim direct compatibility. Users are pointed to PSD, PNG or SVG exports instead.",
         ),
       },
       {
-        question: t("파일 여러 개를 한 번에 놓으면요?", "What if I drop several files at once?"),
+        question: t("파일 여러 개를 한 번에 놓으면 어떻게 됩니까?", "What if I drop several files at once?"),
         answer: t(
           "캔버스 드롭은 작업 파일을 한 번에 한 개, 이미지는 첫 한 장만 씁니다. 여러 장 이미지는 삽입 허브의 다중 이미지 프리플라이트가 받습니다. 폴더 드롭은 아직 없습니다.",
           "A canvas drop takes one work file at a time and only the first image. Several images go through the insert hub's batch preflight. Folder drop does not exist yet.",
@@ -584,7 +584,7 @@ export function planFileDrop(files: readonly File[]): DropPlan {
       },
     ],
     pitfall: t(
-      "과장 주의: 'CLIP 호환', '모든 이미지 형식 지원', '폴더 통째로 가져오기'라고 말하지 마세요. 3D 모델(GLB·VRM·SKP) 파일의 드롭 지원은 전수 확인하지 못했고, 3D 에셋 라이브러리 패널에는 드롭 처리 없이 파일 선택만 있었습니다. 실제 브라우저별 파일 드롭 동작은 확인하지 못했습니다(미확인).",
+      "과장 주의: 'CLIP 호환', '모든 이미지 형식 지원', '폴더 통째로 가져오기'라고 말하면 안 됩니다. 3D 모델(GLB, VRM, SKP) 파일의 드롭 지원은 전수 확인하지 못했고, 3D 에셋 라이브러리 패널에는 드롭 처리 없이 파일 선택만 있었습니다. 실제 브라우저별 파일 드롭 동작은 확인하지 못했습니다(미확인).",
       "Avoid overstating: do not say CLIP compatible, every image format, or whole-folder import. I did not audit drop support for 3D model files (GLB, VRM, SKP); the 3D asset library panel has only a file picker and no drop handling. Behaviour of file drops across real browsers was not verified.",
     ),
   },
@@ -607,7 +607,7 @@ export function planFileDrop(files: readonly File[]): DropPlan {
     },
     {
       value: "64 MiB",
-      label: t("BMP·TGA·PPM·PAM·QOI·TIFF 열기 크기 상한", "Open limit for BMP, TGA, PPM, PAM, QOI and TIFF files"),
+      label: t("BMP, TGA, PPM, PAM, QOI, TIFF 열기 크기 상한", "Open limit for BMP, TGA, PPM, PAM, QOI and TIFF files"),
       source: `${CREATOR}/canvas/studio-canvas-image-io.ts`,
     },
   ],

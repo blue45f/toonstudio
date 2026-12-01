@@ -34,12 +34,12 @@ export const STUDIO_LAYER_SMART_VIEW_LABELS: Record<StudioLayerSmartView, string
 };
 
 export const STUDIO_LAYER_SMART_VIEW_DESCRIPTIONS: Record<StudioLayerSmartView, string> = {
-  all: "모든 레이어를 표시합니다.",
-  editable: "실제로 보이고 잠기지 않은 레이어만 표시합니다.",
-  attention: "기본 이름, 비활성 마스크, 0% 불투명도, 손상된 그룹 참조 등 검수가 필요한 레이어입니다.",
-  output: "표시 중이고 불투명도가 0%보다 높으며 콘티·밑그림·참고 역할이 아닌 최종 출력 후보입니다.",
-  unclassified: "작업 역할 또는 색 라벨이 아직 지정되지 않은 레이어입니다.",
-  advanced: "마스크, 클리핑, 채우기 참조, 알파 락, AI, 애니메이션 또는 불투명도 조정이 있는 레이어입니다.",
+  all: "모든 레이어를 표시해요.",
+  editable: "실제로 보이고 잠기지 않은 레이어만 표시해요.",
+  attention: "기본 이름, 비활성 마스크, 0% 불투명도, 손상된 그룹 참조 등 검수가 필요한 레이어예요.",
+  output: "표시 중이고 불투명도가 0%보다 높으며 콘티, 밑그림, 참고 역할이 아닌 최종 출력 후보예요.",
+  unclassified: "작업 역할 또는 색 라벨이 아직 지정되지 않은 레이어예요.",
+  advanced: "마스크, 클리핑, 채우기 참조, 알파 락, AI, 애니메이션 또는 불투명도 조정이 있는 레이어예요.",
 };
 
 export const STUDIO_LAYER_QUALITY_ISSUE_LABELS: Record<StudioLayerQualityIssue, string> = {

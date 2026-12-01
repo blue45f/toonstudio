@@ -58,7 +58,7 @@ export class MarketplaceCreditPaymentController {
       throw new ForbiddenException({
         code: PAID_OPERATIONS_DISABLED,
         message:
-          "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없습니다.",
+          "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없어요.",
       });
     }
     return this.paymentService.checkout(userId, {

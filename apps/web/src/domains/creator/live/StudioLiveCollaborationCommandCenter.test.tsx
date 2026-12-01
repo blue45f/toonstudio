@@ -51,7 +51,7 @@ function syncSnapshot(
     lastAckAt: 1_000_000,
     lastAckServerSequence: "18",
     editsDurablyProtected: true,
-    message: "팀 원고가 실시간으로 동기화됩니다.",
+    message: "팀 원고가 실시간으로 동기화돼요.",
     mode: "server",
     ...overrides,
   };

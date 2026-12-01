@@ -18,7 +18,7 @@ export function UnifiedHomePage() {
     // 공용 규격: shared/components/route-silhouette.tsx.
     return (
       <div className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6">
-        <RouteSilhouetteSkeleton family="site-home" label="창작 공간을 준비하고 있습니다." />
+        <RouteSilhouetteSkeleton family="site-home" label="창작 공간을 준비하고 있어요." />
       </div>
     );
   }

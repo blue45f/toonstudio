@@ -148,7 +148,7 @@ describe("validateStudioPublishCompliance", () => {
       disclaimer: STUDIO_PUBLISH_COMPLIANCE_DISCLAIMER,
     });
     expect(result.disclaimer).toContain("법률 자문");
-    expect(result.disclaimer).toContain("승인 보장");
+    expect(result.disclaimer).toContain("승인을 보장하지");
   });
 
   it("기본값은 누락된 등급·민감표현·권리·제3자 사용 답을 모두 차단 이슈로 보존한다", () => {

@@ -35,12 +35,12 @@ export const STUDIO_AUTO_COLOR_APPLY_TARGET_MODES: readonly {
   {
     id: "selected",
     label: "선택 레이어",
-    description: "선화 레이어에 직접 칠합니다.",
+    description: "선화 레이어에 바로 칠해요.",
   },
   {
     id: "new-paint-layer",
     label: "새 채색 레이어",
-    description: "투명 채색 레이어를 만들고 그 위에만 칠합니다(선화 보존).",
+    description: "투명 채색 레이어를 만들어 그 위에만 칠해요. 선화는 그대로 남아요.",
   },
 ];
 

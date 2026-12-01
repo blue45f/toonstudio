@@ -121,7 +121,7 @@ describe("ProductionLandingPage portfolio", () => {
     expect(screen.getByText("내 통합 작업함")).toBeTruthy();
     // 개요의 "다음 행동"이 작업함 첫 항목을 한 번 더 승격해 보여 주므로 두 곳에 나타난다.
     expect(screen.getAllByText("18화 선화 마무리")).toHaveLength(2);
-    expect(screen.getByText("오늘의 제작 한눈에")).toBeTruthy();
+    expect(screen.getByText("오늘의 제작 현황")).toBeTruthy();
     expect(screen.getByRole("link", { name: /개요 열기/u }).getAttribute("href"))
       .toBe("/production/projects/project-risk/overview");
     await waitFor(() => expect(api.listProductionProjects).toHaveBeenCalledTimes(1));

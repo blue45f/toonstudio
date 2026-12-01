@@ -15,7 +15,7 @@ import { AdminCloudWorkboardRepository } from "./admin-cloud-workboard.repositor
 
 function authenticatedActor(userId: string | undefined): string {
   if (typeof userId !== "string" || !userId.trim()) {
-    throw new ForbiddenException("로그인이 필요합니다.");
+    throw new ForbiddenException("로그인이 필요해요.");
   }
   return userId;
 }

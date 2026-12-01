@@ -59,7 +59,7 @@ export function StudioVirtualSpaceGuide({ manifest, onMove, onOpen, onStop, onFo
     bt("작가 데스크에서 이 작품의 대본을 이어 쓸 수 있어요. 방으로 걸어가거나 도구를 바로 여세요.", "Continue this project's script at the writer's desk. Walk there or open its tool directly."),
     bt("드로잉 스튜디오는 현재 작품의 작업 캔버스로 이어져요. 방에 가지 않아도 같은 도구를 사용할 수 있어요.", "The drawing studio opens this project's working canvas. The same tool is available without walking there."),
     bt("팀원에게 함께 검토를 요청할 때 검수본을 고르세요. 서로 수락한 뒤에도 원래 작품 권한은 그대로 적용돼요.", "Choose a review snapshot when inviting a teammate. Existing project permissions still apply after both of you accept."),
-    bt("에셋 선반에서 이 작품의 소재와 사용 정보를 확인하세요. 자료를 고른 것만으로 원고에 바로 적용되지는 않아요.", "Open the asset shelf to check project assets and usage. Choosing a reference does not apply it to your manuscript."),
+    bt("소재 선반에서 이 작품에 쓰는 자료와 사용 정보를 확인하세요. 자료를 고른 것만으로 원고에 바로 적용되지는 않아요.", "Open the asset shelf to check project assets and usage. Choosing a reference does not apply it to your manuscript."),
     bt("팀원을 선택해 인사하거나 대화를 제안하세요. NPC는 도우미예요. 접속 인원에는 포함되지 않아요. 집중 모드에서는 새 요청을 잠시 받지 않고, 진행 중인 함께하기를 종료해요.", "Select a teammate to wave or propose a conversation. NPC helpers are not online people. Focus mode pauses invitations and ends your current shared activity."),
   ];
   return <section ref={region} className="vs2-panel studio-vspace-guide" aria-label={bt("스튜디오 시작 안내", "Getting started in the studio")} data-space-interactive="true">
@@ -72,7 +72,7 @@ export function StudioVirtualSpaceGuide({ manifest, onMove, onOpen, onStop, onFo
       <p>{descriptions[step]}</p>
       <p className="studio-vspace-guide-progress" role="status">{bt(`${step + 1} / ${STOPS.length} 단계`, `Step ${step + 1} of ${STOPS.length}`)}</p>
       {guide && onStartTour ? <div className="studio-vspace-guide-actions" aria-label={bt("NPC와 함께 둘러보기", "Tour with an NPC")}>
-        <p>{bt("가이드가 앞서 걷고, 멀어지면 기다려 줍니다. 직접 따라 걸으며 언제든 멈출 수 있어요.", "Your guide walks ahead and waits when you fall behind. Follow at your own pace and stop whenever you like.")}</p>
+        <p>{bt("가이드가 앞서 걷고, 멀어지면 기다려 줘요. 직접 따라 걸으며 언제든 멈출 수 있어요.", "Your guide walks ahead and waits when you fall behind. Follow at your own pace and stop whenever you like.")}</p>
         {touring ? <>
           <p role="status">{guideTour?.status === "waiting-for-user"
             ? bt("가이드가 가까이 오기를 기다리고 있어요.", "Your guide is waiting for you to catch up.")
@@ -172,14 +172,14 @@ function MiniTourCoach({ progress, touch, onDone }: {
     {
       title: bt("걸어서 다가가기", "Walk up close"),
       body: touch
-        ? bt("조이스틱을 밀거나 바닥을 눌러 걸어요. 책상·게시판·NPC에 가까이 가면 빛나요.", "Drag the joystick or tap the floor to walk. Desks, boards and NPCs glow when you get close.")
-        : bt("WASD·방향키로 걷거나 바닥을 클릭해요. 책상·게시판·NPC에 가까이 가면 빛나요.", "Walk with WASD, the arrow keys or a floor click. Desks, boards and NPCs glow when you get close."),
+        ? bt("조이스틱을 밀거나 바닥을 눌러 걸어요. 책상, 게시판, NPC에 가까이 가면 빛나요.", "Drag the joystick or tap the floor to walk. Desks, boards and NPCs glow when you get close.")
+        : bt("WASD·방향키로 걷거나 바닥을 클릭해요. 책상, 게시판, NPC에 가까이 가면 빛나요.", "Walk with WASD, the arrow keys or a floor click. Desks, boards and NPCs glow when you get close."),
     },
     {
       title: bt("가까이에서 X로 상호작용", "Press X up close"),
       body: touch
-        ? bt("빛나는 대상 가까이에서 상호작용 버튼을 누르면 앉기·열기·대화가 돼요.", "Near a glowing spot, tap the interact button to sit, open or talk.")
-        : bt("빛나는 대상 가까이에서 X를 누르면 앉기·열기·대화가 돼요.", "Near a glowing spot, press X to sit, open or talk."),
+        ? bt("빛나는 대상 가까이에서 상호작용 버튼을 누르면 앉기, 열기, 대화가 돼요.", "Near a glowing spot, tap the interact button to sit, open or talk.")
+        : bt("빛나는 대상 가까이에서 X를 누르면 앉기, 열기, 대화가 돼요.", "Near a glowing spot, press X to sit, open or talk."),
     },
     {
       title: bt("리액션 보내기", "Send a reaction"),

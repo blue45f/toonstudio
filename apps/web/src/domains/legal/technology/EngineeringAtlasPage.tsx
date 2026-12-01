@@ -100,7 +100,7 @@ export function EngineeringAtlasPage() {
   return (
     <EngineeringPageFrame pageId="atlas" variant="catalog">
       <EngineeringPageIntro variant="catalog" eyebrow="TECH ATLAS" title={bi("기술 도감", "Technology atlas")}
-        description={bi("필요한 기술을 찾아 쓰인 곳과 예제를 확인하세요.", "Find a technology, where it is used, and its examples.")}
+        description={bi("필요한 기술을 찾아 서비스에서 쓰인 곳과 예제를 볼 수 있습니다.", "Find a technology, where it is used, and its examples.")}
         aside={<button type="button" className={controlClass} onClick={() => window.print()}><Printer size={16} className="mr-2 inline" aria-hidden="true" />{bi("전체 인쇄", "Print all")}</button>} />
 
       <nav aria-label={bi("도감에서 할 일", "Atlas purpose")} className="mb-4 flex gap-4 border-b border-line print:hidden">
@@ -147,7 +147,7 @@ export function EngineeringAtlasPage() {
           {entries.length ? <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {entries.map((entry, index) => <EngineeringAtlasCard key={entry.id} entry={entry} locale={locale} printing={printing} hashTarget={targetId} categoryAnchor={entries.findIndex((item) => item.category === entry.category) === index} />)}
           </div> : <div className="rounded-3xl border border-dashed border-line-strong bg-card/50 p-6 text-sm leading-7 text-fg-2">
-            <p>{bi("조건에 맞는 카드가 없습니다. 검색어를 줄이거나 분야와 상태를 '전체'로 바꿔 보세요.", "No cards match. Shorten the search or reset category and status to All.")}</p>
+            <p>{bi("조건에 맞는 카드가 없습니다. 검색어를 줄이거나 분야와 상태를 '전체'로 바꾸면 다시 찾을 수 있습니다.", "No cards match. Shorten the search or reset category and status to All.")}</p>
             {visibleMaps.length ? <button type="button" className={`${controlClass} mt-3`} onClick={() => setView("maps")}>{bi("관련 지도 보기", "View matching maps")}</button> : null}
             <button type="button" className={`${controlClass} mt-3 ml-2`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button>
           </div>}
@@ -159,15 +159,15 @@ export function EngineeringAtlasPage() {
         </section>
         <section id="atlas-map-results" hidden={!printing && view !== "maps"} aria-labelledby="atlas-maps-title">
           <h2 id="atlas-maps-title" ref={view === "maps" ? resultsHeading : undefined} tabIndex={-1} className="mb-3 scroll-mt-32 text-xl font-black text-fg">{bi("기술 비교 지도", "Technology maps")}</h2>
-          <p className="mb-4 text-sm leading-7 text-fg-2">{bi("무료 서비스·오픈소스·Open API·경쟁 제품·AI 개발 도구를 목적별로 비교하세요.", "Compare free services, open source, Open APIs, competing products and AI development tools by purpose.")}</p>
+          <p className="mb-4 text-sm leading-7 text-fg-2">{bi("무료 서비스, 오픈소스, Open API, 경쟁 제품, AI 개발 도구를 목적별로 비교합니다.", "Compare free services, open source, Open APIs, competing products and AI development tools by purpose.")}</p>
           {printing || view === "maps" ? <EngineeringAtlasMaps maps={maps} selected={map} printing={printing} visibleAtlas={visibleAtlas} onSelect={(id) => update({ map: id })} /> : null}
-          {!maps.length ? <p className="rounded-3xl border border-dashed border-line p-5 text-sm text-fg-2">{bi("조건에 맞는 지도가 없습니다. 지도는 분야를 '전체'로 바꾸고 찾아보세요.", "No maps match. Set category to All to find maps.")} <button type="button" className={`${controlClass} mt-3`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button></p> : null}
+          {!maps.length ? <p className="rounded-3xl border border-dashed border-line p-5 text-sm text-fg-2">{bi("조건에 맞는 지도가 없습니다. 지도는 분야를 '전체'로 바꿔야 보입니다.", "No maps match. Set category to All to find maps.")} <button type="button" className={`${controlClass} mt-3`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button></p> : null}
         </section>
         <EngineeringDisclosure summary={bi("도감 읽는 법과 출처", "How to read the atlas and its sources")}>
           <EngineeringKeySummary
         points={[
-          bi("기술 이름이 아니라 '어느 기능에서 어떻게 쓰였는가'로 정리했습니다. 카드의 '쓰인 곳'은 사용자가 보는 기능 → 그 안에서 맡은 일 → 근거 파일 순입니다.", "Cards are organized by 'which feature uses it and how', not by technology name: user-facing feature, the job it does there, then evidence files."),
-          bi("샘플 코드는 핵심 아이디어만 남긴 교육용 예제이거나 실제 구현을 줄인 예제이며, 구문·타입 검증 테스트를 통과한 것만 실었습니다.", "Sample code is a teaching sample or a simplified real implementation, and only samples that pass syntax and type verification are published."),
+          bi("기술 이름이 아니라 '어느 기능에서 어떻게 쓰였는가'로 정리했습니다. 카드의 '쓰인 곳'은 사용자가 보는 기능, 그 안에서 맡은 일, 근거 파일 순서로 적었습니다.", "Cards are organized by 'which feature uses it and how', not by technology name: user-facing feature, the job it does there, then evidence files."),
+          bi("샘플 코드는 핵심 아이디어만 남긴 교육용 예제이거나 실제 구현을 줄인 예제입니다. 구문 검증과 타입 검증 테스트를 통과한 것만 실었습니다.", "Sample code is a teaching sample or a simplified real implementation, and only samples that pass syntax and type verification are published."),
           bi("발표 중 질문을 받으면 검색창에서 기술 이름을 찾고, '발표 보조'의 30초 설명과 예상 질문을 그대로 쓰면 됩니다.", "When a question comes up during the talk, search the technology name and reuse the 30-second pitch and anticipated questions."),
         ]}
         meta={(

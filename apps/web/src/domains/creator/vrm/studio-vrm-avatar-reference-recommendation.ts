@@ -44,18 +44,18 @@ export type StudioVrmAvatarReferenceErrorCode =
   | "worker-failed";
 
 const ERROR_MESSAGES: Readonly<Record<StudioVrmAvatarReferenceErrorCode, string>> = Object.freeze({
-  aborted: "참고 이미지 분석을 취소했습니다.",
-  "catalogue-unavailable": "검증된 아바타 프리셋 추천 기준이 아직 준비되지 않았습니다.",
-  "decode-failed": "이미지를 해석하지 못했습니다. 손상되지 않은 JPG, PNG 또는 WebP를 선택해 주세요.",
-  disposed: "종료된 참고 이미지 분석기는 다시 사용할 수 없습니다.",
-  "file-invalid": "JPG, PNG 또는 WebP 이미지는 16MB 이하여야 하며 안전한 픽셀 범위 안에 있어야 합니다.",
-  "inference-failed": "이미지 특징을 비교하지 못했습니다. 다른 이미지로 다시 시도해 주세요.",
-  "model-unavailable": "MediaPipe 이미지 임베딩 모델을 준비하지 못했습니다. 네트워크 상태를 확인해 주세요.",
-  protocol: "추천 결과의 출처와 구조를 안전하게 확인하지 못했습니다.",
-  "stale-generation": "더 최근에 선택한 이미지가 있어 이전 추천 결과를 사용하지 않았습니다.",
-  timeout: "이미지 분석 시간이 초과되었습니다. 더 작은 이미지로 다시 시도해 주세요.",
-  "unsupported-browser": "이 브라우저는 안전한 이미지 Worker 분석을 지원하지 않습니다.",
-  "worker-failed": "이미지 추천 Worker를 실행하지 못했습니다.",
+  aborted: "참고 이미지 분석을 취소했어요.",
+  "catalogue-unavailable": "검증된 아바타 프리셋 추천 기준이 아직 준비되지 않았어요.",
+  "decode-failed": "이미지를 해석하지 못했어요. 손상되지 않은 JPG, PNG 또는 WebP를 선택해 주세요.",
+  disposed: "종료된 참고 이미지 분석기는 다시 사용할 수 없어요.",
+  "file-invalid": "JPG, PNG 또는 WebP 이미지는 16MB 이하여야 하며 안전한 픽셀 범위 안에 있어야 해요.",
+  "inference-failed": "이미지 특징을 비교하지 못했어요. 다른 이미지로 다시 시도해 주세요.",
+  "model-unavailable": "MediaPipe 이미지 임베딩 모델을 준비하지 못했어요. 네트워크 상태를 확인해 주세요.",
+  protocol: "추천 결과의 출처와 구조를 안전하게 확인하지 못했어요.",
+  "stale-generation": "더 최근에 선택한 이미지가 있어 이전 추천 결과를 사용하지 않았어요.",
+  timeout: "이미지 분석 시간이 초과됐어요. 더 작은 이미지로 다시 시도해 주세요.",
+  "unsupported-browser": "이 브라우저는 안전한 이미지 Worker 분석을 지원하지 않아요.",
+  "worker-failed": "이미지 추천 Worker를 실행하지 못했어요.",
 });
 
 export class StudioVrmAvatarReferenceError extends Error {

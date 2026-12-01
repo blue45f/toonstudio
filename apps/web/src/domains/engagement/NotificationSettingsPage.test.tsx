@@ -93,7 +93,7 @@ describe("NotificationSettingsPage 종류별 알림 받기", () => {
   it("헤더에서 이 화면이 무엇을 정하는지 먼저 설명한다", () => {
     renderPage();
 
-    expect(screen.getByText(/어떤 알림을 받을지 종류별로 정합니다/)).toBeTruthy();
+    expect(screen.getByText(/어떤 알림을 받을지 종류별로 정해요/)).toBeTruthy();
   });
 
   it("켜진 종류 수를 요약으로 보여 주고, 끄면 바로 반영된다", () => {

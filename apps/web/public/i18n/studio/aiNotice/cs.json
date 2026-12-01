@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Informace o obrázcích z generativní AI",
-  "studio.aiNotice.description": "Tato funkce vytváří obrázky pomocí generativní AI (OpenAI). Na vytvořených výsledcích se zobrazují odznaky AI.",
+  "studio.aiNotice.description": "Tato funkce vytváří obrázky pomocí generativní AI. Pokud máte vlastní klíč API pro obrázky, použije se poskytovatel tohoto klíče; jinak se použije bezplatná obrázková AI služby ToonStudio (Cloudflare Workers AI) a popis, který zadáte, se odešle tomuto poskytovateli. Na vytvořených výsledcích se zobrazují odznaky AI.",
   "studio.aiNotice.ruleCopyright": "Nevytvářejte cizí díla, postavy ani tváře skutečných lidí.",
   "studio.aiNotice.ruleAccuracy": "Výsledky AI mohou být nepřesné nebo odlišné od toho, co bylo zamýšleno.",
   "studio.aiNotice.ruleResponsibility": "Jste zodpovědní za použití obrázků, které vytvoříte.",

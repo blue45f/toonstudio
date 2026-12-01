@@ -117,7 +117,7 @@ describe("Studio advanced fill entry boundary", () => {
     expect(toggle).toContain("레이어에서 하나를 선택한 뒤 채우기를 다시 누르세요");
     expect(toggle).toContain("flushPendingStrokeCommitsRef.current()");
     expect(toggle).toContain("setAdvancedFillVirtualTarget(entry.target)");
-    expect(toggle).toContain("적용 전까지 문서는 바뀌지 않습니다");
+    expect(toggle).toContain("적용 전까지 문서는 바뀌지 않아요");
     expect(toggle).not.toContain("rasterLayers.length === 0");
     expect(toggle).not.toContain("planStudioAdvancedFillVectorTarget(");
     expect(toggle).not.toContain("현재 페이지에 채울 래스터 이미지가 없어요");

@@ -27,10 +27,10 @@ describe("free content creation page", () => {
   it("shows the selected provider's source identity chip and follows provider changes", () => {
     const { container } = mount();
     expect(container.querySelector(".research-source--aic")).toBeTruthy();
-    expect(screen.getByText(/시카고 미술관이 공개한 회화·조각·공예 소장품에서 시대의 원형을 찾습니다/u)).toBeTruthy();
+    expect(screen.getByText(/시카고 미술관이 공개한 회화·조각·공예 소장품에서 시대의 원형을 찾아요/u)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("제공처"), { target: { value: "cleveland" } });
     expect(container.querySelector(".research-source--cleveland")).toBeTruthy();
-    expect(screen.getByText(/클리블랜드 미술관이 CC0로 공개한 유물·문양·회화 소장품을 찾습니다/u)).toBeTruthy();
+    expect(screen.getByText(/클리블랜드 미술관이 CC0로 공개한 유물·문양·회화 소장품을 찾아요/u)).toBeTruthy();
   });
   it("제공처 정체성 행에 키트 마크(글리프 타일)를 렌더한다 (디자인 웨이브 13)", () => {
     const { container } = mount();

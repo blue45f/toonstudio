@@ -247,7 +247,7 @@ describe("완료한 고정 제출 원고 한 장의 preview 주소 갱신", () =
     const f = fixture(), read = vi.spyOn(api, "get").mockResolvedValueOnce({ ok: false, reason });
     const result = refreshPinnedSubmissionPreview(f.source, f.page(2));
     if (reason === "preview-unavailable") await expect(result).rejects.toBeInstanceOf(SubmissionVisualReviewCaptureRequired);
-    else await expect(result).rejects.toThrow(reason === "closed" ? "검수가 닫혔습니다" : "버전이 일치하지 않습니다");
+    else await expect(result).rejects.toThrow(reason === "closed" ? "검수가 닫혔어요" : "버전이 일치하지 않아요");
     expect(read).toHaveBeenCalledOnce();
   });
 

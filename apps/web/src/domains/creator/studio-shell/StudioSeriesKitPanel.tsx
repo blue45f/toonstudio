@@ -54,7 +54,7 @@ export function StudioSeriesKitPanel({
       setSaved(current);
       setStorageError(null);
     } catch {
-      setStorageError(bt("이 기기에 Series Kit를 저장할 수 없습니다. 변경 전에 프로젝트 사본을 받아 두세요.", "Series Kit cannot be stored on this device. Keep a project copy before editing."));
+      setStorageError(bt("이 기기에 Series Kit를 저장할 수 없어요. 변경 전에 프로젝트 사본을 받아 두세요.", "Series Kit cannot be stored on this device. Keep a project copy before editing."));
     }
   }, [bt, projectId]);
 
@@ -121,16 +121,16 @@ export function StudioSeriesKitPanel({
       });
       setSaved(next);
       setKit(cloneKit(next));
-      setMessage(bt(`버전 ${next.version}으로 저장했습니다.`, `Saved as version ${next.version}.`));
+      setMessage(bt(`버전 ${next.version}으로 저장했어요.`, `Saved as version ${next.version}.`));
       setStorageError(null);
     } catch {
-      setStorageError(bt("Series Kit 저장에 실패했습니다. 변경 내용은 화면에 남아 있습니다.", "Series Kit could not be saved. Your edits remain on screen."));
+      setStorageError(bt("Series Kit 저장에 실패했어요. 변경 내용은 화면에 남아 있어요.", "Series Kit could not be saved. Your edits remain on screen."));
     }
   };
 
   const restore = () => {
     setKit(cloneKit(saved));
-    setMessage(bt("마지막 저장 상태로 되돌렸습니다.", "Restored the last saved version."));
+    setMessage(bt("마지막 저장 상태로 되돌렸어요.", "Restored the last saved version."));
   };
 
   const applyDesignPlatformStylePack = (pack: DesignPlatformStyleShufflePack) => {
@@ -159,7 +159,7 @@ export function StudioSeriesKitPanel({
     }));
     setMessage(
       bt(
-        `스타일 팩 ‘${pack.label}’ 색상·서체 페어링을 Series Kit에 반영했습니다.`,
+        `스타일 팩 ‘${pack.label}’ 색상·서체 페어링을 Series Kit에 반영했어요.`,
         `Applied style pack '${pack.label}' to Series Kit.`,
       ),
     );
@@ -176,7 +176,7 @@ export function StudioSeriesKitPanel({
             {bt("작품 전체의 스타일을 한곳에서", "One style system for the whole project")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("대사·내레이션·말풍선·표지·홍보물과 출력 기본값을 함께 관리합니다. 저장할 때마다 새 버전이 만들어져 이전 원고가 갑자기 바뀌지 않습니다.", "Manage dialogue, narration, balloons, covers, promotion and export defaults together. Every save creates a new version so existing documents do not change unexpectedly.")}
+            {bt("대사·내레이션·말풍선·표지·홍보물과 출력 기본값을 함께 관리해요. 저장할 때마다 새 버전이 만들어져 이전 원고가 갑자기 바뀌지 않아요.", "Manage dialogue, narration, balloons, covers, promotion and export defaults together. Every save creates a new version so existing documents do not change unexpectedly.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -318,7 +318,7 @@ export function StudioSeriesKitPanel({
           <CheckCircle2 size={16} aria-hidden="true" />
           {blocking.length > 0
             ? (bt(`저장 전 오류 ${blocking.length}개`, `${blocking.length} blocking issues`))
-            : (bt("사용할 수 있는 Series Kit입니다", "Series Kit is ready to use"))}
+            : (bt("사용할 수 있는 Series Kit이에요", "Series Kit is ready to use"))}
         </h3>
         {issues.length > 0 ? (
           <ul className="mt-2 space-y-1 text-xs text-fg-2">

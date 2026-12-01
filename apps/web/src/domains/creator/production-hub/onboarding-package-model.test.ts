@@ -30,7 +30,7 @@ describe("onboarding package (T-3)", () => {
   it("links the brief only when a project detail id is known", () => {
     const noProject = buildOnboardingPackage({ preset: productionRolePreset("invite-lettering") });
     expect(noProject.briefHref).toBeNull();
-    expect(noProject.firstSteps[0]?.ko).toContain("읽습니다");
+    expect(noProject.firstSteps[0]?.ko).toContain("읽어요");
     const withProject = buildOnboardingPackage({
       preset: productionRolePreset("invite-lettering"),
       projectTitle: "검수 원고",
@@ -73,6 +73,6 @@ describe("onboarding package (T-3)", () => {
     expect(text).toContain("원본 다운로드");
     expect(text).toContain("일정 규칙");
     expect(text).toContain("/production/projects/project-a/production");
-    expect(text).toContain("연결된 참조 컷이 아직 없습니다");
+    expect(text).toContain("연결된 참조 컷이 아직 없어요");
   });
 });

@@ -40,14 +40,14 @@ export function evaluateHandoffReadiness(input: HandoffReadinessInput): HandoffR
     (thread) => thread.blocking && !["decision-recorded", "accepted-risk", "closed"].includes(thread.status),
   );
 
-  if (!handoff.storySnapshotRef) hardBlocks.push(issue("story-snapshot-missing", "승인된 스토리 스냅샷이 없습니다.", "blocker"));
-  if (!handoff.storyLockRef) hardBlocks.push(issue("story-lock-missing", "StoryLock이 없어 작화 시작을 승인할 수 없습니다.", "blocker"));
-  if (openBlocking.length > 0) hardBlocks.push(issue("blocking-clarification-open", `차단 질문 ${openBlocking.length}개가 열려 있습니다.`, "blocker"));
-  if (handoff.characterBibleRevisionRefs.length === 0) hardBlocks.push(issue("character-reference-missing", "캐릭터 기준 revision이 없습니다.", "blocker"));
+  if (!handoff.storySnapshotRef) hardBlocks.push(issue("story-snapshot-missing", "승인된 스토리 스냅샷이 없어요.", "blocker"));
+  if (!handoff.storyLockRef) hardBlocks.push(issue("story-lock-missing", "StoryLock이 없어 작화 시작을 승인할 수 없어요.", "blocker"));
+  if (openBlocking.length > 0) hardBlocks.push(issue("blocking-clarification-open", `차단 질문 ${openBlocking.length}개가 열려 있어요.`, "blocker"));
+  if (handoff.characterBibleRevisionRefs.length === 0) hardBlocks.push(issue("character-reference-missing", "캐릭터 기준 revision이 없어요.", "blocker"));
   if (handoff.sceneRefs.length > 0 && handoff.locationReferenceRefs.length === 0) {
-    hardBlocks.push(issue("location-reference-missing", "장면의 장소 기준 자료가 없습니다.", "blocker"));
+    hardBlocks.push(issue("location-reference-missing", "장면의 장소 기준 자료가 없어요.", "blocker"));
   }
-  if (!handoff.rightsAndAiPolicyRef) hardBlocks.push(issue("rights-ai-policy-missing", "권리·AI 처리 정책이 확정되지 않았습니다.", "blocker"));
+  if (!handoff.rightsAndAiPolicyRef) hardBlocks.push(issue("rights-ai-policy-missing", "권리·AI 처리 정책이 확정되지 않았어요.", "blocker"));
 
   const narrativeIntent = handoff.episodeIntentRef ? 20 : 0;
   const sceneStructure = Math.round(15 * Math.min(cappedRatio(handoff.sceneRefs.length, 1), cappedRatio(handoff.beatRefs.length, 1)));
@@ -73,12 +73,12 @@ export function evaluateHandoffReadiness(input: HandoffReadinessInput): HandoffR
   });
   const score = Object.values(metrics).reduce((sum, value) => sum + value, 0);
   if (boardLinked && boardItemCount === 0) advisories.push(issue("episode-reference-board-empty", "이 회차 레퍼런스 보드가 비어 있어요. 팀 보드에 참고 이미지를 올려 주세요.", "warning"));
-  if (!handoff.episodeIntentRef) advisories.push(issue("episode-intent-missing", "회차 의도표를 추가하면 시각 해석의 기준이 분명해집니다.", "warning"));
+  if (!handoff.episodeIntentRef) advisories.push(issue("episode-intent-missing", "회차 의도표를 추가하면 시각 해석의 기준이 분명해져요.", "warning"));
   if (handoff.instructions.filter((entry) => entry.priority === "MUST_PRESERVE").length > handoff.instructions.length * 0.6 && handoff.instructions.length >= 5) {
-    advisories.push(issue("over-constrained-handoff", "MUST_PRESERVE 비율이 높아 그림 작가의 해석 자율성이 지나치게 낮을 수 있습니다.", "warning"));
+    advisories.push(issue("over-constrained-handoff", "MUST_PRESERVE 비율이 높아 그림 작가의 해석 자율성이 지나치게 낮을 수 있어요.", "warning"));
   }
-  if (!handoff.dueAt) advisories.push(issue("due-date-missing", "인수인계 기한이 없습니다.", "warning"));
-  if (score < 70) advisories.push(issue("readiness-score-low", `인수인계 준비도 점수가 ${score}점입니다.`, "warning"));
+  if (!handoff.dueAt) advisories.push(issue("due-date-missing", "인수인계 기한이 없어요.", "warning"));
+  if (score < 70) advisories.push(issue("readiness-score-low", `인수인계 준비도 점수가 ${score}점이에요.`, "warning"));
 
   return Object.freeze({
     ready: hardBlocks.length === 0,

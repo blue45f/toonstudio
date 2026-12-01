@@ -95,7 +95,7 @@ export function StudioUnifiedAssetWorkspaceFilters({
       </summary>
       <div className="studio-unified-assets__filter-content">
         <fieldset>
-          <legend>{bi("에셋 분류", "Asset category")}</legend>
+          <legend>{bi("소재 분류", "Asset category")}</legend>
           <div className="studio-unified-assets__options">
             {ASSET_WORKSPACE_FACETS.map((option) => (
               <button
@@ -187,7 +187,7 @@ export function StudioUnifiedAssetWorkspaceFilters({
           <div
             role="group"
             className="studio-unified-assets__options"
-            aria-label={bi("빠른 에셋 검색", "Quick asset search")}
+            aria-label={bi("빠른 소재 검색", "Quick asset search")}
           >
             {QUICK_QUERIES.map((query) => (
               <button

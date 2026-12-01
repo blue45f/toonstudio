@@ -224,7 +224,7 @@ export function VersionSharePage() {
     const description = state.kind === "error"
       ? bt("연결에 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.", "Something went wrong. Please try again in a moment.")
       : blocked === "login_required"
-        ? bt("공유받은 버전을 보려면 먼저 로그인해 주세요. 로그인한 뒤 이 링크를 다시 열면 됩니다.", "Sign in first to view the shared version. After signing in, open this link again.")
+        ? bt("공유받은 버전을 보려면 먼저 로그인해 주세요. 로그인한 뒤 이 링크를 다시 열면 돼요.", "Sign in first to view the shared version. After signing in, open this link again.")
         : blocked === "revoked" || blocked === "expired"
           ? bt("공유한 사람에게 새 링크를 요청해 주세요.", "Ask the person who shared it for a new link.")
           : bt("링크가 잘못됐거나 삭제됐을 수 있어요. 공유한 사람에게 확인해 주세요.", "The link may be wrong or deleted. Please check with the person who shared it.");
@@ -259,7 +259,7 @@ export function VersionSharePage() {
       ? MessageSquareText
       : Eye;
   const permissionLabel = share.permission === "edit"
-    ? bt("보기·댓글·편집", "View · Comment · Edit")
+    ? bt("보기, 댓글, 편집", "View · Comment · Edit")
     : share.permission === "comment"
       ? bt("보기·댓글", "View · Comment")
       : bt("보기 전용", "View only");
@@ -310,7 +310,7 @@ export function VersionSharePage() {
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
           <p>
             {bt(
-              "이 페이지는 공유된 시점의 버전 정보를 보여줘요. 원고 본문과 댓글·편집은 권한 범위 안에서 스튜디오에서 이어서 볼 수 있어요.",
+              "이 페이지는 공유한 시점의 버전 정보를 보여 줘요. 원고 본문과 댓글, 편집은 권한이 있으면 스튜디오에서 이어서 볼 수 있어요.",
               "This page shows the version as shared. Open the studio to read the manuscript and continue with comments or edits within your permission.",
             )}
           </p>

@@ -118,7 +118,7 @@ describe("studio brush tip alpha extraction", () => {
       width: 8,
       height: 8,
       data: opaquePixels(8, 255),
-    })).toThrowError("펜촉 모양을 찾지 못했습니다");
+    })).toThrowError("펜촉 모양을 찾지 못했어요");
   });
 
   it("rejects a uniformly black opaque image with no brush-tip contrast", () => {
@@ -126,7 +126,7 @@ describe("studio brush tip alpha extraction", () => {
       width: 8,
       height: 8,
       data: opaquePixels(8, 0),
-    })).toThrowError("펜촉 모양을 찾지 못했습니다");
+    })).toThrowError("펜촉 모양을 찾지 못했어요");
   });
 
   it("uses the edge as background when an opaque mark sits off centre", () => {

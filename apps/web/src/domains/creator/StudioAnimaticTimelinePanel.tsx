@@ -106,7 +106,7 @@ interface StudioAnimaticNotice {
 const FPS_OPTIONS = [6, 12, 24, 30] as const;
 
 const TRANSITION_OPTIONS: readonly { readonly value: StudioAnimaticTransitionKind; readonly label: string }[] = [
-  { value: "cut", label: "컷 — 즉시 전환" },
+  { value: "cut", label: "컷 (즉시 전환)" },
   { value: "fade", label: "페이드" },
   { value: "pan", label: "팬 이동" },
 ];
@@ -137,7 +137,7 @@ function initializePanelState(input: {
       return {
         document: null,
         storageStatus: "empty",
-        documentError: "초기 애니매틱이 다른 작품 범위에 속합니다.",
+        documentError: "처음 불러온 애니매틱이 다른 작품의 것이에요.",
       };
     }
     return { document: validated.document, storageStatus: "empty" };
@@ -261,7 +261,7 @@ export function StudioAnimaticTimelinePanel({
     void persistenceTarget.load(workScope).catch((error: unknown) => ({
       document: null,
       status: "unavailable" as const,
-      error: frozenStatus3Text("studio.frozenStatus3.anim.loadFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 읽기를 완료하지 못했습니다: {detail}"),
+      error: frozenStatus3Text("studio.frozenStatus3.anim.loadFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 읽기를 완료하지 못했어요: {detail}"),
     })).then((loaded) => {
       if (!active || generation !== persistenceGenerationRef.current) return;
       if (loaded.document) {
@@ -402,7 +402,7 @@ export function StudioAnimaticTimelinePanel({
         } catch (error) {
           return {
             ok: false,
-            error: frozenStatus3Text("studio.frozenStatus3.anim.saveFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 저장을 완료하지 못했습니다: {detail}"),
+            error: frozenStatus3Text("studio.frozenStatus3.anim.saveFailed", { detail: error instanceof Error ? error.message : String(error) }, "SQLite 애니매틱 저장을 완료하지 못했어요: {detail}"),
           };
         }
       });
@@ -415,7 +415,7 @@ export function StudioAnimaticTimelinePanel({
           storageStatus: saved.ok ? "ok" : "unavailable",
           storageError: saved.error,
         });
-        const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지됩니다.") }, "{message} {error}");
+        const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지돼요.") }, "{message} {error}");
         setNotice({ tone: saved.ok ? "good" : "warn", message: noticeMessage });
       });
       return;
@@ -427,7 +427,7 @@ export function StudioAnimaticTimelinePanel({
       storageError: saved.error,
     });
     onDocumentChange?.(document);
-    const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지됩니다.") }, "{message} {error}");
+    const noticeMessage = saved.ok ? successMessage : frozenStatus3Text("studio.frozenStatus3.anim.savedWithError", { message: successMessage, error: saved.error ?? frozenStatus3Text("studio.frozenStatus3.anim.tabOnlyFallback", "현재 탭에서만 유지돼요.") }, "{message} {error}");
     setNotice({ tone: saved.ok ? "good" : "warn", message: noticeMessage });
   }
 
@@ -438,7 +438,7 @@ export function StudioAnimaticTimelinePanel({
     if (!animatic) return;
     const next = updater(animatic);
     if (next === animatic) {
-      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.budgetBlocked", "길이·프레임·항목 예산을 넘는 변경은 적용하지 않았습니다.") });
+      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.budgetBlocked", "길이·프레임·항목 예산을 넘는 변경은 적용하지 않았어요.") });
       return;
     }
     commitDocument(next, successMessage);
@@ -453,7 +453,7 @@ export function StudioAnimaticTimelinePanel({
     setSelectedSegmentId(created.document.segments[0]?.id ?? null);
     setPlayheadMs(0);
     setPlaying(false);
-    commitDocument(created.document, frozenStatus3Text("studio.frozenStatus3.anim.rebuilt", "현재 페이지·컷 순서로 애니매틱을 다시 구성했습니다."));
+    commitDocument(created.document, frozenStatus3Text("studio.frozenStatus3.anim.rebuilt", "현재 페이지·컷 순서로 애니매틱을 다시 구성했어요."));
   }
 
   function scrub(nextMs: number): void {
@@ -486,7 +486,7 @@ export function StudioAnimaticTimelinePanel({
 
   async function importFile(file: File): Promise<void> {
     if (file.size > STUDIO_ANIMATIC_MAX_IMPORT_BYTES) {
-      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importTooLarge", { size: (STUDIO_ANIMATIC_MAX_IMPORT_BYTES / 1_000).toFixed(0) }, "가져오기 파일은 {size}KB 이하여야 합니다.") });
+      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importTooLarge", { size: (STUDIO_ANIMATIC_MAX_IMPORT_BYTES / 1_000).toFixed(0) }, "가져오기 파일은 {size}KB 이하여야 해요.") });
       return;
     }
     setImportBusy(true);
@@ -500,15 +500,15 @@ export function StudioAnimaticTimelinePanel({
         studioAnimaticStorageKey(imported.document.workScope)
         !== studioAnimaticStorageKey(workScope)
       ) {
-        setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.otherScope", "다른 작품 범위의 애니매틱은 이 타임라인에 가져올 수 없습니다.") });
+        setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.otherScope", "다른 작품 범위의 애니매틱은 이 타임라인에 가져올 수 없어요.") });
         return;
       }
       setSelectedSegmentId(imported.document.segments[0]?.id ?? null);
       setPlayheadMs(0);
       setPlaying(false);
-      commitDocument(imported.document, frozenStatus3Text("studio.frozenStatus3.anim.imported", "애니매틱 JSON을 가져왔습니다."));
+      commitDocument(imported.document, frozenStatus3Text("studio.frozenStatus3.anim.imported", "애니매틱 JSON을 가져왔어요."));
     } catch {
-      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importReadFailed", "애니매틱 파일을 읽지 못했습니다.") });
+      setNotice({ tone: "bad", message: frozenStatus3Text("studio.frozenStatus3.anim.importReadFailed", "애니매틱 파일을 읽지 못했어요.") });
     } finally {
       setImportBusy(false);
     }
@@ -525,7 +525,7 @@ export function StudioAnimaticTimelinePanel({
       typeof URL.createObjectURL !== "function"
       || typeof document === "undefined"
     ) {
-      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.downloadUnsupported", "이 브라우저에서는 JSON 다운로드를 시작할 수 없습니다.") });
+      setNotice({ tone: "warn", message: frozenStatus3Text("studio.frozenStatus3.anim.downloadUnsupported", "이 브라우저에서는 JSON 다운로드를 시작할 수 없어요.") });
       return;
     }
     const url = URL.createObjectURL(
@@ -536,7 +536,7 @@ export function StudioAnimaticTimelinePanel({
     anchor.download = "toonstudio-animatic-v1.json";
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice({ tone: "good", message: frozenStatus3Text("studio.frozenStatus3.anim.exported", { size: (exported.bytes / 1_000).toFixed(1) }, "{size}KB 애니매틱 JSON을 내보냈습니다.") });
+    setNotice({ tone: "good", message: frozenStatus3Text("studio.frozenStatus3.anim.exported", { size: (exported.bytes / 1_000).toFixed(1) }, "{size}KB 애니매틱 JSON을 내보냈어요.") });
   }
 
   const storageUnavailable = workspaceStatus ? Boolean(workspaceStatus.error) : panelState.storageStatus === "unavailable"
@@ -562,7 +562,7 @@ export function StudioAnimaticTimelinePanel({
             웹툰 애니매틱
           </h2>
           <p className="mt-0.5 text-[0.63rem] leading-relaxed text-fg-3">
-            페이지·컷의 타이밍과 카메라 동선을 브라우저에서 검수합니다.
+            페이지와 컷의 타이밍, 카메라 동선을 브라우저에서 검수해요.
           </p>
         </div>
         {onClose ? (
@@ -581,7 +581,7 @@ export function StudioAnimaticTimelinePanel({
         {workspaceControls}
         {workspaceStatus ? (
           <p role="status" className="text-[0.7rem] text-fg-3">
-            {workspaceStatus.error ?? (workspaceStatus.busy ? frozenStatus3Text("studio.frozenStatus3.anim.workspaceBusy", "스토리보드와 미디어를 준비하고 저장하는 중…") : frozenStatus3Text("studio.frozenStatus3.anim.workspaceSaved", "스토리보드와 미디어를 이 기기에 저장했습니다."))}
+            {workspaceStatus.error ?? (workspaceStatus.busy ? frozenStatus3Text("studio.frozenStatus3.anim.workspaceBusy", "스토리보드와 미디어를 준비하고 저장하는 중…") : frozenStatus3Text("studio.frozenStatus3.anim.workspaceSaved", "스토리보드와 미디어를 이 기기에 저장했어요."))}
           </p>
         ) : (
         <div
@@ -600,7 +600,7 @@ export function StudioAnimaticTimelinePanel({
           </p>
           <p className="mt-0.5">
             음성통화·서버 스트리밍·AI 요청 없이 타이밍 메타데이터만
-            처리합니다. 서버·팀원·다른 기기에는 자동 동기화하지 않습니다.
+            다뤄요. 서버나 팀원, 다른 기기와는 자동으로 동기화하지 않아요.
           </p>
           {panelState.storageError ? (
             <p className="mt-1">{panelState.storageError}</p>
@@ -614,8 +614,8 @@ export function StudioAnimaticTimelinePanel({
             className="flex items-start gap-1.5 rounded-xl border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.65rem] leading-relaxed text-warn"
           >
             <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
-            시스템의 동작 줄이기 설정을 따라 자동 재생·전환·카메라 보간을
-            끕니다. 타임라인을 직접 스크럽해 컷별 정지 화면을 확인하세요.
+            시스템의 동작 줄이기 설정에 따라 자동 재생, 전환, 카메라 보간을
+            꺼요. 타임라인을 직접 스크럽해 컷별 정지 화면을 확인하세요.
           </p>
         ) : null}
 
@@ -666,7 +666,7 @@ export function StudioAnimaticTimelinePanel({
                     )}
                   </div>
                 ) : (
-                  <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없습니다.")}</div>
+                  <div className="grid h-full place-items-center text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.anim.emptyNoPreview", "미리 볼 페이지·컷이 없어요.")}</div>
                 )}
                 {sample ? (
                   <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-panel/85 px-2 py-1 text-[0.6rem] tabular-nums text-fg-2 backdrop-blur">
@@ -727,8 +727,8 @@ export function StudioAnimaticTimelinePanel({
                       (current) =>
                         setStudioAnimaticLoop(current, !current.loop),
                       animatic.loop
-                        ? "반복 재생을 껐습니다."
-                        : "반복 재생을 켰습니다."
+                        ? "반복 재생을 껐어요."
+                        : "반복 재생을 켰어요."
                     )
                   }
                   aria-label="애니매틱 반복 재생"
@@ -772,7 +772,7 @@ export function StudioAnimaticTimelinePanel({
                 <p className="text-[0.68rem] font-semibold text-fg">
                   페이지·컷 타임라인
                 </p>
-                <span className="text-[0.6rem] text-fg-4">
+                <span className="text-[0.6rem] text-fg-3">
                   좌우로 밀어 탐색
                 </span>
               </div>
@@ -812,7 +812,7 @@ export function StudioAnimaticTimelinePanel({
                           {formatDuration(durationMs)} ·{" "}
                           {TRANSITION_SHORT_LABELS[segment.transition.kind]}
                         </span>
-                        <span className="mt-1 block text-[0.58rem] text-fg-4">
+                        <span className="mt-1 block text-[0.58rem] text-fg-3">
                           cue {segment.cues.length}개 ·{" "}
                           {segmentPlan
                             ? `${segmentPlan.startFrame + 1}–${segmentPlan.endFrame + 1}f`
@@ -859,7 +859,7 @@ export function StudioAnimaticTimelinePanel({
                           current,
                           Number(event.target.value)
                         ),
-                      "미리보기 FPS를 변경했습니다."
+                      "미리보기 FPS를 바꿨어요."
                     )
                   }
                   className={fieldClass}
@@ -887,7 +887,7 @@ export function StudioAnimaticTimelinePanel({
                           current,
                           event.target.value as "cuts" | "vertical-scroll"
                         ),
-                      "미리보기 방식을 변경했습니다."
+                      "미리보기 방식을 바꿨어요."
                     )
                   }
                   className={fieldClass}
@@ -917,7 +917,7 @@ export function StudioAnimaticTimelinePanel({
                   <p className="truncate text-[0.72rem] font-bold text-fg">
                     {selectedSegment.label}
                   </p>
-                  <p className="mt-0.5 text-[0.6rem] text-fg-4">
+                  <p className="mt-0.5 text-[0.6rem] text-fg-3">
                     {selectedSegment.pageId}
                     {selectedSegment.cutId
                       ? ` · ${selectedSegment.cutId}`
@@ -943,7 +943,7 @@ export function StudioAnimaticTimelinePanel({
                               selectedSegment.id,
                               { holdMs: Number(event.target.value) }
                             ),
-                          "컷 hold 시간을 변경했습니다."
+                          "컷 hold 시간을 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -965,7 +965,7 @@ export function StudioAnimaticTimelinePanel({
                                   .value as StudioAnimaticTransitionKind,
                               }
                             ),
-                          "컷 전환을 변경했습니다."
+                          "컷 전환을 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -999,7 +999,7 @@ export function StudioAnimaticTimelinePanel({
                                 ),
                               }
                             ),
-                          "컷 전환 길이를 변경했습니다."
+                          "컷 전환 길이를 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -1056,7 +1056,7 @@ export function StudioAnimaticTimelinePanel({
                                         [field]: Number(event.target.value),
                                       }
                                     ),
-                                  "카메라 키프레임을 변경했습니다."
+                                  "카메라 키프레임을 바꿨어요."
                                 )
                               }
                               className={fieldClass}
@@ -1113,8 +1113,8 @@ export function StudioAnimaticTimelinePanel({
                     </div>
                   </div>
                   {selectedSegment.cues.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-4">
-                      cue는 소리를 재생하지 않고 타이밍 메타데이터만 표시합니다.
+                    <p className="rounded-xl border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-3">
+                      cue는 소리를 재생하지 않고 타이밍 메타데이터만 보여 줘요.
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -1138,7 +1138,7 @@ export function StudioAnimaticTimelinePanel({
                                         .value as StudioAnimaticCueKind,
                                     }
                                   ),
-                                "cue 종류를 변경했습니다."
+                                "cue 종류를 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1165,7 +1165,7 @@ export function StudioAnimaticTimelinePanel({
                                     cue.id,
                                     { offsetMs: Number(event.target.value) }
                                   ),
-                                "cue 타이밍을 변경했습니다."
+                                "cue 타이밍을 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1183,7 +1183,7 @@ export function StudioAnimaticTimelinePanel({
                                     cue.id,
                                     { text: event.target.value }
                                   ),
-                                "cue 내용을 변경했습니다."
+                                "cue 내용을 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1198,7 +1198,7 @@ export function StudioAnimaticTimelinePanel({
                                     selectedSegment.id,
                                     cue.id
                                   ),
-                                "cue를 삭제했습니다."
+                                "cue를 삭제했어요."
                               )
                             }
                             aria-label={`${cue.id} cue 삭제`}
@@ -1221,7 +1221,7 @@ export function StudioAnimaticTimelinePanel({
                                       cue.id,
                                       { speaker: event.target.value }
                                     ),
-                                  "대사 cue 화자를 변경했습니다."
+                                  "대사 cue 화자를 바꿨어요."
                                 )
                               }
                               className={cx(fieldClass, "sm:col-span-3")}
@@ -1298,9 +1298,9 @@ export function StudioAnimaticTimelinePanel({
             </button>
           </div>
         </div>
-        <p className="mt-1.5 flex items-center gap-1 text-[0.58rem] leading-relaxed text-fg-4">
+        <p className="mt-1.5 flex items-center gap-1 text-[0.58rem] leading-relaxed text-fg-3">
           <Check size={10} aria-hidden />
-          편집 결정과 cue만 저장하며 이미지·음성·영상 데이터는 복제하지 않습니다.
+          편집 결정과 cue만 저장하고, 이미지와 음성, 영상 데이터는 복제하지 않아요.
         </p>
       </footer>
     </section>

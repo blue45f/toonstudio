@@ -14,7 +14,7 @@ export const FEEDBACK_PROGRESS_LABELS: Record<FeedbackProgress, string> = {
 export const FEEDBACK_AREAS = ["studio", "drawing", "3d", "assets", "ai", "account", "other"] as const;
 export type FeedbackArea = (typeof FEEDBACK_AREAS)[number];
 export const FEEDBACK_AREA_LABELS: Record<FeedbackArea, string> = {
-  studio: "스튜디오", drawing: "브러시·필터", "3d": "3D·캐릭터", assets: "템플릿·에셋", ai: "AI 창작", account: "계정·로그인", other: "기타",
+  studio: "스튜디오", drawing: "브러시·필터", "3d": "3D·캐릭터", assets: "템플릿·소재", ai: "AI 창작", account: "계정·로그인", other: "기타",
 };
 export interface FeedbackDetails {
   area?: FeedbackArea;

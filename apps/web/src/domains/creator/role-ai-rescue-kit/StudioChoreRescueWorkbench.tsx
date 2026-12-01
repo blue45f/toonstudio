@@ -160,7 +160,7 @@ export function StudioChoreRescueWorkbench() {
       <div>
         <h4 className="text-xs font-black text-fg">2. 6대 작가 노가다 박멸 AI 보정 도구</h4>
         <p className="mt-0.5 text-xs text-fg-2">
-          손·프릴·무기·차 1초 보정부터 60컷 옥에 티 헌터까지, 원클릭으로 분리 레이어를 생성합니다.
+          손, 프릴, 무기, 차 1초 보정부터 60컷 옥에 티 헌터까지, 원클릭으로 분리 레이어를 생성해요.
         </p>
       </div>
 

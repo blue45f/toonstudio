@@ -44,11 +44,11 @@ describe("StudioVrmBroadcastPreviewPanel", () => {
     fireEvent.click(start);
     expect(onStart).toHaveBeenCalledOnce();
     expect(screen.getByText(/녹화·송출 연결은 만들지 않/u)).toBeTruthy();
-    expect(screen.getByText(/프로젝트·OPFS·Undo 기록에 저장하지 않/u)).toBeTruthy();
+    expect(screen.getByText(/프로젝트, OPFS, Undo 기록에 저장하지 않/u)).toBeTruthy();
   });
 
   it("locks every choice and start while a parent transaction owns the scene", () => {
-    const reason = "캡처·공유 처리가 끝난 뒤 방송 화면을 열 수 있습니다.";
+    const reason = "캡처·공유 처리가 끝난 뒤 방송 화면을 열 수 있어요.";
     render(
       <StudioVrmBroadcastPreviewPanel
         backgroundId="black"

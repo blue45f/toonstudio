@@ -24,6 +24,12 @@ import { getLessonState } from "./learning-paths";
 import { learnStatusText } from "./learn-status-i18n";
 import { useLearningProgress } from "./use-learning-progress";
 
+const LazyClassroomCritiqueRubricPanel = lazy(() =>
+  import("./ClassroomCritiqueRubricPanel").then((m) => ({
+    default: m.ClassroomCritiqueRubricPanel,
+  })),
+);
+
 const LazyKaistoryLearningPlatformSection = lazy(() =>
   import("./KaistoryLearningPlatformSection").then((m) => ({
     default: m.KaistoryLearningPlatformSection,
@@ -80,7 +86,7 @@ export function LearningClassroomPage() {
   function persist(next: ClassroomPlan) {
     const stamped = { ...next, updatedAt: new Date().toISOString() };
     setPlan(stamped);
-    setWarning(saveClassroomPlan(browserStorage(), stamped) ? "" : learnStatusText("learn.status.classroom.planSaveFailed", "이 기기에 수업 계획을 저장하지 못했습니다. 내보내기로 사본을 보관하세요."));
+    setWarning(saveClassroomPlan(browserStorage(), stamped) ? "" : learnStatusText("learn.status.classroom.planSaveFailed", "이 기기에 수업 계획을 저장하지 못했어요. 내보내기로 사본을 보관하세요."));
   }
 
   function applyTemplate(templateId: ClassroomTemplateId) {
@@ -109,7 +115,7 @@ export function LearningClassroomPage() {
 
   function addWeek() {
     if (plan.weeks.length >= MAX_WEEKS) {
-      setWarning(`수업 계획은 최대 ${MAX_WEEKS}주까지 구성할 수 있습니다.`);
+      setWarning(`수업 계획은 최대 ${MAX_WEEKS}주까지 구성할 수 있어요.`);
       return;
     }
     const nextWeek = plan.weeks.length + 1;
@@ -201,7 +207,7 @@ export function LearningClassroomPage() {
     event.currentTarget.value = "";
     if (!file) return;
     if (file.size > MAX_PLAN_FILE_BYTES) {
-      setWarning("수업 계획 파일이 너무 큽니다. 250KB 이하 JSON 파일을 사용하세요.");
+      setWarning("수업 계획 파일이 너무 커요. 250KB 이하 JSON 파일을 사용하세요.");
       return;
     }
     try {
@@ -217,7 +223,7 @@ export function LearningClassroomPage() {
       setCurriculumContent("");
       setOpenWeeks(new Set([1]));
     } catch {
-      setWarning(learnStatusText("learn.status.classroom.planImportFailed", "수업 계획을 가져오지 못했습니다. ToonStudio Classroom JSON 형식을 확인하세요."));
+      setWarning(learnStatusText("learn.status.classroom.planImportFailed", "수업 계획을 가져오지 못했어요. ToonStudio Classroom JSON 형식을 확인하세요."));
     }
   }
 
@@ -243,8 +249,8 @@ export function LearningClassroomPage() {
       <header className="academy-page-hero academy-classroom-hero">
         <div>
           <p className="learn-eyebrow">교육기관용 클래스룸</p>
-          <h1>강의를 모으는 데서 끝내지 않고,<br />수업과 과제로 연결합니다</h1>
-          <p className="learn-intro">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿입니다.</p>
+          <h1>강의를 모으는 데서 끝내지 않고,<br />수업과 과제로 연결해요</h1>
+          <p className="learn-intro">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.</p>
           <div className="academy-hero-actions">
             <Link className="learn-primary ink-arrow" to="/learn/resources">강좌·자료 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className="learn-secondary ink-arrow" to="/research">리서치 데스크 <ArrowRight size={15} aria-hidden="true" /></Link>
@@ -254,7 +260,7 @@ export function LearningClassroomPage() {
           <MotionIllustration name="layers" size="lg" animated={false} />
           <strong className="tabular-nums">{plan.weeks.length}주</strong>
           <span>{template.title}</span>
-          <p>현재 버전은 브라우저 로컬 수업 설계입니다. 학생 명단·성적·LTI 동기화는 서버형 Classroom의 다음 단계입니다.</p>
+          <p>현재 버전은 브라우저 로컬 수업 설계예요. 학생 명단·성적·LTI 동기화는 서버형 Classroom의 다음 단계예요.</p>
         </aside>
       </header>
 
@@ -397,13 +403,13 @@ export function LearningClassroomPage() {
           <section className="academy-assignment-section" aria-labelledby="academy-assignment-title">
             <div className="learn-section-heading">
               <div><p className="learn-eyebrow">실습 과제</p><h2 id="academy-assignment-title">배운 내용을 바로 과제로 바꾸세요</h2></div>
-              <p className="learn-small tabular-nums">현재 기기에 자동 저장됩니다 · 완료 {assignmentsDone}/{plan.assignments.length}</p>
+              <p className="learn-small tabular-nums">현재 기기에 자동 저장돼요 · 완료 {assignmentsDone}/{plan.assignments.length}</p>
             </div>
             <div className="academy-assignment-layout">
               <SiteDisclosure
                 className="academy-assignment-disclosure"
                 title="새 과제 추가"
-                summary="이름·주차·마감일·연결 강좌를 정해 과제를 만듭니다."
+                summary="이름·주차·마감일·연결 강좌를 정해 과제를 만들어요."
                 defaultOpen={plan.assignments.length === 0}
                 bodyClassName="academy-builder-body"
               >
@@ -435,7 +441,7 @@ export function LearningClassroomPage() {
               </SiteDisclosure>
 
               <div className="academy-assignment-list">
-                {plan.assignments.length === 0 && <div className="learn-empty"><h3>{learnStatusText("learn.status.classroom.assignmentsEmpty", "아직 만든 과제가 없습니다.")}</h3><p>주차와 연결 강좌를 정해 첫 실습 과제를 추가해 보세요.</p></div>}
+                {plan.assignments.length === 0 && <div className="learn-empty"><h3>{learnStatusText("learn.status.classroom.assignmentsEmpty", "아직 만든 과제가 없어요.")}</h3><p>주차와 연결 강좌를 정해 첫 실습 과제를 추가해 보세요.</p></div>}
                 {plan.assignments.map((assignment) => {
                   const linkedLesson = assignment.lessonId ? lessonById.get(assignment.lessonId) : null;
                   return (
@@ -472,14 +478,14 @@ export function LearningClassroomPage() {
           <div className={activeTab === "roadmap" ? "ink-cascade" : undefined}>
           <MotionReveal>
             <section className="academy-institution-roadmap" aria-labelledby="academy-institution-title">
-              <div><p className="learn-eyebrow">기관 연동 로드맵</p><h2 id="academy-institution-title">교육기관 확장을 위한 다음 연결점</h2></div>
+              <div><p className="learn-eyebrow">기관 연동 로드맵</p><h2 id="academy-institution-title">교육기관으로 넓혀 갈 다음 연결점</h2></div>
               <MotionTimeline
                 className="mt-6"
                 items={[
-                  { title: "학생·반 관리", description: "Organization / Class / Teacher / Student 계정과 역할을 서버에 연결합니다.", meta: "01" },
-                  { title: "Canvas 피드백", description: "제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교합니다.", meta: "02" },
-                  { title: "Rubric · 성적", description: "콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남깁니다.", meta: "03" },
-                  { title: "LTI 1.3", description: "학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비합니다.", meta: "04" },
+                  { title: "학생·반 관리", description: "Organization / Class / Teacher / Student 계정과 역할을 서버에 연결해요.", meta: "01" },
+                  { title: "Canvas 피드백", description: "제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교해요.", meta: "02" },
+                  { title: "Rubric · 성적", description: "콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", meta: "03" },
+                  { title: "LTI 1.3", description: "학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비해요.", meta: "04" },
                 ]}
               />
             </section>
@@ -489,11 +495,15 @@ export function LearningClassroomPage() {
       </section>
 
       <Suspense fallback={null}>
+        <LazyClassroomCritiqueRubricPanel assignments={plan.assignments} classroomName={plan.name} />
+      </Suspense>
+
+      <Suspense fallback={null}>
         <LazyKaistoryLearningPlatformSection />
       </Suspense>
 
       <section className="learn-banner">
-        <div><p className="learn-eyebrow">강좌·자료 연결</p><h2>수업에 넣을 자료가 더 필요하신가요</h2><p>자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어집니다.</p></div>
+        <div><p className="learn-eyebrow">강좌·자료 연결</p><h2>수업에 넣을 자료가 더 필요하신가요</h2><p>자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어져요.</p></div>
         <Link className="learn-secondary ink-arrow" to="/learn/resources">강좌·자료 라이브러리 <ArrowRight size={15} aria-hidden="true" /></Link>
       </section>
     </div>

@@ -70,7 +70,7 @@ export function assertStudioCanvasDecodedImageSize(
     pixels > maximumPixels
   ) {
     const megapixels = Math.max(1, Math.floor(maximumPixels / 1_000_000));
-    throw new Error(`이미지 해상도가 안전 한도(${megapixels}MP)를 초과합니다.`);
+    throw new Error(`이미지 해상도가 안전 한도(${megapixels}MP)를 초과해요.`);
   }
 }
 
@@ -80,10 +80,10 @@ export function downscaleImageFile(file: File, maxDim = 1280, quality = 0.85) {
   const maximumPixels = studioCanvasDecodedPixelLimit();
   return new Promise<{ src: string; width: number; height: number }>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("이미지를 읽지 못했습니다."));
+    reader.onerror = () => reject(new Error("이미지를 읽지 못했어요."));
     reader.onload = () => {
       const img = new globalThis.Image();
-      img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+      img.onerror = () => reject(new Error("이미지를 불러오지 못했어요."));
       img.onload = () => {
         try {
           assertStudioCanvasDecodedImageSize(img.width, img.height, maximumPixels);
@@ -116,15 +116,15 @@ export function studioRasterBitmapToCanvasDataUrl(
   if (
     !(bitmap.data instanceof Uint8Array) &&
     !(bitmap.data instanceof Uint8ClampedArray)
-  ) throw new Error("래스터 픽셀 버퍼 형식이 올바르지 않습니다.");
+  ) throw new Error("래스터 픽셀 버퍼 형식이 올바르지 않아요.");
   if (bitmap.data.byteLength !== bitmap.width * bitmap.height * 4) {
-    throw new Error("래스터 픽셀 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new Error("래스터 픽셀 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   const sourceCanvas = document.createElement("canvas");
   sourceCanvas.width = bitmap.width;
   sourceCanvas.height = bitmap.height;
   const sourceContext = sourceCanvas.getContext("2d");
-  if (!sourceContext) throw new Error("래스터 픽셀을 캔버스로 변환할 수 없습니다.");
+  if (!sourceContext) throw new Error("래스터 픽셀을 캔버스로 변환할 수 없어요.");
   const imageData = sourceContext.createImageData(bitmap.width, bitmap.height);
   imageData.data.set(bitmap.data);
   sourceContext.putImageData(imageData, 0, 0);
@@ -137,11 +137,11 @@ export function studioRasterBitmapToCanvasDataUrl(
     outputCanvas.width = width;
     outputCanvas.height = height;
     const outputContext = outputCanvas.getContext("2d");
-    if (!outputContext) throw new Error("래스터 이미지를 축소할 수 없습니다.");
+    if (!outputContext) throw new Error("래스터 이미지를 축소할 수 없어요.");
     outputContext.drawImage(sourceCanvas, 0, 0, width, height);
   }
   const src = outputCanvas.toDataURL("image/webp", quality);
-  if (!src.startsWith("data:image/")) throw new Error("래스터 이미지를 WebP로 변환하지 못했습니다.");
+  if (!src.startsWith("data:image/")) throw new Error("래스터 이미지를 WebP로 변환하지 못했어요.");
   return { src, width, height };
 }
 
@@ -150,7 +150,7 @@ async function loadOpenRasterFileForCanvas(
   format: StudioRasterInterchangeFormat
 ): Promise<{ src: string; width: number; height: number; isAnimatedGif: false }> {
   if (file.size > STUDIO_CANVAS_OPEN_RASTER_MAX_BYTES) {
-    throw new Error("BMP/TGA/PPM/PAM/QOI/TIFF 원본은 64MB 이하여야 합니다.");
+    throw new Error("BMP/TGA/PPM/PAM/QOI/TIFF 원본은 64MB 이하여야 해요.");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { decodeStudioRasterInterchangeAsync } = await import( "../render/studio-raster-interchange-worker-client");
@@ -168,7 +168,7 @@ async function loadOpenRasterFileForCanvas(
 export function readGifFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("GIF 파일을 읽지 못했습니다."));
+    reader.onerror = () => reject(new Error("GIF 파일을 읽지 못했어요."));
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(file);
   });
@@ -177,7 +177,7 @@ export function readGifFileAsDataUrl(file: File): Promise<string> {
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("이미지 프레임을 직렬화하지 못했습니다."));
+    reader.onerror = () => reject(reader.error ?? new Error("이미지 프레임을 직렬화하지 못했어요."));
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(blob);
   });
@@ -192,10 +192,10 @@ async function materializeDecodedFrameAsPng(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("애니메이션 프레임용 캔버스를 만들지 못했습니다.");
+  if (!context) throw new Error("애니메이션 프레임용 캔버스를 만들지 못했어요.");
   context.drawImage(image as unknown as CanvasImageSource, 0, 0, width, height);
   const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((value) => value ? resolve(value) : reject(new Error("애니메이션 프레임을 PNG로 저장하지 못했습니다.")), "image/png");
+    canvas.toBlob((value) => value ? resolve(value) : reject(new Error("애니메이션 프레임을 PNG로 저장하지 못했어요.")), "image/png");
   });
   return blobToDataUrl(blob);
 }
@@ -228,7 +228,7 @@ async function decodeAnimatedImageFileForCanvas(file: File): Promise<{
   assertStudioCanvasDecodedImageSize(decoded.width, decoded.height, studioCanvasDecodedPixelLimit());
   if (!decoded.animated || decoded.frames.length <= 1) {
     const src = decoded.frames[0];
-    if (!src) throw new Error("이미지에서 표시 가능한 프레임을 찾지 못했습니다.");
+    if (!src) throw new Error("이미지에서 표시 가능한 프레임을 찾지 못했어요.");
     return { src, width: decoded.width, height: decoded.height, isAnimatedGif: false };
   }
   const nonce = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`; // NOSONAR -- local ids only
@@ -254,12 +254,12 @@ export async function loadImageFileForCanvas(
 }> {
   const maximumPixels = studioCanvasDecodedPixelLimit();
   if (!Number.isSafeInteger(file.size) || file.size < 1) {
-    throw new Error("이미지 파일이 비어 있거나 크기를 확인할 수 없습니다.");
+    throw new Error("이미지 파일이 비어 있거나 크기를 확인할 수 없어요.");
   }
   const openRasterFormat = studioOpenRasterFormatForFile(file);
   if (openRasterFormat) return loadOpenRasterFileForCanvas(file, openRasterFormat);
   if (file.size > STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES) {
-    throw new Error("이미지 원본이 12MB를 초과합니다. 먼저 크기를 줄여 주세요.");
+    throw new Error("이미지 원본이 12MB를 초과해요. 먼저 크기를 줄여 주세요.");
   }
   if (!isGifFile(file)) {
     const mimeType = file.type.trim().toLowerCase();
@@ -288,7 +288,7 @@ export async function loadImageFileForCanvas(
       const img = new globalThis.Image();
       img.onload = () =>
         resolve({ naturalWidth: img.naturalWidth || img.width, naturalHeight: img.naturalHeight || img.height });
-      img.onerror = () => reject(new Error("GIF 크기를 확인하지 못했습니다."));
+      img.onerror = () => reject(new Error("GIF 크기를 확인하지 못했어요."));
       img.src = rawDataUrl;
     }
   );
@@ -337,7 +337,7 @@ export function loadPixelEditImage(src: string, abort?: AbortSignal): Promise<HT
       settled = true;
       cleanup();
       img.src = "";
-      reject(new DOMException("이미지 픽셀 처리를 취소했습니다.", "AbortError"));
+      reject(new DOMException("이미지 픽셀 처리를 취소했어요.", "AbortError"));
     };
     if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
     img.onload = () => {
@@ -350,7 +350,7 @@ export function loadPixelEditImage(src: string, abort?: AbortSignal): Promise<HT
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error("이미지 원본을 불러오지 못했습니다."));
+      reject(new Error("이미지 원본을 불러오지 못했어요."));
     };
     abort?.addEventListener("abort", onAbort, { once: true });
     if (abort?.aborted) {

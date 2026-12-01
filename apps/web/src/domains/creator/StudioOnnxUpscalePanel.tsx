@@ -18,20 +18,18 @@ export function StudioOnnxUpscalePanel({
   const [error, setError] = useState<string | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const [resultSize, setResultSize] = useState<{ width: number; height: number } | null>(null);
-  const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
-    return () => {
-      mountedRef.current = false;
-      abortRef.current?.abort();
-    };
-  }, []);
-
-  useEffect(() => {
+    setBusy(false);
     setPreviewSrc(null);
     setResultSize(null);
     setError(null);
     setProgress(null);
+    return () => {
+      const controller = abortRef.current;
+      abortRef.current = null;
+      controller?.abort();
+    };
   }, [src]);
 
   const run = async () => {
@@ -46,28 +44,28 @@ export function StudioOnnxUpscalePanel({
       const result = await service.upscaleImageOnDevice(src, {
         signal: controller.signal,
         onProgress: (done, total) => {
-          if (mountedRef.current) setProgress({ done, total });
+          if (abortRef.current === controller && !controller.signal.aborted) setProgress({ done, total });
         },
       });
-      if (!mountedRef.current) return;
+      if (abortRef.current !== controller || controller.signal.aborted) return;
       setPreviewSrc(result.dataUrl);
       setResultSize({ width: result.width, height: result.height });
       onResult(result.dataUrl);
     } catch (cause) {
-      if (!mountedRef.current) return;
+      if (abortRef.current !== controller) return;
       setError(
-        cause instanceof Error && cause.name === "AbortError"
+        controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")
           ? "업스케일을 취소했어요."
           : cause instanceof Error
             ? cause.message
             : r3c07StatusText("studio.panelStatus.r3c07.onnxUpscale.upscaleFailed", "업스케일에 실패했어요."),
       );
     } finally {
-      if (mountedRef.current) {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
         setBusy(false);
         setProgress(null);
       }
-      if (abortRef.current === controller) abortRef.current = null;
     }
   };
 
@@ -76,7 +74,7 @@ export function StudioOnnxUpscalePanel({
       className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3"
       data-studio-onnx-upscale-panel="true"
     >
-      <div className="flex items-center gap-1.5 text-sm font-medium text-fg-1">
+      <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
         <Scaling size={14} className="text-accent" aria-hidden />
         AI 업스케일 (기기)
       </div>
@@ -132,11 +130,11 @@ export function StudioOnnxUpscalePanel({
       ) : (
         <p className="text-[0.7rem] leading-relaxed text-fg-3">
           일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며
-          키웁니다 — 100% 브라우저 실행(무료). 큰 이미지는 타일로 나눠
+          키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠
           처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수
-          있어요(WebGPU 지원 기기에서 훨씬 빠릅니다). 처음 한 번은
+          있어요(WebGPU를 지원하는 기기에서는 훨씬 빨라요). 처음 한 번은
           모델(약 18MB)을 내려받아요. 한 변 2048px·약 420만 화소까지
-          지원합니다.
+          지원해요.
         </p>
       )}
     </div>

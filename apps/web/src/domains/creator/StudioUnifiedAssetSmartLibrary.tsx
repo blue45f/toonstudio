@@ -192,7 +192,7 @@ export function StudioUnifiedAssetSmartLibrary({
   return (
     <div className="space-y-3" data-studio-smart-asset-library="true">
       <section
-        aria-label="스마트 에셋 라이브러리"
+        aria-label="스마트 소재 라이브러리"
         className="rounded-xl border border-accent/25 bg-accent-soft/20 p-2.5"
       >
         <StudioUnifiedAssetSmartLibraryHeader

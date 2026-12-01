@@ -152,8 +152,8 @@ describe("studio safe mode runtime — recovery wiring", () => {
     expect(runtime.state()).toBe("permanently-demoted");
     expect(snapshot.gpu?.level).toBe("failed");
     expect(snapshot.safeMode.reasons).toContain("gpu-permanently-demoted");
-    expect(snapshot.gpu?.detail).toContain("마지막 정상 프레임은 그대로 보존");
-    expect(snapshot.gpu?.detail).toContain("다른 엔진은 직접 선택");
+    expect(snapshot.gpu?.detail).toContain("마지막 정상 프레임은 그대로 남아 있어요");
+    expect(snapshot.gpu?.detail).toContain("다른 엔진은 직접 골라야");
   });
 
   it("keeps one state machine per session across repeated ensure calls", () => {

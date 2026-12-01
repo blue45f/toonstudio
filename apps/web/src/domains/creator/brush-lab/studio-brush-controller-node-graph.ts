@@ -154,7 +154,7 @@ function bakeCurveLut(points: readonly BrushCurvePoint[], dst: Float32Array, off
 export function validateBrushControllerGraph(graph: BrushControllerGraph): BrushGraphValidationResult {
   const errors: BrushGraphValidationError[] = [];
   if (graph.nodes.length > MAX_BRUSH_GRAPH_NODES) {
-    errors.push({ code: "node-budget-exceeded", message: `브러시 노드 수(${graph.nodes.length})가 최대 한계(${MAX_BRUSH_GRAPH_NODES})를 초과했습니다.` });
+    errors.push({ code: "node-budget-exceeded", message: `브러시 노드 수(${graph.nodes.length})가 최대 한계(${MAX_BRUSH_GRAPH_NODES})를 초과했어요.` });
   }
 
   const nodeMap = new Map<string, BrushControllerNode>();

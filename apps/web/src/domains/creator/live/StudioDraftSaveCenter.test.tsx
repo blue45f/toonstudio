@@ -180,7 +180,7 @@ describe("StudioDraftSaveCenter", () => {
   it("queues one save while offline and replays it when connectivity returns", async () => {
     setOnline(false);
     const actions = renderCenter();
-    fireEvent.click(screen.getByRole("button", { name: "저장 상태: 오프라인 · 기기 저장" }));
+    fireEvent.click(screen.getByRole("button", { name: "저장 상태: 오프라인" }));
     fireEvent.click(screen.getByRole("button", { name: "연결 후 저장 예약" }));
 
     expect(actions.onSaveDraft).not.toHaveBeenCalled();
@@ -207,7 +207,7 @@ describe("StudioDraftSaveCenter", () => {
     // 실패는 숨지 않는다 — 기기 예약과 자동 재저장 약속이 그대로 보인다.
     await waitFor(() => expect(onSaveDraft).toHaveBeenCalledTimes(1));
     expect(
-      (await screen.findAllByText(/연결이 복구되면 자동으로 다시 저장합니다/)).length,
+      (await screen.findAllByText(/연결이 복구되면 자동으로 다시 저장해요/)).length,
     ).toBeGreaterThan(0);
     expect(onSaveDraft).toHaveBeenCalledTimes(1);
 

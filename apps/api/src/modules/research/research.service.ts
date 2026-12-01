@@ -163,7 +163,7 @@ export class ResearchService {
     if (!this.client) {
       throw new ServiceUnavailableException({
         code: "RESEARCH_NOT_CONFIGURED",
-        message: "검색 API 키가 설정되지 않아 리서치 기능을 사용할 수 없습니다.",
+        message: "검색 API 키가 설정되지 않아 리서치 기능을 사용할 수 없어요.",
       });
     }
     const key = idempotencyKey ?? randomUUID();

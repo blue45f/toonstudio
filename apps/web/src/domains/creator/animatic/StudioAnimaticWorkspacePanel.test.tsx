@@ -32,7 +32,7 @@ describe("storyboard video preparation cancellation", () => {
       requestedSignal = signal;
       // AudioContext.resume may wait for permission indefinitely, before the first onProgress.
       return new Promise<Blob>((_resolve, reject) => {
-        signal?.addEventListener("abort", () => reject(new DOMException("내보내기를 취소했습니다.", "AbortError")), { once: true });
+        signal?.addEventListener("abort", () => reject(new DOMException("내보내기를 취소했어요.", "AbortError")), { once: true });
       });
     });
     renderWorkspace();

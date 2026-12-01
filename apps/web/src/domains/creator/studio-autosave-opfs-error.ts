@@ -77,7 +77,7 @@ export class StudioAutosaveDurabilityError extends Error {
 export class StudioAutosaveDocumentBusyError extends Error {
   constructor(cause?: unknown) {
     super(
-      "이 원고는 다른 탭에서 편집 중입니다. 이 탭의 변경은 저장되지 않습니다.",
+      "이 원고는 다른 탭에서 편집 중이에요. 이 탭에서 바꾼 내용은 저장되지 않아요.",
       { cause },
     );
     this.name = "StudioAutosaveDocumentBusyError";

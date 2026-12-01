@@ -397,7 +397,7 @@ describe("Studio pixel edit browser adapters", () => {
 
     const failed = loadPixelEditImage("https://assets.example/b.png");
     instances[1].onerror?.(new Event("error"));
-    await expect(failed).rejects.toThrow("이미지 원본을 불러오지 못했습니다.");
+    await expect(failed).rejects.toThrow("이미지 원본을 불러오지 못했어요.");
   });
 
   it("falls back to the original data URL when cover downscaling cannot load it", async () => {

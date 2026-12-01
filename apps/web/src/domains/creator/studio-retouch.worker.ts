@@ -24,10 +24,10 @@ function serializeWorkerError(error: unknown): StudioRetouchWorkerFailureMessage
   if (error instanceof Error) {
     return {
       name: error.name || "Error",
-      message: error.message || "리터치 Worker 실행에 실패했습니다.",
+      message: error.message || "리터치 Worker 실행에 실패했어요.",
     };
   }
-  return { name: "Error", message: "리터치 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "리터치 Worker 실행에 실패했어요." };
 }
 
 workerScope.onmessage = (event) => {

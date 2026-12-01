@@ -105,7 +105,7 @@ describe("실제 Panel의 툰 재질 전달 안내와 비동기 lease", () => {
     expect(host.callback).toHaveBeenCalledExactlyOnceWith(toonResult);
     expect(log().textContent).toContain("3D 장면을 열었습니다 · 메시 1개");
     expect(log().textContent).toContain(`보존 안내 ${toonResult.losses.length}건`);
-    expect(log().textContent).not.toContain("반영하지 않습니다");
+    expect(log().textContent).not.toContain("반영하지 않아요");
     expect(toonResult.losses.some(({ code }) => code === "toon-material-display-fallback")).toBe(false);
     expect(screen.getByRole("note")).toBe(note);
     expect(snapshot()).toBe(before); expect(host.changed).not.toHaveBeenCalled();

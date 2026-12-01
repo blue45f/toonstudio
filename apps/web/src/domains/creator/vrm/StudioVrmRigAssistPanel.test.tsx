@@ -41,7 +41,7 @@ describe("StudioVrmRigAssistPanel", () => {
   it("shows the non-medical drawing notice and all versioned profile choices", () => {
     renderPanel();
     expect(screen.getByText(/스타일화된 그림 참고용 프리셋/)).toBeTruthy();
-    expect(screen.getByText(/의료 기능이 아닙니다/)).toBeTruthy();
+    expect(screen.getByText(/의료 기능이 아니에요/)).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(7);
     expect(screen.getByRole("option", { name: "제한된 연출" })).toBeTruthy();
   });

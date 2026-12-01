@@ -73,6 +73,6 @@ export function assertGoogleCallbackViewer(
 ): void {
   if (viewerUserId && viewerUserId === startedByUserId) return;
   throw new ForbiddenException(
-    "Google 연결은 시작한 계정으로 로그인한 브라우저에서만 완료할 수 있습니다. 다시 로그인한 뒤 연결을 새로 시작해 주세요.",
+    "Google 연결은 시작한 계정으로 로그인한 브라우저에서만 완료할 수 있어요. 다시 로그인한 뒤 연결을 새로 시작해 주세요.",
   );
 }

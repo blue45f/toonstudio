@@ -12,6 +12,7 @@ import { COSTUME_SLOT_LABELS } from "../vrm/studio-vrm-costume";
 import { collectStudioVrmCostumeMeshes } from "../vrm/studio-vrm-costume-runtime";
 import { inspectStudioVrmSemanticFaceMorphProfile } from "../vrm/studio-vrm-semantic-face-morph";
 
+import { sampleOriginalVrmHairColors } from "./character-shaper-custom-quality";
 import { canTintCharacterIris } from "./character-shaper-iris-tint";
 
 import type {
@@ -57,6 +58,7 @@ export const EMPTY_CHARACTER_CAPABILITY_PROFILE: CharacterCapabilityProfile = Ob
   propsReady: false,
   irisTintable: false,
   originalHairMeshCount: 0,
+  originalHairColors: null,
   surfacePaintReady: false,
 });
 
@@ -131,6 +133,14 @@ function safeIrisTintable(vrm: VRM): boolean {
   }
 }
 
+function safeSampleOriginalHairColors(vrm: VRM) {
+  try {
+    return sampleOriginalVrmHairColors(vrm);
+  } catch {
+    return null;
+  }
+}
+
 export function createCharacterCapabilityProfile(input: CreateCharacterCapabilityProfileInput): CharacterCapabilityProfile {
   const base = {
     status: input.status,
@@ -147,6 +157,7 @@ export function createCharacterCapabilityProfile(input: CreateCharacterCapabilit
       wardrobeMetricsReady: false,
       propsReady: false,
       irisTintable: false,
+      originalHairColors: null,
     });
   }
   const humanoid = detectHumanoid(input.vrm);
@@ -158,6 +169,7 @@ export function createCharacterCapabilityProfile(input: CreateCharacterCapabilit
     costumeSlots: Object.freeze(detectCostumeSlots(input.vrm)),
     propsReady: humanoid,
     irisTintable: safeIrisTintable(input.vrm),
+    originalHairColors: safeSampleOriginalHairColors(input.vrm),
   });
 }
 
@@ -178,9 +190,9 @@ function joinKorean(values: readonly string[]): string {
 function modelStatusReason(status: CharacterCapabilityProfile["status"]): string {
   switch (status) {
     case "loading":
-      return "모델을 불러오는 중입니다.";
+      return "모델을 불러오는 중이에요.";
     case "error":
-      return "모델을 불러오지 못했습니다.";
+      return "모델을 불러오지 못했어요.";
     case "ready":
       return "";
     default:
@@ -203,53 +215,53 @@ function evaluateRequirement(requirement: CharacterCapabilityRequirement, profil
       if (missing.length === requirement.ids.length) {
         return {
           status: "unavailable",
-          reason: `이 모델에는 ${labels} shape key와 적응형 얼굴 메시가 없어 적용할 수 없습니다.`,
+          reason: `이 모델에는 ${labels} shape key와 적응형 얼굴 메시가 없어 적용할 수 없어요.`,
           missing,
         };
       }
-      return { status: "partial", reason: `${labels} 조절은 이 모델에서 지원되지 않아 나머지만 적용됩니다.`, missing };
+      return { status: "partial", reason: `${labels} 조절은 이 모델에서 지원되지 않아 나머지만 적용돼요.`, missing };
     }
     case "iris-tint":
       return profile.irisTintable
         ? OK
-        : { status: "unavailable", reason: "이 모델에서 눈동자 메시를 찾지 못해 색을 입힐 수 없습니다.", missing: [] };
+        : { status: "unavailable", reason: "이 모델에서 눈동자 메시를 찾지 못해 색을 입힐 수 없어요.", missing: [] };
     case "expression": {
       if (requirement.names.length === 0) return OK;
       if (profile.expressions.length === 0) {
-        return { status: "unavailable", reason: "이 모델에는 표정(expression) 데이터가 없습니다.", missing: [...requirement.names] };
+        return { status: "unavailable", reason: "이 모델에는 표정(expression) 데이터가 없어요.", missing: [...requirement.names] };
       }
       const present = new Set(profile.expressions);
       const missing = requirement.names.filter((name) => !present.has(name));
       if (missing.length === 0) return OK;
       const labels = joinKorean(missing);
       if (missing.length === requirement.names.length) {
-        return { status: "unavailable", reason: `이 모델에 ${labels} 표정이 없어 적용할 수 없습니다.`, missing };
+        return { status: "unavailable", reason: `이 모델에 ${labels} 표정이 없어 적용할 수 없어요.`, missing };
       }
-      return { status: "partial", reason: `${labels} 표정이 없어 일부만 적용됩니다.`, missing };
+      return { status: "partial", reason: `${labels} 표정이 없어 일부만 적용돼요.`, missing };
     }
     case "wardrobe-metrics":
       return profile.wardrobeMetricsReady
         ? OK
-        : { status: "unavailable", reason: "골격 치수를 아직 재지 못해 의상을 입힐 수 없습니다.", missing: [] };
+        : { status: "unavailable", reason: "골격 치수를 아직 재지 못해 의상을 입힐 수 없어요.", missing: [] };
     case "costume-slot": {
       const present = new Set(profile.costumeSlots);
       const missing = requirement.slots.filter((slot) => !present.has(slot));
       if (missing.length < requirement.slots.length) return OK;
       const labels = joinKorean(missing.map((slot) => COSTUME_SLOT_LABELS[slot]));
-      return { status: "partial", reason: `이 모델에서 ${labels} 의상 메시를 찾지 못했습니다. 절차형 의상만 해제됩니다.`, missing };
+      return { status: "partial", reason: `이 모델에서 ${labels} 의상 메시를 찾지 못했어요. 절차형 의상만 해제돼요.`, missing };
     }
     case "props":
       return profile.propsReady
         ? OK
-        : { status: "unavailable", reason: "소품을 붙일 humanoid 본을 찾지 못했습니다.", missing: [] };
+        : { status: "unavailable", reason: "소품을 붙일 humanoid 본을 찾지 못했어요.", missing: [] };
     case "humanoid":
       return profile.humanoid
         ? OK
-        : { status: "unavailable", reason: "humanoid 본이 없는 모델에는 포즈를 적용할 수 없습니다.", missing: [] };
+        : { status: "unavailable", reason: "humanoid 본이 없는 모델에는 포즈를 적용할 수 없어요.", missing: [] };
     case "hair-original":
       return profile.originalHairMeshCount > 0
         ? OK
-        : { status: "unavailable", reason: "이 모델에서 원본 헤어 메시를 찾지 못했습니다.", missing: [] };
+        : { status: "unavailable", reason: "이 모델에서 원본 헤어 메시를 찾지 못했어요.", missing: [] };
     default:
       return OK;
   }
@@ -276,7 +288,7 @@ export function evaluateCharacterSlotEntry(
     if (requirement.kind === "expression" && entry.apply.kind === "mouth" && verdict.status === "unavailable") {
       verdict = {
         status: "partial",
-        reason: `${joinKorean(verdict.missing)} 표정이 없어 입모양 morph만 적용됩니다.`,
+        reason: `${joinKorean(verdict.missing)} 표정이 없어 입모양 morph만 적용돼요.`,
         missing: verdict.missing,
       };
     }

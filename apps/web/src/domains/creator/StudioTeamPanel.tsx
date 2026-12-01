@@ -75,11 +75,11 @@ export interface StudioTeamPanelProps {
 }
 
 const ROLE_COPY: Record<StudioTeamRole, { label: string; description: string }> = {
-  owner: { label: "소유자", description: "원고·게시 상태·작품 연결·팀 권한을 모두 관리합니다." },
-  admin: { label: "관리자", description: "원고를 공동 저장하고 팀원을 초대·관리합니다. 게시는 소유자 권한입니다." },
-  editor: { label: "편집자", description: "원고를 읽고 공동 저장합니다. 게시 상태와 팀원은 변경할 수 없습니다." },
-  commenter: { label: "검토자", description: "원고를 읽고 서버 앵커 댓글로 검토 의견을 남깁니다." },
-  viewer: { label: "열람자", description: "공유 원고를 읽기 전용으로 확인합니다." },
+  owner: { label: "소유자", description: "원고, 게시 상태, 작품 연결, 팀 권한을 모두 관리해요." },
+  admin: { label: "관리자", description: "원고를 함께 저장하고 팀원을 초대하고 관리해요. 게시는 소유자만 할 수 있어요." },
+  editor: { label: "편집자", description: "원고를 읽고 함께 저장해요. 게시 상태와 팀원은 바꿀 수 없어요." },
+  commenter: { label: "검토자", description: "원고를 읽고, 위치가 고정된 서버 댓글로 검토 의견을 남겨요." },
+  viewer: { label: "열람자", description: "공유 원고를 읽기 전용으로 봐요." },
 };
 
 const STATUS_COPY: Record<StudioTeamStatus, string> = {
@@ -131,17 +131,17 @@ function activityStateCopy(value: StudioTeamActivityState | null): string {
 function activityDescription(item: StudioTeamActivityItem): string {
   switch (item.action) {
     case "invite":
-      return `${item.actor.name} 님이 ${item.target.name} 님에게 초대를 보냈습니다.`;
+      return `${item.actor.name} 님이 ${item.target.name} 님에게 초대를 보냈어요.`;
     case "reinvite":
-      return `${item.actor.name} 님이 ${item.target.name} 님에게 초대를 다시 보냈습니다.`;
+      return `${item.actor.name} 님이 ${item.target.name} 님에게 초대를 다시 보냈어요.`;
     case "accept":
-      return `${item.actor.name} 님이 팀 초대를 수락했습니다.`;
+      return `${item.actor.name} 님이 팀 초대를 수락했어요.`;
     case "decline":
-      return `${item.actor.name} 님이 팀 초대를 거절했습니다.`;
+      return `${item.actor.name} 님이 팀 초대를 거절했어요.`;
     case "role_change":
-      return `${item.actor.name} 님이 ${item.target.name} 님의 역할을 변경했습니다.`;
+      return `${item.actor.name} 님이 ${item.target.name} 님의 역할을 바꿨어요.`;
     case "remove":
-      return `${item.actor.name} 님이 ${item.target.name} 님을 팀에서 내보냈습니다.`;
+      return `${item.actor.name} 님이 ${item.target.name} 님을 팀에서 내보냈어요.`;
   }
 }
 
@@ -267,8 +267,8 @@ function DraftCollaborationReadinessCard({
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
             {isReady
-              ? "초안 ID와 협업 관계를 유지한 채 링크 공유와 팀원 초대를 이어갈 수 있습니다."
-              : "작업실을 여는 것만으로 서버 리소스를 만들지 않습니다. 처음 링크를 공유하거나 팀원을 초대할 때만 임시 작업실을 요청합니다."}
+              ? "초안 ID와 협업 관계를 그대로 둔 채 링크 공유와 팀원 초대를 이어 갈 수 있어요."
+              : "작업실을 열기만 해서는 서버 리소스를 만들지 않아요. 처음 링크를 공유하거나 팀원을 초대할 때만 임시 작업실을 요청해요."}
           </p>
           {readiness.status === "ready" ? (
             <p className="mt-2 text-[11px] leading-relaxed text-fg-3">
@@ -280,12 +280,12 @@ function DraftCollaborationReadinessCard({
             </p>
           ) : identity.persistence === "memory-only" ? (
             <p className="mt-2 text-[11px] leading-relaxed text-warn">
-              브라우저 저장소를 사용할 수 없어 이 탭을 닫으면 초안 협업 ID가 바뀔 수 있습니다.
+              브라우저 저장소를 쓸 수 없어서 이 탭을 닫으면 초안 협업 ID가 바뀔 수 있어요.
             </p>
           ) : (
             <p className="mt-2 text-[11px] leading-relaxed text-fg-3">
-              초안 ID는 이 브라우저와 현재 계정에만 저장되며, 서버 작업실과 초대는 아직 생성되지
-              않았습니다.
+              초안 ID는 이 브라우저와 현재 계정에만 저장되고, 서버 작업실과 초대는 아직 만들어지지
+              않았어요.
             </p>
           )}
           {!isReady && onShareRequest ? (
@@ -379,7 +379,7 @@ function UnsavedInvitationInbox({
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-2">
                 현재 원고는 아직 서버에 저장되지 않았어요. 새 팀원을 초대하려면 이 작품을 한 번
-                저장해야 하지만, 다른 작품에서 받은 초대는 지금 확인할 수 있습니다.
+                저장해야 하지만, 다른 작품에서 받은 초대는 지금 확인할 수 있어요.
               </p>
             </div>
           </div>
@@ -397,7 +397,7 @@ function UnsavedInvitationInbox({
                 내 팀 초대
               </h3>
             </div>
-            <p className="mt-1 text-xs text-fg-3">응답하지 않은 작품 초대만 표시합니다.</p>
+            <p className="mt-1 text-xs text-fg-3">아직 응답하지 않은 작품 초대만 보여 줘요.</p>
           </div>
           <button
             ref={refreshButtonRef}
@@ -445,7 +445,7 @@ function UnsavedInvitationInbox({
             <Inbox className="mx-auto text-fg-3" size={25} aria-hidden="true" />
             <p className="mt-2 text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.team.noInvitations", "도착한 초대가 없어요")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              {frozenStatus2Text("studio.frozenStatus2.team.noInvitationsDesc", "새 초대를 받으면 작품과 역할을 이곳에서 확인할 수 있습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.team.noInvitationsDesc", "새 초대를 받으면 작품과 역할을 이곳에서 확인할 수 있어요.")}
             </p>
           </div>
         ) : (
@@ -571,7 +571,7 @@ function TeamActivityDetails({
       <div className="border-t border-line pt-3">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs leading-relaxed text-fg-3">
-            서버에 기록된 최근 역할·초대 변경입니다.
+            서버에 기록된 최근 역할 변경과 초대 변경이에요.
           </p>
           <button
             aria-label="팀 변경 기록 새로고침"
@@ -734,7 +734,7 @@ export function StudioTeamPanelView({
           <UserRound className="mx-auto text-fg-3" size={28} aria-hidden="true" />
           <h3 className="mt-3 text-sm font-bold text-fg">로그인이 필요해요</h3>
           <p className="mt-1.5 text-xs leading-relaxed text-fg-2">
-            팀 초대와 작품 권한은 로그인한 계정에 안전하게 연결됩니다.
+            팀 초대와 작품 권한은 로그인한 계정에 안전하게 연결돼요.
           </p>
         </div>
       </div>
@@ -818,13 +818,13 @@ export function StudioTeamPanelView({
                 팀 초대가 도착했어요
               </h3>
               <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                {ROLE_COPY[snapshot.viewer.role].label} 권한으로 이 작품에 참여할 수 있습니다.
+                {ROLE_COPY[snapshot.viewer.role].label} 권한으로 이 작품에 참여할 수 있어요.
               </p>
             </div>
           </div>
           {!invitationReady ? (
             <p className="mt-3 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
-              초대 조건이 갱신되었습니다. 패널을 닫았다가 다시 열어 최신 초대를 확인해 주세요.
+              초대 조건이 바뀌었어요. 패널을 닫았다가 다시 열어 최신 초대를 확인해 주세요.
             </p>
           ) : null}
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -858,7 +858,7 @@ export function StudioTeamPanelView({
 
       {snapshot.viewer.status === "declined" && (
         <p className="rounded-xl border border-line bg-card/70 px-3 py-3 text-xs leading-relaxed text-fg-2">
-          이 작품의 팀 초대를 거절한 상태입니다. 다시 참여하려면 작품 관리자에게 새 초대를 요청하세요.
+          이 작품의 팀 초대를 거절한 상태예요. 다시 참여하려면 작품 관리자에게 새 초대를 요청하세요.
         </p>
       )}
 
@@ -871,7 +871,7 @@ export function StudioTeamPanelView({
               <h3 id="studio-team-invite-title" className="text-sm font-bold text-fg">
                 팀원 초대
               </h3>
-              <p className="mt-0.5 text-xs text-fg-3">정확한 이름, 인증 이메일 또는 사용자 ID로 가입한 팀원을 찾습니다. 같은 이름이 여러 명이면 이메일이나 ID를 사용하세요.</p>
+              <p className="mt-0.5 text-xs text-fg-3">정확한 이름, 인증 이메일, 사용자 ID로 가입한 팀원을 찾아요. 같은 이름이 여러 명이면 이메일이나 ID를 쓰세요.</p>
             </div>
             <ShieldCheck className="shrink-0 text-accent" size={18} aria-hidden="true" />
           </div>
@@ -949,7 +949,7 @@ export function StudioTeamPanelView({
         </div>
         {!canManageMembers ? (
           <p className="mt-2 text-xs leading-relaxed text-fg-3">
-            전체 팀 명단은 소유자와 관리자에게만 표시됩니다.
+            전체 팀 명단은 소유자와 관리자에게만 보여요.
           </p>
         ) : null}
 
@@ -958,7 +958,7 @@ export function StudioTeamPanelView({
             <UsersRound className="mx-auto text-fg-3" size={26} aria-hidden="true" />
             <p className="mt-2 text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.team.noMembers", "표시할 팀원이 없어요")}</p>
             <p className="mt-1 text-xs text-fg-3">
-              {frozenStatus2Text("studio.frozenStatus2.team.noMembersDesc", "권한이 있다면 위 초대 양식에서 첫 팀원을 추가할 수 있습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.team.noMembersDesc", "권한이 있다면 위 초대 양식에서 첫 팀원을 추가할 수 있어요.")}
             </p>
           </div>
         ) : (
@@ -1124,9 +1124,9 @@ export function StudioTeamPanelView({
           <ChevronDown className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" size={15} aria-hidden="true" />
         </summary>
         <p className="border-t border-line pt-3 text-xs leading-relaxed text-fg-3">
-          공유 원고 읽기와 공동 저장은 로그인 세션과 작품 권한을 서버에서 확인합니다. 패널을 닫아도
-          커서·접속 상태·페이지 따라가기는 유지됩니다. 이 기기 테스트 모드는 다른 사용자와 연결하지
-          않고 동일 브라우저 탭에서만 동작합니다. 검토 중 편집 제한은 실시간 요소 점유와 별도입니다.
+          공유 원고를 읽거나 함께 저장할 때는 서버에서 로그인 세션과 작품 권한을 확인해요. 패널을 닫아도
+          커서, 접속 상태, 페이지 따라가기는 유지돼요. 이 기기 테스트 모드는 다른 사용자와 연결하지
+          않고 같은 브라우저의 탭끼리만 동작해요. 검토 중 편집 제한은 실시간 요소 점유와는 따로 적용돼요.
         </p>
       </details>
     </div>
@@ -1250,7 +1250,7 @@ export function StudioTeamPanel({
         ) {
           setSnapshot(null);
           setSnapshotAuthScopeKey(null);
-          setLoadError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.workspaceLoadFailed", "팀 작업 공간을 불러오지 못했습니다.")));
+          setLoadError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.workspaceLoadFailed", "팀 작업 공간을 불러오지 못했어요.")));
           setLoadErrorAuthScopeKey(authScopeKey);
         }
       })
@@ -1290,7 +1290,7 @@ export function StudioTeamPanel({
           isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)
         ) {
           setInvitations([]);
-          setInvitationsError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.invitationsLoadFailed", "받은 팀 초대를 불러오지 못했습니다.")));
+          setInvitationsError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.invitationsLoadFailed", "받은 팀 초대를 불러오지 못했어요.")));
         }
       })
       .finally(() => {
@@ -1335,7 +1335,7 @@ export function StudioTeamPanel({
         ) {
           setActivity([]);
           setActivityScope(requestScope);
-          setActivityError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.activityLoadFailed", "팀 변경 기록을 불러오지 못했습니다.")));
+          setActivityError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.activityLoadFailed", "팀 변경 기록을 불러오지 못했어요.")));
         }
       })
       .finally(() => {
@@ -1478,7 +1478,7 @@ export function StudioTeamPanel({
         setNotice(error.message);
         setReloadKey((value) => value + 1);
       } else {
-        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.permissionChangeFailed", "팀 권한을 변경하지 못했습니다.")));
+        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.permissionChangeFailed", "팀 권한을 변경하지 못했어요.")));
       }
       return false;
     } finally {
@@ -1492,7 +1492,7 @@ export function StudioTeamPanel({
     event.preventDefault();
     const userId = inviteUserId.trim();
     if (!workId || !userId) return;
-    void runMutation("invite", "팀 초대를 보냈습니다.", () =>
+    void runMutation("invite", "팀 초대를 보냈어요.", () =>
       inviteStudioTeamMember(workId, { userId, role: inviteRole })
     ).then((succeeded) => {
       if (succeeded) setInviteUserId("");
@@ -1501,14 +1501,14 @@ export function StudioTeamPanel({
 
   function handleRoleChange(userId: string, role: StudioTeamAssignableRole) {
     if (!workId) return;
-    void runMutation(`role:${userId}`, "팀원 역할을 변경했습니다.", () =>
+    void runMutation(`role:${userId}`, "팀원 역할을 바꿨어요.", () =>
       updateStudioTeamMemberRole(workId, userId, role)
     );
   }
 
   function handleRemove(userId: string) {
     if (!workId) return;
-    void runMutation(`remove:${userId}`, "팀원을 내보냈습니다.", () =>
+    void runMutation(`remove:${userId}`, "팀원을 내보냈어요.", () =>
       removeStudioTeamMember(workId, userId)
     ).then((succeeded) => {
       if (!succeeded) return;
@@ -1524,18 +1524,18 @@ export function StudioTeamPanel({
     if (!workId || !authScopeKey) return;
     const invitationId = visibleSnapshot?.viewer.invitationId;
     if (!invitationId) {
-      setActionError(frozenStatus2Text("studio.frozenStatus2.team.invitationCheckFailed", "최신 초대 조건을 확인하지 못했습니다. 패널을 다시 열어 주세요."));
+      setActionError(frozenStatus2Text("studio.frozenStatus2.team.invitationCheckFailed", "최신 초대 조건을 확인하지 못했어요. 패널을 다시 열어 주세요."));
       return;
     }
     void runMutation(
       `invitation:${action}`,
-      action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했습니다.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했습니다."),
+      action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했어요.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했어요."),
       async () => {
         await respondToStudioTeamInvitation(workId, action, invitationId);
         try {
           return await getStudioTeam(workId);
         } catch (error) {
-          throw new StudioTeamPostAcknowledgementRefreshError(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.refreshAfterAccept", "초대 수락은 완료됐지만 최신 팀 정보를 불러오지 못했습니다. 다시 시도해 주세요.") : frozenStatus2Text("studio.frozenStatus2.team.refreshAfterDecline", "초대 거절은 완료됐지만 최신 팀 정보를 불러오지 못했습니다. 다시 시도해 주세요."), { cause: error });
+          throw new StudioTeamPostAcknowledgementRefreshError(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.refreshAfterAccept", "초대 수락은 완료됐지만 최신 팀 정보를 불러오지 못했어요. 다시 시도해 주세요.") : frozenStatus2Text("studio.frozenStatus2.team.refreshAfterDecline", "초대 거절은 완료됐지만 최신 팀 정보를 불러오지 못했어요. 다시 시도해 주세요."), { cause: error });
         }
       }
     ).then((succeeded) => {
@@ -1573,7 +1573,7 @@ export function StudioTeamPanel({
         invitation.workId === invitedWorkId && invitation.invitationId === invitationId
     );
     if (!currentInvitation) {
-      setActionError("초대가 갱신되었습니다. 최신 목록을 다시 불러와 주세요.");
+      setActionError("초대가 바뀌었어요. 최신 목록을 다시 불러와 주세요.");
       return;
     }
 
@@ -1592,7 +1592,7 @@ export function StudioTeamPanel({
       );
       if (action === "accept") setSharedWorksRefreshKey((value) => value + 1);
       setInboxFocusTarget(nextFocusTarget);
-      setNotice(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했습니다.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했습니다."));
+      setNotice(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했어요.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했어요."));
     } catch (error) {
       if (!isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)) return;
       if (shouldReloadStudioTeamInvitation(error)) {
@@ -1601,7 +1601,7 @@ export function StudioTeamPanel({
         setInvitationsLoaded(false);
         setInvitationsReloadKey((value) => value + 1);
       } else {
-        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.respondFailed", "팀 초대에 응답하지 못했습니다.")));
+        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.respondFailed", "팀 초대에 응답하지 못했어요.")));
       }
     } finally {
       if (isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)) {
@@ -1668,7 +1668,7 @@ export function StudioTeamPanel({
               팀 작업 공간
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3" id={descriptionId}>
-              사람과 권한을 관리하거나 필요한 실시간 세션을 시작합니다.
+              사람과 권한을 관리하거나, 필요한 실시간 세션을 시작해요.
             </p>
           </div>
           <button
@@ -1722,7 +1722,7 @@ export function StudioTeamPanel({
             />
           ) : workId ? (
             <div className="mx-4 mt-4 rounded-xl border border-line bg-card/55 p-4 text-sm leading-7 text-fg-2 sm:mx-5">
-              {visibleLoading ? "실시간 세션 권한을 확인하고 있어요." : "이 작품의 열람 권한을 수락하면 공동 편집·채팅·화면 공유를 시작할 수 있어요."}
+              {visibleLoading ? "실시간 세션 권한을 확인하고 있어요." : "이 작품의 열람 권한을 수락하면 공동 편집, 채팅, 화면 공유를 시작할 수 있어요."}
             </div>
           ) : null}
             </>

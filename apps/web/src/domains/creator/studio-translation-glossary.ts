@@ -255,7 +255,7 @@ export function findStudioTranslationMemoryGlossaryConflicts(input: {
         kind: "ambiguous-rule",
         sourceTerm: group.displaySource,
         expectedTargets,
-        message: `“${group.displaySource}”에 서로 다른 용어집 번역이 지정되어 있습니다.`,
+        message: `“${group.displaySource}”에 서로 다른 용어집 번역이 지정되어 있어요.`,
       });
       continue;
     }
@@ -267,7 +267,7 @@ export function findStudioTranslationMemoryGlossaryConflicts(input: {
         kind: "missing-target",
         sourceTerm: group.displaySource,
         expectedTargets,
-        message: `“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않습니다.`,
+        message: `“${group.displaySource}”은(는) “${expectedTargets[0]}” 규칙과 일치하지 않아요.`,
       });
     }
   }

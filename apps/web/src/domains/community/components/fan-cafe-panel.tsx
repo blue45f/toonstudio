@@ -55,8 +55,8 @@ export { FanPostReplySection } from "./fan-cafe-reply-section";
 export type { FanCafeComposeLock };
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("FanCafePanel", ko, en);
-const POSTS_LOAD_ERROR = () => bi("커뮤니티 글을 불러오지 못했습니다.", "Couldn't load community posts.");
-const MORE_POSTS_LOAD_ERROR = () => bi("글을 더 불러오지 못했습니다.", "Couldn't load more posts.");
+const POSTS_LOAD_ERROR = () => bi("커뮤니티 글을 불러오지 못했어요.", "Couldn't load community posts.");
+const MORE_POSTS_LOAD_ERROR = () => bi("글을 더 불러오지 못했어요.", "Couldn't load more posts.");
 const SORT_ORDER = ["recent", "popular"] as const;
 
 /** 빈 목록일 때 보여줄 안내 카드 — 전달한 페이지에서만 ActionableEmptyState로 렌더링된다. */
@@ -477,11 +477,11 @@ export function FanCafePanel({
         },
         {
           headers: authHeaders,
-          errorMessage: "팬카페 글을 저장하지 못했습니다. 입력한 내용은 유지됩니다.",
+          errorMessage: "팬카페 글을 저장하지 못했어요. 입력한 내용은 유지돼요.",
         },
       );
       if (!created || typeof created !== "object") {
-        throw new Error("팬카페 글 응답이 유효하지 않습니다.");
+        throw new Error("팬카페 글 응답이 유효하지 않아요.");
       }
       celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 18 });
       onTopLevelPostCreated?.(created);
@@ -493,7 +493,7 @@ export function FanCafePanel({
         (!queryText || `${created.title} ${created.text}`.toLowerCase().includes(queryText));
 
       if (!shouldInsert) {
-        setError("현재 필터/검색 조건과 달라 목록에 바로 반영되지 않습니다.");
+        setError("현재 필터/검색 조건과 달라 목록에 바로 반영되지 않아요.");
       } else {
         setError(null);
         setPosts((current) => {
@@ -513,7 +513,7 @@ export function FanCafePanel({
       clearComposerDraft();
       setRefreshTick((current) => current + 1);
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, "팬카페 글을 저장하지 못했습니다. 입력한 내용은 유지됩니다."));
+      setError(await getApiErrorMessage(caught, "팬카페 글을 저장하지 못했어요. 입력한 내용은 유지돼요."));
     } finally {
       setIsSubmittingPost(false);
     }
@@ -762,7 +762,7 @@ export function FanCafePanel({
               role="status"
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel/60 px-3.5 py-2 text-xs text-fg-2"
             >
-              <span className="min-w-0 flex-1">최신 글을 확인하지 못해 마지막으로 불러온 목록을 표시합니다.</span>
+              <span className="min-w-0 flex-1">최신 글을 확인하지 못해 마지막으로 불러온 목록을 표시해요.</span>
               <button
                 type="button"
                 onClick={refreshNow}
@@ -815,8 +815,8 @@ export function FanCafePanel({
                 <MessageCircle className="mx-auto mb-2.5 text-fg-3" size={20} aria-hidden="true" />
                 <p className="text-sm font-medium text-fg">
                   {hasActiveFilters
-                    ? bi("검색 조건에 맞는 글이 없습니다.", "No posts match your filters.")
-                    : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "아직 팬카페 글이 없습니다.")}
+                    ? bi("검색 조건에 맞는 글이 없어요.", "No posts match your filters.")
+                    : translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "아직 팬카페 글이 없어요.")}
                 </p>
                 <p className="mt-1 text-xs text-fg-3">
                   {hasActiveFilters

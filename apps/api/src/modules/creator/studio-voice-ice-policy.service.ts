@@ -53,12 +53,12 @@ function parseStunUrls(value: string | undefined): readonly string[] {
   if (!value) return [];
   const urls = [...new Set(value.split(/[\s,]+/u).map((url) => url.trim()).filter(Boolean))];
   if (urls.length > STUDIO_VOICE_ICE_MAX_URLS_PER_KIND) {
-    throw new Error(`Studio STUN 주소는 최대 ${STUDIO_VOICE_ICE_MAX_URLS_PER_KIND}개까지 설정할 수 있습니다.`);
+    throw new Error(`Studio STUN 주소는 최대 ${STUDIO_VOICE_ICE_MAX_URLS_PER_KIND}개까지 설정할 수 있어요.`);
   }
   for (const url of urls) {
     StudioVoiceIceUrlSchema.parse(url);
     if (!/^(?:stun|stuns):/i.test(url)) {
-      throw new Error("STUDIO_VOICE_STUN_URLS에 stun: 계열이 아닌 주소가 포함되어 있습니다.");
+      throw new Error("STUDIO_VOICE_STUN_URLS에 stun: 계열이 아닌 주소가 포함되어 있어요.");
     }
   }
   return Object.freeze(urls);
@@ -90,7 +90,7 @@ export function issueStudioVoiceIcePolicy(options: {
   const { configuration } = options;
   const nowMs = options.nowMs ?? Date.now();
   if (!Number.isFinite(nowMs) || nowMs < 0) {
-    throw new Error("ICE 정책 발급 시각이 올바르지 않습니다.");
+    throw new Error("ICE 정책 발급 시각이 올바르지 않아요.");
   }
 
   const issuedAtSeconds = Math.floor(nowMs / 1_000);
@@ -123,7 +123,7 @@ export class StudioVoiceIcePolicyService {
       !rateLimit(`studio-screen-ice:work:${userId}:${workId}`, 12, 60_000)
     ) {
       throw new HttpException(
-        "화면 공유 연결 설정 요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.",
+        "화면 공유 연결 설정 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS
       );
     }
@@ -134,7 +134,7 @@ export class StudioVoiceIcePolicyService {
       team.viewer.status !== "active" ||
       !team.viewer.capabilities.view
     ) {
-      throw new ForbiddenException("이 작품의 화면 공유를 볼 권한이 없습니다.");
+      throw new ForbiddenException("이 작품의 화면 공유를 볼 권한이 없어요.");
     }
     return issueStudioVoiceIcePolicy({
       configuration: this.configuration,
@@ -152,7 +152,7 @@ export class StudioVoiceIcePolicyService {
       !rateLimit(`studio-voice-ice:work:${userId}:${workId}`, 12, 60_000)
     ) {
       throw new HttpException(
-        "음성 연결 설정 요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.",
+        "음성 연결 설정 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.",
         HttpStatus.TOO_MANY_REQUESTS
       );
     }
@@ -163,7 +163,7 @@ export class StudioVoiceIcePolicyService {
       team.viewer.status !== "active" ||
       !team.viewer.capabilities.view
     ) {
-      throw new ForbiddenException("이 작품의 음성 대화에 참여할 권한이 없습니다.");
+      throw new ForbiddenException("이 작품의 음성 대화에 참여할 권한이 없어요.");
     }
     return issueStudioVoiceIcePolicy({
       configuration: this.configuration,

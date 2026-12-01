@@ -70,6 +70,9 @@ describe("VRM V12 surface-paint product boundary", () => {
       expect(poserSource).toContain(`"${reason}"`);
     }
     expect(poserSource).toContain('addEventListener("webglcontextlost"');
+    expect(poserSource).toContain('gl.domElement.addEventListener("pointerleave", cancelPointerLeave)');
+    const actor = between(poserSource, "function VrmActor({", "onLostPointerCapture={cancelTexturePaint}");
+    expect(actor).not.toContain("onPointerLeave=");
     expect(toolSource.match(/await this\.executeStroke\(\{/gu)).toHaveLength(1);
     expect(toolSource).toContain("maxOperations: this.maxOperations");
     expect(adapterSource).toContain("commit: true");
@@ -106,8 +109,8 @@ describe("VRM V12 surface-paint product boundary", () => {
     expect(panelSource).toContain("직접 그리기 지원 범위");
     expect(panelSource).toContain("surfaceBrushUnavailableReason");
     expect(panelSource).toContain('data-testid="vrm-surface-brush-controls"');
-    expect(poserSource).toContain("검증된 round 촉 기반 3D 표면 브러시입니다");
-    expect(poserSource).toContain("stamp/image 촉과 wet/smudge 혼색은 아직 지원하지 않습니다");
+    expect(poserSource).toContain("검증된 round 촉 기반 3D 표면 브러시예요");
+    expect(poserSource).toContain("stamp/image 촉과 wet/smudge 혼색은 아직 지원하지 않아요");
     expect(poserSource).toContain('return tool === "brush"');
     expect(panelSource).not.toContain('onSettingsChange({ tool: "brush" })');
     expect(toolSource).toContain('code: "memory"');

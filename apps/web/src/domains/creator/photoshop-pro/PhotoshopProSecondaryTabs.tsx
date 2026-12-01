@@ -541,7 +541,7 @@ export function PhotoshopChannelBatchTabPanel({
             onClick={() => {
               const seq = finalizeActionSequence(recorder, {
                 id: "custom-recorded-seq", name: "내가 녹화한 보정 순서",
-                description: "기록한 보정 단계를 순서대로 다시 실행합니다.",
+                description: "기록한 보정 단계를 순서대로 다시 실행해요.",
               });
               void runLiveRaster(seq.name, (buf) => replayActionSequence(buf, seq).output);
             }}

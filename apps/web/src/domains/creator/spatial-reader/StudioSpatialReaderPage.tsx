@@ -411,7 +411,7 @@ export function StudioSpatialReaderPage() {
       if (!runtime.current) throw new Error(bt("먼저 공간 보기를 켠 뒤 AR/VR 버튼을 눌러주세요.", "Turn on the spatial view before pressing AR/VR."));
       await runtime.current.enter(mode);
     } catch (cause) {
-      setError(errorText(cause, bt("이 기기에서 공간 세션을 열지 못했어요. 일반 감상은 사용할 수 있습니다.", "Couldn't start an immersive session on this device. Flat reading still works.")));
+      setError(errorText(cause, bt("이 기기에서 공간 세션을 열지 못했어요. 일반 감상은 사용할 수 있어요.", "Couldn't start an immersive session on this device. Flat reading still works.")));
     }
   }
 
@@ -655,7 +655,7 @@ export function StudioSpatialReaderPage() {
                   >
                     <p className="text-xs text-fg-2">
                       {bt(
-                        "조건에 맞는 컷이 없습니다 (0건). 현재 감상 중인 컷 위치는 그대로 유지됩니다.",
+                        "조건에 맞는 컷이 없어요 (0건). 현재 감상 중인 컷 위치는 그대로 유지돼요.",
                         "No panels match the filter (0 results). Your current panel position is preserved.",
                       )}
                     </p>
@@ -686,7 +686,7 @@ export function StudioSpatialReaderPage() {
             >
               <p className="text-xs leading-relaxed text-fg-2">
                 {bt(
-                  "일부 컷 이미지를 불러오지 못해 원본 작품이 아닌 ‘이미지 로드 실패 대체 표시’로 보여 주고 있어요. 원본 작품 데이터는 변경되지 않았습니다.",
+                  "일부 컷 이미지를 불러오지 못해 원본 작품이 아닌 ‘이미지 로드 실패 대체 표시’로 보여 주고 있어요. 원본 작품 데이터는 변경되지 않았어요.",
                   "Some panel images failed to load and are shown with an explicit fallback placeholder instead of the original artwork. Your original work data is unchanged.",
                 )}
               </p>
@@ -760,7 +760,7 @@ export function StudioSpatialReaderPage() {
       ) : !busy ? (
         <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-line bg-panel/30 px-6 py-12 text-center">
           <BookOpen size={28} aria-hidden className="text-accent" />
-          <p className="text-sm font-semibold text-fg">{bt("작품을 열면 이곳에서 감상합니다", "Your work will appear here")}</p>
+          <p className="text-sm font-semibold text-fg">{bt("작품을 열면 이곳에서 감상해요", "Your work will appear here")}</p>
           <p className="max-w-md text-xs leading-relaxed text-fg-2">
             {bt("위에서 컷 이미지나 작품 파일을 고르거나, 샘플로 먼저 체험해 보세요.", "Choose panel images or a work file above, or try the sample first.")}
           </p>

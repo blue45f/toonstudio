@@ -236,7 +236,7 @@ export function KaistoryLearningPlatformSection() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             초등 3-4·초등 5-6·중학·고등 수학·과학(물리·화학·생물·지구과학) 6단계 커리큘럼 설계부터
-            KaTeX 수식 학습카드, AI 서술형 채점, 반복 오답노트, 포인트 1주일 열람권까지 통합 제공합니다.
+            KaTeX 수식 학습카드, AI 서술형 채점, 반복 오답노트, 포인트 1주일 열람권까지 통합 제공해요.
           </p>
         </div>
 

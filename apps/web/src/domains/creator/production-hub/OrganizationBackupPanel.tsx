@@ -122,13 +122,13 @@ export function OrganizationBackupPanel({
       setStatus(
         missing > 0
           ? bt(
-              `백업 파일을 만들었습니다. 감사 로그를 읽을 수 없는 팀 ${missing}개는 파일에 "포함 못 함"으로 표시했습니다.`,
+              `백업 파일을 만들었어요. 감사 로그를 읽을 수 없는 팀 ${missing}개는 파일에 "포함 못 함"으로 표시했어요.`,
               `Backup file created. ${missing} team(s) whose audit log couldn't be read are marked as not included in the file.`,
             )
-          : bt("백업 파일을 만들었습니다.", "Backup file created."),
+          : bt("백업 파일을 만들었어요.", "Backup file created."),
       );
     } catch (cause) {
-      setError(await getApiErrorMessage(cause, bt("백업을 만들지 못했습니다. 팀 정보를 다시 불러와 주세요.", "Couldn't create the backup. Please reload your team information.")));
+      setError(await getApiErrorMessage(cause, bt("백업을 만들지 못했어요. 팀 정보를 다시 불러와 주세요.", "Couldn't create the backup. Please reload your team information.")));
     } finally {
       setBusy(false);
     }
@@ -144,7 +144,7 @@ export function OrganizationBackupPanel({
       const summary = parseOrganizationBackup(await file.text());
       setVerification(summary);
     } catch {
-      setVerifyError(bt("올바른 조직 백업 파일이 아닙니다. 내용이 손상됐거나 다른 파일일 수 있습니다.", "This isn't a valid organization backup file. It may be damaged or a different file."));
+      setVerifyError(bt("올바른 조직 백업 파일이 아니에요. 내용이 손상됐거나 다른 파일일 수 있어요.", "This isn't a valid organization backup file. It may be damaged or a different file."));
     }
   }
 
@@ -152,7 +152,7 @@ export function OrganizationBackupPanel({
     <div>
       <p className="text-sm leading-6 text-fg-2">
         {bt(
-          "구성원 명단·작품 목록·감사 로그·조직 설정을 조직 단위 파일 1개로 내보냅니다. 원고 본문과 초대 이메일·토큰은 담지 않습니다. 받은 파일은 아래 검증으로 다른 환경에서도 내용을 확인할 수 있습니다.",
+          "구성원 명단, 작품 목록, 감사 로그, 조직 설정을 조직 단위 파일 1개로 내보내요. 원고 본문과 초대 이메일·토큰은 담지 않아요. 받은 파일은 아래 검증으로 다른 환경에서도 내용을 확인할 수 있어요.",
           "Export the member roster, project list, audit log, and organization settings as one organization-level file. Manuscript content and invite emails or tokens are never included. Anyone can check a received file with the verification below, in any environment.",
         )}
       </p>
@@ -188,7 +188,7 @@ export function OrganizationBackupPanel({
         <input ref={fileInputRef} type="file" accept="application/json,.json" className="hidden" onChange={(event) => void verifyBackupFile(event)} />
       </div>
       {linkedTeams.length === 0 && (
-        <p className="mt-2 text-sm text-fg-2">{bt("연결한 팀이 없어 내보낼 구성원·작품이 없습니다. 먼저 위에서 팀을 연결해 주세요.", "No linked teams yet, so there are no members or projects to export. Link a team above first.")}</p>
+        <p className="mt-2 text-sm text-fg-2">{bt("연결한 팀이 없어 내보낼 구성원·작품이 없어요. 먼저 위에서 팀을 연결해 주세요.", "No linked teams yet, so there are no members or projects to export. Link a team above first.")}</p>
       )}
       {status && <p role="status" className="mt-3 text-sm">{status}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
@@ -196,7 +196,7 @@ export function OrganizationBackupPanel({
       {verifyError && <p role="alert" className="mt-3 text-sm text-bad">{verifyError}</p>}
       {verification && (
         <div className="mt-4 rounded-lg border border-line p-3" role="status">
-          <p className="font-bold">{bt("검증 완료 — 올바른 조직 백업 파일입니다", "Verified — this is a valid organization backup file")}</p>
+          <p className="font-bold">{bt("검증 완료: 올바른 조직 백업 파일이에요", "Verified — this is a valid organization backup file")}</p>
           <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
             <div><dt className="text-fg-2">{bt("조직", "Organization")}</dt><dd>{verification.organizationName}</dd></div>
             <div><dt className="text-fg-2">{bt("내보낸 시각", "Exported at")}</dt><dd>{new Date(verification.exportedAt).toLocaleString(bt("ko-KR", "en-US"))}</dd></div>
@@ -207,12 +207,12 @@ export function OrganizationBackupPanel({
             </div>
           </dl>
           {verification.missingAuditWorkspaceIds.length > 0 && (
-            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 포함되지 않은 팀이 ${verification.missingAuditWorkspaceIds.length}개 있습니다(권한·오류).`, `${verification.missingAuditWorkspaceIds.length} team(s) have no audit log in this file (permission or error).`)}</p>
+            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 포함되지 않은 팀이 ${verification.missingAuditWorkspaceIds.length}개 있어요(권한·오류).`, `${verification.missingAuditWorkspaceIds.length} team(s) have no audit log in this file (permission or error).`)}</p>
           )}
           {verification.truncatedAuditWorkspaceIds.length > 0 && (
-            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 상한까지만 담긴 팀이 ${verification.truncatedAuditWorkspaceIds.length}개 있습니다.`, `${verification.truncatedAuditWorkspaceIds.length} team(s) have a truncated audit log (page limit).`)}</p>
+            <p className="mt-2 text-sm text-warn">{bt(`감사 로그가 상한까지만 담긴 팀이 ${verification.truncatedAuditWorkspaceIds.length}개 있어요.`, `${verification.truncatedAuditWorkspaceIds.length} team(s) have a truncated audit log (page limit).`)}</p>
           )}
-          <p className="mt-2 text-xs text-fg-3">{bt(`내용 체크섬 ${verification.checksum} — 구조·개수·체크섬이 모두 일치할 때만 이 화면이 표시됩니다.`, `Content checksum ${verification.checksum} — this panel only appears when structure, counts, and checksum all match.`)}</p>
+          <p className="mt-2 text-xs text-fg-3">{bt(`내용 체크섬 ${verification.checksum}: 구조, 개수, 체크섬이 모두 일치할 때만 이 화면이 표시돼요.`, `Content checksum ${verification.checksum} — this panel only appears when structure, counts, and checksum all match.`)}</p>
         </div>
       )}
     </div>

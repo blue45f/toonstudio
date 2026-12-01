@@ -49,7 +49,7 @@ async function installWorkerBridge() {
     addEventListener: (type: string, listener: Listener): void => { if (type === "message") workerListener = listener; },
     postMessage: (message: unknown, transfer: Transferable[] = []): void => {
       const delivered: unknown = structuredClone(message, { transfer });
-      if (!isStudioBg3dSkpWorkerResponse(delivered)) throw new Error("Worker 응답 계약이 올바르지 않습니다.");
+      if (!isStudioBg3dSkpWorkerResponse(delivered)) throw new Error("Worker 응답 계약이 올바르지 않아요.");
       posted.push(delivered);
       workers.at(-1)?.deliver(delivered);
     },

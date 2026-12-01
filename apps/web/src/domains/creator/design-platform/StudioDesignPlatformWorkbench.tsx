@@ -267,7 +267,7 @@ export function StudioDesignPlatformWorkbench({
   }[] = [
     { id: "magic-switch", labelKo: "1. 매직 스위치 · 멀티포맷 변환", subtitleKo: "캔바·미리캔버스·픽슬러 12종 규격 자동 재배치·생성형 확장·단행본 책등 계산", icon: Maximize2 },
     { id: "title-warp", labelKo: "2. 웹툰 타이틀 · 워프 타이포", subtitleKo: "키틀(Kittl)·미리캔버스 베지어 곡선 워프·3D 돌출·다중 외곽선 로고 합성", icon: Type },
-    { id: "brand-shuffle", labelKo: "3. 스타일 셔플 · 브랜드 가드레일", subtitleKo: "원클릭 팔레트·폰트 페어링 셔플, 망고보드(777/774/770)·어도비 슬롯 잠금", icon: Palette },
+    { id: "brand-shuffle", labelKo: "3. 스타일 셔플 · 브랜드 가드레일", subtitleKo: "팔레트와 폰트 조합 섞기, 망고보드(777/774/770)·어도비식 슬롯 잠금", icon: Palette },
     { id: "bulk-mockup", labelKo: "4. 회차 대량 생성 · 굿즈 · 라이선스", subtitleKo: "캔바 Bulk Create·Polotno 다중 페이지·키틀 굿즈 칼선·프리플라이트 감사", icon: Layers },
   ];
 
@@ -290,7 +290,7 @@ export function StudioDesignPlatformWorkbench({
     const nextPack = shuffleSeriesStylePack(currentStylePack.id);
     setStylePackId(nextPack.id);
     setProposedColorHex(nextPack.palette.accentPrimary);
-    setStatusMessage(`스타일 팩을 ‘${nextPack.label}’ 조합으로 전환했습니다.`);
+    setStatusMessage(`스타일 팩을 ‘${nextPack.label}’ 조합으로 전환했어요.`);
   };
 
   const handleAddEpisodeRow = () => {
@@ -304,7 +304,7 @@ export function StudioDesignPlatformWorkbench({
       ageRating: "15+",
     };
     setEpisodeRows((prev) => [...prev, newRow]);
-    setStatusMessage(`${nextEpNum}화 대량 생성(Bulk Create) 행을 추가했습니다.`);
+    setStatusMessage(`${nextEpNum}화 대량 생성(Bulk Create) 행을 추가했어요.`);
   };
 
   return (
@@ -332,7 +332,7 @@ export function StudioDesignPlatformWorkbench({
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
             {bt(
-              "웹툰 원고·표지·SNS 카드뉴스·유튜브 썸네일·단행본 표지·IP 굿즈를 단일 작품 자산에서 원클릭으로 리사이즈하고, 워프 타이틀 로고와 회차별 대량 배너를 즉시 합성합니다.",
+              "작품 하나의 그림으로 웹툰 원고, 표지, SNS 카드뉴스, 유튜브 썸네일, 단행본 표지, IP 굿즈 크기를 한 번에 맞추고, 휘어진 타이틀 로고와 회차별 배너를 바로 만들어요.",
               "Resize webtoon manuscripts, covers, social cards, thumbnails, print spreads and IP goods from a single source with warp typography and bulk episode generation.",
             )}
           </p>
@@ -456,7 +456,7 @@ export function StudioDesignPlatformWorkbench({
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <p className="font-bold text-fg">
-                원클릭 5종 동시 일괄 변환 요약 ({batchMagicSwitchResults.length}개 타깃 완료)
+                5종 동시 일괄 변환 요약 ({batchMagicSwitchResults.length}개 타깃 완료)
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {batchMagicSwitchResults.map((item) => (

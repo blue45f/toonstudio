@@ -1,7 +1,8 @@
-import { collectStudioOfflineDrawingUrls } from "./src/app/service-worker/studio-service-worker-drawing-plan";
+import { localBg3dCatalogPlugin } from "./config/local-bg3d-catalog";
+import { collectBuiltStudioOfflineDrawingUrls } from "./config/studio-offline-drawing-assets";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
@@ -15,6 +16,8 @@ import { compactBootstrapAssets } from "./config/compact-bootstrap-assets";
 import { createStudioManualChunks } from "./config/vite-manual-chunks";
 import { pigmentLicenseBoundaryPlugin } from "./config/vite-pigment-license-boundary";
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
+import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
+import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
 import { STUDIO_I18N_NAMESPACES } from "./src/shared/lib/i18n-asset-manifest";
 import {
   STUDIO_SERVICE_WORKER_STATIC_CRITICAL_URLS,
@@ -41,11 +44,7 @@ const reactCompilerRuntimeInteropModule = path.resolve(
 const reactCompilerRuntimeCommonJsModule = nodeRequire.resolve("react/compiler-runtime");
 
 const apiTarget = process.env.NEST_API_URL ?? "http://127.0.0.1:4001";
-// Chunks that must never be pulled into the entry document's <link rel="modulepreload"> set.
-// A modulepreload is a highest-priority fetch on every route, so anything here competes with the
-// entry script and the render-blocking stylesheet for the first round trip.
-// "i18n" covers the shared dictionary chunk and the route i18n loaders: translations resolve
-// through an explicit ko/en fallback chain, so nothing on the critical path blocks on them.
+// 첫 화면의 스크립트·스타일과 대역폭을 다투는 청크. 번역은 ko/en 폴백으로 불러온다.
 const ENTRY_PRELOAD_EXCLUSIONS = [
   "studio-konva-runtime",
   "StudioVrmPoser",
@@ -517,7 +516,7 @@ function studioServiceWorkerPlugin(): Plugin {
         );
       }
 
-      const offlineUrls = collectStudioOfflineDrawingUrls(manifest, readdirSync(path.join(outDir, "assets")));
+      const offlineUrls = collectBuiltStudioOfflineDrawingUrls(manifest, outDir);
       const offlineBytes = offlineUrls.reduce((total, url) => total + (sizeOf(url) ?? 0), 0);
       if (offlineUrls.length > 1024 || offlineBytes > 32 * 1024 * 1024) {
         throw new Error("Offline drawing pack exceeds budget");
@@ -647,11 +646,13 @@ function bundleVisualizerPlugin(): Promise<Plugin> | null {
   );
 }
 
-export default defineConfig(({ command, mode }) => ({
+export default defineConfig(({ command, mode, isPreview }) => ({
   ...(command === "build" ? { customLogger: createStudioBuildLogger() } : {}),
   ...viteServeCacheConfig(command),
   plugins: [
+    localBg3dCatalogPlugin({ command, mode, isPreview }, process.env.TOONSTUDIO_LOCAL_SCENE_CATALOG, repositoryRoot),
     pigmentLicenseBoundaryPlugin(),
+    studioFoleyImportHashPlugin(),
     threeTslVrmCompatPlugin(),
     preferImplementationOverTestModulePlugin(),
     studioCrossOriginIsolationPlugin(),
@@ -708,13 +709,10 @@ export default defineConfig(({ command, mode }) => ({
     plugins: () => [pigmentLicenseBoundaryPlugin("worker"), threeTslVrmCompatPlugin()],
   },
   optimizeDeps: {
-    // Browser acceptance needs only the exercised route graph. Disabling discovery there avoids
-    // prebundling every heavyweight 2D/3D engine before the manuscript checks can start.
+    // 브라우저 검증은 실제로 여는 편집기의 CommonJS 의존성만 미리 변환한다.
     ...(process.env.TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS === "1"
       ? {
           noDiscovery: true,
-          // React's CommonJS compatibility entries still require prebundling; all heavyweight
-          // Studio engines stay outside the acceptance startup graph.
           include: [
             "react",
             "react-dom",
@@ -733,6 +731,9 @@ export default defineConfig(({ command, mode }) => ({
             "react-konva > react-reconciler",
             "react-konva > react-reconciler/constants.js",
             "react-konva > scheduler",
+            // 원고의 3D 편집기를 처음 열 때 Fiber의 상태 선택기와 스케줄러도 ESM으로 제공한다.
+            "@react-three/fiber > zustand > use-sync-external-store/shim/with-selector.js",
+            "@react-three/fiber > scheduler",
             // 접속 모듈이 조용히 초기화 실패하지 않도록 Socket.IO 개발 경로의 CommonJS logger도 변환한다.
             "socket.io-client > debug",
             // 내보내기 엔진이 초기화 누락으로 호환 렌더러에 조용히 우회하지 않도록 한다.
@@ -750,8 +751,8 @@ export default defineConfig(({ command, mode }) => ({
     // CI reads this graph to enforce the mobile Studio's initial-JS budgets and lazy-only engines.
     manifest: true,
     modulePreload: {
-      resolveDependencies(_filename, deps, context) {
-        if (context.hostType !== "html") return deps;
+      resolveDependencies(filename, deps, context) {
+        if (context.hostType === "js") return studioFoleyPreloads(filename, deps);
         return deps.filter((dep) => !ENTRY_PRELOAD_EXCLUSIONS.some((chunkName) => dep.includes(chunkName)));
       },
     },
@@ -770,6 +771,7 @@ export default defineConfig(({ command, mode }) => ({
   },
   server: {
     port: 5173,
+    warmup: studioHeaderWarmup(process.env.TOONSTUDIO_VITE_STUDIO_HEADER_WARMUP),
     // 감사 산출물과 임시 검증 DB의 쓰기는 앱 소스 HMR 대상이 아니다. 로컬/VM E2E 와처 한도 회피용 opt-in 비활성화도 지원한다.
     watch: process.env.TOONSTUDIO_VITE_DISABLE_WATCH === "1" ? null : {
       ignored: ["**/.qa/**"],

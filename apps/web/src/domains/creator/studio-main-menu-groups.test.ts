@@ -367,19 +367,19 @@ describe("buildStudioMainMenuGroups", () => {
     });
 
     expect(menuItem(groups, "select", "select-all").unavailableReason).toBe(
-      "현재 페이지에 선택할 요소가 없거나 상호작용이 잠겨 있습니다.",
+      "현재 페이지에 선택할 요소가 없거나 조작이 잠겨 있어요.",
     );
     expect(menuItem(groups, "layer", "send-backward").unavailableReason).toBe(
       "순서를 바꿀 요소 하나를 선택하고 문서 편집 잠금을 해제하세요.",
     );
     expect(menuItem(groups, "layer", "crop-layer").unavailableReason).toBe(
-      "편집 가능한 이미지 레이어가 필요합니다.",
+      "편집할 수 있는 이미지 레이어를 먼저 선택하세요.",
     );
     expect(menuItem(groups, "layer", "reset-local-visibility").unavailableReason).toBe(
-      "나만 숨긴 레이어가 없습니다.",
+      "나만 숨긴 레이어가 없어요.",
     );
     expect(menuItem(groups, "comic", "page").unavailableReason).toBe(
-      "현재 문서가 협업 잠금 상태라 새 페이지를 추가할 수 없습니다.",
+      "현재 문서가 협업 잠금 상태라 새 페이지를 추가할 수 없어요.",
     );
   });
 

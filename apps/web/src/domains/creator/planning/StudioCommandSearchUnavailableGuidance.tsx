@@ -46,7 +46,7 @@ export function StudioCommandSearchUnavailableCallout({
         <Info size={15} aria-hidden className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="font-semibold text-fg">
-            “{guidance.entryLabel}” — 현 상태에서 바로 열 수 없음
+            “{guidance.entryLabel}”: 현 상태에서 바로 열 수 없음
           </p>
           <p
             data-search-callout-reason="true"

@@ -11,7 +11,8 @@ import { resolveCharacterGroomSurfaceBinding } from "./character-groom-surface-b
 
 import type { CharacterGroomSurfaceBinding } from "./character-groom-surface-binding";
 import type { CharacterMaterialOverrideV3 } from "../document/character-document-v3";
-import type { Material, Object3D, Scene } from "three";
+import type { Material, Matrix4, Object3D, Scene } from "three";
+import type { CharacterOriginalHairColors } from "../../character-shaper/character-shaper-contract";
 
 export interface CharacterGroomSurfaceContext {
   readonly scene: Scene;
@@ -19,6 +20,8 @@ export interface CharacterGroomSurfaceContext {
 }
 
 export interface CharacterGroomRenderOptions {
+  readonly anatomicalToRawHead?: Matrix4;
+  readonly originalHairMaterial?: CharacterOriginalHairColors["dominantMaterial"];
   readonly surface?: CharacterGroomSurfaceContext;
   readonly onSurfaceInvalidated?: (guideId: string, reason: string) => void;
   readonly materialOverrides?: readonly CharacterMaterialOverrideV3[];
@@ -39,7 +42,7 @@ export interface CharacterGroomRuntimeResult {
 }
 
 /** 리본 단면 법선을 좌우 가장자리로 완만히 굽혀 납작한 종이띠 대신 둥근 머리카락 다발처럼 음영이 잡히게 한다. */
-function crownGroomRibbonNormals(geometry: BufferGeometry): void {
+function crownGroomRibbonNormals(geometry: BufferGeometry, anatomical: boolean): void {
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
   const uv = geometry.getAttribute("uv");
@@ -58,7 +61,7 @@ function crownGroomRibbonNormals(geometry: BufferGeometry): void {
       const index = row + offset;
       current.fromBufferAttribute(normal, index);
       if (current.lengthSq() < 1e-10) continue;
-      const sideSign = uv.getX(index) < 0.5 ? -1 : 1;
+      const sideSign = (anatomical ? uv.getY(index) : uv.getX(index)) < 0.5 ? -1 : 1;
       current.normalize().addScaledVector(across, sideSign * 0.42).normalize();
       normal.setXYZ(index, current.x, current.y, current.z);
     }
@@ -110,7 +113,7 @@ async function buildGroup(
         if (hasAnchor) {
           const resolved = options.surface
             ? resolveCharacterGroomSurfaceBinding(guide, sources, options.surface.modelKey)
-            : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았습니다. 원본은 보존됩니다." };
+            : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았어요. 원본은 보존돼요." };
           if (resolved.status !== "ready") {
             skippedGuideCount += 1;
             notices.add(resolved.reason);
@@ -118,39 +121,46 @@ async function buildGroup(
           }
           surfaceBinding = resolved.binding;
           renderGuide = surfaceBinding.guide;
-        } else if (guide.status !== "valid" || valid.topologyRevision !== topologyRevision || source.scalpRegionId !== "scalp:head-local") {
+        } else if (guide.status !== "valid" || valid.topologyRevision !== topologyRevision || source.scalpRegionId !== "scalp:head-local"
+          || (guide.coordinateSpace === "anatomical-head" && !options.anatomicalToRawHead)) {
           skippedGuideCount += 1;
-          notices.add("머리 본 좌표 또는 토폴로지를 확인할 수 없어 표시를 보류했습니다. 원본은 보존됩니다.");
+          notices.add("머리 본 좌표 또는 토폴로지를 확인할 수 없어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
         }
-        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했습니다.", "AbortError");
+        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         const payload = await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
           signal, allowMainThreadFallback: false,
         });
-        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했습니다.", "AbortError");
+        if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         if (surfaceBinding && options.surface
           && characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source) !== surfaceBinding.root.topologyRevision) {
           skippedGuideCount += 1;
-          notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했습니다. 원본은 보존됩니다.");
+          notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
         }
-        if (payload.kind !== "mesh") throw new Error("헤어 Worker가 메시를 반환하지 않았습니다.");
+        if (payload.kind !== "mesh") throw new Error("헤어 Worker가 메시를 반환하지 않았어요.");
         const geometry = new BufferGeometry();
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(payload.positions), 3));
         geometry.setAttribute("normal", new BufferAttribute(new Float32Array(payload.normals), 3));
         geometry.setAttribute("uv", new BufferAttribute(new Float32Array(payload.uvs), 2));
         geometry.setIndex(new BufferAttribute(new Uint32Array(payload.indices), 1));
-        crownGroomRibbonNormals(geometry);
+        const anatomical = !surfaceBinding && guide.coordinateSpace === "anatomical-head";
+        crownGroomRibbonNormals(geometry, anatomical);
+        // 중심선과 함께 리본 폭·법선까지 실제 머리 본의 축으로 변환한다.
+        if (anatomical && options.anatomicalToRawHead) {
+          geometry.applyMatrix4(options.anatomicalToRawHead);
+        }
         geometry.computeBoundingBox();
         geometry.computeBoundingSphere();
         const override = options.materialOverrides?.find((entry) => entry.materialId === source.materialId);
-        const requestedColor = override?.baseColor ?? color;
+        const inherited = anatomical && source.materialId === "material:hair" && !override?.baseColor ? options.originalHairMaterial : undefined;
+        const requestedColor = override?.baseColor ?? inherited?.baseColor ?? color;
         const colorAlpha = /^#[0-9a-f]{8}$/iu.test(requestedColor) ? Number.parseInt(requestedColor.slice(7), 16) / 255 : 1;
         const opacity = (override?.opacity ?? 1) * colorAlpha;
         const baseColor = new Color(requestedColor.slice(0, 7));
         const shadeColor = override?.shadowColor
           ? new Color(override.shadowColor.slice(0, 7))
-          : baseColor.clone().multiply(new Color("#c8d0e8")).multiplyScalar(0.66);
+          : inherited ? baseColor.clone().multiplyScalar(0.86) : baseColor.clone().multiply(new Color("#c8d0e8")).multiplyScalar(0.66);
         const outlineColor = override?.outlineColor
           ? new Color(override.outlineColor.slice(0, 7))
           : shadeColor.clone().multiplyScalar(0.38).lerp(new Color("#14101a"), 0.52);
@@ -164,7 +174,7 @@ async function buildGroup(
           shadingToonyFactor: 0.86,
           shadingShiftFactor: -0.08,
           giEqualizationFactor: 0.88,
-          parametricRimColorFactor: baseColor.clone().lerp(new Color("#fff7ee"), 0.62),
+          parametricRimColorFactor: inherited ? new Color(inherited.rimColor) : baseColor.clone().lerp(new Color("#fff7ee"), 0.62),
           rimLightingMixFactor: 0.42,
           parametricRimFresnelPowerFactor: 4.5,
           parametricRimLiftFactor: 0.08,
@@ -186,7 +196,7 @@ async function buildGroup(
         mesh.userData.toonstudioComponent = "hair";
         mesh.userData.characterMaterialId = source.materialId;
         if (surfaceBinding && options.surface) {
-          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했습니다. 원본은 보존되며 표면 다시 확인으로 복원할 수 있습니다."));
+          attachSurfaceGroom(mesh, group, surfaceBinding, options.surface, () => options.onSurfaceInvalidated?.(guide.guideId, "두피 메시 또는 토폴로지가 변경되어 표시를 중지했어요. 원본은 보존되며 표면 다시 확인으로 복원할 수 있어요."));
           attachedGuideIds.push(guide.guideId);
         }
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
@@ -322,7 +332,7 @@ export class CharacterGroomThreeRuntime {
   ) {}
 
   async update(document: CharacterGroomDocument, topologyRevision: string, color = "#32251f", options: CharacterGroomRenderOptions = {}): Promise<CharacterGroomRuntimeResult> {
-    if (this.#disposed) throw new Error("종료된 헤어 런타임입니다.");
+    if (this.#disposed) throw new Error("종료된 헤어 런타임이에요.");
     this.#abort?.abort();
     const generation = ++this.#generation;
     const abort = new AbortController();

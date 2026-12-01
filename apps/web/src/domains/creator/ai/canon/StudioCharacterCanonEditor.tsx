@@ -2,7 +2,7 @@
 // 이름·외모·의상·특징 태그를 입력받고, 레퍼런스 이미지는 세 가지 경로로 받는다.
 //  1) 파일 업로드 — 캔버스에서 512px로 줄인 data URL로 저장한다.
 //  2) 기본 아바타 — repo에 번들로 들어 있는 샘플 캐릭터 썸네일에서 고른다.
-//  3) 3D 셰이퍼 — character-lab/SHAPER 계열의 캐릭터 제작 화면으로 연결하고,
+//  3) 3D 셰이퍼 — 스튜디오 내 3D 캐릭터 셰이퍼 화면으로 연결하고,
 //     스냅샷 URL을 붙여넣을 수 있다(앱 경계가 달라 직접 import하지 않는다).
 import { useRef, useState } from "react";
 import { ImagePlus, Link2, Shapes, Sparkles, Trash2, UserRound } from "lucide-react";
@@ -39,7 +39,7 @@ async function fileToCanonDataUrl(
   }
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) {
-    return { ok: false, message: aiStatusText("studio.aiStatus.canon.imageReadFailed", "이미지를 읽지 못했습니다. 다른 파일로 올려 주세요.") };
+    return { ok: false, message: aiStatusText("studio.aiStatus.canon.imageReadFailed", "이미지를 읽지 못했어요. 다른 파일로 올려 주세요.") };
   }
   const scale = Math.min(1, REFERENCE_IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -48,7 +48,7 @@ async function fileToCanonDataUrl(
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    return { ok: false, message: aiStatusText("studio.aiStatus.canon.imageProcessFailed", "이미지를 처리할 수 없습니다.") };
+    return { ok: false, message: aiStatusText("studio.aiStatus.canon.imageProcessFailed", "이미지를 처리할 수 없어요.") };
   }
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
@@ -166,7 +166,7 @@ export function StudioCharacterCanonEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/25 bg-accent/5 px-3 py-2">
         <span className="text-xs font-semibold text-fg-2">
           {bt(
-            "캐릭터 이름이나 짧은 키워드만 적어도 AI가 컷마다 같은 얼굴을 유지하도록 외모·의상·시드 태그를 설계합니다.",
+            "캐릭터 이름이나 짧은 키워드만 적어도 AI가 컷마다 같은 얼굴을 유지하도록 외모, 의상, 시드 태그를 설계해요.",
             "Enter a character name or a few keywords and AI drafts the appearance, outfit, and seed lock tags that keep the character consistent across cuts.",
           )}
         </span>
@@ -180,7 +180,7 @@ export function StudioCharacterCanonEditor({
           <Sparkles size={13} aria-hidden />
           {aiDrafting
             ? bt("AI 캐논 설계 중...", "Drafting with AI...")
-            : bt("AI로 외모·의상·태그 자동 완성", "Auto-fill canon with AI")}
+            : bt("AI로 외모, 의상, 태그 자동 완성", "Auto-fill canon with AI")}
         </button>
       </div>
       {aiUnavailable ? (
@@ -234,7 +234,7 @@ export function StudioCharacterCanonEditor({
         <textarea
           value={appearance}
           onChange={(event) => setAppearance(event.target.value.slice(0, CANON_APPEARANCE_MAX))}
-          placeholder={bt("얼굴 생김새, 머리 스타일·색, 눈, 체형 — AI가 매 컷마다 똑같이 그리도록 자세히 적어 주세요.", "Face, hairstyle and color, eyes, build — describe in detail so the AI draws the same character every panel.")}
+          placeholder={bt("얼굴 생김새, 머리 스타일·색, 눈, 체형: AI가 매 컷마다 똑같이 그리도록 자세히 적어 주세요.", "Face, hairstyle and color, eyes, build — describe in detail so the AI draws the same character every panel.")}
           rows={3}
           disabled={busy}
           className="mt-1 w-full resize-y rounded-lg border border-line bg-card px-3 py-2 text-sm leading-relaxed text-fg outline-none focus:border-accent disabled:opacity-60"
@@ -332,8 +332,8 @@ export function StudioCharacterCanonEditor({
           <div className="mt-2 rounded-lg border border-line bg-card p-3 text-xs leading-relaxed text-fg-2">
             <p>
               {bt(
-                "3D 캐릭터 셰이퍼(character-lab/SHAPER)에서 만든 캐릭터의 스냅샷을 레퍼런스로 쓸 수 있어요. 셰이퍼에서 스냅샷을 저장한 뒤 아래에 붙여넣거나 파일로 올리세요.",
-                "Use a snapshot from the 3D character Shaper (character-lab/SHAPER) as reference. Save a snapshot in the Shaper, then paste it below or upload the file.",
+                "3D 캐릭터 셰이퍼에서 만든 캐릭터의 스냅샷을 레퍼런스로 쓸 수 있어요. 셰이퍼에서 스냅샷을 저장한 뒤 아래에 붙여넣거나 파일로 올리세요.",
+                "Use a snapshot from the 3D Character Shaper as reference. Save a snapshot in the Shaper, then paste it below or upload the file.",
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">

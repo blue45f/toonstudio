@@ -74,7 +74,7 @@ try {
     const raw = JSON.stringify(value); localStorage.setItem(storageKey, raw); return raw;
   }, key);
   await page.reload();
-  await page.getByRole("heading", { name: "브러시 원본을 변경하지 않고 보존했습니다" }).waitFor();
+  await page.getByRole("heading", { name: "브러시 원본을 변경하지 않고 보존했어요" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "브러시로 저장", exact: true }).count(), 0);
   assert.equal(await page.evaluate((storageKey) => localStorage.getItem(storageKey), key), tampered);
   await page.screenshot({ path: resolve(output, "unsupported-preserved.png") });

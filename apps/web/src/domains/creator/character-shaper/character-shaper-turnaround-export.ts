@@ -41,11 +41,11 @@ export async function exportCharacterTurnaround(
   input: CharacterTurnaroundExportInput, dependencies: CharacterTurnaroundDependencies = DEPENDENCIES,
 ): Promise<{ readonly blob: Blob; readonly width: number; readonly height: number; readonly count: number }> {
   const check = () => {
-    if (input.signal.aborted) throw new DOMException("설정화 내보내기를 취소했습니다.", "AbortError");
+    if (input.signal.aborted) throw new DOMException("설정화 내보내기를 취소했어요.", "AbortError");
     input.assertCurrent();
   };
   check();
-  if (input.count !== 4 && input.count !== 8) throw new RangeError("설정화는 4방향 또는 8방향을 선택할 수 있습니다.");
+  if (input.count !== 4 && input.count !== 8) throw new RangeError("설정화는 4방향 또는 8방향을 선택할 수 있어요.");
   input.onProgress?.("설정화 · 현재 포즈와 의상 범위 계산 중");
   const bounds = await dependencies.measure(input.scene, input.camera, {
     signal: input.signal, assertCurrent: input.assertCurrent,
@@ -69,7 +69,7 @@ export async function exportCharacterTurnaround(
     const png = await dependencies.encode(rgba, CELL, { signal: input.signal, session: input.pngSession });
     check();
     bytes += png.size;
-    if (bytes > MAX_SOURCE_BYTES) throw new RangeError("설정화 이미지의 메모리 예산을 초과했습니다.");
+    if (bytes > MAX_SOURCE_BYTES) throw new RangeError("설정화 이미지의 메모리 예산을 초과했어요.");
     images.push({ shotId: view.id, shotName: view.label, ...CELL, png });
   }
   input.onCaptured?.();
@@ -85,7 +85,7 @@ export async function exportCharacterTurnaround(
   check();
   const sheet = result.sheets[0];
   if (result.sheets.length !== 1 || !sheet || sheet.shotIds.length !== input.count) {
-    throw new Error("설정화 결과에서 일부 방향이 누락되었습니다.");
+    throw new Error("설정화 결과에서 일부 방향이 누락됐어요.");
   }
   return { blob: sheet.png, width: sheet.width, height: sheet.height, count: input.count };
 }

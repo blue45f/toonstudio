@@ -27,7 +27,7 @@ export function ThreadListItem({
   tab: InboxTab;
 }) {
   const preview = thread.lastMessage?.deletedAt
-    ? "삭제된 메시지입니다."
+    ? "삭제된 메시지예요."
     : thread.lastMessage?.body || "대화를 시작해 보세요.";
   return (
     <Link
@@ -75,20 +75,20 @@ export function EmptyInbox({ tab }: { tab: InboxTab }) {
   const copy =
     tab === "requests"
       ? {
-          title: "새 메시지 요청이 없습니다.",
+          title: "새 메시지 요청이 없어요.",
           description: "처음 연락하는 회원의 메시지는 이곳에서 먼저 확인할 수 있어요.",
           icon: Inbox,
           primary: { href: "/creators", label: "창작자 찾아보기" },
         }
       : tab === "archived"
         ? {
-            title: "보관한 대화가 없습니다.",
+            title: "보관한 대화가 없어요.",
             description: "정리한 대화는 언제든 다시 복원할 수 있어요.",
             icon: Archive,
             primary: { href: "/creators", label: "새 대화 시작하기" },
           }
         : {
-            title: "아직 대화가 없습니다.",
+            title: "아직 대화가 없어요.",
             description: "회원 프로필에서 작품 피드백이나 협업 메시지를 보내 보세요.",
             icon: Mail,
             primary: { href: "/creators", label: "새 대화 시작하기" },

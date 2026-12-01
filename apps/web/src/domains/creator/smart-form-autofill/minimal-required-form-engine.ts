@@ -136,8 +136,8 @@ const SUPPORT_TIP_MAP: Readonly<Record<string, string>> = {
   "협업·권한·계정":
     "초대 링크를 받은 브라우저에서 로그인 계정이 초대 이메일과 일치하는지 확인해 보세요.",
   "요금·결제 안내":
-    "ToonStudio 무료 AI 모드는 ₩0 한도 보호가 기본 활성화되어 유료 과금이 발생하지 않습니다.",
-  "일반 사용 안내": "페이지를 새로고침해도 로컬 자동 저장 원고는 안전하게 유지됩니다.",
+    "ToonStudio 무료 AI 모드는 ₩0 한도 보호가 기본 활성화되어 유료 과금이 발생하지 않아요.",
+  "일반 사용 안내": "페이지를 새로고침해도 로컬 자동 저장 원고는 안전하게 유지돼요.",
 };
 
 function detectSignals(rawText: string): SmartFormContextSignals {
@@ -397,7 +397,7 @@ function buildWorkflowRecommendations(
       fileFormat: makeRec("fileFormat", isPrint ? "PDF/X-1a (무손실 300DPI) + 원본 레이어 백업" : "JPG 92% sRGB (원본 PNG 마스터 별도 보존)", 0.92, isPrint ? "인쇄소 납품 기준 무손실 포맷을 선택했어요." : "웹 연재 용량 제한과 선명도를 동시에 지키는 품질이에요."),
       sliceHeightPx: makeRec("sliceHeightPx", isPrint ? "분할 없음 (단면/펼침 페이지 단위 + 3mm 도련)" : signals.platformKey === "cuttoon" ? "1080px 정사각 컷 단위 자동 분할" : "1280px 세로 자동 분할 (말풍선·텍스트 박스 경계 회피)", 0.91, "출고 시 대사나 인물 얼굴이 컷 경계에서 잘리지 않도록 맞췄어요."),
       colorProfile: makeRec("colorProfile", isPrint ? "CMYK Japan Color 2001 Coated (ICC 내장)" : "sRGB IEC61966-2.1 (모바일 표준 색 공간)", 0.93, isPrint ? "인쇄 색 편차를 줄이는 CMYK 프로파일이에요." : "모바일 기기 간 색감 왜곡을 최소화하는 표준이에요."),
-      rightsBomDefault: makeRec("rightsBomDefault", "출고 전 Rights BOM 자동 검증 필수 (미확인 에셋 발견 시 경고 차단)", 0.96, "상업 연재 출고 전 라이선스 누락을 자동으로 걸러냅니다."),
+      rightsBomDefault: makeRec("rightsBomDefault", "출고 전 Rights BOM 자동 검증 필수 (미확인 소재 발견 시 경고 차단)", 0.96, "상업 연재 출고 전 라이선스 누락을 자동으로 걸러내요."),
       filenameTemplate: makeRec("filenameTemplate", isPrint ? `${epCode}_print_cmyk_b5_{page:03d}.pdf` : `${epCode}_${signals.platformKey}_{slice:02d}.jpg`, 0.89, `${epLabel} 기준으로 정렬 오류가 없는 파일명 패턴을 생성했어요.`),
       preflightChecklist: makeRec("preflightChecklist", isPrint ? "3mm 도련 · 재단선 · 먹(K100) 텍스트 · 300DPI 이미지 확인" : "말풍선 16px 이상 · 가로 폭 규격 일치 · 파일당 20MB 이하 · Rights BOM 통과", 0.9, "출고 반려 빈도가 높은 핵심 항목만 자동 점검 목록에 넣었어요."),
     };
@@ -412,8 +412,8 @@ function buildWorkflowRecommendations(
       permissionScope: makeRec("permissionScope", `${signals.divisionRole} 전용 컷 슬라이스 편집 · 타 공정 원본 레이어 보호 잠금`, 0.91, "작업 충돌을 막고 담당 레이어만 안전하게 편집하도록 권한을 설정했어요."),
       handoffRule: makeRec("handoffRule", `${epLabel} 담당 폴더 업로드 → 체크리스트 완료 시 다음 공정 담당자에게 자동 알림`, 0.88, "분업 인수인계 누락을 줄이는 표준 전달 규칙이에요."),
       deadlineHint: makeRec("deadlineHint", "회차 마감 48시간 전 1차 공유 · 24시간 전 수정 반영 및 최종 확정", 0.84, "연재 마감 직전 병목을 피하는 권장 일정이에요."),
-      rightsBomDefault: makeRec("rightsBomDefault", `${invitee}님 기여 공정(${signals.divisionRole}) 크레딧 및 사용 에셋 출처 자동 기록`, 0.94, "협업자 크레딧과 Rights BOM 이력을 누락 없이 남겨요."),
-      welcomeMessage: makeRec("welcomeMessage", `안녕하세요 ${invitee}님! ‘${taskLine}’ 공정(${signals.divisionRole}) 협업을 위해 ToonStudio 작업 보드에 초대드립니다. 링크를 열면 담당 컷과 참고 가이드를 바로 확인하실 수 있어요.`, 0.9, "초대할 팀원과 작업 내용을 반영해 바로 보낼 수 있는 인사말을 작성했어요."),
+      rightsBomDefault: makeRec("rightsBomDefault", `${invitee}님 기여 공정(${signals.divisionRole}) 크레딧 및 사용 소재 출처 자동 기록`, 0.94, "협업자 크레딧과 Rights BOM 이력을 누락 없이 남겨요."),
+      welcomeMessage: makeRec("welcomeMessage", `안녕하세요 ${invitee}님! ‘${taskLine}’ 공정(${signals.divisionRole}) 협업을 위해 ToonStudio 작업 보드에 초대드려요. 링크를 열면 담당 컷과 참고 가이드를 바로 확인하실 수 있어요.`, 0.9, "초대할 팀원과 작업 내용을 반영해 바로 보낼 수 있는 인사말을 작성했어요."),
     };
   }
 

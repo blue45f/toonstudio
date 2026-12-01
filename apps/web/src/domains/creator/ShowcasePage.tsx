@@ -113,9 +113,9 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
       </div>
       <p id="showcase-search-scope" className="mt-1.5 text-xs leading-5 text-fg-3">
         {searchable
-          ? bt("불러온 목록의 제목·작가만 찾습니다", "Search titles and creators in the loaded list only")
+          ? bt("불러온 목록 안에서 제목과 작가만 찾아요", "Search titles and creators in the loaded list only")
           : bt(
-              "이 보기에서는 제목·작가 찾기를 제공하지 않습니다. 검색어는 전체 작품·북마크로 돌아오면 유지됩니다.",
+              "이 보기에서는 제목과 작가로 찾을 수 없어요. 전체 작품이나 북마크로 돌아오면 검색어가 그대로 남아 있어요.",
               "Title and creator search is unavailable in this view. Your term remains when you return to All works or Bookmarks.",
             )}
       </p>
@@ -253,7 +253,7 @@ export function ShowcasePage() {
                 {bt("내 작품도 이곳에 소개해 보세요", "Feature your own work here")}
               </h2>
               <p className="mt-1 text-sm leading-6 text-fg-2">
-                {bt("발행할 때 공개 범위를 ‘전체 공개’로 고르면 갤러리에 올라갑니다.", "Choose “Public” when you publish and your work appears here.")}
+                {bt("발행할 때 공개 범위를 ‘전체 공개’로 고르면 갤러리에 올라가요.", "Choose “Public” when you publish and your work appears here.")}
               </p>
             </div>
             <Link href="/studio/publish" className={buttonClass({ size: "lg", variant: "solid", className: "min-h-11 h-11 gap-1.5 rounded-lg px-4 text-sm font-medium" })}>

@@ -17,9 +17,9 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r45cat1.creator.companionManager.openedTab": "{label} 탭을 열거나 앞으로 가져오도록 요청했습니다.",
-  "r45cat1.creator.companionManager.openedWindow": "{label} 창을 열거나 앞으로 가져오도록 요청했습니다.",
-  "r45cat1.creator.finishQuality.reviewTitle": "자동 검사는 통과했고 사람의 최종 확인이 필요합니다",
+  "r45cat1.creator.companionManager.openedTab": "{label} 탭을 열거나 앞으로 가져오도록 요청했어요.",
+  "r45cat1.creator.companionManager.openedWindow": "{label} 창을 열거나 앞으로 가져오도록 요청했어요.",
+  "r45cat1.creator.finishQuality.reviewTitle": "자동 검사는 통과했고 사람의 최종 확인이 필요해요",
 });
 
 registerI18nLocaleEntries("en", {

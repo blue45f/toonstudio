@@ -81,7 +81,7 @@ export function registerStudioImportHandoff(
       : baseTarget;
   pruneExpired(now);
   const token = createSecureRandomUuid(
-    "이 브라우저에서는 안전한 Studio 가져오기 전달 ID를 만들 수 없습니다.",
+    "이 브라우저에서는 안전한 Studio 가져오기 전달 ID를 만들 수 없어요.",
   );
   const handoff = Object.freeze({
     token,

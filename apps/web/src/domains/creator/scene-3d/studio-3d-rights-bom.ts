@@ -109,8 +109,8 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "error",
           code: "GPL_COPYLEFT_CONFLICT",
-          message: `에셋 "${record.assetName}"은(는) ${record.license} 라이선스로, 상용 배포 시 전체 작품 소스/에셋 공개 의무가 발생합니다.`,
-          remediation: "CC0, MIT, 또는 상용 라이선스 대체 에셋으로 교체하세요.",
+          message: `소재 "${record.assetName}"은(는) ${record.license} 라이선스로, 상용 배포 시 전체 작품 소스/소재 공개 의무가 발생해요.`,
+          remediation: "CC0, MIT, 또는 상용 라이선스 대체 소재로 교체하세요.",
         });
       }
 
@@ -121,8 +121,8 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "error",
           code: "NC_COMMERCIAL_CONFLICT",
-          message: `에셋 "${record.assetName}"은(는) 비상업 전용(${record.license}) 라이선스이며 유료 웹툰 연재에 사용할 수 없습니다.`,
-          remediation: "원작자에게 상용 라이선스를 구매하거나 상용 허용 에셋으로 교체하세요.",
+          message: `소재 "${record.assetName}"은(는) 비상업 전용(${record.license}) 라이선스이며 유료 웹툰 연재에 사용할 수 없어요.`,
+          remediation: "원작자에게 상용 라이선스를 구매하거나 상용 허용 소재로 교체하세요.",
         });
       }
 
@@ -133,8 +133,8 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "warning",
           code: "LICENSE_UNKNOWN",
-          message: `에셋 "${record.assetName}"의 라이선스가 미지정 상태입니다. 출판 전 원본 출처 확인이 필요합니다.`,
-          remediation: "에셋 등록 정보에서 출처 URL 및 라이선스를 입력하세요.",
+          message: `소재 "${record.assetName}"의 라이선스가 미지정 상태예요. 출판 전 원본 출처 확인이 필요해요.`,
+          remediation: "소재 등록 정보에서 출처 URL 및 라이선스를 입력하세요.",
         });
       }
 
@@ -147,8 +147,8 @@ export class Studio3DRightsBOM {
             assetName: record.assetName,
             severity: "error",
             code: "LICENSE_EXPIRED",
-            message: `에셋 "${record.assetName}"의 라이선스가 ${record.expiresAt}에 만료되었습니다.`,
-            remediation: "에셋 라이선스 계약을 갱신하거나 대체 에셋을 사용하세요.",
+            message: `소재 "${record.assetName}"의 라이선스가 ${record.expiresAt}에 만료됐어요.`,
+            remediation: "소재 라이선스 계약을 갱신하거나 대체 소재를 사용하세요.",
           });
         }
       }
@@ -160,7 +160,7 @@ export class Studio3DRightsBOM {
           assetName: record.assetName,
           severity: "warning",
           code: "ATTRIBUTION_MISSING",
-          message: `에셋 "${record.assetName}"은(는) 크레딧 표기가 필수이지만 표기 문구가 비어 있습니다.`,
+          message: `소재 "${record.assetName}"은(는) 크레딧 표기가 필수이지만 표기 문구가 비어 있어요.`,
           remediation: "후기/엔드카드에 들어갈 저작자명 및 라이선스 표기를 입력하세요.",
         });
       }
@@ -242,11 +242,11 @@ export class Studio3DRightsBOM {
     );
 
     if (attributionRecords.length === 0) {
-      return "## 🎨 3D 에셋 크레딧\n본 화에 사용된 모든 3D 에셋은 자체 제작 및 자유 상용 라이선스를 준수합니다.\n";
+      return "## 🎨 3D 소재 크레딧\n본 화에 사용된 모든 3D 소재는 자체 제작 및 자유 상용 라이선스를 준수해요.\n";
     }
 
-    let md = "## 🎨 3D 에셋 & 라이선스 크레딧\n\n";
-    md += "| 에셋명 | 제작자 | 라이선스 | 표기 문구 |\n";
+    let md = "## 🎨 3D 소재 & 라이선스 크레딧\n\n";
+    md += "| 소재명 | 제작자 | 라이선스 | 표기 문구 |\n";
     md += "|---|---|---|---|\n";
 
     for (const r of attributionRecords) {

@@ -155,7 +155,7 @@ export function studioCloudflareRealtimeRoomUrl(
 ): string {
   const origin = exactRealtimeOrigin(realtimeOrigin);
   if (!origin || !workId || !roomId) {
-    throw new Error("Cloudflare 실시간 작업실 주소가 올바르지 않습니다.");
+    throw new Error("Cloudflare 실시간 작업실 주소가 올바르지 않아요.");
   }
   const url = new URL(origin);
   url.protocol = "wss:";
@@ -174,7 +174,7 @@ function defaultCreateWebSocket(
 
 function defaultRandomId(): string {
   if (typeof globalThis.crypto?.randomUUID !== "function") {
-    throw new Error("안전한 실시간 이벤트 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 실시간 이벤트 식별자를 만들 수 없어요.");
   }
   return globalThis.crypto.randomUUID();
 }
@@ -392,7 +392,7 @@ implements StudioRealtimeProviderAdapter {
       options.realtimeOrigin,
     );
     if (!realtimeOrigin) {
-      throw new Error("Cloudflare 실시간 origin이 올바르지 않습니다.");
+      throw new Error("Cloudflare 실시간 origin이 올바르지 않아요.");
     }
     this.realtimeOrigin = realtimeOrigin;
     this.committedProjection = projection;
@@ -464,7 +464,7 @@ implements StudioRealtimeProviderAdapter {
       };
       const timeout = this.scheduleTimeout(() => {
         this.failHandshake(
-          new Error("Cloudflare 실시간 연결 시간이 초과되었습니다."),
+          new Error("Cloudflare 실시간 연결 시간이 초과됐어요."),
           4000,
           "connect-timeout",
         );
@@ -525,12 +525,12 @@ implements StudioRealtimeProviderAdapter {
       return Promise.reject(
         error instanceof Error
           ? error
-          : new Error("실시간 이벤트가 올바르지 않습니다."),
+          : new Error("실시간 이벤트가 올바르지 않아요."),
       );
     }
     if (this.pending.size > 0) {
       return Promise.reject(
-        new Error("이전 실시간 이벤트의 발행 확인을 기다리고 있습니다."),
+        new Error("이전 실시간 이벤트의 발행 확인을 기다리고 있어요."),
       );
     }
     const wireClientSequence = this.wireClientSequence + 1;
@@ -549,7 +549,7 @@ implements StudioRealtimeProviderAdapter {
         signal.removeEventListener("abort", abort);
         this.completePending(
           event.idempotencyKey,
-          new Error("Cloudflare 실시간 발행 확인 시간이 초과되었습니다."),
+          new Error("Cloudflare 실시간 발행 확인 시간이 초과됐어요."),
         );
         this.disconnect("network-lost", true);
       }, this.publishTimeoutMs);
@@ -582,7 +582,7 @@ implements StudioRealtimeProviderAdapter {
           event.idempotencyKey,
           error instanceof Error
             ? error
-            : new Error("Cloudflare 실시간 이벤트를 보내지 못했습니다."),
+            : new Error("Cloudflare 실시간 이벤트를 보내지 못했어요."),
         );
         this.disconnect("network-lost", true);
       }
@@ -625,7 +625,7 @@ implements StudioRealtimeProviderAdapter {
     const socket = this.socket;
     if (!socket || socket.protocol === REALTIME_WEBSOCKET_PROTOCOL) return;
     this.failHandshake(
-      new Error("Cloudflare 실시간 하위 프로토콜이 다릅니다."),
+      new Error("Cloudflare 실시간 하위 프로토콜이 달라요."),
       1002,
       "protocol-mismatch",
     );
@@ -636,12 +636,12 @@ implements StudioRealtimeProviderAdapter {
   ) => {
     const data = (rawEvent as MessageEvent<unknown>).data;
     if (typeof data !== "string") {
-      this.failOrDisconnect("Cloudflare 실시간 이진 프레임은 허용되지 않습니다.");
+      this.failOrDisconnect("Cloudflare 실시간 이진 프레임은 허용되지 않아요.");
       return;
     }
     const parsed = parseRealtimeServerMessage(data);
     if (!parsed.ok) {
-      this.failOrDisconnect("Cloudflare 실시간 응답 계약이 올바르지 않습니다.");
+      this.failOrDisconnect("Cloudflare 실시간 응답 계약이 올바르지 않아요.");
       return;
     }
     const message = parsed.value;
@@ -656,7 +656,7 @@ implements StudioRealtimeProviderAdapter {
     const handshake = this.handshake;
     if (handshake && !handshake.welcome) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 welcome이 필요합니다."),
+        new Error("Cloudflare 실시간 welcome이 필요해요."),
         1002,
         "welcome-required",
       );
@@ -699,7 +699,7 @@ implements StudioRealtimeProviderAdapter {
           return;
         }
         this.failHandshake(
-          new Error("Cloudflare 실시간 재개가 거부되었습니다."),
+          new Error("Cloudflare 실시간 재개가 거부됐어요."),
           1008,
           message.code,
         );
@@ -708,7 +708,7 @@ implements StudioRealtimeProviderAdapter {
       if (message.idempotencyKey) {
         this.completePending(
           message.idempotencyKey,
-          new Error("Cloudflare 실시간 발행이 거부되었습니다."),
+          new Error("Cloudflare 실시간 발행이 거부됐어요."),
         );
         if (message.code === "session-expired") {
           this.disconnect("ticket-expired", true);
@@ -752,7 +752,7 @@ implements StudioRealtimeProviderAdapter {
           if (inbound) handshake.bufferedInbound.push(inbound);
         } catch {
           this.failHandshake(
-            new Error("Cloudflare 실시간 live 이벤트를 변환하지 못했습니다."),
+            new Error("Cloudflare 실시간 live 이벤트를 변환하지 못했어요."),
             1002,
             "live-event-invalid",
           );
@@ -773,7 +773,7 @@ implements StudioRealtimeProviderAdapter {
     const closeEvent = rawEvent as CloseEvent;
     if (this.handshake) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 연결이 닫혔습니다."),
+        new Error("Cloudflare 실시간 연결이 닫혔어요."),
         closeEvent.code || 1000,
         "closed",
       );
@@ -788,7 +788,7 @@ implements StudioRealtimeProviderAdapter {
   private readonly onSteadyError = () => {
     if (this.handshake) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 연결에 실패했습니다."),
+        new Error("Cloudflare 실시간 연결에 실패했어요."),
         1000,
         "network-error",
       );
@@ -800,7 +800,7 @@ implements StudioRealtimeProviderAdapter {
   private handleWelcome(welcome: ServerWelcomeMessage): void {
     const handshake = this.handshake;
     if (!handshake || handshake.welcome) {
-      this.failOrDisconnect("Cloudflare 실시간 welcome이 중복되었습니다.");
+      this.failOrDisconnect("Cloudflare 실시간 welcome이 중복됐어요.");
       return;
     }
     const request = handshake.request;
@@ -811,7 +811,7 @@ implements StudioRealtimeProviderAdapter {
       !sameSet(welcome.scopes, request.requiredWorkloads)
     ) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 입장 범위가 요청과 다릅니다."),
+        new Error("Cloudflare 실시간 입장 범위가 요청과 달라요."),
         1008,
         "scope-mismatch",
       );
@@ -828,7 +828,7 @@ implements StudioRealtimeProviderAdapter {
         this.failHandshake(
           error instanceof Error
             ? error
-            : new Error("Cloudflare 실시간 재개 위치가 올바르지 않습니다."),
+            : new Error("Cloudflare 실시간 재개 위치가 올바르지 않아요."),
           1008,
           "resume-invalid",
         );
@@ -894,7 +894,7 @@ implements StudioRealtimeProviderAdapter {
       handshake.presenceSnapshotComplete
     ) {
       this.failHandshake(
-        new Error("Cloudflare presence snapshot 순서가 올바르지 않습니다."),
+        new Error("Cloudflare presence snapshot 순서가 올바르지 않아요."),
         1002,
         "snapshot-unexpected",
       );
@@ -906,7 +906,7 @@ implements StudioRealtimeProviderAdapter {
       handshake.welcome?.channelStates.presence.currentSequence
     ) {
       this.failHandshake(
-        new Error("Cloudflare presence snapshot 순서점이 welcome과 다릅니다."),
+        new Error("Cloudflare presence snapshot 순서점이 welcome과 달라요."),
         1002,
         "snapshot-sequence-mismatch",
       );
@@ -915,7 +915,7 @@ implements StudioRealtimeProviderAdapter {
     if (!assembly) {
       if (message.page !== 0) {
         this.failHandshake(
-          new Error("Cloudflare presence snapshot 첫 페이지가 없습니다."),
+          new Error("Cloudflare presence snapshot 첫 페이지가 없어요."),
           1002,
           "snapshot-page-gap",
         );
@@ -936,7 +936,7 @@ implements StudioRealtimeProviderAdapter {
         message.page !== assembly.nextPage
       ) {
         this.failHandshake(
-          new Error("Cloudflare presence snapshot 페이지가 연속적이지 않습니다."),
+          new Error("Cloudflare presence snapshot 페이지가 연속적이지 않아요."),
           1002,
           "snapshot-page-gap",
         );
@@ -948,7 +948,7 @@ implements StudioRealtimeProviderAdapter {
     const current = handshake.presenceSnapshot!;
     if (current.entries.length > MAX_PRESENCE_SNAPSHOT_ENTRIES) {
       this.failHandshake(
-        new Error("Cloudflare presence snapshot 참가자가 너무 많습니다."),
+        new Error("Cloudflare presence snapshot 참가자가 너무 많아요."),
         1009,
         "snapshot-too-large",
       );
@@ -961,7 +961,7 @@ implements StudioRealtimeProviderAdapter {
       );
     } catch {
       this.failHandshake(
-        new Error("Cloudflare presence snapshot을 변환하지 못했습니다."),
+        new Error("Cloudflare presence snapshot을 변환하지 못했어요."),
         1002,
         "snapshot-invalid",
       );
@@ -980,7 +980,7 @@ implements StudioRealtimeProviderAdapter {
       handshake.completedReplay.has(message.channel)
     ) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 재생 채널이 올바르지 않습니다."),
+        new Error("Cloudflare 실시간 재생 채널이 올바르지 않아요."),
         1002,
         "replay-unexpected",
       );
@@ -997,7 +997,7 @@ implements StudioRealtimeProviderAdapter {
         message.toSequence !== message.currentSequence)
     ) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 재생 시작점이 요청과 다릅니다."),
+        new Error("Cloudflare 실시간 재생 시작점이 요청과 달라요."),
         1002,
         "replay-frontier-mismatch",
       );
@@ -1010,7 +1010,7 @@ implements StudioRealtimeProviderAdapter {
         event.sequence > message.toSequence
       ) {
         this.failHandshake(
-          new Error("Cloudflare 실시간 재생 이벤트 범위가 올바르지 않습니다."),
+          new Error("Cloudflare 실시간 재생 이벤트 범위가 올바르지 않아요."),
           1002,
           "replay-range-invalid",
         );
@@ -1026,7 +1026,7 @@ implements StudioRealtimeProviderAdapter {
     const pending = handshake.pendingWireEvents.get(message.channel);
     if (!pending) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 재생 버퍼가 없습니다."),
+        new Error("Cloudflare 실시간 재생 버퍼가 없어요."),
         1002,
         "replay-buffer-missing",
       );
@@ -1040,7 +1040,7 @@ implements StudioRealtimeProviderAdapter {
         if (inbound) handshake.bufferedInbound.push(inbound);
       } catch {
         this.failHandshake(
-          new Error("Cloudflare 실시간 재생 이벤트를 변환하지 못했습니다."),
+          new Error("Cloudflare 실시간 재생 이벤트를 변환하지 못했어요."),
           1002,
           "replay-invalid",
         );
@@ -1063,7 +1063,7 @@ implements StudioRealtimeProviderAdapter {
     const pending = handshake.pendingWireEvents.get(event.channel);
     if (!pending || handshake.completedReplay.has(event.channel)) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 이벤트 채널이 요청과 다릅니다."),
+        new Error("Cloudflare 실시간 이벤트 채널이 요청과 달라요."),
         1002,
         "event-channel-invalid",
       );
@@ -1075,7 +1075,7 @@ implements StudioRealtimeProviderAdapter {
       canonicalFingerprint(previous) !== canonicalFingerprint(event)
     ) {
       this.failHandshake(
-        new Error("Cloudflare 실시간 이벤트 순서가 충돌했습니다."),
+        new Error("Cloudflare 실시간 이벤트 순서가 충돌했어요."),
         1002,
         "event-sequence-conflict",
       );
@@ -1250,7 +1250,7 @@ implements StudioRealtimeProviderAdapter {
     );
     if (parsed.some((event) => event === null)) {
       throw new Error(
-        "Cloudflare presence snapshot이 Studio 계약과 다릅니다.",
+        "Cloudflare presence snapshot이 Studio 계약과 달라요.",
       );
     }
     this.projection.replaceWith(candidateProjection);
@@ -1267,12 +1267,12 @@ implements StudioRealtimeProviderAdapter {
   ): StudioRealtimeInboundEvent | null {
     const request = this.request;
     if (!request || !request.requiredWorkloads.includes(event.channel)) {
-      throw new Error("Cloudflare 실시간 이벤트 채널이 요청과 다릅니다.");
+      throw new Error("Cloudflare 실시간 이벤트 채널이 요청과 달라요.");
     }
     const target = targetClientId(event.payload);
     if (target && target !== request.sessionId) {
       if (event.clientId !== request.sessionId) {
-        throw new Error("Cloudflare 실시간 대상 이벤트가 다른 세션을 가리킵니다.");
+        throw new Error("Cloudflare 실시간 대상 이벤트가 다른 세션을 가리켜요.");
       }
       this.projection.advanceWireFrontier(event.channel, event.sequence);
       return null;
@@ -1381,7 +1381,7 @@ implements StudioRealtimeProviderAdapter {
         };
       case "screen.request":
         if (!event.targetSessionId) {
-          throw new Error("화면 요청 대상이 필요합니다.");
+          throw new Error("화면 요청 대상이 필요해요.");
         }
         return {
           kind: "signal.request",
@@ -1391,7 +1391,7 @@ implements StudioRealtimeProviderAdapter {
         };
       case "screen.access":
         if (!event.targetSessionId) {
-          throw new Error("화면 접근 응답 대상이 필요합니다.");
+          throw new Error("화면 접근 응답 대상이 필요해요.");
         }
         return {
           kind: "signal.access",
@@ -1402,7 +1402,7 @@ implements StudioRealtimeProviderAdapter {
         };
       case "screen.description": {
         if (!event.targetSessionId) {
-          throw new Error("화면 연결 설명 대상이 필요합니다.");
+          throw new Error("화면 연결 설명 대상이 필요해요.");
         }
         const key = peerConnectionKey(
           event.payload.shareId,
@@ -1415,7 +1415,7 @@ implements StudioRealtimeProviderAdapter {
           this.rememberPeerConnection(key, peerConnectionId);
         }
         if (!peerConnectionId) {
-          throw new Error("화면 연결 offer의 peer 식별자가 없습니다.");
+          throw new Error("화면 연결 offer의 peer 식별자가 없어요.");
         }
         return {
           kind:
@@ -1430,7 +1430,7 @@ implements StudioRealtimeProviderAdapter {
       }
       case "screen.ice": {
         if (!event.targetSessionId) {
-          throw new Error("화면 ICE 대상이 필요합니다.");
+          throw new Error("화면 ICE 대상이 필요해요.");
         }
         const peerConnectionId = this.peerConnectionByPair.get(
           peerConnectionKey(
@@ -1440,7 +1440,7 @@ implements StudioRealtimeProviderAdapter {
           ),
         );
         if (!peerConnectionId) {
-          throw new Error("화면 ICE의 peer 식별자가 없습니다.");
+          throw new Error("화면 ICE의 peer 식별자가 없어요.");
         }
         return {
           kind: "signal.ice",
@@ -1557,7 +1557,7 @@ implements StudioRealtimeProviderAdapter {
       });
     } catch {
       this.failHandshake(
-        new Error("Cloudflare 실시간 재개 요청을 보내지 못했습니다."),
+        new Error("Cloudflare 실시간 재개 요청을 보내지 못했어요."),
         1000,
         "resume-send-failed",
       );
@@ -1672,7 +1672,7 @@ implements StudioRealtimeProviderAdapter {
   private sendRaw(value: unknown): void {
     const socket = this.socket;
     if (!socket || socket.readyState !== WEB_SOCKET_OPEN) {
-      throw new Error("Cloudflare 실시간 연결이 준비되지 않았습니다.");
+      throw new Error("Cloudflare 실시간 연결이 준비되지 않았어요.");
     }
     socket.send(JSON.stringify(value));
   }
@@ -1710,7 +1710,7 @@ implements StudioRealtimeProviderAdapter {
     for (const key of [...this.pending.keys()]) {
       this.completePending(
         key,
-        new Error("Cloudflare 실시간 연결이 끊어졌습니다."),
+        new Error("Cloudflare 실시간 연결이 끊어졌어요."),
       );
     }
     handlers?.onDisconnect({ code, recoverable });

@@ -51,7 +51,7 @@ describe("V11 룸 빌더 실내 벽면 경계", () => {
     for (const scale of [[6, 1, 1], [1, 1, 4.8]] as const) {
       const wide: Bg3dV11ScenePrimitive = { ...box, scale: [...scale] };
       expect(() => snapBg3dClusterToRoomAnchor([wide], { ...room, wallThickness: 0 }, "ceiling-center")).not.toThrow();
-      expect(() => snapBg3dClusterToRoomAnchor([wide], { ...room, wallThickness: 0.6 }, "ceiling-center")).toThrow("방보다 큽니다");
+      expect(() => snapBg3dClusterToRoomAnchor([wide], { ...room, wallThickness: 0.6 }, "ceiling-center")).toThrow("방보다 커요");
     }
   });
 

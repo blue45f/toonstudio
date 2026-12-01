@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   AlertTriangle,
   Boxes,
@@ -91,14 +92,14 @@ export function ProductionPlanningSurface({
     <div className="space-y-4">
       <ProductionVisualPlanningWorkspace aggregate={aggregate} execute={execute} canEdit={canEdit} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <ProductionMetric label={hubText("기획 기준선")} value={brief ? `v${brief.revision}` : "—"} detail={brief ? planningStatusLabel(brief.status, bt) : hubText("작품 한눈에 보기 없음")} icon={ScrollText} tone={brief?.status === "approved" ? "success" : "warning"} />
+        <ProductionMetric label={hubText("기획 기준선")} value={brief ? `v${brief.revision}` : "—"} detail={brief ? planningStatusLabel(brief.status, bt) : hubText("작품 개요 없음")} icon={ScrollText} tone={brief?.status === "approved" ? "success" : "warning"} />
         <ProductionMetric label={hubText("회차 계획")} value={String(currentEpisodePlans.length)} detail={formatI18nTemplate(hubEnText("{v0} scenes · {v1} cuts"), { v0: String(currentScenePlans.length), v1: String(currentCutPlans.length) })} icon={PanelTopOpen} tone="accent" />
-        <ProductionMetric label={hubText("에셋 요구")} value={String(aggregate.assetRequirements.length)} detail={formatI18nTemplate(hubText("{v0}개 차단"), { v0: String(aggregate.assetRequirements.filter((entry) => entry.status === "blocked").length) })} icon={Boxes} />
+        <ProductionMetric label={hubText("소재 요구")} value={String(aggregate.assetRequirements.length)} detail={formatI18nTemplate(hubText("{v0}개 차단"), { v0: String(aggregate.assetRequirements.filter((entry) => entry.status === "blocked").length) })} icon={Boxes} />
         <ProductionMetric label={hubText("열린 위험")} value={String(openRisks.length)} detail={formatI18nTemplate(hubText("{v0}개 고위험"), { v0: String(openRisks.filter((entry) => entry.probability * entry.impact >= 12).length) })} icon={AlertTriangle} tone={openRisks.some((entry) => entry.probability * entry.impact >= 12) ? "danger" : "neutral"} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <ProductionSectionCard title={hubText("작품 한눈에 보기")} description={hubText("작품 목표·독자·공개 플랫폼·제약을 확인된 최신 버전으로 정리합니다.")}>
+        <ProductionSectionCard title={hubText("작품 개요")} description={hubText("작품 목표, 독자, 공개 플랫폼, 제약을 확인된 최신 버전으로 정리해요.")}>
           {brief ? (
             <div className="space-y-3">
               <div className="rounded-xl border border-accent/30 bg-accent-soft p-4">
@@ -115,7 +116,7 @@ export function ProductionPlanningSurface({
           ) : <ProductionEmptyState title={t("productionHub.status.planningEmptySummary", "작품 요약이 없어요")} description={hubText("한 줄 소개, 독자, 공개 플랫폼과 권리 기준을 먼저 정해 주세요.")} />}
         </ProductionSectionCard>
 
-        <ProductionSectionCard title={hubText("작품 공통 설정")} description={hubText("모든 회차가 함께 쓰는 세계·캐릭터·그림 스타일 기준입니다.")}>
+        <ProductionSectionCard title={hubText("작품 공통 설정")} description={hubText("모든 회차가 함께 쓰는 세계, 캐릭터, 그림 스타일 기준이에요.")}>
           {seriesMaster ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-xl border border-line bg-panel p-3"><div><p className="text-xs text-fg-3">{hubText("작품 핵심")}</p><p className="mt-1 text-sm font-semibold leading-6 text-fg">{seriesMaster.premise}</p></div><ProductionPill tone="success">{planningStatusLabel(seriesMaster.status, bt)} · v{seriesMaster.revision}</ProductionPill></div>
@@ -125,11 +126,11 @@ export function ProductionPlanningSurface({
               </div>
               {seriesMaster.forbiddenElements.length ? <div className="rounded-xl border border-bad/30 bg-bad/10 p-3"><p className="text-xs font-bold text-fg">{hubText("금지 요소")}</p><p className="mt-1 text-xs leading-5 text-fg-2">{seriesMaster.forbiddenElements.join(" · ")}</p></div> : null}
             </div>
-          ) : <ProductionEmptyState title={t("productionHub.status.planningEmptySettings", "작품 공통 설정이 없어요")} description={hubText("캐릭터·장소·세계 규칙과 그림 기준을 하나의 최신 버전으로 정리하세요.")} />}
+          ) : <ProductionEmptyState title={t("productionHub.status.planningEmptySettings", "작품 공통 설정이 없어요")} description={hubText("캐릭터, 장소, 세계 규칙과 그림 기준을 하나의 최신 버전으로 정리하세요.")} />}
         </ProductionSectionCard>
       </div>
 
-      <ProductionSectionCard title={season ? formatI18nTemplate(hubText("시즌 · {v0}"), { v0: String(season.title) }) : hubText("시즌·회차 기획")} description={season?.goal ?? hubText("시즌 목표와 회차별 리듬을 관리합니다.")} action={season ? <ProductionPill tone="success">{planningStatusLabel(season.status, bt)} · {season.targetEpisodeCount}{hubText("화")}</ProductionPill> : undefined}>
+      <ProductionSectionCard title={season ? formatI18nTemplate(hubText("시즌 · {v0}"), { v0: String(season.title) }) : hubText("시즌·회차 기획")} description={season?.goal ?? hubText("시즌 목표와 회차별 리듬을 관리해요.")} action={season ? <ProductionPill tone="success">{planningStatusLabel(season.status, bt)} · {season.targetEpisodeCount}{hubText("화")}</ProductionPill> : undefined}>
         <div className="grid gap-3 lg:grid-cols-2">
           {[...currentEpisodePlans].sort((a, b) => a.episodeNumber - b.episodeNumber).map((plan) => {
             const scenes = currentScenePlans.filter((entry) => entry.episodeId === plan.episodeId);
@@ -147,7 +148,7 @@ export function ProductionPlanningSurface({
       </ProductionSectionCard>
 
       <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <ProductionSectionCard title={hubText("창작 합의")} description={hubText("함께 지킬 작품 기준과 각 창작자가 자유롭게 결정할 부분을 합의합니다.")}>
+        <ProductionSectionCard title={hubText("창작 합의")} description={hubText("함께 지킬 작품 기준과 각 창작자가 자유롭게 결정할 부분을 합의해요.")}>
           {charter ? (
             <div className="space-y-3">
               <div className="rounded-xl border border-accent/30 bg-accent-soft p-4"><p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-accent">{hubEnText("Core Experience")}</p><p className="mt-2 text-sm font-semibold leading-6 text-fg">{charter.coreExperience}</p></div>
@@ -156,16 +157,16 @@ export function ProductionPlanningSurface({
           ) : <ProductionEmptyState title={t("productionHub.status.planningEmptyCharter", "창작 합의가 없어요")} description={hubText("자율 영역, 함께 결정할 내용과 피드백 원칙을 합의해 주세요.")} />}
         </ProductionSectionCard>
 
-        <ProductionSectionCard title={hubText("창작 결정권 매트릭스")} description={hubText("프로젝트 관리자 권한과 창작 최종결정권을 분리합니다.")}>
+        <ProductionSectionCard title={hubText("창작 결정권 매트릭스")} description={hubText("프로젝트 관리자 권한과 창작 최종결정권을 분리해요.")}>
           <div className="overflow-x-auto"><table className="w-full min-w-[38rem] border-separate border-spacing-y-1 text-left text-xs"><thead className="text-fg-3"><tr><th className="px-3 py-2">{hubText("항목")}</th><th className="px-3 py-2">{hubText("제안")}</th><th className="px-3 py-2">{hubText("승인")}</th><th className="px-3 py-2">{hubText("최종 결정")}</th><th className="px-3 py-2">{hubText("거부 권한")}</th></tr></thead><tbody>{AUTHORITY_DOMAINS.map((domain) => { const rule = aggregate.authorityRules.find((entry) => entry.domain === domain); return <tr key={domain} className="bg-panel text-fg-2"><td className="rounded-l-xl px-3 py-2.5 font-semibold text-fg">{bt(AUTHORITY_DOMAIN_LABELS[domain].ko, AUTHORITY_DOMAIN_LABELS[domain].en)}</td><td className="px-3 py-2.5">{rule?.proposerAssignmentIds.map((id) => productionAssignmentName(aggregate, id)).join(", ") || "—"}</td><td className="px-3 py-2.5">{rule?.requiredApproverAssignmentIds.map((id) => productionAssignmentName(aggregate, id)).join(", ") || "—"}</td><td className="px-3 py-2.5">{rule?.decisionAssignmentId ? productionAssignmentName(aggregate, rule.decisionAssignmentId) : hubText("공동")}</td><td className="rounded-r-xl px-3 py-2.5">{rule?.vetoAssignmentIds.map((id) => productionAssignmentName(aggregate, id)).join(", ") || hubText("없음")}</td></tr>; })}</tbody></table></div>
         </ProductionSectionCard>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <ProductionSectionCard title={hubText("에셋 요구사항")} description={hubText("기획 breakdown에서 내부 제작·외주·마켓 소싱으로 전환됩니다.")}>
+        <ProductionSectionCard title={hubText("소재 요구사항")} description={hubText("기획 breakdown에서 내부 제작, 외주, 마켓 소싱으로 전환돼요.")}>
           <div className="space-y-2">{aggregate.assetRequirements.map((entry) => <div key={entry.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3"><ProductionPill>{bt(ASSET_CATEGORY_LABELS[entry.category].ko, ASSET_CATEGORY_LABELS[entry.category].en)}</ProductionPill><span className="font-semibold text-fg">{entry.title}</span><ProductionPill tone={entry.status === "ready" ? "success" : entry.status === "blocked" ? "danger" : "warning"}>{bt(ASSET_STATUS_LABELS[entry.status].ko, ASSET_STATUS_LABELS[entry.status].en)}</ProductionPill><span className="ml-auto text-xs text-fg-3">{bt(ASSET_SOURCING_LABELS[entry.sourcing].ko, ASSET_SOURCING_LABELS[entry.sourcing].en)}</span><p className="w-full text-xs leading-5 text-fg-2">{entry.specification}</p></div>)}</div>
         </ProductionSectionCard>
-        <ProductionSectionCard title={hubText("위험·결정 원장")} description={hubText("위험 대응과 창작·운영 결정을 회차·장면 범위에 고정합니다.")}>
+        <ProductionSectionCard title={hubText("위험·결정 원장")} description={hubText("위험 대응과 창작·운영 결정을 회차·장면 범위에 고정해요.")}>
           <div className="space-y-2">{openRisks.map((risk) => <div key={risk.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex flex-wrap items-center gap-2"><ProductionPill tone={risk.probability * risk.impact >= 12 ? "danger" : "warning"}>{bt(`가능성 ${risk.probability} × 영향 ${risk.impact}`, `Likelihood ${risk.probability} × impact ${risk.impact}`)}</ProductionPill><span className="font-semibold text-fg">{risk.title}</span><ProductionPill>{bt(RISK_STATUS_LABELS[risk.status].ko, RISK_STATUS_LABELS[risk.status].en)}</ProductionPill></div><p className="mt-2 text-xs leading-5 text-fg-2">{risk.mitigation}</p></div>)}</div>
         </ProductionSectionCard>
       </div>

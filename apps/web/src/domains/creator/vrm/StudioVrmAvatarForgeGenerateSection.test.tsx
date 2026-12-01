@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import {
   createStudioVrmGenerateExportMetaDraft,
@@ -13,11 +13,18 @@ import {
   studioVrmExportProfileFromDraft,
   type StudioVrmExportProfile,
 } from "./studio-vrm-generate-export-meta";
+import { addStudioVrmCustomExpression } from "./studio-vrm-generate-expressions";
 import { STUDIO_VRM_HAIR_SWAY_MAX_CHAINS, STUDIO_VRM_HAIR_SWAY_PRESETS } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_GENERATE_GENERATOR } from "./studio-vrm-generate-recipe";
+import { renderStudioVrmGenerateThumbnail } from "./studio-vrm-generate-render-thumbnail";
+import { createStudioVrmProportions } from "./studio-vrm-proportion-core";
+import { extractEmbeddedVrmThumbnailBytes } from "./vrm-library";
 import { StudioVrmAvatarForgeGenerateSection } from "./StudioVrmAvatarForgeGenerateSection";
 
 import type { StudioVrmExportProfileStore } from "./studio-vrm-export-profile-store";
+
+// 3D 썸네일은 WebGL 이 있을 때만 렌더 모듈을 불러온다. jsdom 에는 WebGL 이 없으므로 렌더러만 바꿔 끼운다.
+vi.mock("./studio-vrm-generate-render-thumbnail", () => ({ renderStudioVrmGenerateThumbnail: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -148,6 +155,22 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     expect(screen.getByRole("button", { name: "앞머리" })).toBeTruthy();
   });
 
+  it("widens the collision radius and keeps it when a sway preset is picked", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    fireEvent.change(screen.getByRole("slider", { name: "전체 충돌 반경" }), { target: { value: "1.5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.global).toEqual({ hitRadius: 1.5 });
+    // 프리셋 판정은 움직임만 보므로 요약에 충돌 반경을 따로 적는다.
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("충돌 반경 1.50×");
+
+    const presets = screen.getByRole("group", { name: "흔들림 프리셋" });
+    fireEvent.click(within(presets).getByRole("button", { name: /찰랑찰랑/u }));
+    const bouncy = STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === "bouncy");
+    expect(authoringOf(changes.at(-1))?.hairSway?.global).toEqual({ ...bouncy?.params, hitRadius: 1.5 });
+    expect(within(presets).getByRole("button", { name: /찰랑찰랑/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("찰랑찰랑 · 충돌 반경 1.50×");
+  });
+
   it("tunes a single strand from the per-strand chips of a group", () => {
     const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
     fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
@@ -196,6 +219,55 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     // 쌓인 조정에 밀려 버려지지 않고, 지금 헤어에 없는 가닥의 조정은 함께 걷힌다.
     expect(Object.values(authoringOf(changes.at(-1))?.hairSway?.chains ?? {})).toEqual([{ stiffness: 2 }]);
     expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("묶음·가닥 1곳");
+  });
+
+  it("sets a bone count per scope and drops it once it matches what the scope inherits", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    const global = screen.getByRole("slider", { name: "전체 본 수" });
+    expect((global as HTMLInputElement).value).toBe("3");
+    fireEvent.change(global, { target: { value: "5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway).toEqual({ global: { bones: 5 } });
+    // 프리셋 판정은 움직임만 보므로 요약에 본 수를 따로 적는다.
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("자동 · 본 5개");
+
+    // 묶음은 전체 값을 물려받고, 다르게 정한 값만 남긴다.
+    fireEvent.click(screen.getByRole("button", { name: "앞머리" }));
+    const bangs = screen.getByRole("slider", { name: "앞머리 본 수" });
+    expect((bangs as HTMLInputElement).value).toBe("5");
+    fireEvent.change(bangs, { target: { value: "3" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.groups).toEqual({ bang: { bones: 3 } });
+    fireEvent.change(screen.getByRole("slider", { name: "앞머리 본 수" }), { target: { value: "5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.groups).toBeUndefined();
+
+    // 범위를 자동으로 되돌리면 본 수도 지운다.
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    fireEvent.click(screen.getByRole("button", { name: /전체 자동으로/u }));
+    expect(authoringOf(changes.at(-1))?.hairSway).toBeUndefined();
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).not.toContain("본 ");
+  });
+
+  it("explains braids instead of offering a bone count they cannot take", () => {
+    // braid-scholar 의 묶음·땋은 머리 묶음에는 땋은 머리 하나뿐이다. 구슬 하나에 본 하나라 본 수를 받지 않는다.
+    renderSection({ state: createAvatarForgeState("braid-scholar") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    expect(screen.getByRole("slider", { name: "전체 본 수" })).toBeTruthy();
+    expect(screen.getByText(/땋은 머리는 구슬 수를 그대로 써요/u)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
+    expect(screen.queryByRole("slider", { name: "묶음·땋은 머리 본 수" })).toBeNull();
+    expect(screen.getByRole("note").textContent).toContain("땋은 머리는 구슬 하나에 본이 하나라");
+  });
+
+  it("does not show a braid-only group as adjusted for a bone count braids cannot take", () => {
+    // 묶은 머리에서 묶음 본 수를 정한 뒤 땋은 머리(braid-scholar)로 바꾼 상태다. 그 값은 효과도 표시도 없다.
+    renderSection({
+      state: withAvatarForgeVrmAuthoring(createAvatarForgeState("braid-scholar"), { hairSway: { groups: { tail: { bones: 6 } } } }),
+    });
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).not.toContain("묶음·가닥");
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
+    expect(screen.getByRole("button", { name: /묶음·땋은 머리 자동으로/u }).hasAttribute("disabled")).toBe(true);
   });
 
   it("offers only the hair groups that actually sway in the generated VRM", () => {
@@ -319,5 +391,216 @@ describe("StudioVrmAvatarForgeGenerateSection avatar info", () => {
     // 이번 VRM 에는 입력한 정보가 들어가지만 이 기기에는 다시 저장하지 않는다.
     expect((await readMeta(onGeneratedFile.mock.calls[0][0])).authors).toEqual(["하늘 작가"]);
     expect(store.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("StudioVrmAvatarForgeGenerateSection outfit", () => {
+  const outfitButton = () => screen.getByRole("button", { name: /의상 · 하의/u });
+
+  it("switches between the fitted bottoms and a skirt and tunes the skirt", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(outfitButton().textContent).toContain("기본 하의");
+    fireEvent.click(outfitButton());
+    const group = screen.getByRole("radiogroup", { name: "하의 종류" });
+    const [fitted, skirt] = within(group).getAllByRole("radio");
+    expect(fitted!.getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("slider", { name: "치마 길이" })).toBeNull();
+
+    fireEvent.click(skirt!);
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+    expect(outfitButton().textContent).toContain("치마 · 길이 30%");
+    expect(screen.getByText(/ · 치마/u)).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("slider", { name: "치마 길이" }), { target: { value: "0.8" } });
+    fireEvent.change(screen.getByRole("slider", { name: "퍼짐" }), { target: { value: "0.4" } });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt", length: 0.8, flare: 0.4 } });
+    expect(outfitButton().textContent).toContain("치마 · 길이 80% · 퍼짐 40%");
+
+    // 기본 하의로 돌아가면 키를 지워 치마 이전 조형과 같아진다.
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio")[0]!);
+    expect(changes.at(-1)?.authoring).toBeUndefined();
+    expect(outfitButton().textContent).toContain("기본 하의");
+  });
+
+  it("moves through the bottoms choices with the arrow keys and keeps one tab stop", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(outfitButton());
+    const radios = () => within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio");
+    expect(radios().map((radio) => radio.tabIndex)).toEqual([0, -1]);
+    radios()[0]!.focus();
+    fireEvent.keyDown(radios()[0]!, { key: "ArrowRight" });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios().map((radio) => radio.tabIndex)).toEqual([-1, 0]);
+    fireEvent.keyDown(radios()[1]!, { key: "ArrowRight" });
+    expect(changes.at(-1)?.authoring).toBeUndefined();
+    expect(document.activeElement).toBe(radios()[0]);
+    fireEvent.keyDown(radios()[0]!, { key: "End" });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+  });
+
+  it("locks the skirt length on short-legged bodies and says why", () => {
+    const base = createAvatarForgeState("natural-short");
+    const chibi = withAvatarForgeVrmAuthoring(
+      sanitizeAvatarForgeState({ ...base, proportions: createStudioVrmProportions("sd-chibi-3") }),
+      { outfit: { bottoms: { style: "skirt" } } },
+    );
+    renderSection({ state: chibi });
+    expect(outfitButton().textContent).toContain("치마 · 길이 고정");
+    fireEvent.click(outfitButton());
+    expect((screen.getByRole("slider", { name: "치마 길이" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: "퍼짐" }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByRole("note").textContent).toContain("치마 길이를 바꿀 수 없어요");
+  });
+
+  it("disables every outfit control while the section is disabled", () => {
+    render(
+      <StudioVrmAvatarForgeGenerateSection
+        state={withAvatarForgeVrmAuthoring(createAvatarForgeState("natural-short"), { outfit: { bottoms: { style: "skirt" } } })}
+        allowDefaultPreset
+        disabled
+        exportProfileStore={memoryProfileStore()}
+        onChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(outfitButton());
+    for (const radio of within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio")) {
+      expect((radio as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole("slider", { name: "치마 길이" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: "퍼짐" }) as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("StudioVrmAvatarForgeGenerateSection 3D thumbnail", () => {
+  const webgl = globalThis as { WebGL2RenderingContext?: unknown };
+
+  afterEach(() => {
+    delete webgl.WebGL2RenderingContext;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockReset();
+  });
+
+  async function generatedThumbnail(onGeneratedFile: ReturnType<typeof renderSection>["onGeneratedFile"]) {
+    fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+    await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+    const file = onGeneratedFile.mock.calls[0]![0];
+    return extractEmbeddedVrmThumbnailBytes(new Uint8Array(await file.arrayBuffer()));
+  }
+
+  it("embeds a 3D shot of the character it is about to generate as the automatic thumbnail", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const shot = {
+      mimeType: "image/png" as const,
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]),
+      width: 1024,
+      height: 1024,
+    };
+    let sourceBytes = 0;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockImplementation(async (source) => {
+      sourceBytes = source().byteLength;
+      return shot;
+    });
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(await generatedThumbnail(onGeneratedFile)).toEqual({ mimeType: "image/png", bytes: shot.bytes });
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+    // 렌더러는 지금 생성할 캐릭터의 VRM 을 받는다.
+    expect(sourceBytes).toBeGreaterThan(100_000);
+  });
+
+  it("falls back to the shaping preview when the 3D shot fails, and never loads the renderer without WebGL", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(null);
+    const first = renderSection({ state: createAvatarForgeState("natural-short") });
+    // jsdom 에서는 미리보기 그림도 그릴 수 없어 썸네일 없이 만든다 — 생성은 막히지 않는다.
+    expect(await generatedThumbnail(first.onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+    cleanup();
+
+    delete webgl.WebGL2RenderingContext;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockClear();
+    const second = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(await generatedThumbnail(second.onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("shoots with the chosen expression, shows the preview, and reuses it for the VRM", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const shot = {
+      mimeType: "image/png" as const,
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 3, 3]),
+      width: 1024,
+      height: 1024,
+    };
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(shot);
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    const expressions = screen.getByRole("group", { name: "썸네일 표정" });
+    expect(within(expressions).getByRole("button", { name: "기본" }).getAttribute("aria-pressed")).toBe("true");
+    // 입모양 표정은 썸네일 표정 목록에 없다.
+    expect(within(expressions).queryByRole("button", { name: /입모양/u })).toBeNull();
+    fireEvent.click(within(expressions).getByRole("button", { name: "행복" }));
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    const preview = await screen.findByRole("img", { name: "3D 썸네일 미리보기" });
+    expect(preview.getAttribute("src")).toMatch(/^data:image\/png;base64,/u);
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[0]?.[1]).toEqual({ expression: "happy" });
+
+    // 조형·표정이 그대로면 미리 찍은 사진을 다시 찍지 않고 넣는다.
+    expect(await generatedThumbnail(onGeneratedFile)).toEqual({ mimeType: "image/png", bytes: shot.bytes });
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+  });
+
+  it("reshoots when the expression changes after a preview and lists edited custom expressions", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue({
+      mimeType: "image/png",
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 5]),
+      width: 1024,
+      height: 1024,
+    });
+    const { authoring } = addStudioVrmCustomExpression(undefined, "wink");
+    const customName = authoring?.custom?.[0]?.name;
+    expect(customName).toBeTruthy();
+    const edited = withAvatarForgeVrmAuthoring(createAvatarForgeState("natural-short"), { expressions: authoring });
+    const { onGeneratedFile } = renderSection({ state: edited });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    const expressions = screen.getByRole("group", { name: "썸네일 표정" });
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    await screen.findByRole("img", { name: "3D 썸네일 미리보기" });
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[0]?.[1]).toEqual({});
+    const custom = within(expressions).getAllByRole("button").slice(6);
+    expect(custom).toHaveLength(1);
+    fireEvent.click(custom[0]!);
+    // 표정을 바꾸면 미리 찍은 사진은 더 이상 지금 상태가 아니라 숨기고, 만들 때 새로 찍는다.
+    expect(screen.queryByRole("img", { name: "3D 썸네일 미리보기" })).toBeNull();
+    await generatedThumbnail(onGeneratedFile);
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[1]?.[1]).toEqual({ expression: customName });
+  });
+
+  it("says when the preview shot fails and when the device cannot shoot at all", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(null);
+    renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    await waitFor(() => expect(screen.getByText(/3D 로 찍지 못했어요/u).getAttribute("role")).toBe("status"));
+    expect(screen.queryByRole("img", { name: "3D 썸네일 미리보기" })).toBeNull();
+    cleanup();
+
+    delete webgl.WebGL2RenderingContext;
+    renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    expect(screen.getByRole("note").textContent).toContain("3D 로 찍을 수 없어");
+    expect(screen.queryByRole("group", { name: "썸네일 표정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "미리 찍어 보기" })).toBeNull();
+  });
+
+  it("does not shoot a thumbnail when the author picked none", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    fireEvent.click(screen.getByRole("button", { name: "넣지 않음" }));
+    expect(await generatedThumbnail(onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).not.toHaveBeenCalled();
   });
 });

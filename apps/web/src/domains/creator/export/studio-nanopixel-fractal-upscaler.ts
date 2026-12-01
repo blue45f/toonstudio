@@ -185,16 +185,16 @@ export function planNanopixelTiles(
   const sw = Math.floor(sourceWidth);
   const sh = Math.floor(sourceHeight);
   if (sw < 1 || sh < 1) {
-    throw new Error("원본 이미지 크기는 최소 1x1 이상이어야 합니다.");
+    throw new Error("원본 이미지 크기는 최소 1x1 이상이어야 해요.");
   }
   if (scale !== 2 && scale !== 3 && scale !== 4) {
-    throw new Error("나노픽셀 업스케일 배율은 2, 3, 4 중 하나여야 합니다.");
+    throw new Error("나노픽셀 업스케일 배율은 2, 3, 4 중 하나여야 해요.");
   }
 
   const outW = sw * scale;
   const outH = sh * scale;
   if (outW > NANOPIXEL_MAX_OUTPUT_EDGE || outH > NANOPIXEL_MAX_OUTPUT_EDGE) {
-    throw new Error(`출력 해상도(${outW}x${outH})가 최대 한계(${NANOPIXEL_MAX_OUTPUT_EDGE})를 초과했습니다.`);
+    throw new Error(`출력 해상도(${outW}x${outH})가 최대 한계(${NANOPIXEL_MAX_OUTPUT_EDGE})를 초과했어요.`);
   }
 
   const safeTile = Math.max(8, Math.floor(tileSize));
@@ -268,7 +268,7 @@ export function upscaleTileNanopixel(
 ): NanopixelTileOutput {
   const expectedBytes = sourceWidth * sourceHeight * 4;
   if (sourceRgba.length < expectedBytes) {
-    throw new Error("원본 RGBA 버퍼 길이가 이미지 해상도와 일치하지 않습니다.");
+    throw new Error("원본 RGBA 버퍼 길이가 이미지 해상도와 일치하지 않아요.");
   }
 
   const scale = options.scale;
@@ -425,7 +425,7 @@ export function upscaleImageNanopixel(
 
   for (let i = 0; i < tiles.length; i += 1) {
     if (options.signal?.aborted) {
-      throw new Error("나노픽셀 업스케일 작업이 취소되었습니다.");
+      throw new Error("나노픽셀 업스케일 작업이 취소됐어요.");
     }
     const tile = tiles[i]!;
     const tileOut = upscaleTileNanopixel(sourceRgba, sourceWidth, sourceHeight, tile, options);

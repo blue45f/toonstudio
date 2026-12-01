@@ -41,7 +41,7 @@ on:
       - 'scripts/lib/public-page-event-gate.mjs'
       - 'e2e/open-creation.spec.ts'
       - 'e2e/helpers/capture-page-evidence.ts'
-      - 'playwright.non-studio.config.ts'
+      - 'config/playwright/playwright.non-studio.config.ts'
       - '.github/workflows/creator-flagship-quality.yml'
   workflow_dispatch:
 
@@ -57,10 +57,12 @@ jobs:
     name: Flagship build and browser regression
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=12288
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.16.0'
           cache: pnpm
@@ -94,14 +96,15 @@ jobs:
       - name: Actual application browser regression
         env:
           PLAYWRIGHT_CHANNEL: ''
-        run: pnpm exec playwright test e2e/creator-flagship.spec.ts e2e/open-creation.spec.ts --config playwright.non-studio.config.ts
+        run: pnpm exec playwright test e2e/creator-flagship.spec.ts e2e/open-creation.spec.ts --config config/playwright/playwright.non-studio.config.ts
       - name: Preserve browser evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: creator-flagship-browser-evidence
           path: test-results/
           if-no-files-found: warn
+          retention-days: 5
 
 # Exercise the built public bundle; leave the independent Studio GPU harness unchanged.
 # This gate does not replace or relax any existing protected check.

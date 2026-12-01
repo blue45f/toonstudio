@@ -203,7 +203,7 @@ export function StudioLoreNameCheckPanel({
           ) : (
             <>
               <p>
-                모두 {summary.findingCount}건 — 표기 흔들림 {summary.variantCount}건 ·
+                모두 {summary.findingCount}건: 표기 흔들림 {summary.variantCount}건 ·
                 정본·별칭 혼용 {summary.aliasMixCount}건 · 미등록 이름 후보{" "}
                 {summary.unregisteredCount}건
               </p>

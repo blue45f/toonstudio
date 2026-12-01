@@ -30,7 +30,7 @@ const hurl: StudioFilterGalleryEffectDef = {
   id: "noise.hurl",
   category: "noise",
   label: "던지기",
-  description: "고른 비율만큼의 픽셀을 완전히 무작위한 색으로 바꿉니다.",
+  description: "고른 비율만큼의 픽셀을 완전히 무작위한 색으로 바꿔요.",
   references: ["GIMP · 던지기(Hurl)"],
   params: [HURL_RANDOMIZATION, REPEAT],
   cost: 1,
@@ -56,7 +56,7 @@ const pick: StudioFilterGalleryEffectDef = {
   id: "noise.pick",
   category: "noise",
   label: "고르기",
-  description: "고른 비율만큼의 픽셀을 바로 옆 3×3 이웃 가운데 무작위로 고른 픽셀로 바꿉니다.",
+  description: "고른 비율만큼의 픽셀을 바로 옆 3×3 이웃 가운데 무작위로 고른 픽셀로 바꿔요.",
   references: ["GIMP · 고르기(Pick)"],
   params: [RANDOMIZATION, REPEAT],
   cost: 1,
@@ -87,7 +87,7 @@ const slur: StudioFilterGalleryEffectDef = {
   id: "noise.slur",
   category: "noise",
   label: "흘러내림",
-  description: "고른 픽셀이 바로 위(가끔 위 대각선) 픽셀을 이어받아 그림이 아래로 녹아 흐르는 듯 보이게 합니다.",
+  description: "고른 픽셀이 바로 위(가끔 위 대각선) 픽셀을 이어받아 그림이 아래로 녹아 흐르는 듯 보이게 해요.",
   references: ["GIMP · 흘러내림(Slur)"],
   params: [RANDOMIZATION, REPEAT],
   cost: 1,
@@ -116,7 +116,7 @@ const hsvNoise: StudioFilterGalleryEffectDef = {
   id: "noise.hsv-noise",
   category: "noise",
   label: "HSV 노이즈",
-  description: "색상·채도·명도를 따로 정한 폭 안에서 무작위로 흔들어 색 얼룩 같은 노이즈를 만듭니다.",
+  description: "색상·채도·명도를 따로 정한 폭 안에서 무작위로 흔들어 색 얼룩 같은 노이즈를 만들어요.",
   references: ["GIMP · HSV 노이즈"],
   params: [
     { key: "holdness", label: "고정도", control: "slider", min: 1, max: 8, step: 1, default: 2 },
@@ -124,7 +124,7 @@ const hsvNoise: StudioFilterGalleryEffectDef = {
     { key: "saturation", label: "채도 폭", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
     { key: "value", label: "명도 폭", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
   ],
-  cost: 0.8,
+  cost: 3.5,
   apply(image, params, context) {
     const holdness = Math.round(numberParam(params, "holdness", 2, 1, 8));
     const hueRange = numberParam(params, "hue", 8, 0, 180) / 360;
@@ -157,10 +157,10 @@ const symmetricNearestNeighbor: StudioFilterGalleryEffectDef = {
   id: "blur.symmetric-nearest-neighbor",
   category: "blur",
   label: "대칭 최근접 이웃",
-  description: "중심을 사이에 둔 픽셀 쌍마다 중심 색에 더 가까운 쪽만 평균해 경계를 지키며 잡티를 고릅니다.",
+  description: "중심을 사이에 둔 픽셀 쌍마다 중심 색에 더 가까운 쪽만 평균해 경계를 지키며 잡티를 골라요.",
   references: ["GIMP · 대칭 최근접 이웃"],
   params: [{ key: "radius", label: "반경", control: "slider", min: 1, max: 6, step: 1, default: 3, suffix: "px" }],
-  cost: 10,
+  cost: 28,
   apply(image, params) {
     const { width, height, data } = image;
     const radius = Math.round(numberParam(params, "radius", 3, 1, 6));
@@ -200,7 +200,7 @@ const meanCurvature: StudioFilterGalleryEffectDef = {
   id: "blur.mean-curvature",
   category: "blur",
   label: "평균 곡률 흐림",
-  description: "등고선의 곡률을 따라서만 번지게 해 모서리는 살리고 잔 요철과 계단을 둥글게 다듬습니다.",
+  description: "등고선의 곡률을 따라서만 번지게 해 모서리는 살리고 잔 요철과 계단을 둥글게 다듬어요.",
   references: ["GIMP · 평균 곡률 흐림"],
   params: [{ key: "iterations", label: "반복", control: "slider", min: 1, max: 30, step: 1, default: 10 }],
   cost: 30,

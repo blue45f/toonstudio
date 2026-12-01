@@ -364,7 +364,7 @@ function isPartDescriptor(value: unknown): value is CharacterCanonicalPartDescri
 
 function ensureUnique(values: readonly string[], label: string): void {
   if (new Set(values).size !== values.length) {
-    throw new CharacterCanonicalManifestError("CHARACTER_MANIFEST_DUPLICATE", `${label}에 중복 항목이 있습니다.`);
+    throw new CharacterCanonicalManifestError("CHARACTER_MANIFEST_DUPLICATE", `${label}에 중복 항목이 있어요.`);
   }
 }
 
@@ -421,7 +421,7 @@ export function parseCharacterCanonicalManifestV2(value: unknown): CharacterCano
   if (!isCharacterCanonicalManifestV2(value)) {
     throw new CharacterCanonicalManifestError(
       "CHARACTER_MANIFEST_INVALID",
-      "공식 캐릭터 매니페스트 형식이 올바르지 않습니다.",
+      "공식 캐릭터 매니페스트 형식이 올바르지 않아요.",
     );
   }
   ensureUnique(value.fitting.sockets.map((item) => item.id), "부착 소켓");

@@ -93,17 +93,17 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           : [...saved.checks, index],
       });
       const nextCount = checked ? checkedCount - 1 : checkedCount + 1;
-      setShortcutNotice(`${index + 1}번 체크를 ${checked ? "해제" : "완료"}했습니다. 실습 체크리스트 ${nextCount}/${lesson.checks.length}`);
+      setShortcutNotice(`${index + 1}번 체크를 ${checked ? "해제" : "완료"}했어요. 실습 체크리스트 ${nextCount}/${lesson.checks.length}`);
     };
     const toggleCompleted = () => {
       if (saved.completed) {
         store.patchLesson(lesson.id, { completed: false });
-        setShortcutNotice("학습 완료 기록을 해제했습니다.");
+        setShortcutNotice("학습 완료 기록을 해제했어요.");
       } else if (ready) {
         store.patchLesson(lesson.id, { completed: true });
-        setShortcutNotice("강좌를 완료로 기록했습니다.");
+        setShortcutNotice("강좌를 완료로 기록했어요.");
       } else {
-        setShortcutNotice("실습 체크리스트를 모두 체크하고 퀴즈에 정답을 선택해야 완료할 수 있습니다.");
+        setShortcutNotice("실습 체크리스트를 모두 체크하고 퀴즈에 정답을 선택해야 완료할 수 있어요.");
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -194,7 +194,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           <p className="learn-step-task">{lesson.task}</p>
           <figure className="learn-goal-diagram">
             <LessonDiagram kind={lesson.lab} value={LAB_CONFIGS[lesson.lab].initial} frame={100} />
-            <figcaption>{t("학습용 개념도 · 다음 단계에서 직접 조절할 수 있습니다.", "Learning diagram · Adjust the example in the next step.")}</figcaption>
+            <figcaption>{t("학습용 개념도 · 다음 단계에서 직접 조절할 수 있어요.", "Learning diagram · Adjust the example in the next step.")}</figcaption>
           </figure>
         </section>
 
@@ -203,24 +203,24 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           <div id={`${lesson.id}-practice`} className="learn-step-task-card learn-anchor-target" tabIndex={-1}>
             {mission && <h3>{mission.title}</h3>}
             <p className="learn-step-task">{lesson.task}</p>
-            <p>{t("종이나 평소 쓰는 도구로 해도 괜찮습니다.", "Use paper or your usual tools.")}</p>
+            <p>{t("종이나 평소 쓰는 도구로 해도 괜찮아요.", "Use paper or your usual tools.")}</p>
             <div className="learn-actions">
               <a className="learn-primary" href={mission ? buildStudioPracticeUrl(mission) : "/studio"} target="_blank" rel="noopener noreferrer" onClick={() => practice.startMission(lesson.id)}>{t("스튜디오에서 실습하기", "Practice in Studio")} <span aria-hidden="true">↗</span></a>
             </div>
-            <p className="learn-small">{r44LearnStatusText("r44cat1.learn.learnContent.missionIdleNote", "새 탭에서 열립니다. 기존 작업을 자동 변경하지 않습니다.")} {t("실습 결과를 자동 채점하지 않습니다.", "Practice is not automatically graded.")}</p>
+            <p className="learn-small">{r44LearnStatusText("r44cat1.learn.learnContent.missionIdleNote", "새 탭에서 열려요. 기존 작업을 자동 변경하지 않아요.")} {t("실습 결과를 자동 채점하지 않아요.", "Practice is not automatically graded.")}</p>
           </div>
           <details className="learn-lesson-disclosure" open={exampleOpen} onToggle={(event) => setExampleOpen(event.currentTarget.open)}>
             <summary onClick={(event) => { event.preventDefault(); setExampleOpen(!exampleOpen); }}>{t("예제 움직여 보며 이해하기", "Explore the interactive example")}</summary>
             <div hidden={!exampleOpen} id={`${lesson.id}-lab`} className="learn-anchor-target" tabIndex={-1}><LessonLab key={lesson.id} kind={lesson.lab} active={step === "practice" && exampleOpen} /></div>
           </details>
-          <details className="learn-lesson-disclosure"><summary>{t("실습에 필요한 자료 찾기", "Find references for your task")}</summary><p>{t("장면에 필요한 자료를 출처와 함께 모을 수 있습니다.", "Collect references for your scene together with their sources.")}</p><Link className="learn-secondary" to="/research">{t("장면 자료 찾기", "Find scene references")} →</Link></details>
+          <details className="learn-lesson-disclosure"><summary>{t("실습에 필요한 자료 찾기", "Find references for your task")}</summary><p>{t("장면에 필요한 자료를 출처와 함께 모을 수 있어요.", "Collect references for your scene together with their sources.")}</p><Link className="learn-secondary" to="/research">{t("장면 자료 찾기", "Find scene references")} →</Link></details>
           <aside className="learn-caution"><h3>{t("이것만 주의하세요", "Keep this in mind")}</h3><p>{lesson.mistake}</p></aside>
           <div className="learn-step-actions"><button type="button" className="learn-primary" onClick={(event) => goToStep("check", event.currentTarget)}>{t("실습 후 자가 확인", "Review your practice")} →</button><button type="button" className="learn-secondary" onClick={(event) => goToStep("goal", event.currentTarget)}>{t("목표 다시 보기", "Review the goal")}</button></div>
         </section>
 
         <section hidden={step !== "check"} aria-labelledby={`${id}-check-heading`}>
           <h2 id={`${id}-check-heading`} ref={step === "check" ? stepHeadingRef : undefined} tabIndex={-1} className="learn-step-heading">{t("내가 만든 결과 확인", "Check what you made")}</h2>
-          <p>{t("직접 만든 결과를 보며 체크하세요. 이 기록은 작품 저장이나 자동 채점 결과가 아닙니다.", "Check your own work. These records do not save your artwork and are not automatic grading results.")}</p>
+          <p>{t("직접 만든 결과를 보며 체크하세요. 이 기록은 작품 저장이나 자동 채점 결과가 아니에요.", "Check your own work. These records do not save your artwork and are not automatic grading results.")}</p>
           <div className="learn-practice learn-guided-practice">
             <fieldset>
               <legend>실습 체크리스트 <span>{checkedCount} / {lesson.checks.length}</span></legend>
@@ -247,7 +247,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             {mission && missionStatus && <div className="learn-mission-card">
               <div className="learn-mission-heading"><h3>{t("스튜디오 실습 기록", "Studio practice record")}</h3><span className="learn-mission-status" data-status={missionStatus}>{missionStatus === "completed" && practice.warning ? t("이 화면에서만 완료", "Completed on this screen only") : MISSION_STATUS_LABELS[missionStatus]}</span></div>
               <button type="button" className="learn-secondary" disabled={missionStatus !== "ready" && missionStatus !== "completed"} onClick={() => missionStatus === "completed" ? practice.reopenCurrentMission(lesson.id) : practice.completeCurrentMission(mission, store.progress)}>{missionStatus === "completed" ? "실습 완료 취소" : "실습 완료로 표시"}</button>
-              <p className="learn-small" role="status">{missionStatus === "completed" ? t("직접 완료로 표시한 실습입니다. 체크를 해제하면 실습 완료도 풀립니다.", "You marked this practice as complete. Clearing a check also clears practice completion.") : t("모든 체크를 채운 뒤, 실습을 마쳤다면 직접 완료로 표시하세요.", "After checking every item, mark practice complete when you have finished it.")}</p>
+              <p className="learn-small" role="status">{missionStatus === "completed" ? t("직접 완료로 표시한 실습이에요. 체크를 해제하면 실습 완료도 풀려요.", "You marked this practice as complete. Clearing a check also clears practice completion.") : t("모든 체크를 채운 뒤, 실습을 마쳤다면 직접 완료로 표시하세요.", "After checking every item, mark practice complete when you have finished it.")}</p>
               {practice.warning && <div role="status"><p>{practice.warning}</p><button type="button" onClick={() => missionStatus === "completed" ? practice.completeCurrentMission(mission, store.progress) : practice.startMission(lesson.id)}>{t("실습 기록 저장 다시 시도", "Retry saving practice records")}</button></div>}
             </div>}
           </div>
@@ -275,7 +275,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             </fieldset>
             {saved.answer !== null && (
               <p className="learn-caption" data-correct={quizCorrect ? "true" : "false"} role="status">
-                <strong>{quizCorrect ? "정답입니다. " : "다시 생각해 보세요. "}</strong>{lesson.quiz.explanation}
+                <strong>{quizCorrect ? "정답이에요. " : "다시 생각해 보세요. "}</strong>{lesson.quiz.explanation}
               </p>
             )}
           </section>
@@ -283,7 +283,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           <section className="learn-finish learn-guided-finish">
             <div>
               <p className="learn-eyebrow">수업 마무리</p>
-              <h2 ref={finishHeadingRef} tabIndex={-1} className="learn-focus-heading">{saved.completed ? "수업을 완료했습니다" : "배운 내용을 기록으로 남기세요"}</h2>
+              <h2 ref={finishHeadingRef} tabIndex={-1} className="learn-focus-heading">{saved.completed ? "수업을 완료했어요" : "배운 내용을 기록으로 남기세요"}</h2>
             </div>
             <button
               type="button"
@@ -297,11 +297,11 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
             <p className="learn-small" role="status">
               {saved.completed
                 ? store.warning
-                  ? learnStatusText("learn.status.content.saveFailed", "이 화면에서 완료했습니다. 저장에 실패했으므로 새로고침 전에 기록을 백업하세요.")
-                  : "완료 기록을 저장했습니다. 언제든 다시 열어 복습할 수 있습니다."
+                  ? learnStatusText("learn.status.content.saveFailed", "이 화면에서 완료했어요. 저장에 실패했으므로 새로고침 전에 기록을 백업하세요.")
+                  : "완료 기록을 저장했어요. 언제든 다시 열어 복습할 수 있어요."
                 : ready
-                  ? "체크리스트와 정답을 확인했습니다. 완료 버튼으로 기록을 남기세요."
-                  : "실습 체크리스트를 모두 체크하고 퀴즈에 정답을 선택해야 완료할 수 있습니다."}
+                  ? "체크리스트와 정답을 확인했어요. 완료 버튼으로 기록을 남기세요."
+                  : "실습 체크리스트를 모두 체크하고 퀴즈에 정답을 선택해야 완료할 수 있어요."}
             </p>
             {saved.completed && nextMission && (
               <div className="learn-mission-next">
@@ -342,7 +342,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
               onChange={(event) => store.patchLesson(lesson.id, { notes: event.currentTarget.value })}
               placeholder="내가 바꾼 점, 달라진 결과, 다음에 확인할 점을 적어 보세요."
             />
-            <p className="learn-small">{saved.notes.length.toLocaleString("ko-KR")} / 4,000자 · 이 브라우저에만 저장됩니다. 계정·다른 기기로 동기화되지 않습니다.</p>
+            <p className="learn-small">{saved.notes.length.toLocaleString("ko-KR")} / 4,000자 · 이 브라우저에만 저장돼요. 계정·다른 기기로 동기화되지 않아요.</p>
             {store.warning && <div role="status"><p>{store.warning}</p><button type="button" onClick={() => store.retrySave()}>{t("기록 저장 다시 시도", "Retry saving records")}</button><Link to="/learn/records">{t("기록 백업·복구", "Back up or restore records")}</Link></div>}
           </section>
 
@@ -351,7 +351,7 @@ export function LessonSession({ lesson, store }: { lesson: Lesson; store: Learni
           <summary>{t("강좌 정보와 이 기기 기록", "Lesson details and records on this device")}</summary>
           <p>{LEVEL_LABELS[meta.level]} · {t(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`)} · {skillLabels.join(" · ")}</p>
           <progress value={progress} max={100} aria-label={`${lesson.title} 자가 점검 진행률`} />
-          <p>{t("진도와 메모는 현재 브라우저에만 저장됩니다. 작품 파일은 스튜디오에서 따로 저장하세요.", "Progress and notes stay in this browser. Save your artwork separately in Studio.")}</p>
+          <p>{t("진도와 메모는 현재 브라우저에만 저장돼요. 작품 파일은 스튜디오에서 따로 저장하세요.", "Progress and notes stay in this browser. Save your artwork separately in Studio.")}</p>
           <Link className="learn-secondary" to="/learn/records">{t("학습 기록 백업·복구", "Back up or restore learning records")}</Link>
         </details>
       </div>

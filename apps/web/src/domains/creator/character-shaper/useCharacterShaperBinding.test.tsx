@@ -333,7 +333,7 @@ describe("useCharacterShaperBinding", () => {
     expect(fake.state.expressionWeights.happy).toBeGreaterThan(0);
     expect(expression).not.toHaveBeenCalled();
     act(() => expect(result.current.replay([{ kind: "pose-preset", presetId: "xp_punch" }])).toEqual({
-      ok: false, reason: "포즈 원본은 Pose V3 문서 실행기로 재생해야 합니다.",
+      ok: false, reason: "포즈 원본은 Pose V3 문서 실행기로 재생해야 해요.",
     }));
     expect(pose).not.toHaveBeenCalled();
     expect(result.current.history.length).toBe(0);
@@ -392,7 +392,7 @@ describe("useCharacterShaperBinding", () => {
     // 모듈 상수 시절의 상수 단언이 아니라, 리졸버가 반환한 실제 사유 문구를 단언한다.
     expect(outcome).toMatchObject({
       ok: false,
-      reason: "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있습니다.",
+      reason: "미리보기 후보를 확정하거나 닫은 뒤에 다른 편집을 할 수 있어요.",
     });
     expect(result.current.previewEntryId).toBe("eyes:romance-sparkle");
   });
@@ -462,12 +462,12 @@ describe("useCharacterShaperBinding", () => {
     const fake = createFakeHost({ isCapturing: true });
     const { result } = renderBinding(fake);
 
-    expect(result.current.busyReason).toBe("캡처가 끝난 뒤에 다시 적용할 수 있습니다.");
+    expect(result.current.busyReason).toBe("캡처가 끝난 뒤에 다시 적용할 수 있어요.");
     let outcome: { ok: boolean; reason: string | null } | null = null;
     act(() => {
       outcome = result.current.commit(entryOf("eyes:romance-sparkle"));
     });
-    expect(outcome).toMatchObject({ ok: false, reason: "캡처가 끝난 뒤에 다시 적용할 수 있습니다." });
+    expect(outcome).toMatchObject({ ok: false, reason: "캡처가 끝난 뒤에 다시 적용할 수 있어요." });
     expect(fake.calls.forge).toHaveLength(0);
     expect(result.current.history.canUndo).toBe(false);
   });
@@ -477,7 +477,7 @@ describe("useCharacterShaperBinding", () => {
     const fake = createFakeHost({ wardrobeInteractionLocked: true });
     const { result } = renderBinding(fake);
 
-    expect(result.current.busyReason).toBe("지금은 옷을 바꿀 수 없습니다. 잠시 뒤 다시 시도해 주세요.");
+    expect(result.current.busyReason).toBe("지금은 옷을 바꿀 수 없어요. 잠시 뒤 다시 시도해 주세요.");
     let outcome: { ok: boolean; reason: string | null } | null = null;
     act(() => {
       outcome = result.current.commit(entryOf("eyes:romance-sparkle"));
@@ -698,11 +698,11 @@ describe("useCharacterShaperBinding", () => {
     empty.unmount();
 
     const loading = renderBinding(createFakeHost({ status: "loading" }));
-    expect(loading.result.current.busyReason).toBe("VRM 캐릭터를 불러오는 중입니다.");
+    expect(loading.result.current.busyReason).toBe("VRM 캐릭터를 불러오는 중이에요.");
     loading.unmount();
 
     const failed = renderBinding(createFakeHost({ status: "error" }));
-    expect(failed.result.current.busyReason).toContain("VRM 캐릭터를 불러오지 못했습니다.");
+    expect(failed.result.current.busyReason).toContain("VRM 캐릭터를 불러오지 못했어요.");
     failed.unmount();
   });
 });

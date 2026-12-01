@@ -307,14 +307,14 @@ export function buildToneAreaQaOverlayPlan(
           firstElementId: first.elementId,
           secondElementId: second.elementId,
           reason: "angle-too-close",
-          message: `겹치는 톤(${first.elementId}, ${second.elementId})의 망점 각도 차이가 ${angDiff.toFixed(1)}°로 좁아 모아레가 발생할 수 있습니다.`,
+          message: `겹치는 톤(${first.elementId}, ${second.elementId})의 망점 각도 차이가 ${angDiff.toFixed(1)}°로 좁아 모아레가 발생할 수 있어요.`,
         });
       } else if (angDiff <= 0.5 && Math.abs(first.lpi - second.lpi) >= 3) {
         moireWarnings.push({
           firstElementId: first.elementId,
           secondElementId: second.elementId,
           reason: "lpi-mismatch-overlap",
-          message: `동일 각도로 겹친 두 톤의 선수(${first.lpi}LPI vs ${second.lpi}LPI)가 달라 간섭 무늬가 생길 수 있습니다.`,
+          message: `동일 각도로 겹친 두 톤의 선수(${first.lpi}LPI vs ${second.lpi}LPI)가 달라 간섭 무늬가 생길 수 있어요.`,
         });
       }
     }

@@ -171,7 +171,7 @@ describe("Studio ABR document conversion", () => {
   it("rejects aggregate sample dimensions before converting brushes", () => {
     const oversized = sample("too-large", STUDIO_ABR_IMPORT_LIMITS.maxSamplePixels + 1, 1);
     const document = { brushes: [sampledBrush("큰 촉", "too-large")], samples: [oversized], patterns: [] };
-    expect(() => convertStudioAbrDocument(document)).toThrowError(/안전 처리 한도/u);
+    expect(() => convertStudioAbrDocument(document)).toThrowError(/안전하게 처리할 수 있는 한도/u);
   });
 
   it("raises tip resolution to 512~1024px with R8 MIP pyramid and raises width cap to 500px", () => {
@@ -311,5 +311,31 @@ describe("Studio ABR document conversion", () => {
       hasBrushPose: true,
       hasTransfer: true,
     });
+  });
+
+  it("maps Photoshop Scattering count and count jitter to the per-position stamp count", () => {
+    const scattered = (count: number, scatterJitter: number, countJitter: number): Brush => ({
+      ...computedBrush("Scatter Count ABR"),
+      scatter: {
+        bothAxes: true,
+        count,
+        scatterDynamics: { control: "off", steps: 0, jitter: scatterJitter, minimum: 0 },
+        countDynamics: { control: "off", steps: 0, jitter: countJitter, minimum: 0 },
+      },
+    });
+    const result = convertStudioAbrDocument({
+      brushes: [scattered(5, 0.3, 0.4), scattered(1, 0, 0.5), scattered(40, 0.2, 0)],
+      samples: [],
+      patterns: [],
+    });
+    const [counted, countJitterOnly, oversized] = result.brushes.map((brush) => brush.snapshot.brushDynamics);
+    expect(counted).toMatchObject({ stampsPerPosition: 5, stampsPerPositionJitter: 0.4 });
+    expect(counted?.scatterRatio).toBeCloseTo(0.6, 5);
+    // Count jitter now owns count variation; it no longer stands in for positional scatter.
+    expect(countJitterOnly?.scatterRatio).toBeNull();
+    expect(countJitterOnly).not.toHaveProperty("stampsPerPosition");
+    expect(countJitterOnly?.stampsPerPositionJitter).toBe(0.5);
+    expect(oversized?.stampsPerPosition).toBe(16);
+    expect(oversized).not.toHaveProperty("stampsPerPositionJitter");
   });
 });

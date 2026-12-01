@@ -1,4 +1,5 @@
 /** Canvas-factory orchestration for the pure Liquify engine. */
+import { studioLiquifySmoothMarginPx } from "./liquify/studio-liquify-smooth-kernel";
 import {
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
   normalizeStudioLiquifyMode,
@@ -17,10 +18,20 @@ import type {
   LiquifyPixelPoint,
 } from "./studio-liquify";
 import type {
+  StudioLiquifyWorkerRefineRequest,
   StudioLiquifyWorkerRunRequest,
   StudioLiquifyWorkerStrokePlan,
 } from "./studio-liquify-worker-protocol";
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource } from "./studio-selection-tools";
+
+/** 세션 필드를 함께 돌려주는 굽기 결과. 필드 합성·보정은 Worker 가 했고 이 값은 그 결과다. */
+export interface StudioLiquifySessionBakeResult {
+  /** 굽은 캔버스. 보정 결과 변위가 남지 않았으면 null(호출자는 세션 원본으로 되돌린다). */
+  readonly canvas: (MaskCanvasLike & MaskImageSource) | null;
+  readonly field?: LiquifyDisplacementField;
+  readonly fieldComposed?: boolean;
+  readonly fieldHasDisplacement?: boolean;
+}
 
 /**
  * studio-selection-tools.ts의 MaskCtx2DLike를 확장 — 픽셀을 읽고 쓰려면 get/putImageData가
@@ -194,9 +205,9 @@ function restoreCanvasImageData(image: StudioImageDataLike): StudioImageDataLike
 function throwIfLiquifyAborted(signal: AbortSignal | undefined): void {
   if (!signal?.aborted) return;
   if (typeof DOMException === "function") {
-    throw new DOMException("리퀴파이 계산을 취소했습니다.", "AbortError");
+    throw new DOMException("리퀴파이 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("리퀴파이 계산을 취소했습니다.");
+  const error = new Error("리퀴파이 계산을 취소했어요.");
   error.name = "AbortError";
   throw error;
 }
@@ -221,7 +232,7 @@ export async function bakeLiquifyFieldToCanvas(
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  return bakeLiquifyRequestToCanvas(
+  const baked = await bakeLiquifyRequestToCanvas(
     source,
     w,
     h,
@@ -230,20 +241,63 @@ export async function bakeLiquifyFieldToCanvas(
     options.signal,
     options.executionMode ?? "worker",
   );
+  return baked?.canvas ?? null;
+}
+
+/**
+ * 복원·매끄럽게 한 번: 세션 누적 필드를 Worker 가 보정하고 그 필드로 세션 원본을 굽는다. 매끄럽게는
+ * 필드를 브러시 크기만큼 넓힐 수 있어 굽기 범위를 그만큼 미리 넓힌다(최대 변위는 늘지 않는다).
+ */
+export async function bakeLiquifySessionRefineToCanvas(
+  source: MaskImageSource,
+  width: number,
+  height: number,
+  field: LiquifyDisplacementField,
+  refine: StudioLiquifyWorkerRefineRequest,
+  createCanvas: LiquifyCanvasFactory,
+  options: { readonly signal?: AbortSignal; readonly executionMode?: StudioLiquifyExecutionMode } = {},
+): Promise<StudioLiquifySessionBakeResult | null> {
+  throwIfLiquifyAborted(options.signal);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  return bakeLiquifyRequestToCanvas(
+    source, w, h, { field, refine }, createCanvas, options.signal, options.executionMode ?? "worker",
+  );
+}
+
+function growRasterRegion(region: LiquifyRasterRegion, margin: number, width: number, height: number) {
+  const x = Math.max(0, region.x - margin);
+  const y = Math.max(0, region.y - margin);
+  return {
+    x,
+    y,
+    width: Math.min(width, region.x + region.width + margin) - x,
+    height: Math.min(height, region.y + region.height + margin) - y,
+  };
 }
 
 async function bakeLiquifyRequestToCanvas(
   source: MaskImageSource,
   width: number,
   height: number,
-  operation: { readonly field: LiquifyDisplacementField } | { readonly stroke: StudioLiquifyWorkerStrokePlan },
+  operation:
+    | { readonly field: LiquifyDisplacementField; readonly refine?: StudioLiquifyWorkerRefineRequest }
+    | {
+      readonly stroke: StudioLiquifyWorkerStrokePlan;
+      readonly returnField?: boolean;
+      readonly accumulate?: LiquifyDisplacementField;
+    },
   createCanvas: LiquifyCanvasFactory,
   signal: AbortSignal | undefined,
   executionMode: StudioLiquifyExecutionMode,
-): Promise<(MaskCanvasLike & MaskImageSource) | null> {
+): Promise<StudioLiquifySessionBakeResult | null> {
   throwIfLiquifyAborted(signal);
+  const fieldRegion = "field" in operation ? planLiquifyFieldRasterRegion(operation.field, width, height) : null;
   const region = "field" in operation
-    ? planLiquifyFieldRasterRegion(operation.field, width, height)
+    ? operation.refine?.mode === "smooth"
+      ? growRasterRegion(fieldRegion!, studioLiquifySmoothMarginPx(operation.refine.radiusPx), width, height)
+      : fieldRegion!
     : planLiquifyStrokeRasterRegion(operation.stroke.points, operation.stroke.radiusPx, width, height);
 
   // 결과 canvas는 기존 문서/PNG 계약 때문에 full-size지만, pixel snapshot과 Worker 왕복은
@@ -265,21 +319,29 @@ async function bakeLiquifyRequestToCanvas(
         dst: workData,
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         field: operation.field,
+        ...(operation.refine === undefined ? {} : { refine: operation.refine }),
       }
     : {
         src: frozenData,
         dst: workData,
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         stroke: operation.stroke,
+        ...(operation.returnField === true ? { returnField: true } : {}),
+        ...(operation.accumulate === undefined ? {} : { accumulate: operation.accumulate }),
       };
-  const { applied, dst } = await runStudioLiquifyWorker(
+  const result = await runStudioLiquifyWorker(
     request,
     { executionMode, signal }
   );
-  if (!applied) return null;
+  const extras = {
+    ...(result.field === undefined ? {} : { field: result.field }),
+    ...(result.fieldComposed === undefined ? {} : { fieldComposed: result.fieldComposed }),
+    ...(result.fieldHasDisplacement === undefined ? {} : { fieldHasDisplacement: result.fieldHasDisplacement }),
+  };
+  if (!result.applied) return result.field === undefined ? null : { canvas: null, ...extras };
 
-  work.ctx.putImageData(restoreCanvasImageData(dst), region.x, region.y);
-  return work.canvas;
+  work.ctx.putImageData(restoreCanvasImageData(result.dst), region.x, region.y);
+  return { canvas: work.canvas, ...extras };
 }
 
 /**
@@ -388,8 +450,28 @@ export async function bakeLiquifyStrokeToCanvas(
   const prepared = prepareLiquifyStrokePoints(points, width, height, radiusPx, strength, opts);
   if (!prepared) return null;
 
+  const baked = await bakeLiquifyRequestToCanvas(source, prepared.w, prepared.h, {
+    stroke: prepared.stroke,
+  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker");
+  return baked?.canvas ?? null;
+}
+
+/**
+ * 같은 Worker 스트로크 굽기에 그 스트로크가 만든 변위 필드(원본·비반전 자연 px)를 함께 돌려준다.
+ * 결과 픽셀은 `bakeLiquifyStrokeToCanvas`와 바이트 단위로 같고, 복원·매끄럽게 세션이 이 필드를
+ * 누적 필드에 합성한다. Worker가 필드를 돌려주지 않으면 `field`가 없어 세션을 이어가지 않는다.
+ */
+export async function bakeLiquifyStrokeToCanvasWithField(
+  accumulate: LiquifyDisplacementField | null,
+  ...args: Parameters<typeof bakeLiquifyStrokeToCanvas>
+): Promise<StudioLiquifySessionBakeResult | null> {
+  const [source, width, height, points, radiusPx, strength, createCanvas, opts] = args;
+  const prepared = prepareLiquifyStrokePoints(points, width, height, radiusPx, strength, opts);
+  if (!prepared) return null;
   return bakeLiquifyRequestToCanvas(source, prepared.w, prepared.h, {
     stroke: prepared.stroke,
+    returnField: true,
+    ...(accumulate ? { accumulate } : {}),
   }, createCanvas, opts?.signal, opts?.executionMode ?? "worker");
 }
 

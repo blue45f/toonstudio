@@ -202,7 +202,7 @@ export interface StudioLazyPanelStackHandlers {
   requestWriterRoomAiDraft: (stage: StudioWriterRoomStage) => Promise<void>;
   restoreNamedCheckpoint: (checkpoint: StudioCheckpoint) => Promise<void>;
   restoreServerRevision: (revision: WorkRevisionSummary, comparedBaseRevision: number) => Promise<boolean>;
-  selectStudioCommentAnchor: (anchor: StudioCommentAnchor) => void;
+  selectStudioCommentAnchor: (anchor: StudioCommentAnchor) => boolean;
   setAiProvenance: (next: SetStateAction<StudioAiProvenanceDocument>) => void;
   setCharacterBible: (next: SetStateAction<StudioCharacterBible>) => void;
   setCurrentPageId: (value: SetStateAction<string>) => boolean;
@@ -341,7 +341,7 @@ export interface StudioLazyPanelStackProps extends StudioLocalVrmCutHostScope {
   scenarioSceneCountHint: number | undefined;
   scenarioStageLabel: string | null;
   scenarioStoryText: string;
-  scrollPreviewOpen: boolean;
+  scrollPreview: { open: boolean; documentEpoch: number; onOpenPin?: import("./StudioScrollPreviewPanel").StudioScrollPreviewPanelProps["onOpenFeedbackPin"] };
   readerPreviewOpen: boolean;
   serverCurrentRevision: number | undefined;
   serverRevisionError: string | null;
@@ -553,7 +553,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
   scenarioSceneCountHint,
   scenarioStageLabel,
   scenarioStoryText,
-  scrollPreviewOpen,
+  scrollPreview,
   readerPreviewOpen,
   serverCurrentRevision,
   serverRevisionError,
@@ -847,7 +847,7 @@ export const StudioLazyPanelStack = memo(function StudioLazyPanelStack({
         scenarioSceneCountHint={scenarioSceneCountHint}
         scenarioStageLabel={scenarioStageLabel}
         scenarioStoryText={scenarioStoryText}
-        scrollPreviewOpen={scrollPreviewOpen}
+        scrollPreview={scrollPreview}
         readerPreviewOpen={readerPreviewOpen}
         setScenarioOpen={setScenarioOpen}
         setScenarioImageReferenceDocument={setScenarioImageReferenceDocument}

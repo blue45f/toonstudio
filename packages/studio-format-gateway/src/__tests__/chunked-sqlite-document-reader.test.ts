@@ -11,7 +11,8 @@ import {
   readClipPreviewPng,
   readClipVectorLayerIds,
   resolveClipMipmapChains,
-  roundClipHalfEven,
+  roundClipCanvasPixel,
+  selectRows,
   throwIfClipAborted,
   type ClipReaderContext,
 } from "../chunked-sqlite-document-reader";
@@ -25,6 +26,9 @@ interface FakeTable {
   readonly columns: readonly string[];
   readonly rows: readonly FakeRow[];
 }
+
+const UTF8_ENCODER = new TextEncoder();
+const UTF8_DECODER = new TextDecoder();
 
 /** 표를 메모리에 두고 `select`의 where·distinct·orderBy·limit·열 모드를 흉내 낸다. */
 function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocumentLimits> = {}) {
@@ -45,9 +49,11 @@ function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocu
         request.columns.map((column): ClipSqliteValue => {
           const cell = row[column.name] ?? null;
           if (column.mode === "present") return cell === null ? 0 : 1;
-          if (column.mode === "length") return cell === null ? null : typeof cell === "string" || cell instanceof Uint8Array ? cell.length : String(cell).length;
-          // `limit`은 TEXT·BLOB만 앞에서 자르고 숫자 셀은 그대로 둔다(판독기 약속).
-          if (column.limit !== undefined && (typeof cell === "string" || cell instanceof Uint8Array)) return cell.slice(0, column.limit);
+          // `length`는 바이트 길이다(TEXT는 UTF-8 바이트).
+          if (column.mode === "length") return cell === null ? null : cell instanceof Uint8Array ? cell.length : UTF8_ENCODER.encode(String(cell)).length;
+          // `limit`은 TEXT·BLOB만 앞에서 자르고 숫자 셀은 그대로 둔다. TEXT는 앞의 `(textLimit ?? limit) × 4`바이트로 자른다(판독기 약속).
+          if (column.limit !== undefined && typeof cell === "string") return UTF8_DECODER.decode(UTF8_ENCODER.encode(cell).subarray(0, (column.textLimit ?? column.limit) * 4));
+          if (column.limit !== undefined && cell instanceof Uint8Array) return cell.slice(0, column.limit);
           return cell;
         }),
       );
@@ -69,27 +75,46 @@ function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocu
   return { ctx, requests, warnings };
 }
 
-describe("roundClipHalfEven", () => {
+describe("roundClipCanvasPixel(CSP의 캔버스 픽셀 반올림, 16차 개정)", () => {
   it.each([
-    [0, 0], [0.4, 0], [0.5, 0], [0.6, 1], [1.5, 2], [2.5, 2], [3.5, 4], [4.5, 4], [4.4999, 4], [4.5001, 5], [7015.748, 7016], [4960.63, 4961],
-    [-0.4, 0], [-0.5, 0], [-1.5, -2], [-2.5, -2], [-0.6, -1],
+    [0, 0], [0.4, 0], [0.5, 1], [0.6, 1], [1.5, 2], [2.5, 3], [3.5, 4], [4.5, 5], [4.4999, 4], [4.4999999, 4], [4.49999999, 5], [4.5001, 5],
+    [7015.748, 7016], [4960.63, 4961], [-0.4, 0], [-0.5, -1], [-1.5, -2], [-2.5, -3], [-0.6, -1],
   ])("%f → %f", (value, expected) => {
-    expect(roundClipHalfEven(value)).toBe(expected);
+    expect(roundClipCanvasPixel(value)).toBe(expected);
   });
 });
 
 describe("computeClipCanvasPixels", () => {
-  it("단위 코드 0은 px, 1 cm, 2 mm, 3 inch, 5 pt이고 4와 그 밖은 모르는 단위다", () => {
+  it("단위 코드 0은 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트이고 그 밖은 모르는 단위다(R1, 16차 개정)", () => {
     expect(computeClipCanvasPixels(0, 640, 480, 72)).toEqual({ unit: "px", width: 640, height: 480, source: "pixel-unit" });
     expect(computeClipCanvasPixels(1, 2.54, 5.08, 100)).toEqual({ unit: "cm", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(2, 25.4, 50.8, 100)).toEqual({ unit: "mm", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(3, 1, 2, 100)).toEqual({ unit: "inch", width: 100, height: 200, source: "unit-conversion" });
+    expect(computeClipCanvasPixels(4, 6, 12, 100)).toEqual({ unit: "pica", width: 100, height: 200, source: "unit-conversion" });
     expect(computeClipCanvasPixels(5, 72, 144, 100)).toEqual({ unit: "pt", width: 100, height: 200, source: "unit-conversion" });
-    for (const code of [4, 6, -1, 100, 0.5]) expect(computeClipCanvasPixels(code, 1, 1, 72)).toBeNull();
+    expect(computeClipCanvasPixels(6, 101.6, 203.2, 100)).toEqual({ unit: "q", width: 100, height: 200, source: "unit-conversion" });
+    // 7·8은 CSP 표의 값(1인치 = 72.28114285714285·67.57116254322958 단위).
+    expect(computeClipCanvasPixels(7, 72.28114285714285, 144.5622857142857, 100)).toEqual({ unit: "jis-point", width: 100, height: 200, source: "unit-conversion" });
+    expect(computeClipCanvasPixels(8, 67.57116254322958, 135.14232508645915, 100)).toEqual({ unit: "didot-point", width: 100, height: 200, source: "unit-conversion" });
+    for (const code of [9, -1, 100, 0.5]) expect(computeClipCanvasPixels(code, 1, 1, 72)).toBeNull();
+  });
+
+  it("단위 표의 값은 CSP의 표와 끝자리까지 같다(.5 바로 아래·위의 값으로 확인한다)", () => {
+    const table = [[1, 2.54], [2, 25.4], [3, 1], [4, 6], [5, 72], [6, 101.6], [7, 72.28114285714285], [8, 67.57116254322958]] as const;
+    for (const [code, perInch] of table) {
+      expect(computeClipCanvasPixels(code, (10000.49 * perInch) / 100, (10000.51 * perInch) / 100, 100)).toMatchObject({ width: 10000, height: 10001 });
+    }
+  });
+
+  it("CSP처럼 값 × dpi를 먼저 곱한 뒤 단위로 나눈다(R1, 16차 개정)", () => {
+    // 나누고 곱하면 101.49999998999999(101), 곱하고 나누면 101.49999999(102)가 된다.
+    expect(computeClipCanvasPixels(2, 8.593666665819999, 8.593666665819999, 300)).toMatchObject({ width: 102, height: 102 });
   });
 
   it("S1의 예: 297 mm, 600 dpi → 7016 px (세로 4961은 S1이 적은 값이 아니라 이 구현의 반올림 가정에서 나온 값이다)", () => {
     expect(computeClipCanvasPixels(2, 297, 210, 600)).toMatchObject({ width: 7016, height: 4961 });
+    // S1 10의 펼침 예: 297 mm 쪽 둘을 이은 594 mm, 600 dpi → 폭 14031 px(14031.496…, 반올림 규칙과 상관없다).
+    expect(computeClipCanvasPixels(2, 594, 420, 600)).toMatchObject({ width: 14031 });
   });
 
   it("값이 유한하지 않거나 해상도가 0 이하(픽셀이 아닌 단위)이면 null이다", () => {
@@ -111,9 +136,9 @@ describe("computeClipCanvasPixels", () => {
     expect(computeClipCanvasPixels(3, 10, 10, 0)).toBeNull();
   });
 
-  it("정확히 .5가 되는 값은 짝수 쪽으로 반올림한다", () => {
-    expect(computeClipCanvasPixels(0, 2.5, 3.5, 72)).toMatchObject({ width: 2, height: 4 });
-    expect(computeClipCanvasPixels(3, 0.5, 1.5, 5)).toMatchObject({ width: 2, height: 8 });
+  it("정확히 .5가 되는 값은 0에서 먼 쪽으로 올린다(15차 개정까지는 짝수 쪽이었다)", () => {
+    expect(computeClipCanvasPixels(0, 2.5, 3.5, 72)).toMatchObject({ width: 3, height: 4 });
+    expect(computeClipCanvasPixels(3, 0.5, 1.5, 5)).toMatchObject({ width: 3, height: 8 });
   });
 });
 
@@ -329,7 +354,7 @@ describe("createClipOffscreenReader", () => {
     }
   });
 
-  it("Attribute는 BLOB만 받고 외부 ID는 문자열·BLOB 모두 받으며 끝의 NUL과 빈 값은 정리한다", async () => {
+  it("Attribute는 BLOB만 받고 외부 ID는 문자열·BLOB 모두 받으며 끝의 NUL과 빈 값은 정리하고, 숫자 셀은 외부 ID가 아니라고 표시한다", async () => {
     const attribute = Uint8Array.of(1, 2, 3);
     const { ctx, requests } = fakeContext({
       Offscreen: table([
@@ -338,17 +363,22 @@ describe("createClipOffscreenReader", () => {
         { MainId: 3, Attribute: null, BlockData: "" },
         { MainId: 4, Attribute: attribute, BlockData: null },
         { MainId: 5, Attribute: attribute, BlockData: "\0\0" },
+        { MainId: 6, Attribute: attribute, BlockData: 42 },
+        { MainId: 7, Attribute: attribute, BlockData: 1.5 },
+        { MainId: 8, Attribute: attribute, BlockData: 2n ** 62n },
       ]),
     });
     const read = (await createClipOffscreenReader(ctx))!;
-    const rows = await read([1, 2, 3, 4, 5]);
+    const rows = await read([1, 2, 3, 4, 5, 6, 7, 8]);
 
-    expect(rows.get(1)).toEqual({ attribute, attributeOversized: false, externalId: "extrnlid00" });
-    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: false, externalId: "extrnlid01" });
-    expect(rows.get(3)).toEqual({ attribute: null, attributeOversized: false, externalId: null });
-    expect(rows.get(4)).toEqual({ attribute, attributeOversized: false, externalId: null });
-    expect(rows.get(5)).toEqual({ attribute, attributeOversized: false, externalId: null });
-    expect(requests[0]).toMatchObject({ table: "Offscreen", where: { column: "MainId", in: [1, 2, 3, 4, 5] }, orderBy: "MainId", limit: 5 });
+    expect(rows.get(1)).toEqual({ attribute, attributeOversized: false, externalId: "extrnlid00", externalIdInvalid: false });
+    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: false, externalId: "extrnlid01", externalIdInvalid: false });
+    expect(rows.get(3)).toEqual({ attribute: null, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    expect(rows.get(4)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    expect(rows.get(5)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    // 숫자 셀은 외부 ID가 아니다: NULL·빈 값(저장된 데이터 없음)과 구별해 표시한다.
+    for (const id of [6, 7, 8]) expect(rows.get(id)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: true });
+    expect(requests[0]).toMatchObject({ table: "Offscreen", where: { column: "MainId", in: [1, 2, 3, 4, 5, 6, 7, 8] }, orderBy: "MainId", limit: 8 });
     expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "Attribute", "BlockData"]);
   });
 
@@ -364,8 +394,8 @@ describe("createClipOffscreenReader", () => {
     });
     const rows = await (await createClipOffscreenReader(ctx))!([1, 2, 3, 4]);
 
-    expect(rows.get(1)).toEqual({ attribute: first, attributeOversized: false, externalId: "first" });
-    expect(rows.get(2)).toEqual({ attribute: first, attributeOversized: false, externalId: "later" });
+    expect(rows.get(1)).toEqual({ attribute: first, attributeOversized: false, externalId: "first", externalIdInvalid: false });
+    expect(rows.get(2)).toEqual({ attribute: first, attributeOversized: false, externalId: "later", externalIdInvalid: false });
     expect([...rows.keys()]).toEqual([1, 2]);
   });
 
@@ -438,7 +468,8 @@ describe("readClipLayerRows: 요청의 모양", () => {
     const rows = await readClipLayerRows(ctx, 4);
 
     expect([...rows.keys()]).toEqual([1]);
-    expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex"]);
+    // 텍스트 칸을 그 행에서 다시 읽을 때 캔버스를 견주려고 CanvasId 셀도 읽는다.
+    expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex", "CanvasId"]);
     expect(requests[0]).toMatchObject({ table: "Layer", where: { column: "CanvasId", in: [4] }, orderBy: "MainId", limit: 12 });
   });
 
@@ -526,6 +557,50 @@ describe("readClipCanvas", () => {
     expect(fakeContext(canvasTable([goodCanvas])).warnings.toArray()).toEqual([]);
   });
 
+  const twoCanvases = canvasTable([{ ...goodCanvas, MainId: 3, CanvasWidth: 222 }, { ...goodCanvas, MainId: 5, CanvasWidth: 333 }]);
+  const projectTable = (rows: readonly FakeRow[]): Record<string, FakeTable> => ({ Project: { columns: ["ProjectName", "ProjectCanvas"], rows } });
+
+  it("Project.ProjectCanvas가 가리키는 행을 읽는다(21차 개정, R1)", async () => {
+    const { ctx, requests, warnings } = fakeContext({ ...twoCanvases, ...projectTable([{ ProjectName: "a", ProjectCanvas: 5 }, { ProjectName: "b", ProjectCanvas: 3 }]) });
+    const info = await readClipCanvas(ctx);
+
+    expect(info).toMatchObject({ id: 5, width: 333 });
+    expect(requests.map((request) => [request.table, request.columns.length, request.where?.in ?? null, request.orderBy ?? null, request.limit])).toEqual([
+      ["Canvas", 8, null, "MainId", 2],
+      ["Project", 1, null, null, 1],
+      ["Canvas", 8, [5], null, 1],
+    ]);
+    expect(warnings.toArray()).toEqual([{ scope: "metadata", code: "clip-canvas-multiple", message: "Canvas 행이 둘 이상이다. Project.ProjectCanvas가 가리키는 캔버스만 읽는다" }]);
+    const single = fakeContext({ ...canvasTable([goodCanvas]), ...projectTable([{ ProjectCanvas: 1n }]) });
+    expect(await readClipCanvas(single.ctx)).toMatchObject({ id: 1, width: 640 });
+    expect(single.warnings.toArray()).toEqual([]);
+  });
+
+  it.each([
+    ["가리키는 행이 없으면", [{ ProjectCanvas: 4 }], "Project.ProjectCanvas 4가 가리키는 Canvas 행이 없다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["0이면", [{ ProjectCanvas: 0 }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["음수면", [{ ProjectCanvas: -5 }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["NULL이면", [{ ProjectCanvas: null }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["글자면", [{ ProjectCanvas: "5" }], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+    ["행이 없으면", [], "Project.ProjectCanvas가 양의 정수가 아니다. MainId가 가장 작은 캔버스를 읽는다"],
+  ])("Project.ProjectCanvas가 %s MainId가 가장 작은 행을 읽고 알린다", async (_label, projectRows: readonly FakeRow[], message) => {
+    const { ctx, warnings } = fakeContext({ ...twoCanvases, ...projectTable(projectRows) });
+
+    expect(await readClipCanvas(ctx)).toMatchObject({ id: 3, width: 222 });
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-canvas-project-invalid", message],
+      ["clip-canvas-multiple", "Canvas 행이 둘 이상이다. MainId가 가장 작은 캔버스만 읽는다"],
+    ]);
+  });
+
+  it("Project 표나 ProjectCanvas 열이 없으면 알리지 않고 앞선 판처럼 읽는다", async () => {
+    const noColumn = fakeContext({ ...canvasTable([goodCanvas]), Project: { columns: ["ProjectName"], rows: [{ ProjectName: "a" }] } });
+
+    expect(await readClipCanvas(noColumn.ctx)).toMatchObject({ id: 1 });
+    expect(noColumn.warnings.toArray()).toEqual([]);
+    expect(noColumn.requests.map((request) => request.table)).toEqual(["Canvas"]);
+  });
+
   it.each([
     ["MainId가 0", { MainId: 0 }, "Canvas.MainId가 양의 정수가 아니다"],
     ["MainId가 음수", { MainId: -1 }, "Canvas.MainId가 양의 정수가 아니다"],
@@ -542,8 +617,7 @@ describe("readClipCanvas", () => {
     ["높이가 무한", { CanvasHeight: Number.POSITIVE_INFINITY }, "Canvas의 폭·높이 값이 올바른 수가 아니다"],
     ["해상도가 글자", { CanvasResolution: "72" }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
     ["해상도가 NaN", { CanvasResolution: Number.NaN }, "Canvas.CanvasResolution이 올바른 수가 아니다"],
-    ["단위 코드를 모른다", { CanvasUnit: 4 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 4, 해상도 72)"],
-    ["픽셀이 아닌 단위에서 해상도가 NULL", { CanvasUnit: 2, CanvasResolution: null }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 없음)"],
+    ["단위 코드를 모른다", { CanvasUnit: 9 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 9, 해상도 72)"],
     ["픽셀이 아닌 단위에서 해상도가 0", { CanvasUnit: 2, CanvasResolution: 0 }, "캔버스 크기를 픽셀로 바꿀 수 없다 (단위 코드 2, 해상도 0)"],
     ["폭이 반올림하면 0", { CanvasWidth: 0.4 }, "캔버스 크기 0x480가 올바르지 않다"],
     ["높이가 음수", { CanvasHeight: -3 }, "캔버스 크기 640x-3가 올바르지 않다"],
@@ -555,10 +629,15 @@ describe("readClipCanvas", () => {
     expect(error.message).toBe(message);
   });
 
-  it("단위 셀이 NULL이면 픽셀(0)이고 해상도 셀이 NULL이어도 픽셀 단위는 받아들인다", async () => {
-    const info = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }])).ctx);
+  it("단위·해상도 셀이 NULL이면 CSP처럼 픽셀(0)과 72 dpi로 읽고 해상도는 알린다(19차 개정)", async () => {
+    const { ctx, warnings } = fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: null, CanvasResolution: null }]));
+    const info = await readClipCanvas(ctx);
 
-    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: null, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(info).toMatchObject({ unit: "px", unitCode: 0, resolution: 72, width: 640, height: 480, sizeSource: "pixel-unit" });
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([["clip-canvas-resolution-default", "Canvas.CanvasResolution이 NULL이라 CSP처럼 72 dpi로 읽었다"]]);
+    // 픽셀이 아닌 단위도 72 dpi로 환산한다(앞선 판은 database-invalid였다).
+    const mm = await readClipCanvas(fakeContext(canvasTable([{ ...goodCanvas, CanvasUnit: 2, CanvasWidth: 254, CanvasHeight: 127, CanvasResolution: null }])).ctx);
+    expect(mm).toMatchObject({ unit: "mm", resolution: 72, width: 720, height: 360, sizeSource: "unit-conversion" });
   });
 
   it("1x1 캔버스는 받아들이고 한 변 한도와 같은 크기도 받아들인다(경계)", async () => {
@@ -582,20 +661,26 @@ describe("readClipCanvas", () => {
 });
 
 describe("readClipLayerRows: 값과 진단", () => {
-  const columns = ["MainId", "CanvasId", "LayerName", "LayerUuid", "LayerFirstChildIndex", "LayerNextIndex"];
-  const row = (patch: FakeRow): FakeRow => ({ MainId: 1, CanvasId: 1, LayerName: "n", LayerUuid: "u", LayerFirstChildIndex: 0, LayerNextIndex: 0, ...patch });
+  const columns = ["MainId", "CanvasId", "LayerName", "LayerUuid", "LayerVisibility", "LayerFirstChildIndex", "LayerNextIndex"];
+  const row = (patch: FakeRow): FakeRow => ({ MainId: 1, CanvasId: 1, LayerName: "n", LayerUuid: "u", LayerVisibility: 1, LayerFirstChildIndex: 0, LayerNextIndex: 0, ...patch });
 
-  it("이름과 UUID 열은 판독기에게 길이를 제한해 달라고 요청한다", async () => {
+  it("이름·UUID는 TEXT도 4,096바이트까지만, 정수 열은 수만 받도록 판독기에게 잘라 달라고 요청한다", async () => {
     const { ctx, requests } = fakeContext({ Layer: { columns, rows: [row({})] } });
     await readClipLayerRows(ctx, 1);
 
-    const limited = requests[0]!.columns.filter((column) => column.limit !== undefined);
-    expect(limited).toEqual([
-      { name: "LayerName", limit: CLIP_TEXT_CELL_LIMIT },
-      { name: "LayerUuid", limit: CLIP_TEXT_CELL_LIMIT },
+    const textLimit = CLIP_DOCUMENT_LIMITS.maxTextCharacters;
+    expect(requests[0]!.columns).toEqual([
+      { name: "MainId", limit: 16, textLimit: 0 },
+      { name: "LayerName", limit: CLIP_TEXT_CELL_LIMIT, textLimit },
+      { name: "LayerUuid", limit: CLIP_TEXT_CELL_LIMIT, textLimit },
+      { name: "LayerVisibility", limit: 16, textLimit: 0 },
+      { name: "LayerFirstChildIndex", limit: 16, textLimit: 0 },
+      { name: "LayerNextIndex", limit: 16, textLimit: 0 },
+      // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다(64바이트까지).
+      { name: "CanvasId", limit: 16 },
     ]);
     expect(CLIP_TEXT_CELL_LIMIT).toBe(4096);
-    expect(requests[0]!.columns.filter((column) => column.limit === undefined).every((column) => column.mode === undefined || column.mode === "present" || column.mode === "length")).toBe(true);
+    expect(textLimit * 4).toBe(CLIP_TEXT_CELL_LIMIT);
   });
 
   it("긴 이름은 maxTextCharacters에서 자르고 BLOB 이름도 UTF-8로 읽는다", async () => {
@@ -646,6 +731,39 @@ describe("readClipLayerRows: 값과 진단", () => {
     expect([...rows.keys()]).toEqual([5, 6]);
     expect(rows.get(5)!.firstChild).toBe(6);
     expect(warnings.toArray().map((issue) => issue.code)).toEqual(["clip-layer-row-invalid"]);
+  });
+
+  it("기본값으로 읽은 값은 열마다 세어 한 번씩 알린다(정수가 아닌 값, 없는 LayerVisibility)", async () => {
+    const wide = [...columns, "LayerOpacity", "LayerOffsetX"];
+    const { ctx, warnings } = fakeContext({
+      Layer: {
+        columns: wide,
+        rows: [
+          row({ MainId: 2, LayerOpacity: "x", LayerVisibility: null }),
+          row({ MainId: 3, LayerOpacity: 1.5, LayerOffsetX: 2 ** 60 }),
+          row({ MainId: 4, LayerVisibility: null }),
+          row({ MainId: 5, LayerOpacity: 256 }),
+        ],
+      },
+    });
+    const rows = await readClipLayerRows(ctx, 1);
+
+    expect([...rows.values()].map((layer) => [layer.opacity, layer.visibility])).toEqual([
+      [256, 1],
+      [256, 1],
+      [256, 1],
+      [256, 1],
+    ]);
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-layer-value-invalid", "Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: LayerOpacity 2개, LayerOffsetX 1개"],
+      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 두고, 없는 열은 NULL로 더한다)"],
+    ]);
+
+    const noColumn = fakeContext({ Layer: { columns: columns.filter((name) => name !== "LayerVisibility"), rows: [row({ MainId: 2 }), row({ MainId: 3 })] } });
+    await readClipLayerRows(noColumn.ctx, 1);
+    expect(noColumn.warnings.toArray().map((issue) => issue.message)).toEqual([
+      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(CSP도 NULL이면 레이어의 기본값 1을 두고, 없는 열은 NULL로 더한다)",
+    ]);
   });
 
   it("Layer 표가 없거나 필수 열이 없으면 database-invalid다", async () => {
@@ -724,6 +842,49 @@ describe("판독기 호출 감싸기", () => {
     expect(selects).toBe(1);
     await expect(readClipLayerRows(withSignal, 1)).rejects.toMatchObject({ code: "aborted" });
     expect(selects).toBe(1);
+  });
+
+  it("limit을 단 열의 셀을 약속보다 길게 돌려주면 reader-failed다(BLOB은 limit바이트, TEXT는 UTF-16 (textLimit ?? limit) × 4단위)", async () => {
+    const columns = ["MainId", "CanvasId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex"];
+    const overlong = (name: unknown) => {
+      const { ctx } = fakeContext({ Layer: { columns, rows: [] } });
+      ctx.db.select = (request) => Promise.resolve([request.columns.map((column) => (column.name === "LayerName" ? name : column.name === "MainId" ? 1 : 0)) as never]);
+      return readClipLayerRows(ctx, 1);
+    };
+    const limit = CLIP_TEXT_CELL_LIMIT;
+    const textBound = CLIP_DOCUMENT_LIMITS.maxTextCharacters * 4;
+    const message = (detail: string) => `SQLite 판독기가 Layer.LayerName의 셀을 약속보다 길게 돌려줬다(${detail})`;
+
+    await expect(overlong("가".repeat(textBound + 1))).rejects.toMatchObject({ code: "reader-failed", message: message(`TEXT ${textBound + 1}단위, 상한 ${textBound}단위`) });
+    await expect(overlong(new Uint8Array(limit + 1))).rejects.toMatchObject({ code: "reader-failed", message: message(`BLOB ${limit + 1}바이트, 상한 ${limit}바이트`) });
+    // 한도 안이면 받는다.
+    expect((await overlong("a".repeat(textBound))).size).toBe(1);
+    expect((await overlong(new Uint8Array(limit))).size).toBe(1);
+  });
+
+  it("셀 길이 확인은 TEXT에 textLimit을 쓰고(0이면 빈 글자만), 없으면 limit × 4단위까지 받는다", async () => {
+    const returning = (cell: ClipSqliteValue, column: ClipSqliteSelect["columns"][number]) => {
+      const { ctx } = fakeContext({});
+      ctx.db.select = () => Promise.resolve([[cell]]);
+      return selectRows(ctx, { table: "T", columns: [column], limit: 1 });
+    };
+    const failed = (detail: string) => ({ code: "reader-failed", message: `SQLite 판독기가 T.c의 셀을 약속보다 길게 돌려줬다(${detail})` });
+    // limit, textLimit × 4, limit × 4가 모두 다른 수가 되게 고른다.
+    const column = { name: "c", limit: 10, textLimit: 3 };
+
+    await expect(returning("a".repeat(12), column)).resolves.toHaveLength(1);
+    await expect(returning("a".repeat(13), column)).rejects.toMatchObject(failed("TEXT 13단위, 상한 12단위"));
+    await expect(returning(new Uint8Array(10), column)).resolves.toHaveLength(1);
+    await expect(returning(new Uint8Array(11), column)).rejects.toMatchObject(failed("BLOB 11바이트, 상한 10바이트"));
+    await expect(returning("", { name: "c", limit: 10, textLimit: 0 })).resolves.toHaveLength(1);
+    await expect(returning("a", { name: "c", limit: 10, textLimit: 0 })).rejects.toMatchObject(failed("TEXT 1단위, 상한 0단위"));
+    await expect(returning("a".repeat(40), { name: "c", limit: 10 })).resolves.toHaveLength(1);
+    await expect(returning("a".repeat(41), { name: "c", limit: 10 })).rejects.toMatchObject(failed("TEXT 41단위, 상한 40단위"));
+    // 수와 NULL, limit이 없거나 value 모드가 아닌 열은 보지 않는다.
+    await expect(returning(12345678901234567890n, { name: "c", limit: 1, textLimit: 0 })).resolves.toHaveLength(1);
+    await expect(returning(null, { name: "c", limit: 1, textLimit: 0 })).resolves.toHaveLength(1);
+    await expect(returning("a".repeat(100), { name: "c" })).resolves.toHaveLength(1);
+    await expect(returning(100, { name: "c", mode: "length", limit: 1 })).resolves.toHaveLength(1);
   });
 
   it("조회 계약 위반(행 수 초과·열 수 불일치·배열 아님)은 표 이름과 함께 reader-failed다", async () => {
@@ -815,7 +976,9 @@ describe("readClipPreviewPng", () => {
     expect(result).not.toBe(data);
     expect(requests).toHaveLength(2);
     expect(requests[0]).toMatchObject({ table: "CanvasPreview", columns: [{ name: "ImageData", mode: "length" }], where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
-    expect(requests[1]).toMatchObject({ table: "CanvasPreview", columns: [{ name: "ImageData" }], where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
+    // 값도 한도까지만 BLOB으로 받는다(TEXT의 길이는 글자 수라 크기를 막지 못하므로 TEXT는 옮기지 않는다).
+    expect(requests[1]).toMatchObject({ table: "CanvasPreview", where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
+    expect(requests[1]!.columns).toEqual([{ name: "ImageData", limit: CLIP_DOCUMENT_LIMITS.maxPreviewBytes, textLimit: 0 }]);
     expect(warnings.toArray()).toEqual([]);
   });
 
@@ -944,7 +1107,12 @@ describe("createClipOffscreenReader: 크기 제한과 정리", () => {
     const { ctx, requests } = fakeContext({ Offscreen: table([{ MainId: 1, Attribute: Uint8Array.of(1), BlockData: "x" }]) });
     await (await createClipOffscreenReader(ctx))!([1]);
 
-    expect(requests[0]!.columns).toEqual([{ name: "MainId" }, { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1 }, { name: "BlockData", limit: CLIP_EXTERNAL_ID_READ_LIMIT }]);
+    // Attribute는 BLOB만 쓰므로 TEXT는 옮기지 않는다. 외부 ID는 ASCII라 TEXT도 같은 바이트 수까지만 받는다(TEXT는 textLimit × 4바이트).
+    expect(requests[0]!.columns).toEqual([
+      { name: "MainId", limit: 16, textLimit: 0 },
+      { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1, textLimit: 0 },
+      { name: "BlockData", limit: CLIP_EXTERNAL_ID_READ_LIMIT, textLimit: CLIP_EXTERNAL_ID_READ_LIMIT / 4 },
+    ]);
     expect(CLIP_ATTRIBUTE_MAX_BYTES).toBe(1_048_576);
     expect(CLIP_EXTERNAL_ID_READ_LIMIT).toBe(4096);
   });
@@ -958,7 +1126,7 @@ describe("createClipOffscreenReader: 크기 제한과 정리", () => {
     // 1 MiB 배열 전체를 깊은 비교하면 느리므로 길이와 넘침 표시만 본다.
     expect(rows.get(1)!.attribute?.byteLength).toBe(CLIP_ATTRIBUTE_MAX_BYTES);
     expect(rows.get(1)!.attributeOversized).toBe(false);
-    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: true, externalId: null });
+    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: true, externalId: null, externalIdInvalid: false });
   });
 
   it("외부 ID가 4096자를 넘으면 잘린 값을 그대로 돌려줘 어떤 외부 블록과도 맞지 않는다", async () => {

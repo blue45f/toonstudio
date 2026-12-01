@@ -169,7 +169,7 @@ export function compareContiAndStoryKeywords(input: {
       contiManagesKeywords: false,
       isIdentical: true,
       skippedPagesWithoutMangaImage: Object.freeze([]),
-      statusMessageKo: "콘티에서 이 화의 키워드를 관리하지 않습니다. story 키워드를 그대로 둡니다.",
+      statusMessageKo: "콘티에서 이 화의 키워드를 관리하지 않아요. story 키워드를 그대로 둬요.",
     };
   }
 
@@ -205,7 +205,7 @@ export function compareContiAndStoryKeywords(input: {
     contiManagesKeywords: true,
     isIdentical,
     skippedPagesWithoutMangaImage: Object.freeze(skippedPages.sort((a, b) => a - b)),
-    statusMessageKo: isIdentical ? "콘티와 같습니다" : "콘티와 다릅니다",
+    statusMessageKo: isIdentical ? "콘티와 같아요" : "콘티와 달라요",
   };
 }
 
@@ -230,7 +230,7 @@ export const KAISTORY_EXPOSURE_STATUS_LABELS: Readonly<
   scheduled: "노출 예정",
   active: "노출 중",
   ended: "노출 종료",
-  invalid_range: "종료일은 시작일 이후여야 합니다.",
+  invalid_range: "종료일은 시작일 이후여야 해요.",
 });
 
 /**
@@ -431,7 +431,7 @@ export function validateAppVersionPolicy(input: {
     return {
       canSave: false,
       forceUpdateEnabled: false,
-      impactSummaryKo: "1.0.17 형식(숫자와 점)이어야 합니다",
+      impactSummaryKo: "1.0.17 형식(숫자와 점)이어야 해요",
     };
   }
 
@@ -440,7 +440,7 @@ export function validateAppVersionPolicy(input: {
     return {
       canSave: false,
       forceUpdateEnabled: false,
-      impactSummaryKo: `최소 버전(${input.minVersion})이 최신 버전(${input.latestVersion})보다 높습니다. 스토어에 없는 버전을 요구하게 되어 모든 사용자가 앱을 쓸 수 없게 됩니다.`,
+      impactSummaryKo: `최소 버전(${input.minVersion})이 최신 버전(${input.latestVersion})보다 높아요. 스토어에 없는 버전을 요구하게 되어 모든 사용자가 앱을 쓸 수 없게 돼요.`,
     };
   }
 
@@ -449,7 +449,7 @@ export function validateAppVersionPolicy(input: {
     return {
       canSave: true,
       forceUpdateEnabled: false,
-      impactSummaryKo: `강제 없음 — 최소 버전이 0.0.0 이라 아무도 차단되지 않습니다. ${input.latestVersion} 미만은 권장 팝업이 뜹니다.`,
+      impactSummaryKo: `강제 없음 — 최소 버전이 0.0.0 이라 아무도 차단되지 않아요. ${input.latestVersion} 미만은 권장 팝업이 떠요.`,
     };
   }
 
@@ -457,7 +457,7 @@ export function validateAppVersionPolicy(input: {
     return {
       canSave: true,
       forceUpdateEnabled: true,
-      impactSummaryKo: `최소 버전과 최신 버전이 같습니다 — ${input.latestVersion} 를 쓰지 않는 모든 사용자가 차단됩니다.`,
+      impactSummaryKo: `최소 버전과 최신 버전이 같아요 — ${input.latestVersion} 를 쓰지 않는 모든 사용자가 차단돼요.`,
     };
   }
 

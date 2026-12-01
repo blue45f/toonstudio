@@ -3,7 +3,7 @@ import { STUDIO_HYBRID_DCC_WORKFILE_MAX_BYTES } from "./studio-hybrid-dcc-workfi
 /** 파일 내용은 URL·스토리지에 쓰지 않고, 취소 가능한 브라우저 읽기로만 전달한다. */
 export function readStudioHybridDccWorkfile(file: File, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   if (!/\.toon3d$/iu.test(file.name)) return Promise.reject(new Error(".toon3d 작업파일을 선택하세요."));
-  if (file.size <= 0 || file.size > STUDIO_HYBRID_DCC_WORKFILE_MAX_BYTES) return Promise.reject(new Error("작업파일이 비어 있거나 편집기의 파일 크기 한도를 넘었습니다."));
+  if (file.size <= 0 || file.size > STUDIO_HYBRID_DCC_WORKFILE_MAX_BYTES) return Promise.reject(new Error("작업파일이 비어 있거나 편집기의 파일 크기 한도를 넘었어요."));
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     const cleanup = () => {
@@ -11,21 +11,21 @@ export function readStudioHybridDccWorkfile(file: File, signal: AbortSignal): Pr
       reader.onload = null; reader.onerror = null; reader.onabort = null;
     };
     const fail = (error: Error) => { cleanup(); reject(error); };
-    const abort = () => { reader.abort(); fail(new DOMException("파일 읽기를 취소했습니다.", "AbortError")); };
+    const abort = () => { reader.abort(); fail(new DOMException("파일 읽기를 취소했어요.", "AbortError")); };
     reader.onload = () => {
       const result = reader.result;
       if (!(result instanceof ArrayBuffer) || result.byteLength !== file.size) {
-        fail(new Error("작업파일 전체를 읽지 못했습니다. 다시 파일을 선택하세요."));
+        fail(new Error("작업파일 전체를 읽지 못했어요. 다시 파일을 선택하세요."));
         return;
       }
       cleanup(); resolve(new Uint8Array(result));
     };
-    reader.onerror = () => fail(new Error("작업파일을 읽지 못했습니다. 파일 접근 권한을 확인하세요."));
-    reader.onabort = () => fail(new DOMException("파일 읽기를 취소했습니다.", "AbortError"));
+    reader.onerror = () => fail(new Error("작업파일을 읽지 못했어요. 파일 접근 권한을 확인하세요."));
+    reader.onabort = () => fail(new DOMException("파일 읽기를 취소했어요.", "AbortError"));
     if (signal.aborted) { abort(); return; }
     signal.addEventListener("abort", abort, { once: true });
     try { reader.readAsArrayBuffer(file); }
-    catch { fail(new Error("작업파일 읽기를 시작하지 못했습니다.")); }
+    catch { fail(new Error("작업파일 읽기를 시작하지 못했어요.")); }
   });
 }
 

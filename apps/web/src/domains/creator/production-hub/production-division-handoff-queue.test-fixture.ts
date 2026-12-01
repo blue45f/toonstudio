@@ -6,7 +6,7 @@ import { createProductionDemoProject } from "./production-demo";
 export function divisionQueueScaleFixture(count: number): ProductionProjectAggregate {
   const aggregate = createProductionDemoProject();
   const template = aggregate.tasks[0];
-  if (!template) throw new Error("큐 성능 검증 기준 작업이 없습니다.");
+  if (!template) throw new Error("큐 성능 검증 기준 작업이 없어요.");
   return { ...aggregate, workflowProfile: null, tasks: Array.from({ length: count }, (_, index) => ({
     ...template, id: `scale-task-${String(index).padStart(5, "0")}`, title: `분업 작업 ${String(index).padStart(5, "0")}`,
     status: "draft" as const, dependencyTaskIds: [], dueAt: null,
@@ -18,7 +18,7 @@ export function divisionQueueDependencyFixture(cutCount: number): ProductionProj
   const aggregate = createProductionDemoProject();
   const template = aggregate.tasks[0];
   const input = template?.inputRevisionRefs[0];
-  if (!template || !input) throw new Error("의존성 성능 검증 기준 작업이 없습니다.");
+  if (!template || !input) throw new Error("의존성 성능 검증 기준 작업이 없어요.");
   const tasks: ProductionTask[] = [];
   const deliverables: Deliverable[] = [];
   const submissions: Submission[] = [];

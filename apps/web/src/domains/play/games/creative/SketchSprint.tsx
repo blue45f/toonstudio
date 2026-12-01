@@ -22,10 +22,10 @@ export default function SketchSprint({ seed }: PlayGameProps) {
     const tick = () => {
       const seconds = Math.max(0, Math.ceil((deadline.current - performance.now()) / 1000));
       setRemaining(seconds);
-      if (!seconds) { setRunning(false); setMessage("시간이 끝났습니다. 그림은 유지되며 계속 다듬거나 연습을 완료할 수 있어요."); }
+      if (!seconds) { setRunning(false); setMessage("시간이 끝났어요. 그림은 유지되며 계속 다듬거나 연습을 완료할 수 있어요."); }
     };
     const interval = window.setInterval(tick, 200);
-    const visibility = () => { if (document.hidden) { tick(); setRunning(false); setMessage("다른 화면으로 이동해 타이머를 일시 정지했습니다."); } };
+    const visibility = () => { if (document.hidden) { tick(); setRunning(false); setMessage("다른 화면으로 이동해 타이머를 일시 정지했어요."); } };
     document.addEventListener("visibilitychange", visibility);
     return () => { clearInterval(interval); document.removeEventListener("visibilitychange", visibility); };
   }, [running]);
@@ -36,7 +36,7 @@ export default function SketchSprint({ seed }: PlayGameProps) {
   return <div className="play-lab-content">
     <div className="play-exercise-heading">
       <div><span className="play-eyebrow">DRAWING SPRINT · ORIGINAL PROMPT</span><h2>{title}</h2><p>{constraint}</p></div>
-      <button type="button" className="play-button" onClick={() => { setValue({ ...draft, offset: (draft.offset + 1) % 100000 }); setRunId(freshSeed()); setRecorded(false); setMessage("새 주제를 골랐습니다. 그리던 그림은 그대로 유지됩니다."); }}><Shuffle size={16} />다른 주제</button>
+      <button type="button" className="play-button" onClick={() => { setValue({ ...draft, offset: (draft.offset + 1) % 100000 }); setRunId(freshSeed()); setRecorded(false); setMessage("새 주제를 골랐어요. 그리던 그림은 그대로 유지돼요."); }}><Shuffle size={16} />다른 주제</button>
     </div>
     <div className="play-timer-strip">
       <div className="play-actions" aria-label="연습 시간 선택">{[30, 60, 120, 0].map((seconds) => <button className="play-chip" type="button" key={seconds} aria-pressed={duration === seconds} disabled={running} onClick={() => { setDuration(seconds); setRemaining(seconds); setMessage(""); }}>{seconds ? `${seconds}초` : "자유 연습"}</button>)}</div>
@@ -54,7 +54,7 @@ export default function SketchSprint({ seed }: PlayGameProps) {
       <SharePageButton path={`/play?game=sketch-sprint&seed=${safeSeed(seed)}`} text="스케치 스프린트 — 제한 시간 드로잉 연습" />
       <button type="button" className="play-button" disabled={!draft.strokes.some((s) => !s.erase) || recorded} onClick={() => {
         setRunning(false); setRecorded(true);
-        setMessage(recordResult({ id: runId, game: "sketch-sprint", label: title }) ? "연습 완료! 내 창작 기록에 남겼습니다." : "연습을 완료했습니다. 기록 저장은 차단되어 있으니 그림을 파일로 보관해 주세요.");
+        setMessage(recordResult({ id: runId, game: "sketch-sprint", label: title }) ? "연습 완료! 내 창작 기록에 남겼어요." : "연습을 완료했어요. 기록 저장은 차단되어 있으니 그림을 파일로 보관해 주세요.");
       }}><Trophy size={16} />{recorded ? "연습 완료됨" : "연습 완료"}</button>
     </div>
     <p className="play-feedback" role="status">{message}</p><DraftNotice saved={saved} /><StudioBridge />

@@ -19,7 +19,7 @@ describe("asset library collections", () => {
     const html = renderToStaticMarkup(<StudioAssetLibraryCollections {...props()} />);
     expect(html).toContain("기존 삽입 허브");
     expect(html).toContain("고품질 공용");
-    expect(html).toContain("내 에셋 관리");
+    expect(html).toContain("내 소재 관리");
     expect(html).toContain("템플릿 · 배경");
   });
   it("shows a discoverable delete action and distinguishes rendered images from model originals", () => {
@@ -33,7 +33,7 @@ describe("asset library collections", () => {
   });
   it("labels external libraries as links rather than installed asset inventory", () => {
     const html = renderToStaticMarkup(<StudioAssetLibraryCollections {...props()} initialView="sources" />);
-    expect(html).toContain("기본 제공 소재 수에 포함하지 않습니다");
+    expect(html).toContain("기본 제공 소재 수에는 세지 않아요");
     expect(html).toContain("Poly Haven");
     expect(html).toContain("noopener noreferrer");
   });

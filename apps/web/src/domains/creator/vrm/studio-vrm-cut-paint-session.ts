@@ -20,7 +20,7 @@ export function createStudioVrmCutPaintSession(model: StudioVrmSceneModel, resou
     async getArtifact(key, options) {
       options?.signal?.throwIfAborted();
       const artifact = paints.get(key);
-      if (!artifact) throw new Error("작품에서 받은 채색 원본이 없습니다.");
+      if (!artifact) throw new Error("작품에서 받은 채색 원본이 없어요.");
       return artifact;
     },
     async saveArtifact(artifact, options) {

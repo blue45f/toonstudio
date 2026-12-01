@@ -930,7 +930,7 @@ export function StudioDrawingPaletteStack({
               }}
               title={
                 splitHeightLocked
-                  ? "팔레트 높이 잠금을 해제하면 크기를 조절할 수 있습니다"
+                  ? "팔레트 높이 잠금을 해제하면 크기를 조절할 수 있어요"
                   : "위·아래로 드래그 · 방향키로 조절 · Enter/더블클릭/더블탭으로 기본 비율"
               }
               className={cn(

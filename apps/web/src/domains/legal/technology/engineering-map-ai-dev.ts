@@ -130,7 +130,7 @@ export const ENGINEERING_MAP_AI_DEV: EngineeringMap | null = {
   diagram: AI_DEV_FLOW_DIAGRAM,
   notes: [
     t(
-      "상태 표기: '운영 경로'는 저장소의 검증 파이프라인에서 실제로 실행되는 것, '설정 필요'는 설정 파일은 있으나 계정·키·실행 기록을 저장소에서 확인하지 못한 것입니다.",
+      "상태 표기: '운영 경로'는 저장소의 검증 파이프라인에서 실제로 실행되는 것, '설정 필요'는 설정 파일은 있으나 계정, 키, 실행 기록을 저장소에서 확인하지 못한 것입니다.",
       "Status labels: 'Live path' runs in the repository's verification pipeline; 'Setup required' has configuration files but no account, key or run record visible in the repository.",
     ),
     t(

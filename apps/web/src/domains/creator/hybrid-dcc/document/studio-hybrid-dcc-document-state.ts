@@ -161,7 +161,7 @@ export function restoreStudioHybridDccStateFromSnapshot(
     throw new Error("object transform registry contains an unknown asset");
   }
   const materials = normalizeStudioHybridDccMaterials("materials" in snapshot ? snapshot.materials : undefined, geometry);
-  if (materials && snapshot.version !== STUDIO_HYBRID_DCC_DOCUMENT_VERSION) throw new Error("이전 문서 버전은 툰 재질 권위를 포함할 수 없습니다.");
+  if (materials && snapshot.version !== STUDIO_HYBRID_DCC_DOCUMENT_VERSION) throw new Error("이전 문서 버전은 툰 재질 권위를 포함할 수 없어요.");
   return finalizeState({
     ...(materials ? { materials } : {}),
     format: STUDIO_HYBRID_DCC_DOCUMENT_FORMAT,

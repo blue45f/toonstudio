@@ -67,17 +67,17 @@ test("소장 소재 검색과 페이지 확장, 표시 방식을 실제 화면�
   await page.goto("/market/library", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "잉크 펜 세트" })).toBeVisible();
   await expect(page.getByText(/불러온 2개 중 2개 표시/u)).toBeVisible();
-  await page.getByRole("searchbox", { name: "내 에셋 검색" }).fill("다음 페이지");
+  await page.getByRole("searchbox", { name: "내 소재 검색" }).fill("다음 페이지");
   await expect(page.getByRole("heading", { name: /일치하는 소재를 찾지/u })).toBeVisible();
   await page.getByRole("button", { name: "더 보기", exact: true }).click();
   await expect(page.getByRole("heading", { name: "다음 페이지 수채화" })).toBeVisible();
   await expect(page.getByText("불러온 3개 중 1개 표시")).toBeVisible();
-  await page.getByRole("button", { name: "내 에셋 검색어 지우기" }).click();
-  await page.getByRole("combobox", { name: "에셋 종류" }).selectOption("3d-asset");
-  await expect(page.getByRole("list", { name: "내 에셋 목록" }).locator(":scope > li")).toHaveCount(1);
+  await page.getByRole("button", { name: "내 소재 검색어 지우기" }).click();
+  await page.getByRole("combobox", { name: "소재 종류" }).selectOption("3d-asset");
+  await expect(page.getByRole("list", { name: "내 소재 목록" }).locator(":scope > li")).toHaveCount(1);
   await page.getByRole("button", { name: "필터 초기화" }).click();
   await page.getByRole("button", { name: "목록 보기", exact: true }).click();
-  await expect(page.getByRole("list", { name: "내 에셋 목록" })).toHaveClass(/--list/u);
+  await expect(page.getByRole("list", { name: "내 소재 목록" })).toHaveClass(/--list/u);
   await expect(page.getByRole("link", { name: "미리보기·사용권 확인" }).first()).toHaveAttribute("href", /\/market\/resource\//u);
   await page.screenshot({ path: info.outputPath("library-desktop-list.png"), fullPage: true });
 });
@@ -94,7 +94,7 @@ test("계정 보관과 실행 취소를 서버 확인 후 적용한다", async (
   const active = page.getByRole("tab", { name: "소장", exact: true });
   await active.focus(); await active.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "보관됨", exact: true })).toBeFocused();
-  await expect(page.getByRole("heading", { name: "보관된 에셋이 없어요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "보관된 소재가 없어요" })).toBeVisible();
 });
 
 test("모바일 내 에셋은 가로 넘침 없이 44px 조작과 접근성을 유지한다", async ({ page }, info) => {
@@ -208,7 +208,7 @@ test("이메일 가입 설정이 없으면 제출 전에 안내하고 기존 로
   await page.goto("/market/library", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "회원가입", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(/이메일 신규 가입·인증 메일 발송이 아직 준비되지 않았습니다/u)).toBeVisible();
+  await expect(dialog.getByText(/이메일 가입과 인증 메일 발송은 아직 준비 중이에요/u)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "가입하고 시작", exact: true })).toBeDisabled();
   await dialog.getByRole("tab", { name: "로그인", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "로그인", exact: true })).toBeEnabled();
@@ -232,7 +232,7 @@ test("서버 전용 소재의 찜은 이동·새로고침 후에도 유지되고
   await page.route(endpoint, (route) => route.fulfill({ status: 200, json: record }));
   await page.goto("/market/browse", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: `${record.name} 찜하기`, exact: true }).click();
-  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "찜 목록", exact: true }).click();
+  await page.getByRole("navigation", { name: "마켓 주요 내비게이션" }).getByRole("link", { name: "찜한 소재", exact: true }).click();
   await expect(page.getByRole("list", { name: "찜한 소재 목록" }).getByRole("link", { name: record.name, exact: true })).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("list", { name: "찜한 소재 목록" }).getByRole("link", { name: record.name, exact: true })).toBeVisible();
@@ -241,7 +241,7 @@ test("서버 전용 소재의 찜은 이동·새로고침 후에도 유지되고
   await page.screenshot({ path: info.outputPath("wishlist-remote-mobile.png"), fullPage: true, animations: "disabled" });
   await page.route(endpoint, (route) => route.fulfill({ status: 404, json: { error: "not found" } }));
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "현재 공개되지 않은 소재입니다" })).toBeVisible();
-  await page.getByRole("button", { name: "찜 목록에서 제거", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "찜한 에셋이 아직 없어요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "현재 공개되지 않은 소재예요" })).toBeVisible();
+  await page.getByRole("button", { name: "찜 해제", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "찜한 소재가 아직 없어요" })).toBeVisible();
 });

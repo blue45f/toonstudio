@@ -75,7 +75,7 @@ export function LearningPlanDisclosure({
         </span>
       </summary>
       <div className="learn-quick-goals" role="group" aria-label="빠른 학습 목표 선택">
-        <span className="learn-kicker">목표를 고르면 추천 수업이 바로 바뀝니다</span>
+        <span className="learn-kicker">목표를 고르면 추천 수업이 바로 바뀌어요</span>
         <div className="learn-card-chips">
           {QUICK_GOAL_PRESETS.map((preset) => (
             <button
@@ -166,7 +166,7 @@ export function LearningPlanDisclosure({
             </select>
           </label>
           {profileWarning && <p className="learn-caption" role="status">{profileWarning}</p>}
-          <p className="learn-small">설정은 이 브라우저에만 저장되며 언제든 바꿀 수 있습니다</p>
+          <p className="learn-small">설정은 이 브라우저에만 저장되며 언제든 바꿀 수 있어요</p>
         </div>
         <article className="learn-plan-result">
           <span className="learn-recommended-label">추천 경로</span>
@@ -235,7 +235,7 @@ export function LearningLibrarySection({
           <p className="learn-eyebrow">강좌 라이브러리</p>
           <h2 id="learn-library-title">필요한 수업을 바로 찾는 전체 강좌</h2>
         </div>
-        <p className="learn-small">추천 순서는 선택한 목표를 반영합니다</p>
+        <p className="learn-small">추천 순서는 선택한 목표를 반영해요</p>
       </div>
       <div className="learn-library-filters">
         <label className="learn-search-label" htmlFor="learn-course-search">

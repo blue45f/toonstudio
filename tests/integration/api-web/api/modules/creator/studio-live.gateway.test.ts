@@ -1309,7 +1309,7 @@ describe("StudioLiveGateway", () => {
       payload: {
         ok: false,
         code: "unauthenticated",
-        message: "로그인 세션을 확인할 수 없습니다.",
+        message: "로그인 세션을 확인할 수 없어요.",
       },
     });
   });
@@ -1586,7 +1586,7 @@ describe("StudioLiveGateway", () => {
     expect(response).toEqual({
       ok: false,
       code: "forbidden",
-      message: "이 작품의 실시간 작업실에 참여할 수 없습니다.",
+      message: "이 작품의 실시간 작업실에 참여할 수 없어요.",
     });
     expect(socket.joined.size).toBe(0);
   });
@@ -1607,7 +1607,7 @@ describe("StudioLiveGateway", () => {
     expect(response).toEqual({
       ok: false,
       code: "forbidden",
-      message: "임시 협업 작업실이 만료되었습니다. 새 작업실을 만들어 주세요.",
+      message: "임시 협업 작업실이 만료됐어요. 새 작업실을 만들어 주세요.",
     });
     expect(socket.joined.size).toBe(0);
     expect(harness.service.getWorkAuthorization).not.toHaveBeenCalled();
@@ -2555,7 +2555,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "invalid_payload",
-      message: "편집 잠금 정보가 올바르지 않습니다.",
+      message: "편집 잠금 정보가 올바르지 않아요.",
       decision: "denied",
       requestId: "00000000-0000-4000-8000-000000000009",
     });
@@ -2579,7 +2579,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "invalid_payload",
-      message: "편집 잠금 해제 정보가 올바르지 않습니다.",
+      message: "편집 잠금 해제 정보가 올바르지 않아요.",
       requestId: "00000000-0000-4000-8000-000000000010",
     });
   });
@@ -2601,7 +2601,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "forbidden",
-      message: "이 원고를 편집할 권한이 없습니다.",
+      message: "이 원고를 편집할 권한이 없어요.",
       requestId: "00000000-0000-4000-8000-000000000016",
     });
 
@@ -2624,7 +2624,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "internal_error",
-      message: "편집 잠금을 해제하지 못했습니다.",
+      message: "편집 잠금을 해제하지 못했어요.",
       requestId: "00000000-0000-4000-8000-000000000019",
     });
   });
@@ -2662,7 +2662,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "rate_limited",
-      message: "편집 잠금 해제 요청이 너무 많습니다.",
+      message: "편집 잠금 해제 요청이 너무 많아요.",
       requestId: "00000000-0000-4000-8000-000000000065",
     });
     expect(release).not.toHaveBeenCalled();
@@ -2903,7 +2903,7 @@ describe("StudioLiveGateway", () => {
     ).resolves.toEqual({
       ok: false,
       code: "lock_stale",
-      message: "편집 잠금 임대가 이미 변경되었거나 해제되었습니다.",
+      message: "편집 잠금 임대가 이미 변경되었거나 해제됐어요.",
       decision: "denied",
       requestId: "00000000-0000-4000-8000-000000000019",
     });
@@ -3396,7 +3396,7 @@ describe("StudioLiveGateway", () => {
     expect(response).toEqual({
       ok: false,
       code: "forbidden",
-      message: "이 원고를 편집할 권한이 없습니다.",
+      message: "이 원고를 편집할 권한이 없어요.",
       decision: "denied",
       requestId: "00000000-0000-4000-8000-000000000031",
     });
@@ -4150,7 +4150,7 @@ describe("StudioLiveGateway", () => {
       event: "studio:access:revoked",
       payload: {
         workId: "work-1",
-        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했습니다.",
+        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했어요.",
       },
     });
     expect(harness.emissions).toContainEqual({
@@ -4460,7 +4460,7 @@ describe("StudioLiveGateway", () => {
       event: "studio:access:revoked",
       payload: {
         workId: "work-1",
-        message: "팀 권한이 변경되어 실시간 작업실 연결을 종료했습니다.",
+        message: "팀 권한이 변경되어 실시간 작업실 연결을 종료했어요.",
       },
     });
     expect(harness.emissions).toContainEqual({
@@ -4519,7 +4519,7 @@ describe("StudioLiveGateway", () => {
       event: "studio:access:revoked",
       payload: {
         workId: "work-1",
-        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했습니다.",
+        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했어요.",
       },
     });
     expect(
@@ -4623,7 +4623,7 @@ describe("StudioLiveGateway", () => {
       event: "studio:access:revoked",
       payload: {
         workId: "work-1",
-        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했습니다.",
+        message: "로그인 세션이 만료되거나 해제되어 실시간 작업실 연결을 종료했어요.",
       },
     });
     expect(
@@ -7066,7 +7066,7 @@ describe("StudioLiveGateway", () => {
     expect(response).toEqual({
       ok: false,
       code: "rate_limited",
-      message: "공동 편집 요청이 밀려 있습니다. 잠시 후 자동으로 다시 시도합니다.",
+      message: "공동 편집 요청이 밀려 있어요. 잠시 후 자동으로 다시 시도해요.",
     });
     expect(acknowledgement).toHaveBeenCalledOnce();
     expect(acknowledgement).toHaveBeenCalledWith(response);
@@ -7080,7 +7080,7 @@ describe("StudioLiveGateway", () => {
     const editor = harness.socket("corrupt-storage-editor");
     await connectAndJoin(harness, editor);
     const message =
-      "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했습니다.";
+      "서버 원고 저장소의 무결성을 확인하지 못해 공동 편집을 중지했어요.";
 
     harness.crdtService.sync.mockRejectedValueOnce(
       new StudioCrdtStorageCorruptionError("stored snapshot cannot be decoded")

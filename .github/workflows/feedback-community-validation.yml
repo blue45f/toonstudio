@@ -13,6 +13,7 @@ on:
       - 'scripts/feedback-review-config.test.ts'
       - 'scripts/verify-feedback-community-db.mts'
       - '*feedback*.ts'
+      - 'config/playwright/playwright.feedback.config.ts'
       - '.github/workflows/feedback-community-validation.yml'
       - 'scripts/verify-typechecked-build-inputs.mjs'
       - 'scripts/verify-typechecked-build-inputs.test.mjs'
@@ -35,6 +36,7 @@ on:
       - 'scripts/feedback-review-config.test.ts'
       - 'scripts/verify-feedback-community-db.mts'
       - '*feedback*.ts'
+      - 'config/playwright/playwright.feedback.config.ts'
       - '.github/workflows/feedback-community-validation.yml'
       - 'scripts/verify-typechecked-build-inputs.mjs'
       - 'scripts/verify-typechecked-build-inputs.test.mjs'
@@ -147,7 +149,7 @@ jobs:
             printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
             exit 1
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Prepare evidence directory
@@ -175,7 +177,7 @@ jobs:
           packages/core/src/feedback-response.test.ts
           packages/core/src/index.ts
           packages/core/src/types.ts
-          playwright.feedback.config.ts
+          config/playwright/playwright.feedback.config.ts
           scripts/verify-feedback-community-db.mts
           apps/web/src/domains/legal/ContactPage.tsx
           apps/web/src/domains/legal/FeedbackPage.tsx
@@ -188,13 +190,13 @@ jobs:
           EOF
           tar -czf artifacts/feedback/reviewed-source.tar.gz -T /tmp/feedback-lint-files .github/workflows/feedback-community-validation.yml apps/web/src/domains/legal/feedback/feedback-community.css e2e/feedback-community.html e2e/community-replies.html docs/feedback-community.md
       - name: Upload exact source for independent review
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: feedback-review-source-${{ github.sha }}
           path: artifacts/feedback/reviewed-source.tar.gz
           retention-days: 3
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 24
           cache: pnpm
@@ -211,6 +213,8 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          NODE_OPTIONS: --max-old-space-size=12288
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
@@ -233,7 +237,7 @@ jobs:
       - name: Browser and responsive regression tests
         id: browser
         continue-on-error: true
-        run: pnpm exec playwright test --config playwright.feedback.config.ts 2>&1 | tee artifacts/feedback/browser.log
+        run: pnpm exec playwright test --config config/playwright/playwright.feedback.config.ts 2>&1 | tee artifacts/feedback/browser.log
       - name: Build isolated UI review bundle
         id: build
         continue-on-error: true
@@ -257,7 +261,7 @@ jobs:
           git diff -- . ':!pnpm-lock.yaml' > artifacts/feedback/eslint-suggested.patch
       - name: Upload verification evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: feedback-community-verification
           retention-days: 7

@@ -56,7 +56,7 @@ export function MarketSellerPage() {
   useDocumentTitle(bt("포인트 판매 · 공동구매 · 창작 마켓", "Point sales & group buys · Creator Market"));
   useMetaDescription(
     bt(
-      "창작자가 직접 등록한 소재를 활동 포인트로 구매하고, 공동구매로 함께 확정하는 공간입니다.",
+      "창작자가 직접 등록한 소재를 활동 포인트로 구매하고, 공동구매로 함께 확정하는 공간이에요.",
       "Buy creator-listed materials with activity points, or confirm them together through group buys.",
     ),
   );
@@ -172,7 +172,7 @@ export function MarketSellerPage() {
             {bt("판매자 센터", "Seller center")}
           </h1>
         </div>
-        <p className="mt-1 text-sm text-fg-2">{bt("활동 포인트로 소재를 거래합니다. 현금 결제·출금은 없습니다.", "Trade materials with activity points. There are no cash payments or withdrawals.")}</p>
+        <p className="mt-1 text-sm text-fg-2">{bt("활동 포인트로 소재를 거래해요. 현금 결제·출금은 없어요.", "Trade materials with activity points. There are no cash payments or withdrawals.")}</p>
       </header>
 
       <TaskScreenNavigation label={bt("판매자 작업 화면", "Seller task screen")} items={[{ id: "listings", label: bt("판매 리스팅", "Listings") }, { id: "group-buys", label: bt("공동구매", "Group buys") }, { id: "manage", label: bt("판매 관리", "Manage sales") }, { id: "simulator", label: bt("정산 시뮬레이터", "Payout simulator") }]} activeScreen={activeScreen} defaultScreen={defaultScreen} />
@@ -189,7 +189,7 @@ export function MarketSellerPage() {
             icon={Store}
             title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")}
             description={bt(
-              "판매자 등록은 이 페이지 아래 판매 관리에서 할 수 있어요. 등록된 리스팅이 생기면 여기에 표시됩니다.",
+              "판매자 등록은 이 페이지 아래 판매 관리에서 할 수 있어요. 등록된 리스팅이 생기면 여기에 표시돼요.",
               "Register as a seller in the seller tools below. Listings appear here once created.",
             )}
             primary={{ href: "/market/browse", label: bt("마켓 카탈로그 둘러보기", "Browse the market catalog") }}
@@ -238,13 +238,13 @@ export function MarketSellerPage() {
         </h2>
         <p className="mt-1 text-xs leading-5 text-fg-3">
           {bt(
-            "참여하면 포인트가 예약 차감되고, 목표 인원이 모이면 그 자리에서 확정됩니다. 마감까지 미달이면 예약 포인트는 전액 자동 환불됩니다.",
+            "참여하면 포인트가 예약 차감되고, 목표 인원이 모이면 그 자리에서 확정돼요. 마감까지 미달이면 예약 포인트는 전액 자동 환불돼요.",
             "Joining reserves your points; the buy confirms as soon as the target is reached. If it ends below target, reserved points are fully refunded.",
           )}
         </p>
         {groupBuy.campaigns.length === 0 ? (
           <p className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
-            {bt("아직 공동구매가 없어요. 판매자가 리스팅에 공동구매를 열면 여기에 표시됩니다.", "No group buys yet. They appear here when a seller opens one on a listing.")}
+            {bt("아직 공동구매가 없어요. 판매자가 리스팅에 공동구매를 열면 여기에 표시돼요.", "No group buys yet. They appear here when a seller opens one on a listing.")}
           </p>
         ) : (
           <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -280,7 +280,7 @@ export function MarketSellerPage() {
             </div>
             <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
               {bt(
-                "현재 기본 운영은 무료·활동 포인트 체제입니다. 향후 유료 마켓 전환 시 플랫폼 수수료, PG 결제대행 수수료(3.3%), 원천징수 세액(3.3%)을 투명하게 반영한 예상 실수령액을 미리 시뮬레이션할 수 있습니다.",
+                "현재 기본 운영은 무료·활동 포인트 체제예요. 향후 유료 마켓 전환 시 플랫폼 수수료, PG 결제대행 수수료(3.3%), 원천징수 세액(3.3%)을 투명하게 반영한 예상 실수령액을 미리 시뮬레이션할 수 있어요.",
                 "Default operation currently uses free and activity-point exchange. Simulate net creator payouts after platform fee, 3.3% PG fee, and 3.3% withholding tax when paid mode is enabled.",
               )}
             </p>
@@ -427,7 +427,7 @@ export function MarketSellerPage() {
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
               {bt(
-                "리스팅 등록·판매 상태 관리·공동구매 개설·정산 내역은 로그인한 계정 기준으로 기록됩니다.",
+                "리스팅 등록·판매 상태 관리·공동구매 개설·정산 내역은 로그인한 계정 기준으로 기록돼요.",
                 "Listing creation, sale status, group buys, and settlement records are kept per logged-in account.",
               )}
             </p>
@@ -451,7 +451,7 @@ export function MarketSellerPage() {
 
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
           {bt(
-            "판매자 센터의 첫 탭입니다. 창작자가 이 브라우저에 직접 등록한 소재를 활동 포인트로 사고파는 판매대와 공동구매를 한곳에서 다룹니다. 서버에 게시하는 에셋은 ‘에셋 등록’과 ‘패키지 관리’ 탭에서 다룹니다. 현금 결제·출금은 없습니다.",
+            "판매자 센터의 첫 탭이에요. 창작자가 이 브라우저에 직접 등록한 소재를 활동 포인트로 사고파는 판매대와 공동구매를 한곳에서 다뤄요. 서버에 게시하는 소재는 ‘소재 등록’과 ‘패키지 관리’ 탭에서 다뤄요. 현금 결제·출금은 없어요.",
             "This is the first tab of the seller center: a counter where creators list materials directly in this browser and trade them for activity points, plus group buys. Assets published to the server live in the Register asset and Package management tabs. No cash payments or withdrawals.",
           )}
         </p>

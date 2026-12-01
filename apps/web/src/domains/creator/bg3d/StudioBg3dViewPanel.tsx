@@ -142,13 +142,13 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
       startExport: context.exportSavedShotsAsZip,
     },
     onComposeLens: (fovDegrees, preserveSubjectSize) => {
-      let reason: string | null = t("studio.bg3dPanelStatus.viewPanel.cameraChangeUnavailable", "지금은 카메라를 변경할 수 없습니다. 진행 중인 작업을 마친 뒤 다시 시도해 주세요.");
+      let reason: string | null = t("studio.bg3dPanelStatus.viewPanel.cameraChangeUnavailable", "지금은 카메라를 변경할 수 없어요. 진행 중인 작업을 마친 뒤 다시 시도해 주세요.");
       if (disabled) return reason;
       context.updateCameraLens((liveCamera) => {
         const next = composeStudioBg3dLens(liveCamera, fovDegrees, preserveSubjectSize);
         reason = next ? null : liveCamera.projection === "orthographic"
-          ? t("studio.bg3dPanelStatus.viewPanel.orthographicFov", "평행 투영에서는 화각을 바꾸지 않습니다. 원근 투영을 선택해 주세요.")
-          : t("studio.bg3dPanelStatus.viewPanel.subjectSizeUnavailable", "현재 거리에서는 피사체 크기를 유지할 수 없습니다. 거리 조절 옵션을 끄고 화각만 바꿔 주세요.");
+          ? t("studio.bg3dPanelStatus.viewPanel.orthographicFov", "평행 투영에서는 화각을 바꾸지 않아요. 원근 투영을 선택해 주세요.")
+          : t("studio.bg3dPanelStatus.viewPanel.subjectSizeUnavailable", "현재 거리에서는 피사체 크기를 유지할 수 없어요. 거리 조절 옵션을 끄고 화각만 바꿔 주세요.");
         return next ?? liveCamera;
       });
       return reason;
@@ -157,7 +157,7 @@ export function StudioBg3dViewPanel(props: StudioBg3dViewPanelBridgeProps) {
     sixPassLt: context.sceneBaseDocument.output.sixPassLt,
     onSetSixPassLt: props.onSetSixPassLt,
     sixPassLtUnavailableReason: props.sixPassLtUnavailableReason === "six-pass-unsupported-renderer"
-      ? bt("현재 렌더러는 6패스 분리 캡처를 지원하지 않습니다. Three.js WebGL 렌더러가 필요합니다.", "This renderer does not support six-pass capture. Select the Three.js WebGL renderer.")
+      ? bt("현재 렌더러는 6패스 분리 캡처를 지원하지 않아요. Three.js WebGL 렌더러가 필요해요.", "This renderer does not support six-pass capture. Select the Three.js WebGL renderer.")
       : props.sixPassLtUnavailableReason,
     onPreviewCameraView: (camera) => context.previewCameraLens(() => camera),
     onFinishCameraViewPreview: context.finishCameraLensGesture,

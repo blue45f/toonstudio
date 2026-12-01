@@ -167,7 +167,7 @@ export const EXPORT_PRESETS: ExportPreset[] = [
     width: 0,
     allowedFormats: ["png", "jpg", "webp"],
     recommendedFormat: "png",
-    note: "폭 변환 없이 현재 배율 그대로 — 백업·재편집용.",
+    note: "폭을 바꾸지 않고 현재 배율 그대로 저장해요. 백업이나 재편집에 써요.",
   },
 ];
 
@@ -349,7 +349,7 @@ export function presetExportResultMessage(result: PresetExportResult, preset: Ex
   ];
   if (result.oversized > 0 && preset.maxFileBytes !== undefined) {
     parts.push(
-      `${result.oversized}장은 ${Math.round(preset.maxFileBytes / MB)}MB 제한을 넘어요 — 업로드 전에 용량을 줄여주세요.`
+      `${result.oversized}장은 ${Math.round(preset.maxFileBytes / MB)}MB 제한을 넘어요. 업로드 전에 용량을 줄여 주세요.`
     );
   }
   if (result.vipsRoutedPages !== undefined && result.vipsRoutedPages > 0) {

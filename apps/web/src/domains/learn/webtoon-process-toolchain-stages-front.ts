@@ -11,7 +11,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
     id: "planning",
     title: { ko: "기획·세계관", en: "Planning & worldbuilding" },
     summary: {
-      ko: "콘셉트와 시리즈 바이블, 캐릭터·세계관 설정을 문서와 보드로 정리하는 단계입니다.",
+      ko: "콘셉트와 시리즈 바이블, 캐릭터·세계관 설정을 문서와 보드로 정리하는 단계예요.",
       en: "The stage where the concept, series bible, and character/world settings are organized into documents and boards.",
     },
     tools: [
@@ -129,7 +129,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
     id: "script",
     title: { ko: "스토리·글콘티", en: "Story & script" },
     summary: {
-      ko: "장면·행동·대사를 작화 가능한 대본 문서로 만드는 단계입니다.",
+      ko: "장면·행동·대사를 작화 가능한 대본 문서로 만드는 단계예요.",
       en: "The stage where scenes, actions, and dialogue become a script document the art team can draw from.",
     },
     tools: [
@@ -197,7 +197,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
     id: "storyboard",
     title: { ko: "콘티·스토리보드", en: "Storyboard" },
     summary: {
-      ko: "대본을 컷·카메라·스크롤 리듬으로 바꾸는 그림콘티 단계입니다.",
+      ko: "대본을 컷·카메라·스크롤 리듬으로 바꾸는 그림콘티 단계예요.",
       en: "The stage where the script turns into panels, camera work, and scroll rhythm.",
     },
     tools: [
@@ -291,7 +291,7 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
     id: "pipeline",
     title: { ko: "공정 관리·협업", en: "Pipeline management & collaboration" },
     summary: {
-      ko: "콘티→선화→채색→식자로 이어지는 분업의 진척과 피드백을 관리하는 단계입니다.",
+      ko: "콘티→선화→채색→식자로 이어지는 분업의 진척과 피드백을 관리하는 단계예요.",
       en: "The stage that manages progress and feedback across the divided pipeline — boards, line art, coloring, lettering.",
     },
     tools: [
@@ -477,9 +477,9 @@ export const TOOLCHAIN_STAGES_FRONT: readonly ProcessToolchainStage[] = [
         href: "/collaborate",
       },
       {
-        name: { ko: "에셋 허브", en: "Asset Hub" },
+        name: { ko: "소재 허브", en: "Asset Hub" },
         role: {
-          ko: "작품의 브러시·캐릭터·3D 에셋을 모아 둔 라이브러리",
+          ko: "작품의 브러시·캐릭터·3D 소재를 모아 둔 라이브러리",
           en: "Library hub for the title's brushes, characters, and 3D assets",
         },
         kind: "builtin",

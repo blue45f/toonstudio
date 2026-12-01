@@ -50,7 +50,7 @@ export function MusicExternalImportPanel({
       return;
     }
     if (trackCount >= 20) {
-      onError(subStatusText("studio.subStatus.musicExt.storageFull", "보관함은 최대 20곡입니다. 기존 음원을 다운로드한 뒤 삭제해 공간을 확보해 주세요."));
+      onError(subStatusText("studio.subStatus.musicExt.storageFull", "보관함은 최대 20곡이에요. 기존 음원을 다운로드한 뒤 삭제해 공간을 확보해 주세요."));
       return;
     }
     if (!file) {
@@ -69,9 +69,9 @@ export function MusicExternalImportPanel({
       setFile(null);
       setRightsConfirmed(false);
       setFileInputKey((value) => value + 1);
-      onNotice(subStatusText("studio.subStatus.musicExt.saved", { provider: provider.name }, "{provider} 결과를 검증해 이 기기 보관함에 저장했습니다."));
+      onNotice(subStatusText("studio.subStatus.musicExt.saved", { provider: provider.name }, "{provider} 결과를 검증해 이 기기 보관함에 저장했어요."));
     } catch (reason) {
-      onError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.musicExt.importFailed", "외부 음원을 가져오지 못했습니다.")));
+      onError(resolveStudioMusicPageError(reason) ?? (reason instanceof Error ? reason.message : subStatusText("studio.subStatus.musicExt.importFailed", "외부 음원을 가져오지 못했어요.")));
     } finally {
       setBusy(false);
     }
@@ -88,8 +88,8 @@ export function MusicExternalImportPanel({
             <FileAudio size={20} aria-hidden /> 생성 결과 가져오기
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            외부 서비스나 ACE-Step 로컬 CLI에서 만든 MP3·WAV를 검사한 뒤 기존 개인 보관함과 작품 BGM 흐름에 연결합니다.
-            ToonStudio가 외부 계정에 로그인하거나 유료 생성을 자동 실행하지는 않습니다.
+            외부 서비스나 ACE-Step 로컬 CLI에서 만든 MP3·WAV를 검사한 뒤 기존 개인 보관함과 작품 BGM 흐름에 연결해요.
+            ToonStudio가 외부 계정에 로그인하거나 유료 생성을 자동 실행하지는 않아요.
           </p>
         </div>
         <a
@@ -151,7 +151,7 @@ export function MusicExternalImportPanel({
             onChange={(event) => setRightsConfirmed(event.target.checked)}
           />
           <span>
-            이 파일과 입력 자료를 사용할 권한이 있으며, 생성 당시의 공급자 플랜·다운로드·상업 이용 조건을 직접 확인했습니다.
+            이 파일과 입력 자료를 쓸 권한이 있고, 생성할 때의 공급자 플랜과 다운로드, 상업 이용 조건을 직접 확인했어요.
           </span>
         </label>
 

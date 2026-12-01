@@ -19,7 +19,7 @@ import { roleTypeLabel } from "./production-labels";
 const FIELD = "mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const subscribe = (notify: () => void) => { const listener = () => notify(); listeners.add(listener); return () => { listeners.delete(listener); }; };
 const activeTask = (status: string) => !["conditionally-approved", "approved", "done", "cancelled", "out-of-scope"].includes(status);
-const message = (error: unknown) => error instanceof Error ? error.message : "요청 결과를 확인하지 못했습니다.";
+const message = (error: unknown) => error instanceof Error ? error.message : "요청 결과를 확인하지 못했어요.";
 const entityKey = (entity: StudioScopedEntity) => `${entity.kind}:${entity.id}`;
 
 /** 선택 이벤트의 시각 읽기를 부모의 파생 역할 목록과 다른 React 경계에 둔다. */
@@ -94,18 +94,18 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
     const parsed = StudioScopedWriteManagementCommandSchema.safeParse(request);
     if (!parsed.success) { setError(bt("작업·실제 원고 범위·배정 기간을 다시 확인하세요.", "Check the task, actual manuscript range and assignment period.")); return; }
     pendingRef.current = parsed.data; setPending(parsed.data);
-    if (!saveScopedManagementRecovery(actorId, workId, parsed.data)) setNotice(bt("현재 탭은 요청 ID를 보존합니다. 브라우저 저장소를 사용할 수 없어 새로고침 전 결과를 확인하세요.", "This tab retains the request ID. Browser storage is unavailable; confirm the result before refreshing."));
+    if (!saveScopedManagementRecovery(actorId, workId, parsed.data)) setNotice(bt("현재 탭은 요청 ID를 보존해요. 브라우저 저장소를 사용할 수 없어 새로고침 전 결과를 확인하세요.", "This tab retains the request ID. Browser storage is unavailable; confirm the result before refreshing."));
     busyRef.current = true; setBusy(true); setError(null);
     try {
       const result = await manageStudioScopedWritePolicy(workId, parsed.data);
       if (!current()) return;
       setPolicy(result); pendingRef.current = null; setPending(null); clearScopedManagementRecovery(actorId, workId);
-      setNotice(bt("요청 처리를 확인하고 현재 편집 정책을 불러왔습니다.", "Confirmed the request and loaded the current editing policy."));
+      setNotice(bt("요청 처리를 확인하고 현재 편집 정책을 불러왔어요.", "Confirmed the request and loaded the current editing policy."));
     } catch (cause) {
       if (!current()) return;
       const rejected = isAppApiError(cause) && cause.status !== null && [400, 401, 403, 404, 409, 422].includes(cause.status);
       if (rejected) { pendingRef.current = null; setPending(null); clearScopedManagementRecovery(actorId, workId); refresh((value) => value + 1); }
-      setError(rejected ? message(cause) : bt("응답을 확인하지 못했습니다. 아래에서 같은 요청의 결과를 확인하세요. 새 요청은 결과 확인 뒤 보낼 수 있습니다.", "The response is unknown. Check the same request below before sending another command."));
+      setError(rejected ? message(cause) : bt("응답을 확인하지 못했어요. 아래에서 같은 요청의 결과를 확인하세요. 새 요청은 결과 확인 뒤 보낼 수 있어요.", "The response is unknown. Check the same request below before sending another command."));
     } finally { busyRef.current = false; if (current()) setBusy(false); }
   };
   const commit = (command: StudioScopedWriteManagementCommand["command"]) => {
@@ -144,17 +144,17 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
     }
   };
   return <section aria-label={bt("실제 담당 편집 권한 관리", "Actual scoped editing access management")} className="space-y-4">
-    <p className="text-sm text-fg-2">{policy?.rolePipeline?.enabled ? bt("프로젝트의 실제 직군 배정과 인계·승인 잠금을 확인합니다. 관리자는 담당 원고 범위를 배정하고, 현재 담당자는 승인된 제출을 인계할 수 있습니다.", "Review actual project roles and handoff or approval locks. Managers assign scopes; current assignees hand off approved submissions.") : bt("열람·댓글 역할의 팀원에게 실제 페이지·컷·레이어 편집을 별도로 배정합니다. 표지·납품 이미지·공용 설정은 관리자 권한을 유지합니다.", "Assign specific pages, frames and layers to viewers and commenters. Cover, delivery images and shared settings retain manager access.")}</p>
-    {loading ? <p role="status">{bt("현재 편집 배정을 확인하고 있습니다.", "Checking current editing assignments.")}</p> : null}
+    <p className="text-sm text-fg-2">{policy?.rolePipeline?.enabled ? bt("프로젝트의 실제 직군 배정과 인계·승인 잠금을 확인해요. 관리자는 담당 원고 범위를 배정하고, 현재 담당자는 승인된 제출을 인계할 수 있어요.", "Review actual project roles and handoff or approval locks. Managers assign scopes; current assignees hand off approved submissions.") : bt("열람·댓글 역할의 팀원에게 실제 페이지, 컷, 레이어 편집을 별도로 배정해요. 표지, 납품 이미지, 공용 설정은 관리자 권한을 유지해요.", "Assign specific pages, frames and layers to viewers and commenters. Cover, delivery images and shared settings retain manager access.")}</p>
+    {loading ? <p role="status">{bt("현재 편집 배정을 확인하고 있어요.", "Checking current editing assignments.")}</p> : null}
     {error ? <p role="alert" className="text-sm text-bad">{error}</p> : null}
     {notice ? <p role="status" className="text-sm text-fg-2">{notice}</p> : null}
     <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={busy} onClick={() => refresh((value) => value + 1)}>{bt("현재 정책·저장 원고 다시 확인", "Refresh policy and saved manuscript")}</button>
     {pending ? <div className="rounded-xl border border-warn/40 bg-warn/10 p-3">
-      <p className="text-sm">{bt("결과를 확인할 편집 권한 요청이 남아 있습니다.", "An editing access request still needs confirmation.")}</p>
+      <p className="text-sm">{bt("결과를 확인할 편집 권한 요청이 남아 있어요.", "An editing access request still needs confirmation.")}</p>
       <p className="break-all text-xs text-fg-2">{pending.mutationId}</p>
       <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={busy || (!policy?.canManage && pending.command.type !== "handoff-role-pipeline")} onClick={() => void run(pending)}>{bt("같은 요청 결과 확인", "Check the same request")}</button>
     </div> : null}
-    {policy && !policy.canManage ? <p role="status">{bt("현재 계정은 편집 범위를 관리할 수 없습니다.", "This account cannot manage editing ranges.")}</p> : null}
+    {policy && !policy.canManage ? <p role="status">{bt("현재 계정은 편집 범위를 관리할 수 없어요.", "This account cannot manage editing ranges.")}</p> : null}
     {policy && (policy.canManage || policy.rolePipeline?.enabled) ? <ProductionRolePipelinePanel key={policy.policyVersion} policy={policy} aggregate={aggregate} disabled={busy || pending !== null}
         onCommand={commit} workRevision={workRevision} />
       : null}
@@ -187,7 +187,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
             <option value="">{bt("선택한 페이지·컷의 개별 요소", "Individual elements in the selected page or frame")}</option>{page?.groups.map((group) => <option key={group.id} value={group.id}>{group.label} · {group.id}</option>)}
           </select></label>
         </fieldset>
-        {checking ? <p role="status">{bt("고정 원고와 실제 페이지 연결을 확인하고 있습니다.", "Checking pinned manuscript and actual pages.")}</p> : null}
+        {checking ? <p role="status">{bt("고정 원고와 실제 페이지 연결을 확인하고 있어요.", "Checking pinned manuscript and actual pages.")}</p> : null}
         <fieldset disabled={disabled || !page} className="max-h-72 space-y-1 overflow-auto rounded-lg border border-line p-2">
           <legend className="px-1 text-sm font-semibold">{bt("담당할 기존 레이어·요소", "Existing layers and elements to assign")}</legend>
           <label className="block text-sm">{bt("레이어·요소 이름 또는 실제 ID 찾기", "Find a layer or element by name or actual ID")}<input className={FIELD} type="search" value={entityQuery} onChange={(event) => { searchEntities(event.target.value); pageEntities(0); }} /></label>
@@ -204,10 +204,10 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
             <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={entityOffset === 0} onClick={() => pageEntities((value) => Math.max(0, value - 100))}>{bt("이전 요소", "Previous elements")}</button>
             <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={entityOffset + 100 >= matchingEntities.length} onClick={() => pageEntities((value) => value + 100)}>{bt("다음 요소", "Next elements")}</button>
           </div> : null}
-          {!visibleEntities.length ? <p className="text-sm text-fg-2">{bt("페이지와 레이어를 선택하세요. 빈 범위도 새 원고 작업에 배정할 수 있습니다.", "Select a page and layer. Empty ranges can be assigned for new artwork.")}</p> : null}
+          {!visibleEntities.length ? <p className="text-sm text-fg-2">{bt("페이지와 레이어를 선택하세요. 빈 범위도 새 원고 작업에 배정할 수 있어요.", "Select a page and layer. Empty ranges can be assigned for new artwork.")}</p> : null}
         </fieldset>
         {capturedPage ? <img className="max-h-64 w-full rounded-lg border border-line object-contain" src={capturedPage.url} alt={bt("담당 범위를 확인할 전체 페이지 검수 이미지", "Full-page review image for checking the assigned range")} loading="lazy" /> : null}
-        <p className="text-xs text-fg-2">{bt("제작 컷 번호와 실제 프레임 ID를 각각 선택합니다. 등록 시 선택한 검수본과 현재 저장 원고의 실제 ID·편집 경계를 함께 확인합니다.", "Select the production cut and actual frame separately. Registration checks IDs and editing boundaries in both the pinned and saved manuscripts.")}</p>
+        <p className="text-xs text-fg-2">{bt("제작 컷 번호와 실제 프레임 ID를 각각 선택해요. 등록 시 선택한 검수본과 현재 저장 원고의 실제 ID·편집 경계를 함께 확인해요.", "Select the production cut and actual frame separately. Registration checks IDs and editing boundaries in both the pinned and saved manuscripts.")}</p>
         <button type="submit" className={buttonClass({ size: "sm" })} disabled={disabled || !task || !page || !capture || checking || (selectedScope?.scope.kind === "cut" && !frameId)}>{bt("담당 원고 범위 등록", "Register manuscript range")}</button>
       </form>
       <form className="space-y-3 rounded-xl border border-line p-3" onSubmit={(event) => {
@@ -232,7 +232,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
           <label className="text-sm">{bt("편집 시작", "Editing starts")}<input required type="datetime-local" step="1" className={FIELD} value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></label>
           <label className="text-sm">{bt("편집 종료 (선택)", "Editing ends (optional)")}<input type="datetime-local" step="1" className={FIELD} value={endsAt} onChange={(event) => setEndsAt(event.target.value)} /></label>
         </fieldset>
-        <p className="text-xs text-fg-2">{bt("현재 작품의 활성 열람·댓글 계정에만 배정할 수 있습니다. 기존 원고 귀속을 유지하며 다음 공정은 새 작업·역할 배정으로 연결합니다.", "Only active viewers and commenters can receive these grants. Artwork ownership stays stable; each next process uses a new task and role grant.")}</p>
+        <p className="text-xs text-fg-2">{bt("현재 작품의 활성 열람·댓글 계정에만 배정할 수 있어요. 기존 원고 귀속을 유지하며 다음 공정은 새 작업·역할 배정으로 연결해요.", "Only active viewers and commenters can receive these grants. Artwork ownership stays stable; each next process uses a new task and role grant.")}</p>
         {(() => {
           const selectedRole = assignments.find((entry) => entry.id === assignmentId);
           if (!selectedRole) return null;
@@ -252,7 +252,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
         <button type="submit" className={buttonClass({ size: "sm" })} disabled={disabled || !grantTarget || !grantTask || !assignmentId}>{bt("담당 편집 배정", "Assign scoped editing")}</button>
       </form>
       <div className="space-y-2"><h3 className="text-sm font-bold">{bt("현재 배정과 회수", "Assignments and revocation")}</h3>
-        {protectedTargetIds.size ? <p id={protectedTargetNoticeId} className="text-sm text-fg-2">{bt("직군 보호에 연결된 범위는 보존합니다. 편집 배정 회수 또는 재작업을 사용하세요.", "Scopes linked to role protection are preserved. Revoke an editing grant or start rework instead.")}</p> : null}
+        {protectedTargetIds.size ? <p id={protectedTargetNoticeId} className="text-sm text-fg-2">{bt("직군 보호에 연결된 범위는 보존해요. 편집 배정 회수 또는 재작업을 사용하세요.", "Scopes linked to role protection are preserved. Revoke an editing grant or start rework instead.")}</p> : null}
         {policy.grants.filter((grant) => grant.productionProjectId === aggregate.projectId).map((grant) => <div key={grant.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
           <span className="min-w-0 flex-1 break-all">{aggregate.tasks.find((task) => task.id === grant.taskId)?.title ?? grant.taskId} · {aggregate.parties.find((party) => party.accountUserId === grant.actorUserId)?.publicDisplayName ?? grant.actorUserId}
             <span className="block text-xs text-fg-2">{grant.startsAt} — {grant.endsAt ?? bt("역할 배정 기간까지", "Until role expiry")} · {grant.revokedAt ? bt("회수됨", "Revoked") : bt("기간과 현재 역할에 따라 적용", "Subject to current role and period")}</span></span>

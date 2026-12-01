@@ -67,7 +67,7 @@ describe("선택 컴포넌트의 native 변환", () => {
     const undo = before.session.undoStack;
     expect(() => workspaceTransformComponents(before, selection, {
       kind: "translate", value: { x: 1.25, y: 0.5, z: 0 },
-    })).toThrow(/면 0가 변형 후 화면에 표시될 수 없습니다/u);
+    })).toThrow(/면 0가 변형 후 화면에 표시될 수 없어요/u);
     expect(JSON.stringify(before.session.state)).toBe(state);
     expect(JSON.stringify(before.session.journal.records)).toBe(journal);
     expect(before.session.undoStack).toBe(undo);

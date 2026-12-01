@@ -465,11 +465,11 @@ function impactReason(
     case "entry-content-changed":
       return reference.via === "explicit-link"
         ? {
-            reasonKo: "이 설정과 연결돼 있어요 — 바뀐 내용과 어긋나지 않는지 확인하세요",
+            reasonKo: "이 설정과 연결돼 있어요. 바뀐 내용과 어긋나지 않는지 확인하세요",
             reasonEn: "Linked to this entry — check it against the updated content",
           }
         : {
-            reasonKo: `설정 '${reference.matchedSurface}'을(를) 언급해요 — 바뀐 내용 기준으로 확인하세요`,
+            reasonKo: `설정 '${reference.matchedSurface}'을(를) 언급해요. 바뀐 내용 기준으로 확인하세요`,
             reasonEn: `Mentions '${reference.matchedSurface}' — check it against the updated content`,
           };
     case "entry-removed":

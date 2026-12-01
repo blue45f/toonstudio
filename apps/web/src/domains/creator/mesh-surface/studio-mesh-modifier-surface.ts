@@ -15,10 +15,10 @@ export function studioModifierSurfaceFan(
   ids: readonly [number, number, number],
 ): StudioModifierTriangleSurface {
   const projected = ids.map((id, index) => {
-    const value = corners[id]; if (!value) throw new Error("변형의 원본 속성 코너가 없습니다.");
+    const value = corners[id]; if (!value) throw new Error("변형의 원본 속성 코너가 없어요.");
     return { vertexCrease: value.vertexCrease, edgeCrease: (id + 1) % corners.length === ids[(index + 1) % 3] ? value.edgeCrease : 0 };
   });
-  const [a, b, c] = projected; if (!a || !b || !c) throw new Error("변형의 삼각형 속성이 없습니다.");
+  const [a, b, c] = projected; if (!a || !b || !c) throw new Error("변형의 삼각형 속성이 없어요.");
   return { materialSlot: surface.materialSlot, smooth: surface.smooth, corners: [a, b, c] };
 }
 
@@ -41,7 +41,7 @@ export function clipStudioModifierTriangleSurface(
     const currentDistance = triangle[index]?.[axis] ?? 0, previousDistance = triangle[previous]?.[axis] ?? 0;
     const currentInside = currentDistance >= 0, previousInside = previousDistance >= 0;
     const a = surface.corners[previous], b = surface.corners[index];
-    if (!a || !b) throw new Error("대칭 절단의 원본 속성 코너가 없습니다.");
+    if (!a || !b) throw new Error("대칭 절단의 원본 속성 코너가 없어요.");
     if (currentInside !== previousInside) {
       const denominator = previousDistance - currentDistance, t = denominator === 0 ? 0 : previousDistance / denominator;
       corners.push({ vertexCrease: t === 0 ? a.vertexCrease : t === 1 ? b.vertexCrease : 0,
@@ -64,7 +64,7 @@ export function solidifyStudioModifierSurfaces(
     for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) edges.set(`${indices[index * 3 + a]}|${indices[index * 3 + b]}`, { surface, a: surface.corners[a], b: surface.corners[b] });
   }
   for (const edge of boundary) {
-    const source = edges.get(`${edge.a}|${edge.b}`); if (!source) throw new Error("두께 rim의 원본 면 속성을 확인할 수 없습니다.");
+    const source = edges.get(`${edge.a}|${edge.b}`); if (!source) throw new Error("두께 rim의 원본 면 속성을 확인할 수 없어요.");
     const crease = source.a.edgeCrease;
     const corners = [
       { vertexCrease: source.a.vertexCrease, edgeCrease: 0 }, { vertexCrease: source.a.vertexCrease, edgeCrease: crease },
@@ -76,21 +76,21 @@ export function solidifyStudioModifierSurfaces(
 }
 
 export function applyStudioModifierSurfaceAttributes(mesh: StudioEditableMesh, indices: Uint32Array, surfaces: readonly StudioModifierTriangleSurface[]): StudioEditableMesh {
-  if (surfaces.length !== mesh.faces.length || indices.length !== surfaces.length * 3) throw new Error("생성 면과 원본 속성 대응 수가 다릅니다.");
+  if (surfaces.length !== mesh.faces.length || indices.length !== surfaces.length * 3) throw new Error("생성 면과 원본 속성 대응 수가 달라요.");
   const vertexCreases = new Map<number, number>();
   const halfEdges = mesh.halfEdges.map((edge, index) => {
     const surface = surfaces[Math.floor(index / 3)], corner = surface?.corners[index % 3];
     const previous = mesh.halfEdges[edge.prev], vertexId = previous?.vertex;
-    if (!corner || vertexId === undefined || vertexId !== indices[index]) throw new Error("생성 코너의 속성 provenance가 다릅니다.");
+    if (!corner || vertexId === undefined || vertexId !== indices[index]) throw new Error("생성 코너의 속성 provenance가 달라요.");
     const old = vertexCreases.get(vertexId);
-    if (old !== undefined && old !== corner.vertexCrease) throw new Error("합쳐진 정점의 서로 다른 crease 속성을 보존할 수 없습니다.");
+    if (old !== undefined && old !== corner.vertexCrease) throw new Error("합쳐진 정점의 서로 다른 crease 속성을 보존할 수 없어요.");
     vertexCreases.set(vertexId, corner.vertexCrease);
     return edge.crease === corner.edgeCrease ? edge : { ...edge, crease: corner.edgeCrease };
   });
   return { ...mesh,
     vertices: mesh.vertices.map((vertex) => ({ ...vertex, crease: vertexCreases.get(vertex.id) ?? vertex.crease })), halfEdges,
     faces: mesh.faces.map((face) => {
-      const source = surfaces[face.id]; if (!source || !Number.isSafeInteger(source.materialSlot) || source.materialSlot < 0 || typeof source.smooth !== "boolean") throw new Error("생성 면의 재질·음영 속성이 올바르지 않습니다.");
+      const source = surfaces[face.id]; if (!source || !Number.isSafeInteger(source.materialSlot) || source.materialSlot < 0 || typeof source.smooth !== "boolean") throw new Error("생성 면의 재질·음영 속성이 올바르지 않아요.");
       return { ...face, materialSlot: source.materialSlot, smooth: source.smooth };
     }),
   };

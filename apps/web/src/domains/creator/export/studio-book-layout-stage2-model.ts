@@ -142,7 +142,7 @@ export function buildBookPagination(
 ): BookPagination {
   const warnings: BookPaginationWarning[] = [];
   if (inputs.length === 0) {
-    warnings.push({ code: "empty-book", message: "페이지가 없습니다." });
+    warnings.push({ code: "empty-book", message: "페이지가 없어요." });
     return { pages: [], spreads: [], warnings };
   }
   const openerSide =
@@ -193,7 +193,7 @@ export function buildBookPagination(
         });
         warnings.push({
           code: "chapter-opener-side-adjusted",
-          message: `화 시작면을 ${openerSide}로 맞추기 위해 백지를 삽입했습니다.`,
+          message: `화 시작면을 ${openerSide}로 맞추기 위해 백지를 삽입했어요.`,
           physicalIndex: drafts.length - 1,
         });
       }
@@ -232,7 +232,7 @@ export function buildBookPagination(
   if (bodyDrafts.length % 2 === 1) {
     warnings.push({
       code: "odd-total-pages",
-      message: "본문 페이지 수가 홀수라 마지막 펼침이 한 면만 찹니다.",
+      message: "본문 페이지 수가 홀수라 마지막 펼침이 한 면만 차요.",
       physicalIndex: bodyDrafts[bodyDrafts.length - 1].physicalIndex,
     });
   }
@@ -542,8 +542,8 @@ export function evaluateProofChecks(
     id: "spread-parity",
     status: odd ? "warn" : "pass",
     message: odd
-      ? "마지막 펼침이 한 면만 찹니다. 백지 추가 여부를 확인하세요."
-      : "모든 펼침이 좌우 쌍을 이룹니다.",
+      ? "마지막 펼침이 한 면만 차요. 백지 추가 여부를 확인하세요."
+      : "모든 펼침이 좌우 쌍을 이뤄요.",
   });
   let folioOk = true;
   let last: number | null = null;
@@ -555,7 +555,7 @@ export function evaluateProofChecks(
   results.push({
     id: "folio-continuity",
     status: folioOk ? "pass" : "fail",
-    message: folioOk ? "쪽번호가 끊기지 않습니다." : "쪽번호 연속성이 깨졌습니다.",
+    message: folioOk ? "쪽번호가 끊기지 않아요." : "쪽번호 연속성이 깨졌어요.",
   });
   const safeOk = pagination.pages.every(
     (p) => p.boxes.safe.width > 0 && p.boxes.safe.height > 0,
@@ -564,21 +564,21 @@ export function evaluateProofChecks(
     id: "bleed-safe",
     status: safeOk ? "pass" : "fail",
     message: safeOk
-      ? "전 페이지에 유효한 안전 영역이 있습니다."
-      : "안전 영역이 무효한 페이지가 있습니다.",
+      ? "전 페이지에 유효한 안전 영역이 있어요."
+      : "안전 영역이 무효한 페이지가 있어요.",
   });
   results.push({
     id: "parent-consistency",
     status: "pass",
-    message: "부모 템플릿 해소는 resolveParentElements 단위 테스트로 고정됩니다.",
+    message: "부모 템플릿 해소는 resolveParentElements 단위 테스트로 고정돼요.",
   });
   if (diff) {
     results.push({
       id: "changed-pages-only",
       status: diff.structureChanged ? "warn" : "pass",
       message: diff.structureChanged
-        ? "구조(판형·제본·부모)가 바뀌어 전 페이지 재검수가 필요합니다."
-        : `변경 ${diff.changedPhysicalIndexes.length}장·추가 ${diff.addedPhysicalIndexes.length}장만 재검수하면 됩니다.`,
+        ? "구조(판형·제본·부모)가 바뀌어 전 페이지 재검수가 필요해요."
+        : `변경 ${diff.changedPhysicalIndexes.length}장·추가 ${diff.addedPhysicalIndexes.length}장만 재검수하면 돼요.`,
     });
   }
   return results;

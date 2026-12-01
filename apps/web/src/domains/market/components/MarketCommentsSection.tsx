@@ -98,7 +98,7 @@ function AuthorBadge({
   if (badge === "library-member") {
     return (
       <span className="rounded bg-cool/15 px-1.5 py-0.5 text-[0.62rem] font-medium text-cool">
-        보관함 회원
+        소장 회원
       </span>
     );
   }
@@ -218,7 +218,7 @@ export function MarketCommentsSection({
             </span>
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
-            모든 글은 계정에 귀속되어 다른 기기와 사용자에게 동기화됩니다. 실제 Studio 적용 이력이 있으면 사용 인증 배지가 표시됩니다.
+            모든 글은 계정에 귀속되어 다른 기기와 사용자에게 동기화돼요. 실제 Studio 적용 이력이 있으면 사용 인증 배지가 표시돼요.
           </p>
         </div>
         <button
@@ -242,7 +242,7 @@ export function MarketCommentsSection({
       {authenticated ? (
         <form onSubmit={(event) => void submitComment(event)} className="mt-4">
           <label htmlFor="market-comment-input" className="sr-only">
-            에셋 질문 또는 피드백
+            소재 질문 또는 피드백
           </label>
           <textarea
             id="market-comment-input"
@@ -255,7 +255,7 @@ export function MarketCommentsSection({
           />
           <div className="mt-1.5 flex items-center justify-between gap-3 px-1">
             <span className="text-[0.68rem] text-fg-3">
-              {commentInput.length} / 700자 · 작성자 이름은 로그인 계정을 사용합니다.
+              {commentInput.length} / 700자 · 작성자 이름은 로그인 계정을 사용해요.
             </span>
             <button
               type="submit"
@@ -277,7 +277,7 @@ export function MarketCommentsSection({
         </form>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-panel/50 px-4 py-3 text-xs leading-relaxed text-fg-2">
-          댓글과 답글은 공개로 읽을 수 있으며, 작성·좋아요는 로그인 후 사용할 수 있습니다.
+          댓글과 답글은 공개로 읽을 수 있으며, 작성·좋아요는 로그인 후 사용할 수 있어요.
         </div>
       )}
 
@@ -349,7 +349,7 @@ export function MarketCommentsSection({
         ) : roots.length === 0 && status === "error" && !data ? null : roots.length === 0 ? (
           <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center">
             <p className="text-xs font-medium text-fg-2">
-              {t("market.comments.emptyQuestions", "아직 등록된 질문이 없습니다. 첫 번째 활용 질문을 남겨보세요.")}
+              {t("market.comments.emptyQuestions", "아직 등록된 질문이 없어요. 첫 번째 활용 질문을 남겨보세요.")}
             </p>
           </div>
         ) : (
@@ -403,7 +403,7 @@ export function MarketCommentsSection({
                 "mt-2 whitespace-pre-wrap text-xs leading-relaxed",
                 comment.deleted ? "italic text-fg-3" : "text-fg-2",
               )}>
-                {comment.deleted ? "삭제된 댓글입니다." : comment.content}
+                {comment.deleted ? "삭제된 댓글이에요." : comment.content}
               </p>
 
               {!comment.deleted ? (
@@ -413,7 +413,7 @@ export function MarketCommentsSection({
                     onClick={() => void toggleCommentLike(comment.id).catch(() => undefined)}
                     disabled={!authenticated || Boolean(pendingAction)}
                     aria-pressed={comment.likedByViewer}
-                    title={authenticated ? undefined : "로그인 후 좋아요를 누를 수 있습니다."}
+                    title={authenticated ? undefined : "로그인 후 좋아요를 누를 수 있어요."}
                     className={cn(
                       "inline-flex items-center gap-1 text-[0.7rem] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
                       comment.likedByViewer
@@ -475,7 +475,7 @@ export function MarketCommentsSection({
                         "mt-1.5 pl-4 whitespace-pre-wrap text-xs leading-relaxed",
                         reply.deleted ? "italic text-fg-3" : "text-fg-2",
                       )}>
-                        {reply.deleted ? "삭제된 답글입니다." : reply.content}
+                        {reply.deleted ? "삭제된 답글이에요." : reply.content}
                       </p>
                       {!reply.deleted ? (
                         <button
@@ -548,7 +548,7 @@ export function MarketCommentsSection({
 
       {data?.truncated.comments ? (
         <p className="mt-4 text-center text-[0.68rem] text-fg-3">
-          대화가 많아 최신 댓글 일부만 표시하고 있습니다.
+          대화가 많아 최신 댓글 일부만 표시하고 있어요.
         </p>
       ) : null}
     </section>

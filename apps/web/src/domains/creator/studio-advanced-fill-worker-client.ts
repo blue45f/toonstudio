@@ -54,9 +54,9 @@ export function createStudioAdvancedFillModuleWorker(): StudioAdvancedFillWorker
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("고급 채우기를 취소했습니다.", "AbortError");
+    return new DOMException("고급 채우기를 취소했어요.", "AbortError");
   }
-  const error = new Error("고급 채우기를 취소했습니다.");
+  const error = new Error("고급 채우기를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -136,7 +136,7 @@ function runAdvancedFillDirect(
   throwIfAborted(signal);
   if (request.target.width * request.target.height > STUDIO_ADVANCED_FILL_DIRECT_MAX_PIXELS) {
     throw new RangeError(
-      "이 브라우저는 고급 채우기 Worker를 사용할 수 없어 직접 계산 안전 상한(4,194,304픽셀)을 적용합니다. 이미지를 나누거나 해상도를 낮춰 주세요.",
+      "이 브라우저에서는 고급 채우기 Worker를 쓸 수 없어서 직접 계산 안전 상한(4,194,304픽셀)을 적용해요. 이미지를 나누거나 해상도를 낮춰 주세요.",
     );
   }
   const rawResult = applyAdvancedFill({ ...request, abort: signal });
@@ -186,7 +186,7 @@ function runAdvancedFillWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (response.version !== STUDIO_ADVANCED_FILL_WORKER_PROTOCOL_VERSION) {
-        finish(() => reject(new Error("고급 채우기 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("고급 채우기 Worker가 알 수 없는 응답을 보냈어요.")));
         return;
       }
       if (response.type === "studio-advanced-fill/ready") {
@@ -201,14 +201,14 @@ function runAdvancedFillWithWorker(
         } catch (error) {
           // No ownership transfer occurs when postMessage throws synchronously.
           finish(() => reject(createWorkerUnavailableError(
-            "고급 채우기 Worker에 요청을 전달하지 못했습니다.",
+            "고급 채우기 Worker에 요청을 전달하지 못했어요.",
             error,
           )));
         }
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("고급 채우기 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("고급 채우기 Worker가 준비되기 전에 결과를 보냈어요.")));
         return;
       }
       if (response.type === "studio-advanced-fill/failure") {
@@ -230,8 +230,8 @@ function runAdvancedFillWithWorker(
           ? event.error
           : createWorkerUnavailableError(
               event.message || (requestPosted
-                ? "고급 채우기 Worker 실행 중 오류가 발생했습니다."
-                : "고급 채우기 Worker를 준비하지 못했습니다."),
+                ? "고급 채우기 Worker를 실행하다가 오류가 났어요."
+                : "고급 채우기 Worker를 준비하지 못했어요."),
             );
       finish(() => reject(error));
     };
@@ -243,7 +243,7 @@ function runAdvancedFillWithWorker(
     }
     readyTimer = setTimeout(
       () => finish(() => reject(createWorkerUnavailableError(
-        "고급 채우기 Worker가 준비 시간 안에 응답하지 않았습니다.",
+        "고급 채우기 Worker가 준비 시간 안에 응답하지 않았어요.",
       ))),
       3_000,
     );
@@ -270,17 +270,17 @@ export async function runStudioAdvancedFillWorker(
       ? createStudioAdvancedFillModuleWorker
       : options.workerFactory;
   if (!factory) {
-    throw createWorkerUnavailableError("고급 채우기 Worker를 사용할 수 없습니다.");
+    throw createWorkerUnavailableError("고급 채우기 Worker를 쓸 수 없어요.");
   }
 
   let worker: StudioAdvancedFillWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("고급 채우기 Worker를 만들지 못했습니다.", error);
+    throw createWorkerUnavailableError("고급 채우기 Worker를 만들지 못했어요.", error);
   }
   if (!worker) {
-    throw createWorkerUnavailableError("고급 채우기 Worker를 사용할 수 없습니다.");
+    throw createWorkerUnavailableError("고급 채우기 Worker를 쓸 수 없어요.");
   }
   return runAdvancedFillWithWorker(worker, cloneSafeRequest, options.signal);
 }

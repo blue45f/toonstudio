@@ -7,7 +7,13 @@ import { hybridDccRegisterAssets } from "../studio-hybrid-dcc-document";
 import { createStudioHybridDccIdentityTransform } from "../studio-hybrid-dcc-object-transform";
 import { synchronizeWorkspaceGeometryAuthority, type StudioHybridDccWorkspace } from "../studio-hybrid-dcc-geometry-sync";
 
-import { STUDIO_NATIVE_IMPORT_MAX_ASSETS, STUDIO_NATIVE_IMPORT_MAX_FILE_BYTES, type StudioNativeImportAsset, type StudioNativeImportIssue } from "./studio-hybrid-dcc-native-import-contracts";
+import {
+  STUDIO_NATIVE_IMPORT_MAX_ASSETS,
+  formatStudioNativeImportFileLimit,
+  resolveStudioNativeImportMaxFileBytes,
+  type StudioNativeImportAsset,
+  type StudioNativeImportIssue,
+} from "./studio-hybrid-dcc-native-import-contracts";
 import { decodeStudioNativeGlb } from "./studio-hybrid-dcc-native-glb";
 import { decodeStudioNativeObj } from "./studio-hybrid-dcc-native-obj";
 
@@ -29,7 +35,7 @@ export interface StudioNativeWorkspaceImportReport {
 
 export class StudioNativeWorkspaceImportError extends Error {
   constructor(readonly issues: readonly StudioNativeImportIssue[]) {
-    super(issues.find(({ severity }) => severity === "error")?.detail ?? "모델을 편집 가능한 메시로 가져오지 못했습니다.");
+    super(issues.find(({ severity }) => severity === "error")?.detail ?? "모델을 편집 가능한 메시로 가져오지 못했어요.");
     this.name = "StudioNativeWorkspaceImportError";
   }
 }
@@ -42,12 +48,13 @@ function uniqueAssetId(prefix: string, ids: Set<string>): string {
     const id = ordinal === 1 ? prefix : `${prefix}-${ordinal}`;
     if (!ids.has(id)) { ids.add(id); return id; }
   }
-  return fail("asset-budget", "가져온 모델에 사용할 고유 자산 ID를 만들 수 없습니다.");
+  return fail("asset-budget", "가져온 모델에 사용할 고유 자산 ID를 만들 수 없어요.");
 }
 
 export function workspaceImportStudioNativeBytes(workspace: StudioHybridDccWorkspace, fileName: string, bytes: Uint8Array): StudioHybridDccWorkspace {
-  if (typeof fileName !== "string" || !fileName.trim() || fileName.length > 512) fail("file-name", "모델 파일 이름이 비어 있거나 너무 깁니다.");
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > STUDIO_NATIVE_IMPORT_MAX_FILE_BYTES) fail("file-size", "모델 파일이 비어 있거나 128 MiB 한도를 넘었습니다.");
+  if (typeof fileName !== "string" || !fileName.trim() || fileName.length > 512) fail("file-name", "모델 파일 이름이 비어 있거나 너무 길어요.");
+  const maxFileBytes = resolveStudioNativeImportMaxFileBytes();
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > maxFileBytes) fail("file-size", `모델 파일이 비어 있거나 ${formatStudioNativeImportFileLimit(maxFileBytes)} 한도를 넘었어요.`);
   const extension = fileName.toLowerCase().split(".").at(-1) ?? "";
   let assets: readonly StudioNativeImportAsset[] = [];
   let issues: readonly StudioNativeImportIssue[] = [];
@@ -57,7 +64,7 @@ export function workspaceImportStudioNativeBytes(workspace: StudioHybridDccWorks
     const decoded = extension === "obj" ? decodeStudioNativeObj(bytes) : decodeStudioNativeGlb(bytes, extension);
     if (!decoded.ok) throw new StudioNativeWorkspaceImportError(decoded.issues);
     assets = decoded.value.assets; issues = decoded.value.issues; format = decoded.value.format;
-    if (!assets.length) fail("empty-geometry", "파일에 등록할 수 있는 편집 메시가 없습니다.");
+    if (!assets.length) fail("empty-geometry", "파일에 등록할 수 있는 편집 메시가 없어요.");
   } else {
     const adapter = importStudioMeshByExtension(fileName, bytes);
     if (adapter) {
@@ -69,7 +76,7 @@ export function workspaceImportStudioNativeBytes(workspace: StudioHybridDccWorks
       const result = importStudioGradeAAsset({ fileName, bytes });
       legacy = { ...result.report };
       format = result.format;
-      issues = [{ severity: "error", code: "report-only", detail: "이 형식은 정밀 작업대의 편집 메시로 등록할 수 없습니다. 지원하는 모델 형식으로 변환해 가져오세요." }];
+      issues = [{ severity: "error", code: "report-only", detail: "이 형식은 정밀 작업대의 편집 메시로 등록할 수 없어요. 지원하는 모델 형식으로 변환해 가져오세요." }];
     }
   }
   const sourceHash = `sha256:${sha256HexPortable(bytes)}`;
@@ -78,12 +85,12 @@ export function workspaceImportStudioNativeBytes(workspace: StudioHybridDccWorks
     committed: outcome === "registered", outcome, assets: registered, issues,
   });
   if (!assets.length) {
-    if (!issues.some(({ severity }) => severity === "error")) issues = [...issues, { severity: "warning", code: "metadata-only", detail: "파일의 분석 정보만 읽었습니다. 편집 가능한 메시를 등록하지 않았습니다." }];
+    if (!issues.some(({ severity }) => severity === "error")) issues = [...issues, { severity: "warning", code: "metadata-only", detail: "파일의 분석 정보만 읽었어요. 편집 가능한 메시를 등록하지 않았어요." }];
     return { ...workspace, lastImportReport: report([], issues.some(({ severity }) => severity === "error") ? "unsupported" : "metadata-only") };
   }
   if (issues.some(({ severity }) => severity === "error")) throw new StudioNativeWorkspaceImportError(issues);
-  if (assets.length > STUDIO_NATIVE_IMPORT_MAX_ASSETS || Object.keys(workspace.session.state.geometry.records).length + assets.length > STUDIO_NATIVE_IMPORT_MAX_ASSETS) fail("asset-budget", "현재 문서에 등록할 수 있는 편집 자산 수를 넘었습니다. 다른 작업파일로 가져오세요.");
-  if (assets.some(({ mesh }) => !mesh.faces.length || !mesh.vertices.length)) fail("empty-geometry", "등록할 메시의 정점이나 면이 비어 있습니다.");
+  if (assets.length > STUDIO_NATIVE_IMPORT_MAX_ASSETS || Object.keys(workspace.session.state.geometry.records).length + assets.length > STUDIO_NATIVE_IMPORT_MAX_ASSETS) fail("asset-budget", "현재 문서에 등록할 수 있는 편집 자산 수를 넘었어요. 다른 작업파일로 가져오세요.");
+  if (assets.some(({ mesh }) => !mesh.faces.length || !mesh.vertices.length)) fail("empty-geometry", "등록할 메시의 정점이나 면이 비어 있어요.");
   const ids = new Set(Object.keys(workspace.session.state.geometry.records));
   const prefix = `import-${fileName.replace(/[^a-zA-Z0-9_-]/gu, "_").slice(0, 40) || "model"}`;
   const prepared = assets.map((asset) => ({
@@ -92,7 +99,7 @@ export function workspaceImportStudioNativeBytes(workspace: StudioHybridDccWorks
   }));
   let session: StudioHybridDccWorkspace["session"];
   try { session = hybridDccRegisterAssets(workspace.session, prepared); }
-  catch { return fail("registration-failed", "가져온 메시·변환을 모두 검증하지 못해 등록하지 않았습니다. 원본 파일을 확인하세요."); }
+  catch { return fail("registration-failed", "가져온 메시·변환을 모두 검증하지 못해 등록하지 않았어요. 원본 파일을 확인하세요."); }
   const registered = prepared.map((asset) => ({
     assetId: asset.assetId, name: asset.name, meshHash: hashStudioEditableMesh(asset.mesh),
     vertexCount: asset.mesh.vertices.length, faceCount: asset.mesh.faces.length, uvCornerCount: asset.mesh.uvLayer?.corners.length ?? 0,

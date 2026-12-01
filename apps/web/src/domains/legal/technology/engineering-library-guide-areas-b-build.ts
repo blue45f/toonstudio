@@ -16,13 +16,13 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
   id: "build-quality-media",
   number: 8,
   title: t("만들고 검사하고 내보내기", "Build, check and export"),
-  question: t("빌드·테스트·내보내기는 무엇으로 하나?", "What do we build, test and export with?"),
+  question: t("빌드, 테스트, 내보내기는 무엇으로 하나?", "What do we build, test and export with?"),
   oneLine: t(
     "Vite가 묶고, Vitest·Playwright가 지키고, 내보내기는 기기 안의 자체 Lanczos3·ag-psd 등이 맡습니다.",
     "Vite bundles, Vitest and Playwright guard, and on-device parts such as ToonStudio Lanczos3 and ag-psd handle export.",
   ),
   easy: t(
-    "공장의 조립 라인과 검수대에 비유합니다. 부품을 조립하고(Vite) 검수대 세 곳(단위·브라우저·접근성)을 지나야 출고되며, 내보낼 때는 같은 공장의 포장 라인(자체 Lanczos3·ag-psd)이 포장합니다. 손본 부품은 수정 기록표(패치·override)로 남깁니다.",
+    "공장의 조립 라인과 검수대에 비유합니다. 부품을 조립하고(Vite) 검수대 세 곳(단위, 브라우저, 접근성)을 지나야 출고되며, 내보낼 때는 같은 공장의 포장 라인(자체 Lanczos3·ag-psd)이 포장합니다. 손본 부품은 수정 기록표(패치·override)로 남깁니다.",
     "Think of an assembly line and inspection desks in a factory. Parts are assembled (Vite) and must pass three inspection desks (unit, browser, accessibility) before shipping, and exports are packed on the packing line of the same factory (ToonStudio Lanczos3, ag-psd). Parts we modified stay on a change record (patches and overrides).",
   ),
   designWhy: [
@@ -34,23 +34,23 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       ),
     },
     {
-      title: t("검사는 층으로 나눠 서로 다른 실패를 잡는다", "Checks in layers catch different failures"),
+      title: t("검사는 층으로 나눠 서로 다른 실패를 잡습니다", "Checks in layers catch different failures"),
       body: t(
-        "Vitest는 화면·API·Worker·스크립트 단위를, Playwright는 개발 서버에서 접근성(axe)을, 정책 스크립트는 번들·라이선스·경계 규칙을 지킵니다. CI는 린트·타입 검사·회귀 샤드·성능·접근성·빌드·DB 작업으로 나뉘어 병렬로 돌고, PR 필수 Vitest 대상은 선별 목록이며 전체 스위트는 별도 진단 워크플로가 돌립니다.",
+        "Vitest는 화면, API, Worker, 스크립트 단위를, Playwright는 개발 서버에서 접근성(axe)을, 정책 스크립트는 번들, 라이선스, 경계 규칙을 지킵니다. CI는 린트·타입 검사·회귀 샤드, 성능, 접근성, 빌드, DB 작업으로 나뉘어 병렬로 돌고, PR 필수 Vitest 대상은 선별 목록이며 전체 스위트는 별도 진단 워크플로가 돌립니다.",
         "Vitest guards screen, API, Worker and script units, Playwright guards accessibility (axe) against the dev server, and policy scripts guard the bundle, license and boundary rules. CI runs in parallel as lint, type check, regression shards, performance, accessibility, build and database jobs; the Vitest targets required on a PR are a curated list, and the full suite runs in a separate diagnostic workflow.",
       ),
     },
     {
-      title: t("고쳐 쓴 곳은 기록으로 남긴다", "What we changed stays on record"),
+      title: t("고쳐 쓴 곳은 기록으로 남깁니다", "What we changed stays on record"),
       body: t(
-        "pnpm 패치 9개와 override 62개는 pnpm-workspace.yaml에 모았고, 대표 포크 2개(braces·wgpu-toon)는 저장소 안 폴더로 둡니다. 설치 때 자동 적용되고, 빌드가 라이선스 고지를 만들며 허용 목록 밖 라이선스는 감사에서 실패합니다(2026-11-05 수정으로 내장 라이브러리의 THIRD-PARTY-NOTICES.md도 수집합니다).",
-        "The 9 pnpm patches and 62 overrides are gathered in pnpm-workspace.yaml, and 2 representative forks (braces and wgpu-toon) live in folders inside the repository. They apply automatically at install, the build generates license notices, and a license outside the allowlist fails the audit (the 2026-11-05 fix also collects embedded-library THIRD-PARTY-NOTICES.md files).",
+        "pnpm 패치 12개와 override 62개는 pnpm-workspace.yaml에 모았고, 대표 포크 1개(wgpu-toon)는 저장소 안 폴더로 둡니다. 설치 때 자동 적용되고, 빌드가 라이선스 고지를 만들며 허용 목록 밖 라이선스는 감사에서 실패합니다(2026-11-05 수정으로 내장 라이브러리의 THIRD-PARTY-NOTICES.md도 수집합니다).",
+        "The 12 pnpm patches and 62 overrides are gathered in pnpm-workspace.yaml, and 1 representative fork (wgpu-toon) lives in a folder inside the repository. They apply automatically at install, the build generates license notices, and a license outside the allowlist fails the audit (the 2026-11-05 fix also collects embedded-library THIRD-PARTY-NOTICES.md files).",
       ),
     },
     {
       title: t("내보내기는 기기 안에서, 까다로운 부품은 따로", "Export on the device, demanding parts apart"),
       body: t(
-        "초대형 페이지 축소·PSD·PDF 작업·영상 렌더 키트를 서버 없이 기기에서 만듭니다. 대형 페이지 축소는 자체 Lanczos3 엔진을 final 내보내기에서 지연 로드합니다. Remotion은 /product-tour 재생과 렌더 키트에 쓰며, ADR-0008의 LGPL 배포 검토는 남아 있는 해당 라이브러리에 적용됩니다.",
+        "초대형 페이지 축소, PSD, PDF 작업·영상 렌더 키트를 서버 없이 기기에서 만듭니다. 대형 페이지 축소는 자체 Lanczos3 엔진을 final 내보내기에서 지연 로드합니다. Remotion은 /product-tour 재생과 렌더 키트에 쓰며, ADR-0008의 LGPL 배포 검토는 남아 있는 해당 라이브러리에 적용됩니다.",
         "Huge-page downsizing, PSD, PDF work and video render kits are made on the device without a server. The first-party Lanczos3 engine loads lazily for final export. Remotion remains in /product-tour playback and render kits; ADR-0008 distribution review still applies to remaining LGPL libraries.",
       ),
     },
@@ -64,12 +64,12 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       "Source is installed with pnpm, bundled by Vite and passes the check gates to become a build, and exporting happens inside that app on the device itself.",
     ),
     alt: t(
-      "왼쪽에서 오른쪽으로 읽습니다. 소스 코드가 pnpm으로 설치되고(패치 9개와 override 62개 적용) Vite로 묶입니다. 검사는 서로 다른 곳을 봅니다. Vitest는 소스를 직접 돌리고, Playwright(axe)는 개발 서버를 열고, 번들 검사와 라이선스 고지는 빌드 결과를 확인합니다. 이 작업들이 병렬로 모두 통과해야 배포 후보가 됩니다. 사용자가 앱에서 작품을 내보낼 때는 서버 없이 기기에서 자체 Lanczos3가 초대형 페이지를 줄이고 ag-psd가 PSD를 만듭니다. 작품의 PDF 내보내기는 라이브러리 없이 직접 조립하고, pdf-lib와 pdf.js는 이미 있는 PDF를 합치고 나누는 작업대에서, Remotion은 홍보 영상 편집기의 렌더 키트(ZIP) 생성과 /product-tour 재생에서 씁니다.",
-      "Read from left to right. Source code is installed with pnpm (9 patches and 62 overrides applied) and bundled by Vite. The checks look at different things: Vitest runs the source directly, Playwright with axe opens the dev server, and the bundle check and license notices inspect the build output. All of these jobs run in parallel and must pass for a commit to become a release candidate. When a user exports artwork in the app, on the device without a server ToonStudio Lanczos3 shrinks huge pages and ag-psd builds the PSD. Exporting artwork to PDF is assembled by hand with no library; pdf-lib and pdf.js are used in the workbench for existing PDFs, and Remotion for the promo editor's render kit (ZIP) and the /product-tour playback.",
+      "왼쪽에서 오른쪽으로 읽습니다. 소스 코드가 pnpm으로 설치되고(패치 12개와 override 62개 적용) Vite로 묶입니다. 검사는 서로 다른 곳을 봅니다. Vitest는 소스를 직접 돌리고, Playwright(axe)는 개발 서버를 열고, 번들 검사와 라이선스 고지는 빌드 결과를 확인합니다. 이 작업들이 병렬로 모두 통과해야 배포 후보가 됩니다. 사용자가 앱에서 작품을 내보낼 때는 서버 없이 기기에서 자체 Lanczos3가 초대형 페이지를 줄이고 ag-psd가 PSD를 만듭니다. 작품의 PDF 내보내기는 라이브러리 없이 직접 조립하고, pdf-lib와 pdf.js는 이미 있는 PDF를 합치고 나누는 작업대에서, Remotion은 홍보 영상 편집기의 렌더 키트(ZIP) 생성과 /product-tour 재생에서 씁니다.",
+      "Read from left to right. Source code is installed with pnpm (12 patches and 62 overrides applied) and bundled by Vite. The checks look at different things: Vitest runs the source directly, Playwright with axe opens the dev server, and the bundle check and license notices inspect the build output. All of these jobs run in parallel and must pass for a commit to become a release candidate. When a user exports artwork in the app, on the device without a server ToonStudio Lanczos3 shrinks huge pages and ag-psd builds the PSD. Exporting artwork to PDF is assembled by hand with no library; pdf-lib and pdf.js are used in the workbench for existing PDFs, and Remotion for the promo editor's render kit (ZIP) and the /product-tour playback.",
     ),
     nodes: [
       { id: "source", label: t("소스 코드", "Source code"), sub: t("TypeScript · React", "TypeScript, React"), tone: "neutral", shape: "pill", at: [0, 1] },
-      { id: "pnpm", label: t("pnpm 설치", "pnpm install"), sub: t("패치 9 · override 62", "9 patches, 62 overrides"), tone: "neutral", at: [1, 1] },
+      { id: "pnpm", label: t("pnpm 설치", "pnpm install"), sub: t("패치 12 · override 62", "12 patches, 62 overrides"), tone: "neutral", at: [1, 1] },
       { id: "vite", label: t("Vite 8 빌드", "Vite 8 build"), sub: t("청크 분리 · 지연 로드", "Chunk split, lazy load"), tone: "neutral", at: [2, 1] },
       { id: "vitest", label: t("Vitest", "Vitest"), sub: t("단위·계약 테스트", "Unit, contract tests"), tone: "good", at: [1, 0] },
       { id: "playwright", label: t("Playwright", "Playwright"), sub: t("실제 브라우저 · axe", "Real browser, axe"), tone: "good", at: [1, 2] },
@@ -106,8 +106,8 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
         "Packs screen code into hashed files and splits heavy engines into lazy chunks. The React Compiler transform and the Service Worker build also run in this build.",
       ),
       why: t(
-        "큰 엔진을 이름 붙인 청크로 나누고 지연 로드 경계를 설정으로 고정할 수 있어, 첫 화면 번들 검사를 빌드 결과(manifest)로 자동화합니다. 번들러는 Rolldown 1.2.16(전이 의존성)입니다.",
-        "Large engines can be split into named chunks and lazy-load boundaries fixed in config, so the first-screen bundle check runs automatically on the build output (the manifest). The bundler is Rolldown 1.2.16, a transitive dependency.",
+        "큰 엔진을 이름 붙인 청크로 나누고 지연 로드 경계를 설정으로 고정할 수 있어, 첫 화면 번들 검사를 빌드 결과(manifest)로 자동화합니다. 번들러는 Rolldown 1.2.19(전이 의존성)입니다.",
+        "Large engines can be split into named chunks and lazy-load boundaries fixed in config, so the first-screen bundle check runs automatically on the build output (the manifest). The bundler is Rolldown 1.2.19, a transitive dependency.",
       ),
       cost: t(
         "React Compiler 변환이 빌드 시간의 91%를 쓴 측정(2026-08-08, 이후 StudioPage 분할 전)이 있고, 청크 이름을 잘못 붙이면 공유 코드가 한 덩어리가 되어 되돌린 적이 두 번 있습니다. Vite를 다른 번들러와 비교한 문서는 못 찾았습니다.",
@@ -126,15 +126,15 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       package: "vitest",
       oneLine: t("코드가 약속대로 동작하는지 자동으로 확인하는 테스트 실행기", "A test runner that automatically checks code behaves as promised"),
       usedFor: t(
-        "화면·API·Worker·스크립트 단위 테스트를 한 설정으로 돌립니다(workerd 통합 테스트는 전용 설정). API의 NestJS 데코레이터도 변환해 같은 실행기에서 검사합니다.",
+        "화면, API, Worker, 스크립트 단위 테스트를 한 설정으로 돌립니다(workerd 통합 테스트는 전용 설정). API의 NestJS 데코레이터도 변환해 같은 실행기에서 검사합니다.",
         "Runs screen, API, Worker and script unit tests from one config (workerd integration tests use their own config). The API's NestJS decorators are transformed too, so they are checked in the same runner.",
       ),
       why: t(
-        "수집 루트(apps·deploy·packages·scripts·tests)를 명시하고 루트별 파일 수 하한을 두어, 폴더가 옮겨져 테스트가 조용히 줄어도 CI가 알아챕니다. 운영 DB 주소는 테스트가 물려받지 않게 막았습니다.",
+        "수집 루트(apps, deploy, packages, scripts, tests)를 명시하고 루트별 파일 수 하한을 두어, 폴더가 옮겨져 테스트가 조용히 줄어도 CI가 알아챕니다. 운영 DB 주소는 테스트가 물려받지 않게 막았습니다.",
         "The collected roots (apps, deploy, packages, scripts, tests) are listed and each has a file-count floor, so CI notices when a folder moves and tests quietly shrink. Tests are also prevented from inheriting a production database address.",
       ),
       cost: t(
-        "단위 테스트는 실제 브라우저의 GPU·OPFS·WASM을 대신하지 못해 Playwright와 실측 하니스가 따로 필요합니다. 시간을 재는 테스트는 별도 설정(vitest.perf.config.ts)으로 분리합니다.",
+        "단위 테스트는 실제 브라우저의 GPU, OPFS, WASM을 대신하지 못해 Playwright와 실측 하니스가 따로 필요합니다. 시간을 재는 테스트는 별도 설정(vitest.perf.config.ts)으로 분리합니다.",
         "Unit tests cannot stand in for the real browser's GPU, OPFS and WASM, so Playwright and measurement harnesses are needed separately. Timing tests are split into their own config (vitest.perf.config.ts).",
       ),
       paths: ["vitest.config.ts", "vitest.perf.config.ts", "vitest.setup.ts"],
@@ -173,22 +173,22 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       kind: "tool",
       oneLine: t("설치한 오픈소스를 정확한 버전에 묶어 작게 고쳐 쓰는 기록", "A record of installed open source pinned to exact versions and lightly modified"),
       usedFor: t(
-        "라이브러리 패치 9개와 하위 의존성 버전을 강제한 override 62개를 pnpm-workspace.yaml에 모아, 설치할 때 자동으로 적용합니다.",
-        "Gathers 9 library patches and 62 overrides that force sub-dependency versions in pnpm-workspace.yaml, and applies them automatically at install time.",
+        "라이브러리 패치 12개와 하위 의존성 버전을 강제한 override 62개를 pnpm-workspace.yaml에 모아, 설치할 때 자동으로 적용합니다.",
+        "Gathers 12 library patches and 62 overrides that force sub-dependency versions in pnpm-workspace.yaml, and applies them automatically at install time.",
       ),
       why: t(
         "운영 CSP가 unsafe-eval을 열지 않아, new Function을 쓰는 라이브러리 3곳은 CSP를 풀지 않고 코드를 고쳐 씁니다. 포크보다 변경 범위가 작고 눈에 띄며, 보안 권고는 override로 한곳에서 정리합니다.",
         "The production CSP does not open unsafe-eval, so three libraries that use new Function are patched instead of relaxing the CSP. A patch is smaller and easier to see than a fork, and security advisories are handled in one place with overrides.",
       ),
       alternatives: t(
-        "원본이 고쳐 주기를 기다리거나 통째로 복사하는 포크가 대안입니다. 포크는 보안 수정을 위한 braces와 GPU 장치 공유를 위한 wgpu-toon 두 곳뿐입니다.",
-        "The alternatives are waiting for upstream to fix it or a fork that copies everything. Forks are limited to two: braces for a security fix and wgpu-toon for sharing a GPU device.",
+        "원본이 고쳐 주기를 기다리거나 통째로 복사하는 포크가 대안입니다. 포크는 GPU 장치 공유용 wgpu-toon 한 곳뿐입니다. braces와 minimatch의 보안 수정은 레지스트리 수정판에 패치를 얹는 방식으로 바꿨습니다.",
+        "The alternatives are waiting for upstream to fix it or a fork that copies everything. Forks are limited to one: wgpu-toon for sharing a GPU device. The braces and minimatch security fixes now use patches on top of registry fixed versions.",
       ),
       cost: t(
         "정확한 버전에만 묶여 라이브러리를 올릴 때마다 다시 써야 합니다. 원본에 보낸 PR은 저장소에서 찾지 못했고, CSP 호환은 라이브러리 전체가 아니라 검증한 작업 기준입니다.",
         "Patches are tied to exact versions and must be redone at each upgrade. We found no upstream PR in the repository, and CSP compatibility holds for the verified jobs, not for whole libraries.",
       ),
-      paths: ["pnpm-workspace.yaml", "patches/ag-psd@31.0.1.patch", "patches/braces/README.md"],
+      paths: ["pnpm-workspace.yaml", "patches/ag-psd@31.0.1.patch", "patches/braces@3.0.3.patch"],
       license: "원본 라이선스를 따름",
       licenseSource: "THIRD_PARTY_NOTICES.md",
       status: "live",
@@ -248,7 +248,7 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
         "Injecting Photoshop text-engine data by hand was rejected because the private keys are tied to versions and can corrupt files; ruby text is preserved as a visible raster plus an XMP manifest.",
       ),
       cost: t(
-        "회전·세로쓰기·곡선·효과가 든 글자는 Photoshop에서 글자로 다시 편집되지 않고 래스터로 남습니다. pnpm 패치 1개로 ABR 오류 경로의 Node 전용 호출을 걷어냈지만 전용 회귀 테스트는 못 찾았습니다.",
+        "회전, 세로쓰기, 곡선, 효과가 든 글자는 Photoshop에서 글자로 다시 편집되지 않고 래스터로 남습니다. pnpm 패치 1개로 ABR 오류 경로의 Node 전용 호출을 걷어냈지만 전용 회귀 테스트는 못 찾았습니다.",
         "Text with rotation, vertical writing, curves or effects stays raster instead of editable text in Photoshop. One pnpm patch removes a Node-only call from the ABR error path, but we found no dedicated regression test for it.",
       ),
       paths: [`${EXPORT}/studio-psd-export.ts`, `${CREATOR}/studio-abr-import.ts`, "patches/ag-psd@31.0.1.patch"],
@@ -264,7 +264,7 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
       package: "pdf-lib",
       oneLine: t("이미 있는 PDF를 합치고 돌리고 나누는 JavaScript 라이브러리", "A JavaScript library that merges, rotates and splits existing PDFs"),
       usedFor: t(
-        "PDF 작업대에서 PDF를 합치기·재배열·회전·분할하고, 페이지 썸네일은 pdf.js(Apache-2.0)가 그립니다. 모두 기기 안에서 하고 서버로 보내지 않습니다.",
+        "PDF 작업대에서 PDF를 합치기, 재배열, 회전, 분할하고, 페이지 썸네일은 pdf.js(Apache-2.0)가 그립니다. 모두 기기 안에서 하고 서버로 보내지 않습니다.",
         "In the PDF workbench it merges, reorders, rotates and splits PDFs, and pdf.js (Apache-2.0) draws the page thumbnails. All of it runs on the device and nothing goes to a server.",
       ),
       why: t(

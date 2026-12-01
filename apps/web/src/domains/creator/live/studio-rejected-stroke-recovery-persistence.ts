@@ -16,7 +16,7 @@ export interface StudioRejectedStrokeRecoveryScope {
 
 /** 수정할 때마다 증가하는 메모리 세대는 키에 넣지 않는다. 재시작 뒤에도 같은 문서를 찾는다. */
 export function studioRejectedStrokeRecoveryScopeKey(scope: StudioRejectedStrokeRecoveryScope): string {
-  if (!scope.documentKey.trim()) throw new Error("복구 원본의 문서 식별자가 비어 있습니다.");
+  if (!scope.documentKey.trim()) throw new Error("복구 원본의 문서 식별자가 비어 있어요.");
   return JSON.stringify([scope.ownerId, scope.documentKey, scope.projectId ?? null, scope.documentId ?? null]);
 }
 
@@ -98,7 +98,7 @@ function parseRecord(value: unknown, scopeKey: string): StudioRejectedStrokeReco
     || (value.admissionCheckpoint !== undefined && value.admissionCheckpoint !== true)
     || typeof value.at !== "number" || !Number.isFinite(value.at) || value.at < 0
     || !isRecoveredDraw(value.stroke) || value.stroke.id !== value.id || !isCompleteStudioDrawOp(value.stroke)
-  ) throw new Error("실패 획 복구 원본의 형식 또는 문서 경계가 올바르지 않습니다.");
+  ) throw new Error("실패 획 복구 원본의 형식 또는 문서 경계가 올바르지 않아요.");
   return Object.freeze({
     id: value.id,
     pageId: value.pageId,
@@ -121,11 +121,11 @@ export function parseStudioRejectedStrokeRecovery(
   if (raw === null) return Object.freeze([]);
   const value: unknown = JSON.parse(raw);
   if (!isRecord(value) || value.version !== 1 || value.scopeKey !== scopeKey || !Array.isArray(value.records)) {
-    throw new Error("실패 획 복구 저장 형식이 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("실패 획 복구 저장 형식이 손상되었거나 지원하지 않는 버전이에요.");
   }
   const records = value.records.map((record) => parseRecord(record, scopeKey));
   if (new Set(records.map((record) => record.id)).size !== records.length) {
-    throw new Error("실패 획 복구 원본에 중복 식별자가 있습니다.");
+    throw new Error("실패 획 복구 원본에 중복 식별자가 있어요.");
   }
   return Object.freeze(records.sort((left, right) => right.at - left.at));
 }
@@ -148,7 +148,7 @@ export function createStudioRejectedStrokeRecoveryRepository(
   const exclusive = options.runExclusive ?? runExclusive;
   const load = async (scopeKey: string) => parseStudioRejectedStrokeRecovery(await store.get(scopeKey), scopeKey);
   const remove = async (record: StudioRejectedStrokeRecord) => {
-    if (!record.scopeKey) throw new Error("복구 원본의 문서 경계가 없습니다.");
+    if (!record.scopeKey) throw new Error("복구 원본의 문서 경계가 없어요.");
     const scopeKey = record.scopeKey;
     await exclusive(scopeKey, async () => {
       const current = await load(scopeKey);
@@ -167,11 +167,11 @@ export function createStudioRejectedStrokeRecoveryRepository(
       return Object.freeze(retained);
     },
     async save(record) {
-      if (!record.scopeKey) throw new Error("복구 원본의 문서 경계가 없습니다.");
+      if (!record.scopeKey) throw new Error("복구 원본의 문서 경계가 없어요.");
       const scopeKey = record.scopeKey;
       // 직렬화 왕복 검증은 undefined 선택 필드를 제거할 뿐 좌표나 브러시를 정규화하지 않는다.
       const detached = parseStudioRejectedStrokeRecovery(serialize(scopeKey, [record]), scopeKey)[0];
-      if (!detached) throw new Error("복구할 획 원본이 없습니다.");
+      if (!detached) throw new Error("복구할 획 원본이 없어요.");
       await exclusive(scopeKey, async () => {
         const current = await load(scopeKey);
         if (current.some((candidate) => candidate.id === detached.id)) return;

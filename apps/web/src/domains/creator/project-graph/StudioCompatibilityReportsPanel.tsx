@@ -26,7 +26,7 @@ function toBilingualLocale(locale: string): "ko" | "en" {
 const GRADE_STYLES = Object.freeze({
   A: "border-success/30 bg-success-soft/30 text-success",
   B: "border-accent/30 bg-accent-soft/30 text-accent-strong",
-  C: "border-warning/30 bg-warning-soft/30 text-warning-strong",
+  C: "border-warning/30 bg-warning-soft/30 text-warn",
   D: "border-danger/30 bg-danger-soft/30 text-danger",
 });
 
@@ -66,7 +66,7 @@ export function StudioCompatibilityReportsPanel({
       setError(await getApiErrorMessage(
         nextError,
         copyLocale === "ko"
-          ? "파일 호환성 이력을 불러오지 못했습니다."
+          ? "파일 호환성 이력을 불러오지 못했어요."
           : "File compatibility history could not be loaded.",
       ));
     } finally {
@@ -93,7 +93,7 @@ export function StudioCompatibilityReportsPanel({
       setError(await getApiErrorMessage(
         nextError,
         copyLocale === "ko"
-          ? "호환성 손실 승인을 저장하지 못했습니다."
+          ? "호환성 손실 승인을 저장하지 못했어요."
           : "Compatibility loss approval could not be saved.",
       ));
     } finally {
@@ -116,7 +116,7 @@ export function StudioCompatibilityReportsPanel({
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {copyLocale === "ko"
-              ? "원본은 변경하지 않고 보관하며, 변환·래스터화·제외 항목은 저장 전에 명시적으로 보여줍니다. A 이외 등급은 사용자 승인 없이는 편집 Revision에 연결되지 않습니다."
+              ? "원본은 변경하지 않고 보관하며, 변환, 래스터화, 제외 항목은 저장 전에 명시적으로 보여줘요. A 이외 등급은 사용자 승인 없이는 편집 Revision에 연결되지 않아요."
               : "Originals remain immutable. Conversion, rasterization and exclusion are disclosed before save. Grades below A require explicit approval before entering an editable revision."}
           </p>
         </div>
@@ -166,7 +166,7 @@ export function StudioCompatibilityReportsPanel({
                         {copyLocale === "ko" ? "손실 승인됨" : "Losses approved"}
                       </span>
                     ) : blocked ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-[0.62rem] font-bold text-warning-strong">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-[0.62rem] font-bold text-warn">
                         <AlertTriangle size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "승인 전 변환 금지" : "Blocked until approval"}
                       </span>
@@ -222,8 +222,8 @@ export function StudioCompatibilityReportsPanel({
         {!loading && reports.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-3">
             {cloudProjectId
-              ? copyLocale === "ko" ? "아직 저장된 호환성 보고서가 없습니다." : "No compatibility reports have been stored yet."
-              : copyLocale === "ko" ? "클라우드 ProjectGraph 전환 후 파일 검사 이력이 여기에 표시됩니다." : "File inspection history appears after ProjectGraph migration."}
+              ? copyLocale === "ko" ? "아직 저장된 호환성 보고서가 없어요." : "No compatibility reports have been stored yet."
+              : copyLocale === "ko" ? "클라우드 ProjectGraph 전환 후 파일 검사 이력이 여기에 표시돼요." : "File inspection history appears after ProjectGraph migration."}
           </p>
         ) : null}
       </div>

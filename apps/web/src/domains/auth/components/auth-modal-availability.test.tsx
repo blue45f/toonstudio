@@ -184,7 +184,7 @@ describe("이메일 가입의 사전 준비 상태", () => {
     fetchMock.mockResolvedValueOnce(response({ ...kakao, email: { available: false, reason: "missing-key" } }))
       .mockResolvedValueOnce(response({ ...kakao, email: { available: true, reason: "configured" } }));
     render(<AuthModal initialMode="signup" onClose={vi.fn()} />);
-    await screen.findByText(/이메일 신규 가입·인증 메일 발송이 아직 준비되지 않았습니다/u);
+    await screen.findByText(/이메일 가입과 인증 메일 발송은 아직 준비 중이에요/u);
     expect((screen.getByRole("button", { name: "가입하고 시작" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("tab", { name: "로그인" }));
     expect((screen.getByRole("button", { name: "로그인" }) as HTMLButtonElement).disabled).toBe(false);
@@ -192,7 +192,7 @@ describe("이메일 가입의 사전 준비 상태", () => {
     expect(screen.getByRole("button", { name: "카카오로 계속하기" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "이메일 서비스 다시 확인" }));
     await settle();
-    expect(screen.queryByText(/이메일 신규 가입·인증 메일 발송이 아직 준비되지 않았습니다/u)).toBeNull();
+    expect(screen.queryByText(/이메일 가입과 인증 메일 발송은 아직 준비 중이에요/u)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "회원가입" }));
     expect((screen.getByRole("button", { name: "가입하고 시작" }) as HTMLButtonElement).disabled).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(2);

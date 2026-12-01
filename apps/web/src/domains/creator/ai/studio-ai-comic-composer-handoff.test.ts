@@ -24,7 +24,7 @@ describe("AI comic composer handoff", () => {
     expect(handoff.variants).toBe(4);
     expect(handoff.scenes).toHaveLength(plan.totalCuts);
     expect(handoff.scenes[0]).toMatchObject({ sourceSceneNumber: 1, sourceCutNumber: 1 });
-    expect(handoff.scenes[0]?.imagePrompt).toContain("말풍선과 읽을 수 있는 텍스트는 이미지에 그리지 않습니다.");
+    expect(handoff.scenes[0]?.imagePrompt).toContain("말풍선과 읽을 수 있는 텍스트는 이미지에 그리지 않아요.");
     expect(handoff.scenes[0]?.continuity?.characterNames).toContain("검은 단발의 주인공");
     expect(handoff.storyText).toContain("[연속성 기준]");
     expect(handoff.characterDescription).toContain("남색 교복");

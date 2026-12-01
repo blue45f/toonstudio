@@ -48,7 +48,7 @@ const APPROVAL_IDS = ["code", "deploy", "account"] as const;
 export { createQualityBoard } from "./ci-quality-seed";
 
 function object(value: unknown, label: string): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label}: 객체가 필요합니다.`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label}: 객체가 필요해요.`);
   return value as Record<string, unknown>;
 }
 function text(value: unknown, label: string, max = 12_000, optional = false): string {
@@ -58,12 +58,12 @@ function text(value: unknown, label: string, max = 12_000, optional = false): st
 }
 function identifier(value: unknown, label: string): string {
   const id = text(value, label, 120);
-  if (!id.trim()) throw new Error(`${label}: 비어 있는 ID는 허용하지 않습니다.`);
+  if (!id.trim()) throw new Error(`${label}: 빈 ID는 허용하지 않아요.`);
   return id;
 }
 function sha(value: unknown, label: string, optional = false): string {
   const result = text(value, label, 40, optional);
-  if ((result || !optional) && !SHA_PATTERN.test(result)) throw new Error(`${label}: 40자리 커밋 SHA가 필요합니다.`);
+  if ((result || !optional) && !SHA_PATTERN.test(result)) throw new Error(`${label}: 40자리 커밋 SHA가 필요해요.`);
   return result;
 }
 function validTimestamp(value: string): boolean {
@@ -79,8 +79,8 @@ function validTimestamp(value: string): boolean {
 function date(value: unknown, label: string, now: number, optional = false): string {
   const result = text(value, label, 64, optional);
   if (optional && !result) return "";
-  if (!validTimestamp(result)) throw new Error(`${label}: 시간대가 있는 올바른 ISO 시각이 필요합니다.`);
-  if (Date.parse(result) > now + FUTURE_TOLERANCE) throw new Error(`${label}: 미래 시각은 허용하지 않습니다.`);
+  if (!validTimestamp(result)) throw new Error(`${label}: 시간대가 있는 올바른 ISO 시각이 필요해요.`);
+  if (Date.parse(result) > now + FUTURE_TOLERANCE) throw new Error(`${label}: 미래 시각은 허용하지 않아요.`);
   return result;
 }
 export function isQualityHttpUrl(value: string): boolean {
@@ -91,19 +91,19 @@ export function isQualityHttpUrl(value: string): boolean {
 }
 function url(value: unknown, label: string): string {
   const result = text(value, label, 4096, true);
-  if (result && !isQualityHttpUrl(result)) throw new Error(`${label}: 인증 정보가 없는 http(s) URL이 필요합니다.`);
+  if (result && !isQualityHttpUrl(result)) throw new Error(`${label}: 인증 정보가 없는 http(s) URL이 필요해요.`);
   return result;
 }
 function status(value: unknown, label: string): QualityStatus {
-  if (typeof value !== "string" || !Object.hasOwn(statusLabels, value)) throw new Error(`${label}: 허용된 진행 상태가 아닙니다.`);
+  if (typeof value !== "string" || !Object.hasOwn(statusLabels, value)) throw new Error(`${label}: 허용된 진행 상태가 아니에요.`);
   return value as QualityStatus;
 }
 function list(value: unknown, label: string, max: number): unknown[] {
-  if (!Array.isArray(value) || value.length > max) throw new Error(`${label}: 최대 ${max}개 배열이 필요합니다.`);
+  if (!Array.isArray(value) || value.length > max) throw new Error(`${label}: 최대 ${max}개 배열이 필요해요.`);
   return value;
 }
 function uniqueIds<T extends { id: string }>(items: T[], label: string): T[] {
-  if (new Set(items.map(item => item.id)).size !== items.length) throw new Error(`${label}: 중복 ID는 허용하지 않습니다.`);
+  if (new Set(items.map(item => item.id)).size !== items.length) throw new Error(`${label}: 중복 ID는 허용하지 않아요.`);
   return items;
 }
 function stats(value: unknown): QualityStats {
@@ -113,14 +113,14 @@ function stats(value: unknown): QualityStats {
     const n = input[key];
     if (n === null || n === undefined) continue;
     if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > Number.MAX_SAFE_INTEGER || (key !== "duration" && !Number.isSafeInteger(n))) {
-      throw new Error("테스트 통계는 0 이상의 유효한 숫자여야 합니다.");
+      throw new Error("테스트 통계는 0 이상의 유효한 숫자여야 해요.");
     }
     result[key] = n;
   }
   const counts = [result.passed, result.failed, result.skipped];
   const subtotal = counts.reduce<number>((sum, count) => sum + (count ?? 0), 0);
   if (result.total !== null && (subtotal > result.total || (counts.every(n => n !== null) && subtotal !== result.total))) {
-    throw new Error("통과·실패·건너뜀 합계와 전체 테스트 수가 다릅니다.");
+    throw new Error("통과, 실패, 건너뜀 합계가 전체 테스트 수와 달라요.");
   }
   return result;
 }
@@ -130,35 +130,35 @@ function jsonObject(value: unknown): QualityJsonObject | null {
   let nodes = 0;
   const visit = (item: unknown, depth: number): QualityJsonValue => {
     nodes += 1;
-    if (depth > 20 || nodes > 10_000) throw new Error("CI 요약 JSON의 중첩 또는 항목 수가 너무 많습니다.");
+    if (depth > 20 || nodes > 10_000) throw new Error("CI 요약 JSON의 중첩이나 항목 수가 너무 많아요.");
     if (item === null || typeof item === "boolean") return item;
     if (typeof item === "number" && Number.isFinite(item)) return item;
     if (typeof item === "string" && item.length <= 200_000) return item;
     if (Array.isArray(item)) return item.map(entry => visit(entry, depth + 1));
     if (item && typeof item === "object") {
       return Object.fromEntries(Object.entries(item).map(([key, entry]) => {
-        if (["__proto__", "constructor", "prototype"].includes(key) || key.length > 1000) throw new Error("CI 요약 JSON에 허용하지 않는 키가 있습니다.");
+        if (["__proto__", "constructor", "prototype"].includes(key) || key.length > 1000) throw new Error("CI 요약 JSON에 허용하지 않는 키가 있어요.");
         return [key, visit(entry, depth + 1)];
       }));
     }
-    throw new Error("CI 요약에는 JSON 값만 기록할 수 있습니다.");
+    throw new Error("CI 요약에는 JSON 값만 기록할 수 있어요.");
   };
   const result = visit(value, 0);
-  if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("CI 요약 JSON은 객체여야 합니다.");
+  if (!result || typeof result !== "object" || Array.isArray(result)) throw new Error("CI 요약 JSON은 객체여야 해요.");
   return result;
 }
 function check(value: unknown, now: number): QualityCheck {
   const c = object(value, "검증 항목");
   const id = identifier(c.id, "검증 ID");
   const group = c.group;
-  if (group !== "tests" && group !== "quality" && group !== "gates") throw new Error("검증 분류가 올바르지 않습니다.");
+  if (group !== "tests" && group !== "quality" && group !== "gates") throw new Error("검증 분류가 올바르지 않아요.");
   const expectedGroup = ["vitest", "playwright"].includes(id) ? "tests" : ["types", "lint", "csp", "licenses", "bundle"].includes(id) ? "quality" : "gates";
-  if (group !== expectedGroup) throw new Error("필수 검사와 전용 게이트의 분류를 변경할 수 없습니다.");
+  if (group !== expectedGroup) throw new Error("필수 검사와 전용 게이트의 분류는 바꿀 수 없어요.");
   const failure = object(c.failure, "실패 분석");
   const classification = failure.classification;
-  if (classification !== "unknown" && classification !== "regression" && classification !== "transient") throw new Error("실패 분류가 올바르지 않습니다.");
+  if (classification !== "unknown" && classification !== "regression" && classification !== "transient") throw new Error("실패 분류가 올바르지 않아요.");
   const name = text(c.name, "검증 이름", 160);
-  if (!name.trim()) throw new Error("검증 이름이 필요합니다.");
+  if (!name.trim()) throw new Error("검증 이름이 필요해요.");
   const result: QualityCheck = {
     id, name, group, subtitle: text(c.subtitle, "검증 설명", 500), icon: text(c.icon, "검증 아이콘", 50),
     command: text(c.command, "참조 명령", 8000), source: text(c.source, "근거 출처", 4096), status: status(c.status, "검증 상태"),
@@ -167,35 +167,35 @@ function check(value: unknown, now: number): QualityCheck {
     stats: stats(c.stats), failure: { classification, change: text(failure.change, "관련 변경"), baseline: text(failure.baseline, "이전 정상 상태"), diff: text(failure.diff, "이전 정상과의 차이"), cause: text(failure.cause, "실패 원인"), action: text(failure.action, "권장 조치") },
     ciJson: jsonObject(c.ciJson), updatedAt: date(c.updatedAt, "검증 수정 시각", now, true),
   };
-  if (result.status === "done" && result.stats.failed !== null && result.stats.failed > 0) throw new Error("실패한 테스트가 있는 검사를 완료로 기록할 수 없습니다.");
+  if (result.status === "done" && result.stats.failed !== null && result.stats.failed > 0) throw new Error("실패한 테스트가 있는 검사는 완료로 기록할 수 없어요.");
   return result;
 }
 function qaResult(value: unknown, now: number): QualityQaResult {
   const q = object(value, "외부 QA 결과");
   const title = text(q.title, "외부 QA 제목", 160);
-  if (!title.trim()) throw new Error("외부 QA 결과 제목이 필요합니다.");
+  if (!title.trim()) throw new Error("외부 QA 결과 제목이 필요해요.");
   return { id: identifier(q.id, "외부 QA ID"), title, status: status(q.status, "외부 QA 상태"), sha: sha(q.sha, "외부 QA SHA", true), executedAt: date(q.executedAt, "외부 QA 실행 시각", now), url: url(q.url, "외부 QA 링크"), summary: text(q.summary, "외부 QA 요약") };
 }
 function approval(value: unknown, now: number): QualityApproval {
   const a = object(value, "승인 대기");
-  if (a.id !== "code" && a.id !== "deploy" && a.id !== "account") throw new Error("허용하지 않는 승인 작업입니다.");
-  if (a.status !== "approval") throw new Error("코드 수정·외부 배포·계정 변경은 승인 대기로만 기록합니다.");
+  if (a.id !== "code" && a.id !== "deploy" && a.id !== "account") throw new Error("허용하지 않는 승인 작업이에요.");
+  if (a.status !== "approval") throw new Error("코드 수정, 외부 배포, 계정 변경은 승인 대기로만 기록해요.");
   return { id: a.id, title: text(a.title, "승인 작업 제목", 160), icon: text(a.icon, "승인 아이콘", 50), category: text(a.category, "승인 분류", 100), description: text(a.description, "승인 설명", 1000), note: text(a.note, "검토 메모", 8000), status: "approval", updatedAt: date(a.updatedAt, "검토 수정 시각", now, true) };
 }
 
 /** 가져온 값을 직접 병합하지 않고 검증한 필드로 새 보드를 구성한다. */
 export function validateQualityBoard(value: unknown, now = Date.now()): QualityBoard {
   const b = object(value, "보드 JSON");
-  if (b.schemaVersion !== 1 || b.project !== "ToonStudio" || b.mode !== "manual") throw new Error("ToonStudio 수동 보드 schemaVersion 1 JSON이 필요합니다.");
-  if (typeof b.ttlHours !== "number" || !Number.isFinite(b.ttlHours) || b.ttlHours < 1 || b.ttlHours > 720) throw new Error("TTL은 1~720시간이어야 합니다.");
+  if (b.schemaVersion !== 1 || b.project !== "ToonStudio" || b.mode !== "manual") throw new Error("ToonStudio 수동 보드 schemaVersion 1 JSON이 필요해요.");
+  if (typeof b.ttlHours !== "number" || !Number.isFinite(b.ttlHours) || b.ttlHours < 1 || b.ttlHours > 720) throw new Error("TTL은 1~720시간이어야 해요.");
   const commit = object(b.commit, "기준 커밋");
-  if (commit.source !== "remote-main" && commit.source !== "manual") throw new Error("커밋 관측 출처가 올바르지 않습니다.");
+  if (commit.source !== "remote-main" && commit.source !== "manual") throw new Error("커밋 관측 출처가 올바르지 않아요.");
   const checks = uniqueIds(list(b.checks, "검증 항목", 100).map(c => check(c, now)), "검증 항목");
-  for (const id of CI_QUALITY_REQUIRED_IDS) if (!checks.some(c => c.id === id)) throw new Error(`필수 검증 항목 ${id}가 누락되었습니다.`);
+  for (const id of CI_QUALITY_REQUIRED_IDS) if (!checks.some(c => c.id === id)) throw new Error(`필수 검증 항목 ${id}가 빠졌어요.`);
   const qa = object(b.qa, "외부 QA 카탈로그");
-  if (qa.provider !== "Testifly" || qa.integration !== "reference-only") throw new Error("Testifly는 reference-only 후보로만 관리합니다.");
+  if (qa.provider !== "Testifly" || qa.integration !== "reference-only") throw new Error("Testifly는 reference-only 후보로만 관리해요.");
   const approvals = uniqueIds(list(b.approvals, "승인 대기", 3).map(a => approval(a, now)), "승인 대기");
-  if (approvals.length !== 3 || APPROVAL_IDS.some(id => !approvals.some(a => a.id === id))) throw new Error("코드 수정·외부 배포·계정 변경의 승인 대기 3종이 필요합니다.");
+  if (approvals.length !== 3 || APPROVAL_IDS.some(id => !approvals.some(a => a.id === id))) throw new Error("코드 수정, 외부 배포, 계정 변경의 승인 대기 3종이 모두 필요해요.");
   const history = uniqueIds(list(b.history, "기록 이력", QUALITY_HISTORY_LIMIT).map(entry => {
     const h = object(entry, "기록 이력");
     return { id: identifier(h.id, "이력 ID"), at: date(h.at, "기록 시각", now), text: text(h.text, "기록 내용", 1000) };
@@ -208,9 +208,9 @@ export function validateQualityBoard(value: unknown, now = Date.now()): QualityB
   };
 }
 export function parseQualityBoardJson(input: string, now = Date.now()): QualityBoard {
-  if (input.length > QUALITY_JSON_MAX_LENGTH || new TextEncoder().encode(input).byteLength > QUALITY_JSON_MAX_LENGTH) throw new Error("보드 JSON은 2MB 이하만 허용합니다.");
+  if (input.length > QUALITY_JSON_MAX_LENGTH || new TextEncoder().encode(input).byteLength > QUALITY_JSON_MAX_LENGTH) throw new Error("보드 JSON은 2MB 이하만 허용해요.");
   let parsed: unknown;
-  try { parsed = JSON.parse(input); } catch { throw new Error("JSON 문법이 올바르지 않습니다."); }
+  try { parsed = JSON.parse(input); } catch { throw new Error("JSON 문법이 올바르지 않아요."); }
   return validateQualityBoard(parsed, now);
 }
 export function getFreshness(check: QualityCheck, board: QualityBoard, now = Date.now()): QualityFreshness {
@@ -218,10 +218,10 @@ export function getFreshness(check: QualityCheck, board: QualityBoard, now = Dat
   if ((check.executedAt && (!validTimestamp(check.executedAt) || time > now + FUTURE_TOLERANCE)) || (check.sha && !SHA_PATTERN.test(check.sha)) || (check.logUrl && !isQualityHttpUrl(check.logUrl))) {
     return { kind: "invalid", label: "근거 형식 확인", reason: "SHA·실행 시각·로그 링크의 형식 또는 미래 시각을 확인하세요." };
   }
-  if (!check.sha || !check.executedAt || !check.scope.trim() || !check.logUrl) return { kind: "missing", label: "근거 미등록", reason: "SHA·실행 시각·검증 범위·로그 링크가 필요합니다." };
-  if (check.sha.toLowerCase() !== board.commit.sha.toLowerCase()) return { kind: "stale", label: "stale · SHA 불일치", reason: "근거의 커밋이 기준 커밋과 다릅니다." };
-  if (now - time > board.ttlHours * 3_600_000) return { kind: "stale", label: "stale · TTL 초과", reason: `${board.ttlHours}시간의 최신성 기준을 초과했습니다.` };
-  return { kind: "fresh", label: "fresh · 유효", reason: "기준 SHA와 일치하며 최신성 기준 내 근거입니다. 기록한 검증 범위에만 유효합니다." };
+  if (!check.sha || !check.executedAt || !check.scope.trim() || !check.logUrl) return { kind: "missing", label: "근거 미등록", reason: "SHA, 실행 시각, 검증 범위, 로그 링크가 필요해요." };
+  if (check.sha.toLowerCase() !== board.commit.sha.toLowerCase()) return { kind: "stale", label: "stale · SHA 불일치", reason: "근거의 커밋이 기준 커밋과 달라요." };
+  if (now - time > board.ttlHours * 3_600_000) return { kind: "stale", label: "stale · TTL 초과", reason: `${board.ttlHours}시간 최신성 기준을 넘었어요.` };
+  return { kind: "fresh", label: "fresh · 유효", reason: "기준 SHA와 일치하고 최신성 기준 안에 있는 근거예요. 기록한 검증 범위에서만 유효해요." };
 }
 export function summarizeQualityBoard(board: QualityBoard, now = Date.now()) {
   const byStatus: Record<QualityStatus, number> = { done: 0, progress: 0, failed: 0, unknown: 0, approval: 0 };
@@ -239,11 +239,11 @@ export function summarizeQualityBoard(board: QualityBoard, now = Date.now()) {
 export function exportQualityBoardJson(board: QualityBoard, now = Date.now()): string {
   const validated = validateQualityBoard(board, now);
   const encoded = JSON.stringify({ ...validated, exportedAt: new Date(now).toISOString(), derivedSummary: { ...summarizeQualityBoard(validated, now), canonical: "Vitest · Playwright · repository scripts", ciConnection: "not-connected", externalQa: "reference-only", costPolicy: "free-only" } }, null, 2);
-  if (new TextEncoder().encode(encoded).byteLength > QUALITY_JSON_MAX_LENGTH) throw new Error("보드 JSON은 2MB 이하만 허용합니다.");
+  if (new TextEncoder().encode(encoded).byteLength > QUALITY_JSON_MAX_LENGTH) throw new Error("보드 JSON은 2MB 이하만 허용해요.");
   return encoded;
 }
 export function createQualityGate(input: { name: string; subtitle: string; command: string; source: string }, id: string = `gate-${crypto.randomUUID()}`): QualityCheck {
-  if (!input.name.trim() || CI_QUALITY_REQUIRED_IDS.some(required => required === id)) throw new Error("새 전용 게이트의 이름과 고유 ID가 필요합니다.");
+  if (!input.name.trim() || CI_QUALITY_REQUIRED_IDS.some(required => required === id)) throw new Error("새 전용 게이트의 이름과 고유 ID가 필요해요.");
   return { ...input, id, group: "gates", icon: "shield", status: "unknown", sha: "", executedAt: "", scope: "", logUrl: "", summary: "", stats: { passed: null, failed: null, skipped: null, total: null, duration: null }, failure: { change: "", baseline: "", diff: "", cause: "", action: "", classification: "unknown" }, ciJson: null, updatedAt: "" };
 }
 export function appendQualityHistory(board: QualityBoard, message: string, now = Date.now(), id: string = crypto.randomUUID()): QualityBoard {

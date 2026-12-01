@@ -83,7 +83,7 @@ export function createStudioVrmTextureFillModuleWorker(): StudioVrmTextureFillWo
 }
 
 function abortError(): Error {
-  const message = "3D 표면 채우기 계산을 취소했습니다.";
+  const message = "3D 표면 채우기 계산을 취소했어요.";
   if (typeof DOMException === "function") return new DOMException(message, "AbortError");
   const error = new Error(message);
   error.name = "AbortError";
@@ -111,7 +111,7 @@ function normalizedReadyTimeoutMs(value: number | undefined): number {
   ) {
     throw clientError(
       "invalid-request",
-      `readyTimeoutMs는 1~${STUDIO_VRM_TEXTURE_FILL_WORKER_MAX_READY_TIMEOUT_MS}ms 정수여야 합니다.`,
+      `readyTimeoutMs는 1~${STUDIO_VRM_TEXTURE_FILL_WORKER_MAX_READY_TIMEOUT_MS}ms 정수여야 해요.`,
     );
   }
   return timeout;
@@ -138,7 +138,7 @@ function snapshotRequest(
   if (!isStudioVrmTextureFillRequest(request)) {
     throw clientError(
       "invalid-request",
-      "3D 표면 채우기 요청은 전용 RGBA8 ArrayBuffer와 유효한 치수·seed·허용치를 사용해야 합니다.",
+      "3D 표면 채우기 요청은 전용 RGBA8 ArrayBuffer와 유효한 치수, seed, 허용치를 사용해야 해요.",
     );
   }
   return {
@@ -243,7 +243,7 @@ function runWithWorker(
     const rejectProtocol = (detail: string): void => {
       finish(() => reject(clientError(
         "worker-protocol",
-        `3D 표면 채우기 Worker 응답 계약이 올바르지 않습니다. ${detail}`,
+        `3D 표면 채우기 Worker 응답 계약이 올바르지 않아요. ${detail}`,
       )));
     };
     const onAbort = (): void => {
@@ -254,13 +254,13 @@ function runWithWorker(
       if (settled) return;
       const response = event.data;
       if (!isStudioVrmTextureFillWorkerResponseMessage(response)) {
-        rejectProtocol("알 수 없는 메시지를 받았습니다.");
+        rejectProtocol("알 수 없는 메시지를 받았어요.");
         return;
       }
 
       if (response.type === "studio-vrm-texture-fill/ready") {
         if (posted) {
-          rejectProtocol("ready 메시지가 중복되었습니다.");
+          rejectProtocol("ready 메시지가 중복됐어요.");
           return;
         }
         if (readyTimer !== null) {
@@ -275,7 +275,7 @@ function runWithWorker(
         } catch (cause) {
           finish(() => reject(clientError(
             "worker-post-failed",
-            "3D 표면 채우기 픽셀을 Worker에 전달하지 못했습니다.",
+            "3D 표면 채우기 픽셀을 Worker에 전달하지 못했어요.",
             cause,
           )));
         }
@@ -283,11 +283,11 @@ function runWithWorker(
       }
 
       if (!posted) {
-        rejectProtocol("ready 전에 결과가 도착했습니다.");
+        rejectProtocol("ready 전에 결과가 도착했어요.");
         return;
       }
       if (response.requestId !== message.requestId) {
-        rejectProtocol("requestId가 현재 요청과 일치하지 않습니다.");
+        rejectProtocol("requestId가 현재 요청과 일치하지 않아요.");
         return;
       }
       if (response.type === "studio-vrm-texture-fill/failure") {
@@ -295,7 +295,7 @@ function runWithWorker(
         return;
       }
       if (!resultMatchesRequest(response.result, request)) {
-        rejectProtocol("결과 마스크의 치수나 범위가 현재 텍스처와 일치하지 않습니다.");
+        rejectProtocol("결과 마스크의 치수나 범위가 현재 텍스처와 일치하지 않아요.");
         return;
       }
       finish(() => resolve({
@@ -307,8 +307,8 @@ function runWithWorker(
       if (settled) return;
       event.preventDefault?.();
       const fallback = posted
-        ? "3D 표면 채우기 Worker 실행 중 오류가 발생했습니다."
-        : "3D 표면 채우기 Worker를 준비하지 못했습니다.";
+        ? "3D 표면 채우기 Worker 실행 중 오류가 발생했어요."
+        : "3D 표면 채우기 Worker를 준비하지 못했어요.";
       const detail = event.error instanceof Error
         ? event.error.message
         : event.message;
@@ -319,7 +319,7 @@ function runWithWorker(
       )));
     };
     worker.onmessageerror = () => {
-      rejectProtocol("응답을 구조적으로 복제할 수 없습니다.");
+      rejectProtocol("응답을 구조적으로 복제할 수 없어요.");
     };
 
     signal?.addEventListener("abort", onAbort, { once: true });
@@ -330,7 +330,7 @@ function runWithWorker(
     readyTimer = globalThis.setTimeout(() => {
       finish(() => reject(clientError(
         "worker-timeout",
-        `3D 표면 채우기 Worker가 ${readyTimeoutMs}ms 안에 준비되지 않았습니다.`,
+        `3D 표면 채우기 Worker가 ${readyTimeoutMs}ms 안에 준비되지 않았어요.`,
       )));
     }, readyTimeoutMs);
   });
@@ -356,7 +356,7 @@ export async function runStudioVrmTextureFillWorker(
   if (!factory) {
     throw clientError(
       "worker-unavailable",
-      "이 브라우저에서는 3D 표면 채우기 Worker를 사용할 수 없습니다.",
+      "이 브라우저에서는 3D 표면 채우기 Worker를 사용할 수 없어요.",
     );
   }
 
@@ -366,14 +366,14 @@ export async function runStudioVrmTextureFillWorker(
   } catch (cause) {
     throw clientError(
       "worker-unavailable",
-      "3D 표면 채우기 Worker를 시작하지 못했습니다.",
+      "3D 표면 채우기 Worker를 시작하지 못했어요.",
       cause,
     );
   }
   if (!worker) {
     throw clientError(
       "worker-unavailable",
-      "이 브라우저에서는 3D 표면 채우기 Worker를 사용할 수 없습니다.",
+      "이 브라우저에서는 3D 표면 채우기 Worker를 사용할 수 없어요.",
     );
   }
   return runWithWorker(worker, safeRequest, readyTimeoutMs, options.signal);

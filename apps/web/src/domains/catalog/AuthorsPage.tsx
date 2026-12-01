@@ -182,7 +182,7 @@ export function AuthorsPage() {
             desc={
               query
                 ? "이름 철자를 확인하거나 더 짧은 키워드로 위 검색창에서 다시 찾아보세요."
-                : "카탈로그에 작가 정보가 모이면 여기에 표시됩니다."
+                : "카탈로그에 작가 정보가 모이면 여기에 표시돼요."
             }
           />
           <div className="flex justify-center">

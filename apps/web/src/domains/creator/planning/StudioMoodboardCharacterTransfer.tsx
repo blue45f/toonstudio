@@ -95,7 +95,7 @@ export function StudioMoodboardCharacterTransfer({ projectId, board, cardIds, on
       <button type="button" disabled={!character || !selectedDraft || !fields.some(([field]) => selectedDraft[field])} onClick={() => {
         setError(""); setStatus(""); setPreview(buildPreview(projectId, board, cardIds, characterId));
       }}>고른 카드로 인물 시트 미리 보기</button>
-    </> : <p>이 작품에 등록된 인물이 없습니다. 스토리월드에 인물을 등록하면 보드의 메모를 시트에 추가할 수 있어요.</p>}
+    </> : <p>이 작품에 등록된 인물이 없어요. 스토리월드에 인물을 등록하면 보드의 메모를 시트에 추가할 수 있어요.</p>}
     {visible && <div aria-label="인물 시트 미리 보기" role="group" className="space-y-2">
       <strong>{character?.name} · 적용 후 내용</strong>
       {fields.filter(([field]) => visible.draft[field]).map(([field, label]) => <div key={field}>

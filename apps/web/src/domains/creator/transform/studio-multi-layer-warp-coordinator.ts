@@ -294,7 +294,7 @@ export function applyMultiLayerLiquify(
       results: [],
       skipped,
       changedLayerCount: 0,
-      errorReason: "변형할 유효한 레이어가 없습니다.",
+      errorReason: "변형할 유효한 레이어가 없어요.",
     };
   }
 
@@ -316,7 +316,7 @@ export function applyMultiLayerLiquify(
       results: [],
       skipped,
       changedLayerCount: 0,
-      errorReason: "유효한 유동화 변위 필드를 생성하지 못했습니다.",
+      errorReason: "유효한 유동화 변위 필드를 생성하지 못했어요.",
     };
   }
 
@@ -378,7 +378,7 @@ export function applyMultiLayerPuppetWarp(
       results: [],
       skipped,
       changedLayerCount: 0,
-      errorReason: "퍼핏 변형을 적용할 레이어가 없습니다.",
+      errorReason: "퍼핏 변형을 적용할 레이어가 없어요.",
     };
   }
 
@@ -458,7 +458,7 @@ export function applyMultiLayerMeshWarp(
       results: [],
       skipped,
       changedLayerCount: 0,
-      errorReason: "메쉬 변형을 적용할 레이어가 없습니다.",
+      errorReason: "메쉬 변형을 적용할 레이어가 없어요.",
     };
   }
 
@@ -527,7 +527,7 @@ export function applyMultiLayerCornerPin(
       results: [],
       skipped,
       changedLayerCount: 0,
-      errorReason: "원근 변형을 적용할 레이어가 없습니다.",
+      errorReason: "원근 변형을 적용할 레이어가 없어요.",
     };
   }
 
@@ -541,7 +541,7 @@ export function applyMultiLayerCornerPin(
       skipped,
       changedLayerCount: 0,
       validation,
-      errorReason: "자가교차하거나 오목한 사각형은 변형할 수 없습니다.",
+      errorReason: "자가교차하거나 오목한 사각형은 변형할 수 없어요.",
     };
   }
 
@@ -561,7 +561,7 @@ export function applyMultiLayerCornerPin(
       skipped,
       changedLayerCount: 0,
       validation,
-      errorReason: "원근 사영 행렬을 풀 수 없습니다.",
+      errorReason: "원근 사영 행렬을 풀 수 없어요.",
     };
   }
 

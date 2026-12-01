@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI アセットの生成",
   "studio.assetMenu.aiCreatorIdle": "AI アセットを生成する",
   "studio.assetMenu.aiCreatorSubtext": "説明して独自の素材を作成します",
-  "studio.assetMenu.aiDisclosureLine1": "生成 AI (OpenAI) で画像を作成します。",
+  "studio.assetMenu.aiDisclosureLine1": "生成 AI で画像を作成します（ご自身の画像キーがない場合は Cloudflare の無料画像 AI）。",
   "studio.assetMenu.aiDisclosureLine2": "AIバッジが表示されます。",
   "studio.assetMenu.aiDisclosureLine3": "他人の創作物や実在の人物の肖像を侵害する作品を作成しないでください。",
   "studio.assetMenu.promptPlaceholder": "例: 雨の街の背景、魔法の小道具、驚いたキャラクター",

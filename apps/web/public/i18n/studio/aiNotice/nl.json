@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Melding over generatieve AI-afbeeldingen",
-  "studio.aiNotice.description": "Deze functie maakt afbeeldingen met behulp van generatieve AI (OpenAI). AI-badges worden weergegeven op de gemaakte resultaten.",
+  "studio.aiNotice.description": "Deze functie maakt afbeeldingen met behulp van generatieve AI. Als u een eigen API-sleutel voor afbeeldingen hebt, wordt de provider van die sleutel gebruikt; anders wordt de gratis beeld-AI van ToonStudio (Cloudflare Workers AI) gebruikt, en de beschrijving die u invoert, wordt naar die provider verzonden. AI-badges worden weergegeven op de gemaakte resultaten.",
   "studio.aiNotice.ruleCopyright": "Genereer geen werken of personages van anderen en geen gezichten van echte personen.",
   "studio.aiNotice.ruleAccuracy": "AI-resultaten kunnen onnauwkeurig zijn of afwijken van de bedoeling.",
   "studio.aiNotice.ruleResponsibility": "U bent verantwoordelijk voor het gebruik van de afbeeldingen die u maakt.",

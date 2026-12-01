@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { studioBg3dSixPassCopyUnavailableReason } from "./studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
-import { remapStudioBg3dLtCopiedBundles } from "./bg3d/studio-bg3d-lt-copy-remap";
+import { remapStudioBg3dLtCopiedBundles } from "./contracts/studio-bg3d-lt-copy-remap";
 import { hasTrack, normalizeAnimationTimelineDoc } from "./studio-anim-tracks";
 import { CANVAS_W } from "./studio-assets";
 import {
@@ -281,7 +281,7 @@ export function useStudioPageClipboard({
         trackIds: expectedTrackIds,
       })
     ) {
-      setError("선택한 레이어 중 안전하게 복사할 수 없는 데이터가 있어 작업을 취소했습니다.");
+      setError("선택한 레이어에 안전하게 복사할 수 없는 데이터가 있어 작업을 취소했어요.");
       return null;
     }
     return {
@@ -469,7 +469,7 @@ export function useStudioPageClipboard({
         currentMasterEditMode: masterEditModeRef.current,
       })
     ) {
-      announceDrawingShortcut("페이지나 원고 상태가 바뀌어 붙여넣기를 취소했습니다");
+      announceDrawingShortcut("페이지나 원고 상태가 바뀌어 붙여 넣기를 취소했어요");
       return false;
     }
 
@@ -482,7 +482,7 @@ export function useStudioPageClipboard({
       studioClipboardPayloadRef.current ??
       readClipboardFallback(studioClipboardSessionStorage(), studioClipboardScopeKey);
     if (fallback) return applyStudioClipboardPayload(fallback, placement);
-    announceDrawingShortcut("붙여넣을 Studio 요소가 없습니다");
+    announceDrawingShortcut("붙여 넣을 Studio 요소가 없어요");
     return false;
   }
 
@@ -575,7 +575,7 @@ export function useStudioPageClipboard({
             currentMasterEditMode: masterEditModeRef.current,
           })
         ) {
-          announceDrawingShortcut("페이지나 원고 상태가 바뀌어 이미지 붙여넣기를 취소했습니다");
+          announceDrawingShortcut("페이지나 원고 상태가 바뀌어 이미지 붙여 넣기를 취소했어요");
           return;
         }
 
@@ -594,7 +594,7 @@ export function useStudioPageClipboard({
             ? ` · 최대 ${STUDIO_INSERT_BATCH_MAX_ITEMS}개 제한으로 ${omittedCount}개 제외`
             : "";
           setError(
-            `${failures[0] ?? "붙여넣을 수 있는 이미지를 찾지 못했습니다."}${omittedMessage}`,
+            `${failures[0] ?? "붙여 넣을 수 있는 이미지를 찾지 못했어요."}${omittedMessage}`,
           );
           return;
         }
@@ -668,7 +668,7 @@ export function useStudioPageClipboard({
         if (issues.length > 0) {
           setError(`${insertedCount}개 삽입 · ${issues.join(" · ")}`);
         } else if (insertedCount === 0) {
-          setError("이미지를 캔버스에 삽입하지 못했습니다.");
+          setError("이미지를 캔버스에 넣지 못했어요.");
         } else {
           setError(null);
         }

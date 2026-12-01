@@ -648,7 +648,7 @@ describe("Cloudflare realtime provider adapter", () => {
       ]),
     );
     await expect(invalidConnect).rejects.toThrow(
-      "Cloudflare 실시간 응답 계약이 올바르지 않습니다.",
+      "Cloudflare 실시간 응답 계약이 올바르지 않아요.",
     );
 
     const events: StudioRealtimeInboundEvent[] = [];
@@ -898,7 +898,7 @@ describe("Cloudflare realtime provider adapter", () => {
       events: [],
     });
     await expect(secondConnect).rejects.toThrow(
-      "재생 시작점이 요청과 다릅니다",
+      "재생 시작점이 요청과 달라요",
     );
     second.close();
 
@@ -955,7 +955,7 @@ describe("Cloudflare realtime provider adapter", () => {
       fromSequence: 2,
     });
     await expect(failedConnect).rejects.toThrow(
-      "재생 시작점이 요청과 다릅니다",
+      "재생 시작점이 요청과 달라요",
     );
 
     const recoveredEvents: StudioRealtimeInboundEvent[] = [];
@@ -1058,7 +1058,7 @@ describe("Cloudflare realtime provider adapter", () => {
       },
     });
     await expect(recoveredConnect).rejects.toThrow(
-      "기본 협업 경로를 사용",
+      "기본 협업 경로를 써요",
     );
     expect(sockets[1]!.sent).toEqual([]);
     recoveredAdapter.close();
@@ -1285,7 +1285,7 @@ describe("Cloudflare realtime provider adapter", () => {
       afterSequence: 17,
     });
     sockets[1]!.receive(gapError(19));
-    await expect(secondConnect).rejects.toThrow("기본 협업 경로를 사용");
+    await expect(secondConnect).rejects.toThrow("기본 협업 경로를 써요");
     second.close();
   });
 
@@ -1365,7 +1365,7 @@ describe("Cloudflare realtime provider adapter", () => {
       currentSequence: 20,
       replayFloorSequence: 15,
     });
-    await expect(recoveredConnect).rejects.toThrow("기본 협업 경로를 사용");
+    await expect(recoveredConnect).rejects.toThrow("기본 협업 경로를 써요");
     recovered.close();
   });
 
@@ -1414,7 +1414,7 @@ describe("Cloudflare realtime provider adapter", () => {
       afterSequence += eventCount;
     }
 
-    await expect(connecting).rejects.toThrow("기본 협업 경로를 사용");
+    await expect(connecting).rejects.toThrow("기본 협업 경로를 써요");
     expect(socket.readyState).toBe(3);
     adapter.close();
   });
@@ -1769,7 +1769,7 @@ describe("Cloudflare realtime provider adapter", () => {
     );
     socket.open("");
     await expect(connecting).rejects.toThrow(
-      "Cloudflare 실시간 하위 프로토콜이 다릅니다.",
+      "Cloudflare 실시간 하위 프로토콜이 달라요.",
     );
     expect(socket.readyState).toBe(3);
     adapter.close();

@@ -547,7 +547,7 @@ export function StudioLayerLiftDialog({
               </span>
             </div>
             <p id={descriptionId} className="mt-0.5 truncate text-[0.7rem] leading-relaxed text-fg-3">
-              {sourceName} · 원본을 보존하고 배경·전경 레이어를 만듭니다.
+              {sourceName} · 원본을 보존하고 배경·전경 레이어를 만들어요.
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-1.5 text-[0.66rem] text-fg-3 sm:flex">
@@ -643,12 +643,12 @@ export function StudioLayerLiftDialog({
                             ? frozenStatus5Text("studio.frozenStatus5.liftLayer.analyzingGeneral", "일반 피사체 경계를 찾고 있어요")
                             : frozenStatus5Text("studio.frozenStatus5.liftLayer.analyzingPerson", "인물·캐릭터 경계를 찾고 있어요")
                           : phase === "error"
-                            ? frozenStatus5Text("studio.frozenStatus5.liftLayer.analyzeFailed", "분석을 완료하지 못했습니다")
+                            ? frozenStatus5Text("studio.frozenStatus5.liftLayer.analyzeFailed", "분석을 완료하지 못했어요")
                             : frozenStatus5Text("studio.frozenStatus5.liftLayer.readyToAnalyze", "분석 준비 완료")}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {phase === "analyzing"
-                          ? progressLabel ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.firstRunSlow", "첫 실행은 로컬 모델을 준비하느라 조금 더 걸릴 수 있습니다.")
+                          ? progressLabel ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.firstRunSlow", "첫 실행은 로컬 모델을 준비하느라 조금 더 걸릴 수 있어요.")
                           : error ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.startOnRight", "오른쪽에서 분석을 시작해 주세요.")}
                       </p>
                     </div>
@@ -711,7 +711,7 @@ export function StudioLayerLiftDialog({
                   </label>
                 </div>
                 <p id="studio-layer-lift-correction-help" className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-                  주황색은 전경으로 유지될 영역입니다. 빠르게 그어도 획 사이가 끊기지 않으며, 포인터를 놓을 때 한 번만 다시 합성합니다.
+                  주황색은 전경으로 유지될 영역이에요. 빠르게 그어도 획 사이가 끊기지 않으며, 포인터를 놓을 때 한 번만 다시 합성해요.
                 </p>
               </div>
             ) : null}
@@ -761,7 +761,7 @@ export function StudioLayerLiftDialog({
                 <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-2">
                   {phase === "error"
                     ? error ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.retryAfterCheck", "이미지와 모델 상태를 확인한 뒤 다시 분석해 주세요.")
-                    : progressLabel ?? "이미지 픽셀은 추론 서버에 업로드하지 않습니다."}
+                    : progressLabel ?? "이미지 픽셀은 추론 서버에 업로드하지 않아요."}
                 </p>
               </div>
             </div>
@@ -772,7 +772,7 @@ export function StudioLayerLiftDialog({
                   피사체 종류
                 </h3>
                 <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-                  분리할 대상에 맞는 로컬 모델을 고릅니다.
+                  분리할 대상에 맞는 로컬 모델을 골라요.
                 </p>
                 <div role="group" aria-label="피사체 종류" className="mt-2 flex gap-1.5">
                   {([
@@ -806,8 +806,8 @@ export function StudioLayerLiftDialog({
                 </div>
                 {generalSubject ? (
                   <p className="mt-2 text-[0.66rem] leading-relaxed text-fg-3">
-                    일반 피사체는 기기에서 도는 범용 모델(U-2-Netp)로 사물·동물·소품의
-                    두드러진 피사체를 찾습니다. 처음 실행할 때 모델을 내려받습니다.
+                    일반 피사체는 기기에서 도는 범용 모델(U-2-Netp)로 사물, 동물, 소품 같은
+                    두드러진 피사체를 찾아요. 처음 실행할 때 모델을 내려받아요.
                   </p>
                 ) : null}
               </section>
@@ -820,7 +820,7 @@ export function StudioLayerLiftDialog({
                     자동 경계
                   </h3>
                   <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-                    값을 바꾼 뒤 미리보기를 갱신합니다.
+                    값을 바꾼 뒤 미리보기를 갱신해요.
                   </p>
                 </div>
                 <Sparkles size={16} className="shrink-0 text-accent" aria-hidden />
@@ -934,9 +934,9 @@ export function StudioLayerLiftDialog({
               <Image size={14} className="mt-0.5 shrink-0" aria-hidden />
               <p>
                 {generalSubject
-                  ? "현재 베타는 한 장의 정적 이미지에서 두드러진 일반 피사체 전경을 찾습니다."
-                  : "현재 베타는 한 장의 정적 이미지에서 사람·캐릭터 전경을 찾습니다."}
-                {" "}원본 레이어는 숨김·잠금 상태로 보존됩니다.
+                  ? "현재 베타는 한 장의 정적 이미지에서 두드러진 일반 피사체 전경을 찾아요."
+                  : "현재 베타는 한 장의 정적 이미지에서 사람·캐릭터 전경을 찾아요."}
+                {" "}원본 레이어는 숨김·잠금 상태로 보존돼요.
               </p>
             </div>
 
@@ -947,7 +947,7 @@ export function StudioLayerLiftDialog({
                 aria-live="polite"
                 className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-[0.68rem] leading-relaxed text-warn"
               >
-                {mutationLockReason ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.mutationLockedFallback", "현재 문서 상태에서는 결과를 적용할 수 없습니다.")}
+                {mutationLockReason ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.mutationLockedFallback", "현재 문서 상태에서는 결과를 적용할 수 없어요.")}
               </p>
             ) : null}
           </aside>
@@ -969,7 +969,7 @@ export function StudioLayerLiftDialog({
               disabled={!canApply}
               aria-describedby={mutationLocked ? mutationLockId : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45",
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -983,7 +983,7 @@ export function StudioLayerLiftDialog({
             </button>
           </div>
           <p className="mt-1.5 text-center text-[0.62rem] text-fg-3">
-            적용 결과는 실행 취소 한 번으로 되돌릴 수 있습니다.
+            적용 결과는 실행 취소 한 번으로 되돌릴 수 있어요.
           </p>
         </footer>
       </section>

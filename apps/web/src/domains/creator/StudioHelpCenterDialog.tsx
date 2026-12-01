@@ -110,7 +110,7 @@ function Callout({ tone, children }: { tone: "info" | "warn"; children: ReactNod
     <p
       className={
         tone === "warn"
-          ? "rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-fg"
+          ? "rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg"
           : "rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3"
       }
     >
@@ -249,7 +249,7 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
 
   if (!help) {
     return (
-      <Callout tone="warn">{frozenStatus3Text("studio.frozenStatus3.help.toolUnknown", "지금 어떤 도구가 캔버스를 쥐고 있는지 확인하지 못했습니다. 도구를 한 번 누른 뒤 다시 열어 주세요.")}</Callout>
+      <Callout tone="warn">{frozenStatus3Text("studio.frozenStatus3.help.toolUnknown", "지금 어떤 도구가 캔버스를 쥐고 있는지 확인하지 못했어요. 도구를 한 번 누른 뒤 다시 열어 주세요.")}</Callout>
     );
   }
 
@@ -268,15 +268,15 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
           ) : null}
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
-          {help.description ?? frozenStatus3Text("studio.frozenStatus3.help.toolDescriptionMissing", "카탈로그에 이 도구의 한 줄 설명이 아직 없습니다.")}
+          {help.description ?? frozenStatus3Text("studio.frozenStatus3.help.toolDescriptionMissing", "카탈로그에 이 도구의 한 줄 설명이 아직 없어요.")}
         </p>
       </div>
 
       <Callout tone="warn">
-        이 도구의 <b>산문 도움말 문서는 아직 없습니다</b>(도움말 노드{" "}
-        <code className="text-[0.7rem]">{help.helpNodeId}</code> 는 비어 있습니다).
-        대신 카탈로그가 실제로 들고 있는 이름·단축키·별칭과, 통합 검색이 이 이름으로
-        찾아 주는 항목을 보여 드립니다.
+        이 도구는 <b>아직 설명 문서가 없어요</b>(도움말 노드{" "}
+        <code className="text-[0.7rem]">{help.helpNodeId}</code> 가 비어 있어요).
+        대신 카탈로그에 실제로 등록된 이름, 단축키, 별칭과 통합 검색이 이 이름으로
+        찾아 주는 항목을 보여 드려요.
       </Callout>
 
       {help.aliases.length > 0 ? (
@@ -299,7 +299,7 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
 
       <SectionHeading>관련 명령 · 속성 · 패널</SectionHeading>
       {help.related.length === 0 ? (
-        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noRelatedItems", "검색 색인이 찾은 관련 항목이 없습니다.")}</p>
+        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noRelatedItems", "검색 색인이 찾은 관련 항목이 없어요.")}</p>
       ) : (
         <ul className="space-y-1">
           {help.related.map((item) => (
@@ -325,8 +325,8 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
 
       {help.tutorialIds.length > 0 ? (
         <p className="text-xs text-fg-3">
-          관련 튜토리얼: {help.tutorialIds.join(", ")} — 도움말 ▸ 사용법 · 기능
-          튜토리얼에서 열 수 있습니다.
+          관련 튜토리얼: {help.tutorialIds.join(", ")}. 도움말 ▸ 사용법 · 기능
+          튜토리얼에서 열 수 있어요.
         </p>
       ) : null}
     </div>
@@ -343,8 +343,8 @@ function TerminologyPanel() {
   return (
     <div className="space-y-3 text-sm text-fg">
       <Callout tone="info">
-        카탈로그가 들고 있는 타사 용어 별칭 <b>{total}건</b>입니다. 같은 색인을 F1
-        통합 검색도 씁니다 — 여기서는 훑어보고, 검색창에서는 찾습니다.
+        카탈로그에 등록된 다른 앱 용어 별칭은 <b>{total}건</b>이에요. F1
+        통합 검색도 같은 색인을 써요. 여기서는 훑어보고, 검색창에서는 바로 찾을 수 있어요.
       </Callout>
       <label className="block">
         <span className="sr-only">용어 검색</span>
@@ -365,7 +365,7 @@ function TerminologyPanel() {
           .join(" · ")}
       </p>
       {rows.length === 0 ? (
-        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noMatchingTerm", "맞는 용어를 찾지 못했습니다.")}</p>
+        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.noMatchingTerm", "맞는 용어를 찾지 못했어요.")}</p>
       ) : (
         <>
           <ul className="space-y-1">
@@ -397,7 +397,7 @@ function TerminologyPanel() {
           </ul>
           {rows.length > shown.length ? (
             <p className="text-[0.7rem] text-fg-3">
-              {rows.length}건 중 {shown.length}건을 표시했습니다. 검색어를 좁혀
+              {rows.length}건 중 {shown.length}건만 보여 드렸어요. 검색어를 좁혀
               보세요.
             </p>
           ) : null}
@@ -473,9 +473,9 @@ function RecoveryPanel() {
     <div className="space-y-3 text-sm text-fg">
       <SectionHeading>지금 남아 있는 것</SectionHeading>
       {!scan ? (
-        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.storageReading", "브라우저 저장소를 읽는 중입니다…")}</p>
+        <p className="text-xs text-fg-3">{frozenStatus3Text("studio.frozenStatus3.help.storageReading", "브라우저 저장소를 읽는 중이에요…")}</p>
       ) : scan.storageUnavailable ? (
-        <Callout tone="warn">{frozenStatus3Text("studio.frozenStatus3.help.storageReadFailed", "브라우저 저장소를 읽지 못했습니다(사생활 보호 모드일 수 있습니다). 이 상태에서는 임시저장이 남지 않으니 작업을 파일로 내보내 두세요.")}</Callout>
+        <Callout tone="warn">{frozenStatus3Text("studio.frozenStatus3.help.storageReadFailed", "브라우저 저장소를 읽지 못했어요(사생활 보호 모드일 수 있어요). 이 상태에서는 임시저장이 남지 않으니 작업을 파일로 내보내 두세요.")}</Callout>
       ) : (
         <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
           <div className="flex gap-3 px-2.5 py-1.5">
@@ -532,7 +532,7 @@ function RecoveryPanel() {
             key={action.id}
             className={
               action.urgent
-                ? "rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2"
+                ? "rounded-lg border border-warn/40 bg-warn/10 px-3 py-2"
                 : "rounded-lg border border-line bg-card px-3 py-2"
             }
           >
@@ -558,8 +558,8 @@ function RecoveryPanel() {
         ))}
       </ul>
       <Callout tone="info">
-        복구 센터(파일 ▸ 복구 센터)는 아직 없습니다. 위 조치는 모두 지금 화면에서
-        도달할 수 있는 것만 적었습니다.
+        복구 센터(파일 ▸ 복구 센터)는 아직 없어요. 위 조치는 모두 지금 화면에서
+        바로 할 수 있는 것만 적었어요.
       </Callout>
     </div>
   );
@@ -585,11 +585,11 @@ function LicensePanel() {
     <div className="space-y-3 text-sm text-fg">
       <SectionHeading>생성 서드파티 고지</SectionHeading>
       {notice === null ? (
-        <p className="text-xs text-fg-3">고지 파일을 확인하는 중입니다…</p>
+        <p className="text-xs text-fg-3">고지 파일을 확인하고 있어요…</p>
       ) : notice.status === "absent" ? (
         <Callout tone="warn">
           <code className="text-[0.7rem]">{notice.url}</code> 를 불러오지
-          못했습니다 — {notice.reason}
+          못했어요({notice.reason}). 잠시 뒤 다시 열어 보세요.
         </Callout>
       ) : (
         <>
@@ -624,7 +624,7 @@ function LicensePanel() {
       <Callout tone="info">
         {table.rows.length}개 후보의 SPDX 표기를 실제{" "}
         <code className="text-[0.7rem]">evaluateLicenseGate()</code> 정책에 넣어
-        지금 계산한 판정입니다. 번들 허용 {table.bundleAllowed.length}종 · 격리
+        지금 계산한 판정이에요. 번들 허용 {table.bundleAllowed.length}종 · 격리
         허용 {table.isolatedAllowed.length}종.
       </Callout>
       <ul className="space-y-1">
@@ -645,7 +645,7 @@ function LicensePanel() {
               className={
                 row.gate === "bundle"
                   ? "shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.66rem] text-fg-3"
-                  : "shrink-0 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[0.66rem] text-fg"
+                  : "shrink-0 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[0.66rem] text-fg"
               }
             >
               {row.gate === "bundle"
@@ -730,7 +730,7 @@ function BugReportPanel({
       </div>
 
       {running || !packaged ? (
-        <p className="text-xs text-fg-3">진단을 측정하는 중입니다…</p>
+        <p className="text-xs text-fg-3">진단 값을 재고 있어요…</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
@@ -761,7 +761,7 @@ function BugReportPanel({
             <span role="status" aria-live="polite" className="self-center text-[0.7rem] text-fg-3">
               {copied === null
                 ? frozenStatus3Text("studio.frozenStatus3.help.bugReportSummary", { errors: packaged.errors.length, measured: packaged.diagnostics.measuredCount }, "오류 {errors}건 · 진단 {measured}항목 실측")
-                : frozenStatus3Text("studio.frozenStatus3.help.copiedToClipboard", "클립보드에 복사했습니다.")}
+                : frozenStatus3Text("studio.frozenStatus3.help.copiedToClipboard", "클립보드에 복사했어요.")}
             </span>
           </div>
           <details className="rounded-lg border border-line bg-card">
@@ -894,8 +894,8 @@ export function StudioHelpCenterDialog({
                 {diagnostics.report === null ? (
                   <p className="text-xs text-fg-3">
                     {diagnostics.running
-                      ? frozenStatus3Text("studio.frozenStatus3.help.measuring", "기기 능력을 측정하는 중입니다…")
-                      : frozenStatus3Text("studio.frozenStatus3.help.measureFailed", "측정 결과를 만들지 못했습니다. ‘다시 측정’을 눌러 주세요.")}
+                      ? frozenStatus3Text("studio.frozenStatus3.help.measuring", "기기 능력을 측정하는 중이에요…")
+                      : frozenStatus3Text("studio.frozenStatus3.help.measureFailed", "측정 결과를 만들지 못했어요. ‘다시 측정’을 눌러 주세요.")}
                   </p>
                 ) : (
                   <>
@@ -903,7 +903,7 @@ export function StudioHelpCenterDialog({
                       {new Date(diagnostics.report.collectedAt).toLocaleString("ko-KR")}{" "}
                       기준 실측 {diagnostics.report.measuredCount}항목 · 확인 못 한
                       항목 {diagnostics.report.unmeasuredCount}개. 확인 못 한 항목은
-                      추정하지 않고 그대로 둡니다.
+                      추정하지 않고 그대로 둬요.
                     </Callout>
                     <div className="flex flex-wrap gap-2">
                       <button

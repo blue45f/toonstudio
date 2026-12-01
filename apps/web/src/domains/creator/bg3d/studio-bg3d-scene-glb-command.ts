@@ -49,14 +49,14 @@ export async function exportStudioBg3dCurrentSceneGlb(host: StudioBg3dSceneGlbEx
       downloaded = true;
     } catch (error) {
       if (error instanceof StudioBg3dSceneGlbError) throw error;
-      throw new StudioBg3dSceneGlbError("download-failed", "장면 GLB 파일 저장을 시작하지 못했습니다. 다시 시도해 주세요.");
+      throw new StudioBg3dSceneGlbError("download-failed", "장면 GLB 파일 저장을 시작하지 못했어요. 다시 시도해 주세요.");
     }
     return { ok: true, fileName: artifact.fileName, contentHash: artifact.contentHash, byteSize: artifact.bytes.byteLength,
       exportedNodeCount: artifact.exportedNodeCount, hiddenNodeCount: artifact.hiddenNodeCount };
   } catch (error) {
-    if (request.signal.aborted) return { ok: false, code: "aborted", messageKo: "장면 GLB 저장을 취소했습니다." };
+    if (request.signal.aborted) return { ok: false, code: "aborted", messageKo: "장면 GLB 저장을 취소했어요." };
     if (error instanceof StudioBg3dSceneGlbError) return { ok: false, code: error.code, messageKo: error.messageKo };
-    return { ok: false, code: "export-failed", messageKo: "현재 장면을 GLB로 보존하지 못했습니다. 모델·재질 상태를 확인한 뒤 다시 시도하세요." };
+    return { ok: false, code: "export-failed", messageKo: "현재 장면을 GLB로 보존하지 못했어요. 모델·재질 상태를 확인한 뒤 다시 시도하세요." };
   } finally {
     if (url !== null) {
       const owned = url;
@@ -64,7 +64,7 @@ export async function exportStudioBg3dCurrentSceneGlb(host: StudioBg3dSceneGlbEx
         try { dependencies.revokeObjectUrl(owned); }
         catch {
           // 다운로드 또는 원래 실패 결과를 자원 정리 예외로 덮지 않는다. 주소·파일 내용은 기록하지 않는다.
-          console.warn("장면 GLB 저장의 임시 파일 주소를 해제하지 못했습니다.");
+          console.warn("장면 GLB 저장의 임시 파일 주소를 해제하지 못했어요.");
         }
       };
       if (downloaded) {

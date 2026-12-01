@@ -154,7 +154,7 @@ describe("StudioColorHarmoniesPanel", () => {
     const { unmount } = render(<ControlledHarmony />);
     const save = screen.getByRole("button", { name: "이 조화 배색을 내 팔레트로 저장" });
     fireEvent.click(save);
-    expect(screen.getByRole("status", { name: "팔레트 저장 상태" }).textContent).toBe("내 팔레트에 저장했습니다.");
+    expect(screen.getByRole("status", { name: "팔레트 저장 상태" }).textContent).toBe("내 팔레트에 저장했어요.");
     fireEvent.click(screen.getByRole("tab", { name: "3색 조화 (Triadic)" }));
     expect(screen.getByRole("status", { name: "팔레트 저장 상태" }).textContent).toBe("");
     expect(vi.getTimerCount()).toBe(0);

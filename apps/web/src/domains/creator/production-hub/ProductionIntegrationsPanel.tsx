@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
@@ -145,7 +146,7 @@ export function ProductionIntegrationsPanel({
       setEvents(calendar.events);
     }).catch(async (cause) => {
       if (!cancelled) {
-        setError(await getApiErrorMessage(cause, t("productionHub.integrations.loadFailed", "외부 연동 상태를 불러오지 못했습니다.")));
+        setError(await getApiErrorMessage(cause, t("productionHub.integrations.loadFailed", "외부 연동 상태를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")));
       }
     }).finally(() => {
       if (!cancelled) setLoading(false);
@@ -180,9 +181,9 @@ export function ProductionIntegrationsPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-accent/25 bg-accent-soft/10 p-4">
-        <p className="text-sm font-black text-fg">비용 없는 경로를 기본값으로 사용합니다.</p>
+        <p className="text-sm font-black text-fg">비용 없는 경로를 기본값으로 사용해요.</p>
         <p className="mt-1 text-xs leading-5 text-fg-2">
-          ICS·mailto·Web Push·직접 웹훅·해시 증명은 별도 사용료가 없습니다. 전자서명은 자체 호스팅을 우선하고, 결제는 테스트 키만 기본 허용합니다.
+          ICS, mailto, Web Push, 직접 웹훅, 해시 증명은 별도 사용료가 없어요. 전자서명은 자체 호스팅을 우선하고, 결제는 테스트 키만 기본 허용해요.
         </p>
         {capabilities ? (
           <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
@@ -194,7 +195,7 @@ export function ProductionIntegrationsPanel({
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 px-3 py-2 text-xs text-fg">{error}</p> : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="일정 · Google Calendar" description="모든 마감은 ICS로 즉시 내보내고, 선택적으로 사용자의 Google Calendar에 동기화합니다.">
+        <Card title="일정 · Google Calendar" description="모든 마감은 ICS로 즉시 내보내고, 선택적으로 사용자의 Google Calendar에 동기화해요.">
           <div className="flex flex-wrap gap-2">
             <a href={productionCalendarIcsUrl(aggregate.projectId)} className={buttonClass({ variant: "outline", size: "sm" })}>
               ICS 내려받기
@@ -204,9 +205,9 @@ export function ProductionIntegrationsPanel({
                 <button
                   type="button"
                   disabled={busy !== null}
-                  onClick={() => run("calendar-sync", "Google Calendar에 일정을 동기화했습니다.", async () => {
+                  onClick={() => run("calendar-sync", "Google Calendar에 일정을 동기화했어요.", async () => {
                     const result = await syncProductionGoogleCalendar(aggregate.projectId);
-                    setNotice(`${result.synced}개 일정을 Google Calendar에 동기화했습니다.`);
+                    setNotice(`${result.synced}개 일정을 Google Calendar에 동기화했어요.`);
                   })}
                   className={buttonClass({ size: "sm" })}
                 >
@@ -215,7 +216,7 @@ export function ProductionIntegrationsPanel({
                 <button
                   type="button"
                   disabled={busy !== null}
-                  onClick={() => run("google-disconnect", "Google 연결을 해제했습니다.", async () => {
+                  onClick={() => run("google-disconnect", "Google 연결을 해제했어요.", async () => {
                     await disconnectGoogleProduction(aggregate.projectId);
                     await refresh();
                   })}
@@ -228,7 +229,7 @@ export function ProductionIntegrationsPanel({
               <button
                 type="button"
                 disabled={busy !== null}
-                onClick={() => run("google-connect", "Google 승인 화면으로 이동합니다.", async () => {
+                onClick={() => run("google-connect", "Google 승인 화면으로 이동해요.", async () => {
                   const result = await getGoogleProductionConnectUrl(aggregate.projectId, projectPath);
                   globalThis.location.assign(result.authorizationUrl);
                 })}
@@ -248,10 +249,10 @@ export function ProductionIntegrationsPanel({
                 <a href={event.googleCalendarUrl} target="_blank" rel="noreferrer" className={buttonClass({ variant: "quiet", size: "sm" })}>추가</a>
               </div>
             ))}
-            {events.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyDeadlines", "등록할 마감 일정이 없습니다.")}</p> : null}
+            {events.length === 0 ? <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyDeadlines", "등록할 마감 일정이 없어요.")}</p> : null}
           </div>
         </Card>
-        <Card title="이메일 초안" description="메일을 자동 발송하지 않고, mailto 또는 사용자가 연결한 Gmail의 초안으로만 만듭니다.">
+        <Card title="이메일 초안" description="메일을 자동 발송하지 않고, mailto 또는 사용자가 연결한 Gmail의 초안으로만 만들어요.">
           <label className="text-xs font-bold text-fg-2">
             받는 사람
             <input
@@ -275,7 +276,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!email.trim() || busy !== null}
-              onClick={() => run("mailto", "로컬 메일 앱에서 초안을 열었습니다.", async () => {
+              onClick={() => run("mailto", "로컬 메일 앱에서 초안을 열었어요.", async () => {
                 const result = await createProductionMailtoDraft(aggregate.projectId, emailInput);
                 globalThis.location.href = result.url;
               })}
@@ -286,7 +287,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!email.trim() || !capabilities?.email.googleConnected || busy !== null}
-              onClick={() => run("gmail", "Gmail 초안을 만들었습니다.", async () => {
+              onClick={() => run("gmail", "Gmail 초안을 만들었어요.", async () => {
                 await createProductionGmailDraft(aggregate.projectId, emailInput);
               })}
               className={buttonClass({ size: "sm" })}
@@ -296,7 +297,7 @@ export function ProductionIntegrationsPanel({
           </div>
         </Card>
 
-        <Card title="Google Drive 백업" description="앱이 만든 파일만 볼 수 있는 drive.file 최소 권한으로 프로젝트 자료를 보관합니다.">
+        <Card title="Google Drive 백업" description="앱이 만든 파일만 볼 수 있는 drive.file 최소 권한으로 프로젝트 자료를 보관해요.">
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
             <label className="text-xs font-bold text-fg-2">
               백업 종류
@@ -325,13 +326,13 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!capabilities?.drive.googleConnected || busy !== null}
-              onClick={() => run("drive-upload", "Google Drive에 제작 자료를 보관했습니다.", async () => {
+              onClick={() => run("drive-upload", "Google Drive에 제작 자료를 보관했어요.", async () => {
                 const result = await uploadProductionGoogleDriveArtifact(aggregate.projectId, {
                   artifact: driveArtifact,
                   ...(driveFolderId.trim() ? { folderId: driveFolderId.trim() } : {}),
                 });
                 setDriveFileLink(result.webViewLink);
-                setNotice(`${result.name} 파일을 ${result.created ? "생성" : "갱신"}했습니다.`);
+                setNotice(`${result.name} 파일을 ${result.created ? "생성" : "갱신"}했어요.`);
               })}
               className={buttonClass({ size: "sm" })}
             >
@@ -341,7 +342,7 @@ export function ProductionIntegrationsPanel({
               <button
                 type="button"
                 disabled={busy !== null}
-                onClick={() => run("google-connect-drive", "Google 승인 화면으로 이동합니다.", async () => {
+                onClick={() => run("google-connect-drive", "Google 승인 화면으로 이동해요.", async () => {
                   const result = await getGoogleProductionConnectUrl(aggregate.projectId, projectPath);
                   globalThis.location.assign(result.authorizationUrl);
                 })}
@@ -362,18 +363,18 @@ export function ProductionIntegrationsPanel({
             ) : null}
           </div>
           <p className="mt-3 text-xs leading-5 text-fg-3">
-            일반 JSON·ICS·CSV는 같은 앱 생성 파일을 갱신합니다. Google Sheet 변환은 원본 보존을 위해 새 문서로 만듭니다.
+            일반 JSON, ICS, CSV는 같은 앱 생성 파일을 갱신해요. Google Sheet 변환은 원본 보존을 위해 새 문서로 만들어요.
           </p>
         </Card>
 
-        <Card title="알림" description="브라우저 Web Push는 별도 메시징 사업자 없이 VAPID로 동작하며, Discord·ntfy·HMAC 웹훅도 선택할 수 있습니다.">
+        <Card title="알림" description="브라우저 Web Push는 별도 메시징 사업자 없이 VAPID로 동작하며, Discord, ntfy, HMAC 웹훅도 선택할 수 있어요.">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={!capabilities?.notifications.webPush || !productionPushSupported() || busy !== null}
-              onClick={() => run("push-subscribe", "이 브라우저의 제작 알림을 켰습니다.", async () => {
+              onClick={() => run("push-subscribe", "이 브라우저의 제작 알림을 켰어요.", async () => {
                 const publicKey = capabilities?.notifications.vapidPublicKey;
-                if (!publicKey) throw new Error(t("productionHub.integrations.noWebPushKey", "Web Push 공개 키가 없습니다."));
+                if (!publicKey) throw new Error(t("productionHub.integrations.noWebPushKey", "Web Push 공개 키가 없어요."));
                 await subscribeProductionPush(aggregate.projectId, publicKey);
               })}
               className={buttonClass({ variant: "outline", size: "sm" })}
@@ -383,7 +384,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!productionPushSupported() || busy !== null}
-              onClick={() => run("push-unsubscribe", "이 브라우저의 제작 알림을 껐습니다.", async () => {
+              onClick={() => run("push-unsubscribe", "이 브라우저의 제작 알림을 껐어요.", async () => {
                 await unsubscribeProductionPush(aggregate.projectId);
               })}
               className={buttonClass({ variant: "quiet", size: "sm" })}
@@ -403,11 +404,11 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={availableNotificationChannels.length === 0 || busy !== null}
-              onClick={() => run("notification", "테스트 알림을 보냈습니다.", async () => {
+              onClick={() => run("notification", "테스트 알림을 보냈어요.", async () => {
                 await sendProductionIntegrationNotification(aggregate.projectId, {
                   channel: notificationChannel,
                   title: `${aggregate.title} 제작 알림`,
-                  body: "외부 연동 테스트 알림입니다.",
+                  body: "외부 연동 테스트 알림이에요.",
                   url: projectPath,
                 });
               })}
@@ -417,7 +418,7 @@ export function ProductionIntegrationsPanel({
             </button>
           </div>
         </Card>
-        <Card title="전자서명 · Documenso" description="오픈소스 Documenso 인스턴스 또는 API를 사용합니다. 연결되지 않은 경우 PDF를 내려받아 수동 서명하는 흐름을 유지합니다.">
+        <Card title="전자서명 · Documenso" description="오픈소스 Documenso 인스턴스 또는 API를 사용해요. 연결되지 않은 경우 PDF를 내려받아 수동 서명하는 흐름을 유지해요.">
           <label className="block text-xs font-bold text-fg-2">
             계약 PDF
             <input
@@ -445,7 +446,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!capabilities?.signatures.documensoConfigured || !pdfFile || !signerName.trim() || !signerEmail.trim() || busy !== null}
-              onClick={() => run("documenso", distribute ? "서명 요청을 만들고 배포했습니다." : "서명 문서 초안을 만들었습니다.", async () => {
+              onClick={() => run("documenso", distribute ? "서명 요청을 만들고 배포했어요." : "서명 문서 초안을 만들었어요.", async () => {
                 if (!pdfFile) return;
                 await createProductionDocumensoEnvelope(aggregate.projectId, {
                   file: pdfFile,
@@ -461,7 +462,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={!capabilities?.signatures.manualSigningPackage || busy !== null}
-              onClick={() => run("signing-package", "수동 서명 패키지를 내려받았습니다.", async () => {
+              onClick={() => run("signing-package", "수동 서명 패키지를 내려받았어요.", async () => {
                 const signingPackage = await getProductionSigningPackage(aggregate.projectId);
                 downloadJson(`production-${aggregate.projectId}-signing-package.json`, signingPackage);
               })}
@@ -477,12 +478,12 @@ export function ProductionIntegrationsPanel({
           </div>
         </Card>
 
-        <Card title="출처 증명 · 세금계산서 준비" description="프로젝트 정본·기여·권리 정보를 SHA-256 manifest로 내보냅니다. 세금계산서 CSV는 발행 완료가 아니라 수동 신고·연동 준비 자료입니다.">
+        <Card title="출처 증명 · 세금계산서 준비" description="프로젝트 정본, 기여, 권리 정보를 SHA-256 manifest로 내보내요. 세금계산서 CSV는 발행 완료가 아니라 수동 신고·연동 준비 자료예요.">
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={busy !== null}
-              onClick={() => run("project-backup", "프로젝트 전체 백업을 내려받았습니다.", async () => {
+              onClick={() => run("project-backup", "프로젝트 전체 백업을 내려받았어요.", async () => {
                 const backup = await getProductionProjectBackup(aggregate.projectId);
                 downloadJson(`production-${aggregate.projectId}-backup.json`, backup);
               })}
@@ -493,7 +494,7 @@ export function ProductionIntegrationsPanel({
             <button
               type="button"
               disabled={busy !== null}
-              onClick={() => run("provenance", "출처 증명 manifest를 내려받았습니다.", async () => {
+              onClick={() => run("provenance", "출처 증명 manifest를 내려받았어요.", async () => {
                 const manifest = await getProductionProvenance(aggregate.projectId);
                 downloadJson(`production-${aggregate.projectId}-provenance.json`, manifest);
               })}
@@ -506,12 +507,12 @@ export function ProductionIntegrationsPanel({
             </a>
           </div>
           <ul className="mt-3 space-y-2 text-xs leading-5 text-fg-2">
-            <li className="rounded-xl border border-line bg-panel px-3 py-2">• 현재 manifest는 위변조 확인용 해시 증명입니다. 신뢰 인증서가 붙은 공개 C2PA 서명은 아닙니다.</li>
-            <li className="rounded-xl border border-line bg-panel px-3 py-2">• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않습니다.</li>
+            <li className="rounded-xl border border-line bg-panel px-3 py-2">• 현재 manifest는 위변조 확인용 해시 증명이에요. 신뢰 인증서가 붙은 공개 C2PA 서명은 아니에요.</li>
+            <li className="rounded-xl border border-line bg-panel px-3 py-2">• CSV 생성만으로 국세청 전자세금계산서가 발행되거나 전송되지 않아요.</li>
           </ul>
         </Card>
 
-        <Card title="결제 검증 · Toss Payments" description="기본은 테스트 키만 허용합니다. 운영 실결제는 서버에서 별도 명시 승인한 경우에만 열립니다.">
+        <Card title="결제 검증 · Toss Payments" description="기본은 테스트 키만 허용해요. 운영 실결제는 서버에서 별도 명시 승인한 경우에만 열려요.">
           {aggregate.invoices.length > 0 ? (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-fg-2">
@@ -539,7 +540,7 @@ export function ProductionIntegrationsPanel({
               <button
                 type="button"
                 disabled={!paymentKey.trim() || !orderId.trim() || Number(paymentAmount) <= 0 || !["test", "live-explicitly-enabled"].includes(capabilities?.payments.mode ?? "disabled") || busy !== null}
-                onClick={() => run("toss", capabilities?.payments.mode === "test" ? "테스트 결제를 검증하고 지급 기록에 반영했습니다." : "결제를 검증하고 지급 기록에 반영했습니다.", async () => {
+                onClick={() => run("toss", capabilities?.payments.mode === "test" ? "테스트 결제를 검증하고 지급 기록에 반영했어요." : "결제를 검증하고 지급 기록에 반영했어요.", async () => {
                   await confirmProductionTossPayment(aggregate.projectId, {
                     paymentKey: paymentKey.trim(),
                     orderId: orderId.trim(),
@@ -553,7 +554,7 @@ export function ProductionIntegrationsPanel({
               </button>
               <p className="text-xs text-fg-3">현재 모드: {capabilities?.payments.mode ?? "disabled"}</p>
             </div>
-          ) : <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyInvoices", "검증할 청구서가 없습니다.")}</p>}
+          ) : <p className="text-xs text-fg-3">{t("productionHub.integrations.emptyInvoices", "검증할 청구서가 없어요.")}</p>}
         </Card>
       </div>
     </div>

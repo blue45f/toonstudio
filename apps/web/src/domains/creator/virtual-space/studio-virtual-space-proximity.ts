@@ -49,14 +49,14 @@ function peerMessage(peer: StudioProximityPeer, kind: StudioProximityReactionKin
   switch (kind) {
     case "greet":
       return peer.relation === "npc"
-        ? { ko: `${peer.displayNameKo}님이 반갑게 인사합니다.`, en: `${peer.displayNameEn} greets you warmly.` }
-        : { ko: `${peer.displayNameKo}님이 가까이 왔습니다.`, en: `${peer.displayNameEn} is nearby.` };
+        ? { ko: `${peer.displayNameKo}님이 반갑게 인사해요.`, en: `${peer.displayNameEn} greets you warmly.` }
+        : { ko: `${peer.displayNameKo}님이 가까이 왔어요.`, en: `${peer.displayNameEn} is nearby.` };
     case "acknowledge":
-      return { ko: `${peer.displayNameKo}님이 당신을 알아봤습니다.`, en: `${peer.displayNameEn} noticed you.` };
+      return { ko: `${peer.displayNameKo}님이 당신을 알아봤어요.`, en: `${peer.displayNameEn} noticed you.` };
     case "chat-hint":
-      return { ko: `${peer.displayNameKo}님과 대화할 수 있습니다.`, en: `You can chat with ${peer.displayNameEn}.` };
+      return { ko: `${peer.displayNameKo}님과 대화할 수 있어요.`, en: `You can chat with ${peer.displayNameEn}.` };
     case "farewell":
-      return { ko: `${peer.displayNameKo}님이 멀어졌습니다.`, en: `${peer.displayNameEn} moved away.` };
+      return { ko: `${peer.displayNameKo}님이 멀어졌어요.`, en: `${peer.displayNameEn} moved away.` };
   }
 }
 

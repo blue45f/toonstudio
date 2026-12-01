@@ -43,7 +43,7 @@ export function StudioHybridDccUvSelectionSurface({ model }: { readonly model: S
       </fieldset>
       <button type="button" className={BUTTON} onClick={() => setView(studioUvViewBox(display.corners))}>{bt("전체 UV 맞춤", "Fit all UVs")}</button>
     </div>
-    <p id={`${id}-hint`} className="text-xs leading-relaxed text-fg-2">{bt("화면이나 목록에서 선택하세요. Shift로 선택을 더하거나 빼고, 선택한 UV를 끌면 이동을 미리봅니다. U는 오른쪽, V는 위쪽입니다.", "Select in the view or list. Shift adds or removes a selection; drag selected UVs to preview a move. U points right and V points up.")}</p>
+    <p id={`${id}-hint`} className="text-xs leading-relaxed text-fg-2">{bt("화면이나 목록에서 선택하세요. Shift로 선택을 더하거나 빼고, 선택한 UV를 끌면 이동을 미리봐요. U는 오른쪽, V는 위쪽이에요.", "Select in the view or list. Shift adds or removes a selection; drag selected UVs to preview a move. U points right and V points up.")}</p>
     <svg ref={svgRef} role="img" aria-label={bt("UV 아일랜드와 코너 편집 화면", "UV island and corner editing view")} aria-describedby={`${id}-hint`}
       viewBox={`${view.x} ${view.y} ${view.size} ${view.size}`} preserveAspectRatio="xMidYMid meet"
       className={`aspect-square w-full touch-none rounded-lg border border-line bg-canvas text-fg-3 ${model.locked ? "opacity-60" : "cursor-crosshair"}`}

@@ -38,7 +38,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V14_BG_KIT: readonly StudioHybridDccPreci
       glbUrl: "/studio-assets/blender-precision-bg-v14/korean-highschool-window-corridor-bay-v14.glb",
       previewUrl: "/studio-assets/blender-precision-bg-v14/thumbnails/korean-highschool-window-corridor-bay-v14.png",
       label: ["고등학교 교실·복도 창측 베이", "High-school classroom bay"],
-      hint: ["이중 미닫이창·복도문·라디에이터·책걸상", "Classroom windows, door & 4 desks"],
+      hint: ["이중 미닫이창, 복도문, 라디에이터, 책걸상", "Classroom windows, door & 4 desks"],
       triangles: 7708,
     },
     {
@@ -65,7 +65,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V14_BG_KIT: readonly StudioHybridDccPreci
       glbUrl: "/studio-assets/blender-precision-bg-v14/subway-platform-screen-door-bay-v14.glb",
       previewUrl: "/studio-assets/blender-precision-bg-v14/thumbnails/subway-platform-screen-door-bay-v14.png",
       label: ["지하철 승강장 스크린도어 베이", "Subway platform PSD bay"],
-      hint: ["스테인리스 PSD·점자블록·도착 안내기", "Screen doors, tactile line & bench"],
+      hint: ["스테인리스 PSD, 점자블록, 도착 안내기", "Screen doors, tactile line & bench"],
       triangles: 6012,
     },
     {
@@ -74,7 +74,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V14_BG_KIT: readonly StudioHybridDccPreci
       glbUrl: "/studio-assets/blender-precision-bg-v14/rooftop-sunset-parapet-stairhouse-v14.glb",
       previewUrl: "/studio-assets/blender-precision-bg-v14/thumbnails/rooftop-sunset-parapet-stairhouse-v14.png",
       label: ["학교·빌딩 옥상 계단실 베이", "Rooftop stairhouse & parapet"],
-      hint: ["1150mm 안전난간·방화문·사다리·실외기", "Penthouse fire-door, fence & HVAC"],
+      hint: ["1150mm 안전난간, 방화문, 사다리, 실외기", "Penthouse fire-door, fence & HVAC"],
       triangles: 3644,
     },
   ]);
@@ -88,7 +88,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V15_ARTISAN_KIT: readonly StudioHybridDcc
       glbUrl: "/studio-assets/blender-artisan-v15/webtoon-stylized-protagonist-bust-v15.glb",
       previewUrl: "/studio-assets/blender-artisan-v15/thumbnails/webtoon-stylized-protagonist-bust-v15.png",
       label: ["스타일라이즈 여주인공 흉상", "Stylized heroine bust"],
-      hint: ["7.5등신 두상 조형·홍채·레이어드 헤어", "Heroine bust with jewel iris & bangs"],
+      hint: ["7.5등신 두상 조형, 홍채, 레이어드 헤어", "Heroine bust with jewel iris & bangs"],
       triangles: 25024,
     },
     {
@@ -124,7 +124,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V15_ARTISAN_KIT: readonly StudioHybridDcc
       glbUrl: "/studio-assets/blender-artisan-v15/webtoon-artisan-drafting-easel-lamp-v15.glb",
       previewUrl: "/studio-assets/blender-artisan-v15/thumbnails/webtoon-artisan-drafting-easel-lamp-v15.png",
       label: ["웹툰 작업 책상", "Webtoon drawing desk"],
-      hint: ["1.62m 참나무 상판·경사 액정 태블릿·스타일러스·황동 작업등", "1.62 m oak desk, tilted pen display, stylus & brass task lamp"],
+      hint: ["1.62m 참나무 상판·경사 액정 태블릿, 스타일러스, 황동 작업등", "1.62 m oak desk, tilted pen display, stylus & brass task lamp"],
       triangles: 10476,
     },
     {
@@ -201,7 +201,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V16_LUMIERE_KIT: readonly StudioHybridDcc
       glbUrl: "/studio-assets/blender-lumiere-v16/webtoon-celestial-chrono-orrery-clock-v16.glb",
       previewUrl: "/studio-assets/blender-lumiere-v16/thumbnails/webtoon-celestial-chrono-orrery-clock-v16.png",
       label: ["천체 크로노 오러리 시계탑 코어", "Celestial chrono orrery clock"],
-      hint: ["삼중 황동 아밀러리 링·태양구·기어", "Armillary brass rings, sun core & gears"],
+      hint: ["삼중 황동 아밀러리 링, 태양구, 기어", "Armillary brass rings, sun core & gears"],
       triangles: 9532,
     },
     {
@@ -210,7 +210,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V16_LUMIERE_KIT: readonly StudioHybridDcc
       glbUrl: "/studio-assets/blender-lumiere-v16/webtoon-moonlight-hanok-lotus-lantern-pavilion-v16.glb",
       previewUrl: "/studio-assets/blender-lumiere-v16/thumbnails/webtoon-moonlight-hanok-lotus-lantern-pavilion-v16.png",
       label: ["달빛 한옥 연꽃 등롱 정자", "Moonlight Hanok lotus pavilion"],
-      hint: ["화강암 기단·배흘림기둥·팔작 처마·연꽃등", "Granite plinth, Hanok eaves & lotus lanterns"],
+      hint: ["화강암 기단, 배흘림기둥, 팔작 처마·연꽃등", "Granite plinth, Hanok eaves & lotus lanterns"],
       triangles: 7620,
     },
   ]);
@@ -320,7 +320,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V20_ARTICULATED_KIT: readonly StudioHybri
       glbUrl: "/studio-assets/blender-articulated-ik-v20/webtoon-articulated-modern-sliding-terrace-v20.glb",
       previewUrl: "/studio-assets/blender-articulated-ik-v20/thumbnails/webtoon-articulated-modern-sliding-terrace-v20.png",
       label: ["개폐형 현대 슬라이딩 통창·IK 베이", "Articulated modern sliding terrace"],
-      hint: ["0~100% 슬라이딩 통창·손목·난간·핸들 IK 소켓", "Sliding sash leaf & character IK snap sockets"],
+      hint: ["0~100% 슬라이딩 통창, 손목, 난간, 핸들 IK 소켓", "Sliding sash leaf & character IK snap sockets"],
       triangles: 4296,
     },
     {
@@ -329,7 +329,7 @@ export const STUDIO_HYBRID_DCC_BLENDER_V20_ARTICULATED_KIT: readonly StudioHybri
       glbUrl: "/studio-assets/blender-articulated-ik-v20/webtoon-articulated-murim-lattice-moongate-v20.glb",
       previewUrl: "/studio-assets/blender-articulated-ik-v20/thumbnails/webtoon-articulated-murim-lattice-moongate-v20.png",
       label: ["개폐형 무협 월문 격자창·IK 누각", "Articulated murim Moon-Gate shutters"],
-      hint: ["쌍여닫이 한지 격자창·서안·청옥 난간 IK 소켓", "Dual-hinge lattice shutters & celadon IK sockets"],
+      hint: ["쌍여닫이 한지 격자창, 서안, 청옥 난간 IK 소켓", "Dual-hinge lattice shutters & celadon IK sockets"],
       triangles: 5512,
     },
     {

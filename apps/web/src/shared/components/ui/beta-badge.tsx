@@ -5,7 +5,7 @@ import { Badge } from "./chip";
  * 달지 않는다. 색상과 무관하게 "베타" 문자로 상태를 전달한다.
  */
 export function BetaBadge({
-  title = "베타 기능 — 동작과 결과가 바뀔 수 있습니다.",
+  title = "베타 기능 — 동작과 결과가 바뀔 수 있어요.",
   className,
 }: {
   title?: string;

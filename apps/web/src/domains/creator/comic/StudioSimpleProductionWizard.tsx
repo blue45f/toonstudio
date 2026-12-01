@@ -44,7 +44,7 @@ const FOCUSABLE_SELECTOR =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 const NEXT_BUTTON_CLASS =
-  "ml-auto inline-flex min-h-11 min-w-24 items-center justify-center gap-1 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "ml-auto inline-flex min-h-11 min-w-24 items-center justify-center gap-1 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const PREV_BUTTON_CLASS =
   "inline-flex min-h-11 min-w-24 items-center justify-center gap-1 rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const OPTION_CLASS =
@@ -161,7 +161,7 @@ export function StudioSimpleProductionWizard({
     const { draft: normalized, autoApplied } = applySimpleProductionDefaults(draft);
     setDraft(normalized);
     if (autoApplied.length > 0) {
-      setNotice(creatorRestStatusText("creatorRest.status.wizard.defaultsApplied", "비어 있던 항목에 기본값이 자동 적용됐어요. 나중에 전문 에디터에서 바꿀 수 있습니다."));
+      setNotice(creatorRestStatusText("creatorRest.status.wizard.defaultsApplied", "비어 있던 항목에 기본값이 자동 적용됐어요. 나중에 전문 에디터에서 바꿀 수 있어요."));
     } else {
       setNotice("");
     }
@@ -199,7 +199,7 @@ export function StudioSimpleProductionWizard({
   const content = (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-canvas/80 sm:items-center sm:p-5"
     >
       <div
         ref={dialogRef}
@@ -219,7 +219,7 @@ export function StudioSimpleProductionWizard({
               </p>
               <h2 className="mt-1 text-lg font-black text-fg">처음부터 한 컷씩 만들어요</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
-                배경 → 캐릭터 → 대사 → 효과 순서로 진행합니다. 고르지 않은 항목은 기본값이
+                배경 → 캐릭터 → 대사 → 효과 순서로 진행해요. 고르지 않은 항목은 기본값이
                 자동 적용돼요.
               </p>
             </div>
@@ -377,7 +377,7 @@ export function StudioSimpleProductionWizard({
                   className="mt-2 min-h-11 w-full rounded-xl border border-line-strong bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
                 <p className="mt-1.5 text-xs text-fg-3">
-                  캐릭터 한 명이 장면 가운데에 섭니다. 인물을 더 넣는 건 전문 에디터에서 할 수 있어요.
+                  캐릭터 한 명이 장면 가운데에 서요. 인물을 더 넣는 건 전문 에디터에서 할 수 있어요.
                 </p>
               </div>
               <fieldset>
@@ -466,7 +466,7 @@ export function StudioSimpleProductionWizard({
               <p className="mt-2 flex items-center justify-between text-xs text-fg-3">
                 <span>
                   형식은 <strong className="text-fg-2">이름: 대사</strong> — 한 줄에 하나씩
-                  적으면 말풍선이 순서대로 붙습니다.
+                  적으면 말풍선이 순서대로 붙어요.
                 </span>
                 <span className="shrink-0 font-bold tabular-nums text-fg-2">
                   인식된 대사 {dialogueLines.length}개
@@ -474,7 +474,7 @@ export function StudioSimpleProductionWizard({
               </p>
               {draft.dialogueScript.trim() === "" ? (
                 <p className="mt-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs font-semibold text-fg-2">
-                  {creatorRestStatusText("creatorRest.status.wizard.emptyDialogue", "지금은 비어 있어요. 다음으로 넘어가면 시작 대사가 기본값으로 자동 적용됩니다.")}
+                  {creatorRestStatusText("creatorRest.status.wizard.emptyDialogue", "지금은 비어 있어요. 다음으로 넘어가면 시작 대사가 기본값으로 자동 적용돼요.")}
                 </p>
               ) : null}
             </div>
@@ -544,7 +544,7 @@ export function StudioSimpleProductionWizard({
                 aria-label="완성 요약"
                 className="rounded-2xl border border-line bg-card p-3.5"
               >
-                <h3 className="text-sm font-bold text-fg">이렇게 완성됩니다</h3>
+                <h3 className="text-sm font-bold text-fg">이렇게 완성돼요</h3>
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                   <div className="rounded-xl border border-line bg-panel px-2.5 py-2">
                     <dt className="text-fg-3">배경</dt>
@@ -567,7 +567,7 @@ export function StudioSimpleProductionWizard({
                 </dl>
                 <p className="mt-2.5 text-xs leading-relaxed text-fg-3">
                   완성하면 이 내용이 페이지에 적용되고, 바로 전문 에디터에서 이어서 다듬을 수
-                  있습니다. 여기서 만든 선택은 사라지지 않아요.
+                  있어요. 여기서 만든 선택은 사라지지 않아요.
                 </p>
               </section>
             </div>

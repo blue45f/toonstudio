@@ -109,7 +109,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
   });
   const [wave18Loading, setWave18Loading] = useState<boolean>(false);
   const [wave42SummaryKo, setWave42SummaryKo] = useState<string>(
-    "Wave 42~44 (840개 플랫폼 REA · 148개 스마트 라우팅): 치과/X-ray·다이얼/턴테이블·화학현미경·승마/시계기어·촬영장/부조정실·수능/TCG/마작·유원지/캠핑·모래시계/쿠키전환 감독 대기",
+    "Wave 42~44 (840개 플랫폼 REA · 148개 스마트 라우팅): 치과/X-ray, 다이얼/턴테이블, 화학현미경, 승마/시계기어, 촬영장/부조정실, 수능/TCG/마작, 유원지/캠핑, 모래시계/쿠키전환 감독 대기",
   );
   const [wave42Loading, setWave42Loading] = useState<boolean>(false);
 
@@ -291,7 +291,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
         <div className="flex items-center gap-1.5">
           <Sparkles size={13} className="text-accent" aria-hidden="true" />
           <h4 className="text-xs font-bold text-fg">
-            AI 만화·인스타툰 제작 도구 4종 (인스타툰·릴스·굿즈 · 템플릿 에셋 · 세로 웹툰 레이아웃 · 문장 연출)
+            AI 만화·인스타툰 제작 도구 4종 (인스타툰, 릴스, 굿즈 · 템플릿 소재 · 세로 웹툰 레이아웃 · 문장 연출)
           </h4>
         </div>
         <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.58rem] font-semibold text-accent">
@@ -304,7 +304,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
         {(
           [
             { id: "gentoon", label: "인스타툰·릴스·굿즈" },
-            { id: "mangotoon", label: "클릭&드래그 템플릿 에셋" },
+            { id: "mangotoon", label: "클릭&드래그 템플릿 소재" },
             { id: "llamagen", label: "1.618 세로 웹툰 레이아웃" },
             { id: "tooning", label: "문장 → 표정·포즈·배경" },
           ] as const
@@ -539,7 +539,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
             </div>
             <input
               type="range"
-              aria-label="템플릿 에셋 외곽 블러 범위"
+              aria-label="템플릿 소재 외곽 블러 범위"
               min={0}
               max={100}
               value={mgBlurRange}
@@ -597,7 +597,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
         <div data-testid="tooning-workbench-section" className="space-y-2 text-[0.64rem]">
           <div className="flex flex-col gap-1">
             <label htmlFor="tooning-sentence-input" className="font-semibold text-fg-2">
-              교육·홍보용 문장 입력 → 표정·포즈·배경·말풍선 자동 추천
+              교육, 홍보용 문장 입력 → 표정, 포즈, 배경, 말풍선 자동 추천
             </label>
             <div className="flex gap-1">
               <input
@@ -692,17 +692,17 @@ export function StudioAiWebtoonPlatformSuitePanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="font-bold text-fg">
-            Wave 42~44 치과X-ray·턴테이블·현미경·승마기어·촬영장탈리·수능TCG·롤러코스터·모래시계쿠키 8대 감독 (840개 플랫폼 REA · 148개 스마트 라우팅)
+            Wave 42~44 치과X-ray, 턴테이블, 현미경, 승마기어, 촬영장탈리, 수능TCG, 롤러코스터, 모래시계쿠키 8대 감독 (840개 플랫폼 REA · 148개 스마트 라우팅)
           </span>
           <div className="flex flex-wrap gap-1">
             {(
               [
-                ["dental", "치과·X-ray·AED"],
-                ["retro", "다이얼·턴테이블·SLR"],
-                ["lab", "뷰렛·현미경·망원경"],
+                ["dental", "치과, X-ray, AED"],
+                ["retro", "다이얼, 턴테이블, SLR"],
+                ["lab", "뷰렛, 현미경, 망원경"],
                 ["horology", "승마등자·시계기어"],
                 ["filmset", "슬레이트·부조정실"],
-                ["campus", "수능OMR·TCG·마작"],
+                ["campus", "수능OMR, TCG, 마작"],
                 ["coaster", "롤러코스터·관람차"],
                 ["paywall", "모래시계·쿠키전환"],
               ] as const

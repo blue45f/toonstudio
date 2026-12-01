@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
+import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { composeColorizeContextPrompt } from "./studio-ai-context-prompt";
 import { contextNoteToPromptContext } from "./studio-ai-context-note";
@@ -59,6 +60,9 @@ export function StudioAiColorizeExtras({
 }) {
   const session = wiring.candidateSession;
   const candidates = session.candidates;
+  // 개인 키가 없어도 서버 무료 참조 편집이 준비돼 있으면 후보를 모을 수 있다(채색 패널과 같은 판단).
+  const serverFreeImage = useStudioServerFreeImageStatus();
+  const ready = configured || Boolean(serverFreeImage?.configured && serverFreeImage.references?.configured);
 
   // 프롬프트 라이브러리 (Studio 로컬 DB — useStudioAiPromptLibrary).
   const promptLibrary = useStudioAiPromptLibrary();
@@ -165,16 +169,21 @@ export function StudioAiColorizeExtras({
     );
   };
 
+  // 무료 경로는 후보 1장마다 하루 무료 장수를 쓴다. 같은 그림의 후보가 상한에 닿았으면 장수를 버리지 않게 모으기를 막는다
+  // (호스트도 같은 그림이면 이 세션을 이어 쓰므로, 상한에서 누르면 그려 놓고 버리게 된다).
+  const freePath = !configured && ready;
+  const capReached = candidates.length >= session.cap
+    && (wiring.candidateSessionReusable ?? (wiring.candidateTargetId !== null && wiring.candidateTargetId === selectedId));
   const capNote = useMemo(
-    () => `후보 ${candidates.length}/${session.cap}장 · 후보 1장당 채색 호출 1회 과금`,
-    [candidates.length, session.cap],
+    () => `후보 ${candidates.length}/${session.cap}장 · ${freePath ? "후보 1장당 하루 무료 이미지 1장 사용" : "후보 1장당 채색 호출 1회 과금"}${capReached ? " · 다 찼어요. 후보를 비우면 다시 모을 수 있어요" : ""}`,
+    [candidates.length, session.cap, freePath, capReached],
   );
 
   return (
     <div className="space-y-3" data-studio-ai-colorize-extras="true">
       {/* 1. 채색 후보: 모으기/선택/확정 분리 */}
       <section className={SECTION} aria-label="채색 후보">
-        <p className={LABEL}>채색 후보 — 모으는 동안에는 원본이 바뀌지 않아요</p>
+        <p className={LABEL}>채색 후보: 모으는 동안에는 원본이 바뀌지 않아요</p>
         <p className="text-[0.62rem] leading-relaxed text-fg-3">{capNote}</p>
         {candidates.length === 0 ? (
           <p className="text-[0.62rem] leading-relaxed text-fg-3">
@@ -203,7 +212,7 @@ export function StudioAiColorizeExtras({
           </ul>
         )}
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" className={cn(SMALL_BUTTON, STUDIO_EASE, STUDIO_FOCUS_RING)} disabled={!configured || busy || !prompt.trim()} onClick={wiring.onCollectCandidate}>
+          <button type="button" className={cn(SMALL_BUTTON, STUDIO_EASE, STUDIO_FOCUS_RING)} disabled={!ready || busy || !prompt.trim() || capReached} onClick={wiring.onCollectCandidate}>
             후보 모으기
           </button>
           <button type="button" className={cn(SMALL_BUTTON, STUDIO_EASE, STUDIO_FOCUS_RING)} disabled={busy || session.status !== "ready" || !wiring.candidateTargetId} onClick={wiring.onApplyCandidate}>
@@ -214,14 +223,14 @@ export function StudioAiColorizeExtras({
           </button>
         </div>
         <p className="text-[0.62rem] leading-relaxed text-fg-3">
-          적용은 선택한 후보 1장만 원본 이미지에 덮어씁니다. 후보를 고르면
+          적용은 선택한 후보 1장만 원본 이미지에 덮어써요. 후보를 고르면
           “적용 준비” 상태가 돼요.
         </p>
       </section>
 
       {/* 2. 맥락 노트: 표시 + 편집 + 프롬프트 합성 */}
       <section className={SECTION} aria-label="맥락 노트">
-        <p className={LABEL}>맥락 노트 — 작품 일관성 규칙 (이 기기에 저장돼요)</p>
+        <p className={LABEL}>맥락 노트: 작품 일관성 규칙 (이 기기에 저장돼요)</p>
         {noteSummary ? (
           <p className="whitespace-pre-line text-[0.62rem] leading-relaxed text-fg-2">{noteSummary}</p>
         ) : (
@@ -256,7 +265,7 @@ export function StudioAiColorizeExtras({
 
       {/* 6. 프롬프트 라이브러리 */}
       <section className={SECTION} aria-label="프롬프트 라이브러리">
-        <p className={LABEL}>프롬프트 라이브러리 — 자주 쓰는 지시 저장·불러오기</p>
+        <p className={LABEL}>프롬프트 라이브러리: 자주 쓰는 지시 저장·불러오기</p>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className={cn(SMALL_BUTTON, STUDIO_EASE, STUDIO_FOCUS_RING)} disabled={!prompt.trim()} onClick={saveCurrentPrompt}>
             현재 프롬프트 저장
@@ -285,7 +294,7 @@ export function StudioAiColorizeExtras({
 
       {/* 7. 참조 첨부 */}
       <section className={SECTION} aria-label="참조 첨부">
-        <p className={LABEL}>참조 첨부 — 최대 6개 (요청 구성까지만, 채색 호출에는 아직 안 보내요)</p>
+        <p className={LABEL}>참조 첨부: 최대 6개 (요청 구성까지만, 채색 호출에는 아직 안 보내요)</p>
         <input className={INPUT} value={refLabel} onChange={(e) => setRefLabel(e.target.value)} placeholder="참조 이름 (예: 주인공 얼굴)" />
         <div className="flex gap-1.5">
           <select className={cn(INPUT, "w-auto")} value={refKind} onChange={(e) => setRefKind(e.target.value as "image" | "text")} aria-label="참조 종류">
@@ -323,10 +332,10 @@ export function StudioAiColorizeExtras({
 
       {/* 4. 부분 재시도 */}
       <section className={SECTION} aria-label="부분 재시도">
-        <p className={LABEL}>부분 재시도 — 영역 지정 다시 채색 (요청까지만)</p>
+        <p className={LABEL}>부분 재시도: 영역 지정 다시 채색 (요청까지만)</p>
         <p className="text-[0.62rem] leading-relaxed text-fg-3">
           정규화 좌표(0~1)로 영역을 지정해요. 캔버스 드래그 오버레이는 아직
-          없고, 숫자 입력으로 영역을 정합니다. 정식 인페인팅이 아니라 전체
+          없고, 숫자 입력으로 영역을 정해요. 정식 인페인팅이 아니라 전체
           재생성 후 선택 영역만 합성하는 폴백이에요.
         </p>
         <div className="grid grid-cols-4 gap-1.5">
@@ -341,13 +350,13 @@ export function StudioAiColorizeExtras({
         {retryResult ? (
           retryResult.ok ? (
             <p className="text-[0.62rem] leading-relaxed text-fg-2" role="status">
-              요청 준비됨 — 영역 x {retryResult.request.region.x.toFixed(2)}, y {retryResult.request.region.y.toFixed(2)}, {retryResult.request.region.width.toFixed(2)}×{retryResult.request.region.height.toFixed(2)} · 폴백 {retryResult.request.fallback} · 마스크 합성 적용 경로는 아직 없어요.
+              요청 준비됨: 영역 x {retryResult.request.region.x.toFixed(2)}, y {retryResult.request.region.y.toFixed(2)}, {retryResult.request.region.width.toFixed(2)}×{retryResult.request.region.height.toFixed(2)} · 폴백 {retryResult.request.fallback} · 마스크 합성 적용 경로는 아직 없어요.
             </p>
           ) : (
             <p className="text-[0.62rem] text-bad" role="alert">요청 실패: {retryResult.reason}</p>
           )
         ) : null}
-        {selectedSrc ? null : <p className="text-[0.62rem] text-fg-3">이미지를 선택하면 원본 id가 요청에 들어갑니다.</p>}
+        {selectedSrc ? null : <p className="text-[0.62rem] text-fg-3">이미지를 선택하면 원본 id가 요청에 들어가요.</p>}
       </section>
     </div>
   );

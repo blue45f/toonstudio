@@ -1,7 +1,4 @@
-/**
- * Brush engine mixer UI: stack diagnosis, portable trait imports, curated multi-source recipes,
- * watercolor programs and durable custom-brush saving.
- */
+/** Brush engine mixer UI: quick canvas trait mix, diagnosis & custom-brush saving. */
 import {
   CheckCircle2,
   Download,
@@ -102,7 +99,7 @@ export function StudioBrushEngineStackPanel({
   return (
     <MixerCard
       title="현재 엔진 구성"
-      description="실제로 실행되는 캐리어·팁·재질·입력 매핑·물성 프로그램과 예상 비용입니다."
+      description="실제로 실행되는 캐리어·팁·재질·입력 매핑·물성 프로그램과 예상 비용이에요."
     >
       <ul className="flex flex-wrap gap-1.5">
         {entries.map((entry) => (
@@ -179,7 +176,7 @@ export function StudioBrushEngineStackPanel({
         </ul>
       ) : (
         <p className="mt-2 flex items-center gap-1.5 text-[0.66rem] font-medium text-good">
-          <CheckCircle2 size={13} aria-hidden /> {frozenStatus4Text("studio.frozenStatus4.mixer.noQualityRisk", "현재 조합에서 즉시 수정할 품질 위험이 없습니다.")}
+          <CheckCircle2 size={13} aria-hidden /> {frozenStatus4Text("studio.frozenStatus4.mixer.noQualityRisk", "현재 조합에서 즉시 수정할 품질 위험이 없어요.")}
         </p>
       )}
     </MixerCard>
@@ -298,7 +295,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
     )?.label ?? sectionId;
     setPreviousSettings(settings);
     onSettingsChange(mergeStudioBrushMixTraitSection(sectionId, settings, sourceDynamics));
-    setStatus({ tone: "done", message: frozenStatus4Text("studio.frozenStatus4.mixer.sectionImported", { section: sectionLabel, name: sourceName }, "{section} — \"{name}\"에서 가져왔어요.") });
+    setStatus({ tone: "done", message: frozenStatus4Text("studio.frozenStatus4.mixer.sectionImported", { section: sectionLabel, name: sourceName }, "{section}: \"{name}\"에서 가져왔어요.") });
   }
 
   async function handleRecipeApply(recipeId: StudioBrushMixRecipeId) {
@@ -328,7 +325,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
   return (
     <MixerCard
       title="다른 브러시에서 엔진 특성 가져오기"
-      description="캐리어와 재생 계약은 유지하고, 촉·재질·안료·반응을 섹션별 또는 다중 소스 레시피로 조합합니다."
+      description="캐리어와 재생 계약은 유지하고, 촉·재질·안료·반응을 섹션별 또는 다중 소스 레시피로 조합해요."
     >
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <label className="relative block">
@@ -416,7 +413,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
               <Sparkles size={13} className="text-accent" aria-hidden /> 다중 엔진 빠른 레시피
             </p>
             <p className="mt-0.5 text-[0.62rem] text-fg-3">
-              서로 다른 매체의 검증된 특성을 순서대로 합성합니다.
+              서로 다른 매체의 검증된 특성을 순서대로 합성해요.
             </p>
           </div>
           {previousSettings ? (
@@ -532,7 +529,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
   async function handleSave() {
     if (saving) return;
     if (!trimmedName) {
-      setNameError(frozenStatus4Text("studio.frozenStatus4.mixer.nameRequired", "브러시 이름을 입력해 주세요. 공백만으로는 저장할 수 없습니다."));
+      setNameError(frozenStatus4Text("studio.frozenStatus4.mixer.nameRequired", "브러시 이름을 입력해 주세요. 공백만으로는 저장할 수 없어요."));
       return;
     }
     setSaving(true);
@@ -557,7 +554,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
   return (
     <MixerCard
       title="커스텀 브러시로 저장"
-      description="캐리어·펜촉·질감·반응·엔진 프로그램과 레시피 결과를 하나의 재현 가능한 브러시로 저장합니다."
+      description="캐리어·펜촉·질감·반응·엔진 프로그램과 레시피 결과를 하나의 재현 가능한 브러시로 저장해요."
     >
       <ul aria-label="저장될 브러시 구성 요약" className="mb-2.5 flex flex-wrap gap-1.5">
         <li className="rounded-lg border border-line bg-raised px-2 py-1 text-[0.64rem] font-semibold text-fg-2">
@@ -674,26 +671,21 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
   );
 }
 
-export function StudioBrushComposerIntro() {
+export function StudioBrushComposerIntro({ fullEditorHref }: { readonly fullEditorHref?: string } = {}) {
   return (
-    <StudioSectionHeader
-      title="엔진 믹서"
-      description="캐리어 위에 촉·종이·안료·입력 반응·물성 프로그램을 조합하고, 품질과 실시간 비용을 확인한 뒤 커스텀 브러시로 저장합니다."
-    />
+    <div className="space-y-2">
+      <StudioSectionHeader title="엔진 믹서 · 빠른 튜닝" description="캔버스 작업을 유지한 채 촉·종이·안료·물성을 조합해 내 브러시로 저장해요. 12슬롯 그래프·A/B 비교는 전체 제작 스튜디오에서 이어서 편집하세요." />
+      {fullEditorHref ? (
+        <a href={fullEditorHref} data-studio-brush-tier2-handoff="true" className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-2.5 py-1 text-[0.68rem] font-semibold text-accent hover:bg-accent-soft", STUDIO_FOCUS_RING)}>
+          브러시 스튜디오 전체 제작(V6) 열기 →
+        </a>
+      ) : null}
+    </div>
   );
 }
 
-const STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  "edge-bloom": "에지 블룸 — 건조 링",
-  "granulating-wash": "과립 워시 — 안료 침전",
-  "fiber-feather": "파이버 페더 — 신묵 번짐",
-  "chroma-halo": "크로마 헤일로 — 크로마토그래피",
-});
-
-const STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  "sumi-flow-bake": "수묵 플로우 베이크",
-  "fluid-feather-lite": "유체 페더 (가벼운 수채)",
-});
+const STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "edge-bloom": "에지 블룸 — 건조 링", "granulating-wash": "과립 워시 — 안료 침전", "fiber-feather": "파이버 페더 — 신묵 번짐", "chroma-halo": "크로마 헤일로 — 크로마토그래피" });
+const STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS: Readonly<Record<string, string>> = Object.freeze({ "sumi-flow-bake": "수묵 플로우 베이크", "fluid-feather-lite": "유체 페더 (가벼운 수채)" });
 
 const STUDIO_WATERCOLOR_PROGRAM_RECIPES = Object.freeze([
   { id: "lane", label: "레인 기본", bloom: "", bake: "" },
@@ -761,7 +753,7 @@ export function StudioBrushWatercolorProgramControls({
   return (
     <MixerCard
       title="수채 엔진 프로그램"
-      description="블룸/과립/크로마토그래피와 마른 뒤 정착 베이크를 선택합니다. 두 물성 권위는 동시에 실행하지 않아 결과를 예측 가능하게 유지합니다."
+      description="블룸/과립/크로마토그래피와 마른 뒤 정착 베이크를 선택해요. 두 물성 권위는 동시에 실행하지 않아 결과를 예측 가능하게 유지해요."
     >
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         {STUDIO_WATERCOLOR_PROGRAM_RECIPES.map((recipe) => {
@@ -791,14 +783,14 @@ export function StudioBrushWatercolorProgramControls({
           bloomId,
           STUDIO_WET_EDGE_BLOOM_PROGRAM_LABELS,
           (next) => emit(next, next ? "" : bakeId),
-          "블룸을 고르면 정착 베이크를 끄고 젖은 가장자리 물성 하나만 실행합니다.",
+          "블룸을 고르면 정착 베이크를 끄고 젖은 가장자리 물성 하나만 실행해요.",
         )}
         {renderSelect(
           "정착 베이크 (드라이 후)",
           bakeId,
           STUDIO_LIVING_INK_BAKE_PROGRAM_LABELS,
           (next) => emit(next ? "" : bloomId, next),
-          "베이크를 고르면 블룸을 끄고 마른 뒤의 모세관/번짐 프로그램만 실행합니다.",
+          "베이크를 고르면 블룸을 끄고 마른 뒤의 모세관/번짐 프로그램만 실행해요.",
         )}
       </div>
       {conflicting ? (

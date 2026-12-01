@@ -3,7 +3,7 @@ import { ApplyOperationPolicySchema, PreviewOperationPolicySchema } from "./oper
 import { OperationPolicyRepository } from "./operation-policy.repository";
 
 function actor(value?: string): string {
-  if (!value) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!value) throw new ForbiddenException("로그인이 필요해요.");
   return value;
 }
 @Controller()

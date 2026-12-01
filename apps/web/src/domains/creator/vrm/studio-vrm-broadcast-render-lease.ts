@@ -33,7 +33,7 @@ export function acquireStudioVrmBroadcastRenderLease(input: Readonly<{
   if (!input.environment || !input.ground) {
     return Object.freeze({
       ok: false,
-      reason: "방송 화면에서 숨길 배경 환경과 바닥 그림자가 아직 준비되지 않았습니다.",
+      reason: "방송 화면에서 숨길 배경 환경과 바닥 그림자가 아직 준비되지 않았어요.",
     });
   }
 
@@ -66,7 +66,7 @@ export function acquireStudioVrmBroadcastRenderLease(input: Readonly<{
     }
     return Object.freeze({
       ok: false,
-      reason: "방송 배경을 기존 3D 렌더러에 안전하게 적용하지 못했습니다.",
+      reason: "방송 배경을 기존 3D 렌더러에 안전하게 적용하지 못했어요.",
     });
   }
 

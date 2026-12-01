@@ -59,6 +59,6 @@ describe("Studio UX convergence boundary", () => {
     expect(menubar).toContain('aria-label="프로젝트 센터"');
     expect(menubar).toContain("기획 · 제작");
     expect(menubar).toContain("버전 · 가져오기");
-    expect(menubar).toContain("연출 · 게시 · 검수");
+    expect(menubar).toContain("출고 준비");
   });
 });

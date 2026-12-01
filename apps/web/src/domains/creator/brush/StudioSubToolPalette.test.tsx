@@ -179,7 +179,7 @@ describe('StudioSubToolPalette', () => {
       />
     );
 
-    expect(screen.getByText('도구가 없습니다.')).toBeTruthy();
+    expect(screen.getByText('도구가 없어요.')).toBeTruthy();
   });
 
   it('supports one-click quick search chips and renders the Brush Studio link', () => {

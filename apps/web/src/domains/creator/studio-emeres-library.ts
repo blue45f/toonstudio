@@ -141,7 +141,7 @@ function canonicalEmeresLibraryItems(
   if (values.length > MAX_EMERES_LIBRARY_ITEMS) {
     throw new StudioEmeresLibraryError(
       "library-too-large",
-      `이메레스 개인 보관함은 ${MAX_EMERES_LIBRARY_ITEMS}개를 넘을 수 없습니다.`,
+      `이메레스 개인 보관함은 ${MAX_EMERES_LIBRARY_ITEMS}개를 넘을 수 없어요.`,
     );
   }
   const ids = new Set<string>();
@@ -150,7 +150,7 @@ function canonicalEmeresLibraryItems(
     if (!item || ids.has(item.id)) {
       throw new StudioEmeresLibraryError(
         "invalid-item",
-        "이메레스 개인 보관함에 손상되거나 중복된 항목이 있습니다.",
+        "이메레스 개인 보관함에 손상되거나 중복된 항목이 있어요.",
       );
     }
     ids.add(item.id);
@@ -166,7 +166,7 @@ export function serializeEmeresLibraryItems(
   if (new TextEncoder().encode(serialized).byteLength > MAX_EMERES_LIBRARY_SERIALIZED_BYTES) {
     throw new StudioEmeresLibraryError(
       "library-too-large",
-      "이메레스 개인 보관함이 SQLite 저장 상한을 넘었습니다.",
+      "이메레스 개인 보관함이 SQLite 저장 상한을 넘었어요.",
     );
   }
   return serialized;
@@ -179,7 +179,7 @@ export function parseCanonicalEmeresLibraryItems(raw: string): StudioEmeresLibra
   ) {
     throw new StudioEmeresLibraryError(
       "library-too-large",
-      "이메레스 개인 보관함 저장값이 허용 크기를 넘었습니다.",
+      "이메레스 개인 보관함 저장값이 허용 크기를 넘었어요.",
     );
   }
   let parsed: unknown;
@@ -188,20 +188,20 @@ export function parseCanonicalEmeresLibraryItems(raw: string): StudioEmeresLibra
   } catch {
     throw new StudioEmeresLibraryError(
       "corrupt-data",
-      "이메레스 개인 보관함 JSON이 손상되었습니다.",
+      "이메레스 개인 보관함 JSON이 손상됐어요.",
     );
   }
   if (!Array.isArray(parsed)) {
     throw new StudioEmeresLibraryError(
       "corrupt-data",
-      "이메레스 개인 보관함 저장값은 배열이어야 합니다.",
+      "이메레스 개인 보관함 저장값은 배열이어야 해요.",
     );
   }
   const items = canonicalEmeresLibraryItems(parsed);
   if (JSON.stringify(items) !== raw) {
     throw new StudioEmeresLibraryError(
       "corrupt-data",
-      "이메레스 개인 보관함 저장값이 canonical 형식이 아닙니다.",
+      "이메레스 개인 보관함 저장값이 canonical 형식이 아니에요.",
     );
   }
   return items;
@@ -212,7 +212,7 @@ export function upsertEmeresLibraryItem(
   item: StudioEmeresLibraryItem,
 ): StudioEmeresLibraryItem[] {
   if (!isStudioEmeresLibraryItem(item)) {
-    throw new StudioEmeresLibraryError("invalid-item", "유효하지 않은 이메레스 항목입니다.");
+    throw new StudioEmeresLibraryError("invalid-item", "유효하지 않은 이메레스 항목이에요.");
   }
   return [item, ...items.filter((entry) => entry.id !== item.id)]
     .slice(0, MAX_EMERES_LIBRARY_ITEMS);

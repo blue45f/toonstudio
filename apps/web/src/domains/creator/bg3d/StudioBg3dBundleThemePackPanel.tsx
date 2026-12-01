@@ -74,7 +74,7 @@ export function StudioBg3dBundleThemePackPanel({
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setLoadError(error instanceof Error ? error.message : translateNow("studio.bg3dPanelStatus.bundleThemePack.loadFailed", "테마 팩을 불러오지 못했습니다."));
+          setLoadError(error instanceof Error ? error.message : translateNow("studio.bg3dPanelStatus.bundleThemePack.loadFailed", "테마 팩을 불러오지 못했어요."));
         }
       });
     return () => controller.abort();
@@ -205,20 +205,20 @@ export function StudioBg3dBundleThemePackPanel({
         ) : null}
       </h4>
       <p className="mt-1 text-xs leading-relaxed text-fg-3">
-        구매한 Creator Bundle의 배경 에셋을 테마별로 골라 장면에 배치합니다. 원본 모델 파일은
-        제공하지 않으며, 에셋은 서비스 안에서만 쓰는 참조로 들어가고 밖으로 나가는 것은 렌더된
-        이미지뿐입니다.
+        구매한 Creator Bundle의 배경 소재를 테마별로 골라 장면에 배치해요. 원본 모델 파일은
+        제공하지 않으며, 소재는 서비스 안에서만 쓰는 참조로 들어가고 밖으로 나가는 것은 렌더된
+        이미지뿐이에요.
       </p>
       {data && availability === "checking" ? (
-        <p role="status" className="mt-2 text-xs text-fg-3">{t("studio.bg3dPanelStatus.bundleThemePack.checkingAvailability", "에셋 배포 상태를 확인하는 중입니다.")}</p>
+        <p role="status" className="mt-2 text-xs text-fg-3">{t("studio.bg3dPanelStatus.bundleThemePack.checkingAvailability", "소재 배포 상태를 확인하는 중이에요.")}</p>
       ) : null}
       {data && availability === "unavailable" ? (
         <p
           role="alert"
           className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg-2"
         >
-          에셋 파일 배포가 아직 완료되지 않아 목록만 미리 볼 수 있습니다. 장면 배치는
-          배포가 끝난 뒤에 가능합니다.
+          소재 파일 배포가 아직 완료되지 않아 목록만 미리 볼 수 있어요. 장면 배치는
+          배포가 끝난 뒤에 가능해요.
         </p>
       ) : null}
 
@@ -230,7 +230,7 @@ export function StudioBg3dBundleThemePackPanel({
           </button>
         </div>
       ) : !data ? (
-        <p role="status" className="mt-2 text-xs text-fg-3">{t("studio.bg3dPanelStatus.bundleThemePack.loadingPacks", "테마 팩을 불러오는 중입니다.")}</p>
+        <p role="status" className="mt-2 text-xs text-fg-3">{t("studio.bg3dPanelStatus.bundleThemePack.loadingPacks", "테마 팩을 불러오는 중이에요.")}</p>
       ) : (
         <div className="mt-2 space-y-3">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="테마 팩 그룹">
@@ -245,7 +245,7 @@ export function StudioBg3dBundleThemePackPanel({
               <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-2">
                 <Users size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 배경 군중 캐릭터는 장면에 직접 배치하는 모델이 아니라, 배경 렌더에 사람 실루엣을
-                채우는 렌더 전용 소재입니다. 셰이퍼의 마네킹과는 섞지 않고 따로 관리합니다.
+                채우는 렌더 전용 소재예요. 셰이퍼의 마네킹과는 섞지 않고 따로 관리해요.
               </p>
               {data.crowdPacks.map((pack) => (
                 <div
@@ -269,7 +269,7 @@ export function StudioBg3dBundleThemePackPanel({
           ) : (
             <>
               <label htmlFor={searchId} className="block text-xs font-semibold text-fg-2">
-                에셋 검색
+                소재 검색
               </label>
               <div className="relative">
                 <Search
@@ -305,7 +305,7 @@ export function StudioBg3dBundleThemePackPanel({
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-semibold text-fg">{preset.label}</span>
                           <span className="text-[0.65rem] text-fg-3">
-                            완성된 장면 1개가 통째로 들어갑니다 · {formatBytes(asset.bytes)}
+                            완성된 장면 1개가 통째로 들어가요 · {formatBytes(asset.bytes)}
                           </span>
                         </span>
                         <button
@@ -331,11 +331,11 @@ export function StudioBg3dBundleThemePackPanel({
                 </div>
               ) : (
                 <p className="py-4 text-center text-xs text-fg-3">
-                  {t("studio.bg3dPanelStatus.bundleThemePack.groupEmpty", "이 그룹에는 아직 배치 가능한 에셋이 없습니다. 검색어나 그룹을 바꿔 주세요.")}
+                  {t("studio.bg3dPanelStatus.bundleThemePack.groupEmpty", "이 그룹에는 아직 배치 가능한 소재가 없어요. 검색어나 그룹을 바꿔 주세요.")}
                 </p>
               )}
               {pages > 1 ? (
-                <nav className="flex items-center justify-between gap-2" aria-label="에셋 페이지">
+                <nav className="flex items-center justify-between gap-2" aria-label="소재 페이지">
                   <button
                     type="button"
                     className={CONTROL}
@@ -357,9 +357,9 @@ export function StudioBg3dBundleThemePackPanel({
               ) : null}
 
               <p className="text-[0.65rem] leading-relaxed text-fg-3">
-                GLB 변환본이 없거나, 외부 텍스처를 참조하거나, 기기 예산을 넘어 보류 중인 에셋{" "}
+                GLB 변환본이 없거나, 외부 텍스처를 참조하거나, 기기 예산을 넘어 보류 중인 소재{" "}
                 {deferredTotal(data, packIndexesForGroup).toLocaleString("ko-KR")}종은 임베드 변환·회수가
-                끝나면 자동으로 이 목록에 편입됩니다.
+                끝나면 자동으로 이 목록에 편입돼요.
               </p>
               {data.pendingPacks.length > 0 ? (
                 <details className="rounded-lg border border-line bg-panel/60 px-2.5 py-2">

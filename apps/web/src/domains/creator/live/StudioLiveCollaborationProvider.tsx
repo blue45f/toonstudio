@@ -330,7 +330,7 @@ export function StudioLiveCollaborationProvider({
     if (transportPreference === "server" && !transportFactory) {
       setAvailability("error");
       setMode("server");
-      setError(frozenStatus3Text("studio.frozenStatus3.liveProv.noTeamConnection", "인증된 팀 연결 정보가 없어 이 기기 테스트 모드로 자동 전환하지 않았습니다. 다시 로그인해 주세요."));
+      setError(frozenStatus3Text("studio.frozenStatus3.liveProv.noTeamConnection", "인증된 팀 연결 정보가 없어 이 기기 테스트 모드로 자동 전환하지 않았어요. 다시 로그인해 주세요."));
       onRoomChange?.(null);
       return;
     }
@@ -359,7 +359,7 @@ export function StudioLiveCollaborationProvider({
       } catch (cause) {
         if (cancelled) return;
         setAvailability("error");
-        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.sessionCreateFailed", "공동작업 세션을 만들지 못했습니다.")));
+        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.sessionCreateFailed", "공동작업 세션을 만들지 못했어요.")));
         onRoomChange?.(null);
         return;
       }
@@ -390,7 +390,7 @@ export function StudioLiveCollaborationProvider({
         });
       } catch (cause) {
         setAvailability("error");
-        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.sessionCreateFailed", "공동작업 세션을 만들지 못했습니다.")));
+        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.sessionCreateFailed", "공동작업 세션을 만들지 못했어요.")));
         onRoomChange?.(null);
         return;
       }
@@ -467,7 +467,7 @@ export function StudioLiveCollaborationProvider({
             ? { ...previous, transportReady: true }
             : {
                 state: "syncing",
-                message: "팀 원고의 권위 상태를 확인하는 중입니다.",
+                message: "팀 원고의 권위 상태를 확인하는 중이에요.",
                 pendingCount: 0,
                 persistenceDurability:
                   (participantCanEdit || scopedWrite) && outboxScope ? "checking" : participantCanEdit || scopedWrite ? "unavailable" : "not-applicable",
@@ -530,7 +530,7 @@ export function StudioLiveCollaborationProvider({
           }
           nextRoom.updatePresence({ visibility: document.hidden ? "idle" : "active" });
         } catch (cause) {
-          if (!cancelled) setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.presenceNotifyFailed", "작업 상태를 팀에 알리지 못했습니다.")));
+          if (!cancelled) setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.presenceNotifyFailed", "작업 상태를 팀에 알리지 못했어요.")));
         }
       };
       const resyncPresenceSilently = () => {
@@ -551,7 +551,7 @@ export function StudioLiveCollaborationProvider({
         void probeStudioStorageQuota().then((quota) => {
           if (cancelled || quota.status !== "critical") return;
           setError((current) =>
-            current ?? `브라우저 로컬 저장 공간이 거의 가득 찼습니다(잔여 약 ${quota.remainingMb ?? 0}MB). 불필요한 캐시를 정리해 주세요.`,
+            current ?? `브라우저 로컬 저장 공간이 거의 가득 찼어요(잔여 약 ${quota.remainingMb ?? 0}MB). 불필요한 캐시를 정리해 주세요.`,
           );
         });
       }, 5 * 60_000);
@@ -647,7 +647,7 @@ export function StudioLiveCollaborationProvider({
                   () => crdtBinding!.flushAndWaitForDraftProtection(),
                 ).catch((promotionCause) => {
                   if (!cancelled) {
-                    setError(messageFrom(promotionCause, frozenStatus3Text("studio.frozenStatus3.liveProv.offlineMergeFailed", "오프라인 변경을 서버 정본에 합치지 못했습니다.")));
+                    setError(messageFrom(promotionCause, frozenStatus3Text("studio.frozenStatus3.liveProv.offlineMergeFailed", "오프라인 변경을 서버 정본에 합치지 못했어요.")));
                   }
                 });
               }
@@ -756,7 +756,7 @@ export function StudioLiveCollaborationProvider({
               if (!offlineBranchSession) return;
               offlineBranchRuntime = offlineBranchSession.runtime;
             } catch (offlineCause) {
-              if (!cancelled) setError(messageFrom(offlineCause, frozenStatus3Text("studio.frozenStatus3.liveProv.offlineOutboxFailed", "오프라인 변경 보관함을 준비하지 못했습니다. 온라인 공동 편집은 계속 사용할 수 있습니다.")));
+              if (!cancelled) setError(messageFrom(offlineCause, frozenStatus3Text("studio.frozenStatus3.liveProv.offlineOutboxFailed", "오프라인 변경 보관함을 준비하지 못했어요. 온라인 공동 편집은 계속 사용할 수 있어요.")));
               await closeOfflineBranch().catch(() => undefined);
             }
           }
@@ -769,20 +769,20 @@ export function StudioLiveCollaborationProvider({
             {
               offlineBranch: offlineBranchRuntime,
               flushAndWaitForDelivery: async (timeoutMs) => {
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
                 await readyBinding.flushAndWaitForDelivery(timeoutMs);
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
               },
               flushAndWaitForDraftProtection: async (timeoutMs) => {
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
                 const result = await readyBinding.flushAndWaitForDraftProtection(timeoutMs);
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
                 return result;
               },
               acknowledgeDraftProtection: async (protectedUpdateIds) => {
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
                 await readyBinding.acknowledgeDraftProtection(protectedUpdateIds);
-                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경되었습니다.");
+                if (cancelled || crdtBinding !== readyBinding) throw new Error("공동 편집 원고가 변경됐어요.");
               },
               admitNativePageMutation: frontierBindingModule.admitNativePageMutation,
               bindFrontierReconciliation: frontierBindingModule.bindStudioCrdtFrontierReconciliation,
@@ -827,7 +827,7 @@ export function StudioLiveCollaborationProvider({
           setLocks([]);
           setChatMessages([]);
           setAvailability("error");
-          setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.channelConnectFailed", "공동작업 채널에 연결하지 못했습니다.")));
+          setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.channelConnectFailed", "공동작업 채널에 연결하지 못했어요.")));
         }
       })();
 
@@ -890,7 +890,7 @@ export function StudioLiveCollaborationProvider({
       previousPageIdRef.current = currentPageId;
       room.updatePresence({ pageId: currentPageId, tool: currentTool });
     } catch (cause) {
-      setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.pageNotifyFailed", "현재 작업 페이지를 팀에 알리지 못했습니다.")));
+      setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.pageNotifyFailed", "현재 작업 페이지를 팀에 알리지 못했어요.")));
     }
   }, [currentPageId, currentTool, room]);
 
@@ -920,7 +920,7 @@ export function StudioLiveCollaborationProvider({
       !outboxScope ||
       !workId
     ) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryNoFrontier", "내보낼 수 있는 공동 편집 복구 frontier가 없습니다."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryNoFrontier", "내보낼 수 있는 공동 편집 복구 frontier가 없어요."));
     }
     const recoveryModule = await import( "./studio-crdt-recovery-vault");
     const currentBoundary =
@@ -928,13 +928,13 @@ export function StudioLiveCollaborationProvider({
         ? recoveryBoundaryRef.current
         : null;
     if (!currentBoundary) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryBoundaryUnknown", "현재 공동 편집 복구 경계를 확인할 수 없습니다."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryBoundaryUnknown", "현재 공동 편집 복구 경계를 확인할 수 없어요."));
     }
     const vault = recoveryModule.createStudioCrdtRecoveryVault();
     const entries = await vault.list(outboxScope, workId);
     const matchingEntry = findStudioLiveRecoveryBoundaryEntry(entries, currentBoundary);
     if (!matchingEntry) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryPreserving", "거부된 변경을 복구 저장소에 보존하는 중입니다. 잠시 뒤 다시 시도해 주세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.liveProv.recoveryPreserving", "거부된 변경을 복구 저장소에 보존하는 중이에요. 잠시 뒤 다시 시도해 주세요."));
     }
     await recoveryModule.downloadStudioCrdtRecoveryBundle({
       vault,
@@ -1006,7 +1006,7 @@ export function StudioLiveCollaborationProvider({
       try {
         return room.sendChatMessage(text) !== null;
       } catch (cause) {
-        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.chatSendFailed", "채팅 메시지를 보내지 못했습니다.")));
+        setError(messageFrom(cause, frozenStatus3Text("studio.frozenStatus3.liveProv.chatSendFailed", "채팅 메시지를 보내지 못했어요.")));
         return false;
       }
     },

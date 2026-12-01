@@ -1,3 +1,7 @@
+import { readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { validateEngineeringDiagram } from "./engineering-diagram-validate";
@@ -178,3 +182,16 @@ describe("게시된 기술 지도", () => {
   });
 });
 
+describe("무료 한도 지도 — ONNX 런타임 WASM 크기", () => {
+  it("설치된 onnxruntime-web의 JSEP WASM 실측 크기와 버전을 그대로 인용한다(UL-10)", () => {
+    // 앱은 모든 기기 안 ONNX 기능에 JSEP wasm 하나를 싣는다(studio-onnx-runtime-assets.ts). 버전을 올리면 이 행도 함께 고친다.
+    const wasm = createRequire(import.meta.url).resolve("onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm");
+    const manifest: unknown = JSON.parse(readFileSync(join(dirname(wasm), "..", "package.json"), "utf8"));
+    const version = typeof manifest === "object" && manifest !== null ? Reflect.get(manifest, "version") : undefined;
+    if (typeof version !== "string") throw new Error("onnxruntime-web 버전을 읽지 못했어요");
+    const bytes = statSync(wasm).size.toLocaleString("en-US");
+    const row = ENGINEERING_MAPS.find((map) => map.id === "free-tier")?.rows.find((entry) => entry.id === "onnx-runtime-web");
+    expect(row?.cells.limit?.ko).toContain(`런타임 WASM ${bytes} B(onnxruntime-web ${version} 설치 패키지 실측)`);
+    expect(row?.cells.limit?.en).toContain(`${bytes} B of runtime WASM (onnxruntime-web ${version}, measured from the installed package)`);
+  });
+});

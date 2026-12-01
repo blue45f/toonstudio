@@ -7,7 +7,7 @@ export function exactSelectionFromMask(mask: ColorRangeMask, featherPx = 0, thre
   threshold = Number.isFinite(threshold) ? Math.max(1, Math.min(255, Math.round(threshold))) : 128;
   const { width, height, alpha } = mask;
   assertExactSelectionSize(width, height);
-  if (alpha.length !== width * height) throw new RangeError("선택 마스크 크기가 일치하지 않습니다.");
+  if (alpha.length !== width * height) throw new RangeError("선택 마스크 크기가 일치하지 않아요.");
   const stride = width + 1;
   // 각 꼭짓점에서 출발하는 방향 비트. 모서리만 닿는 픽셀도 별도 루프로 유지한다.
   const edges = new Map<number, number>();
@@ -16,7 +16,7 @@ export function exactSelectionFromMask(mask: ColorRangeMask, featherPx = 0, thre
   for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
     if (!selected(x, y)) continue;
     if (edges.size > EXACT_SELECTION_MAX_AXIS * 32) {
-      throw new RangeError("원본 선택 경계가 처리 예산을 초과했습니다. 기존 선택을 유지합니다.");
+      throw new RangeError("원본 선택 경계가 처리 예산을 초과했어요. 기존 선택을 유지해요.");
     }
     const vertex = y * stride + x;
     if (!selected(x, y - 1)) add(vertex, 0);
@@ -37,7 +37,7 @@ export function exactSelectionFromMask(mask: ColorRangeMask, featherPx = 0, thre
       const bits = edges.get(vertex) ?? 0;
       const nextDirection = [(direction + 1) % 4, direction, (direction + 3) % 4, (direction + 2) % 4]
         .find((candidate) => (bits & (1 << candidate)) !== 0);
-      if (nextDirection === undefined) throw new Error("선택 경계를 완성하지 못했습니다. 기존 선택을 유지합니다.");
+      if (nextDirection === undefined) throw new Error("선택 경계를 완성하지 못했어요. 기존 선택을 유지해요.");
       const point = { x: vertex % stride, y: Math.floor(vertex / stride) };
       const previous = points.at(-1);
       const before = points.at(-2);
@@ -62,7 +62,7 @@ export function exactSelectionFromMask(mask: ColorRangeMask, featherPx = 0, thre
     const limits = normalizePixelSelectionHistoryLimits();
     // 기존 문서/Undo 예산을 넘어서는 경계는 일부를 버리는 대신 원본 선택을 보존한다.
     if (rings.length >= limits.maxSubpathsPerSnapshot || points.length > limits.maxPointsPerSubpath || pointCount > limits.maxPointsPerSnapshot) {
-      throw new RangeError("원본 선택 경계가 너무 복잡하여 일부를 생략하지 않고 작업을 중단했습니다. 기존 선택은 유지됩니다.");
+      throw new RangeError("원본 선택 경계가 너무 복잡하여 일부를 생략하지 않고 작업을 중단했어요. 기존 선택은 유지돼요.");
     }
     rings.push({ points: points.map((point) => ({ x: point.x / width, y: point.y / height })), area });
   }
@@ -76,7 +76,7 @@ export const EXACT_SELECTION_MAX_PIXELS = 16_777_216;
 export function assertExactSelectionSize(width: number, height: number): void {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
     || width > EXACT_SELECTION_MAX_AXIS || height > EXACT_SELECTION_MAX_AXIS || width * height > EXACT_SELECTION_MAX_PIXELS) {
-    throw new RangeError("원본 선택 이미지 크기가 처리 범위를 벗어났습니다. 해상도를 낮추지 않고 기존 선택을 유지합니다.");
+    throw new RangeError("원본 선택 이미지 크기가 처리 범위를 벗어났어요. 해상도를 낮추지 않고 기존 선택을 유지해요.");
   }
 }
 

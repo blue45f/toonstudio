@@ -397,14 +397,14 @@ describe("StudioMobileEditingDock", () => {
     expect(dock.getAttribute("data-studio-mobile-dock-expanded")).toBe("false");
     expect(within(dock).getByRole<HTMLButtonElement>("button", { name: "되돌리기 · 실행취소" }).disabled).toBe(true);
     expect(within(dock).getByRole<HTMLButtonElement>("button", { name: "다시 · 다시실행" }).disabled).toBe(false);
-    expect(within(dock).getByRole("button", { name: "되돌리기 · 실행취소" }).getAttribute("data-hint-description")).toContain("한 단계 되돌립니다");
+    expect(within(dock).getByRole("button", { name: "되돌리기 · 실행취소" }).getAttribute("data-hint-description")).toContain("한 단계 되돌려요");
     expect(within(dock).getByRole("button", { name: "다시 · 다시실행" }).getAttribute("data-hint-description")).toContain("다시 적용");
     expect(dock.querySelector("button button")).toBeNull();
     view.rerender(<StudioMobileEditingDock {...createProps({ isMobile: true, undoDisabled: false, redoDisabled: true })} />);
     dock = screen.getByRole("navigation", { name: "스튜디오 모바일 도구막대" });
     expect(within(dock).getByRole<HTMLButtonElement>("button", { name: "되돌리기 · 실행취소" }).disabled).toBe(false);
     expect(within(dock).getByRole<HTMLButtonElement>("button", { name: "다시 · 다시실행" }).disabled).toBe(true);
-    expect(within(dock).getByRole("button", { name: "되돌리기 · 실행취소" }).getAttribute("data-hint-description")).toContain("한 단계 되돌립니다");
+    expect(within(dock).getByRole("button", { name: "되돌리기 · 실행취소" }).getAttribute("data-hint-description")).toContain("한 단계 되돌려요");
     expect(within(dock).getByRole("button", { name: "다시 · 다시실행" }).getAttribute("data-hint-description")).toContain("다시 적용");
     view.rerender(
       <StudioMobileEditingDock
@@ -1623,7 +1623,7 @@ describe("StudioMobileEditingDock", () => {
     });
     expect(unavailableFilter.getAttribute("aria-disabled")).toBe("true");
     expect(unavailableFilter.getAttribute("aria-busy")).toBe("true");
-    expect(unavailableFilter.title).toBe("현재 페이지 합성본: 필터 미리보기를 준비하는 중입니다.");
+    expect(unavailableFilter.title).toBe("현재 페이지 합성본: 필터 미리보기를 준비하는 중이에요.");
     expect(unavailableFilter.tabIndex).toBe(0);
 
     view.rerender(
@@ -1754,7 +1754,7 @@ describe("StudioMobileEditingDock", () => {
     expect(fill.getAttribute("data-hint-description")).toContain(
       "래스터 이미지 레이어를 먼저 선택하세요.",
     );
-    expect(fill.getAttribute("data-hint-description")).toContain("안전한 단일 래스터 후보");
+    expect(fill.getAttribute("data-hint-description")).toContain("채울 수 있는 래스터 이미지 하나");
 
     fireEvent.click(fill);
     expect(setMenu).toHaveBeenCalledWith(null);
@@ -1833,7 +1833,7 @@ describe("StudioMobileEditingDock", () => {
     })} />);
     const eraser = screen.getByRole("button", { name: "지우개" });
     expect(eraser.getAttribute("aria-expanded")).toBe("false");
-    expect(eraser.getAttribute("data-hint-description")).toContain("굵기·강도·종류");
+    expect(eraser.getAttribute("data-hint-description")).toContain("굵기, 강도, 종류");
     fireEvent.click(eraser);
     expect(stableHandlers.activateCanvasTool).not.toHaveBeenCalled();
     const update = setMobileSheet.mock.calls[0]?.[0];
@@ -1903,6 +1903,23 @@ describe("StudioMobileEditingDock", () => {
     // 360×640 viewport they sat off the bottom of the sheet at every snap.
     expect(size.compareDocumentPosition(opacity) & follows).toBe(follows);
     expect(opacity.compareDocumentPosition(modeSwitch) & follows).toBe(follows);
+    for (const name of ["펜", "픽셀 펜", "지우개", "도형"]) {
+      const button = within(modeSwitch).getByRole("button", { name });
+      expect(button.textContent?.trim()).toBe(name);
+    }
+  });
+  it.each(["Escape", "닫기"])("지우개에서 연 설정은 %s 후 같은 도크 버튼으로 초점을 돌린다", (method) => {
+    const props = createProps({ isMobile: true, tool: "draw", drawMode: "eraser" });
+    const view = render(<StudioMobileEditingDock {...props} />);
+    const toolbar = screen.getByRole("toolbar", { name: "드로잉 도구" });
+    const eraser = within(toolbar).getByRole("button", { name: "지우개" });
+    fireEvent.click(eraser);
+    view.rerender(<StudioMobileEditingDock {...props} mobileSheet="draw" />);
+    const sheet = screen.getByRole("dialog", { name: "브러시 설정" });
+    if (method === "Escape") fireEvent.keyDown(sheet, { key: "Escape" });
+    else fireEvent.click(within(sheet).getByRole("button", { name: "브러시 설정 닫기" }));
+    expect(props.setMobileSheet).toHaveBeenLastCalledWith(null);
+    expect(document.activeElement).toBe(eraser);
   });
   it("shows the named kneaded eraser identity and low-density opacity on mobile", () => {
     const stableHandlers = createHandlers();

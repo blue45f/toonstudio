@@ -26,12 +26,12 @@ export function parseStudioHybridDccPrecisionInput(
   const skip = () => { while (/\s/u.test(text[index] ?? "")) index += 1; };
   const checked = (value: QuantityValue): QuantityValue => {
     if (!Number.isFinite(value.value) || Math.abs(value.value) > 1e12) {
-      throw new Error("계산 결과가 유한한 안전 범위를 벗어났습니다.");
+      throw new Error("계산 결과가 유한한 안전 범위를 벗어났어요.");
     }
     return value;
   };
   const atom = (depth: number): QuantityValue => {
-    if (depth > 16 || ++steps > 64) throw new Error("수식이 너무 복잡합니다.");
+    if (depth > 16 || ++steps > 64) throw new Error("수식이 너무 복잡해요.");
     skip();
     const char = text[index];
     if (char === "+" || char === "-") {
@@ -43,12 +43,12 @@ export function parseStudioHybridDccPrecisionInput(
       index += 1;
       const result = expression(depth + 1);
       skip();
-      if (text[index] !== ")") throw new Error("닫는 괄호가 필요합니다.");
+      if (text[index] !== ")") throw new Error("닫는 괄호가 필요해요.");
       index += 1;
       return result;
     }
     const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/iu.exec(text.slice(index));
-    if (!match) throw new Error("숫자, 단위, 사칙연산과 괄호만 사용할 수 있습니다.");
+    if (!match) throw new Error("숫자, 단위, 사칙연산과 괄호만 사용할 수 있어요.");
     index += match[0].length;
     skip();
     const unitMatch = /^(?:deg|rad|mm|cm|m|°|%)/iu.exec(text.slice(index));
@@ -69,16 +69,16 @@ export function parseStudioHybridDccPrecisionInput(
       const right = atom(depth);
       if (operator === "*") {
         if (left.dimension !== "scalar" && right.dimension !== "scalar") {
-          throw new Error("길이·각도끼리의 곱셈은 지원하지 않습니다. 배율을 사용하세요.");
+          throw new Error("길이·각도끼리의 곱셈은 지원하지 않아요. 배율을 사용하세요.");
         }
         left = checked({
           value: left.value * right.value,
           dimension: left.dimension === "scalar" ? right.dimension : left.dimension,
         });
       } else {
-        if (right.value === 0) throw new Error("0으로 나눌 수 없습니다.");
+        if (right.value === 0) throw new Error("0으로 나눌 수 없어요.");
         if (right.dimension !== "scalar" && right.dimension !== left.dimension) {
-          throw new Error("서로 다른 단위를 나눌 수 없습니다.");
+          throw new Error("서로 다른 단위를 나눌 수 없어요.");
         }
         left = checked({
           value: left.value / right.value,
@@ -106,9 +106,9 @@ export function parseStudioHybridDccPrecisionInput(
   };
   const result = expression(0);
   skip();
-  if (index !== text.length) throw new Error("해석할 수 없는 단위 또는 문자가 있습니다.");
+  if (index !== text.length) throw new Error("해석할 수 없는 단위 또는 문자가 있어요.");
   if (result.dimension !== "scalar" && result.dimension !== expected) {
-    throw new Error("이 변환에는 해당 단위를 사용할 수 없습니다.");
+    throw new Error("이 변환에는 해당 단위를 사용할 수 없어요.");
   }
   const value = result.value * (expected === "angle" && result.dimension === "scalar"
     ? Math.PI / 180 : 1);

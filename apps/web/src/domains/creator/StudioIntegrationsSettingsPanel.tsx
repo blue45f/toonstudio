@@ -80,7 +80,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
       </a>
 
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
-        <div className="flex items-center gap-1.5 text-sm font-medium text-fg-1">
+        <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
           <Images size={14} />
           무료 스톡 이미지 (Unsplash)
         </div>
@@ -123,7 +123,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
 
         {saveFailed ? (
           <span role="alert" className="text-[0.65rem] font-medium text-bad">
-            {r3c07StatusText("studio.panelStatus.r3c07.integrationsSettings.saveFailed", "키를 이 탭에 저장하지 못했어요. 시크릿 모드이거나 저장 공간이 부족하면 새로고침 때 키가 사라집니다.")}
+            {r3c07StatusText("studio.panelStatus.r3c07.integrationsSettings.saveFailed", "키를 이 탭에 저장하지 못했어요. 시크릿 모드이거나 저장 공간이 부족하면 새로고침 때 키가 사라져요.")}
           </span>
         ) : stockImageConfigured ? (
           <span className="inline-flex items-center gap-1 text-[0.65rem] font-medium text-good">

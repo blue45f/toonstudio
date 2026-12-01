@@ -217,7 +217,7 @@ describe("관리자 작업실 공통 계약", () => {
   it("멘토·점검 삭제와 근거 변경 후 완료 표시 유지를 차단한다", () => {
     const before = createAdminWorkspace(); before.mentor[0].status = "반영 완료"; before.checklist[0].done = true; before.checklist[0].verifiedAt = "2026-11-18";
     const removed = structuredClone(before); removed.mentor.shift(); removed.checklist.shift();
-    expect(validateWorkspaceTransition(before, removed, now).join(" ")).toContain("삭제할 수 없습니다");
+    expect(validateWorkspaceTransition(before, removed, now).join(" ")).toContain("삭제할 수 없어요");
     const changed = structuredClone(before); changed.mentor[0].source = "달라진 요청"; changed.checklist[0].source = "달라진 기준";
     expect(validateWorkspaceTransition(before, changed, now)).toHaveLength(2);
     changed.mentor[0].status = "미반영"; changed.checklist[0].done = false; changed.checklist[0].verifiedAt = "";

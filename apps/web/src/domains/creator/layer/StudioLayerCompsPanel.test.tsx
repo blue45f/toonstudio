@@ -219,7 +219,7 @@ describe("StudioLayerCompsPanel", () => {
       comps={[...comps, captureLayerComp("다른 곳에서 저장한 콤프", sampleLayers, "last-comp")]}
       onApplyComp={onApplyComp} onCompsChange={onCompsChange} />);
     expect((screen.getByRole("button", { name: "현재 보기 저장" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTitle("페이지마다 레이어 보기를 64개까지 저장할 수 있습니다")).toBeTruthy();
+    expect(screen.getByTitle("페이지마다 레이어 보기를 64개까지 저장할 수 있어요")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("textbox", { name: "저장할 보기 이름" }), { key: "Enter" });
     expect(onCompsChange).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox", { name: "저장할 보기 이름" })).toBeTruthy();

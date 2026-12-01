@@ -35,7 +35,7 @@ test("3D 데생 인형에서 그림체를 저장하고 새로 연 원고에서 �
   await panel.getByRole("slider", { name: /대비 미세 조정/ }).press("Home");
   await panel.getByRole("slider", { name: /대비 미세 조정/ }).press("ArrowRight");
   await panel.getByRole("button", { name: "새 그림체 저장", exact: true }).click();
-  await expect(panel.getByRole("status").filter({ hasText: "이 기기에 저장했습니다." })).toBeVisible({ timeout: 45_000 });
+  await expect(panel.getByRole("status").filter({ hasText: "이 기기에 저장했어요." })).toBeVisible({ timeout: 45_000 });
   await go();
   panel = await openDrawingStyle(page);
   const presets = panel.getByRole("combobox", { name: "이 기기의 그림체", exact: true });
@@ -79,7 +79,7 @@ test("선택한 이미지에 그림체 보정을 적용하면 PNG의 색이 바�
   await editor.getByRole("combobox", { name: "이미지 보정", exact: true }).selectOption("noir");
   await editor.getByRole("slider", { name: "대비 미세 조정" }).press("ArrowRight");
   await editor.getByRole("button", { name: "선택한 이미지에 보정 적용", exact: true }).click();
-  await expect(editor.getByRole("status").filter({ hasText: "현재 작업에 적용했습니다." })).toBeVisible();
+  await expect(editor.getByRole("status").filter({ hasText: "현재 작업에 적용했어요." })).toBeVisible();
   const after = await pixels();
   expect(after.image.width).toBe(before.image.width);
   expect(after.image.height).toBe(before.image.height);

@@ -26,10 +26,10 @@ function serializeWorkerError(
   if (error instanceof Error) {
     return {
       name: error.name || "Error",
-      message: error.message || "외곽선 Worker 실행에 실패했습니다.",
+      message: error.message || "외곽선 Worker 실행에 실패했어요.",
     };
   }
-  return { name: "Error", message: "외곽선 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "외곽선 Worker 실행에 실패했어요." };
 }
 
 workerScope.postMessage({

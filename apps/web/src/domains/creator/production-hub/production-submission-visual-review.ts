@@ -26,8 +26,8 @@ export interface PinnedSubmissionVisualSource {
 
 export class SubmissionVisualReviewCaptureRequired extends Error {
   constructor(readonly captureHref: string | null) {
-    super(captureHref ? "이 제출 정본의 고정 검수 이미지가 없습니다. 저장된 원본과 정확히 일치할 때만 이미지를 만들 수 있습니다."
-      : "이 제출 정본의 고정 검수 이미지가 없습니다. 편집 담당자가 같은 원본 버전에서 검수 이미지를 만들어야 합니다.");
+    super(captureHref ? "이 제출 정본의 고정 검수 이미지가 없어요. 저장된 원본과 정확히 일치할 때만 이미지를 만들 수 있어요."
+      : "이 제출 정본의 고정 검수 이미지가 없어요. 편집 담당자가 같은 원본 버전에서 검수 이미지를 만들어야 해요.");
   }
 }
 
@@ -99,14 +99,14 @@ export function resolveSubmissionVisualReview(
     const original = candidates.find((entry) => entry.revision.id === submission.revisionRef.id && entry.revision.artifactId === entry.artifactId
       && entry.revisionRef.digest === submission.revisionRef.digest && entry.revisionRef.lineage === submission.revisionRef.lineage
       && entry.scope.projectId === project.id && artifactWithinScope(entry.scope, deliverable.scope));
-    if (!original) throw new Error("제출본과 일치하는 고정 원고가 없습니다. 원고의 revision과 digest를 확인해 주세요.");
+    if (!original) throw new Error("제출본과 일치하는 고정 원고가 없어요. 원고의 revision과 digest를 확인해 주세요.");
     throw new SubmissionVisualReviewCaptureRequired(captureHrefFor(original.artifactId, submission.revisionRef));
   }
   const activeLinks = (aggregate.studioRevisionLinks ?? []).filter((link) => link.submissionId === submission.id && link.status !== "superseded");
   if (activeLinks.some((link) => link.projectId !== aggregate.projectId || link.workId !== project.workId
     || link.deliverableId !== submission.deliverableId || link.studioRevisionRef.id !== pinned.sourceRevisionRef.id
     || link.studioRevisionRef.digest !== submission.revisionRef.digest)) {
-    throw new Error("제출본의 Studio 연결과 고정 원고가 다릅니다. 연결을 확인한 뒤 다시 열어 주세요.");
+    throw new Error("제출본의 Studio 연결과 고정 원고가 달라요. 연결을 확인한 뒤 다시 열어 주세요.");
   }
   const refs = [
     ...aggregate.submissions.filter((entry) => entry.projectId === aggregate.projectId && entry.deliverableId === submission.deliverableId
@@ -205,9 +205,9 @@ export interface PinnedSubmissionPreviewOptions {
   readonly signal?: AbortSignal;
 }
 
-const previewMismatch = () => new Error("고정 원고 버전이 일치하지 않습니다. 제출본 연결을 다시 확인하세요.");
+const previewMismatch = () => new Error("고정 원고 버전이 일치하지 않아요. 제출본 연결을 다시 확인하세요.");
 function checkPreviewCancelled(signal?: AbortSignal) {
-  if (signal?.aborted) throw new DOMException("원고 이미지 조회를 취소했습니다.", "AbortError");
+  if (signal?.aborted) throw new DOMException("원고 이미지 조회를 취소했어요.", "AbortError");
 }
 function pinnedPreviewSource(source: PinnedSubmissionVisualSource) {
   const subject = parseStudioVirtualSpaceReviewSubject({ schemaVersion: 1, projectId: source.projectId, workId: source.workId,
@@ -221,7 +221,7 @@ function pinnedPreviewSource(source: PinnedSubmissionVisualSource) {
       || !/^[a-f0-9]{64}$/u.test(blob.sha256) || manifest.has(blob.ordinal)) throw previewMismatch();
     manifest.set(blob.ordinal, blob.sha256);
   }
-  if (!manifest.size) throw new Error("이 고정 원고에는 표시 가능한 이미지가 없습니다.");
+  if (!manifest.size) throw new Error("이 고정 원고에는 표시 가능한 이미지가 없어요.");
   return { subject, manifest };
 }
 function previewSequence(previousOrdinal = -1, sourceServerRevision: number | undefined = undefined) {
@@ -240,7 +240,7 @@ async function readPinnedPreviewBatch(source: PinnedSubmissionVisualSource, cont
   checkPreviewCancelled(signal);
   if (!result.ok) {
     if (result.reason === "preview-unavailable") throw new SubmissionVisualReviewCaptureRequired(source.captureHref);
-    throw new Error(result.reason === "version-mismatch" ? "고정 원고 버전이 일치하지 않습니다. 제출본 연결을 다시 확인하세요." : "이 원고의 Studio 검수가 닫혔습니다.");
+    throw new Error(result.reason === "version-mismatch" ? "고정 원고 버전이 일치하지 않아요. 제출본 연결을 다시 확인하세요." : "이 원고의 Studio 검수가 닫혔어요.");
   }
   if (!sameStudioVirtualSpaceReviewSubject(subject, parseStudioVirtualSpaceReviewSubject(result.subject))
     || result.previews.length < 1 || result.previews.length > 32) throw previewMismatch();
@@ -262,7 +262,7 @@ async function readPinnedPreviewBatch(source: PinnedSubmissionVisualSource, cont
   }
   if (result.nextCursor !== null) {
     const last = batch[batch.length - 1];
-    if (sequence.cursors.has(result.nextCursor)) throw new Error("원고 이미지 목록을 끝까지 확인하지 못했습니다. 다시 불러와 주세요.");
+    if (sequence.cursors.has(result.nextCursor)) throw new Error("원고 이미지 목록을 끝까지 확인하지 못했어요. 다시 불러와 주세요.");
     if (!previewCursor.safeParse(result.nextCursor).success || !last
       || result.nextCursor !== `${last.ordinal}.${last.sha256}`) throw previewMismatch();
     sequence.cursors.add(result.nextCursor);

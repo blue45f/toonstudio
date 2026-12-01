@@ -7,7 +7,7 @@ export function useStudioBg3dProSuiteHint() {
     id: "bg3d:viewport:prosuite",
     title: t("웹툰 컷 제작", "Webtoon shot production"),
     description: t(
-      "구도와 선화를 조절하고, 컷 디렉터에서 장면을 저장한 뒤, 원고 출력에서 PNG·PSD·ZIP을 만듭니다.",
+      "구도와 선화를 조절하고, 컷 디렉터에서 장면을 저장한 뒤, 원고 출력에서 PNG, PSD, ZIP을 만들어요.",
       "Adjust composition and line art, save scenes in the shot director, then export PNG, PSD and ZIP manuscripts.",
     ),
     preview: "camera-orbit" as const,

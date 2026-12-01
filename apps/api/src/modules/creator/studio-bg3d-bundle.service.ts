@@ -25,7 +25,7 @@ export function parseStudioBg3dBundleUploadManifest(value: unknown, key: StudioB
     const manifest = parseStudioBg3dSixPassBundleManifest(value);
     if (manifest.bundleId !== key.bundleId || manifest.renderRevisionId !== key.renderRevisionId) throw new Error("path mismatch");
     return manifest;
-  } catch { throw new BadRequestException("6패스 manifest와 revision 경로가 올바르지 않습니다."); }
+  } catch { throw new BadRequestException("6패스 manifest와 revision 경로가 올바르지 않아요."); }
 }
 @Injectable()
 export class StudioBg3dBundleService {
@@ -33,12 +33,12 @@ export class StudioBg3dBundleService {
     @Optional() @Inject(SUPABASE_OBJECT_STORAGE_PORT) private readonly objectStorage?: PrivateObjectStoragePort) {}
 
   private assertEnabled() {
-    if (!isStudioWorkAssetAdmissionOptedIn(process.env.STUDIO_WORK_ASSET_ADMISSION)) throw new ForbiddenException("협업 에셋 입장이 비활성화되어 6패스를 저장하지 않았습니다.");
+    if (!isStudioWorkAssetAdmissionOptedIn(process.env.STUDIO_WORK_ASSET_ADMISSION)) throw new ForbiddenException("협업 소재 등록이 꺼져 있어 6패스를 저장하지 않았어요.");
   }
   private async run<Value>(operation: () => Promise<Value>): Promise<Value> {
     try { return await operation(); }
     catch (error) {
-      if (error instanceof MembershipResourceQuotaError) throw new PayloadTooLargeException({ code: "studio_bg3d_bundle_quota", quota: error.quota, message: "현재 저장·파일·일일 업로드 한도에서 6패스를 저장할 수 없습니다. 품질이나 요금 한도를 자동 변경하지 않았습니다." });
+      if (error instanceof MembershipResourceQuotaError) throw new PayloadTooLargeException({ code: "studio_bg3d_bundle_quota", quota: error.quota, message: "현재 저장·파일·일일 업로드 한도에서 6패스를 저장할 수 없어요. 품질이나 요금 한도를 자동 변경하지 않았어요." });
       throw error;
     }
   }
@@ -72,7 +72,7 @@ export class StudioBg3dBundleService {
     const value = await this.run(() => this.repository.sealedChain(actor, key));
     const checked = buildStudioBg3dBundleSealedChain(key, value.revisions);
     if (value.version !== 1 || value.workId !== key.workId || value.bundleId !== key.bundleId || value.sealedTipRevisionId !== checked.sealedTipRevisionId)
-      studioBg3dBundleChainFailure("6패스 이력 응답의 작품·bundle·마지막 revision이 다릅니다.");
+      studioBg3dBundleChainFailure("6패스 이력 응답의 작품·bundle·마지막 revision이 달라요.");
     return checked;
   }
   async get(actor: string, key: StudioBg3dBundleKey) {
@@ -84,19 +84,19 @@ export class StudioBg3dBundleService {
     // 현재 ACL/배정은 파일 검증과 원격 업로드 전, repository commit 안에서 두 번 검사한다.
     const record = await this.run(() => this.repository.read(actor, key, "edit", context, role === "scene"));
     const artifact = studioBg3dBundleExpectedArtifact(record.manifest, role);
-    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.byteLength !== file.size || file.size !== artifact.byteSize || file.mimetype !== artifact.mimeType) throw new BadRequestException("6패스 출력의 크기·형식이 manifest와 다릅니다.");
+    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.byteLength !== file.size || file.size !== artifact.byteSize || file.mimetype !== artifact.mimeType) throw new BadRequestException("6패스 출력의 크기·형식이 manifest와 달라요.");
     try {
       if (role === "scene") {
         const actors = verifyStudioBg3dSixPassBundleSceneBytes(record.manifest, file.buffer, "work");
-        if (actors !== (record.linkedVrmHash ?? null)) throw new Error("고정 캐릭터가 봉인된 원본과 다릅니다.");
+        if (actors !== (record.linkedVrmHash ?? null)) throw new Error("고정 캐릭터가 봉인된 원본과 달라요.");
       } else { verifyStudioBg3dSixPassArtifactBytes(artifact, file.buffer); assertStudioBg3dBundlePngPixels(file.buffer); }
     }
-    catch { throw new BadRequestException("6패스 출력의 픽셀·장면·SHA-256을 확인하지 못했습니다."); }
+    catch { throw new BadRequestException("6패스 출력의 픽셀·장면·SHA-256을 확인하지 못했어요."); }
     const previous = record.artifacts.find((entry) => entry.role === role);
     if (previous) return { ...studioBg3dBundleReceipt(record, key.workId) };
-    if (record.state !== "prepared") throw new ConflictException("봉인한 6패스 revision을 변경할 수 없습니다.");
+    if (record.state !== "prepared") throw new ConflictException("봉인한 6패스 revision을 변경할 수 없어요.");
     const storage = this.objectStorage;
-    if (!storage) throw new ServiceUnavailableException("비공개 저장소가 준비되지 않았습니다.");
+    if (!storage) throw new ServiceUnavailableException("비공개 저장소가 준비되지 않았어요.");
     let object: PrivateObjectReference;
     try {
       const ready = await storage.verifyPrivatePurposeBuckets(undefined, ["source"]);
@@ -104,8 +104,8 @@ export class StudioBg3dBundleService {
       const opaque = (value: string) => createHash("sha256").update(value).digest("hex");
       object = PrivateObjectReferenceSchema.parse(await storage.uploadImmutable({ purpose: "source", contentType: artifact.mimeType, bytes: Uint8Array.from(file.buffer),
         controlMetadata: { documentId: `work-${opaque(key.workId)}`, operationId: `bg3d-${opaque(hashStudioBg3dSixPassBundleManifest(record.manifest) + role)}`, labels: { purpose: "source" } } }));
-    } catch { throw new ServiceUnavailableException("6패스 비공개 객체 업로드가 완료됐는지 확인할 수 없습니다. revision 상태를 조회한 뒤 같은 바이트로 재개하세요."); }
-    if (!studioBg3dBundleObjectMatches(record.manifest, role, object)) throw new ServiceUnavailableException("비공개 저장소의 6패스 객체 영수증이 원본과 다릅니다.");
+    } catch { throw new ServiceUnavailableException("6패스 비공개 객체 업로드가 완료됐는지 확인할 수 없어요. revision 상태를 조회한 뒤 같은 바이트로 재개하세요."); }
+    if (!studioBg3dBundleObjectMatches(record.manifest, role, object)) throw new ServiceUnavailableException("비공개 저장소의 6패스 객체 영수증이 원본과 달라요.");
     const saved = await this.run(() => this.repository.storeArtifact(actor, key, role, object, context));
     return { ...studioBg3dBundleReceipt(saved, key.workId) };
   }
@@ -116,14 +116,14 @@ export class StudioBg3dBundleService {
   }
   async download(actor: string, key: StudioBg3dBundleKey, role: StudioBg3dBundleArtifactRole) {
     const record = await this.run(() => this.repository.read(actor, key));
-    if (record.state !== "sealed") throw new ConflictException("봉인하지 않은 6패스 출력은 원고에서 참조하거나 다운로드할 수 없습니다.");
+    if (record.state !== "sealed") throw new ConflictException("봉인하지 않은 6패스 출력은 원고에서 참조하거나 다운로드할 수 없어요.");
     const artifact = record.artifacts.find((entry) => entry.role === role);
-    if (!artifact || !this.objectStorage) throw new ServiceUnavailableException("6패스 원본을 읽을 수 없습니다.");
+    if (!artifact || !this.objectStorage) throw new ServiceUnavailableException("6패스 원본을 읽을 수 없어요.");
     try {
       const signedRead = PrivateSignedReadUrlSchema.parse(await this.objectStorage.createSignedReadUrl({ object: artifact.object, expiresInSeconds: 120 }));
       const remaining = signedRead.expiresAtEpochMs - Date.now();
       if (remaining <= 0 || remaining > 120_000) throw new Error("invalid expiry");
       return { manifestHash: record.manifestHash, role, contentHash: artifact.object.digest, signedRead };
-    } catch { throw new ServiceUnavailableException("6패스 원본의 비공개 읽기 주소를 발급하지 못했습니다."); }
+    } catch { throw new ServiceUnavailableException("6패스 원본의 비공개 읽기 주소를 발급하지 못했어요."); }
   }
 }

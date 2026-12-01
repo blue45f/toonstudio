@@ -165,6 +165,7 @@ export function StudioAssetToolPopoverBody({
     addFocusLines,
     addFxOverlay,
     addRenderedImage,
+    insertSavedBg3dMaterial,
     addSceneTemplate,
     addSfxPreset,
     addSpeedLines,
@@ -193,11 +194,11 @@ export function StudioAssetToolPopoverBody({
     <>
               <StudioMenuPopoverHeader
                 icon={Folder}
-                title="템플릿 · 에셋"
-                description="컷 템플릿·콜라주·요소·장면·클립·효과·내 에셋을 한 메뉴에서 고릅니다."
+                title="템플릿 · 소재"
+                description="컷 템플릿, 콜라주, 요소, 장면, 클립, 효과, 내 소재를 한 메뉴에서 골라요."
               />
               <StudioMenuSubtabs
-                aria-label="에셋 메뉴 구역"
+                aria-label="소재 메뉴 구역"
                 activeId={menu}
                 onSelect={(id) => {
                   if (id === "asset") preloadStudioAssetMenuPanel();
@@ -211,7 +212,7 @@ export function StudioAssetToolPopoverBody({
                   { id: "scene", label: "장면", icon: Clapperboard, title: "장면 템플릿" },
                   { id: "clip", label: "클립", icon: Bookmark, title: "저장된 클립" },
                   { id: "sticker", label: "효과", icon: StickerIcon, title: "만화 효과·스티커" },
-                  { id: "asset", label: "내 에셋", icon: Library, title: "업로드·생성한 에셋" },
+                  { id: "asset", label: "내 소재", icon: Library, title: "업로드하거나 생성한 소재" },
                 ]}
               />
               {/* 참 바: 요소·효과에서 자주 쓰는 소재를 한 번에 붙이는 고정 바를 여기서 켜고 끈다. */}
@@ -220,8 +221,8 @@ export function StudioAssetToolPopoverBody({
                 <div className="grid gap-1.5 lg:max-h-80 lg:overflow-y-auto lg:pr-1">
                   <p className="px-1 text-[0.66rem] font-medium text-fg-3">캔버스 템플릿</p>
                   <p className="rounded-xl border border-line bg-card/75 px-2.5 py-2 text-[0.62rem] leading-relaxed text-fg-3">
-                    캔버스 전체를 바꾸는 템플릿은 <strong className="font-semibold text-fg-2">클릭·탭으로 적용</strong>합니다.
-                    위치를 고르는 도형·말풍선·에셋은 각 라이브러리에서 끌어 놓을 수 있어요.
+                    캔버스 전체를 바꾸는 템플릿은 <strong className="font-semibold text-fg-2">클릭·탭으로 적용</strong>해요.
+                    위치를 골라야 하는 도형, 말풍선, 소재는 각 라이브러리에서 끌어 놓을 수 있어요.
                   </p>
                   {TEMPLATE_GROUPS.map((group) => (
                     <div key={group.group} className="grid gap-1">
@@ -413,7 +414,7 @@ export function StudioAssetToolPopoverBody({
                         )}
                         {studioOptionalAssets.emeresSections.length > 0 && emeresSectionsFiltered.length === 0 && (
                           <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-dashed border-line p-4 text-center">
-                            <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없습니다.")}</p>
+                            <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없어요.")}</p>
                             <p className="mt-1 text-[0.66rem] text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
                           </div>
                         )}
@@ -682,7 +683,7 @@ export function StudioAssetToolPopoverBody({
                   )}
                   {!fxPickerHasResults && fxQuery !== "" && (
                     <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-dashed border-line p-4 text-center">
-                      <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없습니다.")}</p>
+                      <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없어요.")}</p>
                       <p className="mt-1 text-[0.66rem] text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
                     </div>
                   )}
@@ -720,6 +721,8 @@ export function StudioAssetToolPopoverBody({
                     renamingAssetName={renamingAssetName}
                     setRenamingAssetName={setRenamingAssetName}
                     handleRenameAsset={handleRenameAsset}
+                    onUseLocalBg3dAsset={insertSavedBg3dMaterial
+                      ? (asset) => insertSavedBg3dMaterial(asset, { closeMenu: true }) : undefined}
                     onUseLocalAsset={(asset) => completeStudioAssetInsertion(
                       () => insertStudioAssetWithBundleCredit(asset, addRenderedImage),
                       () => setMenu(null)

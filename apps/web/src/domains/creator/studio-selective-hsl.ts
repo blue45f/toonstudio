@@ -281,7 +281,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "autumn",
     label: "가을",
-    tip: "주황·노랑 채도를 올리고 초록은 채도를 낮춰 노랗게 틀어 단풍 색감을 냅니다.",
+    tip: "주황·노랑 채도를 올리고 초록은 채도를 낮춰 노랗게 틀어 단풍 색감을 내요.",
     value: normalizeSelectiveHsl({
       orange: { hue: 0, sat: 30, lum: 5 },
       yellow: { hue: 0, sat: 28, lum: 0 },
@@ -291,7 +291,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "clear-sky",
     label: "청량한 하늘",
-    tip: "파랑 채도와 휘도를 끌어올려 맑고 청량한 하늘을 만듭니다.",
+    tip: "파랑 채도와 휘도를 끌어올려 맑고 청량한 하늘을 만들어요.",
     value: normalizeSelectiveHsl({
       blue: { hue: 0, sat: 35, lum: 12 },
       aqua: { hue: 0, sat: 20, lum: 6 },
@@ -300,7 +300,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "skin-tone",
     label: "피부 보정",
-    tip: "주황(피부) 휘도를 살짝 올리고 채도를 낮춰 인물 피부를 화사하게 다듬습니다.",
+    tip: "주황(피부) 휘도를 살짝 올리고 채도를 낮춰 인물 피부를 화사하게 다듬어요.",
     value: normalizeSelectiveHsl({
       orange: { hue: 3, sat: -12, lum: 10 },
       red: { hue: 0, sat: -6, lum: 4 },
@@ -309,7 +309,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "vivid",
     label: "비비드",
-    tip: "모든 색 밴드의 채도를 끌어올려 또렷하고 강렬한 색감을 만듭니다.",
+    tip: "모든 색 밴드의 채도를 끌어올려 또렷하고 강렬한 색감을 만들어요.",
     value: normalizeSelectiveHsl({
       red: { hue: 0, sat: 25, lum: 0 },
       orange: { hue: 0, sat: 25, lum: 0 },
@@ -324,7 +324,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "vintage",
     label: "빈티지",
-    tip: "전체 채도를 낮추고 노랑을 따뜻하게 시프트해 빛바랜 필름 색감을 냅니다.",
+    tip: "전체 채도를 낮추고 노랑을 따뜻하게 시프트해 빛바랜 필름 색감을 내요.",
     value: normalizeSelectiveHsl({
       red: { hue: 0, sat: -25, lum: 0 },
       orange: { hue: 5, sat: -18, lum: 3 },
@@ -346,7 +346,7 @@ export const SELECTIVE_HSL_PRESETS: SelectiveHslPreset[] = [
   {
     id: "neon-pop",
     label: "네온 팝",
-    tip: "마젠타·보라·파랑 채도를 끌어올려 사이버펑크 네온 색감을 연출합니다.",
+    tip: "마젠타·보라·파랑 채도를 끌어올려 사이버펑크 네온 색감을 연출해요.",
     value: normalizeSelectiveHsl({
       magenta: { hue: 0, sat: 40, lum: 6 },
       purple: { hue: 0, sat: 35, lum: 4 },

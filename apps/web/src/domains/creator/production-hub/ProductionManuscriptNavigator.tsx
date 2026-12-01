@@ -111,7 +111,7 @@ export function CapabilityGrid({ aggregate, setView }: {
       <div>
         <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">CREATIVE OPERATIONS</p>
         <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-black text-fg">툰스튜디오에 통합된 제작 기능</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트·revision·권한을 사용합니다.</p>
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트, revision, 권한을 사용해요.</p>
       </div>
       <Badge className="border-good/35 bg-good/10 text-good"><CheckCircle2 className="mr-1 size-3.5" aria-hidden="true" />통합 운영</Badge>
     </div>
@@ -138,7 +138,7 @@ export function DemoWorkspace({ aggregate }: { readonly aggregate: ProductionPro
   const [view, setView] = useState<ManuscriptView>("processes");
   return <div className="space-y-4">
     <section className="rounded-3xl border border-accent/30 bg-accent-soft/20 p-5">
-      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-black text-fg">기능 미리보기 프로젝트</h2><p className="mt-1 text-sm leading-6 text-fg-2">실제 원고 revision과 검수 권한을 임의로 만들지 않습니다. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결됩니다.</p></div></div>
+      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-black text-fg">기능 미리보기 프로젝트</h2><p className="mt-1 text-sm leading-6 text-fg-2">실제 원고 revision과 검수 권한을 임의로 만들지 않아요. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결돼요.</p></div></div>
     </section>
     <CapabilityGrid aggregate={aggregate} setView={setView} />
     <div className="rounded-2xl border border-line bg-card p-4 text-xs text-fg-2">현재 선택: {VIEW_ITEMS.find((item) => item.id === view)?.label}</div>

@@ -537,3 +537,25 @@ describe("studio adjustment stack", () => {
       .toEqual({ amount: 0.4, scale: 80, seed: 42, mode: "screen" });
   });
 });
+
+describe("포스터화 계조 수(CSP Posterization 2~20)", () => {
+  const project = (engine: "posterize" | "cutout", levels: number) =>
+    studioAdjustmentOperationToFilterFields({
+      id: `levels-${engine}-${levels}`,
+      engine,
+      enabled: true,
+      params: { ...studioAdjustmentDefaultParams(engine), levels },
+    });
+
+  it("포스터화는 2~20단계를 그대로 쓰고 범위 밖은 2·20으로 자른다", () => {
+    expect(project("posterize", 15)).toMatchObject({ posterize: 15 });
+    expect(project("posterize", 20)).toMatchObject({ posterize: 20 });
+    expect(project("posterize", 99)).toMatchObject({ posterize: 20 });
+    expect(project("posterize", 1)).toMatchObject({ posterize: 2 });
+  });
+
+  it("오려내기 색면 수는 Photoshop Cutout 범위 2~8 을 그대로 지킨다", () => {
+    expect(project("cutout", 15)).toMatchObject({ posterize: 8 });
+    expect(project("cutout", 6)).toMatchObject({ posterize: 6 });
+  });
+});

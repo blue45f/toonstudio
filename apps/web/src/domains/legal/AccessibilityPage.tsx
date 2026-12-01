@@ -6,7 +6,7 @@ import { LegalRelatedDocs } from "./LegalDocTools";
 
 import Link from "@/shared/navigation/router-link";
 import { SectionArt } from "@/shared/components/section-art";
-import { Container } from "@/shared/components/section";
+import { PageShell } from "@/shared/components/layout/PageShell";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -21,12 +21,12 @@ const COPY = {
     items: [
       ["키보드와 포커스", "주요 탐색과 대화상자는 키보드로 이동할 수 있어야 하며, 포커스는 항상 화면에서 보여야 합니다."],
       ["터치와 펜", "모바일의 주요 터치 대상은 최소 44 CSS px을 기준으로 하고, 손가락과 펜 입력이 충돌하지 않도록 검증합니다."],
-      ["색상과 대비", "색상만으로 상태를 전달하지 않고 텍스트·아이콘·형태를 함께 사용합니다."],
+      ["색상과 대비", "색상만으로 상태를 전달하지 않고 텍스트와 아이콘, 형태를 함께 씁니다."],
       ["모션 감소", "운영체제의 모션 감소 설정을 존중하고 장식 애니메이션을 줄입니다."],
       ["확대와 반응형", "텍스트 확대와 좁은 화면에서도 핵심 정보와 행동이 가려지지 않도록 구성합니다."],
       ["Studio 작업공간", "캔버스 바깥의 도구, 레이어, 메뉴와 대화상자 접근성을 우선 검증하며 전문 그래픽 조작의 대체 경로를 계속 확장합니다."],
     ],
-    note: "접근성 문제가 작업을 막고 있다면 화면 이름, 사용 장치와 막힌 행동을 알려주세요. 가능한 재현 정보를 바탕으로 우선순위를 높여 수정합니다.",
+    note: "접근성 문제가 작업을 막고 있다면 화면 이름과 사용 장치, 막힌 행동을 알려 주십시오. 알려 주신 재현 정보를 바탕으로 우선순위를 높여 고칩니다.",
     feedback: "접근성 문제 제보",
     help: "도움말 센터",
     guide: "접근성 있는 웹툰 만들기",
@@ -60,7 +60,7 @@ export function AccessibilityPage() {
   useDocumentTitle(bi("접근성", "Accessibility"));
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
+    <PageShell surfaceKind="legal">
       <header className="max-w-3xl">
         <p className="eyebrow text-accent">{copy.eyebrow}</p>
         <h1 className="mt-3 text-pretty font-display text-[clamp(2rem,6vw,4.1rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">{copy.title}</h1>
@@ -97,6 +97,6 @@ export function AccessibilityPage() {
       </section>
 
       <LegalRelatedDocs currentHref="/accessibility" />
-    </Container>
+    </PageShell>
   );
 }

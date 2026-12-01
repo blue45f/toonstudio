@@ -48,7 +48,7 @@ function embeddedBudgetConstraint(
   return {
     category: "editability",
     gate: "blocking",
-    message: `검증된 이미지 ${Math.ceil(bytes / 1024 / 1024)}MB가 이 기기의 프로젝트 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘습니다. 파일을 나누거나 이미지를 줄여 주세요.`,
+    message: `검증된 이미지 ${Math.ceil(bytes / 1024 / 1024)}MB가 이 기기의 프로젝트 포함 한도 ${Math.round(maximum / 1024 / 1024)}MB를 넘어요. 파일을 나누거나 이미지를 줄여 주세요.`,
   };
 }
 
@@ -74,7 +74,7 @@ function boundedMessages(
     visible.push({
       category,
       severity,
-      message: `같은 유형의 추가 알림 ${messages.length - visible.length}건은 가져오기 결과에서 확인할 수 있습니다.`,
+      message: `같은 유형의 추가 알림 ${messages.length - visible.length}건은 가져오기 결과에서 확인할 수 있어요.`,
     });
   }
   return visible;
@@ -107,7 +107,7 @@ function canvasHeightConstraint(height: number): StudioInterchangeLossConstraint
   return {
     category: "resolution",
     gate: "blocking",
-    message: `적용될 페이지 높이 ${height.toLocaleString("ko-KR")}px가 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR")}px를 넘습니다. 원본을 나누거나 축소해 주세요.`,
+    message: `적용될 페이지 높이 ${height.toLocaleString("ko-KR")}px가 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_CANVAS_HEIGHT.toLocaleString("ko-KR")}px를 넘어요. 원본을 나누거나 크기를 줄여 주세요.`,
   };
 }
 
@@ -157,15 +157,15 @@ export function createStudioPsdImportLossPreview(
   constraints.push(...boundedMessages(result.skipped.map(resolveStudioPsdSkipEntry), "editability"));
   if (result.originalFile) constraints.push({
     category: "editability", severity: "notice",
-    message: "적용하면 원본 PSD를 이 기기에 그대로 보관하고 프로젝트에 연결합니다. 다른 기기로 옮길 때는 원본을 포함하는 프로젝트 아카이브를 사용하세요.",
+    message: "적용하면 원본 PSD를 이 기기에 그대로 보관하고 프로젝트에 연결해요. 다른 기기로 옮길 때는 원본이 들어 있는 프로젝트 아카이브를 써 주세요.",
   });
   if (result.compositeElement) constraints.push({
     category: "editability", severity: "notice",
-    message: "원본에 저장된 합성본을 선택하면 조정·효과·그룹 합성을 한 이미지로 유지합니다. 개별 레이어 편집과 텍스트 편집본은 레이어 방식에서 사용할 수 있어요.",
+    message: "원본에 저장된 합성본을 고르면 조정, 효과, 그룹 합성 결과를 한 장의 이미지로 그대로 가져와요. 개별 레이어 편집과 텍스트 편집본은 레이어 방식에서 쓸 수 있어요.",
   });
   if (originalLayerPixels) constraints.push({
     category: "resolution", severity: "notice",
-    message: "각 레이어의 원본 픽셀을 무손실 PNG로 보관합니다. 페이지에 맞춘 배치 크기는 저장 픽셀 크기와 다르며, 원본 PSD의 모든 편집 구조를 보존한다는 의미는 아닙니다.",
+    message: "각 레이어의 원본 픽셀을 무손실 PNG로 보관해요. 페이지에 맞춘 배치 크기는 저장 픽셀 크기와 달라요. 원본 PSD의 편집 구조가 모두 그대로 남는다는 뜻은 아니에요.",
   });
   const embeddedBytes = result.elements.reduce(
     (total, element) =>
@@ -256,14 +256,14 @@ export function createStudioOpenRasterImportLossPreview(
     constraints.push({
       category: "layers",
       severity: "warning",
-      message: "중첩 ORA 그룹은 시각적 불투명도와 표시 상태를 유지하면서 ‘상위 / 하위’ 이름의 단일 Studio 그룹으로 평탄화됩니다.",
+      message: "중첩된 ORA 그룹은 보이는 불투명도와 표시 상태를 그대로 두고 ‘상위 / 하위’ 이름의 Studio 그룹 하나로 합쳐져요.",
     });
   }
   if (result.groups.some((group) => group.opacity < 1 || group.blendMode !== "normal")) {
     constraints.push({
       category: "layers",
       severity: "warning",
-      message: "그룹 단위 opacity·blend 합성은 자식 레이어의 유효 값으로 근사됩니다. 겹치는 반투명 자식의 픽셀 결과는 원본과 달라질 수 있습니다.",
+      message: "그룹 단위 opacity와 blend 합성은 자식 레이어의 실제 값으로 근사해요. 반투명 자식 레이어가 겹치면 픽셀 결과가 원본과 달라질 수 있어요.",
     });
   }
   const height = canvasHeightConstraint(displayed.height);
@@ -332,7 +332,7 @@ export function createStudioCbzImportLossPreview(
     constraints.push({
       category: "pages",
       gate: "blocking",
-      message: `현재 ${Number.isSafeInteger(currentPageCount) && currentPageCount >= 0 ? currentPageCount.toLocaleString("ko-KR") : "확인 불가"}페이지에 CBZ ${result.pages.length.toLocaleString("ko-KR")}페이지를 더하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES.toLocaleString("ko-KR")}페이지를 넘습니다. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
+      message: `현재 ${Number.isSafeInteger(currentPageCount) && currentPageCount >= 0 ? currentPageCount.toLocaleString("ko-KR") : "확인 불가"}페이지에 CBZ ${result.pages.length.toLocaleString("ko-KR")}페이지를 더하면 프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES.toLocaleString("ko-KR")}페이지를 넘어요. 파일을 나누거나 기존 페이지를 정리해 주세요.`,
     });
   }
   const maximumAppliedHeight = Math.max(
@@ -351,14 +351,14 @@ export function createStudioCbzImportLossPreview(
     constraints.push({
       category: "resolution",
       severity: "notice",
-      message: `대표 페이지 ${sourceWidth.toLocaleString("ko-KR")}×${sourceHeight.toLocaleString("ko-KR")}px로 비교합니다. 전체 범위는 너비 ${minWidth.toLocaleString("ko-KR")}–${result.summary.maxWidth.toLocaleString("ko-KR")}px, 높이 ${minHeight.toLocaleString("ko-KR")}–${result.summary.maxHeight.toLocaleString("ko-KR")}px입니다.`,
+      message: `대표 페이지 ${sourceWidth.toLocaleString("ko-KR")}×${sourceHeight.toLocaleString("ko-KR")}px로 비교해요. 전체 페이지는 너비 ${minWidth.toLocaleString("ko-KR")}–${result.summary.maxWidth.toLocaleString("ko-KR")}px, 높이 ${minHeight.toLocaleString("ko-KR")}–${result.summary.maxHeight.toLocaleString("ko-KR")}px 사이에 있어요.`,
     });
   }
   if (displayed.width !== sourceWidth || displayed.height !== sourceHeight) {
     constraints.push({
       category: "resolution",
       severity: "notice",
-      message: `원본 픽셀은 보관하지만 ${options.canvasWidth.toLocaleString("ko-KR")}px Studio 페이지 폭에 맞춰 표시 크기를 조정합니다.`,
+      message: `원본 픽셀은 보관하지만 ${options.canvasWidth.toLocaleString("ko-KR")}px Studio 페이지 폭에 맞춰 표시 크기를 조정해요.`,
     });
   }
   return {

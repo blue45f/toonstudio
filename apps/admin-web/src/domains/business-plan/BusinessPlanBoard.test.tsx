@@ -81,7 +81,7 @@ describe("사업계획서 관리자 화면·서버 저장", () => {
     fireEvent.click(screen.getByRole("button", { name: "보드에 반영" }));
     expect(save).not.toHaveBeenCalled(); expect(screen.getByText(/검토 담당 · 원문 확인/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "서버에 저장" }));
-    await screen.findByText("사업계획서 기록을 서버에 저장했습니다.");
+    await screen.findByText("사업계획서 기록을 서버에 저장했어요.");
     expect(save.mock.calls[0][0].board.tasks[0]).toMatchObject({ status: "근거 확인 중", owner: "검토 담당", assignment: "인터뷰 근거 대조", nextAction: "원문 확인", sourceUrl: "https://example.com/report", notes: "후속 조사 필요" });
     expect(screen.getByText("서버 저장본과 동일")).toBeTruthy();
   });
@@ -102,7 +102,7 @@ describe("사업계획서 관리자 화면·서버 저장", () => {
     await show(); editFirstTask("첫 저장 대상"); save.mockRejectedValueOnce(new Error("서버 연결 끊김"));
     fireEvent.click(screen.getByRole("button", { name: "서버에 저장" }));
     await screen.findByRole("alert");
-    expect(screen.getByRole("alert").textContent).toMatch(/서버에 저장하지 못했습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/서버에 저장하지 못했어요/u);
     expect((await currentBoard()).tasks[0].notes).toBe("첫 저장 대상");
     editFirstTask("재시도 전 추가 편집");
     fireEvent.click(screen.getByRole("button", { name: "실패한 저장 다시 시도" }));
@@ -111,7 +111,7 @@ describe("사업계획서 관리자 화면·서버 저장", () => {
     expect((await currentBoard()).tasks[0].notes).toBe("재시도 전 추가 편집");
     expect(screen.getByText("서버 미저장 변경 있음")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "서버에 저장" }));
-    await screen.findByText("사업계획서 기록을 서버에 저장했습니다.");
+    await screen.findByText("사업계획서 기록을 서버에 저장했어요.");
     expect(save.mock.calls[2][0].expectedRevision).toBe(1);
     expect(save.mock.calls[2][0].mutationId).not.toBe(save.mock.calls[0][0].mutationId);
     expect(save.mock.calls[2][0].board.tasks[0].notes).toBe("재시도 전 추가 편집");
@@ -180,7 +180,7 @@ describe("사업계획서 관리자 화면·서버 저장", () => {
     await waitFor(() => expect(denied).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: "작업 추가" })).toBeNull();
     expect(screen.queryByRole("button", { name: "JSON 관리" })).toBeNull();
-    expect(screen.getByRole("alert").textContent).toMatch(/기록을 숨겼습니다/u);
+    expect(screen.getByRole("alert").textContent).toMatch(/기록을 숨겼어요/u);
     window.removeEventListener("toonstudio:business-plan-access-denied", denied);
   });
 

@@ -45,7 +45,7 @@ export function StudioSessionAgenda({ view, actorId, controller, busy, saving = 
       : session.kind === "mentoring" ? bt("멘토링 안건", "Mentoring agenda") : bt("장면별 검토 진행표", "Scene review agenda");
   return <section className="space-y-3 rounded-xl border border-line p-3" aria-label={titleText}>
     <h4 className="font-semibold">{titleText} · {entries.length}/32</h4>
-    <p className="text-xs text-fg-2">{bt("고정 원고의 페이지·컷에 검토 순서, 대사 제안, 담당자와 결론을 연결합니다. 순서·대사 변경은 세션의 제안이며 원본 편집·승인·공개를 실행하지 않습니다.", "Tie discussion order, dialogue proposals, participants and outcomes to pinned pages/cuts. These are session proposals, not manuscript edits, approval or publication.")}</p>
+    <p className="text-xs text-fg-2">{bt("고정 원고의 페이지와 컷에 검토 순서, 대사 제안, 담당자, 결론을 연결해요. 순서나 대사를 바꿔도 세션 안의 제안일 뿐이에요. 원본을 편집하거나 승인, 공개하지 않아요.", "Tie discussion order, dialogue proposals, participants and outcomes to pinned pages/cuts. These are session proposals, not manuscript edits, approval or publication.")}</p>
     <ol className="space-y-3">{entries.map((item, index) => <li key={item.id} className="rounded-lg border border-line p-3" aria-current={session.workflow?.activeAgendaItemId === item.id ? "step" : undefined}>
       <div className="flex flex-wrap items-start justify-between gap-2"><h5 className="min-w-0 break-words font-semibold">{index + 1}. {item.title}</h5>
         {session.workflow?.activeAgendaItemId === item.id ? <span role="status" className="text-xs text-accent">{bt("지금 진행 중", "Current item")}</span> : null}</div>
@@ -63,7 +63,7 @@ export function StudioSessionAgenda({ view, actorId, controller, busy, saving = 
       {item.outcome ? <p className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-panel p-3 text-sm"><strong>{bt("기록한 결론", "Recorded outcome")} · {name(item.outcome.authorUserId)}</strong><br />{item.outcome.body}</p>
         : editable ? <StudioSessionAgendaItemActions draftKey={prefix + ":item:" + item.id} actorId={actorId} saving={saving} key={item.id} item={item} sessionStatus={session.status} controller={controller} busy={busy} people={session.participantUserIds} name={name} /> : null}
     </li>)}</ol>
-    {!entries.length ? <p className="text-sm">{bt("아직 진행 안건이 없습니다. 고정 페이지를 골라 첫 안건을 추가하세요.", "No agenda items yet. Choose a pinned page to add the first item.")}</p> : null}
+    {!entries.length ? <p className="text-sm">{bt("아직 진행 안건이 없어요. 고정 페이지를 골라 첫 안건을 추가하세요.", "No agenda items yet. Choose a pinned page to add the first item.")}</p> : null}
     {editable ? <details className="rounded-lg border border-line p-3"><summary className="cursor-pointer text-sm font-semibold">{bt("새 안건 추가", "Add agenda item")}</summary>
       <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); void add(); }}>
         <fieldset disabled={saving || entries.length >= 32} className="space-y-3">
@@ -78,7 +78,7 @@ export function StudioSessionAgenda({ view, actorId, controller, busy, saving = 
             {session.participantUserIds.map((id) => <option key={id} value={id}>{name(id)}</option>)}</select></label>
           <button type="submit" className={control} disabled={busy || !chosen || !title.trim() || Boolean(assignee && !session.participantUserIds.includes(assignee))}>{bt("고정 원고에 안건 연결", "Attach agenda to pinned source")}</button>
         </fieldset>
-        {titleError || purposeError || dialogueError ? <p role="status" className="text-xs">{bt("이 탭의 초안 저장 공간을 사용할 수 없습니다. 화면을 닫기 전에 입력을 보관하세요.", "Tab draft storage is unavailable. Preserve your input before closing.")}</p> : null}
+        {titleError || purposeError || dialogueError ? <p role="status" className="text-xs">{bt("이 탭에 초안을 저장할 수 없어요. 화면을 닫기 전에 입력한 내용을 따로 보관하세요.", "Tab draft storage is unavailable. Preserve your input before closing.")}</p> : null}
       </form></details> : null}
   </section>;
 }

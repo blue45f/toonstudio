@@ -56,7 +56,7 @@ export function PlotrIdeaToWebtoonBar({
             <span>한 문장 아이디어 → 4컷 비주얼 웹툰</span>
           </h3>
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            떠오른 장면 한 줄만 적으면 카메라 구도·조명 무드·인물 팔레트·대사 말풍선까지 4컷 스토리보드로 바로 그려드려요.
+            떠오른 장면 한 줄만 적으면 카메라 구도, 조명 무드, 인물 팔레트, 대사 말풍선까지 4컷 스토리보드로 바로 그려드려요.
           </p>
         </div>
         <span className="rounded-full border border-line bg-card/80 px-2.5 py-1 text-[11px] font-semibold text-fg-2 tabular-nums">

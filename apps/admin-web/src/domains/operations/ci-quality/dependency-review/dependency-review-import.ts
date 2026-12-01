@@ -15,7 +15,7 @@ function canonical(value: unknown): unknown {
   return value;
 }
 async function fingerprint(value: Record<string, unknown>): Promise<string> {
-  if (!globalThis.crypto?.subtle) throw new Error("이 브라우저에서 JSON 원본 식별을 사용할 수 없습니다. HTTPS 또는 localhost에서 다시 시도하세요.");
+  if (!globalThis.crypto?.subtle) throw new Error("이 브라우저에서는 JSON 원본을 식별할 수 없어요. HTTPS나 localhost에서 다시 시도하세요.");
   // 내보낸 시각만 달라진 같은 원본은 동일한 가져오기로 취급한다.
   const content = Object.fromEntries(Object.entries(value).filter(([key]) => key !== "exportedAt"));
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canonical(content))));
@@ -24,7 +24,7 @@ async function fingerprint(value: Record<string, unknown>): Promise<string> {
 function siteRecord(value: unknown, now: number): ReviewRecord {
   const r = reviewObject(value, "Sites 작업 기록");
   const id = reviewText(r.id, "Sites 작업 ID", 80);
-  if (!Object.hasOwn(recordDefinitions, id)) throw new Error("이 보드에 대응하지 않는 Sites 작업 ID입니다.");
+  if (!Object.hasOwn(recordDefinitions, id)) throw new Error("이 보드에 대응하지 않는 Sites 작업 ID예요.");
   const definition = recordDefinitions[id as keyof typeof recordDefinitions];
   const texts = Object.fromEntries(reviewTextFields.map(key => [key, ["sourceStatus", "sourceResult"].includes(key) ? "" : key === "recordedResult" ? "미확인" : reviewText(r[key], key)]));
   return validateReviewRecord({
@@ -58,7 +58,7 @@ export async function prepareDependencyImport(input: string, board: DependencyRe
     records = source.records;
     snapshotSha = source.snapshot.sha;
   } else {
-    if (parsed.title !== SITE_TITLE) throw new Error("ToonStudio 의존성 및 CI 검증 Sites 내보내기인지 확인하세요. 기존 CI·QA JSON은 별도 메뉴에서 관리합니다.");
+    if (parsed.title !== SITE_TITLE) throw new Error("ToonStudio 의존성 및 CI 검증 Sites 내보내기인지 확인하세요. 기존 CI·QA JSON은 별도 메뉴에서 관리해요.");
     snapshotSha = validateReviewSnapshot(parsed.snapshot, now).sha;
     validateDependencyRows(parsed.dependencies);
     validatePrComparisons(parsed.prs);
@@ -66,7 +66,7 @@ export async function prepareDependencyImport(input: string, board: DependencyRe
     validateReviewHistory(parsed.history, now);
     reviewText(parsed.policy, "Sites 기록 정책");
     records = reviewArray(parsed.records, "Sites 작업 기록", 12).map(entry => siteRecord(entry, now));
-    if (records.length !== 12 || new Set(records.map(r => r.id)).size !== 12) throw new Error("중복 없는 Sites 작업 12개가 필요합니다.");
+    if (records.length !== 12 || new Set(records.map(r => r.id)).size !== 12) throw new Error("중복 없는 Sites 작업 12개가 필요해요.");
   }
   const exportedAt = reviewDate(parsed.exportedAt, "원본 내보낸 시각", now);
   const sourceJson = JSON.stringify(parsed);
@@ -83,9 +83,9 @@ export async function prepareDependencyImport(input: string, board: DependencyRe
 
 /** 충돌은 기본적으로 로컬 기록을 보존한다. 원본 전체는 내보내기에 포함되는 이력으로 보관한다. */
 export function applyDependencyImport(board: DependencyReviewBoard, plan: DependencyImportPlan, overwriteIds: string[] = [], now = Date.now()): DependencyReviewBoard {
-  if (plan.targetJson !== JSON.stringify(board)) throw new Error("가져오기 검토 이후 보드가 변경되었습니다. 다시 검토하세요.");
+  if (plan.targetJson !== JSON.stringify(board)) throw new Error("가져오기를 검토한 뒤 보드가 바뀌었어요. 다시 검토하세요.");
   if (plan.identical || board.imports.some(receipt => receipt.fingerprint === plan.fingerprint)) return board;
-  if (board.imports.length >= 20) throw new Error("가져오기 원본은 최대 20개입니다. 현재 JSON을 백업해 보존하세요.");
+  if (board.imports.length >= 20) throw new Error("가져오기 원본은 최대 20개예요. 현재 JSON을 백업해서 보존하세요.");
   const allowed = new Set(overwriteIds);
   const changes = new Map(plan.changes.map(change => [change.id, change]));
   let applied = 0;
@@ -95,7 +95,7 @@ export function applyDependencyImport(board: DependencyReviewBoard, plan: Depend
     if (!change) return current;
     if (change.conflict && !allowed.has(current.id)) { preserved += 1; return current; }
     const incoming = plan.records.find(record => record.id === current.id);
-    if (!incoming) throw new Error("검토한 가져오기 항목을 찾을 수 없습니다.");
+    if (!incoming) throw new Error("검토한 가져오기 항목을 찾을 수 없어요.");
     applied += 1;
     return validateReviewRecord({ ...incoming, revision: current.revision + 1, updatedAt: new Date(now).toISOString(), edited: true }, now);
   });

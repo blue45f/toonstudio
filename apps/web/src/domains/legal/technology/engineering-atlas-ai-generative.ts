@@ -16,20 +16,20 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
   title: t("역할로 나눈 참조, 후보로 쌓는 이미지 생성", "Role-split references, image results kept as candidates"),
   status: "configured",
   tagline: t(
-    "참조 이미지를 캐릭터·방법·화풍 세 역할로 나눠 보내고, 결과는 후보로 쌓아 사람이 선택·승인합니다.",
+    "참조 이미지를 캐릭터, 방법, 화풍의 세 역할로 나눠 보내고, 결과는 후보로 쌓아 사람이 고르고 승인합니다.",
     "References go out split into character, method and style roles, and results pile up as candidates a person selects and approves.",
   ),
   background: [
     t(
-      "AI에게 '이 캐릭터를 이 구도로 이 화풍으로 그려 줘'라며 사진 몇 장을 한꺼번에 주면, 얼굴만 따라 하라는 건지 구도를 따라 하라는 건지 뒤섞이기 쉽습니다. 그래서 ToonStudio는 참조 이미지에 '역할표'를 붙입니다. 캐릭터(누구인가), 방법(어떻게 찍는가: 카메라·구도·연출), 화풍(어떻게 그리는가) 세 가지입니다. 영화 현장에서 배우 사진, 콘티, 분위기 자료를 따로 나눠 감독에게 건네는 것과 같습니다.",
+      "AI에게 '이 캐릭터를 이 구도로 이 화풍으로 그려 줘'라며 사진 몇 장을 한꺼번에 주면, 얼굴만 따라 하라는 건지 구도를 따라 하라는 건지 뒤섞이기 쉽습니다. 그래서 ToonStudio는 참조 이미지에 '역할표'를 붙입니다. 캐릭터(누구인가), 방법(어떻게 찍는가: 카메라, 구도, 연출), 화풍(어떻게 그리는가) 세 가지입니다. 영화 현장에서 배우 사진, 콘티, 분위기 자료를 따로 나눠 감독에게 건네는 것과 같습니다.",
       "If you hand an AI several pictures at once and say 'draw this character in this composition in this style', it is easy for the instructions to blur: is it copying the face or the framing? So ToonStudio attaches a role label to each reference: character (who it is), method (how it is shot: camera, composition, staging) and style (how it is drawn). It is like a film crew giving the director the actor photos, the storyboard and the mood references as separate piles.",
     ),
     t(
-      "동작은 네 단계입니다. ① 참조를 역할별로 정리하고 한도를 검사합니다(전체 18개, 역할당 6개, 요청당 이미지 16개, 장당 12MiB, 합계 50MiB). 넘으면 유료 요청을 보내기 전에 막습니다. ② 역할마다 허용·제외 속성을 정한 프롬프트로 만듭니다(캐릭터는 얼굴·체형·의상만, 카메라·화풍·글자는 제외). 사용자가 쓴 메모는 지시가 아니라 '신뢰하지 않는 데이터'로만 싣습니다. ③ 내 이미지 키(OpenAI 호환 이미지 API)로 요청을 한 번만 보냅니다. 실패해도 자동 폴백·재시도는 없습니다. ④ 결과는 원본을 덮어쓰지 않고 후보로 쌓입니다.",
+      "동작은 네 단계입니다. ① 참조를 역할별로 정리하고 한도를 검사합니다(전체 18개, 역할당 6개, 요청당 이미지 16개, 장당 12MiB, 합계 50MiB). 넘으면 유료 요청을 보내기 전에 막습니다. ② 역할마다 허용·제외 속성을 정한 프롬프트로 만듭니다(캐릭터는 얼굴, 체형, 의상만, 카메라, 화풍, 글자는 제외). 사용자가 쓴 메모는 지시가 아니라 '신뢰하지 않는 데이터'로만 싣습니다. ③ 내 이미지 키(OpenAI 호환 이미지 API)로 요청을 한 번만 보냅니다. 실패해도 자동 폴백·재시도는 없습니다. ④ 결과는 원본을 덮어쓰지 않고 후보로 쌓입니다.",
       "It works in four steps. (1) References are sorted by role and checked against limits (18 in total, 6 per role, 16 images per request, 12 MiB per image, 50 MiB overall); beyond that the request is stopped before any paid call. (2) A prompt is built per role with allowed and excluded attributes (a character reference may carry only face, body and costume, never camera, style or text). Notes written by the user are carried only as 'untrusted data', never as instructions. (3) One request goes out with your own image key (an OpenAI-compatible image API); a failure gets no automatic fallback or retry. (4) Results never overwrite the original; they pile up as candidates.",
     ),
     t(
-      "후보는 '선택'과 '승인'이 다른 단계입니다. 선택은 미리보기를 바꾸는 것이고, 승인은 사람이 이 후보를 확정하겠다고 표시하는 것입니다. 후보마다 입력 지문(프롬프트·연속성·화면비·참조 서명을 묶은 가벼운 해시)을 저장해, 입력이 바뀐 뒤에는 승인 상태로 치지 않고 '낡음'으로 표시합니다. 같은 입력으로도 결과가 달라지는 생성 AI에서 어떤 후보가 어떤 입력에서 나왔는지 붙잡아 두는 장치입니다. 대안인 '결과로 바로 덮어쓰기'는 되돌리기와 비교, 권리 확인이 어렵습니다.",
+      "후보는 '선택'과 '승인'이 다른 단계입니다. 선택은 미리보기를 바꾸는 것이고, 승인은 사람이 이 후보를 확정하겠다고 표시하는 것입니다. 후보마다 입력 지문(프롬프트, 연속성, 화면비, 참조 서명을 묶은 가벼운 해시)을 저장해, 입력이 바뀐 뒤에는 승인 상태로 치지 않고 '낡음'으로 표시합니다. 같은 입력으로도 결과가 달라지는 생성 AI에서 어떤 후보가 어떤 입력에서 나왔는지 붙잡아 두는 장치입니다. 대안인 '결과로 바로 덮어쓰기'는 되돌리기와 비교, 권리 확인이 어렵습니다.",
       "For candidates, 'select' and 'approve' are different steps. Selecting changes the preview; approving is a person marking this candidate as final. Each candidate stores an input fingerprint (a lightweight hash of prompt, continuity, aspect ratio and reference signature), and once the input changes it is no longer treated as approved and is marked 'stale'. With a generative AI that returns different results for the same input, this pins down which candidate came from which input. The alternative, overwriting the work with the result right away, makes undo, comparison and rights checks hard.",
     ),
     t(
@@ -38,7 +38,7 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("참조 이미지를 캐릭터·방법·화풍 세 역할로 나눠 보냅니다", "References are sent split into character, method and style roles"),
+    t("참조 이미지를 캐릭터, 방법, 화풍 세 역할로 나눠 보냅니다", "References are sent split into character, method and style roles"),
     t("결과는 덮어쓰지 않고 후보로 쌓이며, 선택과 승인은 별개입니다", "Results pile up as candidates; selecting and approving are separate"),
     t("입력이 바뀐 뒤의 후보는 승인으로 치지 않고 '낡음'으로 표시", "A candidate whose input changed is not treated as approved but marked stale"),
     t("자동 무료 길은 텍스트 전용: 이미지는 내 키(BYOK)로만", "The automatic free route is text-only: images run on your own key (BYOK)"),
@@ -95,7 +95,7 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
     {
       feature: t("시나리오 → 콘티 이미지 후보", "Scenario → storyboard image candidates"),
       role: t(
-        "컷마다 1·2·4안을 후보로 만들고, 선택과 승인을 나누며, 입력이 바뀌면 낡음으로 표시합니다. 생성 도중 편집기가 바뀌면 결과를 적용하지 않고, 교체에 실패해도 이전에 검토한 이미지를 남깁니다.",
+        "컷마다 1, 2, 4안을 후보로 만들고, 선택과 승인을 나누며, 입력이 바뀌면 낡음으로 표시합니다. 생성 도중 편집기가 바뀌면 결과를 적용하지 않고, 교체에 실패해도 이전에 검토한 이미지를 남깁니다.",
         "Builds 1, 2 or 4 candidates per panel, separates selecting from approving, and marks them stale when the input changes. If the editor changes mid-run the result is not applied, and a failed replacement keeps the image reviewed earlier.",
       ),
       paths: [
@@ -165,7 +165,7 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "scenarioCandidateReviewStatus를 줄인 예제입니다. 실제 지문은 프롬프트·연속성·화면비·참조 서명을 안정적으로 직렬화해 해시로 만들고, 상태에는 실패(failed)도 있습니다. 후보는 장면당 최대 12개까지 보관합니다.",
+        "scenarioCandidateReviewStatus를 줄인 예제입니다. 실제 지문은 프롬프트, 연속성, 화면비, 참조 서명을 안정적으로 직렬화해 해시로 만들고, 상태에는 실패(failed)도 있습니다. 후보는 장면당 최대 12개까지 보관합니다.",
         "A trimmed scenarioCandidateReviewStatus. The real fingerprint hashes a stable serialization of prompt, continuity, aspect ratio and reference signature, and the status set also has 'failed'. At most 12 candidates are kept per scene.",
       ),
       source: "apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow.ts",
@@ -253,7 +253,7 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
   chapterIds: ["image-generation", "ai-routing", "licenses"],
   talk: {
     pitch: t(
-      "이미지 생성은 '결과를 덮어쓰지 않는' 구조입니다. 참조 이미지를 캐릭터·방법·화풍 세 역할로 나눠 한 번만 보내고, 결과는 후보로 쌓입니다. 사람이 후보를 선택해 미리 보고 승인해야 확정되며, 그 사이에 입력이 바뀌면 후보는 낡음으로 표시됩니다. 이미지는 자동 무료 길이 아니라 사용자 본인의 키로만 쓰고, 상태는 베타입니다.",
+      "이미지 생성은 '결과를 덮어쓰지 않는' 구조입니다. 참조 이미지를 캐릭터, 방법, 화풍 세 역할로 나눠 한 번만 보내고, 결과는 후보로 쌓입니다. 사람이 후보를 선택해 미리 보고 승인해야 확정되며, 그 사이에 입력이 바뀌면 후보는 낡음으로 표시됩니다. 이미지는 자동 무료 길이 아니라 사용자 본인의 키로만 쓰고, 상태는 베타입니다.",
       "Image generation is built never to overwrite results. References are split into character, method and style roles and sent once, and results pile up as candidates. A person selects and previews a candidate and must approve it to make it final; if the input changes in between, the candidate is marked stale. Images run only on the user's own key, not the automatic free route, and the status is beta.",
     ),
     analogy: t(
@@ -262,21 +262,21 @@ const IMAGE_GENERATION_PROVIDERS: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("무료로 이미지도 생성되나요?", "Can it generate images for free too?"),
+        question: t("무료로 이미지도 생성됩니까?", "Can it generate images for free too?"),
         answer: t(
-          "아니요. 자동 무료 풀은 텍스트 전용이고 이미지는 사용자 본인의 키(BYOK)로만 쓰며 비용은 제공자 계정에 청구됩니다. 서버에 Cloudflare 무료 이미지 어댑터가 있지만 어떤 컨트롤러도 호출하지 않습니다.",
+          "아닙니다. 자동 무료 풀은 텍스트 전용이고 이미지는 사용자 본인의 키(BYOK)로만 쓰며 비용은 제공자 계정에 청구됩니다. 서버에 Cloudflare 무료 이미지 어댑터가 있지만 어떤 컨트롤러도 호출하지 않습니다.",
           "No. The automatic free pool is text-only, and images run on the user's own key (BYOK) with the bill going to the provider account. The server holds a Cloudflare free image adapter, but no controller calls it.",
         ),
       },
       {
-        question: t("그냥 결과로 덮어쓰면 안 되나요?", "Why not just overwrite with the result?"),
+        question: t("그냥 결과로 덮어쓰면 안 됩니까?", "Why not just overwrite with the result?"),
         answer: t(
           "되돌리기와 비교, 권리 확인이 어려워집니다. 같은 입력으로도 결과가 달라지는 AI라서 후보 이력을 남기고, 사람이 확인했다는 표시(승인)를 따로 둡니다.",
           "Undo, comparison and rights checks become hard. Because the same input can give different results, candidates are kept as a history and an explicit human approval is recorded separately.",
         ),
       },
       {
-        question: t("캐릭터가 컷마다 똑같이 나오나요?", "Does the character come out the same in every panel?"),
+        question: t("캐릭터가 컷마다 똑같이 나옵니까?", "Does the character come out the same in every panel?"),
         answer: t(
           "보장하지 않습니다. 역할을 나눠 보내 일관성을 돕지만 실제 얼굴 일관성은 모델 품질에 달려 있습니다.",
           "It is not guaranteed. Splitting roles helps consistency, but actual face consistency depends on the model's quality.",
@@ -313,7 +313,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
   id: "music-generation-guarded",
   category: "ai",
   name: "Guarded AI music",
-  title: t("권리·예산·꺼짐 스위치로 감싼 AI 음악", "AI music behind rights, budget and an off switch"),
+  title: t("권리와 예산, 꺼짐 스위치로 감싼 AI 음악", "AI music behind rights, budget and an off switch"),
   status: "configured",
   tagline: t(
     "음악 생성은 권리 확인·일일 '초' 예산·접수 영수증을 통과해야 하고, 운영에서는 일부러 꺼 두었습니다.",
@@ -325,11 +325,11 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
       "Making music with AI costs money, and you must also ask who owns the result and how far it may be used (rights). So ToonStudio's music generation is not 'one button, instant song'; it opens only after three gates. Like entering a concert: show your ticket (rights check), seats must remain for the day (budget), and someone already admitted is not admitted again (receipt). And right now the door itself is locked in production.",
     ),
     t(
-      "서버 흐름은 이렇습니다. ① 로그인과 UUID 요청 ID(Idempotency-Key)가 있어야 합니다. ② 설정(브리프)을 검증합니다: 길이 15·30·45·60초, BPM 60~180, 악기 1~4개, 직접 쓴 가사, 그리고 '원본 콘텐츠 이용 권한과 외부 AI 전송 안내를 확인했다'는 rightsConfirmed가 true여야 합니다. ③ Redis Lua 한 번으로 중복 영수증, 사용자 하루 180초, 전체 하루 1,200초(코드 기본값)를 확인하고 기록합니다. ④ 그다음에야 ElevenLabs Music(music_v2_5)을 부르고 MP3인지와 크기(2,500,000바이트 이하)를 확인합니다. ⑤ 곡은 이 브라우저의 로컬 보관함(SQLite/OPFS, 최대 20곡)에 둡니다.",
+      "서버 흐름은 이렇습니다. ① 로그인과 UUID 요청 ID(Idempotency-Key)가 있어야 합니다. ② 설정(브리프)을 검증합니다: 길이 15, 30, 45, 60초, BPM 60~180, 악기 1~4개, 직접 쓴 가사, 그리고 '원본 콘텐츠 이용 권한과 외부 AI 전송 안내를 확인했다'는 rightsConfirmed가 true여야 합니다. ③ Redis Lua 한 번으로 중복 영수증, 사용자 하루 180초, 전체 하루 1,200초(코드 기본값)를 확인하고 기록합니다. ④ 그다음에야 ElevenLabs Music(music_v2_5)을 부르고 MP3인지와 크기(2,500,000바이트 이하)를 확인합니다. ⑤ 곡은 이 브라우저의 로컬 보관함(SQLite/OPFS, 최대 20곡)에 둡니다.",
       "The server flow goes like this. (1) A signed-in user and a UUID request ID (Idempotency-Key) are required. (2) The brief is validated: length 15, 30, 45 or 60 seconds, BPM 60 to 180, one to four instruments, self-written lyrics, and rightsConfirmed must be true, meaning the user confirmed the right to use the source content and the notice about external AI transfer. (3) One Redis Lua call checks and records the duplicate receipt, the per-user 180 seconds a day and the global 1,200 seconds a day (code defaults). (4) Only then is ElevenLabs Music (music_v2_5) called, and the reply is checked to be an MP3 of at most 2,500,000 bytes. (5) The track is stored in this browser's local library (SQLite/OPFS, up to 20 tracks).",
     ),
     t(
-      "무료 음악 크레딧은 많아 보여도 약관이 다릅니다. 저장소 문서(검증일 2026-09-25)는 ElevenLabs Music 무료 플랜을 개인 사용 전용으로, Suno·Mubert 무료 결과를 비상업용으로, Stable Audio 웹 무료 계정도 비상업 라이선스로 정리합니다. 그래서 운영에서는 ElevenLabs Music을 켜지 않고(STUDIO_MUSIC_ENABLED), 사이트 원곡은 키·과금·원격 전송이 없는 ACE-Step 1.5(MIT)를 로컬에서 돌려 만듭니다. 다른 공급자는 API를 부르지 않고 인계 매니페스트(autoPublish: false)로 시작해 청음과 권리 확인 뒤에만 게시 후보가 됩니다.",
+      "무료 음악 크레딧은 많아 보여도 약관이 다릅니다. 저장소 문서(검증일 2026-09-25)는 ElevenLabs Music 무료 플랜을 개인 사용 전용으로, Suno·Mubert 무료 결과를 비상업용으로, Stable Audio 웹 무료 계정도 비상업 라이선스로 정리합니다. 그래서 운영에서는 ElevenLabs Music을 켜지 않고(STUDIO_MUSIC_ENABLED), 사이트 원곡은 키, 과금, 원격 전송이 없는 ACE-Step 1.5(MIT)를 로컬에서 돌려 만듭니다. 다른 공급자는 API를 부르지 않고 인계 매니페스트(autoPublish: false)로 시작해 청음과 권리 확인 뒤에만 게시 후보가 됩니다.",
       "Free music credits can look generous while their terms differ. The repository's document (verified 2026-09-25) lists ElevenLabs Music's free plan as personal use only, Suno and Mubert free results as non-commercial, and Stable Audio's free web account as a non-commercial license. So production leaves ElevenLabs Music off (STUDIO_MUSIC_ENABLED), and the site's own tracks are made by running ACE-Step 1.5 (MIT) locally, with no key, no billing and no remote transfer. Other providers start from a handoff manifest (autoPublish: false) without any API call and become publishing candidates only after listening review and a rights check.",
     ),
     t(
@@ -339,7 +339,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("권리 확인(rightsConfirmed)이 없으면 요청 자체가 거절됩니다", "Without rights confirmation (rightsConfirmed) the request is rejected outright"),
-    t("Redis Lua 한 번으로 영수증·사용자·전체 '초' 예산을 확인", "One Redis Lua call checks the receipt and the per-user and global seconds budgets"),
+    t("Redis Lua 한 번으로 영수증, 사용자, 전체 '초' 예산을 확인", "One Redis Lua call checks the receipt and the per-user and global seconds budgets"),
     t("운영에서는 일부러 꺼 둠: 무료 플랜은 개인 사용 전용", "Deliberately off in production: the free plan is personal-use only"),
     t("사이트 원곡 15곡은 ACE-Step 1.5로 로컬 생성(키·과금 없음)", "The site's 15 original tracks were generated locally with ACE-Step 1.5 (no key, no billing)"),
   ],
@@ -381,7 +381,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
     {
       feature: t("음악 스튜디오 (오디오 에셋)", "Music studio (audio assets)"),
       role: t(
-        "장면·분위기·길이·BPM·악기·보컬을 브리프로 모아 생성하거나 외부 공급자 작업으로 넘깁니다. 생성 결과는 로컬 보관함에 두고, 외부 파일은 MP3·WAV(최대 20,000,000바이트)로 가져옵니다.",
+        "장면, 분위기, 길이, BPM, 악기, 보컬을 브리프로 모아 생성하거나 외부 공급자 작업으로 넘깁니다. 생성 결과는 로컬 보관함에 두고, 외부 파일은 MP3·WAV(최대 20,000,000바이트)로 가져옵니다.",
         "Gathers scene, mood, length, BPM, instruments and vocals into a brief to generate or to hand off to an external provider. Generated tracks go to the local library, and external files are imported as MP3 or WAV (up to 20,000,000 bytes).",
       ),
       paths: [
@@ -392,7 +392,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
       route: "/studio/assets/audio",
     },
     {
-      feature: t("음악 생성 서버 (접수·예산·공급자 호출)", "Music generation server (admission, budget, provider call)"),
+      feature: t("음악 생성 서버 (접수, 예산, 공급자 호출)", "Music generation server (admission, budget, provider call)"),
       role: t(
         "로그인과 요청 ID를 확인하고, 브리프를 검증한 뒤 Redis Lua로 예산과 영수증을 원자적으로 처리해야 공급자를 부릅니다. 스위치와 키가 없으면 503입니다.",
         "Checks sign-in and the request ID, validates the brief, and only after Redis Lua handles budget and receipt atomically does it call the provider. Without the switch and keys it answers 503.",
@@ -417,7 +417,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
     {
       feature: t("사이트 배경음악 (오리지널 OST 15곡)", "Site background music (15 original tracks)"),
       role: t(
-        "재생 목록의 15곡은 모두 ACE-Step 1.5로 로컬 생성한 곡이며, 재생기는 공급자·모델·생성 방식을 곡 정보로 보여 줍니다. 생성 기록은 곡마다 sidecar JSON과 해시로 남습니다.",
+        "재생 목록의 15곡은 모두 ACE-Step 1.5로 로컬 생성한 곡이며, 재생기는 공급자, 모델, 생성 방식을 곡 정보로 보여 줍니다. 생성 기록은 곡마다 sidecar JSON과 해시로 남습니다.",
         "All 15 tracks in the playlist were generated locally with ACE-Step 1.5, and the player shows provider, model and generation method as track info. Each track keeps its generation record as a sidecar JSON with hashes.",
       ),
       paths: [
@@ -508,7 +508,7 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "parseMusicBrief에서 핵심 규칙만 뽑은 예제입니다. 같은 검증을 브라우저 클라이언트와 서버가 모두 부르므로 한쪽을 우회해도 다른 쪽에서 막힙니다. 실제 코드는 모르는 키를 거부하고 분위기·용도·곡 구조 같은 열거형도 검사합니다.",
+        "parseMusicBrief에서 핵심 규칙만 뽑은 예제입니다. 같은 검증을 브라우저 클라이언트와 서버가 모두 부르므로 한쪽을 우회해도 다른 쪽에서 막힙니다. 실제 코드는 모르는 키를 거부하고 분위기, 용도, 곡 구조 같은 열거형도 검사합니다.",
         "Only the core rules of parseMusicBrief. Both the browser client and the server call the same validation, so bypassing one side is still caught by the other. The real code also rejects unknown keys and checks enumerations such as mood, purpose and song structure.",
       ),
       source: "packages/core/src/studio-music.ts",
@@ -557,21 +557,21 @@ const MUSIC_GENERATION_GUARDED: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 켜지 않나요?", "Why isn't it switched on?"),
+        question: t("왜 켜지 않습니까?", "Why isn't it switched on?"),
         answer: t(
           "저장소 운영 문서(검증일 2026-09-25)가 ElevenLabs Music 무료 플랜을 개인 사용 전용이라고 정리하고, 기존 음성 키를 음악에 재사용하거나 스위치를 켜지 말라고 적었습니다. 코드는 준비돼 있어 상업 이용이 가능한 플랜과 키, 비용 보호 서버가 갖춰지면 켤 수 있습니다.",
           "The repository's operations document (verified 2026-09-25) lists the ElevenLabs Music free plan as personal use only and says not to reuse the voice key for music or turn the switch on. The code is ready, so it can be enabled once a commercially usable plan, a key and the cost-protection service are in place.",
         ),
       },
       {
-        question: t("AI가 만든 음악의 저작권은요?", "What about copyright on AI-made music?"),
+        question: t("AI가 만든 음악의 저작권은 어떻게 됩니까?", "What about copyright on AI-made music?"),
         answer: t(
-          "법률 판단은 하지 않습니다. 코드는 권리 확인이 없으면 생성을 막고, 프롬프트에 기존 아티스트·곡·멜로디·목소리를 흉내 내지 말라는 지시를 고정하며, 게시 전에는 청음과 원본성 확인을 운영 절차로 요구합니다.",
+          "법률 판단은 하지 않습니다. 코드는 권리 확인이 없으면 생성을 막고, 프롬프트에 기존 아티스트, 곡, 멜로디, 목소리를 흉내 내지 말라는 지시를 고정하며, 게시 전에는 청음과 원본성 확인을 운영 절차로 요구합니다.",
           "No legal judgment is made. The code blocks generation without a rights confirmation, fixes an instruction in the prompt not to imitate any existing artist, song, melody or voice, and requires listening and originality checks before publishing as an operating procedure.",
         ),
       },
       {
-        question: t("생성 중 끊기면 다시 과금되나요?", "If it drops mid-generation, is it billed again?"),
+        question: t("생성 중 끊기면 다시 과금됩니까?", "If it drops mid-generation, is it billed again?"),
         answer: t(
           "자동으로 다시 보내지 않고, 접수 영수증이 남아 같은 요청 ID는 다시 과금되지 않습니다. 클라이언트 취소는 '공급자가 이미 처리했다면 과금될 수 있다'고 안내합니다.",
           "It is not resent automatically, and the receipt remains so the same request ID is never billed again. A client-side cancel warns that work the provider already processed may still be charged.",

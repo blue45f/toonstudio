@@ -179,7 +179,7 @@ describe("StudioPageListPane professional navigation", () => {
     expect(screen.getByRole("button", { name: "옥상 대치 선택" })).toBeTruthy();
     expect(screen.getByTestId("studio-page-item").getAttribute("draggable")).toBe("false");
     expect(itemProps).not.toHaveBeenCalled();
-    expect(screen.getByText(/드래그 정렬을 잠급니다/u)).toBeTruthy();
+    expect(screen.getByText(/드래그 정렬을 잠가요/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "페이지 검색어 지우기" }));
     fireEvent.change(screen.getByRole("combobox", { name: "페이지 필터" }), {

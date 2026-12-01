@@ -58,7 +58,7 @@ const ARTIFACT_LABELS: Readonly<Record<StudioArtifactRecord["kind"], string>> = 
   storyboard: "콘티",
   "canvas-2d": "작화 원고",
   "scene-3d": "3D·배경",
-  asset: "제작 에셋",
+  asset: "제작 소재",
   audio: "음성·BGM",
   localization: "식자·현지화",
   "review-snapshot": "검수 스냅샷",

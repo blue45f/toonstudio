@@ -24,7 +24,7 @@ export function ProductionCreateProjectEntry({ actorId }: { readonly actorId: st
       className={buttonClass({ variant: "outline", size: "lg", className: "gap-2" })}>
       <Plus className="size-4" aria-hidden="true" />{loading ? bt("불러오는 중…", "Loading…") : bt("제작 프로젝트 만들기", "Create production project")}
     </button>
-    {error ? <p role="alert" className="text-xs text-bad">{bt("생성 화면을 불러오지 못했습니다. 다시 눌러 불러와 주세요.", "Could not load creation. Press the button to try again.")}</p> : null}
+    {error ? <p role="alert" className="text-xs text-bad">{bt("만들기 화면을 불러오지 못했어요. 버튼을 다시 눌러 주세요.", "Could not load creation. Press the button to try again.")}</p> : null}
     {Dialog && open ? <Dialog actorId={actorId} onClose={() => setOpen(false)} /> : null}
   </div>;
 }

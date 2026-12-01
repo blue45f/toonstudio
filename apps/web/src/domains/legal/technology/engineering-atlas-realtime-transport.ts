@@ -32,7 +32,7 @@ export const ENGINEERING_ATLAS_REALTIME_TRANSPORT: readonly EngineeringAtlasEntr
         "The browser opens one connection, mainly over HTTP/3 (QUIC), and creates streams and datagrams on it. ToonStudio's socket code implements exactly the socket contract the existing WebSocket adapter expects, so the protocol (ticket, welcome handshake, resume) stays unchanged and only the transport swaps. Streams have no message boundaries, so JSON is sent with a 4-byte length in front, and datagrams may carry only cursor publish frames of the presence channel, keeping one in flight and the latest one waiting.",
       ),
       t(
-        "대안은 지금 쓰는 WebSocket(TCP, 서버 지원이 넓음)과 WebRTC 데이터 채널(비신뢰 모드가 가능하지만 연결 수립이 무겁고 서버가 받기에도 번거로움)입니다. WebTransport의 브라우저 API는 W3C 후보 권고안(2026-07-30 스냅샷)이고, MDN은 2026년 3월부터 최신 기기와 브라우저에서 동작하는 'Baseline 2026 Newly available'로 표시하되 일부 기능은 지원 수준이 다르다고 덧붙입니다. 서버 쪽 HTTP/3 규격은 아직 IETF 인터넷 초안(draft-ietf-webtrans-http3-16, 작업반 최종 검토 단계)이며 RFC가 아닙니다. 이 세 가지는 외부 문서 기준이며 2026-10-08에 W3C·MDN·IETF 문서를 열어 확인한 내용이라 이후 바뀔 수 있습니다.",
+        "대안은 지금 쓰는 WebSocket(TCP, 서버 지원이 넓음)과 WebRTC 데이터 채널(비신뢰 모드가 가능하지만 연결 수립이 무겁고 서버가 받기에도 번거로움)입니다. WebTransport의 브라우저 API는 W3C 후보 권고안(2026-07-30 스냅샷)이고, MDN은 2026년 3월부터 최신 기기와 브라우저에서 동작하는 'Baseline 2026 Newly available'로 표시하되 일부 기능은 지원 수준이 다르다고 덧붙입니다. 서버 쪽 HTTP/3 규격은 아직 IETF 인터넷 초안(draft-ietf-webtrans-http3-16, 작업반 최종 검토 단계)이며 RFC가 아닙니다. 이 세 가지는 외부 문서 기준이며 2026-10-08에 W3C, MDN, IETF 문서를 열어 확인한 내용이라 이후 바뀔 수 있습니다.",
         "Alternatives are the WebSocket now in use (TCP, widely supported by servers) and WebRTC data channels (which can run unreliably, but are heavy to set up and awkward for a server to terminate). The browser API of WebTransport is a W3C Candidate Recommendation (snapshot of 30 July 2026), and MDN labels it 'Baseline 2026 Newly available', working across the latest devices and browsers since March 2026, while adding that some parts differ in support. The HTTP/3 mapping on the server side is still an IETF Internet-Draft (draft-ietf-webtrans-http3-16, in working-group last call) and not an RFC. These three statements follow external documents, checked by opening the W3C, MDN and IETF pages on 2026-10-08, and may change later.",
       ),
       t(
@@ -277,21 +277,21 @@ export function createReader(onMessage: (message: unknown) => void): (chunk: Uin
       ),
       questions: [
         {
-          question: t("그래서 WebSocket보다 빨라지나요?", "So is it faster than WebSocket?"),
+          question: t("그래서 WebSocket보다 빨라집니까?", "So is it faster than WebSocket?"),
           answer: t(
             "이론상 한 패킷이 늦어도 다른 스트림이 막히지 않고 커서는 유실을 허용해 지연의 꼬리가 줄 수 있습니다. 하지만 이 저장소에서 측정한 적이 없고, 지금은 켜지지도 않습니다.",
             "In theory, one late packet does not block other streams and cursors tolerate loss, so the tail of the latency could shrink. But it has never been measured in this repository, and it is not switched on today.",
           ),
         },
         {
-          question: t("왜 지금 켜지 않나요?", "Why is it not switched on now?"),
+          question: t("왜 지금 켜지 않습니까?", "Why is it not switched on now?"),
           answer: t(
             "서버가 필요합니다. 코드 주석은 지금의 Cloudflare Workers·Durable Objects가 WebTransport를 종단할 수 없다고 적고, 공식 문서에서도 지원 안내를 찾지 못했습니다. 클라이언트에도 엔드포인트를 넘기는 설정 경로가 없습니다.",
             "A server is needed. A code comment says today's Cloudflare Workers and Durable Objects cannot terminate WebTransport, and no support guidance was found in the official documentation. The client also has no settings path that passes an endpoint.",
           ),
         },
         {
-          question: t("브라우저가 지원하지 않으면요?", "What if the browser does not support it?"),
+          question: t("브라우저가 지원하지 않으면 어떻게 됩니까?", "What if the browser does not support it?"),
           answer: t(
             "소켓 팩토리를 만드는 시점에 지원 여부를 감지해 곧바로 WebSocket으로 넘어가고, 세션 수립이 실패해도 같은 시도 안에서 다음 제공자로 넘어갑니다.",
             "Support is detected when the socket factory is created and it moves straight on to WebSocket; a failed session setup also moves to the next provider within the same attempt.",
@@ -299,7 +299,7 @@ export function createReader(onMessage: (message: unknown) => void): (chunk: Uin
         },
       ],
       pitfall: t(
-        "'WebSocket을 곧 대체한다'거나 '더 빠르다'고 말하지 마세요. 운영 경로는 WebSocket뿐이고, 켜는 설정 경로도 서버 종단도 없습니다. 제작 스토리 챕터 34의 상태 라벨 '설정 필요'를 설정만 바꾸면 켜진다는 뜻으로 읽지 마세요. 켜려면 호출부 코드 변경과 서버 개발이 필요합니다. 표준 성숙도도 함께 말하세요. 브라우저 API는 후보 권고안, 서버 쪽 규격은 아직 초안입니다.",
+        "'WebSocket을 곧 대체한다'거나 '더 빠르다'고 말하면 안 됩니다. 운영 경로는 WebSocket뿐이고, 켜는 설정 경로도 서버 종단도 없습니다. 제작 스토리 챕터 34의 상태 라벨 '설정 필요'를 설정만 바꾸면 켜진다는 뜻으로 읽으면 안 됩니다. 켜려면 호출부 코드 변경과 서버 개발이 필요합니다. 표준 성숙도도 함께 말하십시오. 브라우저 API는 후보 권고안, 서버 쪽 규격은 아직 초안입니다.",
         "Do not say it will soon replace WebSocket or that it is faster. The only production path is WebSocket, and there is neither a settings path to switch it on nor a server termination. Do not read the status label 'Setup required' in story chapter 34 as 'it turns on by changing settings': switching it on needs a code change at the call site and server development. Mention the maturity of the standards too: the browser API is a Candidate Recommendation and the server-side protocol is still a draft.",
       ),
     },

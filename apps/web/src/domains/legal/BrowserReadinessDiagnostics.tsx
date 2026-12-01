@@ -170,7 +170,7 @@ export function BrowserReadinessDiagnostics() {
         <div className="border-t border-line p-4 sm:p-6">
           <p className="max-w-3xl text-sm leading-6 text-fg-2">
             {bt(
-              "저장·3D·오프라인 기능의 기본 지원 상태만 기기 안에서 확인합니다. 파일·계정·프로젝트 내용은 읽거나 전송하지 않습니다.",
+              "저장, 3D, 오프라인 기능의 기본 지원 상태만 기기 안에서 확인해요. 파일과 계정, 프로젝트 내용은 읽거나 보내지 않아요.",
               "Only the basic support for saving, 3D and offline features is checked on this device. Files, accounts and project content are never read or sent.",
             )}
           </p>

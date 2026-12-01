@@ -316,7 +316,7 @@ export function planGen3dV3Pipeline(input: Gen3dV3PipelinePlanInput): Gen3dV3Pip
 
   if (selectedModel === "P1-20260311") {
     if (input.quad && input.requestedModel === "P1-20260311") {
-      hardErrors.push("P1-20260311 모델은 삼각형(Triangle) 메쉬만 지원합니다 (quad 사용 불가, P2-20260801 권장).");
+      hardErrors.push("P1-20260311 모델은 삼각형(Triangle) 메쉬만 지원해요 (quad 사용 불가, P2-20260801 권장).");
     }
     if (input.smartLowPoly) strippedParams.push(P1_INCOMPATIBLE_PARAMS[1]!);
     if (input.generateParts) strippedParams.push(P1_INCOMPATIBLE_PARAMS[2]!);
@@ -325,26 +325,26 @@ export function planGen3dV3Pipeline(input: Gen3dV3PipelinePlanInput): Gen3dV3Pip
 
   if (typeof input.faceLimit === "number") {
     if (selectedModel === "P1-20260311" && (input.faceLimit < 50 || input.faceLimit > 20_000)) {
-      hardErrors.push(`P1-20260311 face_limit 범위는 50..20000 입니다 (입력값: ${input.faceLimit}).`);
+      hardErrors.push(`P1-20260311 face_limit은 50~20000 사이여야 해요(입력값: ${input.faceLimit}).`);
     } else if (selectedModel === "P2-20260801") {
       const maxP2 = input.quad ? 25_000 : 50_000;
       if (input.faceLimit < 48 || input.faceLimit > maxP2) {
-        hardErrors.push(`P2-20260801 face_limit 범위는 48..${maxP2} 입니다 (입력값: ${input.faceLimit}).`);
+        hardErrors.push(`P2-20260801 face_limit은 48~${maxP2} 사이여야 해요(입력값: ${input.faceLimit}).`);
       }
     } else if (selectedModel === "v3.1-20260211" || selectedModel === "H3.1-20260901") {
       const maxV31 = input.quad ? 150_000 : 2_000_000;
       if (input.faceLimit < 1_000 || input.faceLimit > maxV31) {
-        hardErrors.push(`${selectedModel} face_limit 범위는 1000..${maxV31} 입니다 (입력값: ${input.faceLimit}).`);
+        hardErrors.push(`${selectedModel} face_limit은 1000~${maxV31} 사이여야 해요(입력값: ${input.faceLimit}).`);
       }
     }
   }
 
   if (input.generateParts && (input.texture || input.pbr || input.quad)) {
-    hardErrors.push("generate_parts 활성화 시 texture=false, pbr=false, quad=false 여야 합니다.");
+    hardErrors.push("generate_parts 활성화 시 texture=false, pbr=false, quad=false 여야 해요.");
   }
 
   if (input.exportUv === false && (input.texture ?? true)) {
-    softWarnings.push("texture 또는 pbr 활성 상태에서는 export_uv=false 가 무시되고 UV가 생성됩니다.");
+    softWarnings.push("texture 또는 pbr 활성 상태에서는 export_uv=false 가 무시되고 UV가 생성돼요.");
   }
 
   const poseSpec = buildGen3dPoseControlSpec(
@@ -357,10 +357,10 @@ export function planGen3dV3Pipeline(input: Gen3dV3PipelinePlanInput): Gen3dV3Pip
     const step = steps[idx]!;
     const upstream = steps.slice(0, idx);
     if (step === "complete" && !upstream.includes("segment")) {
-      hardErrors.push("후처리 'complete'(mesh_completion) 단계는 선행 'segment'(mesh_segmentation) 단계가 필수입니다.");
+      hardErrors.push("후처리 'complete'(mesh_completion) 단계는 선행 'segment'(mesh_segmentation) 단계가 필수예요.");
     }
     if (step === "retarget" && !upstream.includes("rig")) {
-      hardErrors.push("후처리 'retarget'(animate_retarget) 단계는 선행 'rig'(animate_rig) 단계가 필수입니다.");
+      hardErrors.push("후처리 'retarget'(animate_retarget) 단계는 선행 'rig'(animate_rig) 단계가 필수예요.");
     }
   }
 
@@ -371,20 +371,20 @@ export function planGen3dV3Pipeline(input: Gen3dV3PipelinePlanInput): Gen3dV3Pip
 
   if (steps.includes("retarget")) {
     if (rawAnims.length === 0) {
-      hardErrors.push("'retarget' 단계에는 최소 1개의 애니메이션 프리셋이 필요합니다.");
+      hardErrors.push("'retarget' 단계에는 최소 1개의 애니메이션 프리셋이 필요해요.");
     }
     if (rawAnims.length > 5) {
-      hardErrors.push(`'retarget' 단계는 최대 5개의 애니메이션만 지원합니다 (입력값: ${rawAnims.length}개).`);
+      hardErrors.push(`'retarget' 단계는 최대 5개의 애니메이션만 지원해요 (입력값: ${rawAnims.length}개).`);
     }
     if (rigType === "avian" || rigType === "others") {
       skippedRetarget = true;
       softWarnings.push(
-        `rig_type='${rigType}' 골격은 내장 애니메이션 프리셋이 없어 retarget 단계를 건너뛰고 리깅된 메쉬만 유지합니다.`,
+        `rig_type='${rigType}' 골격은 내장 애니메이션 프리셋이 없어 retarget 단계를 건너뛰고 리깅된 메쉬만 유지해요.`,
       );
     } else {
       for (const anim of rawAnims) {
         if (!BIPED_ONLY_PRESETS.has(anim)) {
-          hardErrors.push(`지원하지 않는 애니메이션 프리셋입니다: ${anim}`);
+          hardErrors.push(`지원하지 않는 애니메이션 프리셋이에요: ${anim}`);
         } else if (rigType !== "biped" && (anim === "preset:idle" || anim === "preset:walk")) {
           const suffix = anim.slice("preset:".length);
           swappedAnimations.push(`preset:${rigType}:${suffix}`);
@@ -396,7 +396,7 @@ export function planGen3dV3Pipeline(input: Gen3dV3PipelinePlanInput): Gen3dV3Pip
   }
 
   if (steps.includes("convert") && input.packUv && input.exportFormat !== "glb" && input.exportFormat !== "obj") {
-    softWarnings.push("pack_uv 옵션은 GLB 및 OBJ 포맷에서만 적용됩니다.");
+    softWarnings.push("pack_uv 옵션은 GLB 및 OBJ 포맷에서만 적용돼요.");
   }
 
   const stepBreakdown: Array<{ readonly step: string; readonly endpoint: string; readonly credits: number }> = [
@@ -727,7 +727,7 @@ export function buildWebtoon3dBackgroundCluster(
 
   const labelMap: Readonly<Record<Webtoon3dBackgroundClusterInput["presetId"], string>> = {
     "korean-alley-commercial": "한국형 상가 골목 & 편의점·간판 클러스터",
-    "school-rooftop-sunset": "학교 옥상·펜스·급수탑 노을 클러스터",
+    "school-rooftop-sunset": "학교 옥상, 펜스, 급수탑 노을 클러스터",
     "fantasy-palace-courtyard": "로맨스판타지 황궁 회랑·분수대 클러스터",
   };
 

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Paalala tungkol sa Generative AI na Larawan",
-  "studio.aiNotice.description": "Lumilikha ang function na ito ng mga imahe gamit ang generative AI (OpenAI). Ang mga badge ng AI ay ipinapakita sa mga ginawang resulta.",
+  "studio.aiNotice.description": "Lumilikha ang function na ito ng mga imahe gamit ang generative AI. Kung mayroon kang sariling API key para sa imahe, ang provider ng key na iyon ang gagamitin; kung wala, ang libreng image AI ng ToonStudio (Cloudflare Workers AI) ang gagamitin, at ipapadala sa provider na iyon ang paglalarawang ilalagay mo. Ang mga badge ng AI ay ipinapakita sa mga ginawang resulta.",
   "studio.aiNotice.ruleCopyright": "Huwag gumawa ng mga akda o karakter ng ibang tao, o ng mukha ng mga totoong tao.",
   "studio.aiNotice.ruleAccuracy": "Ang mga resulta ng AI ay maaaring hindi tumpak o naiiba sa kung ano ang nilayon.",
   "studio.aiNotice.ruleResponsibility": "Ikaw ang may pananagutan sa paggamit ng mga larawang iyong nilikha.",

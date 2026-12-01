@@ -4,6 +4,10 @@ import { BRUSH_STUDIO_V6_TOPOLOGIES, brushStudioV6Topology } from "./brush-studi
 import { planBrushStudioV6ProviderRuntime } from "./brush-studio-v6-provider-runtime";
 import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "./brush-studio-v6-recipe-catalog";
 import {
+  dedupeBrushStudioV6Recipes,
+  resolveCanonicalBrushStudioV6RecipeId,
+} from "./brush-studio-v6-recipe-dedupe";
+import {
   BRUSH_STUDIO_V6_DEFAULT_LICENSE_PROFILE,
   brushStudioV6LicenseProfileAllows,
   brushStudioV6ProviderManifestForNode,
@@ -61,6 +65,7 @@ const NODE_SPECS: readonly CompactNode[] = [
   ["pigment-open-km-spectral", "pigment", "main", "live", "pigment", "permissive"],
   ["pigment-colormix-lab", "pigment", "main", "live", "pigment", "permissive"],
   ["pigment-latent", "pigment", "main", "live", "pigment", "internal"],
+  ["pigment-km7-spectral", "pigment", "webgpu", "live", "pigment", "internal"],
 
   ...BRUSH_STUDIO_V6_TOPOLOGIES.map((entry): CompactNode => [entry.id, "carrier", "main", "live", "carrier", entry.rights ?? "internal"]),
   ["input-pointer-v3", "input", "input-worker", "preview", "input", "internal", ["pressure"]],
@@ -84,6 +89,7 @@ const LABELS: Readonly<Record<string, string>> = Object.freeze({
   "pigment-open-km-spectral": "open-km · 합성 분광 K/S",
   "pigment-colormix-lab": "ColorMix.js · Lab 비교",
   "pigment-latent": "ToonStudio Latent Pigment",
+  "pigment-km7-spectral": "7밴드 분광 KM (WebGPU)",
 
   "input-pointer-v3": "Pointer Input V3", "motion-direct": "Direct", "motion-adaptive-ema": "Adaptive EMA", "motion-spring": "Spring", "motion-google-ink": "Google Ink Modeler", "motion-brush-inertia": "Brush Inertia", "motion-lazy-leash": "Lazy Leash",
   "carrier-webgpu-centerline": "WebGPU Centerline", "carrier-perfect-outline": "Perfect Freehand Outline", "carrier-google-mesh": "Google Ink Mesh", "carrier-webgpu-ribbon": "WebGPU Tilt Ribbon", "carrier-libmypaint-dabs": "libmypaint Dabs", "carrier-hokusai-dabs": "Hokusai Dabs", "carrier-krita-hairy": "Krita Hairy Carrier", "carrier-webgpu-particles": "WebGPU Particle Stream", "carrier-p5-flow": "p5.brush Flow Carrier",
@@ -116,7 +122,7 @@ function metric(id: string, domain: BrushStudioV6Domain, kind: "latency" | "fide
 
 export const BRUSH_STUDIO_V6_NODES: readonly BrushStudioV6NodeDescriptor[] = Object.freeze(NODE_SPECS.map(([id, slot, domain, phase, authority, rights, requires = []]) => {
   const [accepts, emits] = ports(slot); const label = labelFor(id);
-  return Object.freeze({ id, label, slot, provider: providerFor(id), description: brushStudioV6Topology(id)?.description ?? brushStudioV7AdvancedSurface(id)?.description ?? `${label}을(를) 브러시 구성의 ${slot} 단계에서 실행합니다.`, domain, phase, authority, accepts, emits, requires: Object.freeze([...requires]), rights, latency: metric(id, domain, "latency"), fidelity: metric(id, domain, "fidelity"), uniqueness: metric(id, domain, "uniqueness"), memory: metric(id, domain, "memory"), tags: Object.freeze([slot, providerFor(id)]) });
+  return Object.freeze({ id, label, slot, provider: providerFor(id), description: brushStudioV6Topology(id)?.description ?? brushStudioV7AdvancedSurface(id)?.description ?? `${label}을(를) 브러시 구성의 ${slot} 단계에서 실행해요.`, domain, phase, authority, accepts, emits, requires: Object.freeze([...requires]), rights, latency: metric(id, domain, "latency"), fidelity: metric(id, domain, "fidelity"), uniqueness: metric(id, domain, "uniqueness"), memory: metric(id, domain, "memory"), tags: Object.freeze([slot, providerFor(id)]) });
 }));
 const NODE_BY_ID = new Map(BRUSH_STUDIO_V6_NODES.map((entry) => [entry.id, entry]));
 
@@ -174,9 +180,19 @@ export const BRUSH_STUDIO_V6_RECIPES: readonly BrushStudioV6Recipe[] = Object.fr
   ),
 );
 
+/** 12슬롯 완전 중복 별칭을 제외한 정본 V6 레시피 목록(카탈로그 노출용). */
+export const BRUSH_STUDIO_V6_CANONICAL_RECIPES: readonly BrushStudioV6Recipe[] =
+  dedupeBrushStudioV6Recipes(BRUSH_STUDIO_V6_RECIPES);
+
 export function brushStudioV6NodesForSlot(slot: BrushStudioV6Slot): readonly BrushStudioV6NodeDescriptor[] { return BRUSH_STUDIO_V6_NODES.filter((entry) => entry.slot === slot); }
 export function brushStudioV6Node(id: string): BrushStudioV6NodeDescriptor { return nodeFor(id); }
-export function createBrushStudioV6Program(recipeId = "clean-ink"): BrushStudioV6Program { return (BRUSH_STUDIO_V6_RECIPES.find((entry) => entry.id === recipeId) ?? BRUSH_STUDIO_V6_RECIPES[0]!).create(); }
+export function createBrushStudioV6Program(recipeId = "clean-ink"): BrushStudioV6Program {
+  const direct = BRUSH_STUDIO_V6_RECIPES.find((entry) => entry.id === recipeId);
+  if (direct) return direct.create();
+  const canonicalId = resolveCanonicalBrushStudioV6RecipeId(recipeId);
+  const canonical = BRUSH_STUDIO_V6_RECIPES.find((entry) => entry.id === canonicalId);
+  return (canonical ?? BRUSH_STUDIO_V6_RECIPES[0]!).create();
+}
 
 export function normalizeBrushStudioV6Program(value: unknown): BrushStudioV6Program {
   const source = obj(value); if (source.schemaVersion !== 6) return createBrushStudioV6Program();
@@ -228,24 +244,24 @@ export function analyzeBrushStudioV6Program(
 ): BrushStudioV6Analysis {
   const program = normalizeBrushStudioV6Program(input); const nodes = brushStudioV6ActiveNodes(program); const p = new Set(program.slots.physics); const issues: BrushStudioV6Issue[] = [];
   const providerPlan = planBrushStudioV6ProviderRuntime(nodes, licenseProfile);
-  for (const node of nodes) for (const requirement of node.requires) if (!capability(c, requirement)) issues.push(issue(`capability-${node.id}-${requirement}`, "error", `${node.label} 실행 불가`, `${requirement} 기능이 현재 브라우저에 없습니다.`));
+  for (const node of nodes) for (const requirement of node.requires) if (!capability(c, requirement)) issues.push(issue(`capability-${node.id}-${requirement}`, "error", `${node.label} 실행 불가`, `${requirement} 기능이 현재 브라우저에 없어요.`));
   for (const nodeId of providerPlan.blockedNodeIds) {
     const node = nodeFor(nodeId);
     issues.push(issue(
       `provider-${nodeId}`,
       "error",
       `${node.label} 무폴백 실행 불가`,
-      "선택한 엔진 또는 명시적 호환 어댑터가 제품 재료 경로에 연결되지 않았습니다. 다른 엔진으로 자동 대체하지 않습니다.",
+      "선택한 엔진 또는 명시적 호환 어댑터가 제품 재료 경로에 연결되지 않았어요. 다른 엔진으로 자동 대체하지 않아요.",
     ));
   }
   for (const node of nodes) if (!brushStudioV6LicenseProfileAllows(licenseProfile, node.rights)) issues.push(issue(
     `license-${node.id}`,
     "error",
     `${node.label} 라이선스 프로필에서 제외`,
-    `${node.rights} 권리의 엔진은 ${licenseProfile} 프로필에서 실행할 수 없습니다.`,
+    `${node.rights} 권리의 엔진은 ${licenseProfile} 프로필에서 실행할 수 없어요.`,
   ));
-  if (program.input.pressureSaturation - program.input.pressureOnset < 0.4) issues.push(issue("pressure-range", "error", "필압 유효 범위가 좁음", "장치 보정 후 사용할 수 있는 필압 구간이 부족합니다."));
-  if (!program.input.predictionPreviewOnly) issues.push(issue("prediction-authority", "error", "예측 입력이 canonical 상태를 변경함", "예측 샘플은 수분·안료·히스토리를 바꾸면 안 됩니다."));
+  if (program.input.pressureSaturation - program.input.pressureOnset < 0.4) issues.push(issue("pressure-range", "error", "필압 유효 범위가 좁음", "장치 보정 후 사용할 수 있는 필압 구간이 부족해요."));
+  if (!program.input.predictionPreviewOnly) issues.push(issue("prediction-authority", "error", "예측 입력이 canonical 상태를 변경함", "예측 샘플은 수분·안료·히스토리를 바꾸면 안 돼요."));
   if (program.input.touchPolicy === "pen-ink-finger-water" && !p.has("physics-inkwash")) issues.push(issue("finger-water", "error", "손가락 물붓의 습식 authority 누락", "Inkwash를 추가하세요."));
   if (program.slots.pigment === "pigment-inkwash-density" && !p.has("physics-inkwash")) issues.push(issue("inkwash-density", "error", "광학 밀도에 습식 필드가 없음", "Inkwash를 추가하세요."));
   if (p.has("physics-thin-film") && !(p.has("physics-inkwash") || p.has("physics-height"))) issues.push(issue("thin-film-source", "error", "Thin-film 입력 필드가 없음", "Inkwash 또는 Height Field를 추가하세요."));
@@ -260,9 +276,9 @@ export function analyzeBrushStudioV6Program(
   if (program.slots.pattern !== "pattern-none" && !program.proofs.deterministicPatternSeed) issues.push(issue("pattern-seed", "error", "패턴 시드가 비결정적", "결정적 시드를 활성화하세요."));
   if (program.slots.physics.length > 0 && !program.proofs.rasterReceipt) issues.push(issue("raster-receipt", "error", "물리 결과 영수증이 없음", "커밋 타일 영수증을 활성화하세요."));
   if (program.slots.pigment === "pigment-mixbox") {
-    issues.push(issue("legacy-pigment-internalized", "info", "이전 Mixbox 안료를 자체 엔진으로 실행", "팁·입력·질감 설정은 보존하고 자체 잠재 안료로 혼색합니다. 이전 Mixbox와 색 결과가 다를 수 있습니다."));
+    issues.push(issue("legacy-pigment-internalized", "info", "이전 Mixbox 안료를 자체 엔진으로 실행", "팁·입력·질감 설정은 보존하고 자체 잠재 안료로 혼색해요. 이전 Mixbox와 색 결과가 다를 수 있어요."));
   }
-  if (p.has("physics-inkwash") && p.has("physics-thin-film")) issues.push(issue("wet-coupling", "info", "Inkwash→Thin-film 결합", "질량 보존 어댑터를 사용합니다."));
+  if (p.has("physics-inkwash") && p.has("physics-thin-film")) issues.push(issue("wet-coupling", "info", "Inkwash→Thin-film 결합", "질량 보존 어댑터를 사용해요."));
   if (!brushStudioV6Topology(program.slots.carrier) && program.tuning.bristleStrands * program.tuning.bristleIterations > 768) issues.push(issue("bristle-cost", "warning", "강모 비용이 높음", "라이브 LOD를 낮추세요."));
   const allocated = resources(program); const chosenTransport = transport(program, c); const inputLatency = 2.4 + (chosenTransport === "move-basic" ? 5 : chosenTransport === "move-coalesced" ? 2 : 0.7) + program.tuning.stabilization * 2.5; const frameCost = 0.7 + nodes.reduce((sum, node) => sum + (100 - node.latency) / 70, 0) + (p.has("physics-bristle") ? program.tuning.bristleStrands * program.tuning.bristleIterations / 520 : 0) + (p.has("physics-particles") ? program.tuning.particleCount / 1250 : 0); const settle = brushStudioV6Topology(program.slots.carrier) ? 0 : 6 + (p.has("physics-inkwash") ? 72 : 0) + (p.has("physics-thin-film") ? 58 : 0) + (p.has("physics-reaction") ? 84 : 0) + (p.has("physics-height") ? 28 : 0) + (p.has("physics-backrun-capillary") ? 18 : 0) + (p.has("physics-pigment-sedimentation") ? 12 : 0); const memory = allocated.reduce((sum, entry) => sum + entry.estimatedMb, 0); const average = (key: "fidelity" | "uniqueness") => nodes.reduce((sum, node) => sum + node[key], 0) / Math.max(1, nodes.length); const score = (value: number) => Math.round(Math.max(0, Math.min(100, value))); const metrics = Object.freeze({ handFeel: score(102 - inputLatency * 3), materialFidelity: score(average("fidelity") + program.tuning.surfaceTooth * 4 + program.tuning.pickup * 4), colorFidelity: score(program.slots.pigment === "pigment-rgb" ? 68 : 94 + program.tuning.granulation * 5), temporalFidelity: score(55 + program.slots.physics.filter((id) => ["physics-inkwash", "physics-thin-film", "physics-reaction", "physics-height", "physics-backrun-capillary", "physics-pigment-sedimentation", "physics-bristle-split-merge", "physics-centrifugal-bristle-turn", "physics-centripetal-adaptive-stamp"].includes(id)).length * 11), uniqueness: score(average("uniqueness") + program.slots.physics.length * 2), performance: score(105 - frameCost * 6 - memory * 0.08), determinism: score(100 - (program.proofs.deterministicPatternSeed ? 0 : 24) - (program.proofs.rasterReceipt ? 0 : program.slots.physics.length * 8)) }); const rightsProfile = nodes.some((node) => node.rights === "private-grant") ? "private-grant" : nodes.some((node) => node.rights === "noncommercial") ? "noncommercial" : nodes.some((node) => node.rights === "copyleft") ? "copyleft-distribution" : "commercial-safe";
   return Object.freeze({ valid: !issues.some((entry) => entry.severity === "error"), issues: Object.freeze(issues), nodes, passes: passes(nodes), resources: allocated, metrics, estimatedInputLatencyMs: Number(inputLatency.toFixed(1)), estimatedFrameCostMs: Number(frameCost.toFixed(1)), estimatedSettleMs: Math.round(settle), estimatedGpuMemoryMb: Number(memory.toFixed(1)), rightsProfile, licenseProfile, providerPlan, resolvedTransport: chosenTransport });
@@ -279,7 +295,7 @@ export function replaceBrushStudioV6Slot(program: BrushStudioV6Program, slot: Ex
       finish: program.slots.finish.filter((node) => node === "finish-neon"), output: "output-contact-canvas-svg",
       tip: isBrushStudioV6TopologyNodeCompatible(program.slots.tip) ? program.slots.tip : "tip-round-sdf",
       deposition: ["deposit-ink", "deposit-marker", "deposit-dry", "deposit-wet", "deposit-watercolor", "deposit-oil"].includes(program.slots.deposition) ? program.slots.deposition : "deposit-ink",
-      pigment: ["pigment-rgb", "pigment-spectral", "pigment-mixbox", "pigment-spectral-js", "pigment-open-km-spectral", "pigment-colormix-lab", "pigment-latent"].includes(program.slots.pigment) ? program.slots.pigment : "pigment-spectral",
+      pigment: ["pigment-rgb", "pigment-spectral", "pigment-mixbox", "pigment-spectral-js", "pigment-open-km-spectral", "pigment-colormix-lab", "pigment-latent", "pigment-km7-spectral"].includes(program.slots.pigment) ? program.slots.pigment : "pigment-spectral",
     } }));
   }
   return normalizeBrushStudioV6Program(patch(program, { slots: { [slot]: validNode(id, slot, program.slots[slot] as string) } }));

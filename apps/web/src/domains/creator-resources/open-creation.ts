@@ -94,7 +94,7 @@ export function openSearchQuery(provider: OpenProvider, query: string): string {
   return expanded.length <= 80 ? expanded : normalized;
 }
 export function openSearchUrl(provider: OpenProvider, query: string, page = 1): string {
-  if (!Number.isInteger(page) || page < 1 || page > 10) throw new Error("검색은 1~10페이지까지 지원합니다.");
+  if (!Number.isInteger(page) || page < 1 || page > 10) throw new Error("검색은 1~10페이지까지 지원해요.");
   const q = openSearchQuery(provider, query);
   if (provider === "artic") {
     const params = new URLSearchParams({ q, page: String(page), limit: String(PAGE_SIZE),
@@ -116,17 +116,17 @@ export function openSearchUrl(provider: OpenProvider, query: string, page = 1): 
     });
     return `https://commons.wikimedia.org/w/api.php?${params}`;
   }
-  if (provider !== "wikipedia") throw new Error("지원하지 않는 제공처입니다.");
+  if (provider !== "wikipedia") throw new Error("지원하지 않는 제공처예요.");
   const params = new URLSearchParams({ action: "query", list: "search", srsearch: q, srlimit: String(PAGE_SIZE),
     sroffset: String((page - 1) * PAGE_SIZE), srprop: "timestamp", format: "json", origin: "*" });
   return `https://ko.wikipedia.org/w/api.php?${params}`;
 }
 export function parseOpenReferences(provider: OpenProvider, payload: unknown, now = new Date().toISOString()): OpenReference[] {
   const root = row(payload);
-  if (root.error || root.errors) throw new Error("제공처에서 검색 오류를 반환했습니다. 공식 사이트에서 확인하세요.");
+  if (root.error || root.errors) throw new Error("제공처에서 검색 오류를 반환했어요. 공식 사이트에서 확인하세요.");
   const raw = provider === "wikipedia" ? row(root.query).search
     : provider === "commons" ? row(root.query).pages : root.data;
-  if (!Array.isArray(raw)) throw new Error("검색 응답 형식을 확인하지 못했습니다.");
+  if (!Array.isArray(raw)) throw new Error("검색 응답 형식을 확인하지 못했어요.");
   const metadataRawValue = (metadata: Row, key: string) => {
     const value = row(metadata[key]).value;
     return typeof value === "string" ? value.slice(0, 4_000) : "";
@@ -216,23 +216,23 @@ export function readOpenBoard(storage: KeyValueStorage): OpenReference[] {
     const key = storage.key(i);
     if (!key?.startsWith(BOARD_PREFIX)) continue;
     const raw = storage.getItem(key);
-    if (!raw || raw.length > 12000) throw new Error("저장 자료가 손상되었습니다. 원본을 덮어쓰지 않습니다.");
+    if (!raw || raw.length > 12000) throw new Error("저장 자료가 손상되었어요. 원본을 덮어쓰지 않아요.");
     let item: OpenReference | null;
     try { item = parseSavedOpenReference(JSON.parse(raw)); } catch { item = null; }
-    if (!item || key !== BOARD_PREFIX + item.id) throw new Error("저장 자료 형식을 확인하지 못했습니다. 원본을 덮어쓰지 않습니다.");
+    if (!item || key !== BOARD_PREFIX + item.id) throw new Error("저장 자료 형식을 확인하지 못했어요. 원본을 덮어쓰지 않아요.");
     items.push(item);
-    if (items.length > BOARD_LIMIT) throw new Error("저장 자료 한도를 초과했습니다.");
+    if (items.length > BOARD_LIMIT) throw new Error("저장 자료 한도를 초과했어요.");
   }
   return items.sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt));
 }
 export function saveOpenReference(storage: KeyValueStorage, value: OpenReference, remove = false): OpenReference[] {
   const valid = parseSavedOpenReference(value);
-  if (!valid) throw new Error("유효한 출처가 있는 자료만 저장할 수 있습니다.");
+  if (!valid) throw new Error("유효한 출처가 있는 자료만 저장할 수 있어요.");
   const board = readOpenBoard(storage);
   const key = BOARD_PREFIX + valid.id;
   if (remove) storage.removeItem(key);
   else {
-    if (!board.some((item) => item.id === valid.id) && board.length >= BOARD_LIMIT) throw new Error(`최대 ${BOARD_LIMIT}개까지 저장할 수 있습니다. 백업 후 일부 자료를 해제하세요.`);
+    if (!board.some((item) => item.id === valid.id) && board.length >= BOARD_LIMIT) throw new Error(`최대 ${BOARD_LIMIT}개까지 저장할 수 있어요. 백업 후 일부 자료를 해제하세요.`);
     // One key per reference: saving different items in two tabs never replaces the whole board.
     storage.setItem(key, JSON.stringify(valid));
   }
@@ -268,12 +268,12 @@ export function buildCreationKit(format: KitFormat, subject: string, notes: stri
   const topic = markdown(subject || "새로운 이야기");
   const material = selected.map((item) => markdown(item.title)).join(" / ") || "직접 정할 소재";
   const sections: Record<KitFormat, string[]> = {
-    comic: ["1컷 · 도입: 주인공이 원하는 것과 장소를 한 장면에 배치합니다.", "2컷 · 발견: 참고 소재 하나를 단서로 사용합니다. 대사보다 형태·행동으로 보여 주세요.", "3컷 · 선택: 단서를 오해하거나 새로운 용도로 써서 상황을 바꿉니다.", "4컷 · 반전: 첫 컷의 소품을 다시 보여 주며 감정이나 의미를 뒤집습니다."],
-    character: ["외형: 자료에서 실루엣·재질·장식 요소를 각각 하나씩 관찰합니다.", "복식과 소품: 원형의 기능을 조사한 뒤 캐릭터의 직업에 맞게 변형합니다.", "성격: 겉으로 보이는 인상과 반대되는 욕구·약점을 정합니다.", "설정 시트: 정면·측면·표정 3개·대표 포즈를 그립니다. 역사적 사실과 창작 설정을 분리해 적습니다."],
-    world: ["공간: 전경·중경·원경에 서로 다른 크기의 소재를 배치합니다.", "생활: 등장인물이 쓰는 도구·이동 방식·주거 환경을 정합니다.", "세계의 규칙: 현실 자료에서 관찰한 요소 하나를 변형하고 그 결과를 설정합니다.", "고증: 시대·지역·재질을 원문에서 확인합니다. 서로 다른 시대의 자료를 같은 문화라고 단정하지 않습니다."],
-    promo: ["0–3초 · 훅: 독자가 궁금해할 갈등 한 가지를 자막으로 제시합니다.", "3–7초 · 소개: 주인공의 실루엣과 대표 소품을 보여 줍니다.", "7–12초 · 긴장: 장소 전환과 선택 직전의 장면을 이어 붙입니다.", "12–15초 · 마무리: 작품명·공개일·작품 링크를 넣습니다. 실제 영상·음원은 생성하지 않습니다."],
-    study: ["관찰 3분: 외곽선·비례·시선 흐름을 메모합니다.", "형태 5분: 사각형·원·원기둥만으로 소재를 재구성합니다.", "명암 5분: 밝음·중간·어두움의 세 단계로 정리합니다.", "변형 7분: 재질·크기·시점을 바꿔 자신의 장면으로 그립니다."],
-    article: ["도입: 이번 큐레이션 주제와 자료를 고른 이유를 직접 적습니다.", "자료 카드: 각각의 형태·색·용도를 관찰하고 원문에 있는 정보만 사실로 서술합니다.", "비교: 공통점 2개와 차이점 2개를 정리합니다. 원문에 없는 역사·해석을 사실처럼 만들지 않습니다.", "활용: 독자가 직접 시도할 드로잉 과제와 확인할 원문 링크를 덧붙입니다."],
+    comic: ["1컷 · 도입: 주인공이 원하는 것과 장소를 한 장면에 배치해요.", "2컷 · 발견: 참고 소재 하나를 단서로 사용해요. 대사보다 형태·행동으로 보여 주세요.", "3컷 · 선택: 단서를 오해하거나 새로운 용도로 써서 상황을 바꿔요.", "4컷 · 반전: 첫 컷의 소품을 다시 보여 주며 감정이나 의미를 뒤집어요."],
+    character: ["외형: 자료에서 실루엣·재질·장식 요소를 각각 하나씩 관찰해요.", "복식과 소품: 원형의 기능을 조사한 뒤 캐릭터의 직업에 맞게 변형해요.", "성격: 겉으로 보이는 인상과 반대되는 욕구·약점을 정해요.", "설정 시트: 정면·측면·표정 3개·대표 포즈를 그려요. 역사적 사실과 창작 설정을 분리해 적어요."],
+    world: ["공간: 전경·중경·원경에 서로 다른 크기의 소재를 배치해요.", "생활: 등장인물이 쓰는 도구·이동 방식·주거 환경을 정해요.", "세계의 규칙: 현실 자료에서 관찰한 요소 하나를 변형하고 그 결과를 설정해요.", "고증: 시대·지역·재질을 원문에서 확인해요. 서로 다른 시대의 자료를 같은 문화라고 단정하지 않아요."],
+    promo: ["0–3초 · 훅: 독자가 궁금해할 갈등 한 가지를 자막으로 제시해요.", "3–7초 · 소개: 주인공의 실루엣과 대표 소품을 보여 줘요.", "7–12초 · 긴장: 장소 전환과 선택 직전의 장면을 이어 붙여요.", "12–15초 · 마무리: 작품명·공개일·작품 링크를 넣어요. 실제 영상·음원은 생성하지 않아요."],
+    study: ["관찰 3분: 외곽선·비례·시선 흐름을 메모해요.", "형태 5분: 사각형·원·원기둥만으로 소재를 재구성해요.", "명암 5분: 밝음·중간·어두움의 세 단계로 정리해요.", "변형 7분: 재질·크기·시점을 바꿔 자신의 장면으로 그려요."],
+    article: ["도입: 이번 큐레이션 주제와 자료를 고른 이유를 직접 적어요.", "자료 카드: 각각의 형태·색·용도를 관찰하고 원문에 있는 정보만 사실로 서술해요.", "비교: 공통점 2개와 차이점 2개를 정리해요. 원문에 없는 역사·해석을 사실처럼 만들지 않아요.", "활용: 독자가 직접 시도할 드로잉 과제와 확인할 원문 링크를 덧붙이에요."],
   };
-  return [`# ${topic} — ${title}`, "", "**로컬 규칙 기반 초안입니다. AI 추론·사실 검증·이미지/영상 생성 결과가 아닙니다.**", "", "## 창작 방향", `주제: ${topic}`, `참고 소재: ${material}`, `작가 메모: ${markdown(notes) || "직접 입력"}`, "", "## 제작 구성", ...sections[format].map((line) => `- ${line}`), "", "## 자료 관찰 메모", ...selected.map((item, index) => `${index + 1}. ${markdown(item.title)}: 형태 / 색 / 재질 / 이야기 속 역할을 관찰해 적으세요.`), "", "## 출처·권리 기록", ...selected.flatMap((item, index) => [`### ${index + 1}. ${markdown(item.title)}`, `- 원문: ${safeOpenUrl(item.sourceUrl)}`, `- 저작자/기관: ${markdown(item.creator || item.provider)}`, `- 시대/날짜: ${markdown(item.date || "원문 확인")}`, `- 표시된 권리: ${item.rights}${item.rights === "CC0" ? ` (${CC0})` : " — 이미지·본문 재사용 허락 아님"}`, `- 크레딧: ${markdown(item.credit || "원문 확인")}`, `- 조회일: ${markdown(item.fetchedAt)}`, ""]), "## 공개 전 확인", "- 원문에서 최신 이용조건과 초상·상표 등 제3자 권리를 확인하세요.", "- 도서 표지·위키 본문·현대 번역·음원은 별도 권리 확인 없이 복제하지 마세요.", "- 메타데이터 검색 결과를 각색 허락이나 사실 검증 완료로 간주하지 마세요.", ""].join("\n");
+  return [`# ${topic} — ${title}`, "", "**로컬 규칙 기반 초안이에요. AI 추론·사실 검증·이미지/영상 생성 결과가 아니에요.**", "", "## 창작 방향", `주제: ${topic}`, `참고 소재: ${material}`, `작가 메모: ${markdown(notes) || "직접 입력"}`, "", "## 제작 구성", ...sections[format].map((line) => `- ${line}`), "", "## 자료 관찰 메모", ...selected.map((item, index) => `${index + 1}. ${markdown(item.title)}: 형태 / 색 / 재질 / 이야기 속 역할을 관찰해 적으세요.`), "", "## 출처·권리 기록", ...selected.flatMap((item, index) => [`### ${index + 1}. ${markdown(item.title)}`, `- 원문: ${safeOpenUrl(item.sourceUrl)}`, `- 저작자/기관: ${markdown(item.creator || item.provider)}`, `- 시대/날짜: ${markdown(item.date || "원문 확인")}`, `- 표시된 권리: ${item.rights}${item.rights === "CC0" ? ` (${CC0})` : " — 이미지·본문 재사용 허락 아님"}`, `- 크레딧: ${markdown(item.credit || "원문 확인")}`, `- 조회일: ${markdown(item.fetchedAt)}`, ""]), "## 공개 전 확인", "- 원문에서 최신 이용조건과 초상·상표 등 제3자 권리를 확인하세요.", "- 도서 표지·위키 본문·현대 번역·음원은 별도 권리 확인 없이 복제하지 마세요.", "- 메타데이터 검색 결과를 각색 허락이나 사실 검증 완료로 간주하지 마세요.", ""].join("\n");
 }

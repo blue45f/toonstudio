@@ -285,7 +285,7 @@ export const PERSPECTIVE_GUIDES: Record<PerspectiveGuidePreset, PerspectiveGuide
     horizonRatioY: 0.5,
     tiltAngleDeg: 0,
     vanishingPointCount: 1,
-    tip: "독자가 인물과 같은 눈높이에서 마주 보며 심리적 친밀감을 느끼게 합니다.",
+    tip: "독자가 인물과 같은 눈높이에서 마주 보며 심리적 친밀감을 느끼게 해요.",
   },
   "low-angle": {
     preset: "low-angle",
@@ -293,7 +293,7 @@ export const PERSPECTIVE_GUIDES: Record<PerspectiveGuidePreset, PerspectiveGuide
     horizonRatioY: 0.8,
     tiltAngleDeg: 0,
     vanishingPointCount: 3,
-    tip: "지평선이 화면 아래로 내려가며 인물이 거대해 보이고 영웅적인 존재감을 부여합니다.",
+    tip: "지평선이 화면 아래로 내려가며 인물이 거대해 보이고 영웅적인 존재감을 부여해요.",
   },
   "high-angle": {
     preset: "high-angle",
@@ -301,7 +301,7 @@ export const PERSPECTIVE_GUIDES: Record<PerspectiveGuidePreset, PerspectiveGuide
     horizonRatioY: 0.2,
     tiltAngleDeg: 0,
     vanishingPointCount: 3,
-    tip: "지평선이 위로 올라가 바닥이 넓게 보이며, 캐릭터의 고독이나 전황의 규모를 보여줍니다.",
+    tip: "지평선이 위로 올라가 바닥이 넓게 보이며, 캐릭터의 고독이나 전황의 규모를 보여줘요.",
   },
   "dutch-tilt": {
     preset: "dutch-tilt",
@@ -309,7 +309,7 @@ export const PERSPECTIVE_GUIDES: Record<PerspectiveGuidePreset, PerspectiveGuide
     horizonRatioY: 0.5,
     tiltAngleDeg: -12,
     vanishingPointCount: 2,
-    tip: "카메라를 10~15도 기울여 안정감을 깨고 액션의 격렬함이나 심리적 혼란을 극대화합니다.",
+    tip: "카메라를 10~15도 기울여 안정감을 깨고 액션의 격렬함이나 심리적 혼란을 극대화해요.",
   },
 };
 

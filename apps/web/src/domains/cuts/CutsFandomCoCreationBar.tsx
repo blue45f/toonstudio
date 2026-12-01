@@ -107,10 +107,10 @@ export function CutsFandomCoCreationBar() {
       <div className="flex flex-col gap-2.5 border-t border-line/60 pt-2.5 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <span>
           {audienceLens === "30-plus-depth"
-            ? "30대+ 성인 독자 취향 맞춤 서사·시즌 펀딩 작품을 우선 표시합니다."
+            ? "30대 이상 성인 독자 취향에 맞춘 서사와 시즌 펀딩 작품을 먼저 보여 줘요."
             : audienceLens === "healing"
-              ? "감정 체크인·번아웃 힐링 4컷 시리즈를 우선 표시합니다."
-              : "마음에 드는 연출을 골라 3컷 파일럿으로 바로 창작을 시작할 수 있습니다."}
+              ? "감정 체크인과 번아웃 힐링 4컷 시리즈를 먼저 보여 줘요."
+              : "마음에 드는 연출을 골라 3컷 파일럿으로 바로 창작을 시작할 수 있어요."}
         </span>
         <Link
           href="/studio/growth-ip#rights"

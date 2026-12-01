@@ -189,7 +189,7 @@ export function analyzeStudioWebtoonQuality(input: {
         "dense-dialogue",
         "warning",
         [cut.id],
-        "한 화면에 읽어야 할 대사가 많습니다. 컷을 나누거나 여백을 늘려 보세요.",
+        "한 화면에서 읽어야 할 대사가 많아요. 컷을 나누거나 여백을 늘려 보세요.",
         "This area contains a high amount of dialogue. Consider splitting the panel or adding breathing room.",
       ));
     }
@@ -198,7 +198,7 @@ export function analyzeStudioWebtoonQuality(input: {
         "scene-transition-tight",
         "warning",
         [cut.id],
-        "장면 전환 여백이 짧아 독자가 전환을 놓칠 수 있습니다.",
+        "장면 전환 여백이 짧아 독자가 전환을 놓칠 수 있어요.",
         "The scene transition gap is short and may be easy to miss.",
       ));
     }
@@ -209,7 +209,7 @@ export function analyzeStudioWebtoonQuality(input: {
           "face-near-viewport-edge",
           "info",
           [cut.id],
-          "중요한 얼굴이 독자 화면 경계에 걸릴 수 있습니다.",
+          "중요한 얼굴이 독자 화면 경계에 걸릴 수 있어요.",
           "An important face may land near a reader viewport boundary.",
         ));
         break;
@@ -227,10 +227,10 @@ export function analyzeStudioWebtoonQuality(input: {
       continue;
     }
     if (!contains(cut.bounds, balloon.bounds)) {
-      findings.push(finding("balloon-outside-cut", "warning", [balloon.id, cut.id], "말풍선이 컷 밖으로 나가 있습니다.", "The balloon extends outside its panel."));
+      findings.push(finding("balloon-outside-cut", "warning", [balloon.id, cut.id], "말풍선이 컷 밖으로 나가 있어요.", "The balloon extends outside its panel."));
     }
     if (balloon.fontSize < balloon.minimumFontSize) {
-      findings.push(finding("balloon-font-small", "error", [balloon.id], "말풍선 글자가 최소 권장 크기보다 작습니다.", "Balloon text is smaller than the recommended minimum."));
+      findings.push(finding("balloon-font-small", "error", [balloon.id], "말풍선 글자가 최소 권장 크기보다 작아요.", "Balloon text is smaller than the recommended minimum."));
     }
     if (balloon.readingOrder === null) {
       findings.push(finding("reading-order-missing", "error", [balloon.id], "말풍선 읽기 순서를 지정해 주세요.", "Assign a reading order to this balloon."));
@@ -242,7 +242,7 @@ export function analyzeStudioWebtoonQuality(input: {
   }
   for (const [cutId, orders] of ordersByCut) {
     if (new Set(orders).size !== orders.length) {
-      findings.push(finding("reading-order-duplicate", "error", [cutId], "같은 컷에서 말풍선 읽기 순서가 겹칩니다.", "Balloon reading order is duplicated within this panel."));
+      findings.push(finding("reading-order-duplicate", "error", [cutId], "같은 컷에서 말풍선 읽기 순서가 겹쳐요.", "Balloon reading order is duplicated within this panel."));
     }
   }
 
@@ -254,7 +254,7 @@ export function analyzeStudioWebtoonQuality(input: {
       const overlap = intersectArea(first.bounds, second.bounds);
       const smaller = Math.min(first.bounds.width * first.bounds.height, second.bounds.width * second.bounds.height);
       if (smaller > 0 && overlap / smaller > 0.08) {
-        findings.push(finding("balloon-overlap", "warning", [first.id, second.id], "말풍선이 서로 많이 겹칩니다.", "Balloon shapes overlap substantially."));
+        findings.push(finding("balloon-overlap", "warning", [first.id, second.id], "말풍선이 서로 많이 겹쳐요.", "Balloon shapes overlap substantially."));
       }
     }
   }

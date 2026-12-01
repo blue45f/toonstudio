@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI-resurssien luominen",
   "studio.assetMenu.aiCreatorIdle": "AI-resurssien luominen",
   "studio.assetMenu.aiCreatorSubtext": "Luo oma materiaali kuvauksilla",
-  "studio.assetMenu.aiDisclosureLine1": "Luo kuvia generatiivisella tekoälyllä (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Luo kuvia generatiivisella tekoälyllä (Cloudflaren ilmainen kuvatekoäly, jos sinulla ei ole omaa kuva-avainta).",
   "studio.assetMenu.aiDisclosureLine2": "Näytölle tulee merkki,",
   "studio.assetMenu.aiDisclosureLine3": "En luo toisten teoksia tai oikeita ihmisiä.",
   "studio.assetMenu.promptPlaceholder": "Esimerkkejä: sateinen kuja tausta, taika-rekvisiitta, yllättynyt ilme",

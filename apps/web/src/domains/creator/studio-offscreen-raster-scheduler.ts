@@ -138,7 +138,7 @@ export class StudioOffscreenRasterScheduler<TPayload> {
 
   submit(jobKey: string, payload: TPayload): StudioOffscreenSubmitOutcome<TPayload> {
     if (this.disposed) {
-      throw new Error("폐기된 OffscreenCanvas 래스터 스케줄러에는 잡을 제출할 수 없습니다.");
+      throw new Error("폐기된 OffscreenCanvas 래스터 스케줄러에는 잡을 제출할 수 없어요.");
     }
     const runId = this.nextRunId;
     this.nextRunId = runId >= Number.MAX_SAFE_INTEGER ? 1 : runId + 1;

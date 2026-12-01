@@ -108,7 +108,7 @@ export function CareerGalleryHero({
           <p className="text-[11px] font-bold uppercase tracking-[.3em] text-white/75">Creator Gallery</p>
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
           <p className="max-w-xl text-sm leading-6 text-white/85">
-            포트폴리오는 아트가 전부입니다 — 대표작이 가장 먼저 보이는 자리에서 창작자들의 커리어를 전시합니다.
+            포트폴리오는 아트가 전부예요 — 대표작이 가장 먼저 보이는 자리에서 창작자들의 커리어를 전시해요.
           </p>
 
           {featured ? (
@@ -161,7 +161,7 @@ export function CareerGalleryHero({
             </div>
           ) : !loading && items && items.length > 0 ? (
             <p className="mt-3 text-xs leading-5 text-white/70">
-              표지는 창작자가 등록한 대표작 커버로 채워집니다. 아직 등록된 커버가 없어 아카이브 아트를 보여 드려요.
+              표지는 창작자가 등록한 대표작 커버로 채워져요. 아직 등록된 커버가 없어 아카이브 아트를 보여 드려요.
             </p>
           ) : null}
         </div>

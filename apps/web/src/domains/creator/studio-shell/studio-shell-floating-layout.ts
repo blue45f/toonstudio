@@ -146,7 +146,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       id: "document-tools-panel",
       visibilityId: "document-tools",
       label: "웹툰 원고 도구 · 문서 보조 패널",
-      description: "열린 문서 도구의 위치와 크기. 모바일에서는 안전한 전체 시트 배치를 유지합니다.",
+      description: "열린 문서 도구의 위치와 크기. 모바일에서는 안전한 전체 시트 배치를 유지해요.",
       selector: "[data-studio-document-workspace-dock]",
       defaultLayout: layout(1, 0.08, 736, 720, "right"),
       positionMinWidth: 640,
@@ -181,7 +181,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       zIndexFloor: 58,
       resizable: false,
       applySize: false,
-      safetyBehavior: "저장 실패나 복구 경고가 있으면 숨김 설정과 관계없이 자동으로 표시됩니다.",
+      safetyBehavior: "저장 실패나 복구 경고가 있으면 숨김 설정과 관계없이 자동으로 표시돼요.",
     },
     {
       id: "drawing-options",
@@ -262,7 +262,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       zIndexFloor: 40,
       resizable: false,
       applySize: false,
-      safetyBehavior: "연결 장애 또는 저장 공간 경고가 있으면 숨김 설정과 관계없이 자동으로 표시됩니다.",
+      safetyBehavior: "연결 장애 또는 저장 공간 경고가 있으면 숨김 설정과 관계없이 자동으로 표시돼요.",
     },
     {
       id: "collaboration",
@@ -283,7 +283,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       zIndexFloor: 65,
       resizable: false,
       applySize: false,
-      safetyBehavior: "통화에 참여한 동안에는 종료·음소거 제어를 잃지 않도록 자동으로 표시됩니다.",
+      safetyBehavior: "통화에 참여한 동안에는 종료·음소거 제어를 잃지 않도록 자동으로 표시돼요.",
     },
     {
       id: "workspace-arrangement",
@@ -306,7 +306,7 @@ export const STUDIO_SHELL_FLOATING_SURFACES: readonly StudioShellFloatingSurface
       resizable: false,
       applySize: false,
       hideWhileDrawing: false,
-      safetyBehavior: "기존 배치 도구에서 편집 중일 때는 완료·취소 동선을 위해 자동 표시됩니다.",
+      safetyBehavior: "기존 배치 도구에서 편집 중일 때는 완료·취소 동선을 위해 자동 표시돼요.",
     },
   ] satisfies readonly StudioShellFloatingSurfaceDefinition[]);
 

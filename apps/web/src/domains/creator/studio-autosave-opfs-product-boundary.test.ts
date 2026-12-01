@@ -122,6 +122,8 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
 
     expect(discovery).toContain("reconcileStudioAutosaveWithOpfsPrimary");
     expect(discovery).toContain("saved = reconciliation.candidate");
+    expect(discovery).toContain("confirmedEmpty = !saved && !recoveryCheckFailed && !reconciliation.emptyReadIncomplete");
+    expect(discovery).toContain("if (confirmedEmpty) sharedRecoveryVisit?.resolve()");
     expect(discovery).toContain("autosaveRecoveryCandidateRef.current = saved");
     expect(discovery.indexOf("saved = reconciliation.candidate")).toBeLessThan(
       discovery.indexOf("setHasAutosave(Boolean(saved))"),
@@ -173,7 +175,7 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
     expect(discovery).toContain('saved?.authority === "browser-storage-compatibility"');
     expect(discovery).toContain('? "legacy-unversioned"');
     expect(discovery).toContain("reportStudioSaveAuthorityDegraded(");
-    expect(discovery).toContain("JSON 백업만 허용합니다");
+    expect(discovery).toContain("JSON 백업만 허용해요");
     expect(autosaveSession).not.toContain("writeAutosaveCompatibilitySnapshot");
   });
 

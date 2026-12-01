@@ -143,7 +143,7 @@ export function CollaborationInstantQuoteMatcherSuite({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">
             {bt(
-              "회차 컷 수, 마감 긴급도, 원본 레이어(.clip/.psd) 인도 여부, 저작재산권 범위를 선택하면 3단계 마일스톤 견적과 최적 전문 작업자를 즉시 산출합니다.",
+              "회차 컷 수, 마감 긴급도, 원본 레이어(.clip/.psd) 인도 여부, 저작재산권 범위를 선택하면 3단계 마일스톤 견적과 최적 전문 작업자를 즉시 산출해요.",
               "Select cut count, turnaround urgency, source layer delivery, and IP rights scope to compute 3-milestone quotes and match verified specialists."
             )}
           </p>
@@ -321,7 +321,7 @@ export function CollaborationInstantQuoteMatcherSuite({
           <div aria-live="polite" className="text-xs font-semibold text-good">
             {dispatchedProId
               ? bt(
-                  `선택한 파트너(${dispatchedProId})에게 표준 과업지시서 초안을 첨부해 견적 요청을 보냈습니다.`,
+                  `선택한 파트너(${dispatchedProId})에게 표준 과업지시서 초안을 첨부해 견적 요청을 보냈어요.`,
                   `Dispatched quote request with SOW draft to specialist (${dispatchedProId}).`
                 )
               : null}

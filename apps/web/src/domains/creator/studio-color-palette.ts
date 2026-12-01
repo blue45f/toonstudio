@@ -10,7 +10,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+    img.onerror = () => reject(new Error("이미지를 불러오지 못했어요."));
     img.src = src;
   });
 }
@@ -36,7 +36,7 @@ export async function extractPalette(src: string, count = 6): Promise<string[]> 
 
   const naturalW = img.naturalWidth || img.width;
   const naturalH = img.naturalHeight || img.height;
-  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없습니다.");
+  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없어요.");
 
   // 긴 변을 MAX_SAMPLE_DIM 에 맞춰 비율 유지 축소(통계용이라 화질 손실 무관).
   const scale = Math.min(1, MAX_SAMPLE_DIM / Math.max(naturalW, naturalH));
@@ -47,7 +47,7 @@ export async function extractPalette(src: string, count = 6): Promise<string[]> 
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
   ctx.drawImage(img, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
 

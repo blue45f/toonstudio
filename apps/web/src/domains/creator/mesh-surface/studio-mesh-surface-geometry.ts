@@ -11,8 +11,8 @@ function buildEditableSmoothGroups(mesh: ValidatedMesh): InternalResult<SmoothGr
   const source = mesh.sourceMesh, parent = Int32Array.from(source.halfEdges, ({ id }) => id), rank = new Uint8Array(parent.length);
   const root = (id: number): number => {
     let found = id;
-    while (parent[found] !== found) { const next = parent[found]; if (next === undefined) throw new Error("편집 표시의 음영 코너 ID가 잘못됐습니다."); found = next; }
-    while (id !== found) { const next = parent[id]; if (next === undefined) throw new Error("편집 표시의 음영 연결이 잘못됐습니다."); parent[id] = found; id = next; }
+    while (parent[found] !== found) { const next = parent[found]; if (next === undefined) throw new Error("편집 표시의 음영 코너 ID가 잘못됐어요."); found = next; }
+    while (id !== found) { const next = parent[id]; if (next === undefined) throw new Error("편집 표시의 음영 연결이 잘못됐어요."); parent[id] = found; id = next; }
     return found;
   };
   const join = (first: number, second: number) => {
@@ -29,7 +29,7 @@ function buildEditableSmoothGroups(mesh: ValidatedMesh): InternalResult<SmoothGr
   for (const face of mesh.faces) {
     if (!face.face.smooth) continue;
     for (const [index, id] of face.halfEdgeIds.entries()) {
-      const vertex = face.vertexIds[index]; if (vertex === undefined) throw new Error("편집 표시의 원본 음영 정점이 없습니다.");
+      const vertex = face.vertexIds[index]; if (vertex === undefined) throw new Error("편집 표시의 원본 음영 정점이 없어요.");
       const group = root(id), sum = sums.get(group) ?? { x: 0, y: 0, z: 0 };
       sum.x += face.rawNormal.x; sum.y += face.rawNormal.y; sum.z += face.rawNormal.z;
       sums.set(group, sum); groupByCorner.set(`${vertex}:${face.face.id}`, group);
@@ -38,7 +38,7 @@ function buildEditableSmoothGroups(mesh: ValidatedMesh): InternalResult<SmoothGr
   const normalizedByGroup = new Map<number, StudioMeshVec3>();
   for (const [id, sum] of sums) {
     const length = Math.hypot(sum.x, sum.y, sum.z);
-    if (!Number.isFinite(length) || length <= 1e-12) return stop(issue("error", "normal-unresolved", "편집 표시의 smooth 법선을 안정적으로 계산하지 못했습니다."));
+    if (!Number.isFinite(length) || length <= 1e-12) return stop(issue("error", "normal-unresolved", "편집 표시의 smooth 법선을 안정적으로 계산하지 못했어요."));
     normalizedByGroup.set(id, { x: sum.x / length, y: sum.y / length, z: sum.z / length });
   }
   const normalByGroup = new Map<string, StudioMeshVec3>();
@@ -146,7 +146,7 @@ export function buildStudioMeshSurfaceGeometry(mesh: ValidatedMesh, uvLayer?: St
           return stop(issue("error", "normal-unresolved", `No smoothing group for vertex ${sourceVertexId}`, { vertexIds: [sourceVertexId], faceIds: [faceData.face.id] }));
         }
         const uv = uvByVertex?.get(sourceVertexId);
-        if (uvLayer && !uv) return stop(issue("error", "uv-coordinate-invalid", "GLB 원본 면의 UV 코너를 찾지 못했습니다."));
+        if (uvLayer && !uv) return stop(issue("error", "uv-coordinate-invalid", "GLB 원본 면의 UV 코너를 찾지 못했어요."));
         // Blender의 V-up 코너를 glTF 이미지 좌표로 바꾸며 타일 밖 좌표도 보존한다.
         const uvKey = uv ? `:uv:${uv.u}:${Math.fround(1 - uv.v)}` : "";
         const key = (faceData.face.smooth

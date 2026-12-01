@@ -1,4 +1,4 @@
-# 접근성 창작 1단계 — 열린 편집기 점검(axe·키보드 순회·이름/역할 감사)
+# 접근성 창작 1단계: 열린 편집기 점검(axe·키보드 순회·이름/역할 감사)
 
 - 상태: 1~6절은 이 변경(`claude/swq-a11y` 브랜치)이 구현하고 실행한 점검과 수정(**current** — 병합 전에는 이 브랜치에만 있다). 7절은 아직 하지 못했거나 확인하지 못한 것(**target**)과 알려진 공백(**legacy exception**)이다.
 - 기준 커밋: `2cc3d1038f256a06116f42d93f0a4a2a64d194a8`(분기점). 이 문서의 코드 사실은 그 위의 커밋을 읽고 실행해 확인했다.
@@ -8,7 +8,7 @@
 
 기존 `pnpm run test:a11y`(`e2e/a11y-smoke.spec.ts`)는 **닫힌 화면**(홈·탐색·`/studio` 진입 화면 등)의 serious·critical 위반을 본다. 이 문서의 점검은 그 다음 단계로, **편집기를 연 상태에서 패널과 창을 하나씩 열 때마다** 같은 기준을 적용하고, 키보드로 지나갈 수 있는지와 화면 낭독기가 읽을 이름·역할이 맞는지까지 본다.
 
-## 1. 한눈에 보기
+## 1. 요약
 
 | 항목 | 상태 | 위치 | 비고 |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ CDP의 `Accessibility.getFullAXTree`를 읽어 `auditAccessibilityTree`(순수 �
 pnpm run test:a11y:editor
 ```
 
-- 설정 파일은 `playwright.studio-editor-a11y.config.ts`다. 기본 포트 5233, 개발 서버는 항상 새로 띄운다. 시험 하나의 제한 시간은 480초이고 CI에서는 한 번 다시 시도한다(결정적인 위반은 두 번 다 실패하므로 가려지지 않고, 한 번 실패 뒤 통과하면 보고서가 flaky로 표시한다).
+- 설정 파일은 `config/playwright/playwright.studio-editor-a11y.config.ts`다. 기본 포트 5233, 개발 서버는 항상 새로 띄운다. 시험 하나의 제한 시간은 480초이고 CI에서는 한 번 다시 시도한다(결정적인 위반은 두 번 다 실패하므로 가려지지 않고, 한 번 실패 뒤 통과하면 보고서가 flaky로 표시한다).
 - 콜드 스타트한 개발 서버는 편집기 모듈을 처음 열 때 1~3분이 걸린다. 시험 파일의 `beforeAll`이 편집기를 한 번 미리 열어(`warmUpEditor`, 제한 10분) 그 비용을 시험 제한 시간 밖에서 치른다. 워밍업 없이 제한 시간 240초로 돌렸을 때는, 다른 작업이 함께 돌던 로컬 환경(적재 평균 10 안팎)에서 콜드 서버의 첫 두 시험이 제한 시간에 걸려 실패했다.
 - 이미지에 고정된 Chromium을 쓰려면 `PLAYWRIGHT_EXECUTABLE_PATH`를, 채널을 고르려면 `PLAYWRIGHT_CHANNEL`을 준다. 서버를 재사용하려면 `TOONSTUDIO_A11Y_EDITOR_REUSE_SERVER=1`과 `TOONSTUDIO_A11Y_EDITOR_PORT`를 함께 준다.
 - 한 시험만 보려면 `pnpm run test:a11y:editor -- -g "데스크톱.*대표 패널"`처럼 `-g`를 붙인다.

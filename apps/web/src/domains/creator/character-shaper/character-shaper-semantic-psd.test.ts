@@ -66,7 +66,7 @@ function mesh(name: string, material: THREE.Material): THREE.Mesh {
   return object;
 }
 
-function buildCharacterScene() {
+function buildCharacterScene(options: { readonly outline?: boolean; readonly ink?: boolean; readonly hairOutline?: boolean } = {}) {
   const face = mtoon("FaceBase", "#f0c8a8", "#c89878");
   const hair = mtoon("Hair", "#3a2a24", "#241814");
   const skin = mtoon("Skin", "#f5c6a0", "#d29a76");
@@ -81,7 +81,7 @@ function buildCharacterScene() {
   root.name = "VRMRoot";
   const meshes = {
     face: mesh("Face", face),
-    hair: mesh("Hair_01", hair),
+    hair: mesh("Hair_01", options.hairOutline ? [hair, mtoon("Hair (Outline)", "#1b1714", "#1b1714", true)] as unknown as THREE.Material : hair),
     skin: mesh("Body", skin),
     tops: mesh("Tops_Shirt", tops),
     bottoms: mesh("Bottoms_Skirt", bottoms),
@@ -100,9 +100,19 @@ function buildCharacterScene() {
     meshes.tops,
     meshes.bottoms,
     meshes.shoes,
-    meshes.outline,
     propRoot,
   );
+  if (options.outline !== false) root.add(meshes.outline);
+  // 3D 펜선 런타임처럼 VRM 루트 아래에 리본 그룹을 단다.
+  const inkMaterial = new THREE.MeshBasicMaterial({ color: "#c83030" });
+  inkMaterial.name = "SurfaceInk";
+  const inkGroup = new THREE.Group();
+  inkGroup.name = "surface-ink";
+  inkGroup.userData.toonstudioSurfaceInk = true;
+  const ribbon = mesh("surface-ink:Face:stroke-1", inkMaterial);
+  ribbon.userData.toonstudioSurfaceInk = true;
+  inkGroup.add(ribbon);
+  if (options.ink) root.add(inkGroup);
 
   const scene = new THREE.Scene();
   scene.add(root);
@@ -112,14 +122,31 @@ function buildCharacterScene() {
     scene,
     camera: new THREE.PerspectiveCamera(),
   };
-  return { vrm, capture, meshes, materials: { face, hair, skin, tops, bottoms, shoes, outline } };
+  return { vrm, capture, meshes, inkGroup, inkMaterial, materials: { face, hair, skin, tops, bottoms, shoes, outline } };
 }
 
 interface Observation {
+  /** Meshes that would draw: their own flag and every ancestor's are on. */
   readonly visible: readonly string[];
   readonly shading: readonly string[];
   readonly muted: readonly string[];
   readonly maps: readonly string[];
+  /** Materials whose own `visible` flag is off. */
+  readonly hidden: readonly string[];
+  /** Toon outline materials present in the scene. */
+  readonly outlines: readonly string[];
+  /**
+   * Draws turned into holdouts, as `name:mode`: `clear` removes what is behind (opaque), `alpha`
+   * removes the draw's alpha share (normal blending over the frame), `keep` leaves it.
+   */
+  readonly holdouts: readonly string[];
+  /** Every material on a drawable mesh. */
+  readonly materials: readonly string[];
+}
+
+function drawable(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
 }
 
 function observe(scene: THREE.Object3D): Observation {
@@ -127,16 +154,21 @@ function observe(scene: THREE.Object3D): Observation {
   const shading: string[] = [];
   const muted: string[] = [];
   const maps: string[] = [];
+  const hidden: string[] = [];
+  const outlines: string[] = [];
+  const holdouts: string[] = [];
+  const materials: string[] = [];
   const seen = new Set<THREE.Material>();
   scene.traverse((object) => {
     const candidate = object as THREE.Mesh;
     if (!candidate.isMesh) return;
-    if (candidate.visible) visible.push(candidate.name);
+    if (drawable(candidate)) visible.push(candidate.name);
     const list = Array.isArray(candidate.material) ? candidate.material : [candidate.material];
     for (const raw of list) {
       const material = raw as MToonLike & { map?: THREE.Texture | null };
       if (!material || seen.has(material)) continue;
       seen.add(material);
+      if (drawable(candidate)) materials.push(material.name);
       if (material.shadeColorFactor) {
         shading.push(
           `${material.name}:#${material.shadeColorFactor.getHexString()}:${material.shadingShiftFactor}:${material.shadingToonyFactor}`,
@@ -144,9 +176,45 @@ function observe(scene: THREE.Object3D): Observation {
       }
       if (!material.colorWrite) muted.push(material.name);
       if (material.map) maps.push(`${material.name}:${material.map.name}`);
+      if (!material.visible) hidden.push(material.name);
+      if (material.isOutline) outlines.push(material.name);
+      if (material.blending === THREE.CustomBlending && material.blendSrc === THREE.ZeroFactor) {
+        const mode = material.blendDst === THREE.ZeroFactor ? "clear"
+          : material.blendDst === THREE.OneMinusSrcAlphaFactor ? "alpha" : "keep";
+        holdouts.push(`${material.name}:${mode}`);
+      }
     }
   });
-  return { visible, shading, muted, maps };
+  return { visible, shading, muted, maps, hidden, outlines, holdouts, materials };
+}
+
+function heldOut(observation: Observation): string[] {
+  return observation.holdouts.map((entry) => entry.slice(0, entry.lastIndexOf(":")));
+}
+
+/** Materials that put their own colour into the frame: drawable, not hidden, not a holdout. */
+function drawn(observation: Observation): string[] {
+  const held = heldOut(observation);
+  return observation.materials.filter((name) => !observation.hidden.includes(name) && !held.includes(name)).sort();
+}
+
+type FrameKind = "beauty-or-mask" | "flat" | "shading" | "outline" | "line-hair" | "ink" | "mask" | "paint";
+
+/** Which pass a render is, read from the scene state the capture set up for it. */
+function frameKind(observation: Observation): FrameKind {
+  if (observation.maps.length > 0) return "paint";
+  if (observation.shading.some((entry) => entry.endsWith(":1:1") && !entry.includes("(Outline)"))) return "flat";
+  const outlineHidden = observation.outlines.some((name) => observation.hidden.includes(name));
+  if (observation.holdouts.length > 0) {
+    // Something is drawn alone: the pen strokes, all or some of the outlines, or one part (a mask,
+    // with every line draw hidden).
+    if (observation.visible.some((name) => name.startsWith("surface-ink:"))) return "ink";
+    const drawn = observation.outlines.filter((name) => !observation.hidden.includes(name) && !heldOut(observation).includes(name));
+    if (drawn.length === 0) return "mask";
+    return drawn.length < observation.outlines.length ? "line-hair" : "outline";
+  }
+  if (outlineHidden) return "shading";
+  return "beauty-or-mask";
 }
 
 /** Two lit pixels (one shaded, one specular), one unchanged pixel, one transparent pixel. */
@@ -164,6 +232,20 @@ const FLAT = new Uint8ClampedArray([
 ]);
 const COVERED = new Uint8ClampedArray(PIXELS * 4).fill(255);
 const BLANK = new Uint8ClampedArray(PIXELS * 4);
+/** Outline draws alone: one inked pixel over the body, one outside the flat silhouette. */
+const OUTLINE = new Uint8ClampedArray([
+  20, 20, 20, 255,
+  0, 0, 0, 0,
+  0, 0, 0, 0,
+  20, 20, 20, 255,
+]);
+/** Pen strokes alone. */
+const INK = new Uint8ClampedArray([
+  0, 0, 0, 0,
+  200, 40, 40, 255,
+  0, 0, 0, 0,
+  0, 0, 0, 0,
+]);
 
 interface FakeRenderer {
   readonly dependencies: CharacterSemanticCaptureDependencies;
@@ -183,7 +265,12 @@ function fakeRenderer(
         const custom = frame?.(observation, observations.length - 1);
         if (custom) return custom;
         if (observations.length === 1) return BEAUTY.slice();
-        if (observations.length === 2) return FLAT.slice();
+        const kind = frameKind(observation);
+        if (kind === "flat") return FLAT.slice();
+        // The clean frame the shading is measured against: beauty without its line draws.
+        if (kind === "shading") return BEAUTY.slice();
+        if (kind === "outline") return OUTLINE.slice();
+        if (kind === "ink") return INK.slice();
         return COVERED.slice();
       },
     },
@@ -249,8 +336,116 @@ describe("character shaper semantic capture — passes", () => {
     // Flat pass: shade colour := base colour, ramp pushed fully to the lit side.
     expect(flat.shading).toContain("FaceBase:#f0c8a8:1:1");
     expect(flat.shading).toContain("Tops:#4a6ea8:1:1");
-    // The outline draw is deliberately left alone so the line pass can still find it.
+    // The outline draw keeps its own colour but is hidden: the flats carry no ink.
     expect(flat.shading).toContain("FaceBase (Outline):#1b1714:-0.25:0.9");
+    expect(flat.hidden).toEqual(["FaceBase (Outline)"]);
+    expect(beauty.hidden).toEqual([]);
+  });
+
+  it("captures the colour passes without any line draw and restores every flag it touched", async () => {
+    const scene = buildCharacterScene({ ink: true });
+    const before = observe(scene.capture.scene);
+    const renderer = fakeRenderer();
+
+    const { passes, skipped } = await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
+
+    const kinds = renderer.observations.map(frameKind);
+    expect(kinds.slice(0, 5)).toEqual(["beauty-or-mask", "flat", "shading", "outline", "ink"]);
+    const [beauty, flat, shading, outline, ink] = renderer.observations;
+    // The viewport frame keeps everything; the colour frames drop both kinds of line draw.
+    expect(beauty.visible).toContain("surface-ink:Face:stroke-1");
+    for (const frame of [flat, shading]) {
+      expect(frame.hidden).toEqual(["FaceBase (Outline)"]);
+      expect(frame.visible).not.toContain("surface-ink:Face:stroke-1");
+      expect(frame.muted).toEqual([]);
+      expect(frame.holdouts).toEqual([]);
+    }
+    // Outline alone: every other draw is a holdout that clears what is behind it, so an outline
+    // drawn before the surface in front of it is still removed; the pen strokes are hidden.
+    expect(outline.hidden).toEqual([]);
+    expect(outline.muted).toEqual([]);
+    expect(outline.visible).not.toContain("surface-ink:Face:stroke-1");
+    expect([...heldOut(outline)].sort())
+      .toEqual(["Bottoms", "CatEarsMaterial", "FaceBase", "Hair", "Shoes", "Skin", "SurfaceInk", "Tops"]);
+    // Pen strokes alone: the outline draws are holdouts too, as a contour in front of a stroke covers it.
+    expect(ink.visible).toContain("surface-ink:Face:stroke-1");
+    expect(ink.hidden).toEqual([]);
+    expect(heldOut(ink)).not.toContain("SurfaceInk");
+    expect(heldOut(ink)).toEqual(expect.arrayContaining(["FaceBase", "FaceBase (Outline)"]));
+
+    const byId = new Map(passes.map((entry) => [entry.id, entry.rgba]));
+    // Pixel 0 is inked over the body (inner), pixel 3 outside the flat silhouette (outer contour).
+    expect([...byId.get("line-inner")!.slice(0, 4)]).toEqual([20, 20, 20, 255]);
+    expect(byId.get("line-inner")![15]).toBe(0);
+    expect([...byId.get("line-outer")!.slice(12, 16)]).toEqual([20, 20, 20, 255]);
+    expect(byId.get("line-outer")![3]).toBe(0);
+    expect(byId.get("line-ink")).toEqual(INK);
+    expect(reasonFor(skipped, "line-ink")).toBe("");
+    expect(observe(scene.capture.scene)).toEqual(before);
+    expect(scene.inkGroup.visible).toBe(true);
+    expect(scene.materials.outline.visible).toBe(true);
+    expect(scene.inkMaterial.colorWrite).toBe(true);
+  });
+
+  it("renders the hair's outline alone when the PSD splits the hair, the other outlines holding out", async () => {
+    const scene = buildCharacterScene({ hairOutline: true });
+    const before = observe(scene.capture.scene);
+    const renderer = fakeRenderer();
+    const { passes } = await captureCharacterSemanticPasses({ ...baseInput(scene), createHairLayer: true }, renderer.dependencies);
+    const hairFrame = renderer.observations.find((observation) => frameKind(observation) === "line-hair")!;
+    expect(drawn(hairFrame)).toEqual(["Hair (Outline)"]);
+    expect(heldOut(hairFrame)).toEqual(expect.arrayContaining(["FaceBase (Outline)", "FaceBase", "Hair"]));
+    expect(passes.map((entry) => entry.id)).toContain("line-hair");
+    expect(observe(scene.capture.scene)).toEqual(before);
+    // Without a hair group there is nothing to route, so nothing extra is rendered.
+    const plain = fakeRenderer();
+    await captureCharacterSemanticPasses(baseInput(buildCharacterScene({ hairOutline: true })), plain.dependencies);
+    expect(plain.observations.map(frameKind)).not.toContain("line-hair");
+    // A hair without a toon outline is named, not faked.
+    const bare = await captureCharacterSemanticPasses({ ...baseInput(buildCharacterScene()), createHairLayer: true },
+      fakeRenderer().dependencies);
+    expect(reasonFor(bare.skipped, "line-hair")).toContain("머리카락에 툰 외곽선이 없어");
+  });
+
+  it("holds each draw out by what it does to the frame in the viewport, and restores its blending", async () => {
+    const scene = buildCharacterScene({ ink: true });
+    // A translucent hair card lets that much of a line through; an additive glow hides nothing.
+    scene.materials.hair.transparent = true;
+    scene.materials.shoes.blending = THREE.AdditiveBlending;
+    const blendState = (material: THREE.Material) => [material.blending, material.blendEquation, material.blendSrc,
+      material.blendDst, material.blendEquationAlpha, material.blendSrcAlpha, material.blendDstAlpha];
+    const before = [scene.materials.face, scene.materials.hair, scene.materials.shoes, scene.materials.outline].map(blendState);
+    const renderer = fakeRenderer();
+
+    await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
+
+    const outline = renderer.observations.find((observation) => frameKind(observation) === "outline")!;
+    expect(outline.holdouts).toEqual(expect.arrayContaining(["FaceBase:clear", "Hair:alpha", "Shoes:keep"]));
+    const ink = renderer.observations.find((observation) => frameKind(observation) === "ink")!;
+    expect(ink.holdouts).toEqual(expect.arrayContaining(["FaceBase (Outline):clear", "Hair:alpha", "Shoes:keep"]));
+    expect([scene.materials.face, scene.materials.hair, scene.materials.shoes, scene.materials.outline].map(blendState))
+      .toEqual(before);
+  });
+
+  it.each(["shading", "outline", "ink"] as const)("restores every line flag when the %s render throws", async (failing) => {
+    const scene = buildCharacterScene({ ink: true });
+    const before = observe(scene.capture.scene);
+    const renderer = fakeRenderer((observation, call) => {
+      if (call > 0 && frameKind(observation) === failing) throw new Error(`${failing} 렌더 실패`);
+      return null;
+    });
+    await expect(captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies)).rejects.toThrow(`${failing} 렌더 실패`);
+    expect(observe(scene.capture.scene)).toEqual(before);
+  });
+
+  it("names the missing 3D pen strokes and skips the clean shading frame when nothing draws lines", async () => {
+    const scene = buildCharacterScene({ outline: false });
+    const renderer = fakeRenderer();
+    const { skipped } = await captureCharacterSemanticPasses(baseInput(scene), renderer.dependencies);
+    expect(reasonFor(skipped, "line-ink")).toContain("3D 펜선이 없어");
+    const kinds = renderer.observations.map(frameKind);
+    expect(kinds).not.toContain("shading");
+    expect(kinds).not.toContain("outline");
   });
 
   it("separates eyes from a merged head by muting the other material slots", async () => {
@@ -268,19 +463,20 @@ describe("character shaper semantic capture — passes", () => {
     expect(ids).toContain("mask-face");
     expect(reasonFor(result.skipped, "mask-eyes")).toBe("");
 
-    // 눈 패스에서는 얼굴 재질만 꺼진다. 메시 자체는 계속 그려져야 눈이 남는다.
-    const eyePass = renderer.observations.find((observation) =>
-      observation.muted.length === 1 && observation.muted[0] === scene.faceMaterial.name);
+    // 눈 패스에서는 얼굴 재질만 홀드아웃이 된다(앞에 있으면 눈을 가린다). 메시는 계속 그려져야 눈이 남는다.
+    const eyePass = renderer.observations.find((observation) => frameKind(observation) === "mask"
+      && heldOut(observation).includes(scene.faceMaterial.name) && !heldOut(observation).includes(scene.eyeMaterial.name));
     expect(eyePass).toBeTruthy();
     expect(eyePass?.visible).toContain("N00_000_00_HeadMesh");
 
-    const facePass = renderer.observations.find((observation) =>
-      observation.muted.length === 1 && observation.muted[0] === scene.eyeMaterial.name);
+    const facePass = renderer.observations.find((observation) => frameKind(observation) === "mask"
+      && heldOut(observation).includes(scene.eyeMaterial.name) && !heldOut(observation).includes(scene.faceMaterial.name));
     expect(facePass).toBeTruthy();
 
-    // 캡처가 끝나면 두 재질의 colorWrite가 원래대로 돌아온다.
+    // 캡처가 끝나면 두 재질의 혼합 설정이 원래대로 돌아온다.
+    expect(scene.faceMaterial.blending).toBe(THREE.NormalBlending);
+    expect(scene.eyeMaterial.blending).toBe(THREE.NormalBlending);
     expect(scene.faceMaterial.colorWrite).toBe(true);
-    expect(scene.eyeMaterial.colorWrite).toBe(true);
   });
 
   it("leaves a single-purpose multi-material mesh classified as one whole mesh", async () => {
@@ -306,7 +502,7 @@ describe("character shaper semantic capture — passes", () => {
       renderer.dependencies,
     );
 
-    expect(renderer.observations.every((observation) => observation.muted.length === 0)).toBe(true);
+    expect(renderer.observations.every((observation) => observation.muted.length === 0 && observation.holdouts.length === 0)).toBe(true);
   });
 
   it.each([
@@ -334,13 +530,17 @@ describe("character shaper semantic capture — passes", () => {
     const controller = new AbortController();
     const renderer = fakeRenderer((observation, call) => {
       if (call === 2) {
-        // The eye mask is the first pass that temporarily mutes shared face slots.
-        expect(observation.muted).toEqual([scene.faceMaterial.name]);
-        expect(scene.faceMaterial.depthWrite).toBe(false);
+        // The eye mask is the first pass that turns the shared face slots into holdouts.
+        expect(heldOut(observation)).toContain(scene.faceMaterial.name);
+        expect(heldOut(observation)).not.toContain(scene.eyeMaterial.name);
+        expect(scene.faceMaterial.depthWrite).toBe(true);
         if (outcome === "render failure") throw new Error("mask render failed");
         if (outcome === "cancel") controller.abort();
       }
-      if (call === 3) expect(observation.muted).toEqual([scene.eyeMaterial.name]);
+      if (call === 3) {
+        expect(heldOut(observation)).toContain(scene.eyeMaterial.name);
+        expect(heldOut(observation)).not.toContain(scene.faceMaterial.name);
+      }
       return null;
     });
     const pending = captureCharacterSemanticPasses({
@@ -398,21 +598,21 @@ describe("character shaper semantic capture — passes", () => {
       renderer.dependencies,
     );
 
-    const isolated = renderer.observations.slice(2).map(({ visible }) => [...visible].sort());
-    // The face outline mesh rides along with the face — that is one drawable region, not two.
-    expect(isolated).toContainEqual(["Face", "Face_Outline"]);
-    expect(isolated).toContainEqual(["Hair_01"]);
-    expect(isolated).toContainEqual(["ears_cone"]);
-    expect(isolated).toContainEqual(["Tops_Shirt"]);
-    expect(isolated).toContainEqual(["Bottoms_Skirt"]);
-    expect(isolated).toContainEqual(["Shoes"]);
-    expect(isolated).toContainEqual(["Body"]);
+    // Each mask draws one group's colour; everything else stays in place as a holdout, so a part in
+    // front still covers it, and the line draws (the face outline) are hidden like in the flats.
+    const masks = renderer.observations.filter((observation) => frameKind(observation) === "mask");
+    expect(masks.map(drawn)).toEqual([["FaceBase"], ["Hair"], ["CatEarsMaterial"], ["Tops"], ["Bottoms"], ["Shoes"], ["Skin"]]);
+    for (const mask of masks) {
+      expect(mask.visible).toEqual(expect.arrayContaining(["Face", "Hair_01", "Body", "Tops_Shirt"]));
+      expect(mask.hidden).toEqual(["FaceBase (Outline)"]);
+    }
     expect(passes.map((entry) => entry.id)).toContain("mask-top");
     expect(Object.values(scene.meshes).every((node) => node.visible)).toBe(true);
 
     const failing = buildCharacterScene();
+    const before = observe(failing.capture.scene);
     const thrower = fakeRenderer((observation) => {
-      if (observation.visible.length === 1 && observation.visible[0] === "Hair_01") {
+      if (frameKind(observation) === "mask" && drawn(observation).join() === "Hair") {
         throw new Error("마스크 렌더 실패");
       }
       return null;
@@ -420,6 +620,7 @@ describe("character shaper semantic capture — passes", () => {
     await expect(captureCharacterSemanticPasses(baseInput(failing), thrower.dependencies))
       .rejects.toThrow(/마스크 렌더 실패/u);
     expect(Object.values(failing.meshes).every((node) => node.visible)).toBe(true);
+    expect(observe(failing.capture.scene)).toEqual(before);
   });
 
   it("derives shadow, highlight and line from the two lit passes", async () => {
@@ -450,11 +651,12 @@ describe("character shaper semantic capture — passes", () => {
     expect(shadow[3]).toBe(255);
     expect(shadow[7]).toBe(0);
     expect(highlight[7]).toBe(255);
-    expect(byId.get("line")).toBeDefined();
+    expect(byId.get("line-outer")).toBeDefined();
+    expect(byId.get("line-inner")).toBeDefined();
     expect(byId.get("beauty")?.rgba).toEqual(BEAUTY);
   });
 
-  it("keeps the interior of dark hair or clothes transparent in the line layer", async () => {
+  it("keeps the interior of dark hair or clothes transparent in the line layers", async () => {
     const size = 9;
     const raster = new Uint8ClampedArray(size * size * 4);
     for (let y = 1; y < size - 1; y += 1) {
@@ -463,12 +665,14 @@ describe("character shaper semantic capture — passes", () => {
       }
     }
     const { passes } = await captureCharacterSemanticPasses(
-      { ...baseInput(buildCharacterScene()), width: size, height: size },
+      { ...baseInput(buildCharacterScene({ outline: false })), width: size, height: size },
       fakeRenderer(() => raster.slice()).dependencies,
     );
-    const line = passes.find((pass) => pass.id === "line")!.rgba;
-    expect(line[(4 * size + 4) * 4 + 3]).toBe(0);
-    expect(line[(4 * size + 1) * 4 + 3]).toBeGreaterThan(0);
+    // Without toon outlines the silhouette edge is the outer contour; a flat dark fill has no inner line.
+    const outer = passes.find((pass) => pass.id === "line-outer")!.rgba;
+    expect(passes.some((pass) => pass.id === "line-inner")).toBe(false);
+    expect(outer[(4 * size + 4) * 4 + 3]).toBe(0);
+    expect(outer[(4 * size + 1) * 4 + 3]).toBeGreaterThan(0);
   });
 
   it("does not duplicate a toon shadow boundary into the line layer", async () => {
@@ -480,12 +684,18 @@ describe("character shaper semantic capture — passes", () => {
         beauty.set([80, 80, 80, 255], (y * size + x) * 4);
       }
     }
-    const { passes } = await captureCharacterSemanticPasses(
-      { ...baseInput(buildCharacterScene()), width: size, height: size },
-      fakeRenderer((_observation, call) => (call === 0 ? beauty : flat).slice()).dependencies,
-    );
-    expect(passes.some((pass) => pass.id === "shadow")).toBe(true);
-    expect(passes.some((pass) => pass.id === "line")).toBe(false);
+    for (const outline of [false, true]) {
+      const { passes } = await captureCharacterSemanticPasses(
+        { ...baseInput(buildCharacterScene({ outline })), width: size, height: size },
+        fakeRenderer((observation, call) => {
+          const kind = frameKind(observation);
+          if (kind === "outline") return new Uint8ClampedArray(size * size * 4);
+          return (call === 0 || kind === "shading" ? beauty : flat).slice();
+        }).dependencies,
+      );
+      expect(passes.some((pass) => pass.id === "shadow")).toBe(true);
+      expect(passes.some((pass) => pass.id === "line-outer" || pass.id === "line-inner")).toBe(false);
+    }
   });
 
   it("keeps the line pass inside the flat silhouette instead of haloing it", async () => {
@@ -497,11 +707,11 @@ describe("character shaper semantic capture — passes", () => {
       }
     }
     const { passes } = await captureCharacterSemanticPasses(
-      { ...baseInput(buildCharacterScene()), width: size, height: size },
+      { ...baseInput(buildCharacterScene({ outline: false })), width: size, height: size },
       fakeRenderer(() => raster.slice()).dependencies,
     );
     const flat = passes.find((pass) => pass.id === "flat")!.rgba;
-    const line = passes.find((pass) => pass.id === "line")!.rgba;
+    const line = passes.find((pass) => pass.id === "line-outer")!.rgba;
     // Ink only where the flat pass itself is visible — no halo on the transparent surround.
     for (let i = 0; i < flat.length; i += 4) {
       if (flat[i + 3] === 0) expect(line[i + 3]).toBe(0);
@@ -513,7 +723,7 @@ describe("character shaper semantic capture — passes", () => {
   it("names the passes a model cannot produce instead of faking them", async () => {
     const scene = buildCharacterScene();
     const renderer = fakeRenderer((observation) =>
-      observation.visible.length === 1 && observation.visible[0] === "Shoes" ? BLANK.slice() : null);
+      frameKind(observation) === "mask" && drawn(observation).join() === "Shoes" ? BLANK.slice() : null);
 
     const { passes, skipped } = await captureCharacterSemanticPasses(
       baseInput(scene),
@@ -564,7 +774,7 @@ describe("character shaper semantic capture — passes", () => {
 
     expect(passes.map((entry) => entry.id)).toContain("surface-paint");
     expect(skipped.map((entry) => entry.pass)).not.toContain("surface-paint");
-    const paintObservation = renderer.observations[2];
+    const paintObservation = renderer.observations.find((observation) => frameKind(observation) === "paint")!;
     expect(paintObservation.maps).toEqual(["FaceBase:paint-atlas"]);
     expect(paintObservation.muted).toContain("Tops");
     expect(paintObservation.muted).not.toContain("FaceBase");
@@ -588,9 +798,9 @@ describe("character shaper semantic capture — passes", () => {
       ...baseInput(scene),
       assertCurrent: () => {
         checks += 1;
-        if (checks > 1) throw new Error("캐릭터가 바뀌었습니다");
+        if (checks > 1) throw new Error("캐릭터가 바뀌었어요");
       },
-    }, renderer.dependencies)).rejects.toThrow("캐릭터가 바뀌었습니다");
+    }, renderer.dependencies)).rejects.toThrow("캐릭터가 바뀌었어요");
     expect(renderer.observations).toHaveLength(1);
     expect(observe(scene.capture.scene)).toEqual(before);
   });
@@ -638,6 +848,23 @@ describe("character shaper semantic capture — passes", () => {
     expect(calls.at(-1)).toBe("authority");
   });
 
+  it("tells the assembly whether the model drew its lines or they were extracted from the flats", async () => {
+    for (const outline of [true, false]) {
+      const scene = buildCharacterScene({ outline });
+      const capture = await captureCharacterSemanticPasses(baseInput(scene), fakeRenderer().dependencies);
+      expect(capture.lineSource).toBe(outline ? "outline" : "extracted");
+      let extractedLines: boolean | undefined;
+      await exportCharacterSemanticPsd({ ...baseInput(buildCharacterScene({ outline })), title: "선 출처" }, {
+        ...fakeRenderer().dependencies,
+        assemblePsd: async (passes, skipped, options) => {
+          extractedLines = options.extractedLines;
+          return buildCharacterSemanticPsd(passes, skipped, options);
+        },
+      });
+      expect(extractedLines).toBe(!outline);
+    }
+  });
+
   it("does not start assembly after onCaptured cancels and does not publish an assembly after authority changes", async () => {
     const scene = buildCharacterScene();
     const abort = new AbortController();
@@ -663,7 +890,8 @@ describe("character shaper semantic PSD", () => {
     pass("flat", FLAT.slice()),
     pass("shadow", new Uint8ClampedArray(PIXELS * 4).fill(60)),
     pass("highlight", new Uint8ClampedArray(PIXELS * 4).fill(95)),
-    pass("line", new Uint8ClampedArray(PIXELS * 4).fill(200)),
+    pass("line-outer", new Uint8ClampedArray(PIXELS * 4).fill(200)),
+    pass("line-inner", new Uint8ClampedArray(PIXELS * 4).fill(120)),
     pass("mask-face", COVERED.slice()),
     pass("mask-hair", COVERED.slice()),
     pass("mask-skin", COVERED.slice()),
@@ -671,11 +899,11 @@ describe("character shaper semantic PSD", () => {
     pass("mask-bottom", BLANK.slice()),
   ];
   const skipped: CharacterSemanticSkip[] = [
-    { pass: "surface-paint", reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았습니다." },
+    { pass: "surface-paint", reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았어요." },
     { pass: "mask-eyes", reason: "눈 메시를 따로 찾지 못했습니다." },
   ];
 
-  it("writes physical PSD bottom-first records for the native top-to-bottom palette", async () => {
+  it("writes the groups bottom first, so the panel reads top to bottom as a colourist expects", async () => {
     const { blob, receipt } = buildCharacterSemanticPsd(passes, skipped, { title: "새 캐릭터" });
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const parsed = readPsd(bytes, {
@@ -686,18 +914,22 @@ describe("character shaper semantic PSD", () => {
 
     expect(blob.type).toBe("image/vnd.adobe.photoshop");
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("8BPS");
+    // ag-psd lists children bottom first: the first layer record is the bottom of the stack.
     expect(parsed.children?.map((layer) => layer.name)).toEqual([
       "미리보기 (Beauty)",
       "캐릭터",
-      "주선 (추출 참고 · 기본 숨김)",
+      "선화",
     ]);
-    expect(parsed.children?.[0]?.hidden).toBe(true);
+    // The flats carry no ink, so the line art is on top by default and can be switched off on its own.
+    const lines = parsed.children?.at(-1);
+    expect(lines?.hidden).toBeFalsy();
+    expect(lines?.children?.map((layer) => layer.name)).toEqual(["외곽선", "내부선"]);
     const character = parsed.children?.[1];
     expect(character?.blendMode).toBe("normal");
     expect(character?.mask).toBeDefined();
     expect(character?.children?.map((layer) => layer.name)).toEqual(["밑색", "음영", "하이라이트"]);
     expect(character?.children?.map((layer) => layer.blendMode)).toEqual(["normal", "multiply", "screen"]);
-    expect(parsed.children?.at(-1)?.hidden).toBe(true);
+    expect(parsed.children?.[0]?.hidden).toBe(true);
     expect(receipt.width).toBe(WIDTH);
     expect(receipt.height).toBe(HEIGHT);
     expect(receipt.byteLength).toBe(bytes.byteLength);
@@ -713,9 +945,11 @@ describe("character shaper semantic PSD", () => {
 
     const flats = parsed.children?.find((layer) => layer.name === "캐릭터")?.children?.find((layer) => layer.name === "밑색");
     expect(flats?.children?.map((layer) => layer.name)).toEqual(["피부", "상의", "머리", "얼굴"]);
+    // The receipt lists the layers the way the panel shows them, top first.
     expect(receipt.layerNames).toEqual([
-      "주선 (추출 참고 · 기본 숨김)",
-      "윤곽선",
+      "선화",
+      "내부선",
+      "외곽선",
       "캐릭터",
       "하이라이트",
       "밝은 면",
@@ -746,7 +980,10 @@ describe("character shaper semantic PSD", () => {
       skipThumbnail: true,
     });
 
-    const skin = parsed.children?.[0]?.children?.[0]?.children?.find((layer) => layer.name === "피부");
+    const flats = parsed.children?.find((layer) => layer.name === "캐릭터")?.children?.find((layer) => layer.name === "밑색");
+    // ag-psd lists children bottom first: the unclassified remainder lies under the skin layer.
+    expect(flats?.children?.map((layer) => layer.name)).toEqual(["미분류 영역", "피부"]);
+    const skin = flats?.children?.at(-1);
     expect(skin?.name).toBe("피부");
     // Coverage is gated by the mask; the flat colour itself is carried through untouched.
     expect([...(skin?.imageData?.data ?? []).slice(0, 8)])
@@ -775,7 +1012,7 @@ describe("character shaper semantic PSD", () => {
 
   it("refuses to write a document with no passes, or with passes of different sizes", () => {
     expect(() => buildCharacterSemanticPsd([], [], { title: "빈 문서" }))
-      .toThrow(/렌더 패스가 없습니다/u);
+      .toThrow(/렌더 패스가 없어요/u);
     expect(() => buildCharacterSemanticPsd(
       [
         pass("flat", FLAT.slice()),
@@ -798,7 +1035,8 @@ describe("character shaper semantic PSD — end to end", () => {
 
     expect(blob.size).toBeGreaterThan(0);
     expect(receipt.layerNames.length).toBeGreaterThanOrEqual(8);
-    expect(receipt.layerNames).toContain("주선 (추출 참고 · 기본 숨김)");
+    expect(receipt.layerNames).toContain("선화");
+    expect(receipt.layerNames).toContain("외곽선");
     expect(receipt.layerNames).toContain("액세서리");
     expect(receipt.skipped.map((entry) => entry.pass)).toContain("mask-eyes");
     expect(Object.values(scene.meshes).every((node) => node.visible)).toBe(true);

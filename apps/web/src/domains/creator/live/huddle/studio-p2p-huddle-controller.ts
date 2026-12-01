@@ -283,7 +283,7 @@ export class StudioP2pHuddleController {
     this.lastChatAt = this.lastChatAt.filter((at) => this.now() - at < 10_000);
     if (this.closed || !text || text.length > HUDDLE_TEXT_LIMIT || this.lastChatAt.length >= 20) return false;
     const targets = [...this.peers.keys()];
-    if (!targets.length) { this.fail("P2P 대화에 참여한 상대가 없습니다. 서버로 대체 전송하지 않습니다."); return false; }
+    if (!targets.length) { this.fail("P2P 대화에 참여한 상대가 없어요. 서버로 대체 전송하지 않아요."); return false; }
     this.lastChatAt.push(this.now());
     const message: HuddleMessage = { id: this.id(), author: this.self.sessionId,
       name: this.self.displayName, text, self: true, at: this.now(), targets, sent: [], received: [] };
@@ -291,7 +291,7 @@ export class StudioP2pHuddleController {
     for (const id of targets) {
       if (this.send(id, { kind: "chat", epoch: this.epoch, id: message.id, text })) message.sent.push(id);
     }
-    this.error = message.sent.length === targets.length ? null : "일부 상대에게 전송하지 못했습니다. 수신 확인 수를 확인해 주세요.";
+    this.error = message.sent.length === targets.length ? null : "일부 상대에게 전송하지 못했어요. 수신 확인 수를 확인해 주세요.";
     this.emit(); return message.sent.length > 0;
   }
   setHand(hand: boolean): void { this.state.hand = hand; this.announce(); this.emit(); }
@@ -379,7 +379,7 @@ export class StudioP2pHuddleController {
       void this.replaceLocalTracks(link).catch(() => this.signalError(id, link));
       if (!initiates) this.announceMediaReady(id, link, false);
       return link;
-    } catch { this.fail("이 브라우저에서 WebRTC 통화를 준비하지 못했습니다."); return null; }
+    } catch { this.fail("이 브라우저에서 WebRTC 통화를 준비하지 못했어요."); return null; }
   }
   private async replaceLocalTracks(link: Link): Promise<void> {
     await Promise.all([link.audio?.replaceTrack(this.audioTrack), link.video?.replaceTrack(this.videoTrack)]);
@@ -399,7 +399,7 @@ export class StudioP2pHuddleController {
       type: description.type, sdp: tunedSdp })) this.signalError(id, link);
   }
   private signalError(id: string, link: Link): void {
-    if (!this.closed && this.links.get(id) === link) this.fail("통화 연결 신호를 처리하지 못했습니다. 나간 뒤 재참여해 주세요.");
+    if (!this.closed && this.links.get(id) === link) this.fail("통화 연결 신호를 처리하지 못했어요. 나간 뒤 재참여해 주세요.");
   }
   private restartLinkIce(id: string, link: Link): boolean {
     if (this.closed || this.links.get(id) !== link) return false;
@@ -412,13 +412,13 @@ export class StudioP2pHuddleController {
       // 않는다). 직접 연결이 막힌 네트워크에서는 복구할 다른 경로가 없음을 사실대로 말한다.
       // 운영자가 자체 coturn을 지정한 링크에서는 그 사실에 맞게 문구를 바꾼다.
       this.error = link.hasTurn
-        ? "직접 통화 연결을 자동 복구하지 못했습니다. 네트워크를 확인하거나 P2P 대화에 다시 참여해 주세요. 설정된 중계(TURN) 서버를 통해서도 연결하지 못했습니다."
-        : "직접 통화 연결을 자동 복구하지 못했습니다. 네트워크를 확인하거나 P2P 대화에 다시 참여해 주세요. 중계(TURN) 서버를 사용하지 않아 직접 연결만 시도합니다.";
+        ? "직접 통화 연결을 자동 복구하지 못했어요. 네트워크를 확인하거나 P2P 대화에 다시 참여해 주세요. 설정된 중계(TURN) 서버를 통해서도 연결하지 못했어요."
+        : "직접 통화 연결을 자동 복구하지 못했어요. 네트워크를 확인하거나 P2P 대화에 다시 참여해 주세요. 중계(TURN) 서버를 사용하지 않아 직접 연결만 시도해요.";
       return false;
     }
     link.lastIceRestartAt = now;
     link.iceRestartAttempts += 1;
-    this.error = "네트워크 변경을 감지해 직접 통화 연결을 복구하는 중입니다.";
+    this.error = "네트워크 변경을 감지해 직접 통화 연결을 복구하는 중이에요.";
     try {
       if (typeof link.pc.restartIce === "function") {
         link.pc.restartIce();
@@ -463,7 +463,7 @@ export class StudioP2pHuddleController {
       if (this.restartLinkIce(id, link)) retried += 1;
     }
     if (hadVideo) this.publishMedia();
-    if (retried > 0) this.error = "카메라를 끄고 음성만으로 다시 연결하는 중입니다.";
+    if (retried > 0) this.error = "카메라를 끄고 음성만으로 다시 연결하는 중이에요.";
     this.emit();
   }
   private deferSignal(id: string, packet: HuddleSignalPacket): void {
@@ -570,7 +570,7 @@ export class StudioP2pHuddleController {
       const constraints = studioP2pAudioConstraints();
       const stream = await (this.deps.getUserMedia?.(constraints) ?? navigator.mediaDevices.getUserMedia(constraints));
       this.acceptCapture("audio", stream, generation, false, undefined, authorityRevision);
-    } catch { if (!this.closed && generation === this.mediaGeneration.audio) this.fail("마이크를 켜지 못했습니다. 브라우저 권한과 장치를 확인해 주세요."); }
+    } catch { if (!this.closed && generation === this.mediaGeneration.audio) this.fail("마이크를 켜지 못했어요. 브라우저 권한과 장치를 확인해 주세요."); }
   }
   async setVideo(
     mode: "camera" | "screen" | null,
@@ -603,7 +603,7 @@ export class StudioP2pHuddleController {
         ? await acquireScreen()
         : await (this.deps.getUserMedia?.(constraints) ?? navigator.mediaDevices.getUserMedia(constraints));
       this.acceptCapture("video", stream, generation, mode === "screen", mode === "camera" ? facingMode : undefined, authorityRevision);
-    } catch { if (!this.closed && generation === this.mediaGeneration.video) this.fail("영상을 켜지 못했거나 공유를 취소했습니다. 브라우저 권한을 확인해 주세요."); }
+    } catch { if (!this.closed && generation === this.mediaGeneration.video) this.fail("영상을 켜지 못했거나 공유를 취소했어요. 브라우저 권한을 확인해 주세요."); }
   }
   private acceptCapture(
     kind: "audio" | "video",

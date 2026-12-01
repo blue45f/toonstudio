@@ -65,7 +65,7 @@ function normalizedStatus(value: unknown): PersonalCloudConnectionStatus | null 
 export async function listPersonalCloudConnections(): Promise<readonly PersonalCloudConnectionStatus[]> {
   const body = await api.get<unknown>("/personal-cloud/status");
   if (!Array.isArray(body)) {
-    throw new Error("개인 저장소 연결 상태를 해석하지 못했습니다.");
+    throw new Error("개인 저장소 연결 상태를 해석하지 못했어요.");
   }
   return Object.freeze(body.map(normalizedStatus).filter(
     (entry): entry is PersonalCloudConnectionStatus => entry !== null,
@@ -83,7 +83,7 @@ export async function startPersonalCloudConnection(
     );
     const url = new URL(body.authorizeUrl);
     if (url.protocol !== "https:" && url.hostname !== "localhost") {
-      throw new Error("개인 저장소 인증 주소가 안전하지 않습니다.");
+      throw new Error("개인 저장소 인증 주소가 안전하지 않아요.");
     }
     return Object.freeze({
       authorizeUrl: url.toString(),
@@ -93,7 +93,7 @@ export async function startPersonalCloudConnection(
     });
   } catch (error) {
     throw new Error(
-      await getApiErrorMessage(error, "개인 저장소 연결을 시작하지 못했습니다."),
+      await getApiErrorMessage(error, "개인 저장소 연결을 시작하지 못했어요."),
       { cause: error },
     );
   }
@@ -107,7 +107,7 @@ export async function getPersonalCloudAccessToken(
       `/personal-cloud/${provider}/access-token`,
     );
     if (!body.accessToken || !body.expiresAt) {
-      throw new Error("개인 저장소 접근 권한을 받지 못했습니다.");
+      throw new Error("개인 저장소 접근 권한을 받지 못했어요.");
     }
     return Object.freeze({
       accessToken: body.accessToken,
@@ -118,7 +118,7 @@ export async function getPersonalCloudAccessToken(
     });
   } catch (error) {
     throw new Error(
-      await getApiErrorMessage(error, "개인 저장소 접근 권한을 받지 못했습니다."),
+      await getApiErrorMessage(error, "개인 저장소 접근 권한을 받지 못했어요."),
       { cause: error },
     );
   }
@@ -134,7 +134,7 @@ export async function disconnectPersonalCloud(
     return body.disconnected === true;
   } catch (error) {
     throw new Error(
-      await getApiErrorMessage(error, "개인 저장소 연결을 해제하지 못했습니다."),
+      await getApiErrorMessage(error, "개인 저장소 연결을 해제하지 못했어요."),
       { cause: error },
     );
   }

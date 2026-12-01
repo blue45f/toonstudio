@@ -21,7 +21,7 @@ export function StudioBg3dSceneSnapshotPanel({
             SCENE SNAPSHOT · 씬 복제 보호
           </p>
           <h3 className="text-xs font-semibold text-fg">
-            재배치 전 씬 설정 스냅샷 (카메라·조명·가구 배치)
+            재배치 전 씬 설정 스냅샷 (카메라, 조명, 가구 배치)
           </h3>
         </div>
         <span className="rounded-md bg-card px-2 py-0.5 text-[11px] text-fg-3">
@@ -29,8 +29,8 @@ export function StudioBg3dSceneSnapshotPanel({
         </span>
       </div>
       <p className="mt-1 text-[11px] leading-relaxed text-fg-3">
-        컷 보드와 달리 가구·도형·GLB 배치와 카메라·조명을 깊은 복제본으로 함께 보존합니다.
-        복제본으로 되돌려도 현재 씬과 저장본이 서로 오염되지 않습니다.
+        컷 보드와 달리 가구, 도형, GLB 배치와 카메라·조명을 깊은 복제본으로 함께 보존해요.
+        복제본으로 되돌려도 현재 씬과 저장본이 서로 오염되지 않아요.
       </p>
       <p
         data-testid="bg3d-scene-snapshot-live-summary"

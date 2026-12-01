@@ -28,7 +28,7 @@ const RECIPE_SCENES: readonly { src: string; alt: string }[] = [
 function RecipePreview({ recipe, amount }: { recipe: Recipe; amount: number }) {
   const captions = ["문이 열렸다.", "그런데…", "이곳에 네가 왜?"];
   return <div className="space-y-3">
-    <p className="text-xs text-fg-2">실물 일러스트 장면으로 확인하는 연출 실험 · 실제 작품 원고가 아닌 실습용 장면입니다.</p>
+    <p className="text-xs text-fg-2">실물 일러스트 장면으로 확인하는 연출 실험 · 실제 작품 원고가 아닌 실습용 장면이에요.</p>
     <div className="rounded-xl border border-line bg-canvas p-4" aria-label="실습 예시">
       {captions.map((caption, index) => <div key={caption} className="relative overflow-hidden rounded-lg border border-line" style={{ marginTop: index ? recipe.id === "scroll" ? amount : 20 : 0, height: index === 2 && recipe.id === "beats" ? amount : 176, background: "#eeeeee" }}>
         <img
@@ -72,7 +72,7 @@ function RecipeLesson({ recipe }: { recipe: Recipe }) {
       })}
       <p className="rounded-xl bg-accent-soft p-4 text-sm leading-7">{recipe.tip}</p>
       <button className={RESOURCE_BUTTON} onClick={() => downloadText(`${recipe.id}-exercise.svg`, exerciseSvg(recipe, amount), "image/svg+xml;charset=utf-8")}>편집 가능한 SVG 실습 시트</button>
-      <p className="text-xs leading-6 text-fg-2">SVG는 빈 컷 프레임입니다. 여백·반응 컷 높이만 시트에 반영하며, 다른 슬라이더는 화면 실험용입니다. 스튜디오에 자동으로 프로젝트를 생성하지 않습니다.</p>
+      <p className="text-xs leading-6 text-fg-2">SVG는 빈 컷 프레임이에요. 여백·반응 컷 높이만 시트에 반영하며, 다른 슬라이더는 화면 실험용이에요. 스튜디오에 자동으로 프로젝트를 생성하지 않아요.</p>
     </div></div>
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
   </section>;
@@ -96,7 +96,7 @@ function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: st
   return <section aria-labelledby="recipe-index-title" className="space-y-4">
     <div>
       <h2 id="recipe-index-title" className="text-xl font-bold">실습 고르기</h2>
-      <p className="mt-1.5 text-sm leading-6 text-fg-2">여섯 가지 연출 실험 중 하나를 고르면 아래에서 바로 시작합니다. 실습 체크는 이 브라우저에 저장됩니다.</p>
+      <p className="mt-1.5 text-sm leading-6 text-fg-2">여섯 가지 연출 실험 중 하나를 고르면 아래에서 바로 시작해요. 실습 체크는 이 브라우저에 저장돼요.</p>
     </div>
     <StaggerReveal className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" itemClassName="h-full">
       {RECIPES.map((item) => {
@@ -137,7 +137,7 @@ export function RecipesPage() {
         <div className="p-6 sm:p-8">
           <p className="eyebrow text-accent">배우기 · 실습 레시피</p>
           <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight sm:text-4xl">웹툰 제작 레시피</h1>
-          <p className="mt-4 max-w-3xl leading-7 text-fg-2">설명을 읽고 끝내지 말고, 값을 바꾸어 차이를 확인하세요. 여섯 개의 자체 제작 실습과 편집 가능한 컷 시트를 제공합니다.</p>
+          <p className="mt-4 max-w-3xl leading-7 text-fg-2">설명을 읽고 끝내지 말고, 값을 바꾸어 차이를 확인하세요. 여섯 개의 자체 제작 실습과 편집 가능한 컷 시트를 제공해요.</p>
           <p className="mt-3 text-sm font-semibold text-fg-2">실습 {RECIPES.length}종 · 각 {Math.min(...minutes)}~{Math.max(...minutes)}분 · 슬라이더 실험 + 실습 체크</p>
         </div>
       </header>

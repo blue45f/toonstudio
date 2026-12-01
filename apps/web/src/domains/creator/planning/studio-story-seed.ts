@@ -12,6 +12,8 @@
  * 초안은 "작가가 고치고 채우는 골격"이며 완성 원고로 표기하지 않는다.
  */
 
+import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
+
 export interface StorySeedSettingRef {
   readonly id: string;
   readonly kind: "character" | "location" | "lore";
@@ -337,7 +339,7 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
   const loglineCandidates = [
     fill("{무대}에서 시작되는 이야기. {키워드}에 휘말린 {주인공}의 선택이 모든 것을 바꾼다.", slots),
     fill("{주인공}의 평범한 하루는 {키워드} 때문에 끝났다. 이제 남은 건 {키워드2}뿐.", slots),
-    fill("{키워드} — 모두가 피하던 그것과 마주한 {주인공}. 무대는 {무대}, 대가는 아직 아무도 모른다.", slots),
+    fill("{키워드}: 모두가 피하던 그것과 마주한 {주인공}. 무대는 {무대}, 대가는 아직 아무도 모른다.", slots),
   ] as const;
 
   const toneNote = input.tone?.trim() ? `(${input.tone.trim()} 분위기로) ` : "";
@@ -351,7 +353,7 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     .slice(0, 3);
   const loreNote =
     loreNames.length > 0
-      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다 — 이 설정과 어긋나는 장면은 쓰지 않는다.`
+      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`
       : "";
   const synopsisDraft =
     `${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +
@@ -368,9 +370,9 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     openingHookDraft: fill(kit.hook, slots),
     coreConflictDraft: fill(kit.conflict, slots),
     turningPointScaffold: [
-      fill("전환 1 — {키워드}의 진짜 얼굴이 드러나는 장면으로 채우기 (누가·어디서·무엇을 보고)", slots),
-      fill("전환 2 — {주인공}이(가) 피하려던 선택을 마주하는 장면으로 채우기 (무엇을 잃을 각오인지)", slots),
-      "전환 3 — 다음 화로 넘길 단서가 심어지는 장면으로 채우기 (독자만 아는 정보 하나)",
+      fill("전환 1: {키워드}의 진짜 얼굴이 드러나는 장면으로 채우기 (누가, 어디서, 무엇을 보고)", slots),
+      fill("전환 2: {주인공}이(가) 피하려던 선택을 마주하는 장면으로 채우기 (무엇을 잃을 각오인지)", slots),
+      "전환 3: 다음 화로 넘길 단서가 심어지는 장면으로 채우기 (독자만 아는 정보 하나)",
     ],
     cliffhangerDraft: fill(kit.cliffhanger, slots),
     emotionalArc: { from: kit.emotionFrom, to: kit.emotionTo },
@@ -416,10 +418,59 @@ export function storySeedPlanPatch(
   });
 }
 
+type StorySeedEpisodeFields = StorySeedPlanPatch & Pick<EpisodePlanWithSynopsis, "seedSettingRefs">;
+
+export interface StorySeedEpisodeUpdate {
+  readonly before: EpisodePlanWithSynopsis;
+  readonly after: EpisodePlanWithSynopsis;
+  readonly fields: readonly (keyof StorySeedEpisodeFields)[];
+}
+
+export function hasStorySeedEpisodeContent(plan: EpisodePlanWithSynopsis): boolean {
+  return [
+    plan.logline, plan.goal, plan.synopsis, plan.openingHook, plan.coreConflict,
+    ...plan.turningPoints, plan.cliffhanger, plan.emotionalArc?.from, plan.emotionalArc?.to,
+  ].some((value) => Boolean(value?.trim())) ||
+    Boolean(plan.referencedSettingIds?.length || plan.seedSettingRefs?.length);
+}
+
+export function buildStorySeedEpisodeUpdate(
+  before: EpisodePlanWithSynopsis,
+  changes: StorySeedEpisodeFields,
+): StorySeedEpisodeUpdate {
+  return {
+    before,
+    after: { ...before, ...changes },
+    fields: Object.keys(changes) as (keyof StorySeedEpisodeFields)[],
+  };
+}
+
+export function restoreStorySeedEpisodeUpdate(
+  current: EpisodePlanWithSynopsis,
+  update: StorySeedEpisodeUpdate,
+): EpisodePlanWithSynopsis {
+  const matchesApplied = (key: keyof StorySeedEpisodeFields) =>
+    JSON.stringify(current[key]) === JSON.stringify(update.after[key]);
+  const settingsMatch = matchesApplied("referencedSettingIds") && matchesApplied("seedSettingRefs");
+  // 인용 ID와 이름은 한 쌍으로 되돌리고, 씨앗 반영 뒤에 직접 편집한 값은 유지한다.
+  return update.fields.reduce((next, key) => {
+    if ((key === "referencedSettingIds" || key === "seedSettingRefs") && !settingsMatch) return next;
+    if (!matchesApplied(key) || JSON.stringify(update.before[key]) === JSON.stringify(update.after[key])) return next;
+    return { ...next, [key]: update.before[key] };
+  }, current);
+}
+
 /** 제공자 계약 — 로컬 결정적 제공자가 기본, AI 제공자는 같은 모양으로 갈아 끼운다. */
+export interface StorySeedGenerateOptions {
+  readonly signal?: AbortSignal;
+}
+
 export interface StorySeedProvider {
   readonly kind: "local" | "ai";
-  generate(input: StorySeedInput): Promise<StorySeedDraft | null>;
+  generate(
+    input: StorySeedInput,
+    options?: StorySeedGenerateOptions,
+  ): Promise<StorySeedDraft | null>;
 }
 
 export const localStorySeedProvider: StorySeedProvider = {
@@ -583,10 +634,13 @@ export function parseStorySeedAiResponse(
 }
 
 /** 텍스트 AI를 한 번 부른다. 성공하면 응답 글, 실패하면 사용자에게 보여 줄 이유를 돌려준다. */
-export type StorySeedTextCompletion = (prompt: {
-  readonly system: string;
-  readonly user: string;
-}) => Promise<{ readonly ok: true; readonly content: string } | { readonly ok: false; readonly error: string }>;
+export type StorySeedTextCompletion = (
+  prompt: {
+    readonly system: string;
+    readonly user: string;
+  },
+  options?: StorySeedGenerateOptions,
+) => Promise<{ readonly ok: true; readonly content: string } | { readonly ok: false; readonly error: string }>;
 
 /** AI 확장이 결과를 내지 못했다. 규칙 기반 초안을 AI 결과처럼 꾸미지 않고 이유와 함께 알린다. */
 export class StorySeedAiError extends Error {
@@ -604,9 +658,12 @@ export class StorySeedAiError extends Error {
 export function createTextAiStorySeedProvider(complete: StorySeedTextCompletion): StorySeedProvider {
   return {
     kind: "ai",
-    async generate(input: StorySeedInput): Promise<StorySeedDraft | null> {
+    async generate(
+      input: StorySeedInput,
+      options?: StorySeedGenerateOptions,
+    ): Promise<StorySeedDraft | null> {
       if (!buildLocalStorySeed(input)) return null;
-      const result = await complete(buildStorySeedAiPrompt(input));
+      const result = await complete(buildStorySeedAiPrompt(input), options);
       if (!result.ok) throw new StorySeedAiError(result.error);
       const parsed = parseStorySeedAiResponse(result.content, input);
       if (!parsed) {

@@ -8,12 +8,20 @@ import {
   Play,
   Sliders,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+
+import {
+  dispatchStudioHardwareCommand,
+  getStudioHardwareBusSnapshot,
+  mapLeftHandHidActionToHardwareCommand,
+  subscribeStudioHardwareBusState,
+  type StudioHardwareDispatchStatus,
+} from "../hardware-command-bus";
 
 import {
   METALLIC_PIGMENT_PRESETS,
@@ -120,7 +128,13 @@ export function ChromeProHardwareAndMediaSection({
   const [hidMessage, setHidMessage] = useState<string | null>(null);
   const [hidConnectedName, setHidConnectedName] = useState<string | null>(null);
   const [lastHidEvent, setLastHidEvent] = useState<LeftHandHidActionEvent | null>(null);
+  const [lastHidDispatchStatus, setLastHidDispatchStatus] = useState<StudioHardwareDispatchStatus | null>(null);
   const [hidSimIndex, setHidSimIndex] = useState(0);
+  const hardwareBusSnapshot = useSyncExternalStore(
+    subscribeStudioHardwareBusState,
+    getStudioHardwareBusSnapshot,
+    getStudioHardwareBusSnapshot,
+  );
 
   const webHidSupport = useMemo(() => detectWebHidSupport(env?.webHid), [env?.webHid]);
   const hidController = useMemo(
@@ -128,7 +142,14 @@ export function ChromeProHardwareAndMediaSection({
       createWebHidLeftHandController({
         env: env?.webHid,
         keymapPreset: "inking",
-        onAction: (actionEvent) => setLastHidEvent(actionEvent),
+        onAction: (actionEvent) => {
+          setLastHidEvent(actionEvent);
+          const command = mapLeftHandHidActionToHardwareCommand(actionEvent.action, actionEvent.delta);
+          if (command) {
+            const dispatched = dispatchStudioHardwareCommand(command);
+            setLastHidDispatchStatus(dispatched.status);
+          }
+        },
       }),
     [env?.webHid],
   );
@@ -373,7 +394,7 @@ export function ChromeProHardwareAndMediaSection({
               ) : (
                 <p className="text-xs text-fg-2 [word-break:keep-all]">
                   {bi(
-                    "버튼을 누르면 48×48 절차적 종이 높이맵 위에서 10스텝 유체 수채화 침강과 메탈릭 스펙큘러 합성을 직접 계산합니다.",
+                    "버튼을 누르면 48×48 절차적 종이 높이맵 위에서 10스텝 유체 수채화 침강과 메탈릭 스펙큘러 합성을 직접 계산해요.",
                     "Click the button to run 10-step fluid watercolor valley granulation and metallic specular shading on a 48×48 procedural heightmap.",
                   )}
                 </p>
@@ -387,9 +408,29 @@ export function ChromeProHardwareAndMediaSection({
                 <p className="text-xs font-semibold text-fg [word-break:keep-all]">
                   {`${activeProfileDescriptor.displayName} (VID 0x${activeProfileDescriptor.vendorId.toString(16).padStart(4, "0")})`}
                 </p>
-                <span data-testid="pro-webhid-support-pill" className={webHidSupport.supported ? "wasm64-pill wasm64-pill--active" : "wasm64-pill wasm64-pill--unsupported"}>
-                  {webHidSupport.supported ? bi("WebHID 연결 가능", "WebHID Ready") : bi("WebHID 미지원 · 파서 테스트 가능", "No WebHID · Parser Ready")}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    data-testid="pro-webhid-live-sync-pill"
+                    className={
+                      hardwareBusSnapshot.subscriberCount > 0
+                        ? lastHidDispatchStatus === "queued-stroke-active"
+                          ? "wasm64-pill wasm64-pill--partial"
+                          : "wasm64-pill wasm64-pill--active"
+                        : "wasm64-pill wasm64-pill--unsupported"
+                    }
+                  >
+                    {hardwareBusSnapshot.subscriberCount > 0
+                      ? lastHidDispatchStatus === "queued-stroke-active"
+                        ? bi("획 끝난 뒤 반영", "Queued After Stroke")
+                        : lastHidDispatchStatus === "executed"
+                          ? bi("실캔버스 반영됨", "Synced to Canvas")
+                          : bi("실캔버스 연결됨", "Canvas Connected")
+                      : bi("실캔버스 대기", "Canvas Standby")}
+                  </span>
+                  <span data-testid="pro-webhid-support-pill" className={webHidSupport.supported ? "wasm64-pill wasm64-pill--active" : "wasm64-pill wasm64-pill--unsupported"}>
+                    {webHidSupport.supported ? bi("WebHID 연결 가능", "WebHID Ready") : bi("WebHID 미지원 · 파서 테스트 가능", "No WebHID · Parser Ready")}
+                  </span>
+                </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
@@ -539,7 +580,7 @@ export function ChromeProHardwareAndMediaSection({
               ) : (
                 <p className="text-xs text-fg-2 [word-break:keep-all]">
                   {bi(
-                    "버튼을 누르면 Display-P3 표준 테스트 차트(좌측 인쇄 안전 피부·회색톤 / 우측 광색역 네온 원색)의 CMYK 색역 이탈 영역을 즉시 검출합니다.",
+                    "버튼을 누르면 Display-P3 표준 테스트 차트(좌측 인쇄 안전 피부·회색톤 / 우측 광색역 네온 원색)의 CMYK 색역 이탈 영역을 즉시 검출해요.",
                     "Click the button to detect CMYK out-of-gamut regions on a Display-P3 test chart (print-safe neutrals on left, wide-gamut primaries on right).",
                   )}
                 </p>

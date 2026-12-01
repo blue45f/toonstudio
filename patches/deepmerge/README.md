@@ -18,8 +18,7 @@
 2026-10-28 공식 advisory에는 수정 버전이 없고 npm의 `deepmerge@4.3.2`도 존재하지 않는다.
 제안 PR #274는 병합되지 않았으므로 이 변경을 공식 수정판으로 표시하지 않는다.
 
-`pnpm-workspace.yaml`은 취약 범위만 `file:patches/deepmerge`로 연결한다. 저장소의 기존
-`patches/braces`와 같은 방식이다. 이 로컬 패키지는 npm 감사의 레지스트리 대상에서 빠지므로,
+`pnpm-workspace.yaml`은 취약 범위만 `file:patches/deepmerge`로 연결한다. braces와 minimatch는 2026-12-01에 레지스트리 수정판 + 패치 방식으로 바꿨으므로(Scorecard #805), file: 포크가 남은 곳은 deepmerge와 extract-zip-disabled뿐이다. 이 로컬 패키지는 npm 감사의 레지스트리 대상에서 빠지므로,
 감사 녹색 자체를 수정 증거로 쓰지 않는다. 실제 Nest → nestjs-zod 소비 경로의 설치본 동일성,
 공개 PoC, CJS·UMD, 옵션·배열·심볼·null-prototype 입력과 정상 입력의 차등 회귀가 수정 근거다.
 감사 제외 설정은 추가하지 않는다. 새 upstream advisory와 릴리스는 자동 감사가 대신 보장하지 않는다.

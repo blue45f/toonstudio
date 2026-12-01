@@ -37,9 +37,9 @@ function mountTransformControls(
     if (event.key !== "Escape" || event.isComposing || !runtime.active) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    cancel(subStatusText("studio.subStatus.gizmo.cancelled", "변형을 취소했습니다. 원본과 되돌리기 기록은 변경되지 않았습니다."));
+    cancel(subStatusText("studio.subStatus.gizmo.cancelled", "변형을 취소했어요. 원본과 되돌리기 기록은 변경되지 않았어요."));
   };
-  const interrupted = () => cancel(subStatusText("studio.subStatus.gizmo.interrupted", "중단된 변형을 취소하고 원본 위치로 복원했습니다."));
+  const interrupted = () => cancel(subStatusText("studio.subStatus.gizmo.interrupted", "중단된 변형을 취소하고 원본 위치로 복원했어요."));
   const visibilityChanged = () => { if (canvas.ownerDocument.hidden) interrupted(); };
   host?.addEventListener("keydown", escape, true);
   host?.addEventListener("blur", interrupted);
@@ -50,7 +50,7 @@ function mountTransformControls(
   return {
     configure(mode: "translate" | "rotate" | "scale", space: "world" | "local",
       snaps: ReturnType<typeof resolveStudioHybridDccGizmoSnaps>) {
-      cancel(subStatusText("studio.subStatus.gizmo.settingsChanged", "편집 대상이나 변환 설정이 바뀌어 진행 중인 드래그를 취소했습니다."));
+      cancel(subStatusText("studio.subStatus.gizmo.settingsChanged", "편집 대상이나 변환 설정이 바뀌어 진행 중인 드래그를 취소했어요."));
       control.setMode(mode);
       control.setSpace(mode === "scale" ? "local" : space);
       control.setTranslationSnap(snaps.translationSnap);

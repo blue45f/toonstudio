@@ -19,11 +19,11 @@ export type StudioBg3dPrimitiveEditAuthoringGlbResult<T> = { readonly ok: true; 
   | { readonly ok: false; readonly code: StudioBg3dPrimitiveEditAuthoringGlbErrorCode; readonly messageKo: string };
 
 const MESSAGES = {
-  "invalid-glb": "편집 원본을 담은 GLB 바이트를 안전하게 읽을 수 없습니다.",
-  "missing-authoring": "이 모델에는 복원할 원본 면 편집 데이터가 없습니다.",
-  "render-mismatch": "원본 면 편집 데이터와 모델의 형상·재질·출처가 일치하지 않습니다.",
-  "budget-exceeded": "편집 원본을 포함한 모델이 자산 크기 제한을 넘었습니다.",
-  "mesh-invalid": "저장된 원본 메시를 같은 형상으로 내보낼 수 없습니다.",
+  "invalid-glb": "편집 원본을 담은 GLB 바이트를 안전하게 읽을 수 없어요.",
+  "missing-authoring": "이 모델에는 복원할 원본 면 편집 데이터가 없어요.",
+  "render-mismatch": "원본 면 편집 데이터와 모델의 형상, 재질, 출처가 일치하지 않아요.",
+  "budget-exceeded": "편집 원본을 포함한 모델이 자산 크기 제한을 넘었어요.",
+  "mesh-invalid": "저장된 원본 메시를 같은 형상으로 내보낼 수 없어요.",
 };
 class AuthoringGlbFailure extends Error {
   constructor(readonly code: StudioBg3dPrimitiveEditAuthoringGlbErrorCode, readonly messageKo: string) { super(messageKo); }

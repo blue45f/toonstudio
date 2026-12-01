@@ -100,6 +100,9 @@ describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
       STUDIO_AI_PREMIUM_USER_DAILY_REQUEST_LIMIT: "5",
       STUDIO_AI_PREMIUM_GLOBAL_DAILY_REQUEST_LIMIT: "-3",
       STUDIO_AI_PREMIUM_GLOBAL_DAILY_TOKEN_LIMIT: "12.5",
+      STUDIO_AI_PREMIUM_USER_MONTHLY_REQUEST_LIMIT: "50",
+      STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_REQUEST_LIMIT: "-1",
+      STUDIO_AI_PREMIUM_GLOBAL_MONTHLY_TOKEN_LIMIT: "abc",
     });
     expect(tuned.model).toBe("claude-sonnet-5-5");
     expect(tuned.allowedModels).toEqual(["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5"]);
@@ -107,6 +110,9 @@ describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
       userDailyRequests: 5,
       globalDailyRequests: DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalDailyRequests,
       globalDailyTokens: DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalDailyTokens,
+      userMonthlyRequests: 50,
+      globalMonthlyRequests: DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalMonthlyRequests,
+      globalMonthlyTokens: DEFAULT_STUDIO_AI_PREMIUM_LIMITS.globalMonthlyTokens,
     });
     expect(resolveStudioAiPremiumConfig({ STUDIO_AI_ANTHROPIC_MODEL: "gpt-5" }).model).toBe("claude-opus-5-5");
   });

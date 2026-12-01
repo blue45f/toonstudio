@@ -13,24 +13,25 @@
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
+import { useUserAi } from "@/shared/ai/user-ai-store";
 
 import { StudioAiComicDirectorPanel } from "./ai/StudioAiComicDirectorPanel";
-import { isStudioAiConfigured } from "./ai/studio-ai-client";
+import { studioPersonalImageRoutes } from "./ai/studio-ai-personal-image-route";
+import { scenarioImageCandidates } from "./ai/studio-scenario-candidate-workflow";
 
 import type { StudioAiComicDirectorPanelProps } from "./ai/StudioAiComicDirectorPanel";
 import type { DialogueBubbleSeed } from "./studio-dialogue";
-import type { El } from "./studio-element-model";
+import type { StudioScenarioApplyLayerImage } from "./studio-cuttoon-edit/studio-host-canvas-element-helpers";
 import type { ScenarioPreviewItem } from "./studio-scenario-layout";
 import type { ReactElement } from "react";
 
 export type StudioScenarioAutoLayoutPanelProps = StudioAiComicDirectorPanelProps;
 
 const TRANSPARENT_FRAME_BACKGROUND =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lDFQAAAAAElFTkSuQmCC";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
 const APPLY_KEY_PREFIX = "toonspectrum:studio-ai-comic-director:committed:";
 
-type LegacyScenarioApplyDecoration = DialogueBubbleSeed | Extract<El, { type: "image" }>;
+type LegacyScenarioApplyDecoration = DialogueBubbleSeed | StudioScenarioApplyLayerImage;
 
 function nativeBubbles(item: ScenarioPreviewItem): DialogueBubbleSeed[] {
   return item.bubbles.filter(
@@ -38,11 +39,16 @@ function nativeBubbles(item: ScenarioPreviewItem): DialogueBubbleSeed[] {
   );
 }
 
-function layerApplyDecorations(item: ScenarioPreviewItem): LegacyScenarioApplyDecoration[] {
+function layerApplyDecorations(item: ScenarioPreviewItem): LegacyScenarioApplyDecoration[] | null {
   const manifest = item.layerManifest;
-  if (!manifest?.editable || manifest.layers.length === 0) return nativeBubbles(item);
-  const layerElements: Extract<El, { type: "image" }>[] = manifest.layers.map((layer) => ({
-    id: layer.id,
+  if (!manifest?.editable || !manifest.layers.length || !item.imageDataUrl) return null;
+  if (item.selectedImageCandidateId && item.selectedImageCandidateId !== manifest.sourceCandidateId) return null;
+  const hasSource = scenarioImageCandidates(item).some((candidate) =>
+    candidate.id === manifest.sourceCandidateId && candidate.imageDataUrl === item.imageDataUrl);
+  if (!hasSource || manifest.layers.some((layer) =>
+    layer.sourceCandidateId !== manifest.sourceCandidateId || !layer.imageDataUrl.trim())) return null;
+  // 각 원고 객체의 ID는 호스트가 적용 시점에 발급한다.
+  const layerElements: StudioScenarioApplyLayerImage[] = manifest.layers.map((layer) => ({
     type: "image",
     src: layer.imageDataUrl,
     x: item.frame.x,
@@ -96,37 +102,35 @@ export function StudioScenarioAutoLayoutPanel(
 
   // AI 설정의 유일한 진실 공급원은 통합 BYOK 스토어다. 부모가 명시 전달한 설정이
   // 없으면 통합 스토어의 이미지 경로를 사용하고, 레거시 평문 저장소는 읽지 않는다.
-  // 이 심(seam)이 전달하는 설정은 마스크 영역 수리(이미지 편집) 전용이므로
-  // 이미지 모델이 있는 경로만 사용한다.
+  // 이 심(seam)이 전달하는 설정은 마스크 영역 수리(이미지 편집) 전용이므로, 다른 이미지
+  // 도구와 같은 기준으로 자동으로 써도 되는 이미지 경로(무료 키 또는 자동 사용에 동의한
+  // 유료 키)만 쓴다. 동의하지 않은 유료 키로 수리를 보내 과금하지 않고, 그때는 무료
+  // 수리·컷 비율 넓히기를 연다.
   const unifiedAi = useUserAi();
-  const unifiedAiSettings = userAiLegacySettings(unifiedAi.configuration);
-  const unifiedImageSettings = isStudioAiConfigured(unifiedAiSettings)
-    && unifiedAiSettings.imageModel.trim()
-    ? unifiedAiSettings
-    : undefined;
+  const unifiedImageSettings = studioPersonalImageRoutes(unifiedAi.configuration)[0];
   const configuredSettings = props.aiSettings ?? unifiedImageSettings;
 
   const applyWithEditableLayers = () => {
     const sourceItems = previewRef.current;
-    if (!sourceItems) return;
+    if (!sourceItems) return false;
     const commitKey = `${APPLY_KEY_PREFIX}${applyFingerprint(props, sourceItems)}`;
-    if (globalThis.sessionStorage?.getItem(commitKey)) return;
-    globalThis.sessionStorage?.setItem(commitKey, new Date().toISOString());
+    if (globalThis.sessionStorage?.getItem(commitKey)) return false;
 
     const restore = sourceItems.map((item) => ({
       bubbles: item.bubbles,
       imageDataUrl: item.imageDataUrl,
     }));
-    const hasEditableLayers = sourceItems.some((item) => item.layerManifest?.editable);
+    const decorations = sourceItems.map(layerApplyDecorations);
+    const hasEditableLayers = decorations.some(Boolean);
     if (hasEditableLayers) {
       flushSync(() => {
-        sourceItems.forEach((item, index) => {
-          if (!item.layerManifest?.editable) return;
+        decorations.forEach((layers, index) => {
+          if (!layers) return;
           changeSceneRef.current(index, {
             // Keep the frame slot truthful but transparent; the actual artwork follows as ordinary
             // Studio image elements in background → foreground order.
             imageDataUrl: TRANSPARENT_FRAME_BACKGROUND,
-            bubbles: layerApplyDecorations(item) as unknown as ScenarioPreviewItem["bubbles"],
+            bubbles: layers as unknown as ScenarioPreviewItem["bubbles"],
           });
         });
       });
@@ -134,18 +138,16 @@ export function StudioScenarioAutoLayoutPanel(
 
     // flushSync rerenders the wrapper, so this ref now points at the host closure that sees the
     // apply-only decorations rather than the stale pre-transform preview.
-    applyRef.current();
-
-    queueMicrotask(() => {
-      // Successful legacy apply clears the preview. Restore only when it remained mounted because
-      // review lock, persistence or another document guard rejected the commit.
-      if (!previewRef.current) return;
-      globalThis.sessionStorage?.removeItem(commitKey);
-      if (!hasEditableLayers) return;
-      restore.forEach((snapshot, index) => {
-        changeSceneRef.current(index, snapshot);
-      });
-    });
+    if (applyRef.current() === false) {
+      if (hasEditableLayers) {
+        flushSync(() => restore.forEach((snapshot, index) => {
+          changeSceneRef.current(index, snapshot);
+        }));
+      }
+      return false;
+    }
+    globalThis.sessionStorage?.setItem(commitKey, new Date().toISOString());
+    return true;
   };
 
   return (

@@ -31,7 +31,7 @@ export interface StudioBg3dEpisodeMacroScenarioBarProps {
  */
 export function StudioBg3dEpisodeMacroScenarioBar({
   disabled = false,
-  disabledReason = "읽기 전용 상태에서는 자동화 시나리오를 실행할 수 없습니다",
+  disabledReason = "읽기 전용 상태에서는 자동화 시나리오를 실행할 수 없어요",
   evaluation,
   onRunScenario,
   onSelectScenarioId,
@@ -69,7 +69,7 @@ export function StudioBg3dEpisodeMacroScenarioBar({
             aria-hidden
           />
           <span>
-            8대 장르 확장 세트 V30 (학원·느와르·헌터) · 원클릭 회차 마스터 자동화 시나리오
+            8대 장르 확장 세트 V30 (학원, 느와르, 헌터) · 원클릭 회차 마스터 자동화 시나리오
           </span>
         </span>
         <span

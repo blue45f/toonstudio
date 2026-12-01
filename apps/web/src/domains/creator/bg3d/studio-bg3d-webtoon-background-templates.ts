@@ -180,7 +180,7 @@ function countFurniture(spec: StudioBg3dRoomSpec, kind: StudioBg3dRoomFurnitureI
 }
 
 function describeClassroom(spec: StudioBg3dRoomSpec): string {
-  return `${formatSize(spec)} · 천장 ${formatMeters(spec.wallHeight)} · 문 ${countOpenings(spec, "door")}개 · 창 ${countOpenings(spec, "window")}개 · 책걸상 ${countFurniture(spec, "deskSet")}세트 · 칠판·교탁·사물함`;
+  return `${formatSize(spec)} · 천장 ${formatMeters(spec.wallHeight)} · 문 ${countOpenings(spec, "door")}개 · 창 ${countOpenings(spec, "window")}개 · 책걸상 ${countFurniture(spec, "deskSet")}세트 · 칠판, 교탁, 사물함`;
 }
 
 function describeCorridor(spec: StudioBg3dRoomSpec): string {
@@ -189,7 +189,7 @@ function describeCorridor(spec: StudioBg3dRoomSpec): string {
 
 function describeStreet(spec: StudioBg3dStreetSpec): string {
   const buildings = spec.westFloors.length + spec.eastFloors.length;
-  return `길이 ${formatMeters(spec.length)} · 왕복 2차로 · 보도 ${formatMeters(spec.sidewalkWidth)} · 건물 ${buildings}채 · 가로등·가로수·차량`;
+  return `길이 ${formatMeters(spec.length)} · 왕복 2차로 · 보도 ${formatMeters(spec.sidewalkWidth)} · 건물 ${buildings}채 · 가로등, 가로수, 차량`;
 }
 
 function createCatalog(): readonly StudioBg3dWebtoonBackgroundEntry[] {

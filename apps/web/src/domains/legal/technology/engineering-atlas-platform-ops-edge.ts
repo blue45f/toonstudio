@@ -21,11 +21,11 @@ const STATIC_FIRST_EDGE_GATEWAY: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "웹사이트를 열 때마다 서버가 일을 해야 한다면 방문자가 늘수록 비용과 대기 시간이 함께 늘어납니다. ToonStudio는 홈·랭킹·스튜디오 같은 화면 파일과 작품 목록 JSON을 미리 만들어 Cloudflare Static Assets(코드를 돌리지 않고 파일만 내주는 보관소)에 두고 그대로 내줍니다. 편의점 진열대에서 물건을 집어 가는 손님은 점원을 부르지 않는 것과 같습니다.",
+      "웹사이트를 열 때마다 서버가 일을 해야 한다면 방문자가 늘수록 비용과 대기 시간이 함께 늘어납니다. ToonStudio는 홈, 랭킹, 스튜디오 같은 화면 파일과 작품 목록 JSON을 미리 만들어 Cloudflare Static Assets(코드를 돌리지 않고 파일만 내주는 보관소)에 두고 그대로 내줍니다. 편의점 진열대에서 물건을 집어 가는 손님은 점원을 부르지 않는 것과 같습니다.",
       "If a server had to work on every page view, cost and waiting time would grow with the audience. ToonStudio builds the screen files and catalog JSON ahead of time and leaves them in Cloudflare Static Assets (a store that hands out files without running code). It is like a shopper taking an item off a convenience-store shelf without calling a clerk.",
     ),
     t(
-      "Worker(Cloudflare 위에서 도는 작은 프로그램)는 wrangler.jsonc의 run_worker_first 55개 패턴에 맞는 요청만 먼저 받습니다. API·Socket.IO가 4개, 링크 미리보기(Open Graph)용 페이지가 16개, 25 MiB를 넘는 대형 파일이 7개, R2로 옮긴 3D·캐릭터·텍스처 미디어가 28개(경로 4곳 × 확장자 7종)입니다. Worker 안에서도 ① /api/health는 곧바로 답하고 ② 사람이 연 미리보기 페이지는 다시 정적 보관소로 돌려보내며 ③ 카카오톡 같은 크롤러일 때만 Core API에 메타태그 HTML을 요청하고 ④ 나머지 API는 용도별 7개 길(core, public-read, social, playground, admin, realtime, large-asset) 중 하나로만 보냅니다.",
+      "Worker(Cloudflare 위에서 도는 작은 프로그램)는 wrangler.jsonc의 run_worker_first 55개 패턴에 맞는 요청만 먼저 받습니다. API·Socket.IO가 4개, 링크 미리보기(Open Graph)용 페이지가 16개, 25 MiB를 넘는 대형 파일이 7개, R2로 옮긴 3D, 캐릭터, 텍스처 미디어가 28개(경로 4곳 × 확장자 7종)입니다. Worker 안에서도 ① /api/health는 곧바로 답하고 ② 사람이 연 미리보기 페이지는 다시 정적 보관소로 돌려보내며 ③ 카카오톡 같은 크롤러일 때만 Core API에 메타태그 HTML을 요청하고 ④ 나머지 API는 용도별 7개 길(core, public-read, social, playground, admin, realtime, large-asset) 중 하나로만 보냅니다.",
       "The Worker (a small program running on Cloudflare) first receives only requests that match the 55 run_worker_first patterns in wrangler.jsonc: 4 for the API and Socket.IO, 16 for link-preview (Open Graph) pages, 7 for files over 25 MiB and 28 for 3D, character and texture media moved to R2 (4 path prefixes × 7 extensions). Inside the Worker, (1) /api/health is answered on the spot, (2) a preview page opened by a person is handed back to static assets, (3) only a crawler such as KakaoTalk's makes the Core API render meta-tag HTML, and (4) every other API call goes to exactly one of seven routes: core, public-read, social, playground, admin, realtime or large-asset.",
     ),
     t(
@@ -86,7 +86,7 @@ const STATIC_FIRST_EDGE_GATEWAY: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("홈·랭킹·스튜디오 화면 열기", "Opening Home, Ranking and Studio screens"),
+      feature: t("홈, 랭킹, 스튜디오 화면 열기", "Opening Home, Ranking and Studio screens"),
       role: t(
         "화면 파일과 카탈로그 JSON을 Static Assets가 Worker 없이 응답합니다. 없는 경로는 SPA 모드로 index.html이 받습니다.",
         "Static Assets answer screen files and catalog JSON without the Worker. Unknown paths fall back to index.html in SPA mode.",
@@ -113,7 +113,7 @@ const STATIC_FIRST_EDGE_GATEWAY: EngineeringAtlasEntry = {
       route: "/studio",
     },
     {
-      feature: t("로그인·저장·커뮤니티 API 호출", "Sign-in, saving and community API calls"),
+      feature: t("로그인, 저장, 커뮤니티 API 호출", "Sign-in, saving and community API calls"),
       role: t(
         "동적 요청은 일곱 갈래 중 한 곳으로만 전달하고, 설정이 잘못되면 core로 몰래 돌리지 않고 503으로 닫습니다.",
         "A dynamic request goes to exactly one of seven routes, and a bad setting closes with 503 instead of quietly falling back to core.",
@@ -268,28 +268,28 @@ const STATIC_FIRST_EDGE_GATEWAY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("Worker가 멈추면 사이트 전체가 멈추나요?", "If the Worker stops, does the whole site stop?"),
+        question: t("Worker가 멈추면 사이트 전체가 멈춥니까?", "If the Worker stops, does the whole site stop?"),
         answer: t(
           "정적 요청은 Worker를 거치지 않아 화면 파일 응답에는 영향이 없습니다. 영향을 받는 것은 Worker가 먼저 받는 55개 경로(API, 공유 미리보기, 대형 파일, R2 미디어)입니다. README는 이 영역 라우트의 실패 모드를 fail-open이라고 적지만, 실제 동작은 Cloudflare 문서와 대시보드로 따로 확인해야 합니다.",
           "Static requests bypass the Worker, so screen files are unaffected. What can be affected are the 55 worker-first paths (API, share previews, large files, R2 media). The README describes this zone route's failure mode as fail-open, but the real behavior needs to be checked against Cloudflare's documentation and the dashboard.",
         ),
       },
       {
-        question: t("Render 무료 서버가 잠들어 있으면 화면은 어떻게 되나요?", "What does the user see while the free Render server is asleep?"),
+        question: t("Render 무료 서버가 잠들어 있으면 화면은 어떻게 됩니까?", "What does the user see while the free Render server is asleep?"),
         answer: t(
-          "배포 빌드의 기본값이 정적 카탈로그(VITE_CATALOG_SOURCE=static)라서 홈·랭킹·검색 같은 목록은 정적 JSON과 브라우저 안 엔진으로 열립니다. 로그인·저장·커뮤니티처럼 서버가 필요한 기능만 깨어날 때까지 기다리거나 안내를 봅니다.",
+          "배포 빌드의 기본값이 정적 카탈로그(VITE_CATALOG_SOURCE=static)라서 홈, 랭킹, 검색 같은 목록은 정적 JSON과 브라우저 안 엔진으로 열립니다. 로그인, 저장, 커뮤니티처럼 서버가 필요한 기능만 깨어날 때까지 기다리거나 안내를 봅니다.",
           "The deployment build defaults to the static catalog (VITE_CATALOG_SOURCE=static), so lists such as Home, Ranking and Search open from static JSON and an in-browser engine. Only features that need the server, like sign-in, saving and community, wait for it to wake or show a notice.",
         ),
       },
       {
-        question: t("왜 크롤러만 Core API를 부르나요?", "Why do only crawlers call the Core API?"),
+        question: t("왜 크롤러만 Core API를 부릅니까?", "Why do only crawlers call the Core API?"),
         answer: t(
           "대부분의 링크 미리보기 로봇은 자바스크립트를 실행하지 않아 SPA 안의 메타태그를 읽지 못합니다. 그래서 알려진 User-Agent일 때만 Core API의 /api/og에서 작품별 메타태그 HTML을 받아 주고, 사람의 방문은 정적 보관소가 처리합니다.",
           "Most link-preview robots do not run JavaScript and cannot read meta tags inside an SPA. So only for known user agents does the gateway fetch per-page meta-tag HTML from the Core API's /api/og, while human visits are handled by the static store.",
         ),
       },
       {
-        question: t("무료 한도는 몇 건인가요?", "How many requests does the free tier allow?"),
+        question: t("무료 한도는 몇 건입니까?", "How many requests does the free tier allow?"),
         answer: t(
           "Worker 호출 한도 숫자는 저장소에 기록된 값이 없어 말씀드리지 않겠습니다. 저장소 정책은 Workers를 '무료 허용량 안에서 앱 상한 80%'로 분류하고 자동 유료 전환을 금지합니다(config/free-infrastructure-policy.json). 정확한 한도는 공식 가격표와 대시보드로 확인해야 합니다.",
           "The repository records no number for the Worker call allowance, so I will not quote one. The policy classifies Workers as a free allowance with an 80% application cap and forbids automatic paid failover (config/free-infrastructure-policy.json). The exact limit must be checked on the official pricing page and the dashboard.",
@@ -342,7 +342,7 @@ const MANUAL_SHA_RELEASE_GATE: EngineeringAtlasEntry = {
       "In production mode the release script must clear five hurdles before it reaches the wrangler deploy: (1) the approval-phrase environment variable has the expected value, (2) the approved SHA is 40 lowercase hex characters, (3) the current branch is main, (4) the working folder has no uncommitted changes, and (5) HEAD equals the approved SHA exactly. The dry-run mode, which writes nothing remote, only checks the bundle and settings.",
     ),
     t(
-      "사람의 약속에만 기대지 않으려고 '배포 금지'도 코드로 검사합니다. 정책 스캐너가 .github/workflows의 모든 파일을 읽어 run: 안의 셸 명령을 단어 단위로 풀고, 주석·echo·heredoc 속 글은 건너뛴 채 실제 실행 위치의 wrangler 배포나 Render 배포 요청이 있으면 검사를 실패시킵니다. 트리거, 환경 승인, 수동 실행 어느 것도 예외가 되지 않습니다.",
+      "사람의 약속에만 기대지 않으려고 '배포 금지'도 코드로 검사합니다. 정책 스캐너가 .github/workflows의 모든 파일을 읽어 run: 안의 셸 명령을 단어 단위로 풀고, 주석, echo, heredoc 속 글은 건너뛴 채 실제 실행 위치의 wrangler 배포나 Render 배포 요청이 있으면 검사를 실패시킵니다. 트리거, 환경 승인, 수동 실행 어느 것도 예외가 되지 않습니다.",
       "To avoid relying on human promises, even the ban on deploying is checked by code. A policy scanner reads every file in .github/workflows, splits each run: command into shell words, skips text in comments, echo and heredocs, and fails the check whenever a wrangler deploy or a Render deploy request sits in an executable position. No trigger, environment approval or manual dispatch counts as an exemption.",
     ),
     t(
@@ -497,7 +497,7 @@ const MANUAL_SHA_RELEASE_GATE: EngineeringAtlasEntry = {
         '// publishesToCloudflare("wrangler deploy") === true',
       ].join("\n"),
       explain: t(
-        "실제 스캐너는 따옴표·heredoc·pnpm 스크립트 재귀까지 해석합니다. 여기서는 '문장 속 단어와 실행되는 명령은 다르다'는 핵심 아이디어만 남겼습니다.",
+        "실제 스캐너는 따옴표, heredoc, pnpm 스크립트 재귀까지 해석합니다. 여기서는 '문장 속 단어와 실행되는 명령은 다르다'는 핵심 아이디어만 남겼습니다.",
         "The real scanner also handles quotes, heredocs and recursion into pnpm scripts. This keeps only the core idea that a word in a sentence is not an executed command.",
       ),
       verify: "types",
@@ -508,7 +508,7 @@ const MANUAL_SHA_RELEASE_GATE: EngineeringAtlasEntry = {
       title: "Cloudflare · Wrangler commands",
       url: "https://developers.cloudflare.com/workers/wrangler/commands/",
       kind: "docs",
-      note: t("deploy·versions·rollback 명령의 공식 설명", "Official reference for deploy, versions and rollback"),
+      note: t("deploy, versions, rollback 명령의 공식 설명", "Official reference for deploy, versions and rollback"),
     },
     {
       title: "Render · Deploys",
@@ -541,21 +541,21 @@ const MANUAL_SHA_RELEASE_GATE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("수동 배포가 병목 아닌가요?", "Isn't manual release a bottleneck?"),
+        question: t("수동 배포가 병목 아닙니까?", "Isn't manual release a bottleneck?"),
         answer: t(
           "의도한 트레이드오프입니다. 무료 플랜 중심 운영에서 push 한 번으로 권위나 비용이 바뀌지 않게 하려고 속도를 일부 포기했습니다. 정적 웹은 수동 배포, Core API는 Render 수동 릴리스만 쓴다고 AGENTS.md에 적혀 있습니다.",
           "It is a deliberate trade-off. In a free-plan setup, some speed is given up so that a single push cannot change authority or cost. AGENTS.md states that the static site is released by hand and the Core API only through manual Render releases.",
         ),
       },
       {
-        question: t("승인한 사람이 진짜인지는 어떻게 아나요?", "How do you know the approver is genuine?"),
+        question: t("승인한 사람이 진짜인지는 어떻게 압니까?", "How do you know the approver is genuine?"),
         answer: t(
           "스크립트가 확인하는 것은 승인 문구와 SHA가 일치하는지까지입니다. 누가 승인했는지는 코드로 증명하지 않으므로 리뷰와 운영 기록이 따로 필요합니다.",
           "The script checks that the approval phrase is set and the SHA matches. It does not prove who approved, so review and operations records are needed separately.",
         ),
       },
       {
-        question: t("배포가 잘못되면 어떻게 되돌리나요?", "How do you roll back a bad release?"),
+        question: t("배포가 잘못되면 어떻게 되돌립니까?", "How do you roll back a bad release?"),
         answer: t(
           "정적 웹은 직전 검증 SHA를 같은 절차로 다시 수동 배포합니다(deploy/cloudflare-static/README.md). 새 DB 권위에 쓰기가 시작된 뒤에는 원장을 자동으로 되돌리지 않는다는 규칙도 docs/FREE_INFRASTRUCTURE.md에 있습니다.",
           "The static site is rolled back by redeploying the previous verified SHA through the same procedure (deploy/cloudflare-static/README.md). docs/FREE_INFRASTRUCTURE.md also says the ledger is not reverted automatically once writes to a new database authority have started.",
@@ -563,7 +563,7 @@ const MANUAL_SHA_RELEASE_GATE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "이 카드는 게이트 코드와 정책을 설명할 뿐, 운영 대시보드에 지금 올라가 있는 SHA는 확인하지 않았습니다. Render는 render.yaml 이 소스 빌드(node 런타임)로 선언돼 있지만, 2026-10-08 Render API 읽기 전용 조회에서 운영 서비스(toonspectrum-core-api)는 SHA 태그 컨테이너 이미지(수동 워크플로 api-container-release.yml)를 api 트리거로 배포 중임을 확인했습니다(서비스 설정 전체를 본 것은 아닙니다).",
+      "이 카드는 게이트 코드와 정책을 설명할 뿐, 운영 대시보드에 지금 올라가 있는 SHA는 확인하지 않았습니다. Render는 render.yaml이 소스 빌드(node 런타임)로 선언돼 있지만, 2026-10-08 Render API 읽기 전용 조회에서 운영 서비스(toonspectrum-core-api)는 SHA 태그 컨테이너 이미지(수동 워크플로 api-container-release.yml)를 api 트리거로 배포 중임을 확인했습니다(서비스 설정 전체를 본 것은 아닙니다).",
       "This card explains the gate code and policy; it did not check which SHA is live on the dashboards. render.yaml declares a source build (the node runtime), but a read-only Render API query on 2026-10-08 showed the production service (toonspectrum-core-api) running a SHA-tagged container image (the manual api-container-release.yml workflow) deployed via the api trigger; this is not a view of the full service settings.",
     ),
   },
@@ -599,11 +599,11 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
       "A free server falls asleep after a while without requests and wakes on the next one, so the first reply is slow. Showing that delay as a 'failure' alarms users, while answering 'fine' during a real failure lets operators miss it. So checks come in three tiers: is the shop door open (live), are the register and safe ready too (ready), and which counters can be used now (capabilities).",
     ),
     t(
-      "live는 아무것도 확인하지 않고 {status: 'ok'}만 답합니다(DB·스키마·소켓·외부 서비스 의존 없음). Render 플랫폼 점검이 이 경로만 쓰고, Cloudflare 엣지도 /api/health와 /api/health/live에는 서버를 거치지 않고 직접 답합니다. ready는 DB 연결, 스키마 구조(필수 릴레이션 199개), 실시간 어댑터, 객체 저장소, 조정 저장소, 작업 큐 실행기를 모두 확인하고 하나라도 안 되면 503 SERVICE_NOT_READY를 돌려줍니다. 성공한 결과만 5초 캐시하고 실패는 매번 다시 확인합니다.",
+      "live는 아무것도 확인하지 않고 {status: 'ok'}만 답합니다(DB, 스키마, 소켓, 외부 서비스 의존 없음). Render 플랫폼 점검이 이 경로만 쓰고, Cloudflare 엣지도 /api/health와 /api/health/live에는 서버를 거치지 않고 직접 답합니다. ready는 DB 연결, 스키마 구조(필수 릴레이션 199개), 실시간 어댑터, 객체 저장소, 조정 저장소, 작업 큐 실행기를 모두 확인하고 하나라도 안 되면 503 SERVICE_NOT_READY를 돌려줍니다. 성공한 결과만 5초 캐시하고 실패는 매번 다시 확인합니다.",
       "live checks nothing and only answers {status: 'ok'} (no database, schema, socket or external-service dependency). Render's platform check uses only this path, and the Cloudflare edge answers /api/health and /api/health/live itself without reaching the server. ready verifies the database connection, the schema structure (199 required relations), the realtime adapter, object storage, the coordination store and the job-queue executor, and returns 503 SERVICE_NOT_READY if any fails. Only a success is cached, for 5 seconds; failures are rechecked every time.",
     ),
     t(
-      "capabilities는 ready 결과를 11개 기능의 available·degraded·unavailable로 번역합니다. DB가 죽어도 공개 카탈로그와 스튜디오 로컬 편집은 늘 available이라, 로컬 우선 원칙이 API 계약에 박혀 있습니다. 브라우저는 이 경로를 60초마다 확인하고, 페이지를 연 지 90초 안에 한 번도 성공하지 못한 채 응답이 늦거나 502·503·504가 오면 장애 대신 '연결 준비 중'으로 분류해 6초마다 다시 확인합니다. Retry-After를 실은 503처럼 서버가 일부러 보낸 오류는 진짜 기능 저하로 봅니다.",
+      "capabilities는 ready 결과를 11개 기능의 available, degraded, unavailable로 번역합니다. DB가 죽어도 공개 카탈로그와 스튜디오 로컬 편집은 늘 available이라, 로컬 우선 원칙이 API 계약에 박혀 있습니다. 브라우저는 이 경로를 60초마다 확인하고, 페이지를 연 지 90초 안에 한 번도 성공하지 못한 채 응답이 늦거나 502, 503, 504가 오면 장애 대신 '연결 준비 중'으로 분류해 6초마다 다시 확인합니다. Retry-After를 실은 503처럼 서버가 일부러 보낸 오류는 진짜 기능 저하로 봅니다.",
       "capabilities translates the ready result into available, degraded or unavailable for 11 features. Even when the database is down, the public catalog and local Studio editing stay available, so the local-first principle is written into the API contract. The browser checks this path every 60 seconds; if nothing has succeeded within 90 seconds of opening the page and replies are slow or 502, 503 or 504 arrive, it shows 'connecting' instead of an outage and rechecks every 6 seconds. An error the server sends on purpose, such as a 503 carrying Retry-After, counts as real degradation.",
     ),
     t(
@@ -613,8 +613,8 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("live: 의존성 0, DB를 깨우지 않는 생존 확인", "live: zero dependencies, a liveness check that spares the DB"),
-    t("ready: DB·스키마·저장소까지 점검, 실패는 503", "ready: checks DB, schema and storage; failure is 503"),
-    t("capabilities: 기능 11개를 available·degraded·unavailable로", "capabilities: 11 features as available, degraded or unavailable"),
+    t("ready: DB, 스키마, 저장소까지 점검, 실패는 503", "ready: checks DB, schema and storage; failure is 503"),
+    t("capabilities: 기능 11개를 available, degraded, unavailable로", "capabilities: 11 features as available, degraded or unavailable"),
     t("첫 90초의 지연은 장애가 아닌 '연결 준비 중'으로 표시", "Slowness in the first 90 s reads as 'connecting', not an outage"),
   ],
   diagram: {
@@ -676,7 +676,7 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
       route: "/",
     },
     {
-      feature: t("기능별 상태 배지 (커뮤니티·마켓·클라우드 저장·협업·AI)", "Per-feature status (community, market, cloud save, collaboration, AI)"),
+      feature: t("기능별 상태 배지 (커뮤니티, 마켓, 클라우드 저장, 협업, AI)", "Per-feature status (community, market, cloud save, collaboration, AI)"),
       role: t(
         "ready 결과를 11개 기능으로 번역해 어느 기능만 쓸 수 없는지 알려 줍니다. 스튜디오 로컬 편집은 늘 available입니다.",
         "Translates the ready result into 11 features so users learn which ones are unavailable. Local Studio editing is always available.",
@@ -855,21 +855,21 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 ready를 상시 모니터링하지 않나요?", "Why isn't ready monitored all the time?"),
+        question: t("왜 ready를 상시 모니터링하지 않습니까?", "Why isn't ready monitored all the time?"),
         answer: t(
           "DB와 외부 서비스를 호출해 무료 한도를 쓰기 때문입니다. 그래서 플랫폼 점검은 live만 쓰고, ready는 배포 후 점검 스크립트(live 다음 ready 순서)에서 부릅니다. 다만 브라우저의 capabilities 호출은 안에서 ready 점검을 거칩니다.",
           "It calls the database and external services and spends free allowance. So the platform check uses only live, and ready is called by the post-release script (live first, then ready). Note that the browser's capabilities call runs the ready check inside.",
         ),
       },
       {
-        question: t("서버가 깨는 동안 사용자는 무엇을 보나요?", "What does the user see while the server wakes up?"),
+        question: t("서버가 깨는 동안 사용자는 무엇을 봅니까?", "What does the user see while the server wakes up?"),
         answer: t(
           "장애 배너 대신 '연결 준비' 안내를 보고, 6초마다 자동으로 다시 확인합니다. 깨어난 뒤 첫 성공은 '복구' 알림도 띄우지 않습니다.",
           "A 'connecting' notice instead of an outage banner, with an automatic recheck every 6 seconds. The first success after waking does not raise a 'recovered' notice either.",
         ),
       },
       {
-        question: t("DB가 죽으면 앱 전체가 멈추나요?", "If the database dies, does the whole app stop?"),
+        question: t("DB가 죽으면 앱 전체가 멈춥니까?", "If the database dies, does the whole app stop?"),
         answer: t(
           "공개 카탈로그와 스튜디오 로컬 편집은 capabilities에서 늘 available입니다. 커뮤니티 쓰기나 클라우드 저장처럼 DB가 필요한 기능만 unavailable로 표시됩니다.",
           "The public catalog and local Studio editing are always available in capabilities. Only features that need the database, such as community writes and cloud save, show unavailable.",
@@ -877,7 +877,7 @@ const HEALTH_LIVE_READY_CAPABILITIES: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "무료 서버의 절전 기준 시간과 첫 응답 지연은 공급자 정책이라 바뀔 수 있고, 이 카드는 직접 측정하지 않았으므로 숫자로 말하지 마세요. 또 '헬스체크가 DB를 깨우지 않는다'는 live에만 맞습니다. capabilities는 내부에서 ready 점검(DB 포함)을 부르고, 탭이 열려 있으면 브라우저가 60초마다 이를 호출합니다.",
+      "무료 서버의 절전 기준 시간과 첫 응답 지연은 공급자 정책이라 바뀔 수 있고, 이 카드는 직접 측정하지 않았으므로 숫자로 말하면 안 됩니다. 또 '헬스체크가 DB를 깨우지 않는다'는 live에만 맞습니다. capabilities는 내부에서 ready 점검(DB 포함)을 부르고, 탭이 열려 있으면 브라우저가 60초마다 이를 호출합니다.",
       "The idle time before a free server sleeps and the delay of the first reply are provider policy that can change, and this card did not measure them, so do not quote numbers. And 'health checks do not wake the database' holds only for live: capabilities runs the ready check (database included) inside, and an open tab calls it every 60 seconds.",
     ),
   },

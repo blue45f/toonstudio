@@ -20,17 +20,17 @@ export function buildStudioBg3dShotLayeredPsd(
 ): Blob {
   const admission = admitStudioBg3dShotPsdLayers(layers);
   if (!admission.ok) {
-    throw new RangeError(`3D 컷 PSD 입력이 안전 예산을 벗어났습니다: ${admission.reason}`);
+    throw new RangeError(`3D 컷 PSD 입력이 안전 예산을 벗어났어요: ${admission.reason}`);
   }
   const seenRoles = new Set<StudioBg3dLtRasterLayer["role"]>();
   for (const layer of layers) {
-    if (seenRoles.has(layer.role)) throw new TypeError("3D 컷 PSD 레이어 role이 중복되었습니다.");
+    if (seenRoles.has(layer.role)) throw new TypeError("3D 컷 PSD 레이어 role이 중복됐어요.");
     seenRoles.add(layer.role);
   }
   // Native PSD records are bottom-first, matching the LT back-to-front paint order.
   const children: Layer[] = layers.map((layer) => {
     const name = LAYER_NAMES[layer.role];
-    if (!name) throw new TypeError("컷 배치 PSD는 이 LT 레이어 역할을 지원하지 않습니다.");
+    if (!name) throw new TypeError("컷 배치 PSD는 이 LT 레이어 역할을 지원하지 않아요.");
     return {
       name,
       top: 0,
@@ -57,7 +57,7 @@ export function buildStudioBg3dShotLayeredPsd(
     bytes[0] !== 0x38 || bytes[1] !== 0x42 || bytes[2] !== 0x50 || bytes[3] !== 0x53 ||
     bytes[4] !== 0 || bytes[5] !== 1
   ) {
-    throw new RangeError("3D 컷 PSD 결과가 signature, version 또는 출력 예산을 벗어났습니다.");
+    throw new RangeError("3D 컷 PSD 결과가 signature, version 또는 출력 예산을 벗어났어요.");
   }
   const blobBuffer = bytes.buffer instanceof ArrayBuffer &&
     bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength

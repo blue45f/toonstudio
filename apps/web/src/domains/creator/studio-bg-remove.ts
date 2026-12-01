@@ -4,6 +4,7 @@ import {
   resolveStudioMediaPipeVisionWasmFileset,
   type StudioMediaPipeVisionDelegate,
   type StudioMediaPipeVisionProviderSelection,
+  type StudioMediaPipeVisionProviderVersion,
 } from "./studio-mediapipe-vision-assets";
 import {
   loadStudioMediaPipeVisionModule,
@@ -20,7 +21,7 @@ export type StudioLocalForegroundDelegate = StudioMediaPipeVisionDelegate;
 
 export interface StudioLocalForegroundModelReceipt {
   readonly providerId: "mediapipe-image-segmenter";
-  readonly providerVersion: "0.10.35";
+  readonly providerVersion: StudioMediaPipeVisionProviderVersion;
   readonly model: Readonly<{
     readonly id: "selfie-segmenter";
     readonly format: "tflite-float16";
@@ -66,6 +67,7 @@ export interface StudioLocalForegroundSegmenter {
 }
 
 export interface StudioLocalForegroundSegmenterRuntime {
+  readonly providerVersion: StudioMediaPipeVisionProviderVersion;
   readonly segmenter: StudioLocalForegroundSegmenter;
   readonly selectedDelegate: StudioLocalForegroundDelegate;
   readonly activeDelegate: StudioLocalForegroundDelegate;
@@ -136,9 +138,9 @@ const segmenterPromises = new Map<
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("배경 분리를 취소했습니다.", "AbortError");
+    return new DOMException("배경 분리를 취소했어요.", "AbortError");
   }
-  const error = new Error("배경 분리를 취소했습니다.");
+  const error = new Error("배경 분리를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -149,7 +151,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 
 function assertImageSource(src: unknown): asserts src is string {
   if (typeof src !== "string" || src.length === 0) {
-    throw new TypeError("이미지 주소가 비어 있습니다.");
+    throw new TypeError("이미지 주소가 비어 있어요.");
   }
 }
 
@@ -161,7 +163,7 @@ function assertThreshold(value: unknown): number {
     || threshold < 0
     || threshold > 1
   ) {
-    throw new RangeError("배경 분리 임계값은 0과 1 사이의 유한한 수여야 합니다.");
+    throw new RangeError("배경 분리 임계값은 0과 1 사이의 유한한 수여야 해요.");
   }
   return threshold;
 }
@@ -179,20 +181,20 @@ function assertRasterDimensions(
     || width < 1
     || height < 1
   ) {
-    throw new RangeError(`${label} 크기를 확인할 수 없습니다.`);
+    throw new RangeError(`${label} 크기를 확인할 수 없어요.`);
   }
   if (
     width > STUDIO_BG_REMOVE_MAX_DECODED_AXIS
     || height > STUDIO_BG_REMOVE_MAX_DECODED_AXIS
   ) {
-    throw new RangeError(`${label} 한 축이 안전 한도를 초과합니다.`);
+    throw new RangeError(`${label} 한 축이 안전 한도를 넘어요.`);
   }
   const pixels = width * height;
   if (
     !Number.isSafeInteger(pixels)
     || pixels > STUDIO_BG_REMOVE_MAX_DECODED_PIXELS
   ) {
-    throw new RangeError(`${label} 픽셀 수가 안전 한도를 초과합니다.`);
+    throw new RangeError(`${label} 픽셀 수가 안전 한도를 넘어요.`);
   }
   return pixels;
 }
@@ -202,15 +204,15 @@ function assertConfidenceBuffer(
   pixelCount: number,
 ): asserts confidence is Float32Array {
   if (!(confidence instanceof Float32Array)) {
-    throw new TypeError("전경 신뢰도 마스크 형식이 올바르지 않습니다.");
+    throw new TypeError("전경 신뢰도 마스크 형식이 올바르지 않아요.");
   }
   if (confidence.length !== pixelCount) {
-    throw new RangeError("전경 신뢰도 마스크 길이가 크기와 일치하지 않습니다.");
+    throw new RangeError("전경 신뢰도 마스크 길이가 크기와 맞지 않아요.");
   }
   for (let index = 0; index < confidence.length; index += 1) {
     const value = confidence[index]!;
     if (!Number.isFinite(value) || value < 0 || value > 1) {
-      throw new RangeError("전경 신뢰도에는 0과 1 사이의 유한한 값만 사용할 수 있습니다.");
+      throw new RangeError("전경 신뢰도에는 0과 1 사이의 유한한 값만 쓸 수 있어요.");
     }
   }
 }
@@ -236,11 +238,11 @@ function modelReceipt(
       && runtime.providerSelection !== "explicit-before-execution"
     )
   ) {
-    throw new Error("전경 분리 실행 경로 영수증이 올바르지 않습니다.");
+    throw new Error("전경 분리 실행 경로 기록이 올바르지 않아요.");
   }
   return Object.freeze({
     providerId: "mediapipe-image-segmenter",
-    providerVersion: "0.10.35",
+    providerVersion: runtime.providerVersion,
     model: SELFIE_MODEL_RECEIPT,
     execution: "local-device",
     imageUpload: false,
@@ -257,10 +259,9 @@ async function loadMediaPipeRuntime(
   delegate: StudioLocalForegroundDelegate,
   providerSelection: StudioMediaPipeVisionProviderSelection,
 ): Promise<StudioLocalForegroundSegmenterRuntime> {
-  const { FilesetResolver, ImageSegmenter } = await loadStudioMediaPipeVisionModule();
-  const { fileset: vision } = await resolveStudioMediaPipeVisionWasmFileset({
-    isSimdSupported: () => FilesetResolver.isSimdSupported(false),
-  });
+  const selection = await resolveStudioMediaPipeVisionWasmFileset();
+  const { ImageSegmenter } = await loadStudioMediaPipeVisionModule(selection.variant);
+  const vision = selection.fileset;
   const segmenter = await runStudioMediaPipeVisionTaskCreation({
     owner: "foreground-image-segmenter",
     create: () => ImageSegmenter.createFromOptions(vision, {
@@ -274,6 +275,7 @@ async function loadMediaPipeRuntime(
     }),
   });
   return Object.freeze({
+    providerVersion: selection.providerVersion,
     segmenter,
     selectedDelegate: delegate,
     activeDelegate: delegate,
@@ -342,7 +344,7 @@ function loadImage(
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error("이미지를 불러오지 못했습니다."));
+      reject(new Error("이미지를 불러오지 못했어요."));
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) {
@@ -395,7 +397,7 @@ export function segmentStudioLocalForegroundRasterSource(
     throwIfAborted(signal);
 
     if (masks.length === 0) {
-      throw new Error("배경을 분리하지 못했습니다.");
+      throw new Error("배경을 분리하지 못했어요.");
     }
     const foreground = masks[masks.length - 1]!;
     const pixelCount = assertRasterDimensions(
@@ -489,7 +491,7 @@ export function createStudioLocalForegroundConfidenceProvider(
       || runtime.attemptedDelegates.length !== 1
       || runtime.attemptedDelegates[0] !== selectedDelegate
     ) {
-      throw new Error("선택한 전경 분리 delegate와 runtime identity가 일치하지 않습니다.");
+      throw new Error("선택한 전경 분리 delegate와 runtime identity가 서로 맞지 않아요.");
     }
     return runtime;
   };
@@ -531,7 +533,7 @@ export function composeForegroundPixelAlpha(
   input: StudioForegroundPixelAlphaInput,
 ): StudioForegroundPixelAlpha {
   if (input === null || typeof input !== "object") {
-    throw new TypeError("전경 알파 합성 입력이 올바르지 않습니다.");
+    throw new TypeError("전경 알파 합성 입력이 올바르지 않아요.");
   }
   const threshold = assertThreshold(input.threshold);
   const sourcePixels = assertRasterDimensions(
@@ -544,15 +546,15 @@ export function composeForegroundPixelAlpha(
     !(sourceRgba instanceof Uint8Array)
     && !(sourceRgba instanceof Uint8ClampedArray)
   ) {
-    throw new TypeError("원본 RGBA 버퍼 형식이 올바르지 않습니다.");
+    throw new TypeError("원본 RGBA 버퍼 형식이 올바르지 않아요.");
   }
   if (sourceRgba.length !== sourcePixels * 4) {
-    throw new RangeError("원본 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("원본 RGBA 버퍼 길이가 이미지 크기와 맞지 않아요.");
   }
 
   const mask = input.confidenceMask;
   if (mask === null || typeof mask !== "object") {
-    throw new TypeError("전경 신뢰도 마스크가 올바르지 않습니다.");
+    throw new TypeError("전경 신뢰도 마스크가 올바르지 않아요.");
   }
   const maskPixels = assertRasterDimensions(
     mask.width,
@@ -610,7 +612,7 @@ export async function removeBackground(
   canvas.width = segmented.width;
   canvas.height = segmented.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!context) throw new Error("캔버스를 만들 수 없어요.");
   context.drawImage(
     segmented.image,
     0,

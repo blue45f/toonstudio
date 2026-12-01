@@ -89,7 +89,7 @@ export function XrWebtoonVrmStagingPanel({
           </h2>
           <p style={xrSubtitleStyle}>
             {t(
-              "VRM 아바타에 포즈·표정을 정하고 컷 속에 바로 세워 드립니다. 표정은 VRM 1.0과 0.x 모델 모두에 대응해요.",
+              "VRM 아바타에 포즈·표정을 정하고 컷 속에 바로 세워 드려요. 표정은 VRM 1.0과 0.x 모델 모두에 대응해요.",
               "Set a pose and expression on the VRM avatar and place it right into the cut. Expressions work on both VRM 1.0 and 0.x models.",
             )}
           </p>
@@ -99,7 +99,7 @@ export function XrWebtoonVrmStagingPanel({
               <span aria-hidden style={{ fontSize: 20 }}>🧍</span>
               <span>
                 {t(
-                  "배치할 컷이 없어요. 먼저 컷을 만들거나 선택하면 캐릭터를 세울 수 있습니다.",
+                  "배치할 컷이 없어요. 먼저 컷을 만들거나 선택하면 캐릭터를 세울 수 있어요.",
                   "No cut to stage in yet. Create or pick a cut first, then place the character.",
                 )}
               </span>
@@ -164,7 +164,7 @@ export function XrWebtoonVrmStagingPanel({
 
           <details style={{ marginBottom: 16 }}>
             <summary style={{ cursor: "pointer", fontSize: 14, color: "rgba(226,232,255,0.75)" }}>
-              {t("고급 설정 · 크기·회전·반전", "Advanced · size, turn, mirror")}
+              {t("고급 설정 · 크기, 회전, 반전", "Advanced · size, turn, mirror")}
             </summary>
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
               <label style={{ fontSize: 13, color: "rgba(226,232,255,0.65)" }}>
@@ -211,7 +211,7 @@ export function XrWebtoonVrmStagingPanel({
           </p>
           {!onStage ? (
             <p style={{ fontSize: 12, color: "rgba(226,232,255,0.5)", marginTop: 4 }}>
-              {t("배치 핸들러가 연결되면 활성화됩니다.", "Enabled once a staging handler is connected.")}
+              {t("배치 핸들러가 연결되면 활성화돼요.", "Enabled once a staging handler is connected.")}
             </p>
           ) : null}
         </div>

@@ -7,7 +7,7 @@ import { StudioVirtualSpaceAccessRepository } from "./studio-virtual-space-acces
 
 function actor(value: string | undefined): string {
   // 세션 미들웨어가 클라이언트 신원 헤더를 제거한 뒤 검증된 사용자를 주입한다.
-  if (!value) throw new ForbiddenException("로그인이 필요합니다.");
+  if (!value) throw new ForbiddenException("로그인이 필요해요.");
   return value;
 }
 

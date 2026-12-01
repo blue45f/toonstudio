@@ -240,7 +240,7 @@ function compileDialogueMatcher(options: StoryDialogueSearchReplaceOptions): {
     return { ok: false, errorMessage: "검색어를 입력해 주세요." };
   }
   if (options.search.length > 512) {
-    return { ok: false, errorMessage: "검색 패턴이 너무 깁니다(최대 512자)." };
+    return { ok: false, errorMessage: "검색 패턴이 너무 길어요(최대 512자)." };
   }
 
   const baseSource =
@@ -257,7 +257,7 @@ function compileDialogueMatcher(options: StoryDialogueSearchReplaceOptions): {
   } catch {
     return {
       ok: false,
-      errorMessage: "유효하지 않은 정규식 문법입니다. 괄호나 이스케이프 기호를 확인해 주세요.",
+      errorMessage: "유효하지 않은 정규식 문법이에요. 괄호나 이스케이프 기호를 확인해 주세요.",
     };
   }
 }

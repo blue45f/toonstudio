@@ -72,9 +72,16 @@ type GltfJson = {
       };
     };
     readonly VRMC_springBone?: {
+      readonly colliders?: readonly unknown[];
+      readonly colliderGroups?: readonly unknown[];
       readonly springs: readonly {
         readonly name: string;
-        readonly joints: readonly { readonly stiffness: number; readonly gravityPower: number; readonly dragForce: number }[];
+        readonly joints: readonly {
+          readonly stiffness: number;
+          readonly gravityPower: number;
+          readonly dragForce: number;
+          readonly hitRadius?: number;
+        }[];
       }[];
     };
   };
@@ -124,7 +131,7 @@ describe("generate authoring: expressions", () => {
       ...base,
       authoring: {
         expressions: { custom: [{ name: "mine", delta: {} }], presets: { happy: { mouthCurve: 0 } } },
-        hairSway: { global: { stiffness: 1, gravity: 1, drag: 1 } },
+        hairSway: { global: { stiffness: 1, gravity: 1, drag: 1, hitRadius: 1 } },
       },
     });
     // 빈 커스텀 표정 하나는 상태에 남지만 모프로는 나가지 않는다.
@@ -221,6 +228,73 @@ describe("generate authoring: hair sway", () => {
         expect(joint.gravityPower).toBeCloseTo(original.gravityPower * 0.4, 9);
         expect(joint.dragForce).toBeCloseTo(Math.min(1, original.dragForce * 1.6), 9);
       });
+    });
+  });
+
+  it("scales the strands' collision radius without moving a collider", async () => {
+    // 콜라이더는 배율 전 반경으로 정지 헤어에 맞췄으므로 그대로다. 마디 반경만 바뀌고, three-vrm 이
+    // 쓰지 않는 마지막 마디 반경은 그대로 둔다. 키울 때는 정지 꼬리가 콜라이더에 닿는 거리까지만 커진다.
+    const springBone = (state: AvatarForgeState) => gltfJson(exportState(state)).extensions.VRMC_springBone;
+    const before = springBone(base);
+    const half = springBone(withAvatarForgeVrmAuthoring(base, { hairSway: { global: { hitRadius: 0.5 } } }));
+    const wideState = withAvatarForgeVrmAuthoring(base, { hairSway: { global: { hitRadius: 2 } } });
+    const wide = springBone(wideState);
+    expect(half?.colliders).toEqual(before?.colliders);
+    expect(wide?.colliders).toEqual(before?.colliders);
+    expect(wide?.colliderGroups).toEqual(before?.colliderGroups);
+    let grew = 0;
+    before?.springs.forEach((spring, springIndex) => {
+      spring.joints.forEach((joint, jointIndex) => {
+        const radius = joint.hitRadius ?? 0;
+        const last = jointIndex === spring.joints.length - 1;
+        const halved = half?.springs[springIndex]?.joints[jointIndex]?.hitRadius ?? 0;
+        const widened = wide?.springs[springIndex]?.joints[jointIndex]?.hitRadius ?? 0;
+        expect(halved, `${spring.name} #${jointIndex}`).toBeCloseTo(last ? radius : radius * 0.5, 12);
+        expect(widened, `${spring.name} #${jointIndex}`).toBeGreaterThanOrEqual(radius - 1e-12);
+        expect(widened, `${spring.name} #${jointIndex}`).toBeLessThanOrEqual(radius * 2 + 1e-12);
+        if (widened > radius + 1e-9) grew += 1;
+      });
+    });
+    expect(grew, "충돌 반경을 키워도 아무 마디도 굵어지지 않았다").toBeGreaterThan(0);
+
+    // 키운 마디는 정지 꼬리에서 콜라이더를 밀지 않는다(three-vrm 판정 그대로). 원래 굵기 그대로인
+    // 마디는 이 배율과 상관없으니 보지 않는다.
+    const baseRadius = new Map(
+      [...((await loadVrmBytes(exportState(base))).springBoneManager?.joints ?? [])].map((joint) => [
+        joint.bone.name,
+        joint.settings.hitRadius,
+      ]),
+    );
+    const vrm = await loadVrmBytes(exportState(wideState));
+    vrm.scene.updateMatrixWorld(true);
+    const scratch = new Vector3();
+    let checked = 0;
+    for (const joint of vrm.springBoneManager?.joints ?? []) {
+      if (joint.settings.hitRadius <= (baseRadius.get(joint.bone.name) ?? 0) + 1e-9) continue;
+      checked += 1;
+      const tail = joint.bone.localToWorld(joint.initialLocalChildPosition.clone());
+      for (const group of joint.colliderGroups) {
+        for (const collider of group.colliders) {
+          collider.updateWorldMatrix(true, false);
+          const gap = collider.shape.calculateCollision(collider.colliderMatrix, tail, 0, scratch);
+          expect(
+            gap - joint.settings.hitRadius,
+            `${joint.bone.name} → ${group.name}: 키운 충돌 반경이 정지 헤어를 민다`,
+          ).toBeGreaterThanOrEqual(-1e-6);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("limits a collision radius change to that group's strands", () => {
+    const before = gltfJson(exportState(base)).extensions.VRMC_springBone?.springs ?? [];
+    const after = gltfJson(
+      exportState(withAvatarForgeVrmAuthoring(base, { hairSway: { groups: { bang: { hitRadius: 0.5 } } } })),
+    ).extensions.VRMC_springBone?.springs ?? [];
+    after.forEach((spring, index) => {
+      const ratio = (spring.joints[0]?.hitRadius ?? 0) / (before[index]?.joints[0]?.hitRadius ?? 1);
+      expect(ratio, spring.name).toBeCloseTo(spring.name.startsWith("Hair_bang-") ? 0.5 : 1, 9);
     });
   });
 
@@ -392,19 +466,21 @@ describe("generate authoring: persistence", () => {
     const longest = renameStudioVrmCustomExpression(expressions, "mine", "표정".repeat(STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH / 2));
     if (!longest.ok) throw new Error("expected the rename to succeed");
     expressions = longest.authoring;
+    // 본 수는 범위마다 덮어쓰는 정수라 모든 범위에 넣는다(전체는 자동 3 이 아니어야 남는다).
     const hairSway = {
-      global: { stiffness: 2, gravity: 2, drag: 1.2 },
-      groups: Object.fromEntries(STUDIO_VRM_HAIR_SWAY_GROUP_IDS.map((id) => [id, { stiffness: 0.5, gravity: 1.5, drag: 0.8 }])),
+      global: { stiffness: 2, gravity: 2, drag: 1.2, bones: 8 },
+      groups: Object.fromEntries(STUDIO_VRM_HAIR_SWAY_GROUP_IDS.map((id) => [id, { stiffness: 0.5, gravity: 1.5, drag: 0.8, bones: 2 }])),
       chains: Object.fromEntries(
         Array.from({ length: STUDIO_VRM_HAIR_SWAY_MAX_CHAINS }, (_unused, index) => [
           `wavy-inner-left-${index}`,
-          { stiffness: 0.5, gravity: 1.5, drag: 0.8 },
+          { stiffness: 0.5, gravity: 1.5, drag: 0.8, bones: 3 },
         ]),
       ),
     };
     const avatarForge = withAvatarForgeVrmAuthoring(createAvatarForgeState("wave-diva"), { expressions, hairSway });
     expect(readAvatarForgeVrmAuthoring(avatarForge)?.expressions?.custom).toHaveLength(STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS);
     expect(Object.keys(readAvatarForgeVrmAuthoring(avatarForge)?.hairSway?.chains ?? {})).toHaveLength(STUDIO_VRM_HAIR_SWAY_MAX_CHAINS);
+    expect(readAvatarForgeVrmAuthoring(avatarForge)?.hairSway).toEqual(hairSway);
 
     const scene = {
       ...createDefaultStudioVrmSceneDocument(),

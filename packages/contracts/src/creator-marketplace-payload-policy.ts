@@ -32,10 +32,10 @@ export function inspectPortablePayload(
     const current = pending.pop()!;
     visited += 1;
     if (visited > 4_096) {
-      return { path: current.path, message: "portable JSON 항목 수가 너무 많습니다." };
+      return { path: current.path, message: "portable JSON 항목 수가 너무 많아요." };
     }
     if (current.depth > 12) {
-      return { path: current.path, message: "portable JSON 중첩 깊이가 너무 큽니다." };
+      return { path: current.path, message: "portable JSON 중첩 깊이가 너무 커요." };
     }
     if (typeof current.value === "string") {
       if (
@@ -46,7 +46,7 @@ export function inspectPortablePayload(
       ) {
         return {
           path: current.path,
-          message: "portable JSON에는 제어문자, URI scheme, 원격 또는 protocol-relative 참조를 넣을 수 없습니다.",
+          message: "portable JSON에는 제어문자, URI scheme, 원격 또는 protocol-relative 참조를 넣을 수 없어요.",
         };
       }
       continue;
@@ -57,21 +57,21 @@ export function inspectPortablePayload(
     ) continue;
     if (typeof current.value === "number") {
       if (!Number.isFinite(current.value)) {
-        return { path: current.path, message: "portable JSON 숫자는 유한해야 합니다." };
+        return { path: current.path, message: "portable JSON 숫자는 유한해야 해요." };
       }
       continue;
     }
     if (typeof current.value !== "object") {
-      return { path: current.path, message: "portable JSON 값 형식이 올바르지 않습니다." };
+      return { path: current.path, message: "portable JSON 값 형식이 올바르지 않아요." };
     }
     if (visitedObjects.has(current.value)) {
-      return { path: current.path, message: "portable JSON에는 순환·공유 객체 참조를 넣을 수 없습니다." };
+      return { path: current.path, message: "portable JSON에는 순환·공유 객체 참조를 넣을 수 없어요." };
     }
     visitedObjects.add(current.value);
 
     if (Array.isArray(current.value)) {
       if (current.value.length > 256) {
-        return { path: current.path, message: "portable JSON 배열 항목이 너무 많습니다." };
+        return { path: current.path, message: "portable JSON 배열 항목이 너무 많아요." };
       }
       for (let index = current.value.length - 1; index >= 0; index -= 1) {
         pending.push({
@@ -83,20 +83,20 @@ export function inspectPortablePayload(
       continue;
     }
     if (!isPlainRecord(current.value)) {
-      return { path: current.path, message: "portable JSON에는 일반 객체만 사용할 수 있습니다." };
+      return { path: current.path, message: "portable JSON에는 일반 객체만 사용할 수 있어요." };
     }
 
     for (const [key, child] of Object.entries(current.value)) {
       if (!/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/u.test(key)) {
         return {
           path: [...current.path, key],
-          message: "portable JSON 키는 ASCII 식별자 형식이어야 합니다.",
+          message: "portable JSON 키는 ASCII 식별자 형식이어야 해요.",
         };
       }
       if (/^(?:data[-_]?url|base64|binary|blob|remote[-_]?url)$/iu.test(key)) {
         return {
           path: [...current.path, key],
-          message: "portable JSON에는 바이너리 또는 원격 콘텐츠 필드를 넣을 수 없습니다.",
+          message: "portable JSON에는 바이너리 또는 원격 콘텐츠 필드를 넣을 수 없어요.",
         };
       }
       pending.push({
@@ -126,7 +126,7 @@ export function inspectKindDefinition(
       Object.keys(definition.snapshot).length === 0) {
       return {
         path: [],
-        message: "브러시 definition은 비어 있지 않은 snapshot 객체 하나만 포함해야 합니다.",
+        message: "브러시 definition은 비어 있지 않은 snapshot 객체 하나만 포함해야 해요.",
       };
     }
     return null;
@@ -140,7 +140,7 @@ export function inspectKindDefinition(
     ) {
       return {
         path: [],
-        message: "필터 definition에는 engine과 비어 있지 않은 values 객체가 필요합니다.",
+        message: "필터 definition에는 engine과 비어 있지 않은 values 객체가 필요해요.",
       };
     }
     return null;
@@ -148,7 +148,7 @@ export function inspectKindDefinition(
   if (kind === "palette") {
     if (!exactKeys("colors") || !Array.isArray(definition.colors) ||
       definition.colors.length < 1 || definition.colors.length > 64) {
-      return { path: ["colors"], message: "팔레트에는 1~64개의 색상이 필요합니다." };
+      return { path: ["colors"], message: "팔레트에는 1~64개의 색상이 필요해요." };
     }
     const colors = definition.colors;
     if (
@@ -157,7 +157,7 @@ export function inspectKindDefinition(
     ) {
       return {
         path: ["colors"],
-        message: "팔레트 색상은 중복 없는 소문자 #rrggbb 형식이어야 합니다.",
+        message: "팔레트 색상은 중복 없는 소문자 #rrggbb 형식이어야 해요.",
       };
     }
     return null;
@@ -166,7 +166,7 @@ export function inspectKindDefinition(
     if (!exactKeys("templateId") || !stableId(definition.templateId)) {
       return {
         path: [],
-        message: "템플릿 definition에는 안정적인 templateId 하나만 필요합니다.",
+        message: "템플릿 definition에는 안정적인 templateId 하나만 필요해요.",
       };
     }
     return null;
@@ -181,7 +181,7 @@ export function inspectKindDefinition(
   ) {
     return {
       path: [],
-      message: "절차형 2D/3D definition에는 recipeId와 선택적 parameters 객체만 사용할 수 있습니다.",
+      message: "절차형 2D/3D definition에는 recipeId와 선택적 parameters 객체만 사용할 수 있어요.",
     };
   }
   return null;

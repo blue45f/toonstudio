@@ -278,7 +278,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
       {flow.step === "features" ? (
         <div className="flex flex-col gap-3">
           {flow.profile.source === "provider" ? (
-            <p className="text-sm text-fg-3">특징 출처: 자동 분석 — 값을 직접 확인해 주세요.</p>
+            <p className="text-sm text-fg-3">특징 출처: 자동 분석. 값을 직접 확인해 주세요.</p>
           ) : (
             <p className="text-sm text-fg-3">
               자동 분석이 연결되지 않아 기본값에서 시작해요. 사진을 보면서 특징을 직접 맞춰 주세요.

@@ -60,7 +60,7 @@ export function StudioColorToAlphaPanel({
           onClick={onReset}
           disabled={isIdentity}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="색상 투명화를 제거하고 원본으로 되돌립니다."
+          title="색상 투명화를 없애고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -97,7 +97,7 @@ export function StudioColorToAlphaPanel({
           <button
             type="button"
             aria-label="스포이드로 키 색상 추출"
-            title="스포이드로 화면에서 키 색상을 추출합니다."
+            title="스포이드로 화면에서 투명하게 만들 색을 가져와요."
             onClick={() => {
               const ed = new eyeDropperCtor();
               ed.open()
@@ -125,7 +125,7 @@ export function StudioColorToAlphaPanel({
       {/* 안내 문구 */}
       <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
         키 색상과 정확히 같은 픽셀은 완전히 투명해지고, 비슷할수록 부분 투명해져 스캔 원고 가장자리의
-        앤티앨리어싱이 자연스럽게 유지돼요. 흰 종이 배경을 지울 때 특히 유용합니다.
+        앤티앨리어싱이 자연스럽게 유지돼요. 흰 종이 배경을 지울 때 특히 좋아요.
       </p>
     </div>
   );

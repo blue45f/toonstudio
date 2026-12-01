@@ -32,7 +32,7 @@ function Criteria({ request, actorId }: { readonly request: StudioReviewTaskComp
         <Link className="inline-flex min-h-11 items-center underline" href={studioVirtualSpaceReviewHref(context.replacement)}>{bt("해결에 사용한 수정 검수본 확인", "View replacement used for resolution")}</Link></div>
       {context.evidence ? <p role="status" className="mt-2 text-sm">{current
         ? bt("검수 근거와 함께 작업 완료가 기록되어 있어요.", "Task completion is recorded with verified review evidence.")
-        : bt("이전 완료 기록은 보존되어 있어요. 이후 기준·연결·해결 또는 작업 상태가 바뀌어 다시 확인해야 합니다.", "The earlier completion is preserved. The criteria, link, resolution or task state changed and needs another confirmation.")}
+        : bt("이전 완료 기록은 보존되어 있어요. 이후 기준, 연결, 해결 또는 작업 상태가 바뀌어 다시 확인해야 해요.", "The earlier completion is preserved. The criteria, link, resolution or task state changed and needs another confirmation.")}
         {" "}{context.evidence.receipt.completedBy === actorId ? bt("본인", "You") : bt("작품 편집자", "Work editor")}{" · "}{new Date(context.evidence.receipt.completedAt).toLocaleString()}</p> : null}
       {!current ? <fieldset disabled={busy} className="mt-3 space-y-2"><legend className="text-sm font-semibold">{bt("인계서의 정확한 완료 기준", "Exact handoff completion criteria")}</legend>
         {context.criteria.map((criterion, index) => <label key={`${context.proofDigest}:${index}`} className="flex min-h-11 items-center gap-2 text-sm">
@@ -42,10 +42,10 @@ function Criteria({ request, actorId }: { readonly request: StudioReviewTaskComp
       </fieldset> : null}
     </> : null}
     {snapshot.reason ? <p role="status" className="mt-3 text-sm">{snapshot.phase === "uncertain"
-      ? bt("완료 저장 응답을 확인하지 못했어요. 같은 요청의 서버 기록을 다시 확인할 수 있습니다. 자동으로 다시 저장하지 않았어요.", "The completion response was not confirmed. You can recheck the same request. It was not automatically submitted again.")
-      : bt("현재 권한·해결된 의견·수정 검수본·인계 기준을 다시 확인해야 해요. 변경된 근거로 이전 체크를 사용하지 않습니다.", "Access, resolved comment, replacement capture and handoff criteria need a fresh check. Earlier checks do not apply to changed evidence.")}</p> : null}
+      ? bt("완료 저장 응답을 확인하지 못했어요. 같은 요청의 서버 기록을 다시 확인할 수 있어요. 자동으로 다시 저장하지 않았어요.", "The completion response was not confirmed. You can recheck the same request. It was not automatically submitted again.")
+      : bt("현재 권한, 해결된 의견, 수정 검수본, 인계 기준을 다시 확인해야 해요. 근거가 바뀌었으니 이전 확인 결과는 쓰지 않아요.", "Access, resolved comment, replacement capture and handoff criteria need a fresh check. Earlier checks do not apply to changed evidence.")}</p> : null}
     {current ? <Suspense fallback={null}><StudioHandoffEnvelopeComposer workId={request.subject.workId} taskId={request.taskId} /></Suspense> : null}
-    <p className="mt-3 text-xs text-fg-3">{bt("작업 완료만 기록합니다. 검수 승인·공식 승인 버전·배포는 실행하지 않아요.", "This records task completion only. It does not approve a review, create an approved revision or release anything.")}</p>
+    <p className="mt-3 text-xs text-fg-3">{bt("작업 완료만 기록해요. 검수 승인, 공식 승인 버전 만들기, 배포는 하지 않아요.", "This records task completion only. It does not approve a review, create an approved revision or release anything.")}</p>
     <div className="mt-3 flex flex-wrap gap-2">
       {!current && context ? <Button className="min-h-11" disabled={busy || checked.length !== context.criteria.length} onClick={() => confirm(context.proofDigest, context.criteria)}>
         {snapshot.phase === "uncertain" ? bt("같은 완료 요청 다시 확인", "Recheck this completion request") : bt("기준을 확인하고 작업 완료", "Confirm criteria and complete task")}</Button> : null}

@@ -48,7 +48,7 @@ export function StudioPublishPackageAiSection({
           <div>
             <h3 id="publish-ai-title" className="text-sm font-bold text-fg">AI 사용 공개</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              사용 여부는 자동 추정하지 않습니다. 창작자가 실제 제작 과정을 기준으로 직접 선택합니다.
+              사용 여부는 자동 추정하지 않아요. 창작자가 실제 제작 과정을 기준으로 직접 선택해요.
             </p>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function StudioPublishPackageAiSection({
               onChange={(event) => onChange({ aiDisclosure: event.target.value })}
               maxLength={STUDIO_PUBLISH_PACKAGE_LIMITS.maxDisclosureCodeUnits}
               rows={4}
-              placeholder="예: 배경 아이디어 탐색에 AI를 보조적으로 사용했으며, 최종 구성과 작화는 작가가 직접 완성했습니다."
+              placeholder="예: 배경 아이디어 탐색에 AI를 보조적으로 사용했으며, 최종 구성과 작화는 작가가 직접 완성했어요."
               className={`${fieldClassName} mt-1.5 min-h-28 resize-y leading-relaxed`}
               aria-invalid={disclosureInvalid}
             />
@@ -110,7 +110,7 @@ export function StudioPublishPackageAiSection({
         {generatedProhibited && settings.aiUsage === "generated" && (
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-bad/35 bg-bad/10 px-3 py-2 text-[0.7rem] leading-relaxed text-bad">
             <XCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
-            현재 벤치마크한 {presetLabel} 정책에서는 AI 생성 콘텐츠 게시가 금지됩니다. 공식 원문을 직접 확인하세요.
+            현재 벤치마크한 {presetLabel} 정책에서는 AI 생성 콘텐츠 게시가 금지돼요. 공식 원문을 직접 확인하세요.
           </div>
         )}
       </section>

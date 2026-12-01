@@ -190,7 +190,7 @@ describe("Blender 실제 장면 작업 패널", () => {
 
     expect(onFile).not.toHaveBeenCalled();
     expect(onBusyChange.mock.calls).toEqual([[true], [false]]);
-    expect(screen.getByText(/Blender 작업을 취소했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/Blender 작업을 취소했어요/u)).toBeTruthy();
   });
 
   it("원격 취소 여부를 확인하지 못하면 취소 완료로 표시하지 않는다", async () => {
@@ -203,7 +203,7 @@ describe("Blender 실제 장면 작업 패널", () => {
     fireEvent.click(screen.getByRole("button", { name: "Blender 작업 취소" }));
     await act(async () => pending.reject(new Error("중단 여부 확인 불가: 작업 큐를 확인하세요.")));
     expect(screen.getByRole("alert").textContent).toContain("중단 여부 확인 불가");
-    expect(screen.queryByText(/Blender 작업을 취소했습니다/u)).toBeNull();
+    expect(screen.queryByText(/Blender 작업을 취소했어요/u)).toBeNull();
     expect(onFile).not.toHaveBeenCalled();
   });
 
@@ -339,7 +339,7 @@ describe("Blender 실제 장면 작업 패널", () => {
     render(<StudioBg3dBlenderImportPanel onFile={async () => false} onImported={onImported} />);
     openAndSelect();
     fireEvent.click(screen.getByRole("button", { name: "GLB로 변환해 가져오기" }));
-    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "모델 검증 또는 이용 권리 확인을 완료하지 못했습니다.");
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "모델 검증 또는 이용 권리 확인을 완료하지 못했어요.");
     expect(onImported).toHaveBeenCalledOnce();
   });
 

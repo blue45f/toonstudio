@@ -442,7 +442,7 @@ export function StudioNaturalMediaShowcase({
               {tx("마음에 드는 브러시를 하나 골라보세요")}
             </h2>
             <p className="mt-2 max-w-xl text-sm text-fg-2">
-              {tx("카드를 누르면 바로 선택됩니다. 굵기·색상 같은 세부 설정은 아래 고급 설정에 있습니다.")}
+              {tx("카드를 누르면 바로 선택돼요. 굵기·색상 같은 세부 설정은 아래 고급 설정에 있어요.")}
             </p>
           </div>
           <div
@@ -762,7 +762,7 @@ export function StudioNaturalMediaShowcase({
                 />
               </label>
               <p className="text-xs text-fg-3">
-                {tx("색상·질감 프리셋 등 더 많은 옵션은 브러시 스튜디오에서 조정할 수 있습니다.")}
+                {tx("색상·질감 프리셋 등 더 많은 옵션은 브러시 스튜디오에서 조정할 수 있어요.")}
               </p>
             </div>
           )}

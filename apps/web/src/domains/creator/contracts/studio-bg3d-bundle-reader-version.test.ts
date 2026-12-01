@@ -52,6 +52,6 @@ describe("6패스 묶음의 조건부 project reader", () => {
 it("고아 새 locator를 구 reader 파일·자동저장으로 쓰지 않고 원본 보존 대상으로 처리한다", () => {
   const pagesList = [{ ...emptyPages[0], elements: [{ id: "orphan", type: "image", src: `bg3d-lt-artifact://sha256/${"a".repeat(64)}` }] }];
   expect(() => parseStudioProjectFile({ version: 2, pagesList })).toThrow(/v5 manifest/);
-  expect(() => serializeStudioAutosave({ version: 2, savedAt: metadata.updatedAt, pagesList })).toThrow(/복구 계약/);
+  expect(() => serializeStudioAutosave({ version: 2, savedAt: metadata.updatedAt, pagesList })).toThrow(/복구 형식/);
   expect(() => assertStudioAutosaveReaderSupported(JSON.stringify({ version: 2, savedAt: metadata.updatedAt, pagesList }))).toThrow();
 });

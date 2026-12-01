@@ -98,7 +98,7 @@ export function StudioExampleProjectBanner({ compact = false }: { readonly compa
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-3">
           {bt(
-            "브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 내 작품 목록은 그대로 쓸 수 있습니다.",
+            "브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 내 작품 목록은 그대로 쓸 수 있어요.",
             "Check your browser storage and try again. Your own work list is unaffected.",
           )}
         </p>
@@ -124,7 +124,7 @@ export function StudioExampleProjectBanner({ compact = false }: { readonly compa
       >
         <p className="text-sm leading-6 text-fg-3">
           {bt(
-            "예제 프로젝트는 휴지통에 있어요. 필요하면 다시 꺼내 쓸 수 있습니다.",
+            "예제 프로젝트는 휴지통에 있어요. 필요하면 다시 꺼내 쓸 수 있어요.",
             "The example project is in Trash. You can bring it back whenever you need it.",
           )}
         </p>
@@ -192,7 +192,7 @@ export function StudioExampleProjectBanner({ compact = false }: { readonly compa
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-3">
             {bt(
-              "선화·채색·말풍선이 이미 들어 있어요. 여는 순간부터 직접 만져 볼 수 있습니다.",
+              "선화와 채색, 말풍선이 이미 들어 있어요. 열자마자 직접 만져 볼 수 있어요.",
               "Line art, colour and a speech balloon are already in. You can start touching it the moment it opens.",
             )}
           </p>
@@ -307,7 +307,7 @@ export function StudioExampleProjectBanner({ compact = false }: { readonly compa
       ) : content}
       {journeyError ? (
         <p role="alert" className="mt-3 text-xs font-bold text-warning">
-          {bt("진행 상황을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.", "Progress couldn't be saved. Check your browser storage.")}
+          {bt("진행 상황을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.", "Progress couldn't be saved. Check your browser storage.")}
         </p>
       ) : null}
     </section>

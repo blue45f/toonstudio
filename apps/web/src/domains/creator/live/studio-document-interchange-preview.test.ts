@@ -42,7 +42,7 @@ describe("studio document interchange preview adapters", () => {
       {
         name: "룩업1",
         kind: "color-lookup" as const,
-        notes: ["LUT 데이터가 PSD에 내장돼 있지 않아 파라미터만 보존했습니다 — 픽셀에는 적용되지 않습니다."] as readonly string[],
+        notes: ["LUT 데이터가 PSD에 들어 있지 않아 파라미터만 보존했어요. 픽셀에는 적용되지 않아요."] as readonly string[],
       },
     ];
     const preview = createStudioPsdImportLossPreview("adjust.psd", {
@@ -214,7 +214,7 @@ describe("studio document interchange preview adapters", () => {
     );
 
     expect(layerFinding?.severity).toBe("warning");
-    expect(layerFinding?.notes.join(" ")).toContain("단일 Studio 그룹");
+    expect(layerFinding?.notes.join(" ")).toContain("Studio 그룹 하나로");
     expect(layerFinding?.notes.join(" ")).toContain("그룹 단위");
   });
 
@@ -240,7 +240,7 @@ describe("studio document interchange preview adapters", () => {
     expect(preview.result).toMatchObject({ pageCount: 1, width: 1_080, height: 2_160 });
     expect(summary.status).toBe("review");
     expect(summary.findings.find((finding) => finding.category === "resolution")?.notes).toContain(
-      "원본 픽셀은 보관하지만 1,080px Studio 페이지 폭에 맞춰 표시 크기를 조정합니다.",
+      "원본 픽셀은 보관하지만 1,080px Studio 페이지 폭에 맞춰 표시 크기를 조정해요.",
     );
   });
 
@@ -341,5 +341,5 @@ it("distinguishes retained native PNG pixels from reduced page placement and leg
   expect(preview.result.width).toBe(1080);
   expect(preview.source.width).toBe(2560);
   expect(preview.constraints?.some((constraint) => constraint.message.includes("원본 픽셀을 무손실 PNG"))).toBe(true);
-  expect(preview.constraints?.some((constraint) => constraint.message.includes("모든 편집 구조를 보존한다는 의미는 아닙니다"))).toBe(true);
+  expect(preview.constraints?.some((constraint) => constraint.message.includes("편집 구조가 모두 그대로 남는다는 뜻은 아니에요"))).toBe(true);
 });

@@ -209,31 +209,31 @@ export const GLOW_PRESETS: GlowPreset[] = [
   {
     id: "subtle",
     label: "은은한 빛",
-    tip: "밝은 영역에 옅은 빛을 더해 부드럽게 띄웁니다.",
+    tip: "밝은 영역에 옅은 빛을 더해 부드럽게 띄워요.",
     value: normalizeGlow({ strength: 30 }),
   },
   {
     id: "radiant",
     label: "강한 광채",
-    tip: "넓고 강한 블룸으로 하이라이트를 화사하게 폭발시킵니다.",
+    tip: "넓고 강한 블룸으로 하이라이트를 화사하게 터뜨려요.",
     value: normalizeGlow({ strength: 70, size: 20 }),
   },
   {
     id: "neon",
     label: "네온",
-    tip: "하늘색 빛으로 사이버펑크 네온 광채를 입힙니다.",
+    tip: "하늘색 빛으로 사이버펑크 네온 광채를 입혀요.",
     value: normalizeGlow({ color: "#00e5ff", strength: 60 }),
   },
   {
     id: "dream",
     label: "드림",
-    tip: "넓게 번지는 부드러운 빛으로 꿈결 같은 분위기를 만듭니다.",
+    tip: "넓게 번지는 부드러운 빛으로 꿈결 같은 분위기를 만들어요.",
     value: normalizeGlow({ strength: 45, size: 28, threshold: 45 }),
   },
   {
     id: "sunshine",
     label: "햇살",
-    tip: "따뜻한 황금빛으로 햇살이 스며드는 듯한 광채를 더합니다.",
+    tip: "따뜻한 황금빛으로 햇살이 스며드는 듯한 광채를 더해요.",
     value: normalizeGlow({ color: "#ffcf6b", strength: 50 }),
   },
 ];

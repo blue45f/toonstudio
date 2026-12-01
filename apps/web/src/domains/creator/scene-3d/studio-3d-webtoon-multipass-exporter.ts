@@ -127,7 +127,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "04_접촉 음영 (Ambient Occlusion)",
     blendMode: "multiply",
     opacity: 0.65,
-    description: "모서리·접지·접촉부의 미세 음영을 직접 그림자와 분리",
+    description: "모서리, 접지, 접촉부의 미세 음영을 직접 그림자와 분리",
     defaultEnabled: false,
     source: "artifact-v2",
     pixelFormat: "r8-linear",
@@ -139,7 +139,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "05_하이라이트 (Highlight)",
     blendMode: "screen",
     opacity: 0.9,
-    description: "금속 반사·안광·재질 광택을 스크린 합성용 레이어로 추출",
+    description: "금속 반사, 안광, 재질 광택을 스크린 합성용 레이어로 추출",
     defaultEnabled: true,
     source: "derived-lt",
     pixelFormat: "rgba8-linear",
@@ -151,7 +151,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "06_발광 (Emission)",
     blendMode: "screen",
     opacity: 1,
-    description: "네온·마법·UI 등 자체 발광만 선형 RGBA로 분리",
+    description: "네온, 마법, UI 등 자체 발광만 선형 RGBA로 분리",
     defaultEnabled: false,
     source: "artifact-v2",
     pixelFormat: "rgba8-linear",
@@ -163,7 +163,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "07_원근 깊이 (Z-Depth)",
     blendMode: "normal",
     opacity: 1,
-    description: "대기원근·심도·ControlNet에 사용하는 정규화 선형 깊이 맵",
+    description: "대기원근, 심도, ControlNet에 사용하는 정규화 선형 깊이 맵",
     defaultEnabled: false,
     source: "artifact-v2",
     pixelFormat: "r32f",
@@ -187,7 +187,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "09_오브젝트 ID (Object ID)",
     blendMode: "normal",
     opacity: 1,
-    description: "캐릭터·소품·배경을 안정적으로 다시 선택하는 장면 ID 마스크",
+    description: "캐릭터, 소품, 배경을 안정적으로 다시 선택하는 장면 ID 마스크",
     defaultEnabled: true,
     source: "artifact-v2",
     pixelFormat: "r32u-stable-id",
@@ -199,7 +199,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "10_재질 ID (Material ID)",
     blendMode: "normal",
     opacity: 1,
-    description: "피부·의상·금속·유리 등 재질별 보정 선택용 안정 ID 마스크",
+    description: "피부, 의상, 금속, 유리 등 재질별 보정 선택용 안정 ID 마스크",
     defaultEnabled: false,
     source: "artifact-v2",
     pixelFormat: "r32u-stable-id",
@@ -211,7 +211,7 @@ export const WEBTOON_RENDER_PASSES: readonly RenderPassSpec[] = Object.freeze([
     layerName: "11_모션 벡터 (Velocity)",
     blendMode: "normal",
     opacity: 1,
-    description: "방향성 모션 블러와 속도선 정렬을 위한 화면 픽셀 속도 벡터",
+    description: "방향성 모션 블러와 속도선 방향을 맞출 때 쓰는 화면 픽셀 속도 벡터",
     defaultEnabled: false,
     source: "artifact-v2",
     pixelFormat: "rg32f",
@@ -377,34 +377,34 @@ export function planMultiPassExport(config: MultiPassExportConfig): PlannedMulti
 
   if (activePasses.length === 0) warnings.push("내보낼 패스를 하나 이상 선택하세요.");
   if (width !== config.resolutionWidth || height !== config.resolutionHeight) {
-    warnings.push("해상도를 브라우저 캡처 한계인 1~16384px 범위로 보정했습니다.");
+    warnings.push("해상도를 브라우저 캡처 한계인 1~16384px 범위로 보정했어요.");
   }
   if (pixels > 16_777_216) {
-    warnings.push("총 픽셀이 artifact-v2 단일 캡처 예산을 넘으므로 분할 렌더가 필요합니다.");
+    warnings.push("총 픽셀이 artifact-v2 단일 캡처 예산을 넘으므로 분할 렌더가 필요해요.");
   }
   if (workingSetBytes > 256 * 1024 * 1024) {
-    warnings.push("예상 작업 메모리가 256MB를 넘어 Worker 순차 패스 렌더를 권장합니다.");
+    warnings.push("예상 작업 메모리가 256MB를 넘어 Worker 순차 패스 렌더를 권장해요.");
   }
   if (Boolean(config.includeVelocity) && config.format !== "png-zip") {
-    warnings.push("모션 벡터는 편집기 호환 PSD보다 PNG ZIP + manifest 보존이 안전합니다.");
+    warnings.push("모션 벡터는 편집기 호환 PSD보다 PNG ZIP + manifest 보존이 안전해요.");
   }
   if (activePasses.some((pass) => pass.kind === "background") && config.transparentBackground) {
-    warnings.push("투명 배경이 켜져 있어 배경 패스는 비어 저장됩니다. 배경을 분리하려면 투명 배경을 끄세요.");
+    warnings.push("투명 배경이 켜져 있어 배경 패스는 비어 저장돼요. 배경을 분리하려면 투명 배경을 끄세요.");
   }
 
   let psdBlocked = false;
   if (config.format === "psd" || config.format === "clip-studio-layers") {
     if (pixels > MULTIPASS_PSD_MAX_CANVAS_PIXELS) {
       psdBlocked = true;
-      warnings.push("레이어 PSD는 캔버스 2,097,152px까지 지원합니다. 해상도를 낮추거나 분리 PNG 패스로 전환하세요.");
+      warnings.push("레이어 PSD는 캔버스 2,097,152px까지 지원해요. 해상도를 낮추거나 분리 PNG 패스로 전환하세요.");
     }
     if (activePasses.length > MULTIPASS_PSD_MAX_LAYERS) {
       psdBlocked = true;
-      warnings.push(`레이어 PSD는 최대 4레이어까지 지원합니다. 현재 ${activePasses.length}개 패스가 선택되어 패스를 4개 이하로 줄이거나 분리 PNG 패스로 전환하세요.`);
+      warnings.push(`레이어 PSD는 최대 4레이어까지 지원해요. 현재 ${activePasses.length}개 패스가 선택되어 패스를 4개 이하로 줄이거나 분리 PNG 패스로 전환하세요.`);
     }
     if (pixels * activePasses.length > MULTIPASS_PSD_MAX_AGGREGATE_LAYER_PIXELS) {
       psdBlocked = true;
-      warnings.push("레이어 PSD는 합계 8,388,608px까지 지원합니다. 해상도나 패스 수를 줄이거나 분리 PNG 패스로 전환하세요.");
+      warnings.push("레이어 PSD는 합계 8,388,608px까지 지원해요. 해상도나 패스 수를 줄이거나 분리 PNG 패스로 전환하세요.");
     }
   }
 

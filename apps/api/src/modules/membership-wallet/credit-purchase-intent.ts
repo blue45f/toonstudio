@@ -148,7 +148,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_invalid_input",
       400,
-      "크레딧 팩 식별자가 필요합니다.",
+      "크레딧 팩 식별자가 필요해요.",
     );
   }
   const requestId = boundedText(body?.requestId, 200);
@@ -156,7 +156,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_invalid_input",
       400,
-      "구매 요청 식별자가 필요합니다.",
+      "구매 요청 식별자가 필요해요.",
     );
   }
 
@@ -165,7 +165,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_pack_not_found",
       400,
-      "판매하지 않는 크레딧 팩입니다.",
+      "판매하지 않는 크레딧 팩이에요.",
       { packId },
     );
   }
@@ -176,7 +176,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 크레딧 구매를 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 크레딧 구매를 실행할 수 없어요.",
       { packId },
     );
   }
@@ -186,7 +186,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_disabled",
       403,
-      "크레딧 구매가 아직 열려 있지 않습니다. 실제 과금은 사업자등록·PG 심사 후 활성화됩니다.",
+      "크레딧 구매가 아직 열려 있지 않아요. 실제 과금은 사업자등록·PG 심사 후 활성화돼요.",
       { packId },
     );
   }
@@ -197,7 +197,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_payment_unconfirmed",
       409,
-      "결제 확인 식별자가 없어 크레딧을 적립할 수 없습니다.",
+      "결제 확인 식별자가 없어 크레딧을 적립할 수 없어요.",
       { packId },
     );
   }
@@ -214,7 +214,7 @@ export async function requestCreditPurchase(
     throw new CreditPurchaseError(
       "credit_purchase_grant_failed",
       409,
-      "크레딧 적립에 실패했습니다. 결제 확인 식별자로 대조가 필요합니다.",
+      "크레딧 적립에 실패했어요. 결제 확인 식별자로 대조가 필요해요.",
       { packId, paymentConfirmationId },
     );
   }

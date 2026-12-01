@@ -152,7 +152,7 @@ export interface ParseStudioLiveInkWireMessageOptions {
 }
 
 export class StudioLiveInkProtocolError extends Error {
-  constructor(message = "유효하지 않은 실시간 잉크 메시지입니다.") {
+  constructor(message = "유효하지 않은 실시간 잉크 메시지예요.") {
     super(message);
     this.name = "StudioLiveInkProtocolError";
   }

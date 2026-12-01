@@ -120,7 +120,7 @@ describe("features overview catalog", () => {
 
   it("최근 기능(모션 웹툰 내보내기·PDF 워크벤치)을 실제 라우트와 함께 소개한다", () => {
     const items = FEATURE_OVERVIEW_CATEGORIES.flatMap((category) => category.items);
-    expect(items.find((item) => item.href === "/studio/motion-webtoon")?.description.ko).toMatch(/GIF·MP4·WebM/u);
+    expect(items.find((item) => item.href === "/studio/motion-webtoon")?.description.ko).toMatch(/GIF, MP4, WebM/u);
     expect(items.find((item) => item.href === "/studio/pdf-workbench")?.name.ko).toBe("PDF 워크벤치");
   });
 });

@@ -16,7 +16,7 @@ describe("original free content packs", () => {
     const text = buildContentBrief(CONTENT_PACKS[0], format, [source], "메모 <b>안전</b>");
     expect(text).toBe(buildContentBrief(CONTENT_PACKS[0], format, [source], "메모 <b>안전</b>"));
     expect(text).toContain(source.sourceUrl); expect(text).toContain(source.credit); expect(text).toContain(source.fetchedAt);
-    expect(text).toContain("AI 생성·이미지 분석·역사적 사실 판정 결과가 아닙니다"); expect(text).toContain("CC0");
+    expect(text).toContain("AI 생성·이미지 분석·역사적 사실 판정 결과가 아니에요"); expect(text).toContain("CC0");
     expect(text).not.toContain("<script>"); expect(text).not.toContain("<b>");
   });
   it("creates an honest empty-source template and refuses source overflow", () => {

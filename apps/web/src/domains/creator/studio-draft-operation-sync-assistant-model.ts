@@ -78,18 +78,18 @@ function validRevision(value: unknown): number | null {
 }
 
 function deviceSummary(input: StudioDraftOperationSyncAssistantInput): string {
-  if (input.hydrationFailed) return "원고를 열지 못해 기존 복구 기록을 유지하고 있습니다.";
-  if (!input.hydrated) return "원고를 모두 불러온 뒤 기기 복구 저장을 시작합니다.";
+  if (input.hydrationFailed) return "원고를 열지 못해 기존 복구 기록을 그대로 두고 있어요.";
+  if (!input.hydrated) return "원고를 모두 불러온 뒤 기기 복구 저장을 시작해요.";
   if (input.localRole === "leader") {
     const count = safeCount(input.localCheckpointCount);
     return count > 0
-      ? `이 탭이 복구 저장을 담당하며 기기 복구 지점 ${count.toLocaleString("ko-KR")}개가 있습니다.`
-      : "이 탭이 새 변경을 이 기기에 자동으로 보호합니다.";
+      ? `이 탭이 복구 저장을 맡고 있고, 기기 복구 지점 ${count.toLocaleString("ko-KR")}개가 있어요.`
+      : offlineConflictText("deviceWriterRole");
   }
   if (input.localRole === "follower") {
-    return "먼저 연 다른 탭이 이 기기의 복구 저장을 담당합니다.";
+    return "먼저 연 다른 탭이 이 기기의 복구 저장을 맡고 있어요.";
   }
-  return "이 기기의 복구 저장 담당을 확인하고 있습니다.";
+  return "이 기기에서 복구 저장을 맡을 탭을 확인하고 있어요.";
 }
 
 function operationSummary(input: StudioDraftOperationSyncAssistantInput): string {
@@ -106,73 +106,73 @@ function operationSummary(input: StudioDraftOperationSyncAssistantInput): string
   switch (input.syncPhase) {
     case "recovery-required":
       return recoveryCount > 0
-        ? `서버 원고와 분리된 로컬 변경 ${recoveryCount.toLocaleString("ko-KR")}개를 덮어쓰지 않고 보관했습니다.`
-        : "서버 원고와 분리된 로컬 변경을 덮어쓰지 않고 보관했습니다.";
+        ? `서버 원고와 분리된 로컬 변경 ${recoveryCount.toLocaleString("ko-KR")}개를 덮어쓰지 않고 보관했어요.`
+        : "서버 원고와 분리된 로컬 변경을 덮어쓰지 않고 보관했어요.";
     case "revoked":
-      return "작품 편집 권한이 회수되어 새 변경 전송을 중단했습니다.";
+      return "작품 편집 권한이 회수돼서 새 변경 전송을 멈췄어요.";
     case "admission-denied":
-      return "현재 계정은 이 작업실의 변경을 서버에 보낼 권한이 없습니다.";
+      return "지금 계정에는 이 작업실의 변경을 서버에 보낼 권한이 없어요.";
     case "durability-risk":
       return input.editsDurablyProtected
-        ? "변경 보호 상태를 다시 확인하고 있습니다."
-        : "서버와 기기 복구 저장소가 모두 준비되지 않아 새 변경 보호를 확인해야 합니다.";
+        ? "변경 보호 상태를 다시 확인하고 있어요."
+        : "서버와 기기 복구 저장소가 모두 준비되지 않아서, 새 변경이 보호되는지 확인해야 해요.";
     case "read-only-follower":
-      return "먼저 연 다른 탭이 변경 전송을 담당하며, 이 탭은 안전하게 이어받기를 기다립니다.";
+      return "먼저 연 다른 탭이 변경 전송을 맡고 있어요. 이 탭은 안전하게 이어받을 때까지 기다려요.";
     case "unsupported-jam":
-      return "이 브라우저에서는 저장 전 실시간 공동 작업을 사용할 수 없습니다.";
+      return "이 브라우저에서는 저장하기 전 실시간 공동 작업을 쓸 수 없어요.";
     case "offline-queued":
-      if (deviceProtected) {
+      if (deviceProtected && pending > 0) {
         return r3c07StatusText("studio.panelStatus.r3c07.draftSync.offlineDurableQueued", {
           count: pending.toLocaleString("ko-KR"),
-        }, "서버가 다시 연결될 때까지 변경 {count}개를 이 기기의 복구 저장소에 보관합니다. 아직 팀 서버에 반영되지 않았습니다.");
+        }, "협업 변경 {count}건이 이 기기의 전송 대기열에 저장됐어요. 아직 팀 서버에 반영되지 않았어요.");
       }
       return pending > 0
-        ? `변경 ${pending.toLocaleString("ko-KR")}개를 서버가 다시 연결될 때까지 이 기기에 보관합니다.`
-        : "서버가 다시 연결될 때까지 변경을 이 기기에 보관합니다.";
+        ? offlineConflictText("pendingLabel", { count: pending })
+        : offlineConflictText("connectionWait");
     case "retrying":
       return pending > 0
-        ? `변경 ${pending.toLocaleString("ko-KR")}개를 보관한 채 팀 서버 재연결을 시도합니다.`
-        : "팀 서버 재연결을 시도하고 있습니다.";
+        ? `변경 ${pending.toLocaleString("ko-KR")}개를 보관한 채 팀 서버에 다시 연결하고 있어요.`
+        : "팀 서버에 다시 연결하고 있어요.";
     case "repairing":
-      return "서버 상태와 이 기기의 변경 기록을 비교해 안전한 상태로 복구하고 있습니다.";
+      return "서버 상태와 이 기기의 변경 기록을 비교해 안전한 상태로 복구하고 있어요.";
     case "syncing":
       return pending > 0
-        ? `변경 ${pending.toLocaleString("ko-KR")}개를 순서대로 서버에 반영하고 있습니다.`
-        : "새 변경을 서버에 반영하고 있습니다.";
+        ? `변경 ${pending.toLocaleString("ko-KR")}개를 차례로 서버에 반영하고 있어요.`
+        : "새 변경을 서버에 반영하고 있어요.";
     case "synced":
       if (deviceProtected && pending === 0 && !input.collaborationSyncPending) {
         return r3c07StatusText("studio.panelStatus.r3c07.draftSync.serverAndDeviceProtected",
-          "팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다.");
+          "팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.");
       }
       return input.mode === "local"
-        ? "이 기기 안의 열린 탭끼리 변경을 맞췄습니다. 다른 기기에서 이어가려면 서버 원고 저장도 완료해 주세요."
-        : "새 변경이 팀 서버에 모두 반영되었습니다.";
+        ? "이 기기에서 열린 탭끼리 변경을 맞췄어요. 다른 기기에서 이어 가려면 서버 원고도 저장해 주세요."
+        : "새 변경을 팀 서버에 모두 반영했어요.";
     default:
       return input.collaborationSyncPending
-        ? "공동 작업 변경을 안전하게 정리하고 있습니다."
-        : "변경 보호와 서버 연결을 준비하고 있습니다.";
+        ? "공동 작업 변경을 안전하게 정리하고 있어요."
+        : "변경 보호와 서버 연결을 준비하고 있어요.";
   }
 }
 
 function serverSummary(input: StudioDraftOperationSyncAssistantInput): string {
   const revision = validRevision(input.serverRevision);
-  if (input.hydrationFailed) return "현재 화면으로 서버 원고를 덮어쓰지 않습니다.";
-  if (input.saving) return "현재 원고를 서버 초안으로 저장하고 있습니다.";
+  if (input.hydrationFailed) return "지금 화면으로 서버 원고를 덮어쓰지 않아요.";
+  if (input.saving) return "지금 원고를 서버 초안으로 저장하고 있어요.";
   if (safeCount(input.offlinePendingCount) > 0 || safeCount(input.offlineConflictCount) > 0) return offlineConflictText("serverPending");
-  if (!input.hasServerDocument) return "아직 서버 원고가 없습니다. 첫 초안 저장 후 다른 기기에서 이어갈 수 있습니다.";
-  if (revision === null) return "서버 원고 연결은 확인됐으며 버전 정보를 불러오고 있습니다.";
+  if (!input.hasServerDocument) return "아직 서버 원고가 없어요. 첫 초안을 저장하면 다른 기기에서 이어 갈 수 있어요.";
+  if (revision === null) return "서버 원고 연결은 확인했고, 버전 정보를 불러오고 있어요.";
   if (
     input.mode === "server"
     && input.syncPhase === "synced"
     && safeCount(input.pendingCount) === 0
     && !input.collaborationSyncPending
   ) {
-    return `서버 원고 r${revision}까지 확인되어 다른 기기에서 이어서 작업할 수 있습니다.`;
+    return `서버 원고 r${revision}까지 확인돼서 다른 기기에서 이어서 작업할 수 있어요.`;
   }
   if (input.mode === "local" && input.syncPhase === "synced") {
-    return `같은 기기 탭끼리의 변경만 맞췄습니다. 다른 기기에서 이어가려면 서버 원고 저장도 완료해야 합니다. 현재 서버 원고는 r${revision}입니다.`;
+    return `같은 기기의 탭끼리 변경만 맞췄어요. 다른 기기에서 이어 가려면 서버 원고도 저장해야 해요. 지금 서버에는 r${revision} 원고가 있어요.`;
   }
-  return `서버 원고 r${revision}은 유지되며, 대기 변경이 끝난 뒤 최신 초안으로 갱신할 수 있습니다.`;
+  return `서버의 r${revision} 원고는 그대로 남고, 대기 중인 변경이 끝나면 최신 초안으로 갱신할 수 있어요.`;
 }
 
 function actionLabel(action: StudioDraftOperationSyncAction): string | null {
@@ -216,7 +216,7 @@ export function resolveStudioDraftOperationSyncAssistant(
   } else if (input.syncPhase === "revoked" || input.syncPhase === "admission-denied") {
     tone = "danger";
     compactLabel = input.syncPhase === "revoked" ? "편집 권한 회수됨" : "작업실 권한 없음";
-    headline = "서버 원고를 바꾸지 않고 권한과 복구 기록을 유지합니다";
+    headline = "서버 원고는 바꾸지 않고 권한과 복구 기록을 그대로 둬요";
     primaryAction = "versions";
   } else if (input.syncPhase === "durability-risk") {
     tone = "danger";
@@ -244,9 +244,9 @@ export function resolveStudioDraftOperationSyncAssistant(
   } else if (input.syncPhase === "offline-queued") {
     tone = "warning";
     compactLabel = pending > 0
-      ? `오프라인 · ${pending.toLocaleString("ko-KR")}개 기기 보관`
-      : "오프라인 · 기기 보관";
-    headline = "서버 연결 없이도 변경을 이 기기에 보관하고 있어요";
+      ? offlineConflictText("sendQueueLabel", { count: pending.toLocaleString("ko-KR") })
+      : offlineConflictText("offlineLabel");
+    headline = offlineConflictText("connectionWait");
     primaryAction = "retry";
   } else if (input.syncPhase === "retrying") {
     tone = "warning";

@@ -848,7 +848,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         const dialog = filterDialog(page);
         await dialog.waitFor({ state: "visible", timeout: 45_000 });
         result.openMs = Date.now() - openedAt;
-        await dialog.getByText(/비파괴 필터로 적용합니다/).waitFor({ state: "visible" });
+        await dialog.getByText(/비파괴 필터로 적용해요/).waitFor({ state: "visible" });
         await nudgeFirstParameterSlider(page, dialog);
         // 창은 지원되는 이미지 대상으로 정상 연결 상태에서 연다. 적용 직전에 연결이
         // 끊기는 경합을 실제로 재현하여 미리보기와 별개인 저장 권한 경계를 검증한다.
@@ -859,7 +859,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         log(`${filterCase.label}: 미리보기 후 QA WebSocket과 재연결을 차단했습니다`);
         const appliedAt = Date.now();
         await dialog.getByRole("button", { name: "적용", exact: true }).click();
-        const refusal = dialog.getByRole("alert").filter({ hasText: "에셋 참조 요소는 서버 정본 연결 후 수정해 주세요." });
+        const refusal = dialog.getByRole("alert").filter({ hasText: "소재 참조 요소는 서버 정본 연결 후 수정해 주세요." });
         await refusal.waitFor({ state: "visible", timeout: 90_000 });
         result.applyMs = Date.now() - appliedAt;
         invariant(await dialog.isVisible(), `${filterCase.label}: 거절된 필터 창이 사라졌습니다`);
@@ -1197,7 +1197,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         await dialog.waitFor({ state: "visible", timeout: 45_000 });
         result.openMs = Date.now() - openStartedAt;
         result.target = (await dialog
-          .getByText(/비파괴 필터로 적용합니다|합성 레이어로 만들고/)
+          .getByText(/비파괴 필터로 적용해요|합성 레이어로 만들고/)
           .first()
           .textContent()
           .catch(() => null))

@@ -1154,7 +1154,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
   await characterDialog.getByRole("tab", { name: "포즈", exact: true }).click();
   await characterDialog.getByText("서버 공유 포즈 라이브러리", { exact: true }).click();
   await characterDialog.getByRole("status").filter({
-    hasText: "공유 포즈 서버에 연결하지 못했습니다",
+    hasText: "공유 포즈 서버에 연결하지 못했어요",
   }).waitFor({ state: "visible", timeout: 15_000 });
   assertCondition(
     sharedPoseRequests.length > 0,
@@ -1244,7 +1244,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     await babylonDiagnosticStatus
       .filter({
         hasText:
-          /(?:진단 완료|초기화하지 못했습니다|검증하지 못했습니다|사용할 수 없어|종료되었습니다)/u,
+          /(?:진단 완료|초기화하지 못했(?:습니다|어요)|검증하지 못했(?:습니다|어요)|사용할 수 없어|종료되었습니다|종료됐어요)/u,
       })
       .waitFor({ state: "visible", timeout: 45_000 });
     assertCondition(
@@ -1285,7 +1285,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
   });
   const assetLibraryText = await assetLibrarySection.innerText();
   assertCondition(
-    !assetLibraryText.includes("저장된 3D 모델 목록을 불러오지 못했습니다."),
+    !assetLibraryText.includes("저장된 3D 모델 목록을 불러오지 못했어요."),
     `the SQLite/OPFS model library failed before KTX2 upload:\n${assetLibraryText}`,
   );
   assertCondition(
@@ -1356,7 +1356,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     state: "visible",
     timeout: 30_000,
   });
-  await backgroundDialog.getByText("모델 렌더 인스턴스를 준비하는 중입니다.", {
+  await backgroundDialog.getByText("모델 렌더 인스턴스를 준비하는 중이에요.", {
     exact: true,
   }).waitFor({ state: "hidden", timeout: 30_000 });
   // Alert regions that are not failures stay mounted: the empty sr-only inference live region and the unlinked shared-stage hint.

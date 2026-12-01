@@ -117,7 +117,7 @@ describe("PersonalInferencePage empty workflow", () => {
   it("turns an unconfigured runtime into a direct setup and diagnostics path", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "런타임을 연결하면 작업 기록이 여기에 모입니다", hidden: true })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "런타임을 연결하면 작업 기록이 여기에 모여요", hidden: true })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /클라우드 런타임 연결|클라우드 런타임 설정/, hidden: true })
       .some((link) => link.getAttribute("href") === "/settings/ai")).toBe(true);
     expect(screen.getByRole("link", { name: "연결 문제 진단", hidden: true }).getAttribute("href")).toBe("/help");

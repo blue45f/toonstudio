@@ -32,7 +32,7 @@ for (const width of [1440, 390]) {
       const heading = `장면 ${index + 1} — ${scene.title}`;
       headings.push(heading);
       await panel.getByLabel("장면 제목 또는 장소·시간").fill(scene.title);
-      await panel.getByLabel("행동·대사·연출 메모").fill(scene.body);
+      await panel.getByLabel("행동, 대사, 연출 메모").fill(scene.body);
       await panel.getByRole("button", { name: "대본 끝에 장면 추가" }).click();
       expected += "\n\n" + heading + "\n" + scene.body;
       await expect(script).toHaveValue(expected);

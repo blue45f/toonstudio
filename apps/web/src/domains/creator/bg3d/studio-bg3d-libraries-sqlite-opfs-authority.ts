@@ -139,14 +139,14 @@ function authorityError(
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
-    throw authorityError("aborted", "BG3D 로컬 라이브러리 작업이 취소되었습니다.", signal.reason);
+    throw authorityError("aborted", "BG3D 로컬 라이브러리 작업이 취소됐어요.", signal.reason);
   }
 }
 
 function safeNow(now: () => number): number {
   const value = now();
   if (!Number.isSafeInteger(value) || value < 0) {
-    throw authorityError("transaction-failed", "BG3D 라이브러리 저장 시각이 올바르지 않습니다.");
+    throw authorityError("transaction-failed", "BG3D 라이브러리 저장 시각이 올바르지 않아요.");
   }
   return value;
 }
@@ -155,7 +155,7 @@ function normalizeRefs(values: readonly string[]): StudioOpfsContentHash[] {
   const refs = new Set<StudioOpfsContentHash>();
   for (const value of values) {
     if (/^sha256:[0-9a-f]{64}$/u.test(value)) refs.add(value as StudioOpfsContentHash);
-    else throw authorityError("corrupt", "BG3D manifest의 CAS 참조가 올바르지 않습니다.");
+    else throw authorityError("corrupt", "BG3D manifest의 CAS 참조가 올바르지 않아요.");
   }
   return [...refs].sort();
 }
@@ -193,7 +193,7 @@ function acquireProductAssetStore(): Promise<StudioOpfsAssetStore> {
     if (!storage || typeof storage.getDirectory !== "function") {
       throw authorityError(
         "storage-unavailable",
-        "OPFS를 사용할 수 없어 BG3D 모델과 썸네일을 영구 저장할 수 없습니다.",
+        "OPFS를 사용할 수 없어 BG3D 모델과 썸네일을 영구 저장할 수 없어요.",
       );
     }
     return createStudioOpfsAssetStore({
@@ -217,7 +217,7 @@ function assertReceipt(
     receipt.mime !== expectedMime ||
     !/^sha256:[0-9a-f]{64}$/u.test(receipt.hash)
   ) {
-    throw authorityError("corrupt", "BG3D CAS 영수증이 저장 요청과 일치하지 않습니다.");
+    throw authorityError("corrupt", "BG3D CAS 영수증이 저장 요청과 일치하지 않아요.");
   }
   return Object.freeze({ hash: receipt.hash, bytes: receipt.bytes, mime: receipt.mime });
 }
@@ -254,7 +254,7 @@ export function createStudioBg3dLibrariesAuthority(
       ) {
         throw authorityError(
           "storage-unavailable",
-          "BG3D 제품 라이브러리는 OPFS가 아니면 영구 저장 완료로 표시하지 않습니다.",
+          "BG3D 제품 라이브러리는 OPFS가 아니면 영구 저장 완료로 표시하지 않아요.",
         );
       }
       return { database, assets };
@@ -262,7 +262,7 @@ export function createStudioBg3dLibrariesAuthority(
       if (cause instanceof StudioBg3dLibrariesAuthorityError) throw cause;
       throw authorityError(
         "storage-unavailable",
-        "공유 V12 SQLite/OPFS BG3D 라이브러리를 열지 못했습니다.",
+        "공유 V12 SQLite/OPFS BG3D 라이브러리를 열지 못했어요.",
         cause,
       );
     }
@@ -280,20 +280,20 @@ export function createStudioBg3dLibrariesAuthority(
       receipt.mime.trim() !== receipt.mime ||
       receipt.mime.length === 0
     ) {
-      throw authorityError("corrupt", "BG3D manifest의 CAS 영수증이 손상되었습니다.");
+      throw authorityError("corrupt", "BG3D manifest의 CAS 영수증이 손상됐어요.");
     }
     let bytes: Uint8Array | null;
     try {
       bytes = await assets.get(receipt.hash, { verify: true });
     } catch (cause) {
-      throw authorityError("corrupt", "BG3D CAS 바이트의 SHA-256 검증에 실패했습니다.", cause);
+      throw authorityError("corrupt", "BG3D CAS 바이트의 SHA-256 검증에 실패했어요.", cause);
     }
     if (!bytes || bytes.byteLength !== receipt.bytes) {
-      throw authorityError("corrupt", "BG3D manifest가 참조하는 CAS 바이트가 없거나 잘렸습니다.");
+      throw authorityError("corrupt", "BG3D manifest가 참조하는 CAS 바이트가 없거나 잘렸어요.");
     }
     const stat = await assets.stat(receipt.hash);
     if (!stat || stat.bytes !== receipt.bytes || stat.mime !== receipt.mime) {
-      throw authorityError("corrupt", "BG3D CAS 크기 또는 MIME 원장이 manifest와 다릅니다.");
+      throw authorityError("corrupt", "BG3D CAS 크기 또는 MIME 원장이 manifest와 달라요.");
     }
     return bytes;
   }
@@ -307,7 +307,7 @@ export function createStudioBg3dLibrariesAuthority(
           STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot],
         );
       } catch (cause) {
-        throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했습니다.", cause);
+        throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했어요.", cause);
       }
     },
 
@@ -318,7 +318,7 @@ export function createStudioBg3dLibrariesAuthority(
 
     withReadSnapshot<T>(slot: StudioBg3dLibraryManifestSlot,
       read: (context: StudioBg3dLibraryReadSnapshotContext) => Promise<T>, signal?: AbortSignal) {
-      if (!crossRealmExclusive) return Promise.reject(authorityError("storage-unavailable", "Web Locks가 없어 모델 원본 읽기를 보호할 수 없습니다."));
+      if (!crossRealmExclusive) return Promise.reject(authorityError("storage-unavailable", "Web Locks가 없어 모델 원본 읽기를 보호할 수 없어요."));
       return inRealmExclusive(() => crossRealmExclusive(async () => {
         throwIfAborted(signal);
         const { database, assets } = await resources();
@@ -347,7 +347,7 @@ export function createStudioBg3dLibrariesAuthority(
       if (!crossRealmExclusive) {
         return Promise.reject(authorityError(
           "storage-unavailable",
-          "Web Locks가 없어 BG3D SQLite/OPFS manifest를 안전하게 갱신할 수 없습니다.",
+          "Web Locks가 없어 BG3D SQLite/OPFS manifest를 안전하게 갱신할 수 없어요.",
         ));
       }
       return inRealmExclusive(() => crossRealmExclusive(async () => {
@@ -360,7 +360,7 @@ export function createStudioBg3dLibrariesAuthority(
             STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot],
           );
         } catch (cause) {
-          throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했습니다.", cause);
+          throw authorityError("transaction-failed", "BG3D SQLite manifest를 읽지 못했어요.", cause);
         }
         throwIfAborted(signal);
         const oldRefs = normalizeRefs(currentRefs(currentRaw));
@@ -371,7 +371,7 @@ export function createStudioBg3dLibrariesAuthority(
             throwIfAborted(signal);
             if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 ||
               typeof mime !== "string" || mime.trim() !== mime || mime.length === 0) {
-              throw authorityError("corrupt", "BG3D CAS 저장 요청이 올바르지 않습니다.");
+              throw authorityError("corrupt", "BG3D CAS 저장 요청이 올바르지 않아요.");
             }
             const stored = await assets.put(Uint8Array.from(bytes), { mime, codec: "identity" });
             const receipt = assertReceipt(stored.ref, bytes.byteLength, mime);
@@ -384,7 +384,7 @@ export function createStudioBg3dLibrariesAuthority(
         throwIfAborted(signal);
         mutation.assertCurrent?.();
         if (typeof mutation.nextRaw !== "string" || mutation.nextRaw.length === 0) {
-          throw authorityError("corrupt", "BG3D 다음 manifest가 비어 있습니다.");
+          throw authorityError("corrupt", "BG3D 다음 manifest가 비어 있어요.");
         }
         const nextRefs = normalizeRefs(mutation.nextRefs);
         const unionRefs = normalizeRefs([...oldRefs, ...nextRefs]);
@@ -392,7 +392,7 @@ export function createStudioBg3dLibrariesAuthority(
         const manifestKey = STUDIO_BG3D_LIBRARY_MANIFEST_KEYS[slot];
         const publicationFailure = (cause: unknown) => authorityError(
           "transaction-failed",
-          "BG3D CAS 기록 뒤 SQLite manifest 최종 커밋에 실패했습니다.",
+          "BG3D CAS 기록 뒤 SQLite manifest 최종 커밋에 실패했어요.",
           cause,
         );
         const setReconciledOwnerRefs = async (
@@ -408,7 +408,7 @@ export function createStudioBg3dLibrariesAuthority(
               message,
               new AggregateError(
                 [cause, reconciliationCause],
-                "BG3D manifest 커밋 오류와 CAS owner 재조정 오류가 함께 발생했습니다.",
+                "BG3D manifest 커밋 오류와 CAS owner 재조정 오류가 함께 발생했어요.",
               ),
             );
           }
@@ -425,10 +425,10 @@ export function createStudioBg3dLibrariesAuthority(
           } catch (reconciliationCause) {
             throw authorityError(
               "transaction-failed",
-              "BG3D SQLite manifest 커밋 결과를 재확인하지 못했습니다.",
+              "BG3D SQLite manifest 커밋 결과를 재확인하지 못했어요.",
               new AggregateError(
                 [cause, reconciliationCause],
-                "BG3D manifest 커밋 응답과 재확인 읽기가 함께 실패했습니다.",
+                "BG3D manifest 커밋 응답과 재확인 읽기가 함께 실패했어요.",
               ),
             );
           }
@@ -447,7 +447,7 @@ export function createStudioBg3dLibrariesAuthority(
           await setReconciledOwnerRefs(
             oldRefs,
             cause,
-            "BG3D manifest 게시 전 CAS owner를 이전 상태로 복구하지 못했습니다.",
+            "BG3D manifest 게시 전 CAS owner를 이전 상태로 복구하지 못했어요.",
           );
           if (cause instanceof StudioBg3dLibrariesAuthorityError) throw cause;
           throw publicationFailure(cause);
@@ -461,7 +461,7 @@ export function createStudioBg3dLibrariesAuthority(
           await setReconciledOwnerRefs(
             oldRefs,
             cause,
-            "취소된 BG3D manifest의 CAS owner를 이전 상태로 복구하지 못했습니다.",
+            "취소된 BG3D manifest의 CAS owner를 이전 상태로 복구하지 못했어요.",
           );
           throw cause;
         }
@@ -484,7 +484,7 @@ export function createStudioBg3dLibrariesAuthority(
             await setReconciledOwnerRefs(
               oldRefs,
               cause,
-              "미커밋 BG3D manifest의 CAS owner를 이전 상태로 복구하지 못했습니다.",
+              "미커밋 BG3D manifest의 CAS owner를 이전 상태로 복구하지 못했어요.",
             );
             throw publicationFailure(cause);
           } else {

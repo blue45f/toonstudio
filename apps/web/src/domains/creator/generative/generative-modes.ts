@@ -24,7 +24,7 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
     input: { ko: "만화 컷 또는 구도 이미지 (PNG·JPEG·WebP)", en: "A panel or composition image (PNG, JPEG, WebP)" },
     output: { ko: "짧은 WebM 영상", en: "A short WebM clip" },
     defaultPrompt: {
-      ko: "캐릭터가 자연스럽게 눈을 깜빡이고 머리카락이 부드럽게 움직입니다.",
+      ko: "캐릭터가 자연스럽게 눈을 깜빡이고 머리카락이 부드럽게 움직여요.",
       en: "The character blinks naturally while their hair moves gently.",
     },
     alternative: { href: "/studio/motion-webtoon", label: { ko: "모션 웹툰으로 직접 연출", en: "Direct it in Motion Webtoon" } },
@@ -36,7 +36,7 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
     input: { ko: "배경을 지운 캐릭터 정면 PNG 권장", en: "A front-facing character PNG with the background removed" },
     output: { ko: "GLB 메시 · 리깅·PBR 텍스처 미포함", en: "GLB mesh · no rigging or PBR textures" },
     defaultPrompt: {
-      ko: "캐릭터의 실루엣과 의상 형태를 유지합니다.",
+      ko: "캐릭터의 실루엣과 의상 형태를 유지해요.",
       en: "Keep the character's silhouette and outfit shape.",
     },
     alternative: { href: "/studio/assets/characters/new", label: { ko: "캐릭터 3D 셰이퍼로 직접 만들기", en: "Build it in Character Shaper" } },
@@ -45,10 +45,10 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
     kind: "render-to-2d",
     title: { ko: "3D → 웹툰 일러스트", en: "3D → webtoon illustration" },
     summary: { ko: "3D 포즈·구도를 웹툰 느낌의 2D 이미지로 바꿔요.", en: "Turn a 3D pose and camera into a webtoon-style 2D image." },
-    input: { ko: "텍스처 내장 GLB(30MB 이하) 또는 3D 캡처 PNG", en: "A self-contained GLB (up to 30 MB) or a 3D capture PNG" },
+    input: { ko: "텍스처 내장 GLB(로컬 256MiB~1GiB) 또는 3D 캡처 PNG", en: "A self-contained GLB (256 MiB–1 GiB locally) or a 3D capture PNG" },
     output: { ko: "PNG 일러스트", en: "PNG illustration" },
     defaultPrompt: {
-      ko: "깔끔한 웹툰 선화와 부드러운 셀 채색으로 표현합니다.",
+      ko: "깔끔한 웹툰 선화와 부드러운 셀 채색으로 표현해요.",
       en: "Clean webtoon line art with soft cel shading.",
     },
     alternative: { href: "/studio/bg3d", label: { ko: "3D 배경 스튜디오에서 선화 렌더", en: "Render line art in 3D Background Studio" } },

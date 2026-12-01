@@ -46,7 +46,7 @@ export function StudioWorkflowPlanningPanel({ locale }: { readonly locale: "ko" 
     <section data-testid="studio-workflow-planning-panel" className="space-y-4">
       <p className="rounded-xl border border-accent/30 bg-accent-soft/20 p-3 text-sm leading-5 text-fg-2">
         {ko
-          ? "분업 계획과 만화 예제를 살펴보세요. 이곳의 선택은 현재 원고를 수정하지 않습니다. 아래에서 작업공간 배치를 선택하면 편집기가 열립니다."
+          ? "분업 계획과 만화 예제를 살펴보세요. 이곳의 선택은 현재 원고를 수정하지 않아요. 아래에서 작업공간 배치를 선택하면 편집기가 열려요."
           : "Explore production plans and comic examples. These preview choices do not edit the current document. Choosing a workspace layout below opens the editor."}
       </p>
       <div role="tablist" aria-label={ko ? "제작 계획 도구" : "Production planning tools"} className="flex flex-wrap gap-2">

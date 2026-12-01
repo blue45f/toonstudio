@@ -48,7 +48,7 @@ function encodeRgbaToPngDataUrl(
   height: number,
 ): string {
   if (typeof document === "undefined") {
-    throw new Error("DOM 캔버스를 사용할 수 없어 PNG 패스를 인코딩할 수 없습니다.");
+    throw new Error("DOM 캔버스를 사용할 수 없어 PNG 패스를 인코딩할 수 없어요.");
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -56,14 +56,14 @@ function encodeRgbaToPngDataUrl(
   try {
     const context = canvas.getContext("2d");
     if (!context) {
-      throw new Error("2D 캔버스 컨텍스트를 생성하지 못했습니다.");
+      throw new Error("2D 캔버스 컨텍스트를 생성하지 못했어요.");
     }
     const imageData = context.createImageData(width, height);
     imageData.data.set(rgba);
     context.putImageData(imageData, 0, 0);
     const dataUrl = canvas.toDataURL("image/png").split("#", 1)[0];
     if (!dataUrl.startsWith("data:image/png;base64,")) {
-      throw new Error("PNG 데이터 URL 인코딩에 실패했습니다.");
+      throw new Error("PNG 데이터 URL 인코딩에 실패했어요.");
     }
     return dataUrl;
   } finally {

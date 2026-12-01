@@ -37,7 +37,7 @@ export class StudioNativeBrushProbeClient {
     worker.addEventListener("error", this.onError);
     worker.addEventListener("messageerror", this.onError);
   }
-  private onError = () => { this.dispose(new Error("시험 엔진 Worker를 사용할 수 없습니다. 시험 시작을 다시 눌러주세요.")); };
+  private onError = () => { this.dispose(new Error("시험 엔진 Worker를 사용할 수 없어요. 시험 시작을 다시 눌러주세요.")); };
   private onMessage = (event: MessageEvent | Event) => {
     const reply = (event as MessageEvent<NativeBrushProbeReply>).data;
     const pending = this.pending;
@@ -49,7 +49,7 @@ export class StudioNativeBrushProbeClient {
       || (reply.type === "frame" && (!validFrame(reply, this.surface) || reply.finished !== (pending.operation === "finish")))
       || (reply.type === "document" && !validateNativeBrushDocumentOutput(reply, this.surface))
     ) {
-      releaseFrame(reply); pending.reject(new Error("시험 엔진이 잘못된 응답을 반환했습니다.")); this.dispose(); return;
+      releaseFrame(reply); pending.reject(new Error("시험 엔진이 잘못된 응답을 반환했어요.")); this.dispose(); return;
     }
     pending.resolve(reply);
   };
@@ -65,7 +65,7 @@ export class StudioNativeBrushProbeClient {
     if (!Number.isSafeInteger(this.nextId)) return Promise.reject(new Error("Native brush request sequence exhausted"));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.dispose(new Error("시험 엔진 응답 시간이 초과되었습니다.")), this.timeoutMs);
+      const timer = setTimeout(() => this.dispose(new Error("시험 엔진 응답 시간이 초과됐어요.")), this.timeoutMs);
       this.pending = { id, operation: operation.type, resolve, reject, timer };
       try { this.worker.postMessage({ ...operation, version: 1, id }); }
       catch (error) { this.dispose(error instanceof Error ? error : new Error(String(error))); }
@@ -83,6 +83,6 @@ export class StudioNativeBrushProbeClient {
   }
 }
 export function createStudioNativeBrushProbeClient(): StudioNativeBrushProbeClient {
-  if (typeof Worker === "undefined") throw new Error("이 브라우저는 Worker 시험 캔버스를 지원하지 않습니다.");
+  if (typeof Worker === "undefined") throw new Error("이 브라우저는 Worker 시험 캔버스를 지원하지 않아요.");
   return new StudioNativeBrushProbeClient(new Worker(new URL("./studio-native-brush-probe.worker.ts", import.meta.url), { type: "module" }));
 }

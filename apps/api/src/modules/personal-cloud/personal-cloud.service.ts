@@ -65,7 +65,7 @@ function encryptTokens(
   tokens: PersonalCloudTokenSet,
   secret: string,
 ): { readonly access: string; readonly refresh: string } {
-  if (!tokens.refreshToken) throw new PersonalCloudServiceError(409, "offline-access-required", "장기 저장 권한을 받지 못했습니다. 계정을 다시 연결해 주세요.");
+  if (!tokens.refreshToken) throw new PersonalCloudServiceError(409, "offline-access-required", "장기 저장 권한을 받지 못했어요. 계정을 다시 연결해 주세요.");
   return Object.freeze({
     access: encryptPersonalCloudSecret(
       tokens.accessToken,
@@ -120,7 +120,7 @@ export class PersonalCloudService {
   }): { readonly authorizeUrl: string; readonly cookieValue: string; readonly maxAgeMs: number } {
     const runtime = personalCloudRuntimeConfig(input.provider);
     if (!runtime.provider.configured) {
-      throw new PersonalCloudServiceError(503, "provider-not-configured", `${runtime.provider.label} 개인 저장소 연결이 아직 설정되지 않았습니다.`);
+      throw new PersonalCloudServiceError(503, "provider-not-configured", `${runtime.provider.label} 개인 저장소 연결이 아직 설정되지 않았어요.`);
     }
     const issuedAt = Date.now();
     const nonce = createPersonalCloudNonce();
@@ -164,17 +164,17 @@ export class PersonalCloudService {
   }): Promise<{ readonly returnTo: string; readonly accountLabel: string }> {
     const runtime = personalCloudRuntimeConfig(input.provider);
     if (!runtime.provider.configured) {
-      throw new PersonalCloudServiceError(503, "provider-not-configured", "개인 저장소 연결이 설정되지 않았습니다.");
+      throw new PersonalCloudServiceError(503, "provider-not-configured", "개인 저장소 연결이 설정되지 않았어요.");
     }
     const state = verifyPersonalCloudOAuthState(input.state, runtime.stateSecret);
     if (!state || state.provider !== input.provider) {
-      throw new PersonalCloudServiceError(400, "invalid-state", "저장소 연결 요청이 만료되었거나 올바르지 않습니다.");
+      throw new PersonalCloudServiceError(400, "invalid-state", "저장소 연결 요청이 만료되었거나 올바르지 않아요.");
     }
     if (!input.sessionUserId) {
       throw new PersonalCloudServiceError(401, "session-required", "저장소 연결을 완료하려면 다시 로그인해 주세요.");
     }
     if (input.sessionUserId !== state.userId) {
-      throw new PersonalCloudServiceError(403, "session-user-mismatch", "현재 로그인 계정과 저장소 연결 요청이 일치하지 않습니다.");
+      throw new PersonalCloudServiceError(403, "session-user-mismatch", "현재 로그인 계정과 저장소 연결 요청이 일치하지 않아요.");
     }
     let cookie: PersonalCloudOAuthCookiePayload;
     try {
@@ -185,7 +185,7 @@ export class PersonalCloudService {
       );
       cookie = JSON.parse(plaintext) as PersonalCloudOAuthCookiePayload;
     } catch {
-      throw new PersonalCloudServiceError(400, "invalid-oauth-cookie", "저장소 연결 확인 정보를 복구하지 못했습니다.");
+      throw new PersonalCloudServiceError(400, "invalid-oauth-cookie", "저장소 연결 확인 정보를 복구하지 못했어요.");
     }
     if (
       cookie.version !== 1
@@ -198,7 +198,7 @@ export class PersonalCloudService {
       || cookie.verifier.length < 43
       || cookie.verifier.length > 128
     ) {
-      throw new PersonalCloudServiceError(400, "oauth-binding-mismatch", "저장소 연결 요청 정보가 일치하지 않습니다.");
+      throw new PersonalCloudServiceError(400, "oauth-binding-mismatch", "저장소 연결 요청 정보가 일치하지 않아요.");
     }
     const tokens = await exchangePersonalCloudCode(runtime.provider, {
       code: input.code,
@@ -243,10 +243,10 @@ export class PersonalCloudService {
   }> {
     const runtime = personalCloudRuntimeConfig(provider);
     if (!runtime.provider.configured) {
-      throw new PersonalCloudServiceError(503, "provider-not-configured", "개인 저장소 연결이 설정되지 않았습니다.");
+      throw new PersonalCloudServiceError(503, "provider-not-configured", "개인 저장소 연결이 설정되지 않았어요.");
     }
     const record = await this.repository.find(userId, provider);
-    if (!record) throw new PersonalCloudServiceError(404, "connection-not-found", "연결된 개인 저장소 계정이 없습니다.");
+    if (!record) throw new PersonalCloudServiceError(404, "connection-not-found", "연결된 개인 저장소 계정이 없어요.");
     let accessToken = this.decryptToken(record, "access", runtime.tokenEncryptionSecret);
     let expiresAt = record.accessTokenExpiresAt;
     let scope = record.scope;

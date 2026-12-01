@@ -35,7 +35,7 @@ describe("StudioPitchPptxCard", () => {
 
     expect(input.value).toBe("기존 제목");
     expect(onChangeSlide).not.toHaveBeenCalled();
-    expect(onNotice).toHaveBeenCalledWith("슬라이드 제목은 비워 둘 수 없습니다.");
+    expect(onNotice).toHaveBeenCalledWith("슬라이드 제목은 비워 둘 수 없어요.");
   });
 
   it("trims valid title and body patches before persistence", () => {

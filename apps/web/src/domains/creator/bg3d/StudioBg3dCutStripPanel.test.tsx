@@ -82,7 +82,7 @@ describe("StudioBg3dCutStripPanel", () => {
 
   it("shows an empty state and disables export without cuts", () => {
     renderPanel([]);
-    expect(screen.getByText(/아직 컷이 없습니다/)).toBeDefined();
+    expect(screen.getByText(/아직 컷이 없어요/)).toBeDefined();
     expect(
       screen.getByRole("button", { name: "PSD 명세 내보내기" }),
     ).toHaveProperty("disabled", true);
@@ -103,7 +103,7 @@ describe("StudioBg3dCutStripPanel", () => {
       fireEvent.click(screen.getByRole("button", { name: "PSD 명세 내보내기" }));
       expect(createObjectURL).toHaveBeenCalledOnce();
       const status = screen.getByRole("status");
-      expect(status.textContent).toContain("PSD 명세 준비 완료");
+      expect(status.textContent).toContain("PSD 명세를 준비했어요");
     } finally {
       Object.defineProperty(URL, "createObjectURL", { value: originalCreate, configurable: true });
       Object.defineProperty(URL, "revokeObjectURL", { value: originalRevoke, configurable: true });

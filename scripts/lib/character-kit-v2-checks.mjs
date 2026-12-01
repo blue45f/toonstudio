@@ -1,5 +1,5 @@
 /**
- * 캐릭터 키트 검증기 — 키트 v2(`toonstudio.character-kit/2`) 전용 규칙(2026-10-23, WP B-1, 설계 `apps/character-lab/docs/art-style-customization-design-20261023.md` §9).
+ * 캐릭터 키트 검증기 — 키트 v2(`toonstudio.character-kit/2`) 전용 규칙(2026-10-23, WP B-1, 설계 `docs/archive/character-lab/art-style-customization-design-20261023.md` §9).
  *
  * `scripts/verify-character-kit.mjs`가 manifest의 `schema`가 v2일 때만 부른다. v1 키트의 결과는 이 모듈과 무관하게 그대로다.
  *
@@ -29,7 +29,7 @@ import {
   WARDROBE_LAYERS,
   layerChannel,
   parseExtendedMorphName,
-} from "../../apps/character-lab/src/contracts/index.ts";
+} from "../../packages/studio-project-model/src/character-kit/contracts/index.ts";
 
 import { analyzeStrandField, closestOnSurface, createSurface, measureUvDensity, quantile, signedDistances } from "./character-kit-geometry.mjs";
 import { primsOf, viewOf } from "./character-kit-glb-model.mjs";
@@ -116,12 +116,12 @@ export function checkShapeCapacityV2(manifest, baseIds, report) {
     for (const { baseId, layer, variant } of variantsOf(part)) {
       if (!baseIds.includes(baseId)) continue;
       const where = `kit.json:${part.id}@${baseId}${layer === null ? "" : `#${layer}`}`;
-      if (variant.shapes.length > KIT_V2_BUDGET.maxShapesPerVariant) report.error("V3", where, `형태 키 이름 ${variant.shapes.length}개가 변형당 한도 ${KIT_V2_BUDGET.maxShapesPerVariant}개를 넘습니다.`);
+      if (variant.shapes.length > KIT_V2_BUDGET.maxShapesPerVariant) report.error("V3", where, `형태 키 이름 ${variant.shapes.length}개가 변형당 한도 ${KIT_V2_BUDGET.maxShapesPerVariant}개를 넘어요.`);
       for (const mesh of variant.meshes) {
         const required = new Set(mesh.skinned === false ? [] : rolesOf(mesh).flatMap((role) => KIT_MORPH_COVERAGE[role] ?? []));
         const shapeTargets = mesh.morphs.filter((name) => parseExtendedMorphName(name)?.kind === "shape").length;
         if (required.size + shapeTargets > KIT_BUDGET.maxMorphTargetsPerMesh) {
-          report.error("V3", `${where}:${mesh.node}`, `필수 morph ${required.size}개 + 형태 타깃 ${shapeTargets}개가 메시당 한도 ${KIT_BUDGET.maxMorphTargetsPerMesh}개를 넘습니다.`);
+          report.error("V3", `${where}:${mesh.node}`, `필수 morph ${required.size}개 + 형태 타깃 ${shapeTargets}개가 메시당 한도 ${KIT_BUDGET.maxMorphTargetsPerMesh}개를 넘어요.`);
         }
       }
     }

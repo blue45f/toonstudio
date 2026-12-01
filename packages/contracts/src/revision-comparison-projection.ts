@@ -57,7 +57,7 @@ const LEGACY_AI_PROMPT_DIGEST_KEYS = new Set([
 export class RevisionComparisonProjectionError extends Error {
   constructor() {
     // Never retain the source value/cause: revision documents can contain private creator data.
-    super("작품 버전 비교 문서를 안전하게 투영할 수 없습니다.");
+    super("작품 버전 비교 문서를 안전하게 투영할 수 없어요.");
     this.name = "RevisionComparisonProjectionError";
   }
 }

@@ -140,7 +140,7 @@ export const TOONSTUDIO_VISION_PILLARS: readonly VisionPillarDefinition[] = [
     features: [
       {
         id: "feat-starter-kits",
-        title: "원클릭 장르 스타터 킷",
+        title: "장르 스타터 킷",
         oneLineValue: "로판·액션·일상 4컷 템플릿과 쉬운 4버튼 화면으로 첫 화 진입",
         routePath: "/studio?mode=beginner&kit=rofan",
         roles: ["solo-beginner", "academy-mentor"],
@@ -209,7 +209,7 @@ export const TOONSTUDIO_VISION_PILLARS: readonly VisionPillarDefinition[] = [
     id: "hyper-ai",
     orderLabel: "03",
     title: "0~99% 하이퍼 AI 자동화",
-    threeSecondTagline: "100% 수동 작화부터 99% 원클릭 자동 채색·식자·컷 분할까지 작가가 비율 조절",
+    threeSecondTagline: "100% 수동 작화부터 99% 자동 채색·식자·컷 분할까지 작가가 비율 조절",
     spectrumClass: "gvos-pillar-3",
     accentOklch: "oklch(0.61 0.17 254)",
     primaryRoutePath: "/studio/automation",
@@ -277,7 +277,7 @@ export const TOONSTUDIO_VISION_PILLARS: readonly VisionPillarDefinition[] = [
     id: "publish-qa",
     orderLabel: "05",
     title: "6대 플랫폼 출판·7대 AI 자동 검수",
-    threeSecondTagline: "네이버·카카오·레진·픽코마·라인망가·글로벌 규격 분할과 Rights BOM 원클릭 통과",
+    threeSecondTagline: "네이버·카카오·레진·픽코마·라인망가·글로벌 규격 분할과 Rights BOM 점검",
     spectrumClass: "gvos-pillar-5",
     accentOklch: "oklch(0.62 0.19 14)",
     primaryRoutePath: "/studio/export-preflight",
@@ -336,14 +336,14 @@ export const TOONSTUDIO_VISION_PILLARS: readonly VisionPillarDefinition[] = [
 ];
 
 const ROLE_HEADLINES: Record<VisionRoleId, string> = {
-  all: "입문 3분 스타터부터 프로 작화·AI 자동화·팀 분업·6대 출판·해외 IP 판권까지 6대 기둥으로 이어지는 웹툰 제작 OS입니다.",
-  "solo-beginner": "빈 화면 부담 없이 장르 스타터 킷으로 3분 만에 첫 컷을 만들고, 멘토 첨삭과 AI 보조로 데뷔 원고까지 완주합니다.",
-  "main-artist": "120Hz 필압 작화·아이패드↔PC 오프라인 이어 그리기·스포일러 블러 라이브 방송으로 연재 속도와 팬덤을 함께 키웁니다.",
-  "color-bg-artist": "3D 배경 연동·하이퍼 AI 밑색/명암·태블릿 오프라인 핸드오프로 반복 채색 시간을 절반 이하로 줄입니다.",
-  "story-writer": "대본 자동 식자·떡밥 충돌 감지·휴재기 무스포일러 Q&A 봇·웹소설/OTT 각색까지 서사 자산을 한곳에서 지킵니다.",
-  "studio-pd": "팀 분업·휴재 SOS 외주·7대 AI 출판 검수·해외 바이어 영·일문 피치 룸까지 스튜디오 전 공정을 한 화면에서 관제합니다.",
-  "academy-mentor": "수강생 원본을 잠근 라이브 레드라인 첨삭 교실과 Before/After 브러시 리플레이로 실전 피드백 밀도를 높입니다.",
-  "global-buyer": "비밀번호·워터마크가 적용된 영·일문 1~3화 샘플, 캐릭터 시트, 완독·유료전환 지표를 1클릭 피치 룸에서 바로 검토합니다.",
+  all: "입문 3분 스타터부터 프로 작화·AI 자동화·팀 분업·6대 출판·해외 IP 판권까지 6대 기둥으로 이어지는 웹툰 제작 OS예요.",
+  "solo-beginner": "빈 화면 부담 없이 장르 스타터 킷으로 3분 만에 첫 컷을 만들고, 멘토 첨삭과 AI 보조로 데뷔 원고까지 완주해요.",
+  "main-artist": "120Hz 필압 작화·아이패드↔PC 오프라인 이어 그리기·스포일러 블러 라이브 방송으로 연재 속도와 팬덤을 함께 키워요.",
+  "color-bg-artist": "3D 배경 연동·하이퍼 AI 밑색/명암·태블릿 오프라인 핸드오프로 반복 채색 시간을 절반 이하로 줄여요.",
+  "story-writer": "대본 자동 식자·떡밥 충돌 감지·휴재기 무스포일러 Q&A 봇·웹소설/OTT 각색까지 서사 자산을 한곳에서 지켜요.",
+  "studio-pd": "팀 분업·휴재 SOS 외주·7대 AI 출판 검수·해외 바이어 영·일문 피치 룸까지 스튜디오 전 공정을 한 화면에서 관제해요.",
+  "academy-mentor": "수강생 원본을 잠근 라이브 레드라인 첨삭 교실과 Before/After 브러시 리플레이로 실전 피드백 밀도를 높여요.",
+  "global-buyer": "비밀번호·워터마크가 적용된 영·일문 1~3화 샘플, 캐릭터 시트, 완독·유료전환 지표를 1클릭 피치 룸에서 바로 검토해요.",
 };
 
 export function resolveVisionEcosystemMap(params: {

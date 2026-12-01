@@ -152,12 +152,12 @@ export function LearningResourcesPage() {
         <div>
           <p className="learn-eyebrow">ACADEMY RESOURCE HUB</p>
           <h1>좋은 강의를 찾고,<br />바로 작업으로 연결하세요.</h1>
-          <p className="learn-intro">자체 실습 강좌와 공공·공식 교육 자료를 한곳에서 찾습니다. 외부 자료는 원문을 존중해 링크 중심으로 제공하고, 가능한 경우 툰스튜디오 실습으로 바로 이어집니다.</p>
+          <p className="learn-intro">자체 실습 강좌와 공공·공식 교육 자료를 한곳에서 찾아요. 외부 자료는 원문을 존중해 링크 중심으로 제공하고, 가능한 경우 툰스튜디오 실습으로 바로 이어져요.</p>
         </div>
         <aside>
           <strong>{CURATED_LEARNING_RESOURCES.length}</strong>
           <span>현재 큐레이션 자료</span>
-          <p>검증된 공식 출처를 우선 노출합니다. YouTube 실시간 검색 결과는 별도로 표시하며 자동으로 공식 강좌로 간주하지 않습니다.</p>
+          <p>검증된 공식 출처를 우선 노출해요. YouTube 실시간 검색 결과는 별도로 표시하며 자동으로 공식 강좌로 간주하지 않아요.</p>
         </aside>
       </header>
 
@@ -271,7 +271,7 @@ export function LearningResourcesPage() {
           ? <div className="academy-resource-grid">{visibleResources.map((resource) => <ResourceCard key={resource.id} resource={resource} />)}</div>
           : (
             <div className="learn-empty">
-              <h2>{learnStatusText("learn.status.resources.empty", "조건에 맞는 자료가 없습니다.")}</h2>
+              <h2>{learnStatusText("learn.status.resources.empty", "조건에 맞는 자료가 없어요.")}</h2>
               <p>직군이나 제작 단계 필터를 넓혀 보세요.</p>
               <button
                 type="button"
@@ -288,7 +288,7 @@ export function LearningResourcesPage() {
         <div className="academy-youtube-copy">
           <p className="learn-eyebrow">YOUTUBE DISCOVERY</p>
           <h2 id="academy-youtube-title">공개 영상도 필요할 때만 검색</h2>
-          <p>서버에 YouTube Data API 키가 연결되어 있으면 공개 메타데이터 검색 결과를 가져옵니다. 영상이나 자막을 복제하지 않으며, 검색 결과는 외부 콘텐츠이므로 공식 커리큘럼과 구분해 표시합니다.</p>
+          <p>서버에 YouTube Data API 키가 연결되어 있으면 공개 메타데이터 검색 결과를 가져와요. 영상이나 자막을 복제하지 않으며, 검색 결과는 외부 콘텐츠이므로 공식 커리큘럼과 구분해 표시해요.</p>
           <form onSubmit={(event) => void searchYouTube(event)}>
             <label htmlFor="academy-youtube-query">찾고 싶은 기술
               <input id="academy-youtube-query" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
@@ -304,12 +304,12 @@ export function LearningResourcesPage() {
         </div>
 
         <div className="academy-youtube-results" aria-live="polite">
-          {youtubeState === "idle" && <p>검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있습니다.</p>}
-          {youtubeState === "error" && <p>{learnStatusText("learn.status.resources.apiUnavailable", "현재 API 검색을 사용할 수 없습니다. 잠시 후 다시 시도하거나 YouTube 검색으로 이동하세요.")}</p>}
+          {youtubeState === "idle" && <p>검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있어요.</p>}
+          {youtubeState === "error" && <p>{learnStatusText("learn.status.resources.apiUnavailable", "현재 API 검색을 사용할 수 없어요. 잠시 후 다시 시도하거나 YouTube 검색으로 이동하세요.")}</p>}
           {youtubeResult && !youtubeResult.configured && (
             <div className="academy-youtube-fallback">
-              <strong>YouTube API가 아직 연결되지 않았습니다.</strong>
-              <p>서비스 동작은 유지됩니다. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결합니다.</p>
+              <strong>YouTube API가 아직 연결되지 않았어요.</strong>
+              <p>서비스 동작은 유지돼요. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결해요.</p>
               <a
                 className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 href={youtubeResult.fallbackUrl}
@@ -320,7 +320,7 @@ export function LearningResourcesPage() {
               </a>
             </div>
           )}
-          {youtubeResult?.configured && youtubeResult.items.length === 0 && <p>{learnStatusText("learn.status.resources.youtubeLoadFailed", "검색 결과를 가져오지 못했습니다. 검색어를 바꾸거나 직접 YouTube 검색을 열어보세요.")}</p>}
+          {youtubeResult?.configured && youtubeResult.items.length === 0 && <p>{learnStatusText("learn.status.resources.youtubeLoadFailed", "검색 결과를 가져오지 못했어요. 검색어를 바꾸거나 직접 YouTube 검색을 열어보세요.")}</p>}
           {youtubeResult?.configured && youtubeResult.items.length > 0 && (
             <div className="academy-youtube-grid">
               {youtubeResult.items.map((video) => (
@@ -360,7 +360,7 @@ export function LearningResourcesPage() {
         <div>
           <p className="learn-eyebrow">TEACH WITH IT</p>
           <h2>좋은 자료를 수업 흐름으로 묶으세요.</h2>
-          <p>교육기관용 Classroom에서 주차별 자체 강좌와 외부 자료, 과제를 하나의 커리큘럼으로 구성할 수 있습니다.</p>
+          <p>교육기관용 Classroom에서 주차별 자체 강좌와 외부 자료, 과제를 하나의 커리큘럼으로 구성할 수 있어요.</p>
         </div>
         <Link
           className="learn-secondary inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

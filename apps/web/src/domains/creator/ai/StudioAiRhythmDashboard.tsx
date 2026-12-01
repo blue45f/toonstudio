@@ -45,7 +45,7 @@ export function StudioAiRhythmDashboard({
       {rows.length === 0 ? (
         <p className="text-xs leading-relaxed text-fg-2">
           아직 연결된 연재 일정이 없어요. 연재 캘린더·일정 데이터가 정해지면
-          일정 행을 rows로 주입하면 진행률·마감 임박·다음 할 일이 여기에
+          일정 행을 rows로 주입하면 진행률, 마감 임박, 다음 할 일이 여기에
           표시돼요.
         </p>
       ) : (

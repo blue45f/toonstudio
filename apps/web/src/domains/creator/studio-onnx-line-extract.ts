@@ -71,9 +71,9 @@ export interface StudioOnnxLineExtractResult {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("선 추출을 취소했습니다.", "AbortError");
+    return new DOMException("선 추출을 취소했어요.", "AbortError");
   }
-  const error = new Error("선 추출을 취소했습니다.");
+  const error = new Error("선 추출을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -85,7 +85,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 function assertSensitivity(value: number | undefined): number {
   const sensitivity = value === undefined ? 0.5 : value;
   if (!Number.isFinite(sensitivity) || sensitivity < 0 || sensitivity > 1) {
-    throw new RangeError("선 민감도는 0과 1 사이의 유한한 수여야 합니다.");
+    throw new RangeError("선 민감도는 0과 1 사이의 유한한 수여야 해요.");
   }
   return sensitivity;
 }
@@ -100,7 +100,7 @@ function assertDecodedDimensions(width: number, height: number): void {
     || height > STUDIO_BG_REMOVE_MAX_DECODED_AXIS
     || width * height > STUDIO_BG_REMOVE_MAX_DECODED_PIXELS
   ) {
-    throw new RangeError("디코드된 이미지 크기가 안전 한도를 초과합니다.");
+    throw new RangeError("디코드된 이미지 크기가 안전 한도를 초과해요.");
   }
 }
 
@@ -142,7 +142,7 @@ function loadImageElement(
       if (settled) return;
       settled = true;
       cleanup();
-      reject(new Error("이미지를 불러오지 못했습니다."));
+      reject(new Error("이미지를 불러오지 못했어요."));
     };
     if (signal) {
       if (signal.aborted) {
@@ -162,7 +162,7 @@ function readModelInputRgba(
   canvas.width = STUDIO_TEED_INPUT_SIZE;
   canvas.height = STUDIO_TEED_INPUT_SIZE;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!context) throw new Error("캔버스를 만들 수 없어요.");
   context.drawImage(image, 0, 0, STUDIO_TEED_INPUT_SIZE, STUDIO_TEED_INPUT_SIZE);
   return context.getImageData(
     0,
@@ -208,7 +208,7 @@ export function createStudioOnnxLineExtractService(
       extractOptions: ExtractLineArtOnDeviceOptions = {},
     ): Promise<StudioOnnxLineExtractResult> {
       if (typeof src !== "string" || src.length === 0) {
-        throw new TypeError("이미지 주소가 비어 있습니다.");
+        throw new TypeError("이미지 주소가 비어 있어요.");
       }
       const { signal } = extractOptions;
       const sensitivity = assertSensitivity(extractOptions.sensitivity);
@@ -250,7 +250,7 @@ export function createStudioOnnxLineExtractService(
       canvas.width = loaded.width;
       canvas.height = loaded.height;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("캔버스를 만들 수 없습니다.");
+      if (!context) throw new Error("캔버스를 만들 수 없어요.");
       context.putImageData(
         new ImageData(lineRgba, loaded.width, loaded.height),
         0,

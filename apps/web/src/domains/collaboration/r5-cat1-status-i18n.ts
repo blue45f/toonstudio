@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.collaboration.hiringSlot.revenueShareUnsupported": "수익 분배 조건의 배분율·정산 기준을 검증하는 기능은 아직 지원하지 않아 저장·확정할 수 없습니다.",
+  "r5cat1.collaboration.hiringSlot.revenueShareUnsupported": "수익 분배 조건의 배분율·정산 기준을 검증하는 기능은 아직 지원하지 않아 저장·확정할 수 없어요.",
 });
 
 registerI18nLocaleEntries("en", {

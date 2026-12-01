@@ -36,7 +36,7 @@ describe("ChromeWasm64PerformancePanel", () => {
     expect(
       screen.getByRole("heading", { name: /초고속 엔진 · 메모리64 부스트/u }),
     ).toBeTruthy();
-    expect(screen.getByText(/아직 측정 전입니다/u)).toBeTruthy();
+    expect(screen.getByText(/아직 측정 전이에요/u)).toBeTruthy();
     expect(screen.queryByTestId("wasm64-total-ms")).toBeNull();
     expect(screen.queryByTestId("wasm64-throughput-mpix")).toBeNull();
 

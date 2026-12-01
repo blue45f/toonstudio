@@ -349,8 +349,8 @@ export function StudioAiEpisodeProductionModal({
                 </span>
               </div>
               <p id={descriptionId} className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-                대본을 장면·컷으로 묶고 캐릭터·의상·장소·광원을 잠근 뒤, 생성 비용이 발생하기 전에
-                연속성·대사·카메라 문제를 찾습니다.
+                대본을 장면·컷으로 묶고 캐릭터, 의상, 장소, 광원을 잠근 뒤, 생성 비용이 발생하기 전에
+                연속성, 대사, 카메라 문제를 찾아요.
               </p>
             </div>
           </div>
@@ -498,7 +498,7 @@ export function StudioAiEpisodeProductionModal({
                     3. 프로덕션 바이블 잠금
                   </h3>
                   <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
-                    켜진 기준은 모든 장면·후보 프롬프트에 영수증처럼 반복 주입됩니다.
+                    켜진 기준은 모든 장면·후보 프롬프트에 영수증처럼 반복 주입돼요.
                   </p>
                 </div>
               </div>
@@ -552,7 +552,7 @@ export function StudioAiEpisodeProductionModal({
                 <StudioEmptyState
                   icon={<Clapperboard size={22} aria-hidden />}
                   title="대본을 입력하면 제작 계획을 만들어요"
-                  description="장면·컷·연속성 기준을 분석한 뒤 생성 묶음과 수정 우선순위를 보여줍니다."
+                  description="장면, 컷, 연속성 기준을 분석한 뒤 생성 묶음과 수정 우선순위를 보여줘요."
                 />
               </div>
             ) : (
@@ -602,7 +602,7 @@ export function StudioAiEpisodeProductionModal({
                   {plan.issues.length === 0 ? (
                     <div className="mt-3 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 p-3 text-xs text-good" role="status">
                       <CheckCircle2 size={15} className="mt-0.5 shrink-0" aria-hidden />
-                      <p className="leading-relaxed">{t("studio.aiStatus.episodeProduction.noBlockingIssues", "차단·주의 항목이 없습니다. 첫 생성 묶음을 기존 구도 도구로 넘겨 후속 작업을 이어갈 수 있어요.")}</p>
+                      <p className="leading-relaxed">{t("studio.aiStatus.episodeProduction.noBlockingIssues", "차단·주의 항목이 없어요. 첫 생성 묶음을 기존 구도 도구로 넘겨 후속 작업을 이어갈 수 있어요.")}</p>
                     </div>
                   ) : (
                     <div className="mt-3 space-y-2">
@@ -665,7 +665,7 @@ export function StudioAiEpisodeProductionModal({
           <p className="sr-only" aria-live="polite">{copyStatusMessage}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[0.6rem] leading-relaxed text-fg-3">
-              예상 결과 {plan.projectedOutputCount}개 · 작업량은 제공자별 시간·금액이 아닌 상대 비교 단위입니다.
+              예상 결과 {plan.projectedOutputCount}개 · 작업량은 제공자별 시간·금액이 아닌 상대 비교 단위예요.
             </p>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end">
               <CopyAction

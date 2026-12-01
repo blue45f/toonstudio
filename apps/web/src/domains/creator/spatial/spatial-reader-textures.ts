@@ -8,10 +8,10 @@ export class SpatialReaderImagePool {
   private readonly entries = new Map<string, ImageEntry>();
   private disposed = false;
   load(source: string): Promise<HTMLImageElement> {
-    if (this.disposed) return Promise.reject(new Error("리더가 닫혔습니다."));
+    if (this.disposed) return Promise.reject(new Error("리더가 닫혔어요."));
     // Share the 2D reader boundary: use the validated URL for both the DOM sink and cache.
     const imageSource = resolveSpatialReaderImageSource(source, document.baseURI);
-    if (!imageSource) return Promise.reject(new Error("이 이미지 주소는 공간 리더에서 사용할 수 없습니다."));
+    if (!imageSource) return Promise.reject(new Error("이 이미지 주소는 공간 리더에서 사용할 수 없어요."));
     const cached = this.entries.get(imageSource);
     if (cached) { this.entries.delete(imageSource); this.entries.set(imageSource, cached); return cached.promise; }
     while (this.entries.size >= 3) {
@@ -28,14 +28,14 @@ export class SpatialReaderImagePool {
         settled = true; clearTimeout(timer); image.onload = null; image.onerror = null;
         if (error) { image.removeAttribute("src"); reject(error); } else resolve(image);
       };
-      const timer = setTimeout(() => finish(new Error("이미지 요청 시간이 초과됐습니다. 원본 읽기로 돌아가거나 다시 시도해 주세요.")), 12000);
+      const timer = setTimeout(() => finish(new Error("이미지 요청 시간이 초과됐어요. 원본 읽기로 돌아가거나 다시 시도해 주세요.")), 12000);
       cancel = () => { finish(new DOMException("Image released", "AbortError")); image.removeAttribute("src"); };
       image.onload = () => {
         if (image.naturalWidth <= 0 || image.naturalHeight <= 0 || image.naturalWidth > 65536 || image.naturalHeight > 65536 || image.naturalWidth * image.naturalHeight > 64_000_000) {
-          finish(new Error("이미지 해상도가 너무 크거나 올바르지 않습니다. 6,400만 픽셀 이하로 나눠 주세요."));
+          finish(new Error("이미지 해상도가 너무 크거나 올바르지 않아요. 6,400만 픽셀 이하로 나눠 주세요."));
         } else finish();
       };
-      image.onerror = () => finish(new Error("이미지를 공간 화면에 올리지 못했습니다. 네트워크·이미지 CORS 권한을 확인해 주세요. 2D 원본 보기는 계속 이용할 수 있습니다."));
+      image.onerror = () => finish(new Error("이미지를 공간 화면에 올리지 못했어요. 네트워크·이미지 CORS 권한을 확인해 주세요. 2D 원본 보기는 계속 이용할 수 있어요."));
       image.src = imageSource;
     });
     this.entries.set(imageSource, { image, promise, cancel });
@@ -52,7 +52,7 @@ export function makeSpatialReaderTexture(image: HTMLImageElement, crop: SpatialR
   const size = spatialReaderTextureSize(crop, edge);
   const canvas = document.createElement("canvas"); canvas.width = size.width; canvas.height = size.height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("이미지용 2D 캔버스를 만들지 못했습니다.");
+  if (!ctx) throw new Error("이미지용 2D 캔버스를 만들지 못했어요.");
   ctx.drawImage(image, 0, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);
   const texture = new CanvasTexture(canvas); texture.colorSpace = SRGBColorSpace;
   texture.generateMipmaps = false; texture.minFilter = LinearFilter; texture.magFilter = LinearFilter;
@@ -61,7 +61,7 @@ export function makeSpatialReaderTexture(image: HTMLImageElement, crop: SpatialR
 export function makeSpatialReaderLabel(text: string, active = false): CanvasTexture {
   const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 160;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("공간 조작 안내를 만들지 못했습니다.");
+  if (!ctx) throw new Error("공간 조작 안내를 만들지 못했어요.");
   ctx.fillStyle = active ? "#19695c" : "#16212d"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.strokeStyle = active ? "#96ffe1" : "#64788b"; ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);

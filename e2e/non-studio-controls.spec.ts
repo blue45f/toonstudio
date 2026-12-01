@@ -108,7 +108,7 @@ test("settings preserve preferences and require explicit valid backup replacemen
   const files = page.getByLabel("서재 백업 파일");
   const initial = await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings);
   await files.setInputFiles({ name: "unrelated.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  await expect(page.locator("[data-library-import]").getByRole("alert")).toContainText("기존 기록은 변경하지 않았습니다");
+  await expect(page.locator("[data-library-import]").getByRole("alert")).toContainText("기존 기록은 변경하지 않았어요");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings)).toEqual(initial);
   await files.setInputFiles({ name: "library.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
   await expect(page.getByRole("region", { name: "백업 복원 미리보기" })).toBeVisible();
@@ -116,7 +116,7 @@ test("settings preserve preferences and require explicit valid backup replacemen
   await page.getByRole("button", { name: "취소", exact: true }).click();
   await files.setInputFiles({ name: "library.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
   await page.getByRole("button", { name: "기존 기록 교체 확인" }).click();
-  await expect(page.locator("[data-library-import]").getByRole("status")).toContainText("복원했습니다");
+  await expect(page.locator("[data-library-import]").getByRole("status")).toContainText("복원했어요");
   await page.reload();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("toonstudio-store") ?? "{}").state?.ratings)).toEqual(backup.ratings);
   const downloadPromise = page.waitForEvent("download");
@@ -197,7 +197,7 @@ test("reference search, detail, notebook persistence and actual export remain co
   await page.locator("#ref-personal-note").fill("격리 브라우저 검증 메모");
   await dialog.getByRole("button", { name: "메모 저장", exact: true }).click();
   // Saving is asynchronous and intentionally blocks closing to prevent data loss.
-  await expect(dialog.getByRole("status").filter({ hasText: "연구노트에 저장했습니다" })).toBeVisible();
+  await expect(dialog.getByRole("status").filter({ hasText: "연구노트에 저장했어요" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "메모 저장", exact: true })).toBeDisabled();
   await expect(page.locator("#ref-personal-note")).toBeEnabled();
   await page.keyboard.press("Escape");

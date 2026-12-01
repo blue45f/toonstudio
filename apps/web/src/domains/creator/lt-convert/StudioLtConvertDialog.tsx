@@ -22,12 +22,14 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioModalSheet } from "../useStudioModalSheet";
 
 import {
+  LT_DEPTH_PRESET_LIST,
   convertStudioLtImage,
   STUDIO_LT_CONVERT_BLACK_FILL_THRESHOLD_RANGE,
   STUDIO_LT_CONVERT_DEFAULT_OPTIONS,
   STUDIO_LT_CONVERT_LINE_THICKNESS_RANGE,
   STUDIO_LT_CONVERT_LINE_THRESHOLD_RANGE,
   STUDIO_LT_CONVERT_TONE_DENSITY_RANGE,
+  type LtDepthAttenuationPresetId,
   type StudioLtConvertOptions,
   type StudioLtConvertResult,
 } from "./studio-lt-convert";
@@ -46,6 +48,9 @@ export type StudioLtConvertSourceStatus =
 export interface StudioLtConvertDialogSource {
   readonly status: StudioLtConvertSourceStatus;
   readonly imageData: ImageData | null;
+  readonly depthBuffer?: Float32Array | Uint8Array | null;
+  readonly normalBuffer?: Uint8Array | Uint8ClampedArray | null;
+  readonly alphaCutoutMaterialMask?: Uint8Array | null;
   readonly error: string | null;
   readonly label: string;
 }
@@ -161,6 +166,9 @@ export function StudioLtConvertDialog({
   const [blackFillThresholdPercent, setBlackFillThresholdPercent] = useState<number>(
     Math.round(STUDIO_LT_CONVERT_DEFAULT_OPTIONS.blackFillThreshold * 100),
   );
+  const [enableDepthAttenuation, setEnableDepthAttenuation] = useState<boolean>(false);
+  const [depthPreset, setDepthPreset] = useState<LtDepthAttenuationPresetId>("character-focus");
+  const [separateAlphaCutoutMask, setSeparateAlphaCutoutMask] = useState<boolean>(false);
   const [tab, setTab] = useState<PreviewTab>("line");
   const [vectorStatus, setVectorStatus] = useState<string | null>(null);
 
@@ -173,6 +181,12 @@ export function StudioLtConvertDialog({
       edgeThinning,
       extractBlackFill,
       blackFillThreshold: blackFillThresholdPercent / 100,
+      enableDepthAttenuation,
+      depthPreset,
+      ...(source.depthBuffer ? { depthBuffer: source.depthBuffer } : {}),
+      ...(source.normalBuffer ? { normalBuffer: source.normalBuffer } : {}),
+      separateAlphaCutoutMask,
+      ...(source.alphaCutoutMaterialMask ? { alphaCutoutMaterialMask: source.alphaCutoutMaterialMask } : {}),
     }),
     [
       toneDensity,
@@ -182,6 +196,12 @@ export function StudioLtConvertDialog({
       edgeThinning,
       extractBlackFill,
       blackFillThresholdPercent,
+      enableDepthAttenuation,
+      depthPreset,
+      source.depthBuffer,
+      source.normalBuffer,
+      separateAlphaCutoutMask,
+      source.alphaCutoutMaterialMask,
     ],
   );
 
@@ -198,7 +218,7 @@ export function StudioLtConvertDialog({
         error:
           error instanceof Error
             ? error.message
-            : t("studio.ltConvert.convertFailed", "변환에 실패했습니다."),
+            : t("studio.ltConvert.convertFailed", "변환에 실패했어요."),
       };
     }
   }, [source.imageData, options, t]);
@@ -235,7 +255,7 @@ export function StudioLtConvertDialog({
       setVectorStatus(
         error instanceof Error
           ? error.message
-          : t("studio.ltConvert.convertFailed", "변환에 실패했습니다."),
+          : t("studio.ltConvert.convertFailed", "변환에 실패했어요."),
       );
     }
   };
@@ -332,7 +352,7 @@ export function StudioLtConvertDialog({
             <p id={descriptionId} className="mt-0.5 text-xs text-fg-3">
               {t(
                 "studio.ltConvert.description",
-                "3D 뷰 또는 이미지를 선화 레이어와 톤 레이어로 분리합니다.",
+                "3D 뷰 또는 이미지를 선화 레이어와 톤 레이어로 분리해요.",
               )}
             </p>
           </div>
@@ -394,7 +414,7 @@ export function StudioLtConvertDialog({
                 <div className="px-2 py-6 text-center">
                   <p role="alert" className="text-xs text-fg-2">
                     {source.error ??
-                      t("studio.ltConvert.sourceFailed", "소스를 불러오지 못했습니다.")}
+                      t("studio.ltConvert.sourceFailed", "소스를 불러오지 못했어요.")}
                   </p>
                   <button
                     type="button"
@@ -514,6 +534,45 @@ export function StudioLtConvertDialog({
                 onChange={setBlackFillThresholdPercent}
               />
             ) : null}
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+              <input
+                type="checkbox"
+                checked={enableDepthAttenuation}
+                disabled={slidersDisabled}
+                onChange={(event) => setEnableDepthAttenuation(event.currentTarget.checked)}
+                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+              />
+              {t("studio.ltConvert.depthAttenuation", "Z-Depth 깊이 감쇠 (1.8 / 1.1 / 0.5px)")}
+            </label>
+            {enableDepthAttenuation ? (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label htmlFor={`${id}-depth-preset`} className="font-semibold text-fg-2">
+                  깊이 프리셋
+                </label>
+                <select
+                  id={`${id}-depth-preset`}
+                  aria-label="Z-Depth 프리셋"
+                  value={depthPreset}
+                  disabled={slidersDisabled}
+                  onChange={(event) => setDepthPreset(event.currentTarget.value as LtDepthAttenuationPresetId)}
+                  className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg", STUDIO_FOCUS_RING)}
+                >
+                  {LT_DEPTH_PRESET_LIST.map((preset) => (
+                    <option key={preset.id} value={preset.id}>{preset.labelKo}</option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
+              <input
+                type="checkbox"
+                checked={separateAlphaCutoutMask}
+                disabled={slidersDisabled}
+                onChange={(event) => setSeparateAlphaCutoutMask(event.currentTarget.checked)}
+                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+              />
+              {t("studio.ltConvert.alphaCutoutMask", "유리·철망 알파 컷아웃 마스크 패스 분리")}
+            </label>
             {outcome.error ? (
               <p role="alert" className="text-xs text-fg-2">
                 {outcome.error}
@@ -536,7 +595,7 @@ export function StudioLtConvertDialog({
           {onApply ? <p className="mb-3 text-[0.7rem] leading-relaxed text-fg-3">
             {t(
               "studio.ltConvert.applyNote",
-              "적용하면 선화와 톤, 2개의 레이어가 생성됩니다.",
+              "적용하면 선화와 톤, 2개의 레이어가 생성돼요.",
             )}
           </p> : null}
           <div className="flex flex-wrap justify-end gap-2">

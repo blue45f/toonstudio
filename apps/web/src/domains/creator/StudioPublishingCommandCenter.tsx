@@ -297,8 +297,8 @@ export function StudioPublishingCommandCenter({
           safe: false,
           reason: "unsaved-work",
           message: loadingFiles || handoffLoading
-            ? "게시 원고를 준비하는 중입니다. 이미지 처리가 끝난 뒤 업데이트해 주세요."
-            : "게시 화면에 아직 저장되지 않은 변경이 있습니다. 초안 저장 또는 게시 후 업데이트해 주세요.",
+            ? "게시 원고를 준비하고 있어요. 이미지 처리가 끝난 뒤 업데이트해 주세요."
+            : "게시 화면에 아직 저장하지 않은 변경이 있어요. 초안을 저장하거나 게시한 뒤 업데이트해 주세요.",
         }
       : { safe: true };
 
@@ -581,7 +581,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         setHydrationStatus("error");
-        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.workLoadFailed", "작품을 불러오지 못했습니다."));
+        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.workLoadFailed", "작품을 불러오지 못했어요."));
       });
     return () => controller.abort();
   }, [authUserId, hydrationAttempt, workId]);
@@ -639,7 +639,7 @@ export function StudioPublishingCommandCenter({
           currentScopeRef.current.workId !== workId
         ) return;
         if (!loaded) {
-          throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.handoffNotFound", "전달받은 원고를 찾지 못했습니다. 편집기에서 게시 화면으로 다시 보내 주세요."));
+          throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.handoffNotFound", "전달받은 원고를 찾지 못했어요. 편집기에서 게시 화면으로 다시 보내 주세요."));
         }
         const handoffPages = loaded.pages.map((page) => ({
           id: uid(),
@@ -672,7 +672,7 @@ export function StudioPublishingCommandCenter({
           !mountedRef.current ||
           currentScopeRef.current.workId !== workId
         ) return;
-        setHandoffError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.handoffLoadFailed", "편집기에서 전달한 원고를 불러오지 못했습니다."));
+        setHandoffError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.handoffLoadFailed", "편집기에서 전달한 원고를 불러오지 못했어요."));
       })
       .finally(() => {
         if (
@@ -755,7 +755,7 @@ export function StudioPublishingCommandCenter({
         ) {
           return;
         }
-        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했습니다. 작품을 다시 불러와 주세요."));
+        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했어요. 작품을 다시 불러와 주세요."));
       }
     };
     const onFocus = () => void revalidate();
@@ -864,7 +864,7 @@ export function StudioPublishingCommandCenter({
     try {
       assertStudioUploadSourceBatch(files);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했어요."));
       return;
     }
     setLoadingFiles(true);
@@ -918,7 +918,7 @@ export function StudioPublishingCommandCenter({
       }
     } catch (cause) {
       if (isFileScopeCurrent()) {
-        setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageLoadFailed", "이미지를 불러오지 못했습니다."));
+        setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.imageLoadFailed", "이미지를 불러오지 못했어요."));
       }
     } finally {
       if (isFileScopeCurrent()) setLoadingFiles(false);
@@ -1040,11 +1040,11 @@ export function StudioPublishingCommandCenter({
     const sharedMetaSnapshot = sharedMeta;
     if (publishScope.workId) {
       if (!sharedMetaSnapshot || !canEditStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없습니다."));
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없어요."));
         return;
       }
       if (intent === "publish" && !canPublishStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있습니다."));
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있어요."));
         return;
       }
     }
@@ -1133,7 +1133,7 @@ export function StudioPublishingCommandCenter({
         toolIds: origin.toolIds,
       });
     } catch (cause) {
-      recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.integrityFailed", "게시 원본의 무결성 정보를 만들지 못했습니다."));
+      recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.integrityFailed", "게시 원본의 무결성 정보를 만들지 못했어요."));
       return;
     }
     if (!isStudioUploadPublishScopeCurrent(
@@ -1208,10 +1208,10 @@ export function StudioPublishingCommandCenter({
             );
             assertStudioUploadSharedMetaUnchanged(sharedMetaSnapshot, fresh);
             if (!canEditStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.permissionChanged", "공동 문서 편집 권한이 변경되었습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.permissionChanged", "공동 문서 편집 권한이 변경됐어요."));
             }
             if (intent === "publish" && !canPublishStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.pub.ownerOnlyVisibility", "공개 범위와 게시 상태는 작품 소유자만 변경할 수 있어요."));
             }
             const patch = {
               baseRevision,
@@ -1301,7 +1301,7 @@ export function StudioPublishingCommandCenter({
           return;
         }
         if (handoffId) clearHandoffQueryParam();
-        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했습니다."));
+        setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.pub.draftSaved", { revision: nextMeta.revision }, "초안을 버전 #{revision}로 안전하게 저장했어요."));
       } else {
         navigate(resultHref, { replace: true });
       }
@@ -1325,7 +1325,7 @@ export function StudioPublishingCommandCenter({
           setHydratedScope(null);
           setSharedMeta(null);
           setHydrationStatus("error");
-          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경되었습니다. 다시 불러와 주세요."));
+          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경됐어요. 다시 불러와 주세요."));
           setError(null);
         } else {
           recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.saveFailed", "저장에 실패했어요."));
@@ -1352,7 +1352,7 @@ export function StudioPublishingCommandCenter({
     try {
       recovery = await import("./studio-publish-recovery");
     } catch {
-      setRecoveryError(frozenStatus2Text("studio.frozenStatus2.pub.recoveryLoadFailed", "비공개 전환 기능을 불러오지 못했습니다. 다시 시도해 주세요."));
+      setRecoveryError(frozenStatus2Text("studio.frozenStatus2.pub.recoveryLoadFailed", "비공개 전환 기능을 불러오지 못했어요. 다시 시도해 주세요."));
       return;
     }
     const request = recovery.studioPublishRecoveryRequest({
@@ -1379,7 +1379,7 @@ export function StudioPublishingCommandCenter({
       recordStudioDestructiveOutcome({
         request,
         outcome: "committed",
-        detail: publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했습니다.") : frozenStatus2Text("studio.frozenStatus2.pub.recordMadePrivate", "공개 작품을 비공개 초안으로 전환했습니다."),
+        detail: publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했어요.") : frozenStatus2Text("studio.frozenStatus2.pub.recordMadePrivate", "공개 작품을 비공개 초안으로 전환했어요."),
       });
       setDirective(result.directive);
       setBaseDoc(result.doc);
@@ -1397,7 +1397,7 @@ export function StudioPublishingCommandCenter({
         });
       }
       setPublisherConfirmed(false);
-      setSuccessMessage(publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했습니다.") : frozenStatus2Text("studio.frozenStatus2.pub.successMadePrivate", "작품을 비공개 초안으로 전환했습니다."));
+      setSuccessMessage(publishResult === "scheduled" ? frozenStatus2Text("studio.frozenStatus2.pub.cancelScheduled", "게시 예약을 취소하고 비공개 초안으로 전환했어요.") : frozenStatus2Text("studio.frozenStatus2.pub.successMadePrivate", "작품을 비공개 초안으로 전환했어요."));
       navigate(buildStudioPublishResultHref(workId, "private"), { replace: true });
       setHydrationAttempt((attempt) => attempt + 1);
     } catch (cause) {
@@ -1406,7 +1406,7 @@ export function StudioPublishingCommandCenter({
         !mountedRef.current ||
         currentScopeRef.current.workId !== workId
       ) return;
-      const message = cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.makePrivateFailed", "비공개 전환에 실패했습니다.");
+      const message = cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.pub.makePrivateFailed", "비공개 전환에 실패했어요.");
       recordStudioDestructiveOutcome({
         request,
         outcome: "failed",
@@ -1538,7 +1538,7 @@ export function StudioPublishingCommandCenter({
               {workId ? "게시 설정 및 작품 수정" : "게시 명령 센터"}
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-              원고 준비부터 공개 범위, 예약 시각, 독자 정책, 공유 카드와 최종 사전검사까지 한 흐름에서 확인합니다.
+              원고 준비부터 공개 범위, 예약 시각, 독자 정책, 공유 카드, 최종 사전검사까지 한 흐름에서 확인해요.
             </p>
           </div>
           <div className="grid min-w-40 grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/65 p-2 text-center text-xs">
@@ -1603,8 +1603,8 @@ export function StudioPublishingCommandCenter({
             <Send size={16} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <strong className="block text-sm text-fg">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceived", { count: handoffContext.pageCount }, "편집기 원고 {count}페이지를 받았습니다")}</strong>
-            <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceivedDetail", "제목과 페이지 순서를 유지했습니다. 서버 저장이 완료되면 로컬 인계본을 자동 정리하며, 저장하지 않아도 24시간 뒤 만료됩니다.")}</span>
+            <strong className="block text-sm text-fg">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceived", { count: handoffContext.pageCount }, "편집기 원고 {count}페이지를 받았어요")}</strong>
+            <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{frozenStatus2Text("studio.frozenStatus2.pub.handoffReceivedDetail", "제목과 페이지 순서를 유지했어요. 서버 저장이 완료되면 로컬 인계본을 자동 정리하며, 저장하지 않아도 24시간 뒤 만료돼요.")}</span>
           </span>
           <StudioPublishingHandoffLocalBadge loggedIn={loggedIn} />
           {handoffContext.sourceWorkId ? (
@@ -1617,7 +1617,7 @@ export function StudioPublishingCommandCenter({
 
       {!loggedIn && (
         <div className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2">
-          이미지와 게시 설정을 미리 준비할 수 있지만, 서버 저장과 게시는 로그인 후 가능합니다.
+          이미지와 게시 설정은 미리 준비할 수 있지만, 서버 저장과 게시는 로그인한 뒤에 할 수 있어요.
         </div>
       )}
       {error && (
@@ -1658,7 +1658,7 @@ export function StudioPublishingCommandCenter({
             {hydrationError ?? frozenStatus2Text("studio.frozenStatus2.pub.reloadFallback", "작품을 다시 불러와 주세요.")}
           </p>
           {dirty && (
-            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.pub.unsavedPreserved", "화면의 미저장 변경은 보존되어 있습니다. 다시 불러오면 서버 원고로 교체됩니다.")}</p>
+            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.pub.unsavedPreserved", "화면의 미저장 변경은 보존되어 있어요. 다시 불러오면 서버 원고로 교체돼요.")}</p>
           )}
           <button
             type="button"
@@ -1727,7 +1727,7 @@ export function StudioPublishingCommandCenter({
             <div className="flex flex-wrap items-center gap-2">
               <div>
                 <h2 className="text-base font-bold text-fg">원고 이미지</h2>
-                <p className="mt-1 text-xs text-fg-3">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 선택할 수 있습니다.</p>
+                <p className="mt-1 text-xs text-fg-3">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 고를 수 있어요.</p>
               </div>
               <label className={cn(buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
                 {loadingFiles ? <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-accent/70 motion-safe:animate-pulse motion-reduce:animate-none" /> : <ImagePlus size={14} />}
@@ -1748,7 +1748,7 @@ export function StudioPublishingCommandCenter({
                 <label className={cn("mt-4 flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-canvas/35 px-6 text-center transition-colors hover:border-accent/45 hover:bg-accent/5", mutationLocked && "pointer-events-none opacity-60")}>
                 <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent"><Upload size={22} /></span>
                 <span className="mt-3 text-sm font-semibold text-fg">완성 원고를 선택하세요</span>
-                <span className="mt-1 max-w-sm text-xs leading-relaxed text-fg-3">디코딩 픽셀 수와 원본 배치 크기를 먼저 검사한 뒤 게시용 해상도로 안전하게 변환합니다.</span>
+                <span className="mt-1 max-w-sm text-xs leading-relaxed text-fg-3">디코딩 픽셀 수와 원본 배치 크기를 먼저 검사한 뒤 게시용 해상도로 안전하게 바꿔요.</span>
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -1819,7 +1819,7 @@ export function StudioPublishingCommandCenter({
                 <div className="min-w-0">
                   <h3 id="studio-publish-cover-heading" className="text-sm font-bold text-fg">표지 크롭과 초점</h3>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                    <strong className="text-fg-2">{coverPage.name}</strong>을 갤러리·공유 카드용 3:4 표지로 사용합니다. 원고 이미지는 자르지 않습니다.
+                    <strong className="text-fg-2">{coverPage.name}</strong> 이미지를 갤러리와 공유 카드용 3:4 표지로 써요. 원고 이미지는 자르지 않아요.
                   </p>
                   <div role="group" aria-label="표지 초점 위치" className="mt-3 grid w-fit grid-cols-3 gap-1.5">
                     {COVER_FOCAL_PRESETS.map((preset) => {
@@ -1858,7 +1858,7 @@ export function StudioPublishingCommandCenter({
 
           <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
             <h2 className="text-base font-bold text-fg">작품 정보</h2>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">독자가 탐색 화면에서 작품을 이해하는 데 필요한 기본 정보를 작성합니다.</p>
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">독자가 탐색 화면에서 작품을 이해하는 데 필요한 기본 정보를 적어요.</p>
             <div className="mt-4 space-y-3">
               <label className="block text-xs text-fg-2">
                 제목 <span className="text-bad">*</span>
@@ -1903,7 +1903,7 @@ export function StudioPublishingCommandCenter({
         <div>
           {!policyEditable && (
             <div className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-fg-2">
-              공동 편집자는 원고를 저장할 수 있지만 공개 범위·예약·독자 정책은 소유자만 변경할 수 있습니다.
+              공동 편집자는 원고를 저장할 수 있지만, 공개 범위와 예약, 독자 정책은 소유자만 바꿀 수 있어요.
             </div>
           )}
           <StudioPublicationControls
@@ -1942,7 +1942,7 @@ export function StudioPublishingCommandCenter({
             <div className="mt-4 rounded-2xl border border-line bg-canvas p-3 sm:p-5">
               <div className="mx-auto max-w-[720px] overflow-hidden rounded-xl bg-raised/60">
                 {pages.length === 0 ? (
-                  <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없습니다.")}</div>
+                  <div className="grid min-h-80 place-items-center text-sm text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pub.noPagesToShow", "표시할 원고가 없어요.")}</div>
                 ) : directive.readingMode === "vertical" ? (
                   pages.map((page) => <img key={page.id} src={page.src} alt={`${title || "작품"} ${page.name}`} className="block h-auto w-full" />)
                 ) : (
@@ -1987,7 +1987,7 @@ export function StudioPublishingCommandCenter({
                 <div className="flex items-start gap-3 py-2.5"><dt className="w-20 shrink-0 text-fg-3">출력 규칙</dt><dd className="font-medium leading-relaxed text-fg">원고 최대 1600px · WebP 품질 88 · 원고 크롭 없음 · 표지만 3:4 크롭</dd></div>
               </dl>
               {conversionSummary.sourceByteLength === null ? (
-                <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">기존 저장본은 원본 파일 용량을 다시 추정하지 않고 현재 게시본을 유지합니다.</p>
+                <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">기존 저장본은 원본 파일 용량을 다시 추정하지 않고 지금 게시본을 그대로 둬요.</p>
               ) : null}
             </section>
             <section className={cn("rounded-2xl border p-4", preflight.errors.length ? "border-bad/40 bg-bad/5" : preflight.warnings.length ? "border-warn/40 bg-warn/5" : "border-good/40 bg-good/5")}>
@@ -2016,7 +2016,7 @@ export function StudioPublishingCommandCenter({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-good"><Check size={13} /> 게시 가능한 상태입니다.</p>
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-good"><Check size={13} /> 게시할 수 있는 상태예요.</p>
               )}
             </section>
           </aside>
@@ -2030,8 +2030,8 @@ export function StudioPublishingCommandCenter({
         <button
           type="button"
           disabled={!loggedIn || mutationLocked || saving || pages.length === 0 || !title.trim()}
-          title={!loggedIn ? "로그인 후 초안을 저장할 수 있습니다." : pages.length === 0 ? "원고 이미지를 1장 이상 추가하면 저장할 수 있습니다." : !title.trim() ? "작품 제목을 입력하면 저장할 수 있습니다." : undefined}
-          data-unavailable-reason={!loggedIn ? "로그인 후 초안을 저장할 수 있습니다." : pages.length === 0 ? "원고 이미지를 1장 이상 추가하면 저장할 수 있습니다." : !title.trim() ? "작품 제목을 입력하면 저장할 수 있습니다." : undefined}
+          title={!loggedIn ? "로그인하면 초안을 저장할 수 있어요." : pages.length === 0 ? "원고 이미지를 1장 이상 추가하면 저장할 수 있어요." : !title.trim() ? "작품 제목을 입력하면 저장할 수 있어요." : undefined}
+          data-unavailable-reason={!loggedIn ? "로그인하면 초안을 저장할 수 있어요." : pages.length === 0 ? "원고 이미지를 1장 이상 추가하면 저장할 수 있어요." : !title.trim() ? "작품 제목을 입력하면 저장할 수 있어요." : undefined}
           className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
           onClick={() => void handleSave("draft")}
         >
@@ -2039,16 +2039,16 @@ export function StudioPublishingCommandCenter({
           초안 저장
         </button>
         {step !== "content" && (
-          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} className={buttonClass({ size: "sm", variant: "ghost", className: "min-h-11 gap-1" })} onClick={() => setStep(step === "review" ? "distribution" : "content")}><ChevronLeft size={15} /> 이전</button>
+          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "ghost", className: "min-h-11 gap-1" })} onClick={() => setStep(step === "review" ? "distribution" : "content")}><ChevronLeft size={15} /> 이전</button>
         )}
         {step === "content" && (
-          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openDistribution}>게시 설정 <ArrowRight size={15} /></button>
+          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openDistribution}>게시 설정 <ArrowRight size={15} /></button>
         )}
         {step === "distribution" && (
-          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중입니다." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openReview}>최종 확인 <ChevronRight size={15} /></button>
+          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openReview}>최종 확인 <ChevronRight size={15} /></button>
         )}
         {step === "review" && (
-          <button type="button" disabled={primaryDisabled} title={primaryDisabled ? (!loggedIn ? "로그인 후 게시할 수 있습니다." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있습니다." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있습니다." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} data-unavailable-reason={primaryDisabled ? (!loggedIn ? "로그인 후 게시할 수 있습니다." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있습니다." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있습니다." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={() => void handleSave("publish")}>
+          <button type="button" disabled={primaryDisabled} title={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} data-unavailable-reason={primaryDisabled ? (!loggedIn ? "로그인하면 게시할 수 있어요." : preflight.errors.length > 0 ? "사전검사 오류를 해결하면 게시할 수 있어요." : !publisherConfirmed ? "게시 계정 확인에 체크하면 게시할 수 있어요." : "필수 입력과 저장 상태를 확인해 주세요.") : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={() => void handleSave("publish")}>
             {saving ? <span aria-hidden className="inline-block h-2 w-4 rounded-full bg-on-accent/80 motion-safe:animate-pulse motion-reduce:animate-none" /> : directive.mode === "scheduled" ? <CalendarClock size={14} /> : <Send size={14} />}
             {publicationActionLabel(directive, Boolean(workId))}
           </button>

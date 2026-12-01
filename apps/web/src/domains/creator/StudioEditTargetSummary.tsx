@@ -15,7 +15,7 @@ export function StudioEditTargetSummary({ model }: { model: StudioInspectorAside
       <span className="min-w-0 flex-1 truncate">{mask ? "마스크 편집 중" : selected ? `선택: ${elementLabel(selected)}` : model.inspectorDrawing ? "새 획 그리기" : "편집할 대상을 선택하세요"}</span>
       <span className="text-xs font-normal text-fg-2">{type}</span>
     </div>
-    {locked || hidden ? <p role="status" className="mt-1 text-xs leading-relaxed text-warn">{locked ? "선택한 레이어 또는 상위 그룹이 잠겨 있습니다." : "선택한 레이어가 숨겨져 있습니다."} 레이어에서 상태를 확인하세요.</p> : null}
+    {locked || hidden ? <p role="status" className="mt-1 text-xs leading-relaxed text-warn">{locked ? "선택한 레이어나 상위 그룹이 잠겨 있어요." : "선택한 레이어가 숨겨져 있어요."} 레이어에서 상태를 확인하세요.</p> : null}
     <button type="button" className="mt-1 inline-flex min-h-9 items-center gap-1 rounded-lg px-1 text-xs text-fg-2 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11"
       onClick={() => model.changeInspectorLayout({ ...model.inspectorLayout, primary: "layers" })}><Layers size={14} aria-hidden />레이어 확인</button>
   </section>;

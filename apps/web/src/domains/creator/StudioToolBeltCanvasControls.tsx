@@ -95,7 +95,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
       <StudioToolBeltHintTarget
         hint={hints.zoomOut}
         disabled={isZoomOutDisabled}
-        unavailableReason={isZoomOutDisabled ? "최소 축소 배율에 도달했습니다." : undefined}
+        unavailableReason={isZoomOutDisabled ? "가장 작은 배율이에요." : undefined}
       >
         <button
           type="button"
@@ -120,7 +120,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
       <StudioToolBeltHintTarget
         hint={hints.zoomIn}
         disabled={isZoomInDisabled}
-        unavailableReason={isZoomInDisabled ? "최대 확대 배율에 도달했습니다." : undefined}
+        unavailableReason={isZoomInDisabled ? "가장 큰 배율이에요." : undefined}
       >
         <button
           type="button"
@@ -193,7 +193,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
         disabled={presentationPanelsHidden}
         unavailableReason={
           presentationPanelsHidden
-            ? "전체화면·브라우저 맞춤에서는 작업 패널을 임시로 숨깁니다."
+            ? "전체화면이나 브라우저 맞춤에서는 작업 패널을 잠시 숨겨요."
             : undefined
         }
       >

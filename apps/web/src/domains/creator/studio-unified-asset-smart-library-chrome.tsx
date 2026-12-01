@@ -104,7 +104,7 @@ export function StudioUnifiedAssetShelfNav({
   readonly onSelect: (view: StudioUnifiedAssetLibraryView) => void;
 }) {
   return (
-    <div className="mt-2 grid grid-cols-4 gap-1" aria-label="스마트 에셋 선반">
+    <div className="mt-2 grid grid-cols-4 gap-1" aria-label="스마트 소재 선반">
       {SHELVES.map((option) => {
         const Icon = option.icon;
         const count = shelfCount(option.id, state, availableIds, totalCount);

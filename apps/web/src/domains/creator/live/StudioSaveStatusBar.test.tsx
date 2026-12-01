@@ -94,7 +94,14 @@ describe("StudioSaveStatusBar", () => {
         connectivity={connectivity("online")}
       />,
     );
-    expect(screen.getByRole("status").textContent).toMatch(/^모든 변경이 이 기기에 저장됐습니다\.$|^All changes saved on this device\.$/u);
+    expect(screen.getByRole("status").textContent).toMatch(/^모든 변경이 이 기기에 저장됐어요\.$|^All changes saved on this device\.$/u);
+  });
+
+  it("최근 변경이 저장되기 전에 오프라인으로 바뀌면 연결 끊김만 알린다", () => {
+    const pending = status({ pendingOperationsCount: 1, cloudSyncStatus: "pending" });
+    const { rerender } = render(<StudioSaveStatusBar status={pending} connectivity={connectivity("online")} />);
+    rerender(<StudioSaveStatusBar status={pending} connectivity={connectivity("offline")} />);
+    expect(screen.getByRole("status").textContent).toMatch(/^(?:연결이 끊겼어요|Connection lost)\.$/u);
   });
 
   it("연결 복구를 서버 저장 확인으로 알리지 않는다", () => {
@@ -103,7 +110,30 @@ describe("StudioSaveStatusBar", () => {
     rerender(<StudioSaveStatusBar status={status()} connectivity={connectivity("reconnecting")} />);
     rerender(<StudioSaveStatusBar status={status()} connectivity={connectivity("online")} />);
     expect(screen.getByRole("status").textContent).toMatch(
-      /^연결이 복구됐고 모든 변경이 이 기기에 저장됐습니다\.$|^Connection restored and all changes saved on this device\.$/u,
+      /^연결이 돌아왔고 모든 변경이 이 기기에 저장됐어요\.$|^Connection restored and all changes saved on this device\.$/u,
+    );
+  });
+
+  it("로컬 저장을 다시 시도해 성공하면 연결 복구가 아닌 저장 완료를 알린다", () => {
+    const connection = connectivity("online");
+    const { rerender } = render(<StudioSaveStatusBar status={status()} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status({ localDurable: false })} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status({ pendingOperationsCount: 1 })} connectivity={connection} />);
+    rerender(<StudioSaveStatusBar status={status()} connectivity={connection} />);
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^저장을 확인했어요\. 모든 변경이 이 기기에 저장됐어요\.$|^Save confirmed\. All changes saved on this device\.$/u,
+    );
+  });
+
+  it("로컬 저장 확인 뒤에도 저장 기록이 없으면 저장 완료라고 알리지 않는다", () => {
+    const noReceipt = status({ lastSavedAt: 0, lastCheckpointAt: 0 });
+    const connection = connectivity("online");
+    const { rerender } = render(
+      <StudioSaveStatusBar status={{ ...noReceipt, localDurable: false }} connectivity={connection} />,
+    );
+    rerender(<StudioSaveStatusBar status={noReceipt} connectivity={connection} />);
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^다시 확인했어요\. 아직 이 기기에 저장된 기록은 없어요\.$|^Save checked again\. No save has been recorded on this device yet\.$/u,
     );
   });
 
@@ -129,6 +159,25 @@ describe("StudioSaveStatusBar", () => {
     expect(screen.getByText(/저장 확인 필요|Couldn't confirm save/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /다시 시도|Retry/ }));
     expect(onRetrySave).toHaveBeenCalledTimes(1);
+  });
+
+  it("모든 인라인 복구 버튼에 44px(min-h-11) 터치 영역을 기본 적용한다", () => {
+    const onRetrySave = vi.fn();
+    const onRecheckConnection = vi.fn();
+    render(
+      <StudioSaveStatusBar
+        status={status({ localDurable: false })}
+        connectivity={connectivity("server-unavailable")}
+        onRetrySave={onRetrySave}
+        onRecheckConnection={onRecheckConnection}
+      />,
+    );
+    const retryButton = screen.getByRole("button", { name: /다시 시도|Retry/ });
+    const recheckButton = screen.getByRole("button", { name: /연결 다시 확인|Check connection/ });
+    expect(retryButton.className).toContain("min-h-11");
+    expect(retryButton.className).not.toContain("min-h-8");
+    expect(recheckButton.className).toContain("min-h-11");
+    expect(recheckButton.className).not.toContain("min-h-8");
   });
 
   it("shows minutes-ago after the just-now window", () => {

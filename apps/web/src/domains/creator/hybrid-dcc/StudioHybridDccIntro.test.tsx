@@ -34,7 +34,7 @@ describe("StudioHybridDccIntro", () => {
 
     // 실제 렌더가 아닌 코드 그림이므로 예시임을 화면에 밝힌다.
     expect(screen.getByRole("img", { name: /예시 그림/u })).toBeTruthy();
-    expect(screen.getByText(/예시 그림입니다\. 실제 결과는 장면과 카메라 설정에 따라 달라집니다/u)).toBeTruthy();
+    expect(screen.getByText(/예시 그림이에요\. 실제 결과는 장면과 카메라 설정에 따라 달라져요/u)).toBeTruthy();
   });
 
   it("starts from a cube, a classroom set or an import file", () => {
@@ -71,7 +71,7 @@ describe("StudioHybridDccIntro", () => {
     render(<StudioHybridDccIntro />);
 
     expect(screen.queryByRole("button", { name: "큐브로 시작" })).toBeNull();
-    expect(screen.getByText(/3D 작업대를 준비하고 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/3D 작업대를 준비하고 있어요/u)).toBeTruthy();
     // 닫을 대상이 없으면 닫기 버튼도 없다.
     expect(screen.queryByRole("button", { name: "안내 닫기" })).toBeNull();
   });

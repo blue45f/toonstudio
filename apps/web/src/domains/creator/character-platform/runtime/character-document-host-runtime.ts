@@ -32,7 +32,7 @@ export function applyCharacterDocumentToHost(input: {
   const { h, binding, current, target } = input;
   try {
     if (binding.busyReason) throw new Error(binding.busyReason);
-    if (target.model.assetId !== current.model.assetId) throw new Error("현재 모델과 저작 문서의 모델이 다릅니다.");
+    if (target.model.assetId !== current.model.assetId) throw new Error("현재 모델과 저작 문서의 모델이 달라요.");
     if (binding.compareActive || binding.previewEntryId) throw new Error("파츠 비교·미리보기를 종료한 뒤 저작 문서를 적용해 주세요.");
     const context = { snapshot: binding.snapshot, handSide: binding.handSide };
     const calls: (() => void)[] = [];
@@ -44,7 +44,7 @@ export function applyCharacterDocumentToHost(input: {
       } else if (layer.kind === "control-cage" && layer.layerId === "deform:face-controls") {
         for (const [key, point] of Object.entries(layer.controlPoints)) controls[`face.${key}`] = point[0];
       } else {
-        throw new Error(`${layer.name} 변형은 현재 호환 모델 실행기에서 지원하지 않습니다. 원본은 보존됩니다.`);
+        throw new Error(`${layer.name} 변형은 현재 호환 모델 실행기에서 지원하지 않아요. 원본은 보존돼요.`);
       }
     }
     // 삭제된 제어 값도 기본값으로 되돌려 undo와 import가 이전 값을 남기지 않는다.
@@ -69,13 +69,13 @@ export function applyCharacterDocumentToHost(input: {
       const preset = { ...presetBase, payload };
       const plan = planCharacterPresetApplication(current, preset, binding.profile, context);
       if (plan.requiredHostMethods.some((method) => typeof h[method] !== "function")) {
-        throw new Error("현재 편집기에 문서 복원을 위한 런타임 어댑터가 없습니다.");
+        throw new Error("현재 편집기에는 문서를 복원할 런타임 어댑터가 없어요.");
       }
       calls.push(() => {
         const result = "replay" in binding && typeof binding.replay === "function"
           ? (binding as CharacterShaperRuntimeBinding).replay(plan.steps, plan.colors, plan.expression)
           : binding.commitPreset(preset, current);
-        if (!result.ok) throw new Error(result.reason ?? "캐릭터 문서를 적용하지 못했습니다.");
+        if (!result.ok) throw new Error(result.reason ?? "캐릭터 문서를 적용하지 못했어요.");
       });
     };
     const slots = new Set([...Object.keys(current.recipe.slots), ...Object.keys(target.recipe.slots)]);
@@ -89,7 +89,7 @@ export function applyCharacterDocumentToHost(input: {
       // 번갈아 재적용하면 얼굴이 두 모양 사이에서 계속 되돌아간다.
       const selectionOverrides = target.recipe.slots[slot]?.overrides;
       if (slot !== "hair" && selectionOverrides && Object.keys(selectionOverrides).length > 0) {
-        throw new Error(`${slot} 파츠의 외부 override는 현재 호환 실행기에서 지원하지 않습니다. 원본은 보존됩니다.`);
+        throw new Error(`${slot} 파츠의 외부 override는 현재 호환 실행기에서 지원하지 않아요. 원본은 보존돼요.`);
       }
       // 표정 카드 선택은 가중치에서 파생된 표시다. 사용자 미소처럼 카드가 없는
       // 상태를 중립으로 초기화하면 아래의 정본 expression 적용에 영원히 도달하지 못한다.
@@ -103,17 +103,17 @@ export function applyCharacterDocumentToHost(input: {
       if (selection && !restoringOriginal) schedulePreset({ slot, selections: [characterSelectionWithoutOverrides(selection)] });
       else {
         const plan = planCharacterSlotClear(slot, context);
-        if (!plan || plan.availability.status !== "available") throw new Error(`${slot} 파츠를 원본으로 되돌릴 수 없습니다.`);
+        if (!plan || plan.availability.status !== "available") throw new Error(`${slot} 파츠를 원본으로 되돌릴 수 없어요.`);
         calls.push(() => {
           const result = "replay" in binding && typeof binding.replay === "function"
             ? (binding as CharacterShaperRuntimeBinding).replay(plan.steps)
             : binding.clear(slot);
-          if (!result?.ok) throw new Error(result?.reason ?? `${slot} 파츠 복원에 실패했습니다.`);
+          if (!result?.ok) throw new Error(result?.reason ?? `${slot} 파츠 복원에 실패했어요.`);
         });
       }
     }
     const hairSelection = target.recipe.slots.hair;
-    if (hairSelection && !findCharacterSlotEntry(hairSelection.entryId)) throw new Error("외부 헤어 파츠를 현재 실행기에서 찾을 수 없습니다. 원본은 보존됩니다.");
+    if (hairSelection && !findCharacterSlotEntry(hairSelection.entryId)) throw new Error("외부 헤어 파츠를 현재 실행기에서 찾을 수 없어요. 원본은 보존돼요.");
     const expectedHair = characterDocumentHair(target);
     for (const [key, value] of Object.entries(target.recipe.slots.hair?.overrides ?? {})) {
       const field = key.slice(5);
@@ -122,15 +122,15 @@ export function applyCharacterDocumentToHost(input: {
         // 팔레트가 색상 override를 덮는 경우는 문서의 명시적인 색상 명령이다.
         if (key === "hair.baseColor" && target.look.colors.hairBase) continue;
         if (key === "hair.tipColor" && target.look.colors.hairTip) continue;
-        throw new Error(`헤어 override ${key}을 현재 실행기에서 재생할 수 없습니다. 원본은 보존됩니다.`);
+        throw new Error(`헤어 override ${key}을 현재 실행기에서 재생할 수 없어요. 원본은 보존돼요.`);
       }
     }
     const currentHair = sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState()).hair;
     if (!same(currentHair, expectedHair)) {
-      if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("헤어 복원을 위한 런타임 어댑터가 없습니다.");
+      if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("헤어를 복원할 런타임 어댑터가 없어요.");
       calls.push(() => {
         const result = (binding as CharacterShaperRuntimeBinding).replay([{ kind: "forge-hair", hair: expectedHair }]);
-        if (!result.ok) throw new Error(result.reason ?? "헤어 복원에 실패했습니다.");
+        if (!result.ok) throw new Error(result.reason ?? "헤어 복원에 실패했어요.");
       });
     }
     if (!same(current.recipe.accessories.map((item) => item.entryId).sort(), target.recipe.accessories.map((item) => item.entryId).sort())) {
@@ -154,13 +154,13 @@ export function applyCharacterDocumentToHost(input: {
     }
     if (Object.keys(colors).length > 0) {
       calls.push(() => {
-        if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("팔레트 복원을 위한 런타임 어댑터가 없습니다.");
+        if (!("replay" in binding) || typeof binding.replay !== "function") throw new Error("팔레트를 복원할 런타임 어댑터가 없어요.");
         const result = (binding as CharacterShaperRuntimeBinding).replay([], colors);
-        if (!result.ok) throw new Error(result.reason ?? "팔레트 원본을 복원하지 못했습니다.");
+        if (!result.ok) throw new Error(result.reason ?? "팔레트 원본을 복원하지 못했어요.");
       });
     }
     if (current.render.transparentBackground !== target.output.transparent) {
-      if (typeof h.setTransparentBackground !== "function") throw new Error("투명 배경 변경을 지원하는 편집기가 필요합니다.");
+      if (typeof h.setTransparentBackground !== "function") throw new Error("투명 배경 변경을 지원하는 편집기가 필요해요.");
       calls.push(() => h.setTransparentBackground(target.output.transparent));
     }
     // 호스트의 React state가 반영된 후 다음 파츠를 계획한다. 한 flush에서
@@ -168,6 +168,6 @@ export function applyCharacterDocumentToHost(input: {
     calls[0]?.();
     return { ok: true, pending: calls.length > 0, reason: null };
   } catch (error) {
-    return { ok: false, pending: false, reason: error instanceof Error ? error.message : "캐릭터 런타임 복원에 실패했습니다." };
+    return { ok: false, pending: false, reason: error instanceof Error ? error.message : "캐릭터 런타임 복원에 실패했어요." };
   }
 }

@@ -26,7 +26,7 @@ describe("선택 도형 반복 배치 설정", () => {
     fireEvent.click(screen.getByTestId("bg3d-array-execute"));
 
     expect(execute).toHaveBeenCalledExactlyOnceWith({ mode: "linear", token: "*3", delta: [0, 0, -2.5] });
-    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("사본 3묶음, 도형 6개를 현재 장면에 추가했습니다.");
+    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("사본 3묶음, 도형 6개를 현재 장면에 추가했어요.");
   });
 
   it("등분 명령은 전체 거리와 각도 레이블을 사용하고 원형 배열의 중심·축·각도를 전달한다", () => {
@@ -130,17 +130,17 @@ describe("선택 도형 반복 배치 설정", () => {
     const execute = vi.fn<StudioBg3dExecuteSelectionArray>(() => { throw new Error("편집 명령 실패"); });
     render(<StudioBg3dSelectionArrayPanel selection={READY} onExecuteSelectionArray={execute} />);
     fireEvent.click(screen.getByTestId("bg3d-array-execute"));
-    expect(screen.getByTestId("bg3d-array-result").textContent).toContain("반복 배치하지 못했습니다");
-    expect(screen.getByTestId("bg3d-array-result").textContent).not.toContain("추가했습니다");
+    expect(screen.getByTestId("bg3d-array-result").textContent).toContain("반복 배치하지 못했어요");
+    expect(screen.getByTestId("bg3d-array-result").textContent).not.toContain("추가했어요");
   });
 
   it("실행 시점에 선택이 바뀌어 호스트가 거부하면 거부 이유만 표시한다", () => {
     const execute = vi.fn<StudioBg3dExecuteSelectionArray>(() => ({
-      ok: false, code: "selection-unavailable", messageKo: "숨기거나 잠긴 도형은 반복 배치할 수 없습니다.",
+      ok: false, code: "selection-unavailable", messageKo: "숨기거나 잠긴 도형은 반복 배치할 수 없어요.",
     }));
     render(<StudioBg3dSelectionArrayPanel selection={READY} onExecuteSelectionArray={execute} />);
     fireEvent.click(screen.getByTestId("bg3d-array-execute"));
     expect(execute).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("숨기거나 잠긴 도형은 반복 배치할 수 없습니다.");
+    expect(screen.getByTestId("bg3d-array-result").textContent).toBe("숨기거나 잠긴 도형은 반복 배치할 수 없어요.");
   });
 });

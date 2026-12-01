@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+import {
+  isStudioFreeLayerEditOpenDetail,
+  STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
+  takeStudioFreeLayerEditRequest,
+  type StudioFreeLayerEditOpenOutcome,
+} from "../ai/studio-free-image-layer-edit-request";
+import { createStudioProjectDocument } from "../studio-project-document-store";
+import { createStudioProject } from "../studio-project-library-store";
+import type { StudioProjectKind } from "../studio-project-definition";
+
+import { StudioModeExperienceBoundary } from "./StudioModeExperienceBoundary";
+
+const requests: string[] = [];
+let outcome: StudioFreeLayerEditOpenOutcome = "opened";
+const listener = (event: Event) => {
+  const detail = event instanceof CustomEvent ? event.detail : null;
+  if (!isStudioFreeLayerEditOpenDetail(detail)) return;
+  requests.push(detail.mode);
+  if (outcome === "unhandled") return;
+  detail.outcome = outcome;
+  if (outcome === "unsupported") detail.reason = "팀 문서에서 함께 쓰는 소재 원본은 픽셀을 직접 고칠 수 없어요.";
+};
+
+function renderMode(kind: Extract<StudioProjectKind, "image" | "illustration">) {
+  const project = createStudioProject(window.localStorage, { title: kind === "image" ? "사진 보정" : "일러스트", kind });
+  const document = createStudioProjectDocument(window.localStorage, project.id, { title: "첫 문서", kind });
+  render(
+    <MemoryRouter>
+      <StudioModeExperienceBoundary projectId={project.id} documentId={document.id} workspace={kind === "image" ? "image" : "draw"} locale="ko">
+        <div />
+      </StudioModeExperienceBoundary>
+    </MemoryRouter>,
+  );
+}
+
+function clickAction(label: string): string | null {
+  const button = screen.getByText(label).closest("button");
+  if (!button) throw new Error(`${label} 버튼이 없어요.`);
+  fireEvent.click(button);
+  return screen.getByRole("status").textContent;
+}
+
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+  requests.length = 0;
+  outcome = "opened";
+  window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
+});
+
+afterEach(() => {
+  window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, listener);
+  takeStudioFreeLayerEditRequest();
+  window.localStorage.clear();
+  cleanup();
+});
+
+describe("모드 패널 AI 액션 → 그림 레이어 AI 편집", () => {
+  it("이미지 모드의 지우기·채우기·넓히기·클린업은 각 모드로 열기를 요청하고 열었다고 알린다", () => {
+    renderMode("image");
+    expect(clickAction("오브젝트 제거")).toBe("선택한 그림 레이어의 AI 지우기·채우기·넓히기를 열었어요.");
+    clickAction("생성형 채우기");
+    clickAction("이미지 확장");
+    clickAction("클린업");
+    expect(requests).toEqual(["remove", "fill", "expand", "remove"]);
+  });
+
+  it("일러스트 모드의 선택 영역 수정은 채우기로 열기를 요청한다", () => {
+    renderMode("illustration");
+    clickAction("선택 영역 수정");
+    expect(requests).toEqual(["fill"]);
+  });
+
+  it("결과마다 알림이 다르다", () => {
+    renderMode("image");
+    outcome = "no-image";
+    expect(clickAction("오브젝트 제거")).toBe("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
+    outcome = "unsupported";
+    expect(clickAction("이미지 확장")).toBe("이 그림은 AI로 고칠 수 없어요: 팀 문서에서 함께 쓰는 소재 원본은 픽셀을 직접 고칠 수 없어요.");
+    outcome = "unhandled";
+    expect(clickAction("생성형 채우기")).toBe("작업 패널(속성)을 열고 그림 레이어를 골라 주세요.");
+  });
+
+  it("다른 AI 액션은 지금처럼 AI 도구 탭 경로를 쓴다", () => {
+    renderMode("illustration");
+    expect(clickAction("러프 → 선화")).toBe("AI 메뉴에서 해당 작업을 이어서 선택하세요.");
+    expect(requests).toEqual([]);
+  });
+});

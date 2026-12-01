@@ -35,7 +35,7 @@ const interaction: StudioWorldInteractionDefinition = {
 const actions: readonly StudioSpatialAction[] = [
   {
     id: "team-hub",
-    labelKo: "팀·그룹·초대",
+    labelKo: "팀, 그룹, 초대",
     labelEn: "Teams, groups & invites",
     descriptionKo: "팀원을 초대합니다.",
     descriptionEn: "Invite teammates.",
@@ -52,7 +52,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
     const view = render(<StudioVirtualSpaceActionSheet {...value} />);
     expect(showModal).toHaveBeenCalledOnce();
     expect(screen.getByRole("dialog").tagName).toBe("DIALOG");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /팀·그룹·초대/u }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /팀, 그룹, 초대/u }));
     view.rerender(<StudioVirtualSpaceActionSheet {...value} phase="confirming" selectedActionId="team-hub" onClose={vi.fn()} />);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "취소" }));
     expect(showModal).toHaveBeenCalledOnce();
@@ -87,7 +87,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
       onClose={vi.fn()}
     />);
 
-    fireEvent.click(screen.getByRole("button", { name: /팀·그룹·초대/u }));
+    fireEvent.click(screen.getByRole("button", { name: /팀, 그룹, 초대/u }));
     expect(onChoose).toHaveBeenCalledWith("team-hub");
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe("StudioVirtualSpaceActionSheet", () => {
       onClose={onClose}
     />);
 
-    expect(screen.getByText(/실제 변경·게시·초대/u)).toBeTruthy();
+    expect(screen.getByText(/실제 변경, 게시, 초대/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "확인하고 계속" }));
     expect(onConfirm).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
@@ -118,7 +118,7 @@ describe("StudioVirtualSpaceMenuSheet", () => {
     { id: "today", labelKo: "오늘", labelEn: "Today", descriptionKo: "오늘의 제작 동선", descriptionEn: "Today's flow" },
     { id: "space", labelKo: "장소·꾸미기", labelEn: "Places & settings", active: true },
   ];
-  it("항목을 메뉴로 나열하고 선택하면 onSelect 뒤 자동으로 닫힌다", () => {
+  it("현재 메뉴를 닫은 뒤 다음 동작을 실행해 새 창이 닫히지 않는다", () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
     render(<StudioVirtualSpaceMenuSheet titleKo="더보기" titleEn="More"
@@ -135,6 +135,7 @@ describe("StudioVirtualSpaceMenuSheet", () => {
     fireEvent.click(activeItem);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("space");
     expect(onClose).toHaveBeenCalledOnce();
+    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onSelect.mock.invocationCallOrder[0] ?? 0);
   });
 
   it("Escape으로 닫고 닫을 때 포커스를 원래 버튼으로 돌린다", () => {

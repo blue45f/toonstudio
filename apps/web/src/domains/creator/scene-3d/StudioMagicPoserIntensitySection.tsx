@@ -81,7 +81,7 @@ export function StudioMagicPoserIntensitySection({
     <section>
       <StudioSectionHeader
         title="포즈 강도"
-        description="지금 인형 포즈를 중립 자세 쪽으로 누그러뜨립니다. 100%는 지금 포즈, 0%는 차렷 기본 자세입니다. 포즈는 '포즈' 탭의 라이브러리에서 고르세요."
+        description="지금 인형 포즈를 중립 자세 쪽으로 누그러뜨려요. 100%는 지금 포즈, 0%는 차렷 기본 자세예요. 포즈는 '포즈' 탭의 라이브러리에서 고르세요."
       />
       <div className="mb-2" onPointerDownCapture={onGestureStart}>
         <StudioSliderRow
@@ -96,8 +96,8 @@ export function StudioMagicPoserIntensitySection({
       </div>
       <p role="status" className="text-[0.66rem] text-fg-3">
         {track.intensity === STUDIO_POSE_INTENSITY_MAX
-          ? "지금 포즈를 그대로 쓰고 있습니다(강도 100%)."
-          : `지금 포즈의 ${track.intensity}% 강도로 누그러뜨렸습니다. 100%로 올리면 원래 포즈로 돌아갑니다.`}
+          ? "지금 포즈를 그대로 쓰고 있어요(강도 100%)."
+          : `지금 포즈의 ${track.intensity}% 강도로 누그러뜨렸어요. 100%로 올리면 원래 포즈로 돌아가요.`}
       </p>
     </section>
   );

@@ -145,13 +145,13 @@ describe("normalizeStudioSharedDocument", () => {
         { ...response(), ignoredSecret: "drop-me" },
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 응답 필드가 올바르지 않습니다.");
+    ).toThrow("공동 문서 응답 필드가 올바르지 않아요.");
     expect(() =>
       normalizeStudioSharedDocument(
         response({ capabilities: { view: true, edit: true, manageMembers: true } }),
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않아요.");
 
     const valid = response();
     expect(() =>
@@ -164,7 +164,7 @@ describe("normalizeStudioSharedDocument", () => {
         }),
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 내용 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 내용 형식이 올바르지 않아요.");
   });
 
   it("plain/null prototype만 허용하고 document.doc 내부 확장 키는 보존한다", () => {
@@ -181,7 +181,7 @@ describe("normalizeStudioSharedDocument", () => {
     );
     expect(() =>
       normalizeStudioSharedDocument(inheritedEnvelope, "Shared/WORK 01")
-    ).toThrow("공동 문서 응답 필드가 올바르지 않습니다.");
+    ).toThrow("공동 문서 응답 필드가 올바르지 않아요.");
 
     const inheritedCapabilities = Object.assign(
       Object.create({ token: "inherited" }),
@@ -192,7 +192,7 @@ describe("normalizeStudioSharedDocument", () => {
         response({ capabilities: inheritedCapabilities }),
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않아요.");
   });
 
   it.each([
@@ -249,7 +249,7 @@ describe("normalizeStudioSharedDocument", () => {
         }),
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 내용에 잘못된 필드가 있습니다.");
+    ).toThrow("공동 문서 내용에 잘못된 필드가 있어요.");
   });
 });
 
@@ -316,19 +316,19 @@ describe("normalizeStudioSharedDocumentMeta", () => {
           { ...metaResponse(), ...extra },
           "Shared/WORK 01"
         )
-      ).toThrow("공동 문서 메타 응답 필드가 올바르지 않습니다.");
+      ).toThrow("공동 문서 메타 응답 필드가 올바르지 않아요.");
     }
     expect(() =>
       normalizeStudioSharedDocumentMeta(
         metaResponse({ capabilities: { view: true, edit: true, manageMembers: true } }),
         "Shared/WORK 01"
       )
-    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 접근 권한 형식이 올바르지 않아요.");
 
     const inherited = Object.assign(Object.create({ token: "inherited" }), metaResponse());
     expect(() =>
       normalizeStudioSharedDocumentMeta(inherited, "Shared/WORK 01")
-    ).toThrow("공동 문서 메타 응답 필드가 올바르지 않습니다.");
+    ).toThrow("공동 문서 메타 응답 필드가 올바르지 않아요.");
   });
 });
 
@@ -443,7 +443,7 @@ describe("shared document requests", () => {
     );
     expect(toApiError).toHaveBeenCalledWith(
       expect.any(Error),
-      "공동 문서 권한 정보를 불러오지 못했습니다."
+      "공동 문서 권한 정보를 불러오지 못했어요."
     );
   });
 
@@ -486,12 +486,12 @@ describe("shared document requests", () => {
         "Shared/WORK 01",
         7
       )
-    ).toThrow("공동 문서 저장 확인 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 저장 확인 형식이 올바르지 않아요.");
 
     const inherited = Object.assign(Object.create({ token: "inherited" }), saved);
     expect(() =>
       normalizeStudioSharedDocumentSaveResponse(inherited, "Shared/WORK 01", 7)
-    ).toThrow("공동 문서 저장 확인 형식이 올바르지 않습니다.");
+    ).toThrow("공동 문서 저장 확인 형식이 올바르지 않아요.");
 
     const nullPrototype = Object.assign(Object.create(null), saved);
     expect(

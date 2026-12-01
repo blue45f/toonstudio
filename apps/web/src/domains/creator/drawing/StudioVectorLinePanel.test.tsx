@@ -92,9 +92,9 @@ describe("StudioVectorLinePanel", () => {
 
   it("3단계 안내를 렌더링한다", () => {
     render(<StudioVectorLinePanel />);
-    expect(screen.getByText("선을 그립니다")).toBeTruthy();
-    expect(screen.getByText("조절할 구간을 선택합니다")).toBeTruthy();
-    expect(screen.getByText("굵기를 어루만지듯 바꿉니다")).toBeTruthy();
+    expect(screen.getByText("선을 그려요")).toBeTruthy();
+    expect(screen.getByText("조절할 구간을 선택해요")).toBeTruthy();
+    expect(screen.getByText("굵기를 어루만지듯 바꿔요")).toBeTruthy();
   });
 
   it("곡선 집기 및 교차점 정리 버튼이 동작하고 실행 취소와 호환된다", () => {

@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   BadgeCheck,
   Check,
@@ -285,9 +286,9 @@ function ProductionManuscriptDeliveryHubForActor({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">SHARE · DELIVERY · EXPORT</p>
-          <h2 id="delivery-hub-title" className="mt-2 text-xl font-black text-fg">링크 공유, 외부 검토, 공식 전달을 구분합니다</h2>
+          <h2 id="delivery-hub-title" className="mt-2 text-xl font-black text-fg">링크 공유, 외부 검토, 공식 전달을 구분해요</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
-            현재 화면 URL은 내부 탐색 위치만 전달합니다. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용합니다.
+            현재 화면 URL은 내부 탐색 위치만 전달해요. 외부 검토는 고정 snapshot, 공식 전달은 승인 원본과 manifest, 일반 내보내기는 목적별 변환 규칙을 사용해요.
           </p>
         </div>
         <button type="button" onClick={() => void verify()} disabled={checking || !subject || !actorId || !online} className={buttonClass({ variant: "outline", size: "sm" })}>
@@ -300,18 +301,18 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={ClipboardCopy}
           eyebrow="INTERNAL URL"
           title="현재 업무 화면"
-          description="회차·공정·필터 위치를 복원하는 내부 URL입니다. 원고 열람 권한이나 외부 공유 권한을 새로 부여하지 않습니다."
+          description="회차, 공정, 필터 위치를 되살리는 내부 URL이에요. 원고 열람 권한이나 외부 공유 권한을 새로 주지 않아요."
         >
           <button type="button" onClick={() => void copyCurrentWorkspace()} className={buttonClass({ variant: "outline", size: "sm" })}>
             {copyStatus === "copied" ? <Check className="size-4 text-good" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
-            {copyStatus === "copied" ? "복사됨" : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사 실패") : "화면 링크 복사"}
+            {copyStatus === "copied" ? "복사됨" : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.") : "화면 링크 복사"}
           </button>
         </ToolCard>
         <ToolCard
           icon={ExternalLink}
           eyebrow="IMMUTABLE SHARE"
           title="외부 검토 링크"
-          description="현재 HEAD가 아니라 선택한 검수 snapshot의 페이지·해시·만료·워터마크를 고정합니다."
+          description="현재 HEAD가 아니라 선택한 검수 snapshot의 페이지, 해시, 만료, 워터마크를 고정해요."
         >
           <span className={cn(
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
@@ -324,7 +325,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={Users}
           eyebrow="OFFICIAL DELIVERY"
           title="공식 전달·수신 확인"
-          description="승인 원본, 페이지 checksum, 수신자 binding을 manifest로 고정하고 발행·다운로드·수신 완료를 따로 기록합니다."
+          description="승인 원본, 페이지 checksum, 수신자 binding을 manifest로 고정하고 발행, 다운로드, 수신 완료를 따로 기록해요."
         >
           <span className={cn(
             "inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs font-bold",
@@ -337,7 +338,7 @@ function ProductionManuscriptDeliveryHubForActor({
           icon={Download}
           eyebrow="TRANSFORMED EXPORT"
           title="목적별 내보내기"
-          description="플랫폼·SNS·인쇄·PDF·보관 규격을 사전 검사한 뒤 별도의 변환 작업으로 생성합니다."
+          description="플랫폼, SNS, 인쇄, PDF, 보관 규격을 사전 검사한 뒤 별도의 변환 작업으로 생성해요."
         >
           <span className="inline-flex min-h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">프로젝트 출력 도구</span>
         </ToolCard>
@@ -370,32 +371,32 @@ function ProductionManuscriptDeliveryHubForActor({
     </section>
 
     {checking ? <section className="rounded-2xl border border-line bg-card p-5" role="status">
-      <LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" /> 고정 검수본과 현재 권한을 확인하고 있습니다.
+      <LoaderCircle className="mr-2 inline size-4 animate-spin" aria-hidden="true" /> 고정 검수본과 현재 권한을 확인하고 있어요.
     </section> : null}
 
     {!checking && !subject ? <section className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
       <FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" />
       <h3 className="mt-3 font-black text-fg">공유할 고정 검수본을 먼저 선택하세요</h3>
-      <p className="mt-1 text-sm text-fg-2">편집 중인 HEAD를 바로 외부에 노출하지 않습니다. 검수 snapshot을 만든 뒤 피드백 탭에서 선택하세요.</p>
+      <p className="mt-1 text-sm text-fg-2">편집 중인 HEAD를 바로 외부에 노출하지 않아요. 검수 snapshot을 만든 뒤 피드백 탭에서 선택하세요.</p>
       <button type="button" onClick={onOpenFeedback} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>검수본 선택</button>
     </section> : null}
 
     {!checking && subject && gateReason ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
       <h3 className="font-black text-fg">{gateReason === "offline"
-        ? "연결이 끊겨 공유·전달 권한을 숨겼습니다"
+        ? "연결이 끊겨 공유·전달 권한을 숨겼어요"
         : gateReason === "signed-out"
-          ? "로그인한 계정으로 다시 확인해야 합니다"
-          : "권한 확인 시간이 지나 공유·전달 도구를 닫았습니다"}</h3>
+          ? "로그인한 계정으로 다시 확인해야 해요"
+          : "권한 확인 시간이 지나 공유·전달 도구를 닫았어요"}</h3>
       <p className="mt-1 text-sm text-fg-2">{gateReason === "offline"
-        ? r5CreatorStatusText("r5cat1.creator.deliveryHub.offlineGate", "현재 화면 링크는 복사할 수 있지만, 연결이 복구되어 서버 권한을 다시 읽기 전에는 외부 공유와 공식 전달을 실행하지 않습니다.")
+        ? r5CreatorStatusText("r5cat1.creator.deliveryHub.offlineGate", "현재 화면 링크는 복사할 수 있지만, 연결이 복구되어 서버 권한을 다시 읽기 전에는 외부 공유와 공식 전달을 실행하지 않아요.")
         : gateReason === "signed-out"
-          ? "고정 검수본의 페이지, 공유 목록과 전달 기록은 로그인 후 서버에서 다시 확인합니다."
-          : "고정 revision과 현재 계정 권한을 다시 확인하면 안전하게 이어서 작업할 수 있습니다."}</p>
+          ? "고정 검수본의 페이지, 공유 목록과 전달 기록은 로그인 후 서버에서 다시 확인해요."
+          : "고정 revision과 현재 계정 권한을 다시 확인하면 안전하게 이어서 작업할 수 있어요."}</p>
     </section> : null}
 
     {!checking && subject && !gateReason && verification && !verification.ok ? <section className="rounded-2xl border border-warn/35 bg-warn/10 p-5" role="alert">
-      <h3 className="font-black text-fg">선택한 검수본을 다시 확인해야 합니다</h3>
-      <p className="mt-1 text-sm text-fg-2">현재 권한, 고정 revision 또는 원고 해시가 달라 다른 버전으로 자동 대체하지 않았습니다.</p>
+      <h3 className="font-black text-fg">선택한 검수본을 다시 확인해야 해요</h3>
+      <p className="mt-1 text-sm text-fg-2">현재 권한, 고정 revision 또는 원고 해시가 달라 다른 버전으로 자동 대체하지 않았어요.</p>
     </section> : null}
 
     {verification?.ok && canCreateShare ? <Suspense fallback={<p role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">{t("productionHub.delivery.loadingShareTools", "외부 공유 도구를 불러오는 중…")}</p>}>
@@ -411,7 +412,7 @@ function ProductionManuscriptDeliveryHubForActor({
         <FileArchive className="size-5 text-accent" aria-hidden="true" />
         <div>
           <h2 id="project-export-title" className="font-black text-fg">프로젝트 내보내기</h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">승인 검수본의 원본 ZIP·공식 전달과 별개로, 목적별 변환 프로필을 사용합니다.</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">승인 검수본의 원본 ZIP·공식 전달과 별개로, 목적별 변환 프로필을 사용해요.</p>
         </div>
       </div>
       <div className="mt-4"><StudioExportPanel projectId={projectId} locale="ko" /></div>

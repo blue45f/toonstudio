@@ -1,6 +1,9 @@
+import { BLOCKED_WORK_VRM_MODELS } from "@toonstudio/contracts/studio-work-vrm-cut-bundled";
+import { studioManuscriptPortraitUrl } from "../catalog/studio-manuscript-portrait";
+import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { QUATERNIUS_FANTASY_VRMS } from "./quaternius-fantasy-catalog";
 import { QUATERNIUS_MODULAR_VRMS } from "./quaternius-modular-catalog";
-import { STUDIO_VRM_HERO_V1_SAMPLES } from "./studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "./studio-vrm-hero-v1-catalog-entries";
 import {
   getProductStudioVrmAssetSqliteOpfsRepository,
   StudioVrmAssetRepositoryError,
@@ -21,7 +24,6 @@ const DB_NAME = "toonstudio-studio-vrm-library";
 const DB_VERSION = 1;
 const MODEL_STORE = "models";
 const THUMBNAIL_STORE = "thumbnails";
-
 const SHA256_CONTENT_HASH_PATTERN = /^sha256:([0-9a-f]{64})$/i;
 const GLB_HEADER_BYTES = 12;
 const GLB_CHUNK_HEADER_BYTES = 8;
@@ -31,10 +33,9 @@ const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 const MAX_VRM_JSON_CHUNK_BYTES = 8 * 1024 * 1024;
 
 /**
- * 업로드 한 건을 검증·해시할 때 브라우저 메모리에 파일 전체가 한 번 올라간다.
- * 현재 번들 중 가장 큰 모델(약 20 MB)에 충분한 여유를 두되, 무제한 Blob 할당은 막는다.
+ * 로컬 VRM 업로드 절대 상한(1 GiB). 실제 허용 크기는 Wasm64·기기 메모리 정책에 따라 동적으로 조정된다.
  */
-export const MAX_VRM_UPLOAD_BYTES = 128 * 1024 * 1024;
+export const MAX_VRM_UPLOAD_BYTES = STUDIO_3D_LOCAL_WASM64_MAX_BYTES;
 export const VRM_VALIDATION_VERSION = 1;
 export const VRM_LIBRARY_THUMBNAIL_WINDOW_MAX_ITEMS = 12;
 export const VRM_LIBRARY_THUMBNAIL_WINDOW_MAX_BYTES = 24 * 1024 * 1024;
@@ -177,67 +178,7 @@ type VrmThumbnailRecord = {
   updatedAt: number;
 };
 
-/**
- * 과거 번들 감사와 저장 문서 추적을 위해 차단 기록만 남기고, 배포 바이너리·신규
- * 카탈로그 제공·런타임 로드는 모두 차단한 모델. 원 라이선스를 임의로 재분류하지
- * 않고 권리 제한 사실과 사유를 별도 레코드로 보존한다.
- */
-export const BUNDLED_VRM_RIGHTS_BLOCKS: readonly BundledVrmRightsBlock[] = [
-  {
-    id: "meebit",
-    name: "미빗 (블록맨)",
-    url: "/vrm/meebit_09842.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "Meebits 보유자 이용조건은 일반 번들 재배포·상업 서비스 제공 권한으로 간주할 수 없어 카탈로그와 런타임 로드를 차단했습니다.",
-  },
-  {
-    id: "avatar-a",
-    name: "하린",
-    url: "/vrm/AvatarSample_A.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
-  },
-  {
-    id: "avatar-b",
-    name: "세라",
-    url: "/vrm/AvatarSample_B.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
-  },
-  {
-    id: "avatar-c",
-    name: "유나",
-    url: "/vrm/AvatarSample_C.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
-  },
-  {
-    id: "mio",
-    name: "미오 (인체 베이스)",
-    url: "/vrm/fem_vroid.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
-  },
-  {
-    id: "noa",
-    name: "노아 (인체 베이스)",
-    url: "/vrm/masc_vroid.vrm",
-    status: "rights-blocked",
-    reasonCode: "redistribution-commercial-restriction",
-    notice:
-      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
-  },
-] as const;
+export const BUNDLED_VRM_RIGHTS_BLOCKS: readonly BundledVrmRightsBlock[] = BLOCKED_WORK_VRM_MODELS;
 
 const BUNDLED_VRM_RIGHTS_BLOCK_BY_ID = new Map(
   BUNDLED_VRM_RIGHTS_BLOCKS.map((record) => [record.id, record] as const),
@@ -267,22 +208,16 @@ export function isBundledVrmUrlRightsBlocked(url: string): boolean {
   return BUNDLED_VRM_RIGHTS_BLOCK_BY_URL.has(url.trim());
 }
 
-// 전체 번들 VRM 레지스트리. 모든 엔트리는 public/vrm/ 아래 실파일과 1:1 대응한다.
-// visibility가 legacy인 모델은 기존 프로젝트 복원을 위해 여기에 남지만 기본 선택 목록에서는 숨긴다.
-// old beta 샘플 4종은 pixiv CC0 조건을 따른다. 구 AvatarSample A–C(VRoidPreset, 비CC0)와
-// fem/masc_vroid(조건 불명)는 2026-10-14 원문 대조로 재배포 불가 판정되어 레지스트리에서
-// 내리고 BUNDLED_VRM_RIGHTS_BLOCKS로 격리했다 — 대체는 기번들 CC0 모델이 맡는다:
-// 여성 휴머노이드 슬롯은 CC0 베타 샘플(shino·shion·vivi·vita)과 100Avatars CC0
-// (kate·jennifer·erika·olivia), 인체 베이스 슬롯은 Quaternius CC0 모듈러 남녀와
-// 100Avatars CC0 남성(jimmy·robert)이 이미 같은 레지스트리에 있다.
-// 모델별 출처 URL·라이선스 요약은 public/vrm/LICENSES.md 참고
-// (2026-06: madjin/vrm-samples VRoid 공식 샘플 + UniVRM Alicia Solid,
-//  2026-07: github.com/ToxSam/open-source-avatars 레지스트리의 Polygonal Mind
-//  100Avatars R1~R3 CC0 모델 71종 — 캐릭터/로봇/동물/판타지/SF/푸드 마스코트,
-//  그 중 OldMoustache·Eugenia는 "노인" 카테고리 보강).
-export const SAMPLE_VRMS: SampleVrm[] = [
+// 대사 컷에서 얼굴과 손을 함께 연기할 수 있는 모델을 기본 원고 목록에 싣는다.
+// 게임 블록아웃·푸드 아바타 판본도 기존 원고가 선택한 ID·URL로 복원할 수 있다.
+const MANUSCRIPT_VRM_IDS = new Set([
+  SAMPLE_VRM_ID, "shion", "shino", "vivi", "vita", "rubin", "fumi", "kage", "alicia",
+  ...STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES.filter((sample) => sample.visibility !== "legacy").map((sample) => sample.id),
+]);
+
+const BUNDLED_MODELS: SampleVrm[] = [
   { id: SAMPLE_VRM_ID, name: "루미", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/sample-vrm.png", url: SAMPLE_VRM_URL },
-  ...STUDIO_VRM_HERO_V1_SAMPLES,
+  ...STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES,
   ...QUATERNIUS_FANTASY_VRMS,
   ...QUATERNIUS_MODULAR_VRMS,
   { id: "shion", name: "시온", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/shion.png", url: "/vrm/Sendagaya_Shibu.vrm" },
@@ -304,7 +239,7 @@ export const SAMPLE_VRMS: SampleVrm[] = [
     licenseNotice: {
       label: "니코니 솔리드 라이선스",
       summary:
-        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용됩니다. 재배포·2차 이용 시 이 라이선스 고지가 필요합니다.",
+        "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용돼요. 재배포·2차 이용 시 이 라이선스 고지가 필요해요.",
       licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
     },
   },
@@ -386,6 +321,9 @@ export const SAMPLE_VRMS: SampleVrm[] = [
   { id: "old-moustache", name: "올드무스타치 (할아버지)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/old-moustache.png", url: "/vrm/OldMoustache.vrm" },
   { id: "eugenia", name: "유제니아 (할머니)", thumbnailUrl: "/assets/3d/characters/thumbnails/refined-v2/eugenia.png", url: "/vrm/Eugenia.vrm" },
 ];
+export const SAMPLE_VRMS: SampleVrm[] = BUNDLED_MODELS.map((sample) =>
+  MANUSCRIPT_VRM_IDS.has(sample.id) ? sample : { ...sample, visibility: "legacy" },
+);
 export const SAMPLE_VRM_ENTRIES: VrmLibraryEntry[] = SAMPLE_VRMS
   .filter(
     (sample) =>
@@ -399,7 +337,7 @@ export const SAMPLE_VRM_ENTRIES: VrmLibraryEntry[] = SAMPLE_VRMS
     id: sample.id,
     name: sample.name,
     source: "sample",
-    thumbnail: sample.thumbnailUrl ?? `/assets/3d/characters/thumbnails/${sample.id === SAMPLE_VRM_ID ? "sample-vrm" : sample.id}.png`,
+    thumbnail: studioManuscriptPortraitUrl(sample.id),
     createdAt: 0,
     updatedAt: 0,
     licenseNotice: sample.licenseNotice,
@@ -423,6 +361,15 @@ export function sampleVrmThumbnailUrl(id: string): string {
 export function selectableSampleVrmUrl(id: string): string | null {
   if (isBundledVrmRightsBlocked(id)) return null;
   return SAMPLE_VRMS.find((sample) => sample.id === id)?.url ?? null;
+}
+
+/** 신규 목록에서 숨긴 모델도 해당 판본으로 저장한 원고를 열 때는 원래 엔트리를 사용한다. */
+export function savedLegacySampleVrmEntry(id?: string, name?: string): VrmLibraryEntry | null {
+  const sample = SAMPLE_VRMS.find((entry) => entry.visibility === "legacy" && (id ? entry.id === id : entry.name === name));
+  return sample && selectableSampleVrmUrl(sample.id) ? {
+    id: sample.id, name: sample.name, source: "sample", thumbnail: sampleVrmThumbnailUrl(sample.id),
+    createdAt: 0, updatedAt: 0, licenseNotice: sample.licenseNotice,
+  } : null;
 }
 
 function isSampleVrmId(id: string) {
@@ -465,8 +412,9 @@ export function inspectVrmGlbBytes(input: ArrayBuffer | Uint8Array): InspectedVr
   if (bytes.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) {
     throw new VrmLibraryError("glb-too-short");
   }
-  if (bytes.byteLength > MAX_VRM_UPLOAD_BYTES) {
-    throw new VrmLibraryError("glb-too-large", { sizeMb: String(MAX_VRM_UPLOAD_BYTES / (1024 * 1024)) });
+  const maxVrmBytes = Math.min(MAX_VRM_UPLOAD_BYTES, resolveStudio3dUploadLimitPolicy().maxLocalVrmBytes);
+  if (bytes.byteLength > maxVrmBytes) {
+    throw new VrmLibraryError("glb-too-large", { sizeMb: String(Math.round(maxVrmBytes / (1024 * 1024))) });
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -650,8 +598,9 @@ function assertSafeVrmBlobSize(blob: Pick<Blob, "size">) {
   if (!Number.isSafeInteger(blob.size) || blob.size <= 0) {
     throw new VrmLibraryError("blob-size-invalid");
   }
-  if (blob.size > MAX_VRM_UPLOAD_BYTES) {
-    throw new VrmLibraryError("glb-too-large", { sizeMb: String(MAX_VRM_UPLOAD_BYTES / (1024 * 1024)) });
+  const maxVrmBytes = Math.min(MAX_VRM_UPLOAD_BYTES, resolveStudio3dUploadLimitPolicy().maxLocalVrmBytes);
+  if (blob.size > maxVrmBytes) {
+    throw new VrmLibraryError("glb-too-large", { sizeMb: String(Math.round(maxVrmBytes / (1024 * 1024))) });
   }
 }
 
@@ -1076,7 +1025,7 @@ function thumbnailToDataUrl(thumbnail: StudioVrmThumbnailAsset): string {
   if (typeof globalThis.btoa !== "function") {
     throw new StudioVrmAssetRepositoryError(
       "unavailable",
-      "이 환경에서는 VRM thumbnail base64를 만들 수 없습니다.",
+      "이 환경에서는 VRM thumbnail base64를 만들 수 없어요.",
       undefined,
       "thumbnail-base64-unavailable",
     );
@@ -1560,7 +1509,7 @@ export async function deleteStoredVrmModel(
 
   throw new StudioVrmAssetRepositoryError(
     "conflict",
-    "저장된 VRM은 프로젝트에서 콘텐츠 해시로 참조될 수 있어 현재 삭제할 수 없습니다. 프로젝트 참조 소유권 검사가 제공될 때까지 원본을 보존합니다.",
+    "저장된 VRM은 프로젝트에서 콘텐츠 해시로 참조될 수 있어 현재 삭제할 수 없어요. 프로젝트 참조 소유권 검사가 제공될 때까지 원본을 보존해요.",
     undefined,
     "delete-conflict",
   );

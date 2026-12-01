@@ -437,7 +437,7 @@ describe("7. StudioGrowthVisionOsPanel UI 인터랙션 & 지연 마운트 통합
     render(<StudioGrowthVisionOsPanel />);
     fireEvent.click(screen.getByTestId("gvos-jump-feat-buyer-pitch-room"));
     expect(screen.getByTestId("gvos-panel-buyer-pitch")).toBeTruthy();
-    expect(screen.getByTestId("gvos-jump-notice").textContent).toContain("워크벤치 탭을 바로 열었습니다");
+    expect(screen.getByTestId("gvos-jump-notice").textContent).toContain("워크벤치 탭을 바로 열었어요");
   });
 
   it("5대 워크벤치 각 탭(방송·바이어·첨삭·핸드오프·Q&A)의 핵심 불변식을 UI에서 직접 검증할 수 있다", () => {

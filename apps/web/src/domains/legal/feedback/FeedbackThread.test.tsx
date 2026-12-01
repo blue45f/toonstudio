@@ -86,7 +86,7 @@ describe("FeedbackThread nested replies", () => {
     ));
     expect(await screen.findByText("새 대댓글")).toBeTruthy();
     expect(onAdded).toHaveBeenCalledWith(created);
-    expect(screen.getByRole("status").textContent).toContain("답글이 등록되었습니다.");
+    expect(screen.getByRole("status").textContent).toContain("답글을 등록했어요.");
   });
 
   it("keeps failed reply text and prevents replies beyond the supported depth", async () => {
@@ -151,7 +151,7 @@ describe("댓글 실패 후 초안과 쓰기 경계", () => {
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith(created));
     expect(mocks.post).toHaveBeenCalledTimes(1);
     expect(screen.getByDisplayValue("")).toBe(textarea);
-    expect(await screen.findByText("댓글이 등록되었습니다.")).toBeTruthy();
+    expect(await screen.findByText("댓글을 등록했어요.")).toBeTruthy();
   });
 
   it("안전한 전송 오류를 표시하고 초안을 보존하며 사용자 재시도 성공 후에만 비운다", async () => {
@@ -169,7 +169,7 @@ describe("댓글 실패 후 초안과 쓰기 경계", () => {
     fireEvent.submit(form);
 
     expect((await screen.findByRole("alert")).textContent).toBe(safeMessage);
-    expect(mocks.error).toHaveBeenCalledWith(failure, "댓글을 보내지 못했어요. 입력 내용은 유지됩니다.");
+    expect(mocks.error).toHaveBeenCalledWith(failure, "댓글을 보내지 못했어요. 입력 내용은 유지돼요.");
     expect(screen.queryByText(failure.message)).toBeNull();
     expect(screen.getByDisplayValue("실패해도 보존할 내용")).toBe(textarea);
     expect(onAdded).not.toHaveBeenCalled();

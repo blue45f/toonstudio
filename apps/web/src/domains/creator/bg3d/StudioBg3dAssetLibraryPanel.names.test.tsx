@@ -99,7 +99,7 @@ afterEach(() => cleanup());
 describe("3D 모델 라이브러리의 원본 이름 검색", () => {
   it("검색칸이 컴포넌트·태그·장면 이름으로도 찾는다고 알린다", () => {
     renderPanel();
-    expect(screen.getByLabelText("3D 모델 라이브러리 검색").getAttribute("placeholder")).toContain("컴포넌트·태그·장면 이름");
+    expect(screen.getByLabelText("3D 모델 라이브러리 검색").getAttribute("placeholder")).toContain("컴포넌트, 태그, 장면 이름");
   });
 
   it("컴포넌트 이름으로 소재를 찾고 왜 찾아졌는지 카드 아래에 알린다", () => {

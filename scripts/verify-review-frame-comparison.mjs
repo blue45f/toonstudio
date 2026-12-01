@@ -41,7 +41,7 @@ try {
       await expect(select).toHaveValue("shared-cut");
       await select.selectOption("left-cut-0");
       await expect(panel.getByRole("img", { name: "비교본 컷 영역", exact: true })).toHaveCount(0);
-      await expect(panel.getByText(/삭제 여부는 단정하지 않습니다/u)).toBeVisible();
+      await expect(panel.getByText(/삭제 여부는 단정하지 않아요/u)).toBeVisible();
       await panel.getByRole("combobox", { name: "컷을 고를 검수본", exact: true }).selectOption("right");
       await expect(select).toHaveValue("");
       await select.selectOption("shared-cut");

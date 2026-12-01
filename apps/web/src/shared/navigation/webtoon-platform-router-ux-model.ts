@@ -236,7 +236,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/create",
     koTitle: "01 · 창작 시작·설계",
     enTitle: "01 · Creator Launchpad",
-    koSummary: "작품 기획·세계관·콘티 워크플로를 고르고 프로젝트를 시작합니다.",
+    koSummary: "작품 기획, 세계관, 콘티 흐름을 고르고 프로젝트를 시작해요.",
     enSummary: "Pick your planning, worldbuilding and storyboard workflow.",
   },
   {
@@ -247,7 +247,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/studio/new",
     koTitle: "02 · 신작 시리즈 개설",
     enTitle: "02 · New Series Setup",
-    koSummary: "표지·장르·연재 주기·캐릭터 시트를 등록합니다.",
+    koSummary: "표지, 장르, 연재 주기, 캐릭터 시트를 등록해요.",
     enSummary: "Register cover art, genres, schedule and character sheets.",
   },
   {
@@ -258,7 +258,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/studio/comic",
     koTitle: "03 · 원고·에피소드 작화",
     enTitle: "03 · Episode Canvas Editor",
-    koSummary: "브러시·3D 포즈·배경·말풍선으로 회차 원고를 완성합니다.",
+    koSummary: "브러시, 3D 포즈, 배경, 말풍선으로 회차 원고를 완성해요.",
     enSummary: "Draw episodes with brushes, 3D poses, backgrounds and balloons.",
   },
   {
@@ -269,7 +269,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/studio/import",
     koTitle: "04 · 출판만화·세로 스크롤 변환",
     enTitle: "04 · Print-to-Webtoon & Import",
-    koSummary: "기존 원고·컷을 웹툰 스크롤 호흡과 모바일 뷰어 규격으로 변환·검수합니다.",
+    koSummary: "기존 원고와 컷을 세로 스크롤 흐름과 모바일 뷰어 규격에 맞게 바꾸고 검수해요.",
     enSummary: "Convert and inspect panels for vertical scroll webtoon readers.",
   },
   {
@@ -280,7 +280,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/showcase/promo",
     koTitle: "05 · 예고편 · 숏폼 컷츠 제작",
     enTitle: "05 · Promo Trailer & Cuts",
-    koSummary: "완성 원고로 9:16 숏폼 컷츠(/cuts/studio)와 AI 보이스 예고편을 만듭니다.",
+    koSummary: "완성 원고로 9:16 숏폼 컷츠와 AI 음성 예고편을 만들어요.",
     enSummary: "Turn finished panels into 9:16 Cuts and AI-voiced promo trailers.",
   },
   {
@@ -291,7 +291,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/community/promote",
     koTitle: "06 · 연재 배포 · 독자 홍보",
     enTitle: "06 · Publish & Reader Spotlight",
-    koSummary: "신작·작가 홍보 게시판과 창작 갤러리에 공개하고 독자 피드백을 받습니다.",
+    koSummary: "신작·작가 홍보 게시판과 창작 갤러리에 공개하고 독자 피드백을 받아요.",
     enSummary: "Share on the Creator Promo Board and gather reader feedback.",
   },
 ]);
@@ -316,7 +316,7 @@ export const SERIES_LANDING_VIEW_MODES: readonly SeriesLandingViewModeSpec[] = O
     id: "card",
     koLabel: "카드 뷰",
     enLabel: "Card view",
-    koDescription: "미리보기 영상·설명·활용처를 한눈에 비교하는 와이드 카드 레이아웃",
+    koDescription: "미리보기 영상과 설명, 쓰는 곳을 나란히 비교하는 넓은 카드 보기",
     enDescription: "Wide card layout with video preview, description and usage context",
     kakaopageRoutePattern: "/landing/series/card/[[...pathParams]]",
   },
@@ -494,13 +494,13 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
   },
   {
     id: "market-hub",
-    koTitle: "소재 마켓 · 3D · 브러시 에셋",
+    koTitle: "소재 마켓 · 3D · 브러시",
     enTitle: "Asset Market & 3D Studio",
     accentToken: "oklch(0.72 0.15 190)",
     items: [
       { id: "market", href: "/market", koLabel: "소재 마켓 홈", enLabel: "Market Home", exact: true },
       { id: "market-browse", href: "/market/browse", koLabel: "전체 소재 탐색", enLabel: "Browse Assets", badge: "3D·ASSET" },
-      { id: "studio-assets", href: "/studio/assets", koLabel: "내 에셋 보관함", enLabel: "My Assets" },
+      { id: "studio-assets", href: "/studio/assets", koLabel: "작품 재료", enLabel: "My Assets" },
       { id: "studio-brushes", href: "/studio/brushes", koLabel: "브러시 엔진", enLabel: "Brush Engine", badge: "NEW" },
       { id: "research", href: "/research", koLabel: "레퍼런스 탐색", enLabel: "Reference Search" },
     ],

@@ -302,9 +302,7 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
     selectedBackend: engineRuntime.plan.backend,
     canvasFactoryPending: isStudioBg3dCanvasFactoryPending(engineRuntime),
     hasModelRenderer: modelRenderer != null,
-    isRestoringScene: isRestoringScene || (
-      engineRuntime.plan.backend === "webgpu" && engineRuntime.webGpuCanvasStage !== "rendered"
-    ),
+    isRestoringScene: isRestoringScene || engineRuntime.canvasStage !== "rendered",
     deviceLostMessage: engineRuntime.deviceLostMessage,
     planNotice: engineRuntime.plan.notice,
   });
@@ -328,14 +326,14 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
   // 파일 분할 때 계산 자체가 누락됐던 파생값 — 분할 전 StudioBackground3D 원문 그대로 복원
   // (소비처: scene-ops 호스트의 addProceduralStarterAsset 가드, ShapesPanel disabledReason).
   const proceduralStarterDisabledReason = isRestoringScene
-    ? "3D 장면을 복원하는 중입니다. 복원이 끝난 뒤 추가할 수 있습니다."
+    ? "3D 장면을 복원하는 중이에요. 복원이 끝난 뒤 추가할 수 있어요."
     : isUploadingModel || applyingTemplateId !== null || deletingModelId !== null ||
         isSavingTemplate
-      ? "다른 3D 에셋 작업이 끝난 뒤 추가할 수 있습니다."
+      ? "다른 3D 소재 작업이 끝난 뒤 추가할 수 있어요."
       : isCapturing || isBatchRenderingShots
-        ? "3D 장면을 캡처하는 동안에는 에셋을 추가할 수 없습니다."
+        ? "3D 장면을 캡처하는 동안에는 소재를 추가할 수 없어요."
         : physicsInteractionLocked || isTransforming
-          ? "물리 미리보기 또는 변형 작업을 마친 뒤 추가할 수 있습니다."
+          ? "물리 미리보기 또는 변형 작업을 마친 뒤 추가할 수 있어요."
           : null;
   const transformSpace =
     transformSpaceOverride ?? (transformMode === "rotate" ? "local" : "world");
@@ -365,27 +363,27 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
                 ? "렌즈 시프트를 0으로 되돌리면 매직 마스크를 만들 수 있어요."
                 : sceneBaseDocument.background.mode === "sky-preset" &&
                     sceneBaseDocument.background.skyPresetId !== "blank"
-                  ? "첫 단계에서는 단색·투명·빈 하늘 배경에서만 매직 마스크를 만들 수 있어요."
+                  ? "첫 단계에서는 단색, 투명, 빈 하늘 배경에서만 매직 마스크를 만들 수 있어요."
                   : sceneBaseDocument.output.tone.mode === "none" ||
                       sceneBaseDocument.output.tone.opacity <= 0
                     ? "매직 마스크를 붙일 컬러 또는 톤 베이스 출력을 먼저 켜 주세요."
                     : null;
   const shotBatchBlockedReason = sceneRecoveryError
-    ? "3D 장면 복원 오류를 해결하기 전에는 누락 가능성이 있는 컷을 배치 출력할 수 없습니다."
+    ? "3D 장면 복원 오류를 해결하기 전에는 누락 가능성이 있는 컷을 배치 출력할 수 없어요."
     : hasCloneFailure
-      ? "불러오기에 실패한 3D 모델이 있어 컷 배치 출력을 막았습니다. 모델 파일 상태를 확인해 주세요."
+      ? "불러오기에 실패한 3D 모델이 있어 컷 배치 출력을 막았어요. 모델 파일 상태를 확인해 주세요."
       : hasPendingClone
-        ? "3D 모델 렌더 복제본을 준비하는 중입니다. 모든 모델이 표시된 뒤 컷 배치 출력을 다시 실행해 주세요."
+        ? "3D 모델 렌더 복제본을 준비하는 중이에요. 모든 모델이 표시된 뒤 컷 배치 출력을 다시 실행해 주세요."
         : hasUnavailableSharedCharacter
-          ? "연결된 3D 캐릭터 모델을 불러오지 못해 컷 배치 출력을 막았습니다. 캐릭터 레이어의 모델 파일을 확인해 주세요."
+          ? "연결된 3D 캐릭터 모델을 불러오지 못해 컷 배치 출력을 막았어요. 캐릭터 레이어의 모델 파일을 확인해 주세요."
           : hasPendingSharedCharacter
-            ? "연결된 3D 캐릭터를 준비하는 중입니다. 모든 캐릭터가 표시된 뒤 컷 배치 출력을 다시 실행해 주세요."
+            ? "연결된 3D 캐릭터를 준비하는 중이에요. 모든 캐릭터가 표시된 뒤 컷 배치 출력을 다시 실행해 주세요."
             : isRestoringScene
-              ? "3D 장면을 복원하는 중입니다. 복원이 끝난 뒤 컷 배치 출력을 실행해 주세요."
+              ? "3D 장면을 복원하는 중이에요. 복원이 끝난 뒤 컷 배치 출력을 실행해 주세요."
               : physicsInteractionLocked
-                ? "물리 미리보기 중에는 컷 배치 출력을 실행할 수 없습니다. 현재 자세를 적용하거나 미리보기를 초기화해 주세요."
+                ? "물리 미리보기 중에는 컷 배치 출력을 실행할 수 없어요. 현재 자세를 적용하거나 미리보기를 초기화해 주세요."
                 : isCapturing || isBatchRenderingShots
-                  ? "다른 3D 캡처가 진행 중입니다. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요."
+                  ? "다른 3D 캡처가 진행 중이에요. 완료하거나 취소한 뒤 컷 배치 출력을 다시 실행해 주세요."
                   : null;
   // 선택된 것이 도형(primitives)인지 커스텀 모델(customModels)인지는 배타적이다 — 둘 다 같은
   // selectedId/primitiveObjectsRef를 공유하므로(§4) "primitives에 있으면 도형, 아니면 모델"로 분기한다.

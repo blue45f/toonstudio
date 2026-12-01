@@ -17,13 +17,14 @@ import {
 } from "./studio-stroke-stabilizer-presets";
 
 describe("studio stroke stabilizer presets", () => {
-  it("ships the six purpose presets with checklist labels", () => {
+  it("ships the seven purpose presets with checklist labels", () => {
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.label)).toEqual([
       "은은하게",
       "긴 선화",
       "큰 획",
       "무게 추",
       "느릴 때만",
+      "빠를 때만",
       "펜 정밀",
     ]);
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.id)).toEqual([
@@ -32,6 +33,7 @@ describe("studio stroke stabilizer presets", () => {
       "massive",
       "weighted",
       "speed-smooth",
+      "fast-strokes",
       "precision-ink",
     ]);
   });
@@ -55,7 +57,7 @@ describe("studio stroke stabilizer presets", () => {
     expect(resolveStudioStabilizerPreset("massive").strength).toBe(9);
   });
 
-  it("resolves preset options, attaching the speed gate only to speed-smooth", () => {
+  it("resolves preset options, attaching the speed gate only to the two speed presets", () => {
     const speedSmooth = resolveStudioStabilizerPresetOptions(
       resolveStudioStabilizerPreset("speed-smooth"),
       2
@@ -72,6 +74,30 @@ describe("studio stroke stabilizer presets", () => {
     );
     expect(weighted.mode).toBe("weighted");
     expect(weighted).not.toHaveProperty("speedGate");
+
+    expect(resolveStudioStabilizerPresetOptions(resolveStudioStabilizerPreset("fast-strokes"))).toEqual({
+      mode: "standard",
+      strength: 6,
+      speedGate: { minSpeed: 0, maxSpeed: 0.6, invert: true },
+    });
+    expect(findActiveStudioStabilizerPreset("standard", 6)?.id).toBe("fast-strokes");
+  });
+
+  it("fast-strokes corrects only fast movement: a slow line follows the pen, a fast flick lags", () => {
+    const options = resolveStudioStabilizerPresetOptions(resolveStudioStabilizerPreset("fast-strokes"));
+    const lagAt = (pxPerMs: number) => {
+      let state = createStudioStrokeStabilizerState({ x: 0, y: 0, timeStamp: 0 });
+      let lag = 0;
+      for (let timeStamp = 8; timeStamp <= 160; timeStamp += 8) {
+        const result = stabilizeStudioStrokeSample(state, { x: timeStamp * pxPerMs, y: 0, timeStamp }, options);
+        state = result.state;
+        lag = timeStamp * pxPerMs - result.point[0];
+      }
+      return lag;
+    };
+    // 0.6 CSS px/ms 문턱 아래(0.3)는 보정이 없어 펜 그대로, 위(2)는 표준 강도 6 의 뒤처짐이 있다.
+    expect(lagAt(0.3)).toBeCloseTo(0, 6);
+    expect(lagAt(2)).toBeGreaterThan(5);
   });
 
   it("finds the active preset from persisted (mode, strength) state only", () => {

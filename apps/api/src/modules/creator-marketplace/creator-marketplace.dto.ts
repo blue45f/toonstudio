@@ -63,7 +63,7 @@ export const CreatorMarketplaceResourceListQuerySchema = z
       context.addIssue({
         code: "custom",
         path: ["sort"],
-        message: "관련도순 정렬에는 검색어가 필요합니다.",
+        message: "관련도순 정렬에는 검색어가 필요해요.",
       });
     }
   });

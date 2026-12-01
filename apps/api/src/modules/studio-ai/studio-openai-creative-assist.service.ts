@@ -10,9 +10,16 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 
+import type { ApprovedDialoguePair } from "@toonstudio/contracts/studio-approved-dialogue-review";
+
+import { StudioOpenAiAssistIdempotency, type CreativeAssistSendBoundary } from "./openai-assist/studio-openai-assist-idempotency";
+import { prepareApprovedDialogueReview } from "./openai-assist/approved-dialogue-review";
 import { buildDeterministicAssistResult } from "./openai-assist/studio-assist-deterministic-fallback";
+import { checkScrollEndingEvidence, withoutUnverifiedEndingScore } from "./openai-assist/studio-scroll-ending-evidence";
 import {
   DEFAULT_OPENAI_MODEL,
+  isOpenAiFreeShareModel,
+  isOpenAiReasoningModel,
   redactCreatorSensitiveText,
   resolveStudioOpenAiCreativeConfig,
   StudioOpenAiRateLimiter,
@@ -45,20 +52,55 @@ export {
 
 const OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
 const MAX_OUTPUT_TOKENS = 1_400;
+const NON_REASONING_LONG_OUTPUT_TOKENS = 3_200;
+const REASONING_MODEL_MIN_OUTPUT_TOKENS = 4_000;
+const REASONING_MODEL_COMPLEX_OUTPUT_TOKENS = 6_000;
+const COMPLEX_REASONING_ASSIST_MODES: ReadonlySet<StudioOpenAiAssistMode> = new Set([
+  "mcp-workflow-macro",
+]);
+const MULTI_RECORD_NON_REASONING_MODES: ReadonlySet<StudioOpenAiAssistMode> = new Set([
+  "script-to-cuts",
+  "continuity-plot-audit",
+  "localization-glossary-check",
+]);
+const LONG_INPUT_OUTPUT_HEADROOM_CHARS = 800;
 const MAX_ERROR_BODY_BYTES = 8_192;
+const PRE_INFERENCE_RATE_LIMIT_CODES = new Set([
+  "rate_limit_exceeded", "insufficient_quota", "billing_hard_limit_reached",
+  "credit_balance_exhausted", "project_spend_limit_exceeded", "organization_spend_limit_exceeded",
+]);
+
+interface OpenAiRequestOptions {
+  readonly env?: EnvLike;
+  readonly signal?: AbortSignal;
+  readonly fetchImpl?: typeof fetch;
+}
+
+interface StructuredCompletion<T> {
+  readonly systemInstruction: string;
+  readonly schemaSpec: { readonly name: string; readonly schema: Record<string, unknown> };
+  readonly userPrompt: string;
+  readonly piiRedactedCount: number;
+  readonly maxOutputTokens: number;
+  readonly assistMode?: StudioOpenAiAssistMode;
+  readonly rawInputLength?: number;
+  readonly parse: (content: string) => T;
+}
 
 @Injectable()
 export class StudioOpenAiCreativeAssistService {
   private readonly rateLimiter = new StudioOpenAiRateLimiter();
   private readonly zeroBillRouter: StudioFreeAiZeroBillRouter;
 
-  constructor(zeroBillRouter?: StudioFreeAiZeroBillRouter) {
+  constructor(zeroBillRouter?: StudioFreeAiZeroBillRouter,
+    private readonly idempotency: StudioOpenAiAssistIdempotency = new StudioOpenAiAssistIdempotency()) {
     this.zeroBillRouter = zeroBillRouter ?? new StudioFreeAiZeroBillRouter();
   }
 
   listModes() {
     return {
       totalModes: STUDIO_OPENAI_MODE_DESCRIPTORS.length,
+      providerBilledUsd: null,
       costUsdGuaranteed: "$0.00" as const,
       paidBillingBlocked: true as const,
       modes: STUDIO_OPENAI_MODE_DESCRIPTORS,
@@ -91,6 +133,7 @@ export class StudioOpenAiCreativeAssistService {
       modes: STUDIO_OPENAI_MODE_DESCRIPTORS,
       freeQuotaSummary: {
         guaranteedZeroCostLabel: freeQuota.guaranteedZeroCostLabel,
+        providerBilledUsd: freeQuota.providerBilledUsd,
         paidBillingBlocked: freeQuota.paidBillingBlocked,
         safetyCutoffRatio: freeQuota.safetyCutoffRatio,
         activeCloudCount: freeQuota.summary.activeCloudCount,
@@ -104,10 +147,10 @@ export class StudioOpenAiCreativeAssistService {
       },
       setupNoticeKo:
         config.modelConfigurationError === "retired"
-          ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했습니다. 지원 모델을 확인해 서버 설정을 변경해야 합니다.`
+          ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했어요. 지원 모델을 확인해 서버 설정을 변경해야 해요.`
           : config.configured
-            ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있습니다. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 합니다."
-            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않습니다. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동합니다.",
+            ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있어요. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 해요."
+            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않아요. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동해요.",
     };
   }
 
@@ -137,9 +180,8 @@ export class StudioOpenAiCreativeAssistService {
       ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
       : { remainingDaily: config.limits.dailyRequests, release: () => undefined };
 
-    const { userPrompt, piiRedactedCount } = this.prepareMaskedUserPrompt(input);
+    const { userPrompt, piiRedactedCount, maskedInput } = this.prepareMaskedUserPrompt(input);
     const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
-    const fallbackResult = buildDeterministicAssistResult(input.mode, input);
 
     const cascade = await this.zeroBillRouter.executeCascade(
       {
@@ -149,7 +191,7 @@ export class StudioOpenAiCreativeAssistService {
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         localOnly: effectiveLocalOnly,
         allowLocalDeterministicFallback: true,
-        localDeterministicOutput: () => JSON.stringify(fallbackResult.data),
+        localDeterministicOutput: () => JSON.stringify(buildDeterministicAssistResult(input.mode, maskedInput).data),
       },
       {
         env,
@@ -187,15 +229,16 @@ export class StudioOpenAiCreativeAssistService {
 
     let structured: OpenAiAssistStructuredResult;
     try {
-      const parsed = JSON.parse(cascade.content) as unknown;
-      structured = validateAssistModeStructuredOutput(input.mode, parsed) ?? fallbackResult;
-    } catch {
-      structured = fallbackResult;
+      structured = this.parseModeOutput(input.mode, cascade.content, maskedInput.inputText);
+    } catch (error) {
+      quota.release();
+      throw error;
     }
 
     return {
       provider: cascade.providerId,
       providerTier: cascade.providerTier,
+      providerBilledUsd: null,
       model: cascade.model,
       result: structured,
       costGuaranteedZeroUsd: 0 as const,
@@ -216,16 +259,36 @@ export class StudioOpenAiCreativeAssistService {
   async assist(
     actorIdentifier: string,
     input: StudioOpenAiCreativeAssistRequest,
-    options: {
-      readonly env?: EnvLike;
-      readonly signal?: AbortSignal;
-      readonly fetchImpl?: typeof fetch;
-    } = {},
+    options: OpenAiRequestOptions & { readonly idempotencyKey?: unknown } = {},
   ) {
     if (input.allowZeroBillCascade === true) {
       return this.assistWithZeroBillCascade(actorIdentifier, input, options);
     }
 
+    const prepared = this.prepareMaskedUserPrompt(input);
+    const complete = (boundary?: CreativeAssistSendBoundary) => this.requestStructuredCompletion(actorIdentifier, {
+      ...prepared,
+      systemInstruction: buildModeSystemInstruction(input.mode),
+      schemaSpec: MODE_JSON_SCHEMAS[input.mode],
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      assistMode: input.mode,
+      rawInputLength: input.inputText.length,
+      parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
+    }, options, boundary);
+    return options.idempotencyKey === undefined ? complete()
+      : this.idempotency.run(actorIdentifier, input, options.idempotencyKey, complete);
+  }
+
+  reviewApprovedDialogue(actorIdentifier: string, input: ApprovedDialoguePair, options: OpenAiRequestOptions = {}) {
+    return this.requestStructuredCompletion(actorIdentifier, prepareApprovedDialogueReview(input), options);
+  }
+
+  private async requestStructuredCompletion<T>(
+    actorIdentifier: string,
+    completion: StructuredCompletion<T>,
+    options: OpenAiRequestOptions,
+    boundary?: CreativeAssistSendBoundary,
+  ) {
     const env = options.env ?? process.env;
     const config = resolveStudioOpenAiCreativeConfig(env);
     if (!config.configured) {
@@ -252,8 +315,7 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     const quota = this.rateLimiter.consume(actorIdentifier, config.limits);
-    const { userPrompt, piiRedactedCount } = this.prepareMaskedUserPrompt(input);
-    const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
+    const { systemInstruction, userPrompt, piiRedactedCount, schemaSpec } = completion;
 
     const headers: Record<string, string> = {
       Authorization: `Bearer ${config.apiKey}`,
@@ -278,17 +340,50 @@ export class StudioOpenAiCreativeAssistService {
     try {
       let response: Response;
       let responseText: string;
+      const reasoningModel = isOpenAiReasoningModel(config.model);
+      const rawInputLength = completion.rawInputLength ?? completion.userPrompt.length;
+      const isLongInput = rawInputLength >= LONG_INPUT_OUTPUT_HEADROOM_CHARS;
+      const isComplexReasoningMode =
+        reasoningModel &&
+        completion.assistMode !== undefined &&
+        (COMPLEX_REASONING_ASSIST_MODES.has(completion.assistMode) ||
+          (isLongInput && MULTI_RECORD_NON_REASONING_MODES.has(completion.assistMode)));
+      const needsLongNonReasoningOutput = !reasoningModel && isLongInput;
+      const baseMaxTokens = Math.max(1, completion.maxOutputTokens);
+      const maxCompletionTokens = reasoningModel
+        ? Math.max(
+            baseMaxTokens,
+            isComplexReasoningMode
+              ? REASONING_MODEL_COMPLEX_OUTPUT_TOKENS
+              : REASONING_MODEL_MIN_OUTPUT_TOKENS,
+          )
+        : needsLongNonReasoningOutput
+          ? Math.max(baseMaxTokens, NON_REASONING_LONG_OUTPUT_TOKENS)
+          : baseMaxTokens;
+      if (boundary) {
+        try {
+          await boundary.authorize();
+          if (controller.signal.aborted) {
+            throw new HttpException(timedOut
+              ? { code: "OPENAI_TIMEOUT", message: "요청 전 대기 시간이 지났어요." }
+              : { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." }, timedOut ? 504 : 499);
+          }
+        } catch (cause) {
+          quota.release();
+          throw cause;
+        }
+      }
       try {
-        response = await fetchFn(OPENAI_CHAT_COMPLETIONS_URL, {
+        const requestInit: RequestInit = {
           method: "POST",
           headers,
           body: JSON.stringify({
             model: config.model,
             store: false,
-            temperature: 0.65,
-            max_completion_tokens: MAX_OUTPUT_TOKENS,
+            ...(reasoningModel ? { reasoning_effort: "low" } : { temperature: 0.65 }),
+            max_completion_tokens: maxCompletionTokens,
             messages: [
-              { role: "system", content: buildModeSystemInstruction(input.mode) },
+              { role: "system", content: systemInstruction },
               { role: "user", content: userPrompt },
             ],
             response_format: {
@@ -301,7 +396,9 @@ export class StudioOpenAiCreativeAssistService {
             },
           }),
           signal: controller.signal,
-        });
+        };
+        boundary?.dispatched();
+        response = await fetchFn(OPENAI_CHAT_COMPLETIONS_URL, requestInit);
         // fetch가 헤더를 받은 뒤에도 본문 완료까지 같은 timeout/취소 신호를 유지한다.
         responseText = await response.text();
       } catch {
@@ -329,7 +426,11 @@ export class StudioOpenAiCreativeAssistService {
           quota.release();
         }
         const errorCode = this.readSafeOpenAiErrorCode(responseText);
-        if (response.status === 402 || response.status === 429) {
+        if (response.status === 401 || response.status === 403 ||
+            (response.status === 429 && errorCode && PRE_INFERENCE_RATE_LIMIT_CODES.has(errorCode))) {
+          boundary?.rejectedBeforeInference();
+        }
+        if (isOpenAiFreeShareModel(config.model) && (response.status === 402 || response.status === 429)) {
           this.zeroBillRouter.blockProviderUntilUtcMidnight(
             "openai-free-share",
             response.status === 402
@@ -346,13 +447,25 @@ export class StudioOpenAiCreativeAssistService {
 
       let payload: Record<string, unknown>;
       try {
-        payload = JSON.parse(responseText) as Record<string, unknown>;
+        const parsed: unknown = JSON.parse(responseText);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+        payload = parsed as Record<string, unknown>;
       } catch {
         quota.release();
         throw new BadGatewayException({
           code: "OPENAI_INVALID_JSON",
           message: "OpenAI 응답 형식을 읽지 못했어요. 잠시 후 다시 시도해 주세요.",
         });
+      }
+
+      const usageRecord =
+        payload.usage && typeof payload.usage === "object"
+          ? (payload.usage as Record<string, unknown>)
+          : {};
+      const totalTokens =
+        typeof usageRecord.total_tokens === "number" ? usageRecord.total_tokens : 0;
+      if (isOpenAiFreeShareModel(config.model)) {
+        this.zeroBillRouter.recordProviderUsage("openai-free-share", totalTokens, env);
       }
 
       const choices = Array.isArray(payload.choices) ? payload.choices : [];
@@ -368,6 +481,7 @@ export class StudioOpenAiCreativeAssistService {
         });
       }
       if (firstChoice.finish_reason === "length") {
+        quota.release();
         throw new BadGatewayException({
           code: "OPENAI_OUTPUT_TRUNCATED",
           message: "답변이 길어 중간에 잘렸어요. 한 장면이나 짧은 문단 단위로 나누어 요청해 주세요.",
@@ -383,21 +497,13 @@ export class StudioOpenAiCreativeAssistService {
         });
       }
 
-      let structured: OpenAiAssistStructuredResult;
+      let structured: T;
       try {
-        structured = this.parseModeOutput(input.mode, rawContent);
+        structured = completion.parse(rawContent);
       } catch (error) {
         quota.release();
         throw error;
       }
-
-      const usageRecord =
-        payload.usage && typeof payload.usage === "object"
-          ? (payload.usage as Record<string, unknown>)
-          : {};
-      const totalTokens =
-        typeof usageRecord.total_tokens === "number" ? usageRecord.total_tokens : 0;
-      this.zeroBillRouter.recordProviderUsage("openai-free-share", totalTokens, env);
 
       return {
         provider: "openai" as const,
@@ -430,6 +536,7 @@ export class StudioOpenAiCreativeAssistService {
 
   private prepareMaskedUserPrompt(input: StudioOpenAiCreativeAssistRequest): {
     readonly userPrompt: string;
+    readonly maskedInput: Pick<StudioOpenAiCreativeAssistRequest, "inputText" | "projectTitle" | "genreOrTone">;
     readonly piiRedactedCount: number;
   } {
     const redactedInput = redactCreatorSensitiveText(input.inputText);
@@ -453,12 +560,22 @@ export class StudioOpenAiCreativeAssistService {
         ? `${contextLines.join("\n")}\n\n[창작자 입력]\n${redactedInput.sanitizedText}`
         : `[창작자 입력]\n${redactedInput.sanitizedText}`;
 
-    return { userPrompt, piiRedactedCount };
+    return {
+      userPrompt,
+      piiRedactedCount,
+      maskedInput: {
+        inputText: redactedInput.sanitizedText,
+        // 짧은 개인정보가 긴 마스킹 표지로 바뀌어도 로컬 결과 필드의 입력 한도를 지킨다.
+        projectTitle: redactedTitle.sanitizedText.slice(0, 120),
+        genreOrTone: redactedTone.sanitizedText.slice(0, 80),
+      },
+    };
   }
 
   private parseModeOutput(
     mode: StudioOpenAiAssistMode,
     rawContent: string,
+    maskedInputText: string,
   ): OpenAiAssistStructuredResult {
     let parsedJson: unknown;
     try {
@@ -476,6 +593,26 @@ export class StudioOpenAiCreativeAssistService {
         code: "OPENAI_SCHEMA_MISMATCH",
         message: "AI 보조 결과 형식이 맞지 않아 적용하지 않았어요. 다시 시도해 주세요.",
       });
+    }
+    if (validated.mode === "scroll-pacing-auditor") {
+      const data = validated.data;
+      const totalGapPx = data.beatPacing.reduce((sum, item) => sum + item.recommendedGapPx, 0);
+      const averageGapPx = Math.round(totalGapPx / data.beatPacing.length);
+      const evidence = checkScrollEndingEvidence(maskedInputText, data.cliffhangerTip);
+      const cliffhangerScore = evidence === "matched" ? data.cliffhangerScore : null;
+      const pendingTip = "엔딩 근거를 원문과 대조할 수 없어 점수를 보류했어요. 평가할 회차 하나의 마지막 컷이나 끝 문장을 알려 주세요.";
+      return {
+        mode: validated.mode,
+        data: {
+          ...data,
+          averageGapPx,
+          cliffhangerScore,
+          ...(cliffhangerScore === null ? {
+            rhythmVerdict: withoutUnverifiedEndingScore(data.rhythmVerdict, "구간별 권장 여백을 확인하세요.", maskedInputText),
+            cliffhangerTip: evidence === "unmatched" ? pendingTip : withoutUnverifiedEndingScore(data.cliffhangerTip, pendingTip, maskedInputText),
+          } : {}),
+        },
+      };
     }
     return validated;
   }
@@ -509,7 +646,7 @@ export class StudioOpenAiCreativeAssistService {
           {
             code: "OPENAI_QUOTA_EXHAUSTED",
             message:
-              "연결된 OpenAI 조직의 사용 가능 크레딧 또는 한도가 소진되었어요. 유료 충전을 진행하지 않았습니다. 계정의 잔액과 결제 설정을 확인해 주세요.",
+              "연결된 OpenAI 조직의 사용 가능 크레딧 또는 한도가 소진되었어요. 유료 충전을 진행하지 않았어요. 계정의 잔액과 결제 설정을 확인해 주세요.",
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );
@@ -522,7 +659,7 @@ export class StudioOpenAiCreativeAssistService {
           {
             code: "OPENAI_SPEND_LIMIT_REACHED",
             message:
-              "연결된 OpenAI 프로젝트 또는 조직의 지출 한도에 도달해 요청을 중단했어요. 계정의 지출 한도 설정을 확인해 주세요. 이 기능은 한도나 결제 설정을 변경하지 않습니다.",
+              "연결된 OpenAI 프로젝트 또는 조직의 지출 한도에 도달해 요청을 중단했어요. 계정의 지출 한도 설정을 확인해 주세요. 이 기능은 한도나 결제 설정을 변경하지 않아요.",
           },
           HttpStatus.TOO_MANY_REQUESTS,
         );
@@ -552,3 +689,5 @@ export class StudioOpenAiCreativeAssistService {
 // 파라미터 데코레이터 문법(TS1206) 없이 동일한 NestJS 선택적 DI 메타데이터를 등록한다.
 Inject(StudioFreeAiZeroBillRouter)(StudioOpenAiCreativeAssistService, undefined, 0);
 Optional()(StudioOpenAiCreativeAssistService, undefined, 0);
+Inject(StudioOpenAiAssistIdempotency)(StudioOpenAiCreativeAssistService, undefined, 1);
+Optional()(StudioOpenAiCreativeAssistService, undefined, 1);

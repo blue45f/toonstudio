@@ -537,7 +537,7 @@ export function TooningStep3SmartEditorPanel({
             </h4>
             <p className="tp-subtle-copy [word-break:keep-all]">
               {ko
-                ? "각 컷의 화자 얼굴 영역을 피해 말풍선과 효과음을 자동으로 배치했습니다."
+                ? "각 컷의 화자 얼굴 영역을 피해 말풍선과 효과음을 자동으로 배치했어요."
                 : "Speech bubbles and SFX stamps are automatically positioned clear of each speaker's face."}
             </p>
           </div>

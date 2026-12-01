@@ -35,7 +35,7 @@ node tools/verify-studio-promo-preview.mjs
 python3 tools/verify-studio-promo-output.py --self-test
 python3 tools/verify-studio-promo-director-output.py --results test-results --remotion /path/to/director/out/promo.mp4
 pnpm exec eslint apps/web/src/domains/creator/promo e2e/studio-promo.spec.ts --max-warnings=0
-pnpm exec playwright test --config playwright.promo.config.ts --project=chromium
+pnpm exec playwright test --config config/playwright/playwright.promo.config.ts --project=chromium
 ```
 
 Local verification used an isolated worktree, its own Vite cache/port and installed Chrome. Unit tests: 59 passed. Recorder/preview lifecycle tests: 17 + 5 passed. The two browser scenarios use production UI, real canvas, real local audio and real native encoding; only the optional text-AI HTTP responses are fixtures. They exercise split import, templates, foregrounds, history, narration, captions, exports, local draft restoration, mobile overflow and offline-after-load recording.
@@ -56,14 +56,14 @@ suite's forced SwiftShader flags; it does not waive video or audio checks.
   rerendering the editor on every frame. Capture still requests 30fps.
 - Music fades and narration ducking use linear ramps scheduled on the Web
   Audio clock. Source nodes stop at the timeline boundary, independent of UI.
-- `playwright.promo.config.ts` uses an isolated cache/port and fresh browser,
+- `config/playwright/playwright.promo.config.ts` uses an isolated cache/port and fresh browser,
   without unrelated 3D renderer flags. Both full editor workflows and the new
   raster-quality scenario remain mandatory alongside real encoded-media tests.
 
 Run browser verification with:
 
 ```sh
-pnpm exec playwright test --config playwright.promo.config.ts --project=chromium
+pnpm exec playwright test --config config/playwright/playwright.promo.config.ts --project=chromium
 ```
 
 Local validation of this follow-up:
@@ -107,7 +107,7 @@ from these local measurements.
 
 **target / 미구현**
 
-- 10초 네이티브 녹화의 **영상 트랙이 10초 엔딩까지 닿는지**는 이 환경에서 확인하지 못했습니다. 다른 작업과 CPU를 나눠 쓰며 load average가 4~9.5였던 4코어 머신의 헤드리스 소프트웨어 렌더링에서는 영상 프레임이 드물게만 잡혀(10초 녹화 10회 중 가장 길게 9.47초까지) `tools/verify-studio-promo-output.py`의 timing 검사를 통과한 녹화가 없었고, 같은 조건의 기존 15초 녹화 4회도 11.8~13.9초에서 끝났습니다. 오디오 트랙의 마지막 패킷은 측정한 4회 모두 9.85~9.99초였습니다. 렌더링 여유가 있는 환경(CI의 설치된 Chrome)에서 `pnpm exec playwright test --config playwright.promo.config.ts --project=chromium`과 이 검증기로 다시 확인해야 합니다. Remotion 킷을 실제로 렌더링(`npm install` 후 H.264)하는 검증과 엔딩 화면 비교도 네트워크·설치가 필요해 실행하지 않았습니다. `tools/verify-studio-promo-output.py --self-test`는 10초 합성 데이터로 확장했습니다(10초 계약은 통과하고 15초 계약은 실패해야 함).
+- 10초 네이티브 녹화의 **영상 트랙이 10초 엔딩까지 닿는지**는 이 환경에서 확인하지 못했습니다. 다른 작업과 CPU를 나눠 쓰며 load average가 4~9.5였던 4코어 머신의 헤드리스 소프트웨어 렌더링에서는 영상 프레임이 드물게만 잡혀(10초 녹화 10회 중 가장 길게 9.47초까지) `tools/verify-studio-promo-output.py`의 timing 검사를 통과한 녹화가 없었고, 같은 조건의 기존 15초 녹화 4회도 11.8~13.9초에서 끝났습니다. 오디오 트랙의 마지막 패킷은 측정한 4회 모두 9.85~9.99초였습니다. 렌더링 여유가 있는 환경(CI의 설치된 Chrome)에서 `pnpm exec playwright test --config config/playwright/playwright.promo.config.ts --project=chromium`과 이 검증기로 다시 확인해야 합니다. Remotion 킷을 실제로 렌더링(`npm install` 후 H.264)하는 검증과 엔딩 화면 비교도 네트워크·설치가 필요해 실행하지 않았습니다. `tools/verify-studio-promo-output.py --self-test`는 10초 합성 데이터로 확장했습니다(10초 계약은 통과하고 15초 계약은 실패해야 함).
 - 틱톡·쇼츠의 화면 안전 영역은 플랫폼마다 다르므로 기존처럼 게시 전에 대상 플랫폼에서 확인해야 합니다.
 
 ### 2. Studio 문서의 컷 → 샷 초안
@@ -134,7 +134,7 @@ from these local measurements.
 - 입력은 번역 초안이며 두 곳에서 읽습니다. ① **이 브라우저의 창작 생태계 작업대**(`/studio/ecosystem` 「번역 관리」): 대사 번역이 **원문 개정(`sourceRevision`)에 묶여** 있고 승인 여부를 가집니다. 원문을 고치면 개정이 올라가 기존 번역이 오래됨(stale)이 됩니다. 「이 브라우저의 창작 생태계 번역 불러오기」 버튼이 파일 없이 저장소(`localStorage`)에서 바로 읽고, 창작 생태계 쪽 검증(`normalizeCreatorEcosystemState`)을 거칩니다. ② **파일**: Studio 내보내기 「번역 초안 JSON」(문서 대사 번역 `dialogueI18n`과 검수 승인), 창작 생태계 제작 기록의 `translations`, 초안 배열, 작업대 기록 `{ version: 1, dialogue }`. 두 방식 모두 창작 생태계 `TranslationDraft`/`DialogueRecord`와 같은 모양이고, 저장된 기록을 읽기만 하며 바꾸지 않습니다.
 - 판정 규칙은 창작 생태계와 같습니다(모든 조합에서 같은 결과임을 테스트로 확인): 번역 없음 → 번역한 시점의 원문이 지금 원문과 다르면 오래됨(stale) → 승인 전 초안 → 승인. 개정 번호가 양쪽에 있으면 `translationStatus`처럼 **개정 번호**로, 없으면 `translationState`처럼 **원문 글자**로 비교합니다.
 - 컷 자막이 어느 원문 대사(문서 말풍선·작업대 대사)인지는 자막과 글자까지 같은 연속 대사로 찾습니다(공백 차이는 무시, 같은 문구가 여러 번 나오면 읽기 순서대로 짝짓기, 말풍선을 이은 자막은 연속 구간으로 풀기). 찾지 못하면 「원문과 연결 안 됨」으로 표시하고 한국어 원문 자막을 씁니다.
-- 기본값은 **승인된 번역만** 쓰는 것입니다. 승인된 번역만으로 모든 자막이 채워지는 로케일이 기본 선택되고, 승인 전 초안·오래된 번역은 체크박스로 켤 때만 쓰며 경고가 남습니다. 번역이 없는 컷은 한국어 원문 자막을 쓰고 경고합니다.
+- 기본값은 **승인된 번역만** 쓰도록 되어 있습니다. 승인된 번역만으로 모든 자막이 채워지는 로케일이 기본 선택되고, 승인 전 초안·오래된 번역은 체크박스로 켤 때만 쓰며 경고가 남습니다. 번역이 없는 컷은 한국어 원문 자막을 쓰고 경고합니다.
 - 출력은 ZIP 하나입니다: 로케일 폴더마다 `captions.srt`·`captions.vtt`·`project.json`, 그리고 `manifest.json`(컷 번호가 붙은 경고 목록, 시각 없음이라 같은 입력이면 같은 내용)과 `README.txt`. 제목과 마지막 2초 안내 문구는 로케일마다 입력하며 비우면 원문을 쓰고 안내합니다.
 - 프로젝트 JSON은 `parsePromoProject`로 다시 검증해야만 담깁니다. 컷 이미지·BGM이 들어 있으니 공유 대상을 확인하세요. 한국어 내레이션 음원과 음성 스튜디오 대사는 이 로케일의 소리가 아니므로 뺍니다. 자막이 120자를 넘으면 JSON에서만 줄이고 SRT·VTT에는 전체가 들어갑니다.
 - 글자 넘침은 기존 `studio-localization-overflow-gate`(축소 없이 `minFontScale: 1`)로 자막 영역(3줄)에 들어가는지 검사해 경고합니다. 자막 영역 값은 `promo-canvas.ts`와 같고, 테스트가 그 소스의 상수를 직접 읽어 어긋나면 실패합니다.

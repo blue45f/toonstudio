@@ -430,7 +430,7 @@ export class StudioAdvancedBlurWorkerRequiredError extends Error {
   readonly code = "STUDIO_ADVANCED_BLUR_WORKER_REQUIRED";
 
   constructor() {
-    super("이 고급 블러는 큰 이미지에서 CPU Worker가 필요합니다.");
+    super("이 고급 블러를 큰 이미지에 쓰려면 CPU Worker가 필요해요.");
     this.name = "StudioAdvancedBlurWorkerRequiredError";
   }
 }

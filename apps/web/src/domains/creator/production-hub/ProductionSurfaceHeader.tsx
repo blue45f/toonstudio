@@ -89,7 +89,7 @@ export function ProductionSurfaceHeader({
           </span>
           <span className="truncate">
             {bt(
-              "6대 플랫폼 납품 프리플라이트 · 멀티포맷 리플로우 · 독자 이탈/크래시/외주 검증",
+              "6개 플랫폼 납품 전 점검: 포맷 변환, 독자 이탈, 오류, 외주 검증",
               "6-platform publishing preflight, multi-format reflow, reader/OOM/outsource guard",
             )}
           </span>
@@ -101,7 +101,7 @@ export function ProductionSurfaceHeader({
       </summary>
       {preflightOpen ? (
         <div className="border-t border-line p-3">
-          <Suspense fallback={<p className="px-2 py-3 text-xs text-fg-2">{bt("출판 프리플라이트 스위트를 불러오는 중입니다…", "Loading publishing preflight suite…")}</p>}>
+          <Suspense fallback={<p className="px-2 py-3 text-xs text-fg-2">{bt("납품 점검 도구를 불러오는 중…", "Loading publishing preflight suite…")}</p>}>
             <StudioPublishingPreflightPanel
               projectId={aggregate.projectId}
               seriesTitle={aggregate.title}

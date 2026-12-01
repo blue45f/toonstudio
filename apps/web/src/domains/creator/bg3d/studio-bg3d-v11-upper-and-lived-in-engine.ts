@@ -42,7 +42,7 @@ export class Bg3dV11PlacementError extends Error {
     super(
       code === "invalid-input"
         ? "방 치수·높이와 생활감 값을 유효한 숫자로 입력해 주세요."
-        : "선택한 세트가 방보다 큽니다. 방 치수를 늘리거나 더 작은 클러스터를 선택해 주세요.",
+        : "선택한 세트가 방보다 커요. 방 치수를 늘리거나 더 작은 클러스터를 선택해 주세요.",
     );
   }
 }
@@ -126,7 +126,7 @@ export function buildBg3dV11UpperClusterPrimitives(
     asset ? { id: asset.id, name: asset.labelKo } : undefined,
   );
   if (!componentRef) {
-    throw new Error("상부 설비의 에셋 카탈로그 정보를 확인하지 못했어요.");
+    throw new Error("상부 설비의 소재 카탈로그 정보를 확인하지 못했어요.");
   }
 
   const blueprints = UPPER_BLUEPRINTS[meta.id].filter(

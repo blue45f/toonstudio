@@ -84,7 +84,7 @@ export function FortuneToolInputForms({
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-fg">{tx("오늘 하루는 어떨까요?")}</h3>
             <p className="text-xs text-fg-2 leading-relaxed">
-              생년월일을 입력하면 {selectedChar.name}가 당신의 사주 오행으로 <strong className="text-fg-2">개인화된</strong> 오늘의 운세를 풀어드려요. 같은 날에는 결과가 바뀌지 않아요.
+              생년월일을 입력하면 {selectedChar.name}가 내 사주 오행으로 <strong className="text-fg-2">개인화된</strong> 오늘의 운세를 풀어드려요. 같은 날에는 결과가 바뀌지 않아요.
             </p>
           </div>
 
@@ -118,7 +118,7 @@ export function FortuneToolInputForms({
           <div className="space-y-2">
             <h3 className="text-lg font-bold text-fg">{tx("생일로 보는 별자리 운세")}</h3>
             <p className="text-xs text-fg-2 leading-relaxed">
-              생년월일만 입력하면 {selectedChar.name}가 당신의 별자리와 오늘의 별빛 흐름을 풀어드려요. (월·일만 사용)
+              생년월일만 입력하면 {selectedChar.name}가 내 별자리와 오늘의 별빛 흐름을 풀어 드려요. (월·일만 사용)
             </p>
           </div>
           <div className="rounded-xl border border-line/50 bg-card/15 p-4 text-left space-y-2">
@@ -150,7 +150,7 @@ export function FortuneToolInputForms({
         <form onSubmit={onAnalyzePrescription} className="space-y-5 max-w-md mx-auto w-full text-left">
           <div className="text-center mb-6">
             <h3 className="text-lg font-bold text-fg">{tx("아라의 가상 서재: AI 독서 처방전")}</h3>
-            <p className="text-xs text-fg-3 mt-1">오늘 당신의 지친 마음이나 보고 싶은 분위기를 적어보세요.</p>
+            <p className="text-xs text-fg-3 mt-1">오늘 지친 마음이나 보고 싶은 분위기를 적어 보세요.</p>
           </div>
 
           <div className="space-y-2">
@@ -183,7 +183,7 @@ export function FortuneToolInputForms({
         <form onSubmit={onAnalyzeCompatibility} className="space-y-5 max-w-md mx-auto w-full text-left">
           <div className="text-center mb-6">
             <h3 className="text-lg font-bold text-fg">{tx("두 사람의 궁합 분석 정보 입력")}</h3>
-            <p className="text-xs text-fg-3 mt-1">상대방과의 궁합을 웹툰 콘티 연출 형태로 보여 드립니다.</p>
+            <p className="text-xs text-fg-3 mt-1">상대방과의 궁합을 웹툰 콘티 연출 형태로 보여 드려요.</p>
           </div>
 
           {/* 본인 정보 */}
@@ -373,7 +373,7 @@ export function FortuneToolInputForms({
                   />
                 ))}
               </div>
-              <p className="text-xs text-fg-3 animate-pulse">카드를 엄숙히 섞고 있습니다...</p>
+              <p className="text-xs text-fg-3 animate-pulse">카드를 정성껏 섞고 있어요...</p>
             </div>
           )}
 

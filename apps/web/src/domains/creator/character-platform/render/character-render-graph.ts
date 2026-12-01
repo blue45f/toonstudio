@@ -91,33 +91,33 @@ function planCompatibilityPass(
   if (["base-color", "cel-shadow", "highlight", "outer-outline", "inner-line"].includes(definition.id)) {
     const status = featureStatus(report, "semantic-psd");
     return status === "unsupported"
-      ? { ...definition, availability: "conditional", reason: "이미지 차분과 선 검출로 근사합니다.", renderer: "postprocess" }
-      : { ...definition, availability: "conditional", reason: "모델 재질 구조에 따라 결과가 달라질 수 있습니다.", renderer: "postprocess" };
+      ? { ...definition, availability: "conditional", reason: "이미지 차분과 선 검출로 근사해요.", renderer: "postprocess" }
+      : { ...definition, availability: "conditional", reason: "모델 재질 구조에 따라 결과가 달라질 수 있어요.", renderer: "postprocess" };
   }
   if (definition.id.startsWith("hair-")) {
     return featureStatus(report, "authored-hair") === "supported"
-      ? { ...definition, availability: "conditional", reason: "헤어 메시·재질 이름을 기준으로 분리합니다.", renderer: "compatibility" }
-      : { ...definition, availability: "unavailable", reason: "분리 가능한 원본 헤어를 찾지 못했습니다.", renderer: "compatibility" };
+      ? { ...definition, availability: "conditional", reason: "헤어 메시·재질 이름을 기준으로 분리해요.", renderer: "compatibility" }
+      : { ...definition, availability: "unavailable", reason: "분리 가능한 원본 헤어를 찾지 못했어요.", renderer: "compatibility" };
   }
   if (definition.id === "surface-paint") {
     return hasSurfacePaint
       ? { ...definition, availability: "available", reason: null, renderer: "compatibility" }
-      : { ...definition, availability: "unavailable", reason: "표면 채색 레이어가 없습니다.", renderer: "compatibility" };
+      : { ...definition, availability: "unavailable", reason: "표면 채색 레이어가 없어요.", renderer: "compatibility" };
   }
   if (definition.id === "surface-ink") {
     return hasSurfaceInk
       ? { ...definition, availability: "available", reason: null, renderer: "compatibility" }
-      : { ...definition, availability: "unavailable", reason: "3D 펜선 레이어가 없습니다.", renderer: "compatibility" };
+      : { ...definition, availability: "unavailable", reason: "3D 펜선 레이어가 없어요.", renderer: "compatibility" };
   }
   if (definition.id === "part-id" || definition.id === "material-id") {
     return featureStatus(report, "semantic-psd") === "unsupported"
-      ? { ...definition, availability: "unavailable", reason: "시맨틱 파츠 구조가 없습니다.", renderer: "compatibility" }
-      : { ...definition, availability: "conditional", reason: "모델 이름과 재질 구조로 추정합니다.", renderer: "compatibility" };
+      ? { ...definition, availability: "unavailable", reason: "시맨틱 파츠 구조가 없어요.", renderer: "compatibility" }
+      : { ...definition, availability: "conditional", reason: "모델 이름과 재질 구조로 추정해요.", renderer: "compatibility" };
   }
   if (definition.id === "depth" || definition.id === "normal") {
     return { ...definition, availability: "available", reason: null, renderer: "compatibility" };
   }
-  return { ...definition, availability: "conditional", reason: "깊이와 노멀 패스에서 후처리합니다.", renderer: "postprocess" };
+  return { ...definition, availability: "conditional", reason: "깊이와 노멀 패스에서 후처리해요.", renderer: "postprocess" };
 }
 
 export function createCharacterRenderGraphPlan(input: {
@@ -138,14 +138,14 @@ export function createCharacterRenderGraphPlan(input: {
       ));
     }
     if (definition.id === "surface-paint" && !input.hasSurfacePaint) {
-      return Object.freeze({ ...definition, availability: "unavailable", reason: "표면 채색 레이어가 없습니다.", renderer: "canonical" });
+      return Object.freeze({ ...definition, availability: "unavailable", reason: "표면 채색 레이어가 없어요.", renderer: "canonical" });
     }
     if (definition.id === "surface-ink" && !input.hasSurfaceInk) {
-      return Object.freeze({ ...definition, availability: "unavailable", reason: "3D 펜선 레이어가 없습니다.", renderer: "canonical" });
+      return Object.freeze({ ...definition, availability: "unavailable", reason: "3D 펜선 레이어가 없어요.", renderer: "canonical" });
     }
     return Object.freeze(canonicalSupports(input.canonicalManifest ?? null, definition.id)
       ? { ...definition, availability: "available", reason: null, renderer: "canonical" as const }
-      : { ...definition, availability: "unavailable", reason: "공식 캐릭터 매니페스트가 이 패스를 제공하지 않습니다.", renderer: "canonical" as const });
+      : { ...definition, availability: "unavailable", reason: "공식 캐릭터 매니페스트가 이 패스를 제공하지 않아요.", renderer: "canonical" as const });
   }));
   const requested = new Set(input.requested ?? DEFINITIONS.filter((item) => item.defaultEnabled).map((item) => item.id));
   const enabled = new Set<CharacterRenderPassIdV2>();
@@ -158,7 +158,7 @@ export function createCharacterRenderGraphPlan(input: {
   for (const id of requested) visit(id);
   const warnings = passes
     .filter((pass) => requested.has(pass.id) && pass.availability !== "available")
-    .map((pass) => `${pass.label}: ${pass.reason ?? "지원 여부를 확인할 수 없습니다."}`);
+    .map((pass) => `${pass.label}: ${pass.reason ?? "지원 여부를 확인할 수 없어요."}`);
   return Object.freeze({
     mode: canonical ? "canonical" : "compatibility",
     passes,

@@ -212,7 +212,7 @@ describe("NestJS 서버 검증 보드", () => {
     field("가져올 JSON", "{invalid"); fireEvent.click(screen.getByRole("button", { name: "JSON 검증·미리보기" }));
     expect(within(screen.getByRole("dialog")).getByRole("alert")).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.getByText("가져오기 초안은 아직 저장되지 않았습니다.")).toBeTruthy();
+    expect(screen.getByText("가져오기 초안은 아직 저장되지 않았어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "계속 검토" }));
     expect((screen.getByLabelText("가져올 JSON") as HTMLTextAreaElement).value).toBe("{invalid");
     expect(requests.save).not.toHaveBeenCalled();

@@ -118,7 +118,7 @@ describe("StudioBg3dCinematicDirectorPanel", () => {
     );
     const { rerender } = render(panel(false));
     expect(screen.queryByRole("spinbutton", { name: "컷 유지" })).toBeNull();
-    expect(screen.getByText(/1.2초 간격으로 바뀝니다/u)).toBeDefined();
+    expect(screen.getByText(/1.2초 간격으로 바뀌어요/u)).toBeDefined();
     fireEvent.change(screen.getByRole("spinbutton", { name: "앵글 이동 시간(초)" }), {
       target: { value: "2.4" },
     });

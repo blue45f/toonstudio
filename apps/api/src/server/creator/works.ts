@@ -4,7 +4,7 @@ import { assertStudioBg3dRestDocumentInTransaction } from "../../modules/creator
 import { assertStudioLegacyPigmentArchiveTransition } from "../../modules/creator/studio-legacy-pigment-archive-admission";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "../../modules/creator/studio-legacy-pigment-archive-rest-gate";
 // 창작 작품(웹툰/컷툰) CRUD — 목록/상세/생성/수정/삭제와 연결 자산 검증.
-import { and, asc, desc, eq, gt, inArray, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { creatorWorkSnapshotSelection } from "../../modules/creator/creator-work-snapshot-selection";
 import { readCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
 import { studioCrdtWorkAdvisoryLockQuery } from "../../modules/creator/studio-crdt.repository";
@@ -136,6 +136,8 @@ export async function listWorks(opts: {
     // 소유자가 본인 목록을 조회하면(viewerId === userId) 초안·비공개까지 포함(내 게시물 관리용).
     // 그 외에는 공개(published) + 비노출 제외(관리자 includeHidden 제외).
     const ownerView = !!opts.userId && !!opts.viewerId && opts.viewerId === opts.userId;
+    // 휴지통에 들어간 작품은 어떤 목록에도 나타나지 않는다. 복원은 휴지통에서만.
+    addWhere(isNull(creatorWorks.deletedAt));
     if (!ownerView) {
       addWhere(eq(creatorWorks.status, "published"));
       if (!opts.includeHidden) {
@@ -964,11 +966,11 @@ export async function assertPublicCreatorWork(workId: string): Promise<void> {
   return withDatabaseCapability("creator.works.read", async () => {
     await requireCreatorCommunitySchema("creator.works.read");
     const [work] = await db
-    .select({ id: creatorWorks.id, status: creatorWorks.status, hidden: creatorWorks.hidden, ownerId: creatorWorks.userId })
+    .select({ id: creatorWorks.id, status: creatorWorks.status, hidden: creatorWorks.hidden, ownerId: creatorWorks.userId, deletedAt: creatorWorks.deletedAt })
     .from(creatorWorks)
     .where(eq(creatorWorks.id, workId))
     .limit(1);
-  if (!work || work.hidden || work.status !== "published" || isTestUserId(work.ownerId)) {
+  if (!work || work.hidden || work.status !== "published" || work.deletedAt || isTestUserId(work.ownerId)) {
       throw new Error("공개된 작품을 찾을 수 없습니다.");
     }
   });

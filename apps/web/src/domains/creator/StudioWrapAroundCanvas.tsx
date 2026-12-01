@@ -173,7 +173,7 @@ export function StudioWrapAroundCanvas({
             setDraft([]);
           }}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="랩 캔버스에 그린 획을 전부 지웁니다."
+          title="랩 캔버스에 그린 획을 모두 지워요."
         >
           <RotateCcw className="size-3.5" aria-hidden />
           획 지우기
@@ -182,14 +182,14 @@ export function StudioWrapAroundCanvas({
 
       <p className="text-[0.72rem] text-fg-3">
         가운데 타일에 그리세요. 가장자리를 넘어 그으면 반대편에 이어진 획이 흐리게(고스트) 보이고,
-        손을 떼면 타일 안에 들어가는 조각으로 나뉘어 저장됩니다.
+        손을 떼면 타일 안에 들어가는 조각으로 나뉘어 저장돼요.
       </p>
 
       <canvas
         ref={canvasRef}
         width={canvasSize}
         height={canvasSize}
-        aria-label="라이브 랩 드로잉 캔버스 — 가운데 타일과 3×3 고스트"
+        aria-label="라이브 랩 드로잉 캔버스: 가운데 타일과 3×3 고스트"
         className={cn(
           "block aspect-square w-full touch-none rounded-lg border border-line/60 bg-card text-fg",
           "cursor-crosshair",
@@ -204,7 +204,7 @@ export function StudioWrapAroundCanvas({
         {pieces.length === 0
           ? r3c07StatusText("studio.panelStatus.r3c07.wrapAround.piecesEmpty", "아직 저장된 조각이 없어요.")
           : allInside
-            ? `저장된 조각 ${pieces.length}개 — 전부 타일 안에 들어가 반복해도 이음새가 이어져요.`
+            ? `저장된 조각 ${pieces.length}개가 모두 타일 안에 들어가서 반복해도 이음새가 이어져요.`
             : `저장된 조각 ${pieces.length}개`}
       </p>
     </div>

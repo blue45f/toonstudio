@@ -42,11 +42,11 @@
   [data-studio-bg3d-workspace] textarea { font-size: 1rem; }
 }
 @media (max-width: 1023px) {
-  /* 390px 모바일 헤더가 버튼 겹침·줄깨짐 없이 정돈된 2행 이내로 유지되도록 정밀 패딩을 준다. */
+  /* 390px 모바일 헤더를 1행(제목·간편/정밀·닫기) + 2행(상태·원고 복귀)의 2줄 이내 콤팩트 구조로 유지한다. */
   [data-studio-bg3d-workspace] [data-bg3d-workspace-header] {
     flex-wrap: wrap;
     gap: 0.375rem 0.5rem;
-    padding: 0.45rem 0.625rem;
+    padding: 0.375rem 0.625rem;
   }
   [data-studio-bg3d-workspace] [data-bg3d-workspace-header] :is(button, a) {
     white-space: nowrap;
@@ -54,6 +54,7 @@
   }
   [data-studio-bg3d-workspace] .scene-assistant {
     --assistant-mobile-panel-height: min(48%, 24rem);
+    --assistant-mobile-peek-viewport-reserve: 6.5rem;
   }
   [data-studio-bg3d-workspace] .scene-assistant__panel {
     height: var(--assistant-mobile-panel-height);
@@ -87,10 +88,59 @@
   [data-studio-bg3d-workspace] .scene-assistant :is([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]) {
     padding: 0.75rem;
   }
+  /* 모바일에서 중앙 복구·초기화 패널이 이미 보일 때 하단 시트의 중복 경고 아코디언을 숨겨 3중 중복을 줄인다. */
+  [data-studio-bg3d-workspace]
+    .scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-unavailable"])
+    [data-testid="studio-bg3d-assistant-error"][data-bg3d-assistant-viewport-dedupe="true"],
+  [data-studio-bg3d-workspace]
+    .scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-renderer-initializing"])
+    [data-testid="studio-bg3d-assistant-initializing"][data-bg3d-assistant-viewport-dedupe="true"] {
+    display: none;
+  }
   [data-studio-bg3d-workspace] .scene-assistant__sheet-handle { min-height: 44px; }
   [data-studio-bg3d-workspace][data-studio-3d-keyboard-open="true"] .scene-assistant__panel {
     height: calc(100% - 48px);
     max-height: calc(100% - 48px);
+  }
+
+  /* 검토 버튼은 캔버스 위에 도구 시트가 겹치는 배치에서만 필요하다. */
+  @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+    [data-studio-bg3d-workspace] .scene-assistant__crop-preview-action {
+      display: inline-flex;
+      justify-self: start;
+      min-height: 44px;
+      align-items: center;
+      border: 1px solid var(--color-line-strong);
+      border-radius: 0.5rem;
+      background: var(--color-panel);
+      padding-inline: 0.75rem;
+      color: var(--color-fg);
+      font-size: 0.75rem;
+      font-weight: 650;
+    }
+
+    .scene-assistant[data-step="finish"] .scene-assistant__viewport-status {
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      pointer-events: none;
+    }
+
+    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]:not(:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]))
+      .scene-assistant__panel {
+      height: var(--assistant-mobile-peek-viewport-reserve);
+      min-height: var(--assistant-mobile-peek-viewport-reserve);
+    }
+
+    /* 바깥 대화상자가 이미 기기 안전 영역을 확보한다. 접힌 두 조작 행은 그 안쪽에 둔다. */
+    [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+      .scene-assistant[data-step="finish"][data-sheet-state="peek"][data-assistant-readiness="ready"]:not(:has([data-testid="studio-bg3d-engine-probing"], [data-testid="studio-bg3d-engine-unavailable"]))
+      .scene-assistant__footer {
+      align-items: center;
+      padding-block: 0;
+    }
   }
 }
 

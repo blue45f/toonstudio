@@ -19,7 +19,7 @@ export function StudioProjectCenterDisabledGuidance({
       className="col-span-full border-t border-line/60 bg-panel/45 px-3 py-2 text-[0.6rem]"
     >
       <p data-search-unavailable-reason="true" className="leading-relaxed text-fg-2">
-        이유: 현재 프로젝트 문서·저장 상태에서 바로 사용할 수 없습니다 ({description || sectionLabel}).
+        이유: 지금 프로젝트 문서와 저장 상태에서는 바로 쓸 수 없어요 ({description || sectionLabel}).
       </p>
       <p data-search-required-mode="true" className="mt-0.5 font-semibold text-accent">
         필요 모드: 활성 프로젝트 문서 저장·준비 완료 상태 ({sectionLabel})

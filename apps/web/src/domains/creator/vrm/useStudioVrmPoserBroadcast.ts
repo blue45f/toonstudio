@@ -211,7 +211,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     setBroadcastCanvasDpr(STUDIO_VRM_BROADCAST_FRAMEBUFFER_MIN_DPR);
     if (!cameraRestored) {
       setBroadcastPreviewError(
-        "기존 3D 카메라 구도를 복원하지 못했습니다. 편집기를 닫았다가 다시 열어 주세요.",
+        "기존 3D 카메라 구도를 복원하지 못했어요. 편집기를 닫았다가 다시 열어 주세요.",
       );
     }
 
@@ -249,7 +249,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     const viewportApi = viewportApiRef.current;
     const cameraSnapshot = viewportApi?.readCamera() ?? null;
     if (!viewportApi || !cameraSnapshot) {
-      setBroadcastPreviewError("현재 카메라 구도를 확인한 뒤 방송 화면을 열 수 있습니다.");
+      setBroadcastPreviewError("현재 카메라 구도를 확인한 뒤 방송 화면을 열 수 있어요.");
       return;
     }
     const framebufferPreflight = planStudioVrmBroadcastFramebuffer({
@@ -317,7 +317,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
     const host = broadcastViewportHostRef.current;
     if (!host || typeof ResizeObserver !== "function") {
       reportBroadcastPreviewRuntimeError(
-        "방송 뷰포트의 실제 크기를 안전하게 관찰할 수 없습니다.",
+        "방송 뷰포트의 실제 크기를 안전하게 관찰할 수 없어요.",
       );
       return;
     }

@@ -33,9 +33,9 @@ export type BakeHealCloneStrokeOptions = StudioHealCloneWorkerClientOptions;
 function throwIfHealCloneBakeAborted(signal: AbortSignal | undefined): void {
   if (!signal?.aborted) return;
   if (typeof DOMException === "function") {
-    throw new DOMException("복구 브러시 계산을 취소했습니다.", "AbortError");
+    throw new DOMException("복구 브러시 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("복구 브러시 계산을 취소했습니다.");
+  const error = new Error("복구 브러시 계산을 취소했어요.");
   error.name = "AbortError";
   throw error;
 }
@@ -88,7 +88,7 @@ export async function bakeHealCloneStrokeToCanvas(
   // 별도로 읽으므로 겹치는 도장도 source를 스트로크 시작 시점으로 고정하면서 먼 두 영역 사이 픽셀을
   // 한 번도 materialize하지 않는다.
   const work = createCanvas(w, h);
-  if (!work) throw new Error("복구 브러시 결과 캔버스를 만들지 못했습니다.");
+  if (!work) throw new Error("복구 브러시 결과 캔버스를 만들지 못했어요.");
   work.ctx.drawImage(source, 0, 0);
   throwIfHealCloneBakeAborted(options.signal);
 

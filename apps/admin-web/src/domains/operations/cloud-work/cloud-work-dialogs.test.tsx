@@ -30,7 +30,7 @@ describe("클라우드 작업 편집·가져오기", () => {
     render(<CloudWorkEditor {...props} />);
     fireEvent.change(screen.getByLabelText("현재 상태"), { target: { value: "검증 완료" } });
     fireEvent.click(screen.getByRole("button", { name: "작업 기록 저장" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("확인 시각과 근거가 필요");
+    expect((await screen.findByRole("alert")).textContent).toContain("모든 필수 검증 통과 또는 적용 제외 사유");
     expect(props.onSave).not.toHaveBeenCalled();
   });
   it("409 편집본을 보존하고 최신 작업과 명시적으로 비교한 후 재저장한다", async () => {
@@ -46,7 +46,7 @@ describe("클라우드 작업 편집·가져오기", () => {
     expect(props.onReload).toHaveBeenCalledOnce();
     mounted.rerender(<CloudWorkEditor {...props} revision={1} latest={{ ...props.initial, nextAction: "최신 서버 내용" }} />);
     expect((screen.getByRole("button", { name: "작업 기록 저장" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox", { name: "최신 기록과 편집본을 비교했습니다" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "최신 기록과 편집본을 비교했어요" }));
     fireEvent.click(screen.getByRole("button", { name: "작업 기록 저장" }));
     await waitFor(() => expect(props.onSave).toHaveBeenCalledOnce());
     expect(props.onSave.mock.calls[0]?.[0].nextAction).toBe("내 편집본");
@@ -67,7 +67,7 @@ describe("클라우드 작업 편집·가져오기", () => {
     const incoming: Board = { ...emptyBoard(), tasks: [{ ...initial, title: "가져온 작업" }], audit: [{ ...current.audit[0], id: "incoming-audit" }] };
     const props = { current, incoming, openedRevision: 0, revision: 0, saving: false, unavailable: false, conflict: false, error: "", onSave: vi.fn().mockResolvedValue(false), onClose: vi.fn(), onReload: vi.fn() };
     const mounted = render(<CloudWorkImportDialog {...props} />);
-    const confirm = () => screen.getByRole("checkbox", { name: "추가·교체 범위와 최신 기록을 확인했습니다" });
+    const confirm = () => screen.getByRole("checkbox", { name: "추가·교체 범위와 최신 기록을 확인했어요" });
     const save = () => screen.getByRole("button", { name: "확인한 내용 병합 저장" }) as HTMLButtonElement;
     expect(save().disabled).toBe(true);
     fireEvent.click(confirm());

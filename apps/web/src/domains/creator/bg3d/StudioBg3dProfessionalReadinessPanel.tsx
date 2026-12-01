@@ -82,7 +82,7 @@ export function StudioBg3dProfessionalReadinessPanel({
           전문 제작 준비 상태
         </h3>
         <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
-          장면 구성과 3D 렌더 패스 준비 상태를 확인하고 있습니다.
+          장면 구성과 3D 렌더 패스 준비 상태를 확인하고 있어요.
         </p>
       </section>
     );

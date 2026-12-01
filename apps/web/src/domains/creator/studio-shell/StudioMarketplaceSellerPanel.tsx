@@ -148,7 +148,7 @@ export function StudioMarketplaceSellerPanel({
       : writeStudioMarketplaceSubmissionDraft(window.localStorage, next, window);
     submissionRef.current = stored;
     setSubmission(stored);
-    setMessage(nextMessage ?? (bt("판매 초안을 저장했습니다.", "Saved seller draft.")));
+    setMessage(nextMessage ?? (bt("판매 초안을 저장했어요.", "Saved seller draft.")));
     setError(null);
   };
 
@@ -187,10 +187,10 @@ export function StudioMarketplaceSellerPanel({
           nextFile,
         ]),
         updatedAt: new Date().toISOString(),
-      }), bt(`${file.name}의 무결성을 확인했습니다.`, `Verified ${file.name}.`));
+      }), bt(`${file.name}의 무결성을 확인했어요.`, `Verified ${file.name}.`));
     } catch (cause) {
       if (ownsTask()) {
-        setError(cause instanceof Error ? cause.message : (bt("파일을 확인하지 못했습니다.", "Could not verify the file.")));
+        setError(cause instanceof Error ? cause.message : (bt("파일을 확인하지 못했어요.", "Could not verify the file.")));
       }
     } finally {
       if (ownsTask()) {
@@ -205,9 +205,9 @@ export function StudioMarketplaceSellerPanel({
       commit((current) => transitionStudioMarketplaceSubmission(current, {
         type: "submit",
         at: new Date().toISOString(),
-      }), bt("심사 요청을 준비했습니다. 서버 연결 시 안전하게 제출됩니다.", "Review request is prepared and will submit through the configured server."));
+      }), bt("심사 요청을 준비했어요. 서버 연결 시 안전하게 제출돼요.", "Review request is prepared and will submit through the configured server."));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : (bt("제출할 수 없습니다.", "Submission is not available.")));
+      setError(cause instanceof Error ? cause.message : (bt("제출할 수 없어요.", "Submission is not available.")));
     }
   };
 
@@ -216,9 +216,9 @@ export function StudioMarketplaceSellerPanel({
       commit((current) => transitionStudioMarketplaceSubmission(current, {
         type: "withdraw",
         at: new Date().toISOString(),
-      }), bt("심사 요청을 철회했습니다.", "Withdrew the review request."));
+      }), bt("심사 요청을 철회했어요.", "Withdrew the review request."));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : (bt("철회할 수 없습니다.", "Could not withdraw.")));
+      setError(cause instanceof Error ? cause.message : (bt("철회할 수 없어요.", "Could not withdraw.")));
     }
   };
 
@@ -226,7 +226,7 @@ export function StudioMarketplaceSellerPanel({
     verificationEpochRef.current += 1;
     fileTasksRef.current.clear();
     setBusyRoles([]);
-    commit(createStudioMarketplaceSubmissionDraft(sellerId), bt("새 판매 초안을 시작했습니다.", "Started a new seller draft."));
+    commit(createStudioMarketplaceSubmissionDraft(sellerId), bt("새 판매 초안을 시작했어요.", "Started a new seller draft."));
   };
 
   return (
@@ -240,7 +240,7 @@ export function StudioMarketplaceSellerPanel({
             {bt("파일부터 권리·심사까지 한 번에", "From files to rights and review")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("실제 판매 파일과 미리보기의 SHA-256을 계산하고, 품질·호환성·라이선스·AI 사용 여부를 모두 확인한 뒤에만 심사를 요청합니다.", "Calculate SHA-256 for real product and preview files, then require quality, compatibility, license and AI disclosure checks before review.")}
+            {bt("실제 판매 파일과 미리보기의 SHA-256을 계산하고, 품질·호환성·라이선스·AI 사용 여부를 모두 확인한 뒤에만 심사를 요청해요.", "Calculate SHA-256 for real product and preview files, then require quality, compatibility, license and AI disclosure checks before review.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -260,11 +260,11 @@ export function StudioMarketplaceSellerPanel({
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-black text-fg-2">
-              {bt("에셋 이름", "Asset title")}
+              {bt("소재 이름", "Asset title")}
               <input disabled={!editable} value={submission.title} onChange={(event) => patch("title", event.target.value)} className={FIELD_CLASS} />
             </label>
             <label className="text-xs font-black text-fg-2">
-              {bt("에셋 종류", "Asset type")}
+              {bt("소재 종류", "Asset type")}
               <select disabled={!editable} value={submission.assetType} onChange={(event) => patch("assetType", event.target.value)} className={FIELD_CLASS}>
                 <option value="brush">{bt("브러시", "Brush")}</option>
                 <option value="image">{bt("2D 이미지·소재", "2D image")}</option>
@@ -352,7 +352,7 @@ export function StudioMarketplaceSellerPanel({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2">
               <input disabled={!editable} type="checkbox" checked={submission.sourceReferencesCleared} onChange={(event) => patch("sourceReferencesCleared", event.target.checked)} />
-              {bt("참조 원본과 포함 파일의 판매 권리를 확인했습니다", "I have cleared rights for references and included files")}
+              {bt("참조 원본과 포함 파일의 판매 권리를 확인했어요", "I have cleared rights for references and included files")}
             </label>
             <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2">
               <input
@@ -392,7 +392,7 @@ export function StudioMarketplaceSellerPanel({
             {readiness.findings.length === 0 ? (
               <div className="flex items-start gap-2 rounded-xl border border-success/30 bg-success-soft/12 px-3 py-2 text-xs leading-5 text-fg-2">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-                {bt("심사를 요청할 준비가 됐습니다.", "Ready to request review.")}
+                {bt("심사를 요청할 준비가 됐어요.", "Ready to request review.")}
               </div>
             ) : null}
           </div>
@@ -413,14 +413,14 @@ export function StudioMarketplaceSellerPanel({
             {["withdrawn", "rejected", "published"].includes(submission.status) ? (
               <button type="button" onClick={reset} className={buttonClass({ variant: "outline", className: "gap-2" })}>
                 <PackagePlus size={16} aria-hidden="true" />
-                {bt("새 에셋 등록", "New submission")}
+                {bt("새 소재 등록", "New submission")}
               </button>
             ) : null}
           </div>
 
           <p className="mt-3 flex items-start gap-2 text-[0.67rem] leading-5 text-fg-3">
             <Upload size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            {bt("브라우저에서는 파일 무결성과 제출 준비 상태를 저장합니다. 실제 업로드·결제·공개는 인증된 서버 연결이 있을 때만 수행됩니다.", "The browser stores file integrity and submission readiness. Actual upload, payment and publication require an authenticated server connection.")}
+            {bt("브라우저에서는 파일 무결성과 제출 준비 상태를 저장해요. 실제 업로드·결제·공개는 인증된 서버 연결이 있을 때만 수행돼요.", "The browser stores file integrity and submission readiness. Actual upload, payment and publication require an authenticated server connection.")}
           </p>
         </aside>
       </div>

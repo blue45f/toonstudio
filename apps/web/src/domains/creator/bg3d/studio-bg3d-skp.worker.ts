@@ -32,7 +32,7 @@ function failureOf(error: unknown): {
       report: error.report ?? null,
     };
   }
-  return { code: "skp-parse-failed", message: ".skp 변환 중 알 수 없는 오류가 발생했습니다.", reason: "parse-error", detail: null, report: null };
+  return { code: "skp-parse-failed", message: ".skp 변환 중 알 수 없는 오류가 발생했어요.", reason: "parse-error", detail: null, report: null };
 }
 
 /** 전송 목록에 넣으려면 버퍼가 GLB 바이트와 정확히 일치해야 한다. 아니면 복사한다. */

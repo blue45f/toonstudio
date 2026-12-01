@@ -12,7 +12,7 @@ const matches = (path: string, prefix: string) => path === prefix || path.starts
 function target(id: "studio" | "explore" | "market" | "me"): SiteMobilePurposeHref {
   const canonical = canonicalSitePath(SITE_NAVIGATION_ITEMS[id].href);
   const href = PURPOSE_HREFS.find((entry) => entry === canonical);
-  if (!href) throw new Error(`모바일 정본 목적지가 변경되었습니다: ${id}`);
+  if (!href) throw new Error(`모바일 정본 목적지가 변경되었어요: ${id}`);
   return href;
 }
 

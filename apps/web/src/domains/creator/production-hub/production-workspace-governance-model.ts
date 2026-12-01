@@ -119,7 +119,7 @@ export function validateThumbnailSpecDimensions(
   ) {
     return {
       valid: false,
-      errorKo: `썸네일 규격은 가로·세로 모두 ${THUMBNAIL_MIN_PX}px 이상 ${THUMBNAIL_MAX_PX}px 이하여야 합니다.`,
+      errorKo: `썸네일 규격은 가로·세로 모두 ${THUMBNAIL_MIN_PX}px 이상 ${THUMBNAIL_MAX_PX}px 이하여야 해요.`,
     };
   }
   return { valid: true, errorKo: null };
@@ -135,7 +135,7 @@ export function computeInviteSeatRequirement(
     return {
       requiresPaidSeat: true,
       badgeLabelKo: "유료 시트 1개 필요",
-      reasonKo: `워크스페이스 '${input.workspaceRole}' 역할은 기본 참여 시트 1개를 사용합니다.`,
+      reasonKo: `워크스페이스 '${input.workspaceRole}' 역할은 기본 참여 시트 1개를 사용해요.`,
     };
   }
 
@@ -147,7 +147,7 @@ export function computeInviteSeatRequirement(
       requiresPaidSeat: true,
       badgeLabelKo: "유료 시트 1개 필요 (편집 권한 포함)",
       reasonKo:
-        "게스트 역할이지만 프로젝트 또는 공정에 '제한된 편집 허용'(버전 업로드·작업 완료) 이상 권한이 포함되어 시트 1개가 필요합니다.",
+        "게스트 역할이지만 프로젝트 또는 공정에 '제한된 편집 허용'(버전 업로드·작업 완료) 이상 권한이 포함되어 시트 1개가 필요해요.",
     };
   }
 
@@ -155,7 +155,7 @@ export function computeInviteSeatRequirement(
     requiresPaidSeat: false,
     badgeLabelKo: "무료 초대 (시트 불필요)",
     reasonKo:
-      "게스트 역할이며 모든 프로젝트·공정이 '의견 허용' 또는 '보기 허용' 이하이므로 시트 차감 없이 무료로 초대할 수 있습니다.",
+      "게스트 역할이며 모든 프로젝트·공정이 '의견 허용' 또는 '보기 허용' 이하이므로 시트 차감 없이 무료로 초대할 수 있어요.",
   };
 }
 
@@ -177,7 +177,7 @@ export function buildProtectedShareMessageTemplate(
   shareUrl: string,
 ): string {
   const lines = [
-    `[보안 원고 공유] ${config.recipientIdentifier || "수신인"}님께 검수용 원고 링크를 전달드립니다.`,
+    `[보안 원고 공유] ${config.recipientIdentifier || "수신인"}님께 검수용 원고 링크를 전달드려요.`,
     `- 포함 원고: ${config.selectedEpisodeProcessLabels.join(", ") || "선택된 회차·공정"}`,
     `- 링크: ${shareUrl}`,
     `- 만료일: ${config.expiresAtIso.slice(0, 10) || "별도 지정 없음"}`,
@@ -186,7 +186,7 @@ export function buildProtectedShareMessageTemplate(
     lines.push("- 비밀번호: 별도 전달된 비밀번호를 입력해 주세요.");
   }
   if (config.ndaBannerEnabled) {
-    lines.push("- 안내: 열람 화면에 수신인 식별 워터마크와 기밀 유지(NDA) 보호가 적용되어 있습니다.");
+    lines.push("- 안내: 열람 화면에 수신인 식별 워터마크와 기밀 유지(NDA) 보호가 적용되어 있어요.");
   }
   return lines.join("\n");
 }

@@ -177,7 +177,7 @@ export function StudioArtifactIntakeTray(
 
       {tray.items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-6 text-center text-xs text-fg-3">
-          {r4CreatorStatusText("r4cat1.creator.artifactTray.empty", "아직 들어온 산출물이 없어요. 기획에서 초안을 쓰거나, 3D 캡처·이미지 생성을 하면 여기에 자동으로 쌓입니다.")}
+          {r4CreatorStatusText("r4cat1.creator.artifactTray.empty", "아직 들어온 산출물이 없어요. 기획에서 초안을 쓰거나, 3D 캡처·이미지 생성을 하면 여기에 자동으로 쌓여요.")}
         </p>
       ) : visibleItems.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-6 text-center text-xs text-fg-3">
@@ -215,9 +215,9 @@ function ArtifactIntakeTrayCard(props: {
   const placedOnTarget = targetPage ? isArtifactPlacedOn(item, targetPage.id) : false;
   const placement = targetPage ? buildArtifactCutPlacement(item, targetPage.id) : null;
   const placeUnavailableReason = !placement
-    ? "배치할 대상 컷이 없습니다."
+    ? "배치할 컷이 없어요."
     : placedOnTarget
-      ? "이미 선택한 컷에 배치된 산출물입니다."
+      ? "이미 선택한 컷에 배치한 산출물이에요."
       : undefined;
 
   return (

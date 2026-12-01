@@ -68,5 +68,5 @@ export function asStudioCrdtDocumentHost(document: object): StudioCrdtDocumentHo
 }
 
 export function assertAlive(host: StudioCrdtDocumentHost): void {
-  if (host.destroyed) throw new Error("이미 닫힌 CRDT 문서입니다.");
+  if (host.destroyed) throw new Error("이미 닫힌 CRDT 문서예요.");
 }

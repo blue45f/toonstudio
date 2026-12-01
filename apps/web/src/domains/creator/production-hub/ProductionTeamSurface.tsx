@@ -21,20 +21,20 @@ import { cn } from "@/shared/lib/utils";
 type AccessRole = NonNullable<ProductionProjectAccess["role"]>;
 
 const ACCESS_GUIDE: readonly { readonly role: AccessRole; readonly icon: typeof Eye; readonly can: BilingualLabel }[] = [
-  { role: "owner", icon: ShieldCheck, can: { ko: "모든 설정·권한과 프로젝트 연결을 책임집니다.", en: "Owns every setting, permission and link." } },
-  { role: "admin", icon: Settings2, can: { ko: "공정 설정, 팀 보기 저장, 참여자 배정을 관리합니다.", en: "Manages workflow, shared views and assignments." } },
-  { role: "editor", icon: PenLine, can: { ko: "작업을 만들고 상태를 옮기며 원고를 고칩니다.", en: "Creates tasks, moves status and edits pages." } },
-  { role: "commenter", icon: MessageSquare, can: { ko: "코멘트와 질문을 남깁니다. 별도 배정한 담당 범위는 원고를 편집할 수 있습니다.", en: "Leaves comments and questions. Explicitly assigned manuscript ranges can be edited." } },
-  { role: "viewer", icon: Eye, can: { ko: "진행 상황과 원고를 열람합니다. 별도 배정한 담당 범위는 원고를 편집할 수 있습니다.", en: "Views progress and manuscripts. Explicitly assigned manuscript ranges can be edited." } },
+  { role: "owner", icon: ShieldCheck, can: { ko: "모든 설정·권한과 프로젝트 연결을 책임져요.", en: "Owns every setting, permission and link." } },
+  { role: "admin", icon: Settings2, can: { ko: "공정 설정, 팀 보기 저장, 참여자 배정을 관리해요.", en: "Manages workflow, shared views and assignments." } },
+  { role: "editor", icon: PenLine, can: { ko: "작업을 만들고 상태를 옮기며 원고를 고쳐요.", en: "Creates tasks, moves status and edits pages." } },
+  { role: "commenter", icon: MessageSquare, can: { ko: "코멘트와 질문을 남겨요. 별도 배정한 담당 범위는 원고를 편집할 수 있어요.", en: "Leaves comments and questions. Explicitly assigned manuscript ranges can be edited." } },
+  { role: "viewer", icon: Eye, can: { ko: "진행 상황과 원고를 열람해요. 별도 배정한 담당 범위는 원고를 편집할 수 있어요.", en: "Views progress and manuscripts. Explicitly assigned manuscript ranges can be edited." } },
 ];
 
 const SAFETY_RULES: readonly BilingualLabel[] = [
-  { ko: "파일을 올린 사람을 저작권자로 자동 판정하지 않습니다.", en: "Uploading a file never makes someone the rights holder." },
-  { ko: "관리자 권한을 창작 최종 결정권으로 해석하지 않습니다.", en: "Admin rights are not final creative authority." },
-  { ko: "검수 기한이 지나도 자동으로 승인하지 않습니다.", en: "Reviews are never auto-approved after a deadline." },
-  { ko: "기여량으로 수익 배분율을 자동 변경하지 않습니다.", en: "Contribution counts never change revenue shares." },
-  { ko: "작업자 생산성 순위나 감시 지표를 만들지 않습니다.", en: "No productivity rankings or surveillance metrics." },
-  { ko: "AI 추천은 계약 선정·게시 승인·지급을 대신하지 않습니다.", en: "AI suggestions never replace contracts, approvals or payment." },
+  { ko: "파일을 올린 사람을 저작권자로 자동 판정하지 않아요.", en: "Uploading a file never makes someone the rights holder." },
+  { ko: "관리자 권한을 창작 최종 결정권으로 해석하지 않아요.", en: "Admin rights are not final creative authority." },
+  { ko: "검수 기한이 지나도 자동으로 승인하지 않아요.", en: "Reviews are never auto-approved after a deadline." },
+  { ko: "기여량으로 수익 배분율을 자동 변경하지 않아요.", en: "Contribution counts never change revenue shares." },
+  { ko: "작업자 생산성 순위나 감시 지표를 만들지 않아요.", en: "No productivity rankings or surveillance metrics." },
+  { ko: "AI 추천은 계약 선정, 게시 승인, 지급을 대신하지 않아요.", en: "AI suggestions never replace contracts, approvals or payment." },
 ];
 
 export function ProductionTeamSurface({
@@ -84,7 +84,7 @@ export function ProductionTeamSurface({
       <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
         <ProductionSectionCard
           title={bt("참여자와 담당 역할", "Members and assigned roles")}
-          description={bt("담당 역할 배정은 실제 기여·저작권·보상과 따로 기록합니다.", "Assigned roles are recorded separately from contribution, rights and pay.")}
+          description={bt("담당 역할 배정은 실제 기여, 저작권, 보상과 따로 기록해요.", "Assigned roles are recorded separately from contribution, rights and pay.")}
           action={
             <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })} to="/team/people">
               {bt("사람·권한 관리", "People & access")}
@@ -112,8 +112,8 @@ export function ProductionTeamSurface({
 
         <div className="space-y-4">
           <ProductionSectionCard
-            title={bt("프로젝트 권한 — 누가 무엇을 할 수 있나요", "Project access — who can do what")}
-            description={bt(`지금 내 권한은 '${projectAccessRoleLabel(access.role, bt)}'입니다.`, `Your access: ${projectAccessRoleLabel(access.role, bt)}.`)}
+            title={bt("프로젝트 권한: 누가 무엇을 할 수 있나요", "Project access — who can do what")}
+            description={bt(`지금 '${projectAccessRoleLabel(access.role, bt)}' 권한으로 보고 있어요.`, `Your access: ${projectAccessRoleLabel(access.role, bt)}.`)}
           >
             <ul className="space-y-2">
               {ACCESS_GUIDE.map((entry) => {
@@ -136,7 +136,7 @@ export function ProductionTeamSurface({
           </ProductionSectionCard>
           <ProductionSectionCard
             title={bt("운영 안전 경계", "Safety boundaries")}
-            description={bt("창작 협업에서 자동화가 넘지 않는 선입니다.", "Lines automation never crosses in creative collaboration.")}
+            description={bt("창작 협업에서 자동화가 넘지 않는 선이에요.", "Lines automation never crosses in creative collaboration.")}
           >
             <ul className="space-y-2 text-xs leading-6 text-fg-2">
               {SAFETY_RULES.map((rule) => <li key={rule.ko} className="rounded-xl border border-line bg-panel px-3 py-2">{bt(rule.ko, rule.en)}</li>)}
@@ -160,13 +160,13 @@ export function ProductionTeamSurface({
           </summary>
           <p className="mt-3 text-sm font-bold text-warn">{bt("기능 체험 · 서버에 적용되지 않음", "Feature preview · Changes are not applied to the server")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">{bt(
-            "아래는 예시 데이터로 살펴보는 화면입니다. 배정·계약·권한·공유 차단·라이선스·알림을 실제로 변경하지 않으며, 화면의 완료 표시는 체험 결과입니다.",
+            "아래는 예시 데이터로 살펴보는 화면이에요. 배정, 계약, 권한, 공유 차단, 라이선스, 알림을 실제로 변경하지 않으며, 화면의 완료 표시는 체험 결과예요.",
             "These screens use example data. Assignments, contracts, access, share blocking, licenses and notifications do not change. Completion messages describe preview results.",
           )}</p>
           {previewOpen ? <div className="mt-4 space-y-4">
-            {previewLoading ? <p role="status" className="text-xs text-fg-2">{bt("체험 화면을 불러오는 중입니다.", "Loading feature preview.")}</p> : null}
+            {previewLoading ? <p role="status" className="text-xs text-fg-2">{bt("체험 화면을 불러오는 중이에요.", "Loading feature preview.")}</p> : null}
             {previewFailed ? <div role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-xs text-fg">
-              <p>{bt("체험 화면을 불러오지 못했습니다.", "Could not load the feature preview.")}</p>
+              <p>{bt("체험 화면을 불러오지 못했어요.", "Could not load the feature preview.")}</p>
               <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "mt-2" })} onClick={() => void loadPreview()}>
                 {bt("체험 다시 불러오기", "Retry feature preview")}
               </button>

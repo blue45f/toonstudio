@@ -85,7 +85,7 @@ function challengeVisibilityIssue(): CreatorPublicationValidationIssue {
   return {
     code: "CHALLENGE_REQUIRES_PUBLIC",
     severity: "error",
-    message: "챌린지 참여작은 전체 공개로 게시해야 합니다.",
+    message: "챌린지 참여작은 전체 공개로 게시해야 해요.",
     path: "challengeId",
   };
 }
@@ -133,10 +133,10 @@ async function assertCreatorPublicationRemixAllowed(
     (parent.ownerId !== userId &&
       !isCreatorPublicationPolicyRowReadable(parent))
   ) {
-    throw new Error("원작을 찾을 수 없거나 이어서 편집할 수 없습니다.");
+    throw new Error("원작을 찾을 수 없거나 이어서 편집할 수 없어요.");
   }
   if (!creatorPublicationRemixAllowed(parent.doc)) {
-    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았습니다.");
+    throw new Error("원작자가 이 작품의 리믹스를 허용하지 않았어요.");
   }
 }
 
@@ -151,7 +151,7 @@ async function assertReadablePublication(
   workId: string,
 ): Promise<CreatorPublicationPolicyRow> {
   const row = await readablePublicationPolicy(workId);
-  if (!row) throw new Error("공개된 작품을 찾을 수 없습니다.");
+  if (!row) throw new Error("공개된 작품을 찾을 수 없어요.");
   return row;
 }
 
@@ -179,7 +179,7 @@ export async function updateWork(
   input: CreatorWorkInput,
 ): Promise<CreatorWorkMutationResult> {
   const existing = await getPublicationWork(id, userId);
-  if (!existing) throw new Error("작품을 찾을 수 없습니다.");
+  if (!existing) throw new Error("작품을 찾을 수 없어요.");
   assertCreatorPublicationRelationMutationAllowed(existing, input);
   return updatePublicationWork(userId, id, input);
 }
@@ -192,7 +192,7 @@ export async function addComment(
 ) {
   const policy = await assertReadablePublication(workId);
   if (!creatorPublicationCommentsAllowed(policy.doc)) {
-    throw new Error("이 작품은 새 댓글을 받지 않습니다.");
+    throw new Error("이 작품은 새 댓글을 받지 않아요.");
   }
   return addPublicationComment(userId, workId, text, parentId);
 }

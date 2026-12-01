@@ -33,14 +33,14 @@ export type StudioBg3dCanonicalGlbDownloadErrorCode =
 
 const ERROR_MESSAGES: Readonly<Record<StudioBg3dCanonicalGlbDownloadErrorCode, string>> =
   Object.freeze({
-    aborted: "정규화 GLB 저장을 취소했습니다.",
-    "download-failed": "정규화 GLB 파일 저장을 시작하지 못했습니다. 다시 시도해 주세요.",
-    "download-unavailable": "이 브라우저에서는 로컬 GLB 파일 저장을 사용할 수 없습니다.",
-    "invalid-glb": "재검증 결과가 완전한 GLB 2.0 파일이 아닙니다. 모델을 다시 등록해 주세요.",
-    "invalid-request": "저장할 3D 모델의 식별 정보를 확인할 수 없습니다. 라이브러리를 새로고침해 주세요.",
-    "record-mismatch": "화면의 3D 모델 정보와 로컬 검증 레코드가 달라졌습니다. 라이브러리를 새로고침해 주세요.",
-    "record-missing": "검증된 GLB 원본을 로컬 라이브러리에서 찾지 못했습니다.",
-    "validation-failed": "저장 전 GLB 안전 검사와 무결성 검증을 통과하지 못했습니다. 모델을 다시 등록해 주세요.",
+    aborted: "정규화 GLB 저장을 취소했어요.",
+    "download-failed": "정규화 GLB 파일 저장을 시작하지 못했어요. 다시 시도해 주세요.",
+    "download-unavailable": "이 브라우저에서는 로컬 GLB 파일 저장을 사용할 수 없어요.",
+    "invalid-glb": "재검증 결과가 완전한 GLB 2.0 파일이 아니에요. 모델을 다시 등록해 주세요.",
+    "invalid-request": "저장할 3D 모델의 식별 정보를 확인할 수 없어요. 라이브러리를 새로고침해 주세요.",
+    "record-mismatch": "화면의 3D 모델 정보와 로컬 검증 레코드가 달라졌어요. 라이브러리를 새로고침해 주세요.",
+    "record-missing": "검증된 GLB 원본을 로컬 라이브러리에서 찾지 못했어요.",
+    "validation-failed": "저장 전 GLB 안전 검사와 무결성 검증을 통과하지 못했어요. 모델을 다시 등록해 주세요.",
   });
 
 export class StudioBg3dCanonicalGlbDownloadError extends Error {

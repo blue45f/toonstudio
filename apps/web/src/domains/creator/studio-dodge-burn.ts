@@ -60,22 +60,22 @@ export const DODGE_BURN_EXPOSURE_DEFAULT = 50;
 
 /** 모드 선택 칩 목록 — HEAL_CLONE_MODES 와 동일 관례(패널이 id/라벨/설명으로 사용). */
 export const DODGE_BURN_MODES: { id: DodgeBurnMode; label: string; tip: string }[] = [
-  { id: "dodge", label: "닷지", tip: "지나간 자리를 밝게 보정합니다(암실 인화의 빛 가리기)." },
-  { id: "burn", label: "번", tip: "지나간 자리를 어둡게 보정합니다(암실 인화의 추가 노광)." },
-  { id: "sponge", label: "스펀지", tip: "지나간 자리의 채도를 올리거나 뺍니다." },
+  { id: "dodge", label: "닷지", tip: "지나간 자리를 밝게 보정해요. 암실 인화에서 빛을 가리는 기법이에요." },
+  { id: "burn", label: "번", tip: "지나간 자리를 어둡게 보정해요. 암실 인화에서 빛을 더 쬐는 기법이에요." },
+  { id: "sponge", label: "스펀지", tip: "지나간 자리의 채도를 올리거나 내려요." },
 ];
 
 /** 톤 범위 선택 칩 목록 — 닷지/번에서만 쓰인다. */
 export const DODGE_BURN_RANGES: { id: DodgeBurnRange; label: string; tip: string }[] = [
-  { id: "shadows", label: "어두운 영역", tip: "그림자 톤을 집중 보정합니다." },
-  { id: "midtones", label: "중간 영역", tip: "중간 톤을 집중 보정합니다(기본값)." },
-  { id: "highlights", label: "밝은 영역", tip: "하이라이트 톤을 집중 보정합니다." },
+  { id: "shadows", label: "어두운 영역", tip: "그림자 톤을 집중해서 보정해요." },
+  { id: "midtones", label: "중간 영역", tip: "중간 톤을 집중해서 보정해요. 기본값이에요." },
+  { id: "highlights", label: "밝은 영역", tip: "하이라이트 톤을 집중해서 보정해요." },
 ];
 
 /** 스펀지 하위 동작 칩 목록. */
 export const DODGE_BURN_SPONGE_MODES: { id: DodgeBurnSpongeMode; label: string; tip: string }[] = [
-  { id: "saturate", label: "채도 올리기", tip: "지나간 자리의 색을 더 선명하게 만듭니다." },
-  { id: "desaturate", label: "채도 빼기", tip: "지나간 자리의 색을 회색 쪽으로 뺍니다." },
+  { id: "saturate", label: "채도 올리기", tip: "지나간 자리의 색을 더 선명하게 만들어요." },
+  { id: "desaturate", label: "채도 빼기", tip: "지나간 자리의 색을 회색 쪽으로 빼요." },
 ];
 
 // 리샘플 간격 = radiusPx * 이 비율(SMUDGE_STEP_RATIO 와 동일값 — 도장 겹침 밀도 통일).

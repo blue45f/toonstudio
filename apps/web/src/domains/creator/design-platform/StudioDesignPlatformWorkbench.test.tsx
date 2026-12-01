@@ -39,8 +39,8 @@ describe("StudioDesignPlatformWorkbench", () => {
     fireEvent.click(
       screen.getByRole("tab", { name: /3\. 스타일 셔플 · 브랜드 가드레일/u }),
     );
-    fireEvent.click(screen.getByRole("button", { name: /스타일 원클릭 셔플/u }));
-    expect(screen.getByRole("status").textContent).toContain("조합으로 전환했습니다");
+    fireEvent.click(screen.getByRole("button", { name: /스타일 섞기/u }));
+    expect(screen.getByRole("status").textContent).toContain("조합으로 전환했어요");
 
     fireEvent.click(
       screen.getByRole("button", { name: /현재 Series Kit 색상·글자 스타일에 즉시 반영/u }),
@@ -53,7 +53,7 @@ describe("StudioDesignPlatformWorkbench", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /회차 행 추가/u }));
     expect(screen.getByRole("status").textContent).toContain(
-      "4화 대량 생성(Bulk Create) 행을 추가했습니다.",
+      "4화 대량 생성(Bulk Create) 행을 추가했어요.",
     );
     expect(screen.getByText(/4페이지/u)).toBeTruthy();
   });

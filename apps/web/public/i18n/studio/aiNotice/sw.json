@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Mwongozo wa Picha wa AI wa Kuzalisha",
-  "studio.aiNotice.description": "Kipengele hiki huunda picha kwa kutumia AI ya kuzalisha (OpenAI). Beji ya AI huonyeshwa kwenye matokeo yaliyoundwa.",
+  "studio.aiNotice.description": "Kipengele hiki huunda picha kwa kutumia AI ya kuzalisha. Ikiwa una ufunguo wako mwenyewe wa API ya picha, mtoa huduma wa ufunguo huo hutumika; vinginevyo, AI ya bure ya picha ya ToonStudio (Cloudflare Workers AI) hutumika, na maelezo unayoweka hutumwa kwa mtoa huduma huyo. Beji ya AI huonyeshwa kwenye matokeo yaliyoundwa.",
   "studio.aiNotice.ruleCopyright": "Usiunde kazi zenye hakimiliki za watu wengine, wahusika, au nyuso za watu halisi.",
   "studio.aiNotice.ruleAccuracy": "Matokeo ya AI yanaweza kuwa si sahihi au tofauti na yale yaliyokusudiwa.",
   "studio.aiNotice.ruleResponsibility": "Unawajibika kwa jinsi unavyotumia picha unazounda.",

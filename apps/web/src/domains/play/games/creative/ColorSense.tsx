@@ -19,7 +19,7 @@ export default function ColorSense({ seed }: PlayGameProps) {
     setScores(next); setRevealed(true);
     if (next.length === 5) {
       const result = Math.round(next.reduce((a, b) => a + b, 0) / next.length);
-      setMessage(recordResult({ id: runId, game: "color-sense", label: "색감 훈련 5라운드", score: result }) ? "5라운드를 마쳤습니다. 결과를 내 창작 기록에 남겼어요." : "훈련은 완료했지만 브라우저 기록 저장이 차단되었습니다.");
+      setMessage(recordResult({ id: runId, game: "color-sense", label: "색감 훈련 5라운드", score: result }) ? "5라운드를 마쳤어요. 결과를 내 창작 기록에 남겼어요." : "훈련은 완료했지만 브라우저 기록 저장이 차단됐어요.");
     }
   };
   return <div className="play-lab-content">
@@ -35,7 +35,7 @@ export default function ColorSense({ seed }: PlayGameProps) {
       {done && <button type="button" className="play-button" onClick={() => { setRound(0); setScores([]); setGuess(INITIAL); setRevealed(false); setSession(freshSeed()); setRunId(freshSeed()); setMessage(""); }}>새로운 5라운드</button>}
     </div>
     {revealed && <section className="play-score-card" aria-label="색감 연습 결과"><span className="play-score">{done ? average : scores[scores.length - 1]}<small>/100</small></span><div><h3>{done ? "다섯 가지 색을 관찰했어요." : "작은 차이를 발견하는 연습"}</h3><p>목표: 색상 {target.h}° · 채도 {target.s}% · 명도 {target.l}%</p><p>{done ? `평균 ${average}점 · ` : ""}각 라운드 {scores.join(" · ")}</p></div></section>}
-    <p className="play-note">sRGB 색상 거리로 계산하는 참고용 연습 점수입니다. 디스플레이·주변 조명에 따라 색이 달라 보일 수 있습니다. 시간 제한 없이 슬라이더의 방향키 조작으로도 참여할 수 있습니다.</p>
+    <p className="play-note">sRGB 색상 거리로 계산하는 참고용 연습 점수예요. 디스플레이·주변 조명에 따라 색이 달라 보일 수 있어요. 시간 제한 없이 슬라이더의 방향키 조작으로도 참여할 수 있어요.</p>
     <p className="play-feedback" role="status">{message}</p>
   </div>;
 }

@@ -251,7 +251,7 @@ describe("실패 획 복구 호스트의 영속 세대 경계", () => {
     renderHook(() => useStudioRejectedStrokeRecoveryHost({
       activePageId: "page-1", queueDeferredStrokeCommit: () => true, recoveryScope: scope, acquireRepository,
     }));
-    await waitFor(() => expect(getStudioRejectedStrokeStorageError()).toContain("읽지 못했습니다"));
+    await waitFor(() => expect(getStudioRejectedStrokeStorageError()).toContain("읽지 못했어요"));
     act(() => { retryStudioRejectedStrokeStorage(); });
     await waitFor(() => expect(getStudioRejectedStrokeRecords()).toHaveLength(1));
     expect(getStudioRejectedStrokeStorageError()).toBeNull();
@@ -313,10 +313,10 @@ describe("useStudioRejectedStrokeRecoveryHost", () => {
 describe("studioRejectedLiveSurfaceMessage", () => {
   it("tells the user whether the finished mark survived", () => {
     expect(studioRejectedLiveSurfaceMessage("WebGPU 라이브 잉크", "사유: timeout", true)).toContain(
-      "'획 복구'로 되살릴 수 있습니다",
+      "'획 복구'로 되살릴 수 있어요",
     );
     expect(studioRejectedLiveSurfaceMessage("WebGPU 라이브 잉크", "사유: timeout", false)).toContain(
-      "현재 획을 취소했습니다",
+      "현재 획을 취소했어요",
     );
   });
 });

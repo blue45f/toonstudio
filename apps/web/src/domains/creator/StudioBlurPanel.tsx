@@ -7,6 +7,7 @@
  */
 import { RotateCcw } from "lucide-react";
 
+import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import {
   BLURFX_ANGLE_RANGE,
   BLURFX_PRESETS,
@@ -37,7 +38,7 @@ const BLURFX_SLIDERS: {
 }[] = [
   { key: "strength", label: "세기", range: BLURFX_STRENGTH_RANGE },
   { key: "radius", label: "반경", range: BLURFX_RADIUS_RANGE },
-  { key: "angle", label: "각도", range: BLURFX_ANGLE_RANGE, title: "각도는 모션 종류에서만 적용됩니다." },
+  { key: "angle", label: "각도", range: BLURFX_ANGLE_RANGE, title: "각도는 모션 흐림에서만 적용돼요." },
 ];
 
 export function StudioBlurPanel({
@@ -64,7 +65,7 @@ export function StudioBlurPanel({
           onClick={onReset}
           disabled={isIdentity}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="흐림을 제거하고 원본으로 되돌립니다."
+          title="흐림을 없애고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -87,7 +88,7 @@ export function StudioBlurPanel({
             key={t.id}
             active={t.id === value.type}
             onClick={() => onPatch({ type: t.id as BlurFxType })}
-            title={`흐림을 "${t.label}"로 바꿉니다.`}
+            title={`흐림을 "${t.label}"으로 바꿔요.`}
           >
             {t.label}
           </StudioPanelChip>
@@ -117,6 +118,7 @@ export function StudioBlurPanel({
           );
         })}
       </div>
+      <StudioCanonicalFilterNotice panelId="StudioBlurPanel" />
     </div>
   );
 }

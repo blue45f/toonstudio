@@ -2,7 +2,7 @@ import type { Locator, Page } from "playwright";
 
 const GALLERY_LABEL = "필터 갤러리…";
 const SLIDER_NUDGE_STEPS = 15;
-export const STUDIO_FILTER_TARGET_DESCRIPTION = /비파괴 필터로 적용합니다|효과 스택을 비파괴로 저장합니다|합성 레이어로 만들고|선택한 레이어에만 효과를 적용합니다/u;
+export const STUDIO_FILTER_TARGET_DESCRIPTION = /비파괴 필터로 적용(?:합니다|해요)|효과 스택을 비파괴로 저장(?:합니다|해요)|합성 레이어로 만들고|선택한 레이어에만 효과를 적용(?:합니다|해요)/u;
 
 /** 메뉴의 실제 세션 종류와 같은 대화상자를 기다린다. */
 export function studioFilterDialogSurface(label?: string) {

@@ -37,22 +37,22 @@ export const STUDIO_REFERENCE_BOARD_ARRANGE_OPTIONS: readonly StudioReferenceBoa
   {
     sort: "keep",
     label: "현재 순서",
-    description: "순서는 그대로 두고 높이만 맞춰 행으로 가지런히 팩킹합니다.",
+    description: "순서는 그대로 두고 높이만 맞춰 줄마다 가지런히 채워요.",
   },
   {
     sort: "name",
     label: "이름순",
-    description: "파일 이름 가나다순으로 정렬하고 높이를 맞춥니다.",
+    description: "파일 이름 가나다순으로 정렬하고 높이를 맞춰요.",
   },
   {
     sort: "hue",
     label: "대표 색상순",
-    description: "대표 색상의 색상환 순서(빨강→주황→…→보라)로 정렬합니다. 색을 구하지 못한 이미지는 뒤로 갑니다.",
+    description: "대표 색을 색상환 순서대로, 빨강부터 보라까지 정렬해요. 색을 구하지 못한 이미지는 뒤로 보내요.",
   },
   {
     sort: "size",
     label: "크기순",
-    description: "원본 면적이 큰 이미지부터 정렬하고 높이를 맞춥니다.",
+    description: "원본 면적이 큰 이미지부터 정렬하고 높이를 맞춰요.",
   },
 ];
 

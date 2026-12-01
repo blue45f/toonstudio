@@ -139,7 +139,7 @@ describe("StudioBg3dEnginePanel", () => {
         preference="webgpu"
         inApp={DESKTOP}
         probing={false}
-        deviceLostMessage="WebGPU 디바이스 연결이 끊어졌습니다."
+        deviceLostMessage="WebGPU 디바이스 연결이 끊어졌어요."
         frameTimeMs={null}
         onPreferenceChange={() => undefined}
       />,
@@ -149,7 +149,7 @@ describe("StudioBg3dEnginePanel", () => {
       .toContain("WebGPU 실행 실패");
     const status = screen.getByTestId("studio-bg3d-engine-status");
     expect(status.getAttribute("role")).toBe("alert");
-    expect(status.textContent).toContain("끊어졌습니다");
+    expect(status.textContent).toContain("끊어졌어요");
   });
 
   it("locks the two manual choices only while capability probing runs", () => {

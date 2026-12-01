@@ -572,7 +572,7 @@ export function deserializeInteractive3dBlueprint(json: string): Interactive3dSc
     !Array.isArray(parsed.entities) ||
     !Array.isArray(parsed.triggers)
   ) {
-    throw new Error("유효하지 않은 인터랙티브 3D 블루프린트 JSON 형식입니다.");
+    throw new Error("유효하지 않은 인터랙티브 3D 블루프린트 JSON 형식이에요.");
   }
   return parsed as Interactive3dSceneBlueprint;
 }

@@ -1,3 +1,4 @@
+import "./production-hub-i18n";
 import {
   buildStudioPackageArchiveBlob,
   type StudioPackageArchiveBuildOptions,
@@ -143,7 +144,7 @@ async function fetchVerifiedPage(
   if (page.expiresAt <= now) {
     throw new ProductionPageManifestArchiveError(
       "LEASE_EXPIRED",
-      translate("productionHub.pageManifestArchive.leaseExpired", "{page}페이지의 고정 미리보기 권한 시간이 지났습니다. 페이지 목록을 새로 확인해 주세요.", { page: index + 1 }),
+      translate("productionHub.pageManifestArchive.leaseExpired", "{page}페이지의 고정 미리보기 권한 시간이 지났어요. 페이지 목록을 새로 확인해 주세요.", { page: index + 1 }),
       index,
     );
   }
@@ -157,7 +158,7 @@ async function fetchVerifiedPage(
   if (!response.ok) {
     throw new ProductionPageManifestArchiveError(
       "SOURCE_UNAVAILABLE",
-      translate("productionHub.pageManifestArchive.pageLoadFailed", "{page}페이지의 고정 원고를 불러오지 못했습니다.", { page: index + 1 }),
+      translate("productionHub.pageManifestArchive.pageLoadFailed", "{page}페이지의 고정 원고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", { page: index + 1 }),
       index,
     );
   }
@@ -165,7 +166,7 @@ async function fetchVerifiedPage(
   if (contentType && contentType !== page.mediaType) {
     throw new ProductionPageManifestArchiveError(
       "SOURCE_MEDIA_MISMATCH",
-      translate("productionHub.pageManifestArchive.mediaMismatch", "{page}페이지의 파일 형식이 고정 검수 정보와 다릅니다.", { page: index + 1 }),
+      translate("productionHub.pageManifestArchive.mediaMismatch", "{page}페이지의 파일 형식이 고정 검수 정보와 달라요.", { page: index + 1 }),
       index,
     );
   }
@@ -173,7 +174,7 @@ async function fetchVerifiedPage(
   if (blob.size !== page.byteLength) {
     throw new ProductionPageManifestArchiveError(
       "SOURCE_SIZE_MISMATCH",
-      translate("productionHub.pageManifestArchive.sizeMismatch", "{page}페이지의 파일 크기가 고정 검수 정보와 다릅니다.", { page: index + 1 }),
+      translate("productionHub.pageManifestArchive.sizeMismatch", "{page}페이지의 파일 크기가 고정 검수 정보와 달라요.", { page: index + 1 }),
       index,
     );
   }
@@ -181,7 +182,7 @@ async function fetchVerifiedPage(
   if (sha256HexPortable(bytes) !== page.sha256) {
     throw new ProductionPageManifestArchiveError(
       "SOURCE_HASH_MISMATCH",
-      translate("productionHub.pageManifestArchive.hashMismatch", "{page}페이지의 무결성 검증에 실패했습니다.", { page: index + 1 }),
+      translate("productionHub.pageManifestArchive.hashMismatch", "{page}페이지의 무결성 검증에 실패했어요. 잠시 후 다시 시도해 주세요.", { page: index + 1 }),
       index,
     );
   }
@@ -209,7 +210,7 @@ export async function collectProductionReviewManifestPages(
     if (!result.ok) {
       throw new ProductionPageManifestArchiveError(
         "SOURCE_UNAVAILABLE",
-        translate("productionHub.pageManifestArchive.listLoadFailed", "고정 검수본의 전체 페이지 목록을 확인하지 못했습니다."),
+        translate("productionHub.pageManifestArchive.listLoadFailed", "고정 검수본의 전체 페이지 목록을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."),
       );
     }
     for (const preview of result.previews) {
@@ -217,14 +218,14 @@ export async function collectProductionReviewManifestPages(
       if (pages.length > maxPages) {
         throw new ProductionPageManifestArchiveError(
           "SOURCE_UNAVAILABLE",
-          translate("productionHub.pageManifestArchive.pageLimit", "빠른 출력은 한 번에 {maxPages}페이지까지 지원합니다.", { maxPages: maxPages.toLocaleString("ko-KR") }),
+          translate("productionHub.pageManifestArchive.pageLimit", "빠른 출력은 한 번에 {maxPages}페이지까지 지원해요.", { maxPages: maxPages.toLocaleString("ko-KR") }),
         );
       }
     }
     cursor = result.nextCursor;
     if (cursor) {
       if (cursors.has(cursor)) {
-        throw new ProductionPageManifestArchiveError("SOURCE_UNAVAILABLE", translate("productionHub.pageManifestArchive.cursorRepeated", "페이지 목록 커서가 반복되어 출력을 중단했습니다."));
+        throw new ProductionPageManifestArchiveError("SOURCE_UNAVAILABLE", translate("productionHub.pageManifestArchive.cursorRepeated", "페이지 목록 커서가 반복되어 출력을 중단했어요. 잠시 후 다시 시도해 주세요."));
       }
       cursors.add(cursor);
     }

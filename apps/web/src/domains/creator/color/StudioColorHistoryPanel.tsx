@@ -151,8 +151,8 @@ export function StudioColorHistoryPanel({
       <div className="mt-2 min-h-16">
         {history.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-fg-3 text-[11px] gap-1">
-            <span>{t("studio.brushCanvasStatus.color.historyEmpty", "기록된 색상이 없습니다.")}</span>
-            <span className="text-[10px] text-fg-3">작업한 색상이 자동으로 저장됩니다.</span>
+            <span>{t("studio.brushCanvasStatus.color.historyEmpty", "기록된 색상이 없어요.")}</span>
+            <span className="text-[10px] text-fg-3">작업한 색상이 자동으로 저장돼요.</span>
           </div>
         ) : (
           <div

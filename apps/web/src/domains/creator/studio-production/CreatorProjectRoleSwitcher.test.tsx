@@ -63,7 +63,7 @@ describe("CreatorProjectRoleSwitcher", () => {
     }));
 
     render(<Harness />);
-    expect(screen.getByText(/접근 권한은 변경하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/접근 권한은 변경하지 않아요/)).toBeTruthy();
     const group = screen.getByRole("group", { name: "프로젝트 작업 모드" });
     fireEvent.click(within(group).getByRole("button", { name: "채색" }));
 

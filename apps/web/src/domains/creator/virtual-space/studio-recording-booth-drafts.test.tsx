@@ -61,7 +61,7 @@ it("편입 실패 후 부스를 다시 열어 같은 테이크와 원본 바이�
   fireEvent.click(screen.getByRole("button", { name: "녹음 시작" }));
   fireEvent.click(await screen.findByRole("button", { name: "녹음 종료" }));
   await screen.findByText("이 기기에 보관됨");
-  fireEvent.click(screen.getByRole("button", { name: "프로젝트 에셋으로 넣기" }));
+  fireEvent.click(screen.getByRole("button", { name: "프로젝트 소재로 넣기" }));
   await screen.findByRole("button", { name: "다시 저장하기" });
   first.unmount();
   const second = mount();
@@ -70,8 +70,8 @@ it("편입 실패 후 부스를 다시 열어 같은 테이크와 원본 바이�
   expect([...new Uint8Array(await recovered.arrayBuffer())]).toEqual(bytes);
   expect(recovered.type).toBe("audio/webm;codecs=opus");
   upload.mockResolvedValue(true);
-  fireEvent.click(screen.getByRole("button", { name: "프로젝트 에셋으로 넣기" }));
-  await screen.findByText("프로젝트 에셋에 넣었어요");
+  fireEvent.click(screen.getByRole("button", { name: "프로젝트 소재로 넣기" }));
+  await screen.findByText("프로젝트 소재에 넣었어요");
   expect(upload.mock.calls[0]?.[0]).toEqual(upload.mock.calls[1]?.[0]);
   expect([...new Uint8Array(await upload.mock.calls[1]![1]!.arrayBuffer())]).toEqual(bytes);
   await waitFor(async () => expect(await listStudioBoothDrafts(scope)).toEqual([]));

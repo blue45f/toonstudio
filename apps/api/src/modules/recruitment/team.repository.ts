@@ -50,7 +50,7 @@ export class CreatorTeamRepository {
       const blocked = await c.query(`SELECT 1 FROM member_message_block WHERE ("blockerId"=$1 AND "blockedUserId"=$2) OR ("blockerId"=$2 AND "blockedUserId"=$1)`, [actor, target]);
       if (blocked.rows.length) throw new ForbiddenException("이 계정을 초대할 수 없어요.");
       const count = await c.query<{ count: number }>(`SELECT count(*)::int AS count FROM creator_hiring_team_member WHERE team_id=$1 AND (status='active' OR (status='invited' AND invite_expires_at>clock_timestamp()))`, [id]);
-      if (count.rows[0].count >= 200) throw new HttpException("팀의 구성원·대기 초대는 최대 200명입니다.", 429);
+      if (count.rows[0].count >= 200) throw new HttpException("팀의 구성원·대기 초대는 최대 200명이에요.", 429);
       const result = await c.query(`INSERT INTO creator_hiring_team_member(team_id,user_id,status,invite_expires_at) VALUES ($1,$2,'invited',clock_timestamp()+interval '7 days')
         ON CONFLICT(team_id,user_id) DO UPDATE SET status='invited',invite_expires_at=EXCLUDED.invite_expires_at,invite_revision=creator_hiring_team_member.invite_revision+1
         WHERE creator_hiring_team_member.status='left' OR (creator_hiring_team_member.status='invited' AND creator_hiring_team_member.invite_expires_at<=clock_timestamp()) RETURNING team_id`, [id, target]);
@@ -101,7 +101,7 @@ export class CreatorTeamRepository {
         if (!result.rows.length) throw new NotFoundException("팀의 그룹을 찾을 수 없어요.");
       } else {
         const count = await c.query<{ count: number }>(`SELECT count(*)::int AS count FROM creator_hiring_group WHERE team_id=$1`, [teamId]);
-        if (count.rows[0].count >= 50) throw new HttpException("팀당 그룹은 최대 50개입니다.", 429);
+        if (count.rows[0].count >= 50) throw new HttpException("팀당 그룹은 최대 50개예요.", 429);
         await c.query(`INSERT INTO creator_hiring_group(id,team_id,name) VALUES ($1,$2,$3)`, [id, teamId, name]);
       }
       await c.query(`DELETE FROM creator_hiring_group_member WHERE group_id=$1 AND team_id=$2`, [id, teamId]);

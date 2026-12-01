@@ -33,8 +33,8 @@ import type { ReactElement } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const PAINT_MODES: { id: LayerMaskPaintMode; label: string; tip: string }[] = [
-  { id: "reveal", label: "보이기", tip: "흰색으로 칠해 이 영역을 드러냅니다." },
-  { id: "conceal", label: "숨기기", tip: "검정으로 칠해 이 영역을 감춥니다." },
+  { id: "reveal", label: "보이기", tip: "흰색으로 칠해 이 영역을 드러내요." },
+  { id: "conceal", label: "숨기기", tip: "검정으로 칠해 이 영역을 감춰요." },
 ];
 
 const MODE_ICONS: Record<LayerMaskPaintMode, typeof Eye> = {
@@ -97,17 +97,17 @@ export function StudioLayerMaskPanel({
   const statusId = useId();
   const statusText = busy
     ? paintActive
-      ? "마스크를 적용하는 중이에요. 새 작업은 잠겼지만 ‘그리기 종료’로 도구를 해제할 수 있습니다."
+      ? "마스크를 적용하는 중이에요. 새 작업은 잠겼지만 ‘그리기 종료’로 도구를 해제할 수 있어요."
       : "마스크를 적용하는 중이에요. 완료될 때까지 다른 마스크 변경은 잠시 기다려 주세요."
     : !hasMask
       ? onCreateFromSelection && !hasUsableSelection
         ? "마스크를 바로 추가하거나, 먼저 이미지에서 픽셀 영역을 선택해 선택 기반 마스크를 만드세요."
-        : "마스크를 추가하면 브러시로 이 레이어의 일부를 비파괴로 가리거나 드러낼 수 있습니다(원본 이미지는 바뀌지 않아요)."
+        : "마스크를 추가하면 브러시로 이 레이어의 일부를 비파괴로 가리거나 드러낼 수 있어요(원본 이미지는 바뀌지 않아요)."
       : !enabled
-        ? "마스크가 꺼져 있어요(데이터는 남아있음) — 다시 켜면 이전 상태 그대로 적용됩니다."
+        ? "마스크가 꺼져 있어요. 데이터는 남아 있어서 다시 켜면 이전 상태 그대로 적용돼요."
         : !paintActive
-          ? "켜고 이미지를 드래그하면 마스크에 직접 그릴 수 있습니다."
-          : "이미지를 드래그해 칠하세요. 흰색(보이기)은 드러내고 검정(숨기기)은 감춥니다 — 손을 뗀 시점에 한 번에 반영됩니다(⌘Z로 되돌리기 가능).";
+          ? "켜고 이미지를 드래그하면 마스크에 직접 그릴 수 있어요."
+          : "이미지를 드래그해 칠하세요. 흰색(보이기)은 드러내고 검정(숨기기)은 감춰요. 손을 떼면 한 번에 반영되고 ⌘Z로 되돌릴 수 있어요.";
 
   return (
     <section
@@ -136,7 +136,7 @@ export function StudioLayerMaskPanel({
             onClick={() => onAddMask("reveal")}
             disabled={busy}
             aria-describedby={statusId}
-            title="전체가 보이는 흰 마스크를 추가합니다(기본 — 이후 검정으로 칠한 부분만 가려집니다)."
+            title="전체가 보이는 흰 마스크를 추가해요. 기본값이고, 이후 검정으로 칠한 부분만 가려져요."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             <Plus className="size-3" aria-hidden />
@@ -147,7 +147,7 @@ export function StudioLayerMaskPanel({
             onClick={() => onAddMask("conceal")}
             disabled={busy}
             aria-describedby={statusId}
-            title="전체가 가려지는 검정 마스크를 추가합니다(이후 흰색으로 칠한 부분만 드러납니다)."
+            title="전체가 가려지는 검정 마스크를 추가해요(이후 흰색으로 칠한 부분만 드러나요)."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             <EyeOff className="size-3" aria-hidden />
@@ -163,7 +163,7 @@ export function StudioLayerMaskPanel({
             onClick={() => onCreateFromSelection(false)}
             disabled={busy || !hasUsableSelection}
             aria-describedby={statusId}
-            title="현재 픽셀 선택 안쪽만 보이는 마스크를 만듭니다. 페더 경계는 부드럽게 이어집니다."
+            title="현재 픽셀 선택 안쪽만 보이는 마스크를 만들어요. 페더 경계는 부드럽게 이어져요."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             선택으로 마스크
@@ -173,7 +173,7 @@ export function StudioLayerMaskPanel({
             onClick={() => onCreateFromSelection(true)}
             disabled={busy || !hasUsableSelection}
             aria-describedby={statusId}
-            title="현재 픽셀 선택 바깥만 보이는 마스크를 만듭니다(선택한 부분이 가려집니다)."
+            title="현재 픽셀 선택 바깥만 보이는 마스크를 만들어요(선택한 부분이 가려져요)."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             선택 밖으로 마스크
@@ -194,7 +194,7 @@ export function StudioLayerMaskPanel({
               onClick={onToggleEnabled}
               disabled={busy}
               aria-describedby={statusId}
-              title={enabled ? "마스크를 끕니다(데이터는 보존 — 잠깐 원본을 보고 싶을 때)." : "마스크를 다시 켭니다."}
+              title={enabled ? "마스크를 잠시 꺼요. 데이터는 그대로 남아 있어서 원본을 잠깐 볼 때 좋아요." : "마스크를 다시 켜요."}
             >
               {enabled ? "사용 중" : "꺼짐"}
             </StudioToggleChip>
@@ -203,7 +203,7 @@ export function StudioLayerMaskPanel({
               onClick={onInvert}
               disabled={busy}
               aria-describedby={statusId}
-              title="마스크의 보이는/가려진 영역을 뒤집습니다(즉시 적용, ⌘Z로 되돌리기 가능)."
+              title="마스크의 보이는/가려진 영역을 뒤집어요(즉시 적용, ⌘Z로 되돌리기 가능)."
               className={cn(PANEL_CHIP_CLASS, "flex items-center gap-1")}
             >
               <Contrast className="size-3" aria-hidden />
@@ -214,7 +214,7 @@ export function StudioLayerMaskPanel({
               onClick={onDeleteMask}
               disabled={busy}
               aria-describedby={statusId}
-              title="마스크를 삭제합니다(원본 이미지는 영향 없음)."
+              title="마스크를 삭제해요(원본 이미지는 영향 없음)."
               className={cn(PANEL_CHIP_CLASS, "ml-auto flex items-center gap-1 text-fg-3 hover:text-fg")}
             >
               <Trash2 className="size-3" aria-hidden />
@@ -230,8 +230,8 @@ export function StudioLayerMaskPanel({
             aria-describedby={statusId}
             title={
               paintActive
-                ? "마스크 그리기 도구를 종료합니다."
-                : "켜고 이미지를 드래그하면 마스크에 직접 그릴 수 있습니다."
+                ? "마스크 그리기 도구를 종료해요."
+                : "켜고 이미지를 드래그하면 마스크에 직접 그릴 수 있어요."
             }
           >
             <span className="inline-flex items-center gap-1">

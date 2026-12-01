@@ -36,9 +36,9 @@ export interface MonthLuck {
 
 const MONTH_THEME: Record<TenGod, { name: string; focus: string }> = {
   비겁: { name: "동료·경쟁의 달", focus: "주변 사람들과의 관계가 분주한 달. 협력과 지출 균형에 신경 쓰세요." },
-  식상: { name: "표현·활동의 달", focus: "아이디어와 표현력이 살아나는 달. 창작·발표·도전에 좋습니다." },
-  재성: { name: "재물·인연의 달", focus: "수입·거래·인연운이 도는 달. 계약과 만남에 길합니다." },
-  관성: { name: "성취·책임의 달", focus: "일과 자리에서 인정받는 달. 마무리에 집중하면 성과가 큽니다." },
+  식상: { name: "표현·활동의 달", focus: "아이디어와 표현력이 살아나는 달. 창작·발표·도전에 좋아요." },
+  재성: { name: "재물·인연의 달", focus: "수입·거래·인연운이 도는 달. 계약과 만남에 길해요." },
+  관성: { name: "성취·책임의 달", focus: "일과 자리에서 인정받는 달. 마무리에 집중하면 성과가 커요." },
   인성: { name: "배움·휴식의 달", focus: "공부·자격·정리에 좋은 달. 무리 말고 내실을 다지세요." },
 };
 
@@ -106,7 +106,7 @@ export function drawMonthlyFortune(birthDate: string, birthTime?: string, year?:
     categories,
     dayMaster,
     summaryKo:
-      `${y}년 ${m}월(${monthLuck.pillar}월)은 당신에게 '${monthLuck.themeName}'입니다. ` +
+      `${y}년 ${m}월(${monthLuck.pillar}월)은 '${monthLuck.themeName}'이에요. ` +
       `월 운세 지수 ${monthLuck.score}점. ${monthLuck.themeFocus} ` +
       `애정 ${categories.love}점 · 금전 ${categories.money}점 · 직장 ${categories.work}점 · 건강 ${categories.health}점.`,
     summaryEn:
@@ -172,8 +172,8 @@ export function drawYearlyFortune(birthDate: string, birthTime?: string, year?: 
     secondHalfAvg,
     dayMaster,
     summaryKo:
-      `${y}년(${yearLuck.kanji}년)은 당신에게 '${yearLuck.themeName}'입니다. 연간 운세 지수 ${yearLuck.score}점. ${yearLuck.themeFocus} ` +
-      `가장 좋은 달은 ${bestMonth}월, 주의할 달은 ${cautionMonth}월입니다. 상반기 평균 ${firstHalfAvg}점 · 하반기 평균 ${secondHalfAvg}점.`,
+      `${y}년(${yearLuck.kanji}년)은 '${yearLuck.themeName}'예요. 연간 운세 지수 ${yearLuck.score}점. ${yearLuck.themeFocus} ` +
+      `가장 좋은 달은 ${bestMonth}월, 주의할 달은 ${cautionMonth}월이에요. 상반기 평균 ${firstHalfAvg}점 · 하반기 평균 ${secondHalfAvg}점.`,
     summaryEn:
       `${y} is your '${yearLuck.themeName}' year (score ${yearLuck.score}). ` +
       `Best month: ${bestMonth}, caution month: ${cautionMonth}. H1 avg ${firstHalfAvg} · H2 avg ${secondHalfAvg}.`,

@@ -92,6 +92,6 @@ describe("private-note-free links and bounded board backups", () => {
   it("exports source, credit and observation date while escaping markup", () => {
     const text = materialSpecification({ ...catalog, assets: [asset] }, [asset.id], "<script>alert(1)</script>\n# private", MATERIAL_STUDIES[0]);
     expect(text).toContain(asset.sourceUrl); expect(text).toContain("Artist"); expect(text).toContain(catalog.fetchedAt); expect(text).toContain("CC0 1.0");
-    expect(text).not.toContain("<script>"); expect(text).toContain("&lt;script&gt;"); expect(text).toContain("이미지·영상 생성 결과가 아닙니다");
+    expect(text).not.toContain("<script>"); expect(text).toContain("&lt;script&gt;"); expect(text).toContain("이미지·영상 생성 결과가 아니에요");
   });
 });

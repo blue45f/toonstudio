@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
-import { Group, Quaternion, Vector3 } from "three";
+import {
+  Bone, BufferGeometry, Float32BufferAttribute, Group, MeshBasicMaterial,
+  Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
+} from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
@@ -148,6 +151,47 @@ for (const { filename, eyeBones, hairClearance } of FIXTURES) {
   });
 }
 
+describe("앞머리가 있는 통합 메시의 안경 피팅", () => {
+  it("앞머리를 길게 돌출해도 안경 접촉 깊이는 얼굴 표면을 따른다", () => {
+    const scene = new Group();
+    const head = new Bone();
+    const geometry = new BufferGeometry();
+    const positions: number[] = [];
+    for (const depth of [0.07, 0.15]) {
+      for (let row = 0; row < 18; row++) {
+        for (let column = 0; column < 24; column++) {
+          positions.push((column / 23 - 0.5) * 0.18, 0.01 + row / 17 * 0.2, depth);
+        }
+      }
+    }
+    const count = positions.length / 3;
+    const faceCount = count / 2;
+    const weights = new Float32Array(count * 4);
+    for (let vertex = 0; vertex < count; vertex++) weights[vertex * 4] = 1;
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("skinIndex", new Uint16BufferAttribute(new Uint16Array(count * 4), 4));
+    geometry.setAttribute("skinWeight", new Float32BufferAttribute(weights, 4));
+    geometry.addGroup(0, faceCount, 0);
+    geometry.addGroup(faceCount, faceCount, 1);
+    const skin = new MeshBasicMaterial();
+    const bangs = new MeshBasicMaterial();
+    skin.name = "Face";
+    bangs.name = "Hair";
+    const mesh = new SkinnedMesh(geometry, [skin, bangs]);
+    scene.add(head, mesh);
+    mesh.bind(new Skeleton([head]));
+    const bone = (name: string) => name === "head" ? head : null;
+    const vrm = { scene, humanoid: { getRawBoneNode: bone, getNormalizedBoneNode: bone } } as unknown as VRM;
+
+    const metrics = measureVrmPropRigMetrics(vrm);
+    expect(metrics.faceSocket.surfaceMeasured).toBe(true);
+    expect(metrics.faceSocket.position[2]).toBeCloseTo(0.074, 5);
+    const glasses = createPropInstance("glasses", "glasses-with-bangs")!;
+    const equipped = resolvePropAttachment(propDefById("glasses")!, glasses, metrics);
+    expect(equipped.socketPosition[2]).toBeCloseTo(0.068, 5);
+  });
+});
+
 describe("surface fitting fallback", () => {
   it("keeps partial rigs and old metrics on the existing fallback path", () => {
     const partial = { scene: new Group(), humanoid: { getNormalizedBoneNode: () => null } } as unknown as VRM;
@@ -165,5 +209,64 @@ describe("reviewed hanging-handle orientation", () => {
     expect(primary.position).toEqual([0, 0.155, 0]);
     expect(primary.forward).toEqual([0, -1, 0]);
     expect(primary.up).toEqual([0, 0, 1]);
+  });
+});
+
+describe("베레모·비니의 원본 헤어 맞춤과 안경의 콧대 접촉", () => {
+  it("원래 머리 둘레에 닿는 높이에서 베레모 기울기와 비니 크기를 유지한다", async () => {
+    const metrics = measureVrmPropRigMetrics(await fixture("sample.vrm"));
+    const crown = metrics.faceSocket.surfaceCrownHeight!;
+    const beretSocket = studioVrmHeadwearSurfaceSocket("beret", "head", metrics.faceSocket)!;
+    expect(beretSocket.position[0]).toBeLessThan(-0.015);
+    expect(beretSocket.position[2]).toBeLessThan(-0.01);
+    expect(Math.abs(beretSocket.rotationDeg[2])).toBeCloseTo(14, 1);
+
+    const beretInstance = createPropInstance("beret", "beret-curve-fit")!;
+    const attached = resolvePropAttachment(propDefById("beret")!, beretInstance, metrics);
+    expect(attached.socketPosition).toEqual(beretSocket.position);
+    expect(Math.abs(attached.rotationDeg[2])).toBeCloseTo(14, 1);
+    expect(attached.scale).toBeLessThan(1.06);
+    const legacy = { ...metrics.faceSocket, beretRimLift: undefined, beanieRimLift: undefined, beanieRimDepth: undefined };
+    for (const [id, fraction] of [["beret", 0.74], ["beanie", 0.70]] as const) {
+      const seated = studioVrmHeadwearSurfaceSocket(id, "head", metrics.faceSocket)!;
+      const original = studioVrmHeadwearSurfaceSocket(id, "head", legacy)!;
+      expect(original.position[1]).toBeCloseTo(crown * fraction, 5);
+      const lift = seated.position[1] - original.position[1];
+      expect(lift).toBeGreaterThan(0.012);
+      expect(lift).toBeLessThanOrEqual(id === "beanie" ? 0.027 : 0.025);
+      if (id === "beanie") {
+        expect(seated.position[2]).toBeLessThan(-0.003);
+        expect(seated.position[2]).toBeGreaterThan(-0.01);
+      }
+      const item = createPropInstance(id)!;
+      const definition = propDefById(id)!;
+      const previousMetrics = { ...metrics, faceSocket: legacy };
+      expect(resolvePropAttachment(definition, item, metrics).scale).toBe(resolvePropAttachment(definition, item, previousMetrics).scale);
+      item.rig = { ...item.rig!, mode: "custom" };
+      expect(resolvePropAttachment(definition, item, metrics)).toEqual(resolvePropAttachment(definition, item, previousMetrics));
+    }
+    for (const id of ["cap", "glasses", "headphones"]) {
+      expect(studioVrmHeadwearSurfaceSocket(id, "head", metrics.faceSocket)?.position)
+        .toEqual(studioVrmHeadwearSurfaceSocket(id, "head", legacy)?.position);
+    }
+    expect(sanitizeVrmPropRigMetrics(metrics).faceSocket).toEqual(metrics.faceSocket);
+    const invalid = { ...metrics, faceSocket: { ...metrics.faceSocket, beretRimLift: -0.02, beanieRimLift: 1.5 } };
+    expect(sanitizeVrmPropRigMetrics(invalid).faceSocket).toMatchObject({ surfaceCrownHeight: crown });
+    expect(sanitizeVrmPropRigMetrics(invalid).faceSocket.beretRimLift).toBeUndefined();
+    expect(sanitizeVrmPropRigMetrics(invalid).faceSocket.beanieRimLift).toBeUndefined();
+  });
+
+  it("안경은 콧대 표면 접촉으로 6mm 밀착되고 eyeDistance 기반 광학 스케일·전경각을 적용한다", async () => {
+    const metrics = measureVrmPropRigMetrics(await fixture("sample.vrm"));
+    const glassesSocket = studioVrmHeadwearSurfaceSocket("glasses", "head", metrics.faceSocket)!;
+    expect(glassesSocket.position[2]).toBeCloseTo(metrics.faceSocket.position[2] - 0.006, 5);
+    expect(glassesSocket.position[1]).toBeLessThan(metrics.faceSocket.position[1]);
+
+    const glassesInstance = createPropInstance("glasses", "glasses-bridge-fit")!;
+    const attached = resolvePropAttachment(propDefById("glasses")!, glassesInstance, metrics);
+    expect(attached.socketPosition).toEqual(glassesSocket.position);
+    expect(attached.rotationDeg[0]).toBeCloseTo(4, 1);
+    expect(attached.scale).toBeGreaterThan(0.95);
+    expect(attached.scale).toBeLessThan(1.08);
   });
 });

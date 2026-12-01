@@ -223,7 +223,7 @@ function noStudioTeamCapabilities(): StudioTeamCapabilities {
 function normalizeViewer(value: unknown): StudioTeamViewer {
   const userId = isRecord(value) ? exactId(value.userId) : null;
   if (!isRecord(value) || !userId) {
-    throw new Error("팀 작업 공간의 사용자 권한 정보를 확인하지 못했습니다.");
+    throw new Error("팀 작업 공간의 사용자 권한 정보를 확인하지 못했어요.");
   }
 
   const normalizedRole = isTeamRole(value.role) ? value.role : null;
@@ -302,9 +302,9 @@ export function normalizeStudioTeamSnapshot(
   value: unknown,
   expectedWorkId: string
 ): StudioTeamSnapshot {
-  if (!isRecord(value)) throw new Error("팀 작업 공간 응답 형식이 올바르지 않습니다.");
+  if (!isRecord(value)) throw new Error("팀 작업 공간 응답 형식이 올바르지 않아요.");
   if (value.workId !== expectedWorkId) {
-    throw new Error("다른 작품의 팀 권한 응답을 받았습니다. 다시 시도해 주세요.");
+    throw new Error("다른 작품의 팀 권한 응답을 받았어요. 다시 시도해 주세요.");
   }
 
   const membersByUserId = new Map<string, StudioTeamMember>();
@@ -349,7 +349,7 @@ export function normalizeStudioTeamInvitations(
   limit = DEFAULT_COLLECTION_LIMIT
 ): StudioTeamInvitationSummary[] {
   if (!Array.isArray(value)) {
-    throw new StudioTeamResponseContractError("받은 팀 초대 응답 형식이 올바르지 않습니다.");
+    throw new StudioTeamResponseContractError("받은 팀 초대 응답 형식이 올바르지 않아요.");
   }
   const boundedLimit = collectionLimit(limit);
   const result: StudioTeamInvitationSummary[] = [];
@@ -365,7 +365,7 @@ export function normalizeStudioTeamInvitations(
     if (result.length >= boundedLimit) break;
   }
   if (value.length > 0 && result.length === 0) {
-    throw new StudioTeamResponseContractError("받은 팀 초대 응답에 사용할 수 있는 항목이 없습니다.");
+    throw new StudioTeamResponseContractError("받은 팀 초대 응답에 쓸 수 있는 항목이 없어요.");
   }
   return result;
 }
@@ -420,7 +420,7 @@ export function normalizeStudioTeamActivity(
   limit = DEFAULT_COLLECTION_LIMIT
 ): StudioTeamActivityItem[] {
   if (!Array.isArray(value)) {
-    throw new StudioTeamResponseContractError("팀 변경 기록 응답 형식이 올바르지 않습니다.");
+    throw new StudioTeamResponseContractError("팀 변경 기록 응답 형식이 올바르지 않아요.");
   }
   const boundedLimit = collectionLimit(limit);
   const result: StudioTeamActivityItem[] = [];
@@ -433,7 +433,7 @@ export function normalizeStudioTeamActivity(
     if (result.length >= boundedLimit) break;
   }
   if (value.length > 0 && result.length === 0) {
-    throw new StudioTeamResponseContractError("팀 변경 기록 응답에 사용할 수 있는 항목이 없습니다.");
+    throw new StudioTeamResponseContractError("팀 변경 기록 응답에 쓸 수 있는 항목이 없어요.");
   }
   return result;
 }
@@ -444,11 +444,11 @@ export function normalizeStudioTeamInvitationAcknowledgement(
   action: StudioTeamInvitationAction
 ): StudioTeamInvitationAcknowledgement {
   if (!isRecord(value) || value.workId !== expectedWorkId || !isAssignableTeamRole(value.role)) {
-    throw new StudioTeamResponseContractError("팀 초대 응답 확인 형식이 올바르지 않습니다.");
+    throw new StudioTeamResponseContractError("팀 초대 응답 확인 형식이 올바르지 않아요.");
   }
   const expectedStatus = action === "accept" ? "active" : "declined";
   if (value.status !== expectedStatus) {
-    throw new StudioTeamResponseContractError("팀 초대 처리 상태가 요청과 일치하지 않습니다.");
+    throw new StudioTeamResponseContractError("팀 초대 처리 상태가 요청과 맞지 않아요.");
   }
   return { workId: expectedWorkId, role: value.role, status: expectedStatus };
 }
@@ -479,7 +479,7 @@ function responseStatus(error: unknown): number | null {
 
 export class StudioTeamInvitationStaleError extends Error {
   constructor() {
-    super("초대가 이미 갱신되었습니다. 최신 초대 목록을 다시 불러옵니다.");
+    super("초대가 이미 바뀌었어요. 최신 초대 목록을 다시 불러올게요.");
     this.name = "StudioTeamInvitationStaleError";
   }
 }
@@ -574,7 +574,7 @@ export function getStudioTeam(workId: string, signal?: AbortSignal): Promise<Stu
   return requestSnapshot(
     workId,
     () => api.get<unknown>(teamPath(workId), { signal }),
-    "팀 작업 공간을 불러오지 못했습니다."
+    "팀 작업 공간을 불러오지 못했어요."
   );
 }
 
@@ -590,7 +590,7 @@ export function getStudioTeamInvitations(
         signal,
       }),
     (value) => normalizeStudioTeamInvitations(value, boundedLimit),
-    "받은 팀 초대를 불러오지 못했습니다."
+    "받은 팀 초대를 불러오지 못했어요."
   );
 }
 
@@ -607,7 +607,7 @@ export function getStudioTeamActivity(
         signal,
       }),
     (value) => normalizeStudioTeamActivity(value, boundedLimit),
-    "팀 변경 기록을 불러오지 못했습니다."
+    "팀 변경 기록을 불러오지 못했어요."
   );
 }
 
@@ -621,7 +621,7 @@ export function inviteStudioTeamMember(
       identity: input.identity ?? input.userId,
       role: input.role,
     }),
-    "팀원을 초대하지 못했습니다."
+    "팀원을 초대하지 못했어요."
   );
 }
 
@@ -633,7 +633,7 @@ export function updateStudioTeamMemberRole(
   return requestSnapshot(
     workId,
     () => api.patch<unknown>(`${teamPath(workId)}/members/${encodeURIComponent(userId)}`, { role }),
-    "팀원 역할을 변경하지 못했습니다."
+    "팀원 역할을 바꾸지 못했어요."
   );
 }
 
@@ -644,7 +644,7 @@ export function removeStudioTeamMember(
   return requestSnapshot(
     workId,
     () => api.delete<unknown>(`${teamPath(workId)}/members/${encodeURIComponent(userId)}`),
-    "팀원을 내보내지 못했습니다."
+    "팀원을 내보내지 못했어요."
   );
 }
 
@@ -653,7 +653,7 @@ export function respondToStudioTeamInvitation(
   action: StudioTeamInvitationAction,
   invitationId: string
 ): Promise<StudioTeamInvitationAcknowledgement> {
-  const fallback = action === "accept" ? "초대를 수락하지 못했습니다." : "초대를 거절하지 못했습니다.";
+  const fallback = action === "accept" ? "초대를 수락하지 못했어요." : "초대를 거절하지 못했어요.";
   return requestCollection(
     async () => {
       try {

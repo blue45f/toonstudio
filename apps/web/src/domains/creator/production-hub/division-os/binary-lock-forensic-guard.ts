@@ -202,7 +202,7 @@ export function checkoutBinaryAssetLock(
     return {
       ok: false,
       registry: cleaned,
-      reasonKo: `지원하지 않는 바이너리 형식입니다. (${SUPPORTED_BINARY_EXTENSIONS.join(", ")} 전용)`,
+      reasonKo: `지원하지 않는 바이너리 형식이에요. (${SUPPORTED_BINARY_EXTENSIONS.join(", ")} 전용)`,
       reasonEn: `Unsupported binary extension. Supported: ${SUPPORTED_BINARY_EXTENSIONS.join(", ")}.`,
     };
   }
@@ -212,7 +212,7 @@ export function checkoutBinaryAssetLock(
     return {
       ok: false,
       registry: cleaned,
-      reasonKo: `${input.assetPath}은(는) ${existing.holderName}님이 단독 점유 중입니다.`,
+      reasonKo: `${input.assetPath}은(는) ${existing.holderName}님이 단독 점유 중이에요.`,
       reasonEn: `${input.assetPath} is exclusively locked by ${existing.holderName}.`,
     };
   }
@@ -265,7 +265,7 @@ export function releaseBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: `${input.assetPath}에 활성 잠금이 없습니다.`,
+      reasonKo: `${input.assetPath}에 활성 잠금이 없어요.`,
       reasonEn: `No active lock found for ${input.assetPath}.`,
     };
   }
@@ -273,7 +273,7 @@ export function releaseBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: `${existing.holderName}님이 보유한 잠금은 본인 해제할 수 없습니다. PD/AD 강제 회수를 사용하세요.`,
+      reasonKo: `${existing.holderName}님이 보유한 잠금은 본인 해제할 수 없어요. PD/AD 강제 회수를 사용하세요.`,
       reasonEn: `Cannot release lock held by ${existing.holderName}; PD/AD force-reclaim required.`,
     };
   }
@@ -317,7 +317,7 @@ export function forceReclaimBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: "강제 회수는 PD 또는 AD 권한만 수행할 수 있습니다.",
+      reasonKo: "강제 회수는 PD나 AD 권한이 있어야 할 수 있어요.",
       reasonEn: "Only PD or AD roles can force-reclaim an active binary lock.",
     };
   }
@@ -326,7 +326,7 @@ export function forceReclaimBinaryAssetLock(
     return {
       ok: false,
       registry,
-      reasonKo: `${input.assetPath}에 회수할 잠금이 없습니다.`,
+      reasonKo: `${input.assetPath}에 회수할 잠금이 없어요.`,
       reasonEn: `No active lock to reclaim on ${input.assetPath}.`,
     };
   }
@@ -351,7 +351,7 @@ export function forceReclaimBinaryAssetLock(
         },
       ],
     },
-    reasonKo: `${input.assetPath} 잠금을 강제 회수하고 감사 로그에 기록했습니다.`,
+    reasonKo: `${input.assetPath} 잠금을 강제 회수하고 감사 로그에 기록했어요.`,
     reasonEn: `Force-reclaimed ${input.assetPath} and recorded audit entry.`,
   };
 }
@@ -399,14 +399,14 @@ export function verifyOutsourceScopedAccess(
   if (link.revoked) {
     return {
       allowed: false,
-      reasonKo: "폐기된 외주 링크입니다.",
+      reasonKo: "폐기된 외주 링크예요.",
       reasonEn: "Outsource link has been revoked.",
     };
   }
   if (Date.parse(request.nowIso) >= Date.parse(link.expiresAtIso)) {
     return {
       allowed: false,
-      reasonKo: "만료된 외주 스코프 링크입니다.",
+      reasonKo: "만료된 외주 스코프 링크예요.",
       reasonEn: "Outsource scoped link has expired.",
     };
   }
@@ -551,7 +551,7 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex: null,
       byteLength: 0,
-      reasonKo: "픽셀 버퍼가 포렌식 헤더 크기보다 작습니다.",
+      reasonKo: "픽셀 버퍼가 포렌식 헤더 크기보다 작아요.",
       reasonEn: "RGBA buffer is smaller than the forensic header size.",
     };
   }
@@ -576,7 +576,7 @@ export function extractForensicLsbWatermark(
         payload: null,
         crc16Hex: null,
         byteLength: 0,
-        reasonKo: "포렌식 워터마크 매직 시그니처(TSWM)가 감지되지 않았습니다.",
+        reasonKo: "포렌식 워터마크 매직 시그니처(TSWM)가 감지되지 않았어요.",
         reasonEn: "Forensic watermark magic signature (TSWM) not found.",
       };
     }
@@ -592,7 +592,7 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex: expectedCrc16.toString(16).toUpperCase().padStart(4, "0"),
       byteLength: payloadLength,
-      reasonKo: "워터마크 길이 헤더가 손상되었거나 픽셀 용량을 초과했습니다.",
+      reasonKo: "워터마크 길이 헤더가 손상되었거나 픽셀 용량을 초과했어요.",
       reasonEn: "Corrupted watermark length header or truncated pixel buffer.",
     };
   }
@@ -611,7 +611,7 @@ export function extractForensicLsbWatermark(
       payload: null,
       crc16Hex,
       byteLength: payloadLength,
-      reasonKo: `CRC-16 무결성 불일치 (기대 ${expectedCrc16.toString(16).toUpperCase().padStart(4, "0")} ≠ 실측 ${crc16Hex}) — 픽셀 변조 의심`,
+      reasonKo: `CRC-16 무결성 불일치 (기대 ${expectedCrc16.toString(16).toUpperCase().padStart(4, "0")} ≠ 실측 ${crc16Hex}): 픽셀 변조 의심`,
       reasonEn: `CRC-16 checksum mismatch (expected ${expectedCrc16.toString(16).toUpperCase().padStart(4, "0")} vs actual ${crc16Hex}) — possible tampering.`,
     };
   }

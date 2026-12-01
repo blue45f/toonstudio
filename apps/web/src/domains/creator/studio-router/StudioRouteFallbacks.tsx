@@ -6,12 +6,12 @@ import Link from "@/shared/navigation/router-link";
 
 /** 한국어 원문은 useT 폴백으로만 남긴다. 표시 문구의 정본은 studio.canvas.shell.* 키다. */
 const ROUTE_ERROR_DETAILS: Readonly<Record<StudioWorkspaceRouteErrorCode, string>> = {
-  "identity-conflict": "작품과 리믹스 원본 ID가 한 주소에 함께 들어 있어 문서를 열지 않았습니다.",
-  "invalid-mode": "지원하지 않거나 중복된 Studio 모드가 지정되어 있습니다.",
-  "invalid-path": "지원하지 않는 Studio 작업 주소입니다.",
-  "invalid-remix-id": "리믹스 원본 ID를 안전하게 읽을 수 없습니다.",
-  "invalid-work-id": "작품 ID를 안전하게 읽을 수 없습니다.",
-  "work-id-conflict": "주소의 작품 ID가 서로 달라 다른 문서를 여는 대신 작업을 중단했습니다.",
+  "identity-conflict": "작품과 리믹스 원본 ID가 한 주소에 함께 들어 있어 문서를 열지 않았어요.",
+  "invalid-mode": "지원하지 않거나 중복된 Studio 모드가 지정되어 있어요.",
+  "invalid-path": "지원하지 않는 Studio 작업 주소예요.",
+  "invalid-remix-id": "리믹스 원본 ID를 안전하게 읽을 수 없어요.",
+  "invalid-work-id": "작품 ID를 안전하게 읽을 수 없어요.",
+  "work-id-conflict": "주소의 작품 ID가 서로 달라 다른 문서를 여는 대신 작업을 중단했어요.",
 };
 
 const ROUTE_ERROR_DETAIL_KEYS: Readonly<Record<StudioWorkspaceRouteErrorCode, string>> = {
@@ -107,12 +107,12 @@ interface StudioPlaceholderGuide {
 
 const PLACEHOLDER_GUIDES: Readonly<Record<StudioPlaceholderRouteId, StudioPlaceholderGuide>> = {
   assets: {
-    eyebrow: "에셋 진입 안내",
-    title: "에셋은 편집기 안에서 원고 맥락과 함께 사용합니다",
+    eyebrow: "소재 진입 안내",
+    title: "소재는 편집기 안에서 원고 맥락과 함께 사용해요",
     description:
-      "독립 주소에서 문서를 다시 만들지 않고, 기본 Studio에서 현재 페이지·선택 레이어·사용 권한을 유지한 채 에셋을 삽입합니다.",
-    steps: ["Studio 편집기 열기", "에셋 패널에서 검색·미리보기", "현재 원고에 비파괴 삽입"],
-    openLabel: "에셋을 사용할 Studio 열기",
+      "독립 주소에서 문서를 다시 만들지 않고, 기본 Studio에서 현재 페이지, 선택한 레이어, 사용 권한을 그대로 둔 채 소재를 넣어요.",
+    steps: ["Studio 편집기 열기", "소재 패널에서 검색·미리보기", "현재 원고에 비파괴 삽입"],
+    openLabel: "소재를 사용할 Studio 열기",
   },
 };
 
@@ -190,7 +190,7 @@ export function StudioRoutePlaceholder({
         <p className="mx-auto mt-4 max-w-[64ch] text-xs leading-relaxed text-fg-3">
           {t(
             "studio.canvas.shell.placeholderAssetsNote",
-            "이 주소에서는 편집 문서 런타임을 중복 실행하지 않습니다. 아래 버튼으로 기본 Studio를 열면 같은 원고와 계정 권한을 유지한 채 해당 작업을 이어갈 수 있습니다.",
+            "이 주소에서는 편집 문서 런타임을 중복 실행하지 않아요. 아래 버튼으로 기본 Studio를 열면 같은 원고와 계정 권한을 유지한 채 해당 작업을 이어갈 수 있어요.",
           )}
         </p>
         <StudioRouteExits onOpenStudio={onOpenStudio} openLabel={t(guideKeys.openLabel, guide.openLabel)} />

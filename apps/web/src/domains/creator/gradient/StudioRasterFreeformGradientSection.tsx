@@ -43,9 +43,9 @@ const OUTPUT_MODE_ITEMS: readonly {
   readonly label: string;
   readonly tip: string;
 }[] = [
-  { id: "normal", label: "일반", tip: "선택 영역 안에 부드러운 디더링 래스터 그라데이션을 합성합니다." },
-  { id: "erase", label: "그라데이션 지우개", tip: "원본 RGB 색상은 유지하고 불투명도만 점진적으로 지웁니다." },
-  { id: "manga-halftone", label: "만화 망점", tip: "농도를 회전된 스크린톤 망점 크기로 변환해 찍습니다." },
+  { id: "normal", label: "일반", tip: "선택 영역 안에 부드러운 디더링 래스터 그라데이션을 합성해요." },
+  { id: "erase", label: "그라데이션 지우개", tip: "원본 RGB 색상은 유지하고 불투명도만 점진적으로 지워요." },
+  { id: "manga-halftone", label: "만화 망점", tip: "농도를 회전된 스크린톤 망점 크기로 변환해 찍어요." },
 ];
 
 const SHAPE_ITEMS: readonly {
@@ -298,7 +298,7 @@ export function StudioRasterFreeformGradientSection({
             <StudioToggleChip
               active={current.dither}
               onClick={() => update({ dither: !current.dither })}
-              title="8비트 밴딩 현상을 줄이기 위해 4×4 Bayer 순서 디더링을 적용합니다."
+              title="8비트 밴딩 현상을 줄이기 위해 4×4 Bayer 순서 디더링을 적용해요."
             >
               {current.dither ? "미세 분산 켜짐" : "미세 분산 꺼짐"}
             </StudioToggleChip>

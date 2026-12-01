@@ -178,7 +178,7 @@ export class StudioOfflineBranchWorkerClient implements StudioOfflineBranchWorke
   ): Promise<StudioOfflineBranchSnapshot> {
     const result = await this.request({ type: "resolve-conflict", resolution, replacement, updatedAt });
     if (result.kind !== "updated") {
-      throw new Error("오프라인 충돌 처리 결과를 확인하지 못했습니다.");
+      throw new Error("오프라인 충돌 처리 결과를 확인하지 못했어요.");
     }
     return result.snapshot;
   }

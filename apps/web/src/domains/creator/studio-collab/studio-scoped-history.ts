@@ -35,11 +35,11 @@ export function createStudioScopedHistory(bindings: StudioScopedHistoryBindings)
       previous: value.previous, next: value.next, previewOnly: true, history: direction }));
   };
   const execute = (direction: Direction): boolean => {
-    if (!can(direction)) { bindings.reportError("현재 배정에서 직접 만든 원고 동작만 되돌릴 수 있습니다. 입력 내용은 유지됩니다."); return false; }
-    if (bindings.getPending().length && !bindings.flushPending()) { bindings.reportError("대기 획을 보존했습니다. 저장·동기화 경계가 끝난 뒤 되돌리기를 다시 시도하세요."); return false; }
+    if (!can(direction)) { bindings.reportError("현재 배정에서 직접 만든 원고 동작만 되돌릴 수 있어요. 입력 내용은 유지돼요."); return false; }
+    if (bindings.getPending().length && !bindings.flushPending()) { bindings.reportError("대기 획을 보존했어요. 저장·동기화 경계가 끝난 뒤 되돌리기를 다시 시도하세요."); return false; }
     if (bindings.blocked() || bindings.entryKind(direction) === "sidecar") return false;
     const value = candidate(direction);
-    if (!value || !admitStudioScopedPagesCommit({ owner: bindings.owner, reportError: bindings.reportError, lockMessage: () => "현재 담당 원고만 되돌릴 수 있습니다.",
+    if (!value || !admitStudioScopedPagesCommit({ owner: bindings.owner, reportError: bindings.reportError, lockMessage: () => "현재 담당 원고만 되돌릴 수 있어요.",
       previous: value.previous, next: value.next, history: direction }) || !bindings.publish(value.previous, value.next)) return false;
     bindings.onApplied(direction, value.next, value.nextIndex); return true;
   };

@@ -6,7 +6,7 @@ import { parseNestBoardMutation, type NestBoardMutation } from "@toonstudio/cont
 import { AdminNestjsQualityRepository } from "./admin-nestjs-quality.repository";
 
 function actor(userId?: string): string {
-  if (!userId) throw new UnauthorizedException("로그인이 필요합니다.");
+  if (!userId) throw new UnauthorizedException("로그인이 필요해요.");
   return userId;
 }
 
@@ -38,7 +38,7 @@ export class AdminNestjsQualityController {
   history(@Param("revision") revision: string, @Headers("x-user-id") userId?: string) {
     const actorId = actor(userId);
     if (!/^[1-9]\d{0,9}$/u.test(revision) || Number(revision) > 2_147_483_647) {
-      throw new BadRequestException("유효한 변경 이력 번호가 필요합니다.");
+      throw new BadRequestException("유효한 변경 이력 번호가 필요해요.");
     }
     return this.repository.history(actorId, Number(revision));
   }

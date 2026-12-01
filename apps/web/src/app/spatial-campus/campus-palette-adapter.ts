@@ -34,7 +34,7 @@ export async function saveCampusPaletteToStudio(
   load: () => Promise<CampusPalettePort> = loadCampusPalettePort,
 ): Promise<CampusPaletteReceipt> {
   if (!Array.isArray(colors) || colors.length === 0 || colors.length > 16 || colors.some((color) => typeof color !== "string" || !HEX.test(color))) {
-    throw new Error("Studio에 보낼 팔레트 색상 형식이 올바르지 않습니다.");
+    throw new Error("Studio에 보낼 팔레트 색상 형식이 올바르지 않아요.");
   }
   assertCurrent();
   const port = await load();

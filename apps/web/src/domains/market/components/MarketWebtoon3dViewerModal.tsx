@@ -84,7 +84,7 @@ export function MarketWebtoon3dViewerModal({
                 {assetTitle} · 3D 렌더 모드 예시
               </h2>
               <p className="text-[0.68rem] text-fg-3">
-                아래 도형은 렌더 모드를 설명하는 예시이며 이 에셋의 실제 메시가 아닙니다. 실제 모델과 지원 기능은 Studio에서 확인하세요.
+                아래 도형은 렌더 모드를 설명하는 예시이며 이 소재의 실제 메시가 아니에요. 실제 모델과 지원 기능은 Studio에서 확인하세요.
               </p>
             </div>
           </div>
@@ -271,7 +271,7 @@ export function MarketWebtoon3dViewerModal({
                 href={`/studio?installMarketResource=${encodeURIComponent(studioResourceId)}&assetMarket=community`}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 font-bold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                Studio에서 실제 에셋 확인
+                Studio에서 실제 소재 확인
               </Link>
             ) : null}
             {!studioResourceId && onImportToStudio && (

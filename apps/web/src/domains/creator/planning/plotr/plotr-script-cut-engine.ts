@@ -301,7 +301,7 @@ export function auditReverseShotAxis(
         cutId: curr.id,
         previousCutId: prev.id,
         locationName: curr.locationName,
-        messageKo: `${prev.sceneTitle}(${prevSpeaker}) → ${curr.sceneTitle}(${currSpeaker})가 같은 장소('${curr.locationName}')에서 같은 카메라 축(${curr.cameraSide === "left" ? "좌측" : "우측"})에 겹쳐 180° 시선 축이 흔들립니다.`,
+        messageKo: `${prev.sceneTitle}(${prevSpeaker}) → ${curr.sceneTitle}(${currSpeaker})가 같은 장소('${curr.locationName}')에서 같은 카메라 축(${curr.cameraSide === "left" ? "좌측" : "우측"})에 겹쳐 180° 시선 축이 흔들려요.`,
       });
     }
   }

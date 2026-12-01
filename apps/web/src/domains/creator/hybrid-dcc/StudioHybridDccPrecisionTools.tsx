@@ -34,19 +34,19 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
       const assetId = workspace.activeAssetId;
       if (!assetId) return { error: subStatusText("studio.subStatus.precision.noObject", "3D 화면에서 오브젝트를 선택하세요.") };
       const transform = workspace.session.state.objectTransforms[assetId];
-      if (!transform) return { error: subStatusText("studio.subStatus.precision.noTransform", "선택한 오브젝트에 저장된 변환이 없습니다.") };
+      if (!transform) return { error: subStatusText("studio.subStatus.precision.noTransform", "선택한 오브젝트에 저장된 변환이 없어요.") };
       const asset = deriveStudioHybridDccViewportSnapshot(workspace).assets.find((item) => item.assetId === assetId);
-      if (!asset) return { error: subStatusText("studio.subStatus.precision.hiddenObject", "숨겨졌거나 표시할 수 없는 오브젝트는 정밀 편집할 수 없습니다.") };
+      if (!asset) return { error: subStatusText("studio.subStatus.precision.hiddenObject", "숨겨졌거나 표시할 수 없는 오브젝트는 정밀 편집할 수 없어요.") };
       return { assetId, transform, bounds: measureStudioHybridDccPrecisionBounds(asset.positions, transform) };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : subStatusText("studio.subStatus.precision.measureFailed", "메시를 측정하지 못했습니다.") };
+      return { error: error instanceof Error ? error.message : subStatusText("studio.subStatus.precision.measureFailed", "메시를 측정하지 못했어요.") };
     }
   }, [workspace]);
   const unavailable = measurement.error
     ?? (editingDisabled ? subStatusText("studio.subStatus.precision.editingBusy", "다른 편집이 완료된 뒤 적용하세요.") : undefined)
-    ?? (componentSelection && componentSelection.mode !== "object" ? subStatusText("studio.subStatus.precision.objectMode", "오브젝트 모드에서 사용하세요. 메시 요소는 변경하지 않습니다.") : undefined)
-    ?? (onSculptStroke || sculptGesture ? subStatusText("studio.subStatus.precision.sculptMode", "조형 모드에서는 오브젝트 정밀 변환을 잠시 사용할 수 없습니다.") : undefined)
-    ?? (!onCommitAssetTransform ? subStatusText("studio.subStatus.precision.readOnly", "이 화면은 읽기 전용입니다.") : undefined);
+    ?? (componentSelection && componentSelection.mode !== "object" ? subStatusText("studio.subStatus.precision.objectMode", "오브젝트 모드에서 사용하세요. 메시 요소는 변경하지 않아요.") : undefined)
+    ?? (onSculptStroke || sculptGesture ? subStatusText("studio.subStatus.precision.sculptMode", "조형 모드에서는 오브젝트 정밀 변환을 잠시 사용할 수 없어요.") : undefined)
+    ?? (!onCommitAssetTransform ? subStatusText("studio.subStatus.precision.readOnly", "이 화면은 읽기 전용이에요.") : undefined);
   const candidate = (() => {
     if (!measurement.transform || !measurement.bounds) return { error: measurement.error };
     try {
@@ -76,13 +76,13 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
     try {
       const next = create();
       if (hashStudioHybridDccObjectTransform(next) === hashStudioHybridDccObjectTransform(measurement.transform)) {
-        setFeedback(subStatusText("studio.subStatus.precision.noChange", "변경할 값이 없습니다."));
+        setFeedback(subStatusText("studio.subStatus.precision.noChange", "변경할 값이 없어요."));
         return;
       }
       onCommitAssetTransform(measurement.assetId, next);
-      setFeedback(subStatusText("studio.subStatus.precision.requested", "변환을 요청했습니다. 실행 결과는 편집기 상태와 되돌리기 기록에서 확인하세요."));
+      setFeedback(subStatusText("studio.subStatus.precision.requested", "변환을 요청했어요. 실행 결과는 편집기 상태와 되돌리기 기록에서 확인하세요."));
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : subStatusText("studio.subStatus.precision.applyFailed", "변환을 적용하지 못했습니다."));
+      setActionError(error instanceof Error ? error.message : subStatusText("studio.subStatus.precision.applyFailed", "변환을 적용하지 못했어요."));
     }
   };
   const changeKind = (next: StudioHybridDccPrecisionKind) => {
@@ -95,8 +95,8 @@ function PrecisionEditor(props: StudioHybridDccViewportProps) {
   return (
     <div className="space-y-3 border-t border-line p-3" data-studio-hybrid-dcc-precision-editor="true">
       <p className="text-[11px] leading-relaxed text-fg-3" id={`${id}-help`}>
-        단위 수식 예: 1m+25cm · 90deg/2 · 110%. 이동은 거리, 회전은 증분, 크기는 배율입니다.
-        목표 치수는 월드 경계 기준이며 비율을 유지합니다. 원본 메시를 굽지 않고 기존 되돌리기 명령으로 적용합니다.
+        단위 수식 예: 1m+25cm · 90deg/2 · 110%. 이동은 거리, 회전은 증분, 크기는 배율이에요.
+        목표 치수는 월드 경계 기준이며 비율을 유지해요. 원본 메시를 굽지 않고 기존 되돌리기 명령으로 적용해요.
       </p>
       {unavailable ? <p role="status" className="text-xs text-fg-3">{unavailable}</p> : null}
       <form onSubmit={(event) => {

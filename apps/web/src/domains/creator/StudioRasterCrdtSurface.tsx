@@ -258,7 +258,7 @@ export function StudioRasterCrdtSurface({
         if (!active || controller.signal.aborted || generationRef.current !== generation) return;
         callbacksRef.current.onConflict?.(result.conflictedOperationIds);
         callbacksRef.current.onError?.(
-          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해 벡터 원본으로 복구했습니다.`
+          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해서 벡터 원본으로 되돌렸어요.`
         );
         return;
       }
@@ -268,7 +268,7 @@ export function StudioRasterCrdtSurface({
           (operationId, index) => operationId !== visibleSourceSnapshot[index]?.operationId
         )
       ) {
-        throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.orderMismatch", "픽셀 재생 결과가 현재 벡터 원본 순서와 일치하지 않습니다."));
+        throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.orderMismatch", "픽셀 재생 결과가 현재 벡터 원본 순서와 일치하지 않아요."));
       }
       // A viewport with no promoted ink needs no renderer handoff. Keeping every vector mounted is
       // both cheaper and safer than authorizing a complete but fully transparent tile frame.
@@ -277,7 +277,7 @@ export function StudioRasterCrdtSurface({
         const source = sourceById.get(operationId);
         const operation = log.operations.find((candidate) => candidate.operationId === operationId);
         if (!source || !operation) {
-          throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.sourceUnverifiable", "표시할 픽셀 작업의 벡터 원본을 확인할 수 없습니다."));
+          throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.sourceUnverifiable", "표시할 픽셀 작업의 벡터 원본을 확인할 수 없어요."));
         }
         const cached = semanticHashCacheRef.current.get(operationId);
         const actualSha256 = cached?.semanticParameters === source.semanticParameters
@@ -291,7 +291,7 @@ export function StudioRasterCrdtSurface({
           sha256: actualSha256,
         });
         if (actualSha256 !== operation.semanticParametersSha256) {
-          throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.sourceChangedStopped", "벡터 원본이 변경되어 안전한 픽셀 표시를 중단했습니다."));
+          throw new Error(panelStatusText("studio.panelStatus.rasterCrdt.sourceChangedStopped", "벡터 원본이 변경되어 안전한 픽셀 표시를 중단했어요."));
         }
       }
       if (!active || controller.signal.aborted || generationRef.current !== generation) return;
@@ -320,7 +320,7 @@ export function StudioRasterCrdtSurface({
         studioRasterReplayErrorInfoFromCause(cause) ??
           (cause instanceof Error
             ? cause.message
-            : panelStatusText("studio.panelStatus.rasterCrdt.replayFailed", "실시간 픽셀 캔버스를 재생하지 못했습니다."))
+            : panelStatusText("studio.panelStatus.rasterCrdt.replayFailed", "실시간 픽셀 캔버스를 재생하지 못했어요."))
       );
     });
 
@@ -385,7 +385,7 @@ export function StudioRasterCrdtSurface({
       onPresentationResult={(result) => {
         if (result.status === "ready" || result.status === "stale") return;
         callbacksRef.current.onError?.(
-          panelStatusText("studio.panelStatus.rasterCrdt.presentationStopped", {"reason": result.reason}, "실시간 픽셀 표시가 안전하게 중단되었습니다 ({reason}).")
+          panelStatusText("studio.panelStatus.rasterCrdt.presentationStopped", {"reason": result.reason}, "실시간 픽셀 표시가 안전하게 중단됐어요 ({reason}).")
         );
       }}
     />

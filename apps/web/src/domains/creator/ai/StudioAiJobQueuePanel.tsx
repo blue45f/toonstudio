@@ -30,6 +30,7 @@ export interface StudioAiJobQueuePanelProps {
   readonly onCreateFirstJob?: () => void;
   readonly onConfirm?: (jobId: string, accepted: boolean) => void;
   readonly onApprove?: (jobId: string) => void;
+  readonly clipboardCopy?: { readonly description: string; readonly actionLabel: string; readonly completeLabel: string };
   readonly onApply?: (jobId: string, mode: StudioAiApplicationMode) => void;
   readonly onRetry?: (jobId: string) => void;
   readonly onCancel?: (jobId: string) => void;
@@ -107,6 +108,7 @@ export function StudioAiJobQueuePanel({
   onCreateFirstJob,
   onConfirm,
   onApprove,
+  clipboardCopy,
   onApply,
   onRetry,
   onCancel,
@@ -142,7 +144,7 @@ export function StudioAiJobQueuePanel({
           )}
         </div>
         <p className="text-xs text-fg-3 [word-break:keep-all]">
-          원본 원고를 자동 덮어쓰지 않으며, 승인한 결과만 사본 또는 선택 영역에 적용합니다.
+          {clipboardCopy?.description ?? "원본 원고를 자동 덮어쓰지 않으며, 승인한 결과만 사본 또는 선택 영역에 적용해요."}
         </p>
       </header>
 
@@ -154,7 +156,7 @@ export function StudioAiJobQueuePanel({
           <div className="flex items-start gap-2">
             <AlertTriangle size={15} className="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
             <div className="space-y-0.5">
-              <p className="font-semibold text-bad">작업 대기열을 불러오지 못했습니다</p>
+              <p className="font-semibold text-bad">작업 대기열을 불러오지 못했어요</p>
               <p className="text-fg-2 [word-break:keep-all]">{errorMessage}</p>
             </div>
           </div>
@@ -190,10 +192,10 @@ export function StudioAiJobQueuePanel({
         <div className="mt-3 flex flex-col items-start gap-3 rounded-xl bg-card/60 p-4">
           <div className="space-y-1">
             <p className="text-sm font-medium text-fg [word-break:keep-all]">
-              진행 중인 AI 검토 작업이 없습니다
+              진행 중인 AI 검토 작업이 없어요
             </p>
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              선화 정리, 밑색 채색, 대사 다듬기 초안을 요청하면 이 대기열에서 미리보기 확인 후 안전하게 사본으로 반영할 수 있습니다.
+              선화 정리, 밑색 채색, 대사 다듬기 초안을 요청하면 이 대기열에서 미리보기 확인 후 안전하게 사본으로 반영할 수 있어요.
             </p>
           </div>
           {onCreateFirstJob && (
@@ -234,7 +236,7 @@ export function StudioAiJobQueuePanel({
                         )}
                       >
                         <StatusIcon status={job.status} />
-                        {stateInfo.labelKo}
+                        {clipboardCopy && job.status === "applied" ? clipboardCopy.completeLabel : stateInfo.labelKo}
                       </span>
                       <span className="text-xs font-semibold text-fg">
                         {SKILL_LABELS_KO[job.skill]}
@@ -305,13 +307,13 @@ export function StudioAiJobQueuePanel({
                   </div>
                 )}
 
-                {job.application && (
+                {!clipboardCopy && job.application && (
                   <p className="text-xs text-good">
                     {job.application.mode === "selection" ? "선택 영역" : "새 사본 레이어"}에{" "}
                     <span className="font-display font-semibold tnum">
                       {job.application.createdObjectIds.length}
                     </span>
-                    개 요소를 비파괴 반영했습니다.
+                    개 요소를 비파괴 반영했어요.
                   </p>
                 )}
 
@@ -361,9 +363,9 @@ export function StudioAiJobQueuePanel({
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
                       >
                         <CopyPlus size={13} aria-hidden="true" />
-                        사본으로 적용
+                        {clipboardCopy?.actionLabel ?? "사본으로 적용"}
                       </button>
-                      {job.request.selectionId && (
+                      {!clipboardCopy && job.request.selectionId && (
                         <button
                           type="button"
                           onClick={() => onApply(job.id, "selection")}

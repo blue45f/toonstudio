@@ -1,6 +1,7 @@
 import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowLeft, ArrowRight, Boxes, Check, ClipboardCheck, Cpu, FileText, LayoutGrid, Network, Palette, PanelsTopLeft, Presentation, Save, Sparkles, type LucideIcon } from "lucide-react";
 
+import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
 
 import Link from "@/shared/navigation/router-link";
@@ -39,7 +40,7 @@ const HANDOFF_ICONS: Readonly<Record<(typeof WORKFLOW_HANDOFFS)[number]["id"], L
 
 /** 제작 과정을 읽은 뒤 이어 볼 곳: 전체 기능 지도와, 이 흐름을 만든 기술 자료(아키텍처 해설·제작 스토리·발표 모드·도감). */
 const MORE_LINKS = [
-  { href: "/features", icon: LayoutGrid, ko: "전체 기능 한눈에", en: "All features at a glance" },
+  { href: "/features", icon: LayoutGrid, ko: "전체 기능 보기", en: "All features at a glance" },
   { href: "/about/technology/architecture", icon: Network, ko: "기술 아키텍처 해설", en: "Architecture guide" },
   { href: "/about/technology/story", icon: Cpu, ko: "기술 제작 스토리", en: "Engineering story" },
   { href: "/about/technology/deck", icon: Presentation, ko: "기술 발표 모드", en: "Engineering presentation mode" },
@@ -153,80 +154,82 @@ export function WebtoonWorkflowPage() {
   });
 
   return (
-    <Container size="wide" className={INTRO_PAGE}>
-      <HeroBlock
-        eyebrow="WORKFLOW · IDEA TO RELEASE"
-        title={bi("웹툰은 한 번에 그려지지 않습니다.", "A webtoon is not drawn in a single step.")}
-        lede={bi("기획에서 연재 운영까지 일곱 단계. 지금 있는 단계를 골라 바로 시작하세요.", "Seven stages from planning to release. Pick the one you are in and start there.")}
-        actions={(
-          <IntroActions
-            primary={{ href: "/story-lab", label: bi("기획부터 시작하기", "Start with planning") }}
-            secondary={{ href: "/studio/new", label: bi("새 작품 만들기", "Create a new work"), icon: Palette }}
-          />
-        )}
-      />
-
-      <AboutSectionNav variant="compact" className="mt-4" />
-
-      <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
-        <IntroSectionHeading
-          id="workflow-all-stages-title"
-          eyebrow={eyebrow("THE SEVEN-STAGE FLOW")}
-          title={bi("기획에서 연재 운영까지, 단계를 눌러 보세요.", "From planning to release. Tap a stage.")}
-        />
-        <IntroTabs
-          tabs={tabs}
-          fallback="plan"
-          label={bi("웹툰 제작 7단계", "Seven production stages")}
-          idPrefix="workflow-stage"
-          param="stage"
-          anchors={WORKFLOW_STAGE_ANCHORS}
-          mount="all"
-          className="mt-5"
-          tabsClassName="[&_button]:min-h-11"
-          panelClassName="mt-4 rounded-[1.75rem] border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
-        >
-          {(id, api) => {
-            const index = WORKFLOW_STAGES.findIndex((stage) => stage.id === id);
-            const stage = WORKFLOW_STAGES[index];
-            return stage ? <WorkflowStagePanel stage={stage} index={index} api={api} /> : null;
-          }}
-        </IntroTabs>
-      </section>
-
-      <section className={INTRO_SECTION} aria-labelledby="workflow-handoff-title">
-        <IntroSectionHeading
-          id="workflow-handoff-title"
-          eyebrow={eyebrow("WHEN ROLES ARE SEPARATE")}
-          title={bi("스토리와 그림 담당이 달라도 흐름은 이어집니다.", "The flow continues even when story and art are different people.")}
-        />
-        <IntroStepStrip steps={handoffs} label={bi("역할별 인수인계", "Role handoffs")} className="mt-5" />
-        <IntroNote
-          icon={Save}
-          className="mt-5"
-          action={(
-            <Link href="/studio" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:text-accent-2">
-              {bi("내 작업으로 이동", "Go to My work")}<ArrowRight size={15} aria-hidden="true" />
-            </Link>
+    <DocumentToneSurface kind="explanation">
+      <Container size="wide" className={INTRO_PAGE}>
+        <HeroBlock
+          eyebrow="WORKFLOW · IDEA TO RELEASE"
+          title={bi("웹툰은 한 번에 그려지지 않습니다.", "A webtoon is not drawn in a single step.")}
+          lede={bi("기획에서 연재 운영까지 일곱 단계로 나뉩니다. 지금 있는 단계를 골라 바로 시작할 수 있습니다.", "Seven stages from planning to release. Pick the one you are in and start there.")}
+          actions={(
+            <IntroActions
+              primary={{ href: "/story-lab", label: bi("기획부터 시작하기", "Start with planning") }}
+              secondary={{ href: "/studio/new", label: bi("새 작품 만들기", "Create a new work"), icon: Palette }}
+            />
           )}
-        >
-          {bi("마지막 행동은 '게시'가 아니라 '안전하게 남기기'입니다. 저장이 기본, 공개는 선택하는 다음 단계예요.", "The last action is safe keeping, not mandatory publishing. Saving is the default; publishing is an optional next step.")}
-        </IntroNote>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1" aria-label={bi("더 알아보기", "Learn more")}>
-          {MORE_LINKS.map((link) => {
-            const Icon = link.icon;
-            return (
-              <li key={link.href}>
-                <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-fg">
-                  <Icon size={15} className="text-accent" aria-hidden="true" />{bi(link.ko, link.en)}<ArrowRight size={13} aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+        />
 
-      <AboutJourneyPager current="/about/workflow" className="mt-2" />
-    </Container>
+        <AboutSectionNav variant="compact" className="mt-4" />
+
+        <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="workflow-all-stages-title">
+          <IntroSectionHeading
+            id="workflow-all-stages-title"
+            eyebrow={eyebrow("THE SEVEN-STAGE FLOW")}
+            title={bi("기획에서 연재 운영까지, 단계를 누르면 자세히 볼 수 있습니다.", "From planning to release. Tap a stage.")}
+          />
+          <IntroTabs
+            tabs={tabs}
+            fallback="plan"
+            label={bi("웹툰 제작 7단계", "Seven production stages")}
+            idPrefix="workflow-stage"
+            param="stage"
+            anchors={WORKFLOW_STAGE_ANCHORS}
+            mount="all"
+            className="mt-5"
+            tabsClassName="[&_button]:min-h-11"
+            panelClassName="mt-4 rounded-[1.75rem] border border-line/70 bg-panel/45 p-4 sm:p-6 lg:p-8"
+          >
+            {(id, api) => {
+              const index = WORKFLOW_STAGES.findIndex((stage) => stage.id === id);
+              const stage = WORKFLOW_STAGES[index];
+              return stage ? <WorkflowStagePanel stage={stage} index={index} api={api} /> : null;
+            }}
+          </IntroTabs>
+        </section>
+
+        <section className={INTRO_SECTION} aria-labelledby="workflow-handoff-title">
+          <IntroSectionHeading
+            id="workflow-handoff-title"
+            eyebrow={eyebrow("WHEN ROLES ARE SEPARATE")}
+            title={bi("스토리와 그림 담당이 달라도 흐름은 이어집니다.", "The flow continues even when story and art are different people.")}
+          />
+          <IntroStepStrip steps={handoffs} label={bi("역할별 인수인계", "Role handoffs")} className="mt-5" />
+          <IntroNote
+            icon={Save}
+            className="mt-5"
+            action={(
+              <Link href="/studio" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:text-accent-2">
+                {bi("내 작업으로 이동", "Go to My work")}<ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            )}
+          >
+            {bi("마지막 행동은 '게시'가 아니라 '안전하게 남기기'입니다. 저장이 기본이고, 공개는 그다음에 고르는 단계입니다.", "The last action is safe keeping, not mandatory publishing. Saving is the default; publishing is an optional next step.")}
+          </IntroNote>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1" aria-label={bi("더 알아보기", "Learn more")}>
+            {MORE_LINKS.map((link) => {
+              const Icon = link.icon;
+              return (
+                <li key={link.href}>
+                  <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-fg">
+                    <Icon size={15} className="text-accent" aria-hidden="true" />{bi(link.ko, link.en)}<ArrowRight size={13} aria-hidden="true" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <AboutJourneyPager current="/about/workflow" className="mt-2" />
+      </Container>
+    </DocumentToneSurface>
   );
 }

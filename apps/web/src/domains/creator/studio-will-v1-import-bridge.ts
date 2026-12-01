@@ -41,7 +41,7 @@ export const STUDIO_WILL_V1_IMPORT_ACCEPT =
 export const STUDIO_WILL_V1_IMPORT_PROFILE_LABEL =
   "ToonStudio bounded WILL v1 Annex B public-spec profile" as const;
 export const STUDIO_WILL_V1_IMPORT_DISCLAIMER =
-  "ToonStudio의 공개 명세 기반 bounded profile만 가져오며 Wacom 공식 SDK·인증 파일 호환을 보증하지 않습니다." as const;
+  "ToonStudio의 공개 명세 기반 bounded profile만 가져오며 Wacom 공식 SDK·인증 파일 호환을 보증하지 않아요." as const;
 
 /** Matches the persisted project schema and the CRDT page mutation boundary. */
 export const STUDIO_WILL_V1_IMPORT_MAX_ELEMENTS_PER_PAGE = 10_000;

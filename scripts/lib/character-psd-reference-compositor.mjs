@@ -1,7 +1,10 @@
 /**
  * Independent reference for the restricted Character PSD raster stack. It never reads the
- * document's merged image or imports its producer/math. The installed codec returns PSD records
- * bottom-to-top, verified against a native-saved file; compositing follows W3C Compositing Level 1.
+ * document's merged image or imports its producer/math. Layer order is the PSD record order that
+ * ag-psd reads and writes: `children[0]` is the bottom layer and a clipping layer clips to the
+ * nearest non-clipping layer below it (earlier in the array). psd-tools' compositor and ImageMagick
+ * draw an ag-psd document the same way; ag-psd's README_PSD describes the opposite order.
+ * Compositing follows W3C Compositing Level 1 sections 6, 8 and 10.
  * https://www.w3.org/TR/compositing-1/
  * This is a byte/sRGB reference, not a Photoshop/CSP application-compatibility claim.
  */
@@ -90,7 +93,7 @@ export function compositeCharacterPsdLayers(psd) {
         throw new Error('클리핑 체인의 기준 레이어가 없습니다.');
       }
       const chain = [];
-      while (layers[index + 1]?.clipping) chain.push(layers[++index]);
+      while (index + 1 < layers.length && layers[index + 1].clipping) chain.push(layers[++index]);
       // 밑 레이어를 숨기면 그 위의 클리핑 레이어도 보이지 않는다.
       if (layer.hidden) continue;
       const pixels = layerPixels(layer, depth);

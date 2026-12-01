@@ -203,7 +203,7 @@ function RevealPage({
           className="block w-full"
           fallback={
             <span className="grid aspect-[3/4] w-full place-items-center bg-raised/40 text-xs text-fg-3">
-              {r3c07StatusText("studio.panelStatus.r3c07.webtoonFx.imageLoadFailed", "이미지를 불러올 수 없습니다.")}
+              {r3c07StatusText("studio.panelStatus.r3c07.webtoonFx.imageLoadFailed", "이미지를 불러올 수 없어요.")}
             </span>
           }
         />
@@ -514,7 +514,7 @@ export function WebtoonFxPlayer({
     <>
       <div className="relative mb-8 overflow-hidden rounded-2xl border border-line bg-panel">
         {pages.length === 0 ? (
-          <p className="px-4 py-16 text-center text-sm text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.webtoonFx.pagesEmpty", "표시할 페이지가 없습니다.")}</p>
+          <p className="px-4 py-16 text-center text-sm text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.webtoonFx.pagesEmpty", "표시할 페이지가 없어요.")}</p>
         ) : (
           pages.map((page, index) => {
             const cut = cutFx(fx, index); // 컷별 리빌(상속 포함) + 강조 + 연출 마크 + 오디오 연출

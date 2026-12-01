@@ -1041,7 +1041,7 @@ export class StudioProductionBibleLocalRepository {
         backend: "memory",
         persisted: false,
         localOnly: true,
-        warning: "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지합니다.",
+        warning: "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지해요.",
       };
     }
     const warnings: string[] = [];
@@ -1060,10 +1060,10 @@ export class StudioProductionBibleLocalRepository {
               localOnly: true,
             };
           }
-          warnings.push(`IndexedDB 레거시 바이블을 가져오지 않았습니다: ${resolveStudioProductionBibleImportError(imported.error)}`);
+          warnings.push(`IndexedDB에 있던 예전 바이블을 가져오지 않았어요: ${resolveStudioProductionBibleImportError(imported.error)}`);
         }
       } catch {
-        warnings.push("IndexedDB를 읽지 못해 로컬 저장소로 전환했습니다.");
+        warnings.push("IndexedDB를 읽지 못해 로컬 저장소로 바꿨어요.");
       }
     }
 
@@ -1083,10 +1083,10 @@ export class StudioProductionBibleLocalRepository {
               ...(warningText(warnings) ? { warning: warningText(warnings) } : {}),
             };
           }
-          warnings.push(`localStorage 레거시 바이블을 가져오지 않았습니다: ${resolveStudioProductionBibleImportError(imported.error)}`);
+          warnings.push(`localStorage에 있던 예전 바이블을 가져오지 않았어요: ${resolveStudioProductionBibleImportError(imported.error)}`);
         }
       } catch {
-        warnings.push("localStorage를 읽지 못해 메모리 복구본을 사용합니다.");
+        warnings.push("localStorage를 읽지 못해 메모리에 있는 복구본을 써요.");
       }
     }
 
@@ -1114,7 +1114,7 @@ export class StudioProductionBibleLocalRepository {
         backend: "memory",
         persisted: false,
         localOnly: true,
-        warning: "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지합니다.",
+        warning: "저장 키가 없어 이 세션의 메모리에서만 바이블을 유지해요.",
       };
     }
     this.memory.set(normalizedKey, bible);
@@ -1128,7 +1128,7 @@ export class StudioProductionBibleLocalRepository {
           try {
             localStorage.setItem(normalizedKey, serialized);
           } catch {
-            warnings.push("IndexedDB 저장은 완료됐지만 localStorage 복구 사본은 만들지 못했습니다.");
+            warnings.push("IndexedDB에는 저장했지만 localStorage 복구 사본은 만들지 못했어요.");
           }
         }
         return {
@@ -1139,7 +1139,7 @@ export class StudioProductionBibleLocalRepository {
           ...(warningText(warnings) ? { warning: warningText(warnings) } : {}),
         };
       } catch {
-        warnings.push("IndexedDB 저장에 실패해 localStorage로 전환했습니다.");
+        warnings.push("IndexedDB에 저장하지 못해 localStorage로 바꿨어요.");
       }
     }
 
@@ -1155,11 +1155,11 @@ export class StudioProductionBibleLocalRepository {
           ...(warningText(warnings) ? { warning: warningText(warnings) } : {}),
         };
       } catch {
-        warnings.push("localStorage 저장도 실패했습니다.");
+        warnings.push("localStorage에도 저장하지 못했어요.");
       }
     }
 
-    warnings.push("새로고침 전까지만 메모리에서 변경을 유지합니다.");
+    warnings.push("새로고침하기 전까지만 메모리에 변경 내용을 남겨 둬요.");
     return {
       bible,
       backend: "memory",

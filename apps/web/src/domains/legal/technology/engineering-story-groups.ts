@@ -19,7 +19,7 @@ export const ENGINEERING_STORY_GROUPS = [
   {
     id: "foundation",
     title: t("제품과 구조", "Product and structure"),
-    intro: t("왜 브라우저 제작실인가, 경계를 어떻게 나눴나", "Why a browser studio, and how the boundaries were drawn"),
+    intro: t("왜 브라우저 제작실인지, 경계를 어떻게 나눴는지", "Why a browser studio, and how the boundaries were drawn"),
     chapterIds: ["product-intent", "architecture", "open-source", "nextgen-web-experiments"],
   },
   {
@@ -54,7 +54,7 @@ export const ENGINEERING_STORY_GROUPS = [
   },
   {
     id: "trust",
-    title: t("계정·공유·권리", "Accounts, sharing and rights"),
+    title: t("계정과 공유, 권리", "Accounts, sharing and rights"),
     intro: t("로그인, 공유, 라이선스와 데이터 출처", "Sign-in, sharing, licenses and data provenance"),
     chapterIds: ["authentication", "social-identity-lifecycle", "share-distribution-boundary", "licenses", "crawling", "open-api-data", "content-addressing"],
   },

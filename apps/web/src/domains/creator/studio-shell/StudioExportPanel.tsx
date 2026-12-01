@@ -1,13 +1,14 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   FileCheck2,
+  Film,
   Globe2,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -40,6 +41,12 @@ import { useStudioExportPanelController } from "./useStudioExportPanelController
 
 const StudioNextGenWebPlatformHub = lazy(
   () => import("../nextgen-web-platform/StudioNextGenWebPlatformHub"),
+);
+
+const StudioPublishMarketingPackPanel = lazy(() =>
+  import("../publish-marketing-pack/StudioPublishMarketingPackPanel").then((module) => ({
+    default: module.StudioPublishMarketingPackPanel,
+  })),
 );
 
 /**
@@ -91,6 +98,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
 
   const [publishProfile, setPublishProfile] = useState<StudioPublishProfile>("generic");
   const [nextGenHubOpen, setNextGenHubOpen] = useState(false);
+  const [marketingPackOpen, setMarketingPackOpen] = useState(false);
   const estimatedMb = Math.max(
     0.1,
     Math.round((draft.estimatedFileSizeBytes / 1024 / 1024) * 10) / 10,
@@ -185,7 +193,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
           </h2>
           <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-fg-2">
             {bt(
-              "연재 플랫폼이나 SNS·인쇄 용도를 선택하면 현재 원고 크기와 권장 규격을 비교해 드립니다. 내 기기에 이미지·PDF로 저장하거나 커뮤니티 공개 게시로 이어 가세요.",
+              "연재 플랫폼이나 SNS·인쇄 용도를 선택하면 현재 원고 크기와 권장 규격을 비교해 드려요. 내 기기에 이미지·PDF로 저장하거나 커뮤니티 공개 게시로 이어 가세요.",
               "Select a webtoon platform, social feed, or print target to compare your manuscript dimensions with recommended specs, then export locally or publish to the community.",
             )}
           </p>
@@ -399,11 +407,11 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
       >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-extrabold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span className="inline-flex items-center gap-2">
-            <Sparkles size={15} className="shrink-0 text-accent" aria-hidden="true" />
+            <Film size={15} className="shrink-0 text-accent" aria-hidden="true" />
             <span>
               {bt(
-                "30초 컷츠·차세대 웹 도구 (빠른 인코딩 · 60초 첫 1컷 가이드)",
-                "30s Cuts & Next-Gen Web Tools (Fast Export · 60s Guide)",
+                "30초 컷츠 · 빠른 웹 인코딩 도구 (60초 첫 1컷 가이드)",
+                "30s Cuts & Fast Web Export Tools (60s First-Panel Guide)",
               )}
             </span>
           </span>
@@ -418,7 +426,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                 role="status"
                 className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
               >
-                {bt("차세대 웹 도구와 30초 컷츠 익스포터를 불러오는 중입니다…", "Loading next-gen web tools & 30s Cuts exporter…")}
+                {bt("빠른 웹 인코딩 도구와 30초 컷츠 내보내기를 불러오는 중이에요…", "Loading fast web export & 30s Cuts tools…")}
               </div>
             }
           >
@@ -427,6 +435,48 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
               locale={locale}
               manuscriptWidth={draft.width}
               manuscriptHeight={draft.height}
+            />
+          </Suspense>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="studio-export-marketing-pack"
+        open={marketingPackOpen}
+        onToggle={(event) => setMarketingPackOpen(event.currentTarget.open)}
+        className="mt-4 min-w-0 rounded-2xl border border-line bg-panel/40 p-4"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+          <span className="inline-flex items-center gap-2">
+            <BookOpen size={15} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {bt(
+                "₩0 발행 마케팅·출판 패키지 (OG 1200×630 공유 카드 · 단행본 재단선 표지)",
+                "₩0 Marketing & Print Pack (OG 1200×630 Share Card · Print Cover Bleed Template)",
+              )}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+            {bt("펼쳐서 생성", "Open generator")}
+          </span>
+        </summary>
+        {marketingPackOpen ? (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
+              >
+                {bt(
+                  "OG 공유 카드·단행본 표지 생성기를 불러오는 중이에요…",
+                  "Loading OG share card & print cover generator…",
+                )}
+              </div>
+            }
+          >
+            <StudioPublishMarketingPackPanel
+              projectId={projectId}
+              seriesTitle={manuscript?.documentTitle}
             />
           </Suspense>
         ) : null}

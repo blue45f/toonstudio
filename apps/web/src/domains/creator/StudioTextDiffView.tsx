@@ -140,7 +140,7 @@ export function StudioTextDiffView({
         ) : null}
       </div>
       {diff.identical ? (
-        <p className="px-3 py-3 text-xs text-fg-3">두 버전의 대사가 같습니다.</p>
+        <p className="px-3 py-3 text-xs text-fg-3">두 버전의 대사가 같아요.</p>
       ) : (
         <ol className="divide-y divide-line/50 py-1" aria-label={`${title} 줄별 차이`}>
           {diff.lines.map((line, index) => (

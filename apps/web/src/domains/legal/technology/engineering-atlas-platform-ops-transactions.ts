@@ -24,7 +24,7 @@ const PAYMENT_IDEMPOTENCY_WEBHOOK_RECONCILE: EngineeringAtlasEntry = {
       "The scariest accidents in online payment are being charged twice and trusting an amount sent by the browser so that someone buys at a lower price. ToonStudio's support and market payments follow two principles. The amount is whatever the server wrote into the database when the order was made (the browser's amount is only for comparison), and when a reply is ambiguous it queries the payment provider for the status instead of approving again. It is like not re-sending a bank transfer when the screen says 'checking' but looking it up first.",
     ),
     t(
-      "후원 결제의 흐름. ① createOrder가 주문 ID와 금액을 READY로 저장하고 승인용 멱등 키(UUID)를 미리 발급합니다. ② confirm이 브라우저가 보낸 {paymentKey, orderId, amount}의 금액을 DB 금액과 대조하고, 이미 승인된 주문이면 그대로 돌려줍니다. ③ 결제사 승인 API를 부를 때 저장된 키를 Idempotency-Key 헤더로 보냅니다. ④ 타임아웃·네트워크 오류·5xx·429처럼 '성공했을 수도 있는' 실패(uncertain)면 재승인 대신 결제 조회로 최종 상태를 확인하고, 조회마저 실패하면 503으로 '확인 중'이라 안내합니다. ⑤ reconcile이 주문 ID·총액·통화(KRW)·상태를 서버 주문과 다시 대조한 뒤에만 반영합니다.",
+      "후원 결제의 흐름. ① createOrder가 주문 ID와 금액을 READY로 저장하고 승인용 멱등 키(UUID)를 미리 발급합니다. ② confirm이 브라우저가 보낸 {paymentKey, orderId, amount}의 금액을 DB 금액과 대조하고, 이미 승인된 주문이면 그대로 돌려줍니다. ③ 결제사 승인 API를 부를 때 저장된 키를 Idempotency-Key 헤더로 보냅니다. ④ 타임아웃·네트워크 오류, 5xx, 429처럼 '성공했을 수도 있는' 실패(uncertain)면 재승인 대신 결제 조회로 최종 상태를 확인하고, 조회마저 실패하면 503으로 '확인 중'이라 안내합니다. ⑤ reconcile이 주문 ID, 총액, 통화(KRW)·상태를 서버 주문과 다시 대조한 뒤에만 반영합니다.",
       "The support-payment flow: (1) createOrder stores the order ID and amount as READY and issues an approval idempotency key (a UUID) in advance. (2) confirm compares the amount in the browser's {paymentKey, orderId, amount} with the database amount and returns an already-approved order as is. (3) When calling the provider's approval API it sends the stored key as an Idempotency-Key header. (4) For a failure that might have succeeded, such as a timeout, network error, 5xx or 429 (uncertain), it checks the final state by querying instead of re-approving, and if even the query fails it answers 503 with a 'checking' notice. (5) reconcile applies the result only after matching order ID, total, currency (KRW) and status against the server's order.",
     ),
     t(
@@ -77,7 +77,7 @@ const PAYMENT_IDEMPOTENCY_WEBHOOK_RECONCILE: EngineeringAtlasEntry = {
     {
       feature: t("운영비 후원 결제", "Operating-cost support payments"),
       role: t(
-        "주문 생성·승인·웹훅·환불·재동기화를 한 서비스가 맡고, 승인 응답이 불확실하면 조회로 확정합니다. 관리자 화면에서 재동기화와 전액 취소를 부를 수 있습니다.",
+        "주문 생성, 승인, 웹훅, 환불, 재동기화를 한 서비스가 맡고, 승인 응답이 불확실하면 조회로 확정합니다. 관리자 화면에서 재동기화와 전액 취소를 부를 수 있습니다.",
         "One service handles order creation, approval, webhooks, refunds and resync, settling an uncertain approval by querying. Operators can trigger resync and full cancellation from the admin screen.",
       ),
       paths: [
@@ -214,7 +214,7 @@ const PAYMENT_IDEMPOTENCY_WEBHOOK_RECONCILE: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "웹훅 서명을 직접 검증하는 대신 '다시 물어보기'로 신뢰를 얻는 방식입니다. 실제 서비스는 결제 키 모드와 영수증 URL 검사(https만 허용, 후원 결제에 한함)를 더하고, 마켓은 상태 반영이 멱등이며 본문 해시 unique 는 이벤트 기록의 중복만 막습니다.",
+        "웹훅 서명을 직접 검증하는 대신 '다시 물어보기'로 신뢰를 얻는 방식입니다. 실제 서비스는 결제 키 모드와 영수증 URL 검사(https만 허용, 후원 결제에 한함)를 더하고, 마켓은 상태 반영이 멱등이며 본문 해시 unique는 이벤트 기록의 중복만 막습니다.",
         "Instead of verifying a webhook signature itself, trust comes from asking again. The real service adds payment key-mode and a receipt-URL check (https only, supporter payments only), and on the market side applying state is idempotent while the body-hash unique only prevents duplicate event records.",
       ),
       source: "apps/api/src/modules/supporter-payment/supporter-payment.service.ts",
@@ -226,7 +226,7 @@ const PAYMENT_IDEMPOTENCY_WEBHOOK_RECONCILE: EngineeringAtlasEntry = {
       title: "Toss Payments · Developer Center",
       url: "https://docs.tosspayments.com/reference",
       kind: "docs",
-      note: t("승인·조회·취소 API 레퍼런스", "Reference for the approve, query and cancel APIs"),
+      note: t("승인, 조회, 취소 API 레퍼런스", "Reference for the approve, query and cancel APIs"),
     },
     {
       title: "Stripe · Idempotent requests",
@@ -259,21 +259,21 @@ const PAYMENT_IDEMPOTENCY_WEBHOOK_RECONCILE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("웹훅 서명 검증은 하나요?", "Is the webhook signature verified?"),
+        question: t("웹훅 서명 검증은 합니까?", "Is the webhook signature verified?"),
         answer: t(
-          "이 코드는 서명 대신 '재조회'로 검증합니다. 웹훅 본문에서 식별자만 꺼내 결제사에 다시 묻고, 그 결과만 반영합니다. 중복 웹훅은 상태 반영이 멱등이라 결과가 같고, 마켓의 본문 해시 unique 는 이벤트 기록의 중복만 막습니다.",
+          "이 코드는 서명 대신 '재조회'로 검증합니다. 웹훅 본문에서 식별자만 꺼내 결제사에 다시 묻고, 그 결과만 반영합니다. 중복 웹훅은 상태 반영이 멱등이라 결과가 같고, 마켓의 본문 해시 unique는 이벤트 기록의 중복만 막습니다.",
           "This code verifies by re-querying instead of a signature: it takes identifiers from the body, asks the provider again and applies only that result. A duplicate webhook gives the same result because applying state is idempotent, and in the market the unique body hash only prevents duplicate event records.",
         ),
       },
       {
-        question: t("테스트 결제와 실결제가 섞이면요?", "What if test and live payments get mixed?"),
+        question: t("테스트 결제와 실결제가 섞이면 어떻게 됩니까?", "What if test and live payments get mixed?"),
         answer: t(
           "클라이언트 키와 시크릿 키의 test_/live_ 접두사가 같아야 하고, 주문에 모드를 저장한 뒤 모드가 다른 설정이면 503으로 거절합니다. live는 별도 허용 스위치가 있어야 합니다.",
           "The client and secret keys must share the test_ or live_ prefix, the mode is stored with the order, and a mismatching configuration is refused with 503. Live also needs a separate allow switch.",
         ),
       },
       {
-        question: t("지금 실제 결제가 켜져 있나요?", "Are real payments switched on right now?"),
+        question: t("지금 실제 결제가 켜져 있습니까?", "Are real payments switched on right now?"),
         answer: t(
           "확인하지 못했습니다. render.yaml은 스위치와 키를 값 없이 선언만 하고 '명시적 스위치와 키 쌍이 있어야 열린다'고 적습니다. 운영 활성 여부는 대시보드에서 확인해야 합니다.",
           "I could not confirm. render.yaml declares the switches and keys without values and states that they open only with explicit switches and a key pair. Whether it is active in production must be checked on the dashboard.",
@@ -305,7 +305,7 @@ const WALLET_RESERVE_CAPTURE_LEDGER: EngineeringAtlasEntry = {
   id: "wallet-reserve-capture-ledger",
   category: "platform-ops",
   name: "Wallet reserve-capture ledger",
-  title: t("예약 → 정산 2단계로 움직이는 크레딧 지갑 원장", "A credit-wallet ledger that moves in two steps: reserve, then settle"),
+  title: t("예약하고 정산하는 2단계 크레딧 지갑 원장", "A credit-wallet ledger that moves in two steps: reserve, then settle"),
   status: "configured",
   tagline: t(
     "잔액을 먼저 예약해 묶고 실제 사용량만 정산하며, 같은 요청은 몇 번을 보내도 같은 영수증을 받습니다.",
@@ -368,7 +368,7 @@ const WALLET_RESERVE_CAPTURE_LEDGER: EngineeringAtlasEntry = {
     {
       feature: t("멤버십 화면의 Studio Credit·Reward Point 현황", "Studio Credit and Reward Point status on the membership screen"),
       role: t(
-        "개요·정책·권한 조회 API가 지갑 계정과 월 포함 크레딧, 등급 정책을 보여 줍니다. 멤버십은 아직 결제 상품이 아니라 권한 등급입니다.",
+        "개요, 정책, 권한 조회 API가 지갑 계정과 월 포함 크레딧, 등급 정책을 보여 줍니다. 멤버십은 아직 결제 상품이 아니라 권한 등급입니다.",
         "Overview, policy and entitlement APIs show wallet accounts, monthly included credits and plan policy. Membership is still a permission tier, not a paid product.",
       ),
       paths: [
@@ -544,21 +544,21 @@ const WALLET_RESERVE_CAPTURE_LEDGER: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("포인트가 현금인가요?", "Are points cash?"),
+        question: t("포인트가 현금입니까?", "Are points cash?"),
         answer: t(
-          "아니요. 문서는 Reward Point를 출금·환전 불가로, Studio Credit을 변동원가가 큰 작업의 사용량을 통제하는 소모성 재화로 정의합니다. 현재는 직접 판매하지 않습니다(creditPurchasesEnabled=false).",
+          "아닙니다. 문서는 Reward Point를 출금·환전 불가로, Studio Credit을 변동원가가 큰 작업의 사용량을 통제하는 소모성 재화로 정의합니다. 현재는 직접 판매하지 않습니다(creditPurchasesEnabled=false).",
           "No. The documentation defines Reward Point as non-withdrawable and non-exchangeable, and Studio Credit as a consumable that controls usage of high variable-cost work. It is not sold directly now (creditPurchasesEnabled=false).",
         ),
       },
       {
-        question: t("동시에 두 번 눌러도 이중 차감이 안 되나요?", "Does a double click still avoid double deduction?"),
+        question: t("동시에 두 번 눌러도 이중 차감이 안 됩니까?", "Does a double click still avoid double deduction?"),
         answer: t(
           "같은 사용자·자산은 advisory lock으로 한 줄이 되고, 같은 멱등 키의 예약은 새로 만들지 않고 기존 결과를 돌려줍니다. 코드를 우회해도 DB의 CHECK와 UNIQUE 제약이 한 번 더 막습니다.",
           "The same user and asset are lined up by the advisory lock, and a reservation with the same idempotency key returns the existing result rather than creating another. Even if code were bypassed, the database's CHECK and UNIQUE constraints block it once more.",
         ),
       },
       {
-        question: t("AI 호출은 이 지갑을 쓰나요?", "Do AI calls use this wallet?"),
+        question: t("AI 호출은 이 지갑을 씁니까?", "Do AI calls use this wallet?"),
         answer: t(
           "지금은 아닙니다. 예약·정산 함수를 서비스 밖에서 부르는 코드를 찾지 못했고, 개인 API 키와 로컬 처리는 차감하지 않는 정책입니다.",
           "Not today. No code was found calling the reserve and settle functions outside the service, and the policy is that personal API keys and local processing are not deducted.",
@@ -602,11 +602,11 @@ const EXTERNAL_WRITES_UNCERTAIN_RECEIPTS: EngineeringAtlasEntry = {
       "A request that writes to an outside service, such as creating a Notion task or sending a Slack message, may really have succeeded even if the network dropped. Sending it again then creates two tasks or two messages. So every external write leaves a fingerprint of the request and a receipt. A repeated request is not run again but gets the earlier result, and an ambiguous outcome is recorded as 'uncertain' so a person checks the provider's state and reconciles with a new request ID.",
     ),
     t(
-      "모든 외부 호출은 한 함수(externalFetchJson)를 지납니다. 리다이렉트는 따라가지 않고 오류로 막고, 시간 제한을 두며, 응답 본문은 1 MiB까지만 읽습니다. 실패는 확정 실패(대부분의 4xx)와 불확실한 실패(타임아웃·네트워크·리다이렉트·과대 응답·5xx·429)로 나뉩니다. 통합 런타임의 execute는 ① 프로젝트 접근 권한 확인 ② 요청 지문 계산 ③ dryRun이면 네트워크 없이 계획만 반환 ④ 실제 실행은 dryRun=false와 confirm=true가 모두 필요 ⑤ 영수증을 잠가 같은 지문이면 성공 결과를 재생하고 다른 지문이면 충돌 처리 ⑥ 실행 뒤 succeeded·failed·uncertain을 기록합니다.",
+      "모든 외부 호출은 한 함수(externalFetchJson)를 지납니다. 리다이렉트는 따라가지 않고 오류로 막고, 시간 제한을 두며, 응답 본문은 1 MiB까지만 읽습니다. 실패는 확정 실패(대부분의 4xx)와 불확실한 실패(타임아웃, 네트워크, 리다이렉트, 과대 응답, 5xx, 429)로 나뉩니다. 통합 런타임의 execute는 ① 프로젝트 접근 권한 확인 ② 요청 지문 계산 ③ dryRun이면 네트워크 없이 계획만 반환 ④ 실제 실행은 dryRun=false와 confirm=true가 모두 필요 ⑤ 영수증을 잠가 같은 지문이면 성공 결과를 재생하고 다른 지문이면 충돌 처리 ⑥ 실행 뒤 succeeded, failed, uncertain을 기록합니다.",
       "Every external call goes through one function, externalFetchJson. It blocks redirects as errors rather than following them, applies a timeout and reads at most 1 MiB of the body. Failures split into definite failures (most 4xx) and uncertain ones (timeout, network, redirect, oversized reply, 5xx, 429). The integration runtime's execute (1) checks project access, (2) computes the request fingerprint, (3) for a dryRun returns only a plan with no network, (4) needs both dryRun=false and confirm=true for a real run, (5) locks the receipt, replaying a successful result for the same fingerprint and rejecting a different one as a conflict, and (6) records succeeded, failed or uncertain afterwards.",
     ),
     t(
-      "영수증 상태에 따라 다시 실행해도 되는지가 갈립니다. 성공은 재생, 확정 실패는 다시 시도 가능, 진행 중이거나 불확실은 새로 실행하지 않고 막습니다. 웹훅을 내보낼 때는 HMAC-SHA256으로 본문을 서명하고, 재전송(replay)을 막으려고 배달 ID·타임스탬프·본문을 묶은 배달 서명을 함께 보냅니다. 본문만 서명하면 가로챈 요청을 그대로 다시 보낼 수 있기 때문입니다.",
+      "영수증 상태에 따라 다시 실행해도 되는지가 갈립니다. 성공은 재생, 확정 실패는 다시 시도 가능, 진행 중이거나 불확실은 새로 실행하지 않고 막습니다. 웹훅을 내보낼 때는 HMAC-SHA256으로 본문을 서명하고, 재전송(replay)을 막으려고 배달 ID, 타임스탬프, 본문을 묶은 배달 서명을 함께 보냅니다. 본문만 서명하면 가로챈 요청을 그대로 다시 보낼 수 있기 때문입니다.",
       "The receipt state decides whether re-running is allowed: success is replayed, a definite failure may be retried, and an in-progress or uncertain one is blocked rather than run again. Outgoing webhooks are signed with HMAC-SHA256, and a delivery signature binding delivery ID, timestamp and body is sent too, to stop replays. Signing only the body would let a captured request be sent again as is.",
     ),
     t(
@@ -654,7 +654,7 @@ const EXTERNAL_WRITES_UNCERTAIN_RECEIPTS: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("연동 작업대 (Notion·Linear·Jira·Trello·Slack·Teams·Figma·Zoom 등)", "Integration workbench (Notion, Linear, Jira, Trello, Slack, Teams, Figma, Zoom and more)"),
+      feature: t("연동 작업대 (Notion, Linear, Jira, Trello, Slack, Teams, Figma, Zoom 등)", "Integration workbench (Notion, Linear, Jira, Trello, Slack, Teams, Figma, Zoom and more)"),
       role: t(
         "프로젝트 권한을 확인한 뒤 dry-run으로 계획을 보고, confirm과 안정적인 mutationId로 실행합니다. 영수증 기록으로 같은 요청의 재시도가 안전합니다.",
         "After project permissions are checked, a dry run shows the plan, and a live run uses confirm and a stable mutationId. The receipt history makes retrying the same request safe.",
@@ -677,7 +677,7 @@ const EXTERNAL_WRITES_UNCERTAIN_RECEIPTS: EngineeringAtlasEntry = {
     {
       feature: t("서명된 웹훅 보내기", "Sending signed webhooks"),
       role: t(
-        "본문을 정규화한 뒤 HMAC-SHA256으로 서명하고, 배달 ID·타임스탬프·본문을 묶은 배달 서명을 함께 보냅니다.",
+        "본문을 정규화한 뒤 HMAC-SHA256으로 서명하고, 배달 ID, 타임스탬프, 본문을 묶은 배달 서명을 함께 보냅니다.",
         "The body is canonicalized and signed with HMAC-SHA256, and a delivery signature binding delivery ID, timestamp and body is sent with it.",
       ),
       paths: [
@@ -751,7 +751,7 @@ const EXTERNAL_WRITES_UNCERTAIN_RECEIPTS: EngineeringAtlasEntry = {
     },
     {
       kind: "simplified",
-      title: t("영수증 상태로 재생·재시도·차단 정하기", "Choosing replay, retry or block from the receipt state"),
+      title: t("영수증 상태로 재생, 재시도, 차단 정하기", "Choosing replay, retry or block from the receipt state"),
       language: "ts",
       code: [
         'type ReceiptState = "pending" | "succeeded" | "failed" | "uncertain";',
@@ -833,21 +833,21 @@ const EXTERNAL_WRITES_UNCERTAIN_RECEIPTS: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("공급자 비밀번호를 받나요?", "Does it take provider passwords?"),
+        question: t("공급자 비밀번호를 받습니까?", "Does it take provider passwords?"),
         answer: t(
-          "아니요. 서버 비밀은 운영자만 설정하고, 브라우저는 요청 JSON만 보냅니다. 개발자 매니페스트도 공급자 비밀번호를 받지 않으며 원본 프로젝트 파일은 별도 허가가 필요하다고 선언합니다.",
+          "아닙니다. 서버 비밀은 운영자만 설정하고, 브라우저는 요청 JSON만 보냅니다. 개발자 매니페스트도 공급자 비밀번호를 받지 않으며 원본 프로젝트 파일은 별도 허가가 필요하다고 선언합니다.",
           "No. Server secrets are set only by operators and the browser sends only request JSON. The developer manifest also declares that provider passwords are not accepted and raw project files need a separate grant.",
         ),
       },
       {
-        question: t("불확실한 건은 어떻게 풀리나요?", "How does an uncertain case get resolved?"),
+        question: t("불확실한 건은 어떻게 풀립니까?", "How does an uncertain case get resolved?"),
         answer: t(
           "응답에 '자동 재실행하지 말고 공급자 상태를 확인하라'고 안내하고 영수증을 uncertain으로 남깁니다. 공급자에서 실제 결과를 확인한 뒤 새 요청 ID로 다시 처리하는 것이 약속입니다.",
           "The reply tells the caller not to re-run automatically but to check the provider, and the receipt stays uncertain. The agreed path is to confirm the real outcome at the provider and then act with a new request ID.",
         ),
       },
       {
-        question: t("웹훅을 받는 쪽은 무엇을 해야 하나요?", "What should the receiver of a webhook do?"),
+        question: t("웹훅을 받는 쪽은 무엇을 해야 합니까?", "What should the receiver of a webhook do?"),
         answer: t(
           "서명을 상수 시간으로 비교하고, 타임스탬프가 허용 시간 창(개발자 계약은 300초) 안인지 보고, 배달 ID 중복을 거르는 것이 모범 사례입니다. 본문만 서명하면 재전송을 막지 못합니다.",
           "Best practice is to compare the signature in constant time, check the timestamp is within the tolerance window (300 seconds in the developer contract) and de-duplicate the delivery ID. Signing only the body cannot stop replays.",

@@ -224,7 +224,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
         if (controller.signal.aborted) return;
         const detail = errorMessage(
           cause,
-          panelStatusText("studio.panelStatus.hokusaiNaturalMedia.engineCheckFailed", "Hokusai 자연매체 엔진을 확인하지 못했습니다."),
+          panelStatusText("studio.panelStatus.hokusaiNaturalMedia.engineCheckFailed", "Hokusai 자연매체 엔진을 확인하지 못했어요."),
         );
         setCapability("unavailable");
         setCapabilityMessage(detail);
@@ -283,14 +283,14 @@ export function StudioHokusaiNaturalMediaInspectorSection({
           targetMasterEditMode,
         )) {
           throw new Error(
-            "선택 획이 변경되어 자연매체 결과를 적용하지 않았습니다.",
+            "선택한 획이 바뀌어서 자연매체 결과를 적용하지 않았어요. 획을 다시 고른 뒤 변환해 주세요.",
           );
         }
         setMessage(result.message);
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        setError(errorMessage(cause, panelStatusText("studio.panelStatus.hokusaiNaturalMedia.transformFailed", "자연매체 획 변환에 실패했습니다.")));
+        setError(errorMessage(cause, panelStatusText("studio.panelStatus.hokusaiNaturalMedia.transformFailed", "자연매체 획 변환에 실패했어요.")));
       })
       .finally(() => {
         if (generationRef.current === controller) {
@@ -396,10 +396,10 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                 : "캔버스에서 완성된 자유곡선 선화를 먼저 선택해 주세요."}
             </p>
             <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">
-              변환 성공 시 원본 벡터는 숨김 보존하고 같은 위치에 투명 래스터를 만듭니다. 실행 취소로 즉시 되돌릴 수 있습니다.
+              변환에 성공하면 원본 벡터는 숨겨서 보존하고, 같은 위치에 투명 래스터를 만들어요. 실행 취소로 바로 되돌릴 수 있어요.
             </p>
             <p className="mt-1 text-[0.6rem] leading-relaxed text-warn">
-              품질·처리량 승격 게이트를 아직 통과하지 않은 실험적 명시 변환입니다. 기본 연필·목탄·오일 브러시에는 자동 적용되지 않습니다.
+              품질과 처리량 기준을 아직 통과하지 않은 실험 기능이라 직접 실행할 때만 변환해요. 기본 연필, 목탄, 오일 브러시에는 자동으로 적용되지 않아요.
             </p>
             {!selectedDraw && onRequestSelectStroke ? (
               <button
@@ -482,7 +482,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
                 id={materialProfileHintId}
                 className="mb-2 text-[0.6rem] leading-relaxed text-fg-3"
               >
-                붓 움직임은 유지하고 표면의 입자와 도막만 바꿉니다.
+                붓 움직임은 그대로 두고 표면의 입자와 도막만 바꿔요.
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {carrierMaterialProfiles.map((profileId) => {
@@ -622,7 +622,7 @@ export function StudioHokusaiNaturalMediaInspectorSection({
               ?? message
               ?? disabledReason
               ?? capabilityMessage
-              ?? "Hokusai WASM 기능을 확인한 뒤 선택 획을 변환할 수 있습니다."}
+              ?? "Hokusai WASM 기능을 확인한 뒤 선택한 획을 변환할 수 있어요."}
           </p>
 
           <div className="flex gap-2">

@@ -94,7 +94,7 @@ function resolveBeginnerGuideStep(doc: PlotrDocumentState): {
   if (doc.cuts.length === 0) {
     return {
       stepLabel: "2단계 · 컷 나누기",
-      messageKo: "‘대본을 컷으로 나누기’를 누르면 장면·대사·카메라가 컷 카드로 자동 정리돼요.",
+      messageKo: "‘대본을 컷으로 나누기’를 누르면 장면, 대사, 카메라가 컷 카드로 자동 정리돼요.",
     };
   }
   const emptyAssets = doc.assets.filter((a) => !a.visualNote.trim()).length;
@@ -173,7 +173,7 @@ export function PlotrStoryAtelierWorkbench({
     const seeded = createPlotrDocumentFromTemplate(projectId, templateId);
     commitDocument(
       () => seeded,
-      `‘${seeded.title}’ 샘플로 대본·${seeded.cuts.length}컷·소재·타임라인·공간 보드를 한 번에 채웠어요.`,
+      `‘${seeded.title}’ 샘플로 대본·${seeded.cuts.length}컷, 소재, 타임라인, 공간 보드를 한 번에 채웠어요.`,
     );
     setExportedContiPreview(null);
   };
@@ -187,7 +187,7 @@ export function PlotrStoryAtelierWorkbench({
           format: prev.format,
           baseDocument: prev,
         }),
-      "한 문장 아이디어로 4컷 비주얼 웹툰·인물 바이블·구도·말풍선을 즉시 조립했어요.",
+      "한 문장 아이디어로 4컷 비주얼 웹툰, 인물 바이블, 구도, 말풍선을 즉시 조립했어요.",
     );
     setExportedContiPreview(null);
   };
@@ -222,7 +222,7 @@ export function PlotrStoryAtelierWorkbench({
     commitDocument(
       (prev) => ({ ...prev, assets: extracted }),
       addedCount > 0
-        ? `대본에서 인물·장소·소품 ${addedCount}건을 찾아 일관성 줄에 올렸어요.`
+        ? `대본에서 인물, 장소, 소품 ${addedCount}건을 찾아 일관성 줄에 올렸어요.`
         : "대본의 주요 인물·장소가 이미 일관성 줄에 등록되어 있어요.",
     );
   };

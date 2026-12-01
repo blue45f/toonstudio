@@ -51,7 +51,7 @@ const VERSION_KIND_META: Readonly<Record<ProductionVersionActivityKind, {
 
 function sharePermissionLabel(bt: BilingualText, permission: VersionSharePermission): string {
   if (permission === "view") return bt("보기 전용", "View only");
-  if (permission === "edit") return bt("보기·댓글·편집", "View · Comment · Edit");
+  if (permission === "edit") return bt("보기, 댓글, 편집", "View · Comment · Edit");
   return bt("보기·댓글", "View · Comment");
 }
 
@@ -142,11 +142,11 @@ export function ProductionActivityWorkspace({
         <p className="text-xs text-fg-3">
           {versionEntries.length > 0
             ? bt(
-                `총 ${totalCount}건의 활동이 기록돼 있습니다.`,
+                `총 ${totalCount}건의 활동이 기록돼 있어요.`,
                 `${totalCount} activities recorded.`,
               )
             : bt(
-                `총 ${entries.length}건의 변경이 기록돼 있습니다.`,
+                `총 ${entries.length}건의 변경이 기록돼 있어요.`,
                 `${entries.length} changes recorded.`,
               )}
         </p>
@@ -160,7 +160,7 @@ export function ProductionActivityWorkspace({
       {versionActivity.state.status === "error" ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/10 px-3 py-2">
           <p className="text-xs text-fg-2">
-            {bt("버전·공유 활동을 불러오지 못했습니다. 프로젝트 변경 기록은 아래에서 볼 수 있습니다.", "Couldn't load version and share activity. Project changes are still shown below.")}
+            {bt("버전·공유 활동을 불러오지 못했어요. 프로젝트 변경 기록은 아래에서 볼 수 있어요.", "Couldn't load version and share activity. Project changes are still shown below.")}
           </p>
           <button
             type="button"
@@ -174,7 +174,7 @@ export function ProductionActivityWorkspace({
       {versionActivity.state.status === "ready" && versionActivity.state.result.failedArtifactCount > 0 ? (
         <p role="status" className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-3">
           {bt(
-            `원고 ${versionActivity.state.result.failedArtifactCount}건의 버전 활동을 불러오지 못해 일부만 표시합니다.`,
+            `원고 ${versionActivity.state.result.failedArtifactCount}건의 버전 활동을 불러오지 못해 일부만 표시해요.`,
             `Version activity for ${versionActivity.state.result.failedArtifactCount} manuscript(s) couldn't be loaded, so this list is partial.`,
           )}
         </p>
@@ -185,13 +185,13 @@ export function ProductionActivityWorkspace({
           <Sparkles className="mx-auto size-6 text-fg-3" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">
             {filter === "mine"
-              ? bt("나와 관련된 활동이 아직 없습니다", "No activity related to you yet")
-              : bt("기록된 활동이 없습니다", "No recorded activity")}
+              ? bt("나와 관련된 활동이 아직 없어요", "No activity related to you yet")
+              : bt("기록된 활동이 없어요", "No recorded activity")}
           </p>
           <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-fg-3">
             {filter === "mine"
-              ? bt("내가 바꾸거나, 나에게 배정된 작업·회차에서 일어난 변경이 여기에 모입니다.", "Changes you made, or changes on tasks and episodes assigned to you, collect here.")
-              : bt("프로젝트에서 일어나는 변경은 빠짐없이 여기에 쌓입니다.", "Every change in this project is recorded here.")}
+              ? bt("내가 바꾸거나, 나에게 배정된 작업·회차에서 일어난 변경이 여기에 모여요.", "Changes you made, or changes on tasks and episodes assigned to you, collect here.")
+              : bt("프로젝트에서 일어나는 변경은 빠짐없이 여기에 쌓여요.", "Every change in this project is recorded here.")}
           </p>
         </div>
       ) : (

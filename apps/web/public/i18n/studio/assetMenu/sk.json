@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Vytváranie aktív AI",
   "studio.assetMenu.aiCreatorIdle": "Vytváranie aktív AI",
   "studio.assetMenu.aiCreatorSubtext": "Vytvorte si vlastný materiál s popisom",
-  "studio.assetMenu.aiDisclosureLine1": "Vytvárajte obrázky pomocou generatívnej AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Vytvárajte obrázky pomocou generatívnej AI (ak nemáte vlastný kľúč pre obrázky, bezplatná AI od Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Zobrazí sa odznak,",
   "studio.assetMenu.aiDisclosureLine3": "Nevytváram diela iných ľudí ani skutočných ľudí.",
   "studio.assetMenu.promptPlaceholder": "Príklady: pozadie upršanej uličky, magické rekvizity, postava s prekvapeným výrazom",

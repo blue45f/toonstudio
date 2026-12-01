@@ -112,7 +112,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               <AlertCircle size={12} /> 브라우저 호환성 안내
             </span>
             <h3 id="browser-compat-title" className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
-              {restStatusText("rest.status.browserCompat.title", "최신 브라우저 업데이트가 필요합니다")}
+              {restStatusText("rest.status.browserCompat.title", "최신 브라우저 업데이트가 필요해요")}
             </h3>
           </div>
         </div>
@@ -120,8 +120,8 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
         {/* 내용 가이드 */}
         <div id="browser-compat-description" className="space-y-4 text-sm text-fg-2 leading-relaxed">
           <p>
-            현재 사용 중인 브라우저(<strong className="text-fg font-semibold">{browser.name} {browser.version}</strong>)는
-            툰스튜디오의 3D 리더스튜디오 및 최신 웹 표준 기능을 완벽히 지원하지 않을 수 있습니다.
+            지금 쓰는 브라우저(<strong className="text-fg font-semibold">{browser.name} {browser.version}</strong>)는
+            툰스튜디오의 3D 리더스튜디오와 최신 웹 표준 기능을 제대로 지원하지 못할 수 있어요.
           </p>
 
           {reason && (
@@ -133,7 +133,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
 
           {actualMissing.length > 0 && (
             <div className="rounded-xl border border-line bg-card p-3.5 text-xs">
-              <span className="font-semibold text-fg block mb-1.5">미지원 감지 항목:</span>
+              <span className="font-semibold text-fg block mb-1.5">지원하지 않는 기능:</span>
               <ul className="list-disc list-inside space-y-1 text-fg-3">
                 {actualMissing.map((feat, idx) => (
                   <li key={idx}>{feat}</li>
@@ -143,7 +143,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
           )}
 
           <p className="text-xs text-fg-3">
-            더 빠르고 안전하며 쾌적한 이용을 위해 아래 추천 브라우저의 최신 버전으로 업데이트 후 접속해 주세요.
+            더 빠르고 안전하게 쓰려면 아래 추천 브라우저를 최신 버전으로 업데이트한 뒤 다시 접속해 주세요.
           </p>
         </div>
 
@@ -202,9 +202,9 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
             className="inline-flex min-h-11 max-w-full items-center justify-center rounded-xl border border-line-strong bg-card px-4 py-2.5 text-center text-xs font-medium leading-tight text-fg hover:bg-raised transition-colors"
           >
             {copyState === "copied"
-              ? "주소 복사됨!"
+              ? "주소를 복사했어요"
               : copyState === "failed"
-                ? restStatusText("rest.status.browserCompat.copyFailed", "복사할 수 없어요 — 주소창에서 직접 복사해 주세요")
+                ? restStatusText("rest.status.browserCompat.copyFailed", "복사할 수 없어요. 주소창에서 직접 복사해 주세요")
                 : "접속 주소 복사"}
           </button>
 

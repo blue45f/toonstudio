@@ -25,7 +25,7 @@ const BYOK_PAID_APPROVAL_GATE: EngineeringAtlasEntry = {
       "BYOK (Bring Your Own Key) means you bring your own key. It is like keeping the key in your pocket instead of leaving it in the hotel safe: the service never holds it, and the bill goes to your own provider account. ToonStudio sends requests to the AI provider straight from your browser with your key, which by default lives only in this tab's memory and disappears when you close or reload the tab. A key that costs money enters the automatic order only after you allow it.",
     ),
     t(
-      "키가 지나는 길은 세 갈래입니다. ① 기본: 문서 하나의 메모리에만 있습니다. ② 선택 저장: 비밀번호(12자 이상)로 PBKDF2-SHA256(310,000회) 키를 만들고 AES-GCM-256으로 설정 전체를 암호화해 localStorage에 둡니다. 비밀번호는 저장하지 않고, 새 탭에서는 직접 잠금을 풀어야 합니다. ③ 전송: fetch에 credentials 'omit'·redirect 'error'·no-referrer·no-store를 주고 Cookie와 X-User-Id 헤더를 지워 쿠키 없이 공급자에게만 보냅니다. 잠금(다른 탭 신호·pagehide·세션 종료·잠금 버튼)이 걸리면 진행 중인 요청을 모두 취소합니다.",
+      "키가 지나는 길은 세 갈래입니다. ① 기본: 문서 하나의 메모리에만 있습니다. ② 선택 저장: 비밀번호(12자 이상)로 PBKDF2-SHA256(310,000회) 키를 만들고 AES-GCM-256으로 설정 전체를 암호화해 localStorage에 둡니다. 비밀번호는 저장하지 않고, 새 탭에서는 직접 잠금을 풀어야 합니다. ③ 전송: fetch에 credentials 'omit'·redirect 'error', no-referrer, no-store를 주고 Cookie와 X-User-Id 헤더를 지워 쿠키 없이 공급자에게만 보냅니다. 잠금(다른 탭 신호, pagehide, 세션 종료·잠금 버튼)이 걸리면 진행 중인 요청을 모두 취소합니다.",
       "A key travels three ways. (1) By default it lives only in the memory of one document. (2) Optional saving derives a PBKDF2-SHA256 key (310,000 rounds) from a password of 12 or more characters, encrypts the whole configuration with AES-GCM-256 and stores it in localStorage; the password is never stored, and a new tab must unlock by hand. (3) On the wire, fetch uses credentials 'omit', redirect 'error', no-referrer and no-store, and the Cookie and X-User-Id headers are removed, so the request goes to the provider only and without cookies. Any lock (another tab's signal, pagehide, session end, the lock button) aborts every in-flight request.",
     ),
     t(
@@ -124,7 +124,7 @@ const BYOK_PAID_APPROVAL_GATE: EngineeringAtlasEntry = {
     {
       feature: t("텍스트·이미지 AI 호출 (내 키)", "Text and image AI calls (your key)"),
       role: t(
-        "내 키로 공급자에게 직접 보냅니다. 쿠키·리다이렉트·리퍼러를 끄고, 응답 텍스트에 키 문자열이 보이면 가립니다.",
+        "내 키로 공급자에게 직접 보냅니다. 쿠키, 리다이렉트, 리퍼러를 끄고, 응답 텍스트에 키 문자열이 보이면 가립니다.",
         "Sends straight to the provider with your key, with cookies, redirects and referrers turned off, and masks any key string that shows up in the answer.",
       ),
       paths: ["apps/web/src/shared/ai/user-ai-transport.ts#userAiFetch"],
@@ -292,29 +292,29 @@ const BYOK_PAID_APPROVAL_GATE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("키가 서버에 저장되나요?", "Is the key stored on a server?"),
+        question: t("키가 서버에 저장됩니까?", "Is the key stored on a server?"),
         answer: t(
           "텍스트·이미지용 개인 키는 서버로 보내지 않고 브라우저에서 공급자로 직접 갑니다. 예외로 3D(Hyper3D) 키는 요청 헤더로 API를 거쳐 공급자에게 전달되고, LoRA 학습의 fal 키는 현재 탭 sessionStorage에 따로 둡니다.",
           "Personal keys for text and images are not sent to our server; they go from the browser straight to the provider. As exceptions, the 3D (Hyper3D) key travels through the API in a request header, and the fal key for LoRA training is kept in the current tab's sessionStorage.",
         ),
       },
       {
-        question: t("암호화는 충분히 안전한가요?", "Is the encryption strong enough?"),
+        question: t("암호화는 충분히 안전합니까?", "Is the encryption strong enough?"),
         answer: t(
           "PBKDF2(SHA-256) 310,000회와 AES-GCM-256이고 비밀번호는 저장하지 않습니다. 다만 반복 횟수는 OWASP의 현행 권고(600,000회)보다 낮아 올릴 여지가 있고, 같은 출처에 XSS가 있으면 메모리의 키도 위험하므로 엄격한 CSP가 전제입니다.",
           "It uses PBKDF2 (SHA-256) with 310,000 rounds and AES-GCM-256, and the password is never stored. The round count is below OWASP's current recommendation (600,000), so it could be raised, and an XSS in the same origin would endanger even in-memory keys, so a strict CSP is assumed.",
         ),
       },
       {
-        question: t("유료 키가 있으면 한도가 끝날 때 자동으로 쓰이나요?", "If I have a paid key, is it used automatically when the free limit ends?"),
+        question: t("유료 키가 있으면 한도가 끝날 때 자동으로 쓰입니까?", "If I have a paid key, is it used automatically when the free limit ends?"),
         answer: t(
-          "아니요. allowPaidFallback의 기본값은 꺼짐입니다. 설정에서 켜거나 수동 모드로 그 경로를 직접 고를 때만 후보가 됩니다.",
+          "아닙니다. allowPaidFallback의 기본값은 꺼짐입니다. 설정에서 켜거나 수동 모드로 그 경로를 직접 고를 때만 후보가 됩니다.",
           "No. allowPaidFallback is off by default. A paid key becomes a candidate only when you turn it on in settings or pick that route in manual mode.",
         ),
       },
     ],
     pitfall: t(
-      "'모든 키가 서버를 거치지 않는다'고 말하면 3D 키 때문에 틀립니다. 또 운영 CSP connect-src에 허용된 AI 호스트는 api.openai.com·openrouter.ai·api.z.ai·api.deepseek.com뿐이라, Gemini·Groq 등 다른 무료 프리셋의 브라우저 직통 호출이 운영에서 막히는지는 실브라우저로 확인하지 못했습니다(미확인, 정적 대조만).",
+      "'모든 키가 서버를 거치지 않는다'고 말하면 3D 키 때문에 틀립니다. 또 운영 CSP connect-src에 허용된 AI 호스트는 api.openai.com, openrouter.ai, api.z.ai, api.deepseek.com뿐이라, Gemini·Groq 등 다른 무료 프리셋의 브라우저 직통 호출이 운영에서 막히는지는 실브라우저로 확인하지 못했습니다(미확인, 정적 대조만).",
       "Saying 'no key ever touches our server' is wrong because of the 3D key. Also, the only AI hosts allowed in the production CSP connect-src are api.openai.com, openrouter.ai, api.z.ai and api.deepseek.com, so whether direct browser calls to other free presets such as Gemini or Groq are blocked in production was not checked in a real browser (unverified; static comparison only).",
     ),
   },
@@ -346,30 +346,30 @@ const FREE_AI_PROVIDER_ALLOWLIST: EngineeringAtlasEntry = {
   title: t("무료로 인정하는 공급자 목록", "The list of providers counted as free"),
   status: "configured",
   tagline: t(
-    "주소·경로·모델이 목록과 정확히 같아야 '무료'로 인정하고, 운영자가 확인해야 공유 풀에 들어옵니다.",
+    "주소와 경로, 모델이 목록과 정확히 같아야 '무료'로 인정하고, 운영자가 확인해야 공유 풀에 들어옵니다.",
     "Address, path and model must match the list exactly to count as free, and an operator must confirm before a provider joins the pool.",
   ),
   background: [
     t(
-      "쿠폰이 통하는 메뉴가 정해진 무료 음료 쿠폰을 떠올려 보세요. 'OpenAI 호환'이라는 공통 요청 규격 덕분에 AI 공급자는 주소·키·모델 이름 세 가지로 갈아 끼울 수 있습니다. 하지만 그중 무엇이 '무료'인지는 공급자 약관에 달려 있어서 코드가 이름만 보고 믿을 수 없습니다. 그래서 검토한 공급자의 정확한 주소와 무료 모델만 목록에 올리고, 목록에 없는 조합은 '무료'로 인정하지 않습니다.",
+      "쿠폰이 통하는 메뉴가 정해진 무료 음료 쿠폰을 떠올려 보십시오. 'OpenAI 호환'이라는 공통 요청 규격 덕분에 AI 공급자는 주소, 키, 모델 이름 세 가지로 갈아 끼울 수 있습니다. 하지만 그중 무엇이 '무료'인지는 공급자 약관에 달려 있어서 코드가 이름만 보고 믿을 수 없습니다. 그래서 검토한 공급자의 정확한 주소와 무료 모델만 목록에 올리고, 목록에 없는 조합은 '무료'로 인정하지 않습니다.",
       "Picture a free-drink coupon that works only for listed menu items. Thanks to a shared request format called 'OpenAI-compatible', an AI provider can be swapped using three things: an address, a key and a model name. But which of them is actually free depends on the provider's terms, so code cannot trust a name alone. Only the exact addresses and free models of providers that were reviewed go on the list, and any combination not on it is not counted as free.",
     ),
     t(
-      "목록은 두 곳에 있습니다. 브라우저(내 키)는 호스트 8곳의 정확한 OpenAI 호환 경로(2026-09-16 검토)를 갖고, 포트가 붙거나 경로가 다르면 거부합니다. Qwen(베이징 워크스페이스)·Z.AI·SiliconFlow는 무료 모델 이름까지 목록으로 확인하고 OpenRouter는 openrouter/free 또는 :free 모델만 허용합니다. 서버 공유 풀은 공급자 9곳이 기본 순서로 놓이며, 한 곳이 '준비됨'이려면 풀 스위치·서버 키·운영자 확인(CONFIRMED)이 모두 있어야 하고 Qwen·Z.AI·SiliconFlow·Cloudflare·OpenRouter는 모델까지 무료 목록 안이어야 합니다.",
+      "목록은 두 곳에 있습니다. 브라우저(내 키)는 호스트 8곳의 정확한 OpenAI 호환 경로(2026-09-16 검토)를 갖고, 포트가 붙거나 경로가 다르면 거부합니다. Qwen(베이징 워크스페이스)·Z.AI·SiliconFlow는 무료 모델 이름까지 목록으로 확인하고 OpenRouter는 openrouter/free 또는 :free 모델만 허용합니다. 서버 공유 풀은 공급자 9곳이 기본 순서로 놓이며, 한 곳이 '준비됨'이려면 풀 스위치·서버 키·운영자 확인(CONFIRMED)이 모두 있어야 하고 Qwen, Z.AI, SiliconFlow, Cloudflare, OpenRouter는 모델까지 무료 목록 안이어야 합니다.",
       "The list lives in two places. In the browser (your own key) it holds the exact OpenAI-compatible paths of eight hosts (reviewed 2026-09-16) and rejects a port or a different path. For Qwen (Beijing workspace), Z.AI and SiliconFlow it also checks the free model names, and OpenRouter allows only openrouter/free or :free models. The shared server pool lines up nine providers in a default order; a provider is 'ready' only when the pool switch, a server key and operator confirmation (CONFIRMED) are all present, and for Qwen, Z.AI, SiliconFlow, Cloudflare and OpenRouter the model must also be on the free list.",
     ),
     t(
-      "대안은 공급자 약관을 사람이 알아서 지키게 두는 것인데, 약관은 바뀌고 실수는 곧 요금입니다. 모든 호출을 게이트웨이 하나에 맡기는 길은 그 서비스에 묶입니다. 그래서 목록을 코드에 두고 검토일을 적는 방식을 골랐습니다. 순서는 요청의 사용자 순서, 배포 설정 순서, 기본 순서를 차례로 합쳐 중복을 없앱니다. 무료 티어는 입력을 제품 개선에 쓸 수 있는 곳도 있어, 공급자마다 데이터 약관 표식(training·no-training·varies·unconfirmed, 2026-10-06 검토)을 상태 응답에 담습니다.",
+      "대안은 공급자 약관을 사람이 알아서 지키게 두는 것인데, 약관은 바뀌고 실수는 곧 요금입니다. 모든 호출을 게이트웨이 하나에 맡기는 길은 그 서비스에 묶입니다. 그래서 목록을 코드에 두고 검토일을 적는 방식을 골랐습니다. 순서는 요청의 사용자 순서, 배포 설정 순서, 기본 순서를 차례로 합쳐 중복을 없앱니다. 무료 티어는 입력을 제품 개선에 쓸 수 있는 곳도 있어, 공급자마다 데이터 약관 표식(training, no-training, varies, unconfirmed, 2026-10-06 검토)을 상태 응답에 담습니다.",
       "One alternative is to trust people to follow provider terms, but terms change and a slip becomes a bill. Another is to hand every call to one gateway, which ties you to that service. So the list lives in code with a review date. The order merges the request's user order, the deployment order and the default order, dropping duplicates. Some free tiers may use inputs to improve their products, so each provider carries a data-terms badge (training, no-training, varies, unconfirmed; reviewed 2026-10-06) in the status response.",
     ),
     t(
-      "한계와 공백도 있습니다. 데이터 약관 표식은 API 응답과 웹 타입까지만 있고 화면에서 그리는 컴포넌트는 저장소에서 찾지 못했습니다. 풀에 등록된 전사·비전·이미지·임베딩 능력은 상태에만 나타나고 실제로 호출하는 컨트롤러는 없습니다. 모델 이름은 공급자 사정으로 바뀔 수 있어 사람이 주기적으로 다시 검토해야 합니다.",
+      "한계와 공백도 있습니다. 데이터 약관 표식은 API 응답과 웹 타입까지만 있고 화면에서 그리는 컴포넌트는 저장소에서 찾지 못했습니다. 풀에 등록된 전사, 비전, 이미지, 임베딩 능력은 상태에만 나타나고 실제로 호출하는 컨트롤러는 없습니다. 모델 이름은 공급자 사정으로 바뀔 수 있어 사람이 주기적으로 다시 검토해야 합니다.",
       "There are limits and gaps. The data-terms badge exists only in the API response and the web types; no component that renders it was found in the repository. The transcription, vision, image and embedding capabilities registered for the pool appear only in the status response, with no controller that actually calls them. Model names can change with provider decisions, so a person must review them periodically.",
     ),
   ],
   keyPoints: [
-    t("주소·경로·모델이 목록과 정확히 같아야 '무료'로 인정", "Address, path and model must match the list exactly to count as free"),
-    t("서버 풀은 스위치·키·운영자 확인이 모두 있어야 준비됨", "A server provider is ready only with switch, key and operator confirmation"),
+    t("주소, 경로, 모델이 목록과 정확히 같아야 '무료'로 인정", "Address, path and model must match the list exactly to count as free"),
+    t("서버 풀은 스위치, 키, 운영자 확인이 모두 있어야 준비됨", "A server provider is ready only with switch, key and operator confirmation"),
     t("공급자별 데이터 약관 표식을 상태 응답에 담음(2026-10-06)", "Each provider carries a data-terms badge in the status response (2026-10-06)"),
     t("자동 무료 길은 텍스트 전용, 이미지·3D는 명시적 BYOK", "The automatic free route is text-only; images and 3D need explicit BYOK"),
   ],
@@ -426,7 +426,7 @@ const FREE_AI_PROVIDER_ALLOWLIST: EngineeringAtlasEntry = {
     {
       feature: t("AI 설정 · 프리셋 11개 (공급자 10곳 + 사용자 지정 1개)", "AI settings · 11 presets (10 providers + 1 custom)"),
       role: t(
-        "프리셋마다 주소 형식과 비용 정책이 정해져 있고(사용자 지정 1개는 주소를 직접 넣고 비용도 본인 계정에 청구), 키를 넣으면 호스트·경로·모델이 허용 목록과 같은지 먼저 확인합니다.",
+        "프리셋마다 주소 형식과 비용 정책이 정해져 있고(사용자 지정 1개는 주소를 직접 넣고 비용도 본인 계정에 청구), 키를 넣으면 호스트, 경로, 모델이 허용 목록과 같은지 먼저 확인합니다.",
         "Each preset fixes an address format and cost policy (the one custom preset takes an address you enter and bills your own account), and once a key is added the host, path and model are first checked against the allowlist.",
       ),
       paths: ["apps/web/src/shared/ai/free-ai-policy.ts#FREE_AI_PRESETS"],
@@ -458,7 +458,7 @@ const FREE_AI_PROVIDER_ALLOWLIST: EngineeringAtlasEntry = {
     {
       feature: t("AI 기능별 사용 가능 상태 보드", "AI capability status board"),
       role: t(
-        "글·이미지·음악·음성·3D 등 8가지 능력이 사용 가능, 연결 필요, 현재 비활성 중 어느 상태인지 한 화면에 보여 줍니다.",
+        "글, 이미지, 음악, 음성, 3D 등 8가지 능력이 사용 가능, 연결 필요, 현재 비활성 중 어느 상태인지 한 화면에 보여 줍니다.",
         "Shows on one screen whether each of eight capabilities, such as text, image, music, voice and 3D, is available, needs a connection or is currently off.",
       ),
       paths: [
@@ -593,21 +593,21 @@ const FREE_AI_PROVIDER_ALLOWLIST: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("공급자 9곳이 지금 다 켜져 있나요?", "Are all nine providers on right now?"),
+        question: t("공급자 9곳이 지금 다 켜져 있습니까?", "Are all nine providers on right now?"),
         answer: t(
-          "아니요. 저장소 기준(render.yaml)으로 풀 스위치만 켜져 있고 운영 확인과 키는 설정 대기입니다. 운영 대시보드의 실제 값은 이 저장소에서 확인할 수 없습니다.",
+          "아닙니다. 저장소 기준(render.yaml)으로 풀 스위치만 켜져 있고 운영 확인과 키는 설정 대기입니다. 운영 대시보드의 실제 값은 이 저장소에서 확인할 수 없습니다.",
           "No. Per the repository (render.yaml) only the pool switch is on, and operator confirmation and keys wait to be set. The actual values in the production dashboard cannot be checked from this repository.",
         ),
       },
       {
-        question: t("내 데이터가 학습에 쓰이나요?", "Is my data used for training?"),
+        question: t("내 데이터가 학습에 쓰입니까?", "Is my data used for training?"),
         answer: t(
           "공급자마다 다릅니다. 코드는 Gemini·Mistral을 학습 사용 가능(training), Groq를 비사용(no-training), OpenRouter를 가변(varies), 나머지는 미확인(unconfirmed)으로 표시합니다(2026-10-06 검토). 다만 이 표식을 화면에서 보여 주는 컴포넌트는 아직 없습니다.",
           "It differs by provider. The code marks Gemini and Mistral as training, Groq as no-training, OpenRouter as varies and the rest as unconfirmed (reviewed 2026-10-06). But there is no component yet that shows this badge on screen.",
         ),
       },
       {
-        question: t("허용 목록은 누가 관리하나요?", "Who maintains the allowlist?"),
+        question: t("허용 목록은 누가 관리합니까?", "Who maintains the allowlist?"),
         answer: t(
           "사람이 공식 문서를 확인해 코드에 올리고 검토일을 남깁니다. 공급자 정책이 바뀌면 다시 검토해야 하는 유지 비용이 있습니다.",
           "A person checks the official documents, puts the result in code and records the review date. It carries a maintenance cost because it must be reviewed again whenever a provider changes its policy.",

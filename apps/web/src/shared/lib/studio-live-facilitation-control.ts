@@ -97,7 +97,7 @@ export const STUDIO_LIVE_FACILITATION_REACTION_EMOJI: Readonly<
 function canonicalControlId(value: string): string {
   const normalized = value.trim();
   if (!CONTROL_ID_PATTERN.test(normalized)) {
-    throw new Error("유효한 퍼실리테이션 제어 식별자가 필요합니다.");
+    throw new Error("유효한 퍼실리테이션 제어 식별자가 필요해요.");
   }
   return normalized;
 }
@@ -113,7 +113,7 @@ function hasControlCharacter(value: string): boolean {
 function canonicalText(value: string, maximumLength: number, label: string): string {
   const normalized = value.normalize("NFKC").replace(/\s+/gu, " ").trim();
   if (!normalized || normalized.length > maximumLength || hasControlCharacter(normalized)) {
-    throw new Error(`${label}이(가) 올바르지 않습니다.`);
+    throw new Error(`${label}이(가) 올바르지 않아요.`);
   }
   return normalized;
 }
@@ -130,18 +130,18 @@ function canonicalTimerRemaining(
   remainingMs: number
 ): number {
   if (!Number.isFinite(remainingMs)) {
-    throw new Error("유효한 타이머 잔여 시간이 필요합니다.");
+    throw new Error("유효한 타이머 잔여 시간이 필요해요.");
   }
   const normalized = Math.trunc(remainingMs);
   if (status === "stopped") {
-    if (normalized !== 0) throw new Error("종료된 타이머 잔여 시간은 0이어야 합니다.");
+    if (normalized !== 0) throw new Error("종료된 타이머 잔여 시간은 0이어야 해요.");
     return 0;
   }
   if (
     normalized < STUDIO_LIVE_FACILITATION_TIMER_MIN_MS ||
     normalized > STUDIO_LIVE_FACILITATION_TIMER_MAX_MS
   ) {
-    throw new Error("타이머 시간은 1초에서 99분 59초 사이여야 합니다.");
+    throw new Error("타이머 시간은 1초에서 99분 59초 사이여야 해요.");
   }
   return normalized;
 }
@@ -156,14 +156,14 @@ function canonicalPoll(question: string, options: readonly string[]) {
     options.length < STUDIO_LIVE_FACILITATION_POLL_OPTION_MIN_COUNT ||
     options.length > STUDIO_LIVE_FACILITATION_POLL_OPTION_MAX_COUNT
   ) {
-    throw new Error("투표 선택지는 2개에서 6개까지 필요합니다.");
+    throw new Error("투표 선택지는 2개에서 6개까지 필요해요.");
   }
   const normalizedOptions = options.map((option) =>
     canonicalText(option, STUDIO_LIVE_FACILITATION_POLL_OPTION_MAX_LENGTH, "투표 선택지")
   );
   const unique = new Set(normalizedOptions.map((option) => option.toLocaleLowerCase("ko-KR")));
   if (unique.size !== normalizedOptions.length) {
-    throw new Error("서로 다른 투표 선택지가 필요합니다.");
+    throw new Error("서로 다른 투표 선택지가 필요해요.");
   }
   return { question: normalizedQuestion, options: normalizedOptions } as const;
 }
@@ -223,7 +223,7 @@ export function createStudioLiveFacilitationPollVoteMessage(input: {
   const pollId = canonicalControlId(input.pollId);
   const commandId = canonicalControlId(input.commandId);
   if (!Number.isInteger(input.optionIndex) || input.optionIndex < 0 || input.optionIndex >= 6) {
-    throw new Error("유효한 투표 선택지 번호가 필요합니다.");
+    throw new Error("유효한 투표 선택지 번호가 필요해요.");
   }
   return {
     messageId: `${POLL_VOTE_ID_PREFIX}${pollId}:${commandId}:${input.optionIndex.toString(36)}`,
@@ -249,7 +249,7 @@ export function createStudioLiveFacilitationReactionMessage(input: {
 }): { messageId: string; text: string } {
   const controlId = canonicalControlId(input.controlId);
   if (!STUDIO_LIVE_FACILITATION_REACTIONS.includes(input.reaction)) {
-    throw new Error("지원하는 빠른 리액션이 필요합니다.");
+    throw new Error("지원하는 빠른 리액션이 필요해요.");
   }
   return {
     messageId: `${REACTION_ID_PREFIX}${controlId}:${input.reaction}`,

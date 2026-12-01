@@ -212,7 +212,7 @@ export async function runAssistSketchToLineartLayerSplitter(
     input,
     options,
     fallback: buildLocalSketchToLineartLayerSplit(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 AiD 4레이어 분리 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 AiD 4레이어 분리 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 벡터 선화 공정을 총괄하는 웹툰 선화·레이어 분리 디렉터입니다. " +
       "컷별 외곽선/내선 굵기(mm), 벡터 교차점 트리밍 규칙, L4~L1 4레이어 분리 사양을 한국어로 작성하세요.",
@@ -262,7 +262,7 @@ export async function runAssistStyleTransferAndRelightingDirector(
     input,
     options,
     fallback: buildLocalStyleTransferAndRelighting(input, preset),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 Komiko/LlamaGen 리라이팅 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 Komiko/LlamaGen 리라이팅 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 화풍 변환 및 3D 리라이팅(Relighting) 감독입니다. " +
       "선화 보존율(lineartPreservationPct)은 0~100 정수로, 모든 지침은 한국어로 작성하세요.",
@@ -303,7 +303,7 @@ export async function runAssistSakugaMotionAndFacialMatrixDirector(
     input,
     options,
     fallback: buildLocalSakugaMotionAndFacialMatrix(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 SkyReels/Mootion 모션웹툰 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 SkyReels/Mootion 모션웹툰 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 33종 표정 매트릭스와 사쿠가(Sakuga) 모션웹툰을 총괄하는 감독입니다. " +
       "pupilConstrictionPct는 0~100 정수로, 모든 해설은 한국어로 작성하세요.",
@@ -342,7 +342,7 @@ export async function runAssist3dHandHeadPoseAndLtRigDirector(
     input,
     options,
     fallback: buildLocal3dHandHeadPoseAndLtRig(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 CSP 5.0 3D 핸드·헤드 리그 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 CSP 5.0 3D 핸드·헤드 리그 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 3D 손·머리 데생 인형, 인체 투시, 3D LT(Line & Tone) 변환을 맡는 수석 테크니컬 디렉터입니다. " +
       "모든 설명은 한국어로 작성하세요.",
@@ -383,7 +383,7 @@ export async function runAssistScreenplayBeatAndLoraLockBridge(
     input,
     options,
     fallback: buildLocalScreenplayBeatAndLoraLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 Katalist/Anifusion 브리지 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 Katalist/Anifusion 브리지 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 시나리오 비트 분해와 캐릭터 LoRA 시드 락 파이프라인 아키텍트입니다. " +
       "pipelineCompatibilityScore는 0~100 정수로, 모든 해설은 한국어로 작성하세요.",
@@ -423,7 +423,7 @@ export async function runAssistTurnaroundOrthographicSheetDirector(
     input,
     options,
     fallback: buildLocalTurnaroundOrthographicSheetLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 360° 5뷰 정투영 턴어라운드 시트 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 360° 5뷰 정투영 턴어라운드 시트 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 캐릭터 360° 5뷰(정면·반측면·좌측면·우측면·후면) 정투영(Orthographic) 턴어라운드 시트 및 비대칭 장신구/흉터/검집 기하 일관성 수석 감독입니다. " +
       "orthographicConsistencyScore는 0~100 정수로, 모든 지침은 한국어로 작성하세요.",
@@ -466,7 +466,7 @@ export async function runAssistBackgroundPerspectivePropScaleDirector(
     input,
     options,
     fallback: buildLocalBackgroundPerspectivePropScaleLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 3D 배경 투시 & 발 접지 스케일 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 3D 배경 투시 & 발 접지 스케일 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 3D 웹툰 배경(SketchUp·Snaptoon·Blender)의 1/2/3점 투시 소실점 그리드와 2D 작화 인물의 발바닥 접지(Foot Contact AO), 문틀·책상·소품 대비 인체 비례 일관성을 총괄하는 공간 투시 감독입니다. " +
       "perspectiveAlignmentScore는 0~100 정수로, 모든 지침은 한국어로 작성하세요.",
@@ -503,7 +503,7 @@ export async function runAssistSpeechBubbleTailOcclusionDirector(
     input,
     options,
     fallback: buildLocalSpeechBubbleTailOcclusionLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 말풍선·SFX 비가림 & 꼬리 벡터 고정 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 말풍선·SFX 비가림 & 꼬리 벡터 고정 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 말풍선 및 대형 효과음(SFX)이 캐릭터의 얼굴·눈빛·비대칭 흉터·핵심 손동작을 가리지 않도록 네거티브 여백 좌표를 배치하고, 화자의 입 방향으로 말풍선 꼬리 각도를 고정하는 식자 공간 감독입니다. " +
       "antiOcclusionHealthScore는 0~100 정수로, 모든 지침은 한국어로 작성하세요.",
@@ -540,7 +540,7 @@ export async function runAssistActionWeaponMotionArcDirector(
     input,
     options,
     fallback: buildLocalActionWeaponMotionArcSmearLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 검격·마법 궤적(Motion Arc) & 잔상 연속성 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 검격·마법 궤적(Motion Arc) & 잔상 연속성 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 액션 씬의 예비 동작(Wind-up) → 참격(Slash Smear) → 타격 역경직(Hit-Stop) → 잔심(Follow-through) 컷 간 무기/마법 궤적(Motion Arc) 각도 연속성과 잔상(Smear) 왜곡률을 총괄하는 액션 동화 감독입니다. " +
       "kineticContinuityScore는 0~100 정수로, 모든 지침은 한국어로 작성하세요.",
@@ -579,7 +579,7 @@ export async function runAssistVehicleSteedCarriageHarnessDirector(
     input,
     options,
     fallback: buildLocalVehicleSteedCarriageHarnessLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 말/마차/차량 탑승 비례 & 마구 연속성 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 말/마차/차량 탑승 비례 & 마구 연속성 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 말(마필)·마차·차량 탑승 씬에서 기수와 탑승물의 인체 비례, 등자(Stirrup)·고삐(Reins)·운전석 핸들 방향 연속성을 감독하는 3D 에셋·작화 감독입니다.",
     userDirectiveKo:
@@ -604,7 +604,7 @@ export async function runAssistMagicAuraElementalSigilDirector(
     input,
     options,
     fallback: buildLocalMagicAuraElementalSigilLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 마법진 기하 도면 & 오러 발광 연속성 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 마법진 기하 도면 & 오러 발광 연속성 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 판타지·무협 웹툰의 마법진(Sigil) 다각형 기하 구조·룬 문자 링 수·오러/검기 코어 및 외곽 글로우 HEX 색온도를 고정하는 이펙트(VFX) 감독입니다.",
     userDirectiveKo:
@@ -632,7 +632,7 @@ export async function runAssistFoodTablewareBanquetPropDirector(
     input,
     options,
     fallback: buildLocalFoodTablewareBanquetLock(),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 다과회/만찬 식기 배치 & 음료 수위 연속성 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 다과회/만찬 식기 배치 & 음료 수위 연속성 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 로맨스판타지 다과회·현대 카페·만찬 씬에서 찻잔/와인잔의 음료 수위 단조 감소(Monotonic Decrease)와 커틀러리 좌우 파지 일관성을 감수하는 소품 감독입니다.",
     userDirectiveKo:
@@ -657,7 +657,7 @@ export async function runAssistMirrorWaterWindowReflectionDirector(
     input,
     options,
     fallback: buildLocalMirrorWaterWindowReflectionLock(input),
-    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 거울·수면·유리창 반사상 광학 대칭축 엔진을 사용했습니다.",
+    noRouteReasonKo: "활성 Claude 경로가 없어 로컬 거울·수면·유리창 반사상 광학 대칭축 엔진을 사용했어요.",
     systemPromptKo:
       "당신은 웹툰 거울·유리창·수면 반사 컷에서 입사각/반사각 법선 벡터와 비대칭 흉터·가르마의 평면 대칭(Plane Symmetry), 프레넬 반투명도를 감수하는 광학 연출 감독입니다.",
     userDirectiveKo:

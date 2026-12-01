@@ -25,7 +25,7 @@ const FREE_FIRST_AI_ROUTING: EngineeringAtlasEntry = {
       "Every call to an AI service can carry a fee. So ToonStudio works like a supermarket's free-sample corner: only routes verified as free are open by default, and a paid route opens only when the user allows it. If the free corner is crowded or closed, the app does not quietly walk you to the paid counter; it tells you the limit has been reached.",
     ),
     t(
-      "요청은 대략 다섯 칸으로 걸러집니다. ① 텍스트인가 이미지인가: 자동 무료 길은 텍스트만 받습니다. ② 기기 안에서 끝나는가: 채색·배경 제거 같은 작업은 사용자가 그 패널을 고르면 기기 안 모델이 처리합니다. ③ 무료 허용 목록: 공급자 주소·경로·모델이 검토된 목록과 정확히 같아야 통과합니다. ④ 예산: 호출 직전에 하루 한도를 예약합니다. ⑤ 승인: 유료 키는 설정에서 허락해야 자동 순서에 들어옵니다. 결과는 마지막에 '제안'으로만 보입니다.",
+      "요청은 대략 다섯 칸으로 걸러집니다. ① 텍스트인가 이미지인가: 자동 무료 길은 텍스트만 받습니다. ② 기기 안에서 끝나는가: 채색·배경 제거 같은 작업은 사용자가 그 패널을 고르면 기기 안 모델이 처리합니다. ③ 무료 허용 목록: 공급자 주소, 경로, 모델이 검토된 목록과 정확히 같아야 통과합니다. ④ 예산: 호출 직전에 하루 한도를 예약합니다. ⑤ 승인: 유료 키는 설정에서 허락해야 자동 순서에 들어옵니다. 결과는 마지막에 '제안'으로만 보입니다.",
       "A request passes about five checks. (1) Text or image? The automatic free route accepts text only. (2) Can it finish on the device? Tools such as colorizing or background removal run on on-device models once the user picks that panel. (3) Free allowlist: the provider address, path and model must match a reviewed list exactly. (4) Budget: the daily allowance is reserved right before the call. (5) Approval: a paid key joins the automatic order only after the user allows it. The result is shown only as a proposal at the end.",
     ),
     t(
@@ -96,7 +96,7 @@ const FREE_FIRST_AI_ROUTING: EngineeringAtlasEntry = {
       route: "/settings/ai",
     },
     {
-      feature: t("글·대사·번역·콘티 AI · 자동 무료 AI", "Text AI for scripts, dialogue and translation · automatic free AI"),
+      feature: t("글, 대사, 번역, 콘티 AI · 자동 무료 AI", "Text AI for scripts, dialogue and translation · automatic free AI"),
       role: t(
         "로그인한 사용자는 키 없이 서버 공유 무료 풀을 먼저 씁니다. 공급자 9곳을 기본 순서(Gemini부터)로 시도하고, 풀이 비면 개인 무료 키를 안내합니다.",
         "Signed-in users try the shared server free pool first, with no key. Nine providers are tried in the default order (Gemini first), and an empty pool points to a personal free key.",
@@ -170,7 +170,7 @@ const FREE_FIRST_AI_ROUTING: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "실제 freeAiConnectionPolicyIssue를 줄인 예제입니다. 호스트와 경로가 검토 목록과 정확히 같을 때만 '무료'로 통과하고, 정책을 선언하지 않았거나 키가 없으면 호출 전에 막힙니다. 실제 코드는 모델 허용 목록(Qwen·Z.AI·SiliconFlow)과 텍스트 전용 규칙도 함께 검사합니다.",
+        "실제 freeAiConnectionPolicyIssue를 줄인 예제입니다. 호스트와 경로가 검토 목록과 정확히 같을 때만 '무료'로 통과하고, 정책을 선언하지 않았거나 키가 없으면 호출 전에 막힙니다. 실제 코드는 모델 허용 목록(Qwen, Z.AI, SiliconFlow)과 텍스트 전용 규칙도 함께 검사합니다.",
         "A trimmed version of the real freeAiConnectionPolicyIssue. A route passes as 'free' only when host and path match the reviewed list exactly, and a missing policy or key blocks it before any call. The real code also checks model allowlists (Qwen, Z.AI, SiliconFlow) and the text-only rule.",
       ),
       source: "apps/web/src/shared/ai/free-ai-policy.ts",
@@ -229,7 +229,7 @@ const FREE_FIRST_AI_ROUTING: EngineeringAtlasEntry = {
       title: "OpenRouter · Free models router",
       url: "https://openrouter.ai/docs/cookbook/get-started/free-models-router-playground",
       kind: "docs",
-      note: t("openrouter/free 와 :free 모델의 사용법", "How openrouter/free and :free models work"),
+      note: t("openrouter/free와 :free 모델의 사용법", "How openrouter/free and :free models work"),
     },
     {
       title: "Google AI · Gemini OpenAI compatibility",
@@ -260,29 +260,29 @@ const FREE_FIRST_AI_ROUTING: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("무료 한도가 끝나면 자동으로 유료로 넘어가나요?", "Does it switch to a paid model automatically when the free limit ends?"),
+        question: t("무료 한도가 끝나면 자동으로 유료로 넘어갑니까?", "Does it switch to a paid model automatically when the free limit ends?"),
         answer: t(
-          "아니요. 한도 소진(402·429)이면 다음 무료 경로로만 넘어가고, 모두 소진되면 안내와 함께 멈추며 로컬 실행으로도 몰래 바꾸지 않습니다. 유료 키는 allowPaidFallback을 켜거나 수동 모드로 고를 때만 후보가 됩니다.",
+          "아닙니다. 한도 소진(402·429)이면 다음 무료 경로로만 넘어가고, 모두 소진되면 안내와 함께 멈추며 로컬 실행으로도 몰래 바꾸지 않습니다. 유료 키는 allowPaidFallback을 켜거나 수동 모드로 고를 때만 후보가 됩니다.",
           "No. When a limit is hit (402 or 429) it only moves to the next free route; when all are exhausted it stops with a message and does not quietly switch to local execution either. A paid key becomes a candidate only if the user enables allowPaidFallback or picks it in manual mode.",
         ),
       },
       {
-        question: t("공급자가 무료 모델을 유료로 바꾸면요?", "What if a provider turns a free model into a paid one?"),
+        question: t("공급자가 무료 모델을 유료로 바꾸면 어떻게 됩니까?", "What if a provider turns a free model into a paid one?"),
         answer: t(
-          "허용 목록은 정확한 주소·경로·모델만 통과시키고 검토일을 남깁니다. 공급자가 결제를 요구(402)하면 그 연결은 사용자가 직접 초기화할 때까지 잠깁니다. 다만 목록 갱신은 사람이 다시 검토해야 하는 유지 비용입니다.",
+          "허용 목록은 정확한 주소, 경로, 모델만 통과시키고 검토일을 남깁니다. 공급자가 결제를 요구(402)하면 그 연결은 사용자가 직접 초기화할 때까지 잠깁니다. 다만 목록 갱신은 사람이 다시 검토해야 하는 유지 비용입니다.",
           "The allowlist passes only exact address, path and model, and records a review date. If a provider asks for payment (402), that connection stays locked until the user resets it. Keeping the list current is a maintenance cost that a person has to review.",
         ),
       },
       {
-        question: t("이 다섯 관문을 한 곳에서 자동으로 판정하나요?", "Does one place judge all five gates automatically?"),
+        question: t("이 다섯 관문을 한 곳에서 자동으로 판정합니까?", "Does one place judge all five gates automatically?"),
         answer: t(
-          "아니요. 기기 안 처리는 사용자가 패널을 고르는 방식이고, 허용 목록·예산·승인은 각 클라우드 경로에 나뉘어 있습니다. 도식은 이 규칙들을 한눈에 보이게 줄인 개념도입니다.",
+          "아닙니다. 기기 안 처리는 사용자가 패널을 고르는 방식이고, 허용 목록, 예산, 승인은 각 클라우드 경로에 나뉘어 있습니다. 도식은 이 규칙들을 한 장에 보이게 줄인 개념도입니다.",
           "No. On-device work depends on the user picking a panel, and the allowlist, budget and approval live in each cloud path. The diagram is a conceptual map that puts those rules in one view.",
         ),
       },
     ],
     pitfall: t(
-      "'무료 우선 = 공짜'로 말하지 마세요. 서버 공유 풀은 '설정 필요' 상태이고, 계정이 결제 없는 무료 계정인지는 코드가 아닌 사용자 확인 사항입니다. 모델 이름은 공급자가 바꿀 수 있어 슬라이드에 고정해 쓰지 않습니다.",
+      "'무료 우선 = 공짜'로 말하면 안 됩니다. 서버 공유 풀은 '설정 필요' 상태이고, 계정이 결제 없는 무료 계정인지는 코드가 아닌 사용자 확인 사항입니다. 모델 이름은 공급자가 바꿀 수 있어 슬라이드에 고정해 쓰지 않습니다.",
       "Do not say 'free-first means free'. The shared pool is in a 'setup required' state, and whether an account really has billing disabled is the user's confirmation, not something code can see. Model names can change, so do not pin them on slides.",
     ),
   },
@@ -311,7 +311,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
   id: "ambiguous-failure-no-retry",
   category: "ai",
   name: "Ambiguous-failure rule",
-  title: t("애매한 실패는 다시 보내지 않는다", "Never resend an ambiguous failure"),
+  title: t("애매한 실패는 다시 보내지 않습니다", "Never resend an ambiguous failure"),
   status: "live",
   tagline: t(
     "시간 초과·5xx는 다른 길로 다시 보내지 않고, 확정 거절만 다음 무료 길로 넘깁니다.",
@@ -319,7 +319,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "택배를 맡겼는데 '배송 완료'도 '반송'도 알림이 없다고 해 보세요. 불안해서 같은 물건을 한 번 더 보내면 두 개가 도착할 수 있습니다. AI 호출도 같습니다. 응답이 늦거나 서버 오류(5xx)로 끊기면 공급자가 이미 일을 시작했는지 알 수 없습니다. 이때 다른 공급자에 다시 보내면 같은 일을 두 번 시키고 요금이 두 번 나갈 수 있어, ToonStudio는 이런 '애매한 실패'를 자동으로 다시 보내지 않습니다.",
+      "택배를 맡겼는데 '배송 완료'도 '반송'도 알림이 없다고 해 보십시오. 불안해서 같은 물건을 한 번 더 보내면 두 개가 도착할 수 있습니다. AI 호출도 같습니다. 응답이 늦거나 서버 오류(5xx)로 끊기면 공급자가 이미 일을 시작했는지 알 수 없습니다. 이때 다른 공급자에 다시 보내면 같은 일을 두 번 시키고 요금이 두 번 나갈 수 있어, ToonStudio는 이런 '애매한 실패'를 자동으로 다시 보내지 않습니다.",
       "Imagine you hand over a parcel and get neither a 'delivered' nor a 'returned' notice. Sending the same item again out of worry can land two copies. AI calls work the same way. When a response is late or breaks with a server error (5xx), you cannot know whether the provider already started. Resending to another provider could do the same job twice and bill twice, so ToonStudio never automatically resends such an 'ambiguous failure'.",
     ),
     t(
@@ -337,7 +337,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("추론 시작 전의 확정 거절만 다음 무료 길로 넘깁니다", "Only definite pre-inference rejections move to the next free route"),
-    t("시간 초과·5xx·네트워크 오류는 그 자리에서 멈춥니다", "Timeouts, 5xx and network errors stop on the spot"),
+    t("시간 초과, 5xx, 네트워크 오류는 그 자리에서 멈춥니다", "Timeouts, 5xx and network errors stop on the spot"),
     t("서버 풀은 401/403을 넘기지 않고, 내 키 체인만 다음 키로", "The server pool never forwards 401/403; only your own key chain tries the next key"),
     t("서버는 영수증을 '보냄'으로 먼저 남겨 재처리를 막음", "The server records a 'sent' receipt first to block reprocessing"),
   ],
@@ -403,7 +403,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
     {
       feature: t("AI 음악 생성", "AI music generation"),
       role: t(
-        "접수된 뒤의 시간 초과·5xx·네트워크 오류는 자동 재시도하지 않습니다. 영수증이 남아 같은 요청 ID는 다시 과금되지 않습니다.",
+        "접수된 뒤의 시간 초과, 5xx, 네트워크 오류는 자동 재시도하지 않습니다. 영수증이 남아 같은 요청 ID는 다시 과금되지 않습니다.",
         "After a request is accepted, timeouts, 5xx and network errors are not retried. The receipt remains, so the same request ID is never billed again.",
       ),
       paths: ["apps/api/src/server/studio-music-core.ts#composeMusic"],
@@ -456,7 +456,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "classifyStudioAiProviderFailure를 줄인 예제입니다. failOver가 true인 경우는 402·429와 공급자별 확정 코드뿐이며, 401·403과 5xx는 넘기지 않습니다. 실제 코드에는 예전 유료 공급자 테스트 경로를 위한 분기도 있습니다.",
+        "classifyStudioAiProviderFailure를 줄인 예제입니다. failOver가 true인 경우는 402·429와 공급자별 확정 코드뿐이며, 401·403과 5xx는 넘기지 않습니다. 실제 코드에는 예전 유료 공급자 테스트 경로용 분기도 있습니다.",
         "A trimmed classifyStudioAiProviderFailure. failOver is true only for 402, 429 and provider-specific definite codes; 401, 403 and 5xx never move on. The real code also keeps a branch for the old paid-provider test path.",
       ),
       source: "apps/api/src/modules/studio-ai/studio-ai-provider.ts",
@@ -464,7 +464,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
     },
     {
       kind: "teaching",
-      title: t("체인 호출: 모호하면 멈춘다", "A call chain that stops when unsure"),
+      title: t("체인 호출: 모호하면 멈춥니다", "A call chain that stops when unsure"),
       language: "ts",
       code: [
         "// 시간 초과·네트워크 오류는 '모호'하므로 다른 경로로 다시 보내지 않는다.",
@@ -545,29 +545,29 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("그럼 실패하면 사용자는 끝인가요?", "So when it fails, is the user stuck?"),
+        question: t("그럼 실패하면 사용자는 끝입니까?", "So when it fails, is the user stuck?"),
         answer: t(
           "자동으로는 끝나고 사용자가 직접 다시 시도할 수 있습니다. 오류 문구가 자동 재전송이 없었다는 점과 설정 화면(/settings/ai) 안내를 함께 줍니다.",
           "Automatically yes, but the user can retry by hand. The error text says nothing was resent and points to the settings page (/settings/ai).",
         ),
       },
       {
-        question: t("401·403도 다음 공급자로 넘기나요?", "Are 401 and 403 forwarded to the next provider too?"),
+        question: t("401·403도 다음 공급자로 넘깁니까?", "Are 401 and 403 forwarded to the next provider too?"),
         answer: t(
           "서버 공유 풀은 넘기지 않습니다. 운영 키 문제이므로 멈춥니다. 브라우저의 내 키 체인만 내 다음 키로 넘어갑니다. 두 경로의 규칙이 다릅니다.",
           "The shared server pool does not; it stops because that is an operator-key problem. Only the browser's personal-key chain moves to your next key. The two paths follow different rules.",
         ),
       },
       {
-        question: t("모든 4xx를 안 넘기는 건가요?", "Are all 4xx responses left unforwarded?"),
+        question: t("모든 4xx를 넘기지 않습니까?", "Are all 4xx responses left unforwarded?"),
         answer: t(
-          "아니요. 402·429(그리고 Qwen·Cloudflare의 확정 코드)는 다음 무료 경로로 넘깁니다. 그 밖의 4xx는 요청 거절로 보고 멈춥니다.",
+          "아닙니다. 402·429(그리고 Qwen·Cloudflare의 확정 코드)는 다음 무료 경로로 넘깁니다. 그 밖의 4xx는 요청 거절로 보고 멈춥니다.",
           "No. 402 and 429 (plus the definite codes from Qwen and Cloudflare) do move to the next free route. Other 4xx responses are treated as a rejected request and stop.",
         ),
       },
     ],
     pitfall: t(
-      "'실패는 전부 재시도하지 않는다'고 말하면 틀립니다. 정확히는 '과금되는 제출·추론은 다시 보내지 않는다'이고, 3D 상태·다운로드 같은 멱등 조회는 재시도합니다. 서버 풀과 내 키 체인의 401·403 처리가 다르다는 점도 함께 말하세요.",
+      "'실패는 전부 재시도하지 않는다'고 말하면 틀립니다. 정확히는 '과금되는 제출·추론은 다시 보내지 않는다'이고, 3D 상태·다운로드 같은 멱등 조회는 재시도합니다. 서버 풀과 내 키 체인의 401·403 처리가 다르다는 점도 함께 말하십시오.",
       "Saying 'we never retry failures' is wrong. The accurate version is that billed submissions and inference are not resent, while idempotent queries such as 3D status and download are retried. Also mention that 401 and 403 are handled differently for the server pool and the personal-key chain.",
     ),
   },
@@ -604,11 +604,11 @@ const QUOTA_LEDGER_BUDGET: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "휴대폰 요금제의 '데이터 한도'를 떠올려 보세요. 한도를 다 쓴 뒤에 알려 주면 이미 요금이 나간 뒤입니다. 그래서 AI 예산 원장은 호출 '전에' 최악의 사용량을 먼저 잡아 두는 '예약' 방식을 씁니다. 호텔 방을 도착 전에 예약해 두면 만실일 때 헛걸음하지 않는 것처럼, 한도가 차 있으면 AI 공급자에게 요청 자체를 보내지 않습니다.",
+      "휴대폰 요금제의 '데이터 한도'를 떠올려 보십시오. 한도를 다 쓴 뒤에 알려 주면 이미 요금이 나간 뒤입니다. 그래서 AI 예산 원장은 호출 '전에' 최악의 사용량을 먼저 잡아 두는 '예약' 방식을 씁니다. 호텔 방을 도착 전에 예약해 두면 만실일 때 헛걸음하지 않는 것처럼, 한도가 차 있으면 AI 공급자에게 요청 자체를 보내지 않습니다.",
       "Think of a phone plan's data cap. If you are told after the cap is gone, the money has already moved. So the AI budget ledger uses a 'reserve' step that books the worst-case usage before the call. Like booking a hotel room before arriving, so you never travel to a full house, a full ledger means the request is never sent to the AI provider.",
     ),
     t(
-      "원장은 여러 곳에 있고 모두 같은 흐름(예약, 호출, 정산)입니다. 브라우저: 내 무료 키로 부를 때 하루 25회·예약 토큰 64,000·출력 1,024토큰 상한을 localStorage에 횟수만 적습니다(프롬프트·응답·키는 저장하지 않음). 서버: 로그인 사용자가 공유 무료 풀을 쓸 때 PostgreSQL 한 문장(조건부 UPSERT)으로 한도 확인과 증가를 동시에 합니다. 음악: Redis Lua 한 번으로 영수증과 사용자·전체 일일 '초' 예산을 원자적으로 처리합니다. 월 단위는 3D 생성 작업 원장(크레딧)에 있습니다.",
+      "원장은 여러 곳에 있고 모두 같은 흐름(예약, 호출, 정산)입니다. 브라우저: 내 무료 키로 부를 때 하루 25회·예약 토큰 64,000·출력 1,024토큰 상한을 localStorage에 횟수만 적습니다(프롬프트, 응답, 키는 저장하지 않음). 서버: 로그인 사용자가 공유 무료 풀을 쓸 때 PostgreSQL 한 문장(조건부 UPSERT)으로 한도 확인과 증가를 동시에 합니다. 음악: Redis Lua 한 번으로 영수증과 사용자·전체 일일 '초' 예산을 원자적으로 처리합니다. 월 단위는 3D 생성 작업 원장(크레딧)에 있습니다.",
       "There are several ledgers and they all follow reserve, call, settle. In the browser, calls with your free key log only counts, against 25 requests a day, 64,000 reserved tokens and 1,024 output tokens, in localStorage (never prompts, answers or keys). On the server, signed-in users of the shared free pool get the check and the increment in one PostgreSQL statement (a conditional upsert). For music, one Redis Lua call atomically handles the receipt and the per-user and global daily 'seconds' budgets. The monthly budget lives in the 3D job ledger, counted in credits.",
     ),
     t(
@@ -845,21 +845,21 @@ const QUOTA_LEDGER_BUDGET: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("브라우저 한도는 데이터를 지우면 우회할 수 있지 않나요?", "Can the browser limit be bypassed by clearing data?"),
+        question: t("브라우저 한도는 데이터를 지우면 우회할 수 있지 않습니까?", "Can the browser limit be bypassed by clearing data?"),
         answer: t(
           "맞습니다. localStorage 원장이라 지우면 초기화되므로 '사고 방지' 장치입니다. 최종 방어선은 공급자 쪽 무료 한도와 결제 없는 계정이고, 서버 원장은 PostgreSQL이 권위입니다.",
           "Yes. It is a localStorage ledger that resets when cleared, so it is an accident-prevention device. The final defense is the provider's free limit and an account without billing, and the server ledger has PostgreSQL as its authority.",
         ),
       },
       {
-        question: t("동시에 여러 요청이 오면요?", "What about many requests at once?"),
+        question: t("동시에 여러 요청이 오면 어떻게 됩니까?", "What about many requests at once?"),
         answer: t(
           "응답 뒤에 세지 않고 호출 전에 최악값을 더하므로 같은 순간의 요청들이 한도를 함께 넘기 어렵습니다. 브라우저는 Web Locks로 탭끼리 순서를 잡고, 서버는 한 문장 조건부 UPSERT로 확인과 증가를 동시에 합니다.",
           "Because the worst case is added before the call, not counted after the response, simultaneous requests can hardly overshoot together. The browser orders tabs with Web Locks, and the server does check-and-increment in one conditional upsert.",
         ),
       },
       {
-        question: t("정산 값이 오지 않으면요?", "What if no usage figure comes back?"),
+        question: t("정산 값이 오지 않으면 어떻게 됩니까?", "What if no usage figure comes back?"),
         answer: t(
           "예약량 전체를 사용한 것으로 칩니다. 실제보다 많이 세는 쪽, 즉 보수적인 쪽으로 틀립니다.",
           "The whole reservation counts as used, so any error leans conservative, counting more than was really used.",
@@ -867,7 +867,7 @@ const QUOTA_LEDGER_BUDGET: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "하루의 초기화는 UTC 자정(한국 시간 오전 9시)이고, 브라우저 차단 문구도 '다음 UTC 자정(한국 시간 오전 9시)'으로 맞춰 두었습니다. 발표에서는 'UTC 기준 하루'라고 말하세요. 또 원장마다 운영 상태가 다릅니다: 브라우저는 동작 중, 서버 풀은 키·운영 확인 대기, 음악은 저장소 설정상 꺼져 있습니다(운영 대시보드 값은 미확인).",
+      "하루의 초기화는 UTC 자정(한국 시간 오전 9시)이고, 브라우저 차단 문구도 '다음 UTC 자정(한국 시간 오전 9시)'으로 맞춰 두었습니다. 발표에서는 'UTC 기준 하루'라고 말하십시오. 또 원장마다 운영 상태가 다릅니다: 브라우저는 동작 중, 서버 풀은 키·운영 확인 대기, 음악은 저장소 설정상 꺼져 있습니다(운영 대시보드 값은 미확인).",
       "The daily reset is at UTC midnight (09:00 in Korea), and the browser's block message has been aligned to say 'the next UTC midnight (09:00 Korea time)'. Say 'a day in UTC' on stage. Operating states also differ per ledger: the browser one is running, the server pool awaits keys and sign-off, and music is off in the repository settings (the production dashboard values were not checked).",
     ),
   },

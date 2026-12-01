@@ -60,7 +60,7 @@ export function CreatorRoleToolkit({
     onCommit((current) => ({
       ...current,
       tasks: [...current.tasks, ...tasks],
-    }), `${selected.label} 체크리스트를 내 작업에 추가했습니다.`);
+    }), `${selected.label} 체크리스트를 내 작업에 추가했어요.`);
   };
 
   return (
@@ -74,7 +74,7 @@ export function CreatorRoleToolkit({
           직무별 작업 템플릿
         </h2>
         <p className="mt-1 text-xs leading-5 text-fg-2">
-          실제 제작 작업으로 추가되는 순서형 체크리스트입니다. 프로젝트 권한은 바꾸지 않습니다.
+          실제 제작 작업으로 추가되는 순서형 체크리스트예요. 프로젝트 권한은 바꾸지 않아요.
         </p>
       </header>
 

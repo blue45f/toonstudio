@@ -33,11 +33,11 @@ export const STUDIO_PERTURBATION_SHIELD_DISCLOSURE: PerturbationShieldDisclosure
   kind: "statistical-scraping-deterrent",
   titleKo: "통계적 스크래핑·무단 학습 억제 보조 필터 안내",
   summaryKo:
-    "이 미세 노이즈 섭동은 자동화된 대량 이미지 스크래핑 및 통계적 특징 추출을 교란하는 보조적 억제(deterrent) 수단이며, 모든 AI 학습·복제·후처리 우회를 완벽히 막아 주는 보장된 보호 수단이 아닙니다.",
+    "이 미세 노이즈 섭동은 자동화된 대량 이미지 스크래핑 및 통계적 특징 추출을 교란하는 보조적 억제(deterrent) 수단이며, 모든 AI 학습·복제·후처리 우회를 완벽히 막아 주는 보장된 보호 수단이 아니에요.",
   limitationsKo: Object.freeze([
-    "강한 디노이징·리사이즈·재압축 파이프라인에서는 섭동 신호가 감쇠될 수 있습니다.",
-    "만화 가독성 보호를 위해 흰색 말풍선 내부와 깨끗한 여백에는 노이즈를 적용하지 않습니다.",
-    "법적 저작권 고지·워터마크·접근 제어 정책을 대체하지 않으며 보조 수단으로만 사용해야 합니다.",
+    "강한 디노이징·리사이즈·재압축 파이프라인에서는 섭동 신호가 감쇠될 수 있어요.",
+    "만화 가독성 보호를 위해 흰색 말풍선 내부와 깨끗한 여백에는 노이즈를 적용하지 않아요.",
+    "법적 저작권 고지·워터마크·접근 제어 정책을 대체하지 않으며 보조 수단으로만 사용해야 해요.",
   ]),
 });
 
@@ -195,7 +195,7 @@ export function applyExportPerturbationShield(
   const w = Math.max(0, Math.floor(width));
   const h = Math.max(0, Math.floor(height));
   if (w === 0 || h === 0 || sourceRgba.length < w * h * 4) {
-    throw new RangeError("RGBA 버퍼 크기가 지정된 폭·높이와 일치하지 않습니다.");
+    throw new RangeError("RGBA 버퍼 크기가 지정된 폭·높이와 일치하지 않아요.");
   }
 
   const intensity = normalizePerturbationIntensity(options.intensity);

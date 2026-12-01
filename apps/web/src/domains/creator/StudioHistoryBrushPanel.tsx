@@ -66,10 +66,10 @@ export function StudioHistoryBrushPanel({
   const statusText = busy
     ? "적용하는 중..."
     : !active
-      ? "켜면 작업 내역의 특정 시점 픽셀을 브러시로 부분 복원할 수 있습니다."
+      ? "켜면 작업 내역의 특정 시점 픽셀을 브러시로 칠해 일부만 되돌릴 수 있어요."
       : !hasSource
         ? "먼저 작업 내역 패널에서 되돌릴 시점을 고르고 그 행의 붓 아이콘을 눌러 소스로 지정하세요."
-        : "이제 드래그해서 칠하면 지정한 시점의 픽셀로 그 부분만 되돌아갑니다(⌘Z로 되돌리기 가능).";
+        : "이제 드래그해서 칠하면 그 부분만 지정한 시점의 픽셀로 돌아가요. ⌘Z로 되돌릴 수 있어요.";
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
@@ -86,8 +86,8 @@ export function StudioHistoryBrushPanel({
         disabled={busy}
         onClick={onToggleActive}
         title={busy
-          ? "현재 복원 스트로크를 반영한 뒤 모드를 바꿀 수 있습니다."
-          : "켜고 이미지를 드래그하면 지정한 작업 내역 시점의 픽셀로 그 부분만 되돌아갑니다."}
+          ? "지금 복원 획을 반영한 뒤 모드를 바꿀 수 있어요."
+          : "켜고 이미지를 드래그하면 그 부분만 지정한 작업 내역 시점의 픽셀로 돌아가요."}
       >
         <span className="inline-flex items-center gap-1">
           <Paintbrush className="size-3" aria-hidden />
@@ -133,7 +133,7 @@ export function StudioHistoryBrushPanel({
           type="button"
           onClick={onClearSource}
           disabled={busy}
-          title={busy ? "현재 복원 스트로크를 반영한 뒤 소스를 해제할 수 있습니다." : "지정한 히스토리 소스를 해제합니다."}
+          title={busy ? "지금 복원 획을 반영한 뒤 소스를 해제할 수 있어요." : "지정한 히스토리 소스를 해제해요."}
           className={cn(PANEL_CHIP_CLASS, "flex w-full items-center justify-center gap-1")}
         >
           <Undo2 className="size-3" aria-hidden />
@@ -145,7 +145,7 @@ export function StudioHistoryBrushPanel({
             type="button"
             onClick={onOpenHistoryPanel}
             disabled={busy}
-            title={busy ? "현재 복원 스트로크를 반영한 뒤 작업 내역을 열 수 있습니다." : "작업 내역 패널을 열어 되돌릴 시점을 고릅니다."}
+            title={busy ? "지금 복원 획을 반영한 뒤 작업 내역을 열 수 있어요." : "작업 내역 패널을 열어 되돌릴 시점을 골라요."}
             className={cn(PANEL_CHIP_CLASS, "flex w-full items-center justify-center gap-1")}
           >
             <HistoryIcon className="size-3" aria-hidden />

@@ -75,7 +75,7 @@ function normalizeGeneratedAt(value: Date | number | string | undefined): Date {
   const time = generatedAt.getTime();
   const year = generatedAt.getUTCFullYear();
   if (!Number.isFinite(time) || year < 1980 || year > 2107) {
-    throw new Error("다운로드 묶음 생성 시각이 올바르지 않습니다.");
+    throw new Error("다운로드 묶음 생성 시각이 올바르지 않아요.");
   }
   return generatedAt;
 }
@@ -84,14 +84,14 @@ export function planStudioDownloadBundleFiles(
   files: readonly StudioDownloadBundleSource[],
 ): PlannedStudioDownloadBundleFile[] {
   if (files.length === 0) {
-    throw new Error("다운로드 묶음에 포함할 파일이 없습니다.");
+    throw new Error("다운로드 묶음에 포함할 파일이 없어요.");
   }
   const uniqueNames = dedupeStudioDownloadFileNames(
     files.map((file) => sanitizeStudioDownloadFileName(file.fileName)),
   );
   return files.map((file, index) => {
     if (!Number.isSafeInteger(file.blob.size) || file.blob.size < 0) {
-      throw new Error("다운로드 파일 크기가 올바르지 않습니다.");
+      throw new Error("다운로드 파일 크기가 올바르지 않아요.");
     }
     const fileName = uniqueNames[index]!;
     return {
@@ -114,7 +114,7 @@ export async function buildStudioDownloadBundle(
   const generatedAt = normalizeGeneratedAt(input.generatedAt);
   const totalBytes = files.reduce((total, file) => total + file.blob.size, 0);
   if (!Number.isSafeInteger(totalBytes)) {
-    throw new Error("다운로드 묶음의 전체 크기가 안전한 정수 범위를 넘었습니다.");
+    throw new Error("다운로드 묶음의 전체 크기가 안전한 정수 범위를 넘었어요.");
   }
   const title = input.title.trim() || "Toon Studio export";
   const manifest: StudioDownloadBundleManifest = {

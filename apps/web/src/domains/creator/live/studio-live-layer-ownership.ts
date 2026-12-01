@@ -299,7 +299,7 @@ export function summarizeStudioLiveActiveOwners(input: {
     if (selfLockCount > 0) {
       parts.push(`나 ${selfLockCount}`);
     }
-    parts.push("레이어 소유권은 네비게이터 배지로 표시됩니다");
+    parts.push("레이어 소유권은 네비게이터 배지로 표시돼요");
     label = parts.join(" · ");
   }
 
@@ -433,8 +433,8 @@ export function studioLiveSelectionEditGate(input: {
     allowed: false,
     reason:
       summary.blockedCount === 1
-        ? `${who}가 선택한 레이어를 편집 중입니다. 잠금이 풀릴 때까지 기다려 주세요.`
-        : `${who} 등이 선택한 레이어 ${summary.blockedCount}개를 편집 중입니다. 잠금이 풀릴 때까지 기다려 주세요.`,
+        ? `${who}가 선택한 레이어를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`
+        : `${who} 등이 선택한 레이어 ${summary.blockedCount}개를 편집 중이에요. 잠금이 풀릴 때까지 기다려 주세요.`,
     summary,
   });
 }

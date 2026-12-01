@@ -264,7 +264,7 @@ export class CommunityService {
         throw new UnauthorizedException("로그인이 필요해요.");
       }
       if (scope !== "all" && !targetId) {
-        throw new BadRequestException("scope가 all이 아니면 targetId가 필요합니다.");
+        throw new BadRequestException("scope가 all이 아니면 targetId가 필요해요.");
       }
       if (scope === "cafe" && targetId) {
         await governed(
@@ -422,7 +422,7 @@ export class CommunityService {
     return withDatabaseCapability("community.posts.write", async () => {
       const parsed = validateReplyPayload(body);
       if (parsed.error || !parsed.text) {
-        throw new BadRequestException(parsed.error ?? "답글의 상위 항목이 유효하지 않습니다.");
+        throw new BadRequestException(parsed.error ?? "답글의 상위 항목이 유효하지 않아요.");
       }
       const post = await governed(
         () => assertCafePostAccess(postId, userId),
@@ -604,7 +604,7 @@ export class CommunityService {
     return withDatabaseCapability("community.reviews.write", async () => {
       const parsed = validateReplyPayload(body);
       if (parsed.error || !parsed.text) {
-        throw new BadRequestException(parsed.error ?? "답글의 상위 항목이 유효하지 않습니다.");
+        throw new BadRequestException(parsed.error ?? "답글의 상위 항목이 유효하지 않아요.");
       }
       const reply = await createReviewReply({
         reviewId,

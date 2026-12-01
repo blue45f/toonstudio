@@ -191,7 +191,7 @@ export function MarketSellerListingWizard({
       <h3 className="text-base font-bold text-fg">{bt("새 리스팅 등록", "New listing")}</h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {bt(
-          "가격은 활동 포인트 전용입니다. 현금 결제·출금은 없어요.",
+          "가격은 활동 포인트 전용이에요. 현금 결제·출금은 없어요.",
           "Prices are in activity points only. There is no cash payment or withdrawal.",
         )}
       </p>

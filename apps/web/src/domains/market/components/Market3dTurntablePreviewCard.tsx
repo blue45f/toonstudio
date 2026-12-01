@@ -287,7 +287,7 @@ export function Market3dTurntablePreviewCard({
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent">
             <Sparkles size={14} aria-hidden="true" />
-            {bt("3D 에셋 인터랙티브 턴테이블 프리뷰", "Interactive 3D Turntable Preview")}
+            {bt("3D 소재 인터랙티브 턴테이블 프리뷰", "Interactive 3D Turntable Preview")}
           </p>
           <h2 id="market-3d-turntable-heading" className="mt-1 text-base font-black text-fg">
             {bt(
@@ -388,7 +388,7 @@ export function Market3dTurntablePreviewCard({
             role="application"
             tabIndex={0}
             aria-label={bt(
-              `3D 턴테이블 뷰포트. 현재 수평 ${yawDeg}도, 상하 ${pitchDeg}도, ${mode} 모드. 화살표 키로 회전합니다.`,
+              `3D 턴테이블 뷰포트. 현재 수평 ${yawDeg}도, 상하 ${pitchDeg}도, ${mode} 모드. 화살표 키로 회전해요.`,
               `3D turntable viewport at yaw ${yawDeg} deg, pitch ${pitchDeg} deg in ${mode} mode. Use arrow keys to rotate.`,
             )}
             data-testid="market-3d-turntable-viewport"

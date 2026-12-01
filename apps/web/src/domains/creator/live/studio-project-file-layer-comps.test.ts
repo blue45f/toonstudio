@@ -20,10 +20,10 @@ function project(page: object) {
   return { version: 2, pagesList: [page] };
 }
 
-const pageWireBudgetMessage = "페이지 정보가 실시간 동기화 8KiB 한도를 초과했습니다.";
+const pageWireBudgetMessage = "페이지 정보가 실시간 동기화 8KiB 한도를 초과했어요.";
 // 프로젝트 경계는 페이지 메타데이터 검증 오류를 감싸되 원래 크기 제한 오류를 보존한다.
 const pageViewBudgetError = expect.objectContaining({
-  message: "페이지 보기와 따라 그리기 설정이 저장 가능한 범위를 벗어났습니다.",
+  message: "페이지 보기와 따라 그리기 설정이 저장 가능한 범위를 벗어났어요.",
   cause: expect.objectContaining({ message: pageWireBudgetMessage }),
 });
 

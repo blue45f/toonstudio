@@ -160,18 +160,18 @@ export type StudioWillV1OpcErrorCode =
   | "XML_INVALID";
 
 const ERROR_MESSAGES: Readonly<Record<StudioWillV1OpcErrorCode, string>> = Object.freeze({
-  ABORTED: "WILL v1 OPC 작업이 취소되었습니다.",
-  ARCHIVE_INVALID: "WILL v1 OPC ZIP 구조가 올바르지 않습니다.",
-  CONTENT_TYPES_INVALID: "WILL v1 OPC content types가 bounded profile과 일치하지 않습니다.",
-  DIMENSION_INVALID: "WILL v1 OPC 문서 크기가 안전 범위를 벗어났습니다.",
-  LIMIT_INVALID: "WILL v1 OPC 처리 한도가 올바르지 않습니다.",
-  METADATA_INVALID: "WILL v1 OPC metadata가 올바르지 않습니다.",
-  PART_SET_INVALID: "WILL v1 OPC는 bounded profile의 7개 part만 포함해야 합니다.",
-  RELATIONSHIP_INVALID: "WILL v1 OPC relationship graph가 bounded profile과 일치하지 않습니다.",
-  RESOURCE_LIMIT: "WILL v1 OPC 데이터가 안전 처리 한도를 넘었습니다.",
-  STROKES_INVALID: "WILL v1 OPC Annex A stroke stream이 올바르지 않습니다.",
-  SVG_INVALID: "WILL v1 OPC SVG section이 bounded profile과 일치하지 않습니다.",
-  XML_INVALID: "WILL v1 OPC XML part가 안전한 bounded profile과 일치하지 않습니다.",
+  ABORTED: "WILL v1 OPC 작업이 취소됐어요.",
+  ARCHIVE_INVALID: "WILL v1 OPC ZIP 구조가 올바르지 않아요.",
+  CONTENT_TYPES_INVALID: "WILL v1 OPC content types가 bounded profile과 일치하지 않아요.",
+  DIMENSION_INVALID: "WILL v1 OPC 문서 크기가 안전 범위를 벗어났어요.",
+  LIMIT_INVALID: "WILL v1 OPC 처리 한도가 올바르지 않아요.",
+  METADATA_INVALID: "WILL v1 OPC metadata가 올바르지 않아요.",
+  PART_SET_INVALID: "WILL v1 OPC는 bounded profile의 7개 part만 포함해야 해요.",
+  RELATIONSHIP_INVALID: "WILL v1 OPC relationship graph가 bounded profile과 일치하지 않아요.",
+  RESOURCE_LIMIT: "WILL v1 OPC 데이터가 안전 처리 한도를 넘었어요.",
+  STROKES_INVALID: "WILL v1 OPC Annex A stroke stream이 올바르지 않아요.",
+  SVG_INVALID: "WILL v1 OPC SVG section이 bounded profile과 일치하지 않아요.",
+  XML_INVALID: "WILL v1 OPC XML part가 안전한 bounded profile과 일치하지 않아요.",
 });
 
 export class StudioWillV1OpcInterchangeError extends Error {

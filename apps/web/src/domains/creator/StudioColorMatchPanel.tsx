@@ -193,7 +193,7 @@ export function StudioColorMatchPanel({
 
       {/* Description */}
       <p className="text-[11px] leading-relaxed text-fg-3">
-        참고 이미지나 분위기를 기준으로 현재 그림의 색감을 자연스럽게 맞춥니다.
+        참고 이미지나 분위기에 맞춰 현재 그림의 색감을 자연스럽게 바꿔요.
       </p>
 
       {/* Preset Mood Selector */}
@@ -302,7 +302,7 @@ export function StudioColorMatchPanel({
             value={clipSigma}
             aria-label="색 변화 범위"
             onChange={(e) => setClipSigma(Number(e.target.value))}
-            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+            className="h-6 w-full cursor-pointer accent-accent"
           />
         </div>
 
@@ -391,13 +391,13 @@ export function StudioColorMatchPanel({
           </button>
           {episodeSummary ? (
             <p className="text-[11px] leading-relaxed text-fg-3" role="status">
-              {episodeSummary.appliedCount}컷에 색감을 적용했습니다.
+              {episodeSummary.appliedCount}컷에 색감을 적용했어요.
               {episodeSummary.refusedCount > 0 &&
-                r3c07StatusText("studio.panelStatus.r3c07.colorMatch.cutsNotApplied", { count: episodeSummary.refusedCount }, " {count}컷은 적용하지 못했습니다.")}
+                r3c07StatusText("studio.panelStatus.r3c07.colorMatch.cutsNotApplied", { count: episodeSummary.refusedCount }, " {count}컷은 적용하지 못했어요.")}
             </p>
           ) : (
             <p className="text-[11px] leading-relaxed text-fg-3">
-              위에서 고른 참고 색감을 이 회차의 모든 컷에 한 번에 적용합니다.
+              위에서 고른 참고 색감을 이 회차의 모든 컷에 한 번에 적용해요.
             </p>
           )}
         </div>

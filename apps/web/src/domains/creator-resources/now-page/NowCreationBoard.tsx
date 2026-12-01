@@ -182,7 +182,7 @@ function MissionAndProgress({
             className="mt-4 rounded-xl border border-good/30 bg-good/10 p-4 text-sm font-semibold leading-6 text-good"
             role="status"
           >
-            오늘의 루프를 완주했습니다. 첫 컷과 마지막 컷의 변화만 다시 확인하고 Studio에서 다음 장면으로 이어가세요.
+            오늘의 루프를 완주했어요. 첫 컷과 마지막 컷의 변화만 다시 확인하고 Studio에서 다음 장면으로 이어가세요.
           </p>
         )}
       </article>
@@ -208,7 +208,7 @@ export function Storyboard({
             {mode.label}용 5컷 비트 보드
           </h2>
           <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
-            정답이 아니라 첫 썸네일을 빠르게 만들기 위한 연출 발판입니다. 각 문장을 화면 안의 정보 순서로 번역하세요.
+            정답이 아니라 첫 썸네일을 빠르게 만들기 위한 연출 발판이에요. 각 문장을 화면 안의 정보 순서로 번역하세요.
           </p>
         </div>
         <button type="button" className={ACTION_BUTTON} onClick={onCopyBrief}>

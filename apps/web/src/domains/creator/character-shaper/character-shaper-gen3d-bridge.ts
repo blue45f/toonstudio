@@ -52,7 +52,7 @@ export const SHAPER_GEN3D_VISUAL_PROFILES: readonly ShaperGen3dVisualProfile[] =
     id: "shaper-cel",
     label: "SHAPER 표준 2단 셀",
     badge: "TCP2 · v3.5 Delight",
-    summary: "SHAPER 기본 2단 셀 음영과 무음영(Delight) 베이스 텍스처로 가장 깔끔한 PSD 밑색·음영 분리를 제공합니다.",
+    summary: "SHAPER 기본 2단 셀 음영과 무음영(Delight) 베이스 텍스처로 가장 깔끔한 PSD 밑색·음영 분리를 제공해요.",
     shadeToonyFactor: 0.94,
     shadeShiftFactor: -0.08,
     matcapIntensity: 0.35,
@@ -66,7 +66,7 @@ export const SHAPER_GEN3D_VISUAL_PROFILES: readonly ShaperGen3dVisualProfile[] =
     id: "shaper-semi-real",
     label: "세미리얼 소프트 툰",
     badge: "Tripo P2 · 4K PBR+Toon",
-    summary: "고밀도 P2 쿼드 토폴로지와 부드러운 MatCap 반사·반투명 림라이트로 일러스트형 입체감을 살립니다.",
+    summary: "고밀도 P2 쿼드 토폴로지와 부드러운 MatCap 반사·반투명 림라이트로 일러스트형 입체감을 살려요.",
     shadeToonyFactor: 0.62,
     shadeShiftFactor: -0.02,
     matcapIntensity: 0.65,
@@ -80,7 +80,7 @@ export const SHAPER_GEN3D_VISUAL_PROFILES: readonly ShaperGen3dVisualProfile[] =
     id: "shaper-romance-soft",
     label: "로맨스 판타지 벨벳",
     badge: "Warm Shift · 파스텔",
-    summary: "얼굴·머리카락 그림자 경계를 부드럽게 늦추고 따뜻한 갈색 주선과 강한 하이라이트 림을 더합니다.",
+    summary: "얼굴·머리카락 그림자 경계를 부드럽게 늦추고 따뜻한 갈색 주선과 강한 하이라이트 림을 더해요.",
     shadeToonyFactor: 0.78,
     shadeShiftFactor: 0.05,
     matcapIntensity: 0.52,
@@ -94,7 +94,7 @@ export const SHAPER_GEN3D_VISUAL_PROFILES: readonly ShaperGen3dVisualProfile[] =
     id: "shaper-noir-ink",
     label: "액션 느와르 하드잉크",
     badge: "Hard Cel · 고대비",
-    summary: "강한 명암 대비와 굵은 비등방 잉크 외곽선, 역광 림라이트로 액션·스릴러 컷 연출에 최적화합니다.",
+    summary: "강한 명암 대비와 굵은 비등방 잉크 외곽선, 역광 림라이트로 액션이나 스릴러 컷에 잘 어울려요.",
     shadeToonyFactor: 0.98,
     shadeShiftFactor: -0.22,
     matcapIntensity: 0.22,
@@ -639,7 +639,7 @@ export const SHAPER_GEN3D_GENERATED_GLB_CATALOG: readonly ShaperGen3dGeneratedGl
   {
     id: "shaper-cel-head-bust", slot: "hair", compatibleSlots: ["hair", "face", "eyes", "eyebrows", "body", "head"],
     labelKo: "SHAPER 7등신 셀 두상·보브 헤어 마네킹",
-    summaryKo: "tripo3d MCP(Blender 5.2) + glbforge 검증 3D 에셋 · 안구 하이라이트·레이어드 보브 헤어·아카데미 칼라 7머티리얼",
+    summaryKo: "tripo3d MCP(Blender 5.2) + glbforge 검증 3D 소재 · 안구 하이라이트·레이어드 보브 헤어·아카데미 칼라 7머티리얼",
     assetUrl: "/assets/3d/shaper/shaper_cel_head_bust.glb",
     relativeDiskPath: "apps/web/public/assets/3d/shaper/shaper_cel_head_bust.glb",
     byteLength: 160_684, meshes: 20, triangles: 5_692, vertices: 3_721, materials: 7,
@@ -726,7 +726,7 @@ export function diagnoseGen3dCreditWalletStatus(
       status: "openapi_ready", openApiBalance, openApiFrozen, webStudioBalance,
       freeTrialRemaining, freeTrialPoolsExhausted, errorCode: null,
       badgeKo: `OpenAPI 지갑 활성 (${openApiBalance.toLocaleString("en-US")} cr)`,
-      reasonKo: "Tripo OpenAPI(platform.tripo3d.ai) 잔액이 확인되어 클라우드 V3 생성 태스크와 로컬 Blender MCP 생성을 모두 사용할 수 있습니다.",
+      reasonKo: "Tripo OpenAPI(platform.tripo3d.ai) 잔액이 확인되어 클라우드 V3 생성 태스크와 로컬 Blender MCP 생성을 모두 사용할 수 있어요.",
       billingUrl: "https://platform.tripo3d.ai/billing", webStudioUrl: "https://studio.tripo3d.ai", fallbackAsset,
     };
   }
@@ -736,7 +736,7 @@ export function diagnoseGen3dCreditWalletStatus(
     freeTrialRemaining, freeTrialPoolsExhausted, errorCode: errorCode ?? 2010,
     badgeKo: `무료 체험 전량 소진 (0 남음) · Web Studio (${webStudioBalance.toLocaleString("en-US")} cr) · 실물 GLB 8종`,
     reasonKo:
-      "studio.tripo3d.ai 브라우저 CDP 제어로 남은 무료 체험 풀(8K 텍스처 · 부분별 생성 체험 ×1 · 스마트 메시 P2.0 체험 ×2 · Smart UV 체험 ×2)을 remaining: 0까지 모두 소진하고 웹 스튜디오 크레딧(25,200 → 24,375 cr) 및 tripo3d Blender MCP로 생성·glbforge 최적화한 실물 GLB 8종을 즉시 로드합니다 (platform.tripo3d.ai/billing OpenAPI 지갑 분리).",
+      "studio.tripo3d.ai 브라우저 CDP 제어로 남은 무료 체험 풀(8K 텍스처 · 부분별 생성 체험 ×1 · 스마트 메시 P2.0 체험 ×2 · Smart UV 체험 ×2)을 remaining: 0까지 모두 소진하고 웹 스튜디오 크레딧(25,200 → 24,375 cr) 및 tripo3d Blender MCP로 생성·glbforge 최적화한 실물 GLB 8종을 즉시 로드해요 (platform.tripo3d.ai/billing OpenAPI 지갑 분리).",
     billingUrl: "https://platform.tripo3d.ai/billing", webStudioUrl: "https://studio.tripo3d.ai", fallbackAsset,
   };
 }

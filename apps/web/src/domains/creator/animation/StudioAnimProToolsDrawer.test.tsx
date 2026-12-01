@@ -216,7 +216,7 @@ describe("StudioAnimProToolsDrawer — 실제 타임라인 반영·WebP 조립·
     fireEvent.click(movieBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("지원하지 않는 동영상 파일 형식입니다.");
+      expect(screen.getByRole("status").textContent).toContain("지원하지 않는 동영상 파일 형식이에요.");
     });
     expect(createUrlSpy).not.toHaveBeenCalled();
 
@@ -226,7 +226,7 @@ describe("StudioAnimProToolsDrawer — 실제 타임라인 반영·WebP 조립·
     fireEvent.click(movieBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("유효하지 않은 동영상 리소스 주소입니다.");
+      expect(screen.getByRole("status").textContent).toContain("유효하지 않은 동영상 리소스 주소예요.");
     });
     expect(revokeUrlSpy).toHaveBeenCalledWith("javascript:alert(1)");
   });

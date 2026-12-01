@@ -142,7 +142,7 @@ describe("StudioInsertBatchPreflight", () => {
       }),
     );
     expect(
-      await screen.findByText(/2개 이미지를 균형 그리드로 삽입했습니다/u),
+      await screen.findByText(/2개 이미지를 균형 그리드로 삽입했어요/u),
     ).toBeTruthy();
     const emptyInsertButton = screen.getByRole("button", {
       name: "준비된 이미지 0개 삽입",
@@ -248,7 +248,7 @@ describe("StudioInsertBatchPreflight", () => {
     });
 
     expect(
-      await screen.findByText(/동일한 파일/u),
+      await screen.findByText(/준비 목록에 있는 파일/u),
     ).toBeTruthy();
     expect(
       await screen.findByText("이미지 헤더가 손상되었습니다."),

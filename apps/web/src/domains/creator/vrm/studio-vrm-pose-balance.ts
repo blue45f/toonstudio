@@ -221,21 +221,21 @@ export function evaluateStudioVrmPoseBalance(
   let severity: StudioVrmPoseBalanceSeverity;
 
   if (penetratingBones.length > 0) {
-    warnings.push("발이나 손이 바닥 아래로 파고들었어요 — 접지 스냅으로 올려 보세요.");
+    warnings.push("발이나 손이 바닥 아래로 파고들었어요. 접지 스냅으로 올려 보세요.");
   }
 
   if (groundedBones.length === 0) {
     severity = "airborne";
-    warnings.push("바닥에 닿은 곳이 없어요 — 공중 포즈가 아니면 발을 바닥에 붙여 보세요.");
+    warnings.push("바닥에 닿은 곳이 없어요. 공중 포즈가 아니면 발을 바닥에 붙여 보세요.");
   } else if (supportMargin !== null && supportMargin < 0) {
     severity = "unstable";
     if (!options.allowImbalance) {
-      warnings.push("무게중심이 지지 범위를 벗어났어요 — 넘어질 수 있는 포즈예요.");
+      warnings.push("무게중심이 지지 범위를 벗어났어요. 넘어질 수 있는 포즈예요.");
     }
   } else if (supportMargin !== null && supportMargin < marginalMargin) {
     severity = "marginal";
     if (!options.allowImbalance) {
-      warnings.push("무게중심이 지지 범위 가장자리에 가까워요 — 발 위치를 넓히면 안정돼요.");
+      warnings.push("무게중심이 지지 범위 가장자리에 가까워요. 발 위치를 넓히면 안정돼요.");
     }
   } else {
     severity = "stable";
@@ -250,7 +250,7 @@ export function evaluateStudioVrmPoseBalance(
     if (finitePoint(floating)) {
       const height = floating[1] - groundY;
       if (height > contactTolerance && height <= FLOATING_FOOT_MAX) {
-        warnings.push("한쪽 발이 바닥에서 살짝 떠 있어요 — 접지 스냅을 확인해 보세요.");
+        warnings.push("한쪽 발이 바닥에서 살짝 떠 있어요. 접지 스냅을 확인해 보세요.");
         if (severity === "stable") severity = "marginal";
       }
     }
@@ -263,7 +263,7 @@ export function evaluateStudioVrmPoseBalance(
       const targetPosition = bones[target];
       return finitePoint(targetPosition) && distance(contact.position, targetPosition) <= SELF_PENETRATION_DISTANCE;
     });
-    if (buried) warnings.push("손이 몸에 파묻혀 보여요 — 조금 떼어 보세요.");
+    if (buried) warnings.push("손이 몸에 파묻혀 보여요. 조금 떼어 보세요.");
   }
 
   return Object.freeze({

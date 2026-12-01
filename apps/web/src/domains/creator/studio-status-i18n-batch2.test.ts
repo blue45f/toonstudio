@@ -233,15 +233,15 @@ describe("studio host status i18n batch2", () => {
       expect(blocks.en[key], `en missing ${key}`).toBeTruthy();
       expect(HANGUL.test(blocks.en[key] ?? ""), `en value has Hangul: ${key}`).toBe(false);
     }
-    expect(blocks.ko["studio.hostStatus.workLoadFailed"]).toBe("원고를 불러오지 못했습니다.");
+    expect(blocks.ko["studio.hostStatus.workLoadFailed"]).toBe("원고를 불러오지 못했어요.");
     expect(blocks.ko["studio.hostStatus.serverRevisionsLoadFailed"]).toBe(
       "서버 버전 목록을 불러오지 못했어요.",
     );
     expect(blocks.ko["studio.hostStatus.liveSurfaceError"]).toBe(
-      "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다.",
+      "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요.",
     );
     expect(blocks.ko["studio.hostStatus.newTextAuthorityChanged"]).toBe(
-      "원고나 편집 권한이 바뀌어 글자를 추가할 수 없습니다.",
+      "원고나 편집 권한이 바뀌어 글자를 추가할 수 없어요.",
     );
     expect(blocks.en["studio.hostStatus.newTextAuthorityChanged"]).toBe(
       "The manuscript or editing permissions have changed, so text cannot be added.",
@@ -253,7 +253,7 @@ describe("studio host status i18n batch2", () => {
       "Check the manuscript and editing permissions before adding text.",
     );
     expect(blocks.ko["studio.hostStatus.newTextInsertFailed"]).toBe(
-      "지금은 원고에 글자를 추가할 수 없습니다.",
+      "지금은 원고에 글자를 추가할 수 없어요.",
     );
     expect(blocks.en["studio.hostStatus.newTextInsertFailed"]).toBe(
       "Text cannot be added to the manuscript right now.",
@@ -261,8 +261,14 @@ describe("studio host status i18n batch2", () => {
   });
 
   it("studio.hostStatus 키가 호스트에서 실제로 참조되고 미등록 참조가 없다", () => {
-    const source = readSource("StudioCuttoonEditorHost.tsx");
-    expect(source.includes('import "./studio-host-status-i18n";')).toBe(true);
+    const hostSource = readSource("StudioCuttoonEditorHost.tsx");
+    const source = [
+      hostSource,
+      readSource("studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
+      readSource("studio-cuttoon-edit/studio-image-ai-executors.ts"),
+    ].join("\n");
+    expect(hostSource.includes('import "./studio-host-status-i18n";')).toBe(true);
+    expect(hostSource).toContain('await import("./studio-cuttoon-edit/studio-image-ai-executors")');
     for (const key of HOST_STATUS_KEYS) {
       expect(source.includes(`"${key}"`), `unreferenced key: ${key}`).toBe(true);
     }

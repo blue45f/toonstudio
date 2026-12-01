@@ -139,7 +139,7 @@ describe("CanvasKit PathOps product entry boundary", () => {
     expect(handler).toContain("if (!result.ok)");
     expect(handler).toContain("pathBooleanClientRef.current?.dispose()");
     expect(handler).toContain("원본 도형을 유지했어요");
-    expect(handler).toContain("다른 엔진은 자동으로 실행하지 않았습니다");
+    expect(handler).toContain("다른 엔진은 자동으로 실행하지 않았어요");
   });
 
   it("keeps the polygon sync combine an explicit command that never touches the Worker client", () => {

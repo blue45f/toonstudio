@@ -58,8 +58,8 @@ function SceneCard({ scene, disabled, onPick, onPreview }: {
         {[asset.containsPeople ? "인물 포함" : null, asset.containsText ? "문자 형태 포함" : null].filter(Boolean).join(" · ")}
       </p>}
       {asset && !isLargeStudio2dAsset(asset) && <p className="text-[0.64rem] text-fg-3">소형 컷용 · 확대 주의</p>}
-      {state.reason === "timeout" && <p className="text-[0.64rem] text-bad">{panelStatusText("studio.panelStatus.sceneBrowser.imageDelayed", "연결이 지연되었습니다. 다시 불러와 주세요.")}</p>}
-      {status === "mismatch" && <p className="text-[0.64rem] text-bad">원본 크기가 검수 기록과 다릅니다.</p>}
+      {state.reason === "timeout" && <p className="text-[0.64rem] text-bad">{panelStatusText("studio.panelStatus.sceneBrowser.imageDelayed", "연결이 지연됐어요. 다시 불러와 주세요.")}</p>}
+      {status === "mismatch" && <p className="text-[0.64rem] text-bad">원본 크기가 검수 기록과 달라요.</p>}
       {(status === "error" || status === "mismatch") ? <button type="button" className="w-full rounded-lg border border-bad/40 px-1 py-1.5 text-xs text-bad"
         onClick={retry}>{panelStatusText("studio.panelStatus.sceneBrowser.imageReload", "이미지 다시 불러오기")}</button>
         : <button type="button" aria-label={`${title} 삽입`} disabled={disabled || status !== "ready"}
@@ -100,7 +100,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
   return <div className="min-w-0 space-y-3" data-studio-2d-browser="true">
     <div className="rounded-xl border border-line bg-card p-3">
       <p className="text-xs font-bold text-fg">2D 장면 라이브러리</p>
-      <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">이미지를 누르면 확대 미리보기, 삽입 버튼을 누르면 기존 패널 선택 범위에 배치됩니다.</p>
+      <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">이미지를 누르면 크게 미리 보고, 삽입 버튼을 누르면 지금 고른 패널 범위에 놓여요.</p>
     </div>
     <div className="relative">
       <label htmlFor={`${id}-search`} className="sr-only">배경 이름·장소·분위기 검색</label>
@@ -149,7 +149,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
       state="loading" announce="none" compact
       visual={{ src: "/brand/theme-scenes/starlight-studio.svg", objectPosition: "center 42%" }}
       title="장면을 준비하고 있어요"
-      description={panelStatusText("studio.panelStatus.sceneBrowser.loadingDescription", "검수된 2D 배경과 원본 크기 정보를 함께 불러오고 있습니다.")}
+      description={panelStatusText("studio.panelStatus.sceneBrowser.loadingDescription", "검수된 2D 배경과 원본 크기 정보를 함께 불러오고 있어요.")}
     /> : null}
     {error ? <StudioSurfaceState
       state="error" compact
@@ -157,11 +157,11 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
       title={panelStatusText("studio.panelStatus.sceneBrowser.loadFailedTitle", "배경 목록을 불러오지 못했어요")}
       description={error}
     /> : null}
-    {disabled && <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.sceneBrowser.insertUnavailable", "현재 편집 상태에서는 삽입할 수 없습니다. 미리보기는 사용할 수 있습니다.")}</p>}
+    {disabled && <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.sceneBrowser.insertUnavailable", "현재 편집 상태에서는 삽입할 수 없어요. 미리보기는 사용할 수 있어요.")}</p>}
     {!loading && !error && results.length === 0 ? <StudioSurfaceState
       state="empty" announce="none" compact
       visual={{ src: "/brand/theme-scenes/ink-studio.svg", objectPosition: "center 46%" }}
-      title={panelStatusText("studio.panelStatus.sceneBrowser.emptyTitle", "조건에 맞는 배경이 없습니다.")}
+      title={panelStatusText("studio.panelStatus.sceneBrowser.emptyTitle", "조건에 맞는 배경이 없어요.")}
       description={panelStatusText("studio.panelStatus.sceneBrowser.emptyDescription", "검색어나 필터를 바꾸거나 모든 장면으로 돌아가 보세요.")}
       action={<button type="button" className="rounded-lg border border-current/25 bg-card/80 px-3 py-1.5 text-xs font-semibold text-fg hover:bg-raised" onClick={reset}>모든 장면 보기</button>}
     /> : null}

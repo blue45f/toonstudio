@@ -54,52 +54,52 @@ export const EXTENDED_BLEND_MODES: {
   {
     id: "linear-dodge",
     label: "선형 닷지(더하기)",
-    tip: "두 색을 그대로 더해 밝힙니다(255 클램프). 빛·발광 이펙트 합성에 씁니다.",
+    tip: "두 색을 그대로 더해 밝게 해요. 255를 넘는 값은 255로 맞춰요. 빛이나 발광 효과를 합성할 때 써요.",
   },
   {
     id: "linear-burn",
     label: "선형 번",
-    tip: "두 색의 합에서 255를 빼 어둡게 만듭니다. 곱하기보다 대비가 강한 그림자용.",
+    tip: "두 색을 더한 값에서 255를 빼 어둡게 만들어요. 곱하기보다 대비가 강해서 그림자에 잘 맞아요.",
   },
   {
     id: "vivid-light",
     label: "비비드 라이트",
-    tip: "50% 기준으로 어두우면 색상 번, 밝으면 색상 닷지 — 대비를 강하게 태웁니다.",
+    tip: "50%보다 어두우면 색상 번, 밝으면 색상 닷지를 적용해 대비를 강하게 올려요.",
   },
   {
     id: "linear-light",
     label: "선형 라이트",
-    tip: "50% 기준으로 선형 번/선형 닷지를 합친 모드 — 밝기를 직선적으로 밀어냅니다.",
+    tip: "50%를 기준으로 선형 번과 선형 닷지를 합친 모드예요. 밝기를 직선으로 밀어내요.",
   },
   {
     id: "pin-light",
     label: "핀 라이트",
-    tip: "위 레이어의 밝기에 따라 아래 색을 유지하거나 교체합니다(노이즈·질감 합성용).",
+    tip: "위 레이어의 밝기에 따라 아래 색을 유지하거나 바꿔요. 노이즈나 질감을 합성할 때 써요.",
   },
   {
     id: "hard-mix",
     label: "하드 믹스",
-    tip: "채널을 0 또는 255로 이진화해 포스터리제이션 느낌을 만듭니다.",
+    tip: "채널 값을 0이나 255 둘 중 하나로 바꿔 포스터리제이션 느낌을 만들어요.",
   },
   {
     id: "darker-color",
     label: "어두운 색상",
-    tip: "픽셀 전체를 광도로 비교해 더 어두운 쪽 색을 통째로 남깁니다(채널 혼합 없음).",
+    tip: "픽셀 전체를 광도로 비교해 더 어두운 쪽 색을 통째로 남겨요. 채널끼리 섞지 않아요.",
   },
   {
     id: "lighter-color",
     label: "밝은 색상",
-    tip: "픽셀 전체를 광도로 비교해 더 밝은 쪽 색을 통째로 남깁니다(채널 혼합 없음).",
+    tip: "픽셀 전체를 광도로 비교해 더 밝은 쪽 색을 통째로 남겨요. 채널끼리 섞지 않아요.",
   },
   {
     id: "subtract",
     label: "빼기",
-    tip: "아래 색에서 위 색을 뺍니다(0 클램프). 조명 제거·차이 추출에 씁니다.",
+    tip: "아래 색에서 위 색을 빼요. 0보다 작은 값은 0으로 맞춰요. 조명을 지우거나 차이를 뽑을 때 써요.",
   },
   {
     id: "divide",
     label: "나누기",
-    tip: "아래 색을 위 색으로 나눕니다(0으로 나누면 흰색). 색 캐스트 제거에 씁니다.",
+    tip: "아래 색을 위 색으로 나눠요. 0으로 나누면 흰색이 돼요. 한쪽으로 쏠린 색을 지울 때 써요.",
   },
 ];
 
@@ -179,7 +179,7 @@ function assertBufferShape(image: StudioImageDataLike, label: string): void {
     || image.height <= 0
     || image.data.length !== expected
   ) {
-    throw new Error(`확장 블렌드: ${label} 픽셀 버퍼 크기가 올바르지 않습니다.`);
+    throw new Error(`확장 블렌드: ${label} 픽셀 버퍼 크기가 올바르지 않아요.`);
   }
 }
 
@@ -203,7 +203,7 @@ export function blendExtended(
   assertBufferShape(base, "base");
   assertBufferShape(top, "top");
   if (base.width !== top.width || base.height !== top.height) {
-    throw new Error("확장 블렌드: base와 top의 크기가 같아야 합니다.");
+    throw new Error("확장 블렌드: base와 top의 크기가 같아야 해요.");
   }
 
   const layerOpacity = Number.isFinite(opacity) ? clampUnit(opacity) : 1;

@@ -120,7 +120,7 @@ export function AvailabilityRouter({
       : leadPricing === "wait-free"
         ? {
             tone: "border-accent/40 bg-accent-soft text-accent",
-            label: "기다리면 무료 진입 가능 · 빨리보기 단가는 모델 추정치입니다",
+            label: "기다리면 무료 진입 가능 · 빨리보기 단가는 모델 추정치예요",
           }
         : leadPricing === "subscription"
           ? {
@@ -130,7 +130,7 @@ export function AvailabilityRouter({
           : leadPricing === "paid"
             ? {
                 tone: "border-line-strong bg-panel text-fg-2",
-                label: "건별 유료 연재 · 회차 추정 단가는 공개 정책 모델 기준입니다",
+                label: "건별 유료 연재 · 회차 추정 단가는 공개 정책 모델 기준이에요",
               }
             : null;
 

@@ -57,13 +57,13 @@ const ExactIdentifierSchema = z
   .string()
   .min(1)
   .max(160)
-  .refine((value) => value.trim().length > 0, "식별자가 비어 있습니다.")
+  .refine((value) => value.trim().length > 0, "식별자가 비어 있어요.")
   .refine(
     (value) => ![...value].some((character) => {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 31 || (codePoint >= 127 && codePoint <= 159);
     }),
-    "식별자에 제어 문자를 사용할 수 없습니다."
+    "식별자에 제어 문자를 사용할 수 없어요."
   );
 
 export const StudioWorkAssetTypeSchema = z.enum(STUDIO_WORK_ASSET_TYPES);
@@ -223,7 +223,7 @@ export const StudioWorkAssetDifferenceOfGaussiansSchema = z
   .strict()
   .refine(
     (value) => value.largeSigma >= value.smallSigma + 0.1,
-    "대형 시그마는 미세 시그마보다 0.1 이상 커야 합니다.",
+    "대형 시그마는 미세 시그마보다 0.1 이상 커야 해요.",
   );
 
 export const StudioWorkAssetDustScratchesSchema = z
@@ -285,14 +285,14 @@ export const StudioWorkAssetBorderEffectSchema = z
       context.addIssue({
         code: "custom",
         path: ["thickness"],
-        message: "경계 효과 굵기는 정규화된 0 또는 1~32px 범위여야 합니다.",
+        message: "경계 효과 굵기는 정규화된 0 또는 1~32px 범위여야 해요.",
       });
     }
     if (!isStudioWorkAssetBorderEffectColor(value.color)) {
       context.addIssue({
         code: "custom",
         path: ["color"],
-        message: "경계 효과 색상 형식이 올바르지 않습니다.",
+        message: "경계 효과 색상 형식이 올바르지 않아요.",
       });
     }
   });
@@ -320,14 +320,14 @@ export const StudioWorkAssetCurveSchema = z
       context.addIssue({
         code: "custom",
         path: [0, "x"],
-        message: "커브의 첫 입력점은 0이어야 합니다.",
+        message: "커브의 첫 입력점은 0이어야 해요.",
       });
     }
     if (points.at(-1)?.x !== 255) {
       context.addIssue({
         code: "custom",
         path: [points.length - 1, "x"],
-        message: "커브의 마지막 입력점은 255여야 합니다.",
+        message: "커브의 마지막 입력점은 255여야 해요.",
       });
     }
     for (let index = 1; index < points.length; index += 1) {
@@ -335,7 +335,7 @@ export const StudioWorkAssetCurveSchema = z
         context.addIssue({
           code: "custom",
           path: [index, "x"],
-          message: "커브 입력점은 중복 없이 오름차순이어야 합니다.",
+          message: "커브 입력점은 중복 없이 오름차순이어야 해요.",
         });
       }
     }
@@ -497,7 +497,7 @@ export const StudioWorkAssetElementSchema = z
         context.addIssue({
           code: "custom",
           path: [key],
-          message: "구조화된 필터는 이미지 에셋에만 사용할 수 있습니다.",
+          message: "구조화된 필터는 이미지 소재에만 사용할 수 있어요.",
         });
       }
     }
@@ -526,7 +526,7 @@ export const StudioWorkAssetIntrinsicImageSchema = z
     ) {
       context.addIssue({
         code: "custom",
-        message: "이미지의 고유 크기와 RGBA 디코드 비용이 일치하지 않습니다.",
+        message: "이미지의 고유 크기와 RGBA 디코드 비용이 일치하지 않아요.",
       });
     }
   });
@@ -560,29 +560,29 @@ export const StudioWorkAssetManifestSchema = z
     ) {
       context.addIssue({
         code: "custom",
-        message: "에셋 manifest와 요소 설명의 식별자가 일치하지 않습니다.",
+        message: "소재 manifest와 요소 설명의 식별자가 일치하지 않아요.",
       });
     }
     if (value.descriptor.element.bundleSourceCredit && value.descriptor.element.bundleSourceCredit.contentHash !== `sha256:${value.sha256}`) {
-      context.addIssue({ code: "custom", path: ["sha256"], message: "번들 출처와 manifest 이미지 바이트의 콘텐츠 해시가 다릅니다." });
+      context.addIssue({ code: "custom", path: ["sha256"], message: "번들 출처와 manifest 이미지 바이트의 콘텐츠 해시가 달라요." });
     }
     if (value.byteSize > STUDIO_WORK_ASSET_MAX_BYTES_BY_TYPE[value.elementType]) {
       context.addIssue({
         code: "custom",
-        message: "에셋 크기가 타입별 안전 한도를 넘었습니다.",
+        message: "소재 크기가 타입별 안전 한도를 넘었어요.",
       });
     }
     const imageMime = value.mimeType.startsWith("image/");
     if ((value.elementType === "image") !== imageMime) {
       context.addIssue({
         code: "custom",
-        message: "에셋 타입과 MIME 형식이 일치하지 않습니다.",
+        message: "소재 타입과 MIME 형식이 일치하지 않아요.",
       });
     }
     if ((value.elementType === "image") !== (value.intrinsicImage !== null)) {
       context.addIssue({
         code: "custom",
-        message: "이미지 에셋의 고유 크기 정보가 올바르지 않습니다.",
+        message: "이미지 소재의 고유 크기 정보가 올바르지 않아요.",
       });
     }
   });
@@ -611,14 +611,14 @@ function studioWorkAssetLayerLiftBatchEntrySchema<
         context.addIssue({
           code: "custom",
           path: ["descriptor"],
-          message: "레이어 분리 에셋 ID와 이미지 설명의 식별자가 일치하지 않습니다.",
+          message: "레이어 분리 소재 ID와 이미지 설명의 식별자가 일치하지 않아요.",
         });
       }
       if (value.width * value.height > STUDIO_WORK_ASSET_MAX_IMAGE_PIXELS) {
         context.addIssue({
           code: "custom",
           path: ["width"],
-          message: "레이어 분리 이미지의 디코드 크기가 안전 한도를 넘었습니다.",
+          message: "레이어 분리 이미지의 디코드 크기가 안전 한도를 넘었어요.",
         });
       }
     });
@@ -639,7 +639,7 @@ export const StudioWorkAssetLayerLiftBatchMetadataSchema = z
       context.addIssue({
         code: "custom",
         path: ["assets", 1, "assetId"],
-        message: "배경과 전경 에셋 ID는 서로 달라야 합니다.",
+        message: "배경과 전경 소재 ID는 서로 달라야 해요.",
       });
     }
   });
@@ -674,7 +674,7 @@ export const StudioWorkAssetLayerLiftBatchReceiptSchema = z
       context.addIssue({
         code: "custom",
         path: ["assets", 1, "manifest", "assetId"],
-        message: "배경과 전경 receipt의 에셋 ID는 서로 달라야 합니다.",
+        message: "배경과 전경 receipt의 소재 ID는 서로 달라야 해요.",
       });
     }
     for (const [index, entry] of value.assets.entries()) {
@@ -682,7 +682,7 @@ export const StudioWorkAssetLayerLiftBatchReceiptSchema = z
         context.addIssue({
           code: "custom",
           path: ["assets", index, "manifest"],
-          message: "레이어 분리 receipt에는 정적 PNG 이미지 manifest만 사용할 수 있습니다.",
+          message: "레이어 분리 receipt에는 정적 PNG 이미지 manifest만 사용할 수 있어요.",
         });
       }
     }
@@ -700,7 +700,7 @@ function canonicalStudioWorkAssetJson(value: unknown): string {
   }
   if (typeof value === "number") {
     if (!Number.isFinite(value)) {
-      throw new TypeError("에셋 요소 설명에는 유한한 숫자만 사용할 수 있습니다.");
+      throw new TypeError("소재 요소 설명에는 유한한 숫자만 사용할 수 있어요.");
     }
     return JSON.stringify(value);
   }
@@ -717,7 +717,7 @@ function canonicalStudioWorkAssetJson(value: unknown): string {
       );
     return `{${entries.join(",")}}`;
   }
-  throw new TypeError("에셋 요소 설명에 JSON으로 표현할 수 없는 값이 포함되어 있습니다.");
+  throw new TypeError("소재 요소 설명에 JSON으로 표현할 수 없는 값이 포함되어 있어요.");
 }
 
 /**
@@ -739,13 +739,13 @@ export function parseStudioWorkAssetDescriptor(
     descriptor.element.id !== expected.assetId ||
     descriptor.element.type !== expected.elementType
   ) {
-    throw new Error("에셋 식별자와 요소 설명이 일치하지 않습니다.");
+    throw new Error("소재 식별자와 요소 설명이 일치하지 않아요.");
   }
   if (
     TEXT_ENCODER.encode(serializeStudioWorkAssetDescriptorCanonical(descriptor))
       .byteLength > STUDIO_WORK_ASSET_MAX_DESCRIPTOR_BYTES
   ) {
-    throw new Error("에셋 요소 설명이 안전 한도를 넘었습니다.");
+    throw new Error("소재 요소 설명이 안전 한도를 넘었어요.");
   }
   return descriptor;
 }

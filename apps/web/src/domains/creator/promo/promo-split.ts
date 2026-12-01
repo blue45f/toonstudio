@@ -27,6 +27,6 @@ export function promoGutterCuts(image: { width: number; height: number; data: Ar
     boundaries.push(Math.floor(middle * sourceHeight / height));
     previous = end;
   }
-  if (boundaries.length > maxParts) throw new Error(`여백에서 ${boundaries.length}컷을 찾았지만 남은 공간은 ${maxParts}컷이에요. 원고를 나누거나 기존 컷을 줄여 주세요. 원본을 임의로 잘라 버리지 않습니다.`);  // Retain margins and every source row exactly once, including ambiguous/no-gutter pages.
+  if (boundaries.length > maxParts) throw new Error(`여백에서 ${boundaries.length}컷을 찾았지만 남은 공간은 ${maxParts}컷이에요. 원고를 나누거나 기존 컷을 줄여 주세요. 원본을 임의로 잘라 버리지 않아요.`);  // Retain margins and every source row exactly once, including ambiguous/no-gutter pages.
   return [...boundaries, sourceHeight];
 }

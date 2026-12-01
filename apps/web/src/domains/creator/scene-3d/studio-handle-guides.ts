@@ -24,7 +24,7 @@ export interface StudioMannequinHandleGuide {
   readonly targetJoint: StudioMannequinJointId;
   /** 함께 영향을 받는 보조 관절. */
   readonly affectedJoints: readonly StudioMannequinJointId[];
-  /** 한국어 툴팁(합니다체). */
+  /** 한국어 툴팁(해요체). */
   readonly tooltip: string;
 }
 
@@ -36,7 +36,7 @@ export const STUDIO_MANNEQUIN_HANDLE_GUIDES: readonly StudioMannequinHandleGuide
       targetJoint: "pelvis",
       affectedJoints: ["leftUpperLeg", "rightUpperLeg", "spine"],
       tooltip:
-        "무게중심을 드래그하면 골반이 이동합니다. 앉기·서기·무게 실린 포즈의 기준점으로 사용합니다.",
+        "무게중심을 드래그하면 골반이 이동해요. 앉기, 서기, 무게 실린 포즈의 기준점으로 사용해요.",
     },
     {
       id: "spine",
@@ -44,7 +44,7 @@ export const STUDIO_MANNEQUIN_HANDLE_GUIDES: readonly StudioMannequinHandleGuide
       targetJoint: "spine",
       affectedJoints: ["chest", "neck"],
       tooltip:
-        "척추를 드래그하면 상체가 굽혀지거나 젖혀집니다. 허리를 숙이는 동작에 사용합니다.",
+        "척추를 드래그하면 상체가 굽혀지거나 젖혀져요. 허리를 숙이는 동작에 사용해요.",
     },
     {
       id: "upper-body",
@@ -52,7 +52,7 @@ export const STUDIO_MANNEQUIN_HANDLE_GUIDES: readonly StudioMannequinHandleGuide
       targetJoint: "chest",
       affectedJoints: ["spine", "neck", "head", "leftShoulder", "rightShoulder"],
       tooltip:
-        "상체를 드래그하면 가슴 위쪽이 함께 움직입니다. 몸을 틀거나 기울이는 연출에 사용합니다.",
+        "상체를 드래그하면 가슴 위쪽이 함께 움직여요. 몸을 틀거나 기울이는 연출에 사용해요.",
     },
     {
       id: "head",
@@ -60,7 +60,7 @@ export const STUDIO_MANNEQUIN_HANDLE_GUIDES: readonly StudioMannequinHandleGuide
       targetJoint: "head",
       affectedJoints: ["neck"],
       tooltip:
-        "머리를 드래그하면 고개가 돌아가거나 숙여집니다. 시선 방향을 잡을 때 사용합니다.",
+        "머리를 드래그하면 고개가 돌아가거나 숙여져요. 시선 방향을 잡을 때 사용해요.",
     },
   ] as const satisfies readonly StudioMannequinHandleGuide[]);
 
@@ -82,19 +82,19 @@ export function validateStudioMannequinHandleGuides(
   const seen = new Set<string>();
   for (const guide of guides) {
     if (seen.has(guide.id)) {
-      problems.push(`중복된 핸들 ID입니다: ${guide.id}`);
+      problems.push(`중복된 핸들 ID예요: ${guide.id}`);
     }
     seen.add(guide.id);
     if (!isStudioMannequinJointId(guide.targetJoint)) {
-      problems.push(`유효하지 않은 대상 관절입니다: ${guide.id} → ${String(guide.targetJoint)}`);
+      problems.push(`유효하지 않은 대상 관절이에요: ${guide.id} → ${String(guide.targetJoint)}`);
     }
     for (const jointId of guide.affectedJoints) {
       if (!isStudioMannequinJointId(jointId)) {
-        problems.push(`유효하지 않은 보조 관절입니다: ${guide.id} → ${String(jointId)}`);
+        problems.push(`유효하지 않은 보조 관절이에요: ${guide.id} → ${String(jointId)}`);
       }
     }
     if (guide.tooltip.trim().length === 0) {
-      problems.push(`툴팁이 비어 있습니다: ${guide.id}`);
+      problems.push(`툴팁이 비어 있어요: ${guide.id}`);
     }
   }
   return problems;

@@ -165,7 +165,7 @@ export function StudioVirtualSpaceEntryLobby({
         ? bt("닉네임과 캐릭터는 이 브라우저에 저장되며 홈에서 다시 바꿀 수 있어요.", "Your nickname and character are saved in this browser and can be changed from home.")
         : guestMode
           ? bt("게스트 세션은 24시간 동안 유효해요.", "Your guest session is valid for 24 hours.")
-          : bt("닉네임·캐릭터·아트 스타일 선택은 이 브라우저에 저장돼요.", "Nickname, character and art-style choices are saved in this browser.")
+          : bt("닉네임, 캐릭터, 아트 스타일 선택은 이 브라우저에 저장돼요.", "Nickname, character and art-style choices are saved in this browser.")
       : bt("캐릭터를 직접 선택하면 다음 단계로 이동할 수 있어요.", "Choose a character to continue.");
   const focusEntryCode = () => {
     document.getElementById(STUDIO_ENTRY_CODE_PANEL_ID)?.querySelector("input")?.focus();
@@ -214,7 +214,7 @@ export function StudioVirtualSpaceEntryLobby({
           <LobbyChip icon={<ShieldCheck size={15} aria-hidden />}>{bt("미디어는 별도 동의 후 시작", "Media starts only after consent")}</LobbyChip>
         </StaggerReveal> : null}
         {onboarding ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("캐릭터 안내", "About your character")}>
-          <LobbyChip icon={<UserRound size={15} aria-hidden />}>{bt("홈·프로필·방문 목록에 같은 모습", "The same look on home, profile and visitor lists")}</LobbyChip>
+          <LobbyChip icon={<UserRound size={15} aria-hidden />}>{bt("홈, 프로필, 방문 목록에 같은 모습", "The same look on home, profile and visitor lists")}</LobbyChip>
           <LobbyChip icon={<ShieldCheck size={15} aria-hidden />}>{bt("공개되는 건 닉네임과 캐릭터뿐", "Only your nickname and character are public")}</LobbyChip>
           <LobbyChip icon={<Sparkles size={15} aria-hidden />}>{bt("나중에도 언제든 변경 가능", "Change it anytime later")}</LobbyChip>
         </StaggerReveal> : null}
@@ -273,7 +273,7 @@ export function StudioVirtualSpaceEntryLobby({
           <small id="studio-virtual-nickname-help" data-invalid={nicknameInvalid || undefined}>
             {normalizedNickname
               ? bt("이 이름이 캐릭터 이름표와 팀원 목록에 표시돼요.", "This name appears on your character and in teammate lists.")
-              : bt("2~16자의 한글·영문·숫자·공백을 사용할 수 있어요. 이메일은 공개되지 않아요.", "Use 2–16 letters, numbers or spaces. Email addresses are never shown publicly.")}
+              : bt("2~16자의 한글, 영문, 숫자, 공백을 사용할 수 있어요. 이메일은 공개되지 않아요.", "Use 2–16 letters, numbers or spaces. Email addresses are never shown publicly.")}
           </small>
         </label>
 
@@ -312,7 +312,7 @@ export function StudioVirtualSpaceEntryLobby({
             {!three ? <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
               <legend>{bt("아트 스타일", "Art direction")}</legend>
               <p>{bt(
-                "건물·가구·바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
+                "건물, 가구, 바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
                 "Choose the art for buildings, furniture and floors. Your character keeps the look you chose.",
               )}</p>
               <div className="studio-vspace-art-style-grid">

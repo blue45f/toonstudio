@@ -115,7 +115,7 @@ export type ProductionDashboardNextStep =
 
 /**
  * 기획 문서가 비어 있는가. 기획 화면이 "최신 버전"으로 보여 주는 문서 묶음
- * (프로젝트 헌장·작품 한눈에 보기·작품 공통 설정·시즌 계획·회차/장면/컷 계획)이
+ * (프로젝트 헌장·작품 개요·작품 공통 설정·시즌 계획·회차/장면/컷 계획)이
  * 하나도 없을 때만 비어 있다고 본다. 하나라도 있으면 기획 단계는 시작된 것이다.
  */
 export function productionPlanningIsEmpty(aggregate: ProductionProjectAggregate): boolean {

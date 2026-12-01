@@ -24,14 +24,14 @@ export function ProductionPlanningGuide({ projectId }: { readonly projectId: str
       surface: "schedule",
       ko: "일정과 마감 확인",
       en: "Check schedules and deadlines",
-      descriptionKo: "회차별 작업량과 연재 주기를 고려해 담당·마감·작업량을 확인하세요.",
+      descriptionKo: "연재 주기에 맞춰 회차별 담당과 마감, 작업량을 확인하세요.",
       descriptionEn: "Review owners, deadlines and workload against each episode and release cadence.",
     },
     {
       surface: "control",
       ko: "운영과 작업 분배 확인",
       en: "Review operations and work allocation",
-      descriptionKo: "막힌 작업, 근무 일정과 컷 분배를 확인하고 필요한 조정을 검토하세요.",
+      descriptionKo: "막힌 작업과 근무 일정, 컷 분배를 확인하고 필요하면 조정하세요.",
       descriptionEn: "Review blocked work, availability and cut allocation before making adjustments.",
     },
     {
@@ -51,7 +51,7 @@ export function ProductionPlanningGuide({ projectId }: { readonly projectId: str
           <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/production-guide:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
         <div className="space-y-4 border-t border-line p-4">
-          <p className="text-sm leading-6 text-fg-2">{bt("현재 프로젝트의 일정·운영·검수를 각 화면에서 확인하세요.", "Open the relevant screen to review this project's schedule, operations and approvals.")}</p>
+          <p className="text-sm leading-6 text-fg-2">{bt("이 프로젝트의 일정, 운영, 검수는 각 화면에서 확인하세요.", "Open the relevant screen to review this project's schedule, operations and approvals.")}</p>
           <ul className="grid gap-3 md:grid-cols-3">
             {steps.map((step) => (
               <li key={step.surface} className="rounded-xl border border-line bg-card p-3">
@@ -71,7 +71,7 @@ export function ProductionPlanningGuide({ projectId }: { readonly projectId: str
       <details
         data-testid="studio-sync-timemachine-disclosure"
         className="group/sync-timemachine rounded-2xl border border-line bg-panel"
-        aria-label={bt("글로벌 차분 동기화 · 타임머신 복구 · 아트 바이블 화풍 락", "Global delta sync, time-machine recovery and Art Bible style-lock")}
+        aria-label={bt("변경분 동기화, 타임머신 복구, 아트 바이블 화풍 고정", "Global delta sync, time-machine recovery and Art Bible style-lock")}
         onToggle={(event) => {
           if (event.target !== event.currentTarget) return;
           setSyncDisclosureOpen(event.currentTarget.open);
@@ -80,7 +80,7 @@ export function ProductionPlanningGuide({ projectId }: { readonly projectId: str
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden="true" />
-            {bt("글로벌 차분 동기화 · 타임머신 복구 · 아트 바이블 화풍 락", "Global delta sync · Time-machine recovery · Art Bible style-lock")}
+            {bt("변경분 동기화, 타임머신 복구, 아트 바이블 화풍 고정", "Global delta sync · Time-machine recovery · Art Bible style-lock")}
           </span>
           <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/sync-timemachine:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
@@ -89,7 +89,7 @@ export function ProductionPlanningGuide({ projectId }: { readonly projectId: str
             <Suspense
               fallback={
                 <p className="text-xs text-fg-2">
-                  {bt("동기화·타임머신·화풍 락 작업대를 불러오는 중...", "Loading sync, time-machine and style-lock console...")}
+                  {bt("동기화, 타임머신, 화풍 고정 도구를 불러오는 중…", "Loading sync, time-machine and style-lock console...")}
                 </p>
               }
             >

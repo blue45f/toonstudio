@@ -54,7 +54,7 @@ export function EpisodeStageHandoffSection({
         data-testid="studio-osmu-ip-expansion-disclosure"
         className="group/osmu-ip rounded-2xl border border-line bg-panel"
         aria-label={bt(
-          "OSMU IP 확장: 웹소설 양방향 각색 · 웹드라마/OTT 피칭 · 애니메이션 24fps X-Sheet",
+          "OSMU IP 확장: 웹소설 양방향 각색, 웹드라마·OTT 피칭, 애니메이션 24fps X-Sheet",
           "OSMU IP Expansion: Webnovel Adaptation · Drama/OTT Pitch · 24fps Animation X-Sheet",
         )}
         onToggle={(event) => setOsmuPanelOpen(event.currentTarget.open)}
@@ -64,7 +64,7 @@ export function EpisodeStageHandoffSection({
             <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "OSMU IP 확장: 웹소설 양방향 각색 · 웹드라마/OTT 피칭 · 애니메이션 24fps X-Sheet",
+                "OSMU IP 확장: 웹소설 양방향 각색, 웹드라마·OTT 피칭, 애니메이션 24fps X-Sheet",
                 "OSMU IP Expansion: Webnovel Adaptation · Drama/OTT Pitch · 24fps Animation X-Sheet",
               )}
             </span>
@@ -80,7 +80,7 @@ export function EpisodeStageHandoffSection({
               fallback={
                 <div role="status" className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                   {bt(
-                    "OSMU IP 확장 파이프라인 관제실을 불러오는 중입니다.",
+                    "OSMU IP 확장 파이프라인 관제실을 불러오는 중이에요.",
                     "Loading OSMU IP Expansion pipeline panel.",
                   )}
                 </div>

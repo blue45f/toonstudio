@@ -139,35 +139,35 @@ export function StudioAiQaCompliancePanel({
     setAppliedRemediationIds((prev) =>
       prev.includes(findingId) ? prev.filter((id) => id !== findingId) : [...prev, findingId],
     );
-    setStatusMessage("심의 가림·상표 대체 레이어 상태를 갱신했습니다.");
+    setStatusMessage("심의 가림·상표 대체 레이어 상태를 갱신했어요.");
   };
 
   const handleApplyAllRemediations = () => {
     const allIds = complianceReport.findings.map((item) => item.id);
     setAppliedRemediationIds(allIds);
-    setStatusMessage(`심의·상표 탐지 ${allIds.length}건에 모자이크/대체 레이어를 일괄 적용했습니다.`);
+    setStatusMessage(`심의·상표 탐지 ${allIds.length}건에 모자이크/대체 레이어를 일괄 적용했어요.`);
   };
 
   const handleApplyAllGrammarFixes = () => {
     setAppliedBalloonIds(SAMPLE_DIALOGUE_BALLOONS.map((b) => b.balloonId));
-    setStatusMessage("맞춤법·말투 교정안을 모든 말풍선에 반영했습니다.");
+    setStatusMessage("맞춤법·말투 교정안을 모든 말풍선에 반영했어요.");
   };
 
   const handleRunPixelCleanup = () => {
     setPixelGrid((prev) => ({ ...prev, colorRgba: pixelReport.cleanedRgba }));
     setPixelCleaned(true);
-    setStatusMessage(`픽셀 결함 ${pixelReport.artifacts.length}건(${pixelReport.totalAffectedPixels}px)을 일괄 클린업했습니다.`);
+    setStatusMessage(`픽셀 결함 ${pixelReport.artifacts.length}건(${pixelReport.totalAffectedPixels}px)을 일괄 클린업했어요.`);
   };
 
   const handleResetPixelSample = () => {
     setPixelGrid(createSampleWebtoonPixelGrid());
     setPixelCleaned(false);
-    setStatusMessage("샘플 원고 픽셀 격자를 초기 상태로 복원했습니다.");
+    setStatusMessage("샘플 원고 픽셀 격자를 초기 상태로 복원했어요.");
   };
 
   const handleSwapAsset = (assetId: string, alternativeId: string) => {
     setAssetUsages((prev) => replaceBlockedAssetWithSafeAlternative(prev, assetId, alternativeId));
-    setStatusMessage("차단된 에셋을 검증된 상업 무료(CC0/OFL) 대체 소재로 교체했습니다.");
+    setStatusMessage("차단된 소재를 검증된 상업 무료(CC0/OFL) 대체 소재로 교체했어요.");
   };
 
   const handleSwapAllSafeAssets = () => {
@@ -181,7 +181,7 @@ export function StudioAiQaCompliancePanel({
       }
       return next;
     });
-    setStatusMessage("모든 차단 에셋을 검증된 CC0/상업 무료 소재로 교체해 출판 게이트를 통과했습니다.");
+    setStatusMessage("모든 차단 소재를 검증된 CC0/상업 무료 소재로 교체해 출판 게이트를 통과했어요.");
   };
 
   const handleCreateVoicePin = (transcript: string, role: "PD" | "AD" = "PD") => {
@@ -194,7 +194,7 @@ export function StudioAiQaCompliancePanel({
     });
     setVoiceTickets((prev) => [nextTicket, ...prev]);
     setActiveTicketId(nextTicket.ticketId);
-    setStatusMessage(`${nextTicket.cutNumber}컷 (${nextTicket.regionLabelKo}) 자동 핀 티켓을 생성했습니다.`);
+    setStatusMessage(`${nextTicket.cutNumber}컷 (${nextTicket.regionLabelKo}) 자동 핀 티켓을 생성했어요.`);
   };
 
   const handleUpdateTicket = (ticketId: string, updater: (ticket: VoiceQaFeedbackPinTicket) => VoiceQaFeedbackPinTicket) => {
@@ -215,7 +215,7 @@ export function StudioAiQaCompliancePanel({
             {bt("7대 웹툰 AI 자동 검수 · 글로벌 심의 · 라이선스 게이트", "7-Suite Webtoon AI QA & Global Compliance Gate")}
           </h2>
           <p className="qa-subtitle">
-            {episodeLabel} · KR/JP/SEA/US 심의, 맞춤법·말투, 180도 시선·소품, 픽셀 헌터, 7개국어 말풍선, 상업 라이선스, 음성 핀 승인을 한 곳에서 점검합니다.
+            {episodeLabel} · KR/JP/SEA/US 심의, 맞춤법·말투, 180도 시선·소품, 픽셀 헌터, 7개국어 말풍선, 상업 라이선스, 음성 핀 승인을 한 곳에서 점검해요.
           </p>
         </div>
       </header>
@@ -347,13 +347,13 @@ export function StudioAiQaCompliancePanel({
                   afterSummaryKo: `${t.cutNumber}컷 ${t.regionLabelKo} 수정본 반영 완료`,
                 }),
               );
-              setStatusMessage("수정본을 제출했습니다. 와이프 슬라이더로 비교 후 승인하세요.");
+              setStatusMessage("수정본을 제출했어요. 와이프 슬라이더로 비교 후 승인하세요.");
             }}
             onApproveTicket={(ticketId) => {
               handleUpdateTicket(ticketId, (t) =>
                 transitionVoicePinApproval(t, { type: "approve", reviewerName: "담당 PD" }),
               );
-              setStatusMessage("Before/After 와이프 비교 확인 후 최종 승인했습니다.");
+              setStatusMessage("Before/After 와이프 비교 확인 후 최종 승인했어요.");
             }}
             onRequestRevision={(ticketId) => {
               handleUpdateTicket(ticketId, (t) =>
@@ -363,7 +363,7 @@ export function StudioAiQaCompliancePanel({
                   noteKo: "선화 강약 대비를 조금 더 보강해 주세요.",
                 }),
               );
-              setStatusMessage("재수정 요청을 티켓 이력에 기록했습니다.");
+              setStatusMessage("재수정 요청을 티켓 이력에 기록했어요.");
             }}
           />
         )}

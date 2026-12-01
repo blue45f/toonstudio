@@ -4,16 +4,16 @@
   "admin.reports.adminNote": "관리자 처리 메모:",
   "admin.reports.approveAction": "제재 승인",
   "admin.reports.createdAt": "접수일:",
-  "admin.reports.desc": "게시글, 댓글, 작품 리뷰 및 자산 권리 침해 신고를 심의하고 제재 조치를 취합니다.",
+  "admin.reports.desc": "게시글, 댓글, 작품 리뷰, 소재 권리 침해 신고를 심의하고 제재해요.",
   "admin.reports.dismissAction": "기각",
   "admin.reports.dismissPrompt": "신고를 기각하는 이유를 입력해 주세요:",
-  "admin.reports.empty": "해당 조건의 신고 내역이 없습니다.",
+  "admin.reports.empty": "해당 조건의 신고 내역이 없어요.",
   "admin.reports.filterAll": "전체",
   "admin.reports.filterDismissed": "기각됨",
   "admin.reports.filterPending": "대기 중",
   "admin.reports.filterResolved": "조치 완료",
-  "admin.reports.loadError": "신고 목록을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
-  "admin.reports.loading": "신고 항목 로딩 중...",
+  "admin.reports.loadError": "신고 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "admin.reports.loading": "신고 항목을 불러오는 중…",
   "admin.reports.notePrefix": "관리자 처리 메모:",
   "admin.reports.reason": "신고 사유:",
   "admin.reports.reasonPrefix": "신고 사유:",
@@ -22,5 +22,5 @@
   "admin.reports.statusDismissed": "기각",
   "admin.reports.statusPending": "심의 대기",
   "admin.reports.statusResolved": "제재 완료",
-  "admin.reports.title": "유저 신고 & 분쟁 심의 처리 큐"
+  "admin.reports.title": "회원 신고와 분쟁 심의 대기열"
 }

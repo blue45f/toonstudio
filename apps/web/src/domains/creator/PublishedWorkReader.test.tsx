@@ -115,7 +115,7 @@ describe("PublishedWorkReader", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "성인 대상 콘텐츠입니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "성인 대상 콘텐츠예요" })).toBeTruthy();
     expect(screen.queryByTestId("vertical-reader")).toBeNull();
     expect(screen.queryByTestId("spatial-webtoon-reader-launcher")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "확인하고 작품 보기" }));
@@ -137,7 +137,7 @@ describe("PublishedWorkReader", () => {
       />,
     );
 
-    expect(screen.queryByRole("heading", { name: "성인 대상 콘텐츠입니다" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "성인 대상 콘텐츠예요" })).toBeNull();
     expect(screen.getByTestId("vertical-reader")).toBeTruthy();
     expect(screen.getByTestId("spatial-webtoon-reader-launcher")).toBeTruthy();
   });
@@ -205,7 +205,7 @@ describe("PublishedWorkReader", () => {
         aiTraining="prohibited"
       />,
     );
-    expect(screen.getByRole("heading", { name: "성인 대상 콘텐츠입니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "성인 대상 콘텐츠예요" })).toBeTruthy();
     expect(screen.getByText("AI 학습 불허 표기")).toBeTruthy();
   });
 

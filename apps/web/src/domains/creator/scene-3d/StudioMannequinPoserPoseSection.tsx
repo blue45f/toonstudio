@@ -214,15 +214,15 @@ export function StudioMannequinPoseSection({
       <StudioPoseFirstRunGuide
         scope="mannequin-poser-pose"
         icon={PersonStanding}
-        title="포즈 라이브러리 — 10초 가이드"
+        title="포즈 라이브러리 10초 사용법"
         defaultCollapsed
         steps={[
           {
-            ko: "검색창 하나로 웹툰 프리셋·데생 인형·손 포즈를 함께 찾습니다. 카드를 누르면 바로 적용됩니다.",
+            ko: "검색창 하나로 웹툰 프리셋·데생 인형·손 포즈를 함께 찾아요. 카드를 누르면 바로 적용돼요.",
             en: "Search webtoon, mannequin and hand poses in one box. Click a card to apply it.",
           },
           {
-            ko: "출처 칩으로 웹툰 프리셋·데생 인형·손 포즈만 골라 볼 수 있습니다.",
+            ko: "출처 칩으로 웹툰 프리셋·데생 인형·손 포즈만 골라 볼 수 있어요.",
             en: "Use the source chips to show only webtoon, mannequin or hand poses.",
           },
           {
@@ -233,7 +233,7 @@ export function StudioMannequinPoseSection({
       />
       <StudioSectionHeader
         title="포즈 라이브러리"
-        description="웹툰 포즈 프리셋·데생 인형 포즈·손 포즈를 한곳에서 찾습니다. 실루엣은 실제 관절 각도에서 그린 미리보기입니다."
+        description="웹툰 포즈 프리셋·데생 인형 포즈·손 포즈를 한곳에서 찾아요. 실루엣은 실제 관절 각도에서 그린 미리보기예요."
         action={
           <div className="flex gap-1">
             <button
@@ -264,7 +264,7 @@ export function StudioMannequinPoseSection({
           enterKeyHint="search"
           value={query}
           onChange={(event) => setQuery(event.target.value.slice(0, 200))}
-          placeholder="포즈 검색 — 예: 주먹, 포옹, 검, 앉기"
+          placeholder="포즈 검색 (예: 주먹, 포옹, 검, 앉기)"
           aria-label="포즈 라이브러리 검색"
           className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-9 text-sm text-fg placeholder:text-fg-3 outline-none transition-colors focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:h-11 pointer-coarse:pr-12"
         />
@@ -403,7 +403,7 @@ export function StudioMannequinPoseSection({
                 disabled={applyDisabled}
                 onClick={() => handleApply(entry)}
                 aria-label={`${entry.label} 포즈 적용`}
-                title={`${entry.fullName} — 클릭하면 바로 적용`}
+                title={`${entry.fullName}. 클릭하면 바로 적용돼요.`}
                 className={RECENT_CHIP_CLASS}
               >
                 <span className="truncate">{entry.label}</span>
@@ -445,14 +445,14 @@ export function StudioMannequinPoseSection({
               ))}
             </div>
           ) : (
-            <p className="text-[0.66rem] text-fg-3">카드의 핀을 누르면 자주 쓰는 포즈가 여기에 모입니다.</p>
+            <p className="text-[0.66rem] text-fg-3">카드의 핀을 누르면 자주 쓰는 포즈가 여기에 모여요.</p>
           )}
         </section>
       ) : null}
 
       <p className="text-[0.66rem] text-fg-3" role="status">
         결과 {results.length}개
-        {source === "hand" ? " — 손 포즈는 지금 몸 포즈를 그대로 두고 손 모양만 바꿉니다." : ""}
+        {source === "hand" ? ". 손 포즈는 지금 몸 포즈를 그대로 두고 손 모양만 바꿔요." : ""}
       </p>
       <div
         className="grid grid-cols-3 gap-1.5 sm:max-md:grid-cols-4"
@@ -472,22 +472,22 @@ export function StudioMannequinPoseSection({
       </div>
       {results.length === 0 ? (
         <div className="space-y-1.5 rounded-xl border border-dashed border-line/60 bg-card/30 px-3 py-4 text-center">
-          <p className="text-xs text-fg-3">검색 결과가 없습니다. 다른 단어로 검색해 보세요.</p>
+          <p className="text-xs text-fg-3">검색 결과가 없어요. 다른 단어로 검색해 보세요.</p>
           {filtersActive ? (
             <button
               type="button"
               onClick={handleResetFilters}
               className={buttonClass({ size: "sm", variant: "outline", className: "text-[0.7rem]" })}
             >
-              출처·분류·인원 필터 풀기
+              출처, 분류, 인원 필터 풀기
             </button>
           ) : null}
         </div>
       ) : null}
       <p className="text-[0.66rem] text-fg-3">
         {lastApplied
-          ? `적용된 포즈: ${lastApplied.label} — 위 되돌리기 버튼으로 이전 포즈로 돌아갈 수 있습니다.`
-          : "아직 적용된 포즈가 없습니다. 카드를 클릭해 보세요."}
+          ? `${lastApplied.label} 포즈를 적용했어요. 위의 되돌리기 버튼으로 이전 포즈로 돌아갈 수 있어요.`
+          : "아직 적용된 포즈가 없어요. 카드를 클릭해 보세요."}
       </p>
 
       <details className="rounded-xl border border-line bg-card/60 p-1.5 [word-break:keep-all]">

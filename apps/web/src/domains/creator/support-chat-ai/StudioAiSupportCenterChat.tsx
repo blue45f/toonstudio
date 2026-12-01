@@ -6,10 +6,11 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
-  Sparkles,
   UserCheck,
+  X,
 } from "lucide-react";
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -84,6 +85,19 @@ export function StudioAiSupportCenterChat({
   const composerId = useId();
   const oneLineInputId = useId();
   const logRef = useRef<HTMLDivElement>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const handoffAbortRef = useRef<AbortController | null>(null);
+  const chatEpochRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      chatEpochRef.current += 1;
+      chatAbortRef.current?.abort();
+      chatAbortRef.current = null;
+      handoffAbortRef.current?.abort();
+      handoffAbortRef.current = null;
+    };
+  }, []);
 
   const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<SupportAiChatMessage[]>(() => [
@@ -114,6 +128,10 @@ export function StudioAiSupportCenterChat({
   const dispatchMessage = async (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed || sending) return;
+    chatAbortRef.current?.abort();
+    const controller = new AbortController();
+    chatAbortRef.current = controller;
+    const epoch = chatEpochRef.current;
     setSending(true);
     setHandoffSavedMessage(null);
     const snapshotHistory = messages;
@@ -124,14 +142,33 @@ export function StudioAiSupportCenterChat({
         message: trimmed,
         history: snapshotHistory,
         currentPath,
+        signal: controller.signal,
       });
+      if (
+        chatEpochRef.current !== epoch ||
+        controller.signal.aborted ||
+        chatAbortRef.current !== controller
+      ) {
+        return;
+      }
       setSessionId(reply.sessionId);
       setMessages((prev) => [...prev, reply.userMessage, reply.assistantMessage]);
       setDraft("");
       queueMicrotask(scrollLogToBottom);
     } finally {
-      setSending(false);
+      if (chatAbortRef.current === controller) {
+        chatAbortRef.current = null;
+        if (chatEpochRef.current === epoch) {
+          setSending(false);
+        }
+      }
     }
+  };
+
+  const handleCancelSending = () => {
+    chatAbortRef.current?.abort();
+    chatAbortRef.current = null;
+    setSending(false);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -155,6 +192,7 @@ export function StudioAiSupportCenterChat({
   };
 
   const handleOpenEscalation = async (sourceMessageId?: string) => {
+    if (handoffLoading) return;
     if (sourceMessageId) {
       setMessages((prev) =>
         prev.map((item) =>
@@ -162,6 +200,10 @@ export function StudioAiSupportCenterChat({
         ),
       );
     }
+    handoffAbortRef.current?.abort();
+    const controller = new AbortController();
+    handoffAbortRef.current = controller;
+    const epoch = chatEpochRef.current;
     setHandoffOpen(true);
     setHandoffLoading(true);
     setHandoffSavedMessage(null);
@@ -171,7 +213,15 @@ export function StudioAiSupportCenterChat({
         oneLineIssue: oneLineIssue.trim() || undefined,
         messages,
         currentPath,
+        signal: controller.signal,
       });
+      if (
+        chatEpochRef.current !== epoch ||
+        controller.signal.aborted ||
+        handoffAbortRef.current !== controller
+      ) {
+        return;
+      }
       setAutofillMeta(filled);
       setOneLineIssue(filled.oneLineIssue);
       setHandoffCategory(filled.category);
@@ -180,11 +230,30 @@ export function StudioAiSupportCenterChat({
       setChecklist(filled.diagnosticChecklist);
       setCheckedItems([]);
     } finally {
-      setHandoffLoading(false);
+      if (handoffAbortRef.current === controller) {
+        handoffAbortRef.current = null;
+        if (chatEpochRef.current === epoch) {
+          setHandoffLoading(false);
+        }
+      }
     }
   };
 
+  const handleCloseEscalation = () => {
+    handoffAbortRef.current?.abort();
+    handoffAbortRef.current = null;
+    setHandoffLoading(false);
+    setHandoffOpen(false);
+  };
+
   const handleResetChat = () => {
+    chatEpochRef.current += 1;
+    chatAbortRef.current?.abort();
+    chatAbortRef.current = null;
+    handoffAbortRef.current?.abort();
+    handoffAbortRef.current = null;
+    setSending(false);
+    setHandoffLoading(false);
     setSessionId(undefined);
     setMessages([buildLocalSupportGreeting()]);
     setDraft("");
@@ -259,7 +328,7 @@ export function StudioAiSupportCenterChat({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="inline-flex items-center gap-1.5 text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
-              <Sparkles size={14} aria-hidden="true" />
+              <Headphones size={14} aria-hidden="true" />
               AI SUPPORT CENTER · ₩0
             </p>
             <h2
@@ -489,6 +558,20 @@ export function StudioAiSupportCenterChat({
               <Send size={15} aria-hidden="true" />
               질문 보내기
             </button>
+            {sending ? (
+              <button
+                type="button"
+                data-testid="support-chat-cancel-btn"
+                onClick={handleCancelSending}
+                className={buttonClass({
+                  variant: "outline",
+                  className: "min-h-11 gap-1.5 px-3 text-xs",
+                })}
+              >
+                <X size={14} aria-hidden="true" />
+                요청 취소
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -505,7 +588,7 @@ export function StudioAiSupportCenterChat({
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-fg-3">
-          <span>비밀번호·API 키·카드번호는 입력하지 마세요. 감지 시 자동 마스킹됩니다.</span>
+          <span>비밀번호, API 키, 카드 번호는 입력하지 마세요. 입력이 감지되면 자동으로 가려요.</span>
           <span className="tabular-nums">
             {draft.length.toLocaleString()} / 2,000자
             {resolvedCount > 0 ? ` · 해결됨 ${resolvedCount}건` : ""}
@@ -527,12 +610,12 @@ export function StudioAiSupportCenterChat({
                 담당자 문의로 넘기기
               </h3>
               <p className="mt-1 text-xs leading-6 text-fg-2">
-                필수 입력은 <strong>문의 한 줄</strong> 1칸뿐이에요. 분류·긴급도·요약·진단 체크리스트는 AI가 대화 내역에서 자동으로 채웠습니다.
+                필수 입력은 <strong>문의 한 줄</strong> 1칸뿐이에요. 분류, 긴급도, 요약, 진단 체크리스트는 AI가 대화 내역에서 자동으로 채웠어요.
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setHandoffOpen(false)}
+              onClick={handleCloseEscalation}
               className={buttonClass({ variant: "quiet", className: "min-h-11 px-3 text-xs" })}
             >
               닫기
@@ -559,7 +642,7 @@ export function StudioAiSupportCenterChat({
                     setOneLineIssue(event.target.value);
                     setHandoffSavedMessage(null);
                   }}
-                  placeholder="예: 3화 PDF 내보내기에서 70% 구간에 멈춤 오류가 납니다"
+                  placeholder="예: 3화 PDF 내보내기에서 70% 구간에 멈춤 오류가 나요"
                   className="mt-1.5 min-h-11 w-full rounded-xl border border-line-strong bg-panel px-3.5 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
                 />
               </div>

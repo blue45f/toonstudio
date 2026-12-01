@@ -3,7 +3,10 @@ import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
 import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
-import { resolveStudioVectorEraseResult, resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
+import {
+  resolveStudioVectorFillPlanFailure,
+  resolveStudioVectorReferenceErrorFromCause,
+} from "./status-i18n/studio-producer-error-i18n-vector";
 import {
   formatI18nTemplate,
   getActiveI18nLocale,
@@ -15,11 +18,9 @@ import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
 import { readStudioLaunchPrimaryTool } from "./studio-launch-mode";
-import { createOriginalSample } from "./ecosystem/ecosystem-content";
 import { resolvePixelSelectionSceneTarget } from "./studio-pixel-selection-scene-target";
 import { selectStudioLiveStrokeMedia, studioHokusaiLiveStrokeSelected } from "./live/studio-live-stroke-media-selection";
 import { useStudioMaterialBrushRequest } from "./brush/useStudioMaterialBrushRequest";
-import { isStudioLegacyPigmentArchivedElement } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { createStudioAutosaveSnapshotFence, studioEmptyAutosaveNeedsTombstone } from "./studio-autosave-snapshot-fence";
 import { useStudioAdjustmentLayerCommands } from "./useStudioAdjustmentLayerCommands";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
@@ -57,45 +58,25 @@ import {
   type StudioAiAssistToolId,
   type StudioAiRecentPromptsState,
 } from "./ai/studio-ai-assist-ux";
-import {
-  addColorizeCandidate,
-  createColorizeCandidateSession,
-  selectColorizeCandidate,
-} from "./ai/studio-ai-colorize-candidates";
-import { resolveColorizeCandidateApply } from "./ai/studio-ai-candidate-apply";
-import {
-  createContextNote,
-  mergeContextNote,
-} from "./ai/studio-ai-context-note";
-import {
-  loadContextNote,
-  saveContextNote,
-} from "./ai/studio-ai-context-note-storage";
+import { createColorizeCandidateSession, isStudioAiColorizeCandidateSessionReusable, selectColorizeCandidate } from "./ai/studio-ai-colorize-candidates";
+import { createContextNote } from "./ai/studio-ai-context-note";
+import { loadContextNote } from "./ai/studio-ai-context-note-storage";
 import { composeColorizeContextPrompt } from "./ai/studio-ai-context-prompt";
 import type { StudioAiColorizeWiring } from "./ai/studio-ai-colorize-wiring";
-import {
-  addReferenceAttachment,
-  removeReferenceAttachment,
-  type StudioAiReferenceAttachment,
-} from "./ai/studio-ai-reference-attachments";
+import { removeReferenceAttachment, type StudioAiReferenceAttachment } from "./ai/studio-ai-reference-attachments";
 import { buildReferenceColorizeRequest } from "./ai/studio-ai-reference-request";
 import {
   createInteractionSfxPlayer,
   type StudioInteractionSfxPlayer,
 } from "./studio-interaction-sfx-play";
 import {
-  colorizeLineArt,
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
   generateBackgroundImage,
-  generateConsistentCharacterImage,
   generateScenarioScenes,
-  generateStudioWriterRoomDraft,
-  isStudioAiConfigured,
+  studioPersonalImageRoutes,
   isStudioTextAiConfigured,
   saveStudioAiSettings,
   studioTextAiTransportForOperation,
-  suggestColorPalette,
-  suggestDialogueLines,
   translateDialogueBatch,
   type StudioAiImageSize,
   type StudioAiSettings,
@@ -115,6 +96,7 @@ import {
   recordPendingStudioAiOperation,
   recoverInterruptedStudioAiOperations,
   settleStudioAiOperation,
+  studioFreeImageAiProviderContext,
   studioImageAiProviderContext,
   studioTextAiProviderContext,
   type SettleStudioAiOperationOptions,
@@ -127,7 +109,7 @@ import {
   resolveActiveServerAiProviderLabel,
 } from "./ai/studio-ai-client-lazy";
 import type { StudioAiComicComposerHandoff } from "./ai/studio-ai-comic-composer-handoff";
-import { StudioBg3dRecoveryAccessGate } from "./bg3d/studio-bg3d-recovery-access-lease";
+import type { StudioBg3dRecoveryAccessGate } from "./bg3d/studio-bg3d-recovery-access-lease";
 import { isStudioBrushAliasId, isStudioBrushEraserAliasId } from "./brush/studio-brush-alias-profile";
 import {
   normalizeStudioBrushDynamicsSettings,
@@ -141,12 +123,7 @@ import type {
   StudioSavedBrush,
 } from "./brush/studio-brush-library";
 import { planStudioDrawModeChange, planStudioStrokeWidthChange } from "./brush/studio-brush-mode-width";
-import { studioBrushPackFormatOf } from "./brush/studio-brush-pack-format";
-import { isStudioBrushPackCatalogId } from "./brush/studio-brush-pack-id";
-import {
-  collectStudioBrushR8GrainSources,
-  projectStudioBrushR8GrainRenderElements,
-} from "./brush/studio-brush-r8-grain-hydrator";
+import { projectStudioBrushR8GrainRenderElements } from "./brush/studio-brush-r8-grain-hydrator";
 import {
   materializeStudioBrushCatalogSelection,
   preloadStudioBrushCatalogSelection,
@@ -154,12 +131,8 @@ import {
   type StudioBrushCatalogSelection,
 } from "./brush/studio-brush-selection";
 import { studioBrushCatalogSelectionSnapshot, studioBrushSlotSelectionSnapshot } from "./brush/studio-brush-selection-snapshot";
-import {
-  assignStudioBrushSlot,
-  rememberStudioBrushSlot,
-  studioBrushSlotAt,
-  type StudioBrushSlot,
-} from "./brush/studio-brush-slots";
+import { assignStudioBrushSlot, rememberStudioBrushSlot, studioBrushSlotAt, type StudioBrushSlot } from "./brush/studio-brush-slots";
+import { createNativeBrushDocumentEditorPreparer } from "./brush/studio-native-brush-editor-bridge";
 import { resolveStudioStampBrushStyle } from "./brush/studio-brush-stamp-engine";
 import { studioBrushSymmetryTransforms } from "./brush/studio-brush-symmetry";
 import { findStudioBrushMenuLauncher } from "./brush/studio-brush-menu-launcher";
@@ -171,11 +144,11 @@ import {
   resolveStudioLiveInkStrokeStyle,
   studioLiveBrushEffectiveDiameter,
   studioLiveBrushPressure,
-  studioLiveBrushPressureSamples,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
+import { bindStudioSavedBg3dInsertion } from "./studio-cuttoon-editor/studio-saved-bg3d-insertion";
 import { createStudioAssetLibraryMutations } from "./studio-cuttoon-editor/studio-asset-library-mutations";
 import {
   discardStudioRetainedStrokeRedo, prepareStudioPendingStrokeCommitPage,
@@ -234,14 +207,10 @@ import {
   useStudioSharedDocumentRevalidation,
 } from "./studio-cuttoon-editor/runtime/useStudioSharedDocumentRevalidation";
 import { useStudioBg3dRoutedEntry } from "./studio-cuttoon-editor/runtime/useStudioBg3dRoutedEntry";
-import { remapStudioBg3dLtCopiedBundles } from "./bg3d/studio-bg3d-lt-copy-remap"; import { studioBg3dSixPassCopyUnavailableReason } from "./studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
-import { useStudioPageClipboard } from "./studio-page-clipboard-controller";
+ import { useStudioPageClipboard } from "./studio-page-clipboard-controller";
 import { useStudioPageViewControls } from "./canvas/studio-page-view-controller";
 import { studioPageSequenceOpenByDefault, useStudioPageManagement } from "./page/studio-page-management-controller";
-import {
-  useStudioVectorNodeBubbleEdit,
-  type BubbleShapePointerCaptureTarget,
-} from "./vector/studio-node-bubble-edit-controller";
+import { useStudioVectorNodeBubbleEdit } from "./vector/studio-node-bubble-edit-controller";
 import { useStudioCropPanelSplitTools } from "./canvas/studio-crop-panel-split-controller";
 import { useStudioCheckpoints } from "./checkpoint/studio-checkpoints-controller";
 import { useStudioTemplateLayout } from "./template/studio-template-layout-controller";
@@ -251,7 +220,7 @@ import { StudioCuttoonEditorView } from "./studio-cuttoon-editor/StudioCuttoonEd
 import { createStudioScopedHistory, routeStudioCompanionHistory } from "./studio-collab/studio-scoped-history";
 import { canStartStudioScopedDrawing, type StudioScopedCanvasBoundary } from "./studio-collab/studio-scoped-drawing-boundary";
 import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
-import { applyStudioBg3dInsertResult, applyStudioVrmInsertResult } from "./scene-3d/studio-3d-insert-controller";
+import { applyStudioBg3dInsertResult, applyStudioVrmInsertResult } from "./contracts/studio-3d-insert-controller";
 import {
   planStudioActiveStrokeUnmountRecovery,
   runStudioDrawingUnmountLifecycle,
@@ -274,13 +243,10 @@ import type { StudioAdvancedRulerSnapState } from "./studio-advanced-ruler-snap"
 
 import {
   clampGlobalFrameIndex,
-  globalFrameIndexAtElapsed,
   hasTrack,
   normalizeAnimationTimelineDoc,
-  setKeyframe,
 } from "./studio-anim-tracks";
 import {
-  createStudioAssetFavoriteId,
   normalizeStudioAssetFavoriteState,
   removeStudioAssetFavorite,
   toggleStudioAssetFavorite,
@@ -301,13 +267,11 @@ import {
   CANVAS_W,
   EFFECT_EMOJIS,
   filterAssetsByLabel,
-  filterBgSceneSections,
   type BubbleVariant,
   type TemplateSpec,
 } from "./studio-assets";
 import {
   LEGACY_STUDIO_AUTOSAVE_KEY,
-  readStudioAutosave,
   studioLifecycleAutosaveSidecarKey,
   studioSharedAutosaveCompatibility,
   type StudioAutosavePayload,
@@ -321,56 +285,26 @@ import { useStudioSaveSyncSignalWiring } from "./studio-cuttoon-editor/runtime/u
 import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
 import { studioReviewCaptureSaveNavigation } from "./review-capture/studio-review-capture-navigation";
 import { useStudioReviewCaptureHost } from "./review-capture/useStudioReviewCaptureHost";
-import { selectStudioEditorCommentTarget, studioEditorTargetForComment, type StudioEditorCommentTarget } from "./studio-comment-editor-selection";
+import { useStudioCommentEditorFocus } from "./review-handoff/use-studio-comment-editor-focus";
 import { isStudioCommentAnchorValidInPages } from "./studio-cuttoon-editor/studio-comment-anchor-validity";
 import { resolveStudioEditorExplicitSaveAction } from "./save-first/studio-editor-save-policy";
-import {
-  chooseStudioProjectPackageSaveTarget,
-  studioProjectPackageFileName,
-  writeStudioProjectPackageToTarget,
-  type StudioProjectPackageSaveTarget,
-} from "./save-first/studio-project-package";
-import {
-  ensureStudioSaveProfile,
-  markStudioStorageBindingSynced,
-  recordStudioManualSave,
-  studioSaveProfileForProject,
-  studioSaveProfileNeedsDestination,
-  upsertStudioStorageBinding,
-} from "./save-first/studio-save-profile";
-import { readStudioSubmissions } from "./save-first/studio-submission-store";
-import { readStudioProjectDocuments } from "./studio-project-document-reader";
+import type { StudioProjectPackageSaveTarget } from "./save-first/studio-project-package";
+import { studioSaveProfileForProject } from "./save-first/studio-save-profile";
 import { readStudioProjectLibrary } from "./studio-project-library-reader";
 import { readStudioBg3dHistoryTarget, resolveStudioBg3dHistoryTarget, studioBg3dLayerEditSource } from "./studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
 import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo, type BrandKit } from "./studio-brand-kit";
 import {
   BRUSH_PRESETS,
-  pressureCurvePresetId,
-  pressureCurveValueForPreset,
   resolveStudioBrushPresetDrawMode,
   resolveStudioBrushPresetOperation,
   type BrushPreset,
   type StudioToolOperation,
 } from "./studio-brush";
 import {
-  bubbleShapeCanvasPointToLocal,
   bubbleShapePointHandles,
   computeBubbleShapeGeometry,
   hasCustomBubbleShape,
-  insertBubbleShapePointAtClosestSegment,
-  removeBubbleShapePoint,
 } from "./lettering/studio-bubble-custom-shape";
-import { bubbleMergeUnavailableReason, mergeStudioBubbles } from "./lettering/studio-bubble-merge";
-import {
-  bubbleLetterSpacing,
-  bubbleTextBoxWidth,
-  bubbleVerticalPaddingTotal,
-  fitBubbleBoxHeightToText,
-  resolveBubbleFontFamily,
-  resolveBubbleFontSize,
-  resolveBubbleFontStyle,
-  resolveBubbleLineHeight,
-} from "./lettering/studio-bubble-text-fit";
 import {
   installStudioCanvasSpacePanInput,
   installStudioCanvasTouchInput,
@@ -378,17 +312,8 @@ import {
 } from "./canvas/studio-canvas-viewport-input";
 import { recordStudioHotPathRender } from "./canvas/studio-canvas-shared-runtime";
 import { clampStudioCanvasHeight } from "./canvas/studio-canvas-size";
-import { selectStudioCausalInkSamples } from "./studio-causal-ink";
+import { studioPostCorrectionRunsDuringPointerContact, type StudioCausalPostCorrectionState } from "./studio-causal-post-correction";
 import {
-  appendStudioCausalPostCorrection,
-  createStudioCausalPostCorrectionState,
-  sealStudioCausalPostCorrection,
-  studioPostCorrectionRunsDuringPointerContact,
-  type StudioCausalPostCorrectionState,
-  type StudioCausalPostCorrectionTransition,
-} from "./studio-causal-post-correction";
-import {
-  buildStudioCharacterBiblePromptContext,
   normalizeStudioCharacterBible,
   type StudioCharacterBible,
 } from "./studio-character-bible";
@@ -397,7 +322,6 @@ import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./s
 import { deleteSavedClipInMemory, prepareStudioSavedClipElements, upsertSavedClipInMemory, type StudioClip } from "./studio-clips";
 import {
   COLOR_RANGE_FUZZINESS_DEFAULT,
-  COLOR_RANGE_MAX_SAMPLES,
   type ColorRangeSample,
 } from "./studio-color-range";
 import { clampWheelCenter } from "./studio-color-wheel";
@@ -406,23 +330,14 @@ import {
   projectStudioCommentThreadSession,
   reduceStudioCommentThreadSession,
   selectStudioCommentThreadSessionSourceThreads,
-  studioCommentThreadSessionCloseDiscardsDraft,
-  studioCommentThreadSessionDraftBlocksResolutionChange,
-  studioCommentThreadSessionMutationId,
   type StudioCommentThreadSessionCloseReason,
-  type StudioCommentThreadSessionMutationPlan,
 } from "./studio-comment-thread-session";
 import {
-  addStudioCommentReply,
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
   createStudioCommentMessageId,
   normalizeStudioCommentsDocument,
-  partitionStudioTeamCommentMutableDocument,
-  reopenStudioCommentThread,
-  resolveStudioCommentThread,
   STUDIO_COMMENTS_MAX_DISPLAY_NAME_LENGTH,
-  studioCommentAnchorsEqual,
   studioCommentMutationReceiptOwnsDraft,
   type StudioCommentActor,
   type StudioCommentAnchor,
@@ -441,12 +356,9 @@ import {
   appendStudioCommittedInkHandoff,
 } from "./studio-skia-committed-ink-bridge";
 import { useStudioSkiaCommittedInkHostRuntime } from "./use-studio-skia-committed-ink-host-runtime";
-import {
-  createStudioCommunityAssetCredit,
-  formatStudioCommunityAssetCredit,
-} from "./studio-community-asset-license";
+import { createStudioCommunityAssetCredit } from "./studio-community-asset-license";
 import { executeStudioCompanionToolCommand } from "./studio-companion-tool-command-executor";
-import { lintStudioContinuity, type StudioContinuityIssue, type StudioStoryBeat } from "./studio-continuity";
+import { type StudioContinuityIssue } from "./studio-continuity";
 import {
   commitPendingStrokeBatchForAdmission,
 } from "./live/studio-live-ink-lane-admission";
@@ -454,11 +366,7 @@ import { useStudioCollaborationWiring } from "./live/studio-collaboration-wiring
 import { studioDrawElementToCrdtStroke } from "./live/studio-crdt-draw-bridge";
 import { StudioCrdtLiveStrokePublisher } from "./live/studio-crdt-live-stroke-publisher";
 import { readStudioCreatorWorkProject } from "./studio-creator-work-project";
-import { initialCropRect, isCropRectNoop, planCropApply } from "./studio-crop";
-import {
-  STUDIO_DEFERRED_STROKE_POSTPROCESS_TIMEOUT_MS,
-  replaceStudioPendingStrokePostprocess,
-} from "./studio-deferred-stroke-postprocess";
+import { initialCropRect } from "./studio-crop";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
 import {
   settleStudioDestructiveCommit,
@@ -468,18 +376,10 @@ import {
 import {
   applyDialogueTextEdit,
   applyReplacePlanToPages,
-  collectDialogueItems,
   type DialogueReplacePlan,
 } from "./lettering/studio-dialogue-batch";
+import { formatDialogueSuggestionLine, type DialogueSuggestionCandidate } from "./lettering/studio-dialogue-suggest";
 import {
-  formatDialogueSuggestionLine,
-  joinDialogueContextLines,
-  type DialogueSuggestionCandidate,
-} from "./lettering/studio-dialogue-suggest";
-import {
-  applyDialogueTranslations,
-  chunkDialogueItemsForTranslation,
-  localeLabel,
   switchDialogueLocale,
   DIALOGUE_LOCALE_PRESETS,
   SOURCE_LOCALE,
@@ -491,7 +391,6 @@ import { buildStudioWebtoonAssistantDocumentAnalysis } from "./assistant/studio-
 import {
   loadStudioPsdExportModule,
   loadStudioWillExportModule,
-  loadStudioSvgExportWorkerClientModule,
 } from "./export/studio-document-export-loaders";
 import { createStudioInterchangeImportOrchestration } from "./export/studio-interchange-import";
 import {
@@ -509,6 +408,7 @@ import {
   labelStudioCollaborationRole,
 } from "./studio-collaboration-lock-copy";
 import { createStudioDrawingAssistHandlers } from "./studio-drawing-assist-handlers";
+import { useStudioEditorHardwareCommandBridge } from "./hardware-command-bus/studio-editor-hardware-bridge";
 import { setStudioStrokeFocusActivity } from "./studio-stroke-focus-activity";
 import {
   markAllStudioTeamCommentThreadsRead,
@@ -516,10 +416,8 @@ import {
   type StudioTeamCommentReadMarkingDeps,
 } from "./studio-team-comment-read-marking";
 import {
-  areStudioDrawingAssistDocumentsEqual,
   normalizeStudioDrawingAssistDocument,
   resolveStudioDrawingAssistPreviewDocument,
-  studioDrawingAssistHasContent,
   type StudioDrawingAssistDocument,
 } from "./brush/studio-drawing-assist-document";
 import {
@@ -528,7 +426,6 @@ import {
 } from "./brush/studio-drawing-pointer-transport";
 import { createStudioDrawingShortcutNoticeStore } from "./brush/studio-drawing-shortcut-notice-store";
 import { isStudioPasteScopeCurrent, resolveStudioEditAvailability } from "./studio-edit-controls";
-import { resolveStudioFileImageAppend } from "./layer/studio-file-image-append";
 import {
   isStudioCuttoonSourceFormat,
   isStudioEditorAsyncScopeCurrent,
@@ -536,7 +433,6 @@ import {
 } from "./studio-editor-scope";
 import { containingPanel, elBounds } from "./studio-element-geometry";
 import { elementLabel } from "./studio-element-label";
-import { planStudioEmeresUnderlayElement } from "./studio-emeres-underlay-placement";
 import type { ExportFormat } from "./export/studio-export";
 import {
   buildStudioPublishPreflightInput,
@@ -551,67 +447,36 @@ import { canFilterMask, type FilterMaskPaintMode } from "./filter/studio-filter-
 import { useStudioRetouchMaskTools } from "./filter/studio-retouch-mask-tools-controller";
 import {
   applyStudioInlineFilterMaskMutation,
-  collectStudioFilterMaskSurfaceIds,
   projectStudioFilterMaskSurfacesForRender,
   type StudioInlineFilterMaskMutationPatch,
 } from "./filter/studio-filter-mask-surface-projection";
-import { hexToRgb } from "./studio-filters";
 import type { FixedRateStrokeFilterState } from "./studio-fixed-rate-stroke-filter";
 import {
-  createFixedRateStrokeFrameClock,
-  createFixedRateStrokeFramePump,
-  createFixedRateStrokeSampleClock,
   type FixedRateStrokeFrameClockState,
   type FixedRateStrokeFramePump,
   type FixedRateStrokeSampleClockState,
 } from "./studio-fixed-rate-stroke-frame-pump";
-import {
-  DEFAULT_FRAME_FPS,
-  DEFAULT_ONION_SKIN,
-  insertFrame,
-  type OnionSkinSettings,
-} from "./studio-frame-animation";
-import {
-  applySharedGutterDragPlan,
-  applyVerticalGapDragPlan,
-  createFrameFolderGroupForNewFrame,
-  planSharedGutterDrag,
-  planSharedGutterSegments,
-  planVerticalGapDrag,
-  sharedGutterSegmentKey,
-  verticalGapDragKey,
-  type SharedGutterSegment,
-} from "./studio-frame-folder";
+import { DEFAULT_ONION_SKIN, type OnionSkinSettings } from "./studio-frame-animation";
+import { type SharedGutterSegment } from "./studio-frame-folder";
 import {
   expandSelectionIdsToGroupUnits,
-  planGroupClickSelection,
-  planGroupEnter,
   selectionShapeForIds,
   type GroupSelectionState,
 } from "./studio-group-selection";
-import { finitePositiveGroupResizeBounds } from "./studio-group-resize-bounds";
 import type { StudioGroupUniformResizeBounds } from "./studio-group-uniform-resize";
 import { planStudioSelectionTransformCommit } from "./studio-selection-transform-commit";
 import { planHealCloneDabs } from "./studio-heal-clone";
 import {
-  bakeHistoryBrushStrokeToCanvas,
-  planHistoryBrushDabs,
-  resolveHistoryBrushSource,
-} from "./studio-history-brush";
-import {
   createStudioHistoryJournal,
   readStudioHistoryJournalRedoEntry,
   readStudioHistoryJournalUndoEntry,
-  seekStudioHistoryJournalToPagesDepth,
   stepStudioHistoryJournal,
   studioHistoryJournalSidecarLabel,
 } from "./studio-history-journal";
 import { initialGpuLiveSourceJournalMatchesPlan } from "./canvas/studio-hokusai-gpu-plan-matchers";
 import { StudioHokusaiLiveOverlayRenderer } from "./render/studio-hokusai-live-brush-overlay";
 import { StudioHokusaiLiveBrushProvider } from "./render/studio-hokusai-live-brush-runtime";
-import { planStudioHokusaiNaturalMediaReplacement } from "./render/studio-hokusai-natural-media-replacement";
-import { createNativeBrushDocumentEditorPreparer } from "./brush/studio-native-brush-editor-bridge";
-import { useStudioHybridDccPersistence } from "./hybrid-dcc/studio-hybrid-dcc-persistence";
+import { useStudioHybridDccPersistence } from "./contracts/studio-hybrid-dcc-persistence";
 import { uid } from "./studio-id";
 import { studioCanvasInputStatus } from "./canvas/studio-canvas-input-status";
 import { createStudioTextAt, type StudioLetteringEditTarget } from "./lettering/studio-pending-text-insert";
@@ -627,11 +492,7 @@ import {
   createCanvasImageElement,
   type CanvasImagePlacement,
 } from "./studio-image-placement";
-import {
-  loadStudioInkMeshLivePreviewModule,
-  type StudioInkMeshLivePreviewModule,
-  type StudioInkMeshLivePreviewRuntime,
-} from "./brush/studio-ink-mesh-live-preview-loader";
+import { type StudioInkMeshLivePreviewModule, type StudioInkMeshLivePreviewRuntime } from "./brush/studio-ink-mesh-live-preview-loader";
 import {
   consumeStudioInsertDropTransfer,
   resolveStudioInsertTarget,
@@ -657,21 +518,14 @@ import {
   bakeLayerMaskStroke,
   canLayerMask,
   createLayerMaskCanvas,
-  invertLayerMaskAlpha,
   type LayerMaskPaintMode,
 } from "./layer/studio-layer-mask";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole, type StudioLayerNavigatorItem } from "./layer/studio-layer-navigator";
 import { createStudioLayerOperations } from "./layer/studio-layer-operations";
+import { EMPTY_STUDIO_LAYER_SOLO_STATE } from "./layer/studio-layer-solo";
 import {
-  EMPTY_STUDIO_LAYER_SOLO_STATE,
-  clearStudioLayerSolo,
-  toggleStudioLayerSolo,
-} from "./layer/studio-layer-solo";
-import {
-  createLayerGroup,
   isEffectivelyHidden,
   isEffectivelyLocked,
-  missingLayerGroupIds,
   reorderLayerItem,
 } from "./studio-layers";
 import {
@@ -682,13 +536,10 @@ import {
   loadStudioCanvasImageFile,
   loadStudioWatermarkPreferencesSqliteModule,
   loadStudioPixelEditImage,
-  readyStudioWorkAssetImageSources,
   studioHokusaiColor,
   studioHokusaiProductLivePreset,
-  studioHokusaiSamplesFromDrawElement,
   studioHokusaiStrokeSeed,
   studioLivingInkLinearColor,
-  studioLivingInkSamplesFromDrawElement,
   studioLivingInkSupportsElement,
   yieldStudioPixelEditMainThread,
 } from "./studio-legacy-editor-runtime-helpers";
@@ -698,19 +549,8 @@ import {
   studioLinked3dPassSourceReplacementReason,
 } from "./studio-linked-3d-raster-edit-policy";
 
-import {
-  describeStudioScene3dLinkedLayerReview,
-  snapshotStudioScene3dLinkedLayerEditSource,
-} from "./scene3d/studio-scene3d-linked-layer-source";
 import type { StudioLiquifyMode } from "./studio-liquify-contract";
-import { mapLiquifyRoiToDocumentFrame, planStudioLiquifyLivePreview } from "./studio-liquify-live-preview";
-import {
-  endStudioLiquifyPointerSession,
-  isStudioLiquifyPointerOwner,
-  type StudioLiquifyPointerSession,
-} from "./studio-liquify-pointer";
-import { thinStudioLiquifyPointsForApply } from "./studio-liquify-stroke-sampling";
-import { projectStudioCanvasCommentPins } from "./live/studio-live-canvas-overlay-model";
+import { type StudioLiquifyPointerSession } from "./studio-liquify-pointer";
 import {
   StudioLiveDynamicBrushOverlayRenderer,
   studioLiveDynamicBrushOverlaySupportsElement,
@@ -720,11 +560,6 @@ import {
   studioLiveRetainedMediaOverlaySupportsElement,
 } from "./live/studio-live-retained-media-overlay";
 import * as studioOfflineHost from "./offline-branch/studio-offline-host-integration";
-import { createStudioLayerCompHandlers } from "./layer/createStudioLayerCompHandlers";
-import {
-  captureStudioLayerCompLeaseRelease,
-  captureStudioLayerCompSynchronization,
-} from "./layer/studio-layer-comp-synchronization";
 import { StudioLiveGesturePreviewPublisher } from "./live/studio-live-gesture-preview-publisher";
 import { decideStudioLiveInkBackend } from "./live/studio-live-ink-backend";
 import {
@@ -759,10 +594,7 @@ import {
   withPencilSeen,
   type StudioLivingInkInputRoutingState,
 } from "./studio-living-ink-input-routing";
-import {
-  StudioLivingInkOverlayRenderer,
-  type StudioLivingInkOverlayPresentationReceipt,
-} from "./studio-living-ink-overlay";
+import { type StudioLivingInkOverlayPresentationReceipt } from "./studio-living-ink-overlay";
 import {
   studioLivingInkCanReuseAcceptedAuthority,
   studioLivingInkEffectiveScope,
@@ -787,7 +619,6 @@ import {
   recordStudioMacroCommand,
   removeStudioMacroCommand,
   startStudioMacroRecording,
-  stopStudioMacroRecording,
   type StudioMacroSession,
 } from "./studio-macro-recorder";
 import {
@@ -799,13 +630,11 @@ import {
 } from "./studio-magic-resize";
 import { studioWebtoonCanvasMagicResizePresetForId } from "./studio-webtoon-canvas-presets";
 import {
-  applyMagicWandRegionToSelection,
   flipNormalizedPoint,
   MAGIC_WAND_TOLERANCE_DEFAULT,
 } from "./studio-magic-wand";
 import {
   QUICK_SELECTION_TOLERANCE_DEFAULT,
-  quickSelectionToleranceFromSlider,
 } from "./studio-quick-selection";
 import { bindStudioMainMenuEditorActions } from "./studio-main-menu-editor-bindings";
 import { buildStudioMainMenuGroups } from "./studio-main-menu-groups";
@@ -813,7 +642,6 @@ import { studioBrushLabHref } from "./studio-main-menu-items-brush";
 import { StudioFilterDialogIntentContext } from "./studio-filter-dialog-intent";
 import { bindStudioMainMenuSurfaceActions, type StudioMainMenuSurfaceHandlerBundle } from "./studio-main-menu-surface-bindings";
 import {
-  composeThumbPage,
   normalizeDocumentMaster,
   withMasterElements,
   type DocumentMaster,
@@ -844,24 +672,14 @@ import {
 } from "./studio-marketplace-deep-link";
 import type { StudioCreatorPackDefinition } from "./studio-creator-pack-catalog";
 import {
-  beginNodeDrag,
   decimateStrokeHandles,
-  hitTestNodeHandle,
   isNodeEditableKind,
   NODE_EDIT_DEFAULT_MAX_HANDLES,
   NODE_EDIT_DEFAULT_MIN_SPACING_PX,
   type NodeEditHandle,
 } from "./studio-node-edit";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
-import {
-  parseStudioObjectInsertDragPayload,
-  resolveStudioObjectInsertOpenSeed,
-  STUDIO_OBJECT_INSERT_DRAG_MIME,
-} from "./studio-object-insert-drag";
-import {
-  projectStudioDocumentRectToClient,
-  type StudioSurfaceRect,
-} from "./studio-oncanvas-command-surfaces";
+import { parseStudioObjectInsertDragPayload, resolveStudioObjectInsertOpenSeed, STUDIO_OBJECT_INSERT_DRAG_MIME } from "./studio-object-insert-drag";
 import {
   clearStudioAutosaveDurableAuthority,
   clearStudioAutosaveRecord,
@@ -869,6 +687,7 @@ import {
   downloadStudioAutosaveBackup,
   guardStudioDocumentReplacement,
   requestStudioAutosaveClear,
+  readStudioCompatibilityRecovery,
   restoreStudioAutosaveRecovery,
 } from "./studio-page-autosave-runtime";
 import {
@@ -881,7 +700,6 @@ import {
 } from "./studio-page-comments-runtime";
 import {
   BRUSH_DELETE_UNDO_MS,
-  STUDIO_SERVER_AUTOSAVE_IDLE_MS,
   filterSfxPresets,
   hasStudioBg3dServerPersistedTarget,
   isStudioBg3dRecoveryScopeLocallyCurrent,
@@ -891,6 +709,7 @@ import {
 import {
   loadStudioBrushLibrarySqliteRepository,
   loadStudioLiquifyBrowserRuntime,
+  loadStudioLiquifySessionCommitRuntime,
   loadStudioPixelEditBrushRuntime,
   readAllProductBrushes,
   type ProductBrushLibraryRepository,
@@ -930,9 +749,7 @@ import {
   loadStudioCaptureReadinessRuntime,
   loadStudioComipoShipped,
   loadStudioTeamCommentClient,
-  loadStudioTeamCommentMutationPlanner,
   loadStudioWebtoonGuides,
-  preloadStudioAssetMenuPanel,
   preloadStudioCommentsPanelSession,
   preloadStudioCommentThreadPopover,
   preloadStudioCaptureReadinessRuntime,
@@ -951,15 +768,11 @@ import {
   closedStudioLayerLiftUiState,
   type StudioLayerLiftUiState,
   isStudioAiReferenceCompatibleAsset,
-  isStudioViewToolsHudEventTarget,
   publishPackageCreditsFromPack,
   publishPackageSettingsFromPack,
-  STUDIO_LINKED_3D_CLOUD_SAVE_RECOVERY_STATE_KEY,
   studioLinked3dCloudSaveRecoveryNotice,
-  studioTimelineClockMs,
   STUDIO_LAYER_LIFT_DEFAULT_REVIEW_OPTIONS,
   STUDIO_POINTER_PREDICTION_ENABLED,
-  STUDIO_RAW_PEN_INK_PREVIEW_ENABLED,
   STUDIO_VISIBLE_LIVE_INK_PREFERENCE,
   STUDIO_VISIBLE_LIVE_INK_SELECTION_ENABLED,
   STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS,
@@ -1004,36 +817,24 @@ import type { PerspectivePenSnapSession } from "./drawing/studio-perspective-pen
 import {
   admitStudioPixelArtStrokeColor,
   createStudioPixelArtMode,
-  enableStudioPixelArtMode,
   type StudioPixelArtModeState,
 } from "./studio-pixel-art-mode";
 import { isStudioPixelPencilRenderMode } from "./studio-pixel-pencil";
 import {
-  bindPixelSelectionHistory,
-  commitPixelSelectionHistory,
   createPixelSelectionHistory,
   redoPixelSelectionHistory,
   undoPixelSelectionHistory,
   type PixelSelectionHistoryOperation,
 } from "./studio-pixel-selection-session-history";
 import { canUseStudioPointerPredictionForSession } from "./canvas/studio-pointer-prediction-capability";
-import {
-  appendStudioAuthoritativeInk,
-  createStudioPredictedInkTailState,
-  endStudioPredictedInkTail,
-  replaceStudioPredictedInkTail,
-  type StudioPredictedInkTailState,
-} from "./studio-predicted-ink-tail";
+import { type StudioPredictedInkTailState } from "./studio-predicted-ink-tail";
 import { useStudioDocumentFontLoading } from "./studio-cuttoon-editor/runtime/useStudioDocumentFontLoading";
 import { executeStudioPrimaryCanvasToolTransition } from "./studio-primary-canvas-tool-transition";
 import {
   applyBrushPresetWithLocks,
-  cycleStudioStabilizerStrength,
   rememberRecentBrushId,
   rememberStudioBrushLibraryView,
 } from "./studio-pro-draw-prefs";
-import { computeStudioProductionInsights } from "./studio-production-insights";
-import { buildStudioProductionInsightsInput } from "./studio-production-projection";
 import { resetStudioAiProvenanceForRemix, type StudioProjectFile } from "./studio-project-file";
 import {
   buildStudioProjectFileSnapshot,
@@ -1051,10 +852,7 @@ import {
 } from "./studio-publish-compliance";
 import {
   DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
-  getStudioPublishPlatformPreset,
   normalizeStudioPublishPackageSettings,
-  planStudioPublishCanvasSlices,
-  planStudioPublishPackage,
   type StudioPublishPackagePlan,
   type StudioPublishPackageSettings,
 } from "./studio-publish-package";
@@ -1062,22 +860,14 @@ import {
   normalizeStudioPublishPackSettings,
   validateStudioPublishPreflight,
 } from "./studio-publish-preflight";
-import { bakePuppetWarpToCanvas, isPuppetWarpNoop } from "./studio-puppet-warp";
 import type { StudioQuickActionId, StudioQuickActionsPreferences } from "./studio-quick-actions";
-import {
-  buildQuickMaskTintPixels,
-  invertMask,
-  maskToSelection,
-  quickMaskRasterSize,
-  selectionToMask,
-} from "./studio-quick-mask";
+import { invertMask, maskToSelection } from "./studio-quick-mask";
 import {
   anchorQuickShapePointsForLiveDrag,
   classifyQuickShape,
   regularizeQuickShapePoints,
   trimQuickShapeDwellTail,
   QUICKSHAPE_LOCK_HOLD_MS,
-  QUICKSHAPE_STILL_RADIUS_PX,
   type QuickShapeKind,
 } from "./studio-quickshape";
 import { resolveStudioSmartShapeBrushEffectAvailability } from "./studio-smart-shape-brush-effect";
@@ -1090,8 +880,6 @@ import { buildStudioRasterAssetElements } from "./render/studio-raster-asset-ele
 import { verifyStudioRasterAssetBlob } from "./render/studio-raster-asset-integrity";
 import {
   createStudioRasterHandoffBaseKey,
-  isStudioRasterHandoffViewNavigationTool,
-  readStudioAuthoritativeStageFrame,
   studioRasterAuthorizedOperationIds,
   type StudioRasterHandoffCandidate,
 } from "./render/studio-raster-handoff-authority";
@@ -1104,13 +892,7 @@ import {
 import { thinStudioRasterRetouchPointsForApply } from "./render/studio-raster-retouch-stroke-sampling";
 import { resolveStudioRasterToolResumePlan } from "./render/studio-raster-tool-resume-plan";
 import { studioRasterVisibleDocumentRectFromViewport } from "./render/studio-raster-visible-rect";
-import {
-  createStudioRawPenInkPreviewState,
-  endStudioRawPenInkPreview,
-  isStudioRawPenInkPreviewEligible,
-  type StudioRawPenInkPreviewEligibility,
-  type StudioRawPenInkPreviewState,
-} from "./studio-raw-pen-ink-preview";
+import { type StudioRawPenInkPreviewEligibility, type StudioRawPenInkPreviewState } from "./studio-raw-pen-ink-preview";
 import { useStudioCanvasOnlyViewport } from "./studio-cuttoon-editor/runtime/useStudioCanvasOnlyViewport";
 import { useStudioDrawingPracticeRuntime } from "./use-studio-drawing-practice-runtime";
 import {
@@ -1125,10 +907,6 @@ import {
 import { studioSafeModeQuality } from "./studio-reliability-status-store";
 import { publishStudioRenderBackend } from "./studio-render-backend-beacon";
 import {
-  beginStudioPendingRasterRetouchGesture,
-  canApplyStudioPendingRasterRetouchGesture,
-  endStudioPendingRasterRetouchGesture,
-  normalizeStudioPendingRasterRetouchGesture,
   type StudioPendingRasterRetouchGesture,
   type StudioRasterRetouchGestureTool,
   type StudioRasterRetouchNormalizedPoint,
@@ -1137,17 +915,14 @@ import { useStudioDocumentLayout } from "./studio-router/studio-document-layout-
 import { resolveStudioDccRouteAccess, useStudioDccWorkbenchNavigation } from "./studio-router/studio-dcc-workbench-navigation";
 import { StudioDccWorkbenchRoute } from "./studio-router/StudioDccWorkbenchRoute";
 import { announceStudioGpuDeviceLoss } from "./studio-safe-mode-runtime";
-import { layoutScenarioPanels, scenarioReviewedArtwork, scenarioGenerationPreferences, scenarioGenerationPreferencesFromHandoff, type ScenarioPreviewItem } from "./studio-scenario-layout";
+import type { ScenarioPreviewItem } from "./studio-scenario-layout";
 import {
   STUDIO_SCROLL_VIEWPORT_ORIGIN,
-  STUDIO_SCROLL_VIEWPORT_SETTLE_MS,
   createStudioScrollViewportStore,
-  planStudioScrollViewportCommit,
-  studioScrollViewportsEqual,
   type StudioScrollViewport,
   type StudioScrollViewportStore,
 } from "./studio-scroll-viewport-store";
-import { clampCanvasPlacementCenter, unionBounds, viewportSpawnCenter } from "./studio-selection";
+import { clampCanvasPlacementCenter, viewportSpawnCenter } from "./studio-selection";
 import {
   applySelectionAdjustToCanvas,
   applySelectionContentTransformToCanvas,
@@ -1155,9 +930,7 @@ import {
   beginSelectionDrag,
   buildSelectionMaskPlan,
   canvasPointToNormalized,
-  commitPolyLassoSession,
   commitSelectionDrag,
-  commitSelectionDragAtPoint,
   emptyPixelSelection,
   extractSelectionToCanvas,
   isSelectionAdjustNoop,
@@ -1166,7 +939,6 @@ import {
   normalizedPointToCanvas,
   planSelectionAdjust,
   rasterizeSelectionMask,
-  resolveSelectionCombineOverride,
   selectAllPixels,
   selectionCombineModeForOperation,
   selectionOperationBase,
@@ -1174,7 +946,6 @@ import {
   SELECTION_BRUSH_RADIUS_DEFAULT,
   toggleSelectionInvert,
   transformSelectionMarquee,
-  translateSelection,
   updateSelectionDrag,
   type PixelSelection,
   type PixelSelectionAutoTargetResolution,
@@ -1183,16 +954,11 @@ import {
   type SelectionContentTransform,
   type SelectionDragState,
   type SelectionFrame,
-  type SelectionLuminanceField,
   type SelectionOperationMode,
   type SelectionToolKind,
   type SelPoint,
 } from "./studio-selection-tools";
-import {
-  resolveStudioMagneticLassoGesture,
-  studioMagneticLassoFieldKey,
-  type StudioMagneticLassoFieldState,
-} from "./studio-magnetic-lasso-authority";
+import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./studio-magnetic-lasso-authority";
 import type {
   StudioServerAiProviderPreference,
   StudioServerAiStatus,
@@ -1213,6 +979,7 @@ import {
   type SmartGuideOverlay,
 } from "./studio-smart-guides";
 import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "./studio-smudge";
+import { useStudioGapRepairPen } from "./selection/use-studio-gap-repair-pen";
 import { useStudioStableHandlers } from "./studio-stable-handlers";
 import {
   useStudioZoomGestureEngine,
@@ -1225,7 +992,6 @@ import {
   type StudioStagePointerFrameMapperCache,
 } from "./canvas/studio-stage-pointer-coordinate";
 import { createStudioStickyNoteElement } from "./studio-sticky-note";
-import { createStudioWhiteboardEphemeralSession } from "./studio-whiteboard-ephemeral";
 import {
   noteStudioSaveSucceeded,
   reportStudioAutosaveFailure,
@@ -1243,11 +1009,9 @@ import type {
 import {
   claimStudioStrokeSurfaceLifecycle,
   resolveStudioStrokeSurfaceRoute,
-  studioStrokeSurfaceRouteSuppressesDraft,
   type StudioStrokeSurfaceRoute,
 } from "./brush/studio-stroke-surface-route";
 import { mergeStudioTeamCommentMutationReceipt } from "./studio-team-comment-frontier";
-import { createStudioTeamCommentRefreshSession } from "./studio-team-comment-refresh-session";
 import { createStudioThinLineInkInputState } from "./studio-thin-line-ink-input-v1";
 import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
 import {
@@ -1262,17 +1026,11 @@ import { hasStudioUnloadPromptWork, studioPendingStrokeFingerprint } from "./stu
 import { useStudioUnloadGuard } from "./studio-cuttoon-editor/runtime/useStudioUnloadGuard";
 import { useStudioEditorUpdateSafety } from "./use-studio-editor-update-safety";
 import { useStudioEditorStatusNotices } from "./studio-cuttoon-editor/use-studio-editor-status-notices";
-import {
-  planStudioVectorEraseToIntersectionApply,
-  STUDIO_ERASE_TO_INTERSECTION_LABEL,
-} from "./studio-vector-erase-to-intersection-apply";
+import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "./studio-vector-erase-to-intersection-apply";
 import { currentStudioVectorReferenceBudgets, materializeStudioAdvancedFillVectorTarget, planStudioAdvancedFillVectorTarget, prepareStudioVectorReferenceExport, renderPreparedStudioVectorReference, renderStudioVectorReference, type StudioAdvancedFillVirtualTarget } from "./studio-vector-fill-reference";
 import {
-  planStudioViewRestore,
   planStudioViewRotationTransition,
-  planStudioViewScrollToDocumentPoint,
   projectStudioViewPointToDocument,
-  resolveStudioVisibleDocumentPlacement,
   stepStudioViewZoom,
   type StudioViewRotation,
   type StudioViewSnapshot,
@@ -1316,9 +1074,6 @@ import {
   studioWorkAssetSourceReplacementReason,
 } from "./studio-work-asset-edit-guard";
 import {
-  areStudioWorkAssetSceneReferencesEqual,
-  collectStudioWorkAssetSceneReferences,
-  projectStudioWorkAssetPageForReadOnlyPreview,
   projectStudioWorkAssetPageForRender,
   resolveStudioWorkAssetReadableImageSource,
   type StudioWorkAssetRenderPlaceholder,
@@ -1332,19 +1087,16 @@ import {
   studioDocumentToolNavigation, studioWorkspaceDocumentIdentity,
   type Studio2dWorkspaceSurface,
 } from "./studio-workspace-route";
-import { resolveStudioWorkspaceWidePanelToggle } from "./studio-workspace-wide-mode";
 import {
   STUDIO_WORKSPACE_LEFT_PANEL_WIDTH,
   STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH,
   areStudioWorkspaceLayoutsEqual,
   captureStudioWorkspaceDeviceLayout,
   createStudioWorkspaceDefaultState,
-  normalizeStudioCommandBarPreferences,
   normalizeStudioWorkspaceLayout,
   resolveStudioWorkspaceControlSide,
   resolveStudioWorkspaceDeviceKind,
   resolveStudioWorkspaceDeviceLayout,
-  setStudioCommandBarVisible,
   studioWorkspaceLaunchSurface,
   studioWorkspaceOwnerScope,
   updateStudioWorkspaceLiveLayout,
@@ -1356,7 +1108,6 @@ import {
 } from "./studio-workspaces";
 import type { StudioWriterRoomDocument, StudioWriterRoomStage } from "./studio-writer-room";
 import { useStudioWriterRoomCanvasProjection } from "./writer-room/useStudioWriterRoomCanvasProjection";
-import { shouldSuppressStudioQuickStartAutoOpen } from "./studio-quick-start-auto-open";
 import type {
   StudioCanvasViewportHandlers,
   StudioHokusaiLiveOverlaySurfaceBinding,
@@ -1369,7 +1120,6 @@ import type {
   StudioOptionsBarsHandlers,
   StudioOptionsBarsSelectionModel,
 } from "./StudioOptionsBars";
-import type { StudioSelectionAlignMode } from "./StudioSelectionContextBar";
 import type {
   FxPickerSection,
   StudioBgScene,
@@ -1384,6 +1134,7 @@ import { useStudioProDrawPrefs } from "./useStudioProDrawPrefs";
 import { useStudioProjectArchiveOrchestration } from "./useStudioProjectArchiveOrchestration";
 import { studioProjectBackupUnavailableReason } from "./save-first/backup-readiness";
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./save-first/initial-recovery";
+import { useStudioSharedRecoveryVisit } from "./save-first/use-studio-shared-recovery-visit";
 import { useStudioRasterExportOrchestration } from "./useStudioRasterExportOrchestration";
 import { StudioPendingStrokeAdmissionQueue } from "./live/studio-pending-stroke-admission";
 import { hasUnpersistedStudioPendingStrokeCheckpoints } from "./studio-rejected-stroke-recovery";
@@ -1399,7 +1150,7 @@ import type {
 import type { StudioBrushEngineProgramSet } from "./brush/studio-brush-engine-program-set";
 import type { StudioDrawingPaletteLayout } from "./brush/studio-drawing-palettes";
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
-import type { SvgExportEl, SvgExportResult } from "./export/studio-svg-export";
+import type { SvgExportResult } from "./export/studio-svg-export";
 import type { StudioFilterDraft, StudioFilterKind, StudioFilterPreview } from "./filter/studio-filter-menu";
 import type { StudioFilterTargetLabel } from "./filter/studio-filter-target-presentation";
 import type { StudioLayerLiftReviewOptions } from "./layer/StudioLayerLiftDialog";
@@ -1408,7 +1159,6 @@ import type {
   StudioDialogueImportMatchMode,
   StudioDialogueInterchangeDocument,
 } from "./lettering/studio-dialogue-interchange";
-import type { StudioCrdtDocument } from "./live/studio-crdt-document";
 import type { StudioRasterOverlaySourceElement } from "./live/studio-crdt-raster-ui-bridge";
 import type { StudioCommentPinClickPayload } from "./live/StudioLiveCanvasOverlay";
 import type { StudioLivePressureStore } from "./live/StudioLiveInkHosts";
@@ -1432,11 +1182,7 @@ import type {
   StudioAutoActionScope,
   StudioAutoActionSet,
 } from "./studio-auto-actions";
-import type {
-  StudioElementLike,
-  StudioPageInsertState,
-  StudioPageSelectedFrame,
-} from "./studio-comipo-shipped";
+import type { StudioPageInsertState } from "./studio-comipo-shipped";
 import type {
   PendingStudioInterchangeImport,
   StudioInterchangeImportChoice,
@@ -1448,12 +1194,13 @@ import type {
   Tool,
 } from "./studio-editor-tool-model";
 import type {
-  BubbleEl,
   DrawEl,
   El,
-  FrameEl,
   ImageEl,
 } from "./studio-element-model";
+import { studioLiquifySessionCanRefine, useStudioLiquifySessionStore } from "./studio-cuttoon-edit/studio-host-liquify-session-store";
+import type { StudioLiquifyCommitDeps } from "./studio-cuttoon-edit/studio-host-liquify-session-helpers";
+import type { StudioLiquifySessionRefineMode } from "./liquify/studio-liquify-session-state";
 import type { StudioEmeresLibraryItem } from "./studio-emeres-library";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioTutorialTryAction } from "./studio-feature-tutorials";
@@ -1479,9 +1226,7 @@ import type { StudioQuickAccessCommandAvailability } from "./studio-quick-access
 import { useStudioQuickAccessPersonalKitBridge } from "./use-studio-quick-access-personal-kit";
 import type { StudioReleaseSchedule } from "./studio-release-schedule";
 import type { SceneTemplate } from "./studio-scene-templates";
-import { SFX_CATEGORIES, SFX_LIBRARY, createSfxTextConfig, type SfxPreset } from "./studio-sfx-presets";
-import { coverFitInFrame, estimateBubbleHeight } from "./studio-fit";
-import { clearStudioRasterEditSurfaces } from "./render/studio-raster-edit-surface-cache";
+import { createSfxTextConfig, type SfxPreset } from "./studio-sfx-presets";
 import type { StudioStockPhoto } from "./studio-stock-image-client";
 import type { StudioTeamCommentMutationPlan } from "./studio-team-comment-mutation-plan";
 import type { StudioToolbarGroupId } from "./studio-toolbar-groups";
@@ -1507,7 +1252,6 @@ import { useResizable } from "@/shared/hooks/use-resizable";
 import { loadChunkWithReloadRecovery } from "@/shared/lib/chunk-load-recovery";
 import { translateNow, useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK } from "@/shared/lib/studio-work-asset-contract";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { loadStudioDocumentSource } from "./studio-cuttoon-editor/runtime/studio-document-source-session";
@@ -1515,10 +1259,241 @@ import { loadStudioWriterRoomRuntime } from "./studio-cuttoon-editor/runtime/loa
 import { composeStudioEmergencyPendingFingerprint, createStudioAutosaveMonotonicGate, createStudioAutosaveSupersededError, isStudioAutosaveSupersededFailure } from "./studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
 import {
   afterInspectorCommit,
-  compareStudioCommentThreadActivity,
   mobileBarBtn,
   rememberedOperationForDrawMode,
 } from "./studio-cuttoon-editor-host-helpers";
+import {
+  applyStudioScenarioScenePatch,
+  computeStudioBubbleOutlinePointInsert,
+  computeStudioBubbleOutlinePointRemoval,
+  computeStudioScenarioDraftRelayout,
+  createStudioFocusLinesElement,
+  createStudioSpeedLinesElement,
+  deriveStudioDrawingAssistDocumentSnapshot,
+  extractStudioMacroCommandsFromPatch,
+  planStudioDiagonalSplitFrames,
+  planStudioSplitFrameSelected,
+} from "./studio-cuttoon-edit/studio-host-canvas-element-helpers";
+import {
+  applyLocalStudioCommentMutationPlan,
+  deriveStudioActiveCommentAnchor,
+  deriveStudioCanvasCommentBounds,
+  deriveStudioCanvasCommentPins,
+  deriveStudioCommentAnchorOptions,
+  deriveStudioCommentPinReanchorDisabledReason,
+  deriveStudioCommentPinReanchorableIds,
+  deriveStudioOpenCanvasCommentThreads,
+  runChangeStudioCommentThreadResolution,
+  runSubmitStudioCommentThreadReply,
+  selectStudioCommentPinThreadFromDocument,
+  type StudioCommentThreadPopoverTarget,
+} from "./studio-cuttoon-edit/studio-host-comment-projection-helpers";
+import {
+  createStudioPendingPixelSelectionRasterGesture,
+  runStudioLiquifyLivePreviewPump,
+  runStudioLiquifyPointerSessionFinish,
+  runStudioPendingPixelSelectionRasterGestureFinish,
+  runStudioPendingRasterRetouchGestureFinish,
+  runStudioPixelSelectionPointerSessionFinish,
+  type StudioLiquifyPreviewSource,
+  type StudioPendingPixelSelectionRasterGesture,
+  type StudioPixelDragSession,
+  type StudioPixelSelectionStateUpdate,
+} from "./studio-cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
+import {
+  deriveStudioMainMenuSurfaceState,
+  deriveStudioMobileSelectionLocked,
+  deriveStudioOptionsBarsSelectionModel,
+  deriveStudioQuickAccessCommandAvailability,
+  deriveStudioQuickActionsDisabledSet,
+  deriveStudioRasterHandoffGates,
+  deriveStudioSelectedLinked3dReview,
+  deriveStudioSharedGutterSegments,
+  resolveStudioMenuPixelSelectionTool,
+} from "./studio-cuttoon-edit/studio-host-options-and-menu-derivations";
+import {
+  buildStudioPublishPackagePlan,
+  collectStudioPublishPackageCreditsText,
+  deriveStudioContinuityIssues,
+  deriveStudioContinuityScenes,
+  deriveStudioProductionBibleAssetOptions,
+  deriveStudioProductionInsightsResult,
+  filterStudioBgSceneCatalogSections,
+  filterStudioEmeresCatalogSections,
+  hasStudioFxPickerResults,
+} from "./studio-cuttoon-edit/studio-host-publish-continuity-helpers";
+import {
+  runStudioApplyCropToSelectedImage,
+  runStudioApplyPuppetWarpToSelectedImage,
+  runStudioBakeHistoryBrushDragStroke,
+  runStudioBubbleShapePointerDown,
+  runStudioCreateLayerMaskFromSelection,
+  runStudioVectorEraseToIntersectionAt,
+} from "./studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers";
+import {
+  projectStudioHostClientPointToDocument,
+  resolveStudioHostCanvasInsertionTarget,
+  resolveStudioHostVisibleCanvasPlacement,
+  validateStudioSelectionResizeBegin,
+  validateStudioSelectionResizeCommit,
+  type StudioGroupResizeSession,
+} from "./studio-cuttoon-edit/studio-host-view-and-resize-helpers";
+import {
+  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment,
+  cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
+  runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
+  type StudioAiDialogueLockedTarget,
+} from "./studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
+import type { StudioColorizeTarget, StudioImageAiSurface } from "./studio-cuttoon-edit/studio-image-ai-executors";
+import {
+  applyStudioSnapEnabledVisible, applyStudioToolOperationSnapshot, deriveStudioOptionsBarsDrawModel,
+  deriveStudioSelectedForInspector, hasStudioBg3dCurrentTarget, runStudioExecuteQuickAccessCommand,
+  runStudioStartCanvasEditText,
+} from "./studio-cuttoon-edit/studio-host-wave2-draw-options-helpers";
+import {
+  buildStudioFxOverlayImageElement, buildStudioInsertState, computeStudioBubbleFitHeight, planStudioLayerItemsPatch,
+  runStudioAddToneElement, runStudioCaptureAnimFrame, runStudioCaptureTimelineKeyframe, runStudioCommitVerticalGapDrag,
+  runStudioImportDialogueInterchange, runStudioInsertEmeresUnderlay, runStudioMergeSelectedBubbles,
+  runStudioPreviewSharedGutterDrag, runStudioPreviewVerticalGapDrag,
+} from "./studio-cuttoon-edit/studio-host-wave2-element-layout-helpers";
+import {
+  advanceStudioQuickShapePointerMove,
+  collectStudioCommittedInkAuthorityEvidence,
+  deriveStudioLivingInkSelectionSnapshot,
+  deriveStudioRawPenInkPreviewEligibility,
+  runStudioAppendCausalPostCorrection,
+  runStudioArmRawPenInkPreview,
+  runStudioEndPredictedInkTail,
+  runStudioExitDirectLiveDraft,
+  runStudioLivingInkOverlayPresented,
+  runStudioPatchLivingInkMaterial,
+  runStudioPreviewCausalPostCorrectionTail,
+  runStudioQueueDeferredStrokePostprocess,
+  runStudioRestoreCausalPostCorrectionTail,
+  runStudioScheduleMarqueeRect,
+  runStudioSealCausalPostCorrection,
+  runStudioSetLivingInkOverlaySurface,
+} from "./studio-cuttoon-edit/studio-host-wave2-live-ink-helpers";
+import {
+  acquireStudioFixedRateStrokePump,
+  countStudioEditableRasterTargets,
+  resolveStudioCurrentMagneticLassoField,
+  resolveStudioEnsurePixelToolTarget,
+  runStudioAttachPendingRasterRetouchTarget,
+  runStudioCommitPixelSelectionState,
+  runStudioEnterQuickMask,
+  runStudioJournalPendingRasterRetouchGesture,
+  runStudioPreviewDrawingAssistDocument,
+  runStudioQueuePendingRasterRetouchGesture,
+  runStudioQuickSelectionStrokeStart,
+  runStudioRefreshQuickMaskTint,
+  runStudioSchedulePaintRetouchStrokePreview,
+} from "./studio-cuttoon-edit/studio-host-wave2-pixel-retouch-helpers";
+import {
+  buildStudioCurrentProjectSnapshot, deriveStudioWorkAssetRenderPlaceholders, projectStudioWorkAssetPreviewPage,
+  runStudioJumpToHistoryIndex, runStudioOpenCommentThreadInReview, runStudioOpenCommentThreadPopover,
+  runStudioSelectCommentSharedReplyThread, runStudioSelectElementFromCanvas, runStudioToggleCanvasWideMode,
+  runStudioToggleLayerSolo, runStudioToggleLocalHidden,
+} from "./studio-cuttoon-edit/studio-host-wave2-workspace-helpers";
+import {
+  buildStudioMenuAssetLoaderEntries, runStudioAddDialogueBubbles,
+  runStudioApplyTranslationDraft, runStudioDeleteSharedAsset, runStudioLoadCommunityAssetsEffect,
+  runStudioLoadMoreSharedAssets, runStudioLoadSharedAssets, runStudioReportSharedAsset,
+  runStudioRetryMarketplaceCloudSync, runStudioShareAsset,
+} from "./studio-cuttoon-edit/studio-host-wave5-assets-catalog-helpers";
+import {
+  buildStudioCompanionReviewProjectionInput, runStudioApplyCommentsPanelChange,
+  runStudioApplyWriterRoomAiReview, runStudioApplyWriterRoomCanvasPlan,
+  runStudioCloseCommentThreadPopover, runStudioCompanionControl,
+  runStudioNavigateCommentPinCluster, runStudioOpenWorkMetadataStep,
+  runStudioSelectCommentEditorTarget, runStudioTeamCommentsRefreshEffect,
+} from "./studio-cuttoon-edit/studio-host-wave5-comments-companion-helpers";
+import {
+  buildStudioAdvancedFillSelectionMask, runStudioColorRangeSample,
+  runStudioDesignateHistoryBrushSource, runStudioInvertImageMask,
+  runStudioMagicWandSelectOnTarget, runStudioMagneticLassoFieldEffect,
+  runStudioScanQuickSelectionSession,
+} from "./studio-cuttoon-edit/studio-host-wave5-pixel-selection-helpers";
+import {
+  runStudioDodgeBurnStroke, runStudioSmudgeStroke, runStudioWetMixStroke,
+} from "./studio-cuttoon-edit/studio-host-wave5-pixel-stroke-helpers";
+import {
+  runStudioCaptureTimelapseStep, runStudioExportCurrentPageToInkMl,
+  runStudioExportCurrentPageToSvg, runStudioExportCurrentPageToVectorPdf,
+  runStudioOpenLocalFormalSave, runStudioPickImageFile, runStudioSaveElementAsEmeresLibraryItem,
+  runStudioSaveLocalProjectFile, runStudioSendCurrentPageToCompareReview,
+} from "./studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers";
+import {
+  runStudioLoadPublishContextEffect, runStudioLoadServerRevisionsEffect,
+  runStudioOpenOwnerFxPanel, runStudioReloadServerRevisions,
+} from "./studio-cuttoon-edit/studio-host-wave5-server-revision-helpers";
+import {
+  bindStudioScrollViewportCommitRefs, runStudioEnterCanvasOnlyMode,
+  runStudioServerAutosaveIdleEffect, runStudioToggleFullscreen,
+} from "./studio-cuttoon-edit/studio-host-wave5-viewport-lifecycle-helpers";
+import {
+  buildStudioMainMenuSurfaceActions, buildStudioOnCanvasSurfaceHandlers,
+  runStudioCommitEditText, runStudioFilterPreflightEffect,
+  runStudioHandleBrushPackImportFromMenu, runStudioOpenQuickAccessPalette,
+} from "./studio-cuttoon-edit/studio-host-wave5-workspace-surface-helpers";
+import {
+  runStudioContextNoteChange, runStudioOnGenerateAsset,
+} from "./studio-cuttoon-edit/studio-image-ai-intents";
+import {
+  runStudioInkMeshPreviewEffect, runStudioRasterOverlayUnmountCleanup,
+  runStudioRasterServerAuthorityEffect, runStudioStartFixedRateStrokePump,
+  runStudioWorkAssetHydrationReconcileEffect, runStudioWorkAssetObservationEffect,
+} from "./studio-cuttoon-edit/studio-host-wave6-asset-and-authority-helpers";
+import {
+  runStudioAddFrame, runStudioCommitDrawingAssistDocument,
+  runStudioEcosystemSampleImportEffect, runStudioInsertClip,
+} from "./studio-cuttoon-edit/studio-host-wave6-content-insert-helpers";
+import {
+  buildStudioGpuLiveStrokePlan, resolveStudioLiveBrushPressureSamples,
+  runStudioAppendAuthoritativePredictedInkState, runStudioAppendHokusaiAuthoritativeSuffix,
+  runStudioAppendLivingInkAuthoritativeSuffix, runStudioArmTransientPenInkSurfaces,
+  runStudioFailHokusaiLiveStroke, runStudioLivingInkUnmountCleanup,
+  runStudioReplacePredictedInkTail, runStudioStartCausalPostCorrection,
+  runStudioStartPredictedInkTail,
+} from "./studio-cuttoon-edit/studio-host-wave6-live-ink-and-gpu-helpers";
+import {
+  resolveStudioPixelToolTargetAvailability, runStudioAdvancedFillColorDropCommit,
+  runStudioCancelAdvancedFillColorDropPreview, runStudioClearMarqueePreview,
+  runStudioClearPaintRetouchStrokePreview, runStudioDeselectForEdit,
+  runStudioFinishPolyLassoSession,
+  runStudioLiquifyGlobalEndEffect, runStudioPixelSelectionGlobalEndEffect,
+  runStudioPreviewAdvancedFillColorDrop, runStudioQueuedRasterRetouchReplayEffect,
+  runStudioRasterPrepUnmountCleanup, runStudioReleasePendingPixelGestureCapture,
+  runStudioReleasePendingRetouchGestureCapture, runStudioSelectionOwnerResetEffect,
+  runStudioToggleSelectedClippingMask,
+} from "./studio-cuttoon-edit/studio-host-wave6-pixel-and-retouch-helpers";
+import {
+  runStudioDrawingUnmountCleanup, runStudioResetTransientInkForHistoryTransitionRefs,
+} from "./studio-cuttoon-edit/studio-host-wave6-redo-and-history-helpers";
+import {
+  buildStudioBrushCatalogHandlers, buildStudioLeftToolRailHandlers,
+  isStudioCanvasGestureOwned, runStudioLinked3dRecoveryNoticeCleanupEffect,
+  runStudioQuickStartEarlyInteractionEffect, runStudioSyncSelectedPageIdsEffect,
+} from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers";
+import {
+  buildStudioCanvasViewportRestHandlers, buildStudioInspectorAsideRestHandlers,
+  buildStudioLayerCompHandlers, buildStudioLazyPanelStackRestHandlers,
+  buildStudioOptionsBarsRestHandlers,
+} from "./studio-cuttoon-edit/studio-host-wave6-surface-handlers";
+import {
+  runStudioBrushR8GrainHydratorEffect, runStudioFilterMaskSurfaceHydratorEffect,
+  runStudioMobileInspectorReturnFocusEffect, runStudioOpenFrameAnimationForSelected,
+  runStudioPendingBrushDeleteTimerEffect, runStudioQuickAccessScopeResetEffect,
+  runStudioSavedBrushesHydrationEffect, runStudioSetGridAppSettingVisible,
+  runStudioTimelapseRecordingEnd, runStudioTimelapseRecordingStart,
+  runStudioTimelinePlaybackEffect, runStudioZoomLockedCancelEffect,
+} from "./studio-cuttoon-edit/studio-host-wave6-tool-memory-and-brush-helpers";
+import {
+  buildStudioWrapPanAndMinimapHandlers, runStudioCloseViewToolWithFocus,
+  runStudioCompanionPanelCommand, runStudioMobileKeyboardInsetEffect,
+  runStudioMutationScopeResetEffect,
+  runStudioViewRestoreEffect,
+} from "./studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers";
 
 import type { LegacyStudioEditorAdapterProps } from "./studio-legacy-editor-adapter";
 
@@ -1766,70 +1741,22 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function startMacroRecord() {
     // Timestamp is taken inside startStudioMacroRecording (default now) to keep this handler render-pure.
     setMacroSession(startStudioMacroRecording(createStudioMacroSession("녹음 매크로")));
-    setAutoActionStatus("매크로 녹음을 시작했어요. 레이어·레터링 조작이 기록됩니다.");
+    setAutoActionStatus("매크로 녹음을 시작했어요. 레이어와 레터링 조작이 기록돼요.");
     setAutoActionError(null);
   }
   async function stopMacroRecord() {
-    const stopped = stopStudioMacroRecording(macroSession);
-    const { studioMacroSessionToAutoActionSet } = await import("./studio-macro-to-auto-actions");
-    const actionSet = studioMacroSessionToAutoActionSet(stopped);
-    setMacroSession(createStudioMacroSession(stopped.name));
-    setAutoActionSet(actionSet);
-    setAutoActionPlan(null);
-    setAutoActionStatus(
-      stopped.commands.length > 0
-        ? `매크로 ${stopped.commands.length}단계를 Action Set으로 저장했어요.`
-        : "녹음된 단계가 없어 빈 Action Set을 만들었어요."
-    );
+    const { runStudioStopMacroRecord } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    await runStudioStopMacroRecord({
+      macroSession, setMacroSession, setAutoActionSet, setAutoActionPlan, setAutoActionStatus,
+    });
   }
   function removeMacroCommand(index: number) {
     setMacroSession((session) => removeStudioMacroCommand(session, index));
   }
   function maybeRecordMacroFromPatch(patch: Partial<El>) {
     if (!macroSession.recording) return;
-    const fields = patch as Partial<El> & {
-      fontSize?: number;
-      color?: string;
-      blendMode?: string;
-      font?: string;
-      opacity?: number;
-      hidden?: boolean;
-      locked?: boolean;
-    };
-    if (typeof fields.opacity === "number") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "set-opacity", opacity: fields.opacity })
-      );
-    }
-    if (typeof fields.hidden === "boolean") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "set-hidden", hidden: fields.hidden })
-      );
-    }
-    if (typeof fields.locked === "boolean") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "set-locked", locked: fields.locked })
-      );
-    }
-    if (typeof fields.blendMode === "string") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "set-blend-mode", blendMode: fields.blendMode })
-      );
-    }
-    if (typeof fields.fontSize === "number") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "lettering-font-size", fontSize: fields.fontSize })
-      );
-    }
-    if (typeof fields.color === "string") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "lettering-color", color: fields.color })
-      );
-    }
-    if (typeof fields.font === "string") {
-      setMacroSession((session) =>
-        recordStudioMacroCommand(session, { type: "lettering-font", font: fields.font })
-      );
+    for (const command of extractStudioMacroCommandsFromPatch(patch)) {
+      setMacroSession((session) => recordStudioMacroCommand(session, command));
     }
   }
   const [saveSyncStore] = useState(() => createStudioSaveSyncSignalStore());
@@ -2201,59 +2128,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     !persistLeadershipAllowsDraw;
   const activeSurfaceReviewLocked =
     collaborationDocumentLocked || (pageEditLocked && !masterEditMode);
-  useLayoutEffect(() => {
-    const observeSceneElements = (
-      sceneElements: ReturnType<StudioCrdtDocument["getSceneElements"]>
-    ) => {
-      const references = collectStudioWorkAssetSceneReferences(sceneElements, pages);
-      const limitExceeded = references.length > STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK;
-      setStudioWorkAssetLimitExceeded((current) =>
-        current === limitExceeded ? current : limitExceeded
-      );
-      if (limitExceeded) {
-        studioWorkAssetHydrator.observe([]);
-        setStudioWorkAssetReferences((current) => current.length === 0 ? current : []);
-        return;
-      }
-      const activePageReferences = references
-        .filter((candidate) => candidate.pageId === activePage.id)
-        .map((candidate) => candidate.reference);
-      const backgroundReferences = references
-        .filter((candidate) => candidate.pageId !== activePage.id)
-        .map((candidate) => candidate.reference);
-      studioWorkAssetHydrator.observe(
-        [...activePageReferences, ...backgroundReferences],
-        { priorityReferences: activePageReferences }
-      );
-      setStudioWorkAssetReferences((current) =>
-        areStudioWorkAssetSceneReferencesEqual(current, references) ? current : references
-      );
-    };
-    if (!authorizedWorkAssetScopeId) {
-      studioWorkAssetHydrator.observe([]);
-      setStudioWorkAssetReferences((current) => current.length === 0 ? current : []);
-      setStudioWorkAssetLimitExceeded(false);
-      return;
-    }
-    observeSceneElements(studioCrdtDocument?.getSceneElements({ includeDeleted: true }) ?? []);
-    return studioCrdtDocument?.subscribeChanges(
-      (change) => observeSceneElements(change.snapshot.sceneElements),
-      // Asset observation is origin-agnostic. Local upload/publish paths and remote peers must
-      // converge on exactly the same active reference set even though scene reconciliation keeps
-      // local-origin operations out of the remote undo path.
-      {
-        includeOrigin: () => true,
-        includeChange: ({ changedSceneElementIds }) => changedSceneElementIds.size > 0,
-        snapshotFields: ["sceneElements"] as const,
-      }
-    );
-  }, [
-    activePage.id, pages,
-    authorizedWorkAssetScopeId,
-    setStudioWorkAssetLimitExceeded,
-    setStudioWorkAssetReferences,
-    studioCrdtDocument,
-    studioWorkAssetHydrator,
+  useLayoutEffect(() => runStudioWorkAssetObservationEffect({
+    activePageId: activePage.id, pages, authorizedWorkAssetScopeId, studioCrdtDocument,
+    studioWorkAssetHydrator, setStudioWorkAssetLimitExceeded, setStudioWorkAssetReferences,
+  }), [
+    activePage.id, pages, authorizedWorkAssetScopeId, setStudioWorkAssetLimitExceeded,
+    setStudioWorkAssetReferences, studioCrdtDocument, studioWorkAssetHydrator,
   ]);
   useLayoutEffect(() => {
     const runtime = studioCrdtSceneRuntimeRef.current;
@@ -2288,63 +2168,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     studioWorkAssetHydrator,
   ]);
   useLayoutEffect(() => {
-    if (!studioCrdtDocument || sourceHydrationPending) return;
-    const referenceSources = readyStudioWorkAssetImageSources(studioWorkAssetHydrator);
-    if (referenceSources.size === 0) return;
-    const readyReferenceIds = new Set(
-      studioWorkAssetReferences
-        .filter((candidate) =>
-          candidate.reference.elementType === "image" &&
-          referenceSources.has(candidate.reference.assetId)
-        )
-        .map((candidate) => candidate.reference.assetId)
-    );
-    if (readyReferenceIds.size === 0) return;
-    const runtime = studioCrdtSceneRuntimeRef.current;
-    if (!runtime) return;
-    const frontier = {
-      strokes: studioCrdtDocument.getStrokes({ includeDeleted: true }),
-      sceneElements: studioCrdtDocument.getSceneElements({ includeDeleted: true }),
-      pages: studioCrdtDocument.getPages(true),
-      layerGroups: studioCrdtDocument.getLayerGroups({ includeDeleted: true }),
-    };
-    const currentHistory = pagesHistoryRef.current;
-    const currentIndex = Math.max(
-      0,
-      Math.min(pagesHiRef.current, Math.max(0, currentHistory.length - 1))
-    );
-    const reconciled = runtime.reconcileHistory(
-      currentHistory,
-      currentIndex,
-      frontier,
-      {
-        strokeIds: new Set<string>(),
-        sceneElementIds: readyReferenceIds,
-        pageIds: new Set<string>(),
-        layerGroupIds: new Set<string>(),
-      },
-      referenceSources
-    );
-    if (!reconciled.changed) return;
-    pagesHistoryRef.current = reconciled.history;
-    pagesHiRef.current = currentIndex;
-    rebaseStudioHistoryJournal(
-      reconciled.history[currentIndex] ?? [],
-      currentIndex,
-      "work asset hydration reconciliation"
-    );
-    setPagesHistoryState(reconciled.history);
+    runStudioWorkAssetHydrationReconcileEffect({
+      studioCrdtDocument, sourceHydrationPending, studioWorkAssetHydrator,
+      studioWorkAssetReferences, studioCrdtSceneRuntimeRef, pagesHistoryRef,
+      pagesHiRef, rebaseStudioHistoryJournal, setPagesHistoryState,
+    });
   }, [
-    pagesHiRef,
-    pagesHistoryRef,
-    rebaseStudioHistoryJournal,
-    setPagesHistoryState,
-    sourceHydrationPending,
-    studioCrdtDocument,
-    studioCrdtSceneRuntimeRef,
-    studioWorkAssetHydrator,
-    studioWorkAssetHydrationRevision,
-    studioWorkAssetReferences,
+    pagesHiRef, pagesHistoryRef, rebaseStudioHistoryJournal, setPagesHistoryState,
+    sourceHydrationPending, studioCrdtDocument, studioCrdtSceneRuntimeRef,
+    studioWorkAssetHydrator, studioWorkAssetHydrationRevision, studioWorkAssetReferences,
   ]);
   // useCallback: 렌더 중 호출되는 메시지 헬퍼 — memo 자식(메뉴바/툴벨트)의 prop 안정성 유지.
   const collaborationLockMessage = useCallback(
@@ -2387,23 +2219,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 마스터 편집 모드에서는 편집 대상(선택·레이어 패널·속성·commit)이 문서 마스터 요소로 바뀐다(studio-master-page 규약).
   const elements = masterEditMode ? master.elements : activePage.elements;
   useLayoutEffect(() => {
-    studioBrushR8GrainHydrator.observe(
-      authorizedWorkAssetScopeId,
-      collectStudioBrushR8GrainSources({
-        currentPages: pages,
-        history: pagesHistory,
-        historyIndex: pagesHi,
-        extraElements: master.elements,
-      })
-    );
-  }, [
-    authorizedWorkAssetScopeId,
-    master.elements,
-    pages,
-    pagesHi,
-    pagesHistory,
-    studioBrushR8GrainHydrator,
-  ]);
+    runStudioBrushR8GrainHydratorEffect({
+      studioBrushR8GrainHydrator, authorizedWorkAssetScopeId, pages, pagesHistory,
+      pagesHi, extraElements: master.elements,
+    });
+  }, [authorizedWorkAssetScopeId, master.elements, pages, pagesHi, pagesHistory, studioBrushR8GrainHydrator]);
   // `StudioDrawNode` is intentionally memoized by element identity. Preserve that hot-path for
   // ordinary strokes while rotating only R8 draw references after verified hydration completes.
   const studioBrushR8GrainRenderElements = useMemo(
@@ -2438,13 +2258,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const studioWorkAssetRenderProjection = useMemo(
     () => projectStudioWorkAssetPageForRender<El>({
       pageId: activePage.id,
-      elements: activePage.elements,
+      elements: activePage.elements, groups: activePage.groups,
       references: studioWorkAssetReferences,
       hydrationRevision: studioWorkAssetHydrationRevision,
       resolveState: (reference) => studioWorkAssetHydrator.get(reference),
     }),
     [
-      activePage.elements,
+      activePage.elements, activePage.groups,
       activePage.id,
       studioWorkAssetHydrationRevision,
       studioWorkAssetHydrator,
@@ -2452,25 +2272,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     ]
   );
   useLayoutEffect(() => {
-    studioFilterMaskSurfaceHydrator.setScope(
-      authorizedWorkAssetScopeId,
-      studioCrdtDocument
-    );
-    const allSurfaceIds = collectStudioFilterMaskSurfaceIds([
-      ...pages.flatMap((page) => page.elements),
-      ...master.elements,
-    ]);
-    const prioritySurfaceIds = collectStudioFilterMaskSurfaceIds(activePage.elements);
-    studioFilterMaskSurfaceHydrator.observe(allSurfaceIds, {
-      prioritySurfaceIds,
+    runStudioFilterMaskSurfaceHydratorEffect({
+      studioFilterMaskSurfaceHydrator, authorizedWorkAssetScopeId, studioCrdtDocument,
+      pages, master, activePageElements: activePage.elements,
     });
   }, [
-    activePage.elements,
-    authorizedWorkAssetScopeId,
-    master.elements,
-    pages,
-    studioCrdtDocument,
-    studioFilterMaskSurfaceHydrator,
+    activePage.elements, authorizedWorkAssetScopeId, master, pages,
+    studioCrdtDocument, studioFilterMaskSurfaceHydrator,
   ]);
   const studioFilterMaskRenderProjection = useMemo(
     () => projectStudioFilterMaskSurfacesForRender<El>({
@@ -2507,45 +2315,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   // useCallback: 페이지 목록/패널 memo 자식에서 렌더 중 호출 — prop 안정성 유지.
   const composeWorkAssetPreviewPage = useCallback(
-    (page: PageState): PageState => {
-      const projectedPage = projectStudioWorkAssetPageForReadOnlyPreview({
-        page: composeThumbPage(master, page),
-        hydrationRevision: studioWorkAssetHydrationRevision,
-        resolveState: (reference) => studioWorkAssetHydrator.get(reference),
-      });
-      const maskProjection = projectStudioFilterMaskSurfacesForRender<El>({
-        elements: projectedPage.elements,
-        hydrationRevision: studioFilterMaskHydrationRevision,
-        resolveState: (surfaceId) => studioFilterMaskSurfaceHydrator.get(surfaceId),
-      });
-      return maskProjection.elements === projectedPage.elements
-        ? projectedPage
-        : { ...projectedPage, elements: maskProjection.elements };
-    },
-    [
-      master,
-      studioFilterMaskHydrationRevision,
-      studioFilterMaskSurfaceHydrator,
-      studioWorkAssetHydrationRevision,
-      studioWorkAssetHydrator,
-    ]
+    (page: PageState): PageState => projectStudioWorkAssetPreviewPage({
+      page, master, workAssetHydrationRevision: studioWorkAssetHydrationRevision,
+      resolveWorkAssetState: (reference) => studioWorkAssetHydrator.get(reference),
+      filterMaskHydrationRevision: studioFilterMaskHydrationRevision,
+      resolveFilterMaskState: (surfaceId) => studioFilterMaskSurfaceHydrator.get(surfaceId),
+    }),
+    [master, studioFilterMaskHydrationRevision, studioFilterMaskSurfaceHydrator, studioWorkAssetHydrationRevision, studioWorkAssetHydrator],
   );
-  const studioWorkAssetRenderPlaceholders: StudioWorkAssetRenderPlaceholder[] = useMemo(() =>
-    studioWorkAssetLimitExceeded
-      ? [{
-          assetId: "reference-limit",
-          elementType: "image",
-          status: "error",
-          x: 36,
-          y: 36,
-          width: CANVAS_W - 72,
-          height: 120,
-          rotation: 0,
-          label: "공동 작업 에셋 참조가 너무 많습니다",
-          message: `한 작품에서 동시에 복원할 수 있는 에셋은 ${STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK}개입니다.`,
-        }]
-      : studioWorkAssetRenderProjection.placeholders,
-    [studioWorkAssetLimitExceeded, studioWorkAssetRenderProjection.placeholders]);
+  const studioWorkAssetRenderPlaceholders: StudioWorkAssetRenderPlaceholder[] = useMemo(
+    () => deriveStudioWorkAssetRenderPlaceholders(studioWorkAssetLimitExceeded, studioWorkAssetRenderProjection.placeholders),
+    [studioWorkAssetLimitExceeded, studioWorkAssetRenderProjection.placeholders],
+  );
   // 현재 페이지의 색보정(과거 저장본 안전 정규화) + 미리보기용 CSS filter 문자열.
   const pageGrade = useMemo(
     () => normalizePageGrade(activePage.grade),
@@ -2665,44 +2446,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     () => appSettings.grids.showAlignmentGuides
   );
   function setCanvasRulersVisible(next: boolean) {
-    setShowRulers(next);
-    const current = appSettingsRef.current;
-    if (current.grids.showCanvasRulers === next) return;
-    const settings = {
-      ...current,
-      grids: { ...current.grids, showCanvasRulers: next },
-    };
-    appSettingsRef.current = settings;
-    setAppSettings(settings);
-    persistAppSettings(settings);
+    runStudioSetGridAppSettingVisible({ field: "showCanvasRulers", next, setLocalVisible: setShowRulers, appSettingsRef, setAppSettings, persistAppSettings });
   }
   function setAlignmentGuidesVisible(next: boolean) {
-    setShowAlignmentGuides(next);
-    const current = appSettingsRef.current;
-    if (current.grids.showAlignmentGuides === next) return;
-    const settings = {
-      ...current,
-      grids: { ...current.grids, showAlignmentGuides: next },
-    };
-    appSettingsRef.current = settings;
-    setAppSettings(settings);
-    persistAppSettings(settings);
+    runStudioSetGridAppSettingVisible({ field: "showAlignmentGuides", next, setLocalVisible: setShowAlignmentGuides, appSettingsRef, setAppSettings, persistAppSettings });
   }
-  function setSnapEnabledVisible(
-    next: boolean | ((prev: boolean) => boolean),
-  ) {
-    const resolvedNext =
-      typeof next === "function" ? next(appSettingsRef.current.grids.snapToPixelGrid) : next;
-    setSnapEnabled(resolvedNext);
-    const current = appSettingsRef.current;
-    if (current.grids.snapToPixelGrid === resolvedNext) return;
-    const settings = {
-      ...current,
-      grids: { ...current.grids, snapToPixelGrid: resolvedNext },
-    };
-    appSettingsRef.current = settings;
-    setAppSettings(settings);
-    persistAppSettings(settings);
+  function setSnapEnabledVisible(next: boolean | ((prev: boolean) => boolean)) {
+    applyStudioSnapEnabledVisible({ next, appSettingsRef, setSnapEnabled, setAppSettings, persistAppSettings });
   }
   function toggleCanvasRulers() {
     const next = !appSettingsRef.current.grids.showCanvasRulers;
@@ -2734,8 +2484,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [dialogueScript, setDialogueScript] = useState("");
   // 배치된 대사 일괄 편집 패널(코미포식) — 목록 인라인 수정·찾아바꾸기·클릭 선택.
   const [dialogueBatchOpen, setDialogueBatchOpen] = useState(false);
-  // 대사 번역(BYOK) — studio-dialogue-translate.ts 통합 상태. false | "translate" | "qa"(현지화 QA) | "review"(대조 검수).
-  const [dialogueTranslateOpen, setDialogueTranslateOpen] = useState<false | "translate" | "qa" | "review">(false);
+  // 대사 번역(BYOK) — studio-dialogue-translate.ts 통합 상태. false | "translate" | "qa"(현지화 QA) | "review"(대조 검수) | "ocr"(OCR 가져오기).
+  const [dialogueTranslateOpen, setDialogueTranslateOpen] = useState<false | "translate" | "qa" | "review" | "ocr">(false);
   // 문서 전체에 지금 "표시 중"인 로케일 — SOURCE_LOCALE(원문)이 기본. switchDialogueLocale로만 바뀐다.
   const [activeDialogueLocale, setActiveDialogueLocale] = useState<string>(SOURCE_LOCALE);
   const [translateTargetLocale, setTranslateTargetLocale] = useState<string>(DIALOGUE_LOCALE_PRESETS[0].code);
@@ -2790,17 +2540,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setMannequinPoserOpen(false);
       setCharacterShaperOpen(true);
     } else if (studioRoute.surface === "animation") {
-      // 매니페스트가 선언해 온 표면인데 소비자가 없어 죽은 세그먼트였다 — 딥링크/뒤·앞으로
-      // 가기가 타임라인 프로덕션 표면을 실제로 연다.
       setTimelinePlaying(false);
       setTimelineOpen(true);
     } else if (studioRoute.surface === "comic") {
       setStoryboardGridOpen(true);
     } else if (studioRoute.surface === "canvas") {
-      // 라우트가 canvas 로 돌아오면(뒤로가기·소유 표면 닫힘) 직전에 URL 을 소유했던 표면의
-      // 패널만 닫는다 — URL 이 보이는 표면의 단일 진실이 되는 대칭의 나머지 절반. 함께 열려
-      // 있던 다른 라우트 표면 패널은 URL 을 다투지 않았으므로 유지한다(P2 리뷰: 타임라인
-      // 닫기가 공존 중이던 BG3D 까지 닫던 과잉 정리).
       if (previousSurface === "animation") setTimelineOpen(false);
       else if (previousSurface === "comic") setStoryboardGridOpen(false);
       else if (previousSurface === "bg3d") setBg3dOpen(false);
@@ -2903,12 +2647,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   const studioCommentThreadSessionRef = useRef(studioCommentThreadSession);
   studioCommentThreadSessionRef.current = studioCommentThreadSession;
-  const [studioCommentThreadPopoverTarget, setStudioCommentThreadPopoverTarget] = useState<{
-    pinKey: string;
-    anchor: StudioCommentAnchor;
-    screenPoint: { x: number; y: number };
-    anchorElement: HTMLButtonElement;
-  } | null>(null);
+  const [studioCommentThreadPopoverTarget, setStudioCommentThreadPopoverTarget] =
+    useState<StudioCommentThreadPopoverTarget | null>(null);
   const setCommentsOpen = useCallback((next: Parameters<typeof setCommentsOpenState>[0]) => {
     // Keep the lazy rail mounted after its first open so failed request ids and drafts survive a
     // close/reopen cycle. A direct `false` before first use still avoids loading the chunk.
@@ -2972,159 +2712,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }),
     [studioComments.threads, studioTeamComments.threads, studioTeamCommentsWorkId]
   );
-  useEffect(() => {
-    // Comment mutations and read receipts are scoped to one hydrated work generation. Abort and
-    // forget every previous flight before changing the authoritative work/comment frontier.
-    const operationRegistry = studioTeamCommentOperationScopeRegistryRef.current;
-    const mutationFlights = studioTeamCommentMutationFlightRef.current;
-    const readFlights = studioTeamCommentReadFlightRef.current;
-    operationRegistry.abortAll();
-    mutationFlights.clear();
-    readFlights.clear();
-    studioTeamCommentReanchorFlightRef.current.clear();
-    studioTeamCommentReanchorQueueRef.current.clear();
-    studioTeamCommentLiveTargetSequenceRef.current.clear();
-    studioTeamCommentLiveRefreshFlightRef.current.clear();
-    const generation = studioTeamCommentsLoadGenerationRef.current + 1;
-    studioTeamCommentsLoadGenerationRef.current = generation;
-    studioTeamCommentRefreshSessionRef.current = null;
-    if (!studioTeamCommentsWorkId) {
-      studioTeamCommentsScopeRef.current = null;
-      studioTeamCommentActivitySequenceRef.current.clear();
-      studioTeamCommentReadSequenceRef.current.clear();
-      setStudioTeamCommentsState((current) =>
-        current.threads.length === 0 ? current : createEmptyStudioCommentsDocument()
-      );
-      setStudioTeamUnreadCommentIds((current) => current.length === 0 ? current : []);
-      setStudioTeamCommentCapabilities(null);
-      setStudioCommentSyncError(null);
-      setStudioTeamCommentsSyncing(false);
-      return;
-    }
-    if (studioTeamCommentsScopeRef.current !== studioTeamCommentsWorkId) {
-      studioTeamCommentsScopeRef.current = studioTeamCommentsWorkId;
-      studioTeamCommentActivitySequenceRef.current.clear();
-      studioTeamCommentReadSequenceRef.current.clear();
-      setStudioTeamCommentsState(createEmptyStudioCommentsDocument());
-      setStudioTeamUnreadCommentIds([]);
-      setStudioTeamCommentCapabilities(null);
-      setStudioCommentSyncError(null);
-    }
-    const load = async (signal: AbortSignal) => {
-      try {
-        const commentClient = await loadStudioTeamCommentClient();
-        const snapshot = await commentClient.listAllStudioTeamComments(
-          studioTeamCommentsWorkId,
-          signal
-        );
-        const projected = commentClient.studioTeamCommentsToLocalDocument(snapshot, {
-          unfilteredSnapshotComplete: true,
-        });
-        if (!projected) throw new Error(translateNow("studio.hostStatus.teamCommentsProjectFailed", "팀 댓글 전체 기록을 안전하게 투영하지 못했어요."));
-        if (
-          signal.aborted
-          || studioTeamCommentsLoadGenerationRef.current !== generation
-        ) {
-          return;
-        }
-        const acceptedSnapshotThreadIds = new Set<string>();
-        const acceptedUnreadThreadIds: string[] = [];
-        for (const thread of snapshot.items) {
-          const incomingSequence = BigInt(thread.latestActivitySequence);
-          const currentSequence = studioTeamCommentActivitySequenceRef.current.get(thread.id);
-          if (currentSequence !== undefined && incomingSequence < currentSequence) continue;
-          acceptedSnapshotThreadIds.add(thread.id);
-          studioTeamCommentActivitySequenceRef.current.set(thread.id, incomingSequence);
-          const currentReadSequence =
-            studioTeamCommentReadSequenceRef.current.get(thread.id) ?? BigInt(-1);
-          if (!thread.unread) {
-            studioTeamCommentReadSequenceRef.current.set(
-              thread.id,
-              incomingSequence > currentReadSequence ? incomingSequence : currentReadSequence
-            );
-          } else if (currentReadSequence < incomingSequence) {
-            acceptedUnreadThreadIds.push(thread.id);
-          }
-        }
-        setStudioTeamCommentsState((current) => {
-          const currentById = new Map(current.threads.map((thread) => [thread.id, thread]));
-          const projectedIds = new Set(projected.threads.map((thread) => thread.id));
-          return normalizeStudioCommentsDocument({
-            version: 1,
-            // Per-thread activity sequence is a monotonic merge clock. A slow poll cannot replace
-            // a reply/resolve already confirmed by a newer mutation response.
-            threads: [
-              ...projected.threads.map((thread) =>
-                acceptedSnapshotThreadIds.has(thread.id)
-                  ? thread
-                  : currentById.get(thread.id) ?? thread
-              ),
-              // Cursor omissions are not deletions; the server has no delete operation in v1.
-              ...current.threads.filter((thread) => !projectedIds.has(thread.id)),
-            ],
-          });
-        });
-        setStudioTeamUnreadCommentIds((current) => [...new Set([
-          ...current.filter((threadId) => !acceptedSnapshotThreadIds.has(threadId)),
-          ...acceptedUnreadThreadIds,
-        ])].sort());
-        setStudioTeamCommentCapabilities((current) =>
-          current?.view === snapshot.capabilities.view
-          && current.comment === snapshot.capabilities.comment
-          && current.resolve === snapshot.capabilities.resolve
-          && (current.reanchor ?? false) === (snapshot.capabilities.reanchor ?? false)
-            ? current
-            : snapshot.capabilities
-        );
-        setStudioCommentSyncError(null);
-      } catch (cause) {
-        if (signal.aborted) return;
-        setStudioTeamCommentCapabilities(null);
-        setStudioCommentSyncError(
-          cause instanceof Error ? cause.message : translateNow("studio.hostStatus.teamCommentsLoadFailed", "팀 댓글을 불러오지 못했어요.")
-        );
-      }
-    };
-    const refreshSession = createStudioTeamCommentRefreshSession({
-      load,
-      visibilityTarget: globalThis.document,
-      onlineTarget: globalThis,
-      isOnline: () => globalThis.navigator.onLine !== false,
-      onBusyChange: (busy) => {
-        if (studioTeamCommentsLoadGenerationRef.current === generation) {
-          setStudioTeamCommentsSyncing(busy);
-        }
-      },
-    });
-    studioTeamCommentRefreshSessionRef.current = refreshSession;
-    return () => {
-      operationRegistry.abortAll();
-      mutationFlights.clear();
-      readFlights.clear();
-      if (studioTeamCommentRefreshSessionRef.current === refreshSession) {
-        studioTeamCommentRefreshSessionRef.current = null;
-      }
-      refreshSession.dispose();
-    };
-  }, [
-    setStudioCommentSyncError,
-    setStudioTeamCommentCapabilities,
-    setStudioTeamCommentsState,
-    setStudioTeamCommentsSyncing,
-    setStudioTeamUnreadCommentIds,
-    studioTeamCommentActivitySequenceRef,
-    studioTeamCommentLiveRefreshFlightRef,
-    studioTeamCommentLiveTargetSequenceRef,
-    studioTeamCommentMutationFlightRef,
-    studioTeamCommentOperationScopeRegistryRef,
-    studioTeamCommentReadFlightRef,
-    studioTeamCommentReadSequenceRef,
-    studioTeamCommentReanchorFlightRef,
-    studioTeamCommentReanchorQueueRef,
-    studioTeamCommentRefreshSessionRef,
-    studioTeamCommentsLoadGenerationRef,
-    studioTeamCommentsScopeRef,
-    studioTeamCommentsWorkId,
+  useEffect(() => runStudioTeamCommentsRefreshEffect({
+    studioTeamCommentsWorkId, studioTeamCommentOperationScopeRegistryRef,
+    studioTeamCommentMutationFlightRef, studioTeamCommentReadFlightRef,
+    studioTeamCommentReanchorFlightRef, studioTeamCommentReanchorQueueRef,
+    studioTeamCommentLiveTargetSequenceRef, studioTeamCommentLiveRefreshFlightRef,
+    studioTeamCommentsLoadGenerationRef, studioTeamCommentRefreshSessionRef,
+    studioTeamCommentsScopeRef, studioTeamCommentActivitySequenceRef,
+    studioTeamCommentReadSequenceRef, setStudioTeamCommentsState,
+    setStudioTeamUnreadCommentIds, setStudioTeamCommentCapabilities,
+    setStudioCommentSyncError, setStudioTeamCommentsSyncing,
+    projectFailedMessage: () => translateNow("studio.hostStatus.teamCommentsProjectFailed", "팀 댓글 전체 기록을 안전하게 투영하지 못했어요."),
+    loadFailedMessage: () => translateNow("studio.hostStatus.teamCommentsLoadFailed", "팀 댓글을 불러오지 못했어요."),
+  }), [
+    setStudioCommentSyncError, setStudioTeamCommentCapabilities, setStudioTeamCommentsState,
+    setStudioTeamCommentsSyncing, setStudioTeamUnreadCommentIds,
+    studioTeamCommentActivitySequenceRef, studioTeamCommentLiveRefreshFlightRef,
+    studioTeamCommentLiveTargetSequenceRef, studioTeamCommentMutationFlightRef,
+    studioTeamCommentOperationScopeRegistryRef, studioTeamCommentReadFlightRef,
+    studioTeamCommentReadSequenceRef, studioTeamCommentReanchorFlightRef,
+    studioTeamCommentReanchorQueueRef, studioTeamCommentRefreshSessionRef,
+    studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, studioTeamCommentsWorkId,
   ]);
   useEffect(() => {
     if (commentsOpen) {
@@ -3167,18 +2775,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setDialogueTranslateOpen(false);
   }, [collaborationDocumentLocked, setMasterEditMode, setMasterPanelOpen]);
   useEffect(() => {
-    const availableIds = new Set(pages.map((page) => page.id));
-    const fallbackId = availableIds.has(currentPageId) ? currentPageId : pages[0]?.id;
-    setAutoActionSelectedPageIds((current) => {
-      const next = current.filter((id) => availableIds.has(id));
-      if (next.length === 0 && fallbackId) next.push(fallbackId);
-      if (
-        autoActionScope.kind === "selected-pages" &&
-        (next.length !== autoActionScope.pageIds.length || next.some((id, index) => id !== autoActionScope.pageIds[index]))
-      ) {
-        setAutoActionScope({ kind: "selected-pages", pageIds: next });
-      }
-      return next.length === current.length && next.every((id, index) => id === current[index]) ? current : next;
+    runStudioSyncSelectedPageIdsEffect({
+      pages, currentPageId, autoActionScope, setAutoActionSelectedPageIds, setAutoActionScope,
     });
   }, [autoActionScope, currentPageId, pages]);
   useEffect(() => {
@@ -3311,27 +2909,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   const mobileImmersive = isMobile && mobileImmersiveEnabled;
   const [mobileKeyboardInset, setMobileKeyboardInset] = useState(0);
-  useEffect(() => {
-    if (!isMobile || !globalThis.visualViewport) {
-      setMobileKeyboardInset(0);
-      return;
-    }
-    const viewport = globalThis.visualViewport;
-    const updateInset = () => {
-      const occluded = Math.max(
-        0,
-        globalThis.innerHeight - viewport.height - viewport.offsetTop
-      );
-      setMobileKeyboardInset(occluded >= 80 ? Math.round(occluded) : 0);
-    };
-    updateInset();
-    viewport.addEventListener("resize", updateInset);
-    viewport.addEventListener("scroll", updateInset);
-    return () => {
-      viewport.removeEventListener("resize", updateInset);
-      viewport.removeEventListener("scroll", updateInset);
-    };
-  }, [isMobile]);
+  useEffect(() => runStudioMobileKeyboardInsetEffect(isMobile, setMobileKeyboardInset), [isMobile]);
   // 모바일에서 열려 있는 바텀시트(페이지 / 속성 / 빠른 브러시 / 브러시 관리). null=캔버스 전체.
   const [mobileSheet, setMobileSheet] = useState<StudioMobileSheet>(null);
   // 속성 시트는 모바일에서 닫을 때 성능을 위해 언마운트한다. 높이 상태는 오케스트레이터가
@@ -3408,51 +2986,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   async function openStudioQuickAccessPalette(): Promise<void> {
-    const ownerScope = currentWorkspaceOwnerScope;
-    if (
-      quickAccessIntegration
-      && quickAccessState
-      && quickAccessLoadedOwnerScopeRef.current === ownerScope
-    ) {
-      showLoadedStudioQuickAccessPalette();
-      return;
-    }
-    const requestEpoch = ++quickAccessLoadEpochRef.current;
-    setQuickAccessPaletteLoading(true);
-    try {
-      const runtime = await loadStudioQuickAccessIntegration();
-      if (
-        requestEpoch !== quickAccessLoadEpochRef.current
-        || quickAccessOwnerScopeRef.current !== ownerScope
-      ) {
-        return;
-      }
-      const loadResult = await runtime.loadStudioQuickAccessState(ownerScope);
-      if (
-        requestEpoch !== quickAccessLoadEpochRef.current
-        || quickAccessOwnerScopeRef.current !== ownerScope
-      ) {
-        return;
-      }
-      quickAccessLoadedOwnerScopeRef.current = ownerScope;
-      quickAccessIntegrationRef.current = runtime;
-      setQuickAccessIntegration(runtime);
-      setQuickAccessState(loadResult.state);
-      if (loadResult.authority === "memory-only") {
-        quickAccessPersistenceWarningRef.current = true;
-        announceDrawingShortcut(
-          "SQLite/OPFS를 열지 못해 빠른 액세스 변경은 현재 세션에만 유지돼요",
-        );
-      }
-      showLoadedStudioQuickAccessPalette();
-    } catch (error) {
-      console.error("Failed to load Studio Quick Access:", error);
-      announceDrawingShortcut(t("studio.hostStatus.quickAccessLoadFailed", "빠른 액세스를 불러오지 못했어요. 다시 시도해 주세요"));
-    } finally {
-      if (requestEpoch === quickAccessLoadEpochRef.current) {
-        setQuickAccessPaletteLoading(false);
-      }
-    }
+    await runStudioOpenQuickAccessPalette({
+      currentWorkspaceOwnerScope, quickAccessIntegration, quickAccessState,
+      quickAccessLoadedOwnerScopeRef, quickAccessLoadEpochRef, quickAccessOwnerScopeRef,
+      quickAccessIntegrationRef, quickAccessPersistenceWarningRef,
+      loadStudioQuickAccessIntegration, showLoadedStudioQuickAccessPalette,
+      setQuickAccessPaletteLoading, setQuickAccessIntegration, setQuickAccessState,
+      announceDrawingShortcut,
+      loadFailedMessage: t("studio.hostStatus.quickAccessLoadFailed", "빠른 액세스를 불러오지 못했어요. 다시 시도해 주세요"),
+    });
   }
 
   function toggleStudioQuickAccessPalette(): void {
@@ -3464,19 +3006,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   useEffect(() => {
-    if (
-      quickAccessLoadedOwnerScopeRef.current === null
-      || quickAccessLoadedOwnerScopeRef.current === currentWorkspaceOwnerScope
-    ) {
-      return;
-    }
-    quickAccessLoadEpochRef.current += 1;
-    quickAccessLoadedOwnerScopeRef.current = null;
-    quickAccessPersistenceWarningRef.current = false;
-    setQuickAccessPaletteOpen(false);
-    setQuickAccessPaletteLoading(false);
-    setQuickAccessState(null);
-    resetStudioQuickAccessPersonalKit();
+    runStudioQuickAccessScopeResetEffect({
+      quickAccessLoadedOwnerScopeRef, currentWorkspaceOwnerScope, quickAccessLoadEpochRef,
+      quickAccessPersistenceWarningRef, setQuickAccessPaletteOpen, setQuickAccessPaletteLoading,
+      setQuickAccessState, resetStudioQuickAccessPersonalKit,
+    });
   }, [currentWorkspaceOwnerScope, resetStudioQuickAccessPersonalKit]);
   const pagesSheetRef = useRef<HTMLDivElement>(null);
   const propsSheetRef = useRef<HTMLElement>(null);
@@ -3603,21 +3137,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     rootRef: studioRootRef,
   });
   useLayoutEffect(() => {
-    const previousModalMobileSheet = previousModalMobileSheetForReturnFocusRef.current;
-    previousModalMobileSheetForReturnFocusRef.current = modalMobileSheet;
-    if (previousModalMobileSheet !== "props" || modalMobileSheet !== null) return;
-    const restoreSelectionProperties = mobileInspectorSelectionReturnFocusRef.current;
-    mobileInspectorSelectionReturnFocusRef.current = false;
-    if (!restoreSelectionProperties || !isMobile || mobileSheet !== null) return;
-    const focusTarget =
-      studioRootRef.current?.querySelector<HTMLElement>(
-        '[data-studio-selection-properties-trigger="true"]'
-      )
-      ?? studioRootRef.current?.querySelector<HTMLElement>(
-        '[data-studio-mobile-workspace-toggle="true"]'
-      );
-    if (!focusTarget || focusTarget.closest("[hidden], [inert], [aria-hidden='true']")) return;
-    focusTarget.focus({ preventScroll: true });
+    runStudioMobileInspectorReturnFocusEffect({
+      previousModalMobileSheetForReturnFocusRef, modalMobileSheet,
+      mobileInspectorSelectionReturnFocusRef, isMobile, mobileSheet, studioRootRef,
+      mobileWorkspaceToggleSelector: '[data-studio-mobile-workspace-toggle="true"]',
+    });
   }, [isMobile, mobileSheet, modalMobileSheet]);
   // 브러시 설정은 캔버스를 보며 조절하는 비모달 시트다. 포커스 루프와 배경 inert는 적용하지
   // 않되, 열고 닫을 때만 진입점과 트리거를 보존해 키보드 사용자가 숨은 시트에 남지 않게 한다.
@@ -3677,6 +3201,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [menuSession, setMenuSession] = useState<StudioMenuSessionState>(
     EMPTY_STUDIO_MENU_SESSION
   );
+  const menuSessionRef = useRef(menuSession);
+  menuSessionRef.current = menuSession;
   const menu = menuSession.toolMenu;
   const exportMenuOpen = menuSession.appMenu === "export";
   const projectActionsOpen = menuSession.appMenu === "project";
@@ -3760,28 +3286,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
 
   const toggleCanvasWideMode = useCallback(() => {
-    if (presentationPanelsHiddenRef.current) return;
-    const isWorkspaceWideMode =
-      !visibleLeftPanelOpenRef.current && !visibleRightPanelOpenRef.current;
-    const next = resolveStudioWorkspaceWidePanelToggle({
-      leftPanelOpen: leftPanelOpenRef.current,
-      rightPanelOpen: rightPanelOpenRef.current,
-      visibleLeftPanelOpen: visibleLeftPanelOpenRef.current,
-      visibleRightPanelOpen: visibleRightPanelOpenRef.current,
-      presentationPanelsHidden: presentationPanelsHiddenRef.current,
+    runStudioToggleCanvasWideMode({
+      presentationPanelsHiddenRef, leftPanelOpenRef, rightPanelOpenRef, visibleLeftPanelOpenRef,
+      visibleRightPanelOpenRef, canvasWidePanelRestoreRef, setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride,
     });
-    if (isWorkspaceWideMode) {
-      const { left: restoreLeft, right: restoreRight } = canvasWidePanelRestoreRef.current;
-      setLeftPanelOpenWithOverride(restoreLeft);
-      setRightPanelOpenWithOverride(restoreRight);
-      return;
-    }
-    canvasWidePanelRestoreRef.current = {
-      left: leftPanelOpenRef.current,
-      right: rightPanelOpenRef.current,
-    };
-    setLeftPanelOpenWithOverride(next.leftPanelOpen, { preserveWideRestore: true });
-    setRightPanelOpenWithOverride(next.rightPanelOpen, { preserveWideRestore: true });
   }, [setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride]);
   const { left: compactCanvasDockLeft, right: compactCanvasDockRight } =
     resolveStudioWorkspaceCanvasDockInsets({
@@ -3991,6 +3499,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // B covers standalone local drafts only; shared/scoped writers retain their existing policy.
   const initialRecoveryLocalDraft = Boolean(studioRoute.draftId) && !workId && !remixId
     && !expectsSharedDocument && !joinedStudioLiveJam;
+  const sharedRecoveryVisit = useStudioSharedRecoveryVisit(
+    autosaveKey, studioAuthUserId, workId, sharedDocument?.revision, sharedDocument?.access === "edit",
+  );
   const [initialRecoveryChecked, setInitialRecoveryChecked] = useState(false);
   const [initialRecoveryAdmission] = useState(() => createStudioInitialRecoveryAdmission(
     initialRecoveryLocalDraft ? autosaveKey : null,
@@ -4115,17 +3626,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // Escape/포인터 취소는 lease를 직접 반납하지 않고 이 카운터로 proxy의 Konva 제스처를
   // 중단시킨다. renderer close/settle이 성공한 뒤 commit-port finalizer만 ref와 lease를 해제한다.
   const [canvasSelectionResizeCancelSignal, setCanvasSelectionResizeCancelSignal] = useState(0);
-  const groupResizeRef = useRef<{
-    phase: "active" | "cancel-requested" | "settling";
-    selectedIds: string[];
-    sourceBounds: StudioGroupUniformResizeBounds;
-    sourceElements: El[];
-    /** O(1) persisted-project generation fence; sample payloads are never serialized at begin. */
-    sourceDocumentGeneration: number;
-    pageId: string;
-    masterEditMode: boolean;
-    mutationTicket: StudioEditorMutationTicket;
-  } | null>(null);
+  const groupResizeRef = useRef<StudioGroupResizeSession | null>(null);
   // 단일 선택이 생기면 마퀴 다중선택은 해제(상호 배타).
   useEffect(() => {
     if (selectedId) {
@@ -4215,27 +3716,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function selectElementFromCanvas(
     elementId: string,
     evt?: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
-    forceGroupEnter = false
+    forceGroupEnter = false,
   ) {
-    const nativeEvent = evt?.evt as (MouseEvent & Partial<TouchEvent>) | undefined;
-    const additive = nativeEvent?.shiftKey === true;
-    const current: GroupSelectionState = {
-      selectedId: selectedIdRef.current,
-      marqueeIds: marqueeIdsRef.current,
-      activeGroupId: activeGroupIdRef.current,
-    };
-    const next =
-      forceGroupEnter && !additive
-        ? planGroupEnter({ items: elements, groups, clickedId: elementId })
-        : planGroupClickSelection({ items: elements, groups, clickedId: elementId, current, additive });
-    applyGroupSelectionState(next);
-    if (
-      forceGroupEnter &&
-      next.activeGroupId &&
-      next.activeGroupId !== current.activeGroupId
-    ) {
-      announceDrawingShortcut("그룹 내부 편집 · Esc로 그룹 전체 선택");
-    }
+    runStudioSelectElementFromCanvas({
+      elementId, evt, forceGroupEnter, elements, groups, selectedIdRef, marqueeIdsRef,
+      activeGroupIdRef, applyGroupSelectionState, announceDrawingShortcut,
+    });
   }
   /**
    * Active resize target IDs: multi-marquee first, else single selected object.
@@ -4252,37 +3738,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ): boolean {
     if (groupResizeRef.current || groupDragRef.current) return false;
     const selectedIds = currentCanvasResizeSelectionIds();
-    const uniqueIds = new Set(selectedIds);
-    const currentElements = activeElementsRef.current;
-    const currentById = new Map(
-      currentElements.map((element) => [element.id, element])
-    );
-    const singleDrawResize =
-      selectedIds.length === 1
-      && currentById.get(selectedIds[0]!)?.type === "draw";
-    // Multi-selection (2+) or a single freehand stroke — other single objects use Konva Transformer.
-    if (
-      (selectedIds.length < 2 && !singleDrawResize) ||
-      uniqueIds.size !== selectedIds.length ||
-      !finitePositiveGroupResizeBounds(sourceBounds) ||
-      activeSurfaceReviewLockedRef.current ||
-      selectedIds.some((id) => !currentById.has(id)) ||
-      selectedIds.some((id) => {
-        const element = currentById.get(id);
-        return Boolean(
-          element && isEffectivelyLocked(element, activeGroupsRef.current)
-        );
-      }) ||
-      // The source frame is derived from the VISIBLE box, so a hidden member would be transformed
-      // by an affine that never accounted for it -- a turn about a box it sits outside throws it
-      // far off-page, and nothing shows that until it is unhidden. Refuse like a locked member.
-      selectedIds.some((id) => {
-        const element = currentById.get(id);
-        return Boolean(
-          element && isEffectivelyHidden(element, activeGroupsRef.current)
-        );
-      })
-    ) {
+    const validation = validateStudioSelectionResizeBegin({
+      selectedIds,
+      currentElements: activeElementsRef.current,
+      activeGroups: activeGroupsRef.current,
+      sourceBounds,
+      activeSurfaceReviewLocked: activeSurfaceReviewLockedRef.current,
+    });
+    if (!validation.ok) {
       setError(
         activeSurfaceReviewLockedRef.current
           ? collaborationAccessRef.current.locked
@@ -4292,13 +3755,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       );
       return false;
     }
-    const sourceElements = selectedIds.map((id) => currentById.get(id)!);
     if (!beginLiveResourceEdit(selectedIds, "transform")) return false;
     groupResizeRef.current = {
       phase: "active",
       selectedIds,
       sourceBounds: { ...sourceBounds },
-      sourceElements,
+      sourceElements: validation.sourceElements,
       sourceDocumentGeneration: studioRevisionProjectGenerationRef.current,
       pageId: currentPageIdRef.current,
       masterEditMode: masterEditModeRef.current,
@@ -4329,41 +3791,23 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ): boolean {
     const session = groupResizeRef.current;
     if (!session || session.phase !== "active") return false;
-    // Durable publication does not end writer exclusion. The common gesture lifecycle releases
-    // this ref and the collaboration lease only after its terminal renderer settlement succeeds.
     session.phase = "settling";
-    const currentIds = currentCanvasResizeSelectionIds();
-    const currentIdSet = new Set(currentIds);
     const currentElements = activeElementsRef.current;
-    const currentById = new Map(
-      currentElements.map((element) => [element.id, element])
-    );
-    const selectionStillMatches =
-      currentIds.length === session.selectedIds.length &&
-      currentIdSet.size === currentIds.length &&
-      session.selectedIds.every((id) => currentIdSet.has(id));
-    const sourceStillMatches = session.sourceElements.every(
-      (element) => currentById.get(element.id) === element
-    );
-    if (
-      !finitePositiveGroupResizeBounds(targetBounds) ||
-      !Number.isFinite(rotationDeg) ||
-      !selectionStillMatches ||
-      !sourceStillMatches ||
-      studioRevisionProjectGenerationRef.current !== session.sourceDocumentGeneration ||
-      currentPageIdRef.current !== session.pageId ||
-      masterEditModeRef.current !== session.masterEditMode ||
-      activeSurfaceReviewLockedRef.current ||
-      !canApplyStudioMutation(session.mutationTicket)
-    ) {
-      setError(
-        "크기 조절 중 선택이나 문서가 바뀌어 안전하게 취소했어요."
-      );
+    if (!validateStudioSelectionResizeCommit({
+      session,
+      currentIds: currentCanvasResizeSelectionIds(),
+      currentElements,
+      targetBounds,
+      rotationDeg,
+      documentGeneration: studioRevisionProjectGenerationRef.current,
+      currentPageId: currentPageIdRef.current,
+      masterEditMode: masterEditModeRef.current,
+      activeSurfaceReviewLocked: activeSurfaceReviewLockedRef.current,
+      canApplyMutation: canApplyStudioMutation(session.mutationTicket),
+    })) {
+      setError("크기 조절 중 선택이나 문서가 바뀌어 안전하게 취소했어요.");
       return false;
     }
-
-    // Which planner runs, whether anything changed and what to say about it are pure facts;
-    // `planStudioSelectionTransformCommit` owns them so this host keeps only its refs.
     const plan = planStudioSelectionTransformCommit({
       elements: currentElements,
       selectedIds: session.selectedIds,
@@ -4426,20 +3870,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     | "wand"
     | "quick-select"
     | "color-range";
-  type PendingPixelSelectionRasterGesture = {
-    runId: number;
-    pointerId: number;
-    tool: SelectionToolKind | "wand" | "quick-select";
-    forceCircle: boolean;
-    combine: SelectionOperationMode;
-    start: { x: number; y: number };
-    current: { x: number; y: number };
-    shift: boolean;
-    alt: boolean;
-    released: boolean;
-    cancelled: boolean;
-    captureTarget: Element | null;
-  };
+  type PendingPixelSelectionRasterGesture = StudioPendingPixelSelectionRasterGesture;
   const pendingPixelSelectionRasterGestureRef =
     useRef<PendingPixelSelectionRasterGesture | null>(null);
   const pixelMarqueeRasterPreparationActivationRef = useRef<{
@@ -4476,61 +3907,20 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     tool: StudioRasterRetouchGestureTool;
   }) => void>(() => undefined);
   const studioFilterApplyBusyRef = useRef(false);
-  useEffect(() => () => {
-    studioFilterPreparationRunIdRef.current += 1;
-    studioFilterPreparationAbortRef.current?.abort();
-    studioFilterPreparationAbortRef.current = null;
-    pixelMarqueeRasterPreparationRunIdRef.current += 1;
-    pixelMarqueeRasterPreparationAbortRef.current?.abort();
-    pixelMarqueeRasterPreparationAbortRef.current = null;
-    pixelMarqueeRasterPreparationActivationRef.current = null;
-    setPixelBusy(false);
-    studioRasterRetouchPreparationRef.current = null;
-    const retouchPending = pendingRasterRetouchGestureRef.current;
-    pendingRasterRetouchGestureRef.current = null;
-    pendingRasterRetouchTargetRef.current = null;
-    queuedRasterRetouchReplayRef.current = null;
-    const retouchCaptureTarget = pendingRasterRetouchCaptureTargetRef.current;
-    pendingRasterRetouchCaptureTargetRef.current = null;
-    if (retouchCaptureTarget) {
-      // Pointer capture is automatically released by most browsers, but route teardown can happen
-      // between pointerdown and pointerup while the raster copy is still rendering.
-      try {
-        const pointerId = (retouchPending as { pointerId?: number } | null)?.pointerId;
-        if (pointerId !== undefined && retouchCaptureTarget.hasPointerCapture(pointerId)) {
-          retouchCaptureTarget.releasePointerCapture(pointerId);
-        }
-      } catch {
-        // The browser may already have released capture during route teardown.
-      }
-    }
-    const pending = pendingPixelSelectionRasterGestureRef.current;
-    pendingPixelSelectionRasterGestureRef.current = null;
-    if (pending?.captureTarget) {
-      try {
-        if (pending.captureTarget.hasPointerCapture(pending.pointerId)) {
-          pending.captureTarget.releasePointerCapture(pending.pointerId);
-        }
-      } catch {
-        // The browser may already have released capture during route teardown.
-      }
-    }
-  }, []);
+  useEffect(() => runStudioRasterPrepUnmountCleanup({
+    studioFilterPreparationRunIdRef, studioFilterPreparationAbortRef,
+    pixelMarqueeRasterPreparationRunIdRef, pixelMarqueeRasterPreparationAbortRef,
+    pixelMarqueeRasterPreparationActivationRef, setPixelBusy,
+    studioRasterRetouchPreparationRef, pendingRasterRetouchGestureRef,
+    pendingRasterRetouchTargetRef, queuedRasterRetouchReplayRef,
+    pendingRasterRetouchCaptureTargetRef, pendingPixelSelectionRasterGestureRef,
+  }), []);
   useEffect(() => {
     void rasterRetouchReplayEpoch;
-    const queued = queuedRasterRetouchReplayRef.current;
-    queuedRasterRetouchReplayRef.current = null;
-    if (!queued) return;
-    if (
-      queued.pageId !== currentPageIdRef.current
-      || !activeElementsRef.current.some(
-        (element) => element.id === queued.targetId && element.type === "image",
-      )
-    ) {
-      setError("편집용 래스터 복사본이 바뀌어 첫 리터치 제스처를 적용하지 않았습니다.");
-      return;
-    }
-    applyQueuedRasterRetouchReplayRef.current(queued);
+    runStudioQueuedRasterRetouchReplayEffect({
+      queuedRasterRetouchReplayRef, currentPageIdRef, activeElementsRef,
+      setError, applyQueuedRasterRetouchReplayRef,
+    });
   }, [rasterRetouchReplayEpoch]);
   const [lastStudioFilterDraft, setLastStudioFilterDraft] = useState<StudioFilterDraft | null>(null);
   const [editing, setEditing] = useState<(StudioLetteringEditTarget & { canInsert?: () => boolean }) | null>(null);
@@ -4734,40 +4124,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   localHiddenElementIdsRef.current = localHiddenElementIds;
   const [layerSoloState, setLayerSoloState] = useState(() => EMPTY_STUDIO_LAYER_SOLO_STATE);
   function toggleLocalHidden(id: string) {
-    // Manual local-hide while solo is active exits solo so the two modes do not fight.
-    if (layerSoloState.soloId !== null) {
-      const cleared = clearStudioLayerSolo(layerSoloState);
-      setLayerSoloState(cleared.state);
-      setLocalHiddenElementIds(() => {
-        const next = new Set(cleared.localHiddenIds);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-      return;
-    }
-    setLocalHiddenElementIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    runStudioToggleLocalHidden({ id, layerSoloState, setLayerSoloState, setLocalHiddenElementIds });
   }
   function toggleLayerSolo(id: string) {
-    const allItemIds = elements.map((element) => element.id);
-    const result = toggleStudioLayerSolo({
-      state: layerSoloState,
-      targetId: id,
-      allItemIds,
-      currentLocalHidden: localHiddenElementIds,
+    runStudioToggleLayerSolo({
+      id, elements, layerSoloState, localHiddenElementIds,
+      setLayerSoloState, setLocalHiddenElementIds, announceDrawingShortcut,
     });
-    setLayerSoloState(result.state);
-    setLocalHiddenElementIds(result.localHiddenIds);
-    announceDrawingShortcut(
-      result.state.soloId
-        ? "레이어 솔로 · 이 레이어만 표시"
-        : "레이어 솔로 해제"
-    );
   }
   const { recentColors, ensureRecentColorsLoaded, rememberColor, clearRecentColors } = useStudioRecentColors({
     ownerScope: currentWorkspaceOwnerScope,
@@ -4778,20 +4141,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     if (menu !== "clip") return;
     if (clipsLoadRef.current) return;
-
     const generation = ++clipHydrationGenerationRef.current;
     setClipStorageState("loading");
     clipsRepositoryRef.current ??= import("./studio-saved-clip-sqlite-repository")
-      .then(({ getProductStudioSavedClipSqliteRepository }) =>
-        getProductStudioSavedClipSqliteRepository());
+      .then(({ getProductStudioSavedClipSqliteRepository }) => getProductStudioSavedClipSqliteRepository());
     clipsLoadRef.current = clipsRepositoryRef.current
       .then((repository) => repository.list())
       .then((loaded) => {
-        if (
-          !editorMountedRef.current
-          || generation !== clipHydrationGenerationRef.current
-          || clipMemoryModeRef.current
-        ) {
+        if (!editorMountedRef.current || generation !== clipHydrationGenerationRef.current || clipMemoryModeRef.current) {
           return;
         }
         replaceSavedClips(loaded);
@@ -4800,13 +4157,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       .catch((err) => {
         if (!editorMountedRef.current || generation !== clipHydrationGenerationRef.current) return;
         setClipStorageState("unavailable");
-        setError(translateNow("studio.hostStatus.clipStorageOpenFailed", { detail: err instanceof Error ? err.message : String(err) }, "SQLite/OPFS 클립 보관함을 열지 못했습니다. 기존 저장 키는 자동으로 읽지 않으며 현재 목록은 저장되지 않았습니다: {detail}"));
+        setError(translateNow("studio.hostStatus.clipStorageOpenFailed", { detail: err instanceof Error ? err.message : String(err) }, "SQLite/OPFS 클립 보관함을 열지 못했어요. 기존 저장 키는 자동으로 읽지 않으며 현재 목록은 저장되지 않았어요: {detail}"));
         clipsLoadRef.current = null;
       });
     return () => {
-      if (clipHydrationGenerationRef.current === generation) {
-        clipHydrationGenerationRef.current += 1;
-      }
+      if (clipHydrationGenerationRef.current === generation) clipHydrationGenerationRef.current += 1;
       clipsLoadRef.current = null;
     };
   }, [editorMountedRef, menu]);
@@ -4821,16 +4176,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
   function toggleFullscreen() {
-    if (typeof document === "undefined") return;
-    // 캔버스만 보기와 브라우저 Fullscreen API는 서로 다른 복원 경로(Esc)를 갖는다. 함께 켜면
-    // Escape 한 번에 둘 다 빠질 수 있으므로, 새 프레젠테이션 모드를 고를 때 이전 모드를 정리한다.
-    setCanvasOnlyMode(false);
-    const operation = document.fullscreenElement
-      ? document.exitFullscreen?.()
-      : studioRootRef.current?.requestFullscreen?.();
-    void operation?.catch(() => {
-      announceDrawingShortcut("브라우저에서 전체화면을 허용하지 않았습니다");
-    });
+    runStudioToggleFullscreen({ studioRootRef, setCanvasOnlyMode, announceDrawingShortcut });
   }
   // 브라우저 창 최대화 토글 — 저장된 패널 상태는 보존하고 화면에서만 잠시 숨긴다.
   function toggleMaximize() {
@@ -4838,17 +4184,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setMaximized((current) => !current);
   }
   function enterCanvasOnlyMode() {
-    // Fullscreen API와 합쳐 두 개의 Esc 복원 상태가 남지 않게 한다. 브라우저 탭을 유지하는
-    // 캔버스만 보기가 별도의 짧은 진입/이탈 루프를 제공하므로 펜 작업에는 이쪽이 더 예측 가능하다.
-    if (typeof document !== "undefined" && document.fullscreenElement) {
-      void document.exitFullscreen?.();
-      setIsFullscreen(false);
-    }
-    setMaximized(false);
-    setMenu(null);
-    setMobileSheet(null);
-    setQuickActionsOpen(false);
-    setCanvasOnlyMode(true);
+    runStudioEnterCanvasOnlyMode({
+      setIsFullscreen, setMaximized, setMenu, setMobileSheet, setQuickActionsOpen, setCanvasOnlyMode,
+    });
   }
   function changeMobileImmersiveMode(enabled: boolean) {
     saveStudioMobileImmersivePreference(studioMobileImmersiveSessionStorage(), enabled);
@@ -5058,38 +4396,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [pausedBrushDeleteId, setPausedBrushDeleteId] = useState<string | null>(null);
   const brushUndoToastRef = useRef<HTMLDivElement>(null);
   const brushUndoButtonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    let active = true;
-    const generation = brushProjectionGenerationRef.current + 1;
-    brushProjectionGenerationRef.current = generation;
-    void productBrushRepository()
-      .then(async (product) => {
-        const next = await readAllProductBrushes(product);
-        if (active && brushProjectionGenerationRef.current === generation) {
-          setSavedBrushes(next);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setError(translateNow("studio.hostStatus.brushLibraryOpenFailed", "브러시 라이브러리를 열지 못했어요. 저장소 권한과 여유 공간을 확인해주세요."));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [productBrushRepository]);
-  useEffect(() => {
-    const active = pendingBrushDeletes.filter((pending) => pending.id !== pausedBrushDeleteId);
-    if (active.length === 0) return;
-    const nextExpiry = Math.min(...active.map((pending) => pending.expiresAt));
-    const timer = globalThis.setTimeout(() => {
-      const now = Date.now();
-      setPendingBrushDeletes((current) =>
-        current.filter((pending) => pending.id === pausedBrushDeleteId || pending.expiresAt > now)
-      );
-    }, Math.max(0, nextExpiry - Date.now()));
-    return () => globalThis.clearTimeout(timer);
-  }, [pausedBrushDeleteId, pendingBrushDeletes]);
+  useEffect(() => runStudioSavedBrushesHydrationEffect({
+    brushProjectionGenerationRef, productBrushRepository, setSavedBrushes, setError,
+    openFailedMessage: t("studio.hostStatus.brushLibraryOpenFailed", "브러시 라이브러리를 열지 못했어요. 저장소 권한과 여유 공간을 확인해주세요."),
+  }), [productBrushRepository, t]);
+  useEffect(() => runStudioPendingBrushDeleteTimerEffect({
+    pendingBrushDeletes, pausedBrushDeleteId, setPendingBrushDeletes,
+  }), [pausedBrushDeleteId, pendingBrushDeletes]);
 
   function queueBrushDelete(deleted: DeletedBrushRecord) {
     const pending: PendingBrushDelete = {
@@ -5102,16 +4415,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   async function undoBrushDelete(pending: PendingBrushDelete) {
-    try {
-      const product = await productBrushRepository();
-      await product.repository.restore(pending.deleted);
-      await refreshSavedBrushesFromRepository(product);
-      setPendingBrushDeletes((current) => current.filter((candidate) => candidate.id !== pending.id));
-      setPausedBrushDeleteId((current) => current === pending.id ? null : current);
-      announceDrawingShortcut(`“${pending.deleted.brush.name}” 브러시를 복구했어요.`);
-    } catch {
-      announceDrawingShortcut(t("studio.hostStatus.brushDeleteRestoreFailed", "브러시 삭제를 복구하지 못했어요. 저장소 권한과 여유 공간을 확인해주세요."));
-    }
+    const { runStudioUndoBrushDelete } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    await runStudioUndoBrushDelete({
+      pending, productBrushRepository, refreshSavedBrushesFromRepository,
+      setPendingBrushDeletes, setPausedBrushDeleteId, announceDrawingShortcut,
+      failureMessage: t("studio.hostStatus.brushDeleteRestoreFailed", "브러시 삭제를 복구하지 못했어요. 저장소 권한과 여유 공간을 확인해주세요."),
+    });
   }
 
   const currentBrushSnapshot: StudioBrushSnapshot = {
@@ -5186,35 +4495,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const activeSavedBrushId = brushBaselineController.activeSavedBrushId;
 
   function applyToolOperationSnapshot(snapshot: StudioBrushSnapshot) {
-    const catalogId = snapshot.sourcePresetId ?? snapshot.brushId;
-    const catalogName = snapshot.sourcePresetName
-      ?? BRUSH_PRESETS.find((preset) => preset.id === snapshot.brushId)?.name
-      ?? snapshot.brushId;
-    brushBaselineController.selectCatalog(catalogId);
-    setBrush(snapshot.brushId);
-    setActiveCatalogBrush({
-      id: catalogId,
-      name: catalogName,
-      sourcePresetId: snapshot.sourcePresetId,
-      sourcePresetName: snapshot.sourcePresetName,
+    applyStudioToolOperationSnapshot({
+      snapshot, selectCatalog: (id) => brushBaselineController.selectCatalog(id), setBrush, setActiveCatalogBrush,
+      setStrokeWidth, setBrushOpacity, setColor, setStabilizer, setStabilizerMode, setPostCorrection, setPreserveCorners,
+      setPressureCurve, setPressureMinSize, setUseVelocityPressure, setVelocitySensitivity, setTiltEnabled,
+      setTipAngle, setTipRoundness, setBrushDynamics, setBrushEnginePrograms, setStampTuning,
     });
-    setStrokeWidth(snapshot.strokeWidth);
-    setBrushOpacity(snapshot.brushOpacity);
-    setColor(snapshot.color);
-    setStabilizer(snapshot.stabilizer);
-    setStabilizerMode(snapshot.stabilizerMode);
-    setPostCorrection(snapshot.postCorrection);
-    setPreserveCorners(snapshot.preserveCorners);
-    setPressureCurve(snapshot.pressureCurve);
-    setPressureMinSize(snapshot.pressureMinSize);
-    setUseVelocityPressure(snapshot.useVelocityPressure);
-    setVelocitySensitivity(snapshot.velocitySensitivity);
-    setTiltEnabled(snapshot.tiltEnabled);
-    setTipAngle(snapshot.tipAngle);
-    setTipRoundness(snapshot.tipRoundness);
-    setBrushDynamics(normalizeStudioBrushDynamicsSettings(snapshot.brushDynamics));
-    setBrushEnginePrograms(snapshot.enginePrograms ?? null);
-    setStampTuning(snapshot.stampTuning);
   }
   applyToolOperationSnapshotRef.current = applyToolOperationSnapshot;
   const announceToolOperationMemoryPersistenceError = useEffectEvent(
@@ -5616,66 +4902,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
    * same, so neither entry point can quietly become the lenient one.
    */
   async function handleBrushPackImportFromMenu(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    const format = studioBrushPackFormatOf(file.name, file.type);
-    if (format === null) {
-      setError(t("studio.hostStatus.brushFileFormatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr · .myb · .kpp · .sut · .sutg · .brushset · .bundle · .json 파일을 선택해 주세요."));
-      return;
-    }
-    if (format === "abr" || format === "json") {
-      // Both already have an owner (worker lane / JSON validator) inside the
-      // library panel; sending the artist there beats a second implementation.
-      openBrushLibraryFromMenu();
-      announceDrawingShortcut(
-        format === "abr"
-          ? t("studio.hostStatus.abrImportRedirect", "ABR 브러시 팩은 ‘내 브러시’의 가져오기에서 변환해요.")
-          : t("studio.hostStatus.brushJsonImportRedirect", "브러시 설정(.json)은 ‘내 브러시’의 가져오기에서 불러와요."),
-      );
-      return;
-    }
-    setBrushPackImporting(true);
-    try {
-      const importer = await import("./brush/studio-brush-pack-import");
-      const product = await productBrushRepository();
-      // Keep each external format as an explicit product route. This prevents a
-      // future MYB/KPP-only parser signature from silently accepting a CSP or
-      // bundle container through an over-broad union.
-      let committed: Awaited<ReturnType<
-        typeof importer.importAndCommitStudioBrushProgramFile
-      >>;
-      switch (format) {
-        case "myb": committed = await importer.importAndCommitStudioBrushProgramFile(file, "myb", product.repository); break;
-        case "kpp": committed = await importer.importAndCommitStudioBrushProgramFile(file, "kpp", product.repository); break;
-        case "sut": committed = await importer.importAndCommitStudioBrushProgramFile(file, "sut", product.repository); break;
-        case "sutg": committed = await importer.importAndCommitStudioBrushProgramFile(file, "sutg", product.repository); break;
-        case "bundle": case "brushset": committed = await importer.importAndCommitStudioBrushProgramFile(file, format, product.repository); break;
-      }
-      if (committed.saved.savedCount === 0) {
-        setError(t("studio.hostStatus.brushNoNewItems", "브러시 파일에 새로 저장할 항목이 없어요."));
-        return;
-      }
-      await refreshSavedBrushesFromRepository(product);
-      const label = importer.studioBrushPackFormatLabel(format);
-      const notes = importer.studioBrushPackImportNotes(committed.result);
-      announceDrawingShortcut(
-        `${label} 브러시 ${committed.saved.savedCount}개를 SQLite 내 브러시에 추가했어요.${notes.length > 0 ? ` ${notes.join(" ")}` : ""}`,
-      );
-      openBrushLibraryFromMenu();
-    } catch (caught) {
-      // A4 D4 (R14): 브러시 팩 생산자는 구조화 코드만 방출하므로, 이 표시
-      // 지점에서 리졸버로 해석한다(리졸버는 가벼워 동적 import로 경계 유지).
-      const { resolveStudioBrushPackErrorFromCause } = await import(
-        "./status-i18n/studio-producer-error-i18n-brush"
-      );
-      setError(
-        resolveStudioBrushPackErrorFromCause(caught)
-        ?? (caught instanceof Error ? caught.message : t("studio.hostStatus.brushPresetImportFailed", "브러시 프리셋 파일을 가져오지 못했어요.")),
-      );
-    } finally {
-      setBrushPackImporting(false);
-    }
+    await runStudioHandleBrushPackImportFromMenu({
+      event, openBrushLibraryFromMenu, announceDrawingShortcut, setError,
+      setBrushPackImporting, productBrushRepository, refreshSavedBrushesFromRepository,
+      loadBrushPackImporter: async () => await import("./brush/studio-brush-pack-import"),
+      messages: {
+        formatUnknown: t("studio.hostStatus.brushFileFormatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr, .myb, .kpp, .sut, .sutg, .brushset, .bundle, .json 파일을 선택해 주세요."),
+        abrRedirect: t("studio.hostStatus.abrImportRedirect", "ABR 브러시 팩은 ‘내 브러시’의 가져오기에서 변환해요."),
+        jsonRedirect: t("studio.hostStatus.brushJsonImportRedirect", "브러시 설정(.json)은 ‘내 브러시’의 가져오기에서 불러와요."),
+        noNewItems: t("studio.hostStatus.brushNoNewItems", "브러시 파일에 새로 저장할 항목이 없어요."),
+        importFailed: t("studio.hostStatus.brushPresetImportFailed", "브러시 프리셋 파일을 가져오지 못했어요."),
+      },
+    });
   }
 
   function closeBuiltInBrushCatalog(
@@ -6056,22 +5294,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const bg3dMemoryRecoveryPartitionRef = useRef(
     globalThis.crypto?.randomUUID?.() ?? `bg3d-memory-${uid()}`
   );
-  const bg3dCurrentTargetExists = useMemo(() => {
-    if (!bg3dInitialElementId || masterEditMode || currentPageId !== activePage.id) return false;
-    let matchingPageCount = 0;
-    let matchingElementCount = 0;
-    let matchingImageCount = 0;
-    for (const page of pages) {
-      if (page.id !== activePage.id) continue;
-      matchingPageCount += 1;
-      for (const element of page.elements) {
-        if (element.id !== bg3dInitialElementId) continue;
-        matchingElementCount += 1;
-        if (element.type === "image") matchingImageCount += 1;
-      }
-    }
-    return matchingPageCount === 1 && matchingElementCount === 1 && matchingImageCount === 1;
-  }, [activePage.id, bg3dInitialElementId, currentPageId, masterEditMode, pages]);
+  const bg3dCurrentTargetExists = useMemo(
+    () => hasStudioBg3dCurrentTarget({ bg3dInitialElementId, masterEditMode, currentPageId, activePageId: activePage.id, pages }),
+    [activePage.id, bg3dInitialElementId, currentPageId, masterEditMode, pages],
+  );
   const bg3dServerPersistedTargetExists = useMemo(
     () => hasStudioBg3dServerPersistedTarget(
       sharedDocument?.document ?? null,
@@ -6113,9 +5339,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         elementId: bg3dInitialElementId,
       };
     }
-    const memoryIdentity = studioBg3dRecoveryMemoryIdentity(
-      bg3dMemoryRecoveryPartitionRef.current
-    );
+    const memoryIdentity = studioBg3dRecoveryMemoryIdentity(bg3dMemoryRecoveryPartitionRef.current);
     return {
       durability: "memory",
       authUserId: memoryIdentity,
@@ -6124,13 +5348,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       elementId: memoryIdentity,
     };
   }, [
-    activePage.id,
-    bg3dDurableRecoveryAllowed,
-    bg3dInitialElementId,
-    bg3dOpen,
-    sharedDocument?.revision,
-    studioAuthUserId,
-    workId,
+    activePage.id, bg3dDurableRecoveryAllowed, bg3dInitialElementId,
+    bg3dOpen, sharedDocument?.revision, studioAuthUserId, workId,
   ]);
   const bg3dRecoveryAccessSnapshotRef = useRef<StudioBg3dRecoveryAccessSnapshot>({
     open: bg3dOpen,
@@ -6154,8 +5373,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     memoryPartition: bg3dMemoryRecoveryPartitionRef.current,
     recoveryScope: bg3dBatchRecoveryScope,
   });
-  const bg3dRecoveryAccessGateRef = useRef<StudioBg3dRecoveryAccessGate>(null as never);
-  bg3dRecoveryAccessGateRef.current ??= new StudioBg3dRecoveryAccessGate();
+  const bg3dRecoveryAccessGateRef = useRef<StudioBg3dRecoveryAccessGate | null>(null);
   bg3dRecoveryAccessSnapshotRef.current = {
     open: bg3dOpen,
     authUserId: studioAuthUserId,
@@ -6190,6 +5408,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const expectedRevision = before.sharedDocumentRevision;
     if (expectedRevision === null) return false;
     const projectGeneration = studioRevisionProjectGenerationRef.current;
+    if (!bg3dRecoveryAccessGateRef.current) {
+      const { StudioBg3dRecoveryAccessGate } = await import("./bg3d/studio-bg3d-recovery-access-lease");
+      if (signal.aborted || !editorMountedRef.current) return false;
+      bg3dRecoveryAccessGateRef.current ??= new StudioBg3dRecoveryAccessGate();
+    }
     return bg3dRecoveryAccessGateRef.current.authorize({
       scope,
       revision: expectedRevision,
@@ -6245,10 +5468,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           return;
         }
         const repository = await acquireProductStudioUiPreferencesRepository();
-        await repository.saveAssetFavorites(
-          studioAuthUserId,
-          assetFavoriteWorkspaceRef.current.state,
-        );
+        await repository.saveAssetFavorites(studioAuthUserId, assetFavoriteWorkspaceRef.current.state);
       })
       .catch(() => setAppSettingsPersistenceState("session-only"));
   }, [setAppSettingsPersistenceState, studioAuthUserId]);
@@ -6289,40 +5509,19 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [timelapseOpen, setTimelapseOpen] = useState(false);
   const [storyboardGridOpen, setStoryboardGridOpen] = useState(false);
   const [scrollPreviewOpen, setScrollPreviewOpen] = useState(false);
+  const [scrollPreviewDocumentEpoch, setScrollPreviewDocumentEpoch] = useState(0);
   const [readerPreviewOpen, setReaderPreviewOpen] = useState(false);
   const [continuityOpen, setContinuityOpen] = useState(false);
   const [webtoonAssistantOpen, setWebtoonAssistantOpen] = useState(false);
   const [aiSuperSuiteOpen, setAiSuperSuiteOpen] = useState<boolean | null>(null); // null defers first load.
-  const continuityScenes = useMemo(() => continuityOpen || productionInsightsOpen
-    ? pages.flatMap((page, pageIndex) =>
-        page.elements
-          .filter((element): element is FrameEl => element.type === "frame" && !!element.storyBeat)
-          .sort((a, b) => a.y - b.y || a.x - b.x)
-          .map((frame, sceneIndex) => ({
-            id: frame.id,
-            frameId: frame.id,
-            pageId: page.id,
-            label: `${pageDisplayName(page, pageIndex)} · 장면 ${sceneIndex + 1}${
-              frame.storyBeat?.summary ? ` — ${frame.storyBeat.summary.slice(0, 48)}` : ""
-            }`,
-            beat: {
-              sceneId: frame.id,
-              ...(frame.storyBeat?.continuity ?? {}),
-            } satisfies StudioStoryBeat,
-          }))
-      )
-    : [], [continuityOpen, productionInsightsOpen, pages]);
-  const continuityIssues: StudioContinuityIssue[] = useMemo(() => continuityOpen || productionInsightsOpen
-    ? lintStudioContinuity({
-        characters: characterBible.characters.map((character) => ({
-          name: character.name,
-          appearance: character.appearance,
-          voice: character.voice,
-          goal: character.goal,
-        })),
-        beats: continuityScenes.map((scene) => scene.beat),
-      })
-    : [], [continuityOpen, productionInsightsOpen, characterBible.characters, continuityScenes]);
+  const continuityScenes = useMemo(
+    () => deriveStudioContinuityScenes(continuityOpen || productionInsightsOpen, pages),
+    [continuityOpen, productionInsightsOpen, pages]
+  );
+  const continuityIssues: StudioContinuityIssue[] = useMemo(
+    () => deriveStudioContinuityIssues(continuityOpen || productionInsightsOpen, characterBible.characters, continuityScenes),
+    [continuityOpen, productionInsightsOpen, characterBible.characters, continuityScenes]
+  );
   const [timelapseCapturing, setTimelapseCapturing] = useState(false);
   const timelapseOriginalHiRef = useRef(0);
   const timelapseOriginalPageIdRef = useRef("");
@@ -6336,20 +5535,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 자식(레일/툴벨트)에서 capturedElementIdsRef(prop)를 직접 변이하지 않도록 프레임 애니메이션
   // 진입을 에디터 핸들러로 승격 — 두 도구 버튼이 같은 로직을 공유한다.
   function openFrameAnimationForSelected() {
-    const target = ensurePixelToolTarget("프레임 애니메이션");
-    if (!target) return;
-    if (!target.frames || target.frames.length === 0) {
-      const firstId = uid();
-      patchEl(target.id, {
-        frames: [{ id: firstId, src: target.src }],
-        frameFps: DEFAULT_FRAME_FPS,
-        frameLoop: true,
-        activeFrameId: firstId,
-      });
-    }
-    capturedElementIdsRef.current = new Set(elements.map((e) => e.id));
-    setFrameAnimTargetId(target.id);
-    setFrameAnimOpen((v) => (frameAnimTargetId === target.id ? !v : true));
+    runStudioOpenFrameAnimationForSelected({
+      ensurePixelToolTarget, patchEl, elements, capturedElementIdsRef,
+      frameAnimTargetId, setFrameAnimTargetId, setFrameAnimOpen,
+    });
   }
   const frameAnimTarget = frameAnimTargetId ? elementById.get(frameAnimTargetId) : null;
   const frameAnimEl = frameAnimTarget && frameAnimTarget.type === "image" ? (frameAnimTarget as ImageEl) : null;
@@ -6518,23 +5707,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // idx가 직전 틱과 같으면 setState를 스킵 — 프레임 슬롯이 넓거나(저-fps 애니메이션) 디스플레이
   // 주사율이 애니메이션 fps보다 훨씬 높을 때 매 rAF 틱마다 불필요하게 StudioPage 전체를 리렌더하는
   // 것을 막는다(idx가 안 바뀌면 timelineComposite/renderEl 결과도 안 바뀌므로 리렌더가 무의미하다).
-  useEffect(() => {
-    if (!timelinePlaying) return;
-    const start = studioTimelineClockMs();
-    let raf = 0;
-    let lastIdx = -1;
-    const tick = () => {
-      const elapsed = studioTimelineClockMs() - start;
-      const idx = globalFrameIndexAtElapsed(animTimeline, elapsed, true);
-      if (idx !== lastIdx) {
-        lastIdx = idx;
-        setTimelinePreviewFrame(idx);
-      }
-      raf = globalThis.requestAnimationFrame(tick);
-    };
-    raf = globalThis.requestAnimationFrame(tick);
-    return () => globalThis.cancelAnimationFrame(raf);
-  }, [timelinePlaying, animTimeline]);
+  useEffect(() => runStudioTimelinePlaybackEffect({
+    timelinePlaying, animTimeline, setTimelinePreviewFrame,
+  }), [timelinePlaying, animTimeline]);
   const [quickStartDismissed, setQuickStartDismissed] = useState(false);
   const quickStartDismissedRef = useRef(quickStartDismissed);
   quickStartDismissedRef.current = quickStartDismissed;
@@ -6542,30 +5717,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 첫 조작으로 코치가 비켜난 상태(세션 한정). 영구 dismiss 와 달리 접힌 "사용법"으로 다시 펼칠 수 있다.
   const [quickStartYielded, setQuickStartYielded] = useState(false);
   const yieldQuickStartFromEarlyInteraction = useEffectEvent(() => yieldQuickStart());
-  useEffect(() => {
-    if (quickStartDismissed || typeof globalThis.document === "undefined") return;
-    const ownerDocument = globalThis.document;
-    const suppressLateAutomaticCoach = (event: Event) => {
-      if (!shouldSuppressStudioQuickStartAutoOpen({
-        isTrusted: event.isTrusted,
-        ownerDocument,
-        target: event.target,
-      })) return;
-      yieldQuickStartFromEarlyInteraction();
-    };
-
-    // Pointer and keyboard cover mouse, touch, pen, and normal keyboard activation. `click` also
-    // covers assistive-technology activation that has no preceding pointer/key event. The guard
-    // stops listening after the first match, and never handles events once the coach DOM exists.
-    ownerDocument.addEventListener("pointerdown", suppressLateAutomaticCoach, true);
-    ownerDocument.addEventListener("keydown", suppressLateAutomaticCoach, true);
-    ownerDocument.addEventListener("click", suppressLateAutomaticCoach, true);
-    return () => {
-      ownerDocument.removeEventListener("pointerdown", suppressLateAutomaticCoach, true);
-      ownerDocument.removeEventListener("keydown", suppressLateAutomaticCoach, true);
-      ownerDocument.removeEventListener("click", suppressLateAutomaticCoach, true);
-    };
-  }, [quickStartDismissed]);
+  useEffect(
+    () => runStudioQuickStartEarlyInteractionEffect(quickStartDismissed, () => yieldQuickStartFromEarlyInteraction()),
+    [quickStartDismissed],
+  );
   const [quickComicOpen, setQuickComicOpen] = useState(false);
   useLayoutEffect(() => {
     if (!hybridDccRouteRequested) return;
@@ -6665,25 +5820,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setError(clearStudioWorkMetadataValidationError);
   }
   useEffect(() => {
-    if (!linked3dCloudSaveRecoveryNotice) return;
-    const currentState = typeof location.state === "object"
-      && location.state !== null
-      && !Array.isArray(location.state)
-      ? location.state as Record<string, unknown>
-      : {};
-    const nextState = { ...currentState };
-    delete nextState[STUDIO_LINKED_3D_CLOUD_SAVE_RECOVERY_STATE_KEY];
-    navigate(`${location.pathname}${location.search}`, {
-      replace: true,
-      state: Object.keys(nextState).length > 0 ? nextState : null,
+    runStudioLinked3dRecoveryNoticeCleanupEffect({
+      linked3dCloudSaveRecoveryNotice, locationPathname: location.pathname,
+      locationSearch: location.search, locationState: location.state, navigate,
     });
-  }, [
-    linked3dCloudSaveRecoveryNotice,
-    location.pathname,
-    location.search,
-    location.state,
-    navigate,
-  ]);
+  }, [linked3dCloudSaveRecoveryNotice, location.pathname, location.search, location.state, navigate]);
   useEffect(() => {
     if (
       masterEditMode
@@ -6750,94 +5891,29 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setSharedDocumentNotice(null);
   }
   // useCallback: 패널 스택 memo 자식에서 렌더 중 호출 — prop 안정성 유지.
-  const currentPublishPackageCreditsText = useCallback((): string => {
-    const credits = new Map<string, string>();
-    if (publishPackageCredits.trim()) credits.set("manual", publishPackageCredits.trim());
-    for (const page of pages) {
-      for (const element of page.elements) {
-        if (element.type !== "image") continue;
-        if (element.stockImageCredit) {
-          const credit = element.stockImageCredit;
-          credits.set(
-            `stock:${credit.unsplashPhotoPageUrl}`,
-            `${credit.photographerName} · ${credit.photographerProfileUrl} · ${credit.unsplashPhotoPageUrl}`
-          );
-        }
-        if (element.communityAssetCredit) {
-          const line = formatStudioCommunityAssetCredit(element.communityAssetCredit);
-          if (line) credits.set(`community:${element.communityAssetCredit.assetId}`, line);
-        }
-      }
-    }
-    return [...credits.values()].join("\n");
-  }, [publishPackageCredits, pages]);
-  const publishPackagePlan: StudioPublishPackagePlan | null = publishPackageOpen
-    ? (() => {
-        const canvases = pages.map((page) => ({ id: page.id, width: CANVAS_W, height: page.canvasH }));
-        const slices = planStudioPublishCanvasSlices({
-          destination: effectivePublishPackageSettings.destination,
-          seriesTitle: title,
-          canvases,
-          format: effectivePublishPackageSettings.outputFormat,
-        });
-        const preset = getStudioPublishPlatformPreset(effectivePublishPackageSettings.destination);
-        const thumbnails = preset.thumbnails
-          .filter((thumbnail) =>
-            effectivePublishPackageSettings.requestedThumbnailSlots.includes(thumbnail.slot)
-          )
-          .map((thumbnail) => ({
-            id: `planned-thumbnail-${thumbnail.slot}`,
-            sourceCanvasId: currentPageId,
-            slot: thumbnail.slot,
-            mimeType: thumbnail.allowedMimeTypes[0],
-            width: thumbnail.width,
-            height: thumbnail.height,
-          }));
-        return planStudioPublishPackage({
-          settings: effectivePublishPackageSettings,
-          seriesTitle: title,
-          episodeTitle: writerRoom.stages["episode-outline"].title || title,
-          canvases,
-          episodeImages: slices.map((slice, index) => ({
-            id: `planned-episode-image-${index + 1}`,
-            sourceCanvasId: slice.sourceCanvasId,
-            mimeType: slice.mimeType,
-            width: slice.output.width,
-            height: slice.output.height,
-            fileName: slice.fileName,
-          })),
-          thumbnails,
-          creditsText: currentPublishPackageCreditsText(),
-        });
-      })()
-    : null;
-  const productionInsightsResult = productionInsightsOpen
-    ? (() => {
-        const productionPreflightResult = validateStudioPublishPreflight(
-          buildPublishPreflightInput(collectPublishPreflightProvenance()),
-          publishProfile
-        );
-        return computeStudioProductionInsights(
-          buildStudioProductionInsightsInput(pages, [
-            ...continuityIssues.map((issue) => ({ severity: issue.severity, resolved: false })),
-            ...productionPreflightResult.issues
-              .filter((issue) => issue.code !== "EDITORIAL_COMMENTS_OPEN")
-              .map((issue) => ({
-                severity: issue.severity,
-                resolved: false,
-              })),
-            ...publishComplianceResult.issues.map((issue) => ({
-              severity: issue.severity,
-              resolved: false,
-            })),
-            ...studioCommentViewDocument.threads.map((thread) => ({
-              severity: "warning" as const,
-              resolved: thread.resolved,
-            })),
-          ])
-        );
-      })()
-    : null;
+  const currentPublishPackageCreditsText = useCallback(
+    (): string => collectStudioPublishPackageCreditsText(publishPackageCredits, pages),
+    [publishPackageCredits, pages]
+  );
+  const publishPackagePlan: StudioPublishPackagePlan | null = buildStudioPublishPackagePlan({
+    open: publishPackageOpen,
+    pages,
+    canvasWidth: CANVAS_W,
+    currentPageId,
+    title,
+    episodeTitle: writerRoom.stages["episode-outline"].title || title,
+    settings: effectivePublishPackageSettings,
+    getCreditsText: currentPublishPackageCreditsText,
+  });
+  const productionInsightsResult = deriveStudioProductionInsightsResult({
+    open: productionInsightsOpen,
+    pages,
+    publishProfile,
+    continuityIssues,
+    publishComplianceResult,
+    commentThreads: studioCommentViewDocument.threads,
+    buildPreflightInput: () => buildPublishPreflightInput(collectPublishPreflightProvenance()),
+  });
   // PSD 레이어 가져오기 — studio-psd-import.ts 통합 상태(tri-tone 배너, StudioExportMenuPanel의
   // psdStatus/svgStatus/pdfStatus와 동일한 { tone, text } 관례).
   const [psdImportBusy, setPsdImportBusy] = useState(false);
@@ -6906,30 +5982,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return () => document.removeEventListener("focusin", rememberViewToolOpener);
   }, []);
   function closeViewToolWithFocus(options: { preferCanvas?: boolean } = {}) {
-    const activeElement = document.activeElement;
-    const focusOwnedByHud = activeElement instanceof HTMLElement
-      && activeElement.closest("[data-studio-view-tools-hud]") !== null;
-    const canvas = wrapRef.current
-      ?? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
-    const remembered = lastNonViewHudFocusRef.current;
-    const rememberedAvailable = remembered?.isConnected
-      && remembered.closest('[aria-disabled="true"], [inert], [hidden]') === null;
-    const currentModeTrigger = viewTool
-      ? document.querySelector<HTMLElement>(`[data-studio-view-tool-trigger="${viewTool}"]`)
-      : null;
-    const triggerAvailable = currentModeTrigger?.isConnected
-      && currentModeTrigger.closest('[aria-disabled="true"], [inert], [hidden]') === null;
-    const restoreTarget = options.preferCanvas
-      ? canvas
-      : rememberedAvailable
-        ? remembered
-        : triggerAvailable
-          ? currentModeTrigger
-          : canvas;
-
-    setViewTool(null);
-    if (!focusOwnedByHud || !restoreTarget) return;
-    globalThis.requestAnimationFrame(() => restoreTarget.focus({ preventScroll: true }));
+    runStudioCloseViewToolWithFocus({
+      options, wrapRef, lastNonViewHudFocusRef, viewTool, setViewTool,
+    });
   }
   const closeViewToolWithFocusRef = useRef(closeViewToolWithFocus);
   closeViewToolWithFocusRef.current = closeViewToolWithFocus;
@@ -6973,18 +6028,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
-  useEffect(() => {
-    if (!zoomLocked) return;
-    const gesture = zoomGestureRef.current;
-    zoomGestureRef.current = null;
-    if (gesture?.raf) globalThis.cancelAnimationFrame(gesture.raf);
-    if (gesture?.settleTimer) globalThis.clearTimeout(gesture.settleTimer);
-    const host = zoomHostRef.current;
-    if (host) {
-      host.style.transform = "";
-      host.style.willChange = "";
-    }
-  }, [zoomLocked]);
+  useEffect(() => runStudioZoomLockedCancelEffect({
+    zoomLocked, zoomGestureRef, zoomHostRef,
+  }), [zoomLocked]);
   // Magma식 현재 보기 저장 — 문서/히스토리와 분리된 이 탭 세션의 뷰포트 스냅샷이다.
   const [savedStudioView, setSavedStudioView] = useState<StudioViewSnapshot | null>(null);
   const viewTransformSuppressedRef = useRef(false);
@@ -7001,55 +6047,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // planStudioScrollViewportCommit 이 정한다: 스크롤 오프셋만 바뀐 프레임(=팬 핫패스)은
   // 정착 타이머로 미루고, 뷰포트 박스(리사이즈·패널 토글·줌 재배치)가 바뀌면 즉시 커밋한다.
   // 프레임 정확도가 필요한 UI는 전부 스토어를 구독하므로 미루는 동안에도 화면은 동일하다.
-  useEffect(() => {
-    const commitScrollViewport = (next: StudioScrollViewport) => {
-      pendingScrollCommitRef.current = null;
-      if (scrollCommitSettleTimerRef.current !== null) {
-        globalThis.clearTimeout(scrollCommitSettleTimerRef.current);
-        scrollCommitSettleTimerRef.current = null;
-      }
-      setScrollPos((prev) => (studioScrollViewportsEqual(prev, next) ? prev : next));
-    };
-    flushScrollViewportCommitRef.current = () => {
-      const pending = pendingScrollCommitRef.current;
-      if (!pending) return;
-      commitScrollViewport(pending);
-    };
-    updateScrollPosRef.current = () => {
-      if (scrollRafRef.current !== null) return;
-      scrollRafRef.current = globalThis.requestAnimationFrame(() => {
-        scrollRafRef.current = null;
-        const wrap = wrapRef.current;
-        if (!wrap) return;
-        const next: StudioScrollViewport = {
-          left: wrap.scrollLeft,
-          top: wrap.scrollTop,
-          width: wrap.clientWidth,
-          height: wrap.clientHeight,
-          scrollWidth: wrap.scrollWidth,
-          scrollHeight: wrap.scrollHeight,
-        };
-        scrollViewportStore.publish(next);
-        const mode = planStudioScrollViewportCommit(scrollPosRef.current, next);
-        if (mode === "none") {
-          pendingScrollCommitRef.current = null;
-          return;
-        }
-        if (mode === "immediate") {
-          commitScrollViewport(next);
-          return;
-        }
-        pendingScrollCommitRef.current = next;
-        if (scrollCommitSettleTimerRef.current !== null) {
-          globalThis.clearTimeout(scrollCommitSettleTimerRef.current);
-        }
-        scrollCommitSettleTimerRef.current = globalThis.setTimeout(
-          () => flushScrollViewportCommitRef.current(),
-          STUDIO_SCROLL_VIEWPORT_SETTLE_MS
-        );
-      });
-    };
-  });
+  useEffect(() => bindStudioScrollViewportCommitRefs({
+    pendingScrollCommitRef, scrollCommitSettleTimerRef, flushScrollViewportCommitRef,
+    updateScrollPosRef, scrollRafRef, wrapRef, scrollViewportStore, scrollPosRef, setScrollPos,
+  }), [scrollViewportStore]);
   useEffect(() => () => {
     if (scrollCommitSettleTimerRef.current !== null) {
       globalThis.clearTimeout(scrollCommitSettleTimerRef.current);
@@ -7072,8 +6073,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    // Native scrolling moves the DOM before the React rAF viewport plan catches up. Revoke the
-    // raster authority synchronously so a stale viewport can never leave a blank newly exposed edge.
     const onScroll = () => {
       revokeStudioRasterHandoffRef.current();
       updateScrollPosRef.current();
@@ -7082,17 +6081,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       revokeStudioRasterHandoffRef.current();
       updateScrollPosRef.current();
     };
-    // Anything that starts touching the canvas (draw, select, pan) must see a
-    // settled viewport: the GPU/live-ink overlay surfaces are positioned from
-    // the React snapshot, so a scroll that is still inside its settle window is
-    // landed here before the gesture reads it.
     const onPointerDownCapture = () => flushScrollViewportCommitRef.current();
     wrap.addEventListener("pointerdown", onPointerDownCapture, { capture: true });
     wrap.addEventListener("scroll", onScroll, { passive: true });
     globalThis.addEventListener("resize", onResize);
-    const resizeObserver = typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(onResize);
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     resizeObserver?.observe(wrap);
     const timer = globalThis.setTimeout(onResize, 150);
     return () => {
@@ -7528,41 +6521,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 45초 유휴 디바운스가 절대 채워지지 않는다 — ref에 최신 클로저만 담아 우회한다.
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
-  useEffect(() => {
-    if (!workId) return;
-    if (sharedDocument) return;
-    if (!loggedIn) return;
-    if (collaborationDocumentLocked) return;
-    if (!workHydrated) return;
-    if (!title.trim()) return;
-    const hasContent =
-      pages.some((p) => p.elements.length > 0) ||
-      pages.some((p) => studioDrawingAssistHasContent(p.drawingAssist, {
-        canvasWidth: CANVAS_W,
-        canvasHeight: p.canvasH,
-      })) ||
-      master.elements.length > 0 ||
-      characterBible.characters.length > 0;
-    if (!hasContent) return;
-    const timer = setTimeout(() => {
-      // handleSave는 스테이지 재캡처 동안 캔버스를 잠근다(pointer-events-none) — 획을 긋는
-      // 도중이면 이번 회차는 건너뛰고, 그 획이 커밋되며 나는 다음 변경이 다시 예약한다.
-      if (documentSaveInFlightRef.current) return;
-      if (drawingRef.current || requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession()) return;
-      void handleSaveRef.current("draft");
-    }, STUDIO_SERVER_AUTOSAVE_IDLE_MS);
-    return () => clearTimeout(timer);
-  }, [
-    pages,
-    master,
-    characterBible,
-    workId,
-    sharedDocument,
-    loggedIn,
-    collaborationDocumentLocked,
-    workHydrated,
-    title,
-    documentSaveInFlightRef,
+  useEffect(() => runStudioServerAutosaveIdleEffect({
+    workId, hasSharedDocument: Boolean(sharedDocument), loggedIn, collaborationDocumentLocked,
+    workHydrated, title, pages, master, characterBible, documentSaveInFlightRef, drawingRef,
+    drawingPointerTransportRef, handleSaveRef,
+  }), [
+    pages, master, characterBible, workId, sharedDocument, loggedIn,
+    collaborationDocumentLocked, workHydrated, title, documentSaveInFlightRef,
   ]);
 
   // An unresolved recovery remains authoritative until the artist restores or clears it. New edits
@@ -7583,6 +6548,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setAutosaveChecked(true);
       return;
     }
+    if (sharedRecoveryVisit?.resolved()) return;
     setAutosaveCheckFailed(false);
     setAutosaveCheckedDocumentKey(null);
     setAutosaveChecked(false);
@@ -7595,6 +6561,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           | import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate
           | null;
         let recoveryCheckFailed: boolean;
+        let confirmedEmpty = false;
         try {
           const [
             { reconcileStudioAutosaveWithOpfsPrimary },
@@ -7614,27 +6581,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           });
           saved = reconciliation.candidate;
           recoveryCheckFailed = reconciliation.authority === null;
+          confirmedEmpty = !saved && !recoveryCheckFailed && !reconciliation.emptyReadIncomplete;
         } catch (cause) {
-          let compatibility: ReturnType<typeof readStudioAutosave> = null;
-          try {
-            compatibility = readStudioAutosave(
-              globalThis.localStorage,
-              autosaveKey,
-              false,
-            );
-          } catch {
-            // localStorage is compatibility-only; denial must not fabricate a recovery candidate.
-          }
-          saved = compatibility
-            ? Object.freeze({
-                key: compatibility.key,
-                authority: "browser-storage-compatibility" as const,
-                savedAt: compatibility.payload.savedAt,
-                sequence: null,
-                revision: null,
-                payload: compatibility.payload,
-              })
-            : null;
+          saved = readStudioCompatibilityRecovery(autosaveKey);
           recoveryCheckFailed = saved === null;
           reportStudioSaveAuthorityDegraded(cause);
           if (import.meta.env.DEV) {
@@ -7644,6 +6593,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (cancelled) return;
         setInitialRecoveryChecked(!recoveryCheckFailed);
         autosaveRecoveryCandidateRef.current = saved;
+        if (confirmedEmpty) sharedRecoveryVisit?.resolve();
         const compatibilityOnly =
           saved?.authority === "browser-storage-compatibility";
         const compatibility =
@@ -7663,7 +6613,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (compatibilityOnly) {
           reportStudioSaveAuthorityDegraded(
             new Error(
-              "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았습니다. JSON 백업만 허용합니다."
+              "OPFS와 SQLite 자동저장 원본을 읽지 못해 localStorage 호환 백업만 찾았어요. JSON 백업만 허용해요."
             )
           );
         }
@@ -7684,9 +6634,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     collaborationDocumentLocked,
     remixId,
     sharedDocument,
+    sharedRecoveryVisit,
     workHydrated,
     workId,
   ]);
+
+  function setRecoveryAvailable(available: boolean) {
+    if (!available) sharedRecoveryVisit?.resolve();
+    setHasAutosave(available);
+  }
 
   // Autosave runtime owns these actions; wrappers preserve effect dependency tracking.
   function prepareStudioDocumentReplacement(
@@ -7723,7 +6679,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       pagesHistoryRef,
       pendingStrokeCommitsRef,
       prepareStudioDocumentReplacement,
-      resetAdvancedFillForDocumentReplacement: () => resetAdvancedFillForDocumentReplacement(),
+      resetAdvancedFillForDocumentReplacement: resetDocumentPreviews,
       resetStudioHistoryJournal: () => resetStudioHistoryJournal(),
       resetStudioHistoryRetention: () => resetStudioHistoryRetention(),
       setAiProvenance,
@@ -7731,7 +6687,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setCurrentPageId: (next) => setCurrentPageId(next),
       setDescription,
       setError: (message) => setError(message),
-      setHasAutosave,
+      setHasAutosave: setRecoveryAvailable,
       setMaster,
       setPagesHi,
       setPagesHistory,
@@ -7773,7 +6729,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       }),
       remixId,
       setAutosaveRestoreBlockedReason,
-      setHasAutosave,
+      setHasAutosave: setRecoveryAvailable,
       workId,
     });
   }
@@ -7796,101 +6752,19 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
   }
 
-  // 화면 드래그 스크롤 핸들러 (Space + Drag · 핸드 툴)
-  const onWrapMouseDown = (e: React.MouseEvent) => {
-    if (isStudioViewToolsHudEventTarget(e.target)) return;
-    if (!isSpacePressed && tool !== "hand") return;
-    setIsPanning(true);
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    panStartRef.current = {
-      scrollLeft: wrap.scrollLeft,
-      scrollTop: wrap.scrollTop,
-      clientX: e.clientX,
-      clientY: e.clientY,
-    };
-  };
-
-  const onWrapMouseMove = (e: React.MouseEvent) => {
-    if (!isPanning) return;
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const dx = e.clientX - panStartRef.current.clientX;
-    const dy = e.clientY - panStartRef.current.clientY;
-    wrap.scrollLeft = panStartRef.current.scrollLeft - dx;
-    wrap.scrollTop = panStartRef.current.scrollTop - dy;
-  };
-
-  const onWrapMouseUp = () => {
-    setIsPanning(false);
-    // The drag is over: land the deferred viewport snapshot in the same commit
-    // instead of waiting out the settle timer.
-    flushScrollViewportCommitRef.current();
-  };
-
-  const onMinimapClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
-    const mWidth = rect.width;
-    const mHeight = rect.height;
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const target = planStudioViewScrollToDocumentPoint({
-      documentWidth: CANVAS_W,
-      documentHeight: canvasH,
-      canvasFlipH,
-      canvasRotation,
-      scale: effScale,
-      viewportWidth: wrap.clientWidth,
-      viewportHeight: wrap.clientHeight,
-      x: (mx / mWidth) * CANVAS_W,
-      y: (my / mHeight) * canvasH,
-    });
-    wrap.scrollLeft = target.scrollLeft;
-    wrap.scrollTop = target.scrollTop;
-    updateScrollPos();
-  };
-
-  // 인스펙터 자식에서 wrapRef(prop) DOM을 직접 변이하지 않도록 미니맵 방향키 스크롤도 에디터 핸들러로.
-  const onMinimapKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const stepX = wrap.clientWidth / 4;
-    const stepY = wrap.clientHeight / 4;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      wrap.scrollLeft -= stepX;
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      wrap.scrollLeft += stepX;
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      wrap.scrollTop -= stepY;
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      wrap.scrollTop += stepY;
-    } else {
-      return;
-    }
-    updateScrollPos();
-  };
+  // 화면 드래그 스크롤(Space + Drag · 핸드 툴) 및 미니맵 스크롤 핸들러
+  const {
+    onWrapMouseDown, onWrapMouseMove, onWrapMouseUp, onMinimapClick, onMinimapKeyDown,
+  } = buildStudioWrapPanAndMinimapHandlers({
+    isSpacePressed, tool, isPanning, setIsPanning, wrapRef, panStartRef,
+    flushScrollViewportCommitRef, canvasH, canvasFlipH, canvasRotation, effScale, updateScrollPos,
+  });
 
   function projectStudioClientPointToDocument(clientX: number, clientY: number) {
     const host = zoomHostRef.current;
     if (!host) return null;
-    const rect = host.getBoundingClientRect();
-    if (!(rect.width > 0) || !(rect.height > 0)) return null;
-    const quarterTurn = canvasRotation === 90 || canvasRotation === 270;
-    const viewWidth = quarterTurn ? canvasH : CANVAS_W;
-    const viewHeight = quarterTurn ? CANVAS_W : canvasH;
-    return projectStudioViewPointToDocument({
-      documentWidth: CANVAS_W,
-      documentHeight: canvasH,
-      canvasFlipH,
-      canvasRotation,
-      x: ((clientX - rect.left) / rect.width) * viewWidth,
-      y: ((clientY - rect.top) / rect.height) * viewHeight,
+    return projectStudioHostClientPointToDocument({
+      clientX, clientY, hostRect: host.getBoundingClientRect(), canvasHeight: canvasH, canvasFlipH, canvasRotation,
     });
   }
 
@@ -7898,25 +6772,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const host = zoomHostRef.current;
     const wrap = wrapRef.current;
     if (!host || !wrap) return null;
-    const hostRect = host.getBoundingClientRect();
-    const wrapRect = wrap.getBoundingClientRect();
-    return resolveStudioVisibleDocumentPlacement({
-      documentWidth: CANVAS_W,
-      documentHeight: canvasH,
-      canvasFlipH,
-      canvasRotation,
-      hostRect: {
-        left: hostRect.left,
-        top: hostRect.top,
-        right: hostRect.right,
-        bottom: hostRect.bottom,
-      },
-      viewportRect: {
-        left: wrapRect.left,
-        top: wrapRect.top,
-        right: wrapRect.right,
-        bottom: wrapRect.bottom,
-      },
+    return resolveStudioHostVisibleCanvasPlacement({
+      canvasHeight: canvasH, canvasFlipH, canvasRotation,
+      hostRect: host.getBoundingClientRect(), viewportRect: wrap.getBoundingClientRect(),
     });
   }
 
@@ -7925,36 +6783,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     center: { x: number; y: number };
     placement: CanvasImagePlacement;
   } {
-    const selectedFrame = selected?.type === "frame"
-      ? {
-          x: selected.x,
-          y: selected.y,
-          width: selected.width,
-          height: selected.height,
-        }
-      : null;
-    const visible = selectedFrame ? null : currentVisibleCanvasPlacement();
-    const target = resolveStudioInsertTarget({
-      documentWidth: CANVAS_W,
-      documentHeight: canvasH,
-      selectedFrame,
-      viewport: visible,
+    return resolveStudioHostCanvasInsertionTarget({
+      selected, canvasHeight: canvasH, activePageId: activePage.id, masterEditMode,
+      getVisiblePlacement: currentVisibleCanvasPlacement,
     });
-    const inset = target.source === "selected-frame"
-      ? Math.max(10, Math.min(28, Math.min(target.bounds.width, target.bounds.height) * 0.04))
-      : Math.max(16, Math.min(40, Math.min(target.bounds.width, target.bounds.height) * 0.05));
-    const key = target.source === "selected-frame" && selected?.type === "frame"
-      ? `${activePage.id}:${masterEditMode ? "master" : "page"}:frame:${selected.id}`
-      : `${activePage.id}:${masterEditMode ? "master" : "page"}:view:${Math.round(target.anchor.x / 80)}:${Math.round(target.anchor.y / 80)}`;
-    return {
-      key,
-      center: target.anchor,
-      placement: {
-        anchor: target.anchor,
-        bounds: target.bounds,
-        inset,
-      },
-    };
   }
 
   function nextAssetInsertionPlacement(): CanvasImagePlacement {
@@ -7977,7 +6809,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
   async function loadCommunityAssetContent(asset: SharedAssetCatalogItem) {
     if (sharedAssetContentInFlightRef.current.has(asset.id)) {
-      throw new Error(t("studio.hostStatus.assetOriginalAlreadyLoading", "이 에셋 원본을 이미 불러오고 있습니다."));
+      throw new Error(t("studio.hostStatus.assetOriginalAlreadyLoading", "이 소재 원본을 이미 불러오고 있어요."));
     }
     sharedAssetContentInFlightRef.current.add(asset.id);
     try {
@@ -8033,10 +6865,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     if (objectInsertData) {
       const objectPayload = parseStudioObjectInsertDragPayload(objectInsertData);
       if (objectPayload) {
-        openStudioObjectInsert({
-          openTarget: objectPayload.openTarget,
-          sourceId: objectPayload.sourceId,
-        });
+        openStudioObjectInsert({ openTarget: objectPayload.openTarget, sourceId: objectPayload.sourceId });
         return;
       }
     }
@@ -8051,33 +6880,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const rect = wrap.getBoundingClientRect();
       const pointer = projectStudioClientPointToDocument(cx, cy)
         ?? projectStudioViewPointToDocument({
-          documentWidth: CANVAS_W,
-          documentHeight: canvasH,
-          canvasFlipH,
-          canvasRotation,
-          x: (cx - rect.left + wrap.scrollLeft) / effScale,
-          y: (cy - rect.top + wrap.scrollTop) / effScale,
+          documentWidth: CANVAS_W, documentHeight: canvasH, canvasFlipH, canvasRotation,
+          x: (cx - rect.left + wrap.scrollLeft) / effScale, y: (cy - rect.top + wrap.scrollTop) / effScale,
         });
-      return resolveStudioInsertTarget({
-        documentWidth: CANVAS_W,
-        documentHeight: canvasH,
-        pointer,
-      }).anchor;
+      return resolveStudioInsertTarget({ documentWidth: CANVAS_W, documentHeight: canvasH, pointer }).anchor;
     };
 
-    // 메뉴 타일을 캔버스로 끌어다 놓기 — 클릭 삽입(중앙/패널 규칙)과 달리 드롭 지점에 배치한다.
     if (insertData) {
-      const targetPageId = activePage.id;
-      const targetMasterEditMode = masterEditMode;
-      const insertDropPoint = dropStagePoint();
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, insertDropPoint = dropStagePoint();
       const { parseStudioInsertDragPayload } = await import("./studio-insert-drag");
       if (!isStudioPasteScopeCurrent({
-        mutationAllowed: canApplyStudioMutation(mutationTicket),
-        reviewLocked: activeSurfaceReviewLockedRef.current,
-        targetPageId,
-        currentPageId: currentPageIdRef.current,
-        targetMasterEditMode,
-        currentMasterEditMode: masterEditModeRef.current,
+        mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
+        targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
       })) return;
       const parsed = parseStudioInsertDragPayload(insertData);
       if (!parsed) return;
@@ -8087,51 +6901,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return;
     }
 
-    // 드롭 지점(스테이지 좌표) → 거기에 중앙을 맞춰 배치한다.
     const placeAt = (
-      src: string,
-      width: number,
-      height: number,
-      isAnimatedGif = false,
-      elementPatch?: Partial<ImageEl> & { name?: string },
-      fixedPoint?: { x: number; y: number }
+      src: string, width: number, height: number, isAnimatedGif = false,
+      elementPatch?: Partial<ImageEl> & { name?: string }, fixedPoint?: { x: number; y: number },
     ) => {
       const { x, y } = fixedPoint ?? dropStagePoint();
       const placed = createCanvasImageElement({
-        id: uid(),
-        src,
-        canvasWidth: CANVAS_W,
-        canvasHeight: canvasH,
-        sourceWidth: width,
-        sourceHeight: height,
-        placement: {
-          anchor: { x, y },
-          bounds: { x: 0, y: 0, width: CANVAS_W, height: canvasH },
-          inset: 40,
-        },
+        id: uid(), src, canvasWidth: CANVAS_W, canvasHeight: canvasH, sourceWidth: width, sourceHeight: height,
+        placement: { anchor: { x, y }, bounds: { x: 0, y: 0, width: CANVAS_W, height: canvasH }, inset: 40 },
       });
       setError(null);
-      return addEl({
-        ...placed,
-        ...(isAnimatedGif ? { isAnimatedGif: true } : {}),
-        ...elementPatch,
-      });
+      return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
     };
 
     // 1) 외부 이미지 파일 드롭(데스크톱에서 끌어다 놓기) — ⌘V 붙여넣기와 동일하게 추가.
     if (imageFile) {
-      const targetPageId = activePage.id;
-      const targetMasterEditMode = masterEditMode;
-      const externalDropPoint = dropStagePoint();
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, externalDropPoint = dropStagePoint();
       try {
         const { src, width, height, isAnimatedGif } = await loadStudioCanvasImageFile(imageFile);
         if (!isStudioPasteScopeCurrent({
-          mutationAllowed: canApplyStudioMutation(mutationTicket),
-          reviewLocked: activeSurfaceReviewLockedRef.current,
-          targetPageId,
-          currentPageId: currentPageIdRef.current,
-          targetMasterEditMode,
-          currentMasterEditMode: masterEditModeRef.current,
+          mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
+          targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
         })) return;
         placeAt(src, width, height, isAnimatedGif, undefined, externalDropPoint);
       } catch (err) {
@@ -8143,62 +6933,43 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // 2) 내부 에셋 패널에서 드래그한 경우.
     if (!assetData) return;
     try {
-      const targetPageId = activePage.id;
-      const targetMasterEditMode = masterEditMode;
-      // Freeze the visual target before the lazy parser boundary. Zoom, scroll or page changes
-      // while the chunk arrives must not move a drop that the artist already completed.
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
       const assetDropPoint = dropStagePoint();
       const { parseStudioAssetDragPayload } = await import("./studio-shared-asset-drag");
       if (!isStudioPasteScopeCurrent({
-        mutationAllowed: canApplyStudioMutation(mutationTicket),
-        reviewLocked: activeSurfaceReviewLockedRef.current,
-        targetPageId,
-        currentPageId: currentPageIdRef.current,
-        targetMasterEditMode,
-        currentMasterEditMode: masterEditModeRef.current,
+        mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
+        targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
       })) return;
       const payload = parseStudioAssetDragPayload(assetData);
       if (!payload) return;
       if (payload.source === "community") {
         const asset = shared.find((candidate) => candidate.id === payload.assetId);
         if (!asset) {
-          setError(t("studio.hostStatus.sharedAssetListChanged", "공유 에셋 목록이 바뀌었습니다. 목록을 새로고침한 뒤 다시 시도해 주세요."));
+          setError(t("studio.hostStatus.sharedAssetListChanged", "공유 소재 목록이 바뀌었어요. 목록을 새로고침한 뒤 다시 시도해 주세요."));
           return;
         }
         const communityAssetCredit = createStudioCommunityAssetCredit({
-          assetId: asset.id,
-          authorName: asset.author.name,
-          license: asset.license,
-          licenseLabel: asset.licenseLabel,
-          licenseUrl: asset.licenseUrl,
-          attributionText: asset.attributionText,
-          containsAi: asset.containsAi,
+          assetId: asset.id, authorName: asset.author.name, license: asset.license, licenseLabel: asset.licenseLabel,
+          licenseUrl: asset.licenseUrl, attributionText: asset.attributionText, containsAi: asset.containsAi,
         });
         if (!communityAssetCredit) {
-          setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 에셋은 캔버스에 추가할 수 없습니다."));
+          setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 소재는 캔버스에 추가할 수 없어요."));
           return;
         }
         const content = await loadCommunityAssetContent(asset);
         if (!isStudioPasteScopeCurrent({
-          mutationAllowed: canApplyStudioMutation(mutationTicket),
-          reviewLocked: activeSurfaceReviewLockedRef.current,
-          targetPageId,
-          currentPageId: currentPageIdRef.current,
-          targetMasterEditMode,
-          currentMasterEditMode: masterEditModeRef.current,
+          mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
+          targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
         })) return;
         const inserted = placeAt(content.dataUrl, content.width, content.height, false, {
-          name: asset.name,
-          communityAssetCredit,
+          name: asset.name, communityAssetCredit,
         }, assetDropPoint);
         if (inserted) recordCommunityAssetUse(asset.id);
         return;
       }
-      if (payload.source === "local") {
-        placeAt(payload.src, payload.width, payload.height, false, undefined, assetDropPoint);
-      }
+      if (payload.source === "local") placeAt(payload.src, payload.width, payload.height, false, undefined, assetDropPoint);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 에셋 원본을 불러오지 못했어요."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 소재 원본을 불러오지 못했어요."));
     }
   };
 
@@ -8277,23 +7048,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     liveDraftLayerRef.current?.drawScene();
   }
 
-  function failStudioHokusaiLiveStroke(
-    state: StudioHokusaiPinnedLiveStroke,
-    reason: string,
-  ): void {
-    if (state.failed) return;
-    if (state.transactionCommitted) {
-      releaseStudioHokusaiLivePresentation(state);
-      return;
-    }
-    state.failed = true;
-    state.abortController.abort();
-    hokusaiLiveOverlaySurfaceRef.current?.renderer.clear();
-    hokusaiLiveOverlayVisibleRef.current = false;
-    clearStudioHokusaiRetainedDraftPixels(state);
-    setError(
-      t("studio.hostStatus.hokusaiEngineLost", { reason }, "선택한 Hokusai 엔진을 유지하지 못해 이 획을 저장하지 않습니다. 다른 렌더러로 자동 전환하지 않습니다. {reason}"),
-    );
+  function failStudioHokusaiLiveStroke(state: StudioHokusaiPinnedLiveStroke, reason: string): void {
+    runStudioFailHokusaiLiveStroke({
+      state, releaseStudioHokusaiLivePresentation, hokusaiLiveOverlaySurfaceRef,
+      hokusaiLiveOverlayVisibleRef, clearStudioHokusaiRetainedDraftPixels, setError,
+      errorMessage: t("studio.hostStatus.hokusaiEngineLost", { reason }, "선택한 Hokusai 엔진을 유지하지 못해 이 획을 저장하지 않아요. 다른 렌더러로 자동 전환하지 않아요. {reason}"),
+    });
   }
 
   function releaseStudioHokusaiLivePresentation(
@@ -8359,38 +7119,16 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       }
       failStudioHokusaiLiveStroke(
         active,
-        "캔버스 보기 배율·스크롤 또는 표면 크기가 획 도중 바뀌었습니다.",
+        "캔버스 보기 배율·스크롤 또는 표면 크기가 획 도중 바뀌었어요.",
       );
     }
   }
 
-  function appendStudioHokusaiAuthoritativeSuffix(
-    element: DrawEl,
-    requestedStartSampleIndex: number,
-  ): void {
-    const state = hokusaiLiveStrokeRef.current;
-    if (!state || state.failed || state.finishing || state.strokeId !== element.id) return;
-    const sampleCount = Math.floor(element.points.length / 2);
-    const start = Math.max(
-      state.forwardedSampleCount,
-      Math.max(0, Math.floor(requestedStartSampleIndex)),
-    );
-    if (sampleCount <= start) return;
-    const samples = studioHokusaiSamplesFromDrawElement(element, start);
-    state.forwardedSampleCount = sampleCount;
-    if (samples.length === 0) return;
-    if (!state.session) {
-      state.queuedSamples.push(...samples);
-      return;
-    }
-    try {
-      state.lastAppendedSequence = state.session.append(samples);
-    } catch (cause) {
-      failStudioHokusaiLiveStroke(
-        state,
-        cause instanceof Error ? cause.message : t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했습니다."),
-      );
-    }
+  function appendStudioHokusaiAuthoritativeSuffix(element: DrawEl, requestedStartSampleIndex: number): void {
+    runStudioAppendHokusaiAuthoritativeSuffix({
+      element, requestedStartSampleIndex, hokusaiLiveStrokeRef, failStudioHokusaiLiveStroke,
+      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했어요."),
+    });
   }
 
   function beginStudioHokusaiLiveStroke(element: DrawEl): boolean {
@@ -8457,7 +7195,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (hokusaiLiveStrokeRef.current !== state || state.failed) return;
         const currentSurface = hokusaiLiveOverlaySurfaceRef.current;
         if (!currentSurface || currentSurface.binding.surfaceKey !== state.surfaceKey) {
-          failStudioHokusaiLiveStroke(state, "라이브 표면의 좌표계가 변경되었습니다.");
+          failStudioHokusaiLiveStroke(state, "라이브 표면의 좌표계가 바뀌었어요.");
           return;
         }
         const presented = currentSurface.renderer.present(
@@ -8465,7 +7203,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           currentSurface.binding.projection,
         );
         if (presented.status !== "presented") {
-          failStudioHokusaiLiveStroke(state, t("studio.hostStatus.textureFramePresentFailed", "질감 프레임을 캔버스에 표시하지 못했습니다."));
+          failStudioHokusaiLiveStroke(state, t("studio.hostStatus.textureFramePresentFailed", "질감 프레임을 캔버스에 표시하지 못했어요."));
           return;
         }
         if (frame.phase === "live") {
@@ -8497,7 +7235,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         } catch (cause) {
           failStudioHokusaiLiveStroke(
             state,
-            cause instanceof Error ? cause.message : t("studio.hostStatus.initialSampleSendFailed", "초기 샘플 전송에 실패했습니다."),
+            cause instanceof Error ? cause.message : t("studio.hostStatus.initialSampleSendFailed", "초기 샘플 전송에 실패했어요."),
           );
         }
       }
@@ -8505,7 +7243,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (hokusaiLiveStrokeRef.current !== state || state.failed) return;
       failStudioHokusaiLiveStroke(
         state,
-        cause instanceof Error ? cause.message : t("studio.hostStatus.naturalMediaWorkerStartFailed", "자연매체 Worker를 시작하지 못했습니다."),
+        cause instanceof Error ? cause.message : t("studio.hostStatus.naturalMediaWorkerStartFailed", "자연매체 Worker를 시작하지 못했어요."),
       );
     });
     appendStudioHokusaiAuthoritativeSuffix(element, 0);
@@ -8596,27 +7334,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     state: StudioLivingInkPinnedStroke,
     receipt: StudioLivingInkOverlayPresentationReceipt,
   ): void {
-    if (livingInkStrokeRef.current !== state || state.failed) return;
-    if (!studioStrokeSurfaceRouteSuppressesDraft(state.route, {
-      routeKey: receipt.routeKey,
-      kind: "living-ink",
-      status: receipt.status,
-    })) return;
-    const canvas = livingInkOverlaySurfaceRef.current?.binding.canvas;
-    if (canvas) {
-      canvas.setAttribute("data-studio-living-ink-active", "true");
-      canvas.setAttribute("data-studio-living-ink-presentation", "presented");
-      canvas.setAttribute("data-studio-living-ink-route-key", receipt.routeKey);
-      canvas.setAttribute("data-studio-living-ink-display-sha256", receipt.displaySha256);
-      canvas.setAttribute("data-studio-living-ink-presentation-revision", String(receipt.revision));
-    }
-    if (!state.overlayPresented) {
-      state.overlayPresented = true;
-      livingInkOverlayVisibleRef.current = true;
-      // The first accepted material frame is the selected provider's sole presentation authority;
-      // retained input geometry was never exposed as a Konva substitute.
-      clearStudioLivingInkRetainedDraftPixels(state);
-    }
+    runStudioLivingInkOverlayPresented({
+      state, receipt, activeStroke: livingInkStrokeRef.current,
+      canvas: livingInkOverlaySurfaceRef.current?.binding.canvas,
+      overlayVisibleRef: livingInkOverlayVisibleRef, clearRetainedDraftPixels: clearStudioLivingInkRetainedDraftPixels,
+    });
   }
 
   function clearStudioLivingInkRetainedDraftPixels(
@@ -8646,7 +7368,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     clearStudioLivingInkRetainedDraftPixels(state);
     void livingInkCoordinatorRef.current.cancelStroke(state.strokeId);
     setError(
-      t("studio.hostStatus.livingInkEngineLost", { reason }, "선택한 Living Ink 엔진을 유지하지 못해 이 획을 저장하지 않습니다. 다른 렌더러로 자동 전환하지 않습니다. {reason}"),
+      t("studio.hostStatus.livingInkEngineLost", { reason }, "선택한 Living Ink 엔진을 유지하지 못해 이 획을 저장하지 않아요. 다른 렌더러로 자동 전환하지 않아요. {reason}"),
     );
   }
 
@@ -8711,8 +7433,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkCanonicalHandoffTimerRef.current = null;
       if (!expected || livingInkCanonicalHandoffRef.current !== expected) return;
       const message = [
-        t("studio.hostStatus.livingInkHashVerifyFailed", "수채 번짐 저장 PNG의 실제 바이트 해시와 메인 캔버스 표시 영수증을 확인하지 못했습니다."),
-        t("studio.hostStatus.livingInkSurfaceKept", "물리 표면은 화면에 그대로 보존되며 실행 취소 후 다시 시도할 수 있습니다."),
+        t("studio.hostStatus.livingInkHashVerifyFailed", "수채 번짐 저장 PNG의 실제 바이트 해시와 메인 캔버스 표시 영수증을 확인하지 못했어요."),
+        t("studio.hostStatus.livingInkSurfaceKept", "물리 표면은 화면에 그대로 보존되며 실행 취소 후 다시 시도할 수 있어요."),
       ].join(" ");
       setError(message);
       void livingInkCoordinatorRef.current.failClosed(message);
@@ -8739,53 +7461,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     releaseStudioLivingInkPresentation(handoff.token);
   }
 
-  function setLivingInkOverlaySurface(
-    binding: StudioLivingInkOverlaySurfaceBinding | null,
-  ): void {
-    const previous = livingInkOverlaySurfaceRef.current;
-    if (
-      previous?.binding.canvas === binding?.canvas
-      && previous?.binding.surfaceKey === binding?.surfaceKey
-    ) return;
-    previous?.renderer.dispose();
-    livingInkOverlaySurfaceRef.current = binding
-      ? { binding, renderer: new StudioLivingInkOverlayRenderer(binding.canvas) }
-      : null;
-    if (binding) binding.canvas.setAttribute("data-studio-living-ink-active", "false");
-    const active = livingInkStrokeRef.current;
-    if (active && !active.failed && active.surfaceKey !== binding?.surfaceKey) {
-      if (active.transactionCommitted) {
-        releaseStudioLivingInkPresentation(livingInkCanonicalHandoffRef.current?.token);
-      } else {
-        failStudioLivingInkStroke(
-          active,
-          "캔버스 보기 배율·스크롤 또는 물리 표면이 획 도중 변경되었습니다.",
-        );
-      }
-    }
+  function setLivingInkOverlaySurface(binding: StudioLivingInkOverlaySurfaceBinding | null): void {
+    runStudioSetLivingInkOverlaySurface({
+      binding, surfaceRef: livingInkOverlaySurfaceRef, activeStroke: livingInkStrokeRef.current,
+      canonicalHandoffToken: livingInkCanonicalHandoffRef.current?.token,
+      releasePresentation: releaseStudioLivingInkPresentation, failStroke: failStudioLivingInkStroke,
+    });
   }
 
-  function livingInkSelectionSnapshot(
-    config: StudioLivingInkExecutionConfig,
-  ): StudioLivingInkSelectionMask | null {
-    if (!isSelectionUsable(pixelSelRef.current)) return null;
-    const selectedElement = activeElementsRef.current.find(({ id }) => id === selectedIdRef.current);
-    if (
-      !selectedElement
-      || selectedElement.type !== "image"
-      || selectedElement.livingInkReceipt?.pageId !== currentPageIdRef.current
-      || selectedElement.x !== 0
-      || selectedElement.y !== 0
-    ) return null;
-    const alpha = selectionToMask(pixelSelRef.current, config.fieldWidth, config.fieldHeight, {
-      featherScale: config.fieldWidth / Math.max(1, selectedElement.width),
-    });
-    if (alpha.length !== config.fieldWidth * config.fieldHeight) return null;
-    return Object.freeze({
-      kind: "studio-living-ink-selection-mask",
-      version: 1,
-      bounds: Object.freeze({ x: 0, y: 0, width: config.fieldWidth, height: config.fieldHeight }),
-      coverage: Object.freeze(Array.from(alpha, (value) => value / 255)),
+  function livingInkSelectionSnapshot(config: StudioLivingInkExecutionConfig): StudioLivingInkSelectionMask | null {
+    return deriveStudioLivingInkSelectionSnapshot({
+      config, pixelSelection: pixelSelRef.current, elements: activeElementsRef.current,
+      selectedId: selectedIdRef.current, currentPageId: currentPageIdRef.current,
     });
   }
 
@@ -8873,41 +7560,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
   }
 
-  function appendStudioLivingInkAuthoritativeSuffix(
-    element: DrawEl,
-    requestedStartSampleIndex: number,
-  ): void {
-    const state = livingInkStrokeRef.current;
-    const config = livingInkConfigRef.current;
-    if (!state || !config || state.failed || state.finishing || state.strokeId !== element.id) return;
-    const claim = claimStudioStrokeSurfaceLifecycle(state.route, {
-      phase: "append",
-      routeKey: state.route.routeKey,
-      strokeId: state.strokeId,
-      kind: "living-ink",
+  function appendStudioLivingInkAuthoritativeSuffix(element: DrawEl, requestedStartSampleIndex: number): void {
+    runStudioAppendLivingInkAuthoritativeSuffix({
+      element, requestedStartSampleIndex, livingInkStrokeRef, livingInkConfigRef,
+      livingInkCoordinatorRef, failStudioLivingInkStroke,
+      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했어요."),
     });
-    if (claim.status !== "owned") {
-      failStudioLivingInkStroke(state, "추가 샘플의 route가 pointer-down 영수증과 다릅니다.");
-      return;
-    }
-    const sampleCount = Math.floor(element.points.length / 2);
-    const start = Math.max(state.forwardedSampleCount, Math.max(0, requestedStartSampleIndex));
-    if (sampleCount <= start) return;
-    const samples = studioLivingInkSamplesFromDrawElement(
-      element,
-      start,
-      config.fieldWidth / CANVAS_W,
-    );
-    state.forwardedSampleCount = sampleCount;
-    if (
-      samples.length > 0
-      && !livingInkCoordinatorRef.current.append(state.strokeId, state.route.routeKey, samples)
-    ) {
-      failStudioLivingInkStroke(
-        state,
-        livingInkCoordinatorRef.current.capacityDiagnostic ?? t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했습니다."),
-      );
-    }
   }
 
   const livingInkCanonicalImage = elements.find((element): element is ImageEl =>
@@ -8936,7 +7594,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       // publishing `ready` over this unavailable state.
       void livingInkCoordinatorRef.current.dispose();
       setLivingInkState("unavailable");
-      setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장합니다.");
+      setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장해요.");
       return;
     }
     const freshPlan = planStudioLivingInkProductExecutionConfig({
@@ -8947,7 +7605,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
     const config = receipt?.config ?? (freshPlan.ok ? freshPlan.config : null);
     const qualityFailure = receipt && !studioLivingInkConfigMeetsProductQualityFloor(receipt.config)
-      ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았습니다."
+      ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았어요."
       : !freshPlan.ok ? freshPlan.message : null;
     if (!config || qualityFailure) {
       livingInkAuthorityVerificationEpochRef.current += 1;
@@ -8957,7 +7615,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkRejectedAuthorityRef.current = null;
       livingInkConfigRef.current = null;
       setLivingInkState("unavailable");
-      setLivingInkStateMessage(qualityFailure ?? translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없습니다."));
+      setLivingInkStateMessage(qualityFailure ?? translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없어요."));
       if (qualityFailure) setError(qualityFailure);
       void livingInkCoordinatorRef.current.dispose();
       return;
@@ -8976,7 +7634,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkConfigRef.current = null;
       setLivingInkState("failed");
       setLivingInkStateMessage(
-        translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했습니다. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화합니다."),
+        translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했어요. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화해요."),
       );
       return;
     }
@@ -9003,7 +7661,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           coordinatorState: livingInkCoordinatorRef.current.state,
         })) return;
         setLivingInkState("loading");
-        setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중입니다.");
+        setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중이에요.");
         const authority = await verifyStudioLivingInkCanonicalImageAuthority({
           image: canonicalImage,
           expectedPageId: activePage.id,
@@ -9013,7 +7671,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         if (!authority.ok) {
           const message = [
             authority.message,
-            "PNG는 화면에 보존하지만 물·정착 편집 권한은 비활성화했습니다.",
+            "PNG는 화면에 보존하지만 물·정착 편집 권한은 비활성화했어요.",
           ].join(" ");
           livingInkAcceptedAuthorityRef.current = null;
           livingInkRejectedAuthorityRef.current = null;
@@ -9042,7 +7700,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (!ready && receipt) {
         livingInkAcceptedAuthorityRef.current = null;
         setError(
-          translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했습니다."),
+          translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했어요."),
         );
         return;
       }
@@ -9058,7 +7716,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (!isCurrent() || (cause instanceof DOMException && cause.name === "AbortError")) return;
       const message = cause instanceof Error
         ? cause.message
-        : translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했습니다.");
+        : translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했어요.");
       livingInkAcceptedAuthorityRef.current = null;
       livingInkRejectedAuthorityRef.current = null;
       livingInkConfigRef.current = null;
@@ -9083,23 +7741,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     livingInkReplayToken,
   ]);
 
-  useEffect(() => () => {
-    livingInkOverlaySurfaceRef.current?.renderer.dispose();
-    livingInkOverlaySurfaceRef.current = null;
-    livingInkStrokeRef.current = null;
-    livingInkOverlayVisibleRef.current = false;
-    livingInkAcceptedAuthorityRef.current = null;
-    livingInkRejectedAuthorityRef.current = null;
-    livingInkAuthorityVerificationEpochRef.current += 1;
-    livingInkAuthorityVerificationAbortRef.current?.abort();
-    livingInkAuthorityVerificationAbortRef.current = null;
-    livingInkWaterNoopStrokeIdsRef.current.clear();
-    if (livingInkCanonicalHandoffTimerRef.current !== null) {
-      globalThis.clearTimeout(livingInkCanonicalHandoffTimerRef.current);
-      livingInkCanonicalHandoffTimerRef.current = null;
-    }
-    void livingInkCoordinatorRef.current.dispose();
-  }, []);
+  useEffect(() => runStudioLivingInkUnmountCleanup({
+    livingInkOverlaySurfaceRef, livingInkStrokeRef, livingInkOverlayVisibleRef,
+    livingInkAcceptedAuthorityRef, livingInkRejectedAuthorityRef,
+    livingInkAuthorityVerificationEpochRef, livingInkAuthorityVerificationAbortRef,
+    livingInkWaterNoopStrokeIdsRef, livingInkCanonicalHandoffTimerRef, livingInkCoordinatorRef,
+  }), []);
   const drawingStabilizerRef = useRef<StudioStrokeStabilizerState | null>(null);
   /**
    * Mutable lazy-brush authority is isolated from the legacy pure state ref. Only real precision
@@ -9125,8 +7772,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     isometricAngleDeg: number;
     advancedRuler: StudioAdvancedRuler | null;
   } | null>(null);
-  const pendingStrokeAdmissionScopeRef = useRef({ documentKey: autosaveKey, pageId: activePage.id, generation: collaborationAccessRef.current.documentGeneration });
-  pendingStrokeAdmissionScopeRef.current = { documentKey: autosaveKey, pageId: activePage.id, generation: collaborationAccessRef.current.documentGeneration };
+  const pendingStrokeAdmissionScopeRef = useRef({ documentKey: autosaveKey });
+  pendingStrokeAdmissionScopeRef.current = { documentKey: autosaveKey };
   const pendingCatalogInputRef = useRef<StudioPendingCatalogInput | null>(null);
   const [catalogSelectionRevision, setCatalogSelectionRevision] = useState(0);
   const pendingCatalogInput = useCallback((): StudioPendingCatalogInput => {
@@ -9161,13 +7808,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const records = await repository.loadUnrestored(catalogInputOwnerScope, autosaveKey);
       if (cancelled || !stageRef.current) return;
       pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
-    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지됩니다.")); });
+    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요.")); });
     return () => { cancelled = true; };
   }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
   const pendingStrokeAdmissionRef = useRef<StudioPendingStrokeAdmissionQueue | null>(null);
   const pendingStrokeAdmission = (): StudioPendingStrokeAdmissionQueue => {
     pendingStrokeAdmissionRef.current ??= new StudioPendingStrokeAdmissionQueue({
-      currentScope: () => ({ ...pendingStrokeAdmissionScopeRef.current, pageId: currentPageIdRef.current, generation: collaborationAccessRef.current.documentGeneration }),
+      currentScope: () => ({ ...pendingStrokeAdmissionScopeRef.current, pageId: currentPageIdRef.current, generation: collaborationAccessRef.current.documentGeneration, accessGeneration: collaborationAccessRef.current.accessGeneration }),
       activeStrokeId: () => drawingRef.current?.id ?? null,
     });
     return pendingStrokeAdmissionRef.current;
@@ -9219,7 +7866,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setError(
       cause instanceof Error
         ? `실시간 획 전송: ${cause.message}`
-        : t("studio.hostStatus.liveStrokeTeamDocFailed", "실시간 획을 팀 문서에 추가하지 못했습니다.")
+        : t("studio.hostStatus.liveStrokeTeamDocFailed", "실시간 획을 팀 문서에 추가하지 못했어요.")
     );
   };
   const drawingCrdtPublisherRef = useRef<StudioCrdtLiveStrokePublisher<DrawEl>>(null as never);
@@ -9366,7 +8013,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ): void {
     rejectActiveSelectedLiveSurface(
       "WebGPU 라이브 잉크",
-      t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않습니다."),
+      t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않아요."),
       strokeId,
       reason,
     );
@@ -9585,7 +8232,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setStudioCommentInteractionNotice(null);
     if (!canCreateStudioComment) {
       openStudioCommentInbox();
-      announceDrawingShortcut(t("studio.hostStatus.commentPermissionInboxOpened", "댓글 작성 권한이 없어 검토함을 열었습니다"));
+      announceDrawingShortcut(t("studio.hostStatus.commentPermissionInboxOpened", "댓글 작성 권한이 없어 검토함을 열었어요"));
       return;
     }
     preloadStudioPointCommentComposer();
@@ -9640,60 +8287,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
    * `openColorWheelAt`, `setStrokeWidth`), so the HUD and the context bar add a
    * *surface*, never a second implementation.
    */
-  const studioOnCanvasSurfaceHandlers = useStudioStableHandlers({
-    onStrokeWidthChange: (next: number) => setStrokeWidth(next),
-    onOpacityChange: (next: number) => setBrushOpacity(next),
-    onOpenColorWheel: (clientX: number, clientY: number) =>
-      openColorWheelAt(clientX, clientY),
-    onToggleEraser: () => executeQuickAction(drawMode === "eraser" ? "pen" : "eraser"),
-    onQuickAction: (action: StudioQuickActionId) => executeQuickAction(action),
-    onReorder: (direction: "front" | "back" | "forward" | "backward") =>
-      reorder(direction),
-    onAlign: (mode: StudioSelectionAlignMode) => alignSelected(mode),
-    getCanvasRect: (): StudioSurfaceRect | null => {
-      const wrap = wrapRef.current;
-      if (!wrap?.isConnected) return null;
-      const rect = wrap.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0
-        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-        : null;
-    },
-    getSelectionRect: (): StudioSurfaceRect | null => {
-      const host = zoomHostRef.current;
-      if (!host?.isConnected || canvasH <= 0) return null;
-      const ids = currentCanvasSelectionIds();
-      if (ids.length === 0) return null;
-      let minX = Number.POSITIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY;
-      let maxX = Number.NEGATIVE_INFINITY;
-      let maxY = Number.NEGATIVE_INFINITY;
-      for (const id of ids) {
-        const element = elementById.get(id);
-        if (!element) continue;
-        const bounds = elBounds(element);
-        minX = Math.min(minX, bounds.x);
-        minY = Math.min(minY, bounds.y);
-        maxX = Math.max(maxX, bounds.x + bounds.w);
-        maxY = Math.max(maxY, bounds.y + bounds.h);
-      }
-      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
-      const hostRect = host.getBoundingClientRect();
-      if (!(hostRect.width > 0) || !(hostRect.height > 0)) return null;
-      return projectStudioDocumentRectToClient({
-        documentWidth: CANVAS_W,
-        documentHeight: canvasH,
-        canvasFlipH,
-        canvasRotation,
-        rect: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
-        hostRect: {
-          left: hostRect.left,
-          top: hostRect.top,
-          width: hostRect.width,
-          height: hostRect.height,
-        },
-      });
-    },
-  });
+  const studioOnCanvasSurfaceHandlers = useStudioStableHandlers(buildStudioOnCanvasSurfaceHandlers({
+    setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
+    reorder: (d) => reorder(d), alignSelected: (m) => alignSelected(m), wrapRef, zoomHostRef, canvasH, currentCanvasSelectionIds,
+    elementById, canvasFlipH, canvasRotation,
+  }));
   /** Marquee wins when present; otherwise the single selection. */
   const currentCanvasSelectionCount = marqueeIds.length > 0
     ? marqueeIds.length
@@ -9760,54 +8358,20 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   liveInkPredictionRendererRef.current ??= new StudioLiveInkPredictionRenderer();
   // Drop cached just-encoded raster surfaces and clear live overlay bitmaps when leaving Studio
   // so multi-megapixel canvases cannot outlive the route.
-  useEffect(() => {
-    return () => {
-      try {
-        clearStudioRasterEditSurfaces();
-      } catch {
-        // Cleanup runs during unmount; a torn-down environment must not throw.
-      }
-      try {
-        liveDynamicBrushOverlayRendererRef.current?.clear?.();
-        liveRetainedMediaOverlayRendererRef.current?.clear?.();
-        liveStampOverlayRendererRef.current?.clear?.();
-        liveWetInkOverlayRendererRef.current?.clear?.();
-        liveInkOverlayRendererRef.current?.clear?.();
-        liveInkPredictionRendererRef.current?.clear?.();
-      } catch {
-        // Overlay may already be torn down with the stage.
-      }
-    };
-  }, []);
+  useEffect(() => runStudioRasterOverlayUnmountCleanup({
+    liveDynamicBrushOverlayRendererRef, liveRetainedMediaOverlayRendererRef,
+    liveStampOverlayRendererRef, liveWetInkOverlayRendererRef,
+    liveInkOverlayRendererRef, liveInkPredictionRendererRef,
+  }), []);
   // Google Ink owns only a replaceable predicted mesh tail. The already-selected live-ink/Konva
   // surface remains the sole authoritative paint owner; preview failure never changes providers.
   const inkMeshLivePreviewModuleRef = useRef<StudioInkMeshLivePreviewModule | null>(null);
   const inkMeshLivePreviewRuntimeRef = useRef<StudioInkMeshLivePreviewRuntime | null>(null);
   const [inkMeshLivePreviewRuntime, setInkMeshLivePreviewRuntime] =
     useState<StudioInkMeshLivePreviewRuntime | null>(null);
-  useEffect(() => {
-    let mounted = true;
-    void loadStudioInkMeshLivePreviewModule()
-      .then((module) => {
-        if (!mounted) return;
-        const runtime = new module.StudioInkMeshLivePreviewRuntime();
-        inkMeshLivePreviewModuleRef.current = module;
-        inkMeshLivePreviewRuntimeRef.current = runtime;
-        setInkMeshLivePreviewRuntime(runtime);
-      })
-      .catch((cause: unknown) => {
-        if (import.meta.env.DEV) {
-          console.warn("Studio Ink Mesh preview is unavailable; Canvas ink remains active.", cause);
-        }
-      });
-    return () => {
-      mounted = false;
-      const runtime = inkMeshLivePreviewRuntimeRef.current;
-      inkMeshLivePreviewRuntimeRef.current = null;
-      inkMeshLivePreviewModuleRef.current = null;
-      runtime?.dispose();
-    };
-  }, []);
+  useEffect(() => runStudioInkMeshPreviewEffect({
+    inkMeshLivePreviewModuleRef, inkMeshLivePreviewRuntimeRef, setInkMeshLivePreviewRuntime,
+  }), []);
   // The Canvas append path mutates one pressure array for the duration of a stroke. Cache the
   // alias-mapped prefix and extend only its new suffix, otherwise remapping the full history on
   // every pointer frame would reintroduce O(N²) work for long fineliner/marker strokes.
@@ -9823,41 +8387,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   } | null>(null);
   const liveBrushPressureSamplesFor = (
     el: DrawEl,
-    sourcePointCount = Math.floor(el.points.length / 2)
-  ): number[] => {
-    const cache = liveBrushPressureCacheRef.current;
-    const sourceLength = el.pressures?.length ?? 0;
-    if (
-      cache
-      && cache.strokeId === el.id
-      && cache.brush === el.brush
-      && cache.mode === el.mode
-      && cache.pressureModel === el.pressureModel
-      && cache.source === el.pressures
-      && sourcePointCount >= cache.pointCount
-      && sourceLength >= cache.sourceLength
-    ) {
-      const mapped = cache.mapped;
-      for (let index = cache.pointCount; index < sourcePointCount; index += 1) {
-        mapped.push(studioLiveBrushPressure(el, el.pressures?.[index]));
-      }
-      cache.sourceLength = sourceLength;
-      cache.pointCount = sourcePointCount;
-      return mapped;
-    }
-    const mapped = studioLiveBrushPressureSamples(el, sourcePointCount);
-    liveBrushPressureCacheRef.current = {
-      strokeId: el.id,
-      brush: el.brush,
-      mode: el.mode,
-      pressureModel: el.pressureModel,
-      source: el.pressures,
-      sourceLength,
-      pointCount: sourcePointCount,
-      mapped,
-    };
-    return mapped;
-  };
+    sourcePointCount = Math.floor(el.points.length / 2),
+  ): number[] => resolveStudioLiveBrushPressureSamples(liveBrushPressureCacheRef, el, sourcePointCount);
   const predictedInkTailStateRef = useRef<StudioPredictedInkTailState | null>(null);
   const rawPenInkPreviewStateRef = useRef<StudioRawPenInkPreviewState | null>(null);
   const rawPenInkPreviewGenerationRef = useRef(0);
@@ -9885,12 +8416,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const flushPendingStrokeCommitsRef = useRef<() => boolean>(() => true);
   const discardPendingStrokeCommitsRef = useRef<() => void>(() => {});
   // GPU 파인 획의 지연 표면 유지: 커밋 동기화 전까지 엔진에 함께 공급되는 확정 획들.
-  /**
-   * Set only while a pointer-down is completing the PREVIOUS stroke's deferred commit. The flush
-   * normally refuses to run while a stroke is armed (a commit render must never interrupt a
-   * gesture); at admission time the new stroke has not painted anything yet, and the previous
-   * stroke's idle window is over by definition.
-   */
+  // 새 획을 받는 pointerdown이 직전 획을 확정할 때만 활성화한다.
+  // 이미 그리고 있는 획의 도중에는 커밋 렌더가 끼어들 수 없다.
   const strokeAdmissionCommitFlushRef = useRef(false);
   const pendingGpuStrokesRef = useRef<StudioGpuStroke[]>([]);
   // Symmetry can fan one DrawEl out to several GPU operations. Retain that exact grouping so a
@@ -9969,43 +8496,47 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     );
   }
 
-  function persistAcceptedSelectedGpuFinalReceipt(
-    strokeId: string,
-    requestId: string,
-  ): void {
+  function persistAcceptedSelectedGpuFinalReceipt(strokeId: string, requestId: string): void {
     if (gpuFinalReceiptRequestIdsRef.current.get(strokeId) !== requestId) return;
     if (!hasExactSelectedGpuFinalReceipt(strokeId)) return;
     if (gpuFinalReceiptStrokeRef.current?.id === strokeId) {
-      // An asynchronous post-contact receipt still owns the pointer-down watchdog epoch. Feed the
-      // exact identity before durability work; stale receipts cannot clear this deadline.
+      // 종료 영수증이 이 획의 것일 때만 watchdog을 해제한다.
       gpuPinReceiptWatchdog().receipt(requestId);
       applyLiveStrokeBackendPresentationEffects();
     }
     globalThis.queueMicrotask(() => {
       const pending = pendingStrokeCommitsRef.current;
       const stroke = pending?.strokes.find((candidate) => candidate.id === strokeId);
-      if (!pending || !stroke) return;
+      if (!pending || !stroke || gpuFinalReceiptRequestIdsRef.current.get(strokeId) !== requestId) return;
       if (!hasExactSelectedGpuFinalReceipt(strokeId)) return;
-      if (gpuFinalCrdtPublishedRequestIdsRef.current.get(strokeId) !== requestId) {
+      const firstPublication = gpuFinalCrdtPublishedRequestIdsRef.current.get(strokeId) !== requestId;
+      if (firstPublication) {
         try {
-          // The pointer-release path cancelled its scheduled live suffix before it could flush.
-          // Replace/finalize the exact completed record now that the selected GPU operation has
-          // material proof; no speculative CRDT geometry becomes a durable finalized stroke.
-          studioCrdtDocumentRef.current?.replaceStroke(
-            studioDrawElementToCrdtStroke(pending.pageId, stroke),
-          );
+          // pointerup이 취소한 live suffix까지 포함한 최종 기록을 정확한 GPU 영수증으로 확정한다.
+          studioCrdtDocumentRef.current?.replaceStroke(studioDrawElementToCrdtStroke(pending.pageId, stroke));
           gpuFinalCrdtPublishedRequestIdsRef.current.set(strokeId, requestId);
         } catch (cause) {
           setError(
             cause instanceof Error
               ? `WebGPU 최종 획 동기화: ${cause.message}`
-              : t("studio.hostStatus.webgpuStrokeSyncFailed", "WebGPU 최종 획을 협업 문서에 동기화하지 못했습니다."),
+              : t("studio.hostStatus.webgpuStrokeSyncFailed", "WebGPU 최종 획을 협업 문서에 동기화하지 못했어요."),
           );
           cancelRejectedSelectedGpuPendingStroke(strokeId, "crdt-sync-failed");
           return;
         }
       }
       persistPendingStrokeEmergencyAutosaveRef.current("pointerup");
+      if (!firstPublication || pending.strokes.length !== 1) return;
+      const generation = collaborationAccessRef.current.documentGeneration;
+      scheduleIdle(() => {
+        if (!editorMountedRef.current || drawingRef.current || documentSaveInFlightRef.current) return;
+        const access = collaborationAccessRef.current;
+        if (access.locked || access.documentGeneration !== generation || currentPageIdRef.current !== pending.pageId) return;
+        if (pendingStrokeCommitsRef.current !== pending || pending.strokes.length !== 1 || pending.strokes[0] !== stroke) return;
+        if (deferredStrokePostprocessControllersRef.current.has(strokeId)) return;
+        if (gpuFinalReceiptRequestIdsRef.current.get(strokeId) !== requestId || !hasExactSelectedGpuFinalReceipt(strokeId)) return;
+        flushPendingStrokeCommitsRef.current();
+      });
     });
   }
 
@@ -10094,99 +8625,16 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     if (!studioRasterHandoffCandidateRef.current) return;
     flushSync(() => setStudioRasterHandoffCandidate(null));
   };
-  useLayoutEffect(() => {
-    if (
-      !STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED ||
-      !authorizedWorkAssetScopeId || !studioAuthUserId || !studioCrdtDocument ||
-      !studioCrdtOperationSyncReady || collaborationDocumentLocked
-    ) {
-      setStudioRasterServerAuthority((current) => current.length === 0
-        ? current
-        : Object.freeze([]));
-      setStudioRasterHandoffCandidate(null);
-      return;
-    }
-    // A new room/barrier generation must never reuse proof from the previous durable frontier.
-    setStudioRasterServerAuthority((current) => current.length === 0
-      ? current
-      : Object.freeze([]));
-    setStudioRasterHandoffCandidate(null);
-    let active = true;
-    let coordinator: import("./render/studio-raster-server-authority")
-      .StudioRasterServerAuthorityCoordinator | null = null;
-    const document = studioCrdtDocument;
-    const workScope = authorizedWorkAssetScopeId;
-    const authScope = studioAuthUserId;
-    let unsubscribe: (() => void) | null = null;
-
-    void import("./render/studio-raster-server-authority").then(({ StudioRasterServerAuthorityCoordinator }) => {
-      if (!active) return;
-      coordinator = new StudioRasterServerAuthorityCoordinator({
-        readLogs: () => document.getRasterOperationLogs(),
-        waitForAuthoritativeAck: async () => {
-          const access = collaborationAccessRef.current;
-          const barrier = studioCrdtAuthoritativeSaveBarrierRef.current;
-          if (
-            !active || !barrier || access.locked || access.workId !== workScope ||
-            access.authScopeKey !== authScope || studioCrdtDocumentRef.current !== document
-          ) {
-            throw new DOMException(hostErrorText("studio.hostError.rasterAuthorityScopeChanged", "래스터 서버 승인 범위가 변경되었습니다."), "AbortError");
-          }
-          return barrier(10_000);
-        },
-        onAuthorityChange: (snapshot) => {
-          if (
-            !active || studioCrdtDocumentRef.current !== document ||
-            collaborationAccessRef.current.workId !== workScope ||
-            collaborationAccessRef.current.authScopeKey !== authScope
-          ) return;
-          setStudioRasterServerAuthority(snapshot);
-          if (snapshot.length === 0) setStudioRasterHandoffCandidate(null);
-        },
-        // Publication is experimental and the vector document remains authoritative. Transport
-        // errors stay visible in collaboration status without changing renderer ownership.
-        debounceMs: 80,
-      });
-      unsubscribe = document.subscribeChanges(() => coordinator?.invalidate(), {
-        includeOrigin: () => true,
-        includeChange: ({
-          changedRasterSurfaceIds,
-          changedRasterOperationIds,
-          changedRasterUndoOperationIds,
-          changedRasterUndoAcknowledgementIds,
-          changedRasterCheckpointIds,
-        }) =>
-          changedRasterSurfaceIds.size > 0 ||
-          changedRasterOperationIds.size > 0 ||
-          changedRasterUndoOperationIds.size > 0 ||
-          changedRasterUndoAcknowledgementIds.size > 0 ||
-          changedRasterCheckpointIds.size > 0,
-        snapshotFields: [] as const,
-      });
-      coordinator.start();
-    }).catch(() => {
-      if (!active) return;
-      setStudioRasterServerAuthority((current) => current.length === 0
-        ? current
-        : Object.freeze([]));
-      setStudioRasterHandoffCandidate(null);
-    });
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-      coordinator?.close();
-    };
-  }, [
-    authorizedWorkAssetScopeId,
-    collaborationDocumentLocked,
-    studioAuthUserId,
-    studioCrdtAuthoritativeBarrierGeneration,
-    studioCrdtDocument,
-    studioCrdtOperationSyncReady,
-    collaborationAccessRef,
-    studioCrdtAuthoritativeSaveBarrierRef,
-    studioCrdtDocumentRef,
+  useLayoutEffect(() => runStudioRasterServerAuthorityEffect({
+    authorizedWorkAssetScopeId, studioAuthUserId, studioCrdtDocument,
+    studioCrdtOperationSyncReady, collaborationDocumentLocked,
+    collaborationAccessRef, studioCrdtAuthoritativeSaveBarrierRef,
+    studioCrdtDocumentRef, setStudioRasterServerAuthority, setStudioRasterHandoffCandidate,
+    scopeChangedMessage: () => hostErrorText("studio.hostError.rasterAuthorityScopeChanged", "래스터 서버 승인 범위가 변경됐어요."),
+  }), [
+    authorizedWorkAssetScopeId, collaborationDocumentLocked, studioAuthUserId,
+    studioCrdtAuthoritativeBarrierGeneration, studioCrdtDocument, studioCrdtOperationSyncReady,
+    collaborationAccessRef, studioCrdtAuthoritativeSaveBarrierRef, studioCrdtDocumentRef,
   ]);
   const draftRafRef = useRef<number | null>(null);
   const pendingDraftRef = useRef<DrawEl | null>(null);
@@ -10214,316 +8662,73 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   };
   const liveInkStyleFor = (el: DrawEl): StudioLiveInkStrokeStyle =>
     resolveStudioLiveInkStrokeStyle(el);
-  const restoreCausalPostCorrectionTail = (el: DrawEl) => {
-    const state = causalPostCorrectionStateRef.current;
-    if (!state || state.phase !== "active") return;
-    liveInkPredictionRendererRef.current.applyPointTail(
-      state.tailPoints.length > 0
-        ? {
-            kind: "replace",
-            anchor: state.settledEndpoint,
-            startSampleIndex: state.settledSampleCount,
-            points: state.tailPoints,
-          }
-        : { kind: "clear" },
-      liveInkStyleFor(el),
-      liveBrushPressureSamplesFor(el)
-    );
-  };
-  const appendCausalPostCorrectionState = (el: DrawEl, startPointIndex: number) => {
-    const state = causalPostCorrectionStateRef.current;
-    if (!state || state.phase !== "active") return;
-    const transition = appendStudioCausalPostCorrection(
-      state,
-      el.points.slice(startPointIndex * 2)
-    );
-    causalPostCorrectionStateRef.current = transition.state;
-    if (transition.settledSpan.points.length > 0) {
-      liveInkOverlayRendererRef.current.appendSettledSpan(
-        transition.settledSpan.points,
-        liveBrushPressureSamplesFor(el),
-        transition.settledSpan.startSampleIndex
-      );
-    }
-    // Reapply even for an empty/duplicate authoritative batch so an old speculative route cannot
-    // survive the next real pointer event.
-    restoreCausalPostCorrectionTail(el);
-  };
-  const previewCausalPostCorrectionTail = (
-    el: DrawEl,
-    authoritativePointCount: number
-  ) => {
-    const state = causalPostCorrectionStateRef.current;
-    if (!state || state.phase !== "active") return;
-    const speculative = appendStudioCausalPostCorrection(
-      state,
-      el.points.slice(authoritativePointCount * 2)
-    );
-    if (speculative.state === state) {
-      restoreCausalPostCorrectionTail(el);
-      return;
-    }
-    const speculativeTailPoints = [
-      ...speculative.settledSpan.points,
-      ...(speculative.tailSurface.kind === "replace" ? speculative.tailSurface.points : []),
-    ];
-    liveInkPredictionRendererRef.current.applyPointTail(
-      speculativeTailPoints.length > 0
-        ? {
-            kind: "replace",
-            anchor: state.settledEndpoint,
-            startSampleIndex: state.settledSampleCount,
-            points: speculativeTailPoints,
-          }
-        : { kind: "clear" },
-      liveInkStyleFor(el),
-      liveBrushPressureSamplesFor(el)
-    );
-  };
-  const sealCausalPostCorrectionState = (el: DrawEl): DrawEl => {
-    const state = causalPostCorrectionStateRef.current;
-    if (!state) return el;
-    const transition: StudioCausalPostCorrectionTransition =
-      sealStudioCausalPostCorrection(state);
-    causalPostCorrectionStateRef.current = transition.state;
-    if (transition.settledSpan.points.length > 0) {
-      liveInkOverlayRendererRef.current.appendSettledSpan(
-        transition.settledSpan.points,
-        liveBrushPressureSamplesFor(el),
-        transition.settledSpan.startSampleIndex
-      );
-    }
-    liveInkPredictionRendererRef.current.applyPointTail(
-      transition.tailSurface,
-      liveInkStyleFor(el),
-      liveBrushPressureSamplesFor(el)
-    );
-    return transition.finalPoints
-      ? { ...el, points: [...transition.finalPoints] }
-      : el;
-  };
-  function currentRawPenInkPreviewEligibility(
-    pointerEvent: PointerEvent,
-    drawing: DrawEl,
-  ): StudioRawPenInkPreviewEligibility {
-    const settings = drawingInputSettingsRef.current;
-    return {
-      enabled: STUDIO_RAW_PEN_INK_PREVIEW_ENABLED,
-      pointerType: pointerEvent.pointerType,
-      tool,
-      strokeMode: drawing.mode ?? "pen",
-      strokeKind: drawing.kind ?? "freehand",
-      directCanvas2d:
-        liveDraftDirectRef.current
-        && isDirectLiveDraftEl(drawing)
-        && !isStudioPixelPencilRenderMode(drawing.brush),
-      opacity: drawing.opacity ?? 1,
-      fillActive: Boolean(drawing.fill),
-      symmetryType: drawing.symmetry?.type ?? "none",
-      gpuActive: gpuLiveInkPinnedRef.current,
-      stampActive: liveStampDraftDirectRef.current,
-      // Raw preview cannot safely reproduce a lagging/velocity-derived route without mutating its
-      // authoritative filter clocks, so those modes remain processed-only.
-      stabilizerActive:
-        drawingFixedRateFilterRef.current !== null
-        || (!drawingImmediateCausalInputRef.current && drawingStabilizerRef.current !== null)
-        || (settings?.stabilizer ?? 0) > 0
-        || settings?.useVelocityPressure === true,
-      postCorrectionActive: causalPostCorrectionStateRef.current !== null,
-      rulerActive: Boolean(
-        settings?.perspectiveActive
-        || settings?.isometricActive
-        || settings?.advancedRuler
-      ),
-      shiftActive: pointerEvent.shiftKey,
-    };
+  const restoreCausalPostCorrectionTail = (el: DrawEl) => runStudioRestoreCausalPostCorrectionTail({
+    el, state: causalPostCorrectionStateRef.current, predictionRenderer: liveInkPredictionRendererRef.current,
+    style: liveInkStyleFor(el), pressures: liveBrushPressureSamplesFor(el),
+  });
+  const appendCausalPostCorrectionState = (el: DrawEl, startPointIndex: number) => runStudioAppendCausalPostCorrection({
+    el, startPointIndex, stateRef: causalPostCorrectionStateRef, overlayRenderer: liveInkOverlayRendererRef.current,
+    predictionRenderer: liveInkPredictionRendererRef.current, style: liveInkStyleFor(el), pressures: liveBrushPressureSamplesFor(el),
+  });
+  const previewCausalPostCorrectionTail = (el: DrawEl, authoritativePointCount: number) => runStudioPreviewCausalPostCorrectionTail({
+    el, authoritativePointCount, state: causalPostCorrectionStateRef.current,
+    predictionRenderer: liveInkPredictionRendererRef.current, style: liveInkStyleFor(el), pressures: liveBrushPressureSamplesFor(el),
+  });
+  const sealCausalPostCorrectionState = (el: DrawEl): DrawEl => runStudioSealCausalPostCorrection({
+    el, stateRef: causalPostCorrectionStateRef, overlayRenderer: liveInkOverlayRendererRef.current,
+    predictionRenderer: liveInkPredictionRendererRef.current, style: liveInkStyleFor(el), pressures: liveBrushPressureSamplesFor(el),
+  });
+  function currentRawPenInkPreviewEligibility(pointerEvent: PointerEvent, drawing: DrawEl): StudioRawPenInkPreviewEligibility {
+    return deriveStudioRawPenInkPreviewEligibility({
+      pointerEvent, drawing, tool, liveDraftDirect: liveDraftDirectRef.current, gpuActive: gpuLiveInkPinnedRef.current,
+      stampActive: liveStampDraftDirectRef.current, fixedRateFilterActive: drawingFixedRateFilterRef.current !== null,
+      immediateCausalInput: drawingImmediateCausalInputRef.current, stabilizerInstanceActive: drawingStabilizerRef.current !== null,
+      postCorrectionActive: causalPostCorrectionStateRef.current !== null, settings: drawingInputSettingsRef.current,
+    });
   }
-  const startCausalPostCorrection = (el: DrawEl) => {
-    predictedInkTailStateRef.current = null;
-    rawPenInkPreviewStateRef.current = null;
-    const transition = appendStudioCausalPostCorrection(
-      createStudioCausalPostCorrectionState({
-        strength: postCorrection,
-        preserveCorners,
-      }),
-      el.points
-    );
-    causalPostCorrectionStateRef.current = transition.state;
-    restoreCausalPostCorrectionTail(el);
-  };
-  const startPredictedInkTail = (el: DrawEl) => {
-    causalPostCorrectionStateRef.current = null;
-    const initial = appendStudioAuthoritativeInk(createStudioPredictedInkTailState(), {
-      points: el.points.slice(0, 2),
-      pressures: liveBrushPressureSamplesFor(el, 1),
+  const startCausalPostCorrection = (el: DrawEl) => runStudioStartCausalPostCorrection({
+    el, postCorrection, preserveCorners, predictedInkTailStateRef, rawPenInkPreviewStateRef,
+    causalPostCorrectionStateRef, restoreCausalPostCorrectionTail,
+  });
+  const startPredictedInkTail = (el: DrawEl) => runStudioStartPredictedInkTail({
+    el, causalPostCorrectionStateRef, predictedInkTailStateRef, liveInkPredictionRendererRef,
+    liveBrushPressureSamplesFor, liveInkStyleFor,
+  });
+  const armRawPenInkPreview = (pointerEvent: PointerEvent, eligibility: StudioRawPenInkPreviewEligibility) =>
+    runStudioArmRawPenInkPreview({
+      pointerEvent, eligibility, authoritativeTail: predictedInkTailStateRef.current,
+      rawStateRef: rawPenInkPreviewStateRef, generationRef: rawPenInkPreviewGenerationRef,
     });
-    predictedInkTailStateRef.current = initial.state;
-    liveInkPredictionRendererRef.current.apply(initial.predictionSurface, liveInkStyleFor(el));
-  };
-  const armRawPenInkPreview = (
-    pointerEvent: PointerEvent,
-    eligibility: StudioRawPenInkPreviewEligibility,
-  ) => {
-    const authoritativeTail = predictedInkTailStateRef.current;
-    if (!authoritativeTail || !isStudioRawPenInkPreviewEligible(eligibility)) {
-      rawPenInkPreviewStateRef.current = null;
-      return;
-    }
-    const previousGeneration = rawPenInkPreviewGenerationRef.current;
-    const generation = previousGeneration >= Number.MAX_SAFE_INTEGER
-      ? 1
-      : previousGeneration + 1;
-    rawPenInkPreviewGenerationRef.current = generation;
-    rawPenInkPreviewStateRef.current = createStudioRawPenInkPreviewState({
-      pointerId: pointerEvent.pointerId,
-      generation,
-      eligibility,
-      authoritativeTail,
-    });
-  };
   const armTransientPenInkSurfaces = (input: {
     pointerEvent: PointerEvent;
     drawing: DrawEl;
     causalPostCorrectionEligible: boolean;
     nativePredictionEligible: boolean;
-  }) => {
-    const rawEligibility = currentRawPenInkPreviewEligibility(
-      input.pointerEvent,
-      input.drawing,
-    );
-    const rawEligible = isStudioRawPenInkPreviewEligible(rawEligibility);
-    if (input.causalPostCorrectionEligible) {
-      startCausalPostCorrection(input.drawing);
-      return;
-    }
-    if (input.nativePredictionEligible || rawEligible) {
-      startPredictedInkTail(input.drawing);
-      armRawPenInkPreview(input.pointerEvent, rawEligibility);
-      return;
-    }
-    causalPostCorrectionStateRef.current = null;
-    predictedInkTailStateRef.current = null;
-    rawPenInkPreviewStateRef.current = null;
-    liveInkPredictionRendererRef.current.clear();
-  };
-  const appendAuthoritativePredictedInkState = (el: DrawEl, startPointIndex: number) => {
-    const state = predictedInkTailStateRef.current;
-    if (!state) return;
-    const transition = appendStudioAuthoritativeInk(state, {
-      points: el.points.slice(startPointIndex * 2),
-      pressures: liveBrushPressureSamplesFor(el).slice(startPointIndex),
+  }) => runStudioArmTransientPenInkSurfaces({
+    input, currentRawPenInkPreviewEligibility, startCausalPostCorrection,
+    startPredictedInkTail, armRawPenInkPreview, causalPostCorrectionStateRef,
+    predictedInkTailStateRef, rawPenInkPreviewStateRef, liveInkPredictionRendererRef,
+  });
+  const appendAuthoritativePredictedInkState = (el: DrawEl, startPointIndex: number) =>
+    runStudioAppendAuthoritativePredictedInkState({
+      el, startPointIndex, predictedInkTailStateRef, liveInkPredictionRendererRef,
+      liveBrushPressureSamplesFor, liveInkStyleFor,
     });
-    predictedInkTailStateRef.current = transition.state;
-    liveInkPredictionRendererRef.current.apply(
-      transition.predictionSurface,
-      liveInkStyleFor(el)
-    );
-  };
-  const replacePredictedInkTail = (el: DrawEl, authoritativePointCount: number) => {
-    const state = predictedInkTailStateRef.current;
-    if (!state) return;
-    const predictedPointCount = Math.floor(el.points.length / 2);
-    const predictedPressures: number[] = [];
-    for (let index = authoritativePointCount; index < predictedPointCount; index += 1) {
-      predictedPressures.push(studioLiveBrushPressure(el, el.pressures?.[index]));
-    }
-    const transition = replaceStudioPredictedInkTail(state, {
-      points: el.points.slice(authoritativePointCount * 2),
-      // Predictions are disposable. Mapping only their suffix prevents a future-pressure preview
-      // from extending the authoritative prefix cache and stalling the next real sample.
-      pressures: predictedPressures,
+  const replacePredictedInkTail = (el: DrawEl, authoritativePointCount: number) =>
+    runStudioReplacePredictedInkTail({
+      el, authoritativePointCount, predictedInkTailStateRef, liveInkPredictionRendererRef, liveInkStyleFor,
     });
-    predictedInkTailStateRef.current = transition.state;
-    liveInkPredictionRendererRef.current.apply(
-      transition.predictionSurface,
-      liveInkStyleFor(el)
-    );
-  };
-  const endPredictedInkTail = () => {
-    causalPostCorrectionStateRef.current = null;
-    const active = drawingRef.current ?? liveDraftVisualRef.current;
-    const rawState = rawPenInkPreviewStateRef.current;
-    if (rawState) {
-      const rawTransition = endStudioRawPenInkPreview(rawState, {
-        pointerId: rawState.pointerId,
-        generation: rawState.generation,
-      });
-      rawPenInkPreviewStateRef.current = rawTransition.state;
-      if (active) {
-        liveInkPredictionRendererRef.current.apply(
-          rawTransition.predictionSurface,
-          liveInkStyleFor(active),
-        );
-      }
-    }
-    const state = predictedInkTailStateRef.current;
-    if (!state) {
-      liveInkPredictionRendererRef.current.clear();
-      return;
-    }
-    const transition = endStudioPredictedInkTail(state);
-    predictedInkTailStateRef.current = transition.state;
-    // Style is immaterial for clear/keep, but the active stroke keeps the exact canonical values.
-    if (active) {
-      liveInkPredictionRendererRef.current.apply(
-        transition.predictionSurface,
-        liveInkStyleFor(active)
-      );
-    } else {
-      liveInkPredictionRendererRef.current.clear();
-    }
-  };
+  const endPredictedInkTail = () => runStudioEndPredictedInkTail({
+    causalPostCorrectionStateRef, activeStroke: drawingRef.current ?? liveDraftVisualRef.current,
+    rawStateRef: rawPenInkPreviewStateRef, predictedTailStateRef: predictedInkTailStateRef,
+    predictionRenderer: liveInkPredictionRendererRef.current, resolveStyle: liveInkStyleFor,
+  });
   const buildGpuLiveStrokePlan = (
     el: DrawEl,
-    options: { sealEndpoint?: boolean; correctedEl?: DrawEl | null } = {}
-  ): StudioGpuLiveStrokePlan | null => {
-    const planner = gpuLiveStrokePlannerRef.current;
-    if (!planner) return null;
-    const samples = selectStudioCausalInkSamples({
-      points: el.points,
-      pressures: el.pressures,
-      pressureModel: el.pressureModel,
-      minDistance: el.sampleSpacing ?? 0,
-      // An in-progress retained GPU feed must never retract an already published endpoint when a
-      // later sample arrives. Pointer-up explicitly seals the final endpoint below.
-      sealEndpoint: options.sealEndpoint ?? false,
-    });
-    const correctedSamples = options.correctedEl
-      ? selectStudioCausalInkSamples({
-          points: options.correctedEl.points,
-          pressures: options.correctedEl.pressures,
-          pressureModel: options.correctedEl.pressureModel,
-          minDistance: options.correctedEl.sampleSpacing ?? 0,
-          sealEndpoint: true,
-        })
-      : null;
-    return planner({
-      id: el.id,
-      // 입력 단계에서 이미 거리 필터·스태빌라이저를 통과했다. 라이브 GPU 경계에서 다시
-      // smoothing/resampling하면 새 점 하나가 과거 좌표와 필압을 바꿔 전체 texture rebuild가 된다.
-      points: samples.flatMap(({ x, y }) => [x, y]),
-      pressures: samples.map(({ pressure }) => studioLiveBrushPressure(el, pressure)),
-      ...(correctedSamples
-        ? {
-            correctedPoints: correctedSamples.flatMap(({ x, y }) => [x, y]),
-            correctedPressures: correctedSamples.map(({ pressure }) =>
-              studioLiveBrushPressure(options.correctedEl ?? el, pressure)
-            ),
-          }
-        : {}),
-      color: el.stroke,
-      size: studioLiveBrushEffectiveDiameter(el),
-      pressureModel: el.pressureModel,
-      paintModel: el.paintModel,
-      opacity: el.opacity ?? 1,
-      composite: el.mode === "eraser" ? "erase" : "normal",
-      orderKey: gpuLiveOperationOrderKeyRef.current ?? el.id,
-      symmetry: el.symmetry,
-      // The current live canvas is a transparent overlay over Konva. It must never claim that a
-      // destination-out eraser can punch through the retained document layer.
-      destination: "transparent-overlay",
-    });
-  };
+    options: { sealEndpoint?: boolean; correctedEl?: DrawEl | null } = {},
+  ): StudioGpuLiveStrokePlan | null => buildStudioGpuLiveStrokePlan({
+    el, options, gpuLiveStrokePlannerRef, gpuLiveOperationOrderKeyRef,
+  });
   function nextGpuLiveOperationOrderKey(): string {
     // Saturate instead of wrapping: equal terminal keys preserve stable insertion order, whereas
     // wrapping to 1 could move an astronomically late active stroke before its settled prefix.
@@ -10736,7 +8941,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "습식 매체",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10751,7 +8956,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "습식 매체",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10767,7 +8972,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "동적 브러시",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10779,7 +8984,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "동적 브러시",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10795,7 +9000,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "리테인드 매체",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10807,7 +9012,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "리테인드 매체",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10895,48 +9100,30 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   // quickshape 변환 등으로 다이렉트 대상에서 벗어나면 React 초안 경로로 복귀한다(1회 렌더).
-  const exitDirectLiveDraft = () => {
-    if (pendingStrokeAdmissionRef.current?.has(drawingRef.current?.id)) return;
-    if (
-      !liveDraftDirectRef.current
-      && !liveStampDraftDirectRef.current
-      && !liveDynamicBrushDraftDirectRef.current
-      && !liveRetainedMediaDraftDirectRef.current
-      && !liveWetInkDraftDirectRef.current
-    ) return;
-    if (gpuLiveInkPinnedRef.current) {
-      // A mid-contact geometry change is incompatible with the provider selected at pointer-down.
-      // Reject this operation instead of publishing its remaining samples through Konva.
-      failSelectedGpuLiveInk("request-failed", drawingRef.current?.id ?? "unknown-stroke");
-      return;
-    }
-    resetLiveDraftDirectFlags();
-    gpuLiveSourceJournalRef.current = null;
-    gpuLiveSourceJournalFirstStrokeIndexRef.current = 0;
-    gpuLiveOperationOrderKeyRef.current = null;
-    gpuLiveAcceptedRequestIdRef.current = null;
-    gpuFinalReceiptStrokeRef.current = null;
-    gpuFinalReceiptRequestIdRef.current = null;
-    inkMeshLivePreviewRuntimeRef.current?.cancel();
-    endPredictedInkTail();
-    // 대기 중 커밋 배치를 먼저 동기화한다 — 아래의 즉시 클리어가 그 잉크까지 지우기 때문.
-    flushPendingStrokeCommitsRef.current();
-    liveDraftPendingRef.current = null;
-    liveDraftVisualRef.current = null;
-    if (liveDraftRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(liveDraftRafRef.current);
-      liveDraftRafRef.current = null;
-    }
-    cancelGpuPinnedRequestWatchdog();
-    liveInkOverlayClearGenRef.current += 1;
-    liveInkOverlayRendererRef.current.resetActive();
-    liveStampOverlayRendererRef.current.resetActive();
-    liveDynamicBrushOverlayRendererRef.current.resetActive();
-    liveRetainedMediaOverlayRendererRef.current.resetActive();
-    liveWetInkOverlayRendererRef.current.resetActive();
-    liveDraftLayerRef.current?.batchDraw();
-    mainLayerRef.current?.batchDraw();
-  };
+  const exitDirectLiveDraft = () => runStudioExitDirectLiveDraft({
+    admissionHasActive: Boolean(pendingStrokeAdmissionRef.current?.has(drawingRef.current?.id)),
+    anyDirectFlagActive: liveDraftDirectRef.current || liveStampDraftDirectRef.current || liveDynamicBrushDraftDirectRef.current || liveRetainedMediaDraftDirectRef.current || liveWetInkDraftDirectRef.current,
+    gpuPinned: gpuLiveInkPinnedRef.current, activeStrokeId: drawingRef.current?.id ?? "unknown-stroke",
+    failSelectedGpuLiveInk, resetDirectFlags: resetLiveDraftDirectFlags,
+    resetGpuSessionRefs: () => {
+      gpuLiveSourceJournalRef.current = null; gpuLiveSourceJournalFirstStrokeIndexRef.current = 0;
+      gpuLiveOperationOrderKeyRef.current = null; gpuLiveAcceptedRequestIdRef.current = null;
+      gpuFinalReceiptStrokeRef.current = null; gpuFinalReceiptRequestIdRef.current = null;
+    },
+    cancelInkMeshPreview: () => inkMeshLivePreviewRuntimeRef.current?.cancel(), endPredictedInkTail,
+    flushPendingStrokeCommits: () => flushPendingStrokeCommitsRef.current(),
+    clearPendingDraftAndRaf: () => {
+      liveDraftPendingRef.current = null; liveDraftVisualRef.current = null;
+      if (liveDraftRafRef.current !== null) { globalThis.cancelAnimationFrame(liveDraftRafRef.current); liveDraftRafRef.current = null; }
+    },
+    cancelGpuWatchdog: cancelGpuPinnedRequestWatchdog, bumpOverlayClearGen: () => { liveInkOverlayClearGenRef.current += 1; },
+    resetActiveOverlays: () => {
+      liveInkOverlayRendererRef.current.resetActive(); liveStampOverlayRendererRef.current.resetActive();
+      liveDynamicBrushOverlayRendererRef.current.resetActive(); liveRetainedMediaOverlayRendererRef.current.resetActive();
+      liveWetInkOverlayRendererRef.current.resetActive();
+    },
+    batchDrawLayers: () => { liveDraftLayerRef.current?.batchDraw(); mainLayerRef.current?.batchDraw(); },
+  });
   const scheduleDraft = (next: DrawEl | null) => {
     if (next && pendingStrokeAdmissionRef.current?.has(next.id)) {
       pendingStrokeAdmissionRef.current.update(next);
@@ -11092,13 +9279,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const finalGpuReceiptReady = finalGpuReceiptStroke !== null
       && finalGpuRequestId !== null
       && hasExactSelectedGpuFinalReceipt(finalGpuReceiptStroke.id);
-    const finalGpuReceiptMissing = preserveInk
-      && finalGpuReceiptStroke !== null
-      && !finalGpuReceiptReady;
-    if (finalGpuReceiptMissing && finalGpuReceiptStroke) {
-      // An asynchronous adapter may receipt after pointer-up. Keep the exact deadline and pending
-      // transaction alive, but expose no selected-provider pixels and no Konva substitute yet.
-      webGpuCanvasHandleRef.current?.setPinnedPresentationVisible(false);
+    if (preserveInk && finalGpuReceiptStroke && !finalGpuReceiptReady) {
+      // 마지막 append의 영수증을 기다리는 동안 같은 획에서 이미 확인한 픽셀은 유지한다.
+      // 표면을 교체했거나 첫 영수증이 없는 경우의 표시 여부도 GPU가 판단한다.
+      applyLiveStrokeBackendPresentationEffects();
     }
     const wasStampDirect = liveStampDraftDirectRef.current;
     const wasDynamicBrushDirect = liveDynamicBrushDraftDirectRef.current;
@@ -11228,10 +9412,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         gpuLingerRafRef.current = 0;
         markActiveLiveStrokeBackendCancelled();
         webGpuCanvasHandleRef.current?.setPinnedPresentationVisible(false);
-      } else if (finalGpuReceiptMissing) {
-        // No exact final receipt means no selected-provider frame may be presented. The canonical
-        // document commit is the only later boundary allowed to make this DrawEl visible.
-        webGpuCanvasHandleRef.current?.setPinnedPresentationVisible(false);
       }
       // preserveInk: 파인 표면은 main-layer draw 영수증이 정리한다.
     }
@@ -11266,9 +9446,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     draftPreviewStoreRef.current.setActive(null);
     setLiveDraftShapeKind(null);
   };
-  /** 마지막 획 후 이 유휴가 지나면 대기 배치를 한 번의 React 커밋으로 동기화한다.
-   *  Keep this longer than a follow-up pointerdown (verify warmup + next stroke arming) so the
-   *  39k-line page render cannot overlap the next stroke as a >=50ms long task. */
+  /** 종료 영수증을 받은 단일 GPU 획은 유휴 틈에 먼저 확정한다. 나머지 배치는 이 타이머가 처리한다. */
   const DEFERRED_STROKE_COMMIT_IDLE_MS = 2_000;
   const DEFERRED_STROKE_COMMIT_RETRY_MS = 500;
   const DEFERRED_STROKE_COMMIT_MAX_RETRIES = 4;
@@ -11285,42 +9463,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       controller.abort();
     }
   }
-  function queueDeferredStrokePostprocess(
-    finished: DrawEl,
-    strength: number,
-    preserveCornersForStroke: boolean,
-  ): void {
-    const previous = deferredStrokePostprocessControllersRef.current.get(finished.id);
-    previous?.abort();
-    const controller = new AbortController();
-    deferredStrokePostprocessControllersRef.current.set(finished.id, controller);
-    const target = {
-      pageId: activePage.id,
-      strokeId: finished.id,
-      sourcePoints: finished.points,
-    };
-    const client = deferredStrokePostprocessClientRef.current
-      ?? (deferredStrokePostprocessClientRef.current = new StudioStrokePostprocessWorkerClient({
-        timeoutMs: STUDIO_DEFERRED_STROKE_POSTPROCESS_TIMEOUT_MS,
-      }));
-    void client.postprocess(finished.points, strength, {
-      preserveCorners: preserveCornersForStroke,
-      signal: controller.signal,
-      timeoutMs: STUDIO_DEFERRED_STROKE_POSTPROCESS_TIMEOUT_MS,
-    }).then((result) => {
-      if (deferredStrokePostprocessControllersRef.current.get(finished.id) !== controller) return;
-      replaceStudioPendingStrokePostprocess(
-        pendingStrokeCommitsRef.current,
-        target,
-        result.points,
-      );
-    }).catch(() => {
-      // Fail visible and durable: the unchanged authoritative stroke remains in the pending batch.
-      // A Worker failure must never trigger a large surprise computation on the pointerup thread.
-    }).finally(() => {
-      if (deferredStrokePostprocessControllersRef.current.get(finished.id) === controller) {
-        deferredStrokePostprocessControllersRef.current.delete(finished.id);
-      }
+  function queueDeferredStrokePostprocess(finished: DrawEl, strength: number, preserveCornersForStroke: boolean): void {
+    runStudioQueueDeferredStrokePostprocess({
+      finished, strength, preserveCornersForStroke, activePageId: activePage.id,
+      controllersRef: deferredStrokePostprocessControllersRef, clientRef: deferredStrokePostprocessClientRef,
+      pendingStrokeCommitsRef,
     });
   }
   function takePendingStrokeCommits(): PendingStrokeCommitBatch | null {
@@ -11431,39 +9578,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       (ids) => liveRetainedMediaOverlayRendererRef.current.discardHiddenSettledStrokes(ids),
     )) startTransition(() => setHasUndonePendingOverlay(false));
   }
-  const scheduleMarqueeRect = (next: { x: number; y: number; w: number; h: number } | null) => {
-    pendingMarqueeRectRef.current = next;
-    setMarqueeActive(next !== null); // 같은 값이면 React 가 렌더를 생략 — 시작/종료 2회만 렌더.
-    if (marqueeRafRef.current !== null) return;
-    marqueeRafRef.current = globalThis.requestAnimationFrame(() => {
-      marqueeRafRef.current = null;
-      const rect = pendingMarqueeRectRef.current;
-      const node = marqueeRectNodeRef.current;
-      if (!node) return;
-      if (!rect) {
-        if (node.visible()) {
-          node.visible(false);
-          node.getLayer()?.batchDraw();
-        }
-        return;
-      }
-      node.setAttrs({ x: rect.x, y: rect.y, width: rect.w, height: rect.h, visible: true });
-      node.getLayer()?.batchDraw();
+  const scheduleMarqueeRect = (next: { x: number; y: number; w: number; h: number } | null) =>
+    runStudioScheduleMarqueeRect({
+      next, pendingRef: pendingMarqueeRectRef, rafRef: marqueeRafRef, rectNodeRef: marqueeRectNodeRef, setMarqueeActive,
     });
-  };
-  const clearMarqueePreview = () => {
-    pendingMarqueeRectRef.current = null;
-    if (marqueeRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(marqueeRafRef.current);
-      marqueeRafRef.current = null;
-    }
-    setMarqueeActive(false);
-    const node = marqueeRectNodeRef.current;
-    if (node && node.visible()) {
-      node.visible(false);
-      node.getLayer()?.batchDraw();
-    }
-  };
+  const clearMarqueePreview = () => runStudioClearMarqueePreview({
+    pendingMarqueeRectRef, marqueeRafRef, setMarqueeActive, marqueeRectNodeRef,
+  });
   useLayoutEffect(() => {
     const mapperCacheLease = acquireStudioStagePointerFrameMapperCache(
       stagePointerFrameMapperCacheRef,
@@ -11474,7 +9595,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     );
     return () => {
       if (draftRafRef.current !== null) globalThis.cancelAnimationFrame(draftRafRef.current);
-      if (marqueeRafRef.current !== null) globalThis.cancelAnimationFrame(marqueeRafRef.current);
+      const pendingMarqueeRaf = marqueeRafRef;
+      if (pendingMarqueeRaf.current !== null) globalThis.cancelAnimationFrame(pendingMarqueeRaf.current);
       runStudioDrawingUnmountLifecycle({
         // React route transitions do not dispatch pagehide. Promote a viable contact before the
         // recovery write and before the collaboration cleanup deletes its streaming CRDT draft.
@@ -11654,8 +9776,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const pixelSelectionHistoryRef = useRef(pixelSelectionHistory);
   pixelSelectionHistoryRef.current = pixelSelectionHistory;
   const pixelSelectionDocumentHistoryOwnsLatestEditRef = useRef(false);
-  // "wand"는 이 파일에서만 쓰는 로컬 확장 — StudioSelectionToolsPanel의 activeTool prop은 여전히
-  // SelectionToolKind만 받으므로(export 자체는 안 건드림), 그 패널에 넘길 때는 wand를 null로 좁힌다.
   const [pixelTool, setPixelTool] = useState<SelectionToolKind | "wand" | "quick-select" | null>(null);
   /** 원형 선택 — ellipse 도구를 정원으로 강제. */
   const [pixelForceCircle, setPixelForceCircle] = useState(false);
@@ -11666,17 +9786,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [liquifyMode, setLiquifyMode] = useState<StudioLiquifyMode>("push");
   const [liquifyBusy, setLiquifyBusy] = useState(false);
   const liquifyAbortRef = useRef<AbortController | null>(null);
+  const liquifySessionStore = useStudioLiquifySessionStore();
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
   /** Live warp overlay (Konva.Image); updated outside React during drag. */
   const liquifyPreviewImageRef = useRef<Konva.Image>(null);
   const liquifyPreviewBusyRef = useRef(false);
   const liquifyPreviewPendingRef = useRef(false);
   const liquifyPreviewTokenRef = useRef(0);
-  const liquifyPreviewSourceRef = useRef<{
-    elId: string;
-    src: string;
-    image: CanvasImageSource;
-  } | null>(null);
+  const liquifyPreviewSourceRef = useRef<StudioLiquifyPreviewSource | null>(null);
   const liquifyCaptureTargetRef = useRef<Element | null>(null);
   const liquifyHandledNativeEndEventsRef = useRef(new WeakSet<Event>());
   const liquifyPointerGlobalEndRef = useRef<(event: PointerEvent, cancelled: boolean) => boolean>(
@@ -11705,28 +9822,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       preview.getLayer()?.batchDraw();
     }
   }, [releaseLiquifyPointerCapture]);
-  useEffect(() => {
-    const onPointerUp = (event: PointerEvent) => {
-      if (!liquifyPointerGlobalEndRef.current(event, false)) return;
-      liquifyHandledNativeEndEventsRef.current.add(event);
-    };
-    const onPointerCancel = (event: PointerEvent) => {
-      if (!liquifyPointerGlobalEndRef.current(event, true)) return;
-      liquifyHandledNativeEndEventsRef.current.add(event);
-    };
-    globalThis.addEventListener("pointerup", onPointerUp, true);
-    globalThis.addEventListener("pointercancel", onPointerCancel, true);
-    globalThis.addEventListener("lostpointercapture", onPointerCancel, true);
-    return () => {
-      globalThis.removeEventListener("pointerup", onPointerUp, true);
-      globalThis.removeEventListener("pointercancel", onPointerCancel, true);
-      globalThis.removeEventListener("lostpointercapture", onPointerCancel, true);
-      cancelLiquifyPointerSession();
-    };
-  }, [cancelLiquifyPointerSession]);
+  useEffect(() => runStudioLiquifyGlobalEndEffect({
+    liquifyPointerGlobalEndRef, liquifyHandledNativeEndEventsRef, cancelLiquifyPointerSession,
+  }), [cancelLiquifyPointerSession]);
   const [pixelCombine, setPixelCombine] =
     useState<SelectionOperationMode>("replace");
-  const [pixelBusy, setPixelBusy] = useState(false);
+  const [otherPixelBusy, setPixelBusy] = useState(false);
+  const gapPen = useStudioGapRepairPen({ selectedId, currentPageId, masterEditMode, selectedIdRef, activeElementsRef, captureStudioMutationTicket,
+    canApplyStudioMutation, isLatestLayerContentMutationLocked, patchEl, pixelSelectionDocumentHistoryOwnsLatestEditRef, setError, announceDrawingShortcut });
+  const pixelBusy = otherPixelBusy || gapPen.busy;
   // 브러시 선택 반경(캔버스 표시 px) — 드래그 시작 시 요소 폭으로 나눠 정규화 반경으로 넘긴다.
   const [pixelBrushRadius, setPixelBrushRadius] = useState(SELECTION_BRUSH_RADIUS_DEFAULT);
   const [wandTolerance, setWandTolerance] = useState(MAGIC_WAND_TOLERANCE_DEFAULT);
@@ -11778,47 +9882,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     radiusNorm: number;
     points: SelPoint[];
   } | null>(null);
-  const schedulePaintRetouchStrokePreview = (session: {
-    frame: SelectionFrame;
-    radiusNorm: number;
-    points: SelPoint[];
-  }) => {
-    pendingPaintRetouchStrokePreviewRef.current = session;
-    if (paintRetouchStrokeRafRef.current !== null) return;
-    paintRetouchStrokeRafRef.current = globalThis.requestAnimationFrame(() => {
-      paintRetouchStrokeRafRef.current = null;
-      const pending = pendingPaintRetouchStrokePreviewRef.current;
-      const line = paintRetouchStrokeLineRef.current;
-      if (!pending || !line) return;
-      const tailStart = Math.max(0, pending.points.length - 64);
-      const flat: number[] = [];
-      for (let index = tailStart; index < pending.points.length; index += 1) {
-        const point = pending.points[index]!;
-        flat.push(
-          pending.frame.x + point.x * pending.frame.width,
-          pending.frame.y + point.y * pending.frame.height,
-        );
-      }
-      if (flat.length === 2) flat.push(flat[0]!, flat[1]!);
-      line.points(flat);
-      line.strokeWidth(2 * pending.radiusNorm * pending.frame.width);
-      line.visible(flat.length > 0);
-      line.getLayer()?.batchDraw();
+  const schedulePaintRetouchStrokePreview = (session: { frame: SelectionFrame; radiusNorm: number; points: SelPoint[] }) =>
+    runStudioSchedulePaintRetouchStrokePreview({
+      session, pendingRef: pendingPaintRetouchStrokePreviewRef, rafRef: paintRetouchStrokeRafRef, lineRef: paintRetouchStrokeLineRef,
     });
-  };
-  const clearPaintRetouchStrokePreview = () => {
-    pendingPaintRetouchStrokePreviewRef.current = null;
-    if (paintRetouchStrokeRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(paintRetouchStrokeRafRef.current);
-      paintRetouchStrokeRafRef.current = null;
-    }
-    const line = paintRetouchStrokeLineRef.current;
-    if (line) {
-      line.points([]);
-      line.visible(false);
-      line.getLayer()?.batchDraw();
-    }
-  };
+  const clearPaintRetouchStrokePreview = () => runStudioClearPaintRetouchStrokePreview({
+    pendingPaintRetouchStrokePreviewRef, paintRetouchStrokeRafRef, paintRetouchStrokeLineRef,
+  });
   // 닷지/번/스펀지 브러시 — 스머지와 동일한 armed 픽셀 툴 패턴(설정값은 disarm 후에도 유지).
   const [dodgeBurnActive, setDodgeBurnActive] = useState(false);
   const [dodgeBurnMode, setDodgeBurnMode] = useState<DodgeBurnMode>("dodge");
@@ -11862,23 +9932,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }, []);
   // 진행 중 드래그 — ref 가 원본(포인터 이벤트마다 갱신), 미리보기 상태는 RAF 로 합쳐 반영(마퀴와
   // 동일 패턴). frame 은 드래그 시작 시점 스냅샷 — 제스처 중 좌표 변환이 흔들리지 않는다.
-  const pixelDragRef = useRef<{
-    elId: string;
-    frame: SelectionFrame;
-    drag: SelectionDragState;
-    operation: SelectionOperationMode;
-    pointerId: number;
-    /** 자석 올가미 휘도장 스냅샷(드래그 시작 시점) — null 이면 일반 올가미와 동일하게 동작. */
-    magneticField: SelectionLuminanceField | null;
-    /**
-     * Magma-style marquee move: drag started inside an existing selection with replace intent.
-     * Only the outline moves; pixels stay put until a content transform is applied.
-     */
-    marqueeMove?: {
-      startNorm: { x: number; y: number };
-      baseSelection: PixelSelection;
-    };
-  } | null>(null);
+  const pixelDragRef = useRef<StudioPixelDragSession | null>(null);
   // arm-anytime(2026-07-24) — 대상 이미지 없이 무장된 픽셀 선택 도구의 첫 제스처가 방금 자동
   // 획득한 이미지 id. 요소 전환 effect 가 이 값을 보고, 같은 포인터 제스처로 연 드래그/다각형
   // 초안/완드 스캔을 취소하지 않는다(advanced fill 의 auto-arm ref 재무장과 동일한 패턴).
@@ -11909,10 +9963,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setPolyLassoSession(null);
     setPolyLassoHover(null);
   };
-  type PixelSelectionStateUpdate =
-    | PixelSelection
-    | null
-    | ((current: PixelSelection | null) => PixelSelection | null);
+  type PixelSelectionStateUpdate = StudioPixelSelectionStateUpdate;
   const selectedImageElementId = selectedId && activePage.elements.some(
     (element) => element.id === selectedId && element.type === "image"
   )
@@ -11933,29 +9984,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const commitPixelSelectionState = (
     update: PixelSelectionStateUpdate,
     operation: PixelSelectionHistoryOperation,
-    coalesceKey?: string
-  ): boolean => {
-    const ownerElementId = activePixelSelectionElementId();
-    const bound = bindPixelSelectionHistory(
-      pixelSelectionHistoryRef.current,
-      ownerElementId,
-      pixelSelRef.current
-    );
-    const current = pixelSelRef.current;
-    const next = typeof update === "function" ? update(current) : update;
-    const transition = commitPixelSelectionHistory(bound, ownerElementId, next, {
-      operation,
-      ...(coalesceKey ? { coalesceKey } : {}),
-    });
-    if (!transition.applied) {
-      if (bound !== pixelSelectionHistoryRef.current) {
-        publishPixelSelectionHistory(bound, current);
-      }
-      return false;
-    }
-    publishPixelSelectionHistory(transition.history, transition.selection);
-    return true;
-  };
+    coalesceKey?: string,
+  ): boolean => runStudioCommitPixelSelectionState({
+    update, operation, coalesceKey, ownerElementId: activePixelSelectionElementId(),
+    historyRef: pixelSelectionHistoryRef, selectionRef: pixelSelRef, publishHistory: publishPixelSelectionHistory,
+  });
   const resetPixelSelectionHistoryState = (
     ownerElementId: string | null,
     selection: PixelSelection | null
@@ -12006,18 +10039,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     },
     []
   );
-  const releasePendingPixelSelectionRasterGesture = useCallback((
-    pending = pendingPixelSelectionRasterGestureRef.current,
-  ) => {
-    if (!pending?.captureTarget) return;
-    try {
-      if (pending.captureTarget.hasPointerCapture(pending.pointerId)) {
-        pending.captureTarget.releasePointerCapture(pending.pointerId);
-      }
-    } catch {
-      // Capture can already be gone after an outside pointerup or browser cancel.
-    }
-  }, []);
+  const releasePendingPixelSelectionRasterGesture = useCallback(
+    (pending = pendingPixelSelectionRasterGestureRef.current) => runStudioReleasePendingPixelGestureCapture(pending),
+    [],
+  );
   const clearPendingPixelSelectionRasterGesture = useCallback((options?: {
     releaseCapture?: boolean;
   }) => {
@@ -12030,16 +10055,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function releasePendingRasterRetouchGestureCapture(
     gesture = pendingRasterRetouchGestureRef.current,
   ): void {
-    const target = pendingRasterRetouchCaptureTargetRef.current;
-    pendingRasterRetouchCaptureTargetRef.current = null;
-    if (!gesture || !target) return;
-    try {
-      if (target.hasPointerCapture(gesture.pointerId)) {
-        target.releasePointerCapture(gesture.pointerId);
-      }
-    } catch {
-      // Pointer capture can already be released after an outside pointerup/cancel.
-    }
+    runStudioReleasePendingRetouchGestureCapture(gesture, pendingRasterRetouchCaptureTargetRef);
   }
   function clearPendingRasterRetouchGesture(): void {
     const pending = pendingRasterRetouchGestureRef.current;
@@ -12072,42 +10088,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     gesture: StudioPendingRasterRetouchGesture,
     target: { frame: SelectionFrame; id: string },
   ): void {
-    const points = normalizeStudioPendingRasterRetouchGesture(gesture, target.frame);
-    pendingRasterRetouchGestureRef.current = null;
-    pendingRasterRetouchTargetRef.current = null;
-    releasePendingRasterRetouchGestureCapture(gesture);
-    if (!canApplyStudioPendingRasterRetouchGesture(gesture, points)) {
-      announceDrawingShortcut(
-        gesture.cancelled
-          ? "편집용 복사본은 준비했지만 취소한 리터치 제스처는 적용하지 않았어요"
-          : "리터치 횟을 적용하려면 캔버스 위를 조금 더 드래그해 주세요",
-      );
-      return;
-    }
-    queuedRasterRetouchReplayRef.current = {
-      liquifyMode: gesture.liquifyMode,
-      pageId: gesture.pageId,
-      points,
-      targetId: target.id,
-      tool: gesture.tool,
-    };
-    requestRasterRetouchReplay();
+    runStudioQueuePendingRasterRetouchGesture({
+      gesture, target, pendingGestureRef: pendingRasterRetouchGestureRef, pendingTargetRef: pendingRasterRetouchTargetRef,
+      queuedReplayRef: queuedRasterRetouchReplayRef, releaseCapture: releasePendingRasterRetouchGestureCapture,
+      announceDrawingShortcut, requestReplay: requestRasterRetouchReplay,
+    });
   }
-  function attachPendingRasterRetouchTarget(
-    runId: number,
-    target: { frame: SelectionFrame; id: string },
-  ): void {
-    const gesture = pendingRasterRetouchGestureRef.current;
-    if (!gesture || gesture.runId !== runId || gesture.cancelled) {
-      if (gesture?.runId === runId) clearPendingRasterRetouchGesture();
-      return;
-    }
-    pendingRasterRetouchTargetRef.current = target;
-    if (gesture.released) {
-      queuePendingRasterRetouchGesture(gesture, target);
-    } else {
-      announceDrawingShortcut("편집용 복사본을 준비했어요 · 진행 중인 첫 리터치 횟을 계속 이어갑니다");
-    }
+  function attachPendingRasterRetouchTarget(runId: number, target: { frame: SelectionFrame; id: string }): void {
+    runStudioAttachPendingRasterRetouchTarget({
+      runId, target, pendingGestureRef: pendingRasterRetouchGestureRef, pendingTargetRef: pendingRasterRetouchTargetRef,
+      clearPendingGesture: clearPendingRasterRetouchGesture, queuePendingGesture: queuePendingRasterRetouchGesture,
+      announceDrawingShortcut,
+    });
   }
   const cancelPixelSelectionPointerSession = useCallback(() => {
     const session = pixelDragRef.current;
@@ -12120,87 +10112,24 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
     setPixelDragPreview(null);
   }, [releasePixelSelectionPointerCapture]);
-  useEffect(() => {
-    const onPointerUp = (event: PointerEvent) => {
-      if (!pixelSelectionPointerGlobalEndRef.current(event, false)) return;
-      pixelSelectionHandledNativeEndEventsRef.current.add(event);
-    };
-    const onPointerCancel = (event: PointerEvent) => {
-      if (!pixelSelectionPointerGlobalEndRef.current(event, true)) return;
-      pixelSelectionHandledNativeEndEventsRef.current.add(event);
-    };
-    globalThis.addEventListener("pointerup", onPointerUp, true);
-    globalThis.addEventListener("pointercancel", onPointerCancel, true);
-    globalThis.addEventListener("lostpointercapture", onPointerCancel, true);
-    return () => {
-      globalThis.removeEventListener("pointerup", onPointerUp, true);
-      globalThis.removeEventListener("pointercancel", onPointerCancel, true);
-      globalThis.removeEventListener("lostpointercapture", onPointerCancel, true);
-      const session = pixelDragRef.current;
-      pixelDragRef.current = null;
-      releasePixelSelectionPointerCapture(session);
-      pendingPixelDragRef.current = null;
-      if (pixelDragRafRef.current !== null) {
-        globalThis.cancelAnimationFrame(pixelDragRafRef.current);
-        pixelDragRafRef.current = null;
-      }
-    };
-  }, [releasePixelSelectionPointerCapture]);
+  useEffect(() => runStudioPixelSelectionGlobalEndEffect({
+    pixelSelectionPointerGlobalEndRef, pixelSelectionHandledNativeEndEventsRef,
+    pixelDragRef, releasePixelSelectionPointerCapture, pendingPixelDragRef, pixelDragRafRef,
+  }), [releasePixelSelectionPointerCapture]);
   // 선택 요소가 바뀌면 픽셀 선택·진행 중 드래그·busy 를 해제한다(선택 영역은 이미지 1개 귀속).
-  // 예외(arm-anytime 2026-07-24): 첫 제스처가 방금 자동 획득한 대상으로의 전환이면, 같은
-  // 포인터 제스처로 연 드래그/다각형 초안/완드 스캔을 살려 둔다 — 히스토리/선택 상태는
-  // 어차피 비어 있던 것을 새 소유자 id 로 다시 바인딩할 뿐이다.
   useEffect(() => {
-    const autoTargetId = pixelSelectionAutoTargetRef.current;
-    pixelSelectionAutoTargetRef.current = null;
-    const keepAutoTargetGesture = autoTargetId !== null && autoTargetId === selectedImageElementId;
-    cancelLiquifyPointerSession();
-    if (!keepAutoTargetGesture) {
-      cancelPixelSelectionPointerSession();
-      clearPendingPixelSelectionRasterGesture();
-      clearPolyLassoDraft();
-    }
-    pixelSelectionDocumentHistoryOwnsLatestEditRef.current = false;
-    // A vector-only first gesture can finish while its editable raster copy is still being
-    // prepared. In that case the async continuation has already rebound the selection history to
-    // the new image and may even have committed the user's rectangle/lasso/brush path. Preserve
-    // that exact owner-scoped snapshot instead of resetting it during the selectedId transition.
-    const history = keepAutoTargetGesture
-      ? bindPixelSelectionHistory(
-          pixelSelectionHistoryRef.current,
-          selectedImageElementId,
-          pixelSelRef.current,
-        )
-      : createPixelSelectionHistory(
-          selectedImageElementId,
-          null,
-          pixelSelectionHistoryRef.current.limits
-        );
-    const nextSelection = keepAutoTargetGesture
-      ? history.present?.selection ?? pixelSelRef.current
-      : null;
-    pixelSelectionHistoryRef.current = history;
-    pixelSelRef.current = nextSelection;
-    setPixelSelectionHistory(history);
-    setPixelSel(nextSelection);
-    if (!keepAutoTargetGesture) {
-      setPixelBusy(false);
-      pixelWandRunIdRef.current += 1; // 요소가 바뀌면 진행 중인 매직완드 스캔 결과를 무효화한다.
-      pixelWandActiveRunIdRef.current = null;
-      quickSelectRunIdRef.current += 1; // 빠른 선택 스캔도 같은 이유로 무효화한다.
-      quickSelectActiveRunIdRef.current = null;
-      quickSelectDragRef.current = null;
-    }
-    colorRangeRunIdRef.current += 1; // 색상 범위 스캔도 함께 무효화 — 샘플은 다른 이미지 기준이라 비운다.
-    colorRangeAbortRef.current?.abort();
-    colorRangeAbortRef.current = null;
-    colorRangeActiveRunIdRef.current = null;
-    setColorRangeSamples([]);
+    runStudioSelectionOwnerResetEffect({
+      pixelSelectionAutoTargetRef, selectedImageElementId, cancelLiquifyPointerSession,
+      cancelPixelSelectionPointerSession, clearPendingPixelSelectionRasterGesture,
+      clearPolyLassoDraft, pixelSelectionDocumentHistoryOwnsLatestEditRef,
+      pixelSelectionHistoryRef, pixelSelRef, setPixelSelectionHistory, setPixelSel,
+      setPixelBusy, pixelWandRunIdRef, pixelWandActiveRunIdRef, quickSelectRunIdRef,
+      quickSelectActiveRunIdRef, quickSelectDragRef, colorRangeRunIdRef,
+      colorRangeAbortRef, colorRangeActiveRunIdRef, setColorRangeSamples,
+    });
   }, [
-    cancelLiquifyPointerSession,
-    cancelPixelSelectionPointerSession,
-    clearPendingPixelSelectionRasterGesture,
-    selectedImageElementId,
+    cancelLiquifyPointerSession, cancelPixelSelectionPointerSession,
+    clearPendingPixelSelectionRasterGesture, selectedImageElementId,
   ]);
   // ── 이미지 크롭 도구 · 퍼펫 워프 · 패널 손그림 컷 상태 ──
   const {
@@ -12319,73 +10248,20 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useLayoutEffect(() => {
     viewTransformSuppressedRef.current = viewTransformSuppressed;
   }, [viewTransformSuppressed]);
-  const canvasEditingGestureIsOwned = useCallback(() => Boolean(
-    drawingRef.current
-    || requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession()
-    || isPanningRef.current
-    || KonvaRuntime.isDragging()
-    || KonvaRuntime.isTransforming()
-    || groupDragRef.current
-    || marqueeStartRef.current
-    || advancedFillTapGestureRef.current
-    || liquifyDragRef.current
-    || smudgeDragRef.current
-    || dodgeBurnDragRef.current
-    || wetMixDragRef.current
-    || pixelDragRef.current
-    || pendingPixelSelectionRasterGestureRef.current
-    || cropDragRef.current
-    || panelSplitDragRef.current
-    || nodeEditDragRef.current
-    || bubbleShapeDragRef.current
-    || healCloneDragRef.current
-    || historyBrushDragRef.current
-    || layerMaskDragRef.current
-    || quickMaskDragRef.current
-  ), [
-    bubbleShapeDragRef,
-    cropDragRef,
-    healCloneDragRef,
-    historyBrushDragRef,
-    layerMaskDragRef,
-    nodeEditDragRef,
-    panelSplitDragRef,
-    quickMaskDragRef,
+  const canvasEditingGestureIsOwned = useCallback(() => isStudioCanvasGestureOwned({
+    drawingRef, drawingPointerTransportRef, isPanningRef, groupDragRef, marqueeStartRef,
+    advancedFillTapGestureRef, liquifyDragRef, smudgeDragRef, dodgeBurnDragRef, wetMixDragRef,
+    pixelDragRef, pendingPixelSelectionRasterGestureRef, cropDragRef, panelSplitDragRef,
+    nodeEditDragRef, bubbleShapeDragRef, healCloneDragRef, historyBrushDragRef,
+    layerMaskDragRef, quickMaskDragRef,
+  }), [
+    bubbleShapeDragRef, cropDragRef, healCloneDragRef, historyBrushDragRef,
+    layerMaskDragRef, nodeEditDragRef, panelSplitDragRef, quickMaskDragRef,
   ]);
-  const canvasPointerGestureIsOwned = useCallback(() => Boolean(
-    drawingRef.current
-    || requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession()
-    || isPanningRef.current
-    || touchViewPanActiveRef.current
-    || KonvaRuntime.isDragging()
-    || KonvaRuntime.isTransforming()
-    || groupDragRef.current
-    || marqueeStartRef.current
-    || advancedFillTapGestureRef.current
-    || liquifyDragRef.current
-    || smudgeDragRef.current
-    || dodgeBurnDragRef.current
-    || wetMixDragRef.current
-    || pixelDragRef.current
-    || pendingPixelSelectionRasterGestureRef.current
-    || cropDragRef.current
-    || panelSplitDragRef.current
-    || nodeEditDragRef.current
-    || bubbleShapeDragRef.current
-    || healCloneDragRef.current
-    || historyBrushDragRef.current
-    || layerMaskDragRef.current
-    || quickMaskDragRef.current
-  ), [
-    bubbleShapeDragRef,
-    cropDragRef,
-    healCloneDragRef,
-    historyBrushDragRef,
-    layerMaskDragRef,
-    nodeEditDragRef,
-    panelSplitDragRef,
-    quickMaskDragRef,
-  ]);
+  const canvasPointerGestureIsOwned = useCallback(
+    () => canvasEditingGestureIsOwned() || touchViewPanActiveRef.current,
+    [canvasEditingGestureIsOwned],
+  );
   // 휠 동작 — 설정된 줌/팬/브러시 크기 + Shift+휠 가로 이동 + 기존 ⌘휠 줌.
   useEffect(() => installStudioCanvasWheelInput({
     wrapRef,
@@ -12427,23 +10303,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
   }, [viewTransformSuppressed]);
   useLayoutEffect(() => {
-    if (viewTransformSuppressed) return;
-    const snapshot = captureSuppressedViewRef.current;
-    const wrap = wrapRef.current;
-    if (!snapshot || !wrap) return;
-    const restored = planStudioViewRestore({
-      snapshot,
-      pageId: activePage.id,
-      viewportWidth: wrap.clientWidth,
-      viewportHeight: wrap.clientHeight,
-      canvasWidth: CANVAS_W,
-      canvasHeight: canvasH,
+    runStudioViewRestoreEffect({
+      viewTransformSuppressed, captureSuppressedViewRef, wrapRef,
+      activePageId: activePage.id, canvasH, updateScrollPosRef,
     });
-    if (!restored) return;
-    captureSuppressedViewRef.current = null;
-    wrap.scrollLeft = restored.scrollLeft;
-    wrap.scrollTop = restored.scrollTop;
-    updateScrollPosRef.current();
   }, [activePage.id, canvasH, viewTransformSuppressed]);
   useLayoutEffect(() => {
     if (
@@ -12462,30 +10325,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ]);
   const mutationScopeKey = JSON.stringify([studioAuthUserId, workId]);
   useLayoutEffect(() => {
-    if (previousMutationScopeRef.current === mutationScopeKey) return;
-    previousMutationScopeRef.current = mutationScopeKey;
-    // 신규·리믹스는 로그인 전 원고를 보존해 같은 React instance를 쓰므로, 계정 전환 시 진행 중인
-    // 서버 mutation만 즉시 끊고 로컬 문서 state는 유지한다.
-    sharedDocumentSaveAbortRef.current?.abort();
-    sharedDocumentRestoreAbortRef.current?.abort();
-    ownerDetailAbortRef.current?.abort();
-    documentRevalidateAbortRef.current?.abort();
-    serverRevisionAbortRef.current?.abort();
-    serverRevisionRequestRef.current += 1;
-    documentSaveInFlightRef.current = false;
-    setSaving(false);
-    setIsExporting(false);
-    setServerRevisionLoading(false);
-    setFxPanelLoading(false);
+    runStudioMutationScopeResetEffect({
+      previousMutationScopeRef, mutationScopeKey, sharedDocumentSaveAbortRef,
+      sharedDocumentRestoreAbortRef, ownerDetailAbortRef, documentRevalidateAbortRef,
+      serverRevisionAbortRef, serverRevisionRequestRef, documentSaveInFlightRef,
+      setSaving, setIsExporting, setServerRevisionLoading, setFxPanelLoading,
+    });
   }, [
-    documentRevalidateAbortRef,
-    documentSaveInFlightRef,
-    mutationScopeKey,
-    ownerDetailAbortRef,
-    previousMutationScopeRef,
-    serverRevisionAbortRef,
-    sharedDocumentRestoreAbortRef,
-    sharedDocumentSaveAbortRef,
+    documentRevalidateAbortRef, documentSaveInFlightRef, mutationScopeKey, ownerDetailAbortRef,
+    previousMutationScopeRef, serverRevisionAbortRef, sharedDocumentRestoreAbortRef, sharedDocumentSaveAbortRef,
   ]);
   // Export loops switch pages asynchronously. This marker is updated only after React has committed
   // the requested page and capture mode, so a slow phone cannot accidentally snapshot the previous
@@ -12551,25 +10399,16 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // graph. Wait for the first sign the artist needs them.
   const [watermarkPreferenceWanted, setWatermarkPreferenceWanted] = useState(false);
   const acquireWatermarkPreferenceRuntime = useCallback((): Promise<StudioWatermarkPreferenceRuntime> => {
-    // Any caller reaching for the runtime is the signal the subscription effect below waits for —
-    // otherwise an export triggered without opening the menu would load the settings and then
-    // render a stale snapshot, because nothing was listening for the hydrated value.
     setWatermarkPreferenceWanted(true);
-    if (watermarkPreferenceRuntimeRef.current) {
-      return Promise.resolve(watermarkPreferenceRuntimeRef.current);
-    }
-    if (watermarkPreferenceRuntimePromiseRef.current) {
-      return watermarkPreferenceRuntimePromiseRef.current;
-    }
+    if (watermarkPreferenceRuntimeRef.current) return Promise.resolve(watermarkPreferenceRuntimeRef.current);
+    if (watermarkPreferenceRuntimePromiseRef.current) return watermarkPreferenceRuntimePromiseRef.current;
     const pending = loadStudioWatermarkPreferencesSqliteModule()
       .then((module) => {
         const runtime = module.createStudioWatermarkPreferenceRuntime({
           initialSettings: watermarkPendingSettingsRef.current,
         });
         watermarkPreferenceRuntimeRef.current = runtime;
-        if (watermarkPreferenceDirtyRef.current) {
-          runtime.update(watermarkPendingSettingsRef.current);
-        }
+        if (watermarkPreferenceDirtyRef.current) runtime.update(watermarkPendingSettingsRef.current);
         return runtime;
       })
       .catch((cause: unknown) => {
@@ -12580,8 +10419,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return pending;
   }, []);
   const watermark = watermarkPreferenceSnapshot.settings;
-  // Opening the export menu is the ordinary signal; `acquire` above flips the same flag so the
-  // export shortcut and the publish path still get a live subscription without the menu.
   useEffect(() => {
     if (exportMenuOpen) setWatermarkPreferenceWanted(true);
   }, [exportMenuOpen]);
@@ -12612,7 +10449,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           durable: false,
           message: ownershipBusy
             ? STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT
-            : translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했습니다. 현재 탭에서만 유지됩니다: {detail}"),
+            : translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했어요. 현재 탭에서만 유지돼요: {detail}"),
           cause,
         }));
       });
@@ -12746,119 +10583,22 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   });
   const companionProjectionRevisionRef = useRef(0);
 
-  companionReviewProjectionInputRef.current = () => {
-    companionProjectionRevisionRef.current = companionProjectionRevisionRef.current
-      >= Number.MAX_SAFE_INTEGER
-      ? 0
-      : companionProjectionRevisionRef.current + 1;
-    const wrap = wrapRef.current;
-    const scrollWidth = Math.max(1, wrap?.scrollWidth ?? CANVAS_W * effScale);
-    const scrollHeight = Math.max(1, wrap?.scrollHeight ?? canvasH * effScale);
-    const selectedElement = selectedId ? elementById.get(selectedId) ?? null : null;
-    const companionReviewComments = studioCommentViewDocument.threads;
-    return {
-      revision: companionProjectionRevisionRef.current,
-      documentRevision: studioRevisionProjectGenerationRef.current,
-      pageLabel: pageDisplayName(activePage, activePageIndex),
-      selectionLabel: selectedElement ? elementLabel(selectedElement) : null,
-      // 사이드카 편집도 되돌릴 수 있는 항목이다 — `pagesHi` 만 보면 방금 고친 로그라인이
-      // 되돌릴 수 없는 것처럼 보인다.
-      canUndo: !masterEditMode && (collaborationDocumentLocked ? scopedHistory.canUndo() : studioHistoryCanUndo),
-      canRedo: !masterEditMode && (collaborationDocumentLocked ? scopedHistory.canRedo() : studioHistoryCanRedo),
-      captureAllowed:
-        drawingRef.current === null
-        && !drawingPointerTransportRef.current?.getSession(),
-      viewport: {
-        x: Math.max(0, Math.min(1, (wrap?.scrollLeft ?? 0) / scrollWidth)),
-        y: Math.max(0, Math.min(1, (wrap?.scrollTop ?? 0) / scrollHeight)),
-        width: Math.max(0.01, Math.min(1, (wrap?.clientWidth ?? scrollWidth) / scrollWidth)),
-        height: Math.max(0.01, Math.min(1, (wrap?.clientHeight ?? scrollHeight) / scrollHeight)),
-      },
-      selectedLayerId: selectedId,
-      layers: elements,
-      layerLabel: (layerId: string) => {
-        const element = elementById.get(layerId);
-        return element ? elementLabel(element) : "이름 없는 레이어";
-      },
-      historyLength: pagesHistory.length,
-      historyIndex: pagesHi,
-      comments: companionReviewComments,
-      unreadCommentIds: studioTeamUnreadCommentIds,
-      brush: {
-        id: brush,
-        label: activeCatalogBrush.name,
-        size: strokeWidth,
-        opacity: brushOpacity,
-        color,
-        choices: BRUSH_PRESETS,
-      },
-    };
-  };
+  companionReviewProjectionInputRef.current = () => buildStudioCompanionReviewProjectionInput({
+    companionProjectionRevisionRef, studioRevisionProjectGenerationRef, wrapRef, effScale,
+    canvasH, selectedId, elementById, studioCommentViewDocument, activePage, activePageIndex,
+    masterEditMode, collaborationDocumentLocked, canScopedUndo: scopedHistory.canUndo(),
+    canScopedRedo: scopedHistory.canRedo(), studioHistoryCanUndo, studioHistoryCanRedo,
+    drawingRef, hasActivePointerSession: Boolean(drawingPointerTransportRef.current?.getSession()),
+    elements, pagesHistoryLength: pagesHistory.length, pagesHi, studioTeamUnreadCommentIds,
+    brush, activeCatalogBrushName: activeCatalogBrush.name, strokeWidth, brushOpacity, color,
+  });
 
-  companionControlHandlerRef.current = (control) => {
-    switch (control.kind) {
-      case "navigate": {
-        if (drawingRef.current || drawingPointerTransportRef.current?.getSession()) return;
-        const wrap = wrapRef.current;
-        if (!wrap) return;
-        const maximumLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
-        const maximumTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
-        const nextLeft = control.point.x * wrap.scrollWidth - wrap.clientWidth / 2;
-        const nextTop = control.point.y * wrap.scrollHeight - wrap.clientHeight / 2;
-        wrap.scrollLeft = Math.max(0, Math.min(maximumLeft, nextLeft));
-        wrap.scrollTop = Math.max(0, Math.min(maximumTop, nextTop));
-        return;
-      }
-      case "select-layer":
-        if (!activeElementsRef.current.some((element) => element.id === control.layerId)) return;
-        setSelectedId(control.layerId);
-        setTool("select");
-        return;
-      case "history":
-        companionHistoryHandlerRef.current(control.action);
-        return;
-      case "comment-focus":
-        if (!studioCommentViewDocumentRef.current.threads.some(
-          (thread) => thread.id === control.threadId
-        )) return;
-        openStudioCommentThreadInReview(control.threadId);
-        return;
-      case "brush": {
-        let applied = false;
-        let presetApplied = false;
-        if (control.patch.id !== undefined) {
-          const preset = BRUSH_PRESETS.find((candidate) => candidate.id === control.patch.id);
-          if (preset) {
-            applyBuiltInBrushPreset(preset);
-            applied = true;
-            presetApplied = true;
-          }
-        }
-        if (control.patch.size !== undefined) {
-          setStrokeWidth(control.patch.size);
-          applied = true;
-        }
-        if (control.patch.opacity !== undefined) {
-          setBrushOpacity(control.patch.opacity);
-          applied = true;
-        }
-        if (control.patch.color !== undefined) {
-          setColor(control.patch.color.toLowerCase());
-          applied = true;
-        }
-        if (applied && !presetApplied) {
-          activatePrimaryCanvasTool(
-            "draw",
-            resolveStudioBrushPresetDrawMode(brush),
-            true,
-          );
-        }
-        return;
-      }
-      default:
-        return;
-    }
-  };
+  companionControlHandlerRef.current = (control) => runStudioCompanionControl({
+    control, drawingRef, hasActivePointerSession: Boolean(drawingPointerTransportRef.current?.getSession()),
+    wrapRef, activeElementsRef, studioCommentViewDocumentRef, companionHistoryHandlerRef, brush,
+    setSelectedId, setTool, openStudioCommentThreadInReview, applyBuiltInBrushPreset,
+    setStrokeWidth, setBrushOpacity, setColor, activatePrimaryCanvasTool,
+  });
 
   const disarmAllPixelToolsRef = useRef<() => void>(() => undefined);
   // 컴패니언 명령 핸들러는 빈 deps 이펙트에 갇혀 있어 렌더마다 새로 만들어지는 전이 함수를
@@ -12874,61 +10614,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         },
       });
       if (toolExecution.handled) return;
-      switch (command) {
-        case "template":
-          preloadStudioAssetMenuPanel();
-          setMenu("template");
-          break;
-        case "bubble":
-          setMenu("bubble");
-          break;
-        case "text":
-          setMenu(null);
-          setTool("select");
-          // Defer text insert to avoid re-entering React from the channel handler.
-          if (companionPendingTextTimerRef.current !== null) {
-            globalThis.clearTimeout(companionPendingTextTimerRef.current);
-          }
-          companionPendingTextTimerRef.current = globalThis.setTimeout(() => {
-            companionPendingTextTimerRef.current = null;
-            window.dispatchEvent(new CustomEvent("studio-companion-add-text"));
-          }, 0);
-          break;
-        case "layers":
-          setLeftPanelOpenWithOverride(true);
-          if (companionUiRef.current.uiDensityMode === "focus") {
-            setStudioUiDensityFromCompanion("simple");
-          }
-          break;
-        case "ai":
-          setMenu("aiAssist");
-          break;
-        case "3d-character":
-          setPoserVrmOpen(true);
-          break;
-        case "3d-bg":
-          setBg3dOpen(true);
-          break;
-        case "focus-primary":
-          try {
-            window.focus();
-          } catch {
-            // ignore
-          }
-          break;
-        case "toggle-canvas-only":
-          if (companionUiRef.current.canvasOnlyMode) setCanvasOnlyMode(false);
-          else setCanvasOnlyMode(true);
-          break;
-        case "enter-canvas-only":
-          setCanvasOnlyMode(true);
-          break;
-        case "exit-canvas-only":
-          setCanvasOnlyMode(false);
-          break;
-        default:
-          break;
-      }
+      runStudioCompanionPanelCommand({
+        command, setMenu, setTool, companionPendingTextTimerRef,
+        setLeftPanelOpenWithOverride, companionUiRef, setStudioUiDensityFromCompanion,
+        setPoserVrmOpen, setBg3dOpen, setCanvasOnlyMode,
+      });
     };
     return () => {
       companionCommandHandlerRef.current = () => undefined;
@@ -13028,21 +10718,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     }
     return t("studio.hostReason.paperVectorTexturePreserved", "이 브러시는 질감·스탬프 의미를 보존하기 위해 경로 정리를 제한해요.");
   })();
-  const selectedForInspector: El | null = useMemo(() => {
-    if (selected === null || selected.type !== "draw") {
-      return selected;
-    }
-    return {
-      ...selected,
-      points: [],
-      pressures: undefined,
-      tiltXs: undefined,
-      tiltYs: undefined,
-      twists: undefined,
-      speeds: undefined,
-      tangentialPressures: undefined,
-    };
-  }, [selected]);
+  const selectedForInspector: El | null = useMemo(() => deriveStudioSelectedForInspector(selected), [selected]);
 
   const studioFilterDialogImage = studioFilterSession
     ? studioFilterSession.target === "page-composite"
@@ -13067,7 +10743,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         : isExporting ? t("studio.hostReason.filterExporting", "내보내기가 끝난 뒤 필터를 적용하세요.") : null;
   const studioFilterDialogMutationLockReason = !studioFilterDialogImage ||
     studioFilterDialogImage.type !== "image"
-    ? t("studio.hostReason.filterTargetMissing", "필터 대상이 현재 페이지에 없습니다. 대화상자를 닫고 다시 선택해 주세요.")
+    ? t("studio.hostReason.filterTargetMissing", "필터 대상이 현재 페이지에 없어요. 대화상자를 닫고 다시 선택해 주세요.")
     : activeSurfaceReviewLocked
       ? t("studio.hostReason.filterReviewLocked", "검토 잠금을 해제한 뒤 필터를 적용하세요.")
       : studioFilterSessionBusyReason ?? studioFilterDialogImageEditReason ??
@@ -13277,26 +10953,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     plan: StudioTeamCommentMutationPlan
   ): boolean {
     if (collaborationDocumentLocked) return false;
-    const current = studioCommentViewDocumentRef.current;
-    const now = new Date();
-    const next = plan.kind === "create"
-      ? addStudioCommentThread(current, {
-          id: plan.mutationId,
-          anchor: plan.anchor,
-          author: studioCommentActor,
-          body: plan.body,
-          mentions: plan.mentions,
-        }, now)
-      : plan.kind === "reply"
-        ? addStudioCommentReply(current, plan.threadId, {
-            id: plan.mutationId,
-            author: studioCommentActor,
-            body: plan.body,
-            mentions: plan.mentions,
-          }, now)
-        : plan.kind === "resolve"
-          ? resolveStudioCommentThread(current, plan.threadId, studioCommentActor, now)
-          : reopenStudioCommentThread(current, plan.threadId, now);
+    const next = applyLocalStudioCommentMutationPlan(
+      studioCommentViewDocumentRef.current,
+      plan,
+      studioCommentActor
+    );
     if (!setStudioComments(next)) return false;
     setStudioCommentSyncError(null);
     return true;
@@ -13316,37 +10977,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   async function applyStudioCommentsPanelChange(
     value: StudioCommentsDocument
   ): Promise<boolean> {
-    const nextDocument = normalizeStudioCommentsDocument(value);
-    if (!studioTeamCommentsWorkId) {
-      if (collaborationDocumentLocked) return false;
-      if (!setStudioComments(nextDocument)) return false;
-      setStudioCommentSyncError(null);
-      return true;
-    }
-
-    const requestedScope = {
-      workId: studioTeamCommentsWorkId,
-      generation: studioTeamCommentsLoadGenerationRef.current,
-    };
-    const { planStudioTeamCommentMutation } = await loadStudioTeamCommentMutationPlanner();
-    if (
-      studioTeamCommentsScopeRef.current !== requestedScope.workId
-      || studioTeamCommentsLoadGenerationRef.current !== requestedScope.generation
-      || !editorMountedRef.current
-    ) return false;
-    const previousMutableDocument = partitionStudioTeamCommentMutableDocument(
-      studioCommentViewDocumentRef.current,
-      studioLegacyCommentThreadIdSet
-    ).mutableDocument;
-    const nextMutableDocument = partitionStudioTeamCommentMutableDocument(
-      nextDocument,
-      studioLegacyCommentThreadIdSet
-    ).mutableDocument;
-    const plan = planStudioTeamCommentMutation(previousMutableDocument, nextMutableDocument);
-    if (!plan) {
-      throw new Error(t("studio.hostStatus.teamCommentUnsupportedChange", "팀 댓글에서 아직 지원하지 않는 변경이에요. 새 댓글·답글·해결 상태만 동기화할 수 있어요."));
-    }
-    return executeStudioTeamCommentMutationPlan(plan, requestedScope);
+    return runStudioApplyCommentsPanelChange({
+      value, studioTeamCommentsWorkId, collaborationDocumentLocked,
+      studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, editorMountedRef,
+      studioCommentViewDocumentRef, studioLegacyCommentThreadIdSet, setStudioComments,
+      setStudioCommentSyncError, executeStudioTeamCommentMutationPlan,
+      unsupportedChangeMessage: t("studio.hostStatus.teamCommentUnsupportedChange", "팀 댓글에서 아직 지원하지 않는 변경이에요. 새 댓글·답글·해결 상태만 동기화할 수 있어요."),
+    });
   }
 
   async function submitStudioPointComment(body: string): Promise<boolean> {
@@ -13373,8 +11010,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       && canCreateStudioComment;
     setStudioCommentPlacementPhase(continuePlacement ? "placing" : "idle");
     announceDrawingShortcut(continuePlacement
-      ? "위치 댓글을 등록했습니다 · 다음 위치를 선택하세요"
-      : "위치 댓글을 등록했습니다");
+      ? "위치 댓글을 등록했어요. 다음 위치를 선택하세요"
+      : "위치 댓글을 등록했어요");
     restoreStudioCanvasViewportFocus();
     return true;
   }
@@ -13407,165 +11044,60 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   );
   // Figma식 자유 위치 핀이 잡혀 있으면 선택 기반 앵커보다 우선한다(현재 페이지에서만 유효).
   const activeCommentAnchor: StudioCommentAnchor = useMemo(
-    () =>
-      !masterEditMode && selected?.type === "frame"
-          ? { type: "frame", pageId: activePage.id, frameId: selected.id }
-          : !masterEditMode && selected
-            ? { type: "element", pageId: activePage.id, elementId: selected.id }
-            : pointCommentAnchor && pointCommentAnchor.pageId === activePage.id && !masterEditMode
-              ? { type: "point", ...pointCommentAnchor }
-            : { type: "page", pageId: activePage.id },
+    () => deriveStudioActiveCommentAnchor({ masterEditMode, selected, activePageId: activePage.id, pointCommentAnchor }),
     [pointCommentAnchor, activePage.id, masterEditMode, selected]
   );
-  const studioCommentAnchorOptions = useMemo(() => {
-    const all = pages.flatMap((page, pageIndex) => {
-      const options: Array<{ anchor: StudioCommentAnchor; label: string }> = [
-        { anchor: { type: "page", pageId: page.id }, label: pageDisplayName(page, pageIndex) },
-      ];
-      let frameIndex = 0;
-      for (const element of page.elements) {
-        if (element.type !== "frame") continue;
-        frameIndex += 1;
-        options.push({
-          anchor: { type: "frame", pageId: page.id, frameId: element.id },
-          label: `${pageDisplayName(page, pageIndex)} · 컷 ${frameIndex}${
-            element.storyBeat?.summary ? ` — ${element.storyBeat.summary.slice(0, 32)}` : ""
-          }`,
-        });
-      }
-      return options;
-    });
-    if (!masterEditMode && selected && selected.type !== "frame") {
-      all.push({
-        anchor: { type: "element", pageId: activePage.id, elementId: selected.id },
-        label: `${pageDisplayName(activePage, activePageIndex)} · ${elementLabel(selected)}`,
-      });
-    }
-    if (pointCommentAnchor && pointCommentAnchor.pageId === activePage.id && !masterEditMode) {
-      all.push({
-        anchor: { type: "point", ...pointCommentAnchor },
-        label: `${pageDisplayName(activePage, activePageIndex)} · 위치 ${Math.round(pointCommentAnchor.x * 100)}%, ${Math.round(pointCommentAnchor.y * 100)}%`,
-      });
-    }
-    return all;
-  }, [pages, masterEditMode, selected, pointCommentAnchor, activePage, activePageIndex]);
+  const studioCommentAnchorOptions = useMemo(
+    () => deriveStudioCommentAnchorOptions({ pages, masterEditMode, selected, pointCommentAnchor, activePage, activePageIndex }),
+    [pages, masterEditMode, selected, pointCommentAnchor, activePage, activePageIndex]
+  );
 
   const isStudioCommentAnchorValid = useCallback(
     (anchor: StudioCommentAnchor): boolean => isStudioCommentAnchorValidInPages(anchor, pages),
     [pages]
   );
 
-  function selectCommentEditorTarget(target: StudioEditorCommentTarget, current?: () => boolean) {
-    return selectStudioEditorCommentTarget(target, {
-      getPages: () => currentStudioProjectSnapshot().pagesList,
-      getMasterElements: () => currentStudioProjectSnapshot().master?.elements ?? [],
-      getCurrentPageId: () => currentPageIdRef.current, changePage: setCurrentPageId,
-      applySelection: (selection) => {
-        setMasterEditMode(selection.master);
-        setPointCommentAnchor(selection.point);
-        applyGroupSelectionState({ activeGroupId: null, selectedId: selection.elementId, marqueeIds: [] });
-        setTool("select");
-        setError(null);
-      },
-      onMissing: (kind) => setError(kind === "page"
-        ? t("studio.hostStatus.commentPageNotFound", "댓글이 연결된 페이지를 현재 문서에서 찾을 수 없어요.")
-        : t("studio.hostStatus.commentTargetNotFound", "댓글이 연결된 컷 또는 요소를 현재 문서에서 찾을 수 없어요.")),
-    }, current);
-  }
-  function selectStudioCommentAnchor(anchor: StudioCommentAnchor) {
-    return selectCommentEditorTarget(studioEditorTargetForComment(anchor));
-  }
+  const { selectCommentEditorTarget, selectStudioCommentAnchor } = useStudioCommentEditorFocus({
+    open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, currentPageId,
+    wrapRef, hostRef: zoomHostRef, canvasHeight: canvasH, canvasFlipH, canvasRotation,
+    select: (target, current) => runStudioSelectCommentEditorTarget({
+      target, current, currentStudioProjectSnapshot, currentPageIdRef, setCurrentPageId,
+      setMasterEditMode, setPointCommentAnchor, applyGroupSelectionState, setTool, setError,
+      pageNotFoundMessage: t("studio.hostStatus.commentPageNotFound", "댓글이 연결된 페이지를 현재 문서에서 찾을 수 없어요."),
+      targetNotFoundMessage: t("studio.hostStatus.commentTargetNotFound", "댓글이 연결된 컷 또는 요소를 현재 문서에서 찾을 수 없어요."),
+    }),
+  });
   const studioOpenCanvasThreads = useMemo(
-    () =>
-      studioCommentPinsHidden
-      || (studioTeamCommentsWorkId
-        ? studioTeamCommentCapabilities?.view !== true
-        : expectsSharedDocument && !sharedDocument?.capabilities.view)
-      || masterEditMode
-        ? []
-        : studioCommentViewDocument.threads.filter(
-            (thread) => !thread.resolved
-              && thread.anchor.type !== "pdf-page"
-              && thread.anchor.type !== "compare-image"
-              && thread.anchor.pageId === activePage.id
-          ),
+    () => deriveStudioOpenCanvasCommentThreads({
+      studioCommentPinsHidden, studioTeamCommentsWorkId, teamCanView: studioTeamCommentCapabilities?.view,
+      expectsSharedDocument, sharedCanView: sharedDocument?.capabilities.view,
+      masterEditMode, threads: studioCommentViewDocument.threads, activePageId: activePage.id,
+    }),
     [studioCommentPinsHidden, studioTeamCommentsWorkId, studioTeamCommentCapabilities?.view, expectsSharedDocument, sharedDocument?.capabilities.view, masterEditMode, studioCommentViewDocument.threads, activePage.id]
   );
-  const studioCanvasCommentBounds = useMemo(() => {
-    const targetIds = new Set(
-      studioOpenCanvasThreads.flatMap((thread) =>
-        thread.anchor.type === "frame"
-          ? [thread.anchor.frameId]
-          : thread.anchor.type === "element"
-            ? [thread.anchor.elementId]
-            : []
-      )
-    );
-    const bounds = new Map<string, { x: number; y: number; width: number; height: number }>();
-    if (targetIds.size > 0) {
-      for (const element of activePage.elements) {
-        if (!targetIds.has(element.id)) continue;
-        const b = elBounds(element);
-        bounds.set(element.id, { x: b.x, y: b.y, width: b.w, height: b.h });
-      }
-    }
-    return bounds;
-  }, [studioOpenCanvasThreads, activePage.elements]);
-  const studioCanvasCommentPins = useMemo(() => studioOpenCanvasThreads.length > 0
-    ? projectStudioCanvasCommentPins({
-        threads: studioOpenCanvasThreads,
-        pageId: activePage.id,
-        canvasWidth: CANVAS_W,
-        canvasHeight: canvasH,
-        boundsByElementId: studioCanvasCommentBounds,
-        unreadThreadIds: studioTeamUnreadCommentIdSet,
-        labelForAnchor: (anchor) =>
-          studioCommentAnchorOptions.find((option) =>
-            studioCommentAnchorsEqual(option.anchor, anchor)
-          )?.label ??
-          (anchor.type === "page"
-            ? "페이지 댓글"
-            : anchor.type === "frame"
-              ? "컷 댓글"
-              : anchor.type === "point"
-                ? "위치 댓글"
-                : anchor.type === "pdf-page"
-                  ? "PDF 페이지 댓글"
-                  : "요소 댓글"),
-      })
-    : [], [studioOpenCanvasThreads, activePage.id, canvasH, studioCanvasCommentBounds, studioCommentAnchorOptions, studioTeamUnreadCommentIdSet]);
-  const studioCommentPinReanchorableThreadIds = useMemo(() => {
-    const threadIds = new Set<string>();
-    for (const thread of studioOpenCanvasThreads) {
-      if (thread.anchor.type !== "point") continue;
-      if (!studioTeamCommentsWorkId) {
-        if (!collaborationDocumentLocked) threadIds.add(thread.id);
-        continue;
-      }
-      if (studioLegacyCommentThreadIdSet.has(thread.id)) continue;
-      if (
-        studioTeamCommentCapabilities?.reanchor === true
-        || (studioAuthUserId && thread.author.id === studioAuthUserId)
-      ) {
-        threadIds.add(thread.id);
-      }
-    }
-    return threadIds;
-  }, [
-    collaborationDocumentLocked,
-    studioAuthUserId,
-    studioLegacyCommentThreadIdSet,
-    studioOpenCanvasThreads,
-    studioTeamCommentCapabilities?.reanchor,
-    studioTeamCommentsWorkId,
-  ]);
-  const studioCommentPinReanchorDisabledReason = studioTeamCommentsWorkId
-    ? studioTeamCommentCapabilities === null
-      ? t("studio.hostReason.commentPinCheckingPermission", "팀 댓글 권한을 확인하고 있어요.")
-      : t("studio.hostReason.commentPinOwnOnly", "자신이 작성한 핀만 옮길 수 있어요.")
-    : collaborationDocumentLocked
-      ? t("studio.hostReason.commentPinReadOnly", "읽기 전용 원고에서는 위치를 변경할 수 없어요.")
-      : undefined;
+  const studioCanvasCommentBounds = useMemo(
+    () => deriveStudioCanvasCommentBounds(studioOpenCanvasThreads, activePage.elements),
+    [studioOpenCanvasThreads, activePage.elements]
+  );
+  const studioCanvasCommentPins = useMemo(
+    () => deriveStudioCanvasCommentPins({
+      openThreads: studioOpenCanvasThreads, pageId: activePage.id, canvasWidth: CANVAS_W, canvasHeight: canvasH,
+      boundsByElementId: studioCanvasCommentBounds, unreadThreadIds: studioTeamUnreadCommentIdSet,
+      anchorOptions: studioCommentAnchorOptions,
+    }),
+    [studioOpenCanvasThreads, activePage.id, canvasH, studioCanvasCommentBounds, studioCommentAnchorOptions, studioTeamUnreadCommentIdSet]
+  );
+  const studioCommentPinReanchorableThreadIds = useMemo(
+    () => deriveStudioCommentPinReanchorableIds({
+      openThreads: studioOpenCanvasThreads, studioTeamCommentsWorkId, collaborationDocumentLocked,
+      legacyThreadIds: studioLegacyCommentThreadIdSet, teamCanReanchor: studioTeamCommentCapabilities?.reanchor,
+      authUserId: studioAuthUserId,
+    }),
+    [collaborationDocumentLocked, studioAuthUserId, studioLegacyCommentThreadIdSet, studioOpenCanvasThreads, studioTeamCommentCapabilities?.reanchor, studioTeamCommentsWorkId]
+  );
+  const studioCommentPinReanchorDisabledReason = deriveStudioCommentPinReanchorDisabledReason({
+    studioTeamCommentsWorkId, capabilities: studioTeamCommentCapabilities, collaborationDocumentLocked, translate: t,
+  });
   const studioCommentThreadSessionThreads = useMemo(
     () => selectStudioCommentThreadSessionSourceThreads(
       studioCommentThreadSession.surface,
@@ -13611,27 +11143,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function selectStudioCommentPinThread(
     payload: StudioCommentPinClickPayload
   ): { selected: StudioCommentThread; cluster: StudioCommentThread[] } | null {
-    const payloadThreadIds = new Set(payload.threadIds);
-    const candidates = studioCommentViewDocumentRef.current.threads.filter((thread) =>
-      payloadThreadIds.has(thread.id)
-      && !thread.resolved
-      && studioCommentAnchorsEqual(thread.anchor, payload.anchor)
-    );
-    if (candidates.length === 0) return null;
-    const mutableCandidates = studioTeamCommentsScopeRef.current
-      ? candidates.filter((thread) => !studioLegacyCommentThreadIdSet.has(thread.id))
-      : candidates;
-    const cluster = (mutableCandidates.length > 0 ? mutableCandidates : candidates)
-      .sort((left, right) => {
-        const unreadDifference = Number(studioTeamUnreadCommentIdSet.has(right.id))
-          - Number(studioTeamUnreadCommentIdSet.has(left.id));
-        return unreadDifference || compareStudioCommentThreadActivity(left, right);
-      });
-    const currentDraft = studioCommentThreadSessionRef.current.draft;
-    const selected = currentDraft?.body.trim()
-      ? cluster.find((thread) => thread.id === currentDraft.threadId) ?? cluster[0]
-      : cluster[0];
-    return selected ? { selected, cluster } : null;
+    return selectStudioCommentPinThreadFromDocument({
+      payload,
+      threads: studioCommentViewDocumentRef.current.threads,
+      teamScopeWorkId: studioTeamCommentsScopeRef.current,
+      legacyThreadIds: studioLegacyCommentThreadIdSet,
+      unreadThreadIds: studioTeamUnreadCommentIdSet,
+      currentDraft: studioCommentThreadSessionRef.current.draft,
+    });
   }
 
   // 의도된 변경(2026-08, B-06): 핀 재앵커 본문은 화면 투영 핸들러들과 함께
@@ -13663,80 +11182,34 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   });
 
   function openStudioCommentThreadPopover(payload: StudioCommentPinClickPayload): void {
-    const selection = selectStudioCommentPinThread(payload);
-    if (!selection) {
-      refreshStudioTeamComments();
-      announceDrawingShortcut("댓글 위치가 변경되어 목록을 다시 확인합니다");
-      return;
-    }
-    const currentDraft = studioCommentThreadSessionRef.current.draft;
-    if (
-      currentDraft?.body.trim()
-      && !selection.cluster.some((thread) => thread.id === currentDraft.threadId)
-    ) {
-      setStudioCommentInteractionNotice("작성 중인 빠른 답글이 있어요. 기존 핀에서 등록하거나 내용을 비운 뒤 다른 핀을 열어 주세요.");
-      announceDrawingShortcut("작성 중인 답글을 먼저 확인하세요");
-      return;
-    }
-    const triggerBounds = payload.trigger.getBoundingClientRect();
-    const screenPoint = {
-      x: triggerBounds.left + triggerBounds.width / 2,
-      y: triggerBounds.top + triggerBounds.height / 2,
-    };
-    preloadStudioCommentThreadPopover();
-    setStudioCommentInteractionNotice(null);
-    stopStudioCommentPlacementSession();
-    setPointCommentComposer(null);
-    setTeamPanelOpen(false);
-    setCommentsOpen(false);
-    selectStudioCommentAnchor(payload.anchor);
-    setStudioCommentThreadPopoverTarget({
-      pinKey: payload.pinKey,
-      anchor: payload.anchor,
-      screenPoint,
-      anchorElement: payload.trigger,
+    runStudioOpenCommentThreadPopover({
+      payload, selection: selectStudioCommentPinThread(payload), sessionRef: studioCommentThreadSessionRef,
+      documentRef: studioCommentViewDocumentRef, unreadThreadIds: studioTeamUnreadCommentIdSet,
+      refreshComments: refreshStudioTeamComments, announceDrawingShortcut, setInteractionNotice: setStudioCommentInteractionNotice,
+      preloadPopover: preloadStudioCommentThreadPopover, stopPlacementSession: stopStudioCommentPlacementSession,
+      clearPointComposer: () => setPointCommentComposer(null),
+      closeSidePanels: () => { setTeamPanelOpen(false); setCommentsOpen(false); },
+      selectAnchor: selectStudioCommentAnchor, setPopoverTarget: setStudioCommentThreadPopoverTarget,
+      dispatchSession: dispatchStudioCommentThreadSession, markRead: markStudioCommentThreadRead,
     });
-    dispatchStudioCommentThreadSession({
-      type: "session.open",
-      surface: "pin-quick-reply",
-      reason: "canvas-pin",
-      threads: studioCommentViewDocumentRef.current.threads.filter((thread) => !thread.resolved),
-      preferredThreadId: selection.selected.id,
-      unreadThreadIds: studioTeamUnreadCommentIdSet,
-      clusterThreadIds: selection.cluster.map((thread) => thread.id),
-    });
-    void markStudioCommentThreadRead(selection.selected.id).catch(() => false);
   }
 
   function closeStudioCommentThreadPopover(
     reason: Exclude<StudioCommentThreadSessionCloseReason, "thread-disappeared">
   ): void {
-    setStudioCommentThreadPopoverTarget(null);
-    setStudioCommentInteractionNotice(null);
-    dispatchStudioCommentThreadSession({
-      type: "session.close",
-      reason,
-      // Incidental outside clicks are blocked by the popover while a draft exists. X and Escape
-      // are explicit cancel actions, so they must not leave an invisible draft that blocks every
-      // other canvas pin after the popover disappears.
-      discardDraft: studioCommentThreadSessionCloseDiscardsDraft(reason),
+    runStudioCloseCommentThreadPopover({
+      reason, setStudioCommentThreadPopoverTarget, setStudioCommentInteractionNotice,
+      dispatchStudioCommentThreadSession,
     });
   }
 
   function openStudioCommentThreadInReview(threadId: string): void {
-    setStudioCommentThreadPopoverTarget(null);
-    setStudioCommentInteractionNotice(null);
-    dispatchStudioCommentThreadSession({
-      type: "session.open",
-      surface: "review-panel",
-      reason: "review-panel",
-      threads: studioCommentViewDocumentRef.current.threads,
-      preferredThreadId: threadId,
-      unreadThreadIds: studioTeamUnreadCommentIdSet,
+    runStudioOpenCommentThreadInReview({
+      threadId, documentRef: studioCommentViewDocumentRef, unreadThreadIds: studioTeamUnreadCommentIdSet,
+      setPopoverTarget: setStudioCommentThreadPopoverTarget, setInteractionNotice: setStudioCommentInteractionNotice,
+      dispatchSession: dispatchStudioCommentThreadSession, requestFocus: requestStudioCommentThreadFocus,
+      openInbox: () => openStudioCommentInbox({ preserveThreadSession: true }), markRead: markStudioCommentThreadRead,
     });
-    requestStudioCommentThreadFocus(threadId);
-    openStudioCommentInbox({ preserveThreadSession: true });
-    void markStudioCommentThreadRead(threadId).catch(() => false);
   }
 
   function changeStudioCommentThreadReplyDraft(threadId: string, body: string): void {
@@ -13744,118 +11217,34 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     dispatchStudioCommentThreadSession({ type: "draft.change", threadId, body });
   }
 
-  async function submitStudioCommentThreadReply(
-    threadId: string,
-    body: string
-  ): Promise<boolean> {
-    const session = studioCommentThreadSessionRef.current;
-    if (session.selectedThreadId !== threadId) return false;
-    const mutationId = session.draft?.threadId === threadId
-      && session.draft.body.trim() === body.trim()
-      && session.draft.mutationId
-        ? session.draft.mutationId
-        : createStudioCommentMessageId("reply");
-    const trimmedBody = body.trim();
-    // The quick reply carries no recorded mentions, so settle them from the body at plan
-    // creation time — the same derivation the document-diff planner applies to
-    // panel-written replies — or the server would store this reply with no mentions.
-    const { planStudioTeamCommentReplyMentions } = await loadStudioTeamCommentMutationPlanner();
-    if (studioCommentThreadSessionRef.current.selectedThreadId !== threadId) return false;
-    const plan: StudioCommentThreadSessionMutationPlan = {
-      kind: "reply",
-      mutationId,
-      threadId,
-      body: trimmedBody,
-      mentions: planStudioTeamCommentReplyMentions(
-        trimmedBody,
-        studioCommentViewDocumentRef.current,
-        studioCommentActor
-      ),
-    };
-    dispatchStudioCommentThreadSession({ type: "mutation.start", plan });
-    try {
-      const accepted = await executeStudioCommentMutationPlan(plan);
-      if (!accepted) {
-        dispatchStudioCommentThreadSession({ type: "mutation.failure", mutationId });
-        return false;
-      }
-      dispatchStudioCommentThreadSession({ type: "mutation.receipt", plan });
-      return true;
-    } catch (cause) {
-      dispatchStudioCommentThreadSession({ type: "mutation.failure", mutationId });
-      throw cause;
-    }
+  async function submitStudioCommentThreadReply(threadId: string, body: string): Promise<boolean> {
+    return runSubmitStudioCommentThreadReply({
+      threadId, body, sessionRef: studioCommentThreadSessionRef, documentRef: studioCommentViewDocumentRef,
+      actor: studioCommentActor, dispatch: dispatchStudioCommentThreadSession,
+      executeMutationPlan: executeStudioCommentMutationPlan,
+    });
   }
 
-  async function changeStudioCommentThreadResolution(
-    threadId: string,
-    resolved: boolean
-  ): Promise<boolean> {
-    const session = studioCommentThreadSessionRef.current;
-    if (session.selectedThreadId !== threadId) return false;
-    if (studioCommentThreadSessionDraftBlocksResolutionChange(session, threadId, resolved)) {
-      throw new Error(hostErrorText("studio.hostError.commentReplyDraftBlocksResolution", "작성 중인 답글을 등록하거나 내용을 비운 뒤 해결 상태를 변경해 주세요."));
-    }
-    const plan = resolved
-      ? { kind: "resolve" as const, threadId }
-      : { kind: "reopen" as const, threadId };
-    const operationId = createStudioCommentMessageId("reply");
-    const mutationId = studioCommentThreadSessionMutationId(plan, operationId);
-    dispatchStudioCommentThreadSession({ type: "mutation.start", plan, operationId });
-    try {
-      const accepted = await executeStudioCommentMutationPlan(plan);
-      if (!accepted) {
-        dispatchStudioCommentThreadSession({ type: "mutation.failure", mutationId });
-        return false;
-      }
-      dispatchStudioCommentThreadSession({ type: "mutation.receipt", plan, operationId });
-      if (resolved) closeStudioCommentThreadPopover("explicit");
-      return true;
-    } catch (cause) {
-      dispatchStudioCommentThreadSession({ type: "mutation.failure", mutationId });
-      throw cause;
-    }
+  async function changeStudioCommentThreadResolution(threadId: string, resolved: boolean): Promise<boolean> {
+    return runChangeStudioCommentThreadResolution({
+      threadId, resolved, sessionRef: studioCommentThreadSessionRef, dispatch: dispatchStudioCommentThreadSession,
+      executeMutationPlan: executeStudioCommentMutationPlan, closePopover: closeStudioCommentThreadPopover,
+    });
   }
 
   function navigateStudioCommentPinCluster(direction: -1 | 1): void {
-    const view = studioCommentThreadSessionView;
-    if (view.clusterThreads.length < 2 || view.selectedClusterIndex < 0) return;
-    if (view.selectedDraft?.body.trim()) {
-      setStudioCommentInteractionNotice("작성 중인 답글을 등록하거나 내용을 비운 뒤 다른 댓글로 이동해 주세요.");
-      return;
-    }
-    const nextIndex = (
-      view.selectedClusterIndex + direction + view.clusterThreads.length
-    ) % view.clusterThreads.length;
-    const nextThread = view.clusterThreads[nextIndex];
-    if (!nextThread) return;
-    dispatchStudioCommentThreadSession({
-      type: "thread.select",
-      threadId: nextThread.id,
-      threads: studioCommentThreadSessionThreads,
-      reason: "canvas-pin",
-      clusterThreadIds: view.clusterThreads.map((thread) => thread.id),
+    runStudioNavigateCommentPinCluster({
+      direction, studioCommentThreadSessionView, studioCommentThreadSessionThreads,
+      setStudioCommentInteractionNotice, dispatchStudioCommentThreadSession, markStudioCommentThreadRead,
     });
-    setStudioCommentInteractionNotice(null);
-    void markStudioCommentThreadRead(nextThread.id).catch(() => false);
   }
   function selectStudioCommentSharedReplyThread(threadId: string): void {
-    const currentDraft = studioCommentThreadSessionRef.current.draft;
-    if (currentDraft?.body.trim() && currentDraft.threadId !== threadId) {
-      setStudioCommentInteractionNotice("다른 댓글에 작성 중인 답글이 있어요. 기존 초안을 등록하거나 내용을 비운 뒤 이동해 주세요.");
-      requestStudioCommentThreadFocus(currentDraft.threadId);
-      return;
-    }
-    setStudioCommentInteractionNotice(null);
-    dispatchStudioCommentThreadSession({
-      type: "session.open",
-      surface: "review-panel",
-      reason: "focus-request",
-      threads: studioCommentViewDocumentRef.current.threads,
-      preferredThreadId: threadId,
-      unreadThreadIds: studioTeamUnreadCommentIdSet,
+    runStudioSelectCommentSharedReplyThread({
+      threadId, sessionRef: studioCommentThreadSessionRef, documentRef: studioCommentViewDocumentRef,
+      unreadThreadIds: studioTeamUnreadCommentIdSet, setInteractionNotice: setStudioCommentInteractionNotice,
+      requestFocus: requestStudioCommentThreadFocus, dispatchSession: dispatchStudioCommentThreadSession,
+      markRead: markStudioCommentThreadRead,
     });
-    void markStudioCommentThreadRead(threadId).catch(() => false);
   }
   const studioCommentSharedReplyHandlers = useStudioStableHandlers<Pick<
     NonNullable<StudioLazyPanelStackProps["studioCommentSharedReply"]>,
@@ -13948,6 +11337,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return t("studio.hostReason.fillAnimatedLayer", "애니메이션 레이어는 현재 프레임을 정적 이미지로 만든 뒤 채울 수 있어요.");
     }
     if (timelinePlaying) return t("studio.hostReason.fillTimelinePlaying", "타임라인 재생을 멈춘 뒤 채울 수 있어요.");
+    if (typeof advancedFillSettings.lassoFill === "string") return null;
     const referenceLayerCount = collectOverlappingStudioFillReferenceLayers(
       advancedFillRasterLayers,
       target.id,
@@ -14000,7 +11390,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
             : advancedFillHasVisibleVectorLineArt
               ? null
               : selectedAdvancedFillRasterReason
-                ?? t("studio.hostReason.fillNoRasterOrLineArt", "채울 래스터 이미지나 표시 중인 벡터 선화가 없습니다.");
+                ?? t("studio.hostReason.fillNoRasterOrLineArt", "채울 래스터 이미지나 표시 중인 벡터 선화가 없어요.");
   const advancedFillRasterArmed =
     selected?.type === "image" && advancedFillTargetUnsupportedReason(selected) === null;
   const advancedFillVectorArmed =
@@ -14069,67 +11459,18 @@ const pixelToolArmed =
   const magneticLassoFieldSrc = magneticLassoFieldKey && selected?.type === "image" ? selected.src : null;
   const magneticLassoFieldFlipX = selected?.type === "image" ? !!selected.flipped : false;
   const magneticLassoFieldFlipY = selected?.type === "image" ? !!selected.flippedY : false;
-  useEffect(() => {
-    if (!magneticLassoFieldKey || !magneticLassoFieldSrc || !selectedImageElementId) {
-      pixelMagneticFieldRunIdRef.current += 1;
-      pixelMagneticFieldStateRef.current = { status: "disabled" };
-      return;
-    }
-    const cached = pixelMagneticFieldStateRef.current;
-    if (cached.status === "ready" && cached.key === magneticLassoFieldKey) return;
-    const runId = ++pixelMagneticFieldRunIdRef.current;
-    pixelMagneticFieldStateRef.current = {
-      status: "loading",
-      key: magneticLassoFieldKey,
-    };
-    void (async () => {
-      try {
-        const { sampleImageLuminanceField } = await loadStudioPixelEditBrushRuntime();
-        const field = await sampleImageLuminanceField(magneticLassoFieldSrc, {
-          flipX: magneticLassoFieldFlipX,
-          flipY: magneticLassoFieldFlipY,
-        });
-        if (runId !== pixelMagneticFieldRunIdRef.current) return;
-        pixelMagneticFieldStateRef.current = {
-          status: "ready",
-          key: magneticLassoFieldKey,
-          field,
-        };
-      } catch (error) {
-        if (runId !== pixelMagneticFieldRunIdRef.current) return;
-        const reason = error instanceof Error && error.message.trim()
-          ? error.message.trim()
-          : translateNow("studio.hostStatus.magneticLassoFieldLoadFailed", "자석 올가미 휘도장을 불러오지 못했습니다.");
-        pixelMagneticFieldStateRef.current = {
-          status: "unavailable",
-          key: magneticLassoFieldKey,
-          reason,
-        };
-      }
-    })();
-  }, [
-    magneticLassoFieldKey,
-    magneticLassoFieldSrc,
-    magneticLassoFieldFlipX,
-    magneticLassoFieldFlipY,
-    selectedImageElementId,
+  useEffect(() => runStudioMagneticLassoFieldEffect({
+    magneticLassoFieldKey, magneticLassoFieldSrc, selectedImageElementId,
+    magneticLassoFieldFlipX, magneticLassoFieldFlipY, pixelMagneticFieldRunIdRef,
+    pixelMagneticFieldStateRef,
+    fieldLoadFailedMessage: () => translateNow("studio.hostStatus.magneticLassoFieldLoadFailed", "자석 올가미 휘도장을 불러오지 못했어요."),
+  }), [
+    magneticLassoFieldKey, magneticLassoFieldSrc, magneticLassoFieldFlipX,
+    magneticLassoFieldFlipY, selectedImageElementId,
   ]);
   /** 현재 제스처의 exact provider를 시작 전에 결정한다. */
-  const currentMagneticLassoField = (target: ImageEl) => {
-    const selectedKey = pixelMagneticLasso
-      && (pixelTool === "lasso" || pixelTool === "poly-lasso")
-      ? studioMagneticLassoFieldKey(
-          target.id,
-          target.src,
-          Boolean(target.flipped),
-          Boolean(target.flippedY),
-        )
-      : null;
-    return resolveStudioMagneticLassoGesture(
-      selectedKey,
-      pixelMagneticFieldStateRef.current,
-    );
-  };
+  const currentMagneticLassoField = (target: ImageEl) =>
+    resolveStudioCurrentMagneticLassoField({ target, pixelMagneticLasso, pixelTool, fieldState: pixelMagneticFieldStateRef.current });
   // 크롭 모드 무장(이미지 요소 선택 + 크롭 rect 존재) — 무장 중엔 스테이지 드래그를 크롭 rect
   // 조작으로 가로채고, 요소 드래그/클릭 선택 전환을 함께 잠근다(픽셀 선택 도구와 동일 정책).
 const cropArmed =
@@ -14178,67 +11519,24 @@ const cropArmed =
     }
   }, [bubbleShapeArmed, resetBubbleShapeSession]);
   function addBubbleShapePointFromInspector(): void {
-    if (
-      !bubbleShapeArmed ||
-      selected?.type !== "bubble" ||
-      selectedContentMutationLocked ||
-      !hasCustomBubbleShape(selected.customShapePoints)
-    ) {
-      return;
-    }
-    const points = selected.customShapePoints;
-    const pointCount = points.length / 2;
-    let segmentIndex =
-      bubbleShapeSelectedPointIndex !== null &&
-      bubbleShapeSelectedPointIndex >= 0 &&
-      bubbleShapeSelectedPointIndex < pointCount
-        ? bubbleShapeSelectedPointIndex
-        : 0;
-    if (bubbleShapeSelectedPointIndex === null) {
-      let longestSquared = -1;
-      for (let index = 0; index < pointCount; index++) {
-        const nextIndex = (index + 1) % pointCount;
-        const dx = points[nextIndex * 2]! - points[index * 2]!;
-        const dy = points[nextIndex * 2 + 1]! - points[index * 2 + 1]!;
-        const lengthSquared = dx * dx + dy * dy;
-        // tie는 먼저 나온 선분을 유지해 CRDT 클라이언트간 결과를 결정적으로 만든다.
-        if (lengthSquared > longestSquared) {
-          longestSquared = lengthSquared;
-          segmentIndex = index;
-        }
-      }
-    }
-    const nextIndex = (segmentIndex + 1) % pointCount;
-    const midpointX = (points[segmentIndex * 2]! + points[nextIndex * 2]!) / 2;
-    const midpointY = (points[segmentIndex * 2 + 1]! + points[nextIndex * 2 + 1]!) / 2;
-    const inserted = insertBubbleShapePointAtClosestSegment(points, midpointX, midpointY);
-    if (!inserted.changed || inserted.pointIndex === null) return;
+    if (!bubbleShapeArmed || selected?.type !== "bubble" || selectedContentMutationLocked) return;
+    const inserted = computeStudioBubbleOutlinePointInsert(selected.customShapePoints, bubbleShapeSelectedPointIndex);
+    if (!inserted) return;
     patchEl(selected.id, { customShapePoints: inserted.points } as Partial<El>);
     setBubbleShapeSelectedPointIndex(inserted.pointIndex);
     announceDrawingShortcut(`말풍선 외곽선 점 추가 · ${inserted.points.length / 2}개`);
   }
   function removeBubbleShapePointFromInspector(): void {
-    if (
-      !bubbleShapeArmed ||
-      selected?.type !== "bubble" ||
-      selectedContentMutationLocked ||
-      bubbleShapeSelectedPointIndex === null
-    ) {
-      return;
-    }
-    const removed = removeBubbleShapePoint(
-      selected.customShapePoints ?? [],
-      bubbleShapeSelectedPointIndex
-    );
-    if (removed.changed) {
+    if (!bubbleShapeArmed || selected?.type !== "bubble" || selectedContentMutationLocked || bubbleShapeSelectedPointIndex === null) return;
+    const removed = computeStudioBubbleOutlinePointRemoval(selected.customShapePoints, bubbleShapeSelectedPointIndex);
+    if (removed.kind === "removed") {
       patchEl(selected.id, { customShapePoints: removed.points } as Partial<El>);
-      const nextCount = removed.points.length / 2;
-      setBubbleShapeSelectedPointIndex(Math.min(bubbleShapeSelectedPointIndex, nextCount - 1));
-      announceDrawingShortcut(`말풍선 외곽선 점 삭제 · ${nextCount}개`);
+      setBubbleShapeSelectedPointIndex(removed.nextSelectedIndex);
+      announceDrawingShortcut(`말풍선 외곽선 점 삭제 · ${removed.points.length / 2}개`);
       return;
     }
-    if (removed.outcome === "minimum-points") {
-      announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요합니다"));
+    if (removed.kind === "minimum-points") {
+      announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요"));
     }
   }
 const smudgeArmed =
@@ -14275,22 +11573,12 @@ const puppetWarpArmed =
     () => resolveBg3dEditSource(selected),
     [selected, resolveBg3dEditSource]
   );
-  const selectedLinked3dReview = useMemo(() => {
-    const bundleId = selected?.type === "image"
-      ? selected.bg3dLtBundleId
-      : selected?.type === "draw" ? selected.linked3dCorrection?.bundleId : undefined;
-    const linkedScene = bundleId
-      ? elements.find((element): element is ImageEl => element.type === "image"
-        && element.bg3dLtBundleId === bundleId && element.bg3dScene !== undefined)?.bg3dScene
-      : undefined;
-    const scene = selectedBg3dEditSource?.scene
-      ?? (linkedScene ? snapshotStudioScene3dLinkedLayerEditSource(linkedScene) : null);
-    return scene ? describeStudioScene3dLinkedLayerReview({
-      scene,
-      bundleId,
-      linked3dRender: activePage.linked3dRender,
-    }) : null;
-  }, [activePage.linked3dRender, elements, selected, selectedBg3dEditSource]);
+  const selectedLinked3dReview = useMemo(
+    () => deriveStudioSelectedLinked3dReview({
+      selected, elements, selectedBg3dEditSource, linked3dRender: activePage.linked3dRender,
+    }),
+    [activePage.linked3dRender, elements, selected, selectedBg3dEditSource]
+  );
   const contextMenuBg3dEditSource = resolveBg3dEditSource(contextMenuEl);
   // Auto-coach only while the page is still idle. Late work/autosave hydration must not
   // cover the canvas after the artist already placed content or operated any Studio control
@@ -14365,7 +11653,7 @@ const puppetWarpArmed =
     void loadStudioDocumentSource({
       workId, authScopeKey: workAuthScopeKey, signal: controller.signal, targetId: resolvedTargetId, remixId,
       isCurrent: () => alive && !controller.signal.aborted,
-      unavailableMessage: translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했습니다."),
+      unavailableMessage: translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했어요."),
     })
       .then(async (source) => {
         if (!alive || controller.signal.aborted || !source) return;
@@ -14407,7 +11695,7 @@ const puppetWarpArmed =
         if (remixId && hasLinked3dRender) {
           setWorkHydrationFailed(true);
           setError(
-            "연결형 3D 작품은 pass provenance를 새 리믹스에 원자 승계할 수 없어 열지 않았습니다.",
+            "연결형 3D 작품은 pass provenance를 새 리믹스에 원자 승계할 수 없어서 열지 않았어요.",
           );
           return;
         }
@@ -14427,9 +11715,8 @@ const puppetWarpArmed =
                 }))
           : parsedProject;
         if (!alive || controller.signal.aborted) return;
-        // Server hydration is one canonical document replacement. Advance the async mutation
-        // barrier once, then use the raw React setters so this route-scoped effect does not depend
-        // on render-local guarded setter identities (and cannot re-run on every document render).
+        // 서버 원고를 교체할 때 검수 핀 복귀와 비동기 편집의 이전 원고 참조를 만료한다.
+        setScrollPreviewDocumentEpoch((epoch) => epoch + 1);
         const hydrationGeneration = collaborationAccessRef.current;
         studioRevisionProjectGenerationRef.current += 1;
         collaborationAccessRef.current = {
@@ -14444,7 +11731,7 @@ const puppetWarpArmed =
         if (remixId) {
           setTitleState(w.title + " (리믹스)");
           setDescriptionState(
-            `이 작품은 ${remixAuthorName} 작가님의 '${w.title}' 작품을 리믹스(이어서 편집)한 작품입니다.\n\n${w.description}`
+            `이 작품은 ${remixAuthorName} 작가님의 '${w.title}' 작품을 리믹스(이어서 편집)한 작품이에요.\n\n${w.description}`
           );
           const rawTags = w.tags ?? [];
           const combinedTags = rawTags.includes("리믹스") ? rawTags : [...rawTags, "리믹스"];
@@ -14537,7 +11824,7 @@ const puppetWarpArmed =
       .catch((e) => {
         if (!alive || controller.signal.aborted) return;
         setWorkHydrationFailed(true);
-        const message = e instanceof Error ? e.message : translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했습니다.");
+        const message = e instanceof Error ? e.message : translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했어요.");
         setWorkHydrationError(message);
         setError(message);
       });
@@ -14580,163 +11867,32 @@ const puppetWarpArmed =
   ]);
 
   // 시리즈·챌린지 딥링크로 들어온 경우 게시 맥락 배너를 채운다.
-  useEffect(() => {
-    if (!publishContextSeriesId && !publishContextChallengeId) {
-      setPublishContext({});
-      return;
-    }
-    let alive = true;
-    const controller = new AbortController();
-    async function loadPublishContext() {
-      const next: PublishContext = {};
-      if (publishContextSeriesId) {
-        try {
-          const { getSeries } = await import("@/platform/creator-client");
-          const series = await getSeries(publishContextSeriesId, controller.signal);
-          if (!alive) return;
-          const maxEpisode = series.episodeList.reduce(
-            (max, episode) => Math.max(max, episode.episodeNo ?? 0),
-            0
-          );
-          next.series = {
-            id: series.id,
-            title: series.title,
-            nextEpisodeNo: maxEpisode + 1,
-          };
-        } catch {
-          // 맥락 로드 실패 시 배너만 생략.
-        }
-      }
-      if (publishContextChallengeId) {
-        try {
-          const { getChallenge } = await import("@/platform/creator-client");
-          const challenge = await getChallenge(publishContextChallengeId, controller.signal);
-          if (!alive) return;
-          next.challenge = {
-            id: challenge.id,
-            title: challenge.title,
-            theme: challenge.theme,
-          };
-        } catch {
-          // 맥락 로드 실패 시 배너만 생략.
-        }
-      }
-      if (alive) setPublishContext(next);
-    }
-    void loadPublishContext();
-    return () => {
-      alive = false;
-      controller.abort();
-    };
-  }, [publishContextChallengeId, publishContextSeriesId]);
+  useEffect(() => runStudioLoadPublishContextEffect({
+    publishContextSeriesId, publishContextChallengeId, setPublishContext,
+  }), [publishContextChallengeId, publishContextSeriesId]);
 
-  // 메뉴 개폐에 묶인 지연 카탈로그 로드 6종 — studio-page-menu-asset-loaders 훅으로 통합.
-  // 각 항목의 가드(열림·로드됨·진행 중)와 실패 시 재시도 정책은 훅 안에서 동일하게 유지된다.
-  useStudioMenuAssetLoader([
-    {
-      active: menu === "template",
-      loaded: panelLayoutPresets.length > 0,
-      setLoading: setPanelLayoutsLoading,
-      setError: setPanelLayoutsError,
-      logLabel: "Failed to load studio panel layouts:",
-      errorMessage: t("studio.hostStatus.panelLayoutsLoadFailed", "컷 레이아웃을 불러오지 못했습니다."),
-      load: () =>
-        import("./studio-panel-layouts").then((mod) => () => {
-          setPanelLayoutPresets(mod.PANEL_LAYOUTS);
-        }),
+  useStudioMenuAssetLoader(buildStudioMenuAssetLoaderEntries({
+    menu, panelLayoutPresetsLength: panelLayoutPresets.length,
+    sceneTemplatePacksLoaded: Boolean(sceneTemplatePacks), sfxPacksLoaded: Boolean(sfxPacks),
+    studioBgSceneAssetsLoaded, studioStickerAssetsLoaded, studioEmeresAssetsLoaded,
+    setPanelLayoutsLoading, setPanelLayoutsError, setPanelLayoutPresets,
+    setSceneTemplatesLoading, setSceneTemplatesError, setSceneTemplatePacks,
+    setSfxLoading, setSfxError, setSfxPacks,
+    setStudioBgSceneAssetsLoading, setStudioBgSceneAssetsError, setStudioBgSceneAssetsLoaded,
+    setStudioStickerAssetsLoading, setStudioStickerAssetsError, setStudioStickerAssetsLoaded,
+    setStudioEmeresAssetsLoading, setStudioEmeresAssetsError, setStudioEmeresAssetsLoaded,
+    setStudioOptionalAssets,
+    loadBgScenes: () => Promise.all([import("./studio-bg-scenes"), import("./studio-bg-scenes-extra")]),
+    loadStickerAssets: () => Promise.all([import("./studio-fx-assets"), import("./studio-creature-stickers"), import("./studio-prop-stickers")]),
+    errorMessages: {
+      panelLayouts: t("studio.hostStatus.panelLayoutsLoadFailed", "컷 레이아웃을 불러오지 못했어요."),
+      sceneTemplates: t("studio.hostStatus.sceneTemplatesLoadFailed", "장면 템플릿을 불러오지 못했어요."),
+      sfxPresets: t("studio.hostStatus.sfxPresetsLoadFailed", "효과음 프리셋을 불러오지 못했어요."),
+      bgScenes: t("studio.hostStatus.bgScenesLoadFailed", "배경 씬을 불러오지 못했어요."),
+      stickerAssets: t("studio.hostStatus.stickerAssetsLoadFailed", "스티커 소재를 불러오지 못했어요."),
+      emeresFrames: t("studio.hostStatus.emeresFramesLoadFailed", "이메레스 틀을 불러오지 못했어요."),
     },
-    {
-      active: menu === "scene",
-      loaded: Boolean(sceneTemplatePacks),
-      setLoading: setSceneTemplatesLoading,
-      setError: setSceneTemplatesError,
-      logLabel: "Failed to load studio scene templates:",
-      errorMessage: t("studio.hostStatus.sceneTemplatesLoadFailed", "장면 템플릿을 불러오지 못했습니다."),
-      load: () =>
-        import("./studio-scene-templates").then((mod) => () => {
-          setSceneTemplatePacks({
-            categories: mod.SCENE_TEMPLATE_CATEGORIES,
-            templates: mod.SCENE_TEMPLATES,
-          });
-        }),
-    },
-    {
-      active: menu === "sticker",
-      loaded: Boolean(sfxPacks),
-      setLoading: setSfxLoading,
-      setError: setSfxError,
-      logLabel: "Failed to load studio SFX presets:",
-      errorMessage: t("studio.hostStatus.sfxPresetsLoadFailed", "효과음 프리셋을 불러오지 못했습니다."),
-      load: () =>
-        Promise.resolve(() => {
-          setSfxPacks({
-            categories: SFX_CATEGORIES,
-            presets: SFX_LIBRARY,
-          });
-        }),
-    },
-    {
-      active: menu === "bgScene",
-      loaded: studioBgSceneAssetsLoaded,
-      setLoading: setStudioBgSceneAssetsLoading,
-      setError: setStudioBgSceneAssetsError,
-      logLabel: "Failed to load studio background scenes:",
-      errorMessage: t("studio.hostStatus.bgScenesLoadFailed", "배경 씬을 불러오지 못했습니다."),
-      load: () =>
-        Promise.all([
-          import("./studio-bg-scenes"),
-          import("./studio-bg-scenes-extra"),
-        ]).then(([bgScenes, bgScenesExtra]) => () => {
-          const allScenes = [...bgScenes.BG_SCENES, ...bgScenesExtra.BG_SCENES_EXTRA];
-          setStudioOptionalAssets((prev) => ({
-            ...prev,
-            bgSceneSections: bgScenes.bgSceneSections(allScenes),
-            bgSceneGenreGroups: bgScenes.groupBgScenes(allScenes),
-          }));
-          setStudioBgSceneAssetsLoaded(true);
-        }),
-    },
-    {
-      active: menu === "sticker",
-      loaded: studioStickerAssetsLoaded,
-      setLoading: setStudioStickerAssetsLoading,
-      setError: setStudioStickerAssetsError,
-      logLabel: "Failed to load studio sticker assets:",
-      errorMessage: t("studio.hostStatus.stickerAssetsLoadFailed", "스티커 에셋을 불러오지 못했습니다."),
-      load: () =>
-        Promise.all([
-          import("./studio-fx-assets"),
-          import("./studio-creature-stickers"),
-          import("./studio-prop-stickers"),
-        ]).then(([fxAssets, creatureAssets, propAssets]) => () => {
-          setStudioOptionalAssets((prev) => ({
-            ...prev,
-            comicVectorStickers: fxAssets.COMIC_VECTOR_STICKERS,
-            creatureStickers: creatureAssets.CREATURE_STICKERS,
-            propStickers: propAssets.PROP_STICKERS,
-            fxOverlays: fxAssets.FX_OVERLAYS,
-          }));
-          setStudioStickerAssetsLoaded(true);
-        }),
-    },
-    {
-      active: menu === "emeres",
-      loaded: studioEmeresAssetsLoaded,
-      setLoading: setStudioEmeresAssetsLoading,
-      setError: setStudioEmeresAssetsError,
-      logLabel: "Failed to load studio emeres templates:",
-      errorMessage: t("studio.hostStatus.emeresFramesLoadFailed", "이메레스 틀을 불러오지 못했습니다."),
-      load: () =>
-        import("./studio-emeres-templates").then((emeres) => () => {
-          setStudioOptionalAssets((prev) => ({
-            ...prev,
-            emeresSections: emeres.emeresSections(),
-            emeresUnderlayOpacity: emeres.EMERES_DEFAULT_OPACITY,
-          }));
-          setStudioEmeresAssetsLoaded(true);
-        }),
-    },
-  ]);
+  }));
 
   useStudioDocumentFontLoading({ elements, stageRef });
 
@@ -14794,7 +11950,7 @@ const puppetWarpArmed =
   // 마운트되므로, prop 갱신만이 유일하게 신뢰할 수 있는 전파 경로다). BYOK 비밀은 탭 세션에만
   // 유지하고, 과거 localStorage 값은 한 번 읽은 뒤 즉시 제거한다.
   const unifiedAi = useUserAi();
-  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration);
+  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration), personalImageRoute = studioPersonalImageRoutes(unifiedAi.configuration)[0], personalImageAi = personalImageRoute !== undefined, imageAiSettings: StudioAiSettings = personalImageRoute ?? aiSettings;
   const [serverAiStatus, setServerAiStatus] = useState<StudioServerAiStatus | null>(null);
   const [serverAiProvider, setServerAiProviderState] =
     useState<StudioServerAiProviderPreference>("auto");
@@ -14893,116 +12049,37 @@ const puppetWarpArmed =
     operationId: string,
     result: StudioAiObservableResult,
     textProvenance?: StudioTextAiProvenance,
-    aborted = false
+    aborted = false,
   ) {
-    settleTrackedStudioAiOperation(operationId, result, {
-      aborted,
-      ...(textProvenance
-        ? {
-            provider: textProvenance.provider,
-            model: textProvenance.model,
-            usage: textProvenance.usage,
-            requestId: textProvenance.requestId,
-          }
-        : {}),
-    });
+    settleTrackedStudioAiOperation(operationId, result, buildStudioTextAiSettlementOptions(textProvenance, aborted));
   }
   async function requestWriterRoomAiDraft(stage: StudioWriterRoomStage) {
-    if (collaborationAccessRef.current.locked) {
-      setWriterRoomAiError(collaborationLockMessage());
-      return;
-    }
-    if (writerRoomAiBusy || !textAiConfigured) return;
-    const mutationTicket = captureStudioMutationTicket();
-    writerRoomAiAbortRef.current?.abort();
-    const controller = new AbortController();
-    writerRoomAiAbortRef.current = controller;
-    const characterContext = buildStudioCharacterBiblePromptContext(characterBible);
-    const auditPrompt = JSON.stringify({
-      stage,
-      current: writerRoom.stages[stage],
-      characterContext,
-      direction: writerRoomAiDirection.trim(),
+    await runStudioWriterRoomAiDraft({
+      stage, collaborationLocked: collaborationAccessRef.current.locked, collaborationLockMessage, busy: writerRoomAiBusy,
+      textAiConfigured, aiSettings, textAiTransport, writerRoom, characterBible, direction: writerRoomAiDirection,
+      abortRef: writerRoomAiAbortRef, captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      pendingProvider: pendingTextAiProviderContext, beginTrackedOperation: beginTrackedStudioAiOperation,
+      settleTextOperation: settleTrackedTextAiOperation, setBusy: setWriterRoomAiBusy, setError: setWriterRoomAiError,
+      setReview: setWriterRoomAiReview,
     });
-    const pendingProvider = pendingTextAiProviderContext();
-    const operationId = beginTrackedStudioAiOperation("writer-room", {
-      kind: "text",
-      task: "scenario",
-      provider: pendingProvider.provider,
-      model: pendingProvider.model,
-      transport: pendingProvider.transport,
-      promptVersion: 1,
-      prompt: auditPrompt,
-      references: [],
-    });
-    setWriterRoomAiBusy(true);
-    setWriterRoomAiError(null);
-    setWriterRoomAiReview(null);
-    try {
-      const result = await generateStudioWriterRoomDraft(aiSettings, {
-        stage,
-        document: writerRoom,
-        characterContext,
-        direction: writerRoomAiDirection,
-        signal: controller.signal,
-      }, studioTextAiTransportForOperation(textAiTransport, operationId));
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (!result.ok) {
-        if (controller.signal.aborted) {
-          settleTrackedTextAiOperation(operationId, result, undefined, true);
-          return;
-        }
-        setWriterRoomAiError(result.error);
-        settleTrackedTextAiOperation(operationId, result);
-        return;
-      }
-      setWriterRoomAiReview(result.data);
-      settleTrackedTextAiOperation(operationId, result, result.data.textProvenance);
-    } finally {
-      if (writerRoomAiAbortRef.current === controller) writerRoomAiAbortRef.current = null;
-      setWriterRoomAiBusy(false);
-    }
   }
   async function applyWriterRoomAiReview() {
-    const review = writerRoomAiReview;
-    if (!review || collaborationDocumentLocked || writerRoomAiBusy) return;
-    const mutationTicket = captureStudioMutationTicket(); setWriterRoomAiBusy(true);
-    try {
-      const { replaceStudioWriterRoomStage } = await loadStudioWriterRoomRuntime(); if (!canApplyStudioMutation(mutationTicket)) return;
-      setWriterRoom((current) => replaceStudioWriterRoomStage(current, review.stage, review.draft));
-      setSharedDocumentNotice(null); setWriterRoomAiReview(null); setWriterRoomAiError(null);
-    } catch {
-      if (canApplyStudioMutation(mutationTicket)) setWriterRoomAiError(t("studio.hostStatus.writerRoomToolsLoadFailed", "작가실 적용 도구를 불러오지 못했습니다. 다시 시도해 주세요."));
-    } finally {
-      if (canApplyStudioMutation(mutationTicket)) setWriterRoomAiBusy(false);
-    }
+    await runStudioApplyWriterRoomAiReview({
+      writerRoomAiReview, collaborationDocumentLocked, writerRoomAiBusy,
+      captureStudioMutationTicket, canApplyStudioMutation, setWriterRoomAiBusy,
+      setWriterRoom, setSharedDocumentNotice, setWriterRoomAiReview, setWriterRoomAiError,
+      toolsLoadFailedMessage: t("studio.hostStatus.writerRoomToolsLoadFailed", "작가실 적용 도구를 불러오지 못했어요. 다시 시도해 주세요."),
+    });
   }
   function cancelWriterRoomAi() { writerRoomAiAbortRef.current?.abort(); }
-  // Writer Room projection is pure application logic; this command owns only editor insertion.
   function applyWriterRoomCanvasPlan() {
-    const plan = writerRoomCanvasPlan;
-    if (!plan || !plan.applyReadiness.canApply || plan.pageGrouping.pages.length === 0) {
-      setError(t("studio.hostStatus.cutPlanConnectionError", "컷 플랜의 연결 오류를 먼저 해결한 뒤 새 페이지를 만들어 주세요."));
-      return;
-    }
-
-    try {
-      const built = buildAndInsertWriterRoomPages({ plan, pages, activePageId: activePage.id });
-      if (!built) return;
-      const { createdPages, nextPages } = built;
-      if (!commitPages(nextPages)) return;
-      const firstCreatedPage = createdPages[0];
-      if (!firstCreatedPage) return;
-      setCurrentPageId(firstCreatedPage.id);
-      setSelectedId(null);
-      setMarqueeIds([]);
-      setMasterEditMode(false);
-      setTool("select");
-      setError(null);
-      setWriterRoomOpen(false);
-    } catch {
-      setError(t("studio.hostStatus.cutPlanSafetyCheckFailed", "컷 플랜을 페이지로 만드는 중 안전 검증에 실패했어요. 컷 연결을 확인한 뒤 다시 시도해 주세요."));
-    }
+    runStudioApplyWriterRoomCanvasPlan({
+      writerRoomCanvasPlan, pages, activePageId: activePage.id, buildAndInsertWriterRoomPages,
+      commitPages, setCurrentPageId, setSelectedId, setMarqueeIds, setMasterEditMode,
+      setTool, setError, setWriterRoomOpen,
+      connectionErrorMessage: t("studio.hostStatus.cutPlanConnectionError", "컷 플랜의 연결 오류를 먼저 해결한 뒤 새 페이지를 만들어 주세요."),
+      safetyCheckFailedMessage: t("studio.hostStatus.cutPlanSafetyCheckFailed", "컷 플랜을 페이지로 만드는 중 안전 검증에 실패했어요. 컷 연결을 확인한 뒤 다시 시도해 주세요."),
+    });
   }
   const [aiBgPrompt, setAiBgPrompt] = useState("");
   const [aiBgSize, setAiBgSize] = useState<StudioAiImageSize>(DEFAULT_STUDIO_AI_IMAGE_SIZE);
@@ -15031,7 +12108,8 @@ const puppetWarpArmed =
   const [aiColorizeCandidateSession, setAiColorizeCandidateSession] = useState(() =>
     createColorizeCandidateSession(),
   );
-  const [aiColorizeCandidateTargetId, setAiColorizeCandidateTargetId] = useState<string | null>(null);
+  const [aiColorizeCandidateTarget, setAiColorizeCandidateTarget] = useState<StudioColorizeTarget | null>(null);
+  const aiColorizeAbortRef = useRef<AbortController | null>(null);
   const aiColorizeCandidateProvenanceRef = useRef(
     new Map<string, ReturnType<typeof captureStudioAiGeneratedAssetProvenance>>(),
   );
@@ -15066,6 +12144,18 @@ const puppetWarpArmed =
   const [aiDialogueSuggestCandidates, setAiDialogueSuggestCandidates] = useState<DialogueSuggestionCandidate[] | null>(
     null
   );
+  const [aiDialogueSuggestLockedTarget, setAiDialogueSuggestLockedTarget] =
+    useState<StudioAiDialogueLockedTarget | null>(null);
+  const aiBgAbortRef = useRef<AbortController | null>(null);
+  const aiCharacterAbortRef = useRef<AbortController | null>(null);
+  const aiDialogueSuggestAbortRef = useRef<AbortController | null>(null);
+  const aiPaletteSuggestAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    for (const ref of [aiBgAbortRef, aiColorizeAbortRef, aiCharacterAbortRef, aiDialogueSuggestAbortRef, aiPaletteSuggestAbortRef]) {
+      ref.current?.abort();
+      ref.current = null;
+    }
+  }, []);
   // 색상 팔레트 추천 — 결과가 색상 데이터(hex+용도 설명)라 대사/나레이션 제안과 동일한 이유로 AI 최초
   // 사용 고지(runWithAiNotice) 대상이 아니다. "저장"은 아래 saveSuggestedPaletteToLibrary에서
   // 패널과 동일한 V12 SQLite repository로 들어가며, 다음에 스타일 탭을 열 때 그 권위를 읽는다.
@@ -15139,34 +12229,31 @@ const puppetWarpArmed =
       await renameStudioAssetMutation(id, renamingAssetName);
       setRenamingAssetId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetRenameFailed", "에셋 이름 변경 실패"));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetRenameFailed", "소재 이름 변경 실패"));
     }
   }
 
   async function onGenerateAsset() {
-    const prompt = assetPrompt.trim();
-    if (!prompt || assetGenerating) return;
-    if (!studioAuthUserId) {
-      setError("생성한 에셋을 라이브러리에 저장하려면 로그인이 필요해요.");
-      return;
-    }
-    if (!isStudioAiConfigured(aiSettings)) {
-      setError(t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."));
-      return;
-    }
-    // 이미지 생성은 사용자가 선택한 BYOK 제공자만 사용한다. 키가 없거나 호출이 실패해도
-    // 운영자 과금 경로로 자동 전환하지 않는다.
-    runWithAiNotice(() => void executeGenerateAsset(prompt));
+    runStudioOnGenerateAsset({
+      assetPrompt, assetGenerating, studioAuthUserId, aiSettings, setError,
+      runWithAiNotice, executeGenerateAsset,
+      freeImageAvailable: serverAiStatus?.images?.configured === true,
+      apiKeyRequiredMessage: t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."),
+    });
   }
   async function executeGenerateAsset(prompt: string) {
     if (collaborationAccessRef.current.locked) return;
-    if (!isStudioAiConfigured(aiSettings)) {
+    // 개인 이미지 키가 있으면 그 키만 쓰고, 없으면 하루 장수가 정해진 서버 무료 이미지 AI만 쓴다(운영자 유료 경로 없음).
+    const useFreeImage = !personalImageAi;
+    if (useFreeImage && serverAiStatus?.images?.configured !== true) {
       setError(t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."));
       return;
     }
     const mutationTicket = captureStudioMutationTicket();
     const insertionPlacement = nextAssetInsertionPlacement();
-    const provider = studioImageAiProviderContext(aiSettings);
+    const provider = useFreeImage
+      ? studioFreeImageAiProviderContext(serverAiStatus?.images?.model)
+      : studioImageAiProviderContext(imageAiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
     const { prompt: providerPrompt, size: aiImageSize } = buildStudioAiAssetImageRequest(
       prompt, assetPromptSize, assetPromptQuality,
@@ -15184,12 +12271,14 @@ const puppetWarpArmed =
         promptVersion: 1,
         prompt: providerPrompt,
         target: { pageId: activePage.id },
-        requestedSize: parseStudioAiRequestedSize(aiImageSize),
+        requestedSize: parseStudioAiRequestedSize(useFreeImage ? "1024x1024" : aiImageSize),
         references: [],
       });
-      const result = await generateBackgroundImage(aiSettings, providerPrompt, {
-        size: aiImageSize,
-      });
+      const result = useFreeImage
+        ? await (await import("./ai/studio-ai-free-image")).generateFreeServerBackgroundImage(providerPrompt)
+        : await generateBackgroundImage(imageAiSettings, providerPrompt, {
+            size: aiImageSize,
+          });
       if (!canApplyStudioMutation(mutationTicket)) return;
       settleTrackedStudioAiOperation(operationId, result);
       operationId = null;
@@ -15197,7 +12286,7 @@ const puppetWarpArmed =
       const generated = result.data;
       const generatedName = assetPromptName.trim()
         || prompt.split("\n")[0]?.trim().slice(0, 80)
-        || "AI 에셋";
+        || "AI 소재";
       const saved = await saveStudioAssetMutation({
         name: generatedName,
         dataUrl: generated.dataUrl,
@@ -15218,7 +12307,7 @@ const puppetWarpArmed =
         undefined,
         insertionPlacement
       )) {
-        setError(t("studio.hostStatus.generatedAssetCanvasAddFailed", "생성한 에셋은 라이브러리에 저장했지만 현재 캔버스에는 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
+        setError(t("studio.hostStatus.generatedAssetCanvasAddFailed", "생성한 소재는 라이브러리에 저장했지만 현재 캔버스에는 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return;
       }
       setAssetPrompt("");
@@ -15226,7 +12315,7 @@ const puppetWarpArmed =
       setMenu(null);
     } catch (err) {
       if (operationId) settleTrackedStudioAiOperation(operationId, { ok: false, code: "http_error" });
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.aiAssetGenerateFailed", "AI 에셋 생성 실패"));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.aiAssetGenerateFailed", "AI 소재 생성 실패"));
     } finally {
       setAssetGenerating(false);
     }
@@ -15305,34 +12394,19 @@ const puppetWarpArmed =
         : EMPTY_STUDIO_OPTIONAL_ASSETS.fxOverlays,
     [fxMenuOpen, studioOptionalAssets.fxOverlays, fxSearchQuery]
   );
-  const fxPickerHasResults = fxMenuOpen && (
-    (fxSectionVisible("raster") && fxRasterFiltered.length > 0) ||
-    (fxSectionVisible("sfx") && fxSfxFiltered.length > 0) ||
-    (fxSectionVisible("emoji") && fxEmojisFiltered.length > 0) ||
-    (fxSectionVisible("comic") && fxComicFiltered.length > 0) ||
-    (fxSectionVisible("creature") && fxCreatureFiltered.length > 0) ||
-    (fxSectionVisible("prop") && fxPropFiltered.length > 0) ||
-    (fxSectionVisible("lines") && fxLinePresetsFiltered.length > 0) ||
-    (fxSectionVisible("overlay") && fxOverlaysFiltered.length > 0)
-  );
+  const fxPickerHasResults = hasStudioFxPickerResults({
+    fxMenuOpen, sectionVisible: fxSectionVisible, rasterCount: fxRasterFiltered.length,
+    sfxCount: fxSfxFiltered.length, emojiCount: fxEmojisFiltered.length, comicCount: fxComicFiltered.length,
+    creatureCount: fxCreatureFiltered.length, propCount: fxPropFiltered.length,
+    linePresetCount: fxLinePresetsFiltered.length, overlayCount: fxOverlaysFiltered.length,
+  });
 
   const bgSceneSectionsFiltered = useMemo(
-    () =>
-      bgSceneMenuOpen
-        ? filterBgSceneSections(
-            bgSceneGenreFilter === "all"
-              ? studioOptionalAssets.bgSceneSections
-              : studioOptionalAssets.bgSceneGenreGroups.filter((group) => group.genre === bgSceneGenreFilter),
-            bgSceneSearchQuery
-          )
-        : EMPTY_STUDIO_OPTIONAL_ASSETS.bgSceneSections,
-    [
-      bgSceneMenuOpen,
-      bgSceneGenreFilter,
-      studioOptionalAssets.bgSceneSections,
-      studioOptionalAssets.bgSceneGenreGroups,
-      bgSceneSearchQuery,
-    ]
+    () => filterStudioBgSceneCatalogSections(
+      bgSceneMenuOpen, bgSceneGenreFilter, studioOptionalAssets.bgSceneSections,
+      studioOptionalAssets.bgSceneGenreGroups, bgSceneSearchQuery
+    ),
+    [bgSceneMenuOpen, bgSceneGenreFilter, studioOptionalAssets.bgSceneSections, studioOptionalAssets.bgSceneGenreGroups, bgSceneSearchQuery]
   );
 
   // 이메레스(스케치 밑그림) 피커 검색/카테고리 상태
@@ -15344,13 +12418,7 @@ const puppetWarpArmed =
   // 하나만 보여준다 — 다른 카드에서 다시 누르면 그 카드 기준으로 갈아탄다).
   const [emeresSimilarAnchorId, setEmeresSimilarAnchorId] = useState<string | null>(null);
   const emeresSectionsFiltered = useMemo(
-    () =>
-      emeresMenuOpen
-        ? studioOptionalAssets.emeresSections
-            .filter((section) => emeresCategoryFilter === "all" || section.category === emeresCategoryFilter)
-            .map((section) => ({ ...section, templates: filterAssetsByLabel(section.templates, emeresSearchQuery) }))
-            .filter((section) => section.templates.length > 0)
-        : EMPTY_STUDIO_OPTIONAL_ASSETS.emeresSections,
+    () => filterStudioEmeresCatalogSections(emeresMenuOpen, studioOptionalAssets.emeresSections, emeresCategoryFilter, emeresSearchQuery),
     [emeresMenuOpen, studioOptionalAssets.emeresSections, emeresCategoryFilter, emeresSearchQuery]
   );
 
@@ -15379,82 +12447,22 @@ const puppetWarpArmed =
   );
 
   // ── 커뮤니티 공유 에셋 ────────────────────────────────────────────────
-  const loadSharedAssets = async () => {
-    setSharedLoading(true);
-    setSharedError(null);
-    try {
-      const { listSharedAssetCatalog } = await import("@/platform/creator-client");
-      const page = await listSharedAssetCatalog({
-        limit: 20,
-        search: assetSearchQuery.trim() || undefined,
-        sort: assetSortOrder === "popular" || assetSortOrder === "name" ? assetSortOrder : "newest",
-      });
-      setShared(page.items);
-      setSharedNextOffset(page.nextOffset);
-    } catch (err) {
-      setSharedError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetsLoadFailed", "공유 에셋을 불러오지 못했어요."));
-      setShared([]);
-      setSharedNextOffset(null);
-    } finally {
-      setSharedLoading(false);
-    }
-  };
+  const loadSharedAssets = async () => runStudioLoadSharedAssets({
+    assetSearchQuery, assetSortOrder, setSharedLoading, setSharedError, setShared, setSharedNextOffset,
+    loadFailedMessage: t("studio.hostStatus.sharedAssetsLoadFailed", "공유 소재를 불러오지 못했어요."),
+  });
 
-  const loadMoreSharedAssets = async () => {
-    if (sharedNextOffset === null || sharedLoadingMore) return;
-    setSharedLoadingMore(true);
-    setSharedError(null);
-    try {
-      const { listSharedAssetCatalog } = await import("@/platform/creator-client");
-      const page = await listSharedAssetCatalog({
-        limit: 20,
-        offset: sharedNextOffset,
-        search: assetSearchQuery.trim() || undefined,
-        sort: assetSortOrder === "popular" || assetSortOrder === "name" ? assetSortOrder : "newest",
-      });
-      setShared((current) => {
-        const seen = new Set(current.map((asset) => asset.id));
-        return [...current, ...page.items.filter((asset) => !seen.has(asset.id))];
-      });
-      setSharedNextOffset(page.nextOffset);
-    } catch (err) {
-      setSharedError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetsNextLoadFailed", "다음 공유 에셋을 불러오지 못했어요."));
-    } finally {
-      setSharedLoadingMore(false);
-    }
-  };
+  const loadMoreSharedAssets = async () => runStudioLoadMoreSharedAssets({
+    sharedNextOffset, sharedLoadingMore, assetSearchQuery, assetSortOrder,
+    setSharedLoadingMore, setSharedError, setShared, setSharedNextOffset,
+    nextLoadFailedMessage: t("studio.hostStatus.sharedAssetsNextLoadFailed", "다음 공유 소재를 불러오지 못했어요."),
+  });
 
-  useEffect(() => {
-    if (menu !== "asset" || assetTab !== "community") return;
-    const controller = new AbortController();
-    setSharedLoading(true);
-    setSharedError(null);
-    void import("@/platform/creator-client")
-      .then(({ listSharedAssetCatalog }) => listSharedAssetCatalog({
-        limit: 20,
-        search: assetSearchQuery.trim() || undefined,
-        sort: assetSortOrder === "popular" || assetSortOrder === "name"
-          ? assetSortOrder
-          : "newest",
-      }, controller.signal))
-      .then((page) => {
-        if (controller.signal.aborted) return;
-        setShared(page.items);
-        setSharedNextOffset(page.nextOffset);
-      })
-      .catch((caughtError: unknown) => {
-        if (controller.signal.aborted) return;
-        setSharedError(caughtError instanceof Error
-          ? caughtError.message
-          : translateNow("studio.hostStatus.sharedAssetsLoadFailed", "공유 에셋을 불러오지 못했어요."));
-        setShared([]);
-        setSharedNextOffset(null);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSharedLoading(false);
-      });
-    return () => controller.abort();
-  }, [menu, assetTab, assetSearchQuery, assetSortOrder]);
+  useEffect(() => runStudioLoadCommunityAssetsEffect({
+    menu, assetTab, assetSearchQuery, assetSortOrder, setSharedLoading,
+    setSharedError, setShared, setSharedNextOffset,
+    loadFailedMessage: () => translateNow("studio.hostStatus.sharedAssetsLoadFailed", "공유 소재를 불러오지 못했어요."),
+  }), [menu, assetTab, assetSearchQuery, assetSortOrder]);
 
   // 마켓 상세의 "스튜디오에서 불러오기" 딥링크(?assetMarket=community 또는 ?installMarketResource=...)
   // 자산 메뉴의 커뮤니티 탭을 열고, 전달된 리소스 ID가 있으면 백그라운드에서 SQLite 설치 및 캔버스 로드를 수행한다.
@@ -15477,45 +12485,15 @@ const puppetWarpArmed =
     studioMarketplaceCloudSyncRetryControllerRef.current?.abort();
     studioMarketplaceCloudSyncRetryControllerRef.current = null;
   }, []);
-  const retryStudioMarketplaceCloudSync = async () => {
-    const retry = studioMarketplaceCloudSyncRetry;
-    if (!retry || studioMarketplaceCloudSyncRetryPending) return;
-    if (!studioHasAuthenticatedSession) {
-      setError("계정 설치 확인을 다시 동기화하려면 로그인해 주세요. 로컬 설치는 유지됩니다.");
-      return;
-    }
-    studioMarketplaceCloudSyncRetryControllerRef.current?.abort();
-    const controller = new AbortController();
-    studioMarketplaceCloudSyncRetryControllerRef.current = controller;
-    setStudioMarketplaceCloudSyncRetryPending(true);
-    setError(null);
-    setStatusNotice("현재 기기의 정확한 설치와 계정 라이브러리를 다시 확인하고 있어요…");
-    try {
-      const { retryStudioMarketplaceCloudSyncOperation } =
-        await import("./studio-marketplace-deep-link-operation");
-      const synchronized = await retryStudioMarketplaceCloudSyncOperation(
-        retry.record,
-        retry.pack,
-        controller.signal,
-      );
-      if (controller.signal.aborted) return;
-      setStudioMarketplaceCloudSyncRetry(null);
-      setStatusNotice(`${retry.record.name} · ${synchronized.message}`);
-    } catch (caught: unknown) {
-      if (controller.signal.aborted) return;
-      const issue = caught instanceof Error && caught.message.trim()
-        ? caught.message
-        : t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다.");
-      setStudioMarketplaceCloudSyncRetry({ ...retry, issue });
-      setStatusNotice(null);
-      setError(t("studio.hostStatus.accountInstallSyncFailedDetail", { name: retry.record.name, issue }, "{name} · 로컬 설치는 유지됩니다. 계정 설치 확인 실패: {issue}"));
-    } finally {
-      if (studioMarketplaceCloudSyncRetryControllerRef.current === controller) {
-        studioMarketplaceCloudSyncRetryControllerRef.current = null;
-        setStudioMarketplaceCloudSyncRetryPending(false);
-      }
-    }
-  };
+  const retryStudioMarketplaceCloudSync = async () => runStudioRetryMarketplaceCloudSync({
+    studioMarketplaceCloudSyncRetry, studioMarketplaceCloudSyncRetryPending,
+    studioHasAuthenticatedSession, studioMarketplaceCloudSyncRetryControllerRef,
+    setStudioMarketplaceCloudSyncRetryPending, setStudioMarketplaceCloudSyncRetry,
+    setError, setStatusNotice,
+    syncFailedMessage: t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요."),
+    formatSyncFailedDetail: (name, issue) =>
+      t("studio.hostStatus.accountInstallSyncFailedDetail", { name, issue }, "{name} · 로컬 설치는 유지돼요. 계정 설치 확인 실패: {issue}"),
+  });
   const openAssetMarketDeepLink = useEffectEvent(async () => {
     const installResourceId = params.get("installMarketResource");
     if (params.get("assetMarket") === "community" || installResourceId) {
@@ -15599,7 +12577,7 @@ const puppetWarpArmed =
                 if (!studioHasAuthenticatedSession) {
                   return {
                     status: "skipped" as const,
-                    message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았습니다.",
+                    message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았어요.",
                   };
                 }
                 guard.assertCurrent();
@@ -15619,7 +12597,7 @@ const puppetWarpArmed =
                   guard.assertCurrent();
                   const issue = caught instanceof Error && caught.message.trim()
                     ? caught.message
-                    : t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다.");
+                    : t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요.");
                   setStudioMarketplaceCloudSyncRetry({ record, pack, issue });
                   throw caught;
                 }
@@ -15699,33 +12677,15 @@ const puppetWarpArmed =
       activatePrimaryCanvasTool("draw", "pen", false, initialToolDecision.requestedPrimaryTool ? "launch" : "command");
       if (!isMobile && uiDensityMode !== "focus") openInspectorRoute({ primary: "properties" }, null);
     },
-    uiBooleanPreferencesReady, workHydrated,
+    uiBooleanPreferencesReady, workHydrated: workHydrated || workHydrationFailed || initialToolDecision.requestedPrimaryTool !== null,
   });
 
   // 내 로컬 에셋을 커뮤니티에 공유(로그인 필요)
   async function onShareAsset(asset: StudioAsset, options: StudioAssetShareOptions) {
-    if (!studioAuthUserId) {
-      setError("에셋을 공유하려면 로그인이 필요해요.");
-      return;
-    }
-    setPublishingId(asset.id);
-    try {
-      const { publishAsset } = await import("@/platform/creator-client");
-      await publishAsset({
-        name: asset.name,
-        dataUrl: asset.dataUrl,
-        width: asset.width,
-        height: asset.height,
-        kind: "image",
-        ...options,
-      });
-      setAssetTab("community");
-      await loadSharedAssets();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetShareFailed", "에셋을 공유하지 못했어요."));
-    } finally {
-      setPublishingId(null);
-    }
+    await runStudioShareAsset({
+      asset, options, studioAuthUserId, setPublishingId, setAssetTab, loadSharedAssets, setError,
+      shareFailedMessage: t("studio.hostStatus.assetShareFailed", "소재를 공유하지 못했어요."),
+    });
   }
 
   // 카탈로그에는 bounded preview만 있다. 실제 삽입 의사가 생긴 뒤 권한 검사된 원본을 1회 가져온다.
@@ -15740,7 +12700,7 @@ const puppetWarpArmed =
       containsAi: asset.containsAi,
     });
     if (!communityAssetCredit) {
-      setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 에셋은 캔버스에 추가할 수 없습니다."));
+      setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 소재는 캔버스에 추가할 수 없어요."));
       return;
     }
     const mutationTicket = captureStudioMutationTicket();
@@ -15765,19 +12725,15 @@ const puppetWarpArmed =
       recordCommunityAssetUse(asset.id);
       setMenu(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 에셋 원본을 불러오지 못했어요."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 소재 원본을 불러오지 못했어요."));
     }
   }
 
   async function onDeleteSharedAsset(id: string) {
-    try {
-      const { deleteSharedAsset } = await import("@/platform/creator-client");
-      await deleteSharedAsset(id);
-      removeAssetFavorite(createStudioAssetFavoriteId("community", id));
-      await loadSharedAssets();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetDeleteFailed", "공유 에셋을 삭제하지 못했어요."));
-    }
+    await runStudioDeleteSharedAsset({
+      id, removeAssetFavorite, loadSharedAssets, setError,
+      deleteFailedMessage: t("studio.hostStatus.sharedAssetDeleteFailed", "공유 소재를 삭제하지 못했어요."),
+    });
   }
 
   async function onReportSharedAsset(
@@ -15785,18 +12741,10 @@ const puppetWarpArmed =
     reason: CreatorAssetReportReason,
     details: string
   ) {
-    if (!studioAuthUserId) {
-      setError("에셋을 신고하려면 로그인이 필요해요.");
-      return;
-    }
-    try {
-      const { reportSharedAsset } = await import("@/platform/creator-client");
-      await reportSharedAsset(asset.id, { reason, details });
-      announceDrawingShortcut("신고가 접수되었습니다. 검수 결과에 따라 공개 상태가 조정됩니다.");
-      await loadSharedAssets();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetReportFailed", "에셋을 신고하지 못했어요."));
-    }
+    await runStudioReportSharedAsset({
+      asset, reason, details, studioAuthUserId, announceDrawingShortcut, loadSharedAssets, setError,
+      reportFailedMessage: t("studio.hostStatus.assetReportFailed", "소재를 신고하지 못했어요."),
+    });
   }
 
   // 트랜스포머를 선택 노드(또는 마퀴 다중선택 노드들)에 부착.
@@ -15909,30 +12857,16 @@ const puppetWarpArmed =
     preloadReferencePanel: preloadStudioReferencePanel, setReferencePanelOpen, clearSelection: () => setSelectedId(null), activateDrawTool: () => setTool("draw"), announce: announceDrawingShortcut,
   });
   const expandDeferredStrokeCommitHistory = (batch: Parameters<typeof expandDeferredStrokeCommitHistoryBase>[0]): void => { expandDeferredStrokeCommitHistoryBase(batch); pendingStrokeRealtimeHistory.recordBatch(batch, pagesHiRef.current); };
-  useEffect(() => {
-    const sampleId = params.get("sample");
-    if (!sampleId || ecosystemSampleImportRef.current === sampleId) return;
-    if (workId || remixId || !workHydrated || !autosaveChecked || hasAutosave || sourceHydrationPending) return;
-    if (pages.length !== 1 || elements.length > 0) return;
-    try {
-      const sample = createOriginalSample(sampleId, CANVAS_W, "final", uid);
-      if (!commitPages([sample])) return;
-      ecosystemSampleImportRef.current = sampleId;
-      setCurrentPageId(sample.id);
-      setTitle(sample.name ?? "예제 작품");
-      setQuickStartOpen(false);
-      const tutorialId = params.get("tutorial");
-      if (tutorialId) {
-        setTutorialInitialId(tutorialId);
-        setTutorialHubOpen(true);
-      }
-      setError(null);
-    } catch (cause) {
-      ecosystemSampleImportRef.current = sampleId;
-      setError(cause instanceof Error ? cause.message : translateNow("studio.hostStatus.sampleWorkLoadFailed", "예제 작품을 불러오지 못했습니다."));
-    }
-  }, [autosaveChecked, commitPages, elements.length, hasAutosave, pages.length, params, remixId,
-    setCurrentPageId, setQuickStartOpen, setTitle, sourceHydrationPending, workHydrated, workId]);
+  useEffect(() => runStudioEcosystemSampleImportEffect({
+    params, ecosystemSampleImportRef, workId, remixId, workHydrated, autosaveChecked,
+    hasAutosave, sourceHydrationPending, pagesLength: pages.length, elementsLength: elements.length,
+    commitPages, setCurrentPageId, setTitle, setQuickStartOpen, setTutorialInitialId,
+    setTutorialHubOpen, setError,
+    loadFailedMessage: t("studio.hostStatus.sampleWorkLoadFailed", "예제 작품을 불러오지 못했어요."),
+  }), [
+    autosaveChecked, commitPages, elements.length, hasAutosave, pages.length, params, remixId,
+    setCurrentPageId, setQuickStartOpen, setTitle, sourceHydrationPending, t, workHydrated, workId,
+  ]);
 
   // 커밋 지연 파이프라인의 동기화/폐기 — 타이머·이벤트 핸들러가 stale 클로저 없이 최신
   // 상태(commit/pages/elements)로 실행되도록 렌더마다 ref 에 재바인딩한다(updateScrollPosRef 패턴).
@@ -15975,6 +12909,7 @@ const puppetWarpArmed =
       );
       const currentPages = currentHistory[currentIndex] ?? pages;
       const targetPage = currentPages.find((page) => page.id === batch.pageId);
+      const previousGeneration = collaborationAccessRef.current.documentGeneration;
       let committed = false;
       let baseElements: El[] = [];
       if (targetPage && !masterEditMode) {
@@ -15998,6 +12933,7 @@ const puppetWarpArmed =
       // 한 번의 커밋(=한 번의 CRDT 발행·검증) 뒤, 그 스냅샷을 획 단위 undo 항목으로 펼친다.
       // Wrapper also records the streamed-stroke provenance used by offline Undo/Redo.
       expandDeferredStrokeCommitHistory(batch);
+      pendingStrokeAdmissionRef.current?.noteCommittedPredecessors(batch.pageId, batch.strokes, previousGeneration);
       // 즉시 커밋 경로와 동일한 래스터 승격 — 배치의 각 획을 개별 작업으로 큐잉한다.
       const rasterWorkId = authorizedWorkAssetScopeId;
       const rasterDocument = studioCrdtDocumentRef.current;
@@ -16070,67 +13006,11 @@ const puppetWarpArmed =
       }
     };
   });
-  function committedInkAuthorityFor(
-    handoff: StudioCommittedInkSurfaceHandoff
-  ): StudioCommittedInkAuthorityEvidence {
-    const revision = studioRevisionProjectGenerationRef.current;
-    const pageIds = new Set(pages.map((page) => page.id));
-    const strokePageIds = new Map<string, string>();
-    for (const page of pages) {
-      const pageElements = page.id === activePage.id ? elements : page.elements;
-      for (const element of pageElements) {
-        if (element.type === "draw") strokePageIds.set(element.id, page.id);
-      }
-    }
-
-    const pageTombstoneIds = new Set<string>();
-    const strokeTombstoneIds = new Set<string>();
-    const strokeReparents = new Map<string, { fromPageId: string; toPageId: string }>();
-    const document = studioCrdtDocumentRef.current;
-    if (document) {
-      // Durable CRDT deletion/reparent operations are the only authority allowed to turn a
-      // temporarily missing projection into a release. An absent record alone remains fail-visible.
-      for (const page of document.getPages(true)) {
-        if (page.deleted) pageTombstoneIds.add(page.id);
-      }
-      for (const strokeId of handoff.strokeIds) {
-        const record = document.getStroke(strokeId, true);
-        if (!record) continue;
-        if (record.deleted) {
-          strokeTombstoneIds.add(strokeId);
-        } else if (record.pageId !== handoff.pageId) {
-          strokeReparents.set(strokeId, {
-            fromPageId: handoff.pageId,
-            toPageId: record.pageId,
-          });
-        }
-      }
-    } else if (revision > handoff.queuedRevision) {
-      // Without a shared Y.Doc, the post-commit local history is itself authoritative. Require a
-      // strictly newer revision so the queue cannot mistake its own not-yet-projected commit for
-      // an undo/delete operation in the same React commit.
-      if (!pageIds.has(handoff.pageId)) pageTombstoneIds.add(handoff.pageId);
-      for (const strokeId of handoff.strokeIds) {
-        const projectedPageId = strokePageIds.get(strokeId);
-        if (projectedPageId === undefined) strokeTombstoneIds.add(strokeId);
-        else if (projectedPageId !== handoff.pageId) {
-          strokeReparents.set(strokeId, {
-            fromPageId: handoff.pageId,
-            toPageId: projectedPageId,
-          });
-        }
-      }
-    }
-
-    return {
-      revision,
-      visiblePageId: activePage.id,
-      pageIds,
-      strokePageIds,
-      pageTombstoneIds,
-      strokeTombstoneIds,
-      strokeReparents,
-    };
+  function committedInkAuthorityFor(handoff: StudioCommittedInkSurfaceHandoff): StudioCommittedInkAuthorityEvidence {
+    return collectStudioCommittedInkAuthorityEvidence({
+      handoff, revision: studioRevisionProjectGenerationRef.current, pages, activePageId: activePage.id,
+      activeElements: elements, crdtDocument: studioCrdtDocumentRef.current,
+    });
   }
 
   processCommittedInkSurfaceHandoffsRef.current = () => {
@@ -16298,22 +13178,7 @@ const puppetWarpArmed =
       return true;
     }
     if (isEffectivelyLocked(target, groups) && !isLayerMetadataPatch(patch)) return false;
-    const workAssetReason = studioWorkAssetSourceReplacementReason(
-      target,
-      patch as Record<string, unknown>
-    );
-    if (workAssetReason) {
-      setError(workAssetReason);
-      return false;
-    }
-    const linked3dPassReason = studioLinked3dPassSourceReplacementReason(
-      target,
-      patch as Record<string, unknown>,
-    );
-    if (linked3dPassReason) {
-      setError(linked3dPassReason);
-      return false;
-    }
+    if (rejectElementSourceReplacement(target, patch)) return false;
     // `filterMaskSurfaceId` names one immutable historical bitmap. Any patch that owns
     // `filterMaskSrc` is a new inline authority (paint/add/delete/invert/replace), so atomically
     // remove the durable reference in the same undo/CRDT transition. Keeping it would allow the
@@ -16355,7 +13220,7 @@ const puppetWarpArmed =
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
   function disarmAllPixelTools() {
-    cancelStudioRasterPreparation(); cancelLiquifyPointerSession();
+    gapPen.disarm(); cancelStudioRasterPreparation(); cancelLiquifyPointerSession();
     smudgeAbortRef.current?.abort(); smudgeAbortRef.current = null;
     dodgeBurnAbortRef.current?.abort(); dodgeBurnAbortRef.current = null;
     wetMixAbortRef.current?.abort(); wetMixAbortRef.current = null;
@@ -16424,20 +13289,9 @@ const puppetWarpArmed =
 
   /** 다각형 올가미 세션을 선택에 닫아 넣고 초안을 비운다. 점 <3 이면 폐기. */
   function finishPolyLassoSession() {
-    const session = polyLassoSessionRef.current;
-    const operation = polyLassoOperationRef.current;
-    if (!session) return;
-    clearPolyLassoDraft();
-    if (session.points.length < 3) return;
-    commitPixelSelectionState(
-      (previous) => (
-        commitPolyLassoSession(
-          selectionOperationBase(previous, operation),
-          session,
-        ) ?? previous
-      ),
-      "poly-lasso"
-    );
+    runStudioFinishPolyLassoSession({
+      polyLassoSessionRef, polyLassoOperationRef, clearPolyLassoDraft, commitPixelSelectionState,
+    });
   }
   // pointerdown/pointermove 이벤트(마우스/터치 유니언)에서 뷰포트 기준 client 좌표를 뽑는다.
   // Stage 이벤트는 마우스/터치 둘 다 이 유니언 타입으로 온다.
@@ -16476,85 +13330,32 @@ const puppetWarpArmed =
     setBubbleAnchorPickActive(false);
     patchEl(selected.id, { tailAnchorId: undefined, tailAnchorPoint: undefined } as Partial<El>);
   }
-  function currentStudioDrawingAssistDocument(): {
-    document: StudioDrawingAssistDocument;
-    persistedDocument: StudioDrawingAssistDocument;
-    page: PageState;
-    pages: PageState[];
-  } | null {
-    const history = pagesHistoryRef.current;
-    const historyIndex = Math.max(0, Math.min(pagesHiRef.current, Math.max(0, history.length - 1)));
-    const currentPages = history[historyIndex] ?? pages;
-    const page = currentPages.find((candidate) => candidate.id === currentPageIdRef.current);
-    if (!page) return null;
-    const normalized = normalizeStudioDrawingAssistDocument(page.drawingAssist, {
-      canvasWidth: CANVAS_W,
-      canvasHeight: page.canvasH,
+  function currentStudioDrawingAssistDocument() {
+    return deriveStudioDrawingAssistDocumentSnapshot({
+      history: pagesHistoryRef.current,
+      historyIndex: pagesHiRef.current,
+      fallbackPages: pages,
+      currentPageId: currentPageIdRef.current,
+      showIsometricOnDraw: appSettingsRef.current.grids.showIsometricOnDraw,
+      preview: drawingAssistPreviewRef.current,
     });
-    const defaulted = page.drawingAssist === undefined
-      && appSettingsRef.current.grids.showIsometricOnDraw
-      ? { ...normalized, isometric: { ...normalized.isometric, active: true } }
-      : normalized;
-    const preview = drawingAssistPreviewRef.current;
-    return {
-      document: resolveStudioDrawingAssistPreviewDocument({
-        preview,
-        pageId: page.id,
-        source: page.drawingAssist,
-        fallback: defaulted,
-        viewport: { canvasWidth: CANVAS_W, canvasHeight: page.canvasH },
-      }),
-      persistedDocument: defaulted,
-      page,
-      pages: currentPages,
-    };
   }
 
   function previewStudioDrawingAssistDocument(
-    update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument
+    update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument,
   ): void {
-    if (
-      masterEditMode
-      || activeSurfaceReviewLocked
-      || saving
-      || sourceHydrationPending
-      || collaborationDocumentUnavailable
-    ) {
-      setDrawingAssistPreview(null);
-      return;
-    }
-    const current = currentStudioDrawingAssistDocument();
-    if (!current) return;
-    const next = normalizeStudioDrawingAssistDocument(update(current.document), {
-      canvasWidth: CANVAS_W,
-      canvasHeight: current.page.canvasH,
-    });
-    setDrawingAssistPreview({
-      pageId: current.page.id,
-      source: current.page.drawingAssist,
-      document: next,
+    runStudioPreviewDrawingAssistDocument({
+      update, blocked: masterEditMode || activeSurfaceReviewLocked || saving || sourceHydrationPending || collaborationDocumentUnavailable,
+      current: currentStudioDrawingAssistDocument(), setPreview: setDrawingAssistPreview,
     });
   }
 
   function commitStudioDrawingAssistDocument(
-    update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument
+    update: (current: StudioDrawingAssistDocument) => StudioDrawingAssistDocument,
   ): boolean {
-    if (masterEditMode) return false;
-    const current = currentStudioDrawingAssistDocument();
-    if (!current) return false;
-    const next = normalizeStudioDrawingAssistDocument(update(current.document), {
-      canvasWidth: CANVAS_W,
-      canvasHeight: current.page.canvasH,
+    return runStudioCommitDrawingAssistDocument({
+      update, masterEditMode, currentStudioDrawingAssistDocument, setDrawingAssistPreview, commitPages,
     });
-    if (areStudioDrawingAssistDocumentsEqual(current.persistedDocument, next)) {
-      setDrawingAssistPreview(null);
-      return true;
-    }
-    const committed = commitPages(current.pages.map((page) =>
-      page.id === current.page.id ? { ...page, drawingAssist: next } : page
-    ));
-    setDrawingAssistPreview(null);
-    return committed;
   }
 
   const {
@@ -16643,7 +13444,7 @@ const puppetWarpArmed =
         stairs: "계단",
         wedge: "쐐기",
       }[plan.kind];
-      announceDrawingShortcut(`편집 가능한 아이소메트릭 ${label} ${faces.length}개 면을 생성했습니다.`);
+      announceDrawingShortcut(`편집 가능한 아이소메트릭 ${label} ${faces.length}개 면을 만들었어요.`);
     } catch {
       setError(t("studio.hostStatus.isometricToolLoadFailed", "아이소메트릭 입체 도구를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
     }
@@ -16704,120 +13505,33 @@ const puppetWarpArmed =
   }
   // 현재 캔버스 내용을 elId 이미지 요소의 새 프레임으로 캡처.
   async function captureAnimFrame(elId: string) {
-    const mutationTicket = captureStudioMutationTicket();
-    const el = elementById.get(elId);
-    if (!el || el.type !== "image") return;
-    if (el.rotation) {
-      setError("회전이 0°인 셀만 프레임을 캡처할 수 있어요.");
-      return;
-    }
-    const stage = stageRef.current;
-    if (!stage) return;
-    setSelectedId(null); // Transformer 핸들 캡처 방지(handleSave와 동일 관행)
-    await new Promise((r) => setTimeout(r, 60)); // 재렌더 대기(handleSave와 동일 관행)
-    if (!canApplyStudioMutation(mutationTicket)) return;
-    const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
-      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(),
-      drawStage: () => stage.draw(),
-      read: () => stage.toDataURL({
-        x: el.x * effScale,
-        y: el.y * effScale,
-        width: el.width * effScale,
-        height: el.height * effScale,
-        pixelRatio: 2 / effScale,
-      }),
-    }), 2);
-    const newFrameId = uid();
-    // 마지막 캡처 이후 새로 추가된 "draw" 타입 요소 중 캡처 bbox와 겹치는 것만 스트로크로 간주해
-    // 소거한다(텍스트/말풍선/스티커 등 다른 새 요소는 건드리지 않는다 — flatten은 펜 스크래치만 소비).
-    const bbox = { x: el.x, y: el.y, w: el.width, h: el.height };
-    const overlaps = (b: { x: number; y: number; w: number; h: number }) =>
-      b.x < bbox.x + bbox.w && b.x + b.w > bbox.x && b.y < bbox.y + bbox.h && b.y + b.h > bbox.y;
-    const newStrokeIds = new Set(
-      elements
-        .filter((e) => e.type === "draw" && !capturedElementIdsRef.current.has(e.id) && overlaps(elBounds(e)))
-        .map((e) => e.id)
-    );
-    const kept = elements.filter((e) => !newStrokeIds.has(e.id));
-    const next = kept.map((e) =>
-      e.id === elId
-        ? ({
-            ...e,
-            frames: insertFrame((e as ImageEl).frames ?? [], { id: newFrameId, src }, (e as ImageEl).activeFrameId ?? null),
-            activeFrameId: newFrameId,
-            src,
-          } as El)
-        : e
-    );
-    if (!markStudioDocumentChanged()) return;
-    commit(next);
-    capturedElementIdsRef.current = new Set(next.map((e) => e.id));
+    await runStudioCaptureAnimFrame({
+      elId, element: elementById.get(elId), elements, stage: stageRef.current, effScale, capturedElementIdsRef,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation, setError,
+      clearSelection: () => setSelectedId(null), readStageInDocumentView,
+      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(), allocateId: uid,
+      markDocumentChanged: markStudioDocumentChanged, commit,
+    });
   }
-  // 다중 레이어 타임라인 키프레임 캡처 — captureAnimFrame과 거의 동일하되, 겹치는 draw 스트로크
-  // "소거" 로직은 의도적으로 생략한다(어떤 draw 스트로크가 이 특정 트랙 소속인지 다중 트랙에서는
-  // 불명확 — 잘못 지우면 다른 레이어용 낙서를 날릴 위험). 순수하게 그 순간 그 bbox 스냅샷만 찍는다.
   async function captureTimelineKeyframe(trackId: string, frameIndex: number) {
-    const mutationTicket = captureStudioMutationTicket();
-    const el = elementById.get(trackId);
-    if (!el || el.type !== "image") return; // 패널이 이미 막지만 방어적으로 재확인
-    if (el.rotation) {
-      setError("회전이 0°인 레이어만 키프레임을 캡처할 수 있어요.");
-      return;
-    }
-    const stage = stageRef.current;
-    if (!stage) return;
-    setSelectedId(null); // Transformer 핸들 캡처 방지(captureAnimFrame과 동일 관행)
-    await new Promise((r) => setTimeout(r, 60)); // 재렌더 대기(동일 관행)
-    if (!canApplyStudioMutation(mutationTicket)) return;
-    const b = elBounds(el);
-    const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
-      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(),
-      drawStage: () => stage.draw(),
-      read: () => stage.toDataURL({
-        x: b.x * effScale,
-        y: b.y * effScale,
-        width: b.w * effScale,
-        height: b.h * effScale,
-        pixelRatio: 2 / effScale,
-      }),
-    }), 2);
-    if (!markStudioDocumentChanged()) return;
-    updateActivePage({ animTimeline: setKeyframe(animTimeline, trackId, frameIndex, { id: uid(), src }) });
+    await runStudioCaptureTimelineKeyframe({
+      trackId, frameIndex, element: elementById.get(trackId), stage: stageRef.current, effScale, animTimeline,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation, setError,
+      clearSelection: () => setSelectedId(null), readStageInDocumentView,
+      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(), allocateId: uid,
+      markDocumentChanged: markStudioDocumentChanged, updateActivePage,
+    });
   }
   // 비교 검수로 보내기 — 캡처 시작 계정과 workId의 수신함에 넣고 회차 룸이 같은 소유자 원문만 소비한다.
   async function sendCurrentPageToCompareReview() {
-    if (!workId || !studioAuthReady) {
-      announceDrawingShortcut("작품으로 연결된 뒤에 비교 검수로 보낼 수 있어요.");
-      return;
-    }
-    const stage = stageRef.current, ownerUserId = getAuthUserId();
-    if (!stage || ownerUserId !== studioAuthUserId) return;
-    const previousSelection = selectedId;
-    setSelectedId(null); // Transformer 핸들 캡처 방지(captureAnimFrame와 동일 관행)
-    await new Promise((r) => setTimeout(r, 60)); // 재렌더 대기(동일 관행)
-    if (getAuthUserId() !== ownerUserId) return;
-    const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
-      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(),
-      drawStage: () => stage.draw(),
-      read: () => stage.toDataURL({ pixelRatio: 1 }),
-    }), 2);
-    if (previousSelection) setSelectedId(previousSelection);
-    const { writeCompareSendInbox, compareSendInboxScope } = await import("./production-hub/compare-send-inbox");
-    if (getAuthUserId() !== ownerUserId) return;
-    const result = await writeCompareSendInbox(window.localStorage, compareSendInboxScope(ownerUserId, workId), {
-      id: uid(),
-      pageId: activePage.id,
-      pageLabel: `에디터 · ${pageDisplayName(activePage, activePageIndex)}`,
-      imageUrl: src,
-      sentAt: new Date().toISOString(),
-    }); if (getAuthUserId() !== ownerUserId) return;
-    if (result.ok) {
-      announceDrawingShortcut("비교 검수로 보냈어요. 회차 룸의 비교 탭 소스 풀에서 확인할 수 있어요.");
-    } else if (result.reason === "image-too-large") {
-      setError(t("studio.hostStatus.reviewCanvasTooLarge", "캔버스가 너무 커서 비교 검수로 보내지 못했습니다. 페이지를 나눠서 다시 시도하세요."));
-    } else {
-      setError(t("studio.hostStatus.reviewSendFailed", "비교 검수로 보내지 못했습니다. 브라우저 저장 공간을 확인하세요."));
-    }
+    await runStudioSendCurrentPageToCompareReview({
+      workId, studioAuthReady, studioAuthUserId,
+      storage: typeof window !== "undefined" ? window.localStorage : null,
+      stageRef, selectedId, activePage, activePageIndex, revokeStudioRasterHandoffRef,
+      getAuthUserId, readStageInDocumentView, setSelectedId, announceDrawingShortcut, setError,
+      tooLargeMessage: t("studio.hostStatus.reviewCanvasTooLarge", "캔버스가 너무 커서 비교 검수로 보내지 못했어요. 페이지를 나눠서 다시 시도하세요."),
+      sendFailedMessage: t("studio.hostStatus.reviewSendFailed", "비교 검수로 보내지 못했어요. 브라우저 저장 공간을 확인하세요."),
+    });
   }
   function addEl(el: El): boolean {
     if (!commit([...elements, el])) return false;
@@ -16841,25 +13555,10 @@ const puppetWarpArmed =
   function patchLayerItems(
     ids: readonly string[],
     resolvePatch: (element: El) => Partial<El>,
-    /**
-     * 스크럽처럼 한 제스처가 여러 표본을 쏘는 편집은 `coalesceKey`를 준다. 같은 키의 연속
-     * 표본은 히스토리 최상단을 교체하므로 ⌘Z 한 번이 제스처 전체를 되돌린다.
-     */
-    options?: { readonly coalesceKey?: string }
+    options?: { readonly coalesceKey?: string },
   ) {
-    const idSet = new Set(ids);
-    if (idSet.size === 0) return;
-    let changed = false;
-    const next = elements.map((element) => {
-      if (!idSet.has(element.id) || isStudioLegacyPigmentArchivedElement(element)) return element;
-      const patch = resolvePatch(element);
-      if (Object.keys(patch).every((key) => Object.is(element[key as keyof El], patch[key as keyof El]))) {
-        return element;
-      }
-      changed = true;
-      return { ...element, ...patch } as El;
-    });
-    if (!changed) return;
+    const next = planStudioLayerItemsPatch(elements, ids, resolvePatch);
+    if (!next) return;
     if (options?.coalesceKey) commitCoalesced(next, options.coalesceKey);
     else commit(next);
   }
@@ -17030,6 +13729,18 @@ const puppetWarpArmed =
     shared: expectsSharedDocument, joined: joinedStudioLiveJam, draftStatus: draftCollaboration?.status };
   const cutScopeRef = useRef(cutScope); cutScopeRef.current = cutScope;
   const ownsSoleLocalDraft = () => canStoreStudioLocalVrmCut({ ...cutScopeRef.current, peerCount: studioLiveRoomRef.current?.getPeers().length ?? 0 });
+  const savedBg3dInsertIntent = useRef(0);
+  const insertSavedBg3dMaterial = bindStudioSavedBg3dInsertion({
+    intent: savedBg3dInsertIntent, elements, captureMutationTicket: captureStudioMutationTicket,
+    canApplyMutation: canApplyStudioMutation, readAssets: () => assetsRef.current,
+    readScope: () => ({ menu: menuSessionRef.current, pageId: currentPageIdRef.current, master: masterEditModeRef.current,
+      reviewLocked: activeSurfaceReviewLockedRef.current, elements: activeElementsRef.current,
+      revision: pagesHistoryRef.current[pagesHiRef.current], selectedId: selectedIdRef.current,
+      marqueeIds: marqueeIdsRef.current, groupId: activeGroupIdRef.current, ownsLocalDraft: ownsSoleLocalDraft() }),
+    addImage: addRenderedImage, closeMenu: (target) => setMenuSession((current) =>
+      current === target ? reduceStudioMenuSession(current, { type: "tool-menu.close" }) : current),
+    reportReadFailure: () => setError(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했어요.")),
+  });
   const applyBg3dRenderedImage = bindStudioBg3dRenderedImage({
     setError, activeElementsRef, readCurrentPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === activePage.id),
     setStatusNotice,
@@ -17081,12 +13792,12 @@ const puppetWarpArmed =
     setError(null);
     try {
       const response = await fetch(resolveAssetUrl(asset.src), { headers: { Accept: asset.mimeType } });
-      if (!response.ok) throw new Error(t("studio.hostStatus.materialLoadFailedStatus", { status: response.status }, "소재 파일을 불러오지 못했습니다. ({status})"));
+      if (!response.ok) throw new Error(t("studio.hostStatus.materialLoadFailedStatus", { status: response.status }, "소재 파일을 불러오지 못했어요. ({status})"));
       const blob = await response.blob();
       await verifyStudioRasterAssetBlob(asset, blob);
       const src = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했습니다.")));
+        reader.onerror = () => reject(new Error(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했어요.")));
         reader.onload = () => resolve(String(reader.result));
         reader.readAsDataURL(blob);
       });
@@ -17128,7 +13839,7 @@ const puppetWarpArmed =
       setMenu(null);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.materialCanvasAddFailed", "소재를 캔버스에 추가하지 못했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.materialCanvasAddFailed", "소재를 캔버스에 추가하지 못했어요."));
       return false;
     } finally {
       setBuiltinRasterBusyId(null);
@@ -17153,101 +13864,17 @@ const puppetWarpArmed =
   }
   function splitFrameSelected(orientation: "horizontal" | "vertical") {
     if (!selected || selected.type !== "frame") return;
-    const f = selected as FrameEl;
-    const ratio = panelSplitRatio / 100;
-    const gutter = panelGutter;
-
-    let f1: FrameEl;
-    let f2: FrameEl;
-
-    if (orientation === "horizontal") {
-      const availableH = f.height - gutter;
-      const h1 = Math.round(availableH * ratio);
-      const h2 = Math.round(availableH * (1 - ratio));
-      f1 = {
-        id: uid(),
-        type: "frame",
-        x: f.x,
-        y: f.y,
-        width: f.width,
-        height: h1,
-        bg: f.bg, bundleSourceCredit: f.bundleSourceCredit,
-      };
-      f2 = {
-        id: uid(),
-        type: "frame",
-        x: f.x,
-        y: f.y + h1 + gutter,
-        width: f.width,
-        height: h2,
-        bg: f.bg, bundleSourceCredit: f.bundleSourceCredit,
-      };
-    } else {
-      const availableW = f.width - gutter;
-      const w1 = Math.round(availableW * ratio);
-      const w2 = Math.round(availableW * (1 - ratio));
-      f1 = {
-        id: uid(),
-        type: "frame",
-        x: f.x,
-        y: f.y,
-        width: w1,
-        height: f.height,
-        bg: f.bg, bundleSourceCredit: f.bundleSourceCredit,
-      };
-      f2 = {
-        id: uid(),
-        type: "frame",
-        x: f.x + w1 + gutter,
-        y: f.y,
-        width: w2,
-        height: f.height,
-        bg: f.bg, bundleSourceCredit: f.bundleSourceCredit,
-      };
-    }
-
-    const nextElements = elements.filter((e) => e.id !== f.id);
-    const splitLabel =
-      "name" in f && typeof f.name === "string" && f.name.trim() ? f.name : "컷";
-    const folder1 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: uid() });
-    const folder2 = createFrameFolderGroupForNewFrame({ frameLabel: splitLabel, groupId: uid() });
-    updateActivePage({
-      elements: [...nextElements, f1, f2],
-      groups: [...groups, ...(folder1 ? [folder1] : []), ...(folder2 ? [folder2] : [])],
+    const planned = planStudioSplitFrameSelected({
+      frame: selected, orientation, panelSplitRatio, panelGutter, elements, groups, allocateId: uid,
     });
-    setSelectedId(f1.id);
+    updateActivePage({ elements: planned.elements, groups: planned.groups });
+    setSelectedId(planned.selectedId);
   }
   function addFocusLines() {
-    addEl({
-      id: uid(),
-      type: "focusLines",
-      x: 100,
-      y: 100,
-      width: 360,
-      height: 360,
-      lineCount: 80,
-      innerRadius: 100,
-      outerRadius: 360,
-      stroke: "#16100c",
-      strokeWidth: 2.5,
-      noise: 20,
-      rotation: 0,
-    });
+    addEl(createStudioFocusLinesElement(uid()));
   }
   function addSpeedLines() {
-    addEl({
-      id: uid(),
-      type: "speedLines",
-      x: 50,
-      y: 200,
-      width: 500,
-      height: 180,
-      lineCount: 50,
-      direction: "horizontal",
-      stroke: "#16100c",
-      strokeWidth: 2.5,
-      rotation: 0,
-    });
+    addEl(createStudioSpeedLinesElement(uid()));
   }
   function yieldQuickStart() {
     // 첫 조작은 코치를 영구히 지우지 않는다 — 접힌 "사용법" 상태로 남겨 두고,
@@ -17290,18 +13917,11 @@ const puppetWarpArmed =
     dismissQuickStart();
   }
   function openWorkMetadataStep(status: "published" | "draft") {
-    setPendingSaveIntent(status);
     preloadStudioCaptureReadinessRuntime();
     preloadStudioSavePayloadRuntime();
-    setMenu(null);
-    if (isMobile) {
-      mobileSheetAutofocusTargetRef.current = "publish-title";
-    }
-    openInspectorRoute({ primary: "publish" }, isMobile ? "props" : null);
-    dismissQuickStart();
-    globalThis.requestAnimationFrame(() => {
-      propsSheetRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-      titleInputRef.current?.focus({ preventScroll: true });
+    runStudioOpenWorkMetadataStep({
+      status, isMobile, mobileSheetAutofocusTargetRef, propsSheetRef, titleInputRef,
+      setPendingSaveIntent, setMenu, openInspectorRoute, dismissQuickStart,
     });
   }
   const {
@@ -17352,34 +13972,11 @@ const puppetWarpArmed =
   // 전역 webtoonTheme(모든 말풍선이 이 값으로 렌더). polygon-clipping 로드가 비동기라 await 뒤
   // 커밋 티켓으로 세션 도중 변경을 방어한다(bake 계열과 동일 관례).
   async function mergeSelectedBubbles() {
-    if (activeSurfaceReviewLocked) {
-      setError("이 페이지는 검토 잠금 상태예요. 잠금을 해제한 뒤 말풍선을 병합해 주세요.");
-      return;
-    }
-    const idSet = new Set(marqueeIds);
-    const bubbles = elements.filter(
-      (el): el is BubbleEl => idSet.has(el.id) && el.type === "bubble"
-    );
-    const gate = bubbleMergeUnavailableReason(bubbles);
-    if (gate) {
-      setError(gate);
-      return;
-    }
-    const mutationTicket = captureStudioMutationTicket();
-    const result = await mergeStudioBubbles(bubbles, webtoonTheme);
-    if (!canApplyStudioMutation(mutationTicket)) return;
-    if (!result.ok) {
-      setError(result.reason);
-      return;
-    }
-    const removedSet = new Set(result.removedIds);
-    const nextElements = elements
-      .filter((el) => !removedSet.has(el.id))
-      .map((el) => (el.id === result.survivorId ? ({ ...el, ...result.patch } as El) : el));
-    if (!commit(nextElements)) return;
-    setMarqueeIds([]);
-    setSelectedId(result.survivorId);
-    setError(null);
+    await runStudioMergeSelectedBubbles({
+      activeSurfaceReviewLocked, marqueeIds, elements, webtoonTheme,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      commit, setMarqueeIds, setSelectedId, setError,
+    });
   }
   function moveLayer(id: string, dir: "up" | "down") {
     const next = reorderLayerItem(elements, id, dir === "up" ? "forward" : "backward");
@@ -17457,54 +14054,18 @@ const puppetWarpArmed =
    * instead of waiting for an older surface handoff queue to discover the tombstone on a later frame.
    */
   function resetTransientInkPresentationForHistoryTransition(): void {
-    liveInkOverlayClearGenRef.current += 1;
-    liveInkOverlayRendererRef.current.clear();
-    liveRetainedMediaOverlayRendererRef.current.clear();
-    liveDynamicBrushOverlayRendererRef.current.clear();
-    liveWetInkOverlayRendererRef.current.clear();
-    draftPreviewStoreRef.current.clearSettled();
-    liveDraftPendingRef.current = null;
-    liveDraftVisualRef.current = null;
-    liveDraftDirectRef.current = false;
-    // History invalidates every renderer-preparation queue and audit session owned by the previous
-    // snapshot. Retiring them here prevents the next brush from inheriting stale admission or
-    // source-journal state that can leave its visible stroke outside canonical history.
-    pendingStrokeAdmissionRef.current?.cancelAll(
-      "히스토리 전환으로 이전 획 입력 대기를 종료하고 원본을 복구합니다.",
-    );
-    cancelAllLiveStrokeBackendAudits();
-    gpuLiveSourceJournalRef.current = null;
-    gpuLiveSourceJournalFirstStrokeIndexRef.current = 0;
-    gpuLiveOperationOrderKeyRef.current = null;
-    pendingGpuStrokesRef.current = [];
-    pendingGpuDrawAuthoritiesRef.current = [];
-    gpuFinalReceiptRequestIdsRef.current.clear();
-    gpuFinalCrdtPublishedRequestIdsRef.current.clear();
-    // History transitions are a hard presentation boundary. A pinned WebGPU surface and its
-    // watchdog/request identity belong to the previous canonical snapshot and must never leak into
-    // the next brush/session, otherwise the first post-Undo stroke can wait forever for a receipt
-    // that can no longer arrive. The committed document remains the authority and will be repinned
-    // by the next live stroke when a GPU surface is actually available.
-    gpuLiveInkPinnedRef.current = false;
-    gpuLiveAcceptedRequestIdRef.current = null;
-    gpuFinalReceiptStrokeRef.current = null;
-    gpuFinalReceiptRequestIdRef.current = null;
-    gpuPinReceiptWatchdogRef.current = null;
-    cancelGpuPinnedRequestWatchdog();
-    committedInkSurfaceHandoffsRef.current = [];
-    committedInkRetainedRetryRef.current = null;
-    skiaCommittedInkRuntime.clear();
-    if (committedInkSurfaceHandoffRafRef.current) {
-      globalThis.cancelAnimationFrame(committedInkSurfaceHandoffRafRef.current);
-      committedInkSurfaceHandoffRafRef.current = 0;
-    }
-    if (!gpuLiveInkPinnedRef.current) {
-      webGpuCanvasHandleRef.current?.setPinnedPresentationVisible(false);
-      webGpuCanvasHandleRef.current?.syncPinnedStrokes(EMPTY_STUDIO_GPU_STROKES);
-      webGpuCanvasHandleRef.current?.setPinnedVisible(false);
-    }
-    liveDraftLayerRef.current?.batchDraw();
-    mainLayerRef.current?.batchDraw();
+    runStudioResetTransientInkForHistoryTransitionRefs({
+      liveInkOverlayClearGenRef, liveInkOverlayRendererRef, liveRetainedMediaOverlayRendererRef,
+      liveDynamicBrushOverlayRendererRef, liveWetInkOverlayRendererRef, draftPreviewStoreRef,
+      liveDraftPendingRef, liveDraftVisualRef, liveDraftDirectRef, pendingStrokeAdmissionRef,
+      cancelAllLiveStrokeBackendAudits, gpuLiveSourceJournalRef, gpuLiveSourceJournalFirstStrokeIndexRef,
+      gpuLiveOperationOrderKeyRef, pendingGpuStrokesRef, pendingGpuDrawAuthoritiesRef,
+      gpuFinalReceiptRequestIdsRef, gpuFinalCrdtPublishedRequestIdsRef, gpuLiveInkPinnedRef,
+      gpuLiveAcceptedRequestIdRef, gpuFinalReceiptStrokeRef, gpuFinalReceiptRequestIdRef,
+      gpuPinReceiptWatchdogRef, cancelGpuPinnedRequestWatchdog, committedInkSurfaceHandoffsRef,
+      committedInkRetainedRetryRef, clearSkiaCommittedInkRuntime: () => skiaCommittedInkRuntime.clear(),
+      committedInkSurfaceHandoffRafRef, webGpuCanvasHandleRef, liveDraftLayerRef, mainLayerRef,
+    });
   }
 
   const scopedHistory = createStudioScopedHistory({
@@ -17526,7 +14087,7 @@ const puppetWarpArmed =
       } else {
         if (hasActiveDrawingPointerSession()) discardDrawingPointerSession();
         else discardStudioLivingInkStroke(livingInkStroke.strokeId);
-        announceDrawingShortcut(t("studio.hostStatus.livingInkStrokeSaveCanceled", "저장 중이던 수채 번짐 획을 취소했습니다"));
+        announceDrawingShortcut(t("studio.hostStatus.livingInkStrokeSaveCanceled", "저장 중이던 수채 번짐 획을 취소했어요"));
         return;
       }
     }
@@ -17541,7 +14102,7 @@ const puppetWarpArmed =
         // user action. Abort it instead of undoing an unrelated older history snapshot.
         if (hasActiveDrawingPointerSession()) discardDrawingPointerSession();
         else discardStudioHokusaiLiveStroke(hokusaiStroke.strokeId);
-        announceDrawingShortcut(t("studio.hostStatus.naturalMediaStrokeSaveCanceled", "저장 중이던 자연매체 획을 취소했습니다"));
+        announceDrawingShortcut(t("studio.hostStatus.naturalMediaStrokeSaveCanceled", "저장 중이던 자연매체 획을 취소했어요"));
         return;
       }
     }
@@ -17619,7 +14180,7 @@ const puppetWarpArmed =
       if (!restoreStudioSidecarDocument(undoEntry, "undo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
       announceDrawingShortcut(
-        `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했습니다`
+        `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했어요`
       );
       return;
     }
@@ -17746,7 +14307,7 @@ const puppetWarpArmed =
       if (!restoreStudioSidecarDocument(redoEntry, "redo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
       announceDrawingShortcut(
-        `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했습니다`
+        `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했어요`
       );
       return;
     }
@@ -17895,114 +14456,37 @@ const puppetWarpArmed =
     appSettingsRef,
     gestureRef: mobileHistoryGestureRef,
   });
-  // 히스토리 목록 점프 — undo/redo 와 동일하게 pagesHi 인덱스만 이동(스냅샷 배열은 그대로 유지).
-  const jumpToHistoryIndex = (index: number) => {
-    if (masterEditMode || collaborationDocumentLocked) return;
-    advancedFillRunIdRef.current += 1;
-    advancedFillAbortRef.current?.abort();
-    advancedFillAbortRef.current = null;
-    setAdvancedFillBusy(false);
-    setAdvancedFillPreview(null);
-    setAdvancedFillStatus(null);
-    const nextIndex = Math.max(0, Math.min(pagesHistory.length - 1, index));
-    const nextSnapshot = pagesHistory[nextIndex];
-    if (nextSnapshot && !publishStudioCrdtHistoryTransition(pages, nextSnapshot)) return;
-    if (nextIndex !== pagesHi && nextSnapshot) {
-      pagesHistoryCommandJournalRef.current?.rebase({
-        pages: nextSnapshot,
-        historyIndex: nextIndex,
-      });
-    }
-    // 임의 점프는 캔버스만 옮기고 사이드카 문서는 그대로 둔다 — 통합 저널 커서도 그 깊이에 맞춘다.
-    commitStudioHistoryJournal(
-      seekStudioHistoryJournalToPagesDepth(historyJournalRef.current, nextIndex)
-    );
-    setPagesHi(nextIndex);
-  };
+  const jumpToHistoryIndex = (index: number) => runStudioJumpToHistoryIndex({
+    index, masterEditMode, collaborationDocumentLocked, advancedFillRunIdRef, advancedFillAbortRef,
+    clearAdvancedFillState: () => { setAdvancedFillBusy(false); setAdvancedFillPreview(null); setAdvancedFillStatus(null); },
+    pages, pagesHistory, pagesHi, publishCrdtHistoryTransition: publishStudioCrdtHistoryTransition,
+    rebaseHistoryJournal: (snapshotPages, historyIndex) => pagesHistoryCommandJournalRef.current?.rebase({ pages: snapshotPages, historyIndex }),
+    historyJournalRef, commitHistoryJournal: commitStudioHistoryJournal, setPagesHi,
+  });
 
   function beginSharedGutterDrag(segment: SharedGutterSegment) {
-    sharedGutterDragBaseRef.current = {
-      elements: elements.map((el) => el),
-      segment,
-    };
+    sharedGutterDragBaseRef.current = { elements: elements.map((el) => el), segment };
   }
-
   function previewSharedGutterDrag(_segment: SharedGutterSegment, delta: number) {
-    const session = sharedGutterDragBaseRef.current;
-    if (!session) return;
-    const baseFrames = session.elements.filter(
-      (el): el is FrameEl => el.type === "frame" && !el.hidden
-    );
-    const framesById = new Map(baseFrames.map((frame) => [frame.id, frame]));
-    const plan = planSharedGutterDrag({
-      segment: session.segment,
-      framesById,
-      delta,
-      elements: session.elements,
-    });
-    if (!plan) return;
-    const next = applySharedGutterDragPlan(session.elements, plan) as El[];
-    commitCoalesced(next, `shared-gutter:${sharedGutterSegmentKey(session.segment)}`);
+    runStudioPreviewSharedGutterDrag(sharedGutterDragBaseRef.current, delta, commitCoalesced);
   }
-
   function commitSharedGutterDrag(segment: SharedGutterSegment, delta: number) {
     previewSharedGutterDrag(segment, delta);
     const session = sharedGutterDragBaseRef.current;
     sharedGutterDragBaseRef.current = null;
-    if (session && delta !== 0) {
-      announceDrawingShortcut("공유 거터 조정 · 양 프레임 · 자식 리플로우");
-    }
+    if (session && delta !== 0) announceDrawingShortcut("공유 거터 조정 · 양 프레임 · 자식 리플로우");
   }
-
   function beginVerticalGapDrag(segment: SharedGutterSegment) {
-    verticalGapDragBaseRef.current = {
-      elements: elements.map((el) => el),
-      segment,
-    };
+    verticalGapDragBaseRef.current = { elements: elements.map((el) => el), segment };
   }
-
   function previewVerticalGapDrag(_segment: SharedGutterSegment, delta: number) {
-    const session = verticalGapDragBaseRef.current;
-    if (!session) return;
-    const baseFrames = session.elements.filter(
-      (el): el is FrameEl => el.type === "frame" && !el.hidden
-    );
-    const plan = planVerticalGapDrag({
-      segment: session.segment,
-      frames: baseFrames,
-      delta,
-      elements: session.elements,
-    });
-    if (!plan) return;
-    const next = applyVerticalGapDragPlan(session.elements, plan) as El[];
-    commitCoalesced(next, verticalGapDragKey(session.segment));
+    runStudioPreviewVerticalGapDrag(verticalGapDragBaseRef.current, delta, commitCoalesced);
   }
-
   function commitVerticalGapDrag(segment: SharedGutterSegment, delta: number) {
-    previewVerticalGapDrag(segment, delta);
-    const session = verticalGapDragBaseRef.current;
-    verticalGapDragBaseRef.current = null;
-    if (session && delta !== 0) {
-      // Widening the gap pushes the stack down — grow the canvas so the lowest cut stays
-      // inside the page (mirrors addFrame's canvas growth, shrink never contracts it).
-      const baseFrames = session.elements.filter(
-        (el): el is FrameEl => el.type === "frame" && !el.hidden
-      );
-      const plan = planVerticalGapDrag({
-        segment: session.segment,
-        frames: baseFrames,
-        delta,
-        elements: session.elements,
-      });
-      if (plan && plan.appliedDelta > 0) {
-        const movedBottom = plan.framePatches.reduce(
-          (max, patch) => Math.max(max, patch.y + patch.height),
-          0
-        );
-        if (movedBottom > 0) setCanvasH((h) => Math.max(h, movedBottom + 24));
-      }
-      announceDrawingShortcut("세로 공백 조정 · 아래 컷 이동");
-    }
+    runStudioCommitVerticalGapDrag({
+      sessionRef: verticalGapDragBaseRef, delta, preview: () => previewVerticalGapDrag(segment, delta),
+      setCanvasH, announceDrawingShortcut,
+    });
   }
 
   function showAllLocallyHiddenLayers() {
@@ -18226,23 +14710,7 @@ const puppetWarpArmed =
   }, []);
 
   function studioInsertState(): StudioPageInsertState {
-    const selectedFrame: StudioPageSelectedFrame | null =
-      selected?.type === "frame"
-        ? {
-            type: "frame",
-            x: selected.x,
-            y: selected.y,
-            width: selected.width,
-            height: selected.height,
-          }
-        : null;
-    return {
-      elements: elements as StudioElementLike[],
-      canvasH,
-      canvasW: CANVAS_W,
-      selected: selectedFrame,
-      viewCenter: currentCanvasInsertionTarget().center,
-    };
+    return buildStudioInsertState({ elements, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center });
   }
   // 새 요소를 놓을 중심: 선택 컷 → 현재 보이는 캔버스 → 문서 중앙 순서.
   function spawnCenter(
@@ -18298,6 +14766,13 @@ const puppetWarpArmed =
     };
     window.addEventListener("studio-companion-add-text", onCompanionAddText);
     return () => window.removeEventListener("studio-companion-add-text", onCompanionAddText);
+  });
+  // 워치 BLE · WebHID 왼손 리모컨 · QR 모바일 리모컨 실캔버스 커맨드 버스 직결.
+  useStudioEditorHardwareCommandBridge({
+    setStrokeWidth, setZoom, rotateCanvasView, setBrushOpacity, selected, activeElementsRef, patchEl,
+    companionHistoryHandlerRef, setEyedropperActive, disarmAllPixelTools, announceShortcut: announceDrawingShortcut,
+    activatePrimaryCanvasTool: (nextTool, nextMode) => activatePrimaryCanvasToolRef.current(nextTool, nextMode),
+    hasActiveStroke: () => drawingRef.current !== null || Boolean(drawingPointerTransportRef.current?.getSession()),
   });
   function addBubble(
     variant: BubbleVariant,
@@ -18407,268 +14882,150 @@ const puppetWarpArmed =
     return true;
   }
 
-  // AI로 생성된 배경 이미지를 삽입 — addBgScene과 동일한 배치 정책(선택된 프레임이 있으면 그 칸만,
-  // 프레임이 여럿이면 전부, 없으면 캔버스 전체 배경으로 맨 뒤에 새 요소 추가). width/height는
-  // generateBackgroundImage가 요청한 size 문자열에서 그대로 파생한 값이라 이미지 로드 없이 동기적으로
-  // 안다.
-  function insertAiBackgroundImage(
-    dataUrl: string,
-    width: number,
-    height: number,
-    aiProvenance: StudioPublishAiProvenance
-  ): boolean {
-    if (selected?.type === "frame") {
-      if (!patchEl(selected.id, { bg: dataUrl, aiProvenance, bundleSourceCredit: undefined } as Partial<El>)) return false;
-      setTool("select");
-      return true;
-    }
-    const frames = elements.filter((e) => e.type === "frame");
-    if (frames.length > 0) {
-      if (!commit(elements.map((e) => (e.type === "frame" ? ({ ...e, bg: dataUrl, aiProvenance, bundleSourceCredit: undefined } as El) : e)))) {
-        return false;
-      }
-      setTool("select");
-      return true;
-    }
-    const el = createCanvasImageElement({
-      id: uid(),
-      src: dataUrl,
-      canvasWidth: CANVAS_W,
-      canvasHeight: canvasH,
-      sourceWidth: width,
-      sourceHeight: height,
-      horizontalInset: 0,
-      minY: 0,
-    });
-    if (!commit([{ ...el, aiProvenance }, ...elements])) return false;
-    setSelectedId(el.id);
-    setTool("select");
+  function rejectElementSourceReplacement(target: El, patch: Partial<El>): boolean {
+    const reason = studioWorkAssetSourceReplacementReason(target, patch as Record<string, unknown>)
+      || studioLinked3dPassSourceReplacementReason(target, patch as Record<string, unknown>);
+    if (!reason) return false;
+    setError(reason);
     return true;
   }
 
-  // 배경 생성 실행 — 이미 runWithAiNotice로 게이팅된 상태에서만 호출된다. 실패해도 throw하지
-  // 않는다(studio-ai-client.ts 계약) — result.ok만 분기하면 된다.
-  async function executeAiBackgroundGenerate(prompt: string, size: StudioAiImageSize) {
-    if (collaborationAccessRef.current.locked) return;
-    const mutationTicket = captureStudioMutationTicket();
-    setAiBgBusy(true);
-    setAiBgError(null);
-    const provider = studioImageAiProviderContext(aiSettings);
-    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
-    const operationId = beginTrackedStudioAiOperation("background-image", {
-      kind: "image",
-      task: "background-image",
-      provider: provider.provider,
-      model: provider.model,
-      transport: provider.transport,
-      promptVersion: 1,
-      prompt,
-      target: {
-        pageId: activePage.id,
-        ...(selected?.type === "frame" ? { elementId: selected.id } : {}),
-      },
-      requestedSize: parseStudioAiRequestedSize(size),
-      references: [],
-    });
-    const result = await generateBackgroundImage(aiSettings, prompt, { size });
-    if (!canApplyStudioMutation(mutationTicket)) {
-      if (editorMountedRef.current) setAiBgBusy(false);
-      return;
+  const aiImagePatchElRef = useRef({ pageId: activePage.id, patchEl });
+  aiImagePatchElRef.current = { pageId: activePage.id, patchEl };
+  const imageAiSurface: StudioImageAiSurface = { kind: masterEditMode ? "master" : "page", pageId: activePage.id };
+  const imageAiSurfaceAccess = {
+    masterEditModeRef, patchImageElOnPage,
+    readCurrentPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
+    readCurrentMasterElements: () => activeElementsRef.current,
+    patchMasterImageEl: (...args: Parameters<typeof patchEl>) => aiImagePatchElRef.current.patchEl(...args),
+  };
+  function patchImageElOnPage(
+    pageId: string,
+    elId: string,
+    patch: { src: string; aiProvenance?: StudioPublishAiProvenance },
+  ): boolean {
+    if (masterEditModeRef.current) return false;
+    if (pageId === currentPageIdRef.current && pageId === aiImagePatchElRef.current.pageId) {
+      return aiImagePatchElRef.current.patchEl(elId, patch);
     }
-    settleTrackedStudioAiOperation(operationId, result);
-    if (!result.ok) {
-      setAiBgError(result.error);
-      setAiBgBusy(false);
-      return;
-    }
-    if (!insertAiBackgroundImage(
-      result.data.dataUrl,
-      result.data.width,
-      result.data.height,
-      requestProvenance
-    )) {
-      setAiBgError(t("studio.hostStatus.bgApplyFailed", "배경 이미지는 생성됐지만 현재 원고에 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
-      setAiBgBusy(false);
-      return;
-    }
-    setAiBgBusy(false);
-    setMenu(null); // 다른 "생성 후 팝오버 닫기" 흐름(addBgScene 등)과 동일 UX.
+    const latestPages = pagesHistoryRef.current[pagesHiRef.current] ?? pages;
+    const targetPage = latestPages.find((page) => page.id === pageId);
+    const target = targetPage?.elements.find((el) => el.id === elId);
+    if (!targetPage || !target || target.type !== "image") return false;
+    if (isEffectivelyLocked(target, targetPage.groups ?? [])) return false;
+    if (rejectElementSourceReplacement(target, patch)) return false;
+    return commitPages(
+      latestPages.map((page) =>
+        page.id === pageId
+          ? {
+              ...page,
+              elements: page.elements.map((el) => (el.id === elId ? ({ ...el, ...patch } as El) : el)),
+            }
+          : page,
+      ),
+    );
   }
-  // StudioAiBackgroundPanel의 "생성" 버튼이 호출하는 진입점 — 여기서만 AI 고지 게이트를 통과시킨다
-  // (executeAiBackgroundGenerate를 직접 패널에 넘기지 않는 이유 — 고지 우회 방지).
+
+  async function runImageAiRequest(
+    kind: "background" | "colorize" | "character",
+    ticket: StudioEditorMutationTicket,
+    execute: (
+      executors: ReturnType<typeof import("./studio-cuttoon-edit/studio-image-ai-executors").createStudioImageAiExecutors>,
+      ticket: StudioEditorMutationTicket,
+      controller: AbortController,
+    ) => Promise<void>,
+  ) {
+    const [abortRef, setBusy, setFailure] = kind === "background" ? [aiBgAbortRef, setAiBgBusy, setAiBgError] as const
+      : kind === "colorize" ? [aiColorizeAbortRef, setAiColorizeBusy, setAiColorizeError] as const
+      : [aiCharacterAbortRef, setAiCharacterBusy, setAiCharacterError] as const;
+    if (collaborationAccessRef.current.locked || abortRef.current) return;
+    if (!canApplyStudioMutation(ticket) || masterEditModeRef.current !== (imageAiSurface.kind === "master")) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const engine = await import("./studio-cuttoon-edit/studio-image-ai-executors");
+      if (controller.signal.aborted || !canApplyStudioMutation(ticket)) return;
+      await execute(engine.createStudioImageAiExecutors({
+        ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
+        currentPageIdRef, selected, elements, canvasH, aiSettings: imageAiSettings, t,
+        freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null, freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,
+        canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
+        beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
+        addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
+        setFailure, setMenu,
+      }), ticket, controller);
+    } catch {
+      if (abortRef.current === controller && !controller.signal.aborted && canApplyStudioMutation(ticket)) {
+        setFailure(bi("AI 이미지 요청을 완료하지 못했어요. 다시 시도해 주세요.", "The AI image request could not finish. Try again."));
+      }
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        if (editorMountedRef.current) setBusy(false);
+      }
+    }
+  }
+  function onCancelAiBackground() { cancelStudioAiRequest(aiBgAbortRef, setAiBgBusy); }
+  // AI 이미지 생성 도구는 고지 승인을 거친 뒤 실행한다.
   function onGenerateAiBackground() {
     const prompt = aiBgPrompt.trim();
-    if (!prompt || aiBgBusy || !isStudioAiConfigured(aiSettings)) return;
+    if (!prompt || aiBgBusy || (!personalImageAi && serverAiStatus?.images?.configured !== true)) return;
     setAiRecentPrompts(pushStudioAiRecentPrompt(globalThis.sessionStorage, "background", prompt));
-    runWithAiNotice(() => void executeAiBackgroundGenerate(prompt, aiBgSize));
+    const ticket = captureStudioMutationTicket();
+    runWithAiNotice(() => void runImageAiRequest("background", ticket, (engine, ticket, controller) =>
+      engine.executeAiBackgroundGenerate(prompt, aiBgSize, ticket, controller),
+    ));
   }
 
   function applyAiAssistPresetPrompt(tool: StudioAiAssistToolId, prompt: string) {
-    // Ensure the matching tool tab is visible when a preset/recent chip is used.
-    if (tool !== aiAssistTool) setAiAssistTool(tool);
-    switch (tool) {
-      case "background":
-        setAiBgPrompt(prompt);
-        break;
-      case "character":
-        setAiCharacterPrompt(prompt);
-        break;
-      case "dialogue":
-        setAiDialogueSuggestSituation(prompt);
-        break;
-      case "palette":
-        setAiPaletteSuggestMood(prompt);
-        break;
-      case "composition":
-        setAiCompositionDraft(prompt);
-        break;
-      default:
-        break;
-    }
+    runStudioApplyAiAssistPresetPrompt({
+      tool, prompt, activeTool: aiAssistTool, setActiveTool: setAiAssistTool, setBgPrompt: setAiBgPrompt,
+      setCharacterPrompt: setAiCharacterPrompt, setDialogueSituation: setAiDialogueSuggestSituation,
+      setPaletteMood: setAiPaletteSuggestMood, setCompositionDraft: setAiCompositionDraft,
+    });
   }
 
-  // AI 자동 채색 실행 — elId/srcAtRequestTime을 호출 시점에 캡처해 넘긴다(await 도중 선택이 바뀌어도
-  // 엉뚱한 요소를 덮어쓰지 않는다 — captureAnimFrame/bakeLiquifyStroke와 동일한 관례).
-  async function executeAiColorize(elId: string, srcAtRequestTime: string, prompt: string) {
-    if (collaborationAccessRef.current.locked) return;
-    const mutationTicket = captureStudioMutationTicket();
-    setAiColorizeBusy(true);
-    setAiColorizeError(null);
-    const provider = studioImageAiProviderContext(aiSettings);
-    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "edited");
-    const operationId = beginTrackedStudioAiOperation("colorize", {
-      kind: "image",
-      task: "colorize",
-      provider: provider.provider,
-      model: provider.model,
-      transport: provider.transport,
-      promptVersion: 1,
-      prompt,
-      target: { pageId: activePage.id, elementId: elId },
-      references: [{ assetId: elId }],
-    });
-    const result = await colorizeLineArt(aiSettings, srcAtRequestTime, prompt);
-    if (!canApplyStudioMutation(mutationTicket)) {
-      if (editorMountedRef.current) setAiColorizeBusy(false);
-      return;
-    }
-    settleTrackedStudioAiOperation(operationId, result);
-    if (!result.ok) {
-      setAiColorizeError(result.error);
-      setAiColorizeBusy(false);
-      return;
-    }
-    const target = elementById.get(elId);
-    if (!target || target.type !== "image") {
-      setAiColorizeError(t("studio.hostStatus.colorizeSourceLayerNotFound", "채색 결과를 적용할 원본 이미지 레이어를 찾지 못했어요. 레이어를 다시 선택한 뒤 재시도해 주세요."));
-      setAiColorizeBusy(false);
-      return;
-    }
-    if (!patchEl(elId, { src: result.data.dataUrl, aiProvenance: requestProvenance })) {
-      setAiColorizeError(t("studio.hostStatus.colorizeApplyFailed", "채색 결과는 생성됐지만 이미지 레이어에 적용하지 못했어요. 레이어 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
-      setAiColorizeBusy(false);
-      return;
-    }
-    setAiColorizeBusy(false);
-  }
-  // 채색 후보 모으기 — 단일 채색과 같은 호출·추적 경로를 쓰되, 결과를
-  // patchEl로 바로 덮지 않고 후보 세션에 쌓는다. 과금은 호출 1회분이다.
-  async function executeAiColorizeCandidate(elId: string, srcAtRequestTime: string, prompt: string) {
-    if (collaborationAccessRef.current.locked) return;
-    const mutationTicket = captureStudioMutationTicket();
-    setAiColorizeBusy(true);
-    setAiColorizeError(null);
-    const provider = studioImageAiProviderContext(aiSettings);
-    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "edited");
-    const operationId = beginTrackedStudioAiOperation("colorize", {
-      kind: "image",
-      task: "colorize",
-      provider: provider.provider,
-      model: provider.model,
-      transport: provider.transport,
-      promptVersion: 1,
-      prompt,
-      target: { pageId: activePage.id, elementId: elId },
-      references: [{ assetId: elId }],
-    });
-    const result = await colorizeLineArt(aiSettings, srcAtRequestTime, prompt);
-    if (!canApplyStudioMutation(mutationTicket)) {
-      if (editorMountedRef.current) setAiColorizeBusy(false);
-      return;
-    }
-    settleTrackedStudioAiOperation(operationId, result);
-    if (!result.ok) {
-      setAiColorizeError(result.error);
-      setAiColorizeBusy(false);
-      return;
-    }
-    const candidateId = `candidate-${Date.now()}-${aiColorizeCandidateSession.candidates.length}`;
-    const added = addColorizeCandidate(aiColorizeCandidateSession, {
-      id: candidateId,
-      dataUrl: result.data.dataUrl,
-      prompt,
-      createdAt: Date.now(),
-    });
-    if (!added.ok) {
-      setAiColorizeError("채색 후보 상한(3장)에 닿았어요. 후보를 비운 뒤 다시 모아 주세요.");
-      setAiColorizeBusy(false);
-      return;
-    }
-    aiColorizeCandidateProvenanceRef.current.set(candidateId, requestProvenance);
-    setAiColorizeCandidateSession(added.session);
-    setAiColorizeCandidateTargetId(elId);
-    setAiColorizeBusy(false);
-  }
-  function onColorizeSelected() {
-    if (!selected || selected.type !== "image" || aiColorizeBusy || !isStudioAiConfigured(aiSettings)) return;
+  function requestColorize(collectCandidate: boolean) {
+    if (!selected || selected.type !== "image" || aiColorizeBusy || (!personalImageAi && !(serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured))) return;
     const basePrompt = aiColorizePrompt.trim();
     if (!basePrompt) return;
     const prompt = composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
     const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
     setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
-    const elId = selected.id;
-    const srcAtRequestTime = selected.src;
-    runWithAiNotice(() => void executeAiColorize(elId, srcAtRequestTime, prompt));
+    const target: StudioColorizeTarget = {
+      surface: imageAiSurface, elementId: selected.id, src: selected.src, ticket: captureStudioMutationTicket(),
+    };
+    const previous = aiColorizeCandidateTarget;
+    const candidateOutput = collectCandidate ? {
+      session: isStudioAiColorizeCandidateSessionReusable(previous, target) ? aiColorizeCandidateSession : createColorizeCandidateSession(),
+      provenanceById: aiColorizeCandidateProvenanceRef.current,
+      setSession: setAiColorizeCandidateSession, setTarget: setAiColorizeCandidateTarget,
+    } : undefined;
+    runWithAiNotice(() => void runImageAiRequest("colorize", target.ticket, (engine, _ticket, controller) =>
+      engine.executeAiColorize(target, prompt, controller, candidateOutput),
+    ));
   }
-  function onCollectColorizeCandidate() {
-    if (!selected || selected.type !== "image" || aiColorizeBusy || !isStudioAiConfigured(aiSettings)) return;
-    const basePrompt = aiColorizePrompt.trim();
-    if (!basePrompt) return;
-    const prompt = composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
-    const referenceResult = buildReferenceColorizeRequest({ prompt, attachments: aiReferenceAttachments });
-    setAiReferenceWarnings(referenceResult.ok ? referenceResult.request.warnings : []);
-    const elId = selected.id;
-    const srcAtRequestTime = selected.src;
-    runWithAiNotice(() => void executeAiColorizeCandidate(elId, srcAtRequestTime, prompt));
-  }
+  function onColorizeSelected() { requestColorize(false); }
+  function onCancelColorize() { cancelStudioAiRequest(aiColorizeAbortRef, setAiColorizeBusy); }
   function onSelectColorizeCandidate(candidateId: string) {
     const result = selectColorizeCandidate(aiColorizeCandidateSession, candidateId);
     if (result.ok) setAiColorizeCandidateSession(result.session);
   }
-  function onApplyColorizeCandidate() {
-    const targetId = aiColorizeCandidateTargetId;
-    if (!targetId) return;
-    const resolved = resolveColorizeCandidateApply(aiColorizeCandidateSession);
-    if (!resolved.ok) {
-      setAiColorizeError("적용할 후보를 먼저 선택해 주세요.");
-      return;
-    }
-    const target = elementById.get(targetId);
-    if (!target || target.type !== "image") {
-      setAiColorizeError("채색 후보를 적용할 원본 이미지 레이어를 찾지 못했어요.");
-      return;
-    }
-    const provenance = aiColorizeCandidateProvenanceRef.current.get(resolved.plan.candidateId);
-    const applied = provenance
-      ? patchEl(targetId, { src: resolved.plan.dataUrl, aiProvenance: provenance })
-      : patchEl(targetId, { src: resolved.plan.dataUrl });
-    if (!applied) {
-      setAiColorizeError("채색 후보는 생성됐지만 이미지 레이어에 적용하지 못했어요.");
-    }
+  async function onApplyColorizeCandidate() {
+    const target = aiColorizeCandidateTarget;
+    if (!target || !canApplyStudioMutation(target.ticket)) return;
+    const engine = await import("./studio-cuttoon-edit/studio-image-ai-executors");
+    const appliedTarget = engine.applyStudioImageAiCandidate(target, imageAiSurfaceAccess, {
+      candidateSession: aiColorizeCandidateSession, candidateProvenanceRef: aiColorizeCandidateProvenanceRef,
+      setError: setAiColorizeError, canApplyMutation: canApplyStudioMutation, captureMutationTicket: captureStudioMutationTicket,
+    });
+    if (appliedTarget) setAiColorizeCandidateTarget((current) => current === target ? appliedTarget : current);
   }
   function onClearColorizeCandidates() {
     setAiColorizeCandidateSession(createColorizeCandidateSession());
-    setAiColorizeCandidateTargetId(null);
+    setAiColorizeCandidateTarget(null);
   }
   function onContextNoteChange(
     patch: Partial<
@@ -18678,29 +15035,12 @@ const puppetWarpArmed =
       >
     >,
   ) {
-    const next = mergeContextNote(aiContextNote, patch);
-    setAiContextNote(next);
-    try {
-      if (typeof globalThis.localStorage !== "undefined") {
-        saveContextNote(globalThis.localStorage, next);
-      }
-    } catch {
-      // 저장 실패는 편집 자체를 막지 않는다.
-    }
+    runStudioContextNoteChange({ aiContextNote, patch, setAiContextNote });
   }
-  function onAddReferenceAttachment(input: {
-    readonly kind: "image" | "text";
-    readonly label: string;
-    readonly ref: string;
-  }): string | null {
-    const result = addReferenceAttachment(aiReferenceAttachments, input);
-    if (!result.ok) {
-      if (result.reason === "cap_reached") return "참조 첨부는 최대 6개까지예요.";
-      if (result.reason === "empty_label") return "참조 이름을 입력해 주세요.";
-      if (result.reason === "empty_ref") return "참조 내용을 입력해 주세요.";
-      return "이미지 참조는 data:image/ 형식이어야 해요.";
-    }
-    setAiReferenceAttachments(result.attachments);
+  function onAddReferenceAttachment(input: { readonly kind: "image" | "text"; readonly label: string; readonly ref: string }): string | null {
+    const resolved = resolveStudioAddReferenceAttachment(aiReferenceAttachments, input);
+    if (!resolved.ok) return resolved.error;
+    setAiReferenceAttachments(resolved.attachments);
     return null;
   }
   function onRemoveReferenceAttachment(attachmentId: string) {
@@ -18708,8 +15048,9 @@ const puppetWarpArmed =
   }
   const aiColorizeExtras: StudioAiColorizeWiring = {
     candidateSession: aiColorizeCandidateSession,
-    candidateTargetId: aiColorizeCandidateTargetId,
-    onCollectCandidate: onCollectColorizeCandidate,
+    candidateTargetId: aiColorizeCandidateTarget?.elementId ?? null,
+    candidateSessionReusable: selected?.type === "image" && isStudioAiColorizeCandidateSessionReusable(aiColorizeCandidateTarget, { surface: imageAiSurface, elementId: selected.id, src: selected.src, ticket: captureStudioMutationTicket() }),
+    onCollectCandidate: () => requestColorize(true),
     onSelectCandidate: onSelectColorizeCandidate,
     onApplyCandidate: onApplyColorizeCandidate,
     onClearCandidates: onClearColorizeCandidates,
@@ -18721,56 +15062,9 @@ const puppetWarpArmed =
     onRemoveReferenceAttachment,
   };
 
-  // AI 캐릭터 일관성 생성 실행(젠툰 벤치마크) — reference id/src/size를 호출 시점에 함께 캡처해
-  // 넘긴다(await 도중 선택이 바뀌어도 엉뚱한 참고 이미지를 쓰지 않는다 — executeAiColorize와 동일
-  // 관례). colorizeLineArt와 달리 기존 요소의 src를 덮어쓰지 않고, addRenderedImage로 캔버스에 새
-  // 이미지 요소를 추가한다(참고 캐릭터의 온-캔버스 크기를 그대로 재사용 — studio-ai-client.ts
-  // generateConsistentCharacterImage 주석 참고, 생성된 이미지를 다시 디코딩해 원본 픽셀 크기를
-  // 알아낼 필요가 없다).
-  async function executeAiCharacterConsistency(
-    reference: { elementId: string; src: string; width: number; height: number },
-    prompt: string
-  ) {
-    if (collaborationAccessRef.current.locked) return;
-    const mutationTicket = captureStudioMutationTicket();
-    setAiCharacterBusy(true);
-    setAiCharacterError(null);
-    const provider = studioImageAiProviderContext(aiSettings);
-    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
-    const operationId = beginTrackedStudioAiOperation("character-image", {
-      kind: "image",
-      task: "character-image",
-      provider: provider.provider,
-      model: provider.model,
-      transport: provider.transport,
-      promptVersion: 1,
-      prompt,
-      target: { pageId: activePage.id },
-      references: [{ assetId: reference.elementId }],
-    });
-    const result = await generateConsistentCharacterImage(aiSettings, reference.src, prompt);
-    if (!canApplyStudioMutation(mutationTicket)) {
-      if (editorMountedRef.current) setAiCharacterBusy(false);
-      return;
-    }
-    settleTrackedStudioAiOperation(operationId, result);
-    if (!result.ok) {
-      setAiCharacterError(result.error);
-      setAiCharacterBusy(false);
-      return;
-    }
-    if (!addRenderedImage(result.data.dataUrl, reference.width, reference.height, requestProvenance)) {
-      setAiCharacterError(t("studio.hostStatus.characterAddFailed", "캐릭터 이미지는 생성됐지만 현재 원고에 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
-      setAiCharacterBusy(false);
-      return;
-    }
-    setAiCharacterBusy(false);
-    setMenu(null); // 다른 "생성 후 팝오버 닫기" 흐름(AI 배경 생성 등)과 동일 UX.
-  }
-  // StudioAiCharacterConsistencyPanel의 "같은 캐릭터로 생성" 버튼이 호출하는 진입점 — 여기서만 AI
-  // 고지 게이트를 통과시킨다(다른 AI 이미지 생성 진입점과 동일 이유 — 고지 우회 방지).
+  function onCancelAiCharacter() { cancelStudioAiRequest(aiCharacterAbortRef, setAiCharacterBusy); }
   function onGenerateAiCharacter() {
-    if (!selected || selected.type !== "image" || aiCharacterBusy || !isStudioAiConfigured(aiSettings)) return;
+    if (!selected || selected.type !== "image" || aiCharacterBusy || (!personalImageAi && !(serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured))) return;
     const prompt = aiCharacterPrompt.trim();
     if (!prompt) return;
     const reference = {
@@ -18779,7 +15073,10 @@ const puppetWarpArmed =
       width: selected.width,
       height: selected.height,
     };
-    runWithAiNotice(() => void executeAiCharacterConsistency(reference, prompt));
+    const ticket = captureStudioMutationTicket();
+    runWithAiNotice(() => void runImageAiRequest("character", ticket, (engine, ticket, controller) =>
+      engine.executeAiCharacterConsistency(reference, prompt, ticket, controller),
+    ));
   }
 
   // ── 시나리오 자동 생성 ──────────────────────────────────────────────────────
@@ -18787,113 +15084,34 @@ const puppetWarpArmed =
   // 장면 초안을 만들고, 사용자가 프롬프트·대사를 검토한 뒤 필요한 이미지만 생성한다. 전체 재생성 없이
   // 장면 하나만 고치고 다시 그릴 수 있어 AI-first 경쟁 제품의 review loop를 안전하게 근사한다.
   async function executeGenerateScenario() {
-    if (collaborationAccessRef.current.locked) return;
-    if (scenarioAbortControllerRef.current) return;
-    const mutationTicket = captureStudioMutationTicket();
-    if (masterEditMode) return; // 문서 마스터는 페이지별 canvasH/컷 배치 개념이 없어 대상 밖.
-    const storyText = scenarioStoryText.trim();
-    if (!storyText || scenarioBusy) return;
-
-    scenarioCancelRef.current = false;
-    const controller = beginScenarioRequest();
-    setScenarioBusy(true);
-    setScenarioError(null);
-    setScenarioProgress(null);
-    setScenarioStageLabel(t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"));
-    const characterContext = buildStudioCharacterBiblePromptContext(characterBible);
-    const pendingProvider = pendingTextAiProviderContext();
-    const operationId = beginTrackedStudioAiOperation("scenario-text", {
-      kind: "text",
-      task: "scenario",
-      provider: pendingProvider.provider,
-      model: pendingProvider.model,
-      transport: pendingProvider.transport,
-      promptVersion: 1,
-      prompt: JSON.stringify({
-        storyText,
-        sceneCountHint: scenarioSceneCountHint,
-        characterContext,
-      }),
-      target: { pageId: activePage.id },
-      references: [],
+    const { runStudioExecuteGenerateScenario } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    await runStudioExecuteGenerateScenario({
+      collaborationAccessRef, scenarioAbortControllerRef, captureStudioMutationTicket,
+      masterEditMode, scenarioStoryText, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
+      finishScenarioRequest, setScenarioBusy, setScenarioError, setScenarioProgress,
+      setScenarioStageLabel, characterBible, pendingTextAiProviderContext,
+      beginTrackedStudioAiOperation, settleTrackedTextAiOperation, scenarioSceneCountHint,
+      activePageId: activePage.id, canApplyStudioMutation, scenarioApplyTarget, elements, canvasH,
+      setScenarioResult,
+      requestScenarioScenes: (storyText, characterContext, signal, operationId) =>
+        generateScenarioScenes(aiSettings, storyText, {
+          sceneCountHint: scenarioSceneCountHint, characterContext, signal,
+        }, studioTextAiTransportForOperation(textAiTransport, operationId)),
+      messages: {
+        generating: t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"),
+        empty: t("studio.hostStatus.scenarioEmpty", "생성된 장면이 없어요. 스토리를 조금 더 자세히 입력해보세요."),
+      },
     });
-
-    try {
-      const scenesResult = await generateScenarioScenes(aiSettings, storyText, {
-        sceneCountHint: scenarioSceneCountHint,
-        characterContext,
-        signal: controller.signal,
-      }, studioTextAiTransportForOperation(textAiTransport, operationId));
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (!scenesResult.ok) {
-        settleTrackedTextAiOperation(operationId, scenesResult, undefined, controller.signal.aborted);
-        if (!controller.signal.aborted) setScenarioError(scenesResult.error);
-        return;
-      }
-      settleTrackedTextAiOperation(operationId, scenesResult, scenesResult.data.textProvenance);
-      if (scenarioCancelRef.current || controller.signal.aborted) return;
-
-      const existingFrames =
-        scenarioApplyTarget === "current-page"
-          ? elements.filter((e): e is FrameEl => e.type === "frame")
-          : [];
-      const baseCanvasH = scenarioApplyTarget === "current-page" ? canvasH : 1080;
-      const { panels, nextCanvasH } = layoutScenarioPanels(
-        existingFrames,
-        CANVAS_W,
-        baseCanvasH,
-        scenesResult.data.scenes
-      );
-      if (panels.length === 0) {
-        setScenarioError(t("studio.hostStatus.scenarioEmpty", "생성된 장면이 없습니다. 스토리를 조금 더 자세히 입력해보세요."));
-        return;
-      }
-
-      setScenarioResult({
-        items: panels.map((panel) => ({ ...panel })),
-        nextCanvasH,
-        characterDescription: scenesResult.data.characterDescription.trim(),
-        textAiProvenance: scenesResult.data.textProvenance,
-      });
-    } finally {
-      setScenarioBusy(false);
-      setScenarioStageLabel(null);
-      finishScenarioRequest(controller);
-    }
   }
 
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
-    if (
-      collaborationAccessRef.current.locked
-      || scenarioBusy
-      || scenarioRegeneratingIndex !== null
-    ) return;
-    const existingFrames =
-      scenarioApplyTarget === "current-page"
-        ? elements.filter((element): element is FrameEl => element.type === "frame")
-        : [];
-    const { panels, nextCanvasH } = layoutScenarioPanels(
-      existingFrames,
-      CANVAS_W,
-      scenarioApplyTarget === "current-page" ? canvasH : 1080,
-      handoff.scenes
-    );
-    setScenarioStoryText(handoff.storyText);
-    setScenarioSceneCountHint(
-      handoff.totalCuts >= 2 && handoff.totalCuts <= 10 ? handoff.totalCuts : undefined
-    );
-    setScenarioError(null);
-    setScenarioProgress(null);
-    setScenarioStageLabel(null);
+    if (collaborationAccessRef.current.locked || scenarioBusy || scenarioRegeneratingIndex !== null) return;
+    const plan = planStudioScenarioProductionImport({ handoff, target: scenarioApplyTarget, elements, canvasH });
+    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint);
+    setScenarioError(null); setScenarioProgress(null); setScenarioStageLabel(null);
     setScenarioResult({
-      items: panels.map((panel, index) => ({
-        ...panel, ...scenarioReviewedArtwork(handoff.scenes[index]),
-        ...scenarioGenerationPreferencesFromHandoff(handoff),
-      })),
-      nextCanvasH,
-      characterDescription: handoff.characterDescription,
-      // The handoff is a deterministic local transform of an existing plan, not a new model call.
-      textAiProvenance: null,
+      items: plan.items, nextCanvasH: plan.nextCanvasH,
+      characterDescription: plan.characterDescription, textAiProvenance: null,
     });
   }
 
@@ -18901,30 +15119,7 @@ const puppetWarpArmed =
     items: ScenarioPreviewItem[],
     target: "current-page" | "new-page" = scenarioApplyTarget
   ) {
-    const existingFrames =
-      target === "current-page"
-        ? elements.filter((element): element is FrameEl => element.type === "frame")
-        : [];
-    const layout = layoutScenarioPanels(
-      existingFrames,
-      CANVAS_W,
-      target === "current-page" ? canvasH : 1080,
-      items.map((item) => ({
-        beatType: item.beatType,
-        summary: item.summary,
-        imagePrompt: item.imagePrompt,
-        dialogue: item.dialogue,
-        continuity: item.continuity,
-      }))
-    );
-    return {
-      nextCanvasH: layout.nextCanvasH,
-      items: layout.panels.map((panel, index) => ({
-        ...panel,
-        ...scenarioReviewedArtwork(items[index]),
-        ...scenarioGenerationPreferences(items[index] ?? {}),
-      })),
-    };
+    return computeStudioScenarioDraftRelayout({ items, target, elements, canvasHeight: canvasH });
   }
 
   function onScenarioApplyTargetChange(target: "current-page" | "new-page") {
@@ -18935,28 +15130,11 @@ const puppetWarpArmed =
     );
   }
 
-  function onChangeScenarioScene(
-    index: number,
-    patch: Partial<ScenarioPreviewItem>
-  ) {
+  function onChangeScenarioScene(index: number, patch: Partial<ScenarioPreviewItem>) {
     if (scenarioBusy || scenarioRegeneratingIndex !== null) return;
     setScenarioResult((previous) => {
       if (!previous || !previous.items[index]) return previous;
-      const items = previous.items.map((item, itemIndex) => {
-        if (itemIndex !== index) return item;
-        const generationInputChanged =
-          (typeof patch.imagePrompt === "string" && patch.imagePrompt !== item.imagePrompt)
-          || ("continuity" in patch && patch.continuity !== item.continuity);
-        return {
-          ...item,
-          ...patch,
-          // 현재 입력과 대응하지 않는 이미지는 작업 이미지에서 내리되 후보 이력은 보존한다.
-          ...(generationInputChanged
-            ? { imageDataUrl: undefined, imageError: undefined, imageProvenance: undefined }
-            : {}),
-        };
-      });
-      return { ...previous, ...relayoutScenarioDrafts(items) };
+      return { ...previous, ...relayoutScenarioDrafts(applyStudioScenarioScenePatch(previous.items, index, patch)) };
     });
   }
 
@@ -18979,7 +15157,11 @@ const puppetWarpArmed =
     scenarioResult,
     scenarioBusy,
     scenarioRegeneratingIndex,
-    aiSettings,
+    aiSettings: imageAiSettings, personalImageConfigured: personalImageAi,
+    freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
+    freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured
+      ? serverAiStatus.images.references
+      : null,
     scenarioImageReferenceDocument,
     scenarioImageReferenceResolution,
     assetsLoaded,
@@ -19007,11 +15189,11 @@ const puppetWarpArmed =
     void executeGenerateScenario();
   }
   function onGenerateScenarioImages(...args: Parameters<typeof executeGenerateScenarioImages>) {
-    if (!isStudioAiConfigured(aiSettings)) return;
+    if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeGenerateScenarioImages(...args));
   }
   function onRegenerateScenarioImage(index: number) {
-    if (!isStudioAiConfigured(aiSettings)) return;
+    if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeRegenerateScenarioImage(index));
   }
   // 진행 중인 네트워크 요청을 즉시 중단하고, 이미 생성된 장면까지는 preview에 그대로 남긴다.
@@ -19022,14 +15204,19 @@ const puppetWarpArmed =
   }
   // preview를 캔버스에 커밋 — 프레임(이미지 성공 시 bg 포함)과 말풍선을 전부 한 번에 commit해
   // undo 1회로 되돌릴 수 있게 한다(addSceneTemplate/addDialogueBubbles와 동일 관례).
-  function onApplyScenarioPreview() {
-    if (!scenarioResult || scenarioBusy || scenarioRegeneratingIndex !== null) return;
+  function onApplyScenarioPreview(): boolean {
+    if (!scenarioResult || scenarioBusy || scenarioRegeneratingIndex !== null) return false;
     if (scenarioApplyTarget === "current-page" && pageEditLocked) {
-      setError("이 페이지는 검토 잠금 상태예요. 새 페이지에 적용하거나 잠금을 해제해 주세요.");
-      return;
+      setScenarioError("이 페이지는 검토 잠금 상태예요. 새 페이지에 적용하거나 잠금을 해제해 주세요.");
+      return false;
     }
+    // 적용 시점의 페이지 프레임 아래에 겹치지 않게 배치한다.
+    const layoutForApply =
+      scenarioApplyTarget === "current-page"
+        ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
+        : { items: scenarioResult.items, nextCanvasH: scenarioResult.nextCanvasH };
     const newEls: El[] = [];
-    for (const item of scenarioResult.items) {
+    for (const item of layoutForApply.items) {
       newEls.push({
         id: uid(),
         type: "frame",
@@ -19052,30 +15239,30 @@ const puppetWarpArmed =
         newEls.push({ id: uid(), ...b });
       }
     }
-    if (newEls.length === 0) return;
+    if (newEls.length === 0) return false;
     if (scenarioApplyTarget === "new-page") {
       const currentIndex = Math.max(0, pages.findIndex((page: PageState) => page.id === activePage.id));
       const nextPages = insertBlankPageAt(
         pages,
         currentIndex + 1,
         uid,
-        Math.max(1080, scenarioResult.nextCanvasH)
+        Math.max(1080, layoutForApply.nextCanvasH)
       );
       const insertedPage = nextPages[currentIndex + 1];
       const populatedPages = nextPages.map((page: PageState) =>
         page.id === insertedPage.id
-          ? { ...page, elements: newEls, canvasH: Math.max(1080, scenarioResult.nextCanvasH) }
+          ? { ...page, elements: newEls, canvasH: Math.max(1080, layoutForApply.nextCanvasH) }
           : page
       );
       if (!commitPages(populatedPages)) {
         setScenarioError(t("studio.hostStatus.scenarioNewPageApplyFailed", "새 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
-        return;
+        return false;
       }
       setCurrentPageId(insertedPage.id);
     } else {
-      if (!commit([...elements, ...newEls], { canvasH: Math.max(canvasH, scenarioResult.nextCanvasH) })) {
+      if (!commit([...elements, ...newEls], { canvasH: Math.max(canvasH, layoutForApply.nextCanvasH) })) {
         setScenarioError(t("studio.hostStatus.scenarioCurrentPageApplyFailed", "현재 페이지에 시나리오를 적용하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
-        return;
+        return false;
       }
     }
     setScenarioResult(null);
@@ -19085,6 +15272,7 @@ const puppetWarpArmed =
     setScenarioRegeneratingIndex(null);
     setScenarioOpen(false);
     setTool("select");
+    return true;
   }
   // preview를 버리고 입력 단계로 돌아간다 — 캔버스는 건드리지 않는다. 스토리 텍스트는 남겨둔다
   // (조금 고쳐서 다시 시도하기 쉽게 — 처음부터 다시 입력하게 강제하지 않는다).
@@ -19095,64 +15283,55 @@ const puppetWarpArmed =
     setScenarioRegeneratingIndex(null);
   }
 
-  // 장면 구성 제안 텍스트를 일반 텍스트 요소로 캔버스에 추가한다 — addText()와 동일한 스폰 위치 규칙
-  // (선택된 패널이 있으면 그 중앙, 없으면 캔버스 중앙), 다만 제안 텍스트는 여러 줄 불릿이라 addText
-  // 기본값(fontSize 40, width 220)보다 작은 글자 크기·넓은 폭을 쓴다.
-  function insertAiCompositionNote(text: string) {
+  // 장면 구성 제안 텍스트를 일반 텍스트 요소로 캔버스에 추가한다 — 요청 시점 컷(targetPageId)이
+  // 현재 컷과 다르면 원래 컷에 안전하게 추가해 B컷 오염을 막는다.
+  function insertAiCompositionNote(text: string, targetPageId?: string) {
+    if (targetPageId && targetPageId !== activePage.id) {
+      const targetPage = pages.find((page) => page.id === targetPageId);
+      if (!targetPage) return;
+      const noteEl: El = {
+        id: uid(), type: "text", text,
+        x: Math.round(CANVAS_W / 2) - 130, y: Math.round(targetPage.canvasH / 2) - 70,
+        width: 260, fontSize: 16, fill: color, rotation: 0,
+      };
+      commitPages(
+        pages.map((page) =>
+          page.id === targetPageId ? { ...page, elements: [...page.elements, noteEl] } : page,
+        ),
+      );
+      return;
+    }
     const [cx, cy] = spawnCenter({ width: 260, height: 140, margin: 8 });
     addEl({ id: uid(), type: "text", text, x: cx - 130, y: cy - 70, width: 260, fontSize: 16, fill: color, rotation: 0 });
   }
 
-  // 대사/나레이션 제안(BYOK) — 결과가 텍스트라 AI 최초 사용 고지(runWithAiNotice) 대상이 아니다
-  // (StudioAiCompositionPanel/executeGenerateTranslations와 동일 판단 근거). includeContext가 켜져
-  // 있으면 현재 페이지에 이미 배치된 대사(collectDialogueItems, 이 페이지로 스코프 한정 — 다른
-  // 페이지의 무관한 대사까지 섞으면 오히려 톤을 흐린다)를 시스템 프롬프트 맥락으로 함께 실어 보낸다.
-  async function executeSuggestDialogueLines() {
-    if (collaborationAccessRef.current.locked) return;
-    const situation = aiDialogueSuggestSituation.trim();
-    if (!situation || aiDialogueSuggestBusy) return;
-    setAiDialogueSuggestBusy(true);
-    setAiDialogueSuggestError(null);
-    setAiDialogueSuggestCandidates(null);
-    const existingContext = aiDialogueSuggestIncludeContext
-      ? joinDialogueContextLines(
-          collectDialogueItems(pages)
-            .filter((it) => it.pageId === activePage.id)
-            .map((it) => it.text)
-        )
-      : "";
-    const pendingProvider = pendingTextAiProviderContext();
-    const operationId = beginTrackedStudioAiOperation("dialogue", {
-      kind: "text",
-      task: "dialogue",
-      provider: pendingProvider.provider,
-      model: pendingProvider.model,
-      transport: pendingProvider.transport,
-      promptVersion: 1,
-      prompt: JSON.stringify({ situation, existingContext }),
-      target: { pageId: activePage.id },
-      references: [],
+  // 대사/나레이션 제안(BYOK) — 요청 시점의 컷·선택 말풍선과 원문을 고정해, 생성 중 또는 생성 뒤
+  // 다른 컷으로 이동해도 적용 대상이 바뀌지 않도록 보호한다.
+  async function executeSuggestDialogueLines(localOnly = false) {
+    const pageIndex = Math.max(0, pages.findIndex((page) => page.id === activePage.id));
+    const lockedTarget: StudioAiDialogueLockedTarget | null =
+      selected && (selected.type === "bubble" || selected.type === "text")
+        ? {
+            pageId: activePage.id,
+            elementId: selected.id,
+            pageLabel: activePage.name?.trim() || `${pageIndex + 1}컷`,
+            originalText: selected.text,
+          }
+        : null;
+    await runStudioExecuteSuggestDialogueLines({
+      collaborationLocked: collaborationAccessRef.current.locked, situationText: aiDialogueSuggestSituation,
+      busy: aiDialogueSuggestBusy, includeContext: aiDialogueSuggestIncludeContext, localOnly, pages, activePageId: activePage.id,
+      aiSettings, textAiTransport, abortRef: aiDialogueSuggestAbortRef,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      lockedTarget, setLockedTarget: setAiDialogueSuggestLockedTarget,
+      pendingProvider: pendingTextAiProviderContext,
+      beginTrackedOperation: beginTrackedStudioAiOperation, settleTextOperation: settleTrackedTextAiOperation,
+      setBusy: setAiDialogueSuggestBusy, setError: setAiDialogueSuggestError, setCandidates: setAiDialogueSuggestCandidates,
     });
-    const result = await suggestDialogueLines(
-      aiSettings,
-      situation,
-      { existingContext },
-      studioTextAiTransportForOperation(textAiTransport, operationId)
-    );
-    // 제안 결과는 패널 로컬 상태일 뿐 문서를 즉시 바꾸지 않는다. 요청(수십 초) 사이에 임시저장이
-    // 겹쳐 mutation ticket이 어긋나도 결과를 조용히 버리면 유료 토큰만 사라진다(실측된 무피드백
-    // 손실 경로). 따라서 결과는 항상 패널에 표시하고, 실제 문서 반영(삽입·스크립트 추가)은 별도
-    // 사용자 동작에서 검증된다. provenance 정산도 이 경로에서 반드시 실행된다.
-    settleTrackedTextAiOperation(
-      operationId,
-      result,
-      result.ok ? result.data.textProvenance : undefined
-    );
-    if (result.ok) {
-      setAiDialogueSuggestCandidates(result.data.candidates);
-    } else {
-      setAiDialogueSuggestError(result.error);
-    }
+  }
+  function cancelSuggestDialogueLines() {
+    aiDialogueSuggestAbortRef.current?.abort();
+    aiDialogueSuggestAbortRef.current = null;
     setAiDialogueSuggestBusy(false);
   }
   // 후보를 "대사 한 번에" 스크립트(말풍선 탭의 dialogueScript)에 미니 문법 한 줄로 추가한다 — 이미
@@ -19162,57 +15341,39 @@ const puppetWarpArmed =
     const line = formatDialogueSuggestionLine(candidate);
     setDialogueScript((prev) => (prev.trim() ? `${prev}\n${line}` : line));
   }
-  // 선택된 말풍선·텍스트 요소에 후보를 바로 삽입 — 미니 문법("이름: ")이 아니라 candidate.text만
-  // 넣는다. bubble/text 요소의 text 필드는 원래도 화자 이름을 담지 않는다(studio-dialogue.ts의
-  // parseDialogueScript가 화자를 좌/우 배치에만 쓰고 text 자체엔 반영하지 않는 것과 동일한 관례 —
-  // patchDialogueText를 그대로 재사용해 이중 구현하지 않는다).
+  // 고정된 원본 말풍선·텍스트 요소에 후보를 바로 삽입한다 — A컷에서 생성 후 B컷으로 이동했더라도
+  // B컷의 선택 요소를 덮어쓰지 않고 A컷의 고정 대상 말풍선에만 패치한다.
   function insertDialogueSuggestionToSelected(candidate: DialogueSuggestionCandidate) {
-    if (!selected || (selected.type !== "bubble" && selected.type !== "text")) return;
-    patchDialogueText(activePage.id, selected.id, candidate.text);
+    const lockedTarget = aiDialogueSuggestLockedTarget;
+    const applied = runStudioApplyDialogueSuggestion({
+      pages, activePageId: activePage.id, selected, lockedTarget, text: candidate.text,
+      patchDialogueText, setError: setAiDialogueSuggestError,
+    });
+    if (applied && lockedTarget) {
+      setAiDialogueSuggestError(null);
+      setAiDialogueSuggestLockedTarget({ ...lockedTarget, lastAppliedText: candidate.text });
+    }
   }
 
   // 색상 팔레트 추천(BYOK) — studio-ai-client.suggestColorPalette 문서 참고. 결과가 색상 데이터라
   // 대사/나레이션 제안과 동일한 이유로 runWithAiNotice 게이트를 타지 않는다.
   async function executeSuggestColorPalette() {
-    if (collaborationAccessRef.current.locked) return;
-    const mood = aiPaletteSuggestMood.trim();
-    if (!mood || aiPaletteSuggestBusy) return;
-    setAiPaletteSuggestBusy(true);
-    setAiPaletteSuggestError(null);
-    setAiPaletteSuggestion(null);
-    setAiPaletteSuggestSavedMsg(null);
-    const pendingProvider = pendingTextAiProviderContext();
-    const operationId = beginTrackedStudioAiOperation("palette", {
-      kind: "text",
-      task: "palette",
-      provider: pendingProvider.provider,
-      model: pendingProvider.model,
-      transport: pendingProvider.transport,
-      promptVersion: 1,
-      prompt: mood,
-      target: { pageId: activePage.id },
-      references: [],
+    const requestScope = captureStudioMutationTicket();
+    await runStudioExecuteSuggestColorPalette({
+      collaborationLocked: collaborationAccessRef.current.locked, moodText: aiPaletteSuggestMood,
+      busy: aiPaletteSuggestBusy, activePageId: activePage.id, aiSettings, textAiTransport, abortRef: aiPaletteSuggestAbortRef,
+      isRequestScopeCurrent: () => {
+        const current = captureStudioMutationTicket();
+        return editorMountedRef.current && current.authScopeKey === requestScope.authScopeKey
+          && current.workId === requestScope.workId && current.accessGeneration === requestScope.accessGeneration;
+      },
+      pendingProvider: pendingTextAiProviderContext, beginTrackedOperation: beginTrackedStudioAiOperation,
+      settleTextOperation: settleTrackedTextAiOperation, setBusy: setAiPaletteSuggestBusy,
+      setError: setAiPaletteSuggestError, setSuggestion: setAiPaletteSuggestion,
+      clearSavedMessage: () => setAiPaletteSuggestSavedMsg(null),
     });
-    const result = await suggestColorPalette(
-      aiSettings,
-      mood,
-      studioTextAiTransportForOperation(textAiTransport, operationId)
-    );
-    // 대사 제안과 동일 — 패널 로컬 상태 결과라 ticket 어긋남으로 조용히 버리지 않는다(유료 결과
-    // 손실 방지, studio-ai-client 계약상 결과 표시는 문서 반영이 아니다). 저장도 팔레트
-    // 라이브러리(V12 SQLite)로 들가지 문서를 건드리지 않는다.
-    settleTrackedTextAiOperation(
-      operationId,
-      result,
-      result.ok ? result.data.textProvenance : undefined
-    );
-    if (result.ok) {
-      setAiPaletteSuggestion(result.data);
-    } else {
-      setAiPaletteSuggestError(result.error);
-    }
-    setAiPaletteSuggestBusy(false);
   }
+  function onCancelSuggestColorPalette() { cancelStudioAiRequest(aiPaletteSuggestAbortRef, setAiPaletteSuggestBusy); }
   // 제안받은 팔레트도 패널과 동일한 V12 SQLite authority에 저장한다. 이전 브라우저 키는 읽지
   // 않으며, 내구성 쓰기가 실패하면 제안은 현재 패널 메모리에만 남고 저장 성공으로 표시하지 않는다.
   async function saveSuggestedPaletteToLibrary(suggestion: PaletteSuggestion): Promise<void> {
@@ -19233,79 +15394,17 @@ const puppetWarpArmed =
     } catch (e) {
       if (!editorMountedRef.current || generation !== aiPaletteSaveGenerationRef.current) return;
       setAiPaletteSuggestSavedMsg(null);
-      setAiPaletteSuggestError(t("studio.hostStatus.paletteSaveFailed", { detail: e instanceof Error ? e.message : String(e) }, "SQLite/OPFS 팔레트 저장에 실패했습니다. 제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았습니다: {detail}"));
+      setAiPaletteSuggestError(t("studio.hostStatus.paletteSaveFailed", { detail: e instanceof Error ? e.message : String(e) }, "SQLite/OPFS 팔레트 저장에 실패했어요. 제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았어요: {detail}"));
     }
   }
 
   function addFrame() {
-    const margin = 24;
-    const frames = elements.filter((e): e is FrameEl => e.type === "frame");
-    const bottomFrame = frames.reduce<FrameEl | null>(
-      (best, frame) => (!best || frame.y + frame.height > best.y + best.height ? frame : best),
-      null
-    );
-    const height = Math.min(480, Math.max(220, Math.round(bottomFrame?.height ?? 360)));
-    const y = bottomFrame ? bottomFrame.y + bottomFrame.height + margin : margin;
-    const frame: FrameEl = {
-      id: uid(),
-      type: "frame",
-      x: margin,
-      y,
-      width: CANVAS_W - margin * 2,
-      height,
-    };
-    // 컷 생성 = 폴더도 함께 태어난다(컷 폴더 · 마스크는 프레임 클립). 한 번의 페이지 커밋으로
-    // 원자적으로 반영해 폴더 없는 맨 컷이 중간 상태로 남지 않게 한다.
-    const folder = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: uid() });
-    updateActivePage({
-      elements: [...elements, frame],
-      groups: folder ? [...groups, folder] : groups,
-      canvasH: Math.max(canvasH, y + height + margin),
-    });
-    setSelectedId(frame.id);
-    setTool("select");
+    runStudioAddFrame({ elements, groups, canvasH, updateActivePage, setSelectedId, setTool });
   }
   // 사선 2분할 컷 — 기울어진 분할선으로 두 패널을 깐다(역동적 만화 연출).
   function addDiagonalSplit() {
-    const margin = 24;
-    const w = CANVAS_W - margin * 2;
-    const frames = elements.filter((e): e is FrameEl => e.type === "frame");
-    const bottomFrame = frames.reduce<FrameEl | null>(
-      (best, f) => (!best || f.y + f.height > best.y + best.height ? f : best),
-      null
-    );
-    const top = bottomFrame ? bottomFrame.y + bottomFrame.height + margin : margin;
-    const h = 440;
-    const g = 18; // 사선 거터
-    const t1 = Math.round(h * 0.6); // 좌측 분할 y
-    const t2 = Math.round(h * 0.4); // 우측 분할 y(위로 기울어짐)
-    const upper: FrameEl = {
-      id: uid(),
-      type: "frame",
-      x: margin,
-      y: top,
-      width: w,
-      height: t1,
-      points: [0, 0, w, 0, w, t2, 0, t1],
-    };
-    const lowerY = top + t2 + g;
-    const lowerH = h - (t2 + g);
-    const lower: FrameEl = {
-      id: uid(),
-      type: "frame",
-      x: margin,
-      y: lowerY,
-      width: w,
-      height: lowerH,
-      points: [0, t1 - t2, w, 0, w, lowerH, 0, lowerH],
-    };
-    const folderUpper = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: uid() });
-    const folderLower = createFrameFolderGroupForNewFrame({ frameLabel: "컷", groupId: uid() });
-    updateActivePage({
-      elements: [...elements, upper, lower],
-      groups: [...groups, ...(folderUpper ? [folderUpper] : []), ...(folderLower ? [folderLower] : [])],
-      canvasH: Math.max(canvasH, top + h + margin),
-    });
+    const planned = planStudioDiagonalSplitFrames({ elements, groups, canvasHeight: canvasH, allocateId: uid });
+    updateActivePage(planned);
     setTool("select");
   }
   // 선택한 사각형 프레임을 평행사변형(사선)으로 ↔ 사각형으로 토글.
@@ -19322,103 +15421,35 @@ const puppetWarpArmed =
   }
   // 선택 이미지를 들어있는 패널(없으면 캔버스)에 꽉 채운다(cover) — 드롭 후 수동 리사이즈 제거.
   async function fitSelectedToFrame() {
-    if (!selected || selected.type !== "image" || isEffectivelyLocked(selected, groups)) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const frame = containingPanel(selected, elements);
-    const target = frame
-      ? { x: frame.x, y: frame.y, width: frame.width, height: frame.height }
-      : { x: 0, y: 0, width: CANVAS_W, height: canvasH };
-    if (!canApplyStudioMutation(mutationTicket)) return;
-    patchEl(selected.id, coverFitInFrame({ width: selected.width, height: selected.height }, target));
+    const { runStudioFitSelectedToFrame } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    runStudioFitSelectedToFrame({
+      selected, groups, elements, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
+    });
   }
-  // 선택 말풍선 높이를 대사 길이에 자동으로 맞춘다.
   async function fitBubbleToText() {
-    if (!selected || selected.type !== "bubble" || isEffectivelyLocked(selected, groups)) return;
+    const plan = computeStudioBubbleFitHeight({ selected, groups, webtoonTheme });
+    if (!plan) return;
     const mutationTicket = captureStudioMutationTicket();
     if (!canApplyStudioMutation(mutationTicket)) return;
-    // 행간·글꼴 두께·자간은 실제 렌더가 쓰는 값을 그대로 넘긴다 — 예전에는 여기만 1.2를 쓰고
-    // fontStyle/자간을 빼서, 이 버튼이 오히려 상자를 줄여 대사를 더 잘라먹었다(감사 측정).
-    const h = estimateBubbleHeight(
-      selected.text,
-      selected.width,
-      resolveBubbleFontSize(selected.fontSize),
-      resolveBubbleLineHeight({
-        lineHeight: selected.lineHeight,
-        vertical: selected.vertical,
-        theme: webtoonTheme,
-      }),
-      {
-        fontFamily: resolveBubbleFontFamily(selected.font),
-        fontStyle: resolveBubbleFontStyle(selected.fontStyle),
-        letterSpacing: bubbleLetterSpacing(webtoonTheme),
-        vertical: selected.vertical,
-      }
-    );
-    patchEl(selected.id, { height: h });
+    patchEl(plan.id, { height: plan.height });
   }
   function addFxOverlay(svgMarkup: string, w: number, h: number) {
     setMenu(null);
-    addEl(
-      createCanvasImageElement({
-        id: uid(),
-        src: svgToDataUrl(svgMarkup),
-        canvasWidth: CANVAS_W,
-        canvasHeight: canvasH,
-        sourceWidth: w,
-        sourceHeight: h,
-        horizontalInset: 100,
-        placement: nextAssetInsertionPlacement(),
-      })
-    );
+    addEl(buildStudioFxOverlayImageElement({ id: uid(), svgMarkup, width: w, height: h, canvasH, placement: nextAssetInsertionPlacement() }));
   }
-  // 만화 스크린톤 — 톤 SVG를 이미지 엘리먼트로 추가(이미지 머신 재사용: 패널 클립·필터·변형).
-  // 패널이 선택돼 있으면 그 칸을 덮도록(클립되어 깔끔히 채움), 아니면 기본 크기로 중앙 배치.
   async function addTone(svg: string) {
-    setMenu(null);
-    const mutationTicket = captureStudioMutationTicket();
-    const { TONE_DEFAULT_SIZE, toneDataUrl } = await import("./studio-tones");
-    if (!canApplyStudioMutation(mutationTicket)) return;
-    const src = toneDataUrl(svg);
-    if (selected?.type === "frame") {
-      addEl({ id: uid(), type: "image", src, x: selected.x, y: selected.y, width: selected.width, height: selected.height, rotation: 0, opacity: 0.9 });
-    } else {
-      const w = TONE_DEFAULT_SIZE.width;
-      const h = TONE_DEFAULT_SIZE.height;
-      addEl({
-        ...createCanvasImageElement({
-          id: uid(),
-          src,
-          canvasWidth: CANVAS_W,
-          canvasHeight: canvasH,
-          sourceWidth: w,
-          sourceHeight: h,
-          placement: nextAssetInsertionPlacement(),
-        }),
-        opacity: 0.9,
-      });
-    }
-  }
-  // 이메레스 밑그림 삽입의 공통 경로 — 배치는 planStudioEmeresUnderlayElement(순수 모듈)가 계산하고,
-  // 호스트는 문서 커밋·선택 해제·펜 모드 전환이라는 부수효과만 맡는다.
-  function insertEmeresUnderlay(src: string, sourceWidth: number, sourceHeight: number, emeresSourceId: string) {
-    setMenu(null);
-    const frame = selected?.type === "frame" ? selected : null;
-    const el = planStudioEmeresUnderlayElement({
-      id: uid(),
-      src,
-      sourceWidth,
-      sourceHeight,
-      opacity: studioOptionalAssets.emeresUnderlayOpacity,
-      emeresSourceId,
-      frame,
-      canvasWidth: CANVAS_W,
-      canvasHeight: canvasH,
-      // 칸 안 배치는 placement를 쓰지 않는다 — 미리 부르면 삽입 캐스케이드 순번만 헛돈다.
-      placement: frame ? undefined : nextAssetInsertionPlacement(),
+    await runStudioAddToneElement({
+      svg, selected, canvasH, closeMenu: () => setMenu(null), captureMutationTicket: captureStudioMutationTicket,
+      canApplyMutation: canApplyStudioMutation, allocateId: uid, nextPlacement: nextAssetInsertionPlacement, addEl,
     });
-    commit([...elements, el]);
-    setSelectedId(null);
-    activatePrimaryCanvasTool("draw", "pen");
+  }
+  function insertEmeresUnderlay(src: string, sourceWidth: number, sourceHeight: number, emeresSourceId: string) {
+    runStudioInsertEmeresUnderlay({
+      src, sourceWidth, sourceHeight, emeresSourceId, opacity: studioOptionalAssets.emeresUnderlayOpacity,
+      selected, elements, canvasH, closeMenu: () => setMenu(null), allocateId: uid,
+      nextPlacement: nextAssetInsertionPlacement, commit, clearSelection: () => setSelectedId(null),
+      activatePenTool: () => activatePrimaryCanvasTool("draw", "pen"),
+    });
   }
   // 이메레스(툰스푼 스타일) — 스케치 밑그림을 반투명+잠금 레이어로 깔고 바로 펜 모드로 전환.
   // 패널이 선택돼 있으면 그 칸 안에 맞춰 넣고, 아니면 캔버스 중앙에 배치한다.
@@ -19434,50 +15465,18 @@ const puppetWarpArmed =
   // 우클릭한 요소를 이메레스 개인 보관함에 저장 — captureAnimFrame의 stage.toDataURL + 회전 가드
   // 패턴을 재사용하되, 프레임에 합성하지 않고 독립 StudioEmeresLibraryItem으로 저장한다.
   async function saveElementAsEmeresLibraryItem(elId: string) {
-    const el = elementById.get(elId);
-    if (!el) return;
-    // "rotation" in el 가드가 필수 — El은 DrawEl/FrameEl을 포함한 유니언이고 그 둘은 rotation
-    // 필드가 없다(좌표/폭·높이 또는 points 자체로 형태를 표현). el.type !== "image"로 좁히지 않고
-    // 모든 타입을 받으므로 "rotation" in el로 먼저 좁혀야 컴파일이 통과한다.
-    if ("rotation" in el && el.rotation) {
-      setError("회전이 0°인 요소만 이메레스로 저장할 수 있어요.");
-      return;
-    }
-    if (el.groupId) {
-      setError(t("studio.hostStatus.emeresGroupBlocked", "그룹에 속한 요소는 이메레스로 저장할 수 없어요. 그룹을 해제한 뒤 다시 시도하세요."));
-      return;
-    }
-    const stage = stageRef.current;
-    if (!stage) return;
-    const bounds = elBounds(el);
-    setSelectedId(null);
-    await new Promise((r) => setTimeout(r, 60));
-    const src = readStageInDocumentView(stage, () => readStudioAuthoritativeStageFrame({
-      revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current(),
-      drawStage: () => stage.draw(),
-      read: () => stage.toDataURL({
-        x: bounds.x * effScale,
-        y: bounds.y * effScale,
-        width: bounds.w * effScale,
-        height: bounds.h * effScale,
-        pixelRatio: 2 / effScale,
-      }),
-    }), 2);
-    const name = globalThis.prompt("틀 이름을 정해주세요", "내 이메레스 틀")?.trim();
-    setContextMenu((prev) => ({ ...prev, visible: false }));
-    if (!name) return;
-    try {
-      const [{ createEmeresLibraryItem }, { getProductStudioEmeresSqliteRepository }] =
-        await Promise.all([
-          import("./studio-emeres-library"),
-          import("./studio-emeres-sqlite-repository"),
-        ]);
-      const created = createEmeresLibraryItem(name, { src, width: Math.round(bounds.w), height: Math.round(bounds.h) });
-      await getProductStudioEmeresSqliteRepository().save(created);
-    } catch (err) {
-      console.error("Failed to save emeres library item:", err);
-      setError(t("studio.hostStatus.emeresSaveFailed", "SQLite/OPFS 이메레스 보관함에 저장하지 못했습니다."));
-    }
+    await runStudioSaveElementAsEmeresLibraryItem({
+      elId, elementById, stageRef, effScale, revokeStudioRasterHandoffRef,
+      readStageInDocumentView, setSelectedId,
+      hideContextMenu: () => setContextMenu((prev) => ({ ...prev, visible: false })),
+      saveEmeresItem: async (item) => {
+        const { getProductStudioEmeresSqliteRepository } = await import("./studio-emeres-sqlite-repository");
+        await getProductStudioEmeresSqliteRepository().save(item);
+      },
+      setError,
+      groupBlockedMessage: t("studio.hostStatus.emeresGroupBlocked", "그룹에 속한 요소는 이메레스로 저장할 수 없어요. 그룹을 해제한 뒤 다시 시도하세요."),
+      saveFailedMessage: t("studio.hostStatus.emeresSaveFailed", "SQLite/OPFS 이메레스 보관함에 저장하지 못했어요."),
+    });
   }
   const emeresUnderlayCount = elements.filter((e) => e.emeresSourceId != null).length;
   async function removeEmeresUnderlays() {
@@ -19500,14 +15499,12 @@ const puppetWarpArmed =
         const { planStudioIllustrationTemplateInsertion } = await import("./catalog/studio-illustration-template-insertion");
         if (!canApplyDeferredComipoAction(deferredAction)) return false;
         const plan = planStudioIllustrationTemplateInsertion(template.id, activeElementsRef.current, canvasH, uid, resolveAssetUrl);
-        if (!plan) throw new Error(t("studio.hostStatus.sceneTemplateNotFound", "장면 템플릿을 찾을 수 없습니다."));
+        if (!plan) throw new Error(t("studio.hostStatus.sceneTemplateNotFound", "장면 템플릿을 찾을 수 없어요."));
         if (masterEditMode && plan.canvasH > canvasH) {
-          throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요합니다. 일반 페이지에 추가해 주세요."));
+          throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요해요. 일반 페이지에 추가해 주세요."));
         }
         if (!commit(plan.elements, { canvasH: plan.canvasH })) return false;
-        setSelectedId(plan.firstElementId);
-        setTool("select");
-        setMenu(null);
+        setSelectedId(plan.firstElementId); setTool("select"); setMenu(null);
         globalThis.requestAnimationFrame?.(() => {
           if (wrapRef.current) wrapRef.current.scrollTop = Math.max(0, plan.originY * effScale - 24);
         });
@@ -19517,7 +15514,7 @@ const puppetWarpArmed =
       if (!canApplyDeferredComipoAction(deferredAction)) return false;
       const result = runStudioPageAddSceneTemplate(studioInsertState(), template.id, uid);
       if (!result.ok) {
-        setError(t("studio.hostStatus.sceneFitFailed", "장면을 이 컷에 맞출 수 없습니다."));
+        setError(t("studio.hostStatus.sceneFitFailed", "장면을 이 컷에 맞출 수 없어요."));
         return false;
       }
       setMenu(null);
@@ -19527,7 +15524,7 @@ const puppetWarpArmed =
     } catch (error) {
       console.error("Failed to load the Studio scene insertion engine:", error);
       if (canApplyDeferredComipoAction(deferredAction)) {
-        setError(error instanceof Error ? error.message : t("studio.hostStatus.sceneInsertEngineLoadFailed", "장면 배치 엔진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        setError(error instanceof Error ? error.message : t("studio.hostStatus.sceneInsertEngineLoadFailed", "장면 배치 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
       }
       return false;
     } finally {
@@ -19536,37 +15533,19 @@ const puppetWarpArmed =
   }
   // 대사 스크립트 일괄 삽입 — runStudioPageAddDialogueBubbles 단일 shipped 경로.
   async function addDialogueBubbles(targetFrameId?: string) {
-    if (!dialogueScript.trim()) return;
-    if (comipoActionBusyRef.current) return;
-    const deferredAction = captureDeferredComipoAction();
-    const script = dialogueScript;
-    comipoActionBusyRef.current = true;
-    try {
-      const { runStudioPageAddDialogueBubbles } = await loadStudioComipoShipped();
-      if (!canApplyDeferredComipoAction(deferredAction)) return;
-      const result = runStudioPageAddDialogueBubbles(studioInsertState(), script, uid, targetFrameId);
-      if (!result.ok) {
-        setError(t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했습니다. 대사 길이를 줄여 보세요."));
-        return;
-      }
-      if (!commit(result.elements as El[])) return;
-      setDialogueScript((current) => current === script ? "" : current);
-      setMenu(null);
-      setTool("select");
-    } catch (error) {
-      console.error("Failed to load the Studio dialogue insertion engine:", error);
-      if (canApplyDeferredComipoAction(deferredAction)) {
-        setError(t("studio.hostStatus.dialogueEngineLoadFailed", "대사 배치 엔진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
-      }
-    } finally {
-      comipoActionBusyRef.current = false;
-    }
+    await runStudioAddDialogueBubbles({
+      targetFrameId, dialogueScript, comipoActionBusyRef, captureDeferredComipoAction,
+      canApplyDeferredComipoAction, studioInsertState, commit, setDialogueScript,
+      setMenu, setTool, setError,
+      placeFailedMessage: t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했어요. 대사 길이를 줄여 보세요."),
+      engineLoadFailedMessage: t("studio.hostStatus.dialogueEngineLoadFailed", "대사 배치 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
+    });
   }
 
   // 배치된 대사 일괄 편집 — 순수 헬퍼가 무변경이면 입력 배열을 그대로 돌려주므로 참조 비교로 빈 커밋을 막는다.
   function patchDialogueText(pageId: string, elId: string, text: string) {
     const next = applyDialogueTextEdit(pages, pageId, elId, text);
-    if (next !== pages) commitPages(next as PageState[]);
+    return next === pages || commitPages(next as PageState[]);
   }
   // 찾아바꾸기 일괄 적용 — 여러 페이지를 한 번에 바꿔도 히스토리 1개(실행취소 1회).
   function applyDialogueReplacePlan(plan: DialogueReplacePlan) {
@@ -19577,34 +15556,12 @@ const puppetWarpArmed =
   // 대사 패널을 실제로 열고 가져오기를 실행할 때만 동적 로드하며, 전체 반영은 히스토리 1회다.
   async function importDialogueInterchange(
     document: StudioDialogueInterchangeDocument,
-    mode: StudioDialogueImportMatchMode
+    mode: StudioDialogueImportMatchMode,
   ): Promise<StudioDialogueImportApplyResult> {
-    const sourcePages = pages;
-    if (collaborationAccessRef.current.locked) {
-      return {
-        pages: sourcePages,
-        matched: 0,
-        changed: 0,
-        locked: document.cues.length,
-        missing: 0,
-        droppedMetadata: 0,
-      };
-    }
-    const mutationTicket = captureStudioMutationTicket();
-    const { applyStudioDialogueInterchangeToPages } = await import("./lettering/studio-dialogue-interchange");
-    if (!canApplyStudioMutation(mutationTicket)) {
-      return {
-        pages: sourcePages,
-        matched: 0,
-        changed: 0,
-        locked: 0,
-        missing: document.cues.length,
-        droppedMetadata: 0,
-      };
-    }
-    const result = applyStudioDialogueInterchangeToPages(sourcePages, document, mode);
-    if (result.pages !== sourcePages) commitPages(result.pages as PageState[]);
-    return result;
+    return runStudioImportDialogueInterchange({
+      document, mode, pages, locked: collaborationAccessRef.current.locked,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation, commitPages,
+    });
   }
   // 목록 클릭 → 캔버스 선택(다른 페이지면 전환). 마퀴 해제는 기존 selectedId 이펙트가 처리한다.
   function selectDialogueElement(pageId: string, elId: string) {
@@ -19616,68 +15573,21 @@ const puppetWarpArmed =
   // 대사 번역(BYOK) — 생성(청크 순차 처리). 결과는 즉시 반영하지 않고 검토용 draft에만 모아둔다. 텍스트 결과라 AI
   // 최초 사용 고지(runWithAiNotice) 대상이 아니다(StudioAiCompositionPanel과 동일 판단 — 고지는 "생성형 AI 이미지"에
   // 한정). cardContexts는 패널이 인물 카드에서 만든 화자별 문맥(화자 지정 대사에만, own 키만 읽는다 — id가 "constructor" 여도 안전).
-  async function executeGenerateTranslations(cardContexts?: DialogueTranslationCardContextMap) {
-    if (collaborationAccessRef.current.locked) return;
-    const mutationTicket = captureStudioMutationTicket();
-    if (translateBusy) return;
-    const items = collectDialogueItems(pages); // v1: 항상 문서 전체(스코프 "현재 페이지만"은 없음).
-    if (items.length === 0) {
-      setTranslateError(t("studio.hostStatus.translateNothingToTranslate", "번역할 말풍선·텍스트가 없어요."));
-      return;
-    }
-    const chunks = chunkDialogueItemsForTranslation(items, cardContexts ? { contexts: cardContexts } : {});
-    setTranslateBusy(true);
-    setTranslateError(null);
-    setTranslateProgress({ done: 0, total: chunks.length });
-    const collected = new Map<string, string>();
-    for (const chunk of chunks) {
-      const translationItems = chunk.map((it) => ({ id: it.id, text: it.text, context: cardContexts && Object.hasOwn(cardContexts, it.id) ? cardContexts[it.id] : undefined }));
-      const pendingProvider = pendingTextAiProviderContext();
-      const operationId = beginTrackedStudioAiOperation("translation", {
-        kind: "text",
-        task: "translation",
-        provider: pendingProvider.provider,
-        model: pendingProvider.model,
-        transport: pendingProvider.transport,
-        promptVersion: 1,
-        prompt: JSON.stringify({
-          items: translationItems,
-          targetLocale: translateTargetLocale,
-          glossary: translateGlossary,
-        }),
-        references: chunk.slice(0, 24).map((item) => ({ assetId: item.id })),
-      });
-      const result = await translateDialogueBatch(
-        aiSettings,
-        translationItems,
-        localeLabel(translateTargetLocale),
-        translateGlossary,
-        studioTextAiTransportForOperation(textAiTransport, operationId)
-      );
-      if (!canApplyStudioMutation(mutationTicket)) {
-        if (editorMountedRef.current) {
-          setTranslateBusy(false);
-          setTranslateProgress(null);
-        }
-        return;
-      }
-      settleTrackedTextAiOperation(
-        operationId,
-        result,
-        result.ok ? result.data.textProvenance : undefined
-      );
-      if (!result.ok) {
-        setTranslateError(result.error);
-        setTranslateBusy(false);
-        setTranslateProgress(null);
-        return; // 이미 모인 앞 청크 결과는 버린다 — 부분 draft가 혼란을 주지 않게 전부 실패로 취급.
-      }
-      for (const t of result.data.translations) collected.set(t.id, t.text);
-      setTranslateProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
-    }
-    setTranslateDraft(collected);
-    setTranslateBusy(false);
-    setTranslateProgress(null);
+  async function executeGenerateTranslations(cardContexts?: DialogueTranslationCardContextMap, ocr?: import("./lettering/studio-dialogue-ocr-translate").StudioDialogueOcrTranslateRequest) {
+    const { runStudioExecuteGenerateTranslations } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    await runStudioExecuteGenerateTranslations({
+      cardContexts, ocr, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
+      editorMountedRef, translateBusy, pages, setTranslateError,
+      nothingToTranslateMessage: t("studio.hostStatus.translateNothingToTranslate", "번역할 말풍선·텍스트가 없어요."),
+      setTranslateBusy, setTranslateProgress, pendingTextAiProviderContext,
+      beginTrackedStudioAiOperation, settleTrackedTextAiOperation, translateTargetLocale,
+      translateGlossary, setTranslateDraft,
+      requestTranslateBatch: (translationItems, targetLanguage, operationId) =>
+        translateDialogueBatch(
+          aiSettings, translationItems, targetLanguage, translateGlossary,
+          studioTextAiTransportForOperation(textAiTransport, operationId),
+        ),
+    });
   }
 
   // 검토 화면에서 개별 항목을 손으로 고칠 때(패널의 textarea onChange가 호출).
@@ -19692,22 +15602,17 @@ const puppetWarpArmed =
 
   // "적용" — dialogueI18n 병합 + 활성 로케일 전환을 단일 히스토리 커밋(⌘Z 1회)으로 실행.
   function applyTranslationDraft() {
-    if (!translateDraft || translateDraft.size === 0) return;
-    const results = collectDialogueItems(pages)
-      .filter((it) => translateDraft.has(it.id))
-      .map((it) => ({ id: it.id, pageId: it.pageId, text: translateDraft.get(it.id)! }));
-    const withTranslations = applyDialogueTranslations(pages, results, translateTargetLocale);
-    const switched = switchDialogueLocale(withTranslations, translateTargetLocale);
-    if (switched === pages || commitPages(switched as PageState[])) {
-      setActiveDialogueLocale(translateTargetLocale);
-      setTranslateDraft(null);
-    }
+    runStudioApplyTranslationDraft({
+      translateDraft, pages, translateTargetLocale, commitPages,
+      setActiveDialogueLocale, setTranslateDraft,
+    });
   }
 
-  // 이미 번역된 로케일 사이를 재생성 없이 토글(패널의 로케일 칩 클릭).
-  function switchToDialogueLocale(locale: string) {
-    const next = switchDialogueLocale(pages, locale);
-    if (next === pages || commitPages(next as PageState[])) setActiveDialogueLocale(locale);
+  // 이미 번역된 로케일 사이를 재생성 없이 토글(로케일 칩). base(OCR 반영 등)는 함께 한 번에 커밋한다.
+  function switchToDialogueLocale(locale: string, base: readonly PageState[] = pages): boolean {
+    const next = switchDialogueLocale(base, locale), applied = next === pages || commitPages(next as PageState[]);
+    if (applied) setActiveDialogueLocale(locale);
+    return applied;
   }
 
   function commitSavedClipMutation(
@@ -19726,7 +15631,7 @@ const puppetWarpArmed =
           return "memory";
         } catch (cause) {
           if (editorMountedRef.current) {
-            setError(cause instanceof Error ? cause.message : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했습니다."));
+            setError(cause instanceof Error ? cause.message : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
           }
           return "rejected";
         }
@@ -19756,7 +15661,7 @@ const puppetWarpArmed =
           && cause instanceof repositoryModule.StudioSavedClipSqliteRepositoryError
           && cause.code !== "unavailable"
         ) {
-          setError(`${cause.message} 기존 클립은 삭제되지 않았고 새 데이터도 잘라내지 않았습니다.`);
+          setError(`${cause.message} 기존 클립은 삭제되지 않았고 새 데이터도 잘라내지 않았어요.`);
           return "rejected";
         }
         try {
@@ -19764,12 +15669,12 @@ const puppetWarpArmed =
         } catch (validationError) {
           setError(validationError instanceof Error
             ? validationError.message
-            : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했습니다."));
+            : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
           return "rejected";
         }
         clipMemoryModeRef.current = true;
         setClipStorageState("memory");
-        setError(t("studio.hostStatus.clipSaveFallback", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 저장에 실패해 클립 변경을 현재 탭 메모리에만 유지합니다. 새로고침하면 사라집니다: {detail}"));
+        setError(t("studio.hostStatus.clipSaveFallback", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 저장에 실패해 클립 변경을 현재 탭 메모리에만 유지해요. 새로고침하면 사라져요: {detail}"));
         return "memory";
       }
     };
@@ -19809,41 +15714,10 @@ const puppetWarpArmed =
   }
   // 클립을 캔버스에 삽입 — 새 id·새 그룹으로 화면 중앙 부근에 배치.
   function insertClip(clip: StudioClip) {
-    const clipElements = clip.els as El[];
-    if (clipElements.length === 0) return; const unavailable = studioBg3dSixPassCopyUnavailableReason(clipElements); if (unavailable) { setError(unavailable); return; }
-    const clipBounds = unionBounds(clipElements.map((element) => elBounds(element)));
-    const [cx, cy] = spawnCenter({
-      width: clipBounds.w,
-      height: clipBounds.h,
-      margin: 8,
+    runStudioInsertClip({
+      clip, setError, spawnCenter, shiftEl, masterEditMode, groups, elements,
+      commit, setMenu, setTool,
     });
-    const dx = cx - (clipBounds.x + clipBounds.w / 2);
-    const dy = cy - (clipBounds.y + clipBounds.h / 2);
-    const groupMap = new Map<string, string>();
-    const newEls = clipElements.map((e) => {
-      let groupId = e.groupId;
-      if (groupId) {
-        if (!groupMap.has(groupId)) groupMap.set(groupId, uid());
-        groupId = groupMap.get(groupId);
-      }
-      const shifted = shiftEl(e, dx, dy);
-      return copyStudioSmartShapeSnapshot(shifted, { ...shifted, id: uid(), groupId, hidden: false, locked: false });
-    });
-    const insertedElements = remapStudioBg3dLtCopiedBundles(newEls, masterEditMode);
-    const clipGroups = masterEditMode
-      ? []
-      : missingLayerGroupIds(insertedElements, groups).map((groupId, index) =>
-          createLayerGroup(
-            groupId,
-            groupMap.size > 1 ? `${clip.name} ${index + 1}` : clip.name
-          )
-        );
-    commit(
-      [...elements, ...insertedElements],
-      clipGroups.length > 0 ? { groups: [...groups, ...clipGroups] } : undefined
-    );
-    setMenu(null);
-    setTool("select");
   }
   async function deleteClip(id: string) {
     await commitSavedClipMutation(
@@ -19928,44 +15802,14 @@ const puppetWarpArmed =
     setPoserSeedPropId(null);
   }
   async function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const insertionPlacement = nextAssetInsertionPlacement();
-    try {
-      const { src, width, height, isAnimatedGif, frames, frameFps, frameLoop } = await loadStudioCanvasImageFile(file);
-      const latest = resolveStudioFileImageAppend({
-        ticket: mutationTicket, currentTicket: captureStudioMutationTicket(), canApply: canApplyStudioMutation, originalPage: activePage,
-        currentPage: pagesHistoryRef.current[pagesHiRef.current]?.find(page => page.id === currentPageIdRef.current),
-        originalMasterMode: masterEditMode, currentMasterMode: masterEditModeRef.current, currentMasterElements: activeElementsRef.current,
-        originalFrame: selected?.type === "frame" ? selected : null, reviewLocked: activeSurfaceReviewLockedRef.current,
-      });
-      if (!latest) return;
-      const image = {
-        ...createCanvasImageElement({
-          id: uid(),
-          src,
-          canvasWidth: CANVAS_W,
-          canvasHeight: canvasH,
-          sourceWidth: width,
-          sourceHeight: height,
-          placement: insertionPlacement,
-        }),
-        ...(isAnimatedGif ? { isAnimatedGif: true } : {}), // studio-skew.ts와 동일한 관례: 항등값(false)은 저장하지 않는다.
-        ...(frames && frames.length > 1 ? {
-          frames,
-          frameFps,
-          frameLoop,
-          activeFrameId: frames[0]!.id,
-        } : {}),
-      };
-      if (commit([...latest, image], undefined, activePage.id)) {
-        setError(null); setSelectedId(image.id); setTool("select");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.imageAddFailedShort", "이미지 추가 실패"));
-    }
+    await runStudioPickImageFile({
+      event: e, activePage, canvasH, masterEditMode, selected, pagesHistoryRef, pagesHiRef,
+      currentPageIdRef, masterEditModeRef, activeElementsRef, activeSurfaceReviewLockedRef,
+      captureStudioMutationTicket, canApplyStudioMutation, nextAssetInsertionPlacement,
+      loadImageFile: (file) => loadStudioCanvasImageFile(file),
+      commit, setError, setSelectedId, setTool,
+      addFailedMessage: t("studio.hostStatus.imageAddFailedShort", "이미지 추가 실패"),
+    });
   }
 
   // 매직완드 — 클릭 지점과 이어진(허용오차 이내) 영역을 윤곽 추적해 PixelSelection으로 변환한다.
@@ -19980,46 +15824,13 @@ const puppetWarpArmed =
     pos: { x: number; y: number },
     frame: SelectionFrame,
   ) {
-    if (
-      activeSurfaceReviewLockedRef.current
-      || isEffectivelyLocked(target, groups)
-      || isEffectivelyHidden(target, groups)
-    ) {
-      setError("매직완드 대상 레이어의 표시·잠금 상태를 확인해 주세요.");
-      return;
-    }
-    const mutationTicket = captureStudioMutationTicket();
-    const p = { x: (pos.x - frame.x) / frame.width, y: (pos.y - frame.y) / frame.height };
-    const runId = ++pixelWandRunIdRef.current;
-    pixelWandActiveRunIdRef.current = runId;
-    setPixelBusy(true);
-    try {
-      const { magicWandScanFromImage } = await loadStudioPixelEditBrushRuntime();
-      const region = await magicWandScanFromImage(target.src, p.x, p.y, wandTolerance, {
-        flipX: target.flipped,
-        flipY: target.flippedY,
-      });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (runId !== pixelWandRunIdRef.current) return; // 그사이 요소가 바뀌었거나 새 스캔이 시작됨.
-      if (activePixelSelectionElementId() !== target.id) return;
-      commitPixelSelectionState(
-        (previous) => applyMagicWandRegionToSelection(
-          selectionOperationBase(previous, pixelCombine),
-          region,
-          selectionCombineModeForOperation(pixelCombine),
-        ),
-        "magic-wand"
-      );
-    } catch (err) {
-      if (runId === pixelWandRunIdRef.current) {
-        setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionPointNotFound", "이 지점에서 선택할 영역을 찾지 못했어요."));
-      }
-    } finally {
-      if (pixelWandActiveRunIdRef.current === runId) {
-        pixelWandActiveRunIdRef.current = null;
-      }
-      if (runId === pixelWandRunIdRef.current) setPixelBusy(false);
-    }
+    await runStudioMagicWandSelectOnTarget({
+      target, pos, frame, activeSurfaceReviewLockedRef, groups, wandTolerance, pixelCombine,
+      pixelWandRunIdRef, pixelWandActiveRunIdRef, captureStudioMutationTicket,
+      canApplyStudioMutation, activePixelSelectionElementId, commitPixelSelectionState,
+      setPixelBusy, setError,
+      pointNotFoundMessage: t("studio.hostStatus.selectionPointNotFound", "이 지점에서 선택할 영역을 찾지 못했어요."),
+    });
   }
 
   // 빠른 선택 브러시 — 문지르는 궤적을 시드로 삼아 경계를 따라 선택을 성장시킨다.
@@ -20036,83 +15847,21 @@ const puppetWarpArmed =
     frame: SelectionFrame,
     opts?: { immediate?: boolean },
   ) {
-    if (
-      activeSurfaceReviewLockedRef.current
-      || isEffectivelyLocked(target, groups)
-      || isEffectivelyHidden(target, groups)
-    ) {
-      setError("빠른 선택 대상 레이어의 표시·잠금 상태를 확인해 주세요.");
-      return;
-    }
-    const start = canvasPointToNormalized(pos.x, pos.y, frame);
-    const session: QuickSelectStrokeSession = {
-      elId: target.id,
-      frame,
-      points: [start],
-      radiusNorm: pixelBrushRadius / Math.max(1, frame.width),
-      target,
-      base: selectionOperationBase(pixelSelRef.current, pixelCombine),
-      combine: pixelCombine,
-      mutationTicket: captureStudioMutationTicket(),
-      scanInFlight: false,
-      scanQueued: false,
-      finished: false,
-    };
-    if (opts?.immediate) {
-      // 래스터 준비 재생 경로 — 실제 포인터가 없으니 한 번의 스캔으로 확정한다.
-      await finishQuickSelectionStroke(session);
-      return;
-    }
-    quickSelectDragRef.current = session;
-    setPixelBusy(true);
-    await scanQuickSelectionSession(session);
+    await runStudioQuickSelectionStrokeStart({
+      target, pos, frame, immediate: Boolean(opts?.immediate), reviewLocked: activeSurfaceReviewLockedRef.current,
+      groups, pixelBrushRadius, currentSelection: pixelSelRef.current, pixelCombine, quickSelectDragRef,
+      captureMutationTicket: captureStudioMutationTicket, setError, setPixelBusy,
+      finishSession: finishQuickSelectionStroke, scanSession: scanQuickSelectionSession,
+    });
   }
 
   async function scanQuickSelectionSession(session: QuickSelectStrokeSession) {
-    if (session.scanInFlight) {
-      session.scanQueued = true;
-      return;
-    }
-    session.scanInFlight = true;
-    const runId = ++quickSelectRunIdRef.current;
-    quickSelectActiveRunIdRef.current = runId;
-    try {
-      const { quickSelectionScanFromImage } = await loadStudioPixelEditBrushRuntime();
-      const region = await quickSelectionScanFromImage(
-        session.target.src,
-        { points: session.points.slice(), radiusNorm: session.radiusNorm },
-        quickSelectionToleranceFromSlider(quickSelectTolerance),
-        { flipX: session.target.flipped, flipY: session.target.flippedY },
-      );
-      if (!canApplyStudioMutation(session.mutationTicket)) return;
-      if (runId !== quickSelectRunIdRef.current) return; // 요소 변경·새 스트로크로 무효화됨.
-      if (activePixelSelectionElementId() !== session.target.id) return;
-      commitPixelSelectionState(
-        () => applyMagicWandRegionToSelection(
-          session.base,
-          region,
-          selectionCombineModeForOperation(session.combine),
-        ),
-        "magic-wand",
-        `quick-selection:${session.target.id}`,
-      );
-    } catch (err) {
-      if (runId === quickSelectRunIdRef.current) {
-        setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionRubAreaNotFound", "문지른 자리에서 선택할 영역을 찾지 못했어요."));
-      }
-    } finally {
-      session.scanInFlight = false;
-      if (quickSelectActiveRunIdRef.current === runId) {
-        quickSelectActiveRunIdRef.current = null;
-      }
-      if (session.scanQueued && (quickSelectDragRef.current === session || session.finished)) {
-        // 진행 중 스캔 뒤에 한 번 더 — 종료된 세션이면 이 재실행이 최종 확정 스캔이다.
-        session.scanQueued = false;
-        void scanQuickSelectionSession(session);
-      } else if (session.finished) {
-        setPixelBusy(false);
-      }
-    }
+    await runStudioScanQuickSelectionSession({
+      session, quickSelectTolerance, quickSelectRunIdRef, quickSelectActiveRunIdRef,
+      quickSelectDragRef, canApplyStudioMutation, activePixelSelectionElementId,
+      commitPixelSelectionState, setPixelBusy, setError, scanQuickSelectionSession,
+      rubAreaNotFoundMessage: t("studio.hostStatus.selectionRubAreaNotFound", "문지른 자리에서 선택할 영역을 찾지 못했어요."),
+    });
   }
 
   // 스테이지 move 핸들러가 궤적 점을 추가할 때마다 호출 — 스캔이 겹치지 않게 스로틀한다.
@@ -20132,19 +15881,10 @@ const puppetWarpArmed =
   // ── 색상 범위 선택(Select > Color Range) — 무장 pick 으로 샘플을 모으고, 이미지 전체를
   // redmean 유사도로 스캔해 매직완드와 같은 벡터 선택 파이프라인에 태운다. ──
   async function runColorRangeSample(p: { x: number; y: number }) {
-    if (selected?.type !== "image") return;
-    const target = selected;
-    try {
-      const { sampleImageColorAt } = await import("./studio-color-range-browser");
-      // 스테이지 픽셀이 아닌 원본 소스에서 읽는다 — 엔진이 원본을 스캔하므로 좌표계가 일치한다.
-      const sample = await sampleImageColorAt(target.src, p.x, p.y, {
-        flipX: target.flipped,
-        flipY: target.flippedY,
-      });
-      setColorRangeSamples((prev) => [...prev, sample].slice(-COLOR_RANGE_MAX_SAMPLES));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.colorPickFailed", "이 지점에서 색을 추출하지 못했어요."));
-    }
+    await runStudioColorRangeSample({
+      selected, p, setColorRangeSamples, setError,
+      colorPickFailedMessage: t("studio.hostStatus.colorPickFailed", "이 지점에서 색을 추출하지 못했어요."),
+    });
   }
 
   async function runColorRangeApply(opts?: { fuzziness?: number; coalesceKey?: string }) {
@@ -20240,7 +15980,7 @@ const puppetWarpArmed =
         encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
         yieldControl: yieldStudioPixelEditMainThread,
       });
-      if (!src) throw new Error(t("studio.hostStatus.adjustCanvasCreateFailed", "조정 캔버스를 만들지 못했습니다."));
+      if (!src) throw new Error(t("studio.hostStatus.adjustCanvasCreateFailed", "조정 캔버스를 만들지 못했어요."));
       if (!canApplyStudioMutation(mutationTicket)) return;
       if (isLatestLayerContentMutationLocked(target.id)) return;
       if (!patchEl(target.id, { src } as Partial<El>)) return;
@@ -20249,7 +15989,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply pixel selection adjust:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionAdjustFailed", "선택 영역 조정에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionAdjustFailed", "선택 영역 조정에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -20283,7 +16023,7 @@ const puppetWarpArmed =
       await yieldStudioPixelEditMainThread();
       const extracted =
         mask && extractSelectionToCanvas(img, w, h, mask, bounds, createStudioPixelEditCanvas);
-      if (!extracted) throw new Error(t("studio.hostStatus.selectionExtractFailed", "선택 영역을 추출하지 못했습니다."));
+      if (!extracted) throw new Error(t("studio.hostStatus.selectionExtractFailed", "선택 영역을 추출하지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const src = await encodeStudioPixelEditResultPng(extracted.canvas as HTMLCanvasElement);
       // 원본 픽셀 박스 → 표시 정규화(반전 되돌림) → 페이지 좌표. 회전은 프레임이 흡수한다.
@@ -20320,7 +16060,7 @@ const puppetWarpArmed =
           planSelectionAdjust("delete"),
           createStudioPixelEditCanvas
         );
-        if (!cleared) throw new Error(t("studio.hostStatus.selectionDeleteFromOriginalFailed", "원본에서 선택 영역을 지우지 못했습니다."));
+        if (!cleared) throw new Error(t("studio.hostStatus.selectionDeleteFromOriginalFailed", "원본에서 선택 영역을 지우지 못했어요."));
         await yieldStudioPixelEditMainThread();
         cutSrc = await encodeStudioPixelEditResultPng(cleared as HTMLCanvasElement);
       }
@@ -20335,7 +16075,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to extract pixel selection:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionNewLayerFailed", "선택 영역을 새 레이어로 만들지 못했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionNewLayerFailed", "선택 영역을 새 레이어로 만들지 못했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -20385,7 +16125,7 @@ const puppetWarpArmed =
         encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
         yieldControl: yieldStudioPixelEditMainThread,
       });
-      if (!src) throw new Error(t("studio.hostStatus.transformCanvasCreateFailed", "변형 캔버스를 만들지 못했습니다."));
+      if (!src) throw new Error(t("studio.hostStatus.transformCanvasCreateFailed", "변형 캔버스를 만들지 못했어요."));
       if (!canApplyStudioMutation(mutationTicket)) return;
       if (isLatestLayerContentMutationLocked(target.id)) return;
       // 협업 잠금/스냅샷 경합으로 커밋이 거절되면 마퀴만 먼저 움직여 픽셀과
@@ -20412,7 +16152,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply selection content transform:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -20454,7 +16194,7 @@ const puppetWarpArmed =
         { yieldControl: yieldStudioPixelEditMainThread },
         createStudioPixelEditCanvas,
       );
-      if (!out) throw new Error(t("studio.hostStatus.fillCanvasCreateFailed", "채우기 캔버스를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.fillCanvasCreateFailed", "채우기 캔버스를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -20465,94 +16205,32 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply content-aware fill:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.contentAwareFillFailed", "콘텐츠 인식 채우기에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.contentAwareFillFailed", "콘텐츠 인식 채우기에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
   }
 
-  // 문지르기 브러시 — 누적된 정규화 좌표 스트로크로 픽셀을 재인코딩한다.
+  const liquifyCommitDeps = (): StudioLiquifyCommitDeps => ({
+    busy: liquifyBusy, abortRef: liquifyAbortRef, elementsRef: activeElementsRef, surfaceReviewLocked: activeSurfaceReviewLocked,
+    isLocked: (element) => isEffectivelyLocked(element, groups), captureMutationTicket: captureStudioMutationTicket,
+    canApplyMutation: canApplyStudioMutation, isContentMutationLocked: isLatestLayerContentMutationLocked, setBusy: setLiquifyBusy,
+    patchEl, expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength,
+    sessionStore: liquifySessionStore, pageId: () => currentPageIdRef.current,
+    reportFailure: (err) => setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했어요.")),
+  });
+  const canRefineLiquify = !selectedImageMutationLocked
+    && studioLiquifySessionCanRefine(liquifySessionStore.sessions, currentPageIdRef.current, selected);
+
   async function applyLiquifyStroke(
     elId: string,
     points: readonly StudioRasterRetouchNormalizedPoint[],
     strokeMode: StudioLiquifyMode = liquifyMode,
+    refinement?: StudioLiquifySessionRefineMode,
   ) {
-    if (liquifyBusy || liquifyAbortRef.current) return;
-    const target = activeElementsRef.current.find((element) => element.id === elId);
-    if (
-      !target ||
-      target.type !== "image" ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(target, groups)
-    ) {
-      return;
-    }
-    // Worker already resamples by brush radius; denser journals only freeze pointerup.
-    const applyPoints = thinStudioLiquifyPointsForApply(points);
-    const mutationTicket = captureStudioMutationTicket();
-    const controller = new AbortController();
-    liquifyAbortRef.current = controller;
-    setLiquifyBusy(true);
-    try {
-      const [
-        { bakeLiquifyStrokeToCanvas },
-        {
-          encodeStudioRetouchCanvasPng,
-          loadStudioRetouchSourceImage,
-          studioRetouchSourceDimensions,
-        },
-      ] = await Promise.all([
-        loadStudioLiquifyBrowserRuntime(),
-        loadStudioPixelEditBrushRuntime(),
-      ]);
-      const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
-      if (controller.signal.aborted) return;
-      const { width: w, height: h } = studioRetouchSourceDimensions(img);
-      // 정규화 → 디바이스 px 궤적
-      const devicePts = applyPoints.map((p) => ({
-        x: p.x * w,
-        y: p.y * h,
-        ...(p.pressure === undefined ? {} : { pressure: p.pressure }),
-      }));
-      const radiusDevice = (liquifyRadius / Math.max(1, target.width)) * w;
-      const out = await bakeLiquifyStrokeToCanvas(
-        img,
-        w,
-        h,
-        devicePts,
-        radiusDevice,
-        liquifyStrength / 100,
-        createStudioPixelEditCanvas,
-        {
-          flipX: target.flipped ?? false,
-          flipY: target.flippedY ?? false,
-          mode: strokeMode,
-          // Mild path stabilization + spacing so long drags read as continuous brush dabs.
-          stabilizer: 0.18,
-          spacingRatio: 0.4,
-          signal: controller.signal,
-        }
-      );
-      if (!out) return;
-      const src = await encodeStudioRetouchCanvasPng(out as HTMLCanvasElement, {
-        signal: controller.signal,
-      });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {
-        if (patchEl(target.id, { src } as Partial<El>)) {
-          expectStudioRasterImagePresentation({ elementId: target.id, src });
-        }
-      }
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-      console.error("Failed to apply liquify stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했습니다."));
-    } finally {
-      if (liquifyAbortRef.current === controller) {
-        liquifyAbortRef.current = null;
-        setLiquifyBusy(false);
-      }
-    }
+    const { runStudioLiquifyRefinementCommit, runStudioLiquifyStrokeCommit } = await loadStudioLiquifySessionCommitRuntime();
+    if (refinement) await runStudioLiquifyRefinementCommit(liquifyCommitDeps(), elId, refinement);
+    else await runStudioLiquifyStrokeCommit(liquifyCommitDeps(), elId, points, strokeMode);
   }
 
   function clearLiquifyLivePreview() {
@@ -20573,133 +16251,10 @@ const puppetWarpArmed =
   }
 
   async function pumpLiquifyLivePreview() {
-    if (liquifyPreviewBusyRef.current) return;
-    liquifyPreviewBusyRef.current = true;
-    try {
-      while (liquifyPreviewPendingRef.current && liquifyDragRef.current) {
-        liquifyPreviewPendingRef.current = false;
-        const session = liquifyDragRef.current;
-        if (!session) break;
-        const target = activeElementsRef.current.find((element) => element.id === session.elId);
-        if (!target || target.type !== "image") break;
-        const token = liquifyPreviewTokenRef.current + 1;
-        liquifyPreviewTokenRef.current = token;
-        try {
-          const [
-            { bakeLiquifyStrokeToCanvas, bakeLiquifyStrokeRoiPreview },
-            { loadStudioRetouchSourceImage, studioRetouchSourceDimensions },
-          ] = await Promise.all([
-            loadStudioLiquifyBrowserRuntime(),
-            loadStudioPixelEditBrushRuntime(),
-          ]);
-          if (token !== liquifyPreviewTokenRef.current || !liquifyDragRef.current) break;
-          let source = liquifyPreviewSourceRef.current;
-          if (!source || source.elId !== target.id || source.src !== target.src) {
-            const image = await loadStudioRetouchSourceImage(target.src);
-            if (token !== liquifyPreviewTokenRef.current || !liquifyDragRef.current) break;
-            source = { elId: target.id, src: target.src, image };
-            liquifyPreviewSourceRef.current = source;
-          }
-          const { width: w, height: h } = studioRetouchSourceDimensions(
-            source.image as HTMLImageElement,
-          );
-          const plan = planStudioLiquifyLivePreview({
-            points: session.points,
-            sourceWidth: w,
-            sourceHeight: h,
-            elementWidth: target.width,
-            radiusCanvasPx: liquifyRadius,
-          });
-          if (!plan) continue;
-          const dynamics = {
-            flipX: target.flipped ?? false,
-            flipY: target.flippedY ?? false,
-            mode: session.mode,
-            stabilizer: 0.12,
-            spacingRatio: 0.45,
-          } as const;
-          const node = liquifyPreviewImageRef.current;
-          if (!node) continue;
-          const frame = session.frame;
-
-          if (plan.mode === "roi-full-res") {
-            // Full native density inside the stroke dirty rect only — no whole-image downscale.
-            const roi = await bakeLiquifyStrokeRoiPreview(
-              source.image as never,
-              plan.width,
-              plan.height,
-              plan.points,
-              plan.radiusDevice,
-              liquifyStrength / 100,
-              createStudioPixelEditCanvas,
-              dynamics,
-            );
-            if (token !== liquifyPreviewTokenRef.current || !liquifyDragRef.current || !roi) {
-              continue;
-            }
-            const place = mapLiquifyRoiToDocumentFrame(
-              roi.region,
-              roi.sourceWidth,
-              roi.sourceHeight,
-              {
-                x: frame.x,
-                y: frame.y,
-                width: frame.width,
-                height: frame.height,
-                rotation: frame.rotation ?? 0,
-              },
-              Boolean(target.flipped),
-              Boolean(target.flippedY),
-            );
-            node.image(roi.canvas as HTMLCanvasElement);
-            node.x(place.x);
-            node.y(place.y);
-            node.width(place.width);
-            node.height(place.height);
-            node.scaleX(place.scaleX);
-            node.scaleY(place.scaleY);
-            node.rotation(place.rotation);
-            node.visible(true);
-            node.getLayer()?.batchDraw();
-          } else {
-            // Fallback: whole-frame downscale when the dirty ROI itself is huge.
-            const out = await bakeLiquifyStrokeToCanvas(
-              source.image as never,
-              plan.width,
-              plan.height,
-              plan.points,
-              plan.radiusDevice,
-              liquifyStrength / 100,
-              createStudioPixelEditCanvas,
-              dynamics,
-            );
-            if (token !== liquifyPreviewTokenRef.current || !liquifyDragRef.current || !out) {
-              continue;
-            }
-            const flipX = target.flipped ? -1 : 1;
-            const flipY = target.flippedY ? -1 : 1;
-            node.image(out as HTMLCanvasElement);
-            node.x(frame.x + (flipX < 0 ? frame.width : 0));
-            node.y(frame.y + (flipY < 0 ? frame.height : 0));
-            node.width(frame.width);
-            node.height(frame.height);
-            node.scaleX(flipX);
-            node.scaleY(flipY);
-            node.rotation(frame.rotation);
-            node.visible(true);
-            node.getLayer()?.batchDraw();
-          }
-        } catch (cause) {
-          if (cause instanceof Error && cause.name === "AbortError") continue;
-          // Preview is best-effort; keep the trail and full bake path authoritative.
-        }
-      }
-    } finally {
-      liquifyPreviewBusyRef.current = false;
-      if (liquifyPreviewPendingRef.current && liquifyDragRef.current) {
-        void pumpLiquifyLivePreview();
-      }
-    }
+    await runStudioLiquifyLivePreviewPump({
+      liquifyPreviewBusyRef, liquifyPreviewPendingRef, liquifyDragRef, activeElementsRef,
+      liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyPreviewImageRef, liquifyRadius, liquifyStrength,
+    });
   }
 
   function finishLiquifyPointerSession(
@@ -20707,33 +16262,11 @@ const puppetWarpArmed =
     cancelled: boolean,
     stage: Konva.Stage | null
   ): boolean {
-    const session = liquifyDragRef.current;
-    if (!session || !isStudioLiquifyPointerOwner(session, pointerEvent)) return false;
-    let releasePoint: SelPoint | undefined;
-    if (!cancelled && stage) {
-      try {
-        stage.setPointersPositions(pointerEvent);
-        const position = stage.getRelativePointerPosition();
-        if (position) {
-          releasePoint = canvasPointToNormalized(position.x, position.y, session.frame);
-        }
-      } catch {
-        // An outside release can race Stage teardown; the accumulated prefix remains usable.
-      }
-    }
-    const outcome = endStudioLiquifyPointerSession(session, pointerEvent, {
-      cancelled,
-      releasePoint,
+    return runStudioLiquifyPointerSessionFinish({
+      pointerEvent, cancelled, stage, liquifyDragRef, releaseCapture: releaseLiquifyPointerCapture,
+      clearStrokePreview: clearPaintRetouchStrokePreview, clearLivePreview: clearLiquifyLivePreview,
+      applyStroke: applyLiquifyStroke,
     });
-    if (outcome.kind === "ignored") return false;
-    liquifyDragRef.current = null;
-    releaseLiquifyPointerCapture(session);
-    clearPaintRetouchStrokePreview();
-    clearLiquifyLivePreview();
-    if (outcome.kind === "apply") {
-      void applyLiquifyStroke(outcome.elId, outcome.points, session.mode);
-    }
-    return true;
   }
   liquifyPointerGlobalEndRef.current = (event, cancelled) =>
     finishLiquifyPointerSession(event, cancelled, stageRef.current);
@@ -20743,33 +16276,10 @@ const puppetWarpArmed =
     cancelled: boolean,
     stage = stageRef.current,
   ): boolean {
-    const pending = pendingPixelSelectionRasterGestureRef.current;
-    const pointerId = Number.isFinite(pointerEvent.pointerId) ? pointerEvent.pointerId : 1;
-    if (!pending || pending.pointerId !== pointerId) return false;
-    // Releasing capture after a successful pointerup emits lostpointercapture in Chromium. Keep the
-    // completed journal authoritative instead of relabelling and deleting it as a cancellation
-    // before the async raster preparation continuation can replay the first selection gesture.
-    if (pending.released) return true;
-    if (!cancelled && stage) {
-      try {
-        stage.setPointersPositions(pointerEvent);
-        const position = stage.getRelativePointerPosition();
-        if (position) {
-          pending.current = { x: position.x, y: position.y };
-          pending.shift = pointerEvent.shiftKey;
-          pending.alt = pointerEvent.altKey;
-        }
-      } catch {
-        // The latest captured move remains an exact bounded fallback after Stage teardown.
-      }
-    }
-    pending.released = true;
-    pending.cancelled = cancelled;
-    releasePendingPixelSelectionRasterGesture(pending);
-    // Keep a successful release journaled until the async raster copy can replay it. Cancellation
-    // only discards the user's gesture; the requested tool/copy preparation may still finish.
-    if (cancelled) pendingPixelSelectionRasterGestureRef.current = null;
-    return true;
+    return runStudioPendingPixelSelectionRasterGestureFinish({
+      pointerEvent, cancelled, stage, pendingRef: pendingPixelSelectionRasterGestureRef,
+      releaseGesture: releasePendingPixelSelectionRasterGesture,
+    });
   }
 
   function finishPendingRasterRetouchGesture(
@@ -20777,37 +16287,11 @@ const puppetWarpArmed =
     cancelled: boolean,
     stage = stageRef.current,
   ): boolean {
-    const pending = pendingRasterRetouchGestureRef.current;
-    const pointerId = Number.isFinite(pointerEvent.pointerId) ? pointerEvent.pointerId : 1;
-    if (!pending || pending.pointerId !== pointerId) return false;
-    // Releasing our own capture after a successful pointerup can emit lostpointercapture. That
-    // lifecycle notification must not rewrite the already-finished journal as a cancellation while
-    // its vector raster copy is still rendering.
-    if (pending.released) return true;
-    let releasePoint: { x: number; y: number } | undefined;
-    if (!cancelled && stage) {
-      try {
-        stage.setPointersPositions(pointerEvent);
-        const position = stage.getRelativePointerPosition();
-        if (position) releasePoint = { x: position.x, y: position.y };
-      } catch {
-        // Preserve the last captured sample if Stage teardown races the outside pointer release.
-      }
-    }
-    const finished = endStudioPendingRasterRetouchGesture(
-      pending,
-      pointerEvent,
-      { cancelled, ...(releasePoint ? { releasePoint } : {}) },
-    );
-    pendingRasterRetouchGestureRef.current = finished;
-    releasePendingRasterRetouchGestureCapture(finished);
-    if (cancelled) {
-      clearPendingRasterRetouchGesture();
-      return true;
-    }
-    const target = pendingRasterRetouchTargetRef.current;
-    if (target) queuePendingRasterRetouchGesture(finished, target);
-    return true;
+    return runStudioPendingRasterRetouchGestureFinish({
+      pointerEvent, cancelled, stage, pendingRef: pendingRasterRetouchGestureRef,
+      targetRef: pendingRasterRetouchTargetRef, releaseCapture: releasePendingRasterRetouchGestureCapture,
+      clearPending: clearPendingRasterRetouchGesture, queueGesture: queuePendingRasterRetouchGesture,
+    });
   }
 
   function finishPixelSelectionPointerSession(
@@ -20815,71 +16299,11 @@ const puppetWarpArmed =
     cancelled: boolean,
     stage = stageRef.current,
   ): boolean {
-    const session = pixelDragRef.current;
-    const pointerId = Number.isFinite(pointerEvent.pointerId) ? pointerEvent.pointerId : 1;
-    if (!session || session.pointerId !== pointerId) return false;
-    let releasePoint: SelPoint | null = null;
-    if (!cancelled && stage) {
-      try {
-        stage.setPointersPositions(pointerEvent);
-        const position = stage.getRelativePointerPosition();
-        if (position) {
-          releasePoint = canvasPointToNormalized(position.x, position.y, session.frame);
-        }
-      } catch {
-        // An outside release can race Stage teardown; commit the accumulated prefix in that case.
-      }
-    }
-    pixelDragRef.current = null;
-    releasePixelSelectionPointerCapture(session);
-    clearPixelDragPreview();
-    if (session.marqueeMove) {
-      if (cancelled) {
-        pixelSelRef.current = session.marqueeMove.baseSelection;
-        setPixelSel(session.marqueeMove.baseSelection);
-        return true;
-      }
-      const end = releasePoint ?? session.marqueeMove.startNorm;
-      const dx = end.x - session.marqueeMove.startNorm.x;
-      const dy = end.y - session.marqueeMove.startNorm.y;
-      commitPixelSelectionState(
-        (previous) => translateSelection(
-          previous ?? session.marqueeMove!.baseSelection,
-          dx,
-          dy,
-        ) ?? previous,
-        "move",
-      );
-      return true;
-    }
-    if (!cancelled) {
-      commitPixelSelectionState(
-        (previous) => (
-          releasePoint
-            ? commitSelectionDragAtPoint(
-                selectionOperationBase(previous, session.operation),
-                session.drag,
-                releasePoint,
-                {
-                  shift: pointerEvent.shiftKey,
-                  alt: pointerEvent.altKey,
-                  aspect: session.frame.height / Math.max(1, session.frame.width),
-                  magneticField: session.magneticField,
-                },
-              )
-            : commitSelectionDrag(
-                selectionOperationBase(previous, session.operation),
-                session.drag,
-              )
-        ) ?? previous,
-        session.drag.tool === "lasso"
-          ? "free-lasso"
-          : session.drag.tool === "brush"
-            ? "brush"
-            : "marquee"
-      );
-    }
-    return true;
+    return runStudioPixelSelectionPointerSessionFinish({
+      pointerEvent, cancelled, stage, pixelDragRef, pixelSelRef, setPixelSel,
+      releaseCapture: releasePixelSelectionPointerCapture, clearPreview: clearPixelDragPreview,
+      commitSelectionState: commitPixelSelectionState, finishBrushStroke: gapPen.finish,
+    });
   }
   pixelSelectionPointerGlobalEndRef.current = (event, cancelled) =>
     finishPendingRasterRetouchGesture(event, cancelled)
@@ -20887,159 +16311,49 @@ const puppetWarpArmed =
     || finishPixelSelectionPointerSession(event, cancelled);
 
   async function applySmudgeStroke(elId: string, points: readonly SelPoint[]) {
-    if (smudgeBusy || smudgeAbortRef.current) return;
-    const target = activeElementsRef.current.find((element) => element.id === elId);
-    if (
-      !target ||
-      target.type !== "image" ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(target, groups)
-    ) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const controller = new AbortController();
-    smudgeAbortRef.current = controller;
-    setSmudgeBusy(true);
-    try {
-      const { smudgeStrokeImage } = await loadStudioPixelEditBrushRuntime();
-      const radiusNorm = smudgeRadius / Math.max(1, target.width);
-      const src = await smudgeStrokeImage(target.src, points, radiusNorm, smudgeStrength / 100, {
-        flipX: target.flipped,
-        flipY: target.flippedY,
-        signal: controller.signal,
-      });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {
+    await runStudioSmudgeStroke({
+      elId, points, smudgeBusy, smudgeAbortRef, activeElementsRef, activeSurfaceReviewLocked,
+      groups, smudgeRadius, smudgeStrength, captureStudioMutationTicket, canApplyStudioMutation,
+      isLatestLayerContentMutationLocked,
+      commitUpdatedSrc: (target, src) => {
         if (patchEl(target.id, { src } as Partial<El>)) {
           expectStudioRasterImagePresentation({ elementId: target.id, src });
         }
-      }
-      setError(null);
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-      console.error("Failed to apply smudge stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.smudgeApplyFailed", "문지르기를 적용하지 못했습니다."));
-    } finally {
-      if (smudgeAbortRef.current === controller) {
-        smudgeAbortRef.current = null;
-        setSmudgeBusy(false);
-      }
-    }
+      },
+      setSmudgeBusy, setError,
+      applyFailedMessage: t("studio.hostStatus.smudgeApplyFailed", "문지르기를 적용하지 못했어요."),
+    });
   }
 
-  // 닷지/번/스펀지 스트로크 적용 — 스머지와 동일하게 스트로크 1회 = patchEl 1회 = undo 1스텝.
-  // 픽셀 수학은 studio-dodge-burn 엔진(순수 함수), 캔버스 오케스트레이션만 여기서 한다.
   async function applyDodgeBurnStroke(elId: string, points: readonly SelPoint[]) {
-    if (dodgeBurnBusy || dodgeBurnAbortRef.current) return;
-    const target = activeElementsRef.current.find((element) => element.id === elId);
-    if (
-      !target ||
-      target.type !== "image" ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(target, groups)
-    ) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const controller = new AbortController();
-    dodgeBurnAbortRef.current = controller;
-    setDodgeBurnBusy(true);
-    try {
-      const {
-        encodeStudioRetouchCanvasPng,
-        loadStudioRetouchSourceImage,
-        planStudioRasterRetouchRegion,
-        runStudioDodgeBurnRetouch,
-        studioRetouchSourceDimensions,
-        translateStudioRasterRetouchPoints,
-      } = await loadStudioPixelEditBrushRuntime();
-      const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
-      const { width: w, height: h } = studioRetouchSourceDimensions(img);
-      const made = createStudioPixelEditCanvas(w, h);
-      if (!made) throw new Error(t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없습니다."));
-      made.ctx.drawImage(img, 0, 0, w, h);
-      const flipX = target.flipped ?? false;
-      const flipY = target.flippedY ?? false;
-      const pixelPoints = points.map((p) => {
-        const unflipped = flipNormalizedPoint(p, flipX, flipY);
-        return { x: unflipped.x * w, y: unflipped.y * h };
-      });
-      const radiusPx = Math.max(1, (dodgeBurnRadius / Math.max(1, target.width)) * w);
-      const region = planStudioRasterRetouchRegion(pixelPoints, radiusPx, w, h);
-      if (!region) return;
-      const imageData = made.ctx.getImageData(region.x, region.y, region.width, region.height);
-      const pixels = await runStudioDodgeBurnRetouch(
-        imageData.data,
-        region.width,
-        region.height,
-        translateStudioRasterRetouchPoints(pixelPoints, region),
-        {
-          radiusPx,
-          hardness: dodgeBurnHardness,
-          exposure: dodgeBurnExposure,
-          mode: dodgeBurnMode,
-          range: dodgeBurnRange,
-          sponge: dodgeBurnSponge,
-        },
-        { signal: controller.signal },
-      );
-      const output = made.ctx.createImageData(region.width, region.height);
-      output.data.set(pixels);
-      made.ctx.putImageData(output, region.x, region.y);
-      const src = await encodeStudioRetouchCanvasPng(made.canvas, {
-        signal: controller.signal,
-      });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {
+    await runStudioDodgeBurnStroke({
+      elId, points, dodgeBurnBusy, dodgeBurnAbortRef, activeElementsRef, activeSurfaceReviewLocked,
+      groups, dodgeBurnRadius, dodgeBurnHardness, dodgeBurnExposure, dodgeBurnMode,
+      dodgeBurnRange, dodgeBurnSponge, captureStudioMutationTicket, canApplyStudioMutation,
+      isLatestLayerContentMutationLocked,
+      loadSourceImage: ({ loadStudioRetouchSourceImage }, src, signal) => loadStudioRetouchSourceImage(src, signal),
+      createCanvas: createStudioPixelEditCanvas,
+      commitUpdatedSrc: (target, src) => {
         if (patchEl(target.id, { src } as Partial<El>)) {
           expectStudioRasterImagePresentation({ elementId: target.id, src });
         }
-      }
-      setError(null);
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-      console.error("Failed to apply dodge/burn stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.dodgeBurnApplyFailed", "닷지/번을 적용하지 못했습니다."));
-    } finally {
-      if (dodgeBurnAbortRef.current === controller) {
-        dodgeBurnAbortRef.current = null;
-        setDodgeBurnBusy(false);
-      }
-    }
+      },
+      setDodgeBurnBusy, setError,
+      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없어요."),
+      applyFailedMessage: t("studio.hostStatus.dodgeBurnApplyFailed", "닷지/번을 적용하지 못했어요."),
+    });
   }
 
   // ── 퀵 마스크 세션 — 픽셀 선택 ↔ 편집 가능한 알파 래스터 전환(PS Q 모드). ──
   /** 틴트 캔버스 재생성 — 스트로크 커밋/반전/틴트 설정 변경 시에만(새 참조 교체가 곧 리렌더 신호). */
   function refreshQuickMaskTint(color = quickMaskTintColor, opacity = quickMaskTintOpacity) {
-    const session = quickMaskSessionRef.current;
-    if (!session) {
-      setQuickMaskTintCanvas(null);
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = session.maskW;
-    canvas.height = session.maskH;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    // createImageData 경유 — Uint8ClampedArray<ArrayBufferLike> 제네릭과 DOM ImageData 시그니처 충돌 회피.
-    const image = ctx.createImageData(session.maskW, session.maskH);
-    image.data.set(buildQuickMaskTintPixels(session.mask, session.maskW, session.maskH, { color, opacity }));
-    ctx.putImageData(image, 0, 0);
-    setQuickMaskTintCanvas(canvas);
+    runStudioRefreshQuickMaskTint({ session: quickMaskSessionRef.current, color, opacity, setTintCanvas: setQuickMaskTintCanvas });
   }
-  /** 진입 — 현재 픽셀 선택을 마스크 래스터로 전환(표시 공간이라 flip 되반전 불필요). 동기. */
   function enterQuickMask() {
-    if (selected?.type !== "image" || selectedImageMutationLocked) return;
-    disarmAllPixelTools(); // 다른 armed 도구와 상호배제(기존 계약)
-    const { width: maskW, height: maskH } = quickMaskRasterSize(selected.width, selected.height);
-    const featherScale = selected.width > 0 ? maskW / selected.width : 1;
-    quickMaskSessionRef.current = {
-      elId: selected.id,
-      maskW,
-      maskH,
-      featherScale,
-      mask: selectionToMask(pixelSelRef.current, maskW, maskH, { featherScale }),
-    };
-    setQuickMaskActive(true);
-    refreshQuickMaskTint();
-    announceDrawingShortcut("퀵 마스크 · 브러시로 선택 영역을 칠하세요 (Q로 완료)");
+    runStudioEnterQuickMask({
+      selected, selectedImageMutationLocked, currentSelection: pixelSelRef.current, quickMaskSessionRef,
+      disarmAllPixelTools, setQuickMaskActive, refreshQuickMaskTint, announceDrawingShortcut,
+    });
   }
   function exitQuickMask() {
     quickMaskSessionRef.current = null;
@@ -21068,83 +16382,21 @@ const puppetWarpArmed =
 
   // 혼색 브러시 스트로크 적용 — 닷지/번과 동일한 오프스크린 캔버스 골격(스트로크 1회 = undo 1스텝).
   async function applyWetMixStroke(elId: string, points: readonly SelPoint[]) {
-    if (wetMixBusy || wetMixAbortRef.current) return;
-    const target = activeElementsRef.current.find((element) => element.id === elId);
-    if (
-      !target ||
-      target.type !== "image" ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(target, groups)
-    ) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const controller = new AbortController();
-    wetMixAbortRef.current = controller;
-    setWetMixBusy(true);
-    try {
-      const {
-        encodeStudioRetouchCanvasPng,
-        getStudioWetMixModelPreference,
-        loadStudioRetouchSourceImage,
-        planStudioRasterRetouchRegion,
-        runStudioWetMixRetouch,
-        studioRetouchSourceDimensions,
-        translateStudioRasterRetouchPoints,
-      } = await loadStudioPixelEditBrushRuntime();
-      const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
-      const { width: w, height: h } = studioRetouchSourceDimensions(img);
-      const made = createStudioPixelEditCanvas(w, h);
-      if (!made) throw new Error(t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없습니다."));
-      made.ctx.drawImage(img, 0, 0, w, h);
-      const flipX = target.flipped ?? false;
-      const flipY = target.flippedY ?? false;
-      const pixelPoints = points.map((p) => {
-        const unflipped = flipNormalizedPoint(p, flipX, flipY);
-        return { x: unflipped.x * w, y: unflipped.y * h };
-      });
-      const radiusPx = Math.max(1, (wetMixRadius / Math.max(1, target.width)) * w);
-      const region = planStudioRasterRetouchRegion(pixelPoints, radiusPx, w, h);
-      if (!region) return;
-      const imageData = made.ctx.getImageData(region.x, region.y, region.width, region.height);
-      const pixels = await runStudioWetMixRetouch(
-        imageData.data,
-        region.width,
-        region.height,
-        translateStudioRasterRetouchPoints(pixelPoints, region),
-        {
-          radiusPx,
-          hardness: wetMixHardness,
-          strength: wetMixStrength / 100,
-          wetness: wetMixWetness / 100,
-          pickup: wetMixPickup / 100,
-          paintColor: hexToRgb(color),
-          loadDepletion: 0.06,
-          mixModel: getStudioWetMixModelPreference(), // 패널의 "섞는 방식"(기본 lerp)
-        },
-        { signal: controller.signal },
-      );
-      const output = made.ctx.createImageData(region.width, region.height);
-      output.data.set(pixels);
-      made.ctx.putImageData(output, region.x, region.y);
-      const src = await encodeStudioRetouchCanvasPng(made.canvas, {
-        signal: controller.signal,
-      });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {
+    await runStudioWetMixStroke({
+      elId, points, wetMixBusy, wetMixAbortRef, activeElementsRef, activeSurfaceReviewLocked, groups,
+      wetMixRadius, wetMixHardness, wetMixStrength, wetMixWetness, wetMixPickup, color,
+      captureStudioMutationTicket, canApplyStudioMutation, isLatestLayerContentMutationLocked,
+      loadSourceImage: ({ loadStudioRetouchSourceImage }, src, signal) => loadStudioRetouchSourceImage(src, signal),
+      createCanvas: createStudioPixelEditCanvas,
+      commitUpdatedSrc: (target, src) => {
         if (patchEl(target.id, { src } as Partial<El>)) {
           expectStudioRasterImagePresentation({ elementId: target.id, src });
         }
-      }
-      setError(null);
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-      console.error("Failed to apply wet mix stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.wetMixApplyFailed", "혼색 브러시를 적용하지 못했습니다."));
-    } finally {
-      if (wetMixAbortRef.current === controller) {
-        wetMixAbortRef.current = null;
-        setWetMixBusy(false);
-      }
-    }
+      },
+      setWetMixBusy, setError,
+      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없어요."),
+      applyFailedMessage: t("studio.hostStatus.wetMixApplyFailed", "혼색 브러시를 적용하지 못했어요."),
+    });
   }
 
   applyQueuedRasterRetouchReplayRef.current = ({
@@ -21193,7 +16445,7 @@ const puppetWarpArmed =
         { points: pixelPoints, radiusPx, hardness: layerMaskHardness, strength: layerMaskStrength, mode: layerMaskPaintMode },
         createStudioPixelEditCanvas
       );
-      if (!out) throw new Error(t("studio.hostStatus.maskResultCreateFailed", "마스크 결과를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.maskResultCreateFailed", "마스크 결과를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const maskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -21202,7 +16454,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to bake layer mask stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.maskApplyFailed", "마스크 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.maskApplyFailed", "마스크 적용에 실패했어요."));
     } finally {
       setLayerMaskBusy(false);
     }
@@ -21237,50 +16489,11 @@ const puppetWarpArmed =
    * outside=true 면 선택 "바깥"만 남긴다(선택 밖 마스크).
    */
   function createLayerMaskFromSelection(outside: boolean) {
-    if (
-      selected?.type !== "image" ||
-      !canLayerMask(selected) ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(selected, groups)
-    ) return;
-    if (!isSelectionUsable(pixelSel)) {
-      setError("마스크로 만들 픽셀 영역을 먼저 선택하세요.");
-      return;
-    }
-    const target = selected;
-    const sel = pixelSel;
-    const mutationTicket = captureStudioMutationTicket();
-    void (async () => {
-      try {
-        const img = await loadStudioPixelEditImage(target.src);
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        const maskPlan = buildSelectionMaskPlan(sel, w, h, {
-          featherScale: target.width > 0 ? w / target.width : 1,
-          flipX: target.flipped,
-          flipY: target.flippedY,
-        });
-        if (!maskPlan) return;
-        const selectionMask = rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas);
-        if (!selectionMask) throw new Error(t("studio.hostStatus.selectionMaskCreateFailed", "선택 마스크를 만들지 못했습니다."));
-        const mask = outside
-          ? invertLayerMaskAlpha(selectionMask, w, h, createStudioPixelEditCanvas)
-          : selectionMask;
-        if (!mask) throw new Error(t("studio.hostStatus.maskInvertFailed", "마스크를 반전하지 못했습니다."));
-        await yieldStudioPixelEditMainThread();
-        const maskSrc = await encodeStudioPixelEditResultPng(mask as HTMLCanvasElement);
-        if (!canApplyStudioMutation(mutationTicket)) return;
-        if (isLatestLayerContentMutationLocked(target.id)) return;
-        patchEl(target.id, {
-          maskSrc,
-          maskEnabled: true,
-        } as Partial<El>);
-        setError(null);
-      } catch (err) {
-        console.error("Failed to create layer mask from selection:", err);
-        setError(err instanceof Error ? err.message : t("studio.hostStatus.maskFromSelectionFailed", "선택 영역으로 마스크를 만들지 못했습니다."));
-      }
-    })();
+    runStudioCreateLayerMaskFromSelection({
+      outside, selected, activeSurfaceReviewLocked, groups, pixelSel,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      isLatestLayerContentMutationLocked, patchEl, setError, translate: t,
+    });
   }
   function deleteLayerMask() {
     if (
@@ -21299,27 +16512,14 @@ const puppetWarpArmed =
     patchEl(selected.id, { maskEnabled: selected.maskEnabled === false } as Partial<El>);
   }
   function invertLayerMask() {
-    if (
-      selected?.type !== "image" ||
-      !selected.maskSrc ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(selected, groups)
-    ) return;
-    const target = selected;
-    const mutationTicket = captureStudioMutationTicket();
-    void (async () => {
-      const img = await loadStudioPixelEditImage(target.src);
-      const w = img.naturalWidth || img.width;
-      const h = img.naturalHeight || img.height;
-      const maskImg = await loadStudioPixelEditImage(target.maskSrc!);
-      const out = invertLayerMaskAlpha(maskImg, w, h, createStudioPixelEditCanvas);
-      if (!out) return;
-      await yieldStudioPixelEditMainThread();
-      const maskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (isLatestLayerContentMutationLocked(target.id)) return;
-      patchEl(target.id, { maskSrc } as Partial<El>);
-    })();
+    runStudioInvertImageMask({
+      kind: "layer", selected, activeSurfaceReviewLocked, groups,
+      captureStudioMutationTicket, canApplyStudioMutation, isLatestLayerContentMutationLocked,
+      loadSourceImage: (src) => loadStudioPixelEditImage(src),
+      loadMaskImage: (src) => loadStudioPixelEditImage(src),
+      createCanvas: createStudioPixelEditCanvas,
+      patchEl,
+    });
   }
 
   // ── 필터 마스크 브러시 스트로크 굽기 — bakeLayerMaskPaintStroke의 정확한 쌍둥이. 마스크
@@ -21356,7 +16556,7 @@ const puppetWarpArmed =
         { points: pixelPoints, radiusPx, hardness: filterMaskHardness, strength: filterMaskStrength, mode: filterMaskPaintMode },
         createStudioPixelEditCanvas
       );
-      if (!out) throw new Error(t("studio.hostStatus.filterMaskResultCreateFailed", "필터 마스크 결과를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.filterMaskResultCreateFailed", "필터 마스크 결과를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const filterMaskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -21365,7 +16565,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to bake filter mask stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.filterMaskApplyFailed", "필터 마스크 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.filterMaskApplyFailed", "필터 마스크 적용에 실패했어요."));
     } finally {
       setFilterMaskBusy(false);
     }
@@ -21410,27 +16610,14 @@ const puppetWarpArmed =
     patchEl(selected.id, { filterMaskEnabled: selected.filterMaskEnabled === false } as Partial<El>);
   }
   function invertFilterMask() {
-    if (
-      selected?.type !== "image" ||
-      !selected.filterMaskSrc ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(selected, groups)
-    ) return;
-    const target = selected;
-    const mutationTicket = captureStudioMutationTicket();
-    void (async () => {
-      const img = await loadStudioPixelEditImage(target.src);
-      const w = img.naturalWidth || img.width;
-      const h = img.naturalHeight || img.height;
-      const maskImg = await loadStudioPixelEditImage(target.filterMaskSrc!);
-      const out = invertLayerMaskAlpha(maskImg, w, h, createStudioPixelEditCanvas);
-      if (!out) return;
-      await yieldStudioPixelEditMainThread();
-      const filterMaskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (isLatestLayerContentMutationLocked(target.id)) return;
-      patchEl(target.id, { filterMaskSrc } as Partial<El>);
-    })();
+    runStudioInvertImageMask({
+      kind: "filter", selected, activeSurfaceReviewLocked, groups,
+      captureStudioMutationTicket, canApplyStudioMutation, isLatestLayerContentMutationLocked,
+      loadSourceImage: (src) => loadStudioPixelEditImage(src),
+      loadMaskImage: (src) => loadStudioPixelEditImage(src),
+      createCanvas: createStudioPixelEditCanvas,
+      patchEl,
+    });
   }
 
   // ── 복구 브러시/도장 스트로크 굽기 — 스트로크 종료마다 자동 실행(별도 "적용" 버튼 없음, 붓처럼
@@ -21500,7 +16687,7 @@ const puppetWarpArmed =
     } catch (err) {
       if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
       console.error("Failed to bake heal/clone stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.healBrushApplyFailed", "복구 브러시 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.healBrushApplyFailed", "복구 브러시 적용에 실패했어요."));
     } finally {
       if (healCloneAbortRef.current === controller) {
         healCloneAbortRef.current = null;
@@ -21513,22 +16700,12 @@ const puppetWarpArmed =
   // resolveHistoryBrushSource 는 순수 함수라 아무것도 기억하지 않는다 — 이 함수가 결과를 즉시
   // 상태로 저장한다(heal-clone 의 Alt+클릭 핸들러가 오프셋을 1회 계산해 두는 것과 동일한 정신).
   function designateHistoryBrushSource(index: number) {
-    if (
-      masterEditMode ||
-      activeSurfaceReviewLocked ||
-      selected?.type !== "image" ||
-      isEffectivelyLocked(selected, groups)
-    ) return;
-    const snapshot = pagesHistory[index];
-    if (!snapshot) return;
-    const result = resolveHistoryBrushSource(snapshot, activePage.id, selected.id);
-    if (!result.ok) {
-      setError(t("studio.hostStatus.historyBrushSourceMissing", "이 시점엔 같은 레이어가 없어 히스토리 브러시 소스로 지정할 수 없습니다."));
-      return;
-    }
-    setHistoryBrushSourceIndex(index);
-    setHistoryBrushSourceSrc(result.src);
-    setError(null);
+    runStudioDesignateHistoryBrushSource({
+      index, masterEditMode, activeSurfaceReviewLocked, selected, groups,
+      pagesHistory, activePageId: activePage.id, setHistoryBrushSourceIndex,
+      setHistoryBrushSourceSrc, setError,
+      sourceMissingMessage: t("studio.hostStatus.historyBrushSourceMissing", "이 시점엔 같은 레이어가 없어 히스토리 브러시 소스로 지정할 수 없어요."),
+    });
   }
 
   // ── 히스토리 브러시 스트로크 굽기 — 스트로크 종료마다 자동 실행(heal-clone 과 동일하게 별도
@@ -21540,52 +16717,12 @@ const puppetWarpArmed =
     radiusNorm: number;
     points: SelPoint[];
   }) {
-    const target = elementById.get(session.elId);
-    if (
-      !target ||
-      target.type !== "image" ||
-      activeSurfaceReviewLocked ||
-      isEffectivelyLocked(target, groups)
-    ) return;
-    const mutationTicket = captureStudioMutationTicket();
-    const historySrc = historyBrushSourceSrc;
-    if (!historySrc) return; // 굽는 사이 소스가 해제됐으면(요소 전환 등) 조용히 무시 — 방어적.
-    setHistoryBrushBusy(true);
-    try {
-      const [historyImg, currentImg] = await Promise.all([
-        loadStudioPixelEditImage(historySrc),
-        loadStudioPixelEditImage(target.src),
-      ]);
-      const w = currentImg.naturalWidth || currentImg.width;
-      const h = currentImg.naturalHeight || currentImg.height;
-      const dabs = planHistoryBrushDabs(session.points, w, h, {
-        flipX: target.flipped,
-        flipY: target.flippedY,
-      });
-      if (dabs.length === 0) return;
-      const radiusPxDevice = historyBrushRadius * (target.width > 0 ? w / target.width : 1);
-      const out = bakeHistoryBrushStrokeToCanvas(
-        historyImg,
-        currentImg,
-        w,
-        h,
-        dabs,
-        { radiusPx: radiusPxDevice, hardness: historyBrushHardness, opacity: historyBrushOpacity },
-        createStudioPixelEditCanvas
-      );
-      if (!out) throw new Error(t("studio.hostStatus.historyBrushResultCreateFailed", "히스토리 브러시 결과를 만들지 못했습니다."));
-      await yieldStudioPixelEditMainThread();
-      const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (isLatestLayerContentMutationLocked(target.id)) return;
-      patchEl(target.id, { src } as Partial<El>);
-      setError(null);
-    } catch (err) {
-      console.error("Failed to bake history brush stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.historyBrushApplyFailed", "히스토리 브러시 적용에 실패했습니다."));
-    } finally {
-      setHistoryBrushBusy(false);
-    }
+    await runStudioBakeHistoryBrushDragStroke({
+      session, target: elementById.get(session.elId), activeSurfaceReviewLocked, groups,
+      historyBrushSourceSrc, historyBrushRadius, historyBrushHardness, historyBrushOpacity,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      isLatestLayerContentMutationLocked, setHistoryBrushBusy, patchEl, setError, translate: t,
+    });
   }
 
   function createAdvancedFillSelectionMask(
@@ -21593,26 +16730,12 @@ const puppetWarpArmed =
     width: number,
     height: number,
   ): AdvancedFillMaskLike | undefined {
-    if (!pixelSel || !isSelectionUsable(pixelSel)) return undefined;
-    const maskPlan = buildSelectionMaskPlan(pixelSel, width, height, {
-      featherScale: target.width > 0 ? width / target.width : 1,
-      flipX: target.flipped,
-      flipY: target.flippedY,
+    return buildStudioAdvancedFillSelectionMask({
+      pixelSel, target, width, height,
+      createCanvas: createStudioPixelEditCanvas,
+      maskCreateFailedMessage: t("studio.hostStatus.selectionAreaMaskCreateFailed", "선택 영역 마스크를 만들지 못했어요."),
+      maskReadFailedMessage: t("studio.hostStatus.selectionAreaMaskReadFailed", "선택 영역 마스크를 읽지 못했어요."),
     });
-    if (!maskPlan) return undefined;
-    const maskCanvas = rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas) as HTMLCanvasElement | null;
-    if (!maskCanvas) throw new Error(t("studio.hostStatus.selectionAreaMaskCreateFailed", "선택 영역 마스크를 만들지 못했습니다."));
-    try {
-      const context = maskCanvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error(t("studio.hostStatus.selectionAreaMaskReadFailed", "선택 영역 마스크를 읽지 못했습니다."));
-      const rgba = context.getImageData(0, 0, width, height).data;
-      const data = new Uint8Array(width * height);
-      for (let position = 0; position < data.length; position++) data[position] = rgba[position * 4 + 3]!;
-      return { data, width, height };
-    } finally {
-      maskCanvas.width = 0;
-      maskCanvas.height = 0;
-    }
   }
 
   function clearAdvancedFillTapGesture() {
@@ -21625,7 +16748,8 @@ const puppetWarpArmed =
     advancedFillTouchPanRef.current = null;
   }
 
-  function resetAdvancedFillForDocumentReplacement() {
+  function resetDocumentPreviews() {
+    setScrollPreviewDocumentEpoch((epoch) => epoch + 1);
     advancedFillRunIdRef.current += 1;
     advancedFillAbortRef.current?.abort();
     advancedFillAbortRef.current = null;
@@ -21705,9 +16829,9 @@ const puppetWarpArmed =
       setAdvancedFillStatus(
         hadPendingCalculation
           ? hasReusablePreview
-            ? "새 계산을 취소했습니다. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요."
-            : "고급 채우기 계산을 취소했습니다."
-          : "고급 채우기 도구를 해제했습니다.",
+            ? "새 계산을 취소했어요. 이전 채우기 미리보기는 적용하거나 취소할 수 있어요."
+            : "고급 채우기 계산을 취소했어요."
+          : "고급 채우기 도구를 해제했어요.",
       );
       return;
     }
@@ -21718,7 +16842,7 @@ const puppetWarpArmed =
     }
     if (
       hasPendingFillStrokes
-      && advancedFillSettings.referenceScope !== "current"
+      && (advancedFillSettings.referenceScope !== "current" || typeof advancedFillSettings.lassoFill === "string")
       && !flushPendingStrokeCommitsRef.current()
     ) {
       const message = t("studio.hostStatus.lineArtCommitFailed", "마지막 선화를 문서에 확정하지 못했어요. 잠금·동기화 상태를 확인한 뒤 다시 시도해 주세요.");
@@ -21748,14 +16872,17 @@ const puppetWarpArmed =
         entry = resolveEntry();
       }
     }
+    if (entry.mode === "virtual-vector-fill" && typeof advancedFillSettings.lassoFill === "string") {
+      setAdvancedFillStatus(t("studio.lassoEraser.selectRaster", "편집할 래스터 레이어를 선택하세요.")); return;
+    }
     if (entry.mode === "virtual-vector-fill") {
       disarmAllPixelTools();
       setTool("select");
       setMarqueeIds([]);
       const shouldAutoSelectLatestDraw = selected?.type !== "image" && selected?.type !== "draw";
       const readyStatus = entry.target.sourceElementCount > 0
-        ? t("studio.hostFillGuide.vectorReference", { count: entry.target.sourceElementCount }, "표시 중인 벡터 선화 {count}개를 참조합니다. 닫힌 영역을 탭하세요. 적용 전까지 문서는 바뀌지 않습니다.")
-        : t("studio.hostFillGuide.emptyPage", "빈 페이지 전체를 채울 준비가 됐어요. 캔버스를 탭하면 가장 아래에 색 레이어를 만들고, 적용 전까지 문서는 바뀌지 않습니다.");
+        ? t("studio.hostFillGuide.vectorReference", { count: entry.target.sourceElementCount }, "표시 중인 벡터 선화 {count}개를 참조해요. 닫힌 영역을 탭하세요. 적용 전까지 문서는 바뀌지 않아요.")
+        : t("studio.hostFillGuide.emptyPage", "빈 페이지 전체를 채울 준비가 됐어요. 캔버스를 탭하면 가장 아래에 색 레이어를 만들고, 적용 전까지 문서는 바뀌지 않아요.");
       const openInspector = () => {
         if (shouldAutoSelectLatestDraw) {
           for (let i = activeElementsRef.current.length - 1; i >= 0; i -= 1) {
@@ -21819,9 +16946,12 @@ const puppetWarpArmed =
     setAdvancedFillVirtualTarget(null);
     advancedFillVirtualReferenceRef.current = null;
     setTool("select");
-    const readyStatus = automaticallySelected
+    const readyStatus = typeof advancedFillSettings.lassoFill === "string"
+      ? t("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.")
+      : advancedFillSettings.lassoFill ? t("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
+      : automaticallySelected
       ? `‘${target.name || elementLabel(target)}’ 레이어를 선택하고 채우기를 준비했어요. 캔버스의 닫힌 영역을 탭하세요.`
-      : t("studio.hostFillGuide.tapClosedArea", "캔버스의 닫힌 영역을 탭하세요. 적용 전까지는 문서가 바뀌지 않습니다.");
+      : t("studio.hostFillGuide.tapClosedArea", "캔버스의 닫힌 영역을 탭하세요. 적용 전까지는 문서가 바뀌지 않아요.");
     if (selected?.id !== target.id || marqueeIds.length > 0) {
       if (automaticallySelected) {
         advancedFillAutoArmTargetRef.current = { targetId: target.id, status: readyStatus };
@@ -21837,6 +16967,7 @@ const puppetWarpArmed =
   }
 
   function updateAdvancedFillSettings(next: StudioAdvancedFillSettings) {
+    const actionChanged = next.lassoFill !== advancedFillSettingsRef.current.lassoFill;
     advancedFillUserRevisionRef.current += 1;
     advancedFillSettingsRef.current = next;
     setAdvancedFillSettingsState(next);
@@ -21845,9 +16976,10 @@ const puppetWarpArmed =
       .catch(() => setAppSettingsPersistenceState("session-only"));
     invalidateAdvancedFillWork(
       advancedFillBusy
-        ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했습니다. 캔버스를 다시 탭하세요."
-        : "설정이 바뀌어 이전 채우기 미리보기를 취소했습니다. 캔버스를 다시 탭하세요.",
+        ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했어요. 캔버스를 다시 탭하세요."
+        : "설정이 바뀌어 이전 채우기 미리보기를 취소했어요. 캔버스를 다시 탭하세요.",
     );
+    if (actionChanged) setAdvancedFillStatus(null);
   }
 
   function cancelAdvancedFillPreview() {
@@ -21855,8 +16987,8 @@ const puppetWarpArmed =
     const clearDormantVectorTarget = advancedFillPreview?.virtualTarget !== undefined && !advancedFillActive;
     invalidateAdvancedFillWork(
       cancelledBusy
-        ? "진행 중인 계산과 채우기 미리보기를 취소했습니다."
-        : "채우기 미리보기를 취소했습니다.",
+        ? "진행 중인 계산과 채우기 미리보기를 취소했어요."
+        : "채우기 미리보기를 취소했어요.",
     );
     if (clearDormantVectorTarget) {
       setAdvancedFillVirtualTarget(null);
@@ -21881,7 +17013,7 @@ const puppetWarpArmed =
         setAdvancedFillPreview(null);
         setAdvancedFillVirtualTarget(null);
         advancedFillVirtualReferenceRef.current = null;
-        setAdvancedFillStatus("문서 또는 벡터 선화가 바뀌어 오래된 채우기 미리보기를 취소했습니다.");
+        setAdvancedFillStatus("문서나 벡터 선화가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
         return;
       }
       if (advancedFillDocumentUnsupportedReason) {
@@ -21896,7 +17028,7 @@ const puppetWarpArmed =
           noClip: true,
         };
       } catch (error) {
-        const message = resolveStudioVectorReferenceErrorFromCause(error) ?? (error instanceof Error ? error.message : t("studio.hostStatus.vectorFillLayerCreateFailed", "벡터 채색 레이어를 만들지 못했습니다."));
+        const message = resolveStudioVectorReferenceErrorFromCause(error) ?? (error instanceof Error ? error.message : t("studio.hostStatus.vectorFillLayerCreateFailed", "벡터 채색 레이어를 만들지 못했어요."));
         setAdvancedFillStatus(message);
         setError(message);
         return;
@@ -21913,7 +17045,7 @@ const puppetWarpArmed =
       setAdvancedFillVirtualTarget(null);
       advancedFillVirtualReferenceRef.current = null;
       setAdvancedFillActive(false);
-      setAdvancedFillStatus("벡터 선화 아래에 채색 레이어를 추가했습니다. 실행 취소 한 번으로 되돌릴 수 있습니다.");
+      setAdvancedFillStatus("벡터 선화 아래에 채색 레이어를 추가했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
       setError(null);
       return;
     }
@@ -21925,7 +17057,7 @@ const puppetWarpArmed =
       current.src !== preview.originalSrc
     ) {
       setAdvancedFillPreview(null);
-      setAdvancedFillStatus("문서 또는 대상 레이어가 바뀌어 오래된 채우기 미리보기를 취소했습니다.");
+      setAdvancedFillStatus("문서나 대상 레이어가 바뀌어서 오래된 채우기 미리보기를 취소했어요.");
       return;
     }
     if (pageEditLocked || isEffectivelyLocked(current, groups)) {
@@ -21943,31 +17075,20 @@ const puppetWarpArmed =
       advancedFillApplyingRef.current = false;
     }
     setAdvancedFillPreview(null);
-    setAdvancedFillStatus("고급 채우기를 적용했습니다. 실행취소 한 번으로 되돌릴 수 있어요.");
+    setAdvancedFillStatus("고급 채우기를 적용했어요. 실행 취소 한 번으로 되돌릴 수 있어요.");
     if (!advancedFillSettings.continuousFill) setAdvancedFillActive(false);
     setError(null);
   }
 
-  // 탭 채우기와 둘러싸기(래소) 채우기는 같은 호스트 가방·미리보기 계약을 공유한다.
   const studioAdvancedFillRunHost = {
-    advancedFillAbortRef,
-    advancedFillBusy,
-    advancedFillArmed,
-    advancedFillRasterArmed,
-    selected,
-    advancedFillVirtualTarget,
-    setAdvancedFillStatus,
-    captureStudioMutationTicket,
-    pagesHiRef,
-    advancedFillPreview,
-    advancedFillRunIdRef,
-    setAdvancedFillBusy,
-    currentAdvancedFillVectorInput,
-    setAdvancedFillVirtualTarget,
-    advancedFillVirtualReferenceRef,
+    advancedFillAbortRef, advancedFillBusy, advancedFillArmed, advancedFillRasterArmed,
+    selected, advancedFillVirtualTarget, setAdvancedFillStatus,
+    captureStudioMutationTicket, pagesHiRef,
+    advancedFillPreview, advancedFillRunIdRef, setAdvancedFillBusy,
+    currentAdvancedFillVectorInput, setAdvancedFillVirtualTarget, advancedFillVirtualReferenceRef,
     advancedFillSettings,
-    advancedFillRasterLayers,
-    color,
+    advancedFillRasterLayers, color, commit, activeGroupsRef, localHiddenElementIdsRef,
+    advancedFillApplyingRef, activeSurfaceReviewLockedRef, pendingStrokeCommitsRef, t,
     createAdvancedFillSelectionMask,
     canApplyStudioMutation,
     activeElementsRef,
@@ -21986,190 +17107,52 @@ const puppetWarpArmed =
     payload: { position: { x: number; y: number }; frame: SelectionFrame },
     tolerance: number,
   ) {
-    // 드래그 미리보기 실행이 아직 돌고 있으면 커밋 실행이 busy 가드에 막혀 사라진다.
-    // 미리보기는 이 제스처 전용 실행이라, 커밋이 그것을 대체(supersede)하는 것이 맞다.
-    const supersededPreview = advancedFillColorDropPreviewBusyRef.current;
-    if (supersededPreview) {
-      advancedFillColorDropPreviewBusyRef.current = false;
-      advancedFillColorDropPreviewPendingRef.current = null;
-      advancedFillColorDropPreviewToleranceRef.current = null;
-      advancedFillRunIdRef.current += 1;
-      advancedFillAbortRef.current?.abort();
-      advancedFillAbortRef.current = null;
-      setAdvancedFillBusy(false);
-    }
-    const next: StudioAdvancedFillSettings = {
-      ...advancedFillSettingsRef.current,
-      tolerance,
-    };
-    advancedFillUserRevisionRef.current += 1;
-    advancedFillSettingsRef.current = next;
-    setAdvancedFillSettingsState(next);
-    void acquireProductStudioUiPreferencesRepository()
-      .then((repository) => repository.saveAdvancedFillSettings(next))
-      .catch(() => setAppSettingsPersistenceState("session-only"));
-    return bindStudioAdvancedFillRun({
-      ...studioAdvancedFillRunHost,
-      ...(supersededPreview ? { advancedFillBusy: false } : null),
-      // 드래그 미리보기와 같은 기준(원본)에서 최종 허용 오차로 다시 계산한다.
-      // 미리보기 결과에 누적하면 허용 오차가 겹쳐 의도보다 넓게 채워질 수 있다.
-      advancedFillPreview: null,
-      advancedFillSettings: next,
-    })(payload.position, payload.frame);
+    return runStudioAdvancedFillColorDropCommit({
+      payload, tolerance, advancedFillColorDropPreviewBusyRef,
+      advancedFillColorDropPreviewPendingRef, advancedFillColorDropPreviewToleranceRef,
+      advancedFillRunIdRef, advancedFillAbortRef, setAdvancedFillBusy,
+      advancedFillSettingsRef, advancedFillUserRevisionRef, setAdvancedFillSettingsState,
+      setAppSettingsPersistenceState, studioAdvancedFillRunHost,
+    });
   }
 
-  // ColorDrop 드래그 실시간 미리보기 — 드래그 중 허용 오차가 바뀔 때마다 기존 미리보기
-  // 경로(설정 무효화·영속 없이, 원본에서 다시 계산)로 채우기 결과를 다시 그린다.
-  // 설정은 손을 뗄 때(commit)만 바뀌므로 취소하면 시작값이 그대로 남는다.
-  // 동시 실행은 1건으로 제한하고, 실행 중 들어온 요청은 최신 1건만 이어 실행한다.
   function previewAdvancedFillColorDrop(
     payload: { position: { x: number; y: number }; frame: SelectionFrame },
     tolerance: number,
   ) {
-    if (advancedFillColorDropPreviewToleranceRef.current === tolerance) return;
-    if (advancedFillColorDropPreviewBusyRef.current) {
-      advancedFillColorDropPreviewPendingRef.current = { payload, tolerance };
-      return;
-    }
-    advancedFillColorDropPreviewBusyRef.current = true;
-    advancedFillColorDropPreviewToleranceRef.current = tolerance;
-    void bindStudioAdvancedFillRun({
-      ...studioAdvancedFillRunHost,
-      advancedFillBusy: false,
-      advancedFillPreview: null,
-      advancedFillKeepArmed: true,
-      advancedFillSettings: { ...advancedFillSettingsRef.current, tolerance },
-    })(payload.position, payload.frame).finally(() => {
-      advancedFillColorDropPreviewBusyRef.current = false;
-      const pending = advancedFillColorDropPreviewPendingRef.current;
-      advancedFillColorDropPreviewPendingRef.current = null;
-      // 제스처가 아직 드래그 중일 때만 이어서 미리본다. 끝난 제스처의 잔여 요청은 버린다.
-      if (pending && advancedFillColorDropRef.current?.drop.phase === "dragging") {
-        previewAdvancedFillColorDrop(pending.payload, pending.tolerance);
-      }
+    runStudioPreviewAdvancedFillColorDrop({
+      payload, tolerance, advancedFillColorDropPreviewToleranceRef,
+      advancedFillColorDropPreviewBusyRef, advancedFillColorDropPreviewPendingRef,
+      studioAdvancedFillRunHost, advancedFillSettingsRef, advancedFillColorDropRef,
+      retryPreview: previewAdvancedFillColorDrop,
     });
   }
 
-  // ColorDrop 취소(pointercancel·차단) 복원 — 진행 중 미리보기 실행을 중단하고
-  // 드래그가 만든 미리보기를 폐기한다. 설정은 드래그 중 바뀐 적이 없어 시작값이
-  // 그대로 복원되고, 문서도 미리보기는 적용 전 단계라 손대지 않는다.
   function cancelAdvancedFillColorDropPreview() {
-    advancedFillColorDropPreviewPendingRef.current = null;
-    const hadPreviewWork =
-      advancedFillColorDropPreviewBusyRef.current ||
-      advancedFillColorDropPreviewToleranceRef.current !== null;
-    if (advancedFillColorDropPreviewBusyRef.current) {
-      advancedFillColorDropPreviewBusyRef.current = false;
-      advancedFillRunIdRef.current += 1;
-      advancedFillAbortRef.current?.abort();
-      advancedFillAbortRef.current = null;
-      setAdvancedFillBusy(false);
-    }
-    advancedFillColorDropPreviewToleranceRef.current = null;
-    if (hadPreviewWork) {
-      setAdvancedFillPreview(null);
-      setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔습니다.");
-    }
+    runStudioCancelAdvancedFillColorDropPreview({
+      advancedFillColorDropPreviewPendingRef, advancedFillColorDropPreviewBusyRef,
+      advancedFillColorDropPreviewToleranceRef, advancedFillRunIdRef,
+      advancedFillAbortRef, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus,
+    });
   }
 
   // ── 이미지 크롭 적용 — 원본 자연 해상도로 잘라 data URL 교체(파괴적, 히스토리 1건) ──
   // 크롭 후에도 화면상 위치가 유지되도록 src 와 요소 프레임(x/y/width/height)을 한 번의
   // patchEl 로 함께 갱신한다(⌘Z 1회로 원복). 반전(flipX/flipY)·회전 보정은 planCropApply 가 담당.
   async function applyCropToSelectedImage() {
-    if (cropBusy || !cropRect) return;
-    if (selected?.type !== "image") return;
-    if (activeSurfaceReviewLocked || isEffectivelyLocked(selected, groups)) return;
-    if (isCropRectNoop(cropRect)) {
-      setCropRect(null); // 전체 영역 = 자를 것 없음 → 모드만 종료.
-      return;
-    }
-    const target = selected; // await 사이 선택 변경에 흔들리지 않게 스냅샷.
-    const mutationTicket = captureStudioMutationTicket();
-    const rect = cropRect;
-    setCropBusy(true);
-    try {
-      const img = await loadStudioPixelEditImage(target.src);
-      const plan = planCropApply({
-        rect,
-        natural: { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height },
-        frame: { x: target.x, y: target.y, width: target.width, height: target.height, rotation: target.rotation },
-        flipX: target.flipped,
-        flipY: target.flippedY,
-      });
-      if (!plan) throw new Error(t("studio.hostStatus.cropRegionCalcFailed", "크롭 영역을 계산하지 못했습니다."));
-      const out = createStudioPixelEditCanvas(plan.source.sw, plan.source.sh);
-      if (!out) throw new Error(t("studio.hostStatus.cropCanvasCreateFailed", "크롭 캔버스를 만들지 못했습니다."));
-      out.ctx.drawImage(
-        img,
-        plan.source.sx,
-        plan.source.sy,
-        plan.source.sw,
-        plan.source.sh,
-        0,
-        0,
-        plan.source.sw,
-        plan.source.sh
-      );
-      // PNG: 투명 배경(누끼·스티커) 알파를 보존하는 무손실 포맷. Async encode avoids main-thread freeze.
-      await yieldStudioPixelEditMainThread();
-      const src = await encodeStudioPixelEditResultPng(out.canvas);
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (isLatestLayerContentMutationLocked(target.id)) return;
-      patchEl(target.id, {
-        src,
-        x: plan.el.x,
-        y: plan.el.y,
-        width: plan.el.width,
-        height: plan.el.height,
-        // 크롭은 자연 해상도 자체를 바꾸므로 기존 maskSrc(구 해상도 기준)는 정렬이 깨진다 —
-        // 잘못 정렬된 채 남기는 것보다 지우는 편이 안전(재작업 필요, 알려진 한계).
-        maskSrc: target.maskSrc ? undefined : target.maskSrc,
-        maskEnabled: target.maskSrc ? undefined : target.maskEnabled,
-      } as Partial<El>);
-      setCropRect(null);
-      setError(null);
-    } catch (err) {
-      console.error("Failed to apply image crop:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.imageCropFailed", "이미지 크롭에 실패했습니다."));
-    } finally {
-      setCropBusy(false);
-    }
+    await runStudioApplyCropToSelectedImage({
+      cropBusy, cropRect, selected, activeSurfaceReviewLocked, groups,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      isLatestLayerContentMutationLocked, setCropBusy, setCropRect, patchEl, setError, translate: t,
+    });
   }
-  // ── 퍼펫 워프 적용 — "적용" 버튼을 눌러야 실행되는 파괴적 편집(crop과 동일 패턴, heal-clone처럼
-  // 스트로크 종료마다 자동으로 굽지 않는다 — 핀을 여러 번 조정해보고 마음에 들 때 확정한다).
-  // 원본 자연 해상도로 삼각형 메쉬를 워프해 굽고, 결과를 data URL로 교체(patchEl)해 히스토리
-  // 1건(⌘Z 1회)으로 남긴다.
   async function applyPuppetWarpToSelectedImage() {
-    if (puppetWarpBusy || isPuppetWarpNoop(puppetWarpPins)) return;
-    if (selected?.type !== "image") return;
-    if (activeSurfaceReviewLocked || isEffectivelyLocked(selected, groups)) return;
-    const target = selected; // await 사이 선택 변경에 흔들리지 않게 스냅샷(crop/heal-clone과 동일).
-    const mutationTicket = captureStudioMutationTicket();
-    const pins = puppetWarpPins;
-    setPuppetWarpBusy(true);
-    try {
-      const img = await loadStudioPixelEditImage(target.src);
-      const w = img.naturalWidth || img.width;
-      const h = img.naturalHeight || img.height;
-      const out = bakePuppetWarpToCanvas(img, w, h, pins, createStudioPixelEditCanvas, {
-        flipX: target.flipped,
-        flipY: target.flippedY,
-      });
-      if (!out) throw new Error(t("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했습니다."));
-      await yieldStudioPixelEditMainThread();
-      const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (isLatestLayerContentMutationLocked(target.id)) return;
-      patchEl(target.id, { src } as Partial<El>);
-      setPuppetWarpActive(false);
-      setPuppetWarpPins([]);
-      setError(null);
-    } catch (err) {
-      console.error("Failed to apply puppet warp:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.puppetWarpApplyFailed", "퍼펫 워프 적용에 실패했습니다."));
-    } finally {
-      setPuppetWarpBusy(false);
-    }
+    await runStudioApplyPuppetWarpToSelectedImage({
+      puppetWarpBusy, puppetWarpPins, selected, activeSurfaceReviewLocked, groups,
+      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+      isLatestLayerContentMutationLocked, setPuppetWarpBusy, setPuppetWarpActive, setPuppetWarpPins,
+      patchEl, setError, translate: t,
+    });
   }
 
   // 스테이지의 실제 합성 픽셀에서 색을 읽는다.
@@ -22229,26 +17212,15 @@ const puppetWarpArmed =
     };
   }
   function fixedRateStrokePump(): FixedRateStrokeFramePump {
-    drawingFixedRatePumpRef.current ??= createFixedRateStrokeFramePump({
-      requestFrame: (callback) => globalThis.requestAnimationFrame(callback),
-      cancelFrame: (handle) => globalThis.cancelAnimationFrame(handle),
-      // The retained pump never captures render-local drawing settings. This indirection always
-      // invokes the current render's consumer and its generation guard rejects stale callbacks.
-      onFrame: (frameTimeStamp) => drawingFixedRatePumpFrameRef.current(frameTimeStamp),
-      // A scheduler/consumer exception must not escape from rAF and poison the editor event loop.
-      // Fall back to direct samples for the remainder of this stroke.
-      onError: () => {
-        drawingImmediateCausalInputRef.current = true;
-        drawingThinLineInkInputRef.current = null;
-        drawingFixedRateFilterRef.current = null;
-        drawingStabilizerRef.current = null;
-        drawingPrecisionStabilizerBridgeRef.current?.reset();
-        drawingPrecisionStabilizerBridgeRef.current = null;
-        drawingFixedRatePumpClockRef.current = null;
-        drawingFixedRateSampleClockRef.current = null;
+    return acquireStudioFixedRateStrokePump({
+      pumpRef: drawingFixedRatePumpRef, frameCallbackRef: drawingFixedRatePumpFrameRef,
+      onErrorFallback: () => {
+        drawingImmediateCausalInputRef.current = true; drawingThinLineInkInputRef.current = null;
+        drawingFixedRateFilterRef.current = null; drawingStabilizerRef.current = null;
+        drawingPrecisionStabilizerBridgeRef.current?.reset(); drawingPrecisionStabilizerBridgeRef.current = null;
+        drawingFixedRatePumpClockRef.current = null; drawingFixedRateSampleClockRef.current = null;
       },
     });
-    return drawingFixedRatePumpRef.current;
   }
 
   function stopFixedRateStrokePump() {
@@ -22256,26 +17228,13 @@ const puppetWarpArmed =
     drawingFixedRatePumpClockRef.current = null;
   }
 
-  function startFixedRateStrokePump(
-    pointerEvent: PointerEvent,
-    pointerDownFrameTimeStamp: number
-  ) {
-    stopFixedRateStrokePump();
-    if (!drawingFixedRateFilterRef.current) {
-      drawingFixedRateSampleClockRef.current = null;
-      return;
-    }
-    const frameOrigin = pointerDownFrameTimeStamp;
-    drawingFixedRatePumpClockRef.current = createFixedRateStrokeFrameClock(
-      pointerEvent.timeStamp,
-      frameOrigin
-    );
-    drawingFixedRateSampleClockRef.current = createFixedRateStrokeSampleClock(
-      pointerEvent.timeStamp,
-      frameOrigin
-    );
-    drawingLastAuthoritativePointerRef.current = pointerEvent;
-    fixedRateStrokePump().start();
+  function startFixedRateStrokePump(pointerEvent: PointerEvent, pointerDownFrameTimeStamp: number) {
+    runStudioStartFixedRateStrokePump({
+      pointerEvent, pointerDownFrameTimeStamp, stopFixedRateStrokePump,
+      drawingFixedRateFilterRef, drawingFixedRateSampleClockRef,
+      drawingFixedRatePumpClockRef, drawingLastAuthoritativePointerRef,
+      startPump: () => fixedRateStrokePump().start(),
+    });
   }
 
   function releaseDrawingPointerSession() {
@@ -22304,7 +17263,7 @@ const puppetWarpArmed =
     const discardedId = drawingRef.current?.id;
     if (discardedId && pendingStrokeAdmissionRef.current?.has(discardedId)) {
       if (drawingRef.current) pendingStrokeAdmissionRef.current.update(drawingRef.current);
-      pendingStrokeAdmissionRef.current.cancel(discardedId, t("studio.hostStatus.strokeRecoveryKept", "입력 준비 중 접촉이 중단되어 원본을 획 복구에 보관했습니다."));
+      pendingStrokeAdmissionRef.current.cancel(discardedId, t("studio.hostStatus.strokeRecoveryKept", "입력 준비 중 접촉이 중단되어 원본을 획 복구에 보관했어요."));
       drawingRef.current = null;
       releaseDrawingPointerSession();
       stopQuickShapeTracking();
@@ -22471,86 +17430,30 @@ const puppetWarpArmed =
   // entry current so a route/work-key remount deletes an in-progress CRDT draft before releasing
   // pointer capture and the collaboration lease. This path intentionally avoids React state work.
   drawingUnmountCleanupRef.current = () => {
-    const discardedId = drawingRef.current?.id;
-    discardStudioLivingInkStroke(discardedId);
-    discardStudioHokusaiLiveStroke(discardedId);
-    inkMeshLivePreviewRuntimeRef.current?.cancel();
-    cancelAllLiveStrokeBackendAudits();
-    drawingCrdtPublisherRef.current.cancel(discardedId);
-    // Also cancels a terminal packet queue whose DrawEl ref was already released on pointer-up.
-    drawingGesturePreviewPublisherRef.current.cancel();
-    if (discardedId) {
-      try {
-        studioCrdtDocumentRef.current?.deleteStroke(discardedId);
-      } catch {
-        // The room may already be closing; local refs and leases still need deterministic cleanup.
-      }
-    }
-    drawingRef.current = null;
-    perspectiveRayRef.current = null;
-    perspectiveGuideSnapRef.current = null;
-    isometricAxisRayRef.current = null;
-    advancedRulerSnapRef.current = null;
-    stopQuickShapeTracking();
-    releaseDrawingPointerSession();
-    pendingDraftRef.current = null;
-    liveDraftPendingRef.current = null;
-    liveDraftVisualRef.current = null;
-    if (liveDraftRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(liveDraftRafRef.current);
-      liveDraftRafRef.current = null;
-    }
-    cancelGpuPinnedRequestWatchdog();
-    if (gpuLingerRafRef.current) {
-      globalThis.cancelAnimationFrame(gpuLingerRafRef.current);
-      gpuLingerRafRef.current = 0;
-    }
-    resetLiveDraftDirectFlags();
-    gpuLiveInkPinnedRef.current = false;
-    gpuLiveSourceJournalRef.current = null;
-    gpuLiveSourceJournalFirstStrokeIndexRef.current = 0;
-    gpuLiveOperationOrderKeyRef.current = null;
-    gpuLiveAcceptedRequestIdRef.current = null;
-    gpuFinalReceiptStrokeRef.current = null;
-    gpuFinalReceiptRequestIdRef.current = null;
-    gpuFinalReceiptRequestIdsRef.current.clear();
-    gpuFinalCrdtPublishedRequestIdsRef.current.clear();
-    liveInkOverlayRendererRef.current.resetActive();
-    liveStampOverlayRendererRef.current.resetActive();
-    liveDynamicBrushOverlayRendererRef.current.resetActive();
-    liveRetainedMediaOverlayRendererRef.current.resetActive();
-    liveWetInkOverlayRendererRef.current.resetActive();
-    endPredictedInkTail();
-    if (liveDrawPressureRafRef.current) {
-      globalThis.cancelAnimationFrame(liveDrawPressureRafRef.current);
-      liveDrawPressureRafRef.current = 0;
-    }
-    liveDrawPressureRef.current = null;
-    liveDrawPressureStoreRef.current.value = null;
-    endLiveResourceEdit();
+    runStudioDrawingUnmountCleanup({
+      drawingRef, discardStudioLivingInkStroke, discardStudioHokusaiLiveStroke,
+      inkMeshLivePreviewRuntimeRef, cancelAllLiveStrokeBackendAudits,
+      drawingCrdtPublisherRef, drawingGesturePreviewPublisherRef, studioCrdtDocumentRef,
+      perspectiveRayRef, perspectiveGuideSnapRef, isometricAxisRayRef, advancedRulerSnapRef,
+      stopQuickShapeTracking, releaseDrawingPointerSession, pendingDraftRef,
+      liveDraftPendingRef, liveDraftVisualRef, liveDraftRafRef, cancelGpuPinnedRequestWatchdog,
+      gpuLingerRafRef, resetLiveDraftDirectFlags, gpuLiveInkPinnedRef,
+      gpuLiveSourceJournalRef, gpuLiveSourceJournalFirstStrokeIndexRef,
+      gpuLiveOperationOrderKeyRef, gpuLiveAcceptedRequestIdRef,
+      gpuFinalReceiptStrokeRef, gpuFinalReceiptRequestIdRef,
+      gpuFinalReceiptRequestIdsRef, gpuFinalCrdtPublishedRequestIdsRef,
+      liveInkOverlayRendererRef, liveStampOverlayRendererRef,
+      liveDynamicBrushOverlayRendererRef, liveRetainedMediaOverlayRendererRef,
+      liveWetInkOverlayRendererRef, endPredictedInkTail, liveDrawPressureRafRef,
+      liveDrawPressureRef, liveDrawPressureStoreRef, endLiveResourceEdit,
+    });
   };
   function noteQuickShapePointerMoved(pos: { x: number; y: number }) {
-    const anchor = quickShapeStillAnchorRef.current;
-    if (!anchor) return; // 무장 안 됨 — 저비용 no-op
-    if (!quickShapeConvertedRef.current) {
-      const source = quickShapeSourcePointsRef.current;
-      const lastX = source[source.length - 2];
-      const lastY = source[source.length - 1];
-      if (
-        lastX === undefined
-        || lastY === undefined
-        || Math.hypot(pos.x - lastX, pos.y - lastY) > 1e-3
-      ) {
-        source.push(pos.x, pos.y);
-      }
-    }
-    const radius = QUICKSHAPE_STILL_RADIUS_PX / effScale;
-    if (Math.hypot(pos.x - anchor.x, pos.y - anchor.y) > radius) {
-      quickShapeStillAnchorRef.current = pos;
-      quickShapeStableSourceLengthRef.current = quickShapeSourcePointsRef.current.length;
-      // onStageMove(포인터 이벤트 핸들러) 안에서만 갱신한다.
-      quickShapeStillElapsedRef.current = 0;
-    }
+    advanceStudioQuickShapePointerMove({
+      pos, effScale, stillAnchorRef: quickShapeStillAnchorRef, convertedRef: quickShapeConvertedRef,
+      sourcePointsRef: quickShapeSourcePointsRef, stableSourceLengthRef: quickShapeStableSourceLengthRef,
+      stillElapsedRef: quickShapeStillElapsedRef,
+    });
   }
   // globalThis.setInterval 콜백으로만 등록된다(startQuickShapeTracking 참고).
   function runQuickShapeTick() {
@@ -22661,83 +17564,11 @@ const puppetWarpArmed =
     e: Konva.KonvaEventObject<MouseEvent | TouchEvent>,
     stagePointerEvent: PointerEvent,
   ): boolean {
-    if (
-      !bubbleShapeArmed
-      || selected?.type !== "bubble"
-      || isSpacePressed
-      || e.target.getParent() instanceof KonvaRuntime.Transformer
-    ) {
-      return false;
-    }
-    const pos = e.target.getStage()?.getRelativePointerPosition();
-    if (!pos) return true;
-    const local = bubbleShapeCanvasPointToLocal(pos.x, pos.y, {
-      x: selected.x,
-      y: selected.y,
-      rotation: selected.rotation,
+    return runStudioBubbleShapePointerDown({
+      event: e, stagePointerEvent, bubbleShapeArmed, selected, isSpacePressed, effScale,
+      bubbleShapeHandles, bubbleShapeDragRef, patchEl, setBubbleShapeSelectedPointIndex,
+      announceDrawingShortcut, translate: t,
     });
-    const tolerance = 14 / effScale;
-    const hitIdx = hitTestNodeHandle(local, bubbleShapeHandles, tolerance);
-    if (hitIdx !== null) {
-      if (e.evt.altKey) {
-        const removed = removeBubbleShapePoint(selected.customShapePoints ?? [], hitIdx);
-        if (removed.changed) {
-          patchEl(selected.id, { customShapePoints: removed.points } as Partial<El>);
-          const nextCount = removed.points.length / 2;
-          setBubbleShapeSelectedPointIndex(Math.min(hitIdx, nextCount - 1));
-          announceDrawingShortcut(`말풍선 외곽선 점 삭제 · ${nextCount}개`);
-        } else if (removed.outcome === "minimum-points") {
-          announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요합니다"));
-        }
-        return true;
-      }
-      setBubbleShapeSelectedPointIndex(hitIdx);
-      const session = beginNodeDrag(
-        selected.customShapePoints ?? [],
-        undefined,
-        hitIdx,
-        "move",
-        local,
-      );
-      if (session) {
-        const pointerId = Number.isFinite(stagePointerEvent.pointerId)
-          ? stagePointerEvent.pointerId
-          : 1;
-        const nativeTarget = stagePointerEvent.currentTarget as
-          | (EventTarget & {
-              releasePointerCapture?: (capturedPointerId: number) => void;
-              setPointerCapture?: (capturedPointerId: number) => void;
-            })
-          | null;
-        let captureTarget: BubbleShapePointerCaptureTarget | null = null;
-        if (nativeTarget?.setPointerCapture) {
-          try {
-            nativeTarget.setPointerCapture(pointerId);
-            captureTarget = nativeTarget;
-          } catch {
-            // Some WebViews expose Pointer Events but reject capture for synthesized mouse input.
-          }
-        }
-        bubbleShapeDragRef.current = {
-          captureTarget,
-          elId: selected.id,
-          pointerId,
-          session,
-        };
-      }
-    } else if (e.evt.shiftKey) {
-      const inserted = insertBubbleShapePointAtClosestSegment(
-        selected.customShapePoints ?? [],
-        local.x,
-        local.y,
-      );
-      if (inserted.changed && inserted.pointIndex !== null) {
-        patchEl(selected.id, { customShapePoints: inserted.points } as Partial<El>);
-        setBubbleShapeSelectedPointIndex(inserted.pointIndex);
-        announceDrawingShortcut(`말풍선 외곽선 점 추가 · ${inserted.points.length / 2}개`);
-      }
-    }
-    return true;
   }
 
   function handleStudioPointCommentStageDown(
@@ -22752,7 +17583,7 @@ const puppetWarpArmed =
     // Figma식 자유 위치 댓글 핀: 무장 상태의 첫 캔버스 클릭이 point 앵커를 확정하고 소비된다.
     if (canvasInteractionBlocked) {
       stopStudioCommentPlacementSession();
-      announceDrawingShortcut("댓글 핀을 배치할 수 없는 문서 상태입니다");
+      announceDrawingShortcut("댓글 핀을 배치할 수 없는 문서 상태예요");
       return true;
     }
     if (
@@ -22782,7 +17613,7 @@ const puppetWarpArmed =
       setCommentsOpen(false);
     } else {
       stopStudioCommentPlacementSession();
-      announceDrawingShortcut("댓글 위치를 확인하지 못해 배치를 종료했습니다");
+      announceDrawingShortcut("댓글 위치를 확인하지 못해서 배치를 끝냈어요");
     }
     return true;
   }
@@ -22794,37 +17625,13 @@ const puppetWarpArmed =
     forceCircle: boolean;
     captureFallback: Element | null;
   }): boolean {
-    if (
-      pendingPixelSelectionRasterGestureRef.current
-      || pixelMarqueeRasterPreparationAbortRef.current === null
-    ) return false;
-    const pointerId = Number.isFinite(input.event.pointerId) ? input.event.pointerId : 1;
-    const captureTarget = input.event.target instanceof Element
-      ? input.event.target
-      : input.captureFallback;
-    pendingPixelSelectionRasterGestureRef.current = {
-      runId: pixelMarqueeRasterPreparationRunIdRef.current,
-      pointerId,
-      tool: input.tool,
-      forceCircle: input.forceCircle,
-      combine: resolveSelectionCombineOverride(
-        pixelCombine,
-        { shift: input.event.shiftKey, alt: input.event.altKey },
-        isSelectionUsable(pixelSelRef.current),
-      ),
-      start: { x: input.position.x, y: input.position.y },
-      current: { x: input.position.x, y: input.position.y },
-      shift: input.event.shiftKey,
-      alt: input.event.altKey,
-      released: false,
-      cancelled: false,
-      captureTarget,
-    };
-    try {
-      captureTarget?.setPointerCapture(pointerId);
-    } catch {
-      // Global capture-phase pointerup remains the safety net without pointer capture.
-    }
+    if (pendingPixelSelectionRasterGestureRef.current || pixelMarqueeRasterPreparationAbortRef.current === null) return false;
+    const gesture = createStudioPendingPixelSelectionRasterGesture({
+      ...input, runId: pixelMarqueeRasterPreparationRunIdRef.current,
+      pixelCombine, currentSelection: pixelSelRef.current,
+    });
+    pendingPixelSelectionRasterGestureRef.current = gesture;
+    try { gesture.captureTarget?.setPointerCapture(gesture.pointerId); } catch { /* pointerup fallback */ }
     announceDrawingShortcut("선택 대상을 준비하는 동안 첫 제스처를 안전하게 이어갈게요");
     return true;
   }
@@ -22834,53 +17641,18 @@ const puppetWarpArmed =
     event: PointerEvent;
     position: { x: number; y: number };
   }): boolean {
-    const preparation = studioRasterRetouchPreparationRef.current;
-    if (!preparation || pendingRasterRetouchGestureRef.current) return false;
-    const gesture = beginStudioPendingRasterRetouchGesture({
-      liquifyMode,
-      pageId: currentPageIdRef.current,
-      point: input.position,
-      pointer: input.event,
-      runId: preparation.runId,
-      tool: preparation.tool,
+    return runStudioJournalPendingRasterRetouchGesture({
+      preparation: studioRasterRetouchPreparationRef.current, pendingGestureRef: pendingRasterRetouchGestureRef,
+      captureTargetRef: pendingRasterRetouchCaptureTargetRef, liquifyMode, currentPageId: currentPageIdRef.current,
+      position: input.position, event: input.event, captureFallback: input.captureFallback, announceDrawingShortcut,
     });
-    if (!gesture) return false;
-    const captureTarget = input.event.target instanceof Element
-      ? input.event.target
-      : input.captureFallback;
-    pendingRasterRetouchGestureRef.current = gesture;
-    pendingRasterRetouchCaptureTargetRef.current = captureTarget;
-    try {
-      captureTarget?.setPointerCapture(gesture.pointerId);
-    } catch {
-      // The global capture-phase pointerup listener remains the safety net without capture.
-    }
-    announceDrawingShortcut("편집용 복사본을 준비하는 동안 첫 리터치 횟을 안전하게 이어갈게요");
-    return true;
   }
 
   /** One-shot CSP erase-to-intersection. Returns true when the pointer event is consumed. */
   function applyVectorEraseToIntersectionAt(x: number, y: number): boolean {
-    const planned = planStudioVectorEraseToIntersectionApply({
-      elements,
-      point: { x, y },
-      allocateId: uid,
-      isEditable: (el) =>
-        !isEffectivelyLocked(el, groups) && !isEffectivelyHidden(el, groups),
+    return runStudioVectorEraseToIntersectionAt({
+      x, y, elements, groups, allocateId: uid, commit, setError, announceDrawingShortcut,
     });
-    if (!planned.ok) {
-      setError(resolveStudioVectorEraseResult(planned) ?? planned.reason);
-      return true;
-    }
-    if (!commit(planned.nextElements)) return true;
-    announceDrawingShortcut(
-      planned.pieceCount === 0
-        ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · 선 삭제`
-        : planned.pieceCount === 1
-          ? `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · 구간 정리`
-          : `${STUDIO_ERASE_TO_INTERSECTION_LABEL} · ${planned.pieceCount}조각`
-    );
-    return true;
   }
 
     const finishQueuedStudioDrawingPointerRef: {
@@ -23247,7 +18019,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
       persistPendingStrokeEmergencyAutosaveRef.current("pointerup"),
     perspectiveRayRef,
     perspectiveGuideSnapRef,
-    pickCanvasColorAt,
+    pickCanvasColorAt, gapRepairPenTargetId: gapPen.targetId,
     pixelBrushRadius,
     pixelCombine,
     pixelDragRef,
@@ -23462,22 +18234,11 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     });
   }, [activeCatalogBrush.id, catalogInputScope, catalogSelectionRevision, canvasInteractionBlocked, collaborationAccessRef, tool, replayPendingCatalogGesture, initialRecoveryAdmission, autosaveKey]);
 
-
   function startCanvasEditText(id: string) {
-    const element = elementById.get(id);
-    const knownGroup =
-      element?.groupId &&
-      groups.some((group) => group.id === element.groupId)
-        ? element.groupId
-        : null;
-    if (knownGroup && activeGroupIdRef.current !== knownGroup) {
-      applyGroupSelectionState(
-        planGroupEnter({ items: elements, groups, clickedId: id })
-      );
-      announceDrawingShortcut("그룹 내부 편집 · 다시 더블클릭하면 텍스트를 편집해요");
-      return;
-    }
-    void startEditText(id);
+    runStudioStartCanvasEditText({
+      id, element: elementById.get(id), elements, groups, activeGroupIdRef, applyGroupSelectionState,
+      announceDrawingShortcut, startEditText: (targetId) => { void startEditText(targetId); },
+    });
   }
 
   async function startEditText(id: string) {
@@ -23503,73 +18264,11 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   }
 
   function commitEditText(finalValue: string) {
-    if (editing?.pendingText) {
-      if (!editing.canInsert?.()) return t("studio.hostStatus.newTextAuthorityChanged", "원고나 편집 권한이 바뀌어 글자를 추가할 수 없습니다.");
-      if (!finalValue.trim()) return;
-      if (!addEl({ ...editing.pendingText, text: finalValue })) return t("studio.hostStatus.newTextInsertFailed", "지금은 원고에 글자를 추가할 수 없습니다.");
-      setEditing(null); return;
-    }
-    try {
-      if (editing) {
-        const el = elementById.get(editing.id);
-        // 말풍선은 텍스트가 넘치지 않게 높이를 자동 확장(수동으로 키운 크기는 보존) — 단,
-        // autoShrinkText(크기 고정 모드)가 켜져 있으면 높이는 건드리지 않는다(렌더 시점에
-        // fitBubbleFontSize가 폰트 크기를 알아서 줄인다).
-        //
-        // 측정 노드는 **실제 렌더 KText와 완전히 같은 속성**으로 만들어야 한다. 예전에는
-        // lineHeight 1.1(실제 1.25~1.4)·fontStyle 미지정(실제 bold)·width `-36`(실제 패딩
-        // 2×bHPad)·높이 여유 `+28`(실제 상하 패딩 합)이라 블록 높이를 항상 과소평가했고,
-        // Konva.Text는 고정 height를 넘는 줄을 경고 없이 버려 대사가 조용히 잘렸다.
-        // 기본값·패딩은 전부 studio-bubble-text-fit 단일 소스에서 가져온다.
-        let height: number | undefined;
-        if (el && el.type === "bubble" && !el.autoShrinkText) {
-          const fontSize = resolveBubbleFontSize(el.fontSize);
-          const fontFamily = resolveBubbleFontFamily(el.font);
-          const fontStyle = resolveBubbleFontStyle(el.fontStyle);
-          const lineHeight = resolveBubbleLineHeight({
-            lineHeight: el.lineHeight,
-            vertical: el.vertical,
-            theme: webtoonTheme,
-          });
-          const letterSpacing = bubbleLetterSpacing(webtoonTheme);
-          if (el.vertical) {
-            // 세로쓰기는 열 조판이라 가로 KText로 잴 수 없다 — 세로 코어를 쓰는 공유 계산.
-            height = fitBubbleBoxHeightToText({
-              text: finalValue,
-              boxWidth: el.width,
-              fontSize,
-              fontFamily,
-              fontStyle,
-              lineHeight,
-              letterSpacing,
-              vertical: true,
-              // blockAlign은 열 안 정렬일 뿐이라 "들어가느냐" 판정에는 영향이 없다(코어 계약).
-              minHeight: el.height,
-            });
-          } else {
-            const measure = new KonvaRuntime.Text({
-              text: finalValue || " ",
-              width: bubbleTextBoxWidth(el.width, fontSize),
-              fontSize,
-              fontFamily,
-              fontStyle,
-              align: el.align ?? "center",
-              lineHeight,
-              letterSpacing,
-            });
-            height = Math.max(
-              el.height,
-              Math.ceil(measure.height()) + bubbleVerticalPaddingTotal(fontSize)
-            );
-            measure.destroy();
-          }
-        }
-        patchEl(editing.id, { text: finalValue, ...(height !== undefined ? { height } : {}) } as Partial<El>);
-      }
-      setEditing(null);
-    } finally {
-      endLiveResourceEdit();
-    }
+    return runStudioCommitEditText({
+      finalValue, editing, elementById, webtoonTheme, addEl, patchEl, setEditing, endLiveResourceEdit,
+      authorityChangedMessage: t("studio.hostStatus.newTextAuthorityChanged", "원고나 편집 권한이 바뀌어 글자를 추가할 수 없어요."),
+      insertFailedMessage: t("studio.hostStatus.newTextInsertFailed", "지금은 원고에 글자를 추가할 수 없어요."),
+    });
   }
 
   function cancelEditText() {
@@ -23597,28 +18296,13 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     });
   }
 
-  async function captureReadyStageForHistoryPage(
-    page: PageState,
-    historyIndex: number
-  ): Promise<Konva.Stage> { const captureGeneration = studioRevisionProjectGenerationRef.current;
-    if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error(hostErrorText("studio.hostError.sharedDocRequiredTimelapse", "공동 문서를 불러온 뒤 타임랩스를 만들 수 있어요."));
-    }
-    const {
-      collectStudioCaptureAssetSources,
-      waitForStudioCaptureReady,
-    } = await loadStudioCaptureReadinessRuntime();
-    const renderKey = `${page.id}:${historyIndex}`;
-    return waitForStudioCaptureReady({
-      pageId: renderKey, sourcePage: page, workAssetHydrator: studioWorkAssetHydrator, getMaster: () => captureCommitRef.current.master, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, expectedDocumentGeneration: captureGeneration,
-      getRenderedPageId: () => {
-        const committed = captureCommitRef.current;
-        return committed.timelapse && !committed.masterEditMode
-          ? `${committed.pageId}:${committed.historyIndex}`
-          : null;
-      },
-      getStage: () => stageRef.current,
-      assetSources: collectStudioCaptureAssetSources(page, captureCommitRef.current.master),
+  async function captureReadyStageForHistoryPage(page: PageState, historyIndex: number): Promise<Konva.Stage> {
+    const { runStudioCaptureReadyStageForHistoryPage } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    return runStudioCaptureReadyStageForHistoryPage({
+      page, historyIndex, studioRevisionProjectGenerationRef,
+      ensureSharedDocumentAvailableForExport, studioWorkAssetHydrator,
+      captureCommitRef, stageRef,
+      sharedDocRequiredMessage: () => hostErrorText("studio.hostError.sharedDocRequiredTimelapse", "공동 문서를 불러온 뒤 타임랩스를 만들 수 있어요."),
     });
   }
 
@@ -23633,103 +18317,24 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   }
 
   function openLocalStudioFormalSave(): boolean {
-    const context = localStudioProjectForSave();
-    if (!context) {
-      setError(bi("이 원고가 속한 프로젝트를 찾지 못했습니다. 내 작업에서 다시 열어 주세요.", "The project for this document could not be found. Reopen it from My work."));
-      return false;
-    }
-    const profile = studioSaveProfileForProject(window.localStorage, context.project.id);
-    setFormalSaveProjectTitle(context.project.title);
-    setFormalSaveFirstSave(studioSaveProfileNeedsDestination(profile));
-    setFormalSaveError(null);
-    setFormalSaveOpen(true);
-    return true;
+    return runStudioOpenLocalFormalSave({
+      context: localStudioProjectForSave(),
+      storage: typeof window !== "undefined" ? window.localStorage : null,
+      setError, setFormalSaveProjectTitle, setFormalSaveFirstSave,
+      setFormalSaveError, setFormalSaveOpen, bi,
+    });
   }
 
   async function saveLocalStudioProjectFile(): Promise<void> {
-    if (formalSaveInFlightRef.current || typeof window === "undefined") return;
-    const context = localStudioProjectForSave();
-    if (!context) {
-      setFormalSaveError(bi("프로젝트 정보를 읽지 못했습니다. 내 작업에서 다시 열어 주세요.", "Project information could not be read. Reopen it from My work."));
-      return;
-    }
-    formalSaveInFlightRef.current = true;
-    setFormalSaveBusy(true);
-    setFormalSaveError(null);
-    try {
-      // The picker must be opened before any OPFS/SQLite await so the original click or shortcut
-      // remains a valid browser user activation.
-      const target = formalSaveTargetRef.current
-        ?? await chooseStudioProjectPackageSaveTarget(
-          studioProjectPackageFileName(context.project.title),
-          window,
-        );
-      formalSaveTargetRef.current = target;
-      const { buildStudioProjectPackageWithWorkspace } = await import("./save-first/studio-project-package-with-workspace");
-      if (pendingStrokeCommitsRef.current) {
-        flushSync(() => flushPendingStrokeCommitsRef.current());
-      }
-      const documents = readStudioProjectDocuments(
-        window.localStorage,
-        context.project.id,
-      ).documents;
-      const profile = ensureStudioSaveProfile(window.localStorage, context.project.id, {
-        provider: "browser",
-        autoSave: true,
-        createVersions: true,
-        target: window,
-      });
-      const submissions = readStudioSubmissions(window.localStorage).submissions.filter(
-        (submission) => submission.projectId === context.project.id,
-      );
-      const currentSnapshot = currentStudioProjectSnapshot();
-      const { packageResult } = await buildStudioProjectPackageWithWorkspace({
-        storage: window.localStorage,
-        project: context.project,
-        documents,
-        profile,
-        submissions,
-        authUserId: studioAuthUserId,
-        currentSnapshots: { [context.documentId]: currentSnapshot },
-      });
-      const method = await writeStudioProjectPackageToTarget(packageResult, target);
-      upsertStudioStorageBinding(window.localStorage, context.project.id, {
-        id: "local-file:canonical",
-        provider: "local-file",
-        role: "canonical",
-        syncState: "pending",
-      }, { target: window });
-      const saved = recordStudioManualSave(window.localStorage, context.project.id, {
-        target: window,
-      });
-      markStudioStorageBindingSynced(
-        window.localStorage,
-        context.project.id,
-        "local-file:canonical",
-        {
-          remotePath: packageResult.fileName,
-          byteLength: packageResult.blob.size,
-          revision: saved.revision,
-        },
-        { target: window },
-      );
-      setFormalSaveFirstSave(false);
-      setFormalSaveOpen(false);
-      announceDrawingShortcut(method === "file-picker"
-        ? bi("편집 가능한 프로젝트 원본을 저장했습니다.", "Saved the editable project original.")
-        : bi("편집 가능한 프로젝트 원본을 다운로드했습니다.", "Downloaded the editable project original."));
-    } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === "AbortError")) {
-        formalSaveTargetRef.current = null;
-        setFormalSaveError(cause instanceof Error && cause.message.trim()
-          ? cause.message.trim().slice(0, 500)
-          : bi("프로젝트 원본을 저장하지 못했습니다. 임시 자동저장본은 유지됩니다.", "The project original could not be saved. The temporary autosave remains available."));
-        setFormalSaveOpen(true);
-      }
-    } finally {
-      formalSaveInFlightRef.current = false;
-      setFormalSaveBusy(false);
-    }
+    await runStudioSaveLocalProjectFile({
+      context: localStudioProjectForSave(),
+      storage: typeof window !== "undefined" ? window.localStorage : null,
+      targetWindow: typeof window !== "undefined" ? window : undefined,
+      studioAuthUserId, formalSaveInFlightRef, formalSaveTargetRef,
+      pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, currentStudioProjectSnapshot,
+      setFormalSaveBusy, setFormalSaveError, setFormalSaveFirstSave, setFormalSaveOpen,
+      announceDrawingShortcut, bi,
+    });
   }
 
   function openLocalStudioPersonalDrive(): void {
@@ -23842,17 +18447,10 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     announceDrawingShortcut("모든 레이어 선택");
   }
   function deselectForEdit() {
-    if (pixelTool || pixelSel) {
-      setPixelTool(null);
-      commitPixelSelectionState(null, "clear");
-      clearPolyLassoDraft();
-      announceDrawingShortcut("픽셀 선택 해제");
-      return;
-    }
-    setSelectedId(null);
-    setMarqueeIds([]);
-    setEyedropperActive(false);
-    announceDrawingShortcut("선택 해제");
+    runStudioDeselectForEdit({
+      pixelTool, pixelSel, setPixelTool, commitPixelSelectionState, clearPolyLassoDraft,
+      setSelectedId, setMarqueeIds, setEyedropperActive, announceDrawingShortcut,
+    });
   }
   function invertSelectionForEdit() {
     if (selected?.type !== "image" || !isSelectionUsable(pixelSel)) return;
@@ -23890,21 +18488,14 @@ function clearSelectionForEdit() {
   // implementation. The audit measured all three at 3+ actions because the only
   // path was 선택 → 속성 탭 → 스크롤 (`docs/rewrite/ux-audit-v5.md` §2.2).
   function toggleSelectedClippingMask() {
-    if (!selected || selected.type === "frame") {
-      setError("클리핑할 레이어를 먼저 선택하세요.");
-      return;
-    }
-    const clipped = selected.clipBelow === true;
-    if (!patchEl(selected.id, { clipBelow: !clipped } as Partial<El>)) {
-      setError(t("studio.hostStatus.lockedLayerClippingBlocked", "잠긴 레이어는 클리핑을 바꿀 수 없어요. 잠금을 해제한 뒤 다시 시도하세요."));
-      return;
-    }
-    setError(null);
-    announceDrawingShortcut(clipped ? "아래 레이어 클리핑 해제" : "아래 레이어에 클리핑");
+    runStudioToggleSelectedClippingMask({
+      selected, setError, patchEl, announceDrawingShortcut,
+      lockedMessage: t("studio.hostStatus.lockedLayerClippingBlocked", "잠긴 레이어는 클리핑을 바꿀 수 없어요. 잠금을 해제한 뒤 다시 시도하세요."),
+    });
   }
   function openSelectedLayerAdjustments() {
     openInspectorRoute({ primary: "properties", image: "quick" });
-    announceDrawingShortcut("레이어 보정 — 레벨과 톤 커브가 여기 있어요");
+    announceDrawingShortcut("레이어 보정: 레벨과 톤 커브가 여기 있어요");
   }
   function openSelectedLayerMask() {
     openInspectorRoute({ primary: "properties", image: "mask" });
@@ -23916,7 +18507,6 @@ function clearSelectionForEdit() {
     if (kind === "color-range") return null;
     return kind === "circle" ? "ellipse" : kind;
   }
-
   function isPixelSelectionActivationActive(kind: PixelSelectionActivationKind): boolean {
     if (kind === "color-range") return colorRangePickActive;
     const requestedTool = pixelSelectionToolForActivation(kind);
@@ -24157,7 +18747,7 @@ function clearSelectionForEdit() {
       disarmAllPixelTools();
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(preparationError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.pixelSelectionRasterPrepareFailed", "픽셀 선택용 래스터 복사본을 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.pixelSelectionRasterPrepareFailed", "픽셀 선택용 래스터 복사본을 준비하지 못했어요."));
     } finally {
       if (runId === pixelMarqueeRasterPreparationRunIdRef.current) {
         if (pixelMarqueeRasterPreparationActivationRef.current?.runId === runId) {
@@ -24178,9 +18768,7 @@ function clearSelectionForEdit() {
     activatePixelSelectionToolFromInspector(kind);
   }
 
-  function activatePixelSelectionToolFromInspector(
-    kind: PixelSelectionActivationKind,
-  ): void {
+  function activatePixelSelectionToolFromInspector(kind: PixelSelectionActivationKind, intent?: "gap-repair"): void {
     if (pixelBusy && pixelMarqueeRasterPreparationAbortRef.current === null) {
       announceDrawingShortcut("현재 픽셀 작업을 마친 뒤 선택 도구를 바꿀 수 있어요");
       return;
@@ -24189,7 +18777,7 @@ function clearSelectionForEdit() {
       setError("현재 작업면의 검토 잠금을 먼저 해제하세요.");
       return;
     }
-    const wasActive = isPixelSelectionActivationActive(kind);
+    const wasActive = isPixelSelectionActivationActive(kind) && (intent === "gap-repair") === Boolean(gapPen.targetId);
     disarmAllPixelTools();
     setTool("select");
     setMenu(null);
@@ -24198,89 +18786,28 @@ function clearSelectionForEdit() {
       setError("선택한 이미지 레이어의 편집 잠금을 먼저 해제하거나 다른 이미지를 선택하세요.");
       return;
     }
-    const editableRasterCount = elements.filter(
-      (element) =>
-        element.type === "image"
-        && !isEffectivelyHidden(element, groups)
-        && !isEffectivelyLocked(element, groups)
-        && !studioWorkAssetDestructiveEditReason(element)
-        && !studioLinked3dPassDestructiveEditReason(element)
-        && !element.isAnimatedGif
-        && (element.frames?.length ?? 0) <= 1,
-    ).length;
+    if (intent === "gap-repair" && !gapPen.arm()) return;
+    const editableRasterCount = countStudioEditableRasterTargets(elements, groups);
     if (editableRasterCount === 0) {
       void preparePixelMarqueeRasterTarget(kind);
       return;
     }
     applyPixelSelectionActivation(kind);
   }
-  /**
-   * 픽셀 도구 무장 전 대상 확보(2026-07-24) — 편집 가능한 이미지가 이미 선택돼 있으면 그대로 쓰고,
-   * 아니면 페이지에 편집 가능한 이미지가 "딱 한 장"일 때 그것을 자동 선택한다(가장 흔한 상황에서
-   * 버튼이 그냥 눌리게 한다). 여러 장이면 어느 것을 쓸지 알 수 없으므로 조용히 무시하지 않고
-   * 무엇을 해야 하는지 안내한다 — 예전에는 아무 반응이 없어 "고장난 버튼"처럼 보였다.
-   */
   function ensurePixelToolTarget(toolLabel: string): ImageEl | null {
-    if (activeSurfaceReviewLocked) {
-      setError("현재 작업면의 검토 잠금을 먼저 해제하세요.");
-      return null;
-    }
-    if (selected?.type === "image") {
-      if (selectedImageMutationLocked) {
-        setError("선택한 이미지 레이어의 편집 잠금을 먼저 해제하세요.");
-        return null;
-      }
-      return selected;
-    }
-    const candidates = elements.filter(
-      (el): el is ImageEl =>
-        el.type === "image"
-        && !isEffectivelyHidden(el, groups)
-        && !isEffectivelyLocked(el, groups)
-        && !studioLinked3dPassDestructiveEditReason(el)
-        && !studioWorkAssetDestructiveEditReason(el)
-    );
-    if (candidates.length === 1) {
-      setMarqueeIds([]);
-      setSelectedId(candidates[0]!.id);
-      setError(null);
-      return candidates[0]!;
-    }
-    setError(
-      candidates.length === 0
-        ? `${toolLabel}은(는) 이미지 레이어에 적용해요. 이미지를 먼저 추가하세요.`
-        : `${toolLabel} 대상을 먼저 고르세요 — 편집 가능한 이미지가 ${candidates.length}장 있어요.`
-    );
-    return null;
+    return resolveStudioEnsurePixelToolTarget({
+      toolLabel, activeSurfaceReviewLocked, selected, selectedImageMutationLocked,
+      elements, groups, setMarqueeIds, setSelectedId, setError,
+    });
   }
   /** 픽셀 도구 버튼을 눌러볼 수 있는 상태인지(대상 자동 확보 가능 포함) — rail 비활성 판정용. */
-  const pixelToolTargetAvailable =
-    !activeSurfaceReviewLocked
-    && (
-      (selected?.type === "image" && !selectedImageMutationLocked)
-      || (selected?.type !== "image"
-        && elements.filter(
-          (el) => el.type === "image"
-            && !isEffectivelyHidden(el, groups)
-            && !isEffectivelyLocked(el, groups)
-            && !studioLinked3dPassDestructiveEditReason(el)
-            && !studioWorkAssetDestructiveEditReason(el)
-        ).length === 1)
-    );
-  const rasterRetouchTargetAvailable =
-    !activeSurfaceReviewLocked
-    && !studioFilterPreparationBusy
-    && (
-      pixelToolTargetAvailable
-      || (
-        selected?.type !== "image"
-        && elements.some(
-          (element) =>
-            !localHiddenElementIds.has(element.id)
-            && !isEffectivelyHidden(element, groups),
-        )
-      )
-    );
+  const {
+    pixelToolTargetAvailable,
+    rasterRetouchTargetAvailable,
+  } = resolveStudioPixelToolTargetAvailability({
+    activeSurfaceReviewLocked, studioFilterPreparationBusy, selected,
+    selectedImageMutationLocked, elements, groups, localHiddenElementIds,
+  });
   /**
    * 리터치 도구의 한 번 클릭 진입 경계.
    *
@@ -24551,7 +19078,7 @@ function clearSelectionForEdit() {
       ) return;
       const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
       if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(planned.plan, latestContext.input)) {
-        throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었습니다. 최신 화면에서 다시 시도해 주세요."));
+        throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었어요. 최신 화면에서 다시 시도해 주세요."));
       }
       const image = {
         ...rasterRuntime.materializeStudioEditableRasterCopy({
@@ -24585,7 +19112,7 @@ function clearSelectionForEdit() {
       if (controller.signal.aborted || runId !== studioFilterPreparationRunIdRef.current) return;
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(filterError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(filterError) ?? filterError.message) : t("studio.hostStatus.filterPreviewPrepareFailed", "현재 페이지의 필터 미리보기를 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(filterError) ?? filterError.message) : t("studio.hostStatus.filterPreviewPrepareFailed", "현재 페이지의 필터 미리보기를 준비하지 못했어요."));
     } finally {
       if (runId === studioFilterPreparationRunIdRef.current) {
         studioFilterPreparationAbortRef.current = null;
@@ -24808,7 +19335,7 @@ function clearSelectionForEdit() {
       }
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(preparationError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.editRasterPrepareFailed", "편집용 래스터 복사본을 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.editRasterPrepareFailed", "편집용 래스터 복사본을 준비하지 못했어요."));
     } finally {
       if (runId === studioFilterPreparationRunIdRef.current) {
         studioFilterPreparationAbortRef.current = null;
@@ -24989,61 +19516,19 @@ function clearSelectionForEdit() {
     // 반응하게 한다. 효과 실행 순서상 이 갱신이 항상 먼저 끝난다.
     studioFilterPreflightContextRef.current = currentStudioFilterPageRasterContext;
   });
-  useEffect(() => {
-    // 이미지 레이어를 직접 고른 경우엔 페이지 합성을 굽지 않는다 — 문서 사전점검 대상이 아니다.
-    if (studioDirectImageFilterTarget) {
-      setStudioFilterDocumentPreflightReason(null);
-      return;
-    }
-    // 캡처·재생 사유는 세션이 직접 표시한다. 문서에 기억해 두면 출력 뒤에도 필터가 잠긴다.
-    if (viewTransformSuppressed || timelinePlaying) return;
-    let cancelled = false;
-    const handle = globalThis.setTimeout(() => {
-      // 아직 획을 긋는 중이면 건너뛴다. 획이 끝나면 문서가 다시 바뀌면서 이 효과가 재실행된다.
-      if (cancelled || drawingRef.current) return;
-      void Promise.all([import("./render/studio-raster-edit-preparation"), import("./status-i18n/studio-producer-error-i18n-exports-raster")])
-        .then(([rasterRuntime, rasterI18n]) => {
-          if (cancelled) return;
-          const buildContext = studioFilterPreflightContextRef.current;
-          if (!buildContext) return;
-          const context = buildContext("필터 사전점검", rasterRuntime, studioSelectedFilterLayerId);
-          const planned = rasterRuntime.planStudioEditableRasterCopy(context.input);
-          setStudioFilterDocumentPreflightReason(planned.ok ? null : rasterI18n.resolveStudioRasterEditReason(planned.reason));
-        })
-        .catch(() => {
-          // 준비 모듈을 못 받은 것 자체는 필터 금지 사유가 아니다. 그 경우엔 눌렀을 때 나오는
-          // 실제 오류가 더 정확한 안내를 준다 — 여기서 미리 잠그면 오히려 거짓 안내가 된다.
-          if (!cancelled) setStudioFilterDocumentPreflightReason(null);
-        });
-    }, 260);
-    return () => {
-      cancelled = true;
-      globalThis.clearTimeout(handle);
-    };
-  }, [
-    activePage.id,
-    activePage.hideMaster,
-    activeSurfaceReviewLocked,
-    bg,
-    bgGrad,
-    canvasH,
-    collaborationDocumentLocked,
-    elements,
-    groups,
-    localHiddenElementIds,
-    masterEditMode,
-    masterRenderEls,
-    studioDirectImageFilterTarget,
-    studioSelectedFilterLayerId,
-    studioFilterSharedPage,
-    timelinePlaying,
-    viewTransformSuppressed,
-    webtoonTheme,
+  useEffect(() => runStudioFilterPreflightEffect({
+    studioDirectImageFilterTarget, viewTransformSuppressed, timelinePlaying, drawingRef,
+    studioFilterPreflightContextRef, studioSelectedFilterLayerId, setStudioFilterDocumentPreflightReason,
+  }), [
+    activePage.id, activePage.hideMaster, activeSurfaceReviewLocked, bg, bgGrad, canvasH,
+    collaborationDocumentLocked, elements, groups, localHiddenElementIds, masterEditMode,
+    masterRenderEls, studioDirectImageFilterTarget, studioSelectedFilterLayerId,
+    studioFilterSharedPage, timelinePlaying, viewTransformSuppressed, webtoonTheme,
   ]);
   const studioFilterUnavailableReason = studioFilterSessionBusyReason ?? (
     activeSurfaceReviewLocked ? t("studio.hostReason.filterReviewLocked", "검토 잠금을 해제한 뒤 필터를 적용하세요.")
     : studioFilterSharedPage && !studioDirectImageFilterTarget
-      ? t("studio.hostReason.filterSharedPageCompositePending", "공동 작업 문서의 페이지 합성 필터는 준비 중입니다. 지금은 이미지 레이어를 선택해 필터를 적용하세요.")
+      ? t("studio.hostReason.filterSharedPageCompositePending", "공동 작업 문서의 페이지 합성 필터는 준비 중이에요. 지금은 이미지 레이어를 선택해 필터를 적용하세요.")
     : masterEditMode && selected?.type !== "image"
       ? t("studio.hostReason.filterMasterSelectImageLayer", "마스터 편집에서는 필터를 적용할 이미지 레이어를 선택하세요.")
     : masterEditMode && selectedImageMutationLocked
@@ -25086,122 +19571,36 @@ function clearSelectionForEdit() {
   // SurfaceActions` is a name-for-name map, so the menu can only reach a surface
   // this page already opens somewhere else.
   const studioMainMenuSurfaceActions =
-    useStudioStableHandlers<StudioMainMenuSurfaceHandlerBundle>({
-      activatePixelSelectionToolFromInspector,
-      openLayerPanelForBorderEffect: () => setRightPanelOpenWithOverride(true),
-      toggleStudioCommandBar: () => {
-        const state = workspacePersistenceRef.current.state;
-        const layout = state.liveLayout;
-        const prefs = normalizeStudioCommandBarPreferences(layout.commandBar);
-        persistStudioWorkspaceState(
-          updateStudioWorkspaceLiveLayout(state, {
-            ...layout,
-            commandBar: setStudioCommandBarVisible(prefs, !prefs.visible),
-          }),
-        );
-      },
-      enterQuickMask,
-      commitQuickMask,
-      toggleAnimationTimeline: () => setTimelineOpen((open) => !open),
-      openFrameAnimationForSelected,
-      toggleOnionSkin: () =>
-        setOnionSkin((current) => ({ ...current, enabled: !current.enabled })),
-      openAnimaticTimeline: () => setAnimaticTimelineOpen(true),
-      // 데스크톱에서 라이브 세션이 없으면 프레즌스 독이 렌더되지 않아 이 패널을
-      // 열 방법이 아예 없었다. 댓글과는 상호 배타 — 시트 버튼과 같은 규칙이다.
-      openTeamPanel: () => {
-        setCommentsOpen(false);
-        setTeamPanelOpen(true);
-      },
-      toggleDocumentComments: () => {
-        setTeamPanelOpen(false);
-        setCommentsOpen((open) => !open);
-      },
-      openPageReview: () => setPageReviewOpen(true),
-      openCheckpointPanel: () => setCheckpointPanelOpen(true),
-      openWriterRoom: () => setWriterRoomOpen(true),
-      openStoryboardGrid: () => setStoryboardGridOpen(true),
-      openScrollPreview: () => setScrollPreviewOpen(true),
-      openContinuityCheck: () => setContinuityOpen(true),
-      openProductionBible: () => setProductionBibleOpen(true),
-      openWebtoonAssistant: () => setWebtoonAssistantOpen(true),
-      openAiSuperSuite: () => setAiSuperSuiteOpen(true),
-      sendCurrentPageToCompareReview,
-      openQuickStart: () => setQuickStartOpen(true),
-      openPublishPackage: () => setPublishPackageOpen(true),
-      openPublishPreflight: () => setPublishPreflightOpen(true),
-      openAssetRightsAudit: () => setAssetRightsAuditOpen(true),
-      openAutoActions: () => void openAutoActions(),
-      openCanvasNavigatorRoute: () => openInspectorRoute({ primary: "document", document: "navigator" }),
-      openCanvasSettingsRoute: () => openInspectorRoute({ primary: "document", document: "canvas" }),
+    useStudioStableHandlers<StudioMainMenuSurfaceHandlerBundle>(buildStudioMainMenuSurfaceActions({
+      activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride, workspacePersistenceRef,
+      persistStudioWorkspaceState, enterQuickMask, commitQuickMask, setTimelineOpen,
+      openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen, setCommentsOpen,
+      setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen: (v) => setCheckpointPanelOpen(v), setWriterRoomOpen,
+      setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen, setProductionBibleOpen,
+      setWebtoonAssistantOpen, setAiSuperSuiteOpen, sendCurrentPageToCompareReview, setQuickStartOpen,
+      setPublishPackageOpen, setPublishPreflightOpen, setAssetRightsAuditOpen, openAutoActions: () => openAutoActions(),
+      openInspectorRoute,
       applyWebtoonCanvasPreset: (presetId) => applyMagicResizePreset(studioWebtoonCanvasMagicResizePresetForId(presetId)),
-      toggleCanvasGrid: () => setShowGrid((visible) => !visible),
-      toggleWebtoonGuides: () => setShowWebtoonGuides((visible) => !visible),
-      toggleEraseToIntersection: toggleEraseToIntersectionMode,
-      openDialogueBatch: () => setDialogueBatchOpen(true),
-      openDialogueTranslate: () => setDialogueTranslateOpen("translate"),
-      openLocalizationQa: () => setDialogueTranslateOpen("qa"),
-      togglePixelArtMode: () => {
-        setPixelArtMode((current) =>
-          current.enabled
-            ? { ...current, enabled: false }
-            : enableStudioPixelArtMode(current.palette?.id ?? "lospec-pico8"),
-        );
-      },
-      insertDefaultStickyNote: () => insertStudioStickyNote("lemon"),
-      enableSilkSymmetry: () => {
-        setSilkGenerativeSpec((current) => ({
-          ...DEFAULT_STUDIO_SILK_GENERATIVE_SPEC,
-          arms: current.arms,
-          mirror: true,
-        }));
-        changeStudioSymmetryType("silk");
-      },
-      openSculptWorkbench: () => openHybridDccWorkspace("sculpt"),
-      startEphemeralWhiteboard: () => {
-        const session = createStudioWhiteboardEphemeralSession({ title: "빠른 화이트보드" });
-        announceDrawingShortcut(`${session.title} · ${session.roomCode}`);
-      },
-      openVrmPoserFromMenu,
-      openCharacterShaperFromMenu,
-      openBackground3dFromMenu,
-    });
+      setShowGrid, setShowWebtoonGuides,
+      toggleEraseToIntersectionMode, setDialogueBatchOpen, setDialogueTranslateOpen, setPixelArtMode,
+      insertStudioStickyNote, setSilkGenerativeSpec, changeStudioSymmetryType, openHybridDccWorkspace,
+      announceDrawingShortcut, openVrmPoserFromMenu, openCharacterShaperFromMenu, openBackground3dFromMenu,
+    }));
   // 무장된 픽셀 선택 도구를 메뉴가 읽는 단일 문자열로 환원한다. 원형 마퀴는
   // `ellipse` + forceCircle 조합이고 색 범위는 별도 플래그라, 라디오 체크 표시를
   // 항목마다 재계산하지 않도록 여기서 한 번만 정규화한다.
-  const menuPixelSelectionTool: StudioPixelSelectionToolId | null = colorRangePickActive
-    ? "color-range"
-    : pixelTool === "ellipse"
-      ? pixelForceCircle
-        ? "circle"
-        : "ellipse"
-      : pixelTool;
+  const menuPixelSelectionTool: StudioPixelSelectionToolId | null = resolveStudioMenuPixelSelectionTool(
+    colorRangePickActive, pixelTool, pixelForceCircle
+  );
   const menuCommandBarVisible = workspacePersistence.state.liveLayout.commandBar?.visible !== false;
   const studioMainMenuSurfaceState = useMemo<StudioMainMenuSurfaceState>(
-    () => ({
-      pixelSelectionTool: menuPixelSelectionTool,
-      quickMaskActive,
-      animationTimelineOpen: timelineOpen,
-      onionSkinEnabled: onionSkin.enabled,
-      documentCommentsOpen: commentsOpen,
-      canvasGridVisible: showGrid, webtoonGuidesVisible: showWebtoonGuides,
-      vectorEraseToIntersection: eraseToIntersection,
-      commandBarVisible: menuCommandBarVisible,
-      masterEditMode,
-      pixelArtEnabled: pixelArtMode.enabled,
+    () => deriveStudioMainMenuSurfaceState({
+      pixelSelectionTool: menuPixelSelectionTool, quickMaskActive, animationTimelineOpen: timelineOpen,
+      onionSkinEnabled: onionSkin.enabled, documentCommentsOpen: commentsOpen, canvasGridVisible: showGrid,
+      webtoonGuidesVisible: showWebtoonGuides, vectorEraseToIntersection: eraseToIntersection,
+      commandBarVisible: menuCommandBarVisible, masterEditMode, pixelArtEnabled: pixelArtMode.enabled,
     }),
-    [
-      commentsOpen,
-      eraseToIntersection,
-      masterEditMode,
-      menuCommandBarVisible,
-      menuPixelSelectionTool,
-      onionSkin.enabled,
-      pixelArtMode.enabled,
-      quickMaskActive,
-      showGrid, showWebtoonGuides,
-      timelineOpen,
-    ],
+    [commentsOpen, eraseToIntersection, masterEditMode, menuCommandBarVisible, menuPixelSelectionTool, onionSkin.enabled, pixelArtMode.enabled, quickMaskActive, showGrid, showWebtoonGuides, timelineOpen],
   );
   const studioMainMenuGroups = useMemo(
     () =>
@@ -25411,90 +19810,31 @@ function clearSelectionForEdit() {
       workId,
     ],
   );
-  const quickActionsDisabledActions = useMemo(() => {
-    const disabled = new Set<StudioQuickActionId>();
-    if (hi === 0 || masterEditMode || collaborationDocumentLocked) disabled.add("undo");
-    if (hi >= history.length - 1 || masterEditMode || collaborationDocumentLocked) disabled.add("redo");
-    if (!selected && marqueeIds.length === 0) {
-      disabled.add("duplicate");
-      disabled.add("delete");
-    }
-    if (!selected && marqueeIds.length === 0) disabled.add("bring-front");
-    if (activePageMutationLocked) {
-      disabled.add("pen");
-      disabled.add("eraser");
-      disabled.add("duplicate");
-      disabled.add("delete");
-      disabled.add("bring-front");
-      disabled.add("add-bubble");
-    }
-    // 픽셀 보정 3종은 이미지 레이어 선택+편집 가능 상태에서만 의미가 있다.
-    if (selected?.type !== "image" || selectedImageMutationLocked) {
-      disabled.add("quick-mask");
-      disabled.add("wet-mix");
-      disabled.add("dodge-burn");
-    }
-    return disabled;
-  }, [
-    hi,
-    masterEditMode,
-    collaborationDocumentLocked,
-    history.length,
-    selected,
-    marqueeIds,
-    activePageMutationLocked,
-    selectedImageMutationLocked,
-  ]);
-  const quickAccessCommandAvailability: StudioQuickAccessCommandAvailability = {
-    undo: !quickActionsDisabledActions.has("undo"),
-    redo: !quickActionsDisabledActions.has("redo"),
-    save: !saving && (!collaborationDocumentLocked || scopedDraftSaveState.available),
-    pen: !quickActionsDisabledActions.has("pen"),
-    eraser: !quickActionsDisabledActions.has("eraser"),
-    fill:
-      !advancedFillBusy
-      && advancedFillUnsupportedReason === null
-      && !activePageMutationLocked,
-    eyedropper: true,
-    select: true,
-    transform:
-      selected?.type === "image"
-      && isSelectionUsable(pixelSel)
-      && !pixelBusy
-      && !selectedImageMutationLocked,
-    "fit-canvas": !viewTransformSuppressed,
-    properties: true,
-    duplicate: !quickActionsDisabledActions.has("duplicate"),
-    delete: !quickActionsDisabledActions.has("delete"),
-    "bring-front": !quickActionsDisabledActions.has("bring-front"),
-    "add-bubble": !quickActionsDisabledActions.has("add-bubble"),
-    "quick-mask": !quickActionsDisabledActions.has("quick-mask"),
-    "wet-mix": !quickActionsDisabledActions.has("wet-mix"),
-    "dodge-burn": !quickActionsDisabledActions.has("dodge-burn"),
-    "correct-current-stroke": !activePageMutationLocked,
-  };
+  const quickActionsDisabledActions = useMemo(
+    () => deriveStudioQuickActionsDisabledSet({
+      hi, historyLength: history.length, masterEditMode, collaborationDocumentLocked,
+      selected, marqueeIdsLength: marqueeIds.length, activePageMutationLocked, selectedImageMutationLocked,
+    }),
+    [hi, masterEditMode, collaborationDocumentLocked, history.length, selected, marqueeIds.length, activePageMutationLocked, selectedImageMutationLocked]
+  );
+  const quickAccessCommandAvailability: StudioQuickAccessCommandAvailability =
+    deriveStudioQuickAccessCommandAvailability({
+      disabledActions: quickActionsDisabledActions, saving, collaborationDocumentLocked,
+      scopedDraftSaveAvailable: scopedDraftSaveState.available, advancedFillBusy,
+      advancedFillUnsupportedReason, activePageMutationLocked, selected, pixelSel,
+      pixelBusy, selectedImageMutationLocked, viewTransformSuppressed,
+    });
   const quickAccessCatalog: readonly StudioQuickAccessCommandMeta[] =
     quickAccessIntegration?.buildStudioQuickAccessCommandCatalog(
       quickAccessCommandAvailability,
     ) ?? [];
 
   function executeStudioQuickAccessCommand(commandId: string): void {
-    const registeredCommand = quickAccessCatalog.find(({ id }) => id === commandId);
-    const intent = quickAccessIntegration
-      ?.resolveStudioQuickAccessExecutionIntent(commandId) ?? null;
-    if (!registeredCommand?.available || !intent) {
-      announceDrawingShortcut("현재 실행할 수 없는 빠른 액세스 명령이에요");
-      return;
-    }
-    if (intent.kind === "quick-action") {
-      executeQuickAction(intent.action);
-    } else if (intent.kind === "save-draft") {
-      void handleSave("draft");
-    } else if (intent.kind === "correct-current-stroke") {
-      openSmartShapeEditor();
-    } else if (intent.kind === "pixel-transform") {
-      openPixelSelectionTransform();
-    }
+    runStudioExecuteQuickAccessCommand({
+      commandId, catalog: quickAccessCatalog, integration: quickAccessIntegration, announceDrawingShortcut,
+      executeQuickAction, saveDraft: () => { void handleSave("draft"); },
+      openSmartShapeEditor, openPixelSelectionTransform,
+    });
   }
   const openStudioQuickActionsAt = useCallback((anchor: { x: number; y: number }): void => {
     setQuickActionsAnchor(anchor);
@@ -25608,97 +19948,53 @@ function clearSelectionForEdit() {
   // 타임랩스 — pagesHi를 히스토리 인덱스로 스크러빙하며 각 단계를 캡처한다. 고정 sleep 대신
   // historyIndex까지 포함한 실제 React/Konva commit을 기다리고, 끝나면 원래 페이지·히스토리로 복구한다.
   async function captureTimelapseStep(historyIndex: number, targetWidth: number): Promise<MotionCutImage> {
-    const snapshot = pagesHistory[historyIndex];
-    const targetPage = snapshot?.find((page) => page.id === currentPageId) ?? snapshot?.[0];
-    if (!targetPage) throw new Error(t("studio.hostStatus.timelapsePageNotFound", "타임랩스로 캡처할 페이지를 찾을 수 없어요."));
-    setPagesHi(historyIndex);
-    setCurrentPageId(targetPage.id);
-    const stage = await captureReadyStageForHistoryPage(targetPage, historyIndex);
-    const pixelRatio = targetWidth / CANVAS_W / effScale;
-    const canvas = stage.toCanvas({ pixelRatio });
-    return { source: canvas, width: canvas.width, height: canvas.height };
+    return runStudioCaptureTimelapseStep({
+      historyIndex, targetWidth, pagesHistory, currentPageId, effScale,
+      setPagesHi, setCurrentPageId, captureReadyStageForHistoryPage,
+      pageNotFoundMessage: t("studio.hostStatus.timelapsePageNotFound", "타임랩스로 캡처할 페이지를 찾을 수 없어요."),
+    });
   }
 
   function handleTimelapseRecordingStart() {
-    invalidateAdvancedFillWork("타임랩스 캡처를 시작해 미적용 채우기 미리보기를 취소했습니다.");
-    clearAdvancedFillTapGesture();
-    setAdvancedFillActive(false);
-    timelapseOriginalHiRef.current = pagesHi;
-    timelapseOriginalPageIdRef.current = currentPageId;
-    timelapseOriginalMasterEditModeRef.current = masterEditMode;
-    setMasterEditMode(false);
-    preserveStudioViewBeforeCapture();
-    setTimelapseCapturing(true);
+    runStudioTimelapseRecordingStart({
+      invalidateAdvancedFillWork, clearAdvancedFillTapGesture, setAdvancedFillActive,
+      timelapseOriginalHiRef, pagesHi, timelapseOriginalPageIdRef, currentPageId,
+      timelapseOriginalMasterEditModeRef, masterEditMode, setMasterEditMode,
+      preserveStudioViewBeforeCapture, setTimelapseCapturing,
+    });
   }
 
   function handleTimelapseRecordingEnd() {
-    setPagesHi(timelapseOriginalHiRef.current);
-    if (timelapseOriginalPageIdRef.current) {
-      setCurrentPageId(timelapseOriginalPageIdRef.current);
-    }
-    setMasterEditMode(timelapseOriginalMasterEditModeRef.current);
-    setTimelapseCapturing(false);
+    runStudioTimelapseRecordingEnd({
+      setPagesHi, timelapseOriginalHiRef, timelapseOriginalPageIdRef,
+      setCurrentPageId, setMasterEditMode, timelapseOriginalMasterEditModeRef, setTimelapseCapturing,
+    });
   }
 
   // 현재 페이지 → 벡터 SVG 직렬화(요소 데이터 필요라 여기서 조립). 다운로드·고지는 내보내기 패널이 담당.
   async function exportCurrentPageToSvg(): Promise<SvgExportResult> {
-    if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error(hostErrorText("studio.hostError.sharedDocRequiredSvg", "공동 문서를 불러온 뒤 SVG로 내보낼 수 있어요."));
-    }
-    const [
-      { runStudioSvgExportWorker },
-      { projectStudioLinked3dRasterSourcesForPortableExport },
-    ] = await Promise.all([
-      loadStudioSvgExportWorkerClientModule(),
-      import("./studio-linked-3d-portable-raster-projection"),
-    ]);
-    const portableElements = await projectStudioLinked3dRasterSourcesForPortableExport(elements);
-    const { result } = await runStudioSvgExportWorker({
-      width: CANVAS_W,
-      height: canvasH,
-      bg,
-      bgGrad,
-      transparentBg: exportTransparent,
-      elements: portableElements as unknown as readonly SvgExportEl[],
-      groups,
-      theme: webtoonTheme,
+    return runStudioExportCurrentPageToSvg({
+      ensureSharedDocumentAvailableForExport,
+      sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredSvg", "공동 문서를 불러온 뒤 SVG로 내보낼 수 있어요."),
+      elements, canvasH, bg, bgGrad, exportTransparent, groups, webtoonTheme,
     });
-    return result;
   }
 
   async function exportCurrentPageToVectorPdf(): Promise<import("./export/studio-vector-pdf-product").StudioVectorPdfExportResult> {
-    if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error(hostErrorText("studio.hostError.sharedDocRequiredVectorPdf", "공동 문서를 불러온 뒤 벡터 PDF로 내보낼 수 있어요."));
-    }
-    const captured = await handleCapturePagesForPreset("current");
-    const canvas = captured[0];
-    if (!canvas) throw new Error(t("studio.hostStatus.vectorPdfCaptureCreateFailed", "벡터 PDF용 현재 페이지 캡처를 만들지 못했습니다."));
-    const pageGroups = activePage.groups ?? EMPTY_LAYER_GROUPS;
-    const drawElements = activePage.elements.filter(
-      (element): element is DrawEl =>
-        element.type === "draw" && !isEffectivelyHidden(element, pageGroups),
-    );
-    const { exportStudioCurrentPageVectorPdf } = await import("./export/studio-vector-pdf-product");
-    return exportStudioCurrentPageVectorPdf({
-      canvas,
-      logicalWidth: CANVAS_W,
-      logicalHeight: activePage.canvasH,
-      title,
-      drawElements,
+    return runStudioExportCurrentPageToVectorPdf({
+      ensureSharedDocumentAvailableForExport,
+      sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredVectorPdf", "공동 문서를 불러온 뒤 벡터 PDF로 내보낼 수 있어요."),
+      handleCapturePagesForPreset, activePage, title,
+      captureCreateFailedMessage: t("studio.hostStatus.vectorPdfCaptureCreateFailed", "벡터 PDF용 현재 페이지 캡처를 만들지 못했어요."),
     });
   }
 
   async function exportCurrentPageToInkMl(): Promise<StudioInkMlExportResult> {
-    if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error(hostErrorText("studio.hostError.sharedDocRequiredInkMl", "공동 문서를 불러온 뒤 InkML로 내보낼 수 있어요."));
-    }
-    const { exportStudioInkMl } = await import("./studio-inkml-interchange");
-    const pageGroups = activePage.groups ?? EMPTY_LAYER_GROUPS;
-    const drawElements = activePage.elements.filter(
-      (element): element is DrawEl =>
-        element.type === "draw" && !isEffectivelyHidden(element, pageGroups),
-    );
-    return exportStudioInkMl(drawElements);
+    return runStudioExportCurrentPageToInkMl({
+      ensureSharedDocumentAvailableForExport,
+      sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredInkMl", "공동 문서를 불러온 뒤 InkML로 내보낼 수 있어요."),
+      activePage,
+    });
   }
 
   async function exportCurrentPageToWillV1(): Promise<StudioWillV1PageExportResult> {
@@ -25782,38 +20078,21 @@ function clearSelectionForEdit() {
   }
 
   async function downloadAiPublicSummary(summary: unknown) {
-    if (!ensureSharedDocumentAvailableForExport()) return;
-    const { downloadBlob } = await import("./export/studio-export");
-    downloadBlob(
-      new Blob([JSON.stringify(summary, null, 2)], { type: "application/json" }),
-      `${(title.trim() || "toonstudio").replace(/[\\/:*?"<>|]+/g, "-")}-ai-public-summary.json`
-    );
+    const { runStudioDownloadAiPublicSummary } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    await runStudioDownloadAiPublicSummary({ summary, title, ensureSharedDocumentAvailableForExport });
   }
 
   function currentStudioProjectSnapshot(options: {
-    readonly pendingStrokeCommits?: {
-      readonly pageId: string;
-      readonly strokes: readonly DrawEl[];
-    } | null;
+    readonly pendingStrokeCommits?: { readonly pageId: string; readonly strokes: readonly DrawEl[] } | null;
     readonly recoveredMasterStroke?: DrawEl | null;
   } = {}): StudioProjectSnapshot {
-    // Ref-backed pointerup commits protect route/pagehide snapshots before React renders.
-    const pendingBatch = options.pendingStrokeCommits === undefined
-      ? pendingStrokeCommitsRef.current
-      : options.pendingStrokeCommits;
-    const durablePages = resolveStudioDurableProjectPages({
-      pagesHistory: pagesHistoryRef.current,
-      historyIndex: pagesHiRef.current,
-      fallbackPages: pages,
-      pendingStrokeCommits: pendingBatch,
-      isPendingStrokeDurable: (stroke) => !selectedGpuStrokeRequiresFinalReceipt(stroke.id)
-        || hasExactSelectedGpuFinalReceipt(stroke.id),
-    }).pagesList as PageState[];
-    return buildCurrentStudioProjectFileSnapshot(
-      durablePages,
-      new Date().toISOString(),
-      options.recoveredMasterStroke
-    );
+    return buildStudioCurrentProjectSnapshot({
+      pendingStrokeCommits: options.pendingStrokeCommits, recoveredMasterStroke: options.recoveredMasterStroke,
+      defaultPendingStrokeCommits: pendingStrokeCommitsRef.current, pagesHistory: pagesHistoryRef.current,
+      historyIndex: pagesHiRef.current, fallbackPages: pages,
+      isPendingStrokeDurable: (stroke) => !selectedGpuStrokeRequiresFinalReceipt(stroke.id) || hasExactSelectedGpuFinalReceipt(stroke.id),
+      buildSnapshot: buildCurrentStudioProjectFileSnapshot,
+    });
   }
 
   const reviewCapture = useStudioReviewCaptureHost({
@@ -26036,11 +20315,9 @@ function clearSelectionForEdit() {
       setError(workAssetReason);
       return false;
     }
-    // Every replacement starts without import provenance. A successful canonical JSON import
-    // installs its own detached envelope metadata after this transaction returns; legacy,
-    // archive, checkpoint, and server restore paths intentionally leave the session cleared.
+    // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
     studioProjectDocumentSessionRef.current = null;
-    resetAdvancedFillForDocumentReplacement();
+    resetDocumentPreviews();
     // 히스토리에 새 페이지 상태를 추가해 JSON/복구 지점 복원도 ⌘Z 흐름과 충돌하지 않게 한다.
     const appended = appendStudioPagesHistorySnapshot(
       currentHistory,
@@ -26140,137 +20417,33 @@ function clearSelectionForEdit() {
   const [serverRevisionLoading, setServerRevisionLoading] = useState(false);
   const [serverRevisionError, setServerRevisionError] = useState<string | null>(null);
   const serverRevisionRequestRef = useRef(0);
-  useEffect(() => {
-    if (!checkpointPanelOpen) return;
-    if (!workId || !studioAuthUserId || !serverCurrentRevision || sharedDocument?.role !== "owner" || !loggedIn) {
-      setServerRevisions([]);
-      setServerRevisionError(null);
-      setServerRevisionLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    const requestId = serverRevisionRequestRef.current + 1;
-    serverRevisionRequestRef.current = requestId;
-    const requestScope = { authScopeKey: studioAuthUserId, workId };
-    const requestIsCurrent = () =>
-      requestId === serverRevisionRequestRef.current &&
-      isStudioEditorAsyncScopeCurrent(requestScope, {
-        ...currentStudioDocumentScopeRef.current,
-        mounted: editorMountedRef.current,
-        aborted: controller.signal.aborted,
-      });
-    setServerRevisionLoading(true);
-    setServerRevisionError(null);
-    void import("@/platform/creator-client")
-      .then(({ listWorkRevisions }) => {
-        if (!requestIsCurrent()) return null;
-        return listWorkRevisions(workId, 20, controller.signal);
-      })
-      .then((revisions) => {
-        if (revisions && requestIsCurrent()) setServerRevisions(revisions);
-      })
-      .catch((cause) => {
-        if (!requestIsCurrent()) return;
-        setServerRevisionError(cause instanceof Error ? cause.message : translateNow("studio.hostStatus.serverRevisionsLoadFailed", "서버 버전 목록을 불러오지 못했어요."));
-      })
-      .finally(() => {
-        if (editorMountedRef.current && requestId === serverRevisionRequestRef.current) {
-          setServerRevisionLoading(false);
-        }
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [
-    checkpointKey,
-    checkpointPanelOpen,
-    currentStudioDocumentScopeRef,
-    editorMountedRef,
-    loggedIn,
-    serverCurrentRevision,
-    sharedDocument?.role,
-    studioAuthUserId,
-    workId,
+  useEffect(() => runStudioLoadServerRevisionsEffect({
+    checkpointPanelOpen, workId, studioAuthUserId, serverCurrentRevision,
+    sharedDocumentRole: sharedDocument?.role, loggedIn, serverRevisionRequestRef,
+    currentStudioDocumentScopeRef, editorMountedRef, setServerRevisions,
+    setServerRevisionError, setServerRevisionLoading,
+    loadFailedMessage: () => translateNow("studio.hostStatus.serverRevisionsLoadFailed", "서버 버전 목록을 불러오지 못했어요."),
+  }), [
+    checkpointKey, checkpointPanelOpen, currentStudioDocumentScopeRef, editorMountedRef,
+    loggedIn, serverCurrentRevision, sharedDocument?.role, studioAuthUserId, workId,
   ]);
 
   async function openOwnerFxPanel() {
-    if (loadedWork && !sharedDocument) {
-      setFxPanelOpen(true);
-      return;
-    }
-    if (!workId || sharedDocument?.role !== "owner" || !studioAuthUserId || fxPanelLoading) return;
-    if (loadedWork?.revision === sharedDocument.revision) {
-      setFxPanelOpen(true);
-      return;
-    }
-    ownerDetailAbortRef.current?.abort();
-    const controller = new AbortController();
-    ownerDetailAbortRef.current = controller;
-    const request = { authScopeKey: studioAuthUserId, workId };
-    const requestIsCurrent = () =>
-      isStudioEditorAsyncScopeCurrent(request, {
-        ...currentStudioDocumentScopeRef.current,
-        mounted: editorMountedRef.current,
-        aborted: controller.signal.aborted,
-      });
-    setFxPanelLoading(true);
-    try {
-      const { getWork } = await import("@/platform/creator-client");
-      if (!requestIsCurrent()) return;
-      const detail = await getWork(workId, controller.signal);
-      if (!requestIsCurrent()) return;
-      if (detail.revision !== sharedDocument.revision) {
-        setError("최신 공동 문서와 애니메이션 연출 데이터의 revision이 달라 다시 불러와야 해요.");
-        return;
-      }
-      setLoadedWork(detail);
-      setFxPanelOpen(true);
-    } catch (cause) {
-      if (requestIsCurrent()) {
-        setError(cause instanceof Error ? cause.message : t("studio.hostStatus.animationFxLoadFailed", "애니메이션 연출을 불러오지 못했어요."));
-      }
-    } finally {
-      if (ownerDetailAbortRef.current === controller) ownerDetailAbortRef.current = null;
-      if (requestIsCurrent()) setFxPanelLoading(false);
-    }
+    await runStudioOpenOwnerFxPanel({
+      loadedWork, sharedDocument, workId, studioAuthUserId, fxPanelLoading, ownerDetailAbortRef,
+      currentStudioDocumentScopeRef, editorMountedRef, setFxPanelOpen, setFxPanelLoading,
+      setLoadedWork, setError,
+      loadFailedMessage: t("studio.hostStatus.animationFxLoadFailed", "애니메이션 연출을 불러오지 못했어요."),
+    });
   }
 
   async function reloadServerRevisions() {
-    if (!workId || !studioAuthUserId || !serverCurrentRevision || sharedDocument?.role !== "owner" || !loggedIn) {
-      serverRevisionAbortRef.current?.abort();
-      setServerRevisions([]);
-      setServerRevisionError(null);
-      return;
-    }
-    const requestId = serverRevisionRequestRef.current + 1;
-    serverRevisionRequestRef.current = requestId;
-    serverRevisionAbortRef.current?.abort();
-    const controller = new AbortController();
-    serverRevisionAbortRef.current = controller;
-    const requestScope = { authScopeKey: studioAuthUserId, workId };
-    const requestIsCurrent = () =>
-      requestId === serverRevisionRequestRef.current &&
-      isStudioEditorAsyncScopeCurrent(requestScope, {
-        ...currentStudioDocumentScopeRef.current,
-        mounted: editorMountedRef.current,
-        aborted: controller.signal.aborted,
-      });
-    setServerRevisionLoading(true);
-    setServerRevisionError(null);
-    try {
-      const { listWorkRevisions } = await import("@/platform/creator-client");
-      if (!requestIsCurrent()) return;
-      const revisions = await listWorkRevisions(workId, 20, controller.signal);
-      if (requestIsCurrent()) setServerRevisions(revisions);
-    } catch (cause) {
-      if (!requestIsCurrent()) return;
-      setServerRevisionError(cause instanceof Error ? cause.message : t("studio.hostStatus.serverRevisionsLoadFailed", "서버 버전 목록을 불러오지 못했어요."));
-    } finally {
-      if (serverRevisionAbortRef.current === controller) serverRevisionAbortRef.current = null;
-      if (editorMountedRef.current && requestId === serverRevisionRequestRef.current) {
-        setServerRevisionLoading(false);
-      }
-    }
+    await runStudioReloadServerRevisions({
+      workId, studioAuthUserId, serverCurrentRevision, sharedDocumentRole: sharedDocument?.role,
+      loggedIn, serverRevisionRequestRef, serverRevisionAbortRef, currentStudioDocumentScopeRef,
+      editorMountedRef, setServerRevisions, setServerRevisionError, setServerRevisionLoading,
+      loadFailedMessage: t("studio.hostStatus.serverRevisionsLoadFailed", "서버 버전 목록을 불러오지 못했어요."),
+    });
   }
 
   async function restoreServerRevision(
@@ -26512,25 +20685,19 @@ function clearSelectionForEdit() {
   // non-filter grade component: it renders as an overlay sibling OUTSIDE that wrapper, and the
   // z-indexed raster surface only stays beneath it while the wrapper forms a stacking context
   // (i.e. while some CSS filter is active). A vignette therefore still fails closed here.
-  const studioRasterHandoffGates = useMemo(() => ({
-    exportActive: isExporting || saving || timelapseCapturing,
-    masterEditActive: masterEditMode,
-    editActive: selectedId !== null || marqueeIds.length > 0 || editing !== null,
-    specialDraftActive:
-      !isStudioRasterHandoffViewNavigationTool(tool) || canvasRotation !== 0 || eyedropperActive || timelinePlaying ||
-      marqueeActive || userGuides.length > 0 ||
-      advancedFillArmed || pixelToolArmed || cropArmed || panelSplitArmed ||
-      nodeEditArmed || bubbleShapeArmed || smudgeArmed || dodgeBurnArmed || wetMixArmed || liquifyArmed || healCloneArmed ||
-      layerMaskPaintArmed || filterMaskPaintArmed || quickMaskArmed || historyBrushArmed || puppetWarpArmed,
-    postProcessingActive: pageGrade.vignette > 0 || elements.some((element) => element.type === "image" && element.adjustmentLayer
-      && !isEffectivelyHidden(element, groups) && !localHiddenElementIds.has(element.id) && (element.opacity ?? 1) > 0),
-  } as const), [
-    isExporting, saving, timelapseCapturing, masterEditMode, selectedId, marqueeIds.length,
-    editing, tool, canvasRotation, eyedropperActive, timelinePlaying, marqueeActive, userGuides.length,
-    advancedFillArmed, pixelToolArmed, cropArmed, panelSplitArmed, nodeEditArmed,
-    bubbleShapeArmed, smudgeArmed, dodgeBurnArmed, wetMixArmed, liquifyArmed, healCloneArmed, layerMaskPaintArmed, filterMaskPaintArmed, quickMaskArmed, historyBrushArmed,
-    puppetWarpArmed, pageGrade.vignette, elements, groups, localHiddenElementIds,
-  ]);
+  const studioRasterHandoffArmedToolActive =
+    advancedFillArmed || pixelToolArmed || cropArmed || panelSplitArmed ||
+    nodeEditArmed || bubbleShapeArmed || smudgeArmed || dodgeBurnArmed || wetMixArmed || liquifyArmed || healCloneArmed ||
+    layerMaskPaintArmed || filterMaskPaintArmed || quickMaskArmed || historyBrushArmed || puppetWarpArmed;
+  const studioRasterHandoffGates = useMemo(
+    () => deriveStudioRasterHandoffGates({
+      isExporting, saving, timelapseCapturing, masterEditMode, selectedId, marqueeIdsLength: marqueeIds.length,
+      editingActive: editing !== null, tool, canvasRotation, eyedropperActive, timelinePlaying, marqueeActive,
+      userGuidesLength: userGuides.length, armedToolActive: studioRasterHandoffArmedToolActive,
+      pageGradeVignette: pageGrade.vignette, elements, groups, localHiddenElementIds,
+    }),
+    [isExporting, saving, timelapseCapturing, masterEditMode, selectedId, marqueeIds.length, editing, tool, canvasRotation, eyedropperActive, timelinePlaying, marqueeActive, userGuides.length, studioRasterHandoffArmedToolActive, pageGrade.vignette, elements, groups, localHiddenElementIds]
+  );
   const {
     visibleDocumentRect: studioRasterVisibleDocumentRect,
     handoffBaseKey: studioRasterHandoffBaseKey,
@@ -26578,54 +20745,62 @@ function clearSelectionForEdit() {
     ? studioRasterHandoffCandidate?.authorityKey ?? null
     : null;
 
-  const studioLayerCompHandlers = createStudioLayerCompHandlers({
-    prepare: () => !pendingStrokeCommitsRef.current || flushPendingStrokeCommitsRef.current(),
-    getPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages)
-      .find((page) => page.id === currentPageIdRef.current) ?? null,
-    canMutate: () => editorMountedRef.current
-      && !masterEditModeRef.current
-      && !documentSaveInFlightRef.current
-      && !collaborationAccessRef.current.locked
-      && !activeSurfaceReviewLockedRef.current,
-    commit,
-    reportError: setError,
-    captureMutationTicket: captureStudioMutationTicket,
-    canApplyMutation: canApplyStudioMutation,
-    createSynchronizationBarrier: () => captureStudioLayerCompSynchronization(() => ({
-      document: studioCrdtDocumentRef.current,
-      room: studioLiveRoomRef.current,
-      runtime: studioCrdtSceneRuntimeRef.current,
-    })),
-    acquire: beginLiveResourceEditAsync,
-    captureLeaseRelease: () => captureStudioLayerCompLeaseRelease(() => ({
-      document: studioCrdtDocumentRef.current,
-      room: studioLiveRoomRef.current,
-      pageId: currentPageIdRef.current,
-      generation: studioLiveMutationGenerationRef.current,
-      resources: studioLiveHeldResourcesRef.current,
-    }), endLiveResourceEdit),
+  const studioLayerCompHandlers = buildStudioLayerCompHandlers({
+    pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, pagesHistoryRef, pagesHiRef, pages,
+    currentPageIdRef, editorMountedRef, masterEditModeRef, documentSaveInFlightRef,
+    collaborationAccessRef, activeSurfaceReviewLockedRef, commit, setError,
+    captureStudioMutationTicket, canApplyStudioMutation, studioCrdtDocumentRef,
+    studioLiveRoomRef, studioCrdtSceneRuntimeRef, beginLiveResourceEditAsync,
+    studioLiveMutationGenerationRef, studioLiveHeldResourcesRef, endLiveResourceEdit,
   });
   const studioInspectorAsideHandlers = useStudioStableHandlers<StudioInspectorAsideHandlers>({
-    ...studioLayerCompHandlers,
-    activateCanvasTool: activatePrimaryCanvasTool,
-    activatePixelSelectionToolFromInspector,
-    applyBuiltInBrushPreset,
-    addProceduralArtisticBrushRaster: (
-      src,
-      width,
-      height,
-      name,
-      targetPageId,
-      targetMasterEditMode,
-    ) => {
+    ...buildStudioInspectorAsideRestHandlers({
+      activePageId: activePage.id, masterEditModeRef, collaborationDocumentLocked,
+      activeSurfaceReviewLocked, elements, groups, commit, setSelectedId,
+      announceDrawingShortcut, setTimelinePlaying,
+      forwarded: {
+        ...studioLayerCompHandlers,
+        activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
+        applyBuiltInBrushPreset, addAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
+        addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
+        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected,
+        applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
+        onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
+        extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
+        applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
+        applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage, applySavedBrush,
+        assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
+        commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
+        deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,
+        ensureRecentColorsLoaded, ensureWebtoonGuidesLoaded, fitBubbleToText, fitSelectedToFrame,
+        handleLayerNavigatorAction, invertFilterMask, invertLayerMask, insertIsometricPrimitive,
+        insertIsometricSolid, patchAdvancedRuler, moveVanishingPointById, previewVanishingPointById,
+        setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, setPerspectiveLockHorizon,
+        previewIsometricOrigin, commitIsometricOrigin, onColorizeSelected, onCancelColorize, onMinimapClick,
+        onMinimapKeyDown, openFeatureTutorial, openImagePastePicker, openStudioLayerLift,
+        openStudioFilter, patchEl, patchElCoalesced, finishPatchElCoalescing,
+        requestInspectorColorSample, patchPageGrade, queueBrushDelete, regenerateTemplate,
+        rememberColor, clearRecentColors, rememberEffectRecent, removeSelected,
+        removeAdvancedRuler, removeBubbleShapePointFromInspector, removeVanishingPointHandler,
+        reorder, resetIsometricOrigin, resetPageGrade, selectLayersFromNavigator,
+        selectAdvancedRuler, setActiveAdvancedRuler, setBg, setBgGrad, setCanvasH,
+        setPaperGrainKind, setPaperGrainVisible, applyPaperTintBackground, setDescription,
+        setIsometricAngleDegClamped, setIsometricCellSizeClamped,
+        previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter,
+        setTagsText, setTitle, setWebtoonTheme, splitFrameSelected, startEditText,
+        toggleAdvancedFill, toggleLiquifyTool, toggleSmudgeTool, toggleDodgeBurnTool,
+        toggleWetMixTool, toggleBubbleAnchorPick, toggleEffectFavorite, toggleFilterMaskEnabled,
+        toggleIsometricGridActive, toggleLayerMaskEnabled, toggleLocalHidden, toggleLayerSolo,
+        updateAdvancedFillSettings,
+      },
+    }),
+    addProceduralArtisticBrushRaster: (src, width, height, name, targetPageId, targetMasterEditMode) => {
       if (
         targetPageId !== activePage.id
         || targetMasterEditMode !== masterEditModeRef.current
         || collaborationDocumentLocked
         || activeSurfaceReviewLocked
-      ) {
-        return false;
-      }
+      ) return false;
       return addRenderedImage(src, width, height, undefined, false, { name });
     },
     prepareNativeBrushDocumentConversion: createNativeBrushDocumentEditorPreparer({
@@ -26635,92 +20810,9 @@ function clearSelectionForEdit() {
       currentPageIdRef, masterEditModeRef, documentWidth: CANVAS_W,
       commit, setSelectedId, announceDrawingShortcut,
     }),
-    replaceDrawWithHokusaiNaturalMedia: (
-      result,
-      targetPageId,
-      targetMasterEditMode,
-    ) => {
-      if (
-        targetPageId !== activePage.id
-        || targetMasterEditMode !== masterEditModeRef.current
-        || collaborationDocumentLocked
-        || activeSurfaceReviewLocked
-      ) {
-        return false;
-      }
-      const plan = planStudioHokusaiNaturalMediaReplacement(
-        elements,
-        groups,
-        result,
-      );
-      if (!plan) return false;
-      const committed = commit(plan.nextElements);
-      if (!committed) return false;
-      setSelectedId(plan.rasterId);
-      announceDrawingShortcut(
-        "Hokusai 자연매체 변환 완료 · 원본 벡터는 숨김 보존",
-      );
-      return true;
-    },
-    addAdvancedRuler,
-    addBubbleShapePointFromInspector,
-    addFilterMask,
-    addLayerGroup,
-    addLayerMask,
-    createLayerMaskFromSelection,
-    addVanishingPointHandler,
-    alignPerspectiveToEyeLevel,
-    alignSelected,
-    zoomToSelection,
-    flipSelected,
-    applyFigmaSelectionLayoutPatch,
-    announceDrawingShortcut,
-    applyBgPreset,
     applyBrushDefaultRestoreTransaction,
-    onBrushEngineProgramsChange: setBrushEnginePrograms,
-    applyContentAwareFill,
-    extractPixelSelectionToLayer,
-    applyCropToSelectedImage,
-    applyDynamicsPreset,
-    applyMagicResizePreset,
-    applyPageGrade,
-    applyPixelSelectionAdjust,
-    applyPixelSelectionContentTransform,
-    applyPuppetWarpToSelectedImage,
-    applySavedBrush,
-    assignElementToGroup,
     changeDrawingPaletteLayout: setDrawingPaletteLayout,
-    changeInspectorLayout,
-    clearHealCloneSource,
-    clearPolyLassoDraft,
-    commit,
-    commitCoalesced,
-    createEditableRasterCopyForInspector,
-    deleteFilterMask,
-    deleteLayerMask,
-    detachBubbleAnchor,
-    disarmAllPixelTools,
-    duplicateSelected,
-    ensureRecentColorsLoaded,
-    ensureWebtoonGuidesLoaded,
-    fitBubbleToText,
-    fitSelectedToFrame,
-    handleLayerNavigatorAction,
-    invertFilterMask,
-    invertLayerMask,
-    insertIsometricPrimitive,
-    insertIsometricSolid,
-    patchAdvancedRuler,
-    moveVanishingPointById,
-    previewVanishingPointById,
-    setPerspectiveEyeLevelY,
-    previewPerspectiveEyeLevelY,
-    setPerspectiveLockHorizon,
-    previewIsometricOrigin,
-    commitIsometricOrigin,
-    onColorizeSelected,
-    onMinimapClick,
-    onMinimapKeyDown,
+    setDrawingPaletteDragging: changeDrawingPaletteDragging,
     openBrushCatalog: (trigger) => {
       if (isMobile) {
         setMobileSheet("draw");
@@ -26732,143 +20824,22 @@ function clearSelectionForEdit() {
       }
       studioBrushCatalogHandlers.toggle("desktop-dock", trigger);
     },
-    openFeatureTutorial,
-    openImagePastePicker,
-    openStudioLayerLift,
-    openStudioFilter,
-    patchEl,
-    patchElCoalesced,
-    finishPatchElCoalescing,
-    requestInspectorColorSample,
-    patchPageGrade,
-    queueBrushDelete,
-    regenerateTemplate,
-    rememberColor,
-    clearRecentColors,
-    rememberEffectRecent,
-    removeSelected,
-    removeAdvancedRuler,
-    removeBubbleShapePointFromInspector,
-    removeVanishingPointHandler,
-    reorder,
-    resetIsometricOrigin,
-    resetPageGrade,
-    selectLayersFromNavigator,
-    selectAdvancedRuler,
-    setActiveAdvancedRuler,
-    setBg,
-    setBgGrad,
-    setCanvasH,
-    setPaperGrainKind,
-    setPaperGrainVisible,
-    applyPaperTintBackground,
-    setDescription,
-    setDrawingPaletteDragging: changeDrawingPaletteDragging,
-    setIsometricAngleDegClamped,
-    setIsometricCellSizeClamped,
-    previewIsometricAngleDegClamped,
-    previewIsometricCellSizeClamped,
-    setPanelGutter,
-    setTagsText,
-    setTitle,
-    setWebtoonTheme,
-    splitFrameSelected,
-    startEditText,
-    stopTimeline: () => {
-      setTimelinePlaying(false);
-      announceDrawingShortcut("타임라인을 멈췄어요");
-    },
-    toggleAdvancedFill,
-    toggleLiquifyTool,
-    toggleSmudgeTool,
-    toggleDodgeBurnTool,
-    toggleWetMixTool,
-    toggleBubbleAnchorPick,
-    toggleEffectFavorite,
-    toggleFilterMaskEnabled,
-    toggleIsometricGridActive,
-    toggleLayerMaskEnabled,
-    toggleLocalHidden,
-    toggleLayerSolo,
-    updateAdvancedFillSettings,
   });
 
-  const studioLeftToolRailHandlers = useStudioStableHandlers<StudioLeftToolRailHandlers>({
-    activatePrimaryCanvasTool,
-    // "UI 는 명령을 받는다, setter 를 받지 않는다" 의 첫 걸음 — 의미는 오늘과 동일하다.
-    toggleHandTool: () => {
-      primaryToolActivatedRef.current = true;
-      setTool((current) => (current === "hand" ? "select" : "hand"));
-    },
-    // 픽셀 선택 무장·"선택 후 변형" 복구 — 기본 도구 전이가 아니라 오늘과 같은 raw 전이다.
-    returnToSelectTool: () => {
-      setTool("select");
-    },
-    fitCanvasToWidthWithFocus: () => {
-      fitCanvasToWidth();
-      if (!presentationPanelsHidden) {
-        const isWorkspaceWideMode =
-          !visibleLeftPanelOpen && !visibleRightPanelOpen;
-        if (!isWorkspaceWideMode) {
-          toggleCanvasWideMode();
-        }
-      }
-    },
-    fitCanvasToWidth,
-    openFrameAnimationForSelected,
-    openPixelSelectionTransform,
-    openSelectedLayerCrop,
-    toggleBg3dEditor: () => {
-      if (bg3dOpen) {
-        setBg3dOpen(false);
-        return;
-      }
-
-      // The rail is both the new-scene entry and the most direct way back into a selected BG3D
-      // plate. Resolve every initial field before opening so restore never mounts a blank insert
-      // scene and then races a later edit-source update.
-      setBg3dSeedTemplateId(null);
-      setBg3dSeedPrimitiveKind(null);
-      setBg3dInitialScene(selectedBg3dEditSource?.scene);
-      setBg3dInitialDataUrl(selectedBg3dEditSource?.legacyDataUrl);
-      setBg3dInitialElementId(
-        selected && selectedBg3dEditSource ? selected.id : undefined,
-      );
-      setBg3dOpen(true);
-    },
-    addBubble,
-    addText,
-    announceDrawingShortcut,
-    clearPolyLassoDraft,
-    commitAppSettings,
-    disarmAllPixelTools,
-    onRequestPixelSelection: () => {
-      activatePixelSelectionToolFromInspector("rect");
-      announceDrawingShortcut(
-        "변형할 픽셀 영역을 드래그해 선택하세요 · Esc로 취소",
-      );
-    },
-    onRequestSelectImage: () => {
-      disarmAllPixelTools();
-      setTool("select");
-      setMenu(null);
-      announceDrawingShortcut(
-        "프레임 애니메이션으로 편집할 이미지를 선택하세요 · Esc로 취소",
-      );
-    },
-    onPickImage,
-    revealDrawToolProperties: () => {
-      if (showQuickStart) yieldQuickStart();
-      openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null);
-    },
-    toggleAdvancedFill,
-    toggleDodgeBurnTool,
-    toggleWetMixTool,
-    toggleLiquifyTool,
-    togglePixelMarquee,
-    toggleSmudgeTool,
-    toggleStudioCommentPinPlacement,
-  });
+  const studioLeftToolRailHandlers = useStudioStableHandlers<StudioLeftToolRailHandlers>(
+    buildStudioLeftToolRailHandlers({
+      activatePrimaryCanvasTool, primaryToolActivatedRef, setTool, fitCanvasToWidth,
+      presentationPanelsHidden, visibleLeftPanelOpen, visibleRightPanelOpen, toggleCanvasWideMode,
+      openFrameAnimationForSelected, openPixelSelectionTransform, openSelectedLayerCrop,
+      bg3dOpen, setBg3dOpen, setBg3dSeedTemplateId, setBg3dSeedPrimitiveKind, setBg3dInitialScene,
+      setBg3dInitialDataUrl, setBg3dInitialElementId, selectedId: selected?.id ?? null,
+      selectedBg3dEditSource, addBubble, addText, announceDrawingShortcut, clearPolyLassoDraft,
+      commitAppSettings, disarmAllPixelTools, activatePixelSelectionToolFromInspector, setMenu,
+      onPickImage, showQuickStart, yieldQuickStart, openInspectorRoute, isMobile,
+      toggleAdvancedFill, toggleDodgeBurnTool, toggleWetMixTool, toggleLiquifyTool,
+      togglePixelMarquee, toggleSmudgeTool, toggleStudioCommentPinPlacement,
+    }),
+  );
 
   const studioToolBeltContentHandlers = useStudioStableHandlers<StudioToolBeltContentHandlers>({
     activatePrimaryCanvasTool,
@@ -26887,6 +20858,7 @@ function clearSelectionForEdit() {
     addFrame,
     addFxOverlay,
     addRenderedImage,
+    insertSavedBg3dMaterial,
     addSceneTemplate,
     addSfxPreset,
     addSpeedLines,
@@ -26903,6 +20875,7 @@ function clearSelectionForEdit() {
     applyStudioBackgroundFill,
     applyTemplate,
     beginTrackedStudioAiOperation,
+    cancelSuggestDialogueLines,
     deleteClip,
     disarmAllPixelTools,
     ensureRecentColorsLoaded,
@@ -26917,8 +20890,8 @@ function clearSelectionForEdit() {
     onDeleteAsset,
     onDeleteSharedAsset,
     onReportSharedAsset,
-    onGenerateAiBackground,
-    onGenerateAiCharacter,
+    onGenerateAiBackground, onCancelAiBackground,
+    onGenerateAiCharacter, onCancelAiCharacter, onCancelSuggestColorPalette,
     onGenerateAsset,
     onPickImage,
     onShareAsset,
@@ -27009,32 +20982,32 @@ function clearSelectionForEdit() {
       },
   }));
   const studioLazyPanelStackHandlers = useStudioStableHandlers<StudioLazyPanelStackHandlers>({
-    addPage,
-    applyStudioCommentsPanelChange,
-    markAllStudioCommentThreadsRead,
-    markStudioCommentThreadRead,
-    refreshStudioTeamComments,
-    applyWriterRoomAiReview,
-    applyWriterRoomCanvasPlan,
-    cancelAutoAction,
-    cancelWriterRoomAi,
-    changeAutoActionScope,
-    changeAutoActionSelectedPages,
-    commitShotTag,
-    createNamedCheckpoint,
-    deletePage,
-    disarmAllPixelTools,
-    downloadAiPublicSummary,
-    downloadPublishPackageManifest,
-    downloadPublishPreflightReport,
-    duplicatePage,
-    executeAutoAction,
-    executePublishPackageExport,
-    executeQuickAction,
-    exportAutoActionJson,
-    handleTimelapseRecordingEnd,
-    handleTimelapseRecordingStart,
-    importAutoActionJson,
+    ...buildStudioLazyPanelStackRestHandlers({
+      mannequinMutationTicketRef, canApplyStudioMutation, addRenderedImage,
+      forwarded: {
+        addPage, applyStudioCommentsPanelChange, markAllStudioCommentThreadsRead,
+        markStudioCommentThreadRead, refreshStudioTeamComments, applyWriterRoomAiReview,
+        applyWriterRoomCanvasPlan, cancelAutoAction, cancelWriterRoomAi, changeAutoActionScope,
+        changeAutoActionSelectedPages, commitShotTag, createNamedCheckpoint, deletePage,
+        disarmAllPixelTools, downloadAiPublicSummary, downloadPublishPackageManifest,
+        downloadPublishPreflightReport, duplicatePage, executeAutoAction,
+        executePublishPackageExport, executeQuickAction, exportAutoActionJson,
+        handleTimelapseRecordingEnd, handleTimelapseRecordingStart, importAutoActionJson,
+        insertCharacterLtLayers, onApplyScenarioPreview, onCancelScenario,
+        onChangeScenarioScene, onDiscardScenarioPreview, onGenerateScenario,
+        onGenerateScenarioImages, onImportScenarioProductionPlan, onRegenerateScenarioImage,
+        onRemoveScenarioScene, onScenarioApplyTargetChange, patchPageReview, planAutoAction,
+        rememberColor, removeNamedCheckpoint, restoreNamedCheckpoint, selectStudioCommentAnchor,
+        setAiProvenance, setCharacterBible, setPublicationAnalytics, setReferenceBoard,
+        setPublishAiDisclosure, setPublishAiUsage, setPublishCompliance, setPublishPackageCredits,
+        setPublishProfile, setReleaseSchedule, setWriterRoom, startMacroRecord, stopMacroRecord,
+        removeMacroCommand, startDrawingPractice: drawingPractice.start,
+        updatePublishPackageSettings, captureTimelapseStep, currentStudioProjectSnapshot,
+        reloadServerRevisions, requestWriterRoomAiDraft, requestStudioDraftCollaborationShare,
+        restoreServerRevision,
+      },
+    }),
+    setCurrentPageId,
     useBg3dFrameAsAiMethodReference: async (
       capture: StudioBg3dAiMethodReferenceCapture,
     ) => {
@@ -27044,26 +21017,17 @@ function clearSelectionForEdit() {
         if (!canApplyStudioMutation(mutationTicket)) return false;
         const saved = await saveStudioAssetMutation({
           name: capture.shotId ? "3D 저장 컷 · AI 구도 참조" : "3D 현재 샷 · AI 구도 참조",
-          dataUrl: capture.dataUrl,
-          width: capture.width,
-          height: capture.height,
-          kind: "bg3d-ai-method",
+          dataUrl: capture.dataUrl, width: capture.width, height: capture.height, kind: "bg3d-ai-method",
         });
         if (!canApplyStudioMutation(mutationTicket)) {
           await deleteStudioAssetMutation(saved.id).catch(() => undefined);
           return false;
         }
         const { applyStudioBg3dAiMethodReference } = await import("./scene-3d/studio-3d-ai-reference-application");
-        const application = applyStudioBg3dAiMethodReference(
-          scenarioImageReferenceDocument,
-          saved,
-          capture,
-        );
+        const application = applyStudioBg3dAiMethodReference(scenarioImageReferenceDocument, saved, capture);
         if (!application.ok) {
           await deleteStudioAssetMutation(saved.id).catch(() => undefined);
-          setError(
-            t("studio.hostStatus.aiReferencePackFull", "구도·카메라 참조가 가득 찼어요. AI 이미지 참조 팩의 Method 항목 하나를 제거한 뒤 다시 시도해 주세요."),
-          );
+          setError(t("studio.hostStatus.aiReferencePackFull", "구도·카메라 참조가 가득 찼어요. AI 이미지 참조 팩의 Method 항목 하나를 제거한 뒤 다시 시도해 주세요."));
           return false;
         }
         setAssetsLoaded(true);
@@ -27071,12 +21035,8 @@ function clearSelectionForEdit() {
           await deleteStudioAssetMutation(saved.id).catch(() => undefined);
           return false;
         }
-        setScenarioError(null);
-        setError(null);
-        setBg3dOpen(false);
-        setBg3dInitialDataUrl(undefined);
-        setBg3dInitialScene(undefined);
-        setBg3dInitialElementId(undefined);
+        setScenarioError(null); setError(null);
+        setBg3dOpen(false); setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined);
         setScenarioOpen(true);
         announceDrawingShortcut(
           application.action === "replaced"
@@ -27085,11 +21045,7 @@ function clearSelectionForEdit() {
         );
         return true;
       } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : t("studio.hostStatus.shotSaveToReferenceFailed", "현재 3D 샷을 AI 구도 참조에 저장하지 못했어요."),
-        );
+        setError(cause instanceof Error ? cause.message : t("studio.hostStatus.shotSaveToReferenceFailed", "현재 3D 샷을 AI 구도 참조에 저장하지 못했어요."));
         return false;
       }
     },
@@ -27109,7 +21065,6 @@ function clearSelectionForEdit() {
         applyRenderedImage: applyBg3dRenderedImage,
       });
     },
-    insertCharacterLtLayers,
     insertVrmResult: (result) => applyStudioVrmInsertResult({
       result,
       mutationTicket: poserMutationPageIdRef.current === currentPageIdRef.current ? poserMutationTicketRef.current : null,
@@ -27126,80 +21081,17 @@ function clearSelectionForEdit() {
         elementPatch
       ),
     }),
-    insertMannequinResult: (result) => {
-      if (
-        !mannequinMutationTicketRef.current ||
-        !canApplyStudioMutation(mannequinMutationTicketRef.current)
-      ) return false;
-      // 캡처 래스터는 dpr 슈퍼샘플 크기 — 배치는 논리(display) 크기로, 없으면 래스터 크기 폴백.
-      return addRenderedImage(result.pngDataUrl, result.displayWidth ?? result.width, result.displayHeight ?? result.height, undefined, false, {
-        name: "3D 데생 인형(마네킹)",
-      });
-    },
-    onApplyScenarioPreview,
-    onCancelScenario,
-    onChangeScenarioScene,
-    onDiscardScenarioPreview,
-    onGenerateScenario,
-    onGenerateScenarioImages,
-    onImportScenarioProductionPlan,
-    onRegenerateScenarioImage,
-    onRemoveScenarioScene,
-    onScenarioApplyTargetChange,
-    patchPageReview,
-    planAutoAction,
-    rememberColor,
-    removeNamedCheckpoint,
-    restoreNamedCheckpoint,
-    selectStudioCommentAnchor,
-    setAiProvenance,
-    setCharacterBible,
-    setCurrentPageId,
-    setPublicationAnalytics,
-    setReferenceBoard,
-    setPublishAiDisclosure,
-    setPublishAiUsage,
-    setPublishCompliance,
-    setPublishPackageCredits,
-    setPublishProfile,
-    setReleaseSchedule,
-    setWriterRoom,
-    startMacroRecord,
-    stopMacroRecord,
-    removeMacroCommand,
-    startDrawingPractice: drawingPractice.start,
-    updatePublishPackageSettings,
-    captureTimelapseStep,
-    currentStudioProjectSnapshot,
-    reloadServerRevisions,
-    requestWriterRoomAiDraft,
-    requestStudioDraftCollaborationShare,
-    restoreServerRevision,
   });
 
-  const studioBrushCatalogHandlers = useStudioStableHandlers<StudioBrushCatalogHandlers>({
-    selectionLifecycle: reportCatalogSelectionLifecycle,
-    close: closeBuiltInBrushCatalog,
-    selectBrushId: (brushId) => {
-      const preset = BRUSH_PRESETS.find((candidate) => candidate.id === brushId);
-      if (preset) {
-        applyBuiltInBrushPreset(preset);
-        return;
-      }
-      if (!isStudioBrushPackCatalogId(brushId)) return;
-      void import( "./brush/studio-brush-pack-runtime")
-        .then(({ materializeStudioBrushPackSelection }) => {
-          const selection = materializeStudioBrushPackSelection(brushId);
-          if (selection) applyStudioBrushCatalogSelection(selection);
-        })
-        .catch(() => {
-          announceDrawingShortcut(t("studio.hostStatus.brushLoadFailedSelectAgain", "브러시를 불러오지 못했어요. 앱 브러시에서 다시 선택해 주세요."));
-        });
-    },
-    toggle: toggleBuiltInBrushCatalog,
-    toggleFavorite: toggleBuiltInBrushFavorite,
-    rememberView: rememberBuiltInBrushCatalogView,
-  });
+  const studioBrushCatalogHandlers = useStudioStableHandlers<StudioBrushCatalogHandlers>(
+    buildStudioBrushCatalogHandlers({
+      selectionLifecycle: reportCatalogSelectionLifecycle, close: closeBuiltInBrushCatalog,
+      applyBuiltInBrushPreset, applyStudioBrushCatalogSelection, announceDrawingShortcut,
+      brushLoadFailedMessage: t("studio.hostStatus.brushLoadFailedSelectAgain", "브러시를 불러오지 못했어요. 앱 브러시에서 다시 선택해 주세요."),
+      toggle: toggleBuiltInBrushCatalog, toggleFavorite: toggleBuiltInBrushFavorite,
+      rememberView: rememberBuiltInBrushCatalogView,
+    }),
+  );
 
   /**
    * 선택한 레터링을 캔버스 위 편집기로 여는 단일 구현. 데스크톱 선택 옵션 바와 모바일
@@ -27279,20 +21171,11 @@ function clearSelectionForEdit() {
     );
   }
 
-  function patchStudioLivingInkMaterial(
-    patch: Partial<StudioLivingInkMaterialControls>,
-  ): void {
-    const hasPersistedLayer = activeElementsRef.current.some((element) =>
-      element.type === "image"
-      && element.livingInkReceipt?.pageId === currentPageIdRef.current
-    );
-    if (hasPersistedLayer) {
-      setError(
-        "기존 수채 번짐 획의 물리 결과를 바꾸지 않도록 재질을 잠갔습니다. 레이어를 지운 뒤 새 재질로 시작해 주세요.",
-      );
-      return;
-    }
-    setLivingInkMaterial((current) => ({ ...current, ...patch }));
+  function patchStudioLivingInkMaterial(patch: Partial<StudioLivingInkMaterialControls>): void {
+    runStudioPatchLivingInkMaterial({
+      patch, activeElements: activeElementsRef.current, currentPageId: currentPageIdRef.current,
+      setError, updateMaterial: setLivingInkMaterial,
+    });
   }
 
   async function applyStudioLivingInkAction(kind: "clear" | "fix"): Promise<void> {
@@ -27331,7 +21214,7 @@ function clearSelectionForEdit() {
       ? livingInkSelectionSnapshot(config)
       : null;
     if (scope === "selection" && !selection) {
-      setError(t("studio.hostStatus.livingInkNoPixelSelection", "현재 수채 번짐 레이어에 사용할 수 있는 픽셀 선택이 없습니다."));
+      setError(t("studio.hostStatus.livingInkNoPixelSelection", "현재 수채 번짐 레이어에 사용할 수 있는 픽셀 선택이 없어요."));
       return;
     }
     const routeKey = `studio-living-ink-action:${activePage.id}:${kind}:${uid()}`;
@@ -27385,7 +21268,7 @@ function clearSelectionForEdit() {
       });
       if (!transaction.ok) throw new Error(transaction.message);
       if (!commit([...transaction.transaction.nextElements], undefined, activePage.id)) {
-        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}를 저장하지 못했습니다."));
+        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}를 저장하지 못했어요."));
       }
       transactionCommitted = true;
       if (livingInkClearRequest) {
@@ -27416,7 +21299,7 @@ function clearSelectionForEdit() {
         livingInkAcceptedAuthorityRef.current = null;
         livingInkRejectedAuthorityRef.current = committedAuthority;
         const actionLabel = kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기");
-        const message = t("studio.hostStatus.livingInkPngSavedStateFailed", { actionLabel }, "{actionLabel} PNG는 저장됐지만 물리 상태 고정에 실패해 재열기 전까지 편집을 비활성화합니다.");
+        const message = t("studio.hostStatus.livingInkPngSavedStateFailed", { actionLabel }, "{actionLabel} PNG는 저장됐지만 물리 상태 고정에 실패해 재열기 전까지 편집을 비활성화해요.");
         setError(message);
         void livingInkCoordinatorRef.current.failClosed(message);
       } else {
@@ -27439,7 +21322,7 @@ function clearSelectionForEdit() {
       setError(
         cause instanceof Error
           ? cause.message
-          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}를 완료하지 못했습니다."),
+          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}를 완료하지 못했어요."),
       );
     } finally {
       // A committed action remains input-exclusive until StudioKonvaImageNode proves that the
@@ -27465,46 +21348,42 @@ function clearSelectionForEdit() {
     setDrawingPaletteLayout((previous) => ({ ...previous, libraryDockOpen: !previous.libraryDockOpen }));
   }
   const studioOptionsBarsHandlers = useStudioStableHandlers<StudioOptionsBarsHandlers>({
-    openQuickAccess: (point) => { setQuickAccessLaunchPoint(point ?? null); void openStudioQuickAccessPalette(); },
-    toggleBrushDock: toggleDrawingBrushDock,
-    restoreDrawingLayout: restoreDrawingWorkbench,
-    undoDrawingLayoutRestore: undoDrawingWorkbenchRestore,
-    transformSelection: openPixelSelectionTransform,
+    ...buildStudioOptionsBarsRestHandlers({
+      setQuickAccessLaunchPoint, openStudioQuickAccessPalette, setStabilizer, announceDrawingShortcut,
+      fitBubbleToText, activatePrimaryCanvasTool, reorder,
+      restoreBrushDefaults: () => brushBaselineController.restoreDefaults(),
+      setLivingInkPhysicalBrushKey, currentLivingInkExplicitBrushKey, setPressureCurve,
+      toggleDrawingBrushDock, commitProDrawPrefsMutation, quickShapeActive,
+      setEyedropperActive, setQuickShapeActive,
+      direct: {
+        toggleBrushDock: toggleDrawingBrushDock, restoreDrawingLayout: restoreDrawingWorkbench,
+        undoDrawingLayoutRestore: undoDrawingWorkbenchRestore,
+        transformSelection: openPixelSelectionTransform, deleteSelection: removeSelected,
+        duplicateSelection: duplicateSelected, editSelectionText: editSelectedElementText,
+        selectBrushId: studioBrushCatalogHandlers.selectBrushId, setBrushOpacity, setColor,
+        setDrawShape, setLivingInkMode, setLivingInkScope, setPostCorrection, setSecondaryColor,
+        setShapeFill, setStabilizerMode, setStampTuning, setStrokeWidth,
+        setSymmetryType: changeStudioSymmetryType, applyLivingInkFix: applyStudioLivingInkFix,
+        applyLivingInkClear: applyStudioLivingInkClear, patchLivingInkMaterial: patchStudioLivingInkMaterial,
+        toggleCanvasFlip: toggleHorizontalCanvasView,
+        toggleFavoriteBrush: studioBrushCatalogHandlers.toggleFavorite,
+        toggleEraseToIntersection: toggleEraseToIntersectionMode,
+      },
+    }),
     assignBrushSlot: (index) => {
       commitStudioBrushSlotsMutation(
         (prev) => assignStudioBrushSlot(prev, index, {
           brushId: brush,
           ...(activeCatalogBrush.sourcePresetId || brushEnginePrograms?.material
-            ? {
-                sourcePresetId: activeCatalogBrush.sourcePresetId,
-                sourcePresetName: activeCatalogBrush.sourcePresetName ?? activeCatalogBrush.name,
-              }
+            ? { sourcePresetId: activeCatalogBrush.sourcePresetId, sourcePresetName: activeCatalogBrush.sourcePresetName ?? activeCatalogBrush.name }
             : {}),
-          brushDynamics,
-          enginePrograms: brushEnginePrograms,
-          strokeWidth,
-          brushOpacity,
-          color,
-          stabilizer,
+          brushDynamics, enginePrograms: brushEnginePrograms, strokeWidth, brushOpacity, color, stabilizer,
         }),
         {
           successMessage: `슬롯 ${index + 1}에 저장`,
           failureMessage: t("studio.hostStatus.slotSaveFailed", { slot: index + 1 }, "슬롯 {slot}을 SQLite에 저장하지 못했어요."),
         },
       );
-    },
-    cycleStabilizer: () => {
-      setStabilizer((prev) => {
-        const next = cycleStudioStabilizerStrength(prev);
-        announceDrawingShortcut(`보정 ${next}`);
-        return next;
-      });
-    },
-    deleteSelection: removeSelected,
-    duplicateSelection: duplicateSelected,
-    editSelectionText: editSelectedElementText,
-    fitSelectionBubble: () => {
-      void fitBubbleToText();
     },
     openBrushStudio: () => {
       void STUDIO_MOBILE_EDITING_DOCK_UI.loadStudioBrushStudio();
@@ -27516,77 +21395,19 @@ function clearSelectionForEdit() {
       const slot = studioBrushSlotAt(brushSlotsState, index);
       if (slot) applyBrushSlot(slot);
     },
-    reorderSelection: (direction) => reorder(direction),
-    restoreBrushDefaults: () => {
-      void brushBaselineController.restoreDefaults();
-    },
-    selectBrushId: studioBrushCatalogHandlers.selectBrushId,
-    setBrushOpacity,
-    setColor,
     setDrawMode: (mode) => {
       activateDrawToolWithProperties(mode);
-      if (mode === "pen" && isStudioPixelPencilRenderMode(brush)) {
-        setBrush("pen");
-      }
+      if (mode === "pen" && isStudioPixelPencilRenderMode(brush)) setBrush("pen");
     },
-    setDrawShape,
-    setLivingInkMode,
-    setLivingInkPhysicalModeEnabled: (enabled) => {
-      setLivingInkPhysicalBrushKey(
-        enabled && STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED
-          ? currentLivingInkExplicitBrushKey
-          : null,
-      );
-    },
-    setLivingInkScope,
-    setPostCorrection,
-    setPressureCurvePreset: (id) => setPressureCurve(pressureCurveValueForPreset(id)),
-    setSecondaryColor,
-    setShapeFill,
-    setStabilizer,
-    setStabilizerMode,
-    setStampTuning,
-    setStrokeWidth,
-    setSymmetryType: changeStudioSymmetryType,
-    applyLivingInkFix: applyStudioLivingInkFix,
-    applyLivingInkClear: applyStudioLivingInkClear,
-    patchLivingInkMaterial: patchStudioLivingInkMaterial,
     swapColors: () => {
       setColor(secondaryColor);
       setSecondaryColor(color);
       announceDrawingShortcut("색 교체");
     },
-    toggleBrushCatalog: () => toggleDrawingBrushDock(),
-    toggleCanvasFlip: toggleHorizontalCanvasView,
-    toggleFavoriteBrush: studioBrushCatalogHandlers.toggleFavorite,
-    toggleOpacityLock: () => {
-      const { prefs: next } = commitProDrawPrefsMutation(
-        (latest) => ({ ...latest, opacityLocked: !latest.opacityLocked })
-      );
-      announceDrawingShortcut(next.opacityLocked ? "불투명 잠금" : "불투명 잠금 해제");
-    },
-    toggleQuickShape: () => {
-      const next = !quickShapeActive;
-      if (next) {
-        activatePrimaryCanvasTool("draw", "pen");
-        setEyedropperActive(false);
-        announceDrawingShortcut("스마트 도형 켜짐 · 그려서 손을 떼면 다듬어요");
-      } else {
-        announceDrawingShortcut("스마트 도형 꺼짐");
-      }
-      setQuickShapeActive(next);
-    },
     toggleSelectedLock: () => {
       if (!selected) return;
       patchEl(selected.id, { locked: !selected.locked });
     },
-    toggleSizeLock: () => {
-      const { prefs: next } = commitProDrawPrefsMutation(
-        (latest) => ({ ...latest, sizeLocked: !latest.sizeLocked })
-      );
-      announceDrawingShortcut(next.sizeLocked ? "크기 잠금" : "크기 잠금 해제");
-    },
-    toggleEraseToIntersection: toggleEraseToIntersectionMode,
   });
 
   const livingInkPersistedLayer = elements.some((element) =>
@@ -27600,128 +21421,38 @@ function clearSelectionForEdit() {
   const livingInkBrushSupported = STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED
     && studioLivingInkSupportsExplicitBrush(brush, activeCatalogBrush.id);
   const studioOptionsBarsDrawModel = useMemo<StudioOptionsBarsDrawModel>(
-    () => ({
-      visible: tool === "draw" && !canvasOnlyMode,
-      activeCatalogBrushId: activeCatalogBrush.id,
-      activeCatalogBrushName: activeCatalogBrush.name,
-      brushId: brush,
-      workbenchVisible: !canvasOnlyMode,
-      workspaceOwnerScope: currentWorkspaceOwnerScope,
-      libraryDockOpen: focusBrushDockOpen || (drawingPaletteLayout.libraryDockOpen === true && uiDensityMode !== "focus"),
-      layoutRestoreAvailable: drawingLayoutRestorePoint?.ownerScope === currentWorkspaceOwnerScope,
-      brushCatalogOpen: focusBrushDockOpen || (drawingPaletteLayout.libraryDockOpen === true && uiDensityMode !== "focus") || brushCatalogSession?.placement === "desktop-dock",
+    () => deriveStudioOptionsBarsDrawModel({
+      activeCatalogBrushId: activeCatalogBrush.id, activeCatalogBrushName: activeCatalogBrush.name, brush,
+      brushCatalogPlacement: brushCatalogSession?.placement, currentWorkspaceOwnerScope,
+      drawingLayoutRestoreOwnerScope: drawingLayoutRestorePoint?.ownerScope,
+      libraryDockOpenPref: drawingPaletteLayout.libraryDockOpen, focusBrushDockOpen,
       brushDefaultRestore: {
-        available: brushBaselineController.restoreState.available,
-        loading: brushBaselineController.restoreState.loading,
-        modifiedCount: brushBaselineController.restoreState.modifiedCount,
-        sourceName: brushBaselineController.restoreState.sourceName,
+        available: brushBaselineController.restoreState.available, loading: brushBaselineController.restoreState.loading,
+        modifiedCount: brushBaselineController.restoreState.modifiedCount, sourceName: brushBaselineController.restoreState.sourceName,
         undoAvailable: brushBaselineController.restoreState.undoAvailable,
       },
-      brushOpacity,
-      materialBrush: Boolean(brushEnginePrograms?.material),
-      brushSlots: brushSlotsState.slots,
-      canvasFlipH,
-      color,
-      dockInsets: {
-        left: compactCanvasDockLeft,
-        right: compactCanvasDockRight,
-      },
-      drawMode:
-        drawMode === "shape"
-          ? "shape"
-          : drawMode === "eraser"
-            ? "eraser"
-            : drawMode === "pixel"
-              ? "pixel"
-              : "pen",
-      drawShape,
-      eraseToIntersection,
-      favoriteBrushIds: proDrawPrefs.favoriteBrushIds,
-      livingInk: {
-        supported: livingInkBrushSupported,
-        physicalModeEnabled: livingInkPhysicalModeEnabled,
-        state: livingInkState,
-        mode: livingInkMode,
-        scope: livingInkEffectiveScope,
-        selectionAvailable: livingInkSelectionReady,
-        busy: livingInkBusy,
-        fixAvailable: livingInkPersistedLayer && livingInkState === "ready",
-        fixUnavailableReason:
-          livingInkStateMessage
-          ?? (livingInkPersistedLayer
-            ? "수채 번짐 상태를 복원한 뒤 정착할 수 있습니다."
-            : "먼저 수채 번짐 잉크나 물 획을 저장하면 정착을 사용할 수 있습니다."),
-        material: livingInkMaterial,
-        materialLocked: livingInkPersistedLayer,
-        materialLockedReason:
-          "기존 획의 물리 재질은 저장 결과와 함께 고정됩니다. 전체 지우기 뒤 새 재질로 시작해 주세요.",
-      },
-      opacityLocked: proDrawPrefs.opacityLocked,
-      postCorrection,
-      pressureCurveId: pressureCurvePresetId(pressureCurve),
-      quickShapeActive,
-      recentBrushIds: proDrawPrefs.recentBrushIds,
-      secondaryColor,
-      shapeFill,
-      sizeLocked: proDrawPrefs.sizeLocked,
-      stabilizer,
-      stabilizerMode,
-      stampTuning,
-      strokeWidth,
-      symmetryType,
+      brushOpacity, materialBrush: Boolean(brushEnginePrograms?.material), brushSlots: brushSlotsState.slots,
+      canvasFlipH, canvasOnlyMode, color, drawMode, drawShape, eraseToIntersection, livingInkBrushSupported,
+      livingInkBusy, livingInkMaterial, livingInkMode, livingInkPhysicalModeEnabled, livingInkPersistedLayer,
+      livingInkEffectiveScope, livingInkSelectionReady, livingInkState, livingInkStateMessage, postCorrection,
+      pressureCurve, favoriteBrushIds: proDrawPrefs.favoriteBrushIds, opacityLocked: proDrawPrefs.opacityLocked,
+      recentBrushIds: proDrawPrefs.recentBrushIds, sizeLocked: proDrawPrefs.sizeLocked, quickShapeActive,
+      secondaryColor, shapeFill, stabilizer, stabilizerMode, stampTuning, strokeWidth, symmetryType,
+      tool, uiDensityMode, compactCanvasDockLeft, compactCanvasDockRight,
     }),
     [
-      activeCatalogBrush.id,
-      activeCatalogBrush.name,
-      brush,
-      brushCatalogSession?.placement,
-      currentWorkspaceOwnerScope,
-      drawingLayoutRestorePoint,
-      drawingPaletteLayout.libraryDockOpen,
-      focusBrushDockOpen,
-      brushBaselineController.restoreState.available,
-      brushBaselineController.restoreState.loading,
-      brushBaselineController.restoreState.modifiedCount,
-      brushBaselineController.restoreState.sourceName,
-      brushBaselineController.restoreState.undoAvailable,
-      brushOpacity,
-      brushEnginePrograms,
-      brushSlotsState.slots,
-      canvasFlipH,
-      canvasOnlyMode,
-      color,
-      drawMode,
-      drawShape,
-      eraseToIntersection,
-      livingInkBrushSupported,
-      livingInkBusy,
-      livingInkMaterial,
-      livingInkMode,
-      livingInkPhysicalModeEnabled,
-      livingInkPersistedLayer,
-      livingInkEffectiveScope,
-      livingInkSelectionReady,
-      livingInkState,
-      livingInkStateMessage,
-      postCorrection,
-      pressureCurve,
-      proDrawPrefs.favoriteBrushIds,
-      proDrawPrefs.opacityLocked,
-      proDrawPrefs.recentBrushIds,
-      proDrawPrefs.sizeLocked,
-      quickShapeActive,
-      secondaryColor,
-      shapeFill,
-      stabilizer,
-      stabilizerMode,
-      stampTuning,
-      strokeWidth,
-      symmetryType,
-      tool,
-      uiDensityMode,
-      compactCanvasDockLeft,
-      compactCanvasDockRight,
-    ]
+      activeCatalogBrush.id, activeCatalogBrush.name, brush, brushCatalogSession?.placement, currentWorkspaceOwnerScope,
+      drawingLayoutRestorePoint, drawingPaletteLayout.libraryDockOpen, focusBrushDockOpen,
+      brushBaselineController.restoreState.available, brushBaselineController.restoreState.loading,
+      brushBaselineController.restoreState.modifiedCount, brushBaselineController.restoreState.sourceName,
+      brushBaselineController.restoreState.undoAvailable, brushOpacity, brushEnginePrograms, brushSlotsState.slots,
+      canvasFlipH, canvasOnlyMode, color, drawMode, drawShape, eraseToIntersection, livingInkBrushSupported,
+      livingInkBusy, livingInkMaterial, livingInkMode, livingInkPhysicalModeEnabled, livingInkPersistedLayer,
+      livingInkEffectiveScope, livingInkSelectionReady, livingInkState, livingInkStateMessage, postCorrection,
+      pressureCurve, proDrawPrefs.favoriteBrushIds, proDrawPrefs.opacityLocked, proDrawPrefs.recentBrushIds,
+      proDrawPrefs.sizeLocked, quickShapeActive, secondaryColor, shapeFill, stabilizer, stabilizerMode, stampTuning,
+      strokeWidth, symmetryType, tool, uiDensityMode, compactCanvasDockLeft, compactCanvasDockRight,
+    ],
   );
 
   const selectionOptionsSuppressed =
@@ -27739,55 +21470,17 @@ function clearSelectionForEdit() {
     tool === "select" && !canvasOnlyMode && !selectionOptionsSuppressed;
   const selectionLaneMounted = !isMobile;
 
-  const studioOptionsBarsSelectionModel = useMemo<StudioOptionsBarsSelectionModel>(() => {
-    const count = marqueeIds.length > 0 ? marqueeIds.length : selectedId ? 1 : 0;
-    return {
-      visible: selectOptionsStripArmed && count > 0 && selectionLaneMounted,
-      count,
-      label: selected ? elementLabel(selected) : null,
-      locked: activeSurfaceReviewLocked || (marqueeIds.length > 0
-        ? elements.filter((element) => marqueeIds.includes(element.id)).some((element) => isEffectivelyLocked(element, groups))
-        : Boolean(selected && isEffectivelyLocked(selected, groups))),
-      canToggleLock: Boolean(selected),
-      textEditLabel:
-        selected && !activeSurfaceReviewLocked && !isEffectivelyLocked(selected, groups)
-          ? selected.type === "bubble"
-            ? "대사 편집"
-            : selected.type === "text" || selected.type === "sticker"
-              ? "글자 편집"
-              : null
-          : null,
-      canFitBubble:
-        selected?.type === "bubble" &&
-        !activeSurfaceReviewLocked &&
-        !isEffectivelyLocked(selected, groups),
-    };
-  }, [
-    activeSurfaceReviewLocked,
-    elements,
-    groups,
-    marqueeIds,
-    selectionLaneMounted,
-    selectOptionsStripArmed,
-    selected,
-    selectedId,
-  ]);
+  const studioOptionsBarsSelectionModel = useMemo<StudioOptionsBarsSelectionModel>(() => deriveStudioOptionsBarsSelectionModel({
+      activeSurfaceReviewLocked, elements, groups, marqueeIds, selectionLaneMounted,
+      selectOptionsStripArmed, selected, selectedId,
+    }),
+    [activeSurfaceReviewLocked, elements, groups, marqueeIds, selectionLaneMounted, selectOptionsStripArmed, selected, selectedId]
+  );
 
-  /**
-   * 모바일 플로팅 빠른 작업 바의 잠금 버튼이 쓸 상태. 판정식은 `toggleSelectedElementsLocked`
-   * 가 다음 잠금 값을 정할 때 쓰는 것과 **같아야** 한다 — 그래야 라벨("잠금"/"잠금 해제")이
-   * 실제로 일어날 일을 가리킨다. 그룹에서 상속된 잠금도 잠긴 것으로 본다.
-   */
-  const mobileSelectionLocked = useMemo(() => {
-    const ids = marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [];
-    if (ids.length === 0) return false;
-    const idSet = new Set(ids);
-    const picked = elements.filter((element) => idSet.has(element.id));
-    return (
-      picked.length > 0 &&
-      picked.every((element) => isEffectivelyLocked(element, groups))
-    );
-  }, [elements, groups, marqueeIds, selectedId]);
+  const mobileSelectionLocked = useMemo(
+    () => deriveStudioMobileSelectionLocked({ elements, groups, marqueeIds, selectedId }),
+    [elements, groups, marqueeIds, selectedId]
+  );
 
   // 렌더 시점 ref 스냅샷 — RC 컴파일 자식(캔버스)은 렌더 중 ref 접근이 금지라, 비컴파일
   // 에디터에서 읽어 값으로 전달한다(어차피 렌더 시점 값만 화면에 반영되므로 의미 동일).
@@ -27803,178 +21496,78 @@ function clearSelectionForEdit() {
   const bubbleShapeActiveHandleIndex =
     bubbleShapeDragRef.current?.session.pointIndex ?? bubbleShapeSelectedPointIndex;
   const sharedGutters = useMemo(
-    () => masterEditMode
-      ? []
-      : planSharedGutterSegments(
-          elements.filter((element): element is FrameEl =>
-            element.type === "frame" && !element.hidden
-          )
-        ),
+    () => deriveStudioSharedGutterSegments(elements, masterEditMode),
     [elements, masterEditMode]
   );
   const studioCanvasViewportHandlers = useStudioStableHandlers<StudioCanvasViewportHandlers>({
-  activateCanvasTool: activatePrimaryCanvasTool,
-  addPage,
-  reorderPage,
-  closeViewToolWithFocus,
-  beginCanvasSelectionResize,
-  cancelCanvasSelectionResize: requestCanvasSelectionResizeCancel,
-  finalizeCanvasSelectionResize: cancelCanvasSelectionResize,
-  commitCanvasSelectionResize,
-  fitCanvasToViewport,
-  fitCanvasToWidth,
-  onWebGpuFrameInvalid,
-  onWebGpuFrameRequest,
-  onWebGpuFrameReady,
-  onWebGpuDeviceLost,
-  onWebGpuBackendChange,
-  canSkiaDocumentPublishOverSettledInk: skiaCommittedInkRuntime.canPublishOverSettledInk,
-  onSkiaDocumentAuthorityChange:
-    skiaCommittedInkRuntime.onAuthorityChange,
-  onSkiaDocumentVisiblePresentation:
+    activateCanvasTool: activatePrimaryCanvasTool,
+    addPage,
+    reorderPage,
+    closeViewToolWithFocus,
+    beginCanvasSelectionResize,
+    cancelCanvasSelectionResize: requestCanvasSelectionResizeCancel,
+    finalizeCanvasSelectionResize: cancelCanvasSelectionResize,
+    commitCanvasSelectionResize,
+    fitCanvasToViewport,
+    fitCanvasToWidth,
+    onWebGpuFrameInvalid,
+    onWebGpuFrameRequest,
+    onWebGpuFrameReady,
+    onWebGpuDeviceLost,
+    onWebGpuBackendChange,
+    canSkiaDocumentPublishOverSettledInk: skiaCommittedInkRuntime.canPublishOverSettledInk,
+    onSkiaDocumentAuthorityChange: skiaCommittedInkRuntime.onAuthorityChange,
+    onSkiaDocumentVisiblePresentation:
     skiaCommittedInkRuntime.onVisiblePresentation,
-  setWebGpuCanvasHandle,
-  setHokusaiLiveOverlaySurface,
-  onHokusaiCanonicalImageReady,
-  setLivingInkOverlaySurface,
-  onLivingInkCanonicalImageReady,
-  setElementNodeRef,
-  isCanvasGroupDragActive,
-  selectElementFromCanvas,
-  commitTextTransformEnd,
-    acknowledgeAiNotice,
-    alignSelected,
-    zoomToSelection,
-    flipSelected,
-    applyAdvancedFillPreview,
-    applyBuiltInBrushPreset,
-    applyDialogueReplacePlan,
-    importDialogueInterchange,
-    applyTranslationDraft,
-    cancelAdvancedFillPreview,
-    cancelAiNotice,
-    cancelEditText,
-    captureAnimFrame,
-    captureTimelineKeyframe,
-    clearAdvancedFillTapGesture,
-    clearAutosave,
-    clearCanvasSelection,
-    commitAppSettings,
-    retryAppSettingsPersistence: () => persistAppSettings(appSettingsRef.current),
-    commitCoalesced,
-    commitEditText,
-    commitPages,
-    commitDrawingPracticeView: drawingPractice.commitView,
-    dismissQuickStart,
-    yieldQuickStart,
-    downloadAutosaveBackup,
-    duplicateSelected,
-    enterCanvasOnlyMode,
-    executeGenerateTranslations,
-    groupSelectedElements,
-    ungroupSelectedElements,
-    toggleSelectedElementsLocked,
-    reorderSelectedElements,
-    mergeSelectedBubbles,
-    handleTutorialTry,
-    openBrushCatalogFromHelp,
-    hideBrushCursor,
-    hideFilterMaskCursor,
-    hideHealCloneCursors,
-    hideHistoryBrushCursor,
-    hideLayerMaskCursor,
-    hideSmudgeCursor,
-    jumpToHistoryIndex,
-    moveVanishingPointById,
-    previewVanishingPointById,
-    setPerspectiveEyeLevelY,
-    previewPerspectiveEyeLevelY,
-    previewIsometricOrigin,
-    commitIsometricOrigin,
-    previewAdvancedRuler,
-    patchAdvancedRuler,
-    cancelStudioDrawingAssistPreview,
-    onStageDown,
-    onStageDragEnd,
-    onStageDragMove,
-    onStageMove,
-    onStagePointerCancel,
-    onStageUp,
-    onWrapDragLeave: handleStudioCanvasDragLeave,
-    onWrapDragOver: handleStudioCanvasDragOver,
-    onWrapDrop,
-    onWrapMouseDown,
-    onWrapMouseMove,
-    onWrapMouseUp,
-    openFeatureTutorial,
-    openQuickComicWizard,
-    openQuickStartMenu,
-    patchDialogueText,
-    patchElCoalesced,
-    patchTranslateDraft,
-    removeSelected,
-    restoreAutosave,
-    resetView,
-    rotateCanvasView,
-    selectDialogueElement,
-    openStudioCommentThreadPopover,
-    reanchorStudioCommentPin: (payload) => {
-      void reanchorStudioCommentPin(payload).catch(() => false);
-    },
-    stopStudioCommentPlacementSession,
-    setMaster,
-    setCurrentPageId,
-    setRightPanelOpen: setRightPanelOpenWithOverride,
-    setStudioUiDensity,
-    setActualPixelView,
-    startFromExample,
-    switchToDialogueLocale,
-    toggleAdvancedFill,
-    toggleHorizontalCanvasView,
-    updateActivePage,
-    beginSharedGutterDrag,
-    previewSharedGutterDrag,
-    commitSharedGutterDrag,
-    beginVerticalGapDrag,
-    previewVerticalGapDrag,
-    commitVerticalGapDrag,
-    endLiveResourceEdit: endCanvasNodeInteraction,
-    nodeInteractionBegin,
-    patchEl,
-    startEditText: startCanvasEditText,
-    snapBoundFunc,
-    designateHistoryBrushSource,
-    setContextMenu,
-    setError,
-    setTool,
-    setStudioRasterHandoffCandidate,
+    setWebGpuCanvasHandle,
+    setHokusaiLiveOverlaySurface,
+    onHokusaiCanonicalImageReady,
+    setLivingInkOverlaySurface,
+    onLivingInkCanonicalImageReady,
+    setElementNodeRef,
+    isCanvasGroupDragActive,
+    selectElementFromCanvas,
+    commitTextTransformEnd,
+    ...buildStudioCanvasViewportRestHandlers({
+      appSettingsRef, persistAppSettings, reanchorStudioCommentPin,
+      forwarded: {
+        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected,
+        applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
+        importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview,
+        cancelAiNotice, cancelEditText, captureAnimFrame, captureTimelineKeyframe,
+        clearAdvancedFillTapGesture, clearAutosave, clearCanvasSelection, commitAppSettings,
+        commitCoalesced, commitEditText, commitPages,
+        commitDrawingPracticeView: drawingPractice.commitView, dismissQuickStart,
+        yieldQuickStart, downloadAutosaveBackup, duplicateSelected, enterCanvasOnlyMode,
+        executeGenerateTranslations, groupSelectedElements, ungroupSelectedElements,
+        toggleSelectedElementsLocked, reorderSelectedElements, mergeSelectedBubbles,
+        handleTutorialTry, openBrushCatalogFromHelp, hideBrushCursor, hideFilterMaskCursor,
+        hideHealCloneCursors, hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor,
+        jumpToHistoryIndex, moveVanishingPointById, previewVanishingPointById,
+        setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, previewIsometricOrigin,
+        commitIsometricOrigin, previewAdvancedRuler, patchAdvancedRuler,
+        cancelStudioDrawingAssistPreview, onStageDown, onStageDragEnd, onStageDragMove,
+        onStageMove, onStagePointerCancel, onStageUp,
+        onWrapDragLeave: handleStudioCanvasDragLeave, onWrapDragOver: handleStudioCanvasDragOver,
+        onWrapDrop, onWrapMouseDown, onWrapMouseMove, onWrapMouseUp, openFeatureTutorial,
+        openQuickComicWizard, openQuickStartMenu, patchDialogueText, patchElCoalesced,
+        patchTranslateDraft, removeSelected, restoreAutosave, resetView, rotateCanvasView,
+        selectDialogueElement, openStudioCommentThreadPopover, stopStudioCommentPlacementSession,
+        setMaster, setCurrentPageId, setRightPanelOpen: setRightPanelOpenWithOverride,
+        setStudioUiDensity, setActualPixelView, startFromExample, switchToDialogueLocale,
+        toggleAdvancedFill, toggleHorizontalCanvasView, updateActivePage, beginSharedGutterDrag,
+        previewSharedGutterDrag, commitSharedGutterDrag, beginVerticalGapDrag,
+        previewVerticalGapDrag, commitVerticalGapDrag, endLiveResourceEdit: endCanvasNodeInteraction,
+        nodeInteractionBegin, patchEl, startEditText: startCanvasEditText, snapBoundFunc,
+        designateHistoryBrushSource, setContextMenu, setError, setTool,
+        setStudioRasterHandoffCandidate,
+      },
+    }),
   });
 
-  const productionBibleAssetOptions = productionBibleOpen
-    ? Array.from(
-        new Map(
-          pages.flatMap((page, pageIndex) =>
-            page.elements.flatMap((element) => {
-              if (element.type !== "image") return [];
-              const id =
-                element.communityAssetCredit?.assetId
-                ?? element.builtinRasterAssetId
-                ?? element.id;
-              return [[
-                id,
-                {
-                  id,
-                  label: `${pageDisplayName(page, pageIndex)} · ${element.name?.trim() || id}`,
-                },
-              ] as const];
-            })
-          )
-        ).values()
-      )
-    : [];
+  const productionBibleAssetOptions = deriveStudioProductionBibleAssetOptions(productionBibleOpen, pages);
 
-  // 편집기 표면은 DCC 라우트 래퍼 안에서 렌더된다. 래퍼는 표면 전환을 가로질러 마운트를
-  // 유지하므로 캔버스↔DCC 왕복이 이 트리를 재마운트하지 않는다.
+  // DCC 래퍼는 캔버스↔DCC 왕복에서 편집기 마운트를 유지한다.
   const editorSurface = (
     <StudioCuttoonEditorView
       activatePrimaryCanvasTool={activatePrimaryCanvasTool}
@@ -28023,6 +21616,7 @@ function clearSelectionForEdit() {
       aiDialogueSuggestCandidates={aiDialogueSuggestCandidates}
       aiDialogueSuggestError={aiDialogueSuggestError}
       aiDialogueSuggestIncludeContext={aiDialogueSuggestIncludeContext}
+      aiDialogueSuggestLockedTarget={aiDialogueSuggestLockedTarget}
       aiDialogueSuggestSituation={aiDialogueSuggestSituation}
       aiNoticeOpen={aiNoticeOpen}
       aiPaletteSuggestBusy={aiPaletteSuggestBusy}
@@ -28126,7 +21720,7 @@ function clearSelectionForEdit() {
       cancelStudioPointCommentComposer={cancelStudioPointCommentComposer}
       canvasFlipH={canvasFlipH}
       canvasGuides={canvasGuides}
-      canvasH={canvasH} canvasStartGuideReady={projectBackupUnavailableReason === null}
+      canvasH={canvasH} canvasStartGuideReady={projectBackupUnavailableReason === null} importWorkspaceReady={studioAuthReady}
       canvasInteractionBlocked={canvasInteractionBlocked}
       canvasOnlyMode={canvasOnlyMode}
       canvasRotation={canvasRotation}
@@ -28300,7 +21894,7 @@ function clearSelectionForEdit() {
       handleStudioCrdtDocumentChange={handleStudioCrdtDocumentChange}
       handleStudioLiveEditSafetyChange={handleStudioLiveEditSafetyChange}
       handleStudioLiveRoomChange={handleStudioLiveRoomChange}
-      canvasInputStatus={studioCanvasInputStatus({ saving, documentReloadRequired, sourceHydrationPending, workHydrationFailed, collaborationDocumentUnavailable, initialRecoveryBlocked, autosaveCheckFailed, hasAutosave, collaborationDocumentLocked, reviewLocked: pageEditLocked && !masterEditMode, follower: !persistLeadershipAllowsDraw })} hardCanvasInteractionBlock={hardCanvasInteractionBlock}
+      canvasInputStatus={studioCanvasInputStatus({ saving, documentReloadRequired, sourceHydrationPending, workHydrationFailed, collaborationDocumentUnavailable, initialRecoveryBlocked, autosaveCheckFailed, hasAutosave, collaborationDocumentLocked, collaborationOperationSyncPending, reviewLocked: pageEditLocked && !masterEditMode, follower: !persistLeadershipAllowsDraw })} hardCanvasInteractionBlock={hardCanvasInteractionBlock}
       hasAutosave={hasAutosave}
       healCloneAligned={healCloneAligned}
       healCloneArmed={healCloneArmed}
@@ -28425,8 +22019,9 @@ function clearSelectionForEdit() {
       nodeEditTool={nodeEditTool}
       nodeRefsRef={nodeRefsRef}
       nodeSmoothStrength={nodeSmoothStrength}
-      onPickImage={onPickImage}
-      onionSkin={onionSkin}
+      onPickImage={onPickImage} onionSkin={onionSkin}
+      poserCutInsertReady={studioAuthReady && workHydrated && autosaveChecked && !autosaveCheckFailed && !hasAutosave && !hardCanvasInteractionBlock && !activeSurfaceReviewLocked && persistLeadershipAllowsDraw && !timelapseCapturing && !masterEditMode}
+      insertPoserCut={(cut, id) => canApplyStudioMutation(captureStudioMutationTicket()) && addRenderedImage(cut.pngDataUrl, cut.displayWidth ?? cut.width, cut.displayHeight ?? cut.height, undefined, false, { id, name: "3D 데생 인형(마네킹)" })}
       openHybridDccWorkspace={openHybridDccWorkspace}
       openStudioCommentCount={openStudioCommentCount}
       openStudioCommentInbox={openStudioCommentInbox}
@@ -28442,6 +22037,7 @@ function clearSelectionForEdit() {
       pages={pages}
       pagesHi={pagesHi}
       pagesHiRef={pagesHiRef}
+      pagesHistoryRef={pagesHistoryRef}
       pagesHistory={pagesHistory}
       pagesHistoryDurabilityStatus={pagesHistoryDurabilityStatus}
       pagesSheetRef={pagesSheetRef}
@@ -28467,7 +22063,7 @@ function clearSelectionForEdit() {
       perspectiveLockHorizon={perspectiveLockHorizon}
       perspectiveRulerActive={perspectiveRulerActive}
       pixelArtMode={pixelArtMode}
-      pixelBrushRadius={pixelBrushRadius}
+      pixelBrushRadius={pixelBrushRadius} gapRepairPenActive={Boolean(gapPen.targetId && gapPen.targetId === selectedId && pixelTool === "brush")}
       pixelBusy={pixelBusy}
       pixelCombine={pixelCombine}
       pixelDragPreview={pixelDragPreview}
@@ -28607,6 +22203,7 @@ function clearSelectionForEdit() {
       scopedHybridDccWorkspace={scopedHybridDccWorkspace}
       scrollPos={scrollPos}
       scrollPreviewOpen={scrollPreviewOpen}
+      scrollPreviewDocumentEpoch={scrollPreviewDocumentEpoch}
       readerPreviewOpen={readerPreviewOpen}
       scrollViewportStore={scrollViewportStore}
       selected={selected}
@@ -28747,6 +22344,7 @@ function clearSelectionForEdit() {
       setLeftPanelOpenWithOverride={setLeftPanelOpenWithOverride}
       setLiquifyMode={setLiquifyMode}
       setLiquifyRadius={setLiquifyRadius}
+      refineLiquifyStroke={canRefineLiquify && selected ? (mode) => void applyLiquifyStroke(selected.id, [], liquifyMode, mode) : undefined}
       setLiquifyStrength={setLiquifyStrength}
       setLivingInkMode={setLivingInkMode}
       setLivingInkScope={setLivingInkScope}

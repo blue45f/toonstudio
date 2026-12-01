@@ -89,7 +89,7 @@ describe("research-logic 존재 여부 확인", () => {
     expect(checked.matches).toHaveLength(1);
     expect(checked.matches[0].title).toBe("기존 작품");
     expect(checked.disclaimer).toBe(EXISTENCE_CHECK_DISCLAIMER);
-    expect(checked.disclaimer).toContain("법적 의견이 아닙니다");
+    expect(checked.disclaimer).toContain("법적 의견이 아니에요");
   });
 });
 

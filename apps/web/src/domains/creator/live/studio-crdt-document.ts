@@ -483,10 +483,10 @@ export class StudioCrdtDocument {
     const host = asStudioCrdtDocumentHost(this);
     const hasSceneElement = host.sceneElementIds.get(id) === true;
     const hasStroke = host.strokes.has(id);
-    if (hasSceneElement && hasStroke) throw new Error("중복된 CRDT 요소 식별자는 이동할 수 없습니다.");
+    if (hasSceneElement && hasStroke) throw new Error("중복된 CRDT 요소 식별자는 이동할 수 없어요.");
     if (hasSceneElement) return moveSceneElement(host, id, beforeElementId);
     if (hasStroke) return moveStroke(host, id, beforeElementId);
-    throw new Error("이동할 CRDT 요소를 찾을 수 없습니다.");
+    throw new Error("이동할 CRDT 요소를 찾을 수 없어요.");
   }
 
   getSceneElement(id: string, includeDeleted = false): StudioCrdtSceneElementRecord | null {

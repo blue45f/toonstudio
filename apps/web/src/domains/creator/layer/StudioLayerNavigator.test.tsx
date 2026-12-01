@@ -92,7 +92,7 @@ describe("StudioLayerNavigator", () => {
 
     expect(html).toContain('aria-label="전문 레이어 내비게이터"');
     expect(html).toContain("flex h-full min-h-0 flex-col");
-    expect(html).toContain('aria-label="레이어 이름·텍스트·그룹 검색"');
+    expect(html).toContain('aria-label="레이어 이름, 텍스트, 그룹 검색"');
     expect(html).toContain('role="tree"');
     expect(html).toContain('aria-multiselectable="true"');
     expect(html).toContain('aria-selected="true"');
@@ -159,7 +159,7 @@ describe("StudioLayerNavigator", () => {
     expect(groupHtml).toContain("비어 있음");
     expect(emptyGroupTreeItem).toBeDefined();
     expect(emptyGroupTreeItem).not.toContain("aria-expanded");
-    expect(emptyHtml).toContain("아직 레이어가 없습니다");
+    expect(emptyHtml).toContain("아직 레이어가 없어요");
     expect(emptyHtml).toContain("이미지, 말풍선, 텍스트 또는 선화를 추가하면");
   });
 
@@ -210,7 +210,7 @@ describe("StudioLayerNavigator", () => {
       { selectedIds: ["locked"], readOnly: true }
     );
 
-    expect(html).toContain('aria-label="레이어 이름·텍스트·그룹 검색"');
+    expect(html).toContain('aria-label="레이어 이름, 텍스트, 그룹 검색"');
     expect(html).toContain('aria-selected="true"');
     expect((html.match(/disabled=""/g) ?? []).length).toBeGreaterThanOrEqual(6);
     expect((html.match(/data-studio-tool-hint-unavailable="true"/g) ?? []).length).toBeGreaterThanOrEqual(6);
@@ -225,7 +225,7 @@ describe("StudioLayerNavigator", () => {
     );
 
     expect(html).toContain("현재 작업면은 레이어 그룹을 지원하지 않아요");
-    expect(html).toContain('aria-label="레이어 이름·텍스트·그룹 검색"');
+    expect(html).toContain('aria-label="레이어 이름, 텍스트, 그룹 검색"');
     expect(html).toContain('aria-selected="true"');
   });
 
@@ -258,7 +258,7 @@ describe("StudioLayerNavigator", () => {
       { selectedIds: ["bottom", "mid"] }
     );
     expect(mixed).toContain("이미지가 아닌 레이어 1개가 있어 한 장으로 굽지 못해요");
-    expect(mixed).toContain("레이어 수는 줄지 않습니다");
+    expect(mixed).toContain("레이어 수는 줄지 않아요");
 
     const rasterOnly = renderNavigator(
       [

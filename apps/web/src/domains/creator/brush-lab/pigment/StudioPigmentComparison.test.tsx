@@ -20,7 +20,7 @@ describe("pigment comparison UI", () => {
     const onSelect = vi.fn();
     render(<StudioPigmentComparison primary="#002185" secondary="#fcd200" node="pigment-spectral-js"
       secondaryActive={false} onSelect={onSelect} />);
-    expect(screen.getByRole("note").textContent).toContain("보조 색을 사용하지 않습니다");
+    expect(screen.getByRole("note").textContent).toContain("보조 색을 사용하지 않아요");
     expect(screen.queryByRole("slider")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "K–M 광학 층 실험 열기" }));
     fireEvent.change(screen.getByLabelText(/광학 두께/u), { target: { value: "0" } });

@@ -111,7 +111,7 @@ export function analyzeSaju(saju: SajuResult): SajuAnalysis {
   const personality = DAY_MASTER_TRAIT[dayKan] ?? "고유한 기운을 지닌 일간";
   const summary =
     `일간 ${dayKan}(${dayEl}·${yinYang}), ${strength} 사주. ` +
-    `${dominantTenGod}이 두드러지고, 보완하면 좋은 기운은 ${useful}(${ELEMENT_EN[useful]})입니다.`;
+    `${dominantTenGod}이 두드러지고, ${useful}(${ELEMENT_EN[useful]}) 기운을 보완하면 좋아요.`;
 
   return {
     dayMasterKan: dayKan,
@@ -130,10 +130,10 @@ export function analyzeSaju(saju: SajuResult): SajuAnalysis {
 // ── 오늘의 운세: 내 일간 vs 오늘의 일진 ──────────────────────────────
 const TODAY_THEME: Record<TenGod, { name: string; focus: string }> = {
   비겁: { name: "동료·경쟁운", focus: "협력과 경쟁이 교차하는 날. 큰 지출과 구설은 한 박자 늦추세요." },
-  식상: { name: "표현·활동운", focus: "재능과 표현이 빛나는 날. 새 시도·창작·즐거운 만남에 길합니다." },
+  식상: { name: "표현·활동운", focus: "재능과 표현이 빛나는 날. 새 시도·창작·즐거운 만남에 길해요." },
   재성: { name: "재물·애정운", focus: "재물과 인연의 기운이 드는 날. 거래·만남·고백에 좋은 흐름." },
   관성: { name: "직장·명예운", focus: "책임과 평가의 날. 시험·면접·승진 등 공적인 일에 집중하세요." },
-  인성: { name: "학업·귀인운", focus: "배움과 문서, 귀인의 도움이 드는 날. 계약·공부·상담에 길합니다." },
+  인성: { name: "학업·귀인운", focus: "배움과 문서, 귀인의 도움이 드는 날. 계약·공부·상담에 길해요." },
 };
 
 export interface TodayIljinAnalysis {
@@ -212,9 +212,9 @@ const YEAR_KAN_EL: Record<string, Element> = {
 const YEAR_THEME: Record<TenGod, { name: string; focus: string }> = {
   비겁: { name: "독립·동료의 해", focus: "내 힘으로 밀어붙이는 한 해. 동업·협력과 지출 관리가 관건이에요." },
   식상: { name: "표현·결실의 해", focus: "재능과 활동이 꽃피는 해. 새 도전·창작에 좋은 흐름이에요." },
-  재성: { name: "재물·인연의 해", focus: "재물과 인연이 넓어지는 해. 거래·연애·결혼에 길합니다." },
+  재성: { name: "재물·인연의 해", focus: "재물과 인연이 넓어지는 해. 거래·연애·결혼에 길해요." },
   관성: { name: "성취·명예의 해", focus: "승진·시험·자리가 오르는 해. 책임과 평판 관리가 중요해요." },
-  인성: { name: "배움·귀인의 해", focus: "공부·자격·문서, 귀인의 도움이 드는 해입니다." },
+  인성: { name: "배움·귀인의 해", focus: "공부·자격·문서, 귀인의 도움이 드는 해예요." },
 };
 
 export interface YearLuck {

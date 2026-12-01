@@ -66,6 +66,6 @@ describe("StudioColorHistoryPanel", () => {
     const clearBtn = screen.getByRole("button", { name: "히스토리 전체 지우기" });
     fireEvent.click(clearBtn);
 
-    expect(screen.getByText("기록된 색상이 없습니다.")).toBeDefined();
+    expect(screen.getByText("기록된 색상이 없어요.")).toBeDefined();
   });
 });

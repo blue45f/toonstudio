@@ -123,7 +123,7 @@ export function normalizeTrafficShareChannel(
     typeof value !== "string"
     || !TRAFFIC_SHARE_CHANNELS.includes(value as TrafficShareChannel)
   ) {
-    throw new BadRequestException("공유 채널이 올바르지 않습니다.");
+    throw new BadRequestException("공유 채널이 올바르지 않아요.");
   }
   return value as TrafficShareChannel;
 }
@@ -135,7 +135,7 @@ export function normalizeTrafficShareOutcome(
     typeof value !== "string"
     || !TRAFFIC_SHARE_OUTCOMES.includes(value as TrafficSharePayloadOutcome)
   ) {
-    throw new BadRequestException("공유 결과가 올바르지 않습니다.");
+    throw new BadRequestException("공유 결과가 올바르지 않아요.");
   }
   return value as TrafficSharePayloadOutcome;
 }
@@ -151,11 +151,11 @@ export function requireTrafficIdentifier(
   label: string,
 ): string {
   if (typeof value !== "string") {
-    throw new BadRequestException(`${label}가 올바르지 않습니다.`);
+    throw new BadRequestException(`${label}가 올바르지 않아요.`);
   }
   const normalized = value.trim();
   if (!IDENTIFIER_PATTERN.test(normalized)) {
-    throw new BadRequestException(`${label}가 올바르지 않습니다.`);
+    throw new BadRequestException(`${label}가 올바르지 않아요.`);
   }
   return normalized;
 }
@@ -165,7 +165,7 @@ export function requireTrafficShareChannel(value: unknown): TrafficShareChannel 
     typeof value !== "string"
     || !TRAFFIC_SHARE_CHANNELS.includes(value as TrafficShareChannel)
   ) {
-    throw new BadRequestException("공유 채널이 올바르지 않습니다.");
+    throw new BadRequestException("공유 채널이 올바르지 않아요.");
   }
   return value as TrafficShareChannel;
 }
@@ -183,20 +183,20 @@ export function normalizeTrafficSharePath(payload: TrafficSharePayload): string 
   const path = normalizeTrafficPath(payload.path ?? payload.sourcePath);
   if (payload.path !== undefined && payload.sourcePath !== undefined
     && path !== normalizeTrafficPath(payload.sourcePath)) {
-    throw new BadRequestException("공유 페이지 경로가 서로 다릅니다.");
+    throw new BadRequestException("공유 페이지 경로가 서로 달라요.");
   }
   return path;
 }
 
 export function normalizeTrafficPath(value: unknown): string {
   if (typeof value !== "string") {
-    throw new BadRequestException("페이지 경로가 필요합니다.");
+    throw new BadRequestException("페이지 경로가 필요해요.");
   }
   let pathname: string;
   try {
     pathname = new URL(value, "https://traffic.invalid").pathname;
   } catch {
-    throw new BadRequestException("페이지 경로가 올바르지 않습니다.");
+    throw new BadRequestException("페이지 경로가 올바르지 않아요.");
   }
   const normalized = pathname.replace(/\/{2,}/gu, "/").slice(0, MAX_PATH_LENGTH);
   if (
@@ -204,7 +204,7 @@ export function normalizeTrafficPath(value: unknown): string {
     || normalized === "/api"
     || normalized.startsWith("/api/")
   ) {
-    throw new BadRequestException("수집할 수 없는 페이지 경로입니다.");
+    throw new BadRequestException("수집할 수 없는 페이지 경로예요.");
   }
   if (normalized === "/studio" || normalized.startsWith("/studio/")) {
     return "/studio/*";

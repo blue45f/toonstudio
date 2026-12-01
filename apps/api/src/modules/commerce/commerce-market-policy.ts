@@ -60,7 +60,7 @@ export async function resolveMarketplaceCommerceProduct(
   if (!row || row.hidden || row.delistedAt) {
     throw new NotFoundException({
       code: "commerce_market_resource_unavailable",
-      message: "구매할 수 있는 마켓 리소스를 찾을 수 없습니다.",
+      message: "구매할 수 있는 마켓 리소스를 찾을 수 없어요.",
     });
   }
 
@@ -188,7 +188,7 @@ export async function assertMarketplaceAcquisitionAllowed(
   if (!decision.checkoutRequired) return;
   throw new HttpException({
     code: "commerce_payment_required",
-    message: "이 리소스는 결제 후 내 에셋에 추가할 수 있습니다.",
+    message: "이 리소스는 결제 후 내 소재에 추가할 수 있어요.",
     amount: decision.amount,
     currency: "KRW",
     resourceId: decision.product.resourceId,

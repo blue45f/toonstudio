@@ -34,7 +34,7 @@ it("저장소 경합은 명시적으로 다시 열고 입력한 선과 슬라이
   fireEvent.change(screen.getByLabelText("선", { exact: true }), { target: { value: "가느다란 선" } });
   expect(fixture.retry).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "다시 불러오기" }));
-  await screen.findByText("저장한 그림체가 없습니다.");
+  await screen.findByText("저장한 그림체가 없어요.");
   expect(fixture.retry).toHaveBeenCalledOnce();
   expect(screen.getByDisplayValue("가느다란 선")).toBeTruthy();
   fireEvent.change(screen.getByRole("combobox", { name: "이미지 보정" }), { target: { value: "noir" } });

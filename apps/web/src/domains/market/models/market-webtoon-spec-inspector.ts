@@ -71,19 +71,19 @@ export class MarketWebtoonSpecInspector {
 
     if (meta.triangleCount < 15_000) {
       polycountGrade = "ultra-light";
-      polycountSummaryKo = "초경량 모바일/태블릿 최적화 에셋";
+      polycountSummaryKo = "초경량 모바일/태블릿 최적화 소재";
     } else if (meta.triangleCount <= 100_000) {
       polycountGrade = "optimal-webtoon";
-      polycountSummaryKo = "웹툰 캔버스 쾌적 연출 최적화 에셋";
+      polycountSummaryKo = "웹툰 캔버스 쾌적 연출 최적화 소재";
     } else if (meta.triangleCount <= 300_000) {
       polycountGrade = "mid-poly";
       polycountSummaryKo = "디테일 중대형 배경 (다수 배치 시 주의)";
       lodAction = "단일 씬 5개 초과 배치 시 브라우저 프레임 저하에 주의하세요.";
     } else {
       polycountGrade = "heavy-warning";
-      polycountSummaryKo = "고밀도 하이폴리곤 에셋 (웹툰 캔버스 경고)";
+      polycountSummaryKo = "고밀도 하이폴리곤 소재 (웹툰 캔버스 경고)";
       isSafe = false;
-      lodAction = "폴리곤 감축(Decimate) 또는 원경 배치용 LOD 모델 사용을 강력 권장합니다.";
+      lodAction = "폴리곤 감축(Decimate) 또는 원경 배치용 LOD 모델 사용을 강력 권장해요.";
     }
 
     // 2. Line Art Readiness
@@ -97,7 +97,7 @@ export class MarketWebtoonSpecInspector {
     // 3. Texture Resolution Audit (Over 4096 is dangerous for web canvases)
     const isTextureSafe = meta.textureResolutionMax <= 4096;
     const textureWarning = meta.textureResolutionMax > 4096
-      ? `텍스처가 ${meta.textureResolutionMax}px로 매우 큽니다. 2048px 리사이징을 권장합니다.`
+      ? `텍스처가 ${meta.textureResolutionMax}px로 매우 커요. 2048px 리사이징을 권장해요.`
       : undefined;
 
     // 4. Collect Available Webtoon Features

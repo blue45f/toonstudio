@@ -56,7 +56,7 @@ describe("DeveloperPlatformPage", () => {
     );
 
     const retryButton = await screen.findByRole("button", { name: "다시 확인" });
-    expect(screen.getByRole("alert").textContent).toContain("개발자 계약을 불러오지 못했습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("개발자 계약을 불러오지 못했어요.");
 
     fireEvent.click(retryButton);
 
@@ -152,7 +152,7 @@ describe("DeveloperPlatformPage", () => {
     fireEvent.click(evAsset);
     expect(evAsset.getAttribute("aria-pressed")).toBe("true");
     expect(evPublished.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("에셋 번들 무결성 검증");
+    expect(status.textContent).toContain("소재 번들 무결성 검증");
 
     fireEvent.click(scopeWorker);
     expect(scopeWorker.getAttribute("aria-pressed")).toBe("true");

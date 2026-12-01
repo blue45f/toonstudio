@@ -14,7 +14,7 @@ export function cloneStudioMToonTextureSnapshot(source: Texture): Texture {
   const snapshot = Texture.prototype.clone.call(shadow);
   if (snapshot === source || snapshot.source !== ownedSource) {
     if (snapshot !== source) snapshot.dispose();
-    throw new Error("텍스처의 독립 sampling snapshot을 만들지 못했습니다.");
+    throw new Error("텍스처의 독립 sampling snapshot을 만들지 못했어요.");
   }
   try {
     // auto matrix의 다음 draw 값을 복제본에서만 계산한다. 수동 matrix는 원문 그대로 보존한다.

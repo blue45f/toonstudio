@@ -327,7 +327,7 @@ describe("저장 응답 유실 복구", () => {
     await act(async () => { await expect(result.current.executeStrict(command, "저장")).rejects.toThrow("응답 유실"); });
     await act(async () => result.current.refresh());
     expect(result.current.saveState).toBe("error");
-    expect(result.current.notice).toContain("오래된 조회 응답");
+    expect(result.current.notice).toContain("오래된 응답");
     await act(async () => { await expect(result.current.executeStrict(command, "새 결정")).rejects.toThrow("저장 결과를 복구"); });
     mocks.load.mockResolvedValueOnce(record("project-a", 3));
     await act(async () => result.current.refresh());
@@ -517,10 +517,10 @@ describe("새로고침과 표시 설정 변경 후 저장 복구", () => {
     mocks.save.mockRejectedValueOnce(new Error("응답 유실"));
     const { result } = renderHook(() => useProductionProjectSession("project-a", "owner", demo));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    await act(async () => { await expect(result.current.executeStrict(command, "저장")).rejects.toThrow("복구 영역에 보관하지 못했습니다"); });
+    await act(async () => { await expect(result.current.executeStrict(command, "저장")).rejects.toThrow("복구용으로 보관하지 못했어요"); });
     const blocked = new Event("beforeunload", { cancelable: true });
     expect(window.dispatchEvent(blocked)).toBe(false);
-    expect(result.current.notice).toContain("이 탭을 유지");
+    expect(result.current.notice).toContain("이 탭을 닫지 마세요");
     mocks.save.mockResolvedValueOnce({ aggregate: record("project-a", 2).aggregate });
     mocks.load.mockResolvedValueOnce(record("project-a", 3));
     await act(async () => result.current.refresh());

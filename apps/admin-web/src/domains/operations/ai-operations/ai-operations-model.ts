@@ -60,8 +60,8 @@ export function preserveAiApprovals(incoming: BoardSnapshot, current: BoardSnaps
   const sources = [...incoming.sources];
   for (const item of retained) for (const id of item.sourceIds) {
     const previous = current.sources.find((source) => source.id === id); const imported = sources.find((source) => source.id === id);
-    if (!previous) throw new Error("기존 승인 항목의 출처를 확인할 수 없습니다.");
-    if (imported && JSON.stringify(imported) !== JSON.stringify(previous)) throw new Error(`보존할 승인 항목의 출처 ID ${id}가 가져온 다른 근거와 겹칩니다. 출처 ID를 구분한 뒤 다시 가져오세요.`);
+    if (!previous) throw new Error("기존 승인 항목의 출처를 확인할 수 없어요.");
+    if (imported && JSON.stringify(imported) !== JSON.stringify(previous)) throw new Error(`보존할 승인 항목의 출처 ID ${id}가 가져온 다른 근거와 겹쳐요. 출처 ID를 구분한 뒤 다시 가져오세요.`);
     if (!imported) sources.push(previous);
   }
   return { snapshot: parseAiOperationsSnapshot({ ...incoming, items: [...incoming.items, ...retained], sources }, current), preserved: retained.length };

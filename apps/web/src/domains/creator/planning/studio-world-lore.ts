@@ -690,7 +690,7 @@ export function createWorldLoreExamples(projectId: string): StudioWorldLore {
       id: "example-rule-memory",
       kind: "rule",
       name: "물에 닿은 기억은 사라진다",
-      summary: "이 세계의 절대 규칙. 물에 젖은 사람·사물·기록은 닿은 만큼의 기억을 잃는다.",
+      summary: "이 세계의 절대 규칙. 물에 젖은 사람, 사물, 기록은 닿은 만큼의 기억을 잃는다.",
       details: "예외는 아직 확인되지 않았다. 이 규칙을 어기는 장면을 쓰려면 먼저 예외 설정을 항목으로 세워 두는 게 안전하다.",
       status: "speculative",
       relatedEntryIds: Object.freeze(["example-place-library", "example-species-diver"]),

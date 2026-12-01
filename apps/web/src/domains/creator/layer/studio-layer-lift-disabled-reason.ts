@@ -45,7 +45,7 @@ export function resolveStudioLayerLiftDisabledReason(
     selectedIds,
   });
   return workId
-    ? "저장된 팀 원고용 에셋 트랜잭션을 연결하는 중입니다. 현재 베타는 새 로컬 원고에서 사용할 수 있어요."
+    ? "저장된 팀 원고에 소재를 함께 저장하는 기능은 아직 연결하고 있어요. 지금 베타는 새 로컬 원고에서 쓸 수 있어요."
     : collaborationDocumentLocked
       ? collaborationLockMessage()
       : activeSurfaceReviewLocked || (pageEditLocked && !masterEditMode)

@@ -61,7 +61,7 @@ export function runStudioProjectArchiveFinalInstallExclusive<T>(
     : options.lockManager;
   if (!manager) {
     return Promise.reject(new StudioProjectArchiveFinalInstallLockError(
-      "Web Locks가 없어 프로젝트 archive 최종 설치를 탭 간 안전하게 실행할 수 없습니다.",
+      "Web Locks가 없어 프로젝트 archive 최종 설치를 탭 간 안전하게 실행할 수 없어요.",
     ));
   }
   const execute = async (): Promise<T> => {
@@ -81,7 +81,7 @@ export function runStudioProjectArchiveFinalInstallExclusive<T>(
       if (taskEntered) throw cause;
       if (cause instanceof StudioProjectArchiveFinalInstallLockError) throw cause;
       throw new StudioProjectArchiveFinalInstallLockError(
-        "프로젝트 archive 최종 설치 잠금을 획득하거나 완료하지 못했습니다.",
+        "프로젝트 archive 최종 설치 잠금을 획득하거나 완료하지 못했어요.",
         { cause },
       );
     }

@@ -9,7 +9,7 @@ export function countStudioModifierSubdivisionVertices(input: Input): number {
   const edges = new Set<string>();
   for (let write = 0; write < input.indices.length; write += 3) for (let corner = 0; corner < 3; corner += 1) {
     const a = input.indices[write + corner], b = input.indices[write + (corner + 1) % 3];
-    if (a === undefined || b === undefined) throw new Error("세분화의 원본 삼각형이 없습니다.");
+    if (a === undefined || b === undefined) throw new Error("세분화의 원본 삼각형이 없어요.");
     edges.add(`${Math.min(a, b)}|${Math.max(a, b)}`);
   }
   return input.positions.length / 3 + edges.size;
@@ -30,7 +30,7 @@ function children(parent: StudioModifierTriangleSurface): readonly StudioModifie
 
 export function subdivideStudioModifierSurface(input: Input, smooth: boolean) {
   if (input.indices.length % 3 !== 0 || input.surfaces.length * 3 !== input.indices.length
-    || (input.uvs !== undefined && input.uvs.length !== input.indices.length)) throw new Error("세분화의 parent 코너 대응 수가 다릅니다.");
+    || (input.uvs !== undefined && input.uvs.length !== input.indices.length)) throw new Error("세분화의 parent 코너 대응 수가 달라요.");
   const edgeMid = new Map<string, number>();
   const positions: number[] = [...input.positions], indices: number[] = [];
   const surfaces: StudioModifierTriangleSurface[] = [], uvs: StudioModifierUv[] | undefined = input.uvs ? [] : undefined;
@@ -43,12 +43,12 @@ export function subdivideStudioModifierSurface(input: Input, smooth: boolean) {
   };
   for (let write = 0; write < input.indices.length; write += 3) {
     const a = input.indices[write], b = input.indices[write + 1], c = input.indices[write + 2], parent = input.surfaces[write / 3];
-    if (a === undefined || b === undefined || c === undefined || !parent) throw new Error("세분화의 parent 삼각형이 없습니다.");
+    if (a === undefined || b === undefined || c === undefined || !parent) throw new Error("세분화의 parent 삼각형이 없어요.");
     const ab = midOf(a, b), bc = midOf(b, c), ca = midOf(c, a);
     indices.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); surfaces.push(...children(parent));
     if (uvs && input.uvs) {
       const ua = input.uvs[write], ub = input.uvs[write + 1], uc = input.uvs[write + 2];
-      if (!ua || !ub || !uc) throw new Error("세분화의 원본 UV 코너가 없습니다.");
+      if (!ua || !ub || !uc) throw new Error("세분화의 원본 UV 코너가 없어요.");
       const midpoint = (left: StudioModifierUv, right: StudioModifierUv) => ({ u: Math.fround((left.u + right.u) / 2), v: Math.fround((left.v + right.v) / 2) });
       const uab = midpoint(ua, ub), ubc = midpoint(ub, uc), uca = midpoint(uc, ua);
       uvs.push(ua, uab, uca, uab, ub, ubc, uca, ubc, uc, uab, ubc, uca);
@@ -59,7 +59,7 @@ export function subdivideStudioModifierSurface(input: Input, smooth: boolean) {
     const vertexCount = input.positions.length / 3, accum = new Float64Array(vertexCount * 3), degree = new Uint32Array(vertexCount);
     for (let write = 0; write < input.indices.length; write += 3) for (let corner = 0; corner < 3; corner += 1) {
       const a = input.indices[write + corner], b = input.indices[write + (corner + 1) % 3];
-      if (a === undefined || b === undefined) throw new Error("세분화의 이웃 정점이 없습니다.");
+      if (a === undefined || b === undefined) throw new Error("세분화의 이웃 정점이 없어요.");
       for (let axis = 0; axis < 3; axis += 1) accum[a * 3 + axis] = (accum[a * 3 + axis] ?? 0) + (input.positions[b * 3 + axis] ?? NaN);
       degree[a] = (degree[a] ?? 0) + 1;
     }

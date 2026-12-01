@@ -210,19 +210,19 @@ function workflowFailure(
 function staleMessage(reason: StudioLayerLiftOperationStaleReason): string {
   switch (reason) {
     case "aborted":
-      return "레이어 분리 작업이 취소되었습니다.";
+      return "레이어 분리 작업이 취소됐어요.";
     case "foreign-ticket":
-      return "더 최근의 레이어 분리 작업이 시작되어 이전 결과를 버렸습니다.";
+      return "더 최근의 레이어 분리 작업이 시작되어 이전 결과를 버렸어요.";
     case "stale-document":
-      return "분리 중 원고 또는 편집 권한이 바뀌었습니다. 다시 실행해 주세요.";
+      return "분리 중 원고 또는 편집 권한이 바뀌었어요. 다시 실행해 주세요.";
     case "stale-page":
-      return "분리 중 현재 페이지가 바뀌었습니다. 원본 페이지에서 다시 실행해 주세요.";
+      return "분리 중 현재 페이지가 바뀌었어요. 원본 페이지에서 다시 실행해 주세요.";
     case "stale-edit-surface":
-      return "분리 중 편집 표면이 바뀌었습니다. 다시 실행해 주세요.";
+      return "분리 중 편집 표면이 바뀌었어요. 다시 실행해 주세요.";
     case "stale-selection":
-      return "분리 중 선택 레이어가 바뀌었습니다. 이미지를 다시 선택해 주세요.";
+      return "분리 중 선택 레이어가 바뀌었어요. 이미지를 다시 선택해 주세요.";
     case "stale-source":
-      return "분리 중 원본 이미지가 바뀌었습니다. 최신 이미지에서 다시 실행해 주세요.";
+      return "분리 중 원본 이미지가 바뀌었어요. 최신 이미지에서 다시 실행해 주세요.";
   }
 }
 
@@ -238,7 +238,7 @@ function checkCurrent(
     return workflowFailure(
       "operation",
       "stale",
-      "현재 원고 상태를 다시 확인하지 못했습니다.",
+      "현재 원고 상태를 다시 확인하지 못했어요.",
       "stale-document",
       "stale-document",
     );
@@ -304,8 +304,8 @@ function failFromAsyncError(
       phase,
       "aborted",
       phase === "provider"
-        ? "인물·캐릭터 분석을 취소했습니다."
-        : "배경·전경 합성을 취소했습니다.",
+        ? "인물·캐릭터 분석을 취소했어요."
+        : "배경·전경 합성을 취소했어요.",
       errorDetail(error),
       "aborted",
     );
@@ -315,8 +315,8 @@ function failFromAsyncError(
       phase,
       "timeout",
       phase === "provider"
-        ? "로컬 인물·캐릭터 분석 시간이 초과되었습니다."
-        : "배경·전경 합성 시간이 초과되었습니다.",
+        ? "로컬 인물·캐릭터 분석 시간이 초과됐어요."
+        : "배경·전경 합성 시간이 초과됐어요.",
       errorDetail(error),
     );
   }
@@ -324,8 +324,8 @@ function failFromAsyncError(
     phase,
     phase === "provider" ? "provider-failed" : "compositor-failed",
     phase === "provider"
-      ? "로컬 인물·캐릭터 분석을 완료하지 못했습니다."
-      : "배경·전경 결과를 만들지 못했습니다.",
+      ? "로컬 인물·캐릭터 분석을 완료하지 못했어요."
+      : "배경·전경 결과를 만들지 못했어요.",
     errorDetail(error),
   );
 }
@@ -426,7 +426,7 @@ export async function analyzeStudioLayerLiftWorkflow(
     return workflowFailure(
       "availability",
       "saved-work-unsupported",
-      "첫 베타는 저장 전 로컬 원고에서만 사용할 수 있습니다.",
+      "첫 베타는 저장 전 로컬 원고에서만 사용할 수 있어요.",
       "saved-work requires durable batch asset admission and CRDT ops",
     );
   }
@@ -434,7 +434,7 @@ export async function analyzeStudioLayerLiftWorkflow(
     return workflowFailure(
       "snapshot",
       "aborted",
-      "레이어 분리 작업을 시작하지 않았습니다.",
+      "레이어 분리 작업을 시작하지 않았어요.",
       "pre-aborted",
       "aborted",
     );
@@ -459,8 +459,8 @@ export async function analyzeStudioLayerLiftWorkflow(
         ? "aborted"
         : "snapshot-failed",
       input.signal?.aborted || isAbortError(error)
-        ? "레이어 분리 원본 준비를 취소했습니다."
-        : "레이어 분리 원본을 안전하게 준비하지 못했습니다.",
+        ? "레이어 분리 원본 준비를 취소했어요."
+        : "레이어 분리 원본을 안전하게 준비하지 못했어요.",
       errorDetail(error),
       input.signal?.aborted || isAbortError(error) ? "aborted" : undefined,
     );
@@ -486,7 +486,7 @@ export async function analyzeStudioLayerLiftWorkflow(
     return workflowFailure(
       "request",
       "request-rejected",
-      "레이어 분리 요청을 안전 계약으로 고정하지 못했습니다.",
+      "레이어 분리 요청을 안전 계약으로 고정하지 못했어요.",
       `${parsedRequest.reason}:${parsedRequest.detail}`,
     );
   }
@@ -513,7 +513,7 @@ export async function analyzeStudioLayerLiftWorkflow(
     return workflowFailure(
       "operation",
       "operation-rejected",
-      "레이어 분리 편집 권한을 시작하지 못했습니다.",
+      "레이어 분리 편집 권한을 시작하지 못했어요.",
       errorDetail(error),
     );
   }
@@ -578,8 +578,8 @@ export async function analyzeStudioLayerLiftWorkflow(
           ? "provider-failed"
           : "provider-rejected",
         parsedProvider.ok && parsedProvider.value.status === "failure"
-          ? "로컬 인물·캐릭터 분석이 결과를 만들지 못했습니다."
-          : "로컬 분석 결과가 현재 원본과 일치하지 않아 버렸습니다.",
+          ? "로컬 인물·캐릭터 분석이 결과를 만들지 못했어요."
+          : "로컬 분석 결과가 현재 원본과 일치하지 않아 버렸어요.",
         detail,
       );
     }
@@ -592,7 +592,7 @@ export async function analyzeStudioLayerLiftWorkflow(
       return workflowFailure(
         "provider",
         "provider-rejected",
-        "첫 베타는 인물·캐릭터 전경 하나만 분리할 수 있습니다.",
+        "첫 베타는 인물·캐릭터 전경 하나만 분리할 수 있어요.",
         `foreground-layer-count:${foregroundLayers.length}`,
       );
     }
@@ -659,7 +659,7 @@ export async function analyzeStudioLayerLiftWorkflow(
       return workflowFailure(
         "compositor",
         "compositor-rejected",
-        "합성 결과의 원본·레이어·PNG 증명을 확인하지 못해 버렸습니다.",
+        "합성 결과의 원본, 레이어, PNG 증명을 확인하지 못해 결과를 버렸어요.",
         "composition-trust-or-provenance-mismatch",
       );
     }
@@ -798,8 +798,8 @@ export async function finalizeStudioLayerLiftWorkflow(
       ok: false,
       code: "admission-failed",
       message: admission.reason === "aborted"
-        ? frozenStatus6Text("studio.frozenStatus6.layerLift.applyCanceled", "레이어 분리 적용을 취소했습니다.")
-        : frozenStatus6Text("studio.frozenStatus6.layerLift.documentChanged", "원고가 바뀌어 레이어 분리 결과를 적용하지 않았습니다."),
+        ? frozenStatus6Text("studio.frozenStatus6.layerLift.applyCanceled", "레이어 분리 적용을 취소했어요.")
+        : frozenStatus6Text("studio.frozenStatus6.layerLift.documentChanged", "원고가 바뀌어 레이어 분리 결과를 적용하지 않았어요."),
       detail: admission.reason,
     });
   }
@@ -808,7 +808,7 @@ export async function finalizeStudioLayerLiftWorkflow(
     return Object.freeze({
       ok: false,
       code: "admission-failed",
-      message: frozenStatus6Text("studio.frozenStatus6.layerLift.finalStateUnknown", "최종 원고 상태를 확인하지 못해 결과를 적용하지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.layerLift.finalStateUnknown", "최종 원고 상태를 확인하지 못해 결과를 적용하지 않았어요."),
       detail: "missing-final-current-state",
     });
   }
@@ -823,7 +823,7 @@ export async function finalizeStudioLayerLiftWorkflow(
     return Object.freeze({
       ok: false,
       code: "artifact-conversion-failed",
-      message: frozenStatus6Text("studio.frozenStatus6.layerLift.pngConversionFailed", "검증된 배경·전경 PNG를 로컬 레이어 데이터로 변환하지 못했습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.layerLift.pngConversionFailed", "검증된 배경·전경 PNG를 로컬 레이어 데이터로 변환하지 못했어요."),
       detail: "verified-png-data-url-conversion",
     });
   }

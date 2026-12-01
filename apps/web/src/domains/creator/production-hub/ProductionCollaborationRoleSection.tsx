@@ -35,9 +35,9 @@ export function ProductionCollaborationRoleSection(props: Props) {
       {bt("참여 계정과 공정 역할 관리", "Manage participant accounts and production roles")}
     </summary>
     {open ? <div className="mt-4 space-y-3">
-      <p className="text-sm leading-6 text-fg-2">{bt("작품 초대를 수락한 실제 계정에 역할을 배정합니다. 원고의 담당 편집 범위는 아래에서 별도로 배정하세요.", "Assign roles to actual accounts that accepted the work invitation. Assign their manuscript editing ranges separately below.")}</p>
-      {loading ? <p role="status">{bt("참여 역할 관리를 불러오고 있습니다.", "Loading participant role management.")}</p> : null}
-      {failed ? <div role="alert"><p>{bt("참여 역할 관리를 불러오지 못했습니다.", "Could not load participant role management.")}</p>
+      <p className="text-sm leading-6 text-fg-2">{bt("작품 초대를 수락한 실제 계정에 역할을 배정해요. 원고의 담당 편집 범위는 아래에서 별도로 배정하세요.", "Assign roles to actual accounts that accepted the work invitation. Assign their manuscript editing ranges separately below.")}</p>
+      {loading ? <p role="status">{bt("참여 역할 관리를 불러오고 있어요.", "Loading participant role management.")}</p> : null}
+      {failed ? <div role="alert"><p>{bt("참여 역할 관리를 불러오지 못했어요.", "Could not load participant role management.")}</p>
         <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => void load()}>{bt("다시 불러오기", "Reload")}</button></div> : null}
       {Editor ? <Editor key={JSON.stringify([props.aggregate.projectId, props.aggregate.workId])} {...props} /> : null}
     </div> : null}

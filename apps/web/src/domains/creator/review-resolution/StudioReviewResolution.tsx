@@ -18,7 +18,7 @@ function reasonText(reason: StudioReviewResolutionReason, bt: (ko: string, en: s
     case "invalid-source": return bt("이 검수본을 해당 의견의 후속 저장본으로 확인할 수 없어 해결을 기록하지 않았어요.", "This snapshot could not be verified as a subsequent saved source for this note. No resolution was recorded.");
     case "closed": return bt("원래 검수가 이미 종료되어 의견을 변경할 수 없어요. 새 검수본에서 검토를 이어가 주세요.", "The original review is closed. Continue reviewing the new snapshot.");
     case "conflict": return bt("이 의견의 해결 상태가 달라졌어요. 검토 기록을 다시 확인해 주세요.", "This note's resolution changed. Check its current review record.");
-    case "uncertain": return bt("해결 기록의 저장 응답을 확인하지 못했어요. 같은 기록을 다시 읽을 수 있으며, 저장 요청은 반복하지 않습니다.", "The resolution response was not confirmed. You can re-read the record; the save request will not be repeated.");
+    case "uncertain": return bt("해결 기록의 저장 응답을 확인하지 못했어요. 같은 기록을 다시 읽을 수 있으며, 저장 요청은 반복하지 않아요.", "The resolution response was not confirmed. You can re-read the record; the save request will not be repeated.");
     case "expired": return bt("확인 시간이 지나 두 검수본을 다시 확인해야 해요.", "Check both snapshots again after their verification expires.");
     case "context-changed": return bt("계정이나 화면 상태가 바뀌어 확인을 중단했어요.", "Verification stopped because the account or page state changed.");
     default: return bt("수정 검수본의 저장 버전을 확인하지 못했어요. 다시 확인해 주세요.", "The saved correction version could not be verified. Try checking again.");
@@ -34,7 +34,7 @@ function ResolutionForActor({ request, actorId, onRecorded, onRevoked }: Props &
   const authority = snapshot.authority, busy = snapshot.phase === "checking" || snapshot.phase === "resolving";
   return <section className="mt-4 space-y-3 rounded-xl border border-line bg-panel p-4" aria-label={bt("수정 검수본으로 의견 해결", "Resolve the note using a correction snapshot")}>
     <h3 className="font-semibold">{bt("새 검수본으로 수정 결과 확인", "Check corrections in the new snapshot")}</h3>
-    <p className="text-sm text-fg-3">{bt("두 검수본의 내용을 비교한 뒤 이 의견이 해결됐는지 선택해 주세요. 새 검수본 생성만으로 의견을 해결하거나 검수를 승인하지 않습니다.", "Compare both snapshots and decide whether this note is resolved. Creating a new snapshot does not resolve notes or approve a review.")}</p>
+    <p className="text-sm text-fg-3">{bt("두 검수본의 내용을 비교한 뒤 이 의견이 해결됐는지 선택해 주세요. 새 검수본 생성만으로 의견을 해결하거나 검수를 승인하지 않아요.", "Compare both snapshots and decide whether this note is resolved. Creating a new snapshot does not resolve notes or approve a review.")}</p>
     {snapshot.reason ? <p role="status" className="text-sm">{reasonText(snapshot.reason, bt)}</p> : null}
     {snapshot.phase === "resolved" ? <p role="status" className="text-sm font-semibold">{bt("이 의견은 새 검수본의 저장 버전으로 해결 기록이 확인됐어요. 검수 승인은 새 검수본에서 별도로 진행해 주세요.", "This note's resolution is recorded against the new snapshot's saved version. Review approval is a separate action on the new snapshot.")}</p> : null}
     {authority ? <>

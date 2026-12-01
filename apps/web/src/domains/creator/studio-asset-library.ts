@@ -9,6 +9,8 @@ import {
   type StudioAssetContentHash,
 } from "./studio-upload-image-safety";
 
+import type { StudioBg3dSceneDocument } from "./contracts/studio-bg3d-scene-document";
+
 export {
   canonicalizeStudioAssetContentHash,
   STUDIO_ASSET_DATA_URL_MAX_CHARS,
@@ -37,6 +39,7 @@ export interface StudioAssetRightsMetadata {
 }
 
 export interface StudioAssetSaveInput {
+  bg3dScene?: StudioBg3dSceneDocument;
   bundleSourceCredit?: StudioBundleSourceCredit;
   name: string;
   dataUrl: string;
@@ -87,6 +90,7 @@ export type StudioAssetContentIdentityCandidateMap = ReadonlyMap<
 export interface StudioAssetLibraryPort {
   save(input: StudioAssetSaveInput): Promise<StudioAssetWithContentHash>;
   list(): Promise<StudioAsset[]>;
+  readBg3dScene?(asset: Pick<StudioAsset, "id" | "kind" | "contentHash">): Promise<StudioBg3dSceneDocument | null>;
   /** Pure snapshot read for staged archive validation; must not reconcile refs or sweep storage. */
   listReadOnly?(): Promise<StudioAsset[]>;
   findByContentIdentities(
@@ -107,7 +111,7 @@ function createAssetId() {
 // 파일명 → 표시 이름(확장자 제거).
 export function normalizeAssetName(fileName: string): string {
   const normalized = fileName.trim().replace(/\.(png|jpe?g|gif|webp|svg|avif)$/i, "").trim();
-  return normalized || "내 에셋";
+  return normalized || "내 소재";
 }
 
 export function createAssetRecord(
@@ -145,11 +149,11 @@ function decodePercentEncodedPayload(payload: string): Uint8Array<ArrayBuffer> {
     const text = payload.slice(textStart, end);
     const encoded = encoder.encodeInto(text, bytes.subarray(byteOffset));
     if (encoded.read !== text.length) {
-      throw new TypeError("에셋 데이터 URL의 디코딩 크기가 제한을 초과했습니다.");
+      throw new TypeError("소재가 너무 커요. 데이터 URL을 풀었을 때 크기가 제한을 넘었어요.");
     }
     byteOffset += encoded.written;
     if (byteOffset > STUDIO_ASSET_DATA_URL_MAX_DECODED_BYTES) {
-      throw new TypeError("에셋 데이터 URL의 디코딩 크기가 제한을 초과했습니다.");
+      throw new TypeError("소재가 너무 커요. 데이터 URL을 풀었을 때 크기가 제한을 넘었어요.");
     }
   };
 
@@ -158,10 +162,10 @@ function decodePercentEncodedPayload(payload: string): Uint8Array<ArrayBuffer> {
     appendText(index);
     const encodedByte = payload.slice(index + 1, index + 3);
     if (!/^[0-9a-f]{2}$/i.test(encodedByte)) {
-      throw new TypeError("에셋 데이터 URL의 퍼센트 인코딩이 올바르지 않습니다.");
+      throw new TypeError("소재 데이터 URL의 퍼센트 인코딩이 올바르지 않아요.");
     }
     if (byteOffset >= STUDIO_ASSET_DATA_URL_MAX_DECODED_BYTES) {
-      throw new TypeError("에셋 데이터 URL의 디코딩 크기가 제한을 초과했습니다.");
+      throw new TypeError("소재가 너무 커요. 데이터 URL을 풀었을 때 크기가 제한을 넘었어요.");
     }
     bytes[byteOffset] = Number.parseInt(encodedByte, 16);
     byteOffset += 1;
@@ -178,19 +182,19 @@ function decodeBase64Payload(payload: string): Uint8Array<ArrayBuffer> {
   try {
     normalizedPayload = decodeURIComponent(payload).replace(/[\t\n\f\r ]/g, "");
   } catch {
-    throw new TypeError("에셋 데이터 URL의 Base64 인코딩이 올바르지 않습니다.");
+    throw new TypeError("소재 데이터 URL의 Base64 인코딩이 올바르지 않아요.");
   }
 
   let decoded: string;
   try {
     decoded = globalThis.atob(normalizedPayload);
   } catch {
-    throw new TypeError("에셋 데이터 URL의 Base64 인코딩이 올바르지 않습니다.");
+    throw new TypeError("소재 데이터 URL의 Base64 인코딩이 올바르지 않아요.");
   }
 
   const bytes = new Uint8Array(decoded.length);
   if (bytes.byteLength > STUDIO_ASSET_DATA_URL_MAX_DECODED_BYTES) {
-    throw new TypeError("에셋 데이터 URL의 디코딩 크기가 제한을 초과했습니다.");
+    throw new TypeError("소재가 너무 커요. 데이터 URL을 풀었을 때 크기가 제한을 넘었어요.");
   }
   for (let index = 0; index < decoded.length; index += 1) {
     bytes[index] = decoded.charCodeAt(index);
@@ -205,21 +209,21 @@ export interface DecodedStudioAssetDataUrl {
 
 export function decodeStudioAssetDataUrl(dataUrl: string): DecodedStudioAssetDataUrl {
   if (typeof dataUrl !== "string" || !/^data:/i.test(dataUrl)) {
-    throw new TypeError("에셋 콘텐츠는 데이터 URL이어야 합니다.");
+    throw new TypeError("소재 콘텐츠는 데이터 URL이어야 해요.");
   }
   if (dataUrl.length > STUDIO_ASSET_DATA_URL_MAX_CHARS) {
-    throw new TypeError("에셋 데이터 URL의 크기가 제한을 초과했습니다.");
+    throw new TypeError("소재 데이터 URL의 크기가 제한을 넘었어요.");
   }
   const separatorIndex = dataUrl.indexOf(",");
   if (separatorIndex < 5) {
-    throw new TypeError("에셋 데이터 URL 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 데이터 URL 형식이 올바르지 않아요.");
   }
 
   const metadata = dataUrl.slice(5, separatorIndex);
   const payload = dataUrl.slice(separatorIndex + 1);
   const declaredMime = metadata.split(";", 1)[0]?.trim().toLowerCase() || "application/octet-stream";
   if (!/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/u.test(declaredMime)) {
-    throw new TypeError("에셋 MIME 형식이 올바르지 않습니다.");
+    throw new TypeError("소재 MIME 형식이 올바르지 않아요.");
   }
   const isBase64 = metadata
     .split(";")
@@ -235,7 +239,7 @@ export function decodeStudioAssetDataUrl(dataUrl: string): DecodedStudioAssetDat
 export async function hashStudioAssetDataUrl(dataUrl: string): Promise<StudioAssetContentHash> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error("이 브라우저에서는 에셋 콘텐츠 해시를 계산할 수 없습니다.");
+    throw new Error("이 브라우저에서는 소재 콘텐츠 해시를 계산할 수 없어요.");
   }
   const digest = await subtle.digest("SHA-256", decodeStudioAssetDataUrl(dataUrl).bytes);
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -382,7 +386,7 @@ async function persistAssetHashBackfills(
 }
 
 function dbError() {
-  return new Error("이 브라우저에서는 에셋 라이브러리 저장소를 사용할 수 없습니다.");
+  return new Error("이 브라우저에서는 소재 라이브러리 저장소를 쓸 수 없어요.");
 }
 
 function requestResult<T>(request: IDBRequest<T>) {
@@ -429,7 +433,7 @@ function openLegacyDatabase(indexedDb: IDBFactory | null) {
         fail(error instanceof Error ? error : dbError());
       }
     };
-    request.onblocked = () => fail(new Error("에셋 라이브러리 업그레이드가 다른 탭에 의해 차단되었습니다."));
+    request.onblocked = () => fail(new Error("다른 탭이 소재 라이브러리 업그레이드를 막고 있어요. 다른 탭을 닫은 뒤 다시 시도해 주세요."));
     request.onsuccess = () => {
       const db = request.result;
       if (settled) {
@@ -460,6 +464,7 @@ async function legacySaveAsset(
   indexedDb: IDBFactory | null,
   input: StudioAssetSaveInput,
 ): Promise<StudioAssetWithContentHash> {
+  if (input.bg3dScene !== undefined) throw new TypeError("이전 소재 저장소에는 편집할 수 있는 3D 장면을 저장할 수 없어요.");
   const record = await ensureStudioAssetContentHash(createAssetRecord(input));
   await withLegacyDatabase(indexedDb, async (db) => {
     const tx = db.transaction(STORE, "readwrite");
@@ -471,7 +476,7 @@ async function legacySaveAsset(
     if (existing !== undefined) {
       tx.abort();
       await done.catch(() => undefined);
-      throw new Error("생성된 에셋 ID가 기존 행과 충돌했습니다.");
+      throw new Error("새로 만든 소재 ID가 기존 항목과 겹쳤어요. 다시 시도해 주세요.");
     }
     store.put(record);
     await done;
@@ -668,7 +673,7 @@ async function legacyRenameAsset(
     const tx = db.transaction(STORE, "readwrite");
     const store = tx.objectStore(STORE);
     const asset = await requestResult<StudioAsset>(store.get(id));
-    if (!asset) throw new Error("에셋을 찾을 수 없습니다.");
+    if (!asset) throw new Error("소재를 찾을 수 없어요.");
     asset.name = normalizeAssetName(newName);
     store.put(asset);
     await transactionDone(tx);
@@ -723,6 +728,15 @@ export async function saveAsset(
 
 export async function listAssets(): Promise<StudioAsset[]> {
   return (await productPort()).list();
+}
+
+/** 사용자가 선택한 로컬 소재의 편집 원본만 읽는다. 썸네일·공유 경로에는 PNG만 전달한다. */
+export async function readStudioAssetBg3dScene(
+  asset: Pick<StudioAsset, "id" | "kind" | "contentHash">,
+): Promise<StudioBg3dSceneDocument | null> {
+  if (asset.kind !== "bg3d") return null;
+  const port = await productPort();
+  return port.readBg3dScene ? port.readBg3dScene(asset) : null;
 }
 
 export async function listAssetsReadOnly(): Promise<StudioAsset[]> {

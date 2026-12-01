@@ -180,7 +180,7 @@ export async function runAssistScrollEyePathDoctor(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicScrollEyePathReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:scroll-rhythm-doctor", {
     model: options.model as never,
@@ -267,7 +267,7 @@ export async function runAssistColorScriptDirector(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicColorScriptReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:color-mood-script", {
     model: options.model as never,
@@ -362,7 +362,7 @@ export async function runAssistContinuityForeshadowAuditor(
     if (options.fallbackOnError !== false) {
       return buildDeterministicContinuityForeshadowReport(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:continuity-foreshadow", {
     model: options.model as never,
@@ -456,7 +456,7 @@ export async function runAssistActingSfxChoreographer(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicActingSfxReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:sfx-typo-director", {
     model: options.model as never,
@@ -559,7 +559,7 @@ export async function runAssistMultiCharacterWardrobeUniformDirector(
     if (options.fallbackOnError !== false) {
       return buildDeterministicMultiCharacterWardrobeReport(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:multi-character-crowd-wardrobe-lock", {
     model: options.model as never,
@@ -646,7 +646,7 @@ export async function runAssistWeatherTimeProgressionContinuityDirector(
     if (options.fallbackOnError !== false) {
       return buildDeterministicWeatherTimeProgressionReport(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("production:weather-particle-time-progression-lock", {
     model: options.model as never,

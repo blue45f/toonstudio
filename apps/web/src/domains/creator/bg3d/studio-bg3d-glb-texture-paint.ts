@@ -70,15 +70,15 @@ export type StudioBg3dGlbPaintStatus =
 export const STUDIO_BG3D_GLB_PAINT_STATUS_MESSAGES: Readonly<
   Record<StudioBg3dGlbPaintStatus, string>
 > = Object.freeze({
-  paintable: "이 모델의 텍스처에 직접 그릴 수 있습니다.",
+  paintable: "이 모델의 텍스처에 직접 그릴 수 있어요.",
   "external-resource":
-    "외부 파일이나 네트워크 텍스처를 참조하는 모델은 불러오기 검증에서 제외되어 표면에 그릴 수 없습니다. 텍스처를 GLB 안에 포함해 다시 내보낸 모델을 사용해 주세요.",
+    "외부 파일이나 네트워크 텍스처를 참조하는 모델은 불러오기 검증에서 제외되어 표면에 그릴 수 없어요. 텍스처를 GLB 안에 포함해 다시 내보낸 모델을 사용해 주세요.",
   "no-texture":
-    "이 모델에는 칠할 기본 색상(base color) 텍스처가 없습니다. 단색 재질만 있는 모델은 텍스처 페인팅 대상이 아니므로, 텍스처를 포함한 GLB에서만 표면에 직접 그릴 수 있습니다.",
+    "이 모델에는 칠할 기본 색상(base color) 텍스처가 없어요. 단색 재질만 있는 모델은 텍스처 페인팅 대상이 아니므로, 텍스처를 포함한 GLB에서만 표면에 직접 그릴 수 있어요.",
   "no-uv":
-    "이 모델의 메시에는 UV 좌표가 없어 텍스처에 그릴 위치를 정할 수 없습니다. UV를 포함해 다시 내보낸 모델을 사용해 주세요.",
+    "이 모델의 메시에는 UV 좌표가 없어 텍스처에 그릴 위치를 정할 수 없어요. UV를 포함해 다시 내보낸 모델을 사용해 주세요.",
   invalid:
-    "모델 구조를 확인할 수 없어 표면 그리기를 시작할 수 없습니다. 모델을 다시 불러와 주세요.",
+    "모델 구조를 확인할 수 없어 표면 그리기를 시작할 수 없어요. 모델을 다시 불러와 주세요.",
 });
 
 export interface StudioBg3dGlbPaintTargetInfo {

@@ -145,10 +145,10 @@ export function PublishSpecChecklistPanel({
         ) : (
           <Sparkles size={14} aria-hidden />
         )}
-        {busy ? "자동 최적화 중…" : "자동 최적화 — 규격에 맞게 저장"}
+        {busy ? "자동 최적화 중…" : "자동 최적화: 규격에 맞게 저장"}
       </button>
       <p className="mt-1 text-xs leading-snug text-fg-2">
-        리사이즈·슬라이싱·용량 맞춤 후 썸네일 {preset.thumbnails.length}종까지 한 번에 저장해요.
+        리사이즈, 슬라이싱, 용량 맞춤 후 썸네일 {preset.thumbnails.length}종까지 한 번에 저장해요.
       </p>
 
       {status ? (

@@ -33,7 +33,7 @@ export class Studio3DSceneDependencyGraph {
   private nodes = new Map<string, DependencyNode>();
 
   public addNode(id: string, type: NodeType, name: string): DependencyNode {
-    if (!id.trim()) throw new Error("의존성 노드 ID는 비어 있을 수 없습니다.");
+    if (!id.trim()) throw new Error("의존성 노드 ID는 비어 있을 수 없어요.");
     if (this.nodes.has(id)) throw new Error(`중복 의존성 노드 ID: ${id}`);
     const node: DependencyNode = {
       id,

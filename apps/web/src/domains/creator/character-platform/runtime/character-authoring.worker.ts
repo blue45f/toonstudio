@@ -49,7 +49,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
       kind: "error",
       ...identity,
       code: "invalid-request",
-      message: "3D 저작 Worker 요청 형식이 올바르지 않습니다.",
+      message: "3D 저작 Worker 요청 형식이 올바르지 않아요.",
     };
     post(response);
     return;
@@ -75,7 +75,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
       code: error instanceof CharacterAuthoringWorkerRuntimeError
         ? error.code
         : "task-failed",
-      message: error instanceof Error ? error.message.slice(0, 512) : "3D 저작 Worker 실행에 실패했습니다.",
+      message: error instanceof Error ? error.message.slice(0, 512) : "3D 저작 Worker 실행에 실패했어요.",
     };
     post(response);
   }

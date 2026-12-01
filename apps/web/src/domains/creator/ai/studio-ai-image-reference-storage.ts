@@ -86,7 +86,7 @@ export function studioAiImageReferenceStorageKey(
 ): string {
   const workId = normalizeScopeSource(scope?.workId);
   if (!workId) {
-    throw new Error("AI 이미지 레퍼런스를 저장하려면 작품 ID가 필요합니다.");
+    throw new Error("AI 이미지 레퍼런스를 저장하려면 작품 ID가 필요해요.");
   }
   const userScope = normalizeScopeSource(scope.userScope);
   const owner = userScope ? `user:${scopeToken(userScope)}` : "guest";
@@ -95,7 +95,7 @@ export function studioAiImageReferenceStorageKey(
     key.length >
     STUDIO_AI_IMAGE_REFERENCE_STORAGE_LIMITS.maxStorageKeyLength
   ) {
-    throw new Error("AI 이미지 레퍼런스 저장 키 길이 제한을 초과했습니다.");
+    throw new Error("AI 이미지 레퍼런스 저장 키 길이 제한을 초과했어요.");
   }
   return key;
 }

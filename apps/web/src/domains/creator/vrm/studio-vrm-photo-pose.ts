@@ -40,22 +40,22 @@ export type StudioVrmPhotoPoseErrorCode =
   | "worker-failed";
 
 const ERROR_MESSAGES: Readonly<Record<StudioVrmPhotoPoseErrorCode, string>> = {
-  aborted: "사진 포즈 인식을 취소했습니다.",
-  "decode-failed": "사진을 해석하지 못했습니다. 손상되지 않은 JPG, PNG 또는 WebP 파일을 선택해 주세요.",
-  disposed: "종료된 사진 포즈 스캐너는 다시 사용할 수 없습니다.",
-  "empty-file": "비어 있는 사진은 포즈로 인식할 수 없습니다.",
-  "file-too-large": "사진은 16MB 이하여야 합니다.",
-  "image-dimensions": "사진 크기가 안전 범위를 벗어났습니다. 한 변 12,000px, 총 4,000만 픽셀 이하로 줄여 주세요.",
-  "inference-failed": "사진에서 포즈를 분석하지 못했습니다.",
-  "invalid-options": "사진 회전 또는 반전 설정이 올바르지 않습니다.",
-  "mime-mismatch": "파일 내용과 확장자 또는 MIME 형식이 일치하지 않습니다.",
-  "no-pose": "사진에서 충분히 선명한 한 사람의 전신 포즈를 찾지 못했습니다.",
-  protocol: "사진 포즈 처리 결과를 안전하게 확인하지 못했습니다.",
-  "stale-generation": "더 최근에 선택한 사진이 있어 이전 포즈 결과를 적용하지 않았습니다.",
-  timeout: "사진 포즈 처리 시간이 초과되었습니다. 더 작은 사진으로 다시 시도해 주세요.",
-  "unsupported-browser": "이 브라우저는 안전한 사진 포즈 전처리를 지원하지 않습니다.",
-  "unsupported-type": "JPG, PNG 또는 WebP 사진만 포즈로 인식할 수 있습니다.",
-  "worker-failed": "사진 전처리 Worker를 실행하지 못했습니다.",
+  aborted: "사진 포즈 인식을 취소했어요.",
+  "decode-failed": "사진을 해석하지 못했어요. 손상되지 않은 JPG, PNG 또는 WebP 파일을 선택해 주세요.",
+  disposed: "종료된 사진 포즈 스캐너는 다시 사용할 수 없어요.",
+  "empty-file": "비어 있는 사진은 포즈로 인식할 수 없어요.",
+  "file-too-large": "사진은 16MB 이하여야 해요.",
+  "image-dimensions": "사진 크기가 안전 범위를 벗어났어요. 한 변 12,000px, 총 4,000만 픽셀 이하로 줄여 주세요.",
+  "inference-failed": "사진에서 포즈를 분석하지 못했어요.",
+  "invalid-options": "사진 회전 또는 반전 설정이 올바르지 않아요.",
+  "mime-mismatch": "파일 내용과 확장자 또는 MIME 형식이 일치하지 않아요.",
+  "no-pose": "사진에서 충분히 선명한 한 사람의 전신 포즈를 찾지 못했어요.",
+  protocol: "사진 포즈 처리 결과를 안전하게 확인하지 못했어요.",
+  "stale-generation": "더 최근에 선택한 사진이 있어 이전 포즈 결과를 적용하지 않았어요.",
+  timeout: "사진 포즈 처리 시간이 초과됐어요. 더 작은 사진으로 다시 시도해 주세요.",
+  "unsupported-browser": "이 브라우저는 안전한 사진 포즈 전처리를 지원하지 않아요.",
+  "unsupported-type": "JPG, PNG 또는 WebP 사진만 포즈로 인식할 수 있어요.",
+  "worker-failed": "사진 전처리 Worker를 실행하지 못했어요.",
 };
 
 export class StudioVrmPhotoPoseError extends Error {
@@ -627,6 +627,8 @@ export function createStudioVrmPhotoPoseInferenceResult(
   const bones = solvePoseToVrmBones(worldLandmarks, {
     mirror: options.mirror ?? false,
     minVisibility: minimumVisibility,
+    // 사진에는 얼굴 추적이 따로 없으므로 코·귀로 목과 머리도 돌린다(웹캠은 FaceLandmarker 가 맡는다).
+    head: true,
   });
   return {
     version: STUDIO_VRM_PHOTO_POSE_PROTOCOL_VERSION,

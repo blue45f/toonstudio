@@ -53,7 +53,7 @@ export interface StudioWebGpuPressureToothInput {
 
 function unitNumber(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
-    throw new RangeError(`${label}은 0~1 사이의 유한한 수여야 합니다(받은 값: ${String(value)}).`);
+    throw new RangeError(`${label}은 0~1 사이의 유한한 수여야 해요(받은 값: ${String(value)}).`);
   }
   return f32(value);
 }
@@ -68,7 +68,7 @@ export function buildStudioWebGpuPressureLut(map: (pressure: number) => number):
   for (let index = 0; index <= LAST; index += 1) {
     const raw = map(index / LAST);
     if (typeof raw !== "number" || !Number.isFinite(raw)) {
-      throw new RangeError(`필압 매핑이 ${index}번째 칸에서 유한한 수를 돌려주지 않았습니다.`);
+      throw new RangeError(`필압 매핑이 ${index}번째 칸에서 유한한 수를 돌려주지 않았어요.`);
     }
     previous = f32(Math.min(1, Math.max(previous, raw)));
     lut.push(previous);
@@ -106,20 +106,20 @@ export function studioWebGpuPaperToothForMedium(medium: unknown): StudioWebGpuPa
 
 function normalizeTooth(value: unknown): StudioWebGpuPaperTooth | null {
   if (value === null || value === undefined) return null;
-  if (typeof value !== "object") throw new TypeError("종이 이빨 문턱 설정이 올바르지 않습니다.");
+  if (typeof value !== "object") throw new TypeError("종이 이빨 문턱 설정이 올바르지 않아요.");
   const tooth = value as Partial<StudioWebGpuPaperTooth>;
   const thresholdLight = unitNumber(tooth.thresholdLight, "가벼운 필압 문턱");
   const thresholdHeavy = unitNumber(tooth.thresholdHeavy, "강한 필압 문턱");
   if (thresholdHeavy > thresholdLight) {
-    throw new RangeError("강한 필압 문턱은 가벼운 필압 문턱보다 클 수 없습니다(문턱은 필압이 오르면 내려간다).");
+    throw new RangeError("강한 필압 문턱은 가벼운 필압 문턱보다 클 수 없어요(문턱은 필압이 오르면 내려간다).");
   }
   const feather = tooth.feather;
   if (typeof feather !== "number" || !Number.isFinite(feather) || feather <= 0 || feather > MAX_TOOTH_FEATHER) {
-    throw new RangeError(`이빨 문턱 페더는 0 초과 ${MAX_TOOTH_FEATHER} 이하여야 합니다(받은 값: ${String(feather)}).`);
+    throw new RangeError(`이빨 문턱 페더는 0 초과 ${MAX_TOOTH_FEATHER} 이하여야 해요(받은 값: ${String(feather)}).`);
   }
   const curve = tooth.pressureCurve;
   if (typeof curve !== "number" || !Number.isFinite(curve) || curve <= 0 || curve > MAX_TOOTH_PRESSURE_CURVE) {
-    throw new RangeError(`이빨 문턱 필압 감마는 0 초과 ${MAX_TOOTH_PRESSURE_CURVE} 이하여야 합니다(받은 값: ${String(curve)}).`);
+    throw new RangeError(`이빨 문턱 필압 감마는 0 초과 ${MAX_TOOTH_PRESSURE_CURVE} 이하여야 해요(받은 값: ${String(curve)}).`);
   }
   return Object.freeze({ thresholdLight, thresholdHeavy, feather: f32(feather), pressureCurve: f32(curve) });
 }
@@ -127,12 +127,12 @@ function normalizeTooth(value: unknown): StudioWebGpuPaperTooth | null {
 function normalizeLut(value: unknown): readonly number[] | null {
   if (value === null || value === undefined) return null;
   if (!Array.isArray(value) || value.length !== STUDIO_WEBGPU_PRESSURE_LUT_SIZE) {
-    throw new TypeError(`필압 LUT 는 길이 ${STUDIO_WEBGPU_PRESSURE_LUT_SIZE}의 숫자 배열이어야 합니다.`);
+    throw new TypeError(`필압 LUT 는 길이 ${STUDIO_WEBGPU_PRESSURE_LUT_SIZE}의 숫자 배열이어야 해요.`);
   }
   const lut: number[] = [];
   value.forEach((item: unknown, index) => {
     const entry = unitNumber(item, `필압 LUT ${index}번째 칸`);
-    if (index > 0 && entry < lut[index - 1]) throw new RangeError(`필압 LUT 는 단조 비감소여야 합니다(${index}번째 칸).`);
+    if (index > 0 && entry < lut[index - 1]) throw new RangeError(`필압 LUT 는 단조 비감소여야 해요(${index}번째 칸).`);
     lut.push(entry);
   });
   return isStudioWebGpuPressureLutIdentity(lut) ? null : Object.freeze(lut);
@@ -145,7 +145,7 @@ function normalizeLut(value: unknown): readonly number[] | null {
 export function createStudioWebGpuPressureToothResponse(
   input: StudioWebGpuPressureToothInput,
 ): StudioWebGpuPressureToothResponse | null {
-  if (typeof input !== "object" || input === null) throw new TypeError("필압·이빨 설정이 올바르지 않습니다.");
+  if (typeof input !== "object" || input === null) throw new TypeError("필압·이빨 설정이 올바르지 않아요.");
   const pressureLut = normalizeLut(input.pressureLut);
   const tooth = normalizeTooth(input.tooth);
   const sizeGain = unitNumber(input.sizeGain ?? 0, "크기 필압 비중");
@@ -189,7 +189,7 @@ export function packStudioWebGpuPressureToothUniform(
   response: StudioWebGpuPressureToothResponse | null | undefined,
   out: Float32Array = new Float32Array(STUDIO_WEBGPU_PRESSURE_TOOTH_UNIFORM_FLOATS),
 ): Float32Array {
-  if (out.length < STUDIO_WEBGPU_PRESSURE_TOOTH_UNIFORM_FLOATS) throw new RangeError("uniform 버퍼가 너무 작습니다.");
+  if (out.length < STUDIO_WEBGPU_PRESSURE_TOOTH_UNIFORM_FLOATS) throw new RangeError("uniform 버퍼가 너무 작아요.");
   out.fill(0, 0, 12);
   const lut = response?.pressureLut ?? null;
   const tooth = response?.tooth ?? null;
@@ -215,7 +215,7 @@ export function withStudioWebGpuPressureTooth(
   response: StudioWebGpuPressureToothResponse | null,
 ): StudioEngineWebGpuTexturedBrushPlan {
   if (response !== null && !isCanonicalStudioWebGpuPressureToothResponse(response)) {
-    throw new TypeError("정규화된 필압·이빨 응답만 계획에 실을 수 있습니다.");
+    throw new TypeError("정규화된 필압·이빨 응답만 계획에 실을 수 있어요.");
   }
   const next: StudioEngineWebGpuTexturedBrushPlan = {
     ...plan,
@@ -224,7 +224,7 @@ export function withStudioWebGpuPressureTooth(
   };
   if (plan.semanticFingerprint === undefined) return next;
   const recomputed = fingerprintStudioEngineWebGpuTexturedBrushPlanSemantics(next);
-  if (!recomputed) throw new RangeError("계획 지문을 다시 계산하지 못했습니다.");
+  if (!recomputed) throw new RangeError("계획 지문을 다시 계산하지 못했어요.");
   return { ...next, semanticFingerprint: recomputed };
 }
 
@@ -233,7 +233,7 @@ export function buildStudioWebGpuPressureToothWgsl(options: Readonly<{ group?: n
   const group = options.group ?? 0;
   const binding = options.binding ?? 5;
   if (![group, binding].every((value) => Number.isSafeInteger(value) && value >= 0 && value <= 1000)) {
-    throw new RangeError("WGSL 바인딩 번호가 올바르지 않습니다.");
+    throw new RangeError("WGSL 바인딩 번호가 올바르지 않아요.");
   }
   return `
 struct StudioPressureToothUniform {

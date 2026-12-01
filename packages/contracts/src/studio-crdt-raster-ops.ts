@@ -226,20 +226,20 @@ function assertExactKeys(
   optional: readonly string[],
   path: string
 ): asserts value is Record<string, unknown> {
-  expectContract(isPlainRecord(value), "invalid_object", path, "plain object가 필요합니다.");
+  expectContract(isPlainRecord(value), "invalid_object", path, "plain object가 필요해요.");
   const allowed = new Set([...required, ...optional]);
   const keys = Object.keys(value);
   expectContract(
     required.every((key) => Object.hasOwn(value, key)),
     "missing_field",
     path,
-    "필수 필드가 누락되었습니다."
+    "필수 필드가 누락됐어요."
   );
   expectContract(
     keys.every((key) => allowed.has(key)),
     "unknown_field",
     path,
-    "허용되지 않은 필드가 포함되어 있습니다."
+    "허용되지 않은 필드가 포함되어 있어요."
   );
 }
 
@@ -248,7 +248,7 @@ function assertSafeId(value: unknown, path: string): asserts value is string {
     typeof value === "string" && value.length > 0 && value.length <= MAX_ID_LENGTH && SAFE_ID_PATTERN.test(value),
     "invalid_id",
     path,
-    "작업 범위 식별자가 올바르지 않습니다."
+    "작업 범위 식별자가 올바르지 않아요."
   );
 }
 
@@ -257,7 +257,7 @@ function assertUuid(value: unknown, path: string): asserts value is string {
     typeof value === "string" && UUID_PATTERN.test(value),
     "invalid_uuid",
     path,
-    "UUID 식별자가 올바르지 않습니다."
+    "UUID 식별자가 올바르지 않아요."
   );
 }
 
@@ -266,7 +266,7 @@ function assertSha256(value: unknown, path: string): asserts value is string {
     typeof value === "string" && SHA256_PATTERN.test(value),
     "invalid_sha256",
     path,
-    "소문자 SHA-256 해시가 필요합니다."
+    "소문자 SHA-256 해시가 필요해요."
   );
 }
 
@@ -275,7 +275,7 @@ function assertInteger(value: unknown, minimum: number, maximum: number, path: s
     typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum,
     "invalid_integer",
     path,
-    `${minimum}..${maximum} 범위의 안전한 정수가 필요합니다.`
+    `${minimum}..${maximum} 범위의 안전한 정수가 필요해요.`
   );
 }
 
@@ -287,14 +287,14 @@ function assertEventOrder(value: unknown, path: string): asserts value is Studio
         || value.logicalClock <= MAX_UINT64_DECIMAL),
     "invalid_clock",
     `${path}.logicalClock`,
-    "부호 없는 정규 십진 Lamport 시계가 필요합니다."
+    "부호 없는 정규 십진 Lamport 시계가 필요해요."
   );
   assertSafeId(value.actorId, `${path}.actorId`);
 }
 
 function assertSurface(value: unknown, path: string): asserts value is StudioRasterSurfaceSpec {
   assertExactKeys(value, ["version", "surfaceId", "width", "height", "tileSize"], [], path);
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertSafeId(value.surfaceId, `${path}.surfaceId`);
   assertInteger(value.width, 1, STUDIO_RASTER_MAX_SURFACE_DIMENSION, `${path}.width`);
   assertInteger(value.height, 1, STUDIO_RASTER_MAX_SURFACE_DIMENSION, `${path}.height`);
@@ -303,14 +303,14 @@ function assertSurface(value: unknown, path: string): asserts value is StudioRas
     (value.tileSize & (value.tileSize - 1)) === 0,
     "invalid_tile_size",
     `${path}.tileSize`,
-    "타일 크기는 2의 거듭제곱이어야 합니다."
+    "타일 크기는 2의 거듭제곱이어야 해요."
   );
   const tileCount = Math.ceil(value.width / value.tileSize) * Math.ceil(value.height / value.tileSize);
   expectContract(
     tileCount <= STUDIO_RASTER_MAX_SURFACE_TILES,
     "surface_tile_limit",
     path,
-    "표면 타일 수가 허용 한도를 초과했습니다."
+    "표면 타일 수가 허용 한도를 초과했어요."
   );
 }
 
@@ -332,7 +332,7 @@ export function assertStudioRasterAssetReference(
     [],
     path
   );
-  expectContract(value.scope === "work", "invalid_asset_scope", `${path}.scope`, "자산은 작업 범위여야 합니다.");
+  expectContract(value.scope === "work", "invalid_asset_scope", `${path}.scope`, "자산은 작업 범위여야 해요.");
   assertSafeId(value.assetId, `${path}.assetId`);
   assertSha256(value.sha256, `${path}.sha256`);
   assertInteger(value.byteLength, 1, STUDIO_RASTER_MAX_ASSET_BYTES, `${path}.byteLength`);
@@ -340,7 +340,7 @@ export function assertStudioRasterAssetReference(
     (STUDIO_RASTER_ASSET_MEDIA_TYPES as readonly unknown[]).includes(value.mediaType),
     "invalid_media_type",
     `${path}.mediaType`,
-    "지원하지 않는 타일 자산 형식입니다."
+    "지원하지 않는 타일 자산 형식이에요."
   );
   assertInteger(value.width, 1, STUDIO_RASTER_MAX_TILE_SIZE, `${path}.width`);
   assertInteger(value.height, 1, STUDIO_RASTER_MAX_TILE_SIZE, `${path}.height`);
@@ -376,17 +376,17 @@ function assertPatch(
     value.region.x + value.region.width <= tileWidth && value.region.y + value.region.height <= tileHeight,
     "patch_out_of_bounds",
     `${path}.region`,
-    "패치가 타일 경계를 벗어났습니다."
+    "패치가 타일 경계를 벗어났어요."
   );
 
   assertExactKeys(value.effect, ["kind"], ["blendMode", "baseTileSha256", "payload"], `${path}.effect`);
-  expectContract(Object.hasOwn(value.effect, "payload"), "missing_field", `${path}.effect.payload`, "패치 자산이 필요합니다.");
+  expectContract(Object.hasOwn(value.effect, "payload"), "missing_field", `${path}.effect.payload`, "패치 자산이 필요해요.");
   assertStudioRasterAssetReference(value.effect.payload, `${path}.effect.payload`);
   expectContract(
     value.effect.payload.width === value.region.width && value.effect.payload.height === value.region.height,
     "asset_dimension_mismatch",
     `${path}.effect.payload`,
-    "패치 자산 크기는 패치 영역과 일치해야 합니다."
+    "패치 자산 크기는 패치 영역과 일치해야 해요."
   );
   if (value.effect.kind === "composite") {
     assertExactKeys(value.effect, ["kind", "blendMode", "payload"], [], `${path}.effect`);
@@ -394,13 +394,13 @@ function assertPatch(
       value.effect.blendMode === "source-over" || value.effect.blendMode === "destination-out",
       "invalid_blend_mode",
       `${path}.effect.blendMode`,
-      "결정적 합성 모드가 필요합니다."
+      "결정적 합성 모드가 필요해요."
     );
   } else if (value.effect.kind === "replace") {
     assertExactKeys(value.effect, ["kind", "baseTileSha256", "payload"], [], `${path}.effect`);
     assertSha256(value.effect.baseTileSha256, `${path}.effect.baseTileSha256`);
   } else {
-    fail("invalid_effect", `${path}.effect.kind`, "지원하지 않는 타일 효과입니다.");
+    fail("invalid_effect", `${path}.effect.kind`, "지원하지 않는 타일 효과예요.");
   }
 
   const selectionIntent = intent.startsWith("selection-");
@@ -408,7 +408,7 @@ function assertPatch(
     selectionIntent === Object.hasOwn(value, "selectionMask"),
     "selection_mask_contract",
     `${path}.selectionMask`,
-    selectionIntent ? "선택 편집에는 타일 선택 마스크가 필요합니다." : "선택 편집 외 작업에는 선택 마스크를 넣을 수 없습니다."
+    selectionIntent ? "선택 편집에는 타일 선택 마스크가 필요해요." : "선택 편집 외 작업에는 선택 마스크를 넣을 수 없어요."
   );
   if (selectionIntent) {
     assertStudioRasterAssetReference(value.selectionMask, `${path}.selectionMask`);
@@ -416,7 +416,7 @@ function assertPatch(
       value.selectionMask.width === value.region.width && value.selectionMask.height === value.region.height,
       "asset_dimension_mismatch",
       `${path}.selectionMask`,
-      "선택 마스크 크기는 패치 영역과 일치해야 합니다."
+      "선택 마스크 크기는 패치 영역과 일치해야 해요."
     );
   }
 
@@ -426,7 +426,7 @@ function assertPatch(
     requiresReplace ? effect.kind === "replace" : effect.kind === "composite",
     "intent_effect_mismatch",
     `${path}.effect.kind`,
-    requiresReplace ? "파괴적 파생 편집은 base hash가 있는 replace 패치여야 합니다." : "이 편집은 재생 가능한 composite 패치여야 합니다."
+    requiresReplace ? "파괴적 파생 편집은 base hash가 있는 replace 패치여야 해요." : "이 편집은 재생 가능한 composite 패치여야 해요."
   );
   if (effect.kind === "composite") {
     const expectsErase = intent === "erase" || intent === "clear" || intent === "selection-clear";
@@ -434,7 +434,7 @@ function assertPatch(
       effect.blendMode === (expectsErase ? "destination-out" : "source-over"),
       "intent_blend_mismatch",
       `${path}.effect.blendMode`,
-      "편집 의미와 합성 모드가 일치하지 않습니다."
+      "편집 의미와 합성 모드가 일치하지 않아요."
     );
   }
 }
@@ -442,14 +442,14 @@ function assertPatch(
 function stableJson(value: unknown): string {
   if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) fail("invalid_number", "value", "유한한 JSON 숫자가 필요합니다.");
+    if (!Number.isFinite(value)) fail("invalid_number", "value", "유한한 JSON 숫자가 필요해요.");
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
   if (isPlainRecord(value)) {
     return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
   }
-  fail("invalid_json", "value", "정규 JSON 값만 직렬화할 수 있습니다.");
+  fail("invalid_json", "value", "정규 JSON 값만 직렬화할 수 있어요.");
 }
 
 export function canonicalStudioRasterJson(value: unknown): string {
@@ -461,7 +461,7 @@ function uniqueReferencedAssets(operation: StudioRasterOperation): StudioRasterA
   const add = (asset: StudioRasterAssetReference, path: string) => {
     const existing = byId.get(asset.assetId);
     if (existing && stableJson(existing) !== stableJson(asset)) {
-      fail("asset_identity_conflict", path, "같은 assetId가 서로 다른 내용 해시나 메타데이터를 가리킵니다.");
+      fail("asset_identity_conflict", path, "같은 assetId가 서로 다른 내용 해시나 메타데이터를 가리켜요.");
     }
     byId.set(asset.assetId, asset);
   };
@@ -483,7 +483,7 @@ export function assertStudioRasterOperation(
     [],
     path
   );
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertUuid(value.operationId, `${path}.operationId`);
   assertEventOrder(value.order, `${path}.order`);
   assertSafeId(value.pageId, `${path}.pageId`);
@@ -492,15 +492,15 @@ export function assertStudioRasterOperation(
     (STUDIO_RASTER_INTENTS as readonly unknown[]).includes(value.intent),
     "invalid_intent",
     `${path}.intent`,
-    "지원하지 않는 래스터 편집 의미입니다."
+    "지원하지 않는 래스터 편집 의미예요."
   );
-  expectContract(value.kernel === STUDIO_RASTER_KERNEL, "invalid_kernel", `${path}.kernel`, "결정적 래스터 커널 버전이 일치하지 않습니다.");
+  expectContract(value.kernel === STUDIO_RASTER_KERNEL, "invalid_kernel", `${path}.kernel`, "결정적 래스터 커널 버전이 일치하지 않아요.");
   assertSha256(value.semanticParametersSha256, `${path}.semanticParametersSha256`);
   expectContract(
     Array.isArray(value.patches) && value.patches.length > 0 && value.patches.length <= STUDIO_RASTER_MAX_PATCHES_PER_OPERATION,
     "patch_count_limit",
     `${path}.patches`,
-    "작업별 패치 수가 허용 범위를 벗어났습니다."
+    "작업별 패치 수가 허용 범위를 벗어났어요."
   );
   value.patches.forEach((patch, index) => assertPatch(patch, surface, value.intent as StudioRasterIntent, `${path}.patches[${index}]`));
   const replaceBaseByTile = new Map<string, string>();
@@ -512,7 +512,7 @@ export function assertStudioRasterOperation(
       previous === undefined || previous === patch.effect.baseTileSha256,
       "replace_base_conflict",
       `${path}.patches`,
-      "한 작업 안의 동일 타일 replace 패치는 같은 base hash를 사용해야 합니다."
+      "한 작업 안의 동일 타일 replace 패치는 같은 base hash를 사용해야 해요."
     );
     replaceBaseByTile.set(tile, patch.effect.baseTileSha256);
   });
@@ -521,7 +521,7 @@ export function assertStudioRasterOperation(
     descriptorBytes <= STUDIO_RASTER_MAX_OPERATION_DESCRIPTOR_BYTES,
     "operation_descriptor_limit",
     path,
-    "작업 설명자가 CRDT 업데이트 예산을 초과했습니다."
+    "작업 설명자가 CRDT 업데이트 예산을 초과했어요."
   );
   const referencedBytes = uniqueReferencedAssets(value as unknown as StudioRasterOperation)
     .reduce((sum, asset) => sum + asset.byteLength, 0);
@@ -529,7 +529,7 @@ export function assertStudioRasterOperation(
     referencedBytes <= STUDIO_RASTER_MAX_OPERATION_REFERENCED_BYTES,
     "operation_asset_budget",
     path,
-    "작업이 참조하는 고유 자산 바이트가 허용 한도를 초과했습니다."
+    "작업이 참조하는 고유 자산 바이트가 허용 한도를 초과했어요."
   );
 }
 
@@ -561,7 +561,7 @@ export function compareStudioRasterOperations(left: StudioRasterOperation, right
 
 function assertUndoOperation(value: unknown, path: string): asserts value is StudioRasterUndoOperation {
   assertExactKeys(value, ["version", "undoOperationId", "targetOperationId", "order"], [], path);
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertUuid(value.undoOperationId, `${path}.undoOperationId`);
   assertUuid(value.targetOperationId, `${path}.targetOperationId`);
   assertEventOrder(value.order, `${path}.order`);
@@ -569,7 +569,7 @@ function assertUndoOperation(value: unknown, path: string): asserts value is Stu
 
 function assertUndoAcknowledgement(value: unknown, path: string): asserts value is StudioRasterUndoAcknowledgement {
   assertExactKeys(value, ["version", "acknowledgementId", "undoOperationId", "targetOperationId", "order"], [], path);
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertUuid(value.acknowledgementId, `${path}.acknowledgementId`);
   assertUuid(value.undoOperationId, `${path}.undoOperationId`);
   assertUuid(value.targetOperationId, `${path}.targetOperationId`);
@@ -580,7 +580,7 @@ function assertUnique<T>(items: readonly T[], id: (item: T) => string, path: str
   const ids = new Set<string>();
   for (const item of items) {
     const value = id(item);
-    expectContract(!ids.has(value), "duplicate_id", path, `중복 식별자 ${value}가 있습니다.`);
+    expectContract(!ids.has(value), "duplicate_id", path, `중복 식별자 ${value}가 있어요.`);
     ids.add(value);
   }
 }
@@ -590,11 +590,11 @@ export function assertStudioRasterOperationLog(
   path = "log"
 ): asserts value is StudioRasterOperationLog {
   assertExactKeys(value, ["version", "surface", "operations", "undoOperations", "undoAcknowledgements"], [], path);
-  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전입니다.");
+  expectContract(value.version === STUDIO_RASTER_CRDT_VERSION, "invalid_version", `${path}.version`, "지원하지 않는 버전이에요.");
   assertSurface(value.surface, `${path}.surface`);
-  expectContract(Array.isArray(value.operations) && value.operations.length <= STUDIO_RASTER_MAX_OPERATIONS, "operation_count_limit", `${path}.operations`, "작업 수가 허용 한도를 초과했습니다.");
-  expectContract(Array.isArray(value.undoOperations) && value.undoOperations.length <= STUDIO_RASTER_MAX_UNDO_OPERATIONS, "undo_count_limit", `${path}.undoOperations`, "실행 취소 작업 수가 허용 한도를 초과했습니다.");
-  expectContract(Array.isArray(value.undoAcknowledgements) && value.undoAcknowledgements.length <= STUDIO_RASTER_MAX_UNDO_OPERATIONS, "undo_ack_count_limit", `${path}.undoAcknowledgements`, "복원 확인 수가 허용 한도를 초과했습니다.");
+  expectContract(Array.isArray(value.operations) && value.operations.length <= STUDIO_RASTER_MAX_OPERATIONS, "operation_count_limit", `${path}.operations`, "작업 수가 허용 한도를 초과했어요.");
+  expectContract(Array.isArray(value.undoOperations) && value.undoOperations.length <= STUDIO_RASTER_MAX_UNDO_OPERATIONS, "undo_count_limit", `${path}.undoOperations`, "실행 취소 작업 수가 허용 한도를 초과했어요.");
+  expectContract(Array.isArray(value.undoAcknowledgements) && value.undoAcknowledgements.length <= STUDIO_RASTER_MAX_UNDO_OPERATIONS, "undo_ack_count_limit", `${path}.undoAcknowledgements`, "복원 확인 수가 허용 한도를 초과했어요.");
 
   value.operations.forEach((operation, index) => assertStudioRasterOperation(operation, value.surface as StudioRasterSurfaceSpec, `${path}.operations[${index}]`));
   value.undoOperations.forEach((operation, index) => assertUndoOperation(operation, `${path}.undoOperations[${index}]`));
@@ -617,31 +617,31 @@ export function assertStudioRasterOperationLog(
   );
 
   const patchCount = operations.reduce((sum, operation) => sum + operation.patches.length, 0);
-  expectContract(patchCount <= STUDIO_RASTER_MAX_TOTAL_PATCHES, "total_patch_limit", `${path}.operations`, "전체 타일 패치 수가 허용 한도를 초과했습니다.");
+  expectContract(patchCount <= STUDIO_RASTER_MAX_TOTAL_PATCHES, "total_patch_limit", `${path}.operations`, "전체 타일 패치 수가 허용 한도를 초과했어요.");
   const operationById = new Map(operations.map((operation) => [operation.operationId, operation]));
   const undoById = new Map(undoOperations.map((operation) => [operation.undoOperationId, operation]));
 
   for (const undo of undoOperations) {
     const target = operationById.get(undo.targetOperationId);
-    expectContract(Boolean(target), "orphan_undo", `${path}.undoOperations`, "대상 작업이 없는 실행 취소가 있습니다.");
-    expectContract(undo.order.actorId === target!.order.actorId, "undo_owner_mismatch", `${path}.undoOperations`, "작업 작성자만 실행 취소할 수 있습니다.");
+    expectContract(Boolean(target), "orphan_undo", `${path}.undoOperations`, "대상 작업이 없는 실행 취소가 있어요.");
+    expectContract(undo.order.actorId === target!.order.actorId, "undo_owner_mismatch", `${path}.undoOperations`, "작업 작성자만 실행 취소할 수 있어요.");
     expectContract(
       compareStudioRasterEventOrder(eventTuple(undo, undo.undoOperationId), eventTuple(target!, target!.operationId)) > 0,
       "undo_order_invalid",
       `${path}.undoOperations`,
-      "실행 취소는 대상 작업 뒤에 정렬되어야 합니다."
+      "실행 취소는 대상 작업 뒤에 정렬되어야 해요."
     );
   }
   for (const acknowledgement of acknowledgements) {
     const undo = undoById.get(acknowledgement.undoOperationId);
-    expectContract(Boolean(undo), "orphan_undo_ack", `${path}.undoAcknowledgements`, "대상 실행 취소가 없는 복원 확인이 있습니다.");
-    expectContract(acknowledgement.targetOperationId === undo!.targetOperationId, "undo_ack_target_mismatch", `${path}.undoAcknowledgements`, "복원 확인의 작업 대상이 일치하지 않습니다.");
-    expectContract(acknowledgement.order.actorId === undo!.order.actorId, "undo_ack_owner_mismatch", `${path}.undoAcknowledgements`, "작업 작성자만 실행 취소를 복원할 수 있습니다.");
+    expectContract(Boolean(undo), "orphan_undo_ack", `${path}.undoAcknowledgements`, "대상 실행 취소가 없는 복원 확인이 있어요.");
+    expectContract(acknowledgement.targetOperationId === undo!.targetOperationId, "undo_ack_target_mismatch", `${path}.undoAcknowledgements`, "복원 확인의 작업 대상이 일치하지 않아요.");
+    expectContract(acknowledgement.order.actorId === undo!.order.actorId, "undo_ack_owner_mismatch", `${path}.undoAcknowledgements`, "작업 작성자만 실행 취소를 복원할 수 있어요.");
     expectContract(
       compareStudioRasterEventOrder(eventTuple(acknowledgement, acknowledgement.acknowledgementId), eventTuple(undo!, undo!.undoOperationId)) > 0,
       "undo_ack_order_invalid",
       `${path}.undoAcknowledgements`,
-      "복원 확인은 대상 실행 취소 뒤에 정렬되어야 합니다."
+      "복원 확인은 대상 실행 취소 뒤에 정렬되어야 해요."
     );
   }
 
@@ -651,14 +651,14 @@ export function assertStudioRasterOperationLog(
     for (const asset of uniqueReferencedAssets(operation)) {
       const existing = assetsById.get(asset.assetId);
       if (existing) {
-        expectContract(stableJson(existing) === stableJson(asset), "asset_identity_conflict", `${path}.operations`, "같은 assetId가 문서에서 다른 자산을 가리킵니다.");
+        expectContract(stableJson(existing) === stableJson(asset), "asset_identity_conflict", `${path}.operations`, "같은 assetId가 문서에서 다른 자산을 가리켜요.");
       } else {
         assetsById.set(asset.assetId, asset);
         totalAssetBytes += asset.byteLength;
       }
     }
   }
-  expectContract(totalAssetBytes <= STUDIO_RASTER_MAX_DOCUMENT_REFERENCED_BYTES, "document_asset_budget", `${path}.operations`, "문서가 참조하는 고유 자산 바이트가 허용 한도를 초과했습니다.");
+  expectContract(totalAssetBytes <= STUDIO_RASTER_MAX_DOCUMENT_REFERENCED_BYTES, "document_asset_budget", `${path}.operations`, "문서가 참조하는 고유 자산 바이트가 허용 한도를 초과했어요.");
 }
 
 function cloneJson<T>(value: T): T {
@@ -705,7 +705,7 @@ function mergeImmutableById<T>(
       const id = idOf(value);
       const existing = merged.get(id);
       if (existing && stableJson(existing) !== stableJson(value)) {
-        fail("immutable_identity_conflict", path, `불변 이벤트 ${id}의 내용이 복제본마다 다릅니다.`);
+        fail("immutable_identity_conflict", path, `불변 이벤트 ${id}의 내용이 복제본마다 달라요.`);
       }
       merged.set(id, value);
     }
@@ -717,14 +717,14 @@ function mergeImmutableById<T>(
 export function mergeStudioRasterOperationLogs(
   replicas: readonly StudioRasterOperationLog[]
 ): StudioRasterOperationLog {
-  expectContract(replicas.length > 0, "empty_merge", "replicas", "병합할 복제본이 없습니다.");
+  expectContract(replicas.length > 0, "empty_merge", "replicas", "병합할 복제본이 없어요.");
   replicas.forEach((replica, index) => assertStudioRasterOperationLog(replica, `replicas[${index}]`));
   const surfaceJson = stableJson(replicas[0]!.surface);
   expectContract(
     replicas.every((replica) => stableJson(replica.surface) === surfaceJson),
     "surface_mismatch",
     "replicas",
-    "서로 다른 래스터 표면은 병합할 수 없습니다."
+    "서로 다른 래스터 표면은 병합할 수 없어요."
   );
   return createStudioRasterOperationLog({
     version: STUDIO_RASTER_CRDT_VERSION,

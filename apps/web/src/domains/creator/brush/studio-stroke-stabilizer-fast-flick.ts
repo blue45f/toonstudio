@@ -36,7 +36,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       mode: "standard",
       stabilizer: 0,
       postCorrection: 0,
-      description: "보정 지연 없이 입력 좌표와 필압을 즉시 반영합니다.",
+      description: "보정 지연 없이 입력 좌표와 필압을 즉시 반영해요.",
     },
     {
       id: "light",
@@ -45,7 +45,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       mode: "standard",
       stabilizer: 2,
       postCorrection: 0,
-      description: "빠른 스케치와 짧은 해칭의 손맛을 살리면서 미세 떨림만 줄입니다.",
+      description: "빠른 스케치와 짧은 해칭의 손맛을 살리면서 미세 떨림만 줄여요.",
     },
     {
       id: "normal",
@@ -54,7 +54,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       mode: "adaptive",
       stabilizer: 4,
       postCorrection: 1,
-      description: "느린 선은 안정시키고 빠른 플릭에서는 자동으로 지연을 줄입니다.",
+      description: "느린 선은 안정시키고 빠른 플릭에서는 자동으로 지연을 줄여요.",
     },
     {
       id: "strong",
@@ -63,7 +63,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       mode: "adaptive",
       stabilizer: Math.min(8, STABILIZER_MAX),
       postCorrection: 2,
-      description: "긴 외곽선 잉킹에 적합하며 빠른 손동작 끝점까지 추종 보간합니다.",
+      description: "긴 외곽선 잉킹에 적합하며 빠른 손동작 끝점까지 추종 보간해요.",
     },
     {
       id: "precision",
@@ -72,7 +72,7 @@ export const STUDIO_STABILIZER_STRENGTH_PRESETS: readonly StudioStabilizerStreng
       mode: "precision",
       stabilizer: STABILIZER_MAX,
       postCorrection: 2,
-      description: "정밀 가이드 추적으로 큰 곡선을 매끈하게 다듬고 끝점을 정확히 봉합합니다.",
+      description: "정밀 가이드 추적으로 큰 곡선을 매끈하게 다듬고 끝점을 정확히 봉합해요.",
     },
   ]);
 

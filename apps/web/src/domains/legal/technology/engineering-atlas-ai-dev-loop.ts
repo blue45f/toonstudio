@@ -18,7 +18,7 @@ const OPENCODE_LOOP_DIAGRAM: EngineeringDiagram = {
   kind: "sequence",
   title: t("루프 명령이 실행되는 순서", "How a loop command runs"),
   caption: t(
-    "이름표는 메뉴 등록과 'OK' 응답뿐이고, 예약·대기·한도는 플러그인이 맡습니다.",
+    "이름표는 메뉴 등록과 'OK' 응답뿐이고, 예약, 대기, 한도는 플러그인이 맡습니다.",
     "The tag only registers the command and replies 'OK'; scheduling, waiting and limits belong to the plugin.",
   ),
   alt: t(
@@ -102,7 +102,7 @@ const OPENCODE_LOOP_COMMANDS: EngineeringAtlasEntry = {
       ".opencode/command/ holds 23 loop command files, but none contains business logic. They are name tags that register the slash commands of an external community plugin (@bybrawe/opencode-loop 0.5.32) in the OpenCode menu, and all route to a hidden subagent (opencode-loop-local). That agent has every tool permission denied and only replies 'OK'. Scheduling and state are handled locally by the plugin.",
     ),
     t(
-      "명령은 세 묶음입니다. 예약 7개(loop, ask, prompt, command, cmd, shell, compact), 개발 프리셋 4개(dev, safe-dev, progress, testfix), 점검·제어 12개입니다. 프리셋은 진행표(progress.md)를 읽고 이어 가거나 테스트를 돌려 고치게 합니다. 플러그인 문서의 한도 옵션(--max-runs, --max-runtime, --max-failures)으로 횟수·시간·실패를 제한할 수 있습니다.",
+      "명령은 세 묶음입니다. 예약 7개(loop, ask, prompt, command, cmd, shell, compact), 개발 프리셋 4개(dev, safe-dev, progress, testfix), 점검·제어 12개입니다. 프리셋은 진행표(progress.md)를 읽고 이어 가거나 테스트를 돌려 고치게 합니다. 플러그인 문서의 한도 옵션(--max-runs, --max-runtime, --max-failures)으로 횟수, 시간, 실패를 제한할 수 있습니다.",
       "The commands fall into three groups: seven scheduling commands (loop, ask, prompt, command, cmd, shell, compact), four development presets (dev, safe-dev, progress, testfix) and twelve inspection and control commands. Presets continue a progress.md to-do list or run tests and fix failures. The plugin's limit options (--max-runs, --max-runtime, --max-failures) cap runs, time and failures.",
     ),
     t(
@@ -113,7 +113,7 @@ const OPENCODE_LOOP_COMMANDS: EngineeringAtlasEntry = {
   keyPoints: [
     t("명령 파일 23개는 플러그인 명령의 이름표", "The 23 command files are name tags for the plugin"),
     t("처리 에이전트는 도구 권한을 전부 거부하고 'OK'만 답함", "The handler agent denies every tool and only replies 'OK'"),
-    t("횟수·시간·실패 한도와 멈춤 명령으로 통제", "Run, time and failure limits plus stop commands keep it in check"),
+    t("횟수, 시간, 실패 한도와 멈춤 명령으로 통제", "Run, time and failure limits plus stop commands keep it in check"),
     t("실행 기록이 없어 상태는 '설정 필요'", "No run record exists, so the status is setup required"),
   ],
   diagram: OPENCODE_LOOP_DIAGRAM,
@@ -212,7 +212,7 @@ const OPENCODE_LOOP_COMMANDS: EngineeringAtlasEntry = {
   chapterIds: ["ai-assisted-engineering", "delivery"],
   talk: {
     pitch: t(
-      "긴 작업을 AI에게 맡길 때 쓰는 반복 실행 도구입니다. 저장소의 loop 명령 파일은 일을 정의하는 게 아니라 외부 플러그인 명령을 메뉴에 올려 두는 이름표이고, 이름표를 처리하는 에이전트는 도구 권한이 하나도 없습니다. 반복에는 횟수·시간·실패 한도가 있고, 사람이 언제든 멈출 수 있습니다.",
+      "긴 작업을 AI에게 맡길 때 쓰는 반복 실행 도구입니다. 저장소의 loop 명령 파일은 일을 정의하는 게 아니라 외부 플러그인 명령을 메뉴에 올려 두는 이름표이고, 이름표를 처리하는 에이전트는 도구 권한이 하나도 없습니다. 반복에는 횟수, 시간, 실패 한도가 있고, 사람이 언제든 멈출 수 있습니다.",
       "It is a repeat-execution tool for handing long tasks to AI. The loop files in the repository do not define the work; they are name tags that put an external plugin's commands in the menu, and the agent that handles a tag has no tool permission at all. Repeats have run, time and failure limits, and a person can stop them any time.",
     ),
     analogy: t(
@@ -221,21 +221,21 @@ const OPENCODE_LOOP_COMMANDS: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("AI가 밤새 혼자 코드를 바꾸나요?", "Does the AI change code on its own overnight?"),
+        question: t("AI가 밤새 혼자 코드를 바꿉니까?", "Does the AI change code on its own overnight?"),
         answer: t(
           "이 저장소에는 그런 운영 기록이 없습니다. 루프는 설정만 되어 있고 실행 기록을 확인하지 못했습니다. 돌리더라도 한도 옵션과 멈춤 명령이 있고 AGENTS.md의 검증·배포 승인 규칙이 그대로 적용됩니다. 운영 배포는 사람의 별도 승인이 필요합니다.",
           "The repository holds no such operating record. Loops are only configured, and no run history was found. Even when run, limit options and stop commands exist and the verification and release-approval rules of AGENTS.md still apply. Production release needs a separate human approval.",
         ),
       },
       {
-        question: t("플러그인을 믿어도 되나요?", "Can the plugin be trusted?"),
+        question: t("플러그인을 믿어도 됩니까?", "Can the plugin be trusted?"),
         answer: t(
           "외부 커뮤니티가 만든 MIT 라이선스 플러그인이라 OpenCode 팀의 제품이 아닙니다. 루프는 0.5.32로 버전을 고정했고 goal 플러그인은 고정하지 않아 업데이트의 영향을 받을 수 있습니다. 도입 전에 소스와 버전 정책을 확인해야 합니다.",
           "It is an MIT-licensed plugin from an external community, not a product of the OpenCode team. The loop plugin is pinned at 0.5.32 but the goal plugin is not, so updates can affect it. Check the source and version policy before adopting it.",
         ),
       },
       {
-        question: t("다른 도구에도 같은 기능이 있나요?", "Do other tools have the same feature?"),
+        question: t("다른 도구에도 같은 기능이 있습니까?", "Do other tools have the same feature?"),
         answer: t(
           "이 저장소의 루프는 OpenCode 전용 설정입니다. Codex나 Claude Code의 반복 실행 설정은 저장소에서 확인하지 못했습니다.",
           "The loops here are OpenCode-specific settings. The repository shows no repeat-execution setup for Codex or Claude Code.",
@@ -243,8 +243,8 @@ const OPENCODE_LOOP_COMMANDS: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'루프 25개로 업무를 자동화한다'고 말하지 않습니다. 파일은 23개이고 업무 내용이 없는 이름표이며, 실제 실행 기록과 .opencode.jsonc(Cloudflare MCP 연결)의 로드 여부는 확인하지 못했습니다. 플러그인 문서 기준으로 testfix의 기본 검증은 npm test라(저장소·설치본에서 확인 불가) 정책의 harness:verify와 다릅니다.",
-      "Do not say 25 loops automate the work. There are 23 files, they are name tags without business logic, and neither actual runs nor whether .opencode.jsonc (the Cloudflare MCP connection) is loaded could be confirmed. Per the plugin's documentation (not verifiable from the repository or an installed copy), the testfix default check is npm test, not the policy's harness:verify.",
+      "'루프 25개로 업무를 자동화한다'고 말하지 않습니다. 파일은 23개이고 업무 내용이 없는 이름표이며, 실제 실행 기록과 opencode.json의 Cloudflare MCP 연결 호출 여부는 확인하지 못했습니다. 플러그인 문서 기준으로 testfix의 기본 검증은 npm test라(저장소·설치본에서 확인 불가) 정책의 harness:verify와 다릅니다.",
+      "Do not say 25 loops automate the work. There are 23 files, they are name tags without business logic, and neither actual runs nor whether the Cloudflare MCP entries in opencode.json are invoked could be confirmed. Per the plugin's documentation (not verifiable from the repository or an installed copy), the testfix default check is npm test, not the policy's harness:verify.",
     ),
   },
   technologies: ["OpenCode", "opencode-loop", "opencode-goal-plugin", "AGENTS.md"],

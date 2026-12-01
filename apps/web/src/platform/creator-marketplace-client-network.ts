@@ -162,7 +162,7 @@ const CreatorMarketplaceOwnedHeadListParamsSchema = z
       context.addIssue({
         code: "custom",
         path: ["sort"],
-        message: "관련도순 정렬에는 검색어가 필요합니다.",
+        message: "관련도순 정렬에는 검색어가 필요해요.",
       });
     }
   });
@@ -207,7 +207,7 @@ export async function listCreatorMarketplaceResources(
     });
     return CreatorMarketplaceResourceListPageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "공유 리소스 마켓을 불러오지 못했습니다.");
+    throw await toApiError(error, "공유 리소스 마켓을 불러오지 못했어요.");
   }
 }
 
@@ -234,7 +234,7 @@ export async function listMyCreatorMarketplaceResources(
     });
     return CreatorMarketplaceResourceListPageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "내 공유 리소스를 불러오지 못했습니다.");
+    throw await toApiError(error, "내 공유 리소스를 불러오지 못했어요.");
   }
 }
 
@@ -254,7 +254,7 @@ export async function getCreatorMarketplaceResource(
     if (httpStatus(error) === 404) {
       throw new NotFoundError();
     }
-    throw await toApiError(error, "공유 리소스를 불러오지 못했습니다.");
+    throw await toApiError(error, "공유 리소스를 불러오지 못했어요.");
   }
 }
 
@@ -273,7 +273,7 @@ export async function getCreatorMarketplaceResourceIdentity(
     if (httpStatus(error) === 404) {
       throw new NotFoundError();
     }
-    throw await toApiError(error, "마켓 릴리스 식별자를 확인하지 못했습니다.");
+    throw await toApiError(error, "마켓 릴리스 식별자를 확인하지 못했어요.");
   }
 }
 
@@ -286,7 +286,7 @@ export async function publishCreatorMarketplaceResource(
     const response = await api.post<unknown>(BASE, manifest, { signal });
     return CreatorMarketplaceResourceRecordSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "리소스 패키지를 공유하지 못했습니다.");
+    throw await toApiError(error, "리소스 패키지를 공유하지 못했어요.");
   }
 }
 
@@ -294,7 +294,7 @@ export async function deleteCreatorMarketplaceResource(id: string): Promise<void
   try {
     await api.delete(`${BASE}/${encodeURIComponent(id)}`);
   } catch (error) {
-    throw await toApiError(error, "공유 리소스를 마켓 목록에서 내리지 못했습니다.");
+    throw await toApiError(error, "공유 리소스를 마켓 목록에서 내리지 못했어요.");
   }
 }
 
@@ -316,7 +316,7 @@ export async function reportCreatorMarketplaceResource(
     const code = creatorMarketplaceReportErrorCode(error);
     const message = await getApiErrorMessage(
       error,
-      "마켓 리소스를 신고하지 못했습니다.",
+      "마켓 리소스를 신고하지 못했어요.",
     );
     throw new CreatorMarketplaceReportError(code, message, error);
   }
@@ -334,7 +334,7 @@ export async function listCreatorMarketplaceModerationQueue(
     });
     return CreatorMarketplaceResourceModerationQueuePageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "마켓 신고 검수 목록을 불러오지 못했습니다.");
+    throw await toApiError(error, "마켓 신고 검수 목록을 불러오지 못했어요.");
   }
 }
 
@@ -353,7 +353,7 @@ export async function moderateCreatorMarketplaceResource(
     );
     return CreatorMarketplaceResourceModerationReceiptSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "마켓 리소스 검수 상태를 변경하지 못했습니다.");
+    throw await toApiError(error, "마켓 리소스 검수 상태를 변경하지 못했어요.");
   }
 }
 
@@ -375,7 +375,7 @@ export async function dismissOrphanedReport(
     );
     return CreatorMarketplaceOrphanReportDismissReceiptSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "원본이 없는 마켓 신고를 종결하지 못했습니다.");
+    throw await toApiError(error, "원본이 없는 마켓 신고를 종결하지 못했어요.");
   }
 }
 
@@ -403,7 +403,7 @@ export async function listCreatorMarketplaceOwnedHeads(
     });
     return CreatorMarketplaceOwnedHeadPageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "내 마켓 패키지 상태를 불러오지 못했습니다.");
+    throw await toApiError(error, "내 마켓 패키지 상태를 불러오지 못했어요.");
   }
 }
 
@@ -422,7 +422,7 @@ export async function listCreatorMarketplaceOwnedHistory(
     if (httpStatus(error) === 404) {
       throw new NotFoundError();
     }
-    throw await toApiError(error, "내 마켓 패키지 릴리스 이력을 불러오지 못했습니다.");
+    throw await toApiError(error, "내 마켓 패키지 릴리스 이력을 불러오지 못했어요.");
   }
 }
 
@@ -440,7 +440,7 @@ export async function getCreatorMarketplaceResourceHistory(
     );
     return CreatorMarketplaceResourceHistoryPageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "마켓 릴리스 이력을 불러오지 못했습니다.");
+    throw await toApiError(error, "마켓 릴리스 이력을 불러오지 못했어요.");
   }
 }
 
@@ -457,7 +457,7 @@ export async function relistCreatorMarketplaceResource(
     );
     return CreatorMarketplaceResourceRelistReceiptSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "마켓 리소스를 다시 등록하지 못했습니다.");
+    throw await toApiError(error, "마켓 리소스를 다시 등록하지 못했어요.");
   }
 }
 
@@ -478,7 +478,7 @@ export async function listCreatorMarketplaceCloudLibrary(
     });
     return CreatorMarketplaceCloudLibraryPageSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "계정 마켓 라이브러리를 불러오지 못했습니다.");
+    throw await toApiError(error, "계정 마켓 라이브러리를 불러오지 못했어요.");
   }
 }
 
@@ -495,7 +495,7 @@ export async function acquireCreatorMarketplaceCloudLibraryRelease(
     );
     return CreatorMarketplaceAcquireReceiptSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "계정 마켓 라이브러리에 추가하지 못했습니다.");
+    throw await toApiError(error, "계정 마켓 라이브러리에 추가하지 못했어요.");
   }
 }
 
@@ -511,7 +511,7 @@ export async function resolveCreatorMarketplaceCloudLibraryAcquisitionTarget(
     );
     return CreatorMarketplaceAcquisitionTargetSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "계정 라이브러리에 추가할 현재 릴리스를 확인하지 못했습니다.");
+    throw await toApiError(error, "계정 라이브러리에 추가할 현재 릴리스를 확인하지 못했어요.");
   }
 }
 
@@ -530,7 +530,7 @@ export async function confirmCreatorMarketplaceStudioInstall(
     );
     return CreatorMarketplaceStudioInstallConfirmationReceiptSchema.parse(response);
   } catch (error) {
-    throw await toApiError(error, "계정 라이브러리에 Studio 설치를 확인하지 못했습니다.");
+    throw await toApiError(error, "계정 라이브러리에 Studio 설치를 확인하지 못했어요.");
   }
 }
 
@@ -552,8 +552,8 @@ export async function setCreatorMarketplaceCloudLibraryArchived(
     throw await toApiError(
       error,
       archived
-        ? "계정 마켓 라이브러리 항목을 보관하지 못했습니다."
-        : "계정 마켓 라이브러리 항목을 복원하지 못했습니다.",
+        ? "계정 마켓 라이브러리 항목을 보관하지 못했어요."
+        : "계정 마켓 라이브러리 항목을 복원하지 못했어요.",
     );
   }
 }

@@ -380,7 +380,7 @@ export function validateBalloonLayout(
         diagnostics.push({
           code: "OBSTACLE_COLLISION",
           balloonId: b.id,
-          message: `말풍선 '${b.id}'이(가) 주요 요소('${obs.id}', ${obs.kind})와 겹쳐 있습니다.`,
+          message: `'${b.id}' 말풍선이 주요 요소('${obs.id}', ${obs.kind})와 겹쳐 있어요.`,
           severity: obs.kind === "panel-boundary" ? "error" : "warning",
         });
       }
@@ -392,7 +392,7 @@ export function validateBalloonLayout(
         diagnostics.push({
           code: "DANGLING_TAIL",
           balloonId: b.id,
-          message: `말풍선 '${b.id}'의 꼬리가 지정되지 않았습니다.`,
+          message: `말풍선 '${b.id}'의 꼬리를 지정하지 않았어요.`,
           severity: "warning",
         });
       }
@@ -426,7 +426,7 @@ export function validateBalloonLayout(
         diagnostics.push({
           code: "READING_ORDER_INVERSION",
           balloonId: curr.id,
-          message: `말풍선 '${curr.id}'이(가) 선행 말풍선('${maxPrevBalloon.id}', order=${maxPrevBalloon.readingOrder})보다 위쪽(y=${curr.bounds.y} < ${maxPrevY})에 위치하지만 읽기 순서 번호(${curr.readingOrder})가 더 큽니다.`,
+          message: `'${curr.id}' 말풍선이 앞 말풍선('${maxPrevBalloon.id}', order=${maxPrevBalloon.readingOrder})보다 위쪽(y=${curr.bounds.y} < ${maxPrevY})에 있지만 읽기 순서 번호(${curr.readingOrder})는 더 커요.`,
           severity: "warning",
         });
       }

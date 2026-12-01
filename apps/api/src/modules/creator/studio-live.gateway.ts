@@ -309,14 +309,14 @@ export class StudioLiveGateway
             next();
             return;
           }
-          const error = new Error("로그인 세션을 확인할 수 없습니다.") as Error & {
+          const error = new Error("로그인 세션을 확인할 수 없어요.") as Error & {
             data?: { code: string };
           };
           error.data = { code: "unauthenticated" };
           next(error);
         })
         .catch(() => {
-          const error = new Error("로그인 세션을 확인할 수 없습니다.") as Error & {
+          const error = new Error("로그인 세션을 확인할 수 없어요.") as Error & {
             data?: { code: string };
           };
           error.data = { code: "unauthenticated" };
@@ -374,7 +374,7 @@ export class StudioLiveGateway
     if (principal && principal.expiresAt > Date.now()) return;
     this.socketAuthentication.clear(client);
     if (!(await this.socketAuthentication.authenticate(client))) {
-      client.emit("studio:error", failure("unauthenticated", "로그인 세션을 확인할 수 없습니다."));
+      client.emit("studio:error", failure("unauthenticated", "로그인 세션을 확인할 수 없어요."));
       client.disconnect(true);
     }
   }
@@ -400,12 +400,12 @@ export class StudioLiveGateway
   ) {
     const parsed = StudioLiveJoinSchema.safeParse(body);
     if (!parsed.success) {
-      return reply(ack, failure("invalid_payload", "실시간 작업실 참가 정보가 올바르지 않습니다."));
+      return reply(ack, failure("invalid_payload", "실시간 작업실 참가 정보가 올바르지 않아요."));
     }
     // Charge the valid request before session/ACL I/O so a connected client cannot bypass the
     // admission limit while still forcing repeated database-backed session validation.
     if (!this.consumeRateLimit(client, "join", 12, 60_000)) {
-      return reply(ack, failure("rate_limited", "작업실 참가 요청이 너무 많습니다."));
+      return reply(ack, failure("rate_limited", "작업실 참가 요청이 너무 많아요."));
     }
     return this.joinTransitions.runLatest(client.id, (transitionSequence) =>
       this.performJoin(client, parsed.data, transitionSequence, ack)

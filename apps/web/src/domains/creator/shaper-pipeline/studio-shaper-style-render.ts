@@ -62,23 +62,23 @@ export function createStudioStyleProfile(
   if (input.source !== "user-owned") {
     throw new StudioStyleEthicsError(
       "non-owned-source",
-      "본인 작품이 아닌 이미지로는 스타일 프로필을 만들 수 없습니다. 본인 작품으로 다시 시도해 주세요.",
+      "본인 작품이 아닌 이미지로는 스타일 프로필을 만들 수 없어요. 본인 작품으로 다시 시도해 주세요.",
     );
   }
   if (!input.userConfirmedOwnership) {
     throw new StudioStyleEthicsError(
       "ownership-not-confirmed",
-      "본인 작품 확인에 동의하지 않아 스타일 프로필을 만들 수 없습니다.",
+      "본인 작품 확인에 동의하지 않아 스타일 프로필을 만들 수 없어요.",
     );
   }
   if (input.attribution.ownerLabel.trim().length === 0) {
     throw new StudioStyleEthicsError(
       "missing-attribution",
-      "출처 표시용 권리자 표기는 필수입니다.",
+      "출처 표시용 권리자 표기는 필수예요.",
     );
   }
   if (input.referenceHashes.length === 0) {
-    throw new StudioStyleEthicsError("no-reference", "참조 이미지가 최소 1장 필요합니다.");
+    throw new StudioStyleEthicsError("no-reference", "참조 이미지가 최소 1장 필요해요.");
   }
   const seed = hashSketchSeed(`style-profile|${input.styleName}|${input.referenceHashes.join(",")}`);
   return {

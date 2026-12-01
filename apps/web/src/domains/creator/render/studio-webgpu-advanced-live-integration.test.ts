@@ -307,6 +307,13 @@ describe("Studio advanced WebGPU live-ink integration", () => {
     const settleSource = page.slice(settleStart, settleEnd);
     expect(settleSource).toContain('failSelectedGpuLiveInk("request-failed", finished.id)');
     expect(settleSource).not.toContain("draftPreviewStoreRef.current.settle(finished)");
+    const cleanup = page.slice(page.indexOf("const clearDraftPreview ="));
+    const finalReceiptGate = cleanup.slice(0, cleanup.indexOf("const wasStampDirect"));
+    expect(finalReceiptGate).toContain("applyLiveStrokeBackendPresentationEffects()");
+    expect(finalReceiptGate).not.toContain("setPinnedPresentationVisible(false)");
+    const releasePin = cleanup.slice(cleanup.indexOf("if (gpuLiveInkPinnedRef.current)"), cleanup.indexOf("// preserveInk:"));
+    expect(releasePin.match(/setPinnedPresentationVisible\(false\)/gu)).toHaveLength(1);
+    expect(releasePin).toContain("if (!preserveInk) {");
     expect(page).not.toContain("relinquishGpuLiveInkToKonva");
     expect(page).toContain(
       "webGpuCanvasHandleRef.current?.setPinnedPresentationVisible(false)"
@@ -366,7 +373,7 @@ describe("Studio advanced WebGPU live-ink integration", () => {
     for (const provider of ["습식 매체", "동적 브러시", "리테인드 매체"]) {
       expect(flushSource).toContain(`rejectActiveSelectedLiveSurface(\n          "${provider}"`);
     }
-    expect(flushSource).toContain("다른 렌더러로 전환하지 않습니다.");
+    expect(flushSource).toContain("다른 렌더러로 전환하지 않아요.");
     const selectedProviderSource = flushSource.slice(
       flushSource.indexOf("if (liveWetInkDraftDirectRef.current)"),
       flushSource.indexOf("if (liveStampDraftDirectRef.current)"),

@@ -69,19 +69,19 @@ function drawElement(context: CanvasRenderingContext2D, element: El) {
   context.restore();
 }
 export function renderEcosystemPreview(page: PageState, maximumWidth = 420): string {
-  if (typeof document === "undefined") throw new Error("미리보기는 브라우저에서 생성할 수 있습니다.");
+  if (typeof document === "undefined") throw new Error("미리보기는 브라우저에서 생성할 수 있어요.");
   const scale = Math.min(1, maximumWidth / SOURCE_WIDTH, MAX_PREVIEW_HEIGHT / page.canvasH);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(SOURCE_WIDTH * scale));
   canvas.height = Math.max(1, Math.round(page.canvasH * scale));
   const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("미리보기 캔버스를 만들지 못했습니다.");
+  if (!context) throw new Error("미리보기 캔버스를 만들지 못했어요.");
   context.fillStyle = page.bg;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.scale(scale, scale);
   for (const element of page.elements) drawElement(context, element);
   const dataUrl = canvas.toDataURL("image/webp", 0.82);
-  if (dataUrl.length > 600_000) throw new Error("미리보기가 너무 큽니다. 페이지 수나 크기를 줄여 주세요.");
+  if (dataUrl.length > 600_000) throw new Error("미리보기가 너무 커요. 페이지 수나 크기를 줄여 주세요.");
   return dataUrl;
 }
 
@@ -98,6 +98,6 @@ export function downloadEcosystemJson(filename: string, value: unknown) {
 }
 
 export async function readEcosystemJson(file: File): Promise<unknown> {
-  if (!file.size || file.size > 5 * 1024 * 1024) throw new Error("JSON 파일은 5MiB 이하만 불러올 수 있습니다.");
+  if (!file.size || file.size > 5 * 1024 * 1024) throw new Error("JSON 파일은 5MiB 이하만 불러올 수 있어요.");
   return JSON.parse(await file.text()) as unknown;
 }

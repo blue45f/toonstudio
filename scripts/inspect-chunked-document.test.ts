@@ -1,8 +1,15 @@
+import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { importChunkedSqliteDocument } from "../packages/studio-format-gateway/src/chunked-sqlite-document";
-import { buildClipDocument, type FixtureDocumentSpec } from "../tests/corpus/formats/chunked-sqlite-document-fixtures";
-import { createNodeSqliteOpener, openNodeSqlite } from "../tests/corpus/formats/node-sqlite-clip-reader";
+import { buildClipDocument, fixtureExternalId, type FixtureDocumentSpec } from "../tests/corpus/formats/chunked-sqlite-document-fixtures";
+import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../tests/corpus/formats/node-sqlite-clip-reader";
 
 import {
   describeChunkedDocument,
@@ -11,6 +18,9 @@ import {
   summarizeChunkedDocument,
   type DocumentCliDeps,
 } from "./inspect-chunked-document.mts";
+
+import type { ClipSqliteOpener } from "../packages/studio-format-gateway/src/chunked-sqlite-document";
+
 
 const SENTINEL_NAME = "비밀-레이어-이름-7f3a";
 const SENTINEL_UUID = "deadbeef-0000-4000-8000-00000000cafe";
@@ -36,7 +46,8 @@ const SPEC: FixtureDocumentSpec = {
     { id: 3, name: "full", raster: { width: 100, height: 80, kind: "rgba", pixelAt: pixel }, composite: 2, opacity: 128, clip: 1, drawToRenderType: 31 },
     { id: 4, name: "inside", raster: { width: 10, height: 10, kind: "rgba", pixelAt: pixel }, offset: [20, 20], renderOffset: [-20, -20], mask: { width: 10, height: 10, kind: "mask8", pixelAt: () => [255] } },
     { id: 5, name: "outside", raster: { width: 10, height: 10, kind: "gray8", pixelAt: () => [5, 255] }, offset: [95, 75], renderOffset: [0, 0], lock: 3 },
-    { id: 6, name: "adjust", layerType: 4098, folder: false },
+    // 색조 보정 레이어의 설정(머리만 있는 계조 반전: 종류 6, 설정 0바이트).
+    { id: 6, name: "adjust", layerType: 4098, folder: false, overrides: { FilterLayerInfo: Uint8Array.of(0, 0, 0, 6, 0, 0, 0, 0) } },
   ],
 };
 
@@ -104,11 +115,11 @@ describe("summarizeChunkedDocument", () => {
     const result = await importChunkedSqliteDocument(await bytesOf(spec), { openSqlite: openNodeSqlite });
     const summary = summarizeChunkedDocument(result);
 
-    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-kind-not-rendered")).toHaveLength(50);
-    expect(summary.unsupported).toEqual({ "clip-layer-kind-not-rendered": 70 });
+    expect(result.unsupported.filter((issue) => issue.code === "clip-layer-text-glyphs-only")).toHaveLength(50);
+    expect(summary.unsupported).toEqual({ "clip-layer-text-glyphs-only": 70 });
     expect(summary.warnings).toEqual({});
-    expect(Object.keys(summary.exampleMessages)).toEqual(["clip-layer-kind-not-rendered"]);
-    expect(summary.exampleMessages["clip-layer-kind-not-rendered"]).toContain("텍스트 레이어");
+    expect(Object.keys(summary.exampleMessages)).toEqual(["clip-layer-text-glyphs-only"]);
+    expect(summary.exampleMessages["clip-layer-text-glyphs-only"]).toContain("텍스트 레이어");
     expect(summary.pixels).toMatchObject({ withPixels: 1, layersWithStoredBlocks: 0, layersAllInitial: 1, storedBlocksTotal: 0 });
   });
 
@@ -243,16 +254,141 @@ describe("문서 요약 CLI", () => {
     expect(out.join("")).toContain("== good.clip");
   });
 
-  it("읽기 실패가 먼저 있으면 가져오기 실패가 있어도 종료 코드는 1이다", async () => {
-    const { deps } = makeCli({ "bad.clip": new Uint8Array(40) });
-
-    expect(await runDocumentInspectCli(["missing.clip", "bad.clip"], deps)).toBe(1);
+  it("읽기 실패와 가져오기 실패가 섞이면 순서와 상관없이 더 큰 코드(3)를 쓴다", async () => {
+    const first = makeCli({ "bad.clip": new Uint8Array(40) });
+    expect(await runDocumentInspectCli(["missing.clip", "bad.clip"], first.deps)).toBe(3);
+    const second = makeCli({ "bad.clip": new Uint8Array(40) });
+    expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], second.deps)).toBe(3);
   });
 
-  it("가져오기 실패가 먼저 있고 읽기 실패가 뒤에 있으면 종료 코드는 3이 아니라 1이다", async () => {
-    const { deps } = makeCli({ "bad.clip": new Uint8Array(40) });
+  it("가져오기 중 SIGINT·SIGTERM을 받으면 멈추고 130으로 끝나며, 임시 복사본을 지우고 남은 파일은 검사하지 않는다(처리기는 가져오는 동안에만 건다)", async () => {
+    for (const name of ["SIGINT", "SIGTERM"] as const) {
+      const tempRoot = mkdtempSync(join(tmpdir(), "inspect-signal-test-"));
+      try {
+        const signals = new EventEmitter();
+        const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+        const base = createNodeSqliteOpener({ tempRoot, log });
+        const opened: string[] = [];
+        // 판독기를 여는 동안 신호가 온 것처럼 만든다. 가져오기는 열기 직후의 중단 확인에서 멈춘다.
+        const openSqlite: ClipSqliteOpener = async (bytes, context) => {
+          opened.push("open");
+          signals.emit(name);
+          return base(bytes, context);
+        };
+        const listenersAtRead: number[] = [];
+        const { deps, out, err } = makeCli({ "a.clip": await bytesOf(SPEC), "b.clip": await bytesOf(SPEC) }, openSqlite);
+        const readFile = (path: string): Uint8Array => {
+          listenersAtRead.push(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM"));
+          return deps.readFile(path);
+        };
 
-    expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], deps)).toBe(1);
+        expect(await runDocumentInspectCli(["a.clip", "b.clip"], { ...deps, readFile, signals })).toBe(130);
+        expect(err.join("")).toBe("a.clip: 중단했다(SIGINT·SIGTERM). 남은 파일은 검사하지 않는다\n");
+        expect(out.join("")).not.toContain("== a.clip");
+        expect(opened).toEqual(["open"]);
+        expect(listenersAtRead).toEqual([0]);
+        expect(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM")).toBe(0);
+        expect(readdirSync(tempRoot)).toEqual([]);
+        // 가져오기 자체가 중단 신호를 받아 멈췄다(열기 뒤로 질의가 없다). CLI가 끝난 뒤에 신호를 보고 130을 고르는 것만으로는 통과하지 못한다.
+        expect(log.selects).toEqual([]);
+        expect(log.tableColumnCalls).toBe(0);
+        expect(log.closed).toBe(true);
+      } finally {
+        rmSync(tempRoot, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("경고의 예시 문구도 출력하고 외부 블록 ID는 가린다", async () => {
+    const spec: FixtureDocumentSpec = {
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "a", raster: { width: 4, height: 4, kind: "rgba", pixelAt: () => [1, 2, 3, 4], omitExternal: true } }],
+    };
+    const { deps, out } = makeCli({ "d.clip": await bytesOf(spec) });
+
+    expect(await runDocumentInspectCli(["d.clip"], deps)).toBe(0);
+    const text = out.join("");
+    expect(text).toContain("  - clip-offscreen-external-absent: 픽셀: 외부 블록(ID \"extrnlid…(생략)\")이 컨테이너에 없어");
+    expect(text).not.toContain(fixtureExternalId(2, "render").slice(8));
+  });
+
+  it("파일 하나에서 예상 밖 예외가 나면 예외 이름만 알리고 종료 코드는 4다(다른 파일은 계속 검사한다)", async () => {
+    // 첫 가져오기의 Canvas 행만 읽을 때 프로그램 오류(TypeError)를 던지게 한다. 가져오기는 이런 예외를 감싸지 않고 그대로 던진다.
+    let canvasReads = 0;
+    const opener = createNodeSqliteOpener({
+      transformRows: (request, rows) => {
+        if (request.table !== "Canvas") return rows;
+        canvasReads += 1;
+        if (canvasReads > 1) return rows;
+        return [
+          new Proxy(rows[0]!, {
+            get() {
+              throw new TypeError("버그 비밀");
+            },
+          }),
+        ];
+      },
+    });
+    const { deps, out, err } = makeCli({ "bad.clip": await bytesOf(SPEC), "ok.clip": await bytesOf(SPEC) }, opener);
+
+    expect(await runDocumentInspectCli(["bad.clip", "ok.clip"], deps)).toBe(4);
+    expect(err.join("")).toBe("bad.clip: 예상 밖 오류(TypeError): 도구의 결함일 수 있다. 같은 파일로 다시 실행해 재현되면 파일을 공유하지 말고 오류 이름과 함께 알려 달라\n");
+    expect(out.join("")).toContain("== ok.clip");
+  });
+
+  it("가져오기 실패 문구는 200자까지 그대로, 넘으면 200자에서 자르고 말줄임표를 붙인다(경계)", async () => {
+    const prefix = "문서 DB를 열지 못했다: ";
+    for (const [length, truncated] of [[200, false], [201, true]] as const) {
+      const inner = "x".repeat(length - prefix.length);
+      const report = await describeChunkedDocument(await bytesOf(SPEC), () => {
+        throw new Error(inner);
+      });
+      expect(report.ok).toBe(false);
+      if (!report.ok) expect(report.message).toBe(truncated ? `${(prefix + inner).slice(0, 200)}…` : prefix + inner);
+    }
+  });
+
+  it("명령줄에서 직접 실행하면 동작하고, 다른 모듈이 가져오기만 하면 아무것도 출력하지 않는다", () => {
+    const script = fileURLToPath(new URL("./inspect-chunked-document.mts", import.meta.url));
+    const run = spawnSync(process.execPath, ["--import", "tsx", script, "--help"], { encoding: "utf8" });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("사용법: pnpm exec tsx scripts/inspect-chunked-document.mts");
+
+    const imported = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `await import(${JSON.stringify(script)});`], { encoding: "utf8" });
+    expect(imported.status).toBe(0);
+    expect(imported.stdout).toBe("");
+    expect(imported.stderr.replace(/^\(node:\d+\) ExperimentalWarning.*\n(?:\(Use `node --trace-warnings.*\n)?/gmu, "")).toBe("");
+  });
+
+  it("신호 없이 끝나면 처리기를 모두 떼어 낸다", async () => {
+    const signals = new EventEmitter();
+    const { deps } = makeCli({ "a.clip": await bytesOf(SPEC), "b.clip": await bytesOf(SPEC) });
+
+    expect(await runDocumentInspectCli(["a.clip", "b.clip"], { ...deps, signals })).toBe(0);
+    expect(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM")).toBe(0);
+  });
+
+  it("-로 시작하는 알 수 없는 인자는 사용법 오류(2)이고, -- 뒤의 인자는 모두 파일로 본다", async () => {
+    for (const typo of ["-json", "-x"]) {
+      const { deps, err } = makeCli({});
+      expect(await runDocumentInspectCli([typo, "a.clip"], deps)).toBe(2);
+      expect(err.join("")).toContain(`알 수 없는 옵션: ${typo}`);
+    }
+    const { deps, err } = makeCli({});
+    expect(await runDocumentInspectCli(["--", "-missing.clip"], deps)).toBe(1);
+    expect(err.join("")).toContain("-missing.clip: 읽기 실패");
+  });
+
+  it("읽기 실패는 경로 없이 오류 코드로만 알린다", async () => {
+    const { deps, err } = makeCli({});
+    const failing = {
+      ...deps,
+      readFile: (path: string): Uint8Array => {
+        throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+      },
+    };
+
+    expect(await runDocumentInspectCli(["/home/someone/비밀/sample.clip"], failing)).toBe(1);
+    expect(err.join("")).toBe("sample.clip: 읽기 실패(ENOENT): 파일이 없다. 경로와 권한을 확인한 뒤 다시 실행하라\n");
   });
 
   it("사용법 오류는 종료 코드 2다", async () => {

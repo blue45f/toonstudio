@@ -58,10 +58,10 @@ export function calculateSaju(birthDateStr: string, birthTimeStr?: string, optio
   const rank = raw.map((v, i) => ({ i, remainder: v - rounded[i] })).sort((a, b) => b.remainder - a.remainder || a.i - b.i);
   for (let n = 100 - rounded.reduce((a, b) => a + b, 0), i = 0; n > 0; n--, i++) rounded[rank[i].i]++;
   const elementsRatio = Object.fromEntries(EN_ELEMENTS.map((key, i) => [key, rounded[i]])) as SajuResult["elementsRatio"];
-  const calculationNotes = ["한국 표준시(UTC+09:00) · 입춘/절입 시각으로 연주·월주 계산", `${options.dayBoundary === "zi" ? "23시 자시" : "0시 자정"} 일자 변경 · 진태양시·역사적 서머타임 보정 미적용`, "오행 비율은 겉글자 동등 집계이며 정밀한 신강·용신 판정이 아닙니다."];
+  const calculationNotes = ["한국 표준시(UTC+09:00) · 입춘/절입 시각으로 연주·월주 계산", `${options.dayBoundary === "zi" ? "23시 자시" : "0시 자정"} 일자 변경 · 진태양시·역사적 서머타임 보정 미적용`, "오행 비율은 겉글자 동등 집계이며 정밀한 신강·용신 판정이 아니에요."];
   if (!birth.timeKnown) {
-    calculationNotes.push("출생시간 미상: 시주를 만들지 않고 6글자만 집계합니다.");
-    if (solarTermsForYear(year).some((t) => t.isMonthBoundary && t.atKst.startsWith(birth.solarDate))) calculationNotes.push("절입 당일이라 출생시간에 따라 연주·월주가 달라질 수 있습니다. 현재는 정오 기준 참고값입니다.");
+    calculationNotes.push("출생시간 미상: 시주를 만들지 않고 6글자만 집계해요.");
+    if (solarTermsForYear(year).some((t) => t.isMonthBoundary && t.atKst.startsWith(birth.solarDate))) calculationNotes.push("절입 당일이라 출생시간에 따라 연주·월주가 달라질 수 있어요. 현재는 정오 기준 참고값이에요.");
   }
   return { yearPillar, monthPillar, dayPillar, hourPillar, birthTimeKnown: birth.timeKnown, calculationNotes, elementsRatio };
 }

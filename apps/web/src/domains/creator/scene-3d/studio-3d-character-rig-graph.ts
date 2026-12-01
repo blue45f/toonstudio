@@ -133,8 +133,8 @@ export class Studio3DCharacterRigGraph {
   // ── Bone Mapping ──
 
   public mapBone(semantic: BoneSemantic, nodeName: string, restPosition: [number, number, number] = [0, 0, 0]): void {
-    if (!nodeName.trim()) throw new Error("본 노드 이름은 비어 있을 수 없습니다.");
-    if (!isFiniteTuple(restPosition)) throw new Error("본 rest position은 유한한 값이어야 합니다.");
+    if (!nodeName.trim()) throw new Error("본 노드 이름은 비어 있을 수 없어요.");
+    if (!isFiniteTuple(restPosition)) throw new Error("본 rest position은 유한한 값이어야 해요.");
     this.boneMap.set(semantic, {
       semantic,
       nodeName,

@@ -21,25 +21,25 @@ export const CAMERA_TEMPO_EASING_UI: Readonly<Record<CameraTempoEasing, CameraTe
     linear: Object.freeze({
       labelKo: "일정하게",
       labelEn: "Linear",
-      tooltipKo: "일정하게 — 속도 변화 없이 균일하게 이동합니다.",
+      tooltipKo: "속도 변화 없이 일정하게 움직여요.",
       tooltipEn: "Linear — moves at a constant speed.",
     }),
     "ease-in-out": Object.freeze({
       labelKo: "부드럽게",
       labelEn: "Ease in-out",
-      tooltipKo: "부드럽게 — 천천히 시작해 천천히 멈춥니다. 기본값.",
+      tooltipKo: "천천히 시작해 천천히 멈춰요. 기본값이에요.",
       tooltipEn: "Ease in-out — slow start, slow stop. The default.",
     }),
     "dramatic-snap": Object.freeze({
       labelKo: "급가속",
       labelEn: "Dramatic snap",
-      tooltipKo: "급가속 — 클라이맥스를 향해 급격히 빨라집니다.",
+      tooltipKo: "클라이맥스를 향해 갑자기 빨라져요.",
       tooltipEn: "Dramatic snap — accelerates hard toward the climax.",
     }),
     "whip-pan": Object.freeze({
       labelKo: "휩 팬",
       labelEn: "Whip pan",
-      tooltipKo: "휩 팬 — 부드럽게 시작했다가 휙 지나가 안정됩니다.",
+      tooltipKo: "부드럽게 시작했다가 휙 지나간 뒤 멈춰요.",
       tooltipEn: "Whip pan — smooth start, sudden whip, smooth settle.",
     }),
   });

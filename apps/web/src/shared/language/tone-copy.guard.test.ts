@@ -11,8 +11,8 @@ import { registersInFlow } from "./tone-policy";
  *
  * admin 사전은 운영자 콘솔이라 사용자 대면 말투 정책의 범위 밖이다 —
  * 운영자 말투를 해요체로 강제할지는 별도 결정이 필요해 여기서 강제하지 않는다.
- * 법적·결제 문서 문구는 사전이 아니라 문서 표면이 들고 있어 이 가드의
- * 대상이 아니다(그 표면은 PageShell surfaceKind="legal"|"payment"로 선언한다).
+ * 법적·결제·설명 문서 문구는 사전이 아니라 문서 표면이 들고 있어 이 가드의
+ * 대상이 아니다(그 표면은 PageShell surfaceKind="legal"|"payment"|"explanation"로 선언한다).
  *
  * 주의: 이 가드는 현재 main 사전에서 아래 NOTES.md에 기록된 만큼의 기존
  * 혼재를 검출해 의도적으로 실패한다. 문구 교체(말투 통일 소진)가 함께

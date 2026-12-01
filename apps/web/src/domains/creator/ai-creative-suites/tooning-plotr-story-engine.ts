@@ -504,7 +504,7 @@ export function compilePlotrStoryboardFromScript(scriptText: string, episodeTitl
       cutCount: cuts.length,
       dialogueRatioPct: Math.round((dialogueUnits / Math.max(1, cuts.length)) * 100),
       peakCutNumber: peakCut.cutNumber,
-      summaryKo: `총 ${cuts.length}컷 콘티와 영상 전환 흐름을 구성했습니다. 최고 긴장 지점은 ${peakCut.cutNumber}컷(${peakCut.tensionScore}점)입니다.`,
+      summaryKo: `총 ${cuts.length}컷 콘티와 영상 전환 흐름을 구성했어요. 최고 긴장 지점은 ${peakCut.cutNumber}컷(${peakCut.tensionScore}점)이에요.`,
     },
     cuts,
     tensionCurve,
@@ -551,7 +551,7 @@ export function verifySixAngleIdentityConsistency(
   const angleResults = IDENTITY_LOCK_ANGLES.map((spec) => {
     const obs = byAngle.get(spec.angle);
     if (!obs) {
-      return { angle: spec.angle, labelKo: spec.labelKo, passed: false, driftScore: 100, consistencyScore: 0, paletteDelta: 100, fixHintsKo: [`${spec.labelKo} 앵글 참조 시트가 아직 등록되지 않았습니다.`] };
+      return { angle: spec.angle, labelKo: spec.labelKo, passed: false, driftScore: 100, consistencyScore: 0, paletteDelta: 100, fixHintsKo: [`${spec.labelKo} 앵글 참조 시트가 아직 등록되지 않았어요.`] };
     }
     const fixHintsKo: string[] = [];
     const ratioPenalty = Math.min(
@@ -562,7 +562,7 @@ export function verifySixAngleIdentityConsistency(
           Math.abs(obs.observedFaceRatio.headToBodyRatio - anchor.faceRatio.headToBodyRatio) * 18,
       ),
     );
-    if (ratioPenalty >= 12) fixHintsKo.push("눈 간격·턱선·등신 비율을 기준 앵커 값으로 고정해 주세요.");
+    if (ratioPenalty >= 12) fixHintsKo.push("눈 간격, 턱선, 등신 비율을 기준 앵커 값으로 고정해 주세요.");
 
     const hairMismatch = obs.observedHairSilhouetteToken !== anchor.hairSilhouetteToken;
     if (hairMismatch) fixHintsKo.push(`헤어 실루엣(${obs.observedHairSilhouetteToken})을 기준(${anchor.hairSilhouetteToken})으로 맞추세요.`);
@@ -579,7 +579,7 @@ export function verifySixAngleIdentityConsistency(
           4) *
           10,
       ) / 10;
-    if (paletteDelta > 8) fixHintsKo.push(`고유 색감 편차(${paletteDelta})가 커졌습니다. 기준 팔레트 잠금을 켜세요.`);
+    if (paletteDelta > 8) fixHintsKo.push(`고유 색감 편차(${paletteDelta})가 커졌어요. 기준 팔레트 잠금을 켜세요.`);
 
     const driftScore = Math.min(100, ratioPenalty + (hairMismatch ? 22 : 0) + missingOutfit.length * 14 + Math.min(35, Math.round(paletteDelta * 1.4)));
     return {
@@ -675,7 +675,7 @@ export function buildPlotrLayoutAndLineCleanupPlan(
       removeSpeckleMaxPx2: 6,
       strokeTaperSmoothPct: 35,
       nonDestructiveBackup: true,
-      summaryKo: "단행본 Z-동선 좌→우·상→하 말풍선 순서를 잠그고 4px 열린 선·미세 먼지를 비파괴로 정리합니다.",
+      summaryKo: "단행본 Z-동선 좌→우·상→하 말풍선 순서를 잠그고 4px 열린 선·미세 먼지를 비파괴로 정리해요.",
     },
   };
 }

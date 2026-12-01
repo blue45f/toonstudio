@@ -61,5 +61,5 @@ export async function openArtSearch(provider: OpenArtProvider, query: string, pa
   const items = [...new Map(normalized.map((item) => [item.id, item])).values()];
   return { provider, status: items.length < candidates.length ? "partial" : "ready", items, page,
     hasMore: page < 20 && total > page * SIZE, total, fetchedAt: source.fetchedAt,
-    message: "공식 API에서 공개 이용 표시와 이미지 출처를 확인한 자료만 표시합니다. 전체 건수는 권리 필터 적용 전 제공처 검색 건수이며, 초상·상표 등 기타 권리는 원문을 확인하세요." };
+    message: "공식 API에서 공개 이용 표시와 이미지 출처를 확인한 자료만 표시해요. 전체 건수는 권리 필터 적용 전 제공처 검색 건수이며, 초상·상표 등 기타 권리는 원문을 확인하세요." };
 }

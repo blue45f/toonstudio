@@ -104,13 +104,13 @@ const SUPPORT_ACTIONS: readonly Readonly<{
   {
     section: "diagnostics",
     label: "기기·브라우저 진단",
-    description: "GPU·저장소·렌더 상태를 실측",
+    description: "GPU, 저장소, 렌더 상태를 실제로 측정",
     icon: Stethoscope,
   },
   {
     section: "recovery",
     label: "복구 가이드",
-    description: "임시저장·체크포인트·안전 모드",
+    description: "임시저장, 체크포인트, 안전 모드",
     icon: LifeBuoy,
   },
   {
@@ -171,14 +171,14 @@ function EmptySearch({ onOpenCommandSearch }: { onOpenCommandSearch: () => void 
   return (
     <div className="rounded-2xl border border-dashed border-line bg-card/40 px-4 py-8 text-center">
       <Search size={24} aria-hidden className="mx-auto text-fg-3" />
-      <h3 className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.guidedHelp.notFound", "작성형 가이드에서 찾지 못했습니다")}</h3>
+      <h3 className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.guidedHelp.notFound", "작성형 가이드에서 찾지 못했어요")}</h3>
       <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-fg-3">
-        F1 검색은 모든 명령·설정·패널·튜토리얼과 다른 앱에서 쓰던 용어를 함께 찾습니다.
+        F1 검색은 모든 명령, 설정, 패널, 튜토리얼과 다른 앱에서 쓰던 용어까지 함께 찾아요.
       </p>
       <button
         type="button"
         onClick={onOpenCommandSearch}
-        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <Command size={16} aria-hidden />
         F1 기능·설정 찾기 열기
@@ -224,7 +224,7 @@ function GuidedHelpHome({
               막힌 작업을 설명해 보세요
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-3">
-              현재 도구의 30초 시작법, 실패 원인과 복구 순서를 먼저 보여 주고, 더 넓은 기능은 F1 검색과 실측 진단으로 이어 줍니다.
+              현재 도구의 30초 시작법과 잘 안 될 때의 원인, 해결 순서를 먼저 보여 줘요. 더 넓은 기능은 F1 검색과 실측 진단으로 이어 줘요.
             </p>
             <label htmlFor={inputId} className="sr-only">
               도움말 검색
@@ -261,7 +261,7 @@ function GuidedHelpHome({
       </section>
 
       <p role="status" aria-live="polite" className="sr-only">
-        {searching ? `작성형 도움말 검색 결과 ${results.length}개` : "추천 도움말을 표시합니다."}
+        {searching ? `작성형 도움말 검색 결과 ${results.length}개` : "추천 도움말을 보여 줘요."}
       </p>
 
       {searching ? (
@@ -322,7 +322,7 @@ function GuidedHelpHome({
                 onClick={() => onOpenArticle(initialArticle.id)}
                 className="group flex min-h-24 w-full items-center gap-4 rounded-2xl border border-accent/35 bg-accent-soft/20 p-4 text-left transition-colors hover:border-accent/60 hover:bg-accent-soft/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-contrast shadow-sm">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent shadow-sm">
                   <Paintbrush size={21} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -366,7 +366,7 @@ function GuidedHelpHome({
               <h3 id="guided-support-heading" className="text-sm font-semibold text-fg">
                 빠른 해결과 참고
               </h3>
-              <span className="text-[0.6875rem] text-fg-3">실측·복구·전체 문서</span>
+              <span className="text-[0.6875rem] text-fg-3">실측 진단, 복구, 전체 문서</span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {SUPPORT_ACTIONS.map((item) => (
@@ -381,14 +381,14 @@ function GuidedHelpHome({
               <SurfaceButton
                 icon={BookOpen}
                 title="전체 사용자 매뉴얼"
-                description="새 탭에서 긴 형식 문서 열기"
+                description="새 탭에서 긴 설명서 열기"
                 onClick={onOpenManual}
                 trailing={<ExternalLink size={15} aria-hidden className="shrink-0 text-fg-3" />}
               />
               <SurfaceButton
                 icon={Command}
                 title="F1 기능·설정 찾기"
-                description="모든 명령·설정·패널·튜토리얼"
+                description="모든 명령, 설정, 패널, 튜토리얼"
                 onClick={onOpenCommandSearch}
               />
             </div>
@@ -463,7 +463,7 @@ function GuidedHelpArticle({
         <ol className="mt-2 grid gap-2 lg:grid-cols-3">
           {article.steps.map((step, index) => (
             <li key={step.title} className="rounded-xl border border-line bg-card p-3.5">
-              <span className="flex size-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-contrast">
+              <span className="flex size-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
                 {index + 1}
               </span>
               <h4 className="mt-3 text-sm font-semibold text-fg">{step.title}</h4>
@@ -533,7 +533,7 @@ function GuidedHelpArticle({
                 <h3 className="text-xs font-semibold text-fg">관련 학습 경로</h3>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                기능 튜토리얼에서 {article.tutorialIds.length}개 관련 실습을 더 볼 수 있습니다. F1 검색에서 도구 이름을 입력하면 튜토리얼 결과도 함께 표시됩니다.
+                기능 튜토리얼에서 관련 실습 {article.tutorialIds.length}개를 더 볼 수 있어요. F1 검색에 도구 이름을 입력하면 튜토리얼 결과도 함께 나와요.
               </p>
             </section>
           ) : null}
@@ -564,13 +564,13 @@ function GuidedHelpArticle({
         <div>
           <h3 className="text-sm font-semibold text-fg">이제 실제 기능으로 이동하세요</h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            실행과 이동은 상태를 아는 기존 명령 레지스트리가 담당합니다. 이 도움말은 없는 동작을 실행되는 것처럼 표시하지 않습니다.
+            실행과 이동은 편집기의 명령이 직접 처리해요. 이 도움말은 할 수 없는 동작을 되는 것처럼 보여 주지 않아요.
           </p>
         </div>
         <button
           type="button"
           onClick={() => onRunAction(article.primaryAction)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {article.primaryAction.type === "manual" ? <ExternalLink size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
           {article.primaryAction.label}
@@ -725,7 +725,7 @@ export function StudioGuidedHelpDialog({
               도움말 홈{activeArticle ? ` · ${activeArticle.title}` : ""}
             </h1>
             <p id={descriptionId} className="truncate text-[0.6875rem] text-fg-3">
-              현재 도구 · 작업별 30초 가이드 · 문제 해결 · 전체 검색
+              현재 도구, 작업별 30초 가이드, 문제 해결, 전체 검색
             </p>
           </div>
           <button
@@ -790,7 +790,7 @@ export function StudioGuidedHelpDialog({
               />
               <div className="flex items-center gap-2 px-3 pt-2 text-[0.625rem] leading-relaxed text-fg-3">
                 <MessageSquare size={14} aria-hidden className="shrink-0" />
-                실행 가능 여부는 현재 스튜디오 상태에서 다시 확인합니다.
+                실행할 수 있는지는 지금 스튜디오 상태에서 다시 확인해요.
               </div>
             </div>
           </nav>

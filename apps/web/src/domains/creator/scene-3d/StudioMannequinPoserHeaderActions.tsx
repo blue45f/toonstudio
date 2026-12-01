@@ -102,8 +102,8 @@ export function StudioMannequinPoserHeaderActions({
             <button
               ref={triggerRef}
               type="button"
-              aria-label="데생 인형 파일·공유 메뉴 (내보내기·가져오기·공유·사진 포즈)"
-              title="내보내기·가져오기·공유·사진 포즈"
+              aria-label="데생 인형 파일·공유 메뉴 (내보내기, 가져오기, 공유, 사진 포즈)"
+              title="내보내기, 가져오기, 공유, 사진 포즈"
               className={buttonClass({ size: "icon", variant: "quiet", className: "size-11" })}
             >
               {copiedLink ? <Check size={16} className="text-accent" aria-hidden /> : <MoreHorizontal size={16} aria-hidden />}
@@ -129,7 +129,7 @@ export function StudioMannequinPoserHeaderActions({
         </DropdownMenu.Root>
       </div>
       <span className="sr-only" role="status" aria-live="polite">
-        {copiedLink ? "공유 링크를 복사했습니다." : ""}
+        {copiedLink ? "공유 링크를 복사했어요." : ""}
       </span>
     </>
   );

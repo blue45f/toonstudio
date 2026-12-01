@@ -6,6 +6,7 @@
 
 import { readPsd, type BlendMode, type Layer, type Psd, type ReadOptions } from "ag-psd";
 
+import { PSD_TO_STUDIO_BLEND_MODE } from "./export/studio-psd-blend-modes";
 import { studioGroupsFromPsdElements } from "./export/studio-psd-folder-structure";
 import {
   convertPsdAdjustmentLayer,
@@ -121,34 +122,13 @@ export function flattenPsdLayers(psd: Psd): FlattenedPsdLayer[] {
 // ── blendMode 매핑 ───────────────────────────────────────────────────────────
 
 /**
- * ag-psd BlendMode → Studio El.blendMode(CSS globalCompositeOperation) 문자열.
- * studio-psd-export.ts 의 BLEND_MODE_MAP(Studio→ag-psd)을 손으로 뒤집은 표 — 그 파일을 import
- * 하지 않고 이 파일에 독립적으로 정의한다(기존 파일 무수정 원칙 유지). 두 표가 갈라지지 않도록
- * 값 목록을 나란히 유지할 것 — 한쪽을 고치면 다른 쪽도 확인. 매핑 없는 값(pass through·dissolve·
- * linear burn 등 Canvas 합성에 대응 개념이 없는 모드)은 "source-over"로 방어한다.
+ * ag-psd BlendMode → Studio El.blendMode(CSS globalCompositeOperation) 문자열. 내보내기 표를 뒤집은
+ * PSD_TO_STUDIO_BLEND_MODE(export/studio-psd-blend-modes)를 쓴다 — 매핑 없는 값은 "source-over"로 방어한다.
  */
-const PSD_BLEND_MODE_TO_STUDIO: Partial<Record<BlendMode, string>> = {
-  normal: "source-over",
-  multiply: "multiply",
-  screen: "screen",
-  overlay: "overlay",
-  darken: "darken",
-  lighten: "lighten",
-  "color dodge": "color-dodge",
-  "color burn": "color-burn",
-  "hard light": "hard-light",
-  "soft light": "soft-light",
-  difference: "difference",
-  exclusion: "exclusion",
-  hue: "hue",
-  saturation: "saturation",
-  color: "color",
-  luminosity: "luminosity",
-};
 
 export function mapPsdBlendMode(mode: BlendMode | undefined): string {
   if (!mode) return "source-over";
-  return PSD_BLEND_MODE_TO_STUDIO[mode] ?? "source-over";
+  return PSD_TO_STUDIO_BLEND_MODE[mode] ?? "source-over";
 }
 
 // ── 배치 스케일 ──────────────────────────────────────────────────────────────
@@ -881,7 +861,7 @@ export async function importPsdFile(
       } else {
         const reason = conversion?.status === "unsupported"
           ? conversion.reason
-          : "변환 결과가 없습니다.";
+          : "변환 결과가 없어요.";
         const psdType = conversion?.status === "unsupported" ? conversion.psdType : "알 수 없음";
         unsupportedAdjustments.push({ name: entry.name, psdType, reason });
         skipped.push({

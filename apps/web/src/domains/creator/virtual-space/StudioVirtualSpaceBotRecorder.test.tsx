@@ -36,7 +36,7 @@ describe("작업 화면 녹화", () => {
   it("선택한 구역에서 정지와 재개를 실제 인코더에 전달하고 녹화 파일을 내려받는다", async () => {
     const assetize = vi.fn();
     render(<MemoryRouter initialEntries={["/studio/bg3d?room=work-local"]}><StudioVirtualSpaceBotRecorder zones={zones} onAssetize={assetize} /></MemoryRouter>);
-    expect(screen.getByText(/아직 녹화물이 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/아직 녹화물이 없어요/u)).toBeTruthy();
     const zone = screen.getByRole("combobox", { name: "기록할 구역" }) as HTMLSelectElement;
     fireEvent.change(zone, { target: { value: "zone:review" } });
     await start();
@@ -50,14 +50,14 @@ describe("작업 화면 녹화", () => {
     fireEvent.click(await screen.findByRole("button", { name: "다운로드" }));
     expect(saveWorkspaceVideo).toHaveBeenCalledWith(expect.objectContaining({ scope: JSON.stringify([null, "work-local"]) }), video);
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(video, expect.stringMatching(/검수실.*\.webm$/u)));
-    fireEvent.click(screen.getByRole("button", { name: "에셋으로 편입" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재로 넣기" }));
     expect(assetize).toHaveBeenCalledWith(expect.objectContaining({ zoneId: "zone:review" }));
   });
   it("입력 거절 시 완료된 영상을 만들지 않고 다시 시작할 수 있다", async () => {
     vi.mocked(startWorkspaceVideoCapture).mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
     render(<MemoryRouter><StudioVirtualSpaceBotRecorder zones={zones} /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "녹화 시작" }));
-    await screen.findByText(/화면 공유가 시작되지 않았습니다/u);
+    await screen.findByText(/화면 공유가 시작되지 않았어요/u);
     expect(saveWorkspaceVideo).not.toHaveBeenCalled();
     await start();
   });

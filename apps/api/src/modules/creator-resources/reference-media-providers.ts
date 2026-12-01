@@ -104,8 +104,8 @@ export async function referenceMediaSearch(
     .filter((item): item is CreatorResource => item !== null);
   const items = [...new Map(normalized.map((item) => [item.id, item])).values()];
   const message = provider === "nasa"
-    ? "NASA Images의 공식 이미지 메타데이터와 안전한 미리보기를 제공합니다. NASA 표장·인물·제3자 권리는 별도 정책을 확인하고 원본을 직접 재배포하지 않습니다."
-    : "V&A Collections API의 소장품 메타데이터와 미리보기입니다. 이미지 이용 조건은 작품별 원문과 V&A 약관을 다시 확인하며 Studio 직접 가져오기는 차단합니다.";
+    ? "NASA Images의 공식 이미지 메타데이터와 안전한 미리보기를 제공해요. NASA 표장·인물·제3자 권리는 별도 정책을 확인하고 원본을 직접 재배포하지 않아요."
+    : "V&A Collections API의 소장품 메타데이터와 미리보기예요. 이미지 이용 조건은 작품별 원문과 V&A 약관을 다시 확인하며 Studio 직접 가져오기는 차단해요.";
   return {
     provider,
     status: items.length < candidates.length ? "partial" : "ready",

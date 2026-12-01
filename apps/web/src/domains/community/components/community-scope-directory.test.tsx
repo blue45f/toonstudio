@@ -59,7 +59,7 @@ describe("community category directories", () => {
   it("does not confuse an in-flight request with an empty community", () => {
     resource.read.mockReturnValue({ data: null, loading: true, error: null, reload: resource.reload });
     show();
-    expect(screen.getByRole("status").textContent).toContain("찾고 있습니다");
+    expect(screen.getByRole("status").textContent).toContain("찾고 있어요");
     expect(screen.queryByText("아직 등록된 대화가 없어요")).toBeNull();
   });
 });

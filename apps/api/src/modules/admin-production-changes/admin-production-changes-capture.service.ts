@@ -9,10 +9,10 @@ import { AdminProductionChangesRepository } from "./admin-production-changes.rep
 export const PRODUCTION_CAPTURE_MAX_BYTES = 5 * 1024 * 1024;
 export type ProductionCaptureFile = { buffer: Buffer; mimetype: string; size: number };
 const CAPTURE_BASE = "/api/admin/production-changes/captures/";
-function unavailable() { return new ServiceUnavailableException("캡처 저장소를 사용할 수 없습니다. 저장 설정과 허용 용량을 확인해 주세요. 증빙 링크는 별도로 기록할 수 있습니다."); }
+function unavailable() { return new ServiceUnavailableException("캡처 저장소를 사용할 수 없어요. 저장 설정과 허용 용량을 확인해 주세요. 증빙 링크는 별도로 기록할 수 있어요."); }
 
 export function validateProductionCapture(file: ProductionCaptureFile | undefined): ProductionCaptureFile {
-  if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.byteLength || file.size < 1 || file.size > PRODUCTION_CAPTURE_MAX_BYTES) throw new BadRequestException("캡처는 5MiB 이하의 PNG·JPG·WebP 파일이어야 합니다.");
+  if (!file || !Buffer.isBuffer(file.buffer) || file.size !== file.buffer.byteLength || file.size < 1 || file.size > PRODUCTION_CAPTURE_MAX_BYTES) throw new BadRequestException("캡처는 5MiB 이하의 PNG·JPG·WebP 파일이어야 해요.");
   try {
     let dimensions: { width: number; height: number };
     if (file.mimetype === "image/png") {
@@ -23,7 +23,7 @@ export function validateProductionCapture(file: ProductionCaptureFile | undefine
     else if (file.mimetype === "image/webp") dimensions = inspectStrictStaticWebpDimensions(file.buffer);
     else throw new Error("unsupported image");
     if (dimensions.width < 1 || dimensions.height < 1 || dimensions.width > 16384 || dimensions.height > 16384 || dimensions.width * dimensions.height > 64_000_000) throw new Error("image dimensions too large");
-  } catch { throw new BadRequestException("캡처 파일의 형식·내용·크기를 확인해 주세요. 정지된 PNG·JPG·WebP 이미지만 저장합니다."); }
+  } catch { throw new BadRequestException("캡처 파일의 형식·내용·크기를 확인해 주세요. 정지된 PNG·JPG·WebP 이미지만 저장해요."); }
   return file;
 }
 
