@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   canManageOrganizationSso,
   maskSsoClientId,
+  normalizeSamlCertificate,
+  normalizeSamlEntityId,
+  normalizeSamlSsoUrl,
   normalizeSsoAllowedDomains,
   normalizeSsoDomain,
   normalizeSsoIssuer,
@@ -63,5 +66,37 @@ describe("organization-sso contract", () => {
   it("SSO 계정 provider 값은 제공자마다 구분된다", () => {
     expect(ssoAccountProvider("provider-1")).toBe("sso:provider-1");
     expect(ssoAccountProvider("provider-1")).not.toBe(ssoAccountProvider("provider-2"));
+  });
+
+  it("SAML 엔티티 ID는 공백 없는 1~320자면 받고 http·URN도 허용한다", () => {
+    expect(normalizeSamlEntityId("https://idp.example.test/saml")).toBe("https://idp.example.test/saml");
+    expect(normalizeSamlEntityId("http://www.okta.com/exk1example")).toBe("http://www.okta.com/exk1example");
+    expect(normalizeSamlEntityId("urn:example:idp")).toBe("urn:example:idp");
+    expect(normalizeSamlEntityId("  https://idp.example.test/saml  ")).toBe("https://idp.example.test/saml");
+    expect(normalizeSamlEntityId("")).toBeNull();
+    expect(normalizeSamlEntityId("has space")).toBeNull();
+    expect(normalizeSamlEntityId("x".repeat(321))).toBeNull();
+    expect(normalizeSamlEntityId(42)).toBeNull();
+  });
+
+  it("SAML SSO URL은 https만 허용하고 쿼리는 허용한다", () => {
+    expect(normalizeSamlSsoUrl("https://idp.example.test/sso/saml")).toBe("https://idp.example.test/sso/saml");
+    expect(normalizeSamlSsoUrl("https://idp.example.test/sso?param=1")).toBe("https://idp.example.test/sso?param=1");
+    expect(normalizeSamlSsoUrl("http://idp.example.test/sso")).toBeNull();
+    expect(normalizeSamlSsoUrl("https://user:pass@idp.example.test/sso")).toBeNull();
+    expect(normalizeSamlSsoUrl("https://idp.example.test/sso#frag")).toBeNull();
+    expect(normalizeSamlSsoUrl("https://idp.example.test:8443/sso")).toBeNull();
+    expect(normalizeSamlSsoUrl("not a url")).toBeNull();
+  });
+
+  it("SAML 인증서는 PEM 형태만 받고 본문이 base64가 아니면 거른다", () => {
+    const body = "QUJD".repeat(16);
+    const pem = `-----BEGIN CERTIFICATE-----\n${body}\n-----END CERTIFICATE-----`;
+    expect(normalizeSamlCertificate(pem)).toBe(pem);
+    expect(normalizeSamlCertificate(`  ${pem}  `)).toBe(pem);
+    expect(normalizeSamlCertificate("-----BEGIN CERTIFICATE-----\n!!!\n-----END CERTIFICATE-----")).toBeNull();
+    expect(normalizeSamlCertificate("-----BEGIN PUBLIC KEY-----\nQUJD\n-----END PUBLIC KEY-----")).toBeNull();
+    expect(normalizeSamlCertificate("plain text")).toBeNull();
+    expect(normalizeSamlCertificate("")).toBeNull();
   });
 });
