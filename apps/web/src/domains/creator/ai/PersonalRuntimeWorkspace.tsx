@@ -1,12 +1,19 @@
-import { Box, Download, Film, LoaderCircle, RefreshCw, Server, Sparkles, Square, X } from "lucide-react";
+import { Box, Cpu, Download, Film, LoaderCircle, RefreshCw, Server, Sparkles, Square, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+import {
+  HOME_P2P_MAX_CHUNK_BYTES,
+  TURN_FREE_SAFETY_CEILING_GB,
+  buildHardwareViewportPreviewPlan,
+  guardP2pPayloadAgainstPaidTurn,
+} from "../studio-edge-accelerators";
 
 import { AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import {
@@ -120,6 +127,28 @@ export function PersonalRuntimeWorkspace() {
   }, [aux.revision, bt, configured, refresh]);
 
   const modeReady = capabilities?.engines[mode]?.configured === true;
+  const localGpuGuardSummary = useMemo(() => {
+    const directGuard = guardP2pPayloadAgainstPaidTurn({
+      localCandidateType: "srflx",
+      remoteCandidateType: "srflx",
+      channel: "tiles",
+      payloadKind: "tile-binary",
+      payloadBytes: HOME_P2P_MAX_CHUNK_BYTES,
+      chunkBytes: HOME_P2P_MAX_CHUNK_BYTES,
+      e2eeVerified: true,
+      monthlyTurnUsedGb: 0,
+      monthlyTurnSafetyCeilingGb: TURN_FREE_SAFETY_CEILING_GB,
+    });
+    const previewPlan = buildHardwareViewportPreviewPlan({
+      supportedHardwareCodecs: ["AV1", "VP9", "H.264"],
+      targetWidth: 1920,
+      targetHeight: 1080,
+      targetFps: 60,
+      localIceCandidateType: "srflx",
+      remoteIceCandidateType: "srflx",
+    });
+    return { directGuard, previewPlan };
+  }, []);
 
   const start = async () => {
     if (!file || busy || !configured) return;
@@ -219,6 +248,35 @@ export function PersonalRuntimeWorkspace() {
           <p className="mt-1 text-sm leading-6 text-fg-2">{bt("Creator Runtime 주소와 32자 이상의 토큰을 통합 AI 설정에 등록하세요. CORS는 ToonStudio origin만 명시적으로 허용하세요.", "Register your Creator Runtime address and a token of 32+ characters in unified AI settings. Allow CORS explicitly for the ToonStudio origin only.")}</p>
         </div>
       ) : null}
+
+      <div
+        data-local-home-gpu-bridge-card="true"
+        className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div className="min-w-0 space-y-1">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
+            <Cpu size={14} aria-hidden="true" />
+            {bt(
+              `내 집 PC 남는 GPU · 로컬 Ollama(LLaMA) ₩${localGpuGuardSummary.directGuard.overageCostKrw} 브리지`,
+              `Home PC idle GPU & local Ollama (LLaMA) $0 bridge`,
+            )}
+          </p>
+          <p className="text-xs leading-6 text-fg-2 [word-break:keep-all]">
+            {bt(
+              `클라우드 서버 대신 집 PC 터미널에서 \`npx toonstudio gpu-pair --serve\`를 켜면 STUN 우선 직결(${localGpuGuardSummary.previewPlan.selectedCodec} 프리뷰 · 월 ${TURN_FREE_SAFETY_CEILING_GB}GB TURN 컷오프 · 초과 과금 ₩0)으로 로컬 AI와 GPU를 연결합니다.`,
+              `Run \`npx toonstudio gpu-pair --serve\` on your home PC for STUN-first direct pairing (${localGpuGuardSummary.previewPlan.selectedCodec} preview · ${TURN_FREE_SAFETY_CEILING_GB}GB TURN cap · $0 overage) with local Ollama.`,
+            )}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link href="/devices" className={BUTTON}>
+            {bt("기기·로컬 브리지 점검 (/devices)", "Check local bridge (/devices)")}
+          </Link>
+          <Link href="/integrations" className={BUTTON}>
+            {bt("로컬 Ollama 연동 안내", "Local Ollama guide")}
+          </Link>
+        </div>
+      </div>
 
       <div className="mt-6 grid gap-3 md:grid-cols-3" role="group" aria-label={bt("변환 방식", "Conversion modes")}>
         {MODES.map((item) => {

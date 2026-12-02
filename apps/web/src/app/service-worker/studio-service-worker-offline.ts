@@ -10,10 +10,29 @@ const MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
 const MAX_RESOURCE_BYTES = 8 * 1024 * 1024;
 const RESOURCE_TIMEOUT_MS = 12_000;
 const PREPARATION_TIMEOUT_MS = 30_000;
-const STANDALONE_OFFLINE_HTML_URLS = new Set([
-  "/offline-draw/index.html",
-  "/offline-draw/portable.html",
-]);
+const STANDALONE_OFFLINE_HTML_REDIRECT_TARGETS: Readonly<Record<string, ReadonlySet<string>>> = {
+  "/offline-draw/index.html": new Set(["/offline-draw", "/offline-draw/", "/offline-draw/index.html"]),
+  "/offline-draw/portable.html": new Set(["/offline-draw/portable", "/offline-draw/portable.html"]),
+};
+const STANDALONE_OFFLINE_HTML_URLS = new Set(Object.keys(STANDALONE_OFFLINE_HTML_REDIRECT_TARGETS));
+
+/** Cloudflare 정적 호스팅(`drop-trailing-slash`)이 `.html` 경로를 동일 오리진의 정규 pretty URL로 리다이렉트한 경우만 허용한다. */
+export function isAllowedStandaloneOfflineHtmlRedirect(
+  url: string,
+  response: Pick<Response, "redirected" | "url">,
+  origin?: string,
+): boolean {
+  if (!response.redirected) return false;
+  const allowedTargets = STANDALONE_OFFLINE_HTML_REDIRECT_TARGETS[url];
+  if (!allowedTargets || !response.url) return false;
+  try {
+    const resolved = new URL(response.url, origin);
+    if (origin && resolved.origin !== origin) return false;
+    return !resolved.search && !resolved.hash && allowedTargets.has(resolved.pathname);
+  } catch {
+    return false;
+  }
+}
 
 export interface StudioOfflinePreparationOptions {
   readonly origin: string;
@@ -28,9 +47,15 @@ export interface StudioOfflinePreparationOptions {
   readonly fetcher?: typeof fetch;
 }
 
-function usable(url: string, response: Response, shellUrls: readonly string[]): boolean {
+function usable(
+  url: string,
+  response: Response,
+  shellUrls: readonly string[],
+  origin?: string,
+): boolean {
   if (shellUrls.includes(url)) return isUsableStudioShell(response, url === "/studio");
-  if (!response.ok || response.status === 206 || response.redirected) return false;
+  if (!response.ok || response.status === 206) return false;
+  if (response.redirected && !isAllowedStandaloneOfflineHtmlRedirect(url, response, origin)) return false;
   const mime = response.headers.get("content-type")?.toLowerCase() ?? "";
   // SPA error pages must never be accepted as JavaScript, fonts, or dictionaries.
   // The reviewed emergency drawing documents are intentional standalone HTML.
@@ -55,12 +80,16 @@ async function boundedResource(
 ): Promise<{ response: Response; bytes: number }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.min(RESOURCE_TIMEOUT_MS, timeoutMs));
+  const allowCanonicalRedirect = STANDALONE_OFFLINE_HTML_URLS.has(url);
   try {
     const response = await (options.fetcher ?? fetch)(new URL(url, options.origin), {
-      signal: controller.signal, credentials: "same-origin", redirect: "error",
-      headers: options.shellUrls.includes(url) ? { Accept: "text/html,application/xhtml+xml" } : undefined,
+      signal: controller.signal, credentials: "same-origin",
+      redirect: allowCanonicalRedirect ? "follow" : "error",
+      headers: options.shellUrls.includes(url) || allowCanonicalRedirect
+        ? { Accept: "text/html,application/xhtml+xml" }
+        : undefined,
     });
-    if (!usable(url, response, options.shellUrls)) {
+    if (!usable(url, response, options.shellUrls, options.origin)) {
       await response.body?.cancel();
       throw new Error("Unusable offline resource");
     }
@@ -125,7 +154,7 @@ export async function prepareStudioOfflineResources(
   for (const url of urls) {
     try {
       const cached = await options.read(url);
-      if (cached && usable(url, cached, options.shellUrls)) continue;
+      if (cached && usable(url, cached, options.shellUrls, options.origin)) continue;
       if (Date.now() >= deadline || downloadedBytes >= MAX_DOWNLOAD_BYTES) {
         missing.push(url);
         continue;
@@ -144,7 +173,7 @@ export async function prepareStudioOfflineResources(
   for (const url of urls) {
     try {
       const response = await options.read(url);
-      if (response && usable(url, response, options.shellUrls)) { cached += 1; continue; }
+      if (response && usable(url, response, options.shellUrls, options.origin)) { cached += 1; continue; }
     } catch { /* Report a missing resource, never a false readiness success. */ }
     if (!missing.includes(url)) missing.push(url);
   }
@@ -156,7 +185,9 @@ export async function prepareStudioOfflineResources(
  * Cache-only, bounded concurrency/deadline, no database access or network probe.
  */
 export async function hasPreparedStudioDrawingResources(
-  options: Pick<StudioOfflinePreparationOptions, "shellUrls" | "criticalUrls" | "warmUrls" | "drawingUrls" | "read">,
+  options: Pick<StudioOfflinePreparationOptions, "shellUrls" | "criticalUrls" | "warmUrls" | "drawingUrls" | "read"> & {
+    readonly origin?: string;
+  },
   timeoutMs = 2_000,
 ): Promise<boolean> {
   if (!options.drawingUrls?.length) return false;
@@ -170,7 +201,7 @@ export async function hasPreparedStudioDrawingResources(
       if (url === undefined) return;
       try {
         const response = await options.read(url);
-        if (!response || !usable(url, response, options.shellUrls)) valid = false;
+        if (!response || !usable(url, response, options.shellUrls, options.origin)) valid = false;
       } catch { valid = false; }
     }
   };

@@ -11,6 +11,7 @@ import {
   Scale,
   ShieldCheck,
   Smartphone,
+  Terminal,
 } from "lucide-react";
 
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
@@ -22,6 +23,7 @@ import {
   COMPANION_HARDWARE_ITEMS,
   CREATOR_ENGINE_BENEFIT_CARDS,
   CREATOR_ENGINE_QUICK_LINKS,
+  HOME_GPU_OLLAMA_SPOTLIGHT,
   HONEST_COMPARE_ROUTE,
   HONEST_CONTRAST_ROWS,
   TRY_STUDIO_ROUTE,
@@ -243,6 +245,56 @@ export function HomeHonestCompareAndDevicesBand() {
             {bi("내 기기·환경 호환성 확인", "Check device & browser compatibility")}
           </Link>
         </div>
+
+        <article
+          className="hip-gpu-spotlight fx-lift"
+          data-home-gpu-spotlight="true"
+          data-spectrum-domain="3d"
+        >
+          <div className="hip-gpu-spotlight-body">
+            <span className="hip-engine-badge hip-tabular">
+              <Cpu size={15} aria-hidden="true" />
+              <span>{bi(HOME_GPU_OLLAMA_SPOTLIGHT.badge.ko, HOME_GPU_OLLAMA_SPOTLIGHT.badge.en)}</span>
+            </span>
+            <h4 className="hip-tabular">
+              {bi(HOME_GPU_OLLAMA_SPOTLIGHT.title.ko, HOME_GPU_OLLAMA_SPOTLIGHT.title.en)}
+            </h4>
+            <p className="hip-gpu-spotlight-detail">
+              {bi(HOME_GPU_OLLAMA_SPOTLIGHT.detail.ko, HOME_GPU_OLLAMA_SPOTLIGHT.detail.en)}
+            </p>
+            <ul
+              className="hip-gpu-spotlight-chips"
+              aria-label={bi("집 PC GPU 및 로컬 Ollama 핵심 혜택", "Home PC GPU & local Ollama highlights")}
+            >
+              {HOME_GPU_OLLAMA_SPOTLIGHT.highlights.map((item) => (
+                <li key={item.en} className="hip-gpu-spotlight-chip hip-tabular">
+                  {bi(item.ko, item.en)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="hip-gpu-spotlight-actions">
+            <Link
+              href={HOME_GPU_OLLAMA_SPOTLIGHT.primaryCta.href}
+              data-home-gpu-spotlight-devices-link="true"
+              onPointerDown={triggerRipple}
+              className="hip-btn-primary fx-press fx-sheen fx-ripple ink-arrow min-h-11"
+            >
+              <span>{bi(HOME_GPU_OLLAMA_SPOTLIGHT.primaryCta.label.ko, HOME_GPU_OLLAMA_SPOTLIGHT.primaryCta.label.en)}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <Link
+              href={HOME_GPU_OLLAMA_SPOTLIGHT.secondaryCta.href}
+              data-home-gpu-spotlight-integrations-link="true"
+              onPointerDown={triggerRipple}
+              className="hip-btn-secondary fx-press fx-ripple min-h-11"
+            >
+              <Terminal size={14} aria-hidden="true" />
+              <span>{bi(HOME_GPU_OLLAMA_SPOTLIGHT.secondaryCta.label.ko, HOME_GPU_OLLAMA_SPOTLIGHT.secondaryCta.label.en)}</span>
+            </Link>
+          </div>
+        </article>
+
         <ul className="hip-devices-grid">
           {COMPANION_HARDWARE_ITEMS.map((item) => (
             <li

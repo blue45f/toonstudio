@@ -14,6 +14,7 @@ import {
 
 import {
   DEFAULT_DESKTOP_LOOPBACK_PORT,
+  DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
   DesktopLoopbackBridgeTransport,
   LOOPBACK_HEALTH_ENDPOINT_PATH,
   LOOPBACK_IPC_ENDPOINT_PATH,
@@ -277,6 +278,53 @@ describe("desktop-loopback-bridge-transport 보안 및 IPC 왕복", () => {
     await expect(transport.sendFrame(new Uint8Array([1, 2, 3]), 20)).rejects.toBeInstanceOf(
       LoopbackBridgeTransportError,
     );
+  });
+
+  it("HTTPS 웹 오리진에서 미페어링 상태이면 127.0.0.1:48123 fetch를 보내지 않고 조용히 대기 모드로 폴백한다", async () => {
+    const originalLocation = window.location;
+    const originalFetch = globalThis.fetch;
+    const fetchSpy = vi.fn(async () => createMockJsonResponse({}, 200)) as unknown as typeof fetch;
+    window.localStorage.removeItem(DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY);
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: new URL("https://www.toonstudio.cloud/studio"),
+    });
+    globalThis.fetch = fetchSpy;
+
+    try {
+      const probe = await probeDesktopLoopbackBridge();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(probe.connected).toBe(false);
+      if (!probe.connected) {
+        expect(probe.probeState).toBe("not-paired");
+        expect(probe.webgpuFallbackReady).toBe(true);
+        expect(probe.latencyMs).toBe(0);
+      }
+
+      const hub = createStudioSupergapRuntimeHub();
+      render(createElement(StudioSupergapStatusDrawer, { hub, autoBootstrap: true }));
+      await waitFor(() => {
+        expect(screen.getByTestId("supergap-connection-pill").textContent).toBe("네이티브 연결 없음");
+      });
+      fireEvent.click(screen.getByTestId("supergap-reprobe-btn"));
+      await waitFor(() => {
+        expect(hub.getSnapshot().hardwareBridge?.probeState).toBe("not-paired");
+      });
+      expect(hub.getSnapshot().hardwareBridge?.loopbackBaseUrl).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      // 명시적 페어링 정보가 저장되면 HTTPS에서도 사용자가 연결한 브리지를 탐색한다.
+      window.localStorage.setItem(
+        DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
+        JSON.stringify({ enabled: true, token: "paired-token" }),
+      );
+      await probeDesktopLoopbackBridge();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      window.localStorage.removeItem(DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY);
+      Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 

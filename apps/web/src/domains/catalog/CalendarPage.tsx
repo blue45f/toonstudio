@@ -1,19 +1,18 @@
 import "./catalog-page-controls.css";
-import { CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
 import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
@@ -44,7 +43,6 @@ import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
 import { CalendarFilters } from "./CalendarFilters";
-import { CalendarTodayPulseRibbon } from "./fresh-ideas/CalendarTodayPulseRibbon";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 
@@ -368,13 +366,13 @@ export function CalendarPage() {
   };
 
   return (
-    <Container size="wide" className="calendar-page-layout py-6 sm:py-8">
-      <div className="calendar-page-heading-wrap mb-4">
+    <Container size="wide" className="calendar-page-layout py-5 sm:py-7">
+      <div className="calendar-page-heading-wrap mb-4 flex flex-wrap items-end justify-between gap-3">
         <header className="min-w-0">
           <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
             {bt("연재 캘린더", "Release Calendar")}
           </h1>
-          <p className="mt-4 text-sm text-fg-2">
+          <p className="mt-1.5 text-sm text-fg-2 [word-break:keep-all]">
             {bt("오늘은", "Today is")} <span className="font-medium text-accent">{todayLabel}</span>{" · "}
             {loading
               ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
@@ -383,6 +381,37 @@ export function CalendarPage() {
                 : bt("연재 편수를 확인할 수 없어요.", "Release counts are unavailable.")}
           </p>
         </header>
+
+        {!loading && !error && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={filters.savedOnly}
+              onClick={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none",
+                filters.savedOnly
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              <BookmarkCheck size={14} strokeWidth={1.6} aria-hidden="true" />
+              <span>{bt("내 서재만", "My library only")}</span>
+              {savedIds.size > 0 && (
+                <span className="numeral text-xs tabular-nums text-fg-3">
+                  {savedIds.size.toLocaleString(locale)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={jumpToToday}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft [word-break:keep-all] motion-reduce:transition-none"
+            >
+              {bt("오늘 보기", "View today")}
+            </button>
+          </div>
+        )}
       </div>
 
       <CalendarFilters
@@ -411,49 +440,6 @@ export function CalendarPage() {
           </button>
         }
       />
-
-      {!loading && !error && (
-        <>
-        <CalendarTodayPulseRibbon
-          days={days}
-          rawDays={rawDays}
-          todayIdx={todayIdx}
-          selectedDayIdx={selDay}
-          savedIds={savedIds}
-          savedOnly={filters.savedOnly}
-          onSelectDay={(index) => selectDay(index)}
-          onJumpToToday={jumpToToday}
-          onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
-        />
-        <section
-          aria-label={bt("오늘 연재 하이라이트", "Today's release highlights")}
-          className="sticky top-[var(--site-header-sticky-offset,5rem)] z-30 mb-5 overflow-hidden rounded-xl border border-line bg-card/92 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
-        >
-          <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
-            <p className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="inline-flex size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-              <span className="truncate">
-                <strong className="font-medium text-fg">{bt("오늘", "Today")} {todayLabel}</strong>
-                <span className="text-fg-2">
-                  {" "}{bt("· 새 회차", "· new episodes")}{" "}
-                  <span className="numeral font-medium tabular-nums text-fg">
-                    {todayCount.toLocaleString(locale)}
-                  </span>
-                  {bt("편", " stories")}
-                </span>
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={jumpToToday}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft motion-reduce:transition-none"
-            >
-              {bt("오늘 보기", "View today")}
-            </button>
-          </div>
-        </section>
-        </>
-      )}
 
       {error ? (
         <ErrorState title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />
@@ -632,19 +618,15 @@ export function CalendarPage() {
         </div>
       )}
 
-      <details className="mt-8 rounded-xl border border-line bg-panel/30 p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg-2 hover:text-fg">
-          {bt("연재 캘린더 활용 안내", "Release calendar guide")}
-        </summary>
-        <div className="mt-3 space-y-4">
-          <SiteContextualSubNav pathnameOverride="/calendar" />
-          <SectionArt
-            image="explore"
-            className="block h-36 w-full rounded-xl object-cover object-center sm:h-44"
-          />
-          <SiteArtSurfaceSpotlight cardId="nb-ranking-constellation" defaultLensId="workflow" compact />
-        </div>
-      </details>
+      <SiteDisclosure
+        className="mt-8"
+        icon={CalendarDays}
+        title={bt("연재 캘린더 활용 안내", "Release calendar guide")}
+        summary={bt("작품 탐색·랭킹·내 서재로 바로 이어지는 보조 메뉴예요.", "Quick links to explore, rankings, and your library.")}
+        bodyClassName="p-3 sm:p-4"
+      >
+        <SiteContextualSubNav pathnameOverride="/calendar" />
+      </SiteDisclosure>
     </Container>
   );
 }

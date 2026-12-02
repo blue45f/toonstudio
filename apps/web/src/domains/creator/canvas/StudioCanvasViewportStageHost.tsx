@@ -33,20 +33,12 @@ import {
 } from "./studio-canvas-viewport-primitives";
 import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideLayers";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
+import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
 import { renderStudioCanvasSelectionDecorations, type StudioCanvasSelectionDecorationsContext } from "./StudioCanvasSelectionDecorations";
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
-import {
-  StudioCanvasViewportDocumentLayer,
-  type StudioCanvasViewportDocumentLayerProps,
-} from "./StudioCanvasViewportDocumentLayer";
-import {
-  StudioCanvasViewportDomOverlays,
-  type StudioCanvasViewportDomOverlaysProps,
-} from "./StudioCanvasViewportDomOverlays";
-import {
-  StudioCanvasViewportToolLayers,
-  type StudioCanvasViewportToolLayersProps,
-} from "./StudioCanvasViewportToolLayers";
+import { StudioCanvasViewportDocumentLayer, type StudioCanvasViewportDocumentLayerProps } from "./StudioCanvasViewportDocumentLayer";
+import { StudioCanvasViewportDomOverlays, type StudioCanvasViewportDomOverlaysProps } from "./StudioCanvasViewportDomOverlays";
+import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
 
 import type {
   StudioCanvasViewportInteraction,
@@ -697,6 +689,13 @@ export function StudioCanvasViewportStageHost({
                     ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[])
                     : undefined
                 }
+              />
+              <StudioPanelPaperBackdrops
+                elements={elements}
+                masterElements={!masterEditMode && !activePage.hideMaster ? viewport.masterRenderEls : undefined}
+                groups={groups}
+                localHiddenElementIds={viewport.localHiddenElementIds}
+                activeEraserTool={tool === "draw" && viewport.drawMode === "eraser"}
               />
               {/* Seamless paper grain — same height field as brush granulation, 128² tile + pattern repeat. */}
               {paperGrainPatternImage ? (

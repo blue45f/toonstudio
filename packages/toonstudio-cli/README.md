@@ -20,7 +20,7 @@ node packages/toonstudio-cli/bin/toonstudio.mjs --version
 | `slice` | 네이버·카카오·글로벌·리디 규격 프리플라이트 및 컷 안전 분할 계획 | `toonstudio slice ./episodes/ep01 --platform naver --dry-run --json` |
 | `rights-check` | `rights-bom.json` 기반 상업 연재 출고 권리 검증 (차단 시 종료 코드 `2`) | `toonstudio rights-check . --json` |
 | `mcp` | Claude·Cursor·Antigravity·Blender 5.3·Tripo·Meshy용 `mcp_config.json` 출력 | `toonstudio mcp --client cursor --print-config` |
-| `gpu-pair` | 로컬 하드웨어 역량 점검 및 `/devices` 원클릭 페어링 링크 발급 | `toonstudio gpu-pair --json` |
+| `gpu-pair` | 로컬 GPU·Ollama 점검, `/devices` 페어링 코드 발급 및 `127.0.0.1` 루프백 브리지 데몬 실행 | `toonstudio gpu-pair --serve` / `--check-ollama` |
 | `doctor` | Node 버전·프로젝트·Rights BOM·MCP·API 연결 종합 진단 (`--offline` 지원) | `toonstudio doctor --offline --json` |
 
 ## 보안·무결성 원칙

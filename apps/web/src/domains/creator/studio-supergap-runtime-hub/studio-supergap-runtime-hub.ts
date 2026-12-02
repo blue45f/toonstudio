@@ -54,6 +54,7 @@ export interface SupergapSubsystemExecutionResult {
 export interface HardwareBridgeStatus {
   readonly connectionMode: "desktop-native-loopback" | "browser-webgpu-fallback";
   readonly connected: boolean;
+  readonly probeState?: "connected" | "not-paired" | "unreachable";
   readonly webgpuFallbackReady: boolean;
   readonly vendor: string;
   readonly deviceName: string;
@@ -296,7 +297,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
       const prewarmedPsoCount = prewarmReport.compiledShaderIds.length;
       hardwareBridge = probeResult.connected
         ? {
-            connectionMode: "desktop-native-loopback", connected: true, webgpuFallbackReady: true,
+            connectionMode: "desktop-native-loopback", connected: true, probeState: "connected", webgpuFallbackReady: true,
             vendor: probeResult.health.vendor ?? sessionPlan.vendor, deviceName: hostProbe.deviceName,
             graphicsBackend: probeResult.health.backend ?? sessionPlan.graphicsBackend,
             upscaler: probeResult.health.upscaler ?? sessionPlan.upscaler,
@@ -306,11 +307,13 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
             prewarmedPsoCount, loopbackBaseUrl: probeResult.baseUrl, fallbackReason: null, checkedAtIso, latencyMs,
           }
         : {
-            connectionMode: "browser-webgpu-fallback", connected: false, webgpuFallbackReady: true,
+            connectionMode: "browser-webgpu-fallback", connected: false,
+            probeState: probeResult.probeState ?? "unreachable", webgpuFallbackReady: true,
             vendor: halProfile.primaryVendor, deviceName: halProfile.primaryDeviceName,
             graphicsBackend: sessionPlan.graphicsBackend, upscaler: halSelection.activeUpscalerSpec.displayName,
             lowLatencyStack: halSelection.activeLatencySpec.displayName, npuBackend: halSelection.primaryAiAccelerator,
-            zeroCopyEnabled: false, prewarmedPsoCount, loopbackBaseUrl: probeResult.baseUrl,
+            zeroCopyEnabled: false, prewarmedPsoCount,
+            loopbackBaseUrl: probeResult.probeState === "not-paired" ? null : probeResult.baseUrl,
             fallbackReason: probeResult.fallbackReason, checkedAtIso, latencyMs,
           };
       return hardwareBridge;

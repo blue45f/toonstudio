@@ -35,6 +35,11 @@
   padding: 0.875rem;
 }
 
+.market-browse-extra-menu > .market-browse-menu-body {
+  max-height: none;
+  overflow-y: visible;
+}
+
 .market-browse-search .market-browse-menu-body :is(a, button),
 .market-browse-search button,
 .market-browse-search select {

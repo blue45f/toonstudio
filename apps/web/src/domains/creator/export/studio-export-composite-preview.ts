@@ -273,6 +273,30 @@ export function renderStudioExportCompositePreviewToCanvas(
   const hasEraser = page.elements.some(
     (el: ThumbElement) => !isEffectivelyHidden(el, groups) && el.type === "draw" && el.mode === "eraser",
   );
+  if (!summary.effectiveTransparent && hasEraser) {
+    targetCtx.save();
+    targetCtx.scale(outW / docW, outH / docH);
+    for (const el of page.elements) {
+      if (isEffectivelyHidden(el, groups) || el.type !== "frame" || (el.opacity ?? 1) < 0.999) {
+        continue;
+      }
+      targetCtx.fillStyle = el.bgColor ?? el.fill ?? "#ffffff";
+      const frameX = el.x ?? 0;
+      const frameY = el.y ?? 0;
+      if (Array.isArray(el.points) && el.points.length >= 6) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(frameX + (el.points[0] ?? 0), frameY + (el.points[1] ?? 0));
+        for (let i = 2; i + 1 < el.points.length; i += 2) {
+          targetCtx.lineTo(frameX + (el.points[i] ?? 0), frameY + (el.points[i + 1] ?? 0));
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+      } else if (typeof el.width === "number" && typeof el.height === "number") {
+        targetCtx.fillRect(frameX, frameY, el.width, el.height);
+      }
+    }
+    targetCtx.restore();
+  }
   const contentCanvas =
     hasEraser && typeof document !== "undefined" ? document.createElement("canvas") : null;
   if (contentCanvas) {

@@ -1,6 +1,6 @@
 export const STUDIO_OFFLINE_PREPARE_MESSAGE = "toonstudio-sw:prepare-offline";
 export const STUDIO_OFFLINE_STATUS_MESSAGE = "toonstudio-sw:offline-status";
-export const STUDIO_OFFLINE_MAX_RESOURCES = 1024;
+export const STUDIO_OFFLINE_MAX_RESOURCES = 2048;
 
 export const STUDIO_OFFLINE_TOOL_ICONS: readonly string[] = [
   "/brand/luminous-atelier-20261114/icon-studio-layers-color.webp",

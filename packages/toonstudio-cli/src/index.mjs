@@ -9,7 +9,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runDoctorCommand, runDoctorChecks } from "./commands/doctor.mjs";
-import { createGpuPairingSession, generatePairingCode, inspectLocalHardware, runGpuPairCommand } from "./commands/gpu-pair.mjs";
+import {
+  DEFAULT_BRIDGE_PORT,
+  DEFAULT_OLLAMA_BASE_URL,
+  createGpuPairingSession,
+  detectLocalGpu,
+  generatePairingCode,
+  inspectLocalHardware,
+  isAllowedBridgeOrigin,
+  probeLocalOllama,
+  runGpuPairCommand,
+  startGpuBridgeServer,
+} from "./commands/gpu-pair.mjs";
 import { initProject, PROJECT_TEMPLATES, runInitCommand } from "./commands/init.mjs";
 import { buildMcpConfig, MCP_CLIENTS, runMcpCommand } from "./commands/mcp.mjs";
 import { classifyLicense, evaluateRightsBom, runRightsCheckCommand } from "./commands/rights-check.mjs";
@@ -32,7 +43,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   slice <경로>             네이버·카카오·글로벌·리디 웹툰 규격 프리플라이트 및 컷 안전 분할 계획
   rights-check [폴더]      rights-bom.json 상업 연재 출고 권리 검증 (차단 시 종료 코드 2)
   mcp                      Claude·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 JSON 출력
-  gpu-pair                 로컬 PC GPU/NPU 역량 점검 및 원클릭 웹 스튜디오 페어링 링크 발급
+  gpu-pair                 로컬 PC GPU·Ollama 점검, 페어링 링크 발급 및 루프백 브리지(--serve)
   doctor                   Node 런타임·프로젝트·Rights BOM·MCP·API 연결 종합 진단
 
 공통 옵션:
@@ -60,6 +71,12 @@ export async function runCli(argv = [], options = {}) {
     env: options.env ?? process.env,
     stdout: options.stdout ?? ((text) => process.stdout.write(text)),
     stderr: options.stderr ?? ((text) => process.stderr.write(text)),
+    gpuDetector: options.gpuDetector,
+    ollamaProber: options.ollamaProber,
+    ollamaBaseUrl: options.ollamaBaseUrl,
+    fetchImpl: options.fetchImpl,
+    onServerStarted: options.onServerStarted,
+    serveStopPromise: options.serveStopPromise,
   };
 
   const [command, ...rest] = argv;
@@ -106,6 +123,12 @@ export {
   generatePairingCode,
   inspectLocalHardware,
   createGpuPairingSession,
+  detectLocalGpu,
+  probeLocalOllama,
+  startGpuBridgeServer,
+  isAllowedBridgeOrigin,
+  DEFAULT_BRIDGE_PORT,
+  DEFAULT_OLLAMA_BASE_URL,
   runDoctorChecks,
   parseImageDimensionsFromBuffer,
   inspectImageFileHeader,

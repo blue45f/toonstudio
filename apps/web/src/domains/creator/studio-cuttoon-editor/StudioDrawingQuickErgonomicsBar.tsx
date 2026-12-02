@@ -1,4 +1,5 @@
-import { studioEraserDisplayName } from "../brush/studio-eraser-presets";
+import { STUDIO_ERASER_PRESETS, studioEraserDisplayName } from "../brush/studio-eraser-presets";
+import { resolveStudioBrushPresetOperation } from "../studio-brush";
 import {
   PRESSURE_CURVE_PRESETS,
   type PressureCurveControlPoints,
@@ -11,7 +12,8 @@ import {
 } from "../drawing/studio-quickmenu-and-quickshape";
 import { loadQuickMenuSlots, normalizeQuickMenuSlots } from "../drawing/studio-quickmenu-preferences";
 import { Columns2, Compass, FlipHorizontal2, Gauge, Lock, Magnet, Minus, Plus, Shapes, SlidersHorizontal, Unlock } from "lucide-react";
-import { Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -185,9 +187,15 @@ export function StudioDrawingQuickErgonomicsBar({
   const activeDrawMode = s.tool !== "draw" ? "inactive" : s.drawMode === "eraser" ? "eraser" : s.drawMode === "shape" ? "shape" : s.drawMode === "pixel" ? "pixel" : "pen";
   const roundedWidth = Math.max(1, Math.round(Number.isFinite(s.strokeWidth) ? s.strokeWidth : 4));
   const opacityPercent = Math.max(1, Math.min(100, Math.round((Number.isFinite(s.brushOpacity) ? (s.brushOpacity ?? 1) : 1) * 100)));
+  const eraserBrushSelected =
+    resolveStudioBrushPresetOperation(s.brush) === "erase" ||
+    resolveStudioBrushPresetOperation(s.activeCatalogBrush?.id) === "erase";
+  const defaultEraserPreset = STUDIO_ERASER_PRESETS[0];
   const activeBrushName =
-    studioEraserDisplayName(s.activeCatalogBrush?.id, s.activeCatalogBrush?.name?.trim(), bt) ||
-    (activeDrawMode === "eraser" ? bt("지우개", "Eraser") : bt("G펜", "G-Pen"));
+    activeDrawMode === "eraser" && !eraserBrushSelected
+      ? studioEraserDisplayName(defaultEraserPreset.id, defaultEraserPreset.name, bt) ?? bt("지우개", "Eraser")
+      : studioEraserDisplayName(s.activeCatalogBrush?.id, s.activeCatalogBrush?.name?.trim(), bt) ||
+        (activeDrawMode === "eraser" ? bt("지우개", "Eraser") : bt("G펜", "G-Pen"));
   const brushCatalogOpen = s.brushCatalogSession?.placement === "desktop-dock";
   const normalizedColor = normalizeHexColor(s.color ?? "#111111") ?? "#111111";
   const decrease = drawingCommandShortcut(s.appSettings, "brush-smaller", bt("브러시 크기 줄이기", "Decrease brush size"));
@@ -293,6 +301,8 @@ export function StudioDrawingQuickErgonomicsBar({
   }, [blocked]);
 
   const miniDockMode: StudioContextMiniDockMode = s.bg3dOpen ? "bg3d" : activeDrawMode === "eraser" ? "eraser" : s.tool === "select" ? "select" : "pen";
+  const renderViewportOverlay = (overlay: ReactNode) =>
+    typeof document !== "undefined" ? createPortal(overlay, document.body) : overlay;
 
   return (
     <div
@@ -685,85 +695,91 @@ export function StudioDrawingQuickErgonomicsBar({
         blocked={blocked}
       />
 
-      {miniDockOpen ? (
-        <Suspense fallback={null}>
-          <div className="fixed bottom-[max(4rem,calc(var(--studio-canvas-bottom-inset,0px)+0.75rem),calc(env(safe-area-inset-bottom)+4rem))] left-1/2 z-[45] max-w-[calc(100vw-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] -translate-x-1/2">
-            <LazyStudioContextMiniDock
-              mode={miniDockMode}
-              strokeWidth={roundedWidth}
-              onStrokeWidthChange={(next) => {
-                s.setStrokeWidth(next);
-                pushCue("[ ]", bt("브러시 두께", "Brush size"), `${next}px`);
-              }}
-              opacityPercent={opacityPercent}
-              stabilizer={stabilizerSafe}
-              onCycleStabilizer={() => {
-                s.setStabilizer((current) => {
-                  const next = cycleStudioStabilizerStrength(current);
-                  pushCue("S", bt("손떨림 보정", "Stabilizer"), formatStabilizerLabel(next, bt));
-                  return next;
-                });
-              }}
-              color={normalizedColor}
-              symmetryActive={
-                typeof s.symmetryType === "string" &&
-                s.symmetryType !== "off" &&
-                s.symmetryType !== "none"
-              }
-              onToggleSymmetry={() => {
-                const next = resolveNextSymmetryMode(s.symmetryType);
-                s.changeStudioSymmetryType?.(next);
-                pushCue("M", bt("대칭 자", "Symmetry"), next);
-              }}
-              flipActive={Boolean(s.canvasFlipH)}
-              onToggleFlip={() => {
-                if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
-                  s.studioOptionsBarsHandlers.flipCanvasHorizontal();
-                } else {
-                  s.toggleCanvasFlipX?.();
-                }
-                pushCue("H", bt("좌우 반전", "Flip view"));
-              }}
-              disabled={blocked}
-              onOpenQuickWheel={() => {
-                setQuickWheelAnchor(null);
-                setQuickWheelOpen(true);
-              }}
-              onReturnToPen={() => s.activatePrimaryCanvasTool("draw", "pen")}
-              onOpenLayers={() => clarity?.open("layers", miniDockTriggerRef.current ?? document.body)}
-              onToggleBg3d={() => s.studioLeftToolRailHandlers.toggleBg3dEditor()}
-            />
-          </div>
-        </Suspense>
-      ) : null}
+      {miniDockOpen
+        ? renderViewportOverlay(
+            <Suspense fallback={null}>
+              <div className="fixed bottom-[max(4rem,calc(var(--studio-canvas-bottom-inset,0px)+0.75rem),calc(env(safe-area-inset-bottom)+4rem))] left-1/2 z-[45] max-w-[calc(100vw-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] -translate-x-1/2">
+                <LazyStudioContextMiniDock
+                  mode={miniDockMode}
+                  strokeWidth={roundedWidth}
+                  onStrokeWidthChange={(next) => {
+                    s.setStrokeWidth(next);
+                    pushCue("[ ]", bt("브러시 두께", "Brush size"), `${next}px`);
+                  }}
+                  opacityPercent={opacityPercent}
+                  stabilizer={stabilizerSafe}
+                  onCycleStabilizer={() => {
+                    s.setStabilizer((current) => {
+                      const next = cycleStudioStabilizerStrength(current);
+                      pushCue("S", bt("손떨림 보정", "Stabilizer"), formatStabilizerLabel(next, bt));
+                      return next;
+                    });
+                  }}
+                  color={normalizedColor}
+                  symmetryActive={
+                    typeof s.symmetryType === "string" &&
+                    s.symmetryType !== "off" &&
+                    s.symmetryType !== "none"
+                  }
+                  onToggleSymmetry={() => {
+                    const next = resolveNextSymmetryMode(s.symmetryType);
+                    s.changeStudioSymmetryType?.(next);
+                    pushCue("M", bt("대칭 자", "Symmetry"), next);
+                  }}
+                  flipActive={Boolean(s.canvasFlipH)}
+                  onToggleFlip={() => {
+                    if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
+                      s.studioOptionsBarsHandlers.flipCanvasHorizontal();
+                    } else {
+                      s.toggleCanvasFlipX?.();
+                    }
+                    pushCue("H", bt("좌우 반전", "Flip view"));
+                  }}
+                  disabled={blocked}
+                  onOpenQuickWheel={() => {
+                    setQuickWheelAnchor(null);
+                    setQuickWheelOpen(true);
+                  }}
+                  onReturnToPen={() => s.activatePrimaryCanvasTool("draw", "pen")}
+                  onOpenLayers={() => clarity?.open("layers", miniDockTriggerRef.current ?? document.body)}
+                  onToggleBg3d={() => s.studioLeftToolRailHandlers.toggleBg3dEditor()}
+                />
+              </div>
+            </Suspense>,
+          )
+        : null}
 
-      {quickWheelOpen ? (
-        <Suspense fallback={null}>
-          <LazyStudioRadialQuickWheel
-            open={quickWheelOpen}
-            anchor={quickWheelAnchor}
-            slots={mergeRadialQuickMenuSlots(activeQuickMenuSlots, radialSlots)}
-            slotCount={8}
-            activeToolLabel={activeBrushName}
-            strokeWidth={roundedWidth}
-            shortcutHint="Q"
-            onSelectAction={(actionId, slot) => handleQuickWheelAction(actionId, slot.labelKo)}
-            onSlotsChange={(nextSlots) => {
-              setRadialSlots(nextSlots);
-              const legacySlots = normalizeQuickMenuSlots(nextSlots);
-              setLocalQuickMenuSlots(legacySlots);
-              s.onChangeQuickMenuSlots?.(legacySlots);
-            }}
-            onClose={() => setQuickWheelOpen(false)}
-          />
-        </Suspense>
-      ) : null}
+      {quickWheelOpen
+        ? renderViewportOverlay(
+            <Suspense fallback={null}>
+              <LazyStudioRadialQuickWheel
+                open={quickWheelOpen}
+                anchor={quickWheelAnchor}
+                slots={mergeRadialQuickMenuSlots(activeQuickMenuSlots, radialSlots)}
+                slotCount={8}
+                activeToolLabel={activeBrushName}
+                strokeWidth={roundedWidth}
+                shortcutHint="Q"
+                onSelectAction={(actionId, slot) => handleQuickWheelAction(actionId, slot.labelKo)}
+                onSlotsChange={(nextSlots) => {
+                  setRadialSlots(nextSlots);
+                  const legacySlots = normalizeQuickMenuSlots(nextSlots);
+                  setLocalQuickMenuSlots(legacySlots);
+                  s.onChangeQuickMenuSlots?.(legacySlots);
+                }}
+                onClose={() => setQuickWheelOpen(false)}
+              />
+            </Suspense>,
+          )
+        : null}
 
-      {shortcutCue ? (
-        <Suspense fallback={null}>
-          <LazyStudioVisualShortcutHud cue={shortcutCue} />
-        </Suspense>
-      ) : null}
+      {shortcutCue
+        ? renderViewportOverlay(
+            <Suspense fallback={null}>
+              <LazyStudioVisualShortcutHud cue={shortcutCue} />
+            </Suspense>,
+          )
+        : null}
 
       {blocked && blockedReason ? <span id={blockedReasonId} className="sr-only">{blockedReason}</span> : null}
       {!blocked && s.strokeWidth <= 1 && minWidthReason ? <span id={minWidthReasonId} className="sr-only">{minWidthReason}</span> : null}

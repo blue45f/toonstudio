@@ -1016,10 +1016,10 @@ import { mergeStudioTeamCommentMutationReceipt } from "./studio-team-comment-fro
 import { createStudioThinLineInkInputState } from "./studio-thin-line-ink-input-v1";
 import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
 import {
-  areStudioToolOperationSnapshotsEqual,
+  areStudioToolOperationSnapshotsEqual, isBrushSnapshotCompatibleWithOperation,
   mergeHydratedStudioToolOperationMemory,
   normalizeStudioToolOperationMemory,
-  rememberStudioToolOperationSnapshot,
+  rememberStudioToolOperationSnapshot, resolveRestoredToolOperationSnapshot,
   type StudioToolOperationMemory,
 } from "./studio-tool-operation-memory";
 import { openStudioToolsCompanionForMenu } from "./studio-tools-companion-runtime";
@@ -4245,16 +4245,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const setDrawMode = (update: SetStateAction<DrawMode>) => {
     const current = drawModeRef.current;
     const next = typeof update === "function" ? update(current) : update;
-    const plan = planStudioDrawModeChange({
-      drawMode: current,
-      strokeWidth: strokeWidthRef.current,
-      lastNonPixelStrokeWidth: lastNonPixelStrokeWidthRef.current,
-    }, next);
+    const plan = planStudioDrawModeChange({ drawMode: current, strokeWidth: strokeWidthRef.current, lastNonPixelStrokeWidth: lastNonPixelStrokeWidthRef.current }, next);
     drawModeRef.current = plan.drawMode;
     strokeWidthRef.current = plan.strokeWidth;
     lastNonPixelStrokeWidthRef.current = plan.lastNonPixelStrokeWidth;
     setDrawModeState(plan.drawMode);
     setStrokeWidthState(plan.strokeWidth);
+  };
+  const restoreDrawMode = (next: DrawMode) => {
+    const snapshot = resolveRestoredToolOperationSnapshot({ currentOperation: rememberedOperationForDrawMode(drawModeRef.current), nextOperation: rememberedOperationForDrawMode(next), currentSnapshot: currentBrushSnapshotRef.current, memory: toolOperationMemoryRef.current });
+    if (snapshot) { currentBrushSnapshotRef.current = snapshot; applyToolOperationSnapshotRef.current(snapshot); }
+    setDrawMode(next);
   };
   const [brushOpacity, setBrushOpacity] = useState(
     initialToolOperationMemory.paint.brushOpacity,
@@ -4457,7 +4458,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       ? "erase"
       : null;
   const currentBrushSnapshotPersistenceSignal = JSON.stringify(currentBrushSnapshot);
-  if (activeToolOperation) {
+  if (activeToolOperation && isBrushSnapshotCompatibleWithOperation(activeToolOperation, currentBrushSnapshot)) {
     toolOperationMemoryRef.current = {
       ...toolOperationMemoryRef.current,
       [activeToolOperation]: currentBrushSnapshot,
@@ -6143,7 +6144,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setTool(nextTool);
     },
     drawMode,
-    setDrawMode,
+    setDrawMode: restoreDrawMode,
     onRestored: (context) => {
       setStatusNotice(
         `최근 작업 위치를 복원했어요. ${studioExactResumeSummary(context, studioSaveLocale.startsWith("ko") ? "ko" : "en", pages.find((page) => page.id === context.pageId)?.name)}`
@@ -12669,7 +12670,7 @@ const puppetWarpArmed =
     projectId: studioRoute.projectId, documentId: studioRoute.documentId, focus: params.get("focus"),
     autosaveChecked, hasAutosave, hasElements: elements.length > 0, workHydrated,
     rememberedPrimaryTool, requestedPrimaryTool: readStudioLaunchPrimaryTool(location.search),
-    primaryToolActivatedRef, setTool, setDrawMode, activateRequestedTool: (next) => activatePrimaryCanvasTool(next, next === "draw" ? "pen" : undefined, false, "launch"),
+    primaryToolActivatedRef, setTool, setDrawMode: restoreDrawMode, activateRequestedTool: (next) => activatePrimaryCanvasTool(next, next === "draw" ? "pen" : undefined, false, "launch"),
   });
   useStudioInitialPrimaryTool({
     autosaveChecked, hasExistingContent: initialToolDecision.hasExistingContent, primaryToolActivatedRef,

@@ -84,6 +84,12 @@ function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, check
       detail: `${bridge.deviceName} · ${bridge.graphicsBackend} · ${bridge.upscaler} · ${bridge.npuBackend}`,
     };
   }
+  if (bridge.probeState === "not-paired") {
+    return {
+      title: "네이티브 연결 없음",
+      detail: "데스크톱 앱이 연결되지 않아 브라우저 대기 모드로 동작해요. 예제 진단을 실행할 수 있어요.",
+    };
+  }
   return {
     title: "네이티브 연결 없음",
     detail: "브라우저에서 예제 진단을 실행할 수 있어요. 실제 그래픽 성능은 원고를 열고 확인해요.",

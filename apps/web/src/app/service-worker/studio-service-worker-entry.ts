@@ -8,7 +8,11 @@ import {
   prepareControlledNavigationDocument,
   resolveStudioNavigation,
 } from "./studio-service-worker-navigation";
-import { hasPreparedStudioDrawingResources, prepareStudioOfflineResources } from "./studio-service-worker-offline";
+import {
+  hasPreparedStudioDrawingResources,
+  isAllowedStandaloneOfflineHtmlRedirect,
+  prepareStudioOfflineResources,
+} from "./studio-service-worker-offline";
 import {
   STUDIO_SERVICE_WORKER_MESSAGE,
   STUDIO_SERVICE_WORKER_RUNTIME_LIMITS,
@@ -262,7 +266,7 @@ async function handleNavigation(event: FetchEvent, routeClass: StudioServiceWork
     isolated: routeClass === "studio-navigation", shellUrls: manifest.shellUrls,
     readPreparedShell: routeClass === "studio-navigation" ? async () => {
       const ready = await hasPreparedStudioDrawingResources({
-        ...manifest, drawingUrls: manifest.offlineUrls,
+        ...manifest, origin: scope.location.origin, drawingUrls: manifest.offlineUrls,
         read: async (url) => {
           const request = manifest.shellUrls.includes(url) ? shellRequest(url) : new Request(url);
           const kind = classifyStudioServiceWorkerRequest({
@@ -299,14 +303,21 @@ async function installCriticalResources(): Promise<void> {
     const verified = await Promise.all(requests.map(async (request) => {
       const staged = await staging.match(request, { ignoreVary: true });
       if (!staged) throw new Error(`Critical resource missing from staging: ${request.url}`);
+      const pathname = new URL(request.url).pathname;
       const routeClass = classifyStudioServiceWorkerRequest({
         url: request.url, origin: scope.location.origin, method: "GET",
-        mode: manifest.shellUrls.includes(new URL(request.url).pathname) ? "navigate" : undefined,
+        mode: manifest.shellUrls.includes(pathname) ? "navigate" : undefined,
       });
-      const response = await fetchWithAssetHtmlRecovery(request, routeClass, staged);
-      if (!isStudioServiceWorkerResponseCacheable(response) || isAssetSpaFallback(request, routeClass, response)) {
+      const fetched = await fetchWithAssetHtmlRecovery(request, routeClass, staged);
+      if (!isStudioServiceWorkerResponseCacheable(fetched) || isAssetSpaFallback(request, routeClass, fetched)) {
         throw new Error(`Invalid critical resource response: ${request.url}`);
       }
+      const response = fetched.redirected
+        && isAllowedStandaloneOfflineHtmlRedirect(pathname, fetched, scope.location.origin)
+        ? new Response(await fetched.clone().arrayBuffer(), {
+            status: fetched.status, statusText: fetched.statusText, headers: new Headers(fetched.headers),
+          })
+        : fetched;
       return { request, response, routeClass };
     }));
     const cacheExisted = (await caches.keys()).includes(cacheNames.precache);
@@ -541,6 +552,7 @@ scope.addEventListener("message", (event) => {
     if (isStudioOfflineStatusMessage(data)) {
       event.waitUntil(hasPreparedStudioDrawingResources({
         ...manifest,
+        origin: scope.location.origin,
         drawingUrls: manifest.offlineUrls,
         read: async (resourceUrl) => {
           const request = manifest.shellUrls.includes(resourceUrl) ? shellRequest(resourceUrl) : new Request(resourceUrl);

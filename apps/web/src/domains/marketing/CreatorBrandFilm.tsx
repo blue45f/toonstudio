@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, Captions, Play, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Captions, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -20,18 +20,67 @@ function formatFilmTime(seconds: number): string {
   return `00:${String(seconds).padStart(2, "0")}`;
 }
 
-/**
- * 24초 브랜드 필름 재생기. 재생 전에는 포스터 이미지만 불러오고,
- * 챕터·자막·'이 기능 열기'·다운로드를 영상 가까이에 둔다.
- */
-export function CreatorBrandFilm({ copy, locale, hideHeading = false, controllerRef }: {
+export interface CreatorBrandFilmProps {
   readonly copy: CreatorHomeCopy;
   readonly locale: "ko" | "en";
   /** 페이지 히어로가 이미 같은 제목을 보여 줄 때 시각적 제목만 숨긴다(스크린 리더에는 유지). */
   readonly hideHeading?: boolean;
   /** 페이지의 재생 버튼이 포스터를 한 번 더 누르지 않고 바로 재생하도록 제어기를 노출한다. */
   readonly controllerRef?: Ref<CreatorBrandFilmController>;
-}) {
+  /**
+   * "player"는 /brand-film 전용 전체 재생기, "link-card"는 홈 등 보조 지면에서
+   * 중복 영상 임베드 대신 /product-tour와 /brand-film으로 바로 잇는 단일 카드다.
+   */
+  readonly presentation?: "player" | "link-card";
+}
+
+function CreatorBrandFilmLinkCard({ copy, hideHeading }: { readonly copy: CreatorHomeCopy; readonly hideHeading: boolean }) {
+  const bi = useBilingualLocalizer("domains.marketing.CreatorBrandFilm");
+  return (
+    <section className="mk-film mk-film--teaser" id="creator-film" aria-labelledby="creator-film-title" data-testid="creator-film-link-card">
+      <div className="mk-film__teaser-layout">
+        <div className={hideHeading ? "sr-only" : "mk-film__heading"}>
+          <p className="mk-eyebrow">{copy.filmEyebrow}</p>
+          <h2 id="creator-film-title" className="mk-h2" tabIndex={-1}>{copy.filmTitle}</h2>
+          <p className="mk-body">
+            {bi(
+              "전체 작업 흐름을 챕터별로 살펴보려면 4분 52초 제품 투어를, 핵심 분위기만 빠르게 보려면 24초 브랜드 필름을 열어 보세요.",
+              "Open the 4-minute 52-second product tour for a chapter-by-chapter walkthrough, or the 24-second brand film for a quick overview.",
+            )}
+          </p>
+          <div className="mk-film__teaser-actions">
+            <Link href="/product-tour" className="mk-button mk-button--primary">
+              <Play size={16} aria-hidden="true" />
+              {bi("4분 52초 제품 투어 보기", "Watch the 4m 52s product tour")}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+            <Link href="/brand-film" className="mk-button">
+              {bi("24초 브랜드 필름 보기", "Watch the 24s brand film")}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+        <Link href="/brand-film" className="mk-film__teaser-thumb" aria-label={copy.filmPlay}>
+          <img src={CREATOR_FILM.poster} width={1280} height={720} loading="lazy" decoding="async" alt="" />
+          <span className="mk-film__teaser-badge" aria-hidden="true">00:24</span>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * 24초 브랜드 필름 재생기. 재생 전에는 포스터 이미지만 불러오고,
+ * 챕터·자막·'이 기능 열기'·다운로드를 영상 가까이에 둔다.
+ */
+export function CreatorBrandFilm(props: CreatorBrandFilmProps) {
+  if (props.presentation === "link-card") {
+    return <CreatorBrandFilmLinkCard copy={props.copy} hideHeading={props.hideHeading ?? false} />;
+  }
+  return <CreatorBrandFilmPlayer {...props} />;
+}
+
+function CreatorBrandFilmPlayer({ copy, locale, hideHeading = false, controllerRef }: CreatorBrandFilmProps) {
   const bi = useBilingualLocalizer("domains.marketing.CreatorBrandFilm");
   const [mode, setMode] = useState<FilmMode>("poster");
   const [loading, setLoading] = useState(false);

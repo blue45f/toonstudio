@@ -62,10 +62,20 @@ export interface CreatorEngineQuickLink {
   readonly primary?: boolean;
 }
 
+export interface HomeGpuOllamaSpotlight {
+  readonly badge: BilingualCopy;
+  readonly title: BilingualCopy;
+  readonly detail: BilingualCopy;
+  readonly highlights: readonly BilingualCopy[];
+  readonly primaryCta: { readonly href: typeof COMPANION_DEVICES_ROUTE; readonly label: BilingualCopy };
+  readonly secondaryCta: { readonly href: typeof INTEGRATIONS_GUIDE_ROUTE; readonly label: BilingualCopy };
+}
+
 /** 실제 등록된 공개·스튜디오 경로 정본(marketing-destinations.test 검증 대상). */
 export const HONEST_COMPARE_ROUTE = "/about/compare" as const;
 export const TRY_STUDIO_ROUTE = "/studio" as const;
 export const COMPANION_DEVICES_ROUTE = "/devices" as const;
+export const INTEGRATIONS_GUIDE_ROUTE = "/integrations" as const;
 export const INFRASTRUCTURE_ARCHITECTURE_ROUTE = "/about/technology/infrastructure" as const;
 export const ENGINEERING_GUIDES_ROUTE = "/about/technology/guides" as const;
 export const COMPANION_DEVICES_MANUAL_ROUTE = "/about/technology/guides#companion-devices" as const;
@@ -115,6 +125,32 @@ export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
     },
   },
 ];
+
+/** 홈 `/` 기기 밴드 상단 플래그십 스포트라이트 — 집 PC 남는 GPU · 로컬 Ollama(LLaMA) 무료 연결. */
+export const HOME_GPU_OLLAMA_SPOTLIGHT: HomeGpuOllamaSpotlight = {
+  badge: { ko: "로컬 AI ₩0 · 집 PC 유휴 GPU", en: "$0 Local AI · Home PC Idle GPU" },
+  title: {
+    ko: "집 PC 남는 GPU · 로컬 Ollama(LLaMA) 무료 연결",
+    en: "Pair your idle home PC GPU & local Ollama (LLaMA) for free",
+  },
+  detail: {
+    ko: "외출 중 모바일·태블릿에서 집 데스크톱의 남는 GPU와 로컬 Ollama(LLaMA) 모델을 암호화 직결로 연결합니다. 클라우드 API 요금 ₩0으로 대사 다듬기와 3D·4K 렌더링을 처리하며 미공개 원고는 외부 서버로 보내지 않습니다.",
+    en: "Connect your mobile or tablet directly to your home desktop's idle GPU and local Ollama (LLaMA) models. Run dialogue drafts and 3D/4K rendering with $0 cloud AI fees while keeping unreleased manuscripts off external servers.",
+  },
+  highlights: [
+    { ko: "로컬 AI API 요금 ₩0", en: "$0 local AI API fees" },
+    { ko: "모바일 ↔ 집 PC 1클릭 페어링", en: "1-click mobile ↔ home PC pairing" },
+    { ko: "npx toonstudio gpu-pair --serve", en: "npx toonstudio gpu-pair --serve" },
+  ],
+  primaryCta: {
+    href: COMPANION_DEVICES_ROUTE,
+    label: { ko: "집 PC GPU · 기기 연결하기", en: "Connect home PC GPU & devices" },
+  },
+  secondaryCta: {
+    href: INTEGRATIONS_GUIDE_ROUTE,
+    label: { ko: "로컬 Ollama · CLI 연동 안내", en: "Local Ollama & CLI guide" },
+  },
+};
 
 /** 서랍 속 스마트폰이나 기존 입력 장비를 작업실 보조 도구로 연결하는 안내 목록. */
 export const COMPANION_HARDWARE_ITEMS: readonly CompanionHardwareItem[] = [
