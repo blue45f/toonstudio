@@ -14,6 +14,7 @@ import { HomeVisualJourneyStrip } from "./HomeVisualJourneyStrip";
 import { HomeVividHero } from "./HomeVividHero";
 import { HomeHonestCompareAndDevicesBand } from "./home-identity-proof/HomeHonestCompareAndDevicesBand";
 import { HomeTenSecondProofStrip } from "./home-identity-proof/HomeTenSecondProofStrip";
+import { HomeInteractiveWowShowcase } from "./wow-showcase/HomeInteractiveWowShowcase";
 import "./reference-creator-dashboard.css";
 import "./home-vivid.css";
 
@@ -141,6 +142,7 @@ export function ReferenceCreatorDashboard() {
 
       <HomeVisualJourneyStrip />
       <HomeTenSecondProofStrip />
+      <HomeInteractiveWowShowcase />
       <HomeHonestCompareAndDevicesBand />
 
       <details id="creator-start" data-home-band="continue" className="vivid-disclosure vivid-create-section">

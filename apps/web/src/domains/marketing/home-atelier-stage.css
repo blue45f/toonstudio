@@ -209,8 +209,9 @@
   inset-block-end: 0.625rem;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
   pointer-events: none;
 }
 
@@ -278,6 +279,7 @@
   z-index: 4;
   display: flex;
   flex-wrap: wrap;
+  max-inline-size: calc(100% - 1.25rem);
   gap: 0.35rem;
 }
 
@@ -418,11 +420,13 @@
   border: 1px solid color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-cool)) 22%, var(--color-line));
   border-radius: 1.5rem;
   background:
-    radial-gradient(62% 70% at 0% 0%, color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-cool)) 9%, transparent), transparent 62%),
-    radial-gradient(58% 66% at 100% 100%, color-mix(in oklch, var(--spectrum-pigment-character, var(--color-warn)) 10%, transparent), transparent 64%),
+    radial-gradient(62% 70% at 0% 0%, color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-cool)) 11%, transparent), transparent 62%),
+    radial-gradient(58% 66% at 100% 100%, color-mix(in oklch, var(--spectrum-pigment-character, var(--color-warn)) 11%, transparent), transparent 64%),
     var(--color-panel);
   color: var(--color-fg);
-  overflow: hidden;
+  overflow: clip;
+  min-width: 0;
+  max-inline-size: 100%;
 }
 
 .atelier-journey-band::before {
@@ -633,14 +637,18 @@
 
 @media (max-width: 1023px) {
   .atelier-journey-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .atelier-journey-preview { grid-template-columns: 1fr; }
+  .atelier-journey-preview { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
   .atelier-stage-figure { padding: 0.5rem; border-radius: 1.125rem; }
   .atelier-stage-modes { gap: 0.25rem; }
-  .atelier-stage-mode-btn { padding: 0.4rem 0.35rem; font-size: 0.72rem; }
+  .atelier-stage-mode-btn { padding: 0.4rem 0.35rem; font-size: 0.75rem; }
   .atelier-journey-band { padding: 0.85rem; border-radius: 1.125rem; }
-  .atelier-journey-steps { grid-template-columns: 1fr; }
+  .atelier-journey-steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 280px) {
+  .atelier-stage-modes { grid-template-columns: minmax(0, 1fr); }
+  .atelier-stage-figure, .atelier-journey-band { padding: 0.55rem; border-radius: 0.875rem; }
 }
 
 /* ── 3중 접근성 해제: reduced-motion / contrast / forced-colors ──────── */

@@ -20,6 +20,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { ATELIER_EDITORIAL_IMAGES } from "./reference-home-content";
 import "./home-atelier-stage.css";
+import "./home-interactive-canvas.css";
 import "./home-role-compass.css";
 
 interface VisualJourneyStep {
@@ -27,6 +28,7 @@ interface VisualJourneyStep {
   readonly number: string;
   readonly domain: "3d" | "draw" | "character" | "collab";
   readonly icon: typeof Box;
+  readonly spriteSrc: string;
   readonly href: string;
   readonly image: string;
   readonly imagePosition: string;
@@ -58,6 +60,7 @@ const VISUAL_JOURNEY_STEPS: readonly VisualJourneyStep[] = [
     number: "01",
     domain: "3d",
     icon: Box,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-bg3d.webp",
     href: "/studio/bg3d",
     image: ATELIER_EDITORIAL_IMAGES.pipelineThreeStage,
     imagePosition: "12% 50%",
@@ -97,6 +100,7 @@ const VISUAL_JOURNEY_STEPS: readonly VisualJourneyStep[] = [
     number: "02",
     domain: "draw",
     icon: PenTool,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-gpen.webp",
     href: "/studio/canvas",
     image: ATELIER_EDITORIAL_IMAGES.pipelineThreeStage,
     imagePosition: "50% 50%",
@@ -136,6 +140,7 @@ const VISUAL_JOURNEY_STEPS: readonly VisualJourneyStep[] = [
     number: "03",
     domain: "character",
     icon: Palette,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-watercolor.webp",
     href: "/studio/new?lane=blank",
     image: ATELIER_EDITORIAL_IMAGES.heroSunlitAtelier,
     imagePosition: "74% 48%",
@@ -175,6 +180,7 @@ const VISUAL_JOURNEY_STEPS: readonly VisualJourneyStep[] = [
     number: "04",
     domain: "collab",
     icon: MessageSquareText,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-bubble-sfx.webp",
     href: "/studio/comic",
     image: ATELIER_EDITORIAL_IMAGES.studioLiveCollabDesk,
     imagePosition: "52% 48%",
@@ -471,6 +477,9 @@ export function HomeVisualJourneyStrip() {
                   <span className="atelier-journey-step-num">
                     <Icon size={15} aria-hidden="true" />
                     <span>{step.number}</span>
+                  </span>
+                  <span className="atelier-journey-step-sprite" aria-hidden="true">
+                    <img src={step.spriteSrc} alt="" width={32} height={32} loading="lazy" decoding="async" />
                   </span>
                 </span>
                 <strong>{bi(step.ko.title, step.en.title)}</strong>

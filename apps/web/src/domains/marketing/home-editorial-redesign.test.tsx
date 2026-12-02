@@ -16,6 +16,8 @@ const ATELIER_STAGE_TSX = "apps/web/src/domains/marketing/HomeAtelierKeyVisualSt
 const JOURNEY_STRIP_TSX = "apps/web/src/domains/marketing/HomeVisualJourneyStrip.tsx";
 const VIVID_CSS = "apps/web/src/domains/marketing/home-vivid.css";
 const ATELIER_STAGE_CSS = "apps/web/src/domains/marketing/home-atelier-stage.css";
+const INTERACTIVE_CANVAS_CSS = "apps/web/src/domains/marketing/home-interactive-canvas.css";
+const ROLE_COMPASS_CSS = "apps/web/src/domains/marketing/home-role-compass.css";
 const DASHBOARD_CSS = "apps/web/src/domains/marketing/reference-creator-dashboard.css";
 const HERO_CSS = "apps/web/src/domains/marketing/reference-creator-dashboard-hero.css";
 const WOW_TSX = "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.tsx";
@@ -143,7 +145,14 @@ describe("모바일 우선 컬러풀 홈 재구성 회귀 계약", () => {
       expect(source, `${file} no = {} default props`).not.toMatch(/\)\s*:\s*[^=]*=\s*\{\s*\}/u);
     }
 
-    const zeroVioletCssFiles = [HERO_CSS, VIVID_CSS, ATELIER_STAGE_CSS, WOW_CSS];
+    const zeroVioletCssFiles = [
+      HERO_CSS,
+      VIVID_CSS,
+      ATELIER_STAGE_CSS,
+      WOW_CSS,
+      INTERACTIVE_CANVAS_CSS,
+      ROLE_COMPASS_CSS,
+    ];
     for (const file of zeroVioletCssFiles) {
       const css = readFileSync(file, "utf8");
       expect(css.split("\n").length, `${file} <= 800 lines`).toBeLessThanOrEqual(800);

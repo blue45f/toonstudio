@@ -399,7 +399,21 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
       } else if (src.startsWith("/brand/luminous-atelier-20261114/icon-")) {
         expect(img.closest(".rd-clarity-journey, .rd-v2-bento")).not.toBeNull();
       } else if (src.startsWith("/assets/studio/vibrant-sprites/")) {
-        expect(img.closest(".home-wow-showcase")).not.toBeNull();
+        const inAllowedSpriteSurface =
+          img.closest(".home-wow-showcase") !== null ||
+          img.closest(".atelier-stage-medallion-dock") !== null ||
+          img.closest(".atelier-journey-step-sprite") !== null;
+        expect(inAllowedSpriteSurface).toBe(true);
+        if (img.closest(".atelier-stage-medallion-dock") || img.closest(".atelier-journey-step-sprite")) {
+          expect(img.getAttribute("alt")).toBe("");
+          expect(
+            src === "/assets/studio/vibrant-sprites/tool-bg3d.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-gpen.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-watercolor.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-bubble-sfx.webp" ||
+              src === "/assets/studio/vibrant-sprites/tech-webgpu.webp",
+          ).toBe(true);
+        }
       } else if (src.startsWith("/brand/atelier-editorial/")) {
         expect(src).toMatch(/^\/brand\/atelier-editorial\/(?:pose-studio-character-card|city-of-gray-alley-panel)\.webp$/u);
       } else {
@@ -576,14 +590,24 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(root?.getAttribute("data-motion")).toBe("playing");
   });
 
-  it("검색·도움과 함께 세 가지 도구를 접고 두 홈 행동은 즉시 제공한다", async () => {
+  it("검색·도움과 함께 세 가지 도구를 접고 두 홈 행동과 라이브 체험 쇼케이스를 즉시 제공한다", async () => {
     await dashboard();
     const hero = screen.getByRole("region", { name: "상상한 장면을,나의 작품으로." });
     expect(within(hero).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create", "/discover"]);
     for (const selector of [".rd-idea-help", ".rd-luna-help", ".vivid-create-section", ".rd-more"]) {
       expect(document.querySelector<HTMLDetailsElement>(selector)?.open).toBe(false);
     }
-    expect(document.querySelector(".home-wow-showcase")).toBeNull();
+    const showcase = document.querySelector<HTMLElement>(".home-wow-showcase");
+    expect(showcase).not.toBeNull();
+    expect(showcase?.closest("details")).toBeNull();
+    const proofBand = document.querySelector<HTMLElement>('[data-home-identity-band="ten-second-proof"]');
+    expect(proofBand).not.toBeNull();
+    expect(
+      Boolean(proofBand && showcase && (proofBand.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    ).toBe(true);
+    expect(showcase?.querySelector("canvas")).not.toBeNull();
+    expect(showcase?.querySelector('[data-testid="hwow-curtain-slider"][role="slider"]')).not.toBeNull();
+    expect(showcase?.querySelector('[data-testid="hwow-preview-frame"][data-lighting]')).not.toBeNull();
     expect(completeAi).not.toHaveBeenCalled();
   });
 

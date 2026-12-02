@@ -130,7 +130,7 @@
       var(--color-panel) 58%
     );
   color: var(--color-fg);
-  overflow: hidden;
+  overflow: clip;
   transition:
     background-color var(--ts-motion-fast) var(--ts-motion-ease),
     border-color var(--ts-motion-fast) var(--ts-motion-ease),
@@ -277,6 +277,13 @@
 }
 
 /* 태블릿 (768px~1279px): 균형 패딩·유연한 그리드·44×44px 터치 타깃 보장 */
+@media (max-width: 639px) {
+  #main-content > * {
+    min-width: 0;
+    max-inline-size: 100%;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 1279px) {
   .site-header__inner {
     gap: 10px;
@@ -312,6 +319,20 @@
 }
 
 /* 실제 공통 메뉴가 연결된 Workspace의 새 기본 메뉴 버튼만 기존 5탭과 맞춘다. */
+html,
+body,
+#root,
+#main-content {
+  overflow-x: clip;
+}
+
+@media (min-width: 1536px) {
+  .site-header__inner,
+  .site-footer__inner {
+    max-width: var(--layout-content-app);
+  }
+}
+
 @media (max-width: 767px) {
   html,
   body,
