@@ -12,6 +12,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 import type {
   EducationAssignmentStatus,
+  EducationCanvasConnectionStatus,
+  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,
@@ -30,6 +32,8 @@ import type {
 
 export type {
   EducationAssignmentStatus,
+  EducationCanvasConnectionStatus,
+  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,

@@ -16,6 +16,8 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../../platform/database";
 import {
   educationAssignments,
+  educationCanvasConnections,
+  educationCanvasFeedbackDeliveries,
   educationClasses,
   educationClassInvites,
   educationClassMembers,
@@ -28,6 +30,8 @@ import {
 import { isAdminUser } from "../../server/app-config";
 import type {
   EducationAssignmentStatus,
+  EducationCanvasConnectionStatus,
+  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,
@@ -164,6 +168,34 @@ export interface EducationLicenseLedgerRecord {
   readonly updatedAt: Date;
 }
 
+export interface EducationCanvasConnectionRecord {
+  readonly id: string;
+  readonly institutionId: string;
+  readonly canvasBaseUrl: string;
+  readonly apiTokenEncrypted: string;
+  readonly status: EducationCanvasConnectionStatus;
+  readonly createdBy: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface EducationCanvasFeedbackDeliveryRecord {
+  readonly id: string;
+  readonly gradeId: string;
+  readonly submissionId: string;
+  readonly canvasCourseId: string;
+  readonly canvasAssignmentId: string;
+  readonly canvasUserId: string;
+  readonly feedbackHash: string;
+  readonly status: EducationCanvasFeedbackDeliveryStatus;
+  readonly canvasCommentId: string | null;
+  readonly errorMessage: string;
+  readonly attemptedAt: Date;
+  readonly sentAt: Date | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
 export type Stamped<T> = Omit<T, "createdAt" | "updatedAt"> & { id: string };
 
 export interface EducationStore {
@@ -276,6 +308,28 @@ export interface EducationStore {
     id: string,
     patch: Partial<EducationLicenseLedgerRecord>,
   ): Promise<EducationLicenseLedgerRecord | null>;
+
+  getCanvasConnectionByInstitution(
+    institutionId: string,
+  ): Promise<EducationCanvasConnectionRecord | null>;
+  createCanvasConnection(
+    record: Stamped<EducationCanvasConnectionRecord>,
+  ): Promise<EducationCanvasConnectionRecord>;
+  updateCanvasConnection(
+    id: string,
+    patch: Partial<EducationCanvasConnectionRecord>,
+  ): Promise<EducationCanvasConnectionRecord | null>;
+
+  findSentCanvasDelivery(
+    gradeId: string,
+    feedbackHash: string,
+  ): Promise<EducationCanvasFeedbackDeliveryRecord | null>;
+  createCanvasDelivery(
+    record: Stamped<EducationCanvasFeedbackDeliveryRecord>,
+  ): Promise<EducationCanvasFeedbackDeliveryRecord>;
+  listCanvasDeliveriesBySubmission(
+    submissionId: string,
+  ): Promise<EducationCanvasFeedbackDeliveryRecord[]>;
 }
 
 export const dbEducationStore: EducationStore = {
@@ -580,6 +634,63 @@ export const dbEducationStore: EducationStore = {
       .where(eq(educationLicenseLedger.id, id))
       .returning();
     return row ?? null;
+  },
+
+  async getCanvasConnectionByInstitution(institutionId) {
+    const [row] = await db
+      .select()
+      .from(educationCanvasConnections)
+      .where(eq(educationCanvasConnections.institutionId, institutionId))
+      .limit(1);
+    return row ?? null;
+  },
+  async createCanvasConnection(record) {
+    const now = new Date();
+    const [row] = await db
+      .insert(educationCanvasConnections)
+      .values({ ...record, createdAt: now, updatedAt: now })
+      .returning();
+    if (!row) throw new Error("education_canvas_connection_create_failed");
+    return row;
+  },
+  async updateCanvasConnection(id, patch) {
+    const [row] = await db
+      .update(educationCanvasConnections)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(educationCanvasConnections.id, id))
+      .returning();
+    return row ?? null;
+  },
+
+  async findSentCanvasDelivery(gradeId, feedbackHash) {
+    const [row] = await db
+      .select()
+      .from(educationCanvasFeedbackDeliveries)
+      .where(
+        and(
+          eq(educationCanvasFeedbackDeliveries.gradeId, gradeId),
+          eq(educationCanvasFeedbackDeliveries.feedbackHash, feedbackHash),
+          eq(educationCanvasFeedbackDeliveries.status, "sent"),
+        ),
+      )
+      .limit(1);
+    return row ?? null;
+  },
+  async createCanvasDelivery(record) {
+    const now = new Date();
+    const [row] = await db
+      .insert(educationCanvasFeedbackDeliveries)
+      .values({ ...record, createdAt: now, updatedAt: now })
+      .returning();
+    if (!row) throw new Error("education_canvas_delivery_create_failed");
+    return row;
+  },
+  async listCanvasDeliveriesBySubmission(submissionId) {
+    return db
+      .select()
+      .from(educationCanvasFeedbackDeliveries)
+      .where(eq(educationCanvasFeedbackDeliveries.submissionId, submissionId))
+      .orderBy(desc(educationCanvasFeedbackDeliveries.createdAt));
   },
 };
 
