@@ -153,6 +153,7 @@ export function WorkFxPanel({
             href={`/music?workId=${encodeURIComponent(work.id)}`}
             target="_blank"
             rel="noopener noreferrer"
+            title="OST: 오리지널 사운드트랙(Original Soundtrack) — 작품의 주제가·삽입곡 등 공식 음원이에요."
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-sm font-medium text-accent hover:bg-accent/10 focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Music4 size={15} aria-hidden />

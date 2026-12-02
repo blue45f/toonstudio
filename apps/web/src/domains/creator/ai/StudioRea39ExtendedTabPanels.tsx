@@ -384,7 +384,7 @@ export function StudioRea39ExtendedTabPanels({
           className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
         >
           <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1" data-tooltip="OST: 오리지널 사운드트랙(Original Soundtrack) — 작품의 주제가·삽입곡 등 공식 음원이에요.">
               <Music className="size-3 text-accent" aria-hidden="true" />
               Tripo3D/Meshy/HeroForge 3D 프롭 · Suno OST · ElevenLabs 더빙 · MANGA Plus OSMU
             </span>

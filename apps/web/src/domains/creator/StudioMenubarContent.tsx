@@ -1653,7 +1653,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             title={
               collaborationDocumentLocked
                 ? collaborationLockMessage()
-                : "2D와 3D를 함께 다루는 DCC 작업 공간이에요. 메시 편집, 불리언, 샷과 잉크, CAD, 스컬프트, 옷감, .toon3d 파일을 다뤄요."
+                : "2D와 3D를 함께 다루는 DCC(디지털 콘텐츠 제작 · Digital Content Creation) 작업 공간이에요. 메시 편집, 불리언, 샷과 잉크, CAD, 스컬프트, 옷감, .toon3d 파일을 다뤄요."
             }
             data-studio-hybrid-dcc-open="true"
           >

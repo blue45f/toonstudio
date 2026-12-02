@@ -294,6 +294,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
             <button
               key={tab.id} id={`${uid}-tab-${tab.id}`} data-testid={`planner-tab-${tab.id}`}
               type="button" role="tab" aria-selected={selected} aria-controls={`${uid}-panel-${tab.id}`}
+              data-tooltip={tab.id === "paywall" ? "MG: 최소보장금(Minimum Guarantee) — 플랫폼이 작가에게 미리 보장하는 최소 수익이에요. 회수된 뒤에는 RS(수익 배분)로 정산해요." : undefined}
               onClick={() => selectTab(tab.id)} className={`${TAB_BTN} ${selected ? SOLID_ACTIVE : IDLE_TONE}`}
             >
               {tab.icon}
@@ -360,7 +361,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                 <h3 className="text-xs font-bold text-fg">
                   {pick(`유료 미리보기 ${paywallResult.previewSteps.length}화 단계별 전환 퍼널 (추정)`, `${paywallResult.previewSteps.length}-Episode Paid Preview Funnel (Estimate)`)}
                 </h3>
-                <span data-testid="mg-status-pill" className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mgStatusTone(paywallResult.mgRecoupmentStatus)}`}>
+                <span data-testid="mg-status-pill" data-tooltip="MG: 최소보장금(Minimum Guarantee) — 플랫폼이 작가에게 미리 보장하는 최소 수익이에요. 회수된 뒤에는 RS(수익 배분)로 정산해요." className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mgStatusTone(paywallResult.mgRecoupmentStatus)}`}>
                   {mgStatusLabel(paywallResult.mgRecoupmentStatus, paywallResult.mgRecoupmentMonths, isEn)}
                 </span>
               </div>

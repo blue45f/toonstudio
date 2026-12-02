@@ -331,6 +331,9 @@ describe("5. StudioCreatorMonetizationPanel UI 인터랙션 및 접근성 검증
     expect(screen.getByTestId("monetization-estimate-badge").textContent).toContain("추정");
     expect(screen.getAllByRole("tab")).toHaveLength(3);
     expect(screen.getByTestId("planner-tab-paywall").getAttribute("aria-selected")).toBe("true");
+    // 약어 MG는 처음 나오는 탭과 상태 알림에서 풀네임을 밝혀야 한다.
+    expect(screen.getByTestId("planner-tab-paywall").getAttribute("data-tooltip")).toContain("MG: 최소보장금");
+    expect(screen.getByTestId("mg-status-pill").getAttribute("data-tooltip")).toContain("MG: 최소보장금");
     expect(screen.getByTestId("tabpanel-paywall")).toBeTruthy();
     expect(screen.getByTestId("paywall-step-5")).toBeTruthy();
   });
