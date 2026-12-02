@@ -25,6 +25,7 @@ import {
   FIVE_AXIS_RUBRIC_SPECS,
   type RubricAxisId,
 } from "./classroom-critique-catalog";
+import { EducationPortfolioExportSection } from "./EducationPortfolioExportSection";
 import {
   parseClassroomPlan,
   type ClassroomPlan,
@@ -735,8 +736,7 @@ export function EducationClassroomPanel({
       )}
 
       <div className="academy-education-plan-sync">
-        <h4>{bt("수업 계획 서버 동기화", "Lesson plan server sync")}</h4>
-        <p className="learn-small">
+        <h4>{bt("수업 계획 서버 동기화", "Lesson plan server sync")}</h4>        <p className="learn-small">
           {serverPlan
             ? bt(
               `서버 계획: ${serverPlan.name} · 개정 ${serverPlan.revision} · ${serverPlan.updatedAt.slice(0, 10)}`,
@@ -772,6 +772,11 @@ export function EducationClassroomPanel({
           )}
         </div>
       </div>
+
+      <EducationPortfolioExportSection
+        classId={classId}
+        isStudent={isStudent}
+      />
     </section>
   );
 }

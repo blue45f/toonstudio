@@ -19,6 +19,10 @@ const {
   sendEducationCanvasFeedback,
   saveEducationLessonPlan,
   postEducationLtiScore,
+  fetchEducationPortfolioExports,
+  requestEducationPortfolioExport,
+  downloadEducationPortfolioExport,
+  saveEducationPortfolioFile,
   getAuthUserId,
   koOnly,
 } = vi.hoisted(() => ({
@@ -34,6 +38,10 @@ const {
   sendEducationCanvasFeedback: vi.fn(),
   saveEducationLessonPlan: vi.fn(),
   postEducationLtiScore: vi.fn(),
+  fetchEducationPortfolioExports: vi.fn(),
+  requestEducationPortfolioExport: vi.fn(),
+  downloadEducationPortfolioExport: vi.fn(),
+  saveEducationPortfolioFile: vi.fn(),
   getAuthUserId: vi.fn(),
   koOnly: (ko: string) => ko,
 }));
@@ -51,6 +59,10 @@ vi.mock("@/platform/education-client", () => ({
   sendEducationCanvasFeedback,
   saveEducationLessonPlan,
   postEducationLtiScore,
+  fetchEducationPortfolioExports,
+  requestEducationPortfolioExport,
+  downloadEducationPortfolioExport,
+  saveEducationPortfolioFile,
 }));
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
@@ -158,6 +170,7 @@ describe("EducationClassroomPanel", () => {
     fetchEducationAssignments.mockResolvedValue({ items: [ASSIGNMENT] });
     fetchEducationLessonPlan.mockResolvedValue({ plan: null });
     fetchEducationSubmissions.mockResolvedValue({ items: [SUBMISSION] });
+    fetchEducationPortfolioExports.mockResolvedValue({ items: [] });
   });
 
   afterEach(() => {
@@ -379,6 +392,163 @@ describe("EducationClassroomPanel", () => {
       expect(postEducationLtiScore).toHaveBeenCalledWith("submission-1");
       expect(screen.getByText("LMS에 점수를 보냈어요. 80점 / 100점")).not.toBeNull();
     });
+  });
+
+  it("학생은 자기 포트폴리오만 요청할 수 있고, 만드는 중인 작업이 보인다", async () => {
+    getAuthUserId.mockReturnValue("student-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("student-1", "student")],
+    });
+    const pendingJob = {
+      id: "export-1",
+      classId: "class-1",
+      studentId: "student-1",
+      requestedBy: "student-1",
+      kind: "personal",
+      assignmentIds: null,
+      fromWeek: null,
+      toWeek: null,
+      status: "pending",
+      fileSha256: null,
+      fileSizeBytes: null,
+      error: "",
+      expiresAt: null,
+      createdAt: "2026-12-02T00:00:00.000Z",
+      updatedAt: "2026-12-02T00:00:00.000Z",
+    };
+    requestEducationPortfolioExport.mockResolvedValue({ export: pendingJob });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByText("포트폴리오 서버 내보내기")).not.toBeNull(),
+    );
+    expect(
+      screen.queryByRole("option", { name: "반 전체" }),
+    ).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "포트폴리오 내보내기 요청" }),
+    );
+
+    await waitFor(() =>
+      expect(requestEducationPortfolioExport).toHaveBeenCalledWith("class-1", {
+        kind: "personal",
+        fromWeek: undefined,
+        toWeek: undefined,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("만드는 중…")).not.toBeNull(),
+    );
+  });
+
+  it("강사는 반 전체 포트폴리오를 주차 범위로 요청하고 준비되면 ZIP을 내려받는다", async () => {
+    getAuthUserId.mockReturnValue("instructor-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("instructor-1", "instructor")],
+    });
+    const readyJob = {
+      id: "export-2",
+      classId: "class-1",
+      studentId: null,
+      requestedBy: "instructor-1",
+      kind: "class",
+      assignmentIds: null,
+      fromWeek: 2,
+      toWeek: 4,
+      status: "ready",
+      fileSha256: "a".repeat(64),
+      fileSizeBytes: 1234,
+      error: "",
+      expiresAt: "2026-12-03T00:00:00.000Z",
+      createdAt: "2026-12-02T00:00:00.000Z",
+      updatedAt: "2026-12-02T00:00:00.000Z",
+    };
+    const pendingJob = { ...readyJob, status: "pending", expiresAt: null };
+    requestEducationPortfolioExport.mockResolvedValue({ export: pendingJob });
+    const blob = new Blob(["PK"], { type: "application/zip" });
+    downloadEducationPortfolioExport.mockResolvedValue({
+      fileName: "toonstudio-portfolio-class-20261202.zip",
+      blob,
+    });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByText("포트폴리오 서버 내보내기")).not.toBeNull(),
+    );
+
+    fireEvent.change(screen.getByLabelText("내보내기 범위"), {
+      target: { value: "class" },
+    });
+    fireEvent.change(screen.getByLabelText("시작 주차"), {
+      target: { value: "2" },
+    });
+    fireEvent.change(screen.getByLabelText("끝 주차"), {
+      target: { value: "4" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "포트폴리오 내보내기 요청" }),
+    );
+
+    await waitFor(() =>
+      expect(requestEducationPortfolioExport).toHaveBeenCalledWith("class-1", {
+        kind: "class",
+        fromWeek: 2,
+        toWeek: 4,
+      }),
+    );
+
+    fetchEducationPortfolioExports.mockResolvedValue({ items: [readyJob] });
+    await waitFor(
+      () =>
+        expect(screen.getByRole("button", { name: "ZIP 내려받기" })).not.toBeNull(),
+      { timeout: 5_000 },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "ZIP 내려받기" }));
+
+    await waitFor(() =>
+      expect(downloadEducationPortfolioExport).toHaveBeenCalledWith("export-2"),
+    );
+    await waitFor(() =>
+      expect(saveEducationPortfolioFile).toHaveBeenCalledWith(
+        "toonstudio-portfolio-class-20261202.zip",
+        blob,
+      ),
+    );
+  });
+
+  it("준비된 내보내기가 있으면 처음부터 내려받기 버튼이 보인다", async () => {
+    getAuthUserId.mockReturnValue("student-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("student-1", "student")],
+    });
+    fetchEducationPortfolioExports.mockResolvedValue({
+      items: [
+        {
+          id: "export-3",
+          classId: "class-1",
+          studentId: "student-1",
+          requestedBy: "student-1",
+          kind: "personal",
+          assignmentIds: null,
+          fromWeek: null,
+          toWeek: null,
+          status: "ready",
+          fileSha256: "b".repeat(64),
+          fileSizeBytes: 999,
+          error: "",
+          expiresAt: "2026-12-03T00:00:00.000Z",
+          createdAt: "2026-12-02T00:00:00.000Z",
+          updatedAt: "2026-12-02T00:00:00.000Z",
+        },
+      ],
+    });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "ZIP 내려받기" })).not.toBeNull(),
+    );
+    expect(screen.getByText(/준비됨/)).not.toBeNull();
   });
 
   it("수업 계획을 서버에 저장하고 서버 계획을 이 기기에 불러올 수 있다", async () => {
