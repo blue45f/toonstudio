@@ -8,6 +8,7 @@ import type { PlatformId, Title, WorkType } from "@/shared/lib/types";
 
 import { AdSlot } from "@/shared/components/ad-slot";
 import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { CountUp } from "@/shared/components/count-up";
 import { Container } from "@/shared/components/section";
@@ -23,6 +24,7 @@ import {
 } from "./discover-tag-trigger-finder";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { genreColor } from "@/shared/lib/genre-color";
 import { catalogDiscoveryHref, parseCatalogDiscoveryState, writeCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -243,25 +245,19 @@ export function ExplorePage() {
   const hasFilter =
     sortExplicit || activeFilters > 0 || trimmedLocalQuery.length > 0 || hasTagTriggerFilter;
 
-  // 무한 스크롤 — 하단 센티넬이 보이면 자동으로 다음 페이지 로드(더보기 버튼 누를 필요 없음).
-  // useInView는 1회용이라 부적합 → 반복 트리거 IntersectionObserver를 직접 둔다. 버튼은 a11y/수동 폴백으로 유지.
+  // 공용 무한 스크롤 훅 — 하단 센티넬이 뷰포트에 가까워지면 다음 배치를 부드럽게 이어 불러온다.
   const hasMore = results.length > shown.length;
-  const loaderRef = useRef<HTMLDivElement>(null);
-  const showMoreRef = useRef(showMore);
-  showMoreRef.current = showMore;
-  useEffect(() => {
-    const node = loaderRef.current;
-    if (!node || !hasMore || typeof IntersectionObserver === "undefined")
-      return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && !loading) showMoreRef.current();
-      },
-      { rootMargin: "800px 0px" },
-    );
-    io.observe(node);
-    return () => io.disconnect();
-  }, [hasMore, loading]);
+  const {
+    sentinelRef: exploreSentinelRef,
+    isEnd: isExploreEnd,
+    triggerManualLoad: triggerExploreLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore,
+    isLoading: loading,
+    disabled: Boolean(error),
+    itemCount: shown.length,
+    onLoadMore: showMore,
+  });
 
   return (
     <PageEntrance variant="pop">
@@ -526,20 +522,17 @@ export function ExplorePage() {
                 />
               ))}
             </div>
-            {hasMore && (
-              <div ref={loaderRef} className="mt-10 flex justify-center">
-                <button
-                  type="button"
-                  onClick={showMore}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-5 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-                >
-                  {loading ? bt("불러오는 중…", "Loading…") : bt("더 보기", "Show more")}
-                  <span className="numeral tabular-nums text-fg-3">
-                    {shown.length} / {results.length}
-                  </span>
-                </button>
-              </div>
-            )}
+            <InfiniteScrollFooter
+              sentinelRef={exploreSentinelRef}
+              hasMore={hasMore}
+              isLoading={loading}
+              isEnd={isExploreEnd}
+              onLoadMore={triggerExploreLoadMore}
+              loadMoreLabel={bt("더 보기", "Show more")}
+              shownCount={shown.length}
+              totalCount={results.length}
+              className="mt-10"
+            />
           </>
         ) : (
           <div className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-line bg-card p-8 text-center sm:p-12">
