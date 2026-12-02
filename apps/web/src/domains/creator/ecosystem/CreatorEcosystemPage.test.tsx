@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CreatorEcosystemPage } from "./CreatorEcosystemPage";
+import { SAMPLE_ILLUSTRATIONS } from "./creator-ecosystem-model";
 
 function renderPage() {
   return render(
@@ -52,6 +53,21 @@ describe("CreatorEcosystemPage", () => {
     expect(screen.getByRole("tabpanel").id).toBe("ecosystem-beta");
     fireEvent.click(screen.getByRole("tab", { name: "원고 검수" }));
     expect(within(screen.getByRole("tabpanel")).getByRole("textbox")).toHaveProperty("value", "{\"draft\":true}");
+  });
+
+  it("샘플마다 마켓이 읽는 검색어로 선택한 배경을 전달한다", () => {
+    window.history.replaceState(null, "", "/#ecosystem-illustrations");
+    renderPage();
+    const links = within(screen.getByRole("tabpanel")).getAllByRole("link", { name: "마켓에서 배경으로 사용" });
+    expect(links).toHaveLength(8);
+    const destinations = links.map((link) => new URL(link.getAttribute("href") ?? "", window.location.origin));
+    for (const destination of destinations) {
+      expect(destination.pathname).toBe("/market/browse");
+      expect(destination.searchParams.get("kind")).toBe("asset");
+      expect(destination.searchParams.has("search")).toBe(false);
+    }
+    expect(destinations.map((destination) => destination.searchParams.get("q")))
+      .toEqual(SAMPLE_ILLUSTRATIONS.map((sample) => sample.marketSearch));
   });
 
   it("다른 화면의 해시 링크로 들어오면 그 구역을 연다", () => {

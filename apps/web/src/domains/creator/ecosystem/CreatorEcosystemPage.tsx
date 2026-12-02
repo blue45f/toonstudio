@@ -374,7 +374,7 @@ export function CreatorEcosystemPage() {
                 <p className="mt-2 text-xs leading-5 text-fg-3">{work.summary}</p>
                 <p className="mt-3 text-xs font-bold text-fg-3">{work.reviewLabel}</p>
                 <Link
-                  to={`/market/browse?kind=asset&search=${encodeURIComponent(work.marketSearch)}`}
+                  to={`/market/browse?kind=asset&q=${encodeURIComponent(work.marketSearch)}`}
                   className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} mt-4 w-full"), { v0: String(BUTTON) })}
                 >
                   <PackagePlus size={15} />
