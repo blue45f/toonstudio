@@ -43,6 +43,7 @@ import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
 import { StudioNextGenInnovationsStrip } from "./StudioNextGenInnovationsStrip";
 
+import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -532,7 +533,10 @@ export function StudioCompetitorBenchmarkPage() {
         {/* 7. 저장소 구현 4대 핵심 아키텍처 */}
         <StudioNextGenInnovationsStrip locale={locale} />
 
-        {/* 7. 관련 허브 이동 */}
+        {/* 7-B. UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 */}
+        <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
+
+        {/* 8. 관련 허브 이동 */}
         <nav
           aria-label={copy.footerNavAria}
           className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-panel p-5"

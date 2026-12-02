@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Target }
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
 import { CompetitorTrademarkDisclaimer } from "./components/CompetitorTrademarkDisclaimer";
+import { UiUxDesignComparisonSection } from "./components/UiUxDesignComparisonSection";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import {
   COMPARISON_AXES,
@@ -388,6 +389,8 @@ export function CompetitorComparisonPage() {
           ))}
         </div>
       </section>
+
+      <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
 
       <DocumentDownloadSection
         document={buildCompetitorComparisonDocument(locale)}

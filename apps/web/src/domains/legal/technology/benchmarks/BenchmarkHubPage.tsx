@@ -27,6 +27,7 @@ import {
 import { GlobalCompetitorLandscapeSection } from "./GlobalCompetitorLandscapeSection";
 
 import { CompetitorTrademarkDisclaimer } from "@/domains/marketing/public/competitor-trademark-disclaimer";
+import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
@@ -255,6 +256,9 @@ export function BenchmarkHubPage() {
 
       {/* 4모드 버전 비교(스플릿 커튼·어니언 스킨·AI 검수 핀) 및 1컷 6정거장 지하철 노선도 인스펙터 */}
       <AtelierBeforeAfterSplitCurtain locale={locale} className="mt-10 sm:mt-12" />
+
+      {/* UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 */}
+      <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
 
       {/* 5대 세부 벤치마크 카드 */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">
