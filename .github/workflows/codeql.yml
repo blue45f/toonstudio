@@ -58,3 +58,56 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{ matrix.language }}"
+
+  analyze-swift:
+    name: Analyze (swift)
+    runs-on: macos-15
+    # Swift는 default setup 자동 빌드(autobuild)로는 빌드할 수 없어 수동 빌드로만 분석한다.
+    # 원인: Xcode 프로젝트가 깨끗한 체크아웃에는 없는 Capacitor 생성물
+    # (App/App/public, App/App/capacitor.config.json, App/App/config.xml — 모두
+    # apps/mobile/ios/.gitignore 대상)과 pnpm 설치 뒤에만 생기는
+    # node_modules/.pnpm 경로의 SPM 의존성(CapApp-SPM)을 참조한다. 자동 빌드는
+    # xcodebuild만 실행하고 pnpm install·cap sync ios를 먼저 돌릴 수 없어
+    # 2026-09-18 default setup Swift 구성에서 빌드가 실패했다. 수동 빌드에서는
+    # 이 두 전처리 단계를 명시적으로 실행한다.
+    # macOS 러너 비용이 Linux의 10배이고 Swift 코드가 4개 파일(Capacitor 래퍼)에
+    # 불과해 PR마다 돌리지 않고 main push와 주간 스케줄에서만 분석한다.
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Sync iOS project
+        # cap sync ios가 webDir(shell/)을 App/App/public으로 복사하고
+        # capacitor.config.json·config.xml을 만든다. 없으면 xcodebuild가
+        # 참조 파일을 찾지 못해 실패한다.
+        run: pnpm --filter @toonstudio/mobile run ios:prepare
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: swift
+          build-mode: manual
+      - name: Build iOS app
+        run: |
+          xcodebuild build \
+            -project apps/mobile/ios/App/App.xcodeproj \
+            -target App \
+            -configuration Debug \
+            -sdk iphoneos \
+            CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          category: "/language:swift"
