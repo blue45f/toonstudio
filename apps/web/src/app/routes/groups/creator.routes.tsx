@@ -4,6 +4,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { studioRoutePath } from "@/domains/creator/studio-route-registry";
 import { defineAppRoutes } from "../app-route-definition";
+import { StudioEntryRedirect } from "./LegacyCanvasRedirect";
 import { creatorCharacterAliasRoutes } from "./creator-character-alias-routes";
 import {
   CharacterShaperLandingPage, CreatorEnvironmentGuidePage, CreatorEcosystemPage,
@@ -66,7 +67,7 @@ export const creatorRoutes = defineAppRoutes([
   { id: "creator-studio-assets-brush-edit", path: studioRoutePath("asset-brush-edit"), element: <StudioBrushLabPage /> },
   { id: "creator-studio-assets-character-new", path: studioRoutePath("asset-character-new"), element: <CharacterShaperLandingPage /> },
   { id: "creator-studio-assets-audio", path: studioRoutePath("asset-audio"), element: <StudioMusicPage /> },
-  { id: "creator-studio-assets-3d", path: studioRoutePath("asset-3d"), element: <Navigate to="/studio/bg3d" replace /> },
+  { id: "creator-studio-assets-3d", path: studioRoutePath("asset-3d"), element: <StudioEntryRedirect pathname="/studio/bg3d" /> },
   { id: "creator-studio-templates", path: studioRoutePath("templates"), element: <StudioTemplatesPage /> },
   // Canonical document identities bridge losslessly into the established editor authority.
   { id: "creator-studio-project-document", path: studioRoutePath("project-document"), element: <StudioDocumentWorkspaceRoute /> },
