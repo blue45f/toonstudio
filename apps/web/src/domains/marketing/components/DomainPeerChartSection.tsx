@@ -2,8 +2,8 @@
  * 도메인 서비스 간 2~4종 상호 비교(Peer-to-Peer) 인터랙티브 컨트롤 & 전체 축 매트릭스 섹션.
  */
 
-import { Award, ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
-import { useId, type CSSProperties, type ReactElement } from "react";
+import { Award, BarChart3, ChevronDown, Plus, Radar, SlidersHorizontal, X } from "lucide-react";
+import { useId, useState, type CSSProperties, type ReactElement } from "react";
 
 import {
   DOMAIN_MAX_COMPARE_SLOTS,
@@ -20,8 +20,11 @@ import {
   type DomainServiceProfile,
 } from "./domain-peer-benchmark-types";
 import { DomainPeerGroupedBarSvg } from "./DomainPeerGroupedBarSvg";
+import { DomainPeerRadarChart } from "./DomainPeerRadarChart";
 
 import { cn } from "@/shared/lib/utils";
+
+type ChartViewMode = "both" | "radar" | "bars";
 
 export interface DomainPeerChartSectionProps {
   readonly locale: DomainBenchmarkLocale;
@@ -64,6 +67,12 @@ const COPY = {
     kpiWins: (n: number) => `우위 ${n}축`,
     kpiParity: "균형 비교",
     matrixFoldHint: "상세 표 접기 · 펼치기",
+    viewSwitchAria: "비교 차트 보기 전환",
+    viewBoth: "레이더 + 막대",
+    viewRadar: "다축 레이더",
+    viewBars: "막대 비교",
+    radarTitlePrefix: "다축 레이더 능력 프로필: ",
+    radarRegionAria: "서비스 상호 비교 다축 레이더 SVG 차트",
   },
   en: {
     eyebrow: "PEER-TO-PEER COMPARATOR · 2 TO 4 SERVICES",
@@ -92,25 +101,21 @@ const COPY = {
     kpiWins: (n: number) => `${n} top axes`,
     kpiParity: "Balanced peer",
     matrixFoldHint: "Expand or collapse detail table",
+    viewSwitchAria: "Switch comparison chart view",
+    viewBoth: "Radar + Bars",
+    viewRadar: "Radar Only",
+    viewBars: "Bars Only",
+    radarTitlePrefix: "Multi-axis radar capability profile for: ",
+    radarRegionAria: "Interactive multi-axis peer radar SVG chart",
   },
 } as const;
 
 export function DomainPeerChartSection(props: DomainPeerChartSectionProps): ReactElement {
-  const {
-    locale,
-    testIdPrefix,
-    axes,
-    allServices,
-    selectedServices,
-    presets,
-    activePresetId,
-    liveMessage,
-    onSelectPreset,
-    onToggleService,
-  } = props;
+  const { locale, testIdPrefix, axes, allServices, selectedServices, presets, activePresetId, liveMessage, onSelectPreset, onToggleService } = props;
   const copy = COPY[locale];
   const headingId = useId();
   const selectId = useId();
+  const [chartView, setChartView] = useState<ChartViewMode>("both");
 
   const selectedIds = new Set(selectedServices.map((s) => s.id));
   const availableToAdd = allServices.filter((s) => !selectedIds.has(s.id));
@@ -118,19 +123,13 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
   const canRemove = selectedServices.length > DOMAIN_MIN_COMPARE_SLOTS;
 
   return (
-    <section
-      aria-labelledby={headingId}
-      data-testid={`${testIdPrefix}-comparator-section`}
-      className="dpb-card rounded-2xl p-5 sm:p-7 space-y-6"
-    >
+    <section aria-labelledby={headingId} data-testid={`${testIdPrefix}-comparator-section`} className="dpb-card rounded-2xl p-5 sm:p-7 space-y-6">
       <div className="space-y-2">
         <p className="dpb-eyebrow text-xs font-bold uppercase flex items-center gap-1.5">
           <SlidersHorizontal size={14} aria-hidden="true" />
           <span>{copy.eyebrow}</span>
         </p>
-        <h2 id={headingId} className="dpb-ink text-xl sm:text-2xl font-bold tracking-tight [text-wrap:balance]">
-          {copy.title}
-        </h2>
+        <h2 id={headingId} className="dpb-ink text-xl sm:text-2xl font-bold tracking-tight [text-wrap:balance]">{copy.title}</h2>
         <p className="dpb-muted text-sm leading-relaxed max-w-3xl">{copy.subtitle}</p>
       </div>
 
@@ -144,15 +143,10 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
               data-testid={`${testIdPrefix}-preset-${preset.id}`}
               aria-pressed={isActive}
               onClick={() => onSelectPreset(preset.id)}
-              className={cn(
-                "dpb-interactive min-h-11 rounded-xl px-3.5 py-2.5 text-left enabled:active:scale-[0.98]",
-                isActive ? "dpb-chip-active" : "dpb-chip",
-              )}
+              className={cn("dpb-interactive min-h-11 rounded-xl px-3.5 py-2.5 text-left enabled:active:scale-[0.98]", isActive ? "dpb-chip-active" : "dpb-chip")}
             >
               <span className="block text-xs font-bold">{pickDomainText(preset.label, locale)}</span>
-              <span className="mt-0.5 block text-[11px] leading-snug opacity-85">
-                {pickDomainText(preset.description, locale)}
-              </span>
+              <span className="mt-0.5 block text-[11px] leading-snug opacity-85">{pickDomainText(preset.description, locale)}</span>
             </button>
           );
         })}
@@ -269,20 +263,69 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
         })}
       </div>
 
-      <div className="dpb-scroll-wrap">
+      <div className="space-y-4">
         <div
-          role="region"
-          aria-label={copy.svgRegionAria}
-          className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
+          role="group"
+          aria-label={copy.viewSwitchAria}
+          data-testid={`${testIdPrefix}-chart-view-toggle`}
+          className="dpb-view-switch inline-flex flex-wrap gap-1 rounded-2xl p-1.5"
         >
-          <DomainPeerGroupedBarSvg
-            locale={locale}
-            testIdPrefix={testIdPrefix}
-            axes={axes}
-            selectedServices={selectedServices}
-            titlePrefix={copy.svgTitlePrefix}
-            descText={copy.svgDesc}
-          />
+          {([
+            ["both", copy.viewBoth, Radar],
+            ["radar", copy.viewRadar, Radar],
+            ["bars", copy.viewBars, BarChart3],
+          ] as const).map(([mode, label, Icon]) => {
+            const active = chartView === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                data-testid={`${testIdPrefix}-chart-view-${mode}`}
+                aria-pressed={active}
+                onClick={() => setChartView(mode)}
+                className={cn(
+                  "dpb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold",
+                  active ? "dpb-view-switch-btn-active" : "dpb-view-switch-btn",
+                )}
+              >
+                <Icon size={14} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={cn("grid gap-4", chartView === "both" ? "xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]" : "grid-cols-1")}>
+          {chartView !== "bars" ? (
+            <div role="region" aria-label={copy.radarRegionAria} className="dpb-svg-frame rounded-xl p-4">
+              <DomainPeerRadarChart
+                locale={locale}
+                testIdPrefix={testIdPrefix}
+                axes={axes}
+                selectedServices={selectedServices}
+                titlePrefix={copy.radarTitlePrefix}
+                descText={copy.svgDesc}
+              />
+            </div>
+          ) : null}
+          {chartView !== "radar" ? (
+            <div className="dpb-scroll-wrap">
+              <div
+                role="region"
+                aria-label={copy.svgRegionAria}
+                className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
+              >
+                <DomainPeerGroupedBarSvg
+                  locale={locale}
+                  testIdPrefix={testIdPrefix}
+                  axes={axes}
+                  selectedServices={selectedServices}
+                  titlePrefix={copy.svgTitlePrefix}
+                  descText={copy.svgDesc}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 

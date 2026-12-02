@@ -124,6 +124,42 @@ describe("ToonStudio introduction route family", () => {
       "가상 오피스·공간 협업 서비스 6종 상호 비교",
       "가상 오피스 비교",
     ],
+    [
+      "legal-about-technology-story-benchmarks",
+      "/about/technology/story-benchmarks",
+      "스토리 기획·세계관 바이블·콘티 서비스 9종 상호 비교",
+      "스토리·콘티 비교",
+    ],
+    [
+      "legal-about-technology-lettering-benchmarks",
+      "/about/technology/lettering-benchmarks",
+      "식자·말풍선·SFX·다국어 현지화 도구 8종 상호 비교",
+      "식자·현지화 비교",
+    ],
+    [
+      "legal-about-technology-publish-benchmarks",
+      "/about/technology/publish-benchmarks",
+      "출판 프리플라이트·자동 슬라이싱·Rights BOM 검수 7종 비교",
+      "출판·권리 비교",
+    ],
+    [
+      "legal-about-technology-runtime-benchmarks",
+      "/about/technology/runtime-benchmarks",
+      "성능·오프라인·멀티기기·로컬 GPU 런타임 8종 비교",
+      "성능·로컬 GPU 비교",
+    ],
+    [
+      "legal-about-technology-monetization-benchmarks",
+      "/about/technology/monetization-benchmarks",
+      "창작자 수익화·수수료·IP 딜룸·팬덤 생태계 8종 비교",
+      "수익화·IP 비교",
+    ],
+    [
+      "legal-about-technology-automation-benchmarks",
+      "/about/technology/automation-benchmarks",
+      "제작자 자동화·원클릭 파이프라인·오토파일럿 7종 비교",
+      "제작자 자동화 비교",
+    ],
   ] as const)(
     "registers %s (%s) with child-owned title, breadcrumb and learn stage design",
     (id, pathname, expectedTitle, leafBreadcrumb) => {

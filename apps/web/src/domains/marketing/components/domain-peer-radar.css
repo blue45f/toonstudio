@@ -1,0 +1,57 @@
+/*
+ * 다축 레이더(극좌표) 상호 비교 SVG 스타일.
+ * 원시 hex/rgba 없이 --dpb-* OKLCH 시맨틱 토큰만 사용하며 전 테마·고대비·모션 감소에 대응한다.
+ */
+
+.dpb-radar-poly {
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    stroke-width 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dpb-radar-axis-trigger {
+  cursor: pointer;
+}
+
+.dpb-radar-axis-trigger:focus-visible {
+  outline: 2px solid var(--dpb-forest);
+  outline-offset: 2px;
+}
+
+.dpb-radar-readout {
+  background-color: var(--dpb-linen);
+  border: 1px solid var(--dpb-border);
+}
+
+.dpb-view-switch {
+  background-color: var(--dpb-linen);
+  border: 1px solid var(--dpb-border);
+}
+
+.dpb-view-switch-btn {
+  color: var(--dpb-ink-muted);
+}
+
+.dpb-view-switch-btn:hover {
+  color: var(--dpb-ink);
+}
+
+.dpb-view-switch-btn-active {
+  background-color: var(--dpb-forest);
+  color: var(--dpb-on-forest);
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .dpb-view-switch-btn-active {
+    background-color: SelectedItem;
+    color: SelectedItemText;
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dpb-radar-poly {
+    transition: none !important;
+  }
+}

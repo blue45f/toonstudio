@@ -1,5 +1,5 @@
 /**
- * 5대 영역 서비스 간 상호 비교(Peer-to-Peer) 벤치마크 공용 계약 및 도메인 내비게이션 정의.
+ * 10대 영역 서비스 간 상호 비교(Peer-to-Peer) 벤치마크 공용 계약 및 도메인 내비게이션 정의.
  *
  * - 특정 제품 홍보 일변도가 아니라 각 영역의 실제 주요 서비스끼리 2~4종 자유 비교할 수 있도록 설계했다.
  * - ToonStudio는 강제 고정이 아니라 선택 가능한 피어(자체 포지션)로 분리해 표시한다.
@@ -19,7 +19,13 @@ export type DomainPeerId =
   | "ai-benchmarks"
   | "collab-benchmarks"
   | "market-benchmarks"
-  | "virtual-office-benchmarks";
+  | "virtual-office-benchmarks"
+  | "story-benchmarks"
+  | "lettering-benchmarks"
+  | "publish-benchmarks"
+  | "runtime-benchmarks"
+  | "monetization-benchmarks"
+  | "automation-benchmarks";
 
 export type ExtendedMetricStatus = "measured" | "contract" | "target";
 
@@ -133,38 +139,74 @@ export const DOMAIN_BENCHMARK_NAV_ITEMS: readonly DomainBenchmarkNavItem[] = [
   {
     id: "hub",
     slug: "benchmarks",
-    label: { ko: "벤치마크 종합 허브", en: "Benchmarks Hub" },
-    badge: { ko: "허브", en: "Hub" },
+    label: { ko: "벤치마크 허브", en: "Benchmarks Hub" },
+    badge: { ko: "종합", en: "Hub" },
   },
   {
     id: "3d",
     slug: "3d-benchmarks",
-    label: { ko: "3D 보조 서비스", en: "3D Assist" },
-    badge: { ko: "3D 상호 비교", en: "3D Peers" },
+    label: { ko: "3D 보조", en: "3D Assist" },
+    badge: { ko: "19종", en: "19 Peers" },
   },
   {
     id: "ai",
     slug: "ai-benchmarks",
     label: { ko: "AI 보조·생성", en: "AI Assist" },
-    badge: { ko: "9종 비교", en: "9 Peers" },
+    badge: { ko: "9종", en: "9 Peers" },
+  },
+  {
+    id: "story",
+    slug: "story-benchmarks",
+    label: { ko: "스토리·콘티", en: "Story & Lore" },
+    badge: { ko: "9종", en: "9 Peers" },
+  },
+  {
+    id: "lettering",
+    slug: "lettering-benchmarks",
+    label: { ko: "식자·SFX", en: "Lettering & SFX" },
+    badge: { ko: "8종", en: "8 Peers" },
   },
   {
     id: "collab",
     slug: "collab-benchmarks",
-    label: { ko: "실시간 협업·리뷰", en: "Collab & Review" },
-    badge: { ko: "7종 비교", en: "7 Peers" },
+    label: { ko: "협업·리뷰", en: "Collab & Review" },
+    badge: { ko: "7종", en: "7 Peers" },
+  },
+  {
+    id: "publish",
+    slug: "publish-benchmarks",
+    label: { ko: "출판·권리 검수", en: "Publish & Rights" },
+    badge: { ko: "7종", en: "7 Peers" },
+  },
+  {
+    id: "runtime",
+    slug: "runtime-benchmarks",
+    label: { ko: "성능·로컬 GPU", en: "Runtime & GPU" },
+    badge: { ko: "8종", en: "8 Peers" },
   },
   {
     id: "market",
     slug: "market-benchmarks",
-    label: { ko: "소재 마켓플레이스", en: "Asset Markets" },
-    badge: { ko: "8종 비교", en: "8 Peers" },
+    label: { ko: "소재 마켓", en: "Asset Markets" },
+    badge: { ko: "8종", en: "8 Peers" },
+  },
+  {
+    id: "monetization",
+    slug: "monetization-benchmarks",
+    label: { ko: "수익화·IP", en: "Monetization & IP" },
+    badge: { ko: "8종", en: "8 Peers" },
+  },
+  {
+    id: "automation",
+    slug: "automation-benchmarks",
+    label: { ko: "제작자 자동화", en: "Creator Automation" },
+    badge: { ko: "7종", en: "7 Peers" },
   },
   {
     id: "virtual-office",
     slug: "virtual-office-benchmarks",
     label: { ko: "가상 오피스", en: "Virtual Offices" },
-    badge: { ko: "6종 비교", en: "6 Peers" },
+    badge: { ko: "6종", en: "6 Peers" },
   },
 ];
 

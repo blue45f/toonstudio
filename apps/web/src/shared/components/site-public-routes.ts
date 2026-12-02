@@ -7,7 +7,7 @@ export const DISCOVER_PURPOSE_PREFIXES = [
 ] as const;
 
 const PUBLIC_PAGES = new Set([
-  "/", "/brand-film", "/product-tour", "/promo-library", "/ir", "/ir/present", "/features", "/events", "/membership", "/pricing", "/references", "/collaborate", "/collaborate/positions", "/collaborate/gallery", "/creators", "/about", "/about/compare", "/about/studio", "/about/workflow", "/about/technology", "/about/technology/architecture", "/about/technology/infrastructure", "/about/technology/exclusive-capabilities", "/about/technology/3d-benchmarks", "/about/technology/ai-benchmarks", "/about/technology/collab-benchmarks", "/about/technology/market-benchmarks", "/about/technology/virtual-office-benchmarks", "/about/technology/libraries", "/about/technology/story", "/about/technology/playbook", "/about/technology/guides", "/about/technology/references", "/about/technology/field-notes", "/about/technology/deck", "/about/technology/videos", "/about/technology/licenses", "/about/technology/glossary", "/about/technology/drawing-compare", "/about/technology/atlas", "/about/technology/benchmarks", "/about/technology/benchmarks/brushes", "/about/technology/benchmarks/filters", "/about/technology/benchmarks/collab-office", "/about/technology/benchmarks/3d-studio", "/about/technology/benchmarks/ai-assist", "/about/principles", "/about/data", "/about/crawler", "/contact", "/business", "/support-us", "/support-creators", "/creator-support", "/support", "/help", "/status", "/sitemap", "/install",
+  "/", "/brand-film", "/product-tour", "/promo-library", "/ir", "/ir/present", "/features", "/events", "/membership", "/pricing", "/references", "/collaborate", "/collaborate/positions", "/collaborate/gallery", "/creators", "/about", "/about/compare", "/about/studio", "/about/workflow", "/about/technology", "/about/technology/architecture", "/about/technology/infrastructure", "/about/technology/exclusive-capabilities", "/about/technology/libraries", "/about/technology/story", "/about/technology/playbook", "/about/technology/guides", "/about/technology/references", "/about/technology/field-notes", "/about/technology/deck", "/about/technology/videos", "/about/technology/licenses", "/about/technology/glossary", "/about/technology/drawing-compare", "/about/technology/atlas", "/about/technology/benchmarks", "/about/technology/benchmarks/brushes", "/about/technology/benchmarks/filters", "/about/technology/benchmarks/collab-office", "/about/technology/benchmarks/3d-studio", "/about/technology/benchmarks/ai-assist", "/about/principles", "/about/data", "/about/crawler", "/contact", "/business", "/support-us", "/support-creators", "/creator-support", "/support", "/help", "/status", "/sitemap", "/install",
   "/discover", "/discover/works", "/search", "/explore", "/ranking", "/recommend",
   "/calendar", "/compare", "/compare/studio", "/tech", "/tech/infrastructure", "/docs/infrastructure", "/random", "/tags", "/authors", "/insights", "/insights/resources", "/news", "/guide",
   "/research", "/research/catalog", "/research/assets", "/research/open-creation", "/research/packs", "/research/books", "/research/3d-assets", "/research/material-assets", "/research/space-assets", "/research/vam", "/research/rijksmuseum", "/research/fonts", "/research/creatures", "/research/music-metadata", "/research/archive", "/research/weather-light", "/research/open-data", "/now", "/opportunities", "/story-lab",
@@ -26,6 +26,7 @@ const PRIVATE_WORKFLOW_PAGES = new Set([
 ]);
 
 const PUBLIC_DETAIL_ROUTES = [
+  /^\/about\/technology\/[a-z0-9-]+-benchmarks$/u,
   /^\/sitemap\/[^/]+$/u,
   /^\/events\/[^/]+$/u,
   /^\/(?:title|author|pencafe)\/[^/]+$/u,
@@ -58,12 +59,7 @@ export function supportsPublicSiteOnwardJourney(pathname: string): boolean {
     && isPublicCreativeRoute(normalized);
 }
 
-/**
- * PWA 설치 안내(너짓·자동 쇼케이스)를 띄우지 않는 방해 없는 화면.
- * 전체화면 발표(/ir/present — 위 홍보 여정 제외와 같은 발표 분류)와,
- * 배경 효과까지 끄는 작업 집중 분류(ambient-routes)의 기술 발표 모드·영상 페이지가 근거다.
- * 제외 목록 방식이라 이 집합 밖의 공개·앱 경로에서는 설치 안내가 기존대로 유지된다.
- */
+/** 발표·영상처럼 집중이 필요한 화면에서는 PWA 설치 안내를 제외한다. */
 const PWA_INSTALL_PROMPT_EXCLUDED_PATHS = new Set([
   "/ir/present",
   "/about/technology/deck",
@@ -72,7 +68,6 @@ const PWA_INSTALL_PROMPT_EXCLUDED_PATHS = new Set([
   "/watch",
 ]);
 
-/** 발표·영상처럼 방해가 없어야 하는 화면에서만 PWA 설치 안내를 제외한다. */
 export function supportsPwaInstallPrompts(pathname: string): boolean {
   const normalized = trimTrailingSlashes(pathname.toLowerCase()) || "/";
   return !PWA_INSTALL_PROMPT_EXCLUDED_PATHS.has(normalized);

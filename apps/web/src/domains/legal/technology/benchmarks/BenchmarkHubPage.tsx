@@ -7,9 +7,15 @@ import {
   Scale,
   ShieldCheck,
 } from "lucide-react";
+import { useState } from "react";
 
 import { AboutSectionNav } from "../../AboutSectionNav";
 import { ALL_BENCHMARK_DATASETS, BENCHMARK_CATEGORY_ICONS } from "./benchmark-datasets";
+import {
+  CREATOR_BENCHMARK_ROLES,
+  type CreatorBenchmarkRoleId,
+} from "./benchmark-hub-roles-data";
+import { BenchmarkHubRoleExplorer } from "./BenchmarkHubRoleExplorer";
 import {
   BENCHMARK_CROSS_LINKS,
   BENCHMARK_SNAPSHOT_DATE,
@@ -22,6 +28,7 @@ import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosyste
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { useI18n } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
@@ -46,6 +53,7 @@ const COPY = {
     itemsUnit: "항목",
     toolsUnit: "개 도구",
     fullLabel: "완전 지원",
+    roleMatchBadge: "직군 핵심 추천",
     charterEyebrow: "BENCHMARK HONESTY CHARTER",
     charterTitle: "임의 점수나 과장 없이 세 가지 원칙으로 기록합니다",
     charter1Title: "1. 현재 구현(Current)과 한계의 분리",
@@ -80,6 +88,7 @@ const COPY = {
     itemsUnit: "items",
     toolsUnit: "tools",
     fullLabel: "Full support",
+    roleMatchBadge: "Role Top Pick",
     charterEyebrow: "BENCHMARK HONESTY CHARTER",
     charterTitle: "Three strict principles — zero fabricated scores",
     charter1Title: "1. Clear Current vs. Limit boundary",
@@ -100,9 +109,14 @@ export function BenchmarkHubPage() {
   const lang = useI18n((state) => state.lang);
   const locale: BenchmarkLocale = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
+  const [selectedRoleId, setSelectedRoleId] = useState<CreatorBenchmarkRoleId>("all");
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
+
+  const activeRole =
+    CREATOR_BENCHMARK_ROLES.find((role) => role.id === selectedRoleId) ?? CREATOR_BENCHMARK_ROLES[0];
+  const highlightedGranularSet = new Set(activeRole.granularSuiteIds);
 
   const totalItems = ALL_BENCHMARK_DATASETS.reduce((sum, ds) => sum + ds.rows.length, 0);
   const uniqueToolNames = new Set(ALL_BENCHMARK_DATASETS.flatMap((ds) => ds.tools.map((tool) => tool.name)));
@@ -225,6 +239,14 @@ export function BenchmarkHubPage() {
         }
       />
 
+      {/* 전 영역 11대 상호 비교 커버리지 요약 + 창작자 직군 포커스 필터 */}
+      <BenchmarkHubRoleExplorer
+        locale={locale}
+        granularSuiteCount={ALL_BENCHMARK_DATASETS.length}
+        selectedRoleId={selectedRoleId}
+        onSelectRole={setSelectedRoleId}
+      />
+
       {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
       <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />
 
@@ -258,18 +280,33 @@ export function BenchmarkHubPage() {
                     ? "character"
                     : "market";
 
+            const isRoleHighlighted = selectedRoleId !== "all" && highlightedGranularSet.has(dataset.id);
+            const isRoleDimmed = selectedRoleId !== "all" && !isRoleHighlighted;
+
             return (
               <li key={dataset.id} className="flex">
                 <article
                   data-testid={`benchmark-hub-card-${dataset.id}`}
+                  data-role-highlighted={isRoleHighlighted ? "true" : "false"}
                   data-spectrum-domain={domainAccent}
-                  className="spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border border-line/80 bg-card p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong sm:p-6 motion-reduce:transform-none motion-reduce:transition-none"
+                  className={cn(
+                    "spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border bg-card p-5 transition-[border-color,box-shadow,transform,opacity] duration-200 hover:-translate-y-0.5 sm:p-6 motion-reduce:transform-none motion-reduce:transition-none",
+                    isRoleHighlighted
+                      ? "border-accent ring-1 ring-accent/40"
+                      : "border-line/80 hover:border-line-strong",
+                    isRoleDimmed && "opacity-60",
+                  )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/35 bg-accent-soft text-accent">
                       <Icon size={20} aria-hidden="true" />
                     </span>
                     <div className="flex flex-wrap justify-end gap-1.5 text-[11px] font-bold tabular-nums">
+                      {isRoleHighlighted ? (
+                        <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-accent">
+                          {copy.roleMatchBadge}
+                        </span>
+                      ) : null}
                       <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-fg-2">
                         {dataset.rows.length} {copy.itemsUnit}
                       </span>

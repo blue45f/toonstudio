@@ -199,8 +199,14 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
 
 const THREE_D_PEER_BENCHMARK_PATH = "/about/technology/3d-benchmarks";
 const AI_PEER_BENCHMARK_PATH = "/about/technology/ai-benchmarks";
+const STORY_PEER_BENCHMARK_PATH = "/about/technology/story-benchmarks";
+const LETTERING_PEER_BENCHMARK_PATH = "/about/technology/lettering-benchmarks";
 const COLLAB_PEER_BENCHMARK_PATH = "/about/technology/collab-benchmarks";
+const PUBLISH_PEER_BENCHMARK_PATH = "/about/technology/publish-benchmarks";
+const RUNTIME_PEER_BENCHMARK_PATH = "/about/technology/runtime-benchmarks";
 const MARKET_PEER_BENCHMARK_PATH = "/about/technology/market-benchmarks";
+const MONETIZATION_PEER_BENCHMARK_PATH = "/about/technology/monetization-benchmarks";
+const AUTOMATION_PEER_BENCHMARK_PATH = "/about/technology/automation-benchmarks";
 const OFFICE_PEER_BENCHMARK_PATH = "/about/technology/virtual-office-benchmarks";
 const DRAWING_COMPARE_SUITE_PATH = "/about/technology/drawing-compare";
 const SERVICE_COMPARE_SUITE_PATH = "/about/compare";
@@ -257,6 +263,66 @@ export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
       en: "Compare 6 virtual offices, voice backbones and whiteboards side by side.",
     },
     badge: { ko: "오피스 상호 비교", en: "Office Matrix" },
+  },
+  {
+    id: "story-peer-benchmarks",
+    path: STORY_PEER_BENCHMARK_PATH,
+    label: { ko: "스토리·세계관·콘티 9종 비교", en: "9-service story & lore peer benchmark" },
+    description: {
+      ko: "Plottr, Campfire, World Anvil, NovelCrafter, Scrivener, Obsidian, Boords, Tooning을 8대 축으로 대조합니다.",
+      en: "Compare 9 plotting, worldbuilding, manuscript and storyboard tools side by side.",
+    },
+    badge: { ko: "스토리 상호 비교", en: "Story Matrix" },
+  },
+  {
+    id: "lettering-peer-benchmarks",
+    path: LETTERING_PEER_BENCHMARK_PATH,
+    label: { ko: "식자·SFX·현지화 8종 비교", en: "8-service lettering & L10n benchmark" },
+    description: {
+      ko: "CSP, Photoshop, InDesign, Canva, Affinity, MediBang, Procreate를 말풍선·금칙·다국어 리플로 축으로 비교합니다.",
+      en: "Compare 8 lettering, balloon, SFX and localization suites side by side.",
+    },
+    badge: { ko: "식자 상호 비교", en: "Lettering Matrix" },
+  },
+  {
+    id: "publish-peer-benchmarks",
+    path: PUBLISH_PEER_BENCHMARK_PATH,
+    label: { ko: "출판·슬라이싱·Rights BOM 7종", en: "7-service publish & Rights BOM benchmark" },
+    description: {
+      ko: "Croppy, CSP Export, Photoshop Slice, 연재 콘솔, C2PA, Notion QA를 출고·권리 8대 축으로 대조합니다.",
+      en: "Compare 7 slicing, platform preflight and provenance compliance tools side by side.",
+    },
+    badge: { ko: "출판·권리 비교", en: "Publish Matrix" },
+  },
+  {
+    id: "runtime-peer-benchmarks",
+    path: RUNTIME_PEER_BENCHMARK_PATH,
+    label: { ko: "성능·오프라인·로컬 GPU 8종", en: "8-service runtime & local GPU benchmark" },
+    description: {
+      ko: "CSP, Procreate, Photopea, Figma, Blender, Krita, ibisPaint를 WASM64·WebGPU·멀티기기 축으로 대조합니다.",
+      en: "Compare 8 native and browser engines across offline durability, multi-device and local GPU.",
+    },
+    badge: { ko: "런타임·GPU 비교", en: "Runtime Matrix" },
+  },
+  {
+    id: "monetization-peer-benchmarks",
+    path: MONETIZATION_PEER_BENCHMARK_PATH,
+    label: { ko: "창작자 수익화·IP·팬덤 8종", en: "8-service creator monetization benchmark" },
+    description: {
+      ko: "Postype, Patreon, FANBOX, Gumroad, ACON3D, BOOTH, Webtoon Canvas를 수수료·IP 딜룸 축으로 비교합니다.",
+      en: "Compare 8 creator membership, digital asset commerce and IP licensing ecosystems.",
+    },
+    badge: { ko: "수익화·IP 비교", en: "Monetization Matrix" },
+  },
+  {
+    id: "automation-peer-benchmarks",
+    path: AUTOMATION_PEER_BENCHMARK_PATH,
+    label: { ko: "제작자 자동화·오토파일럿 7종", en: "7-service creator automation benchmark" },
+    description: {
+      ko: "Tooning AI, Dashtoon, ComicAI, Lore Machine, StoryboardHero, CSP Auto Action을 공정 자동화 8대 축으로 대조합니다.",
+      en: "Compare 7 storyboard autopilot, macro and end-to-end production pipeline tools.",
+    },
+    badge: { ko: "자동화 상호 비교", en: "Automation Matrix" },
   },
   {
     id: "drawing-compare",

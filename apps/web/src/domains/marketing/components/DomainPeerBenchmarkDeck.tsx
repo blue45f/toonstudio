@@ -40,7 +40,7 @@ export interface DomainPeerBenchmarkDeckProps {
 
 const COPY = {
   ko: {
-    crossNavAria: "5대 영역 서비스 상호 비교 내비게이션",
+    crossNavAria: "11대 영역 서비스 상호 비교 내비게이션",
     statServices: "비교 대상 서비스",
     statAxes: "공통 평가 축",
     statPresets: "추천 피어 프리셋",
@@ -57,7 +57,7 @@ const COPY = {
     liveMinLocked: `상호 비교를 위해 최소 ${DOMAIN_MIN_COMPARE_SLOTS}개 서비스가 필요합니다.`,
   },
   en: {
-    crossNavAria: "Five-domain peer benchmark navigation",
+    crossNavAria: "Eleven-domain peer benchmark navigation",
     statServices: "Compared services",
     statAxes: "Shared rubric axes",
     statPresets: "Curated peer presets",
