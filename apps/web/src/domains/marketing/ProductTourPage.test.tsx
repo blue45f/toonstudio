@@ -282,8 +282,8 @@ describe("long-form product tour contracts", () => {
         .split(/\r?\n/u)
         .filter((line) => line.includes(" --> "));
       expect(cueLines).toHaveLength(30);
-      // 마지막 큐 시작 시각: 새 타이밍의 마지막 큐는 282.84초에 시작한다(VTT 재생성 전에는 실패한다).
-      expect(captions).toContain("00:04:42.840");
+      // 마지막 큐 시작 시각: 9분 18초 리빌드 정본(30번째 큐)은 00:09:10.000에 시작한다.
+      expect(captions).toContain("00:09:10.000");
     }
   });
 

@@ -102,7 +102,7 @@
 ### 절대 금지·치명적 파괴 가드레일 (상시 승인 제외)
 - **파괴적 인프라·DB 명령 금지:** `onpod app deploy --attach-db`(DB 비밀번호 회전 유발), `onpod app rollback`(환경변수 세대 파손 위험), `onpod app rm`, `onpod db rm`, `--replace-env`, 파괴적 migration(`DROP`·`RENAME`·제약 강화), `adopt`·`repair` 모드, DNS/도메인 삭제, 데이터 삭제(Supabase 정리 등), 무제한 유료 플랜 전환.
 - **자동 배포·중복 배포 금지:** `push`/`pull_request`/`schedule`/`workflow_run` 자동 배포, `[deploy]` 예외, 퇴역 공급자(`vercel`·`render`·`neon`) 재도입, 동일 40자리 SHA 중복 배포(`.git/toonstudio-deploy-ledger`·원격 `RELEASE_SHA`·onpod 태그 대조).
-- **필수 배포 무결성:** 대상은 원격 `origin/main` 끝의 40자리 SHA 하나와 녹색 필수 CI(`core`·`verify`)이며, `dist/.vite/build-meta.json` SHA 일치·직전 정상 버전 기록·배포 후 스모크(`pnpm run deploy:status:origin` · `verify-production-post-deploy-smoke.mjs`)를 확인한다. 오프라인 preflight(`offline-contract-only`)나 엣지 `/api/health/live` 200만으로 운영 반영을 보고하지 않는다. 실패 시 직전 정상 버전으로 즉시 롤백한다.
+- **필수 배포 무결성:** 대상은 승인한 40자리 main SHA 하나만(상시 승인 범위 내 원격 `origin/main` 최신 SHA)과 녹색 필수 CI(`core`·`verify`)이며, `dist/.vite/build-meta.json` SHA 일치·직전 정상 버전 기록·배포 후 스모크(`pnpm run deploy:status:origin` · `verify-production-post-deploy-smoke.mjs`)를 확인한다. 오프라인 preflight(`offline-contract-only`)나 엣지 `/api/health/live` 200만으로 운영 반영을 보고하지 않는다. 실패 시 직전 정상 버전으로 즉시 롤백한다.
 - **시크릿 동기화 경계:** `pnpm run deploy:auth:sync`는 `toonstudio-api` 단일 앱 최소권한 키(`ONPOD_DEPLOY_TOKEN`)와 `DATABASE_URL`을 제외한 검증된 `ONPOD_API_ENV_JSON`만 단계별 시크릿으로 올리며, 전권 `ONPOD_TOKEN`·`ONPOD_DATABASE_URL*`은 업로드하지 않는다.
 
 ## 9. 로컬 시크릿·토큰 저장 정책
