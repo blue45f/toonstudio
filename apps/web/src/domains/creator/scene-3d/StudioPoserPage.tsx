@@ -23,6 +23,7 @@ import {
   StudioMannequinPoserPanel,
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
+import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -72,6 +73,12 @@ export function StudioPoserPage(): ReactElement {
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
   const [perspectiveBarOpen, setPerspectiveBarOpen] = useState<boolean>(false);
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
+  const panelWrapRef = useRef<HTMLDivElement | null>(null);
+  const [panelNonce, setPanelNonce] = useState(0);
+  // 부팅이 10초 넘게 멈추면 패널을 다시 마운트해 엔진 초기화를 처음부터 돌린다.
+  const handleRetryBoot = useCallback(() => {
+    setPanelNonce((prev) => prev + 1);
+  }, []);
 
   const destination = useStudioPoserCutDestination(searchParams, isKo);
   const preparedHref = useRef<string | null>(null);
@@ -236,8 +243,9 @@ export function StudioPoserPage(): ReactElement {
         ) : null}
 
         <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-          <div className="min-h-0 flex-1">
+          <div ref={panelWrapRef} className="relative min-h-0 flex-1">
             <StudioMannequinPoserPanel
+              key={panelNonce}
               open
               presentation="page"
               onClose={handleClose}
@@ -247,6 +255,11 @@ export function StudioPoserPage(): ReactElement {
               captureTarget={captureMode}
               externalCameraRequest={cameraRequest}
               externalSolverRequest={solverRequest}
+            />
+            <StudioPoserBootNotice
+              panelRef={panelWrapRef}
+              onRetry={handleRetryBoot}
+              onReturnToStudio={handleClose}
             />
           </div>
 
