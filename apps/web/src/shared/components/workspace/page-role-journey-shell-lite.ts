@@ -149,6 +149,7 @@ const SHELL_ROUTE_TUPLES: readonly ShellRouteTuple[] = [
   ["/my", 5, "support"],
   ["/library", 5, "support"],
   ["/notifications", 5, "support"],
+  ["/devices", 5, "support"],
   ["/settings", 5, "support"],
   ["/sitemap", 5, "support"],
 ];

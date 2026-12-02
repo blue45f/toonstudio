@@ -66,14 +66,14 @@
   top: 6px;
 }
 
-/* 제목 아래 27px에는 기본 크기 안내와 200% 확대(24px) 한 줄 안내가 잘림 없이 들어간다. */
+/* 상단 2px 강조선 아래에 제목(15px)과 하단 27px 안내(기본·200% 확대)가 잘림 없이 들어간다. */
 @media (max-width: 559px) {
   .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
-    top: 0;
-    line-height: 16px;
+    top: 2px;
+    line-height: 15px;
   }
   .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
-    top: 1px;
+    top: 3px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
     padding-block: 0 1px;

@@ -444,7 +444,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 }
 
 /* 한 줄 가로폭 정밀 압축 · 동심원 캡슐 · 우상단 비충돌 max-width · 그리기 중 자동 후퇴(Breathing Auto-Recede) */
-.studio-drawing-ergonomics-bar{flex:1 1 auto;gap:2px;overflow-x:auto;scrollbar-width:none}
+.studio-drawing-ergonomics-bar{flex:1 1 auto;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none}
 .studio-drawing-ergonomics-bar::-webkit-scrollbar{display:none}
 .studio-drawing-ergonomics-chip,.studio-drawing-stage-pill{gap:4px;padding:0 6px;border-radius:var(--studio-jewel-radius-inner,10px)}
 .studio-drawing-stepper-btn,.studio-drawing-stepper-readout{border-radius:var(--studio-jewel-radius-inner,10px)}
@@ -471,8 +471,8 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   /* 1440px 단일 행 가로 폭 여유 확보: 퀵 휠(Q)과 겹치는 중복 콤파스(Alt+Q)·미니 독 아이콘 숨김 */
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-radial-quick-dial-trigger="true"],[data-studio-mini-dock-toggle="true"]){display:none}
 }
-/* 1024px~1365px(1280px 포함) 협소 데스크톱에서는 보조 저빈도 아이콘 3종을 접어 보조·Zen·되돌리기 잘림을 방지한다. */
-@media (min-width: 1024px) and (max-width: 1365px) {
+/* 1024px~1479px(1280px·1440px 포함) 협소·표준 데스크톱에서는 보조 저빈도 아이콘 3종을 접어 보조·집중·되돌리기 겹침과 잘림을 방지한다. */
+@media (min-width: 1024px) and (max-width: 1479px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-nib-vfx-mode],[data-studio-perspective-snap-quick-toggle="true"],[data-studio-handedness-toggle="true"]){display:none}
 }
 /* 1024px~1679px 구간에서는 좌측 레일·상단 7메뉴/스위처와 중복되는 퀵 바 5단계 필을 숨겨 한 줄 가독성을 확보한다. */

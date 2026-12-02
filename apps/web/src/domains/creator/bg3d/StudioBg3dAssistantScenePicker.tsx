@@ -35,7 +35,7 @@ export function StudioBg3dAssistantScenePicker({ selectedTemplateId, busy, hasSc
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <select
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-sm text-fg"
+          className="min-h-11 min-w-0 flex-1 appearance-none rounded-lg border border-line bg-panel pl-3 pr-8 text-sm text-fg"
           aria-label={catalogLabel}
           value={browsedId}
           disabled={busy}

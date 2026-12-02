@@ -93,7 +93,7 @@ export function StudioBg3dActionFooter({
   const isPreparing = isCapturing || isRestoringScene || hasPendingClone || hasPendingSharedCharacter;
 
   return (
-    <>
+    <div data-studio-bg3d-action-footer-root="true" className="relative z-10 shrink-0 border-t border-line bg-panel pt-2">
       {webglContextState !== "active" ? (
         <div
           role="status"
@@ -218,7 +218,7 @@ export function StudioBg3dActionFooter({
         </div>
       ) : null}
 
-      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 min-[360px]:px-4 sm:px-5 sm:pb-3">
+      <footer className="flex shrink-0 items-center justify-between gap-2 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 min-[360px]:px-4 sm:px-5 sm:pb-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -279,6 +279,6 @@ export function StudioBg3dActionFooter({
           </span>
         </button>
       </footer>
-    </>
+    </div>
   );
 }

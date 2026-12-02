@@ -444,4 +444,19 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
     expect(screen.getByTestId("journey-asset-search-launcher").textContent).toContain("Assets (⌘⇧K)");
   });
+
+  it("/devices 경로는 시작·홈으로 폴백하지 않고 5단계 기기·연결 설정 역할로 안내한다", () => {
+    useI18n.getState().setLang("ko");
+    const entry = resolvePageRoleJourney("/devices");
+    expect(entry.pathPattern).toBe("/devices");
+    expect(entry.stageNumber).toBe(5);
+    expect(entry.accentTone).toBe("support");
+    const { container } = render(
+      <MemoryRouter initialEntries={["/devices"]}>
+        <PageRoleAndJourneyNavigator pathname="/devices" />
+      </MemoryRouter>,
+    );
+    expect(container.textContent).toContain("기기·연결 설정");
+    expect(container.textContent).not.toContain("사이트 홈");
+  });
 });

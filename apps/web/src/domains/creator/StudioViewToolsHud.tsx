@@ -70,7 +70,7 @@ export interface StudioViewToolsHudProps {
 
 const HUD_ACTION_CLASS = cn(
   "grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-transparent",
-  "text-fg-2 hover:border-line/70 hover:bg-raised hover:text-fg active:bg-card",
+  "text-fg hover:border-line/70 hover:bg-raised hover:text-fg active:bg-card",
   STUDIO_EASE,
   STUDIO_FOCUS_RING
 );
