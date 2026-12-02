@@ -40,6 +40,7 @@ import type {
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
 
 import {
   CARD_CLASS,
@@ -356,6 +357,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
       className="min-h-dvh bg-canvas px-4 py-8 text-fg sm:px-6 lg:px-8"
     >
       <div className="mx-auto max-w-6xl">
+        <Studio3dModeSwitcher activeMode="lift-3d" className="mb-4 rounded-xl border border-line" />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-fg-3">Studio</p>

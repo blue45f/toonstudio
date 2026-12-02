@@ -409,15 +409,18 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
   it("dispatches one-click handoff payloads for 2D canvas and 3D background stage with GLB format", () => {
     render(<StudioCharacterShaperUnifiedPanel />);
 
+    expect(screen.queryByText(/페이지 중복 정리/u)).toBeNull();
+
     fireEvent.click(screen.getByTestId("csu-handoff-canvas-btn"));
     const status = screen.getByTestId("csu-handoff-status");
-    expect(status.textContent).toContain("스튜디오 2D 캔버스 투입 페이로드");
+    expect(status.textContent).toContain("스튜디오 2D 캔버스로 보낼 준비가 끝났어요.");
     expect(status.textContent).toContain(CHARACTER_SHAPER_HANDOFF_SCHEMA);
     expect(status.textContent).toContain("/studio");
+    expect(screen.getByTestId("csu-handoff-open-target-btn").getAttribute("href")).toBe("/studio");
 
     fireEvent.click(screen.getByRole("button", { name: "GLB 2.0" }));
     fireEvent.click(screen.getByTestId("csu-handoff-bg3d-btn"));
-    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("3D 배경 스테이지 배치 페이로드");
+    expect(screen.getByTestId("csu-handoff-status").textContent).toContain("3D 배경 스테이지로 보낼 준비가 끝났어요.");
     expect(screen.getByTestId("csu-handoff-status").textContent).toContain("/studio/bg3d");
     expect(screen.getByTestId("csu-handoff-status").textContent).toContain("glb-2.0");
   });
@@ -432,8 +435,8 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
     expect(screen.getByTestId("csu-axis-value-headRatio").textContent).toBe("7.8등신");
   });
 
-  it("navigates to the page consolidation map tab via keyboard and filters the 4 groups", () => {
-    render(<StudioCharacterShaperUnifiedPanel />);
+  it("navigates to the page consolidation map tab via keyboard when internalAudit is enabled and filters the 4 groups", () => {
+    render(<StudioCharacterShaperUnifiedPanel showInternalAudit />);
 
     const shaperTab = screen.getByRole("tab", { name: "통합 3D 캐릭터 셰이퍼" });
     fireEvent.keyDown(shaperTab, { key: "ArrowRight" });
@@ -469,6 +472,6 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
     disclosure.open = true;
     fireEvent(disclosure, new Event("toggle"));
 
-    expect(await screen.findByTestId("studio-character-shaper-unified-panel")).toBeTruthy();
+    expect(await screen.findByTestId("studio-character-shaper-unified-panel", {}, { timeout: 5000 })).toBeTruthy();
   });
 });

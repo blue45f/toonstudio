@@ -288,18 +288,12 @@ export function useCharacterShaperBinding(
   const busyReason = characterShaperBusyReason(h);
   const busyRef = useRef(busyReason);
 
-  // `useStudioVrmPoserState` rebuilds `h` every render, so callbacks read the host through a ref
-  // that an effect keeps current — putting `h` itself in a dependency array would re-run every
-  // effect on every render.
+  // `useStudioVrmPoserState` rebuilds `h` every render, so callbacks read `hostRef` kept current here.
   useEffect(() => {
     hostRef.current = h;
     sessionRef.current = session;
     busyRef.current = busyReason;
   });
-
-  /* ---------------------------------------------------------------------- */
-  /* Derivation                                                              */
-  /* ---------------------------------------------------------------------- */
 
   const status = (readString(h.status) ?? "empty") as CharacterCapabilityProfile["status"];
   const vrm = (h.vrm ?? null) as VRM | null;
@@ -695,7 +689,8 @@ export function useCharacterShaperBinding(
         ...(nextHandPose === undefined ? {} : { lastHandPoseType: nextHandPose, handPoseTypes: { ...current.handPoseTypes, ...updatedHands } }),
       }));
     }
-    return steps.length > 0 || colorChanged;
+  if ((steps.length > 0 || colorChanged) && !runtimeReplay) host.invalidateViewport?.();
+  return steps.length > 0 || colorChanged;
   }, [updateSession]);
 
   const replay = useCallback<CharacterShaperRuntimeBinding["replay"]>((steps, colors, expression) => {
@@ -723,6 +718,16 @@ export function useCharacterShaperBinding(
   /* Commit surface                                                          */
   /* ---------------------------------------------------------------------- */
 
+  const cancelPreview = useCallback(() => {
+    const previewState = previewRef.current;
+    if (!previewState) return;
+    previewRef.current = null;
+    setPreviewEntryId(null);
+    if (previewState.modelId === readString(hostRef.current.activeModelId)) {
+      restoreHostState(previewState.before);
+    }
+  }, [restoreHostState]);
+
   const runPlan = useCallback((plan: CharacterApplyPlan): CharacterShaperCommitResult => {
     const blocked = busyRef.current;
     if (blocked !== null) return { ok: false, plan, reason: blocked };
@@ -740,11 +745,12 @@ export function useCharacterShaperBinding(
 
   /** Precision edits share the commit path so one completed drag is one undo step, not many. */
   const commitSteps = useCallback((label: string, steps: readonly CharacterApplyStep[]) => {
-    if (busyRef.current !== null || previewRef.current !== null || steps.length === 0) return;
+    if (busyRef.current !== null || steps.length === 0) return;
+    if (previewRef.current !== null) cancelPreview();
     const before = captureHostState();
     runSteps(steps);
     pushHistory(label, before);
-  }, [captureHostState, runSteps, pushHistory]);
+  }, [cancelPreview, captureHostState, runSteps, pushHistory]);
 
   const planContext = useMemo<CharacterShaperPlanContext>(() => ({
     snapshot,
@@ -778,16 +784,6 @@ export function useCharacterShaperBinding(
 
   const commit = useCallback((entry: CharacterSlotEntry): CharacterShaperCommitResult =>
     runPlan(planForContext(entry, planContext)), [planContext, planForContext, runPlan]);
-
-  const cancelPreview = useCallback(() => {
-    const previewState = previewRef.current;
-    if (!previewState) return;
-    previewRef.current = null;
-    setPreviewEntryId(null);
-    if (previewState.modelId === readString(hostRef.current.activeModelId)) {
-      restoreHostState(previewState.before);
-    }
-  }, [restoreHostState]);
 
   const preview = useCallback((entry: CharacterSlotEntry): CharacterShaperCommitResult => {
     const context: CharacterShaperPlanContext = {
@@ -928,10 +924,11 @@ export function useCharacterShaperBinding(
   }, [commitSteps]);
 
   const commitColor = useCallback((target: keyof CharacterRecipe["colors"], color: string | null) => {
-    if (busyRef.current !== null || previewRef.current !== null) return;
+    if (busyRef.current !== null) return;
+    if (previewRef.current !== null) cancelPreview();
     const before = captureHostState();
     if (runSteps([], { [target]: color })) pushHistory(`색: ${COLOR_LABELS[target]}`, before);
-  }, [captureHostState, runSteps, pushHistory]);
+  }, [cancelPreview, captureHostState, runSteps, pushHistory]);
 
   const commitPreset = useCallback<CharacterShaperBinding["commitPreset"]>((preset, document) => {
     const blocked = busyRef.current;

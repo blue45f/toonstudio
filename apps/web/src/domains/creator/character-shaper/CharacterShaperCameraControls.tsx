@@ -129,7 +129,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur",
       )}
     >
-      <div role="group" aria-label="카메라 프리셋" className="flex shrink-0 flex-nowrap items-center gap-1 md:flex-wrap">
+      <div role="group" aria-label="카메라 프리셋" className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-initial md:flex-wrap md:overflow-visible md:pr-0">
         {presets.map((preset) => (
           <button
             key={preset.id}
@@ -139,7 +139,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
             className={cn(
-              "min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors motion-reduce:transition-none",
+              "min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
               preset.id === activeCameraId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
               "disabled:cursor-not-allowed disabled:opacity-40",
@@ -158,7 +158,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         disabled={disabled}
         onClick={handleToggleFrontLight}
         className={cn(
-          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold",
+          "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all]",
           "transition-[border-color,background-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
           STUDIO_FOCUS_RING,
           frontLightLocked
@@ -178,7 +178,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           aria-label={compactExtrasOpen ? "세부 카메라 설정 접기" : "세부 카메라 설정 펼치기"}
           onClick={() => setCompactExtrasOpen((open) => !open)}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold md:hidden",
+            "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all] md:hidden",
             "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
             compactExtrasOpen
@@ -187,7 +187,8 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           )}
         >
           <SlidersHorizontal size={13} aria-hidden />
-          <span>세부 카메라</span>
+          <span className="max-[360px]:sr-only">세부</span>
+          <span className="hidden min-[361px]:inline">세부 카메라</span>
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}

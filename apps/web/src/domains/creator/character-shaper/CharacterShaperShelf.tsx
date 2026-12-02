@@ -188,6 +188,9 @@ function CharacterShaperShelfContent({
     if (lockReason || binding.evaluate(entry).status === "unavailable") return;
     clearAuditionTimer();
     activeAuditionRef.current = null;
+    if (binding.previewEntryId != null && binding.previewEntryId !== entry.id) {
+      binding.cancelPreview?.();
+    }
     onCommitEntry(entry);
   };
   const presentAvailability = (entry: CharacterSlotEntry): CharacterSlotAvailability => {

@@ -7,6 +7,8 @@
  *   세션별 격리 채널명(`toonstudio-hardware-remote-v1:<sessionId>`)·단조 증가 `seq`로 재전송을 차단한다.
  */
 
+import QRCode from "qrcode";
+
 import type { StudioHardwareCommand, StudioHardwareToolId } from "../hardware-command-bus";
 
 export const DEFAULT_TRUSTED_STUDIO_ORIGIN = "https://www.toonstudio.cloud";
@@ -137,7 +139,7 @@ function generateCsprngQrSessionId(): string {
   return `qr-${hex}`;
 }
 
-function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0 | 1)[])[] {
+function buildFallbackQrMatrix(seedText: string, size = 21): readonly (readonly (0 | 1)[])[] {
   let hash = 2166136261;
   for (let i = 0; i < seedText.length; i += 1) {
     hash ^= seedText.charCodeAt(i);
@@ -147,12 +149,12 @@ function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0
   for (let r = 0; r < size; r += 1) {
     const cols: (0 | 1)[] = [];
     for (let c = 0; c < size; c += 1) {
-      const isCornerFinder =
-        (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
-      if (isCornerFinder) {
-        const localR = r < 3 ? r : r - (size - 3);
-        const localC = c < 3 ? c : c - (size - 3);
-        cols.push(localR === 1 && localC === 1 ? 1 : localR === 0 || localR === 2 || localC === 0 || localC === 2 ? 1 : 0);
+      const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      if (inFinder) {
+        const lr = r < 7 ? r : r - (size - 7);
+        const lc = c < 7 ? c : c - (size - 7);
+        const dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+        cols.push(dark ? 1 : 0);
       } else {
         hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
         cols.push(((hash >>> 24) & 1) as 0 | 1);
@@ -161,6 +163,24 @@ function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0
     rows.push(Object.freeze(cols));
   }
   return Object.freeze(rows);
+}
+
+function buildQrMatrixPreview(pairingUrl: string): readonly (readonly (0 | 1)[])[] {
+  try {
+    const qr = QRCode.create(pairingUrl, { errorCorrectionLevel: "M" });
+    const size = qr.modules.size;
+    const rows: (readonly (0 | 1)[])[] = [];
+    for (let r = 0; r < size; r += 1) {
+      const cols: (0 | 1)[] = [];
+      for (let c = 0; c < size; c += 1) {
+        cols.push((qr.modules.get(r, c) ? 1 : 0) as 0 | 1);
+      }
+      rows.push(Object.freeze(cols));
+    }
+    return Object.freeze(rows);
+  } catch {
+    return buildFallbackQrMatrix(pairingUrl);
+  }
 }
 
 /** 128비트 CSPRNG 기반 30초 페어링 세션과 프래그먼트(`#session=...`) URL을 생성한다. */
@@ -186,7 +206,7 @@ export function createQrPhonePairingSession(
     pairedUntilMs: null,
     channelName,
     pairingUrl,
-    qrMatrixCells: buildQrMatrixPreview(sessionId),
+    qrMatrixCells: buildQrMatrixPreview(pairingUrl),
   });
 }
 
@@ -237,4 +257,56 @@ export function isQrPhonePairedSessionActive(
     nowMs >= session.pairedAtMs &&
     nowMs < session.pairedUntilMs
   );
+}
+
+export interface ParsedCompanionHashAndQuery {
+  readonly searchWithHashFallback: string;
+  readonly qrSessionId: string | null;
+  readonly isQrPaletteMode: boolean;
+  readonly isEinkRedlineMode: boolean;
+  readonly einkEpisode: string;
+  readonly einkPage: number;
+}
+
+export function parseCompanionQueryAndHash(
+  pathname: string,
+  search: string,
+  hash: string,
+): ParsedCompanionHashAndQuery {
+  const queryParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  const hashRaw = hash.startsWith("#") ? hash.slice(1) : hash;
+  const hashParams = new URLSearchParams(hashRaw);
+
+  const merged = new URLSearchParams(queryParams);
+  for (const [key, value] of hashParams.entries()) {
+    if (!merged.has(key)) {
+      merged.set(key, value);
+    }
+  }
+  const mergedStr = merged.toString();
+
+  const rawMode = (hashParams.get("mode") ?? queryParams.get("mode") ?? "").trim();
+  const rawHashSession = (hashParams.get("session") ?? "").trim();
+  const rawQuerySession = (queryParams.get("session") ?? "").trim();
+  const candidateSession = rawHashSession || rawQuerySession || null;
+  const isQrSessionToken = candidateSession !== null && /^qr-[a-f0-9]{8,}$/iu.test(candidateSession);
+  const isQrPaletteMode = rawMode === "qr-palette" || (isQrSessionToken && !queryParams.has("view"));
+
+  const viewParam = queryParams.get("view") ?? "";
+  const isEinkRedlineMode =
+    viewParam === "eink-redline" ||
+    (pathname.endsWith("/companion/review") &&
+      queryParams.get("contrast") === "mono" &&
+      queryParams.get("motion") === "none");
+
+  const parsedPage = Number.parseInt(queryParams.get("page") ?? "1", 10);
+
+  return {
+    searchWithHashFallback: mergedStr ? `?${mergedStr}` : search,
+    qrSessionId: candidateSession,
+    isQrPaletteMode,
+    isEinkRedlineMode,
+    einkEpisode: (queryParams.get("episode") ?? "ep-01").slice(0, 48) || "ep-01",
+    einkPage: Number.isFinite(parsedPage) && parsedPage > 0 ? Math.min(999, parsedPage) : 1,
+  };
 }

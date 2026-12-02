@@ -125,6 +125,38 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               </li>
             ))}
           </ul>
+          <div
+            aria-label={bt("3D 캐릭터 도구 역할 구분", "3D character tool roles")}
+            className="mt-5 grid grid-cols-1 gap-2 rounded-2xl border border-line bg-panel p-2.5 sm:grid-cols-3"
+          >
+            <a
+              href="#how-to"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2 transition-colors hover:border-accent/55 hover:bg-raised"
+            >
+              <span className="text-xs font-bold text-fg">{bt("2D 설정표 · 가이드", "2D Sheet & Guide")}</span>
+              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+                {bt("시트 비율과 내보내기 순서 정리", "Sheet ratios & export guide")}
+              </span>
+            </a>
+            <RouterLink
+              to="/studio/character"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-accent/45 bg-accent-soft/45 px-3 py-2 transition-colors hover:border-accent"
+            >
+              <span className="text-xs font-bold text-accent">{bt("3D 외형 셰이퍼", "3D Character Shaper")}</span>
+              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+                {bt("두상·체형·헤어·의상 직접 조형", "Shape head, body, hair & outfit")}
+              </span>
+            </RouterLink>
+            <RouterLink
+              to="/studio/poser"
+              className="flex min-h-11 flex-col justify-center rounded-xl border border-line bg-card px-3 py-2 transition-colors hover:border-accent/55 hover:bg-raised"
+            >
+              <span className="text-xs font-bold text-fg">{bt("관절 포저", "Joint Poser")}</span>
+              <span className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+                {bt("등신 비율·관절·손 포즈 빠르게 잡기", "Pose joints & hands cleanly")}
+              </span>
+            </RouterLink>
+          </div>
         </div>
         <div className="studio-character-guide__stage min-w-0">
           <div className="studio-character-guide__stage-bar" aria-hidden="true">

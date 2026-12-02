@@ -555,6 +555,24 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               lastBakedLayer={lastBakedLayer}
               onBakeToManuscriptCut={handleBakeToManuscriptCut}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
+              onInsertShelfAsset={(entry) => {
+                const addModel = h.addCustomModelToScene as ((modelId: string) => Promise<boolean> | boolean) | undefined;
+                void addModel?.(entry.id);
+              }}
+              onGroundSnap={() => {
+                const ground = h.groundSelectedEntity as (() => void) | undefined;
+                ground?.();
+              }}
+              onSelectReverseShot={(shot) => {
+                const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
+                applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
+              }}
+              onTransferTemplatePose={() => {
+                const updateLt = h.updateLtLineSettings as ((patch: Record<string, unknown>) => void) | undefined;
+                const updateLight = h.updateLightingSettings as ((patch: Record<string, unknown>) => void) | undefined;
+                updateLt?.({ edgeStrength: 1.05 });
+                updateLight?.({ presetId: "dramatic" });
+              }}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}
               inspector={(

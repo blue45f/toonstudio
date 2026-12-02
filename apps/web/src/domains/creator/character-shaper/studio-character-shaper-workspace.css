@@ -222,17 +222,20 @@
 }
 @media (max-width: 480px) {
   [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button {
-    flex-direction: column;
+    flex-direction: row;
     justify-content: center;
-    gap: 2px;
+    gap: 4px;
     min-width: 44px;
-    padding-inline: 6px;
-    font-size: 0.65rem;
-    line-height: 1.15;
+    padding-inline: 8px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
   }
   [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] button {
-    padding-inline: 8px;
+    padding-inline: 10px;
+    font-size: 0.75rem;
     white-space: nowrap;
+    flex-shrink: 0;
   }
 }
 /* reduced-motion 전역 규칙(transition-duration: 0.01ms)이 3D 캔버스 리사이즈 중 높이를 지연 보간하지 않도록 차단한다. */

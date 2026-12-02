@@ -94,11 +94,18 @@ function nowPerfMs(): number {
     : 0;
 }
 
+function resolveRuntimeOrigin(): string {
+  return typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "https://www.toonstudio.cloud";
+}
+
 export function StudioMultiDeviceGuidePage({
   probeEnvOverride,
 }: StudioMultiDeviceGuidePageProps): ReactElement {
   const uid = useId();
   const inRouter = useInRouterContext();
+  const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
   const report = useMemo(
     () => probeBrowserHardwareCapabilities(probeEnvOverride),
     [probeEnvOverride],
@@ -124,7 +131,7 @@ export function StudioMultiDeviceGuidePage({
   }));
 
   const [qrSession, setQrSession] = useState<QrPhonePairingSession>(() => {
-    const initial = createQrPhonePairingSession("https://www.toonstudio.cloud", INITIAL_SESSION_ANCHOR_MS);
+    const initial = createQrPhonePairingSession(resolveRuntimeOrigin(), INITIAL_SESSION_ANCHOR_MS, { allowDevLocalhost: true });
     return completeQrPhonePairingHandshake(initial, INITIAL_SESSION_ANCHOR_MS + 1000) ?? initial;
   });
   const qrSeqRef = useRef(0);
@@ -161,7 +168,7 @@ export function StudioMultiDeviceGuidePage({
     encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
   );
   const einkUrl = useMemo(
-    () => buildEinkRedlineViewUrl({ episodeId: "ep-14", pageNumber: 3 }),
+    () => buildEinkRedlineViewUrl({ origin: resolveRuntimeOrigin(), episodeId: "ep-14", pageNumber: 3, allowDevLocalhost: true }),
     [],
   );
 
@@ -240,6 +247,13 @@ export function StudioMultiDeviceGuidePage({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", handleBlur);
+    const updateGamepads = (): void => {
+      if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return;
+      setConnectedGamepadCount(Array.from(navigator.getGamepads() ?? []).filter(Boolean).length);
+    };
+    updateGamepads();
+    window.addEventListener("gamepadconnected", updateGamepads);
+    window.addEventListener("gamepaddisconnected", updateGamepads);
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", handleVisibility);
     }
@@ -248,11 +262,41 @@ export function StudioMultiDeviceGuidePage({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("gamepadconnected", updateGamepads);
+      window.removeEventListener("gamepaddisconnected", updateGamepads);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibility);
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    let channel: BroadcastChannel;
+    try {
+      channel = new BroadcastChannel(qrSession.channelName);
+    } catch {
+      return;
+    }
+    const onMessage = (event: MessageEvent<unknown>): void => {
+      const payload = event.data as Record<string, unknown> | null;
+      if (!payload || payload.sessionId !== qrSession.sessionId) return;
+      if (payload.kind === "palette-swatch" && typeof payload.labelKo === "string" && typeof payload.cssOklch === "string") {
+        setSelectedSwatchCssOklch(payload.cssOklch);
+        dispatchStudioHardwareCommand({ kind: "activate-tool", tool: "pen", source: "qr-mobile-remote" });
+        setCardFeedback((prev) => ({ ...prev, "qr-phone-palette": `스마트폰 리모컨 수신 · ${String(payload.labelKo)} 선택` }));
+      } else if (payload.kind === "light-angle" && typeof payload.azimuthDeg === "number") {
+        setLightAzimuthDeg(payload.azimuthDeg);
+        setLightRigSummaryKo(`스마트폰 리모컨 조명 각도 ${payload.azimuthDeg}°`);
+        setCardFeedback((prev) => ({ ...prev, "qr-phone-palette": `스마트폰 리모컨 수신 · 조명 ${payload.azimuthDeg}°` }));
+      }
+    };
+    channel.addEventListener("message", onMessage);
+    return () => {
+      channel.removeEventListener("message", onMessage);
+      channel.close();
+    };
+  }, [qrSession.channelName, qrSession.sessionId]);
 
   const handleApplyPreset = (presetId: PeripheralPresetId): void => {
     const startedAt = nowPerfMs();
@@ -429,8 +473,8 @@ export function StudioMultiDeviceGuidePage({
   };
 
   return (
-    <main className="min-h-screen bg-canvas py-8 text-fg">
-      <Container className="space-y-6">
+    <main className="min-h-screen bg-canvas py-6 text-fg">
+      <Container className="space-y-4">
         <section
           aria-labelledby={`${uid}-hero-title`}
           className="rounded-2xl border border-line bg-card p-6 shadow-sm"
@@ -480,7 +524,7 @@ export function StudioMultiDeviceGuidePage({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
               <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-                브라우저 자동 감지: {report.browserLabelKo} · 권한 요청 없음
+                브라우저 자동 감지: {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"}
               </span>
             </div>
 
@@ -495,21 +539,11 @@ export function StudioMultiDeviceGuidePage({
                     <span className="text-xs font-semibold text-fg [word-break:keep-all]">
                       {cap.labelKo}
                     </span>
-                    <span
-                      className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                        cap.status === "ready"
-                          ? "border-good bg-good-soft text-good"
-                          : cap.status === "tap-to-grant-permission"
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-line bg-warning-soft text-warn"
-                      }`}
-                    >
+                    <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
                       {cap.badgeTextKo}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">
-                    {cap.plainDescriptionKo}
-                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
                 </div>
               ))}
             </div>
@@ -548,41 +582,33 @@ export function StudioMultiDeviceGuidePage({
           </div>
         </section>
 
-        <PageMotionExplainerBanner
-          id="devices-motion-guide"
-          locale="ko"
-          domain="collab"
-          heading="보조 기기 지원 확인부터 가상 단축키 시험까지 바로 해 보세요"
-          summary="권한 팝업 없이 현재 브라우저 호환성을 점검하고, 장비가 없어도 QR 폰 팔레트·풋 페달·MIDI 다이얼 반응을 즉시 시험할 수 있습니다."
-          steps={[
-            {
-              id: "probe",
-              label: "브라우저 자동 점검",
-              detail: "Safari·Chrome·iPadOS 환경에서 바로 쓸 수 있는 기기 5종을 권한 요청 없이 표시합니다.",
-              previewTimeSec: 0,
-            },
-            {
-              id: "sandbox",
-              label: "가상 페달·다이얼",
-              detail: "가상 풋 페달과 MIDI 노브로 펜·지우개 전환과 불투명도 조절 감각을 맞춥니다.",
-              previewTimeSec: 1.4,
-            },
-            {
-              id: "companion",
-              label: "폰·워치·로컬 GPU",
-              detail: "QR 폰 리모컨, 워치 크라운, 내 집 PC 유휴 GPU까지 한 작업실 흐름으로 잇습니다.",
-              previewTimeSec: 2.8,
-            },
-          ]}
-          cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
-          videoSrc="/brand/page-guides/multi-device-watch.mp4"
-          posterSrc="/brand/atelier-editorial/studio-live-collab-desk.webp"
-          posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
-        />
+        <details className="rounded-2xl border border-line bg-card px-5 py-3 shadow-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
+            <span>연결 흐름 짧은 영상 가이드 & 내 PC 유휴 GPU · 로컬 AI 연결</span>
+            <span className="text-xs font-semibold text-fg-3">펼쳐 보기</span>
+          </summary>
+          <div className="mt-4 space-y-4">
+            <PageMotionExplainerBanner
+              id="devices-motion-guide"
+              locale="ko"
+              domain="collab"
+              heading="보조 기기 지원 확인부터 가상 단축키 시험까지 바로 해 보세요"
+              summary="권한 팝업 없이 현재 브라우저 호환성을 점검하고, 장비가 없어도 QR 폰 팔레트·풋 페달·MIDI 다이얼 반응을 즉시 시험할 수 있습니다."
+              steps={[
+                { id: "probe", label: "브라우저 자동 점검", detail: "Safari·Chrome·iPadOS 환경에서 바로 쓸 수 있는 기기 5종을 권한 요청 없이 표시합니다.", previewTimeSec: 0 },
+                { id: "sandbox", label: "가상 페달·다이얼", detail: "가상 풋 페달과 MIDI 노브로 펜·지우개 전환과 불투명도 조절 감각을 맞춥니다.", previewTimeSec: 1.4 },
+                { id: "companion", label: "폰·워치·로컬 GPU", detail: "QR 폰 리모컨, 워치 크라운, 내 집 PC 유휴 GPU까지 한 작업실 흐름으로 잇습니다.", previewTimeSec: 2.8 },
+              ]}
+              cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
+              videoSrc="/brand/page-guides/multi-device-watch.mp4"
+              posterSrc="/brand/atelier-editorial/studio-live-collab-desk.webp"
+              posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
+            />
+            <HomeGpuLocalAiOffloadCard />
+          </div>
+        </details>
 
-        <HomeGpuLocalAiOffloadCard />
-
-        <section aria-label="보조 기기 5종 연결 안내" className="space-y-4">
+        <section aria-label="보조 기기 5종 연결 안내" className="grid gap-4 xl:grid-cols-2">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
             <MultiDeviceTestPadCard
               key={spec.id}

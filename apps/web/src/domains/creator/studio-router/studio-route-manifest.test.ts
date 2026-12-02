@@ -256,6 +256,13 @@ describe("Studio route manifest", () => {
       "/studio/work:work-1/versions",
     ],
     [
+      "/studio/companion/review",
+      "?view=eink-redline&contrast=mono&motion=none&episode=ep-14&page=3",
+      "companion",
+      "/studio/companion/review?view=eink-redline&contrast=mono&motion=none&episode=ep-14&page=3",
+      "/studio/companion/review",
+    ],
+    [
       "/studio/assets",
       "",
       "placeholder",

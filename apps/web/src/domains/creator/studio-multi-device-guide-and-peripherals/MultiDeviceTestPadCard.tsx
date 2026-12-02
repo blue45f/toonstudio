@@ -6,7 +6,7 @@
  *   눌린 버튼 점등·입력 지연(ms)·실시간 단축키 매핑 드롭다운을 제공한다.
  */
 
-import { useId, type ReactElement } from "react";
+import { useId, useState, type ReactElement } from "react";
 import { useInRouterContext } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -116,7 +116,19 @@ export function MultiDeviceTestPadCard({
 }: MultiDeviceTestPadCardProps): ReactElement {
   const uid = useId();
   const inRouter = useInRouterContext();
+  const [copiedUrlKind, setCopiedUrlKind] = useState<"qr" | "eink" | null>(null);
   const isPresetActive = activePresetId === spec.recommendedPresetId;
+  const qrSize = qrSession.qrMatrixCells.length;
+  const qrPathD = qrSession.qrMatrixCells
+    .flatMap((row, r) => row.map((cell, c) => (cell === 1 ? `M${c} ${r}h1v1h-1z` : "")))
+    .join("");
+
+  const copyPairingLink = (kind: "qr" | "eink", url: string): void => {
+    setCopiedUrlKind(kind);
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).catch(() => undefined);
+    }
+  };
 
   return (
     <article
@@ -131,6 +143,9 @@ export function MultiDeviceTestPadCard({
             </span>
             <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${badgeClassForStatus(compatibility)}`}>
               {compatibility.badgeTextKo}
+            </span>
+            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${compatibility.worksInCurrentBrowser ? "border-good/50 bg-good-soft text-good" : "border-line bg-panel text-fg-2"}`}>
+              {compatibility.worksInCurrentBrowser ? "실시간 연결 가능" : "현재 환경 미지원 (연습용 패드)"}
             </span>
             {spec.experimental ? (
               <span className="inline-flex items-center rounded-md border border-line bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn">
@@ -187,27 +202,41 @@ export function MultiDeviceTestPadCard({
           {spec.id === "qr-phone-palette" ? (
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-3">
-                <div
-                  aria-label="QR 페어링 코드 미리보기"
-                  className="grid shrink-0 grid-cols-9 gap-0.5 rounded-lg border border-line bg-card p-2"
+                <svg
+                  role="img"
+                  aria-label="QR 페어링 코드"
+                  data-testid="qr-pairing-svg"
+                  data-qr-modules={qrSize}
+                  viewBox={`-2 -2 ${qrSize + 4} ${qrSize + 4}`}
+                  shapeRendering="crispEdges"
+                  className="size-24 shrink-0 rounded-lg border border-line bg-card p-1"
                 >
-                  {qrSession.qrMatrixCells.flatMap((row, rIdx) =>
-                    row.map((cell, cIdx) => (
-                      <span
-                        key={`${rIdx}-${cIdx}`}
-                        className="block h-1.5 w-1.5 rounded-[1px]"
-                        style={{
-                          backgroundColor: cell === 1 ? "oklch(0.24 0.04 162)" : "oklch(0.97 0.01 90)",
-                        }}
-                      />
-                    )),
-                  )}
-                </div>
-                <div className="min-w-0 flex-1 space-y-1 text-xs text-fg-2">
+                  <rect x={-2} y={-2} width={qrSize + 4} height={qrSize + 4} className="fill-card" />
+                  <path d={qrPathD} className="fill-fg" />
+                </svg>
+                <div className="min-w-0 flex-1 space-y-1.5 text-xs text-fg-2">
                   <p className="font-semibold text-fg tabular-nums">
                     세션 {qrSession.sessionId} · {qrSession.ttlSeconds}초 자동 갱신
                   </p>
-                  <p className="truncate text-[11px] text-fg-3">{qrSession.pairingUrl}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={qrSession.pairingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="qr-pairing-url-link"
+                      className={`inline-flex min-h-11 max-w-full items-center truncate rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-accent underline underline-offset-2 hover:border-accent ${FOCUS_RING}`}
+                    >
+                      {qrSession.pairingUrl}
+                    </a>
+                    <button
+                      type="button"
+                      data-testid="qr-pairing-copy-btn"
+                      className={BTN_OUTLINE}
+                      onClick={() => copyPairingLink("qr", qrSession.pairingUrl)}
+                    >
+                      {copiedUrlKind === "qr" ? "복사됨" : "링크 복사"}
+                    </button>
+                  </div>
                   <p className="text-xs text-fg-2 [word-break:keep-all]">{lightRigSummaryKo}</p>
                 </div>
               </div>
@@ -384,9 +413,27 @@ export function MultiDeviceTestPadCard({
 
           {spec.id === "eink-redline-board" ? (
             <div className="space-y-2.5">
-              <div className="rounded-lg border border-line bg-card p-2.5 text-xs">
+              <div className="space-y-2 rounded-lg border border-line bg-card p-2.5 text-xs">
                 <p className="font-semibold text-fg">무애니메이션 흑백 교정 주소</p>
-                <p className="mt-1 break-all text-[11px] text-fg-2">{einkUrl}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <a
+                    href={einkUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="eink-redline-url-link"
+                    className={`inline-flex min-h-11 max-w-full flex-1 items-center break-all rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-accent underline underline-offset-2 hover:border-accent ${FOCUS_RING}`}
+                  >
+                    {einkUrl}
+                  </a>
+                  <button
+                    type="button"
+                    data-testid="eink-redline-copy-btn"
+                    className={BTN_OUTLINE}
+                    onClick={() => copyPairingLink("eink", einkUrl)}
+                  >
+                    {copiedUrlKind === "eink" ? "복사됨" : "링크 복사"}
+                  </button>
+                </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
@@ -404,7 +451,7 @@ export function MultiDeviceTestPadCard({
           ) : null}
 
           <div className="space-y-2 border-t border-line pt-2.5">
-            <p className="text-[11px] font-semibold text-fg-3">실시간 단축키 매핑 (중복 시 자동 맞교환)</p>
+            <p className="text-xs font-semibold text-fg-3">실시간 단축키 매핑 (중복 시 자동 맞교환)</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {spec.mappingSlots.map((slot) => {
                 const selectId = `${uid}-${spec.id}-${slot.slotId}`;

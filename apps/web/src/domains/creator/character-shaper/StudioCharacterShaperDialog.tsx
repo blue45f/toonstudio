@@ -142,7 +142,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   // flag only stands in for hosts that do not expose it.
   const paintActive = hostPaintSelected ?? ui.paintActive;
   const modelReady = status === "ready";
-  const errorMessage: string = typeof h.error === "string" ? h.error : "";
+  const errorMessageRaw: string = typeof h.error === "string" ? h.error : "";
+  const errorMessage: string = /DedicatedWorker|ownership lock|sqlite unavailable/iu.test(errorMessageRaw)
+    ? "다른 창에서 로컬 저장소를 사용 중이라 이번 세션에서 임시로 열려요. 아래 샘플 캐릭터로 바로 시작할 수 있어요."
+    : errorMessageRaw;
   const busyReason = binding.busyReason;
 
   // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
@@ -267,6 +270,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       setCommitNotice(result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요."));
       return;
     }
+    setCommitNotice(`${entry.label} 적용됨`);
     if (entry.apply.kind === "pose") {
       lastAppliedGazePoseIdRef.current = entry.apply.presetId;
       const resolvedGaze = resolveCharacterShaperGazeForPosePreset(entry.apply.presetId);
@@ -522,12 +526,20 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     </div>
   ) : null;
 
-  const commitNoticeNode = commitNotice !== null ? (
+  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
+  const visibleFeedback = commitNotice ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  const commitNoticeNode = visibleFeedback !== null ? (
     <p
       role="status"
-      className="pointer-events-none absolute inset-x-3 bottom-3 z-30 rounded-xl border border-warn/45 bg-panel/95 px-3 py-2 text-center text-[0.72rem] font-semibold text-warn shadow-lg backdrop-blur"
+      data-testid="character-shaper-change-feedback"
+      className={cn(
+        "pointer-events-none absolute inset-x-3 bottom-3 z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold shadow-lg backdrop-blur",
+        commitNotice !== null && !commitNotice.endsWith("적용됨")
+          ? "border-warn/45 bg-panel/95 text-warn"
+          : "border-accent/40 bg-panel/95 text-accent",
+      )}
     >
-      {commitNotice}
+      {visibleFeedback}
     </p>
   ) : null;
 

@@ -128,18 +128,18 @@ export function StudioSplitWipeOverlay({
 
       <span
         data-studio-split-wipe-label="left"
-        className="pointer-events-none absolute left-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg tabular-nums shadow-[var(--atelier-elevation-dock)]"
+        className="pointer-events-none absolute left-3 top-3 z-10 inline-flex max-w-[calc(50%-1.25rem)] items-center gap-1.5 rounded-lg border border-line-strong bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg tabular-nums shadow-[var(--atelier-elevation-dock)]"
       >
-        <span>{leftLabel}</span>
-        <span className="text-fg-3">{roundedPercent}%</span>
+        <span className="truncate">{leftLabel}</span>
+        <span className="shrink-0 text-fg-3">{roundedPercent}%</span>
       </span>
 
       <span
         data-studio-split-wipe-label="right"
-        className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg tabular-nums shadow-[var(--atelier-elevation-dock)]"
+        className="pointer-events-none absolute right-3 top-3 z-10 inline-flex max-w-[calc(50%-1.25rem)] items-center gap-1.5 rounded-lg border border-line-strong bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg tabular-nums shadow-[var(--atelier-elevation-dock)]"
       >
-        <span>{rightLabel}</span>
-        <span className="text-fg-3">{rightPercent}%</span>
+        <span className="truncate">{rightLabel}</span>
+        <span className="shrink-0 text-fg-3">{rightPercent}%</span>
       </span>
 
       <div

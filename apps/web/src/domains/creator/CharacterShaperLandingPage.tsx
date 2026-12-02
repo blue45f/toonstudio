@@ -1,6 +1,6 @@
 import { SITE_URL } from "@toonstudio/core/business";
 import { Suspense, useMemo, useState } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import {
   CHARACTER_SHAPER_LANDING_PATH,
@@ -46,23 +46,16 @@ export function CharacterShaperLandingPage() {
   const localize = useBilingualLocalizer("CharacterShaperLandingPage");
   const editor = useCharacterShaperEditorEntry();
   const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const guideExplicit =
-    searchParams.get("guide") === "1" || location.hash === "#how-to" || (typeof window !== "undefined" && window.location.hash === "#how-to");
-  const [dismissedAutoStage, setDismissedAutoStage] = useState(false);
   const [unifiedWorkbenchOpen, setUnifiedWorkbenchOpen] = useState(false);
 
   const webglStatus = useMemo(() => {
-    if (editor.editorOpen || editor.webglBlocked || guideExplicit || dismissedAutoStage) return null;
+    if (!editor.editorOpen || editor.webglBlocked) return null;
     return probeCharacterShaperWebGl();
-  }, [dismissedAutoStage, editor.editorOpen, editor.webglBlocked, guideExplicit]);
+  }, [editor.editorOpen, editor.webglBlocked]);
 
-  const autoStageOpen =
-    !guideExplicit && !dismissedAutoStage && !editor.webglBlocked && webglStatus === "supported";
-  const showEditor = editor.editorOpen || autoStageOpen;
+  const showEditor = editor.editorOpen && !editor.webglBlocked && webglStatus !== "unsupported";
 
   const handleCloseEditor = () => {
-    setDismissedAutoStage(true);
     editor.close();
   };
 
@@ -126,8 +119,8 @@ export function CharacterShaperLandingPage() {
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg">
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "툰스튜디오 통합 3D 캐릭터 셰이퍼 · 페이지 구조 통합 지도",
-                "ToonStudio Unified 3D Character Shaper · Site Page Consolidation Map",
+                "3D 캐릭터 비율 · 손 포즈 빠른 설정 (2D 캔버스 · 배경 스테이지 투입)",
+                "Quick 3D Character Proportions & Hand Pose Setup",
               )}
             </span>
           </summary>
@@ -137,13 +130,13 @@ export function CharacterShaperLandingPage() {
                 fallback={
                   <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                     {bt(
-                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중이에요.",
-                      "Loading the unified 3D character shaper and page consolidation map.",
+                      "3D 캐릭터 빠른 설정 도구를 불러오는 중이에요.",
+                      "Loading the quick 3D character setup workbench.",
                     )}
                   </div>
                 }
               >
-                <LazyStudioCharacterShaperUnifiedPanel />
+                <LazyStudioCharacterShaperUnifiedPanel showInternalAudit={searchParams.get("internalAudit") === "1"} />
               </Suspense>
             </div>
           ) : null}

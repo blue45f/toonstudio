@@ -127,9 +127,14 @@
 }
 
 .watch-companion-bezel[data-bezel-shape="circular"] {
-  inline-size: 17.25rem;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  inline-size: 18.5rem;
+  block-size: 18.5rem;
+  aspect-ratio: 1 / 1;
   border-radius: 999px;
-  padding: 1.25rem 1.35rem;
+  padding: 1.125rem;
 }
 
 /* 디지털 크라운 장식 돌기 (베젤 프리뷰 전용) */
@@ -169,10 +174,13 @@
 }
 
 .watch-companion-bezel[data-bezel-shape="circular"] .watch-companion-screen {
-  min-block-size: 14.75rem;
-  max-block-size: 22rem;
-  padding: 1rem 0.875rem 1.25rem;
-  border-radius: 3.5rem;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  max-block-size: 100%;
+  padding: 1.5rem 1.35rem;
+  border-radius: 999px;
+  clip-path: circle(50% at 50% 50%);
 }
 
 .watch-companion-topbar {
@@ -515,6 +523,8 @@
   .watch-companion-bezel[data-bezel-shape="rounded-square"],
   .watch-companion-bezel[data-bezel-shape="circular"] {
     inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: auto;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -528,6 +538,7 @@
     max-block-size: none;
     padding: 0.375rem 0.25rem 0.75rem;
     border-radius: 1rem;
+    clip-path: none;
   }
 
   .watch-companion-ring-wrap {

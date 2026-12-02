@@ -137,10 +137,10 @@ export function StudioBg3dCanvasView({
     return () => observer.disconnect();
   }, [track]);
 
-  // 포인터 좌표를 트랙 칸 기준으로 바꾼다. 이벤트 대상이 트랙 요소일 때만 동작한다.
+  // 포인터 좌표를 트랙 칸 기준으로 바꾼다. 트랙 또는 내부 뷰포트 요소 대상일 때 동작한다.
   const compute = (event: { target: EventTarget | null; clientX: number; clientY: number }, state: RootState) => {
     const element = track.current;
-    if (!element || event.target !== element) return;
+    if (!element || !(event.target instanceof Node) || !element.contains(event.target)) return;
     const { width, height, left, top } = element.getBoundingClientRect();
     state.pointer.set(((event.clientX - left) / width) * 2 - 1, -((event.clientY - top) / height) * 2 + 1);
     state.raycaster.setFromCamera(state.pointer, state.camera);

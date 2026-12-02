@@ -268,6 +268,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
   const [compositionGuideMode, setCompositionGuideMode] = useState<StudioBg3dCompositionGuideMode>("none");
   const [turntableRunning, setTurntableRunning] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
+  const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
   const cycleCompositionGuide = () => setCompositionGuideMode((current) => ({ none: "ruleOfThirds", ruleOfThirds: "verticalWebtoon", verticalWebtoon: "goldenSpiral", goldenSpiral: "crosshair", crosshair: "none" } as const)[current]);
   const framingModel = selectedIds.size === 1 ? customModelById.get(selectedIds.values().next().value) : undefined;
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
@@ -294,15 +295,15 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
                 data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
                 inert={immersiveSceneActive || undefined}
-                style={viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined}
+                style={{ ...(viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined), touchAction: "none" }}
                 className={cx("relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-white")}
               >
                 {effectiveIsQuadView && (
                   <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
-                    <div ref={viewTopRef} className="relative w-full h-full" />
-                    <div ref={viewPerspRef} className="relative w-full h-full" />
-                    <div ref={viewFrontRef} className="relative w-full h-full" />
-                    <div ref={viewRightRef} className="relative w-full h-full" />
+                    <div ref={viewTopRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
+                    <div ref={viewPerspRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
+                    <div ref={viewFrontRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
+                    <div ref={viewRightRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
                   </div>
                 )}
                 {engineRuntime.phase === "probing" || isStudioBg3dCanvasFactoryPending(engineRuntime) ? (
@@ -612,246 +613,79 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       {transformSpace === "local" ? "로컬 축" : "글로벌 축"}
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget hint={quadViewHint} preferredSide="right">
-                    <button
-                      type="button"
-                      aria-label={isQuadView ? "단일 뷰로 복귀" : "4분할 뷰 열기"}
-                      aria-pressed={isQuadView}
-                      disabled={physicsInteractionLocked || placementActive}
-                      className={cx(
-                        VIEWPORT_BTN,
-                        isQuadView && "bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent"
-                      )}
-                      onClick={() => {
-                        if (measurementActiveRef.current) {
-                          cancelMeasurement("4분할 뷰로 전환해 줄자 측정을 취소했어요.");
-                        }
-                        setIsQuadView((prev: boolean) => !prev);
-                      }}
-                    >
-                      <LayoutTemplate size={16} aria-hidden />
-                    </button>
-                  </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={BG3D_VIEWPORT_HINTS.undo}
-                    disabled={!canUndo}
-                    unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없어요.") : undefined}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="실행 취소"
-                      disabled={!canUndo || physicsInteractionLocked}
-                      className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                      onClick={doUndo}
-                    >
-                      <Undo2 size={16} aria-hidden />
-                    </button>
-                  </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={BG3D_VIEWPORT_HINTS.redo}
-                    disabled={!canRedo}
-                    unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없어요.") : undefined}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="다시 실행"
-                      disabled={!canRedo || physicsInteractionLocked}
-                      className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                      onClick={doRedo}
-                    >
-                      <Redo2 size={16} aria-hidden />
-                    </button>
-                  </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={snapToggleHint}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`${snapSettings.enabled ? "스냅 끄기" : "스냅 켜기"} · ${snapSettingsSummary}`}
-                      aria-pressed={snapSettings.enabled}
-                      className={cx(
-                        VIEWPORT_BTN,
-                        snapSettings.enabled && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent"
-                      )}
-                      onClick={() =>
-                        setSnapSettings((prev: any) =>
-                          normalizeStudioBg3dSnapSettings({ ...prev, enabled: !prev.enabled })
-                        )
-                      }
-                    >
-                      <Magnet size={16} aria-hidden />
-                    </button>
-                  </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={BG3D_VIEWPORT_HINTS.ground}
-                    disabled={Boolean(groundSelectionDisabledReason)}
-                    unavailableReason={groundSelectionDisabledReason}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="바닥에 접지"
-                      disabled={Boolean(groundSelectionDisabledReason)}
-                      className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                      onClick={groundSelectedEntity}
-                    >
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground} disabled={Boolean(groundSelectionDisabledReason)} unavailableReason={groundSelectionDisabledReason} preferredSide="right">
+                    <button type="button" aria-label="바닥에 접지" disabled={Boolean(groundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={groundSelectedEntity}>
                       <MoveDown size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={{
-                      id: "bg3d:object:placement-recipe",
-                      title: "배치 정리",
-                      description: "자동 맞춤 후 바닥에 붙여요. 다중 선택 지원.",
-                      preview: "object-ground",
-                    }}
-                    disabled={!canPlaceSelectedModelRecipe}
-                    preferredSide="right"
+                  <button
+                    type="button"
+                    aria-expanded={extraCanvasToolsOpen}
+                    aria-label={extraCanvasToolsOpen ? "보조 캔버스 도구 접기" : "보조 캔버스 도구 펼치기"}
+                    data-testid="bg3d-viewport-more-tools-btn"
+                    onClick={() => setExtraCanvasToolsOpen((prev: boolean) => !prev)}
+                    className={cx(
+                      "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel/95 px-2 text-xs font-semibold text-fg-2 shadow-sm transition-colors hover:bg-accent-soft hover:text-accent",
+                      extraCanvasToolsOpen && "border-accent bg-accent-soft text-accent",
+                    )}
                   >
-                    <button
-                      type="button"
-                      aria-label="배치 정리"
-                      disabled={!canPlaceSelectedModelRecipe}
-                      className={cx(
-                        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel/95 px-1.5 text-xs font-semibold text-fg-2 shadow-sm transition-colors",
-                        "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        "disabled:cursor-not-allowed disabled:opacity-40",
-                      )}
-                      onClick={placeSelectedModelRecipe}
-                    >
+                    {extraCanvasToolsOpen ? "접기" : "더보기"}
+                  </button>
+                  <div className={extraCanvasToolsOpen ? "col-span-3 grid grid-cols-3 gap-1.5 sm:flex sm:flex-col" : "hidden"}>
+                  <StudioToolHintTarget hint={quadViewHint} preferredSide="right">
+                    <button type="button" aria-label={isQuadView ? "단일 뷰로 복귀" : "4분할 뷰 열기"} aria-pressed={isQuadView} disabled={physicsInteractionLocked || placementActive} className={cx(VIEWPORT_BTN, isQuadView && "bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => { if (measurementActiveRef.current) cancelMeasurement("4분할 뷰로 전환해 줄자 측정을 취소했어요."); setIsQuadView((prev: boolean) => !prev); }}>
+                      <LayoutTemplate size={16} aria-hidden />
+                    </button>
+                  </StudioToolHintTarget>
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.undo} disabled={!canUndo} unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없어요.") : undefined} preferredSide="right">
+                    <button type="button" aria-label="실행 취소" disabled={!canUndo || physicsInteractionLocked} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={doUndo}>
+                      <Undo2 size={16} aria-hidden />
+                    </button>
+                  </StudioToolHintTarget>
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.redo} disabled={!canRedo} unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없어요.") : undefined} preferredSide="right">
+                    <button type="button" aria-label="다시 실행" disabled={!canRedo || physicsInteractionLocked} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={doRedo}>
+                      <Redo2 size={16} aria-hidden />
+                    </button>
+                  </StudioToolHintTarget>
+                  <StudioToolHintTarget hint={snapToggleHint} preferredSide="right">
+                    <button type="button" aria-label={`${snapSettings.enabled ? "스냅 끄기" : "스냅 켜기"} · ${snapSettingsSummary}`} aria-pressed={snapSettings.enabled} className={cx(VIEWPORT_BTN, snapSettings.enabled && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => setSnapSettings((prev: any) => normalizeStudioBg3dSnapSettings({ ...prev, enabled: !prev.enabled }))}>
+                      <Magnet size={16} aria-hidden />
+                    </button>
+                  </StudioToolHintTarget>
+                  <StudioToolHintTarget hint={{ id: "bg3d:object:placement-recipe", title: "배치 정리", description: "자동 맞춤 후 바닥에 붙여요. 다중 선택 지원.", preview: "object-ground" }} disabled={!canPlaceSelectedModelRecipe} preferredSide="right">
+                    <button type="button" aria-label="배치 정리" disabled={!canPlaceSelectedModelRecipe} className={cx("inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel/95 px-1.5 text-xs font-semibold text-fg-2 shadow-sm transition-colors hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-40")} onClick={placeSelectedModelRecipe}>
                       배치 정리
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={BG3D_VIEWPORT_HINTS.originGround}
-                    disabled={Boolean(centerGroundSelectionDisabledReason)}
-                    unavailableReason={centerGroundSelectionDisabledReason}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="원점 · 바닥 정렬"
-                      disabled={Boolean(centerGroundSelectionDisabledReason)}
-                      className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                      onClick={centerAndGroundSelectedEntity}
-                    >
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.originGround} disabled={Boolean(centerGroundSelectionDisabledReason)} unavailableReason={centerGroundSelectionDisabledReason} preferredSide="right">
+                    <button type="button" aria-label="원점 · 바닥 정렬" disabled={Boolean(centerGroundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={centerAndGroundSelectedEntity}>
                       <LocateFixed size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={surfaceSnapHint}
-                    disabled={Boolean(surfaceSnapDisabledReason) && !surfaceSnapArmed}
-                    unavailableReason={surfaceSnapArmed ? undefined : surfaceSnapDisabledReason ?? undefined}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label={surfaceSnapArmed ? "표면 붙이기 취소" : "표면에 붙이기"}
-                      aria-pressed={surfaceSnapArmed}
-                      data-testid="bg3d-surface-snap-toggle"
-                      disabled={Boolean(surfaceSnapDisabledReason) && !surfaceSnapArmed}
-                      className={cx(
-                        VIEWPORT_BTN,
-                        "min-h-11 min-w-11 sm:size-11",
-                        "disabled:cursor-not-allowed disabled:opacity-40",
-                        surfaceSnapArmed && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                      )}
-                      onClick={toggleSurfaceSnap}
-                    >
+                  <StudioToolHintTarget hint={surfaceSnapHint} disabled={Boolean(surfaceSnapDisabledReason) && !surfaceSnapArmed} unavailableReason={surfaceSnapArmed ? undefined : surfaceSnapDisabledReason ?? undefined} preferredSide="right">
+                    <button type="button" aria-label={surfaceSnapArmed ? "표면 붙이기 취소" : "표면에 붙이기"} aria-pressed={surfaceSnapArmed} data-testid="bg3d-surface-snap-toggle" disabled={Boolean(surfaceSnapDisabledReason) && !surfaceSnapArmed} className={cx(VIEWPORT_BTN, "min-h-11 min-w-11 sm:size-11 disabled:cursor-not-allowed disabled:opacity-40", surfaceSnapArmed && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={toggleSurfaceSnap}>
                       <Crosshair size={17} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={{
-                      id: "bg3d:measure:tape",
-                      title: measurementActive ? "줄자 측정 취소" : "줄자 · 추론 가이드",
-                      description: measurementActive
-                        ? "현재 두 점 측정을 취소하고 카메라 조작으로 돌아가요."
-                        : "객체 표면이나 바닥의 두 점을 찍어 실제 거리와 축, 평행, 수직 추론을 확인해요.",
-                      preview: "object-snap",
-                      previewVariant: measurementActive ? "disable" : undefined,
-                      tip: "확정한 측정은 오른쪽 보기 탭에서 길이를 잠그거나 영구 가이드로 남길 수 있어요.",
-                    }}
-                    disabled={Boolean(measurementDisabledReason) && !measurementActive}
-                    unavailableReason={
-                      measurementActive ? undefined : measurementDisabledReason ?? undefined
-                    }
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label={measurementActive ? "줄자 측정 취소" : "줄자 측정 시작"}
-                      aria-pressed={measurementActive}
-                      data-testid="bg3d-measurement-toggle"
-                      disabled={Boolean(measurementDisabledReason) && !measurementActive}
-                      className={cx(
-                        VIEWPORT_BTN,
-                        "min-h-11 min-w-11 sm:size-11",
-                        "disabled:cursor-not-allowed disabled:opacity-40",
-                        measurementActive &&
-                          "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                      )}
-                      onClick={toggleMeasurement}
-                    >
+                  <StudioToolHintTarget hint={{ id: "bg3d:measure:tape", title: measurementActive ? "줄자 측정 취소" : "줄자 · 추론 가이드", description: measurementActive ? "현재 두 점 측정을 취소하고 카메라 조작으로 돌아가요." : "객체 표면이나 바닥의 두 점을 찍어 실제 거리와 축, 평행, 수직 추론을 확인해요.", preview: "object-snap", previewVariant: measurementActive ? "disable" : undefined, tip: "확정한 측정은 오른쪽 보기 탭에서 길이를 잠그거나 영구 가이드로 남길 수 있어요." }} disabled={Boolean(measurementDisabledReason) && !measurementActive} unavailableReason={measurementActive ? undefined : measurementDisabledReason ?? undefined} preferredSide="right">
+                    <button type="button" aria-label={measurementActive ? "줄자 측정 취소" : "줄자 측정 시작"} aria-pressed={measurementActive} data-testid="bg3d-measurement-toggle" disabled={Boolean(measurementDisabledReason) && !measurementActive} className={cx(VIEWPORT_BTN, "min-h-11 min-w-11 sm:size-11 disabled:cursor-not-allowed disabled:opacity-40", measurementActive && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={toggleMeasurement}>
                       <Ruler size={17} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={{
-                      id: "bg3d:object:surface-snap-normal",
-                      title: "법선 정렬",
-                      description: "표면에 붙일 때 객체 위쪽을 법선 방향으로 맞춰요.",
-                      preview: "object-snap",
-                    }}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="법선 정렬"
-                      aria-pressed={surfaceSnapAlignNormal}
-                      data-testid="bg3d-surface-snap-align-normal"
-                      className={cx(
-                        "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors",
-                        "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        surfaceSnapAlignNormal &&
-                          "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                      )}
-                      onClick={() => setSurfaceSnapAlignNormal((prev: boolean) => !prev)}
-                    >
+                  <StudioToolHintTarget hint={{ id: "bg3d:object:surface-snap-normal", title: "법선 정렬", description: "표면에 붙일 때 객체 위쪽을 법선 방향으로 맞춰요.", preview: "object-snap" }} preferredSide="right">
+                    <button type="button" aria-label="법선 정렬" aria-pressed={surfaceSnapAlignNormal} data-testid="bg3d-surface-snap-align-normal" className={cx("inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent", surfaceSnapAlignNormal && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => setSurfaceSnapAlignNormal((prev: boolean) => !prev)}>
                       법선 정렬
                     </button>
                   </StudioToolHintTarget>
                   {framingModel && (
-                    <StudioBg3dEnvironmentCameraButton
-                      assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash}
-                      blockedReason={focusSelectionDisabledReason}
-                      isCaptureActive={() => captureInFlightRef.current}
-                      readView={() => viewportApiRef.current?.readView()}
-                      readInstance={() => primitiveObjectsRef.current.get(framingModel.id)}
-                      readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root}
-                      onCommit={commitCameraViewCommand}
-                      onError={setError}
-                    />
+                    <StudioBg3dEnvironmentCameraButton assetHash={attachmentByStorageModelIdRef.current.get(framingModel.modelId)?.hash} blockedReason={focusSelectionDisabledReason} isCaptureActive={() => captureInFlightRef.current} readView={() => viewportApiRef.current?.readView()} readInstance={() => primitiveObjectsRef.current.get(framingModel.id)} readSource={() => R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, framingModel.modelId, h.engineRuntime?.plan?.backend)?.root} onCommit={commitCameraViewCommand} onError={setError} />
                   )}
-                  <StudioToolHintTarget
-                    hint={BG3D_VIEWPORT_HINTS.focus}
-                    disabled={Boolean(focusSelectionDisabledReason)}
-                    unavailableReason={focusSelectionDisabledReason ?? undefined}
-                    preferredSide="right"
-                  >
-                    <button
-                      type="button"
-                      aria-label="선택 객체 화면 맞춤"
-                      disabled={Boolean(focusSelectionDisabledReason)}
-                      className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")}
-                      onClick={focusSelectedEntity}
-                    >
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.focus} disabled={Boolean(focusSelectionDisabledReason)} unavailableReason={focusSelectionDisabledReason ?? undefined} preferredSide="right">
+                    <button type="button" aria-label="선택 객체 화면 맞춤" disabled={Boolean(focusSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={focusSelectedEntity}>
                       <ScanLine size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
+                  </div>
                 </div>
 
                 <div
@@ -903,59 +737,18 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       <Boxes size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget
-                    hint={{
-                      id: "bg3d:viewport:composition-guide",
-                      title: `구도 가이드 (${
-                        compositionGuideMode === "none"
-                          ? "꺼짐"
-                          : compositionGuideMode === "ruleOfThirds"
-                            ? "3분할선"
-                            : compositionGuideMode === "verticalWebtoon"
-                              ? "웹툰 컷"
-                              : compositionGuideMode === "goldenSpiral"
-                                ? "황금나선"
-                                : "중심선"
-                      })`,
-                      description: "웹툰 컷 프레임, 3분할 황금비율 격자, 황금나선, 소점 중심선 가이드를 순환 전환해요.",
-                      preview: "camera-orbit",
-                    }}
-                    preferredSide="left"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`구도 가이드 전환 · 현재: ${compositionGuideMode}`}
-                      aria-pressed={compositionGuideMode !== "none"}
-                      data-testid="bg3d-composition-guide-toggle"
-                      className={cx(
-                        VIEWPORT_BTN,
-                        compositionGuideMode !== "none" &&
-                          "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                      )}
-                      onClick={cycleCompositionGuide}
-                    >
+                  <div className={extraCanvasToolsOpen ? "col-span-2 flex flex-col gap-1.5" : "hidden"}>
+                  <StudioToolHintTarget hint={{ id: "bg3d:viewport:composition-guide", title: "구도 가이드", description: "웹툰 컷 프레임, 3분할 황금비율 격자, 황금나선, 소점 중심선 가이드를 순환 전환해요.", preview: "camera-orbit" }} preferredSide="left">
+                    <button type="button" aria-label={`구도 가이드 전환 · 현재: ${compositionGuideMode}`} aria-pressed={compositionGuideMode !== "none"} data-testid="bg3d-composition-guide-toggle" className={cx(VIEWPORT_BTN, compositionGuideMode !== "none" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={cycleCompositionGuide}>
                       <Aperture size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
                   <StudioToolHintTarget hint={proSuiteHint} preferredSide="left">
-                    <button
-                      type="button"
-                      aria-label="웹툰 프로 툴 열기"
-                      data-testid="bg3d-prosuite-quick-open"
-                      className={cx(
-                        VIEWPORT_BTN,
-                        activePanelTab === "view" &&
-                          viewEditorSection === "prosuite" &&
-                          "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
-                      )}
-                      onClick={() => {
-                        handlePanelTabChange("view");
-                        setViewEditorSection("prosuite");
-                      }}
-                    >
+                    <button type="button" aria-label="웹툰 프로 툴 열기" data-testid="bg3d-prosuite-quick-open" className={cx(VIEWPORT_BTN, activePanelTab === "view" && viewEditorSection === "prosuite" && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => { handlePanelTabChange("view"); setViewEditorSection("prosuite"); }}>
                       <WandSparkles size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
+                  </div>
                 </div>
 
                 <StudioBg3dPhysicsTransport

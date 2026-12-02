@@ -145,20 +145,19 @@ describe("AC-005 Snaptoon 7 webtoon atmosphere presets & 1-click wall cutaway + 
       expect(screen.getByTestId("studio-bg3d-wall-cutaway-toggle")).toBeDefined();
     });
 
-    // 모바일 기본 툴바 수납 검증: 데스크톱 프리셋·기본 배치·선화 모드 그룹은 기본 숨김(hidden md:inline-flex) 후 '도구 더 보기' 클릭 시 펼침
+    // 통합 도구 드로어 수납 검증: 장면 프리셋·기본 배치 등 2차 도구는 드로어 안에 접혀 있다가 '단계·조명·배치' 클릭 시 펼침
+    const toolsDrawer = screen.getByTestId("studio-bg3d-tools-drawer");
     const scenePresetBtn = screen.getByRole("button", { name: "장면" });
     const resetLayoutBtn = screen.getByRole("button", { name: "기본 배치" });
-    const modeGroup = screen.getByRole("group", { name: "라이브 선화 미리보기 모드" });
-    expect(scenePresetBtn.className).toContain("hidden md:inline-flex");
-    expect(resetLayoutBtn.className).toContain("hidden md:inline-flex");
-    expect(modeGroup.className).toContain("hidden md:inline-flex");
+    expect(toolsDrawer.className).toContain("hidden");
+    expect(toolsDrawer.contains(scenePresetBtn)).toBe(true);
+    expect(toolsDrawer.contains(resetLayoutBtn)).toBe(true);
 
     const moreToolsBtn = screen.getByTestId("studio-bg3d-mobile-more-tools-btn");
+    expect(moreToolsBtn.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(moreToolsBtn);
     expect(moreToolsBtn.getAttribute("aria-expanded")).toBe("true");
-    expect(scenePresetBtn.className).not.toContain("hidden md:inline-flex");
-    expect(resetLayoutBtn.className).not.toContain("hidden md:inline-flex");
-    expect(modeGroup.className).not.toContain("hidden md:inline-flex");
+    expect(toolsDrawer.className).not.toContain("hidden");
   });
 
   it("coordinates section planes with wall cutaway and generates closed solid section cap geometry", () => {

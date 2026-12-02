@@ -153,10 +153,12 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const badge = availability ? describeAvailabilityBadge(availability) : null;
   const reason = availability?.reason ?? null;
 
+  const [lastInspectorChange, setLastInspectorChange] = useState<string | null>(null);
   const busyReason = binding.busyReason;
   const modelReady = h.status === "ready";
-  const locked = busyReason !== null || binding.previewEntryId != null || !modelReady;
+  const locked = busyReason !== null || !modelReady;
   const forgeState = (h.avatarForgeState ?? null) as AvatarForgeState | null;
+  const effectiveForgeState = forgeState ?? DEFAULT_AVATAR_FORGE_STATE;
   const proportionStatus: string = typeof h.proportionRigStatus === "string" ? h.proportionRigStatus : "idle";
   const proportionBusy = proportionStatus === "applying" || proportionStatus === "reload-required";
   const proportionMessage: string = typeof h.proportionRigMessage === "string" ? h.proportionRigMessage : "";
@@ -169,8 +171,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const face = binding.snapshot.forgeFace ?? DEFAULT_AVATAR_FORGE_STATE.face;
   const morphs = binding.snapshot.semanticMorphs ?? {};
 
-  const commitForge = (next: AvatarForgeState) => {
+  const commitForge = (next: AvatarForgeState, feedbackLabel?: string) => {
+    binding.cancelPreview?.();
     h.handleAvatarForgeChange(next);
+    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
+    if (feedbackLabel) setLastInspectorChange(feedbackLabel);
   };
 
   const handleHeadMixerChange = (next: Studio3dHeadMixerState) => {
@@ -196,7 +201,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   // 둘레만 움직인 편집은 저장된 관절 비율 · 프리셋을 그대로 두고, 관절 값이 바뀐 편집만 관절 9개를 다시 쓴다.
   const handleBodyMatrixChange = (next: StudioWebtoonBodyAndHairState) => {
     setBodyMatrixState(next);
-    if (forgeState) commitForge(applyBodyMatrixChangeToForge(forgeState, bodyMatrixState, next));
+    commitForge(applyBodyMatrixChangeToForge(effectiveForgeState, bodyMatrixState, next), "체형 매트릭스 적용됨");
   };
 
   /* ---------------------------------------------------------------------- */
@@ -349,9 +354,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
               hint: preset.hint,
             }))}
             onSelect={(id) => {
-              const base = forgeState ?? null;
-              if (!base) return;
-              commitForge(applyAvatarForgeBodyPreset(base, id as (typeof AVATAR_FORGE_BODY_PRESETS)[number]["id"]));
+              const presetLabel = AVATAR_FORGE_BODY_PRESETS.find((preset) => preset.id === id)?.label ?? id;
+              commitForge(
+                applyAvatarForgeBodyPreset(effectiveForgeState, id as (typeof AVATAR_FORGE_BODY_PRESETS)[number]["id"]),
+                `실루엣 · ${presetLabel} 적용됨`,
+              );
             }}
           />
         </Section>
@@ -370,14 +377,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                 step={limit.step}
                 unit={limit.unit}
                 defaultValue={1}
-                disabled={disabled || !forgeState}
+                disabled={disabled}
                 onCommit={(value) => {
-                  if (!forgeState) return;
-                  commitForge({
-                    ...forgeState,
-                    presetId: undefined,
-                    proportions: { ...proportions, presetId: undefined, [key]: value },
-                  });
+                  commitForge(
+                    {
+                      ...effectiveForgeState,
+                      presetId: undefined,
+                      proportions: { ...proportions, presetId: undefined, [key]: value },
+                    },
+                    `${limit.label} · ${value.toFixed(2)}${limit.unit} 적용됨`,
+                  );
                 }}
               />
             );
@@ -689,31 +698,23 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     },
   ];
 
+  const activeFeedback = lastInspectorChange ?? binding.history.recentLabels[0] ?? null;
+
   return (
     <div
       data-character-shaper-inspector-body={slot}
+      onPointerDownCapture={() => binding.cancelPreview?.()}
       className="flex min-h-0 flex-col bg-panel"
       aria-labelledby={headingId}
     >
       <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-panel/95 px-3 py-3 backdrop-blur">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">
-              {meta.label}
-            </h2>
-            <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">{meta.hint}</p>
+            <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">{meta.label}</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{meta.hint}</p>
           </div>
           {onClose ? (
-            <button
-              type="button"
-              aria-label="정밀 조절 닫기"
-              onClick={onClose}
-              className={cn(
-                "grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2",
-                "transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none",
-                STUDIO_FOCUS_RING,
-              )}
-            >
+            <button type="button" aria-label="정밀 조절 닫기" onClick={onClose} className={cn("grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none", STUDIO_FOCUS_RING)}>
               <X size={16} aria-hidden />
             </button>
           ) : null}
@@ -725,31 +726,27 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[0.8rem] font-bold text-fg [word-break:keep-all]">{focus.label}</p>
-              <p className="mt-0.5 line-clamp-2 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">{focus.hint}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{focus.hint}</p>
               {badge ? (
-                <p
-                  className={cn(
-                    "mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold [word-break:keep-all]",
-                    badge.tone === "good" && "border-good/40 bg-good/10 text-good",
-                    badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn",
-                    badge.tone === "bad" && "border-bad/45 bg-bad/15 text-bad",
-                  )}
-                >
+                <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/45 bg-bad/15 text-bad")}>
                   {badge.label}
                 </p>
               ) : null}
-              {reason ? <p className="mt-1 text-[0.64rem] leading-relaxed text-warn [word-break:keep-all]">{reason}</p> : null}
+              {reason ? <p className="mt-1 text-xs leading-relaxed text-warn [word-break:keep-all]">{reason}</p> : null}
             </div>
           </div>
         ) : (
-          <p className="mt-2.5 rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-3 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
+          <p className="mt-2.5 rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             카드에 마우스를 올리거나 하나 선택하면 여기에서 크게 볼 수 있어요.
           </p>
         )}
-        {busyReason ? (
-          <p role="status" className="mt-2 text-[0.64rem] font-semibold leading-relaxed text-warn [word-break:keep-all]">
-            {busyReason}
+        {activeFeedback && modelReady ? (
+          <p role="status" data-testid="character-shaper-inspector-feedback" className="mt-2 truncate rounded-lg border border-accent/35 bg-accent-soft/60 px-2.5 py-1 text-xs font-semibold text-accent">
+            방금 반영: {activeFeedback}
           </p>
+        ) : null}
+        {busyReason ? (
+          <p role="status" className="mt-2 text-xs font-semibold leading-relaxed text-warn [word-break:keep-all]">{busyReason}</p>
         ) : null}
       </header>
 

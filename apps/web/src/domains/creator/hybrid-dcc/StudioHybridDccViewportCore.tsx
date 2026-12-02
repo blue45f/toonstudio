@@ -628,6 +628,7 @@ export function StudioHybridDccViewport({
   const [dragging, setDragging] = useState(false);
   const [interactionNotice, setInteractionNotice] = useState("");
   const [pbrPresetId, setPbrPresetId] = useState<StudioHybridDccPbrPresetId>("studio-clay");
+  const [hudToolsExpanded, setHudToolsExpanded] = useState(false);
   const draggingRef = useRef(false);
   const selectionGateRef = useRef<ReturnType<typeof createStudioHybridDccSelectionGate<ReturnType<typeof setTimeout>>> | null>(null);
   const [orbitGate] = useState(() => createStudioHybridDccBoundaryOrbitGate(() => selectionGateRef.current?.suppress()));
@@ -1105,113 +1106,71 @@ export function StudioHybridDccViewport({
           {onCommitAssetTransform && effectiveSelectionMode === "object" ? (
             <>
               <div className="flex shrink-0 gap-1" role="group" aria-label="오브젝트 변환 도구">
-                <SegmentedButton
-                  active={transformMode === "translate"}
-                  disabled={editingDisabled}
-                  label="이동 도구 (G)"
-                  onClick={() => setTransformMode("translate")}
-                >
+                <SegmentedButton active={transformMode === "translate"} disabled={editingDisabled} label="이동 도구 (G)" onClick={() => setTransformMode("translate")}>
                   <Move3d size={14} aria-hidden="true" /> 이동
                 </SegmentedButton>
-                <SegmentedButton
-                  active={transformMode === "rotate"}
-                  disabled={editingDisabled}
-                  label="회전 도구 (R)"
-                  onClick={() => setTransformMode("rotate")}
-                >
+                <SegmentedButton active={transformMode === "rotate"} disabled={editingDisabled} label="회전 도구 (R)" onClick={() => setTransformMode("rotate")}>
                   <Rotate3d size={14} aria-hidden="true" /> 회전
                 </SegmentedButton>
-                <SegmentedButton
-                  active={transformMode === "scale"}
-                  disabled={editingDisabled}
-                  label="크기 조절 도구 (S)"
-                  onClick={() => setTransformMode("scale")}
-                >
+                <SegmentedButton active={transformMode === "scale"} disabled={editingDisabled} label="크기 조절 도구 (S)" onClick={() => setTransformMode("scale")}>
                   <Expand size={14} aria-hidden="true" /> 크기
                 </SegmentedButton>
-                <SegmentedButton
-                  active={effectiveTransformSpace === "local"}
-                  disabled={editingDisabled || transformMode === "scale"}
-                  label={effectiveTransformSpace === "local" ? "로컬 좌표계" : "월드 좌표계"}
-                  onClick={() => setTransformSpace((current) => current === "world" ? "local" : "world")}
-                >
+                <SegmentedButton active={effectiveTransformSpace === "local"} disabled={editingDisabled || transformMode === "scale"} label={effectiveTransformSpace === "local" ? "로컬 좌표계" : "월드 좌표계"} onClick={() => setTransformSpace((current) => current === "world" ? "local" : "world")}>
                   {effectiveTransformSpace === "local" ? "Local" : "World"}
                 </SegmentedButton>
               </div>
-              <span className="my-1 w-px shrink-0 bg-line" aria-hidden="true" />
+              <span className="my-1 hidden w-px shrink-0 bg-line lg:block" aria-hidden="true" />
             </>
           ) : null}
-          <div className="flex shrink-0 gap-1" role="group" aria-label="투영 방식">
-            <SegmentedButton
-              active={effectiveProjection === "perspective"}
-              label="원근 투영"
-              onClick={() => changeProjection("perspective")}
-            >
-              <Camera size={14} aria-hidden="true" /> 원근
-            </SegmentedButton>
-            <SegmentedButton
-              active={effectiveProjection === "orthographic"}
-              label="직교 투영"
-              onClick={() => changeProjection("orthographic")}
-            >
-              <Layers size={14} aria-hidden="true" /> 직교
-            </SegmentedButton>
-          </div>
-          <span className="my-1 w-px shrink-0 bg-line" aria-hidden="true" />
-          <div className="flex shrink-0 gap-1" role="group" aria-label="표준 보기와 화면 맞춤">
-            {([
-              { id: "isometric", label: "등각", accessible: "등각 보기" },
-              { id: "front", label: "앞", accessible: "정면 보기 (숫자 키패드 1)" },
-              { id: "right", label: "오른쪽", accessible: "우측 보기 (숫자 키패드 3)" },
-              { id: "top", label: "위", accessible: "상단 보기 (숫자 키패드 7)" },
-              { id: "back", label: "뒤", accessible: "후면 보기 (Ctrl+숫자 키패드 1)" },
-              { id: "left", label: "왼쪽", accessible: "좌측 보기 (Ctrl+숫자 키패드 3)" },
-              { id: "bottom", label: "아래", accessible: "하단 보기 (Ctrl+숫자 키패드 7)" },
-            ] as const).map((option) => (
-              <SegmentedButton
-                key={option.id}
-                active={viewPreset === option.id}
-                label={option.accessible}
-                onClick={() => changeView(option.id)}
-              >
-                {option.label}
+          <button
+            type="button"
+            aria-expanded={hudToolsExpanded}
+            data-testid="studio-hybrid-dcc-hud-more-btn"
+            onClick={() => setHudToolsExpanded((current) => !current)}
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none lg:hidden"
+          >
+            {hudToolsExpanded ? "뷰 접기" : "뷰·표현"}
+          </button>
+          <div className={hudToolsExpanded ? "flex shrink-0 items-center gap-1" : "hidden shrink-0 items-center gap-1 lg:flex"}>
+            <div className="flex shrink-0 gap-1" role="group" aria-label="투영 방식">
+              <SegmentedButton active={effectiveProjection === "perspective"} label="원근 투영" onClick={() => changeProjection("perspective")}>
+                <Camera size={14} aria-hidden="true" /> 원근
               </SegmentedButton>
-            ))}
-            <SegmentedButton
-              active={effectiveFrameTarget === "scene"}
-              label="전체 장면 화면 맞춤 (Home)"
-              onClick={frameScene}
-            >
-              전체 맞춤
-            </SegmentedButton>
-            <SegmentedButton
-              active={effectiveFrameTarget === "selection"}
-              disabled={!selectedAsset}
-              label="선택 오브젝트 화면 맞춤 (마침표)"
-              onClick={frameSelection}
-            >
-              선택 맞춤
-            </SegmentedButton>
-          </div>
-          <span className="my-1 w-px shrink-0 bg-line" aria-hidden="true" />
-          <div className="flex shrink-0 gap-1" role="group" aria-label="표현 모드">
-            {OVERLAY_OPTIONS.map((option) => (
-              <SegmentedButton
-                key={option.id}
-                active={effectiveOverlay === option.id}
-                label={`${option.label} 표현`}
-                onClick={() => changeOverlay(option.id)}
-              >
-                {option.id === "material" ? (
-                  <Boxes size={14} aria-hidden="true" />
-                ) : option.id === "material-wire" ? (
-                  <Layers size={14} aria-hidden="true" />
-                ) : (
-                  <Triangle size={14} aria-hidden="true" />
-                )}
-                {option.label}
+              <SegmentedButton active={effectiveProjection === "orthographic"} label="직교 투영" onClick={() => changeProjection("orthographic")}>
+                <Layers size={14} aria-hidden="true" /> 직교
               </SegmentedButton>
-            ))}
+            </div>
+            <span className="my-1 w-px shrink-0 bg-line" aria-hidden="true" />
+            <div className="flex shrink-0 gap-1" role="group" aria-label="표준 보기와 화면 맞춤">
+              {([
+                { id: "isometric", label: "등각", accessible: "등각 보기" },
+                { id: "front", label: "앞", accessible: "정면 보기 (숫자 키패드 1)" },
+                { id: "right", label: "오른쪽", accessible: "우측 보기 (숫자 키패드 3)" },
+                { id: "top", label: "위", accessible: "상단 보기 (숫자 키패드 7)" },
+                { id: "back", label: "뒤", accessible: "후면 보기 (Ctrl+숫자 키패드 1)" },
+                { id: "left", label: "왼쪽", accessible: "좌측 보기 (Ctrl+숫자 키패드 3)" },
+                { id: "bottom", label: "아래", accessible: "하단 보기 (Ctrl+숫자 키패드 7)" },
+              ] as const).map((option) => (
+                <SegmentedButton key={option.id} active={viewPreset === option.id} label={option.accessible} onClick={() => changeView(option.id)}>
+                  {option.label}
+                </SegmentedButton>
+              ))}
+              <SegmentedButton active={effectiveFrameTarget === "scene"} label="전체 장면 화면 맞춤 (Home)" onClick={frameScene}>
+                전체 맞춤
+              </SegmentedButton>
+              <SegmentedButton active={effectiveFrameTarget === "selection"} disabled={!selectedAsset} label="선택 오브젝트 화면 맞춤 (마침표)" onClick={frameSelection}>
+                선택 맞춤
+              </SegmentedButton>
+            </div>
+            <span className="my-1 w-px shrink-0 bg-line" aria-hidden="true" />
+            <div className="flex shrink-0 gap-1" role="group" aria-label="표현 모드">
+              {OVERLAY_OPTIONS.map((option) => (
+                <SegmentedButton key={option.id} active={effectiveOverlay === option.id} label={`${option.label} 표현`} onClick={() => changeOverlay(option.id)}>
+                  {option.id === "material" ? <Boxes size={14} aria-hidden="true" /> : option.id === "material-wire" ? <Layers size={14} aria-hidden="true" /> : <Triangle size={14} aria-hidden="true" />}
+                  {option.label}
+                </SegmentedButton>
+              ))}
+            </div>
           </div>
             </>
           ) : null}
@@ -1260,7 +1219,7 @@ export function StudioHybridDccViewport({
               );
             })}
           </div>
-          <div className="hidden rounded-lg border border-line bg-panel/95 px-2.5 py-1.5 text-[0.64rem] text-fg-2 min-[390px]:block">
+          <div className="hidden rounded-lg border border-line bg-panel/95 px-2.5 py-1.5 text-xs text-fg-2 lg:block">
             {effectiveSelectionMode === "object"
               ? "G 이동 · R 회전 · S 크기 · Shift+D 복제 · Delete 삭제"
               : `${effectiveSelectionMode === "vertex" ? "꼭짓점" : effectiveSelectionMode === "edge" ? "모서리" : "면"} ${selectedElementIds.length}개 선택 · Shift 추가 · Ctrl 전환 · Alt 빼기`}

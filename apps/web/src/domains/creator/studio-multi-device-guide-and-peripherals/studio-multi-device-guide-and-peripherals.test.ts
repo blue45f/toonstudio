@@ -432,9 +432,16 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
     // Progressive VRM / LipSync / Face-Lock disclosure updates live when interacted with
     fireEvent.click(screen.getByRole("button", { name: "윙크" }));
     expect(screen.getByText(/스냅 결과:/u).textContent).toContain("윙크");
-    const jawSlider = screen.getByLabelText(/페이스락 작화 비율 앵커/u);
+    const jawSlider = screen.getByLabelText(/작화 비율 유지 점검/u);
     fireEvent.change(jawSlider, { target: { value: "1.12" } });
     expect(screen.getByText(/작화 붕괴 경고/u)).toBeTruthy();
+
+    // Scannable QR SVG (>= 21x21) + clickable pairing/E-Ink links
+    const qrSvg = container.querySelector('[data-testid="qr-pairing-svg"]');
+    expect(qrSvg).toBeTruthy();
+    expect(Number(qrSvg?.getAttribute("data-qr-modules"))).toBeGreaterThanOrEqual(21);
+    expect(container.querySelector('[data-testid="qr-pairing-url-link"]')?.getAttribute("href")).toContain("#session=");
+    expect(container.querySelector('[data-testid="eink-redline-url-link"]')?.getAttribute("href")).toContain("view=eink-redline");
 
     // Idle home GPU, local Ollama/LLaMA AI, and zero-overage STUN/TURN defense card
     const offloadCard = container.querySelector('[data-home-gpu-offload-card="true"]');

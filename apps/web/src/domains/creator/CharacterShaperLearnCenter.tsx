@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, Play } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -89,7 +89,11 @@ function ClipRow({ clip }: { readonly clip: ShaperLearnTab["clips"][number] }) {
         aria-hidden
         className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"
       >
-        <Play size={18} className="translate-x-0.5" />
+        {clip.videoUrl ? (
+          <Play size={18} className="translate-x-0.5" />
+        ) : (
+          <BookOpen size={18} />
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <h4 className="text-sm font-bold leading-snug text-fg [word-break:keep-all]">{clip.title}</h4>

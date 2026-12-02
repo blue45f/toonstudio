@@ -2,32 +2,11 @@
  * Detached, same-origin companion for Studio. The primary owns the editable document and undo;
  * this window only receives bounded review projections/WebP previews and sends validated intents.
  */
-import {
-  Eye,
-  EyeOff,
-  Focus,
-  Images,
-  Layers,
-  ListChecks,
-  LoaderCircle,
-  Map,
-  MonitorSmartphone,
-  MonitorUp,
-  Palette,
-  RefreshCw,
-} from "lucide-react";
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { Eye, EyeOff, Focus, Images, Layers, ListChecks, LoaderCircle, Map, MonitorSmartphone, MonitorUp, Palette, RefreshCw } from "lucide-react";
+import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation } from "react-router-dom";
+import { parseCompanionQueryAndHash } from "./studio-multi-device-guide-and-peripherals/peripheral-url-and-qr";
+import { StudioCompanionEinkReviewView, StudioCompanionQrPaletteView } from "./studio-multi-device-guide-and-peripherals/StudioCompanionQrAndEinkViews";
 
 import {
   StudioCompanionReferenceObjectUrlOwner,
@@ -205,14 +184,23 @@ export interface StudioToolsCompanionPageProps {
   readonly channelFactory?: StudioCompanionChannelFactory;
 }
 
-export function StudioToolsCompanionPage({
+export function StudioToolsCompanionPage(props: StudioToolsCompanionPageProps = {}) {
+  const location = useLocation();
+  const parsed = parseCompanionQueryAndHash(location.pathname, location.search, location.hash);
+  if (parsed.isQrPaletteMode) return <StudioCompanionQrPaletteView sessionId={parsed.qrSessionId} />;
+  if (parsed.isEinkRedlineMode) return <StudioCompanionEinkReviewView episode={parsed.einkEpisode} page={parsed.einkPage} />;
+  return <StudioToolsCompanionConnectedShell {...props} effectiveSearch={parsed.searchWithHashFallback} />;
+}
+
+function StudioToolsCompanionConnectedShell({
   channelFactory,
-}: StudioToolsCompanionPageProps = {}) {
+  effectiveSearch,
+}: StudioToolsCompanionPageProps & { readonly effectiveSearch: string }) {
   const location = useLocation();
   const t = useT();
-  const sessionId = parseStudioCompanionSessionId(location.search);
-  const surface = parseStudioCompanionSurface(location.search);
-  const documentScope = parseStudioCompanionDocumentScope(location.search);
+  const sessionId = parseStudioCompanionSessionId(effectiveSearch);
+  const surface = parseStudioCompanionSurface(effectiveSearch);
+  const documentScope = parseStudioCompanionDocumentScope(effectiveSearch);
   const companionWorkId = documentScope?.workId ?? null;
   const companionDocumentScopeKey = documentScope
     ? documentScope.workId !== null
@@ -222,7 +210,7 @@ export function StudioToolsCompanionPage({
         : "draft"
     : null;
   const effectiveSurface: StudioCompanionSurface = surface ?? "workspace";
-  const browserTab = new URLSearchParams(location.search).get("display") === "tab";
+  const browserTab = new URLSearchParams(effectiveSearch).get("display") === "tab";
   const channelRef = useRef<ReturnType<typeof createStudioCompanionChannel>>(null);
   const companionIdentityRef = useRef<{ scope: string; instanceId: string } | null>(null);
   const companionInstanceIdRef = useRef<string | null>(null);
@@ -1384,7 +1372,7 @@ export function StudioToolsCompanionPage({
         onClear={companionWindowLayout.resetSavedLayout}
       />
       {windowLayoutAutomationNote ? (
-        <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-[0.66rem] leading-relaxed text-warn">
+        <p className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn">
           {windowLayoutAutomationNote}
         </p>
       ) : null}
@@ -1525,7 +1513,7 @@ export function StudioToolsCompanionPage({
                 )}
               >
                 <Icon className="size-3.5 shrink-0" aria-hidden />
-                <span className="hidden min-w-0 truncate min-[390px]:inline">{label}</span>
+                <span className="inline min-w-0 truncate">{label}</span>
               </button>
             ))}
           </div>
@@ -1614,10 +1602,10 @@ export function StudioToolsCompanionPage({
           <details className="group shrink-0 rounded-xl border border-line/70 bg-card/55 p-1.5">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg-2 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/35 [&::-webkit-details-marker]:hidden">
               {t("studio.toolsCompanion.layoutSettings.title")}
-              <span className="text-[0.64rem] font-medium text-fg-3 group-open:hidden">
+              <span className="text-xs font-medium text-fg-3 group-open:hidden">
                 {t("studio.toolsCompanion.layoutSettings.expand")}
               </span>
-              <span className="hidden text-[0.64rem] font-medium text-fg-3 group-open:inline">
+              <span className="hidden text-xs font-medium text-fg-3 group-open:inline">
                 {t("studio.toolsCompanion.layoutSettings.collapse")}
               </span>
             </summary>
@@ -1715,7 +1703,7 @@ export function StudioToolsCompanionPage({
               onOpenSurface={openDedicatedSurface}
               getOpenSurfaces={getOpenDedicatedSurfaces}
               onCloseSurface={closeDedicatedSurface}
-              editorHref={studioBrowserWorkspaceEditorHref(companionWorkId, window.location.origin)}
+              editorHref={studioBrowserWorkspaceEditorHref(companionWorkId, typeof window !== "undefined" ? window.location.origin : "")}
             />
           </div>
         ) : null}

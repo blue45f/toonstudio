@@ -374,7 +374,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
 
       <div
         data-character-hud-status="true"
-        className="pointer-events-auto absolute bottom-2 left-2 flex max-w-[75%] flex-wrap items-center gap-1.5"
+        className="pointer-events-auto absolute bottom-2 left-2 flex max-w-[calc(100%-10.5rem)] flex-wrap items-center gap-1.5 xl:max-w-[75%]"
       >
         <div role="status" className="min-w-0 max-w-full">
           <StudioHudPill
@@ -392,7 +392,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
           <div
             data-testid="shaper-hud-context-keycaps"
             aria-label="단축키 안내"
-            className="flex items-center gap-2 rounded-xl border border-line/60 bg-panel/85 px-2.5 py-1 text-[0.65rem] font-medium text-fg-2 shadow-sm backdrop-blur"
+            className="hidden items-center gap-2 rounded-xl border border-line/60 bg-panel/85 px-2.5 py-1 text-xs font-medium text-fg-2 shadow-sm backdrop-blur xl:flex"
           >
             {resolveShaperContextKeycapStatusGuide({
               tab: paintMode ? "draw" : "camera",
@@ -400,7 +400,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
               cameraStyle: settings?.cameraStyle,
             }).map((item) => (
               <span key={item.keycap} className="inline-flex items-center gap-1">
-                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-line-strong/70 bg-card px-1 font-mono text-[0.6rem] font-bold text-fg">
+                <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded border border-line-strong/70 bg-card px-1 font-mono text-xs font-bold text-fg">
                   {item.keycap}
                 </kbd>
                 <span>{item.actionKo}</span>

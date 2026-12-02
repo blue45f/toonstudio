@@ -6,7 +6,10 @@
  * - SketchUp Style Builder × Blender Line Art 3.0 손그림 LT 아틀라스 (`studio-lt-style-builder-edge-atlas`)
  * - 16광원 시맨틱 태그 스위치보드 (`studio-bg3d-light-switchboard-water`)
  */
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import Link from "@/shared/navigation/router-link";
 
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { BakedManuscriptCutLayer } from "./studio-bg3d-live-ink-bake-bridge";
@@ -47,11 +50,6 @@ import {
 const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
   import("./StudioBg3dCharacterCompositePanel").then((m) => ({
     default: m.StudioBg3dCharacterCompositePanel,
-  })),
-);
-const LazyStudioBg3dModelingProDrawer = lazy(() =>
-  import("./StudioBg3dModelingProDrawer").then((m) => ({
-    default: m.StudioBg3dModelingProDrawer,
   })),
 );
 
@@ -560,18 +558,42 @@ export function StudioBg3dProStagingDrawer({
           onToggle={(event) => setModelingProOpen(event.currentTarget.open)}
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
-            <span>Blender · SketchUp 고급 3D 모델링 (8종)</span>
-            <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭, 불리언</span>
+            <span>정밀 메쉬 모델러에서 직접 다듬기</span>
+            <span className="text-xs text-fg-3">점·선·면 편집 · 스컬프팅</span>
           </summary>
           {modelingProOpen ? (
-            <div className="border-t border-line p-2.5">
-              <Suspense fallback={<p className="p-2 text-xs text-fg-3">고급 모델링 도구를 불러오는 중이에요…</p>}>
-                <LazyStudioBg3dModelingProDrawer onStatusMessage={onStatusMessage} />
-              </Suspense>
+            <div
+              data-testid="studio-bg3d-modeling-pro-drawer"
+              className="space-y-2 border-t border-line p-3 text-xs text-fg-2 [word-break:keep-all]"
+            >
+              <p className="leading-relaxed">
+                직접 메쉬 압출·베벨·대칭·불리언 편집은 전용 정밀 3D 모델러에서 한 화면으로 작업한 뒤 이 배경 스테이지로 다시 가져와 배치할 수 있어요.
+              </p>
+              <DccModelerHandoffLink className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent">
+                정밀 모델러 (/studio/3d/dcc/model) 열기
+              </DccModelerHandoffLink>
             </div>
           ) : null}
         </details>
       </div>
     </section>
+  );
+}
+
+function DccModelerHandoffLink({
+  className,
+  children,
+}: {
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  return useInRouterContext() ? (
+    <Link href="/studio/3d/dcc/model" className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href="/studio/3d/dcc/model" className={className}>
+      {children}
+    </a>
   );
 }

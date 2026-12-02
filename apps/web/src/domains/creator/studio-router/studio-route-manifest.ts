@@ -440,6 +440,7 @@ function resolveCompanion(
   if (segments === null) return invalidResolution(pathname, search, "invalid-path");
   const params = queryParams(search);
   let surface: StudioCompanionRouteSurface;
+  let isEinkRedlineView = false;
   if (segments.length === 2 && segments[1] === "tools-companion") {
     const views = params.getAll("view");
     if (views.length > 1 || (views.length === 1 && !isCompanionSurface(views[0]))) {
@@ -453,14 +454,15 @@ function resolveCompanion(
   ) {
     surface = segments[2];
     const views = params.getAll("view");
-    if (views.length > 1 || (views.length === 1 && views[0] !== surface)) {
+    isEinkRedlineView = surface === "review" && views.length === 1 && views[0] === "eink-redline";
+    if (views.length > 1 || (views.length === 1 && views[0] !== surface && !isEinkRedlineView)) {
       return invalidResolution(pathname, search, "invalid-path");
     }
   } else {
     return null;
   }
   const canonicalPathname = `/studio/companion/${surface}`;
-  params.set("view", surface);
+  params.set("view", isEinkRedlineView ? "eink-redline" : surface);
   return Object.freeze({
     canonicalHref: href(canonicalPathname, params),
     canonicalPathname,
