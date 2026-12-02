@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(146);
+  expect(manifest).toHaveLength(147);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0146_corporate_quotation");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(146);
+  expect(manifest.at(-1).id).toBe("0150_education_portfolio_export");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(147);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2144,5 +2144,29 @@ test("0146 법인 견적서 마이그레이션은 추가형 장부 테이블만 
   expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
   expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
   expect(sql).toContain('"amountKrw" = "quantity" * "unitPriceKrw"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0150 교육 포트폴리오 내보내기 마이그레이션은 추가형 테이블만 만든다", () => {
+  // 0150은 매니페스트에 직접 등록했다. 단, 0147(SAML)·0148(LTI)·
+  // 0149(Canvas 피드백)이 아직 main에 합쳐지지 않아 연속성 검사는 이
+  // 브랜치에서 실패한다. SAML → LTI → Canvas 순으로 합쳐진 뒤
+  // 리베이스하면 해소된다. 포트폴리오 PR은 Canvas PR보다 먼저
+  // 합치지 말 것.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0150_education_portfolio_export.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_portfolio_export"');
+  expect(sql).toContain('CHECK ("kind" in (\'personal\', \'class\'))');
+  expect(sql).toContain('CHECK ("status" in (\'pending\', \'ready\', \'failed\', \'expired\'))');
+  expect(sql).toContain('CHECK ("kind" <> \'personal\' or "studentId" is not null)');
+  expect(sql).toContain('"fileBytes" bytea');
+  expect(sql).toContain('CREATE INDEX IF NOT EXISTS "idx_education_portfolio_export_class_created"');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });

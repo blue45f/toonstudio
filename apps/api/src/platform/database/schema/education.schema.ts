@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 
 import { users } from "./auth.schema";
+import { bytea } from "./common.schema";
 
 /** 기관 종류 — 웹 교육 허브(EducationHubPage)의 분류와 같다. */
 export type EducationInstitutionKind =
@@ -415,6 +416,14 @@ export const educationGrades = pgTable(
   ],
 );
 
+export type EducationPortfolioExportKind = "personal" | "class";
+
+export type EducationPortfolioExportStatus =
+  | "pending"
+  | "ready"
+  | "failed"
+  | "expired";
+
 /**
  * 기관 일괄 이용권 장부.
  *
@@ -460,6 +469,84 @@ export const educationLicenseLedger = pgTable(
     check(
       "education_license_ledger_status_check",
       sql`${table.status} in ('recorded', 'voided')`,
+    ),
+  ],
+);
+
+/**
+ * 포트폴리오 내보내기 작업 1건.
+ *
+ * 학습자 본인의 포트폴리오(`personal`, studentId 필수) 또는 반 전체
+ * 포트폴리오(`class`, studentId 없음)를 ZIP으로 묶어 내보낸다.
+ * 요청은 비동기로 처리한다: `pending`으로 만들고 생성 뒤 `ready`가
+ * 되면 24시간 안에 내려받을 수 있고, 기한이 지나면 `expired`가 된다.
+ * 생성에 실패하면 `failed`와 오류 이유를 남긴다. 파일 본문은 ZIP
+ * 바이트 그대로 bytea에 두고, 무결성은 fileSha256으로 확인한다.
+ */
+export const educationPortfolioExports = pgTable(
+  "education_portfolio_export",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    classId: text("classId")
+      .notNull()
+      .references(() => educationClasses.id, { onDelete: "cascade" }),
+    studentId: text("studentId").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    requestedBy: text("requestedBy")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<EducationPortfolioExportKind>().notNull(),
+    assignmentIds: jsonb("assignmentIds").$type<readonly string[] | null>(),
+    fromWeek: integer("fromWeek"),
+    toWeek: integer("toWeek"),
+    status: text("status")
+      .$type<EducationPortfolioExportStatus>()
+      .notNull()
+      .default("pending"),
+    fileSha256: text("fileSha256"),
+    fileSizeBytes: integer("fileSizeBytes"),
+    fileBytes: bytea("fileBytes"),
+    error: text("error").notNull().default(""),
+    expiresAt: timestamp("expiresAt", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_education_portfolio_export_class_created").on(
+      table.classId,
+      table.createdAt,
+    ),
+    index("idx_education_portfolio_export_requested_by").on(
+      table.requestedBy,
+    ),
+    check(
+      "education_portfolio_export_kind_check",
+      sql`${table.kind} in ('personal', 'class')`,
+    ),
+    check(
+      "education_portfolio_export_status_check",
+      sql`${table.status} in ('pending', 'ready', 'failed', 'expired')`,
+    ),
+    check(
+      "education_portfolio_export_personal_student_check",
+      sql`${table.kind} <> 'personal' or ${table.studentId} is not null`,
+    ),
+    check(
+      "education_portfolio_export_week_check",
+      sql`(${table.fromWeek} is null or (${table.fromWeek} >= 1 and ${table.fromWeek} <= 24)) and (${table.toWeek} is null or (${table.toWeek} >= 1 and ${table.toWeek} <= 24)) and (${table.fromWeek} is null or ${table.toWeek} is null or ${table.fromWeek} <= ${table.toWeek})`,
+    ),
+    check(
+      "education_portfolio_export_file_check",
+      sql`${table.fileSizeBytes} is null or ${table.fileSizeBytes} >= 0`,
+    ),
+    check(
+      "education_portfolio_export_ready_file_check",
+      sql`${table.status} <> 'ready' or (${table.fileBytes} is not null and ${table.fileSha256} is not null and ${table.fileSizeBytes} is not null and ${table.expiresAt} is not null)`,
     ),
   ],
 );
