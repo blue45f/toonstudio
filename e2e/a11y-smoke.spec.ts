@@ -171,6 +171,11 @@ for (const route of DESKTOP_A11Y_ROUTES) {
 test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
   await page.goto("/production", { waitUntil: "domcontentloaded" });
   const bar = page.locator('[data-role-journey-bar="true"]');
+  await expect(bar).toBeVisible();
+  const collapsedSummary = bar.locator(":scope > summary");
+  if (await collapsedSummary.count() > 0 && !(await bar.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await collapsedSummary.click();
+  }
   const launcher = bar.getByTestId("journey-asset-search-launcher");
   await expect(launcher).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
@@ -192,7 +197,7 @@ test("여정 단계와 소재 검색은 세 폭에서 겹치지 않고 포인터
     await launcher.scrollIntoViewIfNeeded();
     const geometry = await launcher.evaluate((button) => {
       const owner = button.closest('[data-role-journey-bar="true"]');
-      const list = owner?.querySelector(":scope > ol");
+      const list = owner?.querySelector("ol");
       if (!owner || !list) throw new Error("여정 목록이 없어요.");
       const box = button.getBoundingClientRect();
       const overlaps = Array.from(list.querySelectorAll("a")).filter((link) => {
@@ -280,7 +285,7 @@ test.describe("mobile shell accessibility", () => {
       ostVisible: rect(ost).width > 0 && rect(ost).height > 0 && getComputedStyle(ost).visibility !== "hidden",
       pillCount: pill.length, bannerControlCount: bannerControls.length,
       bannerInViewport: inViewport(bannerRect), bannerOnTop: hits(notice, bannerRect),
-      bannerTouchAndHit: bannerControls.length === 3 && bannerControls.every((control) => control.touchAndHit),
+      bannerTouchAndHit: bannerControls.length === 4 && bannerControls.every((control) => control.touchAndHit),
       panelInViewport: panelRect !== null && inViewport(panelRect),
       noOverlap: panelRect !== null && (panelRect.right <= bannerRect.left || bannerRect.right <= panelRect.left || panelRect.bottom <= bannerRect.top || bannerRect.bottom <= panelRect.top),
       floatingOrder: position !== "fixed" || (panelRect !== null && panelRect.bottom < bannerRect.top),
@@ -388,7 +393,7 @@ test.describe("mobile shell accessibility", () => {
         await expect(player).toBeHidden();
         await expect.poll(() => readServiceOstGeometry(page), { message: `고정 서비스 알림·OST 비노출 ${width}px / ${expanded ? "펼침" : "접힘"}` }).toMatchObject({
           surfacesPresent: true, expanded: false, settingsVisible: false, ostVisible: false, floating: true,
-          pillCount: 0, bannerControlCount: 3, bannerInViewport: true, bannerTouchAndHit: true,
+          pillCount: 0, bannerControlCount: 4, bannerInViewport: true, bannerTouchAndHit: true,
         });
         if (expanded) await banner.getByRole("button", { name: "서비스 상태 알림 접기", exact: true }).click();
       }

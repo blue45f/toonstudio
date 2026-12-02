@@ -204,10 +204,9 @@ export async function prepareStudioOfflineResources(
       );
       await options.write(url, fetched.response);
       cachedSupplementalUrls.push(url);
-    } catch (cause) {
-      // Non-core oversized or optional lazy runtime assets do not degrade core drawing offline readiness.
-      const reason = cause instanceof Error ? cause.message : "";
-      if (reason === "Offline resource exceeds byte budget") continue;
+    } catch {
+      // Optional lazy ML/3D/WASM bundles (>8 MiB) must not degrade core drawing offline readiness,
+      // while ordinary required bundles that exceed the budget or fail still count as missing.
       if (!isOptionalStudioOfflineAssetPath(url) && !url.endsWith(".wasm")) {
         missing.push(url);
       }

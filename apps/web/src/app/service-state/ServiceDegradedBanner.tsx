@@ -149,7 +149,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
         {recovered
           ? <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
           : <AlertTriangle className="size-5 shrink-0 text-warn" aria-hidden="true" />}
-        <div className="min-w-[12rem] flex-1 break-keep [word-break:keep-all]">
+        <div className="min-w-0 flex-1 break-keep [word-break:keep-all] sm:min-w-[12rem]">
           <p className="font-bold">{title}</p>
           <p hidden={compact} className={cn("mt-0.5 text-xs leading-relaxed text-fg-2", !immersive && collapsed && "max-sm:hidden")}>{description}</p>
         </div>
@@ -163,6 +163,14 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
           className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-current/20", !immersive && "sm:hidden", immersive && "pointer-events-auto")}
         >
           {collapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label={bt("알림 닫기", "Dismiss notice")}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg sm:order-last", !immersive && "max-sm:ml-auto", immersive && "max-sm:justify-self-end pointer-events-auto")}
+        >
+          <X size={16} aria-hidden="true" />
         </button>
         {!recovered ? (
           <div className={cn("ml-auto flex shrink-0 items-center gap-2 max-sm:ml-0 max-sm:grid max-sm:w-full max-sm:grid-cols-2",
@@ -185,25 +193,8 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
             >
               {bt("상태 자세히", "Status details")}
             </Link>
-            <button
-              type="button"
-              onClick={() => setDismissed(true)}
-              aria-label={bt("알림 닫기", "Dismiss notice")}
-              className="grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setDismissed(true)}
-            aria-label={bt("알림 닫기", "Dismiss notice")}
-            className="ml-auto grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg pointer-events-auto"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        )}
+        ) : null}
       </div>
     </div>
   );
