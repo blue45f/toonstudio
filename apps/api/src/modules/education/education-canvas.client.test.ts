@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  buildCanvasRubricAssessment,
   EducationCanvasError,
   formatCanvasFeedbackComment,
   isCanvasBaseUrl,
+  isCanvasCriterionId,
   isCanvasId,
+  isCanvasRubricPointsPossible,
   sendCanvasSubmissionComment,
 } from "./education-canvas.client";
 
@@ -174,6 +177,140 @@ describe("sendCanvasSubmissionComment", () => {
         fetchImpl as unknown as typeof fetch,
       ),
     ).rejects.toBeInstanceOf(EducationCanvasError);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("isCanvasCriterionId / isCanvasRubricPointsPossible", () => {
+  it("Canvas 기준 식별자는 공백 없는 문자열만 허용한다", () => {
+    expect(isCanvasCriterionId("1234_5678")).toBe(true);
+    expect(isCanvasCriterionId("crit-1")).toBe(true);
+    expect(isCanvasCriterionId("")).toBe(false);
+    expect(isCanvasCriterionId("a b")).toBe(false);
+    expect(isCanvasCriterionId(123)).toBe(false);
+  });
+
+  it("기준 만점은 0.5~100 사이의 수만 허용한다", () => {
+    expect(isCanvasRubricPointsPossible(5)).toBe(true);
+    expect(isCanvasRubricPointsPossible(10)).toBe(true);
+    expect(isCanvasRubricPointsPossible(0.5)).toBe(true);
+    expect(isCanvasRubricPointsPossible(0)).toBe(false);
+    expect(isCanvasRubricPointsPossible(101)).toBe(false);
+    expect(isCanvasRubricPointsPossible(Number.NaN)).toBe(false);
+    expect(isCanvasRubricPointsPossible("5")).toBe(false);
+  });
+});
+
+describe("buildCanvasRubricAssessment", () => {
+  const MAPPINGS = [
+    { axis: "direction-composition" as const, criterionId: "crit-1", pointsPossible: 5 },
+    { axis: "perspective-anatomy" as const, criterionId: "crit-2", pointsPossible: 10 },
+    { axis: "lineart-pressure" as const, criterionId: "crit-3", pointsPossible: 5 },
+  ];
+
+  it("매핑된 축만 기준 만점에 비례해 점수를 환산한다", () => {
+    const entries = buildCanvasRubricAssessment(SCORES, MAPPINGS);
+    expect(entries).toHaveLength(3);
+    expect(entries[0]).toEqual({
+      criterionId: "crit-1",
+      points: 4,
+      comment: "연출 · 구성 4/5",
+    });
+    // 만점 10인 기준은 4/5점을 8점으로 환산한다.
+    expect(entries[1]).toEqual({
+      criterionId: "crit-2",
+      points: 8,
+      comment: "투시 · 인체 4/5",
+    });
+    expect(entries[2]).toEqual({
+      criterionId: "crit-3",
+      points: 5,
+      comment: "선화 · 필압 5/5",
+    });
+  });
+
+  it("매핑이 없으면 빈 배열을 돌려준다", () => {
+    expect(buildCanvasRubricAssessment(SCORES, [])).toEqual([]);
+  });
+
+  it("잘못된 기준 식별자·만점은 제외한다", () => {
+    const entries = buildCanvasRubricAssessment(SCORES, [
+      { axis: "direction-composition" as const, criterionId: "a b", pointsPossible: 5 },
+      { axis: "perspective-anatomy" as const, criterionId: "crit-2", pointsPossible: 0 },
+      { axis: "lineart-pressure" as const, criterionId: "crit-3", pointsPossible: 5 },
+    ]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.criterionId).toBe("crit-3");
+  });
+
+  it("소수 점수는 1자리로 반올림한다", () => {
+    const entries = buildCanvasRubricAssessment(SCORES, [
+      { axis: "direction-composition" as const, criterionId: "crit-1", pointsPossible: 3 },
+    ]);
+    // 4/5 * 3 = 2.4
+    expect(entries[0]?.points).toBe(2.4);
+  });
+});
+
+describe("sendCanvasSubmissionComment with rubricAssessment", () => {
+  it("코멘트와 rubric_assessment를 같은 PUT 호출로 보낸다", async () => {
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse(200, {
+        id: 56,
+        submission_comments: [{ id: 789, comment: "피드백 본문" }],
+      }),
+    );
+    const result = await sendCanvasSubmissionComment(
+      {
+        ...BASE_INPUT,
+        rubricAssessment: [
+          { criterionId: "crit-1", points: 4, comment: "연출 · 구성 4/5" },
+          { criterionId: "crit-2", points: 8, comment: "투시 · 인체 4/5" },
+        ],
+      },
+      fetchImpl as unknown as typeof fetch,
+    );
+    expect(result.commentId).toBe("789");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [, init] = fetchImpl.mock.calls[0] as [
+      string,
+      RequestInit & { body: URLSearchParams },
+    ];
+    expect(init.body.get("comment[text_comment]")).toBe("피드백 본문");
+    expect(init.body.get("rubric_assessment[crit-1][points]")).toBe("4");
+    expect(init.body.get("rubric_assessment[crit-1][comments]")).toBe(
+      "연출 · 구성 4/5",
+    );
+    expect(init.body.get("rubric_assessment[crit-2][points]")).toBe("8");
+    expect(init.body.get("rubric_assessment[crit-2][comments]")).toBe(
+      "투시 · 인체 4/5",
+    );
+  });
+
+  it("잘못된 rubric_assessment는 fetch 전에 거부한다", async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, {}));
+    await expect(
+      sendCanvasSubmissionComment(
+        {
+          ...BASE_INPUT,
+          rubricAssessment: [
+            { criterionId: "a b", points: 4, comment: "연출 · 구성 4/5" },
+          ],
+        },
+        fetchImpl as unknown as typeof fetch,
+      ),
+    ).rejects.toMatchObject({ code: "canvas_invalid_rubric_assessment" });
+    await expect(
+      sendCanvasSubmissionComment(
+        {
+          ...BASE_INPUT,
+          rubricAssessment: [
+            { criterionId: "crit-1", points: Number.NaN, comment: "x" },
+          ],
+        },
+        fetchImpl as unknown as typeof fetch,
+      ),
+    ).rejects.toMatchObject({ code: "canvas_invalid_rubric_assessment" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
