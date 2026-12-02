@@ -144,6 +144,27 @@
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
   --color-bad: oklch(0.85 0.18 25); /* bad 틴트 위 bad 텍스트 4.5:1 확보 (was 0.79, 틴트 16%/raised 4.18:1; 10% 기준 보정은 0.75→0.79 선행) */
+  /* 5대 도메인 안료 graphite 보정: soft 14% / raised(L=0.315) 전량 WCAG AA >= 4.5:1 확보 */
+  --spectrum-pigment-draw: oklch(0.785 0.14 28);
+  --spectrum-pigment-draw-soft: oklch(0.785 0.14 28 / 0.14);
+  --spectrum-pigment-draw-border: oklch(0.785 0.14 28 / 0.38);
+  --spectrum-pigment-draw-on: oklch(0.2 0 0);
+  --spectrum-pigment-3d: oklch(0.775 0.13 245);
+  --spectrum-pigment-3d-soft: oklch(0.775 0.13 245 / 0.14);
+  --spectrum-pigment-3d-border: oklch(0.775 0.13 245 / 0.38);
+  --spectrum-pigment-3d-on: oklch(0.2 0 0);
+  --spectrum-pigment-character: oklch(0.79 0.158 72);
+  --spectrum-pigment-character-soft: oklch(0.79 0.158 72 / 0.14);
+  --spectrum-pigment-character-border: oklch(0.79 0.158 72 / 0.38);
+  --spectrum-pigment-character-on: oklch(0.2 0 0);
+  --spectrum-pigment-market: oklch(0.765 0.155 158);
+  --spectrum-pigment-market-soft: oklch(0.765 0.155 158 / 0.14);
+  --spectrum-pigment-market-border: oklch(0.765 0.155 158 / 0.38);
+  --spectrum-pigment-market-on: oklch(0.2 0 0);
+  --spectrum-pigment-collab: oklch(0.78 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.78 0.125 198 / 0.14);
+  --spectrum-pigment-collab-border: oklch(0.78 0.125 198 / 0.38);
+  --spectrum-pigment-collab-on: oklch(0.2 0 0);
 }
 
 :root[data-design-theme="midnight"],
@@ -192,6 +213,51 @@
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.5 0.15 80 / 0.14);
   --color-bad: oklch(0.435 0.2 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.45, 4.41:1) */
+  /* 5대 도메인 안료 sepia 보정: soft 12% / raised(L=0.905) 전량 WCAG AA 4.79~4.93:1 확보 */
+  --spectrum-pigment-draw: oklch(0.46 0.17 28);
+  --spectrum-pigment-draw-soft: oklch(0.46 0.17 28 / 0.12);
+  --spectrum-pigment-draw-border: oklch(0.46 0.17 28 / 0.34);
+  --spectrum-pigment-draw-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-3d: oklch(0.435 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.435 0.115 245 / 0.12);
+  --spectrum-pigment-3d-border: oklch(0.435 0.115 245 / 0.34);
+  --spectrum-pigment-3d-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-character: oklch(0.445 0.098 72);
+  --spectrum-pigment-character-soft: oklch(0.445 0.098 72 / 0.12);
+  --spectrum-pigment-character-border: oklch(0.445 0.098 72 / 0.34);
+  --spectrum-pigment-character-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-market: oklch(0.43 0.106 158);
+  --spectrum-pigment-market-soft: oklch(0.43 0.106 158 / 0.12);
+  --spectrum-pigment-market-border: oklch(0.43 0.106 158 / 0.34);
+  --spectrum-pigment-market-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-collab: oklch(0.435 0.078 198);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.078 198 / 0.12);
+  --spectrum-pigment-collab-border: oklch(0.435 0.078 198 / 0.34);
+  --spectrum-pigment-collab-on: oklch(0.98 0.008 85);
+}
+
+/* 라이트 문서 테마(:root[data-theme="light"])보다 높은 명시도로 sepia 5대 안료 보정을 유지한다. */
+:root[data-theme="light"][data-design-theme="sepia"] {
+  --spectrum-pigment-draw: oklch(0.46 0.17 28);
+  --spectrum-pigment-draw-soft: oklch(0.46 0.17 28 / 0.12);
+  --spectrum-pigment-draw-border: oklch(0.46 0.17 28 / 0.34);
+  --spectrum-pigment-draw-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-3d: oklch(0.435 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.435 0.115 245 / 0.12);
+  --spectrum-pigment-3d-border: oklch(0.435 0.115 245 / 0.34);
+  --spectrum-pigment-3d-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-character: oklch(0.445 0.098 72);
+  --spectrum-pigment-character-soft: oklch(0.445 0.098 72 / 0.12);
+  --spectrum-pigment-character-border: oklch(0.445 0.098 72 / 0.34);
+  --spectrum-pigment-character-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-market: oklch(0.43 0.106 158);
+  --spectrum-pigment-market-soft: oklch(0.43 0.106 158 / 0.12);
+  --spectrum-pigment-market-border: oklch(0.43 0.106 158 / 0.34);
+  --spectrum-pigment-market-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-collab: oklch(0.435 0.078 198);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.078 198 / 0.12);
+  --spectrum-pigment-collab-border: oklch(0.435 0.078 198 / 0.34);
+  --spectrum-pigment-collab-on: oklch(0.98 0.008 85);
 }
 
 :root[data-design-theme="contrast"],
@@ -216,6 +282,27 @@
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
   --color-bad: oklch(0.7 0.18 25);
+  /* 5대 도메인 안료 contrast 보정: card(L=0.20) 및 raised(L=0.23) 전 안료 WCAG AAA >= 7.0:1 */
+  --spectrum-pigment-draw: oklch(0.765 0.16 28);
+  --spectrum-pigment-draw-soft: oklch(0.765 0.16 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.765 0.16 28 / 0.55);
+  --spectrum-pigment-draw-on: oklch(0.15 0 0);
+  --spectrum-pigment-3d: oklch(0.74 0.135 245);
+  --spectrum-pigment-3d-soft: oklch(0.74 0.135 245 / 0.16);
+  --spectrum-pigment-3d-border: oklch(0.74 0.135 245 / 0.55);
+  --spectrum-pigment-3d-on: oklch(0.15 0 0);
+  --spectrum-pigment-character: oklch(0.79 0.158 72);
+  --spectrum-pigment-character-soft: oklch(0.79 0.158 72 / 0.16);
+  --spectrum-pigment-character-border: oklch(0.79 0.158 72 / 0.55);
+  --spectrum-pigment-character-on: oklch(0.15 0 0);
+  --spectrum-pigment-market: oklch(0.765 0.155 158);
+  --spectrum-pigment-market-soft: oklch(0.765 0.155 158 / 0.16);
+  --spectrum-pigment-market-border: oklch(0.765 0.155 158 / 0.55);
+  --spectrum-pigment-market-on: oklch(0.15 0 0);
+  --spectrum-pigment-collab: oklch(0.78 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.78 0.125 198 / 0.16);
+  --spectrum-pigment-collab-border: oklch(0.78 0.125 198 / 0.55);
+  --spectrum-pigment-collab-on: oklch(0.15 0 0);
 }
 
 /* All portaled menus inherit from the document; no filters touch canvas/SVG/media. */

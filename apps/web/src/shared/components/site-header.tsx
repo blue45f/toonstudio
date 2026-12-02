@@ -201,6 +201,12 @@ export function SiteHeader({
             <span className="site-header__brand-copy">
               <span className="flex items-center gap-1.5">
                 <span className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>
+                <span
+                  data-site-brand-beta="true"
+                  className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-[10px] font-bold leading-none tracking-[0.08em] uppercase"
+                >
+                  BETA
+                </span>
               </span>
               <span className="site-header__tagline">{brandTagline}</span>
             </span>

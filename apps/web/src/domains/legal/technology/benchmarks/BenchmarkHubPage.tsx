@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   FileCode2,
   GitCompareArrows,
   Scale,
@@ -171,13 +172,26 @@ export function BenchmarkHubPage() {
           {ALL_BENCHMARK_DATASETS.map((dataset) => {
             const Icon = BENCHMARK_CATEGORY_ICONS[dataset.id];
             const toonSummary = summarizeToolSupport(dataset.rows, "toonstudio");
+            const coveragePct = toonSummary.total > 0
+              ? Math.round((toonSummary.full / toonSummary.total) * 100)
+              : 0;
             const competitors = dataset.tools.filter((tool) => tool.id !== "toonstudio");
+            const domainAccent = dataset.id === "brushes"
+              ? "draw"
+              : dataset.id === "3d-studio"
+                ? "3d"
+                : dataset.id === "collab-office"
+                  ? "collab"
+                  : dataset.id === "ai-assist"
+                    ? "character"
+                    : "market";
 
             return (
               <li key={dataset.id} className="flex">
                 <article
                   data-testid={`benchmark-hub-card-${dataset.id}`}
-                  className="flex w-full flex-col gap-4 rounded-3xl border border-line/75 bg-card/85 p-5 shadow-sm transition-colors hover:border-accent/50 sm:p-6"
+                  data-spectrum-domain={domainAccent}
+                  className="spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border border-line/80 bg-card p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong sm:p-6 motion-reduce:transform-none motion-reduce:transition-none"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/35 bg-accent-soft text-accent">
@@ -202,6 +216,22 @@ export function BenchmarkHubPage() {
                     </p>
                   </div>
 
+                  <div className="space-y-1.5 rounded-2xl border border-line/70 bg-panel/75 p-3">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-good">
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {copy.fullLabel} {toonSummary.full}/{toonSummary.total}
+                      </span>
+                      <span className="text-fg-2">{coveragePct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                      <span
+                        className="block h-full rounded-full bg-good"
+                        style={{ width: `${coveragePct}%` }}
+                      />
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap gap-1.5">
                     {competitors.map((tool) => (
                       <span
@@ -213,11 +243,7 @@ export function BenchmarkHubPage() {
                     ))}
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/60 pt-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums text-good">
-                      <CheckCircle2 size={14} aria-hidden="true" />
-                      {copy.fullLabel} {toonSummary.full}/{toonSummary.total}
-                    </span>
+                  <div className="mt-auto flex items-center justify-end gap-3 border-t border-line/60 pt-3.5">
                     <Link
                       href={dataset.path}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -233,31 +259,42 @@ export function BenchmarkHubPage() {
         </ul>
       </section>
 
-      {/* 측정 및 정직성 원칙 */}
-      <section className="mt-12 sm:mt-14" aria-labelledby="benchmark-charter-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          {copy.charterEyebrow}
-        </p>
-        <h2 id="benchmark-charter-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
-          {copy.charterTitle}
-        </h2>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <ShieldCheck size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter1Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter1Body}</p>
-          </article>
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <FileCode2 size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter2Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter2Body}</p>
-          </article>
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <Scale size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter3Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter3Body}</p>
-          </article>
-        </div>
+      {/* 측정 및 정직성 원칙 (접이식 방법론 패널로 세로 밀도 정돈) */}
+      <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-charter-heading">
+        <details className="group rounded-3xl border border-line/80 bg-panel/80 p-5 sm:p-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <div className="space-y-1">
+              <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+                {copy.charterEyebrow}
+              </p>
+              <h2 id="benchmark-charter-heading" className="break-keep text-lg font-black text-fg sm:text-xl">
+                {copy.charterTitle}
+              </h2>
+            </div>
+            <ChevronDown
+              size={18}
+              className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-5 grid gap-4 border-t border-line/70 pt-5 md:grid-cols-3">
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <ShieldCheck size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter1Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter1Body}</p>
+            </article>
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <FileCode2 size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter2Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter2Body}</p>
+            </article>
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <Scale size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter3Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter3Body}</p>
+            </article>
+          </div>
+        </details>
       </section>
 
       {/* 교차 이동 링크 */}

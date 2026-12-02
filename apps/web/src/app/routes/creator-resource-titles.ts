@@ -35,6 +35,7 @@ export const CREATOR_RESOURCE_TITLES: Record<string, string> = {
   "/about/technology/benchmarks/collab-office": "실시간 협업·가상 오피스 벤치마크",
   "/about/technology/benchmarks/3d-studio": "3D 배경·VRM·CAD·조형 벤치마크",
   "/about/technology/benchmarks/ai-assist": "AI 보조·자동화·저작권 보호 벤치마크",
+  "/integrations": "MCP · CLI · 플러그인 연동 안내",
   "/events": "이벤트",
   "/events/beta-open": "베타 오픈 이벤트",
   "/accessibility": "접근성",

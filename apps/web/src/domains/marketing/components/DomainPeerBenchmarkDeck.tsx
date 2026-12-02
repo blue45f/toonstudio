@@ -8,7 +8,7 @@
  * - 하단에 확장 엔진·인프라 6대 기술 지표 모듈을 통합한다.
  */
 
-import { Compass, FileCode2, Scale, ShieldCheck } from "lucide-react";
+import { ChevronDown, Compass, FileCode2, Scale, ShieldCheck } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { DomainPeerChartSection } from "./DomainPeerChartSection";
@@ -146,20 +146,20 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
       <nav
         aria-label={copy.crossNavAria}
         data-testid="domain-benchmark-cross-nav"
-        className="dpb-linen rounded-2xl p-3"
+        className="dpb-sticky-nav rounded-2xl p-2.5 sm:p-3"
       >
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-nowrap gap-2 lg:flex-wrap">
           {DOMAIN_BENCHMARK_NAV_ITEMS.map((item) => {
             const href = resolveDomainNavPath(item.slug);
             const isCurrent = currentPath === href;
             return (
-              <li key={item.id}>
+              <li key={item.id} className="shrink-0">
                 <Link
                   href={href}
                   data-testid={`domain-cross-nav-${item.id}`}
                   aria-current={isCurrent ? "page" : undefined}
                   className={cn(
-                    "dpb-interactive inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold",
+                    "dpb-interactive inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold",
                     isCurrent ? "dpb-nav-pill-active" : "dpb-nav-pill",
                   )}
                 >
@@ -173,8 +173,8 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
         </ul>
       </nav>
 
-      <header className="dpb-shell rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="space-y-3">
+      <header className="dpb-shell rounded-2xl p-5 sm:p-7 space-y-5">
+        <div className="space-y-2.5">
           <p className="dpb-eyebrow text-xs font-bold uppercase flex items-center gap-1.5">
             <Scale size={14} aria-hidden="true" />
             <span>{pickDomainText(dataset.eyebrow, locale)}</span>
@@ -188,34 +188,39 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
         </div>
 
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="dpb-card rounded-xl px-4 py-3">
+          <div className="dpb-kpi-card dpb-card-lift rounded-xl px-4 py-3">
             <dd className="dpb-ink text-xl font-extrabold tabular-nums">{dataset.services.length}</dd>
             <dt className="dpb-subtle mt-0.5 text-xs font-semibold">{copy.statServices}</dt>
           </div>
-          <div className="dpb-card rounded-xl px-4 py-3">
+          <div className="dpb-kpi-card dpb-card-lift rounded-xl px-4 py-3">
             <dd className="dpb-ink text-xl font-extrabold tabular-nums">{dataset.axes.length}</dd>
             <dt className="dpb-subtle mt-0.5 text-xs font-semibold">{copy.statAxes}</dt>
           </div>
-          <div className="dpb-card rounded-xl px-4 py-3">
+          <div className="dpb-kpi-card dpb-card-lift rounded-xl px-4 py-3">
             <dd className="dpb-ink text-xl font-extrabold tabular-nums">{dataset.presets.length}</dd>
             <dt className="dpb-subtle mt-0.5 text-xs font-semibold">{copy.statPresets}</dt>
           </div>
-          <div className="dpb-card rounded-xl px-4 py-3">
+          <div className="dpb-kpi-card dpb-card-lift rounded-xl px-4 py-3">
             <dd className="dpb-eyebrow text-lg font-extrabold tabular-nums">{DOMAIN_BENCHMARK_SNAPSHOT_DATE}</dd>
             <dt className="dpb-subtle mt-0.5 text-xs font-semibold">{copy.statSnapshot}</dt>
           </div>
         </dl>
 
-        <div data-testid={`${prefix}-honesty-banner`} className="dpb-linen rounded-xl p-4 space-y-1.5">
-          <p className="dpb-ink text-xs font-bold flex items-center gap-1.5">
-            <ShieldCheck size={15} className="dpb-eyebrow shrink-0" aria-hidden="true" />
-            <span>{pickDomainText(dataset.honestyBannerTitle, locale)}</span>
-          </p>
-          <p className="dpb-muted text-xs leading-relaxed">
-            {pickDomainText(dataset.honestyBannerBody, locale)}
-          </p>
-          <p className="dpb-subtle text-[11px]">{pickDomainText(dataset.snapshotNote, locale)}</p>
-        </div>
+        <details data-testid={`${prefix}-honesty-banner`} className="dpb-disclosure dpb-linen rounded-xl">
+          <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-3">
+            <span className="dpb-ink text-xs font-bold flex items-center gap-1.5">
+              <ShieldCheck size={15} className="dpb-eyebrow shrink-0" aria-hidden="true" />
+              <span>{pickDomainText(dataset.honestyBannerTitle, locale)}</span>
+            </span>
+            <ChevronDown size={15} className="dpb-disclosure-chevron dpb-subtle shrink-0" aria-hidden="true" />
+          </summary>
+          <div className="border-t dpb-divider px-4 py-3 space-y-1.5">
+            <p className="dpb-muted text-xs leading-relaxed">
+              {pickDomainText(dataset.honestyBannerBody, locale)}
+            </p>
+            <p className="dpb-subtle text-[11px]">{pickDomainText(dataset.snapshotNote, locale)}</p>
+          </div>
+        </details>
       </header>
 
       <DomainPeerChartSection
@@ -266,7 +271,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
 
         <div className="grid gap-3 md:grid-cols-2">
           {dataset.selfPositionPoints.map((point) => (
-            <article key={point.id} className="dpb-card rounded-xl p-4 space-y-2">
+            <article key={point.id} className="dpb-card dpb-card-lift rounded-xl p-4 space-y-2">
               <span
                 className={
                   point.maturity === "current"
@@ -303,7 +308,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
             <article
               key={insight.id}
               data-testid={`${prefix}-insight-${insight.id}`}
-              className="dpb-card rounded-2xl p-5 flex flex-col justify-between gap-3"
+              className="dpb-card dpb-card-lift rounded-2xl p-5 flex flex-col justify-between gap-3"
             >
               <div className="space-y-2">
                 <span className="dpb-badge dpb-badge-slate">{insight.sourceService}</span>

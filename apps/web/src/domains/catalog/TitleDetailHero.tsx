@@ -25,6 +25,10 @@ import { AGE_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { toast } from "@/shared/lib/toast-store";
 import { cn, formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+import {
+  canUseSafeCoverViewTransition,
+  titleCoverTransitionName,
+} from "@/shared/navigation/title-cover-transition-name";
 
 const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("TitleDetailHero", ko, en);
@@ -137,7 +141,12 @@ export function TitleDetailHero({
 
         <div
           data-ink-enter="panel"
-          style={{ "--ink-radius": "12px" } as CSSProperties}
+          style={{
+            "--ink-radius": "12px",
+            viewTransitionName: canUseSafeCoverViewTransition()
+              ? titleCoverTransitionName(title.slug)
+              : undefined,
+          } as CSSProperties}
           className="title-detail-cover ink-cover ink-sheen"
         >
           <TitlePoster title={title} size="hero" priority titleAs="div" hideOverlayText />

@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Box,
   CheckCircle2,
+  ChevronDown,
   Compass,
   ExternalLink,
   Factory,
@@ -273,17 +274,17 @@ export function ThreeDCompetitorBenchmarkDeck(
       data-testid="three-d-competitor-benchmark-deck"
       className="tdb-root space-y-8 py-4 sm:py-6"
     >
-      {/* 상단 기술 벤치마크 허브 내비게이션 스트립 */}
+      {/* 상단 기술 벤치마크 허브 내비게이션 스트립 (데스크톱 스티키 · 모바일 가로 스크롤) */}
       <nav
         aria-label={copy.hubNavAria}
         data-testid="three-d-benchmark-hub-nav"
-        className="tdb-linen flex flex-wrap items-center gap-2 rounded-2xl p-3"
+        className="tdb-sticky-nav flex items-center gap-2 rounded-2xl p-2.5 sm:p-3"
       >
-        <span className="tdb-eyebrow inline-flex items-center gap-1.5 px-2 text-xs font-bold">
+        <span className="tdb-eyebrow inline-flex shrink-0 items-center gap-1.5 px-2 text-xs font-bold">
           <Compass size={14} aria-hidden="true" />
           <span>{copy.hubNavLabel}</span>
         </span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-nowrap items-center gap-2 lg:flex-wrap">
           {THREE_D_BENCHMARK_HUB_LINKS.map((item) => {
             const isCurrent = item.href === currentPath;
             return (
@@ -293,7 +294,7 @@ export function ThreeDCompetitorBenchmarkDeck(
                 aria-current={isCurrent ? "page" : undefined}
                 data-testid={`three-d-hub-link-${item.id}`}
                 className={cn(
-                  "tdb-interactive inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold motion-safe:active:scale-[0.98] motion-reduce:active:scale-100",
+                  "tdb-interactive inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-bold motion-safe:active:scale-[0.98] motion-reduce:active:scale-100",
                   isCurrent ? "tdb-nav-pill-active" : "tdb-nav-pill",
                 )}
               >
@@ -308,8 +309,8 @@ export function ThreeDCompetitorBenchmarkDeck(
       </nav>
 
       {/* 히어로 헤더 */}
-      <header className="tdb-shell rounded-2xl p-6 sm:p-8 space-y-6">
-        <div className="space-y-3">
+      <header className="tdb-shell rounded-2xl p-5 sm:p-7 space-y-5">
+        <div className="space-y-2.5">
           <p className="tdb-eyebrow inline-flex items-center gap-2 font-display text-xs font-bold uppercase">
             <Box size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
@@ -321,25 +322,25 @@ export function ThreeDCompetitorBenchmarkDeck(
         </div>
 
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="tdb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
+          <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statServices}</dt>
             <dd className="tdb-eyebrow font-display text-2xl font-black tabular-nums">
               {THREE_D_BENCHMARK_SERVICES.length}
             </dd>
           </div>
-          <div className="tdb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
+          <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statWebtoonCore}</dt>
             <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
               {webtoonCoreCount}
             </dd>
           </div>
-          <div className="tdb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
+          <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statAxes}</dt>
             <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
               {THREE_D_BENCHMARK_AXES.length}
             </dd>
           </div>
-          <div className="tdb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
+          <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statTakeaways}</dt>
             <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
               {THREE_D_INTERNALIZATION_TAKEAWAYS.length}
@@ -347,13 +348,16 @@ export function ThreeDCompetitorBenchmarkDeck(
           </div>
         </dl>
 
-        <div data-testid="three-d-factory-honesty-banner" className="tdb-linen rounded-xl p-4 space-y-1.5">
-          <p className="tdb-ink inline-flex items-center gap-2 text-xs font-black sm:text-sm">
-            <Factory size={15} className="tdb-eyebrow shrink-0" aria-hidden="true" />
-            <span>{copy.honestyTitle}</span>
-          </p>
-          <p className="tdb-muted text-xs leading-6">{copy.honestyBody}</p>
-        </div>
+        <details data-testid="three-d-factory-honesty-banner" className="tdb-disclosure tdb-linen rounded-xl">
+          <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-3">
+            <span className="tdb-ink inline-flex items-center gap-2 text-xs font-black sm:text-sm">
+              <Factory size={15} className="tdb-eyebrow shrink-0" aria-hidden="true" />
+              <span>{copy.honestyTitle}</span>
+            </span>
+            <ChevronDown size={15} className="tdb-disclosure-chevron tdb-subtle shrink-0" aria-hidden="true" />
+          </summary>
+          <p className="tdb-muted border-t tdb-divider px-4 py-3 text-xs leading-6">{copy.honestyBody}</p>
+        </details>
       </header>
 
       {/* 인터랙티브 1:1~1:4 상호 비교 차트 & 10축 매트릭스 */}
@@ -440,12 +444,13 @@ export function ThreeDCompetitorBenchmarkDeck(
               const isCompared = selectedIds.includes(service.id);
               const tierMeta = THREE_D_TIER_LABELS[service.tier];
               const avgScore = computeServiceAverageScore(service);
+              const avgPct = Math.min(100, Math.max(4, Math.round((avgScore / 5) * 100)));
 
               return (
                 <article
                   key={service.id}
                   data-testid={`three-d-service-card-${service.id}`}
-                  className="tdb-card flex flex-col justify-between gap-4 rounded-2xl p-5 text-xs"
+                  className="tdb-card tdb-card-lift flex flex-col justify-between gap-4 rounded-2xl p-5 text-xs"
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -455,6 +460,9 @@ export function ThreeDCompetitorBenchmarkDeck(
                       <span className="tdb-badge tdb-badge-neutral tabular-nums">
                         {copy.avgBadgePrefix} {avgScore.toFixed(1)}/5
                       </span>
+                    </div>
+                    <div className="tdb-meter-track" aria-hidden="true">
+                      <span className="tdb-meter-fill" style={{ width: `${avgPct}%` }} />
                     </div>
 
                     <div>
@@ -613,7 +621,7 @@ export function ThreeDCompetitorBenchmarkDeck(
             <article
               key={insight.id}
               data-testid={`three-d-insight-${insight.id}`}
-              className="tdb-card flex flex-col justify-between gap-3 rounded-2xl p-5 text-xs"
+              className="tdb-card tdb-card-lift flex flex-col justify-between gap-3 rounded-2xl p-5 text-xs"
             >
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">

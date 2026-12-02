@@ -151,7 +151,7 @@ describe("단일 창작 헤더", () => {
         "/production", "/team/people", "/collaborate",
         "/discover", "/explore", "/ranking", "/calendar",
         "/market",
-        "/learn", "/research", "/learn/classroom", "/guide",
+        "/learn", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
         "/community", "/reviews", "/showcase", "/opportunities",
       ]);
     // 헤더의 제작/전체 진입은 레거시 별칭(/new, /more)이 아닌 canonical 경로로 직접 연결한다.
@@ -169,11 +169,14 @@ describe("단일 창작 헤더", () => {
       .toBe("/create");
   });
 
-  it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드에 BETA 배지를 얹지 않는다", () => {
+  it("주 메뉴 1차 표시는 글자 링크만 두고 브랜드 옆에 에디토리얼 BETA 배지를 표시한다", () => {
     const { container } = render(<HeaderWithAppearance />);
     const header = screen.getByRole("banner");
-    expect(within(header).queryByText("BETA")).toBeNull();
-    expect(container.querySelector(".site-header__beta")).toBeNull();
+    const betaBadge = container.querySelector(".site-header__beta");
+    expect(betaBadge).not.toBeNull();
+    expect(betaBadge?.textContent).toBe("BETA");
+    expect(betaBadge?.getAttribute("data-site-brand-beta")).toBe("true");
+    expect(within(header).getByText("BETA")).toBe(betaBadge);
     const navigation = within(header).getByRole("navigation", { name: "주요 메뉴" });
     // 드롭다운이 없는 목적지는 아이콘 없이 글자만으로 표시한다(가벼운 1차 표시).
     expect(within(navigation).getByRole("link", { name: "소재 찾기" }).querySelector("svg")).toBeNull();
@@ -202,7 +205,7 @@ describe("단일 창작 헤더", () => {
     expect(learn.getAttribute("aria-haspopup")).toBe("true");
     const learnMenu = learn.parentElement?.querySelector("ul");
     expect(Array.from(learnMenu?.querySelectorAll("a") ?? []).map((link) => link.getAttribute("href")))
-      .toEqual(["/research", "/learn/classroom", "/guide"]);
+      .toEqual(["/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide"]);
 
     // 커뮤니티 패널은 리뷰·창작 갤러리·창작 기회처럼 1차 메뉴에서 찾기 어렵던 나눔 목적지를 모은다.
     const community = within(navigation).getByRole("link", { name: "커뮤니티" });

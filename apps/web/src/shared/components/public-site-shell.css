@@ -53,6 +53,26 @@
 }
 
 .site-header__brand-copy { min-width: 0; }
+.site-header__beta {
+  border: 1px solid color-mix(in oklch, var(--color-accent) 44%, var(--color-line-strong));
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+:root[data-design-theme="contrast"] .site-header__beta {
+  border-width: 1.5px;
+  border-color: var(--color-accent);
+  background: var(--color-card);
+  color: var(--color-accent);
+}
+@media (forced-colors: active) {
+  .site-header__beta {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
 .site-header__tagline { display: none; }
 .site-header__primary { position: relative; display: none; align-items: center; gap: 2px; }
 .site-header__primary-link {

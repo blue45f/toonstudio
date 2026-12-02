@@ -1,27 +1,164 @@
 import type { ChangeEvent } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  STUDIO_CANVAS_DROP_MAX_FILE_BYTES,
+  STUDIO_CANVAS_DROP_MAX_IMAGE_BATCH_BYTES,
+  STUDIO_CANVAS_DROP_MAX_MULTI_FILES,
+  classifyStudioCanvasDropFile,
+  clearStudioCanvasPending3dDrops,
+  consumeStudioCanvasPending3dDrop,
   dispatchStudioCanvasFileDrop,
+  peekStudioCanvasPending3dDrop,
   planStudioCanvasFileDrop,
+  planStudioCanvasMultiFileDrop,
   runStudioCanvasDropImport,
+  studioCanvasDropEmptyFileMessage,
   studioCanvasDropImportBusyMessage,
   studioCanvasDropImportStartFailure,
+  studioCanvasDropMimeMismatchMessage,
+  studioCanvasDropMultiImageNotice,
   studioCanvasDropProjectBackupGuide,
+  studioCanvasDropTargetNotice,
   studioCanvasDropUnsupportedMessage,
   studioTransferMayCarryCanvasDocument,
   type StudioCanvasDropImportContext,
   type StudioCanvasDropImportHandlers,
 } from "./studio-canvas-drop-import";
 
-const file = (name: string) => ({ name });
+const file = (name: string, extra: { size?: number; type?: string } = {}) => ({ name, ...extra });
+
+afterEach(() => {
+  clearStudioCanvasPending3dDrops();
+});
+
+describe("classifyStudioCanvasDropFile", () => {
+  it("지원 포맷을 image · psd · 3d-scene · 3d-character-vrm · 3d-motion-vrma · unsupported 로 정확히 분류한다", () => {
+    for (const name of ["cut.png", "cut.JPG", "cut.jpeg", "cut.webp", "icon.SVG"]) {
+      expect(classifyStudioCanvasDropFile(file(name, { size: 1024 }))).toMatchObject({
+        category: "image",
+        valid: true,
+      });
+    }
+    expect(classifyStudioCanvasDropFile(file("cover.PSD", { size: 2048 }))).toMatchObject({
+      category: "psd",
+      importTarget: "psd",
+      valid: true,
+    });
+    for (const name of ["school.glb", "cafe.GLTF", "desk.obj", "house.skp"]) {
+      expect(classifyStudioCanvasDropFile(file(name, { size: 4096 }))).toMatchObject({
+        category: "3d-scene",
+        importTarget: "3d-scene",
+        valid: true,
+        notice: "3D 배경 파일을 바로 장면 도우미로 불러옵니다.",
+      });
+    }
+    expect(classifyStudioCanvasDropFile(file("hero.vrm", { size: 4096 }))).toMatchObject({
+      category: "3d-character-vrm",
+      importTarget: "3d-character-vrm",
+      valid: true,
+      notice: "캐릭터(VRM) 파일을 포즈 작업대로 연결합니다.",
+    });
+    expect(classifyStudioCanvasDropFile(file("walk.VRMA", { size: 4096 }))).toMatchObject({
+      category: "3d-motion-vrma",
+      importTarget: "3d-motion-vrma",
+      valid: true,
+      notice: "캐릭터 모션(VRMA) 파일을 포즈 작업대로 연결합니다.",
+    });
+    for (const name of ["notes.txt", "archive.pdf", ".png", "evil.glb.exe", "no-extension"]) {
+      expect(classifyStudioCanvasDropFile(file(name, { size: 512 }))).toMatchObject({
+        category: "unsupported",
+        valid: false,
+        rejectionReason: "unsupported-extension",
+      });
+    }
+  });
+
+  it("원시 MIME만 신뢰하지 않고 확장자·MIME 불일치 및 위험 타입을 차단한다", () => {
+    // 위조 MIME을 가진 미지원 확장자는 무조건 unsupported
+    expect(classifyStudioCanvasDropFile(file("payload.exe", { size: 512, type: "image/png" }))).toMatchObject({
+      category: "unsupported",
+      valid: false,
+      rejectionReason: "unsupported-extension",
+    });
+    expect(classifyStudioCanvasDropFile(file("script.html", { size: 512, type: "model/gltf-binary" }))).toMatchObject({
+      category: "unsupported",
+      valid: false,
+      rejectionReason: "unsupported-extension",
+    });
+    // 정상 확장자라도 HTML/스크립트/불일치 MIME이면 차단
+    expect(classifyStudioCanvasDropFile(file("fake.png", { size: 512, type: "text/html" }))).toMatchObject({
+      category: "image",
+      valid: false,
+      rejectionReason: "mime-mismatch",
+      errorMessage: studioCanvasDropMimeMismatchMessage(),
+    });
+    expect(classifyStudioCanvasDropFile(file("fake.svg", { size: 512, type: "application/javascript" }))).toMatchObject({
+      category: "image",
+      valid: false,
+      rejectionReason: "mime-mismatch",
+    });
+    expect(classifyStudioCanvasDropFile(file("fake.glb", { size: 512, type: "image/png" }))).toMatchObject({
+      category: "3d-scene",
+      valid: false,
+      rejectionReason: "mime-mismatch",
+    });
+    // OS 드롭에서 흔한 빈 MIME·octet-stream·OBJ text/plain 은 허용
+    expect(classifyStudioCanvasDropFile(file("room.glb", { size: 512, type: "" }))).toMatchObject({
+      category: "3d-scene",
+      valid: true,
+    });
+    expect(classifyStudioCanvasDropFile(file("prop.obj", { size: 512, type: "text/plain" }))).toMatchObject({
+      category: "3d-scene",
+      valid: true,
+    });
+    expect(classifyStudioCanvasDropFile(file("hero.vrm", { size: 512, type: "application/octet-stream" }))).toMatchObject({
+      category: "3d-character-vrm",
+      valid: true,
+    });
+  });
+
+  it("빈 파일과 카테고리별 용량 상한 초과 파일을 차단한다", () => {
+    expect(classifyStudioCanvasDropFile(file("empty.glb", { size: 0 }))).toMatchObject({
+      category: "3d-scene",
+      valid: false,
+      rejectionReason: "empty-file",
+      errorMessage: studioCanvasDropEmptyFileMessage(),
+    });
+    expect(
+      classifyStudioCanvasDropFile(file("huge.png", { size: STUDIO_CANVAS_DROP_MAX_FILE_BYTES.image + 1 })),
+    ).toMatchObject({
+      category: "image",
+      valid: false,
+      rejectionReason: "file-too-large",
+    });
+    expect(
+      classifyStudioCanvasDropFile(file("huge.glb", { size: STUDIO_CANVAS_DROP_MAX_FILE_BYTES["3d-scene"] + 1 })),
+    ).toMatchObject({
+      category: "3d-scene",
+      valid: false,
+      rejectionReason: "file-too-large",
+    });
+    expect(
+      classifyStudioCanvasDropFile(file("huge.vrma", { size: STUDIO_CANVAS_DROP_MAX_FILE_BYTES["3d-motion-vrma"] + 1 })),
+    ).toMatchObject({
+      category: "3d-motion-vrma",
+      valid: false,
+      rejectionReason: "file-too-large",
+    });
+  });
+});
 
 describe("planStudioCanvasFileDrop", () => {
-  it("PSD·ORA·CBZ·WILL·브러시 팩을 알맞은 가져오기 흐름으로 보낸다(대소문자 무시)", () => {
+  it("PSD·ORA·CBZ·WILL·브러시 팩·3D·VRM·VRMA를 알맞은 가져오기 흐름으로 보낸다(대소문자 무시)", () => {
     expect(planStudioCanvasFileDrop([file("cover.PSD")])).toMatchObject({ kind: "import", target: "psd" });
     expect(planStudioCanvasFileDrop([file("layers.ora")])).toMatchObject({ kind: "import", target: "interchange" });
     expect(planStudioCanvasFileDrop([file("episode.CBZ")])).toMatchObject({ kind: "import", target: "interchange" });
     expect(planStudioCanvasFileDrop([file("ink.will")])).toMatchObject({ kind: "import", target: "interchange" });
+    expect(planStudioCanvasFileDrop([file("street.GLB")])).toMatchObject({ kind: "import", target: "3d-scene" });
+    expect(planStudioCanvasFileDrop([file("room.skp")])).toMatchObject({ kind: "import", target: "3d-scene" });
+    expect(planStudioCanvasFileDrop([file("avatar.VRM")])).toMatchObject({ kind: "import", target: "3d-character-vrm" });
+    expect(planStudioCanvasFileDrop([file("run.vrma")])).toMatchObject({ kind: "import", target: "3d-motion-vrma" });
     for (const name of ["a.abr", "b.myb", "c.kpp", "d.sut", "e.sutg", "f.bundle"]) {
       expect(planStudioCanvasFileDrop([file(name)])).toMatchObject({ kind: "import", target: "brush-pack" });
     }
@@ -34,10 +171,13 @@ describe("planStudioCanvasFileDrop", () => {
     if (plan.kind === "import") expect(plan.file).toBe(psd);
   });
 
-  it("이미지와 섞여 있어도 작업 파일을 우선하고 첫 번째 작업 파일 하나만 고른다", () => {
+  it("이미지와 섞여 있어도 작업·3D 파일을 우선하고 첫 번째 유효 파일 하나만 고른다", () => {
     const plan = planStudioCanvasFileDrop([file("photo.png"), file("a.psd"), file("b.cbz")]);
     expect(plan).toMatchObject({ kind: "import", target: "psd" });
     if (plan.kind === "import") expect(plan.file.name).toBe("a.psd");
+
+    const vrmPlan = planStudioCanvasFileDrop([file("ref.webp"), file("hero.vrm")]);
+    expect(vrmPlan).toMatchObject({ kind: "import", target: "3d-character-vrm" });
   });
 
   it("프로젝트 백업은 끌어 놓아 열지 않고 어디서 여는지만 알려 준다", () => {
@@ -61,15 +201,75 @@ describe("planStudioCanvasFileDrop", () => {
   it("확장자가 이름 중간에 있는 파일은 작업 파일로 보지 않는다", () => {
     expect(planStudioCanvasFileDrop([file("my.psd.png")])).toEqual({ kind: "none" });
     expect(planStudioCanvasFileDrop([file("story.cbz.txt")])).toEqual({ kind: "none" });
+    expect(planStudioCanvasFileDrop([file("hero.vrm.png")])).toEqual({ kind: "none" });
+  });
+
+  it("용량 초과 3D 파일은 reject 계획을 반환한다", () => {
+    const oversized = file("city.glb", { size: STUDIO_CANVAS_DROP_MAX_FILE_BYTES["3d-scene"] + 1 });
+    expect(planStudioCanvasFileDrop([oversized])).toMatchObject({
+      kind: "reject",
+      reason: "file-too-large",
+      file: oversized,
+    });
+  });
+});
+
+describe("planStudioCanvasMultiFileDrop", () => {
+  it("여러 이미지를 안전하게 통과시키고 미지원·위조 파일은 분리해 안내한다", () => {
+    const plan = planStudioCanvasMultiFileDrop([
+      file("cut1.png", { size: 1024, type: "image/png" }),
+      file("bad.exe", { size: 512, type: "image/png" }),
+      file("cut2.webp", { size: 2048, type: "image/webp" }),
+      file("vector.svg", { size: 512, type: "image/svg+xml" }),
+    ]);
+    expect(plan.primaryImport).toBeNull();
+    expect(plan.images.map((item) => item.name)).toEqual(["cut1.png", "cut2.webp", "vector.svg"]);
+    expect(plan.rejected).toHaveLength(1);
+    expect(plan.rejected[0]).toMatchObject({ reason: "unsupported-extension", category: "unsupported" });
+    expect(plan.notice).toBe(studioCanvasDropMultiImageNotice(3, 1));
+    expect(plan.errorMessage).toBeNull();
+  });
+
+  it("다중 드롭 개수 상한과 이미지 누적 용량 상한을 지킨다", () => {
+    const many = Array.from({ length: STUDIO_CANVAS_DROP_MAX_MULTI_FILES + 2 }, (_, idx) =>
+      file(`frame-${idx + 1}.png`, { size: 1024, type: "image/png" }),
+    );
+    const countPlan = planStudioCanvasMultiFileDrop(many);
+    expect(countPlan.images).toHaveLength(STUDIO_CANVAS_DROP_MAX_MULTI_FILES);
+    expect(countPlan.rejected).toHaveLength(2);
+    expect(countPlan.rejected.every((entry) => entry.reason === "batch-limit")).toBe(true);
+
+    const chunkBytes = Math.floor(STUDIO_CANVAS_DROP_MAX_FILE_BYTES.image); // 12 MiB each
+    const fiveHeavy = Array.from({ length: 5 }, (_, idx) =>
+      file(`heavy-${idx + 1}.png`, { size: chunkBytes, type: "image/png" }),
+    );
+    const sizePlan = planStudioCanvasMultiFileDrop(fiveHeavy);
+    expect(sizePlan.images).toHaveLength(Math.floor(STUDIO_CANVAS_DROP_MAX_IMAGE_BATCH_BYTES / chunkBytes));
+    expect(sizePlan.rejected).toHaveLength(1);
+    expect(sizePlan.rejected[0]?.reason).toBe("batch-size-limit");
+  });
+
+  it("3D·VRM·VRMA가 포함되면 지연 라우팅 대상과 평이한 한국어 안내를 반환한다", () => {
+    const plan = planStudioCanvasMultiFileDrop([
+      file("ref.jpg", { size: 1024 }),
+      file("street.gltf", { size: 8192, type: "model/gltf+json" }),
+    ]);
+    expect(plan.primaryImport).toMatchObject({ target: "3d-scene" });
+    expect(plan.notice).toBe("3D 배경 파일을 바로 장면 도우미로 불러옵니다.");
   });
 });
 
 describe("studioTransferMayCarryCanvasDocument", () => {
-  it("끄는 중에는 형식만 보이므로 zip 계열·PSD·옥텟 스트림 파일을 작업 파일 후보로 본다", () => {
+  it("끄는 중에는 형식만 보이므로 zip 계열·PSD·3D/VRM·옥텟 스트림 파일을 작업 파일 후보로 본다", () => {
     expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "application/zip" }])).toBe(true);
     expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "application/vnd.comicbook+zip" }])).toBe(true);
     expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "image/vnd.adobe.photoshop" }])).toBe(true);
     expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "Application/Octet-Stream" }])).toBe(true);
+    expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "model/gltf-binary" }])).toBe(true);
+    expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "model/gltf+json" }])).toBe(true);
+    expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "model/obj" }])).toBe(true);
+    expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "model/vrm" }])).toBe(true);
+    expect(studioTransferMayCarryCanvasDocument([{ kind: "file", type: "application/vnd.sketchup.skp" }])).toBe(true);
   });
 
   it("이미지·텍스트·파일이 아닌 항목은 후보가 아니다", () => {
@@ -84,6 +284,7 @@ describe("studioTransferMayCarryCanvasDocument", () => {
 
 describe("runStudioCanvasDropImport", () => {
   type Handler = (event: ChangeEvent<HTMLInputElement>) => unknown;
+  type LazyFileHandler = (file: File) => unknown;
   const psdFile = new File(["x"], "cover.psd");
 
   function setup(overrides: Partial<StudioCanvasDropImportContext> = {}, handlerResult: unknown = undefined) {
@@ -91,39 +292,73 @@ describe("runStudioCanvasDropImport", () => {
       psd: vi.fn<Handler>(() => handlerResult),
       interchange: vi.fn<Handler>(() => handlerResult),
       brushPack: vi.fn<Handler>(() => handlerResult),
+      scene3d: vi.fn<LazyFileHandler>(() => handlerResult),
+      characterVrm: vi.fn<LazyFileHandler>(() => handlerResult),
+      motionVrma: vi.fn<LazyFileHandler>(() => handlerResult),
     } satisfies StudioCanvasDropImportHandlers;
     const setError = vi.fn<(message: string | null) => void>();
+    const setNotice = vi.fn<(message: string | null) => void>();
     const context: StudioCanvasDropImportContext = {
       documentLocked: false,
       lockMessage: () => "공동 편집 잠금",
       documentImportBusy: false,
       brushPackBusy: false,
       setError,
+      setNotice,
       ...overrides,
     };
-    return { handlers, setError, context };
+    return { handlers, setError, setNotice, context };
   }
 
   it("대상에 맞는 핸들러에 입력창 변경 이벤트 모양으로 파일을 넘기고 이전 오류를 지운다", () => {
     for (const [target, key] of [["psd", "psd"], ["interchange", "interchange"], ["brush-pack", "brushPack"]] as const) {
-      const { handlers, setError, context } = setup();
+      const { handlers, setError, setNotice, context } = setup();
       runStudioCanvasDropImport({ kind: "import", target, file: psdFile }, handlers, context);
       expect(handlers[key]).toHaveBeenCalledTimes(1);
       const event = handlers[key].mock.calls[0]?.[0];
       expect(event?.target.files?.[0]).toBe(psdFile);
       expect(event?.target.value).toBe("");
       expect(setError).toHaveBeenLastCalledWith(null);
+      expect(setNotice).toHaveBeenLastCalledWith(studioCanvasDropTargetNotice(target));
       for (const other of ["psd", "interchange", "brushPack"] as const) {
         if (other !== key) expect(handlers[other]).not.toHaveBeenCalled();
       }
     }
   });
 
-  it("공동 편집 잠금이면 문서 가져오기를 막고 이유를 알리지만 브러시 팩은 막지 않는다", () => {
+  it("3D·VRM·VRMA 파일은 정적 3D 의존 없이 대기 슬롯에 보관하고 지연 콜백과 한국어 알림을 호출한다", () => {
+    const cases = [
+      ["3d-scene", "scene3d", new File(["glb"], "school.glb"), "3D 배경 파일을 바로 장면 도우미로 불러옵니다."],
+      ["3d-character-vrm", "characterVrm", new File(["vrm"], "hero.vrm"), "캐릭터(VRM) 파일을 포즈 작업대로 연결합니다."],
+      ["3d-motion-vrma", "motionVrma", new File(["vrma"], "jump.vrma"), "캐릭터 모션(VRMA) 파일을 포즈 작업대로 연결합니다."],
+    ] as const;
+
+    for (const [target, handlerKey, droppedFile, expectedNotice] of cases) {
+      const { handlers, setError, setNotice, context } = setup();
+      runStudioCanvasDropImport({ kind: "import", target, file: droppedFile }, handlers, context);
+      expect(setError).toHaveBeenLastCalledWith(null);
+      expect(setNotice).toHaveBeenLastCalledWith(expectedNotice);
+      expect(handlers[handlerKey]).toHaveBeenCalledExactlyOnceWith(droppedFile);
+      expect(peekStudioCanvasPending3dDrop(target)?.file).toBe(droppedFile);
+      expect(consumeStudioCanvasPending3dDrop(target)?.file).toBe(droppedFile);
+      expect(peekStudioCanvasPending3dDrop(target)).toBeNull();
+    }
+  });
+
+  it("공동 편집 잠금이면 문서·3D·VRM 가져오기를 막고 이유를 알리지만 브러시 팩은 막지 않는다", () => {
     const locked = setup({ documentLocked: true });
     runStudioCanvasDropImport({ kind: "import", target: "psd", file: psdFile }, locked.handlers, locked.context);
     expect(locked.handlers.psd).not.toHaveBeenCalled();
     expect(locked.setError).toHaveBeenCalledWith("공동 편집 잠금");
+
+    const locked3d = setup({ documentLocked: true });
+    runStudioCanvasDropImport(
+      { kind: "import", target: "3d-scene", file: new File(["glb"], "room.glb") },
+      locked3d.handlers,
+      locked3d.context,
+    );
+    expect(locked3d.handlers.scene3d).not.toHaveBeenCalled();
+    expect(locked3d.setError).toHaveBeenCalledWith("공동 편집 잠금");
 
     const brush = setup({ documentLocked: true });
     runStudioCanvasDropImport({ kind: "import", target: "brush-pack", file: new File(["x"], "a.myb") }, brush.handlers, brush.context);
@@ -164,18 +399,25 @@ describe("runStudioCanvasDropImport", () => {
 });
 
 describe("dispatchStudioCanvasFileDrop", () => {
-  it("작업 파일은 가져오기로, 프로젝트 백업은 안내로 처리하고 true 를 돌려준다", () => {
+  it("작업·3D 파일은 가져오기로, 프로젝트 백업과 크기 초과는 안내·오류로 처리하고 true 를 돌려준다", () => {
     const importDocument = vi.fn();
     const setError = vi.fn();
     const psd = new File(["x"], "cover.psd");
+    const glb = new File(["x"], "bg.glb");
 
     expect(dispatchStudioCanvasFileDrop([psd], importDocument, setError)).toBe(true);
     expect(importDocument).toHaveBeenCalledWith({ kind: "import", target: "psd", file: psd });
     expect(setError).not.toHaveBeenCalled();
 
+    expect(dispatchStudioCanvasFileDrop([glb], importDocument, setError)).toBe(true);
+    expect(importDocument).toHaveBeenLastCalledWith({ kind: "import", target: "3d-scene", file: glb });
+
     expect(dispatchStudioCanvasFileDrop([new File(["x"], "backup.json")], importDocument, setError)).toBe(true);
-    expect(importDocument).toHaveBeenCalledTimes(1);
+    expect(importDocument).toHaveBeenCalledTimes(2);
     expect(setError).toHaveBeenCalledWith(studioCanvasDropProjectBackupGuide());
+
+    expect(dispatchStudioCanvasFileDrop([new File([], "empty.vrm")], importDocument, setError)).toBe(true);
+    expect(setError).toHaveBeenLastCalledWith(studioCanvasDropEmptyFileMessage());
   });
 
   it("이미지·알 수 없는 형식은 false 를 돌려 기존 이미지 드롭 경로에 맡긴다", () => {
@@ -194,10 +436,17 @@ describe("사용자 문구", () => {
       studioCanvasDropUnsupportedMessage(),
       studioCanvasDropImportBusyMessage(),
       studioCanvasDropImportStartFailure(),
+      studioCanvasDropEmptyFileMessage(),
+      studioCanvasDropMimeMismatchMessage(),
+      studioCanvasDropTargetNotice("3d-scene"),
+      studioCanvasDropTargetNotice("3d-character-vrm"),
+      studioCanvasDropTargetNotice("3d-motion-vrma"),
     ];
     expect(messages.every((message) => message.trim().length > 0)).toBe(true);
     expect(new Set(messages).size).toBe(messages.length);
     // 받을 수 없는 파일 안내는 놓을 수 있는 종류를 구체적으로 알려 준다.
     expect(studioCanvasDropUnsupportedMessage()).toContain("PSD");
+    expect(studioCanvasDropUnsupportedMessage()).toContain(".glb");
+    expect(studioCanvasDropUnsupportedMessage()).toContain(".vrm");
   });
 });

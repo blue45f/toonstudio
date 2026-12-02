@@ -354,8 +354,8 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     fireEvent.click(within(frames).getByRole("button", { name: "예시 컷 3 선택" }));
     expect(within(frames).getAllByRole("button", { pressed: true })).toHaveLength(1);
     expect(within(frames).getByRole("button", { name: "예시 컷 3 선택" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("src")).toBe("/brand/illustrated-20260928/character-blue-640.webp");
-    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("srcset")).toContain("character-blue-320.webp 320w");
+    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("src")).toBe("/brand/atelier-editorial/city-of-gray-alley-panel.webp");
+    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("srcset")).toContain("city-of-gray-alley-panel.webp");
     expect(observedNavigation).toEqual([]);
     expect(screen.getByLabelText("현재 URL").textContent).toBe("/");
     expect(useUi.getState().commandPaletteOpen).toBe(false);
@@ -400,6 +400,8 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
         expect(img.closest(".rd-clarity-journey, .rd-v2-bento")).not.toBeNull();
       } else if (src.startsWith("/assets/studio/vibrant-sprites/")) {
         expect(img.closest(".home-wow-showcase")).not.toBeNull();
+      } else if (src.startsWith("/brand/atelier-editorial/")) {
+        expect(src).toMatch(/^\/brand\/atelier-editorial\/(?:pose-studio-character-card|city-of-gray-alley-panel)\.webp$/u);
       } else {
         expect(src).toMatch(/^\/brand\/illustrated-20260928\/(?:(hero|canvas-noir|luna|character-pink|character-blue|background-city|project-romance|project-crimson|blank-canvas|storyboard|materials|background-classroom)-(320|640)\.webp|(hero|luna)\.webp)$/u);
       }

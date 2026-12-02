@@ -192,3 +192,7 @@ export const FeedbackPage = lazyRetry(
   () => import("@/domains/legal/FeedbackPage").then((module) => ({ default: module.FeedbackPage })),
   "FeedbackPage",
 );
+export const IntegrationsGuidePage = lazyRetry(
+  () => import("@/domains/legal/IntegrationsGuidePage").then((module) => ({ default: module.IntegrationsGuidePage })),
+  "IntegrationsGuidePage",
+);
