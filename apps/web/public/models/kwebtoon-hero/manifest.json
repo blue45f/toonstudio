@@ -117,6 +117,84 @@
       "glbBytes": 535464,
       "previewBytes": 302487,
       "blenderVersion": "5.3.0"
+    },
+    {
+      "slug": "kwebtoon-classroom-hero-desk",
+      "drawCalls": 1,
+      "materials": [
+        "kwebtoon-classroom-hero-desk_PBR"
+      ],
+      "triangles": 16000,
+      "vertices": 7990,
+      "nonManifoldEdges": 0,
+      "wireEdges": 0,
+      "looseVertices": 0,
+      "zeroAreaFaces": 0,
+      "groundedMinZ": 0.0,
+      "dimensionsMeters": [
+        0.79,
+        0.864,
+        0.779
+      ],
+      "titleKo": "한국 고등학교 교실 책상·의자 세트",
+      "genrePreset": "daily-warm-sun",
+      "glbPath": "/models/kwebtoon-hero/kwebtoon-classroom-hero-desk.glb",
+      "previewPath": "/models/kwebtoon-hero/kwebtoon-classroom-hero-desk.png",
+      "glbBytes": 628868,
+      "previewBytes": 91881,
+      "blenderVersion": "5.3.0"
+    },
+    {
+      "slug": "seoul-alley-vending-corner",
+      "drawCalls": 1,
+      "materials": [
+        "seoul-alley-vending-corner_PBR"
+      ],
+      "triangles": 58792,
+      "vertices": 34137,
+      "nonManifoldEdges": 0,
+      "wireEdges": 0,
+      "looseVertices": 0,
+      "zeroAreaFaces": 0,
+      "groundedMinZ": 0.0,
+      "dimensionsMeters": [
+        1.925,
+        1.513,
+        1.815
+      ],
+      "titleKo": "서울 골목 음료 자판기·분리수거함 세트",
+      "genrePreset": "noir-deep-ink",
+      "glbPath": "/models/kwebtoon-hero/seoul-alley-vending-corner.glb",
+      "previewPath": "/models/kwebtoon-hero/seoul-alley-vending-corner.png",
+      "glbBytes": 606936,
+      "previewBytes": 174125,
+      "blenderVersion": "5.3.0"
+    },
+    {
+      "slug": "atelier-creator-workstation",
+      "drawCalls": 1,
+      "materials": [
+        "atelier-creator-workstation_PBR"
+      ],
+      "triangles": 40312,
+      "vertices": 28581,
+      "nonManifoldEdges": 0,
+      "wireEdges": 0,
+      "looseVertices": 0,
+      "zeroAreaFaces": 0,
+      "groundedMinZ": 0.0,
+      "dimensionsMeters": [
+        1.924,
+        1.083,
+        1.135
+      ],
+      "titleKo": "웹툰 작가 아틀리에 작업대·황동 램프 세트",
+      "genrePreset": "daily-warm-sun",
+      "glbPath": "/models/kwebtoon-hero/atelier-creator-workstation.glb",
+      "previewPath": "/models/kwebtoon-hero/atelier-creator-workstation.png",
+      "glbBytes": 582196,
+      "previewBytes": 192344,
+      "blenderVersion": "5.3.0"
     }
   ]
 }

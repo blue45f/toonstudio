@@ -47,8 +47,8 @@ afterEach(() => {
 });
 
 describe("Wave 13D: 통합 3D 배경 슬롯(10종) · 바닥/계단 접지(오차 0.000m) · 3인 충돌 이격", () => {
-  it("Blender 5.3 히어로 4종과 기존 BG3D 세트 6종을 합쳐 총 10종 배경 슬롯을 제공한다", () => {
-    expect(STAGE_BACKGROUND_SLOTS).toHaveLength(10);
+  it("Blender 5.3 + AI 3D 히어로 7종과 기존 BG3D 세트 6종을 합쳐 총 13종 배경 슬롯을 제공한다", () => {
+    expect(STAGE_BACKGROUND_SLOTS).toHaveLength(13);
     const heroIds = STAGE_BACKGROUND_SLOTS.filter((s) => s.sourceKind === "blender-hero-glb").map((s) => s.id);
     const richIds = STAGE_BACKGROUND_SLOTS.filter((s) => s.sourceKind === "bg3d-rich-preset").map((s) => s.id);
     expect(heroIds).toEqual([
@@ -56,6 +56,9 @@ describe("Wave 13D: 통합 3D 배경 슬롯(10종) · 바닥/계단 접지(오�
       "seoul-rooftop-cafe-terrace",
       "murim-jade-sword-altar",
       "kwebtoon-bust-mannequin-atelier",
+      "kwebtoon-classroom-hero-desk",
+      "seoul-alley-vending-corner",
+      "atelier-creator-workstation",
     ]);
     expect(richIds).toHaveLength(6);
     for (const slot of STAGE_BACKGROUND_SLOTS) {

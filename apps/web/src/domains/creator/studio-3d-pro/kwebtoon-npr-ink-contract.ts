@@ -107,7 +107,10 @@ export type KWebtoonHeroGlbId =
   | "rofan-imperial-arch-chandelier"
   | "seoul-rooftop-cafe-terrace"
   | "murim-jade-sword-altar"
-  | "kwebtoon-bust-mannequin-atelier";
+  | "kwebtoon-bust-mannequin-atelier"
+  | "kwebtoon-classroom-hero-desk"
+  | "seoul-alley-vending-corner"
+  | "atelier-creator-workstation";
 
 export interface KWebtoonHeroGlbAsset {
   readonly id: KWebtoonHeroGlbId;
@@ -576,6 +579,57 @@ export const KWEBTOON_HERO_GLB_CATALOG: readonly KWebtoonHeroGlbAsset[] = Object
     drawCalls: 4,
     glbBytes: 535464,
     dimensionsMeters: [0.43, 0.326, 0.863],
+    glbforgeDesktopScore: 100,
+    glbforgeMobileScore: 100,
+    blenderVersion: "5.3.0",
+  },
+  {
+    id: "kwebtoon-classroom-hero-desk",
+    titleKo: "한국 고등학교 교실 책상·의자 세트",
+    subtitleKo: "원목 상판 · 파우더코팅 스틸 프레임 · 학원물 컷 바로 배치용 수밀 모델",
+    category: "prop",
+    recommendedPresetId: "daily-warm-sun",
+    glbUrl: "/models/kwebtoon-hero/kwebtoon-classroom-hero-desk.glb",
+    previewUrl: "/models/kwebtoon-hero/kwebtoon-classroom-hero-desk.png",
+    triangles: 16000,
+    vertices: 7990,
+    drawCalls: 1,
+    glbBytes: 628868,
+    dimensionsMeters: [0.79, 0.864, 0.779],
+    glbforgeDesktopScore: 100,
+    glbforgeMobileScore: 100,
+    blenderVersion: "5.3.0",
+  },
+  {
+    id: "seoul-alley-vending-corner",
+    titleKo: "서울 골목 음료 자판기·분리수거함 세트",
+    subtitleKo: "보태니컬 세이지 자판기 · 캔 진열 창 · 골목길 일상·스릴러 소품",
+    category: "prop",
+    recommendedPresetId: "noir-deep-ink",
+    glbUrl: "/models/kwebtoon-hero/seoul-alley-vending-corner.glb",
+    previewUrl: "/models/kwebtoon-hero/seoul-alley-vending-corner.png",
+    triangles: 58792,
+    vertices: 34137,
+    drawCalls: 1,
+    glbBytes: 606936,
+    dimensionsMeters: [1.925, 1.513, 1.815],
+    glbforgeDesktopScore: 100,
+    glbforgeMobileScore: 100,
+    blenderVersion: "5.3.0",
+  },
+  {
+    id: "atelier-creator-workstation",
+    titleKo: "웹툰 작가 아틀리에 작업대·황동 램프",
+    subtitleKo: "와이드 모니터 · 오크 작업대 · 황동 관절 램프 · 인체공학 의자 세트",
+    category: "environment",
+    recommendedPresetId: "daily-warm-sun",
+    glbUrl: "/models/kwebtoon-hero/atelier-creator-workstation.glb",
+    previewUrl: "/models/kwebtoon-hero/atelier-creator-workstation.png",
+    triangles: 40312,
+    vertices: 28581,
+    drawCalls: 1,
+    glbBytes: 582196,
+    dimensionsMeters: [1.924, 1.083, 1.135],
     glbforgeDesktopScore: 100,
     glbforgeMobileScore: 100,
     blenderVersion: "5.3.0",

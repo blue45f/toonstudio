@@ -212,6 +212,21 @@ const HERO_STAGE_SPECS: Readonly<Record<KWebtoonHeroGlbId, {
     footprint: [6.4, 3.6, 6.4], floorRoughness: 0.3, floorBounce: oklch(0.86, 0.02, 80), accent: oklch(0.76, 0.08, 285),
     zones: [rectZone("atelier-plinth", "아틀리에 전시 단상", "terrace", 0, -1.2, 1.4, 1.0, 0.12)],
   },
+  "kwebtoon-classroom-hero-desk": {
+    genreKo: "학원 일상 · Tripo HD + Blender 5.3", timeOfDay: "day", framingId: "academy-corridor-trio",
+    footprint: [6.8, 3.2, 6.8], floorRoughness: 0.38, floorBounce: oklch(0.84, 0.04, 74), accent: oklch(0.74, 0.11, 58),
+    zones: [rectZone("classroom-podium", "교실 앞 교단 단차", "terrace", 0, -2.4, 2.2, 0.9, 0.15)],
+  },
+  "seoul-alley-vending-corner": {
+    genreKo: "서울 골목 · Tripo HD + Blender 5.3", timeOfDay: "sunset", framingId: "two-shot-confrontation",
+    footprint: [7.2, 4.0, 7.2], floorRoughness: 0.56, floorBounce: oklch(0.58, 0.05, 145), accent: oklch(0.68, 0.12, 152),
+    zones: [rectZone("vending-sidewalk", "자판기 앞 보도블록", "curb", 0, -1.3, 2.4, 0.9, 0.12)],
+  },
+  "atelier-creator-workstation": {
+    genreKo: "작가 작업실 · Meshy 6 + Blender 5.3", timeOfDay: "day", framingId: "office-ots-dialogue",
+    footprint: [6.4, 3.4, 6.4], floorRoughness: 0.34, floorBounce: oklch(0.84, 0.04, 70), accent: oklch(0.72, 0.11, 68),
+    zones: [rectZone("atelier-studio-rug", "작업대 앞 마루 존", "terrace", 0, -0.9, 2.0, 1.2, 0.02)],
+  },
 });
 
 const RICH_BG3D_STAGE_SPECS: Readonly<Record<RichWebtoonScenePresetId, {
