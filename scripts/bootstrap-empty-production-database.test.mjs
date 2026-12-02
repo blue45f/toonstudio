@@ -309,6 +309,16 @@ describe("bootstrap SQL and repository contract", () => {
     expect(sql).not.toContain('public."user"');
   });
 
+  test("0147이 바꾸는 organization_sso_provider는 전방 경계에서 다시 만든다", () => {
+    // 0147은 Drizzle 기본 스키마에 이미 있는 kind 제약을 ADD CONSTRAINT로
+    // 더한다. 경계가 테이블을 지우지 않으면 부트스트랩이 0147에서
+    // 'constraint "organization_sso_provider_kind_check" already exists'로
+    // 멈추고 테스트가 시작도 하지 못한다(2026-12-02 Full Test Diagnostic).
+    // 0144가 OIDC 형태로 다시 만들고 0147·0152가 순서대로 적용된다.
+    const sql = buildForwardMigrationBoundarySql();
+    expect(sql).toContain("public.organization_sso_provider");
+  });
+
   test("통합 관리자 보드 7개 migration의 모든 테이블을 빈 DB 전방 경계에서 다시 만든다", () => {
     const migrations = loadMigrationManifest().filter(({ sequence }) => sequence >= 122 && sequence <= 128);
     const tables = migrations.flatMap(({ contents }) => [...contents.matchAll(/^CREATE TABLE IF NOT EXISTS public\.(\w+)\s*\(/gmu)].map((match) => match[1]));
