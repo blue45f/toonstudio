@@ -13,6 +13,9 @@ export const HOME_P2P_DEFAULT_QR_TTL_MS = 3 * 60 * 1000;
 export const MAX_PERSONAL_RENDER_POOL_NODES = 4;
 export const MAX_CONTROL_ONLY_OVER_TURN_BYTES = 16 * 1024;
 export const MAX_SESSION_TURN_CONTROL_BYTES = 256 * 1024;
+export const TURN_FREE_MONTHLY_LIMIT_GB = 1_000;
+export const TURN_FREE_SAFETY_CEILING_GB = 800;
+export const TURN_FREE_MAX_CONFIGURABLE_CEILING_GB = 950;
 export const DEFAULT_OFFLOAD_HEARTBEAT_TIMEOUT_MS = 12_000;
 export const CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT = 1000;
 export const CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS = 60;
@@ -55,6 +58,12 @@ export type HomePeerDirection = "initiator-to-responder" | "responder-to-initiat
 export type SasConfirmationChannel = "out-of-band-visual-or-voice" | "in-band-webrtc" | "signaling-server";
 export type ViewportPreviewCodec = "AV1" | "VP9" | "H.264";
 export type IceCandidateKind = "host" | "srflx" | "prflx" | "relay";
+export type P2pTransferPayloadKind =
+  | "control-signal"
+  | "tile-binary"
+  | "video-4k-frame"
+  | "media-stream"
+  | "model-weights";
 export type DataChannelReadyState = "connecting" | "open" | "closing" | "closed";
 export type NodeThermalState = "nominal" | "fair" | "serious" | "critical";
 export type ManuscriptVisibility = "unpublished-private" | "draft-local" | "public-published";
@@ -190,6 +199,8 @@ export interface HardwareViewportPreviewRequest {
   readonly targetHeight: number;
   readonly targetFps?: number;
   readonly maxBitrateKbps?: number;
+  readonly localIceCandidateType?: IceCandidateKind;
+  readonly remoteIceCandidateType?: IceCandidateKind;
 }
 
 export interface HardwareViewportPreviewPlan {
@@ -201,6 +212,7 @@ export interface HardwareViewportPreviewPlan {
   readonly fps: number;
   readonly bitrateKbps: number;
   readonly lowLatencyProfile: "ultra-low-latency-p2p";
+  readonly fallbackTarget?: "local-webgpu";
   readonly notes: string;
 }
 
@@ -300,13 +312,40 @@ export interface IceZeroOverageDecision {
     | "ALLOWED_STUN_DIRECT_P2P"
     | "ALLOWED_CONTROL_ONLY_OVER_TURN"
     | "BLOCKED_LARGE_RENDER_OVER_TURN"
+    | "BLOCKED_HEAVY_MEDIA_OVER_TURN"
     | "BLOCKED_TURN_SESSION_BUDGET_EXCEEDED"
+    | "BLOCKED_TURN_MONTHLY_FREE_CAP_REACHED"
+    | "BLOCKED_UNENCRYPTED_TURN_RELAY"
+    | "BLOCKED_E2EE_CHUNK_CAP_EXCEEDED"
     | "INVALID_PAYLOAD_BYTES";
   readonly transportPath: "lan-host-direct" | "stun-direct-p2p" | "turn-control-only" | "local-fallback";
+  readonly fallbackTarget?: "local-webgpu" | "local-wasm64";
+  readonly forceStunOnly?: boolean;
   readonly turnBytesConsumed: number;
   readonly cumulativeTurnBytes: number;
   readonly overageCostKrw: 0;
   readonly reason: string;
+}
+
+export interface P2pPayloadTurnGuardInput {
+  readonly localCandidateType: IceCandidateKind;
+  readonly remoteCandidateType: IceCandidateKind;
+  readonly channel: "control" | "tiles";
+  readonly payloadKind: P2pTransferPayloadKind;
+  readonly payloadBytes: number;
+  readonly chunkBytes?: number;
+  readonly e2eeVerified: boolean;
+  readonly sessionTurnBytesUsed?: number;
+  readonly maxSessionTurnBytes?: number;
+  readonly monthlyTurnUsedGb?: number | null;
+  readonly monthlyTurnSafetyCeilingGb?: number;
+  readonly preferCpuLocalFallback?: boolean;
+}
+
+export interface P2pPayloadTurnGuardResult extends IceZeroOverageDecision {
+  readonly payloadKind: P2pTransferPayloadKind;
+  readonly recommendedIceServers: readonly string[];
+  readonly maxPermittedChunkBytes: number;
 }
 
 export interface RenderTileTask {

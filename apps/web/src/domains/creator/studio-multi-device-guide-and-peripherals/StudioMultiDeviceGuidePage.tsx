@@ -61,6 +61,7 @@ import {
   type QrPhonePairingSession,
   type SmartwatchDeadlineHapticTick,
 } from "./peripheral-bus-adapters";
+import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
 export interface StudioMultiDeviceGuidePageProps {
@@ -584,6 +585,8 @@ export function StudioMultiDeviceGuidePage({
             />
           ))}
         </section>
+
+        <HomeGpuLocalAiOffloadCard />
 
         <VrmFaceLockPreviewDisclosure />
       </Container>

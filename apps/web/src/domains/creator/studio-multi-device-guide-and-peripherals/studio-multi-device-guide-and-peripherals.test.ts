@@ -436,6 +436,16 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
     fireEvent.change(jawSlider, { target: { value: "1.12" } });
     expect(screen.getByText(/작화 붕괴 경고/u)).toBeTruthy();
 
+    // Idle home GPU, local Ollama/LLaMA AI, and zero-overage STUN/TURN defense card
+    const offloadCard = container.querySelector('[data-home-gpu-offload-card="true"]');
+    expect(offloadCard).toBeTruthy();
+    expect(offloadCard?.textContent).toContain("내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조");
+    expect(offloadCard?.textContent).toContain("800GB(80%)");
+    expect(offloadCard?.textContent).toContain("900초");
+    expect(container.querySelector('[data-devices-infra-guide-link="true"]')?.getAttribute("href")).toBe(
+      "/about/technology/infrastructure",
+    );
+
     unsubscribe();
   });
 

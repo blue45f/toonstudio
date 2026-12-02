@@ -138,6 +138,23 @@ export function StudioInfraHomeOffloadAndSimulator() {
           ))}
         </ol>
 
+        <div className="infra-atelier__card grid gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]" data-testid="infra-home-gpu-stun-turn-guard-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black [word-break:keep-all]">
+              내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조
+            </h3>
+            <span className="infra-badge" data-kind="hard-cap-free">
+              800GB(80%) 자동 강등 · TTL 900초 상한
+            </span>
+          </div>
+          <p className="infra-atelier__muted">
+            집 데스크톱의 남는 GPU(WebGPU · Blender Cycles)와 로컬 AI(Ollama/LLaMA)를 암호화 WebRTC P2P 직결로
+            먼저 가동해 클라우드 비용과 지연 시간을 줄입니다. 연결은 무제한 무료 Cloudflare STUN을 우선(transportPolicy: all)하며,
+            TURN 릴레이는 월 1,000GB 무료 중 800GB(80%, 설정 최대 950GB 클램프) 도달·계측 미확인·4K 대용량 바이너리 감지 시
+            즉시 TURN을 제거하고 STUN 전용 및 로컬 WebGPU로 자동 강등해 초과 과금 ₩0을 보장합니다.
+          </p>
+        </div>
+
         <div className="infra-atelier__surface-linen grid gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]">
           <p className="flex items-start gap-2 font-bold">
             <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />

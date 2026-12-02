@@ -95,7 +95,7 @@ function rtcConfiguration(
     iceServers: cloneIceServers(policy),
     bundlePolicy: "max-bundle",
     rtcpMuxPolicy: "require",
-    iceTransportPolicy: "all",
+    iceTransportPolicy: policy.transportPolicy ?? "all",
     iceCandidatePoolSize: 0,
   };
 }

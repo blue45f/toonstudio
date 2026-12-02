@@ -83,6 +83,10 @@ describe("StudioInfraArchitecturePage 시각적 분산 인프라 구성도 페�
     const { container } = renderInfraPage();
 
     expect(screen.getByRole("heading", { level: 2, name: /암호화 WebRTC P2P 내 집 데스크톱 CPU\+GPU 원격 렌더 오프로드/u })).toBeTruthy();
+    expect(screen.getByTestId("infra-home-gpu-stun-turn-guard-card").textContent).toContain(
+      "내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조",
+    );
+    expect(screen.getByTestId("infra-home-gpu-stun-turn-guard-card").textContent).toContain("800GB(80%)");
     expect(container.textContent).toContain("10초 QR");
     expect(container.textContent).toContain("동일계정 자동 페어링");
     expect(container.textContent).toContain("월 기본 크레딧");
