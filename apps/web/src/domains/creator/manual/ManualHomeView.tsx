@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
   findManualCategory,
@@ -121,6 +122,8 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
           })}
         </ol>
       </section>
+
+      <ManualRolePlaybookAndXray onNavigate={onNavigate} />
 
       <section className="manual-category-section" aria-labelledby="manual-categories-title">
         <div className="manual-section-heading">

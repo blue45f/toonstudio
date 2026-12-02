@@ -123,7 +123,12 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
 /** 섹션 단위 바로가기. 문서 머리말의 작업 공간 버튼보다 더 구체적인 화면이 있을 때만 둔다. */
 export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<string, ManualSectionTool>>>> = {
   "getting-started": {
+    "beginner-four-step": { href: "/create", label: { ko: "장르 프리셋으로 시작", en: "Start with genre presets" } },
     "first-panel": { href: "/studio/new", label: { ko: "새 작품 만들기", en: "Start a new work" } },
+  },
+  workspace: {
+    "smartwatch-companion": { href: "/watch", label: { ko: "스마트워치 컴패니언 열기", en: "Open smartwatch companion" } },
+    "device-gpu-hub": { href: "/devices", label: { ko: "내 PC GPU·보조 기기 허브 열기", en: "Open GPU & device hub" } },
   },
   "character-3d": {
     setup: { href: "/studio/assets/characters/new", label: { ko: "새 3D 캐릭터 만들기", en: "Create a 3D character" } },
@@ -137,7 +142,11 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
   "music-ost": {
     import: { href: "/studio/assets/audio#music-import", label: { ko: "외부 음원 가져오기 열기", en: "Open audio import" } },
   },
+  "production-tools": {
+    "cli-mcp-plugins": { href: "/integrations", label: { ko: "MCP·CLI·플러그인 연동 열기", en: "Open MCP, CLI & plugins" } },
+  },
   export: {
+    "platform-slicer-rights-bom": { href: "/studio/publish", label: { ko: "규격·권리 검수 열기", en: "Open preflight & rights check" } },
     review: { href: "/studio/publish", label: { ko: "발행 준비 열기", en: "Open publishing" } },
   },
 };

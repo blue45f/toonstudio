@@ -23,7 +23,7 @@ export interface ManualArticle {
   readonly sections: readonly ManualSection[];
 }
 
-export const MANUAL_UPDATED = "2026-11-30";
+export const MANUAL_UPDATED = "2026-12-02";
 
 export interface ManualCategory {
   readonly id: string;
@@ -77,10 +77,11 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "getting-started", category: "start", title: "첫 웹툰 작업 시작하기",
     summary: "캔버스를 준비하고 한 컷을 그린 다음, 저장과 내보내기까지 확인하는 기본 순서예요.",
-    keywords: ["입문", "처음", "새 문서", "튜토리얼", "quick start", "canvas"], workspace: "/studio",
+    keywords: ["입문", "처음", "새 문서", "튜토리얼", "초보자", "4단계", "장르 프리셋", "로컬 프로젝트", "CLI", "init", "quick start", "canvas", "beginner", "4-step"], workspace: "/studio",
     related: ["workspace", "brushes", "save-recovery", "export"],
     sections: [
       { id: "prepare", title: "시작 전 준비", paragraphs: ["스튜디오를 열고 작업할 캔버스를 준비해요. 원고 크기는 게시할 곳의 최신 업로드 안내를 먼저 확인하세요. 이 매뉴얼의 작업 순서는 연습용이라 특정 플랫폼의 규격을 보증하지 않아요.", "처음에는 작은 연습 문서로 도구와 저장 방법을 익히세요. 일부 3D 기능과 렌더링 기능은 브라우저나 기기에 따라 쓰지 못할 수도 있어요."] },
+      { id: "beginner-four-step", title: "초보자 4단계 창작 흐름", paragraphs: ["메뉴가 많아 망설여진다면 장르 프리셋으로 시작해 4단계만 따라가 보세요. 매뉴얼 홈의 직군별 실전 가이드와 완성 1컷 4겹 벗겨보기에서 전체 구성을 한눈에 미리 살펴볼 수도 있어요.", "인터넷이 끊겨도 작업 중인 원고는 내 기기에 안전하게 자동 저장돼요."], steps: ["장르 프리셋 고르기: /create에서 로맨스 세로 스크롤, 액션·판타지, 일상 4컷툰, 단편 페이지 가운데 하나를 골라 캔버스를 열어요.", "3D 배경·포즈 위에 한 컷 선화 긋기: 필요하면 3D 배경과 포즈로 구도를 먼저 잡고, 새 레이어에서 기본 펜(B)으로 선을 확정해요.", "채색과 말풍선 배치: 밑색·빛 레이어를 나누고 텍스트(T)로 대사를 넣은 뒤 화면을 줄여 휴대폰 화면에서도 잘 읽히는지 확인해요.", "저장·권리 확인 후 내보내기: 원본을 안전하게 보관하고 상업 출고 권리를 확인한 뒤 연재처 규격에 맞춰 내보내요."], note: "개발자나 터미널 작업이 익숙하다면 `toonstudio init ./my-webtoon --template webtoon-vertical` 명령으로 웹·데스크톱 스튜디오에서 바로 열어 이어 그릴 수 있는 로컬 작업 폴더를 만들 수 있어요." },
       { id: "first-panel", title: "한 컷을 완성하는 순서", paragraphs: [], steps: ["브러시 도구(B)를 고르고 작은 크기로 시험 선을 그어요.", "러프와 선화를 서로 다른 레이어로 나누고 이름을 붙여요.", "채우기 도구(G)로 밑색을 넣고, 새 레이어에 명암을 더해요.", "텍스트 도구(T)로 짧은 대사를 넣고, 화면을 줄여서 읽는 순서를 확인해요.", "저장 상태를 확인한 뒤 이미지를 내보내고, 내려받은 파일을 따로 열어 봐요."], note: "이미지 내보내기와 편집할 수 있는 원본 저장은 달라요. 이미지만 남기면 레이어나 객체를 그대로 되살리지 못할 수 있어요." },
       { id: "next", title: "이후에 익힐 기능", paragraphs: ["화면 이동과 확대, 실행 취소부터 익히면 작업 중에 길을 잃지 않아요. 그다음에는 브러시, 레이어, 소재, 3D 순서로 필요한 기능을 넓혀 가세요.", "이 페이지는 프로그램 조작법을 찾아보는 매뉴얼이에요. 연출이나 스토리, 작화 이론을 배우는 제작 강좌와는 목적이 달라요."] },
     ],
@@ -88,11 +89,13 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "workspace", category: "start", title: "화면 구성과 작업 공간",
     summary: "도구 레일과 캔버스, 속성 패널이 각각 무엇을 하는지, 화면은 어떻게 옮기는지 알아봐요.",
-    keywords: ["인터페이스", "UI", "패널", "확대", "이동", "zoom", "pan", "workspace"], workspace: "/studio",
+    keywords: ["인터페이스", "UI", "패널", "확대", "이동", "스마트워치", "워치", "/watch", "보조 기기", "멀티 디바이스", "GPU 페어링", "gpu-pair", "zoom", "pan", "workspace", "smartwatch", "watch", "devices"], workspace: "/studio",
     related: ["getting-started", "shortcuts", "troubleshooting"],
     sections: [
       { id: "regions", title: "화면의 주요 영역", paragraphs: ["도구 레일에서는 그리기, 선택, 채우기, 텍스트 같은 작업 도구를 골라요. 가운데 캔버스는 실제 원고를 고치는 곳이에요.", "레이어와 속성 패널에서는 선택한 대상의 설정을 바꿔요. 같은 패널이라도 어떤 도구나 3D 객체를 골랐는지에 따라 보이는 설정이 달라질 수 있어요."] },
       { id: "navigation", title: "캔버스 이동과 확대", paragraphs: [], steps: ["Space를 누른 채 드래그하면 캔버스 화면이 움직여요.", "Ctrl 또는 ⌘와 + / −로 확대하고 축소해요. Ctrl 또는 ⌘와 0을 누르면 화면에 맞춰요.", "객체 자체를 옮길 때는 선택 도구(V)를 써요. 화면 이동과 객체 이동을 헷갈리지 마세요."], note: "단축키는 기본 설정 기준이에요. 입력란에 글을 쓰는 중이거나 단축키를 바꿨다면 도구가 다르게 바뀔 수 있어요." },
+      { id: "smartwatch-companion", title: "손목에서 바로 조작하는 스마트워치(/watch)", paragraphs: ["스마트워치 컴패니언(/watch)을 함께 열면 캔버스에서 눈을 떼지 않고도 손목에서 브러시 굵기와 화면 확대를 돌려서 조절하고, 마감 타이머 진동 알림과 한 손 실행 취소(되돌리기)를 바로 쓸 수 있어요.", "장시간 작업할 때 손목 스트레칭 알림과 현재 회차 진행 상태도 짧게 확인할 수 있어요."] },
+      { id: "device-gpu-hub", title: "보조 기기와 내 PC 남는 그래픽 성능 연결(/devices)", paragraphs: ["보조 기기 허브(/devices)에서는 안 쓰는 구형 스마트폰을 QR 코드로 30초 만에 보조 팔레트·조명 리모컨으로 쓰고, 3스위치 발 페달, 게임패드·다이얼, 전자잉크 교정 보드까지 쉬운 순서대로 연결해 볼 수 있어요.", "집에 있는 PC의 남는 그래픽 성능을 웹 스튜디오와 연결해 무거운 작업을 돕게 하려면 터미널에서 `toonstudio gpu-pair`를 실행해 발급된 원클릭 링크(`https://www.toonstudio.cloud/devices?pair=...`)를 브라우저에서 열기만 하면 돼요. 복잡한 IP 주소를 직접 입력할 필요가 없어요."], note: "블루투스나 다이얼 연결은 쓰는 기기와 브라우저에 따라 일부 다를 수 있어요. 연결 전에 /devices 위쪽의 '지금 이 브라우저에서 되는 것' 안내를 먼저 확인하세요." },
       { id: "help", title: "원하는 기능 찾기", paragraphs: ["도움말의 명령·속성 통합 검색(F1)에서 기능 이름을 찾아요. 다른 프로그램에서 쓰던 이름이 익숙하다면 다른 앱 용어 찾기를 써 보세요.", "작업을 보면서 매뉴얼을 읽으려면 도움말에서 사용자 매뉴얼을 여세요. 새 탭으로 열려서 원래 편집 탭은 그대로 남아요."] },
     ],
   },
@@ -227,11 +230,12 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "production-tools", category: "ai-tools", title: "외부 제작 도구 연결(툴체인)",
     summary: "OCR, 벡터화, 영상 변환, 3D 렌더, PDF 검사 같은 작업을 이 컴퓨터의 로컬 실행기로 처리하는 방법이에요.",
-    keywords: ["툴체인", "엔진", "OCR", "벡터화", "FFmpeg", "Blender", "Inkscape", "ToonBridge", "라이선스", "작업 큐", "toolchain", "engines", "jobs"], workspace: "/studio/toolchain",
+    keywords: ["툴체인", "엔진", "OCR", "벡터화", "FFmpeg", "Blender", "Inkscape", "ToonBridge", "라이선스", "작업 큐", "CLI", "toonstudio", "MCP", "플러그인", "연동", "/integrations", "Claude", "Cursor", "Antigravity", "Tripo", "Meshy", "gpu-pair", "doctor", "toolchain", "engines", "jobs", "plugin", "integrations"], workspace: "/studio/toolchain",
     related: ["ai-director", "export", "troubleshooting"],
     sections: [
       { id: "concept", title: "툴체인이란", paragraphs: ["그림을 다 그린 뒤의 제작 작업을 외부 오픈소스 도구로 이어 가는 기능이에요. GPL 계열 도구는 웹 앱에 넣지 않고, 이 컴퓨터에서 따로 실행하는 로컬 제작 실행기(ToonBridge)가 처리해요.", "외부 도구의 결과가 작품 원본을 대신하지는 않아요. 프로젝트 작업 이력에는 결과 파일과 실행·라이선스 영수증만 남아요."] },
       { id: "connect", title: "처음 연결하기", paragraphs: [], steps: ["이 컴퓨터에서 로컬 제작 실행기를 실행해요. 실행 방법은 설치·라이선스 화면의 ‘실행기 시작 방법’에 있어요.", "설치·라이선스 화면에 실행기 주소와 32자 이상의 토큰을 넣고 ‘연결 확인’을 눌러요.", "도구마다 붙은 상태 배지를 확인해요. 배지는 실행 준비, 설치 안 됨, 외부 연결, 프로필 제한 중 하나예요.", "제작 작업 큐에서 도구와 작업을 고르고 파일을 넣어 시작해요.", "끝난 결과를 내려받고 실행·라이선스 영수증을 확인해요."], note: "토큰은 현재 탭에만 저장돼요. 설치됐다고 확인돼도 품질을 검증했거나 모든 기능을 지원한다는 뜻은 아니에요." },
+      { id: "cli-mcp-plugins", title: "개발자·고급 사용자를 위한 CLI와 MCP·플러그인 연동(/integrations)", paragraphs: ["연동 허브(/integrations)와 공식 `toonstudio` CLI를 쓰면 터미널에서 로컬 프로젝트 생성(`init`), 연재처 규격 분할 계획(`slice`), 상업 출고 권리 확인(`rights-check`), 내 PC 그래픽 성능 연결(`gpu-pair`), 환경 점검(`doctor`)을 바로 실행할 수 있어요.", "Claude·Cursor·Antigravity 같은 외부 AI 도구나 Blender 5.3·Tripo·Meshy 3D 도구를 연결하려면 `toonstudio mcp --client cursor --print-config` 명령으로 표준 MCP 설정을 출력해 붙여 넣으세요."], steps: ["`toonstudio init ./ep01 --template webtoon-vertical`로 로컬 작업 폴더와 권리 확인표(`rights-bom.json`)를 만들어요.", "`toonstudio mcp --client claude|cursor|antigravity|generic --print-config`로 클라이언트별 설정을 출력해요.", "출력된 `${TOONSTUDIO_API_KEY}`, `${TRIPO_API_KEY}`, `${MESHY_API_KEY}` 자리에는 파일에 실제 키를 적지 말고 셸 환경변수로만 넣어요.", "`toonstudio doctor --offline`으로 실행 환경과 권리 확인표, 연동 준비 상태를 한 번에 점검해요."], note: "기본 설정에 `TOONSTUDIO_ZERO_BILL_GUARD=1` 안전장치가 들어 있어 사용자가 허용하지 않은 유료 모델 자동 전환을 막아요." },
       { id: "profiles", title: "사용 범위 프로필", paragraphs: ["Open 기본은 허용된 모듈과 따로 설치한 엔진만 연결하고, 비상업 모듈은 막아요. Community GPL은 GPL과 AGPL 도구를 별도 실행기로 연결하고, 대응 소스와 고지를 유지해요. Research NC는 비상업 연구 전용 모듈을 명시적으로 허용해요.", "프로필은 기능을 숨기는 설정이 아니라 라이선스의 경계예요. 상업 작품에 쓸 때는 도구마다 상업 이용 조건을 따로 확인하세요."] },
     ],
   },
@@ -249,10 +253,11 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "export", category: "output", title: "이미지 내보내기와 게시 준비",
     summary: "편집 원본과 공개할 이미지를 구분하고, 크기와 잘림, 색, 텍스트를 마지막으로 확인해요.",
-    keywords: ["PNG", "JPEG", "WebP", "다운로드", "분할", "업로드", "게시", "export", "publish"], workspace: "/studio/publish",
+    keywords: ["PNG", "JPEG", "WebP", "다운로드", "분할", "업로드", "게시", "슬라이서", "프리플라이트", "권리 원장", "Rights BOM", "상업 출고", "CC0", "네이버", "카카오", "리디", "글로벌", "rights-check", "slice", "export", "publish", "slicer", "preflight", "rights-bom"], workspace: "/studio/publish",
     related: ["save-recovery", "lettering", "assets"],
     sections: [
       { id: "format", title: "원본과 결과물 구분", paragraphs: ["계속 고칠 편집 원본과 독자에게 보여 줄 이미지 결과물은 따로 보관하세요. 내보내기 화면에서 지금 고를 수 있는 형식과 투명 배경, 품질 설정을 확인하세요.", "지원 형식과 게시 규격은 작업 종류와 게시할 곳에 따라 달라요. 특정 픽셀 크기를 모든 웹툰 플랫폼의 공통 규격으로 여기지 마세요."] },
+      { id: "platform-slicer-rights-bom", title: "연재처 규격 분할(슬라이서)과 상업 출고 권리 확인", paragraphs: ["연재처별 대표 기준(네이버 690/800px·장당 2MB·높이 1280px 기준 분할, 카카오 720px, WEBTOON Global 800×1280, 리디 720px)에 맞춰 컷과 말풍선이 잘리지 않도록 분할 계획을 미리 확인할 수 있어요. 휴대폰 화면에서 글자가 너무 작아지지 않는지 가독성 경고도 함께 보여 줘요.", "상업 연재로 올리기 전에는 권리 확인표(Rights BOM, `rights-bom.json`)로 원고에 들어간 3D 배경·글꼴·소재의 이용 조건을 점검해요. 자유 이용(CC0)과 상업 허용 소재는 바로 통과하고, 출처 표기가 필요한 소재는 크레딧을 안내하며, 비상업 전용이나 출처 미확인 소재는 출고를 막아 줘요."], steps: ["터미널에서 `toonstudio slice ./episodes/ep01 --platform naver --dry-run`을 실행해 가로 폭·높이·용량 예산과 컷 안전 분할 위치를 확인해요.", "`toonstudio rights-check .`으로 `rights-bom.json`의 상업 이용 가능 여부를 검사해요(문제가 있는 소재가 있으면 종료 코드 `2`로 알려 줘요).", "차단된 비상업 소재가 있다면 상업 허용 소재로 바꾼 뒤 다시 확인하고 내보내기를 진행해요."], note: "각 연재처의 업로드 규격은 시기마다 바뀔 수 있으므로 최종 게시 전 연재처 공식 업로더 공지도 함께 확인하세요." },
       { id: "review", title: "내보낸 파일 검수", paragraphs: [], steps: ["지금 문서를 먼저 저장해요.", "필요한 형식과 이미지 크기를 골라 내보내요.", "내려받은 파일을 따로 열어 잘린 곳과 투명 영역, 글꼴을 확인해요.", "나눠서 내보낸 원고라면 파일 순서가 맞는지, 경계에서 내용이 끊기지 않는지 확인해요.", "게시 화면의 미리보기와 지금 적용되는 업로드 제한을 확인해요."] },
       { id: "publish", title: "게시 전 점검", paragraphs: ["대사 오탈자와 개인정보 노출, 소재와 글꼴의 이용 조건을 확인하세요. 썸네일과 본문 이미지가 뒤섞이지 않았는지도 확인하세요.", "업로드가 끝난 것과 실제로 게시된 것은 다른 단계일 수 있어요. 화면의 상태와 게시 결과를 확인하고, 오류가 났을 때 같은 게시물을 여러 번 만들지 않게 주의하세요."] },
     ],
@@ -271,11 +276,12 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "troubleshooting", category: "help", title: "오류 진단과 문제 해결",
     summary: "작업부터 지킨 다음, 문제가 생기는 조건을 좁히고 진단 자료를 준비하는 방법이에요.",
-    keywords: ["에러", "멈춤", "느림", "브라우저", "검은 화면", "필압", "진단", "버그", "error", "crash", "diagnostics"], workspace: "/studio",
+    keywords: ["에러", "멈춤", "느림", "브라우저", "검은 화면", "필압", "진단", "버그", "CLI 진단", "doctor", "오프라인 점검", "error", "crash", "diagnostics"], workspace: "/studio",
     related: ["save-recovery", "brushes", "filters", "character-3d"],
     sections: [
       { id: "protect", title: "가장 먼저 작업 지키기", paragraphs: ["저장 상태를 확인하고, 할 수 있다면 복사본을 만들어 두세요. 저장에 실패했다면 원래 탭을 닫지 말고 복구 가이드의 안내를 확인하세요.", "데이터 삭제나 저장소 초기화, 확인되지 않은 복구 명령을 처음부터 쓰지 마세요. 문제를 해결하려다 남아 있는 원고까지 지울 수 있어요."] },
       { id: "isolate", title: "증상별 확인 순서", paragraphs: [], steps: ["안 그려질 때: 선택한 레이어와 잠금, 표시 여부, 불투명도, 픽셀 선택 영역을 확인해요.", "브러시가 늦게 따라올 때: 작은 기본 브러시와 작은 연습 문서로 같은 동작을 해 보며 비교해요.", "필터 오류가 날 때: 필터 이름과 강도, 원고 크기, 재현 순서를 적어 둬요.", "3D가 제대로 안 보일 때: 기기·브라우저 진단과 그 모델의 지원 안내를 확인해요.", "저장에 실패할 때: 저장 공간과 지금 쓰는 저장 방식, 로그인과 연결 상태를 확인해요."] },
+      { id: "cli-doctor", title: "터미널에서 로컬 환경 점검하기(toonstudio doctor)", paragraphs: ["로컬 CLI를 쓰고 있다면 `toonstudio doctor --offline --json` 명령으로 Node.js 버전, 프로젝트 폴더 구조, Rights BOM 차단 여부, MCP 준비 상태를 읽기 전용으로 빠르게 확인할 수 있어요.", "네트워크 연결까지 함께 확인하려면 `--offline`을 빼고 `toonstudio doctor`를 실행하세요. 환경변수 API 키 원문은 절대 화면에 출력되지 않아요."] },
       { id: "report", title: "진단 자료와 버그 제보", paragraphs: ["도움말에서 기기·브라우저 진단과 버그 리포트 패키지를 열어요. 직접 확인하지 못한 항목은 추측해서 채우지 말고 확인 불가로 남겨 두세요.", "버그를 제보할 때는 기대한 결과, 실제 결과, 재현 순서와 빈도를 함께 적어 주세요. 첨부하기 전에 원고나 계정 정보, 사적인 이미지가 들어 있지 않은지 직접 확인하세요."], note: "이 매뉴얼은 진단이나 복구 작업을 자동으로 실행하지 않아요. 실행이 필요한 조치는 스튜디오의 해당 화면에서 상태와 영향을 확인한 뒤 진행하세요." },
     ],
   },

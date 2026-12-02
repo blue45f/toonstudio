@@ -151,6 +151,18 @@ describe("Studio user manual content", () => {
     expect(MANUAL_SHORTCUTS).toHaveLength(14);
     expect(JSON.stringify(findManualArticle("shortcuts"))).toContain("사용자 지정 키맵을 읽거나 변경하지 않아요");
   });
+
+  it("indexes toonstudio CLI, MCP, smartwatch /watch, 4-step flow, platform slicer, and Rights BOM", () => {
+    expect(searchManual("CLI").map((article) => article.id)).toContain("production-tools");
+    expect(searchManual("MCP").map((article) => article.id)).toContain("production-tools");
+    expect(searchManual("/watch").map((article) => article.id)).toContain("workspace");
+    expect(searchManual("스마트워치").map((article) => article.id)).toContain("workspace");
+    expect(searchManual("gpu-pair").map((article) => article.id)).toContain("workspace");
+    expect(searchManual("4단계").map((article) => article.id)).toContain("getting-started");
+    expect(searchManual("Rights BOM").map((article) => article.id)).toContain("export");
+    expect(searchManual("슬라이서").map((article) => article.id)).toContain("export");
+    expect(searchManual("doctor").map((article) => article.id)).toContain("troubleshooting");
+  });
 });
 
 describe("Studio manual search and URLs", () => {
