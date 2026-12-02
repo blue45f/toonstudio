@@ -85,7 +85,7 @@ export function RandomPage() {
           <Shuffle size={26} className={phase === "loading" ? "motion-safe:animate-pulse" : ""} aria-hidden="true" />
         </span>
         <p className="eyebrow mt-4 text-accent">RANDOM DISCOVERY</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">한 편만 골라줘</h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">한 편 골라드릴게요</h1>
         <p className="mt-2 text-sm leading-6 text-fg-3">
           바로 이동하지 않고 먼저 보여드려요. 마음에 들면 열고, 아니면 다시 뽑으면 돼요.
         </p>
