@@ -27,7 +27,7 @@ function expectInOrder(value: string, markers: readonly string[]): void {
 }
 
 describe("Studio BG3D template organizer integration boundary", () => {
-  it("tags and selects every built-in scene-template node as one instance", () => {
+  it("tags every built-in scene-template node as one instance and selects only its first root", () => {
     const start = sceneOpsSource.indexOf("const addSceneTemplate = (templateId: string) =>");
     const end = sceneOpsSource.indexOf("const addRoomBuild = (", start);
     const addTemplate = sceneOpsSource.slice(start, end);
@@ -38,7 +38,8 @@ describe("Studio BG3D template organizer integration boundary", () => {
       'sourceKind: "catalog"',
       "const parts = rawParts.map",
       "replaceCanonicalDocumentState(",
-      "setSelectedIds(new Set(allocation.nodeIds))",
+      // 프리셋 적용은 첫 루트 하나만 선택한다 — 111개 전부를 선택하던 구 동작은 버그였다.
+      "setSelectedIds(new Set(allocation.nodeIds.slice(0, 1)))",
     ]);
   });
 

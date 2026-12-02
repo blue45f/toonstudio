@@ -564,7 +564,10 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     const parts = rawParts.map((part: BgPrimitive, index: number) => ({ ...part, id: allocation.nodeIds[index] }));
     const nextPrimitives = [...live.primitives, ...parts];
     replaceCanonicalDocumentState({ primitives: nextPrimitives });
-    setSelectedIds(new Set(allocation.nodeIds));
+    // 템플릿의 첫 번째 노드만 선택한다. 추가된 노드 전부를 선택하면 교실 템플릿처럼
+    // 111개가 한 번에 선택돼 변환 핸들과 "선택 111개" 배지가 방 전체를 뒤덮는다.
+    // 다른 삽입(절차 자산·모델 가져오기·레시피)도 삽입한 항목 하나만 선택하는 같은 규칙을 쓴다.
+    setSelectedIds(new Set(allocation.nodeIds.slice(0, 1)));
     setError(null);
     return true;
   };
