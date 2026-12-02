@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(146);
+  expect(manifest).toHaveLength(147);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0146_corporate_quotation");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(146);
+  expect(manifest.at(-1).id).toBe("0149_education_canvas_feedback");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(147);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2144,5 +2144,30 @@ test("0146 법인 견적서 마이그레이션은 추가형 장부 테이블만 
   expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
   expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
   expect(sql).toContain('"amountKrw" = "quantity" * "unitPriceKrw"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0149 교육 Canvas 피드백 마이그레이션은 추가형 테이블만 만든다", () => {
+  // 0149는 매니페스트에 직접 등록했다. 단, 0147(SAML)·0148(LTI)이
+  // 아직 main에 합쳐지지 않아 loadMigrationManifest()의 연속성 검사가
+  // 이 브랜치에서 실패한다(SAML PR, LTI PR이 순서대로 합쳐진 뒤
+  // 리베이스하면 해소). 그래서 이 검사는 마이그레이션 파일을 직접 읽는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0149_education_canvas_feedback.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_canvas_connection"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_canvas_feedback_delivery"');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"gradeId" text NOT NULL REFERENCES "education_grade"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_education_canvas_connection_institution"');
+  expect(sql).toContain('"uq_education_canvas_delivery_sent_content"');
+  expect(sql).toContain('CHECK ("status" in (\'active\', \'disabled\'))');
+  expect(sql).toContain('CHECK ("status" in (\'sent\', \'failed\'))');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
