@@ -43,7 +43,7 @@ export function StudioDrawingProjectTools({ session: s, children }: {
       data-studio-shortcut-boundary="true" aria-labelledby="studio-project-tools-heading" className="studio-drawing-project-tools">
       <header className="studio-drawing-clarity-pane-heading">
         <h2 id="studio-project-tools-heading" tabIndex={-1} data-clarity-pane-heading>{bt("프로젝트·창 도구", "Project and window tools")}</h2>
-        <button type="button" aria-label={bt("프로젝트 도구 닫기", "Close project tools")} onClick={close}><X size={18} aria-hidden /></button>
+        <button type="button" aria-label={bt("프로젝트 도구 닫기", "Close project tools")} onClick={() => close?.()}><X size={18} aria-hidden /></button>
       </header>
       {stackViewTools && <div id="studio-project-view-tools-slot" />}
       <label className="studio-project-tools-stage">

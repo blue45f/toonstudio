@@ -378,7 +378,7 @@ function StudioDrawingClarityDesktopBar({
 export function StudioDrawingClarityPaneHeading({ panel }: { readonly panel: StudioDrawingClarityPanel }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const title = panel === "layers" ? bt("레이어·속성", "Layers and properties") : panel === "brush" ? bt("펜·브러시", "Pens and brushes") : bt("페이지", "Pages");
-  return <header className="studio-drawing-clarity-pane-heading"><h2 tabIndex={-1} data-clarity-pane-heading>{title}</h2><button type="button" className="studio-drawing-clarity-button" onClick={clarity?.close} aria-label={`${title} · ${bt("닫기", "Close")}`}><X size={18} aria-hidden /></button></header>;
+  return <header className="studio-drawing-clarity-pane-heading"><h2 tabIndex={-1} data-clarity-pane-heading>{title}</h2><button type="button" className="studio-drawing-clarity-button" onClick={() => clarity?.close()} aria-label={`${title} · ${bt("닫기", "Close")}`}><X size={18} aria-hidden /></button></header>;
 }
 
 export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readonly session: StudioCuttoonEditorViewSession; readonly pinnedHostRef?: (host: HTMLDivElement | null) => void }) {

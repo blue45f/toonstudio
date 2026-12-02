@@ -2501,7 +2501,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [translateDraft, setTranslateDraft] = useState<Map<string, string> | null>(null);
   // 작업 내역(히스토리) 패널 — 단계 목록 클릭으로 특정 시점 점프(포토샵 히스토리식).
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
-  useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
   const [sceneSnapshotOpen, setSceneSnapshotOpen] = useState(false);
   const [animaticTimelineOpen, setAnimaticTimelineOpen] = useState(false);
   const [productionBibleOpen, setProductionBibleOpen] = useState(false);
@@ -4286,6 +4285,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     placement: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement;
     trigger: HTMLButtonElement;
   } | null>(null);
+  useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
   const [drawShape, setDrawShape] = useState<DrawShapeKind>("line");
   const [shapeFill, setShapeFill] = useState(false);
   /**

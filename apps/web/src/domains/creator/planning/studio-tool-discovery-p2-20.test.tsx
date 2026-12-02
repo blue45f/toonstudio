@@ -287,7 +287,7 @@ describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴
     function SearchControls({ hostReady }: { readonly hostReady: boolean }) {
       const clarity = useStudioDrawingClarity();
       return <>
-        <button type="button" onClick={clarity?.close}>테스트 패널 닫기</button>
+        <button type="button" onClick={() => clarity?.close()}>테스트 패널 닫기</button>
         {hostReady && <StudioCommandSearchHost />}
       </>;
     }

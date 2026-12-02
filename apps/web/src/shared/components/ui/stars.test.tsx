@@ -10,7 +10,7 @@ describe("Stars", () => {
   it("별점 4.2를 별 5개와 숫자로 보여준다", () => {
     const { container } = render(<Stars value={4.2} />);
     expect(container.querySelectorAll("svg")).toHaveLength(10);
-    expect(container.firstChild?.getAttribute("aria-label")).toBe("별점 4.2 / 5");
+    expect(container.firstElementChild?.getAttribute("aria-label")).toBe("별점 4.2 / 5");
   });
 });
 

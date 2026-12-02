@@ -53,7 +53,7 @@ describe("StudioPresenceRoster", () => {
             showLiveCursor: false,
             showTyping: false,
             status: "focusing",
-            replyExpectation: "do-not-expect",
+            replyExpectation: "async",
             suppressNudge: true,
             note: { ko: "지금 답을 기대하지 마세요.", en: "Do not expect a reply right now." },
           },

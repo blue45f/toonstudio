@@ -68,7 +68,8 @@ export function sameNormalizedCanvasViewport(left: LatestCanvasProps, right: Lat
   const rightSurfaceWidth = right.surfaceWidth ?? right.width;
   const leftSurfaceHeight = left.surfaceHeight ?? left.height;
   const rightSurfaceHeight = right.surfaceHeight ?? right.height;
-  const sameNum = (a: number, b: number) => a === b || (Number.isNaN(a) && Number.isNaN(b));
+  const sameNum = (a: number | undefined, b: number | undefined) =>
+    a === b || (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b));
   return sameNum(left.width, right.width)
     && sameNum(left.height, right.height)
     && sameNum(left.scaleX, right.scaleX)

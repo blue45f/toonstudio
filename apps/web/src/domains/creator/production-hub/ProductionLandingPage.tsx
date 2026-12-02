@@ -581,7 +581,7 @@ export function ProductionLandingPage() {
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => requestAuthModalOpen({ reason: "production-create", source: "production-landing", mode: "login" })}
+                      onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}
                       className={buttonClass({ size: "sm", className: "min-h-11 px-3.5 text-xs" })}
                     >
                       {bt("로그인하고 만들기", "Sign in to create")}

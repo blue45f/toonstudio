@@ -80,7 +80,7 @@ describe("다중 탭 OPFS 점유 소프트 디그레이드 및 비차단 거절 
     const restoredIds: string[] = [];
     setStudioRejectedStrokeRestorer((record) => {
       restoredIds.push(record.id);
-      return { status: "restored" };
+      return { status: "restored", recordId: record.id, restoredStrokeId: record.stroke.id };
     });
 
     recordStudioRejectedStroke({
