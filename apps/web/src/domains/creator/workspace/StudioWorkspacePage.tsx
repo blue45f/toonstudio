@@ -20,6 +20,7 @@ import Link from "@/shared/navigation/router-link";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { OpenSearchButton } from "@/shared/components/open-search-button";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { workspaceNavigationHref } from "@/shared/components/workspace/workspace-navigation-model";
@@ -48,9 +49,24 @@ import "./studio-workspace-illustrated.css";
 import "./studio-workspace-home-first.css";
 import "./studio-workspace-polish.css";
 
+function joinKoreanWithAnd(word: string): string {
+  const trimmed = word.trim();
+  if (!trimmed) return "";
+  const code = trimmed.charCodeAt(trimmed.length - 1);
+  const hasBatchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+  return `${trimmed}${hasBatchim ? "과" : "와"}`;
+}
+
 /** Thin presentation adapter over the existing project, resume and document authorities. */
 export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: WorkspaceSurface }) {
   const bt = useBilingual("StudioWorkspacePage");
+  useDocumentTitle(
+    surface === "hub"
+      ? bt("작품·소재 찾기", "Explore works & assets")
+      : surface === "team"
+        ? bt("팀 작업", "Team workspace")
+        : bt("내 작업 홈", "My workspace home"),
+  );
   const language = useI18n((state) => state.lang);
   const locale = language.startsWith("ko") ? "ko" : "en";
   const session = useSession();
@@ -173,7 +189,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
           aria-haspopup="dialog"
           aria-expanded={panel === "projects"}
           aria-label={bt("작품 찾아 전환", "Find and switch work")}
-        ><Search size={19} aria-hidden="true" /></button>
+        ><FolderOpen size={19} aria-hidden="true" /></button>
       </div>
       <div className="workspace-utilities">
         <OpenSearchButton className="workspace-search-trigger" aria-label={`${bt("작품·도구·메뉴 검색", "Search works, tools, menus")} ⌘ K`}>
@@ -355,7 +371,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 <div className="workspace-personal-studio-copy">
                   <p className="workspace-eyebrow"><Sparkles size={14} aria-hidden="true" /> MY VIRTUAL STUDIO</p>
                   <h2 id="workspace-personal-studio-title">{selectedCharacter
-                    ? bt(`${selectedCharacter.labelKo}와 내 공간`, `My space with ${selectedCharacter.labelEn}`)
+                    ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
                     : bt("내 캐릭터부터 선택해 보세요", "Choose your character first")}</h2>
                   <p>{selectedCharacter
                     ? bt("내 캐릭터와 작품의 흔적이 이어지는 공간이에요. 준비되면 직접 들어가세요.", "Your character and creative work meet in this space. Enter when you are ready.")

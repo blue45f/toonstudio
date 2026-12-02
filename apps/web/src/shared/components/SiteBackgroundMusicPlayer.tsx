@@ -353,8 +353,10 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "fixed right-3 top-20 sm:absolute sm:right-0 sm:top-14" : "mb-2")}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.06em] text-accent">
-                <Music2 className="size-3.5" aria-hidden="true" /> TOONSTUDIO ORIGINAL OST
+              <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-[0.06em] text-accent [word-break:keep-all]">
+                <Music2 className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="whitespace-nowrap">TOONSTUDIO</span>
+                <span>ORIGINAL OST</span>
               </p>
               <p className="mt-1 truncate text-sm font-black text-fg">{themeLabel}</p>
               <p className="mt-1 text-xs leading-5 text-fg-2">{themeDescription}</p>

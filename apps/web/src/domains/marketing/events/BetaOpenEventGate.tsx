@@ -126,6 +126,10 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
 
   if (!visible || typeof document === "undefined") return null;
   const authenticated = status === "authenticated";
+  const isHomeRoute = pathname === "/";
+  const mobileBottomClass = isHomeRoute
+    ? "bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+    : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]";
 
   // 레일형 탐색 표면에서는 한 줄 배너로 축소한다: 제목·CTA·닫기만 남겨
   // 마지막 레일과 그리드 하단을 가리지 않는다 (discover D-5).
@@ -138,7 +142,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
         aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
         data-beta-open-prompt="engaged"
         data-beta-open-variant="compact"
-        className="pointer-events-auto fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[175] ml-auto flex w-auto max-w-[30rem] items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card px-3 py-2 text-fg shadow-md sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-auto sm:max-w-[calc(100vw-2.5rem)] sm:px-4"
+        className={`pointer-events-auto fixed right-3 ${mobileBottomClass} z-[175] flex w-[min(26rem,calc(100vw-1.5rem))] items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-card px-3 py-2 text-fg shadow-md sm:bottom-5 sm:right-5 sm:w-auto sm:max-w-[calc(100vw-2.5rem)] sm:px-4`}
       >
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-2">
           <BadgeCheck size={16} strokeWidth={1.5} aria-hidden />
@@ -190,7 +194,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       aria-label={text({ ko: "베타 오픈 혜택", en: "Beta opening benefit" })}
       data-beta-open-prompt="engaged"
       data-beta-open-variant="full"
-      className="pointer-events-auto fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-[175] ml-auto w-auto max-w-[30rem] overflow-hidden rounded-2xl border border-line bg-card text-fg shadow-md sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[min(30rem,calc(100vw-2.5rem))]"
+      className={`pointer-events-auto fixed right-3 ${mobileBottomClass} z-[175] w-[min(26rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-line bg-card text-fg shadow-md sm:bottom-5 sm:right-5 sm:w-[min(30rem,calc(100vw-2.5rem))]`}
     >
       <div data-beta-open-header className="relative flex items-start gap-3 p-4">
         <span data-beta-open-icon className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2">

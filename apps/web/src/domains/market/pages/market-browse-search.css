@@ -41,9 +41,15 @@
 }
 
 .market-browse-search .market-browse-menu-body :is(a, button),
-.market-browse-search button,
-.market-browse-search select {
+.market-browse-search button {
   min-height: 3rem;
+}
+
+.market-browse-search select {
+  height: 3rem;
+  min-height: 3rem;
+  padding-block: 0;
+  line-height: 1.25;
 }
 
 .market-browse-search .market-browse-menu-body a {

@@ -410,13 +410,10 @@ export function CreateStartGrandAtelierSection({
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-1 text-left">
           <div>
             <p className="text-xs font-semibold text-accent">
-              {bt("무료 올인원 확장 스위트", "Free All-in-One Creator Suite")}
+              {bt("선택형 도구 모음", "Optional studio extensions")}
             </p>
             <p className="mt-0.5 text-sm font-semibold text-fg [word-break:keep-all]">
-              {bt(
-                "PPTX · 미리캔버스/Figma 디자인 · 무료 브러시 502 · 필터 183 · 홀로그램 · 아이디어→웹툰 · 음성 코치",
-                "PPTX · MiriCanvas/Figma Design · 502 Free Brushes · 183 Filters · Hologram · Idea-to-Webtoon · Voice Coach",
-              )}
+              {bt("고급 확장 기능 모아보기", "Explore advanced extensions")}
             </p>
           </div>
           <ChevronDown
@@ -430,7 +427,7 @@ export function CreateStartGrandAtelierSection({
             <Suspense
               fallback={
                 <p className="py-4 text-center text-xs text-fg-3">
-                  {bt("올인원 프로 스위트를 불러오는 중이에요…", "Loading All-in-One Pro Suite...")}
+                  {bt("확장 도구를 불러오는 중이에요…", "Loading studio extensions...")}
                 </p>
               }
             >

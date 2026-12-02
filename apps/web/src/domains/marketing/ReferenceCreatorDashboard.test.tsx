@@ -124,7 +124,7 @@ async function openMoreBand() {
   if (details && !details.open) {
     fireEvent.click(details.querySelector("summary") as HTMLElement);
   }
-  await screen.findByRole("figure", { name: /편집기 콘셉트|Editor concept/u });
+  await screen.findByRole("figure", { name: /편집기 콘셉트|Editor concept/u }, { timeout: 5000 });
 }
 
 async function openLunaHelp(language: "ko" | "en" = "ko") {

@@ -455,7 +455,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("소재 종류 필터", "Material kind filter")}
                       value={activeFamily?.id ?? "all"}
                       onChange={(event) => selectFamily(MARKET_RESOURCE_FAMILIES.find((family) => family.id === event.target.value) ?? null)}
-                      className="min-h-12 min-w-0 rounded-[9px] border border-line bg-card px-3 text-base text-fg sm:text-sm"
+                      className="h-12 min-h-12 min-w-0 rounded-[9px] border border-line bg-card px-3 py-0 text-base leading-tight text-fg sm:text-sm"
                     >
                       <option value="all">{t("모든 소재", "All materials")}</option>
                       {MARKET_RESOURCE_FAMILIES.map((family) => <option key={family.id} value={family.id}>{t(family.label, family.labelEn)}</option>)}
@@ -468,7 +468,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("정렬 기준", "Sort by")}
                       value={query.sort}
                       onChange={(event) => patchParams({ sort: event.target.value })}
-                      className="h-12 rounded-[9px] border border-line bg-card px-2.5 text-base text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
+                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card px-2.5 py-0 text-base leading-tight text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
                     >
                       <option value="relevance" disabled={!query.search}>{t("관련도순", "By relevance")}</option>
                       <option value="newest">{t("최신순", "Newest")}</option>
@@ -544,14 +544,14 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("라이선스 필터", "License filter")}
                       value={activeLicense ?? ""}
                       onChange={(event) => patchParams({ license: event.target.value || null })}
-                      className="min-h-12 rounded-[9px] border border-line bg-card px-3 text-base text-fg sm:text-sm"
+                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card px-3 py-0 text-base leading-tight text-fg sm:text-sm"
                     >
                       <option value="">{t("전체 라이선스", "All licenses")}</option>
                       {MARKET_LICENSES.map((license) => <option key={license.license} value={license.license}>{license.label}</option>)}
                     </select>
                   </label>
 
-                  <section aria-labelledby="market-work-family-title" className="min-w-0 max-sm:hidden">
+                  <section aria-labelledby="market-work-family-title" className="min-w-0">
                     <h3 id="market-work-family-title" className="text-sm font-semibold text-fg [word-break:keep-all]">
                       {t("어떤 리소스가 필요한가요?", "What kind of resource do you need?")}
                     </h3>

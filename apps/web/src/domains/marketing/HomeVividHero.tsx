@@ -9,15 +9,14 @@ import { HomeAtelierKeyVisualStage } from "./HomeAtelierKeyVisualStage";
 import "./home-interactive-canvas.css";
 
 const HERO_WORKFLOW_CUES = [
-  { id: "no-install", domain: "market", ko: "설치 없이 바로 열기", en: "Open right in your browser" },
-  { id: "local-first", domain: "3d", ko: "끊겨도 원고는 이 브라우저에 우선 보관", en: "Pages stay in this browser offline" },
+  { id: "local-first", domain: "3d", ko: "설치 없이 바로 열고 이 브라우저에 우선 보관", en: "Open right in your browser with local-first saving" },
   { id: "round-trip", domain: "character", ko: "PSD 가져오기·내보내기 호환", en: "PSD import & export" },
 ] as const;
 
 const HERO_CAPABILITY_KPIS = [
   { id: "spectral", domain: "draw", icon: Palette, ko: "G펜 · 분광 수채", en: "G-Pen · Spectral Paint" },
   { id: "perspective", domain: "3d", icon: Box, ko: "3D 구도 → 선화 추출", en: "3D Set → Lineart" },
-  { id: "local", domain: "market", icon: Layers, ko: "설치 제로 · 브라우저 보관", en: "Zero Install · Local-First" },
+  { id: "lettering", domain: "collab", icon: Layers, ko: "말풍선 · 컷 연출 통합", en: "Balloons · Panel Flow" },
 ] as const;
 
 /** 소개 아트와 실제 시작 동선을 분리해 작은 화면에서도 첫 행동을 먼저 제공한다. */

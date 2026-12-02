@@ -137,10 +137,13 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
     },
   ] as const;
 
+  const isHomeRoute = pathname === "/";
+
   return (
     <div
       data-studio-beta-notice-host="true"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-[90] flex justify-end px-3 sm:px-4 md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
+      data-studio-beta-notice-surface={isHomeRoute ? "home" : "studio"}
+      className="pointer-events-none fixed right-3 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-[90] flex justify-end data-[studio-beta-notice-surface=home]:bottom-[max(0.75rem+env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:right-4 md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
     >
       <aside
         ref={noticeRef}
@@ -150,7 +153,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
         data-studio-beta-notice="true"
         data-stable-contrast="true"
         data-studio-beta-notice-mode="compact"
-        className="pointer-events-auto flex w-[min(31rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_265/0.42)] backdrop-blur-xl"
+        className="pointer-events-auto flex w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_265/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))]"
       >
         <div
           data-studio-beta-notice-bar="true"

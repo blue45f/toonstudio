@@ -445,12 +445,19 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(screen.getByTestId("journey-asset-search-launcher").textContent).toContain("Assets (⌘⇧K)");
   });
 
-  it("/devices 경로는 시작·홈으로 폴백하지 않고 5단계 기기·연결 설정 역할로 안내한다", () => {
+  it("/devices·/watch·/integrations·/guide 경로는 시작·홈으로 폴백하지 않고 각 단계 역할로 안내한다", () => {
     useI18n.getState().setLang("ko");
     const entry = resolvePageRoleJourney("/devices");
     expect(entry.pathPattern).toBe("/devices");
     expect(entry.stageNumber).toBe(5);
     expect(entry.accentTone).toBe("support");
+    expect(resolvePageRoleJourney("/watch").stageNumber).toBe(5);
+    expect(resolvePageRoleJourney("/integrations").stageNumber).toBe(5);
+    expect(resolvePageRoleJourney("/guide").stageNumber).toBe(4);
+    expect(resolveShellJourneySummary("/devices").stageNumber).toBe(5);
+    expect(resolveShellJourneySummary("/integrations").stageNumber).toBe(5);
+    expect(resolveShellJourneySummary("/watch").stageNumber).toBe(5);
+    expect(resolveShellJourneySummary("/guide").stageNumber).toBe(4);
     const { container } = render(
       <MemoryRouter initialEntries={["/devices"]}>
         <PageRoleAndJourneyNavigator pathname="/devices" />
@@ -458,5 +465,43 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     );
     expect(container.textContent).toContain("기기·연결 설정");
     expect(container.textContent).not.toContain("사이트 홈");
+  });
+
+  it("1280px 미만 태블릿·모바일 뷰포트에서는 기본적으로 1줄 접힘 요약 바로 표시하고 ⌘⇧K를 유지한다", async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({
+        matches: query.includes("1279px"),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }),
+    });
+    try {
+      const { container } = render(
+        <MemoryRouter initialEntries={["/production"]}>
+          <PageRoleAndJourneyNavigator pathname="/production" />
+        </MemoryRouter>,
+      );
+      const details = container.querySelector<HTMLDetailsElement>('details[data-role-journey-bar="true"]');
+      expect(details).not.toBeNull();
+      expect(details?.open).toBe(false);
+      fireEvent.keyDown(window, { key: "k", ctrlKey: true, shiftKey: true });
+      await waitFor(() => {
+        expect(screen.getByTestId("global-asset-search-dialog")).not.toBeNull();
+      });
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

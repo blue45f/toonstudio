@@ -131,8 +131,8 @@
  .workspace-sidebar{display:contents}.workspace-sidebar-caption,.workspace-sidebar-note,.workspace-support-nav{display:none}
  .workspace-sidebar .workspace-nav{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-top:1px solid var(--color-line);background:color-mix(in oklch,var(--color-panel) 95%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:4px 6px calc(4px + env(safe-area-inset-bottom));min-height:70px}
  .workspace-sidebar .workspace-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;min-width:44px;padding:5px 2px;font-size:12px;border-radius:var(--ts-radius-inner,8px)}.workspace-sidebar .workspace-nav a[aria-current=page]::after{display:none}
- .workspace-main{padding:24px 16px;overflow-x:clip}.workspace-section-marker{font-size:10px;margin-bottom:12px}.workspace-heading{gap:16px;margin-bottom:22px}.workspace-heading h1{font-size:29px}.workspace-heading-description{font-size:12px}
- .workspace-home-layout{display:flex;flex-direction:column;gap:24px}.workspace-home-layout>*{width:100%}.workspace-home-layout>.workspace-list-view{padding:22px;gap:20px}
+ .workspace-main{padding:14px 14px 20px;overflow-x:clip}.workspace-section-marker{font-size:10px;margin-bottom:4px}.workspace-heading{gap:8px;margin-bottom:12px}.workspace-heading h1{font-size:24px}.workspace-heading-description{font-size:12px;margin-top:4px}
+ .workspace-home-layout{display:flex;flex-direction:column;gap:16px}.workspace-home-layout>*{width:100%}.workspace-home-layout>.workspace-list-view{padding:14px;gap:14px}
  .workspace-world-image{width:100%;height:auto;aspect-ratio:auto}.workspace-world-image>img{height:auto;aspect-ratio:850/798}
  .workspace-world-hotspots{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:12px}
  .workspace-hotspot{position:static;border-radius:var(--ts-radius-inner,8px);padding:6px;box-shadow:none;font-size:11px;min-height:46px}

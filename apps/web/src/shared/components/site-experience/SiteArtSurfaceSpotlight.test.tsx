@@ -17,16 +17,24 @@ afterEach(() => {
 });
 
 describe("SiteArtSurfaceSpotlight", () => {
-  it("renders decorative artwork outside the assistive image tree and switches lenses interactively", () => {
+  it("renders collapsed by default into a compact 1-line toggle and switches lenses interactively when expanded", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact />
       </MemoryRouter>,
     );
 
-    expect(
-      container.querySelector('[data-smart-ai-spotlight="nb-discover-spotlight"]'),
-    ).not.toBeNull();
+    const spotlightRoot = container.querySelector('[data-smart-ai-spotlight="nb-discover-spotlight"]');
+    expect(spotlightRoot).not.toBeNull();
+    const disclosure = container.querySelector<HTMLDetailsElement>(".nb-site-spotlight-disclosure");
+    expect(disclosure).not.toBeNull();
+    expect(disclosure?.open).toBe(false);
+
+    // Expand compact 1-line summary toggle
+    const summary = container.querySelector<HTMLElement>(".nb-site-spotlight-summary");
+    expect(summary).not.toBeNull();
+    fireEvent.click(summary!);
+    expect(disclosure?.open).toBe(true);
 
     // Decorative image must not pollute role="img" queries
     expect(screen.queryAllByRole("img")).toHaveLength(0);
@@ -78,7 +86,7 @@ describe("SiteArtSurfaceSpotlight", () => {
     mockedLang = "en";
     const { container } = render(
       <MemoryRouter initialEntries={["/studio"]}>
-        <SiteArtSurfaceSpotlight pathname="/studio" />
+        <SiteArtSurfaceSpotlight pathname="/studio" defaultOpen />
       </MemoryRouter>,
     );
 

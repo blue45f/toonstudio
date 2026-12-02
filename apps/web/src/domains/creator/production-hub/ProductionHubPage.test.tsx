@@ -57,10 +57,12 @@ describe("webtoon production collaboration UI", () => {
     expect(screen.queryByText("100%")).toBeNull();
   });
 
-  it("keeps management and version comparison immediately open on entry and collapsible with Escape", async () => {
+  it("keeps management and version comparison cleanly collapsed on entry, expandable, and collapsible with Escape", async () => {
     await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
     const tools = screen.getByRole("group", { name: "제작 도구 더 보기" }) as HTMLDetailsElement;
     const summary = within(tools).getByText("제작 도구 더 보기");
+    expect(tools.open).toBe(false);
+    fireEvent.click(summary);
     expect(tools.open).toBe(true);
     const people = within(tools).getByRole("link", { name: /사람·권한/u });
     expect(people.closest("details")).toBe(tools);
@@ -89,6 +91,18 @@ describe("webtoon production collaboration UI", () => {
       ]));
   });
 
+  it("shows a helpful sign-in and sample guidance notice when a guest clicks Create production project", async () => {
+    await renderProduction(<MemoryRouter><ProductionLandingPage /></MemoryRouter>);
+    const createBtn = screen.getByRole("button", { name: "제작 프로젝트 만들기" });
+    expect(screen.queryByTestId("production-guest-create-notice")).toBeNull();
+    fireEvent.click(createBtn);
+    const notice = screen.getByTestId("production-guest-create-notice");
+    expect(notice.textContent).toContain("로그인이 필요해요");
+    expect(within(notice).getByRole("button", { name: "로그인하고 만들기" })).toBeTruthy();
+    expect(within(notice).getByRole("link", { name: "샘플로 먼저 체험하기" }).getAttribute("href"))
+      .toBe("/production/projects/sample-project/overview");
+  });
+
   it("provides the same three purposes and honest sample scope in English", async () => {
     const previousLanguage = useI18n.getState().lang;
     try {
@@ -103,7 +117,7 @@ describe("webtoon production collaboration UI", () => {
         "/production/projects/sample-project/review",
       ]);
       expect(screen.getByText("A sample without sign-in. Changes last in this tab and reset on reload.")).toBeTruthy();
-      expect((screen.getByRole("group", { name: "More production tools" }) as HTMLDetailsElement).open).toBe(true);
+      expect((screen.getByRole("group", { name: "More production tools" }) as HTMLDetailsElement).open).toBe(false);
     } finally {
       act(() => useI18n.setState({ lang: previousLanguage }));
     }

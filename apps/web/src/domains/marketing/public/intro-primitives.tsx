@@ -37,7 +37,7 @@ export function IntroSectionHeading({ id, eyebrow, title, body, action, classNam
   return (
     <div className={cx("flex flex-wrap items-end justify-between gap-x-6 gap-y-3", className)}>
       <div className="min-w-0 max-w-3xl">
-        <p className="eyebrow text-accent">{eyebrow}</p>
+        <p className="eyebrow text-accent [word-break:keep-all]">{eyebrow}</p>
         <h2 id={id} tabIndex={-1} className={cx("mt-2 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl", INTRO_SCROLL_MARGIN)}>{title}</h2>
         {body ? <p className="mt-3 max-w-[38rem] break-keep text-base leading-7 text-fg-2">{body}</p> : null}
       </div>
@@ -295,7 +295,7 @@ export function ServiceFlowNext({ current, title, className }: {
             </Link>
           ) : null}
         </div>
-        <ol className="grid grid-cols-4 gap-1.5 sm:gap-2">
+        <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
           {SERVICE_FLOW.map((step, index) => {
             const Icon = FLOW_ICONS[step.id];
             const active = step.id === current;

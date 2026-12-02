@@ -46,13 +46,14 @@ afterEach(() => {
   }
 });
 
-function scene(pathname: string) {
+function scene(pathname: string, defaultOpen = true) {
   return render(
     <RoutePurposeScene
       title="페이지 제목"
       locale="ko"
       experience={resolveSiteRouteExperience(pathname)}
       profile={resolveSiteRouteVisual(pathname)}
+      defaultOpen={defaultOpen}
     />,
   );
 }
@@ -202,6 +203,11 @@ describe("route visual boundary", () => {
       expect(document.documentElement.dataset.routeVisualKind).toBe(kind);
       expect(document.documentElement.dataset.routePurposeScene).toBe(String(guided));
       expect(Boolean(result.container.querySelector(`[data-route-visual-kind="${kind}"]`))).toBe(guided);
+      if (guided) {
+        const disclosure = result.container.querySelector<HTMLDetailsElement>(".route-purpose-scene-disclosure");
+        expect(disclosure).not.toBeNull();
+        expect(disclosure?.open).toBe(false);
+      }
       expect(screen.getByText("스튜디오 내용")).not.toBeNull();
     });
   });

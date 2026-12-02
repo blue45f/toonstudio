@@ -66,7 +66,12 @@
 /* 연결된 전체 메뉴가 있는 화면만 접힌 고정 진입을 대신한다. 열린 패널은 유지한다. */
 :root:has([data-site-menu-entry="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
 [data-site-menu-music-enabled] { display: none; font-size: 0.75rem; }
-:root:has([data-site-ost-enabled]) [data-site-menu-music-enabled] { display: block; }
+:root:has([data-site-ost-enabled]) [data-site-menu-music-enabled] { display: inline-flex; }
+
+:where(select) {
+  box-sizing: border-box;
+  line-height: 1.25;
+}
 
 /* 전역 공개 GNB 스펙트럼 헤어라인 및 활성 필 */
 .site-header {
@@ -136,6 +141,11 @@
     border-color var(--ts-motion-fast) var(--ts-motion-ease),
     color var(--ts-motion-fast) var(--ts-motion-ease),
     transform var(--ts-motion-fast) var(--ts-motion-ease);
+}
+
+details[data-role-journey-bar] {
+  gap: 0;
+  padding: 0;
 }
 
 /* 단계 목록과 페이지 설명은 각각 한 행을 사용하고, 긴 목록도 검색 버튼의 행을 침범하지 않는다. */

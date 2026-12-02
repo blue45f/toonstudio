@@ -213,6 +213,43 @@ describe("PageMotionExplainerBanner", () => {
     expect(link.className).toContain("min-h-11");
   });
 
+  it("falls back to static poster when video fails to load instead of faking playing state", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    render(
+      <MemoryRouter>
+        <PageMotionExplainerBanner {...SAMPLE_PROPS} />
+      </MemoryRouter>,
+    );
+
+    act(() => {
+      observerCallback?.([{ isIntersecting: true }]);
+    });
+    const video = screen.getByTestId("pme-guide-video");
+    fireEvent.error(video);
+
+    expect(screen.queryByTestId("pme-guide-video")).toBeNull();
+    expect(screen.getByTestId("pme-static-poster").getAttribute("src")).toBe(SAMPLE_PROPS.posterSrc);
+    expect(screen.getByTestId("pme-state-pill").textContent).toBe("정적 가이드 미리보기");
+    expect(screen.getByTestId("pme-state-pill").textContent).not.toContain("재생 중");
+    expect(screen.queryByTestId("pme-play-toggle")).toBeNull();
+  });
+
+  it("supports a compact collapsed disclosure mode for hub and tool pages", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PageMotionExplainerBanner {...SAMPLE_PROPS} defaultCollapsed />
+      </MemoryRouter>,
+    );
+
+    const disclosure = container.querySelector<HTMLDetailsElement>('[data-page-motion-explainer-disclosure="true"]');
+    expect(disclosure).not.toBeNull();
+    expect(disclosure?.open).toBe(false);
+    const summary = disclosure?.querySelector("summary");
+    expect(summary?.textContent).toContain("가이드 펼치기");
+    fireEvent.click(summary!);
+    expect(disclosure?.open).toBe(true);
+  });
+
   it("verifies Remotion PageIntroGuideClip presets and <400KB web page-guide MP4 assets exist", () => {
     expect(PAGE_INTRO_GUIDE_WIDTH).toBe(960);
     expect(PAGE_INTRO_GUIDE_HEIGHT).toBe(540);

@@ -41,6 +41,7 @@ export function MarketBrowseGuideSection({ locale, t }: MarketBrowseGuideSection
         id="market-browse-guide"
         locale={locale}
         domain="market"
+        defaultCollapsed
         kicker={t("4초 소재 탐색 가이드", "4s Asset Market Guide")}
         heading={t(
           "상업용 사용권과 원고 호환성을 먼저 확인하고 장착하세요",

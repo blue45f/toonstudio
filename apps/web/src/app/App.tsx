@@ -255,6 +255,7 @@ function AppRuntime() {
   const studioImmersive = isImmersiveMobileRoute(pathname);
   const adminChrome = isAdminPath(pathname);
   const isolatedChrome = studioImmersive || adminChrome || READER_PATTERN.test(pathname);
+  const isHomePage = pathname === "/" || pathname === "";
   const publicExperience = isPublicCreativeRoute(pathname);
 
   // Catalog refresh is unrelated to manuscript creation, review or local recovery.
@@ -303,7 +304,9 @@ function AppRuntime() {
             ? "min-h-0 h-dvh overflow-hidden outline-none pb-0"
             : adminChrome
               ? "min-h-dvh outline-none"
-              : "min-h-dvh pb-[max(5rem,var(--floating-stack-clearance,0px))] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
+              : isHomePage
+                ? "min-h-dvh pb-[var(--floating-stack-clearance,0px)] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
+                : "min-h-dvh pb-[max(5rem,var(--floating-stack-clearance,0px))] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
         }
         chromeOverlay={
           <>

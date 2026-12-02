@@ -5,6 +5,91 @@
  * - reduced-motion / high-contrast / forced-colors 3중 접근성 대응.
  * ============================================================================ */
 
+.pme-disclosure {
+  --pme-accent: var(--spectrum-domain-pigment, var(--color-accent));
+  --pme-accent-soft: var(
+    --spectrum-domain-pigment-soft,
+    color-mix(in oklch, var(--color-accent) 12%, var(--color-panel))
+  );
+  --pme-border: color-mix(in oklch, var(--color-line) 84%, transparent);
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--pme-accent) 22%, var(--pme-border));
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+.pme-disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--color-fg);
+  font-size: 0.84rem;
+  font-weight: 700;
+  word-break: keep-all;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.pme-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pme-disclosure-summary:hover {
+  background: var(--color-raised);
+}
+
+.pme-disclosure-summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.pme-disclosure-summary__meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pme-disclosure-summary__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pme-disclosure-summary__action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-fg-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pme-disclosure-summary__chevron {
+  transition: transform 150ms ease;
+}
+
+.pme-disclosure[open] > .pme-disclosure-summary {
+  border-bottom: 1px solid var(--pme-border);
+}
+
+.pme-disclosure[open] .pme-disclosure-summary__chevron {
+  transform: rotate(180deg);
+}
+
+.pme-disclosure-body > .pme-banner {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .pme-banner {
   --pme-accent: var(--spectrum-domain-pigment, var(--color-accent));
   --pme-accent-soft: var(
@@ -390,12 +475,15 @@
 }
 
 @media (max-width: 600px) {
-  .pme-step-chips {
+  .pme-step-chips,
+  .pme-scrub-bar {
     grid-template-columns: 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pme-disclosure,
+  .pme-disclosure *,
   .pme-banner,
   .pme-banner * {
     animation: none !important;

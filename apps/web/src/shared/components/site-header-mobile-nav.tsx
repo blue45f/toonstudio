@@ -46,7 +46,7 @@ interface MobileHeaderNavigationProps {
   closeForUtility?: () => void;
   onOpenMenu?: (trigger: HTMLButtonElement) => void;
   isActive: (href: string, exact?: boolean) => boolean;
-  isPurposeActive: (href: string, exact?: boolean) => boolean;
+  isPurposeActive?: (href: string, exact?: boolean) => boolean;
   currentPurposeHref?: SiteMobilePurposeHref | null;
   hideBottomTabs?: boolean;
   /** Responsive gate: the bottom tab bar renders only on the mobile viewport,

@@ -2,6 +2,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Footprints,
   Gamepad2,
@@ -164,11 +165,20 @@ export function HomeHonestCompareAndDevicesBand() {
         </Link>
       </div>
 
-      <section
-        className="hip-engine-showcase"
-        data-engine-value-showcase=""
-        aria-labelledby="home-engine-benefits-title"
-      >
+      <details className="hip-tech-disclosure" data-home-infra-disclosure="true">
+        <summary className="hip-tech-disclosure-summary min-h-11">
+          <span className="hip-tech-disclosure-copy">
+            <strong>{bi("로컬 GPU · 분산 연산 · 보조 기기 자세히 보기", "Explore local GPU, compute & companion devices")}</strong>
+            <small>{bi("집 PC GPU 연결, 원고 로컬 보관, 보조 기기 호환성을 필요할 때 확인하세요", "Check home PC GPU offload, local storage, and companion device support when needed")}</small>
+          </span>
+          <ChevronDown size={16} aria-hidden="true" className="hip-tech-disclosure-chevron" />
+        </summary>
+        <div className="hip-tech-disclosure-body">
+          <section
+            className="hip-engine-showcase"
+            data-engine-value-showcase=""
+            aria-labelledby="home-engine-benefits-title"
+          >
         <div className="hip-engine-head">
           <span className="hip-engine-kicker">
             <ShieldCheck size={14} aria-hidden="true" />
@@ -312,6 +322,8 @@ export function HomeHonestCompareAndDevicesBand() {
           ))}
         </ul>
       </section>
+        </div>
+      </details>
     </section>
   );
 }

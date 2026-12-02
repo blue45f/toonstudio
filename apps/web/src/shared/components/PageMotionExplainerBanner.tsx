@@ -1,4 +1,4 @@
-import { ArrowRight, Film, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronDown, Film, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useInRouterContext } from "react-router-dom";
 
@@ -29,6 +29,7 @@ export interface PageMotionExplainerBannerProps {
   readonly posterSrc: string;
   readonly posterAlt: string;
   readonly durationSeconds?: number;
+  readonly defaultCollapsed?: boolean;
   readonly className?: string;
 }
 
@@ -79,6 +80,7 @@ export function PageMotionExplainerBanner({
   posterSrc,
   posterAlt,
   durationSeconds = 4,
+  defaultCollapsed = false,
   className,
 }: PageMotionExplainerBannerProps) {
   const ko = locale !== "en";
@@ -90,10 +92,16 @@ export function PageMotionExplainerBanner({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const wasPlayingRef = useRef(false);
 
+  const [expanded, setExpanded] = useState(!defaultCollapsed);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [inView, setInView] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotionPreference);
   const [userPlaybackOverride, setUserPlaybackOverride] = useState<"playing" | "paused" | null>(null);
+
+  useEffect(() => {
+    setVideoError(false);
+  }, [videoSrc]);
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -129,13 +137,15 @@ export function PageMotionExplainerBanner({
   }, []);
 
   const shouldPlay =
-    userPlaybackOverride === "playing"
+    !videoError
+    && expanded
+    && (userPlaybackOverride === "playing"
       ? true
       : userPlaybackOverride === "paused"
         ? false
-        : !reducedMotion && inView;
+        : !reducedMotion && inView);
 
-  const isStaticPosterMode = reducedMotion && userPlaybackOverride !== "playing";
+  const isStaticPosterMode = videoError || (reducedMotion && userPlaybackOverride !== "playing");
 
   useEffect(() => {
     if (shouldPlay) {
@@ -194,21 +204,23 @@ export function PageMotionExplainerBanner({
   const playToggleText = shouldPlay
     ? (ko ? "일시정지" : "Pause")
     : (ko ? "재생" : "Play");
-  const stateBadgeLabel = isStaticPosterMode
-    ? (ko ? "정지 포스터 모드" : "Static poster mode")
-    : shouldPlay
-      ? (ko ? "4초 모션 가이드 재생 중" : "4s guide playing")
-      : (ko ? "모션 가이드 대기 중" : "Motion guide paused");
+  const stateBadgeLabel = videoError
+    ? (ko ? "정적 가이드 미리보기" : "Static visual preview")
+    : isStaticPosterMode
+      ? (ko ? "정지 포스터 모드" : "Static poster mode")
+      : shouldPlay
+        ? (ko ? "4초 모션 가이드 재생 중" : "4s guide playing")
+        : (ko ? "모션 가이드 대기 중" : "Motion guide paused");
   const isHashHref = cta.href.startsWith("#");
   const ctaClassName = "pme-cta min-h-11";
 
-  return (
+  const bannerSection = (
     <section
       ref={hostRef}
       id={id}
       aria-labelledby={headingId}
       data-page-motion-explainer="true"
-      data-motion-state={isStaticPosterMode ? "reduced-static" : shouldPlay ? "playing" : "paused"}
+      data-motion-state={videoError ? "fallback-static" : isStaticPosterMode ? "reduced-static" : shouldPlay ? "playing" : "paused"}
       data-spectrum-domain={domain}
       className={className ? `pme-banner ${className}` : "pme-banner"}
     >
@@ -294,6 +306,10 @@ export function PageMotionExplainerBanner({
               className="pme-video"
               data-testid="pme-guide-video"
               onTimeUpdate={handleTimeUpdate}
+              onError={() => {
+                setVideoError(true);
+                setUserPlaybackOverride("paused");
+              }}
             />
           )}
 
@@ -301,21 +317,23 @@ export function PageMotionExplainerBanner({
             <span className="pme-state-pill" data-testid="pme-state-pill">
               {stateBadgeLabel}
             </span>
-            <button
-              type="button"
-              className="pme-play-toggle min-h-11 min-w-11"
-              aria-label={playToggleAriaLabel}
-              aria-pressed={shouldPlay}
-              data-testid="pme-play-toggle"
-              onClick={handleTogglePlay}
-            >
-              {shouldPlay ? (
-                <Pause size={15} aria-hidden="true" />
-              ) : (
-                <Play size={15} aria-hidden="true" />
-              )}
-              <span>{playToggleText}</span>
-            </button>
+            {!videoError ? (
+              <button
+                type="button"
+                className="pme-play-toggle min-h-11 min-w-11"
+                aria-label={playToggleAriaLabel}
+                aria-pressed={shouldPlay}
+                data-testid="pme-play-toggle"
+                onClick={handleTogglePlay}
+              >
+                {shouldPlay ? (
+                  <Pause size={15} aria-hidden="true" />
+                ) : (
+                  <Play size={15} aria-hidden="true" />
+                )}
+                <span>{playToggleText}</span>
+              </button>
+            ) : null}
           </div>
 
           <div className="pme-media-caption" aria-hidden="true">
@@ -356,5 +374,34 @@ export function PageMotionExplainerBanner({
         </div>
       </div>
     </section>
+  );
+
+  if (!defaultCollapsed) {
+    return bannerSection;
+  }
+
+  return (
+    <details
+      className={className ? `pme-disclosure ${className}` : "pme-disclosure"}
+      data-page-motion-explainer-disclosure="true"
+      data-spectrum-domain={domain}
+      open={expanded}
+      onToggle={(event) => setExpanded(event.currentTarget.open)}
+    >
+      <summary className="pme-disclosure-summary min-h-11">
+        <span className="pme-disclosure-summary__meta">
+          <span className="pme-kicker">
+            <span className="pme-kicker-dot" aria-hidden="true" />
+            <span>{resolvedKicker}</span>
+          </span>
+          <span className="pme-disclosure-summary__title">{heading}</span>
+        </span>
+        <span className="pme-disclosure-summary__action">
+          <span>{expanded ? (ko ? "가이드 접기" : "Hide guide") : (ko ? "가이드 펼치기" : "Show guide")}</span>
+          <ChevronDown size={15} aria-hidden="true" className="pme-disclosure-summary__chevron" />
+        </span>
+      </summary>
+      <div className="pme-disclosure-body">{bannerSection}</div>
+    </details>
   );
 }

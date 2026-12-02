@@ -59,6 +59,7 @@ import {
 } from "./collab-notification-landing-source";
 import { listStudioTeamComments } from "../studio-team-comment-client";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -68,7 +69,6 @@ import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 import { VibrantVisualEmptyState } from "@/shared/ui/vibrant-identity/VibrantVisualEmptyState";
 
 const SAMPLE_BASE = "/production/projects/sample-project";
@@ -215,7 +215,7 @@ function ModuleGrid() {
   }, []);
   return (
     <section className="mt-6" aria-label={bt("제작 관리 도구", "Production management tools")}>
-      <details ref={detailsRef} open aria-labelledby="production-tools-title" className="group/tools rounded-2xl border border-line bg-card p-3 sm:p-4">
+      <details ref={detailsRef} aria-labelledby="production-tools-title" className="group/tools rounded-2xl border border-line bg-card p-3 sm:p-4">
         <summary id="production-tools-title" className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           {bt("제작 도구 더 보기", "More production tools")}
           <ChevronDown className="size-4 shrink-0 transition-transform group-open/tools:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -240,7 +240,7 @@ function ModuleGrid() {
             );
           })}
         </ul>
-        <SiteArtSurfaceSpotlight cardId="nb-production-control" compact className="mt-4" />
+        <SiteArtSurfaceSpotlight cardId="nb-production-control" compact collapsible={false} className="mt-4" />
       </details>
       <p className="mt-2 px-1 text-xs text-fg-3">{bt("원고·버전, 사람·권한, 구인·의뢰는 더 보기에서 찾으세요.", "Find manuscripts, people, access and hiring in More tools.")}</p>
     </section>
@@ -418,6 +418,7 @@ export function ProductionLandingPage() {
   const [demoAggregate] = useState(() => openProductionDemoSession());
   /** 프로젝트 목록 API 오류 시 "다시 불러오기" 버튼용 재시도 트리거. */
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
+  const [guestCreateNoticeOpen, setGuestCreateNoticeOpen] = useState(false);
 
   useEffect(() => {
     if (!userId) {
@@ -551,8 +552,49 @@ export function ProductionLandingPage() {
                 <Link className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11" })} to="/create">
                   {bt("작품 시작하기", "Start a work")}
                 </Link>
-                {userId ? <ProductionCreateProjectEntry key={userId} actorId={userId} /> : null}
+                {userId ? (
+                  <ProductionCreateProjectEntry key={userId} actorId={userId} />
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={guestCreateNoticeOpen}
+                    onClick={() => setGuestCreateNoticeOpen((current) => !current)}
+                    className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    <span>{bt("제작 프로젝트 만들기", "Create production project")}</span>
+                  </button>
+                )}
               </div>
+              {!userId && guestCreateNoticeOpen ? (
+                <div
+                  role="status"
+                  data-testid="production-guest-create-notice"
+                  className="mt-3 rounded-xl border border-accent/35 bg-card p-3.5 text-xs leading-5 text-fg-2 [word-break:keep-all]"
+                >
+                  <p className="font-semibold text-fg">
+                    {bt("실제 팀 제작 프로젝트를 만들려면 로그인이 필요해요.", "Sign in to create a saved team production project.")}
+                  </p>
+                  <p className="mt-1">
+                    {bt("지금 바로 로그인해 내 작품을 연결하거나, 가입 없이 샘플 프로젝트에서 공정·검수 흐름을 먼저 체험해 볼 수 있어요.", "Sign in to connect your saved work, or explore the full production flow in the sample project first.")}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => requestAuthModalOpen({ reason: "production-create", source: "production-landing", mode: "login" })}
+                      className={buttonClass({ size: "sm", className: "min-h-11 px-3.5 text-xs" })}
+                    >
+                      {bt("로그인하고 만들기", "Sign in to create")}
+                    </button>
+                    <Link
+                      to={`${SAMPLE_BASE}/overview`}
+                      className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 px-3.5 text-xs" })}
+                    >
+                      {bt("샘플로 먼저 체험하기", "Try sample first")}
+                    </Link>
+                  </div>
+                </div>
+              ) : null}
               <p className="mt-4 flex items-center gap-2 text-xs text-fg-3">
                 <CloudOff className="size-3.5 shrink-0" aria-hidden="true" />
                 {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
@@ -574,14 +616,7 @@ export function ProductionLandingPage() {
           { id: `${project.projectId}.handoff`, title: `${project.title} · 인계`, href: `/production/projects/${id}/handoff`, kind: "handoff" as const, exposure: "private" as const },
         ];
       })} />
-      <div className="mx-auto max-w-[90rem] px-4 py-6 sm:px-6 lg:px-8">
-        <VibrantPageIdentityBanner
-          pageId="production"
-          compact
-          activeStep={userId ? 2 : 1}
-          className="mb-6"
-        />
-
+      <div className="mx-auto max-w-[90rem] px-4 py-4 sm:px-6 lg:px-8">
         {userId ? (
           <>
           <h1 className="text-2xl font-semibold text-fg sm:text-3xl">{bt("제작 프로젝트", "Production projects")}</h1>
@@ -608,7 +643,7 @@ export function ProductionLandingPage() {
           </section>
         ) : null}
 
-        {userId ? <details open className="group mt-6 rounded-2xl border border-line bg-panel">
+        {userId ? <details className="group mt-6 rounded-2xl border border-line bg-panel">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">{bt("샘플 체험과 제작 안내", "Sample and production guide")}<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
           {intro}
           <FlowCards />

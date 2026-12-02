@@ -322,6 +322,7 @@ export function RankingPage() {
           id="ranking-guide"
           locale={bt("ko", "en") === "en" ? "en" : "ko"}
           domain="3d"
+          defaultCollapsed
           kicker={bt("4초 랭킹 가이드", "4s Ranking Guide")}
           heading={bt(
             "여덟 관점으로 순위 근거를 읽고 후보를 비교하세요",

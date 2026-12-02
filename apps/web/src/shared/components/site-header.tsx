@@ -16,7 +16,7 @@ import {
 } from "react";
 
 import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
-import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath, purposeActive } from "./site-header-navigation";
+import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import { useHeaderInkIndicator } from "./use-header-ink-indicator";
 import {
   SITE_NAVIGATION_ITEMS,
@@ -140,8 +140,6 @@ export function SiteHeader({
       ? SITE_NAVIGATION_ITEMS.production.description
       : SITE_NAVIGATION_ITEMS.home.description;
   const brandTagline = bi("이야기를 작품으로", "Bring stories to life");
-  const isPurposeActive = (href: string, exact?: boolean) =>
-    purposeActive(pathname, href, exact);
   const currentSection = headerSectionForPath(pathname);
   const primaryNavRef = useRef<HTMLElement>(null);
   const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
@@ -242,14 +240,14 @@ export function SiteHeader({
               className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-transparent bg-accent px-3.5 text-sm font-semibold text-on-accent [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-2 active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
               <Palette size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-              <span className="hidden min-w-max whitespace-nowrap xl:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
+              <span className="hidden min-w-max whitespace-nowrap md:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
             </Link>
 
             <div className="site-header__notifications">{notificationsSlot}</div>
 
             {authMenuSlot}
 
-            <span data-site-menu-music-enabled="true" className="hidden shrink-0 rounded-full border border-line bg-card/85 px-2.5 py-1 text-xs font-medium text-fg-2 min-[1180px]:inline-flex">{bi("음악 켜짐", "Music enabled")}</span>
+            <span data-site-menu-music-enabled="true" className="shrink-0 items-center rounded-full border border-line bg-card/85 px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">{bi("음악 켜짐", "Music enabled")}</span>
 
             <button
               ref={triggerRef}
@@ -278,7 +276,6 @@ export function SiteHeader({
             closeMenu={closeMenu} closeForUtility={() => setMenuOpen(false)}
             onOpenMenu={openMenu}
             isActive={isActive}
-            isPurposeActive={isPurposeActive}
             hideBottomTabs={hideBottomTabs}
             isMobileViewport={isMobileNavigationViewport}
           />

@@ -551,6 +551,7 @@ export function DiscoverHubPage() {
           id="discover-story-guide"
           locale={bt("ko", "en") === "en" ? "en" : "ko"}
           domain="market"
+          defaultCollapsed
           kicker={bt("4초 탐색 가이드", "4s Discovery Guide")}
           heading={bt(
             "취향 탐색에서 창작 콘티까지 한 흐름으로",
@@ -772,7 +773,7 @@ export function DiscoverHubPage() {
                 <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
                   {bt("처음이라면 30초 안내 · 카탈로그 출처", "30-second guide & catalog sources")}
                 </h3>
-                <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact />
+                <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact collapsible={false} />
                 <SiteStepList
                   steps={[
                     bt("찾는 제목이 있으면 위 검색창에 바로 입력해요.", "If you know the title, type it into the search field above."),

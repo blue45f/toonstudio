@@ -342,6 +342,11 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(screen.getByRole("link", { name: "가입 없이 바로 그려보기" }).getAttribute("href")).toBe(TRY_STUDIO_ROUTE);
     expect(screen.getByRole("link", { name: "경쟁 도구 7종 정직 비교표 보기" }).getAttribute("href")).toBe(HONEST_COMPARE_ROUTE);
     expect(COMPANION_DEVICES_ROUTE).toBe("/devices");
+    const infraDisclosure = document.querySelector<HTMLDetailsElement>('[data-home-infra-disclosure="true"]');
+    expect(infraDisclosure).not.toBeNull();
+    expect(infraDisclosure?.open).toBe(false);
+    fireEvent.click(infraDisclosure!.querySelector("summary")!);
+    expect(infraDisclosure?.open).toBe(true);
     expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe("/devices");
     expect(document.querySelector("section.hip-devices")?.getAttribute("aria-labelledby")).toBe("home-companion-devices-title");
 

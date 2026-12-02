@@ -450,7 +450,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc((100% - 0.5rem) / var(--tab-count, 5));
+  width: calc((100% - 0.5rem) / var(--tab-count, 4));
   height: 3px;
   margin-left: 0.25rem;
   pointer-events: none;
@@ -469,7 +469,7 @@
 }
 .site-bottom-tabs__ink[data-visible] { opacity: 1; }
 @media (min-width: 768px) {
-  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 5)); margin-left: 1rem; }
+  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 4)); margin-left: 1rem; }
 }
 
 /* 최신 CSS 모던 전환: @starting-style 드로어 열림 & animation-timeline: view() 미세 등장 */

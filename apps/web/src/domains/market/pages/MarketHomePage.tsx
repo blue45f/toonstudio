@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronDown,
   RefreshCw,
   Store,
 } from "lucide-react";
@@ -551,8 +552,25 @@ export function MarketHomePage() {
             )}
           </Container>
 
-          <Container size="wide" className="pb-10">
-            <IpExchangeQuickPanel />
+          <Container size="wide" className="pb-6">
+            <details
+              data-testid="market-b2b-ip-disclosure"
+              className="group rounded-2xl border border-line bg-panel"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg outline-none hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 [word-break:keep-all]">
+                  {t("기업·IP 제휴 검토 (선택)", "Enterprise & IP licensing review (optional)")}
+                </span>
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <div className="border-t border-line p-3 sm:p-4">
+                <IpExchangeQuickPanel />
+              </div>
+            </details>
           </Container>
 
           <MarketGrandAtelierShowcase />
