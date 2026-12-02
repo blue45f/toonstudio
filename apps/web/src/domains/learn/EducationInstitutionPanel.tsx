@@ -28,6 +28,7 @@ import {
   CLASSROOM_TEMPLATES,
   type ClassroomPlan,
 } from "./learning-classroom";
+import { EducationCanvasConnectionPanel } from "./EducationCanvasConnectionPanel";
 
 const LazyEducationClassroomPanel = lazy(() =>
   import("./EducationClassroomPanel").then((m) => ({
@@ -651,6 +652,8 @@ export function EducationInstitutionPanel({
               </ul>
             )}
           </div>
+
+          <EducationCanvasConnectionPanel institutionId={selectedInstitution.id} />
         </div>
       )}
 

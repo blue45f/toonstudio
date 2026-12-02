@@ -332,3 +332,75 @@ export async function voidEducationLicense(
     {},
   );
 }
+
+export interface EducationCanvasConnection {
+  readonly institutionId: string;
+  readonly canvasBaseUrl: string;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface EducationCanvasFeedbackDelivery {
+  readonly id: string;
+  readonly gradeId: string;
+  readonly submissionId: string;
+  readonly canvasCourseId: string;
+  readonly canvasAssignmentId: string;
+  readonly canvasUserId: string;
+  readonly status: string;
+  readonly canvasCommentId: string | null;
+  readonly errorMessage: string;
+  readonly attemptedAt: string;
+  readonly sentAt: string | null;
+  readonly createdAt: string;
+}
+
+export async function fetchEducationCanvasConnection(
+  institutionId: string,
+): Promise<{ connection: EducationCanvasConnection | null }> {
+  return api.get<{ connection: EducationCanvasConnection | null }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-connection`,
+  );
+}
+
+export async function connectEducationCanvas(
+  institutionId: string,
+  input: { canvasBaseUrl: string; apiToken: string },
+): Promise<{ connection: EducationCanvasConnection }> {
+  return api.post<{ connection: EducationCanvasConnection }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-connection`,
+    input,
+  );
+}
+
+export async function disableEducationCanvasConnection(
+  institutionId: string,
+): Promise<{ connection: EducationCanvasConnection }> {
+  return api.post<{ connection: EducationCanvasConnection }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-connection/disable`,
+    {},
+  );
+}
+
+export async function sendEducationCanvasFeedback(
+  submissionId: string,
+  input: {
+    canvasCourseId: string;
+    canvasAssignmentId: string;
+    canvasUserId: string;
+  },
+): Promise<{ delivery: EducationCanvasFeedbackDelivery }> {
+  return api.post<{ delivery: EducationCanvasFeedbackDelivery }>(
+    `/education/submissions/${encodeURIComponent(submissionId)}/canvas-feedback`,
+    input,
+  );
+}
+
+export async function fetchEducationCanvasDeliveries(
+  submissionId: string,
+): Promise<{ items: readonly EducationCanvasFeedbackDelivery[] }> {
+  return api.get<{ items: readonly EducationCanvasFeedbackDelivery[] }>(
+    `/education/submissions/${encodeURIComponent(submissionId)}/canvas-feedback`,
+  );
+}

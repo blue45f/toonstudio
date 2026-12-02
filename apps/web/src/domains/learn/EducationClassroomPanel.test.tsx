@@ -15,6 +15,8 @@ const {
   submitEducationAssignment,
   gradeEducationSubmission,
   markEducationSubmissionPassed,
+  fetchEducationCanvasDeliveries,
+  sendEducationCanvasFeedback,
   saveEducationLessonPlan,
   getAuthUserId,
   koOnly,
@@ -27,6 +29,8 @@ const {
   submitEducationAssignment: vi.fn(),
   gradeEducationSubmission: vi.fn(),
   markEducationSubmissionPassed: vi.fn(),
+  fetchEducationCanvasDeliveries: vi.fn(),
+  sendEducationCanvasFeedback: vi.fn(),
   saveEducationLessonPlan: vi.fn(),
   getAuthUserId: vi.fn(),
   koOnly: (ko: string) => ko,
@@ -41,6 +45,8 @@ vi.mock("@/platform/education-client", () => ({
   submitEducationAssignment,
   gradeEducationSubmission,
   markEducationSubmissionPassed,
+  fetchEducationCanvasDeliveries,
+  sendEducationCanvasFeedback,
   saveEducationLessonPlan,
 }));
 
@@ -96,6 +102,28 @@ const SUBMISSION = {
   createdAt: "2026-12-01T09:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
   grade: null,
+};
+
+const GRADED_SUBMISSION = {
+  ...SUBMISSION,
+  status: "critiqued",
+  statusLabel: "피드백 완료",
+  grade: {
+    id: "grade-1",
+    submissionId: "submission-1",
+    graderId: "instructor-1",
+    scores: {
+      "direction-composition": 5,
+      "perspective-anatomy": 5,
+      "lineart-pressure": 5,
+      "balloon-readability": 5,
+      "finish-polish": 4,
+    },
+    totalScore: 24,
+    grade: "S",
+    feedback: "말풍선 여백만 다듬으면 돼요.",
+    gradedAt: "2026-12-01T11:00:00.000Z",
+  },
 };
 
 function member(userId: string, role: "instructor" | "student") {
@@ -342,5 +370,102 @@ describe("EducationClassroomPanel", () => {
         expect.objectContaining({ name: "웹툰 기초반" }),
       ),
     );
+  });
+
+  it("강사는 채점된 제출의 피드백을 Canvas 식별자와 함께 보낼 수 있다", async () => {
+    getAuthUserId.mockReturnValue("instructor-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("instructor-1", "instructor")],
+    });
+    fetchEducationSubmissions.mockResolvedValue({
+      items: [GRADED_SUBMISSION],
+    });
+    fetchEducationCanvasDeliveries.mockResolvedValue({ items: [] });
+    sendEducationCanvasFeedback.mockResolvedValue({
+      delivery: {
+        id: "delivery-1",
+        gradeId: "grade-1",
+        submissionId: "submission-1",
+        canvasCourseId: "12",
+        canvasAssignmentId: "34",
+        canvasUserId: "56",
+        feedbackHash: "hash",
+        status: "sent",
+        canvasCommentId: "comment-1",
+        errorMessage: null,
+        attemptedAt: "2026-12-02T00:00:00.000Z",
+        sentAt: "2026-12-02T00:00:00.000Z",
+      },
+    });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByText("3컷 콘티 완성")).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "제출 보기" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Canvas로 보내기" }),
+      ).not.toBeNull(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Canvas로 보내기" }));
+    await waitFor(() =>
+      expect(fetchEducationCanvasDeliveries).toHaveBeenCalledWith(
+        "submission-1",
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Canvas 과정 ID")).not.toBeNull(),
+    );
+
+    fireEvent.change(screen.getByLabelText("Canvas 과정 ID"), {
+      target: { value: "12" },
+    });
+    fireEvent.change(screen.getByLabelText("Canvas 과제 ID"), {
+      target: { value: "34" },
+    });
+    fireEvent.change(screen.getByLabelText("Canvas 사용자 ID"), {
+      target: { value: "56" },
+    });
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Canvas로 보내기" })[1],
+    );
+
+    await waitFor(() =>
+      expect(sendEducationCanvasFeedback).toHaveBeenCalledWith(
+        "submission-1",
+        {
+          canvasCourseId: "12",
+          canvasAssignmentId: "34",
+          canvasUserId: "56",
+        },
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByText("Canvas에 피드백을 보냈어요.")).not.toBeNull(),
+    );
+  });
+
+  it("학생은 Canvas 전송 버튼을 볼 수 없다", async () => {
+    getAuthUserId.mockReturnValue("student-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("student-1", "student")],
+    });
+    fetchEducationSubmissions.mockResolvedValue({
+      items: [GRADED_SUBMISSION],
+    });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByText("3컷 콘티 완성")).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "제출 보기" }));
+    await waitFor(() =>
+      expect(screen.getByText(/합계 24점 · 등급 S/)).not.toBeNull(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Canvas로 보내기" }),
+    ).toBeNull();
   });
 });

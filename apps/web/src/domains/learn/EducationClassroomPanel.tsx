@@ -4,14 +4,17 @@ import { getAuthUserId } from "@/domains/auth/public/session/auth-session-store"
 import {
   createEducationAssignment,
   fetchEducationAssignments,
+  fetchEducationCanvasDeliveries,
   fetchEducationClassMembers,
   fetchEducationLessonPlan,
   fetchEducationSubmissions,
   gradeEducationSubmission,
   markEducationSubmissionPassed,
   saveEducationLessonPlan,
+  sendEducationCanvasFeedback,
   submitEducationAssignment,
   type EducationAssignment,
+  type EducationCanvasFeedbackDelivery,
   type EducationLessonPlan,
   type EducationSubmission,
 } from "@/platform/education-client";
@@ -72,6 +75,13 @@ export function EducationClassroomPanel({
   const [gradingSubmissionId, setGradingSubmissionId] = useState<string | null>(null);
   const [gradeScores, setGradeScores] = useState<Partial<Record<RubricAxisId, number>>>({});
   const [gradeFeedback, setGradeFeedback] = useState("");
+  const [canvasFormSubmissionId, setCanvasFormSubmissionId] = useState<string | null>(null);
+  const [canvasCourseId, setCanvasCourseId] = useState("");
+  const [canvasAssignmentId, setCanvasAssignmentId] = useState("");
+  const [canvasUserId, setCanvasUserId] = useState("");
+  const [canvasDeliveries, setCanvasDeliveries] = useState<
+    Record<string, readonly EducationCanvasFeedbackDelivery[]>
+  >({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const isStudent = myRole === "student";
@@ -253,6 +263,61 @@ export function EducationClassroomPanel({
         errorMessage(
           cause,
           bt("통과 처리하지 못했어요.", "Could not mark as passed."),
+        ),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function openCanvasForm(submissionId: string) {
+    setCanvasFormSubmissionId(submissionId);
+    setError(null);
+    try {
+      const { items } = await fetchEducationCanvasDeliveries(submissionId);
+      setCanvasDeliveries((current) => ({ ...current, [submissionId]: items }));
+    } catch (cause) {
+      setError(
+        errorMessage(
+          cause,
+          bt("Canvas 전송 기록을 불러오지 못했어요.", "Could not load Canvas delivery history."),
+        ),
+      );
+    }
+  }
+
+  async function handleCanvasSend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canvasFormSubmissionId) return;
+    setError(null);
+    setMessage(null);
+    setBusyId(canvasFormSubmissionId);
+    try {
+      const { delivery } = await sendEducationCanvasFeedback(
+        canvasFormSubmissionId,
+        {
+          canvasCourseId,
+          canvasAssignmentId,
+          canvasUserId,
+        },
+      );
+      setCanvasDeliveries((current) => ({
+        ...current,
+        [canvasFormSubmissionId]: [
+          delivery,
+          ...(current[canvasFormSubmissionId] ?? []),
+        ],
+      }));
+      setCanvasFormSubmissionId(null);
+      setCanvasCourseId("");
+      setCanvasAssignmentId("");
+      setCanvasUserId("");
+      setMessage(bt("Canvas에 피드백을 보냈어요.", "Feedback sent to Canvas."));
+    } catch (cause) {
+      setError(
+        errorMessage(
+          cause,
+          bt("Canvas에 보내지 못했어요.", "Could not send to Canvas."),
         ),
       );
     } finally {
@@ -480,6 +545,15 @@ export function EducationClassroomPanel({
                         {bt("통과 처리", "Mark passed")}
                       </button>
                     )}
+                    {!isStudent && submission.grade && (
+                      <button
+                        type="button"
+                        disabled={busyId === submission.id}
+                        onClick={() => void openCanvasForm(submission.id)}
+                      >
+                        {bt("Canvas로 보내기", "Send to Canvas")}
+                      </button>
+                    )}
                   </span>
                 </div>
                 {submission.contentRef && (
@@ -495,6 +569,75 @@ export function EducationClassroomPanel({
                 )}
                 {submission.grade?.feedback && (
                   <p>{bt("피드백: ", "Feedback: ")}{submission.grade.feedback}</p>
+                )}
+                {(canvasDeliveries[submission.id] ?? []).length > 0 && (
+                  <p className="learn-small">
+                    {(canvasDeliveries[submission.id] ?? []).some(
+                      (delivery) => delivery.status === "sent",
+                    )
+                      ? bt("Canvas 전송됨", "Sent to Canvas")
+                      : bt("Canvas 전송 실패", "Canvas delivery failed")}
+                  </p>
+                )}
+                {canvasFormSubmissionId === submission.id && (
+                  <form className="academy-assignment-form" onSubmit={handleCanvasSend}>
+                    <h5>{bt("Canvas 피드백 전송", "Send feedback to Canvas")}</h5>
+                    <p className="learn-small">
+                      {bt(
+                        "Canvas 과정·과제·사용자 식별자가 필요해요. LTI로 들어온 제출은 Canvas 식별자가 연결돼 있을 때만 보낼 수 있어요.",
+                        "Canvas course, assignment, and user IDs are required. Submissions from an LTI launch can be sent only when Canvas IDs are linked.",
+                      )}
+                    </p>
+                    <label htmlFor={`academy-canvas-course-${submission.id}`}>
+                      {bt("Canvas 과정 ID", "Canvas course ID")}
+                      <input
+                        id={`academy-canvas-course-${submission.id}`}
+                        inputMode="numeric"
+                        maxLength={19}
+                        required
+                        value={canvasCourseId}
+                        onChange={(event) => setCanvasCourseId(event.currentTarget.value)}
+                      />
+                    </label>
+                    <label htmlFor={`academy-canvas-assignment-${submission.id}`}>
+                      {bt("Canvas 과제 ID", "Canvas assignment ID")}
+                      <input
+                        id={`academy-canvas-assignment-${submission.id}`}
+                        inputMode="numeric"
+                        maxLength={19}
+                        required
+                        value={canvasAssignmentId}
+                        onChange={(event) => setCanvasAssignmentId(event.currentTarget.value)}
+                      />
+                    </label>
+                    <label htmlFor={`academy-canvas-user-${submission.id}`}>
+                      {bt("Canvas 사용자 ID", "Canvas user ID")}
+                      <input
+                        id={`academy-canvas-user-${submission.id}`}
+                        inputMode="numeric"
+                        maxLength={19}
+                        required
+                        value={canvasUserId}
+                        onChange={(event) => setCanvasUserId(event.currentTarget.value)}
+                      />
+                    </label>
+                    <div className="academy-assignment-actions">
+                      <button
+                        type="submit"
+                        className={buttonClass({ variant: "solid" })}
+                        disabled={busyId === submission.id}
+                      >
+                        {bt("Canvas로 보내기", "Send to Canvas")}
+                      </button>
+                      <button
+                        type="button"
+                        className={buttonClass({ variant: "outline" })}
+                        onClick={() => setCanvasFormSubmissionId(null)}
+                      >
+                        {bt("취소", "Cancel")}
+                      </button>
+                    </div>
+                  </form>
                 )}
                 {gradingSubmissionId === submission.id && (
                   <form className="academy-assignment-form" onSubmit={handleGrade}>

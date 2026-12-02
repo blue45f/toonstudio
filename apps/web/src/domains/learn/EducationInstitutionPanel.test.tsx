@@ -64,6 +64,10 @@ vi.mock("./EducationClassroomPanel", () => ({
   EducationClassroomPanel: () => <div>클래스룸 패널</div>,
 }));
 
+vi.mock("./EducationCanvasConnectionPanel", () => ({
+  EducationCanvasConnectionPanel: () => <div>Canvas 연결 패널</div>,
+}));
+
 const LOCAL_PLAN: ClassroomPlan = {
   version: 1,
   name: "웹툰 기초반",
