@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { ValidateInResponseTo } from "@node-saml/node-saml";
 import { describe, expect, it } from "vitest";
+import { TEST_IDP_CERTIFICATE } from "./organization-sso-saml.fixtures";
 import {
   buildSamlClient,
   buildSamlLoginUrl,
@@ -23,7 +24,7 @@ import {
 const fixturePath = (name: string) =>
   new URL(`./organization-sso-saml.fixtures/${name}`, import.meta.url);
 
-const IDP_CERT = readFileSync(fixturePath("idp-cert.x509"), "utf8");
+const IDP_CERT = TEST_IDP_CERTIFICATE;
 const VALID_RESPONSE = readFileSync(fixturePath("saml-response-valid.xml"), "utf8");
 const EXPIRED_RESPONSE = readFileSync(fixturePath("saml-response-expired.xml"), "utf8");
 const NO_EMAIL_RESPONSE = readFileSync(fixturePath("saml-response-no-email.xml"), "utf8");

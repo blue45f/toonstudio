@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { TEST_IDP_CERTIFICATE, TEST_IDP_CERTIFICATE_FINGERPRINT } from "./organization-sso-saml.fixtures";
 import { OrganizationSsoRepository } from "./organization-sso.repository";
 import { clearSamlRequestCachesForTest, seedSamlRequestIdForTest } from "./organization-sso-saml";
 import { issueSsoState } from "./organization-sso-state";
@@ -75,11 +76,11 @@ interface ProviderRow {
 /** SAML 테스트용 가상 IdP fixture. 인증서는 테스트 전용 자체 서명이다. */
 const SAML_FIXTURE = (name: string) =>
   readFileSync(new URL(`./organization-sso-saml.fixtures/${name}`, import.meta.url), "utf8");
-const SAML_CERT = SAML_FIXTURE("idp-cert.x509");
+const SAML_CERT = TEST_IDP_CERTIFICATE;
 const SAML_RESPONSE_IN_RESPONSE_TO = Buffer.from(SAML_FIXTURE("saml-response-in-response-to.xml"), "utf8").toString("base64");
 const SAML_RESPONSE_VALID = Buffer.from(SAML_FIXTURE("saml-response-valid.xml"), "utf8").toString("base64");
 const SAML_RESPONSE_EXPIRED = Buffer.from(SAML_FIXTURE("saml-response-expired.xml"), "utf8").toString("base64");
-const SAML_CERT_FINGERPRINT = "D1:EE:5E:7E:E7:B3:A7:EE:80:29:F8:0D:A0:47:CD:1F:5C:9D:85:48:6A:E9:F5:E6:A4:9C:39:F4:49:47:F4:08";
+const SAML_CERT_FINGERPRINT = TEST_IDP_CERTIFICATE_FINGERPRINT;
 const SAML_REDIRECT_URI = "https://toonstudio.test/api/auth/sso/provider-1/callback";
 
 interface FakeState {
