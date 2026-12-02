@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { ShowcaseMoreGrid } from "../publishing/ShowcaseMoreGrid";
 import { StudioMcpCliBridgePanel } from "./StudioMcpCliBridgePanel";
+import { StudioProductionEcosystemWorkbench } from "./StudioProductionEcosystemWorkbench";
 import { StudioProductionJobWorkspace } from "./StudioProductionJobWorkspace";
 import { StudioToonBridgeConnectionCard } from "./StudioToonBridgeConnectionCard";
 import {
@@ -342,6 +343,8 @@ function OverviewContent({
           ))}
         </ol>
       </section>
+
+      <StudioProductionEcosystemWorkbench />
 
       <ProfileSelector profile={profile} onChange={onProfileChange} />
     </>

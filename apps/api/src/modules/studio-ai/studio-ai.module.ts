@@ -44,6 +44,11 @@ import { StudioAiController } from "./studio-ai.controller";
 import { StudioAiService } from "./studio-ai.service";
 import { StudioFreeAiZeroBillRouter } from "./studio-free-ai-zero-bill-router";
 import {
+  STUDIO_LORA_GPU_GUARD_CONFIG,
+  StudioLoraGpuQuotaGuard,
+  resolveLoraGpuGuardConfigFromEnv,
+} from "./studio-lora-gpu-quota-guard";
+import {
   StudioFreeAiController,
   StudioOpenAiCreativeAssistController,
 } from "./studio-openai-creative-assist.controller";
@@ -83,6 +88,11 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     Studio3dGenerationService,
     StudioMediaInferenceService,
     StudioFreeAiZeroBillRouter,
+    {
+      provide: STUDIO_LORA_GPU_GUARD_CONFIG,
+      useFactory: () => resolveLoraGpuGuardConfigFromEnv(process.env),
+    },
+    StudioLoraGpuQuotaGuard,
     StudioOpenAiAssistIdempotency,
     StudioOpenAiCreativeAssistService,
     {

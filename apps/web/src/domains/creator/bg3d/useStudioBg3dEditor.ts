@@ -20,6 +20,7 @@ import { bindStudioBg3dEditorLayoutViewModel } from "./studio-bg3d-editor-layout
 import { attachStudioBg3dEditorHosts } from "./studio-bg3d-editor-attach-hosts";
 import { bindStudioBg3dEditorSceneGraph } from "./StudioBg3dEditorSceneGraph";
 import { useStudioBg3dCatalogModelSeed } from "./useStudioBg3dCatalogModelSeed";
+import { useStudioBg3dPendingCanvasDrop } from "./useStudioBg3dPendingCanvasDrop";
 import { useStudioBg3dEditorEffects } from "./useStudioBg3dEditorEffects";
 import { useStudioBg3dEditorRestoreEffects } from "./useStudioBg3dEditorRestoreEffects";
 import { useStudioBg3dViewportHostObservers } from "./useStudioBg3dViewportHost";
@@ -326,6 +327,12 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     importModelFiles: actions.importModelFiles,
     placeBundledEnvironment: h.placeCustomModelWithRecipe,
     consume: props.onSeedObjectInsertConsumed,
+    setError: h.setError,
+  });
+  useStudioBg3dPendingCanvasDrop({
+    open: Boolean(h.open),
+    ready: Boolean(h.open && h.modelRenderer && !h.isRestoringScene),
+    importModelFiles: actions.importModelFiles,
     setError: h.setError,
   });
   // 정밀 편집 전환처럼 뷰포트 호스트가 다시 마운트돼도 박스 크기·기기 신호가 지금 호스트를 따라가게 한다.

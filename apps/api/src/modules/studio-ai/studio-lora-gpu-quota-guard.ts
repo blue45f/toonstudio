@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 
 /**
  * 6중 Fail-Closed Multi-LoRA GPU 과금 방어 및 비동기 작업 승인 가드.
@@ -192,6 +192,84 @@ function reject(
   });
 }
 
+export const STUDIO_LORA_GPU_GUARD_CONFIG = Symbol("STUDIO_LORA_GPU_GUARD_CONFIG");
+
+export interface LoraGpuQuotaStatusReport {
+  readonly policyId: "six-layer-fail-closed-zero-overage";
+  readonly zeroOverageGuarded: true;
+  readonly loraTrainingGuarded: true;
+  readonly deploymentStage: LoraDeploymentStage;
+  readonly loraEnabledForStage: boolean;
+  readonly allowlistEnforced: boolean;
+  readonly verificationAllowlistCount: number;
+  readonly fallbackLane: LoraFallbackLane;
+  readonly commerciallyClearedBaseModels: readonly string[];
+  readonly limits: {
+    readonly maxFreeStandardQueuePerDay: number;
+    readonly maxUserTrainingPer7Days: number;
+    readonly maxUserConcurrentTraining: number;
+    readonly maxUserLoraInferencePerDay: number;
+    readonly maxGlobalConcurrentLoraJobs: number;
+    readonly globalDailyHardCapUsdCents: number;
+    readonly globalDailyHardCapKrw: number;
+    readonly globalMonthlyHardCapUsdCents: number;
+    readonly globalMonthlyHardCapKrw: number;
+    readonly postUpgradeCooldownHours: number;
+  };
+  readonly budget: GlobalBudgetSnapshot;
+  readonly noticeKo: string;
+}
+
+const VALID_DEPLOYMENT_STAGES: ReadonlySet<LoraDeploymentStage> = new Set([
+  "disabled",
+  "verification_only",
+  "limited_beta",
+  "production_open",
+]);
+
+function parsePositiveIntEnv(raw: string | undefined, maxAllowed: number): number | undefined {
+  if (!raw?.trim()) return undefined;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0 || parsed > maxAllowed) return undefined;
+  return parsed;
+}
+
+/**
+ * 환경변수에서 LoRA GPU 과금 방어 설정을 Fail-Closed 방식으로 읽는다.
+ * 누락·오입력·음수·비정상 상한은 모두 안전한 기본 하드 캡(`DEFAULT_LORA_GPU_GUARD_CONFIG`)으로 잠긴다.
+ */
+export function resolveLoraGpuGuardConfigFromEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Partial<LoraGpuGuardConfig> {
+  const rawStage = env.STUDIO_LORA_DEPLOYMENT_STAGE?.trim() as LoraDeploymentStage | undefined;
+  const stage: LoraDeploymentStage =
+    rawStage && VALID_DEPLOYMENT_STAGES.has(rawStage)
+      ? rawStage
+      : DEFAULT_LORA_GPU_GUARD_CONFIG.stage;
+  const loraEnabledForStage =
+    stage !== "disabled" && env.STUDIO_LORA_GPU_ENABLED?.trim().toLowerCase() === "true";
+  const verificationAllowlist = (env.STUDIO_LORA_VERIFICATION_ALLOWLIST ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  const dailyUsdCents = parsePositiveIntEnv(env.STUDIO_LORA_DAILY_HARD_CAP_USD_CENTS, 100_000);
+  const dailyKrw = parsePositiveIntEnv(env.STUDIO_LORA_DAILY_HARD_CAP_KRW, 1_500_000);
+  const monthlyUsdCents = parsePositiveIntEnv(env.STUDIO_LORA_MONTHLY_HARD_CAP_USD_CENTS, 1_000_000);
+  const monthlyKrw = parsePositiveIntEnv(env.STUDIO_LORA_MONTHLY_HARD_CAP_KRW, 15_000_000);
+  const maxGlobalConcurrentLoraJobs = parsePositiveIntEnv(env.STUDIO_LORA_MAX_GLOBAL_CONCURRENT_JOBS, 16);
+
+  return Object.freeze({
+    stage,
+    loraEnabledForStage,
+    verificationAllowlist: Object.freeze(verificationAllowlist),
+    ...(dailyUsdCents !== undefined ? { globalDailyHardCapUsdCents: dailyUsdCents } : {}),
+    ...(dailyKrw !== undefined ? { globalDailyHardCapKrw: dailyKrw } : {}),
+    ...(monthlyUsdCents !== undefined ? { globalMonthlyHardCapUsdCents: monthlyUsdCents } : {}),
+    ...(monthlyKrw !== undefined ? { globalMonthlyHardCapKrw: monthlyKrw } : {}),
+    ...(maxGlobalConcurrentLoraJobs !== undefined ? { maxGlobalConcurrentLoraJobs } : {}),
+  });
+}
+
 @Injectable()
 export class StudioLoraGpuQuotaGuard {
   private readonly config: LoraGpuGuardConfig;
@@ -237,6 +315,42 @@ export class StudioLoraGpuQuotaGuard {
       circuitBreakerOpen:
         dailyUsd >= this.config.globalDailyHardCapUsdCents || dailyKrw >= this.config.globalDailyHardCapKrw ||
         monthlyUsd >= this.config.globalMonthlyHardCapUsdCents || monthlyKrw >= this.config.globalMonthlyHardCapKrw,
+    });
+  }
+
+  /** 읽기 전용 6중 초과과금 방어 상태·일간/월간 하드 한도·학습 잠금 여부를 반환한다(허용 목록 ID 미노출). */
+  getQuotaStatusSummary(nowMs = Date.now()): LoraGpuQuotaStatusReport {
+    const budget = this.getGlobalBudgetSnapshot(nowMs);
+    const loraOpen = this.config.stage !== "disabled" && this.config.loraEnabledForStage && !budget.circuitBreakerOpen;
+    const noticeKo = budget.circuitBreakerOpen
+      ? "전역 일간 또는 월간 GPU 안전 예산 한도에 도달해 추가 과금을 차단하고 로컬 무료 LUT 모드로 전환했어요."
+      : loraOpen
+        ? "6중 초과과금 방어 가드가 활성화된 상태에서 제한된 화풍 LoRA GPU 경로를 점검 중이에요."
+        : "현재 환경에서는 화풍 LoRA 전용 GPU 과금 경로가 Fail-Closed로 잠겨 있으며, 로컬 무료 LUT 및 표준 큐 한도만 허용해요.";
+    return Object.freeze({
+      policyId: "six-layer-fail-closed-zero-overage",
+      zeroOverageGuarded: true,
+      loraTrainingGuarded: true,
+      deploymentStage: this.config.stage,
+      loraEnabledForStage: this.config.loraEnabledForStage,
+      allowlistEnforced: this.config.stage === "verification_only",
+      verificationAllowlistCount: this.allowlist.size,
+      fallbackLane: "lane_0_local_lut_free",
+      commerciallyClearedBaseModels: Object.freeze([...COMMERCIAL_CLEARED_LORA_BASE_MODELS].sort()),
+      limits: Object.freeze({
+        maxFreeStandardQueuePerDay: this.config.maxFreeStandardQueuePerDay,
+        maxUserTrainingPer7Days: this.config.maxUserTrainingPer7Days,
+        maxUserConcurrentTraining: this.config.maxUserConcurrentTraining,
+        maxUserLoraInferencePerDay: this.config.maxUserLoraInferencePerDay,
+        maxGlobalConcurrentLoraJobs: this.config.maxGlobalConcurrentLoraJobs,
+        globalDailyHardCapUsdCents: this.config.globalDailyHardCapUsdCents,
+        globalDailyHardCapKrw: this.config.globalDailyHardCapKrw,
+        globalMonthlyHardCapUsdCents: this.config.globalMonthlyHardCapUsdCents,
+        globalMonthlyHardCapKrw: this.config.globalMonthlyHardCapKrw,
+        postUpgradeCooldownHours: Math.round(this.config.postUpgradeCooldownMs / (60 * 60 * 1_000)),
+      }),
+      budget,
+      noticeKo,
     });
   }
 
@@ -443,3 +557,8 @@ export class StudioLoraGpuQuotaGuard {
     return filtered;
   }
 }
+
+// 루트 tsconfig(표준 데코레이터)와 API tsconfig(experimentalDecorators) 양쪽에서
+// 파라미터 데코레이터 문법(TS1206) 없이 동일한 NestJS 선택적 DI 메타데이터를 등록한다.
+Inject(STUDIO_LORA_GPU_GUARD_CONFIG)(StudioLoraGpuQuotaGuard, undefined, 0);
+Optional()(StudioLoraGpuQuotaGuard, undefined, 0);

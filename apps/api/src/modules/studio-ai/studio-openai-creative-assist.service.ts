@@ -35,6 +35,12 @@ import {
   type ZeroBillFreeQuotaStatusReport,
 } from "./studio-free-ai-zero-bill-router";
 import {
+  StudioLoraGpuQuotaGuard,
+  type LoraAdmissionResult,
+  type LoraGpuAdmissionRequest,
+  type LoraGpuQuotaStatusReport,
+} from "./studio-lora-gpu-quota-guard";
+import {
   validateAssistModeStructuredOutput,
   type OpenAiAssistStructuredResult,
   type StudioOpenAiAssistMode,
@@ -91,10 +97,15 @@ interface StructuredCompletion<T> {
 export class StudioOpenAiCreativeAssistService {
   private readonly rateLimiter = new StudioOpenAiRateLimiter();
   private readonly zeroBillRouter: StudioFreeAiZeroBillRouter;
+  private readonly loraGpuQuotaGuard: StudioLoraGpuQuotaGuard;
 
-  constructor(zeroBillRouter?: StudioFreeAiZeroBillRouter,
-    private readonly idempotency: StudioOpenAiAssistIdempotency = new StudioOpenAiAssistIdempotency()) {
+  constructor(
+    zeroBillRouter?: StudioFreeAiZeroBillRouter,
+    private readonly idempotency: StudioOpenAiAssistIdempotency = new StudioOpenAiAssistIdempotency(),
+    loraGpuQuotaGuard?: StudioLoraGpuQuotaGuard,
+  ) {
     this.zeroBillRouter = zeroBillRouter ?? new StudioFreeAiZeroBillRouter();
+    this.loraGpuQuotaGuard = loraGpuQuotaGuard ?? new StudioLoraGpuQuotaGuard();
   }
 
   listModes() {
@@ -112,6 +123,17 @@ export class StudioOpenAiCreativeAssistService {
     nowMs = Date.now(),
   ): ZeroBillFreeQuotaStatusReport {
     return this.zeroBillRouter.getFreeQuotaStatus(env, nowMs);
+  }
+
+  loraQuotaStatus(nowMs = Date.now()): LoraGpuQuotaStatusReport {
+    return this.loraGpuQuotaGuard.getQuotaStatusSummary(nowMs);
+  }
+
+  evaluateLoraEligibility(
+    request: LoraGpuAdmissionRequest,
+    nowMs = Date.now(),
+  ): LoraAdmissionResult {
+    return this.loraGpuQuotaGuard.admitGpuJob(request, nowMs);
   }
 
   status(env: EnvLike = process.env) {
@@ -691,3 +713,5 @@ Inject(StudioFreeAiZeroBillRouter)(StudioOpenAiCreativeAssistService, undefined,
 Optional()(StudioOpenAiCreativeAssistService, undefined, 0);
 Inject(StudioOpenAiAssistIdempotency)(StudioOpenAiCreativeAssistService, undefined, 1);
 Optional()(StudioOpenAiCreativeAssistService, undefined, 1);
+Inject(StudioLoraGpuQuotaGuard)(StudioOpenAiCreativeAssistService, undefined, 2);
+Optional()(StudioOpenAiCreativeAssistService, undefined, 2);

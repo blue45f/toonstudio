@@ -18,6 +18,7 @@ import { useStudioVrmPoserRuntimeE } from "./useStudioVrmPoserRuntimeE";
 import { useStudioVrmPoserShare } from "./useStudioVrmPoserShare";
 import { useStudioVrmPoserState } from "./useStudioVrmPoserState";
 import { useStudioVrmContextRecovery } from "./useStudioVrmContextRecovery";
+import { useStudioVrmPendingCanvasDrop } from "./useStudioVrmPendingCanvasDrop";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmPoserProps } from "./StudioVrmPoserTypes";
@@ -54,5 +55,16 @@ export function useStudioVrmPoserController(props: StudioVrmPoserProps): StudioV
   useStudioVrmPoserInstall(h);
   useStudioVrmPoserPoseEdit(h);
   useStudioVrmPoserRuntimeE(h);
+  useStudioVrmPendingCanvasDrop({
+    open: props.open,
+    blocked: Boolean(h.broadcastPreviewActive || h.cutPaintSession),
+    handleFileChange: h.handleFileChange,
+    onApplyVrmaPose: (bones) => {
+      h.setActivePoseId?.("custom");
+      h.setCustomBones?.(bones);
+    },
+    setLibraryError: h.setLibraryError,
+    notify: h.notify,
+  });
   return useStudioVrmContextRecovery(h);
 }

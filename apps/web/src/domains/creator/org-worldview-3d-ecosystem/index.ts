@@ -106,3 +106,9 @@ export {
   type MultiMediaExportGateDecision,
   type MultiMediaExportGateRequest,
 } from "./enterprise-forensic-export-ledger";
+
+export {
+  StudioOrgWorldview3dPanel,
+  type OrgWorldviewTabId,
+  type StudioOrgWorldview3dPanelProps,
+} from "./StudioOrgWorldview3dPanel";

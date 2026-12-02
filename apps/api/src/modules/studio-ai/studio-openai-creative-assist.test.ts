@@ -13,6 +13,7 @@ import {
   MODE_JSON_SCHEMAS,
 } from "./openai-assist/studio-openai-prompt-catalog";
 import { StudioFreeAiZeroBillRouter } from "./studio-free-ai-zero-bill-router";
+import { StudioLoraGpuQuotaGuard } from "./studio-lora-gpu-quota-guard";
 import {
   StudioFreeAiController,
   StudioOpenAiCreativeAssistController,
@@ -757,8 +758,9 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
     expect(declared).toEqual([
       { index: 0, param: StudioFreeAiZeroBillRouter },
       { index: 1, param: StudioOpenAiAssistIdempotency },
+      { index: 2, param: StudioLoraGpuQuotaGuard },
     ]);
-    expect(optional).toEqual([0, 1]);
+    expect(optional).toEqual([0, 1, 2]);
 
     const injectedRouter = new StudioFreeAiZeroBillRouter();
     const quotaSpy = vi.spyOn(injectedRouter, "getFreeQuotaStatus");
