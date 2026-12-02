@@ -337,6 +337,9 @@ function AppRuntime() {
 }
 
 export default function App() {
+  useEffect(() => {
+    void import("./routes/register-route-chunk-preloaders");
+  }, []);
   return (
     <BrowserRouter>
       <StudioRouterDocumentNavigationBoundary>

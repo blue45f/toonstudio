@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveRouteChunkLoader } from "./route-chunk-preload";
+import "./register-route-chunk-preloaders";
+import { resolveRouteChunkLoader } from "@/shared/lib/route-chunk-preload";
 
 describe("route chunk preload mapping", () => {
   it.each([
