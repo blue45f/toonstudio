@@ -297,6 +297,16 @@ export function SiteArtSurfaceSpotlight({
         >
           <summary className="nb-site-spotlight-summary">
             <span className="nb-site-spotlight-summary__meta">
+              <img
+                src={activePreviewCard.src320}
+                alt=""
+                aria-hidden="true"
+                width={96}
+                height={60}
+                loading="lazy"
+                decoding="async"
+                className="nb-site-spotlight-summary__thumb"
+              />
               <span className="nb-site-spotlight-summary__stage">{pick(card.stageBadge)}</span>
               <span className="nb-site-spotlight-summary__title">{pick(card.title)}</span>
             </span>

@@ -47,7 +47,9 @@ const MENU_GROUP_WEBP_BADGE: Readonly<Partial<Record<string, string>>> = {
   discover: "/brand/luminous-atelier-20261114/icon-nav-discover-cuts.webp",
   create: "/brand/toonstudio-premium-icons/projects.webp",
   grow: "/brand/toonstudio-premium-icons/settings.webp",
+  publish: "/brand/luminous-atelier-20261114/icon-nav-asset-market.webp",
   connect: "/brand/luminous-atelier-20261114/icon-nav-learn-collab.webp",
+  rest: "/brand/toonstudio-premium-icons/space.webp",
   personal: "/brand/toonstudio-premium-icons/home.webp",
 };
 

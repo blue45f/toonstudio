@@ -181,6 +181,9 @@ export function resolveSiteArtCardForPath(pathname: string): SiteArtCardSpec {
   if (clean.startsWith("/studio/3d") || clean.startsWith("/world") || clean.startsWith("/spatial")) {
     return SITE_ART_CARDS["nb-spatial-stage"];
   }
+  if (clean.startsWith("/studio/ai-lab")) {
+    return SITE_ART_CARDS["nb-spatial-stage"];
+  }
   if (
     clean.startsWith("/production") ||
     clean.startsWith("/quality") ||
@@ -211,6 +214,8 @@ export function resolveSiteArtCardForPath(pathname: string): SiteArtCardSpec {
     return SITE_ART_CARDS["nb-showcase-premiere"];
   }
   if (
+    clean.startsWith("/devices") ||
+    clean.startsWith("/watch") ||
     clean.startsWith("/my-space") ||
     clean.startsWith("/me") ||
     clean.startsWith("/creator") ||

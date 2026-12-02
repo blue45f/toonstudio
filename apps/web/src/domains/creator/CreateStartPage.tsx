@@ -198,20 +198,39 @@ export function CreateStartPage() {
           const descriptionKo = mode.id === "ink-render-publish"
             ? "회차와 게시 설정을 확인해요. 게시용 파일 준비는 외부 게시 완료와 달라요. 외부 채널에는 직접 업로드·예약해 주세요."
             : mode.description;
+          const pipelineArtSrc = mode.id === "worldbuilding-synopsis"
+            ? "/brand/workflow-20260928/plan-320.webp"
+            : mode.id === "auto-storyboard"
+              ? "/brand/workflow-20260928/storyboard-320.webp"
+              : mode.id === "panel-framing-3d"
+                ? "/brand/workflow-20260928/create-320.webp"
+                : "/brand/workflow-20260928/publish-320.webp";
           return (
             <Link
               key={mode.id}
               href={mode.targetHref}
-              className="ink-frame ink-arrow flex min-h-11 flex-col justify-between rounded-[14px] border border-line bg-panel p-4 text-left transition-colors hover:border-line-strong hover:bg-raised"
+              className="ink-frame ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-colors hover:border-line-strong hover:bg-raised"
             >
               <div>
-                <span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-3">
-                  {bt(mode.step, enMode?.step ?? mode.step)}
-                </span>
-                <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{bt(mode.label, enMode?.label ?? mode.label)}</p>
-                <p className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(descriptionKo, enMode?.description ?? descriptionKo)}</p>
+                <div className="h-24 w-full overflow-hidden border-b border-line bg-canvas">
+                  <img
+                    src={pipelineArtSrc}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="p-4 pb-0">
+                  <span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-3">
+                    {bt(mode.step, enMode?.step ?? mode.step)}
+                  </span>
+                  <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{bt(mode.label, enMode?.label ?? mode.label)}</p>
+                  <p className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(descriptionKo, enMode?.description ?? descriptionKo)}</p>
+                </div>
               </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+              <span className="mt-3 inline-flex items-center gap-1 p-4 pt-0 text-xs font-medium text-accent">
                 <span>{bt(mode.ctaLabel, enMode?.ctaLabel ?? mode.ctaLabel)}</span>
                 <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
               </span>
@@ -334,14 +353,14 @@ export function CreateStartPage() {
             <nav className="create-start-secondary" aria-label={bt("다른 자료로 시작하기", "Start with existing materials")}>
               <Link href="/studio/templates" className="ink-frame ink-arrow">
                 <span className="create-start-secondary-label">
-                  <LayoutTemplate size={16} strokeWidth={1.6} aria-hidden />
+                  <StudioToolArtwork tool="frame" />
                   <span>{bt("템플릿 고르기", "Choose a template")}</span>
                 </span>
                 <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
               </Link>
               <Link href="/studio/import" className="ink-frame ink-arrow">
                 <span className="create-start-secondary-label">
-                  <Upload size={16} strokeWidth={1.6} aria-hidden />
+                  <StudioToolArtwork tool="manuscript" />
                   <span>{bt("파일 가져오기", "Import a file")}</span>
                 </span>
                 <ArrowRight size={15} strokeWidth={1.6} aria-hidden />

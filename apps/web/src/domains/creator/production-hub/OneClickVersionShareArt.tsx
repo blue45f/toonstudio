@@ -30,16 +30,16 @@ function mulberry32(seed: number): () => number {
 }
 
 const THUMB_PALETTES: ReadonlyArray<readonly [string, string, string]> = [
-  ["#6366f1", "#a5b4fc", "#eef2ff"], // indigo
-  ["#8b5cf6", "#c4b5fd", "#f5f3ff"], // violet
-  ["#ec4899", "#f9a8d4", "#fdf2f8"], // pink
+  ["#2563eb", "#93c5fd", "#eff6ff"], // cobalt
+  ["#0f766e", "#5eead4", "#f0fdfa"], // teal
+  ["#e11d48", "#fda4af", "#fff1f2"], // rose
   ["#06b6d4", "#67e8f9", "#ecfeff"], // cyan
   ["#f59e0b", "#fcd34d", "#fffbeb"], // amber
   ["#10b981", "#6ee7b7", "#ecfdf5"], // emerald
 ];
 
 function pickPalette(rand: () => number): readonly [string, string, string] {
-  const fallback: readonly [string, string, string] = ["#6366f1", "#a5b4fc", "#eef2ff"];
+  const fallback: readonly [string, string, string] = ["#2563eb", "#93c5fd", "#eff6ff"];
   return THUMB_PALETTES[Math.floor(rand() * THUMB_PALETTES.length)] ?? fallback;
 }
 

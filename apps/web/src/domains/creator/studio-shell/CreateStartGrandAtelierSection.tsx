@@ -1,14 +1,10 @@
 import {
   ArrowRight,
-  Box,
   ChevronDown,
-  Compass,
   FileUp,
   LayoutPanelTop,
   LayoutTemplate,
-  PenTool,
   ScrollText,
-  UserRound,
   Users,
 } from "lucide-react";
 import { lazy, Suspense, useState, type CSSProperties } from "react";
@@ -40,7 +36,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "shaper",
     href: "/studio/assets/characters/new",
-    icon: UserRound,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-vrm.webp",
     koTitle: "3D 캐릭터 셰이퍼",
     enTitle: "3D Character Shaper",
     koBody: "16종 웹툰 체형·얼굴·포즈 제어 후 캔버스 투입",
@@ -49,7 +45,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "bg3d",
     href: "/studio/bg3d",
-    icon: Box,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-bg3d.webp",
     koTitle: "3D 배경 · 선화 추출",
     enTitle: "3D Stage & Line Art",
     koBody: "카페·학교·성곽 3D 배치 후 흑백 선화 추출",
@@ -58,7 +54,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "brush-lab",
     href: "/studio/assets/brushes/new",
-    icon: PenTool,
+    spriteSrc: "/assets/studio/vibrant-sprites/brush-ink.webp",
     koTitle: "브러시 실험실",
     enTitle: "Brush Lab",
     koBody: "필압 펜선·번짐·스크린톤 시필 작업대",
@@ -67,7 +63,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "collab",
     href: "/production",
-    icon: Users,
+    spriteSrc: "/assets/studio/vibrant-sprites/emblem-production.webp",
     koTitle: "팀 공동 작업 원고 생성",
     enTitle: "Team Co-work Manuscript",
     koBody: "선화·채색·PD 역할을 미리 지정해 공유 룸 개설",
@@ -76,7 +72,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "ai-helper",
     href: "/studio/ai-lab",
-    icon: Compass,
+    spriteSrc: "/assets/studio/vibrant-sprites/tool-ai-compass.webp",
     koTitle: "연출·구도 도우미",
     enTitle: "Direction & Framing Helper",
     koBody: "카메라 투시·시선 동선과 에피소드 리듬 제안",
@@ -85,7 +81,7 @@ const PRO_STUDIO_LANES = [
   {
     id: "templates",
     href: "/studio/templates",
-    icon: LayoutTemplate,
+    spriteSrc: "/assets/studio/vibrant-sprites/emblem-library.webp",
     koTitle: "장르별 템플릿 12종",
     enTitle: "12 Genre Templates",
     koBody: "로맨스·판타지·현대물 컷틀·색감 시작 세트",
@@ -113,6 +109,7 @@ export function CreateStartGrandAtelierSection({
       id: "webtoon-standard",
       href: "/studio/new?lane=blank&preset=webtoon-standard&width=800&height=12800&dpi=300",
       icon: ScrollText,
+      artSrc: "/assets/studio/vibrant-sprites/beginner-3-brush.webp",
       specBadge: bt("800 × 12,800 px · 300 DPI", "800 × 12,800 px · 300 DPI"),
       rankBadge: bt("세로 스크롤", "Vertical scroll"),
       title: bt("네이버·카카오 표준 웹툰", "Standard Vertical Webtoon"),
@@ -126,6 +123,7 @@ export function CreateStartGrandAtelierSection({
       id: "instatoon-square",
       href: "/studio/new?lane=blank&preset=instatoon-square&width=1080&height=1080&dpi=300",
       icon: LayoutPanelTop,
+      artSrc: "/assets/studio/vibrant-sprites/tool-layers.webp",
       specBadge: bt("1,080 × 1,080 px · 최대 10장", "1,080 × 1,080 px · Up to 10 slides"),
       rankBadge: bt("정방형 4컷", "Square 4-panel"),
       title: bt("인스타툰 · 4컷 일상 만화", "Instatoon · 4-Panel Comic"),
@@ -139,6 +137,7 @@ export function CreateStartGrandAtelierSection({
       id: "story-script",
       href: storyHref,
       icon: LayoutTemplate,
+      artSrc: "/assets/studio/vibrant-sprites/beginner-1-story.webp",
       specBadge: bt("대본 · 줄거리 → 자동 컷 배분", "Script & Plot → Auto panel split"),
       rankBadge: bt("이야기 우선", "Story first"),
       title: bt("이야기·웹소설 대본으로 시작", "Start from Story or Webnovel"),
@@ -152,6 +151,7 @@ export function CreateStartGrandAtelierSection({
       id: "import-psd",
       href: "/studio/import",
       icon: FileUp,
+      artSrc: "/assets/studio/vibrant-sprites/tool-vector.webp",
       specBadge: bt("PSD · CLIP · TOON 레이어 보존", "PSD · CLIP · TOON layer-safe"),
       rankBadge: bt("외부 원고 호환", "External file"),
       title: bt("포토샵·클튜 파일 이어그리기", "Continue PSD or Clip File"),
@@ -213,6 +213,16 @@ export function CreateStartGrandAtelierSection({
                       <PresetIcon size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
                       <span>{card.rankBadge}</span>
                     </span>
+                    <img
+                      src={card.artSrc}
+                      alt=""
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      decoding="async"
+                      aria-hidden="true"
+                      className="size-10 shrink-0 rounded-lg border border-line object-cover"
+                    />
                   </div>
                   <h3 className="mt-2.5 text-sm font-semibold text-fg [word-break:keep-all] sm:text-[0.9375rem]">
                     {card.title}
@@ -288,16 +298,22 @@ export function CreateStartGrandAtelierSection({
 
             <div className="ink-cascade mt-3.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
               {PRO_STUDIO_LANES.map((lane) => {
-                const LaneIcon = lane.icon;
                 return (
                   <Link
                     key={lane.id}
                     href={lane.href}
                     className="ink-frame flex min-h-12 items-start gap-3 rounded-lg border border-line bg-card p-3 transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-fg-3" aria-hidden="true">
-                      <LaneIcon size={16} strokeWidth={1.6} />
-                    </span>
+                    <img
+                      src={lane.spriteSrc}
+                      alt=""
+                      width={32}
+                      height={32}
+                      loading="lazy"
+                      decoding="async"
+                      aria-hidden="true"
+                      className="mt-0.5 size-8 shrink-0 rounded-md border border-line object-cover"
+                    />
                     <span className="min-w-0 flex-1">
                       <strong className="block text-xs font-semibold text-fg [word-break:keep-all]">{bt(lane.koTitle, lane.enTitle)}</strong>
                       <span className="mt-0.5 block text-[11px] leading-4 text-fg-2 [word-break:keep-all]">{bt(lane.koBody, lane.enBody)}</span>

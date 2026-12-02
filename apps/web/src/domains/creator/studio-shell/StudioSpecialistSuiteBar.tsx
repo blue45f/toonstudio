@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, FileSpreadsheet } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { useId, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
@@ -81,8 +81,8 @@ const SUITE_ITEMS: readonly SuiteItem[] = [
   { id: "brush-lab", href: studioRoutePath("asset-brush-new"), art: "drawingDesk", ko: "브러시 스튜디오", en: "Brush Studio" },
   { id: "audio-bgm", href: studioRoutePath("asset-audio"), art: "sound", ko: "장면 BGM · 오디오", en: "Scene BGM & Audio" },
   { id: "motion-webtoon", href: studioRoutePath("motion-webtoon"), art: "animation", ko: "모션 웹툰 타임라인", en: "Motion Webtoon" },
-  { id: "luna-ai", href: studioRoutePath("ai-lab"), icon: Cpu, ko: "Luna AI · 엔진 큐", en: "Luna AI & Engine Queue" },
-  { id: "pdf-workbench", href: studioRoutePath("pdf-workbench"), icon: FileSpreadsheet, ko: "PDF 원고 워크벤치", en: "PDF Manuscript Workbench" },
+  { id: "luna-ai", href: studioRoutePath("ai-lab"), art: "guides", ko: "Luna AI · 엔진 큐", en: "Luna AI & Engine Queue" },
+  { id: "pdf-workbench", href: studioRoutePath("pdf-workbench"), art: "manuscript", ko: "PDF 원고 워크벤치", en: "PDF Manuscript Workbench" },
 ];
 
 function buildSuiteItemHref(item: SuiteItem, projectId?: string | null): string {

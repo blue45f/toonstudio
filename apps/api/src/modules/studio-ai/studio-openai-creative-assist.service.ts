@@ -243,7 +243,7 @@ export class StudioOpenAiCreativeAssistService {
           budgetGuard: this.claudeBudgetGuard,
         },
       );
-      if (claudeResult.aborted) {
+      if (!claudeResult.ok && claudeResult.aborted) {
         quota.release();
         throw new HttpException(
           { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
@@ -376,7 +376,7 @@ export class StudioOpenAiCreativeAssistService {
           budgetGuard: this.claudeBudgetGuard,
         },
       );
-      if (claudeOutcome.aborted) {
+      if (!claudeOutcome.ok && claudeOutcome.aborted) {
         quota.release();
         throw new HttpException(
           { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },

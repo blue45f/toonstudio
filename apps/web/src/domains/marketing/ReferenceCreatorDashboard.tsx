@@ -143,7 +143,6 @@ export function ReferenceCreatorDashboard() {
       <HomeVisualJourneyStrip />
       <HomeTenSecondProofStrip />
       <HomeInteractiveWowShowcase />
-      <HomeHonestCompareAndDevicesBand />
 
       <details id="creator-start" data-home-band="continue" className="vivid-disclosure vivid-create-section">
         <summary id="creator-toolkit-title" className="vivid-disclosure-summary">
@@ -199,6 +198,8 @@ export function ReferenceCreatorDashboard() {
         </summary>
         {moreVisited && <Suspense fallback={<p className="vivid-loading" role="status">{bi("작업실 소개를 불러오는 중…", "Loading the studio preview…")}</p>}><LazyHomeVividMore /></Suspense>}
       </details>
+
+      <HomeHonestCompareAndDevicesBand />
     </div>
   );
 }

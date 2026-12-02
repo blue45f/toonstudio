@@ -201,7 +201,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/studio/pdf-workbench": studio("PDF·전자책 워크벤치", "PDF & eBook workbench"),
   "/studio/support": studio("창작자 지원 센터", "Creator support"),
   "/studio/motion-webtoon": studio("모션 웹툰 메이커", "Motion webtoon maker"),
-  "/studio/ai-lab": studio("AI 실험실", "AI lab"),
+  "/studio/ai-lab": studio("AI 창작 실험실", "AI Creative Lab"),
   "/studio/brushes": studio("브러시 관리", "Brush manager"),
   "/studio/color": studio("색상·팔레트", "Color & palette"),
   "/studio/character": studio("캐릭터 시트", "Character sheets"),

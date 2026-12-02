@@ -158,6 +158,17 @@ export function RoutePurposeScene({
       >
         <summary className="route-purpose-scene-summary">
           <span className="route-purpose-scene-summary__meta">
+            <img
+              src={imageSource}
+              alt=""
+              aria-hidden="true"
+              width={96}
+              height={60}
+              loading="lazy"
+              decoding="async"
+              onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+              className="route-purpose-scene-summary__thumb"
+            />
             <Compass size={14} aria-hidden="true" className="route-purpose-scene-summary__icon" />
             {stageBadgeText ? (
               <span className="route-purpose-scene-summary__stage">{stageBadgeText}</span>

@@ -29,8 +29,30 @@ export interface PageMotionExplainerBannerProps {
   readonly posterSrc: string;
   readonly posterAlt: string;
   readonly durationSeconds?: number;
+  readonly compact?: boolean;
   readonly defaultCollapsed?: boolean;
   readonly className?: string;
+}
+
+const COMPACT_GUIDE_PATH_PREFIXES = [
+  "/discover",
+  "/ranking",
+  "/market/browse",
+  "/integrations",
+  "/about/technology/benchmarks",
+  "/devices",
+  "/studio/manual",
+  "/studio/bg3d",
+] as const;
+
+function shouldCollapseGuideByDefault(compact?: boolean, defaultCollapsed?: boolean): boolean {
+  if (typeof defaultCollapsed === "boolean") return defaultCollapsed;
+  if (compact) return true;
+  if (typeof window === "undefined") return false;
+  const pathname = window.location?.pathname ?? "/";
+  return COMPACT_GUIDE_PATH_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 function readReducedMotionPreference(): boolean {
@@ -40,12 +62,17 @@ function readReducedMotionPreference(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function tryPlayVideo(video: HTMLVideoElement | null): void {
+function tryPlayVideo(video: HTMLVideoElement | null, onUnsupported?: () => void): void {
   if (!video || typeof video.play !== "function") return;
   try {
     const result = video.play();
     if (result && typeof result.catch === "function") {
-      void result.catch(() => undefined);
+      void result.catch((cause: unknown) => {
+        const name = cause && typeof cause === "object" && "name" in cause ? String((cause as { name?: unknown }).name) : "";
+        if (name === "NotSupportedError" || name === "MediaError") {
+          onUnsupported?.();
+        }
+      });
     }
   } catch {
     // JSDOM 또는 자동재생 제한 환경에서는 정적 포스터 상태를 유지한다.
@@ -80,19 +107,21 @@ export function PageMotionExplainerBanner({
   posterSrc,
   posterAlt,
   durationSeconds = 4,
-  defaultCollapsed = false,
+  compact,
+  defaultCollapsed,
   className,
 }: PageMotionExplainerBannerProps) {
   const ko = locale !== "en";
   const uid = useId();
   const headingId = id ? `${id}-heading` : `${uid}-heading`;
   const inRouter = useInRouterContext();
+  const useCollapsedShell = shouldCollapseGuideByDefault(compact, defaultCollapsed);
 
   const hostRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const wasPlayingRef = useRef(false);
 
-  const [expanded, setExpanded] = useState(!defaultCollapsed);
+  const [expanded, setExpanded] = useState(() => !useCollapsedShell);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [inView, setInView] = useState(false);
   const [videoError, setVideoError] = useState(false);
@@ -150,7 +179,7 @@ export function PageMotionExplainerBanner({
   useEffect(() => {
     if (shouldPlay) {
       wasPlayingRef.current = true;
-      tryPlayVideo(videoRef.current);
+      tryPlayVideo(videoRef.current, () => setVideoError(true));
     } else if (wasPlayingRef.current) {
       wasPlayingRef.current = false;
       tryPauseVideo(videoRef.current);
@@ -376,7 +405,7 @@ export function PageMotionExplainerBanner({
     </section>
   );
 
-  if (!defaultCollapsed) {
+  if (!useCollapsedShell) {
     return bannerSection;
   }
 
@@ -390,6 +419,16 @@ export function PageMotionExplainerBanner({
     >
       <summary className="pme-disclosure-summary min-h-11">
         <span className="pme-disclosure-summary__meta">
+          <img
+            src={posterSrc}
+            alt=""
+            aria-hidden="true"
+            width={96}
+            height={60}
+            loading="lazy"
+            decoding="async"
+            className="pme-disclosure__thumb"
+          />
           <span className="pme-kicker">
             <span className="pme-kicker-dot" aria-hidden="true" />
             <span>{resolvedKicker}</span>

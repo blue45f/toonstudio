@@ -61,6 +61,15 @@ export function StudioDrawingWorkflowStagePills({
         aria-pressed={activePanel === "pages"}
         onClick={(event) => onOpenPanel?.("pages", event.currentTarget)}
       >
+        <img
+          src="/assets/studio/vibrant-sprites/beginner-1-story.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("① 콘티·컷", "1. Storyboard")}</span>
       </button>
       <button
@@ -73,6 +82,15 @@ export function StudioDrawingWorkflowStagePills({
         title={blocked && blockedReason ? blockedReason : undefined}
         onClick={onActivatePen}
       >
+        <img
+          src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("② 선화·펜터치", "2. Line & Ink")}</span>
       </button>
       <button
@@ -111,6 +129,15 @@ export function StudioDrawingWorkflowStagePills({
         aria-pressed={exportMenuOpen}
         onClick={onOpenExportMenu}
       >
+        <img
+          src="/assets/studio/vibrant-sprites/beginner-4-publish.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("⑤ 마감·출고", "5. Publish")}</span>
       </button>
     </div>
