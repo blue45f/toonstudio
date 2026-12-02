@@ -1,11 +1,12 @@
-import { createSign, generateKeyPairSync } from "node:crypto";
+import { createSign, createVerify, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
-import { TEST_IDP_CERTIFICATE, TEST_IDP_CERTIFICATE_FINGERPRINT } from "./organization-sso-saml.fixtures";
+import { TEST_IDP_CERTIFICATE, TEST_IDP_CERTIFICATE_FINGERPRINT, mintTestSelfSignedCertificate } from "./organization-sso-saml.fixtures";
+import { clearSamlRequestCachesForTest, samlCertificateFingerprint, seedSamlRequestIdForTest } from "./organization-sso-saml";
+import { decryptSpSigningPrivateKey, encryptSpSigningPrivateKey } from "./organization-sso-crypto";
 import { OrganizationSsoRepository } from "./organization-sso.repository";
-import { clearSamlRequestCachesForTest, seedSamlRequestIdForTest } from "./organization-sso-saml";
 import { issueSsoState } from "./organization-sso-state";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 
@@ -28,6 +29,14 @@ process.env.ORGANIZATION_SSO_ENCRYPTION_KEY = KEY.toString("base64");
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const publicJwk = publicKey.export({ format: "jwk" }) as { kty: string; n: string; e: string };
 const KID = "test-key-1";
+
+/** SP 서명 테스트용 키 쌍. 테스트 안에서 생성하고, 개인키는 커밋하지 않는다. */
+const { privateKey: SP_PRIVATE_KEY, publicKey: SP_PUBLIC_KEY } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const SP_PRIVATE_KEY_PEM = SP_PRIVATE_KEY.export({ type: "pkcs8", format: "pem" }) as string;
+const SP_PUBLIC_KEY_PEM = SP_PUBLIC_KEY.export({ type: "spki", format: "pem" }) as string;
+const SP_CERTIFICATE = mintTestSelfSignedCertificate(SP_PRIVATE_KEY, "sp.example.test");
+const { privateKey: OTHER_SP_PRIVATE_KEY } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const OTHER_SP_CERTIFICATE = mintTestSelfSignedCertificate(OTHER_SP_PRIVATE_KEY, "other.example.test");
 
 function signJwt(payload: Record<string, unknown>): string {
   const headerPart = Buffer.from(JSON.stringify({ alg: "RS256", kid: KID, typ: "JWT" })).toString("base64url");
@@ -69,6 +78,8 @@ function fakeIdpFetch(idToken: string): typeof fetch {
 interface ProviderRow {
   id: string; organization_id: string; kind: string; display_name: string; issuer: string; client_id: string | null;
   client_secret_ciphertext: string | null; saml_sso_url: string | null; saml_certificate: string | null;
+  saml_sign_authn_request: boolean; saml_signature_algorithm: string;
+  saml_signing_private_key_ciphertext: string | null; saml_signing_certificate: string | null;
   allowed_domains: string[]; auto_provision: boolean;
   require_sso: boolean; enabled: boolean; created_at: Date; updated_at: Date;
 }
@@ -229,6 +240,9 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
         client_secret_ciphertext: values[5] == null ? null : String(values[5]),
         kind: String(values[11]), saml_sso_url: values[12] == null ? null : String(values[12]),
         saml_certificate: values[13] == null ? null : String(values[13]),
+        saml_sign_authn_request: Boolean(values[14]), saml_signature_algorithm: String(values[15]),
+        saml_signing_private_key_ciphertext: values[16] == null ? null : String(values[16]),
+        saml_signing_certificate: values[17] == null ? null : String(values[17]),
         allowed_domains: values[6] as string[], auto_provision: Boolean(values[7]), require_sso: Boolean(values[8]),
         enabled: Boolean(values[9]), created_at: new Date(), updated_at: new Date(),
       });
@@ -241,6 +255,10 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
         if (sql.includes("saml_sso_url")) {
           row.saml_sso_url = String(values[3]);
           row.saml_certificate = String(values[4]);
+          row.saml_sign_authn_request = Boolean(values[9]);
+          row.saml_signature_algorithm = String(values[10]);
+          row.saml_signing_private_key_ciphertext = values[11] == null ? null : String(values[11]);
+          row.saml_signing_certificate = values[12] == null ? null : String(values[12]);
         } else {
           row.client_id = values[3] == null ? null : String(values[3]);
           row.client_secret_ciphertext = values[4] == null ? null : String(values[4]);
@@ -326,6 +344,10 @@ function seedSamlProvider(state: FakeState, overrides: Partial<ProviderRow> = {}
     client_secret_ciphertext: null,
     saml_sso_url: "https://idp.example.test/sso/saml",
     saml_certificate: SAML_CERT,
+    saml_sign_authn_request: false,
+    saml_signature_algorithm: "rsa-sha256",
+    saml_signing_private_key_ciphertext: null,
+    saml_signing_certificate: null,
     allowed_domains: ["example.com"],
     auto_provision: false,
     require_sso: false,
@@ -683,6 +705,89 @@ describe("organization-sso repository", () => {
     expect(result.metadataXml).toContain("https://toonstudio.test/api/auth/sso/saml");
     expect(result.metadataXml).toContain("https://toonstudio.test/api/auth/sso/provider-1/callback");
     await expect(repository.getSamlServiceProviderMetadata(MEMBER, ORG, "provider-1", SAML_REDIRECT_URI)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("SAML 제공자를 서명 켜짐으로 등록하면 요약에 서명 상태·지문이 보인다", async () => {
+    const { repository, state } = fixture();
+    const created = await repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput,
+      samlSignAuthnRequest: true,
+      samlSigningPrivateKey: SP_PRIVATE_KEY_PEM,
+      samlSigningCertificate: SP_CERTIFICATE,
+    });
+    expect(created.samlSignAuthnRequest).toBe(true);
+    expect(created.samlSignatureAlgorithm).toBe("rsa-sha256");
+    expect(created.samlSigningCertificateFingerprint).toBe(samlCertificateFingerprint(SP_CERTIFICATE));
+    // 개인키는 암호화해 저장하고, 원문이 저장되지 않는다.
+    const stored = state.providers.get(created.id)?.saml_signing_private_key_ciphertext;
+    expect(stored).toBeTruthy();
+    expect(stored).not.toContain("PRIVATE KEY");
+    expect(decryptSpSigningPrivateKey(stored ?? "", KEY)).toBe(SP_PRIVATE_KEY_PEM.trim());
+  });
+
+  it("서명을 켜는데 키·인증서가 없거나 짝이 맞지 않으면 거절한다", async () => {
+    const { repository } = fixture();
+    await expect(repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput, samlSignAuthnRequest: true,
+    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput, samlSignAuthnRequest: true, samlSigningPrivateKey: SP_PRIVATE_KEY_PEM,
+    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput, samlSignAuthnRequest: true,
+      samlSigningPrivateKey: SP_PRIVATE_KEY_PEM, samlSigningCertificate: OTHER_SP_CERTIFICATE,
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("서명을 켠 제공자의 로그인 시작 URL은 서명되고, 끈 제공자는 서명되지 않는다", async () => {
+    clearSamlRequestCachesForTest();
+    const { repository, state } = fixture();
+    seedSamlProvider(state, {
+      saml_sign_authn_request: true,
+      saml_signing_private_key_ciphertext: encryptSpSigningPrivateKey(SP_PRIVATE_KEY_PEM, KEY),
+      saml_signing_certificate: SP_CERTIFICATE,
+    });
+    const signed = await repository.buildLoginStart("provider-1", SAML_REDIRECT_URI);
+    const query = new URL(signed.authorizeUrl).search.slice(1);
+    const params = new URLSearchParams(query);
+    expect(decodeURIComponent(params.get("SigAlg") ?? "")).toBe(
+      "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+    );
+    const signedPart = query.split("&Signature=")[0] ?? "";
+    const signature = Buffer.from(params.get("Signature") ?? "", "base64");
+    expect(createVerify("RSA-SHA256").update(signedPart, "utf8").verify(SP_PUBLIC_KEY_PEM, signature)).toBe(true);
+
+    seedSamlProvider(state);
+    const unsigned = await repository.buildLoginStart("provider-1", SAML_REDIRECT_URI);
+    expect(unsigned.authorizeUrl).not.toContain("Signature=");
+  });
+
+  it("SP 메타데이터는 서명을 켠 제공자의 서명 인증서만 포함한다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state, {
+      saml_sign_authn_request: true,
+      saml_signing_private_key_ciphertext: encryptSpSigningPrivateKey(SP_PRIVATE_KEY_PEM, KEY),
+      saml_signing_certificate: SP_CERTIFICATE,
+    });
+    const signed = await repository.getSamlServiceProviderMetadata(OWNER, ORG, "provider-1", SAML_REDIRECT_URI);
+    const certBody = SP_CERTIFICATE.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/gu, "");
+    expect(signed.metadataXml).toContain(certBody);
+    expect(signed.metadataXml).toContain("use=\"signing\"");
+
+    seedSamlProvider(state);
+    const unsigned = await repository.getSamlServiceProviderMetadata(OWNER, ORG, "provider-1", SAML_REDIRECT_URI);
+    expect(unsigned.metadataXml).not.toContain("KeyDescriptor");
+  });
+
+  it("일반 구성원은 서명 설정을 바꿀 수 없다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    await expect(repository.updateProvider(MEMBER, ORG, "provider-1", {
+      kind: "saml",
+      displayName: "예시 SAML IdP", samlSignAuthnRequest: true,
+      samlSigningPrivateKey: SP_PRIVATE_KEY_PEM, samlSigningCertificate: SP_CERTIFICATE,
+      allowedDomains: ["example.com"], autoProvision: false, requireSso: false, enabled: true,
+    })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it("IdP 메타데이터 파싱은 관리자만 할 수 있다", async () => {

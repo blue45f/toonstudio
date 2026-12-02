@@ -1,9 +1,12 @@
-import { X509Certificate } from "node:crypto";
+import { createPrivateKey, createPublicKey, X509Certificate } from "node:crypto";
 import { SAML, ValidateInResponseTo, type CacheProvider, type Profile } from "@node-saml/node-saml";
 import {
   normalizeSamlCertificate,
   normalizeSamlEntityId,
+  normalizeSamlPrivateKey,
+  normalizeSamlSignatureAlgorithm,
   normalizeSamlSsoUrl,
+  type SamlSignatureAlgorithm,
 } from "@toonstudio/contracts/organization-sso";
 import { XMLParser } from "fast-xml-parser";
 
@@ -19,8 +22,9 @@ import { XMLParser } from "fast-xml-parser";
  * - validateInResponseTo="always" + rejectReplayedAssertions=true.
  *   요청 ID는 제공자별 공유 캐시에서 검증·소모한다.
  * - IdP 인증서는 X.509 PEM만 받고, 지문은 서버에서 계산해 보여 준다.
- * - SP는 AuthnRequest에 서명하지 않는다(IdP에 SP 키를 등록해야 하는 부담을
- *   피한다. IdP가 서명을 요구하면 별도 항목으로 분리한다).
+ * - SP AuthnRequest 서명은 기본적으로 끈다. 서명을 요구하는 IdP에서만
+ *   관리자가 켠다(개인키는 암호화 저장, 서명 인증서는 SP 메타데이터에
+ *   노출). 켜지 않은 제공자는 기존 미서명 동작을 그대로 유지한다.
  */
 
 export class OrganizationSsoSamlError extends Error {
@@ -40,6 +44,14 @@ export interface SamlProviderConfig {
   readonly samlSsoUrl: string;
   /** IdP 서명 인증서(PEM). */
   readonly samlCertificate: string;
+  /** SP AuthnRequest 서명 여부. 기본 false(미서명 유지). */
+  readonly signAuthnRequest?: boolean;
+  /** 서명 알고리즘. 기본 rsa-sha256. */
+  readonly signatureAlgorithm?: SamlSignatureAlgorithm;
+  /** SP 서명 개인키(PEM, 복호화한 원문). 서명을 켤 때만 쓴다. */
+  readonly signingPrivateKey?: string;
+  /** SP 서명 인증서(PEM). 서명을 켤 때만 SP 메타데이터에 노출한다. */
+  readonly signingCertificate?: string;
 }
 
 export interface VerifiedSamlIdentity {
@@ -176,6 +188,61 @@ export function samlCertificateFingerprint(pem: string): string | null {
   }
 }
 
+/**
+ * SP 서명 개인키(PEM)를 파싱한다. 형태만 맞는 가짜 PEM(랜덤 base64)은
+ * 여기서 걸러진다. 암호화된 개인키는 계약 단계에서 이미 거부된다.
+ */
+export function normalizeSpSigningPrivateKeyPem(value: unknown): string | null {
+  const pem = normalizeSamlPrivateKey(value);
+  if (pem === null) return null;
+  try {
+    createPrivateKey(pem);
+  } catch {
+    return null;
+  }
+  return pem;
+}
+
+/** 개인키와 인증서가 같은 키 쌍인지 확인한다. 공개키 DER(SPKI)를 비교한다. */
+export function verifySpSigningKeyPair(privateKeyPem: string, certificatePem: string): boolean {
+  try {
+    const key = createPrivateKey(privateKeyPem);
+    const cert = new X509Certificate(certificatePem);
+    const keyPublicDer = createPublicKey(key).export({ format: "der", type: "spki" });
+    const certPublicDer = cert.publicKey.export({ format: "der", type: "spki" });
+    return Buffer.from(keyPublicDer).equals(Buffer.from(certPublicDer));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 서명 옵션을 해석한다. 서명을 끄면 null이다. 서명을 켰는데 키·인증서가
+ * 없거나, 파싱이 안 되거나, 짝이 맞지 않으면 로그인 시작을 막는다(실패
+ * 닫힘). node-saml의 기본 서명 알고리즘은 SHA-1이라 RSA-SHA256을 명시한다.
+ */
+function resolveSamlSigningOptions(provider: SamlProviderConfig): {
+  privateKey: string;
+  algorithm: "sha256" | "sha1";
+} | null {
+  if (!provider.signAuthnRequest) return null;
+  const privateKey = provider.signingPrivateKey ? normalizeSpSigningPrivateKeyPem(provider.signingPrivateKey) : null;
+  if (privateKey === null) {
+    throw new OrganizationSsoSamlError("invalid_signing_key", "SP 서명 개인키가 올바르지 않습니다.");
+  }
+  const certificate = provider.signingCertificate ? normalizeSamlCertificatePem(provider.signingCertificate) : null;
+  if (certificate === null) {
+    throw new OrganizationSsoSamlError("invalid_signing_certificate", "SP 서명 인증서가 올바르지 않습니다.");
+  }
+  if (!verifySpSigningKeyPair(privateKey, certificate)) {
+    throw new OrganizationSsoSamlError("signing_key_mismatch", "SP 서명 개인키와 인증서가 같은 키 쌍이 아닙니다.");
+  }
+  return {
+    privateKey,
+    algorithm: normalizeSamlSignatureAlgorithm(provider.signatureAlgorithm) === "rsa-sha1" ? "sha1" : "sha256",
+  };
+}
+
 export function buildSamlClient(
   provider: SamlProviderConfig,
   baseUrl: string,
@@ -193,6 +260,7 @@ export function buildSamlClient(
   if (entityId === null) {
     throw new OrganizationSsoSamlError("invalid_entity_id", "SAML IdP 엔티티 ID가 올바르지 않습니다.");
   }
+  const signing = resolveSamlSigningOptions(provider);
   return new SAML({
     idpCert: certificate,
     issuer: samlServiceProviderEntityId(baseUrl),
@@ -205,6 +273,7 @@ export function buildSamlClient(
     rejectReplayedAssertions: true,
     acceptedClockSkewMs: SAML_CLOCK_SKEW_MS,
     cacheProvider: samlRequestCache(provider.id),
+    ...(signing ? { privateKey: signing.privateKey, signatureAlgorithm: signing.algorithm } : {}),
   });
 }
 
@@ -275,9 +344,10 @@ function extractSamlName(profile: Profile): string | null {
   return combined || displayName;
 }
 
-/** SP 메타데이터 XML. IdP에 SP를 등록할 때 관리자가 복사해 쓴다. 클라이언트 생성 때 정한 엔티티 ID·ACS URL·NameID 형식을 그대로 쓴다. */
-export function buildSamlServiceProviderMetadata(client: SAML): string {
-  return client.generateServiceProviderMetadata(null);
+/** SP 메타데이터 XML. IdP에 SP를 등록할 때 관리자가 복사해 쓴다. 클라이언트 생성 때 정한 엔티티 ID·ACS URL·NameID 형식을 그대로 쓴다. 서명 인증서가 있으면 KeyDescriptor로 넣어 IdP가 SP 서명을 검증하게 한다. 개인키는 절대 나가지 않는다. node-saml은 privateKey가 있는 클라이언트에서만 서명 인증서를 넣으므로, 인증서를 노출하려면 클라이언트를 서명 옵션과 함께 만들어야 한다. */
+export function buildSamlServiceProviderMetadata(client: SAML, signingCertificate?: string | null): string {
+  const certificate = signingCertificate ? normalizeSamlCertificatePem(signingCertificate) : null;
+  return client.generateServiceProviderMetadata(null, certificate ? [certificate] : undefined);
 }
 
 export type SamlIdpMetadataParseResult =

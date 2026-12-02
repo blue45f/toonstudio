@@ -149,3 +149,4 @@ apps/api/src/platform/database/migrations/0148_education_lti.sql
 apps/api/src/platform/database/migrations/0149_education_canvas_feedback.sql
 apps/api/src/platform/database/migrations/0150_education_portfolio_export.sql
 apps/api/src/platform/database/migrations/0151_education_canvas_rubric_mapping.sql
+apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql

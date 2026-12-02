@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(151);
+  expect(manifest).toHaveLength(152);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0151_education_canvas_rubric_mapping");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(151);
+  expect(manifest.at(-1).id).toBe("0152_organization_sso_saml_signing");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(152);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2276,4 +2276,23 @@ test("0151 교육 Canvas 루브릭 매핑 마이그레이션은 추가형 테이
   expect(sql).toContain('"idx_education_canvas_rubric_mapping_assignment"');
   expect(sql).toContain('CHECK ("axis" in (\'direction-composition\', \'perspective-anatomy\', \'lineart-pressure\', \'balloon-readability\', \'finish-polish\'))');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0152 조직 SSO SAML SP 서명 마이그레이션은 추가형 변경만 한다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_sign_authn_request" boolean NOT NULL DEFAULT false');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signature_algorithm" text NOT NULL DEFAULT \'rsa-sha256\'');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signing_private_key_ciphertext" text');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signing_certificate" text');
+  expect(sql).toContain('"organization_sso_provider_saml_signature_algorithm_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_signing_check"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
 });
