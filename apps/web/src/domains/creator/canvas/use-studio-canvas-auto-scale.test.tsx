@@ -123,13 +123,21 @@ afterEach(() => {
 });
 
 describe("실제 캔버스 소유자의 자동 폭 배율", () => {
-  it("mount의 첫 유효폭을 배율에 반영하고 같은 DOM의 양수 resize를 따른다", () => {
+  it("너비 맞춤은 양쪽 24px 여백을 둬 페이지 윤곽선이 뷰포트 가장자리에 붙지 않는다", () => {
     const onScale = vi.fn();
     render(<Harness onScale={onScale} initialWidth={1440} />);
+    // 1440 - 48 = 1392 → 1392 / 720. 여백이 없으면 2가 된다.
+    expect(Number(screen.getByTestId("scale").textContent)).toBeCloseTo(1392 / 720, 10);
+    expect(onScale).toHaveBeenCalledExactlyOnceWith(1392 / 720);
+  });
+
+  it("mount의 첫 유효폭을 배율에 반영하고 같은 DOM의 양수 resize를 따른다", () => {
+    const onScale = vi.fn();
+    render(<Harness onScale={onScale} initialWidth={1488} />);
     const node = viewport(), observer = observerFor(node);
     expectScale(2);
     expect(onScale).toHaveBeenCalledExactlyOnceWith(2);
-    widths.set(node, 360);
+    widths.set(node, 408);
     act(() => observer.deliver());
     expectScale(0.5);
     expect(onScale.mock.calls.map(([scale]) => scale)).toEqual([2, 0.5]);
@@ -141,7 +149,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     const node = viewport(), observer = observerFor(node);
     expectScale(1);
     expect(onScale).not.toHaveBeenCalled();
-    widths.set(node, 360);
+    widths.set(node, 408);
     act(() => observer.deliver());
     expectScale(0.5);
     onScale.mockClear();
@@ -149,7 +157,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     act(() => observer.deliver());
     expectScale(0.5);
     expect(onScale).not.toHaveBeenCalled();
-    widths.set(node, 720);
+    widths.set(node, 768);
     act(() => observer.deliver());
     expectScale(1);
     expect(onScale).toHaveBeenCalledExactlyOnceWith(1);
@@ -164,7 +172,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("첫 Suspense 대기 중에는 관측하지 않고 실제 mount가 완료되면 폭을 읽는다", async () => {
     const onScale = vi.fn(), gate = createGate();
-    render(<Harness onScale={onScale} initialWidth={1080} gate={gate} />);
+    render(<Harness onScale={onScale} initialWidth={1128} gate={gate} />);
     expect(screen.getByTestId("loading")).toBeTruthy();
     expect(screen.queryByTestId("viewport")).toBeNull();
     expect(observers).toHaveLength(0);
@@ -178,10 +186,10 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("Suspense가 같은 DOM을 숨겼다가 복원하면 RO 알림 없이 재측정하고 옛 알림을 무시한다", async () => {
     const onScale = vi.fn();
-    const view = render(<Harness onScale={onScale} initialWidth={1440} />);
+    const view = render(<Harness onScale={onScale} initialWidth={1488} />);
     const node = viewport(), previous = observerFor(node), gate = createGate();
     onScale.mockClear();
-    await act(async () => { view.rerender(<Harness onScale={onScale} initialWidth={1440} gate={gate} />); });
+    await act(async () => { view.rerender(<Harness onScale={onScale} initialWidth={1488} gate={gate} />); });
     expect(screen.getByTestId("loading")).toBeTruthy();
     expect(node.isConnected).toBe(true);
     expect(node.clientWidth).toBe(0);
@@ -190,7 +198,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     expectScale(2);
     expect(onScale).not.toHaveBeenCalled();
 
-    widths.set(node, 1080);
+    widths.set(node, 1128);
     await act(async () => { gate.release(); });
     expect(screen.queryByTestId("loading")).toBeNull();
     expect(viewport()).toBe(node);
@@ -199,7 +207,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     expect(current).not.toBe(previous);
     expect(onScale).toHaveBeenCalledExactlyOnceWith(1.5);
     onScale.mockClear();
-    widths.set(node, 720);
+    widths.set(node, 768);
     act(() => previous.deliver());
     expectScale(1.5);
     expect(onScale).not.toHaveBeenCalled();
@@ -210,13 +218,13 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("아직 owner가 있어도 분리된 DOM의 callback은 배율을 바꾸지 않는다", () => {
     const onScale = vi.fn();
-    render(<Harness onScale={onScale} initialWidth={1080} />);
+    render(<Harness onScale={onScale} initialWidth={1128} />);
     const node = viewport(), observer = observerFor(node), parent = node.parentNode;
     if (!parent) throw new Error("viewport의 실제 부모가 없습니다.");
     onScale.mockClear();
     node.remove();
     try {
-      widths.set(node, 360);
+      widths.set(node, 408);
       act(() => observer.deliver());
       expectScale(1.5);
       expect(onScale).not.toHaveBeenCalled();
@@ -225,10 +233,10 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("owner remount는 새 노드를 관측하고 제거된 노드의 늦은 알림을 버린다", () => {
     const onScale = vi.fn();
-    const view = render(<Harness onScale={onScale} initialWidth={1440} />);
+    const view = render(<Harness onScale={onScale} initialWidth={1488} />);
     const previousNode = viewport(), previous = observerFor(previousNode);
     onScale.mockClear();
-    view.rerender(<Harness onScale={onScale} initialWidth={360} ownerKey="replacement" />);
+    view.rerender(<Harness onScale={onScale} initialWidth={408} ownerKey="replacement" />);
     const nextNode = viewport(), current = observerFor(nextNode);
     expect(nextNode).not.toBe(previousNode);
     expect(previousNode.isConnected).toBe(false);
@@ -238,7 +246,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     onScale.mockClear();
     act(() => previous.deliver());
     expect(onScale).not.toHaveBeenCalled();
-    widths.set(nextNode, 1080);
+    widths.set(nextNode, 1128);
     act(() => current.deliver());
     expectScale(1.5);
   });
@@ -259,14 +267,14 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("문서폭 변경만으로 보기를 다시 맞추지 않으며 다음 resize는 새 문서폭을 쓴다", () => {
     const onScale = vi.fn();
-    const view = render(<Harness onScale={onScale} initialWidth={720} />);
+    const view = render(<Harness onScale={onScale} initialWidth={768} />);
     const node = viewport(), observer = observerFor(node);
     onScale.mockClear();
-    view.rerender(<Harness onScale={onScale} initialWidth={720} documentWidth={1440} />);
+    view.rerender(<Harness onScale={onScale} initialWidth={768} documentWidth={1440} />);
     expectScale(1);
     expect(onScale).not.toHaveBeenCalled();
     expect(observerFor(node)).toBe(observer);
-    widths.set(node, 1080);
+    widths.set(node, 1128);
     act(() => observer.deliver());
     expectScale(0.75);
     expect(onScale).toHaveBeenCalledExactlyOnceWith(0.75);
@@ -275,12 +283,12 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
   it("ResizeObserver가 없으면 실제 window resize로 갱신하고 unmount에서 해제한다", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     const onScale = vi.fn();
-    const view = render(<Harness onScale={onScale} initialWidth={1440} />);
+    const view = render(<Harness onScale={onScale} initialWidth={1488} />);
     const node = viewport();
     expectScale(2);
     expect(observers).toHaveLength(0);
     onScale.mockClear();
-    widths.set(node, 360);
+    widths.set(node, 408);
     act(() => { window.dispatchEvent(new Event("resize")); });
     expectScale(0.5);
     expect(onScale).toHaveBeenCalledExactlyOnceWith(0.5);
@@ -292,7 +300,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
 
   it("StrictMode 재연결 뒤에도 관측자는 하나이며 cleanup 전 알림은 활성 DOM에도 적용하지 않는다", () => {
     const onScale = vi.fn();
-    const view = render(<StrictMode><Harness onScale={onScale} initialWidth={1440} /></StrictMode>);
+    const view = render(<StrictMode><Harness onScale={onScale} initialWidth={1488} /></StrictMode>);
     const node = viewport(), current = observerFor(node);
     const previous = observers.find((observer) => observer !== current);
     if (!previous) throw new Error("StrictMode의 effect 재연결이 실행되지 않았습니다.");
@@ -300,7 +308,7 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     expect(node.isConnected).toBe(true);
     expectScale(2);
     onScale.mockClear();
-    widths.set(node, 360);
+    widths.set(node, 408);
     act(() => previous.deliver());
     expectScale(2);
     expect(onScale).not.toHaveBeenCalled();

@@ -808,15 +808,24 @@ export function stepStudioViewZoom(current: number, direction: -1 | 1): number {
   return clampStudioViewZoom(current + direction * STUDIO_VIEW_ZOOM_STEP);
 }
 
+/**
+ * Fit the document width inside the live canvas viewport. Like fitStudioViewToViewport,
+ * padding is reserved in CSS pixels on both sides for the pasteboard and focus outline:
+ * without it the page opens flush against the viewport edge at the 2.5x cap, its outline
+ * ring sits on the viewport boundary and the drop shadow is clipped into a hard dark strip.
+ */
 export function fitStudioViewToWidth(
   viewportWidth: number,
   canvasWidth: number,
-  maximumScale: number
+  maximumScale: number,
+  padding: number = 24
 ): number {
   const safeViewportWidth = finitePositive(viewportWidth, canvasWidth);
   const safeCanvasWidth = finitePositive(canvasWidth, 1);
   const safeMaximum = finitePositive(maximumScale, 1);
-  return Math.min(safeMaximum, Math.max(0.1, safeViewportWidth / safeCanvasWidth));
+  const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const availableWidth = Math.max(1, safeViewportWidth - safePadding * 2);
+  return Math.min(safeMaximum, Math.max(0.1, availableWidth / safeCanvasWidth));
 }
 
 /**
