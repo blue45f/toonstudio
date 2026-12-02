@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AUTH_SESSION_COOKIE_NAME,
+  applyAuthSessionCookie,
   resolveSessionCookieClearOptions,
   resolveSessionCookieName,
   resolveSessionCookieOptions,
   resolveSessionCookieValue,
 } from "./session-cookie";
+
+import type { Response } from "express";
 
 describe("auth session cookie parser", () => {
   beforeEach(() => vi.stubEnv("NODE_ENV", "test"));
@@ -54,6 +57,21 @@ describe("auth session cookie parser", () => {
     expect(resolveSessionCookieValue(
       `${AUTH_SESSION_COOKIE_NAME}=injected; __Host-toonstudio-auth-session=trusted`,
     )).toBe("trusted");
+  });
+
+  it("세션 발급은 서명 토큰을 강화된 쿠키 옵션 그대로 내보낸다", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const cookie = vi.fn();
+    applyAuthSessionCookie(
+      { cookie } as unknown as Response,
+      "header.payload.signature",
+    );
+    expect(cookie).toHaveBeenCalledTimes(1);
+    expect(cookie).toHaveBeenCalledWith(
+      "__Host-toonstudio-auth-session",
+      "header.payload.signature",
+      resolveSessionCookieOptions(),
+    );
   });
 
   it("로컬 HTTP 개발은 기존 이름과 비 Secure 쿠키를 유지한다", () => {
