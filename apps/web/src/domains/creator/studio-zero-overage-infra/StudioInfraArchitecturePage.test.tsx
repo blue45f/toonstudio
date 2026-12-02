@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 function renderInfraPage() {
@@ -133,5 +134,70 @@ describe("StudioInfraArchitecturePage 시각적 분산 인프라 구성도 페�
     expect(screen.getByTestId("sim-ai-result").textContent).toContain("hard-blocked");
     fireEvent.click(within(simulator).getByRole("button", { name: "BYOK 미연결" }));
     expect(screen.getByTestId("sim-ai-result").textContent).toContain("byok");
+  });
+
+  it("백엔드 월 기본 크레딧 원장 API가 응답하면 실시간 API 원장 연동 배지와 5% 독점 방지 수치를 표시한다", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        authenticated: true,
+        source: "postgres",
+        billingMode: "free",
+        paidBillingBlocked: true,
+        utcMonth: "2026-12",
+        baseMonthlyCredits: 500,
+        activityEarnedCredits: 45,
+        usedCredits: 120,
+        remainingCredits: 425,
+        gpuPoolMonthlyCapCredits: 15_000,
+        singleUserMaxSharePct: 5,
+        singleUserMaxGpuCredits: 750,
+        singleUserUsedSharePct: 0.8,
+        monopolyGuardTriggered: false,
+        noticeKo: "무료 요금 모드 운영 중",
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderInfraPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("infra-monthly-credits-source-badge").textContent).toBe(
+        "실시간 API 원장 연동",
+      );
+    });
+    const summary = screen.getByTestId("infra-monthly-credits-live-summary");
+    expect(summary.textContent).toContain("2026-12");
+    expect(summary.textContent).toContain("기본 500");
+    expect(summary.textContent).toContain("적립 +45");
+    expect(summary.textContent).toContain("잔여 425");
+    expect(summary.textContent).toContain("최대 5%");
+    expect(summary.textContent).toContain("현재 0.8%");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/studio/ai/monthly-credits/status",
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
+  });
+
+  it("롤링 배포 중 404 또는 오프라인이면 오류 없이 시뮬레이터 미리보기 배지로 폴백한다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 404,
+        json: async () => ({ message: "Not Found" }),
+      })),
+    );
+
+    renderInfraPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("infra-monthly-credits-source-badge").textContent).toBe(
+        "시뮬레이터 미리보기",
+      );
+    });
+    expect(screen.getByTestId("infra-monthly-credits-live-summary").textContent).toContain(
+      "최대 5%",
+    );
   });
 });

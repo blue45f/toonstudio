@@ -1,12 +1,17 @@
 import { Laptop, QrCode, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
+  ONPOD_L2_SINGLE_USER_MONTHLY_SHARE_CAP_RATIO,
   ONPOD_PRE_BUSINESS_ECONOMY_POLICY,
   routeAiWaterfallRequest,
   type AiDataConfidentiality,
   type AiFeatureTask,
 } from "./byok-free-ai-waterfall";
+import {
+  fetchLiveMonthlyCreditsStatus,
+  type LiveMonthlyCreditsStatus,
+} from "./monthly-credits-status-client";
 import {
   evaluateProviderQuotaGuard,
   evaluateTurnRelayGuard,
@@ -51,6 +56,39 @@ export function StudioInfraHomeOffloadAndSimulator() {
   const [simByokEnabled, setSimByokEnabled] = useState<boolean>(false);
   const [simHomeP2pPaired, setSimHomeP2pPaired] = useState<boolean>(false);
   const [simTask, setSimTask] = useState<AiFeatureTask>("dialogue-polish");
+  const [liveMonthlyCredits, setLiveMonthlyCredits] =
+    useState<LiveMonthlyCreditsStatus | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    void fetchLiveMonthlyCreditsStatus({ signal: controller.signal }).then((snapshot) => {
+      if (active && snapshot) {
+        setLiveMonthlyCredits(snapshot);
+      }
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  const displayBaseCredits =
+    liveMonthlyCredits?.baseMonthlyCredits
+    ?? ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free;
+  const displayRemainingCredits =
+    liveMonthlyCredits?.remainingCredits ?? displayBaseCredits;
+  const displayActivityEarned = liveMonthlyCredits?.activityEarnedCredits ?? 0;
+  const displayGpuPoolCapCredits = liveMonthlyCredits?.gpuPoolMonthlyCapCredits ?? 15_000;
+  const displaySingleUserMaxSharePct =
+    liveMonthlyCredits?.singleUserMaxSharePct
+    ?? Math.round(ONPOD_L2_SINGLE_USER_MONTHLY_SHARE_CAP_RATIO * 100);
+  const displaySingleUserMaxGpuCredits =
+    liveMonthlyCredits?.singleUserMaxGpuCredits
+    ?? Math.floor((displayGpuPoolCapCredits * displaySingleUserMaxSharePct) / 100);
+  const displaySingleUserUsedSharePct = liveMonthlyCredits?.singleUserUsedSharePct ?? 0;
+  const displayPaidBillingBlocked = liveMonthlyCredits?.paidBillingBlocked ?? true;
+  const displayMonopolyTriggered = liveMonthlyCredits?.monopolyGuardTriggered ?? false;
 
   const simTurnDecision = evaluateTurnRelayGuard({
     authenticated: true,
@@ -155,19 +193,67 @@ export function StudioInfraHomeOffloadAndSimulator() {
           </p>
         </div>
 
-        <div className="infra-atelier__surface-linen grid gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]">
-          <p className="flex items-start gap-2 font-bold">
-            <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              사업자 등록 전 모드 (paymentsEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.paymentsEnabled)},
-              {" "}creditPurchasesEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditPurchasesEnabled)}) · 월 기본 크레딧 FinOps 규칙:
-              Onpod L2 예외 버스트 시에만 매월 리셋되는 월 기본 크레딧(free{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free} · creator{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.creator.toLocaleString("en-US")} · pro{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.pro.toLocaleString("en-US")} · team{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.team.toLocaleString("en-US")})을 차감합니다.
+        <div
+          className="infra-atelier__surface-linen grid gap-3 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]"
+          data-testid="infra-monthly-credits-policy-card"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="flex items-start gap-2 font-bold">
+              <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                사업자 등록 전 모드 (paymentsEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.paymentsEnabled)},
+                {" "}creditPurchasesEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditPurchasesEnabled)}) · 월 기본 크레딧 FinOps 규칙:
+                Onpod L2 예외 버스트 시에만 매월 리셋되는 월 기본 크레딧(free{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free} · creator{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.creator.toLocaleString("en-US")} · pro{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.pro.toLocaleString("en-US")} · team{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.team.toLocaleString("en-US")})을 차감합니다.
+              </span>
+            </p>
+            <span
+              className="infra-badge"
+              data-testid="infra-monthly-credits-source-badge"
+              data-kind={
+                liveMonthlyCredits
+                  ? displayMonopolyTriggered
+                    ? "hard-stop-gate"
+                    : "hard-cap-free"
+                  : "credit-burst-only"
+              }
+            >
+              {liveMonthlyCredits ? "실시간 API 원장 연동" : "시뮬레이터 미리보기"}
             </span>
-          </p>
+          </div>
+
+          <dl
+            className="infra-atelier__card grid gap-2 rounded-xl p-3 sm:grid-cols-3"
+            data-testid="infra-monthly-credits-live-summary"
+          >
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">
+                월 기본 크레딧 ({liveMonthlyCredits?.utcMonth ?? "UTC 매월 리셋"})
+              </dt>
+              <dd className="font-black tabular-nums">
+                기본 {displayBaseCredits.toLocaleString("en-US")} · 적립 +{displayActivityEarned.toLocaleString("en-US")} · 잔여 {displayRemainingCredits.toLocaleString("en-US")}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">1인 월 GPU 독점 방지 상한</dt>
+              <dd className="font-black tabular-nums">
+                최대 {displaySingleUserMaxSharePct}% ({displaySingleUserMaxGpuCredits.toLocaleString("en-US")} / {displayGpuPoolCapCredits.toLocaleString("en-US")}크레딧 · 현재 {displaySingleUserUsedSharePct}%)
+                {displayMonopolyTriggered ? " · 차단 작동" : ""}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">요금 모드 · 초과 과금 가드</dt>
+              <dd className="font-black tabular-nums">
+                {displayPaidBillingBlocked
+                  ? "무료 모드 · 유료 결제 차단($0.00)"
+                  : "유료 모드 활성 · 5% 공용 풀 가드 유지"}
+              </dd>
+            </div>
+          </dl>
+
           <p className="infra-atelier__muted pl-6">
             현금 구매 불가 · 커뮤니티 게시글({ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.postPoints}pt, 일{" "}
             {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.postDailyGrantLimit}회)·댓글(

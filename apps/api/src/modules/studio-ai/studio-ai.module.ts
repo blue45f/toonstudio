@@ -1,6 +1,8 @@
 import { Module } from "@nestjs/common";
 import { CreatorInferenceController, CreatorInferenceGateway } from "./creator-inference.controller";
 
+import { dbPool } from "../../platform/database";
+import { getAppConfig } from "../../server/app-config";
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
 import { Studio3dGenerationService } from "./studio-3d-generation.service";
 import { StudioMediaInferenceController } from "./studio-media-inference.controller";
@@ -15,6 +17,18 @@ import {
 import { studioAiComicDirectorSchemaPreflightProvider } from "./studio-ai-comic-director-schema-preflight";
 import { StudioAiComicDirectorService } from "./studio-ai-comic-director.service";
 import { studioAiIdempotencySchemaPreflightProvider } from "./studio-ai-idempotency-schema-preflight";
+import { StudioAiMonthlyCreditsController } from "./studio-ai-monthly-credits.controller";
+import {
+  STUDIO_AI_MONTHLY_CREDITS_BILLING_MODE_READER,
+  StudioAiMonthlyCreditsService,
+} from "./studio-ai-monthly-credits.service";
+import {
+  InMemoryStudioAiMonthlyCreditsStore,
+  PostgresStudioAiMonthlyCreditsStore,
+  ResilientStudioAiMonthlyCreditsStore,
+  STUDIO_AI_MONTHLY_CREDITS_STORE,
+  type StudioAiMonthlyCreditsSqlPool,
+} from "./studio-ai-monthly-credits.store";
 import { STUDIO_AI_USAGE_STORE } from "./studio-ai-usage";
 import { PostgresStudioAiUsageStore } from "./studio-ai-usage.repository";
 import { STUDIO_AI_PREMIUM_BUDGET_STORE } from "./studio-ai-premium-budget";
@@ -42,6 +56,7 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     CreatorInferenceController,
     StudioAiController,
     StudioAiComicDirectorController,
+    StudioAiMonthlyCreditsController,
     Studio3dGenerationController,
     StudioMediaInferenceController,
     StudioOpenAiCreativeAssistController,
@@ -64,11 +79,26 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     StudioAiService,
     StudioAiImageService,
     StudioAiComicDirectorService,
+    StudioAiMonthlyCreditsService,
     Studio3dGenerationService,
     StudioMediaInferenceService,
     StudioFreeAiZeroBillRouter,
     StudioOpenAiAssistIdempotency,
     StudioOpenAiCreativeAssistService,
+    {
+      provide: STUDIO_AI_MONTHLY_CREDITS_BILLING_MODE_READER,
+      useValue: async () => (await getAppConfig()).billingMode,
+    },
+    {
+      provide: STUDIO_AI_MONTHLY_CREDITS_STORE,
+      useFactory: () =>
+        new ResilientStudioAiMonthlyCreditsStore(
+          new PostgresStudioAiMonthlyCreditsStore(
+            dbPool as unknown as StudioAiMonthlyCreditsSqlPool,
+          ),
+          new InMemoryStudioAiMonthlyCreditsStore(),
+        ),
+    },
     {
       provide: STUDIO_AI_COMIC_DIRECTOR_REPOSITORY,
       useFactory: () => new PostgresStudioAiComicDirectorRepository(),

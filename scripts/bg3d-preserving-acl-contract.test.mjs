@@ -50,7 +50,7 @@ test.each([
 
 test("원문0121을 수정하거나 향후 일반 migration에 보존 경계를 재사용할 수 없다", () => {
   expect(currentManifest.slice(-6).map(({ id }) => id)).toEqual([
-    "0147_organization_sso_saml", "0148_education_lti", "0149_education_canvas_feedback", "0150_education_portfolio_export", "0151_education_canvas_rubric_mapping", "0152_organization_sso_saml_signing",
+    "0148_education_lti", "0149_education_canvas_feedback", "0150_education_portfolio_export", "0151_education_canvas_rubric_mapping", "0152_organization_sso_saml_signing", "0153_studio_ai_monthly_credits_ledger",
   ]);
   expect(() => planBg3dPreservingAclMigration(currentManifest, baseline())).toThrow(/0121/u);
   expect(() => planBg3dPreservingAclMigration([...manifest.slice(0, -1), { ...manifest.at(-1), checksum: "f".repeat(64) }], baseline())).toThrow(/0121/u);

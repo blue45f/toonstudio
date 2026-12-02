@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(152);
+  expect(manifest).toHaveLength(153);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0152_organization_sso_saml_signing");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(152);
+  expect(manifest.at(-1).id).toBe("0153_studio_ai_monthly_credits_ledger");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(153);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2165,7 +2165,7 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
   // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
   // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
-  // 매니페스트는 0151까지 등록돼 있다.
+  // 매니페스트는 0153까지 등록돼 있다.
   const sql = readFileSync(
     new URL(
       "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
@@ -2295,4 +2295,23 @@ test("0152 조직 SSO SAML SP 서명 마이그레이션은 추가형 변경만 �
   expect(sql).toContain('"organization_sso_provider_saml_signature_algorithm_check"');
   expect(sql).toContain('"organization_sso_provider_saml_signing_check"');
   expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
+});
+
+test("0153 월 기본 크레딧·활동 적립·1인 5% GPU 독점 방지 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0153_studio_ai_monthly_credits_ledger.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_monthly_credit_ledger"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_activity_reward_event"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_monthly_gpu_pool_usage"');
+  expect(sql).toContain('"uq_studio_ai_activity_reward_user_idempotency"');
+  expect(sql).toContain('"uq_studio_ai_activity_reward_user_action_ref"');
+  expect(sql).toContain("CHECK (\"action\" IN ('post', 'comment', 'review', 'helpful-feedback'))");
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP CONSTRAINT|RENAME|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
