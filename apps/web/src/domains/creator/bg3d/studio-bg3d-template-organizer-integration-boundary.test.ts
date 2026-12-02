@@ -27,7 +27,7 @@ function expectInOrder(value: string, markers: readonly string[]): void {
 }
 
 describe("Studio BG3D template organizer integration boundary", () => {
-  it("tags and selects every built-in scene-template node as one instance", () => {
+  it("tags every built-in scene-template node as one instance and selects only its first root", () => {
     const start = sceneOpsSource.indexOf("const addSceneTemplate = (templateId: string) =>");
     const end = sceneOpsSource.indexOf("const addRoomBuild = (", start);
     const addTemplate = sceneOpsSource.slice(start, end);
@@ -38,7 +38,8 @@ describe("Studio BG3D template organizer integration boundary", () => {
       'sourceKind: "catalog"',
       "const parts = rawParts.map",
       "replaceCanonicalDocumentState(",
-      "setSelectedIds(new Set(allocation.nodeIds))",
+      // 프리셋 적용은 첫 루트 하나만 선택한다 — 111개 전부를 선택하던 구 동작은 버그였다.
+      "setSelectedIds(new Set(allocation.nodeIds.slice(0, 1)))",
     ]);
   });
 
@@ -139,6 +140,23 @@ describe("Studio BG3D template organizer integration boundary", () => {
     expect(sidebarExtrasSource).not.toContain("내 템플릿");
     expect(userTemplatePanelSource).toContain("현재 장면을 내 템플릿으로 저장");
     expect(userTemplatePanelSource).toContain("다시 불러오기");
+  });
+
+  it("keeps secondary template-tab panels folded until the user opens them", () => {
+    // 보조 패널(검증 장면·내 템플릿)은 기본 접힘 — 열릴 때만 마운트한다. 핵심인 씬 템플릿과
+    // 방 만들기는 접힘 없이 바로 보인다.
+    expect(sidebarSource).toContain('data-testid="bg3d-sidebar-verified-scenes-disclosure"');
+    expect(sidebarSource).toContain('data-testid="bg3d-sidebar-user-template-library-disclosure"');
+    expect(sidebarSource).toContain(
+      "const [sidebarVerifiedScenesOpen, setSidebarVerifiedScenesOpen] = useSidebarState(false);",
+    );
+    expect(sidebarSource).toContain(
+      "const [sidebarUserTemplateLibraryOpen, setSidebarUserTemplateLibraryOpen] = useSidebarState(false);",
+    );
+    expect(sidebarSource).toContain("{sidebarVerifiedScenesOpen ? (");
+    expect(sidebarSource).toContain("{sidebarUserTemplateLibraryOpen ? (");
+    expect(sidebarSource).toContain("<StudioBg3dSceneTemplatePanel");
+    expect(sidebarSource).toContain("<StudioBg3dRoomBuilderPanel");
   });
 
   it("keeps the template surface out of initial BG3D activation until its tab opens", () => {

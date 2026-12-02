@@ -90,8 +90,12 @@ describe("studio view zoom", () => {
   });
 
   it("fits the webtoon canvas width with product scale bounds", () => {
-    expect(fitStudioViewToWidth(720, 720, 2.5)).toBe(1);
-    expect(fitStudioViewToWidth(1800, 720, 2.5)).toBe(2.5);
+    // 너비 맞춤은 양쪽에 24px씩 페이스트보드·윤곽선 여백을 둔다 — 페이지가 뷰포트 가장자리에
+    // 딱 붙어 윤곽선이 잘리지 않게 한다. 여백 0을 넘기면 이전 동작이 그대로 나온다.
+    expect(fitStudioViewToWidth(720, 720, 2.5)).toBeCloseTo(672 / 720, 5);
+    expect(fitStudioViewToWidth(1800, 720, 2.5)).toBeCloseTo(1752 / 720, 5);
+    expect(fitStudioViewToWidth(1800, 720, 2.5, 0)).toBe(2.5);
+    expect(fitStudioViewToWidth(1824, 720, 2.5)).toBeCloseTo(1776 / 720, 5);
     expect(fitStudioViewToWidth(36, 720, 2.5)).toBe(0.1);
   });
 
