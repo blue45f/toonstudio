@@ -183,8 +183,8 @@ export async function convertCorporateQuotation(
   organizationId: string,
   quotationId: string,
   input: ConvertCorporateQuotationInput,
-): Promise<{ quotation: CorporateQuotation; conversionNote?: string }> {
-  return api.post<{ quotation: CorporateQuotation; conversionNote?: string }>(
+): Promise<{ quotation: CorporateQuotation }> {
+  return api.post<{ quotation: CorporateQuotation }>(
     orgPath(organizationId, `/${encodeURIComponent(quotationId)}/convert`),
     input,
   );

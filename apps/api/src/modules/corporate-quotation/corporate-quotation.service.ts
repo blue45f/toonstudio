@@ -15,14 +15,15 @@
  * 다시 진행하려면 취소하고 새로 만든다.
  *
  * 전환 대상 검증: 팀 요금제 청구는 결제 완료(DONE)이고 조직
- * 소유인 것만 연결한다. 법인 결제 장부는 main에 아직 없어
- * (0145 브랜치) 법인 결제 전환은 식별자만 연결 고리로 남기고
- * 존재 검증은 0145가 합쳐진 뒤 후속 과제로 남긴다.
+ * 소유인 것만 연결한다. 법인 결제는 확인됨(confirmed)이고 조직
+ * 소유인 것만 연결한다. 존재하지 않거나 다른 조직의 대상은
+ * 찾지 못한 것으로, 확인되지 않은 법인 결제는 상태 충돌로 거절한다.
  */
 import { randomUUID } from "node:crypto";
 
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -509,9 +510,8 @@ export class CorporateQuotationService {
   /**
    * 수락된 견적서를 팀 요금제 청구나 법인 결제로 전환한다.
    * 전환은 연결 고리 기록이다. 팀 요금제 청구는 결제 완료(DONE)
-   * 이고 조직 소유인 것만 연결한다. 법인 결제 장부는 main에 아직
-   * 없어(0145 브랜치) 법인 결제 전환은 식별자만 남기고 존재 검증은
-   * 0145가 합쳐진 뒤 후속 과제로 남긴다. 견적서 1건당 전환 1건만
+   * 이고 조직 소유인 것만 연결하고, 법인 결제는 확인됨(confirmed)
+   * 이고 조직 소유인 것만 연결한다. 견적서 1건당 전환 1건만
    * 기록한다.
    */
   async convertQuotation(
@@ -569,9 +569,6 @@ export class CorporateQuotationService {
     });
     return {
       quotation: projectQuotation(updated, items),
-      conversionNote: targetType === "corporate_payment"
-        ? "법인 결제 장부는 아직 합쳐지지 않아 전환 대상 존재를 확인하지 않았습니다. 0145가 합쳐진 뒤 확인이 필요합니다."
-        : undefined,
     };
   }
 
@@ -587,8 +584,16 @@ export class CorporateQuotationService {
       }
       return;
     }
-    // 법인 결제: 0145 장부가 main에 아직 없어 존재를 확인할 수 없다.
-    // 식별자만 연결 고리로 남긴다.
+    const payment = await this.chargeSource.getCorporatePaymentById(targetId);
+    if (!payment || payment.organizationId !== organizationId) {
+      throw new NotFoundException("전환 대상이 되는 법인 결제를 찾을 수 없어요.");
+    }
+    if (payment.status !== "confirmed") {
+      throw new ConflictException({
+        code: "corporate_quotation_conversion_target_not_confirmed",
+        message: "확인된 법인 결제만 전환할 수 있어요.",
+      });
+    }
   }
 
   // ── 관리자: 견적서 조회·무효화 ───────────────────────────────────

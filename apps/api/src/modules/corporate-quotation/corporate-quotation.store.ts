@@ -5,15 +5,17 @@
  * 테스트는 같은 파일의 인메모리 구현을 쓴다.
  *
  * 전환 대상은 팀 요금제 청구(DONE만, 읽기 전용 원천으로 읽는다)와
- * 법인 결제다. 법인 결제 장부는 main에 아직 없어(0145 브랜치)
- * 전환 대상이 법인 결제일 때는 식별자만 연결 고리로 남기고
- * 존재 검증은 0145가 합쳐진 뒤 후속 과제로 남긴다.
+ * 법인 결제(확인됨만, 읽기 전용 원천으로 읽는다)다.
  */
 import { randomUUID } from "node:crypto";
 
 import { and, asc, desc, eq } from "drizzle-orm";
 
 import { db, dbPool } from "../../platform/database";
+import {
+  corporatePayments,
+  type CorporatePaymentStatus,
+} from "../../platform/database/schema/corporate-billing.schema";
 import {
   corporateQuotationItems,
   corporateQuotations,
@@ -171,11 +173,21 @@ export interface CorporateQuotationTeamChargeRow {
   readonly approvedAt: Date | null;
 }
 
-/** 팀 요금제 청구 읽기 전용 원천. */
+/** 전환 대상이 되는 법인 결제 1건 (확인됨만 연결한다). */
+export interface CorporateQuotationCorporatePaymentRow {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly status: CorporatePaymentStatus;
+}
+
+/** 팀 요금제 청구·법인 결제 읽기 전용 원천. */
 export interface CorporateQuotationChargeSource {
   getTeamChargeByOrderId(
     orderId: string,
   ): Promise<(CorporateQuotationTeamChargeRow & { organizationId: string }) | null>;
+  getCorporatePaymentById(
+    id: string,
+  ): Promise<CorporateQuotationCorporatePaymentRow | null>;
 }
 
 export const dbCorporateQuotationChargeSource: CorporateQuotationChargeSource = {
@@ -196,6 +208,19 @@ export const dbCorporateQuotationChargeSource: CorporateQuotationChargeSource = 
       method: row.method,
       approvedAt: row.approvedAt,
       organizationId: row.organizationId,
+    };
+  },
+  async getCorporatePaymentById(id) {
+    const [row] = await db
+      .select()
+      .from(corporatePayments)
+      .where(eq(corporatePayments.id, id))
+      .limit(1);
+    if (!row) return null;
+    return {
+      id: row.id,
+      organizationId: row.organizationId,
+      status: row.status,
     };
   },
 };
@@ -387,10 +412,11 @@ export class InMemoryCorporateQuotationStore implements CorporateQuotationStore 
   }
 }
 
-/** 테스트용 인메모리 팀 요금제 청구 원천. 운영 코드에서는 db 구현을 쓴다. */
+/** 테스트용 인메모리 팀 요금제 청구·법인 결제 원천. 운영 코드에서는 db 구현을 쓴다. */
 export class InMemoryCorporateQuotationChargeSource
 implements CorporateQuotationChargeSource {
   private charges: (CorporateQuotationTeamChargeRow & { organizationId: string })[] = [];
+  private payments: CorporateQuotationCorporatePaymentRow[] = [];
 
   setCharges(
     charges: readonly (CorporateQuotationTeamChargeRow & { organizationId: string })[],
@@ -398,8 +424,18 @@ implements CorporateQuotationChargeSource {
     this.charges = [...charges];
   }
 
+  setPayments(
+    payments: readonly CorporateQuotationCorporatePaymentRow[],
+  ): void {
+    this.payments = [...payments];
+  }
+
   async getTeamChargeByOrderId(orderId: string) {
     return this.charges.find((row) => row.orderId === orderId) ?? null;
+  }
+
+  async getCorporatePaymentById(id: string) {
+    return this.payments.find((row) => row.id === id) ?? null;
   }
 }
 
