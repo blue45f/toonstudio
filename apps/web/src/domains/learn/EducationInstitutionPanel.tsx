@@ -35,6 +35,12 @@ const LazyEducationClassroomPanel = lazy(() =>
   })),
 );
 
+const LazyEducationLtiPanel = lazy(() =>
+  import("./EducationLtiPanel").then((m) => ({
+    default: m.EducationLtiPanel,
+  })),
+);
+
 const INSTITUTION_KINDS: readonly {
   id: EducationInstitutionKind;
   labelKo: string;
@@ -651,6 +657,10 @@ export function EducationInstitutionPanel({
               </ul>
             )}
           </div>
+
+          <Suspense fallback={null}>
+            <LazyEducationLtiPanel institutionId={selectedInstitution.id} />
+          </Suspense>
         </div>
       )}
 

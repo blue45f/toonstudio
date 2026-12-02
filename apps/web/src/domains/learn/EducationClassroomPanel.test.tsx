@@ -16,6 +16,7 @@ const {
   gradeEducationSubmission,
   markEducationSubmissionPassed,
   saveEducationLessonPlan,
+  postEducationLtiScore,
   getAuthUserId,
   koOnly,
 } = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ const {
   gradeEducationSubmission: vi.fn(),
   markEducationSubmissionPassed: vi.fn(),
   saveEducationLessonPlan: vi.fn(),
+  postEducationLtiScore: vi.fn(),
   getAuthUserId: vi.fn(),
   koOnly: (ko: string) => ko,
 }));
@@ -42,6 +44,7 @@ vi.mock("@/platform/education-client", () => ({
   gradeEducationSubmission,
   markEducationSubmissionPassed,
   saveEducationLessonPlan,
+  postEducationLtiScore,
 }));
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
@@ -294,6 +297,60 @@ describe("EducationClassroomPanel", () => {
         "submission-1",
       ),
     );
+  });
+
+  it("강사는 채점한 제출의 점수를 LMS로 보낼 수 있다", async () => {
+    getAuthUserId.mockReturnValue("instructor-1");
+    fetchEducationClassMembers.mockResolvedValue({
+      items: [member("instructor-1", "instructor")],
+    });
+    fetchEducationSubmissions.mockResolvedValue({
+      items: [
+        {
+          ...SUBMISSION,
+          status: "critiqued",
+          statusLabel: "피드백 완료",
+          grade: {
+            id: "grade-1",
+            submissionId: "submission-1",
+            graderId: "instructor-1",
+            scores: {
+              "direction-composition": 4,
+              "perspective-anatomy": 4,
+              "lineart-pressure": 4,
+              "balloon-readability": 4,
+              "finish-polish": 4,
+            },
+            totalScore: 20,
+            grade: "A",
+            feedback: "구도·마무리 좋아요.",
+            gradedAt: "2026-12-01T11:00:00.000Z",
+          },
+        },
+      ],
+    });
+    postEducationLtiScore.mockResolvedValue({
+      scoreGiven: 80,
+      scoreMaximum: 100,
+      lineitemUrl: "https://canvas.example.edu/api/lti/courses/7/line_items/9",
+      postedAt: "2026-12-02T00:00:00.000Z",
+    });
+    renderPanel();
+
+    await waitFor(() =>
+      expect(screen.getByText("새 과제 배포")).not.toBeNull(),
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "제출 보기" })[0],
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "LMS로 점수 보내기" })).not.toBeNull(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "LMS로 점수 보내기" }));
+    await waitFor(() => {
+      expect(postEducationLtiScore).toHaveBeenCalledWith("submission-1");
+      expect(screen.getByText("LMS에 점수를 보냈어요. 80점 / 100점")).not.toBeNull();
+    });
   });
 
   it("수업 계획을 서버에 저장하고 서버 계획을 이 기기에 불러올 수 있다", async () => {

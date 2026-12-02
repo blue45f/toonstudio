@@ -488,6 +488,8 @@ export class EducationLtiService extends EducationServiceBase {
       id: string;
       platformId: string;
       platformName: string;
+      /** 딥 링킹 항목 URL의 뿌리. 선택 화면이 과제를 가리키는 로그인 URL을 만든다. */
+      loginUrl: string;
       returnUrl: string;
       data: string | null;
       acceptTypes: readonly string[];
@@ -514,6 +516,7 @@ export class EducationLtiService extends EducationServiceBase {
         id: launch.id,
         platformId: platform.id,
         platformName: platform.name,
+        loginUrl: this.toPlatformView(platform).loginUrl,
         returnUrl: launch.deepLinkReturnUrl,
         data: launch.deepLinkData,
         acceptTypes: ["ltiResourceLink"],
