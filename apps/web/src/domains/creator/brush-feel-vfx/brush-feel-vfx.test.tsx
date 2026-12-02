@@ -462,6 +462,52 @@ describe("StudioNibTactileVfxOverlay: Idle 0% CPU rAF · 브리지 · Reduced Mo
     expect(mm.listenerCount()).toBe(0);
   });
 
+  it("showNibCursor=false(라이브 스튜디오 모드)에서는 hover/down/move/up 동안 이중 원형 닙 커서를 0회 그리고 documentScale 입자만 렌더하며 up 시 잔상 커서를 정리한다", () => {
+    installMatchMediaMock(false);
+    const engine = new NibTactileVfxEngine();
+    engine.ingestSample({ x: 80, y: 90, phase: "down", brushId: "graphite-pencil", pressure: 0.7, timestampMs: 10 });
+    expect(engine.hasVisibleCursor()).toBe(true);
+    engine.ingestSample({ x: 80, y: 90, phase: "up", brushId: "graphite-pencil", timestampMs: 30 });
+    expect(engine.hasVisibleCursor()).toBe(false);
+
+    const mockCtx = createMockCanvas2dContext();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      (() => mockCtx) as unknown as typeof HTMLCanvasElement.prototype.getContext,
+    );
+    const queued = new Map<number, FrameRequestCallback>();
+    let seq = 1;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
+      const id = seq++;
+      queued.set(id, cb);
+      return id;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id: number) => {
+      queued.delete(id);
+    });
+
+    const { container, unmount } = render(
+      <StudioNibTactileVfxOverlay width={600} height={400} documentScale={1.5} dpr={1} showNibCursor={false} />,
+    );
+    const canvas = container.querySelector('[data-studio-nib-vfx-overlay="true"]');
+    expect(canvas?.getAttribute("data-nib-vfx-cursor-enabled")).toBe("false");
+
+    act(() => {
+      emitStudioNibVfxSample({ x: 40, y: 50, phase: "hover", brushId: "gpen", timestampMs: 1 });
+      emitStudioNibVfxSample({ x: 60, y: 70, phase: "down", brushId: "graphite-pencil", pressure: 0.8, timestampMs: 10 });
+      emitStudioNibVfxSample({ x: 95, y: 82, phase: "move", brushId: "graphite-pencil", pressure: 0.8, timestampMs: 26 });
+      emitStudioNibVfxSample({ x: 95, y: 82, phase: "up", brushId: "graphite-pencil", timestampMs: 42 });
+    });
+
+    const firstFrame = queued.values().next().value as FrameRequestCallback | undefined;
+    expect(firstFrame).toBeTypeOf("function");
+    firstFrame?.(60);
+
+    expect(mockCtx.setTransform).toHaveBeenCalledWith(1.5, 0, 0, 1.5, 0, 0);
+    expect(mockCtx.fillRect).toHaveBeenCalled();
+    expect(mockCtx.ellipse).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it("소유 파일은 배럴 금지 · 줄 수 상한 · 원시 색상 0건 · transition-all 0건 · 영속 KV 미사용 위생 계약을 준수한다", () => {
     const dir = path.resolve(process.cwd(), "apps/web/src/domains/creator/brush-feel-vfx");
     expect(existsSync(path.join(dir, "index.ts"))).toBe(false);

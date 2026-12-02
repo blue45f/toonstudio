@@ -29,6 +29,7 @@ import {
   shouldActivateStudioStrokeFocusForPointer,
 } from "../studio-stroke-focus-activity";
 import { routeStudioDrawingPracticeStroke } from "../studio-drawing-practice-runtime";
+import { CANVAS_W } from "../studio-assets";
 import { uid } from "../studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
 import { createStudioLinked3dCorrectionProvenance } from "../studio-linked-3d-render-document";
@@ -357,6 +358,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
         timestampMs: pointerSample.timeStamp,
         brushId: activeCatalogBrush.id || brush,
         drawMode: strokeDrawMode,
+        canvasWidthPx: CANVAS_W,
       };
       if (liveFoleyBridge) {
         liveFoleyBridge.studioLiveStrokeFoley.onStrokeStart(foleyStart);

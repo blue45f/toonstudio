@@ -164,6 +164,7 @@ import {
 } from "./studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
 import type { StudioLassoFillDragSession } from "./studio-lasso-fill-gesture";
 import { bindStudioCuttoonStagePointers } from "./studio-cuttoon-editor/studio-cuttoon-stage-pointers";
+import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-cuttoon-editor/studio-foley-tool-gesture";
 import { bindStudioDrawLiveSurfaces } from "./studio-cuttoon-editor/studio-live-surface-start";
 import { isLayerMetadataPatch } from "./studio-cuttoon-editor/studio-layer-metadata-patch";
 import {
@@ -14161,6 +14162,7 @@ const puppetWarpArmed =
           setAutosaveRetryNonce((current) => current + 1);
           setHasPendingOverlayCommit(false);
           setHasUndonePendingOverlay(true);
+          triggerStudioUiMicroFoleyIfLoaded("undo");
         },
         persist: (stablePages) =>
           persistPendingStrokeEmergencyAutosaveRef.current("pointerup", stablePages),
@@ -14179,6 +14181,7 @@ const puppetWarpArmed =
     if (undoEntry?.kind === "sidecar") {
       if (!restoreStudioSidecarDocument(undoEntry, "undo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
+      triggerStudioUiMicroFoleyIfLoaded("undo");
       announceDrawingShortcut(
         `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했어요`
       );
@@ -14223,6 +14226,7 @@ const puppetWarpArmed =
     // 앞세워 저널과 `pagesHi` 를 어긋나게 하면 안 된다.
     if (nextIndex !== undoIndex) {
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
+      triggerStudioUiMicroFoleyIfLoaded("undo");
     }
     setPagesHi(nextIndex);
   }
@@ -14283,6 +14287,7 @@ const puppetWarpArmed =
           setHasPendingOverlayCommit(true);
           syncPendingStrokeSignal();
           setUnloadGuardArmed(true);
+          triggerStudioUiMicroFoleyIfLoaded("redo");
         },
         showOverlay: (ids) => liveRetainedMediaOverlayRendererRef.current.showSettledPixels(ids),
         showEraser: (stroke) => {
@@ -14306,6 +14311,7 @@ const puppetWarpArmed =
     if (redoEntry?.kind === "sidecar") {
       if (!restoreStudioSidecarDocument(redoEntry, "redo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
+      triggerStudioUiMicroFoleyIfLoaded("redo");
       announceDrawingShortcut(
         `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했어요`
       );
@@ -14331,6 +14337,7 @@ const puppetWarpArmed =
       resetTransientInkPresentationForHistoryTransition();
       recordStudioHistoryUndoRedo("redo", nextSnapshot, nextIndex);
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
+      triggerStudioUiMicroFoleyIfLoaded("redo");
     }
     setPagesHi(nextIndex);
   };
@@ -14840,7 +14847,9 @@ const puppetWarpArmed =
   function addSticker(emoji: string, at?: { x: number; y: number }) {
     setMenu(null);
     const [cx, cy] = spawnCenter({ width: 80, height: 80, margin: 8 }, at);
-    addEl({ id: uid(), type: "sticker", text: emoji, x: cx - 40, y: cy - 40, fontSize: 96, rotation: 0 });
+    if (addEl({ id: uid(), type: "sticker", text: emoji, x: cx - 40, y: cy - 40, fontSize: 96, rotation: 0 })) {
+      triggerStudioUiMicroFoleyIfLoaded("stamp");
+    }
   }
   // 효과음 프리셋 삽입 — studio-sfx-presets의 무드별 스타일(색·외곽선·그라디언트·기울기)을
   // 그대로 적용한다. 위치만 중앙으로 잡고 나머지 시각 필드는 createSfxTextConfig가 채운다.
@@ -17343,6 +17352,10 @@ const puppetWarpArmed =
     const next = nextTool === "draw"
       ? { tool: "draw" as const, drawMode: targetMode ?? drawModeRef.current }
       : { tool: "select" as const };
+    const toolChanged = tool !== next.tool || (next.tool === "draw" && drawModeRef.current !== next.drawMode);
+    if (source === "command" && toolChanged) {
+      triggerStudioUiMicroFoleyIfLoaded("tool-switch");
+    }
     return executeStudioPrimaryCanvasToolTransition(
       {
         current: tool === "draw"

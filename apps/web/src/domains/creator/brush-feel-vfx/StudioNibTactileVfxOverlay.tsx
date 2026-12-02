@@ -212,6 +212,7 @@ export interface StudioNibTactileVfxOverlayProps {
   readonly left?: number;
   readonly top?: number;
   readonly dpr?: number;
+  readonly documentScale?: number;
   readonly flipX?: boolean;
   readonly mode?: NibTactileVfxMode;
   readonly showNibCursor?: boolean;
@@ -222,7 +223,7 @@ export interface StudioNibTactileVfxOverlayProps {
 
 /** 라이브 뷰포트 전용 필기감 이펙트 Canvas 2D 오버레이 (비출력 · 유휴 시 rAF 0% CPU). */
 export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverlay({
-  width, height, left, top, dpr, flipX = false, mode: modeProp,
+  width, height, left, top, dpr, documentScale = 1, flipX = false, mode: modeProp,
   showNibCursor = true, reducedMotionOverride, className, onEngineReady,
 }: StudioNibTactileVfxOverlayProps = {}): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -232,6 +233,7 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
   const rafIdRef = useRef<number | null>(null);
   const lastFrameMsRef = useRef<number>(0);
   const sizeRef = useRef<{ w: number; h: number; dpr: number }>({ w: 0, h: 0, dpr: 1 });
+  const documentScaleRef = useRef<number>(Number.isFinite(documentScale) && documentScale > 0 ? documentScale : 1);
   const showCursorRef = useRef<boolean>(showNibCursor);
 
   const [bridgeMode, setBridgeMode] = useState<NibTactileVfxMode>(() => getStudioNibVfxMode());
@@ -242,6 +244,7 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
   const effectiveMode = resolveEffectiveNibVfxMode(requestedMode, prefersReducedMotion);
 
   useEffect(() => { showCursorRef.current = showNibCursor; }, [showNibCursor]);
+  useEffect(() => { documentScaleRef.current = Number.isFinite(documentScale) && documentScale > 0 ? documentScale : 1; }, [documentScale]);
   useEffect(() => { onEngineReadyRef.current = onEngineReady; }, [onEngineReady]);
 
   useEffect(() => {
@@ -288,18 +291,18 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
     engineRef.current = engine;
     onEngineReadyRef.current?.(engine);
 
-    const getCtx = (): CanvasRenderingContext2D | null => {
+    const clearAndPrepareCtx = (): CanvasRenderingContext2D | null => {
       const ctx = canvas?.getContext("2d") ?? null;
-      if (ctx && typeof ctx.setTransform === "function") {
-        const s = sizeRef.current.dpr;
+      if (!ctx || !canvas) return null;
+      if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width || sizeRef.current.w, canvas.height || sizeRef.current.h);
+      if (typeof ctx.setTransform === "function") {
+        const s = sizeRef.current.dpr * documentScaleRef.current;
         ctx.setTransform(s, 0, 0, s, 0, 0);
       }
       return ctx;
     };
-    const clearCanvas = (): void => {
-      const ctx = getCtx();
-      if (ctx && canvas) ctx.clearRect(0, 0, sizeRef.current.w || canvas.width, sizeRef.current.h || canvas.height);
-    };
+    const clearCanvas = (): void => { void clearAndPrepareCtx(); };
     const stopLoop = (): void => {
       if (rafIdRef.current !== null && typeof window !== "undefined") {
         window.cancelAnimationFrame(rafIdRef.current);
@@ -309,9 +312,8 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
       if (canvas) canvas.dataset.nibVfxLoopActive = "false";
     };
     const paintFrame = (): void => {
-      const ctx = getCtx();
-      if (!ctx || !canvas) return;
-      ctx.clearRect(0, 0, sizeRef.current.w || canvas.width, sizeRef.current.h || canvas.height);
+      const ctx = clearAndPrepareCtx();
+      if (!ctx) return;
       drawNibTactileVfxFrame(ctx, engine, paletteRef.current, showCursorRef.current);
     };
     const tick = (nowMs: number): void => {
@@ -366,7 +368,11 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
       lastFrameMsRef.current = 0;
       if (canvas) {
         canvas.dataset.nibVfxLoopActive = "false";
-        canvas.getContext("2d")?.clearRect(0, 0, sizeRef.current.w || canvas.width, sizeRef.current.h || canvas.height);
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width || sizeRef.current.w, canvas.height || sizeRef.current.h);
+        }
       }
     }
   }, [requestedMode, prefersReducedMotion, effectiveMode]);
@@ -390,6 +396,7 @@ export const StudioNibTactileVfxOverlay = memo(function StudioNibTactileVfxOverl
       data-nib-vfx-requested-mode={requestedMode}
       data-nib-vfx-reduced-motion={prefersReducedMotion ? "true" : "false"}
       data-nib-vfx-non-export={NON_EXPORT_OVERLAY_POLICY.nonExportOnly ? "true" : "false"}
+      data-nib-vfx-cursor-enabled={showNibCursor ? "true" : "false"}
       data-nib-vfx-loop-active="false"
       className={
         className ??
