@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -186,6 +187,46 @@ export class EducationController {
     @Param("institutionId") institutionId: string,
   ) {
     return this.canvas.disableCanvasConnection(userId, institutionId);
+  }
+
+  @Post("education/institutions/:institutionId/canvas-rubric-mappings")
+  setCanvasRubricMappings(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.setCanvasRubricMappings(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/canvas-rubric-mappings")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listCanvasRubricMappings(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Query("canvasCourseId") canvasCourseId: string | undefined,
+    @Query("canvasAssignmentId") canvasAssignmentId: string | undefined,
+  ) {
+    return this.canvas.listCanvasRubricMappings(
+      userId,
+      institutionId,
+      canvasCourseId,
+      canvasAssignmentId,
+    );
+  }
+
+  @Delete(
+    "education/institutions/:institutionId/canvas-rubric-mappings/:mappingId",
+  )
+  deleteCanvasRubricMapping(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Param("mappingId") mappingId: string,
+  ) {
+    return this.canvas.deleteCanvasRubricMapping(
+      userId,
+      institutionId,
+      mappingId,
+    );
   }
 
   @Post("education/submissions/:submissionId/canvas-feedback")

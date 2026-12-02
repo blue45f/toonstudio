@@ -432,4 +432,306 @@ describe("교육 Canvas 피드백 연동 서비스", () => {
     );
     expect(delivery.status).toBe("sent");
   });
+
+describe("교육 Canvas 루브릭 매핑", () => {
+  beforeEach(() => {
+    process.env.EDUCATION_CANVAS_ENCRYPTION_KEY = TEST_KEY_BASE64;
+  });
+
+  afterEach(() => {
+    delete process.env.EDUCATION_CANVAS_ENCRYPTION_KEY;
+  });
+
+  const MAPPING_BODY = {
+    canvasCourseId: "12",
+    canvasAssignmentId: "34",
+    mappings: [
+      {
+        axis: "direction-composition",
+        criterionId: "crit-1",
+        pointsPossible: 5,
+      },
+      {
+        axis: "perspective-anatomy",
+        criterionId: "crit-2",
+        pointsPossible: 10,
+      },
+    ],
+  };
+
+  it("기관 소유자가 루브릭 매핑을 저장하고 조회할 수 있다", async () => {
+    const { institutions, canvas } = setup();
+    const { institution } = await institutions.createInstitution(OWNER, {
+      name: "서울 만화 학원",
+      kind: "academy",
+    });
+    const { mappings } = await canvas.setCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      MAPPING_BODY,
+    );
+    expect(mappings).toHaveLength(2);
+    expect(mappings[0]).toMatchObject({
+      axis: "direction-composition",
+      criterionId: "crit-1",
+      pointsPossible: 5,
+    });
+    expect(mappings[1]).toMatchObject({
+      axis: "perspective-anatomy",
+      criterionId: "crit-2",
+      pointsPossible: 10,
+    });
+    const listed = await canvas.listCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      "12",
+      "34",
+    );
+    expect(listed.mappings).toHaveLength(2);
+    expect(listed.mappings.map((row) => row.axis)).toEqual([
+      "direction-composition",
+      "perspective-anatomy",
+    ]);
+  });
+
+  it("같은 축을 다시 저장하면 기준 식별자·만점이 갱신된다", async () => {
+    const { institutions, canvas } = setup();
+    const { institution } = await institutions.createInstitution(OWNER, {
+      name: "서울 만화 학원",
+      kind: "academy",
+    });
+    await canvas.setCanvasRubricMappings(OWNER, institution.id, MAPPING_BODY);
+    const { mappings } = await canvas.setCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      {
+        canvasCourseId: "12",
+        canvasAssignmentId: "34",
+        mappings: [
+          {
+            axis: "direction-composition",
+            criterionId: "crit-9",
+            pointsPossible: 10,
+          },
+        ],
+      },
+    );
+    expect(mappings).toHaveLength(1);
+    expect(mappings[0]).toMatchObject({
+      axis: "direction-composition",
+      criterionId: "crit-9",
+      pointsPossible: 10,
+    });
+    const listed = await canvas.listCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      "12",
+      "34",
+    );
+    expect(listed.mappings).toHaveLength(2);
+  });
+
+  it("기준 식별자를 비우면 해당 축 매핑이 지워진다", async () => {
+    const { institutions, canvas } = setup();
+    const { institution } = await institutions.createInstitution(OWNER, {
+      name: "서울 만화 학원",
+      kind: "academy",
+    });
+    await canvas.setCanvasRubricMappings(OWNER, institution.id, MAPPING_BODY);
+    await canvas.setCanvasRubricMappings(OWNER, institution.id, {
+      canvasCourseId: "12",
+      canvasAssignmentId: "34",
+      mappings: [{ axis: "direction-composition", criterionId: "" }],
+    });
+    const listed = await canvas.listCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      "12",
+      "34",
+    );
+    expect(listed.mappings).toHaveLength(1);
+    expect(listed.mappings[0]?.axis).toBe("perspective-anatomy");
+  });
+
+  it("학생은 루브릭 매핑을 관리할 수 없다", async () => {
+    const { institutions, assignments, canvas } = setup();
+    const { institution } = await setupGradedSubmission(
+      institutions,
+      assignments,
+    );
+    await expect(
+      canvas.setCanvasRubricMappings(STUDENT_1, institution.id, MAPPING_BODY),
+    ).rejects.toThrow("Canvas 연결을 찾을 수 없어요.");
+    await expect(
+      canvas.listCanvasRubricMappings(STUDENT_1, institution.id, "12", "34"),
+    ).rejects.toThrow("Canvas 연결을 찾을 수 없어요.");
+  });
+
+  it("잘못된 축·기준 식별자·만점은 거부한다", async () => {
+    const { institutions, canvas } = setup();
+    const { institution } = await institutions.createInstitution(OWNER, {
+      name: "서울 만화 학원",
+      kind: "academy",
+    });
+    await expect(
+      canvas.setCanvasRubricMappings(OWNER, institution.id, {
+        canvasCourseId: "12",
+        canvasAssignmentId: "34",
+        mappings: [{ axis: "unknown-axis", criterionId: "crit-1" }],
+      }),
+    ).rejects.toThrow("루브릭 축이 올바르지 않거나 중복됐어요.");
+    await expect(
+      canvas.setCanvasRubricMappings(OWNER, institution.id, {
+        canvasCourseId: "12",
+        canvasAssignmentId: "34",
+        mappings: [
+          { axis: "direction-composition", criterionId: "a b" },
+        ],
+      }),
+    ).rejects.toThrow("Canvas 기준 식별자는 공백 없는 문자열로 입력해 주세요.");
+    await expect(
+      canvas.setCanvasRubricMappings(OWNER, institution.id, {
+        canvasCourseId: "12",
+        canvasAssignmentId: "34",
+        mappings: [
+          {
+            axis: "direction-composition",
+            criterionId: "crit-1",
+            pointsPossible: 0,
+          },
+        ],
+      }),
+    ).rejects.toThrow("기준 만점은 0.5~100 사이의 숫자로 입력해 주세요.");
+    await expect(
+      canvas.setCanvasRubricMappings(OWNER, institution.id, {
+        canvasCourseId: "abc",
+        canvasAssignmentId: "34",
+        mappings: [
+          { axis: "direction-composition", criterionId: "crit-1" },
+        ],
+      }),
+    ).rejects.toThrow("Canvas 과정·과제 식별자는 숫자여야 해요.");
+  });
+
+  it("매핑을 삭제할 수 있고 다른 기관 매핑은 지울 수 없다", async () => {
+    const { institutions, canvas } = setup();
+    const { institution } = await institutions.createInstitution(OWNER, {
+      name: "서울 만화 학원",
+      kind: "academy",
+    });
+    const { institution: other } = await institutions.createInstitution(
+      OWNER,
+      { name: "부산 만화 학원", kind: "academy" },
+    );
+    const { mappings } = await canvas.setCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      MAPPING_BODY,
+    );
+    const target = mappings[0];
+    if (!target) throw new Error("test setup failed: mapping not found");
+    await expect(
+      canvas.deleteCanvasRubricMapping(OWNER, other.id, target.id),
+    ).rejects.toThrow("Canvas 루브릭 매핑을 찾을 수 없어요.");
+    const { deleted } = await canvas.deleteCanvasRubricMapping(
+      OWNER,
+      institution.id,
+      target.id,
+    );
+    expect(deleted).toBe(true);
+    const listed = await canvas.listCanvasRubricMappings(
+      OWNER,
+      institution.id,
+      "12",
+      "34",
+    );
+    expect(listed.mappings).toHaveLength(1);
+  });
+
+  it("매핑이 있으면 코멘트와 rubric_assessment를 같은 호출로 보낸다", async () => {
+    const fetchImpl = vi.fn(async () => canvasOkResponse());
+    const { institutions, assignments, canvas } = setup(
+      fetchImpl as unknown as typeof fetch,
+    );
+    const { institution, submission } = await setupGradedSubmission(
+      institutions,
+      assignments,
+    );
+    await canvas.connectCanvas(OWNER, institution.id, {
+      canvasBaseUrl: "https://school.instructure.com",
+      apiToken: "token-1",
+    });
+    await canvas.setCanvasRubricMappings(OWNER, institution.id, MAPPING_BODY);
+    const { delivery } = await canvas.sendCanvasFeedback(
+      INSTRUCTOR,
+      submission.id,
+      CANVAS_IDS,
+    );
+    expect(delivery.status).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [, init] = fetchImpl.mock.calls[0] as [
+      string,
+      RequestInit & { body: URLSearchParams },
+    ];
+    expect(init.body.get("comment[text_comment]")).toContain(
+      "[ToonStudio 피드백] 등급 A · 합계 21/25점",
+    );
+    expect(init.body.get("rubric_assessment[crit-1][points]")).toBe("4");
+    expect(init.body.get("rubric_assessment[crit-1][comments]")).toBe(
+      "연출 · 구성 4/5",
+    );
+    // 만점 10인 기준은 4/5점을 8점으로 환산한다.
+    expect(init.body.get("rubric_assessment[crit-2][points]")).toBe("8");
+    expect(init.body.get("rubric_assessment[crit-2][comments]")).toBe(
+      "투시 · 인체 4/5",
+    );
+    // 매핑되지 않은 축은 보내지 않는다.
+    expect(init.body.toString()).not.toContain("finish-polish");
+  });
+
+  it("매핑이 없으면 코멘트만 보낸다", async () => {
+    const fetchImpl = vi.fn(async () => canvasOkResponse());
+    const { institutions, assignments, canvas } = setup(
+      fetchImpl as unknown as typeof fetch,
+    );
+    const { institution, submission } = await setupGradedSubmission(
+      institutions,
+      assignments,
+    );
+    await canvas.connectCanvas(OWNER, institution.id, {
+      canvasBaseUrl: "https://school.instructure.com",
+      apiToken: "token-1",
+    });
+    await canvas.sendCanvasFeedback(INSTRUCTOR, submission.id, CANVAS_IDS);
+    const [, init] = fetchImpl.mock.calls[0] as [
+      string,
+      RequestInit & { body: URLSearchParams },
+    ];
+    expect(init.body.toString()).not.toContain("rubric_assessment");
+  });
+
+  it("매핑을 바꾼 뒤에는 같은 채점을 다시 보낼 수 있다", async () => {
+    const fetchImpl = vi.fn(async () => canvasOkResponse());
+    const { institutions, assignments, canvas } = setup(
+      fetchImpl as unknown as typeof fetch,
+    );
+    const { institution, submission } = await setupGradedSubmission(
+      institutions,
+      assignments,
+    );
+    await canvas.connectCanvas(OWNER, institution.id, {
+      canvasBaseUrl: "https://school.instructure.com",
+      apiToken: "token-1",
+    });
+    await canvas.sendCanvasFeedback(INSTRUCTOR, submission.id, CANVAS_IDS);
+    await canvas.setCanvasRubricMappings(OWNER, institution.id, MAPPING_BODY);
+    const { delivery } = await canvas.sendCanvasFeedback(
+      INSTRUCTOR,
+      submission.id,
+      CANVAS_IDS,
+    );
+    expect(delivery.status).toBe("sent");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+});
 });
