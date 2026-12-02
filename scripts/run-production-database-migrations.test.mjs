@@ -1518,7 +1518,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "customer_support_ai_attempt",
     "customer_support_conversation",
     "customer_support_message",
-    "education_assignment", "education_canvas_connection", "education_canvas_feedback_delivery",
+    "education_assignment", "education_canvas_connection", "education_canvas_feedback_delivery", "education_canvas_rubric_mapping",
     "education_class", "education_class_invite", "education_class_member",
     "education_grade", "education_institution", "education_lesson_plan", "education_license_ledger",
     "education_lti_context", "education_lti_launch", "education_lti_platform", "education_lti_resource_link",
@@ -2165,7 +2165,7 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
   // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
   // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
-  // 매니페스트는 0150까지 등록돼 있다.
+  // 매니페스트는 0151까지 등록돼 있다.
   const sql = readFileSync(
     new URL(
       "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",

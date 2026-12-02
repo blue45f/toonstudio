@@ -16,9 +16,6 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../../platform/database";
 import {
   educationAssignments,
-  educationCanvasConnections,
-  educationCanvasFeedbackDeliveries,
-  educationCanvasRubricMappings,
   educationClasses,
   educationClassInvites,
   educationClassMembers,
@@ -26,14 +23,11 @@ import {
   educationInstitutions,
   educationLessonPlans,
   educationLicenseLedger,
-  educationPortfolioExports,
   educationSubmissions,
 } from "../../platform/database/schema/education.schema";
 import { isAdminUser } from "../../server/app-config";
 import type {
   EducationAssignmentStatus,
-  EducationCanvasConnectionStatus,
-  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,
@@ -42,13 +36,28 @@ import type {
   EducationInstitutionStatus,
   EducationLessonPlanDocument,
   EducationLicenseStatus,
-  EducationPortfolioExportKind,
-  EducationPortfolioExportStatus,
-  EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
   EducationSubmissionStatus,
 } from "./education.policy";
+import {
+  dbEducationIntegrationStore,
+  type EducationCanvasConnectionRecord,
+  type EducationCanvasFeedbackDeliveryRecord,
+  type EducationCanvasRubricMappingRecord,
+  type EducationIntegrationStore,
+  type EducationPortfolioExportRecord,
+  type Stamped,
+} from "./education-integrations.store";
+
+export type {
+  EducationCanvasConnectionRecord,
+  EducationCanvasFeedbackDeliveryRecord,
+  EducationCanvasRubricMappingRecord,
+  EducationIntegrationStore,
+  EducationPortfolioExportRecord,
+  Stamped,
+};
 
 /** 관리자 여부 확인 seam. 테스트는 이 인터페이스를 주입한다. */
 export interface EducationAdminAccess {
@@ -173,70 +182,7 @@ export interface EducationLicenseLedgerRecord {
   readonly updatedAt: Date;
 }
 
-export interface EducationCanvasConnectionRecord {
-  readonly id: string;
-  readonly institutionId: string;
-  readonly canvasBaseUrl: string;
-  readonly apiTokenEncrypted: string;
-  readonly status: EducationCanvasConnectionStatus;
-  readonly createdBy: string;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
-
-export interface EducationCanvasFeedbackDeliveryRecord {
-  readonly id: string;
-  readonly gradeId: string;
-  readonly submissionId: string;
-  readonly canvasCourseId: string;
-  readonly canvasAssignmentId: string;
-  readonly canvasUserId: string;
-  readonly feedbackHash: string;
-  readonly status: EducationCanvasFeedbackDeliveryStatus;
-  readonly canvasCommentId: string | null;
-  readonly errorMessage: string;
-  readonly attemptedAt: Date;
-  readonly sentAt: Date | null;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
-
-export interface EducationPortfolioExportRecord {
-  readonly id: string;
-  readonly classId: string;
-  readonly studentId: string | null;
-  readonly requestedBy: string;
-  readonly kind: EducationPortfolioExportKind;
-  readonly assignmentIds: readonly string[] | null;
-  readonly fromWeek: number | null;
-  readonly toWeek: number | null;
-  readonly status: EducationPortfolioExportStatus;
-  readonly fileSha256: string | null;
-  readonly fileSizeBytes: number | null;
-  readonly fileBytes: Uint8Array | null;
-  readonly error: string;
-  readonly expiresAt: Date | null;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
-
-/** Canvas 루브릭 기준 매핑 1행 — 기관의 Canvas 과제마다 5축 중 한 축을 연결한다. */
-export interface EducationCanvasRubricMappingRecord {
-  readonly id: string;
-  readonly institutionId: string;
-  readonly canvasCourseId: string;
-  readonly canvasAssignmentId: string;
-  readonly axis: EducationRubricAxis;
-  readonly criterionId: string;
-  readonly pointsPossible: number;
-  readonly createdBy: string;
-  readonly createdAt: Date;
-  readonly updatedAt: Date;
-}
-
-export type Stamped<T> = Omit<T, "createdAt" | "updatedAt"> & { id: string };
-
-export interface EducationStore {
+export interface EducationStore extends EducationIntegrationStore {
   createInstitution(
     record: Stamped<EducationInstitutionRecord>,
   ): Promise<EducationInstitutionRecord>;
@@ -346,57 +292,6 @@ export interface EducationStore {
     id: string,
     patch: Partial<EducationLicenseLedgerRecord>,
   ): Promise<EducationLicenseLedgerRecord | null>;
-
-  getCanvasConnectionByInstitution(
-    institutionId: string,
-  ): Promise<EducationCanvasConnectionRecord | null>;
-  createCanvasConnection(
-    record: Stamped<EducationCanvasConnectionRecord>,
-  ): Promise<EducationCanvasConnectionRecord>;
-  updateCanvasConnection(
-    id: string,
-    patch: Partial<EducationCanvasConnectionRecord>,
-  ): Promise<EducationCanvasConnectionRecord | null>;
-
-  findSentCanvasDelivery(
-    gradeId: string,
-    feedbackHash: string,
-  ): Promise<EducationCanvasFeedbackDeliveryRecord | null>;
-  createCanvasDelivery(
-    record: Stamped<EducationCanvasFeedbackDeliveryRecord>,
-  ): Promise<EducationCanvasFeedbackDeliveryRecord>;
-  listCanvasDeliveriesBySubmission(
-    submissionId: string,
-  ): Promise<EducationCanvasFeedbackDeliveryRecord[]>;
-
-  createPortfolioExport(
-    record: Stamped<EducationPortfolioExportRecord>,
-  ): Promise<EducationPortfolioExportRecord>;
-  getPortfolioExport(
-    id: string,
-  ): Promise<EducationPortfolioExportRecord | null>;
-  listPortfolioExportsByClass(
-    classId: string,
-  ): Promise<EducationPortfolioExportRecord[]>;
-  updatePortfolioExport(
-    id: string,
-    patch: Partial<EducationPortfolioExportRecord>,
-  ): Promise<EducationPortfolioExportRecord | null>;
-
-  upsertCanvasRubricMapping(
-    record: Stamped<EducationCanvasRubricMappingRecord>,
-  ): Promise<EducationCanvasRubricMappingRecord>;
-  listCanvasRubricMappings(
-    institutionId: string,
-    canvasCourseId: string,
-    canvasAssignmentId: string,
-  ): Promise<EducationCanvasRubricMappingRecord[]>;
-  getCanvasRubricMapping(
-    id: string,
-  ): Promise<EducationCanvasRubricMappingRecord | null>;
-  deleteCanvasRubricMapping(
-    id: string,
-  ): Promise<EducationCanvasRubricMappingRecord | null>;
 }
 
 export const dbEducationStore: EducationStore = {
@@ -703,150 +598,7 @@ export const dbEducationStore: EducationStore = {
     return row ?? null;
   },
 
-  async getCanvasConnectionByInstitution(institutionId) {
-    const [row] = await db
-      .select()
-      .from(educationCanvasConnections)
-      .where(eq(educationCanvasConnections.institutionId, institutionId))
-      .limit(1);
-    return row ?? null;
-  },
-  async createCanvasConnection(record) {
-    const now = new Date();
-    const [row] = await db
-      .insert(educationCanvasConnections)
-      .values({ ...record, createdAt: now, updatedAt: now })
-      .returning();
-    if (!row) throw new Error("education_canvas_connection_create_failed");
-    return row;
-  },
-  async updateCanvasConnection(id, patch) {
-    const [row] = await db
-      .update(educationCanvasConnections)
-      .set({ ...patch, updatedAt: new Date() })
-      .where(eq(educationCanvasConnections.id, id))
-      .returning();
-    return row ?? null;
-  },
-
-  async findSentCanvasDelivery(gradeId, feedbackHash) {
-    const [row] = await db
-      .select()
-      .from(educationCanvasFeedbackDeliveries)
-      .where(
-        and(
-          eq(educationCanvasFeedbackDeliveries.gradeId, gradeId),
-          eq(educationCanvasFeedbackDeliveries.feedbackHash, feedbackHash),
-          eq(educationCanvasFeedbackDeliveries.status, "sent"),
-        ),
-      )
-      .limit(1);
-    return row ?? null;
-  },
-  async createCanvasDelivery(record) {
-    const now = new Date();
-    const [row] = await db
-      .insert(educationCanvasFeedbackDeliveries)
-      .values({ ...record, createdAt: now, updatedAt: now })
-      .returning();
-    if (!row) throw new Error("education_canvas_delivery_create_failed");
-    return row;
-  },
-  async listCanvasDeliveriesBySubmission(submissionId) {
-    return db
-      .select()
-      .from(educationCanvasFeedbackDeliveries)
-      .where(eq(educationCanvasFeedbackDeliveries.submissionId, submissionId))
-      .orderBy(desc(educationCanvasFeedbackDeliveries.createdAt));
-  },
-
-  async createPortfolioExport(record) {
-    const now = new Date();
-    const [row] = await db
-      .insert(educationPortfolioExports)
-      .values({ ...record, createdAt: now, updatedAt: now })
-      .returning();
-    if (!row) throw new Error("education_portfolio_export_create_failed");
-    return row;
-  },
-  async getPortfolioExport(id) {
-    const [row] = await db
-      .select()
-      .from(educationPortfolioExports)
-      .where(eq(educationPortfolioExports.id, id))
-      .limit(1);
-    return row ?? null;
-  },
-  async listPortfolioExportsByClass(classId) {
-    return db
-      .select()
-      .from(educationPortfolioExports)
-      .where(eq(educationPortfolioExports.classId, classId))
-      .orderBy(desc(educationPortfolioExports.createdAt));
-  },
-  async updatePortfolioExport(id, patch) {
-    const [row] = await db
-      .update(educationPortfolioExports)
-      .set({ ...patch, updatedAt: new Date() })
-      .where(eq(educationPortfolioExports.id, id))
-      .returning();
-    return row ?? null;
-  },
-
-  async upsertCanvasRubricMapping(record) {
-    const now = new Date();
-    const [row] = await db
-      .insert(educationCanvasRubricMappings)
-      .values({ ...record, createdAt: now, updatedAt: now })
-      .onConflictDoUpdate({
-        target: [
-          educationCanvasRubricMappings.institutionId,
-          educationCanvasRubricMappings.canvasCourseId,
-          educationCanvasRubricMappings.canvasAssignmentId,
-          educationCanvasRubricMappings.axis,
-        ],
-        set: {
-          criterionId: record.criterionId,
-          pointsPossible: record.pointsPossible,
-          updatedAt: now,
-        },
-      })
-      .returning();
-    if (!row) throw new Error("education_canvas_rubric_mapping_upsert_failed");
-    return row;
-  },
-  async listCanvasRubricMappings(
-    institutionId,
-    canvasCourseId,
-    canvasAssignmentId,
-  ) {
-    return db
-      .select()
-      .from(educationCanvasRubricMappings)
-      .where(
-        and(
-          eq(educationCanvasRubricMappings.institutionId, institutionId),
-          eq(educationCanvasRubricMappings.canvasCourseId, canvasCourseId),
-          eq(educationCanvasRubricMappings.canvasAssignmentId, canvasAssignmentId),
-        ),
-      )
-      .orderBy(asc(educationCanvasRubricMappings.axis));
-  },
-  async getCanvasRubricMapping(id) {
-    const [row] = await db
-      .select()
-      .from(educationCanvasRubricMappings)
-      .where(eq(educationCanvasRubricMappings.id, id))
-      .limit(1);
-    return row ?? null;
-  },
-  async deleteCanvasRubricMapping(id) {
-    const [row] = await db
-      .delete(educationCanvasRubricMappings)
-      .where(eq(educationCanvasRubricMappings.id, id))
-      .returning();
-    return row ?? null;
-  },
+  ...dbEducationIntegrationStore,
 };
 
 export function createEducationId(): string {

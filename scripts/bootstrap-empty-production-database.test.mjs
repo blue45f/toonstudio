@@ -542,6 +542,7 @@ describe("bootstrap SQL and repository contract", () => {
       "0148_education_lti",
       "0149_education_canvas_feedback",
       "0150_education_portfolio_export",
+      "0151_education_canvas_rubric_mapping",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

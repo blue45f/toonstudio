@@ -169,7 +169,7 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "customer_support_ai_attempt",
   "customer_support_conversation",
   "customer_support_message",
-  "education_assignment", "education_canvas_connection", "education_canvas_feedback_delivery",
+  "education_assignment", "education_canvas_connection", "education_canvas_feedback_delivery", "education_canvas_rubric_mapping",
   "education_class", "education_class_invite", "education_class_member",
   "education_grade", "education_institution", "education_lesson_plan", "education_license_ledger",
   "education_lti_context", "education_lti_launch", "education_lti_platform", "education_lti_resource_link",
