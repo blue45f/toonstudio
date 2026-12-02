@@ -465,6 +465,38 @@ describe("StudioProjectCreatePage", () => {
     });
   });
 
+  it("applies the advertised 800x12800 standard preset from the /create preset link", async () => {
+    const { container } = renderCreate("/studio/new?lane=blank&preset=webtoon-standard&width=800&height=12800&dpi=300");
+
+    const templateSelect = createControl("combobox", { name: /시작 템플릿|Starting template/u }) as HTMLSelectElement;
+    expect(templateSelect.value).toBe("webtoon-standard");
+    const advancedDetails = container.querySelector<HTMLDetailsElement>("[data-studio-create-advanced]");
+    if (!advancedDetails) throw new Error("고급 설정 구역이 없습니다.");
+    advancedDetails.open = true;
+    const widthEl = container.querySelector<HTMLInputElement>("#studio-mode-canvas-width")!;
+    const heightEl = container.querySelector<HTMLInputElement>("#studio-mode-canvas-height")!;
+    expect(widthEl.value).toBe("800");
+    expect(heightEl.value).toBe("12800");
+
+    fireEvent.click(createControl("button", {
+      name: /세로 연재 웹툰 시작|Start Vertical serial webtoon/u,
+    }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\//u);
+    });
+    const library = readStudioProjectLibrary(window.localStorage);
+    expect(library.projects).toHaveLength(1);
+    const firstDoc = readStudioProjectDocuments(window.localStorage, library.projects[0]!.id).documents[0]!;
+    expect(firstDoc).toMatchObject({ width: 800, height: 12800 });
+  });
+
+  it("does not let a story template id select a format template", () => {
+    renderCreate("/studio/new?template=webtoon-vertical-episode");
+
+    const templateSelect = createControl("combobox", { name: /시작 템플릿|Starting template/u }) as HTMLSelectElement;
+    expect(templateSelect.value).toBe("webtoon-vertical");
+  });
+
   it("keeps an explicit idea lane landing on planning, and follows the start point when the user changes it (S2-7)", async () => {
     const { container } = renderCreate("/studio/new?lane=blank");
 

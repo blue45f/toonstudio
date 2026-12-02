@@ -137,7 +137,11 @@ export function normalizedRequestedTemplate(
   if (format === "motion-toon" && (templateId === "motion-webtoon" || templateId === "animation-short")) {
     return "motion-toon-vertical";
   }
-  return templateId;
+  if (!templateId) return null;
+  // 스토리 템플릿 id가 형식 템플릿 선택에 섞이지 않게, 해당 형식의
+  // 템플릿 목록에 있는 id만 그대로 쓴다. 없으면 기본 템플릿을 쓴다.
+  const profile = STUDIO_PROJECT_FORMAT_PROFILES.find((candidate) => candidate.id === format);
+  return profile?.templates.some((template) => template.id === templateId) ? templateId : null;
 }
 
 /** `?start=`로 넘어온 시작점(작품 홈의 한 줄 아이디어 등). 모르는 값은 무시한다. */

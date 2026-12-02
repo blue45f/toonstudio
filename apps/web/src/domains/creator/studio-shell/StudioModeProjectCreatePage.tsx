@@ -30,6 +30,7 @@ import {
   studioProjectFormatDocumentTitle,
   studioProjectFormatProfile,
   studioProjectFormatTemplate,
+  studioProjectFormatTemplateId,
   type StudioAuxiliaryWorkspaceOption,
   type StudioProjectFormatProfile,
 } from "../studio-project-format-catalog";
@@ -106,7 +107,11 @@ export function StudioModeProjectCreatePage() {
   const locale = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
   const rawPresetParam = searchParams.get("preset");
   const initialPreset = findGuidedGenreStarter(rawPresetParam);
-  const requestedTemplateId = searchParams.get("template") ?? initialPreset?.templateId ?? null;
+  // /create 프리셋 카드가 preset=webtoon-standard처럼 형식 템플릿 id를
+  // 넘기면 템플릿 선택으로 받아들인다. 장르 프리셋·?template=이 우선한다.
+  const requestedTemplateId = searchParams.get("template")
+    ?? initialPreset?.templateId
+    ?? studioProjectFormatTemplateId(rawPresetParam);
   const requestedSelection = webtoonOnboardingSelectionFromSearchParams(searchParams);
   const initialFormatId = requestedFormat(searchParams.get("format"), searchParams.get("kind"), requestedTemplateId, rawPresetParam);
   const initialFormat = studioProjectFormatProfile(initialFormatId);
