@@ -25,7 +25,7 @@ import {
   snapshotCanvasRequest,
   type LatestCanvasProps,
   type StudioGpuEngineFeedCommand,
-} from "./studio-webgpu-canvas-viewport";
+} from "./render/studio-webgpu-canvas-viewport";
 
 import type {
   StudioGpuBackend,

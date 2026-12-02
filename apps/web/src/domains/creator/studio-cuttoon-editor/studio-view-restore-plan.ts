@@ -5,7 +5,7 @@ import type {
   StudioViewScrollPlan,
   StudioViewStageLayout,
   StudioViewStageLayoutInput,
-} from "./studio-view-controls";
+} from "../studio-view-controls";
 
 export interface StudioViewRestoreDependencies {
   readonly clampZoom: (zoom: number) => number;

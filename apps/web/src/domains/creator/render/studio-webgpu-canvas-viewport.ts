@@ -1,18 +1,18 @@
 import type {
   StudioGpuStrokeJournalSuffixBatchPatch,
   StudioGpuStrokeJournalSuffixPatch,
-} from "./render/studio-webgpu-engine";
+} from "./studio-webgpu-engine";
 import {
   sameStudioGpuStrokes,
   snapshotStudioGpuStrokes,
   type StudioGpuStroke,
-} from "./render/studio-webgpu-stroke";
+} from "./studio-webgpu-stroke";
 import type {
   StudioGpuStrokeOperationsAppendPatch,
   StudioGpuStrokeSuffixBatchPatch,
   StudioGpuStrokeSuffixPatch,
-} from "./render/studio-webgpu-stroke-feed";
-import { resolveStudioLiveSurfaceDevicePixelRatio } from "./studio-low-latency-canvas";
+} from "./studio-webgpu-stroke-feed";
+import { resolveStudioLiveSurfaceDevicePixelRatio } from "../studio-low-latency-canvas";
 
 export interface LatestCanvasProps {
   width: number;

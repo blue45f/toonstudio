@@ -4,12 +4,12 @@ import { createRef } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioWebGpuCanvas, type StudioWebGpuCanvasHandle } from "./StudioWebGpuCanvas";
+import { StudioWebGpuCanvas, type StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
 
 const retainRequests: Array<{ requestId: string }> = [];
 
-vi.mock("./render/studio-webgpu-engine", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./render/studio-webgpu-engine")>();
+vi.mock("./studio-webgpu-engine", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./studio-webgpu-engine")>();
   class MockStudioWebGpuEngine {
     private callbacks: {
       onBackendChange?: (backend: "webgpu" | "canvas2d") => void;

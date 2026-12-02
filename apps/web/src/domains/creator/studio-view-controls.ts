@@ -8,7 +8,7 @@ import {
   type StudioStageViewportClipBox,
   type StudioStageViewportClipViewport,
 } from "./canvas/studio-stage-viewport-clip";
-import { computeStudioViewRestorePlan } from "./studio-view-restore-plan";
+import { computeStudioViewRestorePlan } from "./studio-cuttoon-editor/studio-view-restore-plan";
 
 export const STUDIO_VIEW_ZOOM_MIN = 0.2;
 export const STUDIO_VIEW_ZOOM_MAX = 5;

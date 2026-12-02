@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioMultiObjectPanel } from "./StudioMultiObjectPanel";
+import { StudioMultiObjectPanel } from "../StudioMultiObjectPanel";
 
 describe("StudioMultiObjectPanel 오브젝트 행 버튼", () => {
   it("아이콘만 있는 행 버튼에 오브젝트 이름이 들어간 한국어 라벨을 단다", () => {

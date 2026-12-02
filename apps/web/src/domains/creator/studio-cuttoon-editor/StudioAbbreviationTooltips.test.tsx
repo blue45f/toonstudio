@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import rea39Source from "./ai/StudioRea39ExtendedTabPanels.tsx?raw";
-import brushSource from "./StudioProceduralArtisticBrushPanel.tsx?raw";
-import onnxSource from "./StudioOnnxUpscalePanel.tsx?raw";
-import workFxSource from "./WorkFxPanel.tsx?raw";
+import rea39Source from "../ai/StudioRea39ExtendedTabPanels.tsx?raw";
+import brushSource from "../StudioProceduralArtisticBrushPanel.tsx?raw";
+import onnxSource from "../StudioOnnxUpscalePanel.tsx?raw";
+import workFxSource from "../WorkFxPanel.tsx?raw";
 
 /**
  * 약어·영어 기술 용어 설명 계약 — 처음 나오는 곳에서 풀네임·한글 설명을
