@@ -128,6 +128,8 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "customer_support_conversation",
   "customer_support_message",
   "education_assignment",
+  "education_canvas_connection",
+  "education_canvas_feedback_delivery",
   "education_class",
   "education_class_invite",
   "education_class_member",

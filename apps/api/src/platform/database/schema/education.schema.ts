@@ -46,6 +46,12 @@ export type EducationLtiPlatformStatus = "active" | "disabled";
 /** LTI 런치 메시지 종류. */
 export type EducationLtiMessageType = "resource-link" | "deep-linking";
 
+/** Canvas LMS 연결 상태. */
+export type EducationCanvasConnectionStatus = "active" | "disabled";
+
+/** Canvas 피드백 전송 기록 상태. */
+export type EducationCanvasFeedbackDeliveryStatus = "sent" | "failed";
+
 /** 5축 루브릭 축 — 웹 FIVE_AXIS_RUBRIC_SPECS와 같은 식별자다. */
 export type EducationRubricAxis =
   | "direction-composition"
@@ -631,6 +637,101 @@ export const educationLtiLaunches = pgTable(
     check(
       "education_lti_launch_message_type_check",
       sql`${table.messageType} in ('resource-link', 'deep-linking')`,
+    ),
+  ],
+);
+
+/**
+ * 기관별 Canvas LMS 연결.
+ *
+ * 기관 소유자가 Canvas 도메인과 API 토큰을 등록하면 반 강사가 채점
+ * 피드백을 Canvas 과제 제출에 코멘트로 보낼 수 있다. API 토큰은
+ * 평문이 아니라 AES-256-GCM 봉투(education-canvas-crypto.ts)로
+ * 저장한다. 기관당 연결 1개이며, 다시 등록하면 토큰·도메인을 갱신한다.
+ */
+export const educationCanvasConnections = pgTable(
+  "education_canvas_connection",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    institutionId: text("institutionId")
+      .notNull()
+      .references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    canvasBaseUrl: text("canvasBaseUrl").notNull(),
+    apiTokenEncrypted: text("apiTokenEncrypted").notNull(),
+    status: text("status").$type<EducationCanvasConnectionStatus>().notNull().default("active"),
+    createdBy: text("createdBy")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_canvas_connection_institution").on(
+      table.institutionId,
+    ),
+    index("idx_education_canvas_connection_institution").on(
+      table.institutionId,
+    ),
+    check(
+      "education_canvas_connection_status_check",
+      sql`${table.status} in ('active', 'disabled')`,
+    ),
+    check(
+      "education_canvas_connection_url_check",
+      sql`${table.canvasBaseUrl} ~ '^https://[^/?#]+$'`,
+    ),
+  ],
+);
+
+/**
+ * Canvas 피드백 전송 기록.
+ *
+ * 채점 1건(gradeId)과 피드백 내용 해시(feedbackHash)마다 전송 성공
+ * 기록은 최대 1건이다(부분 unique 인덱스로 같은 내용 중복 전송을
+ * 막는다). 실패 기록은 재전송을 막지 않는다. Canvas가 돌려준 코멘트
+ * 식별자는 canvasCommentId에 남긴다.
+ */
+export const educationCanvasFeedbackDeliveries = pgTable(
+  "education_canvas_feedback_delivery",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    gradeId: text("gradeId")
+      .notNull()
+      .references(() => educationGrades.id, { onDelete: "cascade" }),
+    submissionId: text("submissionId")
+      .notNull()
+      .references(() => educationSubmissions.id, { onDelete: "cascade" }),
+    canvasCourseId: text("canvasCourseId").notNull(),
+    canvasAssignmentId: text("canvasAssignmentId").notNull(),
+    canvasUserId: text("canvasUserId").notNull(),
+    feedbackHash: text("feedbackHash").notNull(),
+    status: text("status").$type<EducationCanvasFeedbackDeliveryStatus>().notNull().default("sent"),
+    canvasCommentId: text("canvasCommentId"),
+    errorMessage: text("errorMessage").notNull().default(""),
+    attemptedAt: timestamp("attemptedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sentAt: timestamp("sentAt", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_canvas_delivery_sent_content")
+      .on(table.gradeId, table.feedbackHash)
+      .where(sql`${table.status} = 'sent'`),
+    index("idx_education_canvas_delivery_submission").on(table.submissionId),
+    index("idx_education_canvas_delivery_grade").on(table.gradeId),
+    check(
+      "education_canvas_feedback_delivery_status_check",
+      sql`${table.status} in ('sent', 'failed')`,
     ),
   ],
 );
