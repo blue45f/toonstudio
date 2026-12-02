@@ -48,7 +48,7 @@ const ROOM_STAFF: Readonly<Record<string, {
   },
   "hq-color-lab": { characters: ["colorist"], accents: ["#f43f5e"], titlesKo: ["수채화 채색 어시스턴트"], titlesEn: ["Color assistant"], seats: 1 },
   "hq-bg3d-lab": { characters: ["modeler"], accents: ["#14b8a6"], titlesKo: ["3D 배경 테크니컬 작가"], titlesEn: ["3D background artist"], seats: 1 },
-  "hq-lettering-desk": { characters: ["letterer"], accents: ["#8b5cf6"], titlesKo: ["효과음·식자 디자이너"], titlesEn: ["SFX & Letterer"], seats: 1 },
+  "hq-lettering-desk": { characters: ["letterer"], accents: ["#0f766e"], titlesKo: ["효과음·식자 디자이너"], titlesEn: ["SFX & Letterer"], seats: 1 },
   "hq-publish-desk": { characters: ["pd"], accents: ["#10b981"], titlesKo: ["연재·커뮤니티 매니저"], titlesEn: ["Publishing manager"], seats: 1 },
 });
 
@@ -84,7 +84,7 @@ export function planOffice2dCoworkers(scene: Office2dScene, seed = 0): readonly 
         seat,
         roomId,
         character: staff.characters[index % staff.characters.length] ?? "artist",
-        accent: staff.accents[index % staff.accents.length] ?? "#a78bfa",
+        accent: staff.accents[index % staff.accents.length] ?? "#14b8a6",
         titleKo: staff.titlesKo[index % staff.titlesKo.length] ?? "스튜디오 동료",
         titleEn: staff.titlesEn[index % staff.titlesEn.length] ?? "Studio coworker",
         priority: index === 0 ? 2 : 1,

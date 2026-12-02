@@ -297,6 +297,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
 }
 .space-location__text { display: grid; flex: 1 1 auto; min-width: 172px; }
@@ -474,6 +475,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
   animation: space-rise .24s ease-out both;
 }
@@ -539,6 +541,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   padding-block: 4px;
   font-size: 12px;
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 /* 좁은 화면은 상단 가운데 칸이 위치 칩 아래 고정 높이에서 시작하므로, 상태 칩이 들어오면 그만큼 내린다. */
@@ -552,6 +555,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
   backdrop-filter: blur(14px) saturate(1.2);
 }
 .space-minimap:not([data-expanded]) { width: auto; }
@@ -856,6 +860,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 22px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
   backdrop-filter: blur(16px) saturate(1.25);
 }
 .space-dock__group { display: flex; align-items: center; gap: 2px; }
@@ -1390,8 +1395,9 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   z-index: 35;
   max-height: 56%;
   overflow: auto;
+  overscroll-behavior: contain;
 }
-.space-hud__authoring .studio-vspace-authoring { margin: 0; background: var(--space-surface-solid); backdrop-filter: blur(18px); }
+.space-hud__authoring .studio-vspace-authoring { margin: 0; background: var(--space-surface-solid); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 /* ── NPC 대화 카드(비모달) ─────────────────────────────────── */
 .space-npc-dialogue {
   position: absolute;
@@ -1632,6 +1638,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 16px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
   backdrop-filter: blur(16px) saturate(1.25);
 }
 .space-zoom__step { width: 40px; height: 40px; border-radius: 12px; }
@@ -1763,6 +1770,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 18px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow), var(--space-glow);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   text-align: center;
   pointer-events: none;
@@ -2430,6 +2438,7 @@ button.space-location__pulse:hover {
   border-radius: 14px;
   background: var(--space-surface);
   box-shadow: var(--space-shadow);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: var(--color-fg);
   font-size: 12px;

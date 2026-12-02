@@ -47,6 +47,7 @@ import {
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
 import {
   OFFICE2D_CHARACTER_CELL,
+  OFFICE2D_PROCEDURAL_ONLY_SPRITES,
   OFFICE2D_SPRITE_SPECS,
   office2dCharacterUrl,
   office2dObjectUrl,
@@ -56,6 +57,11 @@ import {
   type Office2dImageSource,
   type Office2dSpriteKey,
 } from "./office2d-sprite-catalog";
+import {
+  paintOffice2dDynamicPoseActor,
+  paintOffice2dStudioObjectArt,
+  resolveOffice2dCanvasDynamicPose,
+} from "./office2d-dynamic-pose-draw";
 import { office2dOutsideColor, type Office2dStageExtensions } from "./office2d-stage-extensions";
 import { OFFICE2D_THEME_FLOOR_ALPHA, office2dThemeFloorColor, office2dThemeWallTone } from "./office2d-theme-tint";
 import {
@@ -150,6 +156,25 @@ const SIGN_FONT = "700 13px Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', s
 interface SortEntry {
   readonly y: number;
   readonly draw: () => void;
+}
+
+/**
+ * 좌석·의자 유형과 착석 방향에 따라 Y-정렬 기준 좌표를 계산한다.
+ * - `chair-back`(`facing === "up"`): 카메라가 남쪽이므로 등받이가 앉은 아바타(anchor.y)보다 앞(`y > anchor.y`)에 그려져 등·엉덩이를 감싼다.
+ * - `chair-front`(`facing === "down" | "left" | "right"`): 등받이가 앉은 아바타보다 뒤(`y < anchor.y`)에 그려져 아바타가 등받이를 뚫지 않고 좌판 위에 앉는다.
+ */
+export function resolveOffice2dSeatSortY(seat: Pick<Office2dScene["seats"][number], "anchor" | "chair">): number {
+  return seat.chair === "chair-back" ? seat.anchor.y + 6 : seat.anchor.y - 4;
+}
+
+/**
+ * 착석 중인 아바타는 보행 스무딩 방향(`smooth.facing`)이 아니라 좌석의 공식 방향(`actor.seat.facing`)을 따른다.
+ */
+export function resolveOffice2dActorBaseFacing(
+  actor: Pick<Office2dActor, "seat" | "facing">,
+  smoothedFacing: Office2dActor["facing"],
+): Office2dActor["facing"] {
+  return actor.seat ? actor.seat.facing : smoothedFacing;
 }
 
 export class Office2dRenderer {
@@ -315,6 +340,9 @@ export class Office2dRenderer {
   }
 
   private spriteSize(sprite: Office2dSpriteKey | null, imageUrl: string | undefined, width: number, height?: number): { readonly image: Office2dDrawable | null; readonly height: number } {
+    if (sprite && OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(sprite)) {
+      return { image: null, height: height ?? width * OFFICE2D_SPRITE_SPECS[sprite].fallbackAspect };
+    }
     const url = sprite ? office2dObjectUrl(sprite) : imageUrl;
     const image = url ? this.host.image(url) : null;
     if (image) return { image, height: width * (image.height / image.width) };
@@ -331,6 +359,8 @@ export class Office2dRenderer {
     height: number | undefined,
     tone: string,
     flip: boolean,
+    time = 0,
+    reducedMotion = false,
   ): number {
     const size = this.spriteSize(sprite, imageUrl, width, height);
     if (size.image) {
@@ -343,6 +373,8 @@ export class Office2dRenderer {
       } else {
         ctx.drawImage(size.image, x - width / 2, y - size.height, width, size.height);
       }
+    } else if (paintOffice2dStudioObjectArt(ctx, sprite, x, y, width, size.height, tone, time, reducedMotion)) {
+      return size.height;
     } else if (sprite && OFFICE2D_SPRITE_SPECS[sprite].family !== "rug") {
       paintOffice2dFallbackObject(ctx, x, y, width, size.height, tone);
     } else if (sprite) {
@@ -352,14 +384,6 @@ export class Office2dRenderer {
       ctx.globalAlpha = 1;
     }
     return size.height;
-  }
-
-  private drawChairBackBase(ctx: Office2dCanvas2D, x: number, baseY: number, width: number): void {
-    const size = this.spriteSize("chair-back", undefined, width, undefined);
-    if (!size.image) return;
-    const cropTop = 0.56;
-    const cropRatio = 1 - cropTop;
-    ctx.drawImage(size.image, 0, size.image.height * cropTop, size.image.width, size.image.height * cropRatio, x - width / 2, baseY - size.height * cropRatio, width, size.height * cropRatio);
   }
 
   private drawPortals(ctx: Office2dCanvas2D, frame: Office2dRenderFrame): void {
@@ -423,7 +447,7 @@ export class Office2dRenderer {
         const expectedHeight = this.spriteSize(object.sprite, object.imageUrl, object.width, object.height).height;
         const occlusion = computeOffice2dObjectOcclusion(object, expectedHeight, frame.actors);
         if (occlusion.occluded) ctx.globalAlpha = occlusion.alpha;
-        const drawnHeight = this.drawObjectSprite(ctx, object.sprite, object.imageUrl, object.x, object.y, object.width, object.height, object.tone, object.flip);
+        const drawnHeight = this.drawObjectSprite(ctx, object.sprite, object.imageUrl, object.x, object.y, object.width, object.height, object.tone, object.flip, frame.time, frame.reducedMotion);
         paintOffice2dObjectLiveOverlay(ctx, object, drawnHeight, frame, occupiedSeats);
         ctx.globalAlpha = 1;
       } });
@@ -432,14 +456,13 @@ export class Office2dRenderer {
       if (!seat.chair || !inside(seat.anchor, visible)) continue;
       const chair = seat.chair;
       const baseY = chair === "chair-back" ? seat.anchor.y + 10 : seat.anchor.y + 1;
-      if (chair === "chair-back" && occupiedSeats.has(seat.id)) {
-        // 착석 중에는 등받이·팔걸이는 캐릭터 뒤에 두고, 좌판 하단·기둥·바퀴(하단 44%)만 엉덩이 앞에 그려 자연스럽게 감싼다.
-        entries.push({ y: seat.anchor.y - 2, draw: () => { this.drawObjectSprite(ctx, chair, undefined, seat.anchor.x, baseY, 40, undefined, "#3b3f46", false); } });
-        entries.push({ y: seat.anchor.y + 2, draw: () => { this.drawChairBackBase(ctx, seat.anchor.x, baseY, 40); } });
-      } else {
-        const y = chair === "chair-back" ? seat.anchor.y + 6 : seat.anchor.y - 3;
-        entries.push({ y, draw: () => { this.drawObjectSprite(ctx, chair, undefined, seat.anchor.x, baseY, 40, undefined, "#3b3f46", false); } });
-      }
+      const y = resolveOffice2dSeatSortY(seat);
+      entries.push({
+        y,
+        draw: () => {
+          this.drawObjectSprite(ctx, chair, undefined, seat.anchor.x, baseY, 40, undefined, "#3b3f46", false);
+        },
+      });
     }
     for (const prop of frame.props) {
       if (!inside(prop, visible)) continue;
@@ -536,7 +559,7 @@ export class Office2dRenderer {
     const rest = office2dActorRestTransform(actor);
     const lying = rest.tiltRad !== 0;
     const emoteTransform = resolveOffice2dEmoteTransform(actor, frame.now, frame.reducedMotion);
-    const baseFacing = seated ? actor.facing : smooth.facing;
+    const baseFacing = resolveOffice2dActorBaseFacing(actor, smooth.facing);
     const effectiveFacing = !actor.moving && !seated && emoteTransform.facingOverride ? emoteTransform.facingOverride : baseFacing;
     const poseActor = effectiveFacing !== actor.facing || lying
       ? { ...actor, facing: effectiveFacing, gaitBlend: lying ? 0 : actor.gaitBlend, gesture: !lying && effectiveFacing === "down" ? actor.gesture : null }
@@ -568,7 +591,7 @@ export class Office2dRenderer {
       ctx.globalAlpha = opacity;
     }
     if (actor.highlighted) {
-      ctx.strokeStyle = "rgba(167, 139, 250, 0.85)";
+      ctx.strokeStyle = "rgba(20, 184, 166, 0.88)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(footX, footY - 2, 18, 7, 0, 0, Math.PI * 2);
@@ -609,7 +632,10 @@ export class Office2dRenderer {
     }
 
     let accessoryOffset = { x: 0, y: 0 };
-    if (image) {
+    const dynamicPose = !seated && !actor.moving && !lying ? resolveOffice2dCanvasDynamicPose(actor.emote?.kind) : null;
+    if (dynamicPose) {
+      paintOffice2dDynamicPoseActor(ctx, poseActor, dynamicPose, footX, anchorY, drawHeight, frame.time, frame.reducedMotion);
+    } else if (image) {
       // 작업 자세의 80%, 보행 착석 폴백의 92% 자르기는 기존 논리셀 계약을 유지한다.
       const crop = workImage ? (seated && actor.seat?.facing === "up" ? 0.8 : 1) : seated ? 0.92 : 1;
       const selected = workImage ? pose : walkFrame;

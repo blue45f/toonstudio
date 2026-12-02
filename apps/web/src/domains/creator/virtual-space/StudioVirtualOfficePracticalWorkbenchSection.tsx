@@ -411,7 +411,21 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <a
+                  href="/studio"
+                  data-testid="practical-open-draw-studio-link"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-[10px] font-semibold text-fg hover:border-accent"
+                >
+                  2D 작화 (/studio)
+                </a>
+                <a
+                  href="/studio/bg3d"
+                  data-testid="practical-open-bg3d-link"
+                  className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 text-[10px] font-semibold text-fg hover:border-accent"
+                >
+                  3D 컷 리뷰 (/studio/bg3d)
+                </a>
                 <button
                   type="button"
                   data-testid="practical-handoff-dept-btn"
@@ -425,7 +439,7 @@ export function StudioVirtualOfficePracticalWorkbenchSection({
                       }회)`,
                     );
                   }}
-                  className="flex items-center gap-1 rounded border border-accent bg-accent-soft px-2.5 py-1 text-[10px] font-semibold text-accent"
+                  className="flex min-h-11 items-center gap-1 rounded border border-accent bg-accent-soft px-2.5 text-[10px] font-semibold text-accent"
                 >
                   <Send className="h-3 w-3" />
                   다음 파트 인계 ({activeDeskWb.nextDepartmentKo})

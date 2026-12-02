@@ -1,5 +1,9 @@
-import { Palette, Shuffle } from "lucide-react";
+import { Palette, Shuffle, Users } from "lucide-react";
 
+import {
+  OFFICE2D_STUDIO_CHARACTER_PRESETS,
+  type Office2dStudioCharacterPreset,
+} from "./office2d-avatar-presets";
 import {
   AVATAR_COMBINATION_COUNT,
   AVATAR_CUSTOMIZATION_CATALOG,
@@ -21,6 +25,8 @@ export interface Office2dAvatarCustomizerDetailsProps {
   readonly look: Office2dAvatarLook;
   readonly poseState: Office2dAvatarPoseState;
   readonly reducedMotion: boolean;
+  readonly selectedPresetId?: string | null;
+  readonly onSelectPreset?: (preset: Office2dStudioCharacterPreset) => void;
   readonly onChangeLook: (next: Office2dAvatarLook) => void;
   readonly onChangePose: (pose: Office2dAvatarPoseId) => void;
   readonly onChangeExpression: (expression: Office2dAvatarExpressionId) => void;
@@ -28,12 +34,14 @@ export interface Office2dAvatarCustomizerDetailsProps {
 }
 
 /**
- * 10,080+ 조합(피부톤 6 × 헤어 14 × 의상 12 × 액세서리 10) + 8포즈 · 8표정 접이식 아바타 꾸미기 패널.
+ * 14종 스튜디오 직군 프리셋 · 10,080+ 조합 · 14포즈(요가·체조·댄스·하이파이브) · 12표정 접이식 아바타 꾸미기 패널.
  */
 export function Office2dAvatarCustomizerDetails({
   look,
   poseState,
   reducedMotion,
+  selectedPresetId,
+  onSelectPreset,
   onChangeLook,
   onChangePose,
   onChangeExpression,
@@ -152,9 +160,45 @@ export function Office2dAvatarCustomizerDetails({
           </button>
         </div>
 
+        <fieldset className="space-y-1.5" data-testid="office2d-pro-character-presets">
+          <legend className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
+            <Users className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            스튜디오 직군 캐릭터 프리셋 ({OFFICE2D_STUDIO_CHARACTER_PRESETS.length}종)
+          </legend>
+          <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto overscroll-contain pr-1">
+            {OFFICE2D_STUDIO_CHARACTER_PRESETS.map((preset) => {
+              const active =
+                selectedPresetId === preset.id
+                || (look.hairstyleId === preset.look.hairstyleId
+                  && look.outfitId === preset.look.outfitId
+                  && look.accessoryId === preset.look.accessoryId);
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  data-testid={`office2d-pro-preset-${preset.id}`}
+                  onClick={() => {
+                    onSelectPreset?.(preset);
+                    onChangeLook(preset.look);
+                    onChangePose(preset.defaultPose);
+                    onChangeExpression(preset.defaultExpression);
+                  }}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-left text-xs font-medium [word-break:keep-all] ${TACTILE_BTN} ${FOCUS_RING} ${
+                    active ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
+                  }`}
+                >
+                  <span className="font-semibold text-fg">{preset.nameKo}</span>
+                  <span className="text-[11px] opacity-85">{preset.roleKo}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
         <div className="grid gap-2 md:grid-cols-2">
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-semibold text-fg-2">포즈 (8종)</legend>
+            <legend className="text-xs font-semibold text-fg-2">포즈 ({OFFICE2D_AVATAR_POSES.length}종)</legend>
             <div className="flex flex-wrap gap-1.5">
               {OFFICE2D_AVATAR_POSES.map((poseSpec) => {
                 const active = poseState.pose === poseSpec.id;
@@ -165,7 +209,7 @@ export function Office2dAvatarCustomizerDetails({
                     aria-pressed={active}
                     data-testid={`office2d-pro-pose-${poseSpec.id}`}
                     onClick={() => onChangePose(poseSpec.id)}
-                    className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium ${TACTILE_BTN} ${FOCUS_RING} ${
+                    className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium [word-break:keep-all] ${TACTILE_BTN} ${FOCUS_RING} ${
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -179,7 +223,7 @@ export function Office2dAvatarCustomizerDetails({
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-semibold text-fg-2">표정 (8종)</legend>
+            <legend className="text-xs font-semibold text-fg-2">표정 ({OFFICE2D_AVATAR_EXPRESSIONS.length}종)</legend>
             <div className="flex flex-wrap gap-1.5">
               {OFFICE2D_AVATAR_EXPRESSIONS.map((expr) => {
                 const active = poseState.expression === expr.id;
@@ -190,7 +234,7 @@ export function Office2dAvatarCustomizerDetails({
                     aria-pressed={active}
                     data-testid={`office2d-pro-expression-${expr.id}`}
                     onClick={() => onChangeExpression(expr.id)}
-                    className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium ${TACTILE_BTN} ${FOCUS_RING} ${
+                    className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium [word-break:keep-all] ${TACTILE_BTN} ${FOCUS_RING} ${
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2 hover:text-fg"

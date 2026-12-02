@@ -44,6 +44,15 @@ const ZERO_EMOTE_TRANSFORM: Office2dEmoteTransform = Object.freeze({
 
 const CYCLE_FACINGS: readonly Office2dActor["facing"][] = Object.freeze(["down", "left", "up", "right"]);
 
+const DYNAMIC_POSE_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = Object.freeze({
+  "yoga-tree": { ko: "요가 나무 자세", en: "Yoga Tree Pose" },
+  "yoga-warrior": { ko: "요가 전사 자세", en: "Yoga Warrior Pose" },
+  "gymnastics-jump": { ko: "체조 점프", en: "Gymnastics Jump" },
+  "gymnastics-handstand": { ko: "물구나무 균형", en: "Handstand Balance" },
+  "dance-groove": { ko: "리듬 댄스", en: "Dance Groove" },
+  "high-five-wave": { ko: "동료 하이파이브", en: "High-Five Wave" },
+});
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -119,6 +128,11 @@ export function office2dEmoteBurstLabel(
     const profile = STUDIO_RICH_MOTION_PROFILES[kind];
     const label = language === "en" ? profile.labelEn : profile.labelKo;
     return `${profile.glyph} ${label}`;
+  }
+  const poseLabel = DYNAMIC_POSE_LABELS[kind];
+  if (poseLabel) {
+    const glyph = office2dEmoteGlyph(kind);
+    return glyph ? `${glyph} ${language === "en" ? poseLabel.en : poseLabel.ko}` : null;
   }
   const glyph = office2dEmoteGlyph(kind);
   if (!glyph) return null;

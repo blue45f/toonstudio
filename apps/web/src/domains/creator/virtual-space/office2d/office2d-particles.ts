@@ -38,10 +38,10 @@ interface Particle {
 }
 
 const MAX_PARTICLES = 480;
-const CONFETTI = ["#f08a7e", "#f2b84b", "#5cc3c9", "#9b7bea", "#6cbf73", "#ef7fb8"] as const;
-const STARBURST_COLORS = ["#fde68a", "#38bdf8", "#f472b6", "#c084fc", "#6ee7b7"] as const;
+const CONFETTI = ["#f08a7e", "#f2b84b", "#5cc3c9", "#14b8a6", "#6cbf73", "#ef7fb8"] as const;
+const STARBURST_COLORS = ["#fde68a", "#38bdf8", "#f472b6", "#2dd4bf", "#6ee7b7"] as const;
 const PETAL_COLORS = ["#fbcfe8", "#f9a8d4", "#a7f3d0", "#fde68a"] as const;
-const INK_COLORS = ["#0f172a", "#38bdf8", "#a855f7", "#f43f5e"] as const;
+const INK_COLORS = ["#0f172a", "#38bdf8", "#0d9488", "#f43f5e"] as const;
 
 export class Office2dParticles {
   private readonly particles: Particle[] = [];
@@ -94,7 +94,7 @@ export class Office2dParticles {
             life: 0,
             maxLife: 1.1 + this.random() * 0.5,
             size: 3.5 + this.random() * 2,
-            color: CONFETTI[Math.floor(this.random() * CONFETTI.length)] ?? "#9b7bea",
+            color: CONFETTI[Math.floor(this.random() * CONFETTI.length)] ?? "#14b8a6",
             spin: this.random() * Math.PI,
           });
           break;

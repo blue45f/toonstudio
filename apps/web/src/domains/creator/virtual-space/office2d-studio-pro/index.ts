@@ -86,6 +86,17 @@ export {
 } from "./office2d-avatar-sprite-system";
 
 export {
+  OFFICE2D_STUDIO_CHARACTER_PRESETS,
+  resolveOffice2dPoseKinematics,
+  studioCharacterPresetById,
+  type Office2dArmPoseKind,
+  type Office2dBaseCrewRole,
+  type Office2dLegPoseKind,
+  type Office2dResolvedPoseKinematics,
+  type Office2dStudioCharacterPreset,
+} from "./office2d-avatar-presets";
+
+export {
   computeWorkspaceSpatialAudio,
   createDefaultOffice2dProWorkspaceState,
   formatOffice2dTimerClock,
@@ -119,3 +130,13 @@ export {
 } from "./Office2dAvatarCustomizerDetails";
 export { Office2dCompactTeamList, type Office2dCompactTeamListProps } from "./Office2dCompactTeamList";
 export { Office2dProWorkspaceHud, type Office2dProWorkspaceHudProps } from "./Office2dProWorkspaceHud";
+export { Office2dProLoungePropsCard, type Office2dProLoungePropsCardProps } from "./Office2dProLoungePropsCard";
+export {
+  appendAsyncCutFeedbackNote,
+  createInitialCutFeedbackNotes,
+  STUDIO_INTERACTIVE_PROPS,
+  toggleAsyncCutFeedbackResolved,
+  type Office2dAsyncCutFeedbackNote,
+  type StudioInteractivePropId,
+  type StudioInteractivePropSpec,
+} from "./office2d-pro-props-and-notes";

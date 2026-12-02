@@ -44,6 +44,10 @@ import type { Office2dCanvas2D } from "./office2d-procedural-art";
 import { Office2dRenderer, type Office2dPropVisual } from "./office2d-renderer";
 import type { Office2dRuntimeOptions } from "./office2d-runtime-contract";
 import { office2dSceneFor, type Office2dScene, type Office2dSeatVisual } from "./office2d-scene";
+import {
+  assignRemotePeerSeat,
+  resolveOffice2dTapTarget,
+} from "./office2d-seat-selection";
 import { Office2dSelfPose } from "./office2d-self-pose";
 import { studioUserStatusLabel } from "./office2d-status";
 import { readStudioWebtoonWorkStatus } from "../studio-virtual-space-work-status";
@@ -134,7 +138,7 @@ export class Office2dRuntime {
     manifest.npcs.forEach((definition, index) => {
       const state = createOffice2dNpc(definition, office2dHashIndex(definition.id, 1_000_003) + index);
       const label = studioNpcLabel(definition);
-      const actor = createOffice2dActor({ id: `npc:${definition.id}`, kind: "npc", character: office2dCharacterForNpc(definition.skinKey), accent: "#a78bfa", name: options.getLanguage() === "en" ? label.en : label.ko, x: definition.point.x, y: definition.point.y, facing: definition.facing, now });
+      const actor = createOffice2dActor({ id: `npc:${definition.id}`, kind: "npc", character: office2dCharacterForNpc(definition.skinKey), accent: "#14b8a6", name: options.getLanguage() === "en" ? label.en : label.ko, x: definition.point.x, y: definition.point.y, facing: definition.facing, now });
       this.physics.addBody({ id: `npc:${definition.id}`, kind: "kinematic", shape: { type: "circle", radius: 11 }, x: definition.point.x, y: definition.point.y, category: OFFICE2D_CATEGORY.actor });
       this.npcs.push({ state, actor });
     });
@@ -226,30 +230,17 @@ export class Office2dRuntime {
       this.approach({ x: state.x, y: state.y + 30 }, { kind: "npc", id: state.definition.id });
       return;
     }
-    const object = this.scene.objects.find((candidate) => {
-      if (!candidate.footprint) return false;
-      const box = candidate.footprint;
-      return world.x >= box.x - 6 && world.x <= box.x + box.width + 6 && world.y >= box.y - 70 && world.y <= box.y + box.height + 10;
-    });
-    if (object?.interactionId) {
-      const interaction = this.interactions.find((item) => item.id === object.interactionId);
-      if (interaction) {
-        const seat = this.scene.seats.find((candidate) => candidate.id === `${interaction.id}-seat`);
-        this.approach(seat ? seat.anchor : { x: interaction.point.x, y: interaction.point.y + 24 }, { kind: "interaction", id: interaction.id });
-        return;
-      }
-    } else if (object?.sprite === "floor-lamp") {
-      this.extensions.interactWithObject(object.id, object.sprite, object.x, object.y, this.now(), this.particles, this.options.getCallbacks().onObjectStateChange);
+    const outcome = resolveOffice2dTapTarget(this.scene, this.interactions, this.peers, world);
+    if (outcome.kind === "toggle-object") {
+      const obj = outcome.object;
+      this.extensions.interactWithObject(obj.id, obj.sprite, obj.x, obj.y, this.now(), this.particles, this.options.getCallbacks().onObjectStateChange);
       return;
     }
-    const clickedSeat = this.scene.seats.find((seat) => length(world.x - seat.anchor.x, world.y - seat.anchor.y) <= 24);
-    if (clickedSeat) {
-      const deskId = clickedSeat.id.endsWith("-seat") ? clickedSeat.id.slice(0, -5) : null;
-      const interaction = deskId ? this.interactions.find((item) => item.id === deskId) : undefined;
-      this.approach(clickedSeat.anchor, interaction ? { kind: "interaction", id: interaction.id } : null);
-      return;
+    if (outcome.redirectedBanner) {
+      const msg = this.options.getLanguage() === "en" ? outcome.redirectedBanner.en : outcome.redirectedBanner.ko;
+      this.extensions.pushComicBurst(msg, "#0f766e", outcome.redirectedBanner.point.x, outcome.redirectedBanner.point.y - 44, this.now());
     }
-    this.approach(world, null);
+    this.approach(outcome.target, outcome.pending);
   }
 
   wheel(deltaY: number): void {
@@ -464,6 +455,7 @@ export class Office2dRuntime {
     this.extensions.syncWaveActors(stageProps?.waveActorIds, this.self, this.peers, nowMs, (actor, kind, at) => this.showEmote(actor, kind, at));
     this.extensions.stepGuideTour(this.self, this.options.manifest, stageProps?.guideTourRequest, callbacks.onGuideTourChange, directional, nowMs, (pt) => this.approach(pt, null));
     this.extensions.stepTileEffects(this.self, stageProps?.tileEffects, this.particles, callbacks.onTileEffectTrigger);
+    this.extensions.stepFloorInteractiveProps(this.self, this.scene.objects, this.particles, nowMs, (kind) => this.showEmote(this.self, kind, nowMs));
     this.emitSignals(directional, nowMs);
 
     // 6) 카메라·파티클
@@ -516,8 +508,8 @@ export class Office2dRuntime {
       if (far) this.physics.teleport(actor.id, nextX, nextY);
       else this.physics.setKinematicTarget(actor.id, nextX, nextY);
       advanceOffice2dActor(actor, nextX, nextY, dt);
-      if (!actor.moving) actor.facing = peer.state.facing;
-      if (peer.state.emote && actor.emote === null) this.showEmote(actor, peer.state.emote, nowMs);
+      if (!actor.moving) actor.facing = actor.seat ? actor.seat.facing : peer.state.facing;
+      if (peer.state.emote && (!actor.emote || actor.emote.kind !== peer.state.emote)) this.showEmote(actor, peer.state.emote, nowMs);
     }
     for (const reaction of snapshot.peerReactions) {
       const key = `${reaction.sessionId}:${reaction.reaction}`;
@@ -566,8 +558,8 @@ export class Office2dRuntime {
     const peerSeatIds = new Set<string>();
     for (const [sessionId, actor] of this.peers) {
       const entry = seated.find((item) => item.id === sessionId);
-      actor.seat = entry && !actor.moving ? this.seatFor(entry.anchorPoint) : null;
-      if (actor.seat) peerSeatIds.add(actor.seat.id);
+      const leasedSeat = entry && !actor.moving ? this.seatFor(entry.anchorPoint) : null;
+      assignRemotePeerSeat(actor, leasedSeat, peerSeatIds, (point, dist) => this.seatFor(point, dist));
     }
     const leased = seated.find((actor) => actor.id === this.options.selfIdentity);
     const selfSeat = this.selfPose.resolveSeat({ request, pose, moving: this.self.moving, hasPath: this.path.length > 0,
@@ -646,7 +638,14 @@ export class Office2dRuntime {
           this.pending = null;
           this.path = [];
           const sceneObj = this.scene.objects.find((item) => item.interactionId === target.id);
-          this.extensions.interactWithObject(target.id, sceneObj?.sprite ?? null, target.point.x, target.point.y, nowMs, this.particles, callbacks.onObjectStateChange);
+          this.extensions.interactWithObject(target.id, sceneObj?.sprite ?? null, target.point.x, target.point.y, nowMs, this.particles, callbacks.onObjectStateChange, {
+            triggerEmote: (kind) => this.showEmote(this.self, kind, nowMs),
+            syncGroupDance: () => {
+              for (const peerActor of this.peers.values()) {
+                if (length(peerActor.x - target.point.x, peerActor.y - target.point.y) <= 240) this.showEmote(peerActor, "dance-groove", nowMs);
+              }
+            },
+          });
           callbacks.onInteract(target);
         }
       } else {
@@ -664,7 +663,14 @@ export class Office2dRuntime {
       if (npc?.interaction && npc.distance <= 90) callbacks.onNpcInteract?.(npc.interaction, npc.npc);
       else if (closest) {
         const sceneObj = this.scene.objects.find((item) => item.interactionId === closest.id);
-        this.extensions.interactWithObject(closest.id, sceneObj?.sprite ?? null, closest.point.x, closest.point.y, nowMs, this.particles, callbacks.onObjectStateChange);
+        this.extensions.interactWithObject(closest.id, sceneObj?.sprite ?? null, closest.point.x, closest.point.y, nowMs, this.particles, callbacks.onObjectStateChange, {
+          triggerEmote: (kind) => this.showEmote(this.self, kind, nowMs),
+          syncGroupDance: () => {
+            for (const peerActor of this.peers.values()) {
+              if (length(peerActor.x - closest.point.x, peerActor.y - closest.point.y) <= 240) this.showEmote(peerActor, "dance-groove", nowMs);
+            }
+          },
+        });
         callbacks.onInteract(closest);
       } else {
         const portal = this.portals.find((candidate) => length(candidate.point.x - this.self.x, candidate.point.y - this.self.y) <= candidate.radius + 16);

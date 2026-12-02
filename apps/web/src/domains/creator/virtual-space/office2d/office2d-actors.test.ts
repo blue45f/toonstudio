@@ -148,7 +148,7 @@ describe("office2d-actors & office2d-emote-motion", () => {
   it("네임플레이트 상태 텍스트를 24자까지 유지하고 상태 아이콘별 왼쪽 점 색상을 반영한다", () => {
     expect(office2dStatusDotColor("🟢 대화 가능")).toBe("#22c55e");
     expect(office2dStatusDotColor("🔴 방해 금지 · 마감 중")).toBe("#ef4444");
-    expect(office2dStatusDotColor("🎤 회의 중")).toBe("#a855f7");
+    expect(office2dStatusDotColor("🎤 회의 중")).toBe("#0d9488");
     expect(office2dStatusDotColor("🎯 집중 작업 중")).toBe("#3b82f6");
     expect(office2dStatusDotColor("🟡 자리 비움")).toBe("#eab308");
     expect(office2dStatusDotColor("☕ 휴식 중")).toBe("#f97316");

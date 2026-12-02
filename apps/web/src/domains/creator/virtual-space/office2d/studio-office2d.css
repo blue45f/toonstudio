@@ -52,6 +52,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-card) 86%, transparent);
   box-shadow: var(--space-shadow, 0 10px 30px color-mix(in srgb, var(--color-fg) 18%, transparent));
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   font-family: var(--font-sans);
 }
@@ -227,6 +228,7 @@
   color: var(--color-fg);
   background: color-mix(in srgb, var(--color-card) 92%, transparent);
   box-shadow: var(--space-shadow, 0 10px 30px color-mix(in srgb, var(--color-fg) 18%, transparent));
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   font: 700 0.78rem/1.2 var(--font-sans);
   white-space: nowrap;
@@ -351,6 +353,18 @@
 @media (max-height: 520px), (max-width: 767.98px) {
   .studio-office2d-pipeline {
     display: none;
+  }
+
+  .studio-office2d-schematic-banner {
+    top: calc(var(--space-safe-top, 0px) + 74px);
+    right: 10px;
+    left: 10px;
+    width: auto;
+    max-width: calc(100% - 20px);
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
   }
 }
 

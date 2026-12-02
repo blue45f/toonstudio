@@ -145,7 +145,7 @@ function furnitureProp(item: ToonHqFurniture): StudioWorldPropDefinition {
     originY: 1,
     depth: item.depth === "floor" ? "fixed" : "y-sort",
     ...(item.depth === "floor" ? { fixedDepth: 2 } : {}),
-    ...(footprint ? { collider: footprint } : {}),
+    ...(footprint && item.depth !== "floor" ? { collider: footprint } : {}),
     ...(item.interaction ? {
       action: item.interaction.action,
       interactionRadius: item.interaction.radius,

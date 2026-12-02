@@ -32,7 +32,9 @@ import {
   INITIAL_OFFICE2D_FOOTSTEP_TRACKER,
   OFFICE2D_AVATAR_EXPRESSIONS,
   OFFICE2D_AVATAR_POSES,
+  OFFICE2D_STUDIO_CHARACTER_PRESETS,
   OFFICE2D_WASM64_BODY_STRIDE,
+  Office2dAvatarSvg,
   Office2dProWorkspaceHud,
   Office2dSpatialHashGrid,
   packOffice2dBodiesToSoa,
@@ -343,10 +345,29 @@ describe("C. 10,080+ 조합 아바타 · 8포즈/8표정 · Y-소팅 & 정수 �
     expect(uniqueKeys.size).toBe(120);
   });
 
-  it("8종 포즈(walk-4dir 8프레임)·8종 표정 상태 머신과 Y-소팅 픽셀 스냅·2D 캔버스 렌더러가 정확히 동작한다", () => {
-    expect(OFFICE2D_AVATAR_POSES).toHaveLength(8);
-    expect(OFFICE2D_AVATAR_EXPRESSIONS).toHaveLength(8);
+  it("14종 포즈(요가·체조·댄스·하이파이브 포함)·12종 표정·14종 캐릭터 프리셋·Y-소팅·2D 캔버스 렌더러가 정확히 동작한다", () => {
+    expect(OFFICE2D_AVATAR_POSES).toHaveLength(14);
+    expect(OFFICE2D_AVATAR_EXPRESSIONS).toHaveLength(12);
+    expect(OFFICE2D_STUDIO_CHARACTER_PRESETS.length).toBeGreaterThanOrEqual(12);
     expect(OFFICE2D_AVATAR_POSES.find((p) => p.id === "walk-4dir")?.frameCount).toBe(8);
+    expect(OFFICE2D_AVATAR_POSES.map((p) => p.id)).toEqual(
+      expect.arrayContaining([
+        "yoga-tree",
+        "yoga-warrior",
+        "gymnastics-jump",
+        "gymnastics-handstand",
+        "dance-groove",
+        "high-five-wave",
+      ]),
+    );
+    expect(OFFICE2D_AVATAR_EXPRESSIONS.map((e) => e.id)).toEqual(
+      expect.arrayContaining([
+        "sparkle-joy",
+        "wink-playful",
+        "meditate-calm",
+        "cheer-fire",
+      ]),
+    );
 
     let poseState: Office2dAvatarPoseState = { pose: "idle-breathe", expression: "smile", facing: "down", frameIndex: 0, elapsedMs: 0 };
     poseState = stepAvatarPoseExpressionState(poseState, { dtMs: 240, moving: true, facing: "right" });
@@ -376,6 +397,7 @@ describe("C. 10,080+ 조합 아바타 · 8포즈/8표정 · Y-소팅 & 정수 �
       save: vi.fn(),
       restore: vi.fn(),
       translate: vi.fn(),
+      rotate: vi.fn(),
       scale: vi.fn(),
       beginPath: vi.fn(),
       ellipse: vi.fn(),
@@ -384,6 +406,8 @@ describe("C. 10,080+ 조합 아바타 · 8포즈/8표정 · Y-소팅 & 정수 �
       fillRect: vi.fn(),
       moveTo: vi.fn(),
       lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
       fill: vi.fn(),
       stroke: vi.fn(),
       set fillStyle(val: string) { fills.push(val); },
@@ -396,12 +420,37 @@ describe("C. 10,080+ 조합 아바타 · 8포즈/8표정 · Y-소팅 & 정수 �
     drawOffice2dAvatarSprite(ctx, { x: 120.4, y: 98.7, dpr: 2, look: looks.self!, poseState });
     expect(fills.length).toBeGreaterThan(4);
     expect(fills.every((c) => c.startsWith("oklch("))).toBe(true);
+
+    // 6종 요가·체조·댄스·하이파이브 포즈 + 4종 신규 표정 + up/down 착석 SVG 방향 검증
+    const svgView = render(
+      <Office2dAvatarSvg
+        look={OFFICE2D_STUDIO_CHARACTER_PRESETS[0]!.look}
+        pose="gymnastics-handstand"
+        expression="meditate-calm"
+        facing="up"
+        reducedMotion={true}
+        label="물구나무 뒷모습 아바타"
+      />,
+    );
+    const svg = svgView.getByRole("img", { name: "물구나무 뒷모습 아바타" });
+    expect(svg.getAttribute("data-avatar-pose")).toBe("gymnastics-handstand");
+    expect(svg.getAttribute("data-avatar-expression")).toBe("meditate-calm");
+    expect(svg.getAttribute("data-avatar-facing")).toBe("up");
+    drawOffice2dAvatarSprite(ctx, {
+      x: 160,
+      y: 140,
+      dpr: 2,
+      look: OFFICE2D_STUDIO_CHARACTER_PRESETS[13]!.look,
+      poseState: { pose: "yoga-tree", expression: "sparkle-joy", facing: "down", frameIndex: 1, elapsedMs: 100 },
+      reducedMotion: false,
+    });
   });
 });
 
 describe("D. 2D 실무 협업 워크스페이스 HUD · 접근성(로빙 포커스·reducedMotion) · 정적 위생", () => {
   it("데스크 근접 자동 업무 카드 · 방음 회의실 · 집중(DND) · 마감 타이머 · 간편 리스트 로빙 포커스 · 아바타 꾸미기를 검증한다", () => {
     const onWorkAction = vi.fn();
+    const onOpenStudioRoute = vi.fn();
     let reducedListener: (() => void) | null = null;
     let reducedMatches = false;
     Object.defineProperty(window, "matchMedia", {
@@ -413,7 +462,7 @@ describe("D. 2D 실무 협업 워크스페이스 HUD · 접근성(로빙 포커�
       })),
     });
 
-    render(<Office2dProWorkspaceHud onWorkAction={onWorkAction} />);
+    render(<Office2dProWorkspaceHud onWorkAction={onWorkAction} onOpenStudioRoute={onOpenStudioRoute} />);
     const root = screen.getByTestId("office2d-pro-workspace-hud");
     expect(root.getAttribute("data-reduced-motion")).toBe("false");
 
@@ -447,13 +496,30 @@ describe("D. 2D 실무 협업 워크스페이스 HUD · 접근성(로빙 포커�
     expect(document.activeElement).toBe(listTab);
     expect(screen.getByTestId("office2d-pro-compact-list")).toBeTruthy();
 
-    // 4. 아바타 꾸미기(헤어·의상·포즈·표정) 및 마감 타이머 틱 검증
+    // 4. 아바타 꾸미기(프리셋 14종 · 헤어·의상·포즈·표정), 인터랙티브 소품(요가·체조·3D 컷 리뷰 연동) 및 마감 타이머 틱 검증
+    fireEvent.click(mapTab);
+    expect(root.getAttribute("data-view-mode")).toBe("2d-map");
     const customizer = screen.getByTestId("office2d-pro-avatar-customizer");
+    fireEvent.click(within(customizer).getByTestId("office2d-pro-preset-wellness-coach"));
+    expect(screen.getByTestId("office2d-pro-self-avatar").textContent).toContain("요가 나무 자세");
     fireEvent.change(within(customizer).getByTestId("office2d-pro-select-hair"), { target: { value: "wolf-cut" } });
     fireEvent.click(within(customizer).getByTestId("office2d-pro-pose-cheer-finish"));
     fireEvent.click(within(customizer).getByTestId("office2d-pro-expression-idea-lightbulb"));
     expect(customizer.textContent).toContain("마감 환호");
     expect(customizer.textContent).toContain("아이디어");
+
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-trigger-yoga-mat"));
+    expect(screen.getByTestId("office2d-pro-self-avatar").textContent).toContain("요가 나무 자세");
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-trigger-yoga-mat"));
+    expect(screen.getByTestId("office2d-pro-self-avatar").textContent).toContain("요가 전사 포즈");
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-trigger-gymnastics-pad"));
+    expect(screen.getByTestId("office2d-pro-self-avatar").textContent).toContain("체조 점프");
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-trigger-gymnastics-pad"));
+    expect(screen.getByTestId("office2d-pro-self-avatar").textContent).toContain("물구나무 균형");
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-route-pd-review-board"));
+    fireEvent.click(screen.getByTestId("office2d-pro-prop-route-tablet-desk"));
+    expect(onOpenStudioRoute).toHaveBeenCalledWith("/studio/bg3d", expect.any(String));
+    expect(onOpenStudioRoute).toHaveBeenCalledWith("/studio", expect.any(String));
 
     const runningTimerState = {
       ...createDefaultOffice2dProWorkspaceState(),

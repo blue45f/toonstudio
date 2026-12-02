@@ -1,17 +1,20 @@
 import { memo } from "react";
 
+import { resolveOffice2dPoseKinematics } from "./office2d-avatar-presets";
 import {
   OFFICE2D_AVATAR_EXPRESSIONS,
   resolveAvatarLookParts,
   type Office2dAvatarExpressionId,
   type Office2dAvatarLook,
   type Office2dAvatarPoseId,
+  type Office2dFacingDir,
 } from "./office2d-avatar-sprite-system";
 
 export interface Office2dAvatarSvgProps {
   readonly look: Office2dAvatarLook;
   readonly pose: Office2dAvatarPoseId;
   readonly expression: Office2dAvatarExpressionId;
+  readonly facing?: Office2dFacingDir;
   readonly sizePx?: number;
   readonly label?: string;
   readonly frameIndex?: number;
@@ -25,12 +28,13 @@ const SURFACE_WHITE = "oklch(0.98 0.005 90)";
 
 /**
  * 확대해도 계단·깨짐이 없는 다층 벡터 2D 아바타 SVG 미리보기.
- * 10,080+ 조합(피부 6 × 헤어 14 × 의상 12 × 액세서리 10)과 8포즈·8표정을 그대로 표현한다.
+ * 10,080+ 조합과 14종 포즈(요가·체조·댄스·하이파이브)·12종 표정·4방향 착석을 표현한다.
  */
 export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
   look,
   pose,
   expression,
+  facing = "down",
   sizePx = 56,
   label,
   frameIndex = 0,
@@ -42,60 +46,57 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
     OFFICE2D_AVATAR_EXPRESSIONS.find((item) => item.id === expression)
     ?? OFFICE2D_AVATAR_EXPRESSIONS[0]!;
 
-  const bobOffset = reducedMotion
-    ? 0
-    : pose === "walk-4dir"
-      ? Math.round(Math.sin((frameIndex / 8) * Math.PI * 2) * 2)
-      : pose === "cheer-finish"
-        ? -2
-        : pose === "deadline-slump"
-          ? 2
-          : 0;
-  const legSwing = reducedMotion || pose !== "walk-4dir"
-    ? 0
-    : Math.round(Math.sin((frameIndex / 8) * Math.PI * 2) * 2);
+  const kin = resolveOffice2dPoseKinematics(pose, frameIndex, reducedMotion);
   const showHeadphones = accessory.kind === "headphones" || pose === "focus-dnd-headphones";
+  const bodyTransform = kin.inverted
+    ? `translate(0 ${kin.bobOffsetY.toFixed(1)}) translate(0 -4) rotate(${(180 + kin.bodyTiltDeg).toFixed(1)})`
+    : `translate(0 ${kin.bobOffsetY.toFixed(1)}) rotate(${kin.bodyTiltDeg.toFixed(1)})`;
 
   return (
     <svg
       width={sizePx}
       height={sizePx}
-      viewBox="-24 -36 48 54"
+      viewBox="-26 -38 52 56"
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
       data-avatar-pose={pose}
       data-avatar-expression={expression}
+      data-avatar-facing={facing}
       data-avatar-hair={hair.id}
       data-avatar-outfit={outfit.id}
       data-avatar-accessory={accessory.id}
       className={className}
     >
-      {/* 접지 그림자 */}
-      <ellipse cx="0" cy="14" rx="13" ry="4.2" fill={SHADOW_FILL} />
+      {/* 접지 그림자 & 요가/체조 균형 오라 */}
+      <ellipse cx="0" cy="14" rx={13 * kin.shadowScale} ry={4.2 * kin.shadowScale} fill={SHADOW_FILL} />
+      {kin.showAuraRing ? (
+        <ellipse cx="0" cy="13.5" rx="16.5" ry="5.5" fill="none" stroke={outfit.trim} strokeWidth="1.4" strokeDasharray="3 2" />
+      ) : null}
 
-      <g transform={`translate(0 ${bobOffset})`}>
-        {/* 다리 (8프레임 보행 교대) */}
-        <rect
-          x="-6.5"
-          y={5 + legSwing}
-          width="5"
-          height="8.5"
-          rx="2.4"
-          fill={outfit.secondary}
-          stroke={OUTLINE_INK}
-          strokeWidth="1.5"
-        />
-        <rect
-          x="1.5"
-          y={5 - legSwing}
-          width="5"
-          height="8.5"
-          rx="2.4"
-          fill={outfit.secondary}
-          stroke={OUTLINE_INK}
-          strokeWidth="1.5"
-        />
+      <g transform={bodyTransform}>
+        {/* 다리 레이어 (보행 · 요가 나무/전사 · 체조 점프 · 물구나무 · 댄스) */}
+        {kin.legKind === "yoga-tree" ? (
+          <>
+            <rect x="-2.4" y="5" width="4.8" height="8.8" rx="2.4" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+            <rect x="1.8" y="2.2" width="6.2" height="4.2" rx="2.1" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+          </>
+        ) : kin.legKind === "yoga-warrior" ? (
+          <>
+            <rect x="-10.5" y="5.2" width="5.2" height="8.2" rx="2.4" transform="rotate(14 -8 7)" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+            <rect x="5.2" y="5.2" width="5.2" height="8.2" rx="2.4" transform="rotate(-14 8 7)" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+          </>
+        ) : kin.legKind === "gym-jump" || kin.legKind === "handstand" ? (
+          <>
+            <rect x="-9.4" y="4.2" width="4.8" height="8.4" rx="2.3" transform="rotate(22 -7 6)" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+            <rect x="4.6" y="4.2" width="4.8" height="8.4" rx="2.3" transform="rotate(-22 7 6)" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+          </>
+        ) : (
+          <>
+            <rect x="-6.5" y={5 + kin.strideSwing * 0.45} width="5" height="8.5" rx="2.4" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+            <rect x="1.5" y={5 - kin.strideSwing * 0.45} width="5" height="8.5" rx="2.4" fill={outfit.secondary} stroke={OUTLINE_INK} strokeWidth="1.5" />
+          </>
+        )}
 
         {/* 뒷머리 레이어 */}
         {hair.silhouette === "long" || hair.silhouette === "wave" || hair.silhouette === "layered" ? (
@@ -133,18 +134,31 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
         <rect x="-4" y="-5" width="8" height="9" rx="1.8" fill={outfit.trim} />
 
         {/* 포즈별 팔 · 소품 */}
-        {pose === "cheer-finish" || pose === "stretch-break" ? (
+        {kin.armKind === "up-cheer" || kin.armKind === "yoga-lotus" || kin.armKind === "handstand" ? (
           <>
-            <rect x="-14" y="-17" width="4.4" height="10.5" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
-            <rect x="9.6" y="-17" width="4.4" height="10.5" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x={kin.armKind === "yoga-lotus" ? -9 : -14} y="-18" width="4.4" height="11" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x={kin.armKind === "yoga-lotus" ? 4.6 : 9.6} y="-18" width="4.4" height="11" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
           </>
-        ) : pose === "draw-at-tablet" ? (
+        ) : kin.armKind === "warrior-spread" ? (
+          <>
+            <rect x="-18.5" y="-6" width="9.2" height="4.4" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x="9.3" y="-6" width="9.2" height="4.4" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+          </>
+        ) : kin.armKind === "dance-wave" || kin.armKind === "high-five" ? (
+          <>
+            <rect x="-13" y="-4" width="4.4" height="8.5" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x="9.4" y="-18" width="4.4" height="11.5" rx="2.2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            {kin.armKind === "high-five" ? (
+              <path d="M 11 -22 L 11 -26 M 15 -20 L 18 -23 M 7 -20 L 4 -23" stroke={outfit.trim} strokeWidth="1.4" strokeLinecap="round" />
+            ) : null}
+          </>
+        ) : kin.armKind === "tablet" ? (
           <>
             <rect x="-13" y="-4" width="4.4" height="8.5" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
             <rect x="8.6" y="-6" width="4.4" height="8.5" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
             <line x1="11" y1="-2" x2="17" y2="-9" stroke={outfit.trim} strokeWidth="2.1" strokeLinecap="round" />
           </>
-        ) : pose === "sip-coffee" ? (
+        ) : kin.armKind === "coffee" ? (
           <>
             <rect x="-13" y="-4" width="4.4" height="8.5" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
             <rect x="6.5" y="-7" width="5" height="7" rx="2" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
@@ -152,41 +166,61 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
           </>
         ) : (
           <>
-            <rect x="-13" y={-5 - legSwing} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
-            <rect x="8.6" y={-5 + legSwing} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x="-13" y={-5 - kin.strideSwing * 0.4} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
+            <rect x="8.6" y={-5 + kin.strideSwing * 0.4} width="4.4" height="9" rx="2.1" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.4" />
           </>
         )}
 
-        {/* 얼굴 */}
-        <circle cx="0" cy="-16" r="10.5" fill={skin.fill} stroke={OUTLINE_INK} strokeWidth="1.5" />
-        <ellipse cx="-5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
-        <ellipse cx="5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
-
-        {/* 눈 표정 */}
-        {expression === "sleepy" ? (
+        {/* 얼굴 (up 방향일 때는 뒷모습 헤어 커버) */}
+        <circle cx="0" cy="-16" r="10.5" fill={facing === "up" ? hair.color : skin.fill} stroke={OUTLINE_INK} strokeWidth="1.5" />
+        {facing !== "up" ? (
           <>
-            <line x1="-5.6" y1="-16.4" x2="-2.4" y2="-16.4" stroke={OUTLINE_INK} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="2.4" y1="-16.4" x2="5.6" y2="-16.4" stroke={OUTLINE_INK} strokeWidth="1.5" strokeLinecap="round" />
+            <ellipse cx="-5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
+            <ellipse cx="5.5" cy="-13.4" rx="2.2" ry="1.3" fill={skin.cheek} />
+
+            {/* 눈 표정 (12종) */}
+            {expression === "sleepy" || expression === "meditate-calm" ? (
+              <>
+                <path d="M -5.8 -16.6 Q -4.1 -15.2 -2.4 -16.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.5" strokeLinecap="round" />
+                <path d="M 2.4 -16.6 Q 4.1 -15.2 5.8 -16.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.5" strokeLinecap="round" />
+              </>
+            ) : expression === "wink-playful" ? (
+              <>
+                <circle cx="-3.9" cy="-16.4" r="1.5" fill={OUTLINE_INK} />
+                <path d="M 2.2 -16.2 Q 4 -17.4 5.8 -16.2" fill="none" stroke={OUTLINE_INK} strokeWidth="1.5" strokeLinecap="round" />
+              </>
+            ) : expression === "sparkle-joy" ? (
+              <>
+                <circle cx="-3.9" cy="-16.4" r="2.0" fill={OUTLINE_INK} />
+                <circle cx="3.9" cy="-16.4" r="2.0" fill={OUTLINE_INK} />
+                <circle cx="-4.4" cy="-17.0" r="0.7" fill={SURFACE_WHITE} />
+                <circle cx="3.4" cy="-17.0" r="0.7" fill={SURFACE_WHITE} />
+              </>
+            ) : (
+              <>
+                <circle cx="-3.9" cy="-16.4" r={expression === "deadline-panic" || expression === "amazed" || expression === "cheer-fire" ? 2.0 : 1.45} fill={OUTLINE_INK} />
+                <circle cx="3.9" cy="-16.4" r={expression === "deadline-panic" || expression === "amazed" || expression === "cheer-fire" ? 2.0 : 1.45} fill={OUTLINE_INK} />
+              </>
+            )}
+
+            {/* 입 표정 */}
+            {expression === "smile" || expression === "thanks" || expression === "sparkle-joy" || expression === "wink-playful" || expression === "meditate-calm" ? (
+              <path d="M -2.6 -12.6 Q 0 -10.2 2.6 -12.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.4" strokeLinecap="round" />
+            ) : expression === "deep-focus" ? (
+              <line x1="-2.5" y1="-12.2" x2="2.5" y2="-12.2" stroke={OUTLINE_INK} strokeWidth="1.4" strokeLinecap="round" />
+            ) : (
+              <ellipse cx="0" cy="-12.0" rx="2.1" ry="1.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.35" />
+            )}
           </>
-        ) : (
+        ) : null}
+
+        {/* 앞머리 (정면/측면) */}
+        {facing !== "up" ? (
           <>
-            <circle cx="-3.9" cy="-16.4" r={expression === "deadline-panic" || expression === "amazed" ? 2.0 : 1.45} fill={OUTLINE_INK} />
-            <circle cx="3.9" cy="-16.4" r={expression === "deadline-panic" || expression === "amazed" ? 2.0 : 1.45} fill={OUTLINE_INK} />
+            <path d="M -10.5 -18.2 A 10.6 10.6 0 0 1 10.5 -18.2 Z" fill={hair.color} />
+            <ellipse cx="-3" cy="-22.6" rx="3.8" ry="1.5" fill={hair.highlight} />
           </>
-        )}
-
-        {/* 입 표정 */}
-        {expression === "smile" || expression === "thanks" ? (
-          <path d="M -2.6 -12.6 Q 0 -10.2 2.6 -12.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.4" strokeLinecap="round" />
-        ) : expression === "deep-focus" ? (
-          <line x1="-2.5" y1="-12.2" x2="2.5" y2="-12.2" stroke={OUTLINE_INK} strokeWidth="1.4" strokeLinecap="round" />
-        ) : (
-          <ellipse cx="0" cy="-12.0" rx="2.1" ry="1.6" fill="none" stroke={OUTLINE_INK} strokeWidth="1.35" />
-        )}
-
-        {/* 앞머리 */}
-        <path d="M -10.5 -18.2 A 10.6 10.6 0 0 1 10.5 -18.2 Z" fill={hair.color} />
-        <ellipse cx="-3" cy="-22.6" rx="3.8" ry="1.5" fill={hair.highlight} />
+        ) : null}
 
         {/* 액세서리 레이어 */}
         {showHeadphones ? (
@@ -196,7 +230,7 @@ export const Office2dAvatarSvg = memo(function Office2dAvatarSvg({
             <rect x="9.6" y="-19.5" width="3.6" height="7" rx="1.6" fill={OUTLINE_INK} />
           </>
         ) : null}
-        {accessory.kind === "glasses" ? (
+        {accessory.kind === "glasses" && facing !== "up" ? (
           <>
             <circle cx="-4" cy="-16.4" r="3.1" fill={accessory.accent} stroke={accessory.color} strokeWidth="1.3" />
             <circle cx="4" cy="-16.4" r="3.1" fill={accessory.accent} stroke={accessory.color} strokeWidth="1.3" />

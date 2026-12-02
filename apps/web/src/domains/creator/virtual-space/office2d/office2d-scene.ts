@@ -23,7 +23,13 @@ import {
   type ToonHqPhysicsProp,
 } from "./hq/toon-hq-blueprint";
 import { isToonHqManifest, toonHqFootprintRect, toonHqSeats, toonHqWallSegments, type ToonHqWallSegment } from "./hq/toon-hq-manifest";
-import { isOffice2dSpriteKey, OFFICE2D_SPRITE_SPECS, office2dObjectUrl, type Office2dSpriteKey } from "./office2d-sprite-catalog";
+import {
+  isOffice2dSpriteKey,
+  OFFICE2D_PROCEDURAL_ONLY_SPRITES,
+  OFFICE2D_SPRITE_SPECS,
+  office2dObjectUrl,
+  type Office2dSpriteKey,
+} from "./office2d-sprite-catalog";
 
 export type Office2dFloorKind = ToonHqFloor | "generic";
 
@@ -259,10 +265,10 @@ function buildGenericScene(manifest: StudioVirtualSpaceWorldManifest): Office2dS
 /** 장면에서 쓰는 모든 이미지 URL(로딩 화면 진행률·사전 로드). */
 export function office2dSceneSpriteKeys(scene: Office2dScene): readonly Office2dSpriteKey[] {
   const keys = new Set<Office2dSpriteKey>();
-  for (const object of scene.objects) if (object.sprite) keys.add(object.sprite);
-  for (const wall of scene.walls) for (const decor of wall.decor) keys.add(decor.sprite);
-  for (const seat of scene.seats) if (seat.chair) keys.add(seat.chair);
-  for (const prop of scene.physicsProps) keys.add(prop.sprite);
+  for (const object of scene.objects) if (object.sprite && !OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(object.sprite)) keys.add(object.sprite);
+  for (const wall of scene.walls) for (const decor of wall.decor) if (!OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(decor.sprite)) keys.add(decor.sprite);
+  for (const seat of scene.seats) if (seat.chair && !OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(seat.chair)) keys.add(seat.chair);
+  for (const prop of scene.physicsProps) if (!OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(prop.sprite)) keys.add(prop.sprite);
   return [...keys];
 }
 
@@ -272,6 +278,7 @@ export function office2dFloorAssetUrls(scene: Office2dScene): ReadonlySet<string
   if (scene.backgroundUrl) urls.add(scene.backgroundUrl);
   for (const object of scene.objects) {
     if (object.layer !== "floor") continue;
+    if (object.sprite && OFFICE2D_PROCEDURAL_ONLY_SPRITES.has(object.sprite)) continue;
     const url = object.sprite ? office2dObjectUrl(object.sprite) : object.imageUrl;
     if (url) urls.add(url);
   }
