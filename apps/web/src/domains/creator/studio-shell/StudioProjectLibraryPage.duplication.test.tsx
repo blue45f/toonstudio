@@ -108,3 +108,36 @@ it("creates a usable temporary duplicate", async () => {
   });
   expect(screen.getByRole("link", { name: "복사본 열기" }).getAttribute("href")).toContain(copy.document.id);
 });
+
+it("로그인한 사용자가 임시 복사본을 만들면 별도 원고로 이어서 작업할 수 있다", async () => {
+  const createdAt = "2026-11-21T00:00:00.000Z";
+  const source = createStudioProject(window.localStorage, {
+    id: "signed-in-project", title: "계정 작품", kind: "webtoon", createdAt,
+  });
+  const sourceDocument = ensureInitialStudioProjectDocument(window.localStorage, {
+    projectId: source.id, projectTitle: source.title, projectKind: source.kind, createdAt,
+  });
+  markStudioProjectOpened(window.localStorage, source.id, sourceDocument.id, { at: createdAt });
+  const sourceDocuments = readStudioProjectDocuments(window.localStorage, source.id).documents;
+  const data = { user: { id: "qa-signed-in-creator" } };
+  const session: SessionContextValue = { data, ready: true, status: "authenticated", update: async () => data };
+  render(
+    <SessionContext.Provider value={session}>
+      <MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>
+    </SessionContext.Provider>,
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: /계정 작품 복제|Duplicate 계정 작품/u }));
+  const copyHeading = await screen.findByRole("heading", { name: "계정 작품 복사본" });
+  const copy = readStudioProjectLibrary(window.localStorage).projects.find((entry) => entry.title === copyHeading.textContent);
+  if (!copy) throw new Error("임시 복사본 프로젝트를 찾을 수 없어요.");
+  expect(copy.id).not.toBe(source.id);
+  const copyDocuments = readStudioProjectDocuments(window.localStorage, copy.id).documents;
+  expect(copyDocuments).toHaveLength(1);
+  const [copyDocument] = copyDocuments;
+  if (!copyDocument) throw new Error("임시 복사본에 원고가 없어요.");
+  expect(copyDocument.id).not.toBe(sourceDocument.id);
+  const resume = within(workCard(copy.title)).getByRole("link", { name: /^이어서 작업$|^Continue working$/u });
+  expect(resume.getAttribute("href")).toContain(`/studio/p/${copy.id}/d/${copyDocument.id}`);
+  expect(readStudioProjectDocuments(window.localStorage, source.id).documents).toEqual(sourceDocuments);
+});
