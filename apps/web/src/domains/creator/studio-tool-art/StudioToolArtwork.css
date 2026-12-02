@@ -1,35 +1,76 @@
 .studio-tool-art {
   position: relative;
-  display: inline-block;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   vertical-align: middle;
   flex: 0 0 auto;
+  flex-shrink: 0;
   width: var(--studio-tool-art-size, 26px);
   height: var(--studio-tool-art-size, 26px);
+  border-radius: 6px;
   overflow: hidden;
   pointer-events: none;
+  --studio-art-pigment: var(--color-accent);
+}
+
+/* 도구 계열별 OKLCH 컬러 아우라 토큰 (원시 hex/rgb 및 보라 톤 미사용) */
+.studio-tool-art:is([data-studio-tool-art="pen"], [data-studio-tool-art="brush"], [data-studio-tool-art="pixel"], [data-studio-tool-art="drawingDesk"]) {
+  --studio-art-pigment: oklch(0.60 0.20 232);
+}
+.studio-tool-art:is([data-studio-tool-art="eraser"]) {
+  --studio-art-pigment: oklch(0.63 0.21 22);
+}
+.studio-tool-art:is([data-studio-tool-art="color"], [data-studio-tool-art="fill"], [data-studio-tool-art="lassoFill"], [data-studio-tool-art="dropper"], [data-studio-tool-art="lightDark"], [data-studio-tool-art="blend"], [data-studio-tool-art="wetMix"], [data-studio-tool-art="liquify"]) {
+  --studio-art-pigment: oklch(0.68 0.18 52);
+}
+.studio-tool-art:is([data-studio-tool-art="layers"], [data-studio-tool-art="references"], [data-studio-tool-art="image"]) {
+  --studio-art-pigment: oklch(0.61 0.17 240);
+}
+.studio-tool-art:is([data-studio-tool-art="select"], [data-studio-tool-art="transform"], [data-studio-tool-art="frame"], [data-studio-tool-art="crop"], [data-studio-tool-art="shapes"], [data-studio-tool-art="rect"], [data-studio-tool-art="oval"], [data-studio-tool-art="lasso"], [data-studio-tool-art="selectRect"], [data-studio-tool-art="selectCircle"], [data-studio-tool-art="storyboard"], [data-studio-tool-art="fit"]) {
+  --studio-art-pigment: oklch(0.60 0.17 156);
+}
+.studio-tool-art:is([data-studio-tool-art="bubble"], [data-studio-tool-art="text"], [data-studio-tool-art="pin"], [data-studio-tool-art="guides"]) {
+  --studio-art-pigment: oklch(0.62 0.20 348);
+}
+.studio-tool-art:is([data-studio-tool-art="bg3d"], [data-studio-tool-art="character"], [data-studio-tool-art="mannequin"], [data-studio-tool-art="pose"], [data-studio-tool-art="performer"], [data-studio-tool-art="model"], [data-studio-tool-art="environment"], [data-studio-tool-art="stageProp"]) {
+  --studio-art-pigment: oklch(0.61 0.17 196);
+}
+.studio-tool-art:is([data-studio-tool-art="save"], [data-studio-tool-art="search"], [data-studio-tool-art="history"], [data-studio-tool-art="export"], [data-studio-tool-art="share"], [data-studio-tool-art="team"], [data-studio-tool-art="projects"], [data-studio-tool-art="tools"], [data-studio-tool-art="animation"], [data-studio-tool-art="space"], [data-studio-tool-art="sound"], [data-studio-tool-art="manuscript"], [data-studio-tool-art="hand"], [data-studio-tool-art="rotate"]) {
+  --studio-art-pigment: oklch(0.60 0.17 202);
 }
 
 .studio-tool-art > img {
   position: absolute;
+  display: block;
+  margin: 0;
   width: 400%;
   height: 300%;
   max-width: none;
   max-height: none;
   opacity: 0;
   visibility: hidden;
+  filter: saturate(1.12) contrast(1.04);
 }
 
 .studio-tool-art > svg {
   display: block;
+  flex-shrink: 0;
   width: 100%;
   height: 100%;
+  color: var(--studio-art-pigment, currentColor);
+}
+
+:is(button[aria-pressed="true"], .studio-drawing-clarity-export) .studio-tool-art > svg {
+  color: currentColor;
 }
 
 .studio-catalog-category-art { --studio-tool-art-size: 22px; }
 .studio-catalog-row-art { --studio-tool-art-size: 26px; }
 
 @media (forced-colors: none) {
-  /* 일반 색상에서만 쇼케이스와 일러스트 설정의 글리프를 로드된 삽화로 교체한다. */
+  /* 일반 색상에서 일러스트 스프라이트를 선명히 표시한다. */
   .studio-tool-art[data-studio-tool-art-variant="art"] > img[data-ready],
   :root[data-studio-icon-style="illustrated"] .studio-tool-art > img[data-ready] {
     opacity: 1;
@@ -44,5 +85,46 @@
   .studio-tool-art[data-studio-tool-art-variant="art"]:is([data-studio-tool-art="selectRect"], [data-studio-tool-art="selectCircle"]):has(> img[data-ready]) {
     border-radius: 4px;
     background: color-mix(in oklch, var(--color-fg) 10%, var(--color-card));
+  }
+
+  .studio-tool-art[data-studio-tool-art-variant="art"]:has(> img[data-ready]) {
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--studio-art-pigment) 24%, transparent);
+    background: color-mix(in oklch, var(--studio-art-pigment) 8%, transparent);
+  }
+}
+
+/* 글리프 강제, 고대비 테마, prefers-contrast: more, forced-colors 에서는 선명한 단색 벡터로 폴백 */
+:root[data-studio-icon-style="glyph"] .studio-tool-art > img,
+:root[data-design-theme="contrast"] .studio-tool-art > img {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+:root[data-studio-icon-style="glyph"] .studio-tool-art > svg,
+:root[data-design-theme="contrast"] .studio-tool-art > svg {
+  display: block !important;
+}
+
+:root[data-design-theme="contrast"] .studio-tool-art {
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+:root[data-design-theme="contrast"] .studio-tool-art > svg {
+  color: currentColor !important;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .studio-tool-art {
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  .studio-tool-art > img {
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  .studio-tool-art > svg {
+    display: block !important;
+    color: currentColor !important;
   }
 }

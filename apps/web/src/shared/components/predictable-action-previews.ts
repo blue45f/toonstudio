@@ -20,7 +20,7 @@ const ACTION_SCOPE_META: Readonly<Record<ActionScope, ScopeMeta>> = {
   undoable: { ko: "되돌리기 가능 (⌘Z)", en: "Undoable (⌘Z)", reversible: true, badgeClass: "border-accent/40 bg-accent-soft text-accent" },
   "local-save": { ko: "이 기기 저장", en: "Saved locally", reversible: false, badgeClass: "border-success/40 bg-success-soft text-success" },
   navigate: { ko: "화면 이동", en: "Opens page", reversible: false, badgeClass: "border-info/40 bg-info-soft text-info" },
-  panel: { ko: "미리보기 열기", en: "Opens panel", reversible: false, badgeClass: "border-line-strong/65 bg-raised/85 text-fg-2" },
+  panel: { ko: "패널 열기", en: "Opens panel", reversible: false, badgeClass: "border-line-strong/65 bg-raised/85 text-fg-2" },
   "safe-view": { ko: "원본 유지", en: "Non-destructive", reversible: false, badgeClass: "border-line-strong/65 bg-canvas/85 text-fg-2" },
 };
 

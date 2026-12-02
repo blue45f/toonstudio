@@ -20,6 +20,7 @@ import { StudioDrawingClarityMobileHelp } from "./StudioDrawingClarityMobileHelp
 import { StudioDrawingClarityMore } from "./StudioDrawingClarityMore";
 import { requestStudioDrawingReliability } from "./studio-drawing-assistance-channel";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
+import { useStudioDrawingPreviewContext } from "./studio-drawing-preview-context";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import "./StudioDrawingMobileWorkspace.css";
 
@@ -29,7 +30,9 @@ export type StudioDrawingClarityMobileSession = StudioDrawingClaritySaveSession 
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
   & {
     readonly studioMobileEditingDockHandlers: Pick<StudioCuttoonEditorViewSession["studioMobileEditingDockHandlers"], "openInspectorRoute">;
-    readonly studioMenubarContentHandlers: Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode">;
+    readonly studioMenubarContentHandlers: Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode">
+      & Partial<Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"],
+        "openScrollPreview" | "openReaderPreview" | "openStoryboardGrid" | "openContinuityCheck" | "openTimelapse" | "toggleAnimationTimeline" | "zoomToFit">>;
   };
 
 /** 하단 도구·모바일 시트는 그대로 두고 문서와 실제 저장 상태·빠른 검색·공유를 표시한다. */
@@ -45,6 +48,7 @@ export function StudioDrawingClarityMobileBar({
   readonly onExportTrigger?: (trigger: HTMLElement) => void;
 }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
+  const previewCtx = useStudioDrawingPreviewContext();
   const moreRef = useRef<HTMLElement>(null);
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
@@ -100,6 +104,7 @@ export function StudioDrawingClarityMobileBar({
       </button>
       <StudioDrawingClarityMore id="studio-drawing-clarity-mobile-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose={bt("도구와 도움말", "Tools and help")} presentation="tasks" triggerRef={moreRef} filterItems={s.studioMainMenuGroups.find(group => group.id === "filter")?.items} actions={[
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
+        { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => { s.setMobileSheet(null); if (previewCtx) { previewCtx.togglePreviewOverlay(trigger); } else { s.studioMenubarContentHandlers.openScrollPreview?.(); } } },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
         { id: "history", label: bt("수정이력", "Revision history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
         { id: "bubble", label: bt("말풍선·대사", "Speech bubbles and dialogue"), run: () => { s.setMobileSheet(null); s.setMenu("bubble"); } },
@@ -130,6 +135,22 @@ export function StudioDrawingClarityMobileBar({
       <div className="studio-drawing-clarity-context-actions">
         <button type="button" data-studio-mobile-find-tools="true" className="studio-drawing-ergonomics-chip" onClick={openSearch}>
           <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span>
+        </button>
+        <button
+          type="button"
+          data-studio-clarity-preview-btn="true"
+          aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
+          aria-haspopup="dialog"
+          className="studio-drawing-ergonomics-chip studio-drawing-clarity-preview-btn"
+          onClick={(event) => {
+            if (previewCtx) {
+              previewCtx.togglePreviewOverlay(event.currentTarget);
+              return;
+            }
+            s.studioMenubarContentHandlers.openScrollPreview?.();
+          }}
+        >
+          <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
         </button>
         <button type="button" data-studio-mobile-share-invite="true" className="studio-drawing-ergonomics-chip" onClick={(event) => {
           if (onOpenShare) {

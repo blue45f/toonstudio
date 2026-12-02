@@ -333,3 +333,37 @@ html:has([data-studio-brush-library="true"][role="dialog"]) :is(
 ) {
   z-index: 0 !important;
 }
+
+/* 모바일 하단 독·상단 미리보기 다중 피그먼트 OKLCH 강조 및 고대비 가독성 보강 */
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-preview-btn {
+  border-color: color-mix(in oklch, oklch(0.62 0.17 188) 44%, var(--color-line-strong));
+  background: color-mix(in oklch, oklch(0.62 0.17 188) 12%, var(--color-card));
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-export {
+  background: color-mix(in oklch, var(--color-accent) 90%, oklch(0.60 0.19 232));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 28%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-clarity-button, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]) {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-clarity-button, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]) .studio-tool-art {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+:root[data-design-theme="contrast"] #studio-app-shell[data-studio-drawing-clarity-mobile="true"] :is(
+  .studio-drawing-clarity-button,
+  .studio-drawing-ergonomics-chip,
+  .studio-drawing-compact-edit-toggle
+) {
+  border-width: 1.5px;
+  border-color: var(--color-fg);
+  color: var(--color-fg);
+}

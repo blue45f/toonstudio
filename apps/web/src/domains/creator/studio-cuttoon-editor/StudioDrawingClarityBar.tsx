@@ -25,6 +25,11 @@ import { StudioDrawingClarityMore } from "./StudioDrawingClarityMore";
 import { requestStudioDrawingReliability } from "./studio-drawing-assistance-channel";
 import { requestStudioShellFloatingLayoutManagerOpen } from "../studio-shell/studio-shell-floating-layout-events";
 import { useStudioDrawingClarity, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import {
+  StudioDrawingPreviewContext,
+  useStudioDrawingPreviewContext,
+} from "./studio-drawing-preview-context";
+import type { LightingDnaPresetId } from "../toolchain/studio-lighting-dna-lookbook";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 import "./StudioDrawingClarity.css";
@@ -33,6 +38,13 @@ import "./StudioDrawingJewelChrome.css";
 const LazyStudioDrawingClarityExport = lazyRetry(
   () => import("./StudioDrawingClarityExport").then((module) => ({ default: module.StudioDrawingClarityExport })),
   "StudioDrawingClarityExport",
+);
+const LazyStudioCanvasPreviewAndRhythmOverlay = lazyRetry(
+  () =>
+    import("./StudioCanvasPreviewAndRhythmOverlay").then((module) => ({
+      default: module.StudioCanvasPreviewAndRhythmOverlay,
+    })),
+  "StudioCanvasPreviewAndRhythmOverlay",
 );
 const LazyStudioDrawingQuickErgonomicsBar = lazyRetry(
   () => import("./StudioDrawingQuickErgonomicsBar").then((module) => ({ default: module.StudioDrawingQuickErgonomicsBar })),
@@ -135,8 +147,16 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
   };
   const outputRef = useRef<HTMLElement | null>(null);
   const shareTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const previewTriggerRef = useRef<HTMLElement | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [previewOverlayOpen, setPreviewOverlayOpen] = useState(false);
+  const [activeLightingPresetId, setActiveLightingPresetId] = useState<LightingDnaPresetId | null>(null);
   const rememberExportTrigger = (trigger: HTMLElement | null) => { outputRef.current = trigger; };
+  const togglePreviewOverlay = (trigger?: HTMLElement | null) => {
+    if (trigger) previewTriggerRef.current = trigger;
+    setPreviewOverlayOpen((open) => !open);
+  };
+  const closePreviewOverlay = () => setPreviewOverlayOpen(false);
   const openShare = (trigger: HTMLButtonElement) => {
     shareTriggerRef.current = trigger;
     setShareOpen(true);
@@ -148,7 +168,18 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     }
     s.setCommentsOpen?.(true);
   };
-  return <>
+  const previewContextValue = useMemo(
+    () => ({
+      session: s,
+      previewOverlayOpen,
+      togglePreviewOverlay,
+      closePreviewOverlay,
+      activeLightingPresetId,
+      setActiveLightingPresetId,
+    }),
+    [activeLightingPresetId, previewOverlayOpen, s],
+  );
+  return <StudioDrawingPreviewContext.Provider value={previewContextValue}>
     {s.isMobile
       ? <StudioDrawingClarityMobileBar session={s} onOpenExpandedTools={openExpandedTools} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />
       : <StudioDrawingClarityDesktopBar session={s} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
@@ -157,6 +188,18 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
       <Suspense fallback={null}><LazyStudioDrawingProjectTools session={s}>{projectUtilities}</LazyStudioDrawingProjectTools></Suspense>
     ) : s.projectActionsOpen ? <Suspense fallback={null}><div hidden>{projectUtilities}</div></Suspense> : null}
     {s.exportMenuOpen ? <Suspense fallback={null}><LazyStudioDrawingClarityExport session={s} triggerRef={outputRef} /></Suspense> : null}
+    {previewOverlayOpen ? (
+      <Suspense fallback={null}>
+        <LazyStudioCanvasPreviewAndRhythmOverlay
+          open={previewOverlayOpen}
+          onClose={closePreviewOverlay}
+          session={s}
+          activeLightingPresetId={activeLightingPresetId}
+          onChangeLightingPreset={setActiveLightingPresetId}
+          returnFocus={() => previewTriggerRef.current}
+        />
+      </Suspense>
+    ) : null}
     {shareOpen ? (
       <Suspense fallback={null}>
         <LazyStudioShareAndInviteDialog
@@ -170,7 +213,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
         />
       </Suspense>
     ) : null}
-  </>;
+  </StudioDrawingPreviewContext.Provider>;
 }
 
 function StudioDrawingClarityDesktopBar({
@@ -183,6 +226,7 @@ function StudioDrawingClarityDesktopBar({
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
+  const previewCtx = useStudioDrawingPreviewContext();
   const searchReady = useSyncExternalStore(subscribeStudioCommandSearchHostReadiness, hasStudioCommandSearchHost, () => false);
   const [searchOrigin, setSearchOrigin] = useState<string | null>(null);
   const documentScope = JSON.stringify([s.currentWorkspaceOwnerScope, s.location.pathname, s.workId, s.remixId]);
@@ -264,6 +308,23 @@ function StudioDrawingClarityDesktopBar({
       <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox" onClick={(event) => openSearch(event.currentTarget)} title={bt("도구 검색 (⌘K)", "Search tools (⌘K)")}>
         <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span><kbd aria-hidden="true">⌘K</kbd>
       </button>
+      <button
+        type="button"
+        data-studio-clarity-preview-btn="true"
+        aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
+        aria-haspopup="dialog"
+        className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn studio-drawing-clarity-preview-btn"
+        onClick={(event) => {
+          if (previewCtx) {
+            previewCtx.togglePreviewOverlay(event.currentTarget);
+            return;
+          }
+          s.studioMenubarContentHandlers?.openScrollPreview?.();
+        }}
+        title={bt("세로 스크롤·독자 뷰·스토리보드·조명 미리보기", "Open scroll, reader, storyboard & lighting preview")}
+      >
+        <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
+      </button>
       <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} title={bt("이전 저장 기록 보기", "View save history")}>
         <StudioToolArtwork tool="history" /><span>{bt("수정이력", "History")}</span>
       </button>
@@ -279,6 +340,7 @@ function StudioDrawingClarityDesktopBar({
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.open("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
         { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.open("brush", trigger) },
         { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.open("pages", trigger) },
+        { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => previewCtx ? previewCtx.togglePreviewOverlay(trigger) : s.studioMenubarContentHandlers?.openScrollPreview?.() },
         { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { clarity.close(); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
         { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { clarity.close(); onExportTrigger(trigger); s.setExportMenuOpen(true); } },
         { id: "team", label: bt("함께 작업", "Work together"), run: () => s.setTeamPanelOpen(true) },

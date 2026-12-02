@@ -35,13 +35,14 @@ export type StudioToolArtworkVariant = "glyph" | "art";
 
 /**
  * 버튼 이름은 호출자가 제공한다.
- * 기본값("glyph")은 <=48px 고밀도 크롬에서 단일 획선 Lucide 아이콘을 선명하게 표시하고,
- * showcase 카드("art") 또는 사용자 일러스트 모드에서 아틀리에 삽화 아틀라스를 표시한다.
+ * 기본값("art")은 컬러 아틀리에 일러스트 스프라이트를 선명하게 표시하고,
+ * 고대비·강제 색상·명시적 `variant="glyph"` 또는 `:root[data-studio-icon-style="glyph"]`에서는
+ * 카테고리 OKLCH 색상을 입힌 단일 획선 아이콘으로 자동 전환한다.
  */
 export function StudioToolArtwork({
   tool,
   className = "",
-  variant = "glyph",
+  variant = "art",
 }: {
   readonly tool: StudioArtworkTool;
   readonly className?: string;
@@ -57,6 +58,11 @@ export function StudioToolArtwork({
     >
       <img
         key={atlas}
+        ref={(img) => {
+          if (img && img.complete && img.naturalWidth > 0) {
+            img.dataset.ready = "true";
+          }
+        }}
         src={atlas}
         alt=""
         draggable={false}
@@ -73,7 +79,7 @@ export function StudioToolArtwork({
           delete event.currentTarget.dataset.ready;
         }}
       />
-      <Fallback strokeWidth={1.65} aria-hidden="true" focusable="false" />
+      <Fallback strokeWidth={1.75} aria-hidden="true" focusable="false" />
     </span>
   );
 }

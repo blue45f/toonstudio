@@ -4,7 +4,7 @@
  */
 
 :root {
-  --studio-jewel-cat-history: oklch(0.66 0.19 266);
+  --studio-jewel-cat-history: oklch(0.65 0.18 232);
   --studio-jewel-cat-transform: oklch(0.66 0.17 158);
   --studio-jewel-cat-layer: oklch(0.65 0.17 242);
   --studio-jewel-cat-color: oklch(0.69 0.19 44);
@@ -122,5 +122,60 @@
   .studio-jewel-wheel-slot[data-vibrant-active="true"] {
     border-color: Highlight !important;
     outline: 2px solid Highlight;
+  }
+}
+
+/* 통합 미리보기 · 8px 독자 리듬 · 비파괴 조명 DNA 광학 주얼 오버레이 */
+.studio-preview-rhythm-overlay {
+  z-index: 62;
+  isolation: isolate;
+  top: calc(6.5rem + env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  background: color-mix(in oklch, var(--color-panel) 92%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.22);
+  backdrop-filter: blur(18px) saturate(1.22);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 16%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-accent) 22%, transparent),
+    var(
+      --atelier-elevation-floating,
+      0 20px 44px -16px color-mix(in oklch, var(--color-fg) 28%, transparent)
+    );
+}
+
+@media (max-width: 639px) {
+  .studio-preview-rhythm-overlay {
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: max(
+      calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.75rem),
+      calc(env(safe-area-inset-bottom) + 4.5rem)
+    );
+    width: auto;
+    max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+[data-studio-lighting-dna] {
+  filter: var(--studio-lighting-dna-filter, none);
+}
+
+:root[data-design-theme="contrast"] .studio-preview-rhythm-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--color-panel);
+  border-width: 2px;
+  border-color: var(--color-fg);
+}
+
+@media (forced-colors: active) {
+  .studio-preview-rhythm-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+    box-shadow: none !important;
   }
 }

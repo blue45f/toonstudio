@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import { ShowcaseMoreGrid } from "../publishing/ShowcaseMoreGrid";
 import { StudioMcpCliBridgePanel } from "./StudioMcpCliBridgePanel";
 import { StudioProductionEcosystemWorkbench } from "./StudioProductionEcosystemWorkbench";
+import { resolveStudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench-tabs";
 import { StudioProductionJobWorkspace } from "./StudioProductionJobWorkspace";
 import { StudioToonBridgeConnectionCard } from "./StudioToonBridgeConnectionCard";
 import {
@@ -172,11 +173,13 @@ function OverviewContent({
   profile,
   projectId,
   connection,
+  initialTab,
   onProfileChange,
 }: {
   readonly profile: StudioToolchainProfileId;
   readonly projectId: string | null;
   readonly connection: StudioToonBridgeConnectionState;
+  readonly initialTab?: ReturnType<typeof resolveStudioEcosystemWorkbenchTabId>;
   readonly onProfileChange: (profile: StudioToolchainProfileId) => void;
 }) {
   const bt = useBilingual("StudioProductionToolchainPage.overview");
@@ -344,7 +347,7 @@ function OverviewContent({
         </ol>
       </section>
 
-      <StudioProductionEcosystemWorkbench />
+      <StudioProductionEcosystemWorkbench initialTab={initialTab} />
 
       <ProfileSelector profile={profile} onChange={onProfileChange} />
     </>
@@ -580,6 +583,7 @@ function JobsContent({
 function StudioProductionToolchainRoute({ mode }: { readonly mode: ToolchainPageMode }) {
   const location = useLocation();
   const projectId = projectIdFromSearch(location.search);
+  const initialTab = resolveStudioEcosystemWorkbenchTabId(new URLSearchParams(location.search).get("tab"));
   const [profile, setProfile] = useState<StudioToolchainProfileId>(loadStudioToolchainProfile);
   const connection = useStudioToonBridgeConnection();
 
@@ -591,7 +595,7 @@ function StudioProductionToolchainRoute({ mode }: { readonly mode: ToolchainPage
 
   return (
     <Container size="wide" className="space-y-6 break-keep py-6 sm:space-y-8 sm:py-10 lg:py-12">
-      {mode === "overview" ? <OverviewContent {...props} /> : null}
+      {mode === "overview" ? <OverviewContent {...props} initialTab={initialTab} /> : null}
       {mode === "engines" ? <EngineCenterContent {...props} /> : null}
       {mode === "jobs" ? <JobsContent {...props} /> : null}
     </Container>

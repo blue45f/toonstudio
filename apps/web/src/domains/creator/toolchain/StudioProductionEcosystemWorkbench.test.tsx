@@ -29,6 +29,7 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
       "팀 3D 세계관 공유",
       "연재·납품·이슈",
       "현장 호환·대사표",
+      "비교 검수 · 조명 · 리듬",
     ]);
 
     // 1) 기본 탭: 컷 타임라인 · 부분 패치 (StudioDagTimelineAndCutPatchPanel)
@@ -68,11 +69,35 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
       "npx toonstudio stream-pack",
     );
 
+    // 7) 비교 검수 · 조명 · 리듬 (StudioVisualQaAndLightingWorkbenchPanel) 지연 마운트 검증
+    fireEvent.click(screen.getByTestId("ecosystem-workbench-tab-visual-qa-lighting-rhythm"));
+    const qaPanel = await screen.findByTestId("studio-visual-qa-lighting-workbench-panel");
+    expect(qaPanel).toBeTruthy();
+    expect(within(qaPanel).getByTestId("qa-color-heatmap-canvas")).toBeTruthy();
+
     // 방향키(Home)로 첫 번째 탭으로 키보드 전환 가능
-    const sixthTab = screen.getByTestId("ecosystem-workbench-tab-field-compatibility-script");
-    sixthTab.focus();
-    fireEvent.keyDown(sixthTab, { key: "Home" });
+    const seventhTab = screen.getByTestId("ecosystem-workbench-tab-visual-qa-lighting-rhythm");
+    seventhTab.focus();
+    fireEvent.keyDown(seventhTab, { key: "Home" });
     expect(document.activeElement).toBe(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch"));
+    expect(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("URL ?tab=visual-qa-lighting-rhythm 화이트리스트 쿼리로 7번째 작업대를 초기 활성화하고 잘못된 값은 기본 탭으로 폴백한다", async () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/toolchain?tab=visual-qa-lighting-rhythm"]}>
+        <StudioProductionToolchainPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("ecosystem-workbench-tab-visual-qa-lighting-rhythm").getAttribute("aria-selected")).toBe("true");
+    expect(await screen.findByTestId("studio-visual-qa-lighting-workbench-panel")).toBeTruthy();
+
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/studio/toolchain?tab=__proto__"]}>
+        <StudioProductionToolchainPage />
+      </MemoryRouter>,
+    );
     expect(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch").getAttribute("aria-selected")).toBe("true");
   });
 });

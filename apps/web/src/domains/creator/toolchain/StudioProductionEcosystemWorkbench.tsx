@@ -4,12 +4,15 @@
  * (`check:studio-eager-graph`) 증가 없이 필요한 탭만 즉시 불러온다.
  */
 
-import { CalendarClock, FileSpreadsheet, Film, Globe2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
-import { Suspense, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { CalendarClock, FileSpreadsheet, Film, Globe2, Loader2, ScanEye, ShieldCheck, Sparkles } from "lucide-react";
+import { Suspense, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+import type { StudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench-tabs";
+
+export type { StudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench-tabs";
 
 const LazyStudioDagTimelineAndCutPatchPanel = lazyRetry(
   () =>
@@ -59,13 +62,13 @@ const LazyStudioFieldCompatibilityAndScriptPanel = lazyRetry(
   "StudioFieldCompatibilityAndScriptPanel",
 );
 
-export type StudioEcosystemWorkbenchTabId =
-  | "cut-timeline-patch"
-  | "ip-dealroom-worldview"
-  | "production-safety-merch"
-  | "org-worldview-3d"
-  | "serialization-ops-delivery"
-  | "field-compatibility-script";
+const LazyStudioVisualQaAndLightingWorkbenchPanel = lazyRetry(
+  () =>
+    import("./StudioVisualQaAndLightingWorkbenchPanel").then((m) => ({
+      default: m.StudioVisualQaAndLightingWorkbenchPanel,
+    })),
+  "StudioVisualQaAndLightingWorkbenchPanel",
+);
 
 interface WorkbenchTabSpec {
   readonly id: StudioEcosystemWorkbenchTabId;
@@ -73,7 +76,7 @@ interface WorkbenchTabSpec {
   readonly labelEn: string;
   readonly summaryKo: string;
   readonly summaryEn: string;
-  readonly icon: "film" | "sparkles" | "shield" | "globe" | "calendar" | "field";
+  readonly icon: "film" | "sparkles" | "shield" | "globe" | "calendar" | "field" | "preview";
 }
 
 const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
@@ -125,6 +128,14 @@ const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
     summaryEn: "Device tier guard, dialogue CSV/JSON exchange, PSD handoff QA, large 3D stream CLI",
     icon: "field",
   },
+  {
+    id: "visual-qa-lighting-rhythm",
+    labelKo: "비교 검수 · 조명 · 리듬",
+    labelEn: "Visual QA · Lighting · Rhythm",
+    summaryKo: "2중 히트맵·4축 QA, 비파괴 조명 DNA 60컷 동기화, 390×844 독자 리듬·노선도",
+    summaryEn: "Dual heatmap & 4-axis QA, 60-cut lighting DNA sync, 390×844 reader rhythm & subway radar",
+    icon: "preview",
+  },
 ]);
 
 function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] }): ReactElement {
@@ -141,6 +152,8 @@ function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] })
       return <CalendarClock size={15} aria-hidden="true" />;
     case "field":
       return <FileSpreadsheet size={15} aria-hidden="true" />;
+    case "preview":
+      return <ScanEye size={15} aria-hidden="true" />;
   }
 }
 
@@ -155,6 +168,9 @@ export function StudioProductionEcosystemWorkbench({
   const uid = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [activeTab, setActiveTab] = useState<StudioEcosystemWorkbenchTabId>(initialTab);
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const currentTabSpec = WORKBENCH_TABS.find((tab) => tab.id === activeTab) ?? WORKBENCH_TABS[0];
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -193,6 +209,8 @@ export function StudioProductionEcosystemWorkbench({
         return <LazyStudioSerializationOpsAndDeliveryPanel />;
       case "field-compatibility-script":
         return <LazyStudioFieldCompatibilityAndScriptPanel />;
+      case "visual-qa-lighting-rhythm":
+        return <LazyStudioVisualQaAndLightingWorkbenchPanel />;
     }
   };
 

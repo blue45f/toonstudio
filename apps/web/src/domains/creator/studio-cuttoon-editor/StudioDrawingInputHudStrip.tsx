@@ -1,9 +1,22 @@
-import { Maximize2, Minimize2, PanelLeft, PanelRight, SlidersHorizontal } from "lucide-react";
-import { useEffect } from "react";
+import { Maximize2, Minimize2, PanelLeft, PanelRight, ScanEye, SlidersHorizontal } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import {
+  useStudioDrawingPreviewContext,
+  type StudioCanvasPreviewOverlaySession,
+} from "./studio-drawing-preview-context";
 import type { StudioDrawingHandedness } from "./studio-drawing-ergonomics-presets";
+
+const LazyStudioCanvasPreviewAndRhythmOverlay = lazyRetry(
+  () =>
+    import("./StudioCanvasPreviewAndRhythmOverlay").then((module) => ({
+      default: module.StudioCanvasPreviewAndRhythmOverlay,
+    })),
+  "StudioCanvasPreviewAndRhythmOverlay",
+);
 
 export interface StudioDrawingWorkflowStagePillsProps {
   readonly activePanel: StudioDrawingClarityPanel | null | undefined;
@@ -114,10 +127,11 @@ export interface StudioDrawingInputHudStripProps {
   readonly onToggleHandedness: () => void;
   readonly tool: string;
   readonly blocked: boolean;
+  readonly previewSession?: StudioCanvasPreviewOverlaySession | null;
 }
 
 /**
- * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · Zen 캔버스 집중 토글.
+ * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · Zen 캔버스 집중 토글 · 미리보기·조명 허브.
  * 그리기 중(#studio-canvas-workspace pointerdown)에는 passive 리스너로
  * `#studio-app-shell[data-studio-stroke-active="true"]`를 자동 동기화해 플로팅 바를 부드럽게 후퇴시킨다.
  */
@@ -131,8 +145,20 @@ export function StudioDrawingInputHudStrip({
   onToggleHandedness,
   tool,
   blocked,
+  previewSession,
 }: StudioDrawingInputHudStripProps) {
   const bt = useBilingual("studio.drawingClarity");
+  const previewCtx = useStudioDrawingPreviewContext();
+  const [localPreviewOpen, setLocalPreviewOpen] = useState(false);
+  const previewBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previewOpen = previewCtx ? previewCtx.previewOverlayOpen : localPreviewOpen;
+  const togglePreview = () => {
+    if (previewCtx) {
+      previewCtx.togglePreviewOverlay(previewBtnRef.current);
+      return;
+    }
+    setLocalPreviewOpen((prev) => !prev);
+  };
 
   // 그리기 중 Breathing Auto-Recede: 캔버스 포인터 드래그 동안만 data-studio-stroke-active="true" 동기화
   useEffect(() => {
@@ -251,6 +277,24 @@ export function StudioDrawingInputHudStrip({
       </button>
 
       <button
+        ref={previewBtnRef}
+        type="button"
+        className="studio-drawing-ergonomics-chip studio-drawing-preview-hub-chip"
+        aria-expanded={previewOpen}
+        aria-haspopup="dialog"
+        data-studio-preview-hub-toggle="true"
+        data-studio-rhythm-lighting-toggle="true"
+        onClick={togglePreview}
+        title={bt(
+          "웹툰 스크롤·독자 뷰·스토리보드·비파괴 조명 DNA·390×844 독자 리듬 허브 열기",
+          "Open scroll, reader, storyboard, lighting DNA & reader rhythm hub",
+        )}
+      >
+        <ScanEye size={14} aria-hidden />
+        <span>{bt("미리보기·조명", "Preview·Look")}</span>
+      </button>
+
+      <button
         type="button"
         className="studio-drawing-ergonomics-chip"
         aria-pressed={isLeftHanded}
@@ -271,6 +315,16 @@ export function StudioDrawingInputHudStrip({
         {isLeftHanded ? <PanelRight size={14} aria-hidden /> : <PanelLeft size={14} aria-hidden />}
         <span>{isLeftHanded ? bt("왼손", "Left") : bt("오른손", "Right")}</span>
       </button>
+      {!previewCtx && localPreviewOpen ? (
+        <Suspense fallback={null}>
+          <LazyStudioCanvasPreviewAndRhythmOverlay
+            open={localPreviewOpen}
+            onClose={() => setLocalPreviewOpen(false)}
+            session={previewSession}
+            returnFocus={() => previewBtnRef.current}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
