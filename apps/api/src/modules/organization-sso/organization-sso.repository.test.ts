@@ -75,11 +75,11 @@ interface ProviderRow {
 /** SAML 테스트용 가상 IdP fixture. 인증서는 테스트 전용 자체 서명이다. */
 const SAML_FIXTURE = (name: string) =>
   readFileSync(new URL(`./organization-sso-saml.fixtures/${name}`, import.meta.url), "utf8");
-const SAML_CERT = SAML_FIXTURE("idp-cert.pem");
+const SAML_CERT = SAML_FIXTURE("idp-cert.x509");
 const SAML_RESPONSE_IN_RESPONSE_TO = Buffer.from(SAML_FIXTURE("saml-response-in-response-to.xml"), "utf8").toString("base64");
 const SAML_RESPONSE_VALID = Buffer.from(SAML_FIXTURE("saml-response-valid.xml"), "utf8").toString("base64");
 const SAML_RESPONSE_EXPIRED = Buffer.from(SAML_FIXTURE("saml-response-expired.xml"), "utf8").toString("base64");
-const SAML_CERT_FINGERPRINT = "7E:22:F3:32:9B:39:80:D9:27:75:01:2A:5D:22:CE:08:7A:0A:D4:3D:C7:5C:9A:31:AB:86:82:F7:E3:69:58:A6";
+const SAML_CERT_FINGERPRINT = "D1:EE:5E:7E:E7:B3:A7:EE:80:29:F8:0D:A0:47:CD:1F:5C:9D:85:48:6A:E9:F5:E6:A4:9C:39:F4:49:47:F4:08";
 const SAML_REDIRECT_URI = "https://toonstudio.test/api/auth/sso/provider-1/callback";
 
 interface FakeState {

@@ -538,6 +538,8 @@ describe("bootstrap SQL and repository contract", () => {
       "0144_organization_sso",
       "0145_corporate_billing",
       "0146_corporate_quotation",
+      "0147_organization_sso_saml",
+      "0148_education_lti",
     ]);
     expect(contract.fingerprint).toMatch(/^[0-9a-f]{64}$/u);
     expect(contract.fingerprintPaths).toEqual(expect.arrayContaining([

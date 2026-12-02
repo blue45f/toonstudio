@@ -17,7 +17,7 @@ import {
   type TeamSubscriptionStatusValue,
   type TeamSubscriptionTier,
   type TeamSubscriptionTierId,
-} from "@/domains/monetization/membership/membership-api";
+} from "@/domains/monetization/public/team-subscription";
 
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
 const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50";

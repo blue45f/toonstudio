@@ -23,9 +23,9 @@ const {
   cancelTeamSubscription: vi.fn(),
 }));
 
-vi.mock("@/domains/monetization/membership/membership-api", async (importOriginal) => {
+vi.mock("@/domains/monetization/public/team-subscription", async (importOriginal) => {
   const original = await importOriginal<
-    typeof import("@/domains/monetization/membership/membership-api")
+    typeof import("@/domains/monetization/public/team-subscription")
   >();
   return {
     ...original,

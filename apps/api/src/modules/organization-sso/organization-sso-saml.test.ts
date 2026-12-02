@@ -23,7 +23,7 @@ import {
 const fixturePath = (name: string) =>
   new URL(`./organization-sso-saml.fixtures/${name}`, import.meta.url);
 
-const IDP_CERT = readFileSync(fixturePath("idp-cert.pem"), "utf8");
+const IDP_CERT = readFileSync(fixturePath("idp-cert.x509"), "utf8");
 const VALID_RESPONSE = readFileSync(fixturePath("saml-response-valid.xml"), "utf8");
 const EXPIRED_RESPONSE = readFileSync(fixturePath("saml-response-expired.xml"), "utf8");
 const NO_EMAIL_RESPONSE = readFileSync(fixturePath("saml-response-no-email.xml"), "utf8");
@@ -41,7 +41,7 @@ const toBase64 = (xml: string) => Buffer.from(xml, "utf8").toString("base64");
 describe("organization sso saml", () => {
   it("인증서 지문을 계산하고 가짜 PEM은 거부한다", () => {
     expect(samlCertificateFingerprint(IDP_CERT)).toBe(
-      "7E:22:F3:32:9B:39:80:D9:27:75:01:2A:5D:22:CE:08:7A:0A:D4:3D:C7:5C:9A:31:AB:86:82:F7:E3:69:58:A6",
+      "D1:EE:5E:7E:E7:B3:A7:EE:80:29:F8:0D:A0:47:CD:1F:5C:9D:85:48:6A:E9:F5:E6:A4:9C:39:F4:49:47:F4:08",
     );
     expect(normalizeSamlCertificatePem(IDP_CERT)).toBe(IDP_CERT.trim());
     expect(normalizeSamlCertificatePem("-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----")).toBeNull();
