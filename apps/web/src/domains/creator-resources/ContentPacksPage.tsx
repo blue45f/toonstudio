@@ -124,14 +124,14 @@ export function ContentPacksPage() {
         >
           TOONSTUDIO / {tx("리서치 데스크")}
         </Link>
-        <p className="eyebrow text-white/70">{txEn("OPEN CONTENT PACKS")}</p>
+        <p className="eyebrow text-white/85">{txEn("OPEN CONTENT PACKS")}</p>
         <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">{tx("오픈 콘텐츠 제작실")}</h1>
         <p className="max-w-2xl text-base leading-7 text-white/85">{tx("무료 공개 자료를 내 장면의 근거로 바꾸세요. 12개 창작 팩에서 출발해 자료를 검색·저장하고, 출처를 붙인 콘티와 설정집을 만들어요. 가입·유료 AI 호출은 필요하지 않아요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{formatI18nTemplate(tx("창작 팩 {v0}개"), { v0: CONTENT_PACKS.length })}</span>
           <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{tx("공식 제공처 3곳에서 검색")}</span>
           <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{tx("출처를 붙인 브리프 내보내기")}</span>
-          <span className="ms-auto text-xs text-white/65">{formatI18nTemplate(tx("장면 팩 {v0}종의 아트 모자이크"), { v0: CONTENT_PACKS.length })}</span>
+          <span className="ms-auto text-xs text-white/85">{formatI18nTemplate(tx("장면 팩 {v0}종의 아트 모자이크"), { v0: CONTENT_PACKS.length })}</span>
         </div>
       </div>
     </section>

@@ -101,7 +101,7 @@ export function CareerGalleryHero({
             decoding="async"
           />
         )}
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/5" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/5" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-transparent" />
 
         <div className="absolute inset-0 flex flex-col justify-end gap-2 p-6 text-white sm:p-8 lg:p-10">
@@ -160,7 +160,7 @@ export function CareerGalleryHero({
               ) : null}
             </div>
           ) : !loading && items && items.length > 0 ? (
-            <p className="mt-3 text-xs leading-5 text-white/70">
+            <p className="mt-3 text-xs leading-5 text-white/85">
               표지는 창작자가 등록한 대표작 커버로 채워져요. 아직 등록된 커버가 없어 아카이브 아트를 보여 드려요.
             </p>
           ) : null}
