@@ -147,3 +147,13 @@ it("상위 3편 스포트라이트 카드가 세로 플렉스+2열 본문(.ranki
   expect(rankRowSource).toContain("sm:grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto]");
   expect(rankRowSource).toContain("priority={entryIndex !== undefined && entryIndex < 6}");
 });
+
+it("산식 설명과 집계 기준 시뮬레이터를 중첩 없는 단일 SiteDisclosure로 통합한다", () => {
+  const { container } = renderPage();
+  const disclosures = Array.from(container.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]"));
+  expect(disclosures).toHaveLength(2);
+  const formulaDisclosure = disclosures[0];
+  expect(formulaDisclosure?.querySelector("details")).toBeNull();
+  expect(within(formulaDisclosure as HTMLElement).getByText("산식 본문")).toBeTruthy();
+  expect(within(formulaDisclosure as HTMLElement).getByTestId("ranking-rea-formula-simulator-bar")).toBeTruthy();
+});

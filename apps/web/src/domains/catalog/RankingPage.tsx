@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { ArrowRight, Calculator, ChevronDown, Compass, GitCompare, HelpCircle, PenLine, Trophy, type LucideIcon } from "lucide-react";
+import { ArrowRight, Calculator, Compass, GitCompare, HelpCircle, PenLine, Trophy, type LucideIcon } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -17,7 +17,6 @@ import { ScoreBreakdown } from "@/shared/components/score-breakdown";
 import { Container } from "@/shared/components/section";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
@@ -291,97 +290,20 @@ export function RankingPage() {
         className="ranking-page-support"
         icon={Calculator}
         title={bt("순위는 어떻게 계산하나요?", "How is the ranking calculated?")}
-        summary={formatI18nTemplate(bt("{v0}가지 관점의 산식과 데이터 한계를 확인하세요.", "See the formulas behind the {v0} views and the data limits."), { v0: RANK_AXES.length })}
-        bodyClassName="p-3 sm:p-4"
+        summary={formatI18nTemplate(bt("{v0}가지 관점의 산식과 집계 기준·데이터 한계를 한곳에서 확인하세요.", "See the formulas, weighing criteria, and data limits behind the {v0} views in one place."), { v0: RANK_AXES.length })}
+        bodyClassName="space-y-4 p-3 sm:p-4"
       >
         <RankingMethod />
-      </SiteDisclosure>
-      <SiteDisclosure
-        className="ranking-page-support"
-        icon={Calculator}
-        title={bt("관점별 모아보기", "Browse ranking views")}
-        summary={bt("원하는 기준으로 순위를 빠르게 전환해 보세요.", "Switch between ranking perspectives.")}
-        bodyClassName="p-3 sm:p-4 [&_button]:min-h-11 [&_a]:min-h-11"
-      >
-      <SiteContextualSubNav pathnameOverride="/ranking" className="mb-4" />
-      <SiteArtSurfaceSpotlight cardId="nb-ranking-constellation" compact className="mb-4" />
-
-      <div
-        role="group"
-        aria-label={bt("주요 순위 모음", "Featured ranking views")}
-        data-testid="ranking-rea-stream-modes"
-        className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {RANKING_STREAM_MODES.map((stream) => {
-          const targetAxis: RankAxis =
-            stream.id === "hottest"
-              ? "popular"
-              : stream.id === "trending"
-                ? "trending"
-                : stream.id === "completed"
-                  ? "completed"
-                  : "rating";
-          const isCurrent = axis === targetAxis;
-          const streamCopy = STREAM_MODE_COPY[stream.id];
-          return (
-            <Link
-              key={stream.id}
-              href={`/ranking?axis=${targetAxis}`}
-              aria-current={isCurrent ? "page" : undefined}
-              className={
-                isCurrent
-                  ? "flex min-h-11 flex-col justify-between gap-1.5 rounded-xl border border-accent bg-accent-soft p-3.5 text-left transition-colors duration-150 motion-reduce:transition-none"
-                  : "flex min-h-11 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-3.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none"
-              }
-            >
-              <span className="text-xs font-medium text-fg">{bt(...streamCopy.label)}</span>
-              <p className="text-xs leading-snug text-fg-3">{bt(...streamCopy.subtitle)}</p>
-            </Link>
-          );
-        })}
-      </div>
-
-      <div
-        role="group"
-        aria-label={bt("랭킹 관점 빠른 전환", "Quick ranking view switcher")}
-        data-testid="ranking-quick-axes"
-        className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5"
-      >
-        <span className="text-xs font-medium text-fg-2">{bt("관점 바로가기", "Quick views")}</span>
-        {RANK_AXES.slice(0, 5).map((entry) => {
-          const isCurrent = entry.key === axis;
-          return (
-            <Link
-              key={entry.key}
-              href={`/ranking?axis=${entry.key}`}
-              aria-current={isCurrent ? "page" : undefined}
-              className={
-                isCurrent
-                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent px-3 py-1.5 text-xs font-medium text-on-accent"
-                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
-              }
-            >
-              {bt(entry.label, RANK_AXIS_EN_LABEL[entry.key])}
-            </Link>
-          );
-        })}
-      </div>
-
-      <details className="group rounded-xl border border-line bg-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
-          <span>{bt("집계 기준 보기", "How rankings are weighed")}</span>
-          <ChevronDown size={15} strokeWidth={1.5} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
         <section
           aria-label={bt("집계 기준 보기", "How rankings are weighed")}
           data-testid="ranking-rea-formula-simulator-bar"
-          className="border-t border-line/70 p-3.5"
+          className="rounded-xl border border-line bg-card p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-fg">
-              {bt("순위 집계 방식", "Ranking criteria")}
-            </span>
-            <span data-testid="ranking-rea-formula-status" className="text-xs text-fg-2">
+            <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
+              {bt("집계 기준 보기", "How rankings are weighed")}
+            </h3>
+            <span data-testid="ranking-rea-formula-status" className="text-xs text-fg-2 [word-break:keep-all]">
               {`${formulaEngines[algorithmEngine].summary} · ${decayWindowLabels[decayWindow]}`}
             </span>
           </div>
@@ -416,11 +338,79 @@ export function RankingPage() {
             </div>
           </div>
         </section>
-      </details>
-
       </SiteDisclosure>
-      <SiteDisclosure className="ranking-page-support" title={bt("공유 · 창작으로 이어가기", "Share or start creating")} bodyClassName="flex flex-wrap items-center gap-2">
 
+      <SiteDisclosure
+        className="ranking-page-support"
+        icon={Compass}
+        title={bt("관점별 모아보기 · 공유 · 창작", "Browse ranking views · Share & create")}
+        summary={bt("원하는 기준으로 순위를 빠르게 전환하거나 창작으로 이어가세요.", "Switch ranking views quickly or start creating.")}
+        bodyClassName="space-y-4 p-3 sm:p-4 [&_button]:min-h-11 [&_a]:min-h-11"
+      >
+        <SiteContextualSubNav pathnameOverride="/ranking" />
+
+        <div
+          role="group"
+          aria-label={bt("주요 순위 모음", "Featured ranking views")}
+          data-testid="ranking-rea-stream-modes"
+          className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {RANKING_STREAM_MODES.map((stream) => {
+            const targetAxis: RankAxis =
+              stream.id === "hottest"
+                ? "popular"
+                : stream.id === "trending"
+                  ? "trending"
+                  : stream.id === "completed"
+                    ? "completed"
+                    : "rating";
+            const isCurrent = axis === targetAxis;
+            const streamCopy = STREAM_MODE_COPY[stream.id];
+            return (
+              <Link
+                key={stream.id}
+                href={`/ranking?axis=${targetAxis}`}
+                aria-current={isCurrent ? "page" : undefined}
+                className={
+                  isCurrent
+                    ? "flex min-h-11 flex-col justify-between gap-1.5 rounded-xl border border-accent bg-accent-soft p-3.5 text-left transition-colors duration-150 motion-reduce:transition-none"
+                    : "flex min-h-11 flex-col justify-between gap-1.5 rounded-xl border border-line bg-card p-3.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none"
+                }
+              >
+                <span className="text-xs font-medium text-fg [word-break:keep-all]">{bt(...streamCopy.label)}</span>
+                <p className="text-xs leading-snug text-fg-3 [word-break:keep-all]">{bt(...streamCopy.subtitle)}</p>
+              </Link>
+            );
+          })}
+        </div>
+
+        <div
+          role="group"
+          aria-label={bt("랭킹 관점 빠른 전환", "Quick ranking view switcher")}
+          data-testid="ranking-quick-axes"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5"
+        >
+          <span className="text-xs font-medium text-fg-2">{bt("관점 바로가기", "Quick views")}</span>
+          {RANK_AXES.slice(0, 5).map((entry) => {
+            const isCurrent = entry.key === axis;
+            return (
+              <Link
+                key={entry.key}
+                href={`/ranking?axis=${entry.key}`}
+                aria-current={isCurrent ? "page" : undefined}
+                className={
+                  isCurrent
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent px-3 py-1.5 text-xs font-medium text-on-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
+                }
+              >
+                {bt(entry.label, RANK_AXIS_EN_LABEL[entry.key])}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-line/70 pt-3">
           <Link
             href="/create"
             data-testid="ranking-create-bridge"
@@ -431,6 +421,7 @@ export function RankingPage() {
             <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
           </Link>
           <SharePageButton path="/ranking" text={tx("툰스튜디오 통합 랭킹")} label={tx("랭킹 공유")} />
+        </div>
       </SiteDisclosure>
       <nav className="ranking-page-next-actions" aria-label={bt("랭킹 다음 행동", "After the ranking")}>
         {NEXT_STEPS.map((step) => (

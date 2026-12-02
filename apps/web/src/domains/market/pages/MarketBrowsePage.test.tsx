@@ -617,4 +617,26 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     expect(screen.getByRole("button", { name: "카드 보기" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?q=old&layout=grid");
   });
+
+  it("1차 필터 줄에 종류·정렬·필터 버튼을 모으고 세부 카테고리는 중첩 접기 없이 평탄화하며 마켓 도구는 필터 밖에 둔다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/market/browse?kind=brush&license=cc0-1.0"]}>
+        <MarketBrowsePage />
+      </MemoryRouter>,
+    );
+    const primaryStrip = screen.getByTestId("market-primary-filter-strip");
+    expect(within(primaryStrip).getByRole("combobox", { name: "소재 종류 필터" })).toBeTruthy();
+    expect(within(primaryStrip).getByRole("combobox", { name: "정렬 기준" })).toBeTruthy();
+    const filterButton = within(primaryStrip).getByRole("button", { name: /^필터\s*2$/u });
+    expect(filterButton.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(filterButton);
+    const panel = container.querySelector<HTMLElement>("[data-market-filter-panel]");
+    expect(panel?.hidden).toBe(false);
+    expect(panel?.querySelector("[data-market-subcategories]")).toBeNull();
+    expect(within(panel as HTMLElement).getByRole("heading", { name: /세부 카테고리/u })).toBeTruthy();
+    const tools = container.querySelector("[data-market-tools]");
+    expect(tools).not.toBeNull();
+    expect(tools?.closest("[data-market-filter-panel]")).toBeNull();
+  });
 });
