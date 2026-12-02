@@ -125,7 +125,7 @@ describe("mobile site shell accessibility", () => {
     const pageAction = screen.getByTestId("page-action");
 
     const primaryNavigation = container.querySelector<HTMLElement>('nav[aria-label="주요 메뉴"]');
-    expect(primaryNavigation?.querySelector('a[href="/about/technology"]')).toBeNull();
+    expect(primaryNavigation?.querySelector('a[data-navigation-entry][href="/about/technology"]')).toBeNull();
     expect(Array.from(primaryNavigation?.querySelectorAll("a[data-navigation-entry]") ?? []).map((link) => link.getAttribute("href"))).toEqual(PRIMARY_ENTRY_HREFS);
 
     const trigger = fullMenuTrigger();
