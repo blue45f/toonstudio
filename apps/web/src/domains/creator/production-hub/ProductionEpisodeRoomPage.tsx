@@ -367,7 +367,7 @@ export function ProductionEpisodeRoomPage() {
 
         <section
           data-testid="episode-room-rea-redline-bar"
-          aria-label={pickLang("프레임별 레드라인과 인계 준비 작업대", "Frame-by-Frame Redline & Handoff Readiness Workbench")}
+          aria-label={pickLang("레드라인과 인계 기준 미리보기", "Redline and handoff criteria preview")}
           className="mt-4 rounded-2xl border border-line bg-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -377,10 +377,16 @@ export function ProductionEpisodeRoomPage() {
               </p>
               <h2 className="mt-1 text-sm font-bold text-fg">
                 {pickLang(
-                  "프레임별 레드라인과 인계 기준",
-                  "Frame-by-Frame Redline Layer & Handoff Readiness Gate",
+                  "레드라인과 인계 기준 미리보기",
+                  "Redline and handoff criteria preview",
                 )}
               </h2>
+              <p className="mt-1 text-xs leading-relaxed text-fg-2">
+                {pickLang(
+                  "아래 선택은 예시만 바꿔요. 실제 원고나 검수·인계 승인 기준은 바뀌지 않아요.",
+                  "These choices change the example only. They do not change the manuscript, review rules, or handoff approval criteria.",
+                )}
+              </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {REDLINE_LAYER_OPTIONS.map((opt) => (
@@ -403,7 +409,7 @@ export function ProductionEpisodeRoomPage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg-2">
-              {pickLang("인계 승인 기준", "Handoff Gate Policy")}
+              {pickLang("인계 기준 예시", "Example handoff criteria")}
             </span>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {HANDOFF_GATE_OPTIONS.map((opt) => (
@@ -430,8 +436,8 @@ export function ProductionEpisodeRoomPage() {
             className="mt-2 rounded-xl border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"
           >
             {pickLang(
-              `활성 레이어: ${activeLayerOption.ko} (${activeLayerOption.slaKo}) · 게이트: ${activeGateOption.ko} · SLA 영향: ${activeGateOption.slaKo}`,
-              `Active layer: ${activeLayerOption.en} (${activeLayerOption.slaEn}) · Gate: ${activeGateOption.en} · SLA impact: ${activeGateOption.slaEn}`,
+              `레이어 예시: ${activeLayerOption.ko} (${activeLayerOption.slaKo}) · 인계 기준 예시: ${activeGateOption.ko} · 예상 영향: ${activeGateOption.slaKo}`,
+              `Example layer: ${activeLayerOption.en} (${activeLayerOption.slaEn}) · Example handoff criteria: ${activeGateOption.en} · Expected effect: ${activeGateOption.slaEn}`,
             )}
           </p>
         </section>

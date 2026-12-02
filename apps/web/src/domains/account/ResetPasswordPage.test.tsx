@@ -52,6 +52,18 @@ describe("ResetPasswordPage", () => {
     expect(screen.getByRole("link", { name: "로그인하러 가기" }).getAttribute("href")).toBe("/auth/login");
   });
 
+  it("keeps the new-link path available when a present token is rejected", async () => {
+    apiRaw.mockResolvedValue(new Response(JSON.stringify({ error: "Reset link no longer valid." }), { status: 400 }));
+    render(page("/auth/reset-password?token=expired-token"));
+
+    fireEvent.change(screen.getByLabelText("새 비밀번호"), { target: { value: "a-long-new-password" } });
+    fireEvent.change(screen.getByLabelText("새 비밀번호 확인"), { target: { value: "a-long-new-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "새 비밀번호로 변경" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Reset link no longer valid.");
+    expect(screen.getByRole("link", { name: "로그인 화면으로" }).getAttribute("href")).toBe("/auth/login");
+  });
+
   it("blocks the form without a token and points back to the sign-in screen for a new link", () => {
     render(page("/auth/reset-password"));
     expect(screen.getByRole("alert").textContent).toContain("재설정 링크가 올바르지 않아요.");

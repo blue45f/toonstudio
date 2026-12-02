@@ -156,15 +156,13 @@ export function ResetPasswordPage() {
             {submitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {submitting ? t("변경 중…", "Changing…") : t("새 비밀번호로 변경", "Change to the new password")}
           </button>
-          {!token && (
-            <p className="text-xs leading-relaxed text-fg-3">
-              {t("링크가 만료됐다면 로그인 화면에서 비밀번호 재설정 메일을 다시 받을 수 있어요.", "If the link expired, you can request a new reset email from the sign-in screen.")}
-              {" "}
-              <Link to="/auth/login" className="font-semibold text-accent hover:underline">
-                {t("로그인 화면으로", "To the sign-in screen")}
-              </Link>
-            </p>
-          )}
+          <p className="text-xs leading-relaxed text-fg-3">
+            {t("링크가 작동하지 않나요? 로그인 화면에서 비밀번호 재설정 옵션을 확인해 주세요.", "Link not working? Check the password reset options on the sign-in screen.")}
+            {" "}
+            <Link to="/auth/login" className="font-semibold text-accent hover:underline">
+              {t("로그인 화면으로", "To the sign-in screen")}
+            </Link>
+          </p>
         </form>
       )}
     </AuthSplitLayout>
