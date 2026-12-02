@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { emptyPromoProject, localPromoPlan, parsePromoAiPlan, parsePromoProject, PROMO_FPS, PROMO_MOTIONS, promoAiPrompt, promoAudioGain, promoDataUrl, promoFrameCount, promoMotionAt, promoSize, promoSrt, promoTimeline } from "./promo-model";
@@ -107,6 +108,10 @@ describe("portable Remotion kit", () => {
     const pkg = JSON.parse(String(files["package.json"]));
     expect(pkg.dependencies.remotion).toBe(PROMO_REMOTION_VERSION);
     expect(pkg.dependencies["@remotion/cli"]).toBe(PROMO_REMOTION_VERSION);
+    const ciManifest = JSON.parse(readFileSync(".github/ci-tools/promo-render/package.json", "utf8"));
+    expect(pkg.dependencies).toEqual(ciManifest.dependencies);
+    expect(pkg.overrides).toEqual(ciManifest.overrides);
+    expect(pkg.overrides["@remotion/renderer"].ws).toBe("8.23.1");
     expect(pkg.scripts.render).toContain("--codec=h264");
     expect(files["src/index.ts"]).toContain("registerRoot(Root)");
     expect(files["src/Promo.tsx"]).toContain("drawPromoFrame");
