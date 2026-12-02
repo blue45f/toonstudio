@@ -7,10 +7,14 @@
 
 #![forbid(unsafe_code)]
 
+use std::cell::RefCell;
+use std::sync::OnceLock;
+
 use hokusai_brush as myb;
 use hokusai_core::color::linear_to_srgb;
+use hokusai_core::fix15::FIX15_MAX_U16;
 use hokusai_core::tile::TILE_SIZE;
-use hokusai_core::{fix15, Brush, BrushSetting, BrushState, TiledSurface};
+use hokusai_core::{Brush, BrushSetting, BrushState, TiledSurface};
 use hokusai_tile_mem::MemSurface;
 use wasm_bindgen::prelude::*;
 
@@ -18,6 +22,28 @@ const MAX_BRUSH_JSON_BYTES: usize = 1024 * 1024;
 const MAX_DIMENSION: u32 = 16_384;
 const MAX_PIXELS: u64 = 64 * 1024 * 1024;
 const SAMPLE_OVERSCAN: f32 = 4_096.0;
+const SRGB_LUT_LEN: usize = 4_096;
+const SRGB_LUT_MAX_INDEX: usize = SRGB_LUT_LEN - 1;
+const SRGB_LUT_MAX_INDEX_U32: u32 = 4_095;
+const SRGB_LUT_MAX_INDEX_F32: f32 = 4_095.0;
+
+static LINEAR_TO_SRGB_LUT: OnceLock<[u8; SRGB_LUT_LEN]> = OnceLock::new();
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss
+)]
+fn linear_to_srgb_lut() -> &'static [u8; SRGB_LUT_LEN] {
+    LINEAR_TO_SRGB_LUT.get_or_init(|| {
+        let mut table = [0_u8; SRGB_LUT_LEN];
+        for (index, slot) in table.iter_mut().enumerate() {
+            let linear = index as f32 / SRGB_LUT_MAX_INDEX_F32;
+            *slot = (linear_to_srgb(linear).clamp(0.0, 1.0) * 255.0).round() as u8;
+        }
+        table
+    })
+}
 
 const NATURAL_MEDIA_BRUSH: &str = r#"{
   "version": 3,
@@ -139,6 +165,7 @@ pub struct HokusaiCanvas {
     dirty: Option<Bounds>,
     stroke_active: bool,
     disposed: bool,
+    frame_scratch: RefCell<Vec<u8>>,
 }
 
 #[wasm_bindgen]
@@ -159,6 +186,7 @@ impl HokusaiCanvas {
             dirty: None,
             stroke_active: false,
             disposed: false,
+            frame_scratch: RefCell::new(Vec::new()),
         })
     }
 
@@ -315,11 +343,14 @@ impl HokusaiCanvas {
     #[wasm_bindgen(js_name = fullFrame)]
     pub fn full_frame(&self) -> Result<Vec<u8>, JsError> {
         self.ensure_live()?;
-        Ok(render_rect(
+        let mut scratch = self.frame_scratch.borrow_mut();
+        render_rect_into(
             &self.surface,
             self.width,
             Bounds::full(self.width, self.height),
-        ))
+            &mut scratch,
+        );
+        Ok(scratch.clone())
     }
 
     /// Return `[x, y, width, height]` for changes since `clearDirty`.
@@ -338,9 +369,65 @@ impl HokusaiCanvas {
     #[wasm_bindgen(js_name = dirtyFrame)]
     pub fn dirty_frame(&self) -> Result<Vec<u8>, JsError> {
         self.ensure_live()?;
-        Ok(self
-            .dirty
-            .map_or_else(Vec::new, |bounds| render_rect(&self.surface, self.width, bounds)))
+        let Some(bounds) = self.dirty else {
+            return Ok(Vec::new());
+        };
+        let mut scratch = self.frame_scratch.borrow_mut();
+        render_rect_into(&self.surface, self.width, bounds, &mut scratch);
+        Ok(scratch.clone())
+    }
+
+    /// Render `dirtyBounds` into the canvas-owned persistent scratch buffer
+    /// without allocating per-frame heap memory once warmed up.
+    ///
+    /// Returns the valid byte length written into the scratch buffer (`0` when
+    /// no dirty bounds are pending). Call `scratchPtr()` to read from linear
+    /// memory before the next scratch render or `dispose()`.
+    ///
+    /// # Errors
+    /// Returns an error if the canvas has already been disposed.
+    #[wasm_bindgen(js_name = renderDirtyToScratch)]
+    pub fn render_dirty_to_scratch(&self) -> Result<usize, JsError> {
+        self.ensure_live()?;
+        let mut scratch = self.frame_scratch.borrow_mut();
+        let Some(bounds) = self.dirty else {
+            scratch.clear();
+            return Ok(0);
+        };
+        render_rect_into(&self.surface, self.width, bounds, &mut scratch);
+        Ok(scratch.len())
+    }
+
+    /// Render the entire canvas into the canvas-owned persistent scratch buffer
+    /// and return its valid byte length.
+    ///
+    /// # Errors
+    /// Returns an error if the canvas has already been disposed.
+    #[wasm_bindgen(js_name = renderFullToScratch)]
+    pub fn render_full_to_scratch(&self) -> Result<usize, JsError> {
+        self.ensure_live()?;
+        let mut scratch = self.frame_scratch.borrow_mut();
+        render_rect_into(
+            &self.surface,
+            self.width,
+            Bounds::full(self.width, self.height),
+            &mut scratch,
+        );
+        Ok(scratch.len())
+    }
+
+    /// Linear-memory byte offset of the canvas-owned persistent scratch buffer.
+    #[wasm_bindgen(js_name = scratchPtr)]
+    #[must_use]
+    pub fn scratch_ptr(&self) -> usize {
+        self.frame_scratch.borrow().as_ptr() as usize
+    }
+
+    /// Valid byte length currently populated inside the persistent scratch buffer.
+    #[wasm_bindgen(js_name = scratchLen)]
+    #[must_use]
+    pub fn scratch_len(&self) -> usize {
+        self.frame_scratch.borrow().len()
     }
 
     /// Acknowledge pending changes without altering canvas pixels.
@@ -361,6 +448,7 @@ impl HokusaiCanvas {
         self.active_brush = None;
         self.last_time_ms = None;
         self.stroke_active = false;
+        self.frame_scratch.borrow_mut().clear();
         if changed {
             self.dirty = Some(Bounds::full(self.width, self.height));
         }
@@ -381,6 +469,10 @@ impl HokusaiCanvas {
         self.last_time_ms = None;
         self.dirty = None;
         self.stroke_active = false;
+        let mut scratch = self.frame_scratch.borrow_mut();
+        scratch.clear();
+        scratch.shrink_to_fit();
+        drop(scratch);
         self.disposed = true;
     }
 
@@ -411,6 +503,12 @@ impl HokusaiCanvas {
 }
 
 impl HokusaiCanvas {
+    /// Inspect the canvas-owned persistent scratch buffer without cloning.
+    pub fn with_scratch_frame<R>(&self, f: impl FnOnce(&[u8]) -> R) -> R {
+        let scratch = self.frame_scratch.borrow();
+        f(&scratch)
+    }
+
     fn ensure_live(&self) -> Result<(), JsError> {
         if self.disposed {
             Err(js_error("canvas has been disposed"))
@@ -551,15 +649,20 @@ fn validate_sample(
     Ok(())
 }
 
-fn render_rect(surface: &MemSurface, canvas_width: u32, bounds: Bounds) -> Vec<u8> {
+fn render_rect_into(
+    surface: &MemSurface,
+    canvas_width: u32,
+    bounds: Bounds,
+    output: &mut Vec<u8>,
+) {
     let out_width = bounds.x1 - bounds.x0;
     let out_height = bounds.y1 - bounds.y0;
-    let output_len = u64::from(out_width) * u64::from(out_height) * 4;
-    let mut output = vec![
-        0_u8;
-        usize::try_from(output_len)
-            .expect("validated canvas buffer length fits usize")
-    ];
+    let output_len = usize::try_from(u64::from(out_width) * u64::from(out_height) * 4)
+        .expect("validated canvas buffer length fits usize");
+    output.clear();
+    output.resize(output_len, 0);
+
+    let lut = linear_to_srgb_lut();
     let tile_size = u32::try_from(TILE_SIZE).expect("tile size fits u32");
     let first_tile_x = bounds.x0 / tile_size;
     let first_tile_y = bounds.y0 / tile_size;
@@ -580,22 +683,28 @@ fn render_rect(surface: &MemSurface, canvas_width: u32, bounds: Bounds) -> Vec<u
             let copy_y0 = bounds.y0.max(tile_origin_y);
             let copy_x1 = bounds.x1.min(tile_origin_x + tile_size);
             let copy_y1 = bounds.y1.min(tile_origin_y + tile_size);
+            let local_x0 =
+                usize::try_from(copy_x0 - tile_origin_x).expect("local x0 fits usize");
+            let local_x1 =
+                usize::try_from(copy_x1 - tile_origin_x).expect("local x1 fits usize");
+            let copy_row_bytes = (local_x1 - local_x0) * 4;
+            let out_x0 = u64::from(copy_x0 - bounds.x0);
+            let out_w_u64 = u64::from(out_width);
 
             for canvas_y in copy_y0..copy_y1 {
-                for canvas_x in copy_x0..copy_x1 {
-                    let local_x = usize::try_from(canvas_x - tile_origin_x)
-                        .expect("local x fits usize");
-                    let local_y = usize::try_from(canvas_y - tile_origin_y)
-                        .expect("local y fits usize");
-                    let output_x = canvas_x - bounds.x0;
-                    let output_y = canvas_y - bounds.y0;
-                    let output_index =
-                        usize::try_from((u64::from(output_y) * u64::from(out_width)
-                            + u64::from(output_x))
-                            * 4)
-                        .expect("validated output index fits usize");
-                    output[output_index..output_index + 4]
-                        .copy_from_slice(&transparent_rgba8(tile[local_y][local_x]));
+                let local_y =
+                    usize::try_from(canvas_y - tile_origin_y).expect("local y fits usize");
+                let row_src = &tile[local_y][local_x0..local_x1];
+                let output_y = u64::from(canvas_y - bounds.y0);
+                let row_start = usize::try_from((output_y * out_w_u64 + out_x0) * 4)
+                    .expect("validated output index fits usize");
+                let row_dst = &mut output[row_start..row_start + copy_row_bytes];
+                let (dst_pixels, _) = row_dst.as_chunks_mut::<4>();
+                for (dst_px, &src_px) in dst_pixels.iter_mut().zip(row_src) {
+                    if src_px[3] == 0 {
+                        continue;
+                    }
+                    *dst_px = transparent_rgba8_lut(src_px, lut);
                 }
             }
         }
@@ -604,24 +713,47 @@ fn render_rect(surface: &MemSurface, canvas_width: u32, bounds: Bounds) -> Vec<u
     // Keep this argument explicit so callers cannot accidentally pass a
     // rectangle from a differently sized canvas.
     debug_assert!(bounds.x1 <= canvas_width);
-    output
 }
 
-fn transparent_rgba8(pixel: [u16; 4]) -> [u8; 4] {
-    let alpha = fix15::to_f32(pixel[3]).clamp(0.0, 1.0);
-    if alpha <= 0.0 {
+#[inline]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn transparent_rgba8_lut(pixel: [u16; 4], lut: &[u8; SRGB_LUT_LEN]) -> [u8; 4] {
+    let alpha_raw = pixel[3];
+    if alpha_raw == 0 {
         return [0, 0, 0, 0];
     }
-    let channel = |value: u16| {
-        let straight_linear = (fix15::to_f32(value) / alpha).clamp(0.0, 1.0);
-        (linear_to_srgb(straight_linear).clamp(0.0, 1.0) * 255.0).round() as u8
+    if alpha_raw >= FIX15_MAX_U16 {
+        let map_opaque = |value: u16| -> u8 {
+            let clamped = u32::from(value.min(FIX15_MAX_U16));
+            let idx = ((clamped * SRGB_LUT_MAX_INDEX_U32 + 16_384) >> 15) as usize;
+            lut[idx]
+        };
+        return [
+            map_opaque(pixel[0]),
+            map_opaque(pixel[1]),
+            map_opaque(pixel[2]),
+            255,
+        ];
+    }
+
+    let inv_alpha_scaled = SRGB_LUT_MAX_INDEX_F32 / f32::from(alpha_raw);
+    let map_channel = |value: u16| -> u8 {
+        let clamped = value.min(alpha_raw);
+        let idx = ((f32::from(clamped) * inv_alpha_scaled) + 0.5) as usize;
+        lut[idx.min(SRGB_LUT_MAX_INDEX)]
     };
+    let alpha_u8 = ((u32::from(alpha_raw) * 255 + 16_384) >> 15) as u8;
     [
-        channel(pixel[0]),
-        channel(pixel[1]),
-        channel(pixel[2]),
-        (alpha * 255.0).round() as u8,
+        map_channel(pixel[0]),
+        map_channel(pixel[1]),
+        map_channel(pixel[2]),
+        alpha_u8,
     ]
+}
+
+#[cfg(test)]
+fn transparent_rgba8(pixel: [u16; 4]) -> [u8; 4] {
+    transparent_rgba8_lut(pixel, linear_to_srgb_lut())
 }
 
 fn js_error(message: &str) -> JsError {
@@ -631,7 +763,26 @@ fn js_error(message: &str) -> JsError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hokusai_core::fix15::FIX15_MAX_U16;
+    use hokusai_core::fix15::{self, FIX15_MAX_U16};
+    use std::time::Instant;
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    fn transparent_rgba8_powf_reference(pixel: [u16; 4]) -> [u8; 4] {
+        let alpha = fix15::to_f32(pixel[3]).clamp(0.0, 1.0);
+        if alpha <= 0.0 {
+            return [0, 0, 0, 0];
+        }
+        let channel = |value: u16| {
+            let straight_linear = (fix15::to_f32(value) / alpha).clamp(0.0, 1.0);
+            (linear_to_srgb(straight_linear).clamp(0.0, 1.0) * 255.0).round() as u8
+        };
+        [
+            channel(pixel[0]),
+            channel(pixel[1]),
+            channel(pixel[2]),
+            (alpha * 255.0).round() as u8,
+        ]
+    }
 
     #[test]
     fn transparent_conversion_preserves_alpha_without_white_flattening() {
@@ -642,6 +793,190 @@ mod tests {
         assert_eq!(rgba[1], 0);
         assert_eq!(rgba[2], 0);
         assert!((127..=128).contains(&rgba[3]));
+    }
+
+    #[test]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss
+    )]
+    fn srgb_lut_4096_matches_powf_within_one_lsb_and_exact_alpha() {
+        let lut = linear_to_srgb_lut();
+        assert_eq!(lut[0], 0);
+        assert_eq!(lut[SRGB_LUT_MAX_INDEX], 255);
+
+        // Exhaustive alpha check across all 65,536 u16 inputs (exact 0-diff).
+        for raw_a in 0..=u16::MAX {
+            let expected = (fix15::to_f32(raw_a).clamp(0.0, 1.0) * 255.0).round() as u8;
+            let actual = transparent_rgba8_lut([0, 0, 0, raw_a], lut)[3];
+            assert_eq!(actual, expected, "alpha mismatch at raw_a={raw_a}");
+        }
+
+        // Exhaustive opaque fix15 channel check across all 32,769 values in [0, FIX15_MAX_U16].
+        let mut max_opaque_diff = 0_u8;
+        for raw_c in 0..=FIX15_MAX_U16 {
+            let expected = transparent_rgba8_powf_reference([raw_c, raw_c, raw_c, FIX15_MAX_U16]);
+            let actual = transparent_rgba8_lut([raw_c, raw_c, raw_c, FIX15_MAX_U16], lut);
+            assert_eq!(actual[3], expected[3]);
+            let diff = actual[0].abs_diff(expected[0]);
+            max_opaque_diff = max_opaque_diff.max(diff);
+        }
+        assert!(
+            max_opaque_diff <= 1,
+            "opaque sRGB LUT diff exceeded 1 LSB: {max_opaque_diff}"
+        );
+
+        // Dense semi-transparent sweep including critical toe (c <= 0.0031308) and saturation (c >= a).
+        let mut max_semi_diff = 0_u8;
+        for alpha in [1_u16, 2, 7, 64, 255, 1_024, 4_096, 16_384, 32_767, 32_768, 40_000] {
+            for step in 0..=512_u32 {
+                let raw_c = ((u32::from(alpha) * step) / 512).min(u32::from(u16::MAX)) as u16;
+                let pixel = [raw_c, raw_c / 2, raw_c.saturating_add(3), alpha];
+                let expected = transparent_rgba8_powf_reference(pixel);
+                let actual = transparent_rgba8_lut(pixel, lut);
+                assert_eq!(actual[3], expected[3], "alpha diff for {pixel:?}");
+                for ch in 0..3 {
+                    let diff = actual[ch].abs_diff(expected[ch]);
+                    max_semi_diff = max_semi_diff.max(diff);
+                }
+            }
+        }
+        assert!(
+            max_semi_diff <= 1,
+            "semi-transparent sRGB LUT diff exceeded 1 LSB: {max_semi_diff}"
+        );
+    }
+
+    #[test]
+    fn scratch_buffer_matches_dirty_frame_and_reuses_capacity_without_realloc() {
+        let brush = HokusaiBrush::natural_media();
+        let mut canvas = HokusaiCanvas::new(256, 256, 0x5EED_CAFE).expect("valid canvas");
+        canvas.begin_stroke(&brush, Some(0x5EED_CAFE)).expect("begin");
+        canvas
+            .add_sample(&brush, 40.0, 40.0, 0.5, 0.0, 0.0, 100.0)
+            .expect("s1");
+        canvas
+            .add_sample(&brush, 210.0, 200.0, 0.8, 0.2, -0.1, 120.0)
+            .expect("s2");
+        canvas.finish_stroke(&brush).expect("finish");
+
+        let len1 = canvas
+            .render_dirty_to_scratch()
+            .expect("first scratch render");
+        assert!(len1 > 0);
+        let ptr1 = canvas.scratch_ptr();
+        let cap1 = canvas.frame_scratch.borrow().capacity();
+        let snap1 = canvas.with_scratch_frame(<[u8]>::to_vec);
+
+        let len2 = canvas
+            .render_dirty_to_scratch()
+            .expect("second scratch render");
+        assert_eq!(len2, len1);
+        assert_eq!(
+            canvas.scratch_ptr(),
+            ptr1,
+            "persistent scratch buffer pointer must not reallocate across steady-state frames"
+        );
+        assert_eq!(canvas.frame_scratch.borrow().capacity(), cap1);
+
+        let dirty = canvas.dirty_frame().expect("dirty_frame");
+        assert_eq!(dirty, snap1);
+
+        canvas.dispose();
+        assert_eq!(canvas.scratch_len(), 0);
+        assert_eq!(canvas.frame_scratch.borrow().capacity(), 0);
+    }
+
+    #[test]
+    #[ignore = "manual release benchmark: cargo test --release -- --ignored --nocapture"]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_precision_loss
+    )]
+    fn bench_hokusai_256x256_dirty_rect_before_vs_after() {
+        let mut brush = HokusaiBrush::natural_media();
+        brush.set_radius_log(36.0_f32.log2()).expect("radius");
+        let mut canvas = HokusaiCanvas::new(256, 256, 0xDECA_FBAD).expect("canvas");
+        canvas.begin_stroke(&brush, Some(0xDECA_FBAD)).expect("begin");
+        let mut t = 1_000.0_f64;
+        for y in (24..=232).step_by(32) {
+            for x in (24..=232).step_by(24) {
+                canvas
+                    .add_sample(&brush, x as f32, y as f32, 0.72, 0.15, -0.1, t)
+                    .expect("sample");
+                t += 8.0;
+            }
+        }
+        canvas.finish_stroke(&brush).expect("finish");
+        let bounds = canvas.dirty.expect("dirty bounds");
+
+        // Reference BEFORE implementation (powf + fresh Vec<u8> per frame)
+        let render_before = || -> Vec<u8> {
+            let out_w = bounds.x1 - bounds.x0;
+            let out_h = bounds.y1 - bounds.y0;
+            let mut out = vec![0_u8; (out_w * out_h * 4) as usize];
+            let ts = TILE_SIZE as u32;
+            for ty in (bounds.y0 / ts)..=((bounds.y1 - 1) / ts) {
+                for tx in (bounds.x0 / ts)..=((bounds.x1 - 1) / ts) {
+                    let Some(tile) = canvas.surface.tile(tx as i32, ty as i32) else {
+                        continue;
+                    };
+                    let ox = tx * ts;
+                    let oy = ty * ts;
+                    for cy in bounds.y0.max(oy)..bounds.y1.min(oy + ts) {
+                        for cx in bounds.x0.max(ox)..bounds.x1.min(ox + ts) {
+                            let idx = (((cy - bounds.y0) * out_w + (cx - bounds.x0)) * 4) as usize;
+                            out[idx..idx + 4].copy_from_slice(&transparent_rgba8_powf_reference(
+                                tile[(cy - oy) as usize][(cx - ox) as usize],
+                            ));
+                        }
+                    }
+                }
+            }
+            out
+        };
+
+        let ref_frame = render_before();
+        let after_frame = canvas.dirty_frame().expect("after");
+        let mut max_diff = 0_u8;
+        for (a, b) in ref_frame.iter().zip(&after_frame) {
+            max_diff = max_diff.max(a.abs_diff(*b));
+        }
+        assert!(max_diff <= 1);
+
+        // Warmup
+        for _ in 0..20 {
+            let _ = std::hint::black_box(render_before());
+            let _ = std::hint::black_box(canvas.render_dirty_to_scratch().expect("scratch"));
+            let _ = std::hint::black_box(canvas.dirty_frame().expect("dirty"));
+        }
+
+        let iters = 300_u32;
+        let t0 = Instant::now();
+        for _ in 0..iters {
+            let _ = std::hint::black_box(render_before());
+        }
+        let before_us = t0.elapsed().as_secs_f64() * 1e6 / f64::from(iters);
+
+        let t1 = Instant::now();
+        for _ in 0..iters {
+            let _ = std::hint::black_box(canvas.dirty_frame().expect("dirty"));
+        }
+        let after_vec_us = t1.elapsed().as_secs_f64() * 1e6 / f64::from(iters);
+
+        let t2 = Instant::now();
+        for _ in 0..iters {
+            let _ = std::hint::black_box(canvas.render_dirty_to_scratch().expect("scratch"));
+        }
+        let after_scratch_us = t2.elapsed().as_secs_f64() * 1e6 / f64::from(iters);
+
+        println!(
+            "HOKUSAI_NATIVE_BENCH before_us={before_us:.2} after_dirtyFrame_us={after_vec_us:.2} ({:.2}x) after_scratch_us={after_scratch_us:.2} ({:.2}x) max_diff={max_diff}",
+            before_us / after_vec_us,
+            before_us / after_scratch_us,
+        );
     }
 
     #[test]

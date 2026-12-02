@@ -93,12 +93,40 @@ export class HokusaiCanvas {
      */
     constructor(width: number, height: number, seed: number);
     /**
+     * Render `dirtyBounds` into the canvas-owned persistent scratch buffer
+     * without allocating per-frame heap memory once warmed up.
+     *
+     * Returns the valid byte length written into the scratch buffer (`0` when
+     * no dirty bounds are pending). Call `scratchPtr()` to read from linear
+     * memory before the next scratch render or `dispose()`.
+     *
+     * # Errors
+     * Returns an error if the canvas has already been disposed.
+     */
+    renderDirtyToScratch(): number;
+    /**
+     * Render the entire canvas into the canvas-owned persistent scratch buffer
+     * and return its valid byte length.
+     *
+     * # Errors
+     * Returns an error if the canvas has already been disposed.
+     */
+    renderFullToScratch(): number;
+    /**
      * Clear all paint and cancel any active stroke.
      *
      * If the canvas contained tiles, the whole canvas becomes dirty so the
      * caller can clear its destination texture.
      */
     reset(): boolean;
+    /**
+     * Valid byte length currently populated inside the persistent scratch buffer.
+     */
+    scratchLen(): number;
+    /**
+     * Linear-memory byte offset of the canvas-owned persistent scratch buffer.
+     */
+    scratchPtr(): number;
     readonly hasDirty: boolean;
     readonly height: number;
     readonly isDisposed: boolean;
@@ -128,7 +156,11 @@ export interface InitOutput {
     readonly hokusaicanvas_isDisposed: (a: number) => number;
     readonly hokusaicanvas_isStrokeActive: (a: number) => number;
     readonly hokusaicanvas_new: (a: number, b: number, c: number, d: number) => void;
+    readonly hokusaicanvas_renderDirtyToScratch: (a: number, b: number) => void;
+    readonly hokusaicanvas_renderFullToScratch: (a: number, b: number) => void;
     readonly hokusaicanvas_reset: (a: number, b: number) => void;
+    readonly hokusaicanvas_scratchLen: (a: number) => number;
+    readonly hokusaicanvas_scratchPtr: (a: number) => number;
     readonly hokusaicanvas_height: (a: number) => number;
     readonly hokusaicanvas_width: (a: number) => number;
     readonly hokusaicanvas_clearDirty: (a: number) => void;

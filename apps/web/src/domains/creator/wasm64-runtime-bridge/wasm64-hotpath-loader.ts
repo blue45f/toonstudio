@@ -14,6 +14,7 @@ import {
   inferCpuTierFromUrl, inferWasmBinaryCpuTier, normalizeWasmArrayBuffer, resolveWasmCoreTierCandidates,
 } from "./wasm64-cpu-tier";
 import { createDualAddressWidthWasmAdapter, type DualAddressWidthWasmAdapter } from "./wasm64-memory64-abi-adapter";
+import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
 import { jsCompositeTileDirtyRect, jsMixPigmentsKmPacked } from "./wasm64-hotpath-js-compositor";
 import {
   DEFAULT_IMPASTO_LIGHT_PARAMS, jsApplyImpastoLightingRgba, jsFnv1aChecksum32,
@@ -179,6 +180,7 @@ function buildRuntime(
   const slotOut: LinearScratchSlot = { ptr: 0, capacity: 0 };
   const slotLight: LinearScratchSlot = { ptr: 0, capacity: 0 };
   const allSlots = [slotA, slotB, slotOut, slotLight];
+  const memCache = wasmExports ? createWasmLinearMemoryViewCache(wasmExports.memory) : null;
 
   const ensureSlot = (slot: LinearScratchSlot, requiredBytes: number): number => {
     if (!wasmExports || disposed) throw new Error("Wasm 런타임이 비활성화됐거나 해제됐어요");
@@ -230,19 +232,15 @@ function buildRuntime(
     const byteLen = assertPositiveDims(width, height) * 4;
     const started = nowMs();
 
-    if (shouldUseWasm("unsharp512", options.forceBackend) && wasmExports) {
+    if (shouldUseWasm("unsharp512", options.forceBackend) && wasmExports && memCache) {
       const srcPtr = ensureSlot(slotA, byteLen);
       const dstPtr = ensureSlot(slotOut, byteLen);
-      const inputView = new Uint8Array(wasmExports.memory.buffer, srcPtr, byteLen);
-      writeInput(inputView);
+      writeInput(memCache.getU8().subarray(srcPtr, srcPtr + byteLen));
       const rc = wasmExports.wasm_unsharp_mask_rgba(srcPtr, dstPtr, width, height, sigma, amount, threshold);
-      if (rc < 0) {
-        throw new Error(`wasm_unsharp_mask_rgba 오류 코드: ${rc}`);
-      }
+      if (rc < 0) throw new Error(`wasm_unsharp_mask_rgba 오류 코드: ${rc}`);
       // 후속 grow/재사용·dispose로 인한 뷰 detach/use-after-free를 막기 위해 독립 버퍼로 복제해 반환한다.
-      const outputView = new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).slice();
       return {
-        outputView,
+        outputView: memCache.readU8Copy(dstPtr, byteLen),
         modifiedPixels: rc,
         elapsedMs: nowMs() - started,
         backendMode: "rust-wasm",
@@ -292,21 +290,16 @@ function buildRuntime(
     if (mask) assertExactByteLen("blur selectionMask", mask.byteLength, pixels);
     const started = nowMs();
 
-    if (shouldUseWasm("gaussianBlur", options.forceBackend) && wasmExports) {
+    if (shouldUseWasm("gaussianBlur", options.forceBackend) && wasmExports && memCache) {
       const srcPtr = ensureSlot(slotA, byteLen);
       const dstPtr = ensureSlot(slotOut, byteLen);
       const maskPtr = mask ? ensureSlot(slotB, mask.byteLength) : 0;
-      new Uint8Array(wasmExports.memory.buffer, srcPtr, byteLen).set(rgba);
-      if (mask && maskPtr !== 0) {
-        new Uint8Array(wasmExports.memory.buffer, maskPtr, mask.byteLength).set(mask);
-      }
+      memCache.writeU8(srcPtr, rgba);
+      if (mask && maskPtr !== 0) memCache.writeU8(maskPtr, mask);
       const rc = wasmExports.wasm_gaussian_blur_rgba(srcPtr, maskPtr, dstPtr, width, height, sigma);
-      if (rc < 0) {
-        throw new Error(`wasm_gaussian_blur_rgba 오류 코드: ${rc}`);
-      }
-      const output = new Uint8Array(new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen));
+      if (rc < 0) throw new Error(`wasm_gaussian_blur_rgba 오류 코드: ${rc}`);
       return {
-        output,
+        output: memCache.readU8Copy(dstPtr, byteLen),
         processedPixels: rc,
         elapsedMs: nowMs() - started,
         backendMode: "rust-wasm",
@@ -336,30 +329,26 @@ function buildRuntime(
     assertExactByteLen("impasto heightMap", heightMap.length, pixels);
     const started = nowMs();
 
-    if (shouldUseWasm("impasto25d", options.forceBackend) && wasmExports) {
+    if (shouldUseWasm("impasto25d", options.forceBackend) && wasmExports && memCache) {
       const heightBytes = heightMap.byteLength;
       const rgbaPtr = ensureSlot(slotOut, rgbaLen);
       const heightPtr = ensureSlot(slotB, heightBytes);
       const lightPtr = ensureSlot(slotLight, 7 * 4);
-
-      new Uint8Array(wasmExports.memory.buffer, rgbaPtr, rgbaLen).set(rgba);
-      new Float32Array(wasmExports.memory.buffer, heightPtr, heightMap.length).set(heightMap);
-      const lightView = new Float32Array(wasmExports.memory.buffer, lightPtr, 7);
-      lightView[0] = light.azimuthRad;
-      lightView[1] = light.elevationRad;
-      lightView[2] = light.reliefStrength;
-      lightView[3] = light.ambient;
-      lightView[4] = light.diffuseStrength;
-      lightView[5] = light.specularStrength;
-      lightView[6] = light.shininess;
-
+      memCache.writeU8(rgbaPtr, rgba);
+      memCache.writeF32(heightPtr, heightMap);
+      const f32 = memCache.getF32();
+      const lo = lightPtr >>> 2;
+      f32[lo] = light.azimuthRad;
+      f32[lo + 1] = light.elevationRad;
+      f32[lo + 2] = light.reliefStrength;
+      f32[lo + 3] = light.ambient;
+      f32[lo + 4] = light.diffuseStrength;
+      f32[lo + 5] = light.specularStrength;
+      f32[lo + 6] = light.shininess;
       const rc = wasmExports.wasm_apply_impasto_lighting_rgba(rgbaPtr, heightPtr, width, height, lightPtr);
-      if (rc < 0) {
-        throw new Error(`wasm_apply_impasto_lighting_rgba 오류 코드: ${rc}`);
-      }
-      const output = new Uint8Array(new Uint8Array(wasmExports.memory.buffer, rgbaPtr, rgbaLen));
+      if (rc < 0) throw new Error(`wasm_apply_impasto_lighting_rgba 오류 코드: ${rc}`);
       return {
-        output,
+        output: memCache.readU8Copy(rgbaPtr, rgbaLen),
         shadedPixels: rc,
         elapsedMs: nowMs() - started,
         backendMode: "rust-wasm",
@@ -412,18 +401,15 @@ function buildRuntime(
       throw new RangeError(`KM16 스트립 버퍼 길이 오류: dst=${byteLen}B, src=${srcRgba.byteLength}B`);
     }
     const started = nowMs();
-    if (shouldUseWasm("km16SpectralMix", forceBackend) && wasmExports) {
+    if (shouldUseWasm("km16SpectralMix", forceBackend) && wasmExports && memCache) {
       const dstPtr = ensureSlot(slotOut, byteLen);
       const srcPtr = ensureSlot(slotA, byteLen);
-      new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).set(dstRgba);
-      new Uint8Array(wasmExports.memory.buffer, srcPtr, byteLen).set(srcRgba);
+      memCache.writeU8(dstPtr, dstRgba);
+      memCache.writeU8(srcPtr, srcRgba);
       const rc = wasmExports.wasm_mix_pigments_km16_strip(dstPtr, srcPtr, byteLen >>> 2, ratio);
-      if (rc < 0) {
-        throw new Error(`wasm_mix_pigments_km16_strip 오류 코드: ${rc}`);
-      }
-      const output = new Uint8Array(new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen));
+      if (rc < 0) throw new Error(`wasm_mix_pigments_km16_strip 오류 코드: ${rc}`);
       return {
-        output,
+        output: memCache.readU8Copy(dstPtr, byteLen),
         processedPixels: rc,
         elapsedMs: nowMs() - started,
         backendMode: "rust-wasm",
@@ -463,54 +449,54 @@ function buildRuntime(
     ) {
       throw new RangeError(`dirtyRect 범위 오류: (${dirty.x},${dirty.y},${dirty.width},${dirty.height})`);
     }
+    const targetOutput = options.targetOutput;
+    if (targetOutput) assertExactByteLen("tile targetOutput", targetOutput.byteLength, byteLen);
     const blendMode: TileBlendModeCode = options.blendMode ?? 0;
     const opacityU8 = Math.max(0, Math.min(255, Math.round(options.opacityU8 ?? 255)));
     const started = nowMs();
 
-    if (options.forceBackend !== "js-fallback" && wasmExports && !disposed) {
+    if (options.forceBackend !== "js-fallback" && wasmExports && memCache && !disposed) {
+      if (opacityU8 === 0 || dirty.width === 0 || dirty.height === 0) {
+        const output = targetOutput ?? dstRgba.slice();
+        if (targetOutput && targetOutput !== dstRgba) targetOutput.set(dstRgba);
+        return { output, processedPixels: 0, elapsedMs: nowMs() - started, backendMode: "rust-wasm" };
+      }
+      const dirtyPixels = dirty.width * dirty.height;
+      const usePackedDirty = dirtyPixels * 2 < tileWidth * tileHeight;
+      if (usePackedDirty) {
+        const dirtyBytes = dirtyPixels * 4;
+        const dstPtr = ensureSlot(slotOut, dirtyBytes);
+        const srcPtr = ensureSlot(slotA, dirtyBytes);
+        memCache.writeDirtyRectPacked(dstPtr, dstRgba, tileWidth, dirty);
+        memCache.writeDirtyRectPacked(srcPtr, srcRgba, tileWidth, dirty);
+        const rc = wasmExports.wasm_composite_tile_dirty_rect(
+          dstPtr, srcPtr, dirty.width >>> 0, dirty.height >>> 0, 0, 0,
+          dirty.width >>> 0, dirty.height >>> 0, blendMode, opacityU8,
+        );
+        if (rc < 0) throw new Error(`wasm_composite_tile_dirty_rect 오류 코드: ${rc}`);
+        const output = targetOutput ?? dstRgba.slice();
+        if (targetOutput && targetOutput !== dstRgba) targetOutput.set(dstRgba);
+        memCache.readDirtyRectPackedInto(dstPtr, output, tileWidth, dirty);
+        return { output, processedPixels: rc, elapsedMs: nowMs() - started, backendMode: "rust-wasm" };
+      }
       const dstPtr = ensureSlot(slotOut, byteLen);
       const srcPtr = ensureSlot(slotA, byteLen);
-      new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen).set(dstRgba);
-      new Uint8Array(wasmExports.memory.buffer, srcPtr, byteLen).set(srcRgba);
+      memCache.writeU8(dstPtr, dstRgba);
+      memCache.writeU8(srcPtr, srcRgba);
       const rc = wasmExports.wasm_composite_tile_dirty_rect(
-        dstPtr,
-        srcPtr,
-        tileWidth >>> 0,
-        tileHeight >>> 0,
-        dirty.x >>> 0,
-        dirty.y >>> 0,
-        dirty.width >>> 0,
-        dirty.height >>> 0,
-        blendMode,
-        opacityU8,
+        dstPtr, srcPtr, tileWidth >>> 0, tileHeight >>> 0,
+        dirty.x >>> 0, dirty.y >>> 0, dirty.width >>> 0, dirty.height >>> 0, blendMode, opacityU8,
       );
-      if (rc < 0) {
-        throw new Error(`wasm_composite_tile_dirty_rect 오류 코드: ${rc}`);
-      }
-      const output = new Uint8Array(new Uint8Array(wasmExports.memory.buffer, dstPtr, byteLen));
-      return {
-        output,
-        processedPixels: rc,
-        elapsedMs: nowMs() - started,
-        backendMode: "rust-wasm",
-      };
+      if (rc < 0) throw new Error(`wasm_composite_tile_dirty_rect 오류 코드: ${rc}`);
+      const output = targetOutput ?? memCache.readU8Copy(dstPtr, byteLen);
+      if (targetOutput) memCache.readU8Into(dstPtr, byteLen, targetOutput);
+      return { output, processedPixels: rc, elapsedMs: nowMs() - started, backendMode: "rust-wasm" };
     }
 
-    const jsRes = jsCompositeTileDirtyRect(
-      dstRgba,
-      srcRgba,
-      tileWidth,
-      tileHeight,
-      dirty,
-      blendMode,
-      opacityU8,
-    );
-    return {
-      output: jsRes.output,
-      processedPixels: jsRes.processedPixels,
-      elapsedMs: nowMs() - started,
-      backendMode: "js-fallback",
-    };
+    const jsRes = jsCompositeTileDirtyRect(dstRgba, srcRgba, tileWidth, tileHeight, dirty, blendMode, opacityU8);
+    const output = targetOutput ?? jsRes.output;
+    if (targetOutput) targetOutput.set(jsRes.output);
+    return { output, processedPixels: jsRes.processedPixels, elapsedMs: nowMs() - started, backendMode: "js-fallback" };
   };
 
   const xorTileDeltaBytes = (
@@ -522,29 +508,21 @@ function buildRuntime(
     if (prev.byteLength !== next.byteLength) {
       throw new RangeError(`XOR 타일 길이 불일치: prev=${prev.byteLength}, next=${next.byteLength}`);
     }
-    if (shouldUseWasm("xorTileDelta", forceBackend) && wasmExports) {
+    if (shouldUseWasm("xorTileDelta", forceBackend) && wasmExports && memCache) {
       const byteLen = prev.byteLength;
       const prevPtr = ensureSlot(slotA, byteLen);
       const nextPtr = ensureSlot(slotB, byteLen);
       const outPtr = ensureSlot(slotOut, byteLen);
-      const memView = new Uint8Array(wasmExports.memory.buffer);
-      memView.set(prev, prevPtr);
-      memView.set(next, nextPtr);
-
+      memCache.writeU8(prevPtr, prev);
+      memCache.writeU8(nextPtr, next);
       const changed = wasmExports.wasm_xor_tile_delta_bytes(prevPtr, nextPtr, outPtr, byteLen);
-      if (changed < 0) {
-        throw new Error(`wasm_xor_tile_delta_bytes 오류 코드: ${changed}`);
-      }
-      const checksumPrev = wasmExports.wasm_fnv1a_checksum(prevPtr, byteLen) >>> 0;
-      const checksumNext = wasmExports.wasm_fnv1a_checksum(nextPtr, byteLen) >>> 0;
-      const checksumDelta = wasmExports.wasm_fnv1a_checksum(outPtr, byteLen) >>> 0;
-      const delta = new Uint8Array(new Uint8Array(wasmExports.memory.buffer, outPtr, byteLen));
+      if (changed < 0) throw new Error(`wasm_xor_tile_delta_bytes 오류 코드: ${changed}`);
       return {
-        delta,
+        delta: memCache.readU8Copy(outPtr, byteLen),
         changedBytes: changed,
-        checksumPrev,
-        checksumNext,
-        checksumDelta,
+        checksumPrev: wasmExports.wasm_fnv1a_checksum(prevPtr, byteLen) >>> 0,
+        checksumNext: wasmExports.wasm_fnv1a_checksum(nextPtr, byteLen) >>> 0,
+        checksumDelta: wasmExports.wasm_fnv1a_checksum(outPtr, byteLen) >>> 0,
         elapsedMs: nowMs() - started,
         backendMode: "rust-wasm",
         zeroCopyViewBytes: byteLen * 3,
@@ -565,10 +543,10 @@ function buildRuntime(
   };
 
   const fnv1aChecksum = (bytes: Uint8Array, forceBackend?: Wasm64HotpathBackendMode): number => {
-    if (shouldUseWasm("xorTileDelta", forceBackend) && wasmExports) {
+    if (shouldUseWasm("xorTileDelta", forceBackend) && wasmExports && memCache) {
       if (bytes.byteLength === 0) return wasmExports.wasm_fnv1a_checksum(0, 0) >>> 0;
       const ptr = ensureSlot(slotA, bytes.byteLength);
-      new Uint8Array(wasmExports.memory.buffer, ptr, bytes.byteLength).set(bytes);
+      memCache.writeU8(ptr, bytes);
       return wasmExports.wasm_fnv1a_checksum(ptr, bytes.byteLength) >>> 0;
     }
     return jsFnv1aChecksum32(bytes);

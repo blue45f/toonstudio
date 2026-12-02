@@ -286,6 +286,101 @@ export function studioStampOssTipCoverage(
   return clamp01(velvet * butteryCatch * (0.78 + 0.26 * hard));
 }
 
+const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x0102_0304]).buffer)[0] === 0x04;
+const ALPHA_MASK_CACHE_MAX_SIZE = 64;
+const TIP_IMAGE_DATA_POOL_MAX_SIZE = 8;
+
+/**
+ * 팁 종류별 외곽 반경 컷오프 제곱(안전 마진 포함).
+ * 회전 `(rx, ry)`은 등거리 변환이므로 `nx² + ny² > cutoffSq`인 모서리 픽셀은
+ * 회전 및 다중 옥타브 노이즈 평가 없이 즉시 알파 0으로 조기 거부한다(0-diff).
+ */
+const TIP_RADIAL_CUTOFF_SQ: Readonly<Record<StudioStampOssTexturedTipKind, number>> = Object.freeze({
+  airbrush: (1.0 + 1e-6) ** 2,
+  watercolor: (1.0 + 1e-6) ** 2,
+  chalk: (1.0 + 1e-6) ** 2,
+  pastel: (1.1 + 1e-6) ** 2,
+  pencil: (1.12 + 1e-6) ** 2,
+  charcoal: (1.12 + 1e-6) ** 2,
+  crayon: (1.14 + 1e-6) ** 2,
+});
+
+const alphaMaskCache = new Map<string, Uint8Array>();
+const tipImageDataPool = new Map<number, ImageData>();
+
+function getOrBakeOssTipAlphaMask(
+  kind: StudioStampOssTexturedTipKind,
+  radius: number,
+  hardness: number,
+  seed: number,
+  phase: number,
+  size: number,
+): Uint8Array {
+  const maskKey = `${kind}:${radius}:${hardness}:${phase & 3}:${size}`;
+  const cachedMask = alphaMaskCache.get(maskKey);
+  if (cachedMask) {
+    alphaMaskCache.delete(maskKey);
+    alphaMaskCache.set(maskKey, cachedMask);
+    return cachedMask;
+  }
+
+  const mask = new Uint8Array(size * size);
+  const cx = (size - 1) / 2;
+  const cy = (size - 1) / 2;
+  const invR = 1 / Math.max(1e-6, radius);
+  const angle = PHASE_ROTATION_RADIANS[phase & 3] ?? 0;
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const phaseSeed = (seed ^ (PHASE_SEED_SALTS[phase & 3] ?? 0)) >>> 0;
+  const cutoffSq = TIP_RADIAL_CUTOFF_SQ[kind];
+
+  let idx = 0;
+  for (let y = 0; y < size; y += 1) {
+    const ny = (y - cy) * invR;
+    const nySq = ny * ny;
+    if (nySq > cutoffSq) {
+      idx += size;
+      continue;
+    }
+    const nySin = -ny * sinA;
+    const nyCos = ny * cosA;
+    for (let x = 0; x < size; x += 1) {
+      const nx = (x - cx) * invR;
+      if (nx * nx + nySq <= cutoffSq) {
+        const rx = nx * cosA + nySin;
+        const ry = nx * sinA + nyCos;
+        const coverage = studioStampOssTipCoverage(kind, rx, ry, phaseSeed, hardness);
+        mask[idx] = (clamp01(coverage) * 255 + 0.5) | 0;
+      }
+      idx += 1;
+    }
+  }
+
+  if (alphaMaskCache.size >= ALPHA_MASK_CACHE_MAX_SIZE) {
+    const oldestKey = alphaMaskCache.keys().next().value;
+    if (oldestKey !== undefined) alphaMaskCache.delete(oldestKey);
+  }
+  alphaMaskCache.set(maskKey, mask);
+  return mask;
+}
+
+function acquireTipScratchImageData(ctx: CanvasRenderingContext2D, size: number): ImageData | null {
+  const pooled = tipImageDataPool.get(size);
+  if (pooled && pooled.data.byteLength === size * size * 4) {
+    return pooled;
+  }
+  if (typeof ctx.createImageData !== "function") return null;
+  const image = ctx.createImageData(size, size);
+  if (image?.data && image.data.byteLength === size * size * 4) {
+    if (tipImageDataPool.size >= TIP_IMAGE_DATA_POOL_MAX_SIZE) {
+      const oldestSize = tipImageDataPool.keys().next().value;
+      if (oldestSize !== undefined) tipImageDataPool.delete(oldestSize);
+    }
+    tipImageDataPool.set(size, image);
+  }
+  return image;
+}
+
 function rasterizeOssTexturedTip(
   ctx: CanvasRenderingContext2D,
   kind: StudioStampOssTexturedTipKind,
@@ -296,33 +391,37 @@ function rasterizeOssTexturedTip(
   phase: number,
 ): boolean {
   const channels = parseCssRgbColor(color);
-  if (!channels || typeof ctx.createImageData !== "function") return false;
+  if (!channels || typeof ctx.createImageData !== "function" || typeof ctx.putImageData !== "function") {
+    return false;
+  }
   const size = Math.max(4, Math.round(radius * 2 + 4));
-  const image = ctx.createImageData(size, size);
-  const cx = (size - 1) / 2;
-  const cy = (size - 1) / 2;
-  const invR = 1 / Math.max(1e-6, radius);
-  const angle = PHASE_ROTATION_RADIANS[phase & 3] ?? 0;
-  const cosA = Math.cos(angle);
-  const sinA = Math.sin(angle);
-  const phaseSeed = (seed ^ (PHASE_SEED_SALTS[phase & 3] ?? 0)) >>> 0;
+  const image = acquireTipScratchImageData(ctx, size);
+  if (!image) return false;
+
+  const alphaMask = getOrBakeOssTipAlphaMask(kind, radius, hardness, seed, phase, size);
   const data = image.data;
-  let offset = 0;
-  for (let y = 0; y < size; y += 1) {
-    const ny = (y - cy) * invR;
-    for (let x = 0; x < size; x += 1) {
-      const nx = (x - cx) * invR;
-      const rx = nx * cosA - ny * sinA;
-      const ry = nx * sinA + ny * cosA;
-      const coverage = studioStampOssTipCoverage(kind, rx, ry, phaseSeed, hardness);
-      data[offset] = channels.r;
-      data[offset + 1] = channels.g;
-      data[offset + 2] = channels.b;
-      data[offset + 3] = (clamp01(coverage) * 255 + 0.5) | 0;
+  const pixelCount = alphaMask.length;
+  const r = channels.r & 0xff;
+  const g = channels.g & 0xff;
+  const b = channels.b & 0xff;
+
+  if (IS_LITTLE_ENDIAN && (data.byteOffset & 3) === 0) {
+    const u32 = new Uint32Array(data.buffer, data.byteOffset, pixelCount);
+    const rgbBase = (r | (g << 8) | (b << 16)) >>> 0;
+    for (let i = 0; i < pixelCount; i += 1) {
+      u32[i] = (rgbBase | ((alphaMask[i] ?? 0) << 24)) >>> 0;
+    }
+  } else {
+    let offset = 0;
+    for (let i = 0; i < pixelCount; i += 1) {
+      data[offset] = r;
+      data[offset + 1] = g;
+      data[offset + 2] = b;
+      data[offset + 3] = alphaMask[i] ?? 0;
       offset += 4;
     }
   }
-  if (typeof ctx.putImageData !== "function") return false;
+
   ctx.putImageData(image, 0, 0);
   return true;
 }
@@ -348,6 +447,8 @@ export function resetStudioStampDabTipCanvasCacheForTests(): void {
     entry.canvas.height = 1;
   }
   dabTipCanvasCache.clear();
+  alphaMaskCache.clear();
+  tipImageDataPool.clear();
   cacheHits = 0;
   cacheMisses = 0;
   cacheEvictions = 0;

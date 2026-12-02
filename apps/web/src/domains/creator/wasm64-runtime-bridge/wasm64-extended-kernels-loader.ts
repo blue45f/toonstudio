@@ -32,6 +32,7 @@ import {
   inspectWasmBinaryMemorySection,
   WASM_MEMORY64_FLAG,
 } from "./wasm64-memory64-abi-adapter";
+import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
 import {
   assertAttachedBuffer,
   foleyBiquadFrictionBlockJs,
@@ -250,6 +251,7 @@ function buildWasmWave2Runtime(
   exportsObj: AdaptedWave2KernelsExports,
   meta: Wave2KernelsMetadata,
 ): Wave2KernelsRuntime {
+  const memCache = createWasmLinearMemoryViewCache(exportsObj.memory);
   const slots: ScratchSlot[] = Array.from({ length: 5 }, () => ({ ptr: 0, capacity: 0 }));
   let disposed = false;
 
@@ -304,12 +306,11 @@ function buildWasmWave2Runtime(
       const restPtr = edgeCount > 0 ? ensureSlot(3, restLengths.byteLength) : 0;
       const lambdasPtr = edgeCount > 0 ? ensureSlot(4, edgeCount * 4) : 0;
 
-      const memBuf = exportsObj.memory.buffer;
-      new Float32Array(memBuf, posPtr, positions.length).set(positions);
-      new Float32Array(memBuf, massPtr, invMass.length).set(invMass);
+      memCache.writeF32(posPtr, positions);
+      memCache.writeF32(massPtr, invMass);
       if (edgeCount > 0) {
-        new Uint32Array(memBuf, edgePtr, edges.length).set(edges);
-        new Float32Array(memBuf, restPtr, restLengths.length).set(restLengths);
+        memCache.writeU32(edgePtr, edges);
+        memCache.writeF32(restPtr, restLengths);
       }
       const solved = assertCode(
         exportsObj.toonstudio_xpbd_cloth_distance_step(
@@ -318,7 +319,7 @@ function buildWasmWave2Runtime(
         ),
         "toonstudio_xpbd_cloth_distance_step",
       );
-      positions.set(new Float32Array(exportsObj.memory.buffer, posPtr, positions.length));
+      memCache.readF32Into(posPtr, positions.length, positions);
       return solved;
     },
 
@@ -337,10 +338,9 @@ function buildWasmWave2Runtime(
       const pOutPtr = ensureSlot(3, rgbaLen * 4);
       const wOutPtr = ensureSlot(4, pixelCount * 4);
 
-      const memBuf = exportsObj.memory.buffer;
-      new Float32Array(memBuf, pInPtr, rgbaLen).set(pigmentIn);
-      new Float32Array(memBuf, wInPtr, pixelCount).set(wetnessIn);
-      new Float32Array(memBuf, grainPtr, pixelCount).set(paperGrain);
+      memCache.writeF32(pInPtr, pigmentIn);
+      memCache.writeF32(wInPtr, wetnessIn);
+      memCache.writeF32(grainPtr, paperGrain);
       const processed = assertCode(
         exportsObj.toonstudio_wet_paper_capillary_step(
           pInPtr, wInPtr, grainPtr, pOutPtr, wOutPtr,
@@ -348,9 +348,8 @@ function buildWasmWave2Runtime(
         ),
         "toonstudio_wet_paper_capillary_step",
       );
-      const afterBuf = exportsObj.memory.buffer;
-      pigmentOut.set(new Float32Array(afterBuf, pOutPtr, rgbaLen));
-      wetnessOut.set(new Float32Array(afterBuf, wOutPtr, pixelCount));
+      memCache.readF32Into(pOutPtr, rgbaLen, pigmentOut);
+      memCache.readF32Into(wOutPtr, pixelCount, wetnessOut);
       return processed;
     },
 
@@ -359,14 +358,14 @@ function buildWasmWave2Runtime(
       const byteLen = pixelCount * 4;
       const srcPtr = ensureSlot(0, byteLen);
       const dstPtr = ensureSlot(1, byteLen);
-      new Uint8Array(exportsObj.memory.buffer, srcPtr, byteLen).set(srcRgba);
+      memCache.writeU8(srcPtr, srcRgba);
       const inkPixels = assertCode(
         exportsObj.toonstudio_photo_sketch_extract_lines(
           srcPtr, dstPtr, width >>> 0, height >>> 0, radius >>> 0, sensitivity, blackPoint,
         ),
         "toonstudio_photo_sketch_extract_lines",
       );
-      dstRgba.set(new Uint8Array(exportsObj.memory.buffer, dstPtr, byteLen));
+      memCache.readU8Into(dstPtr, byteLen, dstRgba);
       return inkPixels;
     },
 
@@ -376,7 +375,7 @@ function buildWasmWave2Runtime(
       validateFoleyArgs(out, state, sampleCount, channels, strokeSpeed, pressure, tiltRad, substrateRoughness, sampleRate);
       const outPtr = ensureSlot(0, out.byteLength);
       const statePtr = ensureSlot(1, state.byteLength);
-      new Float32Array(exportsObj.memory.buffer, statePtr, WAVE2_FOLEY_STATE_LEN).set(state);
+      memCache.writeF32(statePtr, state);
       const rendered = assertCode(
         exportsObj.toonstudio_foley_biquad_friction_block(
           outPtr, statePtr, sampleCount >>> 0, channels >>> 0,
@@ -384,9 +383,8 @@ function buildWasmWave2Runtime(
         ),
         "toonstudio_foley_biquad_friction_block",
       );
-      const afterBuf = exportsObj.memory.buffer;
-      out.set(new Float32Array(afterBuf, outPtr, out.length));
-      state.set(new Float32Array(afterBuf, statePtr, WAVE2_FOLEY_STATE_LEN));
+      memCache.readF32Into(outPtr, out.length, out);
+      memCache.readF32Into(statePtr, WAVE2_FOLEY_STATE_LEN, state);
       return rendered;
     },
 

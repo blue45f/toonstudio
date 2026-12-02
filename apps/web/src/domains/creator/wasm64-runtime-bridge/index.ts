@@ -128,3 +128,17 @@ export {
   type Wave2KernelsMetadata,
   type Wave2KernelsRuntime,
 } from "./wasm64-extended-kernels-loader";
+
+export {
+  createPersistentWasmTilePoolFromCoreBytes,
+  createPersistentWasmTilePoolFromFastKernelsBytes,
+  createRgbaScratchBufferPool,
+  createWasmLinearMemoryViewCache,
+  type PersistentTileCompositeStep,
+  type PersistentTilePoolEngineKind,
+  type PersistentWasmTilePool,
+  type PersistentWasmTilePoolStats,
+  type RgbaScratchBufferPool,
+  type RgbaScratchBufferPoolStats,
+  type WasmLinearMemoryViewCache,
+} from "./wasm64-tile-scratch-pool";

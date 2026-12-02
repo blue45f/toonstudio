@@ -20,8 +20,8 @@ export const HOKUSAI_INTEGRITY_MANIFEST_PATH = join(
 );
 
 export const HOKUSAI_RELEASE_TOOLCHAIN = Object.freeze({
-  cargo: "1.97.1",
-  rustc: "1.97.1",
+  cargo: "1.98.0",
+  rustc: "1.98.0",
   wasmPack: "0.15.0",
 });
 
