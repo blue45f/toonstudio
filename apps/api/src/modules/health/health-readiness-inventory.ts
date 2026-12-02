@@ -125,6 +125,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "customer_support_message",
   "education_canvas_connection",
   "education_canvas_feedback_delivery",
+  "education_canvas_rubric_mapping",
   "fan_post",
   "fan_post_like",
   "fan_post_reply",

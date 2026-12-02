@@ -145,3 +145,4 @@ apps/api/src/platform/database/migrations/0144_organization_sso.sql
 apps/api/src/platform/database/migrations/0145_corporate_billing.sql
 apps/api/src/platform/database/migrations/0146_corporate_quotation.sql
 apps/api/src/platform/database/migrations/0149_education_canvas_feedback.sql
+apps/api/src/platform/database/migrations/0151_education_canvas_rubric_mapping.sql
