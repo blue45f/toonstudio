@@ -3,6 +3,8 @@ import {
   forwardRef,
   useContext,
   type AnchorHTMLAttributes,
+  type FocusEventHandler,
+  type MouseEventHandler,
   type ReactNode,
 } from "react";
 import {
@@ -11,6 +13,8 @@ import {
   useResolvedPath,
   type LinkProps as RouterLinkProps,
 } from "react-router-dom";
+
+import { preloadRouteChunkForHref } from "@/shared/lib/route-chunk-preload";
 
 type Href =
   | string
@@ -23,6 +27,11 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   href: Href;
   replace?: boolean;
   scroll?: boolean;
+  /**
+   * 무거운 진입 청크 의도 시점 미리 받기. 기본값은 켜짐이다 — 호버·포커스에서
+   * 매핑된 진입 청크를 미리 받는다. `false`면 받지 않는다.
+   * (route-chunk-preload: 매핑·데이터 절약·저속 연결 규칙은 그 모듈이 소유한다.)
+   */
   prefetch?: boolean;
   /** 실험: 지원 브라우저에서 이 이동을 View Transition으로 감싼다 (미지원이면 일반 이동). */
   viewTransition?: boolean;
@@ -102,12 +111,21 @@ const Link = forwardRef<HTMLAnchorElement, LinkProps>(function LinkCompat(
 ) {
   const preserved = useContext(PreservedLinkQueryContext);
   const to = appendPreservedQueryParams(hrefToString(href), preserved);
-  const { prefetch, scroll, viewTransition, ...linkProps } = props;
+  const { prefetch, scroll, viewTransition, onMouseEnter, onFocus, ...linkProps } = props;
   const replaceFlag = replace || ((prefetch !== undefined || scroll !== undefined) && false);
+  // 의도 신호(호버·포커스)에서만 미리 받는다. 호출부가 건 핸들러는 그대로 부른다.
+  const handleMouseEnter: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    if (prefetch !== false) preloadRouteChunkForHref(to);
+    onMouseEnter?.(event);
+  };
+  const handleFocus: FocusEventHandler<HTMLAnchorElement> = (event) => {
+    if (prefetch !== false) preloadRouteChunkForHref(to);
+    onFocus?.(event);
+  };
   if (isExternalHref(to) || linkProps.target) {
     // 제네릭 Link 래퍼 — 콘텐츠(children)는 호출부가 linkProps에 담아 전달한다.
     // eslint-disable-next-line jsx-a11y/anchor-has-content
-    return <a ref={ref} href={to} {...linkProps} />;
+    return <a ref={ref} href={to} onMouseEnter={handleMouseEnter} onFocus={handleFocus} {...linkProps} />;
   }
   return (
     <InternalRouterLink
@@ -115,6 +133,8 @@ const Link = forwardRef<HTMLAnchorElement, LinkProps>(function LinkCompat(
       to={to}
       replace={replaceFlag}
       viewTransition={viewTransition}
+      onMouseEnter={handleMouseEnter}
+      onFocus={handleFocus}
       {...linkProps}
     />
   );
