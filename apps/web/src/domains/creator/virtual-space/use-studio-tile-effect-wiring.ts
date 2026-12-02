@@ -38,9 +38,10 @@ export function useStudioTileEffectWiring(input: {
       const effects = await readStudioTileEffects(decorationScope);
       if (request === version.request) setStored({ view, effects });
     } catch {
-      if (request === version.request) notify(bt("저장한 타일을 불러오지 못했어요.", "Could not load saved tiles."), "warn");
+      // 첫 방문이거나 기기 로컬 저장소가 아직 준비되지 않은 상태는 빈 타일 상태로 조용히 연다.
+      if (request === version.request) setStored({ view, effects: [] });
     }
-  }, [decorationScope, view, bt, notify, version]);
+  }, [decorationScope, view, version]);
   useEffect(() => { void reloadTileEffects(); return () => { ++version.request; }; }, [reloadTileEffects, version]);
   const cloneBinding = (search: URLSearchParams, hash: string) => ({
     scope: decorationScope, effects: tileEffects, onLoad: loadTileEffects,

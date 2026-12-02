@@ -1,5 +1,6 @@
 import { Check, Lock, Shield, Unlock, User, UserPlus, VolumeX, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type {
@@ -43,12 +44,49 @@ export function SpaceInlineProfilePopover({
   const bt = useBilingual("SpaceInlineProfilePopover");
   const [open, setOpen] = useState(false);
   const [draftName, setDraftName] = useState(nickname);
+  const [popoverCoords, setPopoverCoords] = useState<{ left: number; top: number; maxHeight: number }>({
+    left: 12,
+    top: 56,
+    maxHeight: 420,
+  });
   const rootRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLElement>(null);
+
+  const syncPopoverPosition = useCallback(() => {
+    const trigger = rootRef.current;
+    if (!trigger || typeof window === "undefined") return;
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = window.innerWidth || 360;
+    const viewportHeight = window.innerHeight || 640;
+    const popoverWidth = Math.min(320, Math.max(220, viewportWidth - 24));
+    const hasRect = rect.width > 0 || rect.height > 0;
+    const rawLeft = hasRect ? rect.left : 12;
+    const rawTop = hasRect ? rect.bottom + 8 : 56;
+    const left = Math.max(12, Math.min(rawLeft, viewportWidth - popoverWidth - 12));
+    const top = Math.max(12, Math.min(rawTop, Math.max(12, viewportHeight - 160)));
+    const maxHeight = Math.max(140, viewportHeight - top - 12);
+    setPopoverCoords({ left, top, maxHeight });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    syncPopoverPosition();
+    const onScrollOrResize = () => syncPopoverPosition();
+    window.addEventListener("resize", onScrollOrResize);
+    window.addEventListener("scroll", onScrollOrResize, true);
+    return () => {
+      window.removeEventListener("resize", onScrollOrResize);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+    };
+  }, [open, syncPopoverPosition]);
 
   useEffect(() => {
     if (!open) return undefined;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && rootRef.current?.contains(event.target)) return;
+      if (event.target instanceof Node) {
+        if (rootRef.current?.contains(event.target)) return;
+        if (popoverRef.current?.contains(event.target)) return;
+      }
       setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -72,33 +110,22 @@ export function SpaceInlineProfilePopover({
 
   const roleLabel = ROLE_LABELS[permissions.role];
 
-  return (
-    <div ref={rootRef} className="relative shrink-0" data-space-interactive="true">
-      <button
-        type="button"
-        data-testid="space-inline-profile-btn"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => {
-          setDraftName(nickname);
-          setOpen((current) => !current);
-        }}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-semibold text-fg shadow-sm backdrop-blur-md transition hover:border-accent"
-      >
-        <User size={15} className="shrink-0" aria-hidden />
-        <span className="max-w-28 truncate whitespace-nowrap">{nickname}</span>
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2">
-          {bt(roleLabel[0], roleLabel[1])}
-        </span>
-      </button>
-
-      {open ? (
-        <section
-          role="dialog"
-          aria-label={bt("내 프로필과 공간 제어", "My profile & room controls")}
-          data-testid="space-inline-profile-popover"
-          className="absolute left-0 top-12 z-40 w-80 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-2xl border border-line bg-panel p-4 text-xs text-fg shadow-xl"
-        >
+  const popoverDialog = open ? (
+    <section
+      ref={popoverRef}
+      role="dialog"
+      aria-label={bt("내 프로필과 공간 제어", "My profile & room controls")}
+      data-testid="space-inline-profile-popover"
+      data-space-interactive="true"
+      style={{
+        position: "fixed",
+        left: `${popoverCoords.left}px`,
+        top: `${popoverCoords.top}px`,
+        maxHeight: `${popoverCoords.maxHeight}px`,
+        zIndex: 60,
+      }}
+      className="w-80 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-4 text-xs text-fg shadow-xl"
+    >
           <header className="flex items-center justify-between gap-2">
             <strong className="text-sm font-semibold">{bt("내 스튜디오 프로필", "My studio profile")}</strong>
             <button
@@ -227,7 +254,32 @@ export function SpaceInlineProfilePopover({
             </div>
           ) : null}
         </section>
-      ) : null}
+  ) : null;
+
+  return (
+    <div ref={rootRef} className="relative shrink-0" data-space-interactive="true">
+      <button
+        type="button"
+        data-testid="space-inline-profile-btn"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setDraftName(nickname);
+          setOpen((current) => !current);
+        }}
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-panel/95 px-3 text-xs font-semibold text-fg shadow-sm backdrop-blur-md transition hover:border-accent"
+      >
+        <User size={15} className="shrink-0" aria-hidden />
+        <span className="max-w-28 truncate whitespace-nowrap">{nickname}</span>
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2">
+          {bt(roleLabel[0], roleLabel[1])}
+        </span>
+      </button>
+
+      {/* overflow-x: auto인 .space-top-tools-row 바깥으로 포털해 모바일·태블릿·좁은 데스크톱에서도 팝오버가 잘리지 않게 한다. */}
+      {popoverDialog && typeof document !== "undefined"
+        ? createPortal(popoverDialog, document.body)
+        : popoverDialog}
     </div>
   );
 }

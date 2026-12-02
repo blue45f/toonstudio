@@ -128,8 +128,8 @@ export function StudioVirtualSpaceEntryLobby({
     : bt("작업 목록으로", "Back to work list"));
   const title = onboarding
     ? returning
-      ? bt("내 캐릭터를 확인하세요", "Confirm your character")
-      : bt("함께할 캐릭터를 선택하세요", "Choose the character who will join you")
+      ? bt("내 공간 아바타를 확인하세요", "Confirm your space avatar")
+      : bt("함께할 공간 아바타를 선택하세요", "Choose your space avatar")
     : guestMode
       ? bt("초대받은 공간에 입장하세요", "Enter the space you were invited to")
       : returning
@@ -138,7 +138,7 @@ export function StudioVirtualSpaceEntryLobby({
           : bt("함께 작업할 스튜디오에 입장하세요", "Enter your shared work studio");
   const description = onboarding
     ? bt(
-      "직접 고른 캐릭터는 홈, 프로필, 방문자 목록과 가상스튜디오에서 나를 이어 주는 모습이 돼요. 나중에도 언제든 변경할 수 있어요.",
+      "고른 공간 아바타는 홈, 프로필, 방문자 목록과 가상스튜디오에서 나를 이어 주는 모습이 돼요. 나중에도 언제든 변경할 수 있어요.",
       "The character you choose connects your identity across home, profile, visitor lists and the virtual studio. You can change it later.",
     )
     : guestMode ? bt(
@@ -146,7 +146,7 @@ export function StudioVirtualSpaceEntryLobby({
       "You're entering as an invited guest. Just pick a nickname to join. You can't edit the space — only move around and voice chat.",
     )
       : personal ? bt(
-        "내 캐릭터로 작업실에 입장해 원고 작업을 시작하세요. 내 작품을 열거나 새 작품을 만들고, 작업할 위치와 분위기를 고를 수 있어요.",
+        "선택한 공간 아바타로 작업실에 입장해 원고 작업을 시작하세요. 내 작품을 열거나 새 작품을 만들고, 작업할 위치와 분위기를 고를 수 있어요.",
         "Enter your office with your character to work on a manuscript. Open a work or create one, then choose your workspace and atmosphere.",
       ) : bt(
         `${projectName}에서 오늘 할 원고 작업을 고르고, 동료에게 다가가 대화하거나 검수를 요청하세요. 작업 자리로 돌아와 제작을 이어갈 수 있어요.`,
@@ -164,7 +164,7 @@ export function StudioVirtualSpaceEntryLobby({
         : guestMode
           ? bt("게스트 세션은 24시간 동안 유효해요.", "Your guest session is valid for 24 hours.")
           : bt("닉네임, 캐릭터, 아트 스타일 선택은 이 브라우저에 저장돼요.", "Nickname, character and art-style choices are saved in this browser.")
-      : bt("캐릭터를 직접 선택하면 다음 단계로 이동할 수 있어요.", "Choose a character to continue.");
+      : bt("공간 아바타를 직접 선택하면 다음 단계로 이동할 수 있어요.", "Choose a space avatar to continue.");
   const focusEntryCode = () => {
     document.getElementById(STUDIO_ENTRY_CODE_PANEL_ID)?.querySelector("input")?.focus();
   };
@@ -213,7 +213,7 @@ export function StudioVirtualSpaceEntryLobby({
         </StaggerReveal> : null}
         {onboarding ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("캐릭터 안내", "About your character")}>
           <LobbyChip icon={<UserRound size={15} aria-hidden />}>{bt("홈, 프로필, 방문 목록에 같은 모습", "The same look on home, profile and visitor lists")}</LobbyChip>
-          <LobbyChip icon={<ShieldCheck size={15} aria-hidden />}>{bt("공개되는 건 닉네임과 캐릭터뿐", "Only your nickname and character are public")}</LobbyChip>
+          <LobbyChip icon={<ShieldCheck size={15} aria-hidden />}>{bt("공개되는 건 닉네임과 공간 아바타뿐", "Only your nickname and space avatar are public")}</LobbyChip>
           <LobbyChip icon={<SlidersHorizontal size={15} aria-hidden />}>{bt("나중에도 언제든 변경 가능", "Change it anytime later")}</LobbyChip>
         </StaggerReveal> : null}
         {personal && !onboarding ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("개인 작업실 안내", "About your personal office")}>
@@ -229,7 +229,7 @@ export function StudioVirtualSpaceEntryLobby({
           {onEnterWithCode && !guestMode && !onboarding ? <button type="button" className="space-lobby__code-hint" onClick={focusEntryCode}>
             <KeyRound size={14} aria-hidden />
             {bt(
-              "초대 코드가 있으면 캐릭터를 고르지 않아도 아래 입장코드 칸에서 바로 들어갈 수 있어요.",
+              "초대 코드가 있으면 공간 아바타를 고르지 않아도 아래 입장코드 칸에서 바로 들어갈 수 있어요.",
               "Have an invite code? You can skip the character setup and enter from the entry-code section below.",
             )}
           </button> : null}
@@ -246,7 +246,7 @@ export function StudioVirtualSpaceEntryLobby({
         {onboarding ? <ol className="space-lobby__onboarding-steps" aria-label={bt("시작 준비 상태", "Getting-ready status")}>
           {[
             { done: Boolean(normalizedNickname), label: bt("공개 닉네임", "Public nickname"), detail: normalizedNickname ?? bt("아직 입력 전", "Not entered yet") },
-            { done: characterSelected, label: bt("캐릭터 선택", "Character choice"), detail: selectedCharacter ? bt(selectedCharacter.labelKo, selectedCharacter.labelEn) : bt("아직 선택 전", "Not chosen yet") },
+            { done: characterSelected, label: bt("공간 아바타 선택", "Space avatar"), detail: selectedCharacter ? bt(selectedCharacter.labelKo, selectedCharacter.labelEn) : bt("아직 선택 전", "Not chosen yet") },
             { done: canEnter, label: bt("시작 준비", "Ready to start"), detail: canEnter ? bt("바로 시작할 수 있어요", "You can start now") : bt("두 가지를 마치면 시작", "Finish both to start") },
           ].map((step, index) => <li key={step.label} data-done={step.done || undefined}>
             <span className="space-lobby__onboarding-step-icon" aria-hidden>{step.done ? <Check size={13} /> : index + 1}</span>
@@ -270,18 +270,16 @@ export function StudioVirtualSpaceEntryLobby({
           />
           <small id="studio-virtual-nickname-help" data-invalid={nicknameInvalid || undefined}>
             {normalizedNickname
-              ? bt("이 이름이 캐릭터 이름표와 팀원 목록에 표시돼요.", "This name appears on your character and in teammate lists.")
+              ? bt("이 이름이 공간 아바타 이름표와 팀원 목록에 표시돼요.", "This name appears on your space avatar and in teammate lists.")
               : bt("2~16자의 한글, 영문, 숫자, 공백을 사용할 수 있어요. 이메일은 공개되지 않아요.", "Use 2–16 letters, numbers or spaces. Email addresses are never shown publicly.")}
           </small>
         </label>
 
-        {!guestMode ? <>
+        {!guestMode ? (
           <div className="space-lobby__picker">
             <StudioVirtualThemeCharacterPicker mode="all" stageKind={resolvedStageKind} identity={identity} artStyle={artStyle} avatarIndex={avatarIndex} onSelect={onAvatarIndex} />
           </div>
-          {/* LPC 픽셀 캐릭터도 이 전체 목록에서 고른다. 고르는 자리에서 바로 출처·라이선스 전문(CREDITS.md)에 닿도록 꾸미기 탭과 같은 크레딧 표면을 캐릭터 선택 바로 아래에 둔다. */}
-          <StudioLpcCreditsNotice />
-        </> : null}
+        ) : null}
 
         {resumeAvailable && resumePlace ? <div className="mt-4 rounded-2xl border border-line bg-card px-4 py-3" role="group"
           aria-label={bt("지난 위치에서 이어서 시작", "Resume where you left off")}>
@@ -301,6 +299,8 @@ export function StudioVirtualSpaceEntryLobby({
           {resumeAvailable ? null : <button type="button" className={buttonClass()} disabled={!canEnter} onClick={onEnter}>{enterLabel}</button>}
         </div>
         <p className="space-lobby__note" role={!canEnter ? "status" : undefined}>{note}</p>
+        {/* 입장 액션 바로 아래에 출처·라이선스 표면을 두어 작은 화면에서도 선택하고 입장 버튼이 가려지지 않게 한다. */}
+        {!guestMode ? <StudioLpcCreditsNotice /> : null}
 
         {!onboarding && !guestMode ? <details className="space-lobby__advanced" open={advancedOpen}
           onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
@@ -309,7 +309,7 @@ export function StudioVirtualSpaceEntryLobby({
             <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
               <legend>{bt("아트 스타일", "Art direction")}</legend>
               <p>{bt(
-                "건물, 가구, 바닥의 작화를 선택해요. 내 캐릭터는 직접 고른 모습을 유지해요.",
+                "건물, 가구, 바닥의 작화를 선택해요. 공간 아바타는 직접 고른 모습을 유지해요.",
                 "Choose the art for buildings, furniture and floors. Your character keeps the look you chose.",
               )}</p>
               <div className="studio-vspace-art-style-grid">

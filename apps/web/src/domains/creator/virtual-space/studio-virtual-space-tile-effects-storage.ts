@@ -41,11 +41,15 @@ export function parseStudioTileEffects(raw: string | null): readonly StudioTileE
 
 export async function readStudioTileEffects(scope?: string): Promise<readonly StudioTileEffectDefinition[]> {
   const record = studioWorldDeviceScope(storageKey(scope));
-  const projectId = authoringProject(scope);
-  const draft = projectId && scope ? await readStudioWorldAuthoringDraftRecord(projectId) : null;
-  const override = scope ? draft?.tileEffectsByScope?.[scope] : undefined;
-  const raw = Array.isArray(override) ? JSON.stringify(override) : await accessStudioSpaceRecord(record.key, undefined, record.current);
-  return record.current() ? parseStudioTileEffects(raw) : [];
+  try {
+    const projectId = authoringProject(scope);
+    const draft = projectId && scope ? await readStudioWorldAuthoringDraftRecord(projectId) : null;
+    const override = scope ? draft?.tileEffectsByScope?.[scope] : undefined;
+    const raw = Array.isArray(override) ? JSON.stringify(override) : await accessStudioSpaceRecord(record.key, undefined, record.current);
+    return record.current() ? parseStudioTileEffects(raw) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function writeStudioTileEffects(effects: readonly StudioTileEffectDefinition[], scope?: string): Promise<boolean> {
