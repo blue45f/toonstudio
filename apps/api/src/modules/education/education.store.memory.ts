@@ -7,6 +7,8 @@
  */
 import type {
   EducationAssignmentRecord,
+  EducationCanvasConnectionRecord,
+  EducationCanvasFeedbackDeliveryRecord,
   EducationClassInviteRecord,
   EducationClassMemberRecord,
   EducationClassRecord,
@@ -31,6 +33,8 @@ export class InMemoryEducationStore implements EducationStore {
   private submissions = new Map<string, EducationSubmissionRecord>();
   private grades = new Map<string, EducationGradeRecord>();
   private licenses = new Map<string, EducationLicenseLedgerRecord>();
+  private canvasConnections = new Map<string, EducationCanvasConnectionRecord>();
+  private canvasDeliveries = new Map<string, EducationCanvasFeedbackDeliveryRecord>();
 
   async createInstitution(record: Stamped<EducationInstitutionRecord>) {
     const now = new Date();
@@ -282,5 +286,59 @@ export class InMemoryEducationStore implements EducationStore {
     const updated = { ...existing, ...patch, updatedAt: new Date() };
     this.licenses.set(id, updated);
     return updated;
+  }
+
+  async getCanvasConnectionByInstitution(institutionId: string) {
+    return (
+      [...this.canvasConnections.values()].find(
+        (row) => row.institutionId === institutionId,
+      ) ?? null
+    );
+  }
+
+  async createCanvasConnection(
+    record: Stamped<EducationCanvasConnectionRecord>,
+  ) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.canvasConnections.set(row.id, row);
+    return row;
+  }
+
+  async updateCanvasConnection(
+    id: string,
+    patch: Partial<EducationCanvasConnectionRecord>,
+  ) {
+    const existing = this.canvasConnections.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.canvasConnections.set(id, updated);
+    return updated;
+  }
+
+  async findSentCanvasDelivery(gradeId: string, feedbackHash: string) {
+    return (
+      [...this.canvasDeliveries.values()].find(
+        (row) =>
+          row.gradeId === gradeId &&
+          row.feedbackHash === feedbackHash &&
+          row.status === "sent",
+      ) ?? null
+    );
+  }
+
+  async createCanvasDelivery(
+    record: Stamped<EducationCanvasFeedbackDeliveryRecord>,
+  ) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.canvasDeliveries.set(row.id, row);
+    return row;
+  }
+
+  async listCanvasDeliveriesBySubmission(submissionId: string) {
+    return [...this.canvasDeliveries.values()]
+      .filter((row) => row.submissionId === submissionId)
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
   }
 }

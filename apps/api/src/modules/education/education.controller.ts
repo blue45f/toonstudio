@@ -14,6 +14,7 @@ import {
 } from "@nestjs/common";
 
 import { EducationAssignmentService } from "./education-assignment.service";
+import { EducationCanvasService } from "./education-canvas.service";
 import { EducationInstitutionService } from "./education-institution.service";
 import { EducationLicenseService } from "./education-license.service";
 
@@ -26,6 +27,8 @@ export class EducationController {
     private readonly assignments: EducationAssignmentService,
     @Inject(EducationLicenseService)
     private readonly licenses: EducationLicenseService,
+    @Inject(EducationCanvasService)
+    private readonly canvas: EducationCanvasService,
   ) {}
 
   @Post("education/institutions")
@@ -156,6 +159,52 @@ export class EducationController {
     @Param("submissionId") submissionId: string,
   ) {
     return this.assignments.markSubmissionPassed(userId, submissionId);
+  }
+
+  @Post("education/institutions/:institutionId/canvas-connection")
+  connectCanvas(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.connectCanvas(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/canvas-connection")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getCanvasConnection(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.canvas.getCanvasConnection(userId, institutionId);
+  }
+
+  @Post("education/institutions/:institutionId/canvas-connection/disable")
+  @HttpCode(HttpStatus.OK)
+  disableCanvasConnection(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.canvas.disableCanvasConnection(userId, institutionId);
+  }
+
+  @Post("education/submissions/:submissionId/canvas-feedback")
+  @HttpCode(HttpStatus.OK)
+  sendCanvasFeedback(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.sendCanvasFeedback(userId, submissionId, body);
+  }
+
+  @Get("education/submissions/:submissionId/canvas-feedback")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listCanvasDeliveries(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+  ) {
+    return this.canvas.listCanvasDeliveries(userId, submissionId);
   }
 
   @Get("education/classes/:classId/lesson-plan")
