@@ -17,6 +17,8 @@ export function createSsoProvider(
   input: {
     kind: "oidc" | "saml"; displayName: string; issuer: string; clientId?: string; clientSecret?: string;
     samlSsoUrl?: string; samlCertificate?: string;
+    samlSignAuthnRequest?: boolean; samlSignatureAlgorithm?: "rsa-sha256" | "rsa-sha1";
+    samlSigningPrivateKey?: string; samlSigningCertificate?: string;
     allowedDomains: readonly string[]; autoProvision: boolean; requireSso: boolean; enabled: boolean;
   },
 ): Promise<OrganizationSsoProviderSummary> {
@@ -28,6 +30,8 @@ export function updateSsoProvider(
   input: {
     kind: "oidc" | "saml"; displayName: string; clientId?: string; clientSecret?: string;
     samlSsoUrl?: string; samlCertificate?: string;
+    samlSignAuthnRequest?: boolean; samlSignatureAlgorithm?: "rsa-sha256" | "rsa-sha1";
+    samlSigningPrivateKey?: string; samlSigningCertificate?: string;
     allowedDomains: readonly string[]; autoProvision: boolean; requireSso: boolean; enabled: boolean;
   },
 ): Promise<OrganizationSsoProviderSummary> {

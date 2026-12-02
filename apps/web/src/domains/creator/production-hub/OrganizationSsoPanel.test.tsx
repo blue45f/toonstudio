@@ -31,6 +31,7 @@ function provider(overrides: Record<string, unknown> = {}) {
     id: "provider-1", organizationId: "org-1", kind: "oidc", displayName: "예시 회사 SSO",
     issuer: "https://login.example.test/tenant-1", issuerHost: "login.example.test",
     clientIdMasked: "clie…", samlSsoUrl: null, samlCertificateFingerprint: null,
+    samlSignAuthnRequest: false, samlSignatureAlgorithm: null, samlSigningCertificateFingerprint: null,
     allowedDomains: ["example.com"], autoProvision: false,
     requireSso: false, enabled: true, linkedMemberCount: 1,
     createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z",
@@ -121,6 +122,36 @@ describe("OrganizationSsoPanel", () => {
     }));
   });
 
+  it("SAML 제공자를 서명 켜짐으로 등록하면 서명 필드를 함께 보낸다", async () => {
+    render(<OrganizationSsoPanel organizationId="org-1" myRole="owner" />);
+    await screen.findByText("예시 회사 SSO");
+    fireEvent.change(screen.getByLabelText("종류"), { target: { value: "saml" } });
+    fireEvent.change(screen.getByLabelText("표시 이름"), { target: { value: "새 SAML IdP" } });
+    fireEvent.change(screen.getByLabelText("엔티티 ID (IdP Issuer)"), { target: { value: "https://idp.example.test/saml" } });
+    fireEvent.change(screen.getByLabelText("SAML SSO URL (https)"), { target: { value: "https://idp.example.test/sso/saml" } });
+    fireEvent.change(screen.getByLabelText("서명 인증서 (PEM)"), { target: { value: "-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----" } });
+    fireEvent.click(screen.getByLabelText(/AuthnRequest에 서명하기/));
+    fireEvent.change(screen.getByLabelText("SP 서명 개인키 (PEM)"), { target: { value: "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----" } });
+    fireEvent.change(screen.getByLabelText("SP 서명 인증서 (PEM)"), { target: { value: "-----BEGIN CERTIFICATE-----\nREVG\n-----END CERTIFICATE-----" } });
+    fireEvent.change(screen.getByLabelText(/허용 도메인 \(쉼표로 구분, 최대 10개\)/), { target: { value: "example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "제공자 등록" }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith("org-1", {
+      kind: "saml",
+      displayName: "새 SAML IdP",
+      issuer: "https://idp.example.test/saml",
+      samlSsoUrl: "https://idp.example.test/sso/saml",
+      samlCertificate: "-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----",
+      samlSignAuthnRequest: true,
+      samlSignatureAlgorithm: "rsa-sha256",
+      samlSigningPrivateKey: "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----",
+      samlSigningCertificate: "-----BEGIN CERTIFICATE-----\nREVG\n-----END CERTIFICATE-----",
+      allowedDomains: ["example.com"],
+      autoProvision: false,
+      requireSso: false,
+      enabled: true,
+    }));
+  });
+
   it("IdP 메타데이터를 붙여넣으면 SAML 필드가 채워진다", async () => {
     render(<OrganizationSsoPanel organizationId="org-1" myRole="owner" />);
     await screen.findByText("예시 회사 SSO");
@@ -157,6 +188,23 @@ describe("OrganizationSsoPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "SP 메타데이터 보기" }));
     await waitFor(() => expect(mocks.spMetadata).toHaveBeenCalledWith("org-1", "provider-saml"));
     expect(await screen.findByDisplayValue("<md:EntityDescriptor>sp</md:EntityDescriptor>")).toBeTruthy();
+  });
+
+  it("서명을 켠 SAML 제공자를 고르면 서명 상태와 SP 서명 지문이 보인다", async () => {
+    const samlProvider = provider({
+      id: "provider-saml", kind: "saml", displayName: "예시 SAML IdP",
+      issuer: "https://idp.example.test/saml", issuerHost: "idp.example.test",
+      clientIdMasked: null, samlSsoUrl: "https://idp.example.test/sso/saml",
+      samlCertificateFingerprint: "AA:BB:CC",
+      samlSignAuthnRequest: true, samlSignatureAlgorithm: "rsa-sha1", samlSigningCertificateFingerprint: "DD:EE:FF",
+    });
+    mocks.list.mockResolvedValue({ providers: [samlProvider] });
+    mocks.get.mockResolvedValue(detail({ provider: samlProvider }));
+    render(<OrganizationSsoPanel organizationId="org-1" myRole="admin" />);
+    fireEvent.click(await screen.findByRole("button", { name: /예시 SAML IdP/ }));
+    expect(await screen.findByText("DD:EE:FF")).toBeTruthy();
+    expect(screen.getByText(/켜짐 \(RSA-SHA1\)/)).toBeTruthy();
+    expect((screen.getByLabelText(/AuthnRequest 서명 켜기/) as HTMLInputElement).checked).toBe(true);
   });
 
   it("제공자를 고르면 연결된 구성원과 연결 해제 버튼이 보인다", async () => {

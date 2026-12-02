@@ -35,6 +35,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
   const [clientSecret, setClientSecret] = useState("");
   const [samlSsoUrl, setSamlSsoUrl] = useState("");
   const [samlCertificate, setSamlCertificate] = useState("");
+  const [signAuthnRequest, setSignAuthnRequest] = useState(false);
+  const [signatureAlgorithm, setSignatureAlgorithm] = useState<"rsa-sha256" | "rsa-sha1">("rsa-sha256");
+  const [signingPrivateKey, setSigningPrivateKey] = useState("");
+  const [signingCertificate, setSigningCertificate] = useState("");
   const [metadataXml, setMetadataXml] = useState("");
   const [domains, setDomains] = useState("");
   const [autoProvision, setAutoProvision] = useState(false);
@@ -44,6 +48,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
   const [editClientSecret, setEditClientSecret] = useState("");
   const [editSamlSsoUrl, setEditSamlSsoUrl] = useState("");
   const [editSamlCertificate, setEditSamlCertificate] = useState("");
+  const [editSignAuthnRequest, setEditSignAuthnRequest] = useState(false);
+  const [editSignatureAlgorithm, setEditSignatureAlgorithm] = useState<"rsa-sha256" | "rsa-sha1">("rsa-sha256");
+  const [editSigningPrivateKey, setEditSigningPrivateKey] = useState("");
+  const [editSigningCertificate, setEditSigningCertificate] = useState("");
   const [spMetadata, setSpMetadata] = useState("");
   const [editDomains, setEditDomains] = useState("");
   const [editAutoProvision, setEditAutoProvision] = useState(false);
@@ -78,6 +86,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
       setEditClientSecret("");
       setEditSamlSsoUrl(result.provider.samlSsoUrl ?? "");
       setEditSamlCertificate("");
+      setEditSignAuthnRequest(result.provider.samlSignAuthnRequest);
+      setEditSignatureAlgorithm(result.provider.samlSignatureAlgorithm ?? "rsa-sha256");
+      setEditSigningPrivateKey("");
+      setEditSigningCertificate("");
       setSpMetadata("");
       setEditDomains(result.provider.allowedDomains.join(", "));
       setEditAutoProvision(result.provider.autoProvision);
@@ -118,11 +130,16 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
     } else {
       await createSsoProvider(organizationId, {
         kind, displayName, issuer, samlSsoUrl, samlCertificate,
+        ...(signAuthnRequest ? { samlSignAuthnRequest: true, samlSignatureAlgorithm: signatureAlgorithm } : {}),
+        ...(signingPrivateKey.trim() ? { samlSigningPrivateKey: signingPrivateKey } : {}),
+        ...(signingCertificate.trim() ? { samlSigningCertificate: signingCertificate } : {}),
         allowedDomains: splitDomains(domains), autoProvision, requireSso, enabled: true,
       });
     }
     setDisplayName(""); setIssuer(""); setClientId(""); setClientSecret("");
     setSamlSsoUrl(""); setSamlCertificate(""); setMetadataXml(""); setDomains("");
+    setSignAuthnRequest(false); setSignatureAlgorithm("rsa-sha256");
+    setSigningPrivateKey(""); setSigningCertificate("");
     setAutoProvision(false); setRequireSso(false);
   }, bt("SSO 제공자를 등록했어요.", "SSO provider registered."));
 
@@ -163,6 +180,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
           displayName: editDisplayName,
           ...(editSamlSsoUrl.trim() ? { samlSsoUrl: editSamlSsoUrl.trim() } : {}),
           ...(editSamlCertificate.trim() ? { samlCertificate: editSamlCertificate.trim() } : {}),
+          samlSignAuthnRequest: editSignAuthnRequest,
+          samlSignatureAlgorithm: editSignatureAlgorithm,
+          ...(editSigningPrivateKey.trim() ? { samlSigningPrivateKey: editSigningPrivateKey } : {}),
+          ...(editSigningCertificate.trim() ? { samlSigningCertificate: editSigningCertificate } : {}),
           allowedDomains: splitDomains(editDomains),
           autoProvision: editAutoProvision, requireSso: editRequireSso, enabled: editEnabled,
         });
@@ -217,6 +238,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <>
                 <div><dt className="inline font-bold">{bt("SAML SSO URL", "SAML SSO URL")}: </dt><dd className="inline break-all">{selected.samlSsoUrl ?? "—"}</dd></div>
                 <div><dt className="inline font-bold">{bt("인증서 지문", "Certificate fingerprint")}: </dt><dd className="inline break-all">{selected.samlCertificateFingerprint ?? "—"}</dd></div>
+                <div><dt className="inline font-bold">{bt("AuthnRequest 서명", "AuthnRequest signing")}: </dt><dd className="inline">{selected.samlSignAuthnRequest ? (selected.samlSignatureAlgorithm === "rsa-sha1" ? bt("켜짐 (RSA-SHA1)", "On (RSA-SHA1)") : bt("켜짐 (RSA-SHA256)", "On (RSA-SHA256)")) : bt("꺼짐", "Off")}</dd></div>
+                {selected.samlSigningCertificateFingerprint && (
+                  <div><dt className="inline font-bold">{bt("SP 서명 인증서 지문", "SP signing certificate fingerprint")}: </dt><dd className="inline break-all">{selected.samlSigningCertificateFingerprint}</dd></div>
+                )}
               </>
             )}
             <div><dt className="inline font-bold">{bt("허용 도메인", "Allowed domains")}: </dt><dd className="inline">{selected.allowedDomains.join(", ")}</dd></div>
@@ -246,6 +271,28 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-saml-certificate">{bt("서명 인증서 (바꿀 때만 입력)", "Signing certificate (only to change)")}</label>
                 <textarea id="sso-edit-saml-certificate" className={`${inputClass} min-h-24 font-mono`} value={editSamlCertificate} onChange={(event) => setEditSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               </div>
+              <label className={checkClass}><input type="checkbox" checked={editSignAuthnRequest} onChange={(event) => setEditSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest 서명 켜기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
+              {editSignAuthnRequest && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-signature-algorithm">{bt("서명 알고리즘", "Signature algorithm")}</label>
+                    <select id="sso-edit-signature-algorithm" className={inputClass} value={editSignatureAlgorithm} onChange={(event) => setEditSignatureAlgorithm(event.target.value === "rsa-sha1" ? "rsa-sha1" : "rsa-sha256")}>
+                      <option value="rsa-sha256">RSA-SHA256</option>
+                      <option value="rsa-sha1">{bt("RSA-SHA1 (구형 IdP 전용)", "RSA-SHA1 (legacy IdPs only)")}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-signing-private-key">{bt("SP 서명 개인키 (바꿀 때만 입력)", "SP signing private key (only to change)")}</label>
+                    <textarea id="sso-edit-signing-private-key" className={`${inputClass} min-h-24 font-mono`} value={editSigningPrivateKey} onChange={(event) => setEditSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
+                    <p className="mt-1 text-xs text-fg-3">{bt("서버에 암호화해서 저장하고, 화면에는 절대 다시 보여 주지 않아요. 인증서와 함께 입력해야 해요.", "Stored encrypted on the server and never shown again. Enter together with the certificate.")}</p>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-signing-certificate">{bt("SP 서명 인증서 (바꿀 때만 입력)", "SP signing certificate (only to change)")}</label>
+                    <textarea id="sso-edit-signing-certificate" className={`${inputClass} min-h-24 font-mono`} value={editSigningCertificate} onChange={(event) => setEditSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+                    <p className="mt-1 text-xs text-fg-3">{bt("이 인증서가 SP 메타데이터에 노출돼 IdP가 서명을 검증해요.", "This certificate is exposed in the SP metadata so the IdP can verify signatures.")}</p>
+                  </div>
+                </>
+              )}
               <div>
                 <button type="button" className={outlineButtonClass} disabled={busy} onClick={() => void loadSpMetadata()}>{bt("SP 메타데이터 보기", "Show SP metadata")}</button>
                 {spMetadata && (
@@ -338,6 +385,28 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <textarea id="sso-saml-certificate" className={`${inputClass} min-h-24 font-mono`} value={samlCertificate} onChange={(event) => setSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               <p className="mt-1 text-xs text-fg-3">{bt("IdP 서명 인증서의 공개키만 저장해요. 개인키는 절대 넣지 마세요.", "Only the public signing certificate is stored. Never paste a private key.")}</p>
             </div>
+            <label className={checkClass}><input type="checkbox" checked={signAuthnRequest} onChange={(event) => setSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest에 서명하기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
+            {signAuthnRequest && (
+              <>
+                <div>
+                  <label className="mb-1 block text-sm font-bold" htmlFor="sso-signature-algorithm">{bt("서명 알고리즘", "Signature algorithm")}</label>
+                  <select id="sso-signature-algorithm" className={inputClass} value={signatureAlgorithm} onChange={(event) => setSignatureAlgorithm(event.target.value === "rsa-sha1" ? "rsa-sha1" : "rsa-sha256")}>
+                    <option value="rsa-sha256">RSA-SHA256</option>
+                    <option value="rsa-sha1">{bt("RSA-SHA1 (구형 IdP 전용)", "RSA-SHA1 (legacy IdPs only)")}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-bold" htmlFor="sso-signing-private-key">{bt("SP 서명 개인키 (PEM)", "SP signing private key (PEM)")}</label>
+                  <textarea id="sso-signing-private-key" className={`${inputClass} min-h-24 font-mono`} value={signingPrivateKey} onChange={(event) => setSigningPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" />
+                  <p className="mt-1 text-xs text-fg-3">{bt("서버에 암호화해서 저장하고, 화면에는 절대 다시 보여 주지 않아요.", "Stored encrypted on the server and never shown again.")}</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-bold" htmlFor="sso-signing-certificate">{bt("SP 서명 인증서 (PEM)", "SP signing certificate (PEM)")}</label>
+                  <textarea id="sso-signing-certificate" className={`${inputClass} min-h-24 font-mono`} value={signingCertificate} onChange={(event) => setSigningCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
+                  <p className="mt-1 text-xs text-fg-3">{bt("이 인증서가 SP 메타데이터에 노출돼 IdP가 서명을 검증해요.", "This certificate is exposed in the SP metadata so the IdP can verify signatures.")}</p>
+                </div>
+              </>
+            )}
           </>
         )}
         <div>
@@ -346,7 +415,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
         </div>
         <label className={checkClass}><input type="checkbox" checked={autoProvision} onChange={(event) => setAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
         <label className={checkClass}><input type="checkbox" checked={requireSso} onChange={(event) => setRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
-        <button type="button" className={buttonClass} disabled={busy || !displayName.trim() || !issuer.trim() || (kind === "oidc" ? !clientId.trim() || !clientSecret : !samlSsoUrl.trim() || !samlCertificate.trim()) || !domains.trim()} onClick={() => void create()}>{bt("제공자 등록", "Register provider")}</button>
+        <button type="button" className={buttonClass} disabled={busy || !displayName.trim() || !issuer.trim() || (kind === "oidc" ? !clientId.trim() || !clientSecret : !samlSsoUrl.trim() || !samlCertificate.trim() || (signAuthnRequest && (!signingPrivateKey.trim() || !signingCertificate.trim()))) || !domains.trim()} onClick={() => void create()}>{bt("제공자 등록", "Register provider")}</button>
       </section>
     </div>
   );
