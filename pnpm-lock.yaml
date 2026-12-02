@@ -58,7 +58,7 @@ overrides:
   body-parser@>=1.0.0 <1.20.9: 1.20.9
   body-parser@>=2.0.0 <2.4.0: 2.4.0
   zod@<4.6.6: 4.6.7
-  fast-xml-parser@>=5.4.2 <5.11.3: 5.12.1
+  fast-xml-parser@>=5.4.2 <5.12.1: 5.12.1
   qs@>=6.0.0 <6.16.1: 6.16.1
   deepmerge@>=4.2.0 <=4.3.1: file:patches/deepmerge
   '@xmldom/xmldom@>=0.7.0 <0.8.15': 0.8.15
