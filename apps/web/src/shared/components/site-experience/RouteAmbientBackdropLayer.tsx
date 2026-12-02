@@ -16,11 +16,13 @@ function RouteAmbientBackdropLayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
 
   useEffect(() => {
     setVideoReady(false);
     setVideoFailed(false);
-  }, [backdrop?.src]);
+    setPosterFailed(false);
+  }, [backdrop?.src, backdrop?.poster]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -51,16 +53,18 @@ function RouteAmbientBackdropLayer({
       data-running={running ? "true" : "false"}
       aria-hidden="true"
     >
-      <img
-        className="site-route-ambient__poster"
-        src={backdrop.poster}
-        alt=""
-        width={1280}
-        height={720}
-        decoding="async"
-        loading="lazy"
-        draggable={false}
-      />
+      {backdrop.poster && !posterFailed ? (
+        <img
+          className="site-route-ambient__poster"
+          src={backdrop.poster}
+          alt=""
+          width={1280}
+          height={720}
+          decoding="async"
+          draggable={false}
+          onError={() => setPosterFailed(true)}
+        />
+      ) : null}
       {showVideo ? (
         <video
           ref={videoRef}

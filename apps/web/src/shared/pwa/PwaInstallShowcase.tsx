@@ -261,6 +261,16 @@ export function PwaInstallShowcase({
   // 섹션 제목은 제목 위계를 건너뛰지 않는다: 페이지(h1)에선 h2, 임베드(h2)에선 h3.
   const SectionTitleTag = page ? "h2" : "h3";
   const dialogRef = useRef<HTMLDivElement>(null);
+  const guideRef = useRef<HTMLElement>(null);
+  const scrollToInstallGuide = useCallback(() => {
+    const el = guideRef.current;
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    const reducedMotion =
+      typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+  }, []);
   // 이미 설치된 상태(standalone 등)로 열리면 처음부터 완료로 표시한다 —
   // 설치돼 있는데 "앱 설치하기"를 다시 권하면 고장난 것처럼 보인다.
   const [installState, setInstallState] = useState<"idle" | "prompting" | "done" | "manual">(
@@ -358,6 +368,7 @@ export function PwaInstallShowcase({
     } else if (result === "manual") {
       setInstallState("manual");
       setInstallNotice("manual");
+      scrollToInstallGuide();
     } else if (result === "dismissed") {
       // 취소·거부를 무반응으로 끝내면 고장난 것처럼 보인다 — 상태를 알려준다.
       setInstallState("idle");
@@ -365,8 +376,9 @@ export function PwaInstallShowcase({
     } else {
       setInstallState("manual");
       setInstallNotice("unavailable");
+      scrollToInstallGuide();
     }
-  }, [onInstalled]);
+  }, [onInstalled, scrollToInstallGuide]);
 
   // 렌더 중 직접 읽으면 beforeinstallprompt의 늦은 도착·플랫폼 판정 변화가
   // CTA 라벨/iOS 판정에 반영되지 않는다 — 스토어 구독으로 반응형으로 읽는다.
@@ -388,7 +400,6 @@ export function PwaInstallShowcase({
           alt=""
           aria-hidden="true"
           className="pwa-showcase__hero-backdrop"
-          loading="lazy"
           decoding="async"
         />
         {!page && (
@@ -433,6 +444,7 @@ export function PwaInstallShowcase({
             onClick={isIos ? () => {
               setInstallState("manual");
               setInstallNotice("manual");
+              scrollToInstallGuide();
             } : handleInstall}
             disabled={installState === "prompting" || installState === "done"}
           >
@@ -493,7 +505,7 @@ export function PwaInstallShowcase({
         </ul>
       </section>
 
-      <section className="pwa-showcase__guide" data-manual={installState === "manual" || undefined} aria-labelledby={guideTitleId}>
+      <section ref={guideRef} className="pwa-showcase__guide" data-manual={installState === "manual" || undefined} aria-labelledby={guideTitleId}>
         <SectionTitleTag id={guideTitleId} className="pwa-showcase__section-title">
           {bi("기기별 설치 방법", "Install steps by device")}
         </SectionTitleTag>

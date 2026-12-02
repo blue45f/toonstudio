@@ -221,4 +221,20 @@ describe("트래픽 수집의 기존 중단 조건", () => {
     setVisibility("hidden");
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
   });
+
+  it("503 실패 뒤 모듈이 다시 마운트되어도 세션 서킷 쿨다운 동안 추가 호출을 막는다", async () => {
+    mocks.fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const first = await import("./TrafficAnalyticsBridge");
+    const firstRender = render(<first.TrafficAnalyticsBridge />);
+    await advance(0);
+    firstRender.unmount();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+
+    vi.resetModules();
+    const second = await import("./TrafficAnalyticsBridge");
+    const secondRender = render(<second.TrafficAnalyticsBridge />);
+    await advance(60_000);
+    secondRender.unmount();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
 });

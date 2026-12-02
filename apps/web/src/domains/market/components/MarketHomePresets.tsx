@@ -130,7 +130,7 @@ export function MarketHomePresets({
       <div className="flex flex-col gap-2 border-b border-line sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div
           ref={railRef}
-          className="market-category-rail relative flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="market-category-rail relative flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="group"
           aria-label={t("소재 프리셋 선택", "Select asset preset")}
           style={{ "--rail-x": "0px", "--rail-scale": "0" } as CSSProperties}
@@ -174,7 +174,7 @@ export function MarketHomePresets({
                   });
                 }}
                 className={cn(
-                  "market-category-rail__btn relative inline-flex shrink-0 min-h-11 [min-block-size:2.75rem]! items-center justify-center whitespace-nowrap rounded-t-[8px] px-3.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
+                  "market-category-rail__btn relative inline-flex shrink-0 snap-start min-h-11 min-w-11 [min-block-size:2.75rem]! items-center justify-center whitespace-nowrap rounded-t-[8px] px-3.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent",
                   selected
                     ? "font-medium text-fg"
                     : "font-normal text-fg-2 hover:bg-raised/40 hover:text-fg",

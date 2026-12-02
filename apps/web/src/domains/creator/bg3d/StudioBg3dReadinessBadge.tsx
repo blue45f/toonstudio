@@ -48,7 +48,7 @@ export function StudioBg3dReadinessBadge({
         data-active-engine={readiness.activeEngine ?? "none"}
         title={bt(readiness.detailKo, readiness.detailEn)}
         className={studioBg3dClassNames(
-          "inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums",
+          "inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-bold tabular-nums",
           toneClass,
         )}
       >
@@ -89,7 +89,7 @@ export function StudioBg3dReadinessBadge({
           onClick={onReturnTo2d}
           className={studioBg3dClassNames(
             STUDIO_BG3D_CONTROL_BUTTON,
-            "min-h-11 min-w-11 shrink-0 whitespace-nowrap border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg sm:min-h-9 sm:px-3",
+            "min-h-11 min-w-11 shrink-0 whitespace-nowrap border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg sm:px-3",
           )}
         >
           <ArrowLeft size={14} className="shrink-0" aria-hidden />

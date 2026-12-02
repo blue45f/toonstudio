@@ -392,12 +392,6 @@
   background: var(--color-panel);
 }
 
-@media (max-width: 520px) {
-  .atelier-stage-modes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .atelier-stage-mode-btn {
   display: inline-flex;
   align-items: center;
@@ -677,15 +671,32 @@
   .atelier-journey-preview { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 767px) {
-  .atelier-stage-figure { padding: 0.5rem; border-radius: 1.125rem; }
-  .atelier-stage-modes { gap: 0.25rem; }
-  .atelier-stage-mode-btn { padding: 0.4rem 0.35rem; font-size: 0.75rem; }
-  .atelier-journey-band { padding: 0.85rem; border-radius: 1.125rem; }
-  .atelier-journey-steps { grid-template-columns: minmax(0, 1fr); }
+  .atelier-stage-shell .rd-clarity-art.atelier-stage-figure { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 0.625rem; }
+  .atelier-stage-shell .rd-clarity-art.atelier-stage-figure::before { display: none; }
+  .atelier-stage-shell .atelier-stage-controls-dock { display: none; }
+  .atelier-stage-bar { flex-wrap: nowrap; gap: 0.4rem; padding-inline: 0; }
+  .atelier-stage-index { min-width: 0; gap: 0.35rem; font-size: 0.7rem; white-space: nowrap; overflow: hidden; }
+  .atelier-stage-mode-badge { display: none; }
+  .atelier-stage-motion-btn { flex: none; padding: 0.35rem 0.6rem; border-radius: 999px; font-size: 0.72rem; }
+  .atelier-stage-canvas { aspect-ratio: 4 / 3; border-radius: 1rem; border-color: var(--color-line); }
+  .atelier-stage-img--hero { object-position: 62% 48%; transform-origin: 62% 48%; transform: translate3d(calc(var(--stage-px, 0) * -4px), calc(var(--stage-py, 0) * -3px), 0) scale(1.04); }
+  .atelier-stage-modes { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--color-card); border: 1px solid var(--color-line); scrollbar-width: none; }
+  .atelier-stage-modes::-webkit-scrollbar, .atelier-journey-band .atelier-role-pills::-webkit-scrollbar, .atelier-journey-steps::-webkit-scrollbar { display: none; }
+  .atelier-stage-mode-btn { flex: 1 0 auto; border: 0; border-radius: 999px; padding: 0.4rem 0.7rem; font-size: 0.75rem; white-space: nowrap; }
+  .atelier-stage-mode-btn[aria-pressed="true"] { border: 0; border-radius: 999px; background: color-mix(in oklch, var(--color-accent) 16%, var(--color-panel)); color: var(--color-accent); box-shadow: none; }
+  .atelier-journey-band { padding: 1rem 0 0; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; }
+  .atelier-journey-band::before, .atelier-journey-band .atelier-role-compass::before { display: none; }
+  .atelier-journey-kicker { padding: 0; border: 0; background: transparent; color: var(--spectrum-pigment-3d, var(--color-accent)); }
+  .atelier-journey-band .atelier-role-compass { padding: 0; border: 0; border-radius: 0; background: transparent; margin-block: 0.75rem; }
+  .atelier-journey-band .atelier-role-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scrollbar-width: none; width: 100%; gap: 0.4rem; padding-block: 2px; }
+  .atelier-journey-band .atelier-role-pill { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+  .atelier-journey-steps { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scrollbar-width: none; gap: 0.5rem; padding-bottom: 0.25rem; }
+  .atelier-journey-steps > li { flex: 0 0 74%; min-width: 12.5rem; scroll-snap-align: start; }
+  .atelier-journey-step-btn { padding: 0.7rem 0.8rem; background: var(--color-card); }
+  .atelier-journey-preview { padding: 0.75rem; background: var(--color-panel); border-color: var(--color-line); }
 }
 @media (max-width: 280px) {
-  .atelier-stage-modes { grid-template-columns: minmax(0, 1fr); }
-  .atelier-stage-figure, .atelier-journey-band { padding: 0.55rem; border-radius: 0.875rem; }
+  .atelier-stage-figure, .atelier-journey-band { padding-inline: 0; border-radius: 0; }
 }
 
 /* ── 3중 접근성 해제: reduced-motion / contrast / forced-colors ──────── */

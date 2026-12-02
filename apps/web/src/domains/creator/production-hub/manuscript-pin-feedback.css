@@ -108,6 +108,11 @@
 /* 핀 */
 .manuscript-pin {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   transform: translate(-50%, -100%);
   background: none;
   border: 0;
@@ -488,6 +493,11 @@
 }
 
 .manuscript-pin-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   border: 0;
   background: none;
   color: var(--pin-muted);

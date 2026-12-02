@@ -14,14 +14,37 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ts-showcase-stage {
-  view-transition-name: ts-showcase-stage;
+.ts-showcase-stage[data-vt-stage="tech"] {
+  view-transition-name: ts-showcase-stage-tech;
 }
 
-::view-transition-old(ts-showcase-stage),
-::view-transition-new(ts-showcase-stage) {
+.ts-showcase-stage[data-vt-stage="bench-persona"] {
+  view-transition-name: ts-showcase-stage-bench-persona;
+}
+
+.ts-showcase-stage[data-vt-stage="bench-matrix"] {
+  view-transition-name: ts-showcase-stage-bench-matrix;
+}
+
+.ts-showcase-stage[data-vt-stage="deep-compare"] {
+  view-transition-name: ts-showcase-stage-deep-compare;
+}
+
+::view-transition-old(ts-showcase-stage-tech),
+::view-transition-new(ts-showcase-stage-tech),
+::view-transition-old(ts-showcase-stage-bench-persona),
+::view-transition-new(ts-showcase-stage-bench-persona),
+::view-transition-old(ts-showcase-stage-bench-matrix),
+::view-transition-new(ts-showcase-stage-bench-matrix),
+::view-transition-old(ts-showcase-stage-deep-compare),
+::view-transition-new(ts-showcase-stage-deep-compare) {
   animation-duration: 180ms;
   animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ts-showcase-root [role="tab"] {
+  min-height: 46px;
+  min-width: 44px;
 }
 
 .ts-showcase-hero {
@@ -242,8 +265,14 @@
   .ts-showcase-emblem-frame,
   .ts-showcase-sprite-card,
   .ts-hm-cell,
-  ::view-transition-old(ts-showcase-stage),
-  ::view-transition-new(ts-showcase-stage) {
+  ::view-transition-old(ts-showcase-stage-tech),
+  ::view-transition-new(ts-showcase-stage-tech),
+  ::view-transition-old(ts-showcase-stage-bench-persona),
+  ::view-transition-new(ts-showcase-stage-bench-persona),
+  ::view-transition-old(ts-showcase-stage-bench-matrix),
+  ::view-transition-new(ts-showcase-stage-bench-matrix),
+  ::view-transition-old(ts-showcase-stage-deep-compare),
+  ::view-transition-new(ts-showcase-stage-deep-compare) {
     animation: none !important;
     transition: none !important;
     transform: none !important;

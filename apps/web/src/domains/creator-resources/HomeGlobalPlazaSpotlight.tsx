@@ -19,9 +19,9 @@ const SPOTLIGHT_PILLARS = [
     titleKo: "2D 아바타 광장 · 캠·마이크 직결",
     titleEn: "2D avatar plaza & opt-in cam/mic",
     bodyKo:
-      "선화·채색·3D·식자·동남아 온보딩·PD 라운지 6개 구역을 이동하며 근접 반경 부스와 즉시 대화하고, WebRTC STUN 무료 직결(과금 0원 가드)로 안전하게 연결해요.",
+      "선화·채색·3D·식자·동남아 온보딩·PD 라운지 6개 구역을 이동하며 가까운 부스와 바로 대화하고, 브라우저 직접 연결(중계 비용 0원)로 안전하게 소통해요.",
     bodyEn:
-      "Move across 6 stage zones with proximity detection and opt-in WebRTC STUN direct preview with zero relay fees.",
+      "Move across 6 stage zones with proximity chat and opt-in direct browser voice/video preview with zero relay fees.",
   },
   {
     id: "sea-global-bridge",
@@ -29,19 +29,19 @@ const SPOTLIGHT_PILLARS = [
     titleKo: "동남아·글로벌 시차 1~2시간 브리지",
     titleEn: "SEA & global 1–2h timezone bridge",
     bodyKo:
-      "하노이·자카르타·마닐라·도쿄·방콕 등 8개 언어(KO·EN·JA·ID·VI·TH·PH·ES) 웹툰 공정 용어를 0-할루시네이션 작업 지시서로 변환하고 서울(KST) 시차 겹침을 바로 확인해요.",
+      "하노이·자카르타·마닐라·도쿄·방콕 등 8개 언어(KO·EN·JA·ID·VI·TH·PH·ES) 웹툰 공정 용어를 오역 없는 표준 작업 지시서로 바꾸고 서울(KST) 시차 겹침을 바로 확인해요.",
     bodyEn:
-      "Translate webtoon stage terms across 8 languages deterministically and verify real-time KST working-hour overlap.",
+      "Translate webtoon stage terms across 8 languages with a verified glossary and check real-time KST working-hour overlap.",
   },
   {
     id: "trust-sha256-receipt",
     icon: FileCheck2,
-    titleKo: "객관 신뢰도 · SHA-256 검수 영수증",
-    titleEn: "Objective trust score & SHA-256 receipts",
+    titleKo: "객관 신뢰도 · 위변조 방지 검수 영수증",
+    titleEn: "Objective trust score & verified handoff receipts",
     bodyKo:
       "정시 마감률·1회 승인률·3컷 샘플 검증으로 투명한 신뢰도 점수(0~100)와 권장 직접 보너스 가이드를 제공하고, 중개 수수료 0% 검수·인계 영수증을 발급해요.",
     bodyEn:
-      "Score on-time delivery, clean pass rate, and 3-cut trials transparently with 0% broker fee SHA-256 handoff receipts.",
+      "Score on-time delivery, clean pass rate, and 3-cut trials transparently with 0% broker fee verified handoff receipts.",
   },
 ] as const;
 
@@ -51,7 +51,7 @@ export interface HomeGlobalPlazaSpotlightProps {
 
 /**
  * 홈 화면용 독립 스포트라이트 섹션.
- * 실시간 글로벌 MMORPG 인력 소싱 광장과 연재 병목·SHA-256 납품 검수 작업대로 바로 연결한다.
+ * 실시간 글로벌 인력 소싱 광장과 연재 병목·납품 검수 작업대로 바로 연결한다.
  */
 export function HomeGlobalPlazaSpotlight({
   className = "",
@@ -70,8 +70,8 @@ export function HomeGlobalPlazaSpotlight({
             <span className="inline-flex items-center gap-1.5 rounded-md border border-good/35 bg-good/10 px-2.5 py-1 text-xs font-semibold text-good">
               <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
               {bt(
-                "중개 수수료 0% · 시차 1~2시간 · WebRTC STUN 직결",
-                "0% broker fee · 1–2h timezone overlap · WebRTC STUN direct",
+                "중개 수수료 0% · 시차 1~2시간 · 브라우저 직결 소통",
+                "0% broker fee · 1–2h timezone overlap · Direct browser call",
               )}
             </span>
           </div>
@@ -86,8 +86,8 @@ export function HomeGlobalPlazaSpotlight({
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
             {bt(
-              "MMORPG 2D 아바타 광장에서 국내·동남아·글로벌 웹툰 어시스턴트와 실시간으로 만나고, 공정 용어 자동 변환·3컷 샘플 검증·SHA-256 검수 인계까지 한 흐름으로 이어 보세요.",
-              "Meet local and SEA/global webtoon assistants in a calm 2D avatar plaza with structured stage translation, 3-cut trial checks, and SHA-256 handoff receipts.",
+              "2D 아바타 작업 광장에서 국내·동남아·글로벌 웹툰 어시스턴트와 실시간으로 만나고, 공정 용어 표준 변환·3컷 샘플 검증·검수 인계 영수증까지 한 흐름으로 이어 보세요.",
+              "Meet local and SEA/global webtoon assistants in a calm 2D avatar plaza with verified stage translation, 3-cut trial checks, and handoff receipts.",
             )}
           </p>
         </div>

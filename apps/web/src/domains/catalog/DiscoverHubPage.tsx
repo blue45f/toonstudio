@@ -72,37 +72,34 @@ function DiscoverCardArt({
   readonly fallbackLabel: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const failed = failedSrc === src;
-  return (
-    <>
-      <img
-        ref={(node) => {
-          if (node && node.complete && node.naturalWidth === 0 && failedSrc !== src) {
-            setFailedSrc(src);
-          }
-        }}
-        src={src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        data-fallback-active={failed ? "true" : "false"}
-        onError={() => setFailedSrc(src)}
-        className={cn(className, failed && "hidden")}
-      />
-      {failed ? (
-        <span
-          aria-hidden="true"
-          data-testid="discover-art-fallback"
-          className={cn(
-            "grid place-items-center bg-panel px-2 text-center text-[11px] font-semibold text-fg-2",
-            className,
-          )}
-        >
-          {fallbackLabel}
-        </span>
-      ) : null}
-    </>
+  const failed = !src || failedSrc === src;
+  return failed ? (
+    <span
+      aria-hidden="true"
+      data-testid="discover-art-fallback"
+      className={cn(
+        "grid place-items-center bg-panel px-2 text-center text-[11px] font-semibold text-fg-2",
+        className,
+      )}
+    >
+      {fallbackLabel}
+    </span>
+  ) : (
+    <img
+      ref={(node) => {
+        if (node && node.complete && node.naturalWidth === 0 && failedSrc !== src) {
+          setFailedSrc(src);
+        }
+      }}
+      src={src}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      data-fallback-active="false"
+      onError={() => setFailedSrc(src)}
+      className={className}
+    />
   );
 }
 

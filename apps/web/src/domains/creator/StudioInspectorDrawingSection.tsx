@@ -1,5 +1,5 @@
 import { PaintBucket } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import {
@@ -58,6 +58,32 @@ const StudioBrushTextureSpacingComparisonCard = lazyRetry(
     })),
   "StudioBrushTextureSpacingComparisonCard",
 );
+const StudioVectorLinePanel = lazyRetry(
+  () => import("./drawing/StudioVectorLinePanel").then((m) => ({ default: m.StudioVectorLinePanel })),
+  "StudioVectorLinePanel",
+);
+const StudioEyedropperControlsDeck = lazyRetry(async () => {
+  const [panelMod, loupeMod, modelMod] = await Promise.all([
+    import("./StudioEyedropperPanel"),
+    import("./StudioEyedropperLoupe"),
+    import("./studio-eyedropper"),
+  ]);
+  return {
+    default: function EyedropperControlsDeck(p: { active: boolean; color: string; recentColors: readonly string[]; onToggle: () => void; onPick: (hex: string) => void }) {
+      const [settings, setSettings] = useState(() => ({ ...modelMod.DEFAULT_STUDIO_EYEDROPPER_SETTINGS }));
+      const [loupePreview, setLoupePreview] = useState(false);
+      return (
+        <div className="space-y-2">
+          <panelMod.StudioEyedropperPanel active={p.active} settings={settings} primaryColor={p.color} secondaryColor={p.color} recentColors={p.recentColors} onToggleActive={p.onToggle} onSettingsChange={setSettings} onSelectRecentColor={(hex) => p.onPick(hex)} />
+          <button type="button" onClick={() => setLoupePreview((v) => !v)} className="min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised">
+            {loupePreview ? "스포이드 돋보기 미리보기 닫기" : "스포이드 돋보기 미리보기"}
+          </button>
+          <loupeMod.StudioEyedropperLoupe open={loupePreview} pointer={{ clientX: 240, clientY: 180 }} capture={null} sample={null} target={settings.target} currentTargetColor={p.color} referenceLabel={settings.reference === "merged" ? "표시색" : "레이어"} />
+        </div>
+      );
+    },
+  };
+}, "StudioEyedropperControlsDeck");
 
 export function StudioInspectorDrawingSection({
   model,
@@ -66,6 +92,8 @@ export function StudioInspectorDrawingSection({
 }) {
   const t = useT();
   const { proDrawPrefs, toggleProDrawFavorite } = useStudioProDrawPrefs();
+  const [eyedropperPanelOpen, setEyedropperPanelOpen] = useState(false);
+  const [vectorLinePanelOpen, setVectorLinePanelOpen] = useState(false);
   const {
     recentColors,
     ensureRecentColorsLoaded,
@@ -383,20 +411,32 @@ export function StudioInspectorDrawingSection({
                   <>
 
               {drawMode !== "eraser" && (
-                <StudioInspectorDrawColorControls
-                  color={color}
-                  eyedropperActive={eyedropperActive}
-                  onColorChange={setColor}
-                  recentColors={recentColors}
-                  ensureRecentColorsLoaded={ensureRecentColorsLoaded}
-                  rememberColor={rememberColor}
-                  clearRecentColors={clearRecentColors}
-                  onEyedropperToggle={() => {
-                    const next = !eyedropperActive;
-                    if (next) disarmAllPixelTools();
-                    setEyedropperActive(next);
-                  }}
-                />
+                <>
+                  <StudioInspectorDrawColorControls
+                    color={color}
+                    eyedropperActive={eyedropperActive}
+                    onColorChange={setColor}
+                    recentColors={recentColors}
+                    ensureRecentColorsLoaded={ensureRecentColorsLoaded}
+                    rememberColor={rememberColor}
+                    clearRecentColors={clearRecentColors}
+                    onEyedropperToggle={() => {
+                      const next = !eyedropperActive;
+                      if (next) disarmAllPixelTools();
+                      setEyedropperActive(next);
+                    }}
+                  />
+                  <details onToggle={(e) => setEyedropperPanelOpen(e.currentTarget.open)} className="rounded-lg border border-line/70 bg-card/70">
+                    <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg">스포이드 샘플링 설정</summary>
+                    {eyedropperPanelOpen ? (
+                      <div className="border-t border-line/60 p-2">
+                        <Suspense fallback={null}>
+                          <StudioEyedropperControlsDeck active={eyedropperActive} color={color} recentColors={recentColors} onToggle={() => { const next = !eyedropperActive; if (next) disarmAllPixelTools(); setEyedropperActive(next); }} onPick={(hex) => { setColor(hex); rememberColor(hex); }} />
+                        </Suspense>
+                      </div>
+                    ) : null}
+                  </details>
+                </>
               )}
 
               {/* 크기 슬라이더 */}
@@ -589,6 +629,16 @@ export function StudioInspectorDrawingSection({
                           }}
                         />
                       </Suspense>
+                      <details onToggle={(e) => setVectorLinePanelOpen(e.currentTarget.open)} className="rounded-lg border border-line/70 bg-card/70">
+                        <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg">벡터 선폭 직접 다듬기</summary>
+                        {vectorLinePanelOpen ? (
+                          <div className="border-t border-line/60 p-2">
+                            <Suspense fallback={null}>
+                              <StudioVectorLinePanel />
+                            </Suspense>
+                          </div>
+                        ) : null}
+                      </details>
                     </div>
                   </StudioInspectorSection>
                 ) : null}

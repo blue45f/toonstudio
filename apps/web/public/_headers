@@ -25,6 +25,14 @@
   Cross-Origin-Embedder-Policy: credentialless
   X-Robots-Tag: noindex, nofollow, noarchive
 
+/draw-app
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
+/draw-app/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
 /admin
   X-Robots-Tag: noindex, nofollow, noarchive
 

@@ -23,7 +23,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "3점 투시 자동 그리드 · 소실점 역추정 · 사영 등분할",
       capabilitySummaryKo: "수심=주점 기하 검증 · 교차비 <1e-6 계단·창문 등분할 · WGSL",
       async execute() {
-        const wave135 = await import("../wasm64-wave135-three-point-perspective-grid-and-subdivision-engine");
+        const wave135 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave135-three-point-perspective-grid-and-subdivision-engine"]);
         const rig = wave135.solveThreePointPerspectiveRig({
           canvasWidth: 1200,
           canvasHeight: 800,
@@ -66,7 +66,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "Kubelka-Munk 10-밴드 감산 안료 혼색 · 수채 엣지 다크닝",
       capabilitySummaryKo: "파랑+노랑=생생한 녹색 · 모세관 엣지 질량보존 <1e-6 · WGSL",
       async execute() {
-        const wave136 = await import("../wasm64-wave136-kubelka-munk-subtractive-pigment-mixer-engine");
+        const wave136 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave136-kubelka-munk-subtractive-pigment-mixer-engine"]);
         const cmp = wave136.compareSubtractiveVsRgbMix("ultramarine-blue", "cadmium-yellow", 0.5, 9);
         const backrun = wave136.simulateWatercolorEdgeDarkening({
           mediumPreset: "watercolor-transparent",
@@ -101,7 +101,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "컷 내 독자 시선 동선 · 시각 무게중심 · 컷 전환 핸드오프",
       capabilitySummaryKo: "3종 읽기 방향 역독·교차 탐지 · 얼굴 무가림 자동 말풍선 교정",
       async execute() {
-        const wave137 = await import("../wasm64-wave137-panel-gaze-flow-and-cut-handoff-solver");
+        const wave137 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave137-panel-gaze-flow-and-cut-handoff-solver"]);
         const outcome = wave137.optimizeBalloonPositionsForGazeFlow({
           episodeId: "hub-ep137",
           titleKo: "허브 시선 동선 교정 진단",
@@ -154,7 +154,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "멀티 플랫폼 지능형 세로 컷 자동 슬라이스 · 절단 제로 DP",
       capabilitySummaryKo: "네이버·카카오·WEBTOON·픽코마 5규격 · 얼굴/말풍선 절단 0건",
       async execute() {
-        const wave138 = await import("../wasm64-wave138-multiplatform-smart-vertical-slice-repacker");
+        const wave138 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave138-multiplatform-smart-vertical-slice-repacker"]);
         const cmp = wave138.compareNaiveVsSmartSlices(
           {
             episodeId: "hub-ep138",
@@ -191,7 +191,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "장편 세계관 연표 · 캐릭터 나이·계절 · 복선 회수 원장",
       capabilitySummaryKo: "윤년 만 나이 · 사망자 비회상 차단 · 반구 계절 · 복선 그래프 감사",
       async execute() {
-        const wave139 = await import("../wasm64-wave139-series-timeline-canon-and-foreshadow-ledger");
+        const wave139 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave139-series-timeline-canon-and-foreshadow-ledger"]);
         const hero = {
           characterId: "char-doyun",
           nameKo: "서도윤",
@@ -283,7 +283,7 @@ export function createWave135To140ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "8K 멀티페이지 타일 스트리밍 프리페치 LRU · 60fps 버짓 가드",
       capabilitySummaryKo: "VRAM 하드 캡 OOM 0건 · 블랭크 0장 · 60fps 99% 준수 · WGSL",
       async execute() {
-        const wave140 = await import("../wasm64-wave140-8k-tile-streaming-prefetch-and-frame-budget-guard");
+        const wave140 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave140-8k-tile-streaming-prefetch-and-frame-budget-guard"]);
         const cmp = wave140.compareNaiveVsPredictiveTileStreaming({
           scenario: "high-speed-fling",
           targetFps: 60,

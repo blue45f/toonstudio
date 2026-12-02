@@ -50,6 +50,9 @@ describe("application route registry", () => {
 
   it("keeps Character Shaper as a compatible creator route while using Studio assets canonically", () => {
     expect(appRoutes).toContainEqual(
+      expect.objectContaining({ id: "creator-character-entry", path: "/character" }),
+    );
+    expect(appRoutes).toContainEqual(
       expect.objectContaining({ id: "creator-character-shaper", path: "/shaper" }),
     );
     expect(appRoutes).toContainEqual(
@@ -57,6 +60,18 @@ describe("application route registry", () => {
         id: "creator-studio-assets-character-new",
         path: "/studio/assets/characters/new",
       }),
+    );
+  });
+
+  it("registers canonical redirects for /manual, /manual/:articleId, and /draw-app", () => {
+    expect(appRoutes).toContainEqual(
+      expect.objectContaining({ id: "legacy-manual", path: "/manual" }),
+    );
+    expect(appRoutes).toContainEqual(
+      expect.objectContaining({ id: "legacy-manual-article", path: "/manual/:articleId" }),
+    );
+    expect(appRoutes).toContainEqual(
+      expect.objectContaining({ id: "pwa-draw-app", path: "/draw-app" }),
     );
   });
 

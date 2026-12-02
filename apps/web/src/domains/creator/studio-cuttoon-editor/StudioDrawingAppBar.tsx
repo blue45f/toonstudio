@@ -290,16 +290,16 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
       style={{ containerType: "inline-size" }}
       className="@container relative z-[50] flex flex-col border-b border-line bg-panel/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-xl"
     >
-      <div className="flex min-h-12 shrink-0 items-center gap-1.5 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:gap-2 sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))]">
+      <div className="flex min-h-11 shrink-0 items-center gap-1.5 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:min-h-12 sm:gap-2 sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))]">
         <div className="flex min-w-0 items-center gap-1.5 pr-1">
           <StudioEditorReturnButton
             variant="immersive"
             onReturn={returnFromStudioEditorInBrowser}
           />
           <ToonStudioMark className="hidden size-8 shrink-0 rounded-xl shadow-sm sm:block" />
-          <div className="hidden min-w-0 sm:block">
-            <div className="flex items-center gap-1.5">
-              <strong className="block truncate text-xs font-bold tracking-[-0.02em] text-fg">
+          <div className="flex min-w-0 flex-col justify-center leading-tight">
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <strong className="block truncate text-xs font-bold leading-tight tracking-[-0.02em] text-fg">
                 <ToonStudioWordmark /> {tx("드로잉")}
               </strong>
               <span
@@ -309,7 +309,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
                 CSP {cspScorecard.compositeRatio}×
               </span>
             </div>
-            <span className="block max-w-40 truncate text-xs text-fg-3">{docTitle}</span>
+            <span className="block max-w-28 truncate text-xs font-semibold leading-tight text-fg sm:max-w-40 sm:font-normal sm:text-fg-3">{docTitle}</span>
           </div>
         </div>
 
@@ -468,25 +468,26 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             {advancedOpen ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
           </button>
 
-          <button
-            type="button"
-            data-testid="drawing-appbar-sync-status"
-            aria-live="polite"
-            aria-label={s.scopedSavePendingConfirmation ? tx("저장 상태 확인") : `${hasServerWork ? tx("원고 동기화 상태") : tx("원고 저장 상태")}: ${syncLabel}`}
-            title={s.scopedSavePendingConfirmation ? tx("이전 저장 상태 확인") : activeErrorMessage !== "" ? syncLabel : tx("지금 원고 저장")}
-            onClick={() => s.requestSaveFlush?.()}
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              hasSyncError ? "border-warn/45 bg-warn/10 text-warn" : isOfflineProtected ? "border-cool/45 bg-cool/10 text-cool" : isSyncBusy ? "border-accent/45 bg-accent/10 text-accent" : "border-good/35 bg-good/10 text-good",
-            )}
-          >
-            {hasSyncError || isOfflineProtected ? <ShieldAlert size={12} aria-hidden="true" /> : isSyncBusy ? <CloudUpload size={12} aria-hidden="true" /> : <CheckCircle2 size={12} aria-hidden="true" />}
-            <span className="hidden whitespace-nowrap lg:inline">
-              {!isConflictError && activeErrorMessage !== "" ? tx("연결 대기") : syncLabel}
-            </span>
-            {!isConflictError && activeErrorMessage !== "" ? <span className="sr-only"> ({syncLabel})</span> : null}
-          </button>
         </div>
+
+        <button
+          type="button"
+          data-testid="drawing-appbar-sync-status"
+          aria-live="polite"
+          aria-label={s.scopedSavePendingConfirmation ? tx("저장 상태 확인") : `${hasServerWork ? tx("원고 동기화 상태") : tx("원고 저장 상태")}: ${syncLabel}`}
+          title={s.scopedSavePendingConfirmation ? tx("이전 저장 상태 확인") : activeErrorMessage !== "" ? syncLabel : tx("지금 원고 저장")}
+          onClick={() => s.requestSaveFlush?.()}
+          className={cn(
+            "inline-flex min-h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5 sm:py-1",
+            hasSyncError ? "border-warn/45 bg-warn/10 text-warn" : isOfflineProtected ? "border-cool/45 bg-cool/10 text-cool" : isSyncBusy ? "border-accent/45 bg-accent/10 text-accent" : "border-good/35 bg-good/10 text-good",
+          )}
+        >
+          {hasSyncError || isOfflineProtected ? <ShieldAlert size={12} aria-hidden="true" /> : isSyncBusy ? <CloudUpload size={12} aria-hidden="true" /> : <CheckCircle2 size={12} aria-hidden="true" />}
+          <span className="hidden whitespace-nowrap leading-tight lg:inline">
+            {!isConflictError && activeErrorMessage !== "" ? tx("연결 대기") : syncLabel}
+          </span>
+          {!isConflictError && activeErrorMessage !== "" ? <span className="sr-only"> ({syncLabel})</span> : null}
+        </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-1" aria-label={tx("드로잉 빠른 도구")}>
           <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} disabled={Boolean(s.menuEditUndoDisabled)} aria-label={tx("실행 취소")} title={`${tx("실행 취소")} · Ctrl/⌘ Z`} onClick={() => s.undo?.()}>

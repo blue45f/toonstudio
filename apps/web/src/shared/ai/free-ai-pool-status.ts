@@ -1,4 +1,4 @@
-import { api } from "@/platform/api";
+import { fetchStudioAiStatusRaw } from "./studio-ai-status-circuit";
 
 export interface FreeAiPoolProviderStatus {
   /** "anthropic"은 키 없는 사용자의 1순위인 운영 고성능 경로다(운영자 비용, 사용자 비용 없음). */
@@ -55,6 +55,26 @@ export interface FreeAiPoolStatus {
   };
 }
 
+export const OFFLINE_FREE_AI_POOL_STATUS: FreeAiPoolStatus = {
+  configured: false,
+  provider: "none",
+  model: "",
+  providers: [],
+  selection: { default: "auto", order: [], fallback: false },
+  poolCapabilities: [],
+  requiresAuth: true,
+  freePool: false,
+  operatorFunded: false,
+};
+
 export async function getFreeAiPoolStatus(signal?: AbortSignal): Promise<FreeAiPoolStatus> {
-  return api.get<FreeAiPoolStatus>("/studio-ai/status", { signal });
+  return (await fetchStudioAiStatusRaw(signal)) as FreeAiPoolStatus;
+}
+
+export async function getFreeAiPoolStatusQuiet(signal?: AbortSignal): Promise<FreeAiPoolStatus> {
+  try {
+    return await getFreeAiPoolStatus(signal);
+  } catch {
+    return OFFLINE_FREE_AI_POOL_STATUS;
+  }
 }

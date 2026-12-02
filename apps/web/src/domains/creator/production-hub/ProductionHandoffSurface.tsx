@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { evaluateHandoffReadiness, type CreativeInstructionPriority, type HandoffStatus, type ProductionProjectAggregate } from "@toonstudio/core/production";
@@ -22,8 +22,14 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
+
+const LazyLayerOwnersMergeGateSuite = lazyRetry(
+  () => import("./ProductionLayerOwnersMergeGateSuite").then((m) => ({ default: m.ProductionLayerOwnersMergeGateSuite })),
+  "ProductionLayerOwnersMergeGateSuite",
+);
 
 const HANDOFF_STATUS_LABELS: Readonly<Record<HandoffStatus, BilingualLabel>> = Object.freeze({
   draft: { ko: "초안", en: "Draft" },
@@ -69,6 +75,7 @@ export function ProductionHandoffSurface({
   readonly isDemo: boolean;
 }) {
   const bt = useBilingual("ProductionHandoffSurface");
+  const [mergeGateOpen, setMergeGateOpen] = useState(false);
   const userId = useApp((state) => state.userId);
   const activeHandoffs = aggregate.handoffs.filter((entry) => !["superseded", "cancelled"].includes(entry.status));
   const [selectedHandoffId, setSelectedHandoffId] = useState<string | null>(null);
@@ -307,6 +314,29 @@ export function ProductionHandoffSurface({
           </div>
         </ProductionSectionCard>
       </div>
+
+      <details
+        data-testid="production-handoff-layer-owners-disclosure"
+        className="rounded-2xl border border-line bg-card p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setMergeGateOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setMergeGateOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("레이어 오너 승인 라우팅 · 보호 회차 병합 게이트", "Layer owner review routing · Protected merge gate")}</span>
+          <span className="font-mono text-xs text-fg-3">{bt("승인 게이트 점검", "Merge gate check")}</span>
+        </summary>
+        {mergeGateOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("레이어 병합 게이트를 여는 중…", "Opening layer merge gate…")}</p>}>
+              <LazyLayerOwnersMergeGateSuite />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "손 21관절 해부학 · 물체 파지 관통 제로 솔버 & 실루엣 교정",
       capabilitySummaryKo: "20캡슐 SDF 소품·손가락 관통 0건 · 관절 ROM 준수 · WGSL 가이드",
       async execute() {
-        const wave147 = await import("../wasm64-wave147-hand-21joint-grasp-and-occlusion-solver");
+        const wave147 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave147-hand-21joint-grasp-and-occlusion-solver"]);
         const spec = wave147.createHandPresetSpec("sword-hilt-grip");
         const defaultProp = wave147.getPresetDefaultProp("sword-hilt-grip");
         const prop = defaultProp ?? {
@@ -63,7 +63,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "말풍선 꼬리 화자 얼굴 자동 조준 & 얼굴·꼬리 교차 제로 라우터",
       capabilitySummaryKo: "2차 베지어 꼬리 · 인접 화자 얼굴 침범 0건 · 꼬리 교차 0건",
       async execute() {
-        const wave148 = await import("../wasm64-wave148-speech-balloon-tail-speaker-router");
+        const wave148 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave148-speech-balloon-tail-speaker-router"]);
         const routed = wave148.routeCollisionFreeBalloonTails({
           panelId: "hub-p148",
           titleKo: "허브 대화 교차 라우팅",
@@ -125,7 +125,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "에피소드 스크롤 체류·피로 시뮬레이터 & 클리프행어 페이싱 최적화",
       capabilitySummaryKo: "시뮬레이션 추정치 명시 · 5대 페이싱 병목 감사 · 비파괴 여백 최적화",
       async execute() {
-        const wave149 = await import("../wasm64-wave149-episode-pacing-cliffhanger-and-retention-simulator");
+        const wave149 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave149-episode-pacing-cliffhanger-and-retention-simulator"]);
         const opt = wave149.optimizeEpisodeGutterPacing({
           episodeId: "hub-ep149",
           episodeTitle: "허브 스크롤 페이싱 진단",
@@ -222,7 +222,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "에피소드 9대 출고 품질 게이트 DAG & SHA-256 출고 여권 오케스트레이터",
       capabilitySummaryKo: "증분 해시 캐시 부분 재실행 · 상류 차단 전파 · 출고 여권 봉인·검증",
       async execute() {
-        const wave150 = await import("../wasm64-wave150-episode-end-to-end-preflight-dag-orchestrator");
+        const wave150 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave150-episode-end-to-end-preflight-dag-orchestrator"]);
         const h = (label: string): string => wave150.sha256PreflightUtf8Hex(label);
         const baseSnapshot = {
           episodeId: "hub-ep150",
@@ -266,7 +266,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "도시 야경 실내 시차 창문 · 네온 간판 배치 & 야간 OKLCH 색온도 조화",
       capabilitySummaryKo: "3-심도 채도 단조 감쇠 · 60-30-10 조화 감사 · Ray-Box 파사드 WGSL",
       async execute() {
-        const wave151 = await import("../wasm64-wave151-procedural-cityscape-night-window-and-neon-harmony");
+        const wave151 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave151-procedural-cityscape-night-window-and-neon-harmony"]);
         const scene = wave151.generateCityscapeNightScene({
           sceneId: "hub-night-151",
           moodId: "seoul-gangnam-noir",
@@ -301,7 +301,7 @@ export function createWave147To152ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "스타일러스 필압 · 기울기 · 배럴 롤 캘리브레이션 & 기기 호환 변환",
       capabilitySummaryKo: "Fritsch-Carlson 단조 곡선 · 배럴 롤 플립 0건 · One-Euro 지터 억제",
       async execute() {
-        const wave152 = await import("../wasm64-wave152-stylus-pressure-tilt-barrel-calibration-engine");
+        const wave152 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave152-stylus-pressure-tilt-barrel-calibration-engine"]);
         const bundle = wave152.buildStylusCalibrationBundle({
           sourceDevice: "wacom-pro-pen-3",
           targetDevice: "apple-pencil-pro",

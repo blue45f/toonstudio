@@ -3,6 +3,12 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioSupergapStatusDrawer } from "./StudioSupergapStatusDrawer";
+import { createBrushInkSurfaceExtensions } from "./brush-ink-surface-extensions";
+import { createCoreRuntimeClusterExtensions } from "./core-runtime-cluster-extensions";
+import { createFoundationalComputeRenderExtensions } from "./foundational-compute-render-extensions";
+import { createLetteringPacingPreflightExtensions } from "./lettering-pacing-preflight-extensions";
+import { createPathtraceCodecStorageExtensions } from "./pathtrace-codec-storage-extensions";
+import { createSceneRigLightingExtensions } from "./scene-rig-lighting-extensions";
 import type {
   HardwareBridgeStatus,
   StudioSupergapHubSnapshot,
@@ -126,5 +132,63 @@ describe("에디터 엔진 상태", () => {
     expect(screen.getByTestId("supergap-connection-pill").textContent).toBe("데스크톱 앱 연결됨");
     expect(screen.getByTestId("supergap-hardware-summary").textContent).toContain("Actual desktop · Metal");
     expect(screen.getByTestId("supergap-bridge-metrics").textContent).toContain("장치 연결 확인 3.2ms");
+  });
+
+  it("진단 목록에서 내부 Wave 라벨 대신 기능 중심 한국어 제목만 표시한다", () => {
+    const { publish } = setup();
+    publish({
+      registeredSubsystems: [
+        {
+          id: "multiVendorGpuNpuHal",
+          waveLabel: "Wave 63",
+          titleKo: "6대 벤더 GPU/NPU HAL · 5-Lane DAG",
+          capabilitySummaryKo: "멀티 벤더 가속 요약",
+          isExtension: false,
+        },
+        {
+          id: "desktopNativeGpuNpuBridge",
+          waveLabel: "Wave 65",
+          titleKo: "네이티브 GPU/NPU 브릿지 · PSO 프리워머",
+          capabilitySummaryKo: "네이티브 브릿지 요약",
+          isExtension: false,
+        },
+      ],
+    });
+
+    const disclosure = screen.getByTestId("supergap-subsystems-disclosure") as HTMLDetailsElement;
+    disclosure.open = true;
+    const text = disclosure.textContent ?? "";
+    expect(text).toContain("6대 벤더 GPU/NPU HAL · 5-Lane DAG");
+    expect(text).toContain("네이티브 GPU/NPU 브릿지 · PSO 프리워머");
+    expect(text).not.toMatch(/Wave\s*6[35]/u);
+  });
+
+  it("신규 89종 확장·클러스터 서브시스템이 4대 기능 그룹에 빠짐없이 배치되고 내부 번호 라벨을 노출하지 않는다", () => {
+    const { publish } = setup();
+    const addedExtensions = [
+      ...createFoundationalComputeRenderExtensions(),
+      ...createBrushInkSurfaceExtensions(),
+      ...createSceneRigLightingExtensions(),
+      ...createLetteringPacingPreflightExtensions(),
+      ...createCoreRuntimeClusterExtensions(),
+      ...createPathtraceCodecStorageExtensions(),
+    ];
+    expect(addedExtensions).toHaveLength(89);
+
+    publish({
+      registeredSubsystems: addedExtensions.map((ext) => ({
+        id: ext.id,
+        waveLabel: ext.waveLabel,
+        titleKo: ext.titleKo,
+        capabilitySummaryKo: ext.capabilitySummaryKo,
+        isExtension: true,
+      })),
+    });
+
+    const disclosure = screen.getByTestId("supergap-subsystems-disclosure") as HTMLDetailsElement;
+    disclosure.open = true;
+    expect(disclosure.querySelector("summary")?.textContent).toContain("89개 등록");
+    expect(disclosure.querySelector('[data-runtime-diagnostic-group="기타 점검"]')).toBeNull();
+    expect(disclosure.textContent ?? "").not.toMatch(/Wave\s*\d+/iu);
   });
 });

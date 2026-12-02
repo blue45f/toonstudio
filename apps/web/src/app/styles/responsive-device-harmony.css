@@ -230,18 +230,18 @@ body,
     display: none !important;
   }
 
-  /* 본문 전체를 단일 열 고대비 손목 카드로 정돈 */
-  #main-content {
+  /* 본문 전체를 단일 열 고대비 손목 카드로 정돈(스튜디오 편집기 제외) */
+  #main-content:not(:has(#studio-app-shell)) {
     padding-inline: var(--page-gutter);
     padding-block: 0.5rem 1rem;
   }
 
-  #main-content :where([class*="grid-cols-"]):not([data-watch-preserve-grid="true"]) {
+  #main-content:not(:has(#studio-app-shell)) :where([class*="grid-cols-"]):not([data-watch-preserve-grid="true"]) {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: 0.5rem;
   }
 
-  #main-content :where(section, article):not([data-watch-surface="true"]) {
+  #main-content:not(:has(#studio-app-shell)) :where(section, article):not([data-watch-surface="true"]) {
     padding: 0.625rem;
     border-radius: var(--media-thumb-radius);
     background: oklch(0.14 0.008 70);

@@ -247,7 +247,13 @@ export function SiteHeader({
 
             {authMenuSlot}
 
-            <span data-site-menu-music-enabled="true" className="shrink-0 items-center rounded-full border border-line bg-card/85 px-2.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all]">{bi("음악 켜짐", "Music enabled")}</span>
+            <span
+              data-site-menu-music-enabled="true"
+              className="shrink-0 items-center gap-1.5 rounded-full border border-line bg-card/85 px-1.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all] 2xl:px-2.5"
+            >
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+              <span className="sr-only 2xl:not-sr-only">{bi("음악 켜짐", "Music enabled")}</span>
+            </span>
 
             <button
               ref={triggerRef}

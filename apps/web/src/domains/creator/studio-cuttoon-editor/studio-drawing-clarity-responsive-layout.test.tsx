@@ -68,6 +68,14 @@ describe("useIsTablet media query hook", () => {
       "(max-width: 767px)": true,
     });
     expect(renderHook(() => useIsTablet()).result.current).toBe(false);
+
+    stubMatchMedia({
+      "(min-width: 768px)": true,
+      "(max-width: 1023px)": true,
+      "(max-width: 767px)": false,
+      "(max-height: 599px)": true,
+    });
+    expect(renderHook(() => useIsTablet()).result.current).toBe(false);
   });
 });
 

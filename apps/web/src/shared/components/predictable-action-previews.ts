@@ -143,6 +143,8 @@ export function actionScopeLabel(scope: ActionScope, korean: boolean): string {
   return korean ? ACTION_SCOPE_META[scope].ko : ACTION_SCOPE_META[scope].en;
 }
 
+const SHEET_CHROME_CONTROL_PATTERN = /(?:크기\s*전환|시트\s*(?:닫기|열기|크기)|접기|펼치기)/u;
+
 export function matchPredictableActionEntry(
   target: HTMLElement,
   input: Pick<ActionPreviewInput, "title" | "shortcut"> = {},
@@ -163,7 +165,10 @@ export function matchPredictableActionEntry(
 
   for (const text of [cleanText(input.title), cleanText(target.getAttribute("aria-label"))]) {
     if (!text) continue;
-    const found = PREDICTABLE_ACTION_CATALOG.find((entry) => entry.pattern.test(text));
+    const isSheetChromeControl = SHEET_CHROME_CONTROL_PATTERN.test(text);
+    const found = PREDICTABLE_ACTION_CATALOG.find(
+      (entry) => !(isSheetChromeControl && entry.id === "pen-brush") && entry.pattern.test(text),
+    );
     if (found) return found;
   }
 

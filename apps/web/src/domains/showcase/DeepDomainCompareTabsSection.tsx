@@ -283,6 +283,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
         role="tabpanel"
         aria-labelledby={`deep-compare-tab-${activeDomain.id}`}
         data-testid={`deep-compare-panel-${activeDomain.id}`}
+        data-vt-stage="deep-compare"
         className="ts-showcase-stage mt-5 space-y-5"
       >
         <div className="space-y-3">
@@ -448,7 +449,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                   aria-disabled={isLockedLast}
                   onClick={() => handleToggleCompetitor(compId)}
                   className={cn(
-                    "min-h-11 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                    "min-h-11 min-w-11 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
                     FOCUS_RING,
                     isVisible
                       ? "border-cool/60 bg-raised text-fg"

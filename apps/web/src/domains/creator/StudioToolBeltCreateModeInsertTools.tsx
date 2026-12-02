@@ -140,7 +140,7 @@ export const StudioToolBeltCreateModeInsertTools = memo(
             <StudioFloatingToolPopover
               open={menu === "bubble"}
               id="bubble-menu"
-              className="fixed inset-x-2 top-[4.5rem] z-[70] max-h-[calc(100dvh-13rem)] w-auto overflow-y-auto rounded-2xl border border-line/70 bg-panel p-0 shadow-xl lg:inset-x-auto lg:left-3 lg:top-[4.5rem] lg:max-h-[min(42rem,calc(100dvh-7rem))] lg:w-[22rem] lg:max-w-[calc(100vw-1.5rem)]"
+              className="fixed inset-x-2 top-2 z-[80] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-2xl border border-line/70 bg-panel p-0 shadow-xl lg:inset-x-auto lg:left-3 lg:top-[4.5rem] lg:max-h-[min(42rem,calc(100dvh-7rem))] lg:w-[22rem] lg:max-w-[calc(100vw-1.5rem)]"
               desktopWindow={{
                 label: "말풍선",
                 surfaceId: "toolbar-bubble",

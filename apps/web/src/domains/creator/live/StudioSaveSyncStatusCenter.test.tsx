@@ -517,6 +517,10 @@ describe("drawing save purpose screen", () => {
     const trigger = screen.getByRole("button", { name: `저장 상태 열기: ${label}` });
     expect(trigger.getAttribute("data-studio-local-save-state")).toBe(state);
     expect(trigger.querySelector("time")).toBeNull();
+    if (state === "empty") {
+      expect(trigger.querySelector("svg.lucide-hard-drive")).not.toBeNull();
+      expect(trigger.querySelector("svg.lucide-cloud-off")).toBeNull();
+    }
   });
 
   it("keeps local failure retry ahead of device preparation notices", () => {

@@ -13,6 +13,7 @@ import { hasStudioCommandSearchHost, requestStudioCommandSearch, subscribeStudio
 import { requestStudioAllTools } from "../studio-toolbar-channel";
 import { openStudioSupergapRuntimeHub } from "../runtime-leaves/studio-supergap-runtime-hub-lazy-bridge";
 import { preloadStudioAssetToolPopoverBody } from "../studio-tool-belt-lazy-ui";
+import { preloadStudioInspectorDrawingSurface } from "../studio-inspector-aside-loader";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
 import { StudioDrawingClaritySaveButton, type StudioDrawingClaritySaveSession } from "./StudioDrawingClaritySaveButton";
@@ -56,7 +57,19 @@ export function StudioDrawingClarityMobileBar({
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
   const brushLibrary = s.studioMainMenuGroups.flatMap(group => group.items).find(item => item.commandId === "brush.saved-library");
   const commandPresentation = useStudioDrawingCommandPresentation(s, true);
-  const openInspector = useCallback(() => s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }, "props"), [s.studioMobileEditingDockHandlers]);
+  const { setMenu, studioMobileEditingDockHandlers } = s;
+  const openInspector = useCallback(() => {
+    preloadStudioInspectorDrawingSurface();
+    setMenu(null);
+    const openTaskDialog = typeof document !== "undefined"
+      ? document.querySelector<HTMLDialogElement>("dialog[open][data-studio-drawing-task]")
+      : null;
+    if (openTaskDialog) {
+      if (typeof openTaskDialog.close === "function") openTaskDialog.close();
+      else openTaskDialog.removeAttribute("open");
+    }
+    studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }, "props");
+  }, [setMenu, studioMobileEditingDockHandlers]);
   useEffect(() => {
     if (!commandPresentation) return;
     return installStudioCommandExecutionBindings(createStudioDrawingClarityCommandBindings(s.studioMainMenuGroups, commandPresentation));

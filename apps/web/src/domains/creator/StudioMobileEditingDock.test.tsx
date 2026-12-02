@@ -861,8 +861,11 @@ describe("StudioMobileEditingDock", () => {
     expect(brushManager.getAttribute("aria-modal")).toBe("true");
     expect(brushManager.getAttribute("data-studio-sheet-snap")).toBe("medium");
     expect(brushManager.style.bottom).toBe("22px");
+    const quickBridgeBtn = within(brushManager).getByRole("button", { name: "기본 브러시 · 필압 · 굵기 설정 열기" });
+    fireEvent.click(quickBridgeBtn);
+    expect(stableHandlers.dismissBrushManager).toHaveBeenCalledTimes(1);
     within(brushManager).getByRole("button", { name: "브러시 관리 닫기" }).click();
-    expect(stableHandlers.dismissBrushManager).toHaveBeenCalledOnce();
+    expect(stableHandlers.dismissBrushManager).toHaveBeenCalledTimes(2);
   });
 
   it("exposes the shared Living Ink Water, Fix, and Clear controls in the mobile brush sheet", () => {

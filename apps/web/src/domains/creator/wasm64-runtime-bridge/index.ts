@@ -142,3 +142,26 @@ export {
   type RgbaScratchBufferPoolStats,
   type WasmLinearMemoryViewCache,
 } from "./wasm64-tile-scratch-pool";
+
+export {
+  ADAPTIVE_ACCELERATOR_TIERS,
+  ADAPTIVE_TASK_KINDS,
+  DEFAULT_HARDWARE_CAPABILITY_PROFILE,
+  FRAME_BUDGET_120HZ_MS,
+  FRAME_BUDGET_60HZ_MS,
+  TASK_ACCELERATOR_AFFINITY,
+  Wasm64AdaptiveLoadBalancer,
+  createWasm64AdaptiveLoadBalancer,
+  type AdaptiveAcceleratorTier,
+  type AdaptiveLoadBalancerConfig,
+  type AdaptiveLoadBalancerTelemetry,
+  type AdaptiveRouteDecision,
+  type AdaptiveRouteOptions,
+  type AdaptiveRouteReason,
+  type AdaptiveTaskKind,
+  type FrameTelemetrySample,
+  type HardwareCapabilityProfile,
+  type MemoryPressureLevel,
+  type SystemPressureUpdate,
+  type ThermalPressureLevel,
+} from "./wasm64-adaptive-load-balancer";

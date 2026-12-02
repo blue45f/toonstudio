@@ -90,6 +90,20 @@ function safeFileStem(name: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 48) : "character";
 }
 
+function RouterCanvasNavigateButton({ className }: { readonly className: string }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      data-character-dock-action="open-canvas-handoff"
+      onClick={() => navigate("/studio")}
+      className={className}
+    >
+      2D 원고로 이동
+    </button>
+  );
+}
+
 function RouterBg3dNavigateButton({
   className,
   disabled,
@@ -174,6 +188,22 @@ export function CharacterShaperOutputDock({
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<DockNotice | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [standaloneHandoffReady, setStandaloneHandoffReady] = useState(false);
+  const lastHostErrorRef = useRef<string | null>(null);
+  const isStandaloneCharacterRoute =
+    typeof window !== "undefined" && /\/character\/?$/u.test(window.location.pathname);
+
+  useEffect(() => {
+    const hostError = typeof h.error === "string" && h.error.trim().length > 0 ? h.error.trim() : null;
+    if (hostError && hostError !== lastHostErrorRef.current) {
+      lastHostErrorRef.current = hostError;
+      if (aliveRef.current && h.status === "ready") {
+        setNotice({ tone: "bad", text: hostError });
+      }
+    } else if (!hostError) {
+      lastHostErrorRef.current = null;
+    }
+  }, [h.error, h.status]);
 
   useEffect(() => { hostRef.current = h; });
   useEffect(() => {
@@ -425,6 +455,29 @@ export function CharacterShaperOutputDock({
 
   const insert = () => {
     if (exportBlocked) return;
+    if (isStandaloneCharacterRoute) {
+      const handoff = writeCharacterShaperDockHandoff({ modelName });
+      setStandaloneHandoffReady(true);
+      setNotice({
+        tone: "info",
+        text: `"${handoff.labelKo}" 캐릭터를 원고 캔버스에 추가하고 있어요…`,
+      });
+      if (typeof h.handleInsert === "function") {
+        h.handleInsert();
+      }
+      window.setTimeout(() => {
+        if (!aliveRef.current) return;
+        const latestHost = hostRef.current;
+        if (!latestHost.isCapturing) {
+          setNotice({
+            tone: "good",
+            text: `"${handoff.labelKo}" 캐릭터를 캔버스 전달함에 저장했어요.`,
+            detail: "2D 원고(/studio)에서 바로 불러오거나 PNG·PSD로 저장할 수 있어요.",
+          });
+        }
+      }, 180);
+      return;
+    }
     h.handleInsert();
   };
 
@@ -661,6 +714,13 @@ export function CharacterShaperOutputDock({
             {notice?.detail ? <span className="ml-1 font-normal text-fg-3">{notice.detail}</span> : null}
           </p>
           {exportBusy ? <button type="button" onClick={() => exportRef.current?.cancel()} className={BUTTON}>내보내기 취소</button> : null}
+          {!exportBusy && standaloneHandoffReady ? (
+            inRouter ? (
+              <RouterCanvasNavigateButton className={PRIMARY_BUTTON} />
+            ) : (
+              <a href="/studio" className={PRIMARY_BUTTON}>2D 원고로 이동</a>
+            )
+          ) : null}
         </div>
       ) : null}
 

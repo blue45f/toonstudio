@@ -49,14 +49,14 @@ describe("Studio cross-origin isolation headers", () => {
     });
   });
 
-  it.each(["/studio", "/studio/", "/studio/tools-companion", "/studio/work/episode-1"])(
+  it.each(["/studio", "/studio/", "/studio/tools-companion", "/studio/work/episode-1", "/draw-app", "/draw-app/", "/draw-app/install.html"])(
     "admits the Studio path %s",
     (pathname) => {
       expect(isStudioCrossOriginIsolationPath(pathname)).toBe(true);
     },
   );
 
-  it.each(["/", "/create", "/studio-guide", "/studios"])(
+  it.each(["/", "/create", "/studio-guide", "/studios", "/draw-apps"])(
     "does not isolate the public path %s",
     (pathname) => {
       expect(isStudioCrossOriginIsolationPath(pathname)).toBe(false);
@@ -80,6 +80,18 @@ describe("Studio cross-origin isolation headers", () => {
       method: "GET",
       accept: "text/html,application/xhtml+xml",
       secFetchDest: "empty",
+    })).toBe(true);
+    expect(isStudioCrossOriginIsolationDocumentRequest({
+      url: "/draw-app",
+      method: "GET",
+      accept: "text/html,application/xhtml+xml",
+      secFetchDest: "document",
+    })).toBe(true);
+    expect(isStudioCrossOriginIsolationDocumentRequest({
+      url: "/draw-app/install.html?source=site",
+      method: "GET",
+      accept: "text/html",
+      secFetchDest: "document",
     })).toBe(true);
 
     expect(isStudioCrossOriginIsolationDocumentRequest({

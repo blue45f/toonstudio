@@ -281,7 +281,7 @@ export function StudioSaveSyncStatusCenter({
         : drawingState === "saved" ? bi("이 기기", "This device") : bi("아직 저장 전", "Not saved yet");
   const matchedCutLabel = visualDrawingState === "saved" && cutMatch?.state === "matched" ? cutMatch.matchedPageLabel : null;
   const drawingName = `${accessibleDrawingLabel}${drawingState === "saved" ? ` · ${recordedTime}${matchedCutLabel ? ` · ${matchedCutLabel}` : ""}` : ""}`;
-  const SummaryIcon = drawing ? visualDrawingState === "failed" ? TriangleAlert : visualDrawingState === "pending" ? Clock : visualDrawingState === "saved" ? CheckCircle2 : CloudOff : StatusIcon;
+  const SummaryIcon = drawing ? visualDrawingState === "failed" ? TriangleAlert : visualDrawingState === "pending" ? Clock : visualDrawingState === "saved" ? CheckCircle2 : visualDrawingState === "empty" ? HardDrive : CloudOff : StatusIcon;
   const deviceInfo = (
             <section className="rounded-lg bg-panel/60 p-2.5">
               <div className="flex items-start gap-2">
@@ -497,7 +497,7 @@ export function StudioSaveSyncStatusCenter({
         className={drawing ? "studio-drawing-save-summary" : "flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card/90 px-3 py-1 text-xs font-medium tabular-nums text-fg shadow-sm backdrop-blur transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
       >
         <SummaryIcon
-          className={`size-3.5 ${drawing && visualDrawingState === "saved" ? "text-success" : statusTone} ${!drawing && view.kind === "reconnecting" ? "animate-spin motion-reduce:animate-none" : ""}`}
+          className={`size-3.5 ${drawing && visualDrawingState === "saved" ? "text-success" : drawing && visualDrawingState === "empty" ? "text-fg-3" : statusTone} ${!drawing && view.kind === "reconnecting" ? "animate-spin motion-reduce:animate-none" : ""}`}
           aria-hidden
         />
         <span className="min-w-0 text-left">

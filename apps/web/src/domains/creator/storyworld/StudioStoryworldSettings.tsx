@@ -10,9 +10,10 @@
  * 연결되지 않으며, 그 경계를 화면에 그대로 적는다.
  */
 import { BookOpenCheck, Clapperboard, Film, Plus, Save, Trash2, UserRound } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useT } from "@/shared/lib/i18n";
 import "./storyworld-status-i18n";
+import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
 
 import { EMPHASIS_PRESETS, REVEAL_PRESETS } from "../studio-motion-fx";
 import type {
@@ -34,6 +35,18 @@ import {
   updateStoryworldScene,
   type StoryworldEditableKind,
 } from "./studio-storyworld-editing";
+
+const LazyStoryworldCrosslinkSection = lazy(() =>
+  import("./StudioStoryworldSettingsExtensions").then((m) => ({
+    default: m.StudioStoryworldSettingsCrosslinkSection,
+  })),
+);
+
+const LazyStoryworldChangeImpactSection = lazy(() =>
+  import("./StudioStoryworldSettingsExtensions").then((m) => ({
+    default: m.StudioStoryworldChangeImpactSection,
+  })),
+);
 
 export interface StoryworldSettingsFocus {
   readonly kind: StoryworldEditableKind;
@@ -376,6 +389,11 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
   const [kind, setKind] = useState<StoryworldEditableKind>("character");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
+  const [crosslinkOpen, setCrosslinkOpen] = useState(false);
+  const [impactOpen, setImpactOpen] = useState(false);
+  const [baselineBible] = useState(() =>
+    projectStoryworldToStudioProjectStory(project, project.id || "storyworld-project").bible,
+  );
 
   const elements = useMemo(() => {
     if (kind === "character") return project.characters.map((c) => ({ id: c.id, label: c.name }));
@@ -514,6 +532,68 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
           </div>
         </div>
       </section>
+
+      <details
+        data-testid="storyworld-settings-crosslink-disclosure"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setCrosslinkOpen(true);
+        }}
+        className="rounded-xl border border-line bg-panel p-3"
+      >
+        <summary
+          onClick={() => setCrosslinkOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>설정 연결 지도 · 백링크 · 미등록 후보</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">
+            인물 {project.characters.length} · 사실 {project.facts.length} · 장면 {project.scenes.length}
+          </span>
+        </summary>
+        {crosslinkOpen ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">연결 지도를 여는 중…</p>}>
+              <LazyStoryworldCrosslinkSection
+                project={project}
+                onChange={onChange}
+                onFocusElement={(nextKind, id) => {
+                  setKind(nextKind);
+                  setSelectedId(id);
+                }}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="storyworld-settings-change-impact-disclosure"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setImpactOpen(true);
+        }}
+        className="rounded-xl border border-line bg-panel p-3"
+      >
+        <summary
+          onClick={() => setImpactOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>설정 변경 영향 점검 · 미확인 알림</span>
+          <span className="font-mono text-xs text-fg-3">편집 전후 비교</span>
+        </summary>
+        {impactOpen ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">변경 영향 점검을 여는 중…</p>}>
+              <LazyStoryworldChangeImpactSection
+                project={project}
+                baselineBible={baselineBible}
+                onSelectScene={(sceneId) => {
+                  setKind("scene");
+                  setSelectedId(sceneId);
+                }}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
     </div>
   );
 }

@@ -40,6 +40,27 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
   const [loadError, setLoadError] = useState("");
   const [initialProgram, setInitialProgram] = useState<BrushStudioV6Program>();
   const [pendingMigration, setPendingMigration] = useState<Awaited<ReturnType<typeof loadBrushStudioSavedMaterial>> | null>(null);
+  const [engineProbeBusy, setEngineProbeBusy] = useState(false);
+  const [engineProbeSummary, setEngineProbeSummary] = useState<string | null>(null);
+
+  const runBrushEngineProbe = async () => {
+    setEngineProbeBusy(true);
+    try {
+      const [pigmentMod, runtimeMod, dryMediaMod] = await Promise.all([
+        import("./pigment/toonstudio-pigment"),
+        import("./brush-lab-runtime"),
+        import("../brush/studio-dry-media-union-continuation-worker-client"),
+      ]);
+      const shaderSource = pigmentMod.toonstudioPigment.glsl();
+      const baseDoc = runtimeMod.createInitialBrushLabDocument();
+      const maxKb = Math.round(runtimeMod.BRUSH_LAB_MAX_IMPORT_BYTES / 1024);
+      setEngineProbeSummary(
+        `잠재 안료 GLSL ${shaderSource.length}자 · 기본 캐리어 ${baseDoc.carrierId}(최대 ${maxKb}KB) · 건식 미디어 워커(${dryMediaMod.createStudioDryMediaUnionContinuationWorkerClient.name})`,
+      );
+    } finally {
+      setEngineProbeBusy(false);
+    }
+  };
 
   useLayoutEffect(() => {
     let cancelled = false;
@@ -155,6 +176,26 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
         <div className="mt-3">
           <MarketplaceBrushStudioBridge snapshot={snapshot} visible={snapshot !== null} />
         </div>
+        <details className="mt-3 rounded-xl border border-line bg-panel/60">
+          <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+            잠재 안료 셰이더 · 브러시 런타임 · 건식 미디어 워커 점검
+          </summary>
+          <div className="space-y-2 border-t border-line p-3">
+            <button
+              type="button"
+              disabled={engineProbeBusy}
+              onClick={() => void runBrushEngineProbe()}
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent disabled:opacity-50"
+            >
+              {engineProbeBusy ? "브러시 엔진 구성 점검 중…" : "안료·런타임·건식 워커 점검 실행"}
+            </button>
+            {engineProbeSummary ? (
+              <p role="status" className="text-xs tabular-nums text-fg-2">
+                {engineProbeSummary}
+              </p>
+            ) : null}
+          </div>
+        </details>
       </div>
     </>
   );

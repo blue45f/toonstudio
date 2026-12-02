@@ -108,7 +108,7 @@ export function ContentPacksPage() {
             {/* 타일 이름표는 첫 줄만 단다 — 아래 두 줄은 스크림 위 카피가 앉는
                 자리라 이름표와 글자가 겹친다. 팩 이름은 아래 선택 그리드가 담당한다. */}
             {index < 4 ? (
-              <span className="absolute left-2 top-2 hidden rounded-full bg-black/45 px-2 py-0.5 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm sm:block">{tx(item.title)}</span>
+              <span className="absolute left-2 top-2 hidden rounded-full bg-black/60 px-2 py-0.5 text-[0.65rem] font-semibold text-white/90 sm:block">{tx(item.title)}</span>
             ) : null}
           </span>
         ))}
@@ -120,7 +120,7 @@ export function ContentPacksPage() {
       <div className="relative flex min-h-[26rem] flex-col justify-end gap-4 p-6 sm:p-8">
         <Link
           to="/research"
-          className="inline-flex min-h-8 items-center self-start text-xs font-semibold tracking-[.12em] text-white/75 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex min-h-8 items-center self-start text-xs font-semibold tracking-[0.08em] text-white/75 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           TOONSTUDIO / {tx("리서치 데스크")}
         </Link>
@@ -128,9 +128,9 @@ export function ContentPacksPage() {
         <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">{tx("오픈 콘텐츠 제작실")}</h1>
         <p className="max-w-2xl text-base leading-7 text-white/85">{tx("무료 공개 자료를 내 장면의 근거로 바꾸세요. 12개 창작 팩에서 출발해 자료를 검색·저장하고, 출처를 붙인 콘티와 설정집을 만들어요. 가입·유료 AI 호출은 필요하지 않아요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{formatI18nTemplate(tx("창작 팩 {v0}개"), { v0: CONTENT_PACKS.length })}</span>
-          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{tx("공식 제공처 3곳에서 검색")}</span>
-          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-sm">{tx("출처를 붙인 브리프 내보내기")}</span>
+          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white/90">{formatI18nTemplate(tx("창작 팩 {v0}개"), { v0: CONTENT_PACKS.length })}</span>
+          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white/90">{tx("공식 제공처 3곳에서 검색")}</span>
+          <span className="inline-flex items-center rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-medium text-white/90">{tx("출처를 붙인 브리프 내보내기")}</span>
           <span className="ms-auto text-xs text-white/85">{formatI18nTemplate(tx("장면 팩 {v0}종의 아트 모자이크"), { v0: CONTENT_PACKS.length })}</span>
         </div>
       </div>

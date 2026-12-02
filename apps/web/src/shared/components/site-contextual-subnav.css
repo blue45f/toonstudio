@@ -172,6 +172,36 @@
   margin-top: 8px;
 }
 
+@media (max-width: 767px) {
+  .site-contextual-subnav__ribbon {
+    flex-wrap: nowrap;
+  }
+
+  .site-contextual-subnav__ribbon:has(.site-contextual-subnav__more[open]) {
+    flex-wrap: wrap;
+  }
+
+  .site-contextual-subnav__list--primary {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .site-contextual-subnav__list--primary::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-contextual-subnav__list--primary > li {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+
+  .site-contextual-subnav__link {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 639px) {
   .site-contextual-subnav {
     padding: 4px 6px;

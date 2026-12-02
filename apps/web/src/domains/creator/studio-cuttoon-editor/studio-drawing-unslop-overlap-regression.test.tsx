@@ -184,7 +184,10 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
     const brushSheetSrc = readRepoFile("apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.tsx");
     const offlineSrc = readRepoFile("apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx");
     const mobileDockSrc = readRepoFile("apps/web/src/domains/creator/StudioMobileEditingDock.tsx");
-    const quickBarSrc = readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.tsx");
+    const quickBarSrc =
+      readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar.tsx")
+      + "\n"
+      + readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingErgonomicsOverlays.tsx");
     const shortcutHudSrc = readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioVisualShortcutHud.tsx");
     const chromeUiSrc = readRepoFile("apps/web/src/domains/creator/studio-chrome-ui.tsx");
 

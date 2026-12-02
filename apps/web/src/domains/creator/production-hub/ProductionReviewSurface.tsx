@@ -33,6 +33,8 @@ import type { RoleTransitionSummary } from "./production-role-transition-model";
 
 const ConsensusPreview = lazyRetry(() => import("./ProductionCreativeReviewConsensusSuite").then((module) => ({ default: module.ProductionCreativeReviewConsensusSuite })), "ProductionReviewConsensusPreview");
 const WalkthroughPreview = lazyRetry(() => import("./ProductionAsyncWalkthroughButlerSuite").then((module) => ({ default: module.ProductionAsyncWalkthroughButlerSuite })), "ProductionReviewWalkthroughPreview");
+const LazyReviewPlaylistPanel = lazyRetry(() => import("./ReviewPlaylistPanel").then((module) => ({ default: module.ReviewPlaylistPanel })), "ReviewPlaylistPanel");
+const LazyExternalReviewSection = lazyRetry(() => import("./ProductionExternalReviewSection").then((module) => ({ default: module.ProductionExternalReviewSection })), "ProductionExternalReviewSection");
 
 /**
  * 검수 화면: 검수할 회차(승인 게이트 요약) → 원고 비교·주석 작업대 → 결정 기록 순서로 보여 준다.
@@ -63,6 +65,8 @@ export function ProductionReviewSurface({
 }) {
   const bt = useBilingual("ProductionReviewSurface");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
+  const [externalWizardOpen, setExternalWizardOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const viewerUserId = useApp((state) => state.userId);
   const deepLinkParams = useMemo(() => parseProductionReviewDeepLinkParams(params), [params]);
@@ -180,6 +184,64 @@ export function ProductionReviewSurface({
       </ProductionSectionCard>
 
       {!hasDeepLinkCoordinates ? workspace : null}
+
+      <details
+        data-testid="production-review-playlist-disclosure"
+        className="rounded-2xl border border-line bg-panel p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setPlaylistOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setPlaylistOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("오늘의 검수 플레이리스트 · 순서대로 일괄 판정", "Today's review playlist · Sequential triage")}</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">{bt(`${queue.length}개 회차`, `${queue.length} episodes`)}</span>
+        </summary>
+        {playlistOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("검수 플레이리스트를 여는 중…", "Opening review playlist…")}</p>}>
+              <LazyReviewPlaylistPanel
+                aggregate={aggregate}
+                execute={execute}
+                canEdit={canReview ?? canEdit}
+                roleLens={roleLens}
+                isDemo={isDemo}
+                viewerAssignmentIds={viewerAssignmentIds ?? []}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="production-external-review-wizard-disclosure"
+        className="rounded-2xl border border-line bg-panel p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setExternalWizardOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setExternalWizardOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("외부 검수 링크 만들기 (3단계 마법사)", "Create external review link (3-step wizard)")}</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">{bt(`제출본 ${aggregate.submissions.length}건`, `${aggregate.submissions.length} submissions`)}</span>
+        </summary>
+        {externalWizardOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("외부 검수 마법사를 여는 중…", "Opening external review wizard…")}</p>}>
+              <LazyExternalReviewSection
+                aggregate={aggregate}
+                execute={execute}
+                canManage={canManage}
+                viewerAssignmentIds={viewerAssignmentIds}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
 
 
       <ProductionSectionCard

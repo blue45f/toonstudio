@@ -110,7 +110,12 @@ function safely<Value>(read: () => Value, fallback: Value): Value {
 }
 
 export function isStudioCrossOriginIsolationPath(pathname: string): boolean {
-  return pathname === "/studio" || pathname.startsWith("/studio/");
+  return (
+    pathname === "/studio"
+    || pathname.startsWith("/studio/")
+    || pathname === "/draw-app"
+    || pathname.startsWith("/draw-app/")
+  );
 }
 
 function pathnameFromRequestUrl(url: string | null | undefined): string | null {

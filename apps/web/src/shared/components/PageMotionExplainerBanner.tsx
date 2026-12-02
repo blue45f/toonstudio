@@ -312,16 +312,18 @@ export function PageMotionExplainerBanner({
       <div className="pme-stage">
         <div className="pme-media-frame">
           {isStaticPosterMode ? (
-            <img
-              src={posterSrc}
-              alt={posterAlt}
-              width={960}
-              height={540}
-              loading="lazy"
-              decoding="async"
-              className="pme-poster-img"
-              data-testid="pme-static-poster"
-            />
+            posterSrc ? (
+              <img
+                src={posterSrc}
+                alt={posterAlt}
+                width={960}
+                height={540}
+                loading="lazy"
+                decoding="async"
+                className="pme-poster-img"
+                data-testid="pme-static-poster"
+              />
+            ) : null
           ) : (
             <video
               ref={videoRef}
@@ -419,16 +421,18 @@ export function PageMotionExplainerBanner({
     >
       <summary className="pme-disclosure-summary min-h-11">
         <span className="pme-disclosure-summary__meta">
-          <img
-            src={posterSrc}
-            alt=""
-            aria-hidden="true"
-            width={96}
-            height={60}
-            loading="lazy"
-            decoding="async"
-            className="pme-disclosure__thumb"
-          />
+          {posterSrc ? (
+            <img
+              src={posterSrc}
+              alt=""
+              aria-hidden="true"
+              width={96}
+              height={60}
+              loading="lazy"
+              decoding="async"
+              className="pme-disclosure__thumb"
+            />
+          ) : null}
           <span className="pme-kicker">
             <span className="pme-kicker-dot" aria-hidden="true" />
             <span>{resolvedKicker}</span>

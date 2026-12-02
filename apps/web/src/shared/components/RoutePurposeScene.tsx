@@ -159,17 +159,19 @@ export function RoutePurposeScene({
       >
         <summary className="route-purpose-scene-summary">
           <span className="route-purpose-scene-summary__meta">
-            <img
-              src={imageSource}
-              alt=""
-              aria-hidden="true"
-              width={96}
-              height={60}
-              loading="lazy"
-              decoding="async"
-              onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
-              className="route-purpose-scene-summary__thumb"
-            />
+            {imageSource ? (
+              <img
+                src={imageSource}
+                alt=""
+                aria-hidden="true"
+                width={96}
+                height={60}
+                loading="lazy"
+                decoding="async"
+                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+                className="route-purpose-scene-summary__thumb"
+              />
+            ) : null}
             <Compass size={14} aria-hidden="true" className="route-purpose-scene-summary__icon" />
             {stageBadgeText ? (
               <span className="route-purpose-scene-summary__stage">{stageBadgeText}</span>
@@ -213,20 +215,22 @@ export function RoutePurposeScene({
 
         <figure className="route-purpose-scene__visual" aria-hidden="true">
           <div className="route-purpose-scene__media">
-            <img
-              src={imageSource}
-              srcSet={imageSrcSet}
-              sizes={imageSrcSet ? "(max-width: 760px) calc(100vw - 2rem), 44vw" : undefined}
-              alt=""
-              width={960}
-              height={640}
-              loading={profile.density === "prominent" ? "eager" : "lazy"}
-              fetchPriority={profile.density === "prominent" ? "high" : "auto"}
-              decoding="async"
-              draggable={false}
-              onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
-              style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
-            />
+            {guideOpen && imageSource ? (
+              <img
+                src={imageSource}
+                srcSet={imageSrcSet}
+                sizes={imageSrcSet ? "(max-width: 760px) calc(100vw - 2rem), 44vw" : undefined}
+                alt=""
+                width={960}
+                height={640}
+                loading={profile.density === "prominent" ? "eager" : "lazy"}
+                fetchPriority={profile.density === "prominent" ? "high" : "auto"}
+                decoding="async"
+                draggable={false}
+                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+                style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
+              />
+            ) : null}
             {videoEnabled && (profile.video || profile.backdrop) ? (
               <video
                 ref={videoRef}

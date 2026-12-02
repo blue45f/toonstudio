@@ -633,7 +633,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
           className="flex min-h-0 flex-1 flex-col"
         >
           {renderViewport("min-h-0 flex-1")}
-          <div data-character-shaper-mobile-tools="true" hidden={paintActive} className={paintActive ? "hidden" : "contents"}>
+          <div data-character-shaper-mobile-tools="true" hidden={paintActive} className={paintActive ? "hidden" : "relative z-30 flex shrink-0 flex-col bg-panel"}>
           <CharacterShaperCategoryRail activeSlot={ui.activeSlot} onSelectSlot={selectSlot} binding={binding} mobile />
           <CharacterShaperMobileSheet
             state={ui.mobileSheet}

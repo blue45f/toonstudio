@@ -46,7 +46,7 @@ export function parseCompanionQueryAndHash(
   const rawHashSession = (hashParams.get("session") ?? "").trim();
   const rawQuerySession = (queryParams.get("session") ?? "").trim();
   const candidateSession = rawHashSession || rawQuerySession || null;
-  const isQrSessionToken = candidateSession !== null && /^qr-[a-f0-9]{8,}$/iu.test(candidateSession);
+  const isQrSessionToken = candidateSession !== null && /^qr-[a-z0-9_-]{3,}$/iu.test(candidateSession);
   const rawView = (queryParams.get("view") ?? "").trim();
   // 정본 리다이렉트(/studio/tools-companion -> /studio/companion/workspace?view=workspace) 뒤에도
   // QR 토큰 기반 팔레트 모드가 유지되도록 기본 view=workspace를 허용한다.

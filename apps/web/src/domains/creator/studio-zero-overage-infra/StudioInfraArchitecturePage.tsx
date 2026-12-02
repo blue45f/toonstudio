@@ -389,7 +389,7 @@ export function StudioInfraArchitecturePage({
             className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
           >
             <Cpu size={20} className="shrink-0" aria-hidden="true" />
-            <span>보유 ₩1,000,000 크레딧 보존 정책 — 초고부하 GPU 버스트 3종 전용</span>
+            <span>보유 ₩100만 크레딧 보존 정책 — 초고부하 GPU 버스트 3종 전용</span>
           </h2>
           <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
             Onpod Core API(free)와 PG17(dev)은 콜드스타트를 허용하며 월 정기 유료 지출 ₩0/월을

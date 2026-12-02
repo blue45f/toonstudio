@@ -395,7 +395,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <button
                 type="button"
                 aria-pressed={experienceMode === "simple"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:min-h-9 sm:min-w-0 sm:px-3"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("simple")}
               >
                 <Sparkles size={12} className="mr-1 hidden sm:inline" aria-hidden />
@@ -405,7 +405,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <button
                 type="button"
                 aria-pressed={experienceMode === "pro"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:min-h-9 sm:min-w-0 sm:px-3"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("pro")}
               >
                 <SlidersHorizontal size={12} className="mr-1 hidden sm:inline" aria-hidden />
@@ -482,10 +482,13 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         </header>
         <details
           data-testid="bg3d-motion-guide-disclosure"
-          className="border-b border-line bg-panel/75 px-3 py-1.5"
+          className="border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:text-fg">
-            <span>3D 배경 스테이지 4초 가이드 · 구도 잠금부터 선화 추출까지</span>
+            <span className="truncate">
+              3D 배경 스테이지 4초 가이드
+              <span className="hidden sm:inline"> · 구도 잠금부터 선화 추출까지</span>
+            </span>
           </summary>
           <div className="pb-2 pt-1">
             <PageMotionExplainerBanner

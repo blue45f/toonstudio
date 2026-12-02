@@ -56,6 +56,27 @@ import {
   type Studio3dGenerationBinaryInput,
   type Studio3dGenerationCreateInput,
 } from "./studio-3d-generation-input";
+import {
+  CROSS_MCP_PIPELINE_IDS,
+  CROSS_MCP_PIPELINE_PRESETS,
+  CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+  INTENT_TO_CROSS_MCP_PIPELINE,
+} from "./studio-3d-cross-mcp-pipelines";
+import {
+  RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION,
+  SMART_3D_BROKER_SCHEMA_VERSION,
+  STUDIO_3D_SMART_INTENTS,
+  build3dAssetRightsBomAttestation,
+  planCrossMcpTwoStagePipeline,
+  planSmart3dGenerationRoute,
+  verify3dAssetRightsBomAttestation,
+  type CrossMcpPipelinePlan,
+  type CrossMcpPipelinePlanInput,
+  type RightsBom3dAttestation,
+  type RightsBom3dAttestationInput,
+  type Smart3dRouteInput,
+  type Smart3dRoutePlan,
+} from "./studio-3d-smart-broker";
 
 export {
   STUDIO_3D_INLINE_INPUT_MAX_BYTES,
@@ -598,5 +619,77 @@ export class Studio3dGenerationService {
     const job = await this.get(userId, stored.revision.sourceJobId);
     if (job.artifactRevision?.id !== revisionId) throw new Error("3D generation artifact ownership mismatch.");
     return stored;
+  }
+
+  smartBrokerPresets() {
+    return Object.freeze({
+      schemaVersion: SMART_3D_BROKER_SCHEMA_VERSION,
+      crossMcpSchemaVersion: CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+      intents: STUDIO_3D_SMART_INTENTS,
+      crossMcpPipelineIds: CROSS_MCP_PIPELINE_IDS,
+      crossMcpPresets: CROSS_MCP_PIPELINE_PRESETS,
+      intentToCrossMcpPipeline: INTENT_TO_CROSS_MCP_PIPELINE,
+    });
+  }
+
+  planSmartRoute(input: Smart3dRouteInput): Smart3dRoutePlan {
+    if (!input || typeof input !== "object" || !input.providers || typeof input.providers !== "object") {
+      throw new BadRequestException("3D 스마트 브로커 경로 계획 입력이 올바르지 않아요.");
+    }
+    try {
+      return planSmart3dGenerationRoute(input);
+    } catch (error) {
+      if (error instanceof RangeError || error instanceof TypeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  planCrossMcpPipeline(input: CrossMcpPipelinePlanInput): CrossMcpPipelinePlan {
+    if (!input || typeof input !== "object" || !input.providers || typeof input.providers !== "object") {
+      throw new BadRequestException("교차 MCP 2단계 파이프라인 계획 입력이 올바르지 않아요.");
+    }
+    try {
+      return planCrossMcpTwoStagePipeline(input);
+    } catch (error) {
+      if (error instanceof RangeError || error instanceof TypeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  attest3dRightsBom(input: RightsBom3dAttestationInput, creatorUserId: string): RightsBom3dAttestation {
+    if (!input || typeof input !== "object") {
+      throw new BadRequestException("3D Rights BOM 증적 발급 입력이 올바르지 않아요.");
+    }
+    try {
+      return build3dAssetRightsBomAttestation({
+        ...input,
+        creatorId: input.creatorId?.trim() || creatorUserId,
+      });
+    } catch (error) {
+      if (error instanceof RangeError || error instanceof TypeError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  verify3dRightsBom(attestation: RightsBom3dAttestation): {
+    readonly valid: boolean;
+    readonly schemaVersion: typeof RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION;
+  } {
+    if (!attestation || typeof attestation !== "object") {
+      throw new BadRequestException("검증할 3D Rights BOM 증적 객체가 필요해요.");
+    }
+    const valid =
+      typeof attestation.attestationDigestSha256 === "string"
+      && verify3dAssetRightsBomAttestation(attestation);
+    return Object.freeze({
+      valid,
+      schemaVersion: RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION,
+    });
   }
 }

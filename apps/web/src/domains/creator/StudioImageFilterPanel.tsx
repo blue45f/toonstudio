@@ -5,8 +5,10 @@
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음, props만 읽고 onPatch로 쓴다).
  */
 import { RotateCcw } from "lucide-react";
+import { Suspense, useState } from "react";
 
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
+import type { StudioAdjustmentEffectGraph } from "./filter/studio-adjustment-effect-graph";
 import { DUOTONE_PRESETS } from "./studio-color-palettes";
 import {
   IMAGE_ADJUSTMENT_RANGES,
@@ -17,7 +19,40 @@ import {
 } from "./studio-filters";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+
+const LazyStudioFinishingEffectsPanel = lazyRetry(
+  () => import("./filter/StudioFinishingEffectsPanel").then((m) => ({ default: m.StudioFinishingEffectsPanel })),
+  "StudioFinishingEffectsPanel",
+);
+
+const DEFAULT_FINISHING_GRAPH: StudioAdjustmentEffectGraph = {
+  version: 1,
+  id: "studio-image-finishing",
+  revision: 0,
+  outputNodeId: "output",
+  nodes: [
+    {
+      id: "source",
+      kind: "source",
+      enabled: true,
+      opacity: 1,
+      blendMode: "normal",
+      sourceHash: "studio-image-source",
+      embedded: true,
+    },
+    {
+      id: "output",
+      kind: "output",
+      enabled: true,
+      opacity: 1,
+      blendMode: "normal",
+      outputColorSpace: "srgb",
+    },
+  ],
+  edges: [{ from: "source", to: "output", input: "source" }],
+};
 
 
 // 듀오톤 토글 ON 기본 색쌍(어둠=남색, 빛=분홍).
@@ -47,6 +82,8 @@ export function StudioImageFilterPanel({
   // 보정이 하나도 없으면 "원본" 프리셋을 활성으로 표시(작은 부가 표시).
   const isPristine = Object.values(values).every((v) => v === undefined || v === false);
   const duotoneOn = values.duotoneShadow !== undefined || values.duotoneHighlight !== undefined;
+  const [finishingOpen, setFinishingOpen] = useState(false);
+  const [finishingGraph, setFinishingGraph] = useState<StudioAdjustmentEffectGraph>(DEFAULT_FINISHING_GRAPH);
 
   return (
     <div className="space-y-3">
@@ -385,6 +422,24 @@ export function StudioImageFilterPanel({
           </>
         )}
       </div>
+      <details
+        onToggle={(event) => setFinishingOpen(event.currentTarget.open)}
+        className="rounded-xl border border-line bg-card/80"
+      >
+        <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+          원터치 마감 효과 · 전/후 비교
+        </summary>
+        {finishingOpen ? (
+          <div className="border-t border-line p-2.5">
+            <Suspense fallback={<p className="text-xs text-fg-3">마감 효과 패널을 준비하고 있어요.</p>}>
+              <LazyStudioFinishingEffectsPanel
+                graph={finishingGraph}
+                onCommit={(nextGraph) => setFinishingGraph(nextGraph)}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       <StudioCanonicalFilterNotice panelId="StudioImageFilterPanel" />
     </div>
   );

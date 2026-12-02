@@ -570,8 +570,8 @@ export function StudioBg3dProfessionalWorkspace({
         ) : null}
       </div>
 
-      <div data-testid="studio-bg3d-tools-drawer" className={toolsDrawerOpen ? "flex flex-col border-b border-line bg-panel/95" : "hidden"}>
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-2.5 py-1.5">
+      <div data-testid="studio-bg3d-tools-drawer" className={toolsDrawerOpen ? "flex max-h-[38dvh] flex-col overflow-y-auto overscroll-contain border-b border-line bg-panel/95 md:max-h-none md:overflow-visible" : "hidden"}>
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-line px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:gap-1.5 md:px-2.5 md:py-1.5">
           {BG3D_PRESET_ENTRIES.map((preset) => (
             <button
               key={preset.id}

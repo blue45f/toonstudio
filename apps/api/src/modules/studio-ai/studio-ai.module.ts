@@ -3,6 +3,7 @@ import { CreatorInferenceController, CreatorInferenceGateway } from "./creator-i
 
 import { dbPool } from "../../platform/database";
 import { getAppConfig } from "../../server/app-config";
+import { AdminMutationGuard } from "../admin/admin-mutation.guard";
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
 import { Studio3dGenerationService } from "./studio-3d-generation.service";
 import { StudioMediaInferenceController } from "./studio-media-inference.controller";
@@ -41,7 +42,15 @@ import { STUDIO_AI_IMAGE_BUDGET_STORE } from "./studio-ai-image-budget";
 import { PostgresStudioAiImageBudgetStore } from "./studio-ai-image-budget.repository";
 import { StudioAiImageService } from "./studio-ai-image.service";
 import { StudioAiController } from "./studio-ai.controller";
+import {
+  InMemoryStudioAiCostLedger,
+  STUDIO_AI_COST_LEDGER,
+} from "./studio-ai-cost-ledger";
 import { StudioAiService } from "./studio-ai.service";
+import {
+  StudioFreeAiResponseCache,
+  StudioFreeAiWeightedScheduler,
+} from "./openai-assist/studio-free-ai-weighted-scheduler";
 import { StudioFreeAiZeroBillRouter } from "./studio-free-ai-zero-bill-router";
 import {
   STUDIO_LORA_GPU_GUARD_CONFIG,
@@ -88,6 +97,13 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     Studio3dGenerationService,
     StudioMediaInferenceService,
     StudioFreeAiZeroBillRouter,
+    StudioFreeAiWeightedScheduler,
+    StudioFreeAiResponseCache,
+    AdminMutationGuard,
+    {
+      provide: STUDIO_AI_COST_LEDGER,
+      useFactory: () => new InMemoryStudioAiCostLedger(),
+    },
     {
       provide: STUDIO_LORA_GPU_GUARD_CONFIG,
       useFactory: () => resolveLoraGpuGuardConfigFromEnv(process.env),
@@ -126,5 +142,6 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
       useFactory: () => new PostgresStudioAiImageBudgetStore(),
     },
   ],
+  exports: [STUDIO_AI_COST_LEDGER],
 })
 export class StudioAiModule {}

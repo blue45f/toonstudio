@@ -15,37 +15,91 @@ export function StudioCompanionQrPaletteView({
 }): ReactElement {
   const [selectedSwatchId, setSelectedSwatchId] = useState(QR_PALETTE_OKLCH_SWATCHES[0]!.id);
   const [azimuthDeg, setAzimuthDeg] = useState(30);
+  const [peerConnected, setPeerConnected] = useState(false);
   const [statusKo, setStatusKo] = useState(
     sessionId
       ? "휴대폰 팔레트·조명 리모컨이 준비됐어요. 스와치나 조명 각도를 눌러 보세요."
       : "단독 리모컨 체험 모드입니다. /devices에서 발급한 QR 주소를 열면 실시간 연동돼요.",
   );
-  const channelRef = useRef<BroadcastChannel | null>(null);
+  const channelsRef = useRef<BroadcastChannel[]>([]);
   const seqRef = useRef(0);
 
   useEffect(() => {
-    if (!sessionId || typeof BroadcastChannel === "undefined") {
-      channelRef.current = null;
+    setPeerConnected(false);
+    if (typeof BroadcastChannel === "undefined") {
+      channelsRef.current = [];
       return;
     }
-    try {
-      const channel = new BroadcastChannel(`${QR_REMOTE_CHANNEL_NAME}:${sessionId}`);
-      channelRef.current = channel;
-      return () => {
+    const opened: BroadcastChannel[] = [];
+    const channelNames = sessionId
+      ? [`${QR_REMOTE_CHANNEL_NAME}:${sessionId}`, QR_REMOTE_CHANNEL_NAME]
+      : [QR_REMOTE_CHANNEL_NAME];
+    const handleAckMessage = (event: MessageEvent<unknown>): void => {
+      const payload = event.data as { kind?: unknown; sessionId?: unknown } | null;
+      if (!payload || typeof payload !== "object") return;
+      if (payload.kind !== "qr-remote-pong" && payload.kind !== "qr-remote-ack") return;
+      if (sessionId && typeof payload.sessionId === "string" && payload.sessionId !== sessionId) return;
+      setPeerConnected(true);
+      setStatusKo((prev) =>
+        prev.includes("스튜디오 탭과 실시간 연동됨")
+          ? prev
+          : "스튜디오 탭과 실시간 연동됨",
+      );
+    };
+    for (const name of channelNames) {
+      try {
+        const channel = new BroadcastChannel(name);
+        channel.addEventListener("message", handleAckMessage);
+        opened.push(channel);
+      } catch {
+        // Ignore unavailable broadcast channel instances.
+      }
+    }
+    channelsRef.current = opened;
+    if (sessionId) {
+      for (const channel of opened) {
+        try {
+          channel.postMessage({
+            kind: "qr-remote-ping",
+            sessionId,
+            source: "qr-mobile-remote",
+          });
+        } catch {
+          // Ignore closed channel during teardown.
+        }
+      }
+    }
+    return () => {
+      for (const channel of opened) {
+        channel.removeEventListener("message", handleAckMessage);
         channel.close();
-        channelRef.current = null;
-      };
-    } catch {
-      channelRef.current = null;
-      return;
-    }
+      }
+      channelsRef.current = [];
+    };
   }, [sessionId]);
+
+  const broadcastMessage = (payload: Record<string, unknown>): void => {
+    for (const channel of channelsRef.current) {
+      try {
+        channel.postMessage(payload);
+      } catch {
+        // Ignore closed channel during unmount.
+      }
+    }
+  };
+
+  const deliveryLabelKo = peerConnected
+    ? "스튜디오 탭과 실시간 연동됨"
+    : sessionId
+      ? "로컬 적용됨 · 같은 브라우저의 스튜디오 탭으로 전달 시도됨"
+      : "로컬 반영됨";
 
   const sendSwatch = (swatch: (typeof QR_PALETTE_OKLCH_SWATCHES)[number]): void => {
     setSelectedSwatchId(swatch.id);
     seqRef.current += 1;
-    channelRef.current?.postMessage({
+    broadcastMessage({
       kind: "palette-swatch",
+      source: "qr-mobile-remote",
       sessionId,
       seq: seqRef.current,
       labelKo: swatch.labelKo,
@@ -54,22 +108,23 @@ export function StudioCompanionQrPaletteView({
       c: swatch.c,
       h: swatch.h,
     });
-    setStatusKo(`${swatch.labelKo} (${swatch.cssOklch}) 적용 · ${sessionId ? "스튜디오로 전송됨" : "로컬 반영됨"}`);
+    setStatusKo(`${swatch.labelKo} (${swatch.cssOklch}) · ${deliveryLabelKo}`);
   };
 
   const nudgeLight = (delta: number): void => {
     const next = (((azimuthDeg + delta + 180) % 360) + 360) % 360 - 180;
     setAzimuthDeg(next);
     seqRef.current += 1;
-    channelRef.current?.postMessage({
+    broadcastMessage({
       kind: "light-angle",
+      source: "qr-mobile-remote",
       sessionId,
       seq: seqRef.current,
       azimuthDeg: next,
       elevationDeg: 35,
       intensity: 0.85,
     });
-    setStatusKo(`3D 조명 방위각 ${next}° 적용 · ${sessionId ? "스튜디오로 전송됨" : "로컬 반영됨"}`);
+    setStatusKo(`3D 조명 방위각 ${next}° · ${deliveryLabelKo}`);
   };
 
   return (
@@ -92,7 +147,7 @@ export function StudioCompanionQrPaletteView({
             </p>
           </div>
           <span className="inline-flex min-h-8 shrink-0 items-center rounded-full border border-good/50 bg-good-soft px-2.5 text-xs font-semibold text-good">
-            {sessionId ? "연결 준비됨" : "체험 모드"}
+            {peerConnected ? "실시간 연동됨" : sessionId ? "연결 대기" : "체험 모드"}
           </span>
         </header>
 

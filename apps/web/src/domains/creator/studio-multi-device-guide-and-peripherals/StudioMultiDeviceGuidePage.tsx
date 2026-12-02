@@ -489,33 +489,38 @@ export function StudioMultiDeviceGuidePage({
   };
 
   return (
-    <div className="min-h-screen bg-canvas py-6 text-fg">
-      <Container className="space-y-4">
+    <div data-route-ready="true" className="min-h-screen bg-canvas py-3 text-fg sm:py-5">
+      <Container className="space-y-3 sm:space-y-4">
         <section
           aria-labelledby={`${uid}-hero-title`}
-          className="rounded-2xl border border-line bg-card p-6 shadow-sm"
+          className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-bold tracking-wide text-accent">
-                MULTI-DEVICE STUDIO HUB · /devices
-              </p>
-              <h1
-                id={`${uid}-hero-title`}
-                className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
-              >
-                보조 기기 연결 허브
-              </h1>
-              <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-                권한 팝업을 띄우지 않고 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인합니다.
-                실제 장비가 없어도 아래 가상 페달과 다이얼로 단축키 감각을 먼저 맞춰 보세요.
-              </p>
-            </div>
-            <div className="space-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-              <p className="font-bold text-fg tabular-nums">{report.headlineSummaryKo}</p>
-              <p className="tabular-nums text-fg-3">
-                하드웨어 버스 최근 기록: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "테스트 입력 대기"}
-              </p>
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold tracking-wide text-accent">
+              MULTI-DEVICE STUDIO HUB · /devices
+            </p>
+            <h1
+              id={`${uid}-hero-title`}
+              className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
+            >
+              보조 기기 연결 허브
+            </h1>
+            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+              권한 팝업 없이 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인하고, 가상 페달·다이얼로 단축키를 먼저 맞춰 보세요.
+            </p>
+          </div>
+
+          <div
+            data-devices-capability-card="true"
+            className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs text-fg-2">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
+                <p className="tabular-nums text-fg-3 [word-break:keep-all]">
+                  {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"} · 최근 입력: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "대기"}
+                </p>
+              </div>
               {inRouter ? (
                 <Link
                   href="/watch"
@@ -534,57 +539,52 @@ export function StudioMultiDeviceGuidePage({
                 </a>
               )}
             </div>
-          </div>
 
-          <details
-            open={false}
-            data-devices-capability-disclosure="true"
-            className="mt-4 rounded-xl border border-line bg-panel p-4"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
-              <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
-              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-                브라우저 자동 감지: {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"}
-              </span>
-            </summary>
+            <details
+              open={false}
+              data-devices-capability-disclosure="true"
+              className="mt-2 border-t border-line pt-1.5"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
+                <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+                  세부 호환성 펼치기
+                </span>
+              </summary>
 
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {report.capabilityList.map((cap) => (
-                <div
-                  key={cap.id}
-                  data-capability-id={cap.id}
-                  className="rounded-lg border border-line bg-card p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-fg [word-break:keep-all]">
-                      {cap.labelKo}
-                    </span>
-                    <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
-                      {cap.badgeTextKo}
-                    </span>
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {report.capabilityList.map((cap) => (
+                  <div
+                    key={cap.id}
+                    data-capability-id={cap.id}
+                    className="rounded-lg border border-line bg-card p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                        {cap.labelKo}
+                      </span>
+                      <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
+                        {cap.badgeTextKo}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
-                </div>
-              ))}
-            </div>
-          </details>
+                ))}
+              </div>
+            </details>
+          </div>
 
           {report.safariLimitationNoticeKo ? (
             <div
               role="status"
               data-safari-notice=""
-              className="mt-3 rounded-lg border border-line bg-warning-soft px-3.5 py-2.5 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
+              className="mt-2.5 rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
             >
               {report.safariLimitationNoticeKo}
             </div>
-          ) : (
-            <p className="mt-3 text-xs text-fg-2 [word-break:keep-all]">
-              모든 브라우저 공용 기기 {report.universalDevicesCount}종(QR 폰 팔레트 · 풋 페달 · E-Ink 보드)과
-              고급 다이얼·워치 연결을 모두 지원합니다.
-            </p>
-          )}
+          ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
             {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
               const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
               return (
@@ -630,7 +630,7 @@ export function StudioMultiDeviceGuidePage({
 
         <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={setDeviceFocusGroup} />
 
-        <section aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid gap-4 xl:grid-cols-2">
+        <section id="devices-guide-cards" aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid scroll-mt-20 gap-4 xl:grid-cols-2">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
             <div key={spec.id} hidden={!matchesDeviceFocusGroup(spec.id, deviceFocusGroup)}>
               <MultiDeviceTestPadCard
@@ -652,7 +652,20 @@ export function StudioMultiDeviceGuidePage({
           ))}
         </section>
 
-        <VrmFaceLockPreviewDisclosure forceOpen={deviceFocusGroup === "vrm"} />
+        <div id="devices-vrm-focus" className="scroll-mt-20 space-y-3">
+          {deviceFocusGroup === "vrm" ? (
+            <div role="status" data-devices-vrm-focus-banner="true" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent bg-panel px-4 py-3">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-bold text-fg [word-break:keep-all]">카메라 · 립싱크 집중 보기</p>
+                <p className="text-xs text-fg-2 [word-break:keep-all]">표정 스냅 · 대사 입모양 · 작화 비율 미리보기만 펼쳐 보여 주고 있어요.</p>
+              </div>
+              <button type="button" className={PRESET_BTN_IDLE} onClick={() => setDeviceFocusGroup("all")}>
+                전체 5종 기기 다시 보기
+              </button>
+            </div>
+          ) : null}
+          <VrmFaceLockPreviewDisclosure forceOpen={deviceFocusGroup === "vrm"} />
+        </div>
       </Container>
     </div>
   );

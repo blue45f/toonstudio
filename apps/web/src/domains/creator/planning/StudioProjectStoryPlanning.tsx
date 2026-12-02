@@ -2,9 +2,9 @@
  * 프로젝트 story 뷰에 기획 7대 표면을 실제로 장착하는 연결 컴포넌트.
  *
  * - episodes: StudioEpisodeStoryPage + 시즌 비트 보드 + 캐릭터 커버리지 맵 + 씨앗 빌더 + 독자 반응 카드
- * - characters: StudioCharacterSheetPanel (서술형 캐릭터 시트)
- * - world: StudioWorldLoreHub (세계관 설정 허브, lazy)
- * - timeline: StudioPlotlineTimeline + StudioLoreTimeline (플롯라인 타임라인·로어 연표, lazy)
+ * - characters: StudioCharacterSheetPanel (서술형 캐릭터 시트 + 등장 회차 추적)
+ * - world: StudioWorldLoreHub (세계관 설정 허브 + 고유명사 일관성 검사, lazy)
+ * - timeline: StudioPlotlineTimeline + StudioLoreTimeline + StudioEpisodeContinuitySurface (플롯라인·연표·연속성 타임라인)
  * - relations: StudioLoreGraph + 캐릭터 관계 요약 (설정·캐릭터 관계도, lazy)
  * - foreshadow: StudioForeshadowLedgerPanel (복선 장부, lazy)
  * - concordance: StudioFactConcordancePanel (사실 색인, lazy)
@@ -38,27 +38,16 @@ import { STUDIO_PLANNING_UPDATED_EVENT, ensureStudioProjectPlanning, readStudioP
 import { defaultPlotlineTracks, type PlotlineCard } from "./studio-plotline-timeline";
 import { buildReaderReactionQuoteCard, pickReaderReactionMemoTarget } from "./studio-reader-reaction-quote";
 import {
-  DEFAULT_CONCORDANCE_CHECKER_ID,
-  STUDIO_STORY_PLANNING_VIEW_ITEMS,
-  STUDIO_STORY_PLANNING_VIEWS,
-  appendConcordanceCheck,
-  appendConcordanceManuscriptFix,
-  applyPlotlineCardsToPlanningState,
-  buildFactConcordanceTerms,
-  buildForeshadowEpisodeOptions,
-  buildForeshadowFactOptions,
-  buildPublishedEpisodesFromPlanning,
-  createForeshadowSeedFromDraft,
-  deriveCharacterAppearancesFromPlans,
-  nextStoryPlanningTabView,
-  normalizeStudioStoryPlanningView,
-  reconcilePlotlineCardsWithPlans,
-  studioStoryPlanningViewItem,
-  type StudioProjectStoryPlanningView,
+  DEFAULT_CONCORDANCE_CHECKER_ID, STUDIO_STORY_PLANNING_VIEW_ITEMS, STUDIO_STORY_PLANNING_VIEWS,
+  appendConcordanceCheck, appendConcordanceManuscriptFix, applyPlotlineCardsToPlanningState,
+  buildFactConcordanceTerms, buildForeshadowEpisodeOptions, buildForeshadowFactOptions,
+  buildPublishedEpisodesFromPlanning, createForeshadowSeedFromDraft, deriveCharacterAppearancesFromPlans,
+  nextStoryPlanningTabView, normalizeStudioStoryPlanningView, reconcilePlotlineCardsWithPlans,
+  studioStoryPlanningViewItem, type StudioProjectStoryPlanningView,
 } from "./studio-story-planning-views";
 import { buildStorySeedEpisodeUpdate, hasStorySeedEpisodeContent, restoreStorySeedEpisodeUpdate, type StorySeedDraft, type StorySeedEpisodeUpdate, type StorySeedPlanPatch, type StorySeedSettingRef } from "./studio-story-seed";
 import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from "./studio-story-seed-settings";
-import { createWorldLoreExamples, type StudioLoreEntry } from "./studio-world-lore";
+import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
@@ -68,7 +57,8 @@ export type { StudioProjectStoryPlanningView };
 
 const FACT_CONCORDANCE_UPDATED_EVENT = "toonstudio:fact-concordance-updated";
 
-const LazyWorldLoreHub = lazy(() => import("./StudioWorldLoreHub").then((m) => ({ default: m.StudioWorldLoreHub })));
+const LazyWorldLoreSurface = lazy(() => import("./StudioWorldLoreSurface").then((m) => ({ default: m.StudioWorldLoreSurface })));
+const LazyEpisodeContinuitySurface = lazy(() => import("./StudioEpisodeContinuitySurface").then((m) => ({ default: m.StudioEpisodeContinuitySurface })));
 const LazyPlotlineTimeline = lazy(() => import("./StudioPlotlineTimeline").then((m) => ({ default: m.StudioPlotlineTimeline })));
 const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => ({ default: m.StudioLoreTimeline })));
 const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
@@ -148,14 +138,7 @@ function PlanningBoardSkeleton() {
   const t = useT();
   const label = t("studio.canvas.shell.loadingPanel", "패널을 여는 중...");
   return (
-    <div
-      className="skeleton-group space-y-4 rounded-xl border border-line bg-panel p-4"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      aria-busy="true"
-      data-story-planning-skeleton="true"
-    >
+    <div className="skeleton-group space-y-4 rounded-xl border border-line bg-panel p-4" role="status" aria-live="polite" aria-atomic="true" aria-busy="true" data-story-planning-skeleton="true">
       <span className="sr-only">{label}</span>
       <div className="space-y-2" aria-hidden="true">
         <div className="skeleton h-4 w-44 rounded-md" />
@@ -191,19 +174,13 @@ function StoryPlanningViewSwitcher({
 
   return (
     <header className="rounded-2xl border border-line bg-panel p-2" data-story-planning-switcher="true">
-      <div
-        role="tablist"
-        aria-label={t("스토리 기획 보드 전환", "Switch story planning board")}
-        className="flex items-center gap-1 overflow-x-auto overscroll-contain sm:flex-wrap"
-      >
+      <div role="tablist" aria-label={t("스토리 기획 보드 전환", "Switch story planning board")} className="flex items-center gap-1 overflow-x-auto overscroll-contain sm:flex-wrap">
         {STUDIO_STORY_PLANNING_VIEW_ITEMS.map((item) => {
           const active = item.id === activeView;
           return (
             <button
               key={item.id}
-              ref={(element) => {
-                tabRefs.current[item.id] = element;
-              }}
+              ref={(element) => { tabRefs.current[item.id] = element; }}
               type="button"
               role="tab"
               id={`story-planning-tab-${item.id}`}
@@ -220,26 +197,14 @@ function StoryPlanningViewSwitcher({
                   : "relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium text-fg-2 transition-colors duration-150 hover:bg-raised/60 hover:text-fg motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               }
             >
-              <span aria-hidden="true" className={active ? "font-mono text-xs tabular-nums text-accent" : "font-mono text-xs tabular-nums text-fg-3"}>
-                {item.indexLabel}
-              </span>
+              <span aria-hidden="true" className={active ? "font-mono text-xs tabular-nums text-accent" : "font-mono text-xs tabular-nums text-fg-3"}>{item.indexLabel}</span>
               <span className="whitespace-nowrap">{t(item.labelKo, item.labelEn)}</span>
-              <span
-                aria-hidden="true"
-                data-story-planning-active-rail={active ? "true" : "false"}
-                className={
-                  active
-                    ? "pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent"
-                    : "pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-transparent"
-                }
-              />
+              <span aria-hidden="true" data-story-planning-active-rail={active ? "true" : "false"} className={active ? "pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-accent" : "pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-transparent"} />
             </button>
           );
         })}
       </div>
-      <p className="mt-2 border-t border-line px-2 pt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-        {t(currentItem.summaryKo, currentItem.summaryEn)}
-      </p>
+      <p className="mt-2 border-t border-line px-2 pt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">{t(currentItem.summaryKo, currentItem.summaryEn)}</p>
     </header>
   );
 }
@@ -249,14 +214,8 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
   const [pickedEpisodeId, setPickedEpisodeId] = useState<string | null>(null);
   const [timelineCards, setTimelineCards] = useState<readonly PlotlineCard[]>([]);
 
-  useEffect(() => {
-    setActiveView(normalizeStudioStoryPlanningView(view));
-  }, [view]);
-
-  useEffect(() => {
-    setPickedEpisodeId(null);
-    setTimelineCards([]);
-  }, [projectId]);
+  useEffect(() => { setActiveView(normalizeStudioStoryPlanningView(view)); }, [view]);
+  useEffect(() => { setPickedEpisodeId(null); setTimelineCards([]); }, [projectId]);
 
   const selectView = useCallback((nextView: StudioProjectStoryPlanningView) => {
     setActiveView(nextView);
@@ -275,7 +234,7 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
         {activeView === "episodes" ? (
           <EpisodeSynopsisSurface key={projectId} projectId={projectId} pickedEpisodeId={pickedEpisodeId} onPickEpisode={setPickedEpisodeId} />
         ) : activeView === "characters" ? (
-          <CharacterSheetSurface projectId={projectId} />
+          <CharacterSheetSurface projectId={projectId} onOpenEpisode={openEpisodeInSynopsis} />
         ) : (
           <Suspense fallback={<PlanningBoardSkeleton />}>
             {activeView === "world" ? (
@@ -413,11 +372,7 @@ function EpisodeSynopsisSurface({
       )}
       <label className="mb-3 block text-sm font-semibold text-fg [word-break:keep-all]">
         {t("콘티·작화 대상 원고", "Storyboard and artwork manuscript")}
-        <select
-          className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg"
-          value={targets.selected?.id ?? ""}
-          onChange={(event) => targets.select(event.target.value)}
-        >
+        <select className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" value={targets.selected?.id ?? ""} onChange={(event) => targets.select(event.target.value)}>
           <option value="">{t("기존 원고 선택", "Select an existing manuscript")}</option>
           {targets.documents.map((document) => <option key={document.id} value={document.id}>{document.title}</option>)}
         </select>
@@ -426,6 +381,9 @@ function EpisodeSynopsisSurface({
       <StudioEpisodeStoryPage
         season={planning.season}
         plans={planning.plans}
+        bible={source?.story.bible ?? null}
+        lore={lore}
+        loreHubHref={studioProjectSectionHref(projectId, "story", "world")}
         onSavePlan={handleSavePlan}
         selectedEpisodeId={pickedEpisodeId ?? undefined}
         onSelectEpisode={onPickEpisode}
@@ -445,53 +403,28 @@ function EpisodeSynopsisSurface({
           </p>
         </div>
       ) : null}
-      <details
-        data-testid="story-planning-fresh-ideas-disclosure"
-        onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }}
-        className="mt-4 rounded-xl border border-line bg-panel p-3"
-      >
-        <summary
-          onClick={() => setFreshIdeasMounted(true)}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
+      <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
+        <summary onClick={() => setFreshIdeasMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("아이디어 리믹스 · 스토리 컷 시드 작업대", "Idea remix · Story cut seed workbench")}</span>
           <span className="font-mono text-xs text-fg-3">{t("5대 렌즈 → 대본·기획 명세", "5 lenses → script & spec")}</span>
         </summary>
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard
-                sourceTitle={freshIdeasContext.sourceTitle}
-                sourceSummaryKo={freshIdeasContext.sourceSummaryKo}
-                sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo}
-                onExportStorySeed={setStorySeedNotice}
-              />
+              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={setStorySeedNotice} />
             </Suspense>
           </div>
         ) : null}
       </details>
-      <details
-        data-testid="story-planning-living-spec-disclosure"
-        onToggle={(event) => { if (event.currentTarget.open) setLivingSpecMounted(true); }}
-        className="mt-4 rounded-xl border border-line bg-panel p-3"
-      >
-        <summary
-          onClick={() => setLivingSpecMounted(true)}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
+      <details data-testid="story-planning-living-spec-disclosure" onToggle={(event) => { if (event.currentTarget.open) setLivingSpecMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
+        <summary onClick={() => setLivingSpecMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("스토리 리빙 스펙 · 3-뷰 동기화 기획실", "Story living spec · 3-view synced workbench")}</span>
           <span className="font-mono text-xs text-fg-3">{t("텍스트 ↔ 표 ↔ 컷 · Diff · 6관점 검수", "Text ↔ Table ↔ Cut · Diff · 6-view review")}</span>
         </summary>
         {livingSpecMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioStoryLivingSpecWorkbench
-                projectId={projectId}
-                planning={planning}
-                characters={bibleCharacters}
-                locations={source?.story.bible.locations ?? []}
-                selectedEpisodeId={pickedEpisodeId}
-              />
+              <LazyStudioStoryLivingSpecWorkbench projectId={projectId} planning={planning} characters={bibleCharacters} locations={source?.story.bible.locations ?? []} selectedEpisodeId={pickedEpisodeId} />
             </Suspense>
           </div>
         ) : null}
@@ -500,8 +433,10 @@ function EpisodeSynopsisSurface({
   );
 }
 
-function CharacterSheetSurface({ projectId }: { readonly projectId: string }) {
+function CharacterSheetSurface({ projectId, onOpenEpisode }: { readonly projectId: string; readonly onOpenEpisode: (episodeId: string) => void }) {
   const [source, setSource] = useProjectStorySource(projectId);
+  const [planning] = useProjectPlanning(projectId);
+  const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
   if (!source) return null;
 
   const saveNarrative = (narrative: StudioProjectDiagnosticSource["story"]["narrative"]) => {
@@ -519,6 +454,9 @@ function CharacterSheetSurface({ projectId }: { readonly projectId: string }) {
         narrative={source.story.narrative}
         onSaveProfile={(profile: StudioStoryCharacterProfile) => saveNarrative(upsertStoryCharacterProfile(source.story.narrative, profile))}
         onSaveRelation={(relation: StudioStoryCharacterRelation) => saveNarrative(upsertStoryCharacterRelation(source.story.narrative, relation))}
+        episodes={planning?.plans ?? []}
+        appearances={appearances}
+        onOpenEpisode={onOpenEpisode}
       />
       {source.story.bible.characters.length === 0 && (
         <p className="mt-3 text-sm text-fg-2 [word-break:keep-all]">
@@ -532,17 +470,8 @@ function CharacterSheetSurface({ projectId }: { readonly projectId: string }) {
 function WorldLoreSurface({ projectId }: { readonly projectId: string }) {
   const [lore, setLore] = useProjectWorldLore(projectId);
   const [source] = useProjectStorySource(projectId);
-  if (!lore) return null;
-
-  const handleSaveEntries = (entries: readonly StudioLoreEntry[]) => {
-    try {
-      setLore(saveStudioWorldLoreEntries(window.localStorage, projectId, entries, window));
-    } catch {
-      // 저장 공간 오류 시 현재 화면 초안을 유지한다.
-    }
-  };
-
-  return <LazyWorldLoreHub lore={lore} characters={source?.story.bible.characters ?? []} onSaveEntries={handleSaveEntries} />;
+  const [planning] = useProjectPlanning(projectId);
+  return <LazyWorldLoreSurface projectId={projectId} lore={lore} source={source} planning={planning} onLoreSaved={setLore} />;
 }
 
 function TimelineSurface({
@@ -579,21 +508,15 @@ function TimelineSurface({
 
   return (
     <div className="space-y-6">
-      <LazyPlotlineTimeline
-        season={planning.season}
-        plans={planning.plans}
-        tracks={tracks}
-        cards={reconciledCards}
-        characters={characters}
-        locations={locations}
-        onCardsChange={handleCardsChange}
-        onSelectEpisode={onOpenEpisode}
-      />
+      <LazyPlotlineTimeline season={planning.season} plans={planning.plans} tracks={tracks} cards={reconciledCards} characters={characters} locations={locations} onCardsChange={handleCardsChange} onSelectEpisode={onOpenEpisode} />
       {lore ? (
         <div className="border-t border-line pt-5">
           <LazyLoreTimeline lore={lore} characters={characters} worldHref={studioProjectSectionHref(projectId, "story", "world")} />
         </div>
       ) : null}
+      <div className="border-t border-line pt-5">
+        <LazyEpisodeContinuitySurface projectId={projectId} episodes={planning.plans} locations={locations} onOpenEpisode={onOpenEpisode} />
+      </div>
     </div>
   );
 }
@@ -723,18 +646,7 @@ function ForeshadowSurface({ projectId }: { readonly projectId: string }) {
     }
   };
 
-  return (
-    <LazyForeshadowLedgerPanel
-      seeds={ledger.seeds}
-      digest={digest}
-      episodes={episodes}
-      facts={facts}
-      characters={characters}
-      onCreateSeed={handleCreateSeed}
-      onUpdateSeed={handleUpdateSeed}
-      onChangeStatus={handleChangeStatus}
-    />
-  );
+  return <LazyForeshadowLedgerPanel seeds={ledger.seeds} digest={digest} episodes={episodes} facts={facts} characters={characters} onCreateSeed={handleCreateSeed} onUpdateSeed={handleUpdateSeed} onChangeStatus={handleChangeStatus} />;
 }
 
 function ConcordanceSurface({ projectId, currentUserId }: { readonly projectId: string; readonly currentUserId?: string }) {
@@ -768,14 +680,7 @@ function ConcordanceSurface({ projectId, currentUserId }: { readonly projectId: 
     return null;
   };
 
-  const handleProposeManuscriptFix = (input: {
-    readonly entryKey: string;
-    readonly episodeId: string;
-    readonly segmentId: string;
-    readonly before: string;
-    readonly after: string;
-    readonly reason: string;
-  }): string | null => {
+  const handleProposeManuscriptFix = (input: { readonly entryKey: string; readonly episodeId: string; readonly segmentId: string; readonly before: string; readonly after: string; readonly reason: string }): string | null => {
     const result = appendConcordanceManuscriptFix(sideData, { ...input, actorId: checkerId });
     if (result.error) return result.error;
     setSideData(result.next);
@@ -783,16 +688,5 @@ function ConcordanceSurface({ projectId, currentUserId }: { readonly projectId: 
     return null;
   };
 
-  return (
-    <LazyFactConcordancePanel
-      concordance={concordance}
-      episodes={episodeOptions}
-      checks={sideData.checks}
-      fixes={sideData.fixes}
-      loreRevisions={sideData.loreRevisions}
-      currentUserId={checkerId}
-      onRecordCheck={handleRecordCheck}
-      onProposeManuscriptFix={handleProposeManuscriptFix}
-    />
-  );
+  return <LazyFactConcordancePanel concordance={concordance} episodes={episodeOptions} checks={sideData.checks} fixes={sideData.fixes} loreRevisions={sideData.loreRevisions} currentUserId={checkerId} onRecordCheck={handleRecordCheck} onProposeManuscriptFix={handleProposeManuscriptFix} />;
 }

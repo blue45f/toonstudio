@@ -227,9 +227,8 @@ function compressionFeature(format: number): string | null {
   throw new StudioBg3dSceneGlbTextureExportError("gpu-unavailable", "private-webgpu-compression-format-unavailable");
 }
 async function webGpuDecoder(canvas: HTMLCanvasElement, signal: AbortSignal): Promise<StudioBg3dSceneGlbPrivateTextureDecoder> {
-  const [{ createStudioBg3dThreeWebGpuRenderer }, { NodeMaterial, ConvertNode }, nodes] = await Promise.all([
-    import("./studio-bg3d-three-webgpu-renderer"), import("three/webgpu"), import("three/tsl"),
-  ]);
+  const { createStudioBg3dThreeWebGpuRenderer, NodeMaterial, ConvertNode, tslNodes: nodes } =
+    await import("./studio-bg3d-three-webgpu-entry");
   active(signal); let deviceLost = false;
   const runtime = await createStudioBg3dThreeWebGpuRenderer(canvas, { antialias: false, alpha: true, onDeviceLost: () => { deviceLost = true; } });
   const { renderer } = runtime, material = new NodeMaterial(), geometry = new PlaneGeometry(2, 2);

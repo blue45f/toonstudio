@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
+import { fetchStudioAiStatusRaw } from "@/shared/ai/studio-ai-status-circuit";
 import { completeWithUserTextKey } from "@/shared/ai/unified-ai-settings";
 import {
   getUserAiSnapshot,
@@ -268,18 +269,24 @@ function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageRef
   };
 }
 
+export const OFFLINE_STUDIO_SERVER_AI_STATUS: StudioServerAiStatus = {
+  configured: false, provider: "none", model: "", providers: [], capabilities: [],
+  selection: { default: "auto", order: [], fallback: false }, requiresAuth: true, operatorFunded: false, freePool: false,
+};
+
 export async function getStudioServerAiStatus(signal?: AbortSignal): Promise<StudioServerAiStatus> {
-  let status: StudioServerAiStatus;
   try {
-    status = parseStudioServerAiStatus(await api.get<unknown>("/studio-ai/status", { signal }));
+    const status = parseStudioServerAiStatus(await fetchStudioAiStatusRaw(signal));
+    publishStudioServerFreeImageStatus(status.images ?? null);
+    return status;
   } catch (error) {
-    // 다시 받지 못한 상태는 믿지 않는다. 호스트도 상태를 비우므로 패널이 지난 "준비됨"으로 버튼을 열어 두지 않게 한다.
     publishStudioServerFreeImageStatus(null);
     throw error;
   }
-  publishStudioServerFreeImageStatus(status.images ?? null);
-  return status;
 }
+
+export const getStudioServerAiStatusQuiet = (signal?: AbortSignal): Promise<StudioServerAiStatus> =>
+  getStudioServerAiStatus(signal).catch(() => OFFLINE_STUDIO_SERVER_AI_STATUS);
 
 // 서버 무료 이미지 상태 구독. 상태 응답은 편집기 호스트가 한 번 받아 두는데, 배경 패널·장면 이미지
 // 화면처럼 호스트 props가 닿지 않는 곳도 "개인 키 없이 그릴 수 있는가"를 알아야 해서 마지막 응답의

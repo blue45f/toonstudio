@@ -691,10 +691,14 @@ export function resolveStudioRoute({
   const workScopedAssets = resolveWorkScopedAssets(pathname, search);
   if (workScopedAssets !== null) return workScopedAssets;
 
-  // Keep bare /studio owned by the home page, but preserve legacy editor identities.
+  // Keep bare /studio owned by the home page, but preserve legacy editor identities and PWA draw-app canvas launches.
   const params = queryParams(search);
   const workspacePathname = pathname === STUDIO_HOME_PATHNAME
-    && ["id", "remix", "mode"].some((key) => params.has(key))
+    && (
+      ["id", "remix", "mode"].some((key) => params.has(key))
+      || params.get("drawingShell") === "app"
+      || params.get("startTool") === "draw"
+    )
     ? STUDIO_DRAFT_CANVAS_PATHNAME
     : pathname;
   const workspaceRoute = parseStudioWorkspaceRoute({ pathname: workspacePathname, search });

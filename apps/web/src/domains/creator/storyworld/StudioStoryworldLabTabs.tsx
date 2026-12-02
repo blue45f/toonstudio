@@ -9,7 +9,7 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 
 import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
 import { resolveStoryworldIssue } from "../status-i18n/studio-producer-error-i18n-storyworld";
@@ -44,6 +44,12 @@ import {
   scoreTone,
 } from "./studio-storyworld-lab-display";
 
+const LazyStoryworldBibleDocumentsSection = lazy(() =>
+  import("./StudioStoryworldBibleDocumentsSection").then((m) => ({
+    default: m.StudioStoryworldBibleDocumentsSection,
+  })),
+);
+
 export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditElement }: {
   readonly project: StoryworldProject;
   readonly result: StoryworldAnalysisResult;
@@ -51,6 +57,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
   readonly onOpenData: () => void;
   readonly onEditElement: (kind: "character" | "fact", id: string) => void;
 }) {
+  const [bibleDocsOpen, setBibleDocsOpen] = useState(false);
   const blockingIssues = result.issues.filter((issue) => issue.severity === "error").length;
   return (
     <div className="storyworld-tab-stack">
@@ -117,6 +124,28 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
             <IssueList issues={result.issues} limit={5} />
           </Panel>
           <StudioIpExpansionPanel />
+          <details
+            data-testid="storyworld-bible-documents-disclosure"
+            onToggle={(event) => {
+              if (event.currentTarget.open) setBibleDocsOpen(true);
+            }}
+            className="rounded-xl border border-line bg-panel p-3"
+          >
+            <summary
+              onClick={() => setBibleDocsOpen(true)}
+              className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span>피치 · 시즌 아크 · 연속성 문서</span>
+              <span className="font-mono text-xs text-fg-3">3종 바이블 스탬프</span>
+            </summary>
+            {bibleDocsOpen ? (
+              <div className="mt-3 border-t border-line pt-3">
+                <Suspense fallback={<p role="status" className="text-xs text-fg-2">바이블 문서를 여는 중…</p>}>
+                  <LazyStoryworldBibleDocumentsSection project={project} />
+                </Suspense>
+              </div>
+            ) : null}
+          </details>
         </div>
       </section>
     </div>

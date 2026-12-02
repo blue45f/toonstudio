@@ -10,127 +10,36 @@ const LazyStudioBrushPhysicsProPanel = lazy(() =>
     default: m.StudioBrushPhysicsProPanel,
   })),
 );
-const LazyStudioBrushCustomLabPanel = lazy(async () => {
-  await import("../brush-custom-lab");
-  const m = await import("../brush-custom-lab/StudioBrushCustomLabPanel");
-  return { default: m.StudioBrushCustomLabPanel };
-});
-const LazyStudioWasm64EngineHubPanel = lazy(() =>
-  import("../wasm64-drawing-engine/StudioWasm64EngineHubPanel").then((m) => ({
-    default: m.StudioWasm64EngineHubPanel,
-  })),
-);
-const LazyStudioWasm64HotpathPanel = lazy(async () => {
-  await import("../wasm64-runtime-bridge");
-  const m = await import("../wasm64-runtime-bridge/StudioWasm64HotpathPanel");
-  return { default: m.StudioWasm64HotpathPanel };
-});
-const LazyStudio3dWasm64LookdevPanel = lazy(() =>
-  import("../scene3d-wasm64-npr/Studio3dWasm64LookdevPanel").then((m) => ({
-    default: m.Studio3dWasm64LookdevPanel,
-  })),
-);
-const LazyStudioVrmAutoShaderTransferPanel = lazy(async () => {
-  await import("../vrm-auto-shader-transfer");
-  const m = await import("../vrm-auto-shader-transfer/StudioVrmAutoShaderTransferPanel");
-  return { default: m.StudioVrmAutoShaderTransferPanel };
-});
-const LazyStudioNextgenDrawingFrontierPanel = lazy(() =>
-  import("../nextgen-drawing-frontier/StudioNextgenDrawingFrontierPanel").then((m) => ({
-    default: m.StudioNextgenDrawingFrontierPanel,
-  })),
-);
-const LazyStudioVisualIntegrityOraclePanel = lazy(async () => {
-  await import("../visual-integrity-oracle");
-  const m = await import("../visual-integrity-oracle/StudioVisualIntegrityOraclePanel");
-  return { default: m.StudioVisualIntegrityOraclePanel };
-});
-const LazyStudioNoCodeShaderGridPanel = lazy(async () => {
-  await import("../nocode-shader-grid");
-  const m = await import("../nocode-shader-grid/StudioNoCodeShaderGridPanel");
-  return { default: m.StudioNoCodeShaderGridPanel };
-});
-const LazyStudioVectorInkProjectionPanel = lazy(async () => {
-  await import("../vector-ink-projection");
-  const m = await import("../vector-ink-projection/StudioVectorInkProjectionPanel");
-  return { default: m.StudioVectorInkProjectionPanel };
-});
-const LazyStudioVrmHairTransplantPanel = lazy(async () => {
-  await import("../vrm-hair-transplant");
-  const m = await import("../vrm-hair-transplant/StudioVrmHairTransplantPanel");
-  return { default: m.StudioVrmHairTransplantPanel };
-});
-const LazyStudioWebGpuNextgenRuntimePanel = lazy(async () => {
-  await import("../webgpu-nextgen-runtime");
-  const m = await import("../webgpu-nextgen-runtime/StudioWebGpuNextgenRuntimePanel");
-  return { default: m.StudioWebGpuNextgenRuntimePanel };
-});
-const LazyStudioWebnnPigmentDirectorPanel = lazy(async () => {
-  await import("../webnn-pigment-director");
-  const m = await import("../webnn-pigment-director/StudioWebnnPigmentDirectorPanel");
-  return { default: m.StudioWebnnPigmentDirectorPanel };
-});
-const LazyStudioWebgpuXpbdLightingPanel = lazy(async () => {
-  await import("../webgpu-xpbd-lighting");
-  const m = await import("../webgpu-xpbd-lighting/StudioWebgpuXpbdLightingPanel");
-  return { default: m.StudioWebgpuXpbdLightingPanel };
-});
-const LazyStudioVrmLookdevGoldenPanel = lazy(async () => {
-  await import("../vrm-lookdev-golden");
-  const m = await import("../vrm-lookdev-golden/StudioVrmLookdevGoldenPanel");
-  return { default: m.StudioVrmLookdevGoldenPanel };
-});
-const LazyStudioBrush3dExtremePanel = lazy(async () => {
-  await import("../brush-3d-extreme-lab");
-  const m = await import("../brush-3d-extreme-lab/StudioBrush3dExtremePanel");
-  return { default: m.StudioBrush3dExtremePanel };
-});
-const LazyStudioWebgpuCrowdDirectorPanel = lazy(async () => {
-  await import("../webgpu-crowd-director");
-  const m = await import("../webgpu-crowd-director/StudioWebgpuCrowdDirectorPanel");
-  return { default: m.StudioWebgpuCrowdDirectorPanel };
-});
-
-const LazyFederatedLoraPanel = lazy(async () => {
-  await import("../federated-style-lora");
-  const m = await import("../federated-style-lora/StudioFederatedLoraStreamPanel");
-  return { default: m.StudioFederatedLoraStreamPanel };
-});
-
-const LazyStudioTactileBrushTexturePanel = lazy(() =>
-  import("../tactile-brush-texture-studio").then((module) => ({ default: module.StudioTactileBrushTexturePanel })),
-);
-
-const LazyStudioNativeWasmMigrationPanel = lazy(() =>
-  import("../native-wasm-migration-studio").then((module) => ({ default: module.StudioNativeWasmMigrationPanel })),
-);
-
-const LazyStudioGigaCanvasSwapPanel = lazy(() =>
-  import("../giga-canvas-virtual-swap").then((module) => ({ default: module.StudioGigaCanvasSwapPanel })),
-);
-
-const LazyStudioInfiniteZoomSpatialPanel = lazy(() =>
-  import("../infinite-zoom-spatial-gpu").then((module) => ({ default: module.StudioInfiniteZoomSpatialPanel })),
-);
-
-const LazyStudioDependencyWasm64AuditPanel = lazy(() =>
-  import("../dependency-wasm64-auditor").then((module) => ({ default: module.StudioDependencyWasm64AuditPanel })),
-);
-
-const LazyStudioWebGpuRadiancePanel = lazy(() =>
-  import("../webgpu-radiance-cascades").then((module) => ({ default: module.StudioWebGpuRadiancePanel })),
-);
-
-const LazyStudioPrismSpatialRenderPanel = lazy(() =>
-  import("../prism-spatial-render").then((module) => ({ default: module.StudioPrismSpatialRenderPanel })),
-);
-const LazyStudioAtelierInkOpticalPanel = lazy(() =>
-  import("../atelier-ink-optical-grain").then((module) => ({ default: module.StudioAtelierInkOpticalPanel })),
-);
-
-const LazyStudioAtelierIsaBrushUltraPanel = lazy(() =>
-  import("../atelier-isa-brush-ultra").then((module) => ({ default: module.StudioAtelierIsaBrushUltraPanel })),
-);
+const loadBrushFrontierPack = () => import("./brush-wasm-frontier-panels-pack");
+const LazyStudioBrushCustomLabPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrushCustomLabPanel })));
+const LazyStudioWasm64EngineHubPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64EngineHubPanel })));
+const LazyStudioWasm64HotpathPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWasm64HotpathPanel })));
+const LazyStudio3dWasm64LookdevPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.Studio3dWasm64LookdevPanel })));
+const LazyStudioVrmAutoShaderTransferPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmAutoShaderTransferPanel })));
+const LazyStudioNextgenDrawingFrontierPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNextgenDrawingFrontierPanel })));
+const LazyStudioVisualIntegrityOraclePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVisualIntegrityOraclePanel })));
+const LazyStudioNoCodeShaderGridPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNoCodeShaderGridPanel })));
+const LazyStudioVectorInkProjectionPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVectorInkProjectionPanel })));
+const LazyStudioVrmHairTransplantPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmHairTransplantPanel })));
+const LazyStudioWebGpuNextgenRuntimePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuNextgenRuntimePanel })));
+const LazyStudioWebnnPigmentDirectorPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebnnPigmentDirectorPanel })));
+const LazyStudioWebgpuXpbdLightingPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuXpbdLightingPanel })));
+const LazyStudioVrmLookdevGoldenPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioVrmLookdevGoldenPanel })));
+const LazyStudioBrush3dExtremePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioBrush3dExtremePanel })));
+const LazyStudioWebgpuCrowdDirectorPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebgpuCrowdDirectorPanel })));
+const LazyFederatedLoraPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioFederatedLoraStreamPanel })));
+const LazyStudioTactileBrushTexturePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioTactileBrushTexturePanel })));
+const LazyStudioNativeWasmMigrationPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNativeWasmMigrationPanel })));
+const LazyStudioGigaCanvasSwapPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGigaCanvasSwapPanel })));
+const LazyStudioInfiniteZoomSpatialPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioInfiniteZoomSpatialPanel })));
+const LazyStudioDependencyWasm64AuditPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioDependencyWasm64AuditPanel })));
+const LazyStudioWebGpuRadiancePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioWebGpuRadiancePanel })));
+const LazyStudioPrismSpatialRenderPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioPrismSpatialRenderPanel })));
+const LazyStudioAtelierInkOpticalPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierInkOpticalPanel })));
+const LazyStudioAtelierIsaBrushUltraPanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioAtelierIsaBrushUltraPanel })));
+const LazyStudioGpuLayoutScenePanel = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioGpuLayoutScenePanel })));
+const LazyStudioNaturalMediaShowcase = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioNaturalMediaShowcase })));
+const LazyStudioQuickShapeGuide = lazy(() => loadBrushFrontierPack().then((m) => ({ default: m.StudioQuickShapeGuide })));
 
 type FrontierTabId =
   | "dualTipBrushPreview"
@@ -160,7 +69,10 @@ type FrontierTabId =
   | "largeCanvasBudget"
   | "infiniteZoom"
   | "dependencyCutover"
-  | "radianceCascades";
+  | "radianceCascades"
+  | "gpuLayoutScene"
+  | "naturalMediaShowcase"
+  | "quickShapeGuide";
 
 interface OracleLiveSnapshot {
   readonly catalogBrushes: number;
@@ -204,6 +116,9 @@ const FRONTIER_TABS: readonly {
   { id: "infiniteZoom", labelKo: "확대와 좌표 정밀도 예제", labelEn: "Zoom and Coordinate Precision Examples" },
   { id: "dependencyCutover", labelKo: "의존성 전환 계획", labelEn: "Dependency Cutover Planning" },
   { id: "radianceCascades", labelKo: "2D 조명·그림자 예제", labelEn: "2D Lighting and Shadow Examples" },
+  { id: "gpuLayoutScene", labelKo: "GPU 씬 그래프 · 스마트 가이드 · 조판", labelEn: "GPU Scene Graph · Smart Guides · Layout" },
+  { id: "naturalMediaShowcase", labelKo: "내추럴 미디어 · 듀얼 브러시 쇼케이스", labelEn: "Natural Media & Dual Brush Showcase" },
+  { id: "quickShapeGuide", labelKo: "스마트 도형(QuickShape) 가이드", labelEn: "QuickShape Gesture Guide" },
 ];
 
 const FRONTIER_PINNED_TABS: readonly FrontierTabId[] = [
@@ -353,6 +268,12 @@ function FrontierIcon({ id }: { readonly id: FrontierTabId }) {
       return <SlidersHorizontal size={15} aria-hidden="true" />;
     case "liveOracle":
       return <Layers size={15} aria-hidden="true" />;
+    case "gpuLayoutScene":
+      return <Layers size={15} aria-hidden="true" />;
+    case "naturalMediaShowcase":
+      return <Feather size={15} aria-hidden="true" />;
+    case "quickShapeGuide":
+      return <PenTool size={15} aria-hidden="true" />;
   }
 }
 
@@ -363,45 +284,24 @@ export function BrushWasm3dFrontierHubPanel() {
   const [active, setActive] = useState<FrontierTabId>("brushPhysics");
   const [oracleBusy, setOracleBusy] = useState(false);
   const [oracleSnapshot, setOracleSnapshot] = useState<OracleLiveSnapshot | null>(null);
+  const [workerDiagBusy, setWorkerDiagBusy] = useState(false);
+  const [workerDiagSummary, setWorkerDiagSummary] = useState<string | null>(null);
+
+  const runBrushWorkerDiagnostics = async () => {
+    setWorkerDiagBusy(true);
+    try {
+      const { runBrushWorkerDiagnosticsSummary } = await loadBrushFrontierPack();
+      setWorkerDiagSummary(runBrushWorkerDiagnosticsSummary());
+    } finally {
+      setWorkerDiagBusy(false);
+    }
+  };
 
   const runLiveEngineOracle = async () => {
     setOracleBusy(true);
     try {
-      const [atlasMod, bakerMod, deltaMod, auditMod, gpuMod] = await Promise.all([
-        import("../brush-baked-cache/real-media-tip-atlas"),
-        import("../brush-baked-cache/layer-stroke-bitmap-baker"),
-        import("../brush-baked-cache/incremental-delta-stroke-buffer"),
-        import("../brush-master-audit/brush-catalog-visual-dedupe-audit"),
-        import("../webgpu-zero-copy-studio/drawing-tools-perf-soak-harness"),
-      ]);
-      const km = atlasMod.mixPigmentsKubelkaMunk({ r: 20, g: 61, b: 199 }, { r: 250, g: 214, b: 23 }, 0.5);
-      const baker = new bakerMod.LayerStrokeBitmapBaker({ maxMemoryBytes: 8 * 1024 * 1024 });
-      const liveBuf = new deltaMod.IncrementalDeltaStrokeBuffer();
-      liveBuf.beginStroke({ strokeId: "oracle-1", tipId: "graphite-pencil-6b", color: { r: 30, g: 34, b: 40 }, radiusPx: 10 });
-      liveBuf.appendPoints([{ x: 16, y: 24, pressure: 0.45 }, { x: 48, y: 36, pressure: 0.82 }, { x: 80, y: 24, pressure: 0.35 }]);
-      const livePreview = liveBuf.composePreviewRegion(baker, "L0", 0, 0, 96, 64);
-      liveBuf.commitToBaker(baker, "L0");
-      const committed = baker.readRegion("L0", 0, 0, 96, 64);
-      const parityDiff = deltaMod.computeRgbaRegionDiff(livePreview, committed);
-      baker.dispose();
-
-      const audit = auditMod.runFullBrushCatalogAudit();
-      const soak = gpuMod.runFullDrawingToolsSoakBenchmark({ soakTicks: 180 });
-      const maxP95 = Math.max(
-        soak.mixed12Brushes.timing.p95Ms,
-        soak.composite10Filters.timing.p95Ms,
-        soak.multiObject500Arap.timing.p95Ms,
-        soak.multiUser8Crdt.timing.p95Ms,
-        soak.simulated30MinSoak.timing.p95Ms,
-      );
-      setOracleSnapshot({
-        catalogBrushes: audit.totalBrushes,
-        namingParityPct: Number((audit.namingParityRate01 * 100).toFixed(1)),
-        kmGreenRgb: `rgb(${km.r}, ${km.g}, ${km.b})`,
-        liveCommitDiffMax: parityDiff.maxAbsDiff,
-        soakAllPassed: soak.allPassed,
-        soakMaxP95Ms: Number(maxP95.toFixed(2)),
-      });
+      const { runFrontierLiveEngineOracle } = await loadBrushFrontierPack();
+      setOracleSnapshot(runFrontierLiveEngineOracle());
     } finally {
       setOracleBusy(false);
     }
@@ -511,9 +411,29 @@ export function BrushWasm3dFrontierHubPanel() {
             {active === "drawingFrontier" ? <LazyStudioNextgenDrawingFrontierPanel /> : null}
             {active === "visualOracle" ? <LazyStudioVisualIntegrityOraclePanel /> : null}
             {active === "nocodeShaderGrid" ? <LazyStudioNoCodeShaderGridPanel /> : null}
+            {active === "gpuLayoutScene" ? <LazyStudioGpuLayoutScenePanel /> : null}
+            {active === "naturalMediaShowcase" ? <LazyStudioNaturalMediaShowcase /> : null}
+            {active === "quickShapeGuide" ? <LazyStudioQuickShapeGuide /> : null}
           </Suspense>
         )}
       </div>
+
+      <details className="rounded-xl border border-line bg-panel p-2.5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center select-none text-xs font-semibold text-fg [word-break:keep-all]">
+          {isEn ? "Brush Physics Workers & Spectral Pigment Engine Check" : "강모·다중광·입자 워커 및 스펙트럼 안료 엔진 진단"}
+        </summary>
+        <div className="mt-2 space-y-2 border-t border-line pt-2.5">
+          <button
+            type="button"
+            disabled={workerDiagBusy}
+            onClick={() => void runBrushWorkerDiagnostics()}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            {workerDiagBusy ? (isEn ? "Checking..." : "진단 중…") : (isEn ? "Run Worker & Pigment Check" : "브러시 워커 · 안료 프로바이더 점검")}
+          </button>
+          {workerDiagSummary ? <p role="status" className="text-xs tabular-nums text-fg-2">{workerDiagSummary}</p> : null}
+        </div>
+      </details>
 
       <details className="rounded-xl border border-line bg-panel p-3" data-testid="atelier-prebaked-assets-drawer">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg [word-break:keep-all]">

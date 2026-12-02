@@ -349,6 +349,9 @@
 .hwow-canvas-stage { position: relative; width: 100%; aspect-ratio: 7 / 4; background: radial-gradient(circle at 1px 1px, color-mix(in oklch, var(--hwow-paper-ink) 8%, transparent) 1px, transparent 0) 0 0 / 16px 16px, var(--hwow-frame-paper); overflow: hidden; }
 .hwow-canvas-frame[data-lighting="ink"] .hwow-canvas-stage { filter: grayscale(1) contrast(1.12); }
 .hwow-canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+@media (pointer: coarse) {
+  .hwow-canvas:not([data-touch-draw="armed"]) { touch-action: pan-y; }
+}
 .hwow-lighting-glaze { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(155deg, var(--hwow-glaze-top), transparent 48%, var(--hwow-glaze-bottom)); opacity: 0.9; transition: opacity 220ms var(--hwow-ease); }
 .hwow-canvas-hint { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 16px; pointer-events: none; opacity: 1; transition: opacity 180ms var(--hwow-ease); }
 .hwow-canvas-hint[data-hidden="true"] { opacity: 0; }
@@ -460,11 +463,24 @@
 }
 
 @media (max-width: 767px) {
-  .hwow-tailor-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-wow-showcase { border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; box-shadow: none; }
+  .hwow-spectrum-rule { display: none; }
+  .hwow-inner { gap: 1rem; padding: 1rem 0; }
+  .hwow-head { gap: 0.875rem; padding-bottom: 0.875rem; }
+  .hwow-kicker { padding: 0; border: 0; background: transparent; }
+  .hwow-mood-bar, .hwow-curtain-panel, .hwow-tailor-panel { padding: 0.875rem; border-radius: 1rem; }
+  .hwow-tailor-modes { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; padding-bottom: 2px; }
+  .hwow-tailor-modes::-webkit-scrollbar, .hwow-tailor-grid::-webkit-scrollbar { display: none; }
+  .hwow-tailor-btn { flex: 0 0 auto; white-space: nowrap; }
+  .hwow-tailor-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scroll-snap-type: x proximity; scrollbar-width: none; gap: 0.625rem; padding-bottom: 0.25rem; }
+  .hwow-tailor-card { flex: 0 0 80%; scroll-snap-align: start; }
 }
 
 @media (max-width: 639px) {
-  .hwow-hero-visual, .hwow-demo-secondary-row, .hwow-mood-swatches { grid-template-columns: minmax(0, 1fr); }
+  .hwow-hero-visual, .hwow-demo-secondary-row { grid-template-columns: minmax(0, 1fr); }
+  .hwow-mood-swatches { display: flex; overflow-x: auto; gap: 0.5rem; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
+  .hwow-mood-swatches::-webkit-scrollbar { display: none; }
+  .hwow-mood-swatches > .hwow-mood-btn { flex: 0 0 auto; min-width: 9.25rem; scroll-snap-align: start; }
   .hwow-pigment-grid, .hwow-lighting-grid, .hwow-curtain-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); }
   .hwow-curtain-stage { aspect-ratio: 4 / 3; }
   .hwow-cta-bar { display: grid; grid-template-columns: minmax(0, 1fr); }

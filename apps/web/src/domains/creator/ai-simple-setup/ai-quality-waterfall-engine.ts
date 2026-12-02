@@ -62,6 +62,8 @@ export interface AiWaterfallState {
   readonly tier2OpenRouterFree: AiFreeTierPoolInput;
   readonly userByok: UserByokKeyState | null;
   readonly localOfflineReady: boolean;
+  /** 서버 공용 무료 풀 연결 여부 (미전달 시 true로 간주해 기존 워터폴 동작을 유지한다). */
+  readonly serverPoolConnected?: boolean;
 }
 
 export interface AiSimpleModePreferences {
@@ -158,6 +160,7 @@ export function createInitialAiWaterfallState(
     }),
     userByok: overrides.userByok ? Object.freeze({ ...overrides.userByok }) : null,
     localOfflineReady: overrides.localOfflineReady ?? true,
+    serverPoolConnected: overrides.serverPoolConnected ?? true,
   });
 }
 
@@ -363,6 +366,7 @@ function resolveActiveTierSummary(
   tier4: AiTierQuotaSnapshot,
   byokConfigured: boolean,
   preferOfflineZeroCost: boolean,
+  serverPoolConnected: boolean,
 ): TierResolutionSummary {
   if (preferOfflineZeroCost) {
     return {
@@ -373,7 +377,7 @@ function resolveActiveTierSummary(
       sublineKo: "네트워크 전송과 비용 없이 기기 내부 WebGPU/ONNX 엔진만 사용해요.",
     };
   }
-  if (tier1.status !== "exhausted") {
+  if (serverPoolConnected && tier1.status !== "exhausted") {
     return {
       activeTier: tier1,
       needsUserKeyPrompt: false,
@@ -384,7 +388,7 @@ function resolveActiveTierSummary(
         : `1단계 최상급 품질(${tier1.modelId})로 자동 연결돼 있어요. 별도 설정 없이 바로 작업하세요.`,
     };
   }
-  if (tier2.status !== "exhausted") {
+  if (serverPoolConnected && tier2.status !== "exhausted") {
     return {
       activeTier: tier2,
       needsUserKeyPrompt: false,
@@ -402,6 +406,15 @@ function resolveActiveTierSummary(
       signalTone: "good",
       headlineKo: "내 API 키로 최상 품질 연결됨",
       sublineKo: `${tier3.providerLabelKo}(${tier3.modelId})로 바로 작업해요. 키는 상위 보안 저장소에 위임돼요.`,
+    };
+  }
+  if (!serverPoolConnected) {
+    return {
+      activeTier: tier4,
+      needsUserKeyPrompt: true,
+      signalTone: "warn",
+      headlineKo: "서버 공용 AI 연결 전 · 내 API 키 연결 또는 기기 내 로컬 모드(₩0) 사용 가능",
+      sublineKo: "아직 서버 공용 무료 풀이 연결되지 않았어요. 내 API 키를 연결하거나 기기 내 로컬 모드(₩0)로 바로 이어가세요.",
     };
   }
   return {
@@ -425,8 +438,13 @@ export function selectBestAvailableAiTier(
   preferences: AiSimpleModePreferences = createDefaultAiSimplePreferences(),
 ): AiWaterfallRoutingDecision {
   const taskDefault = AI_TASK_SMART_DEFAULTS[preferences.taskCategory];
-  const tier1Status = classifyQuotaStatus(state.tier1GeminiFree.remainingTokens, state.tier1GeminiFree.totalTokens);
-  const tier2Status = classifyQuotaStatus(state.tier2OpenRouterFree.remainingTokens, state.tier2OpenRouterFree.totalTokens);
+  const serverPoolConnected = state.serverPoolConnected ?? true;
+  const tier1Status: AiTierAvailabilityStatus = serverPoolConnected
+    ? classifyQuotaStatus(state.tier1GeminiFree.remainingTokens, state.tier1GeminiFree.totalTokens)
+    : "user-key-required";
+  const tier2Status: AiTierAvailabilityStatus = serverPoolConnected
+    ? classifyQuotaStatus(state.tier2OpenRouterFree.remainingTokens, state.tier2OpenRouterFree.totalTokens)
+    : "user-key-required";
   const byokConfigured = Boolean(state.userByok?.configured);
   const byokGuide = state.userByok ? getUserByokProviderGuide(state.userByok.providerId) : null;
 
@@ -506,7 +524,7 @@ export function selectBestAvailableAiTier(
   const freePoolRemainingPercent = freePoolTotalTokens > 0
     ? Math.round((freePoolRemainingTokens / freePoolTotalTokens) * 100)
     : 0;
-  const allFreeTiersExhausted = tier1Status === "exhausted" && tier2Status === "exhausted";
+  const allFreeTiersExhausted = serverPoolConnected && tier1Status === "exhausted" && tier2Status === "exhausted";
 
   const resolved = resolveActiveTierSummary(
     tier1,
@@ -515,6 +533,7 @@ export function selectBestAvailableAiTier(
     tier4,
     byokConfigured,
     preferences.preferOfflineZeroCost,
+    serverPoolConnected,
   );
 
   const fallbackChain: readonly AiWaterfallTierId[] = Object.freeze(

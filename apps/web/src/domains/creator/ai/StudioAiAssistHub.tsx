@@ -19,7 +19,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useRef } from "react";
+import { Suspense, useId, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
@@ -38,11 +38,17 @@ import { StudioAiProductionLaunchpad } from "./StudioAiProductionLaunchpad";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-ai-status-i18n";
 
 import { reducedMotion } from "@/shared/hooks/use-in-view";
+
+const LazyAiAssistDock = lazyRetry(
+  () => import("../ai-assist/AiAssistDock").then((module) => ({ default: module.AiAssistDock })),
+  "AiAssistDock",
+);
 
 const TOOL_ICONS: Record<StudioAiAssistToolId, LucideIcon> = {
   background: ImageIcon,
@@ -103,6 +109,7 @@ export function StudioAiAssistHub({
 }: StudioAiAssistHubProps): ReactElement {
   const t = useT();
   const toolPanelRef = useRef<HTMLDivElement>(null);
+  const [aiDockOpen, setAiDockOpen] = useState(false);
   const preflightDetailsId = useId();
   const rawTabsId = useId();
   const tabsId = `studio-ai-assist-${rawTabsId.replace(/:/gu, "")}`;
@@ -259,6 +266,32 @@ export function StudioAiAssistHub({
         <div className="border-t border-line/70 p-2">
           <AiAssistHubEntry onOpenSettings={onOpenSettings} onPreloadSettings={onPreloadSettings} />
         </div>
+      </details>
+
+      <details
+        className="group/assist-dock shrink-0 rounded-xl border border-line bg-panel/45"
+        onToggle={(event) => setAiDockOpen(event.currentTarget.open)}
+      >
+        <summary
+          className={cn(
+            "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all]",
+            STUDIO_FOCUS_RING,
+          )}
+        >
+          <span>AI 자동 채색 · 선화 · 투시 · 말풍선 도크</span>
+          <ChevronRight
+            size={14}
+            className="shrink-0 text-fg-3 transition-transform group-open/assist-dock:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </summary>
+        {aiDockOpen ? (
+          <div className="border-t border-line/70 p-2">
+            <Suspense fallback={<p className="p-2 text-xs text-fg-3">AI 보조 도크를 불러오고 있어요.</p>}>
+              <LazyAiAssistDock />
+            </Suspense>
+          </div>
+        ) : null}
       </details>
 
       {providerSlot ? <div className="shrink-0">{providerSlot}</div> : null}

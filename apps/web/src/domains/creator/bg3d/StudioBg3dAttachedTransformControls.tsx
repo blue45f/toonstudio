@@ -14,12 +14,14 @@ type Props = Omit<TransformControlsProps, "object"> & {
   object: Object3D;
   onBeforeDragCancel?: () => void;
   onDragCancel?: () => void;
+  onDraggingChanged?: (dragging: boolean) => void;
 };
 
 export function StudioBg3dAttachedTransformControls({
   object,
   onBeforeDragCancel,
   onDragCancel,
+  onDraggingChanged,
   ...props
 }: Props) {
   // Drei는 같은 선택 객체에서도 camera 교체 시 새 controls를 전달한다.
@@ -29,8 +31,10 @@ export function StudioBg3dAttachedTransformControls({
   const bindingRef = useRef<{ controls: TransformControlsInstance; stop: () => void } | null>(null);
   const beforeCancelRef = useRef(onBeforeDragCancel);
   const cancelRef = useRef(onDragCancel);
+  const draggingChangedRef = useRef(onDraggingChanged);
   beforeCancelRef.current = onBeforeDragCancel;
   cancelRef.current = onDragCancel;
+  draggingChangedRef.current = onDraggingChanged;
   const bindControls = useCallback((next: TransformControlsInstance | null) => {
     // ref 해제 시점에 정리해야 Drei의 detach 뒤에 이전 자세를 복원하려 하지 않는다.
     if (bindingRef.current?.controls !== next) bindingRef.current?.stop();
@@ -42,18 +46,30 @@ export function StudioBg3dAttachedTransformControls({
     // 이전 cleanup이 먼저 drag를 복원하므로 reset이 새 선택 객체에 적용되지 않는다.
     objectRef.current = object;
     controls.attach(object);
+    const eventTarget = controls as unknown as {
+      addEventListener?: (type: string, listener: (event: { value?: unknown }) => void) => void;
+      removeEventListener?: (type: string, listener: (event: { value?: unknown }) => void) => void;
+    };
+    const handleDraggingChanged = (event: { value?: unknown }) => {
+      draggingChangedRef.current?.(Boolean(event?.value));
+    };
+    eventTarget.addEventListener?.("dragging-changed", handleDraggingChanged);
     const stopAttachment = watchStudioBg3dTransformControlsAttachment(controls, object);
     const stopInterruption = watchStudioBg3dTransformControlsInterruption(
       controls as unknown as StudioBg3dInterruptibleTransformControls,
       {
         onBeforeCancel: () => beforeCancelRef.current?.(),
-        onDragCancel: () => cancelRef.current?.(),
+        onDragCancel: () => {
+          draggingChangedRef.current?.(false);
+          cancelRef.current?.();
+        },
       },
     );
     let active = true;
     const stop = () => {
       if (!active) return;
       active = false;
+      eventTarget.removeEventListener?.("dragging-changed", handleDraggingChanged);
       stopInterruption();
       stopAttachment();
       if (bindingRef.current?.stop === stop) bindingRef.current = null;

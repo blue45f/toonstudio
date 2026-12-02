@@ -71,7 +71,8 @@
 }
 
 .infra-atelier__tab {
-  min-width: 0;
+  min-width: 44px;
+  min-height: 46px;
   max-width: 100%;
   background-color: var(--infra-card);
   color: var(--infra-ink-2);

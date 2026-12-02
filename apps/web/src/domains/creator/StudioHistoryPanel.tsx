@@ -3,8 +3,8 @@
 // 라벨·점프 계산은 studio-history-labels(순수), 인덱스 반영(setPagesHi)은 StudioPage(메인 루프)가 담당.
 // 자체완결 플로팅 패널: 캔버스 컨테이너(relative) 우측 상단에 떠 있고 Esc 로 닫힌다.
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { History as HistoryIcon, Paintbrush, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { History as HistoryIcon, Paintbrush, Play, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   buildHistoryTimeline,
@@ -14,6 +14,32 @@ import {
 } from "./studio-history-labels";
 
 import { cx } from "@/shared/lib/cx";
+
+const LazyStudioProcessReplayBridge = lazy(async () => {
+  const [panelMod, replayMod] = await Promise.all([
+    import("./StudioProcessReplayPanel"),
+    import("./studio-process-replay"),
+  ]);
+  return {
+    default: function ProcessReplayBridge(props: {
+      readonly history: readonly HistorySnapshot[];
+      readonly onJumpTo: (index: number) => void;
+      readonly onClose: () => void;
+    }) {
+      const replayTimeline = useMemo(
+        () => replayMod.buildProcessReplayTimeline(props.history),
+        [props.history],
+      );
+      return (
+        <panelMod.StudioProcessReplayPanel
+          timeline={replayTimeline}
+          onJumpTo={props.onJumpTo}
+          onClose={props.onClose}
+        />
+      );
+    },
+  };
+});
 
 export type StudioHistoryPanelProps = {
   /** 히스토리 스냅샷 배열 — StudioPage 의 pagesHistory 를 그대로 받는다(불변). */
@@ -44,6 +70,7 @@ export function StudioHistoryPanel({
   brushSourceAvailability,
 }: StudioHistoryPanelProps) {
   // 표시 목록: 라벨 타임라인(오래된→최신) → 표시 상한 창 → 최신이 위로 오게 뒤집기.
+  const [replayOpen, setReplayOpen] = useState(false);
   const timeline = buildHistoryTimeline(history);
   const { visible, hiddenCount } = sliceHistoryForDisplay(timeline);
   const newestFirst = [...visible].reverse();
@@ -105,15 +132,43 @@ export function StudioHistoryPanel({
           작업 내역
           <span className="font-medium text-fg-3">{history.length}단계</span>
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="작업 내역 닫기"
-          className="grid size-6 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <X size={13} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setReplayOpen((open) => !open)}
+            aria-pressed={replayOpen}
+            className={cx(
+              "inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              replayOpen
+                ? "border-accent bg-accent-soft text-accent"
+                : "border-line text-fg-2 hover:bg-raised hover:text-fg",
+            )}
+          >
+            <Play size={11} aria-hidden />
+            과정 리플레이
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="작업 내역 닫기"
+            className="grid size-6 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <X size={13} />
+          </button>
+        </div>
       </div>
+
+      {replayOpen ? (
+        <div className="border-b border-line/60 p-2">
+          <Suspense fallback={<p className="px-2 py-1 text-xs text-fg-3">과정 리플레이를 준비하고 있어요.</p>}>
+            <LazyStudioProcessReplayBridge
+              history={history}
+              onJumpTo={jump}
+              onClose={() => setReplayOpen(false)}
+            />
+          </Suspense>
+        </div>
+      ) : null}
 
       {/* 단계 목록 — 최신이 위. 현재 이후(다시실행 영역)는 흐리게 표시(포토샵 관례). */}
       <ol aria-label="작업 단계 목록 (최신 순)" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 py-2">

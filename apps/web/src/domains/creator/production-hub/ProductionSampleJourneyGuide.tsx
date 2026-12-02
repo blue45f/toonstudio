@@ -29,7 +29,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
     <section
       data-production-sample-journey="true"
       aria-labelledby="production-sample-journey-title"
-      className="mb-4 rounded-2xl border border-warn/30 bg-gradient-to-r from-warn/10 via-card to-card p-3 sm:p-4"
+      className="mb-4 max-w-full overflow-hidden rounded-2xl border border-warn/30 bg-gradient-to-r from-warn/10 via-card to-card p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-3xl">
@@ -60,7 +60,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
           </Link>
         )}
       </div>
-      <details open={location === "overview"} className="group/steps mt-2">
+      <details open={location === "overview"} className="group/steps mt-2 min-w-0 max-w-full">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-1 text-xs font-bold text-fg-2 outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span>
             {bt("체험 순서 보기", "Show tour steps")}
@@ -72,13 +72,13 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
           </span>
           <ChevronDown className="size-4 transition-transform group-open/steps:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
-        <ol className="mt-1 flex gap-2 overflow-x-auto pb-1" aria-label={bt("체험 순서", "Tour steps")}>
+        <ol className="mt-1 flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto pb-1" aria-label={bt("체험 순서", "Tour steps")}>
           {PRODUCTION_SAMPLE_STEPS.map((step, stepIndex) => {
             const Icon = step.icon;
             const current = stepIndex === index;
             const done = index !== -1 && stepIndex < index;
             return (
-              <li key={step.id} className="min-w-[9.5rem] flex-1">
+              <li key={step.id} className="min-w-[9.5rem] shrink-0 snap-start flex-1">
                 <Link
                   to={step.href}
                   aria-current={current ? "step" : undefined}

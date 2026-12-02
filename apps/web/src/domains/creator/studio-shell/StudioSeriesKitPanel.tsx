@@ -1,5 +1,5 @@
 import { CheckCircle2, Palette, RotateCcw, Save, Type } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
 import {
   validateStudioSeriesKit,
@@ -16,6 +16,45 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
+
+const LazySeriesSceneAssetReusePanel = lazy(async () => {
+  const [panelModule, graphModule] = await Promise.all([
+    import("../StudioSceneAssetReusePanel"),
+    import("../studio-scene-asset-reuse-graph"),
+  ]);
+  return {
+    default: function SeriesSceneAssetReuseBridge({
+      kit,
+    }: {
+      readonly kit: StudioSeriesKit;
+    }) {
+      const graph = useMemo(() => {
+        const componentAssets = kit.components.map((item) => ({
+          id: `kit-component:${item.id}`,
+          name: item.label || item.id,
+          kind: "scene-template" as const,
+          locationId: null,
+        }));
+        const balloonAssets = kit.balloonStyles.map((item) => ({
+          id: `kit-balloon:${item.id}`,
+          name: item.label || item.id,
+          kind: "other" as const,
+          locationId: null,
+        }));
+        const assets = componentAssets.length > 0 ? [...componentAssets, ...balloonAssets] : balloonAssets;
+        const episodes = [{ episodeId: `${kit.projectId}:ep-1`, episodeNumber: 1, title: kit.name }];
+        const uses = assets.map((asset) => ({
+          assetId: asset.id,
+          episodeId: episodes[0]!.episodeId,
+          cutId: null,
+        }));
+        return graphModule.buildSceneAssetReuseGraph({ assets, episodes, uses });
+      }, [kit]);
+
+      return <panelModule.StudioSceneAssetReusePanel graph={graph} />;
+    },
+  };
+});
 
 function numericValue(value: string, fallback: number): number {
   const parsed = Number(value);
@@ -334,6 +373,23 @@ export function StudioSeriesKitPanel({
           onApplyStylePackToSeriesKit={applyDesignPlatformStylePack}
         />
       </div>
+
+      <details className="mt-6 rounded-2xl border border-line bg-panel/55">
+        <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [word-break:keep-all]">
+          {bt("회차별 장면 소재 재사용 대장", "Episode scene asset reuse ledger")}
+        </summary>
+        <div className="border-t border-line p-4">
+          <Suspense
+            fallback={
+              <p className="text-xs text-fg-3">
+                {bt("소재 재사용 대장을 준비하고 있어요.", "Preparing the scene asset reuse ledger.")}
+              </p>
+            }
+          >
+            <LazySeriesSceneAssetReusePanel kit={kit} />
+          </Suspense>
+        </div>
+      </details>
     </section>
   );
 }

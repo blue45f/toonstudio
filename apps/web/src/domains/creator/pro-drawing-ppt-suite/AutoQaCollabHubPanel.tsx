@@ -10,116 +10,32 @@ const LazyAutoQaPixelScannerPanel = lazy(() =>
     default: m.AutoQaPixelScannerPanel,
   })),
 );
-const LazyAutoQaLayoutSpecPanel = lazy(() =>
-  import("../auto-qa-layout-spec/AutoQaLayoutSpecPanel").then((m) => ({
-    default: m.AutoQaLayoutSpecPanel,
-  })),
-);
-const LazyAutoQaContinuityPanel = lazy(() =>
-  import("../auto-qa-continuity/AutoQaContinuityPanel").then((m) => ({
-    default: m.AutoQaContinuityPanel,
-  })),
-);
-const LazyCollabSignoffHubPanel = lazy(() =>
-  import("../collab-signoff-hub/CollabSignoffHubPanel").then((m) => ({
-    default: m.CollabSignoffHubPanel,
-  })),
-);
-const LazyStorySimulpubPanel = lazy(async () => {
-  await import("../story-simulpub-provenance");
-  const m = await import("../story-simulpub-provenance/StudioStorySimulpubPanel");
-  return { default: m.StudioStorySimulpubPanel };
-});
-const LazyVirtualSpaceLivingPanel = lazy(async () => {
-  await import("../virtual-space-living");
-  const m = await import("../virtual-space-living/StudioVirtualSpaceLivingPanel");
-  return { default: m.StudioVirtualSpaceLivingPanel };
-});
-const LazyRenderFarmVcsPanel = lazy(async () => {
-  await import("../distributed-render-semantic-vcs");
-  const m = await import("../distributed-render-semantic-vcs/StudioRenderFarmVcsPanel");
-  return { default: m.StudioRenderFarmVcsPanel };
-});
-const LazyMovingtoonReelsPanel = lazy(async () => {
-  await import("../movingtoon-reels-studio");
-  const m = await import("../movingtoon-reels-studio/StudioMovingtoonReelsPanel");
-  return { default: m.StudioMovingtoonReelsPanel };
-});
-
-const LazyCinematographyPanel = lazy(async () => {
-  await import("../webtoon-cinematography-director");
-  const m = await import("../webtoon-cinematography-director/StudioCinematographyDirectorPanel");
-  return { default: m.StudioCinematographyDirectorPanel };
-});
-const LazyColorScriptPanel = lazy(async () => {
-  await import("../color-script-accessibility-lab");
-  const m = await import("../color-script-accessibility-lab/StudioColorScriptLabPanel");
-  return { default: m.StudioColorScriptLabPanel };
-});
-
-const LazyPanelRhythmPanel = lazy(async () => {
-  await import("../webtoon-panel-rhythm-studio");
-  const m = await import("../webtoon-panel-rhythm-studio/StudioWebtoonPanelRhythmPanel");
-  return { default: m.StudioWebtoonPanelRhythmPanel };
-});
-
-const LazyMobileReaderPanel = lazy(async () => {
-  await import("../mobile-reader-preview-sim");
-  const m = await import("../mobile-reader-preview-sim/StudioMobileReaderPreviewPanel");
-  return { default: m.StudioMobileReaderPreviewPanel };
-});
-const LazyPacingThumbnailPanel = lazy(async () => {
-  await import("../episode-pacing-thumbnail-lab");
-  const m = await import("../episode-pacing-thumbnail-lab/StudioEpisodePacingThumbnailPanel");
-  return { default: m.StudioEpisodePacingThumbnailPanel };
-});
-
-const LazyStudioVisualPinReviewPanel = lazy(async () => {
-  await import("../visual-pin-review-studio");
-  const m = await import("../visual-pin-review-studio/StudioVisualPinReviewPanel");
-  return { default: m.StudioVisualPinReviewPanel };
-});
-const LazyStudioWebtoonAudioCuePanel = lazy(async () => {
-  await import("../webtoon-audio-cue-director");
-  const m = await import("../webtoon-audio-cue-director/StudioWebtoonAudioCuePanel");
-  return { default: m.StudioWebtoonAudioCuePanel };
-});
-
-const LazyStudioBalloonSfxProposerPanel = lazy(async () => {
-  await import("../balloon-sfx-placement-proposer");
-  const m = await import("../balloon-sfx-placement-proposer/StudioBalloonSfxProposerPanel");
-  return { default: m.StudioBalloonSfxProposerPanel };
-});
-
-const LazyStudioModelSheetDriftCoachPanel = lazy(async () => {
-  await import("../crosscut-modelsheet-drift-coach");
-  const m = await import("../crosscut-modelsheet-drift-coach/StudioModelSheetDriftCoachPanel");
-  return { default: m.StudioModelSheetDriftCoachPanel };
-});
-
-const LazyStudioOneLineOrchestratorPanel = lazy(() =>
-  import("../oneline-multi-advisor-chain").then((module) => ({ default: module.StudioOneLineOrchestratorPanel })),
-);
-
-const LazyStudioScrollPacingComposerPanel = lazy(() =>
-  import("../scroll-pacing-tension-composer").then((module) => ({ default: module.StudioScrollPacingComposerPanel })),
-);
-
-const LazyStudioDistributedCrdtSyncPanel = lazy(() =>
-  import("../distributed-crdt-tile-sync").then((module) => ({ default: module.StudioDistributedCrdtSyncPanel })),
-);
-
-const LazyStudioHumanInkLedgerPanel = lazy(() =>
-  import("../human-ink-provenance-ledger").then((module) => ({ default: module.StudioHumanInkLedgerPanel })),
-);
-
-const LazyStudioShaderPrewarmWebCodecsPanel = lazy(() =>
-  import("../shader-prewarm-webcodecs").then((module) => ({ default: module.StudioShaderPrewarmWebCodecsPanel })),
-);
-
-const LazyStudioLoomOfflineCollabPanel = lazy(() =>
-  import("../loom-offline-realtime-collab").then((module) => ({ default: module.StudioLoomOfflineCollabPanel })),
-);
+const loadAutoQaCollabPack = () => import("./auto-qa-collab-panels-pack");
+const LazyAutoQaLayoutSpecPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaLayoutSpecPanel })));
+const LazyAutoQaContinuityPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.AutoQaContinuityPanel })));
+const LazyCollabSignoffHubPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.CollabSignoffHubPanel })));
+const LazyStorySimulpubPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioStorySimulpubPanel })));
+const LazyVirtualSpaceLivingPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVirtualSpaceLivingPanel })));
+const LazyRenderFarmVcsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioRenderFarmVcsPanel })));
+const LazyMovingtoonReelsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMovingtoonReelsPanel })));
+const LazyCinematographyPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioCinematographyDirectorPanel })));
+const LazyColorScriptPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioColorScriptLabPanel })));
+const LazyPanelRhythmPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonPanelRhythmPanel })));
+const LazyMobileReaderPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioMobileReaderPreviewPanel })));
+const LazyPacingThumbnailPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioEpisodePacingThumbnailPanel })));
+const LazyStudioVisualPinReviewPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioVisualPinReviewPanel })));
+const LazyStudioWebtoonAudioCuePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebtoonAudioCuePanel })));
+const LazyStudioBalloonSfxProposerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioBalloonSfxProposerPanel })));
+const LazyStudioModelSheetDriftCoachPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioModelSheetDriftCoachPanel })));
+const LazyStudioOneLineOrchestratorPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioOneLineOrchestratorPanel })));
+const LazyStudioScrollPacingComposerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioScrollPacingComposerPanel })));
+const LazyStudioDistributedCrdtSyncPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioDistributedCrdtSyncPanel })));
+const LazyStudioHumanInkLedgerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioHumanInkLedgerPanel })));
+const LazyStudioShaderPrewarmWebCodecsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioShaderPrewarmWebCodecsPanel })));
+const LazyStudioLoomOfflineCollabPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLoomOfflineCollabPanel })));
+const LazyStudioAiQaCompliancePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioAiQaCompliancePanel })));
+const LazyStudioWebRtcMirrorAndVoicePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebRtcMirrorAndVoicePanel })));
+const LazyStudioLiveLayerSeatDivisionBench = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLiveLayerSeatDivisionBench })));
 
 type QaHubTabId =
   | "loomOfflinePreview"
@@ -144,7 +60,10 @@ type QaHubTabId =
   | "scrollPacing"
   | "distributedTileSync"
   | "humanInkLedger"
-  | "shaderWebCodecs";
+  | "shaderWebCodecs"
+  | "aiQaCompliance"
+  | "webrtcMirrorVoice"
+  | "liveLayerSeatDivision";
 
 const RHYTHM_FOLEY_VISUAL_CARDS: readonly {
   readonly id: string;
@@ -190,6 +109,9 @@ const QA_HUB_TABS: readonly {
   { id: "loomOfflinePreview", labelKo: "오프라인 복구와 협업 예제", labelEn: "Offline Recovery and Collaboration Example" },
   { id: "humanInkLedger", labelKo: "작화 출처 원장 예제", labelEn: "Stroke Provenance Ledger Examples" },
   { id: "shaderWebCodecs", labelKo: "셰이더 준비·영상 인코딩 계획", labelEn: "Shader Preparation and Video Encoding Plans" },
+  { id: "aiQaCompliance", labelKo: "7대 AI 검수 · 글로벌 심의 컴플라이언스", labelEn: "7-Axis AI QA & Global Compliance" },
+  { id: "webrtcMirrorVoice", labelKo: "WebRTC 라이브 미러 · 음성 연출 디렉터", labelEn: "WebRTC Live Mirror & Voice Director" },
+  { id: "liveLayerSeatDivision", labelKo: "실시간 레이어 좌석 분업 벤치", labelEn: "Live Layer Seat Division Bench" },
 ];
 
 const QA_HUB_PINNED_TABS: readonly QaHubTabId[] = [
@@ -249,6 +171,12 @@ function QaHubIcon({ id }: { readonly id: QaHubTabId }) {
       return <Palette size={15} aria-hidden="true" />;
     case "movingtoonReels":
       return <Clapperboard size={15} aria-hidden="true" />;
+    case "aiQaCompliance":
+      return <CheckCircle2 size={15} aria-hidden="true" />;
+    case "webrtcMirrorVoice":
+      return <Music size={15} aria-hidden="true" />;
+    case "liveLayerSeatDivision":
+      return <GitBranch size={15} aria-hidden="true" />;
   }
 }
 
@@ -308,6 +236,9 @@ export function AutoQaCollabHubPanel() {
           {active === "loomOfflinePreview" ? <LazyStudioLoomOfflineCollabPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "humanInkLedger" ? <LazyStudioHumanInkLedgerPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "shaderWebCodecs" ? <LazyStudioShaderPrewarmWebCodecsPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "aiQaCompliance" ? <LazyStudioAiQaCompliancePanel /> : null}
+          {active === "webrtcMirrorVoice" ? <LazyStudioWebRtcMirrorAndVoicePanel /> : null}
+          {active === "liveLayerSeatDivision" ? <LazyStudioLiveLayerSeatDivisionBench /> : null}
         </Suspense>
       </div>
       <details className="rounded-xl border border-line bg-panel p-2.5">

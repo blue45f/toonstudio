@@ -246,17 +246,17 @@ export function MarketHomePage() {
         <div data-market-band="buy">
           <section>
             <div className="border-b border-line bg-canvas">
-              <Container size="wide" className="py-7 sm:py-9 lg:py-12">
-              <div className="grid gap-7 lg:grid-cols-[minmax(0,1.06fr)_minmax(22rem,0.94fr)] lg:items-center lg:gap-12">
+              <Container size="wide" className="py-4 sm:py-9 lg:py-12">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.06fr)_minmax(22rem,0.94fr)] lg:items-center lg:gap-12">
                 <div data-ink-enter="rise" style={{ "--ink-i": 0 } as CSSProperties}>
                   <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
                     <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
                     {t("소재 마켓", "Material market")}
                   </p>
-                  <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl lg:text-4xl">
+                  <h1 className="mt-1.5 text-xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:mt-2.5 sm:text-3xl lg:text-4xl">
                     {t("장면에 필요한 소재", "Materials for your scene")}
                   </h1>
-                  <p className="mt-2.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all] sm:text-base sm:leading-7">
+                  <p className="mt-1.5 max-w-xl text-xs leading-5 text-fg-2 [word-break:keep-all] sm:mt-2.5 sm:text-base sm:leading-7">
                     {t(
                       "배경·브러시·템플릿을 찾고 사용 조건을 확인하세요",
                       "Find backgrounds, brushes and templates, then check their usage conditions",
@@ -264,12 +264,12 @@ export function MarketHomePage() {
                   </p>
 
                   <MarketHomeSearch
-                    className="mt-5 max-w-xl"
+                    className="mt-3 max-w-xl sm:mt-5"
                     queryValue={searchDraft}
                     onQueryChange={setSearchDraft}
                   />
 
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-3">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-3 sm:mt-3 sm:gap-x-4">
                     <Link
                       href="/market/browse"
                       className="ink-arrow inline-flex min-h-11 items-center gap-1.5 rounded-[8px] font-medium text-fg-2 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -292,6 +292,7 @@ export function MarketHomePage() {
                 <div
                   data-ink-enter="panel"
                   style={{ "--ink-i": 1, "--ink-radius": "16px" } as CSSProperties}
+                  className="hidden lg:block"
                 >
                   <MarketMaterialPreview />
                 </div>
@@ -300,7 +301,7 @@ export function MarketHomePage() {
             </div>
           </section>
 
-          <Container size="wide" className="pt-5 sm:pt-6">
+          <Container size="wide" className="pt-3 sm:pt-6">
             <MarketHomePresets
               activeId={activePresetId}
               onSelect={(next) => {
@@ -314,7 +315,7 @@ export function MarketHomePage() {
               role="group"
               aria-label={t("빠른 라이선스·소재 필터", "Quick license and asset filters")}
               data-testid="market-quick-license-filters"
-              className="mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
+              className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x pb-1 [scrollbar-width:none] sm:mt-3 sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               {MARKET_QUICK_FILTERS.map((chip) => {
                 const active = quickFilterId === chip.id;
@@ -335,7 +336,7 @@ export function MarketHomePage() {
                       setBeginnerGoalId(null);
                     }}
                     className={cn(
-                      "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                      "inline-flex min-h-11 min-w-11 shrink-0 snap-start items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border px-3 py-1.5 text-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                       active
                         ? "border-accent/65 bg-accent-soft font-medium text-fg"
                         : "border-line bg-panel/60 font-normal text-fg-2 hover:border-line-strong hover:text-fg",
@@ -354,22 +355,15 @@ export function MarketHomePage() {
               onSelectGoal={handleSelectBeginnerGoal}
               onClearGoal={handleClearBeginnerGoal}
             />
-
-            <VibrantPageIdentityBanner
-              pageId="market"
-              compact
-              activeStep={1}
-              className="mt-4"
-            />
           </Container>
 
-          <Container size="wide" className="pb-10 pt-7 sm:pb-12 sm:pt-8">
+          <Container size="wide" className="pb-10 pt-4 sm:pb-12 sm:pt-8">
             <div className="flex items-baseline justify-between gap-3">
               <div>
                 <h2 data-ink="line" className="text-base font-semibold text-fg [word-break:keep-all] sm:text-lg">
                   {t("최근 공유", "Recently shared")}
                 </h2>
-                <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">
+                <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all] sm:mt-2">
                   {t(
                     "최근 공개된 리소스를 실제 미리보기와 함께 확인해요",
                     "Browse recently published resources with real previews",
@@ -465,7 +459,7 @@ export function MarketHomePage() {
                   key={`${activePresetId}-${quickFilterId}`}
                   aria-busy={latest.loading || undefined}
                   data-ink-stagger="panel"
-                  className="ink-cascade mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+                  className="ink-cascade mt-3 grid grid-cols-2 gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
                 >
                   {latest.loading && latest.items.length === 0
                     ? Array.from({ length: 8 }, (_, index) => (
@@ -550,6 +544,13 @@ export function MarketHomePage() {
                 ) : null}
               </>
             )}
+
+            <VibrantPageIdentityBanner
+              pageId="market"
+              compact
+              activeStep={1}
+              className="mt-8"
+            />
           </Container>
 
           <Container size="wide" className="pb-6">

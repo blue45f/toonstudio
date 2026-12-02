@@ -297,7 +297,7 @@ export function DeckPresenterPanel({
 
       {isAtlasTrack ? (
         <div className="grid gap-3 rounded-2xl border border-line bg-card/80 p-4">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-fg-3">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
             <Layers size={14} aria-hidden="true" />
             {bi("도감 카드", "Atlas card")}
             <span className="ml-auto font-display tabular-nums">
@@ -328,7 +328,7 @@ export function DeckPresenterPanel({
       ) : null}
 
       <div className="rounded-2xl border border-accent/30 bg-accent-soft/20 p-4">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-accent">{bi("발표자 노트", "Speaker notes")}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.08em] text-accent">{bi("발표자 노트", "Speaker notes")}</p>
         <p className="mt-2 whitespace-pre-line text-sm leading-7 text-fg">{slide.notes}</p>
         {slide.question ? (
           <p className="mt-3 rounded-xl border border-line bg-card/80 p-3 text-sm font-bold leading-6 text-fg">
@@ -339,7 +339,7 @@ export function DeckPresenterPanel({
 
       {slide.relatedAtlas?.length && onOpenAtlas ? (
         <div className="rounded-2xl border border-line bg-card/80 p-4">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-fg-3">{bi("질문이 나오면 열 도감 카드", "Atlas cards for likely questions")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-fg-3">{bi("질문이 나오면 열 도감 카드", "Atlas cards for likely questions")}</p>
           <ul className="mt-3 grid gap-2">
             {slide.relatedAtlas.map((card) => (
               <li key={card.id}>
@@ -360,7 +360,7 @@ export function DeckPresenterPanel({
 
       {slide.demoSteps?.length ? (
         <div className="rounded-2xl border border-line bg-card/80 p-4">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-fg-3">{bi("데모와 대체 경로", "Demo and fallback")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-fg-3">{bi("데모와 대체 경로", "Demo and fallback")}</p>
           <ol className="mt-3 grid gap-3">
             {slide.demoSteps.map((step, stepIndex) => (
               <li key={`${step.href}-${step.action}`} className="grid gap-1 text-sm leading-6">
@@ -379,7 +379,7 @@ export function DeckPresenterPanel({
       ) : null}
 
       <div className="rounded-2xl border border-line bg-card/80 p-4">
-        <p className="flex items-center justify-between gap-2 text-xs font-black uppercase tracking-[0.12em] text-fg-3">
+        <p className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
           {bi("다음 슬라이드", "Next slide")}
           {next ? <span className="font-display tabular-nums">{index + 2} / {model.slides.length}</span> : null}
         </p>

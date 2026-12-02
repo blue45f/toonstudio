@@ -23,7 +23,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "FACS 18-AU 캐릭터 표정 블렌더 & 대사-표정 감정 톤 감사기",
       capabilitySummaryKo: "18-AU 해부학 상충 해소 · 대사-표정 극성 불일치 자동 교정 · SHA-256",
       async execute() {
-        const wave153 = await import("../wasm64-wave153-facial-expression-facs-blender-and-tone-auditor");
+        const wave153 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave153-facial-expression-facs-blender-and-tone-auditor"]);
         const rawPanels = [
           {
             panelId: "p1",
@@ -61,7 +61,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "웹툰 3개국어 시각 접근성 Alt-Text · 장면 해설 & KWCAG 감사기",
       capabilitySummaryKo: "KWCAG 2.2 · WCAG 2.2 AA · EAA 3개국어 중복 생략 Alt·ARIA 그래프",
       async execute() {
-        const wave154 = await import("../wasm64-wave154-accessible-webtoon-alt-scene-description-compiler");
+        const wave154 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave154-accessible-webtoon-alt-scene-description-compiler"]);
         const episode = {
           episodeId: "hub-ep154",
           seriesTitleKo: "허브 접근성 시리즈",
@@ -153,7 +153,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "다중 DCC 레이어 블렌드모드 호환성 변환기 & 손실 위험 감사기",
       capabilitySummaryKo: "5종 DCC 18블렌드모드 OKLab ΔE 근사 최적화 · 래스터화·색심도 감사",
       async execute() {
-        const wave155 = await import("../wasm64-wave155-cross-dcc-layer-blend-compatibility-translator");
+        const wave155 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave155-cross-dcc-layer-blend-compatibility-translator"]);
         const result = wave155.translateDccLayerTree({
           documentId: "hub-dcc-155",
           documentTitleKo: "허브 CSP→PSD 호환 진단",
@@ -203,7 +203,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "웹툰 효과음(SFX) Coons 패치 워프 & 배경 대비 다중 아웃라인 솔버",
       capabilitySummaryKo: "야코비안 접힘 0건 · 혼재 액션 배경 WCAG >=4.5:1 이중 링 · WGSL",
       async execute() {
-        const wave156 = await import("../wasm64-wave156-sfx-envelope-warp-and-contrast-outline-solver");
+        const wave156 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave156-sfx-envelope-warp-and-contrast-outline-solver"]);
         const preset = wave156.createSfxEnvelopePreset("perspective-recede");
         const foldAudit = wave156.auditCoonsPatchFoldOver(preset);
         const warped = wave156.warpSfxTextToEnvelope("콰아아앙!", { envelope: preset });
@@ -242,7 +242,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "카메라 화각 압축 · 피사계 심도(CoC) & 관절 잘림 방지 샷 디렉터",
       capabilitySummaryKo: "18~200mm 배경 압축 · 박렌즈 DoF · 관절 절단 0건 삼분할 리프레이밍",
       async execute() {
-        const wave157 = await import("../wasm64-wave157-shot-framing-rule-of-thirds-and-focal-compression-director");
+        const wave157 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave157-shot-framing-rule-of-thirds-and-focal-compression-director"]);
         const subject = wave157.createStandingSubjectLandmarks({
           centerX: 0.5,
           crownY: 0.08,
@@ -282,7 +282,7 @@ export function createWave153To158ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "로컬 OPFS/SQLite 바이너리 WAL(CRC-32C) 크래시 복구 & 할당량 압축기",
       capabilitySummaryKo: "Castagnoli CRC-32C 끝단 잘림 복구 · 상태 동치 압축 · 미동기화 원고 절대 보호",
       async execute() {
-        const wave158 = await import("../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor");
+        const wave158 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave158-opfs-wal-crash-recovery-and-quota-compactor"]);
         const res = wave158.runOpfsWalCrashRecoveryAndQuotaPlan(
           wave158.createSampleOpfsWalRecoveryScenario(),
         );

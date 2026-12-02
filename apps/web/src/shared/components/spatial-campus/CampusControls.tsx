@@ -23,14 +23,14 @@ function CampusControlsView({ campus, compact }: { readonly campus: CampusContex
   const mapCaption = locale === "ko" ? "공간 지도" : "Campus";
   const openMapLabel = locale === "ko" ? "공간 지도 열기" : "Open campus map";
   const modes: readonly [CampusMode, string, string][] = [["scene", "공간", "Space"], ["task", "업무", "Task"], ["focus", "집중", "Focus"]];
-  return <div className="campus-controls" data-campus-controls={compact ? "compact" : "full"}>
-    <button ref={trigger} type="button" className="campus-control" onClick={() => setOpen(true)}
+  return <div className="campus-controls" data-campus-controls={compact ? "compact" : "full"} data-campus-compact-bar="true">
+    <button ref={trigger} type="button" className="campus-control min-h-11" onClick={() => setOpen(true)}
       aria-haspopup="dialog" aria-expanded={open} title={districtLabel} aria-label={compact ? openMapLabel : `${districtLabel} · ${openMapLabel}`}>
       <Map size={18} aria-hidden="true" /><span>{mapCaption}</span>
     </button>
     {!compact && campus.binding.surface === "room" && campus.privacySensitive ? <button
       type="button"
-      className="campus-control campus-privacy-toggle"
+      className="campus-control campus-privacy-toggle min-h-11"
       aria-pressed={campus.privacyMode}
       aria-label={locale === "ko"
         ? campus.privacyMode ? "개인 화면 보기" : "공개 화면 모드 켜기"
@@ -43,7 +43,7 @@ function CampusControlsView({ campus, compact }: { readonly campus: CampusContex
         : campus.privacyMode ? "Reveal" : "Privacy"}</span>
     </button> : null}
     {!compact ? <details className="campus-view-options">
-      <summary className="campus-control">{locale === "ko" ? "보기 설정" : "View settings"} · {modes.find(([mode]) => mode === campus.mode)?.[locale === "ko" ? 1 : 2]}</summary>
+      <summary className="campus-control min-h-11">{locale === "ko" ? "보기 설정" : "View settings"} · {modes.find(([mode]) => mode === campus.mode)?.[locale === "ko" ? 1 : 2]}</summary>
       <div className="campus-view-options-body">
     {!compact && <><label className="sr-only" htmlFor={id}>{locale === "ko" ? "장소 바로 이동" : "Change place"}</label>
       <select id={id} className="campus-control" value={campus.district.id} onChange={(event) => {

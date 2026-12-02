@@ -346,8 +346,22 @@ export function StudioCompetitorBenchmarkPage() {
         {/* 3. 브러시 · 필터 · 드로잉 · 실시간 협업 · 3D 셰이퍼 5대 심층 도표 비교 (Magma Studio 포함 8종) */}
         <DeepDomainCompareTabsSection locale={locale} />
 
-        {/* 3-B. 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
-        <EcosystemBenchmarkVisualDeck locale={locale} />
+        {/* 3-B. 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 (필요 시 펼침) */}
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "생태계 25개 도구 시각화 데크 펼쳐 보기"
+                : "Expand 25-tool ecosystem visual deck"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "심화 비교" : "Deep dive"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <EcosystemBenchmarkVisualDeck locale={locale} />
+          </div>
+        </details>
 
         {/* 4. 라이브 브라우저 하드웨어 & 차세대 API 신호등 */}
         <section
@@ -475,6 +489,7 @@ export function StudioCompetitorBenchmarkPage() {
           {activePersona ? (
             <article
               data-testid={`benchmark-persona-spotlight-${activePersona.id}`}
+              data-vt-stage="bench-persona"
               className="ts-showcase-stage rounded-3xl border border-accent/50 bg-panel p-5 sm:p-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -550,6 +565,7 @@ export function StudioCompetitorBenchmarkPage() {
           <div
             role="tabpanel"
             data-testid={`benchmark-axis-panel-${activeAxis.id}`}
+            data-vt-stage="bench-matrix"
             className="ts-showcase-stage rounded-3xl border border-line bg-panel p-5 sm:p-6"
           >
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 pb-4">
@@ -656,14 +672,42 @@ export function StudioCompetitorBenchmarkPage() {
           </div>
         </section>
 
-        {/* 6. 브러시·필터 58종 경쟁사 대조 · 실측 성능 · 3D 셰이퍼 돌파 로드맵 */}
-        <StudioBrushFilterMatrixSection locale={locale} />
+        {/* 6. 브러시·필터 58종 경쟁사 대조 · 실측 성능 · 3D 캐릭터 스컬프터 로드맵 (필요 시 펼침) */}
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "브러시·필터 58종 상세 대조표 펼쳐 보기"
+                : "Expand 58-brush & filter comparison matrix"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "58종 명세" : "58 items"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <StudioBrushFilterMatrixSection locale={locale} />
+          </div>
+        </details>
 
         {/* 7. 저장소 구현 4대 핵심 아키텍처 */}
         <StudioNextGenInnovationsStrip locale={locale} />
 
-        {/* 7-B. UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 */}
-        <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
+        {/* 7-B. UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 (필요 시 펼침) */}
+        <details className="group rounded-3xl border border-line bg-panel/70 p-4 sm:p-5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden sm:text-base">
+            <span>
+              {locale === "ko"
+                ? "UI/UX 6대 축 비교와 시각 검수 기준 펼쳐 보기"
+                : "Expand 6-axis UI/UX comparison & visual craft audit"}
+            </span>
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+              {locale === "ko" ? "UI/UX 상세" : "UI/UX details"}
+            </span>
+          </summary>
+          <div className="mt-5">
+            <UiUxDesignComparisonSection locale={locale} />
+          </div>
+        </details>
 
         {/* 8. 관련 허브 이동 */}
         <nav

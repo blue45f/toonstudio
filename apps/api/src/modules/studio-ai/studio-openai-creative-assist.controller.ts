@@ -16,6 +16,9 @@ import {
 
 import { StudioLoraEligibilityDto } from "./studio-lora-eligibility.dto";
 import {
+  StudioFreeAiWeightedScheduler,
+} from "./openai-assist/studio-free-ai-weighted-scheduler";
+import {
   StudioLoraGpuQuotaGuard,
   type LoraAdmissionResult,
   type LoraGpuAdmissionRequest,
@@ -140,12 +143,38 @@ export class StudioFreeAiController {
     @Optional()
     @Inject(StudioLoraGpuQuotaGuard)
     private readonly loraGpuQuotaGuard?: StudioLoraGpuQuotaGuard,
-  ) {}
+    @Optional()
+    @Inject(StudioFreeAiWeightedScheduler)
+    private readonly weightedScheduler?: StudioFreeAiWeightedScheduler,
+  ) {
+    if (
+      this.weightedScheduler
+      && typeof this.assistService.bindWeightedScheduler === "function"
+    ) {
+      this.assistService.bindWeightedScheduler(this.weightedScheduler);
+    }
+  }
 
   @Get("free-quota-status")
   @Header("Cache-Control", "no-store, max-age=0")
   freeQuotaStatus() {
     return this.assistService.freeQuotaStatus();
+  }
+
+  /** 읽기 전용 9-Pool 무료 AI 가중 분산 스케줄러·서킷 브레이커 상태 조회 (`GET /api/studio/ai/scheduler-status`). */
+  @Get("scheduler-status")
+  @Header("Cache-Control", "no-store, max-age=0")
+  schedulerStatus() {
+    if (this.weightedScheduler) {
+      const quotaReport = this.assistService.freeQuotaStatus();
+      return {
+        ...this.weightedScheduler.getPoolStatus(quotaReport.providers),
+        ...(typeof this.assistService.responseCacheStats === "function"
+          ? { cache: this.assistService.responseCacheStats() }
+          : {}),
+      };
+    }
+    return this.assistService.schedulerStatus();
   }
 
   /** 읽기 전용 6중 LoRA GPU 과금 방어 정책·한도·잠금 상태 조회 (`GET /api/studio/ai/lora-quota-status`). */

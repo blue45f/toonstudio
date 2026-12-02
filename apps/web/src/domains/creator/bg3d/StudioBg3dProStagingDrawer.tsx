@@ -53,6 +53,90 @@ const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
   })),
 );
 
+const LazyStudioMultiObjectDeck = lazy(async () => {
+  const [panelMod, layoutMod] = await Promise.all([
+    import("../StudioMultiObjectPanel"),
+    import("../studio-multi-object-layout"),
+  ]);
+  return {
+    default: function MultiObjectDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
+      const manager = useMemo(() => new layoutMod.StudioMultiObjectLayoutManager(), []);
+      const [objects, setObjects] = useState(() => manager.getAllObjects());
+      const sync = () => setObjects([...manager.getAllObjects()]);
+      return (
+        <panelMod.StudioMultiObjectPanel
+          objects={objects}
+          onObjectsChange={(next) => setObjects(next)}
+          onDuplicate={(id) => {
+            manager.duplicateObject(id);
+            sync();
+            onStatusMessage("3D 소품을 복제했어요.");
+          }}
+          onRemove={(id) => {
+            manager.removeObject(id);
+            sync();
+            onStatusMessage("3D 소품을 제거했어요.");
+          }}
+          onSnapToFloor={(id) => {
+            manager.snapToFloor(id);
+            sync();
+            onStatusMessage("3D 소품을 바닥에 접지했어요.");
+          }}
+          onApplyRoomPreset={(presetId) => {
+            const loaded = manager.loadPreset(presetId);
+            setObjects([...loaded]);
+            onStatusMessage(`룸 레이아웃 프리셋을 불러왔어요 (${loaded.length}개 소품).`);
+          }}
+          onAddCatalogProp={(propId) => {
+            manager.addCatalogProp(propId);
+            sync();
+            onStatusMessage(`카탈로그 소품(${propId})을 배치했어요.`);
+          }}
+        />
+      );
+    },
+  };
+});
+
+const LazyStudioSceneAssemblyDeck = lazy(async () => {
+  const [panelMod, bgMod] = await Promise.all([
+    import("../scene-assembly/StudioSceneAssemblyPanel"),
+    import("../studio-bg-scenes"),
+  ]);
+  return {
+    default: function SceneAssemblyDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
+      const catalog = useMemo(
+        () =>
+          bgMod.BG_SCENES.slice(0, 12).map((scene) => ({
+            id: `bg:${scene.id}`,
+            title: scene.label,
+            kind: "background" as const,
+            keywords: [scene.genre, scene.label],
+            src: scene.imgSrc,
+            svg: scene.svg,
+            width: scene.width ?? 720,
+            height: scene.height ?? 1080,
+          })),
+        [],
+      );
+      return (
+        <panelMod.StudioSceneAssemblyPanel
+          catalog={catalog}
+          characterNames={["서연", "도윤"]}
+          onApply={(result) => {
+            onStatusMessage(`장면 초안 조립 완료: 요소 ${result.seeds.length}개 · 이미지 ${result.images.length}건`);
+          }}
+        />
+      );
+    },
+  };
+});
+
+const LazyStudio3dModelingNprPanel = lazy(async () => {
+  const mod = await import("../studio-3d-modeling-npr-pipeline");
+  return { default: mod.Studio3dModelingNprPanel };
+});
+
 export interface StudioBg3dProStagingDrawerProps {
   readonly axis180Locked: boolean;
   readonly axisSide: AxisHalfPlaneSide;
@@ -263,6 +347,9 @@ export function StudioBg3dProStagingDrawer({
 }: StudioBg3dProStagingDrawerProps) {
   const [compositeStageOpen, setCompositeStageOpen] = useState(false);
   const [modelingProOpen, setModelingProOpen] = useState(false);
+  const [multiObjectOpen, setMultiObjectOpen] = useState(false);
+  const [sceneAssemblyOpen, setSceneAssemblyOpen] = useState(false);
+  const [nprPipelineOpen, setNprPipelineOpen] = useState(false);
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
   const [characterRecord, setCharacterRecord] = useState<CharacterInstanceRecord>(DEFAULT_USER_CHARACTER);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
@@ -572,6 +659,59 @@ export function StudioBg3dProStagingDrawer({
               <DccModelerHandoffLink className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent">
                 정밀 모델러 (/studio/3d/dcc/model) 열기
               </DccModelerHandoffLink>
+            </div>
+          ) : null}
+        </details>
+      </div>
+
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setMultiObjectOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>다중 3D 소품 배치 · 룸 프리셋</span>
+            <span className="text-xs text-fg-3">바닥 스냅·복제</span>
+          </summary>
+          {multiObjectOpen ? (
+            <div className="border-t border-line p-2.5">
+              <Suspense fallback={<p className="text-xs text-fg-3">다중 오브젝트 배치 패널을 불러오는 중이에요…</p>}>
+                <LazyStudioMultiObjectDeck onStatusMessage={onStatusMessage} />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setSceneAssemblyOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>문장 기반 장면 초안 자동 조립</span>
+            <span className="text-xs text-fg-3">배경·캐릭터 매칭</span>
+          </summary>
+          {sceneAssemblyOpen ? (
+            <div className="border-t border-line p-2.5">
+              <Suspense fallback={<p className="text-xs text-fg-3">장면 조립 패널을 불러오는 중이에요…</p>}>
+                <LazyStudioSceneAssemblyDeck onStatusMessage={onStatusMessage} />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setNprPipelineOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>3D 모델링 · 웹툰 등방 외곽선 NPR</span>
+            <span className="text-xs text-fg-3">키트배시·멀티컷</span>
+          </summary>
+          {nprPipelineOpen ? (
+            <div className="border-t border-line p-2.5">
+              <Suspense fallback={<p className="text-xs text-fg-3">3D 모델링 NPR 파이프라인을 불러오는 중이에요…</p>}>
+                <LazyStudio3dModelingNprPanel />
+              </Suspense>
             </div>
           ) : null}
         </details>

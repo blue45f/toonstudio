@@ -69,9 +69,9 @@
   --ink-radius: 16px;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: start;
+  gap: 12px;
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--color-line);
@@ -142,9 +142,11 @@
 }
 
 .create-start-choice-media {
-  display: none;
+  display: block;
   position: relative;
-  min-height: 124px;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
   border: 1px solid var(--color-line);
   border-radius: 10px;
   background: var(--color-canvas);
@@ -160,6 +162,7 @@
 }
 
 .create-start-choice-tool.studio-tool-art {
+  display: none;
   --studio-tool-art-size: clamp(52px, 6.5vw, 84px);
   position: absolute;
   right: 8px;
@@ -447,6 +450,7 @@
   :root[data-design-theme] .route-stage .create-start-choice,
   .create-start-choice {
     grid-template-columns: minmax(0, 1.12fr) minmax(156px, 0.88fr);
+    align-items: stretch;
     min-height: 224px;
     padding: 20px;
     gap: 16px;
@@ -455,6 +459,13 @@
 
   .create-start-choice-media {
     display: block;
+    width: auto;
+    height: auto;
+    min-height: 124px;
+  }
+
+  .create-start-choice-tool.studio-tool-art {
+    display: inline-flex;
   }
 
   .create-start-choice h2 {
@@ -496,6 +507,22 @@
   .create-start-quick-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
     align-items: stretch;
+  }
+}
+
+@media (max-width: 767px) {
+  .create-start-page[data-page-container] {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .create-start-choice-action {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .create-start-section-nav {
+    margin-top: 20px;
+    padding-top: 16px;
   }
 }
 

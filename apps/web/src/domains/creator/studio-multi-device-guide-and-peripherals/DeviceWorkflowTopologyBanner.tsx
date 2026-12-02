@@ -21,8 +21,9 @@ export function DeviceWorkflowTopologyBanner({
 }) {
   return (
     <section
+      id="devices-focus-filters"
       aria-label="보조 기기 연결 흐름과 보기 필터"
-      className="mt-5 rounded-xl border border-line bg-panel p-4"
+      className="mt-5 scroll-mt-20 rounded-xl border border-line bg-panel p-4"
     >
       <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-center">
         <div className="flex items-start gap-2.5 rounded-lg border border-line bg-card p-3">
@@ -70,7 +71,7 @@ export function DeviceWorkflowTopologyBanner({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3" role="group" aria-label="기기 종류별 집중 보기">
+      <div className="mt-3 flex scroll-mt-20 flex-wrap items-center gap-2 border-t border-line pt-3" role="group" aria-label="기기 종류별 집중 보기">
         <span className="mr-1 text-xs font-medium text-fg-3 [word-break:keep-all]">집중 보기:</span>
         {FOCUS_TABS.map((tab) => {
           const active = focusGroup === tab.id;
@@ -80,7 +81,7 @@ export function DeviceWorkflowTopologyBanner({
               type="button"
               aria-pressed={active}
               onClick={() => onSelectGroup(tab.id)}
-              className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color] duration-150 ${
+              className={`min-h-11 min-w-11 rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color] duration-150 ${
                 active
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"

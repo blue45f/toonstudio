@@ -181,8 +181,7 @@ export class IncidentAlertsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async getStatus(): Promise<IncidentStatusSnapshot> {
-    const now = Date.now();
+  async getStatus(now = Date.now()): Promise<IncidentStatusSnapshot> {
     const [open, recent] = await Promise.all([
       this.store.listUnresolved(),
       this.store.listRecent(10),

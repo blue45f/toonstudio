@@ -125,11 +125,11 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
-          ? "w-full min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap"
-          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur",
+          ? "w-full min-w-0 flex-wrap gap-y-1.5"
+          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
       )}
     >
-      <div role="group" aria-label="카메라 프리셋" className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-initial md:flex-wrap md:overflow-visible md:pr-0">
+      <div role="group" aria-label="카메라 프리셋" className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible">
         {presets.map((preset) => (
           <button
             key={preset.id}
@@ -139,7 +139,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
             className={cn(
-              "min-h-11 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
               preset.id === activeCameraId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
               "disabled:cursor-not-allowed disabled:opacity-40",

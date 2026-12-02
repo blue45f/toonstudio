@@ -31,6 +31,7 @@ import {
   mirrorCameraAcrossAxis,
   serializeThreeJsCameraRig,
 } from "./camera-lens-blocking-engine";
+import { runDirectorOpticsCheck } from "./camera-director-optics-check";
 import type { CameraCutSpec, CinemaFocalLengthMm, CutOpticalAnalysis, StageActor } from "./types";
 
 export interface StudioCameraLensBlockingPanelProps {
@@ -108,6 +109,7 @@ export function StudioCameraLensBlockingPanel({
   const [selectedCutId, setSelectedCutId] = useState<string>(initialPreset.cuts[0]?.id ?? "");
   const [showRigJson, setShowRigJson] = useState<boolean>(false);
   const [noticeText, setNoticeText] = useState<string>("");
+  const [opticsCheckBusy, setOpticsCheckBusy] = useState<boolean>(false);
 
   const activePreset = findCameraBlockingPresetById(selectedPresetId);
 
@@ -199,6 +201,21 @@ export function StudioCameraLensBlockingPanel({
     setNoticeText(`threejs-camera-rig-${activePreset.id}.json 파일을 저장했어요.`);
   };
 
+  const handleRunDirectorOpticsCheck = (): void => {
+    setOpticsCheckBusy(true);
+    try {
+      const res = runDirectorOpticsCheck({
+        dutchTensionScore: selectedAnalysis?.dutchTensionScore ?? 30,
+        focalLengthMm: selectedCut?.focalLengthMm ?? 50,
+      });
+      setNoticeText(
+        `연출 광학 점검 완료 · 등신비 ${res.canonValid ? "정상" : "확인"} · 관절가드 ${res.swingClamped ? "작동" : "안전"} · ${Math.round(res.keyKelvin)}K · 수평화각 ${res.horizontalFovDeg.toFixed(1)}° · 역경직 ${res.hitStopCount}건`,
+      );
+    } finally {
+      setOpticsCheckBusy(false);
+    }
+  };
+
   const actorA =
     activePreset.actors.find((a) => a.id === report.lineOfAction.actorAId) ?? activePreset.actors[0];
   const actorB =
@@ -255,6 +272,10 @@ export function StudioCameraLensBlockingPanel({
           <button type="button" onClick={handleDownloadRigJson} className={BTN_OUTLINE}>
             <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>리그 저장</span>
+          </button>
+          <button type="button" data-testid="camera-director-optics-check-btn" disabled={opticsCheckBusy} onClick={handleRunDirectorOpticsCheck} className={BTN_OUTLINE}>
+            <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{opticsCheckBusy ? "광학 점검 중…" : "광학·조명 점검"}</span>
           </button>
           <button type="button" onClick={handleReset} className={BTN_OUTLINE}>
             <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

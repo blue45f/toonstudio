@@ -465,7 +465,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         aria-label="가장자리 브러시 퀵 슬라이더"
         data-studio-edge-quick-sliders="true"
         className={cn(
-          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-line bg-panel/90 p-1.5 shadow-[var(--atelier-elevation-dock)] backdrop-blur-sm",
+          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-line bg-panel/90 p-1.5 shadow-[var(--atelier-elevation-dock)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]",
           handedness === "left" ? "right-2" : "left-2",
         )}
       >

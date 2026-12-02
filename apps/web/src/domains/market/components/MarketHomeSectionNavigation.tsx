@@ -58,13 +58,13 @@ export function MarketHomeSectionNavigation({ section }: { readonly section: Mar
           </header>
         ) : null}
 
-        <nav aria-label={navLabel} className="py-2 sm:py-0">
-          <label className="flex flex-col gap-1.5 text-xs font-medium text-fg-2 sm:hidden">
-            <span>{navLabel}</span>
+        <nav aria-label={navLabel} className="py-1.5 sm:py-0">
+          <label className="flex items-center justify-between gap-2.5 text-xs font-medium text-fg-3 sm:hidden">
+            <span className="shrink-0 whitespace-nowrap">{navLabel}</span>
             <select
               aria-label={navLabel}
               value={section}
-              className="h-11 min-h-11 w-full rounded-[8px] border border-line bg-card px-3 py-0 text-sm leading-tight text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="h-11 min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 py-0 text-sm font-medium leading-tight text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               onChange={(event) => {
                 const target = event.target.value as MarketHomeSection;
                 navigate(hrefFor(target), { state: location.state });

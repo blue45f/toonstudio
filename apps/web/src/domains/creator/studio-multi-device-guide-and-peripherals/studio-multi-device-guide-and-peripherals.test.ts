@@ -430,6 +430,11 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
     expect(received.some((cmd) => cmd.kind === "layer-opacity-delta")).toBe(true);
 
     // Progressive VRM / LipSync / Face-Lock disclosure updates live when interacted with
+    fireEvent.click(screen.getByRole("button", { name: "카메라 · 립싱크" }));
+    expect(container.querySelector('[data-devices-vrm-focus-banner="true"]')?.textContent).toContain("카메라 · 립싱크 집중 보기");
+    const resetAllBtn = screen.getByRole("button", { name: "전체 5종 기기 다시 보기" });
+    fireEvent.click(resetAllBtn);
+    expect(container.querySelector('[data-devices-vrm-focus-banner="true"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "윙크" }));
     expect(screen.getByText(/스냅 결과:/u).textContent).toContain("윙크");
     const jawSlider = screen.getByLabelText(/작화 비율 유지 점검/u);

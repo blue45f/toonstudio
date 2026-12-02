@@ -310,7 +310,7 @@ export function AppShell({
           </a>
         ) : null}
         {immersiveVirtualExperience ? null : header}
-        {normalizedPath !== "/watch" && !protectedCampus ? (
+        {normalizedPath !== "/watch" && !protectedCampus && !isStudioWorkspaceRoutePathname(pathname) ? (
           <aside
             data-watch-global-jump="true"
             aria-label="스마트워치 컴패니언 바로가기"

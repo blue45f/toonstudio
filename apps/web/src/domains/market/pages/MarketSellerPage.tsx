@@ -1,5 +1,5 @@
 import { ArrowUpRight, Calculator, PackageCheck, Store, Wand2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
@@ -31,11 +31,17 @@ import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import {
   useDocumentTitle,
   useMetaDescription,
 } from "@/shared/seo/use-document-title";
+
+const LazyStudioMarketplaceSellerPanel = lazyRetry(
+  () => import("@/domains/creator/public/marketplace-seller-panel").then((m) => ({ default: m.StudioMarketplaceSellerPanel })),
+  "StudioMarketplaceSellerPanel",
+);
 
 /** 오늘 자정 기준 D-day — 마감 규칙(③)의 daysUntil은 표면이 오늘 기준으로 계산해 넘긴다(now-card-model 계약). */
 function daysUntilFromToday(iso: string): number {
@@ -77,6 +83,7 @@ export function MarketSellerPage() {
     return `${location.pathname}?${params}${target.hash}`;
   }
   const [revision, setRevision] = useState(0);
+  const [studioDraftOpen, setStudioDraftOpen] = useState(false);
   const [simPriceKrw, setSimPriceKrw] = useState(15_000);
   const [simTier, setSimTier] = useState<CreatorTier>("standard-creator");
   const [simBoostTipKrw, setSimBoostTipKrw] = useState(0);
@@ -450,6 +457,28 @@ export function MarketSellerPage() {
         )}
       </section>
       </div>
+      <details
+        data-testid="market-seller-studio-submission-disclosure"
+        className="mt-6 rounded-2xl border border-line bg-panel p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setStudioDraftOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setStudioDraftOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("스튜디오 소재 제출 초안 · 파일 무결성 점검", "Studio asset submission draft · File integrity check")}</span>
+          <span className="font-mono text-xs text-fg-3">{bt("SHA-256 · 제출 요건 확인", "SHA-256 · Readiness check")}</span>
+        </summary>
+        {studioDraftOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("스튜디오 소재 제출 패널을 여는 중…", "Opening studio submission panel…")}</p>}>
+              <LazyStudioMarketplaceSellerPanel sellerId={viewerId ?? "local-seller"} />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       <SiteDisclosure title={bt("판매자 안내 · 마켓 이동", "Seller guide and market navigation")} className="mt-5">
       <MarketNavHeader />
       <MarketSectionArtBanner />

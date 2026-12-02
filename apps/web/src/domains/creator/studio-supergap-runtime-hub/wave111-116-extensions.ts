@@ -1,10 +1,10 @@
 /**
- * Wave 111~116 초격차 확장 서브시스템 동적 로더 (`wave111-116-extensions`).
+ * Wave 111~116 통합 확장 서브시스템 동적 로더 (`wave111-116-extensions`).
  *
  * - 모든 Wave 111~116 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave111To116Extensions()`를 통해 총 55개 라이브 초격차 엔진(Wave 54~116 + Wave 71 네이티브 데몬)을
- *   단일 `/studio` 초격차 런타임 허브에 통합한다.
+ * - `registerWave111To116Extensions()`를 통해 총 55개 라이브 엔진(Wave 54~116 + Wave 71 네이티브 데몬)을
+ *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
 import type {
@@ -14,7 +14,7 @@ import type {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-/** Wave 111~116 초격차 서브시스템 6종 동적 확장 정의를 생성한다. */
+/** Wave 111~116 통합 서브시스템 6종 동적 확장 정의를 생성한다. */
 export function createWave111To116ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
@@ -23,7 +23,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "2D 실루엣 노멀장 · 접촉 AO · 프레넬 림라이트 추출기",
       capabilitySummaryKo: "Meijster 정확 EDT · 3종 베벨 법선장 · 다중 접촉 AO·림라이트 WGSL",
       async execute() {
-        const wave111 = await import("../wasm64-wave111-2d-normal-contact-ao-and-rimlight-extractor");
+        const wave111 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave111-2d-normal-contact-ao-and-rimlight-extractor"]);
         const w = 29;
         const circleMask = new Uint8Array(w * w);
         const bangsMask = new Uint8Array(w * w);
@@ -62,7 +62,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "화선지 이방성 모세관 발묵·파묵·갈필 수묵 시뮬레이터",
       capabilitySummaryKo: "3-필드 보존형 모세관 솔버 · 1% 미만 탄소 질량 보존 · 갈필·WGSL",
       async execute() {
-        const wave112 = await import("../wasm64-wave112-sumi-e-hanji-capillary-ink-simulator");
+        const wave112 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave112-sumi-e-hanji-capillary-ink-simulator"]);
         const sub = wave112.createHanjiPaperSubstrate(32, 32, 112, { sizingGrade: "saengji-raw" });
         const canvas = wave112.createHanjiInkCanvas(sub, "balmuk-wet-bloom");
         wave112.depositSumiInkDrop(canvas, {
@@ -99,7 +99,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "3D 배경 NPR 웹툰 선화 · 은선 제거 · 1-바운스 GI 조화",
       capabilitySummaryKo: "대각 잡선 0건 HLR · 에너지 보존 1-바운스 GI · 2D 인물 분리·WGSL",
       async execute() {
-        const wave113 = await import("../wasm64-wave113-3d-background-npr-line-and-gi-bake-solver");
+        const wave113 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave113-3d-background-npr-line-and-gi-bake-solver"]);
         const mesh = wave113.createParametricBackgroundPreset("korean-classroom");
         const npr = wave113.extract3dBackgroundNprLines(mesh, undefined, { seed: 113 });
         const gi = wave113.bakeBackgroundColorBleedGi(npr.projection);
@@ -136,7 +136,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "한국어 효과음 프로시저럴 폴리 DSP · 무음 독자 햅틱 브리지",
       capabilitySummaryKo: "6종 의성어 DSP(-1dBFS 클리핑 0건) · 정전력 스테레오 · 95%+ 용량 절감",
       async execute() {
-        const wave114 = await import("../wasm64-wave114-sfx-procedural-foley-and-haptic-bridge");
+        const wave114 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave114-sfx-procedural-foley-and-haptic-bridge"]);
         const mix = wave114.compileEpisodeSfxMixAndAccessibilityBridge(
           [
             {
@@ -183,7 +183,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "스토리보드 썸네일 보드 · 컷 흐름 드래그 리플로우 솔버",
       capabilitySummaryKo: "2D·세로 스트립 이중 투영 · 잠금 컷·복선 역전 보호 · 4막 텐션 감사",
       async execute() {
-        const wave115 = await import("../wasm64-wave115-storyboard-thumbnail-flow-reflow-solver");
+        const wave115 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave115-storyboard-thumbnail-flow-reflow-solver"]);
         const cuts = [
           {
             cutId: "hub-c1",
@@ -273,7 +273,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "곡률 왜곡 방지 아크-길이 패턴 리본 브러시 엔진",
       capabilitySummaryKo: "타일 오차 ±1% · 급커브 코너 접힘 0건 마이터 가드 · 5종 프리셋·WGSL",
       async execute() {
-        const wave116 = await import("../wasm64-wave116-arclength-pattern-ribbon-brush-engine");
+        const wave116 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave116-arclength-pattern-ribbon-brush-engine"]);
         const sharp90 = [
           { x: 0, y: 0, pressure: 0.65 },
           { x: 110, y: 0, pressure: 0.7 },
@@ -306,7 +306,7 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
   ];
 }
 
-/** 기존 초격차 런타임 허브에 Wave 111~116 확장 서브시스템 6종을 일괄 등록한다. */
+/** 기존 통합 런타임 허브에 Wave 111~116 확장 서브시스템 6종을 일괄 등록한다. */
 export function registerWave111To116Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
   for (const ext of createWave111To116ExtensionSubsystems()) {
     hub.registerExtensionSubsystem(ext);

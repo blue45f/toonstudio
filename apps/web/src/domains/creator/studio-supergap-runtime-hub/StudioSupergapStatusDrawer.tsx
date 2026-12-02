@@ -31,10 +31,69 @@ export interface StudioSupergapStatusDrawerProps {
 }
 
 const DIAGNOSTIC_GROUPS = [
-  { label: "입력과 화면", ids: ["fastWasm64Kernels", "multiVendorGpuNpuHal", "desktopNativeGpuNpuBridge", "vectorSelfHealLanMeshErgo", "wave78CompanionTabletLan", "wave83CvdMobileReadability", "wave91KinematicPenTwinCleanup"] },
-  { label: "그리기와 색", ids: ["tactilePhysicalRelief", "neuralBrushAndProvenance", "slangSeeThroughMangaNinja", "wave68ShallowWaterFluid", "wave73TemporalInkDrying", "wave74RelightingOpticalBrush", "wave77MultilingualSfxCleanplate", "wave87CausalTimeTravelCanvas", "wave90CurvilinearPerspectiveBrush"] },
-  { label: "장면과 출력", ids: ["cadShaperPro3d", "wave69MotionToon60fps", "wave75PoseToFoldMultiview", "wave76PrintRecompositionCmyk", "wave81SketchToParametric3d", "wave82AudioDrivenPacing", "wave85IpMerchDiecutPack", "wave88ReactiveTstudioLive", "wave89MultiverseCanonCompiler"] },
-  { label: "검수와 인계", ids: ["wave70NeuralDistillVault", "wave79AssistantCheckoutSettlement", "wave80OnDeviceContinuityGuardrail", "wave84DeltaTileOfflineSync", "wave86SaliencyPacingTwin", "wave92GeoVariantComplianceShield"] },
+  {
+    label: "입력과 화면",
+    ids: [
+      "fastWasm64Kernels", "multiVendorGpuNpuHal", "desktopNativeGpuNpuBridge", "vectorSelfHealLanMeshErgo",
+      "wave78CompanionTabletLan", "wave83CvdMobileReadability", "wave91KinematicPenTwinCleanup",
+      "foundationalHypercoreQuantizer", "foundationalFlashSafetyArap", "foundationalFittsStageOrchestrator",
+      "foundationalSacredViewportLayout", "foundationalSpatialIntentArbiter", "foundationalCrdtSubtileOrdering",
+      "foundationalSimdFmaDispatchPool", "foundationalWetInkOpfsJournal", "foundationalCutLeaseTileStreamer",
+      "foundationalPredictiveViewportSync", "letteringRadialDeadzoneChord",
+      "clusterSupergapPlatformReadiness", "clusterInfiniteCollabZeroGcPool", "clusterZeroCopyIpcTileDelta",
+      "clusterRenderBatcherCoalescer", "clusterWebGpuComputeWgslValidator", "clusterWorkerIsolationCrdtCodec",
+      "memory64WorkloadAndLargeDoc", "renderWebGpuBristleAndBinning", "renderEngineProvidersAndVello",
+      "renderLiveInkAndTileAdapters",
+    ],
+  },
+  {
+    label: "그리기와 색",
+    ids: [
+      "tactilePhysicalRelief", "neuralBrushAndProvenance", "slangSeeThroughMangaNinja",
+      "wave68ShallowWaterFluid", "wave73TemporalInkDrying", "wave74RelightingOpticalBrush",
+      "wave77MultilingualSfxCleanplate", "wave87CausalTimeTravelCanvas", "wave90CurvilinearPerspectiveBrush",
+      "foundationalHdrPqHlgTransfer", "foundationalAperiodicProxyRelief", "foundationalSq8HnswVectorClock",
+      "brushAcousticImpulseAndField", "brushBlueNoiseScreentoneSynth", "brushRayleighAerialPlanarFill",
+      "brushCalligraphicStrokeSculptor", "brushSubpixelDotGainProof", "brushLinearComicLayerPostFx",
+      "brushModelSheetColorAudit", "brushStylusTiltInkPooling", "brushOrganicCrosshatchShader",
+      "brushSdfGapClosingCelLight", "brushIntersectionVectorEraser", "brushContextMacroViewportGuard",
+      "brushInkDnaStyleHarmonizer", "brushTactileNibWearPhysics",
+      "sceneSpectralPigmentAndReading", "sceneOklchWarmthColorScript", "sceneDaltonizedCvdPalette",
+      "letteringCelShadingRampExtractor", "clusterTactileAcousticSfxSuite", "highBitColorGamutSoftProof",
+      "renderTileStorageAndCmykCore",
+    ],
+  },
+  {
+    label: "장면과 출력",
+    ids: [
+      "cadShaperPro3d", "wave69MotionToon60fps", "wave75PoseToFoldMultiview", "wave76PrintRecompositionCmyk",
+      "wave81SketchToParametric3d", "wave82AudioDrivenPacing", "wave85IpMerchDiecutPack",
+      "wave88ReactiveTstudioLive", "wave89MultiverseCanonCompiler",
+      "foundationalThinLensOpticalBokeh", "sceneBiomechJointGuard", "sceneOledVelvetAndComposition",
+      "sceneBspLayoutAndDualQuat", "sceneCatenaryClothAndPrintSpec", "sceneAnalogManuscriptAndPrism",
+      "sceneProportionCanonInvariant", "sceneKinematicThreePointLight", "sceneNarrativeCameraOptics",
+      "letteringCdcChunkAndBalloonSdf", "letteringLocaleBalloonAndAxis", "letteringProsodyAndActionImpact",
+      "letteringMixedScriptOpticalRun", "letteringPaperSynthAndOrderDag", "letteringVestibularSafeShake",
+      "letteringAcousticSfxClassifier", "letteringKoreanBalloonEstimator", "letteringShowcaseAttributionUtm",
+      "letteringShortformSafeZonePlan", "letteringHangulProsodyBalancer", "letteringScrollTensionRhythmQa",
+      "letteringMultilingualKinsokuReflow", "letteringMobilePanelSlicePhysics",
+      "clusterProcedural3dArchitectureBvh", "clusterProStudioApexSceneGraph", "clusterStudioParityEngines",
+      "clusterStoryboardOmnibusBridge", "pathtrace3dCpuGpuPipeline", "volumetricSmokeRenderingPipeline",
+      "pbrSurfaceAndDenoisePipeline",
+    ],
+  },
+  {
+    label: "검수와 인계",
+    ids: [
+      "wave70NeuralDistillVault", "wave79AssistantCheckoutSettlement", "wave80OnDeviceContinuityGuardrail",
+      "wave84DeltaTileOfflineSync", "wave86SaliencyPacingTwin", "wave92GeoVariantComplianceShield",
+      "foundationalMasterPreflightCatalog", "sceneWotsProvenanceSeal", "letteringStorefrontThumbnailQa",
+      "letteringContinuityColorDelta", "letteringCutQualityContrastQa", "letteringPlatformDeliverySpecQa",
+      "letteringEpisodeSceneDependencyDag", "clusterReaderA11yMerkleResilience", "clusterProductionAuthorshipPack",
+      "clusterAiKoreanCopyAndQualitySuite", "clusterFreeAiEdgeZeroTokenRouter",
+      "firstPartyCodecCertificationSuite", "accessibilityShapingPluginBridge", "shadowAutosaveRecoveryTimeTravel",
+    ],
+  },
 ];
 
 function groupDiagnostics(subsystems: readonly SupergapSubsystemMetadata[]) {
@@ -181,9 +240,6 @@ export function StudioSupergapStatusDrawer({
       >
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.68rem] font-semibold text-fg-2 tabular-nums">
-              {sub.waveLabel}
-            </span>
             <span className="text-xs font-bold text-fg">{sub.titleKo}</span>
             <span
               data-testid={`supergap-status-${sub.id}`}

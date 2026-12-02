@@ -498,7 +498,14 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
                 showZ={gizmoAxes.showZ}
                 translationSnap={translationSnap}
                 rotationSnap={rotationSnap}
+                onDraggingChanged={(dragging) => {
+                  if (h.mainOrbitControlsRef?.current) {
+                    h.mainOrbitControlsRef.current.enabled = !dragging && !immersiveSceneActive && !isCapturing && !placementActive && !measurementActive;
+                  }
+                  setIsTransforming(dragging);
+                }}
                 onMouseDown={() => {
+                  if (h.mainOrbitControlsRef?.current) h.mainOrbitControlsRef.current.enabled = false;
                   setIsTransforming(true);
                   if (!h.gizmoDragBeforeHistoryRef) {
                     h.gizmoDragBeforeHistoryRef = { current: null };
@@ -528,6 +535,9 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
                   }
                 }}
                 onMouseUp={() => {
+                  if (h.mainOrbitControlsRef?.current) {
+                    h.mainOrbitControlsRef.current.enabled = !immersiveSceneActive && !isCapturing && !placementActive && !measurementActive;
+                  }
                   setIsTransforming(false);
                   const dragEnd = h.inferenceDrag?.end();
                   // 기하 스냅으로 맞춘 위치를 눈금 증분 스냅이 다시 흩트리지 않게 한다.
@@ -644,8 +654,12 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       </group>
     </group>
   );
+  if (!h.mainOrbitControlsRef) h.mainOrbitControlsRef = { current: null };
   const commonOrbitControls = (
     <OrbitControls
+      ref={(instance: any) => {
+        h.mainOrbitControlsRef.current = instance;
+      }}
       makeDefault
       enableDamping
       dampingFactor={0.08}

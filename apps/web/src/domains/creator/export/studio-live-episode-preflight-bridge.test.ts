@@ -531,4 +531,17 @@ describe("StudioWave100MasterCockpitCard 1-클릭 실원고 6대 출고 게이�
       expect(screen.getByTestId("wave100-live-passport-hash").textContent).toBe(firstHash);
     });
   });
+
+  it("27. 확장 출고 보조 점검 14종(WAL 증명·36항목·규격·WOTS+·인쇄·PDF/X-4·무빙툰·앱 마켓)이 함께 실행된다", async () => {
+    const snap = await runLiveEpisodePreflightBridge({
+      pack: BUILTIN_STUDIO_WORKFLOW_PACKS[0],
+      metadata: { seriesTitle: "확장 출고 점검작" },
+    });
+    expect(snap.extendedChecks).toBeDefined();
+    expect(snap.extendedChecks?.length).toBe(14);
+    const failedChecks = (snap.extendedChecks ?? [])
+      .filter((item) => !item.passed)
+      .map((item) => `${item.id}: ${item.summaryKo}`);
+    expect(failedChecks).toEqual([]);
+  });
 });

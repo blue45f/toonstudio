@@ -18,7 +18,13 @@ function StudioHomeBody({ children }: { readonly children: ReactNode }) {
 export function StudioHomeEntryRoute({ home, legacy }: { home: ReactNode; legacy: ReactNode }) {
   const { search } = useLocation();
   const query = new URLSearchParams(search);
-  if (query.has("id") || query.has("remix") || query.has("mode")) return legacy;
+  if (
+    query.has("id")
+    || query.has("remix")
+    || query.has("mode")
+    || query.get("drawingShell") === "app"
+    || query.get("startTool") === "draw"
+  ) return legacy;
 
   return <StudioWorkspaceLibraryShell><StudioHomeBody>{home}</StudioHomeBody></StudioWorkspaceLibraryShell>;
 }

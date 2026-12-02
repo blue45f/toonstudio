@@ -17,7 +17,9 @@ import {
   UserCheck,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { useMarketDeviceInstall } from "../hooks/use-market-device-install";
 import { useMarketFollowedCreators } from "../hooks/use-market-followed-creators";
@@ -84,6 +86,11 @@ import { SharePageButton } from "@/shared/components/share-page-button";
 import { compactPublicShareDescription } from "@/shared/lib/public-share-policy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+const LazyMarketCc0AssetPreview = lazyRetry(
+  () => import("./MarketCc0AssetPreview").then((m) => ({ default: m.MarketCc0AssetPreview })),
+  "MarketCc0AssetPreview",
+);
 
 function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -257,6 +264,9 @@ export function MarketResourceDetailArticle({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
+          <Suspense fallback={null}>
+            <LazyMarketCc0AssetPreview record={currentRecord} entryIndex={safePreviewIndex} />
+          </Suspense>
           {/* Every valid pack entry remains inspectable; selection never changes install policy. */}
           {previewItems && previewItems.length > 0 ? (
             <section aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "패키지 미리보기")}>

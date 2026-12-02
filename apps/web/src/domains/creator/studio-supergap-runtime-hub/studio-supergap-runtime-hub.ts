@@ -264,11 +264,11 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
     emitSnapshot();
 
     try {
-      const [probeResult, wave65, wave63] = await Promise.all([
+      const [probeResult, { BUILTIN_RUNTIME_HUB_MODULES }] = await Promise.all([
         probeDesktopLoopbackBridge(loopbackConfig),
-        import("../wasm64-wave65-native-gpu-npu-bridge"),
-        import("../wasm64-wave63-multivendor-gpu-npu-hal"),
+        import("./studio-supergap-builtin-pack"),
       ]);
+      const { wave65, wave63 } = BUILTIN_RUNTIME_HUB_MODULES;
       activeLoopbackTransport = probeResult.connected ? probeResult.transport : null;
       const hostProbe = buildEffectiveHostProbe(probeResult, options.defaultHostProbe);
       const sessionPlan = wave65.negotiateNativeBridgeSession(hostProbe);
@@ -328,7 +328,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("desktopNativeGpuNpuBridge", "Wave 65", "네이티브 GPU/NPU 브릿지 · PSO 프리워머",
     "TSNB 바이너리 IPC · CRC-32 · WebGPU WGSL 브러시 PSO 0ms 예열", async () => {
-      const wave65 = await import("../wasm64-wave65-native-gpu-npu-bridge");
+      const { wave65 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const bridge = hardwareBridge ?? (await runHardwareBridgeBootstrap());
       const testPayload = new Uint8Array([0x54, 0x53, 0x72, 0x72]);
       const encoded = wave65.encodeIpcFramePacket({
@@ -364,7 +364,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("multiVendorGpuNpuHal", "Wave 63", "6대 벤더 GPU/NPU HAL · 5-Lane DAG",
     "FSR 1~4.1 · DLSS 3.5~4 · XeSS 2 · MetalFX · Arm ASR · Qualcomm GSR", async () => {
-      const wave63 = await import("../wasm64-wave63-multivendor-gpu-npu-hal");
+      const { wave63 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const isNative = Boolean(hardwareBridge?.connected);
       const profile = wave63.detectHardwareAccelerationProfile({
         hostEnvironment: isNative ? "desktop-tauri-native" : "browser-web",
@@ -391,7 +391,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("fastWasm64Kernels", "Wave 54", "WASM64 memory64 고속 커널",
     "Meijster EDT · SDF 틈새 닫힘 채색 · BC1 패킹 · 유화 붓모 누산", async () => {
-      const wave54 = await import("../wasm64-wave54-fast-anything-kernels");
+      const { wave54 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const memory64Supported = wave54.supportsWasmMemory64();
       const runtime = await wave54.loadFastKernelsRuntime({ forceBackend: "auto" });
       try {
@@ -412,10 +412,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("tactilePhysicalRelief", "Wave 62 + Live", "2.5D 실물 질감 · 3채널 임파스토",
     "실시간 소벨 측면 광원 입체감 · Kubelka-Munk 7밴드 안료 혼색", async () => {
-      const [liveRelief, wave62] = await Promise.all([
-        import("../brush/studio-tactile-physical-relief-runtime"),
-        import("../wasm64-wave62-tactile-impasto-granulation-engine"),
-      ]);
+      const { liveRelief, wave62 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       tactileReliefMode = liveRelief.getStudioTactileReliefMode();
       const rgba = new Uint8ClampedArray(12 * 12 * 4);
       for (let i = 0; i < 144; i += 1) rgba.set([48, 104, 76, 220], i * 4);
@@ -442,7 +439,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("cadShaperPro3d", "Wave 55", "3D 셰이퍼+ CAD · 만화 NPR 선화",
     "미터 단위 수밀 솔리드 · 오일러 무결성 감사 · HLR 은선 제거 선화 추출", async () => {
-      const wave55 = await import("../wasm64-wave55-3d-shaper-pro-cad");
+      const { wave55 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const solid = wave55.createBoxSolidPrimitive({ id: "hub-smoke-box", label: "진단용 수밀 블록", widthX: 1.2, heightY: 2.0, depthZ: 0.8, groundToFloorY0: true });
       const audit = wave55.auditSolidManifoldIntegrity(solid);
       const projection = wave55.extractComicNprInkStrokes(solid, { position: [3.2, 2.4, 3.6], target: [0, 1.0, 0], viewportWidthPx: 640, viewportHeightPx: 480 });
@@ -455,7 +452,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("neuralBrushAndProvenance", "Wave 64", "INT4 뉴럴 브러시 · 머클 저작권 원장",
     "1ms 미만 INT4 대리 추론 · 동기 SHA-256 RFC 6962 Rights BOM 증명", async () => {
-      const wave64 = await import("../wasm64-wave64-neural-brush-3dgs-provenance");
+      const { wave64 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const patch = wave64.evaluateNeuralBrushSurrogatePatch({
         pressure: 0.72, tiltX: 0.14, tiltY: -0.08, velocity: 0.55, paperTooth: 0.52, wetness: 0.68,
         pickupColor: [0.12, 0.28, 0.22, 1], paintColor: [0.18, 0.42, 0.31, 1], patchSize: 12, presetId: "watercolor-granulation",
@@ -481,7 +478,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("slangSeeThroughMangaNinja", "Wave 66", "Slang 뉴럴 셰이더 · MangaNinja 채색",
     "Slang→WGSL FP16 정합성(<1e-4) · 경계 침범 0% 선화 자동 채색", async () => {
-      const wave66 = await import("../wasm64-wave66-slang-neural-seethrough-manganinja");
+      const { wave66 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const spec = wave66.createDefaultWebtoonTactileBrushSpec("fp16");
       const compiled = wave66.compileInlineNeuralShaderToWgsl(spec);
       const parity = wave66.verifyInlineNeuralShaderParity(
@@ -507,7 +504,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
   registerBuiltin("vectorSelfHealLanMeshErgo", "Wave 67", "획 벡터화 · 자가 치유 · LAN 메쉬 · 페이서",
     "Zhang-Suen 베지에 복원 · OPFS 타일 무손실 치유 · LAN 오프로딩 · 비의료 리듬 안내", async () => {
-      const wave67 = await import("../wasm64-wave67-stroke-vectorizer-selfheal-lan-mesh");
+      const { wave67 } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       const strokeMask = new Uint8Array(24 * 24);
       for (let x = 3; x <= 20; x += 1) { strokeMask[11 * 24 + x] = 255; strokeMask[12 * 24 + x] = 255; }
       const vectorized = wave67.vectorizeRasterLineartInStrokeOrder({ width: 24, height: 24, data: strokeMask });
@@ -630,14 +627,14 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
     },
 
     async cycleTactileReliefMode() {
-      const liveRelief = await import("../brush/studio-tactile-physical-relief-runtime");
+      const { liveRelief } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       tactileReliefMode = liveRelief.cycleStudioTactileReliefMode();
       emitSnapshot();
       return tactileReliefMode;
     },
 
     async refreshTactileReliefMode() {
-      const liveRelief = await import("../brush/studio-tactile-physical-relief-runtime");
+      const { liveRelief } = (await import("./studio-supergap-builtin-pack")).BUILTIN_RUNTIME_HUB_MODULES;
       tactileReliefMode = liveRelief.getStudioTactileReliefMode();
       emitSnapshot();
       return tactileReliefMode;

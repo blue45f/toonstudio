@@ -380,13 +380,6 @@ export function CommunityPage() {
         </div>
       </header>
 
-      <VibrantPageIdentityBanner
-        pageId="community"
-        compact
-        activeStep={sectionView === "promote" ? 2 : 1}
-        className="mt-4"
-      />
-
       <div className="mt-2">
         <p className="sr-only">{t(COPY.tagline)}</p>
         <CommunityUnderlineTabs<SectionViewId>
@@ -688,6 +681,13 @@ export function CommunityPage() {
           </figure>
           <SiteArtSurfaceSpotlight cardId="nb-community-plaza" compact className="mt-6" />
         </CommunityDisclosure>
+
+        <VibrantPageIdentityBanner
+          pageId="community"
+          compact
+          activeStep={sectionView === "promote" ? 2 : 1}
+          className="mt-6"
+        />
       </div>
     </Container>
   );

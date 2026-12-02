@@ -582,9 +582,6 @@ export function CreateStartPage() {
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {bt("하얀 캔버스에서 첫 컷부터 직접 그려 나가요", "Begin on an empty white canvas and draw from the first panel")}
           </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("준비물 없이 바로 그릴 수 있어요", "Nothing to prepare — just draw")}
-          </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
             {bt("빈 캔버스로 시작", "Start blank")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
@@ -604,13 +601,10 @@ export function CreateStartPage() {
             {bt("템플릿으로 시작하기", "Start from a template")}
           </strong>
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("잡혀 있는 형식에 이야기만 채우면 돼요", "Pick a ready-made format and fill in your story")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("형식이 잡혀 있어 채우기만 하면 돼요", "The format is ready — just fill it in")}
+            {bt("잡혀 있는 컷 규격에 이야기만 채워 바로 시작해요", "Pick a ready-made panel format and fill in your story")}
           </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("템플릿 고르기", "Browse templates")}
+            {bt("규격 템플릿 보기", "Browse templates")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
           </span>
         </Link>
@@ -628,13 +622,10 @@ export function CreateStartPage() {
             {bt("가져와서 시작하기", "Start from an import")}
           </strong>
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("이미지나 파일로 가진 작업을 가져와 이어서 작업해요", "Bring in work you already have as images or files and keep going")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("가진 파일만 있으면 이어서 할 수 있어요", "All you need is a file you have")}
+            {bt("PSD·CLIP·이미지 원고 파일을 불러와 레이어째 이어서 작업해요", "Bring in PSD, CLIP, or image manuscripts and keep working")}
           </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("파일 가져오기", "Import a file")}
+            {bt("PSD·CLIP·원고 열기", "Open manuscript file")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
           </span>
         </Link>

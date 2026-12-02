@@ -23,7 +23,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "스튜디오 협업 레드라인 핀 교정 · 수정 라운드 합의",
       capabilitySummaryKo: "7역할 권한 분리(SoD) · 자가 승인 차단 · PD 출고 승인 게이트",
       async execute() {
-        const wave129 = await import("../wasm64-wave129-redline-pin-markup-and-revision-consensus-engine");
+        const wave129 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave129-redline-pin-markup-and-revision-consensus-engine"]);
         const basePin = {
           pinId: "hub-pin-129",
           cutId: "cut-04",
@@ -82,7 +82,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "다중 겹침 러프 스케치 단일 먹선 중앙선 통합",
       capabilitySummaryKo: "6겹 잡음→1먹선 · 후버 IRLS 아웃라이어 억제 · G펜 필압 · WGSL",
       async execute() {
-        const wave130 = await import("../wasm64-wave130-sketch-overdraw-centerline-consolidation-engine");
+        const wave130 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave130-sketch-overdraw-centerline-consolidation-engine"]);
         const biases = [-4.2, -2.1, -0.6, 0.6, 2.1, 4.2];
         const strokes = biases.map((bias, idx) => {
           const pts = [];
@@ -118,7 +118,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "사선·파열 컷 경계 돌출 & 인접 컷 무침범 Z-오더 합성",
       capabilitySummaryKo: "Sutherland-Hodgman 클리핑 · 자동 거터 확장 충돌 0건 · WGSL",
       async execute() {
-        const wave131 = await import("../wasm64-wave131-panel-breakout-and-dynamic-gutter-compositor");
+        const wave131 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave131-panel-breakout-and-dynamic-gutter-compositor"]);
         const solved = wave131.solveCollisionFreeBreakoutLayout({
           documentId: "hub-ep131",
           titleKo: "허브 돌출 충돌 해소 테스트",
@@ -185,7 +185,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "8×8 DCT 비가시 포렌식 워터마크 & AI 무단 학습 방어",
       capabilitySummaryKo: "PSNR >=40dB · JPEG Q75/크롭 내성 · TDM/C2PA 매니페스트 · WGSL",
       async execute() {
-        const wave132 = await import("../wasm64-wave132-anti-scrape-watermark-and-forensic-shield-kernel");
+        const wave132 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave132-anti-scrape-watermark-and-forensic-shield-kernel"]);
         const key = "toonstudio-hub-wave132-key-2026";
         const tile = wave132.createSyntheticWebtoonTile(64, 64, "rgba-u8", 132);
         const embed = wave132.embedInvisibleDctWatermark(tile, {
@@ -225,7 +225,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "3-심도 대기 원근 · 5종 날씨 파티클 & 얼굴·말풍선 무가림",
       capabilitySummaryKo: "Beer-Lambert 산란 안개 · 얼굴/말풍선 가림 0건 · 저모션 안전 · WGSL",
       async execute() {
-        const wave133 = await import("../wasm64-wave133-atmospheric-depth-weather-and-particle-field");
+        const wave133 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave133-atmospheric-depth-weather-and-particle-field"]);
         const field = wave133.synthesizeAtmosphericWeatherField({
           presetId: "cherry-blossom-gust",
           viewportWidthPx: 800,
@@ -261,7 +261,7 @@ export function createWave129To134ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "주간 연재 마감 CPM · 어시스턴트 부하 평준화 옵티마이저",
       capabilitySummaryKo: "자원 인지 5단계 CPM · LPT+MCT 평준화 · 과부하·지각 위험 회복",
       async execute() {
-        const wave134 = await import("../wasm64-wave134-episode-deadline-cpm-and-assistant-load-balancer");
+        const wave134 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave134-episode-deadline-cpm-and-assistant-load-balancer"]);
         const result = wave134.rebalanceAssistantWorkload({
           episodeId: "hub-ep134",
           episodeTitleKo: "허브 마감 평준화 진단",

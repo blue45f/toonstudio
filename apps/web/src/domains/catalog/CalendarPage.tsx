@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
 import { BookmarkCheck, CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
-import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Suspense, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
@@ -45,6 +45,12 @@ import { useApiResource } from "@/platform/use-api-resource";
 import { CalendarFilters } from "./CalendarFilters";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const LazyCalendarTodayPulseRibbon = lazyRetry(
+  () => import("./fresh-ideas/CalendarTodayPulseRibbon").then((m) => ({ default: m.CalendarTodayPulseRibbon })),
+  "CalendarTodayPulseRibbon",
+);
 
 interface CalendarResponse {
   todayIdx: number;
@@ -266,6 +272,7 @@ export function CalendarPage() {
   const { data, loading, error, reload } = useLocalCatalogFallback("/api/calendar", rawResource);
   const countsReady = !loading && !error && !!data;
   const { filters, setFilters, remember, toggleRemember } = useRememberedFilters("calendar");
+  const [todayPulseOpen, setTodayPulseOpen] = useState(false);
   const platformFilterActive = filters.platforms.length > 0;
 
   const dayTabsId = useId();
@@ -440,6 +447,43 @@ export function CalendarPage() {
           </button>
         }
       />
+
+      {!loading && !error ? (
+        <details
+          data-testid="calendar-today-pulse-disclosure"
+          className="mb-4 rounded-xl border border-line bg-panel p-3"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setTodayPulseOpen(true);
+          }}
+        >
+          <summary
+            onClick={() => setTodayPulseOpen(true)}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
+            <span className="font-mono text-xs tabular-nums text-fg-3">
+              {todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}
+            </span>
+          </summary>
+          {todayPulseOpen ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("오늘의 연재 현황을 여는 중…", "Opening today's release pulse…")}</p>}>
+                <LazyCalendarTodayPulseRibbon
+                  days={days}
+                  rawDays={rawDays}
+                  todayIdx={todayIdx}
+                  selectedDayIdx={selDay}
+                  savedIds={savedIds}
+                  savedOnly={filters.savedOnly}
+                  onSelectDay={(idx) => selectDay(idx)}
+                  onJumpToToday={jumpToToday}
+                  onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+      ) : null}
 
       {error ? (
         <ErrorState title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />

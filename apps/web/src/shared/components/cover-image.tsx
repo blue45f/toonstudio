@@ -196,7 +196,11 @@ export function CoverImage({
     });
   };
 
-  const handleLoadSuccess = () => {
+  const handleLoadSuccess = (event?: React.SyntheticEvent<HTMLImageElement>) => {
+    if (event && event.currentTarget.complete && event.currentTarget.naturalWidth === 0) {
+      handleLoadFailure();
+      return;
+    }
     setState((prev) => {
       const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
       if (active.loaded) return active;

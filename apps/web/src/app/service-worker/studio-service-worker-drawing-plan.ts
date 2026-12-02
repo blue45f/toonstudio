@@ -30,8 +30,13 @@ function skiaDrawingEntries(manifest: StudioViteManifest): string[] {
 export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, emittedFiles: readonly string[]): string[] {
   const roots = DRAWING_ROOTS.flatMap((name) => {
     const matches = Object.keys(manifest).filter((key) => manifest[key].name === name);
-    if (matches.length !== 1) throw new Error(`Offline drawing root missing or ambiguous: ${name}`);
-    return matches;
+    if (matches.length === 1) return matches;
+    // Rolldown이 공유 내부 청크(`_<name>-hash.js`)와 실제 동적 진입점을 함께 방출할 때 진입점 쪽을 선택해 두 청크를 모두 폐포에 포함한다.
+    const entryMatches = matches.filter(
+      (key) => !key.startsWith("_") && (manifest[key].isDynamicEntry || manifest[key].isEntry || Boolean(manifest[key].src)),
+    );
+    if (entryMatches.length === 1) return entryMatches;
+    throw new Error(`Offline drawing root missing or ambiguous: ${name}`);
   });
   const urls = new Set([...roots, ...skiaDrawingEntries(manifest)].flatMap((key) => collectStudioManifestClosure(manifest, key)));
   // 저장 워커와 WASM은 정적 import 대신 별도 빌드 산출물로 나온다.

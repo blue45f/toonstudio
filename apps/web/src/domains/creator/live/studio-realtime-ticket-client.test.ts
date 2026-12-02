@@ -174,4 +174,56 @@ describe("StudioRealtimeHttpTicketIssuer", () => {
       vi.useRealTimers();
     }
   });
+
+  it("503 또는 네트워크 단절 시 서킷을 열어 다중 워크로드 재호출을 차단하고 로컬 단독 모드로 전환한다", async () => {
+    let currentTime = 1_000;
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(JSON.stringify({ code: "SERVICE_NOT_READY" }), { status: 503 }),
+    );
+    const issuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+      now: () => currentTime,
+      circuitCooldownMs: 60_000,
+    });
+
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    currentTime += 61_000;
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("로컬 프록시의 무소음 204(realtime-standalone) 응답 시 즉시 로컬 단독 모드로 전환한다", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(null, {
+          status: 204,
+          headers: { "X-Toonstudio-Offline-Fallback": "realtime-standalone" },
+        }),
+    );
+    const issuer = new StudioRealtimeHttpTicketIssuer({
+      endpoint: "/api/studio-realtime/tickets",
+      fetch,
+    });
+
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    await expect(issuer.issue(request, new AbortController().signal)).rejects.toBeInstanceOf(
+      StudioRealtimeTicketDeniedError,
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

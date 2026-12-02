@@ -16,6 +16,7 @@ import {
   stepSpringLoadedStylusTool, triggerStylusHapticDetent,
   type StylusNibShape, type StylusSideButtonBindings, type StylusTemporaryTool,
 } from "./stylus-digitizer-hardware-engine";
+import { runStylusTactilePhysicsCheck } from "./stylus-tactile-physics-check";
 
 export type DigitizerMonitorPresetId = "qhd-16-9" | "ultrawide-21-9" | "dual-32-9";
 
@@ -89,6 +90,28 @@ export function StudioStylusDigitizerPanel({
   const [probePressure, setProbePressure] = useState(0.45);
   const [statusMessage, setStatusMessage] = useState("");
   const [lastHapticAtMs, setLastHapticAtMs] = useState<number | null>(null);
+  const [tactileDiagBusy, setTactileDiagBusy] = useState(false);
+
+  const handleRunTactilePhysicsCheck = (): void => {
+    setTactileDiagBusy(true);
+    try {
+      const res = runStylusTactilePhysicsCheck({
+        hapticDetentEnabled,
+        probePressure,
+        tiltX,
+        tiltY,
+        twistDeg,
+      });
+      setStatusMessage(
+        pick(
+          `펜촉·촉각 물리 점검 완료 · 슬릿 ${res.tineSplitMm.toFixed(2)}mm · 타원비 ${res.aspectRatio.toFixed(2)}× · 폴리 ${res.compiledCueCount}큐 · ${res.profileId}`,
+          `Nib & tactile check complete · Slit ${res.tineSplitMm.toFixed(2)}mm · Ratio ${res.aspectRatio.toFixed(2)}× · Foley ${res.compiledCueCount} cues`,
+        ),
+      );
+    } finally {
+      setTactileDiagBusy(false);
+    }
+  };
 
   const hoverPreview = useMemo(() => computeHoverNibPreview({
     x: 90, y: 66, tiltX, tiltY, twist: twistDeg, hoverAltitudeMm: hoverMm,
@@ -278,6 +301,10 @@ export function StudioStylusDigitizerPanel({
               type="button" className={BTN_OUTLINE}
               onClick={() => { const g = routeMultitouchGesture({ contacts: [{ id: 1, x: 40, y: 40 }, { id: 2, x: 80, y: 42 }], durationMs: 120, maxTravelPx: 4 }); fireDetent("angle-snap", `${g.labelKo} 라우팅 완료`, `Routed: ${g.labelEn}`); }}
             ><Hand className="h-3.5 w-3.5" aria-hidden="true" /> {pick("2손가락 Undo 테스트", "Test 2-Finger Undo")}</button>
+            <button
+              type="button" data-testid="stylus-tactile-physics-check-btn" disabled={tactileDiagBusy} className={BTN_OUTLINE}
+              onClick={handleRunTactilePhysicsCheck}
+            ><Vibrate className="h-3.5 w-3.5" aria-hidden="true" /> {tactileDiagBusy ? pick("물리 점검 중…", "Checking…") : pick("펜촉·촉각 물리 점검", "Nib Tactile Check")}</button>
           </div>
         </article>
 

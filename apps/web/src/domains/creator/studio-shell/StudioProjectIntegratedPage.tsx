@@ -1,5 +1,5 @@
 import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
@@ -82,9 +82,214 @@ const StudioDesignPlatformWorkbench = lazy(async () => {
 
 // ArtCraft Crafting Apps 15종 스위트 (Launcher, PhotoCraft ~ GridCraft, 미공개 AniCraft) 역공학 내재화 워크벤치.
 const StudioArtCraftSuiteWorkbench = lazy(async () => {
-  const module = await import("../artcraft-suite/StudioArtCraftSuiteWorkbench");
+  const module = await import("../artcraft-suite");
   return { default: module.StudioArtCraftSuiteWorkbench };
 });
+
+const StudioFeatureOperationsPanel = lazy(async () => {
+  const module = await import("./StudioFeatureOperationsPanel");
+  return { default: module.StudioFeatureOperationsPanel };
+});
+
+const StudioWebtoonProductionCompanion = lazy(async () => {
+  const module = await import("./StudioWebtoonProductionCompanion");
+  return { default: module.StudioWebtoonProductionCompanion };
+});
+
+const DeadlineBatchAndGpuRouterPanel = lazy(async () => {
+  const module = await import("../studio-batch-recipe-and-hybrid-gpu-router/DeadlineBatchAndGpuRouterPanel");
+  return { default: module.DeadlineBatchAndGpuRouterPanel };
+});
+
+const TransmediaProtectionGlobalPrintPanel = lazy(async () => {
+  const module = await import("../studio-transmedia-c2pa-rtl-a11y-print/TransmediaProtectionGlobalPrintPanel");
+  return { default: module.TransmediaProtectionGlobalPrintPanel };
+});
+
+const StudioProjectBeforeAfterShowcase = lazy(async () => {
+  const [cardModule, modelModule] = await Promise.all([
+    import("../creator-promo-kit/StudioBeforeAfterShowcaseCard"),
+    import("../creator-promo-kit/before-after-showcase-model"),
+  ]);
+  const defaultAsset = modelModule.DEFAULT_BEFORE_AFTER_SHOWCASE_PRESETS[0]!;
+  return {
+    default: function ProjectBeforeAfterShowcase({ projectId }: { readonly projectId: string }) {
+      const asset = useMemo(
+        () => ({
+          ...defaultAsset,
+          id: `${defaultAsset.id}-${projectId}`,
+        }),
+        [projectId],
+      );
+      return <cardModule.StudioBeforeAfterShowcaseCard asset={asset} compact />;
+    },
+  };
+});
+
+const StudioRoleSpecializedCockpitPanel = lazy(async () => {
+  const module = await import("../role-specialized-studio-cockpit/StudioRoleSpecializedCockpitPanel");
+  return { default: module.StudioRoleSpecializedCockpitPanel };
+});
+
+const StudioOrgUniverseVaultPanel = lazy(async () => {
+  const module = await import("../org-universe-and-asset-vault/StudioOrgUniverseVaultPanel");
+  return { default: module.StudioOrgUniverseVaultPanel };
+});
+
+interface ProjectIntegrityCheckSummary {
+  readonly artifactId: string;
+  readonly revisionCount: number;
+  readonly issueCount: number;
+  readonly blockerCount: number;
+  readonly canRequestReview: boolean;
+  readonly checkedAt: string;
+}
+
+function ProjectWorkflowIntegrityDisclosure({
+  projectId,
+}: {
+  readonly projectId: string;
+}) {
+  const bt = useBilingual("StudioProjectIntegratedPage.integrity");
+  const [running, setRunning] = useState(false);
+  const [summary, setSummary] = useState<ProjectIntegrityCheckSummary | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  const runIntegrityAudit = useCallback(async () => {
+    setRunning(true);
+    setErrorText(null);
+    try {
+      const [integrityMod, graphAdapterMod, archiveMod] = await Promise.all([
+        import("../studio-workflow/studio-workflow-integrity"),
+        import("../studio-platform/studio-project-graph-adapter"),
+        import("../studio-workflow/studio-project-archive-v3"),
+      ]);
+      const now = new Date().toISOString();
+      const coordinates = {
+        local: {
+          sequence: 1,
+          durableState: "opfs" as const,
+          documentDigest: null,
+          baseServerRevision: null,
+          pendingServerMutations: 0,
+        },
+        server: null,
+        review: null,
+        approval: null,
+        publish: null,
+      };
+      const migrated = archiveMod.migrateStudioProjectSnapshotV2ToArchiveV3({
+        snapshot: {
+          version: 2,
+          savedAt: now,
+          title: projectId || "Studio Project",
+          description: "",
+          tagsText: "",
+          linkedTitleId: null,
+          linkedSeriesId: null,
+          linkedChallengeId: null,
+          pagesList: [],
+          master: undefined,
+          characterBible: { version: 1, characters: [] },
+          writerRoom: {} as never,
+          aiProvenance: {} as never,
+          comments: {} as never,
+          releaseSchedule: {} as never,
+          publicationAnalytics: {} as never,
+          referenceBoard: {} as never,
+          aiImageReferences: {} as never,
+          currentPageId: "page-1",
+          webtoonTheme: "classic",
+          panelGutter: 24,
+          publishPack: {} as never,
+        },
+        archiveId: `archive:${projectId || "local"}`,
+        workScope: `work:${projectId || "local"}`,
+        createdAt: now,
+        sourceCoordinates: coordinates,
+      });
+      const report = integrityMod.evaluateStudioWorkflowIntegrity({
+        versionCoordinates: coordinates,
+        archive: migrated.archive,
+      });
+      const projection = graphAdapterMod.projectStudioArchiveToProjectGraph({
+        archive: migrated.archive,
+        coordinates,
+        actorId: "studio-local-author",
+        projectedAt: now,
+      });
+      setSummary({
+        artifactId: projection.primaryArtifactId,
+        revisionCount: projection.graph.revisions.length,
+        issueCount: report.issues.length,
+        blockerCount: report.counts.blocker,
+        canRequestReview: report.canRequestReview,
+        checkedAt: now,
+      });
+    } catch (caught) {
+      setErrorText(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setRunning(false);
+    }
+  }, [projectId]);
+
+  return (
+    <details className="rounded-2xl border border-line bg-card/85">
+      <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+        {bt("작품 무결성 · 버전 그래프 진단", "Project integrity & version graph check")}
+      </summary>
+      <div className="space-y-3 border-t border-line p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">
+            {bt(
+              "로컬 아카이브 스냅샷과 프로젝트 그래프 계약을 즉시 검증해 검토·출고 전 차단 요소를 확인해요.",
+              "Validate archive integrity and project graph contracts before review and export.",
+            )}
+          </p>
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => void runIntegrityAudit()}
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-panel px-4 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          >
+            {running
+              ? bt("무결성 점검 중…", "Checking integrity…")
+              : bt("무결성 · 그래프 점검 실행", "Run integrity & graph check")}
+          </button>
+        </div>
+        {errorText ? (
+          <p role="alert" className="rounded-xl border border-bad/40 bg-bad-soft/20 px-3 py-2 text-xs text-bad">
+            {errorText}
+          </p>
+        ) : null}
+        {summary ? (
+          <dl className="grid gap-2 rounded-xl border border-line bg-panel/60 p-3 text-xs sm:grid-cols-4">
+            <div>
+              <dt className="text-fg-3">{bt("기본 아티팩트", "Primary artifact")}</dt>
+              <dd className="mt-0.5 truncate font-semibold text-fg">{summary.artifactId}</dd>
+            </div>
+            <div>
+              <dt className="text-fg-3">{bt("리비전 수", "Revisions")}</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums text-fg">{summary.revisionCount}</dd>
+            </div>
+            <div>
+              <dt className="text-fg-3">{bt("감지 항목 / 차단", "Issues / Blockers")}</dt>
+              <dd className="mt-0.5 font-semibold tabular-nums text-fg">
+                {summary.issueCount} / {summary.blockerCount}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-fg-3">{bt("검토 요청 가능", "Review ready")}</dt>
+              <dd className="mt-0.5 font-semibold text-fg">
+                {summary.canRequestReview ? bt("가능", "Ready") : bt("점검 필요", "Blocked")}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </div>
+    </details>
+  );
+}
 
 function SubmissionPackageFallback() {
   const bt = useBilingual("studioProjectIntegrated.submissionFallback");
@@ -227,6 +432,24 @@ function SectionWorkflow({
         </details>
       ) : null}
 
+      {section === "export" ? (
+        <details className="rounded-2xl border border-line bg-card/85">
+          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+            {bt(
+              "마감 일괄 출력 · 글로벌 출판 보호 · 전/후 홍보 카드 펼쳐 보기",
+              "Deadline batch export, global print protection & before/after promo card",
+            )}
+          </summary>
+          <div className="space-y-4 border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+              <DeadlineBatchAndGpuRouterPanel episodeId={projectId} />
+              <TransmediaProtectionGlobalPrintPanel />
+              <StudioProjectBeforeAfterShowcase projectId={projectId} />
+            </Suspense>
+          </div>
+        </details>
+      ) : null}
+
       <StudioProjectFeatureSuitePanel
         projectId={projectId}
         section={section}
@@ -234,13 +457,56 @@ function SectionWorkflow({
         locale={locale}
         focusedStory={focusedStory}
       />
+      <Suspense fallback={null}>
+        <StudioFeatureOperationsPanel
+          projectId={projectId}
+          section={section}
+          view={view}
+          locale={locale}
+        />
+      </Suspense>
+      {section === "overview" || section === "production" ? (
+        <details className="rounded-2xl border border-line bg-card/85">
+          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+            {bt(
+              "웹툰 연재 단계별 제작 도우미 펼쳐 보기",
+              "Show webtoon production stage companion",
+            )}
+          </summary>
+          <div className="border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+              <StudioWebtoonProductionCompanion
+                projectId={projectId}
+                section={section}
+                view={view}
+                locale={locale}
+              />
+            </Suspense>
+          </div>
+        </details>
+      ) : null}
       {section === "overview" && view === "intelligence" ? (
         <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
           <StudioCreatorIntelligencePanel projectId={projectId} locale={locale} />
         </Suspense>
       ) : null}
       {section === "production" ? (
-        <StudioProductionCocreatorBridgePanel projectId={projectId} locale={locale} />
+        <>
+          <StudioProductionCocreatorBridgePanel projectId={projectId} locale={locale} />
+          <details className="rounded-2xl border border-line bg-card/85">
+            <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+              {bt(
+                "직군별 특화 스튜디오 콕핏 펼쳐 보기",
+                "Show role-specialized studio cockpit",
+              )}
+            </summary>
+            <div className="border-t border-line p-3 sm:p-4">
+              <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+                <StudioRoleSpecializedCockpitPanel />
+              </Suspense>
+            </div>
+          </details>
+        </>
       ) : null}
       {section === "production" && (view === "board" || view === "workload") ? (
         <StudioStaffingSourcingPanel projectId={projectId} />
@@ -289,9 +555,25 @@ function SectionWorkflow({
           <StudioCompatibilityReportsPanel projectId={projectId} locale={locale} />
         </Suspense>
       ) : null}
+      {section === "assets" || section === "story" ? (
+        <details className="rounded-2xl border border-line bg-card/85">
+          <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+            {bt(
+              "스튜디오 세계관 원장 · 프라이빗 에셋 금고 펼쳐 보기",
+              "Show studio universe canon & private asset vault",
+            )}
+          </summary>
+          <div className="border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<ProjectGraphPanelFallback locale={locale} />}>
+              <StudioOrgUniverseVaultPanel />
+            </Suspense>
+          </div>
+        </details>
+      ) : null}
       {section === "settings" && view === "general" ? (
         <StudioAudiencePolicyPanel projectId={projectId} />
       ) : null}
+      <ProjectWorkflowIntegrityDisclosure projectId={projectId} />
     </>
   );
 }

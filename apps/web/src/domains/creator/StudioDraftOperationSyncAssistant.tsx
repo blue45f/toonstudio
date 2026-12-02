@@ -326,9 +326,21 @@ export function StudioDraftOperationSyncAssistant({
   // 메뉴바 배치에서는 동기화가 끝난 차분한 상태에서도 칩이 같은 자리에 남는다. 동기화
   // 사이클마다 칩이 나타났다 사라지면 그 폭만큼 메뉴바 전체가 밀리는 레이아웃 시프트가
   // 된다. 부유 배치는 기존처럼 주의를 끌 일이 있을 때만 나타나고, 라이브 맥락이 아예
-  // 없으면(연결 전) 보여줄 동기화 상태 자체가 없다.
+  // 없으면(연결 전) 보여줄 동기화 상태 자체가 없다. 게스트·로컬 전용 세션에서 대기 연산이
+  // 0건이고 오류가 없을 때는 우하단 부유 스피너 알약을 띄우지 않는다.
+  const guestLocalIdleSpinner =
+    !inline
+    && !open
+    && !urgent
+    && model.tone === "progress"
+    && live.sync.pendingCount === 0
+    && (live.offlineBranch?.pendingOperations ?? 0) === 0
+    && offlineConflictCount === 0
+    && (live.recovery?.updateCount ?? 0) === 0
+    && (!hasServerDocument || live.sync.mode === "local")
+    && live.sync.phase !== "repairing";
   const showInlineCalm = inline && liveContextAvailable;
-  if (!model.visible && !showInlineCalm && !(open && conflictReviewOpenRef.current)) return null;
+  if ((!model.visible || guestLocalIdleSpinner) && !showInlineCalm && !(open && conflictReviewOpenRef.current)) return null;
 
   const liveRegion = (
     <span

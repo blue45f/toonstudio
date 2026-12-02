@@ -13,7 +13,7 @@
  */
 
 import { ArrowLeft, Download, Layers, SlidersHorizontal } from "lucide-react";
-import { useCallback, useRef, useState, type ReactElement } from "react";
+import { lazy, Suspense, useCallback, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { StudioPageIntro } from "../page-intro/StudioPageIntro";
@@ -32,6 +32,40 @@ import { LEGACY_POSER_CUT_KEY, readLegacyPoserCut, stagePoserCut } from "../stud
 import { useStudioPoserCutDestination } from "./useStudioPoserCutDestination";
 import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
+
+const LazyEmotionStagingBridge = lazy(async () => {
+  const [panelMod, posesMod] = await Promise.all([
+    import("./StudioEmotionStagingSuggestionPanel"),
+    import("./studio-3d-advanced-poses-library"),
+  ]);
+  const normalizeCategory = (category: string): "action" | "daily" | "dramatic" | "emotion" =>
+    category === "action" || category === "daily" || category === "dramatic" || category === "emotion"
+      ? category
+      : "dramatic";
+  const catalog = posesMod.ADVANCED_WEBTOON_POSES.map((preset) => ({
+    id: preset.id,
+    name: preset.name,
+    category: normalizeCategory(preset.category),
+    gender: preset.gender,
+    figures: preset.figures,
+    tags: preset.tags,
+    description: preset.description,
+  }));
+  return {
+    default: function EmotionStagingBridge(props: {
+      readonly onApplyExpression: (expressionId: string) => void;
+      readonly onApplyPose: (poseId: string) => void;
+    }) {
+      return (
+        <panelMod.StudioEmotionStagingSuggestionPanel
+          catalog={catalog}
+          onApplyExpression={props.onApplyExpression}
+          onApplyPose={props.onApplyPose}
+        />
+      );
+    },
+  };
+});
 
 const CAMERA_LENSES = [
   { id: "manga-18mm-foreshorten", shortKo: "18mm", shortEn: "18mm", ko: "만화 18mm 과장 투시", en: "Manga 18mm foreshortening", fovDeg: 64 },
@@ -72,6 +106,7 @@ export function StudioPoserPage(): ReactElement {
   const starterPresetId = searchParams.get("starter")?.trim() || undefined;
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
   const [perspectiveBarOpen, setPerspectiveBarOpen] = useState<boolean>(false);
+  const [emotionStagingOpen, setEmotionStagingOpen] = useState<boolean>(false);
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
   const panelWrapRef = useRef<HTMLDivElement | null>(null);
   const [panelNonce, setPanelNonce] = useState(0);
@@ -325,6 +360,36 @@ export function StudioPoserPage(): ReactElement {
               )}
             </p>
           </section>
+
+          <details
+            onToggle={(event) => setEmotionStagingOpen(event.currentTarget.open)}
+            className="rounded-xl border border-line bg-card"
+          >
+            <summary className="min-h-11 cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+              {pickLang("대사 감정 기반 표정·포즈 추천", "Dialogue emotion expression & pose suggestions")}
+            </summary>
+            {emotionStagingOpen ? (
+              <div className="border-t border-line p-3">
+                <Suspense fallback={<p className="text-xs text-fg-3">{pickLang("표정·포즈 추천 도구를 준비하고 있어요.", "Preparing staging suggestions.")}</p>}>
+                  <LazyEmotionStagingBridge
+                    onApplyExpression={(expressionId) => {
+                      toast(pickLang(`표정 추천을 선택했어요: ${expressionId}`, `Selected expression: ${expressionId}`), {
+                        tone: "success",
+                        durationMs: 2_500,
+                      });
+                    }}
+                    onApplyPose={(poseId) => {
+                      void applyBodyRef.current?.({});
+                      toast(pickLang(`추천 포즈를 선택했어요: ${poseId}`, `Selected suggested pose: ${poseId}`), {
+                        tone: "success",
+                        durationMs: 2_500,
+                      });
+                    }}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
+          </details>
         </div>
       </div>
     </div>

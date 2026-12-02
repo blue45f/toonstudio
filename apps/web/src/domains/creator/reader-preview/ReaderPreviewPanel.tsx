@@ -34,7 +34,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { CANVAS_W } from "../studio-assets";
@@ -89,6 +89,48 @@ const AUTO_SCROLL_SPEED_PRESETS = [
 ] as const;
 
 const SAFE_INSET_PX = READER_PREVIEW_SAFE_AREA_INSET_PX;
+
+const LazyReaderScrollRhythmBundle = lazy(async () => {
+  const [panelMod, sfxMod, coreMod] = await Promise.all([
+    import("../StudioScrollRhythmPanel"),
+    import("../StudioScrollRhythmSfxStrip"),
+    import("../studio-scroll-rhythm"),
+  ]);
+  return {
+    default: function ReaderScrollRhythmBundle(props: {
+      readonly pages: readonly ReaderPreviewPage[];
+      readonly viewportHeightPx: number;
+      readonly onJumpToPage: (pageId: string) => void;
+    }) {
+      const rhythmAnalysis = useMemo(
+        () => coreMod.analyzeStudioScrollRhythm(props.pages, { viewportHeightPx: props.viewportHeightPx, pageGapPx: READER_PREVIEW_PAGE_GAP_PX }),
+        [props.pages, props.viewportHeightPx],
+      );
+      const episodes = useMemo(() => [{
+        episodeId: "current-episode",
+        label: "현재 회차",
+        shots: props.pages.map((page, index) => {
+          const dialogueCount = page.elements.filter((el) => el.type === "bubble" || el.type === "text").length;
+          return {
+            shotId: page.id,
+            beatId: page.id,
+            order: index + 1,
+            heightPx: page.canvasH,
+            gapAfterPx: READER_PREVIEW_PAGE_GAP_PX,
+            dialogueRatio: page.elements.length > 0 ? Math.min(1, dialogueCount / page.elements.length) : 0,
+            shotSize: "medium" as const,
+          };
+        }),
+      }], [props.pages]);
+      return (
+        <div className="space-y-2.5">
+          <panelMod.StudioScrollRhythmPanel episodes={episodes} episodeId="current-episode" onSelectShot={(_ep, beatId) => props.onJumpToPage(beatId)} />
+          <sfxMod.StudioScrollRhythmSfxStrip analysis={rhythmAnalysis} onSelectPage={props.onJumpToPage} />
+        </div>
+      );
+    },
+  };
+});
 
 function warningTone(severity: ReaderPreviewWarningSeverity): string {
   if (severity === "critical") return "bg-bad";
@@ -416,6 +458,7 @@ export function ReaderPreviewPanel({
   const t = useT();
   const [checklistCollapsed, setChecklistCollapsed] = useState(false);
   const [showEyeFlow, setShowEyeFlow] = useState(false);
+  const [rhythmOpen, setRhythmOpen] = useState(false);
   const [eyeFlowDirection, setEyeFlowDirection] =
     useState<EyeFlowReadingDirection>("ltr-ttb");
   const [devicePresetId, setDevicePresetId] =
@@ -664,6 +707,18 @@ export function ReaderPreviewPanel({
                 onChangeDirection={setEyeFlowDirection}
                 onJumpToPage={jumpToPage}
               />
+              <details onToggle={(event) => setRhythmOpen(event.currentTarget.open)} className="rounded-xl border border-line bg-card">
+                <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+                  회차 스크롤 연출 리듬 띠
+                </summary>
+                {rhythmOpen ? (
+                  <div className="border-t border-line p-2.5">
+                    <Suspense fallback={<p className="text-xs text-fg-3">스크롤 리듬 분석을 준비하고 있어요.</p>}>
+                      <LazyReaderScrollRhythmBundle pages={pages} viewportHeightPx={device.viewportHeightPx} onJumpToPage={jumpToPage} />
+                    </Suspense>
+                  </div>
+                ) : null}
+              </details>
             </div>
             <div className="mx-auto w-full shrink-0 md:mx-0" style={{ width: device.widthPx, maxWidth: "100%" }}>
               {/* 디바이스 프레임 — 선택한 실기기 규격 폭×높이, 스크롤은 프레임 안에서만 */}

@@ -73,6 +73,25 @@ describe("explicit offline drawing pack", () => {
     expect(initial.criticalUrls).toEqual(["/assets/app.js"]);
     expect(initial.warmUrls).toEqual(["/i18n/studio/mainMenu/ko.json"]);
   });
+  it("Rolldown 공유 내부 청크와 동적 진입점이 함께 방출돼도 진입점 폐포에 두 청크를 모두 포함한다", () => {
+    const { StudioPageThumbnails: _omitted, ...rest } = manifest;
+    const rolldownManifest: StudioViteManifest = {
+      ...rest,
+      "_StudioPageThumbnails-shared.js": { name: "StudioPageThumbnails", file: "assets/StudioPageThumbnails-shared.js", imports: ["shared"] },
+      "src/domains/creator/StudioPageThumbnails.tsx": {
+        name: "StudioPageThumbnails",
+        file: "assets/StudioPageThumbnails-entry.js",
+        src: "src/domains/creator/StudioPageThumbnails.tsx",
+        isDynamicEntry: true,
+        imports: ["_StudioPageThumbnails-shared.js"],
+      },
+    };
+    const urls = collectStudioOfflineDrawingUrls(rolldownManifest, files);
+    expect(urls).toEqual(expect.arrayContaining([
+      "/assets/StudioPageThumbnails-entry.js",
+      "/assets/StudioPageThumbnails-shared.js",
+    ]));
+  });
   it("fails the build instead of silently omitting a renamed core module", () => {
     expect(() => collectStudioOfflineDrawingUrls({}, files)).toThrow(/root missing/u);
   });

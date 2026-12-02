@@ -77,6 +77,7 @@ import {
 import { STUDIO_EASE } from "./studio-panel-ui";
 import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
+import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQuickBridge";
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
@@ -893,6 +894,14 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 </button>
               </div>
             </div>
+            <StudioMobileBrushQuickBridge
+              activeBrushName={activeCatalogBrushName}
+              savedCount={savedBrushes.length}
+              onOpenDrawSettings={() => {
+                dismissBrushManager();
+                setMobileSheet("draw");
+              }}
+            />
             <Suspense fallback={<p className="py-6 text-center text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.dock.brushLoading", "브러시를 불러오는 중…")}</p>}>
               <StudioBrushLibraryPanel
                 currentSnapshot={currentBrushSnapshot}
@@ -1418,7 +1427,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         {phoneDockVisible && (
           <nav
             aria-label={label.dock}
-            data-studio-mobile-editing-dock="true" data-studio-mobile-primary-layout={mobileClarity && clarityHistoryHost ? "simple" : undefined}
+            data-studio-mobile-editing-dock="true"
+            data-studio-mobile-sheet-open={mobileSheet !== null || colorToolsOpen || workspaceDockExpanded ? "true" : undefined}
+            data-studio-mobile-primary-layout={mobileClarity && clarityHistoryHost ? "simple" : undefined}
             ref={measuredDockRef}
             data-studio-mobile-dock-expanded={workspaceDockExpanded ? "true" : "false"}
             onFocusCapture={(event) => {
@@ -1426,7 +1437,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               suppressBrushHintOnReturnFocusRef.current = false;
               event.stopPropagation();
             }}
-            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 md:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
+            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 lg:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
             style={{ bottom: safeMobileKeyboardInset }}
           >
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
@@ -1527,7 +1538,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <section id={`${scrollDescriptionId}-colors`} ref={mobileColorControlsRef} hidden={!colorToolsOpen}
               aria-label={label.color} aria-hidden={!colorToolsOpen} data-studio-mobile-color-controls="true"
               data-studio-mobile-sheet="colors" data-studio-shortcut-boundary="true"
-              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%+6px)] rounded-2xl border border-line bg-panel p-3 shadow-xl"
+              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] rounded-2xl border border-line bg-panel p-3 shadow-xl"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-fg">{label.color}</span>
@@ -1541,7 +1552,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <section id={MOBILE_WORKSPACE_TOOLS_ID} ref={workspacePanelRef} hidden={!workspaceDockExpanded}
               aria-label={label.workspaceToggle} aria-hidden={!workspaceDockExpanded} data-studio-mobile-workspace-menu="true"
               data-studio-mobile-sheet="tools" data-studio-shortcut-boundary="true"
-              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%+6px)] max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-xl"
+              className="absolute left-[max(6px,env(safe-area-inset-left))] right-[max(6px,env(safe-area-inset-right))] bottom-[calc(100%_+_0.5rem)] max-h-[min(60dvh,420px)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-2 shadow-xl"
             >
               <div className="mb-2 flex items-center justify-between gap-2 border-b border-line pb-1">
                 <div className="min-w-0 px-1"><p className="text-sm font-semibold text-fg">{label.workspaceToggle}</p><p aria-label="현재 도구" className="truncate text-xs text-fg-2">{activeCatalogBrushName}</p></div>

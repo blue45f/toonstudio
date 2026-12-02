@@ -82,7 +82,7 @@ describe("IncidentAlertsService", () => {
     const result = await service.runCheck(T0);
     expect(result.status).toBe("ok");
     expect(result.incident).toBeNull();
-    const status = await service.getStatus();
+    const status = await service.getStatus(plusMinutes(T0, 1).getTime());
     expect(status.uptime24h.uptimePercent).toBe(100);
     expect(status.openIncidents).toHaveLength(0);
   });
@@ -213,7 +213,7 @@ describe("IncidentAlertsService", () => {
     });
     await service.runCheck(T0);
     await service.runCheck(plusMinutes(T0, 1));
-    const status = await service.getStatus();
+    const status = await service.getStatus(plusMinutes(T0, 2).getTime());
     expect(status.enabled).toBe(true);
     expect(status.status).toBe("down");
     expect(status.openIncidents).toHaveLength(1);

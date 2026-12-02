@@ -251,7 +251,7 @@ export function BenchmarkVisualMatrixSection(
                             }
                           }}
                           className={cn(
-                            "inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-2 text-xs font-bold transition-colors",
+                            "inline-flex min-h-11 min-w-11 w-full items-center justify-center rounded-xl border px-2 text-xs font-bold transition-colors",
                             FOCUS_RING,
                             isActiveOpponent
                               ? "border-cool bg-raised text-cool"

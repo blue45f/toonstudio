@@ -1,6 +1,6 @@
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { ArrowUpRight, BookOpen, CalendarDays, Compass, Images, Library, MessageCircle, PenTool, Search, Store } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { SiteAtelierChapter } from "./SiteAtelierChapter";
@@ -24,11 +24,12 @@ export function SiteNextSteps() {
 
   const locale = getActiveI18nLocale() === "ko" ? "ko" : "en";
   const headingId = useId();
+  const [disclosureOpen, setDisclosureOpen] = useState(false);
   const settings = useSiteExperience();
   const destinations = nextExperienceDestinations(pathname);
   if (!settings || !destinations.length) return null;
   return (
-    <SiteJourneyDisclosure key={pathname}>
+    <SiteJourneyDisclosure key={pathname} onOpenChange={setDisclosureOpen}>
     <section className="site-next-steps" aria-labelledby={headingId} data-testid="site-next-steps">
       <SiteAtelierChapter pathname={pathname} locale={locale} />
       <div className="site-next-steps__heading">
@@ -51,7 +52,7 @@ export function SiteNextSteps() {
           const nbCard = resolveIllustratedCardMetaForPath(destination.href);
           return (
             <Link href={destination.href} className="site-next-steps__card min-h-11 [word-break:keep-all]" key={id} data-tone={index} data-atelier-card={nbCard.cardId}>
-              <span className="site-next-steps__art" aria-hidden="true"><img src={nbCard.src640} srcSet={nbCard.srcSet} sizes="(max-width: 767px) calc(100% - 48px), 320px" alt="" width={640} height={360} loading="lazy" decoding="async" /><span>0{index + 1} · {nbCard.stageBadge[locale]}</span></span>
+              <span className="site-next-steps__art" aria-hidden="true">{disclosureOpen && nbCard.src640 ? <img src={nbCard.src640} srcSet={nbCard.srcSet} sizes="(max-width: 767px) calc(100% - 48px), 320px" alt="" width={640} height={360} loading="lazy" decoding="async" /> : null}<span>0{index + 1} · {nbCard.stageBadge[locale]}</span></span>
               <span className="site-next-steps__icon"><Icon size={18} strokeWidth={1.5} aria-hidden="true" /></span>
               <span className="site-next-steps__copy"><strong>{title}</strong><span>{description}</span></span>
               <ArrowUpRight className="site-next-steps__arrow" size={16} strokeWidth={1.5} aria-hidden="true" />

@@ -100,6 +100,57 @@ describe("studio route registry alias contract", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/studio/motion-webtoon"));
     expect(router.state.historyAction).toBe("REPLACE");
   });
+
+  it("redirects /character, /manual, /manual/:articleId, and /draw-app while preserving query and hash", async () => {
+    const cases = [
+      {
+        entry: "/character?assetId=hero#face",
+        expectedPathname: "/studio/assets/characters/new",
+        expectedSearch: "?assetId=hero",
+        expectedHash: "#face",
+        routePath: "/character",
+      },
+      {
+        entry: "/manual?lang=ko#quick",
+        expectedPathname: "/studio/manual",
+        expectedSearch: "?lang=ko",
+        expectedHash: "#quick",
+        routePath: "/manual",
+      },
+      {
+        entry: "/manual/brushes?tab=ink#nib",
+        expectedPathname: "/studio/manual/brushes",
+        expectedSearch: "?tab=ink",
+        expectedHash: "#nib",
+        routePath: "/manual/:articleId",
+      },
+      {
+        entry: "/draw-app#fresh",
+        expectedPathname: "/studio",
+        expectedSearch: "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+        expectedHash: "#fresh",
+        routePath: "/draw-app",
+      },
+    ] as const;
+
+    for (const testCase of cases) {
+      const matched = matchRoutes(appRoutes, testCase.entry.split(/[?#]/u, 1)[0]!)?.at(-1)?.route;
+      expect(matched?.path, testCase.entry).toBe(testCase.routePath);
+      const router = createMemoryRouter(
+        [
+          { path: matched!.path, element: matched!.element },
+          { path: testCase.expectedPathname, element: <p>dest</p> },
+        ],
+        { initialEntries: [testCase.entry] },
+      );
+      const view = render(<RouterProvider router={router} />);
+      await waitFor(() => expect(router.state.location.pathname).toBe(testCase.expectedPathname));
+      expect(router.state.location.search).toBe(testCase.expectedSearch);
+      expect(router.state.location.hash).toBe(testCase.expectedHash);
+      expect(router.state.historyAction).toBe("REPLACE");
+      view.unmount();
+    }
+  });
 });
 
 function readRepoFile(relativePath: string): string {

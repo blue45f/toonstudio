@@ -15,12 +15,14 @@ const THEME_MOTIF_PANELS = [1, 2, 3] as const;
 
 const SiteRouteAmbientVideo = lazy(() => import("./RouteAmbientBackdropLayer"));
 
-function SiteThemeAmbientArt() {
+function SiteThemeAmbientArt({ mode }: { readonly mode: "calm" | "vivid" }) {
   const resolvedTheme = useTheme((state) => state.resolvedTheme);
   const scene = getThemeSceneAsset(resolvedTheme);
   const [illustratedFailed, setIllustratedFailed] = useState(false);
+  const [sceneFailedSrc, setSceneFailedSrc] = useState<string | null>(null);
   const illustrated = resolvedTheme === "starlight" && !illustratedFailed;
   const sceneSource = illustrated ? illustratedArtworkSource("hero") : scene.src;
+  const isVivid = mode === "vivid";
 
   const [displayedSceneSrc, setDisplayedSceneSrc] = useState(sceneSource);
   const [outgoingSceneSrc, setOutgoingSceneSrc] = useState<string | null>(null);
@@ -71,10 +73,12 @@ function SiteThemeAmbientArt() {
       data-theme-motion={scene.motion}
       data-artwork-collection={illustrated ? "illustrated-20260928" : "theme-scenes"}
     >
-      <Suspense fallback={null}>
-        <SiteRouteAmbientVideo />
-      </Suspense>
-      {outgoingSceneSrc ? (
+      {isVivid ? (
+        <Suspense fallback={null}>
+          <SiteRouteAmbientVideo />
+        </Suspense>
+      ) : null}
+      {isVivid && outgoingSceneSrc ? (
         <img
           className="site-theme-scene-outgoing"
           src={outgoingSceneSrc}
@@ -86,33 +90,39 @@ function SiteThemeAmbientArt() {
           draggable={false}
         />
       ) : null}
-      <img
-        className="site-theme-scene"
-        src={displayedSceneSrc}
-        onError={illustrated ? () => setIllustratedFailed(true) : undefined}
-        width={1200}
-        height={800}
-        decoding="async"
-        alt=""
-        data-theme-scene={scene.id}
-        draggable={false}
-      />
-      <div className="site-theme-mosaic" data-theme-mosaic={scene.id}>
-        {THEME_MOTIF_PANELS.map((panel) => (
-          <span className="site-theme-mosaic__panel" data-panel={panel} key={panel}>
-            <img
-              className="site-theme-mosaic__strip"
-              src={scene.motifSrc}
-              width={1200}
-              height={400}
-              decoding="async"
-              loading="lazy"
-              alt=""
-              draggable={false}
-            />
-          </span>
-        ))}
-      </div>
+      {displayedSceneSrc && sceneFailedSrc !== displayedSceneSrc ? (
+        <img
+          className="site-theme-scene"
+          src={displayedSceneSrc}
+          onError={() => {
+            if (illustrated) setIllustratedFailed(true);
+            else setSceneFailedSrc(displayedSceneSrc);
+          }}
+          width={1200}
+          height={800}
+          decoding="async"
+          alt=""
+          data-theme-scene={scene.id}
+          draggable={false}
+        />
+      ) : null}
+      {isVivid && scene.motifSrc ? (
+        <div className="site-theme-mosaic" data-theme-mosaic={scene.id}>
+          {THEME_MOTIF_PANELS.map((panel) => (
+            <span className="site-theme-mosaic__panel" data-panel={panel} key={panel}>
+              <img
+                className="site-theme-mosaic__strip"
+                src={scene.motifSrc}
+                width={1200}
+                height={400}
+                decoding="async"
+                alt=""
+                draggable={false}
+              />
+            </span>
+          ))}
+        </div>
+      ) : null}
       <span className="site-theme-art site-theme-art--ribbon"><i /><i /><i /></span>
       <span className="site-theme-art site-theme-art--petals"><i /><i /><i /><i /><i /><i /></span>
       <span className="site-theme-art site-theme-art--orbit"><i /><i /><i /></span>
@@ -134,7 +144,7 @@ function ActiveSiteExperienceFrame({ children }: { children: ReactNode }) {
   return (
     <SiteExperienceContext.Provider value={settings}>
       <div data-site-experience={mode} data-slot="site-experience-frame">
-        <SiteThemeAmbientArt />
+        <SiteThemeAmbientArt mode={mode} />
         {children}
       </div>
     </SiteExperienceContext.Provider>

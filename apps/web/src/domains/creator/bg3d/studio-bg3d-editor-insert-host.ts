@@ -12,6 +12,7 @@ import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
 import { studioBg3dLineNeedsDepth } from "./studio-bg3d-line-output-rules";
 import { clearStudioBg3dUnappliedDraft } from "./studio-bg3d-draft-session";
+import { recoverStudioBg3dCaptureOrRethrow, resolveEffectiveBg3dLtSettings, resolveStudioBg3dInsertFailureMessage } from "./studio-bg3d-fallback-raster";
 
 export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
   const {
@@ -545,6 +546,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       }
       const pinnedCut = ltSettingsSnapshot.sixPassLt && adapted.document.pinnedVersionedCut?.source.linkedVrm ? adapted.document.pinnedVersionedCut : undefined;
       if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있어요.");
+      const captureBackgroundRequest = studioBg3dCaptureBackgroundRequestFromSnapshot(backgroundSnapshot);
       const captured = await captureStudioBg3dRaster(captureAdapter, {
         width: captureSize.width,
         height: captureSize.height,
@@ -555,6 +557,11 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         ...(captureAdapter.normalProfile && ltSettingsSnapshot.line.depthEnabled && !ltSettingsSnapshot.line.depthOutlineOnly
           ? { includeNormals: true } : {}),
       }, { signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint })
+        .catch((err) => recoverStudioBg3dCaptureOrRethrow(err, {
+          viewportHost: viewportHostRef.current, width: captureSize.width, height: captureSize.height,
+          background: captureBackgroundRequest, aborted: insertController.signal.aborted,
+          sixPassLocked: Boolean(pinnedCut || ltSettingsSnapshot.sixPassLt),
+        }))
         // 성공·실패·취소 어느 쪽이든 라이브 카메라를 원래 view 창으로 되돌린다(멱등).
         .finally(releaseCaptureFrameViewOffset);
       if (!isInsertCurrent() || captureAdapterIsStale()) return;
@@ -572,7 +579,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       });
       const rendered = await renderStudioBg3dLtLayersInWorker(
         ltRenderInput,
-        ltSettingsSnapshot,
+        resolveEffectiveBg3dLtSettings(ltSettingsSnapshot, captured.depth),
         {
           signal: insertController.signal,
           timeoutMs: STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS,
@@ -749,17 +756,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         return;
       }
       if (!isInsertCurrent()) return;
-      if ((insertPhase === "commit" || adapted.document.output.sixPassLt) && adapted.document.pinnedVersionedCut?.source.linkedVrm && insertFailure instanceof Error) {
-        setError(insertFailure.message);
-      } else if (insertPhase === "magic-object-id") {
-        setError(
-          "선택 객체를 같은 프레임에서 안전하게 분리하지 못했어요. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.",
-        );
-      } else if (insertPhase === "magic-png") {
-        setError(
-          "선택 객체 마스크를 안전한 PNG로 만들지 못했어요. 출력 해상도를 낮추거나 브라우저 그래픽 상태를 확인해 주세요.",
-        );
-      } else if (insertFailure instanceof StudioBg3dLtRenderWorkerError) {
+      if (insertFailure instanceof StudioBg3dLtRenderWorkerError) {
         setError(
           insertFailure.code === "worker-unavailable"
             ? "이 브라우저에서 LT 백그라운드 작업을 시작할 수 없고 현재 출력은 안전한 즉시 변환 한도를 넘어요. 출력 해상도를 낮춰 다시 시도해 주세요."
@@ -767,25 +764,27 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
               ? "LT 변환 시간이 제한을 초과했어요. 출력 해상도나 선화 정밀도를 낮춰 다시 시도해 주세요."
               : "LT 처리 작업을 안전하게 완료하지 못했어요. 잠시 후 다시 시도하거나 출력 해상도를 낮춰 주세요.",
         );
-      } else if (insertFailure instanceof Error && insertFailure.name === "TimeoutError") {
-        setError("3D 장면 캡처 시간이 제한을 초과했어요. 출력 해상도를 낮추고 다시 시도해 주세요.");
       } else {
-        setError("3D 장면을 LT 레이어로 변환하지 못했어요. 출력 해상도와 브라우저 그래픽 상태를 확인해 주세요.");
+        const preferLinkedVrmMessage = Boolean(
+          (insertPhase === "commit" || adapted.document.output.sixPassLt) && adapted.document.pinnedVersionedCut?.source.linkedVrm,
+        );
+        setError(resolveStudioBg3dInsertFailureMessage(insertFailure, insertPhase, preferLinkedVrmMessage));
       }
     } finally {
       const ownsCurrentInsert =
         ltInsertAbortRef.current === insertController &&
         modalAssetSessionRef.current === session &&
         studioBg3dModalOperationCoordinator.isCurrent(session);
-      if (ownsCurrentInsert) {
+      const isUnreplacedController = ltInsertAbortRef.current === insertController;
+      if (ownsCurrentInsert || isUnreplacedController) {
         ltInsertAbortRef.current = null;
         ltInsertRestoreLineArtPreviewRef.current = null;
         captureInFlightRef.current = false;
       }
       if (ownsCurrentInsert && componentActiveRef.current) {
-        setCaptureBackgroundSnapshot(null);
-        setLineArtPreview(previousLineArtPreview);
-        setIsCapturing(false);
+        setCaptureBackgroundSnapshot(null); setLineArtPreview(previousLineArtPreview); setIsCapturing(false);
+      } else if (isUnreplacedController && componentActiveRef.current) {
+        setCaptureBackgroundSnapshot(null); setLineArtPreview(previousLineArtPreview); setIsCapturing(false);
       }
     }
   }

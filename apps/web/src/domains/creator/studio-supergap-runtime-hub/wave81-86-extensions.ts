@@ -23,7 +23,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "러프 투시 3D 파라메트릭 씬 · Ink DNA",
       capabilitySummaryKo: "소실점 자동 보정 · 바닥 접지 3D 리프트 · 다각도 HLR/Ink DNA 유지",
       async execute() {
-        const wave81 = await import("../wasm64-wave81-sketch-to-parametric-scene-lift");
+        const wave81 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave81-sketch-to-parametric-scene-lift"]);
         const scene = wave81.liftRoughSketchToParametricScene3d({
           sceneId: "hub-diag-room",
           archetype: "interior-room",
@@ -60,7 +60,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "오디오·BGM 파형 연동 컷 호흡·집중선",
       capabilitySummaryKo: "3대역 에너지·BPM 추정 · 여백 자동 확장 · 얼굴 보호 집중선 SVG",
       async execute() {
-        const wave82 = await import("../wasm64-wave82-audio-driven-pacing-director");
+        const wave82 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave82-audio-driven-pacing-director"]);
         const analysis = wave82.analyzeAudioTrackForComicPacing({
           syntheticDescriptor: {
             preset: "kick-drum-steady",
@@ -98,7 +98,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "색각이상·360px 모바일 가독성 오라클",
       capabilitySummaryKo: "Machado 색각이상 4종 · 야외 글레어 WCAG/APCA · 최소 ΔE OKLCH 보정",
       async execute() {
-        const wave83 = await import("../wasm64-wave83-cvd-mobile-readability-oracle");
+        const wave83 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave83-cvd-mobile-readability-oracle"]);
         const wcagBlackWhite = wave83.computeWcagContrastRatio({ r: 0, g: 0, b: 0 }, { r: 255, g: 255, b: 255 });
         const fixed = wave83.solveMinimalOklchColorAdjustment({
           foreground: { r: 210, g: 48, b: 42 },
@@ -124,7 +124,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "256×256 타일 델타 8K 오프라인 동기화",
       capabilitySummaryKo: "PackBits+XOR 무손실 압축 · SHA-256 머클 검증 · 비행기 모드 CRDT 수렴",
       async execute() {
-        const wave84 = await import("../wasm64-wave84-8k-delta-tile-offline-sync");
+        const wave84 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave84-8k-delta-tile-offline-sync"]);
         const tileA = new Uint8Array(16 * 16 * 4);
         for (let i = 0; i < 64; i += 4) {
           tileA[i] = 36;
@@ -171,7 +171,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "웹툰 IP 굿즈 칼선 · 24fps 이모티콘 팩",
       capabilitySummaryKo: "Meijster EDT 칼선 추출 · 초크 화이트 백킹 · C1 심리스 24fps 루프",
       async execute() {
-        const wave85 = await import("../wasm64-wave85-ip-merch-diecut-emoticon-pack");
+        const wave85 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave85-ip-merch-diecut-emoticon-pack"]);
         const size = 48;
         const mask = new Uint8Array(size * size);
         for (let y = 14; y <= 34; y += 1) {
@@ -209,7 +209,7 @@ export function createWave81To86ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "시각 현저성 시선 흐름 · 스크롤 리허설 트윈",
       capabilitySummaryKo: "무수집 로컬 Itti-Koch 스캔패스 · 배경 탈취 감지 · 반전 여백 진단",
       async execute() {
-        const wave86 = await import("../wasm64-wave86-saliency-reader-pacing-twin");
+        const wave86 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave86-saliency-reader-pacing-twin"]);
         const width = 32;
         const height = 32;
         const data = new Uint8ClampedArray(width * height * 4);

@@ -21,6 +21,7 @@ import {
   type RgbColor, type RiskSeverity,
 } from "./colorblind-harmony-engine";
 
+import { runColorPacingDeepCheck } from "./color-pacing-deep-check";
 import { useExampleNotification } from "./use-example-notification";
 
 export type ColorScriptLabTabId = "arc" | "cvd" | "dualViewer";
@@ -146,6 +147,8 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
 
   const [dualPresetId, setDualPresetId] = useState<string>(DUAL_VIEWER_PANEL_PRESETS[0]!.id);
   const [dualInput, setDualInput] = useState<DualViewerPanelInput>(DUAL_VIEWER_PANEL_PRESETS[0]!);
+  const [deepAuditBusy, setDeepAuditBusy] = useState<boolean>(false);
+  const [deepAuditSummary, setDeepAuditSummary] = useState<string | null>(null);
 
   const arcResult = useMemo(
     () => buildEpisodeColorScriptArc({ baseHueDeg, harmonyRule, baseChroma, tensionCurve, presetId: arcPresetId }),
@@ -238,6 +241,25 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
     dualNotification.notify([dualInput.id, r.recommendedBorderHex]);
   };
 
+  const handleRunColorPacingDeepCheck = (): void => {
+    setDeepAuditBusy(true);
+    try {
+      const res = runColorPacingDeepCheck({
+        colorA: effectivePair.colorA,
+        colorB: effectivePair.colorB,
+        actIds: arcResult.acts.map((act) => act.actId),
+      });
+      setDeepAuditSummary(
+        pick(
+          `색채·호흡 심층 점검 · 색각 충돌 ${res.confusionPairCount}건 · 혼색 (${res.mixedSrgb.join(",")}) · 온기 ${res.warmth.toFixed(2)} · 판값 ${res.platePct}% · 예상 읽기 ${res.totalEstimatedReadTimeSec.toFixed(1)}초`,
+          `Color & pacing check · CVD conflicts ${res.confusionPairCount} · Warmth ${res.warmth.toFixed(2)} · Plate ${res.platePct}% · Read ${res.totalEstimatedReadTimeSec.toFixed(1)}s`,
+        ),
+      );
+    } finally {
+      setDeepAuditBusy(false);
+    }
+  };
+
   const tabs: readonly { readonly id: ColorScriptLabTabId; readonly label: string; readonly shortLabel: string; readonly icon: ReactElement }[] = [
     { id: "arc", label: pick("4막 감정 컬러 스크립트 아크", "4-Act Color Script Arc"), shortLabel: pick("색 흐름", "Color arc"), icon: <Palette className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> },
     { id: "cvd", label: pick("4종 색각이상 LMS 시뮬레이터", "4-Type LMS CVD Simulator"), shortLabel: pick("색각 변환", "CVD model"), icon: <Eye className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" /> },
@@ -268,10 +290,17 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
             {pick("컬러 스크립트 · 색각이상 접근성 · 다크/라이트 경계 검수 랩", "Color Script · Color Vision Accessibility · Dual-Viewer Lab")}
           </h2>
         </div>
-        <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-1.5 text-xs font-semibold text-good tabular-nums">
-          {pick(`양면 점수 ${dualReport.overallScore}점 · 최저 ΔE00 ${pairReport.minDeltaE00.toFixed(1)}`, `Dual ${dualReport.overallScore}/100 · Min ΔE00 ${pairReport.minDeltaE00.toFixed(1)}`)}
+        <div className="flex flex-wrap items-center gap-2">
+          <button data-testid="color-deep-audit-btn" type="button" disabled={deepAuditBusy} onClick={handleRunColorPacingDeepCheck} className={BTN_OUTLINE}>
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{deepAuditBusy ? pick("심층 점검 중…", "Auditing…") : pick("색채·호흡 심층 점검", "Deep Color Audit")}</span>
+          </button>
+          <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-1.5 text-xs font-semibold text-good tabular-nums">
+            {pick(`양면 점수 ${dualReport.overallScore}점 · 최저 ΔE00 ${pairReport.minDeltaE00.toFixed(1)}`, `Dual ${dualReport.overallScore}/100 · Min ΔE00 ${pairReport.minDeltaE00.toFixed(1)}`)}
+          </div>
         </div>
       </header>
+      {deepAuditSummary ? <p role="status" data-testid="color-deep-check-result" className="rounded-lg border border-line bg-card px-3 py-2 text-xs font-medium text-fg-2 tabular-nums">{deepAuditSummary}</p> : null}
       <p data-testid="color-script-scope-notice" className="text-xs text-fg-2">{pick("정해 둔 합성 색과 도형을 CPU와 SVG로 비교하는 모델 계산 예제예요. 색각 시뮬레이션, 대비, 경계 점수는 실제 이용자 접근성이나 모바일 기기, 영상, 원고 픽셀을 잰 값이 아니고 출고 승인도 아니에요. 실제 원고와 설정에는 반영하지 않으며, 패널을 닫으면 예제 상태가 사라져요.", "CPU and SVG model calculations compare fixed synthetic colors and shapes. CVD, contrast and border scores are not measured user accessibility, mobile hardware, media or manuscript pixels, nor publication approval. No manuscript, settings or persistent storage changes; state ends when this panel closes.")}</p>
       {notifications.map((n, i) => n.status !== "idle" ? <div key={i} data-testid={`color-notification-${i}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
         {n.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("메모리 예제만 변경됨 · 수신자 미연결", "Memory example changed; no receiver") : pick("예제 알림 완료", "Example notification delivered")} · {pick("실제 적용·저장 완료 아님", "No real apply or save confirmed")}

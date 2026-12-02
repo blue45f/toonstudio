@@ -46,7 +46,7 @@ export function StudioProjectLibraryManagementHeader({
         <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
         {bi("새 작업", "New work")}
       </Link>
-      {!recentProject && !recentOwnerWork ? (
+      {view === "active" && !recentProject && !recentOwnerWork ? (
         <Link
           href="/studio/import"
           className={buttonClass({
@@ -194,52 +194,54 @@ export function StudioProjectLibraryManagementHeader({
         </div>
       ) : null}
 
-      <section data-studio-project-search-row="true" className="studio-library-search-row mt-4" aria-label={bi("프로젝트 찾기와 선택", "Find and select projects")}>
-        <div className="studio-library-search-controls">
-          <div className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-xl">
-            <label className="relative block min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" size={16} strokeWidth={1.6} aria-hidden="true" />
-              <span className="sr-only">{bi("프로젝트 검색", "Search projects")}</span>
-              <input
-                value={query}
-                data-studio-library-search-input="true"
-                onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
-                onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-                  if (event.nativeEvent.isComposing) return;
-                  if (event.key === "Escape" && query.length > 0) {
-                    event.stopPropagation();
-                    setQuery("");
-                    return;
-                  }
-                  if (event.key === "Enter" && visibleProjects.length > 0) {
-                    event.preventDefault();
-                    document
-                      .querySelector<HTMLElement>('[data-studio-project-card="true"] a[data-studio-card-continue="true"]')
-                      ?.focus();
-                  }
-                }}
-                placeholder={bi("내 작품 찾기", "Find my work")}
-                className="min-h-11 w-full rounded-lg border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none focus:border-accent"
-              />
-            </label>
-            {query.trim().length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 shrink-0 rounded-lg" })}
-              >
-                {bi("검색어 지우기", "Clear search")}
-              </button>
-            ) : null}
+      {(view !== "active" || listedProjects.length > 0 || hasSearchQuery) ? (
+        <section data-studio-project-search-row="true" className="studio-library-search-row mt-4" aria-label={bi("프로젝트 찾기와 선택", "Find and select projects")}>
+          <div className="studio-library-search-controls">
+            <div className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-xl">
+              <label className="relative block min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" size={16} strokeWidth={1.6} aria-hidden="true" />
+                <span className="sr-only">{bi("프로젝트 검색", "Search projects")}</span>
+                <input
+                  value={query}
+                  data-studio-library-search-input="true"
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
+                  onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === "Escape" && query.length > 0) {
+                      event.stopPropagation();
+                      setQuery("");
+                      return;
+                    }
+                    if (event.key === "Enter" && visibleProjects.length > 0) {
+                      event.preventDefault();
+                      document
+                        .querySelector<HTMLElement>('[data-studio-project-card="true"] a[data-studio-card-continue="true"]')
+                        ?.focus();
+                    }
+                  }}
+                  placeholder={bi("내 작품 찾기", "Find my work")}
+                  className="min-h-11 w-full rounded-lg border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none focus:border-accent"
+                />
+              </label>
+              {query.trim().length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 shrink-0 rounded-lg" })}
+                >
+                  {bi("검색어 지우기", "Clear search")}
+                </button>
+              ) : null}
+            </div>
+            {view === "active" ? (
+              <details className="studio-library-list-options">
+                <summary>{bi("정렬·선택", "Sort & select")}</summary>
+                {selectionTools}
+              </details>
+            ) : selectionTools}
           </div>
-          {view === "active" ? (
-            <details className="studio-library-list-options">
-              <summary>{bi("정렬·선택", "Sort & select")}</summary>
-              {selectionTools}
-            </details>
-          ) : selectionTools}
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {selectedProjects.length > 0 ? (
         <section className="sticky top-3 z-30 mt-3 rounded-xl border border-accent/35 bg-card p-3" aria-label={bi("선택 작업", "Selection actions")}>

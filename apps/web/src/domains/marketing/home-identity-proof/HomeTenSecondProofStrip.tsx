@@ -104,6 +104,7 @@ export function HomeTenSecondProofStrip() {
   const [strokes, setStrokes] = useState<readonly SketchStroke[]>([]);
   const [savedFlag, setSavedFlag] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
+  const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
@@ -165,6 +166,7 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType === "touch" && !touchDrawArmed) return;
     if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
     pointerIdRef.current = event.pointerId;
     capturePointerSafely(event.currentTarget, event.pointerId);
@@ -484,6 +486,7 @@ export function HomeTenSecondProofStrip() {
                 ref={canvasRef}
                 role="img"
                 className="hip-pad-canvas"
+                data-touch-draw={touchDrawArmed ? "armed" : undefined}
                 width={PAD_WIDTH}
                 height={PAD_HEIGHT}
                 aria-label={bi("로컬 저장 확인용 미니 스케치 패드", "Mini sketchpad to verify local persistence")}
@@ -512,18 +515,15 @@ export function HomeTenSecondProofStrip() {
             </div>
 
             <div className="hip-card-actions">
-              <button type="button" className="hip-btn-secondary min-h-11" onClick={handleAddSampleStroke}>
+              <button type="button" className="hip-btn-secondary min-h-11" aria-pressed={touchDrawArmed} onClick={() => setTouchDrawArmed((armed) => !armed)}>
                 <PenTool size={15} aria-hidden="true" />
-                {bi("샘플 획 긋기", "Add sample stroke")}
+                {touchDrawArmed ? bi("손가락 그리기 끄기", "Disable touch draw") : bi("손가락 그리기 켜기", "Enable touch draw")}
               </button>
-              <button
-                type="button"
-                className="hip-btn-secondary min-h-11"
-                aria-disabled={strokes.length === 0 && !saveFailed}
-                onClick={handleClearPad}
-              >
-                <Eraser size={15} aria-hidden="true" />
-                {bi("지우기", "Clear")}
+              <button type="button" className="hip-btn-secondary min-h-11" onClick={handleAddSampleStroke}>
+                <PenTool size={15} aria-hidden="true" />{bi("샘플 획 긋기", "Add sample stroke")}
+              </button>
+              <button type="button" className="hip-btn-secondary min-h-11" aria-disabled={strokes.length === 0 && !saveFailed} onClick={handleClearPad}>
+                <Eraser size={15} aria-hidden="true" />{bi("지우기", "Clear")}
               </button>
             </div>
           </article>

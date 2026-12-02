@@ -78,7 +78,7 @@ export function ReferenceCreatorDashboard() {
           <HomeVividHero />
           <div
             ref={helpersRef}
-            className="rd-clarity-helpers"
+            className="rd-clarity-helpers grid grid-cols-1 gap-2 sm:grid-cols-2"
             data-luna-open={lunaOpen ? "true" : "false"}
           >
             <details className="rd-idea-help">

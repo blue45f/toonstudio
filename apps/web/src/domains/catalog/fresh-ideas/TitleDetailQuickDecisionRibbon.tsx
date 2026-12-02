@@ -5,7 +5,7 @@
  * 추천 읽기 페이스(출퇴근 10분 / 주말 정주행), 1클릭 1화 읽기·3컷 리믹스 브리지를 한눈에 제공한다.
  */
 
-import { ArrowRight, ArrowUpRight, BookOpen, Clock, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Clapperboard, Clock, Layers } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -59,11 +59,9 @@ export function TitleDetailQuickDecisionRibbon({
     model.pacePlans.find((plan) => plan.id === activePaceId) ?? model.pacePlans[0];
 
   const freeBadgeTone =
-    model.freeEntryKind === "free"
-      ? "border-good/45 bg-good-soft text-good"
-      : model.freeEntryKind === "wait-free"
-        ? "border-cool/45 bg-info-soft text-cool"
-        : "border-line bg-card text-fg-2";
+    model.freeEntryKind === "free" || model.freeEntryKind === "wait-free"
+      ? "border-line-strong bg-raised text-fg-2"
+      : "border-line bg-card text-fg-3";
 
   return (
     <section
@@ -130,7 +128,7 @@ export function TitleDetailQuickDecisionRibbon({
                   >
                     <span>{bt(plan.labelKo, plan.labelEn)}</span>
                     {plan.recommended ? (
-                      <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">
+                      <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
                         {bt("추천", "Pick")}
                       </span>
                     ) : null}
@@ -192,7 +190,7 @@ export function TitleDetailQuickDecisionRibbon({
             data-testid="title-decision-three-cut-remix"
             className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
           >
-            <Sparkles size={14} strokeWidth={1.6} aria-hidden="true" />
+            <Clapperboard size={14} strokeWidth={1.6} aria-hidden="true" />
             {bt(model.remixLabelKo, model.remixLabelEn)}
             <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
           </Link>

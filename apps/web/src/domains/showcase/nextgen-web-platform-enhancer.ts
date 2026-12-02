@@ -65,13 +65,44 @@ export function readMotionAndContrastPreferences(
   };
 }
 
+interface ViewTransitionHandle {
+  readonly ready?: Promise<unknown>;
+  readonly updateCallbackDone?: Promise<unknown>;
+  readonly finished?: Promise<unknown>;
+}
+
 interface ViewTransitionDocument {
-  startViewTransition?: (callback: () => void) => { finished?: Promise<unknown> };
+  readonly visibilityState?: string;
+  readonly querySelectorAll?: (selector: string) => ArrayLike<Element>;
+  startViewTransition?: (callback: () => void) => ViewTransitionHandle;
+}
+
+function hasDuplicateViewTransitionName(doc: ViewTransitionDocument): boolean {
+  if (typeof doc.querySelectorAll !== "function") return false;
+  try {
+    const candidates = Array.from(doc.querySelectorAll("[data-vt-stage], .ts-showcase-stage"));
+    if (candidates.length < 2) return false;
+    const seen = new Set<string>();
+    for (const node of candidates) {
+      const attrName = node.getAttribute("data-vt-stage");
+      const computedName =
+        typeof getComputedStyle === "function"
+          ? (getComputedStyle(node).getPropertyValue("view-transition-name") || "").trim()
+          : "";
+      const effectiveName = computedName && computedName !== "none" ? computedName : attrName;
+      if (!effectiveName || effectiveName === "none") continue;
+      if (seen.has(effectiveName)) return true;
+      seen.add(effectiveName);
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * View Transitions API가 지원되고 사용자가 모션 감소를 켜지 않았을 때만
- * 문서 뷰 전환을 감싸며, 미지원·예외·모션감소 시 즉시 동기 업데이트한다.
+ * 문서 뷰 전환을 감싸며, 미지원·중복 이름·예외·모션감소 시 즉시 동기 업데이트한다.
  */
 export function startSafeViewTransition(
   update: () => void,
@@ -95,6 +126,16 @@ export function startSafeViewTransition(
     return { usedViewTransition: false, reason: "unsupported" };
   }
 
+  if (targetDoc.visibilityState === "hidden") {
+    update();
+    return { usedViewTransition: false, reason: "unsupported" };
+  }
+
+  if (hasDuplicateViewTransitionName(targetDoc)) {
+    update();
+    return { usedViewTransition: false, reason: "fallback-error" };
+  }
+
   let invoked = false;
   const runOnce = () => {
     if (invoked) return;
@@ -104,10 +145,18 @@ export function startSafeViewTransition(
 
   try {
     const transition = targetDoc.startViewTransition(runOnce);
+    const handleRejection = () => {
+      // 전환이 AbortError/InvalidStateError로 취소돼도 상태 갱신은 반드시 완료한다.
+      runOnce();
+    };
+    if (transition?.ready && typeof transition.ready.catch === "function") {
+      void transition.ready.catch(handleRejection);
+    }
+    if (transition?.updateCallbackDone && typeof transition.updateCallbackDone.catch === "function") {
+      void transition.updateCallbackDone.catch(handleRejection);
+    }
     if (transition?.finished && typeof transition.finished.catch === "function") {
-      void transition.finished.catch(() => {
-        // 전환 중 연타로 취소된 경우(AbortError)는 정상 흐름이므로 무시한다.
-      });
+      void transition.finished.catch(handleRejection);
     }
     return { usedViewTransition: true, reason: "view-transition" };
   } catch {

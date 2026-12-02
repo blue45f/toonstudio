@@ -39,6 +39,20 @@ describe("Studio route manifest", () => {
       "/studio/remix:source-1/editor",
     ],
     [
+      "/studio",
+      "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+      "editor",
+      "/studio/canvas?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+      "/studio/draft/editor",
+    ],
+    [
+      "/studio",
+      "?startTool=draw",
+      "editor",
+      "/studio/canvas?startTool=draw",
+      "/studio/draft/editor",
+    ],
+    [
       "/studio/work/work-1/comic",
       "",
       "editor",

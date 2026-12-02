@@ -206,6 +206,21 @@ function isEdgeOnlySyntheticPath(pathname: string): boolean {
   );
 }
 
+function isSilentBackgroundCapabilityUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const pathname = new URL(rawUrl, "http://localhost").pathname;
+    return (
+      pathname === "/api/analytics"
+      || pathname.startsWith("/api/analytics/")
+      || pathname === "/api/studio-ai/status"
+      || pathname === "/api/studio-realtime/tickets"
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 엣지 정적/캐시 응답이 아닌 실제 Core API 원점 응답이 2xx로 성공했을 때
  * 서비스 상태 런타임에 회복 신호를 알린다(일시 503 뒤 배너 자동 해제용).
@@ -282,7 +297,9 @@ export async function observeApiResponse(
         ?? response.headers.get("X-Incident-Id"),
     },
   );
-  emitCapabilityFailure(error);
+  if (!isSilentBackgroundCapabilityUrl(response.url)) {
+    emitCapabilityFailure(error);
+  }
   return error;
 }
 
@@ -333,7 +350,9 @@ export function toAppApiError(
         cause: error,
       },
     );
-    emitCapabilityFailure(appError);
+    if (!isSilentBackgroundCapabilityUrl(error.request?.url ?? error.response.url)) {
+      emitCapabilityFailure(appError);
+    }
     return appError;
   }
   if (

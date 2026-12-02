@@ -132,3 +132,33 @@ export {
   createWave159To166ExtensionSubsystems,
   registerWave159To166Extensions,
 } from "./wave159-166-extensions";
+
+export {
+  createFoundationalComputeRenderExtensions,
+  registerFoundationalComputeRenderExtensions,
+} from "./foundational-compute-render-extensions";
+
+export {
+  createBrushInkSurfaceExtensions,
+  registerBrushInkSurfaceExtensions,
+} from "./brush-ink-surface-extensions";
+
+export {
+  createSceneRigLightingExtensions,
+  registerSceneRigLightingExtensions,
+} from "./scene-rig-lighting-extensions";
+
+export {
+  createLetteringPacingPreflightExtensions,
+  registerLetteringPacingPreflightExtensions,
+} from "./lettering-pacing-preflight-extensions";
+
+export {
+  createCoreRuntimeClusterExtensions,
+  registerCoreRuntimeClusterExtensions,
+} from "./core-runtime-cluster-extensions";
+
+export {
+  createPathtraceCodecStorageExtensions,
+  registerPathtraceCodecStorageExtensions,
+} from "./pathtrace-codec-storage-extensions";

@@ -93,7 +93,7 @@ export function VibrantPageIdentityBanner({
   const spec = getVibrantPageIdentity(pageId);
   const stageRef = useRef<HTMLDivElement>(null);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const imageFailed = failedSrc === spec.emblemSrc;
+  const imageFailed = !spec.emblemSrc || failedSrc === spec.emblemSrc;
 
   const roleBadge = bt(spec.roleBadge.ko, spec.roleBadge.en);
   const headline = headlineOverride ?? bt(spec.headline.ko, spec.headline.en);

@@ -21,6 +21,12 @@ import {
   validateStudio3dGenerationCreateInput,
   type Studio3dGenerationCreateInput,
 } from "./studio-3d-generation.service";
+import type {
+  CrossMcpPipelinePlanInput,
+  RightsBom3dAttestation,
+  RightsBom3dAttestationInput,
+  Smart3dRouteInput,
+} from "./studio-3d-smart-broker";
 
 import type { Request, Response } from "express";
 
@@ -193,5 +199,55 @@ export class Studio3dGenerationController {
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("X-Studio-Asset-Revision", artifact.revision.id);
     return new StreamableFile(Buffer.from(artifact.bytes));
+  }
+
+  @Get("smart-broker/presets")
+  @Header("Cache-Control", "no-store, max-age=0")
+  smartBrokerPresets() {
+    return this.service.smartBrokerPresets();
+  }
+
+  @Post("smart-broker/plan-route")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  planSmartRoute(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() input: Smart3dRouteInput,
+  ) {
+    requireUserId(userId);
+    return this.service.planSmartRoute(input);
+  }
+
+  @Post("smart-broker/plan-cross-mcp")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  planCrossMcp(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() input: CrossMcpPipelinePlanInput,
+  ) {
+    requireUserId(userId);
+    return this.service.planCrossMcpPipeline(input);
+  }
+
+  @Post("rights-bom/attest")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  attestRightsBom(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() input: RightsBom3dAttestationInput,
+  ) {
+    const authenticatedUserId = requireUserId(userId);
+    return this.service.attest3dRightsBom(input, authenticatedUserId);
+  }
+
+  @Post("rights-bom/verify")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  verifyRightsBom(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() attestation: RightsBom3dAttestation,
+  ) {
+    requireUserId(userId);
+    return this.service.verify3dRightsBom(attestation);
   }
 }

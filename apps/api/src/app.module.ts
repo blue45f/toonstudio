@@ -36,6 +36,7 @@ import { CreatorResourcesModule } from "./modules/creator-resources/creator-reso
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { FortuneModule } from "./modules/fortune/fortune.module";
 import { HealthModule } from "./modules/health/health.module";
+import { IncidentAlertsModule } from "./modules/incident-alerts/incident-alerts.module";
 import { StudioChunkedUploadModule } from "./modules/studio-chunked-upload/studio-chunked-upload.module";
 import { StudioTeamTrashModule } from "./modules/studio-team-trash/studio-team-trash.module";
 import { IntegrationPlatformModule } from "./modules/integration-platform/integration-platform.module";
@@ -119,6 +120,7 @@ const studioRealtimeTicketModule =
       ? [studioRealtimeTicketModule]
       : []),
     HealthModule,
+    IncidentAlertsModule,
     StudioChunkedUploadModule,
     StudioTeamTrashModule,
     IntegrationPlatformModule,

@@ -238,4 +238,20 @@ describe("PersonalInferencePage simple AI setup persistence & live status", () =
       localStorage.removeItem("toonstudio:ai-lab:simple-preferences:v1");
     }
   });
+
+  it("서버 공용 AI가 아직 연결되지 않았을 때 거짓 소진 대신 솔직한 연결 전 안내를 보여준다", async () => {
+    vi.mocked(getStudioServerAiStatus).mockRejectedValue(new Error("offline"));
+    renderPage();
+
+    const disclosure = document.querySelector<HTMLDetailsElement>('details[data-testid="studio-simple-ai-setup-disclosure"]');
+    if (!disclosure) throw new Error("간단 AI 설정 접이식이 없습니다");
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+
+    const badge = await screen.findByTestId("ai-simple-status-badge");
+    expect(badge.textContent).toContain("서버 공용 AI 연결 전 · 내 API 키 연결 또는 기기 내 로컬 모드(₩0) 사용 가능");
+    expect(badge.textContent).not.toContain("무료 토큰 모두 소진");
+    expect(screen.getByTestId("ai-free-remaining-summary").textContent).toContain("서버 공용 AI 연결 전");
+    expect(screen.getByTestId("ai-byok-exhausted-banner").textContent).not.toContain("무료 토큰이 모두 소진됐어요");
+  });
 });

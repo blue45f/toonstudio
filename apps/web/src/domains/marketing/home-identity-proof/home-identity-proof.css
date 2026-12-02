@@ -225,6 +225,11 @@
   -webkit-user-select: none;
   cursor: crosshair;
 }
+@media (pointer: coarse) {
+  .hip-pad-canvas:not([data-touch-draw="armed"]) {
+    touch-action: pan-y;
+  }
+}
 .hip-pad-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 0.75rem; text-align: center; color: var(--hip-ink-soft); font-size: 0.8125rem; font-weight: 600; pointer-events: none; }
 .hip-pad-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; color: var(--color-fg-2); }
 .hip-pad-error { color: var(--hip-redline); font-weight: 700; }
@@ -546,10 +551,44 @@
 .hip-tech-disclosure-body { display: grid; gap: 1rem; padding: 1rem; }
 
 @media (max-width: 767px) {
-  .hip-band { padding: 0.9rem; border-radius: 1.125rem; }
-  .hip-compare-row { grid-template-columns: 1fr; gap: 0.5rem; }
-  .hip-scene-stages,
-  .hip-devices-grid { grid-template-columns: 1fr; }
+  .hip-band { padding: 1rem 0 0; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; }
+  .hip-band::before { display: none; }
+  .hip-kicker { padding: 0; border: 0; background: transparent; color: var(--hip-accent); }
+  .hip-proof-grid,
+  .hip-proof-grid[data-proof-count="2"] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(86%, 1fr);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+  .hip-proof-grid > .hip-card { scroll-snap-align: start; background: var(--color-card); border-color: var(--color-line); }
+  .hip-scroll-rail {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+  }
+  .hip-compare-list,
+  .hip-engine-grid,
+  .hip-devices-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.625rem;
+  }
+  .hip-proof-grid::-webkit-scrollbar,
+  .hip-scroll-rail::-webkit-scrollbar { display: none; }
+  .hip-scroll-rail:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 0.75rem; }
+  .hip-compare-row { flex: 0 0 84%; scroll-snap-align: start; grid-template-columns: 1fr; gap: 0.5rem; }
+  .hip-engine-frame { padding: 0; background: transparent; }
+  .hip-engine-card { flex: 0 0 82%; scroll-snap-align: start; background: var(--color-card); }
+  .hip-device-item { flex: 0 0 72%; scroll-snap-align: start; background: var(--color-card); }
+  .hip-compare-actions,
+  .hip-scene-stages { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hip-band *,

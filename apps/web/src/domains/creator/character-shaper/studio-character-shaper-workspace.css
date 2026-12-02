@@ -163,21 +163,27 @@
   padding: 0.25rem;
   text-align: start;
 }
+[data-character-shaper-layout="mobile"] [data-character-shaper-model-workspace="true"] {
+  overflow: hidden;
+}
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar="true"] {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
   padding: 0.375rem;
   align-items: stretch;
+  flex-shrink: 0;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar="true"] {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   overflow: visible;
+  row-gap: 0.375rem;
 }
-/* 세부 설정과 정면광은 고정하고, 화면보다 긴 시점 목록만 가로로 넘긴다. */
+/* 카메라 프리셋 줄과 정면광·세부 카메라 줄을 분리해 375px 폭에서 겹침을 없앤다. */
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] {
   min-width: 0;
-  flex: 1;
+  flex: 1 0 100%;
+  width: 100%;
   flex-wrap: nowrap;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -195,11 +201,17 @@
 [data-character-shaper-layout="mobile"] [data-character-camera-selects="true"][data-compact-extras-open="true"] {
   display: grid;
   width: 100%;
+  max-height: 7.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.375rem;
   padding-top: 0.375rem;
   border-top: 1px solid var(--color-line);
   align-items: center;
+}
+[data-character-shaper-layout="mobile"] [data-character-shaper-model-workspace="true"]:has([data-compact-extras-open="true"]) [data-character-shaper-viewport="true"] {
+  min-height: 96px;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] select {
   width: 100%;
@@ -232,6 +244,8 @@
     white-space: nowrap;
   }
   [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > [role="group"] button {
+    min-width: 44px;
+    min-height: 44px;
     padding-inline: 10px;
     font-size: 0.75rem;
     white-space: nowrap;

@@ -103,6 +103,105 @@ const StudioGlobalMmorpgPlazaPanel = lazyRetry(
   "StudioGlobalMmorpgPlazaPanel",
 );
 
+const StudioVirtualSpace2dPresenceControls = lazyRetry(async () => {
+  const [rosterMod, bannerMod, shareReqMod, shareIndMod] = await Promise.all([
+    import("./StudioPresenceRoster"),
+    import("./StudioVirtualSpacePlaceModeBanner"),
+    import("./StudioVirtualSpaceScreenShareRequest"),
+    import("./StudioVirtualSpaceShareIndicator"),
+  ]);
+  return {
+    default: function VirtualSpace2dPresenceControls() {
+      const [sessionActive, setSessionActive] = useState(false);
+      const [sharePhase, setSharePhase] = useState<"idle" | "selecting" | "pending">("idle");
+      const [pendingScreenId, setPendingScreenId] = useState<string | null>(null);
+      const [bandwidth, setBandwidth] = useState<"full" | "balanced" | "low">("full");
+      const [micOn, setMicOn] = useState(false);
+      const [camOn, setCamOn] = useState(false);
+      const displayNames = useMemo(
+        () => new Map<string, string>([[SELF_SESSION_ID, "나 (스튜디오 작가)"]]),
+        [],
+      );
+      return (
+        <div className="space-y-3">
+          <rosterMod.StudioPresenceRoster
+            sessionActive={sessionActive}
+            exposures={[]}
+            displayNames={displayNames}
+            selfSessionId={SELF_SESSION_ID}
+            onStartSession={() => setSessionActive((prev) => !prev)}
+          />
+          <bannerMod.StudioVirtualSpacePlaceModeBanner
+            prompt={null}
+            banner={null}
+            session={null}
+            media={{
+              active: sessionActive,
+              kind: sessionActive ? "conference" : null,
+              localStream: null,
+              microphone: micOn,
+              camera: camOn,
+              speaking: false,
+              screenSharing: sharePhase === "pending",
+              screenStream: null,
+              screenShareScope: "bubble",
+              screenShareBandwidth: bandwidth,
+              peers: [],
+              spotlightSessionId: null,
+              error: null,
+            }}
+            whiteboardOffer={null}
+            onConfirmJoin={() => setSessionActive(true)}
+            onDeclineJoin={() => setSessionActive(false)}
+            onLeaveSession={() => setSessionActive(false)}
+            onDismissBanner={() => undefined}
+            onOpenWhiteboard={() => undefined}
+            onDismissWhiteboardOffer={() => undefined}
+            onToggleMicrophone={() => setMicOn((prev) => !prev)}
+            onToggleCamera={() => setCamOn((prev) => !prev)}
+            onStartScreenShare={() => setSharePhase("selecting")}
+          />
+          <shareReqMod.StudioVirtualSpaceScreenShareRequest
+            screens={[{ id: "screen-main-01", labelKo: "메인 콘티 스크린", labelEn: "Main Storyboard Screen", occupied: false }]}
+            phase={sharePhase}
+            pendingScreenId={pendingScreenId}
+            incomingRequest={null}
+            activeShare={
+              sessionActive
+                ? { screenLabel: "메인 콘티 스크린", sharerLabel: "나 (스튜디오 작가)", isSelf: true }
+                : null
+            }
+            denial={null}
+            onOpenSelect={() => setSharePhase("selecting")}
+            onCancelSelect={() => setSharePhase("idle")}
+            onRequest={(screenId) => {
+              setPendingScreenId(screenId);
+              setSharePhase("pending");
+            }}
+            onCancelRequest={() => {
+              setPendingScreenId(null);
+              setSharePhase("idle");
+            }}
+            onAcceptIncoming={() => setSessionActive(true)}
+            onDeclineIncoming={() => setSharePhase("idle")}
+            onStopShare={() => {
+              setPendingScreenId(null);
+              setSharePhase("idle");
+            }}
+            onDismissDenial={() => undefined}
+          />
+          <shareIndMod.StudioVirtualSpaceShareIndicator
+            sharerLabel="나 (스튜디오 작가)"
+            route="bubble"
+            bandwidth={bandwidth}
+            onBandwidthChange={setBandwidth}
+          />
+        </div>
+      );
+    },
+  };
+}, "StudioVirtualSpace2dPresenceControls");
+
 export interface StudioVirtualSpaceCollaborationHubProps {
   readonly className?: string;
 }
@@ -142,6 +241,7 @@ export function StudioVirtualSpaceCollaborationHub({
   const [petAdoption, setPetAdoption] = useState<StudioPetAdoption>(EMPTY_PET_ADOPTION);
   const [avatarPoint, setAvatarPoint] = useState<{ readonly x: number; readonly y: number }>({ x: 190, y: 205 });
   const [voiceIntensity, setVoiceIntensity] = useState(0.38);
+  const [presenceDeckOpen, setPresenceDeckOpen] = useState(false);
 
   const spatialTelemetry = useMemo(() => {
     const mask = studioAutotileMaskAt(
@@ -318,7 +418,26 @@ export function StudioVirtualSpaceCollaborationHub({
 
 
       {subTab === "presence-coview" || subTab === "whiteboard-sticky" ? (
-        <StudioCollaborationSessionTools target={target} board={subTab === "whiteboard-sticky"} />
+        <div className="space-y-3">
+          <StudioCollaborationSessionTools target={target} board={subTab === "whiteboard-sticky"} />
+          {subTab === "presence-coview" ? (
+            <details
+              className="rounded-xl border border-line bg-panel"
+              onToggle={(event) => setPresenceDeckOpen(event.currentTarget.open)}
+            >
+              <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+                2D 프레즌스 명단 · 장소 모드 · 화면 공유 제어
+              </summary>
+              {presenceDeckOpen ? (
+                <div className="border-t border-line p-3">
+                  <Suspense fallback={<p className="text-xs text-fg-3">2D 협업 세션 제어 도구를 불러오고 있어요.</p>}>
+                    <StudioVirtualSpace2dPresenceControls />
+                  </Suspense>
+                </div>
+              ) : null}
+            </details>
+          ) : null}
+        </div>
       ) : null}
 
       {subTab === "apps-bot-clone" ? (

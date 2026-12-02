@@ -417,13 +417,17 @@ export function CreateStartGrandAtelierSection({
         </section>
       </details>
 
-      <details
-        open={allInOneSuiteOpen}
-        onToggle={(event) => setAllInOneSuiteOpen(event.currentTarget.open)}
+      <section
         data-testid="create-allinone-pro-suite-disclosure"
+        aria-label={bt("고급 확장 기능 모아보기", "Explore advanced extensions")}
         className="mt-4 rounded-2xl border border-line bg-card/85 p-3.5 transition-colors hover:border-line-strong"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-1 text-left">
+        <button
+          type="button"
+          aria-expanded={allInOneSuiteOpen}
+          onClick={() => setAllInOneSuiteOpen((prev) => !prev)}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
           <div>
             <p className="text-xs font-semibold text-accent">
               {bt("선택형 도구 모음", "Optional studio extensions")}
@@ -435,9 +439,9 @@ export function CreateStartGrandAtelierSection({
           <ChevronDown
             size={18}
             aria-hidden="true"
-            className={`shrink-0 text-fg-3 transition-transform duration-150 ${allInOneSuiteOpen ? "rotate-180" : ""}`}
+            className={`shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none ${allInOneSuiteOpen ? "rotate-180" : ""}`}
           />
-        </summary>
+        </button>
         {allInOneSuiteOpen ? (
           <div className="mt-3">
             <Suspense
@@ -451,7 +455,7 @@ export function CreateStartGrandAtelierSection({
             </Suspense>
           </div>
         ) : null}
-      </details>
+      </section>
     </div>
   );
 }

@@ -69,6 +69,7 @@ import {
   resolveStudioAiQuotaLimits,
   STUDIO_AI_USAGE_STORE,
 } from "./studio-ai-usage";
+import { InMemoryStudioAiCostLedger, STUDIO_AI_COST_LEDGER, recordStudioAiCostSafely } from "./studio-ai-cost-ledger";
 import { beginStudioAiCreditCharge, settleStudioAiCreditCharge, STUDIO_AI_CREDIT_WALLET, PAID_OPERATIONS_SETTING_STORE, type StudioAiCreditCharge, type StudioAiCreditWallet, type PaidOperationsSettingStore } from "./studio-ai-credit-charge";
 
 import type {
@@ -442,7 +443,8 @@ export class StudioAiService {
     @Optional() @Inject(BackendCapabilityGatewayDispatcher) private readonly capabilityDispatcher: BackendCapabilityGatewayDispatcher | null = null,
     @Optional() @Inject(STUDIO_AI_CREDIT_WALLET) private readonly creditWallet: StudioAiCreditWallet | null = null,
     @Optional() @Inject(PAID_OPERATIONS_SETTING_STORE) private readonly paidOperationsStore: PaidOperationsSettingStore | null = null,
-    @Optional() @Inject(STUDIO_AI_PREMIUM_BUDGET_STORE) private readonly premiumBudget: StudioAiPremiumBudgetStore | null = null
+    @Optional() @Inject(STUDIO_AI_PREMIUM_BUDGET_STORE) private readonly premiumBudget: StudioAiPremiumBudgetStore | null = null,
+    @Optional() @Inject(STUDIO_AI_COST_LEDGER) private readonly costLedger: InMemoryStudioAiCostLedger | null = null
   ) {}
 
   status() {
@@ -1089,6 +1091,14 @@ export class StudioAiService {
       } else {
         throw usageLedgerUnavailableException();
       }
+    }
+
+    if (!failed && result) {
+      recordStudioAiCostSafely(this.costLedger, {
+        callId: result.requestId ?? idempotencyKey, provider: result.provider, model: result.model,
+        promptTokens: usage.promptTokens, completionTokens: usage.completionTokens, totalTokens: usage.totalTokens,
+        isZeroCostPool: ledgerProvider.freePool || ledgerProvider.sponsored === true, occurredAt: finishedAt,
+      });
     }
 
     if (failed) throw failure;

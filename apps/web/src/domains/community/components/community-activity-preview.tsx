@@ -1,6 +1,8 @@
 import { communityStatusText } from "../community-status-i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Flame, Image as ImageIcon, MessagesSquare, RotateCcw } from "lucide-react";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CommunityUnderlineTabs } from "./community-underline-tabs";
 import { KIND_LABEL } from "./fan-cafe-utils";
@@ -13,6 +15,11 @@ import { TypographicCover } from "@/shared/components/typographic-cover";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+const LazyCommunityFanVoteSection = lazyRetry(
+  () => import("./community-fan-vote-section").then((m) => ({ default: m.CommunityFanVoteSection })),
+  "CommunityFanVoteSection",
+);
 
 type PoolKey = "popular" | "recent" | "fanart" | "events";
 type ActivityTab = "recommend" | "popular" | "fresh" | "events";
@@ -136,6 +143,7 @@ export function CommunityActivityPreview() {
     events: LOADING_POOL,
   });
   const [tab, setTab] = useState<ActivityTab>("recommend");
+  const [fanVoteOpen, setFanVoteOpen] = useState(false);
 
   const loadPool = useCallback(async (key: PoolKey, signal?: AbortSignal) => {
     try {
@@ -352,6 +360,29 @@ export function CommunityActivityPreview() {
           {anyLoading ? <span className="sr-only" role="status">{t("불러오는 중", "Loading")}</span> : null}
         </>
       )}
+
+      <details
+        data-testid="community-fan-vote-disclosure"
+        className="mt-6 rounded-2xl border border-line bg-panel p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setFanVoteOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setFanVoteOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{t("팬 투표 · 보너스 코너 참여 (본편 전개 무관)", "Fan vote · Bonus corner poll (no main-story impact)")}</span>
+          <span className="font-mono text-xs text-fg-3">{t("독자 투표 · 작가 집계", "Reader poll · Author tally")}</span>
+        </summary>
+        {fanVoteOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{t("팬 투표를 여는 중…", "Opening fan vote…")}</p>}>
+              <LazyCommunityFanVoteSection />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
     </section>
   );
 }

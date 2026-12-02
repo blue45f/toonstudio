@@ -262,7 +262,7 @@ export function ProductionProjectDashboard({
         title={bt("마감 임박 회차", "Upcoming episodes")}
         icon={PanelTopOpen}
         className="xl:col-span-7"
-        aside={<Link className="text-xs font-bold text-accent hover:underline" to={productionSurfacePath(aggregate.projectId, "episodes")}>{bt("전체 회차", "All episodes")}</Link>}
+        aside={<Link className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-accent hover:underline" to={productionSurfacePath(aggregate.projectId, "episodes")}>{bt("전체 회차", "All episodes")}</Link>}
       >
         {dashboard.episodes.length ? (
           <ul className="space-y-2">

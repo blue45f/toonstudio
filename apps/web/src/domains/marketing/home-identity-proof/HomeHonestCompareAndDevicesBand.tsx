@@ -126,25 +126,28 @@ export function HomeHonestCompareAndDevicesBand() {
         </p>
       </div>
 
-      <ol className="hip-compare-list" aria-label={bi("정직한 3행 비교 항목", "Honest three-row comparison items")}>
-        {HONEST_CONTRAST_ROWS.map((row) => (
-          <li key={row.id} className="hip-compare-row" data-contrast-kind={row.kind} data-contrast-id={row.id}>
-            <div>
-              <span className="hip-compare-badge">
-                {row.kind === "competitor-lead"
-                  ? <Scale size={13} aria-hidden="true" />
-                  : <CheckCircle2 size={13} aria-hidden="true" />}
-                {bi(row.badge.ko, row.badge.en)}
-              </span>
-            </div>
-            <div className="hip-compare-copy">
-              <h3>{bi(row.title.ko, row.title.en)}</h3>
-              <p>{bi(row.detail.ko, row.detail.en)}</p>
-              <p className="hip-compare-note">{bi(row.note.ko, row.note.en)}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로 스크롤 비교 목록을 키보드로 탐색할 수 있어야 한다(WCAG 2.1.1). */}
+      <div className="hip-scroll-rail" role="region" tabIndex={0} aria-label={bi("정직한 3행 비교 항목", "Honest three-row comparison items")}>
+        <ol className="hip-compare-list" aria-label={bi("정직한 3행 비교 항목", "Honest three-row comparison items")}>
+          {HONEST_CONTRAST_ROWS.map((row) => (
+            <li key={row.id} className="hip-compare-row" data-contrast-kind={row.kind} data-contrast-id={row.id}>
+              <div>
+                <span className="hip-compare-badge">
+                  {row.kind === "competitor-lead"
+                    ? <Scale size={13} aria-hidden="true" />
+                    : <CheckCircle2 size={13} aria-hidden="true" />}
+                  {bi(row.badge.ko, row.badge.en)}
+                </span>
+              </div>
+              <div className="hip-compare-copy">
+                <h3>{bi(row.title.ko, row.title.en)}</h3>
+                <p>{bi(row.detail.ko, row.detail.en)}</p>
+                <p className="hip-compare-note">{bi(row.note.ko, row.note.en)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       <div className="hip-compare-actions">
         <Link
@@ -193,32 +196,35 @@ export function HomeHonestCompareAndDevicesBand() {
         </div>
 
         <div className="hip-engine-frame">
-          <ul
-            className="hip-engine-grid"
-            aria-label={bi("창작 엔진 3대 핵심 혜택 목록", "Three core studio engine benefits")}
-          >
-            {CREATOR_ENGINE_BENEFIT_CARDS.map((card, index) => (
-              <li
-                key={card.id}
-                className="hip-engine-card fx-lift"
-                data-engine-benefit-card={card.id}
-                data-spectrum-domain={resolveEngineBenefitDomain(card.id)}
-              >
-                <div className="hip-engine-card-top">
-                  <span className="hip-engine-badge">
-                    {renderEngineBenefitIcon(card.id)}
-                    <span>{bi(card.badge.ko, card.badge.en)}</span>
-                  </span>
-                  <span className="hip-engine-index hip-tabular" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
-                <h4 className="hip-tabular">{bi(card.title.ko, card.title.en)}</h4>
-                <p className="hip-engine-detail">{bi(card.detail.ko, card.detail.en)}</p>
-                <p className="hip-engine-highlight">{bi(card.highlight.ko, card.highlight.en)}</p>
-              </li>
-            ))}
-          </ul>
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로 스크롤 혜택 목록을 키보드로 탐색할 수 있어야 한다(WCAG 2.1.1). */}
+          <div className="hip-scroll-rail" role="region" tabIndex={0} aria-label={bi("창작 엔진 3대 핵심 혜택 목록", "Three core studio engine benefits")}>
+            <ul
+              className="hip-engine-grid"
+              aria-label={bi("창작 엔진 3대 핵심 혜택 목록", "Three core studio engine benefits")}
+            >
+              {CREATOR_ENGINE_BENEFIT_CARDS.map((card, index) => (
+                <li
+                  key={card.id}
+                  className="hip-engine-card fx-lift"
+                  data-engine-benefit-card={card.id}
+                  data-spectrum-domain={resolveEngineBenefitDomain(card.id)}
+                >
+                  <div className="hip-engine-card-top">
+                    <span className="hip-engine-badge">
+                      {renderEngineBenefitIcon(card.id)}
+                      <span>{bi(card.badge.ko, card.badge.en)}</span>
+                    </span>
+                    <span className="hip-engine-index hip-tabular" aria-hidden="true">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h4 className="hip-tabular">{bi(card.title.ko, card.title.en)}</h4>
+                  <p className="hip-engine-detail">{bi(card.detail.ko, card.detail.en)}</p>
+                  <p className="hip-engine-highlight">{bi(card.highlight.ko, card.highlight.en)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <nav
@@ -305,22 +311,25 @@ export function HomeHonestCompareAndDevicesBand() {
           </div>
         </article>
 
-        <ul className="hip-devices-grid">
-          {COMPANION_HARDWARE_ITEMS.map((item) => (
-            <li
-              key={item.id}
-              className="hip-device-item"
-              data-companion-device={item.id}
-              data-spectrum-domain={resolveDeviceDomain(item.id)}
-            >
-              <strong>
-                {renderDeviceIcon(item.id)}
-                {bi(item.title.ko, item.title.en)}
-              </strong>
-              <small>{bi(item.detail.ko, item.detail.en)}</small>
-            </li>
-          ))}
-        </ul>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로 스크롤 보조 기기 목록을 키보드로 탐색할 수 있어야 한다(WCAG 2.1.1). */}
+        <div className="hip-scroll-rail" role="region" tabIndex={0} aria-label={bi("연결 가능한 보조 기기 목록", "Compatible companion devices")}>
+          <ul className="hip-devices-grid">
+            {COMPANION_HARDWARE_ITEMS.map((item) => (
+              <li
+                key={item.id}
+                className="hip-device-item"
+                data-companion-device={item.id}
+                data-spectrum-domain={resolveDeviceDomain(item.id)}
+              >
+                <strong>
+                  {renderDeviceIcon(item.id)}
+                  {bi(item.title.ko, item.title.en)}
+                </strong>
+                <small>{bi(item.detail.ko, item.detail.en)}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
         </div>
       </details>

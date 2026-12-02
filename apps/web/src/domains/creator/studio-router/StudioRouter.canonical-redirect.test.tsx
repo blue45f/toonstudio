@@ -227,6 +227,22 @@ describe("StudioRouter canonical redirect", () => {
     expect(finalLocation?.state).toBe(workspaceReturnState);
   });
 
+  it("preserves short qr-test session hash across tools-companion canonical redirect", async () => {
+    renderStudioShell({
+      pathname: "/studio/tools-companion",
+      hash: "#session=qr-test",
+      state: workspaceReturnState,
+    });
+
+    const paletteView = await screen.findByTestId("studio-companion-qr-palette-view");
+    expect(paletteView).toBeTruthy();
+    const finalLocation = observedLocations.at(-1);
+    expect(finalLocation?.pathname).toBe("/studio/companion/workspace");
+    expect(finalLocation?.search).toBe("?view=workspace");
+    expect(finalLocation?.hash).toBe("#session=qr-test");
+    expect(finalLocation?.state).toBe(workspaceReturnState);
+  });
+
   it("renders the production command center route without mounting the editor", async () => {
     renderStudioShell({
       pathname: "/studio/work/work-1/review",

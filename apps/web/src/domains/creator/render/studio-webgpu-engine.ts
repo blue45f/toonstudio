@@ -18,6 +18,7 @@ import {
 } from "./studio-webgpu-km-wgsl";
 import {
   copyStudioGpuReadbackRows,
+  isFallbackStudioGpuAdapter,
   planStudioGpuReadbackLayout,
   STUDIO_GPU_MAX_READBACK_PIXELS,
   type StudioGpuReadbackArea,
@@ -1687,11 +1688,10 @@ export class StudioWebGpuEngine {
     let device: GPUDevice | null = null;
     let context: GPUCanvasContext | null = null;
     try {
-      // Studio's quality-first mode prefers the highest-performance adapter. Browsers retain final
-      // authority over the choice and can ignore this hint. A rejected/disappearing adapter marks
-      // this selected provider unavailable; it never changes the renderer selection.
+      // Prefer high-performance hardware adapter; reject software fallback unless gpu override is injected.
       const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
       if (!adapter || this.disposed || generation !== this.lifecycleGeneration) return false;
+      if (!this.hasGpuOverride && isFallbackStudioGpuAdapter(adapter as object)) return false;
       device = await adapter.requestDevice();
       if (this.disposed || generation !== this.lifecycleGeneration) {
         safeDestroyDevice(device);

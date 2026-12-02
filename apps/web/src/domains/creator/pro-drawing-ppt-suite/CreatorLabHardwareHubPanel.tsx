@@ -10,170 +10,85 @@ const LazyStudioCreatorCalibratorPanel = lazy(() =>
     default: m.StudioCreatorCalibratorPanel,
   })),
 );
-const LazyStudioSignatureWebtoonLabPanel = lazy(() =>
-  import("../webtoon-signature-lab/StudioSignatureWebtoonLabPanel").then((m) => ({
-    default: m.StudioSignatureWebtoonLabPanel,
-  })),
-);
-const LazyStudioProductionGoodsPanel = lazy(() =>
-  import("../webtoon-production-goods/StudioProductionGoodsPanel").then((m) => ({
-    default: m.StudioProductionGoodsPanel,
-  })),
-);
-const LazyStudioRetentionBgmAcademyPanel = lazy(() =>
-  import("../webtoon-retention-bgm/StudioRetentionBgmAcademyPanel").then((m) => ({
-    default: m.StudioRetentionBgmAcademyPanel,
-  })),
-);
-const LazyStudioStylusDigitizerPanel = lazy(() =>
-  import("../stylus-digitizer-pro/StudioStylusDigitizerPanel").then((m) => ({
-    default: m.StudioStylusDigitizerPanel,
-  })),
-);
-const LazyStudioSpatialDeviceHubPanel = lazy(() =>
-  import("../spatial-device-hub/StudioSpatialDeviceHubPanel").then((m) => ({
-    default: m.StudioSpatialDeviceHubPanel,
-  })),
-);
-const LazyStudioAppleGalaxyHardwarePanel = lazy(() =>
-  import("../apple-galaxy-hardware/StudioAppleGalaxyHardwarePanel").then((m) => ({
-    default: m.StudioAppleGalaxyHardwarePanel,
-  })),
-);
-const LazyStudioLocalCreatorCopilotPanel = lazy(async () => {
-  await import("../local-creator-copilot");
-  const m = await import("../local-creator-copilot/StudioLocalCreatorCopilotPanel");
-  return { default: m.StudioLocalCreatorCopilotPanel };
-});
-const LazyStudioVrmNaturalRigPanel = lazy(async () => {
-  await import("../vrm-natural-rig");
-  const m = await import("../vrm-natural-rig/StudioVrmNaturalRigPanel");
-  return { default: m.StudioVrmNaturalRigPanel };
-});
-const LazyStudioWebtoonContinuityGuardPanel = lazy(async () => {
-  await import("../webtoon-continuity-guard");
-  const m = await import("../webtoon-continuity-guard/StudioWebtoonContinuityGuardPanel");
-  return { default: m.StudioWebtoonContinuityGuardPanel };
-});
-const LazyStudioSketchTo3dStagePanel = lazy(async () => {
-  await import("../sketch-to-3d-stage");
-  const m = await import("../sketch-to-3d-stage/StudioSketchTo3dStagePanel");
-  return { default: m.StudioSketchTo3dStagePanel };
-});
-const LazyStudioCutRhythmPromoDirectorPanel = lazy(async () => {
-  await import("../cut-rhythm-promo-director");
-  const m = await import("../cut-rhythm-promo-director/StudioCutRhythmPromoDirectorPanel");
-  return { default: m.StudioCutRhythmPromoDirectorPanel };
-});
-const LazyStudioVoiceToBalloonPanel = lazy(async () => {
-  await import("../voice-to-balloon-layout");
-  const m = await import("../voice-to-balloon-layout/StudioVoiceToBalloonPanel");
-  return { default: m.StudioVoiceToBalloonPanel };
-});
-const LazyStudioCameraLensBlockingPanel = lazy(async () => {
-  await import("../camera-lens-blocking-director");
-  const m = await import("../camera-lens-blocking-director/StudioCameraLensBlockingPanel");
-  return { default: m.StudioCameraLensBlockingPanel };
-});
-const LazyStudioSpatialStagePanel = lazy(async () => {
-  await import("../virtual-space-spatial");
-  const m = await import("../virtual-space-spatial/StudioSpatialStagePanel");
-  return { default: m.StudioSpatialStagePanel };
-});
-const LazyStudioCanvasOrbitalUxPanel = lazy(async () => {
-  await import("../canvas-orbital-ux");
-  const m = await import("../canvas-orbital-ux/StudioCanvasOrbitalUxPanel");
-  return { default: m.StudioCanvasOrbitalUxPanel };
-});
-const LazyStudioFeatureAtlasPanel = lazy(async () => {
-  await import("../studio-feature-atlas");
-  const m = await import("../studio-feature-atlas/StudioFeatureAtlasPanel");
-  return { default: m.StudioFeatureAtlasPanel };
-});
-const LazyStudioHandcraftedAtelierPanel = lazy(async () => {
-  await import("../handcrafted-atelier-feel");
-  const m = await import("../handcrafted-atelier-feel/StudioHandcraftedAtelierPanel");
-  return { default: m.StudioHandcraftedAtelierPanel };
-});
-const LazyStudioOnboardingDioramaPanel = lazy(async () => {
-  await import("../onboarding-diorama-craft");
-  const m = await import("../onboarding-diorama-craft/StudioOnboardingDioramaPanel");
-  return { default: m.StudioOnboardingDioramaPanel };
-});
+const loadCreatorHardwarePack = () => import("./creator-hardware-lab-panels-pack");
+const LazyStudioSignatureWebtoonLabPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSignatureWebtoonLabPanel })));
+const LazyStudioProductionGoodsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioProductionGoodsPanel })));
+const LazyStudioRetentionBgmAcademyPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioRetentionBgmAcademyPanel })));
+const LazyStudioStylusDigitizerPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusDigitizerPanel })));
+const LazyStudioSpatialDeviceHubPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialDeviceHubPanel })));
+const LazyStudioAppleGalaxyHardwarePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAppleGalaxyHardwarePanel })));
+const LazyStudioLocalCreatorCopilotPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioLocalCreatorCopilotPanel })));
+const LazyStudioVrmNaturalRigPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVrmNaturalRigPanel })));
+const LazyStudioWebtoonContinuityGuardPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioWebtoonContinuityGuardPanel })));
+const LazyStudioSketchTo3dStagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSketchTo3dStagePanel })));
+const LazyStudioCutRhythmPromoDirectorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCutRhythmPromoDirectorPanel })));
+const LazyStudioVoiceToBalloonPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioVoiceToBalloonPanel })));
+const LazyStudioCameraLensBlockingPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCameraLensBlockingPanel })));
+const LazyStudioSpatialStagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSpatialStagePanel })));
+const LazyStudioCanvasOrbitalUxPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCanvasOrbitalUxPanel })));
+const LazyStudioFeatureAtlasPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFeatureAtlasPanel })));
+const LazyStudioHandcraftedAtelierPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioHandcraftedAtelierPanel })));
+const LazyStudioOnboardingDioramaPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOnboardingDioramaPanel })));
+const LazyPerfDoctorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioPerfDoctorPanel })));
+const LazyErgonomicsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioErgonomicsMasterPanel })));
+const LazyCraftLauncherPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierCraftLauncherPanel })));
+const LazyAtelierFoleyMixerPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierFoleyMixerPanel })));
+const LazyStudioFocusPanHapticPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioFocusPanHapticPanel })));
+const LazyStudioAdaptiveCalmGuardPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveCalmGuardPanel })));
+const LazyStudioStylusNeuralCompensationPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioStylusNeuralCompensationPanel })));
+const LazyStudioCalmIntentUxPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioCalmIntentUxPanel })));
+const LazyStudioOneshotCutDirectorPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioOneshotCutDirectorPanel })));
+const LazyStudioImmersiveFeedbackHudPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioImmersiveFeedbackHudPanel })));
+const LazyStudioAtelierVisualSignaturePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVisualSignaturePanel })));
+const LazyStudioMobileThumbzonePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioMobileThumbzonePanel })));
+const LazyStudioAtelierBrandRegistryPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierBrandRegistryPanel })));
+const LazyStudioAtelierStageLivingPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierStageLivingPanel })));
+const LazyStudioAtelierNavFlowPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierNavFlowPanel })));
+const LazyStudioAtelierVibrantUiPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierVibrantUiPanel })));
+const LazyStudioAtelierManualOsPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAtelierManualOsPanel })));
+const LazyStudioToonMeshAndCutLockPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioToonMeshAndCutLockPanel })));
+const LazyStudioSemanticMentorTriagePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioSemanticMentorTriagePanel })));
+const LazySubRouterArchitecturePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.SubRouterArchitecturePanel })));
+const LazyStudioEffortlessUxAndCrewPanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioEffortlessUxAndCrewPanel })));
+const LazyStudioAdaptiveMotionAndStylePanel = lazy(() => loadCreatorHardwarePack().then((m) => ({ default: m.StudioAdaptiveMotionAndStylePanel })));
 
-const LazyPerfDoctorPanel = lazy(async () => {
-  await import("../studio-perf-doctor");
-  const m = await import("../studio-perf-doctor/StudioPerfDoctorPanel");
-  return { default: m.StudioPerfDoctorPanel };
-});
-const LazyErgonomicsPanel = lazy(async () => {
-  await import("../ergonomics-shortcut-master");
-  const m = await import("../ergonomics-shortcut-master/StudioErgonomicsMasterPanel");
-  return { default: m.StudioErgonomicsMasterPanel };
-});
-
-const LazyCraftLauncherPanel = lazy(async () => {
-  await import("../atelier-craft-launcher");
-  const m = await import("../atelier-craft-launcher/StudioAtelierCraftLauncherPanel");
-  return { default: m.StudioAtelierCraftLauncherPanel };
-});
-const LazyAtelierFoleyMixerPanel = lazy(async () => {
-  await import("../atelier-foley-mixer");
-  const m = await import("../atelier-foley-mixer/StudioAtelierFoleyMixerPanel");
-  return { default: m.StudioAtelierFoleyMixerPanel };
-});
-
-const LazyStudioFocusPanHapticPanel = lazy(() =>
-  import("../focus-pan-haptic-studio").then((module) => ({ default: module.StudioFocusPanHapticPanel })),
-);
-
-const LazyStudioAdaptiveCalmGuardPanel = lazy(() =>
-  import("../adaptive-calm-stack-guard").then((module) => ({ default: module.StudioAdaptiveCalmGuardPanel })),
-);
-
-const LazyStudioStylusNeuralCompensationPanel = lazy(() =>
-  import("../stylus-neural-compensation").then((module) => ({ default: module.StudioStylusNeuralCompensationPanel })),
-);
-
-const LazyStudioCalmIntentUxPanel = lazy(() =>
-  import("../calm-intent-ux-orchestrator").then((module) => ({ default: module.StudioCalmIntentUxPanel })),
-);
-
-const LazyStudioOneshotCutDirectorPanel = lazy(() =>
-  import("../oneshot-cut-director").then((module) => ({ default: module.StudioOneshotCutDirectorPanel })),
-);
-
-const LazyStudioImmersiveFeedbackHudPanel = lazy(() =>
-  import("../atelier-tactile-feedback").then((module) => ({ default: module.StudioImmersiveFeedbackHudPanel })),
-);
-const LazyStudioAtelierVisualSignaturePanel = lazy(() =>
-  import("../atelier-visual-signature").then((module) => ({ default: module.StudioAtelierVisualSignaturePanel })),
-);
-const LazyStudioMobileThumbzonePanel = lazy(() =>
-  import("../mobile-thumbzone-studio-ux").then((module) => ({ default: module.StudioMobileThumbzonePanel })),
-);
-const LazyStudioAtelierBrandRegistryPanel = lazy(() =>
-  import("../atelier-brand-registry").then((module) => ({ default: module.StudioAtelierBrandRegistryPanel })),
-);
-
-const LazyStudioAtelierStageLivingPanel = lazy(() =>
-  import("../atelier-stage-living-ux").then((module) => ({ default: module.StudioAtelierStageLivingPanel })),
-);
-const LazyStudioAtelierNavFlowPanel = lazy(() =>
-  import("../atelier-navigation-flow-craft").then((module) => ({ default: module.StudioAtelierNavFlowPanel })),
-);
-const LazyStudioAtelierVibrantUiPanel = lazy(() =>
-  import("../atelier-vibrant-motion-ui").then((module) => ({ default: module.StudioAtelierVibrantUiPanel })),
-);
-
-const LazyStudioAtelierManualOsPanel = lazy(() =>
-  import("../atelier-interactive-manual").then((module) => ({ default: module.StudioAtelierManualOsPanel })),
-);
-
-const LazyStudioToonMeshAndCutLockPanel = lazy(async () => {
-  await import("../toonmesh-p2p-compute-and-collab");
-  const m = await import("../toonmesh-p2p-compute-and-collab/StudioToonMeshAndCutLockPanel");
-  return { default: m.StudioToonMeshAndCutLockPanel };
+const LazyDrawingInputDeckSandbox = lazy(async () => {
+  const m = await import("../brush/StudioDrawingInputDeck");
+  return {
+    default: function DrawingInputDeckSandbox() {
+      const [stabilizer, setStabilizer] = useState(4);
+      const [stabilizerMode, setStabilizerMode] = useState<"standard" | "adaptive" | "precision" | "weighted">("adaptive");
+      const [postCorrection, setPostCorrection] = useState(2);
+      const [pressureCurveId, setPressureCurveId] = useState<"soft" | "linear" | "firm">("linear");
+      const [stampTuning, setStampTuning] = useState<Parameters<typeof m.StudioDrawingInputDeck>[0]["stampTuning"]>(null);
+      const [statusMsg, setStatusMsg] = useState<string>("드로잉 입력 덱을 열어 손떨림·필압 프로파일을 시험해 보세요.");
+      return (
+        <div className="relative min-h-48 rounded-xl border border-line bg-panel p-4">
+          <p className="text-xs font-semibold text-fg">필압 · 손떨림 · 입력 프로파일 덱</p>
+          <p className="mt-1 text-xs tabular-nums text-fg-2">
+            보정 {stabilizer} ({stabilizerMode}) · 후처리 {postCorrection} · 필압 {pressureCurveId}
+          </p>
+          <p role="status" className="mt-2 text-xs text-fg-3">{statusMsg}</p>
+          <m.StudioDrawingInputDeck
+            brushLabel="G펜 프로파일"
+            mobile={false}
+            dockInsets={{ left: 12, right: 12 }}
+            stabilizer={stabilizer}
+            stabilizerMode={stabilizerMode}
+            postCorrection={postCorrection}
+            pressureCurveId={pressureCurveId}
+            stampTuning={stampTuning}
+            onStabilizerChange={setStabilizer}
+            onStabilizerModeChange={setStabilizerMode}
+            onPostCorrectionChange={setPostCorrection}
+            onPressureCurveChange={setPressureCurveId}
+            onStampTuningChange={setStampTuning}
+            onOpenBrushStudio={() => setStatusMsg("브러시 스튜디오 프로파일 편집으로 이동 요청됨")}
+          />
+        </div>
+      );
+    },
+  };
 });
 
 type CreatorLabTabId =
@@ -213,7 +128,12 @@ type CreatorLabTabId =
   | "immersiveFeedbackPreview"
   | "visualSignaturePreview"
   | "mobileThumbzonePreview"
-  | "brandRegistryAudit";
+  | "brandRegistryAudit"
+  | "semanticMentorTriage"
+  | "subRouterArch"
+  | "effortlessUxCrew"
+  | "adaptiveMotionStyle"
+  | "drawingInputDeck";
 
 const CREATOR_LAB_TABS: readonly {
   readonly id: CreatorLabTabId;
@@ -257,6 +177,11 @@ const CREATOR_LAB_TABS: readonly {
   { id: "manualGuide", labelKo: "작업실 사용법과 연습 순서", labelEn: "Studio Guide and Practice Steps" },
   { id: "vibrantMotionPreview", labelKo: "작업대 색상과 움직임 미리보기", labelEn: "Workbench Colors and Motion Preview" },
   { id: "toonMeshCutLock", labelKo: "ToonMesh P2P 연산·컷-락 협업", labelEn: "ToonMesh P2P Compute & Cut-Lock" },
+  { id: "semanticMentorTriage", labelKo: "시맨틱 검색 · 멘토 트리아지", labelEn: "Semantic Search & Mentor Triage" },
+  { id: "subRouterArch", labelKo: "서브라우터 · 뷰 트랜지션 아키텍처", labelEn: "Sub-Router & View Transitions" },
+  { id: "effortlessUxCrew", labelKo: "무마찰 UX · 버추얼 크루 리뷰", labelEn: "Effortless UX & Virtual Crew" },
+  { id: "adaptiveMotionStyle", labelKo: "적응형 모션 · 화풍 스티어링", labelEn: "Adaptive Motion & Style Steering" },
+  { id: "drawingInputDeck", labelKo: "필압·손떨림 입력 프로파일 덱", labelEn: "Drawing Input & Pressure Deck" },
 ];
 
 const CREATOR_LAB_PINNED_TABS: readonly CreatorLabTabId[] = [
@@ -344,6 +269,16 @@ function CreatorLabIcon({ id }: { readonly id: CreatorLabTabId }) {
       return <UserCheck size={15} aria-hidden="true" />;
     case "onboardingDiorama":
       return <Camera size={15} aria-hidden="true" />;
+    case "semanticMentorTriage":
+      return <Bot size={15} aria-hidden="true" />;
+    case "subRouterArch":
+      return <Compass size={15} aria-hidden="true" />;
+    case "effortlessUxCrew":
+      return <UserCheck size={15} aria-hidden="true" />;
+    case "adaptiveMotionStyle":
+      return <Eye size={15} aria-hidden="true" />;
+    case "drawingInputDeck":
+      return <PenTool size={15} aria-hidden="true" />;
   }
 }
 
@@ -417,6 +352,11 @@ export function CreatorLabHardwareHubPanel() {
           {active === "manualGuide" ? <LazyStudioAtelierManualOsPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "vibrantMotionPreview" ? <LazyStudioAtelierVibrantUiPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "toonMeshCutLock" ? <LazyStudioToonMeshAndCutLockPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "semanticMentorTriage" ? <LazyStudioSemanticMentorTriagePanel /> : null}
+          {active === "subRouterArch" ? <LazySubRouterArchitecturePanel /> : null}
+          {active === "effortlessUxCrew" ? <LazyStudioEffortlessUxAndCrewPanel /> : null}
+          {active === "adaptiveMotionStyle" ? <LazyStudioAdaptiveMotionAndStylePanel /> : null}
+          {active === "drawingInputDeck" ? <LazyDrawingInputDeckSandbox /> : null}
         </Suspense>
       </div>
     </section>

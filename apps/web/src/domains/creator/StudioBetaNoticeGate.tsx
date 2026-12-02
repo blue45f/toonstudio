@@ -143,7 +143,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
     <div
       data-studio-beta-notice-host="true"
       data-studio-beta-notice-surface={isHomeRoute ? "home" : "studio"}
-      className="pointer-events-none fixed right-3 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-[90] flex justify-end data-[studio-beta-notice-surface=home]:left-3 data-[studio-beta-notice-surface=home]:right-auto data-[studio-beta-notice-surface=home]:justify-start data-[studio-beta-notice-surface=home]:bottom-[max(0.75rem+env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:right-4 sm:data-[studio-beta-notice-surface=home]:left-auto sm:data-[studio-beta-notice-surface=home]:right-4 sm:data-[studio-beta-notice-surface=home]:justify-end md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-40 flex justify-center data-[studio-beta-notice-surface=home]:bottom-[max(env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:inset-x-auto sm:right-4 sm:justify-end sm:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
     >
       <aside
         ref={noticeRef}
@@ -154,33 +154,21 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
         data-stable-contrast="true"
         data-studio-beta-notice-mode="compact"
         data-studio-beta-notice-expanded={detailsOpen ? "true" : "false"}
-        className={
-          isHomeRoute && !detailsOpen
-            ? "pointer-events-auto flex w-fit max-w-[calc(100vw-5.5rem)] flex-col overflow-hidden rounded-full border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_235/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))] sm:max-w-none sm:rounded-2xl"
-            : "pointer-events-auto flex w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_235/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))]"
-        }
+        className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-none border-t border-line bg-panel/95 text-fg shadow-sm backdrop-blur-md sm:w-[min(23rem,calc(100vw-2rem))] sm:max-w-[23rem] sm:rounded-xl sm:border"
       >
         <div
           data-studio-beta-notice-bar="true"
-          className={
-            isHomeRoute && !detailsOpen
-              ? "flex min-w-0 items-center justify-between gap-1.5 px-2 py-1 sm:gap-2.5 sm:px-3 sm:py-1.5"
-              : "flex min-w-0 items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-2.5 sm:px-3 sm:py-1.5"
-          }
+          className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:gap-2.5"
         >
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-            <span className="inline-flex w-fit items-center gap-1 rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-[0.68rem] font-black leading-none tracking-[0.04em] text-warning sm:px-1.5 sm:text-[0.62rem]">
-              <AlertTriangle size={12} aria-hidden />
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-col sm:items-start sm:justify-center sm:gap-0.5">
+            <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium leading-none text-fg-2">
+              <AlertTriangle size={12} strokeWidth={1.6} aria-hidden />
               <span className="whitespace-nowrap">{copy.badge}</span>
             </span>
             <h2 id={titleId} className="sr-only">{copy.title}</h2>
             <p
               aria-hidden="true"
-              className={
-                isHomeRoute
-                  ? "hidden truncate text-[0.7rem] font-bold leading-4 text-fg sm:block sm:text-xs [word-break:keep-all]"
-                  : "truncate text-[0.7rem] font-bold leading-4 text-fg sm:text-xs [word-break:keep-all]"
-              }
+              className="min-w-0 truncate text-xs font-medium leading-4 text-fg-2 [word-break:keep-all] sm:text-fg"
             >
               {korean
                 ? "데이터 초기화 가능 · 백업 권장"
@@ -194,7 +182,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
               aria-expanded={detailsOpen}
               aria-controls={detailsId}
               onClick={() => setDetailsOpen((current) => !current)}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-line bg-card px-0 text-xs font-bold text-fg-2 transition hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line bg-card/80 px-0 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5"
             >
               {detailsOpen ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
               <span className="sr-only sm:not-sr-only">{detailsOpen ? copy.hideDetails : copy.showDetails}</span>
@@ -204,7 +192,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
               aria-label={copy.action}
               data-studio-beta-notice-acknowledge="true"
               onClick={acknowledge}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-accent px-2.5 text-xs font-black text-on-accent shadow-sm transition hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="sm:hidden">{korean ? "확인" : "OK"}</span>
               <span className="hidden sm:inline">{copy.action}</span>
@@ -214,22 +202,22 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
 
         {detailsOpen ? (
           <div id={detailsId} className="grid max-h-[55dvh] gap-2 overflow-y-auto border-t border-line/70 px-3.5 py-3 sm:px-4">
-            <p className="text-[0.72rem] leading-5 text-fg-2 [word-break:keep-all]">{copy.intro}</p>
+            <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">{copy.intro}</p>
             {notices.map(({ icon: Icon, title, body, tone }) => (
-              <section key={title} className="flex gap-2.5 rounded-xl border border-line bg-card/75 p-3">
+              <section key={title} className="flex gap-2.5 rounded-lg border border-line bg-card/75 p-3">
                 <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-lg border ${tone}`}>
-                  <Icon size={15} />
+                  <Icon size={15} strokeWidth={1.6} />
                 </span>
                 <div>
-                  <h3 className="text-xs font-black text-fg">{title}</h3>
-                  <p className="mt-0.5 text-[0.7rem] leading-5 text-fg-2">{body}</p>
+                  <h3 className="text-xs font-semibold text-fg">{title}</h3>
+                  <p className="mt-0.5 text-xs leading-5 text-fg-2">{body}</p>
                 </div>
               </section>
             ))}
-            <p className="rounded-xl bg-raised/70 px-3 py-2 text-[0.7rem] font-bold leading-5 text-fg">
+            <p className="rounded-lg bg-raised/70 px-3 py-2 text-xs font-medium leading-5 text-fg">
               {copy.acknowledgement}
             </p>
-            <p className="text-center text-[0.68rem] leading-4 text-fg-2">{copy.revision}</p>
+            <p className="text-center text-xs leading-4 text-fg-3">{copy.revision}</p>
           </div>
         ) : null}
       </aside>

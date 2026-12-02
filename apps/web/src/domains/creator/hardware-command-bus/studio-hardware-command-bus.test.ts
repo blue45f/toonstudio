@@ -254,6 +254,36 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
       expect(parseQrMobileRemoteMessage('{"kind":"history-redo"}')).toEqual({ kind: "history-redo", source: "qr-mobile-remote" });
       expect(parseQrMobileRemoteMessage('{"kind":"activate-eyedropper"}')).toEqual({ kind: "activate-eyedropper", source: "qr-mobile-remote" });
       expect(parseQrMobileRemoteMessage('{"kind":"activate-tool","tool":"eraser"}')).toEqual({ kind: "activate-tool", tool: "eraser", source: "qr-mobile-remote" });
+      expect(parseQrMobileRemoteMessage({
+        kind: "palette-swatch",
+        cssOklch: "oklch(0.28 0.04 162)",
+        labelKo: "먹색 선화",
+        l: 0.28,
+        c: 0.04,
+        h: 162,
+        source: "qr-mobile-remote",
+      })).toEqual({
+        kind: "palette-swatch",
+        cssOklch: "oklch(0.28 0.04 162)",
+        labelKo: "먹색 선화",
+        l: 0.28,
+        c: 0.04,
+        h: 162,
+        source: "qr-mobile-remote",
+      });
+      expect(parseQrMobileRemoteMessage({
+        kind: "light-angle",
+        azimuthDeg: 0,
+        elevationDeg: 35,
+        intensity: 0.85,
+        source: "qr-mobile-remote",
+      })).toEqual({
+        kind: "light-angle",
+        azimuthDeg: 0,
+        elevationDeg: 35,
+        intensity: 0.85,
+        source: "qr-mobile-remote",
+      });
     });
 
     it("모바일 DataChannel 압축 opcode(bs/zm/rt/op/lv/u/r/ed/tl)와 v:1 스키마를 해석한다", () => {
@@ -301,6 +331,67 @@ describe("studio-hardware-command-bus: 워치 BLE · WebHID · QR 리모컨 실�
       expect(parseQrMobileRemoteMessage({ kind: "canvas-zoom-delta", deltaPercent: 999 })).toBeNull();
       expect(parseQrMobileRemoteMessage({ kind: "canvas-rotate-delta", deltaDeg: 720 })).toBeNull();
       expect(parseQrMobileRemoteMessage({ kind: "layer-opacity-delta", deltaPercent: -150 })).toBeNull();
+      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "javascript:alert(1)", labelKo: "오염", l: 0.5, c: 0.1, h: 120 })).toBeNull();
+      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "oklch(0.5 0.1 120)", labelKo: "", l: 0.5, c: 0.1, h: 120 })).toBeNull();
+      expect(parseQrMobileRemoteMessage({ kind: "palette-swatch", cssOklch: "oklch(0.5 0.1 120)", labelKo: "범위초과", l: 1.5, c: 0.1, h: 120 })).toBeNull();
+      expect(parseQrMobileRemoteMessage({ kind: "light-angle", azimuthDeg: 240, elevationDeg: 35, intensity: 0.85 })).toBeNull();
+      expect(parseQrMobileRemoteMessage({ kind: "light-angle", azimuthDeg: 30, elevationDeg: 35, intensity: 2 })).toBeNull();
+    });
+
+    it("BroadcastChannel 어댑터가 QR ping에 pong을 응답하고 palette-swatch/light-angle을 ACK와 함께 전달한다", () => {
+      const listeners: ((ev: MessageEvent<unknown>) => void)[] = [];
+      const posted: unknown[] = [];
+      class FakeAckBroadcastChannel {
+        readonly name: string;
+        constructor(name: string) { this.name = name; }
+        addEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) { listeners.push(fn); }
+        removeEventListener(_type: string, fn: (ev: MessageEvent<unknown>) => void) {
+          const idx = listeners.indexOf(fn);
+          if (idx >= 0) listeners.splice(idx, 1);
+        }
+        postMessage(payload: unknown) { posted.push(payload); }
+        close() {}
+      }
+      vi.stubGlobal("BroadcastChannel", FakeAckBroadcastChannel);
+
+      const received: StudioHardwareCommand[] = [];
+      const unsub = subscribeStudioHardwareCommands((cmd) => received.push(cmd));
+      const detach = attachQrMobileRemoteBroadcastChannel("toonstudio-hardware-remote-v1");
+
+      for (const fn of listeners) {
+        fn({ data: { kind: "qr-remote-ping", sessionId: "qr-test", source: "qr-mobile-remote" } } as MessageEvent<unknown>);
+        fn({
+          data: {
+            kind: "palette-swatch",
+            sessionId: "qr-test",
+            seq: 1,
+            source: "qr-mobile-remote",
+            labelKo: "먹색 선화",
+            cssOklch: "oklch(0.28 0.04 162)",
+            l: 0.28,
+            c: 0.04,
+            h: 162,
+          },
+        } as MessageEvent<unknown>);
+      }
+
+      expect(received).toEqual([{
+        kind: "palette-swatch",
+        labelKo: "먹색 선화",
+        cssOklch: "oklch(0.28 0.04 162)",
+        l: 0.28,
+        c: 0.04,
+        h: 162,
+        source: "qr-mobile-remote",
+      }]);
+      expect(posted).toEqual([
+        { kind: "qr-remote-pong", sessionId: "qr-test", source: "companion-bridge" },
+        { kind: "qr-remote-ack", sessionId: "qr-test", seq: 1, source: "companion-bridge" },
+      ]);
+      expect(formatHardwareCommandSummaryKo(received[0]!)).toBe("팔레트 먹색 선화");
+      expect(formatHardwareCommandSummaryKo({ kind: "light-angle", azimuthDeg: 60, elevationDeg: 35, intensity: 0.85, source: "qr-mobile-remote" })).toBe("3D 조명 60°");
+      detach();
+      unsub();
     });
 
     it("BroadcastChannel 어댑터가 정상 QR 메시지만 버스로 전달하고 오염 메시지는 무시한다", () => {

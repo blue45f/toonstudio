@@ -8,9 +8,9 @@ import {
   BriefcaseBusiness,
   ChevronDown,
   ClipboardCheck,
-  CloudOff,
   Columns2,
   GalleryVerticalEnd,
+  Info,
   Kanban,
   Layers3,
   LayoutDashboard,
@@ -595,8 +595,8 @@ export function ProductionLandingPage() {
                   </div>
                 </div>
               ) : null}
-              <p className="mt-4 flex items-center gap-2 text-xs text-fg-3">
-                <CloudOff className="size-3.5 shrink-0" aria-hidden="true" />
+              <p className="mt-4 flex items-center gap-2 text-xs text-fg-3 [word-break:keep-all]">
+                <Info className="size-3.5 shrink-0" aria-hidden="true" />
                 {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
               </p>
             </div>
@@ -651,23 +651,44 @@ export function ProductionLandingPage() {
           {intro}
           <FlowCards />
         </>}
-        <ProductionMyReviewTriageSection
-          aggregates={loadedAggregates.length > 0 ? loadedAggregates : [demoAggregate]}
-          roleLens="art"
-          viewerAssignmentIds={
-            userId && loadedAggregates.length > 0
-              ? loadedAggregates.flatMap((aggregate) =>
-                  aggregate.assignments
-                    .filter((assignment) =>
-                      aggregate.parties.some((party) => party.id === assignment.partyId && party.accountUserId === userId),
-                    )
-                    .map((assignment) => assignment.id),
-                )
-              : undefined
-          }
-          showProjectTitle
-          className="mt-6"
-        />
+        {userId ? (
+          <ProductionMyReviewTriageSection
+            aggregates={loadedAggregates.length > 0 ? loadedAggregates : [demoAggregate]}
+            roleLens="art"
+            viewerAssignmentIds={
+              loadedAggregates.length > 0
+                ? loadedAggregates.flatMap((aggregate) =>
+                    aggregate.assignments
+                      .filter((assignment) =>
+                        aggregate.parties.some((party) => party.id === assignment.partyId && party.accountUserId === userId),
+                      )
+                      .map((assignment) => assignment.id),
+                  )
+                : undefined
+            }
+            showProjectTitle
+            className="mt-6"
+          />
+        ) : (
+          <details
+            data-testid="production-guest-review-triage-disclosure"
+            className="group/triage-demo mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+              <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
+                <span>{bt("샘플 검수 대기열 체험해 보기", "Preview sample review triage queue")}</span>
+                <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
+              </span>
+              <ChevronDown className="size-4 shrink-0 transition-transform group-open/triage-demo:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
+            <ProductionMyReviewTriageSection
+              aggregates={[demoAggregate]}
+              roleLens="art"
+              showProjectTitle
+              className="mt-3 border-0 bg-transparent p-0 shadow-none sm:p-0"
+            />
+          </details>
+        )}
         <details open={hasCollabDeepLink || undefined} className="group/collab-demo mt-6 rounded-2xl border border-line bg-card p-3 sm:p-4">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">

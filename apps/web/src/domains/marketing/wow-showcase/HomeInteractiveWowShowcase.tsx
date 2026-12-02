@@ -212,6 +212,7 @@ export function HomeInteractiveWowShowcase() {
   const [activePigment, setActivePigment] = useState<PigmentId>("cobalt");
   const [activeLighting, setActiveLighting] = useState<LightingId>("sunlit");
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [touchDrawArmed, setTouchDrawArmed] = useState(false);
   const [strokeCount, setStrokeCount] = useState(0);
   const [hasArtwork, setHasArtwork] = useState(false);
   const [spectralActive, setSpectralActive] = useState(false);
@@ -317,6 +318,7 @@ export function HomeInteractiveWowShowcase() {
   }, [activePigmentSpec]);
 
   const handlePointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType === "touch" && !touchDrawArmed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     drawingRef.current = true;
@@ -629,10 +631,20 @@ export function HomeInteractiveWowShowcase() {
                 <span className="hwow-frame-meta">
                   <span>{bi(activePigmentSpec.ko, activePigmentSpec.en)}</span>
                   <span data-testid="hwow-stroke-count">{formatI18nTemplate(bi("획 {count}회", "{count} strokes"), { count: strokeCount })}</span>
+                  <button
+                    type="button"
+                    className="hwow-sound-toggle min-h-11"
+                    data-testid="hwow-touch-draw-toggle"
+                    aria-pressed={touchDrawArmed}
+                    onClick={() => setTouchDrawArmed((armed) => !armed)}
+                  >
+                    <PenTool size={14} strokeWidth={1.7} aria-hidden="true" />
+                    <span>{touchDrawArmed ? bi("손가락 그리기 끄기", "Disable touch draw") : bi("손가락 그리기 켜기", "Enable touch draw")}</span>
+                  </button>
                 </span>
               </div>
               <div className="hwow-canvas-stage">
-                <canvas ref={canvasRef} className="hwow-canvas" data-testid="hwow-live-canvas" width={CANVAS_WIDTH} height={CANVAS_HEIGHT} aria-label={bi("라이브 분광 미니 캔버스 체험판", "Live spectral mini canvas playground")} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={endDrawing} onPointerCancel={endDrawing} onPointerLeave={endDrawing} />
+                <canvas ref={canvasRef} className="hwow-canvas" data-testid="hwow-live-canvas" data-touch-draw={touchDrawArmed ? "armed" : undefined} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} aria-label={bi("라이브 분광 미니 캔버스 체험판", "Live spectral mini canvas playground")} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={endDrawing} onPointerCancel={endDrawing} onPointerLeave={endDrawing} />
                 <span className="hwow-lighting-glaze" aria-hidden="true" />
                 <div className="hwow-canvas-hint" data-hidden={hasArtwork ? "true" : "false"} aria-hidden="true">
                   <span><PenTool size={14} strokeWidth={1.7} />{bi("여기를 마우스나 손가락으로 문질러 보세요", "Drag with mouse, pen, or finger here")}</span>

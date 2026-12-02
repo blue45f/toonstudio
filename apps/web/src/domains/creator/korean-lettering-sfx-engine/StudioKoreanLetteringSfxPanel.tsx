@@ -22,6 +22,7 @@ import {
 } from "./sfx-vector-path-generator";
 
 import { calculateBalloonPreview, calculateSfxPreview } from "./lettering-preview";
+import { runDeepTypographyCheck } from "./lettering-deep-typography-check";
 import { useExampleNotification } from "./use-example-notification";
 
 export type KoreanLetteringSfxTabId = "balloon-typeset" | "sfx-vector";
@@ -98,6 +99,28 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
   const [outerStrokePx, setOuterStrokePx] = useState<number>(initEnvSpec.defaultOuterStrokePx);
   const [showQuadGuides, setShowQuadGuides] = useState<boolean>(false);
   const [lastSfxStatus, setLastSfxStatus] = useState<string | null>(null);
+  const [deepCheckBusy, setDeepCheckBusy] = useState<boolean>(false);
+  const [deepCheckSummary, setDeepCheckSummary] = useState<string | null>(null);
+
+  const handleRunDeepTypographyCheck = (): void => {
+    setDeepCheckBusy(true);
+    try {
+      const res = runDeepTypographyCheck({
+        sampleText: dialogueText.trim() || DEFAULT_DIALOGUE_TEXT,
+        fontSizePx,
+        balloonWidthPx,
+        writingMode: writingMode === "vertical-rl" ? "vertical-rl" : "horizontal-tb",
+      });
+      setDeepCheckSummary(
+        pick(
+          `정밀 식자 점검 완료 · ${res.lineCount}행(외톨이 ${res.widowCount}건 · 금칙 위반 ${res.kinsokuViolationCount}건) · 운율 ${res.emotionLabelKo} · 음향 ${res.sfxStyle} · SDF ${res.smoothDistance.toFixed(2)}`,
+          `Deep typography check complete · ${res.lineCount} lines (widows ${res.widowCount}, kinsoku ${res.kinsokuViolationCount}) · ${res.emotion} · ${res.sfxStyle}`,
+        ),
+      );
+    } finally {
+      setDeepCheckBusy(false);
+    }
+  };
 
   const balloonCalculation = useMemo(
     () => calculateBalloonPreview(dialogueText, {
@@ -437,12 +460,19 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
               </svg>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" data-testid="btn-apply-balloon-layout" onClick={handleCommitBalloon} disabled={balloonResult.hasLayoutOverflow || !dialogueText.trim()} className={`${PILL_BTN} ${SOLID_ACTIVE}`}>
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{pick("말풍선 예제 구성 확인", "Inspect Balloon Example")}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" data-testid="btn-apply-balloon-layout" onClick={handleCommitBalloon} disabled={balloonResult.hasLayoutOverflow || !dialogueText.trim()} className={`${PILL_BTN} ${SOLID_ACTIVE}`}>
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{pick("말풍선 예제 구성 확인", "Inspect Balloon Example")}</span>
+                  </button>
+                  <button type="button" data-testid="btn-deep-typography-check" disabled={deepCheckBusy} onClick={handleRunDeepTypographyCheck} className={`${PILL_BTN} ${IDLE_TONE}`}>
+                    <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{deepCheckBusy ? pick("식자 점검 중…", "Checking…") : pick("정밀 식자·음향 점검", "Deep Typography Check")}</span>
+                  </button>
+                </div>
                 {lastBalloonStatus && <span data-testid="balloon-apply-status" className="text-xs font-medium text-good tabular-nums">{lastBalloonStatus}</span>}
               </div>
+              {deepCheckSummary && <p role="status" data-testid="lettering-deep-check-result" className="text-xs font-medium text-fg-2 tabular-nums">{deepCheckSummary}</p>}
             </div>
 
             <div className="space-y-2 rounded-lg border border-line bg-card p-3 lg:col-span-6">

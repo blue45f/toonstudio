@@ -17,6 +17,57 @@ const StudioLocalizationAiSyncPanel = React.lazy(
   () => import("../localization-sync-pro/StudioLocalizationAiSyncPanel"),
 );
 
+const StudioLocalizationDialogueSuite = React.lazy(async () => {
+  const [fitMod, fitCore, budgetMod, budgetCore, voiceMod, dictationMod] = await Promise.all([
+    import("../lettering/StudioDialogueBubbleFitSection"),
+    import("../lettering/studio-dialogue-bubble-fit"),
+    import("../lettering/StudioDialogueLengthBudgetSection"),
+    import("../lettering/studio-dialogue-length-budget"),
+    import("../lettering/StudioDialogueVoiceSection"),
+    import("../lettering/StudioDictationMicButton"),
+  ]);
+  const DictationMic = dictationMod.default;
+  return {
+    default: function LocalizationDialogueSuite(props: {
+      readonly units: readonly StudioLocalizationUnit[];
+      readonly sourceText: string;
+      readonly onSourceTextChange: (next: string) => void;
+      readonly onSelectUnit: (unitId: string) => void;
+    }) {
+      const pages = useMemo(() => [{
+        id: "loc-page-1",
+        elements: props.units.map((u, idx) => ({
+          id: u.id, type: "bubble" as const, text: u.sourceText, variant: "speech",
+          x: 24, y: 24 + idx * 120,
+          width: u.balloonFit?.availableWidth ?? 280, height: u.balloonFit?.availableHeight ?? 140,
+          fontSize: u.balloonFit?.actualFontSize ?? 14,
+        })),
+        dialogueI18n: Object.fromEntries(props.units.filter((u) => u.translatedText.trim()).map((u) => [u.id, { [u.targetLocale]: u.translatedText }])),
+      }], [props.units]);
+      const fit = useMemo(() => fitCore.previewDialogueBubbleFit(pages), [pages]);
+      const budget = useMemo(() => budgetCore.previewDialogueLengthBudget(pages), [pages]);
+      const items = useMemo(() => props.units.map((u) => ({
+        id: u.id, pageId: "loc-page-1", pageIndex: 0, elType: "bubble" as const,
+        variant: "speech", text: u.sourceText, hidden: false, locked: false,
+      })), [props.units]);
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3">
+            <span className="text-xs font-semibold text-fg-2">원문 음성 받아쓰기 입력</span>
+            <DictationMic
+              getTarget={() => ({ value: props.sourceText, selectionStart: props.sourceText.length, selectionEnd: props.sourceText.length })}
+              applyValue={(val) => props.onSourceTextChange(val)}
+            />
+          </div>
+          <fitMod.StudioDialogueBubbleFitSection warnings={fit.warnings} summary={fit.summary} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
+          <budgetMod.StudioDialogueLengthBudgetSection result={budget} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
+          <voiceMod.StudioDialogueVoiceSection items={items} characters={[]} onSelectElement={(_p, elId) => props.onSelectUnit(elId)} />
+        </div>
+      );
+    },
+  };
+});
+
 
 interface LayoutDraft {
   sourceRemoved: boolean;
@@ -142,6 +193,7 @@ export function StudioLocalizationPanel({
   const [error, setError] = useState<string | null>(null);
   const [proSuiteOpen, setProSuiteOpen] = useState(false);
   const [sfxTypoOpen, setSfxTypoOpen] = useState(false);
+  const [dialogueSuiteOpen, setDialogueSuiteOpen] = useState(false);
 
   useEffect(() => {
     const load = () => {
@@ -704,6 +756,30 @@ export function StudioLocalizationPanel({
               initialText={selected?.kind === "sfx" && selected.sourceText.trim() ? selected.sourceText : "쾅!"}
               initialCutId={selected?.id ?? "cut-01"}
             />
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        className="mt-3 rounded-2xl border border-line bg-panel"
+        onToggle={(event) => setDialogueSuiteOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <span className="[word-break:keep-all]">
+            {bt("대사 말풍선 핏 · 번역 길이 예산 · 말투 점검 · 음성 받아쓰기", "Dialogue fit, translation length budget, voice & dictation")}
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
+        </summary>
+        {dialogueSuiteOpen ? (
+          <div className="border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<p className="text-xs text-fg-3">{bt("대사 식자 점검 도구를 불러오는 중...", "Loading dialogue checks...")}</p>}>
+              <StudioLocalizationDialogueSuite
+                units={document.units}
+                sourceText={sourceText}
+                onSourceTextChange={setSourceText}
+                onSelectUnit={setSelectedId}
+              />
+            </Suspense>
           </div>
         ) : null}
       </details>

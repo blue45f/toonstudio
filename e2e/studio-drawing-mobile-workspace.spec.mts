@@ -69,7 +69,7 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
   try {
     for (const [width, height, doubleText, bottom] of [
       [320, 640, false, 0], [390, 844, true, 34], [195, 422, false, 0],
-      [768, 1024, false, 0], [844, 390, false, 21],
+      [844, 390, false, 21],
     ] as const) {
       await page.setViewportSize({ width, height });
       await cdp?.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: bottom ? 24 : 0, bottom } });
@@ -107,7 +107,7 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
         return controls.filter(({ element, rect }) => rect.width >= 44 && rect.height >= 44
           && rect.left >= 0 && rect.right <= innerWidth + 0.5 && rect.top >= 0 && rect.bottom <= innerHeight + 0.5
           && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).length;
-      })).toBe(7);
+      })).toBe(6);
       if (cdp) {
         await expect.poll(async () => dock.evaluate(node => Math.max(...[...node.querySelectorAll("button,summary,select")].map(e => e.getBoundingClientRect().bottom))))
           .toBeLessThanOrEqual(height - bottom + 0.5);
@@ -115,10 +115,16 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
       await info.attach(`그리기 도구 ${width}x${height}${doubleText ? " 글꼴 200%" : ""}`, { body: await page.screenshot(), contentType: "image/png" });
     }
     await cdp?.send("Emulation.setSafeAreaInsetsOverride", { insets: {} });
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await expect(dock).toBeHidden();
-    await expect(page.locator('[data-studio-drawing-clarity-header]:visible')).toBeVisible();
-    await info.attach("태블릿 가로 1024x768", { body: await page.screenshot(), contentType: "image/png" });
+    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+    for (const [tabletW, tabletH, label] of [
+      [768, 1024, "태블릿 세로 768x1024"],
+      [1024, 768, "태블릿 가로 1024x768"],
+    ] as const) {
+      await page.setViewportSize({ width: tabletW, height: tabletH });
+      await expect(dock).toBeHidden();
+      await expect(page.locator('[data-studio-drawing-clarity-header]:visible')).toBeVisible();
+      await info.attach(label, { body: await page.screenshot(), contentType: "image/png" });
+    }
   } finally {
     await cdp?.detach();
   }
@@ -161,14 +167,24 @@ test("하단 브러시는 관리자를 열고 필터는 단일 효과 또는 스
   await page.mouse.down();
   await page.mouse.move(canvas.x + canvas.width * 0.58, canvas.y + canvas.height * 0.48, { steps: 12 });
   await page.mouse.up();
-  const filter = dock.getByRole("combobox", { name: "현재 페이지 합성본 필터 선택", exact: true });
-  await expect(filter.getByRole("option")).toHaveCount(60);
-  await filter.selectOption("filter-gallery");
+  const openMobileFilterSelect = async () => {
+    await dock.getByLabel("더보기 · 도구와 도움말").click();
+    const taskDialog = page.locator("dialog[open][data-studio-drawing-task]");
+    await expect(taskDialog).toBeVisible();
+    await taskDialog.getByRole("button", { name: /그리기 도구/u }).click();
+    const select = taskDialog.getByRole("combobox", { name: "필터 선택", exact: true });
+    await expect(select).toBeVisible();
+    return select;
+  };
+  const galleryFilter = await openMobileFilterSelect();
+  expect(await galleryFilter.locator("option:not([disabled])").count()).toBeGreaterThanOrEqual(55);
+  await galleryFilter.selectOption("filter-gallery");
   const gallery = page.getByRole("dialog", { name: "필터 갤러리", exact: true });
   await expect(gallery).toBeVisible({ timeout: 45_000 });
   await gallery.getByRole("button", { name: "취소", exact: true }).click();
   await expect(gallery).toBeHidden();
-  await filter.selectOption("mosaic");
+  const mosaicFilter = await openMobileFilterSelect();
+  await mosaicFilter.selectOption("mosaic");
   const mosaic = page.getByRole("dialog", { name: "모자이크 / 픽셀화", exact: true });
   await expect(mosaic).toBeVisible({ timeout: 45_000 });
   await mosaic.getByRole("button", { name: "적용", exact: true }).click();

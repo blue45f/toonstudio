@@ -9,6 +9,7 @@ import {
   ForbiddenException,
   Get,
   Headers,
+  Inject,
   NotFoundException,
   Param,
   Post,
@@ -68,6 +69,7 @@ function normalizeLimit(value?: string): number {
 @UseGuards(AdminMutationGuard)
 export class IncidentAlertsController {
   constructor(
+    @Inject(IncidentAlertsService)
     private readonly incidents: IncidentAlertsService,
   ) {}
 

@@ -6,7 +6,7 @@
  * 원래 라우트에 연결된 적이 없어 영향이 없다.
  */
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Sparkles, Store, UserRoundPen, type LucideIcon } from "lucide-react";
+import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Store, UserRoundPen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -130,7 +130,7 @@ function AssetCategoryTile({ card, locale: _locale }: { readonly card: FrontDoor
         )}
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-canvas/65 to-transparent" />
         {card.badge ? (
-          <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] break-words rounded-full border border-line/60 bg-canvas/85 px-2 py-0.5 text-[0.62rem] font-bold leading-4 text-fg backdrop-blur-sm">
+          <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] break-words rounded-md border border-line/60 bg-canvas/85 px-2 py-0.5 text-xs font-medium leading-4 text-fg backdrop-blur-sm">
             {bi((card.badge).ko, (card.badge).en)}
           </span>
         ) : null}
@@ -164,7 +164,7 @@ function AssetEssentialsPreview({ locale: _locale }: { readonly locale: StudioFr
     <section className="mt-10 min-w-0" aria-labelledby="studio-asset-essentials-preview">
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="studio-asset-essentials-preview" className="break-words text-lg font-black text-fg">
+          <h2 id="studio-asset-essentials-preview" className="break-words text-lg font-semibold text-fg">
             {bi("무료 소재, 먼저 그림으로 보기", "Free essentials, pictures first")}
           </h2>
           <p className="mt-1 break-words text-sm leading-6 text-fg-3">
@@ -194,13 +194,13 @@ function AssetEssentialsPreview({ locale: _locale }: { readonly locale: StudioFr
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-contain p-3"
                 />
-                <span className="absolute right-2.5 top-2.5 rounded-full border border-line bg-card/90 px-1.5 py-0.5 text-[0.6rem] font-black tracking-wide text-fg-2">
+                <span className="absolute right-2.5 top-2.5 rounded-md border border-line bg-card/90 px-1.5 py-0.5 text-xs font-medium text-fg-2">
                   {essentialsFormat(asset)}
                 </span>
               </span>
               <span className="block min-w-0 p-3">
-                <span className="block break-words text-xs font-bold leading-5 text-fg">{bi((asset.label).ko, (asset.label).en)}</span>
-                <span className="mt-0.5 block break-words text-[0.68rem] leading-4 text-fg-3">{bi(ESSENTIALS_LABELS[asset.kind].ko, ESSENTIALS_LABELS[asset.kind].en)}</span>
+                <span className="block break-words text-xs font-medium leading-5 text-fg">{bi((asset.label).ko, (asset.label).en)}</span>
+                <span className="mt-0.5 block break-words text-xs leading-4 text-fg-3">{bi(ESSENTIALS_LABELS[asset.kind].ko, ESSENTIALS_LABELS[asset.kind].en)}</span>
               </span>
             </Link>
           </li>
@@ -253,8 +253,8 @@ function PageHeader({
       ) : null}
       <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-3xl">
-          <p className="flex min-w-0 flex-wrap items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.18em] text-accent">
-            <Sparkles size={14} className="shrink-0" aria-hidden="true" /> <span className="break-words">{eyebrow}</span>
+          <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
+            <Boxes size={14} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" /> <span className="break-words">{eyebrow}</span>
           </p>
           <h1 className="mt-3 break-words text-pretty font-display text-[clamp(2rem,6vw,4.2rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">
             {title}
@@ -407,7 +407,7 @@ export function StudioAssetsPage() {
       <section className="mt-8 min-w-0" aria-labelledby="studio-asset-categories">
         <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="studio-asset-categories" className="break-words text-lg font-black text-fg">{bi("소재 종류", "Material categories")}</h2>
+            <h2 id="studio-asset-categories" className="break-words text-lg font-semibold text-fg">{bi("소재 종류", "Material categories")}</h2>
             <p className="mt-1 break-words text-sm leading-6 text-fg-3">
               {bi("그림으로 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같아요.", "Pick by picture — every category works the same way once you are in.")}
             </p>

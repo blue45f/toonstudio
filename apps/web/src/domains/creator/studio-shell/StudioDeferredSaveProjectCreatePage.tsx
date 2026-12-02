@@ -1,4 +1,4 @@
-import { Box, Clapperboard, ClipboardCheck, FileImage, Images, LayoutTemplate, PanelsTopLeft, PenTool, Presentation, RefreshCw, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Box, Clapperboard, ClipboardCheck, FileImage, Images, LayoutTemplate, PanelsTopLeft, PenTool, Presentation, RefreshCw, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -225,10 +225,10 @@ export function StudioDeferredSaveProjectCreatePage() {
         <div className="mx-auto min-w-0 max-w-6xl">
           <header className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="flex min-w-0 flex-wrap items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.18em] text-accent">
-                <Sparkles size={14} className="shrink-0" aria-hidden="true" /> <span className="break-words">TOONSTUDIO CREATE</span>
+              <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
+                <PenTool size={14} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" /> <span className="break-words">{bt("새 작품 만들기", "New project")}</span>
               </p>
-              <h1 className="mt-2 break-words text-3xl font-black tracking-tight text-fg sm:text-4xl">
+              <h1 className="mt-2 break-words text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
                 {bt("바로 만들기 시작하세요", "Start creating right away")}
               </h1>
               <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-fg-2 sm:text-base">
@@ -247,7 +247,7 @@ export function StudioDeferredSaveProjectCreatePage() {
           />
 
           <section className="mt-7 min-w-0" aria-labelledby="project-kind-title">
-            <h2 id="project-kind-title" className="break-words text-base font-black text-fg">
+            <h2 id="project-kind-title" className="break-words text-base font-semibold text-fg">
               {bt("1. 만들 작업", "1. Project type")}
             </h2>
             <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -298,10 +298,10 @@ export function StudioDeferredSaveProjectCreatePage() {
           <section className="mt-7 min-w-0 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-7" aria-labelledby="project-settings-title">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                <Sparkles size={18} aria-hidden="true" />
+                <PenTool size={18} strokeWidth={1.6} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 id="project-settings-title" className="break-words text-xl font-black text-fg">
+                <h2 id="project-settings-title" className="break-words text-xl font-semibold text-fg">
                   {bt("2. 이름과 시작 형식", "2. Name and starting format")}
                 </h2>
                 <p className="mt-1 break-words text-xs leading-5 text-fg-3">
@@ -360,8 +360,8 @@ export function StudioDeferredSaveProjectCreatePage() {
                     <ClipboardCheck size={18} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-accent">PRODUCTION START GUIDE</p>
-                    <h2 id="webtoon-production-onboarding-title" className="mt-1 break-words text-xl font-black text-fg">
+                    <p className="text-xs font-medium text-accent">{bt("제작 시작 안내", "Production start guide")}</p>
+                    <h2 id="webtoon-production-onboarding-title" className="mt-1 break-words text-xl font-semibold text-fg">
                       {bt("실제 제작 단계에 맞춰 시작", "Start from your real production stage")}
                     </h2>
                     <p className="mt-1 max-w-3xl break-words text-xs leading-5 text-fg-3">
@@ -423,12 +423,12 @@ export function StudioDeferredSaveProjectCreatePage() {
                   </div>
                   <div className="mt-5 grid gap-4 rounded-2xl border border-accent/25 bg-accent-soft/20 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,.8fr)]">
                     <div>
-                      <p className="text-xs font-black text-accent">{bt("추천 제작 트랙", "Recommended production track")}</p>
-                      <h3 className="mt-1 text-lg font-black text-fg">{bt(onboardingPlan.titleKo, onboardingPlan.titleEn)}</h3>
+                      <p className="text-xs font-semibold text-accent">{bt("추천 제작 트랙", "Recommended production track")}</p>
+                      <h3 className="mt-1 text-lg font-semibold text-fg">{bt(onboardingPlan.titleKo, onboardingPlan.titleEn)}</h3>
                       <p className="mt-2 text-xs leading-5 text-fg-2">{bt(onboardingPlan.summaryKo, onboardingPlan.summaryEn)}</p>
                     </div>
                     <div className="rounded-xl bg-panel p-3">
-                      <p className="text-[0.65rem] font-bold text-fg-3">{bt("첫 승인 마일스톤", "First approval milestone")}</p>
+                      <p className="text-xs font-medium text-fg-3">{bt("첫 승인 마일스톤", "First approval milestone")}</p>
                       <p className="mt-1 text-sm font-bold text-fg">{bt(onboardingPlan.milestoneKo, onboardingPlan.milestoneEn)}</p>
                     </div>
                   </div>
@@ -450,7 +450,7 @@ export function StudioDeferredSaveProjectCreatePage() {
             </span>
             <div className="min-w-0">
               <WorkflowTrustBadge state="device-saved" locale={legacyLocale} className="mb-2 w-fit max-w-full" />
-              <h2 className="break-words text-sm font-black text-fg">
+              <h2 className="break-words text-sm font-semibold text-fg">
                 {bt("그리는 동안 이 기기에 자동 저장돼요", "Your work is autosaved on this device while you draw")}
               </h2>
               <p className="mt-1 break-words text-xs leading-5 text-fg-2">

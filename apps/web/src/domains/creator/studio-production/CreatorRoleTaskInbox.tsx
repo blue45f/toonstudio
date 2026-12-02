@@ -6,7 +6,13 @@ import {
   UserCheck,
 } from "lucide-react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
-import { useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
+
+import type {
+  CreatorRoleNotificationLevel,
+  CreatorWorkCapacity,
+} from "@/shared/lib/creator-role-contract";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { PinTaskInboxSection } from "../production-hub/PinTaskInboxSection";
 import { rankCreatorRoleTasks, type CreatorRoleTaskReason } from "./creator-role-task-inbox";
@@ -19,6 +25,25 @@ import type {
 } from "./studio-production-workspace-runtime";
 
 import { cn } from "@/shared/lib/utils";
+
+const LazyCreatorRoleWorkloadPanel = lazyRetry(
+  () => import("./CreatorRoleWorkloadPanel").then((m) => ({ default: m.CreatorRoleWorkloadPanel })),
+  "CreatorRoleWorkloadPanel",
+);
+const LazyCreatorRoleNotificationCenter = lazyRetry(
+  () => import("./CreatorRoleNotificationCenter").then((m) => ({ default: m.CreatorRoleNotificationCenter })),
+  "CreatorRoleNotificationCenter",
+);
+const LazyCreatorRoleToolkit = lazyRetry(
+  () => import("./CreatorRoleToolkit").then((m) => ({ default: m.CreatorRoleToolkit })),
+  "CreatorRoleToolkit",
+);
+
+const DEFAULT_ROLE_CAPACITY: CreatorWorkCapacity = Object.freeze({
+  weeklyHours: null,
+  maxConcurrentTasks: null,
+  availabilityNote: "",
+});
 
 const REASON_LABELS: Readonly<Record<CreatorRoleTaskReason, string>> = {
   "direct-assignee": "나에게 배정됨",
@@ -55,13 +80,27 @@ export function CreatorRoleTaskInbox({
   currentUserId,
   activeRoles,
   onOpenPinTask,
+  capacity = DEFAULT_ROLE_CAPACITY,
+  notificationLevel = "standard",
+  currentUserName = "나",
+  canEdit = false,
+  onCommitWorkspace,
 }: {
   readonly workspace: ProductionWorkspace;
   readonly currentUserId: string | null | undefined;
   readonly activeRoles: readonly ProductionRole[];
   /** 미해결 핀 할 일을 눌렀을 때 해당 핀의 검수 화면으로 이동시키는 호스트 콜백. 없으면 핀 섹션은 표시 전용이다. */
   readonly onOpenPinTask?: (task: ProductionTask) => void;
+  readonly capacity?: CreatorWorkCapacity;
+  readonly notificationLevel?: CreatorRoleNotificationLevel;
+  readonly currentUserName?: string;
+  readonly canEdit?: boolean;
+  readonly onCommitWorkspace?: (
+    update: (current: ProductionWorkspace) => ProductionWorkspace,
+    message: string,
+  ) => void;
 }) {
+  const [roleToolsOpen, setRoleToolsOpen] = useState(false);
   const items = useMemo(() => rankCreatorRoleTasks({
     workspace,
     currentUserId,
@@ -168,6 +207,46 @@ export function CreatorRoleTaskInbox({
       )}
     </section>
     <PinTaskInboxSection tasks={workspace.tasks} onOpenTask={onOpenPinTask} />
+    <details
+      data-testid="creator-role-inbox-tools-disclosure"
+      className="rounded-2xl border border-line bg-panel p-4"
+      onToggle={(event) => {
+        if (event.currentTarget.open) setRoleToolsOpen(true);
+      }}
+    >
+      <summary
+        onClick={() => setRoleToolsOpen(true)}
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span>직무 작업량 · 알림 센터 · 체크리스트 템플릿</span>
+        <span className="font-mono text-xs tabular-nums text-fg-3">역할 {activeRoles.length}개 기준</span>
+      </summary>
+      {roleToolsOpen ? (
+        <div className="mt-4 space-y-4 border-t border-line pt-4">
+          <Suspense fallback={<p role="status" className="text-xs text-fg-2">직무 도구를 여는 중…</p>}>
+            <LazyCreatorRoleWorkloadPanel
+              workspace={workspace}
+              currentUserId={currentUserId ?? ""}
+              capacity={capacity}
+            />
+            <LazyCreatorRoleNotificationCenter
+              workspace={workspace}
+              currentUserId={currentUserId ?? ""}
+              activeRoles={activeRoles}
+              level={notificationLevel}
+            />
+            <LazyCreatorRoleToolkit
+              workspace={workspace}
+              activeRoles={activeRoles}
+              currentUserId={currentUserId ?? ""}
+              currentUserName={currentUserName}
+              canEdit={Boolean(canEdit && onCommitWorkspace)}
+              onCommit={onCommitWorkspace ?? (() => undefined)}
+            />
+          </Suspense>
+        </div>
+      ) : null}
+    </details>
     </div>
   );
 }

@@ -198,6 +198,7 @@ export function StudioManualPage() {
                   id="manual-motion-guide"
                   locale={language.startsWith("en") ? "en" : "ko"}
                   domain="draw"
+                  defaultCollapsed
                   className="manual-no-print mb-6"
                   heading={bt(
                     "막힌 조작법을 4초 흐름으로 보고 바로 원고로 이어가세요",

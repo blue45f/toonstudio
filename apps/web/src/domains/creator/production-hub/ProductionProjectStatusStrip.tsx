@@ -97,7 +97,7 @@ export function ProductionProjectStatusStrip({ aggregate }: { readonly aggregate
       ) : null}
       {urgentEpisode ? (
         <Link
-          className="inline-flex min-h-9 max-w-full items-center gap-1 text-xs font-semibold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex min-h-11 max-w-full items-center gap-1 text-xs font-semibold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
           to={productionEpisodeRoomPath(projectId, urgentEpisode.episodeId)}
         >
           <span className="shrink-0 text-fg-3">{bt("가장 급한 회차", "Most urgent")}</span>

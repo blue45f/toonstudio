@@ -274,6 +274,7 @@ export function PersonalInferencePage() {
   const userAi = useUserAi();
   const runtimeConnected = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
   const [runtimeOpen, setRuntimeOpen] = useState(() => runtimeConnected || RUNTIME_HASHES.includes(hash));
+  const [toolsOpen, setToolsOpen] = useState(() => hash === "#ai-tools");
   const [simpleAiSetupOpen, setSimpleAiSetupOpen] = useState(false);
   const [stageCategory, setStageCategory] = useState<AiStageCategory>("all");
   const [serverAiStatus, setServerAiStatus] = useState<ServerAiStatusWithPremium | null>(null);
@@ -286,6 +287,7 @@ export function PersonalInferencePage() {
 
   useEffect(() => {
     if (RUNTIME_HASHES.includes(hash)) setRuntimeOpen(true);
+    if (hash === "#ai-tools") setToolsOpen(true);
   }, [hash]);
 
   useEffect(() => {
@@ -312,13 +314,14 @@ export function PersonalInferencePage() {
   );
   const activeUserByok = userKeyFromStore ?? localOllamaByok;
 
+  const serverPoolConnected = Boolean(serverAiStatus?.configured || serverAiStatus?.premium?.configured);
+
   const waterfallState = useMemo<AiWaterfallState>(() => {
-    const serverReady = Boolean(serverAiStatus?.configured || serverAiStatus?.premium?.configured);
     const quotaLimit = serverAiStatus?.quota?.dailyTokenLimit ?? 120_000;
     const base = createInitialAiWaterfallState({
       tier1GeminiFree: {
         totalTokens: quotaLimit,
-        remainingTokens: serverReady ? quotaLimit : 0,
+        remainingTokens: serverPoolConnected ? quotaLimit : 0,
       },
       tier2OpenRouterFree: {
         totalTokens: 80_000,
@@ -326,9 +329,10 @@ export function PersonalInferencePage() {
       },
       userByok: activeUserByok,
       localOfflineReady: true,
+      serverPoolConnected,
     });
     return base;
-  }, [serverAiStatus, activeUserByok]);
+  }, [serverAiStatus, activeUserByok, serverPoolConnected]);
 
   const handleSaveUserApiKey = (payload: StudioSimpleAiKeyRegistrationPayload) => {
     if (payload.providerId === "ollama") {
@@ -422,7 +426,7 @@ export function PersonalInferencePage() {
 
   return (
     <div data-ai-hub="director" className="min-w-0 break-keep">
-      <Container size="wide" className="space-y-8 py-6 sm:space-y-10 sm:py-10">
+      <Container size="wide" className="space-y-5 py-4 sm:space-y-10 sm:py-10">
         <AiStudioPageHeader
           current="director"
           eyebrow="AI Creative Hub"
@@ -431,7 +435,9 @@ export function PersonalInferencePage() {
           introMotif="spark"
         />
 
-        <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
+        <div className="hidden md:block">
+          <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
+        </div>
 
         <details
           data-testid="studio-simple-ai-setup-disclosure"
@@ -501,6 +507,7 @@ export function PersonalInferencePage() {
               ) : null}
               <StudioSimpleAiSetupCard
                 state={waterfallState}
+                serverPoolConnected={serverPoolConnected}
                 initialPreferences={simplePreferences}
                 onSaveUserApiKey={handleSaveUserApiKey}
                 onContinueOfflineZeroCost={handleContinueOfflineZeroCost}
@@ -539,7 +546,7 @@ export function PersonalInferencePage() {
                     aria-pressed={active}
                     onClick={() => setStageCategory(cat.id)}
                     className={cn(
-                      "min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors",
+                      "min-h-11 min-w-11 rounded-full border px-3.5 text-xs font-bold transition-colors",
                       active
                         ? "border-accent bg-accent text-on-accent"
                         : "border-line bg-panel/70 text-fg-2 hover:border-line-strong hover:text-fg",
@@ -574,7 +581,7 @@ export function PersonalInferencePage() {
                   </div>
                   <Link
                     href={card.href}
-                    className="mt-3.5 inline-flex min-h-10 items-center gap-1 self-start rounded-xl border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
+                    className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
                   >
                     {bt(card.cta.ko, card.cta.en)}
                     <span aria-hidden="true">→</span>
@@ -585,18 +592,30 @@ export function PersonalInferencePage() {
           </ul>
         </section>
 
-        <section id="ai-tools" aria-labelledby="ai-tools-title" className="scroll-mt-24">
-          <div className="mb-4 max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">What AI can do</p>
-            <h2 id="ai-tools-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
-              {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-fg-2">
-              {bt("어느 화면이든 결과를 작품에 자동 반영하지 않고, 준비되지 않은 기능은 가짜 결과 대신 이유와 대안을 보여줘요.", "No screen applies results to your work automatically, and anything not ready shows the reason and an alternative instead of a fake result.")}
-            </p>
+        <details
+          id="ai-tools"
+          open={toolsOpen}
+          onToggle={(event) => setToolsOpen(event.currentTarget.open)}
+          data-testid="ai-tools-disclosure"
+          aria-labelledby="ai-tools-title"
+          className="group/ai-tools scroll-mt-24 rounded-2xl border border-line bg-panel/60"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0 max-w-3xl">
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">What AI can do</p>
+              <h2 id="ai-tools-title" className="mt-0.5 text-lg font-black tracking-[-0.02em] text-fg sm:text-xl">
+                {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-fg-2">
+                {bt("어느 화면이든 결과를 작품에 자동 반영하지 않고, 준비되지 않은 기능은 가짜 결과 대신 이유와 대안을 보여줘요.", "No screen applies results to your work automatically, and anything not ready shows the reason and an alternative instead of a fake result.")}
+              </p>
+            </div>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/ai-tools:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="border-t border-line p-4 sm:p-5">
+            <AiStudioSurfaceCards current="director" />
           </div>
-          <AiStudioSurfaceCards current="director" />
-        </section>
+        </details>
 
         <details
           open={runtimeOpen}

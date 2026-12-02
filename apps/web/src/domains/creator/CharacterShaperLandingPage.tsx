@@ -102,8 +102,31 @@ export function CharacterShaperLandingPage() {
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
       />
       <CharacterShaperLandingSteps />
-      <CharacterShaperLandingGuide />
-      <CharacterShaperLandingFaq />
+      <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 sm:px-6">
+        <details
+          data-testid="character-shaper-guide-disclosure"
+          open={typeof window !== "undefined" && window.location.hash === "#how-to"}
+          className="rounded-2xl border border-line bg-panel p-4"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
+            <span>{bt("기능 · 5단계 사용법 · 학습 · 조작법 가이드", "Features, 5-step guide, tutorials & controls")}</span>
+          </summary>
+          <div className="mt-4 border-t border-line pt-4">
+            <CharacterShaperLandingGuide />
+          </div>
+        </details>
+        <details
+          data-testid="character-shaper-faq-disclosure"
+          className="rounded-2xl border border-line bg-panel p-4"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
+            <span>{bt("지원 범위 · 한계 · 자주 묻는 질문", "Scope, limits & FAQ")}</span>
+          </summary>
+          <div className="mt-4 border-t border-line pt-4">
+            <CharacterShaperLandingFaq />
+          </div>
+        </details>
+      </section>
       <CharacterShaperLandingClosing editor={editor} />
 
       <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">

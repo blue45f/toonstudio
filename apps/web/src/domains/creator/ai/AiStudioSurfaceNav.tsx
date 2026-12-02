@@ -69,12 +69,12 @@ export function AiStudioPageHeader({
   readonly introMotif?: StudioPageIntroMotifKind;
 }) {
   return (
-    <header className="grid gap-4 sm:gap-5">
+    <header className="grid gap-3.5 sm:gap-5">
       <div className="min-w-0 max-w-3xl">
-        <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">{eyebrow}</p>
-        <h1 className="mt-2 break-keep text-balance text-[1.75rem] font-black leading-tight tracking-[-0.04em] text-fg sm:text-[2.6rem]">{title}</h1>
-        {introMotif ? <StudioPageIntro motif={introMotif} className="mt-1" /> : null}
-        <p className="mt-3 break-keep text-[0.9375rem] leading-7 text-fg-2 sm:text-base">{lede}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
+        <h1 className="mt-1.5 break-keep text-balance text-[1.5rem] font-extrabold leading-tight tracking-[-0.03em] text-fg sm:mt-2 sm:text-[2.5rem]">{title}</h1>
+        {introMotif ? <StudioPageIntro motif={introMotif} className="mt-1 hidden sm:block" /> : null}
+        <p className="mt-2 break-keep text-sm leading-6 text-fg-2 sm:mt-3 sm:text-base sm:leading-7">{lede}</p>
       </div>
       <AiStudioSurfaceNav current={current} />
     </header>

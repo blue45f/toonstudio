@@ -1,6 +1,6 @@
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { ArrowRight, Eye, MessageSquare, PenLine, Settings2, ShieldCheck } from "lucide-react";
-import { useRef, useState, type ComponentType } from "react";
+import { Suspense, useRef, useState, type ComponentType } from "react";
 import { Link } from "react-router-dom";
 
 import { ProductionIntegrationsPanel } from "./ProductionIntegrationsPanel";
@@ -16,7 +16,13 @@ import { ProductionAvatar, ProductionPill, ProductionSectionCard } from "./produ
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+
+const LazyTeamInviteAndGuideSection = lazyRetry(
+  () => import("./ProductionTeamInviteAndGuideSection").then((m) => ({ default: m.ProductionTeamInviteAndGuideSection })),
+  "ProductionTeamInviteAndGuideSection",
+);
 
 type AccessRole = NonNullable<ProductionProjectAccess["role"]>;
 
@@ -55,6 +61,7 @@ export function ProductionTeamSurface({
   readonly isDemo?: boolean;
 }) {
   const bt = useBilingual("ProductionTeamSurface");
+  const [inviteGuideOpen, setInviteGuideOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [Preview, setPreview] = useState<ComponentType | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -145,6 +152,28 @@ export function ProductionTeamSurface({
         </div>
       </div>
       <ProductionCrewCoverage aggregate={aggregate} />
+      <details
+        data-testid="production-team-invite-guide-disclosure"
+        className="rounded-2xl border border-line bg-card p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setInviteGuideOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setInviteGuideOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("팀원 초대 마법사 · 협업 안내 킷", "Team invite wizard · Collaboration guide kit")}</span>
+          <span className="font-mono text-xs text-fg-3">{bt("3단계 초대 · 참여자 안내", "3-step invite · Tour")}</span>
+        </summary>
+        {inviteGuideOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("초대 마법사를 여는 중…", "Opening invite wizard…")}</p>}>
+              <LazyTeamInviteAndGuideSection aggregate={aggregate} access={access} isDemo={isDemo} />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       <ProductionIntegrationsPanel
         key={`${aggregate.projectId}:${isDemo && aggregate.projectId === "sample-project" ? "sample" : "real"}`}
         aggregate={aggregate}

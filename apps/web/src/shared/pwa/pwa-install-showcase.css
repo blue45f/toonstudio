@@ -649,7 +649,7 @@
 .pwa-showcase__tab {
   flex: 1 1 0;
   min-width: 92px;
-  min-height: 44px;
+  min-height: 46px;
   padding: 8px 12px;
   display: inline-flex;
   align-items: center;
@@ -691,6 +691,14 @@
   border: 1px solid var(--color-line);
   background: var(--color-card);
   padding: clamp(16px, 3vw, 22px);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.pwa-showcase__guide[data-manual] .pwa-showcase__guide-panel {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-accent) 26%, transparent);
 }
 
 .pwa-showcase__guide-panel:focus-visible {

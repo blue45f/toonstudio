@@ -23,7 +23,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "의상·소품·손상 상태 인과 연속성 옷장 바이블",
       capabilitySummaryKo: "OKLab ΔE 색차 검수 · 미설명 손상 복구 차단 · 좌우 반전 감사",
       async execute() {
-        const wave123 = await import("../wasm64-wave123-wardrobe-prop-continuity-bible-compiler");
+        const wave123 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave123-wardrobe-prop-continuity-bible-compiler"]);
         const bible = wave123.createDefaultEpisodeWardrobeBible();
         const brokenAudit = wave123.auditEpisodeWardrobeContinuity(bible, [
           {
@@ -106,7 +106,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "주곡률 방향장 기반 만화 크로스해칭 톤 엔진",
       capabilitySummaryKo: "RK2 곡률 유선 적분 · 외곽 침범 0건 · 3단계 단조 밀도 · WGSL",
       async execute() {
-        const wave124 = await import("../wasm64-wave124-curvature-aligned-cross-hatching-tone-engine");
+        const wave124 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave124-curvature-aligned-cross-hatching-tone-engine"]);
         const hatch = wave124.generateCurvatureAlignedCrossHatching({
           surfacePreset: "sphere-head",
           styleId: "g-pen-classic-cross",
@@ -141,7 +141,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "180도 액션 축 · 시선 매치 · 스크린 방향 솔버",
       capabilitySummaryKo: "축 침범·시선 충돌 감지 · 거리 보존 대칭 반사 자동 교정",
       async execute() {
-        const wave125 = await import("../wasm64-wave125-eyeline-180-rule-and-screen-direction-solver");
+        const wave125 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave125-eyeline-180-rule-and-screen-direction-solver"]);
         const result = wave125.applySafeCameraBlockingFix({
           sceneId: "hub-scene-125",
           titleKo: "허브 대화 축 진단 씬",
@@ -192,7 +192,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "세로 스크롤 동기화 BGM 큐 · 정전력 크로스페이드",
       capabilitySummaryKo: "cos²+sin²=1 정전력 · 히스테리시스 스래싱 0건 · 카멜롯 화성·LUFS",
       async execute() {
-        const wave126 = await import("../wasm64-wave126-scroll-sync-bgm-cue-and-crossfade-compiler");
+        const wave126 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave126-scroll-sync-bgm-cue-and-crossfade-compiler"]);
         const cues = [
           {
             cueId: "hub-bgm-1",
@@ -250,7 +250,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "단행본 인쇄 대수 조판 · 제책 크리프 · 책등 안전",
       capabilitySummaryKo: "4/8/16p 대수 조판 · 크리프 보정 · 양면 스프레드 책등 먹힘 감사",
       async execute() {
-        const wave127 = await import("../wasm64-wave127-book-signature-imposition-and-gutter-creep-solver");
+        const wave127 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave127-book-signature-imposition-and-gutter-creep-solver"]);
         const plan = wave127.compileBookSignatureImposition({
           bookId: "hub-book-127",
           rawPageCount: 14,
@@ -285,7 +285,7 @@ export function createWave123To128ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "대사 운율 연기 대본 · 성우 그래프 컬러링 캐스팅",
       capabilitySummaryKo: "한국어 음절·호흡 무중첩 타임라인 · 씬 공존 1인2역 0건 · 성대 휴식",
       async execute() {
-        const wave128 = await import("../wasm64-wave128-dialogue-prosody-script-and-voice-cast-compiler");
+        const wave128 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave128-dialogue-prosody-script-and-voice-cast-compiler"]);
         const script = wave128.compileVoiceActingProsodyScript([
           {
             lineId: "l1",

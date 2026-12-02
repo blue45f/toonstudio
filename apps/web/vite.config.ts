@@ -41,6 +41,7 @@ const reactCompilerRuntimeInteropModule = path.resolve(
   webRoot,
   "config/react-compiler-runtime-interop.mjs",
 );
+import { createLocalApiProxyConfig } from "./config/vite-local-api-proxy";
 const reactCompilerRuntimeCommonJsModule = nodeRequire.resolve("react/compiler-runtime");
 
 const apiTarget = process.env.NEST_API_URL ?? "http://127.0.0.1:4001";
@@ -776,24 +777,10 @@ export default defineConfig(({ command, mode, isPreview }) => ({
     watch: process.env.TOONSTUDIO_VITE_DISABLE_WATCH === "1" ? null : {
       ignored: ["**/.qa/**"],
     },
-    proxy: {
-      "/api": {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-      "/socket.io": {
-        target: apiTarget,
-        changeOrigin: false,
-        ws: true,
-      },
-      "/studio-live": {
-        target: apiTarget,
-        changeOrigin: false,
-        ws: true,
-      },
-    },
+    proxy: createLocalApiProxyConfig(apiTarget),
   },
   preview: {
     port: 4173,
+    proxy: createLocalApiProxyConfig(apiTarget),
   },
 }));

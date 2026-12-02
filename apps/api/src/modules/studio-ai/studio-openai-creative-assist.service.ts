@@ -23,6 +23,10 @@ import {
   buildStudioCreativeAssistStatus,
   runClaudePrimaryAssistAttempt,
 } from "./openai-assist/studio-creative-assist-status";
+import {
+  StudioFreeAiResponseCache, StudioFreeAiWeightedScheduler,
+  lookupCachedZeroBillAssist, recordZeroBillCascadeFeedback,
+} from "./openai-assist/studio-free-ai-weighted-scheduler";
 import { checkScrollEndingEvidence, withoutUnverifiedEndingScore } from "./openai-assist/studio-scroll-ending-evidence";
 import {
   isOpenAiFreeShareModel,
@@ -104,6 +108,8 @@ interface StructuredCompletion<T> {
 export class StudioOpenAiCreativeAssistService {
   private readonly rateLimiter = new StudioOpenAiRateLimiter();
   private readonly claudeBudgetGuard = new ClaudeCreativeAssistBudgetGuard();
+  private weightedScheduler = new StudioFreeAiWeightedScheduler();
+  private readonly responseCache = new StudioFreeAiResponseCache();
   private readonly zeroBillRouter: StudioFreeAiZeroBillRouter;
   private readonly loraGpuQuotaGuard: StudioLoraGpuQuotaGuard;
 
@@ -115,6 +121,12 @@ export class StudioOpenAiCreativeAssistService {
     this.zeroBillRouter = zeroBillRouter ?? new StudioFreeAiZeroBillRouter();
     this.loraGpuQuotaGuard = loraGpuQuotaGuard ?? new StudioLoraGpuQuotaGuard();
   }
+
+  bindWeightedScheduler(scheduler: StudioFreeAiWeightedScheduler): void { this.weightedScheduler = scheduler; }
+  schedulerStatus(env: EnvLike = process.env, nowMs = Date.now()) {
+    return { ...this.weightedScheduler.getPoolStatus(this.zeroBillRouter.getFreeQuotaStatus(env, nowMs).providers, nowMs), cache: this.responseCache.getStats() };
+  }
+  responseCacheStats() { return this.responseCache.getStats(); }
 
   listModes() {
     return {
@@ -182,76 +194,56 @@ export class StudioOpenAiCreativeAssistService {
     const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
     const systemInstruction = buildModeSystemInstruction(input.mode);
 
+    const parseOutput = (raw: string) => this.parseModeOutput(input.mode, raw, maskedInput.inputText);
     if (!effectiveLocalOnly && actorIdentifier && options.skipClaudePrimary !== true) {
       const claudeResponse = await runClaudePrimaryAssistAttempt({
-        actorIdentifier,
-        mode: input.mode,
-        systemInstruction,
-        userPrompt,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        piiRedactedCount,
-        dailyLimit: config.limits.dailyRequests,
-        quota,
-        parse: (raw) => this.parseModeOutput(input.mode, raw, maskedInput.inputText),
-        env,
-        fetchImpl: options.fetchImpl,
-        signal: options.signal,
-        nowMs: options.nowMs,
-        budgetGuard: this.claudeBudgetGuard,
+        actorIdentifier, mode: input.mode, systemInstruction, userPrompt, maxOutputTokens: MAX_OUTPUT_TOKENS,
+        piiRedactedCount, dailyLimit: config.limits.dailyRequests, quota, parse: parseOutput,
+        env, fetchImpl: options.fetchImpl, signal: options.signal, nowMs: options.nowMs, budgetGuard: this.claudeBudgetGuard,
       });
       if (claudeResponse) return claudeResponse;
     }
 
+    if (!effectiveLocalOnly) {
+      const cached = lookupCachedZeroBillAssist({
+        cache: this.responseCache, mode: input.mode, userPrompt, piiRedactedCount,
+        remainingDaily: quota.remainingDaily, dailyLimit: config.limits.dailyRequests, nowMs: options.nowMs, parse: parseOutput,
+      });
+      if (cached) return cached;
+    }
+
+    const cascadeStartedAtMs = Date.now();
     const cascade = await this.zeroBillRouter.executeCascade(
       {
-        systemInstruction,
-        userPrompt,
-        jsonSchema: schemaSpec,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        localOnly: effectiveLocalOnly,
-        allowLocalDeterministicFallback: true,
+        systemInstruction, userPrompt, jsonSchema: schemaSpec, maxOutputTokens: MAX_OUTPUT_TOKENS,
+        localOnly: effectiveLocalOnly, allowLocalDeterministicFallback: true,
         localDeterministicOutput: () => JSON.stringify(buildDeterministicAssistResult(input.mode, maskedInput).data),
       },
       {
-        env,
-        fetchImpl: options.fetchImpl,
-        signal: options.signal,
-        nowMs: options.nowMs,
-        validateContent: (raw) => {
-          try {
-            return validateAssistModeStructuredOutput(input.mode, JSON.parse(raw)) !== null;
-          } catch {
-            return false;
-          }
-        },
+        env, fetchImpl: options.fetchImpl, signal: options.signal, nowMs: options.nowMs,
+        validateContent: (raw) => { try { return validateAssistModeStructuredOutput(input.mode, JSON.parse(raw)) !== null; } catch { return false; } },
       },
     );
+    recordZeroBillCascadeFeedback(this.weightedScheduler, cascade.attempts, Date.now() - cascadeStartedAtMs, options.nowMs);
 
     if (!cascade.ok) {
       quota.release();
-      if (cascade.errorCode === "CLIENT_ABORTED") {
-        throw new HttpException(
-          { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
-          499,
-        );
-      }
+      if (cascade.errorCode === "CLIENT_ABORTED") throw new HttpException({ code: "CLIENT_ABORTED", message: "요청이 취소되었어요." }, 499);
       throw new HttpException(
-        {
-          code: cascade.errorCode ?? "FREE_AI_CASCADE_BLOCKED",
-          message:
-            cascade.errorMessageKo ??
-            "무료 AI 할당량 보호 한도에 도달해 유료 전환 없이 중단했어요.",
-        },
+        { code: cascade.errorCode ?? "FREE_AI_CASCADE_BLOCKED", message: cascade.errorMessageKo ?? "무료 AI 할당량 보호 한도에 도달해 유료 전환 없이 중단했어요." },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
     let structured: OpenAiAssistStructuredResult;
-    try {
-      structured = this.parseModeOutput(input.mode, cascade.content, maskedInput.inputText);
-    } catch (error) {
-      quota.release();
-      throw error;
+    try { structured = parseOutput(cascade.content); } catch (error) { quota.release(); throw error; }
+
+    if (!effectiveLocalOnly && cascade.providerTier === "cloud-free") {
+      this.responseCache.set(
+        { mode: input.mode, locale: "ko", prompt: userPrompt, piiRedactedCount },
+        { providerId: cascade.providerId, model: cascade.model, content: cascade.content, tokensSavedEstimate: cascade.usage.totalTokens },
+        options.nowMs,
+      );
     }
 
     return {

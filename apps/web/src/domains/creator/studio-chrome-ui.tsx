@@ -19,6 +19,7 @@ import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";
  * Pure presentation only — no document state.
  */
 import { ArrowUpRight } from "lucide-react";
+import { StudioPopoverStickyCloseHeader } from "./studio-shell/StudioPopoverStickyCloseHeader";
 import {
   forwardRef,
   useLayoutEffect,
@@ -281,9 +282,12 @@ export function StudioFloatingToolPopover({
     <div
       data-studio-tool-popover={id}
       role="dialog"
-      aria-modal="false" tabIndex={-1}
-      className={className}
+      aria-modal="false"
+      aria-label={desktopWindow?.label}
+      tabIndex={-1}
+      className={cn("max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain", className)}
     >
+      {desktopWindow ? <StudioPopoverStickyCloseHeader label={desktopWindow.label} closeAriaLabel={`${desktopWindow.label} 닫기`} onClose={desktopWindow.onClose} /> : null}
       {children}
     </div>,
     document.body,
