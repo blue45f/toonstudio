@@ -22,6 +22,8 @@ import type {
   EducationLessonPlanDocument,
   EducationLessonPlanWeek,
   EducationLicenseStatus,
+  EducationPortfolioExportKind,
+  EducationPortfolioExportStatus,
   EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
@@ -40,6 +42,8 @@ export type {
   EducationLessonPlanDocument,
   EducationLessonPlanWeek,
   EducationLicenseStatus,
+  EducationPortfolioExportKind,
+  EducationPortfolioExportStatus,
   EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
@@ -99,6 +103,10 @@ export const EDUCATION_INVITE_DEFAULT_MAX_USES = 100;
 /** 기관 일괄 이용권 장부 한계 (실결제가 아니라 장부 기록이다). */
 export const EDUCATION_MAX_LICENSE_SEATS = 10_000;
 export const EDUCATION_MAX_LICENSE_AMOUNT_KRW = 100_000_000;
+
+/** 포트폴리오 내보내기 — 다운로드 기한(24시간)과 과제 선택 상한. */
+export const EDUCATION_PORTFOLIO_EXPORT_TTL_HOURS = 24;
+export const EDUCATION_PORTFOLIO_EXPORT_MAX_ASSIGNMENTS = 100;
 
 export function educationInstitutionKindLabel(
   kind: EducationInstitutionKind,

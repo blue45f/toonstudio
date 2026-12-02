@@ -11,11 +11,15 @@ import {
   Post,
   Put,
   Query,
+  Req,
+  Res,
 } from "@nestjs/common";
+import type { Request, Response } from "express";
 
 import { EducationAssignmentService } from "./education-assignment.service";
 import { EducationInstitutionService } from "./education-institution.service";
 import { EducationLicenseService } from "./education-license.service";
+import { EducationPortfolioService } from "./education-portfolio.service";
 
 @Controller()
 export class EducationController {
@@ -26,6 +30,8 @@ export class EducationController {
     private readonly assignments: EducationAssignmentService,
     @Inject(EducationLicenseService)
     private readonly licenses: EducationLicenseService,
+    @Inject(EducationPortfolioService)
+    private readonly portfolio: EducationPortfolioService,
   ) {}
 
   @Post("education/institutions")
@@ -212,5 +218,54 @@ export class EducationController {
     @Query("limit") limit?: string,
   ) {
     return this.licenses.listAdminLicenses(userId, limit);
+  }
+
+  @Post("education/classes/:classId/portfolio-exports")
+  @HttpCode(HttpStatus.ACCEPTED)
+  requestPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.portfolio.requestExport(userId, classId, body);
+  }
+
+  @Get("education/classes/:classId/portfolio-exports")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listPortfolioExports(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.portfolio.listExports(userId, classId);
+  }
+
+  @Get("education/portfolio-exports/:exportId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("exportId") exportId: string,
+  ) {
+    return this.portfolio.getExport(userId, exportId);
+  }
+
+  @Get("education/portfolio-exports/:exportId/download")
+  async downloadPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("exportId") exportId: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const abort = new AbortController();
+    const stop = () => abort.abort();
+    request.once("aborted", stop);
+    try {
+      const result = await this.portfolio.downloadExport(userId, exportId);
+      response
+        .attachment(result.fileName)
+        .type("application/zip")
+        .send(result.bytes);
+    } finally {
+      request.off("aborted", stop);
+    }
   }
 }
