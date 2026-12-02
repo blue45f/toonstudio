@@ -27,7 +27,7 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain("LOCAL PHASE 1");
     expect(html).toContain("결제나 클라우드 동기화 없이");
     expect(html).toContain("결제 기능도 꺼져 있어요");
-    expect(html).toContain("로그인 동기화, 결제, 구독, 판매자 정산은 Phase 1 범위에 들어 있지 않아요.");
+    expect(html).toContain("로그인 동기화, 결제, 구독, 판매자 정산은 초기 체험 범위에 들어 있지 않아요.");
     expect(html).not.toContain("구매 완료");
     expect(html).not.toContain("결제 완료");
     expect(html).not.toContain("클라우드 저장 완료");

@@ -142,6 +142,52 @@ export function CollaborationBoardPage() {
   const visibleViews = userId
     ? Object.entries(views)
     : Object.entries(views).filter(([key]) => key === "all" || key === "plaza");
+  const plazaSuite = COLLABORATION_ADVANCED_SUITES.find((suite) => suite.id === "recruitment-plaza");
+  const renderSuiteDisclosure = (
+    suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
+    index: number,
+  ) => (
+    <details
+      key={suite.id}
+      id={suite.anchorId}
+      data-testid={`collab-suite-disclosure-${suite.id}`}
+      className="collab-suite-disclosure group"
+      open={openSuites[suite.id]}
+      onToggle={(event) => handleToggleSuite(suite.id, event.currentTarget.open)}
+    >
+      <summary className="text-left [word-break:keep-all]">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="tabular-nums text-xs font-bold text-accent">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <span className="text-sm font-bold text-fg">
+            {bt(suite.labelKo, suite.labelEn)}
+          </span>
+          <span className="text-xs font-normal text-fg-3">
+            {bt(suite.summaryKo, suite.summaryEn)}
+          </span>
+        </span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="collab-suite-disclosure__body">
+        {suite.id === "crew-planner" ? (
+          <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
+        ) : suite.id === "instant-quote" ? (
+          <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
+        ) : suite.id === "topic-huddle" ? (
+          <CollaborationTopicSubteamHuddleSuite />
+        ) : suite.id === "recruitment-plaza" ? (
+          <MmorpgRecruitmentPlazaPanel />
+        ) : (
+          <StudioSecurityRbacPanel />
+        )}
+      </div>
+    </details>
+  );
   return <Container size="wide" className="py-8 sm:py-12">
     <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-5" />
     <header className="relative isolate overflow-hidden rounded-3xl border border-accent/25 bg-[oklch(0.09_0.025_265)] p-6 sm:p-10">
@@ -225,6 +271,9 @@ export function CollaborationBoardPage() {
             {bt("광장 패드로 이동", "Jump to plaza floor")}
           </button>
         </div>
+      ) : null}
+      {isPlazaView && plazaSuite ? (
+        <div className="mt-4">{renderSuiteDisclosure(plazaSuite, 0)}</div>
       ) : null}
       <div
         role="group"
@@ -416,51 +465,9 @@ export function CollaborationBoardPage() {
       </nav>
 
       <div className="mt-4 space-y-4">
-        {COLLABORATION_ADVANCED_SUITES.map((suite, index) => {
-          const isOpen = openSuites[suite.id];
-          return (
-            <details
-              key={suite.id}
-              id={suite.anchorId}
-              data-testid={`collab-suite-disclosure-${suite.id}`}
-              className="collab-suite-disclosure group"
-              open={isOpen}
-              onToggle={(event) => handleToggleSuite(suite.id, event.currentTarget.open)}
-            >
-              <summary className="text-left [word-break:keep-all]">
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="tabular-nums text-xs font-bold text-accent">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-sm font-bold text-fg">
-                    {bt(suite.labelKo, suite.labelEn)}
-                  </span>
-                  <span className="text-xs font-normal text-fg-3">
-                    {bt(suite.summaryKo, suite.summaryEn)}
-                  </span>
-                </span>
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <div className="collab-suite-disclosure__body">
-                {suite.id === "crew-planner" ? (
-                  <CollaborationCrewDivisionPlanner onSelectRoleFilter={(role) => change("role", role)} />
-                ) : suite.id === "instant-quote" ? (
-                  <CollaborationInstantQuoteMatcherSuite onApplyRoleFilter={(role) => change("role", role)} />
-                ) : suite.id === "topic-huddle" ? (
-                  <CollaborationTopicSubteamHuddleSuite />
-                ) : suite.id === "recruitment-plaza" ? (
-                  <MmorpgRecruitmentPlazaPanel />
-                ) : (
-                  <StudioSecurityRbacPanel />
-                )}
-              </div>
-            </details>
-          );
-        })}
+        {COLLABORATION_ADVANCED_SUITES.filter(
+          (suite) => !(isPlazaView && suite.id === "recruitment-plaza"),
+        ).map((suite, index) => renderSuiteDisclosure(suite, index))}
       </div>
     </section>
     <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><p className="text-xs font-semibold text-accent">{bt("협업에서 제작까지", "From collaboration to production")}</p><h2 className="mt-2 text-lg font-semibold text-fg">{bt("동료를 만나고, 내 작업으로 이어가세요", "Meet collaborators, keep building your own work")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않아요.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("제작 관리", "Production")}</Link><Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link></div></section></div>

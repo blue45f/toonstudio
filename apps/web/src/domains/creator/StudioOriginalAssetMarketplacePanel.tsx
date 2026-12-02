@@ -909,7 +909,7 @@ export function StudioOriginalAssetMarketplacePanel({
         <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.57rem] leading-relaxed text-fg-3">
           <CloudOff size={13} className="mt-0.5 shrink-0" aria-hidden />
           <span>
-            패키지를 받은 상태는 이 브라우저에만 저장돼요. 로그인 동기화, 결제, 구독, 판매자 정산은 Phase 1 범위에 들어 있지 않아요.
+            패키지를 받은 상태는 이 브라우저에만 저장돼요. 로그인 동기화, 결제, 구독, 판매자 정산은 초기 체험 범위에 들어 있지 않아요.
           </span>
         </div>
 

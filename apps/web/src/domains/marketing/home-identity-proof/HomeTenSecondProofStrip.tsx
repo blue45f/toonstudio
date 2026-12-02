@@ -243,11 +243,11 @@ export function HomeTenSecondProofStrip() {
         <p>
           {persistenceState === "yes"
             ? bi(
-              "3D 배경 구도 잡기, 새로고침에도 남는 브라우저 스케치, 말풍선 식자와 PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있습니다.",
+              "3D 배경 구도 잡기, 새로고침에도 남는 브라우저 스케치, 말풍선 식자와 PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있어요.",
               "Try 3D scene framing, reload-persistent browser sketching, and live speech balloons with editor redlines — no login required.",
             )
             : bi(
-              "3D 배경 구도 잡기부터 말풍선 식자·PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있습니다.",
+              "3D 배경 구도 잡기부터 말풍선 식자·PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있어요.",
               "Try 3D scene framing and live speech balloons with editor redlines — no login required.",
             )}
         </p>
