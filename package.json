@@ -84,6 +84,8 @@
     "check:type-coverage:full": "node scripts/type-coverage-shards.mjs",
     "check:unconnected-code": "node scripts/check-unconnected-code.mjs",
     "check:unconnected-code:gate": "node scripts/check-unconnected-code.mjs --check",
+    "check:orphan-surfaces": "node scripts/check-orphan-surfaces.mjs",
+    "check:orphan-surfaces:gate": "node scripts/check-orphan-surfaces.mjs --check",
     "check:studio-vrm-assets": "tsx scripts/repair-studio-vrm-models.ts --check && tsx scripts/generate-vrm-model-technical-denylist.ts && git diff --exit-code -- apps/web/src/domains/creator/vrm/studio-vrm-model-technical-denylist.generated.ts",
     "check:vello-gpu-result": "node scripts/check-vello-gpu-result.mjs",
     "lint": "NODE_OPTIONS='--max-old-space-size=8192' eslint --cache --cache-strategy content --cache-location node_modules/.cache/eslint/full/",

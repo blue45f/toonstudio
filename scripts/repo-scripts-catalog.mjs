@@ -96,6 +96,8 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "check:studio-eager-graph": "Studio 정적 진입 그래프 용량·금지 도메인·지연 무효화 0건 검증",
   "check:unconnected-code": "미연결 고아 모듈 후보 분석 리포트 출력",
   "check:unconnected-code:gate": "신규 미연결 고아 코드 0건 래칫 게이트 검증",
+  "check:orphan-surfaces": "domains 하위 UI 서피스(Panel/Page/Workspace/Hub/Deck/Dialog) 비테스트 참조 0건 고속 정적 스캔",
+  "check:orphan-surfaces:gate": "기준선 대비 신규 고아 UI 서피스 0건 래칫 게이트 검증",
   "quality:imports": "Knip 미선언·미해석 import 검사",
   "quality:deadcode": "Knip 미사용 파일·export·의존성 데드코드 탐지",
   "quality:cycles": "Knip 순환 참조(cycle) 탐지",

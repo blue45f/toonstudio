@@ -1,0 +1,160 @@
+/**
+ * 로컬 `--changed-only` 고속 타입체크 대상 수집 및 스코프 tsconfig 빌더.
+ * CI에서는 호출하지 않고 로컬 개발/하네스 검증에서만 변경 파일과 그 전이 의존성만 검사한다.
+ */
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
+
+const GLOBAL_CONFIG_PATTERN = /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u;
+const EXCLUDED_SCOPED_PREFIXES = Object.freeze([
+  ".github/",
+  "apps/api/",
+  "apps/admin-web/",
+  "apps/brush-lab/",
+  "apps/mobile/",
+  "apps/desktop-sync/",
+  "deploy/",
+  "artifacts/",
+  "dist/",
+  "worktrees/",
+  ".worktrees/",
+  ".claude/worktrees/",
+]);
+const SCOPED_SOURCE_EXTENSIONS = Object.freeze(new Set([".ts", ".tsx", ".mts", ".cts"]));
+const ROOT_JS_PROGRAM_FILES = Object.freeze(new Set(["eslint.config.mjs", "postcss.config.mjs"]));
+
+function normalizeRepoPath(filePath, cwd) {
+  const rel = isAbsolute(filePath) ? relative(cwd, filePath) : filePath;
+  return rel.split(sep).join("/").replace(/^\.\//u, "");
+}
+
+function readGitNullLines(args, cwd, run) {
+  try {
+    const out = String(run("git", args, {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    }));
+    return out.split("\0").filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+export function isScopedWebTypecheckPath(repoPath) {
+  if (!repoPath || repoPath.startsWith("../")) return false;
+  if (EXCLUDED_SCOPED_PREFIXES.some((prefix) => repoPath.startsWith(prefix))) return false;
+  if (ROOT_JS_PROGRAM_FILES.has(repoPath)) return true;
+  if (!SCOPED_SOURCE_EXTENSIONS.has(extname(repoPath).toLowerCase())) return false;
+  if (repoPath.endsWith(".d.ts")) return false;
+  return true;
+}
+
+/**
+ * 로컬 `--changed-only` 대상 파일 목록을 수집한다.
+ * 전역 설정·lockfile·선언 파일(.d.ts)이 바뀌면 안전하게 전체 샤드 검사(`fallback-full`)로 승격한다.
+ */
+export function collectChangedTypecheckTargets({
+  cwd,
+  base = "origin/main",
+  staged = false,
+  explicitFiles = null,
+  run = execFileSync,
+}) {
+  let candidates;
+  if (Array.isArray(explicitFiles) && explicitFiles.length > 0) {
+    candidates = explicitFiles.map((file) => normalizeRepoPath(file, cwd));
+  } else if (staged) {
+    candidates = readGitNullLines(["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z", "--"], cwd, run);
+  } else {
+    const collected = new Set();
+    const baseCandidates = readGitNullLines(["diff", "--name-only", "--diff-filter=ACMR", "-z", `${base}...HEAD`, "--"], cwd, run);
+    for (const file of baseCandidates) collected.add(file);
+    for (const file of readGitNullLines(["diff", "--name-only", "--diff-filter=ACMR", "-z", "HEAD", "--"], cwd, run)) {
+      collected.add(file);
+    }
+    for (const file of readGitNullLines(["ls-files", "--others", "--exclude-standard", "-z"], cwd, run)) {
+      collected.add(file);
+    }
+    candidates = [...collected];
+  }
+
+  const normalized = [...new Set(candidates.map((file) => normalizeRepoPath(file, cwd)))].sort((a, b) => a.localeCompare(b, "en"));
+  for (const file of normalized) {
+    if (GLOBAL_CONFIG_PATTERN.test(file)) {
+      return {
+        mode: "fallback-full",
+        reason: `전역 설정 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
+        files: [],
+      };
+    }
+    if (file.endsWith(".d.ts") && !EXCLUDED_SCOPED_PREFIXES.some((prefix) => file.startsWith(prefix))) {
+      return {
+        mode: "fallback-full",
+        reason: `전역 선언 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
+        files: [],
+      };
+    }
+  }
+
+  const absFiles = normalized
+    .filter((file) => isScopedWebTypecheckPath(file))
+    .map((file) => resolve(cwd, file))
+    .filter((absPath) => existsSync(absPath));
+
+  if (absFiles.length === 0) {
+    return {
+      mode: "empty",
+      reason: "변경된 웹·루트 TypeScript 소스 파일이 없어 로컬 변경 범위 검사를 건너뜁니다.",
+      files: [],
+    };
+  }
+  return { mode: "scoped", reason: null, files: absFiles };
+}
+
+function readBaseTsconfig(projectPath) {
+  try {
+    return JSON.parse(readFileSync(projectPath, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * 원본 tsconfig를 extends하면서 변경 파일 + 프로젝트의 ambient .d.ts 선언만 루트로 삼는 임시 tsconfig를 생성한다.
+ * TypeScript가 변경 파일의 모든 import를 전이적으로 로드하므로 타입 엄격도는 100% 동일하다.
+ */
+export function buildScopedTsconfig({ project, files, scratchDir }) {
+  const projectDir = dirname(project);
+  const baseConfig = readBaseTsconfig(project);
+  const ambientFiles = Array.isArray(baseConfig.files)
+    ? baseConfig.files
+        .filter((entry) => typeof entry === "string" && entry.endsWith(".d.ts"))
+        .map((entry) => resolve(projectDir, entry))
+    : [];
+  const dtsIncludes = [];
+  if (Array.isArray(baseConfig.include)) {
+    for (const pattern of baseConfig.include) {
+      if (typeof pattern !== "string") continue;
+      if (pattern.endsWith("/*.ts") || pattern.endsWith("/**/*.ts")) {
+        dtsIncludes.push(resolve(projectDir, pattern.replace(/\.ts$/u, ".d.ts")));
+      } else if (pattern.endsWith(".d.ts")) {
+        dtsIncludes.push(resolve(projectDir, pattern));
+      }
+    }
+  }
+  const uniqueFiles = [...new Set([...files.map((file) => resolve(file)), ...ambientFiles])];
+  const scopedConfig = {
+    extends: project,
+    files: uniqueFiles,
+    include: [...new Set(dtsIncludes)],
+    ...(Array.isArray(baseConfig.exclude)
+      ? { exclude: baseConfig.exclude.map((entry) => (typeof entry === "string" ? resolve(projectDir, entry) : entry)) }
+      : {}),
+  };
+  const scopedPath = resolve(scratchDir, "tsconfig.changed-only.json");
+  writeFileSync(scopedPath, `${JSON.stringify(scopedConfig, null, 2)}\n`);
+  return scopedPath;
+}

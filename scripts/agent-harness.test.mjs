@@ -88,11 +88,33 @@ test("독립 서브프로젝트(API·Admin·Cloudflare Worker) 단독 TS 변경�
   assert.deepEqual(resolveTypecheckCommands(["deploy/cloudflare-static/src/index.ts"]), [
     ["pnpm", ["run", "typecheck:cloudflare-static"]],
   ]);
-  // 웹·공유 패키지·manifest·docs 내 .mts 변경은 전체 typecheck를 유지한다.
+  // 웹·공유 패키지·manifest·docs 내 .mts 변경은 기본(CI/full)에서 전체 typecheck를 유지한다.
   assert.deepEqual(resolveTypecheckCommands(["apps/web/src/app/main.tsx"]), [["pnpm", ["run", "typecheck"]]]);
   assert.deepEqual(resolveTypecheckCommands(["packages/core/src/index.ts"]), [["pnpm", ["run", "typecheck"]]]);
   assert.deepEqual(resolveTypecheckCommands(["docs/example.mts"]), [["pnpm", ["run", "typecheck"]]]);
   assert.equal(classifyChangedFiles(["docs/example.mts"]).docsOnly, false);
+
+  // 로컬 changedOnly 모드에서는 웹 TS 단독 변경 시 가용 메모리 적응형 --changed-only로 실행한다.
+  assert.deepEqual(
+    resolveTypecheckCommands(["apps/web/src/app/main.tsx"], { changedOnly: true, base: "origin/main" }),
+    [[process.execPath, ["scripts/typecheck-shards.mjs", "--changed-only", "--base=origin/main"]]],
+  );
+  assert.deepEqual(
+    resolveTypecheckCommands(["apps/web/src/app/main.tsx", "apps/api/src/main.ts"], { changedOnly: true, staged: true }),
+    [
+      [process.execPath, ["scripts/typecheck-shards.mjs", "--changed-only", "--staged"]],
+      ["pnpm", ["--filter", "@webtoon-nest/api", "run", "typecheck"]],
+    ],
+  );
+  // 로컬 changedOnly라도 전역 선언(.d.ts) 또는 tsconfig/package.json 변경은 전체 typecheck로 승격한다.
+  assert.deepEqual(
+    resolveTypecheckCommands(["apps/web/src/shared/types/global.d.ts"], { changedOnly: true }),
+    [["pnpm", ["run", "typecheck"]]],
+  );
+  assert.deepEqual(
+    resolveTypecheckCommands(["tsconfig.json", "apps/web/src/app/main.tsx"], { changedOnly: true }),
+    [["pnpm", ["run", "typecheck"]]],
+  );
 });
 
 test("웹 TypeScript 변경은 typecheck와 UI 후속 검증 대상으로 분류한다", () => {
