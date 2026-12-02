@@ -432,6 +432,11 @@ type StudioAiReceiptOutcome = "not_sent" | "safe_rejection" | "ambiguous" | "suc
 
 @Injectable()
 export class StudioAiService {
+  private statelessBudgetDay = "";
+  private readonly statelessUserRequests = new Map<string, number>();
+  private statelessGlobalRequests = 0;
+  private statelessGlobalTokens = 0;
+
   constructor(
     @Inject(STUDIO_AI_USAGE_STORE)
     private readonly usageStore: StudioAiUsageStore,
@@ -496,10 +501,37 @@ export class StudioAiService {
     };
   }
 
+  private syncStatelessBudgetDay(): void {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.statelessBudgetDay !== today) {
+      this.statelessBudgetDay = today;
+      this.statelessUserRequests.clear();
+      this.statelessGlobalRequests = 0;
+      this.statelessGlobalTokens = 0;
+    }
+  }
+
+  private statelessTodayUsage(userId: string) {
+    this.syncStatelessBudgetDay();
+    return {
+      ledgerReady: true,
+      userRequests: this.statelessUserRequests.get(userId) ?? 0,
+      globalRequests: this.statelessGlobalRequests,
+      globalTokens: this.statelessGlobalTokens,
+    };
+  }
+
+  private recordStatelessPremiumUsage(userId: string, tokens: number): void {
+    this.syncStatelessBudgetDay();
+    this.statelessUserRequests.set(userId, (this.statelessUserRequests.get(userId) ?? 0) + 1);
+    this.statelessGlobalRequests += 1;
+    this.statelessGlobalTokens += Math.max(0, Math.trunc(tokens));
+  }
+
   /**
-   * 운영 프리미엄 경로를 이번 요청의 후보에 넣어도 되는지. 키·자동 설정·일일 예산·원장 준비를 모두 확인하고,
-   * 예산을 확인하지 못하면 운영 비용을 열지 않고(fail-closed) 무료 풀로 진행한다. budgetExhausted는 오늘 예산을
-   * 다 써서 닫았을 때만 참이라, 남은 후보가 없을 때 "준비 안 됨" 대신 "오늘 한도 소진"으로 알리는 데 쓴다.
+   * 운영 프리미엄 경로를 이번 요청의 후보에 넣어도 되는지. 키·자동 설정·일일 예산을 확인한다.
+   * 원장이 준비된 경우에는 DB 원장 기준으로 판정하고, 무상태(stateless) 기동 중 DB/원장이 아직
+   * 초기화되지 않은 경우에는 프로세스 내 일일 상한(사용자·전체 요청·토큰)으로 안전하게 제한해 허용한다.
    */
   private async premiumDecision(
     userId: string,
@@ -510,15 +542,28 @@ export class StudioAiService {
     if (!premium.configured) return closed;
     const wanted = preference === STUDIO_AI_PREMIUM_PROVIDER_ID
       || ((preference ?? "auto") === "auto" && premium.automatic);
-    if (!wanted || !this.premiumBudget) return closed;
-    try {
-      const usage = await this.premiumBudget.todayUsage(userId);
-      const allowed = studioAiPremiumBudgetAllows(usage, premium.limits);
-      // 원장이 아직 준비되지 않아 닫은 것은 한도 소진이 아니다(운영 설정 문제라 "준비 안 됨"으로 둔다).
-      return { allowed, budgetExhausted: !allowed && usage.ledgerReady };
-    } catch {
-      return closed;
+    if (!wanted) return closed;
+
+    const limits = premium.limits;
+    if (limits.userDailyRequests <= 0 || limits.globalDailyRequests <= 0 || limits.globalDailyTokens <= 0) {
+      return { allowed: false, budgetExhausted: true };
     }
+
+    if (this.premiumBudget) {
+      try {
+        const usage = await this.premiumBudget.todayUsage(userId);
+        if (usage.ledgerReady) {
+          const allowed = studioAiPremiumBudgetAllows(usage, limits);
+          return { allowed, budgetExhausted: !allowed };
+        }
+      } catch {
+        // 원장 조회 일시 오류 시 무상태 일일 상한으로 폴백한다.
+      }
+    }
+
+    const statelessUsage = this.statelessTodayUsage(userId);
+    const allowed = studioAiPremiumBudgetAllows(statelessUsage, limits);
+    return { allowed, budgetExhausted: !allowed };
   }
 
   async complete(
@@ -1071,6 +1116,10 @@ export class StudioAiService {
       await settleStudioAiCreditCharge(this.creditWallet, creditCharge, { succeeded: receiptOutcome === "succeeded", providerFreePool: ledgerProvider.freePool || ledgerProvider.sponsored === true });
     } catch {
       console.error("[studio-ai] credit settlement failed", { provider: ledgerProvider.id });
+    }
+
+    if (ledgerProvider.id === STUDIO_AI_PREMIUM_PROVIDER_ID && outcomeStatus !== "provider_rate_limited") {
+      this.recordStatelessPremiumUsage(userId, usage.totalTokens ?? reservedTokens);
     }
 
     const finishedAt = new Date(Math.max(Date.now(), startedAt.getTime()));

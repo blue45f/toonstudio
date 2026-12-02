@@ -292,4 +292,43 @@ describe("studio-openai-creative-assist-client", () => {
       expect(result.data.quota.remainingDaily).toBe(59);
     }
   });
+
+  it("서버가 Claude 1순위(anthropic) 상태와 응답을 반환해도 정상 수락한다", async () => {
+    const statusFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({ configured: true, provider: "anthropic", model: "claude-sonnet-5-5" }),
+    );
+    const status = await fetchStudioOpenAiAssistStatus({ fetchImpl: statusFetch });
+    expect(status.configured).toBe(true);
+    expect(status.provider).toBe("anthropic");
+    expect(status.model).toBe("claude-sonnet-5-5");
+
+    const assistFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        provider: "anthropic",
+        model: "claude-sonnet-5-5",
+        result: {
+          mode: "dialogue-polish",
+          data: {
+            readabilityNote: "호흡을 다듬었어요.",
+            balloons: [
+              { toneLabel: "담백한 톤", line: "비 멈출 때까지만 기다리자.", subBubble: "", reason: "여운 강조" },
+              { toneLabel: "직진형", line: "지금 바로 출발하자.", subBubble: "", reason: "전개 가속" },
+            ],
+          },
+        },
+        privacy: { storeData: false, piiRedactedCount: 0 },
+        quota: { remainingDaily: 59, dailyLimit: 60 },
+        usage: { promptTokens: 20, completionTokens: 15, totalTokens: 35 },
+      }),
+    );
+    const assist = await runStudioOpenAiCreativeAssist(
+      { mode: "dialogue-polish", inputText: "비 멈출 때까지 기다리자." },
+      { fetchImpl: assistFetch, sessionToken: "tok-claude" },
+    );
+    expect(assist.ok).toBe(true);
+    if (assist.ok) {
+      expect(assist.data.provider).toBe("anthropic");
+      expect(assist.data.model).toBe("claude-sonnet-5-5");
+    }
+  });
 });

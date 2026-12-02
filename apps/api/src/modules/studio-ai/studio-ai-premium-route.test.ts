@@ -9,7 +9,11 @@ import {
   PostgresStudioAiPremiumBudgetStore,
   STUDIO_AI_PREMIUM_UNKNOWN_USAGE_FALLBACK_TOKENS,
 } from "./studio-ai-premium-budget.repository";
-import { DEFAULT_STUDIO_AI_PREMIUM_LIMITS, resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
+import {
+  DEFAULT_STUDIO_AI_PREMIUM_LIMITS,
+  resolveStudioAiAnthropicApiKey,
+  resolveStudioAiPremiumConfig,
+} from "./studio-ai-premium-config";
 import {
   classifyStudioAiProviderFailure,
   resolveStudioAiProviderCandidates,
@@ -271,5 +275,19 @@ describe("운영 고성능 경로 일일 예산", () => {
       globalRequests: 0,
       globalTokens: 0,
     });
+  });
+
+  it("resolveStudioAiAnthropicApiKey는 표준 Anthropic·Claude 키를 순서대로 읽고 빈 env에서는 미설정이다", () => {
+    expect(resolveStudioAiAnthropicApiKey({})).toBe("");
+    expect(resolveStudioAiPremiumConfig({})).toMatchObject({ configured: false, automatic: false });
+    expect(resolveStudioAiAnthropicApiKey({
+      STUDIO_AI_ANTHROPIC_API_KEY: "studio-key",
+      ANTHROPIC_API_KEY: "anth-key",
+      CLAUDE_API_KEY: "claude-key",
+    })).toBe("studio-key");
+    expect(resolveStudioAiAnthropicApiKey({ ANTHROPIC_API_KEY: "anth-key", CLAUDE_API_KEY: "claude-key" })).toBe("anth-key");
+    expect(resolveStudioAiAnthropicApiKey({ CLAUDE_API_KEY: "claude-key" })).toBe("claude-key");
+    expect(resolveStudioAiProviders("auto", { NODE_ENV: "production", CLAUDE_API_KEY: "claude-key" })[0])
+      .toMatchObject({ id: "anthropic", configured: true, apiKey: "claude-key" });
   });
 });

@@ -262,14 +262,14 @@ export function StudioAiWebtoonCategory3Panel({
       {/* 3-C. Wave 24~26 (480대 플랫폼 내재화): 의상 여밈·부상 타임라인·문장·악기·다이아몬드 식자·단행본 CMYK·시선 AOI 8종 */}
       <div
         data-testid="wave24-26-category34-consistency-bar"
-        className="flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[0.58rem]"
+        className="flex flex-col gap-2 rounded-lg border border-line bg-raised p-2.5 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <strong className="inline-flex items-center gap-1 text-accent">
-            <Sparkles size={12} aria-hidden="true" />
-            Wave 24~26 고증, 식자, 단행본, 시선추적 AI 일관성 디렉터 (480대 플랫폼 내재화)
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <strong className="inline-flex items-center gap-1.5 text-accent [word-break:keep-all]">
+            <Sparkles size={14} aria-hidden="true" />
+            고증·식자·단행본·시선추적 일관성 가이드
           </strong>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Wave 24~26 일관성 도구">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="고증 및 식자 일관성 도구">
             {(
               [
                 { id: "fastener", label: "단추·여밈·버클 고정" },
@@ -289,7 +289,7 @@ export function StudioAiWebtoonCategory3Panel({
                 aria-pressed={wave24ActiveTool === btn.id}
                 onClick={() => void handleRunWave24Tool(btn.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all]",
                   STUDIO_FOCUS_RING,
                   wave24ActiveTool === btn.id
                     ? "border-accent bg-accent-soft text-accent"
@@ -304,10 +304,10 @@ export function StudioAiWebtoonCategory3Panel({
         {wave24Summary && (
           <div
             data-testid="wave24-26-result-card"
-            className="flex flex-col gap-0.5 rounded border border-line bg-card p-1.5 text-[0.57rem]"
+            className="flex flex-col gap-1 rounded-lg border border-line bg-card p-2 text-xs"
           >
             <span className="font-mono font-bold text-accent">{wave24Badge}</span>
-            <p className="text-fg-2">{wave24Summary}</p>
+            <p className="text-fg-2 [word-break:keep-all]">{wave24Summary}</p>
           </div>
         )}
       </div>
@@ -618,14 +618,14 @@ export function StudioAiWebtoonCategory4Panel({
       {/* 4-C. Wave 27~29 (540대 플랫폼 내재화): 전통복식·전술총기·무협기혈·ICU의학·요리·아크릴칼선·단청·댓글감성 8종 */}
       <div
         data-testid="wave27-29-category4-consistency-bar"
-        className="col-span-full flex flex-col gap-1.5 rounded-md border border-line bg-raised p-2 text-[0.58rem]"
+        className="col-span-full flex flex-col gap-2 rounded-lg border border-line bg-raised p-2.5 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <strong className="inline-flex items-center gap-1 text-accent">
-            <Sparkles size={12} aria-hidden="true" />
-            Wave 27~29 전통, 전술, 의학, 요리, 굿즈칼선, 댓글감성 AI 일관성 디렉터 (540대 플랫폼 내재화)
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <strong className="inline-flex items-center gap-1.5 text-accent [word-break:keep-all]">
+            <Sparkles size={14} aria-hidden="true" />
+            전통·전술·의학·요리·굿즈 일관성 가이드
           </strong>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Wave 27~29 일관성 도구">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="전통 및 현장 고증 일관성 도구">
             {(
               [
                 { id: "goreum", label: "한복·기모노 우임" },
@@ -645,7 +645,7 @@ export function StudioAiWebtoonCategory4Panel({
                 aria-pressed={wave27Tool === btn.id}
                 onClick={() => void handleRunWave27Tool(btn.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all]",
                   STUDIO_FOCUS_RING,
                   wave27Tool === btn.id
                     ? "border-accent bg-accent-soft text-accent"
@@ -659,9 +659,9 @@ export function StudioAiWebtoonCategory4Panel({
         </div>
         <div
           data-testid="wave30-32-category4-osmu-bar"
-          className="flex flex-wrap gap-1 pt-1"
+          className="flex flex-wrap gap-1.5 pt-1"
           role="group"
-          aria-label="Wave 30~32 600대 플랫폼 일관성 및 글로벌 OSMU 도구"
+          aria-label="글로벌 로컬라이징 및 OSMU 도구"
         >
           {(
             [
@@ -682,7 +682,7 @@ export function StudioAiWebtoonCategory4Panel({
               aria-pressed={wave27Tool === btn.id}
               onClick={() => void handleRunWave30Tool(btn.id)}
               className={cn(
-                "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all]",
                 STUDIO_FOCUS_RING,
                 wave27Tool === btn.id
                   ? "border-accent bg-accent-soft text-accent"
@@ -695,9 +695,9 @@ export function StudioAiWebtoonCategory4Panel({
         </div>
         <div
           data-testid="wave33-35-category4-optics-bar"
-          className="flex flex-wrap gap-1 pt-1"
+          className="flex flex-wrap gap-1.5 pt-1"
           role="group"
-          aria-label="Wave 33~35 660대 플랫폼 렌즈광학, 주름BRDF, 인체역학, 게임화 도구"
+          aria-label="렌즈 광학 및 인체 역학 도구"
         >
           {(
             [
@@ -718,7 +718,7 @@ export function StudioAiWebtoonCategory4Panel({
               aria-pressed={wave27Tool === btn.id}
               onClick={() => void handleRunWave33Tool(btn.id)}
               className={cn(
-                "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all]",
                 STUDIO_FOCUS_RING,
                 wave27Tool === btn.id
                   ? "border-accent bg-accent-soft text-accent"
@@ -731,9 +731,9 @@ export function StudioAiWebtoonCategory4Panel({
         </div>
         <div
           data-testid="wave36-38-category4-mystery-bar"
-          className="flex flex-wrap gap-1 pt-1"
+          className="flex flex-wrap gap-1.5 pt-1"
           role="group"
-          aria-label="Wave 36~38 720대 플랫폼 로판귀족, 던전레이드, 오컬트, 과학수사추리 도구"
+          aria-label="장르별 고증 및 연출 도구"
         >
           {(
             [
@@ -754,7 +754,7 @@ export function StudioAiWebtoonCategory4Panel({
               aria-pressed={wave27Tool === btn.id}
               onClick={() => void handleRunWave36Tool(btn.id)}
               className={cn(
-                "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all]",
                 STUDIO_FOCUS_RING,
                 wave27Tool === btn.id
                   ? "border-accent bg-accent-soft text-accent"
@@ -768,10 +768,10 @@ export function StudioAiWebtoonCategory4Panel({
         {wave27Summary && (
           <div
             data-testid="wave27-29-result-card"
-            className="flex flex-col gap-0.5 rounded border border-line bg-card p-1.5 text-[0.57rem]"
+            className="flex flex-col gap-1 rounded-lg border border-line bg-card p-2 text-xs"
           >
             <span className="font-mono font-bold text-accent">{wave27Badge}</span>
-            <p className="text-fg-2">{wave27Summary}</p>
+            <p className="text-fg-2 [word-break:keep-all]">{wave27Summary}</p>
           </div>
         )}
       </div>

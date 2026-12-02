@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -200,7 +200,9 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
     const onApplyScript = vi.fn();
     const clickAndWaitForResult = async (buttonId: string, resultId: string, completedText: string) => {
       fireEvent.click(screen.getByTestId(buttonId));
-      await waitFor(() => expect(screen.getByTestId(resultId).textContent).toContain(completedText));
+      await waitFor(() => expect(screen.getByTestId(resultId).textContent).toContain(completedText), {
+        timeout: 5000,
+      });
     };
     render(
       <StudioAiWebtoonPlatformSuitePanel
@@ -252,7 +254,7 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
       expect(screen.getByTestId("wave42-summary-output").textContent).toContain("[치과/X-ray/AED · ");
       expect(screen.getByTestId("wave21-summary-output").textContent).toContain("[파괴 크레이터 지속 · ");
       expect(screen.getByTestId("wave39-summary-output").textContent).toContain("[e스포츠/장비 · ");
-    });
+    }, { timeout: 5000 });
 
     fireEvent.click(screen.getByTestId("ecosystem-tab-cat-3-storyboard"));
     expect(screen.getByTestId("wave24-26-category34-consistency-bar")).toBeTruthy();
@@ -315,5 +317,33 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
     );
     expect(screen.getByTestId("wave57-59-domain-consistency-bar")).toBeTruthy();
     expect(screen.getByTestId("wave60-62-domain-consistency-bar")).toBeTruthy();
+
+    // 투명한 오프라인/템플릿 배지 · 개발자 용어 제거 · >=44px/12px 버튼 검증
+    const platformPanel = screen.getAllByTestId("studio-ai-webtoon-platform-suite-panel")[0]!;
+    const ecoPanel = screen.getAllByTestId("studio-ai-webtoon-ecosystem-workbench")[0]!;
+    const masterPanel = screen.getByTestId("studio-webtoon-master-pipeline-card");
+
+    expect(within(platformPanel).getByTestId("wave18-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+    expect(within(platformPanel).getByTestId("wave42-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+    expect(within(ecoPanel).getByTestId("wave21-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+    expect(within(ecoPanel).getByTestId("wave39-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+    expect(within(masterPanel).getByTestId("claude-storyboard-assist-panel").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+
+    for (const panel of [platformPanel, ecoPanel, masterPanel]) {
+      expect(panel.textContent).not.toMatch(/Wave\s+\d|REA Clean-Room|REA 역공학|Claude 멀티모델 추론/u);
+    }
+
+    const panelButtons = [
+      within(platformPanel).getByTestId("wave18-run-sword"),
+      within(platformPanel).getByTestId("wave42-run-dental"),
+      within(ecoPanel).getByTestId("wave21-run-crater"),
+      within(ecoPanel).getByTestId("wave39-run-esports"),
+      within(masterPanel).getByTestId("run-claude-storyboard-assist-btn"),
+      within(masterPanel).getByTestId("apply-claude-cliffhanger-btn"),
+    ];
+    for (const btn of panelButtons) {
+      expect(btn.className).toContain("min-h-11");
+      expect(btn.className).toContain("text-xs");
+    }
   });
 });

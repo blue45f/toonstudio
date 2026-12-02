@@ -15,6 +15,12 @@ import type { ApprovedDialoguePair } from "@toonstudio/contracts/studio-approved
 import { StudioOpenAiAssistIdempotency, type CreativeAssistSendBoundary } from "./openai-assist/studio-openai-assist-idempotency";
 import { prepareApprovedDialogueReview } from "./openai-assist/approved-dialogue-review";
 import { buildDeterministicAssistResult } from "./openai-assist/studio-assist-deterministic-fallback";
+import {
+  ClaudeCreativeAssistBudgetGuard,
+  resolveClaudeCreativeAssistModel,
+  tryClaudeCreativeAssist,
+} from "./openai-assist/studio-claude-creative-assist";
+import { resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
 import { checkScrollEndingEvidence, withoutUnverifiedEndingScore } from "./openai-assist/studio-scroll-ending-evidence";
 import {
   DEFAULT_OPENAI_MODEL,
@@ -96,6 +102,7 @@ interface StructuredCompletion<T> {
 @Injectable()
 export class StudioOpenAiCreativeAssistService {
   private readonly rateLimiter = new StudioOpenAiRateLimiter();
+  private readonly claudeBudgetGuard = new ClaudeCreativeAssistBudgetGuard();
   private readonly zeroBillRouter: StudioFreeAiZeroBillRouter;
   private readonly loraGpuQuotaGuard: StudioLoraGpuQuotaGuard;
 
@@ -138,15 +145,22 @@ export class StudioOpenAiCreativeAssistService {
 
   status(env: EnvLike = process.env) {
     const config = resolveStudioOpenAiCreativeConfig(env);
+    const premium = resolveStudioAiPremiumConfig(env);
+    const claudePrimaryActive = premium.configured && premium.automatic;
     const freeQuota = this.zeroBillRouter.getFreeQuotaStatus(env);
+    const effectiveConfigured = claudePrimaryActive || config.configured;
+    const effectiveProvider = claudePrimaryActive ? "anthropic" : "openai";
+    const effectiveModel = claudePrimaryActive
+      ? resolveClaudeCreativeAssistModel(env)
+      : config.configured || config.modelConfigurationError === "retired"
+        ? config.model
+        : DEFAULT_OPENAI_MODEL;
+
     return {
-      configured: config.configured,
-      provider: "openai" as const,
-      model:
-        config.configured || config.modelConfigurationError === "retired"
-          ? config.model
-          : DEFAULT_OPENAI_MODEL,
-      modelConfigurationError: config.modelConfigurationError,
+      configured: effectiveConfigured,
+      provider: effectiveProvider,
+      model: effectiveModel,
+      modelConfigurationError: claudePrimaryActive ? null : config.modelConfigurationError,
       keyLocation: "server-env-only" as const,
       storeData: false as const,
       piiMasking: true as const,
@@ -167,12 +181,13 @@ export class StudioOpenAiCreativeAssistService {
         dailyRequests: config.limits.dailyRequests,
         maxInputChars: 6_000,
       },
-      setupNoticeKo:
-        config.modelConfigurationError === "retired"
+      setupNoticeKo: claudePrimaryActive
+        ? `서버에 Claude 기본 연결(${effectiveModel})이 설정되어 있어 우선 호출하며, 실패 시 무료 AI 풀과 로컬 코치로 자동 전환해요.`
+        : config.modelConfigurationError === "retired"
           ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했어요. 지원 모델을 확인해 서버 설정을 변경해야 해요.`
           : config.configured
             ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있어요. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 해요."
-            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않아요. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동해요.",
+            : "현재 서버 로컬 환경변수에 ANTHROPIC_API_KEY 또는 OPENAI_API_KEY가 설정되어 있지 않아요. 키 없이도 기획·편집·내보내기와 로컬 창작 코치는 그대로 작동해요.",
     };
   }
 
@@ -185,6 +200,8 @@ export class StudioOpenAiCreativeAssistService {
       readonly fetchImpl?: typeof fetch;
       readonly nowMs?: number;
       readonly localOnly?: boolean;
+      readonly preConsumedQuota?: { readonly remainingDaily: number; readonly release: () => void };
+      readonly skipClaudePrimary?: boolean;
     } = {},
   ) {
     const env = options.env ?? process.env;
@@ -198,16 +215,67 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     const effectiveLocalOnly = options.localOnly === true || !actorIdentifier;
-    const quota = actorIdentifier
-      ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
-      : { remainingDaily: config.limits.dailyRequests, release: () => undefined };
+    const quota =
+      options.preConsumedQuota
+      ?? (actorIdentifier
+        ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
+        : { remainingDaily: config.limits.dailyRequests, release: () => undefined });
 
     const { userPrompt, piiRedactedCount, maskedInput } = this.prepareMaskedUserPrompt(input);
     const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
+    const systemInstruction = buildModeSystemInstruction(input.mode);
+
+    if (!effectiveLocalOnly && actorIdentifier && options.skipClaudePrimary !== true) {
+      const claudeResult = await tryClaudeCreativeAssist(
+        {
+          actorIdentifier,
+          systemInstruction,
+          userPrompt,
+          schemaSpec,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          parse: (raw) => this.parseModeOutput(input.mode, raw, maskedInput.inputText),
+        },
+        {
+          env,
+          fetchImpl: options.fetchImpl,
+          signal: options.signal,
+          nowMs: options.nowMs,
+          budgetGuard: this.claudeBudgetGuard,
+        },
+      );
+      if (claudeResult.aborted) {
+        quota.release();
+        throw new HttpException(
+          { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
+          499,
+        );
+      }
+      if (claudeResult.ok) {
+        return {
+          provider: claudeResult.provider,
+          providerTier: "cloud-free" as const,
+          providerBilledUsd: null,
+          model: claudeResult.model,
+          result: claudeResult.structured,
+          costGuaranteedZeroUsd: 0 as const,
+          paidBillingBlocked: true as const,
+          privacy: {
+            storeData: false as const,
+            piiRedactedCount,
+          },
+          quota: {
+            remainingDaily: quota.remainingDaily,
+            dailyLimit: config.limits.dailyRequests,
+          },
+          usage: claudeResult.usage,
+          attempts: [],
+        };
+      }
+    }
 
     const cascade = await this.zeroBillRouter.executeCascade(
       {
-        systemInstruction: buildModeSystemInstruction(input.mode),
+        systemInstruction,
         userPrompt,
         jsonSchema: schemaSpec,
         maxOutputTokens: MAX_OUTPUT_TOKENS,
@@ -287,16 +355,83 @@ export class StudioOpenAiCreativeAssistService {
       return this.assistWithZeroBillCascade(actorIdentifier, input, options);
     }
 
+    const env = options.env ?? process.env;
+    const config = resolveStudioOpenAiCreativeConfig(env);
     const prepared = this.prepareMaskedUserPrompt(input);
-    const complete = (boundary?: CreativeAssistSendBoundary) => this.requestStructuredCompletion(actorIdentifier, {
-      ...prepared,
-      systemInstruction: buildModeSystemInstruction(input.mode),
-      schemaSpec: MODE_JSON_SCHEMAS[input.mode],
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      assistMode: input.mode,
-      rawInputLength: input.inputText.length,
-      parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
-    }, options, boundary);
+    const complete = async (boundary?: CreativeAssistSendBoundary) => {
+      const quota = this.rateLimiter.consume(actorIdentifier, config.limits);
+      const claudeOutcome = await tryClaudeCreativeAssist(
+        {
+          actorIdentifier,
+          systemInstruction: buildModeSystemInstruction(input.mode),
+          userPrompt: prepared.userPrompt,
+          schemaSpec: MODE_JSON_SCHEMAS[input.mode],
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
+        },
+        {
+          env,
+          fetchImpl: options.fetchImpl,
+          signal: options.signal,
+          budgetGuard: this.claudeBudgetGuard,
+        },
+      );
+      if (claudeOutcome.aborted) {
+        quota.release();
+        throw new HttpException(
+          { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
+          499,
+        );
+      }
+      if (claudeOutcome.ok) {
+        boundary?.dispatched();
+        return {
+          provider: claudeOutcome.provider,
+          model: claudeOutcome.model,
+          result: claudeOutcome.structured,
+          privacy: {
+            storeData: false as const,
+            piiRedactedCount: prepared.piiRedactedCount,
+          },
+          quota: {
+            remainingDaily: quota.remainingDaily,
+            dailyLimit: config.limits.dailyRequests,
+          },
+          usage: claudeOutcome.usage,
+        };
+      }
+
+      if (config.configured) {
+        return this.requestStructuredCompletion(actorIdentifier, {
+          ...prepared,
+          systemInstruction: buildModeSystemInstruction(input.mode),
+          schemaSpec: MODE_JSON_SCHEMAS[input.mode],
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          assistMode: input.mode,
+          rawInputLength: input.inputText.length,
+          parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
+        }, options, boundary, quota);
+      }
+
+      if (
+        claudeOutcome.reason !== "claude_unconfigured_or_disabled"
+        || this.zeroBillRouter.getFreeQuotaStatus(env).summary.activeCloudCount > 0
+      ) {
+        // Claude가 일시 오류·예산 소진으로 거절되거나 무료 클라우드 풀이 활성화된 경우 500 대신 무료 풀 + 로컬 코치로 안전 폴백한다.
+        return this.assistWithZeroBillCascade(actorIdentifier, input, {
+          ...options,
+          preConsumedQuota: quota,
+          skipClaudePrimary: true,
+        });
+      }
+
+      quota.release();
+      throw new ServiceUnavailableException({
+        code: "OPENAI_API_KEY_NOT_CONFIGURED",
+        message:
+          "서버에 AI API 키가 아직 설정되지 않았어요. 서버 측 .env.local에 ANTHROPIC_API_KEY 또는 OPENAI_API_KEY를 추가한 뒤 다시 실행해 주세요.",
+      });
+    };
     return options.idempotencyKey === undefined ? complete()
       : this.idempotency.run(actorIdentifier, input, options.idempotencyKey, complete);
   }
@@ -310,10 +445,12 @@ export class StudioOpenAiCreativeAssistService {
     completion: StructuredCompletion<T>,
     options: OpenAiRequestOptions,
     boundary?: CreativeAssistSendBoundary,
+    preConsumedQuota?: { readonly remainingDaily: number; readonly release: () => void },
   ) {
     const env = options.env ?? process.env;
     const config = resolveStudioOpenAiCreativeConfig(env);
     if (!config.configured) {
+      preConsumedQuota?.release();
       throw new ServiceUnavailableException({
         code: "OPENAI_API_KEY_NOT_CONFIGURED",
         message:
@@ -322,6 +459,7 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     if (config.modelConfigurationError === "retired") {
+      preConsumedQuota?.release();
       throw new ServiceUnavailableException({
         code: "OPENAI_MODEL_RETIRED",
         message:
@@ -330,13 +468,14 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     if (options.signal?.aborted) {
+      preConsumedQuota?.release();
       throw new HttpException(
         { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
         499,
       );
     }
 
-    const quota = this.rateLimiter.consume(actorIdentifier, config.limits);
+    const quota = preConsumedQuota ?? this.rateLimiter.consume(actorIdentifier, config.limits);
     const { systemInstruction, userPrompt, piiRedactedCount, schemaSpec } = completion;
 
     const headers: Record<string, string> = {

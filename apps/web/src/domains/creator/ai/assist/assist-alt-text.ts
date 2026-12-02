@@ -315,10 +315,13 @@ export interface RunWave30LocalizeAssistOptions {
   readonly fallbackOnError?: boolean;
 }
 
+export const ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO = "기본 템플릿 안내 (AI 미연결)" as const;
+
 export interface Wave30LocalizeAssistResult<TPayload> {
   readonly taskId: AssistCreatorTaskId;
   readonly source: "claude-live" | "deterministic-fallback";
   readonly model: string;
+  readonly badgeKo?: string;
   readonly data: TPayload;
   readonly usage: AssistTokenUsage | null;
   readonly estimatedUsd: number | null;
@@ -343,7 +346,15 @@ async function executeWave30LocalizeTask<TSchema extends z.ZodTypeAny, TOut>(par
   const taskRoute = resolveCreatorTaskModelRoute(taskId, { model: options.model as never });
   if (!activeRoute) {
     if (options.fallbackOnError !== false) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: taskRoute.model, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({
+        taskId,
+        source: "deterministic-fallback",
+        model: "deterministic-fallback",
+        badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
+        data: fallback(),
+        usage: null,
+        estimatedUsd: null,
+      });
     }
     throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
@@ -365,18 +376,28 @@ async function executeWave30LocalizeTask<TSchema extends z.ZodTypeAny, TOut>(par
       budgetOverride: options.budgetOverride,
     });
     const actualModel = message.model || requestedModel;
+    const resolvedModel = assistModelInfo(actualModel)?.id ?? actualModel;
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
       source: "claude-live",
-      model: assistModelInfo(actualModel)?.id ?? actualModel,
+      model: resolvedModel,
+      badgeKo: `${resolvedModel} 실시간 추론 완료`,
       data: normalize(parsed),
       usage,
       estimatedUsd: estimateAssistCostUsd(actualModel, usage)?.usd ?? null,
     });
   } catch (error) {
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({
+        taskId,
+        source: "deterministic-fallback",
+        model: "deterministic-fallback",
+        badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
+        data: fallback(),
+        usage: null,
+        estimatedUsd: null,
+      });
     }
     throw error;
   }

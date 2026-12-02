@@ -109,6 +109,19 @@ describe("고객센터 Claude 어댑터", () => {
     expect(fetchFn.mock.calls[0]?.[1]?.headers).toMatchObject({ "x-api-key": "standard-fixture-key" });
   });
 
+  it("CLAUDE_API_KEY와 모델 미지정 시 기본 claude-sonnet-5-5를 사용한다", async () => {
+    vi.stubEnv("STUDIO_AI_ANTHROPIC_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("CLAUDE_API_KEY", "claude-fallback-key");
+    vi.stubEnv("STUDIO_AI_ANTHROPIC_MODEL", "");
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(completed());
+    vi.stubGlobal("fetch", fetchFn);
+    await service.answer(messages);
+    const [, init] = fetchFn.mock.calls[0] ?? [];
+    expect(init?.headers).toMatchObject({ "x-api-key": "claude-fallback-key" });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ model: "claude-sonnet-5-5" });
+  });
+
   it("잘못된 워크스페이스 설정은 전송하지 않는다", async () => {
     vi.stubEnv("STUDIO_AI_ANTHROPIC_WORKSPACE_ID", "invalid workspace");
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(completed());

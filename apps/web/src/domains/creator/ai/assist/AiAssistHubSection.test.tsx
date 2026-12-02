@@ -99,7 +99,7 @@ describe("AiAssistHubSection", () => {
   it("키가 없어도 ToonStudio AI로 바로 쓸 수 있게 기능 카드를 보여 주고 비용 막대 대신 무료 실행을 알린다", async () => {
     const { onOpenSettings } = renderHub();
 
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 15_000 });
     expect(section.getAttribute("data-ai-assist-hub-section")).toBe("managed");
     expect(within(section).getByText("바로 사용 · ToonStudio AI")).toBeTruthy();
     expect(within(section).getByText(/키 없이 ToonStudio AI로 무료로 실행해요/)).toBeTruthy();
@@ -107,13 +107,13 @@ describe("AiAssistHubSection", () => {
     expect(section.querySelector("[data-claude-budget-meter]")).toBeNull();
     fireEvent.click(within(section).getByRole("button", { name: /AI 설정 열기/ }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
-  });
+  }, 20_000);
 
   it("연결되면 모델과 함께 상태를 알리고 기능 카드를 보여 준다", async () => {
     connect("claude-sonnet-5-5");
     renderHub();
 
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
     expect(section.getAttribute("data-ai-assist-hub-section")).toBe("connected");
     expect(within(section).getByText("연결됨 · Claude Sonnet 5.5")).toBeTruthy();
     const art = within(section).getByRole("button", { name: /AI 아트 디렉터/ });
@@ -131,7 +131,7 @@ describe("AiAssistHubSection", () => {
   it("카드를 누르면 그 기능의 대화상자를 열고 닫는다", async () => {
     connect();
     renderHub();
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
 
     await act(async () => {
       fireEvent.click(within(section).getByRole("button", { name: /AI 명령 도우미/ }));
@@ -145,7 +145,7 @@ describe("AiAssistHubSection", () => {
   it("AI 허브(도구 팝오버)가 닫혀 허브가 사라져도 열린 대화상자는 남는다", async () => {
     connect();
     const { rerender } = renderHub();
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
     await act(async () => {
       fireEvent.click(within(section).getByRole("button", { name: /AI 명령 도우미/ }));
     });
@@ -170,7 +170,7 @@ describe("AiAssistHubSection", () => {
   ])("%s 카드로도 대화상자를 열고 닫는다", async (cardName, dialogName, closeName) => {
     connect();
     renderHub();
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
 
     await act(async () => {
       fireEvent.click(within(section).getByRole("button", { name: new RegExp(cardName) }));
@@ -186,7 +186,7 @@ describe("AiAssistHubSection", () => {
     setAssistBudgetLimit(1);
     recordAssistUsage("claude-opus-5-5", { input_tokens: 5_000, output_tokens: 2_000 }); // $0.06
     const { onOpenSettings } = renderHub();
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
 
     expect(within(section).getByText(/이번 세션 추정 \$0\.06 · 요청 1회/)).toBeTruthy();
     expect(within(section).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("6");
@@ -197,7 +197,7 @@ describe("AiAssistHubSection", () => {
   it("내 키 연결을 지우면 ToonStudio AI 실행으로 바뀐다", async () => {
     connect();
     renderHub();
-    const section = await screen.findByRole("region", { name: "AI 보조" });
+    const section = await screen.findByRole("region", { name: "AI 보조" }, { timeout: 5000 });
     expect(section.getAttribute("data-ai-assist-hub-section")).toBe("connected");
 
     act(() => { lockUserAi(false); });

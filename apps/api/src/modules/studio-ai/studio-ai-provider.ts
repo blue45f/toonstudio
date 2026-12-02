@@ -2,7 +2,10 @@ import { isOpenRouterFreeModel, OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstu
 
 import type { StudioAiProviderPreference } from "./studio-ai.dto";
 import { STUDIO_AI_PREMIUM_MESSAGES_URL } from "./studio-ai-messages-translate";
-import { resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
+import {
+  resolveStudioAiAnthropicApiKey,
+  resolveStudioAiPremiumConfig,
+} from "./studio-ai-premium-config";
 import {
   STUDIO_AI_PREMIUM_FAILOVER_REASON,
   studioAiPremiumBudgetExhausted,
@@ -401,7 +404,7 @@ function providerConfig(id: StudioAiProviderId, env: EnvLike): StudioAiProviderC
       label: "ToonStudio 고성능 AI",
       configured: premium.configured,
       endpoint: STUDIO_AI_PREMIUM_MESSAGES_URL,
-      apiKey: env.STUDIO_AI_ANTHROPIC_API_KEY?.trim() ?? "",
+      apiKey: resolveStudioAiAnthropicApiKey(env),
       model: premium.model,
       freePool: false,
       sponsored: true,

@@ -1209,4 +1209,83 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
       expect(pacingRes.result.data.averageGapPx).toBe(210);
     }
   });
+
+  it("창작 도우미는 Claude 키가 있으면 claude-sonnet-5-5를 1순위로 호출하고 오류·예산 소진 시 무료 풀/로컬 코치로 500 없이 폴백한다", async () => {
+    const service = new StudioOpenAiCreativeAssistService();
+    const claudeDialogueResponse = () =>
+      new Response(
+        JSON.stringify({
+          model: "claude-sonnet-5-5",
+          stop_reason: "end_turn",
+          usage: { input_tokens: 45, output_tokens: 28 },
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                readabilityNote: "호흡을 살려 대사를 다듬었어요.",
+                balloons: [
+                  { toneLabel: "담백한 톤", line: "비 멈출 때까지만 여기 있자.", subBubble: "", reason: "여운을 남깁니다." },
+                  { toneLabel: "직진형", line: "늦었어. 지금 출발하자.", subBubble: "", reason: "긴장감을 살립니다." },
+                ],
+              }),
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+
+    let capturedUrl = "";
+    let capturedHeaders: Record<string, string> = {};
+    let capturedBody: Record<string, unknown> = {};
+    const fetchClaudeOk = vi.fn<typeof fetch>(async (url, init) => {
+      capturedUrl = String(url);
+      capturedHeaders = (init?.headers ?? {}) as Record<string, string>;
+      capturedBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      return claudeDialogueResponse();
+    });
+
+    const primaryRes = await service.assistWithZeroBillCascade(
+      "user:claude-first",
+      {
+        mode: "dialogue-polish",
+        inputText: "문의 010-1111-2222로 연락한 뒤 비 오는 정류장에서 만나자.",
+      },
+      { env: { ANTHROPIC_API_KEY: "claude-primary-test-key" }, fetchImpl: fetchClaudeOk },
+    );
+
+    expect(capturedUrl).toBe("https://api.anthropic.com/v1/messages");
+    expect(capturedHeaders["x-api-key"]).toBe("claude-primary-test-key");
+    expect(capturedBody.model).toBe("claude-sonnet-5-5");
+    expect(JSON.stringify(capturedBody)).not.toContain("010-1111-2222");
+    expect(primaryRes.provider).toBe("anthropic");
+    expect(primaryRes.model).toBe("claude-sonnet-5-5");
+    expect(primaryRes.providerTier).toBe("cloud-free");
+    expect(primaryRes.privacy.piiRedactedCount).toBe(1);
+
+    // /studio-ai/openai-assist 엔드포인트도 CLAUDE_API_KEY만 있어도 Claude 1순위로 동작하고, Claude 500/429 시 무료 폴백한다
+    const fetchDirectOk = vi.fn<typeof fetch>(async () => claudeDialogueResponse());
+    const directRes = await service.assist(
+      "user:direct-claude",
+      { mode: "dialogue-polish", inputText: "장면 대사 초안입니다." },
+      { env: { CLAUDE_API_KEY: "claude-direct-test-key" }, fetchImpl: fetchDirectOk },
+    );
+    expect(directRes.provider).toBe("anthropic");
+    expect(directRes.model).toBe("claude-sonnet-5-5");
+
+    const fetchClaudeFails = vi.fn<typeof fetch>(async () => new Response("server busy", { status: 503 }));
+    const fallbackRes = await service.assist(
+      "user:claude-fallback",
+      { mode: "dialogue-polish", inputText: "늦었지만 지금 가고 있어." },
+      { env: { ANTHROPIC_API_KEY: "claude-primary-test-key" }, fetchImpl: fetchClaudeFails },
+    );
+    expect(fallbackRes.provider).toBe("local-zero-cost-fallback");
+    expect(fallbackRes.result.mode).toBe("dialogue-polish");
+
+    // status()도 Claude 키만 있을 때 anthropic(claude-sonnet-5-5) 1순위 구성을 정직하게 알린다
+    const claudeStatus = service.status({ CLAUDE_API_KEY: "claude-status-key" });
+    expect(claudeStatus.configured).toBe(true);
+    expect(claudeStatus.provider).toBe("anthropic");
+    expect(claudeStatus.model).toBe("claude-sonnet-5-5");
+    expect(JSON.stringify(claudeStatus)).not.toContain("claude-status-key");
+  });
 });

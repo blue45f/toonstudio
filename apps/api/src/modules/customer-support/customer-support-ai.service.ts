@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 
-import { resolveStudioAiPremiumConfig } from "../studio-ai/studio-ai-premium-config";
+import {
+  resolveStudioAiAnthropicApiKey,
+  resolveStudioAiClaudeChatModel,
+  resolveStudioAiPremiumConfig,
+} from "../studio-ai/studio-ai-premium-config";
 
 export interface CustomerSupportAiMessage {
   role: "user" | "assistant";
@@ -84,7 +88,7 @@ export class CustomerSupportAiService {
           ...(premium.workspaceId ? { "anthropic-workspace-id": premium.workspaceId } : {}),
         },
         body: JSON.stringify({
-          model: premium.model,
+          model: resolveStudioAiClaudeChatModel(),
           max_tokens: 1024,
           system: SUPPORT_AI_SYSTEM,
           messages: safeMessages,
@@ -111,8 +115,6 @@ export class CustomerSupportAiService {
   }
 
   private apiKey(): string {
-    return process.env.STUDIO_AI_ANTHROPIC_API_KEY?.trim()
-      || process.env.ANTHROPIC_API_KEY?.trim()
-      || "";
+    return resolveStudioAiAnthropicApiKey();
   }
 }
