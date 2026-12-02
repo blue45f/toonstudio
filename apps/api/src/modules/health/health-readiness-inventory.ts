@@ -130,6 +130,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "education_assignment",
   "education_canvas_connection",
   "education_canvas_feedback_delivery",
+  "education_canvas_rubric_mapping",
   "education_class",
   "education_class_invite",
   "education_class_member",
