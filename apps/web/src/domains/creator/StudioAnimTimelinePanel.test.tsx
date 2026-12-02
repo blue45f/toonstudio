@@ -85,6 +85,23 @@ describe("StudioAnimTimelinePanel motion coach", () => {
     expect(countTargets(fourFrames)).toBe(7);
   });
 
+  it("names every ruler button and timeline cell in Korean for screen readers", () => {
+    const html = renderTimeline(3, {
+      locked: false,
+      track: [{ frameIndex: 1, frame: { id: "f1", src: "data:x" } }],
+    });
+
+    // 눈금자: 내용이 비는 칸도 이름이 있어야 한다.
+    expect(html).toContain('aria-label="프레임 1로 이동"');
+    expect(html).toContain('aria-label="프레임 2로 이동"');
+    expect(html).toContain('aria-label="프레임 3로 이동"');
+    // 셀: 행 라벨 + 프레임 번호 + 키프레임 여부로 이름을 지어야 한다.
+    // 1프레임은 재생헤드 위치라 키프레임 추가 안내가 붙는다.
+    expect(html).toContain('aria-label="이미지 프레임 1 — 여기에 키프레임 추가"');
+    expect(html).toContain('aria-label="이미지 프레임 2 키프레임. 더블클릭이나 우클릭으로 지우고, 드래그로 옮겨요"');
+    expect(html).toContain('aria-label="이미지 프레임 3"');
+  });
+
   it("keeps exact disabled reasons next to their stable action identities", () => {
     expect(source).toContain("재생하려면 타임라인이 2프레임 이상이어야 해요.");
     expect(source).toContain("레이어 잠금을 풀면 키프레임을 추가할 수 있어요.");

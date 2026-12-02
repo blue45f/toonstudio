@@ -406,6 +406,7 @@ export function StudioAnimTimelinePanel({
                   key={`ruler-${col}`}
                   type="button"
                   onClick={() => onScrub(col)}
+                  aria-label={`프레임 ${col + 1}로 이동`}
                   title={`프레임 ${col + 1}로 이동`}
                   className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-[0.62rem] tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
@@ -458,6 +459,11 @@ export function StudioAnimTimelinePanel({
                           key={col}
                           role="button"
                           tabIndex={0}
+                          aria-label={
+                            isKeyframe
+                              ? `${row.label} 프레임 ${col + 1} 키프레임. 더블클릭이나 우클릭으로 지우고, 드래그로 옮겨요`
+                              : `${row.label} 프레임 ${col + 1}${showGhostAdd ? " — 여기에 키프레임 추가" : ""}`
+                          }
                           onClick={() => onScrub(col)}
                           onKeyDown={(e) => {
                             if (e.key !== "Enter" && e.key !== " ") return;
