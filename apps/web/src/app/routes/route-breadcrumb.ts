@@ -211,6 +211,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/studio/publish": trail(STUDIO, "작품 발행", "Publish work"),
   "/publish": trail(STUDIO, "연재·발행 관리", "Publishing desk"),
   "/automation": trail(STUDIO, "작업 자동화", "Automation"),
+  "/integrations": [HOME, TECHNOLOGY, { ko: "MCP · CLI · 플러그인 연동", en: "MCP, CLI & Plugins" }],
   "/developers": [HOME, { ko: "개발자·오픈 API", en: "Developers & API" }],
   "/features": trail(ABOUT, "전체 기능", "Features overview"),
   "/creator-support": trail(ABOUT, "신인·학생 창작자 지원", "Creator support program"),

@@ -5,6 +5,7 @@ import {
   Database,
   GitCompareArrows,
   Play,
+  Plug,
   Presentation,
   Scale,
   ShieldCheck,
@@ -182,6 +183,13 @@ export function TechnologyPage() {
               <GitCompareArrows size={16} aria-hidden="true" />
               {bi("경쟁 비교", "Compare tools")}
             </Link>
+            <Link
+              href="/integrations"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card/70 px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Plug size={16} aria-hidden="true" />
+              {bi("MCP · CLI · 플러그인 연동", "MCP, CLI & plugins")}
+            </Link>
             <p className="text-xs font-bold text-fg-3">
               {formatI18nTemplate(String(bi("챕터 {value0}개 · 전체 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
                 value0: ENGINEERING_CHAPTERS.length,
@@ -274,33 +282,48 @@ export function TechnologyPage() {
             "The renderer, 3D sets and collaboration this hub explains can be watched chapter by chapter in the product tour. The drawing (1:48), 3D sets (3:48) and production (5:54) chapters continue directly from the explanations on this page.",
           )}
         </p>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상", "Product films")}>
-          {[
-            { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "4:52", ko: { title: "4분 52초 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "4-minute 52-second product tour", meta: "10 chapters · KO/EN captions" } },
-            { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게 보여 주는 영상" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
-          ].map((film) => {
-            const copy = bi(film.ko, film.en);
-            return (
-              <li key={film.href}>
-                <Link href={film.href} className="group grid overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                  <span className="relative block aspect-video overflow-hidden bg-panel">
-                    <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-                    <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
-                      <span className="grid size-12 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
-                    </span>
-                    <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">{film.time}</span>
-                  </span>
-                  <span className="flex items-center justify-between gap-3 p-3.5">
-                    <span className="min-w-0">
-                      <span className="block break-keep font-bold text-fg">{copy.title}</span>
-                      <span className="mt-0.5 block break-keep text-sm text-fg-2">{copy.meta}</span>
-                    </span>
-                    <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상과 연동 안내", "Product tour and integration guide")}>
+          <li>
+            <Link href="/product-tour" className="group grid h-full overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+              <span className="relative block aspect-video overflow-hidden bg-panel">
+                <img src="/brand/toonstudio-product-tour-poster.jpg" alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
+                  <span className="grid size-12 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
+                </span>
+                <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">4:52</span>
+              </span>
+              <span className="flex items-center justify-between gap-3 p-3.5">
+                <span className="min-w-0">
+                  <span className="block break-keep font-bold text-fg">{bi("4분 52초 제품 투어", "4-minute 52-second product tour")}</span>
+                  <span className="mt-0.5 block break-keep text-sm text-fg-2">{bi("챕터 10개, 한국어와 영어 자막 · 짧은 하이라이트 포함", "10 chapters · KO/EN captions")}</span>
+                </span>
+                <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+              </span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/integrations" className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-line/70 bg-card/65 p-5 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+              <div className="space-y-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
+                  <Plug size={14} aria-hidden="true" />
+                  {bi("MCP · CLI · 플러그인 연동", "MCP, CLI & plugin guide")}
+                </span>
+                <h3 className="text-lg font-black text-fg break-keep">
+                  {bi("AI 에이전트·로컬 CLI·3D 브리지 바로 붙이기", "Connect AI agents, local CLI and 3D bridges")}
+                </h3>
+                <p className="text-sm leading-6 text-fg-2 break-keep">
+                  {bi(
+                    "Claude Desktop·Cursor·Antigravity MCP 스니펫 복사, Blender 5.3·Tripo·Meshy 3D 파이프라인, 비개발자용 /devices 원클릭 페어링과 PSD·CLIP·GLB·VRM 입출력 규격을 한 페이지로 정리했습니다.",
+                    "Copy Claude Desktop, Cursor and Antigravity MCP snippets, trace the Blender 5.3/Tripo/Meshy 3D pipeline, pair companion devices without CLI, and check PSD/CLIP/GLB/VRM roundtrip specs.",
+                  )}
+                </p>
+              </div>
+              <span className="flex items-center justify-between gap-3 border-t border-line/60 pt-3 text-sm font-bold text-accent">
+                <span>{bi("연동 안내 열기", "Open integration guide")}</span>
+                <ArrowRight size={17} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+              </span>
+            </Link>
+          </li>
         </ul>
       </section>
 

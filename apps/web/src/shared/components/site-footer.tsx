@@ -124,14 +124,21 @@ export function SiteFooter() {
             {META_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
             {/* /pricing 페이지는 routes 팀이 제공. 푸터에서 요금제 진입점을 유지한다. */}
             <Link href="/pricing">{bi("요금제", "Pricing")}</Link>
-            {/* 제품 투어(/product-tour), 브랜드 필름(/brand-film), 홍보 영상 자료실(/promo-library), 비교(/compare/studio), 기술·API(/tech) 진입점을 푸터에서도 유지한다. */}
+            {/* 제품 투어(/product-tour), MCP·CLI·스킬·로컬 GPU(/integrations), 기기(/devices·/watch), 분산 인프라·5대 벤치마크 진입점을 푸터에서도 유지한다. */}
             <Link href="/product-tour">{bi("제품 투어", "Product tour")}</Link>
+            <Link href="/integrations">{bi("MCP · CLI · 스킬 연동", "MCP, CLI & Skills")}</Link>
+            <Link href="/devices">{bi("보조 기기 · 유휴 GPU", "Devices & Home GPU")}</Link>
+            <Link href="/watch">{bi("스마트워치 컴패니언", "Smartwatch companion")}</Link>
             <Link href="/compare/studio">{bi("경쟁 도구 비교", "Compare tools")}</Link>
             <Link href="/tech">{bi("기술 구조 · MCP API", "Tech · MCP API")}</Link>
             <Link href="/about/technology/infrastructure">{bi("분산 인프라 구성도", "Infrastructure Blueprint")}</Link>
             <Link href="/about/technology/exclusive-capabilities">{bi("독자 기술 · 신기능", "Exclusive capabilities")}</Link>
-            <Link href="/about/technology/3d-benchmarks">{bi("3D 서비스 상호 비교", "3D peer benchmarks")}</Link>
-            <Link href="/brand-film">{bi("브랜드 필름", "Brand film")}</Link>
+            <Link href="/about/technology/benchmarks">{bi("세부 5대 벤치마크", "5-domain benchmarks")}</Link>
+            <Link href="/about/technology/3d-benchmarks">{bi("3D 벤치마크", "3D benchmarks")}</Link>
+            <Link href="/about/technology/ai-benchmarks">{bi("AI 벤치마크", "AI benchmarks")}</Link>
+            <Link href="/about/technology/collab-benchmarks">{bi("협업 벤치마크", "Collab benchmarks")}</Link>
+            <Link href="/about/technology/market-benchmarks">{bi("마켓 벤치마크", "Market benchmarks")}</Link>
+            <Link href="/about/technology/virtual-office-benchmarks">{bi("가상 오피스 벤치마크", "Virtual office benchmarks")}</Link>
             <Link href="/promo-library">{bi("홍보 영상 자료실", "Promo video library")}</Link>
             <Link href="/install">{bi("앱 설치", "Install app")}</Link>
           </nav>

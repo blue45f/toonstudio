@@ -7,8 +7,8 @@
  * - 320px~1440px 전 구간에서 레이아웃 깨짐 없이 키보드 스크롤(`tabIndex={0}`)로 탐색할 수 있다.
  */
 
-import { Award, Plus, SlidersHorizontal, X } from "lucide-react";
-import { useId, type ReactElement } from "react";
+import { Award, ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
+import { useId, type CSSProperties, type ReactElement } from "react";
 
 import {
   THREE_D_BENCHMARK_AXES,
@@ -61,6 +61,10 @@ const COPY = {
     avgRowHint: "기능 커버리지 참고용(절대 우열 아님)",
     pairingRowLabel: "현업 권장 조합",
     scaleNote: "0 미지원 · 1 제한적 · 2 기본/연동 · 3 실무 지원 · 4 전문 강점 · 5 업계 기준",
+    kpiSummaryAria: "선택된 3D 서비스 핵심 지표 비교 요약",
+    kpiWinsUnit: (n: number) => `우위 ${n}축`,
+    kpiParityLabel: "균형 비교",
+    matrixFoldHint: "10축 상세 텍스트 펼치기 · 접기",
   },
   en: {
     eyebrow: "PEER-TO-PEER COMPARATOR · 1:1 TO 1:4",
@@ -85,6 +89,10 @@ const COPY = {
     avgRowHint: "Breadth reference only (specialists score focused peaks)",
     pairingRowLabel: "Best paired workflow",
     scaleNote: "0 None · 1 Limited · 2 Basic · 3 Solid · 4 Strong · 5 Benchmark",
+    kpiSummaryAria: "Selected 3D services executive KPI summary",
+    kpiWinsUnit: (n: number) => `${n} top axes`,
+    kpiParityLabel: "Balanced peer",
+    matrixFoldHint: "Expand or collapse 10-axis detail table",
   },
 } as const;
 
@@ -448,18 +456,75 @@ export function ThreeDCompetitorChartSection(
         </p>
       </div>
 
-      {/* 인라인 SVG 10축 그룹 바 차트 */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 SVG 비교 차트를 키보드로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
-      <div tabIndex={0} role="region" aria-label={copy.svgRegionAria} className="tdb-svg-frame tdb-scroll-panel overflow-x-auto rounded-2xl p-4">
-        <PeerGroupedBarSvg locale={locale} selectedServices={selectedServices} />
+      {/* 선택 피어 2~4종 벤토 KPI 비교 요약 스트립 */}
+      <div
+        role="region"
+        aria-label={copy.kpiSummaryAria}
+        data-testid="three-d-peer-kpi-strip"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {selectedServices.map((service, slotIdx) => {
+          const slot = THREE_D_SLOT_STYLES[slotIdx] ?? THREE_D_SLOT_STYLES[0];
+          const avg = computeServiceAverageScore(service);
+          const pct = Math.min(100, Math.max(4, Math.round((avg / 5) * 100)));
+          const winCount = THREE_D_BENCHMARK_AXES.filter((axis) =>
+            axisLeaders[axis.id].includes(service.id),
+          ).length;
+
+          return (
+            <div
+              key={`kpi-${service.id}`}
+              style={{ "--tdb-kpi-accent": slot.colorVar } as CSSProperties}
+              className="tdb-kpi-card tdb-card-lift rounded-2xl p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold", slot.badgeClass)}>
+                  <span aria-hidden="true">{slot.glyph}</span>
+                  <span>{service.shortName}</span>
+                </span>
+                <span className={cn("tdb-badge", winCount > 0 ? "tdb-badge-forest" : "tdb-badge-neutral")}>
+                  {winCount > 0 ? copy.kpiWinsUnit(winCount) : copy.kpiParityLabel}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="tdb-ink font-display text-2xl font-black tabular-nums">
+                  {avg.toFixed(1)}
+                  <span className="tdb-subtle ml-0.5 text-xs font-semibold">/ 5.0</span>
+                </span>
+                <span className="tdb-subtle text-[11px] font-semibold tabular-nums">{pct}%</span>
+              </div>
+              <div className="tdb-meter-track" aria-hidden="true">
+                <span className="tdb-meter-fill" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="tdb-muted line-clamp-1 text-[11px]">
+                {locale === "en" ? service.name : service.koSubtitle}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
-      {/* 10대 3D 축 상세 비교표 */}
-      <div className="space-y-3">
-        <h3 className="tdb-ink text-base font-black sm:text-lg">{copy.matrixHeading}</h3>
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 비교표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
-        <div tabIndex={0} role="region" aria-label={copy.matrixRegionAria} className="tdb-card tdb-scroll-panel overflow-x-auto rounded-2xl">
-          <table data-testid="three-d-head-to-head-table" className="tdb-table w-full min-w-[42rem] border-collapse text-left text-xs">
+      {/* 인라인 SVG 10축 그룹 바 차트 */}
+      <div className="tdb-scroll-wrap">
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 SVG 비교 차트를 키보드로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
+        <div tabIndex={0} role="region" aria-label={copy.svgRegionAria} className="tdb-svg-frame tdb-scroll-panel overflow-x-auto rounded-2xl p-4">
+          <PeerGroupedBarSvg locale={locale} selectedServices={selectedServices} />
+        </div>
+      </div>
+
+      {/* 10대 3D 축 상세 비교표 (접기/펼치기 가능) */}
+      <details open className="tdb-disclosure space-y-3">
+        <summary className="tdb-linen flex min-h-11 items-center justify-between gap-3 rounded-xl px-4 py-2.5">
+          <span className="flex flex-wrap items-center gap-2">
+            <h3 className="tdb-ink text-sm font-black sm:text-base">{copy.matrixHeading}</h3>
+            <span className="tdb-badge tdb-badge-neutral">{copy.matrixFoldHint}</span>
+          </span>
+          <ChevronDown size={16} className="tdb-disclosure-chevron tdb-subtle shrink-0" aria-hidden="true" />
+        </summary>
+        <div className="tdb-scroll-wrap">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 비교표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
+          <div tabIndex={0} role="region" aria-label={copy.matrixRegionAria} className="tdb-card tdb-scroll-panel overflow-x-auto rounded-2xl">
+            <table data-testid="three-d-head-to-head-table" className="tdb-table w-full min-w-[42rem] border-collapse text-left text-xs">
             <thead>
               <tr className="tdb-linen">
                 <th scope="col" className="w-48 px-4 py-3.5 font-black tdb-ink">
@@ -547,8 +612,9 @@ export function ThreeDCompetitorChartSection(
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

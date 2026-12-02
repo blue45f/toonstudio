@@ -400,6 +400,13 @@
 /* ============================================================================
  * 접근성 · 고대비 · 축소 모션 가드
  * ============================================================================ */
+:root[data-design-theme="contrast"] {
+  --spectrum-pigment-draw: oklch(0.765 0.16 28);
+  --spectrum-pigment-draw-soft: oklch(0.765 0.16 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.765 0.16 28 / 0.55);
+  --spectrum-pigment-draw-on: oklch(0.15 0 0);
+}
+
 :root[data-design-theme="contrast"] .spectrum-gallery-frame,
 :root[data-contrast="more"] .spectrum-gallery-frame {
   border-width: 2px;

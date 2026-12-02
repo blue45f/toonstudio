@@ -32,6 +32,10 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import {
+  armTitleCoverTransition,
+  canUseSafeCoverViewTransition,
+} from "@/shared/navigation/title-cover-transition-name";
+import {
   RANKING_STREAM_MODES,
   type RankingStreamModeId,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -118,6 +122,8 @@ function RankingTopThreeSpotlight({
               <Link
                 href={`/title/${entry.title.slug}`}
                 aria-label={`${entry.title.title} ${bt("작품 상세", "title details")}`}
+                viewTransition={canUseSafeCoverViewTransition()}
+                onClick={(event) => armTitleCoverTransition(event.currentTarget, entry.title.slug)}
                 className="ranking-top3-cover block w-full shrink-0"
               >
                 <CoverCard

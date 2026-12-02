@@ -2,8 +2,8 @@
  * 도메인 서비스 간 2~4종 상호 비교(Peer-to-Peer) 인터랙티브 컨트롤 & 전체 축 매트릭스 섹션.
  */
 
-import { Award, Plus, SlidersHorizontal, X } from "lucide-react";
-import { useId, type ReactElement } from "react";
+import { Award, ChevronDown, Plus, SlidersHorizontal, X } from "lucide-react";
+import { useId, type CSSProperties, type ReactElement } from "react";
 
 import {
   DOMAIN_MAX_COMPARE_SLOTS,
@@ -60,6 +60,10 @@ const COPY = {
     avgRowHint: "기능 폭 참고용(전문화 도구는 특정 축에 집중됨)",
     pairingRowLabel: "현업 권장 조합",
     scaleNote: "0 미지원 · 1 제한적 · 2 기본/연동 · 3 실무 지원 · 4 전문 강점 · 5 업계 기준",
+    kpiAria: "선택된 서비스 핵심 비교 지표 요약",
+    kpiWins: (n: number) => `우위 ${n}축`,
+    kpiParity: "균형 비교",
+    matrixFoldHint: "상세 표 접기 · 펼치기",
   },
   en: {
     eyebrow: "PEER-TO-PEER COMPARATOR · 2 TO 4 SERVICES",
@@ -84,6 +88,10 @@ const COPY = {
     avgRowHint: "Breadth reference only (specialists peak on focused axes)",
     pairingRowLabel: "Best paired workflow",
     scaleNote: "0 None · 1 Limited · 2 Basic · 3 Solid · 4 Strong · 5 Benchmark",
+    kpiAria: "Selected services executive KPI summary",
+    kpiWins: (n: number) => `${n} top axes`,
+    kpiParity: "Balanced peer",
+    matrixFoldHint: "Expand or collapse detail table",
   },
 } as const;
 
@@ -222,27 +230,77 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
 
       <div
         role="region"
-        aria-label={copy.svgRegionAria}
-        className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
+        aria-label={copy.kpiAria}
+        data-testid={`${testIdPrefix}-peer-kpi-strip`}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <DomainPeerGroupedBarSvg
-          locale={locale}
-          testIdPrefix={testIdPrefix}
-          axes={axes}
-          selectedServices={selectedServices}
-          titlePrefix={copy.svgTitlePrefix}
-          descText={copy.svgDesc}
-        />
+        {selectedServices.map((service, idx) => {
+          const style = DOMAIN_SLOT_STYLES[idx] ?? DOMAIN_SLOT_STYLES[0];
+          const avg = computeDomainServiceAverage(service, axes);
+          const pct = Math.min(100, Math.max(4, Math.round((avg / 5) * 100)));
+          const wins = axes.filter((axis) => computeDomainAxisLeaders(selectedServices, axis.id).has(service.id)).length;
+          return (
+            <div
+              key={`kpi-${service.id}`}
+              style={{ "--dpb-kpi-accent": style.colorVar } as CSSProperties}
+              className="dpb-kpi-card dpb-card-lift rounded-2xl p-4 space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold", style.slotClass)}>
+                  <span aria-hidden="true">{style.marker}</span>
+                  <span>{service.shortName}</span>
+                </span>
+                <span className={cn("dpb-badge", wins > 0 ? "dpb-badge-forest" : "dpb-badge-neutral")}>
+                  {wins > 0 ? copy.kpiWins(wins) : copy.kpiParity}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="dpb-ink font-display text-2xl font-black tabular-nums">
+                  {avg.toFixed(1)}<span className="dpb-subtle ml-0.5 text-xs font-semibold">/ 5.0</span>
+                </span>
+                <span className="dpb-subtle text-[11px] font-semibold tabular-nums">{pct}%</span>
+              </div>
+              <div className="dpb-meter-track" aria-hidden="true">
+                <span className="dpb-meter-fill" style={{ width: `${pct}%` }} />
+              </div>
+              <p className="dpb-muted line-clamp-1 text-[11px]">{pickDomainText(service.roleBadge, locale)}</p>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="space-y-2.5">
-        <h3 className="dpb-ink text-base font-bold">{copy.matrixHeading}</h3>
+      <div className="dpb-scroll-wrap">
         <div
           role="region"
-          aria-label={copy.matrixRegionAria}
-          className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider"
+          aria-label={copy.svgRegionAria}
+          className="dpb-svg-frame dpb-scroll-panel overflow-x-auto rounded-xl p-4"
         >
-          <table className="dpb-table w-full min-w-[38rem] border-collapse text-left text-xs">
+          <DomainPeerGroupedBarSvg
+            locale={locale}
+            testIdPrefix={testIdPrefix}
+            axes={axes}
+            selectedServices={selectedServices}
+            titlePrefix={copy.svgTitlePrefix}
+            descText={copy.svgDesc}
+          />
+        </div>
+      </div>
+
+      <details open className="dpb-disclosure space-y-2.5">
+        <summary className="dpb-linen flex min-h-11 items-center justify-between gap-3 rounded-xl px-4 py-2.5">
+          <span className="flex flex-wrap items-center gap-2">
+            <h3 className="dpb-ink text-sm font-bold sm:text-base">{copy.matrixHeading}</h3>
+            <span className="dpb-badge dpb-badge-neutral">{copy.matrixFoldHint}</span>
+          </span>
+          <ChevronDown size={16} className="dpb-disclosure-chevron dpb-subtle shrink-0" aria-hidden="true" />
+        </summary>
+        <div className="dpb-scroll-wrap">
+          <div
+            role="region"
+            aria-label={copy.matrixRegionAria}
+            className="dpb-scroll-panel overflow-x-auto rounded-xl border dpb-divider"
+          >
+            <table className="dpb-table w-full min-w-[38rem] border-collapse text-left text-xs">
             <thead>
               <tr className="dpb-linen">
                 <th scope="col" className="p-3 font-bold dpb-ink w-[14rem]">
@@ -328,8 +386,9 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

@@ -30,6 +30,7 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/about/technology/virtual-office-benchmarks"
     || pathname === "/tech/infrastructure"
     || pathname === "/docs/infrastructure"
+    || pathname === "/integrations"
   ) return false;
   if (pathname === "/events" || pathname.startsWith("/events/")) return false;
   if (pathname.startsWith("/create/")) return false;

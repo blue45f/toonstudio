@@ -180,11 +180,16 @@ export function DomainPeerDirectorySection(
           {filteredServices.map((service) => {
             const isSelected = selectedIdSet.has(service.id);
             const host = deriveCleanHostname(service.officialUrl);
+            const scoreValues: number[] = Object.values(service.scores);
+            const avg = scoreValues.length > 0
+              ? scoreValues.reduce((sum, val) => sum + val, 0) / scoreValues.length
+              : 0;
+            const avgPct = Math.min(100, Math.max(4, Math.round((avg / 5) * 100)));
             return (
               <article
                 key={service.id}
                 data-testid={`${prefix}-service-card-${service.id}`}
-                className="dpb-card rounded-2xl p-5 flex flex-col justify-between gap-4"
+                className="dpb-card dpb-card-lift rounded-2xl p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -196,9 +201,16 @@ export function DomainPeerDirectorySection(
                         {pickDomainText(service.roleBadge, locale)}
                       </p>
                     </div>
-                    {service.isSelfPosition ? (
-                      <span className="dpb-badge dpb-badge-forest">{copy.selfPeerBadge}</span>
-                    ) : null}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="dpb-badge dpb-badge-neutral tabular-nums">{avg.toFixed(1)}/5</span>
+                      {service.isSelfPosition ? (
+                        <span className="dpb-badge dpb-badge-forest">{copy.selfPeerBadge}</span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="dpb-meter-track" aria-hidden="true">
+                    <span className="dpb-meter-fill" style={{ width: `${avgPct}%` }} />
                   </div>
 
                   <p className="dpb-muted text-xs leading-relaxed">

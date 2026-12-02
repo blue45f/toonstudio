@@ -194,3 +194,41 @@ describe("design-themes.css parity with the unified contract", () => {
     });
   }
 });
+
+const SPECTRUM_PIGMENTS = ["draw", "3d", "character", "market", "collab"] as const;
+
+describe("5-Pigment Ink contrast calibration on graphite, sepia and contrast themes", () => {
+  for (const themeId of ["graphite", "sepia", "contrast"] as const) {
+    it(`${themeId}: keeps all 5 spectrum pigments at WCAG AA 4.5:1 on plain and soft-tinted surfaces`, () => {
+      const design = designTokensFor(themeId);
+      for (const pigment of SPECTRUM_PIGMENTS) {
+        const foreground = resolveThemeCustomProperty(design, `--spectrum-pigment-${pigment}`);
+        const soft = resolveThemeCustomProperty(design, `--spectrum-pigment-${pigment}-soft`);
+        const onText = resolveThemeCustomProperty(design, `--spectrum-pigment-${pigment}-on`);
+
+        const onRatio = studioColorContrast(onText, foreground);
+        expect(
+          onRatio,
+          `${themeId}: --spectrum-pigment-${pigment}-on on fill is ${onRatio.toFixed(2)}:1`,
+        ).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+
+        for (const background of BACKGROUNDS) {
+          const bg = designToken(design, background);
+          const plain = studioColorContrast(foreground, bg);
+          const minimum = themeId === "contrast" ? 7 : TEXT_MINIMUM;
+          expect(
+            plain,
+            `${themeId}: --spectrum-pigment-${pigment} on --color-${background} is ${plain.toFixed(2)}:1`,
+          ).toBeGreaterThanOrEqual(minimum);
+
+          const tinted = compositeStudioColor(soft, bg);
+          const softRatio = studioColorContrast(foreground, tinted);
+          expect(
+            softRatio,
+            `${themeId}: --spectrum-pigment-${pigment} on soft/${background} is ${softRatio.toFixed(2)}:1`,
+          ).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+        }
+      }
+    });
+  }
+});

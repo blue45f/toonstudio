@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, LayoutGrid, UsersRound, type LucideIcon } from "lucide-react";
+import { BookOpen, GraduationCap, LayoutGrid, Plug, Smartphone, UsersRound, type LucideIcon } from "lucide-react";
 
 import {
   SITE_NAVIGATION_GROUPS,
@@ -126,6 +126,26 @@ const HEADER_EXTRA_CHILDREN = {
       en: "The formula behind rankings and how to verify it",
     },
   },
+  learnIntegrations: {
+    id: "header-learn-integrations",
+    href: "/integrations",
+    icon: Plug,
+    label: { ko: "MCP · CLI · 플러그인 연동", en: "MCP, CLI & plugins" },
+    description: {
+      ko: "AI 에이전트 MCP, 공식 스킬, 로컬 Ollama·유휴 GPU 연동",
+      en: "AI agent MCP, official skills, CLI, local Ollama & home GPU",
+    },
+  },
+  learnDevices: {
+    id: "header-learn-devices",
+    href: "/devices",
+    icon: Smartphone,
+    label: { ko: "보조 기기 · 스마트워치", en: "Devices & smartwatch" },
+    description: {
+      ko: "태블릿, QR 팔레트, 풋 페달, 워치 크라운 컴패니언 연결",
+      en: "Pair tablets, QR palettes, foot pedals and smartwatch crown",
+    },
+  },
 } as const satisfies Record<string, HeaderNavigationChild>;
 
 const GROUP_TEXT = {
@@ -188,7 +208,9 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         id: "study",
         label: GROUP_TEXT.study,
         children: [
-          ...childrenFromNavGroup("grow", ["research"]),
+          ...childrenFromNavGroup("grow", ["research", "technology"]),
+          HEADER_EXTRA_CHILDREN.learnIntegrations,
+          HEADER_EXTRA_CHILDREN.learnDevices,
           HEADER_EXTRA_CHILDREN.learnClassroom,
           HEADER_EXTRA_CHILDREN.learnGuide,
         ],
@@ -220,7 +242,7 @@ const STUDIO_ASSET_PREFIXES = [
   "/brush-lab", "/shaper", "/music",
 ] as const;
 const STUDIO_CREATE_PREFIXES = ["/studio/new", "/studio/import", "/make"] as const;
-const STUDIO_LEARN_PREFIXES = ["/learn", "/help", "/guide", "/studio/manual", "/developers"] as const;
+const STUDIO_LEARN_PREFIXES = ["/learn", "/help", "/guide", "/studio/manual", "/developers", "/integrations", "/devices", "/watch"] as const;
 const STUDIO_PUBLISH_PREFIXES = [
   "/studio/publish", "/publishing", "/publish", "/creator", "/automation", "/creator-support", "/cuts/studio",
 ] as const;

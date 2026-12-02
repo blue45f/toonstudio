@@ -325,6 +325,7 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
       destination("/studio/support", "작가 지원 센터", "Creator support center", "스토리, 제작, 인력, 판권, 현지화, 환경 지원 브리프 작성과 안내", "Support center and brief builder for story, production, staffing and rights"),
       destination("/automation", "작업 자동화", "Workflow automation", "반복 제작, 검수, 내보내기 작업을 자동화 레시피로 연결", "Connect repetitive production, review and export tasks into automation recipes"),
       destination("/developers", "개발자·오픈 API", "Developers & Open API", "외부 도구 연동, 웹훅, API 스키마와 확장 가이드", "External tool integration, webhooks, API schemas and extension guides"),
+      destination("/integrations", "MCP · CLI · 플러그인 연동 안내", "MCP, CLI & plugin integration guide", "Claude·Cursor·Antigravity MCP, Blender 5.3 3D 브리지, 비개발자 페어링과 파일 왕복 규격 안내", "Guides for Claude/Cursor/Antigravity MCP, Blender 5.3 3D bridge, zero-CLI pairing and file roundtrips"),
       destination("/settings/integrations", "외부 서비스 연동", "Service integrations", "클라우드 저장소, 알림, 발행 채널 등 외부 연동 설정", "Manage cloud storage, notification and publishing channel integrations"),
       destination("/settings/api-keys", "API 키 허브", "API key hub", "개인 AI·연동 서비스용 API 키 등록과 사용 상태 점검", "Register and inspect API keys for personal AI and connected services"),
     ],

@@ -1,6 +1,14 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
+function consumeCoverViewTransitionInFlight(): boolean {
+  const raw = document.documentElement.dataset.tsCoverVtAt;
+  if (!raw) return false;
+  delete document.documentElement.dataset.tsCoverVtAt;
+  const armedAt = Number(raw);
+  return Number.isFinite(armedAt) && Date.now() - armedAt < 900;
+}
+
 const ROUTE_ENTER_KEYFRAMES: Keyframe[] = [
   { opacity: 0.001, transform: "translateY(10px) scale(0.996)" },
   { opacity: 1, transform: "none" },
@@ -46,6 +54,7 @@ export function RouteEnterMotion({ enabled }: { readonly enabled: boolean }) {
     if (previous === null || previous === pathname || !enabled) return undefined;
     if (prefersReducedMotion()) return undefined;
     if (document.documentElement.dataset.designTheme === "contrast") return undefined;
+    if (consumeCoverViewTransitionInFlight()) return undefined;
 
     const activeAnimations: Animation[] = [];
     const main = document.getElementById("main-content");

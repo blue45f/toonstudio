@@ -68,7 +68,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "three-d",
-    image: "/brand/illustrated-20260928/character-pink-640.webp",
+    image: "/brand/atelier-editorial/pose-studio-character-card.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
     ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 연결합니다.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },

@@ -16,7 +16,7 @@ const PUBLIC_PAGES = new Set([
   "/market", "/market/browse", "/market/fit", "/market/compare",
   "/showcase", "/showcase/reviews", "/showcase/challenges", "/showcase/promo", "/create", "/create/challenges", "/create/promo",
   "/community", "/community/events", "/community/promote", "/community/cafes", "/community/title", "/community/author", "/community/pencafe", "/reviews",
-  "/accessibility", "/design", "/terms", "/privacy", "/copyright", "/feedback", "/developers",
+  "/accessibility", "/design", "/terms", "/privacy", "/copyright", "/feedback", "/developers", "/integrations", "/devices",
 ]);
 
 // 공개 목록과 같은 URL 깊이의 작성·운영 화면은 상세 경로로 분류하지 않는다.
