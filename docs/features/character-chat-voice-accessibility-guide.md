@@ -17,8 +17,8 @@
 | 작가용 낭독 선호 | current | `/character-chat/manage` 프로필 폼 | 음성·음색 힌트·속도·높낮이를 정하고 미리 듣는다 |
 | 읽기 좋은 답변 규칙 | current | `character-chat-prompt.ts`, `character-chat-engine.ts` | 자동 낭독이 켜진 경우에만 시스템 프롬프트에 한 줄을 더한다 |
 | 접근성 있는 웹툰 만들기 | current | `/learn/accessibility` | 다섯 구간, 단축키 표, 받아쓰기 안내 표, 게시 전 점검표, 한계, 참고 자료 |
-| 받아쓰기 버튼의 툴팁·설명 | current | `StudioDictationMicButton` | 버튼 컴포넌트만 고쳤다. 버튼은 아직 어떤 화면에도 장착되지 않았다 |
-| 받아쓰기 버튼의 편집 화면 장착 | target | — | 이 변경에서 하지 않았다(3.4절) |
+| 받아쓰기 버튼(`StudioDictationMicButton`) | current | `StudioLocalizationPanel.tsx` 원문 음성 받아쓰기 입력 | 다국어 번역·대사 패널에 장착됨(3.4절) |
+| 받아쓰기 버튼의 캔버스 인라인 대사 편집기 장착 | target | `StudioTextEditOverlay` | 인라인 포커스(`onBlur`) 설계 후 확장 예정(3.4절) |
 
 이 변경이 **하지 않은 것**은 다음과 같다: 외부 TTS 서비스 호출, 음성 복제, 서버에 음성 저장, 새 런타임 의존성, DB 마이그레이션, 새 API 경로.
 
@@ -120,7 +120,7 @@
 | 구간 id | 제목 | 상태 | 다루는 것 | 기능 링크 |
 | --- | --- | --- | --- | --- |
 | `keyboard` | 키보드로 작업하기 | 일부 | 기능·설정 찾기(Ctrl+K·⌘K·F1), 단축키 도움말(?), 단축키 설정 탭, 대사 편집 중 키 동작, 마우스·키보드 프로필 | `/studio/manual/shortcuts` `/studio/manual/lettering` `/studio/new` |
-| `dictation` | 말로 대사 입력하기 | 준비 중 | 받아쓰기 부품의 동작, 지금 쓸 수 있는 대안, 지원 브라우저, 소리가 가는 곳, 정확도의 한계 | `/studio/environment` `/studio/manual/lettering` |
+| `dictation` | 말로 대사 입력하기 | 일부 | 다국어 번역·대사 패널 장착 동작, 지금 쓸 수 있는 대안, 지원 브라우저, 소리가 가는 곳, 정확도의 한계 | `/studio/environment` `/studio/manual/lettering` |
 | `display` | 보기 편한 화면 고르기 | 일부 | 고대비 테마, 움직임 줄이기, 큰 조작 영역, 집중·접근성 프로필 | `/settings` `/accessibility` |
 | `readers` | 독자를 위한 대체 텍스트와 읽기 순서 | 일부 | 작품 대체 텍스트 칸, 쓰는 법, 읽기 순서, 내보내기 사전 점검의 확인 칸, 글자 크기와 대비 | `/studio/publish` `/studio/manual/export` `/learn/lessons/lettering` `/learn/lessons/character-silhouette` |
 | `listen` | 소리로 듣기: 캐릭터 토크 낭독 | 일부 | 듣기·정지, 자동 낭독과 온라인 음성의 기본 꺼짐, 읽지 못할 때, 작가의 목소리 설정 | `/character-chat` `/character-chat/manage` `/studio/environment` |
@@ -146,13 +146,11 @@
 - 본문에 나온 모든 수치는 근거 목록에 있어야 한다. 근거 없는 수치(정확도, 지원 브라우저 비율 등)가 생기면 시험이 실패한다.
 - 화면에는 확인일(`2026-10-16`)과 기능별 상태(지금 쓸 수 있어요 / 일부만 / 준비 중)를 아이콘과 글자로 함께 보인다.
 
-### 3.4 받아쓰기는 왜 "준비 중"인가
+### 3.4 받아쓰기 장착 범위와 "일부" 상태 기준
 
-`StudioDictationMicButton`은 컴포넌트와 순수 로직(`studio-speech-dictation.ts`)이 있지만 앱 소스의 어떤 화면도 이 컴포넌트를 가져오지 않는다(이 변경에서 검색으로 확인했고, 새로 추가한 시험은 자기 자신만 가져온다). 그래서 안내는 "연결되었을 때의 동작과 한계"를 적고 구간 상태를 `준비 중`으로 표시한다.
+`StudioDictationMicButton`과 순수 로직(`studio-speech-dictation.ts`)은 Studio 다국어 번역·대사 패널(`StudioLocalizationPanel.tsx`)의 원문 음성 받아쓰기 입력에 장착되어 있다(`current`). 다만 캔버스 위 대사 인라인 편집기(`StudioTextEditOverlay`)는 입력란이 포커스를 잃으면 대사를 적용(`onBlur`)하므로, 인라인 장착은 별도 포커스·키보드 설계(`target`)로 남아 있다. 이에 따라 안내는 구간 상태를 `일부(partial)`로 표시한다.
 
-화면에 연결하는 일은 이 변경의 범위가 아니다. 대사 인라인 편집기(`StudioTextEditOverlay`)는 입력란이 포커스를 잃으면 대사를 적용(`onBlur`)하므로, 버튼을 어디에 놓을지와 키보드만으로 시작·중지하는 방법을 함께 설계해야 한다.
-
-버튼이 어느 화면에 연결되면 `accessible-webtoon-guide.test.ts`의 장착 감지 시험이 실패해, 가이드의 `dictation` 구간 상태와 이 문서를 고치게 한다.
+버튼 장착 화면 목록이 바뀌면 `accessible-webtoon-guide.test.ts`의 장착 감지 시험이 실패해, 가이드의 `dictation` 구간 상태와 이 문서를 함께 갱신하게 한다.
 
 ### 3.5 받아쓰기 버튼의 발견성 개선
 
@@ -224,7 +222,7 @@
 
 | 항목 | 상태 |
 | --- | --- |
-| 받아쓰기 버튼의 편집 화면 장착 | 하지 않음(3.4절). 배치와 키보드 시작·중지 방법을 함께 설계해야 한다. 그때까지 안내는 "준비 중"으로 표시한다 |
+| 받아쓰기 버튼의 캔버스 인라인 대사 편집기 장착 | 미구현(3.4절). 다국어 번역·대사 패널(`StudioLocalizationPanel.tsx`)에는 장착되어 `일부(partial)` 상태이며, 캔버스 인라인 편집기(`StudioTextEditOverlay`) 배치는 포커스·키보드 설계 후 확장 예정 |
 | 괄호 속 행동 묘사 | 공용 분절기가 걸러내지 않는다. 자동 낭독이 꺼진 상태에서 듣기 버튼으로 읽는 답변은 "읽기 좋은 대사" 규칙 없이 만들어져 괄호 지문이 소리로 읽힐 수 있다. 낭독 직전 정리는 공용 `shared/lib/natural-browser-speech.ts`를 고치는 일이라 이 변경에서 하지 않았다 |
 | 감정·말투 반영 | 하지 않음. 캐릭터별 높낮이·속도 외에 감정에 따라 소리를 바꾸지 않는다 |
 | 낭독 진행 위치 표시 | 하지 않음. 지금 읽는 문장을 화면에 강조하지 않는다 |

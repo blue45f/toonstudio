@@ -1,7 +1,7 @@
 /**
  * 회차 간 시간·장소 연속성 타임라인 장착 표면.
  *
- * 프로젝트별 회차 시간·장소 태그를 로컬 스토리지에 영속하고,
+ * 프로젝트별 회차 시간·장소 태그를 Studio 로컬 SQLite/OPFS 저장소에 영속하고,
  * StudioEpisodeContinuityTimeline 으로 시간 역행·겹침·동시간 다른 장소 후보를 점검한다.
  */
 import { useEffect, useState } from "react";
@@ -13,13 +13,11 @@ import type {
   EpisodeTimePlaceTag,
 } from "./studio-episode-continuity-timeline";
 
-const STORAGE_KEY_PREFIX = "toonstudio:episode-continuity-tags:v1:";
+const CONTINUITY_KV_NAMESPACE = "studio-episode-continuity-v1";
 
-function readContinuityTags(projectId: string): readonly EpisodeTimePlaceTag[] {
-  if (typeof window === "undefined") return [];
+function parseContinuityTags(raw: string | null): readonly EpisodeTimePlaceTag[] {
+  if (!raw) return [];
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_KEY_PREFIX}${projectId}`);
-    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
@@ -34,16 +32,30 @@ function readContinuityTags(projectId: string): readonly EpisodeTimePlaceTag[] {
   }
 }
 
+async function readContinuityTags(projectId: string): Promise<readonly EpisodeTimePlaceTag[]> {
+  if (typeof window === "undefined") return [];
+  try {
+    const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+    const database = await acquireStudioLocalDatabase();
+    return parseContinuityTags(await database.kvGet(CONTINUITY_KV_NAMESPACE, projectId));
+  } catch {
+    return [];
+  }
+}
+
 function writeContinuityTags(
   projectId: string,
   tags: readonly EpisodeTimePlaceTag[],
 ): void {
   if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(`${STORAGE_KEY_PREFIX}${projectId}`, JSON.stringify(tags));
-  } catch {
-    // 저장 공간 부족 시 화면 상태만 유지한다.
-  }
+  void import("../studio-local-database-runtime")
+    .then(({ acquireStudioLocalDatabase }) => acquireStudioLocalDatabase())
+    .then((database) =>
+      database.kvSet(CONTINUITY_KV_NAMESPACE, projectId, JSON.stringify(tags)),
+    )
+    .catch(() => {
+      // 로컬 SQLite/OPFS를 사용할 수 없는 환경에서는 화면 상태만 유지한다.
+    });
 }
 
 export interface StudioEpisodeContinuitySurfaceProps {
@@ -61,9 +73,7 @@ export function StudioEpisodeContinuitySurface({
 }: StudioEpisodeContinuitySurfaceProps) {
   const t = useBilingual("StudioProjectStoryPlanning.continuityTimeline");
   const [open, setOpen] = useState(false);
-  const [tags, setTags] = useState<readonly EpisodeTimePlaceTag[]>(() =>
-    readContinuityTags(projectId),
-  );
+  const [tags, setTags] = useState<readonly EpisodeTimePlaceTag[]>([]);
   const [targetEpisodeId, setTargetEpisodeId] = useState<string>(
     episodes[0]?.episodeId ?? "",
   );
@@ -73,8 +83,15 @@ export function StudioEpisodeContinuitySurface({
   const [timeLabel, setTimeLabel] = useState("");
 
   useEffect(() => {
-    setTags(readContinuityTags(projectId));
+    let cancelled = false;
+    setTags([]);
     setTargetEpisodeId(episodes[0]?.episodeId ?? "");
+    void readContinuityTags(projectId).then((loaded) => {
+      if (!cancelled) setTags(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [projectId, episodes]);
 
   const effectiveEpisodeId =

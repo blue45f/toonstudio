@@ -9,7 +9,7 @@
  *  - 기능 찾기 Ctrl+K/⌘K/F1, 단축키 도움말 `?`: StudioCommandSearchHost, studio-page-shortcut-dispatcher
  *  - 기본 단축키 표: STUDIO_MANUAL.md "부록: 기본 단축키" (시험이 같은 표와 대조한다)
  *  - 대사 편집 Ctrl/⌘+Enter·Esc: StudioTextEditOverlay (`aria-keyshortcuts`)
- *  - 받아쓰기: studio-speech-dictation.ts, StudioDictationMicButton.tsx (어떤 화면에도 장착되지 않음)
+ *  - 받아쓰기: studio-speech-dictation.ts, StudioDictationMicButton.tsx (StudioLocalizationPanel 다국어 번역·대사 패널에 장착됨, 캔버스 인라인 대사 편집기에는 미장착)
  *  - 테마·화면 효과: theme-presets.ts, SettingsPage.tsx / Studio 설정: studio-app-settings-*.ts
  *  - 대체 텍스트·읽기 순서: StudioPublicationRightsControls, creator-community-publication-contract,
  *    studio-export-preflight, StudioExportPanel
@@ -110,10 +110,10 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = Object.freeze([
   {
     id: "dictation",
     title: text("말로 대사 입력하기", "Dictate dialogue by voice"),
-    status: "planned",
+    status: "partial",
     summary: text(
-      "브라우저의 음성 인식으로 말풍선 대사를 받아쓰는 부품이 만들어져 있어요. 다만 2026-10-16 기준으로 ‘말로 입력’ 버튼은 아직 편집 화면에 연결되지 않았어요. 아래는 연결되었을 때의 동작과 한계예요.",
-      "A part that dictates speech-bubble dialogue with the browser's speech recognition has been built. As of 2026-10-16, though, its Dictate button is not wired into the editor yet. Below is how it behaves once connected, and its limits.",
+      "브라우저의 음성 인식으로 원문 대사를 받아쓰는 ‘말로 입력’ 버튼이 Studio 다국어 번역·대사 패널에 연결되어 있어요(2026-10-16 기준 캔버스 말풍선 직접 편집창에는 아직 연결되지 않았어요). 지원 브라우저와 동작의 한계는 아래와 같아요.",
+      "The Dictate button powered by browser speech recognition is wired into Studio's localization and dialogue panel (as of 2026-10-16, it is not wired into the on-canvas speech-bubble inline editor yet). Supported browsers and limits are listed below.",
     ),
     points: [
       {

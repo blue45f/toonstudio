@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -46,7 +46,6 @@ export function StudioProductionHubPage(props: {
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
   const scopeResolution = useMemo(() => resolveStudioProductionScope(location), [location]);
   const projectRoleKey = scopeResolution.valid ? scopeResolution.scope.key : "draft";
   const externalReviewEntry = useMemo(
@@ -132,28 +131,9 @@ export function StudioProductionHubPage(props: {
       ) : null}
       <StudioProductionHubPageV2 {...props} />
       <div className="mx-auto max-w-[1920px] px-3 pb-6 sm:px-5">
-        <details
-          data-testid="studio-production-role-switcher-disclosure"
-          className="mt-4 rounded-2xl border border-line bg-panel p-4"
-          onToggle={(event) => {
-            if (event.currentTarget.open) setRoleSwitcherOpen(true);
-          }}
-        >
-          <summary
-            onClick={() => setRoleSwitcherOpen(true)}
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <span>프로젝트 작업 역할 · 알림 강도 전환</span>
-            <span className="font-mono text-xs text-fg-3">개인 작업 모드</span>
-          </summary>
-          {roleSwitcherOpen ? (
-            <div className="mt-4 border-t border-line pt-4">
-              <Suspense fallback={<p role="status" className="text-xs text-fg-2">역할 전환 패널을 여는 중…</p>}>
-                <LazyStudioProductionRoleSwitcherSection projectKey={projectRoleKey} />
-              </Suspense>
-            </div>
-          ) : null}
-        </details>
+        <Suspense fallback={null}>
+          <LazyStudioProductionRoleSwitcherSection projectKey={projectRoleKey} />
+        </Suspense>
       </div>
     </PreserveLinkQueryParams>
   );

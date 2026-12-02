@@ -120,18 +120,18 @@ describe("상태 표시의 정직함", () => {
     const statusById = Object.fromEntries(GUIDE_SECTIONS.map((section) => [section.id, section.status]));
     expect(statusById).toEqual({
       keyboard: "partial",
-      dictation: "planned",
+      dictation: "partial",
       display: "partial",
       readers: "partial",
       listen: "partial",
     });
     const dictation = GUIDE_SECTIONS.find((section) => section.id === "dictation");
-    expect(dictation?.summary.ko).toContain("연결되지 않았");
-    expect(dictation?.summary.en).toContain("not wired");
+    expect(dictation?.summary.ko).toContain("다국어 번역·대사 패널");
+    expect(dictation?.summary.en).toContain("localization and dialogue panel");
     expect(dictation?.summary.ko).toContain(ACCESSIBLE_WEBTOON_GUIDE_VERIFIED_AT);
   });
 
-  it("받아쓰기 버튼이 어떤 화면에도 장착되지 않은 현재 사실과 어긋나지 않는다 — 장착되면 가이드 상태를 고쳐야 한다", () => {
+  it("받아쓰기 버튼 장착 화면 목록이 현재 가이드 설명과 어긋나지 않는다 — 장착 화면이 바뀌면 가이드 상태를 고쳐야 한다", () => {
     const componentFile = join(WEB_SRC, "domains/creator/lettering/StudioDictationMicButton.tsx");
     // 주석·문서의 이름 언급이 아니라 실제 가져오기(정적 import, 동적 import)만 찾는다.
     const importsMicButton = /(?:from\s*|import\s*\(\s*)["'][^"']*StudioDictationMicButton["']/u;
@@ -150,9 +150,11 @@ describe("상태 표시의 정직함", () => {
     };
     walk(WEB_SRC);
     expect(
-      importers,
-      "받아쓰기 버튼이 화면에 장착됐다 — accessible-webtoon-guide.ts의 dictation 구간 상태(planned)와 문구, docs/features/character-chat-voice-accessibility-guide.md를 갱신하세요.",
-    ).toEqual([]);
+      importers.sort(),
+      "받아쓰기 버튼 장착 화면이 바뀌었다 — accessible-webtoon-guide.ts의 dictation 구간 상태·문구와 docs/features/character-chat-voice-accessibility-guide.md를 갱신하세요.",
+    ).toEqual([
+      "domains/creator/studio-shell/StudioLocalizationPanel.tsx",
+    ]);
   });
 });
 
