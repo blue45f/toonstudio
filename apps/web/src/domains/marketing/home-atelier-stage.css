@@ -479,6 +479,153 @@
   line-height: 1.6;
 }
 
+/* ── 내 역할 선택 → 3초 맞춤 첫 화면 나침반 ──────────────────────────── */
+.atelier-role-compass {
+  display: grid;
+  gap: 0.65rem;
+  margin-block: 0.9rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.125rem;
+  border: 1px solid color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 28%, var(--color-line));
+  background:
+    linear-gradient(
+      140deg,
+      color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 8%, var(--color-panel)),
+      var(--color-card) 72%
+    );
+}
+
+.atelier-role-compass-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.atelier-role-compass-label {
+  font-size: 0.78rem;
+  font-weight: 750;
+  color: var(--color-fg);
+  word-break: keep-all;
+}
+
+.atelier-role-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.atelier-role-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.38rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  word-break: keep-all;
+  transition:
+    background-color var(--motion-fast, 140ms) var(--ease-out-expo, ease-out),
+    border-color var(--motion-fast, 140ms) var(--ease-out-expo, ease-out),
+    color var(--motion-fast, 140ms) var(--ease-out-expo, ease-out),
+    transform var(--motion-fast, 140ms) var(--ease-out-expo, ease-out);
+}
+
+.atelier-role-pill:hover {
+  border-color: var(--color-line-strong);
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
+.atelier-role-pill[aria-pressed="true"] {
+  border-color: var(--spectrum-domain-pigment, var(--color-accent));
+  background: var(--spectrum-domain-pigment, var(--color-accent));
+  color: var(--spectrum-domain-pigment-on, var(--color-on-accent));
+}
+
+.atelier-role-compass-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid color-mix(in oklch, var(--color-line) 75%, transparent);
+}
+
+.atelier-role-compass-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--color-fg-2);
+  word-break: keep-all;
+}
+
+.atelier-role-compass-summary strong {
+  color: var(--color-fg);
+  font-weight: 800;
+}
+
+.atelier-role-compass-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.atelier-role-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-height: 44px;
+  padding: 0.46rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.atelier-role-primary:hover {
+  background: var(--color-accent-2, var(--color-accent));
+}
+
+.atelier-role-guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.46rem 0.82rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+  word-break: keep-all;
+}
+
+.atelier-role-guide:hover {
+  border-color: var(--color-fg-2);
+  background: var(--color-raised);
+}
+
 .atelier-journey-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

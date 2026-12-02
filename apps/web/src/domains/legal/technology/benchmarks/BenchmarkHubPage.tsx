@@ -20,6 +20,7 @@ import {
 
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -152,6 +153,77 @@ export function BenchmarkHubPage() {
           </div>
         </dl>
       </header>
+
+      <PageMotionExplainerBanner
+        id="benchmarks-motion-guide"
+        locale={locale}
+        domain="market"
+        className="mt-8 sm:mt-10"
+        heading={
+          locale === "en"
+            ? "Inspect 5 granular tool benchmarks with real codebase paths"
+            : "5대 영역 1:1 벤치마크와 실제 코드 근거를 3단계로 확인하세요"
+        }
+        summary={
+          locale === "en"
+            ? "Compare brushes, filters, realtime collaboration, 3D staging, and AI assist side by side—including candid limits and competitor strengths."
+            : "브러시·필터·협업·3D·AI 보조 항목마다 비교 도구를 직접 고르고, 실제 저장소 파일 경로와 정직한 한계까지 펼쳐 확인할 수 있습니다."
+        }
+        steps={
+          locale === "en"
+            ? [
+                {
+                  id: "pick-domain",
+                  label: "Pick 1 of 5 suites",
+                  detail: "Choose brushes, filters, collaboration, 3D/CAD, or AI assist.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "toggle-tools",
+                  label: "Toggle tool columns",
+                  detail: "Filter sub-groups and compare specific tools side by side.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "verify-code",
+                  label: "Verify repo paths",
+                  detail: "Expand any row to inspect unit-tested codebase evidence and limits.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+            : [
+                {
+                  id: "pick-domain",
+                  label: "5대 영역 선택",
+                  detail: "브러시·필터·실시간 협업·3D 배경·AI 보조 중 궁금한 분야를 고릅니다.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "toggle-tools",
+                  label: "비교 툴 열 필터",
+                  detail: "원하는 비교 도구 열만 켜고 끄며 현재 지원 수준을 대조합니다.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "verify-code",
+                  label: "저장소 코드 근거",
+                  detail: "행마다 자동 검증되는 코드 경로와 정직한 제약을 직접 확인합니다.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+        }
+        cta={{
+          label: locale === "en" ? "Explore 5 benchmark suites" : "영역별 1:1 벤치마크 보기",
+          href: "#benchmark-suites-heading",
+        }}
+        videoSrc="/brand/page-guides/benchmarks-verify.mp4"
+        posterSrc="/brand/atelier-editorial/pose-studio-character-card.webp"
+        posterAlt={
+          locale === "en"
+            ? "4-second guide showing how to navigate 5 code-grounded benchmark suites"
+            : "5대 기술 벤치마크 비교와 코드 근거 검증 흐름을 보여 주는 4초 안내 영상"
+        }
+      />
 
       {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
       <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />

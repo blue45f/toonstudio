@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { SectionArt } from "@/shared/components/section-art";
 
 import { ManualArticleView } from "./ManualArticleView";
@@ -192,7 +193,62 @@ export function StudioManualPage() {
                 suggestions={MANUAL_SUGGESTED_QUERIES}
               />
             ) : !articleId ? (
-              <ManualHomeView onNavigate={navigateDocument} />
+              <>
+                <PageMotionExplainerBanner
+                  id="manual-motion-guide"
+                  locale={language.startsWith("en") ? "en" : "ko"}
+                  domain="draw"
+                  className="manual-no-print mb-6"
+                  heading={bt(
+                    "막힌 조작법을 4초 흐름으로 보고 바로 원고로 이어가세요",
+                    "Preview key studio workflows in 4 seconds and jump straight back to your page",
+                  )}
+                  summary={bt(
+                    "단축키 검색, 직군별 실전 활용 가이드, 완성 1컷 4겹 벗겨보기를 순서대로 훑어보면 필요한 조작법만 빠르게 찾을 수 있습니다.",
+                    "Search tools with `/`, switch across creator role playbooks, and peel the 4-layer panel breakdown to find exact controls fast.",
+                  )}
+                  steps={[
+                    {
+                      id: "manual-search",
+                      label: bt("키워드 즉시 검색", "Instant `/` search"),
+                      detail: bt(
+                        "키보드 `/`를 눌러 브러시·말풍선·OST·내보내기 문서를 바로 찾습니다.",
+                        "Press `/` anywhere to filter brush, lettering, OST, or export guides immediately.",
+                      ),
+                      previewTimeSec: 0,
+                    },
+                    {
+                      id: "manual-xray",
+                      label: bt("4겹 컷 분해 보기", "4-layer panel X-Ray"),
+                      detail: bt(
+                        "3D 구도·선화·채색·말풍선 레이어가 한 컷으로 합쳐지는 순서를 직접 벗겨 봅니다.",
+                        "Peel 3D framing, ink, color, and lettering layers to see how one finished panel comes together.",
+                      ),
+                      previewTimeSec: 1.4,
+                    },
+                    {
+                      id: "manual-deeplink",
+                      label: bt("도구 바로 실행", "Deep-link to tool"),
+                      detail: bt(
+                        "각 문서의 바로가기로 해당 작업실에 들어가고 끝나면 매뉴얼로 바로 복귀합니다.",
+                        "Open the exact studio tool from any guide section with return context preserved.",
+                      ),
+                      previewTimeSec: 2.8,
+                    },
+                  ]}
+                  cta={{
+                    label: bt("첫 컷 시작 문서 보기", "Read first-panel guide"),
+                    href: "/studio/manual/getting-started",
+                  }}
+                  videoSrc="/brand/page-guides/studio-manual.mp4"
+                  posterSrc="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+                  posterAlt={bt(
+                    "스튜디오 사용자 매뉴얼 검색과 4겹 컷 분해를 보여 주는 4초 안내 영상",
+                    "4-second guide showing manual search and 4-layer panel walkthrough",
+                  )}
+                />
+                <ManualHomeView onNavigate={navigateDocument} />
+              </>
             ) : article ? (
               <ManualArticleView article={article} />
             ) : (

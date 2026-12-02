@@ -108,4 +108,30 @@ describe("HomeVisualJourneyStrip — 4단계 시각 제작 순서 가이드", ()
     );
     expect(document.body.textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("내 역할 선택 나침반 5종이 역할별 첫 작업실·가이드 링크와 4단계 순서를 즉시 맞춘다", () => {
+    render(
+      <MemoryRouter>
+        <HomeVisualJourneyStrip />
+      </MemoryRouter>,
+    );
+
+    const roleGroup = screen.getByRole("group", { name: "창작 역할별 맞춤 첫 화면 선택" });
+    expect(within(roleGroup).getAllByRole("button")).toHaveLength(5);
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "글·스토리" }));
+    expect(screen.getByRole("link", { name: "이야기·대사 먼저 잡기" }).getAttribute("href")).toBe("/create?intent=my-story");
+    expect(screen.getByRole("link", { name: "AI·MCP 연동 보기" }).getAttribute("href")).toBe("/integrations");
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "선화·채색" }));
+    expect(screen.getByRole("link", { name: "선화·채색 캔버스 열기" }).getAttribute("href")).toBe("/studio/canvas");
+    expect(screen.getByRole("link", { name: "보조 기기·단축키 허브" }).getAttribute("href")).toBe("/devices");
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "3D 배경" }));
+    expect(screen.getByRole("link", { name: "3D 배경 스튜디오 열기" }).getAttribute("href")).toBe("/studio/bg3d");
+    expect(screen.getByRole("link", { name: "3D·브러시 벤치마크" }).getAttribute("href")).toBe("/about/technology/benchmarks");
+
+    fireEvent.click(within(roleGroup).getByRole("button", { name: "PD" }));
+    expect(screen.getByRole("link", { name: "제작 관리·검수 열기" }).getAttribute("href")).toBe("/production");
+  });
 });

@@ -1,4 +1,16 @@
-import { ArrowRight, Box, Check, Compass, MessageSquareText, Palette, PenTool } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Box,
+  Check,
+  Compass,
+  Feather,
+  Layers,
+  MessageSquareText,
+  Palette,
+  PenTool,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
@@ -198,22 +210,156 @@ const VISUAL_JOURNEY_STEPS: readonly VisualJourneyStep[] = [
   },
 ];
 
+interface CreatorRoleCompassPreset {
+  readonly id: "solo" | "writer" | "artist" | "bg3d" | "pd";
+  readonly stepIndex: 0 | 1 | 2 | 3;
+  readonly domain: "draw" | "character" | "3d" | "collab";
+  readonly icon: typeof Compass;
+  readonly starterHref: string;
+  readonly guideHref: string;
+  readonly ko: {
+    readonly label: string;
+    readonly summary: string;
+    readonly starterLabel: string;
+    readonly guideLabel: string;
+  };
+  readonly en: {
+    readonly label: string;
+    readonly summary: string;
+    readonly starterLabel: string;
+    readonly guideLabel: string;
+  };
+}
+
+const CREATOR_ROLE_COMPASS: readonly CreatorRoleCompassPreset[] = [
+  {
+    id: "solo",
+    stepIndex: 1,
+    domain: "draw",
+    icon: Feather,
+    starterHref: "/studio/new?lane=blank",
+    guideHref: "/studio/manual",
+    ko: {
+      label: "1인 작가",
+      summary: "콘티부터 선화·채색·말풍선까지 한 화면에서 끊김 없이 1화를 끝내세요.",
+      starterLabel: "빈 원고로 바로 시작",
+      guideLabel: "사용자 매뉴얼 보기",
+    },
+    en: {
+      label: "Solo creator",
+      summary: "Take an entire episode from rough panel to ink, color, and lettering in one place.",
+      starterLabel: "Start on a blank page",
+      guideLabel: "Open user guide",
+    },
+  },
+  {
+    id: "writer",
+    stepIndex: 3,
+    domain: "character",
+    icon: BookOpen,
+    starterHref: "/create?intent=my-story",
+    guideHref: "/integrations",
+    ko: {
+      label: "글·스토리",
+      summary: "인물 설정과 회차 대사를 먼저 정리해 콘티와 말풍선으로 바로 이어 보세요.",
+      starterLabel: "이야기·대사 먼저 잡기",
+      guideLabel: "AI·MCP 연동 보기",
+    },
+    en: {
+      label: "Story & script",
+      summary: "Outline characters, beats, and dialogue first, then flow right into balloons.",
+      starterLabel: "Plan story & dialogue",
+      guideLabel: "See AI & MCP guides",
+    },
+  },
+  {
+    id: "artist",
+    stepIndex: 2,
+    domain: "draw",
+    icon: Layers,
+    starterHref: "/studio/canvas",
+    guideHref: "/devices",
+    ko: {
+      label: "선화·채색",
+      summary: "손떨림 보정 G펜·밑색 채우기·보조 기기 단축키로 작화 속도를 끌어올리세요.",
+      starterLabel: "선화·채색 캔버스 열기",
+      guideLabel: "보조 기기·단축키 허브",
+    },
+    en: {
+      label: "Ink & color",
+      summary: "Focus on stabilized G-pen ink, clean flat fills, and companion shortcuts.",
+      starterLabel: "Open drawing canvas",
+      guideLabel: "Multi-device hub",
+    },
+  },
+  {
+    id: "bg3d",
+    stepIndex: 0,
+    domain: "3d",
+    icon: Box,
+    starterHref: "/studio/bg3d",
+    guideHref: "/about/technology/benchmarks",
+    ko: {
+      label: "3D 배경",
+      summary: "실내·거리 3D 공간을 돌려 카메라 눈높이와 투시를 고정한 뒤 선화로 넘기세요.",
+      starterLabel: "3D 배경 스튜디오 열기",
+      guideLabel: "3D·브러시 벤치마크",
+    },
+    en: {
+      label: "3D sets",
+      summary: "Orbit room or street sets to lock camera framing and project crisp lineart.",
+      starterLabel: "Open 3D backgrounds",
+      guideLabel: "Inspect benchmarks",
+    },
+  },
+  {
+    id: "pd",
+    stepIndex: 3,
+    domain: "collab",
+    icon: Users,
+    starterHref: "/production",
+    guideHref: "/integrations",
+    ko: {
+      label: "PD",
+      summary: "원고 위 핀 피드백과 회차 일정, 출고 전 라이선스 점검을 한눈에 관리하세요.",
+      starterLabel: "제작 관리·검수 열기",
+      guideLabel: "출고·연동 안내",
+    },
+    en: {
+      label: "Editor / PD",
+      summary: "Track pinned redlines, episode schedules, and pre-export license checks together.",
+      starterLabel: "Open production desk",
+      guideLabel: "Integrations & export",
+    },
+  },
+];
+
 /**
  * 첫 방문자가 3초 안에 "무슨 기능이고 어떤 순서로 쓰는지" 이해하고 바로 진입하는 4단계 시각 가이드.
  */
 export function HomeVisualJourneyStrip() {
   const bi = useBilingualLocalizer("domains.marketing.HomeVisualJourneyStrip");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [activeRoleId, setActiveRoleId] = useState<CreatorRoleCompassPreset["id"]>("solo");
   const { triggerRipple } = useTactileRipple();
 
   const activeStep = VISUAL_JOURNEY_STEPS[activeIndex] ?? VISUAL_JOURNEY_STEPS[0];
   const nextIndex = (activeIndex + 1) % VISUAL_JOURNEY_STEPS.length;
   const nextStep = VISUAL_JOURNEY_STEPS[nextIndex] ?? VISUAL_JOURNEY_STEPS[0];
+  const activeRole =
+    CREATOR_ROLE_COMPASS.find((role) => role.id === activeRoleId) ?? CREATOR_ROLE_COMPASS[0];
 
   const selectStep = (index: number) => {
     if (index === activeIndex) return;
     startSafeViewTransition(() => {
       setActiveIndex(index);
+    });
+  };
+
+  const selectRole = (role: CreatorRoleCompassPreset) => {
+    startSafeViewTransition(() => {
+      setActiveRoleId(role.id);
+      setActiveIndex(role.stepIndex);
     });
   };
 
@@ -241,6 +387,67 @@ export function HomeVisualJourneyStrip() {
             "Select any step below to see what happens next and jump straight into that tool.",
           )}
         </p>
+      </div>
+
+      <div
+        className="atelier-role-compass"
+        data-role-compass="true"
+        data-active-role={activeRole.id}
+        data-spectrum-domain={activeRole.domain}
+      >
+        <div className="atelier-role-compass-head">
+          <span className="atelier-role-compass-label">
+            {bi("내 역할 선택 → 3초 맞춤 첫 화면", "Pick your role → tailored first screen")}
+          </span>
+          <div
+            className="atelier-role-pills"
+            role="group"
+            aria-label={bi("창작 역할별 맞춤 첫 화면 선택", "Choose your creator role")}
+          >
+            {CREATOR_ROLE_COMPASS.map((role) => {
+              const RoleIcon = role.icon;
+              const pressed = role.id === activeRole.id;
+              return (
+                <button
+                  key={role.id}
+                  type="button"
+                  className="atelier-role-pill fx-press min-h-11"
+                  aria-pressed={pressed}
+                  data-role-pill={role.id}
+                  onClick={() => selectRole(role)}
+                >
+                  <RoleIcon size={14} aria-hidden="true" />
+                  <span>{bi(role.ko.label, role.en.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="atelier-role-compass-card">
+          <p className="atelier-role-compass-summary">
+            <strong>{bi(activeRole.ko.label, activeRole.en.label)}</strong>
+            <span>{bi(activeRole.ko.summary, activeRole.en.summary)}</span>
+          </p>
+          <div className="atelier-role-compass-links">
+            <Link
+              href={activeRole.starterHref}
+              className="atelier-role-primary fx-press min-h-11"
+              data-role-starter-link={activeRole.id}
+              onPointerDown={triggerRipple}
+            >
+              <span>{bi(activeRole.ko.starterLabel, activeRole.en.starterLabel)}</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <Link
+              href={activeRole.guideHref}
+              className="atelier-role-guide fx-press min-h-11"
+              data-role-guide-link={activeRole.id}
+            >
+              <span>{bi(activeRole.ko.guideLabel, activeRole.en.guideLabel)}</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
       <ol

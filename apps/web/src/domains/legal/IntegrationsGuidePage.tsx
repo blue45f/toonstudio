@@ -14,6 +14,7 @@ import {
 import { useCallback, useId, useState, type KeyboardEvent } from "react";
 
 import { PageShell } from "@/shared/components/layout/PageShell";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -182,6 +183,76 @@ export function IntegrationsGuidePage() {
           ))}
         </div>
       </header>
+
+      <PageMotionExplainerBanner
+        id="integrations-motion-guide"
+        locale={ko ? "ko" : "en"}
+        domain="3d"
+        heading={
+          ko
+            ? "외부 AI 클라이언트·로컬 GPU·파일 왕복을 3단계로 연결하세요"
+            : "Connect AI clients, local GPU, and file roundtrips in 3 steps"
+        }
+        summary={
+          ko
+            ? "복잡한 환경 설정을 외우지 않아도 클라이언트별 MCP 스니펫 복사, 내 PC Ollama 연결, PSD·GLB 왕복 규격을 한 화면에서 순서대로 따라갈 수 있습니다."
+            : "Copy client-ready MCP snippets, pair your local PC Ollama runtime, and inspect PSD/GLB roundtrip rules from one structured screen."
+        }
+        steps={
+          ko
+            ? [
+                {
+                  id: "mcp-copy",
+                  label: "MCP 스니펫 복사",
+                  detail: "Claude Desktop·Cursor·Antigravity용 격리 MCP 설정을 한 번에 복사합니다.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "local-gpu",
+                  label: "로컬 GPU·스킬",
+                  detail: "내 PC 유휴 GPU와 Ollama로 추가 과금 없이 보조 작업을 돌립니다.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "roundtrip",
+                  label: "PSD·GLB 왕복",
+                  detail: "원본 레이어와 라이선스 출처(Rights BOM)를 지킨 채 외부 툴과 주고받습니다.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+            : [
+                {
+                  id: "mcp-copy",
+                  label: "Copy MCP config",
+                  detail: "Copy isolated STDIO MCP snippets for Claude Desktop, Cursor, or Antigravity.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "local-gpu",
+                  label: "Local GPU & skill",
+                  detail: "Run local Ollama inference and official Agent Skills on your idle PC GPU.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "roundtrip",
+                  label: "PSD & GLB roundtrip",
+                  detail: "Exchange layered PSD, CLIP, GLB, and VRM files while preserving Rights BOM.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+        }
+        cta={{
+          label: ko ? "연동 설정 탭으로 내려가기" : "Jump to integration tabs",
+          href: "#integrations-tabs-heading",
+        }}
+        videoSrc="/brand/page-guides/integrations-mcp.mp4"
+        posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+        posterAlt={
+          ko
+            ? "MCP·CLI·로컬 GPU 연동 흐름을 보여 주는 4초 안내 영상"
+            : "4-second visual guide showing MCP, CLI, and local GPU setup flow"
+        }
+      />
 
       {/* Live status feedback for screen readers & visual toast pill */}
       <div

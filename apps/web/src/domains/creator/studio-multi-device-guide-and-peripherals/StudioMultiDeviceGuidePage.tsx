@@ -11,6 +11,7 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
 
@@ -546,6 +547,38 @@ export function StudioMultiDeviceGuidePage({
             })}
           </div>
         </section>
+
+        <PageMotionExplainerBanner
+          id="devices-motion-guide"
+          locale="ko"
+          domain="collab"
+          heading="보조 기기 지원 확인부터 가상 단축키 시험까지 바로 해 보세요"
+          summary="권한 팝업 없이 현재 브라우저 호환성을 점검하고, 장비가 없어도 QR 폰 팔레트·풋 페달·MIDI 다이얼 반응을 즉시 시험할 수 있습니다."
+          steps={[
+            {
+              id: "probe",
+              label: "브라우저 자동 점검",
+              detail: "Safari·Chrome·iPadOS 환경에서 바로 쓸 수 있는 기기 5종을 권한 요청 없이 표시합니다.",
+              previewTimeSec: 0,
+            },
+            {
+              id: "sandbox",
+              label: "가상 페달·다이얼",
+              detail: "가상 풋 페달과 MIDI 노브로 펜·지우개 전환과 불투명도 조절 감각을 맞춥니다.",
+              previewTimeSec: 1.4,
+            },
+            {
+              id: "companion",
+              label: "폰·워치·로컬 GPU",
+              detail: "QR 폰 리모컨, 워치 크라운, 내 집 PC 유휴 GPU까지 한 작업실 흐름으로 잇습니다.",
+              previewTimeSec: 2.8,
+            },
+          ]}
+          cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
+          videoSrc="/brand/page-guides/multi-device-watch.mp4"
+          posterSrc="/brand/atelier-editorial/studio-live-collab-desk.webp"
+          posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
+        />
 
         <HomeGpuLocalAiOffloadCard />
 
