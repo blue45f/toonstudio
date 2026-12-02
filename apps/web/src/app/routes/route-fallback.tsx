@@ -9,6 +9,9 @@ import {
   type RouteSilhouetteFamily,
 } from "@/shared/components/route-silhouette";
 
+import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
+import { isStudioRoutePathname } from "@/domains/creator/studio-workspace-route";
+
 import {
   defineBilingualText,
   translateBilingualValueForActiveLocale,
@@ -27,6 +30,16 @@ function routeSilhouetteFamily(pathname: string): RouteSilhouetteFamily | null {
   const path = trimTrailingSlashes(pathname) || "/";
   if (path === "/studio/space" || /^\/studio\/p\/[^/]+\/space(?:\/.*)?$/u.test(path)) {
     return "virtual-space";
+  }
+  // 명시 경로는 스튜디오 라우트 해석보다 먼저 본다 — /studio/poser는 편집기
+  // 표면 패턴에도 걸리지만 실제 페이지는 포저 단독 진입이라 poser 실루엣이 맞다.
+  if (path === "/create") return "create";
+  if (path === "/studio/new") return "create-wizard";
+  if (path === "/studio/poser") return "poser";
+  if (path === "/pricing") return "pricing";
+  if (path === "/community" || path.startsWith("/community/")) return "community";
+  if (isStudioRoutePathname(path) && resolveStudioRoute({ pathname: path, search: "" }).kind === "editor") {
+    return "editor";
   }
   if (path === "/home") return "studio-home";
   if (path === "/learn" || path.startsWith("/learn/")) return "learn";

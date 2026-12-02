@@ -6,7 +6,13 @@ export type RouteSilhouetteFamily =
   | "market"
   | "fortune"
   | "catalog-grid"
-  | "catalog-rank";
+  | "catalog-rank"
+  | "create"
+  | "create-wizard"
+  | "poser"
+  | "pricing"
+  | "community"
+  | "editor";
 
 /**
  * 페이지 실루엣 스켈레톤 공용 규격 (R9, 2026-10-07 규격화).
@@ -370,6 +376,244 @@ function CatalogRankSilhouette() {
   );
 }
 
+/**
+ * 시작 시트(/create) 실루엣: 제목 + 추천 카드 2개 + 최근 작업 패널 + 4단계 흐름 줄.
+ * CreateStartPage의 첫 화면 골격(선택 그리드 2열·최근 작업·단계 안내)을 따른다.
+ */
+function CreateSilhouette() {
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-col gap-3">
+        <span className="skeleton h-3 w-24" />
+        <span className="skeleton h-9 w-2/3 max-w-md" />
+        <span className="skeleton h-4 w-1/2 max-w-sm opacity-80" />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {range(2).map((index) => (
+          <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel p-4">
+            <span className="skeleton block h-5 w-1/2" />
+            <span className="skeleton mt-2 block h-3.5 w-4/5 opacity-80" />
+            <span className="skeleton mt-4 block aspect-[16/9] w-full rounded-xl" />
+            <span className="skeleton mt-4 block h-11 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border border-line bg-panel p-4">
+        <span className="skeleton block h-5 w-32" />
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+          {range(3).map((index) => (
+            <span key={index} className="skeleton block h-16 w-full rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-2">
+        {range(4).map((index) => (
+          <span key={index} className="skeleton h-9 flex-1 rounded-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 생성 마법사(/studio/new) 실루엣: 단계 표시 + 형식 카드 2열 + 치수 줄 + 템플릿 3열 + 하단 행동 줄.
+ * StudioModeProjectCreatePage의 양식 골격을 따른다.
+ */
+function CreateWizardSilhouette() {
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-col gap-3">
+        <span className="skeleton h-3 w-24" />
+        <span className="skeleton h-9 w-2/3 max-w-md" />
+        <span className="skeleton h-4 w-1/2 max-w-sm opacity-80" />
+      </div>
+      <div className="flex gap-2">
+        {range(3).map((index) => (
+          <span key={index} className="skeleton h-9 w-28 rounded-full" />
+        ))}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {range(4).map((index) => (
+          <div key={index} className="rounded-2xl border border-line bg-panel p-4">
+            <span className="skeleton block h-5 w-1/2" />
+            <span className="skeleton mt-2 block h-3.5 w-4/5 opacity-80" />
+            <span className="skeleton mt-3 block h-10 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <span className="skeleton block h-12 w-full rounded-xl" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {range(6).map((index) => (
+          <span key={index} className="skeleton block aspect-[4/3] w-full rounded-xl" />
+        ))}
+      </div>
+      <div className="flex justify-end gap-2">
+        <span className="skeleton h-11 w-28 rounded-xl opacity-80" />
+        <span className="skeleton h-11 w-36 rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 포저(/studio/poser) 실루엣: 풀뷰포트 무대 + 우측 조절 패널 + 하단 렌즈·관절 바.
+ * StudioPoserPage의 첫 화면 골격(3D 뷰포트 + 워크벤치 패널)을 따른다.
+ */
+function PoserSilhouette() {
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="overflow-hidden rounded-3xl border border-line bg-panel p-4">
+          <span className="skeleton block aspect-[16/10] w-full rounded-2xl" />
+          <div className="mt-4 flex gap-2">
+            {range(3).map((index) => (
+              <span key={index} className="skeleton h-9 w-24 rounded-full" />
+            ))}
+          </div>
+        </div>
+        <div className="rounded-3xl border border-line bg-panel p-4">
+          <span className="skeleton block h-5 w-2/3" />
+          <div className="mt-4 grid gap-3">
+            {range(4).map((index) => (
+              <div key={index} className="grid gap-2">
+                <span className="skeleton h-3.5 w-1/3 opacity-80" />
+                <span className="skeleton block h-9 w-full rounded-xl" />
+              </div>
+            ))}
+          </div>
+          <span className="skeleton mt-4 block h-11 w-full rounded-xl" />
+        </div>
+      </div>
+      <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center gap-2 rounded-2xl border border-line bg-panel px-3 py-2">
+        {range(5).map((index) => (
+          <span key={index} className="skeleton h-9 w-20 rounded-lg" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 요금제(/pricing) 실루엣: 제목 + 플랜 카드 4열 + 비교표 행 + 하단 안내.
+ * pricing-page의 골격(4개 플랜 카드·비교 영역)을 따른다.
+ */
+function PricingSilhouette() {
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className="skeleton h-3.5 w-28" />
+        <span className="skeleton h-9 w-2/3 max-w-md" />
+        <span className="skeleton h-4 w-1/2 max-w-sm opacity-80" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {range(4).map((index) => (
+          <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel p-4">
+            <span className="skeleton block h-5 w-1/2" />
+            <span className="skeleton mt-3 block h-8 w-2/3" />
+            <span className="skeleton mt-2 block h-3.5 w-4/5 opacity-80" />
+            <div className="mt-4 grid gap-2">
+              {range(3).map((line) => (
+                <span key={line} className="skeleton block h-3.5 w-full opacity-80" />
+              ))}
+            </div>
+            <span className="skeleton mt-4 block h-11 w-full rounded-xl" />
+          </div>
+        ))}
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-panel p-4">
+        <span className="skeleton block h-5 w-40" />
+        <div className="mt-4 grid gap-2">
+          {range(5).map((index) => (
+            <span key={index} className="skeleton block h-9 w-full rounded-lg opacity-80" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 커뮤니티(/community) 실루엣: 제목 + 탭 줄 + 게시판 카드 4열 그리드 2단.
+ * CommunityPage의 첫 화면 골격(히어로 + 4열 카드 그리드)을 따른다.
+ */
+function CommunitySilhouette() {
+  return (
+    <div className="grid gap-5">
+      <div className="flex flex-col gap-3">
+        <span className="skeleton h-3 w-24" />
+        <span className="skeleton h-9 w-2/3 max-w-md" />
+        <span className="skeleton h-4 w-1/2 max-w-sm opacity-80" />
+      </div>
+      <div className="flex gap-2">
+        {range(4).map((index) => (
+          <span key={index} className="skeleton h-10 w-24 rounded-xl" />
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {range(4).map((index) => (
+          <div key={index} className="overflow-hidden rounded-xl border border-line bg-card">
+            <span className="skeleton block aspect-[16/10] w-full rounded-none" />
+            <div className="space-y-2 p-3.5">
+              <span className="skeleton block h-4 w-4/5" />
+              <span className="skeleton block h-3 w-2/5 opacity-80" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {range(4).map((index) => (
+          <div key={index} className="overflow-hidden rounded-xl border border-line bg-card">
+            <span className="skeleton block aspect-[16/10] w-full rounded-none" />
+            <div className="space-y-2 p-3.5">
+              <span className="skeleton block h-4 w-4/5" />
+              <span className="skeleton block h-3 w-2/5 opacity-80" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 편집기 진입 실루엣: 상단 메뉴 줄 + 좌 레일 + 중앙 캔버스 + 우 인스펙터 + 하단 바.
+ * 스튜디오 편집기 크롬의 골격(메뉴·레일·캔버스·인스펙터)을 따른다.
+ */
+function EditorSilhouette() {
+  return (
+    <div className="grid gap-3">
+      <div className="flex gap-1.5 overflow-hidden rounded-xl border border-line bg-panel px-3 py-2">
+        {range(10).map((index) => (
+          <span key={index} className="skeleton h-8 w-16 shrink-0 rounded-lg" />
+        ))}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[3.5rem_minmax(0,1fr)_16rem]">
+        <div className="hidden flex-col items-center gap-2 rounded-xl border border-line bg-panel py-3 lg:flex">
+          {range(6).map((index) => (
+            <span key={index} className="skeleton size-9 rounded-lg" />
+          ))}
+        </div>
+        <span className="skeleton block min-h-80 w-full rounded-2xl lg:min-h-[26rem]" />
+        <div className="hidden rounded-2xl border border-line bg-panel p-4 lg:block">
+          <span className="skeleton block h-5 w-2/3" />
+          <div className="mt-4 grid gap-3">
+            {range(4).map((index) => (
+              <div key={index} className="grid gap-2">
+                <span className="skeleton h-3.5 w-1/3 opacity-80" />
+                <span className="skeleton block h-9 w-full rounded-xl" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel px-3 py-2">
+        <span className="skeleton h-8 w-40 rounded-lg" />
+        <span className="skeleton h-8 w-28 rounded-lg opacity-80" />
+      </div>
+    </div>
+  );
+}
+
 export function RouteSilhouetteSkeleton({
   family,
   label,
@@ -397,6 +641,12 @@ export function RouteSilhouetteSkeleton({
         {family === "fortune" ? <FortuneSilhouette /> : null}
         {family === "catalog-grid" ? <CatalogGridSilhouette /> : null}
         {family === "catalog-rank" ? <CatalogRankSilhouette /> : null}
+        {family === "create" ? <CreateSilhouette /> : null}
+        {family === "create-wizard" ? <CreateWizardSilhouette /> : null}
+        {family === "poser" ? <PoserSilhouette /> : null}
+        {family === "pricing" ? <PricingSilhouette /> : null}
+        {family === "community" ? <CommunitySilhouette /> : null}
+        {family === "editor" ? <EditorSilhouette /> : null}
       </div>
       <span className="sr-only">{label}</span>
     </div>
