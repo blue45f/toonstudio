@@ -149,10 +149,13 @@ describe("local GPU & Ollama discovery", () => {
 describe("loopback GPU · Ollama bridge server security & real HTTP proxy", () => {
   it("enforces strict CORS origin allowlist and refuses non-loopback host binding", async () => {
     expect(isAllowedBridgeOrigin("https://www.toonstudio.cloud")).toBe(true);
-    expect(isAllowedBridgeOrigin("http://localhost:5173")).toBe(true);
-    expect(isAllowedBridgeOrigin("http://127.0.0.1:4173")).toBe(true);
+    // 기본값은 프로덕션 도메인만 허용하고 개발 Origin은 --allow-dev-origins 명시 시에만 허용
+    expect(isAllowedBridgeOrigin("http://localhost:5173")).toBe(false);
+    expect(isAllowedBridgeOrigin("http://127.0.0.1:4173")).toBe(false);
+    expect(isAllowedBridgeOrigin("http://localhost:5173", { allowDevOrigins: true })).toBe(true);
+    expect(isAllowedBridgeOrigin("http://127.0.0.1:4173", { allowDevOrigins: true })).toBe(true);
     expect(isAllowedBridgeOrigin("https://evil.example.com")).toBe(false);
-    expect(isAllowedBridgeOrigin("http://localhost.evil.com")).toBe(false);
+    expect(isAllowedBridgeOrigin("http://localhost.evil.com", { allowDevOrigins: true })).toBe(false);
     expect(isAllowedBridgeOrigin("https://www.toonstudio.cloud.evil.com")).toBe(false);
     expect(isAllowedBridgeOrigin("http://www.toonstudio.cloud")).toBe(false);
     expect(isAllowedBridgeOrigin("null")).toBe(false);
@@ -206,6 +209,7 @@ describe("loopback GPU · Ollama bridge server security & real HTTP proxy", () =
       port: 0,
       pairingCode: "TS-WXYZ-7892",
       ollamaBaseUrl: mockOllama.baseUrl,
+      allowDevOrigins: true,
       gpuDetector: () => ({
         detected: true,
         source: "nvidia-smi",
@@ -238,9 +242,29 @@ describe("loopback GPU · Ollama bridge server security & real HTTP proxy", () =
     expect(preflight.headers.get("access-control-allow-origin")).toBe("https://www.toonstudio.cloud");
     expect(preflight.headers.get("access-control-allow-private-network")).toBe("true");
 
-    // 3. Health endpoint returns pairingCode, GPU, Ollama models, zeroCost and NEVER leaks pairToken
-    const healthRes = await fetch(`${bridge.baseUrl}/v1/bridge/health`, {
+    // 3a. Unauthenticated health endpoint hides pairingCode and installed model inventory (fingerprinting prevention)
+    const unauthHealthRes = await fetch(`${bridge.baseUrl}/v1/bridge/health`, {
       headers: { Origin: "https://www.toonstudio.cloud" },
+    });
+    expect(unauthHealthRes.status).toBe(200);
+    const unauthHealthText = await unauthHealthRes.text();
+    expect(unauthHealthText).not.toContain(bridge.pairToken);
+    expect(unauthHealthText).not.toContain("TS-WXYZ-7892");
+    expect(unauthHealthText).not.toContain("qwen2.5:7b");
+    const unauthHealth = JSON.parse(unauthHealthText);
+    expect(unauthHealth).toMatchObject({
+      ok: true,
+      requiresAuth: true,
+      zeroCost: true,
+      gpuSummary: { detected: true, vendor: "nvidia" },
+    });
+
+    // 3b. Authenticated health endpoint returns pairingCode, GPU, Ollama models and NEVER leaks pairToken
+    const healthRes = await fetch(`${bridge.baseUrl}/v1/bridge/health`, {
+      headers: {
+        Origin: "https://www.toonstudio.cloud",
+        "X-ToonStudio-Pair-Token": bridge.pairToken,
+      },
     });
     expect(healthRes.status).toBe(200);
     const healthText = await healthRes.text();
@@ -248,6 +272,8 @@ describe("loopback GPU · Ollama bridge server security & real HTTP proxy", () =
     const health = JSON.parse(healthText);
     expect(health).toMatchObject({
       ok: true,
+      requiresAuth: false,
+      tokenVerified: true,
       pairingCode: "TS-WXYZ-7892",
       zeroCost: true,
       gpu: { name: "NVIDIA RTX 4080", vramMb: 16384 },

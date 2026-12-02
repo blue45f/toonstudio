@@ -73,8 +73,8 @@ describe("Studio AI provider resolution", () => {
     STUDIO_AI_FREE_CLOUDFLARE_CONFIRMED: "true",
   };
 
-  it("무료 풀은 확인된 외부 실시간 제공자만 품질 순서대로 노출한다", () => {
-    const freeEnv = {
+  it("무료 풀은 기본 원고 보호 모드에서 학습 비사용(Cloudflare·Groq)만 자동 호출하고 명시 동의 시 확장 풀을 순서대로 노출한다", () => {
+    const freeEnvBase = {
       NODE_ENV: "production",
       ...cloudflareFreeEnv,
       STUDIO_AI_FREE_PROVIDER_ORDER: "gemini,qwen,groq,sambanova,zai,mistral,cloudflare,openrouter,siliconflow",
@@ -96,6 +96,16 @@ describe("Studio AI provider resolution", () => {
       STUDIO_AI_FREE_OPENROUTER_MODEL: "openrouter/free",
       STUDIO_AI_FREE_SILICONFLOW_API_KEY: "siliconflow-free-key",
       STUDIO_AI_FREE_SILICONFLOW_CONFIRMED: "true",
+    };
+
+    // 기본 원고 보호 모드: 명시 동의 없이는 학습 비사용(groq, cloudflare)만 반환한다.
+    expect(resolveStudioAiProviders("auto", freeEnvBase).map(({ id }) => id)).toEqual(["groq", "cloudflare"]);
+    expect(resolveStudioAiProviders("gemini", freeEnvBase)).toEqual([]);
+    expect(resolveStudioAiProviders("qwen", freeEnvBase)).toEqual([]);
+
+    const freeEnv = {
+      ...freeEnvBase,
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
     };
 
     expect(resolveStudioAiProviders("auto", freeEnv).map(({ id, model }) => ({ id, model })))
@@ -198,6 +208,7 @@ describe("Studio AI provider resolution", () => {
   ])("폐기·유료 모델 %s를 지정하면 Cloudflare를 무료 후보에서 제외한다", (model) => {
     const freeEnv = {
       ...cloudflareFreeEnv,
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
       STUDIO_AI_FREE_CLOUDFLARE_MODEL: model,
       STUDIO_AI_FREE_MISTRAL_API_KEY: "mistral-free-key",
       STUDIO_AI_FREE_MISTRAL_CONFIRMED: "true",
@@ -220,6 +231,7 @@ describe("Studio AI provider resolution", () => {
     const freeEnv = {
       NODE_ENV: "production",
       STUDIO_AI_FREE_POOL_ENABLED: "true",
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
       STUDIO_AI_FREE_GEMINI_API_KEY: "gemini-free-key",
       STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
       STUDIO_AI_FREE_GROQ_API_KEY: "groq-free-key",
@@ -234,10 +246,11 @@ describe("Studio AI provider resolution", () => {
       .map(({ id }) => id)).toEqual(["groq", "openrouter", "gemini"]);
   });
 
-  it("기존 Z.AI/OpenRouter 비밀은 확인된 무료 모델 경계에서만 재사용한다", () => {
+  it("기존 Z.AI/OpenRouter 비밀은 확인된 무료 모델 경계와 명시 동의 안에서만 재사용한다", () => {
     const confirmed = resolveStudioAiProviders("auto", {
       NODE_ENV: "production",
       STUDIO_AI_FREE_POOL_ENABLED: "true",
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
       STUDIO_AI_FREE_PROVIDER_ORDER: "zai,openrouter",
       ZAI_API_KEY: "legacy-zai-key",
       STUDIO_AI_FREE_ZAI_CONFIRMED: "true",
@@ -269,6 +282,7 @@ describe("Studio AI provider resolution", () => {
   it("확인된 OpenRouter 무료 키에도 검색 등 추가 변형이 붙은 모델을 허용하지 않는다", () => {
     const freeEnv = {
       STUDIO_AI_FREE_POOL_ENABLED: "true",
+      STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
       STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
       STUDIO_AI_FREE_OPENROUTER_API_KEY: "free-test-key",
     };

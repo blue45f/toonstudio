@@ -5,7 +5,9 @@
   "generatedAt": null,
   "provider": "itch.io Creator Bundle: Volume 1 (EmaceArt · RG Poly)",
   "rights": {
-    "holder": "EmaceArt / RG Poly (구매 라이선스)",
+    "holder": "EmaceArt / RG Poly (구매 라이선스 · 비CC0 팩은 Purchased-Hold)",
+    "nonCc0LicensePolicy": "Purchased-Hold (inServiceOnly — SaaS Redistribution Unverified)",
+    "cc0SubsetEvidence": "docs/evidence/itch-licenses-20261028/index.json (RG Poly CC0-1.0 16개 팩만 bundle-renders-v1/bundle-scenes-v1/bundle-decor-v1에 전달)",
     "inServiceOnly": true,
     "downloadable": false
   },

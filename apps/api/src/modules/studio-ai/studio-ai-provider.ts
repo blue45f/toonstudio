@@ -7,6 +7,21 @@ import {
   STUDIO_AI_PREMIUM_FAILOVER_REASON,
   studioAiPremiumBudgetExhausted,
 } from "./studio-ai-premium-failure";
+import {
+  isStudioAiManuscriptSafeFreeProvider,
+  STUDIO_AI_LEGACY_DATA_TERMS,
+  STUDIO_AI_PREMIUM_DATA_TERMS,
+  STUDIO_AI_PROVIDER_DATA_TERMS,
+  studioAiTrainingFreeProvidersAllowed,
+  type StudioAiDataUsage,
+  type StudioAiProviderDataTerms,
+} from "./studio-ai-privacy-guard";
+
+export {
+  STUDIO_AI_PROVIDER_DATA_TERMS,
+  type StudioAiDataUsage,
+  type StudioAiProviderDataTerms,
+};
 
 export const STUDIO_AI_FREE_PROVIDER_IDS = [
   "gemini",
@@ -36,75 +51,6 @@ export const STUDIO_AI_PROVIDER_IDS = [
 
 export type StudioAiProviderId = (typeof STUDIO_AI_PROVIDER_IDS)[number];
 export type StudioAiFreeProviderId = (typeof STUDIO_AI_FREE_PROVIDER_IDS)[number];
-
-/**
- * 무료 티어에서 사용자가 보낸 데이터가 제공자 쪽에서 어떻게 쓰이는지에 대한 고지.
- * 제공자별 데이터 약관 차이를 풀 메타데이터에 배지로 남기기 위한 분류이며,
- * 확인 근거는 2026-10-06 공식 문서 검토(free-ai-onnx-review) 기준이다.
- * - "training": 무료 티어 콘텐츠가 제품 개선·학습에 사용될 수 있음이 공식 문서에 명시됨
- * - "no-training": 무료 플랜이 데이터를 학습에 쓰지 않는 것으로 확인됨
- * - "varies": 하위 제공자·설정에 따라 달라짐
- * - "unconfirmed": 공식 문서로 확인하지 못함 (안전하다고 단정하지 않는다)
- */
-export type StudioAiDataUsage = "training" | "no-training" | "varies" | "unconfirmed";
-
-export interface StudioAiProviderDataTerms {
-  dataUsage: StudioAiDataUsage;
-  dataTermsLabel: string;
-}
-
-export const STUDIO_AI_PROVIDER_DATA_TERMS: Record<
-  StudioAiFreeProviderId,
-  StudioAiProviderDataTerms
-> = {
-  gemini: {
-    dataUsage: "training",
-    dataTermsLabel: "무료 티어 콘텐츠는 Google 제품 개선에 사용될 수 있어요",
-  },
-  qwen: {
-    dataUsage: "unconfirmed",
-    dataTermsLabel: "중국 베이징 리전에서 처리돼요 · 학습 사용 여부는 공식 확인이 안 됐어요",
-  },
-  groq: {
-    dataUsage: "no-training",
-    dataTermsLabel: "무료 플랜은 데이터를 학습에 사용하지 않아요",
-  },
-  sambanova: {
-    dataUsage: "unconfirmed",
-    dataTermsLabel: "무료 티어 데이터 정책이 공식으로 확인되지 않았어요",
-  },
-  zai: {
-    dataUsage: "unconfirmed",
-    dataTermsLabel: "무료 모델 데이터 정책이 공식으로 확인되지 않았어요",
-  },
-  mistral: {
-    dataUsage: "training",
-    dataTermsLabel: "무료 모드는 데이터 학습 동의가 조건일 수 있어요",
-  },
-  cloudflare: {
-    dataUsage: "unconfirmed",
-    dataTermsLabel: "무료 할당 데이터 정책이 공식으로 확인되지 않았어요",
-  },
-  openrouter: {
-    dataUsage: "varies",
-    dataTermsLabel: "무료 모델 제공자마다 데이터 학습 여부가 달라요",
-  },
-  siliconflow: {
-    dataUsage: "unconfirmed",
-    dataTermsLabel: "무료 모델 데이터 정책이 공식으로 확인되지 않았어요",
-  },
-};
-
-const STUDIO_AI_LEGACY_DATA_TERMS: StudioAiProviderDataTerms = {
-  dataUsage: "unconfirmed",
-  dataTermsLabel: "데이터 정책이 공식으로 확인되지 않았어요",
-};
-
-/** 운영 프리미엄 경로는 상용 API 약관상 입력·출력을 모델 학습에 쓰지 않는다. */
-const STUDIO_AI_PREMIUM_DATA_TERMS: StudioAiProviderDataTerms = {
-  dataUsage: "no-training",
-  dataTermsLabel: "상용 API 약관상 입력·출력을 모델 학습에 쓰지 않아요",
-};
 
 export function studioAiProviderDataTerms(id: StudioAiProviderId): StudioAiProviderDataTerms {
   if (id === STUDIO_AI_PREMIUM_PROVIDER_ID) return STUDIO_AI_PREMIUM_DATA_TERMS;
@@ -154,13 +100,13 @@ export interface StudioAiProviderFailureClassification {
 type EnvLike = Partial<Record<string, string | undefined>>;
 
 const DEFAULT_FREE_PROVIDER_ORDER: readonly StudioAiFreeProviderId[] = [
+  "cloudflare",
+  "groq",
   "gemini",
   "qwen",
-  "groq",
   "sambanova",
   "zai",
   "mistral",
-  "cloudflare",
   "openrouter",
   "siliconflow",
 ];
@@ -497,9 +443,11 @@ function providerUniverse(env: EnvLike): readonly StudioAiProviderId[] {
 export function resolveStudioAiProviderOrder(
   env: EnvLike = process.env,
   userOrder: readonly StudioAiFreeProviderId[] = [],
+  options: Pick<StudioAiCandidateOptions, "allowTrainingProviders"> = {},
 ): StudioAiProviderId[] {
   const freeMode = studioAiFreePoolEnabled(env);
   const universe = providerUniverse(env);
+  const allowTraining = studioAiTrainingFreeProvidersAllowed(env, options.allowTrainingProviders);
   const configuredOrder = (freeMode
     ? env.STUDIO_AI_FREE_PROVIDER_ORDER
     : env.STUDIO_AI_PROVIDER_ORDER)?.split(",")
@@ -512,7 +460,8 @@ export function resolveStudioAiProviderOrder(
     : [];
   const defaults = freeMode ? DEFAULT_FREE_PROVIDER_ORDER : DEFAULT_LEGACY_PROVIDER_ORDER;
   return [...new Set([...requested, ...configuredOrder, ...defaults])]
-    .filter((id) => universe.includes(id));
+    .filter((id) => universe.includes(id))
+    .filter((id) => !freeMode || allowTraining || isStudioAiManuscriptSafeFreeProvider(id));
 }
 
 export interface StudioAiCandidateOptions {
@@ -521,6 +470,8 @@ export interface StudioAiCandidateOptions {
    * 서비스는 예산 판정 결과를 넘기고, 상태 응답은 구성 여부만 보여 준다.
    */
   premiumAllowed?: boolean;
+  /** 학습 허용·미확인·중국 리전 무료 공급자 호출에 명시 동의했는지(기본 false). */
+  allowTrainingProviders?: boolean;
 }
 
 function premiumCandidate(env: EnvLike, options: StudioAiCandidateOptions): StudioAiProviderConfig[] {
@@ -536,12 +487,16 @@ export function resolveStudioAiProviders(
   options: StudioAiCandidateOptions = {},
 ): StudioAiProviderConfig[] {
   if (preference === STUDIO_AI_PREMIUM_PROVIDER_ID) return premiumCandidate(env, options);
+  const freeMode = studioAiFreePoolEnabled(env);
+  const allowTraining = studioAiTrainingFreeProvidersAllowed(env, options.allowTrainingProviders);
   const ids = preference === "auto"
-    ? resolveStudioAiProviderOrder(env, userOrder)
-    : [preference];
+    ? resolveStudioAiProviderOrder(env, userOrder, options)
+    : freeMode && !allowTraining && !isStudioAiManuscriptSafeFreeProvider(preference)
+      ? []
+      : [preference];
   const providers = ids.map((id) => providerConfig(id, env)).filter((provider) => provider.configured);
   if (preference !== "auto" || !resolveStudioAiPremiumConfig(env).automatic) return providers;
-  // 키가 없는 사용자의 자동 경로: 운영 프리미엄 → 성능 순 무료 풀. 시도 횟수 계약(최대 9)을 지킨다.
+  // 키가 없는 사용자의 자동 경로: 운영 프리미엄 → 원고 보호 무료 풀. 시도 횟수 계약(최대 9)을 지킨다.
   return [...premiumCandidate(env, options), ...providers].slice(0, STUDIO_AI_MAX_PROVIDER_ATTEMPTS);
 }
 
@@ -553,17 +508,27 @@ export function resolveStudioAiProviderCandidates(
   options: StudioAiCandidateOptions = {},
 ): StudioAiProviderConfig[] {
   if (preference === "auto") return resolveStudioAiProviders("auto", env, userOrder, options);
+  const freeMode = studioAiFreePoolEnabled(env);
+  const allowTraining = studioAiTrainingFreeProvidersAllowed(env, options.allowTrainingProviders);
+  if (
+    preference !== STUDIO_AI_PREMIUM_PROVIDER_ID
+    && freeMode
+    && !allowTraining
+    && !isStudioAiManuscriptSafeFreeProvider(preference)
+  ) {
+    return [];
+  }
   const preferred = preference === STUDIO_AI_PREMIUM_PROVIDER_ID
     ? premiumCandidate(env, options)[0]
     : providerConfig(preference, env);
   // 예산이 바닥난 프리미엄을 명시 선택했으면 거절 대신 무료 풀로 이어 간다(추론 전 한도 거절과 같은 규칙).
   if (preference === STUDIO_AI_PREMIUM_PROVIDER_ID && !preferred) {
     return providerConfig(STUDIO_AI_PREMIUM_PROVIDER_ID, env).configured
-      ? resolveStudioAiProviders("auto", env, userOrder, { premiumAllowed: false })
+      ? resolveStudioAiProviders("auto", env, userOrder, { ...options, premiumAllowed: false })
       : [];
   }
   if (!preferred?.configured) return [];
-  const remaining = resolveStudioAiProviderOrder(env, userOrder)
+  const remaining = resolveStudioAiProviderOrder(env, userOrder, options)
     .filter((id) => id !== preference)
     .map((id) => providerConfig(id, env))
     .filter((provider) => provider.configured);

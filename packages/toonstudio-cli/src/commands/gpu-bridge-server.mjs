@@ -20,7 +20,7 @@ export const DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434";
 export const DEFAULT_OLLAMA_PROBE_TIMEOUT_MS = 1500;
 export const DEFAULT_OLLAMA_CHAT_TIMEOUT_MS = 30_000;
 export const MAX_CHAT_REQUEST_BYTES = 2 * 1024 * 1024;
-export const ALLOWED_ORIGIN_SUMMARY = "https://www.toonstudio.cloud, http://localhost:*, http://127.0.0.1:*";
+export const ALLOWED_ORIGIN_SUMMARY = "https://www.toonstudio.cloud (개발 Origin은 --allow-dev-origins 명시 시에만 허용)";
 
 const ALLOWED_OLLAMA_CHAT_FIELDS = Object.freeze([
   "model",
@@ -33,10 +33,13 @@ const ALLOWED_OLLAMA_CHAT_FIELDS = Object.freeze([
 ]);
 
 /**
- * 허용된 브라우저 Origin(`https://www.toonstudio.cloud`, `http://localhost:*`, `http://127.0.0.1:*`)인지 엄격히 판정한다.
+ * 허용된 브라우저 Origin인지 엄격히 판정한다.
+ * 기본값은 프로덕션 `https://www.toonstudio.cloud`만 허용하며,
+ * `allowDevOrigins: true`(--allow-dev-origins) 명시 시에만 `http://localhost:*`·`http://127.0.0.1:*`를 허용한다.
  * @param {string | undefined | null} rawOrigin
+ * @param {{ allowDevOrigins?: boolean }} [options]
  */
-export function isAllowedBridgeOrigin(rawOrigin) {
+export function isAllowedBridgeOrigin(rawOrigin, options = {}) {
   if (typeof rawOrigin !== "string" || rawOrigin.length === 0 || rawOrigin.length > 256) {
     return false;
   }
@@ -52,7 +55,11 @@ export function isAllowedBridgeOrigin(rawOrigin) {
   if (parsed.protocol === "https:" && parsed.hostname === "www.toonstudio.cloud" && parsed.port === "") {
     return true;
   }
-  if (parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")) {
+  if (
+    options?.allowDevOrigins === true
+    && parsed.protocol === "http:"
+    && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+  ) {
     return true;
   }
   return false;
@@ -465,6 +472,7 @@ export async function startGpuBridgeServer(options) {
   const safeOllamaBaseUrl = assertLoopbackOllamaBaseUrl(options?.ollamaBaseUrl ?? DEFAULT_OLLAMA_BASE_URL);
   const probeTimeoutMs = options?.ollamaProbeTimeoutMs ?? DEFAULT_OLLAMA_PROBE_TIMEOUT_MS;
   const chatTimeoutMs = options?.ollamaChatTimeoutMs ?? DEFAULT_OLLAMA_CHAT_TIMEOUT_MS;
+  const allowDevOrigins = options?.allowDevOrigins === true;
   const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
   const gpu = (options?.gpuDetector ?? detectLocalGpu)();
   const probeOllama = options?.ollamaProber
@@ -477,10 +485,10 @@ export async function startGpuBridgeServer(options) {
 
     const originHeader = req.headers.origin;
     if (originHeader !== undefined) {
-      if (!isAllowedBridgeOrigin(originHeader)) {
+      if (!isAllowedBridgeOrigin(originHeader, { allowDevOrigins })) {
         writeJsonResponse(res, 403, {
           ok: false,
-          error: "허용되지 않은 Origin입니다. ToonStudio 공식 도메인 또는 로컬 개발 서버만 허용됩니다.",
+          error: "허용되지 않은 Origin입니다. ToonStudio 공식 도메인(또는 --allow-dev-origins 활성 시 로컬 개발 서버)만 허용됩니다.",
         });
         return;
       }
@@ -504,9 +512,28 @@ export async function startGpuBridgeServer(options) {
 
     if (method === "GET" && pathname === "/v1/bridge/health") {
       const providedToken = req.headers["x-toonstudio-pair-token"];
+      const hasProvidedToken = typeof providedToken === "string";
+      const tokenVerified = hasProvidedToken && verifyBridgePairToken(pairToken, providedToken);
+      // 미인증 요청에는 pairingCode·설치 모델 목록·상세 GPU 하드웨어 지문을 노출하지 않는다.
+      if (!tokenVerified) {
+        writeJsonResponse(res, 200, {
+          ok: true,
+          requiresAuth: true,
+          zeroCost: true,
+          tokenRequiredForChat: true,
+          gpuSummary: {
+            detected: gpu.detected,
+            vendor: gpu.vendor,
+          },
+          ...(hasProvidedToken ? { tokenVerified: false } : {}),
+        });
+        return;
+      }
       const ollamaStatus = await probeOllama();
       writeJsonResponse(res, 200, {
         ok: true,
+        requiresAuth: false,
+        tokenVerified: true,
         pairingCode,
         gpu,
         ollama: {
@@ -517,9 +544,6 @@ export async function startGpuBridgeServer(options) {
         },
         zeroCost: true,
         tokenRequiredForChat: true,
-        ...(typeof providedToken === "string"
-          ? { tokenVerified: verifyBridgePairToken(pairToken, providedToken) }
-          : {}),
       });
       return;
     }

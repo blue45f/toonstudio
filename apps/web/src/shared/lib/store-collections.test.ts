@@ -100,13 +100,16 @@ describe("collection store write-through", () => {
     expect(useApp.getState().collections).toEqual([]);
   });
 
-  it("계정 소유자가 바뀌면 최근 본 작품·최근 검색어·성인인증도 함께 비운다", () => {
+  it("청소년보호법 제16조에 따라 자가 생년월일 입력·직접 플래그로는 19세 이상 인증이 해제되지 않으며 계정 전환 시 기록을 비운다", () => {
     useApp.getState().setSessionIdentity("owner-a", "session-a");
     useApp.getState().addRecentlyViewed("title-secret");
     useApp.getState().addRecentSearch("비밀 검색어");
-    useApp.getState().verifyAdultBirthdate("1990-01-01");
+    expect(useApp.getState().verifyAdultBirthdate("1990-01-01")).toBe(false);
+    expect(useApp.getState().adultVerified).toBe(false);
+    expect(useApp.getState().adultBirthdate).toBeNull();
+    useApp.getState().setAdultVerified(true);
+    expect(useApp.getState().adultVerified).toBe(false);
     expect(useApp.getState().recentlyViewed).toEqual(["title-secret"]);
-    expect(useApp.getState().adultVerified).toBe(true);
 
     useApp.getState().setSessionIdentity("owner-b", "session-b");
 

@@ -5,7 +5,7 @@
 import { decodeHtmlText, htmlToText } from "../lib/html-text.mjs";
 
 export const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+  "ToonStudio/1.0 (+https://www.toonstudio.cloud/about/crawler)";
 
 // 랭킹/탐색 화면 필터와 동일한 정규 장르 집합.
 export const ALLOWED = new Set([

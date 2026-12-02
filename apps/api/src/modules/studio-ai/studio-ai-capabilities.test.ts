@@ -171,9 +171,10 @@ describe("Studio AI provider 데이터 약관 배지", () => {
     expect(byId.get("gemini")).toMatchObject({ dataUsage: "training" });
     expect(byId.get("mistral")).toMatchObject({ dataUsage: "training" });
     expect(byId.get("groq")).toMatchObject({ dataUsage: "no-training" });
+    expect(byId.get("cloudflare")).toMatchObject({ dataUsage: "no-training" });
     expect(byId.get("openrouter")).toMatchObject({ dataUsage: "varies" });
     // 확인되지 않은 제공자를 안전하다고 단정하지 않는다.
-    expect(byId.get("cloudflare")).toMatchObject({ dataUsage: "unconfirmed" });
+    expect(byId.get("sambanova")).toMatchObject({ dataUsage: "unconfirmed" });
     for (const status of statuses) {
       expect(status.dataTermsLabel.length).toBeGreaterThan(0);
     }

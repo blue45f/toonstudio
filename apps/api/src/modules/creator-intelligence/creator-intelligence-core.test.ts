@@ -58,7 +58,10 @@ describe("creator intelligence reference providers", () => {
       rightsStatus: "verify-source",
       importable: false,
     });
-    expect(String(fetcher.mock.calls[0]?.[0])).toContain("api.openverse.org/v1/images/");
+    const requestedOpenverseUrl = new URL(String(fetcher.mock.calls[0]?.[0]));
+    expect(requestedOpenverseUrl.href).toContain("api.openverse.org/v1/images/");
+    expect(requestedOpenverseUrl.searchParams.get("license")).toBe("cc0,pdm");
+    expect(requestedOpenverseUrl.searchParams.get("license_type")).toBe("commercial");
   });
   it("keeps Pexels API keys server-side and preserves license metadata", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({
@@ -246,6 +249,33 @@ describe("creator intelligence production providers", () => {
     expect(String(url)).toBe("https://api.deepl.com/v2/translate");
     expect(String(url)).not.toContain("deep-secret");
     expect(new Headers(init?.headers).get("authorization")).toBe("DeepL-Auth-Key deep-secret");
+  });
+
+  it("blocks DeepL Free endpoints and :fx keys by default to prevent manuscript training leaks", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({
+      translations: [{ text: "Hello", detected_source_language: "KO" }],
+    }));
+    const freeUrlCore = createCreatorIntelligenceCore({
+      fetch: fetcher,
+      env: () => ({ DEEPL_API_KEY: "pro-key", DEEPL_API_BASE_URL: "https://api-free.deepl.com" }),
+    });
+    await expect(freeUrlCore.translate("deepl", { text: "미공개 웹툰 원고", targetLanguage: "EN" }))
+      .rejects.toThrow("DeepL Free API");
+    const freeKeyCore = createCreatorIntelligenceCore({
+      fetch: fetcher,
+      env: () => ({ DEEPL_API_KEY: "free-secret:fx" }),
+    });
+    await expect(freeKeyCore.translate("deepl", { text: "미공개 웹툰 원고", targetLanguage: "EN" }))
+      .rejects.toThrow("DeepL Free API");
+    expect(fetcher).not.toHaveBeenCalled();
+
+    const optedIn = await freeKeyCore.translate("deepl", {
+      text: "테스트 문구",
+      targetLanguage: "EN",
+      allowTrainingProvider: true,
+    });
+    expect(optedIn).toMatchObject({ status: "ready", provider: "deepl", text: "Hello" });
+    expect((optedIn as { privacyNotice?: string }).privacyNotice).toContain("DeepL Free API");
   });
 
   it("does not call AniList until the operator enables its commercial/API gate", async () => {

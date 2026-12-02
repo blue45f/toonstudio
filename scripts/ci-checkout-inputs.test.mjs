@@ -227,15 +227,18 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   }
 });
 
-test("편집 하네스는 전체 타입 검사에서 import하는 MCP 환경 JSON을 보존한다", async () => {
+test("편집 하네스는 전체 타입 검사에서 import하는 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
   const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-editing" });
-  const imported = "apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json";
-  const omitted = "apps/web/public/assets/3d/environments/mcp-free-v1/models/fixture.glb";
-  const source = await fs.readFile(path.join(root,
+  const imported = "apps/web/public/assets/3d/environments/authored-v1/manifest.json";
+  const omitted = "apps/web/public/assets/3d/environments/authored-v1/models/fixture.glb";
+  const catalogSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-catalog.ts"), "utf8");
+  assert(catalogSource.includes("authored-v1/manifest.json"));
+  const retiredTestSource = await fs.readFile(path.join(root,
     "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free-v1.test.ts"), "utf8");
-  assert(source.includes('import mcpManifest from "../../../../public/assets/3d/environments/mcp-free-v1/manifest.json";'));
+  assert(!retiredTestSource.includes('import mcpManifest from "../../../../public/assets/3d/environments/mcp-free-v1/manifest.json"'));
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "editing-harness-checkout-"));
   const git = (...args) => execFileSync("git", args, {
     cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],

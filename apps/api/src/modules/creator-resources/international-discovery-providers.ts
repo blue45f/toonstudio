@@ -34,8 +34,10 @@ function cleanQuery(value: string): string {
 
 export function smithsonianUrl(query: string, page: number, key: string): URL {
   const url = new URL("https://api.si.edu/openaccess/api/v1.0/search");
+  const cleaned = cleanQuery(query);
+  const cc0Query = /\busage\s*:\s*CC0\b/iu.test(cleaned) ? cleaned : `(${cleaned}) AND usage:CC0`;
   url.search = new URLSearchParams({
-    q: cleanQuery(query), rows: String(SIZE), start: String((page - 1) * SIZE), api_key: key,
+    q: cc0Query, rows: String(SIZE), start: String((page - 1) * SIZE), api_key: key,
   }).toString();
   return url;
 }
@@ -43,7 +45,7 @@ export function smithsonianUrl(query: string, page: number, key: string): URL {
 export function europeanaUrl(query: string, page: number, key: string): URL {
   const url = new URL("https://api.europeana.eu/record/v2/search.json");
   url.search = new URLSearchParams({
-    wskey: key, query: cleanQuery(query), rows: String(SIZE), start: String((page - 1) * SIZE + 1), profile: "minimal",
+    wskey: key, query: cleanQuery(query), reusability: "open", rows: String(SIZE), start: String((page - 1) * SIZE + 1), profile: "minimal",
   }).toString();
   return url;
 }

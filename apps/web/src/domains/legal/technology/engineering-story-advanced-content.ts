@@ -315,7 +315,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       evidence("test", "apps/web/src/domains/creator/studio-onnx-webgpu-probe.test.ts", "어댑터 부재 시 세션 생성 시도 0회 검사", "Zero session-creation attempts when no adapter exists"),
       evidence("code", "apps/web/src/domains/creator/studio-onnx-runtime-assets.ts", "런타임과 모델 자산의 지연 로드", "Lazy loading of runtime and model assets"),
       evidence("code", "apps/web/src/domains/creator/ai/StudioOnnxColorizePanel.tsx", "기기 안 채색 패널", "On-device colorize panel"),
-      evidence("document", "apps/web/src/domains/creator/assets/tag2pix.LICENSE.md", "모델별 출처와 라이선스 고지", "Per-model provenance and license notices"),
+      evidence("document", "apps/web/src/domains/creator/assets/u2netp.LICENSE.md", "모델별 출처와 라이선스 고지", "Per-model provenance and license notices"),
       evidence("test", "apps/web/src/domains/creator/studio-onnx-inference-provider.test.ts", "추론 제공자 경계와 실패 경로 검사", "Inference-provider boundary and failure-path tests"),
     ],
     reuseSteps: [

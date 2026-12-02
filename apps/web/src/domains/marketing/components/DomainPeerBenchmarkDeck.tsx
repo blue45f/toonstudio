@@ -11,6 +11,7 @@
 import { ChevronDown, Compass, FileCode2, Scale, ShieldCheck } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
+import { CompetitorTrademarkDisclaimer } from "./CompetitorTrademarkDisclaimer";
 import { DomainPeerChartSection } from "./DomainPeerChartSection";
 import { DomainPeerDirectorySection } from "./DomainPeerDirectorySection";
 import {
@@ -331,6 +332,8 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
       </section>
 
       <ExtendedEngineMetricsSection locale={locale} />
+
+      <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={DOMAIN_BENCHMARK_SNAPSHOT_DATE} />
     </div>
   );
 }

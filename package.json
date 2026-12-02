@@ -199,7 +199,7 @@
     "audit:repo-hygiene": "node scripts/audit-repo-hygiene.mjs",
     "audit:repo-hygiene:check": "node scripts/audit-repo-hygiene.mjs --check",
     "audit:security": "node scripts/verify-security-advisory-exceptions.mjs && pnpm audit --audit-level low",
-    "audit:licenses": "node scripts/generate-third-party-notices.mjs --check",
+    "audit:licenses": "node scripts/generate-third-party-notices.mjs --check && node scripts/check-restricted-model-distribution.mjs",
     "audit:restricted-models": "node scripts/check-restricted-model-distribution.mjs",
     "audit:auth-modal-visual-ux": "node scripts/audit-auth-modal-visual-ux.mjs",
     "audit:marketplace-asset-similarity": "tsx scripts/audit-marketplace-asset-similarity.mts --strict",

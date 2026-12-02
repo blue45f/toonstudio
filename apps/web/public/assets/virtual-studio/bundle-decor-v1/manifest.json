@@ -142,5 +142,9 @@
         "status": "public-domain"
       }
     }
-  ]
+  ],
+  "bundleLicenseBoundary": {
+    "deliveredSubset": "Verified RG Poly CC0-1.0 packs only (archived in docs/evidence/itch-licenses-20261028/)",
+    "nonCc0BundlePacksPolicy": "Purchased-Hold (inServiceOnly — SaaS Redistribution Unverified)"
+  }
 }

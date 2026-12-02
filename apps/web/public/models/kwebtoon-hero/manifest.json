@@ -1,9 +1,16 @@
 {
-  "generator": "scripts/blender/generate_kwebtoon_hero_assets.py",
+  "generator": "mixed-per-asset-provenance",
+  "provenanceSummary": {
+    "proceduralBlenderCommercialSafe": 4,
+    "aiAssistedRemeshedProvenanceTracked": 3
+  },
   "blenderVersion": "5.3.0",
   "assets": [
     {
       "slug": "rofan-imperial-arch-chandelier",
+      "generator": "scripts/blender/generate_kwebtoon_hero_assets.py",
+      "provider": "ToonStudio Blender 5.3 Procedural",
+      "provenanceStatus": "procedural-blender-commercial-safe",
       "drawCalls": 4,
       "materials": [
         "Imperial_Marble_Cream",
@@ -33,6 +40,9 @@
     },
     {
       "slug": "seoul-rooftop-cafe-terrace",
+      "generator": "scripts/blender/generate_kwebtoon_hero_assets.py",
+      "provider": "ToonStudio Blender 5.3 Procedural",
+      "provenanceStatus": "procedural-blender-commercial-safe",
       "drawCalls": 4,
       "materials": [
         "Cafe_Cedar_Wood",
@@ -62,6 +72,9 @@
     },
     {
       "slug": "murim-jade-sword-altar",
+      "generator": "scripts/blender/generate_kwebtoon_hero_assets.py",
+      "provider": "ToonStudio Blender 5.3 Procedural",
+      "provenanceStatus": "procedural-blender-commercial-safe",
       "drawCalls": 4,
       "materials": [
         "Altar_Basalt_Stone",
@@ -91,6 +104,9 @@
     },
     {
       "slug": "kwebtoon-bust-mannequin-atelier",
+      "generator": "scripts/blender/generate_kwebtoon_hero_assets.py",
+      "provider": "ToonStudio Blender 5.3 Procedural",
+      "provenanceStatus": "procedural-blender-commercial-safe",
       "drawCalls": 4,
       "materials": [
         "Webtoon_Porcelain_Skin",
@@ -120,6 +136,9 @@
     },
     {
       "slug": "kwebtoon-classroom-hero-desk",
+      "generator": "ai-mesh-remesh-and-blender-cycles-bake (glTF-Transform v4.5.1)",
+      "provider": "Tripo Studio v3.1 / Meshy 6 + Blender 5.3 Cycles Remesh/Bake",
+      "provenanceStatus": "ai-assisted-remeshed-provenance-tracked",
       "drawCalls": 1,
       "materials": [
         "kwebtoon-classroom-hero-desk_PBR"
@@ -146,6 +165,9 @@
     },
     {
       "slug": "seoul-alley-vending-corner",
+      "generator": "ai-mesh-remesh-and-blender-cycles-bake (glTF-Transform v4.5.1)",
+      "provider": "Tripo Studio v3.1 / Meshy 6 + Blender 5.3 Cycles Remesh/Bake",
+      "provenanceStatus": "ai-assisted-remeshed-provenance-tracked",
       "drawCalls": 1,
       "materials": [
         "seoul-alley-vending-corner_PBR"
@@ -172,6 +194,9 @@
     },
     {
       "slug": "atelier-creator-workstation",
+      "generator": "ai-mesh-remesh-and-blender-cycles-bake (glTF-Transform v4.5.1)",
+      "provider": "Tripo Studio v3.1 / Meshy 6 + Blender 5.3 Cycles Remesh/Bake",
+      "provenanceStatus": "ai-assisted-remeshed-provenance-tracked",
       "drawCalls": 1,
       "materials": [
         "atelier-creator-workstation_PBR"

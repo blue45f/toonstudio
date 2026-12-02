@@ -24,15 +24,15 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
       note: t(
-        "모델 파일 11개(합계 176,890,703B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다. 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
-        "Eleven model files (176,890,703 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
+        "상업 허용형 모델 파일 9개(합계 88,918,036B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행합니다(비상업 Tag2Pix·Paprika 가중치는 번들에서 제거). 모델별 원본, 라이선스, 학습 데이터는 *.LICENSE.md에 기록했습니다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남깁니다.",
+        "Nine permissively licensed model files (88,918,036 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked (non-commercial Tag2Pix and Paprika weights were removed from the bundle). Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
       ),
     },
     evidence: [
       "apps/web/src/domains/creator/studio-onnx-runtime-assets.ts",
       "apps/web/src/domains/creator/studio-onnx-inference-provider.ts",
       "apps/web/src/domains/creator/assets/u2netp.LICENSE.md",
-      "apps/web/src/domains/creator/assets/tag2pix.LICENSE.md",
+      "apps/web/src/domains/creator/assets/depth-anything-v2-small-q4f16.LICENSE.md",
     ],
   },
   {

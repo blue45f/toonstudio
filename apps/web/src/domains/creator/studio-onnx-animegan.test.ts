@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,10 @@ import type {
 import {
   findStudioOnnxModelDescriptor,
 } from "./studio-onnx-model-registry";
+import {
+  STUDIO_ANIMEGAN_PAPRIKA_BUNDLED_WEIGHTS_DISABLED_REASON,
+  loadStudioAnimeganModelBytes,
+} from "./studio-onnx-runtime-assets";
 import { sha256HexPortable } from "./studio-sha256";
 import {
   STUDIO_ANIMEGAN_INPUT_SIZE,
@@ -97,8 +101,8 @@ function fakeProvider(
 
 describe("STUDIO_ANIMEGAN_MODEL_DESCRIPTORS", () => {
   it.each(KINDS)(
-    "registers the %s model cleanly and pins the bundled asset digest",
-    (kind) => {
+    "registers the %s model cleanly and enforces commercial bundling policy",
+    async (kind) => {
       const registry = createStudioAnimeganModelRegistry();
       const found = findStudioOnnxModelDescriptor(
         registry,
@@ -106,6 +110,13 @@ describe("STUDIO_ANIMEGAN_MODEL_DESCRIPTORS", () => {
         STUDIO_ANIMEGAN_MODEL_VERSION,
       );
       expect(found).toEqual(STUDIO_ANIMEGAN_MODEL_DESCRIPTORS[kind]);
+      if (kind === "paprika") {
+        expect(existsSync(MODEL_PATHS[kind])).toBe(false);
+        await expect(loadStudioAnimeganModelBytes("paprika")).rejects.toThrow(
+          STUDIO_ANIMEGAN_PAPRIKA_BUNDLED_WEIGHTS_DISABLED_REASON,
+        );
+        return;
+      }
       const bytes = readFileSync(MODEL_PATHS[kind]);
       expect(bytes.byteLength).toBe(STUDIO_ANIMEGAN_MODEL_BYTE_LENGTHS[kind]);
       expect(`sha256:${sha256HexPortable(new Uint8Array(bytes))}`).toBe(

@@ -434,8 +434,8 @@ export const MULTI_TOOL_PIPELINE_STAGES: readonly MultiToolPipelineStage[] = Obj
   {
     id: "zero-cost-prep",
     stepNumber: "02",
-    shortLabel: bi("0원 전처리 (4면도·소품분해)", "Zero-Cost Prep (4-View & Props)"),
-    detail: bi("정·측·후면 정렬 · 소품 계층 분리", "4-view alignment & prop split"),
+    shortLabel: bi("0원 전처리 계획 (4면도·소품분해)", "Zero-Cost Prep Planner (4-View & Props)"),
+    detail: bi("정·측·후면 정렬 · 소품 계층 분리 계획 커널", "4-view alignment & prop split planning kernel"),
     maturity: "current",
     evidencePath:
       "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/multi-provider-3d-asset-pipeline.ts",
@@ -443,8 +443,8 @@ export const MULTI_TOOL_PIPELINE_STAGES: readonly MultiToolPipelineStage[] = Obj
   {
     id: "topology-parts",
     stepNumber: "03",
-    shortLabel: bi("스마트 토폴로지·파츠분할·복원", "Smart Topology, Parts & Repair"),
-    detail: bi("쿼드 리메쉬 · 파츠 분리 · 매니폴드 검증", "Quad remesh · parts · manifold check"),
+    shortLabel: bi("토폴로지 검증·매니폴드 검사 커널", "Topology & Manifold Validation Kernel"),
+    detail: bi("매니폴드 무결성 검사·예산 규칙 검증 (UI 패널 연결 목표)", "Manifold checks & poly budget rules (UI mount target)"),
     maturity: "current",
     evidencePath:
       "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/manifold-topology-validator.ts",
@@ -531,8 +531,8 @@ export const CROSS_ENGINE_3D_RECIPES: readonly CrossEngineRecipe[] = Object.free
     outputFormats: ["<=40k Quad", "Non-Overlap UV", "Matte Albedo", "Manifold 0-Err"],
     maturity: "current",
     honestScope: bi(
-      "매니폴드 토폴로지 검증기와 40k UV 화이트모델 계획 엔진 현재 적용.",
-      "Manifold topology validator and 40k UV white-model preparation planner are live.",
+      "매니폴드 토폴로지 검증 커널과 40k UV 화이트모델 계획 엔진 구현 완료(브라우저 3D 뷰포트 직접 UI 편집·GLB 출력은 목표 단계).",
+      "Manifold topology validator kernel and 40k UV white-model planner are implemented (interactive viewport CAD/GLB export remains a target).",
     ),
     recommendedTiers: ["solo", "duo", "small-studio"],
     evidencePath:

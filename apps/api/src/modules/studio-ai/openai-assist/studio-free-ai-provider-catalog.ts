@@ -8,19 +8,54 @@ import {
   type EnvLike,
 } from "./studio-openai-guardrails";
 
-export const ZERO_BILL_FREE_PROVIDER_ORDER = [
+export const ZERO_BILL_MANUSCRIPT_SAFE_CLOUD_PROVIDER_IDS = [
+  "cloudflare-workers-ai-free",
+  "groq-free",
+] as const;
+
+/** 원고 보호 기본 경로: 학습 비사용(No-Training) 상업 안전 무료 공급자 + 로컬 무과금 코치만 자동 호출. */
+export const ZERO_BILL_MANUSCRIPT_SAFE_PROVIDER_ORDER = [
+  ...ZERO_BILL_MANUSCRIPT_SAFE_CLOUD_PROVIDER_IDS,
+  "local-zero-cost-fallback",
+] as const;
+
+/** 학습 허용·프로토타입 전용·정책 미확인 무료 공급자(명시적 opt-in 없이 기본 호출 금지). */
+export const ZERO_BILL_OPT_IN_TRAINING_PROVIDER_IDS = [
   "openai-free-share",
   "gemini-free",
   "github-models-free",
-  "cloudflare-workers-ai-free",
   "mistral-free",
   "sambanova-free",
-  "groq-free",
   "openrouter-free",
+] as const;
+
+export const ZERO_BILL_FREE_PROVIDER_ORDER = [
+  ...ZERO_BILL_MANUSCRIPT_SAFE_CLOUD_PROVIDER_IDS,
+  ...ZERO_BILL_OPT_IN_TRAINING_PROVIDER_IDS,
   "local-zero-cost-fallback",
 ] as const;
 
 export type ZeroBillFreeProviderId = (typeof ZERO_BILL_FREE_PROVIDER_ORDER)[number];
+
+const MANUSCRIPT_SAFE_PROVIDER_SET = new Set<string>(ZERO_BILL_MANUSCRIPT_SAFE_PROVIDER_ORDER);
+
+export function isZeroBillManuscriptSafeProvider(id: ZeroBillFreeProviderId): boolean {
+  return MANUSCRIPT_SAFE_PROVIDER_SET.has(id);
+}
+
+export function zeroBillTrainingProvidersAllowed(
+  env: EnvLike = process.env,
+  allowTrainingProviders?: boolean,
+): boolean {
+  if (allowTrainingProviders === true) return true;
+  if (allowTrainingProviders === false) return false;
+  return (
+    readFirstEnv(env, [
+      "STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS",
+      "ONPOD_API_ENV_STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS",
+    ]).toLowerCase() === "true"
+  );
+}
 
 export type ZeroBillBlockReason =
   | "http_402_payment_required"
@@ -31,13 +66,22 @@ export type ZeroBillBlockReason =
   | "paid_model_blocked"
   | "retired_model_blocked"
   | "auth_failed"
-  | "free_billing_unconfirmed";
+  | "free_billing_unconfirmed"
+  | "training_consent_required";
+
+export type ZeroBillPrivacyTier =
+  | "no-training"
+  | "training-opt-in"
+  | "prototyping-only"
+  | "unconfirmed-policy";
 
 export interface ZeroBillProviderResolution {
   readonly id: ZeroBillFreeProviderId;
   readonly labelKo: string;
   readonly priority: number;
   readonly tier: "cloud-free" | "local-fallback";
+  readonly manuscriptSafe: boolean;
+  readonly privacyTier: ZeroBillPrivacyTier;
   readonly configured: boolean;
   readonly freeBillingConfirmed: boolean;
   readonly endpoint: string;
@@ -116,6 +160,8 @@ export interface ZeroBillCascadeRequest {
   readonly maxOutputTokens?: number;
   readonly temperature?: number;
   readonly preferredProviders?: readonly ZeroBillFreeProviderId[];
+  /** 학습 허용·프로토타입·미확인 무료 티어를 명시적 동의 하에 허용할지 여부(기본 false). */
+  readonly allowTrainingProviders?: boolean;
   readonly localOnly?: boolean;
   readonly allowLocalDeterministicFallback?: boolean;
   readonly localDeterministicOutput?: () => string;
@@ -388,10 +434,52 @@ export function resolveZeroBillFreeProviders(
 
   return [
     {
-      id: "openai-free-share",
-      labelKo: "OpenAI 무료 데이터 공유 토큰",
+      id: "cloudflare-workers-ai-free",
+      labelKo: "Cloudflare Workers AI 무료",
       priority: 1,
       tier: "cloud-free",
+      manuscriptSafe: true,
+      privacyTier: "no-training",
+      freeBillingConfirmed: freeBillingConfirmed(env, "CLOUDFLARE"),
+      configured: cfToken.length > 0 && cfAccountValid,
+      endpoint: cfAccountValid
+        ? `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1/chat/completions`
+        : "",
+      apiKey: cfToken,
+      model: cfModel,
+      modelAllowed: cfCheck.allowed,
+      modelBlockReason: cfCheck.blockReason,
+      supportsStrictJsonSchema: false,
+      dailyRequestCap: parseClampedInt(env.STUDIO_FREE_AI_CLOUDFLARE_DAILY_REQUEST_CAP, 200, 1, 2_000),
+      dailyTokenCap: parseClampedInt(env.STUDIO_FREE_AI_CLOUDFLARE_DAILY_TOKEN_CAP, 100_000, 1_000, 1_000_000),
+      timeoutMs: parseClampedInt(env.STUDIO_AI_FREE_CLOUDFLARE_TIMEOUT_MS, 25_000, 3_000, 60_000),
+    },
+    {
+      id: "groq-free",
+      labelKo: "Groq 무료 플랜",
+      priority: 2,
+      tier: "cloud-free",
+      manuscriptSafe: true,
+      privacyTier: "no-training",
+      freeBillingConfirmed: freeBillingConfirmed(env, "GROQ"),
+      configured: groqKey.length > 0,
+      endpoint: "https://api.groq.com/openai/v1/chat/completions",
+      apiKey: groqKey,
+      model: groqModel,
+      modelAllowed: groqCheck.allowed,
+      modelBlockReason: groqCheck.blockReason,
+      supportsStrictJsonSchema: false,
+      dailyRequestCap: 200,
+      dailyTokenCap: 200_000,
+      timeoutMs: parseClampedInt(env.STUDIO_AI_FREE_GROQ_TIMEOUT_MS, 25_000, 3_000, 60_000),
+    },
+    {
+      id: "openai-free-share",
+      labelKo: "OpenAI 무료 데이터 공유 토큰",
+      priority: 3,
+      tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "training-opt-in",
       freeBillingConfirmed: freeBillingConfirmed(env, "OPENAI"),
       configured: openaiKey.length > 0,
       endpoint: "https://api.openai.com/v1/chat/completions",
@@ -413,8 +501,10 @@ export function resolveZeroBillFreeProviders(
     {
       id: "gemini-free",
       labelKo: "Gemini 무료 티어",
-      priority: 2,
+      priority: 4,
       tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "training-opt-in",
       freeBillingConfirmed: freeBillingConfirmed(env, "GEMINI"),
       configured: geminiKey.length > 0,
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -430,8 +520,10 @@ export function resolveZeroBillFreeProviders(
     {
       id: "github-models-free",
       labelKo: "GitHub Models 무료",
-      priority: 3,
+      priority: 5,
       tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "prototyping-only",
       freeBillingConfirmed: freeBillingConfirmed(env, "GITHUB_MODELS"),
       configured: githubKey.length > 0,
       endpoint: "https://models.github.ai/inference/chat/completions",
@@ -445,29 +537,12 @@ export function resolveZeroBillFreeProviders(
       timeoutMs: 25_000,
     },
     {
-      id: "cloudflare-workers-ai-free",
-      labelKo: "Cloudflare Workers AI 무료",
-      priority: 4,
-      tier: "cloud-free",
-      freeBillingConfirmed: freeBillingConfirmed(env, "CLOUDFLARE"),
-      configured: cfToken.length > 0 && cfAccountValid,
-      endpoint: cfAccountValid
-        ? `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/v1/chat/completions`
-        : "",
-      apiKey: cfToken,
-      model: cfModel,
-      modelAllowed: cfCheck.allowed,
-      modelBlockReason: cfCheck.blockReason,
-      supportsStrictJsonSchema: false,
-      dailyRequestCap: parseClampedInt(env.STUDIO_FREE_AI_CLOUDFLARE_DAILY_REQUEST_CAP, 200, 1, 2_000),
-      dailyTokenCap: parseClampedInt(env.STUDIO_FREE_AI_CLOUDFLARE_DAILY_TOKEN_CAP, 100_000, 1_000, 1_000_000),
-      timeoutMs: parseClampedInt(env.STUDIO_AI_FREE_CLOUDFLARE_TIMEOUT_MS, 25_000, 3_000, 60_000),
-    },
-    {
       id: "mistral-free",
       labelKo: "Mistral 무료 티어",
-      priority: 5,
+      priority: 6,
       tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "training-opt-in",
       freeBillingConfirmed: freeBillingConfirmed(env, "MISTRAL"),
       configured: mistralKey.length > 0,
       endpoint: "https://api.mistral.ai/v1/chat/completions",
@@ -483,8 +558,10 @@ export function resolveZeroBillFreeProviders(
     {
       id: "sambanova-free",
       labelKo: "SambaNova 무료 티어",
-      priority: 6,
+      priority: 7,
       tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "unconfirmed-policy",
       freeBillingConfirmed: freeBillingConfirmed(env, "SAMBANOVA"),
       configured: sambanovaKey.length > 0,
       endpoint: "https://api.sambanova.ai/v1/chat/completions",
@@ -498,27 +575,12 @@ export function resolveZeroBillFreeProviders(
       timeoutMs: parseClampedInt(env.STUDIO_AI_FREE_SAMBANOVA_TIMEOUT_MS, 25_000, 3_000, 60_000),
     },
     {
-      id: "groq-free",
-      labelKo: "Groq 무료 플랜",
-      priority: 7,
-      tier: "cloud-free",
-      freeBillingConfirmed: freeBillingConfirmed(env, "GROQ"),
-      configured: groqKey.length > 0,
-      endpoint: "https://api.groq.com/openai/v1/chat/completions",
-      apiKey: groqKey,
-      model: groqModel,
-      modelAllowed: groqCheck.allowed,
-      modelBlockReason: groqCheck.blockReason,
-      supportsStrictJsonSchema: false,
-      dailyRequestCap: 200,
-      dailyTokenCap: 200_000,
-      timeoutMs: parseClampedInt(env.STUDIO_AI_FREE_GROQ_TIMEOUT_MS, 25_000, 3_000, 60_000),
-    },
-    {
       id: "openrouter-free",
       labelKo: "OpenRouter 무료(:free 전용)",
       priority: 8,
       tier: "cloud-free",
+      manuscriptSafe: false,
+      privacyTier: "unconfirmed-policy",
       freeBillingConfirmed: freeBillingConfirmed(env, "OPENROUTER"),
       configured: openrouterKey.length > 0,
       endpoint: "https://openrouter.ai/api/v1/chat/completions",
@@ -536,6 +598,8 @@ export function resolveZeroBillFreeProviders(
       labelKo: "로컬 무과금 코치",
       priority: 9,
       tier: "local-fallback",
+      manuscriptSafe: true,
+      privacyTier: "no-training",
       freeBillingConfirmed: true,
       configured: true,
       endpoint: "local://toonstudio-deterministic-coach",

@@ -555,8 +555,8 @@ try {
         "1 Version pinning: core libraries are tied to exact versions (zod 4.6.7, three 0.186.1, vitest 4.1.12), transitive ones are corrected by 65 pnpm overrides, and CI stops on pnpm install --frozen-lockfile when the lockfile disagrees. 2 Install-script blocking: only six packages may run build scripts at install time, and sharp, onnxruntime-node and others are explicitly denied. 3 Audits: audit:security allows no advisory exceptions, followed by the license audit and the bundle-boundary check.",
       ),
       t(
-        "④ 실행 때는 출처와 해시를 고정합니다. 운영 CSP가 외부 스크립트·WASM 실행을 막으므로 ONNX Runtime·MediaPipe의 WASM은 빌드 해시가 붙은 same-origin 자산으로 싣고, ONNX 모델 파일 11개(합계 176,890,703 바이트)는 저장소 안에 두고 길이와 SHA-256을 확인한 뒤에야 세션을 만듭니다(말풍선 글자 인식 사전 JSON도 로더가 길이와 SHA-256을 직접 확인합니다). 무거운 엔진은 동적 import 로만 불러오고, 정적 그래프에 돌아오면 번들 검사가 실패합니다.",
-        "4 At run time, origin and hash are pinned. Because the production CSP blocks external script and WASM execution, the WASM of ONNX Runtime and MediaPipe ships as same-origin assets with build hashes, and the eleven ONNX model files (176,890,703 bytes in total) live in the repository and are checked for length and SHA-256 before a session is created (the loader checks the length and SHA-256 of the balloon text recognizer's dictionary JSON itself). Heavy engines load only through dynamic import, and the bundle check fails if one returns to the static graph.",
+        "④ 실행 때는 출처와 해시를 고정합니다. 운영 CSP가 외부 스크립트·WASM 실행을 막으므로 ONNX Runtime·MediaPipe의 WASM은 빌드 해시가 붙은 same-origin 자산으로 싣고, 상업 허용 ONNX 모델 파일 9개(합계 88,918,036 바이트)는 저장소 안에 두고 길이와 SHA-256을 확인한 뒤에야 세션을 만듭니다(말풍선 글자 인식 사전 JSON도 로더가 길이와 SHA-256을 직접 확인합니다). 무거운 엔진은 동적 import 로만 불러오고, 정적 그래프에 돌아오면 번들 검사가 실패합니다.",
+        "4 At run time, origin and hash are pinned. Because the production CSP blocks external script and WASM execution, the WASM of ONNX Runtime and MediaPipe ships as same-origin assets with build hashes, and the nine permissively licensed ONNX model files (88,918,036 bytes in total) live in the repository and are checked for length and SHA-256 before a session is created (the loader checks the length and SHA-256 of the balloon text recognizer's dictionary JSON itself). Heavy engines load only through dynamic import, and the bundle check fails if one returns to the static graph.",
       ),
       t(
         "예외도 있습니다. MediaPipe 모델은 storage.googleapis.com에서 런타임에 내려받고, 배경 제거(selfie segmenter)는 latest 리비전이라 해시가 고정돼 있지 않습니다(아바타 임베더만 길이와 SHA-256 고정). GitHub Actions는 471건 중 40자리 SHA 고정이 25건이고 나머지는 태그 고정이며, Dependabot·Renovate 설정은 찾지 못했습니다. 새 릴리스 숙성 대기(minimumReleaseAge)도 0이고. braces는 레지스트리 버전을 사용해 pnpm audit에서 확인합니다.",
@@ -713,7 +713,7 @@ export async function loadVerifiedModel(url: string, expected: { bytes: number; 
     facts: [
       { value: "54", label: t("pnpm overrides 수", "pnpm overrides"), source: "pnpm-workspace.yaml" },
       { value: "6", label: t("설치 때 빌드 스크립트를 허용한 패키지 수", "Packages allowed to run build scripts at install"), source: "pnpm-workspace.yaml" },
-      { value: "176,890,703 B", label: t("저장소 안 ONNX 모델 파일 11개의 합계 크기", "Total size of the eleven ONNX model files in the repo"), source: "apps/web/src/domains/creator/assets/u2netp.LICENSE.md" },
+      { value: "88,918,036 B", label: t("저장소 안 상업 허용 ONNX 모델 파일 9개의 합계 크기", "Total size of the nine bundled ONNX model files in the repo"), source: "apps/web/src/domains/creator/assets/u2netp.LICENSE.md" },
       { value: "25 / 471", label: t("SHA로 고정한 GitHub Actions 사용 수 / 전체", "GitHub Actions uses pinned to a SHA / total"), source: ".github/workflows/architecture-boundaries.yml" },
     ],
     reviewedAt: "2026-10-07",

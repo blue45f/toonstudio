@@ -1,6 +1,7 @@
 import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Target } from "lucide-react";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
+import { CompetitorTrademarkDisclaimer } from "./components/CompetitorTrademarkDisclaimer";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import {
   COMPARISON_AXES,
@@ -394,6 +395,13 @@ export function CompetitorComparisonPage() {
         heading={copy.downloadTitle}
         description={copy.downloadBody}
         testId="competitor-comparison-download"
+      />
+
+      {/* 상표권·비제휴 및 비교 기준 고지 */}
+      <CompetitorTrademarkDisclaimer
+        locale={locale}
+        snapshotDate={COMPARISON_SNAPSHOT_DATE}
+        className="mt-10"
       />
 
       {/* 다음 행동 및 관련 경로 */}

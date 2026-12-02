@@ -25,6 +25,7 @@ function buildAllConfiguredEnv(): Record<string, string> {
     STUDIO_AI_FREE_SAMBANOVA_CONFIRMED: "true",
     STUDIO_AI_FREE_GROQ_CONFIRMED: "true",
     STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
+    STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
     OPENAI_API_KEY: "test-openai-free-key",
     GEMINI_API_KEY: "test-gemini-free-key",
     STUDIO_AI_FREE_GITHUB_MODELS_API_KEY: "test-github-free-key",

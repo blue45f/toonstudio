@@ -28,14 +28,6 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     role: { ko: "일반 피사체 분리와 배경 제거", en: "General subject separation and background removal" },
   },
   {
-    file: "tag2pix.onnx",
-    license: "Non-commercial; redistribution restricted",
-    rightsStatus: "restricted",
-    bytes: 79269994,
-    role: { ko: "선화에 색 태그를 조건으로 채색", en: "Colorizing line art conditioned on color tags" },
-    note: { ko: "2026-11-05 확인: 원본 README는 구현 코드를 MIT로 두지만 release 가중치는 비상업 목적이며 재배포를 제한합니다. ONNX 변환은 이 제한을 해소하지 않습니다. 별도 허가를 받거나 동등한 대체 모델을 검증하기 전에는 상용 배포를 막아 둡니다.", en: "Reviewed 2026-11-05: the upstream README puts the implementation code under MIT but restricts release weights to non-commercial use and restricts redistribution. ONNX conversion does not resolve these terms. Commercial distribution remains blocked pending separate permission or a verified equivalent replacement." },
-  },
-  {
     file: "teed.onnx",
     license: "MIT",
     rightsStatus: "declared-permissive",
@@ -48,14 +40,6 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     rightsStatus: "declared-permissive",
     bytes: 17939941,
     role: { ko: "일러스트·애니메이션 4배 업스케일", en: "4x upscaling for illustrations and animation" },
-  },
-  {
-    file: "animegan2-paprika.onnx",
-    license: "Unresolved upstream terms",
-    rightsStatus: "unverified",
-    bytes: 8702673,
-    role: { ko: "풍경·컷 전반의 애니메이션풍 변환", en: "Anime-style conversion for scenery and whole cuts" },
-    note: { ko: "2026-11-05 확인: 원본 AnimeGANv2 README의 비상업 조건과 PyTorch 포트의 MIT 주장이 충돌합니다. Paprika는 원본 가중치를 변환한 것이라 코드의 MIT만으로는 이 가중치의 상용 권리를 확정할 수 없습니다. 별도 상용 허가는 아직 확인하지 못했습니다.", en: "Reviewed 2026-11-05: the original AnimeGANv2 README non-commercial terms conflict with the PyTorch port MIT claim. Paprika is converted from the original weights; the code MIT license does not establish commercial rights for those weights. Separate commercial authorization is unconfirmed." },
   },
   {
     file: "animegan2-face-paint-512-v2.onnx",

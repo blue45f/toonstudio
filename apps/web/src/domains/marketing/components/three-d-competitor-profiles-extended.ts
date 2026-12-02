@@ -318,12 +318,12 @@ export const THREE_D_EXTENDED_PROFILES: readonly ThreeDServiceProfile[] = [
     pricingModel: t("베타 전 기능 ₩0 (내부 AI 3D 공장은 오프라인 배치 전용)", "KRW 0 beta (internal AI 3D factory runs offline only)"),
     officialUrl: "https://www.toonstudio.cloud",
     keyStrengths: t(
-      "설치 없이 브라우저 한 탭에서 `.skp`/`.glb`/`.vrm` 배치, 6패스 LT·HLR 선화, 3D↔2D 광원·투시 동기화, 4단계 조직 공유, Rights BOM 출고 검수를 연결합니다.",
-      "Unifies `.skp`/`.glb`/`.vrm` staging, 6-pass LT & HLR lineart, 3D-to-2D light/perspective sync, 4-tier team sharing and Rights BOM in one browser tab.",
+      "설치 없이 브라우저 한 탭에서 `.skp`/`.glb`/`.vrm` 배치, HLR 선화 및 6패스 분리 엔진, 14종 웹툰 카메라 프리셋, 4단계 조직 공유, Rights BOM 출고 검수를 연결합니다.",
+      "Unifies `.skp`/`.glb`/`.vrm` staging, HLR lineart & 6-pass split engines, 14 webtoon camera presets, 4-tier team sharing and Rights BOM in one browser tab.",
     ),
     honestTradeoffs: t(
-      "대형 건축 `.skp`는 브라우저 힙 보호(256 MiB)가 있으며, 편집형 벡터 LT 고도화·풀바디 `.vrma` 40종·KTX2/Meshopt 일괄 전환·가닥 헤어·극단 강원근은 고도화 목표 단계입니다.",
-      "Applies browser memory guards (256 MiB `.skp`), while advanced vector LT, 40 full-body `.vrma` presets, KTX2/Meshopt rollout, strand hair and foreshortening remain Target upgrades.",
+      "대형 건축 `.skp`는 브라우저 힙 보호(256 MiB)가 있으며, GLB 직접 CAD 출력·3D↔2D 실시간 투시자 동기화·편집형 벡터 LT 고도화·풀바디 `.vrma` 40종·KTX2/Meshopt 일괄 전환·가닥 헤어·극단 강원근은 고도화 목표 단계입니다.",
+      "Applies browser memory guards (256 MiB `.skp`), while direct GLB CAD export, live 3D-to-2D ruler sync, advanced vector LT, 40 `.vrma` presets, KTX2/Meshopt rollout, strand hair and foreshortening remain Target upgrades.",
     ),
     bestPairedWith: t(
       "VRoid(VRM)·ACON3D(`.skp`)·Blender(GLB) 자산을 브라우저 한곳으로 모아 2D 컷·팀 검수까지 마감",
@@ -333,23 +333,23 @@ export const THREE_D_EXTENDED_PROFILES: readonly ThreeDServiceProfile[] = [
       bgSkp: a(4, "현재: OpenSKP 로컬 `.skp`(256 MiB 가드)·`.glb` + Shared 3D Stage", "Current: Local OpenSKP `.skp` (256 MiB guard), `.glb` & Shared 3D Stage"),
       characterVrm: a(4, "현재: VRM 1.0/0.x 불러오기·표정·다인 배치·턴어라운드 시트", "Current: VRM 1.0/0.x import, expressions, multi-actor staging & turnaround"),
       posingMotion: a(3, "현재: 전신 IK·24종 손 스탬프 / 목표: 풀바디 `.vrma` 40종·2인 1탭 스냅", "Current: Full-body IK & 24 hand stamps / Target: 40 `.vrma` & duo snaps"),
-      ltLineart: a(4, "현재: 6패스 LT + 로컬 HLR SVG / 목표: 편집형 벡터 LT 테이퍼링 고도화", "Current: 6-pass LT + local HLR SVG / Target: enhanced editable vector LT"),
-      hairBodySculpt: a(2, "현재: 경량 8종 스컬프·다이렉트 CAD / 목표: 가닥 헤어·화풍 체형 슬라이더", "Current: 8 lite sculpt brushes & direct CAD / Target: strand hair & sliders"),
-      cameraForeshortening: a(4, "현재: 14종 웹툰 연출 카메라·2D 투시자 동기화 / 목표: 부위별 극단 강원근", "Current: 14 webtoon cameras & 2D ruler sync / Target: comic foreshortening"),
-      lightingNpr: a(4, "현재: 6패스 툰/하프톤 + 3D↔2D 광원·림라이트 색온도 동기화", "Current: 6-pass toon/halftone + 3D-to-2D light & Kelvin rimlight sync"),
+      ltLineart: a(4, "현재: 6패스 LT 엔진 + 로컬 HLR SVG / 목표: 6패스 씬 일괄 렌더·편집형 벡터 LT 고도화", "Current: 6-pass LT engine + local HLR SVG / Target: batch scene render & vector LT"),
+      hairBodySculpt: a(2, "현재: 2D 파라메트릭 스케치 프리뷰·경량 8종 스컬프 / 목표: GLB 출력 CAD·가닥 헤어·체형 슬라이더", "Current: 2D parametric sketch preview & 8 lite sculpt brushes / Target: GLB CAD export, strand hair & sliders"),
+      cameraForeshortening: a(3, "현재: 14종 웹툰 연출 카메라 프리셋 / 목표: 2D 투시자 실시간 동기화·부위별 극단 강원근", "Current: 14 webtoon camera presets / Target: live 2D ruler sync & comic foreshortening"),
+      lightingNpr: a(3, "현재: 3D 툰/하프톤 뷰포트·광원 프리셋 / 목표: 6패스 씬 일괄 렌더·실시간 색온도 동기화", "Current: 3D toon/halftone viewport & light presets / Target: batch 6-pass render & live Kelvin sync"),
       ai3dGen: a(2, "사용자 런타임 외부 호출 없음 — Tripo/Meshy MCP는 내부 오프라인 공장 전용", "No live end-user external API calls — Tripo/Meshy MCP are offline factory only"),
       webLightweight: a(5, "현재: 무설치 브라우저 실행 + OPFS 로컬 정본 / 목표: KTX2/Meshopt 일괄 전환", "Current: Zero-install browser + OPFS local / Target: full KTX2/Meshopt"),
       teamWorldRights: a(5, "현재: 4단계 조직 공유 + Fail-Closed Rights BOM 출고 검수 내장", "Current: 4-tier organization sharing + built-in Fail-Closed Rights BOM"),
     },
     currentVsTarget: {
       current: [
-        t("6패스 LT(선화·음영·톤·림라이트 분리) 및 브라우저 로컬 HLR SVG 선화", "6-pass LT separation and local browser HLR SVG lineart"),
+        t("로컬 HLR SVG 선화, 6패스 분리 내보내기 엔진 및 14종 웹툰 연출 카메라 프리셋", "Local HLR SVG lineart, 6-pass split exporter engine and 14 webtoon camera presets"),
         t("Shared 3D Stage 다인 배치, OpenSKP `.skp` 로컬 변환(256 MiB 가드), `.glb`/`.vrm` 로드", "Shared 3D Stage, local OpenSKP `.skp` conversion (256 MiB guard) and `.glb`/`.vrm` intake"),
-        t("3D↔2D 캐릭터 광원·투시자 동기화, 4단계 조직 공유, Fail-Closed Rights BOM 출고 검수", "3D-to-2D light/perspective sync, 4-tier org sharing and fail-closed Rights BOM"),
+        t("2D 파라메트릭 스케치 프리뷰, 4단계 조직 공유, Fail-Closed Rights BOM 출고 검수", "2D parametric sketch preview, 4-tier org sharing and fail-closed Rights BOM"),
       ],
       target: [
-        t("편집형 벡터 LT 필압·테이퍼링 고도화 및 3D 프록시 표면 가필 가이드", "Enhanced pressure-tapered editable vector LT and 3D proxy surface paint guides"),
-        t("풀바디 `.vrma` 40종 포즈·모션 번들 및 2인 커플·액션 1탭 스냅 프리셋", "40 full-body `.vrma` motion clips and 1-tap duo action/couple snap presets"),
+        t("2D 파라메트릭 스케치의 GLB 직접 CAD 출력, 3D 카메라↔2D 투시자 실시간 동기화, 6패스 씬 일괄 렌더", "Direct GLB CAD export from 2D parametric sketches, live 3D-to-2D perspective ruler sync and batch 6-pass scene render"),
+        t("편집형 벡터 LT 필압·테이퍼링 고도화 및 풀바디 `.vrma` 40종 포즈·2인 1탭 스냅 프리셋", "Enhanced pressure-tapered editable vector LT, 40 full-body `.vrma` motion clips and 1-tap duo snaps"),
         t("전체 카탈로그 KTX2/Meshopt 일괄 전환, 가닥(Strand) 헤어·극단 강원근 슬라이더", "Catalog-wide KTX2/Meshopt rollout, strand hair and comic foreshortening sliders"),
       ],
       internalFactoryPrinciple: t(

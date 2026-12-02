@@ -99,16 +99,16 @@ function assertInside(root, candidate) {
   return absoluteCandidate;
 }
 
-function corsHeaders(origin) {
+function corsHeaders(origin, allowPrivateNetwork = false) {
   const headers = {
     "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
     "access-control-allow-headers": "authorization,content-type,x-toonbridge-version,x-toonbridge-filename",
-    "access-control-max-age": "600",
-    "cache-control": "no-store",
-    vary: "Origin",
-    "x-content-type-options": "nosniff",
+    "access-control-max-age": "600", "cache-control": "no-store", vary: "Origin", "x-content-type-options": "nosniff",
   };
-  if (ALLOWED_ORIGINS.has(origin)) headers["access-control-allow-origin"] = origin;
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    if (allowPrivateNetwork) headers["access-control-allow-private-network"] = "true";
+  }
   return headers;
 }
 
@@ -707,7 +707,7 @@ async function handleRequest(request, response) {
       sendError(response, origin, 403, "ORIGIN_REJECTED", "Origin is not allowed");
       return;
     }
-    response.writeHead(204, corsHeaders(origin));
+    response.writeHead(204, corsHeaders(origin, request.headers["access-control-request-private-network"] === "true"));
     response.end();
     return;
   }

@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { inspectRestrictedModels, REVIEWED_MODEL_FINDINGS } from "./check-restricted-model-distribution.mjs";
+import { inspectRestrictedModels, main, REVIEWED_MODEL_FINDINGS } from "./check-restricted-model-distribution.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -72,4 +72,9 @@ test("Depth Anything V2 Base·Large 변환본은 배포를 막고, 앱이 쓰는
   assert.equal(new Set(REVIEWED_MODEL_FINDINGS.map((finding) => finding.sha256)).size, REVIEWED_MODEL_FINDINGS.length);
   // 앱에 담는 Small q4f16(Apache-2.0)의 해시는 막는 목록에 들어가면 안 된다.
   assert.equal(REVIEWED_MODEL_FINDINGS.some((finding) => finding.sha256 === "eca72971aea64216d767c70c534160de53b5435b588d362bac6dbd5a73f9bf1e"), false);
+});
+
+test("기본 저장소 스캔은 비상업 차단 모델 0건으로 종료 코드 0을 반환한다", async () => {
+  const code = await main([]);
+  assert.equal(code, 0);
 });

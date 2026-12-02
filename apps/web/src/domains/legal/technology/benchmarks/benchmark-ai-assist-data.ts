@@ -395,27 +395,28 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
     {
       id: "no-ai-training-sovereignty",
       subGroupId: "rights-sovereignty",
-      title: t("AI 학습 원천 배제 · 작가 화풍·원본 데이터 로컬 주권", "Zero AI Training on User Art & Local Data Sovereignty"),
-      metricTag: t("원본 OPFS 로컬 보관 · AI 사용 메타 분리", "Local OPFS storage · explicit AI-use disclosure"),
+      title: t("원고 보호 기본 경로(학습 비사용 API·로컬 주권)", "Manuscript-Safe Default Route (No-Training APIs & Local Sovereignty)"),
+      metricTag: t("로컬 OPFS · 학습 비사용 API만 자동 호출", "Local OPFS · no-training APIs only by default"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "웹툰 작가들이 가장 우려하는 '내 원고가 AI 학습에 쓰이지 않을까' 문제를 구조적으로 풀기 위해 기기 로컬 원장과 AI 사용 메타 표기를 분리",
-        "Addresses creators' #1 AI concern by keeping source art locally on-device and logging explicit AI-use provenance",
+        "웹툰 작가들이 가장 우려하는 '내 원고가 AI 학습에 쓰이지 않을까' 문제를 구조적으로 풀기 위해 기본 자동 경로에서 학습 허용 무료 티어를 차단",
+        "Blocks training-enabled free AI tiers from the default automatic route while keeping manuscripts on-device",
       ),
       evidenceSummary: t(
-        "원고 원본을 클라우드 학습 풀로 수집하지 않고 기기 로컬(OPFS/SQLite)에 두며, 에셋·에피소드별 AI 사용 여부 도시에르를 기록합니다.",
-        "Keeps source manuscripts on-device without platform training ingestion and records per-asset AI-use disclosures.",
+        "기본 원고 보호 경로는 로컬 모델·학습 비사용 API만 자동 호출하며, 학습 허용 무료 티어는 명시적 동의 없이 차단합니다. 원고 원본은 기기 로컬(OPFS/SQLite)에 두고 에피소드별 AI 사용 도시에르를 기록합니다.",
+        "Default manuscript-safe routing invokes only local models and no-training APIs; training-enabled free tiers are blocked without explicit opt-in consent.",
       ),
       evidencePaths: [
+        "apps/api/src/modules/studio-ai/studio-ai-privacy-guard.ts",
         "apps/web/src/domains/creator/export/studio-episode-rights-dossier.ts",
         "apps/web/src/domains/creator/bg3d/StudioBg3dAssetAiUseFields.tsx",
       ],
       honestLimit: t(
-        "사용자가 직접 연결한 외부 BYOK API(예: 타사 클라우드 AI)의 데이터 보관 정책은 해당 외부 공급자 약관을 별도 확인해야 합니다.",
-        "When a creator opts into an external BYOK cloud API, that third-party provider's data policy applies separately.",
+        "사용자가 명시적으로 학습 허용 무료 티어(opt-in)나 외부 BYOK API를 선택한 경우, 해당 외부 공급자 약관과 국외 이전 기준이 별도로 적용됩니다.",
+        "If a user explicitly opts into training-enabled free tiers or connects a third-party BYOK API, that external provider's data terms apply separately.",
       ),
       cells: {
-        toonstudio: c("full", "로컬 원장·학습 배제·에피소드 권리 도시에르", "Local authority, no training & rights dossier"),
+        toonstudio: c("full", "기본 원고 보호 경로(로컬·학습 비사용 API만 자동 호출, 학습 무료 티어 기본 차단)", "Local + no-training APIs only by default; training free tiers blocked"),
         tooning: c("partial", "클라우드 저장·AI 약관 확인 필요", "Cloud-hosted; review platform AI terms"),
         photoshop: c("partial", "Firefly 자체 학습 데이터 정책(클라우드 약관)", "Firefly stock-trained policy; cloud terms apply"),
         "krita-ai": c("full", "100% 로컬 실행 시 외부 전송 0", "Zero cloud upload when run locally"),

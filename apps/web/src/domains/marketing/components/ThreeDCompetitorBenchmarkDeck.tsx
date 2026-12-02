@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
+import { CompetitorTrademarkDisclaimer } from "./CompetitorTrademarkDisclaimer";
 import { ThreeDCompetitorChartSection } from "./ThreeDCompetitorChartSection";
 import {
   THREE_D_BENCHMARK_AXES,
@@ -654,6 +655,9 @@ export function ThreeDCompetitorBenchmarkDeck(
           ))}
         </div>
       </section>
+
+      {/* 상표권·비제휴·평가 기준 고지 */}
+      <CompetitorTrademarkDisclaimer locale={locale} snapshotDate={THREE_D_BENCHMARK_SNAPSHOT_DATE} />
 
       {/* 하단 교차 이동 내비게이션 */}
       <nav

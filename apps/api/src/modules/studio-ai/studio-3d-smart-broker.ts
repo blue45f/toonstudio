@@ -758,7 +758,7 @@ export function build3dAssetRightsBomAttestation(input: RightsBom3dAttestationIn
     attestationDigestSha256,
     blockReasonsKo: Object.freeze(blockReasonsKo),
     summaryKo: commercialExportAllowed
-      ? "유료 API 상업 라이선스·C2PA 매니페스트·3D AI 학습 금지 조항이 SHA-256으로 봉인되어 상업 출고가 승인되었습니다."
+      ? "유료 API 상업 라이선스·Rights BOM SHA-256 무결성 해시(C2PA 초안)·3D AI 학습 금지 조항이 봉인되어 상업 출고가 승인되었습니다."
       : `상업 출고 검증 실패(${blockReasonsKo.length}건): ${blockReasonsKo[0]}`,
   });
 }

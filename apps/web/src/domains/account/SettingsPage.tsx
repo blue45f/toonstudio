@@ -74,9 +74,6 @@ export function SettingsPage() {
   const setLang = useI18n((s) => s.setLang);
   const ratingScale = useApp((s) => s.ratingScale);
   const setRatingScale = useApp((s) => s.setRatingScale);
-  const adultVerified = useApp((s) => s.adultVerified);
-  const adultBirthdate = useApp((s) => s.adultBirthdate);
-  const setAdultVerified = useApp((s) => s.setAdultVerified);
   const openAgeGate = useApp((s) => s.openAgeGate);
   const resetAll = useApp((s) => s.resetAll);
   const hydrateFromServer = useApp((s) => s.hydrateFromServer);
@@ -490,31 +487,15 @@ export function SettingsPage() {
           <Row
             icon={ShieldCheck}
             title={t("settings.age.title")}
-            desc={
-              hydrated && adultVerified
-                ? adultBirthdate
-                  ? t("settings.age.descriptionVerifiedWithBirthdate").replace("{date}", adultBirthdate)
-                  : t("settings.age.descriptionVerified")
-                : t("settings.age.description")
-            }
+            desc="청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다."
           >
-            {hydrated && adultVerified ? (
-              <button
-                type="button"
-                onClick={() => setAdultVerified(false)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-              >
-                {t("settings.age.reset")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={openAgeGate}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
-              >
-                {t("settings.age.verify")}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={openAgeGate}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
+            >
+              19세 이상 차단 안내
+            </button>
           </Row>
         </section>
       </div>

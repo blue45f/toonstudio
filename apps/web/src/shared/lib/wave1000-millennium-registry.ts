@@ -76,7 +76,7 @@ export const MILLENNIUM_CENTURY_SPECS: readonly MillenniumCenturySpec[] = [
     waveStart: 401,
     waveEnd: 500,
     code: "C05-IP-SECURITIZATION-TREASURY",
-    title: "기관 IP 유동화 · 실시간 로열티 스트리밍 · 창작자 트레저리 뱅킹",
+    title: "정산 원장 관리 · 판권 정산 분석",
     dependsOnCenturies: [1, 3, 4],
     pillarMetrics: ["1-won exact waterfall", "instant MG recoupment", "LP quarterly DD packet"],
   },

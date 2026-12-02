@@ -163,18 +163,15 @@ describe("Studio revised environment delivery v6", () => {
       expect([...thumbnail.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
     }
 
-    for (const mcpAsset of STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1) {
-      const counterpart = resolveStudioBg3dCc0CounterpartEnvironment(mcpAsset.id);
-      expect(counterpart).not.toBeNull();
-      expect(counterpart!.id).toBe(mcpAsset.id.replace(/-mcp-v1$/u, "-authored-v1"));
-      expect(counterpart!.fileName).toBe(mcpAsset.fileName);
-      expect(counterpart!.provenance.license).toBe("CC0-1.0");
-      expect(counterpart!.url).toBe(`/assets/3d/environments/authored-v1/${mcpAsset.fileName}`);
-      expect(counterpart!.sha256).not.toBe(mcpAsset.sha256);
-
-      expect(resolveStudioBg3dEnvironmentUrl(mcpAsset.id)).toBe(mcpAsset.url);
-      expect(resolveStudioBg3dEnvironmentUrl(mcpAsset.id, { preferCc0Counterpart: true })).toBe(counterpart!.url);
-      expect(resolveStudioBg3dEnvironmentUrl(mcpAsset.url, { preferCc0Counterpart: true })).toBe(counterpart!.url);
+    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS_MCP_FREE_V1).toHaveLength(0);
+    for (const authored of STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1) {
+      const legacyId = authored.id.replace(/-authored-v1$/u, "-mcp-v1");
+      const legacyUrl = `/assets/3d/environments/mcp-free-v1/${authored.fileName}`;
+      const counterpart = resolveStudioBg3dCc0CounterpartEnvironment(legacyId);
+      expect(counterpart).toBe(authored);
+      expect(resolveStudioBg3dEnvironmentUrl(legacyId)).toBe(authored.url);
+      expect(resolveStudioBg3dEnvironmentUrl(legacyId, { preferCc0Counterpart: true })).toBe(authored.url);
+      expect(resolveStudioBg3dEnvironmentUrl(legacyUrl, { preferCc0Counterpart: true })).toBe(authored.url);
     }
   });
 });

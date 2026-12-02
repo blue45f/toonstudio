@@ -484,12 +484,12 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 11개 합계 176,890,703바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["11개", "176,890,703바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 9개 합계 88,918,036바이트, 가장 큰 깊이 추정 모델 19,126,267바이트", needles: ["9개", "88,918,036바이트", "19.1MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(11);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(176_890_703);
-      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "tag2pix.onnx", bytes: 79_269_994 });
+      expect(files).toHaveLength(9);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(88_918_036);
+      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "depth-anything-v2-small-q4f16.onnx", bytes: 19_126_267 });
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(fileIndex().get("studio-onnx-inference-provider.ts")).toBeDefined();
     },

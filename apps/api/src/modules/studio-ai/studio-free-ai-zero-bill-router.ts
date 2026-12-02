@@ -4,11 +4,15 @@ import { OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstudio/contracts/studio-op
 import {
   classifyUpstreamFailure,
   isFreeModelWhitelisted,
+  isZeroBillManuscriptSafeProvider,
   nextUtcMidnightMs,
   parseSafetyCutoffRatio,
   resolveZeroBillFreeProviders,
   utcDayString,
   ZERO_BILL_FREE_PROVIDER_ORDER,
+  ZERO_BILL_MANUSCRIPT_SAFE_PROVIDER_ORDER,
+  ZERO_BILL_OPT_IN_TRAINING_PROVIDER_IDS,
+  zeroBillTrainingProvidersAllowed,
   type ZeroBillBlockReason,
   type ZeroBillCascadeAttempt,
   type ZeroBillCascadeRequest,
@@ -22,8 +26,12 @@ import type { EnvLike } from "./openai-assist/studio-openai-guardrails";
 
 export {
   isFreeModelWhitelisted,
+  isZeroBillManuscriptSafeProvider,
   resolveZeroBillFreeProviders,
   ZERO_BILL_FREE_PROVIDER_ORDER,
+  ZERO_BILL_MANUSCRIPT_SAFE_PROVIDER_ORDER,
+  ZERO_BILL_OPT_IN_TRAINING_PROVIDER_IDS,
+  zeroBillTrainingProvidersAllowed,
   type ZeroBillBlockReason,
   type ZeroBillCascadeAttempt,
   type ZeroBillCascadeRequest,
@@ -123,6 +131,7 @@ export class StudioFreeAiZeroBillRouter {
     const cutoff = parseSafetyCutoffRatio(env);
     const today = utcDayString(nowMs);
     const nextResetUtcIso = new Date(nextUtcMidnightMs(nowMs)).toISOString();
+    const allowTraining = zeroBillTrainingProvidersAllowed(env);
     const resolved = resolveZeroBillFreeProviders(env);
 
     const providers: ZeroBillProviderQuotaStatus[] = resolved.map((spec) => {
@@ -141,20 +150,23 @@ export class StudioFreeAiZeroBillRouter {
         spec.tier !== "local-fallback" &&
         (entry.usedRequests >= safeRequestCutoff || entry.usedTokens >= safeTokenCutoff);
       const accountUnconfirmed = spec.configured && !spec.freeBillingConfirmed;
+      const trainingConsentRequired = spec.configured && !spec.manuscriptSafe && !allowTraining;
       const ledgerBlocked =
         entry.blockedUntilMs !== null && entry.blockedUntilMs > nowMs && entry.blockReason !== null;
 
-      const blocked = modelBlocked || accountUnconfirmed || ledgerBlocked || quotaCutoffReached;
+      const blocked = modelBlocked || accountUnconfirmed || trainingConsentRequired || ledgerBlocked || quotaCutoffReached;
       const blockReason: ZeroBillBlockReason | null = modelBlocked
         ? spec.modelBlockReason
         : accountUnconfirmed
           ? "free_billing_unconfirmed"
-          : ledgerBlocked
-            ? entry.blockReason
-            : quotaCutoffReached
-              ? "safety_cutoff_90pct"
-              : null;
-      const blockedUntilUtc = modelBlocked || accountUnconfirmed
+          : trainingConsentRequired
+            ? "training_consent_required"
+            : ledgerBlocked
+              ? entry.blockReason
+              : quotaCutoffReached
+                ? "safety_cutoff_90pct"
+                : null;
+      const blockedUntilUtc = modelBlocked || accountUnconfirmed || trainingConsentRequired
         ? null
         : ledgerBlocked && entry.blockedUntilMs !== null
           ? new Date(entry.blockedUntilMs).toISOString()
@@ -346,6 +358,14 @@ export class StudioFreeAiZeroBillRouter {
         attempts.push({
           providerId: provider.id, model: provider.model, outcome: "skipped",
           reason: "free_billing_unconfirmed", httpStatus: null,
+        });
+        continue;
+      }
+
+      if (!provider.manuscriptSafe && !zeroBillTrainingProvidersAllowed(env, request.allowTrainingProviders)) {
+        attempts.push({
+          providerId: provider.id, model: provider.model, outcome: "skipped",
+          reason: "training_consent_required", httpStatus: null,
         });
         continue;
       }

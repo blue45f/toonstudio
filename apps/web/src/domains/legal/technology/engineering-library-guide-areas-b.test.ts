@@ -136,7 +136,7 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
       ["ai", "node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm", 14.7, 0.1],
       ["ai", "node_modules/@mediapipe/tasks-vision-nosimd/wasm/vision_wasm_nosimd_internal.wasm", 10.5, 0.1],
       ["ai", "node_modules/@techstark/opencv-js/dist/opencv.js", 13.3, 0.2],
-      ["ai", "apps/web/src/domains/creator/assets/tag2pix.onnx", 79.3, 0.2],
+      ["ai", "apps/web/src/domains/creator/assets/depth-anything-v2-small-q4f16.onnx", 19.1, 0.2],
     ];
     const texts = { storage: area("local-storage-pwa"), ai: area("ai-on-device") } as const;
     for (const [areaKey, path, claimed, tolerance] of claims) {

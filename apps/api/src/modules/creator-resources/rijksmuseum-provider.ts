@@ -6,7 +6,12 @@ type Request = (url: URL) => Promise<{ value: unknown; fetchedAt: string }>;
 
 const SIZE = 12;
 const ENGLISH_LANGUAGE = "http://vocab.getty.edu/aat/300388277";
-const CC0 = "https://creativecommons.org/publicdomain/zero/1.0/";
+const CC0_OR_PDM_URIS = new Set([
+  "https://creativecommons.org/publicdomain/zero/1.0/",
+  "http://creativecommons.org/publicdomain/zero/1.0/",
+  "https://creativecommons.org/publicdomain/mark/1.0/",
+  "http://creativecommons.org/publicdomain/mark/1.0/",
+]);
 const rows = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const plain = (value: unknown, max = 1200) => textOf(value, 20000)
   .replace(/<[^>]*>/gu, " ").replace(/\s+/gu, " ").trim().slice(0, max);
@@ -65,6 +70,31 @@ export function validRijksmuseumShape(url: URL, value: unknown): boolean {
     && typeof data.id === "string"
     && data.id === `https://id.rijksmuseum.nl${url.pathname}`;
 }
+/**
+ * Linked Art(`la-framed`) 응답에서 메타데이터(`subject_of` / `data.rijksmuseum.nl`) CC0를
+ * 작품 이미지 CC0로 오인하지 않도록, 이미지 표현(`representation` / `shows`의 `digitally_shown_by`)
+ * 노드의 권리(`subject_to` / `rights`)에만 명시된 CC0·Public Domain Mark를 엄격히 판정한다.
+ */
+function hasImageRepresentationCc0(root: Record<string, unknown>): boolean {
+  const imageRoots: unknown[] = [
+    ...rows(root.representation),
+    ...rows(root.shows).flatMap((shown) => {
+      const node = recordOf(shown);
+      return [...rows(node.representation), ...rows(node.digitally_shown_by)];
+    }),
+  ];
+  if (imageRoots.length === 0) return false;
+  const imageRecords = collectRecords(imageRoots);
+  return imageRecords.some((node) => {
+    const id = typeof node.id === "string" ? node.id : "";
+    if (id.startsWith("https://data.rijksmuseum.nl/")) return false;
+    const rightNodes = [...rows(node.subject_to), ...rows(node.rights)];
+    return collectRecords(rightNodes).some(
+      (right) => typeof right.id === "string" && CC0_OR_PDM_URIS.has(right.id),
+    );
+  });
+}
+
 function normalizeDetail(raw: unknown, fetchedAt: string): CreatorResource | null {
   const root = recordOf(raw);
   const idUrl = httpsUrl(root.id, ["id.rijksmuseum.nl"]);
@@ -87,7 +117,7 @@ function normalizeDetail(raw: unknown, fetchedAt: string): CreatorResource | nul
   const description = descriptions.sort((a, b) => b.length - a.length)[0] ?? "";
   const timespan = recordOf(production.timespan);
   const dateLabel = englishText(rows(timespan.identified_by), "Name");
-  const isCc0 = records.some((record) => record.id === CC0);
+  const isCc0 = hasImageRepresentationCc0(root);
   return parseResource({
     id: `rijksmuseum:${match[1]}`, provider: "rijksmuseum", title,
     creator, description, sourceUrl: website,

@@ -33,6 +33,8 @@ export {
   captureCollectionHydrationFence,
 } from "./store-collection-logic";
 
+export const ADULT_CERTIFIED_VERIFICATION_ENABLED = false;
+
 const seedCollections: Collection[] = [];
 
 export const useApp = (create<AppState>()(
@@ -192,20 +194,13 @@ export const useApp = (create<AppState>()(
         }));
         if (get().userId) apiPost("/api/me/subscription", { titleId });
       },
-      setAdultVerified: (adultVerified) => set({ adultVerified }),
+      // Fail-closed: 공인 본인확인 연동 전 19+ 해제 차단
+      setAdultVerified: () => set({ adultVerified: false, adultBirthdate: null }),
       openAgeGate: () => set({ ageGateOpen: true }),
       closeAgeGate: () => set({ ageGateOpen: false }),
-      // 스팀식 자가 연령 확인 — 생년월일로 만 나이 계산, ≥19세면 인증(브라우저 persist). 신원확인 아님.
-      verifyAdultBirthdate: (iso) => {
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return false;
-        const now = new Date();
-        let age = now.getFullYear() - d.getFullYear();
-        const m = now.getMonth() - d.getMonth();
-        if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
-        const ok = age >= 19;
-        set((s) => ({ adultBirthdate: iso, adultVerified: ok, ageGateOpen: ok ? false : s.ageGateOpen }));
-        return ok;
+      verifyAdultBirthdate: () => {
+        set({ adultBirthdate: null, adultVerified: false });
+        return false;
       },
       setRatingScale: (ratingScale) => set({ ratingScale }),
 
@@ -372,8 +367,8 @@ export const useApp = (create<AppState>()(
         reads: state.reads,
         likedReviews: state.likedReviews,
         subscriptions: state.subscriptions,
-        adultVerified: state.adultVerified,
-        adultBirthdate: state.adultBirthdate,
+        adultVerified: false,
+        adultBirthdate: null,
         libraryOwnerId: state.libraryOwnerId,
         libraryMergeOwnerId: state.libraryMergeOwnerId,
         collections: state.collections,
@@ -403,8 +398,8 @@ export const useApp = (create<AppState>()(
           reads: saved.reads ?? current.reads,
           likedReviews: saved.likedReviews ?? current.likedReviews,
           subscriptions: saved.subscriptions ?? current.subscriptions,
-          adultVerified: saved.adultVerified ?? current.adultVerified,
-          adultBirthdate: saved.adultBirthdate ?? current.adultBirthdate,
+          adultVerified: false,
+          adultBirthdate: null,
           libraryOwnerId,
           libraryMergeOwnerId:
             typeof saved.libraryMergeOwnerId === "string"

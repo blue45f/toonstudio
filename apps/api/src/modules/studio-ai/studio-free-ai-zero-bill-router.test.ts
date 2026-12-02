@@ -19,6 +19,7 @@ const confirmedAccounts = {
   STUDIO_AI_FREE_SAMBANOVA_CONFIRMED: "true",
   STUDIO_AI_FREE_GROQ_CONFIRMED: "true",
   STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
+  STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
 };
 
 describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스케이드)", () => {
@@ -60,13 +61,61 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
     const fetchMock = vi.fn<typeof fetch>();
     const report = router.getFreeQuotaStatus(env);
     expect(report.summary).toMatchObject({ configuredCloudCount: 3, activeCloudCount: 0 });
-    expect(report.providers[0]).toMatchObject({ blocked: true, blockReason: "free_billing_unconfirmed", blockedUntilUtc: null });
+    expect(report.providers.find((p) => p.id === "openai-free-share")).toMatchObject({ blocked: true, blockReason: "free_billing_unconfirmed", blockedUntilUtc: null });
     const result = await router.executeCascade(
       { systemInstruction: "웹툰", userPrompt: "주인공", localDeterministicOutput: () => "{}" },
       { env, fetchImpl: fetchMock },
     );
     expect(result.providerId).toBe("local-zero-cost-fallback");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("기본 원고 보호 모드에서는 학습 비사용 공급자(Cloudflare·Groq·로컬)만 자동 호출하고 학습 허용 무료 티어는 명시 동의 없이 차단한다", async () => {
+    const env = {
+      STUDIO_AI_FREE_OPENAI_CONFIRMED: "true",
+      STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
+      STUDIO_AI_FREE_GITHUB_MODELS_CONFIRMED: "true",
+      STUDIO_AI_FREE_MISTRAL_CONFIRMED: "true",
+      STUDIO_AI_FREE_SAMBANOVA_CONFIRMED: "true",
+      STUDIO_AI_FREE_OPENROUTER_CONFIRMED: "true",
+      STUDIO_AI_FREE_GROQ_CONFIRMED: "true",
+      OPENAI_API_KEY: "test-openai",
+      GEMINI_API_KEY: "test-gemini",
+      STUDIO_AI_FREE_GITHUB_MODELS_API_KEY: "test-github",
+      STUDIO_AI_FREE_MISTRAL_API_KEY: "test-mistral",
+      STUDIO_AI_FREE_SAMBANOVA_API_KEY: "test-samba",
+      STUDIO_AI_FREE_OPENROUTER_API_KEY: "test-or",
+      STUDIO_AI_FREE_GROQ_API_KEY: "test-groq",
+    };
+    const router = new StudioFreeAiZeroBillRouter();
+    const report = router.getFreeQuotaStatus(env);
+    expect(report.summary.activePriorityOrder).toEqual(["groq-free", "local-zero-cost-fallback"]);
+    expect(report.providers.find((p) => p.id === "openai-free-share")).toMatchObject({
+      blocked: true,
+      blockReason: "training_consent_required",
+    });
+    expect(report.providers.find((p) => p.id === "gemini-free")).toMatchObject({
+      blocked: true,
+      blockReason: "training_consent_required",
+    });
+
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      expect(new URL(String(url)).hostname).toBe("api.groq.com");
+      return Response.json({ choices: [{ message: { content: '{"safe":true}' } }], usage: { total_tokens: 12 } });
+    });
+    const res = await router.executeCascade(
+      {
+        systemInstruction: "웹툰 원고",
+        userPrompt: "미공개 콘티",
+        preferredProviders: ["openai-free-share", "gemini-free", "groq-free"],
+        localDeterministicOutput: () => "{}",
+      },
+      { env, fetchImpl: fetchMock },
+    );
+    expect(res.providerId).toBe("groq-free");
+    expect(res.attempts.some((a) => a.providerId === "openai-free-share" && a.reason === "training_consent_required")).toBe(true);
+    expect(res.attempts.some((a) => a.providerId === "gemini-free" && a.reason === "training_consent_required")).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each(ZERO_BILL_FREE_PROVIDER_ORDER.filter((id) => id !== "local-zero-cost-fallback"))(
@@ -130,7 +179,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
     expect(fetchMock).toHaveBeenCalledTimes(1);
     finish();
     expect((await first).providerId).toBe("openai-free-share");
-    expect(router.getFreeQuotaStatus(env).providers[0]).toMatchObject({ usedRequests: 1, usedTokens: 20, remainingSafeTokens: 880 });
+    expect(router.getFreeQuotaStatus(env).providers.find((p) => p.id === "openai-free-share")).toMatchObject({ usedRequests: 1, usedTokens: 20, remainingSafeTokens: 880 });
     const later = await router.executeCascade(request, { env, fetchImpl: async () => success() });
     expect(later.providerId).toBe("openai-free-share");
   });
@@ -143,7 +192,7 @@ describe("StudioFreeAiZeroBillRouter (₩0 Fail-Closed 다중 무료 AI 캐스�
     }));
     const request = { systemInstruction: "컷", userPrompt: "대사", maxOutputTokens: 250, localDeterministicOutput: () => "{}" };
     expect((await router.executeCascade(request, { env, fetchImpl: fetchMock })).providerId).toBe("openai-free-share");
-    expect(router.getFreeQuotaStatus(env).providers[0].usedTokens).toBeGreaterThan(250);
+    expect(router.getFreeQuotaStatus(env).providers.find((p) => p.id === "openai-free-share")?.usedTokens).toBeGreaterThan(250);
     expect((await router.executeCascade(request, { env, fetchImpl: fetchMock })).providerId).toBe("local-zero-cost-fallback");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

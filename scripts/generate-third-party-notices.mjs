@@ -266,7 +266,6 @@ const REVIEWED_LICENSE_EXPRESSIONS = new Set([
   "(BSD-3-Clause OR GPL-2.0)",
   "CC0-1.0",
   "CC-BY-4.0",
-  "CC-BY-NC-4.0",
   "ISC",
   "LGPL-2.1",
   "LGPL-2.1-only",

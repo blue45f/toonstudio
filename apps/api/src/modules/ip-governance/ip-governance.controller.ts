@@ -45,6 +45,7 @@ export class IpGovernanceController {
   }
 
   @Post("titles/:slug/trust-seal")
+  @UseGuards(IpGovernanceOperatorGuard)
   async issueTitleTrustSeal(
     @Param("slug") slug: string,
     @Body()
@@ -107,6 +108,7 @@ export class IpGovernanceController {
   }
 
   @Post("titles/:slug/escrow-settlement")
+  @UseGuards(IpGovernanceOperatorGuard)
   async executeTitleEscrowSettlement(
     @Param("slug") slug: string,
     @Body()

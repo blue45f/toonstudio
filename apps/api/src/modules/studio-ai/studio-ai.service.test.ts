@@ -36,6 +36,7 @@ function complete(
 
 function configureSharedFreePool(): void {
   process.env.STUDIO_AI_FREE_POOL_ENABLED = "true";
+  process.env.STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS = "true";
   process.env.STUDIO_AI_FREE_PROVIDER_ORDER = "gemini,groq,openrouter";
   process.env.STUDIO_AI_FREE_GEMINI_API_KEY = "gemini-free-test-key";
   process.env.STUDIO_AI_FREE_GEMINI_CONFIRMED = "true";
@@ -984,6 +985,7 @@ describe("StudioAiService", () => {
 
   it("공유 무료 풀은 아홉 외부 제공자의 무료 한도를 순서대로 전환한다", async () => {
     process.env.STUDIO_AI_FREE_POOL_ENABLED = "true";
+    process.env.STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS = "true";
     process.env.STUDIO_AI_FREE_PROVIDER_ORDER = "gemini,qwen,groq,sambanova,zai,mistral,cloudflare,openrouter,siliconflow";
     process.env.STUDIO_AI_FREE_GEMINI_API_KEY = "gemini-free-test-key";
     process.env.STUDIO_AI_FREE_GEMINI_CONFIRMED = "true";
@@ -1193,6 +1195,7 @@ describe("StudioAiService", () => {
 
   it("세 공유 무료 제공자가 모두 소진되면 개인 키 안내와 구조화된 소진 코드를 반환한다", async () => {
     process.env.STUDIO_AI_FREE_POOL_ENABLED = "true";
+    process.env.STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS = "true";
     process.env.STUDIO_AI_FREE_PROVIDER_ORDER = "gemini,groq,openrouter";
     process.env.STUDIO_AI_FREE_GEMINI_API_KEY = "gemini-free-test-key";
     process.env.STUDIO_AI_FREE_GEMINI_CONFIRMED = "true";

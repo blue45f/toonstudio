@@ -544,7 +544,7 @@ export class StudioAiService {
       providerPreference,
       process.env,
       input.providerOrder ?? [],
-      { premiumAllowed: premiumDecision.allowed },
+      { premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders },
     );
     if (providers.length === 0) {
       if (premiumDecision.budgetExhausted) throw dailyQuotaExceededException();
