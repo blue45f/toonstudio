@@ -213,4 +213,29 @@ describe("PersonalInferencePage simple AI setup persistence & live status", () =
       expect(screen.getByTestId("ai-auto-best-quality-switch").getAttribute("aria-checked")).toBe("false");
     });
   });
+
+  it("손상된 저장 JSON에서도 안전하게 기본값으로 복구하고 localStorage 저장 거부 시 세션 상태를 유지한다", async () => {
+    localStorage.setItem("toonstudio:ai-lab:simple-preferences:v1", "{corrupt-json");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    try {
+      renderPage();
+      const disclosure = document.querySelector<HTMLDetailsElement>('details[data-testid="studio-simple-ai-setup-disclosure"]');
+      if (!disclosure) throw new Error("간단 AI 설정 접이식이 없습니다");
+      disclosure.open = true;
+      fireEvent(disclosure, new Event("toggle"));
+      const autoSwitch = await screen.findByTestId("ai-auto-best-quality-switch");
+      expect(autoSwitch.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(autoSwitch);
+      expect(autoSwitch.getAttribute("aria-checked")).toBe("false");
+      expect(setItemSpy).toHaveBeenCalledWith(
+        "toonstudio:ai-lab:simple-preferences:v1",
+        expect.stringContaining('"autoBestQuality":false'),
+      );
+    } finally {
+      setItemSpy.mockRestore();
+      localStorage.removeItem("toonstudio:ai-lab:simple-preferences:v1");
+    }
+  });
 });

@@ -255,11 +255,11 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
-      if (!drawingPracticeTargetGroupId && !next.groupId && activeGroupIdRef.current) {
-        const pageGroups = Array.isArray(activePage.groups) ? activePage.groups : [];
+      if (!drawingPracticeTargetGroupId && !next.groupId && activeGroupIdRef?.current) {
+        const pageGroups = Array.isArray(activePage?.groups) ? activePage.groups : [];
         const targetGroup = pageGroups.find(
           (group: { id: string; locked?: boolean }) =>
-            group.id === activeGroupIdRef.current && group.locked !== true,
+            group.id === activeGroupIdRef?.current && group.locked !== true,
         );
         if (targetGroup) {
           next = { ...next, groupId: targetGroup.id };
@@ -400,8 +400,8 @@ export function bindStudioCuttoonStagePointersDownDraw(
     if (e.target === e.target.getStage() || e.target.name() === "bg") {
       setSelectedId(null);
       setMarqueeIds([]);
-      activeGroupIdRef.current = null;
-      setActiveGroupId(null);
+      if (activeGroupIdRef) activeGroupIdRef.current = null;
+      setActiveGroupId?.(null);
       setStudioActiveDrawingGroupId(null);
       if (!isSpacePressed) {
         const pos = e.target.getStage()?.getRelativePointerPosition();

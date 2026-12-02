@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as viewportInput from "../canvas/studio-canvas-viewport-input";
 import { useStudioCanvasAutoScale } from "../canvas/use-studio-canvas-auto-scale";
+import { fitStudioViewToWidth } from "../studio-view-controls";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
 import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } from "./studio-live-collaboration-context";
@@ -185,7 +186,7 @@ describe("지연 공급자와 실제 Host viewport 설치 수명", () => {
     const view = render(<f.Host />, { reactStrictMode: strictMode });
     const initial = f.node;
     initial.focus();
-    const initialScale = 412 / 720;
+    const initialScale = fitStudioViewToWidth(412, 720, 2.5);
     expect(f.scale).toBe(initialScale);
     expect(dispatchInput(initial)).toEqual({ wheelHandled: true, touchHandled: true });
     expect(f.counts).toEqual({ pointerCapture: 1, scrollUpdates: 1, revoked: 1, zoomSteps: 2, settled: 1 });
@@ -202,11 +203,11 @@ describe("지연 공급자와 실제 Host viewport 설치 수명", () => {
 
     f.setWidth(360);
     act(() => { f.observations.forEach((observer) => observer.deliver()); });
-    expect(f.scale).toBe(0.5);
+    expect(f.scale).toBe(fitStudioViewToWidth(360, 720, 2.5));
     expect(f.refs.zoomRef.current).toBe(2);
     f.setWidth(576);
     act(() => { globalThis.dispatchEvent(new Event("resize")); });
-    expect(f.scale).toBe(0.8);
+    expect(f.scale).toBe(fitStudioViewToWidth(576, 720, 2.5));
     expect(f.refs.zoomRef.current).toBe(2);
 
     view.unmount();
@@ -228,7 +229,7 @@ describe("지연 공급자와 실제 Host viewport 설치 수명", () => {
     await act(async () => { f.resolveRuntime(); });
     expect(f.node).toBe(initial);
     expect(document.activeElement).toBe(initial);
-    expect(f.scale).toBe(412 / 720);
+    expect(f.scale).toBe(fitStudioViewToWidth(412, 720, 2.5));
     expect(dispatchInput(f.node)).toEqual({ wheelHandled: true, touchHandled: true });
     expect(f.counts.pointerCapture).toBe(1);
     expect(f.counts.scrollUpdates).toBe(1);

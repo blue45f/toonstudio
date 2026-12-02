@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { getThemePreset } from "../theme-presets";
+import { DEFAULT_APPEARANCE, getThemePreset } from "../theme-presets";
 
 interface ManifestIcon {
   src: string;
@@ -46,10 +46,11 @@ describe("설치 앱의 시작화면 색상", () => {
     "manifest.webmanifest",
     "brand/jewel-atelier-v1/manifest.webmanifest",
     "draw-app/manifest.webmanifest",
-  ])("%s의 시작 색상과 배경은 페이퍼를 사용한다", (path) => {
+  ])("%s의 시작 색상과 배경은 기본 테마 크롬을 사용한다", (path) => {
     const candidate: unknown = JSON.parse(readFileSync(join(publicRoot, path), "utf8"));
-    const paper = getThemePreset("light").chrome;
-    expect(candidate).toMatchObject({ theme_color: paper, background_color: paper });
+    const defaultThemeId = DEFAULT_APPEARANCE.preference === "system" ? "dark" : DEFAULT_APPEARANCE.preference;
+    const chrome = getThemePreset(defaultThemeId).chrome;
+    expect(candidate).toMatchObject({ theme_color: chrome, background_color: chrome });
   });
 });
 

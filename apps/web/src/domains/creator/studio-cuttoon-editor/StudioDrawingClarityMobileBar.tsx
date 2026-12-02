@@ -82,7 +82,6 @@ export function StudioDrawingClarityMobileBar({
       className="studio-drawing-clarity-header studio-drawing-clarity-mobile-header">
       <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
       <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
-      <div id="studio-drawing-clarity-history-slot" className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")} />
       <StudioDrawingClaritySaveButton session={s} />
       <button
         type="button"
@@ -132,6 +131,7 @@ export function StudioDrawingClarityMobileBar({
       className="studio-drawing-clarity-context-row studio-drawing-clarity-mobile-context">
       {s.workspaceControlSide === "left" ? quickActions : null}
       <button type="button" className="studio-drawing-page-position" title={s.studioMenubarActivePageLabel} onClick={() => s.setMobileSheet("pages")}>{s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim() ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`}<span aria-hidden>⌄</span></button>
+      <div id="studio-drawing-clarity-history-slot" className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")} />
       <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />
       <div className="studio-drawing-clarity-context-actions">
         <button type="button" data-studio-mobile-find-tools="true" className="studio-drawing-ergonomics-chip" onClick={openSearch}>

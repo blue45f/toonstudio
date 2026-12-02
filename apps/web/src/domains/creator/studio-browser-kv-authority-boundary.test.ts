@@ -486,6 +486,7 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/studio-translation-memory.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
 
   // Reviewed browser-KV UI-only additions (file/key/kind/count exact; non-creative preferences only).
+  allow("apps/web/src/domains/creator/ai/PersonalInferencePage.tsx", "local-storage-write", '"toonstudio:ai-lab:simple-preferences:v1"', 1, UI_ONLY, "PersonalInferencePage.test.tsx가 간단 AI 설정의 비권한 UI 토글 저장·재읽기와 손상·저장 거부 폴백을 검증한다."),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-write", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-cleanup", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/StudioHelpHubDialog.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
