@@ -122,7 +122,7 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Box className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">3D 형태 편집기 연산 그래프</h3>
+            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">3D 형태 만들기 단계</h3>
           </div>
           <span
             role="status"
@@ -138,7 +138,7 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
             ) : (
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            {activeManifold.passed ? "다양체 0결함 통과" : "결함 차단(Fail-Closed)"}
+            {activeManifold.passed ? "빈틈없는 입체(0결함) 통과" : "결함 차단(Fail-Closed)"}
           </span>
         </header>
 
@@ -179,12 +179,12 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         </div>
 
         <dl className="grid grid-cols-2 gap-2 rounded-xl border border-line bg-card p-3 text-xs sm:grid-cols-3">
-          <div><dt className="text-fg-3">비다양체 · 보우타이</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.nonManifoldEdgeCount} / {activeManifold.bowtieVertexCount}</dd></div>
-          <div><dt className="text-fg-3">느슨한 정점 · 와이어</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.looseVertexCount} / {activeManifold.wireEdgeCount}</dd></div>
-          <div><dt className="text-fg-3">영면적 · 반전 셸</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.zeroAreaTriangleCount} / {activeManifold.invertedShellCount}</dd></div>
+          <div><dt className="text-fg-3" title="비다양체 모서리 · 보우타이 정점">열린 면 · 겹친 점</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.nonManifoldEdgeCount} / {activeManifold.bowtieVertexCount}</dd></div>
+          <div><dt className="text-fg-3" title="느슨한 정점 · 와이어 엣지">떨어진 점 · 빈 선</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.looseVertexCount} / {activeManifold.wireEdgeCount}</dd></div>
+          <div><dt className="text-fg-3" title="영면적 삼각형 · 뒤집힌 셸">찌그러진 면 · 뒤집힌 면</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.zeroAreaTriangleCount} / {activeManifold.invertedShellCount}</dd></div>
           <div><dt className="text-fg-3">실측 치수(m)</dt><dd className="font-bold tabular-nums text-fg">{evaluated.dimensionsM[0]}×{evaluated.dimensionsM[1]}×{evaluated.dimensionsM[2]}</dd></div>
-          <div><dt className="text-fg-3">삼각형 · 정점</dt><dd className="font-bold tabular-nums text-fg" data-testid="manifold-tri-vert-count">{activeManifold.triangleCount} / {activeManifold.vertexCount}</dd></div>
-          <div><dt className="text-fg-3">바닥 Z=0 접지</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.floorGroundedZ0 ? "Z=0.000m" : `Z=${activeManifold.minZ}m`}</dd></div>
+          <div><dt className="text-fg-3">면 수 · 꼭짓점</dt><dd className="font-bold tabular-nums text-fg" data-testid="manifold-tri-vert-count">{activeManifold.triangleCount} / {activeManifold.vertexCount}</dd></div>
+          <div><dt className="text-fg-3">바닥 접지</dt><dd className="font-bold tabular-nums text-fg">{activeManifold.floorGroundedZ0 ? "바닥 0.000m" : `높이 ${activeManifold.minZ}m`}</dd></div>
         </dl>
 
         {activeManifold.violationsKo.length > 0 && (
@@ -200,7 +200,7 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">3D 배경·소품 부품 조립 & 자동 Rights BOM</h3>
+            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">배경·소품 조립 & 저작권 출처 목록</h3>
           </div>
           <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
             {bomCert.certificateId}
@@ -259,7 +259,7 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
 
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={projectTitleId} className="font-semibold text-fg-2">BOM 씬 제목</label>
+            <label htmlFor={projectTitleId} className="font-semibold text-fg-2">장면 이름</label>
             <input
               id={projectTitleId}
               type="text"
@@ -287,6 +287,12 @@ export function KitbashEditorTabSection(props: KitbashEditorTabSectionProps): Re
     </div>
   );
 }
+
+const PROFILE_LABELS_KO: Readonly<Record<GlbForgeProfileId, string>> = Object.freeze({
+  "mobile-hero": "모바일 웹툰",
+  "desktop-hero": "데스크톱 고화질",
+  "product-configurator": "소품 클로즈업",
+});
 
 export interface AssetPipelineTabSectionProps {
   readonly aspectPresetId: AspectRatioPresetId;
@@ -346,7 +352,7 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
           <div className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-accent" aria-hidden="true" />
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
-              Stage 1~2: AI 3D 생성기 라우팅 · 쿼드 정리 · 파츠 분할
+              1~2단계: AI 3D 생성 · 면 정리 · 부품 나누기
             </h3>
           </div>
           <span
@@ -431,7 +437,7 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
         <header className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">Stage 3: GLB 품질 예산 게이트</h3>
+            <h3 className="text-sm font-bold text-fg [word-break:keep-all]">3단계: 3D 용량·성능 점검</h3>
           </div>
           <span
             role="status"
@@ -446,13 +452,21 @@ export function AssetPipelineTabSection(props: AssetPipelineTabSectionProps): Re
           </span>
         </header>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="GLB 품질 예산 프로필">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="3D 용량·성능 기준">
           {(Object.keys(GLBFORGE_QUALITY_PROFILES) as GlbForgeProfileId[]).map((pid) => {
             const selected = glbProfileId === pid;
             return (
-              <button key={pid} type="button" aria-pressed={selected} onClick={() => setGlbProfileId(pid)} className={selected ? BTN_ACTIVE : BTN_IDLE}>
+              <button
+                key={pid}
+                type="button"
+                aria-pressed={selected}
+                title={pid}
+                data-profile-id={pid}
+                onClick={() => setGlbProfileId(pid)}
+                className={selected ? BTN_ACTIVE : BTN_IDLE}
+              >
                 {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                {pid}
+                {PROFILE_LABELS_KO[pid]}
               </button>
             );
           })}

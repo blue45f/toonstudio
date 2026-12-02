@@ -69,10 +69,10 @@ interface PanelTabDescriptor {
 }
 
 const PANEL_TABS: readonly PanelTabDescriptor[] = Object.freeze([
-  { id: "npr-ink", labelKo: "등방 외곽선·NPR 셰이더" },
+  { id: "npr-ink", labelKo: "균일 선화·웹툰 명암" },
   { id: "kitbash-bom", labelKo: "3D 형태 편집·부품 조립" },
-  { id: "asset-pipeline", labelKo: "4단계 3D 에셋 파이프라인" },
-  { id: "poses-multicut", labelKo: "웹툰 포즈·멀티컷 추출" },
+  { id: "asset-pipeline", labelKo: "4단계 3D 소재 준비" },
+  { id: "poses-multicut", labelKo: "웹툰 포즈·여러 컷 뽑기" },
 ]);
 
 const FOCUS_RING =
@@ -228,7 +228,7 @@ function IsotropicOutlineComparisonSvg(props: IsotropicComparisonSvgProps): Reac
         </text>
         <rect className="iso-svg-fixed" x={346} y={76} width={142} height={58} fill="none" stroke={SVG_TOKENS.isoStroke} strokeWidth={isoW} />
         <text className="iso-svg-text" x={417} y={154} textAnchor="middle" fontSize={10} fill={SVG_TOKENS.fgMuted}>
-          {reducedMotion ? "동작 줄이기 활성 · 즉시 반영" : "픽셀 공간 정규화 · clip.z/w 0교란"}
+          {reducedMotion ? "동작 줄이기 활성 · 즉시 반영" : "화면 비율이 바뀌어도 같은 굵기 유지"}
         </text>
       </g>
     </svg>
@@ -358,10 +358,10 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
-            3D 형태 편집기 · 배경·소품 제작실 · 등방 NPR 스튜디오
+            3D 형태 편집 · 배경 소품 · 웹툰 선화 스튜디오
           </h2>
           <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
-            전 화면비 1.000× 등방 외곽선, WebGPU·WebGL MToon 통일, 다양체 0결함 3D 조립과 4단계 에셋 파이프라인을 한곳에서 제어합니다.
+            화면 비율이 바뀌어도 일정한 선 굵기, 빈틈없는 3D 부품 조립, 컷별 선화 추출을 한곳에서 다뤄요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -379,11 +379,11 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             {outlineContract.isIsotropicVerified
-              ? `등방 ${outlineContract.isotropicSpreadRatio.toFixed(3)}× 통과`
-              : `등방 검증 실패 (${outlineContract.isotropicSpreadRatio.toFixed(3)}×)`}
+              ? `선 굵기 균일 ${outlineContract.isotropicSpreadRatio.toFixed(3)}× 통과`
+              : `선 굵기 균일 검증 실패 (${outlineContract.isotropicSpreadRatio.toFixed(3)}×)`}
           </span>
           <span className="rounded-full border border-line bg-card px-2.5 py-1 font-semibold text-fg-2">
-            BOM {totalBomInstances}부품
+            출처 부품 {totalBomInstances}개
           </span>
           {reducedMotion && (
             <span
@@ -473,10 +473,10 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
             <div className="flex flex-col gap-1 rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor={inkSliderId} className="font-semibold text-fg">
-                  목표 외곽선 굵기(디바이스 px)
+                  목표 외곽선 굵기
                 </label>
-                <span className="font-semibold tabular-nums text-accent">
-                  {targetInkPx.toFixed(2)}px · factor {outlineContract.unifiedThicknessFactor.toFixed(5)}
+                <span className="font-semibold tabular-nums text-accent" title={`내부 계수 ${outlineContract.unifiedThicknessFactor.toFixed(5)}`}>
+                  {targetInkPx.toFixed(2)}px
                 </span>
               </div>
               <input
@@ -499,18 +499,18 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <p className="font-semibold text-fg [word-break:keep-all]">
-                시뮬레이션 씬 기준 미리보기 · WebGL/WebGPU MToon ({sampleMtoonPreview.convertedCount}건 표본)
+                표본 캐릭터 외곽선 미리보기 ({sampleMtoonPreview.convertedCount}개 재질 통일)
               </p>
               <p className="mt-1 text-fg-2 [word-break:keep-all]">
-                {sampleMtoonPreview.diagnosticsKo[0]} · RenderPipeline 규격 · 조명 혼합{" "}
-                {sampleMtoonPreview.appliedLightingMixFactor === 0 ? "플랫 잉크(0)" : "조명 연동(1)"}
+                {sampleMtoonPreview.diagnosticsKo[0]} · 선화 조명 반응{" "}
+                {sampleMtoonPreview.appliedLightingMixFactor === 0 ? "깔끔한 단색 선화" : "주변 조명 반영"}
               </p>
             </div>
           </section>
 
           <section className="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
-              웹툰 NPR 툰 셰이더 프리셋 & 조명 제거(De-light)
+              웹툰 명암 스타일 & 구워진 그림자 정리
             </h3>
 
             <div className="grid gap-2 sm:grid-cols-2">
@@ -556,7 +556,7 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
                 <div className="flex items-center gap-1.5">
                   <Sun className="h-4 w-4 text-accent" aria-hidden="true" />
                   <label htmlFor={delightSliderId} className="font-bold text-fg">
-                    조명 제거(De-light) PBR 알베도 평탄화 강도
+                    구워진 그림자 지우기(원색 정리) 강도
                   </label>
                 </div>
                 <span className="font-semibold tabular-nums text-accent">
@@ -575,11 +575,11 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
               />
               <dl className="grid grid-cols-3 gap-2 tabular-nums">
                 <div>
-                  <dt className="text-fg-3">정규화 전 편차</dt>
+                  <dt className="text-fg-3">정리 전 밝기 편차</dt>
                   <dd className="font-bold text-fg">{delightPreview.luminanceStdBefore.toFixed(4)}</dd>
                 </div>
                 <div>
-                  <dt className="text-fg-3">정규화 후 편차</dt>
+                  <dt className="text-fg-3">정리 후 밝기 편차</dt>
                   <dd className="font-bold text-good">{delightPreview.luminanceStdAfter.toFixed(4)}</dd>
                 </div>
                 <div>

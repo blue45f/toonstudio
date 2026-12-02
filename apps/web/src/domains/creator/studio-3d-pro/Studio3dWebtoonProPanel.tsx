@@ -35,7 +35,7 @@ export interface Studio3dWebtoonProPanelProps {
     readonly toneBandCount: 3 | 4;
     readonly outlineFactor1080p: number;
   }) => void;
-  readonly onPlaceHeroAsset?: (asset: KWebtoonHeroGlbAsset) => void;
+  readonly onPlaceHeroAsset?: (asset: KWebtoonHeroGlbAsset) => void | boolean | Promise<boolean | void>;
 }
 
 const TABS: readonly { readonly id: ProTabId; readonly labelKo: string }[] = Object.freeze([
@@ -84,6 +84,7 @@ export function Studio3dWebtoonProPanel({
   const [selectedArchetypeId, setSelectedArchetypeId] =
     useState<KWebtoonArchetypeBridgeId>("kwebtoon-rofan-princess");
   const [statusNoticeKo, setStatusNoticeKo] = useState<string>("");
+  const [placingAssetId, setPlacingAssetId] = useState<string | null>(null);
 
   const [components, setComponents] = useState(INITIAL_DYNAMIC_STAGE_COMPONENTS);
   const [season, setSeason] = useState<SeasonId>("spring");
@@ -127,9 +128,26 @@ export function Studio3dWebtoonProPanel({
     );
   };
 
-  const handlePlaceAsset = (asset: KWebtoonHeroGlbAsset) => {
-    onPlaceHeroAsset?.(asset);
-    setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러왔어요.`);
+  const handlePlaceAsset = async (asset: KWebtoonHeroGlbAsset) => {
+    if (placingAssetId !== null) return;
+    if (!onPlaceHeroAsset) {
+      setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 선택했어요.`);
+      return;
+    }
+    setPlacingAssetId(asset.id);
+    setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 준비하고 있어요…`);
+    try {
+      const outcome = await onPlaceHeroAsset(asset);
+      if (outcome === false) {
+        setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러오지 못했어요. 다시 시도해 주세요.`);
+        return;
+      }
+      setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러왔어요.`);
+    } catch {
+      setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러오지 못했어요. 다시 시도해 주세요.`);
+    } finally {
+      setPlacingAssetId(null);
+    }
   };
 
   return (
@@ -278,10 +296,11 @@ export function Studio3dWebtoonProPanel({
                   </div>
                   <button
                     type="button"
+                    disabled={placingAssetId !== null}
                     className={pillClass(false)}
-                    onClick={() => handlePlaceAsset(asset)}
+                    onClick={() => void handlePlaceAsset(asset)}
                   >
-                    장면에 배치
+                    {placingAssetId === asset.id ? "불러오는 중…" : "장면에 배치"}
                   </button>
                 </article>
               ))}
