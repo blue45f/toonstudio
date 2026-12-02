@@ -101,6 +101,30 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     expect(screen.getByRole("link", { name: /새 작품 만들기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
   });
 
+  it("모바일 뷰포트에서도 장르 프리셋·4단계 제작 흐름 펼침을 보여 준다", () => {
+    // 접힌 <details>라 화면을 차지하지 않지만, 모바일에서는 아예 렌더링되지
+    // 않던 누락을 막는다. 뷰포트와 무관하게 같은 펼침을 보여 줘야 한다.
+    // jsdom에는 matchMedia가 없어 직접 할당하고 테스트 뒤 원래대로 돌린다.
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(max-width: 767px)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }) as unknown) as typeof window.matchMedia;
+    try {
+      renderStartSheet("/create");
+
+      expect(screen.getByText("장르 프리셋 · 4단계 제작 흐름 보기")).toBeTruthy();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
   it("최근 작품이 없으면 비어 있음을 알리고 새 작품 만들기로 먼저 안내한다", () => {
     renderStartSheet("/create?section=continue");
 

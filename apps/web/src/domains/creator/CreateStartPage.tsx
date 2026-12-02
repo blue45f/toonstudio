@@ -20,7 +20,6 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -123,7 +122,6 @@ export function CreateStartPage() {
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
   const language = useI18n((state) => state.lang);
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
   const locale = studioProjectLibraryLocale(language);
   const { projects: recentProjects, error: recentError, reload: reloadRecentProjects } = useRecentStudioProjects(locale);
   const requestedSection = searchParams.get("section");
@@ -424,7 +422,7 @@ export function CreateStartPage() {
         </>
       ) : null}
 
-      {activeSection === "all" && !isMobileViewport ? (
+      {activeSection === "all" ? (
         <details className="group/workflow-more mt-3 rounded-xl border border-line bg-panel">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 [word-break:keep-all]">
