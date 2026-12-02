@@ -457,7 +457,10 @@ function StudioMenubarCommandBar({
         // 세로 스택의 stretch 로 행 전체를 채운다. 음수 마진이 호스트 셸의 좌우 패딩까지
         // 덮어 구분선이 메뉴바 전폭을 가로지르고, 같은 크기의 패딩을 되돌려 슬롯은 위 행의
         // 컨트롤과 같은 세로선에서 시작한다.
-        "hidden min-h-11 items-center gap-0.5 border-t border-line/60 md:flex",
+        // 좁은 폭에서는 잘라내지 않고 가로로 스크롤한다 — 실행 취소·다시 실행이 첫 슬롯이라
+        // 열린 상태에서는 항상 보이고, 나머지는 스크롤로 닿는다. 설정 패널은 포털이라
+        // 스크롤 컨테이너에 잘리지 않는다.
+        "hidden min-h-11 min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain border-t border-line/60 [scrollbar-width:none] md:flex [&::-webkit-scrollbar]:hidden",
         "-mx-2.5 px-2.5 sm:-mx-3 sm:px-3",
         hidden && "!hidden"
       )}
