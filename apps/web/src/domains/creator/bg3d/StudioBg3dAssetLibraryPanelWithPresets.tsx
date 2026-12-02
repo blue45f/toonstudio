@@ -6,8 +6,10 @@ import type { StudioBg3dModelImportActions } from "./studio-bg3d-editor-model-im
 import { StudioBg3dAuthoredEnvironmentCyclesPanel } from "./StudioBg3dAuthoredEnvironmentCyclesPanel";
 import { StudioBg3dBundleThemePackPanel } from "./StudioBg3dBundleThemePackPanel";
 import { StudioBg3dEssentialPosePropPanel } from "./StudioBg3dEssentialPosePropPanel";
+import { StudioBg3dWebtoonAssetDropCard } from "./StudioBg3dWebtoonAssetDropCard";
 import { StudioReferenceRebuildPresets } from "./StudioReferenceRebuildPresets";
 import { getStudioBg3dBundledProvenance } from "./studio-bg3d-asset-rights-catalog";
+import type { WebtoonNprQuickLookPreset } from "./studio-bg3d-webtoon-asset-normalizer";
 import { useStudioBg3dAssetRights } from "./useStudioBg3dAssetRights";
 
 import { useT } from "@/shared/lib/i18n";
@@ -16,6 +18,7 @@ import "../studio-bg3d-panel-status-i18n";
 type Props = ComponentProps<typeof ExistingAssetLibraryPanel> & {
   readonly onImportFiles?: StudioBg3dModelImportActions["importModelFiles"];
   readonly localBlendScopeKey?: string;
+  readonly onApplyWebtoonQuickLook?: (preset: WebtoonNprQuickLookPreset) => void;
 };
 
 /**
@@ -53,14 +56,26 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
         <ExistingAssetLibraryPanel
           {...props}
           renderLocalImport={props.onImportFiles ? (importRights, ready, onImported) => (
-            <StudioBg3dBlenderImportPanel
-              scopeKey={props.localBlendScopeKey ?? ""}
-              rightsKey={JSON.stringify(importRights)}
-              disabled={props.isRestoringScene || props.deletingModelId !== null || isBuilding || !ready}
-              importing={props.isUploading}
-              onImported={onImported}
-              onFile={async (file, signal) => (await props.onImportFiles?.([file], importRights, signal)) === true}
-            />
+            <>
+              <StudioBg3dWebtoonAssetDropCard
+                disabled={props.isRestoringScene || props.deletingModelId !== null || isBuilding || !ready}
+                deviceProfile={props.deviceProfileLabel === "모바일" ? "mobile" : "desktop"}
+                onApplyQuickLook={props.onApplyWebtoonQuickLook}
+                onImportPreparedFile={async (file) => {
+                  const accepted = (await props.onImportFiles?.([file], importRights)) === true;
+                  if (accepted) onImported();
+                  return accepted;
+                }}
+              />
+              <StudioBg3dBlenderImportPanel
+                scopeKey={props.localBlendScopeKey ?? ""}
+                rightsKey={JSON.stringify(importRights)}
+                disabled={props.isRestoringScene || props.deletingModelId !== null || isBuilding || !ready}
+                importing={props.isUploading}
+                onImported={onImported}
+                onFile={async (file, signal) => (await props.onImportFiles?.([file], importRights, signal)) === true}
+              />
+            </>
           ) : undefined}
           rightsViews={props.rightsViews ?? rights.views}
           rightsLoadState={props.rightsLoadState ?? rights.state}

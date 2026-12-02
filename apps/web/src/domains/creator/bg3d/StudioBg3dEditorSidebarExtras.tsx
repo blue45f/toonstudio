@@ -806,7 +806,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                       onFileChange={handleUploadModelFiles} onImportFiles={h.importMarketplaceModelFiles} localBlendScopeKey={sharedStageSessionScopeKey}
                       onCancelImport={() => modelImportAbortRef.current?.abort()}
                       onAdd={addCustomModelToScene} onPlaceWithRecipe={h.placeCustomModelWithRecipe}
-                      onDelete={handleDeleteModelFromLibrary}
+                      onDelete={handleDeleteModelFromLibrary} onApplyWebtoonQuickLook={(look: import("./studio-bg3d-webtoon-asset-normalizer").WebtoonNprQuickLookPreset) => { h.setLineArtPreview?.(true); updateLtLineSettings(look.linePatch); updateLtToneSettings(look.tonePatch); if (look.atmospherePresetId) h.applyWebtoonAtmospherePreset?.(look.atmospherePresetId); }}
                     />
                   </Suspense>
                 ) : null}

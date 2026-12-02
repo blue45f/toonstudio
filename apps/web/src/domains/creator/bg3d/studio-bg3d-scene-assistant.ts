@@ -118,9 +118,11 @@ export const STUDIO_BG3D_ASSISTANT_SCENES: readonly StudioBg3dAssistantScenePres
 export const STUDIO_BG3D_ASSISTANT_HERO = `${ART_ROOT}/scene-assistant-hero.webp`;
 export const STUDIO_BG3D_ASSISTANT_CAMERA_PRESETS = Object.freeze([
   { id: "threeQuarter", label: "3/4 시점", description: "인물과 공간이 함께 보이는 기본 구도" },
-  { id: "front", label: "정면", description: "대화와 설명 컷에 안정적인 시점" },
-  { id: "low", label: "로우앵글", description: "긴장감과 인물의 힘을 강조" },
-  { id: "high", label: "하이앵글", description: "공간 관계와 고립감을 표현" },
+  { id: "front", label: "정면", description: "대화와 설명 컷에 안정적인 아이레벨 시점" },
+  { id: "low", label: "로우앵글", description: "긴장감과 인물의 위압감·힘을 강조" },
+  { id: "high", label: "하이앵글", description: "공간 관계와 압박감·고립감을 표현" },
+  { id: "dutch", label: "더치앵글", description: "기울어진 구도로 불안과 충격 연출" },
+  { id: "overShoulder", label: "오버더숄더", description: "어깨 너머로 대화 상대와 거리감 강조" },
   { id: "wide", label: "와이드", description: "장소 전체와 동선을 함께 보기" },
   { id: "close", label: "클로즈업", description: "표정과 소품을 가까이 보여 주기" },
 ] as const);

@@ -180,13 +180,14 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         const up = createStudioBg3dCameraUpForDutchRoll({
           position: preset.position,
           target: preset.target,
-        }, 0);
+        }, preset.dutchRollDegrees ?? 0);
         if (!up) return false;
         return applyStudioBg3dViewToThreeCamera(camera, controls, {
           ...currentView,
           position: preset.position,
           target: preset.target,
           up,
+          ...(preset.fovDegrees !== undefined ? { fovDegrees: preset.fovDegrees } : {}),
           ...(presetId === "default"
             ? { nearClip: STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP }
             : {}),

@@ -8,7 +8,7 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import type { Scene3DCaptureSnapshot } from "./studio-bg3d-live-ink-bake-bridge";
 
-export type LiveInkInspectPass = "ink" | "depth" | "ao";
+export type LiveInkInspectPass = "ink" | "depth" | "ao" | "normal";
 
 export interface StudioBg3dLiveInkStagePaneProps {
   readonly captureSnapshot: Scene3DCaptureSnapshot | null;
@@ -19,7 +19,7 @@ export interface StudioBg3dLiveInkStagePaneProps {
 
 /**
  * Split-Wipe 우측 패인 및 선화 전용(Live Ink Only) 모드에서
- * 실제 WebGL/Three.js 멀티패스(선화·깊이·접지 AO) 캡처 결과를 렌더링한다.
+ * 실제 WebGL/Three.js 멀티패스(선화·깊이·접지 그림자·빛 방향 법선) 캡처 결과를 렌더링한다.
  */
 export function StudioBg3dLiveInkStagePane({
   captureSnapshot,
@@ -36,26 +36,33 @@ export function StudioBg3dLiveInkStagePane({
 
   const hasDepth = Boolean(captureSnapshot?.depthPassRef);
   const hasAo = Boolean(captureSnapshot?.aoPassRef);
+  const hasNormal = Boolean(captureSnapshot?.normalPassRef);
   const resolvedPass: LiveInkInspectPass =
     inspectPass === "depth" && hasDepth
       ? "depth"
       : inspectPass === "ao" && hasAo
         ? "ao"
-        : "ink";
+        : inspectPass === "normal" && hasNormal
+          ? "normal"
+          : "ink";
 
   const activePassSrc =
     resolvedPass === "depth"
       ? captureSnapshot?.depthPassRef ?? null
       : resolvedPass === "ao"
         ? captureSnapshot?.aoPassRef ?? null
-        : captureSnapshot?.inkPassRef ?? null;
+        : resolvedPass === "normal"
+          ? captureSnapshot?.normalPassRef ?? null
+          : captureSnapshot?.inkPassRef ?? null;
 
   const passTitle =
     resolvedPass === "depth"
-      ? copy("깊이(Depth) 패스", "Depth pass")
+      ? copy("원근 깊이 패스", "Depth pass")
       : resolvedPass === "ao"
-        ? copy("접지 음영(AO) 패스", "Contact AO pass")
-        : copy("실시간 라이브 선화 패스", "Live Ink line-art pass");
+        ? copy("접지 그림자 패스", "Contact shadow pass")
+        : resolvedPass === "normal"
+          ? copy("빛 방향(법선) 패스", "Normal pass")
+          : copy("실시간 선화 패스", "Live Ink line-art pass");
 
   return (
     <div
@@ -147,7 +154,7 @@ export function StudioBg3dLiveInkStagePane({
             </span>
           ) : (
             <span className="font-mono text-[0.6875rem] tabular-nums text-fg-3">
-              {copy("손그림 LT 라인아트 패스 대기 중", "Hand-drawn LT line-art pass ready")}
+              {copy("선화 추출 결과 대기 중", "Line-art pass ready")}
             </span>
           )}
           {atmospherePreset ? (
@@ -176,7 +183,8 @@ export function StudioBg3dLiveInkStagePane({
                 [
                   { id: "ink", ko: "선화", en: "Ink", available: true },
                   { id: "depth", ko: "깊이", en: "Depth", available: hasDepth },
-                  { id: "ao", ko: "AO", en: "AO", available: hasAo },
+                  { id: "ao", ko: "접지 그림자", en: "Shadow", available: hasAo },
+                  { id: "normal", ko: "빛 방향", en: "Normal", available: hasNormal },
                 ] as const
               )
                 .filter((item) => item.available)

@@ -339,6 +339,122 @@ export function clearBakedManuscriptCutLayers(
   }
 }
 
+export type BakedManuscriptPassKind = "ink" | "shaded" | "ao" | "depth" | "normal";
+
+export interface BakedManuscriptLayerEntry {
+  readonly passKind: BakedManuscriptPassKind;
+  readonly layerNameKo: string;
+  readonly assetRef: string;
+  readonly blendMode: "normal" | "multiply";
+  readonly opacity: number;
+  readonly visibleByDefault: boolean;
+}
+
+export interface BakedManuscriptCutLayerStack {
+  readonly layerId: string;
+  readonly targetDocumentId: string;
+  readonly targetCutIndex: number;
+  readonly nonDestructive: true;
+  readonly inkLineWeightPx: number;
+  readonly rightsBomAssetIds: readonly string[];
+  readonly layers: readonly BakedManuscriptLayerEntry[];
+  readonly hasDepthPass: boolean;
+  readonly hasShadowPass: boolean;
+  readonly hasNormalPass: boolean;
+}
+
+/**
+ * 구워진 비파괴 3D 원고 컷 레이어를 2D 컷 편집기용 분리 레이어 스택
+ * (선화 · 접지 그림자 · 채색/음영 · 원근 깊이 가이드 · 빛 방향 가이드)으로 정규화한다.
+ */
+export function buildBakedCutLayerStack(
+  layer: BakedManuscriptCutLayer,
+): BakedManuscriptCutLayerStack {
+  const cutLabel = `컷 #${layer.targetCutIndex + 1}`;
+  const entries: BakedManuscriptLayerEntry[] = [];
+
+  if (layer.shadedPassRef.trim()) {
+    entries.push(
+      Object.freeze({
+        passKind: "shaded",
+        layerNameKo: `${cutLabel} · 3D 채색·음영`,
+        assetRef: layer.shadedPassRef,
+        blendMode: "normal",
+        opacity: layer.previewMode === "live-ink-only" ? 0 : 1,
+        visibleByDefault: layer.previewMode !== "live-ink-only",
+      }),
+    );
+  }
+
+  const hasShadowPass = typeof layer.aoPassRef === "string" && layer.aoPassRef.trim().length > 0;
+  if (hasShadowPass) {
+    entries.push(
+      Object.freeze({
+        passKind: "ao",
+        layerNameKo: `${cutLabel} · 접지 그림자`,
+        assetRef: layer.aoPassRef!,
+        blendMode: "multiply",
+        opacity: 0.45,
+        visibleByDefault: layer.previewMode !== "live-ink-only",
+      }),
+    );
+  }
+
+  if (layer.inkPassRef.trim()) {
+    entries.push(
+      Object.freeze({
+        passKind: "ink",
+        layerNameKo: `${cutLabel} · 선화 (${layer.inkLineWeightPx.toFixed(1)}px)`,
+        assetRef: layer.inkPassRef,
+        blendMode: "multiply",
+        opacity: 1,
+        visibleByDefault: true,
+      }),
+    );
+  }
+
+  const hasDepthPass = typeof layer.depthPassRef === "string" && layer.depthPassRef.trim().length > 0;
+  if (hasDepthPass) {
+    entries.push(
+      Object.freeze({
+        passKind: "depth",
+        layerNameKo: `${cutLabel} · 원근 깊이 가이드`,
+        assetRef: layer.depthPassRef!,
+        blendMode: "normal",
+        opacity: 0.5,
+        visibleByDefault: false,
+      }),
+    );
+  }
+
+  const hasNormalPass = typeof layer.normalPassRef === "string" && layer.normalPassRef.trim().length > 0;
+  if (hasNormalPass) {
+    entries.push(
+      Object.freeze({
+        passKind: "normal",
+        layerNameKo: `${cutLabel} · 빛 방향 가이드`,
+        assetRef: layer.normalPassRef!,
+        blendMode: "normal",
+        opacity: 0.5,
+        visibleByDefault: false,
+      }),
+    );
+  }
+
+  return Object.freeze({
+    layerId: layer.layerId,
+    targetDocumentId: layer.targetDocumentId,
+    targetCutIndex: layer.targetCutIndex,
+    nonDestructive: true,
+    inkLineWeightPx: layer.inkLineWeightPx,
+    rightsBomAssetIds: layer.rightsBomAssetIds,
+    layers: Object.freeze(entries),
+    hasDepthPass,
+    hasShadowPass,
+    hasNormalPass,
+  });
+}
+
 /**
  * 2D 원고 컷에 구워진 비파괴 3D 레이어로부터 3D 재촬영 복원 페이로드를 추출한다.
  */
