@@ -220,6 +220,8 @@ export function VirtualSpaceExperience({
   const [localPose, setLocalPose] = useState<StudioSpacePose>("stand");
   const [ghostMode, setGhostMode] = useState(false);
   const [soloBoardOpen, setSoloBoardOpen] = useState<SoloBoardTab | null>(null);
+  // 첫 화면 작업 시작 안내. 접으면 "작업 시작" 칩만 남는다(세션 범위).
+  const [startGuideOpen, setStartGuideOpen] = useState(true);
   const { statusId: workStatusId, setStatusId: setWorkStatusId } = useStudioWebtoonWorkStatus();
   const [celebrationEvent, setCelebrationEvent] = useState<StudioCelebrationEvent | null>(null);
   const checkpointCountRef = useRef(0);
@@ -525,11 +527,16 @@ export function VirtualSpaceExperience({
     ...worldRuntime.worldManifest.rooms.filter((r) => r.id !== boothConfig.roomId).map((r) => ({ id: r.id, name: r.labelKo, capacity: 8, equipmentTags: [] as readonly string[] })),
   ], [boothConfig.roomId, worldRuntime.worldManifest.rooms]);
 
+  // 작업 시작 안내. 독 팝오버(2차 경로)와 첫 화면(1차 UI)이 같은 안내를 쓴다.
+  const renderOfficeStart = (inPopover: boolean, onDismiss?: () => void) => (
+    <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={!inPopover} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
+      onOpenWork={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => { if (inPopover) overlays.setDockPopover(null); openOfficeSeatsRef.current(); }}
+      onGuide={(d) => { if (inPopover) overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} onDismiss={onDismiss} />
+  );
+
   const workLauncher = (
     <SpaceWorkLauncher project={workProject} personal={personal} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
-      <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={false} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
-        onOpenWork={() => { overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => openOfficeSeatsRef.current()}
-        onGuide={(d) => { overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} />
+      {renderOfficeStart(true)}
     </SpaceWorkLauncher>
   );
 
@@ -658,6 +665,10 @@ export function VirtualSpaceExperience({
                 onShare={shareScreenNearby} onPulseAction={handleAtelierPulseAction} onZeroWalkShortcut={handleZeroWalkShortcut}
               />
               {homeHeader}
+              {worldRuntime.worldReady && startGuideOpen ? renderOfficeStart(false, () => setStartGuideOpen(false)) : null}
+              {worldRuntime.worldReady && !startGuideOpen ? (
+                <button type="button" className="space-pill-button" onClick={() => setStartGuideOpen(true)}>{bt("작업 시작", "Start work")}</button>
+              ) : null}
               {worldRuntime.worldReady && overlays.tourOpen ? <StudioVirtualSpaceMiniTour progress={overlays.tourProgress} touch={touch} onDone={overlays.finishMiniTour} /> : null}
               <StudioVirtualSpaceSilentZoneBadge zone={socialAndMedia.silentZone.zone} mutedByZone={socialAndMedia.silentZone.mutedByZone} />
             </>
