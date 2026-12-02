@@ -371,6 +371,19 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
       COMPANION_DEVICES_MANUAL_ROUTE,
     );
 
+    // 집 PC 남는 GPU · 로컬 Ollama(LLaMA) 플래그십 스포트라이트 카드 및 실제 경로 검증
+    const gpuSpotlight = band.querySelector<HTMLElement>('[data-home-gpu-spotlight="true"]');
+    expect(gpuSpotlight).not.toBeNull();
+    expect(gpuSpotlight?.textContent).toContain("집 PC 남는 GPU · 로컬 Ollama(LLaMA) 무료 연결");
+    expect(gpuSpotlight?.textContent).toContain("₩0");
+    expect(gpuSpotlight?.textContent).toContain("npx toonstudio gpu-pair --serve");
+    expect(gpuSpotlight?.querySelector('[data-home-gpu-spotlight-devices-link="true"]')?.getAttribute("href")).toBe(
+      "/devices",
+    );
+    expect(gpuSpotlight?.querySelector('[data-home-gpu-spotlight-integrations-link="true"]')?.getAttribute("href")).toBe(
+      "/integrations",
+    );
+
     // 영어 모드에서 한글이 남지 않는다.
     cleanup();
     useI18n.setState({ lang: "en" });

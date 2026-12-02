@@ -547,6 +547,8 @@ export function StudioMultiDeviceGuidePage({
           </div>
         </section>
 
+        <HomeGpuLocalAiOffloadCard />
+
         <section aria-label="보조 기기 5종 연결 안내" className="space-y-4">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
             <MultiDeviceTestPadCard
@@ -585,8 +587,6 @@ export function StudioMultiDeviceGuidePage({
             />
           ))}
         </section>
-
-        <HomeGpuLocalAiOffloadCard />
 
         <VrmFaceLockPreviewDisclosure />
       </Container>

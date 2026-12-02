@@ -471,10 +471,44 @@
   color: var(--hip-accent-on);
 }
 
-/* 보조 기기 스트립 */
+/* 보조 기기 스트립 + 집 PC 유휴 GPU·로컬 Ollama 플래그십 스포트라이트 */
 .hip-devices { margin-top: 1.05rem; padding-top: 0.95rem; border-top: 1px solid var(--color-line); display: grid; gap: 0.75rem; }
 .hip-devices-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .hip-devices-head h3 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--color-fg); }
+.hip-gpu-spotlight {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem 1.15rem;
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line-strong));
+  border-radius: 1rem;
+  background: linear-gradient(155deg, color-mix(in oklch, var(--spectrum-domain-pigment, var(--hip-accent)) 9%, var(--color-card)), var(--color-card) 62%);
+  overflow: hidden;
+}
+.hip-gpu-spotlight::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--spectrum-domain-pigment, var(--hip-accent));
+}
+.hip-gpu-spotlight-body { display: grid; gap: 0.45rem; min-width: 0; }
+.hip-gpu-spotlight-body h4 { margin: 0; color: var(--color-fg); font-size: clamp(1rem, 1.5vw, 1.14rem); font-weight: 750; line-height: 1.35; letter-spacing: -0.02em; text-wrap: balance; }
+.hip-gpu-spotlight-detail { margin: 0; color: var(--color-fg-2); font-size: 0.84rem; line-height: 1.6; max-width: 66ch; }
+.hip-gpu-spotlight-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+.hip-gpu-spotlight-chip {
+  padding: 0.24rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+.hip-gpu-spotlight-actions { display: flex; flex-direction: column; gap: 0.45rem; min-width: 13.5rem; }
 .hip-devices-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .hip-device-item {
   display: grid;
@@ -493,7 +527,9 @@
 @media (max-width: 1023px) {
   .hip-proof-grid,
   .hip-proof-grid[data-proof-count="2"],
-  .hip-engine-grid { grid-template-columns: 1fr; }
+  .hip-engine-grid,
+  .hip-gpu-spotlight { grid-template-columns: 1fr; }
+  .hip-gpu-spotlight-actions { flex-direction: row; flex-wrap: wrap; min-width: 0; }
   .hip-devices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
@@ -517,6 +553,7 @@
 :root[data-design-theme="contrast"] .hip-engine-frame,
 :root[data-design-theme="contrast"] .hip-engine-card,
 :root[data-design-theme="contrast"] .hip-engine-links,
+:root[data-design-theme="contrast"] .hip-gpu-spotlight,
 :root[data-design-theme="contrast"] .hip-device-item { border: 2px solid var(--color-fg); background: var(--color-panel); }
 @media (forced-colors: active) {
   .hip-band,
@@ -526,6 +563,7 @@
   .hip-engine-card,
   .hip-engine-highlight,
   .hip-engine-links,
+  .hip-gpu-spotlight,
   .hip-device-item { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
   .hip-chip,
   .hip-btn-primary,
