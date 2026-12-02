@@ -355,7 +355,6 @@ describe("견적서 전환", () => {
     expect(converted.quotation.convertedToType).toBe("team_subscription_charge");
     expect(converted.quotation.convertedToId).toBe("TS-ORDER-1");
     expect(converted.quotation.convertedAt).not.toBeNull();
-    expect(converted.conversionNote).toBeUndefined();
   });
 
   it("다른 조직의 청구는 전환할 수 없다", async () => {
@@ -377,8 +376,13 @@ describe("견적서 전환", () => {
     )).rejects.toMatchObject({ status: 404 });
   });
 
-  it("법인 결제 전환은 식별자만 연결 고리로 남기고 안내를 붙인다", async () => {
-    const { service } = createService();
+  it("확인된 법인 결제로 전환한다", async () => {
+    const { service, chargeSource } = createService();
+    chargeSource.setPayments([{
+      id: "pay-123",
+      organizationId: ORG,
+      status: "confirmed",
+    }]);
     const accepted = await createAccepted(service);
     const converted = await service.convertQuotation(
       OWNER,
@@ -388,7 +392,55 @@ describe("견적서 전환", () => {
     );
     expect(converted.quotation.convertedToType).toBe("corporate_payment");
     expect(converted.quotation.convertedToId).toBe("pay-123");
-    expect(converted.conversionNote).toContain("0145");
+    expect(converted.quotation.convertedAt).not.toBeNull();
+  });
+
+  it("존재하지 않는 법인 결제로는 전환할 수 없다", async () => {
+    const { service } = createService();
+    const accepted = await createAccepted(service);
+    await expect(service.convertQuotation(
+      OWNER,
+      ORG,
+      accepted.quotation.id,
+      { targetType: "corporate_payment", targetId: "pay-missing" },
+    )).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("다른 조직의 법인 결제로는 전환할 수 없다", async () => {
+    const { service, chargeSource } = createService();
+    chargeSource.setPayments([{
+      id: "pay-999",
+      organizationId: OTHER_ORG,
+      status: "confirmed",
+    }]);
+    const accepted = await createAccepted(service);
+    await expect(service.convertQuotation(
+      OWNER,
+      ORG,
+      accepted.quotation.id,
+      { targetType: "corporate_payment", targetId: "pay-999" },
+    )).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("확인되지 않은 법인 결제로는 전환할 수 없다", async () => {
+    const { service, chargeSource } = createService();
+    for (const status of ["pending", "failed", "cancelled"] as const) {
+      chargeSource.setPayments([{
+        id: `pay-${status}`,
+        organizationId: ORG,
+        status,
+      }]);
+      const accepted = await createAccepted(service);
+      await expect(service.convertQuotation(
+        OWNER,
+        ORG,
+        accepted.quotation.id,
+        { targetType: "corporate_payment", targetId: `pay-${status}` },
+      )).rejects.toMatchObject({
+        status: 409,
+        response: { code: "corporate_quotation_conversion_target_not_confirmed" },
+      });
+    }
   });
 
   it("수락 전에는 전환할 수 없고 전환은 1번만 할 수 있다", async () => {

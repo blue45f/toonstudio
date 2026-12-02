@@ -328,13 +328,12 @@ export function CorporateQuotationPanel({ organizationId, myRole }: { organizati
                   <form className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-line bg-raised p-3" onSubmit={(event) => {
                     event.preventDefault();
                     void runMutation(async () => {
-                      const result = await convertCorporateQuotation(organizationId, quotation.id, {
+                      await convertCorporateQuotation(organizationId, quotation.id, {
                         targetType: convertTargetType,
                         targetId: convertTargetId.trim(),
                       });
                       setConvertTargetId("");
                       setActionQuotationId("");
-                      if (result.conversionNote) setNotice(result.conversionNote);
                     }, bt("견적서를 전환했어요.", "Quotation converted."));
                   }}>
                     <label className="flex flex-col gap-1 text-xs font-semibold">{bt("전환 대상", "Convert to")}
