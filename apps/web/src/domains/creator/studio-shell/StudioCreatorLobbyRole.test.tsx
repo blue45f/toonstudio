@@ -14,12 +14,12 @@ const GLOBAL_WORKSPACE_STORAGE_KEY = "toonspectrum:creator-role-workspace:v1:glo
 
 const DEFAULT_HREFS = [
   "/studio/new?kind=webtoon&template=webtoon-vertical",
+  "/studio/space",
   "/story-lab",
   "/studio/assets/characters/new",
   "/studio/bg3d",
   "/studio/new?kind=illustration&template=illustration-blank",
   "/production",
-  "/studio/space",
 ];
 
 function renderHome() {
@@ -82,10 +82,10 @@ describe("StudioCreatorLobby role preset (R-1)", () => {
       "/story-lab",
       "/production",
       "/studio/new?kind=webtoon&template=webtoon-vertical",
+      "/studio/space",
       "/studio/assets/characters/new",
       "/studio/bg3d",
       "/studio/new?kind=illustration&template=illustration-blank",
-      "/studio/space",
     ]);
     const region = screen.getByRole("region", { name: /툰스튜디오 크리에이터 로비|ToonStudio creator lobby/u });
     expect(within(region).getByText(/글작가 추천|Writer pick/u)).toBeTruthy();

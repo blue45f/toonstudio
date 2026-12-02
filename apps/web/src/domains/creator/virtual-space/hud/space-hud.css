@@ -406,6 +406,11 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 .space-coach__dots li[data-state="current"] { width: 28px; background: var(--color-accent); }
 .space-coach__dots li[data-state="done"] { height: 14px; width: 14px; background: var(--color-good); }
 
+/* 접힌 미니 투어 칩: 단계만 보이고, 누르면 코치 카드가 펼쳐진다. */
+.space-coach--chip { align-items: center; width: auto; padding: 4px 4px 4px 6px; gap: 4px; }
+.space-coach__chip-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg); font: 700 13px/1.4 var(--font-sans); white-space: nowrap; cursor: pointer; }
+.space-coach__chip-open > svg { color: var(--color-accent); }
+
 /* ── 상단: 배너·근접 스트립·알림 ──────────────────────────── */
 .space-banner,
 .space-request-toast,

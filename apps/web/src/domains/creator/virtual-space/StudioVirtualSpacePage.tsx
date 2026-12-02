@@ -100,7 +100,7 @@ import { useStudioVirtualSceneSnapshotBinding } from "./studio-virtual-space-sce
 import { resolveStudioVirtualSpaceSessionPoint, studioVirtualSpacePositionScope, studioVirtualSpacePositionStorageKey, writeStudioVirtualSpaceSessionPoint } from "./studio-virtual-space-session-position";
 import { studioSocialRequestFollowsPeer } from "./studio-virtual-space-social-walk";
 import type { StudioVirtualSpace as StudioBookableSpace } from "./studio-virtual-space-space-booking";
-import { studioSpatialActions, type StudioSpatialActionId } from "./studio-virtual-space-spatial-actions";
+import { studioSpatialActions, studioTappedInteractionDefaultAction, type StudioSpatialActionId } from "./studio-virtual-space-spatial-actions";
 import { studioTownDeskPodForActor } from "./studio-virtual-space-town-program";
 import type { StudioUserStatus } from "./studio-virtual-space-user-status";
 import type { StudioWorkDecision } from "./studio-virtual-space-work-bridge";
@@ -220,6 +220,8 @@ export function VirtualSpaceExperience({
   const [localPose, setLocalPose] = useState<StudioSpacePose>("stand");
   const [ghostMode, setGhostMode] = useState(false);
   const [soloBoardOpen, setSoloBoardOpen] = useState<SoloBoardTab | null>(null);
+  // 첫 화면 작업 시작 안내. 접으면 "작업 시작" 칩만 남는다(세션 범위).
+  const [startGuideOpen, setStartGuideOpen] = useState(true);
   const { statusId: workStatusId, setStatusId: setWorkStatusId } = useStudioWebtoonWorkStatus();
   const [celebrationEvent, setCelebrationEvent] = useState<StudioCelebrationEvent | null>(null);
   const checkpointCountRef = useRef(0);
@@ -369,28 +371,27 @@ export function VirtualSpaceExperience({
     engineBridge.clearMovement(); setDialogueNpc(null); setPendingInteraction(interaction); overlays.markCoach("interacted");
     dispatchInteraction({ type: "choose", interactionId: interaction.id });
   }, [dispatchInteraction, engineBridge, overlays, setDialogueNpc, setPendingInteraction]);
-  const handleEngineInteract = useCallback((interaction: StudioWorldInteractionDefinition | null) => {
-    if (interaction) { requestInteraction(interaction); return; }
-    if (currentInteraction) { requestInteraction(currentInteraction); return; }
-    if (currentRoom?.action) requestInteraction({ id: `room-${currentRoom.id}`, zoneId: currentRoom.id, point: { x: snapshot.self.x, y: snapshot.self.y }, radius: 48, labelKo: currentRoom.labelKo, labelEn: currentRoom.labelEn, action: currentRoom.action });
-  }, [currentInteraction, currentRoom, requestInteraction, snapshot.self.x, snapshot.self.y]);
   const handleEngineNpcInteract = useCallback((interaction: StudioWorldInteractionDefinition, npc: StudioWorldNpcDefinition) => {
     engineBridge.clearMovement(); setPendingInteraction(null); dispatchInteraction({ type: "close" }); setDialogueNpc(npc); setCurrentInteraction(interaction); overlays.markCoach("interacted");
   }, [dispatchInteraction, engineBridge, overlays, setCurrentInteraction, setDialogueNpc, setPendingInteraction]);
 
   const spatialContext = useMemo(() => ({ personal, nearbyPeerCount }), [nearbyPeerCount, personal]);
+  /** 시트 실행과 탭 바로 열기가 공유하는 결정 적용. 월드 규칙 게이트를 그대로 거친다. */
+  const applySpatialInteractionDecision = useCallback((id: StudioSpatialActionId, interaction: StudioWorldInteractionDefinition) => {
+    const decision = orchestrateStudioSpatialInteraction(id, { interaction, projectId, productionProjectId });
+    if (decision.kind === "world-rule") worldRuleGate.request(decision.interaction);
+    else if (decision.kind === "panel") overlays.setPanel(decision.panel);
+    else if (decision.kind === "effect") { engineBridge.requestEnvironmentEffect(decision.effect, interaction.point); notify(bt("상호작용 이펙트를 실행했어요.", "Interaction effect activated."), "success"); }
+    else navigate(decision.href);
+  }, [bt, engineBridge, navigate, notify, overlays, productionProjectId, projectId, worldRuleGate]);
   const executeSpatialAction = useCallback((id: StudioSpatialActionId) => {
     if (!pendingInteraction) return;
     dispatchInteraction({ type: "run" }); setPendingInteraction(null);
     try {
-      const decision = orchestrateStudioSpatialInteraction(id, { interaction: pendingInteraction, projectId, productionProjectId });
-      if (decision.kind === "world-rule") worldRuleGate.request(decision.interaction);
-      else if (decision.kind === "panel") overlays.setPanel(decision.panel);
-      else if (decision.kind === "effect") { engineBridge.requestEnvironmentEffect(decision.effect, pendingInteraction.point); notify(bt("상호작용 이펙트를 실행했어요.", "Interaction effect activated."), "success"); }
-      else navigate(decision.href);
+      applySpatialInteractionDecision(id, pendingInteraction);
       dispatchInteraction({ type: "complete" });
     } catch (e) { dispatchInteraction({ type: "fail", error: e instanceof Error ? e.message : "interaction-failed" }); }
-  }, [bt, dispatchInteraction, engineBridge, navigate, notify, overlays, pendingInteraction, productionProjectId, projectId, setPendingInteraction, worldRuleGate]);
+  }, [applySpatialInteractionDecision, dispatchInteraction, pendingInteraction, setPendingInteraction]);
   const handleSpatialAction = useCallback((id: StudioSpatialActionId) => {
     if (!pendingInteraction) return;
     const selected = studioSpatialActions(pendingInteraction, roomById.get(pendingInteraction.zoneId), spatialContext).find((item) => item.id === id);
@@ -399,6 +400,31 @@ export function VirtualSpaceExperience({
     dispatchInteraction({ type: "select-action", actionId: id, authority: guarded });
     if (guarded) dispatchInteraction({ type: "confirm" }); else executeSpatialAction(id);
   }, [dispatchInteraction, executeSpatialAction, pendingInteraction, roomById, spatialContext]);
+
+  /**
+   * 캔버스 탭의 기본 동작. 아바타를 그 방으로 걷게 하고 기본 도구를 바로 연다.
+   * 기본 동작이 권한·협업이면 시트로 간다(2단계 확인 유지). 시트를 열지 않으므로
+   * pendingInteraction을 세팅하지 않는다 — 시트는 E키 근접 상호작용의 2차 경로로 남는다.
+   */
+  const openTappedInteractionDefault = useCallback((interaction: StudioWorldInteractionDefinition) => {
+    const fallback = studioTappedInteractionDefaultAction(interaction, roomById.get(interaction.zoneId), spatialContext);
+    if (!fallback) { requestInteraction(interaction); return; }
+    engineBridge.clearMovement();
+    setDialogueNpc(null);
+    overlays.markCoach("interacted");
+    worldRuntime.moveToRoomOrPlace(interaction.zoneId);
+    try {
+      applySpatialInteractionDecision(fallback.id, interaction);
+    } catch {
+      notify(bt("기본 동작을 열지 못했어요. 동작 목록에서 다시 선택해 주세요.", "Could not open the default tool. Please choose from the action list."), "warn");
+      requestInteraction(interaction);
+    }
+  }, [applySpatialInteractionDecision, bt, engineBridge, notify, overlays, requestInteraction, roomById, spatialContext, worldRuntime]);
+  const handleEngineInteract = useCallback((interaction: StudioWorldInteractionDefinition | null) => {
+    if (interaction) { openTappedInteractionDefault(interaction); return; }
+    if (currentInteraction) { requestInteraction(currentInteraction); return; }
+    if (currentRoom?.action) requestInteraction({ id: `room-${currentRoom.id}`, zoneId: currentRoom.id, point: { x: snapshot.self.x, y: snapshot.self.y }, radius: 48, labelKo: currentRoom.labelKo, labelEn: currentRoom.labelEn, action: currentRoom.action });
+  }, [currentInteraction, currentRoom, openTappedInteractionDefault, requestInteraction, snapshot.self.x, snapshot.self.y]);
 
   const changeAtmosphere = useCallback((next: SpaceAtmosphere) => {
     setAtmosphere(next);
@@ -525,11 +551,16 @@ export function VirtualSpaceExperience({
     ...worldRuntime.worldManifest.rooms.filter((r) => r.id !== boothConfig.roomId).map((r) => ({ id: r.id, name: r.labelKo, capacity: 8, equipmentTags: [] as readonly string[] })),
   ], [boothConfig.roomId, worldRuntime.worldManifest.rooms]);
 
+  // 작업 시작 안내. 독 팝오버(2차 경로)와 첫 화면(1차 UI)이 같은 안내를 쓴다.
+  const renderOfficeStart = (inPopover: boolean, onDismiss?: () => void) => (
+    <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={!inPopover} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
+      onOpenWork={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { if (inPopover) overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => { if (inPopover) overlays.setDockPopover(null); openOfficeSeatsRef.current(); }}
+      onGuide={(d) => { if (inPopover) overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} onDismiss={onDismiss} />
+  );
+
   const workLauncher = (
     <SpaceWorkLauncher project={workProject} personal={personal} open={overlays.dockPopover === "work"} sheet={touch} onOpenChange={(o) => overlays.setDockPopover(o ? "work" : null)} trigger={(t) => <button type="button" {...t} data-workspace-primary-action="true" />}>
-      <StudioVirtualSpaceOfficeStart snapshot={operations.snapshot} workId={projectId} showHeader={false} personal={personal} peerCount={snapshot.peers.length} onRefresh={operations.refresh} rolePreset={spaceRole} onGuidePlace={worldRuntime.moveToRoomOrPlace}
-        onOpenWork={() => { overlays.setDockPopover(null); overlays.setPanel("work"); }} onOpenPeople={() => { overlays.setDockPopover(null); overlays.setPanel("people"); }} onOpenSeats={() => openOfficeSeatsRef.current()}
-        onGuide={(d) => { overlays.setDockPopover(null); worldRuntime.moveToRoomOrPlace(d === "story" ? "writers" : d); }} />
+      {renderOfficeStart(true)}
     </SpaceWorkLauncher>
   );
 
@@ -625,7 +656,7 @@ export function VirtualSpaceExperience({
             }}
           />
         ) : (
-          <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} />
+          <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} stage={worldRuntime.worldLoadStage} />
         )}
         <StudioVirtualSpaceSharedCursors cursors={sharedCursorViews} selfSessionId={selfListId} />
       </div>
@@ -658,6 +689,10 @@ export function VirtualSpaceExperience({
                 onShare={shareScreenNearby} onPulseAction={handleAtelierPulseAction} onZeroWalkShortcut={handleZeroWalkShortcut}
               />
               {homeHeader}
+              {worldRuntime.worldReady && startGuideOpen ? renderOfficeStart(false, () => setStartGuideOpen(false)) : null}
+              {worldRuntime.worldReady && !startGuideOpen ? (
+                <button type="button" className="space-pill-button" onClick={() => setStartGuideOpen(true)}>{bt("작업 시작", "Start work")}</button>
+              ) : null}
               {worldRuntime.worldReady && overlays.tourOpen ? <StudioVirtualSpaceMiniTour progress={overlays.tourProgress} touch={touch} onDone={overlays.finishMiniTour} /> : null}
               <StudioVirtualSpaceSilentZoneBadge zone={socialAndMedia.silentZone.zone} mutedByZone={socialAndMedia.silentZone.mutedByZone} />
             </>

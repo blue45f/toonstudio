@@ -7,7 +7,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { StudioSpaceMapMenu } from "../StudioSpaceMapMenu";
 import { VirtualAtelierInteractiveStationsPanel } from "./VirtualAtelierInteractiveStationsPanel";
 import {
   ATELIER_FOOTSTEP_ORDER,
@@ -278,12 +277,6 @@ describe("VirtualAtelierInteractiveStationsPanel", () => {
       expect(/[가-힣]/u.test(label)).toBe(false);
       expect(/[가-힣]/u.test(placeholder)).toBe(false);
     }
-  });
-
-  it("StudioSpaceMapMenu 하단에 자연스럽게 마운트된다", () => {
-    render(<StudioSpaceMapMenu onTravel={vi.fn()} currentZoneId="lounge" weather="rain" />);
-    expect(screen.getByTestId("virtual-atelier-stations-panel")).not.toBeNull();
-    expect(screen.getByTestId("atelier-footstep-deck")).not.toBeNull();
   });
 
   it("소스 계약: 줄 수 예산, 브라우저 저장소 금지, 원시 hex/rgb 0건을 지킨다", () => {

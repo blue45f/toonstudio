@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioSpatialActions } from "./studio-virtual-space-spatial-actions";
+import { studioSpatialActions, studioTappedInteractionDefaultAction } from "./studio-virtual-space-spatial-actions";
 import {
   DEFAULT_STUDIO_WORLD_MANIFEST,
   type StudioWorldInteractionDefinition,
@@ -96,5 +96,35 @@ describe("Virtual Studio spatial action orchestration", () => {
       .toEqual(["pet-animal", "take-photo"]);
     expect(studioSpatialActions(fixture("arcade-cabinet-1", "arcade"), undefined, { personal: true, nearbyPeerCount: 0 })[0])
       .toMatchObject({ id: "mini-game", recommended: true });
+  });
+});
+
+describe("탭한 대상의 기본 동작(방 클릭 바로 열기)", () => {
+  const team = { personal: false, nearbyPeerCount: 0 };
+  const tapped = (id: string, zoneId: string, action: StudioWorldInteractionDefinition["action"]): StudioWorldInteractionDefinition => ({
+    id, zoneId, point: { x: 10, y: 10 }, radius: 48, labelKo: id, labelEn: id, action,
+  });
+
+  it("배경·3D 랩은 3D 배경 스튜디오를 바로 연다", () => {
+    expect(studioTappedInteractionDefaultAction(tapped("hq-bg3d-lab", "hq-bg3d-lab", "canvas"), undefined, team))
+      .toMatchObject({ id: "open-bg3d-studio", risk: "inspect" });
+  });
+
+  it("일반 방은 기본 도구(primary)를 바로 연다", () => {
+    const value = interaction("drawing-atelier-desk");
+    const room = DEFAULT_STUDIO_WORLD_MANIFEST.rooms.find((item) => item.id === value.zoneId);
+    expect(studioTappedInteractionDefaultAction(value, room, team))
+      .toMatchObject({ id: "primary", risk: "inspect" });
+  });
+
+  it("아케이드는 미니게임을 바로 연다", () => {
+    expect(studioTappedInteractionDefaultAction(tapped("arcade-cabinet-1", "arcade", "community"), undefined, team))
+      .toMatchObject({ id: "mini-game", risk: "inspect" });
+  });
+
+  it("기본 동작이 협업이면 시트로 간다(null) — 라이브·공·무대", () => {
+    expect(studioTappedInteractionDefaultAction(tapped("plaza-stage-live", "plaza", "live"), undefined, team)).toBeNull();
+    expect(studioTappedInteractionDefaultAction(tapped("plaza-gong", "plaza", "community"), undefined, team)).toBeNull();
+    expect(studioTappedInteractionDefaultAction(tapped("event-stage", "plaza", "community"), undefined, team)).toBeNull();
   });
 });

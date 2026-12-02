@@ -118,6 +118,20 @@ export function studioSpatialActions(
   return Object.freeze(scoped.length ? scoped : actions.filter((candidate) => candidate.id === "primary"));
 }
 
+/**
+ * 탭한 대상의 기본 동작. 첫 동작이 살펴보기(inspect)일 때만 바로 열고,
+ * 권한·협업 동작이면 null을 돌려줘 액션 시트(2단계 확인)로 간다.
+ * 근접 E키 경로는 이 함수를 거치지 않고 시트를 그대로 쓴다.
+ */
+export function studioTappedInteractionDefaultAction(
+  interaction: StudioWorldInteractionDefinition,
+  room: StudioWorldRoomDefinition | undefined,
+  context?: StudioSpatialActionContext,
+): StudioSpatialAction | null {
+  const first = studioSpatialActions(interaction, room, context)[0];
+  return first && first.risk === "inspect" ? first : null;
+}
+
 function baseSpatialActions(
   interaction: StudioWorldInteractionDefinition,
   room: StudioWorldRoomDefinition | undefined,

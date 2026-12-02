@@ -149,7 +149,8 @@ function miniTourProgressStep(progress: StudioVirtualSpaceMiniTourProgress): 0 |
   return 3;
 }
 
-/** 화면을 막지 않는 코치형 미니 투어. 포커스를 빼앗지 않고 월드 이동도 막지 않는다. */
+/** 화면을 막지 않는 코치형 미니 투어. 포커스를 빼앗지 않고 월드 이동도 막지 않는다.
+ * 첫 진입에는 칩만 보이고, 칩을 누르면 코치 카드가 펼쳐진다. */
 function MiniTourCoach({ progress, touch, onDone }: {
   readonly progress: StudioVirtualSpaceMiniTourProgress;
   readonly touch: boolean;
@@ -157,6 +158,7 @@ function MiniTourCoach({ progress, touch, onDone }: {
 }) {
   const bt = useBilingual("StudioVirtualSpaceGuide");
   const [manualStep, setManualStep] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [hideNextTime, setHideNextTime] = useState(true);
   const step = Math.max(miniTourProgressStep(progress), manualStep);
   const doneRef = useRef(onDone);
@@ -168,6 +170,20 @@ function MiniTourCoach({ progress, touch, onDone }: {
     doneRef.current(true);
   }, [step]);
   if (step >= 3) return null;
+  const Icon = COACH_ICONS[step];
+  if (!expanded) {
+    return (
+      <div className="space-coach space-coach--chip" data-space-interactive="true" data-coach-step={step + 1}>
+        <button type="button" className="space-coach__chip-open" onClick={() => setExpanded(true)}>
+          <Icon size={16} aria-hidden />
+          {bt(`미니 투어 ${step + 1} / 3`, `Mini tour ${step + 1} of 3`)}
+        </button>
+        <button type="button" className="space-icon-button" onClick={() => onDone(hideNextTime)} aria-label={bt("미니 투어 건너뛰기", "Skip the mini tour")}>
+          <X size={16} aria-hidden />
+        </button>
+      </div>
+    );
+  }
   const steps = [
     {
       title: bt("걸어서 다가가기", "Walk up close"),
@@ -189,7 +205,6 @@ function MiniTourCoach({ progress, touch, onDone }: {
     },
   ] as const;
   const current = steps[step];
-  const Icon = COACH_ICONS[step];
   return <section className="space-coach" aria-label={bt("3단계 미니 투어", "3-step mini tour")} data-space-interactive="true" data-coach-step={step + 1}>
     <span className="space-coach__icon" aria-hidden><Icon size={20} /></span>
     <div className="space-coach__body">
@@ -206,6 +221,9 @@ function MiniTourCoach({ progress, touch, onDone }: {
           <input type="checkbox" checked={hideNextTime} onChange={(event) => setHideNextTime(event.target.checked)} />
           {bt("다음부터 보지 않기", "Don't show again")}
         </label>
+        <button type="button" className="space-pill-button" onClick={() => setExpanded(false)}>
+          {bt("접기", "Collapse")}
+        </button>
         <button type="button" className="space-pill-button" onClick={() => setManualStep(step + 1)}>
           {step === steps.length - 1 ? bt("마치기", "Finish") : bt("다음", "Next")}
         </button>

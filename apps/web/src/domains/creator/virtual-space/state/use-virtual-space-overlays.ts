@@ -70,7 +70,8 @@ export function useVirtualSpaceOverlays({
   const [searchOpen, setSearchOpen] = useState(false);
   const [dockPopover, setDockPopover] = useState<SpaceDockPopover | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
-  const [minimapExpanded, setMinimapExpanded] = useState(true);
+  // 첫 화면은 접힌 미니맵으로 시작한다. 펼친 지도는 한 번의 탭으로 연다.
+  const [minimapExpanded, setMinimapExpanded] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [theaterOpen, setTheaterOpen] = useState(false);

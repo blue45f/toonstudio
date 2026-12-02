@@ -1,5 +1,5 @@
-import { Layers, LayoutGrid, Map as MapIcon, Pin, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { ChevronDown, ChevronUp, Layers, LayoutGrid, Map as MapIcon, Pin, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -39,8 +39,12 @@ export function StudioOffice2dPipelineRail({
 }) {
   const bt = useBilingual("StudioOffice2dPipelineRail");
   const listRef = useRef<HTMLOListElement | null>(null);
+  // 첫 화면은 접힌 공정 바로만 보인다. 일곱 단계와 도구(협업창·평면도·공간음·실무 2D)는 펼쳤을 때만 나온다.
+  const [expanded, setExpanded] = useState(false);
+  const railId = useId();
   const pipeline = toonHqPipelineRooms();
   const currentStep = pipeline.find((room) => room.id === currentRoomId)?.pipelineStep ?? null;
+  const currentRoom = pipeline.find((room) => room.id === currentRoomId) ?? null;
   const go = (room: ToonHqRoom) => {
     bridge.requestMove(room.spawn);
     bridge.focusWorld();
@@ -48,6 +52,7 @@ export function StudioOffice2dPipelineRail({
 
   // 칩 줄이 넘칠 때만(휴대폰 세로) 지금 공정 칩을 가운데로 가져온다. 문서 스크롤은 건드리지 않도록 목록 안에서만 움직인다.
   useEffect(() => {
+    if (!expanded) return;
     const list = listRef.current;
     if (!list || list.scrollWidth <= list.clientWidth + 1) return;
     const current = list.querySelector<HTMLElement>("[aria-current='location']");
@@ -55,11 +60,52 @@ export function StudioOffice2dPipelineRail({
     const target = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
     const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (typeof list.scrollTo === "function") list.scrollTo({ left: Math.max(0, target), behavior: reduced ? "auto" : "smooth" });
-  }, [currentStep]);
+  }, [currentStep, expanded]);
+
+  // "내 자리"는 핵심 이동이라 접힌 상태에서도 보인다.
+  const myDeskButton = onMyDeskAction ? (
+    <button
+      type="button"
+      data-testid="office2d-my-desk-btn"
+      className="studio-office2d-pipeline__step studio-office2d-pipeline__step--desk"
+      aria-keyshortcuts="H"
+      aria-label={bt("내 자리 · 내 지정석으로 이동, 다른 좌석에 앉아 있으면 그 좌석을 지정석으로 저장 (H)", "My Desk · Go to my desk, or save the current seat as my desk while seated (H)")}
+      title={bt("내 자리로 이동 · 앉은 좌석을 내 자리로 저장 (단축키 H)", "Go to my desk · save current seat as my desk (H)")}
+      onClick={onMyDeskAction}
+    >
+      <Pin size={14} aria-hidden="true" />
+      <span className="studio-office2d-pipeline__label">{bt("내 자리", "My Desk")}</span>
+    </button>
+  ) : null;
+
+  if (!expanded) {
+    return (
+      <nav className="studio-office2d-pipeline" aria-label={bt("웹툰 제작 공정 바로 가기", "Webtoon production pipeline shortcuts")} data-space-interactive="true" data-app-tooltip-exclude="true">
+        <div className="studio-office2d-pipeline__collapsed">
+          <span className="studio-office2d-pipeline__current" aria-current={currentRoom ? "location" : undefined}>
+            {currentRoom && currentStep !== null
+              ? bt(`지금 ${currentStep + 1} ${currentRoom.pipelineShortKo ?? currentRoom.labelKo}`, `Now step ${currentStep + 1} · ${currentRoom.pipelineShortEn ?? currentRoom.labelEn}`)
+              : bt("제작 공정", "Production pipeline")}
+          </span>
+          {myDeskButton}
+          <button
+            type="button"
+            className="studio-office2d-pipeline__step"
+            aria-expanded={false}
+            aria-controls={railId}
+            onClick={() => setExpanded(true)}
+          >
+            <ChevronDown size={14} aria-hidden="true" />
+            <span className="studio-office2d-pipeline__label">{bt("공정 보기", "Show pipeline")}</span>
+          </button>
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <nav className="studio-office2d-pipeline" aria-label={bt("웹툰 제작 공정 바로 가기", "Webtoon production pipeline shortcuts")} data-space-interactive="true" data-app-tooltip-exclude="true">
-      <ol ref={listRef} className="studio-office2d-pipeline__steps">
+      <ol ref={listRef} id={railId} className="studio-office2d-pipeline__steps">
         {pipeline.map((room) => {
           const step = room.pipelineStep ?? 0;
           const state = currentStep === null ? "idle" : step < currentStep ? "done" : step === currentStep ? "current" : "next";
@@ -101,18 +147,7 @@ export function StudioOffice2dPipelineRail({
         ) : null}
         {onMyDeskAction ? (
           <li className="studio-office2d-pipeline__item studio-office2d-pipeline__item--tool">
-            <button
-              type="button"
-              data-testid="office2d-my-desk-btn"
-              className="studio-office2d-pipeline__step studio-office2d-pipeline__step--desk"
-              aria-keyshortcuts="H"
-              aria-label={bt("내 자리 · 내 지정석으로 이동, 다른 좌석에 앉아 있으면 그 좌석을 지정석으로 저장 (H)", "My Desk · Go to my desk, or save the current seat as my desk while seated (H)")}
-              title={bt("내 자리로 이동 · 앉은 좌석을 내 자리로 저장 (단축키 H)", "Go to my desk · save current seat as my desk (H)")}
-              onClick={onMyDeskAction}
-            >
-              <Pin size={14} aria-hidden="true" />
-              <span className="studio-office2d-pipeline__label">{bt("내 자리", "My Desk")}</span>
-            </button>
+            {myDeskButton}
           </li>
         ) : null}
         {onToggleSchematic ? (
@@ -163,6 +198,19 @@ export function StudioOffice2dPipelineRail({
             </button>
           </li>
         ) : null}
+        <li className="studio-office2d-pipeline__item studio-office2d-pipeline__item--tool">
+          <button
+            type="button"
+            data-testid="office2d-collapse-pipeline-btn"
+            className="studio-office2d-pipeline__step"
+            aria-expanded={true}
+            aria-controls={railId}
+            onClick={() => setExpanded(false)}
+          >
+            <ChevronUp size={14} aria-hidden="true" />
+            <span className="studio-office2d-pipeline__label">{bt("접기", "Collapse")}</span>
+          </button>
+        </li>
       </ol>
     </nav>
   );
