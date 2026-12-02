@@ -13,7 +13,7 @@ const BLANK = "/studio/new?kind=illustration&template=illustration-blank";
 const PRODUCTION = "/production";
 const SPACE = "/studio/space";
 
-const LOBBY_HREFS = [WEBTOON, STORY_LAB, CHARACTERS, BACKGROUND, BLANK, PRODUCTION, SPACE] as const;
+const LOBBY_HREFS = [WEBTOON, SPACE, STORY_LAB, CHARACTERS, BACKGROUND, BLANK, PRODUCTION] as const;
 
 function lobbyActions() {
   return LOBBY_HREFS.map((href) => ({ href }));
@@ -46,10 +46,10 @@ describe("orderStudioLobbyActionsForRole", () => {
       STORY_LAB,
       PRODUCTION,
       WEBTOON,
+      SPACE,
       CHARACTERS,
       BACKGROUND,
       BLANK,
-      SPACE,
     ]);
     expect(result.featured?.href).toBe(STORY_LAB);
   });
@@ -60,14 +60,24 @@ describe("orderStudioLobbyActionsForRole", () => {
       expect(result.actions[0]?.href).toBe(PRODUCTION);
       expect(result.featured?.href).toBe(PRODUCTION);
     }
-    // 편집자는 제작 관리 → 새 웹툰 → 스토리까지 §5 매트릭스와 정확히 일치한다.
+    // 편집자는 제작 관리만 직군 액션으로 당긴다. 새 웹툰과 가상 스튜디오는 기본 순서대로 뒤를 잇는다.
     expect(hrefsOf(orderStudioLobbyActionsForRole(lobbyActions(), "editor")).slice(0, 3))
-      .toEqual([PRODUCTION, WEBTOON, STORY_LAB]);
+      .toEqual([PRODUCTION, WEBTOON, SPACE]);
   });
 
-  it("keeps the current order for a solo creator (검토 §5: 현행 7개 순서 유지)", () => {
+  it("puts new webtoon and story lab first for a solo creator (검토 §5: 1인 창작자)", () => {
     const result = orderStudioLobbyActionsForRole(lobbyActions(), "creator");
-    expect(hrefsOf(result)).toEqual([...LOBBY_HREFS]);
+    // 1인 창작자 직군 액션은 새 웹툰·스토리 정리뿐이다. 가상 스튜디오는 직군 액션이
+    // 아니라 기본 순서 2번째라 그 다음에 온다.
+    expect(hrefsOf(result)).toEqual([
+      WEBTOON,
+      STORY_LAB,
+      SPACE,
+      CHARACTERS,
+      BACKGROUND,
+      BLANK,
+      PRODUCTION,
+    ]);
     expect(result.featured?.href).toBe(WEBTOON);
   });
 
@@ -96,11 +106,11 @@ describe("orderStudioLobbyActionsForRole", () => {
     expect(hrefsOf(result)).toEqual([
       STORY_LAB,
       WEBTOON,
+      SPACE,
       CHARACTERS,
       BACKGROUND,
       BLANK,
       PRODUCTION,
-      SPACE,
     ]);
   });
 

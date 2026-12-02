@@ -127,9 +127,9 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     ["/studio", "studio"],
     ["/studio/new", "studio"],
     ["/studio/p/project-1", "studio"],
-    // 가상 스튜디오는 S1-2부터 제작 하위 도구라 1차 메뉴가 아니라 제작 드롭다운의 자식이다.
-    ["/studio/space", "studio"],
-    ["/studio/p/project-1/space", "studio"],
+    // 가상 스튜디오는 2026-12-02부터 독립 1차 축이다.
+    ["/studio/space", "virtual-studio"],
+    ["/studio/p/project-1/space", "virtual-studio"],
     // 협업은 2026-11-18부터 내 작업 패널의 "함께 만들기" 묶음이다.
     ["/production/projects/demo/overview", "studio"],
     ["/team/people", "studio"],
@@ -137,7 +137,7 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     ["/ranking", "explore"],
     ["/research/fonts", "learn"],
     ["/studio/manual", "learn"],
-    ["/studio/space/rooms/cafe", "studio"],
+    ["/studio/space/rooms/cafe", "virtual-studio"],
     ["/community/post/12", "community"],
     ["/learn/classroom", "learn"],
     ["/market/resource/brush", "market"],
@@ -150,22 +150,21 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     "/studio/space",
     "/studio/p/project-1/space",
     "/studio/space/rooms/cafe",
-  ])("%s: 제작 드롭다운의 가상 스튜디오 자식만 현재 위치로 표시된다 (S1-2)", (pathname) => {
+  ])("%s: 가상 스튜디오 1차 항목 자체가 현재 위치로 표시된다", (pathname) => {
     renderHeader(pathname);
+    expect(currentPrimaryEntries()).toEqual(["virtual-studio"]);
+  });
+
+  it("제작 하위 경로가 아닌 곳에서는 가상 스튜디오 1차 항목이 현재 위치가 아니다", () => {
+    renderHeader("/studio/assets/characters/new");
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
-    // 1차 링크 자체도 .group이라, 드롭다운 패널은 링크의 부모(항목 래퍼) 안에서 찾는다.
+    const virtualStudio = navigation.querySelector('a[data-navigation-entry="virtual-studio"]');
+    expect(virtualStudio).not.toBeNull();
+    expect(virtualStudio?.hasAttribute("aria-current")).toBe(false);
+    // 제작 드롭다운에는 가상 스튜디오 자식이 더 이상 없다.
     const studioMenu = navigation
       .querySelector('[data-navigation-entry="studio"]')
       ?.parentElement?.querySelector("ul");
-    const current = Array.from(studioMenu?.querySelectorAll('a[aria-current="page"]') ?? []);
-    expect(current.map((link) => link.getAttribute("href"))).toEqual(["/studio/space"]);
-  });
-
-  it("제작 하위 경로가 아닌 곳에서는 가상 스튜디오 자식이 현재 위치가 아니다", () => {
-    renderHeader("/studio/assets/characters/new");
-    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
-    const virtualStudio = navigation.querySelector('ul a[href="/studio/space"]');
-    expect(virtualStudio).not.toBeNull();
-    expect(virtualStudio?.hasAttribute("aria-current")).toBe(false);
+    expect(studioMenu?.querySelector('a[href="/studio/space"]')).toBeNull();
   });
 });

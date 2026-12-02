@@ -142,13 +142,14 @@ describe("단일 창작 헤더", () => {
     expect(within(header).queryByRole("navigation", { name: "제작 기능 바로가기" })).toBeNull();
     // 2026-11-18 동선 재구성: 1차 메뉴는 창작 여정 순서(내 작업→작품 찾기→소재→배우기→커뮤니티) 5개.
     // 협업(/production, /team/people, /collaborate)은 내 작업 패널의 "함께 만들기" 묶음에서 1클릭으로 닿는다.
+    // 2026-12-02 가상 스튜디오 승격: "만들기" 그룹 꼴찌에 숨어 있던 가상 스튜디오가 내 작업 다음 1차 축이 된다.
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "explore", "market", "learn", "community"]);
+      .toEqual(["studio", "virtual-studio", "explore", "market", "learn", "community"]);
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
         "/studio", "/studio", "/create", "/studio/comic", "/studio/assets/characters/new", "/studio/bg3d",
-        "/studio/space",
         "/production", "/team/people", "/collaborate",
+        "/studio/space",
         "/discover", "/explore", "/ranking", "/calendar",
         "/market",
         "/learn", "/research", "/about/technology", "/integrations", "/devices", "/learn/classroom", "/guide",
@@ -156,7 +157,7 @@ describe("단일 창작 헤더", () => {
       ]);
     // 헤더의 제작/전체 진입은 레거시 별칭(/new, /more)이 아닌 canonical 경로로 직접 연결한다.
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
-    // 가상 스튜디오는 제작 드롭다운에서 canonical 경로로 도달한다.
+    // 가상 스튜디오는 1차 메뉴에서 canonical 경로로 도달한다.
     expect(within(navigation).getByRole("link", { name: /^가상 스튜디오/u }).getAttribute("href")).toBe("/studio/space");
     // 협업은 1차 축이 아니라 내 작업 패널의 "함께 만들기" 묶음이다.
     expect(within(navigation).queryByRole("link", { name: "협업" })).toBeNull();
@@ -184,10 +185,14 @@ describe("단일 창작 헤더", () => {
     const communityIcons = within(navigation).getByRole("link", { name: "커뮤니티" }).querySelectorAll("svg");
     expect(communityIcons).toHaveLength(1);
     expect(communityIcons[0]?.classList.contains("site-header__chevron")).toBe(true);
-    // 가상 스튜디오는 1차 메뉴가 아니라 제작 드롭다운 패널 안의 항목이다(아이콘은 패널 안에서만 둔다).
+    // 가상 스튜디오는 1차 메뉴 항목이다(패널이 없어 펼침 표시·아이콘이 없고, 제작 드롭다운에는 없다).
+    const virtualStudioLink = within(navigation).getByRole("link", { name: "가상 스튜디오" });
+    expect(virtualStudioLink.getAttribute("href")).toBe("/studio/space");
+    expect(virtualStudioLink.querySelector("svg")).toBeNull();
+    expect(virtualStudioLink.getAttribute("aria-haspopup")).toBeNull();
     const studioMenu = within(navigation).getByRole("link", { name: "내 작업" }).parentElement?.querySelector("ul");
-    expect(studioMenu?.querySelector('a[href="/studio/space"]')).not.toBeNull();
-    expect(navigation.querySelector('a[data-navigation-entry][href="/studio/space"]')).toBeNull();
+    expect(studioMenu?.querySelector('a[href="/studio/space"]')).toBeNull();
+    expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBe(virtualStudioLink);
   });
 
   it("탐색과 배우기 드롭다운은 필요한 곳에만 두고 canonical 목적지로 연결한다", () => {
@@ -271,9 +276,9 @@ describe("단일 창작 헤더", () => {
   });
 
   it.each([
-    // 가상 스튜디오(S1-2 강등)는 제작 구역이라 1차 메뉴에서는 제작이 현재 축이다.
-    ["/studio/space", "내 작업", ["작품 찾기", "커뮤니티", "배우기", "소재 찾기"]],
-    ["/studio/p/project-1/space", "내 작업", ["작품 찾기", "커뮤니티", "배우기", "소재 찾기"]],
+    // 가상 스튜디오는 2026-12-02부터 독립 1차 축이라 그 자체가 현재 축이다.
+    ["/studio/space", "가상 스튜디오", ["내 작업", "작품 찾기", "커뮤니티", "배우기", "소재 찾기"]],
+    ["/studio/p/project-1/space", "가상 스튜디오", ["내 작업", "작품 찾기", "커뮤니티", "배우기", "소재 찾기"]],
     // 협업은 내 작업 구역의 "함께 만들기" 묶음이라 1차 메뉴에서는 내 작업이 현재 축이다.
     ["/production/projects/demo/overview", "내 작업", ["작품 찾기", "커뮤니티"]],
     ["/collaborate", "내 작업", ["커뮤니티", "작품 찾기"]],
@@ -322,7 +327,7 @@ describe("단일 창작 헤더", () => {
 
     const navigation = screen.getByRole("navigation", { name: "Primary navigation" });
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
-      .toEqual(["studio", "explore", "market", "learn", "community"]);
+      .toEqual(["studio", "virtual-studio", "explore", "market", "learn", "community"]);
     expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("true");
     const together = within(navigation).getByRole("list", { name: "Make together" });
     expect(together.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/production");
