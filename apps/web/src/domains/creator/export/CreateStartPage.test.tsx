@@ -184,7 +184,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const atelierSummary = within(atelierDisclosure).getByText("다른 규격과 도구 보기");
     fireEvent.click(atelierSummary);
     const atelierPresets = await screen.findByTestId("create-grand-atelier-presets");
-    expect(within(atelierPresets).getByRole("link", { name: "1클릭 바로 그리기" }).getAttribute("href"))
+    expect(within(atelierPresets).getByRole("link", { name: "바로 그리기" }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=webtoon-standard");
     expect(within(atelierPresets).getByRole("link", { name: "4컷 캔버스 열기" }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=instatoon-square");
