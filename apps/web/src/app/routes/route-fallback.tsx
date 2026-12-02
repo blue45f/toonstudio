@@ -98,6 +98,24 @@ const COPY = {
     "이 작업에 필요한 상태를 준비하고 있어요.",
     "Preparing the state required for this task.",
   ),
+  stageLoading: defineBilingualText(
+    "routeFallback",
+    "stageLoading",
+    "화면 불러오는 중이에요.",
+    "Loading the page.",
+  ),
+  stagePreparing: defineBilingualText(
+    "routeFallback",
+    "stagePreparing",
+    "화면 요소를 준비하고 있어요.",
+    "Preparing the page elements.",
+  ),
+  stageWaiting: defineBilingualText(
+    "routeFallback",
+    "stageWaiting",
+    "조금만 더 기다려 주세요 — 화면이 곧 열려요.",
+    "Almost there — the page is about to open.",
+  ),
   keepOpen: defineBilingualText(
     "routeFallback",
     "keepOpen",
@@ -144,15 +162,20 @@ export function RouteFallback({ accessibleTitle }: { readonly accessibleTitle?: 
     [pathname, search],
   );
   const [delayed, setDelayed] = useState(false);
+  const [stage, setStage] = useState(0);
   const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDelayed(true), 4_500);
+    const stageOneId = window.setTimeout(() => setStage(1), 2_500);
+    const stageTwoId = window.setTimeout(() => setStage(2), 5_000);
     const syncConnection = () => setOffline(!navigator.onLine);
     window.addEventListener("online", syncConnection);
     window.addEventListener("offline", syncConnection);
     return () => {
       window.clearTimeout(timeoutId);
+      window.clearTimeout(stageOneId);
+      window.clearTimeout(stageTwoId);
       window.removeEventListener("online", syncConnection);
       window.removeEventListener("offline", syncConnection);
     };
@@ -160,6 +183,11 @@ export function RouteFallback({ accessibleTitle }: { readonly accessibleTitle?: 
 
   const silhouette = routeSilhouetteFamily(pathname);
   const title = accessibleTitle?.trim() || t(COPY.loadingPage);
+  const stageMessage = stage === 2
+    ? t(COPY.stageWaiting)
+    : stage === 1
+      ? t(COPY.stagePreparing)
+      : t(COPY.stageLoading);
   const recoveryMessage = experience.recoveryPolicy === "restore-revision"
     ? t(COPY.recoveryRevision)
     : experience.recoveryPolicy === "preserve-draft"
@@ -179,6 +207,9 @@ export function RouteFallback({ accessibleTitle }: { readonly accessibleTitle?: 
       ) : (
         <LoadingState variant="cards" label={t("common.loading")} />
       )}
+      <p className="mt-5 text-center text-sm leading-6 text-fg-2" aria-live="polite">
+        {stageMessage}
+      </p>
       {delayed ? (
         <div className="mt-6 flex min-w-0 items-start gap-3 rounded-2xl border border-line bg-panel/75 p-4 text-sm text-fg-2" role="status" aria-live="polite">
           {offline ? <WifiOff size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" /> : <Clock3 size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}

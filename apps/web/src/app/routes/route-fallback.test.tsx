@@ -88,8 +88,23 @@ describe("route loading fallback", () => {
     }
   });
 
-  it("suggests popular routes with working links when loading stalls", async () => {
+  it("경과 시간에 따라 진행 문구를 단계별로 바꾼다", async () => {
     vi.useFakeTimers();
+    render(
+      <MemoryRouter initialEntries={["/create"]}>
+        <RouteFallback />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("화면 불러오는 중이에요.")).toBeTruthy();
+    expect(screen.queryByText("화면 요소를 준비하고 있어요.")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
+    expect(screen.getByText("화면 요소를 준비하고 있어요.")).toBeTruthy();
+    expect(screen.queryByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_500); });
+    expect(screen.getByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeTruthy();
+  });
+
+  it("suggests popular routes with working links when loading stalls", async () => {    vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={["/studio/bg3d"]}>
         <RouteFallback accessibleTitle="정밀 CAD" />
