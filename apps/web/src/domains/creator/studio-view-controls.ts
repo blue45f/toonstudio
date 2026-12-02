@@ -8,6 +8,7 @@ import {
   type StudioStageViewportClipBox,
   type StudioStageViewportClipViewport,
 } from "./canvas/studio-stage-viewport-clip";
+import { computeStudioViewRestorePlan } from "./studio-view-restore-plan";
 
 export const STUDIO_VIEW_ZOOM_MIN = 0.2;
 export const STUDIO_VIEW_ZOOM_MAX = 5;
@@ -885,48 +886,13 @@ export function captureStudioView(input: CaptureStudioViewInput): StudioViewSnap
   };
 }
 
-/**
- * Recalculate scrolling from the saved document center after the restored scale has laid out.
- * Returning null for another page prevents a view from silently jumping to unrelated content.
- */
 export function planStudioViewRestore(
   input: RestoreStudioViewInput
 ): StudioViewRestorePlan | null {
-  if (input.snapshot.pageId !== input.pageId) return null;
-
-  const scale = finitePositive(input.snapshot.scale, 1);
-  const zoom = clampStudioViewZoom(input.snapshot.zoom);
-  const effectiveScale = scale * zoom;
-  const viewportWidth = finiteNonNegative(input.viewportWidth);
-  const viewportHeight = finiteNonNegative(input.viewportHeight);
-  const canvasWidth = finitePositive(input.canvasWidth, 1);
-  const canvasHeight = finitePositive(input.canvasHeight, 1);
-  const canvasRotation = normalizeStudioViewRotation(input.snapshot.canvasRotation);
-  const stageLayout = planStudioViewStageLayout({
-    documentWidth: canvasWidth,
-    documentHeight: canvasHeight,
-    scale: effectiveScale,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation,
+  return computeStudioViewRestorePlan(input, {
+    clampZoom: clampStudioViewZoom,
+    normalizeRotation: normalizeStudioViewRotation,
+    planStageLayout: planStudioViewStageLayout,
+    planScrollToDocumentPoint: planStudioViewScrollToDocumentPoint,
   });
-  const scroll = planStudioViewScrollToDocumentPoint({
-    documentWidth: canvasWidth,
-    documentHeight: canvasHeight,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation,
-    scale: effectiveScale,
-    viewportWidth,
-    viewportHeight,
-    x: input.snapshot.centerX,
-    y: input.snapshot.centerY,
-  });
-
-  return {
-    scale,
-    zoom,
-    scrollLeft: scroll.scrollLeft,
-    scrollTop: scroll.scrollTop,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation: stageLayout.rotation,
-  };
 }

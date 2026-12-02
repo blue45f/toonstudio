@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 export type StudioDrawingClarityPanel = "layers" | "brush" | "pages" | "commands";
 export type StudioExclusiveSurfaceOwner =
@@ -40,3 +40,17 @@ export interface DrawingClarityState {
 export const DrawingClarityContext = createContext<DrawingClarityState | null>(null);
 
 export function useStudioDrawingClarity() { return useContext(DrawingClarityContext); }
+
+export function useStudioExclusiveSurfaceSync(
+  historyPanelOpen: boolean,
+  setBrushCatalogSession: (value: null) => void,
+  setHistoryPanelOpen: (value: boolean) => void,
+): void {
+  useEffect(() => {
+    if (historyPanelOpen) broadcastStudioExclusiveSurfaceOpen("history-panel");
+  }, [historyPanelOpen]);
+  useEffect(() => subscribeStudioExclusiveSurfaceOpen((owner) => {
+    if (owner !== "brush-catalog") setBrushCatalogSession(null);
+    if (owner !== "history-panel") setHistoryPanelOpen(false);
+  }), [setBrushCatalogSession, setHistoryPanelOpen]);
+}

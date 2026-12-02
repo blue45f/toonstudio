@@ -8,18 +8,24 @@ import {
   type StudioGpuStrokeJournalSuffixPatch,
   type StudioWebGpuResizeOutcome,
 } from "./render/studio-webgpu-engine";
-import {
-  sameStudioGpuStrokes,
-  snapshotStudioGpuStrokes,
-  type StudioGpuStroke,
-} from "./render/studio-webgpu-stroke";
+import { type StudioGpuStroke } from "./render/studio-webgpu-stroke";
 import {
   planStudioGpuPinnedStrokeFeedUpdate,
   type StudioGpuStrokeOperationsAppendPatch,
   type StudioGpuStrokeSuffixBatchPatch,
   type StudioGpuStrokeSuffixPatch,
 } from "./render/studio-webgpu-stroke-feed";
-import { resolveStudioLiveSurfaceDevicePixelRatio } from "./studio-low-latency-canvas";
+import {
+  measuredCssSize,
+  resolveCanvasDevicePixelRatio as devicePixelRatio,
+  resumedPinnedFeedCommand,
+  sameCanvasRequest,
+  sameCanvasViewportRequest,
+  sameNormalizedCanvasViewport,
+  snapshotCanvasRequest,
+  type LatestCanvasProps,
+  type StudioGpuEngineFeedCommand,
+} from "./studio-webgpu-canvas-viewport";
 
 import type {
   StudioGpuBackend,
@@ -147,102 +153,6 @@ export interface StudioWebGpuCanvasHandle {
 export interface StudioWebGpuJournalFeedOutcome {
   readonly status: "accepted" | "rejected";
   readonly requestId: string;
-}
-
-interface LatestCanvasProps {
-  width: number;
-  height: number;
-  strokes: readonly StudioGpuStroke[];
-  scaleX: number | undefined;
-  scaleY: number | undefined;
-  offsetX: number | undefined;
-  offsetY: number | undefined;
-  flipX: boolean | undefined;
-  surfaceLeft: number | undefined;
-  surfaceTop: number | undefined;
-  surfaceWidth: number | undefined;
-  surfaceHeight: number | undefined;
-}
-
-type StudioGpuEngineFeedCommand =
-  | { readonly mode: "full" }
-  | { readonly mode: "replace" }
-  | { readonly mode: "journal-replace" }
-  | { readonly mode: "append-operations"; readonly patch: StudioGpuStrokeOperationsAppendPatch }
-  | { readonly mode: "append"; readonly patch: StudioGpuStrokeSuffixPatch }
-  | { readonly mode: "append-batch"; readonly patch: StudioGpuStrokeSuffixBatchPatch }
-  | { readonly mode: "journal-append"; readonly patch: StudioGpuStrokeJournalSuffixPatch }
-  | { readonly mode: "journal-append-batch"; readonly patch: StudioGpuStrokeJournalSuffixBatchPatch }
-  | { readonly mode: "retain" }
-  | { readonly mode: "reset" };
-
-function resumedPinnedFeedCommand(
-  pinnedStrokes: readonly StudioGpuStroke[] | null,
-  journalActive: boolean,
-  currentStrokes: readonly StudioGpuStroke[]
-): StudioGpuEngineFeedCommand {
-  if (pinnedStrokes === null) return { mode: "full" };
-  if (journalActive) return { mode: "retain" };
-  return currentStrokes.length > 0 ? { mode: "replace" } : { mode: "reset" };
-}
-
-function sameCanvasViewportRequest(left: LatestCanvasProps, right: LatestCanvasProps): boolean {
-  return Object.is(left.width, right.width)
-    && Object.is(left.height, right.height)
-    && Object.is(left.scaleX, right.scaleX)
-    && Object.is(left.scaleY, right.scaleY)
-    && Object.is(left.offsetX, right.offsetX)
-    && Object.is(left.offsetY, right.offsetY)
-    && left.flipX === right.flipX
-    && Object.is(left.surfaceWidth, right.surfaceWidth)
-    && Object.is(left.surfaceHeight, right.surfaceHeight);
-}
-
-function sameNormalizedCanvasViewport(left: LatestCanvasProps, right: LatestCanvasProps): boolean {
-  const leftSurfaceWidth = left.surfaceWidth ?? left.width;
-  const rightSurfaceWidth = right.surfaceWidth ?? right.width;
-  const leftSurfaceHeight = left.surfaceHeight ?? left.height;
-  const rightSurfaceHeight = right.surfaceHeight ?? right.height;
-  const sameNum = (a: number, b: number) => a === b || (Number.isNaN(a) && Number.isNaN(b));
-  return sameNum(left.width, right.width)
-    && sameNum(left.height, right.height)
-    && sameNum(left.scaleX, right.scaleX)
-    && sameNum(left.scaleY, right.scaleY)
-    && sameNum(left.offsetX, right.offsetX)
-    && sameNum(left.offsetY, right.offsetY)
-    && left.flipX === right.flipX
-    && sameNum(leftSurfaceWidth, rightSurfaceWidth)
-    && sameNum(leftSurfaceHeight, rightSurfaceHeight);
-}
-
-function sameCanvasRequest(left: LatestCanvasProps, right: LatestCanvasProps): boolean {
-  return sameCanvasViewportRequest(left, right)
-    && sameStudioGpuStrokes(left.strokes, right.strokes);
-}
-
-function snapshotCanvasRequest(request: LatestCanvasProps): LatestCanvasProps {
-  return {
-    ...request,
-    strokes: snapshotStudioGpuStrokes(request.strokes),
-  };
-}
-
-function measuredCssSize(element: HTMLElement | null, logicalWidth: number, logicalHeight: number) {
-  const bounds = element?.getBoundingClientRect();
-  return {
-    width: bounds && bounds.width > 0 ? bounds.width : logicalWidth,
-    height: bounds && bounds.height > 0 ? bounds.height : logicalHeight,
-  };
-}
-
-function devicePixelRatio(cssWidth: number, cssHeight: number): number {
-  return typeof globalThis.devicePixelRatio === "number" && Number.isFinite(globalThis.devicePixelRatio)
-    ? resolveStudioLiveSurfaceDevicePixelRatio({
-        cssWidth,
-        cssHeight,
-        devicePixelRatio: globalThis.devicePixelRatio,
-      })
-    : 1;
 }
 
 export const StudioWebGpuCanvas = forwardRef<StudioWebGpuCanvasHandle, StudioWebGpuCanvasProps>(

@@ -784,12 +784,7 @@ export function DiscoverHubPage() {
                 <div className="discover-hub-catalog border-t border-line/60 pt-3">
                   <CatalogSnapshotLine snapshot={home.data} loading={home.loading} />
                 </div>
-                <VibrantPageIdentityBanner
-                  pageId="discover"
-                  compact
-                  activeStep={1}
-                  className="mt-2"
-                />
+                <VibrantPageIdentityBanner pageId="discover" compact activeStep={1} className="mt-2" />
               </div>
             </div>
           </SiteDisclosure>

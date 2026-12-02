@@ -1086,10 +1086,7 @@ import { readStudioWorkspaceDeviceSignalsFromGlobals } from "./studio-workspace-
 import { resolveStudioWorkspacePanelLayoutVisibility } from "./studio-workspace-presentation-layout";
 import { useStudioViewportPanelBounds, useStudioViewportPanelMemory } from "./studio-cuttoon-editor/runtime/useStudioViewportPanelMemory";
 import type { StudioDrawingClarityBaseline } from "./studio-cuttoon-editor/StudioDrawingClarityPolicy";
-import {
-  broadcastStudioExclusiveSurfaceOpen,
-  subscribeStudioExclusiveSurfaceOpen,
-} from "./studio-cuttoon-editor/StudioDrawingClarityContext";
+import { broadcastStudioExclusiveSurfaceOpen, useStudioExclusiveSurfaceSync } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   studioDocumentToolNavigation, studioWorkspaceDocumentIdentity,
   type Studio2dWorkspaceSurface,
@@ -2504,13 +2501,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [translateDraft, setTranslateDraft] = useState<Map<string, string> | null>(null);
   // 작업 내역(히스토리) 패널 — 단계 목록 클릭으로 특정 시점 점프(포토샵 히스토리식).
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
-  useEffect(() => {
-    if (historyPanelOpen) broadcastStudioExclusiveSurfaceOpen("history-panel");
-  }, [historyPanelOpen]);
-  useEffect(() => subscribeStudioExclusiveSurfaceOpen((owner) => {
-    if (owner !== "brush-catalog") setBrushCatalogSession(null);
-    if (owner !== "history-panel") setHistoryPanelOpen(false);
-  }), []);
+  useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
   const [sceneSnapshotOpen, setSceneSnapshotOpen] = useState(false);
   const [animaticTimelineOpen, setAnimaticTimelineOpen] = useState(false);
   const [productionBibleOpen, setProductionBibleOpen] = useState(false);
@@ -7815,9 +7806,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (cancelled || !stageRef.current) return;
       pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
     }).catch((cause: unknown) => {
-      if (!cancelled && !isStudioLocalDatabaseSoftDegradeError(cause)) {
-        announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."));
-      }
+      if (!cancelled && !isStudioLocalDatabaseSoftDegradeError(cause)) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."));
     });
     return () => { cancelled = true; };
   }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);

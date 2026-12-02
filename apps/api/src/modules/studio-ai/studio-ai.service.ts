@@ -42,10 +42,10 @@ import {
 } from "./studio-ai-idempotency";
 import {
   STUDIO_AI_PREMIUM_BUDGET_STORE,
-  studioAiPremiumBudgetAllows,
   type StudioAiPremiumBudgetStore,
 } from "./studio-ai-premium-budget";
 import { resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
+import { StudioAiStatelessPremiumBudget } from "./studio-ai-stateless-budget";
 import { studioAiPremiumBudgetFailure } from "./studio-ai-premium-failure";
 import {
   classifyStudioAiProviderFailure,
@@ -432,10 +432,7 @@ type StudioAiReceiptOutcome = "not_sent" | "safe_rejection" | "ambiguous" | "suc
 
 @Injectable()
 export class StudioAiService {
-  private statelessBudgetDay = "";
-  private readonly statelessUserRequests = new Map<string, number>();
-  private statelessGlobalRequests = 0;
-  private statelessGlobalTokens = 0;
+  private readonly statelessBudget = new StudioAiStatelessPremiumBudget();
 
   constructor(
     @Inject(STUDIO_AI_USAGE_STORE)
@@ -501,69 +498,11 @@ export class StudioAiService {
     };
   }
 
-  private syncStatelessBudgetDay(): void {
-    const today = new Date().toISOString().slice(0, 10);
-    if (this.statelessBudgetDay !== today) {
-      this.statelessBudgetDay = today;
-      this.statelessUserRequests.clear();
-      this.statelessGlobalRequests = 0;
-      this.statelessGlobalTokens = 0;
-    }
-  }
-
-  private statelessTodayUsage(userId: string) {
-    this.syncStatelessBudgetDay();
-    return {
-      ledgerReady: true,
-      userRequests: this.statelessUserRequests.get(userId) ?? 0,
-      globalRequests: this.statelessGlobalRequests,
-      globalTokens: this.statelessGlobalTokens,
-    };
-  }
-
-  private recordStatelessPremiumUsage(userId: string, tokens: number): void {
-    this.syncStatelessBudgetDay();
-    this.statelessUserRequests.set(userId, (this.statelessUserRequests.get(userId) ?? 0) + 1);
-    this.statelessGlobalRequests += 1;
-    this.statelessGlobalTokens += Math.max(0, Math.trunc(tokens));
-  }
-
-  /**
-   * 운영 프리미엄 경로를 이번 요청의 후보에 넣어도 되는지. 키·자동 설정·일일 예산을 확인한다.
-   * 원장이 준비된 경우에는 DB 원장 기준으로 판정하고, 무상태(stateless) 기동 중 DB/원장이 아직
-   * 초기화되지 않은 경우에는 프로세스 내 일일 상한(사용자·전체 요청·토큰)으로 안전하게 제한해 허용한다.
-   */
-  private async premiumDecision(
+  private premiumDecision(
     userId: string,
     preference: StudioAiChatDto["provider"] | "auto",
   ): Promise<{ readonly allowed: boolean; readonly budgetExhausted: boolean }> {
-    const closed = { allowed: false, budgetExhausted: false };
-    const premium = resolveStudioAiPremiumConfig();
-    if (!premium.configured) return closed;
-    const wanted = preference === STUDIO_AI_PREMIUM_PROVIDER_ID
-      || ((preference ?? "auto") === "auto" && premium.automatic);
-    if (!wanted) return closed;
-
-    const limits = premium.limits;
-    if (limits.userDailyRequests <= 0 || limits.globalDailyRequests <= 0 || limits.globalDailyTokens <= 0) {
-      return { allowed: false, budgetExhausted: true };
-    }
-
-    if (this.premiumBudget) {
-      try {
-        const usage = await this.premiumBudget.todayUsage(userId);
-        if (usage.ledgerReady) {
-          const allowed = studioAiPremiumBudgetAllows(usage, limits);
-          return { allowed, budgetExhausted: !allowed };
-        }
-      } catch {
-        // 원장 조회 일시 오류 시 무상태 일일 상한으로 폴백한다.
-      }
-    }
-
-    const statelessUsage = this.statelessTodayUsage(userId);
-    const allowed = studioAiPremiumBudgetAllows(statelessUsage, limits);
-    return { allowed, budgetExhausted: !allowed };
+    return this.statelessBudget.evaluateDecision(userId, preference, this.premiumBudget);
   }
 
   async complete(
@@ -1119,7 +1058,7 @@ export class StudioAiService {
     }
 
     if (ledgerProvider.id === STUDIO_AI_PREMIUM_PROVIDER_ID && outcomeStatus !== "provider_rate_limited") {
-      this.recordStatelessPremiumUsage(userId, usage.totalTokens ?? reservedTokens);
+      this.statelessBudget.recordUsage(userId, usage.totalTokens ?? reservedTokens);
     }
 
     const finishedAt = new Date(Math.max(Date.now(), startedAt.getTime()));

@@ -780,13 +780,9 @@ export function StudioModeProjectCreatePage() {
           {/* 명시적인 제작 계획 선택은 기존 토글·온보딩 상태를 유지한다. */}
           {supportsProductionPlan ? (
             <StudioCreateProductionPlanSection
-              onboardingEnabled={onboardingEnabled}
-              selection={selection}
-              onToggleOnboarding={() => setOnboardingEnabled((value) => !value)}
-              onChangeSelection={setSelection}
-              onSyncStartPoint={chooseStartPoint}
-              onSyncPurpose={setPurpose}
-              onSyncCollaboration={setCollaboration}
+              onboardingEnabled={onboardingEnabled} selection={selection}
+              onToggleOnboarding={() => setOnboardingEnabled((value) => !value)} onChangeSelection={setSelection}
+              onSyncStartPoint={chooseStartPoint} onSyncPurpose={setPurpose} onSyncCollaboration={setCollaboration}
             />
           ) : null}
           <details className="studio-create-genre-options">

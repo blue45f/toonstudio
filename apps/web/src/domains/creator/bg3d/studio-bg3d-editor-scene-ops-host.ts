@@ -866,16 +866,6 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
         h.templateOrganizerActionPending = false;
       });
   };
-  const groundTemplateInstance = (instanceId: string) =>
-    runTemplateOrganizerCommand("arrange-one", instanceId);
-  const arrangeAllTemplateInstances = () => runTemplateOrganizerCommand("arrange-all");
-  const resetTemplateInstance = (instanceId: string) =>
-    runTemplateOrganizerCommand("reset-one", instanceId);
-  const resetAllTemplateInstances = () => runTemplateOrganizerCommand("reset-all");
-  const deleteTemplateInstance = (instanceId: string) =>
-    runTemplateOrganizerCommand("delete-one", instanceId);
-  const deleteAllTemplateInstances = () => runTemplateOrganizerCommand("delete-all");
-
   h.templateInstances = templateInstances;
   h.selectTemplateInstances = selectTemplateInstances;
   h.resolveTemplateInstanceSource = resolveTemplateInstanceSource;
@@ -903,12 +893,12 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
   h.templateOrganizationBlockedReason = templateOrganizationBlockedReason;
   h.selectTemplateInstance = selectTemplateInstance;
   h.selectAllTemplateInstances = selectAllTemplateInstances;
-  h.groundTemplateInstance = groundTemplateInstance;
-  h.arrangeAllTemplateInstances = arrangeAllTemplateInstances;
-  h.resetTemplateInstance = resetTemplateInstance;
-  h.resetAllTemplateInstances = resetAllTemplateInstances;
-  h.deleteTemplateInstance = deleteTemplateInstance;
-  h.deleteAllTemplateInstances = deleteAllTemplateInstances;
+  h.groundTemplateInstance = (instanceId: string) => runTemplateOrganizerCommand("arrange-one", instanceId);
+  h.arrangeAllTemplateInstances = () => runTemplateOrganizerCommand("arrange-all");
+  h.resetTemplateInstance = (instanceId: string) => runTemplateOrganizerCommand("reset-one", instanceId);
+  h.resetAllTemplateInstances = () => runTemplateOrganizerCommand("reset-all");
+  h.deleteTemplateInstance = (instanceId: string) => runTemplateOrganizerCommand("delete-one", instanceId);
+  h.deleteAllTemplateInstances = () => runTemplateOrganizerCommand("delete-all");
 
   // Refs shared across hosts and effects. Created here because every consumer binds after
   // scene-ops, mirroring the original monolith order: actions first, refs second.
