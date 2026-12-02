@@ -93,6 +93,19 @@ describe("pricing polish integration", () => {
     expect(within(team).getByText("1000GB")).toBeTruthy();
   });
 
+  it("비교 표에서도 네 등급의 실제 한도를 표시한다", () => {
+    renderPricing();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("10GB")).toBeTruthy();
+    // "100"은 Free AI 토큰 100과 Team 협업 100 두 셀에 나온다.
+    expect(within(table).getAllByText("100")).toHaveLength(2);
+    expect(within(table).getByText("500")).toBeTruthy();
+    expect(within(table).getByText("3")).toBeTruthy();
+    expect(within(table).getByText("1000GB")).toBeTruthy();
+    expect(within(table).getByText("50,000")).toBeTruthy();
+    expect(within(table).getByText("20,000")).toBeTruthy();
+  });
+
   it("gives each plan card its own CTA", () => {
     renderPricing();
     const free = screen.getByRole("article", { name: "Free" });
