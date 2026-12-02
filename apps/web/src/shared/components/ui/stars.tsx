@@ -50,7 +50,8 @@ export function Stars({
   );
 }
 
-// 평점 + 숫자 묶음. estimated=합성 지표(카카오웹툰·웹소설)면 '≈'로 추정임을 표시.
+// 평점 + 숫자 묶음. estimated=합성 지표(카카오웹툰·웹소설)면 별점을 보여주지 않고
+// "별점 정보가 없어요"로 표기한다 — 합성값을 별점인 것처럼 내보내지 않는다.
 export function RatingInline({
   value,
   count,
@@ -64,21 +65,19 @@ export function RatingInline({
   estimated?: boolean;
   className?: string;
 }) {
-  return (
-    <span
-      className={cx("inline-flex items-center gap-1.5", className)}
-      title={estimated ? "추정 별점" : undefined}
-    >
-      <Stars value={value} size={size} />
-      <span className="numeral text-sm text-fg">
-        {estimated && <span className="text-fg-3" aria-hidden>≈</span>}
-        {value.toFixed(1)}
+  if (estimated) {
+    return (
+      <span className={cx("inline-flex items-center gap-1.5", className)}>
+        <span className="text-sm text-fg-3">별점 정보가 없어요</span>
       </span>
+    );
+  }
+  return (
+    <span className={cx("inline-flex items-center gap-1.5", className)}>
+      <Stars value={value} size={size} />
+      <span className="numeral text-sm text-fg">{value.toFixed(1)}</span>
       {count != null && (
-        <span className="text-xs text-fg-3 tnum">
-          ({estimated ? "약 " : ""}
-          {count.toLocaleString("ko-KR")})
-        </span>
+        <span className="text-xs text-fg-3 tnum">({count.toLocaleString("ko-KR")})</span>
       )}
     </span>
   );
