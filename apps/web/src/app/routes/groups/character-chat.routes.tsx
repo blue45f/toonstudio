@@ -5,11 +5,11 @@ import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const CharacterChatPage = lazyRetry(
-  () => import("@/domains/character-chat/CharacterChatPage").then((module) => ({ default: module.CharacterChatPage })),
+  () => import("@/domains/character-chat/CharacterChatPage").then((m) => ({ default: m.CharacterChatPage })),
   "CharacterChatPage",
 );
 const CharacterChatManagePage = lazyRetry(
-  () => import("@/domains/character-chat/CharacterChatManagePage").then((module) => ({ default: module.CharacterChatManagePage })),
+  () => import("@/domains/character-chat/CharacterChatManagePage").then((m) => ({ default: m.CharacterChatManagePage })),
   "CharacterChatManagePage",
 );
 

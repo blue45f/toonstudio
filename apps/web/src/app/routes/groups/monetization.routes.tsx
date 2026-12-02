@@ -8,19 +8,19 @@ import { defineAppRoutes } from "../app-route-definition";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const CreatorRevenueDashboardPage = lazyRetry(
-  () => import("@/domains/monetization/revenue/pages/CreatorRevenueDashboardPage").then((module) => ({ default: module.CreatorRevenueDashboardPage })),
+  () => import("@/domains/monetization/revenue/pages/CreatorRevenueDashboardPage").then((m) => ({ default: m.CreatorRevenueDashboardPage })),
   "CreatorRevenueDashboardPage",
 );
 const CreatorEarlyAccessPage = lazyRetry(
-  () => import("@/domains/monetization/paywall/pages/CreatorEarlyAccessPage").then((module) => ({ default: module.CreatorEarlyAccessPage })),
+  () => import("@/domains/monetization/paywall/pages/CreatorEarlyAccessPage").then((m) => ({ default: m.CreatorEarlyAccessPage })),
   "CreatorEarlyAccessPage",
 );
 const CreatorMembershipPage = lazyRetry(
-  () => import("@/domains/monetization/membership/pages/CreatorMembershipPage").then((module) => ({ default: module.CreatorMembershipPage })),
+  () => import("@/domains/monetization/membership/pages/CreatorMembershipPage").then((m) => ({ default: m.CreatorMembershipPage })),
   "CreatorMembershipPage",
 );
 const MyMembershipsPage = lazyRetry(
-  () => import("@/domains/monetization/membership/pages/MyMembershipsPage").then((module) => ({ default: module.MyMembershipsPage })),
+  () => import("@/domains/monetization/membership/pages/MyMembershipsPage").then((m) => ({ default: m.MyMembershipsPage })),
   "MyMembershipsPage",
 );
 

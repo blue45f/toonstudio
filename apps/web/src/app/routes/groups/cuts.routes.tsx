@@ -5,15 +5,15 @@ import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const CutsFeedPage = lazyRetry(
-  () => import("@/domains/cuts/CutsFeedPage").then((module) => ({ default: module.CutsFeedPage })),
+  () => import("@/domains/cuts/CutsFeedPage").then((m) => ({ default: m.CutsFeedPage })),
   "CutsFeedPage",
 );
 const CutsStudioPage = lazyRetry(
-  () => import("@/domains/cuts/CutsStudioPage").then((module) => ({ default: module.CutsStudioPage })),
+  () => import("@/domains/cuts/CutsStudioPage").then((m) => ({ default: m.CutsStudioPage })),
   "CutsStudioPage",
 );
 const CutsRewardsPage = lazyRetry(
-  () => import("@/domains/cuts/CutsRewardsPage").then((module) => ({ default: module.CutsRewardsPage })),
+  () => import("@/domains/cuts/CutsRewardsPage").then((m) => ({ default: m.CutsRewardsPage })),
   "CutsRewardsPage",
 );
 

@@ -3,15 +3,15 @@ import { defineAppRoutes } from "../app-route-definition";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const NotificationCenterPage = lazyRetry(
-  () => import("@/domains/engagement/NotificationCenterPage").then((module) => ({ default: module.NotificationCenterPage })),
+  () => import("@/domains/engagement/NotificationCenterPage").then((m) => ({ default: m.NotificationCenterPage })),
   "NotificationCenterPage",
 );
 const TasteOnboardingPage = lazyRetry(
-  () => import("@/domains/engagement/TasteOnboardingPage").then((module) => ({ default: module.TasteOnboardingPage })),
+  () => import("@/domains/engagement/TasteOnboardingPage").then((m) => ({ default: m.TasteOnboardingPage })),
   "TasteOnboardingPage",
 );
 const PublicCollectionPage = lazyRetry(
-  () => import("@/domains/engagement/PublicCollectionPage").then((module) => ({ default: module.PublicCollectionPage })),
+  () => import("@/domains/engagement/PublicCollectionPage").then((m) => ({ default: m.PublicCollectionPage })),
   "PublicCollectionPage",
 );
 

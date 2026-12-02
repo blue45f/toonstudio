@@ -200,49 +200,49 @@ export const CreatorEcosystemViewerPage = lazyRetry(
 );
 
 export const CreatorInferencePage = lazyRetry(
-  () => import("@/domains/creator/ai/CreatorInferencePage").then((module) => ({ default: module.CreatorInferencePage })),
+  () => import("@/domains/creator/ai/CreatorInferencePage").then((m) => ({ default: m.CreatorInferencePage })),
   "CreatorInferencePage",
 );
 
 export const StudioGenerativePage = lazyRetry(
-  () => import("@/domains/creator/generative/StudioGenerativePage").then((module) => ({ default: module.StudioGenerativePage })),
+  () => import("@/domains/creator/generative/StudioGenerativePage").then((m) => ({ default: m.StudioGenerativePage })),
   "StudioGenerativePage",
 );
 
 export const StudioImmersiveHubPage = lazyRetry(
-  () => import("@/domains/creator/spatial/StudioImmersiveHubPage").then((module) => ({ default: module.StudioImmersiveHubPage })),
+  () => import("@/domains/creator/spatial/StudioImmersiveHubPage").then((m) => ({ default: m.StudioImmersiveHubPage })),
   "StudioImmersiveHubPage",
 );
 
 export const MotionWebtoonPage = lazyRetry(
-  () => import("@/domains/creator/motion-webtoon/MotionWebtoonPage").then((module) => ({ default: module.MotionWebtoonPage })),
+  () => import("@/domains/creator/motion-webtoon/MotionWebtoonPage").then((m) => ({ default: m.MotionWebtoonPage })),
   "MotionWebtoonPage",
 );
 
 
 export const StudioProductionToolchainPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((module) => ({ default: module.StudioProductionToolchainPage })),
+  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioProductionToolchainPage })),
   "StudioProductionToolchainPage",
 );
 export const StudioEngineCenterPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((module) => ({ default: module.StudioEngineCenterPage })),
+  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioEngineCenterPage })),
   "StudioEngineCenterPage",
 );
 export const StudioProductionJobsPage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((module) => ({ default: module.StudioProductionJobsPage })),
+  () => import("@/domains/creator/toolchain/StudioProductionToolchainPage").then((m) => ({ default: m.StudioProductionJobsPage })),
   "StudioProductionJobsPage",
 );
 export const StudioMcpCliGuidePage = lazyRetry(
-  () => import("@/domains/creator/toolchain/StudioMcpCliGuidePage").then((module) => ({ default: module.StudioMcpCliGuidePage })),
+  () => import("@/domains/creator/toolchain/StudioMcpCliGuidePage").then((m) => ({ default: m.StudioMcpCliGuidePage })),
   "StudioMcpCliGuidePage",
 );
 export const StudioMultiDeviceGuidePage = lazyRetry(
-  () => import("@/domains/creator/public/multi-device-guide").then((module) => ({ default: module.StudioMultiDeviceGuidePage })),
+  () => import("@/domains/creator/public/multi-device-guide").then((m) => ({ default: m.StudioMultiDeviceGuidePage })),
   "StudioMultiDeviceGuidePage",
 );
 
 export const StudioSpatialReaderPage = lazyRetry(
-  () => import("@/domains/creator/spatial-reader/StudioSpatialReaderPage").then((module) => ({ default: module.StudioSpatialReaderPage })),
+  () => import("@/domains/creator/spatial-reader/StudioSpatialReaderPage").then((m) => ({ default: m.StudioSpatialReaderPage })),
   "StudioSpatialReaderPage",
 );
 export const StudioCharacterConversionPage = lazyRetry(

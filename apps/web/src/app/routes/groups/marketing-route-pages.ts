@@ -58,7 +58,7 @@ export const StudioWorkspacePage = lazyPage(
 );
 
 export const StudioIntroductionPage = lazyRetry(
-  () => import("@/domains/marketing/CreatorHomeExperience").then((module) => ({ default: module.CreatorHomeExperience })),
+  () => import("@/domains/marketing/CreatorHomeExperience").then((m) => ({ default: m.CreatorHomeExperience })),
   "StudioIntroductionPage",
 );
 
