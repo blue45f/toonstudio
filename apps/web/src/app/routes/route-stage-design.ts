@@ -81,7 +81,7 @@ const FAMILY_DOMAINS: readonly [SiteDesignDomain, readonly string[]][] = [
   ["learn", ["/learn", "/guide", "/references", "/research", "/developers", "/help", "/about/compare", "/about/workflow", "/about/technology", "/about/studio", "/product-tour", "/brand-film", "/promo-library", "/features", "/ir", "/business-plan", "/ecosystem/education", "/ecosystem", "/tech", "/devices", "/docs"]],
   ["account", ["/settings", "/my", "/me", "/auth", "/notifications", "/membership", "/memberships", "/pricing", "/onboarding/taste", "/account/points"]],
   ["catalog", ["/hub", "/discover", "/ranking", "/search", "/recommend", "/explore", "/calendar", "/library", "/compare", "/random", "/insights", "/tags", "/authors", "/news", "/title", "/author", "/lists", "/now", "/fortune", "/play"]],
-  ["system", ["/admin", "/about", "/status", "/accessibility", "/design", "/sitemap", "/terms", "/privacy", "/copyright", "/contact", "/business", "/support-us", "/support-creators", "/support", "/feedback", "/install", "/offline"]],
+  ["system", ["/admin", "/about", "/status", "/accessibility", "/design", "/sitemap", "/terms", "/privacy", "/copyright", "/contact", "/business", "/support-us", "/support-creators", "/support", "/feedback", "/install", "/offline", "/watch"]],
 ];
 
 function belongsTo(pathname: string, family: string): boolean {
@@ -167,7 +167,13 @@ export function resolveRouteStageDesign(
   }
   for (const [domain, families] of FAMILY_DOMAINS) {
     if (families.some((family) => belongsTo(pathname, family))) {
-      return design(domain, "site-family", belongsTo(pathname, "/read/spatial") || belongsTo(pathname, "/admin") ? "none" : "chrome");
+      return design(
+        domain,
+        "site-family",
+        belongsTo(pathname, "/read/spatial") || belongsTo(pathname, "/admin") || belongsTo(pathname, "/watch")
+          ? "none"
+          : "chrome",
+      );
     }
   }
   return design("system", "fallback", "none");

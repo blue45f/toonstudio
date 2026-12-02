@@ -69,6 +69,7 @@ const PWA_INSTALL_PROMPT_EXCLUDED_PATHS = new Set([
   "/about/technology/deck",
   "/about/technology/videos",
   "/brand-film",
+  "/watch",
 ]);
 
 /** 발표·영상처럼 방해가 없어야 하는 화면에서만 PWA 설치 안내를 제외한다. */

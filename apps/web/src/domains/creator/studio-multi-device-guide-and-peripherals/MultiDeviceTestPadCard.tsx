@@ -7,6 +7,9 @@
  */
 
 import { useId, type ReactElement } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import Link from "@/shared/navigation/router-link";
 
 import type { DeviceBrowserCompatibility } from "./browser-hardware-capability-probe";
 import {
@@ -112,6 +115,7 @@ export function MultiDeviceTestPadCard({
   onRunEinkRedlineSample,
 }: MultiDeviceTestPadCardProps): ReactElement {
   const uid = useId();
+  const inRouter = useInRouterContext();
   const isPresetActive = activePresetId === spec.recommendedPresetId;
 
   return (
@@ -362,6 +366,15 @@ export function MultiDeviceTestPadCard({
                 >
                   마감 타이머 알림 진동 테스트
                 </button>
+                {inRouter ? (
+                  <Link href="/watch" className={BTN_OUTLINE}>
+                    워치 전용 화면 열기
+                  </Link>
+                ) : (
+                  <a href="/watch" className={BTN_OUTLINE}>
+                    워치 전용 화면 열기
+                  </a>
+                )}
               </div>
               <p className="text-xs text-fg-2 [word-break:keep-all]">
                 {watchDeadlineHaptic ? watchDeadlineHaptic.labelKo : "마감 타이머 대기 (비의료 알림 전용)"}
