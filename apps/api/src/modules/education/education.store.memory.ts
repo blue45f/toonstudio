@@ -9,6 +9,7 @@ import type {
   EducationAssignmentRecord,
   EducationCanvasConnectionRecord,
   EducationCanvasFeedbackDeliveryRecord,
+  EducationCanvasRubricMappingRecord,
   EducationClassInviteRecord,
   EducationClassMemberRecord,
   EducationClassRecord,
@@ -37,6 +38,7 @@ export class InMemoryEducationStore implements EducationStore {
   private canvasConnections = new Map<string, EducationCanvasConnectionRecord>();
   private canvasDeliveries = new Map<string, EducationCanvasFeedbackDeliveryRecord>();
   private portfolioExports = new Map<string, EducationPortfolioExportRecord>();
+  private canvasRubricMappings = new Map<string, EducationCanvasRubricMappingRecord>();
 
   async createInstitution(record: Stamped<EducationInstitutionRecord>) {
     const now = new Date();
@@ -372,5 +374,57 @@ export class InMemoryEducationStore implements EducationStore {
     const updated = { ...existing, ...patch, updatedAt: new Date() };
     this.portfolioExports.set(id, updated);
     return updated;
+  }
+
+  async upsertCanvasRubricMapping(
+    record: Stamped<EducationCanvasRubricMappingRecord>,
+  ) {
+    const existing = [...this.canvasRubricMappings.values()].find(
+      (row) =>
+        row.institutionId === record.institutionId &&
+        row.canvasCourseId === record.canvasCourseId &&
+        row.canvasAssignmentId === record.canvasAssignmentId &&
+        row.axis === record.axis,
+    );
+    if (existing) {
+      const updated = {
+        ...existing,
+        criterionId: record.criterionId,
+        pointsPossible: record.pointsPossible,
+        updatedAt: new Date(),
+      };
+      this.canvasRubricMappings.set(existing.id, updated);
+      return updated;
+    }
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.canvasRubricMappings.set(row.id, row);
+    return row;
+  }
+
+  async listCanvasRubricMappings(
+    institutionId: string,
+    canvasCourseId: string,
+    canvasAssignmentId: string,
+  ) {
+    return [...this.canvasRubricMappings.values()]
+      .filter(
+        (row) =>
+          row.institutionId === institutionId &&
+          row.canvasCourseId === canvasCourseId &&
+          row.canvasAssignmentId === canvasAssignmentId,
+      )
+      .sort((a, b) => (a.axis < b.axis ? -1 : a.axis > b.axis ? 1 : 0));
+  }
+
+  async getCanvasRubricMapping(id: string) {
+    return this.canvasRubricMappings.get(id) ?? null;
+  }
+
+  async deleteCanvasRubricMapping(id: string) {
+    const existing = this.canvasRubricMappings.get(id);
+    if (!existing) return null;
+    this.canvasRubricMappings.delete(id);
+    return existing;
   }
 }

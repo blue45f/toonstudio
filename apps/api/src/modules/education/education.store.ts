@@ -18,6 +18,7 @@ import {
   educationAssignments,
   educationCanvasConnections,
   educationCanvasFeedbackDeliveries,
+  educationCanvasRubricMappings,
   educationClasses,
   educationClassInvites,
   educationClassMembers,
@@ -43,6 +44,7 @@ import type {
   EducationLicenseStatus,
   EducationPortfolioExportKind,
   EducationPortfolioExportStatus,
+  EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
   EducationSubmissionStatus,
@@ -218,6 +220,20 @@ export interface EducationPortfolioExportRecord {
   readonly updatedAt: Date;
 }
 
+/** Canvas 루브릭 기준 매핑 1행 — 기관의 Canvas 과제마다 5축 중 한 축을 연결한다. */
+export interface EducationCanvasRubricMappingRecord {
+  readonly id: string;
+  readonly institutionId: string;
+  readonly canvasCourseId: string;
+  readonly canvasAssignmentId: string;
+  readonly axis: EducationRubricAxis;
+  readonly criterionId: string;
+  readonly pointsPossible: number;
+  readonly createdBy: string;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
 export type Stamped<T> = Omit<T, "createdAt" | "updatedAt"> & { id: string };
 
 export interface EducationStore {
@@ -366,6 +382,21 @@ export interface EducationStore {
     id: string,
     patch: Partial<EducationPortfolioExportRecord>,
   ): Promise<EducationPortfolioExportRecord | null>;
+
+  upsertCanvasRubricMapping(
+    record: Stamped<EducationCanvasRubricMappingRecord>,
+  ): Promise<EducationCanvasRubricMappingRecord>;
+  listCanvasRubricMappings(
+    institutionId: string,
+    canvasCourseId: string,
+    canvasAssignmentId: string,
+  ): Promise<EducationCanvasRubricMappingRecord[]>;
+  getCanvasRubricMapping(
+    id: string,
+  ): Promise<EducationCanvasRubricMappingRecord | null>;
+  deleteCanvasRubricMapping(
+    id: string,
+  ): Promise<EducationCanvasRubricMappingRecord | null>;
 }
 
 export const dbEducationStore: EducationStore = {
@@ -758,6 +789,61 @@ export const dbEducationStore: EducationStore = {
       .update(educationPortfolioExports)
       .set({ ...patch, updatedAt: new Date() })
       .where(eq(educationPortfolioExports.id, id))
+      .returning();
+    return row ?? null;
+  },
+
+  async upsertCanvasRubricMapping(record) {
+    const now = new Date();
+    const [row] = await db
+      .insert(educationCanvasRubricMappings)
+      .values({ ...record, createdAt: now, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [
+          educationCanvasRubricMappings.institutionId,
+          educationCanvasRubricMappings.canvasCourseId,
+          educationCanvasRubricMappings.canvasAssignmentId,
+          educationCanvasRubricMappings.axis,
+        ],
+        set: {
+          criterionId: record.criterionId,
+          pointsPossible: record.pointsPossible,
+          updatedAt: now,
+        },
+      })
+      .returning();
+    if (!row) throw new Error("education_canvas_rubric_mapping_upsert_failed");
+    return row;
+  },
+  async listCanvasRubricMappings(
+    institutionId,
+    canvasCourseId,
+    canvasAssignmentId,
+  ) {
+    return db
+      .select()
+      .from(educationCanvasRubricMappings)
+      .where(
+        and(
+          eq(educationCanvasRubricMappings.institutionId, institutionId),
+          eq(educationCanvasRubricMappings.canvasCourseId, canvasCourseId),
+          eq(educationCanvasRubricMappings.canvasAssignmentId, canvasAssignmentId),
+        ),
+      )
+      .orderBy(asc(educationCanvasRubricMappings.axis));
+  },
+  async getCanvasRubricMapping(id) {
+    const [row] = await db
+      .select()
+      .from(educationCanvasRubricMappings)
+      .where(eq(educationCanvasRubricMappings.id, id))
+      .limit(1);
+    return row ?? null;
+  },
+  async deleteCanvasRubricMapping(id) {
+    const [row] = await db
+      .delete(educationCanvasRubricMappings)
+      .where(eq(educationCanvasRubricMappings.id, id))
       .returning();
     return row ?? null;
   },

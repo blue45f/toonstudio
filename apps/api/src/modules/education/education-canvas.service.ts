@@ -22,11 +22,15 @@ import {
 } from "@nestjs/common";
 
 import {
+  buildCanvasRubricAssessment,
   EducationCanvasError,
   formatCanvasFeedbackComment,
   isCanvasBaseUrl,
+  isCanvasCriterionId,
   isCanvasId,
+  isCanvasRubricPointsPossible,
   sendCanvasSubmissionComment,
+  type CanvasRubricAssessmentEntry,
 } from "./education-canvas.client";
 import {
   decryptEducationCanvasToken,
@@ -35,6 +39,7 @@ import {
 } from "./education-canvas-crypto";
 import {
   EDUCATION_RUBRIC_AXES,
+  type EducationRubricAxis,
   type EducationRubricScoreMap,
 } from "./education.policy";
 import {
@@ -48,6 +53,7 @@ import {
   createEducationId,
   type EducationAdminAccess,
   type EducationCanvasFeedbackDeliveryRecord,
+  type EducationCanvasRubricMappingRecord,
   type EducationGradeRecord,
   type EducationStore,
 } from "./education.store";
@@ -78,21 +84,39 @@ export interface EducationCanvasFeedbackDeliveryView {
   readonly createdAt: string;
 }
 
+export interface EducationCanvasRubricMappingView {
+  readonly id: string;
+  readonly institutionId: string;
+  readonly canvasCourseId: string;
+  readonly canvasAssignmentId: string;
+  readonly axis: EducationRubricAxis;
+  readonly criterionId: string;
+  readonly pointsPossible: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 /**
  * 채점 내용 해시. 같은 채점(점수·합계·등급·코멘트)은 같은 해시가 나와
- * 중복 전송을 가린다. 축 순서는 고정한다.
+ * 중복 전송을 가린다. 축 순서는 고정한다. rubric_assessment가
+ * 달라지면(매핑 추가·변경) 해시도 달라져 재전송이 가능하다.
  */
 export function hashCanvasFeedbackContent(input: {
   readonly scores: EducationRubricScoreMap;
   readonly totalScore: number;
   readonly grade: string;
   readonly feedback: string;
+  readonly rubricAssessment?: readonly CanvasRubricAssessmentEntry[];
 }): string {
   const canonical = {
     axes: EDUCATION_RUBRIC_AXES.map((axis) => [axis, input.scores[axis]]),
     totalScore: input.totalScore,
     grade: input.grade,
     feedback: input.feedback,
+    rubricAssessment: (input.rubricAssessment ?? []).map((entry) => [
+      entry.criterionId,
+      entry.points,
+    ]),
   };
   return createHash("sha256")
     .update(JSON.stringify(canonical), "utf8")
@@ -206,6 +230,125 @@ export class EducationCanvasService extends EducationServiceBase {
     return { connection: this.toConnectionView(updated) };
   }
 
+  async setCanvasRubricMappings(
+    userId: string | undefined,
+    institutionId: string,
+    body: unknown,
+  ): Promise<{ mappings: EducationCanvasRubricMappingView[] }> {
+    const actorId = requireUserId(userId);
+    const institution = await this.requireInstitution(institutionId);
+    await this.requireCanvasConnectionAccess(actorId, institution);
+    if (!isRecord(body)) {
+      throw new BadRequestException("Canvas 루브릭 매핑이 올바르지 않아요.");
+    }
+    const canvasCourseId = body.canvasCourseId;
+    const canvasAssignmentId = body.canvasAssignmentId;
+    if (!isCanvasId(canvasCourseId) || !isCanvasId(canvasAssignmentId)) {
+      throw new BadRequestException(
+        "Canvas 과정·과제 식별자는 숫자여야 해요.",
+      );
+    }
+    const mappings = body.mappings;
+    if (!Array.isArray(mappings) || mappings.length === 0) {
+      throw new BadRequestException("매핑할 루브릭 축을 하나 이상 넣어 주세요.");
+    }
+    if (mappings.length > EDUCATION_RUBRIC_AXES.length) {
+      throw new BadRequestException("루브릭 축은 5개를 넘을 수 없어요.");
+    }
+    const seen = new Set<string>();
+    const saved: EducationCanvasRubricMappingRecord[] = [];
+    for (const entry of mappings) {
+      if (!isRecord(entry)) {
+        throw new BadRequestException("Canvas 루브릭 매핑이 올바르지 않아요.");
+      }
+      const axis = entry.axis;
+      if (
+        typeof axis !== "string" ||
+        !EDUCATION_RUBRIC_AXES.includes(axis as EducationRubricAxis) ||
+        seen.has(axis)
+      ) {
+        throw new BadRequestException("루브릭 축이 올바르지 않거나 중복됐어요.");
+      }
+      seen.add(axis);
+      const criterionId = entry.criterionId;
+      if (typeof criterionId === "string" && criterionId.trim() === "") {
+        const existing = (
+          await this.store.listCanvasRubricMappings(
+            institution.id,
+            canvasCourseId,
+            canvasAssignmentId,
+          )
+        ).find((row) => row.axis === axis);
+        if (existing) {
+          await this.store.deleteCanvasRubricMapping(existing.id);
+        }
+        continue;
+      }
+      if (!isCanvasCriterionId(criterionId)) {
+        throw new BadRequestException(
+          "Canvas 기준 식별자는 공백 없는 문자열로 입력해 주세요.",
+        );
+      }
+      const pointsPossible =
+        entry.pointsPossible === undefined ? 5 : entry.pointsPossible;
+      if (!isCanvasRubricPointsPossible(pointsPossible)) {
+        throw new BadRequestException(
+          "기준 만점은 0.5~100 사이의 숫자로 입력해 주세요.",
+        );
+      }
+      const upserted = await this.store.upsertCanvasRubricMapping({
+        id: createEducationId(),
+        institutionId: institution.id,
+        canvasCourseId,
+        canvasAssignmentId,
+        axis: axis as EducationRubricAxis,
+        criterionId,
+        pointsPossible,
+        createdBy: actorId,
+      });
+      saved.push(upserted);
+    }
+    return { mappings: saved.map((row) => this.toRubricMappingView(row)) };
+  }
+
+  async listCanvasRubricMappings(
+    userId: string | undefined,
+    institutionId: string,
+    canvasCourseId: unknown,
+    canvasAssignmentId: unknown,
+  ): Promise<{ mappings: EducationCanvasRubricMappingView[] }> {
+    const actorId = requireUserId(userId);
+    const institution = await this.requireInstitution(institutionId);
+    await this.requireCanvasConnectionAccess(actorId, institution);
+    if (!isCanvasId(canvasCourseId) || !isCanvasId(canvasAssignmentId)) {
+      throw new BadRequestException(
+        "Canvas 과정·과제 식별자는 숫자여야 해요.",
+      );
+    }
+    const rows = await this.store.listCanvasRubricMappings(
+      institution.id,
+      canvasCourseId,
+      canvasAssignmentId,
+    );
+    return { mappings: rows.map((row) => this.toRubricMappingView(row)) };
+  }
+
+  async deleteCanvasRubricMapping(
+    userId: string | undefined,
+    institutionId: string,
+    mappingId: string,
+  ): Promise<{ deleted: boolean }> {
+    const actorId = requireUserId(userId);
+    const institution = await this.requireInstitution(institutionId);
+    await this.requireCanvasConnectionAccess(actorId, institution);
+    const existing = await this.store.getCanvasRubricMapping(mappingId);
+    if (!existing || existing.institutionId !== institution.id) {
+      throw new NotFoundException("Canvas 루브릭 매핑을 찾을 수 없어요.");
+    }
+    await this.store.deleteCanvasRubricMapping(existing.id);
+    return { deleted: true };
+  }
+
   async sendCanvasFeedback(
     userId: string | undefined,
     submissionId: string,
@@ -249,11 +392,21 @@ export class EducationCanvasService extends EducationServiceBase {
         "Canvas 연동이 설정되지 않았어요. 기관 관리자가 Canvas 연결을 먼저 등록해 주세요.",
       );
     }
+    const rubricMappings = await this.store.listCanvasRubricMappings(
+      institution.id,
+      canvasCourseId,
+      canvasAssignmentId,
+    );
+    const rubricAssessment = buildCanvasRubricAssessment(
+      grade.scores,
+      rubricMappings,
+    );
     const feedbackHash = hashCanvasFeedbackContent({
       scores: grade.scores,
       totalScore: grade.totalScore,
       grade: grade.grade,
       feedback: grade.feedback,
+      rubricAssessment,
     });
     const duplicate = await this.store.findSentCanvasDelivery(
       grade.id,
@@ -282,6 +435,7 @@ export class EducationCanvasService extends EducationServiceBase {
           assignmentId: canvasAssignmentId,
           userId: canvasUserId,
           textComment,
+          rubricAssessment,
         },
         this.fetchImpl,
       );
@@ -426,6 +580,22 @@ export class EducationCanvasService extends EducationServiceBase {
       institutionId: row.institutionId,
       canvasBaseUrl: row.canvasBaseUrl,
       status: row.status,
+      createdAt: toIso(row.createdAt),
+      updatedAt: toIso(row.updatedAt),
+    };
+  }
+
+  private toRubricMappingView(
+    row: EducationCanvasRubricMappingRecord,
+  ): EducationCanvasRubricMappingView {
+    return {
+      id: row.id,
+      institutionId: row.institutionId,
+      canvasCourseId: row.canvasCourseId,
+      canvasAssignmentId: row.canvasAssignmentId,
+      axis: row.axis,
+      criterionId: row.criterionId,
+      pointsPossible: row.pointsPossible,
       createdAt: toIso(row.createdAt),
       updatedAt: toIso(row.updatedAt),
     };
