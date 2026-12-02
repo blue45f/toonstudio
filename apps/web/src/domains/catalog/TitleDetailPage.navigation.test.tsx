@@ -8,9 +8,14 @@ import { TitleDetailPage } from "./TitleDetailPage";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 
-const resource = vi.hoisted(() => ({ loading: true, error: null as string | null, notFound: false }));
+const resource = vi.hoisted(() => ({
+  loading: true,
+  error: null as string | null,
+  notFound: false,
+  data: null as Record<string, unknown> | null,
+}));
 vi.mock("@/platform/use-api-resource", () => ({
-  useApiResource: () => ({ ...resource, data: null, reload: vi.fn() }),
+  useApiResource: () => ({ ...resource, reload: vi.fn() }),
 }));
 vi.mock("@/platform/environment/use-app-config", () => ({ useAppConfig: () => ({ showSynopsis: true }) }));
 vi.mock("@/shared/seo/use-document-title", () => ({
@@ -85,4 +90,100 @@ it.each([undefined, "아주 긴 작품 제목을 가진 현재 작품"])("작품
   expect(document.activeElement).toBe(back);
   fireEvent.click(back);
   expect(screen.getByRole("heading", { name: "작품 목록 도착" })).toBeTruthy();
+});
+
+describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
+  const sampleTitle = {
+    id: "t-flat-1",
+    slug: "starlight-flat",
+    type: "webtoon",
+    title: "별빛 평탄화 테스트",
+    author: "테스트 작가",
+    genres: ["판타지"],
+    tags: ["회귀", "성장"],
+    synopsis: "중첩 접기 없는 작품 상세 테스트 시놉시스",
+    cover: ["oklch(0.45 0.14 260)", "oklch(0.28 0.1 240)"],
+    status: "ongoing",
+    ageRating: "all",
+    releaseYear: 2026,
+    updateDays: ["월"],
+    availability: [{ platformId: "naver-webtoon", pricing: "free", url: "https://comic.naver.com/" }],
+    stats: {
+      views: 12000,
+      likes: 850,
+      bookmarks: 430,
+      ratingAvg: 4.8,
+      ratingCount: 120,
+      ratingDist: [2, 3, 5, 20, 90],
+      rankDelta: 1,
+      trendingScore: 88,
+      completionRate: 76,
+      bingeIndex: 82,
+    },
+  };
+  const sampleDetail = {
+    title: sampleTitle,
+    original: sampleTitle,
+    reviews: [],
+    similar: [],
+    byAuthor: [],
+    adaptations: [],
+    hasFamily: false,
+    reviewAvg: 4.8,
+    reviewCount: 120,
+    generatedAt: "2026-11-08T00:00:00.000Z",
+    source: "test",
+  };
+
+  afterEach(() => {
+    resource.data = null;
+  });
+
+  it("렌더된 DOM에 중첩 <details>가 0건이고 보조·관련 도구를 단일 탭으로 전환한다", () => {
+    useI18n.setState({ lang: "ko" });
+    Object.assign(resource, { loading: false, error: null, notFound: false, data: sampleDetail });
+    const { container } = render(
+      <MemoryRouter initialEntries={["/title/starlight-flat"]}>
+        <Routes>
+          <Route path="/title/:slug" element={<TitleDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+    expect(screen.queryByTestId("title-creator-direct-bridge")).toBeNull();
+
+    const secondary = screen.getByTestId("title-detail-secondary-tools") as HTMLDetailsElement;
+    const related = screen.getByTestId("title-detail-related-tools") as HTMLDetailsElement;
+    expect(secondary.open).toBe(false);
+    expect(related.open).toBe(false);
+    expect(secondary.contains(related)).toBe(false);
+
+    // 보조 도구 탭 전환 (감상처·가격 → 창작·바로가기)
+    const secondaryTabs = within(secondary).getByRole("tablist", { name: "작품 보조 도구 선택" });
+    fireEvent.click(within(secondaryTabs).getByRole("tab", { name: "창작·바로가기" }));
+    expect(within(secondaryTabs).getByRole("tab", { name: "창작·바로가기" }).getAttribute("aria-selected")).toBe("true");
+    const creationBridge = within(secondary).getByTestId("title-detail-creation-bridge");
+    expect(creationBridge.tagName).toBe("SECTION");
+    expect(within(creationBridge).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create");
+  });
+
+  it("직접 앵커(#title-character-talk) 진입 시 관련 도구 접기와 해당 탭을 자동으로 연다", () => {
+    useI18n.setState({ lang: "ko" });
+    Object.assign(resource, { loading: false, error: null, notFound: false, data: sampleDetail });
+    render(
+      <MemoryRouter initialEntries={["/title/starlight-flat#title-character-talk"]}>
+        <Routes>
+          <Route path="/title/:slug" element={<TitleDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const related = screen.getByTestId("title-detail-related-tools") as HTMLDetailsElement;
+    expect(related.open).toBe(true);
+    const communityTab = within(related).getByRole("tab", { name: "유니버스·팬·캐릭터" });
+    expect(communityTab.getAttribute("aria-selected")).toBe("true");
+    const talkAnchor = document.getElementById("title-character-talk");
+    expect(talkAnchor?.closest("[hidden]")).toBeNull();
+  });
 });

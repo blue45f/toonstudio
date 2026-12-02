@@ -82,6 +82,8 @@ export const SETTINGS_TAB_PREFIX = "settings";
 /** 예전 섹션 앵커(공유 링크·다른 화면의 바로가기)를 해당 탭으로 연다. */
 export const SETTINGS_HASH_TABS: Readonly<Record<string, SettingsTab>> = {
   "#settings-display": "display",
+  "#settings-effects": "display",
+  "#settings-scale": "display",
   "#settings-voice": "display",
   "#settings-wasm64": "display",
   "#settings-ambient": "display",
@@ -354,10 +356,13 @@ export function SettingsSearchAndRelatedPanel({
         title={
           <>
             {bi("다른 설정 화면", "More settings pages")}
-            <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[0.68rem] font-bold text-fg-3">{RELATED_SETTINGS.length}</span>
+            <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[0.68rem] font-bold tabular-nums text-fg-3">{RELATED_SETTINGS.length}</span>
           </>
         }
-        description={RELATED_SETTINGS.map((item) => bi(...item.title)).join(" · ")}
+        description={bi(
+          "멤버십 · AI 연결 · API 키 · 외부 연동 · 알림 · 내 직군 설정",
+          "Membership, AI connections, API keys, integrations, notifications & role",
+        )}
       >
         <nav aria-label={bi("관련 설정", "Related settings")} className="grid gap-2 border-t border-line p-3 sm:grid-cols-2">
           {RELATED_SETTINGS.map((item) => (

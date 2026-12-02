@@ -177,28 +177,30 @@ describe("DiscoverHubPage", () => {
     expect(resource.reload).toHaveBeenCalledTimes(1);
     openDiscoveryTools();
     expect(screen.getByRole("link", { name: /두 작품 비교/ }).getAttribute("href")).toBe("/compare");
-    fireEvent.click(screen.getByText("장르 바로 찾기"));
     expect(screen.getByRole("link", { name: "#로맨스" }).getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent("로맨스")}`);
   });
 
-  it("continues from discovery into the community and the research desk, and folds the first-visit guide", () => {
+  it("continues from discovery into the community and the research desk, and folds bottom tools into two disclosures", () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    openDiscoveryTools();
+    // 하단 보조 접기는 기억으로 찾기·더 많은 탐색 도구 2개만 유지하고 중첩 <details>는 0건이다.
+    const bottomTools = screen.getByTestId("discover-bottom-tools");
+    const bottomDisclosures = bottomTools.querySelectorAll("details");
+    expect(bottomDisclosures).toHaveLength(2);
+    expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
+
+    const tools = openDiscoveryTools();
     // 작품을 찾은 뒤의 다음 행동: 이야기 나누기(커뮤니티)와 내 장면의 참고자료(리서치 데스크).
     expect(screen.getByRole("link", { name: /작품 이야기 나누기/ }).getAttribute("href")).toBe("/community");
     // 중복 머리말 행동 대신 펼친 도구 타일 하나로 리서치 목적지를 유지한다.
     const researchLinks = screen.getAllByRole("link", { name: /참고자료 찾기/ });
     expect(researchLinks).toHaveLength(1);
     expect(researchLinks.every((link) => link.getAttribute("href") === "/research")).toBe(true);
-    // 30초 안내는 처음에는 접혀 있다(모바일 길이 관리).
-    const guide = screen.getByText("처음이라면 30초 안내").closest("details") as HTMLDetailsElement;
-    expect(guide.open).toBe(false);
-    guide.open = true;
-    fireEvent(guide, new Event("toggle"));
-    expect(guide.open).toBe(true);
-    expect(within(guide).getAllByRole("listitem")).toHaveLength(3);
+    // 30초 안내 3단계는 통합 탐색 도구 접기 안에서 함께 열린다.
+    const guide = within(tools).getByTestId("discover-30s-guide");
+    const guideList = within(guide).getAllByRole("list")[0];
+    expect(within(guideList).getAllByRole("listitem")).toHaveLength(3);
     // 상황별 빠른 탐색 프리셋 바에서 완결 정주행·숏폼 컷츠·AI 캐릭터 토크로 바로 진입한다.
     const presetNav = screen.getByRole("navigation", { name: "상황별 빠른 탐색" });
     expect(within(presetNav).getByRole("link", { name: "완결 정주행" }).getAttribute("href")).toBe(
@@ -233,7 +235,6 @@ describe("DiscoverHubPage", () => {
     ]) {
       expect(presets.getByRole("link", { name: label }).getAttribute("href")).toBe(href);
     }
-    fireEvent.click(screen.getByText("카탈로그 출처와 집계"));
     expect(screen.getByRole("link", { name: "데이터 출처" }).getAttribute("href")).toBe("/about/data");
   });
 
@@ -260,7 +261,7 @@ describe("DiscoverHubPage", () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    fireEvent.click(screen.getByText("연재 방식으로 찾기"));
+    openDiscoveryTools();
     const switcher = screen.getByTestId("discover-serialization-track-switcher");
     const canvasTab = within(switcher).getByRole("tab", {
       name: /오픈 연재 \(CANVAS · 베스트도전\)/u,
