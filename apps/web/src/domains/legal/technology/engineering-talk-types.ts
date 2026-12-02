@@ -101,7 +101,7 @@ export interface TalkLink {
   readonly label: LocalizedText;
 }
 
-/** 슬라이드에 곁들이는 브랜드 콘셉트 아트. 실제 편집 화면이 아니라는 표기를 항상 함께 보여준다. */
+/** 슬라이드에 곁들이는 브랜드 콘셉트 아트. 캡션은 일러스트가 무엇을 그리는지 밝힌다. */
 export interface TalkArt {
   readonly src: string;
   readonly alt: LocalizedText;

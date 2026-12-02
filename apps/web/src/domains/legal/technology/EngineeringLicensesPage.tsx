@@ -364,7 +364,7 @@ export function EngineeringLicensesPage() {
           </div>
           <SitePageArt
             kind="rights"
-            caption={bi("원고와 사용 권리 확인서를 함께 점검하는 모습 · 브랜드 콘셉트 아트, 실제 편집 화면이 아닙니다", "Reviewing manuscripts together with their rights notices · Brand concept art, not an editor capture")}
+            caption={bi("원고와 사용 권리 확인서를 함께 점검하는 모습 · 브랜드 콘셉트 아트", "Reviewing manuscripts together with their rights notices · Brand concept art")}
           />
         </div>
 

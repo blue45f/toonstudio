@@ -4,8 +4,8 @@ import { WorkflowIllustration } from "@/shared/components/site-experience/Workfl
 import type { WorkflowVisual } from "@/shared/components/site-experience/workflow-illustration";
 
 /**
- * 공개 페이지 헤더 오른쪽에 두는 콘셉트 아트 — 스타라이트 톤의 워크플로 일러스트를 쓰고,
- * 실제 편집 화면이 아니라는 점을 캡션으로 함께 밝힌다.
+ * 공개 페이지 헤더 오른쪽에 두는 콘셉트 아트 — 스타라이트 톤의 워크플로 일러스트를 쓴다.
+ * 캡션은 일러스트가 무엇을 그리는지 밝힌다.
  */
 export function SitePageArt({
   kind,
