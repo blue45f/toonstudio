@@ -9,7 +9,7 @@ import {
   type StudioLiveCollaborationContextValue,
 } from "./studio-live-collaboration-context";
 import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT } from "./studio-live-sync-safety";
-import { StudioDraftOperationSyncAssistant, type StudioDraftOperationSyncAssistantProps } from "../StudioDraftOperationSyncAssistant";
+import { StudioDraftOperationSyncAssistant, TRANSIENT_SYNC_PROGRESS_HOLD_MS, type StudioDraftOperationSyncAssistantProps } from "../StudioDraftOperationSyncAssistant";
 import type { StudioOfflineBranchConflictDetail } from "../offline-branch/studio-offline-branch-runtime";
 import { STUDIO_MENUBAR_STATUS_SLOT_REFS } from "../studio-shell/studio-menubar-status-slot";
 
@@ -93,6 +93,36 @@ describe("StudioDraftOperationSyncAssistant", () => {
     renderAssistant();
 
     expect(screen.queryByRole("button", { name: /동기화 상태/ })).toBeNull();
+  });
+
+  it("클릭 직후 650ms 안에 끝나는 일시적 '1개 변경 동기화 중' 깜빡임을 억제하고 지연될 때만 표시한다", () => {
+    vi.useFakeTimers();
+    const { rerenderLive } = renderAssistant({}, {}, true);
+    expect(screen.getByRole("button", { name: "동기화 상태: 변경 동기화 완료" })).toBeTruthy();
+
+    // 클릭·스트로크 직후 pendingCount=1, phase="syncing" 전이 시 즉시 깜빡이지 않는다.
+    rerenderLive({
+      sync: {
+        ...INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT,
+        phase: "syncing",
+        pendingCount: 1,
+        persistenceDurability: "durable",
+        transportReady: true,
+        operationSyncReady: true,
+        editsDurablyProtected: true,
+        message: "동기화 중",
+        mode: "server",
+      },
+    });
+    expect(screen.getByRole("button", { name: "동기화 상태: 변경 동기화 완료" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /1개 변경 동기화 중/ })).toBeNull();
+
+    // 650ms 이상 실제로 지연될 때만 진행 칩을 표시한다.
+    act(() => {
+      vi.advanceTimersByTime(TRANSIENT_SYNC_PROGRESS_HOLD_MS);
+    });
+    expect(screen.getByRole("button", { name: "동기화 상태: 1개 변경 동기화 중" })).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it("메뉴바 상태 창에서 서버 승인과 기기 복구 저장소 보호를 함께 확인한다", () => {
