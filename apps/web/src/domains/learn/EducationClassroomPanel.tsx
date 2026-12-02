@@ -9,6 +9,7 @@ import {
   fetchEducationSubmissions,
   gradeEducationSubmission,
   markEducationSubmissionPassed,
+  postEducationLtiScore,
   saveEducationLessonPlan,
   submitEducationAssignment,
   type EducationAssignment,
@@ -260,6 +261,30 @@ export function EducationClassroomPanel({
     }
   }
 
+  async function handlePostLtiScore(submissionId: string) {
+    setError(null);
+    setMessage(null);
+    setBusyId(submissionId);
+    try {
+      const result = await postEducationLtiScore(submissionId);
+      setMessage(
+        bt(
+          `LMS에 점수를 보냈어요. ${result.scoreGiven}점 / ${result.scoreMaximum}점`,
+          `Sent the score to the LMS. ${result.scoreGiven} / ${result.scoreMaximum}`,
+        ),
+      );
+    } catch (cause) {
+      setError(
+        errorMessage(
+          cause,
+          bt("LMS에 점수를 보내지 못했어요.", "Could not send the score to the LMS."),
+        ),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleSavePlan() {
     setError(null);
     setMessage(null);
@@ -478,6 +503,15 @@ export function EducationClassroomPanel({
                         onClick={() => void handlePass(submission.id)}
                       >
                         {bt("통과 처리", "Mark passed")}
+                      </button>
+                    )}
+                    {!isStudent && submission.grade && (
+                      <button
+                        type="button"
+                        disabled={busyId === submission.id}
+                        onClick={() => void handlePostLtiScore(submission.id)}
+                      >
+                        {bt("LMS로 점수 보내기", "Send score to LMS")}
                       </button>
                     )}
                   </span>

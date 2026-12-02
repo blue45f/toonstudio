@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
 import { AccessibleWebtoonGuidePage } from "./AccessibleWebtoonGuidePage";
@@ -16,6 +17,12 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 import "./learning-academy.css";
 
+const LazyLtiDeepLinkingPage = lazy(() =>
+  import("./LtiDeepLinkingPage").then((m) => ({
+    default: m.LtiDeepLinkingPage,
+  })),
+);
+
 /**
  * 학습 본문 전환 — 섹션 셸(내비·배너·진행 스트립)은 LearnSectionShell이 소유하고,
  * 이 컴포넌트는 /learn/* 경로별로 어떤 화면을 본문에 넣을지만 정한다.
@@ -28,6 +35,7 @@ export function LearnPage() {
 
   const isHome = normalizedPath === "/learn";
   const pathMatch = normalizedPath.match(/^\/learn\/paths\/([^/]+)$/u);
+  const isLtiDeepLinking = normalizedPath === "/learn/lti/deep-linking";
   const academyPage = normalizedPath === "/learn/resources"
     ? <LearningResourcesPage />
     : normalizedPath === "/learn/classroom"
@@ -51,7 +59,15 @@ export function LearnPage() {
 
   return (
     <LearnSectionShell>
-      {normalizedPath === "/learn/records" ? <LearningRecordsPage /> : academyPage ?? referencePage ?? (isHome ? <LearningHome /> : pathMatch ? <LearningPathPage pathId={pathMatch[1]} /> : <LearnContent />)}
+      {isLtiDeepLinking ? (
+        <Suspense fallback={null}>
+          <LazyLtiDeepLinkingPage />
+        </Suspense>
+      ) : normalizedPath === "/learn/records" ? (
+        <LearningRecordsPage />
+      ) : (
+        academyPage ?? referencePage ?? (isHome ? <LearningHome /> : pathMatch ? <LearningPathPage pathId={pathMatch[1]} /> : <LearnContent />)
+      )}
     </LearnSectionShell>
   );
 }

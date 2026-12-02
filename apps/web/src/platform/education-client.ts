@@ -332,3 +332,104 @@ export async function voidEducationLicense(
     {},
   );
 }
+
+export interface EducationLtiPlatform {
+  readonly id: string;
+  readonly institutionId: string;
+  readonly name: string;
+  readonly issuer: string;
+  readonly clientId: string;
+  readonly deploymentId: string;
+  readonly status: string;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  /** LMS에 등록할 도구 주소. LTI_TOOL_BASE_URL이 없으면 상대 경로다. */
+  readonly toolBaseUrl: string | null;
+  readonly loginUrl: string;
+  readonly launchUrl: string;
+  readonly jwksUrl: string;
+  readonly redirectUri: string;
+}
+
+export async function fetchEducationLtiPlatforms(
+  institutionId: string,
+): Promise<{ platforms: readonly EducationLtiPlatform[] }> {
+  return api.get<{ platforms: readonly EducationLtiPlatform[] }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/lti-platforms`,
+  );
+}
+
+export async function registerEducationLtiPlatform(
+  institutionId: string,
+  input: {
+    name: string;
+    issuer: string;
+    clientId: string;
+    authLoginUrl: string;
+    authTokenUrl: string;
+    keySetUrl: string;
+    deploymentId: string;
+  },
+): Promise<{ platform: EducationLtiPlatform }> {
+  return api.post<{ platform: EducationLtiPlatform }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/lti-platforms`,
+    input,
+  );
+}
+
+export async function deleteEducationLtiPlatform(
+  platformId: string,
+): Promise<{ deleted: boolean }> {
+  return api.delete<{ deleted: boolean }>(
+    `/education/lti-platforms/${encodeURIComponent(platformId)}`,
+  );
+}
+
+export interface EducationLtiDeepLinkingLaunch {
+  readonly launch: {
+    readonly id: string;
+    readonly platformId: string;
+    readonly platformName: string;
+    readonly loginUrl: string;
+    readonly returnUrl: string;
+    readonly data: string | null;
+    readonly acceptTypes: readonly string[];
+  };
+  readonly institutionId: string;
+  readonly classes: readonly { readonly id: string; readonly name: string }[];
+}
+
+export async function fetchEducationLtiDeepLinkingLaunch(
+  launchId: string,
+): Promise<EducationLtiDeepLinkingLaunch> {
+  return api.get<EducationLtiDeepLinkingLaunch>(
+    `/education/lti/launches/${encodeURIComponent(launchId)}/deep-linking`,
+  );
+}
+
+export async function createEducationLtiDeepLinkingResponse(
+  launchId: string,
+  contentItems: readonly { type: "ltiResourceLink"; title: string; url: string }[],
+): Promise<{ returnUrl: string; jwt: string }> {
+  return api.post<{ returnUrl: string; jwt: string }>(
+    `/education/lti/launches/${encodeURIComponent(launchId)}/deep-linking/response`,
+    { contentItems },
+  );
+}
+
+export async function postEducationLtiScore(
+  submissionId: string,
+): Promise<{
+  scoreGiven: number;
+  scoreMaximum: number;
+  lineitemUrl: string;
+  postedAt: string;
+}> {
+  return api.post<{
+    scoreGiven: number;
+    scoreMaximum: number;
+    lineitemUrl: string;
+    postedAt: string;
+  }>(`/education/submissions/${encodeURIComponent(submissionId)}/lti-score`, {});
+}
