@@ -14,7 +14,6 @@ import {
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
-import { SpectrumDuotoneIcon } from "./ui/SpectrumDuotoneIcon";
 import { resolveSpectrumDomainForNav } from "./ui/spectrum-duotone-domain";
 
 /** One top-level header destination, with an optional hover/focus panel.
@@ -144,7 +143,15 @@ export function HeaderPrimaryNavigationEntry({
                         className={cx("site-header__panel-link", childActive && "is-current")}
                       >
                         <span className="site-header__panel-icon" aria-hidden="true">
-                          <SpectrumDuotoneIcon icon={ChildIcon} domain={resolveSpectrumDomainForNav(childRole.accentTone)} size={16} variant="bare" />
+                          <span
+                            data-spectrum-domain={resolveSpectrumDomainForNav(childRole.accentTone)}
+                            data-duotone-icon={resolveSpectrumDomainForNav(childRole.accentTone)}
+                            style={{ "--spectrum-duotone-box": "23px" } as CSSProperties}
+                            aria-hidden="true"
+                            className="spectrum-duotone-icon spectrum-duotone-icon--bare"
+                          >
+                            <ChildIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                          </span>
                         </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5">
