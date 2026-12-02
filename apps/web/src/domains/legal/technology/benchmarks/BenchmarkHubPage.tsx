@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 
 import { AboutSectionNav } from "../../AboutSectionNav";
+import { AtelierBeforeAfterSplitCurtain } from "./AtelierBeforeAfterSplitCurtain";
 import { ALL_BENCHMARK_DATASETS, BENCHMARK_CATEGORY_ICONS } from "./benchmark-datasets";
 import {
   CREATOR_BENCHMARK_ROLES,
@@ -23,7 +24,9 @@ import {
   summarizeToolSupport,
   type BenchmarkLocale,
 } from "./benchmark-types";
+import { GlobalCompetitorLandscapeSection } from "./GlobalCompetitorLandscapeSection";
 
+import { CompetitorTrademarkDisclaimer } from "@/domains/marketing/public/competitor-trademark-disclaimer";
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
@@ -250,6 +253,9 @@ export function BenchmarkHubPage() {
       {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
       <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />
 
+      {/* 4모드 버전 비교(스플릿 커튼·어니언 스킨·AI 검수 핀) 및 1컷 6정거장 지하철 노선도 인스펙터 */}
+      <AtelierBeforeAfterSplitCurtain locale={locale} className="mt-10 sm:mt-12" />
+
       {/* 5대 세부 벤치마크 카드 */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
@@ -368,6 +374,9 @@ export function BenchmarkHubPage() {
         </ul>
       </section>
 
+      {/* 국내외 159종 경쟁 제품·사이트·AI 모델 전수 비교 및 부재·열세 16대 기능 내재화 */}
+      <GlobalCompetitorLandscapeSection locale={locale} className="mt-10 sm:mt-12" />
+
       {/* 측정 및 정직성 원칙 (접이식 방법론 패널로 세로 밀도 정돈) */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-charter-heading">
         <details className="group rounded-3xl border border-line/80 bg-panel/80 p-5 sm:p-6">
@@ -405,6 +414,13 @@ export function BenchmarkHubPage() {
           </div>
         </details>
       </section>
+
+      {/* 비교표시·광고 심사지침 및 타사 상표권 비제휴 고지 */}
+      <CompetitorTrademarkDisclaimer
+        locale={locale}
+        snapshotDate={BENCHMARK_SNAPSHOT_DATE}
+        className="mt-10"
+      />
 
       {/* 교차 이동 링크 */}
       <section
