@@ -177,4 +177,23 @@ describe("ToonStudio introduction route family", () => {
       ]);
     },
   );
+
+  it("registers /about/technology/deck/ppt with child-owned title, breadcrumb and learn stage design", () => {
+    const pathname = "/about/technology/deck/ppt";
+    const translate = ((key: string) => key) as unknown as Parameters<typeof resolveRouteTitle>[1];
+    expect(legalRoutes).toContainEqual(
+      expect.objectContaining({ id: "legal-about-technology-deck-ppt", path: pathname }),
+    );
+    expect(isPublicCreativeRoute(pathname)).toBe(true);
+    expect(resolveRouteTitle(pathname, translate)).toBe("ToonStudio 기술 아키텍처 10슬라이드 PPT 발표 모드");
+    expect(shouldAppRouterOwnDocumentTitle({ pathname })).toBe(false);
+    expect(resolveRouteStageDesign(pathname)).toMatchObject({ domain: "learn", artPlacement: "chrome" });
+    expect(resolveBreadcrumbTrail(pathname).map((item) => item.ko)).toEqual([
+      "홈",
+      "소개",
+      "기술",
+      "발표 모드",
+      "10슬라이드 PPT 덱",
+    ]);
+  });
 });

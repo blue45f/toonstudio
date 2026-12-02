@@ -12,6 +12,7 @@ const MARKET: AppBreadcrumbItem = { ko: "마켓", en: "Market", href: "/market" 
 const COMMUNITY: AppBreadcrumbItem = { ko: "커뮤니티", en: "Community", href: "/community" };
 const ABOUT: AppBreadcrumbItem = { ko: "소개", en: "About", href: "/about" };
 const TECHNOLOGY: AppBreadcrumbItem = { ko: "기술", en: "Technology", href: "/about/technology" };
+const TECH_DECK: AppBreadcrumbItem = { ko: "발표 모드", en: "Deck", href: "/about/technology/deck" };
 const TECH_BENCHMARKS: AppBreadcrumbItem = { ko: "세부 벤치마크", en: "Benchmarks", href: "/about/technology/benchmarks" };
 const STUDIO: AppBreadcrumbItem = { ko: "Studio", en: "Studio", href: "/studio" };
 const PRODUCTION: AppBreadcrumbItem = { ko: "제작", en: "Production", href: "/production" };
@@ -93,6 +94,7 @@ const CURATED_TRAILS: Record<string, AppBreadcrumbItem[]> = {
   "/about/technology/references": tech("참고 자료", "References"),
   "/about/technology/field-notes": tech("심화 노트", "Field notes"),
   "/about/technology/deck": tech("발표 모드", "Deck"),
+  "/about/technology/deck/ppt": [HOME, ABOUT, TECHNOLOGY, TECH_DECK, { ko: "10슬라이드 PPT 덱", en: "10-Slide PPT Deck" }],
   "/about/technology/videos": tech("영상", "Video"),
   "/about/technology/licenses": tech("라이선스", "Licenses"),
   "/about/technology/glossary": tech("용어집", "Glossary"),

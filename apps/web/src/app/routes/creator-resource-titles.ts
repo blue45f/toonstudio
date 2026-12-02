@@ -20,6 +20,7 @@ export const CREATOR_RESOURCE_TITLES: Record<string, string> = {
   "/business-plan": "툰스튜디오 사업계획서",
   "/about/compare": "툰스튜디오 vs 경쟁 도구 비교",
   "/about/technology/drawing-compare": "드로잉 툴 8종 기술 비교",
+  "/about/technology/deck/ppt": "ToonStudio 기술 아키텍처 10슬라이드 PPT 발표 모드",
   "/about/technology/infrastructure": "글로벌 분산 인프라 · 아키텍처 구성도",
   "/about/technology/exclusive-capabilities": "경쟁사에 없는 독자 기술 · 신기능",
   "/about/technology/3d-benchmarks": "웹툰·창작 3D 보조 서비스 19종 상호 비교 벤치마크",

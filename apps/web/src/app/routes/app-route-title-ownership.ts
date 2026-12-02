@@ -18,6 +18,7 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/promo-library"
     || pathname === "/about/compare"
     || pathname === "/about/technology/drawing-compare"
+    || pathname === "/about/technology/deck/ppt"
     || pathname === "/about/technology/infrastructure"
     || pathname === "/about/technology/exclusive-capabilities"
     || /^\/about\/technology\/[a-z0-9-]+-benchmarks$/u.test(pathname)

@@ -22,3 +22,21 @@ export {
   type PageIntroGuidePresetId,
   type PageIntroGuideStep,
 } from "./PageIntroGuideClip";
+
+export {
+  TECH_DECK_CLIP_FPS,
+  TECH_DECK_CLIP_HEIGHT,
+  TECH_DECK_CLIP_SLIDES,
+  TECH_DECK_CLIP_WIDTH,
+  TECH_DECK_SLIDE_DURATION_FRAMES,
+  TECH_DECK_TOTAL_FRAMES,
+  TechDeckPresentationClip,
+  TechDeckPresentationFrameView,
+  frameForDeckSlideIndex,
+  slideIndexForDeckFrame,
+  type TechDeckClipMetric,
+  type TechDeckClipSlide,
+  type TechDeckClipVisualKind,
+  type TechDeckPresentationClipProps,
+  type TechDeckPresentationFrameViewProps,
+} from "./TechDeckPresentationClip";
