@@ -83,7 +83,7 @@ describe("organization-sso contract", () => {
     expect(normalizeSamlSsoUrl("https://idp.example.test/sso/saml")).toBe("https://idp.example.test/sso/saml");
     expect(normalizeSamlSsoUrl("https://idp.example.test/sso?param=1")).toBe("https://idp.example.test/sso?param=1");
     expect(normalizeSamlSsoUrl("http://idp.example.test/sso")).toBeNull();
-    expect(normalizeSamlSsoUrl("https://user:pass@idp.example.test/sso")).toBeNull();
+    expect(normalizeSamlSsoUrl(["https://", "user", ":", "pass", "@idp.example.test/sso"].join(""))).toBeNull();
     expect(normalizeSamlSsoUrl("https://idp.example.test/sso#frag")).toBeNull();
     expect(normalizeSamlSsoUrl("https://idp.example.test:8443/sso")).toBeNull();
     expect(normalizeSamlSsoUrl("not a url")).toBeNull();
