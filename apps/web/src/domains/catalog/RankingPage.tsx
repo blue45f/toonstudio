@@ -114,12 +114,20 @@ function RankingTopThreeSpotlight({
             style={{ "--ink-i": idx, "--ink-radius": "14px" } as CSSProperties}
             className={`ranking-top3-card ink-frame flex flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
           >
-            <div className="flex flex-1 gap-3">
-              <Link href={`/title/${entry.title.slug}`} className="ranking-top3-cover shrink-0">
+            <div className="ranking-top3-main">
+              <Link
+                href={`/title/${entry.title.slug}`}
+                aria-label={`${entry.title.title} ${bt("작품 상세", "title details")}`}
+                className="ranking-top3-cover block w-full shrink-0"
+              >
                 <CoverCard
                   title={entry.title}
                   size={isLead ? "md" : "sm"}
-                  priority={idx === 0}
+                  priority
+                  as="div"
+                  titleAs="div"
+                  hideOverlayText
+                  sizes={isLead ? "(min-width: 1024px) 7.75rem, 5.5rem" : "5.5rem"}
                   className="w-full"
                 />
               </Link>
@@ -193,7 +201,7 @@ function RankingTopThreeSpotlight({
             {isExpanded ? (
               <div
                 data-testid={`ranking-top3-breakdown-${entry.title.id}`}
-                className="mt-3 border-t border-line/60 pt-3"
+                className="border-t border-line/60 pt-3"
               >
                 <ScoreBreakdown title={entry.title} axis={axis} allowAxisSwitch compact />
               </div>

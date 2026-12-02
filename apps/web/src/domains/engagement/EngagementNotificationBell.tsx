@@ -24,7 +24,7 @@ export function EngagementNotificationBell() {
       aria-label={unread > 0 ? `읽지 않은 알림 ${unread}개` : "알림 센터"}
       title="알림 센터"
       className={cx(
-        "relative grid size-11 shrink-0 place-items-center rounded-[0.9rem] border bg-card/80 shadow-sm outline-none transition-colors",
+        "relative grid size-11 shrink-0 place-items-center rounded-[var(--site-control-radius)] border bg-card/80 shadow-sm outline-none transition-colors",
         unread > 0
           ? "border-accent/45 text-accent hover:bg-accent-soft"
           : "border-line text-fg-3 hover:border-line-strong hover:bg-raised hover:text-fg",

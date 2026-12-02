@@ -54,7 +54,7 @@ export function SiteFooter() {
   const navigationGroups = resolveNavigationGroupsFor();
 
   return (
-    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} md:pb-0`}>
+    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
       <div className="site-footer__inner">
         <div className="site-footer__story-band">
           <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>

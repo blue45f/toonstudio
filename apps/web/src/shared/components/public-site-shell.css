@@ -28,6 +28,7 @@
   max-width: var(--site-content-max, var(--layout-content-standard, 82.5rem));
   margin-inline: auto;
   padding-inline: var(--site-page-gutter, var(--layout-gutter, 1rem));
+  padding-inline: max(var(--site-page-gutter, var(--layout-gutter, 1rem)), env(safe-area-inset-left)) max(var(--site-page-gutter, var(--layout-gutter, 1rem)), env(safe-area-inset-right));
 }
 
 .site-header__brand {
@@ -167,6 +168,7 @@
 }
 
 .site-header__utilities { display: flex; align-items: center; flex-shrink: 0; gap: 6px; margin-left: auto; }
+.site-header__utilities :is(button, a) { border-radius: var(--site-control-radius); }
 .site-header__notifications { display: contents; }
 .site-header__search-label,
 .site-header__search-shortcut { display: none; }
@@ -265,9 +267,11 @@
 .public-footer-invitation__content { max-width: 590px; word-break: keep-all; }
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }
 
-/* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1180px에서 같은 목적의 상단 주 메뉴를 시작한다. */
+/* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1180px에서 같은 목적의 상단 주 메뉴와 데스크톱 간격을 함께 시작한다. */
 @media (width >= 1180px) {
   .site-header__primary { display: flex; }
+  .site-header__primary { gap: 4px; }
+  .site-header__primary-link { padding: 8px 12px; }
 }
 
 /* 768px 이상 태블릿·데스크톱 전 구간에서 검색 입력창 모양과 문구를 일관되게 유지한다. */

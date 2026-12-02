@@ -324,3 +324,11 @@ describe("TitleDetailHero — 깨진 KMAS 표지 및 블러 배경 오류 방어
     expect(container.querySelector(".title-detail-stage-backdrop")).toBeNull();
   });
 });
+
+it("우측 콘텐츠를 .title-detail-hero-content로 묶어 빈 그리드 행을 막고 인라인 링크 팽창을 방지한다", () => {
+  const { container } = renderHero(makeTitle({ synopsis: "" }));
+  expect(container.querySelector(".title-detail-hero-content")).not.toBeNull();
+  expect(heroStyleText).not.toContain("grid-row: 1 / 5");
+  expect(heroStyleText).toContain(".title-detail-hero-content");
+  expect(heroStyleText).not.toMatch(/\.title-purpose-section :is\(a, button, select, summary\)/u);
+});

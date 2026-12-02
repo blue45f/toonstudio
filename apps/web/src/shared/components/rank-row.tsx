@@ -138,8 +138,8 @@ export const RankRow = memo(function RankRow({
         className
       )}
     >
-      {/* Main Row Content — 좁은 화면(320px)에선 표지/메트릭 칼럼을 좁히고 gap을 줄여 제목 폭을 확보 */}
-      <div className="grid grid-cols-[2rem_2rem_1fr_auto] items-center gap-2 px-2 py-2.5 sm:grid-cols-[2.5rem_2.25rem_1fr_auto] sm:gap-4 sm:px-3">
+      {/* Main Row Content — 1열을 3rem(48px) 이상 확보해 2자리 순위와 표지 썸네일이 겹치지 않도록 한다 */}
+      <div className="grid grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2.5 sm:grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto] sm:gap-4 sm:px-3">
         {/* 인덱스 넘버럴 */}
         <button
           type="button"
@@ -149,15 +149,15 @@ export const RankRow = memo(function RankRow({
           aria-expanded={expanded}
           aria-controls={detailId}
           className={cn(
-            "relative flex min-h-11 flex-col items-center justify-center rounded-xl border px-1.5 py-1 transition-colors duration-150 cursor-pointer hover:border-accent hover:bg-accent-soft/30",
+            "relative flex min-h-11 w-full flex-col items-center justify-center rounded-[var(--layout-control-radius,0.625rem)] border px-1 py-1 transition-colors duration-150 cursor-pointer hover:border-accent hover:bg-accent-soft/30",
             top3 ? "border-accent/45 bg-accent/10 text-accent" : "border-line/70 bg-canvas/40 text-fg-3",
             expanded && "border-accent bg-accent-soft/40 ring-2 ring-accent/10"
           )}
         >
           <span
             className={cn(
-              "numeral leading-none",
-              top3 ? "text-3xl text-accent" : "text-2xl text-fg-3"
+              "numeral tabular-nums leading-none",
+              top3 ? "text-2xl sm:text-3xl text-accent" : "text-xl sm:text-2xl text-fg-3"
             )}
           >
             {rank}
@@ -168,11 +168,11 @@ export const RankRow = memo(function RankRow({
           )}
         </button>
 
-        <Link href={`/title/${title.slug}`} className="w-8 sm:w-10" aria-label={`${title.title} 작품 상세`}>
+        <Link href={`/title/${title.slug}`} className="block w-9 shrink-0 sm:w-10" aria-label={`${title.title} 작품 상세`}>
           <MiniPoster
             title={title}
             priority={entryIndex !== undefined && entryIndex < 6}
-            className="w-8 transition-transform group-hover/row:scale-105 sm:w-10"
+            className="w-full transition-transform group-hover/row:scale-105"
           />
         </Link>
 

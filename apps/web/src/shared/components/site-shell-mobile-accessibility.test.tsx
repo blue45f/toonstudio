@@ -313,7 +313,8 @@ describe("mobile site shell accessibility", () => {
     // S1-3: 푸터도 전체 메뉴·⌘K와 같은 목적지 집합을 쓰므로 "제작 기술"을 더 이상 따로 빼지 않는다.
     expect(screen.getByRole("link", { name: "제작 기술" }).getAttribute("href")).toBe("/about/technology");
     expect(Array.from(footer.classList).filter((className) => className.startsWith("pb-"))).toEqual([mobilePadding]);
-    expect(footer.classList.contains("md:pb-0")).toBe(true);
+    // 하단 탭이 1179px까지 유지되므로(LAYOUT_SITE_NAVIGATION.desktopMin=1180) 푸터 하단 여백 해제도 1180px에 맞춘다.
+    expect(footer.classList.contains("min-[1180px]:pb-0")).toBe(true);
   });
 
   it("closes the mobile full-menu when clicking a link that points to the current pathname", async () => {

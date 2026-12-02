@@ -37,6 +37,7 @@ export function TitlePoster({
   srcSet,
   unframed = false,
   titleAs: TitleTag = "h3",
+  hideOverlayText = false,
 }: {
   title: Title;
   size?: keyof typeof SIZE;
@@ -48,12 +49,15 @@ export function TitlePoster({
   unframed?: boolean;
   // 표지 오버레이 제목의 시맨틱 태그. 상위 카드가 별도 제목을 가질 땐 "div"로 내려 heading 중복/순서 위반 방지.
   titleAs?: "h2" | "h3" | "div";
+  // 인접한 카드 본문이 제목·저자를 이미 표시할 때 표지 이미지 위의 암막·배지·중복 제목 오버레이를 숨긴다.
+  hideOverlayText?: boolean;
 }) {
   const t = useT();
   const s = SIZE[size];
   const [from, to] = title.cover;
   const isNovel = title.type === "webnovel";
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
+  const showCleanArt = Boolean(hideOverlayText && hasRenderableCover);
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/g, "").charAt(0) || "W";
   const glyphNode = (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -72,6 +76,20 @@ export function TitlePoster({
       </div>
     </div>
   );
+  const cleanArtFallback = (
+    <div className={cx("absolute inset-0 flex flex-col justify-end", s.pad)}>
+      {glyphNode}
+      <span
+        className={cx(
+          "relative line-clamp-3 text-balance font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]",
+          isNovel ? "font-serif" : "",
+          s.title
+        )}
+      >
+        {title.title}
+      </span>
+    </div>
+  );
 
   return (
     <div
@@ -88,7 +106,7 @@ export function TitlePoster({
         <CoverImage
           src={title.coverImage}
           alt={`${title.title} 표지`}
-          fallback={glyphNode}
+          fallback={showCleanArt ? cleanArtFallback : glyphNode}
           priority={priority}
           sizes={sizes ?? (size === "hero" ? COVER_HERO_SIZES : COVER_GRID_SIZES)}
           srcSet={srcSet ?? coverStandardSrcSet(title.coverImage)}
@@ -96,32 +114,36 @@ export function TitlePoster({
         />
       )}
 
-      <div
-        className="absolute inset-0"
-        style={{
-          background: hasRenderableCover
-            ? "linear-gradient(to top, oklch(0.13 0.012 70 / 0.86), oklch(0.13 0.012 70 / 0.22) 46%, oklch(0.13 0.012 70 / 0.08)), radial-gradient(120% 80% at 16% 0%, oklch(0.95 0.01 85 / 0.24), transparent 56%)"
-            : "radial-gradient(120% 80% at 15% 0%, oklch(0.98 0.01 85 / 0.2), transparent 54%), linear-gradient(to top, oklch(0.13 0.012 70 / 0.82), oklch(0.13 0.012 70 / 0.2) 48%, transparent)",
-        }}
-      />
-      <div className="noise pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay" aria-hidden />
+      {!showCleanArt && (
+        <>
+          <div
+            className="absolute inset-0"
+            style={{
+              background: hasRenderableCover
+                ? "linear-gradient(to top, oklch(0.13 0.012 70 / 0.86), oklch(0.13 0.012 70 / 0.22) 46%, oklch(0.13 0.012 70 / 0.08)), radial-gradient(120% 80% at 16% 0%, oklch(0.95 0.01 85 / 0.24), transparent 56%)"
+                : "radial-gradient(120% 80% at 15% 0%, oklch(0.98 0.01 85 / 0.2), transparent 54%), linear-gradient(to top, oklch(0.13 0.012 70 / 0.82), oklch(0.13 0.012 70 / 0.2) 48%, transparent)",
+            }}
+          />
+          <div className="noise pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay" aria-hidden />
 
-      {!hasRenderableCover && glyphNode}
+          {!hasRenderableCover && glyphNode}
 
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[linear-gradient(to_bottom,oklch(0.95_0.01_85/0.26),oklch(0.72_0.185_42/0.75),oklch(0.95_0.01_85/0.14))]" />
-      <div className="pointer-events-none absolute left-3 right-3 top-3 h-px bg-[oklch(0.95_0.01_85/0.28)]" />
-      <div className="pointer-events-none absolute bottom-3 right-3 h-10 w-px bg-[oklch(0.95_0.01_85/0.2)]" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[linear-gradient(to_bottom,oklch(0.95_0.01_85/0.26),oklch(0.72_0.185_42/0.75),oklch(0.95_0.01_85/0.14))]" />
+          <div className="pointer-events-none absolute left-3 right-3 top-3 h-px bg-[oklch(0.95_0.01_85/0.28)]" />
+          <div className="pointer-events-none absolute bottom-3 right-3 h-10 w-px bg-[oklch(0.95_0.01_85/0.2)]" />
 
-      <div className={cx("absolute left-0 top-0 flex items-center gap-1.5", s.pad)}>
-        <span
-          className={cx(
-            "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.9)] backdrop-blur-sm",
-            s.type
-          )}
-        >
-          {t(isNovel ? "titleFilter.option.type.webnovel" : "titleFilter.option.type.webtoon")}
-        </span>
-      </div>
+          <div className={cx("absolute left-0 top-0 flex items-center gap-1.5", s.pad)}>
+            <span
+              className={cx(
+                "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.9)] backdrop-blur-sm",
+                s.type
+              )}
+            >
+              {t(isNovel ? "titleFilter.option.type.webnovel" : "titleFilter.option.type.webtoon")}
+            </span>
+          </div>
+        </>
+      )}
 
       {rank != null && (
         <div className="absolute right-2 top-2 rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-1 numeral text-2xl leading-none text-[oklch(0.95_0.01_85)] shadow-[0_8px_18px_-12px_oklch(0.1_0.02_70/0.8)] backdrop-blur-sm">
@@ -129,23 +151,25 @@ export function TitlePoster({
         </div>
       )}
 
-      <div className={cx("absolute inset-x-0 bottom-0 flex flex-col gap-1", s.pad)}>
-        <TitleTag
-          className={cx(
-            "text-balance line-clamp-3 font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]",
-            isNovel ? "font-serif" : "",
-            s.title
+      {!showCleanArt && (
+        <div className={cx("absolute inset-x-0 bottom-0 flex flex-col gap-1", s.pad)}>
+          <TitleTag
+            className={cx(
+              "text-balance line-clamp-3 font-bold text-[oklch(0.97_0.012_85)] drop-shadow-[0_1px_8px_oklch(0.1_0.02_70/0.72)]",
+              isNovel ? "font-serif" : "",
+              s.title
+            )}
+          >
+            {title.title}
+          </TitleTag>
+          {size !== "sm" && (
+            <p className="truncate text-xs text-[oklch(0.92_0.01_85/0.72)]">
+              {title.author}
+              {title.artist && title.artist !== title.author ? ` · 그림 ${title.artist}` : ""}
+            </p>
           )}
-        >
-          {title.title}
-        </TitleTag>
-        {size !== "sm" && (
-          <p className="truncate text-xs text-[oklch(0.92_0.01_85/0.72)]">
-            {title.author}
-            {title.artist && title.artist !== title.author ? ` · 그림 ${title.artist}` : ""}
-          </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* 19금 성인 인증 게이트 — 실제 표지 있을 때만 연령 확인 버튼(타이포 표지는 가릴 게 없어 표시만) */}
       {title.ageRating === "19" && (

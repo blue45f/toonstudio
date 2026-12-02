@@ -113,8 +113,15 @@
   background: var(--color-raised);
   color: var(--color-accent);
 }
+[data-site-experience] .route-stage[data-theme-contract="unified"] :is(.discover-hub-page, .discover-home-preview) [data-section-heading],
+:is(.discover-hub-page, .discover-home-preview) [data-section-heading] {
+  margin-bottom: 0.875rem;
+}
+[data-site-experience] .route-stage[data-theme-contract="unified"] :is(.discover-hub-page, .discover-home-preview) [data-section-title],
 :is(.discover-hub-page, .discover-home-preview) [data-section-title] {
+  font-size: clamp(1.1875rem, 1.6vw, 1.5rem);
   font-weight: 600;
+  line-height: 1.3;
   word-break: keep-all;
 }
 
