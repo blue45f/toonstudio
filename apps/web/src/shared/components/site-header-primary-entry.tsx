@@ -14,6 +14,8 @@ import {
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
+import { SpectrumDuotoneIcon } from "./ui/SpectrumDuotoneIcon";
+import { resolveSpectrumDomainForNav } from "./ui/spectrum-duotone-domain";
 
 /** One top-level header destination, with an optional hover/focus panel.
  * The panel opens on pointer hover and on keyboard focus-within, and open
@@ -142,7 +144,7 @@ export function HeaderPrimaryNavigationEntry({
                         className={cx("site-header__panel-link", childActive && "is-current")}
                       >
                         <span className="site-header__panel-icon" aria-hidden="true">
-                          <ChildIcon size={16} strokeWidth={1.5} />
+                          <SpectrumDuotoneIcon icon={ChildIcon} domain={resolveSpectrumDomainForNav(childRole.accentTone)} size={16} variant="bare" />
                         </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5">

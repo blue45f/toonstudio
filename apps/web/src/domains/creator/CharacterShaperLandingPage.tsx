@@ -25,6 +25,7 @@ import {
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 // 캐릭터 셰이퍼 워크벤치 진입(/studio/assets/characters/new, /shaper 별칭).
 // 기본 진입과 예전 편집기 링크는 같은 Studio 원고에서 캐릭터를 만들고 배치한다.
@@ -111,6 +112,10 @@ export function CharacterShaperLandingPage() {
       <CharacterShaperLandingGuide />
       <CharacterShaperLandingFaq />
       <CharacterShaperLandingClosing editor={editor} />
+
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
+        <VibrantPageIdentityBanner pageId="character" compact activeStep={1} />
+      </div>
 
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         <details

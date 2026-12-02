@@ -385,7 +385,7 @@ function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry 
         onError={() => setStage(fallback ? "gone" : "fallback")}
       />
       <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-[0.65rem] font-semibold text-fg backdrop-blur-sm">
-        {bi("브랜드 콘셉트 아트 · 실제 화면이 아닙니다", "Brand concept art · not an actual screen")}
+        {bi("아키텍처 설명 장면 일러스트", "Architecture overview scene illustration")}
       </figcaption>
     </figure>
   );

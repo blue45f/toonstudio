@@ -73,7 +73,7 @@ export function StudioCanvasGuideUnderlay({
           <Shape
             listening={false}
             perfectDrawEnabled={false}
-            stroke="rgba(124, 92, 252, 0.24)"
+            stroke="rgba(37, 99, 235, 0.20)"
             strokeWidth={1 / effScale}
             sceneFunc={(context, shape) => {
               const numCols = Math.ceil(canvasWidth / gridSize);
@@ -97,7 +97,7 @@ export function StudioCanvasGuideUnderlay({
           <Shape
             listening={false}
             perfectDrawEnabled={false}
-            stroke="rgba(124, 92, 252, 0.46)"
+            stroke="rgba(37, 99, 235, 0.42)"
             strokeWidth={1.35 / effScale}
             sceneFunc={(context, shape) => {
               const numCols = Math.ceil(canvasWidth / gridSize);
@@ -473,21 +473,21 @@ export function StudioCanvasGuideOverlayLayers({
                     points={spacing.axis === "x"
                       ? [span.from, spacing.at, span.to, spacing.at]
                       : [spacing.at, span.from, spacing.at, span.to]}
-                    stroke="#8b5cf6"
+                    stroke="#2563eb"
                     strokeWidth={1.5 / effScale}
                   />
                   <Line
                     points={spacing.axis === "x"
                       ? [span.from, spacing.at - 5 / effScale, span.from, spacing.at + 5 / effScale]
                       : [spacing.at - 5 / effScale, span.from, spacing.at + 5 / effScale, span.from]}
-                    stroke="#8b5cf6"
+                    stroke="#2563eb"
                     strokeWidth={1.5 / effScale}
                   />
                   <Line
                     points={spacing.axis === "x"
                       ? [span.to, spacing.at - 5 / effScale, span.to, spacing.at + 5 / effScale]
                       : [spacing.at - 5 / effScale, span.to, spacing.at + 5 / effScale, span.to]}
-                    stroke="#8b5cf6"
+                    stroke="#2563eb"
                     strokeWidth={1.5 / effScale}
                   />
                   <KText
@@ -502,7 +502,7 @@ export function StudioCanvasGuideOverlayLayers({
                     text={`${Math.round(spacing.gap)}`}
                     fontSize={12 / effScale}
                     fontStyle="bold"
-                    fill="#8b5cf6"
+                    fill="#2563eb"
                   />
                 </Group>
               ))}
@@ -730,7 +730,7 @@ export function StudioCanvasGuideOverlayLayers({
                       symmetryCenterX + length * cos,
                       symmetryCenterY + length * sin,
                     ]}
-                    stroke="#a855f7"
+                    stroke="#0d9488"
                     strokeWidth={1 / effScale}
                     opacity={0.55}
                     listening={false}

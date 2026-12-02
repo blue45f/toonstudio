@@ -238,7 +238,7 @@ export function HelpCenterPage() {
           "메뉴 이름을 몰라도 괜찮아요. 하고 싶은 일이나 문제를 검색하면 관련 기능과 안내로 이어 드려요.",
           "You do not need to know the menu name. Search for a task or problem and jump to the right feature or guide.",
         )}
-        aside={<SitePageArt kind="learn" caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Brand concept art · not an editor capture")} />}
+        aside={<SitePageArt kind="learn" caption={bt("도움말·작업 안내 아틀리에 일러스트", "Help center workflow guide illustration")} />}
         asideClassName="hidden lg:block"
       >
         <label

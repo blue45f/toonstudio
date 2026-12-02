@@ -22,6 +22,8 @@ import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
 import { ToonStudioWordmark } from "./toonstudio-brand";
 import { resolvePageRoleJourney } from "./workspace/page-role-journey-map";
+import { SpectrumDuotoneIcon } from "./ui/SpectrumDuotoneIcon";
+import { resolveSpectrumDomainForNav } from "./ui/spectrum-duotone-domain";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
@@ -373,7 +375,9 @@ export function MobileHeaderNavigation({
                 active ? "text-fg" : "text-fg-3 hover:text-fg-2"
               );
               const content = <>
-                <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center"><Icon size={22} strokeWidth={1.75} aria-hidden="true" /></span>
+                <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center">
+                  <SpectrumDuotoneIcon icon={Icon} domain={resolveSpectrumDomainForNav(tabRole.accentTone)} size={22} strokeWidth={1.75} variant="bare" />
+                </span>
                 <span className="min-w-0 max-w-full truncate text-[11px] leading-tight">{label}</span>
               </>;
               return item.id === "all-menu" && onOpenMenu ? <button

@@ -218,7 +218,7 @@ describe("PageMotionExplainerBanner", () => {
     expect(PAGE_INTRO_GUIDE_HEIGHT).toBe(540);
     expect(PAGE_INTRO_GUIDE_FPS).toBe(30);
     expect(PAGE_INTRO_GUIDE_DURATION_FRAMES).toBe(120);
-    expect(PAGE_INTRO_GUIDE_PRESET_LIST).toHaveLength(6);
+    expect(PAGE_INTRO_GUIDE_PRESET_LIST).toHaveLength(8);
 
     const publicDir = join(process.cwd(), "apps/web/public");
     for (const preset of PAGE_INTRO_GUIDE_PRESET_LIST) {
@@ -231,6 +231,10 @@ describe("PageMotionExplainerBanner", () => {
       "brand/page-guides/multi-device-watch.mp4",
       "brand/page-guides/studio-manual.mp4",
       "brand/page-guides/benchmarks-verify.mp4",
+      "brand/page-guides/bg3d-staging.mp4",
+      "brand/page-guides/story-discover.mp4",
+      "brand/page-guides/market-browse.mp4",
+      "brand/page-guides/ranking-charts.mp4",
     ];
     for (const relPath of shippedHubClips) {
       const fullPath = join(publicDir, relPath);

@@ -15,6 +15,8 @@ const PRESET_TARGETS = [
   { presetId: "benchmarks-verify", outputFileName: "benchmarks-verify.mp4" },
   { presetId: "bg3d-staging", outputFileName: "bg3d-staging.mp4" },
   { presetId: "story-discover", outputFileName: "story-discover.mp4" },
+  { presetId: "market-browse", outputFileName: "market-browse.mp4" },
+  { presetId: "ranking-charts", outputFileName: "ranking-charts.mp4" },
 ];
 
 const requestedFilter = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));

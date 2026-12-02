@@ -93,7 +93,7 @@ const DEMO_SLOP_DIRECTIONS: readonly SlopDirectionVector[] = Object.freeze([
 ]);
 
 const DEFAULT_DRAFT_COPY =
-  "정말 훌륭한 질문입니다. 이 기능은 작가가 선화를 빠르게 정리하는 것을 가능하게 합니다. 또한 원활한 워크플로우를 보장합니다.";
+  "정말 훌륭한 질문입니다. 이 기능은 작가가 선화를 빠르게 정리하는 것이 중요합니다. 또한 네온 그라데이션을 덜어내고 바로 적용됩니다.";
 
 const SVG_OKLCH = Object.freeze({
   canvas: "var(--color-canvas, oklch(0.97 0.008 82))",

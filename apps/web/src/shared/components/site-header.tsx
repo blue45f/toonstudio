@@ -249,6 +249,8 @@ export function SiteHeader({
 
             {authMenuSlot}
 
+            <span data-site-menu-music-enabled="true" className="hidden shrink-0 rounded-full border border-line bg-card/85 px-2.5 py-1 text-xs font-medium text-fg-2 min-[1180px]:inline-flex">{bi("음악 켜짐", "Music enabled")}</span>
+
             <button
               ref={triggerRef}
               type="button"
@@ -261,7 +263,6 @@ export function SiteHeader({
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
               <span className="sr-only min-[1180px]:not-sr-only">
                 <span className="block">{t("nav.allMenu")}{menuOpen && <span className="sr-only"> {t("common.close")}</span>}</span>
-                <span data-site-menu-music-enabled="true">{bi("음악 켜짐", "Music enabled")}</span>
               </span>
             </button>
           </div>

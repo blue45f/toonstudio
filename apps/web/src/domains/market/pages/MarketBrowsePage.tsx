@@ -47,6 +47,7 @@ import {
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
+import { MarketBrowseGuideSection, MarketCatalogEyebrowBadge } from "../components/MarketBrowseGuideSection";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -314,10 +315,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           <Container size="wide" className="py-5 sm:py-8">
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-8">
             <div data-ink-enter="rise">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
-                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                {t("소재 카탈로그", "Asset catalog")}
-              </p>
+              <MarketCatalogEyebrowBadge label={t("소재 카탈로그", "Asset catalog")} />
               <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
                 {pageTitle}
               </h1>
@@ -772,6 +770,9 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </nav>
             </div>
           </details>
+        ) : null}
+        {!embedded ? (
+          <MarketBrowseGuideSection locale={t("ko", "en") === "en" ? "en" : "ko"} t={t} />
         ) : null}
         <MarketRecentlyViewedStrip className="mt-8" />
         <MarketCompareShelf />

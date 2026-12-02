@@ -11,6 +11,7 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverCard } from "@/shared/components/cover-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { RankingBoard } from "@/shared/components/ranking-board";
 import { RankingMethod } from "@/shared/components/ranking-method";
 import { ScoreBreakdown } from "@/shared/components/score-breakdown";
@@ -271,13 +272,43 @@ export function RankingPage() {
   return (
     <PageEntrance variant="slide">
     <Container size="wide" className="ranking-page-layout py-6 sm:py-8">
-      <div className="ranking-page-heading-wrap mb-5">
-        <header className="min-w-0">
+      <div className="ranking-page-heading-wrap mb-5 flex flex-wrap items-start justify-between gap-4">
+        <header className="min-w-0 flex-1">
           <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
             {tx("통합 랭킹")}
           </h1>
           <p className="mt-4 text-sm text-fg-2">{bt("여덟 가지 관점으로 작품을 찾아보세요.", "Find stories from eight perspectives.")}</p>
         </header>
+        <div
+          aria-hidden="true"
+          data-testid="ranking-hero-emblem-strip"
+          className="atelier-stage-3d hidden shrink-0 items-center gap-2 rounded-xl border border-line/70 bg-card/85 px-3 py-2 sm:inline-flex"
+        >
+          <img
+            src="/assets/studio/vibrant-sprites/emblem-benchmark.webp"
+            alt=""
+            width={32}
+            height={32}
+            decoding="async"
+            className="atelier-depth-front size-8 rounded-lg object-contain"
+          />
+          <img
+            src="/brand/luminous-atelier-20261114/icon-nav-discover-cuts.webp"
+            alt=""
+            width={28}
+            height={28}
+            decoding="async"
+            className="size-7 rounded-md border border-line/60 object-cover"
+          />
+          <img
+            src="/brand/luminous-atelier-20261114/scene-market-discover-aurora.webp"
+            alt=""
+            width={52}
+            height={28}
+            decoding="async"
+            className="h-7 w-[3.25rem] rounded-md border border-line/60 object-cover"
+          />
+        </div>
       </div>
 
       <section id="ranking-board" aria-labelledby="ranking-board-title">
@@ -285,6 +316,47 @@ export function RankingPage() {
         <RankingTopThreeSpotlight items={topItems} axis={axis} axisKey={`${axis}-${platform}`} />
         <RankingBoard initialAxis={axis} initialPlatform={platform} />
       </section>
+
+      <div className="my-6">
+        <PageMotionExplainerBanner
+          id="ranking-guide"
+          locale={bt("ko", "en") === "en" ? "en" : "ko"}
+          domain="3d"
+          kicker={bt("4초 랭킹 가이드", "4s Ranking Guide")}
+          heading={bt(
+            "여덟 관점으로 순위 근거를 읽고 후보를 비교하세요",
+            "Read ranking signals transparently across eight perspectives",
+          )}
+          summary={bt(
+            "실시간 인기부터 완결·신작까지 기준을 전환하고, 두 작품 비교로 다음 정주행이나 창작 참고작을 고릅니다.",
+            "Switch views from live momentum to completed gems and inspect score breakdowns before jumping in.",
+          )}
+          steps={[
+            {
+              id: "ranking-axes",
+              label: bt("관점 전환", "Switch views"),
+              detail: bt("인기·급상승·완결·자유 연재 여덟 축을 한눈에 전환해요.", "Switch across eight views including popular, rising, and completed."),
+              previewTimeSec: 0,
+            },
+            {
+              id: "ranking-why",
+              label: bt("근거 확인", "See signals"),
+              detail: bt("상위 카드의 ‘왜 이 순위?’에서 조회·완독 분포를 열어요.", "Expand ‘Why this rank?’ on top cards to inspect signal balance."),
+              previewTimeSec: 1.4,
+            },
+            {
+              id: "ranking-compare",
+              label: bt("비교·탐색", "Compare"),
+              detail: bt("후보 작품 두 편을 나란히 비교하거나 장르 필터로 이어가요.", "Compare two titles side by side or refine with genre filters."),
+              previewTimeSec: 2.8,
+            },
+          ]}
+          cta={{ label: bt("조건으로 더 찾기", "Explore by filters"), href: "/explore" }}
+          videoSrc="/brand/page-guides/ranking-charts.mp4"
+          posterSrc="/brand/atelier-editorial/city-of-gray-alley-panel.webp"
+          posterAlt={bt("여덟 가지 랭킹 기준과 근거 지표를 살펴보는 아틀리에 안내 화면", "Atelier guide illustrating eight ranking perspectives and signal cards")}
+        />
+      </div>
 
       <SiteDisclosure
         className="ranking-page-support"

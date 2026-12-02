@@ -2,7 +2,7 @@ import { useStudioLiveOilUnderlay } from "./use-studio-live-oil-underlay";
 import { useStudioLayerImageSmoothing } from "./use-studio-layer-image-smoothing";
 import { createStudioSkiaCameraSource } from "../render/studio-skia-camera-source";
 import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presentation-fence";
-import { Profiler, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
+import { Profiler, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
 import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore";
 
 import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
@@ -116,6 +116,7 @@ export function StudioCanvasViewportStageHost({
     webtoonGuides,
     stableHandlers,
   } = viewport;
+  const bgLayerRef = useRef<ComponentRef<typeof Layer> | null>(null);
   const mainLayerRef = viewport.mainLayerRef as RefObject<ComponentRef<typeof Layer> | null>;
   const stageRef = viewport.stageRef as RefObject<ComponentRef<typeof Stage> | null>;
   const trRef = viewport.trRef as StudioCanvasSelectionDecorationsContext["trRef"];
@@ -210,6 +211,7 @@ export function StudioCanvasViewportStageHost({
     gpuEnabled: live.velloDocumentSurfaceEnabled, elements,
   });
 
+  useStudioLayerImageSmoothing(bgLayerRef, effScale, canvasH);
   useStudioLayerImageSmoothing(mainLayerRef, effScale, canvasH);
 
   // A terminal draft belongs to exactly one page/master surface. The draft node also filters by
@@ -674,7 +676,7 @@ export function StudioCanvasViewportStageHost({
           >
             {/* 배경 전용 레이어 — 지우개(destination-out)는 위 콘텐츠 레이어만 지우므로 배경은 보존된다.
                 (다크 테마에서 지운 자리로 페이지가 비쳐 검정으로 보이던 문제 해결) */}
-            <Layer listening={true}>
+            <Layer ref={bgLayerRef} listening={true}>
               <Rect
                 name="bg"
                 x={0}

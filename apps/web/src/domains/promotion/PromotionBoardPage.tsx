@@ -153,7 +153,7 @@ export function PromotionBoardPage() {
           <span className="pc-hero-scrim" />
         </div>
         <p className="pc-hero-caption">
-          {bt("브랜드 콘셉트 아트 · 실제 화면이 아닙니다", "Brand concept art · not an actual screen")}
+          {bt("작품 홍보 · 신작 스포트라이트 일러스트", "Story showcase & debut spotlight illustration")}
         </p>
         <div>
           <p className="pc-eyebrow"><Sparkles size={16} aria-hidden="true" /> TOONSTUDIO · CREATOR SPOTLIGHT</p>

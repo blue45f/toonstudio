@@ -145,7 +145,7 @@ export function VibrantPageIdentityBanner({
         >
           <div
             ref={stageRef}
-            className="vp-emblem-stage vp-specular-sheen"
+            className="vp-emblem-stage vp-specular-sheen atelier-stage-3d atelier-depth-front"
             data-emblem-alt={emblemDescription}
             onPointerMove={handleStagePointerMove}
             onPointerLeave={handleStagePointerLeave}

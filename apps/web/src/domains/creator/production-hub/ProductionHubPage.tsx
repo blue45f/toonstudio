@@ -110,7 +110,7 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
           </div>
           <SitePageArt
             kind="recovery"
-            caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Brand concept art · not an editor capture")}
+            caption={bt("회차 일정·원고 검수 협업 아틀리에 일러스트", "Episode schedule and review atelier illustration")}
           />
         </div>
       </div>

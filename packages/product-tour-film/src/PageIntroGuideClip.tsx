@@ -22,7 +22,9 @@ export type PageIntroGuidePresetId =
   | "integrations-mcp"
   | "benchmarks-verify"
   | "multi-device-watch"
-  | "story-discover";
+  | "story-discover"
+  | "market-browse"
+  | "ranking-charts";
 
 export interface PageIntroGuideStep {
   readonly label: string;
@@ -155,6 +157,38 @@ export const PAGE_INTRO_GUIDE_PRESETS: Readonly<Record<PageIntroGuidePresetId, P
       { label: "03 · 캔버스 이동", detail: "정리한 대사를 말풍선으로 연결" },
     ],
   },
+  "market-browse": {
+    id: "market-browse",
+    outputFileName: "market-browse.mp4",
+    route: "/market/browse",
+    eyebrow: "RIGHTS-CHECKED ASSET MARKET",
+    title: "상업용 브러시·3D 소재를\n권리 확인 뒤 원고에 바로 장착",
+    summary: "문장형 검색과 라이선스 필터, 내 원고 톤 호환성까지 한 흐름으로 점검합니다.",
+    imageSrc: "brand/luminous-atelier-20261114/scene-market-discover-aurora.webp",
+    accentColor: "#1F5A45",
+    accentSoft: "#E6F2EC",
+    steps: [
+      { label: "01 · 권리 필터", detail: "상업용·CC0·No-AI 여부 우선 확인" },
+      { label: "02 · 원고 맞춤", detail: "Fit Lab으로 화풍·선 굵기 비교" },
+      { label: "03 · 스튜디오 장착", detail: "브러시·소재 보관함에 즉시 연결" },
+    ],
+  },
+  "ranking-charts": {
+    id: "ranking-charts",
+    outputFileName: "ranking-charts.mp4",
+    route: "/ranking",
+    eyebrow: "8-AXIS DISCOVERY RANKING",
+    title: "실시간 인기부터 완결·신작까지\n여덟 관점으로 작품을 비교",
+    summary: "조회·완독·별점 분포를 투명하게 확인하고 바로 다음 연재 후보를 찾습니다.",
+    imageSrc: "brand/atelier-editorial/city-of-gray-alley-panel.webp",
+    accentColor: "#1E4B68",
+    accentSoft: "#E6EFF5",
+    steps: [
+      { label: "01 · 여덟 관점", detail: "인기·급상승·완결·자유연재 전환" },
+      { label: "02 · 산식 공개", detail: "왜 이 순위인지 근거 지표 바로 보기" },
+      { label: "03 · 탐색 연결", detail: "두 작품 비교·내 서재로 바로 이동" },
+    ],
+  },
 };
 
 export const PAGE_INTRO_GUIDE_PRESET_LIST: readonly PageIntroGuidePreset[] = [
@@ -164,6 +198,8 @@ export const PAGE_INTRO_GUIDE_PRESET_LIST: readonly PageIntroGuidePreset[] = [
   PAGE_INTRO_GUIDE_PRESETS["benchmarks-verify"],
   PAGE_INTRO_GUIDE_PRESETS["multi-device-watch"],
   PAGE_INTRO_GUIDE_PRESETS["story-discover"],
+  PAGE_INTRO_GUIDE_PRESETS["market-browse"],
+  PAGE_INTRO_GUIDE_PRESETS["ranking-charts"],
 ];
 
 export interface PageIntroGuideClipProps {
@@ -406,7 +442,7 @@ function TimelineFooterBar({ accentColor }: { readonly accentColor: string }) {
 
 /**
  * 960×540 · 4초 무음 에디토리얼 페이지 인트로 가이드 컴포지션.
- * 6개 허브 프리셋(`PAGE_INTRO_GUIDE_PRESETS`)을 파라미터로 주입해 결정론적으로 렌더링한다.
+ * 8개 허브 프리셋(`PAGE_INTRO_GUIDE_PRESETS`)을 파라미터로 주입해 결정론적으로 렌더링한다.
  */
 export function PageIntroGuideClip({
   presetId = "studio-drawing",

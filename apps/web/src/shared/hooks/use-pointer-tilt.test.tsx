@@ -7,8 +7,23 @@ import { usePointerTilt } from "./use-pointer-tilt";
 let reducedMotion = false;
 let finePointer = true;
 
-function TiltHarness({ maxTilt = 6, disabled = false }: { readonly maxTilt?: number; readonly disabled?: boolean }) {
-  const tilt = usePointerTilt<HTMLDivElement>({ maxTilt, disabled });
+function TiltHarness({
+  maxTilt = 6,
+  disabled = false,
+  perspectivePx,
+  enableSpecularRim,
+}: {
+  readonly maxTilt?: number;
+  readonly disabled?: boolean;
+  readonly perspectivePx?: number;
+  readonly enableSpecularRim?: boolean;
+}) {
+  const tilt = usePointerTilt<HTMLDivElement>({
+    maxTilt,
+    disabled,
+    perspectivePx,
+    enableSpecularRim,
+  });
   return (
     <div
       ref={tilt.ref}
@@ -115,5 +130,17 @@ describe("usePointerTilt", () => {
     rerender(<TiltHarness maxTilt={6} disabled={true} />);
     expect(box.style.getPropertyValue("--tilt-rx")).toBe("0deg");
     expect(box.style.getPropertyValue("--tilt-ry")).toBe("0deg");
+  });
+
+  it("perspectivePx와 enableSpecularRim=false 옵션을 하위 호환 형태로 반영한다", () => {
+    render(<TiltHarness maxTilt={4} perspectivePx={1100} enableSpecularRim={false} />);
+    const box = screen.getByTestId("tilt-box");
+    stubBoxRect(box);
+
+    fireEvent.pointerMove(box, { clientX: 150, clientY: 25, pointerType: "mouse" });
+    expect(box.style.getPropertyValue("--stage-perspective")).toBe("1100px");
+    expect(box.dataset.specularRim).toBe("false");
+    expect(box.style.getPropertyValue("--sheen-x")).toBe("");
+    expect(box.style.getPropertyValue("--sheen-y")).toBe("");
   });
 });

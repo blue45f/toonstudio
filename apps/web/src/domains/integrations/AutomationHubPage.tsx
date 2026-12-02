@@ -124,7 +124,7 @@ export function AutomationHubPage() {
       description={ko
         ? "제작 이벤트를 일정, 회의, 파일, 업무, 알림, 게시, 서명 작업과 이어요. 켜기 전에 서버가 공급자 기능과 운영 설정을 검증해요."
         : "Connect production events to calendar, meeting, file, task, notification, publishing and signing actions. Provider capability is validated before activation."}
-      art={{ kind: "ai", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen" }}
+      art={{ kind: "ai", caption: ko ? "자동화 파이프라인 흐름 아틀리에 일러스트" : "Automation pipeline workflow illustration" }}
     >
       {!definition || !catalog ? (
         loadError ? (

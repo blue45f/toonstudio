@@ -25,6 +25,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { SiteStepList } from "@/domains/legal/public/site-step-list";
 import { Container, Section } from "@/shared/components/section";
@@ -354,9 +355,41 @@ export function DiscoverHubPage() {
       <div className="discover-hub-hero" data-has-spotlight={showSpotlight ? "true" : "false"}>
         <div className="discover-hub-intro">
       <header className="discover-hub-header" aria-labelledby="discover-title">
-        <h1 id="discover-title" data-ink="line" className="discover-hub-title font-semibold tracking-tight text-fg">
-          {bt("다음 이야기를 찾아요", "Find your next story")}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 id="discover-title" data-ink="line" className="discover-hub-title font-semibold tracking-tight text-fg">
+            {bt("다음 이야기를 찾아요", "Find your next story")}
+          </h1>
+          <div
+            aria-hidden="true"
+            data-testid="discover-hero-emblem-strip"
+            className="atelier-stage-3d hidden shrink-0 items-center gap-2 rounded-xl border border-line/70 bg-card/85 px-2.5 py-1.5 sm:inline-flex"
+          >
+            <img
+              src="/assets/studio/vibrant-sprites/emblem-discover.webp"
+              alt=""
+              width={28}
+              height={28}
+              decoding="async"
+              className="atelier-depth-front size-7 rounded-lg object-contain"
+            />
+            <img
+              src="/brand/luminous-atelier-20261114/icon-nav-discover-cuts.webp"
+              alt=""
+              width={26}
+              height={26}
+              decoding="async"
+              className="size-6.5 rounded-md border border-line/60 object-cover"
+            />
+            <img
+              src="/brand/luminous-atelier-20261114/scene-market-discover-aurora.webp"
+              alt=""
+              width={48}
+              height={28}
+              decoding="async"
+              className="h-7 w-12 rounded-md border border-line/60 object-cover"
+            />
+          </div>
+        </div>
         <div className="discover-hub-search">
         <form onSubmit={submit} role="search" className="discover-hub-search-form grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
           <label className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[10px] border border-line-strong bg-card px-3.5 transition-colors duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 motion-reduce:transition-none">
@@ -512,6 +545,47 @@ export function DiscoverHubPage() {
           </Suspense>
         </div>
       </section>
+
+      <div className="mt-8">
+        <PageMotionExplainerBanner
+          id="discover-story-guide"
+          locale={bt("ko", "en") === "en" ? "en" : "ko"}
+          domain="market"
+          kicker={bt("4초 탐색 가이드", "4s Discovery Guide")}
+          heading={bt(
+            "취향 탐색에서 창작 콘티까지 한 흐름으로",
+            "Move smoothly from story discovery to your first episode draft",
+          )}
+          summary={bt(
+            "정기 연재·자유 연재·숏폼 컷츠로 작품을 고른 뒤, 마음에 남은 장면을 내 원고 기획으로 바로 잇습니다.",
+            "Browse originals, indie picks, and short cuts, then turn memorable scenes directly into your story setup.",
+          )}
+          steps={[
+            {
+              id: "discover-search",
+              label: bt("작품·취향 찾기", "Find picks"),
+              detail: bt("검색·장르·연재 트랙으로 취향에 맞는 작품을 좁혀요.", "Narrow candidates by search, genre, and release track."),
+              previewTimeSec: 0,
+            },
+            {
+              id: "discover-compare",
+              label: bt("지표·레퍼런스", "Compare cues"),
+              detail: bt("랭킹·비교·리서치 데스크로 연출 포인트를 정리해요.", "Study pacing cues through rankings, comparisons, and research."),
+              previewTimeSec: 1.4,
+            },
+            {
+              id: "discover-create",
+              label: bt("첫 화 시작", "Start episode"),
+              detail: bt("정리한 영감을 바로 새 원고 콘티와 말풍선으로 연결해요.", "Open a fresh manuscript and turn those cues into scenes."),
+              previewTimeSec: 2.8,
+            },
+          ]}
+          cta={{ label: bt("작품 기획 시작", "Start story setup"), href: "/create?lane=idea" }}
+          videoSrc="/brand/page-guides/story-discover.mp4"
+          posterSrc="/brand/atelier-editorial/story-world-gallery.webp"
+          posterAlt={bt("이야기와 세계관 메모를 컷 콘티로 연결하는 아틀리에 안내 화면", "Atelier guide connecting story notes into comic scenes")}
+        />
+      </div>
 
       {/* 하단 보조 영역은 실용 도구 2개(기억으로 찾기 · 더 많은 탐색 도구)로 통합해 스크롤 피로를 줄인다. */}
       <Section

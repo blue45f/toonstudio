@@ -19,6 +19,8 @@ import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+import { SpectrumDuotoneIcon } from "@/shared/components/ui/SpectrumDuotoneIcon";
+import { resolveSpectrumDomainForNav } from "@/shared/components/ui/spectrum-duotone-domain";
 
 import {
   SITE_NAVIGATION_ITEMS,
@@ -41,12 +43,25 @@ const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
   personal: FolderOpen,
 };
 
+const MENU_GROUP_WEBP_BADGE: Readonly<Partial<Record<string, string>>> = {
+  discover: "/brand/luminous-atelier-20261114/icon-nav-discover-cuts.webp",
+  create: "/brand/toonstudio-premium-icons/projects.webp",
+  grow: "/brand/toonstudio-premium-icons/settings.webp",
+  connect: "/brand/luminous-atelier-20261114/icon-nav-learn-collab.webp",
+  personal: "/brand/toonstudio-premium-icons/home.webp",
+};
+
 /** 같은 목적은 전체 메뉴와 사이트맵에서 같은 선 아이콘으로 일관되게 표현한다. */
 export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGroup }) {
   const Icon = TASK_PICTOGRAMS[group.id] ?? LayoutGrid;
   return (
     <span className="site-purpose-graphic" aria-hidden="true">
-      <Icon size={20} strokeWidth={1.6} />
+      <SpectrumDuotoneIcon
+        icon={Icon}
+        domain={resolveSpectrumDomainForNav(group.id)}
+        size={20}
+        strokeWidth={1.6}
+      />
     </span>
   );
 }
@@ -122,7 +137,13 @@ export function SiteMenuDestinations({
             const Icon = item.icon;
             return <li key={item.id}>
               <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
-                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+                <SpectrumDuotoneIcon
+                  icon={Icon}
+                  domain={resolveSpectrumDomainForNav(item.kind)}
+                  size={19}
+                  strokeWidth={1.7}
+                  variant="bare"
+                />
                 <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
                 <ChevronRight size={16} aria-hidden="true" />
               </Link>
@@ -144,7 +165,12 @@ export function SiteMenuDestinations({
               aria-current={isActive(item.href, true) ? "page" : undefined}
               className={index === 0 ? "site-menu-actions__create" : "site-menu-actions__projects"}
             >
-              <Icon size={21} aria-hidden="true" />
+              <SpectrumDuotoneIcon
+                icon={Icon}
+                domain={resolveSpectrumDomainForNav(item.kind)}
+                size={21}
+                variant="bare"
+              />
               <span>{siteNavigationText(item.label, locale)}</span>
               <ArrowRight size={17} aria-hidden="true" />
             </Link>;
@@ -174,6 +200,18 @@ export function SiteMenuDestinations({
               >
                 <SitePurposeGraphic group={group} />
                 <span className="site-menu-task__copy"><strong>{label}</strong><small>{siteNavigationText(group.description, locale)}</small></span>
+                {MENU_GROUP_WEBP_BADGE[group.id] ? (
+                  <img
+                    src={MENU_GROUP_WEBP_BADGE[group.id]}
+                    alt=""
+                    aria-hidden="true"
+                    width={22}
+                    height={22}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-5.5 shrink-0 rounded-md border border-line/70 object-cover"
+                  />
+                ) : null}
                 {group.id === contextualGroupId ? <span className="site-menu-group__current">{bt("현재", "Current")}</span> : null}
                 <ChevronDown size={18} className="site-menu-group__chevron" aria-hidden="true" />
               </summary>
@@ -189,7 +227,12 @@ export function SiteMenuDestinations({
                         aria-current={isActive(item.href, item.exact) ? "page" : undefined}
                         className="site-menu-task__sublink"
                       >
-                        <Icon size={17} aria-hidden="true" /><span>{itemLabel}</span>
+                        <SpectrumDuotoneIcon
+                          icon={Icon}
+                          domain={resolveSpectrumDomainForNav(item.kind)}
+                          size={17}
+                          variant="bare"
+                        /><span>{itemLabel}</span>
                       </Link>
                     </li>;
                   })}

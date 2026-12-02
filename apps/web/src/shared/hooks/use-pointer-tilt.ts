@@ -7,6 +7,10 @@ export interface UsePointerTiltOptions {
   readonly disabled?: boolean;
   /** 터치 기기 탭 다운 시 적용할 미세 침강 비율(0~1). 기본 0.45. */
   readonly touchTiltRatio?: number;
+  /** 3D 원근 거리(px). 설정 시 `--stage-perspective` CSS 변수를 주입한다. */
+  readonly perspectivePx?: number;
+  /** 포인터 위치 기반 스페큘러 림 광택(`--sheen-x`/`--sheen-y`) 활성화 여부. 기본 true. */
+  readonly enableSpecularRim?: boolean;
 }
 
 export interface PointerTiltBinding<T extends HTMLElement> {
@@ -22,40 +26,65 @@ export interface PointerTiltBinding<T extends HTMLElement> {
   readonly reset: () => void;
 }
 
-function isMotionBlockedByEnvironment(): boolean {
-  if (typeof window === "undefined") return true;
-  if (typeof document !== "undefined") {
-    const theme = document.documentElement.getAttribute("data-design-theme");
-    if (theme === "contrast") return true;
-  }
-  if (typeof window.matchMedia !== "function") return false;
-  try {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-    if (window.matchMedia("(forced-colors: active)").matches) return true;
-  } catch {
-    return false;
-  }
-  return false;
-}
-
-function supportsFineHover(): boolean {
+function matchesMedia(query: string): boolean {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
   try {
-    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    return window.matchMedia(query).matches;
   } catch {
     return false;
   }
 }
 
-function resetTiltVariables(element: HTMLElement | null): void {
-  if (!element) return;
-  element.dataset.tiltActive = "false";
-  element.style.setProperty("--tilt-rx", "0deg");
-  element.style.setProperty("--tilt-ry", "0deg");
-  element.style.setProperty("--sheen-x", "50%");
-  element.style.setProperty("--sheen-y", "50%");
-  element.style.setProperty("--stage-px", "0");
-  element.style.setProperty("--stage-py", "0");
+function isMotionBlockedByEnvironment(): boolean {
+  if (typeof window === "undefined") return true;
+  if (typeof document !== "undefined" && document.documentElement.getAttribute("data-design-theme") === "contrast") {
+    return true;
+  }
+  return matchesMedia("(prefers-reduced-motion: reduce)") || matchesMedia("(forced-colors: active)");
+}
+
+const supportsFineHover = (): boolean => matchesMedia("(hover: hover) and (pointer: fine)");
+
+function writeTiltVariables(
+  el: HTMLElement | null,
+  active: boolean,
+  rx: number,
+  ry: number,
+  xPct: string | null,
+  yPct: string | null,
+  px: string,
+  py: string,
+  rim = true,
+  perspective?: number,
+): void {
+  if (!el) return;
+  const s = el.style;
+  const set = (k: string, v: string) => s.setProperty(k, v);
+  el.dataset.tiltActive = String(active);
+  el.dataset.specularRim = String(rim);
+  set("--tilt-rx", active ? `${rx.toFixed(2)}deg` : "0deg");
+  set("--tilt-ry", active ? `${ry.toFixed(2)}deg` : "0deg");
+  if (rim && xPct && yPct) {
+    set("--sheen-x", xPct);
+    set("--sheen-y", yPct);
+  } else {
+    s.removeProperty("--sheen-x");
+    s.removeProperty("--sheen-y");
+  }
+  if (typeof perspective === "number" && Number.isFinite(perspective) && perspective > 0) {
+    set("--stage-perspective", `${Math.round(perspective)}px`);
+  }
+  set("--stage-px", px);
+  set("--stage-py", py);
+}
+
+function canTrackHoverTilt(disabled: boolean, pointerType: string): boolean {
+  return !disabled && pointerType !== "touch" && !isMotionBlockedByEnvironment() && supportsFineHover();
+}
+
+function readTiltRect(element: HTMLElement): DOMRect | null {
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 ? rect : null;
 }
 
 function clampUnit(value: number): number {
@@ -70,7 +99,13 @@ function clampUnit(value: number): number {
 export function usePointerTilt<T extends HTMLElement = HTMLDivElement>(
   options: UsePointerTiltOptions = {},
 ): PointerTiltBinding<T> {
-  const { maxTilt = 6, disabled = false, touchTiltRatio = 0.45 } = options;
+  const {
+    maxTilt = 6,
+    disabled = false,
+    touchTiltRatio = 0.45,
+    perspectivePx,
+    enableSpecularRim = true,
+  } = options;
   const ref = useRef<T | null>(null);
   const rectRef = useRef<DOMRect | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -86,8 +121,8 @@ export function usePointerTilt<T extends HTMLElement = HTMLDivElement>(
   const reset = useCallback(() => {
     cancelPendingFrame();
     rectRef.current = null;
-    resetTiltVariables(ref.current);
-  }, [cancelPendingFrame]);
+    writeTiltVariables(ref.current, false, 0, 0, "50%", "50%", "0", "0", enableSpecularRim, perspectivePx);
+  }, [cancelPendingFrame, enableSpecularRim, perspectivePx]);
 
   useEffect(() => {
     if (disabled) reset();
@@ -104,28 +139,28 @@ export function usePointerTilt<T extends HTMLElement = HTMLDivElement>(
       const yRatio = clampUnit((clientY - rect.top) / rect.height);
       const nx = (xRatio - 0.5) * 2;
       const ny = (yRatio - 0.5) * 2;
-      const rx = -ny * maxTilt * tiltScale;
-      const ry = nx * maxTilt * tiltScale;
-
-      element.dataset.tiltActive = "true";
-      element.style.setProperty("--tilt-rx", `${rx.toFixed(2)}deg`);
-      element.style.setProperty("--tilt-ry", `${ry.toFixed(2)}deg`);
-      element.style.setProperty("--sheen-x", `${(xRatio * 100).toFixed(1)}%`);
-      element.style.setProperty("--sheen-y", `${(yRatio * 100).toFixed(1)}%`);
-      element.style.setProperty("--stage-px", nx.toFixed(3));
-      element.style.setProperty("--stage-py", ny.toFixed(3));
+      writeTiltVariables(
+        element,
+        true,
+        -ny * maxTilt * tiltScale,
+        nx * maxTilt * tiltScale,
+        `${(xRatio * 100).toFixed(1)}%`,
+        `${(yRatio * 100).toFixed(1)}%`,
+        nx.toFixed(3),
+        ny.toFixed(3),
+        enableSpecularRim,
+        perspectivePx,
+      );
     },
-    [maxTilt],
+    [enableSpecularRim, maxTilt, perspectivePx],
   );
 
   const onPointerEnter = useCallback(
     (event: ReactPointerEvent<T>) => {
-      if (disabled || event.pointerType === "touch" || isMotionBlockedByEnvironment() || !supportsFineHover()) {
-        return;
-      }
+      if (!canTrackHoverTilt(disabled, event.pointerType)) return;
       const element = ref.current ?? event.currentTarget;
-      const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      const rect = readTiltRect(element);
+      if (!rect) return;
       rectRef.current = rect;
       element.dataset.tiltActive = "true";
     },
@@ -136,39 +171,30 @@ export function usePointerTilt<T extends HTMLElement = HTMLDivElement>(
     (event: ReactPointerEvent<T>) => {
       if (disabled || event.pointerType !== "touch" || isMotionBlockedByEnvironment()) return;
       const element = ref.current ?? event.currentTarget;
-      const rect = element.getBoundingClientRect();
-      applyFromPoint(element, rect, event.clientX, event.clientY, touchTiltRatio);
+      applyFromPoint(element, element.getBoundingClientRect(), event.clientX, event.clientY, touchTiltRatio);
     },
     [applyFromPoint, disabled, touchTiltRatio],
   );
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<T>) => {
-      if (disabled || event.pointerType === "touch" || isMotionBlockedByEnvironment() || !supportsFineHover()) {
-        return;
-      }
+      if (!canTrackHoverTilt(disabled, event.pointerType)) return;
       const element = ref.current ?? event.currentTarget;
-      if (!rectRef.current) {
-        const rect = element.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        rectRef.current = rect;
-      }
+      rectRef.current ??= readTiltRect(element);
+      if (!rectRef.current) return;
       pointerRef.current = { x: event.clientX, y: event.clientY };
       if (frameRef.current !== null) return;
 
       if (typeof requestAnimationFrame !== "function") {
-        if (rectRef.current) {
-          applyFromPoint(element, rectRef.current, pointerRef.current.x, pointerRef.current.y, 1);
-        }
+        applyFromPoint(element, rectRef.current, pointerRef.current.x, pointerRef.current.y, 1);
         return;
       }
 
       frameRef.current = requestAnimationFrame(() => {
         frameRef.current = null;
-        const currentEl = ref.current;
-        const currentRect = rectRef.current;
-        if (!currentEl || !currentRect) return;
-        applyFromPoint(currentEl, currentRect, pointerRef.current.x, pointerRef.current.y, 1);
+        if (ref.current && rectRef.current) {
+          applyFromPoint(ref.current, rectRef.current, pointerRef.current.x, pointerRef.current.y, 1);
+        }
       });
     },
     [applyFromPoint, disabled],

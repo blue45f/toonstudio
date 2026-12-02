@@ -286,7 +286,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
       flowStep(3, "직접 체험", "Test live", "내 기기에서 바로 캔버스 열기", "Try live on your device", "/studio/new"),
     ],
     primaryCta: { label: bi("경쟁 도구 비교 보기", "Open Tool Benchmark"), href: "/compare/studio" },
-    mood: moodSpec("benchmark", 34, 274, "트로피 앰버", "Trophy Amber"),
+    mood: moodSpec("benchmark", 34, 198, "트로피 앰버", "Trophy Amber"),
   },
 
   "tech-lab": {

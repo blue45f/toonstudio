@@ -21,10 +21,10 @@ describe("IntegrationPage 헤더 아트 슬롯", () => {
   it("art를 넘긴 페이지는 헤더에 콘셉트 아트와 캡션을 렌더한다", () => {
     const { container } = renderPage({
       kind: "publish",
-      caption: "브랜드 콘셉트 아트 · 실제 화면이 아닙니다",
+      caption: "게시 센터 연동 아틀리에 일러스트",
     });
     expect(container.querySelector("figure")).not.toBeNull();
-    expect(screen.getByText("브랜드 콘셉트 아트 · 실제 화면이 아닙니다")).toBeTruthy();
+    expect(screen.getByText("게시 센터 연동 아틀리에 일러스트")).toBeTruthy();
     expect(container.querySelector('img[src*="publish"]')).not.toBeNull();
   });
 

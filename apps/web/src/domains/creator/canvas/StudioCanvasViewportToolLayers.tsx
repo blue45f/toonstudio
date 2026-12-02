@@ -468,7 +468,7 @@ export function StudioCanvasViewportToolLayers({
                   ref={filterMaskCursorRef as RefObject<Konva.Circle | null>}
                   visible={false}
                   radius={Math.max(1.5, filterMaskRadius)}
-                  stroke="#8b5cf6"
+                  stroke="#2563eb"
                   strokeWidth={1.25 / effScale}
                   dash={[3 / effScale, 3 / effScale]}
                   opacity={0.9}

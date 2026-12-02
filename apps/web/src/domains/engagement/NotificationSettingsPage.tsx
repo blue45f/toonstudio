@@ -218,7 +218,7 @@ export function NotificationSettingsPage() {
           <div className="hidden w-full max-w-sm shrink-0 lg:block">
             <SitePageArt
               kind="community"
-              caption="브랜드 콘셉트 아트 · 실제 화면이 아니에요"
+              caption="연재·작업 알림 설정 아틀리에 일러스트"
             />
           </div>
         </div>
