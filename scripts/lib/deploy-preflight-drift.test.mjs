@@ -85,6 +85,19 @@ describe("deploy-preflight-drift", () => {
       assert.equal(approvalReport.mode, "standing-approval");
       assert.equal(approvalReport.scopeAuthorized, true);
       assert.equal(approvalReport.staticApprovalValid, true);
+
+      for (const onpodScope of [
+        "onpod-core-api-image-deploy",
+        "onpod-core-api-plan-optimization",
+        "onpod-core-api-env-sync",
+      ]) {
+        const onpodReport = validateStandingApproval({
+          rootDir: DEFAULT_REPOSITORY_ROOT,
+          requiredScope: onpodScope,
+        });
+        assert.equal(onpodReport.ok, true, `${onpodScope}: ${onpodReport.issues.join("\n")}`);
+        assert.equal(onpodReport.scopeAuthorized, true, onpodScope);
+      }
     });
   });
 

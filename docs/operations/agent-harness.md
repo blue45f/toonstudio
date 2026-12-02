@@ -71,9 +71,9 @@ pnpm harness:verify -- --full
 
 ## 변경 범위 분류
 
-- 문서만 바뀌면 하네스·보안 검사를 유지하고 불필요한 전체 typecheck는 생략한다.
-- TS/TSX 또는 manifest가 바뀌면 typecheck를 실행한다.
-- 앱·패키지·아키텍처 설정이 바뀌면 architecture ratchet을 실행한다.
+- 문서만 바뀌면 하네스·보안 검사를 유지하고 불필요한 전체 typecheck는 생략한다(`verify-pre-push.sh`도 동일).
+- TS/TSX 변경 시 `apps/api/` 단독 변경은 `@webtoon-nest/api` typecheck, `apps/admin-web/` 단독 변경은 `typecheck:admin`, `deploy/cloudflare-realtime/` 단독 변경은 `typecheck:cloudflare-realtime`만 실행해 검증 대기 시간을 크게 줄인다. `apps/web/`, `packages/`, 루트 설정·manifest 변경 시 전체 `pnpm run typecheck`를 실행한다.
+- 앱·패키지·아키텍처 설정이 바뀌면 architecture ratchet을 실행한다(단, 정상 확장 폴더 `apps/api/**`·`packages/core/**`는 고정 파일 수 상한으로 막지 않고 경계·파일 크기·진입 그래프·퇴역 디렉터리 가드만 강제한다).
 - UI나 API 변경은 자동 게이트 외에도 관련 브라우저·통합 테스트가 필요하다고 결과에 표시한다.
 - 전체 저장소 보증과 운영 배포는 각각 `pnpm verify:push`, `DEPLOY.md`의 별도 절차다.
 

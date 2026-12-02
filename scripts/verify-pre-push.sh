@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# 푸시 검사는 문서만 바뀌거나 변경 목록이 비어 있어도 구조·타입 검사를 수행한다.
+# 푸시 검사는 빠른 구조·린트·시크릿 검사를 선행하고, 문서 전용 푸시는 전체 typecheck를 안전하게 생략한다.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -30,7 +30,30 @@ for check_pid in "$PID_ARCH" "$PID_LINT" "$PID_SECRET"; do
   wait "$check_pid" || quick_status=$?
 done
 [ "$quick_status" -eq 0 ] || exit "$quick_status"
-NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
+
+skip_typecheck=0
+if [ -n "$BASE" ]; then
+  CHANGED_FILES="$(git diff --name-only "$BASE...HEAD" || true)"
+  if [ -n "$CHANGED_FILES" ]; then
+    skip_typecheck=1
+    while IFS= read -r changed_path; do
+      [ -n "$changed_path" ] || continue
+      case "$changed_path" in
+        *.mts) skip_typecheck=0; break ;;
+        *.md|*.mdc|.gitmessage.ko|docs/*) ;;
+        *) skip_typecheck=0; break ;;
+      esac
+    done <<EOF
+$CHANGED_FILES
+EOF
+  fi
+fi
+
+if [ "$skip_typecheck" -eq 1 ]; then
+  echo "문서 전용 푸시로 전체 typecheck를 생략합니다."
+else
+  NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
+fi
 
 if [ -n "$BASE" ]; then
   node scripts/run-changed-unit-tests.mjs "--base=$BASE"

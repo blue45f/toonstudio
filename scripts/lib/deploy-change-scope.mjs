@@ -419,7 +419,7 @@ export function planSmartDeploySelection({ requestedOptions, scope, unknownScope
       });
     } else if (!requestedOptions.confirmOnpod) {
       warnings.push(
-        "Core API 변경이 감지되었으나 `--confirm-onpod`가 없어 상시 승인 범위인 GHCR 이미지 빌드(`--api-image`)만 예약합니다. 서울 onpod 반영까지 진행하려면 `--confirm-onpod`를 함께 지정하세요.",
+        "Core API 변경이 감지되었으나 `--confirm-onpod`가 없어 GHCR 이미지 빌드(`--api-image`)만 예약합니다. 서울 onpod 반영까지 자율 진행하려면 `--confirm-onpod` 안전 확인 플래그를 함께 지정하세요.",
       );
     }
   }
@@ -479,7 +479,7 @@ export function formatDeployScopeLines({
   if (recommended) {
     lines.push(`  권장 최소 배포 명령: ${recommended}`);
     if (scope.apiChanged) {
-      lines.push("  (서울 onpod 반영 필요 시 별도 승인 후 `--api-onpod --confirm-onpod` 추가)");
+      lines.push("  (서울 onpod 즉시 반영 시 상시 승인 범위 내에서 `--api-onpod --confirm-onpod` 추가)");
     }
   } else {
     lines.push("  권장 조치: 배포 불필요 — 운영 배포 대상(web·api·apex) 변경 없음 (Actions 분수·R2·GHCR 절약)");

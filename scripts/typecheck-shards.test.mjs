@@ -19,7 +19,7 @@ import {
   resolveRuntimeExecutionBudget,
   verifyInShards,
 } from "./typecheck-shards.mjs";
-import { loadFullProgram, runWorker, serializeDiagnostic } from "./typecheck-shards-worker.mjs";
+import { loadFullProgram, runWorker, serializeDiagnostic, verifyProgramInputsSnapshot } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -405,7 +405,7 @@ test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 C
     /--max-source-bytes/u);
 });
 
-test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 물리 메모리 72% 상한 내에서 워커 힙과 샤드 예산을 안전하게 확장한다", () => {
+test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 GC 스래싱을 피하는 8MiB 상한으로, 32GiB 로컬 16GiB 힙은 32MiB로 안전하게 확장한다", () => {
   const base = parseArguments(
     ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
     { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" },
@@ -415,7 +415,14 @@ test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 물리 메모리 
     totalMemoryBytes: 16 * 1024 ** 3,
   });
   assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
-  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+  assert.equal(runner16g.maxBytes, 8 * 1024 * 1024);
+
+  const local32g = resolveRuntimeExecutionBudget(base, {
+    env: { NODE_OPTIONS: "--max-old-space-size=16384" },
+    totalMemoryBytes: 32 * 1024 ** 3,
+  });
+  assert.equal(local32g.heapMb, 16384);
+  assert.equal(local32g.maxBytes, 32 * 1024 * 1024);
 
   // 7GiB 러너나 NODE_OPTIONS 상향이 없는 경우는 기존 8192MB·6MiB 예산을 유지한다.
   const runner7g = resolveRuntimeExecutionBudget(base, {
@@ -457,7 +464,7 @@ test("메모리 실패 발생 시 남은 큐 샤드도 즉시 안전한 절반 �
   ]);
 });
 
-test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·18MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
+test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·8MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
   const ciBase = parseArguments(
     ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
     { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "3145728" },
@@ -470,13 +477,77 @@ test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796
     totalMemoryBytes: 16 * 1024 ** 3,
   });
   assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
-  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+  assert.equal(runner16g.maxBytes, 8 * 1024 * 1024);
 
   const runner7g = resolveRuntimeExecutionBudget(ciBase, {
     env: { NODE_OPTIONS: "--max-old-space-size=12288" },
     totalMemoryBytes: 7 * 1024 ** 3,
   });
   assert.deepEqual(runner7g, ciBase);
+});
+
+test("fastPhases는 inventory-preflight 결합과 SHA-256 verify-snapshot으로 불필요한 전체 프로그램 재로드를 제거하면서도 1바이트 변경·신규 파일·변조를 fail-closed로 탐지한다", () => {
+  const context = fixture({
+    "entry.ts": 'import { ok } from "./lib"; export const n: number = ok;',
+    "lib.ts": "export const ok: number = 1;",
+  }, { skipLibCheck: true });
+  try {
+    const coldPhases = [];
+    const cold = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true },
+      (job) => {
+        coldPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.equal(cold.complete, true);
+    assert.deepEqual(cold.diagnostics, []);
+    assert.equal(coldPhases[0], "inventory-preflight");
+    assert.equal(coldPhases.at(-1), "verify-snapshot");
+    assert.ok(!coldPhases.includes("inventory"));
+    assert.ok(!coldPhases.includes("preflight"));
+    assert.equal(cold.phases.finalSnapshot.fastVerified, true);
+
+    // 1) 동일 입력 재실행은 전체 ts.createProgram 없이 verify-snapshot 1회만으로 완료 체크포인트 재사용
+    const warmPhases = [];
+    const warm = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true, resumeCheckpoint: cold },
+      (job) => {
+        warmPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.deepEqual(warmPhases, ["verify-snapshot"]);
+    assert.equal(warm.complete, true);
+    assert.equal(warm.cacheReuse?.mode, "complete");
+
+    // 2) 체크포인트 fingerprint 변조는 즉시 거부(matched: false)
+    assert.equal(
+      verifyProgramInputsSnapshot(context.project, context.root, cold.identity, "0".repeat(64)).matched,
+      false,
+    );
+
+    // 3) 1바이트 소스 변경 시 verify-snapshot이 즉시 불일치를 보고하고 전체 재검사로 전환
+    writeFileSync(join(context.root, "lib.ts"), 'export const ok: string = "broken";');
+    assert.equal(
+      verifyProgramInputsSnapshot(context.project, context.root, cold.identity, cold.fingerprint).matched,
+      false,
+    );
+    const afterEditPhases = [];
+    const afterEdit = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true, resumeCheckpoint: cold },
+      (job) => {
+        afterEditPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.equal(afterEditPhases[0], "verify-snapshot");
+    assert.equal(afterEditPhases[1], "inventory-preflight");
+    assert.equal(afterEdit.complete, true);
+    assert.ok(afterEdit.diagnostics.some((item) => item.code === 2322));
+  } finally {
+    context.dispose();
+  }
 });
 
 test("완료 체크포인트 재사용은 워커 coverage 누락·진단 변조·preflight 불허를 fail-closed로 거부한다", () => {

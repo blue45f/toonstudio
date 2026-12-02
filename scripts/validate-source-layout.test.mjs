@@ -36,22 +36,19 @@ test("미스테이징 이동과 신규 소스를 검사하고 무시된 산출�
   }
 });
 
-test("counts only direct Creator root files while counting all files for migration folders", () => {
+test("counts only direct Creator root files while counting all files for migration and retired folders", () => {
   const files = [
     "apps/web/src/domains/creator/RootPage.tsx",
     "apps/web/src/domains/creator/brush/Brush.ts",
     "apps/web/src/domains/admin/AdminPage.tsx",
     "apps/web/src/compat/router-link.tsx",
+    "apps/api/src/platform/database/migrations/0999_new_feature.sql",
+    "packages/core/src/new-helper.ts",
     ".qa/result.json",
   ];
   assert.deepEqual(measureSourceLayout(files), {
     creatorRootFiles: 1,
     webAdminFiles: 1,
-    apiServerFiles: 0,
-    apiHttpFiles: 0,
-    apiAdapterFiles: 0,
-    apiDatabaseFiles: 0,
-    packagesCoreFiles: 0,
     desktopSyncAgentFiles: 0,
     trackedQaFiles: 1,
     trackedArtifactFiles: 0,
@@ -73,6 +70,19 @@ test("counts only direct Creator root files while counting all files for migrati
     rootViteConfigFiles: 0,
     rootDrizzleConfigFiles: 0,
   });
+});
+
+test("정상 기능·마이그레이션 확장 폴더(apps/api, packages/core) 증가는 레이아웃 오류로 오탐하지 않는다", () => {
+  const files = [
+    "apps/api/src/platform/database/migrations/0999_additive.sql",
+    "apps/api/src/platform/adapters/new-adapter.ts",
+    "packages/core/src/split-module.ts",
+  ];
+  const { failures } = validateSourceLayout({
+    files,
+    budgets: measureSourceLayout([]),
+  });
+  assert.deepEqual(failures, []);
 });
 
 test("fails only when a measured source boundary exceeds its budget", () => {

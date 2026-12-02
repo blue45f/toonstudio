@@ -1,12 +1,14 @@
 {
-  "grantedAt": "2026-10-16",
+  "grantedAt": "2026-12-02",
   "grantedBy": "저장소 소유자",
-  "note": "소유자가 앞으로는 승인 없이 배포할 수 있게 해 달라고 결정했다. scopes 의 배포 단위는 매 릴리스 명시 승인 없이 배포 시점 origin/main 끝 SHA로 배포한다. 조건·순서·롤백은 DEPLOY.md 의 상시 승인 범위 확대 절을 따르고, 파일 삭제·파손 시 모든 단위가 명시 승인 방식으로 fail-closed 복귀한다.",
+  "note": "2026-12-02 저장소 소유자 명시 지시로 상시 승인 범위를 서울 onpod Core API(toonstudio-api) 비파괴 이미지 교체·안전한 컴퓨트/플랜 최적화·추가형 런타임 환경변수 동기화(DATABASE_URL 보존)까지 확대했다. 퇴역한 render-core-api-image-deploy는 제거했다. scopes의 배포 단위는 매 릴리스 별도 허락 없이 origin/main 끝 40자리 SHA 기준으로 자율 실행하되, 파괴적 명령(--attach-db·onpod app rollback·onpod app rm·onpod db rm·파괴적 DB migration)은 계속 엄격히 금지하며 파일 삭제·파손 시 명시 승인 방식으로 fail-closed 복귀한다.",
   "scopes": [
     "cloudflare-static-production",
     "cloudflare-apex-redirect-production",
     "core-api-container-release",
-    "render-core-api-image-deploy",
+    "onpod-core-api-image-deploy",
+    "onpod-core-api-plan-optimization",
+    "onpod-core-api-env-sync",
     "production-database-migrations-additive"
   ]
 }

@@ -340,14 +340,17 @@ export function inspectStandingApprovalStatus(rootDir = ROOT) {
   const rootApproval = readJsonSafe("deploy/STANDING_APPROVAL.json");
   const staticApproval = readJsonSafe("deploy/cloudflare-static/STANDING_APPROVAL.json");
 
+  const scopes = Array.isArray(rootApproval?.scopes) ? rootApproval.scopes : [];
   return {
     standingApprovalValid: Boolean(
       rootApproval
       && typeof rootApproval.grantedAt === "string"
-      && Array.isArray(rootApproval.scopes)
-      && rootApproval.scopes.length > 0,
+      && scopes.length > 0,
     ),
     standingApprovalGrantedAt: typeof rootApproval?.grantedAt === "string" ? rootApproval.grantedAt : null,
+    onpodImageStandingApproved: scopes.includes("onpod-core-api-image-deploy"),
+    onpodPlanOptimizationStandingApproved: scopes.includes("onpod-core-api-plan-optimization"),
+    onpodEnvSyncStandingApproved: scopes.includes("onpod-core-api-env-sync"),
     staticStandingApprovalValid: staticApproval?.scope === "cloudflare-static-production",
     staticStandingApprovalGrantedAt:
       typeof staticApproval?.grantedAt === "string" ? staticApproval.grantedAt : null,
@@ -472,9 +475,15 @@ export function buildCrossLlmDeployBriefing({
     }
   } else if (scope.apiChanged && !scope.webChanged && !scope.apexChanged) {
     workflowDispatchCommand = manifest.commands.workflowApiOnly;
-    nextExactCommand = manifest.commands.cloudApiImage;
-    nextExactCommandReason =
-      "Core API 전용 변경이 감지되었습니다. 상시 승인 범위인 GHCR 불변 이미지 발행 후, 사용자 명시 승인을 받아 서울 onpod 교체를 실행하세요.";
+    if (standingApproval?.onpodImageStandingApproved && cloudOnpodReady) {
+      nextExactCommand = manifest.commands.cloudApiOnpod;
+      nextExactCommandReason =
+        "Core API 전용 변경이 감지되었습니다. 2026-12-02 상시 승인 범위에 따라 GHCR 불변 이미지 발행과 서울 onpod 교체를 자율 실행할 수 있습니다.";
+    } else {
+      nextExactCommand = manifest.commands.cloudApiImage;
+      nextExactCommandReason =
+        "Core API 전용 변경이 감지되었습니다. GHCR 불변 이미지 발행 후 ONPOD_DEPLOY_TOKEN과 상시 승인 상태를 확인해 서울 onpod 교체를 실행하세요.";
+    }
   } else {
     workflowDispatchCommand = manifest.commands.workflowSmartRelease;
     nextExactCommand = buildRecommendedDeployCommand(scope) ?? manifest.commands.cloudSmartRelease;
