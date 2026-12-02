@@ -1,7 +1,7 @@
 // 교육 기관용 반·과제 관리(/api/education) 전용 타입 + ky 헬퍼.
 // 인증은 공유 클라이언트의 HttpOnly 세션 쿠키만 사용하므로 호출부는
 // x-user-id나 브라우저 저장 토큰을 별도로 전달하지 않는다.
-import { api } from "@/platform/api";
+import { api, apiPath } from "@/platform/api";
 
 export type EducationInstitutionKind =
   | "university"
@@ -128,6 +128,32 @@ export interface EducationLicense {
   readonly note: string;
   readonly recordedBy: string;
   readonly recordedAt: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export type EducationPortfolioExportKind = "personal" | "class";
+
+export type EducationPortfolioExportStatus =
+  | "pending"
+  | "ready"
+  | "failed"
+  | "expired";
+
+export interface EducationPortfolioExport {
+  readonly id: string;
+  readonly classId: string;
+  readonly studentId: string | null;
+  readonly requestedBy: string;
+  readonly kind: EducationPortfolioExportKind;
+  readonly assignmentIds: readonly string[] | null;
+  readonly fromWeek: number | null;
+  readonly toWeek: number | null;
+  readonly status: EducationPortfolioExportStatus;
+  readonly fileSha256: string | null;
+  readonly fileSizeBytes: number | null;
+  readonly error: string;
+  readonly expiresAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -331,4 +357,82 @@ export async function voidEducationLicense(
     `/education/institutions/${encodeURIComponent(institutionId)}/licenses/${encodeURIComponent(licenseId)}/void`,
     {},
   );
+}
+
+export async function requestEducationPortfolioExport(
+  classId: string,
+  input: {
+    kind: EducationPortfolioExportKind;
+    studentId?: string;
+    assignmentIds?: readonly string[];
+    fromWeek?: number;
+    toWeek?: number;
+  },
+): Promise<{ export: EducationPortfolioExport }> {
+  return api.post<{ export: EducationPortfolioExport }>(
+    `/education/classes/${encodeURIComponent(classId)}/portfolio-exports`,
+    input,
+  );
+}
+
+export async function fetchEducationPortfolioExports(
+  classId: string,
+): Promise<{ items: readonly EducationPortfolioExport[] }> {
+  return api.get<{ items: readonly EducationPortfolioExport[] }>(
+    `/education/classes/${encodeURIComponent(classId)}/portfolio-exports`,
+  );
+}
+
+export async function fetchEducationPortfolioExport(
+  exportId: string,
+): Promise<{ export: EducationPortfolioExport }> {
+  return api.get<{ export: EducationPortfolioExport }>(
+    `/education/portfolio-exports/${encodeURIComponent(exportId)}`,
+  );
+}
+
+/** 서버 내보내기 ZIP 다운로드. review-delivery 다운로드와 같은 패턴이다. */
+export async function downloadEducationPortfolioExport(
+  exportId: string,
+): Promise<{ fileName: string; blob: Blob }> {
+  const response = await api.raw.get(
+    apiPath(`/education/portfolio-exports/${encodeURIComponent(exportId)}/download`),
+    { cache: "no-store", credentials: "include", retry: 0, timeout: false },
+  );
+  if (
+    response.headers.get("content-type")?.split(";", 1)[0]?.trim() !==
+    "application/zip"
+  ) {
+    throw new Error("포트폴리오 ZIP 응답을 확인하지 못했어요.");
+  }
+  const blob = await response.blob();
+  if (blob.size <= 0 || blob.size > 20 * 1024 * 1024) {
+    throw new Error("포트폴리오 ZIP 크기가 올바르지 않아요.");
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const fileName =
+    /filename\*=UTF-8''([^;]+)/u.exec(disposition)?.[1] ??
+    /filename="([^"]+)"/u.exec(disposition)?.[1] ??
+    "toonstudio-portfolio.zip";
+  return { fileName: decodeURIComponent(fileName), blob };
+}
+
+/** Blob을 파일로 내려받는다. admin-client의 downloadAdminFile과 같은 방식이다. */
+export function saveEducationPortfolioFile(
+  fileName: string,
+  blob: Blob,
+): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  try {
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    // 브라우저가 다운로드 탐색을 마칠 때까지 URL을 유지한다.
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
 }
