@@ -149,7 +149,7 @@ export function DomainPeerBenchmarkDeck(props: DomainPeerBenchmarkDeckProps): Re
         data-testid="domain-benchmark-cross-nav"
         className="dpb-sticky-nav rounded-2xl p-2.5 sm:p-3"
       >
-        <ul className="flex flex-nowrap gap-2 lg:flex-wrap">
+        <ul className="flex flex-wrap gap-2">
           {DOMAIN_BENCHMARK_NAV_ITEMS.map((item) => {
             const href = resolveDomainNavPath(item.slug);
             const isCurrent = currentPath === href;

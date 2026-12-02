@@ -217,7 +217,8 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(screen.getByRole("region", { name: "예시 작품" })).toBeTruthy();
     expect(screen.queryByText("12화 · 어제 업데이트")).toBeNull();
     expect(screen.queryByText("8화 · 3일 전")).toBeNull();
-    expect(screen.getAllByText("브랜드 예시 아트")).toHaveLength(3);
+    expect(document.querySelectorAll(".vivid-example")).toHaveLength(3);
+    expect(screen.queryByText("브랜드 예시 아트")).toBeNull();
     expect(screen.queryByText("최설의 도시")).toBeNull();
     expect(screen.queryByText(/2024\.11/u)).toBeNull();
   });

@@ -17,7 +17,7 @@ export function HomeVividMore() {
           <div className="vivid-example-shelf">
             {HOME_EXAMPLES.slice(0, 3).map((example) => <figure className="vivid-example" key={example.image}>
               <img src={homeArt(example.image, 320)} alt="" width={320} height={240} decoding="async" loading="lazy" />
-              <figcaption><strong>{bi(example.ko, example.en)}</strong><small>{bi("브랜드 예시 아트", "Illustrative brand artwork")}</small></figcaption>
+              <figcaption><strong>{bi(example.ko, example.en)}</strong></figcaption>
             </figure>)}
           </div>
         </section>

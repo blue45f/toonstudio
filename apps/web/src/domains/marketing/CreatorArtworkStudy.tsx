@@ -9,13 +9,13 @@ const COPY = {
   ko: {
     alt: "테마의 색감에 맞춰 선택된 웹툰 창작 과정과 세계관 콘셉트 아트",
     label: "일러스트의 명암과 컬러 비교", tone: "명암", color: "컬러", pause: "배경 움직임 일시 정지", play: "배경 움직임 재생",
-    hint: "슬라이더를 움직여 명암과 컬러를 비교하세요.", caption: "창작 과정을 설명하는 콘셉트 아트 · 실제 편집 화면이 아니에요.",
+    hint: "슬라이더를 움직여 명암과 컬러를 비교하세요.", caption: "창작 과정 스터디 · 슬라이더로 명암과 채색 단계를 살펴보세요.",
     guides: ["획과 질감의 리듬", "장면을 나누는 컷 구성", "시선을 이끄는 공간과 원근"],
   },
   en: {
     alt: "Webtoon workflow and world-building concept art selected to match the active theme",
     label: "Compare illustration values and color", tone: "VALUES", color: "COLOR", pause: "Pause background motion", play: "Play background motion",
-    hint: "Move the slider to compare values and color.", caption: "Concept art illustrating a creative workflow · not an editor capture.",
+    hint: "Move the slider to compare values and color.", caption: "Studio workflow study · drag the slider to compare values and color.",
     guides: ["The rhythm of marks and texture", "Compose the story in panels", "Guide the eye with space and perspective"],
   },
 } as const;
