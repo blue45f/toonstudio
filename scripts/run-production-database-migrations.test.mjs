@@ -2189,6 +2189,31 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
 });
 
+test("0147 조직 SSO SAML 마이그레이션은 재실행 시 기존 제약을 건너뛴다", () => {
+  // 0147의 ADD CONSTRAINT는 가드가 없어 이미 적용된 DB에 다시 실행하면
+  // 'already exists'로 멈췄다(부트스트랩 진단 실패 원인). 0057과 같은 DO 블록
+  // 가드로 6개 제약을 각각 pg_constraint 존재 확인 뒤 추가한다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  expect(sql).toContain("DO $organization_sso_provider_saml_constraints$");
+  for (const constraint of [
+    "organization_sso_provider_kind_check",
+    "organization_sso_provider_issuer_kind_check",
+    "organization_sso_provider_oidc_fields_check",
+    "organization_sso_provider_saml_fields_check",
+    "organization_sso_provider_saml_sso_url_check",
+    "organization_sso_provider_saml_certificate_check",
+  ]) {
+    expect(sql).toContain(`conname = '${constraint}'`);
+    expect(sql).toContain(`ADD CONSTRAINT "${constraint}"`);
+  }
+});
+
 test("0148 교육 LTI 1.3 마이그레이션은 추가형 테이블만 만든다", () => {
   const sql = readFileSync(
     new URL(

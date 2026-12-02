@@ -5,6 +5,10 @@
 -- client_id/client_secret은 OIDC 전용이라 SAML 행에서는 NULL을 허용한다.
 -- 추가·완화형만: 컬럼 3개 추가, NOT NULL 완화 2개, CHECK 교체 1개.
 -- issuer CHECK 교체는 기존 OIDC 행(https URL)에 영향을 주지 않는다.
+-- 6개 CHECK 제약은 0057과 같은 DO 블록 가드로 추가한다(2026-12-02).
+-- 제약이 이미 있으면 건너뛰고 없으면 추가하므로, 이미 적용된 DB에
+-- 0147을 다시 실행해도 'already exists' 충돌 없이 넘어간다. 새로
+-- 적용하는 DB에서는 기존과 동일하게 6개 제약이 모두 만들어진다.
 -- 롤백: ALTER TABLE "organization_sso_provider"
 --   DROP COLUMN "kind", DROP COLUMN "saml_sso_url",
 --   DROP COLUMN "saml_certificate",
@@ -36,23 +40,58 @@ ALTER TABLE IF EXISTS "organization_sso_provider"
 ALTER TABLE IF EXISTS "organization_sso_provider"
   DROP CONSTRAINT IF EXISTS "organization_sso_provider_issuer_check";
 
-ALTER TABLE IF EXISTS "organization_sso_provider"
-  ADD CONSTRAINT "organization_sso_provider_kind_check"
-    CHECK ("kind" in ('oidc', 'saml')),
-  ADD CONSTRAINT "organization_sso_provider_issuer_kind_check"
-    CHECK (
-      ("kind" = 'oidc' and "issuer" ~ '^https://[^/?#]+(/[^?#]*)?$')
-      or ("kind" = 'saml' and "issuer" ~ '^[^[:space:][:cntrl:]]{1,320}$')
-    ),
-  ADD CONSTRAINT "organization_sso_provider_oidc_fields_check"
-    CHECK ("kind" <> 'oidc' or ("client_id" is not null and "client_secret_ciphertext" is not null)),
-  ADD CONSTRAINT "organization_sso_provider_saml_fields_check"
-    CHECK ("kind" <> 'saml' or ("saml_sso_url" is not null and "saml_certificate" is not null)),
-  ADD CONSTRAINT "organization_sso_provider_saml_sso_url_check"
-    CHECK ("saml_sso_url" is null or "saml_sso_url" ~ '^https://[^/?#]+(/[^?#]*)?(\?[^#]*)?$'),
-  ADD CONSTRAINT "organization_sso_provider_saml_certificate_check"
-    CHECK ("saml_certificate" is null
-      or (char_length("saml_certificate") BETWEEN 1 AND 8192
-        and "saml_certificate" ~ '^-----BEGIN CERTIFICATE-----'));
+-- 6개 CHECK 제약을 DO 블록 가드로 추가한다. 각 제약은 pg_constraint에
+-- 없을 때만 추가하므로 부분 적용된 상태에서도 남은 제약만 채워진다.
+DO $organization_sso_provider_saml_constraints$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_kind_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_kind_check"
+        CHECK ("kind" in ('oidc', 'saml'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_issuer_kind_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_issuer_kind_check"
+        CHECK (
+          ("kind" = 'oidc' and "issuer" ~ '^https://[^/?#]+(/[^?#]*)?$')
+          or ("kind" = 'saml' and "issuer" ~ '^[^[:space:][:cntrl:]]{1,320}$')
+        );
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_oidc_fields_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_oidc_fields_check"
+        CHECK ("kind" <> 'oidc' or ("client_id" is not null and "client_secret_ciphertext" is not null));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_saml_fields_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_saml_fields_check"
+        CHECK ("kind" <> 'saml' or ("saml_sso_url" is not null and "saml_certificate" is not null));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_saml_sso_url_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_saml_sso_url_check"
+        CHECK ("saml_sso_url" is null or "saml_sso_url" ~ '^https://[^/?#]+(/[^?#]*)?(\?[^#]*)?$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint
+    WHERE conname = 'organization_sso_provider_saml_certificate_check'
+      AND conrelid = 'public.organization_sso_provider'::regclass) THEN
+    ALTER TABLE "organization_sso_provider"
+      ADD CONSTRAINT "organization_sso_provider_saml_certificate_check"
+        CHECK ("saml_certificate" is null
+          or (char_length("saml_certificate") BETWEEN 1 AND 8192
+            and "saml_certificate" ~ '^-----BEGIN CERTIFICATE-----'));
+  END IF;
+END
+$organization_sso_provider_saml_constraints$;
 
 COMMIT;
