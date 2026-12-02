@@ -58,13 +58,13 @@ export class PaidOperationsAdminService {
 
   /**
    * 유료 운영 마스터 스위치 조회. 어드민 전용이며, 미설정 시 false를
-   * 반환한다. 실효 게이트와 동일 스토어 인스턴스를 읽는다.
+   * 반환한다. 저장소 장애는 실제 OFF와 구분해 오류 응답으로 전달한다.
    */
   async adminGetPaidOperations(adminIdValue: string | undefined) {
     await this.requireAdmin(adminIdValue);
     return {
       paidOperationsEnabled:
-        await this.paidOperationsStore.getPaidOperationsEnabled(),
+        await this.paidOperationsStore.getPaidOperationsEnabled({ requireReadableStore: true }),
     };
   }
 
