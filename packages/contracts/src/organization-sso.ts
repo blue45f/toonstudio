@@ -23,6 +23,14 @@ import {
 
 export type OrganizationSsoProviderKind = "oidc" | "saml";
 
+/** SAML SP AuthnRequest 서명 알고리즘. 기본값은 RSA-SHA256이다. RSA-SHA1은 서명을 요구하면서 SHA-256을 받지 않는 구형 IdP용으로만 둔다. */
+export type SamlSignatureAlgorithm = "rsa-sha256" | "rsa-sha1";
+
+export function normalizeSamlSignatureAlgorithm(input: unknown): SamlSignatureAlgorithm {
+  if (input === "rsa-sha1") return "rsa-sha1";
+  return "rsa-sha256";
+}
+
 /** 무료 조직 SSO 정책 v1. 한도는 서버가 강제하고, 운영 정책 확장은 별도 항목으로 분리한다. */
 export const ORGANIZATION_SSO_FREE_POLICY = Object.freeze({
   version: "free-organization-sso-v1",
@@ -52,6 +60,12 @@ export interface OrganizationSsoProviderSummary {
   readonly samlSsoUrl: string | null;
   /** SAML IdP 서명 인증서 지문(SHA-256, 콜론 구분 대문자 16진수). OIDC 제공자는 null이다. */
   readonly samlCertificateFingerprint: string | null;
+  /** SP가 AuthnRequest에 서명하는지. 기본값은 false(미서명 유지)다. */
+  readonly samlSignAuthnRequest: boolean;
+  /** AuthnRequest 서명 알고리즘. 서명을 끄면 null이다. */
+  readonly samlSignatureAlgorithm: SamlSignatureAlgorithm | null;
+  /** SP 서명 인증서 지문(SHA-256). 서명을 끄거나 인증서가 없으면 null이다. 개인키는 절대 내보내지 않는다. */
+  readonly samlSigningCertificateFingerprint: string | null;
   readonly allowedDomains: readonly string[];
   readonly autoProvision: boolean;
   readonly requireSso: boolean;
@@ -188,6 +202,26 @@ export function normalizeSamlSsoUrl(value: unknown): string | null {
 
 const SAML_CERTIFICATE_PEM_PATTERN =
   /^-----BEGIN CERTIFICATE-----\s+([A-Za-z0-9+/=\r\n]+?)\s+-----END CERTIFICATE-----$/u;
+
+const SAML_PRIVATE_KEY_PEM_PATTERN =
+  /^-----BEGIN (?:RSA )?PRIVATE KEY-----\s+([A-Za-z0-9+/=\r\n]+?)\s+-----END (?:RSA )?PRIVATE KEY-----$/u;
+
+/**
+ * SP 서명 개인키(PEM, PKCS#8 `PRIVATE KEY` 또는 PKCS#1 `RSA PRIVATE KEY`).
+ * 형태만 검사하고, 실제 파싱·인증서와의 짝 검사는 서버(API)에서 한다.
+ * 암호화된 개인키(`ENCRYPTED PRIVATE KEY`)는 받지 않는다.
+ */
+export function normalizeSamlPrivateKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 8192) return null;
+  const match = SAML_PRIVATE_KEY_PEM_PATTERN.exec(trimmed);
+  if (!match) return null;
+  const body = match[1].replace(/[\r\n]/gu, "");
+  if (body.length === 0 || body.length % 4 !== 0 || !/^[A-Za-z0-9+/=]+$/u.test(body)) return null;
+  return trimmed;
+}
+
 
 /**
  * SAML IdP 서명 인증서(PEM). 형태만 검사하고, 실제 X.509 파싱·지문 계산은

@@ -5,6 +5,8 @@ import {
   maskSsoClientId,
   normalizeSamlCertificate,
   normalizeSamlEntityId,
+  normalizeSamlPrivateKey,
+  normalizeSamlSignatureAlgorithm,
   normalizeSamlSsoUrl,
   normalizeSsoAllowedDomains,
   normalizeSsoDomain,
@@ -98,5 +100,27 @@ describe("organization-sso contract", () => {
     expect(normalizeSamlCertificate("-----BEGIN PUBLIC KEY-----\nQUJD\n-----END PUBLIC KEY-----")).toBeNull();
     expect(normalizeSamlCertificate("plain text")).toBeNull();
     expect(normalizeSamlCertificate("")).toBeNull();
+  });
+
+  it("서명 알고리즘은 RSA-SHA256이 기본이고 RSA-SHA1만 따로 허용한다", () => {
+    expect(normalizeSamlSignatureAlgorithm("rsa-sha256")).toBe("rsa-sha256");
+    expect(normalizeSamlSignatureAlgorithm("rsa-sha1")).toBe("rsa-sha1");
+    expect(normalizeSamlSignatureAlgorithm(undefined)).toBe("rsa-sha256");
+    expect(normalizeSamlSignatureAlgorithm("sha256")).toBe("rsa-sha256");
+    expect(normalizeSamlSignatureAlgorithm("rsa-sha512")).toBe("rsa-sha256");
+    expect(normalizeSamlSignatureAlgorithm(42)).toBe("rsa-sha256");
+  });
+
+  it("SP 서명 개인키는 PKCS#8·PKCS#1 PEM만 받고 암호화 키는 거른다", () => {
+    const body = "QUJD".repeat(16);
+    const pkcs8 = `-----BEGIN PRIVATE KEY-----\n${body}\n-----END PRIVATE KEY-----`;
+    const pkcs1 = `-----BEGIN RSA PRIVATE KEY-----\n${body}\n-----END RSA PRIVATE KEY-----`;
+    expect(normalizeSamlPrivateKey(pkcs8)).toBe(pkcs8);
+    expect(normalizeSamlPrivateKey(pkcs1)).toBe(pkcs1);
+    expect(normalizeSamlPrivateKey(`  ${pkcs8}  `)).toBe(pkcs8);
+    expect(normalizeSamlPrivateKey("-----BEGIN ENCRYPTED PRIVATE KEY-----\nQUJD\n-----END ENCRYPTED PRIVATE KEY-----")).toBeNull();
+    expect(normalizeSamlPrivateKey("-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----")).toBeNull();
+    expect(normalizeSamlPrivateKey("plain text")).toBeNull();
+    expect(normalizeSamlPrivateKey("")).toBeNull();
   });
 });
