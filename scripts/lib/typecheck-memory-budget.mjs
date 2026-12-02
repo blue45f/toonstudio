@@ -2,6 +2,7 @@
  * 호스트 물리 메모리(totalmem)·가용 메모리(freemem)·CI 여부·NODE_OPTIONS를 종합해
  * typecheck-shards 워커의 안전한 힙·샤드 바이트 예산을 산출하는 순수 모듈.
  */
+import { execFileSync } from "node:child_process";
 import { freemem, totalmem } from "node:os";
 
 const GIB = 1024 ** 3;
@@ -10,6 +11,44 @@ export const DEFAULT_HEAP_MB = 8192;
 export const MIN_SAFE_HEAP_MB = 1024;
 export const FREE_MEMORY_HEADROOM_RATIO = 0.8;
 export const DEFAULT_MAX_SOURCE_BYTES = 4 * MIB;
+
+/** macOS `vm_stat` 출력에서 즉시 회수 가능한 가용 메모리(free+inactive+speculative+purgeable)를 바이트로 계산한다. */
+export function parseDarwinVmStatAvailableBytes(output) {
+  if (typeof output !== "string" || !output) return null;
+  const pageSizeMatch = output.match(/page size of (\d+) bytes/u);
+  const pageSize = pageSizeMatch ? Number(pageSizeMatch[1]) : 4096;
+  if (!Number.isSafeInteger(pageSize) || pageSize <= 0) return null;
+  let pages = 0;
+  let matched = 0;
+  for (const label of ["Pages free", "Pages inactive", "Pages speculative", "Pages purgeable"]) {
+    const match = output.match(new RegExp(`^${label}:\\s+(\\d+)\\.?$`, "mu"));
+    if (match) {
+      pages += Number(match[1]);
+      matched += 1;
+    }
+  }
+  return matched > 0 ? pages * pageSize : null;
+}
+
+/** 호스트 OS의 실제 가용 메모리를 조회한다. macOS는 os.freemem()이 파일 캐시(inactive/purgeable)를 제외하므로 vm_stat을 합산한다. */
+export function readHostAvailableMemoryBytes({
+  platform = process.platform,
+  freememFn = freemem,
+  execFileFn = execFileSync,
+} = {}) {
+  const rawFree = freememFn();
+  if (platform !== "darwin") return rawFree;
+  try {
+    const output = execFileFn("vm_stat", [], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 1500 });
+    const darwinAvailable = parseDarwinVmStatAvailableBytes(output);
+    if (Number.isFinite(darwinAvailable) && darwinAvailable > rawFree) {
+      return darwinAvailable;
+    }
+  } catch {
+    // vm_stat 호출이 불가능한 환경에서는 os.freemem()을 그대로 사용한다.
+  }
+  return rawFree;
+}
 
 function parseNodeOptionsHeapMb(value = "") {
   let highest = null;
@@ -137,7 +176,7 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
   const totalMemoryBytes = runtime?.totalMemoryBytes ?? totalmem();
   const isCi = runtime?.isCi ?? Boolean(env?.CI || env?.GITHUB_ACTIONS);
   const freeMemoryBytes = !hasRuntimeArg
-    ? freemem()
+    ? readHostAvailableMemoryBytes()
     : ("freeMemoryBytes" in runtime ? runtime.freeMemoryBytes : undefined);
 
   const totalGiB = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0

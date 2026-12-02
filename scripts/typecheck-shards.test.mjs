@@ -17,6 +17,7 @@ import {
   isTypecheckShardsCacheInputPath,
   mergeDiagnostics,
   parseArguments,
+  parseDarwinVmStatAvailableBytes,
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
@@ -701,6 +702,16 @@ test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb �
   assert.equal(autoTight.memoryGuard?.clamped, true);
   assert.ok(autoTight.heapMb < 4096);
 
+  // 가용 메모리가 15GiB이면 --heap-mb 8192 --auto-tune은 8192에 묶이지 않고 안전 상한(~12GiB)까지 확장한다
+  const autoModerate = parseArguments(["--heap-mb", "8192", "--auto-tune"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 15 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(autoModerate.memoryGuard?.clamped, true);
+  assert.ok(autoModerate.heapMb >= 12000 && autoModerate.heapMb < 16384, `예상 범위(12000~16383): ${autoModerate.heapMb}`);
+
   // NODE_OPTIONS 상향도 가용 메모리 상한을 넘지 못한다
   const runtimeCapped = resolveRuntimeExecutionBudget(parsed, {
     env: { NODE_OPTIONS: "--max-old-space-size=16384" },
@@ -743,6 +754,17 @@ test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb �
 
   // clampHeapToFreeMemory는 비정상 입력(0/NaN)에 대해 원본을 유지한다
   assert.equal(clampHeapToFreeMemory(8192, 4 * 1024 * 1024, 0).clamped, false);
+
+  // macOS vm_stat 출력은 free+inactive+speculative+purgeable 회수 가능 페이지를 합산한다
+  const sampleVmStat = [
+    "Mach Virtual Memory Statistics: (page size of 16384 bytes)",
+    "Pages free:                                   200000.",
+    "Pages active:                                 500000.",
+    "Pages inactive:                               400000.",
+    "Pages speculative:                             50000.",
+    "Pages purgeable:                               20000.",
+  ].join("\n");
+  assert.equal(parseDarwinVmStatAvailableBytes(sampleVmStat), (200000 + 400000 + 50000 + 20000) * 16384);
 });
 
 test("로컬 --changed-only는 변경 파일과 전이 의존성만 스코프 검사하고, CI·전역 설정 변경은 전체 샤드로 유지한다", () => {

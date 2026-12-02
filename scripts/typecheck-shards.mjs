@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { freemem, tmpdir, totalmem } from "node:os";
+import { tmpdir, totalmem } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +18,8 @@ import {
   FREE_MEMORY_HEADROOM_RATIO,
   MIB,
   MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes,
+  readHostAvailableMemoryBytes,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
 } from "./lib/typecheck-memory-budget.mjs";
@@ -31,6 +33,8 @@ export {
   FREE_MEMORY_HEADROOM_RATIO,
   isScopedWebTypecheckPath,
   MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes,
+  readHostAvailableMemoryBytes,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
 };
@@ -106,7 +110,7 @@ export function parseArguments(args, runtimeOrEnv) {
     ? (runtimeOrEnv.totalMemoryBytes ?? totalmem())
     : totalmem();
   const freeMemoryBytes = !hasExplicitSecondArg
-    ? freemem()
+    ? readHostAvailableMemoryBytes()
     : isRuntimeConfig && "freeMemoryBytes" in runtimeOrEnv
       ? runtimeOrEnv.freeMemoryBytes
       : undefined;
@@ -173,8 +177,12 @@ export function parseArguments(args, runtimeOrEnv) {
       options.heapMb = explicitHeapMb !== undefined ? Math.min(explicitHeapMb, DEFAULT_HEAP_MB) : adaptive.heapMb;
       options.maxBytes = explicitMaxBytes ?? adaptive.maxBytes;
     } else if (adaptive.memoryClamped) {
-      options.heapMb = explicitHeapMb !== undefined ? Math.min(explicitHeapMb, adaptive.heapMb) : adaptive.heapMb;
-      options.maxBytes = explicitMaxBytes !== undefined ? Math.min(explicitMaxBytes, adaptive.maxBytes) : adaptive.maxBytes;
+      options.heapMb = adaptive.heapMb;
+      options.maxBytes = explicitMaxBytes !== undefined
+        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb
+          ? Math.max(explicitMaxBytes, adaptive.maxBytes)
+          : Math.min(explicitMaxBytes, adaptive.maxBytes))
+        : adaptive.maxBytes;
     } else {
       options.heapMb = explicitHeapMb !== undefined ? Math.max(explicitHeapMb, adaptive.heapMb) : adaptive.heapMb;
       options.maxBytes = explicitMaxBytes !== undefined ? Math.max(explicitMaxBytes, adaptive.maxBytes) : adaptive.maxBytes;
