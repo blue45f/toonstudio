@@ -4,9 +4,9 @@
   var themes = ["aurora", "blossom", "starlight", "dark", "light", "graphite", "midnight", "sepia", "contrast", "system"];
   var lightThemes = ["aurora", "blossom", "light", "sepia"];
   var chrome = {
-    aurora: "#f4f2ff", blossom: "#fff1ed", starlight: "#11142d",
+    aurora: "#eff7fe", blossom: "#fef3f2", starlight: "#070a14",
     dark: "#100d0b", light: "#f7f5ef", graphite: "#202020",
-    midnight: "#101724", sepia: "#eee5d4", contrast: "#0d0d0d",
+    midnight: "#101724", sepia: "#eee5d4", contrast: "#050505",
   };
   var state = {};
   try {
@@ -18,7 +18,7 @@
   var studio = /^\/studio(?:\/|$)/.test(location.pathname);
   var preference = themes.indexOf(state.preference) >= 0
     ? state.preference
-    : state.theme === "dark" ? "dark" : "light";
+    : state.theme === "light" || state.theme === "dark" ? state.theme : "aurora";
   var source = "manual";
   var inherited = false;
   if (studio) {

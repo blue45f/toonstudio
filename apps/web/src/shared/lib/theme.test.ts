@@ -37,15 +37,15 @@ beforeEach(() => {
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("theme runtime", () => {
-  it.each([false, true])("첫 방문은 OS dark=%s에서도 페이퍼를 사용하고 스튜디오가 상속한다", async (systemDark) => {
+  it.each([false, true])("첫 방문은 OS dark=%s에서도 오로라 스펙트럼을 사용하고 스튜디오가 상속한다", async (systemDark) => {
     dark = systemDark;
     document.documentElement.removeAttribute("data-design-theme");
     const { useTheme, installAppearanceSync, setAppearanceScope } = await import("./theme");
     cleanup = installAppearanceSync();
-    expect(useTheme.getState()).toMatchObject({ preference: "light", studioPreference: "inherit", resolvedTheme: "light" });
-    expect(document.documentElement.dataset.designTheme).toBe("light");
+    expect(useTheme.getState()).toMatchObject({ preference: "aurora", studioPreference: "inherit", resolvedTheme: "aurora" });
+    expect(document.documentElement.dataset.designTheme).toBe("aurora");
     setAppearanceScope("studio");
-    expect(document.documentElement.dataset).toMatchObject({ designTheme: "light", themeSource: "inherit" });
+    expect(document.documentElement.dataset).toMatchObject({ designTheme: "aurora", themeSource: "inherit" });
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
   it.each(["dark", "light", "contrast", "starlight"] as const)("저장한 %s를 복원하고 스튜디오가 상속한다", async (preference) => {
@@ -119,7 +119,7 @@ describe("theme runtime", () => {
     expect(document.documentElement.dataset.themeSource).toBe("inherit");
     expect(document.documentElement.dataset.themeScope).toBe("studio");
   });
-  it.each([null, THEME_STORAGE_KEY])("다른 탭에서 %s를 지우면 다시 저장하지 않고 페이퍼로 돌아간다", async (key) => {
+  it.each([null, THEME_STORAGE_KEY])("다른 탭에서 %s를 지우면 다시 저장하지 않고 오로라로 돌아간다", async (key) => {
     const { useTheme, installAppearanceSync } = await import("./theme");
     cleanup = installAppearanceSync();
     const spy = vi.spyOn(Storage.prototype, "setItem");
@@ -127,7 +127,7 @@ describe("theme runtime", () => {
     expect(useTheme.getState().resolvedTheme).toBe("sepia");
     expect(spy).not.toHaveBeenCalled();
     window.dispatchEvent(new StorageEvent("storage", { key, newValue: null }));
-    expect(useTheme.getState().resolvedTheme).toBe("light");
+    expect(useTheme.getState().resolvedTheme).toBe("aurora");
     expect(spy).not.toHaveBeenCalled();
   });
   it("ignores unrelated/session-storage events", async () => {
@@ -162,5 +162,7 @@ describe("theme runtime", () => {
     expect(useTheme.getState()).toMatchObject({ preference: "sepia", studioPreference: "dark", resolvedTheme: "dark" });
     useTheme.getState().resetScope("studio");
     expect(useTheme.getState()).toMatchObject({ preference: "sepia", studioPreference: "inherit", resolvedTheme: "sepia" });
+    useTheme.getState().resetScope("site");
+    expect(useTheme.getState()).toMatchObject({ preference: "aurora", studioPreference: "inherit", resolvedTheme: "aurora" });
   });
 });

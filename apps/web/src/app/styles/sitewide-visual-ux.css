@@ -291,12 +291,14 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   }
 }
 
-:root[data-design-theme="contrast"] {
+:root[data-design-theme="contrast"],
+:root[data-contrast="more"] {
   --site-focus-ring-width: 3px;
 }
 
-:root[data-design-theme="contrast"] :focus-visible {
-  outline: var(--site-focus-ring-width) solid var(--color-accent) !important;
+:root[data-design-theme="contrast"] :focus-visible,
+:root[data-contrast="more"] :focus-visible {
+  outline: var(--site-focus-ring-width, 3px) solid var(--color-focus-ring, var(--color-accent)) !important;
   outline-offset: 3px !important;
 }
 
@@ -306,16 +308,39 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   [role="listbox"],
   [role="tooltip"],
   [data-site-chrome],
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
+  [data-studio-tool-popover="true"],
+  [data-studio-menu-popover="true"]
+),
+:root[data-contrast="more"] :is(
+  [role="dialog"],
+  [role="menu"],
+  [role="listbox"],
+  [role="tooltip"],
+  [data-site-chrome],
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
   [data-studio-tool-popover="true"],
   [data-studio-menu-popover="true"]
 ) {
+  border-width: 2px !important;
   border-color: var(--color-line-strong) !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
 
-:root[data-design-theme="contrast"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+:root[data-design-theme="contrast"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]),
+:root[data-contrast="more"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+  border-width: 2px;
   border-color: var(--color-line-strong);
+}
+
+:root[data-design-theme="contrast"] :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]),
+:root[data-contrast="more"] :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]) {
+  border-color: var(--color-accent) !important;
 }
 
 /* 고대비 테마의 44px 바닥. [data-own-control-size] 화면(가상 스튜디오 HUD·입장 로비)은 위 높이 바닥과 같은 이유로 면제하고
@@ -332,11 +357,14 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   min-block-size: var(--site-control-size) !important;
 }
 
-:root[data-design-theme="contrast"] :disabled {
-  opacity: 0.72;
+:root[data-design-theme="contrast"] :disabled,
+:root[data-contrast="more"] :disabled {
+  opacity: 0.82;
+  border-style: dashed;
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] {
+:root[data-design-theme="contrast"] [data-auth-modal="true"],
+:root[data-contrast="more"] [data-auth-modal="true"] {
   --color-fg-3: var(--color-fg-2);
   border-width: 2px;
   border-color: var(--color-line-strong);
@@ -344,26 +372,31 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   box-shadow: none;
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] :is(input, button, [role="tab"]) {
+:root[data-design-theme="contrast"] [data-auth-modal="true"] :is(input, button, [role="tab"]),
+:root[data-contrast="more"] [data-auth-modal="true"] :is(input, button, [role="tab"]) {
   min-block-size: var(--site-control-size);
+  border-width: 2px;
   border-color: var(--color-line-strong);
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] input {
+:root[data-design-theme="contrast"] [data-auth-modal="true"] input,
+:root[data-contrast="more"] [data-auth-modal="true"] input {
   background: var(--color-panel);
   color: var(--color-fg);
   caret-color: var(--color-accent);
 }
 
-:root[data-design-theme="contrast"] ::placeholder {
+:root[data-design-theme="contrast"] ::placeholder,
+:root[data-contrast="more"] ::placeholder {
   color: var(--color-fg-3);
   opacity: 1;
 }
 
-:root[data-design-theme="contrast"] #main-content :is(p, li, dd) a[href] {
+:root[data-design-theme="contrast"] #main-content :is(p, li, dd) a[href],
+:root[data-contrast="more"] #main-content :is(p, li, dd) a[href] {
   text-decoration-line: underline;
-  text-decoration-thickness: 0.12em;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.22em;
 }
 
 :root[data-design-theme="contrast"] :is(
@@ -372,17 +405,28 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   [data-studio-select-options="true"],
   [data-studio-tool-rail="true"],
   [data-studio-inspector="true"],
-  [data-studio-layer-navigator="true"]
+  [data-studio-layer-navigator="true"],
+  [data-studio-status-bar="true"]
+),
+:root[data-contrast="more"] :is(
+  [data-studio-app-menubar="true"],
+  [data-studio-draw-options="true"],
+  [data-studio-select-options="true"],
+  [data-studio-tool-rail="true"],
+  [data-studio-inspector="true"],
+  [data-studio-layer-navigator="true"],
+  [data-studio-status-bar="true"]
 ) {
   background: var(--color-panel);
   border-width: 2px;
+  border-color: var(--color-line-strong);
   box-shadow: none;
 }
 
 @media (prefers-contrast: more) {
   :root { --site-focus-ring-width: 3px; }
   :focus-visible {
-    outline-width: var(--site-focus-ring-width) !important;
+    outline: var(--site-focus-ring-width, 3px) solid var(--color-focus-ring, var(--color-accent)) !important;
     outline-offset: 3px !important;
   }
   :is(
@@ -391,15 +435,28 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
     [role="listbox"],
     [role="tooltip"],
     [data-site-chrome],
+    [data-slot="card"],
+    [data-surface="card"],
+    [data-surface="panel"],
     [data-studio-tool-popover="true"],
     [data-studio-menu-popover="true"]
   ) {
+    border-width: 2px !important;
     border-color: var(--color-line-strong) !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
   }
   :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+    border-width: 2px;
     border-color: var(--color-line-strong);
+  }
+  :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]) {
+    border-color: var(--color-accent) !important;
+  }
+  #main-content :is(p, li, dd) a[href] {
+    text-decoration-line: underline;
+    text-decoration-thickness: 0.14em;
+    text-underline-offset: 0.22em;
   }
   [data-auth-modal="true"] {
     --color-fg-3: var(--color-fg-2);
@@ -410,6 +467,7 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   }
   [data-auth-modal="true"] :is(input, button, [role="tab"]) {
     min-block-size: var(--site-control-size);
+    border-width: 2px;
     border-color: var(--color-line-strong);
   }
 }

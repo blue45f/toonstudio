@@ -238,6 +238,29 @@ h1[data-type-variant="editorial"],
   color: var(--color-fg);
   background: var(--color-canvas);
 }
+/* 시그니처 기본 테마(오로라·블로섬·스타라이트): 편집기 밖 라우트 무대에 가독성을 해치지 않는 다중 안료 프리즘 광채를 얹는다. */
+:root[data-design-theme="aurora"] .route-stage[data-theme-contract="unified"]:not([data-route-surface-identity="editor"]) {
+  background:
+    radial-gradient(ellipse 68rem 34rem at 92% 4%, color-mix(in oklch, var(--color-accent) 8%, transparent), transparent 64%),
+    radial-gradient(ellipse 54rem 30rem at 6% 18%, color-mix(in oklch, var(--color-cool) 8%, transparent), transparent 62%),
+    radial-gradient(ellipse 46rem 28rem at 78% 62%, color-mix(in oklch, var(--color-accent-2) 6%, transparent), transparent 64%),
+    radial-gradient(ellipse 44rem 28rem at 18% 88%, color-mix(in oklch, var(--color-good) 6%, transparent), transparent 64%),
+    var(--color-canvas);
+}
+:root[data-design-theme="blossom"] .route-stage[data-theme-contract="unified"]:not([data-route-surface-identity="editor"]) {
+  background:
+    radial-gradient(ellipse 64rem 32rem at 90% 6%, color-mix(in oklch, var(--color-accent) 8%, transparent), transparent 64%),
+    radial-gradient(ellipse 50rem 28rem at 8% 22%, color-mix(in oklch, var(--color-accent-2) 7%, transparent), transparent 62%),
+    radial-gradient(ellipse 42rem 26rem at 74% 82%, color-mix(in oklch, var(--color-warn) 6%, transparent), transparent 64%),
+    var(--color-canvas);
+}
+:root[data-design-theme="starlight"] .route-stage[data-theme-contract="unified"]:not([data-route-surface-identity="editor"]) {
+  background:
+    radial-gradient(ellipse 66rem 34rem at 88% 4%, color-mix(in oklch, var(--color-accent) 11%, transparent), transparent 64%),
+    radial-gradient(ellipse 52rem 30rem at 10% 24%, color-mix(in oklch, var(--color-accent-2) 9%, transparent), transparent 64%),
+    radial-gradient(ellipse 46rem 28rem at 72% 84%, color-mix(in oklch, var(--color-good) 7%, transparent), transparent 64%),
+    var(--color-canvas);
+}
 /* 작업·읽기 화면의 장식 격자는 실제 본문과 현재 위치 표시를 가리지 않는다. */
 :root[data-design-theme="starlight"] .route-stage[data-theme-contract="unified"]:not([data-route-surface-identity="editor"])::before {
   display: none;
@@ -312,6 +335,19 @@ h1[data-type-variant="editorial"],
   border-color: var(--color-line) !important;
   background: var(--color-panel) !important;
   box-shadow: none;
+}
+:root:is([data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="starlight"]) :is(.workspace-topbar, .workspace-focused-topbar) {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklch, var(--color-accent) 44%, transparent) 0%,
+    color-mix(in oklch, var(--color-cool) 40%, transparent) 30%,
+    color-mix(in oklch, var(--color-good) 40%, transparent) 60%,
+    color-mix(in oklch, var(--color-warn) 40%, transparent) 80%,
+    color-mix(in oklch, var(--color-accent-2) 44%, transparent) 100%
+  ) !important;
+  background-repeat: no-repeat !important;
+  background-position: 0 100% !important;
+  background-size: 100% 2px !important;
 }
 :root[data-design-theme] .workspace-sidebar {
   border-color: var(--color-line);
@@ -395,6 +431,13 @@ h1[data-type-variant="editorial"],
   color: var(--color-fg);
   background: linear-gradient(180deg, var(--color-canvas), color-mix(in oklch, var(--color-canvas) 97%, var(--color-accent) 3%));
 }
+:root:is([data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="starlight"]) .studio-visual-identity-page {
+  background:
+    radial-gradient(ellipse 64rem 34rem at 92% 6%, color-mix(in oklch, var(--color-accent) 9%, transparent), transparent 64%),
+    radial-gradient(ellipse 52rem 28rem at 8% 24%, color-mix(in oklch, var(--color-cool) 8%, transparent), transparent 62%),
+    radial-gradient(ellipse 46rem 26rem at 78% 72%, color-mix(in oklch, var(--color-accent-2) 7%, transparent), transparent 64%),
+    linear-gradient(180deg, var(--color-canvas), color-mix(in oklch, var(--color-canvas) 95%, var(--color-accent) 5%));
+}
 :root[data-design-theme] .studio-creator-quick-actions {
   border-color: var(--color-line);
   background: color-mix(in oklch, var(--color-panel) 90%, transparent);
@@ -419,6 +462,13 @@ h1[data-type-variant="editorial"],
     linear-gradient(155deg, var(--color-card), var(--color-panel) 72%);
   color: var(--color-fg);
 }
+:root:is([data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="starlight"]) .studio-ai-director {
+  background:
+    radial-gradient(circle at 82% 18%, color-mix(in oklch, var(--color-accent-2) 13%, transparent), transparent 34%),
+    radial-gradient(circle at 62% 28%, color-mix(in oklch, var(--color-cool) 13%, transparent), transparent 32%),
+    radial-gradient(circle at 28% 104%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 42%),
+    linear-gradient(155deg, var(--color-card), var(--color-panel) 74%);
+}
 :root[data-design-theme] .studio-ai-director__heading > p { color: var(--color-fg-2); }
 :root[data-design-theme] .studio-ai-director__prompt > * {
   border-color: var(--color-line);
@@ -436,6 +486,10 @@ h1[data-type-variant="editorial"],
   color: var(--color-on-accent) !important;
   box-shadow: 0 0.8rem 2rem color-mix(in oklch, var(--color-accent) 24%, transparent);
 }
+:root:is([data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="starlight"]) :is(.studio-ai-director__cta, .studio-creator-hero__primary) {
+  background: var(--spectacle-gradient) !important;
+  box-shadow: 0 0.85rem 2.2rem -0.35rem color-mix(in oklch, var(--color-accent) 34%, transparent);
+}
 :root[data-theme="light"] :is(.workspace-nav-visual, .studio-creator-quick-action__icon) {
   border-color: var(--color-line);
   background: color-mix(in oklch, var(--color-card) 84%, var(--color-accent) 16%);
@@ -444,16 +498,38 @@ h1[data-type-variant="editorial"],
   background: linear-gradient(145deg, color-mix(in oklch, var(--color-card) 32%, transparent), color-mix(in oklch, var(--color-panel) 68%, transparent));
 }
 
-/* Explicit high-contrast theme: decoration recedes and semantic edges become unmistakable. */
+/* Explicit high-contrast theme & OS high-contrast mode: decoration recedes and semantic edges become unmistakable. */
 :root[data-design-theme="contrast"] :where(
   .route-stage,
   .workspace-shell,
   .workspace-focused-shell,
-  .studio-visual-identity-page
+  .studio-visual-identity-page,
+  .studio-ai-director,
+  .campus-room,
+  .workspace-topbar,
+  .workspace-focused-topbar
+),
+:root[data-contrast="more"] :where(
+  .route-stage,
+  .workspace-shell,
+  .workspace-focused-shell,
+  .studio-visual-identity-page,
+  .studio-ai-director,
+  .campus-room,
+  .workspace-topbar,
+  .workspace-focused-topbar
 ) {
   background-image: none !important;
 }
 :root[data-design-theme="contrast"] :where(
+  .workspace-shell::before,
+  .workspace-shell::after,
+  .workspace-focused-shell::before,
+  .workspace-focused-shell::after,
+  .studio-visual-identity-page::before,
+  .studio-ai-director__glow
+),
+:root[data-contrast="more"] :where(
   .workspace-shell::before,
   .workspace-shell::after,
   .workspace-focused-shell::before,
@@ -470,13 +546,27 @@ h1[data-type-variant="editorial"],
   select,
   textarea,
   summary,
-  [role="button"]
+  [role="button"],
+  [role="tab"],
+  [role="option"]
+):focus-visible,
+:root[data-contrast="more"] :where(
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="option"]
 ):focus-visible {
-  outline: 3px solid var(--color-accent) !important;
+  outline: 3px solid var(--color-focus-ring, var(--color-accent)) !important;
   outline-offset: 3px !important;
 }
 :root[data-design-theme="contrast"] :where(
   .workspace-topbar,
+  .workspace-focused-topbar,
   .workspace-sidebar,
   .workspace-statusbar,
   .workspace-nav a,
@@ -485,9 +575,71 @@ h1[data-type-variant="editorial"],
   .studio-creator-quick-action,
   .campus-toolbar,
   .campus-room,
-  .campus-room-destinations a
+  .campus-room-destinations a,
+  .public-site-next__card,
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
+  section.bg-card,
+  article.bg-card,
+  section.bg-panel,
+  article.bg-panel
+),
+:root[data-contrast="more"] :where(
+  .workspace-topbar,
+  .workspace-focused-topbar,
+  .workspace-sidebar,
+  .workspace-statusbar,
+  .workspace-nav a,
+  .studio-creator-projects,
+  .studio-ai-director,
+  .studio-creator-quick-action,
+  .campus-toolbar,
+  .campus-room,
+  .campus-room-destinations a,
+  .public-site-next__card,
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
+  section.bg-card,
+  article.bg-card,
+  section.bg-panel,
+  article.bg-panel
 ) {
+  border-width: 2px !important;
   border-color: var(--color-line-strong) !important;
+  box-shadow: none !important;
+}
+:root[data-design-theme="contrast"] :where(
+  button:not(.bg-accent),
+  [role="button"]:not(.bg-accent),
+  [role="tab"]
+),
+:root[data-contrast="more"] :where(
+  button:not(.bg-accent),
+  [role="button"]:not(.bg-accent),
+  [role="tab"]
+) {
+  border-width: 2px;
+  border-color: var(--color-line-strong);
+}
+:root[data-design-theme="contrast"] :where(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-selected="true"]
+),
+:root[data-contrast="more"] :where(
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current="page"],
+  [data-selected="true"]
+) {
+  border-color: var(--color-accent) !important;
+}
+:root[data-design-theme="contrast"] :where(.studio-ai-director__cta, .studio-creator-hero__primary) {
+  background: var(--color-accent) !important;
+  color: var(--color-on-accent) !important;
   box-shadow: none !important;
 }
 :root[data-design-theme="contrast"] :where(.workspace-nav-visual-art, .workspace-nav-visual > img) {
@@ -495,19 +647,67 @@ h1[data-type-variant="editorial"],
   filter: grayscale(1) contrast(1.4);
 }
 
+:root[data-contrast="more"]:not([data-design-theme="contrast"]) {
+  --unified-line: color-mix(in oklch, var(--unified-fg) 48%, var(--unified-panel));
+  --unified-line-strong: color-mix(in oklch, var(--unified-fg) 72%, var(--unified-panel));
+  --unified-fg-2: color-mix(in oklch, var(--unified-fg) 92%, var(--unified-canvas));
+  --unified-fg-3: color-mix(in oklch, var(--unified-fg) 82%, var(--unified-canvas));
+  --color-line: var(--unified-line);
+  --color-line-strong: var(--unified-line-strong);
+  --color-fg-2: var(--unified-fg-2);
+  --color-fg-3: var(--unified-fg-3);
+}
+
 @media (prefers-contrast: more) {
   :root:not([data-design-theme="contrast"]) {
-    --unified-line: color-mix(in oklch, var(--unified-fg) 40%, var(--unified-panel));
-    --unified-line-strong: color-mix(in oklch, var(--unified-fg) 64%, var(--unified-panel));
-    --unified-fg-2: color-mix(in oklch, var(--unified-fg) 88%, var(--unified-canvas));
-    --unified-fg-3: color-mix(in oklch, var(--unified-fg) 76%, var(--unified-canvas));
+    --unified-line: color-mix(in oklch, var(--unified-fg) 48%, var(--unified-panel));
+    --unified-line-strong: color-mix(in oklch, var(--unified-fg) 72%, var(--unified-panel));
+    --unified-fg-2: color-mix(in oklch, var(--unified-fg) 92%, var(--unified-canvas));
+    --unified-fg-3: color-mix(in oklch, var(--unified-fg) 82%, var(--unified-canvas));
     --color-line: var(--unified-line);
     --color-line-strong: var(--unified-line-strong);
     --color-fg-2: var(--unified-fg-2);
     --color-fg-3: var(--unified-fg-3);
   }
-  :where(button, a, input, select, textarea, summary, [role="button"]):focus-visible {
-    outline-width: 3px !important;
+  :where(
+    .route-stage,
+    .workspace-shell,
+    .workspace-focused-shell,
+    .studio-visual-identity-page,
+    .studio-ai-director,
+    .campus-room,
+    .workspace-topbar,
+    .workspace-focused-topbar
+  ) {
+    background-image: none !important;
+  }
+  :where(
+    .workspace-topbar,
+    .workspace-focused-topbar,
+    .workspace-sidebar,
+    .workspace-statusbar,
+    .workspace-nav a,
+    .studio-creator-projects,
+    .studio-ai-director,
+    .studio-creator-quick-action,
+    .campus-toolbar,
+    .campus-room,
+    .campus-room-destinations a,
+    .public-site-next__card,
+    [data-slot="card"],
+    [data-surface="card"],
+    [data-surface="panel"],
+    section.bg-card,
+    article.bg-card,
+    section.bg-panel,
+    article.bg-panel
+  ) {
+    border-width: 2px !important;
+    border-color: var(--color-line-strong) !important;
+    box-shadow: none !important;
+  }
+  :where(button, a, input, select, textarea, summary, [role="button"], [role="tab"], [role="option"]):focus-visible {
+    outline: 3px solid var(--color-focus-ring, var(--color-accent)) !important;
     outline-offset: 3px !important;
   }
 }

@@ -57,6 +57,7 @@ function applyAppearance(preferences: AppearancePreferences) {
   if (typeof document !== "undefined") {
     const root = document.documentElement;
     const inherited = activeScope === "studio" && preferences.studioPreference === "inherit";
+    // Default signature theme starts with Aurora ("aurora"), while quick toggle alternates light/dark cleanly.
     // Keep data-theme as dark/light: existing marketing styles depend on that contract.
     root.dataset.theme = resolved.theme;
     root.dataset.designTheme = resolved.resolvedTheme;
