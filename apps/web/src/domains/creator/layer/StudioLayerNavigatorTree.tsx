@@ -170,7 +170,11 @@ export function StudioLayerNavigatorTree({
         const selectedChildCount = target.itemIds.filter((id) => selectedIdSet.has(id)).length;
         const groupDropIntent = dropIntent?.targetKey === key ? dropIntent : null;
         const groupDropPosition =
-          groupDropIntent?.kind === "into-group" ? "inside" : groupDropIntent?.side ?? null;
+          groupDropIntent?.kind === "into-group"
+            ? "inside"
+            : groupDropIntent?.kind === "around"
+              ? groupDropIntent.side
+              : null;
         const canDragGroup =
           dragEnabled &&
           !node.empty &&

@@ -35,6 +35,7 @@ import {
   studioShared3dStageCollectionEntries,
 } from "../studio-shared-3d-stage-collection";
 
+import { applyStudioLayerClipDrop } from "./studio-layer-drag";
 import {
   applyStudioLayerMergePlan,
   planStudioLayerFlattenVisible,
@@ -771,42 +772,18 @@ export function createStudioLayerOperations(
         let next = elements;
         if (action.mode === "to-root") {
           next = removeItemsFromGroups(next, requestedIds) as El[];
-          next = reorderLayerSelectionToTarget(
-            next,
-            requestedIds,
-            action.targetId,
-            action.side
-          ) as El[];
+          next = reorderLayerSelectionToTarget(next, requestedIds, action.targetId, action.side) as El[];
         } else if (action.mode === "within-group") {
           if (!groups.some((group) => group.id === action.groupId)) return;
-          next = reorderLayerSelectionToTarget(
-            next,
-            requestedIds,
-            action.targetId,
-            action.side,
-            { kind: "siblings", groupId: action.groupId }
-          ) as El[];
+          next = reorderLayerSelectionToTarget(next, requestedIds, action.targetId, action.side, { kind: "siblings", groupId: action.groupId }) as El[];
         } else if (action.mode === "into-group") {
           if (!groups.some((group) => group.id === action.groupId)) return;
           next = groupItems(next, requestedIds, action.groupId) as El[];
-          next = reorderLayerSelectionToTarget(
-            next,
-            requestedIds,
-            action.targetId,
-            action.side,
-            { kind: "siblings", groupId: action.groupId }
-          ) as El[];
+          next = reorderLayerSelectionToTarget(next, requestedIds, action.targetId, action.side, { kind: "siblings", groupId: action.groupId }) as El[];
         } else {
-          next = reorderLayerSelectionToTarget(
-            next,
-            requestedIds,
-            action.targetId,
-            action.side
-          ) as El[];
+          next = reorderLayerSelectionToTarget(next, requestedIds, action.targetId, action.side) as El[];
         }
-        const changed =
-          next.length !== elements.length ||
-          next.some((item, index) => item !== elements[index]);
+        const changed = next.length !== elements.length || next.some((item, index) => item !== elements[index]);
         if (!changed || !commit(next)) return;
         announceDrawingShortcut(
           action.mode === "into-group"
@@ -815,6 +792,12 @@ export function createStudioLayerOperations(
               ? `${requestedIds.length}개 레이어 그룹 밖으로 이동`
               : `${requestedIds.length}개 레이어 순서 변경`
         );
+        return;
+      }
+      case "clip-items-to-target": {
+        const next = applyStudioLayerClipDrop(elements, groups, action.ids, action.targetId, action.targetGroupId) as El[];
+        if (next === elements || !commit(next)) return;
+        announceDrawingShortcut(`${action.ids.length}개 레이어 클리핑 마스크 연결`);
         return;
       }
       case "move-item":

@@ -257,10 +257,11 @@ import {
 import { studioTransferCanInsert, studioTransferHasFiles } from "./studio-asset-transfer";
 import {
   clearStudioDropIndicator,
-  dispatchStudioCanvasFileDrop,
   handleStudioCanvasDragLeave,
   handleStudioCanvasDragOver,
+  planStudioCanvasMultiFileDrop,
   runStudioCanvasDropImport,
+  studioCanvasDropMultiImageNotice,
   studioCanvasDropUnsupportedMessage,
   type StudioCanvasDropImportPlan,
 } from "./canvas/studio-canvas-drop-import";
@@ -533,7 +534,6 @@ import {
   acquireProductStudioUiPreferencesRepository,
   createStudioPixelEditCanvas,
   encodeStudioPixelEditResultPng,
-  isStudioOpenRasterDropFile,
   loadStudioCanvasImageFile,
   loadStudioWatermarkPreferencesSqliteModule,
   loadStudioPixelEditImage,
@@ -6831,12 +6831,21 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       });
   }
 
-  /** 캔버스에 놓은 작업 파일은 프로젝트 센터의 파일 선택과 같은 핸들러로 넘긴다(검사·미리보기·확인은 핸들러 몫). */
+  /** 캔버스에 놓은 작업·3D·VRM 파일은 지연 로드 경계를 지키며 알맞은 핸들러로 넘긴다. */
   const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan) => runStudioCanvasDropImport(
     plan,
-    { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu },
-    { documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError,
-      documentImportBusy: psdImportBusy || interchangeImportBusy || documentImportOperationRef.current !== null },
+    {
+      psd: handleImportPsd,
+      interchange: handleImportInterchangeArchive,
+      brushPack: handleBrushPackImportFromMenu,
+      scene3d: () => { setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined); setBg3dOpen(true); },
+      characterVrm: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); },
+      motionVrma: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); },
+    },
+    {
+      documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError, setNotice: setStatusNotice,
+      documentImportBusy: psdImportBusy || interchangeImportBusy || documentImportOperationRef.current !== null,
+    },
   );
 
   const onWrapDrop = async (e: React.DragEvent) => {
@@ -6856,9 +6865,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // 이벤트 풀링/await 후 무효화 대비 — 좌표·파일·데이터를 동기적으로 먼저 캡처.
     const cx = e.clientX;
     const cy = e.clientY;
-    const imageFile = e.dataTransfer.files
-      ? Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/") || isStudioOpenRasterDropFile(f))
-      : undefined;
+    const droppedFiles = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
     const assetData = e.dataTransfer.getData(STUDIO_ASSET_DRAG_MIME);
     const insertData = e.dataTransfer.getData(STUDIO_INSERT_DRAG_MIME);
     // Custom MIME must be read synchronously during the drop event (browser clears after).
@@ -6870,10 +6877,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         return;
       }
     }
-    // 작업 파일(PSD·ORA·CBZ·WILL·브러시 팩)은 이미지로 오해하지 않도록 확장자로 먼저 가려 가져오기 핸들러로 보낸다.
-    if (hasFiles && !assetData && !insertData && dispatchStudioCanvasFileDrop(Array.from(e.dataTransfer.files), importDroppedStudioDocument, setError)) return;
-    if (hasFiles && !imageFile && !assetData && !insertData) {
-      setError(studioCanvasDropUnsupportedMessage());
+    const multiDropPlan = hasFiles && !assetData && !insertData ? planStudioCanvasMultiFileDrop(droppedFiles) : null;
+    if (multiDropPlan?.primaryImport) {
+      importDroppedStudioDocument({ kind: "import", target: multiDropPlan.primaryImport.target, file: multiDropPlan.primaryImport.file });
+      return;
+    }
+    if (multiDropPlan && multiDropPlan.images.length === 0) {
+      setError(multiDropPlan.errorMessage ?? studioCanvasDropUnsupportedMessage());
       return;
     }
 
@@ -6915,16 +6925,24 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
     };
 
-    // 1) 외부 이미지 파일 드롭(데스크톱에서 끌어다 놓기) — ⌘V 붙여넣기와 동일하게 추가.
-    if (imageFile) {
+    // 1) 외부 이미지 파일 드롭(단일·다중) — 확장자·크기 검증을 통과한 이미지를 차례로 배치.
+    if (multiDropPlan && multiDropPlan.images.length > 0) {
       const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, externalDropPoint = dropStagePoint();
+      let placedCount = 0;
       try {
-        const { src, width, height, isAnimatedGif } = await loadStudioCanvasImageFile(imageFile);
-        if (!isStudioPasteScopeCurrent({
-          mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
-          targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
-        })) return;
-        placeAt(src, width, height, isAnimatedGif, undefined, externalDropPoint);
+        for (const imageFile of multiDropPlan.images) {
+          const { src, width, height, isAnimatedGif } = await loadStudioCanvasImageFile(imageFile);
+          if (!isStudioPasteScopeCurrent({
+            mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
+            targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
+          })) return;
+          const offset = placedCount * 24;
+          placeAt(src, width, height, isAnimatedGif, undefined, { x: externalDropPoint.x + offset, y: externalDropPoint.y + offset });
+          placedCount += 1;
+        }
+        if (placedCount > 1 || multiDropPlan.rejected.length > 0) {
+          setStatusNotice(studioCanvasDropMultiImageNotice(placedCount, multiDropPlan.rejected.length));
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."));
       }
