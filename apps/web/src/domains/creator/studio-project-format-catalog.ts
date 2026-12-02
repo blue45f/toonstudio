@@ -261,6 +261,20 @@ export function studioProjectFormatTemplate(
   return profile.templates.find((candidate) => candidate.id === templateId) ?? profile.templates[0]!;
 }
 
+/**
+ * URL 파라미터(preset 등)가 형식 템플릿 id를 가리키는지 확인한다.
+ * 형식 템플릿이 아니면 null을 돌려줘 스토리 템플릿 id가 형식 선택에
+ * 섞이지 않게 한다.
+ */
+export function studioProjectFormatTemplateId(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return STUDIO_PROJECT_FORMAT_PROFILES.some((profile) =>
+    profile.templates.some((template) => template.id === trimmed),
+  ) ? trimmed : null;
+}
+
 export function studioProjectFormatFromLegacy(
   kind?: string | null,
   templateId?: string | null,

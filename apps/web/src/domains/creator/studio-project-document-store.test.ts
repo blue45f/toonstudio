@@ -50,6 +50,53 @@ describe("Studio project document store", () => {
     );
   });
 
+  it("stores the print DPI on the document and reads legacy documents as unspecified", () => {
+    const storage = new MemoryStorage();
+    const document = createStudioProjectDocument(storage, "series-alpha", {
+      id: "episode-1",
+      title: "1화",
+      kind: "webtoon",
+      width: 800,
+      height: 12800,
+      dpi: 350,
+      createdAt: AT,
+    });
+    expect(document.dpi).toBe(350);
+    expect(readStudioProjectDocuments(storage, "series-alpha").documents[0]).toMatchObject({ dpi: 350 });
+
+    const legacy = new MemoryStorage();
+    legacy.setItem(
+      "toonspectrum:studio-project-documents:v1:series-beta",
+      JSON.stringify({
+        schemaVersion: 1,
+        projectId: "series-beta",
+        updatedAt: AT,
+        documents: [{
+          id: "legacy-1",
+          projectId: "series-beta",
+          title: "구 원고",
+          kind: "webtoon",
+          status: "active",
+          statusBeforeTrash: null,
+          defaultWorkspace: "comic",
+          allowedWorkspaces: ["comic"],
+          width: 800,
+          height: 8000,
+          pageCount: 1,
+          createdAt: AT,
+          updatedAt: AT,
+          lastOpenedAt: AT,
+        }],
+      }),
+    );
+    expect(readStudioProjectDocuments(legacy, "series-beta").documents[0]?.dpi).toBeNull();
+
+    const copy = duplicateStudioProjectDocument(storage, "series-alpha", document.id, {
+      at: "2026-09-12T00:01:00.000Z",
+    });
+    expect(copy.dpi).toBe(350);
+  });
+
   it("keeps one document identity while switching supported workspaces", () => {
     const storage = new MemoryStorage();
     const document = createStudioProjectDocument(storage, "series-alpha", {

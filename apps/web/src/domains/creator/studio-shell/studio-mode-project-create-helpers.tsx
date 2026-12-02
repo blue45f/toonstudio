@@ -25,6 +25,11 @@ import {
   studioProjectFormatFromLegacy,
   type StudioAuxiliaryWorkspaceOption,
 } from "../studio-project-format-catalog";
+import {
+  STUDIO_DOCUMENT_DPI_DEFAULT,
+  STUDIO_DOCUMENT_DPI_MAX,
+  STUDIO_DOCUMENT_DPI_MIN,
+} from "../studio-project-document-reader";
 import type { StudioProjectKind } from "../studio-project-library-store";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -69,6 +74,16 @@ export function parseCanvasDimension(raw: string): number | null {
   const value = Number(raw.trim());
   if (!Number.isSafeInteger(value) || value < CANVAS_DIMENSION_MIN || value > CANVAS_DIMENSION_MAX) {
     return null;
+  }
+  return value;
+}
+
+/** ?dpi=의 인쇄 해상도를 읽는다. 없거나 범위 밖이면 표준 300 DPI를 쓴다. */
+export function requestedDpi(raw: string | null): number {
+  if (raw === null) return STUDIO_DOCUMENT_DPI_DEFAULT;
+  const value = Number(raw.trim());
+  if (!Number.isSafeInteger(value) || value < STUDIO_DOCUMENT_DPI_MIN || value > STUDIO_DOCUMENT_DPI_MAX) {
+    return STUDIO_DOCUMENT_DPI_DEFAULT;
   }
   return value;
 }
@@ -137,7 +152,11 @@ export function normalizedRequestedTemplate(
   if (format === "motion-toon" && (templateId === "motion-webtoon" || templateId === "animation-short")) {
     return "motion-toon-vertical";
   }
-  return templateId;
+  if (!templateId) return null;
+  // 스토리 템플릿 id가 형식 템플릿 선택에 섞이지 않게, 해당 형식의
+  // 템플릿 목록에 있는 id만 그대로 쓴다. 없으면 기본 템플릿을 쓴다.
+  const profile = STUDIO_PROJECT_FORMAT_PROFILES.find((candidate) => candidate.id === format);
+  return profile?.templates.some((template) => template.id === templateId) ? templateId : null;
 }
 
 /** `?start=`로 넘어온 시작점(작품 홈의 한 줄 아이디어 등). 모르는 값은 무시한다. */

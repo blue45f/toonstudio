@@ -120,7 +120,7 @@ export function CreateStartGrandAtelierSection({
         "모바일 가독 폭 가이드와 기본 컷 프레임·선화 레이어가 자동 준비돼요",
         "Pre-configured with mobile reading guides, panel frames, and ink layers",
       ),
-      cta: bt("1클릭 바로 그리기", "Draw in 1 click"),
+      cta: bt("바로 그리기", "Start drawing"),
     },
     {
       id: "instatoon-square",
@@ -166,7 +166,7 @@ export function CreateStartGrandAtelierSection({
   return (
     <div className="space-y-6" data-testid="create-grand-atelier-v4">
       <section
-        aria-label={bt("초보자 1클릭 규격 프리셋", "1-click beginner format presets")}
+        aria-label={bt("초보자 규격 프리셋", "Beginner format presets")}
         data-testid="create-grand-atelier-presets"
         className="pt-2"
       >

@@ -4,7 +4,8 @@ export type StudioWebtoonCanvasPresetId =
   | "webtoon-vertical"
   | "webtoon-naver"
   | "webtoon-kakao"
-  | "webtoon-canvas";
+  | "webtoon-canvas"
+  | "webtoon-standard";
 
 export type StudioWebtoonWidthStandardId = "naver" | "kakao" | "canvas" | "hires";
 
@@ -20,7 +21,9 @@ export interface StudioWebtoonCanvasPreset {
 
 /**
  * Canonical webtoon platform targets for project creation, guides, export planning and explicit
- * current-document resize. The long-strip height stays consistent across platform choices.
+ * current-document resize. Several presets may share one width standard (the 800×12800
+ * standard long strip uses the same 800px canvas width as WEBTOON Canvas); guides and
+ * submission options dedupe by guideId, so keep guideLabelKo identical within a guideId.
  */
 export const STUDIO_WEBTOON_CANVAS_PRESETS: readonly StudioWebtoonCanvasPreset[] = Object.freeze([
   {
@@ -58,6 +61,15 @@ export const STUDIO_WEBTOON_CANVAS_PRESETS: readonly StudioWebtoonCanvasPreset[]
     labelEn: "WEBTOON Canvas · 800 × 8000px",
     width: 800,
     height: 8000,
+  },
+  {
+    id: "webtoon-standard",
+    guideId: "canvas",
+    guideLabelKo: "웹툰 캔버스",
+    labelKo: "표준 세로 웹툰 · 800 × 12800px",
+    labelEn: "Standard vertical webtoon · 800 × 12800px",
+    width: 800,
+    height: 12800,
   },
 ]);
 

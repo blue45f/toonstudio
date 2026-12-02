@@ -27,6 +27,8 @@ export interface WebtoonWidthStandard {
 /**
  * 대표 웹툰 플랫폼/작업 표준 연재폭(px). 좁은 폭부터 넓은 폭 순서.
  * 새 문서 프리셋과 같은 데이터를 사용해 생성 화면과 가이드가 서로 다른 폭을 말하지 않게 한다.
+ * 여러 프리셋이 하나의 폭 표준을 공유할 수 있어(800×8000과 800×12800 모두 웹툰 캔버스
+ * 800px) id 기준으로 한 번만 남긴다 — 그렇지 않으면 제출 옵션에 같은 폭이 두 번 보인다.
  */
 export const WEBTOON_WIDTH_STANDARDS: readonly WebtoonWidthStandard[] = Object.freeze(
   [...STUDIO_WEBTOON_CANVAS_PRESETS]
@@ -35,7 +37,10 @@ export const WEBTOON_WIDTH_STANDARDS: readonly WebtoonWidthStandard[] = Object.f
       id: preset.guideId,
       label: preset.guideLabelKo,
       width: preset.width,
-    })),
+    }))
+    .filter((standard, index, standards) => (
+      standards.findIndex((candidate) => candidate.id === standard.id) === index
+    )),
 );
 
 /** 오버레이가 그릴 세로 가이드선 한 줄(축 x 고정 — 표준폭은 좌우 경계만 짚는다). */

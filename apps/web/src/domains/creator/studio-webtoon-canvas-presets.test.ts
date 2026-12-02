@@ -31,4 +31,24 @@ describe("studio webtoon canvas presets", () => {
     expect(resizePanel).toContain("StudioWebtoonCanvasPresetPicker");
     expect(canvasResizer).toContain("StudioWebtoonCanvasPresetPicker");
   });
+
+  it("offers the advertised 800x12800 standard long strip on the shared 800px canvas width", () => {
+    const standard = findStudioWebtoonCanvasPreset("webtoon-standard");
+    expect(standard).toEqual({
+      id: "webtoon-standard",
+      guideId: "canvas",
+      guideLabelKo: "웹툰 캔버스",
+      labelKo: "표준 세로 웹툰 · 800 × 12800px",
+      labelEn: "Standard vertical webtoon · 800 × 12800px",
+      width: 800,
+      height: 12800,
+    });
+    expect(studioWebtoonCanvasMagicResizePreset(standard!)).toEqual({
+      id: "webtoon-standard",
+      label: standard!.labelKo,
+      hint: "800 × 12800px 플랫폼 비율로 현재 캔버스를 바꿉니다.",
+      aspectW: 800,
+      aspectH: 12800,
+    });
+  });
 });
