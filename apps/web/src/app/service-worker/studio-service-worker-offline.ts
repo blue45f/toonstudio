@@ -1,13 +1,16 @@
 import { isUsableStudioShell } from "./studio-service-worker-navigation";
 
 import {
+  STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES,
   STUDIO_OFFLINE_MAX_RESOURCES,
+  STUDIO_OFFLINE_MAX_RESOURCE_BYTES,
+  isOptionalStudioOfflineAssetPath,
   isStudioOfflineShellFontPath, normalizeStudioOfflineAssetUrl, STUDIO_OFFLINE_TOOL_ICONS,
   type StudioOfflinePreparationReport,
 } from "../../shared/lib/studio-offline-protocol";
 
-const MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
-const MAX_RESOURCE_BYTES = 8 * 1024 * 1024;
+const MAX_DOWNLOAD_BYTES = STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES;
+const MAX_RESOURCE_BYTES = STUDIO_OFFLINE_MAX_RESOURCE_BYTES;
 const RESOURCE_TIMEOUT_MS = 12_000;
 const PREPARATION_TIMEOUT_MS = 30_000;
 const STANDALONE_OFFLINE_HTML_REDIRECT_TARGETS: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -141,17 +144,34 @@ export async function prepareStudioOfflineResources(
     return { schema: 1, buildId: options.buildId, checked: 0, cached: 0,
       downloadedBytes: 0, missing: ["resource-limit"], complete: false };
   }
+  const coreUrls = [
+    ...new Set([
+      ...options.shellUrls,
+      ...options.criticalUrls,
+      ...options.warmUrls,
+      ...(options.drawingUrls ?? []),
+    ]),
+  ];
+  const coreUrlSet = new Set(coreUrls);
   const assets: string[] = [];
   for (const candidate of options.urls) {
     const normalized = normalizeStudioOfflineAssetUrl(candidate, options.origin);
-    if (normalized) assets.push(normalized);
-    else missing.push("invalid-resource");
+    if (!normalized) {
+      missing.push("invalid-resource");
+      continue;
+    }
+    if (isOptionalStudioOfflineAssetPath(normalized) && !coreUrlSet.has(normalized)) {
+      continue;
+    }
+    if (!coreUrlSet.has(normalized) && !assets.includes(normalized)) {
+      assets.push(normalized);
+    }
   }
-  const urls = [...new Set([...options.shellUrls, ...options.criticalUrls, ...options.warmUrls, ...(options.drawingUrls ?? []), ...assets])];
+  const requiredUrls = coreUrls;
   let downloadedBytes = 0;
   const deadline = Date.now() + PREPARATION_TIMEOUT_MS;
-  // Sequential by design: one user's explicit click cannot launch hundreds of requests at once.
-  for (const url of urls) {
+  // Sequential by design: prepare required core drawing assets first so optional lazy chunks cannot starve budget.
+  for (const url of requiredUrls) {
     try {
       const cached = await options.read(url);
       if (cached && usable(url, cached, options.shellUrls, options.origin)) continue;
@@ -168,17 +188,43 @@ export async function prepareStudioOfflineResources(
       missing.push(url);
     }
   }
-  // Re-read the WHOLE set after writes: quota failures or trimming may have evicted earlier items.
+  // Best-effort warm runtime chunks without failing core offline readiness if oversized (>8 MiB) or optional.
+  const cachedSupplementalUrls: string[] = [];
+  for (const url of assets) {
+    try {
+      const cached = await options.read(url);
+      if (cached && usable(url, cached, options.shellUrls, options.origin)) {
+        cachedSupplementalUrls.push(url);
+        continue;
+      }
+      if (Date.now() >= deadline || downloadedBytes >= MAX_DOWNLOAD_BYTES) continue;
+      const fetched = await boundedResource(
+        url, options, MAX_DOWNLOAD_BYTES - downloadedBytes, deadline - Date.now(),
+        (bytes) => { downloadedBytes += bytes; },
+      );
+      await options.write(url, fetched.response);
+      cachedSupplementalUrls.push(url);
+    } catch (cause) {
+      // Non-core oversized or optional lazy runtime assets do not degrade core drawing offline readiness.
+      const reason = cause instanceof Error ? cause.message : "";
+      if (reason === "Offline resource exceeds byte budget") continue;
+      if (!isOptionalStudioOfflineAssetPath(url) && !url.endsWith(".wasm")) {
+        missing.push(url);
+      }
+    }
+  }
+  const checkedUrls = [...new Set([...requiredUrls, ...assets.filter((url) => cachedSupplementalUrls.includes(url) || missing.includes(url))])];
+  // Re-read the verified required + included set after writes: quota trimming may have evicted earlier items.
   let cached = 0;
-  for (const url of urls) {
+  for (const url of checkedUrls) {
     try {
       const response = await options.read(url);
       if (response && usable(url, response, options.shellUrls, options.origin)) { cached += 1; continue; }
     } catch { /* Report a missing resource, never a false readiness success. */ }
     if (!missing.includes(url)) missing.push(url);
   }
-  return { schema: 1, buildId: options.buildId, checked: urls.length, cached,
-    downloadedBytes, missing, complete: missing.length === 0 && cached === urls.length };
+  return { schema: 1, buildId: options.buildId, checked: checkedUrls.length, cached,
+    downloadedBytes, missing, complete: missing.length === 0 && cached === checkedUrls.length };
 }
 
 /** Re-check this build's complete core pack; a past receipt or HTML alone is insufficient.

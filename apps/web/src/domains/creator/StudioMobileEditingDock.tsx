@@ -1,5 +1,6 @@
 import { useStudioMobileDockMetrics } from "./useStudioMobileDockMetrics";
 import { createPortal } from "react-dom";
+import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { useStudioChromePortalTarget } from "./studio-shell/use-studio-chrome-portal-target";
 import {
@@ -476,11 +477,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     undo,
     handleDownload,
   } = stableHandlers;
+  const isTablet = useIsTablet();
+  const phoneDockVisible = isMobile && !isTablet;
   const measuredDockRef = useRef<HTMLElement>(null);
-  useStudioMobileDockMetrics(isMobile, measuredDockRef, drawSheetRef);
+  useStudioMobileDockMetrics(phoneDockVisible, measuredDockRef, drawSheetRef);
   const t = useT();
   const bt = useBilingual("studio.mobileDock");
-  const mobileClarity = useStudioDrawingClarity()?.active === true && isMobile;
+  const mobileClarity = useStudioDrawingClarity()?.active === true && phoneDockVisible;
   const clarityHistoryHost = useStudioChromePortalTarget("studio-drawing-clarity-history-slot");
   const localizedWorkspaceToggle = localizeStudioText(t, "작업 메뉴", "studio.mobileDock.workspaceToggle");
   // 도크 라벨은 로케일 팩 키를 우선하고, 팩이 아직 안 붙었거나 키가 없으면 저작 한국어로 되돌아온다.
@@ -1412,7 +1415,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           </section>
         ) : null}
 
-        {isMobile && (
+        {phoneDockVisible && (
           <nav
             aria-label={label.dock}
             data-studio-mobile-editing-dock="true" data-studio-mobile-primary-layout={mobileClarity && clarityHistoryHost ? "simple" : undefined}
@@ -1423,7 +1426,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               suppressBrushHintOnReturnFocusRef.current = false;
               event.stopPropagation();
             }}
-            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 lg:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
+            className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 md:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
             style={{ bottom: safeMobileKeyboardInset }}
           >
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
@@ -1486,7 +1489,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 aria-expanded={eraserModeActive ? drawSettingsOpen : undefined}
                 aria-controls={eraserModeActive ? MOBILE_DRAW_SETTINGS_ID : undefined}
               />
-              {mobileClarity && <>
+              {mobileClarity && (
                 <StudioDockButton swatch={<StudioToolArtwork tool="brush" />} label={bt("브러시", "Brushes")}
                   data-studio-mobile-tool="brush" onClick={(event) => {
                     setWorkspaceDockExpanded(false);
@@ -1494,10 +1497,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     setMobileSheet(null);
                     openBrushManager(event.currentTarget);
                   }} />
-                <StudioMobileFilterSelect placement="primary" filterMutationLocked={filterMutationLocked}
-                  filterPreparationBusy={filterPreparationBusy} filterTargetLabel={filterTargetLabel}
-                  filterUnavailableReason={filterUnavailableReason} onSelect={openStudioFilter} />
-              </>}
+              )}
               <button type="button" ref={colorToolsButtonRef}
                 aria-label={label.color} aria-controls={`${scrollDescriptionId}-colors`} aria-expanded={colorToolsOpen}
                 onClick={() => { setWorkspaceDockExpanded(false); setMobileSheet(null); setColorToolsOpen((open) => !open); }}

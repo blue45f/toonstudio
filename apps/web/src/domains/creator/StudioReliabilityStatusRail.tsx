@@ -367,11 +367,59 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
     {(rejectedStrokes.length > 0 || rejectedStrokeNotice) && (
       <div
         data-studio-rejected-stroke-actions
-        className="pointer-events-none absolute inset-x-3 bottom-3 top-[min(8rem,20%)] z-30 flex items-start justify-center"
+        className="pointer-events-none absolute bottom-[max(0.75rem,calc(var(--studio-canvas-bottom-inset,0px)+0.75rem))] right-3 left-auto top-auto z-30 flex w-[min(22rem,calc(100%-1.5rem))] flex-col items-end gap-1.5"
       >
-        <div className="flex max-h-[min(100%,48dvh,24rem)] w-full max-w-[30rem] flex-col gap-2 overflow-y-auto overscroll-contain">
+        <div className="flex max-h-[min(36dvh,16rem)] w-full flex-col gap-1.5 overflow-y-auto overscroll-contain">
+          {rejectedStrokes.length > 0 ? (
+            <div className="pointer-events-auto flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-panel/95 px-2.5 py-1.5 text-xs text-fg shadow-md">
+              <span className="min-w-0 flex-1 font-semibold leading-snug">
+                {bt(`보관된 미확정 획 ${rejectedStrokes.length}개`, `${rejectedStrokes.length} saved stroke(s)`)}
+              </span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  data-studio-rejected-stroke-restore-all
+                  onClick={() => {
+                    let restoredCount = 0;
+                    let failureReason: string | null = null;
+                    for (const record of rejectedStrokes) {
+                      const outcome = restoreStudioRejectedStroke(record.id);
+                      if (outcome.status === "restored") {
+                        restoredCount += 1;
+                      } else if (!failureReason) {
+                        failureReason = outcome.status === "refused"
+                          ? outcome.reason
+                          : r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recoveryUnavailable", "지금은 복구할 수 없어요. 편집기가 준비된 뒤 다시 시도하세요.");
+                      }
+                    }
+                    setRejectedStrokeNotice(
+                      restoredCount > 0
+                        ? bt(`획 ${restoredCount}개를 문서에 복구했어요.`, `Restored ${restoredCount} stroke(s) to the document.`)
+                        : (failureReason ?? r3c07StatusText("studio.panelStatus.r3c07.reliabilityRail.recoveryUnavailable", "지금은 복구할 수 없어요. 편집기가 준비된 뒤 다시 시도하세요.")),
+                    );
+                  }}
+                  className="min-h-11 min-w-11 shrink-0 rounded-lg bg-accent/20 px-3 py-2 font-bold text-accent hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {bt("모두 복구", "Restore all")}
+                </button>
+                <button
+                  type="button"
+                  data-studio-rejected-stroke-dismiss-all
+                  onClick={() => {
+                    for (const record of rejectedStrokes) {
+                      dismissStudioRejectedStroke(record.id);
+                    }
+                    setRejectedStrokeNotice(null);
+                  }}
+                  className="min-h-11 min-w-11 shrink-0 rounded-lg bg-line px-3 py-2 font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {bt("모두 닫기", "Dismiss all")}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {rejectedStrokes.length > STUDIO_REJECTED_STROKE_RECOVERY_LIMIT ? (
-            <p role="status" className="pointer-events-auto max-w-[min(30rem,100%)] rounded-lg bg-card/95 px-2.5 py-1.5 text-xs text-fg-2">
+            <p role="status" className="pointer-events-auto w-full rounded-lg bg-card/95 px-2.5 py-1.5 text-xs text-fg-2">
               복구할 획 {rejectedStrokes.length}개가 보관돼 있어요. 최근 {STUDIO_REJECTED_STROKE_RECOVERY_LIMIT}개를 먼저 보여 주고, 처리하면 다음 획이 나타나요.
             </p>
           ) : null}
@@ -382,7 +430,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               data-studio-rejected-stroke-id={record.id}
               role="status"
               aria-live="polite"
-              className="pointer-events-auto flex w-full max-w-[min(30rem,100%)] min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/40 bg-panel px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
+              className="pointer-events-auto flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/40 bg-panel/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
             >
               <span className="min-w-0 flex-1 font-medium leading-relaxed">
                 {record.provider} 엔진이 획을 확정하지 못해 미리보기를 멈췄어요. 그린 획은 남아 있어요
@@ -429,7 +477,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
               data-studio-rejected-stroke-outcome
               role="status"
               aria-live="polite"
-              className="w-full max-w-[min(30rem,100%)] rounded-lg border border-line bg-card/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
+              className="w-full rounded-lg border border-line bg-card/95 px-2.5 py-1.5 text-xs text-fg-2 shadow-sm"
             >
               {rejectedStrokeNotice}
             </p>

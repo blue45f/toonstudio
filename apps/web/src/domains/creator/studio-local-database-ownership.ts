@@ -14,6 +14,16 @@ const OWNERSHIP_BUSY_MARKERS = Object.freeze([
   "Studio OPFS SQLite is already owned by another page",
 ] as const);
 
+const SOFT_DEGRADE_STORAGE_MARKERS = Object.freeze([
+  "SqliteUnavailableError",
+  "OPFS",
+  "AccessHandle",
+  "createSyncAccessHandle",
+  "NoModificationAllowedError",
+  "opfs-unavailable",
+  "storage-unavailable",
+] as const);
+
 function collectErrorText(error: unknown, depth = 0): string {
   if (depth > 8 || error == null) return "";
   if (typeof error === "string") return error;
@@ -80,4 +90,30 @@ export function studioLocalDatabaseOwnershipBusyUserMessage(
   ownershipBusyHint: string = STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
 ): string | null {
   return isStudioLocalDatabaseOwnershipBusyError(cause) ? ownershipBusyHint : null;
+}
+
+/**
+ * True when OPFS / local SQLite is unavailable or locked by another Studio tab, so startup
+ * recovery readers should fall back to in-memory state cleanly instead of surfacing top banners.
+ */
+export function isStudioLocalDatabaseSoftDegradeError(error: unknown): boolean {
+  if (isStudioLocalDatabaseOwnershipBusyError(error)) return true;
+  let current: unknown = error;
+  for (let depth = 0; depth < 8 && current != null; depth += 1) {
+    if (typeof current === "object") {
+      const code = Reflect.get(current, "code");
+      if (code === "opfs-unavailable" || code === "unavailable" || code === "lock-unavailable") {
+        return true;
+      }
+      const name = Reflect.get(current, "name");
+      if (name === "SqliteUnavailableError" || name === "SecurityError") return true;
+    }
+    current =
+      typeof current === "object" && current !== null
+        ? Reflect.get(current, "cause")
+        : undefined;
+  }
+  const text = collectErrorText(error);
+  if (!text) return false;
+  return SOFT_DEGRADE_STORAGE_MARKERS.some((marker) => text.includes(marker));
 }

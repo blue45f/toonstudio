@@ -1,6 +1,15 @@
 export const STUDIO_OFFLINE_PREPARE_MESSAGE = "toonstudio-sw:prepare-offline";
 export const STUDIO_OFFLINE_STATUS_MESSAGE = "toonstudio-sw:offline-status";
 export const STUDIO_OFFLINE_MAX_RESOURCES = 2048;
+export const STUDIO_OFFLINE_MAX_RESOURCE_BYTES = 8 * 1024 * 1024;
+export const STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
+
+const OPTIONAL_STUDIO_OFFLINE_ASSET_PATH_RE =
+  /(?:^|\/)(?:opencascade|ort-wasm|onnxruntime|mediapipe|transformers|rapier|draco|basis|ktx2|vrm|whisper|sam2|rhino3dm|web-ifc|manifold|recast)[^/]*\.(?:m?js|wasm|bin|onnx|json|br|gz)$|\.(?:glb|gltf|vrm|onnx|bin|model|safetensors|br|gz)$/iu;
+
+export function isOptionalStudioOfflineAssetPath(pathname: string): boolean {
+  return OPTIONAL_STUDIO_OFFLINE_ASSET_PATH_RE.test(pathname);
+}
 
 export const STUDIO_OFFLINE_TOOL_ICONS: readonly string[] = [
   "/brand/luminous-atelier-20261114/icon-studio-layers-color.webp",

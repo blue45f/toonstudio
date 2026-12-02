@@ -30,7 +30,7 @@ function drawPointer(pointerType: "mouse" | "pen"): PointerEvent {
   });
 }
 
-function drawFixture(options: { zoom?: boolean; backdrop?: boolean; nullPosition?: boolean; rejectPage?: boolean } = {}) {
+function drawFixture(options: { zoom?: boolean; backdrop?: boolean; flushScroll?: boolean; nullPosition?: boolean; rejectPage?: boolean } = {}) {
   let bounds = { left: 4, top: 4 };
   let point = { x: 0, y: 0 };
   const getBoundingClientRect = vi.fn(() => bounds);
@@ -51,6 +51,9 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; nullPosition
   const setError = vi.fn();
   const endLiveResourceEdit = vi.fn();
   const settleZoom = vi.fn(() => { bounds = { left: 14, top: 24 }; });
+  const flushScrollViewportCommit = vi.fn(() => {
+    if (options.flushScroll) bounds = { left: 10, top: 18 };
+  });
   const flushBackdrop = vi.fn(() => { bounds = { left: 24, top: 34 }; return true; });
   const prior: DrawEl = { id: "prior", type: "draw", brush: "pen", mode: "pen", kind: "freehand",
     points: [1, 1, 2, 2], stroke: "#111111", strokeWidth: 4, opacity: 1 };
@@ -61,6 +64,7 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; nullPosition
     drawingPointerTransportRef: { current: { getSession: () => null, start: () => ({ started: true }) } },
     drawingRef, zoomGestureRef: { current: options.zoom ? {} : null },
     stageRef: { current: stage }, settleZoomGestureRef: { current: settleZoom },
+    flushScrollViewportCommitRef: { current: flushScrollViewportCommit },
     prepareStrokeCommitPage, setError, beginLiveResourceEdit: () => true, endLiveResourceEdit,
     activePage: { id: "page", elements: [] }, collaborationAccessRef: { current: { locked: false } },
     pendingStrokeCommitsRef: { current: options.backdrop ? { pageId: "page", strokes: [prior] } : null },
@@ -99,7 +103,7 @@ function drawFixture(options: { zoom?: boolean; backdrop?: boolean; nullPosition
     api.tryStageDownDraw({ target: { getStage: () => stage }, evt: pointer }, pointer, replayPosition);
   };
   return { dispatch, stage, getBoundingClientRect, cursorPosition, drawCursor, drawingRef, firstDab,
-    prepareStrokeCommitPage, setError, endLiveResourceEdit, settleZoom, flushBackdrop, host };
+    prepareStrokeCommitPage, setError, endLiveResourceEdit, settleZoom, flushScrollViewportCommit, flushBackdrop, host };
 }
 
 describe("pointer admission host wiring", () => {
@@ -196,6 +200,16 @@ describe("pointer admission host wiring", () => {
       expect(fixture.drawingRef.current).toBeNull();
       expect(fixture.endLiveResourceEdit).toHaveBeenCalledOnce();
       expect(fixture.getBoundingClientRect).toHaveBeenCalledOnce();
+    });
+
+    it(`${pointerType} 포인터 다운 시 지연 스크롤 커밋을 즉시 플러시해 획 중간 뷰포트 어긋남을 막는다`, () => {
+      const fixture = drawFixture({ zoom: false, backdrop: false, flushScroll: true });
+      fixture.dispatch(drawPointer(pointerType));
+      expect(fixture.flushScrollViewportCommit).toHaveBeenCalledOnce();
+      const flushOrder = fixture.flushScrollViewportCommit.mock.invocationCallOrder[0] ?? 0;
+      const firstDabOrder = fixture.firstDab.mock.invocationCallOrder[0] ?? 0;
+      expect(flushOrder).toBeGreaterThan(0);
+      expect(flushOrder).toBeLessThan(firstDabOrder);
     });
   }
 });

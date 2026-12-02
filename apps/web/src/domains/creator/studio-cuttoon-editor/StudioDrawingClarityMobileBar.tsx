@@ -82,6 +82,7 @@ export function StudioDrawingClarityMobileBar({
       className="studio-drawing-clarity-header studio-drawing-clarity-mobile-header">
       <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
       <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
+      <div id="studio-drawing-clarity-history-slot" className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")} />
       <StudioDrawingClaritySaveButton session={s} />
       <button
         type="button"
@@ -161,7 +162,6 @@ export function StudioDrawingClarityMobileBar({
         }}>
           <StudioToolArtwork tool="share" /><span>{bt("공유·초대", "Share")}</span>
         </button>
-        <div id="studio-drawing-clarity-history-slot" className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")} />
         <button type="button" data-studio-mobile-app-mode="true" className="studio-drawing-ergonomics-chip"
           aria-pressed={s.mobileImmersive}
           onClick={() => s.studioMenubarContentHandlers.changeMobileImmersiveMode(!s.mobileImmersive)}>

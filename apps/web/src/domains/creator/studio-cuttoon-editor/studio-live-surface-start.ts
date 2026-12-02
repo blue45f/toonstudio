@@ -45,6 +45,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
     drawingInputSettingsRef,
     drawingPointerTransportRef,
     drawingRef,
+    effScale,
     endLiveResourceEdit,
     getFinishQueuedStudioDrawingPointer,
     flushDirectLiveDraft,
@@ -53,6 +54,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
     gpuLingerRafRef,
     gpuLiveAcceptedRequestIdRef,
     gpuLiveInkPinnedRef,
+    gpuLiveInkSessionDemotedRef,
     gpuLiveOperationOrderKeyRef,
     gpuLiveSourceJournalFirstStrokeIndexRef,
     gpuLiveSourceJournalRef,
@@ -126,11 +128,28 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
     admission: StudioLiveSurfaceAdmission = {},
   ): boolean {
     const { pinnedMedia } = admission;
+    const effectiveScaleValue =
+      typeof effScale === "number" && Number.isFinite(effScale) && effScale > 0
+        ? effScale
+        : 1;
+    const dprValue =
+      typeof globalThis.devicePixelRatio === "number"
+      && Number.isFinite(globalThis.devicePixelRatio)
+      && globalThis.devicePixelRatio > 0
+        ? globalThis.devicePixelRatio
+        : 1;
+    const gpuZoomThresholdOk = effectiveScaleValue * dprValue <= 4;
+    const gpuLiveInkSessionDemoted = gpuLiveInkSessionDemotedRef?.current === true;
+    const hardwareReady =
+      webGpuBackendRef.current === "webgpu"
+      && webGpuCanvasHandleRef.current?.isBackendAvailable() === true
+      && gpuZoomThresholdOk
+      && !gpuLiveInkSessionDemoted;
     const selectedMedia = pinnedMedia ?? selectStudioLiveStrokeMedia(next, {
       livingInkPhysicalModeEnabled,
       retainedHasSettledStrokes: liveRetainedMediaOverlayRendererRef.current.hasSettledStrokes,
       explicitBackend: import.meta.env.VITE_STUDIO_LIVE_INK_BACKEND,
-      hardwareReady: webGpuBackendRef.current === "webgpu" && webGpuCanvasHandleRef.current?.isBackendAvailable() === true,
+      hardwareReady: hardwareReady,
       rolloutPrefersGpu: STUDIO_VISIBLE_LIVE_INK_PREFERENCE === "webgpu" && STUDIO_VISIBLE_LIVE_INK_SELECTION_ENABLED,
     });
     const deferSelectedSurface = (): boolean => {

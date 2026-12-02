@@ -57,7 +57,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
     drawingCrdtStrokeActiveRef, drawingGesturePreviewPublisherRef, drawingImmediateCausalInputRef,
     drawingInkTimeOriginRef, drawingInputSettingsRef, drawingLastAuthoritativePointerRef,
     drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale,
-    endLiveResourceEdit, flushPendingStrokeCommitsRef, isRealtimeTeamSession, isSpacePressed,
+    endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, isRealtimeTeamSession, isSpacePressed,
     isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef,
     perspectiveGuideSnapRef, perspectiveRayRef, perspectiveRulerActive, postCorrection,
     preserveCorners, pressureCurve, pressureMinSize, quickShapeActive, scheduleLiveDrawPressure,
@@ -138,6 +138,11 @@ export function bindStudioCuttoonStagePointersDownDraw(
         discardDrawingPointerSession();
       }
 
+      if (flushScrollViewportCommitRef?.current) {
+        flushSync(() => {
+          flushScrollViewportCommitRef.current?.();
+        });
+      }
       if (zoomGestureRef.current) {
         flushSync(() => settleZoomGestureRef.current());
         stageRef.current?.setPointersPositions(pointerSample);

@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
 import { StudioMainMenu } from "../StudioMainMenu";
@@ -179,8 +180,9 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     }),
     [activeLightingPresetId, previewOverlayOpen, s],
   );
+  const isTablet = useIsTablet();
   return <StudioDrawingPreviewContext.Provider value={previewContextValue}>
-    {s.isMobile
+    {s.isMobile && !isTablet
       ? <StudioDrawingClarityMobileBar session={s} onOpenExpandedTools={openExpandedTools} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />
       : <StudioDrawingClarityDesktopBar session={s} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
     {launch ? <StudioMobileExpandedToolsDialog projectId={`mobile-expanded-tools:${launch.scope}`} onClose={() => closeExpandedTools(launch)} /> : null}
@@ -380,8 +382,8 @@ export function StudioDrawingClarityPaneHeading({ panel }: { readonly panel: Stu
 }
 
 export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readonly session: StudioCuttoonEditorViewSession; readonly pinnedHostRef?: (host: HTMLDivElement | null) => void }) {
-  const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
-  if (!clarity?.active || s.isMobile) return null;
+  const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity"), isTablet = useIsTablet();
+  if (!clarity?.active || (s.isMobile && !isTablet)) return null;
   const openLayers = (trigger: HTMLElement) => {
     clarity.open("layers", trigger);
     s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" });

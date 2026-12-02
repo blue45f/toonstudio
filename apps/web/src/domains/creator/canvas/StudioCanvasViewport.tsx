@@ -410,7 +410,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           canvasOnlyMode && "min-h-0 flex-1 max-h-none",
           mobileImmersive
             ? "min-h-0 flex-1 max-h-none rounded-xl"
-            : "max-h-[calc(100dvh-11rem)] min-h-0 lg:max-h-none",
+            : "min-h-0 flex-1 max-h-none pb-[max(var(--studio-mobile-dock-measured-height,0px),env(safe-area-inset-bottom))] md:pb-0",
           viewportCursorClassName,
           "data-[studio-hand-pan-armed=true]:select-none data-[studio-hand-pan-armed=true]:cursor-grab data-[studio-hand-pan-active=true]:!cursor-grabbing",
           (isSpacePressed || tool === "hand") && "select-none"

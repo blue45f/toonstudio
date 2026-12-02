@@ -34,6 +34,10 @@ import {
 import { createPortal } from "react-dom";
 
 import { MarketplaceBrushStudioBridge } from "../MarketplaceBrushStudioBridge";
+import {
+  broadcastStudioExclusiveSurfaceOpen,
+  subscribeStudioExclusiveSurfaceOpen,
+} from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../studio-brush";
 import { STUDIO_FOCUS_RING, StudioSectionHeader } from "../studio-panel-ui";
@@ -492,6 +496,9 @@ export function StudioBrushStudio({
   density = "compact",
 }: StudioBrushStudioProps) {
   const [open, setOpen] = useState(false);
+  useEffect(() => subscribeStudioExclusiveSurfaceOpen((owner) => {
+    if (owner !== "brush-studio") setOpen(false);
+  }), []);
   const [category, setCategory] = useState<BrushStudioCategory>("presets");
   const [tipImporting, setTipImporting] = useState(false);
   const [restoreLoading, setRestoreLoading] = useState(false);
@@ -1357,15 +1364,11 @@ export function StudioBrushStudio({
           onOpenSection={(section) => setCategory(section)}
         />
 
-        <div className="shrink-0 border-b border-line p-2 sm:hidden">
-          <StudioBrushDynamicsPreview {...liveTestPadProps} />
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col sm:grid sm:grid-cols-[10.5rem_minmax(0,1fr)_16.5rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[10.5rem_minmax(0,1fr)_16.5rem]">
           <div
             role="tablist"
             aria-label="현재 브러시 편집 설정 분류"
-            className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none] sm:flex-col sm:overflow-x-visible sm:border-b-0 sm:border-r sm:p-3"
+            className="order-2 flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 [scrollbar-width:none] sm:order-1 sm:flex-col sm:overflow-x-visible sm:border-b-0 sm:border-r sm:p-3"
           >
             {CATEGORY_ITEMS.map(({ id, label, description, Icon }) => {
               const active = category === id;
@@ -1400,15 +1403,15 @@ export function StudioBrushStudio({
             id={tabPanelId}
             role="tabpanel"
             aria-labelledby={`${tabIdBase}-${category}`}
-            className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4"
+            className="order-3 min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:order-2 sm:px-5 sm:py-4"
           >
             {content}
           </section>
 
-          <aside className="hidden border-l border-line p-3 sm:block">
-            <div className="sticky top-3 space-y-3">
+          <aside className="order-1 shrink-0 border-b border-line p-2 sm:order-3 sm:border-b-0 sm:border-l sm:p-3">
+            <div className="space-y-3 sm:sticky sm:top-3">
               <StudioBrushDynamicsPreview {...liveTestPadProps} />
-              <div className="rounded-xl border border-line bg-card/45 p-3">
+              <div className="hidden rounded-xl border border-line bg-card/45 p-3 sm:block">
                 <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
                   <RotateCw size={14} className="text-accent" aria-hidden /> 재현 가능한 획
                 </div>
@@ -1430,6 +1433,7 @@ export function StudioBrushStudio({
         type="button"
         onClick={() => {
           onBeforeOpen?.();
+          broadcastStudioExclusiveSurfaceOpen("brush-studio");
           setOpen(true);
         }}
         aria-haspopup="dialog"

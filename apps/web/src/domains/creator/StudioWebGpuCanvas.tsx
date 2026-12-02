@@ -198,6 +198,23 @@ function sameCanvasViewportRequest(left: LatestCanvasProps, right: LatestCanvasP
     && Object.is(left.surfaceHeight, right.surfaceHeight);
 }
 
+function sameNormalizedCanvasViewport(left: LatestCanvasProps, right: LatestCanvasProps): boolean {
+  const leftSurfaceWidth = left.surfaceWidth ?? left.width;
+  const rightSurfaceWidth = right.surfaceWidth ?? right.width;
+  const leftSurfaceHeight = left.surfaceHeight ?? left.height;
+  const rightSurfaceHeight = right.surfaceHeight ?? right.height;
+  const sameNum = (a: number, b: number) => a === b || (Number.isNaN(a) && Number.isNaN(b));
+  return sameNum(left.width, right.width)
+    && sameNum(left.height, right.height)
+    && sameNum(left.scaleX, right.scaleX)
+    && sameNum(left.scaleY, right.scaleY)
+    && sameNum(left.offsetX, right.offsetX)
+    && sameNum(left.offsetY, right.offsetY)
+    && left.flipX === right.flipX
+    && sameNum(leftSurfaceWidth, rightSurfaceWidth)
+    && sameNum(leftSurfaceHeight, rightSurfaceHeight);
+}
+
 function sameCanvasRequest(left: LatestCanvasProps, right: LatestCanvasProps): boolean {
   return sameCanvasViewportRequest(left, right)
     && sameStudioGpuStrokes(left.strokes, right.strokes);
@@ -267,6 +284,7 @@ function StudioWebGpuCanvas({
   });
   const requestSequenceRef = useRef(0);
   const desiredRequestIdRef = useRef("frame:0");
+  const lastNotifiedRequestIdRef = useRef<string | null>(null);
   const lastIssuedRequestRef = useRef<LatestCanvasProps | null>(null);
   const issueLatestRequestRef = useRef<(() => StudioWebGpuJournalFeedOutcome) | null>(null);
   const pendingEngineCommandRef = useRef<StudioGpuEngineFeedCommand>({ mode: "full" });
@@ -502,6 +520,18 @@ function StudioWebGpuCanvas({
     engine.suspend(desiredRequestIdRef.current);
     engine.releaseSuspendedSurfaceBackingStores();
 
+    const notifyFrameRequest = (
+      requestId: string,
+      reason: StudioWebGpuSurfaceFrameRequest["reason"],
+    ) => {
+      if (lastNotifiedRequestIdRef.current === requestId) return;
+      lastNotifiedRequestIdRef.current = requestId;
+      callbacksRef.current.onFrameRequest?.({
+        requestId,
+        reason,
+      });
+    };
+
     const syncViewport = (
       observedWidth?: number,
       observedHeight?: number,
@@ -557,10 +587,7 @@ function StudioWebGpuCanvas({
               root.style.visibility = "hidden";
               root.style.opacity = "0";
             }
-            callbacksRef.current.onFrameRequest?.({
-              requestId,
-              reason: resizeRequest.reason,
-            });
+            notifyFrameRequest(requestId, resizeRequest.reason);
           },
         } : undefined
       );
@@ -617,6 +644,7 @@ function StudioWebGpuCanvas({
       } else if (command.mode === "append-operations") {
         engine.appendStrokeFeedOperations(command.patch, requestId);
       } else if (command.mode === "retain") {
+        notifyFrameRequest(requestId, "viewport-change");
         engine.retainStrokeFeed(requestId);
       } else if (command.mode === "journal-replace") {
         journalOutcome = engine.replaceStrokeFeedJournalBaseline(latest.strokes, requestId)
@@ -704,7 +732,10 @@ function StudioWebGpuCanvas({
     if (pinnedStrokesRef.current !== null) {
       if (
         lastIssuedRequestRef.current
-        && sameCanvasViewportRequest(lastIssuedRequestRef.current, latest)
+        && (
+          sameCanvasViewportRequest(lastIssuedRequestRef.current, latest)
+          || sameNormalizedCanvasViewport(lastIssuedRequestRef.current, latest)
+        )
       ) {
         return;
       }

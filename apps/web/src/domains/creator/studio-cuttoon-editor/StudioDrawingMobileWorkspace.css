@@ -177,9 +177,27 @@
   }
 }
 
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-history button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-history button > span {
+  display: none;
+}
+
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true] {
   padding-top: 0;
-  padding-bottom: max(1px, env(safe-area-inset-bottom));
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] {
@@ -320,18 +338,71 @@ html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio
   );
 }
 
-/* 모바일 시트나 브러시 라이브러리 대화상자가 열려 있는 동안 수동 상태 배지가 하단 버튼·닫기를 가리지 않도록 계층을 양보한다. */
-html:has([data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"])) :is(
+/* 모바일 시트·브러시 설정·브러시 관리·브러시 스튜디오 대화상자가 열려 있는 동안 플로팅 배지(권한/보기 설정/오프라인/저장)가 숫자 입력·닫기 버튼을 가리지 않도록 완전히 숨긴다. */
+html:has(:is(
+  [data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="draw"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="colors"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="tools"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="props"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="pages"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="brushes"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-brush-library="true"][role="dialog"],
+  [data-studio-brush-studio-dialog="true"]
+)) :is(
   [data-studio-shell-floating-target="offline-readiness"],
   [data-studio-operation-sync-placement="floating"],
-  [data-studio-draft-save-placement="floating"]
-),
-html:has([data-studio-brush-library="true"][role="dialog"]) :is(
-  [data-studio-shell-floating-target="offline-readiness"],
-  [data-studio-operation-sync-placement="floating"],
-  [data-studio-draft-save-placement="floating"]
+  [data-studio-draft-save-placement="floating"],
+  [data-studio-shell-floating-target="workspace-arrangement"],
+  [data-studio-view-inspector],
+  [data-studio-floating-controls]
 ) {
   z-index: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* 모바일(<1024px)에서 다중 탭·오프라인·저장 배너가 상단 캔버스 도구 영역(y=44..205)을 덮지 않고 하단 1줄 상태 칩으로만 머물게 한다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled]) > :not([data-studio-selection-command-lane=true]) {
+  top: auto !important;
+  bottom: max(
+    calc(var(--studio-canvas-bottom-inset, 4.5rem) + 0.5rem),
+    calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.5rem)
+  );
+  inset-inline: 0.75rem;
+  max-height: 2.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
+  [data-studio-draft-save-placement="floating"],
+  [data-studio-shell-floating-target="offline-readiness"]
+) {
+  top: auto !important;
+  bottom: max(
+    calc(var(--studio-canvas-bottom-inset, 4.5rem) + 0.5rem),
+    calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.5rem)
+  );
+  max-width: calc(100vw - 1.5rem);
+}
+
+/* 모바일 작업 패널("순서, 그룹, 표시 상태" 등) 요약 라벨이 좁은 폭에서 어중간하게 잘리지 않도록 자연 줄바꿈을 허용한다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-inspector-chrome="navigator"] :is(
+  [data-studio-inspector-description="true"],
+  .studio-context-pill,
+  span.truncate
+) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.3;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-inspector-chrome="navigator"] > div:first-child > div:first-child > div:first-child {
+  flex-wrap: wrap;
 }
 
 /* 모바일 하단 독·상단 미리보기 다중 피그먼트 OKLCH 강조 및 고대비 가독성 보강 */

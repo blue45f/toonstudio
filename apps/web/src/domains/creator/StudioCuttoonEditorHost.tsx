@@ -613,6 +613,7 @@ import {
 } from "./studio-living-ink-studio-coordinator";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
+  isStudioLocalDatabaseSoftDegradeError,
   STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT,
 } from "./studio-local-database-ownership";
 import {
@@ -1084,6 +1085,10 @@ import { readStudioWorkspaceDeviceSignalsFromGlobals } from "./studio-workspace-
 import { resolveStudioWorkspacePanelLayoutVisibility } from "./studio-workspace-presentation-layout";
 import { useStudioViewportPanelBounds, useStudioViewportPanelMemory } from "./studio-cuttoon-editor/runtime/useStudioViewportPanelMemory";
 import type { StudioDrawingClarityBaseline } from "./studio-cuttoon-editor/StudioDrawingClarityPolicy";
+import {
+  broadcastStudioExclusiveSurfaceOpen,
+  subscribeStudioExclusiveSurfaceOpen,
+} from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   studioDocumentToolNavigation, studioWorkspaceDocumentIdentity,
   type Studio2dWorkspaceSurface,
@@ -2498,6 +2503,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [translateDraft, setTranslateDraft] = useState<Map<string, string> | null>(null);
   // 작업 내역(히스토리) 패널 — 단계 목록 클릭으로 특정 시점 점프(포토샵 히스토리식).
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
+  useEffect(() => {
+    if (historyPanelOpen) broadcastStudioExclusiveSurfaceOpen("history-panel");
+  }, [historyPanelOpen]);
+  useEffect(() => subscribeStudioExclusiveSurfaceOpen((owner) => {
+    if (owner !== "brush-catalog") setBrushCatalogSession(null);
+    if (owner !== "history-panel") setHistoryPanelOpen(false);
+  }), []);
   const [sceneSnapshotOpen, setSceneSnapshotOpen] = useState(false);
   const [animaticTimelineOpen, setAnimaticTimelineOpen] = useState(false);
   const [productionBibleOpen, setProductionBibleOpen] = useState(false);
@@ -4800,9 +4812,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     placement: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement,
     trigger: HTMLButtonElement
   ) {
-    setBrushCatalogSession((current) =>
-      current?.placement === placement ? null : { placement, trigger }
-    );
+    setBrushCatalogSession((current) => {
+      const next = current?.placement === placement ? null : { placement, trigger };
+      if (next !== null) broadcastStudioExclusiveSurfaceOpen("brush-catalog");
+      return next;
+    });
   }
 
   function openBrushCatalogFromHelp(trigger: HTMLButtonElement) {
@@ -7781,7 +7795,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const pendingCatalogInput = useCallback((): StudioPendingCatalogInput => {
     pendingCatalogInputRef.current ??= new StudioPendingCatalogInput((message) => announceDrawingShortcutRef.current(message), (gesture, restoredStrokeId) => {
       const record = serializeStudioCatalogInputRecovery(gesture, restoredStrokeId);
-      void acquireStudioCatalogInputRecoveryRepository().then((repository) => repository.save(record)).catch(() => {
+      void acquireStudioCatalogInputRecoveryRepository().then((repository) => repository.save(record)).catch((cause: unknown) => {
+        if (isStudioLocalDatabaseSoftDegradeError(cause)) return;
         announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoverySaveFailed", "브러시 원본 입력은 메모리에 보관했지만 기기 복구 저장을 마치지 못했어요."));
       });
     });
@@ -7810,7 +7825,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const records = await repository.loadUnrestored(catalogInputOwnerScope, autosaveKey);
       if (cancelled || !stageRef.current) return;
       pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
-    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요.")); });
+    }).catch((cause: unknown) => {
+      if (!cancelled && !isStudioLocalDatabaseSoftDegradeError(cause)) {
+        announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."));
+      }
+    });
     return () => { cancelled = true; };
   }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
   const pendingStrokeAdmissionRef = useRef<StudioPendingStrokeAdmissionQueue | null>(null);
@@ -7951,6 +7970,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [webGpuAuthority, setWebGpuAuthority] = useState<StudioWebGpuAuthorityFrame | null>(null);
   // 라이브 잉크 파인닝: 스트로크 시작 시점의 백엔드로 렌더러를 한 번 결정한다(중도 교대 금지).
   const webGpuBackendRef = useRef<StudioGpuBackend | null>(null);
+  const gpuLiveInkSessionDemotedRef = useRef(false);
   const gpuLiveStrokePlannerRef = useRef<StudioGpuLiveStrokePlanner | null>(null);
   const gpuLiveSourceJournalRef = useRef<StudioGpuLiveSourceJournalState | null>(null);
   const gpuLiveSourceJournalEpochRef = useRef(0);
@@ -8005,6 +8025,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // callback unwinds so it cannot re-enter a device-loss/frame-receipt transaction.
     gpuLiveInkPinnedRef.current = false;
     liveDraftDirectRef.current = false;
+    webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     globalThis.queueMicrotask(() => {
       if (drawingRef.current?.id === strokeId) discardDrawingPointerSession();
     });
@@ -8013,6 +8034,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     reason: StudioLiveStrokeUnavailableReason,
     strokeId: string,
   ): void {
+    gpuLiveInkSessionDemotedRef.current = true;
     rejectActiveSelectedLiveSurface(
       "WebGPU 라이브 잉크",
       t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않아요."),
@@ -8067,6 +8089,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       });
   }
   function onWebGpuDeviceLost() {
+    gpuLiveInkSessionDemotedRef.current = true;
+    webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     reportAllLiveStrokeGpuAuditFailures("device-lost");
     // 무음 금지: 선택한 엔진의 unavailable 상태를 복구 상태기계와 상태 레일에 알린다.
     announceStudioGpuDeviceLoss("main-canvas-device-lost");
@@ -17707,6 +17731,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     drawingInputSettingsRef,
     drawingPointerTransportRef,
     drawingRef,
+    effScale,
     endLiveResourceEdit,
     finishQueuedStudioDrawingPointer: (...args: Parameters<StudioFinishQueuedDrawingPointer>) => finishQueuedStudioDrawingPointerRef.current?.(...args),
     flushDirectLiveDraft,
@@ -17715,6 +17740,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     gpuLingerRafRef,
     gpuLiveAcceptedRequestIdRef,
     gpuLiveInkPinnedRef,
+    gpuLiveInkSessionDemotedRef,
     gpuLiveOperationOrderKeyRef,
     gpuLiveSourceJournalFirstStrokeIndexRef,
     gpuLiveSourceJournalRef,
@@ -18191,6 +18217,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     flushCropRect,
     flushDirectLiveDraftNow,
     flushPanelSplitPreview,
+    flushScrollViewportCommitRef,
     groups,
     healCloneArmed,
     historyBrushArmed,

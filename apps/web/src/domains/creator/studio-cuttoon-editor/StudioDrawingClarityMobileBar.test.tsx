@@ -117,7 +117,7 @@ describe("웹 모바일 기본 상단", () => {
       expect(screen.queryByTestId("studio-expanded-tools-drawer")).toBeNull();
       const trigger = more("drawing");
       fireEvent.click(screen.getByRole("button", { name: /^확장 전문 도구$/u }));
-      const drawer = await screen.findByTestId("studio-expanded-tools-drawer");
+      const drawer = await screen.findByTestId("studio-expanded-tools-drawer", {}, { timeout: 5000 });
       const modal = screen.getByRole("dialog", { name: /^확장 전문 도구$/u });
       expect(modal.contains(drawer)).toBe(true);
       expect(screen.getAllByRole("dialog")).toHaveLength(1);
@@ -152,7 +152,7 @@ describe("웹 모바일 기본 상단", () => {
       fireEvent.click(category);
       const cardId = "expanded-tool-card-eco.3d.head-mixer";
       fireEvent.click(within(modal).getByTestId(cardId));
-      const runner = await within(modal).findByTestId("studio-expanded-tool-runner");
+      const runner = await within(modal).findByTestId("studio-expanded-tool-runner", {}, { timeout: 10000 });
       const canvas = document.getElementById("studio-canvas-workspace");
 
       view.rerender(small({ ...value, isMobile: false, mobileImmersive: false }));

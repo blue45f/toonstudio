@@ -6,7 +6,12 @@ import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { isStudioDrawingEditorRoute, type StudioDrawingClarityStorage, type StudioDrawingPanelVisibility } from "./StudioDrawingClarityPolicy";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-import { DrawingClarityContext, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import {
+  broadcastStudioExclusiveSurfaceOpen,
+  DrawingClarityContext,
+  subscribeStudioExclusiveSurfaceOpen,
+  type StudioDrawingClarityPanel,
+} from "./StudioDrawingClarityContext";
 
 export type StudioDrawingClaritySession = Pick<StudioCuttoonEditorViewSession,
   "currentWorkspaceOwnerScope" | "isMobile" | "workspaceState" | "workMode" | "canvasOnlyMode" | "mobileImmersive"
@@ -49,25 +54,35 @@ export function StudioDrawingClarityProvider({
   const workspace = s.workspaceState.activeWorkspaceId;
   const opened = openedByBucket[viewportBucket];
   const panel = active && opened?.owner === owner && opened.workspace === workspace ? opened.panel : null;
-  const close = useCallback(() => {
+  const close = useCallback((options?: { readonly preserveFocus?: boolean }) => {
     setOpenedByBucket((previous) => (previous[viewportBucket] === null ? previous : { ...previous, [viewportBucket]: null }));
+    if (options?.preserveFocus) return;
     const trigger = triggerRef.current;
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
   }, [viewportBucket]);
   const open = useCallback((next: StudioDrawingClarityPanel, trigger: HTMLElement) => {
     triggerRef.current = trigger;
+    const current = openedByBucket[viewportBucket];
+    const closing = current?.owner === owner && current.workspace === workspace && current.panel === next;
     setOpenedByBucket((previous) => {
-      const current = previous[viewportBucket];
-      const nextEntry = current?.owner === owner && current.workspace === workspace && current.panel === next
+      const prev = previous[viewportBucket];
+      const nextEntry = prev?.owner === owner && prev.workspace === workspace && prev.panel === next
         ? null
         : { owner, workspace, panel: next };
       return { ...previous, [viewportBucket]: nextEntry };
     });
-  }, [owner, viewportBucket, workspace]);
+    if (!closing) broadcastStudioExclusiveSurfaceOpen("clarity-panel");
+  }, [openedByBucket, owner, viewportBucket, workspace]);
   const reveal = useCallback((next: StudioDrawingClarityPanel, trigger: HTMLElement) => {
     triggerRef.current = trigger;
     setOpenedByBucket((previous) => ({ ...previous, [viewportBucket]: { owner, workspace, panel: next } }));
+    broadcastStudioExclusiveSurfaceOpen("clarity-panel");
   }, [owner, viewportBucket, workspace]);
+  useEffect(() => subscribeStudioExclusiveSurfaceOpen((surfaceOwner) => {
+    if (surfaceOwner !== "clarity-panel") {
+      setOpenedByBucket((previous) => (previous[viewportBucket] === null ? previous : { ...previous, [viewportBucket]: null }));
+    }
+  }), [viewportBucket]);
   const prevPendingSaveKeyRef = useRef<string | null>(null);
   useEffect(() => {
     const nextIntent = s.pendingSaveIntent ?? null;

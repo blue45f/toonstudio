@@ -43,7 +43,7 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-selection-slot:not(:empty) + .studio-drawing-ergonomics-bar{display:none}
 .studio-drawing-selection-slot:not(:empty){flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:thin}
 .studio-drawing-selection-slot [data-studio-selection-command-lane]{height:44px;margin:0}
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){
     height:44px;min-height:44px;max-height:44px;padding:0 10px;gap:6px;
     background:var(--color-panel);box-shadow:none;
@@ -51,13 +51,13 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-title{
     height:44px;min-height:44px;max-height:44px;
   }
-  /* 2행 옵션 바를 상단 흐름 밖 경량 플로팅 스트립으로 분리해 단일 44px 상단바와 82%+ 캔버스 면적을 확보한다. */
+  /* 2행 옵션 바를 상단 44px 헤더 바로 아래의 단일 정적 흐름 행(position:static)으로 배치해 우상단 플로팅 HUD·집중·되돌리기 간 충돌을 원천 차단한다. */
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    position:absolute;top:52px;left:56px;right:12px;z-index:30;isolation:isolate;
-    width:fit-content;max-width:calc(100% - 68px);margin-inline:auto;
-    height:44px;min-height:44px;max-height:44px;padding:0 6px;
-    border:1px solid var(--color-line-strong);border-radius:var(--atelier-radius-outer,14px);
-    background:color-mix(in oklch,var(--color-panel) 95%,transparent);box-shadow:var(--atelier-elevation-dock,var(--shadow-1,0 4px 12px -4px color-mix(in oklch,var(--color-fg) 14%,transparent)));
+    position:static;z-index:30;isolation:isolate;
+    width:100%;max-width:none;margin-inline:0;
+    height:44px;min-height:44px;max-height:44px;padding:0 8px;
+    border:0;border-bottom:1px solid var(--color-line);border-radius:0;
+    background:var(--color-panel);box-shadow:none;
   }
   .studio-drawing-clarity-context-row :is(.studio-drawing-stage-pills,.studio-drawing-stabilizer-group,.studio-drawing-stepper){
     padding-block:0;border-block:0;
@@ -65,8 +65,13 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
   .studio-drawing-clarity-context-row .studio-drawing-clarity-button{min-height:44px;padding-block:0}
   .studio-drawing-clarity-rail{overflow-y:auto;overscroll-behavior:contain}
 }
-@media (min-width: 1024px) and (max-width: 1365px) {
+@media (min-width: 768px) and (max-width: 1365px) {
   #studio-workspace .studio-drawing-clarity-rail{flex-basis:48px;width:48px;padding-inline:2px}
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share)>span{display:none}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share){min-width:44px;padding-inline:8px;justify-content:center}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) [data-studio-aux-control="true"]{display:none}
 }
 /* 중요한 안내는 원고명 아래의 24px 자리에 우선 표시한다. 큰 글꼴에서도 행간을 함께 키우고,
    전문과 복구 동작은 같은 버튼의 저장 상세에서 읽는다. 안내가 비면 저장 영수증을 다시 표시한다. */
@@ -467,9 +472,10 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   box-shadow:0 0 6px color-mix(in oklch,var(--studio-jewel-ink) 48%,transparent);
 }
 
-/* 한 줄 가로폭 정밀 압축 · 동심원 캡슐 · 우상단 비충돌 max-width · 그리기 중 자동 후퇴(Breathing Auto-Recede) */
-.studio-drawing-ergonomics-bar{flex:1 1 auto;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none}
+/* 한 줄 가로폭 정밀 압축 · 동심원 캡슐 · 우측 실행취소 비충돌 여백 · 그리기 중 자동 후퇴(Breathing Auto-Recede) */
+.studio-drawing-ergonomics-bar{flex:1 1 0%;min-width:0;gap:2px;overflow-x:auto;padding-inline-end:8px;scrollbar-width:none}
 .studio-drawing-ergonomics-bar::-webkit-scrollbar{display:none}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-context-actions{position:relative;z-index:2;flex:0 0 auto;flex-shrink:0;margin-inline-start:auto;padding-inline-start:8px;border-inline-start:1px solid var(--color-line);background:var(--color-panel)}
 .studio-drawing-ergonomics-chip,.studio-drawing-stage-pill{gap:4px;padding:0 6px;border-radius:var(--studio-jewel-radius-inner,10px)}
 .studio-drawing-stepper-btn,.studio-drawing-stepper-readout{border-radius:var(--studio-jewel-radius-inner,10px)}
 .studio-drawing-stepper[data-studio-brush-width-wheel="true"]{cursor:ns-resize}
@@ -477,8 +483,8 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-aux-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:color-mix(in oklch,var(--color-accent) 20%,var(--color-card));color:var(--color-accent);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
 .studio-drawing-zen-chip[aria-pressed="true"]{border-color:color-mix(in oklch,var(--color-accent) 60%,var(--color-line-strong));background:color-mix(in oklch,var(--color-accent) 18%,var(--color-panel));color:var(--color-accent);font-weight:700}
 .studio-drawing-ergonomics-bar[data-studio-compact-aux-collapsed="true"] [data-studio-aux-control="true"]{display:none}
-/* 1024px~1599px(1440px 포함) 데스크톱 상단 퀵 바 우측 넘침 방지: 44px 터치 타깃과 한 줄 라벨을 유지한 채 보조 아이콘·중복 런처를 간결 압축 */
-@media (min-width: 1024px) and (max-width: 1599px) {
+/* 768px~1599px(1440px 포함) 상단 퀵 바 우측 넘침 방지: 44px 터치 타깃과 한 줄 라벨을 유지한 채 보조 아이콘·중복 런처를 간결 압축하고 왼손/오른손 전환 버튼은 항상 유지 */
+@media (min-width: 768px) and (max-width: 1599px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-page-position{padding:0 6px;gap:4px;max-width:104px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-ergonomics-bar{gap:1px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-ergonomics-chip{position:relative;padding:0 5px}
@@ -495,50 +501,38 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   /* 1440px 단일 행 가로 폭 여유 확보: 퀵 휠(Q)과 겹치는 중복 콤파스(Alt+Q)·미니 독 아이콘 숨김 */
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-radial-quick-dial-trigger="true"],[data-studio-mini-dock-toggle="true"]){display:none}
 }
-/* 1024px~1479px(1280px·1440px 포함) 협소·표준 데스크톱에서는 보조 저빈도 아이콘 3종을 접어 보조·집중·되돌리기 겹침과 잘림을 방지한다. */
-@media (min-width: 1024px) and (max-width: 1479px) {
-  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-nib-vfx-mode],[data-studio-perspective-snap-quick-toggle="true"],[data-studio-handedness-toggle="true"]){display:none}
+/* 768px~1479px(1280px·1440px 포함)에서는 보조 저빈도 2종만 접어 집중·되돌리기·왼손잡이 토글이 모두 한 줄 안에 겹침 없이 노출되도록 한다. */
+@media (min-width: 768px) and (max-width: 1479px) {
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-nib-vfx-mode],[data-studio-perspective-snap-quick-toggle="true"]){display:none}
 }
-/* 1024px~1679px 구간에서는 좌측 레일·상단 7메뉴/스위처와 중복되는 퀵 바 5단계 필을 숨겨 한 줄 가독성을 확보한다. */
-@media (min-width: 1024px) and (max-width: 1679px) {
+/* 768px~1679px 구간에서는 좌측 레일·상단 7메뉴/스위처와 중복되는 퀵 바 5단계 필을 숨겨 한 줄 가독성을 확보한다. */
+@media (min-width: 768px) and (max-width: 1679px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-stage-pills{display:none}
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    top:50px;left:54px;right:12px;gap:3px;padding:0 4px;
-    max-width:calc(100% - 66px);
-    border-radius:var(--studio-jewel-radius-outer,14px);
-    box-shadow:inset 0 1px 0 color-mix(in oklch,var(--color-fg) 14%,transparent),var(--atelier-elevation-dock,0 8px 22px -10px color-mix(in oklch,var(--color-fg) 18%,transparent));
+    gap:3px;padding:0 6px;
+    max-width:none;
     transition:opacity 180ms cubic-bezier(.22,1,.36,1);
   }
-  /* 플로팅 퀵 바(y: 50~94px) 뒤로 우상단 협업·저장·보기 HUD가 겹치지 않도록 퀵 바 아래 기준선으로 분리한다. */
-  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-floating-controls]{
-    top:3.75rem;
-  }
+  /* 플로팅 HUD·저장·오프라인 배지가 정적 상단 바나 우하단 줌 맞춤 버튼과 겹치거나 세로로 늘어나지 않도록 분리한다. */
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-floating-controls]{top:3.75rem;}
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-canvas-viewport]>[data-studio-view-tools-hud]{
-    top:3.75rem;
+    top:0.75rem;
   }
-  /* 데스크톱에서 브러시·페이지·레이어 패널(z:35)이 열렸을 때 상단 플로팅 퀵 바가 패널 아래로 잘리지 않도록 안전 여백을 확보한다. */
+  /* 데스크톱·태블릿에서 브러시·페이지·레이어 패널(z:35)이 열렸을 때 컨텍스트 바가 패널 영역과 충돌하지 않도록 유지한다. */
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]):not([data-studio-handedness="left"]):not([data-studio-handedness="left-handed"]):is([data-studio-drawing-clarity-panel=brush],[data-studio-drawing-clarity-panel=pages]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    left:calc(min(320px,calc(100vw - 56px)) + 56px);
-    right:12px;
-    max-width:calc(100% - min(320px,calc(100vw - 56px)) - 68px);
+    padding-inline-start:8px;
   }
   #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    right:calc(var(--studio-drawing-inspector-width) + 12px);
-    max-width:calc(100% - var(--studio-drawing-inspector-width) - 66px);
+    padding-inline-end:8px;
   }
   #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=left]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    left:calc(var(--studio-drawing-inspector-width) + 12px);
-    max-width:calc(100% - var(--studio-drawing-inspector-width) - 24px);
+    padding-inline-start:8px;
   }
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-draft-save-placement=floating]{
-    top:calc(6.5rem + env(safe-area-inset-top));
-  }
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-shell-floating-target="offline-readiness"]{
-    top:calc(9.5rem + env(safe-area-inset-top));
-  }
+  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-draft-save-placement=floating]{top:calc(6.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
+  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-shell-floating-target="offline-readiness"]{top:calc(9.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
   #studio-app-shell[data-studio-stroke-active="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
     opacity:0.24;
     pointer-events:none;
@@ -553,6 +547,11 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   #studio-app-shell[data-studio-zen-focus="true"] [data-studio-aux-control="true"]{
     display:none;
   }
+}
+
+/* 터치/모바일 환경에서는 데스크톱 키보드 단축키 배지(⌘[, Shift+↑↓ 등)를 숨긴다. */
+@media (pointer: coarse), (hover: none), (max-width: 1023px) {
+  [data-studio-editor="true"] :is(kbd,.studio-drawing-rail-kbd,[data-studio-layer-keyboard-help="true"]){display:none!important}
 }
 
 /* 왼손잡이 미러 레이아웃: 도구 레일 우측(order: 2) 이동 · 보석 인디케이터 및 플로팅 스트립 미러링 */
