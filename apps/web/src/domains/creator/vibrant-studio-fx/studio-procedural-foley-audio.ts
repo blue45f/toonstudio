@@ -5,29 +5,31 @@
  * - 나무 책상 초기 반사 `ConvolverNode` + `DynamicsCompressorNode` 리미터(mock 폴백). 브라우저 영속 저장소 미사용.
  */
 import {
-  fillTextureNoiseBuffer, getWritingSubstrateAcousticProfile, StudioLiveFrictionVoice,
+  fillTextureNoiseBuffer, StudioLiveFrictionVoice,
   triggerDeskContactThump, triggerNibLiftClick, type StudioWritingSubstrateId,
 } from "./studio-live-friction-voice";
-import { getPaperToothProfile, type StudioPaperTextureId } from "./studio-paper-and-pigment-physics";
+import {
+  STUDIO_UI_MICRO_FOLEY_SPECS, synthesizeStudioUiMicroFoley,
+  type StudioUiMicroFoleyKind, type StudioUiMicroFoleyResult,
+} from "./studio-foley-micro-transients";
+import {
+  buildRaisedCosineStickSlipEnvelope, computeFoleySynthesisProfile, STUDIO_FOLEY_SOUND_CHANNELS,
+  STUDIO_FOLEY_SOUND_IDS, synthesizeAtelierRoomImpulseResponse,
+  type StudioFoleyChannelId, type StudioFoleyNoiseTexture, type StudioFoleyPresetId,
+  type StudioFoleySoundId, type StudioFoleyStrokeParams, type StudioFoleySynthesisProfile,
+} from "./studio-foley-synthesis-profiles";
 
-export type StudioFoleySoundId =
-  | "gpen-ink" | "graphite-pencil" | "watercolor-sable" | "oil-impasto" | "airbrush" | "eraser-scrub"
-  | "alcohol-marker" | "charcoal-pastel" | "sumi-ink-brush"
-  | "magnetic-detent" | "bubble-pop" | "panel-snap" | "page-turn";
-
-export const STUDIO_FOLEY_SOUND_IDS: readonly StudioFoleySoundId[] = Object.freeze([
-  "gpen-ink", "graphite-pencil", "watercolor-sable", "oil-impasto", "airbrush", "eraser-scrub",
-  "alcohol-marker", "charcoal-pastel", "sumi-ink-brush",
-  "magnetic-detent", "bubble-pop", "panel-snap", "page-turn",
-]);
-
-export type StudioFoleyChannelId = "foley" | "ui" | "ambience";
-export type StudioFoleyPresetId = "quiet-atelier" | "lively-asmr" | "silent-focus";
-export type StudioFoleyNoiseTexture = "velvet" | "pink" | "gritty";
+export {
+  buildRaisedCosineStickSlipEnvelope, computeFoleySynthesisProfile, STUDIO_FOLEY_SOUND_CHANNELS,
+  STUDIO_FOLEY_SOUND_IDS, synthesizeAtelierRoomImpulseResponse,
+};
+export type {
+  StudioFoleyChannelId, StudioFoleyNoiseTexture, StudioFoleyPresetId, StudioFoleySoundId,
+  StudioFoleyStrokeParams, StudioFoleySynthesisProfile, StudioUiMicroFoleyKind, StudioUiMicroFoleyResult,
+};
 
 /** 기계적 반복 주기를 제거하기 위한 절차적 노이즈 버퍼 길이(초). */
 export const STUDIO_FOLEY_NOISE_BUFFER_SEC = 2.6 as const;
-const ATELIER_ROOM_IR_SEC = 0.085;
 
 export interface StudioFoleyMixerPreset {
   readonly id: StudioFoleyPresetId;
@@ -44,46 +46,6 @@ export const STUDIO_FOLEY_PRESETS: Readonly<Record<StudioFoleyPresetId, StudioFo
   "lively-asmr": Object.freeze({ id: "lively-asmr", labelKo: "생생한 ASMR", descriptionKo: "펜촉 스크래치·수채 물결·말풍선 톡 소리가 선명한 공방 음향", foley: 0.85, ui: 0.68, ambience: 0.32, muted: false }),
   "silent-focus": Object.freeze({ id: "silent-focus", labelKo: "무음 집중", descriptionKo: "모든 물리 Foley·UI 효과음·공간 잔향을 즉시 음소거", foley: 0, ui: 0, ambience: 0, muted: true }),
 });
-
-export const STUDIO_FOLEY_SOUND_CHANNELS: Readonly<Record<StudioFoleySoundId, StudioFoleyChannelId>> = Object.freeze({
-  "gpen-ink": "foley", "graphite-pencil": "foley", "watercolor-sable": "foley",
-  "oil-impasto": "foley", airbrush: "foley", "eraser-scrub": "foley",
-  "alcohol-marker": "foley", "charcoal-pastel": "foley", "sumi-ink-brush": "foley",
-  "magnetic-detent": "ui", "bubble-pop": "ui", "panel-snap": "ui", "page-turn": "ui",
-});
-
-export interface StudioFoleyStrokeParams {
-  readonly phase?: "contact" | "drag";
-  readonly speed01?: number;
-  readonly pressure01?: number;
-  readonly tilt01?: number;
-  readonly paperTexture?: StudioPaperTextureId;
-  readonly panNorm?: number;
-  readonly gyroTiltDeg?: number;
-  readonly surfaceSubstrate?: StudioWritingSubstrateId | null;
-}
-
-export interface StudioFoleySynthesisProfile {
-  readonly soundId: StudioFoleySoundId;
-  readonly channel: StudioFoleyChannelId;
-  readonly mode: "noise-band" | "dual-noise-tone" | "dual-formant-friction" | "tone-sweep" | "latch-transient";
-  readonly filterType: BiquadFilterType;
-  readonly baseFrequencyHz: number;
-  readonly endFrequencyHz: number;
-  readonly filterQ: number;
-  readonly durationSec: number;
-  readonly peakGain: number;
-  readonly harmonicHz: number | null;
-  readonly paperTexture: StudioPaperTextureId;
-  readonly noiseTexture: StudioFoleyNoiseTexture;
-  readonly bodyFrequencyHz: number | null;
-  readonly bodyFilterQ: number | null;
-  readonly bodyGainRatio: number;
-  readonly stickSlipRateHz: number;
-  readonly stickSlipDepth01: number;
-  readonly attackRatio: number;
-  readonly releaseRatio: number;
-}
 
 export interface StudioFoleyMixerState {
   readonly preset: StudioFoleyPresetId;
@@ -123,205 +85,30 @@ function setParamSafe(
   value: number,
   time: number,
 ): void {
-  if (!param) return;
+  if (!param || !Number.isFinite(value)) return;
   try {
     if (typeof param.setValueAtTime === "function") param.setValueAtTime(value, time);
     else param.value = value;
   } catch { /* 부분 mock AudioParam 무시 */ }
 }
 
-/** 클릭 팝이 0인 raised-cosine(Hann) 어택·릴리즈에 속도·종이결 stick-slip 진폭 변조를 결합한다. */
-export function buildRaisedCosineStickSlipEnvelope(
-  peakGain: number,
-  durationSec: number,
-  attackRatio: number,
-  releaseRatio: number,
-  stickSlipRateHz: number,
-  stickSlipDepth01: number,
-  phaseRad = 0,
-  sampleCount = 48,
-): Float32Array {
-  const count = Math.max(8, Math.trunc(sampleCount));
-  const curve = new Float32Array(count);
-  const safePeak = clamp(peakGain, 0, 1);
-  const safeDur = Math.max(0.01, durationSec);
-  const atk = clamp(attackRatio, 0.08, 0.45);
-  const relStart = Math.max(atk, 1 - clamp(releaseRatio, 0.12, 0.55));
-  const depth = clamp(stickSlipDepth01, 0, 0.82);
-  const rate = clamp(stickSlipRateHz, 0, 160);
-
-  for (let i = 1; i < count - 1; i += 1) {
-    const u = i / (count - 1);
-    const win =
-      u < atk
-        ? 0.5 * (1 - Math.cos(Math.PI * (u / atk)))
-        : u > relStart
-          ? 0.5 * (1 + Math.cos(Math.PI * ((u - relStart) / (1 - relStart))))
-          : 1;
-    let mod = 1;
-    if (depth > 0.001 && rate > 0.5) {
-      const t = u * safeDur;
-      const tooth1 = 0.5 * (1 - Math.cos(2 * Math.PI * rate * t + phaseRad));
-      const tooth2 = 0.5 * (1 - Math.cos(2 * Math.PI * rate * 1.6180339 * t + phaseRad * 1.7));
-      mod = Math.max(0.22, 1 - depth * (0.68 * tooth1 + 0.32 * tooth2));
-    }
-    curve[i] = safePeak * win * mod;
-  }
-  return curve;
+function setParamSmooth(
+  param: { value?: number; setTargetAtTime?: (v: number, t: number, tau: number) => void; setValueAtTime?: (v: number, t: number) => void } | undefined,
+  value: number,
+  time: number,
+  tauSec = 0.012,
+): void {
+  if (!param || !Number.isFinite(value)) return;
+  try {
+    if (typeof param.setTargetAtTime === "function") param.setTargetAtTime(value, time, clamp(tauSec, 0.004, 0.08));
+    else if (typeof param.setValueAtTime === "function") param.setValueAtTime(value, time);
+    else param.value = value;
+  } catch { /* 부분 mock AudioParam 무시 */ }
 }
 
-/** 짧은 나무 책상·공방 초기 반사음(85ms) 임펄스 응답 샘플을 결정론적으로 생성한다. */
-export function synthesizeAtelierRoomImpulseResponse(sampleRate: number): Float32Array {
-  const sr = Math.max(8000, Math.trunc(sampleRate || 44100));
-  const length = Math.max(256, Math.round(sr * ATELIER_ROOM_IR_SEC));
-  const ir = new Float32Array(length);
-  const earlyTaps: readonly (readonly [number, number])[] = [
-    [2.4, 0.46], [5.7, -0.31], [9.8, 0.24], [15.3, -0.18],
-    [22.6, 0.135], [31.8, -0.095], [44.5, 0.06], [61.0, -0.032],
-  ];
-  for (const [delayMs, amp] of earlyTaps) {
-    const idx = Math.round((delayMs / 1000) * sr);
-    if (idx >= 0 && idx < length) {
-      ir[idx] = (ir[idx] ?? 0) + amp;
-      if (idx + 1 < length) ir[idx + 1] = (ir[idx + 1] ?? 0) + amp * 0.32;
-      if (idx + 2 < length) ir[idx + 2] = (ir[idx + 2] ?? 0) + amp * 0.12;
-    }
-  }
-  let seed = 0x243f6a88;
-  let lp = 0;
-  for (let i = 0; i < length; i += 1) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    lp = lp * 0.74 + ((seed / 4294967296) * 2 - 1) * 0.26;
-    const fadeOut = i > length - 64 ? (length - 1 - i) / 64 : 1;
-    ir[i] = clamp(((ir[i] ?? 0) + lp * Math.exp(-(i / sr) / 0.022) * 0.042) * fadeOut, -0.95, 0.95);
-  }
-  return ir;
-}
-
-/** 사운드 종류·속도·필압·기울기·5종 종이 질감을 결정론적 Web Audio 물리 파라미터로 계산한다. */
-export function computeFoleySynthesisProfile(
-  soundId: StudioFoleySoundId,
-  params: StudioFoleyStrokeParams = {},
-): StudioFoleySynthesisProfile {
-  const v = clamp01(params.speed01 ?? 0.52);
-  const p = clamp01(params.pressure01 ?? 0.56);
-  const tilt = clamp01(params.tilt01 ?? 0.22);
-  const paper = getPaperToothProfile(
-    params.paperTexture ?? (params.surfaceSubstrate ? getWritingSubstrateAcousticProfile(params.surfaceSubstrate).paperTextureFallback : "manga-kent"),
-  );
-  const channel = STUDIO_FOLEY_SOUND_CHANNELS[soundId];
-  const grainFactor = 0.84 + paper.acousticBrightness01 * 0.26;
-  const toothDrag = 0.72 + paper.toothDepth01 * 0.52;
-
-  const contact = channel === "foley" && params.phase === "contact";
-  const drag = channel === "foley" && params.phase === "drag";
-  const motionGain = drag ? 0.26 + 0.84 * Math.sqrt(v) : contact ? 0.66 : 1;
-
-  const make = (
-    mode: StudioFoleySynthesisProfile["mode"],
-    filterType: BiquadFilterType,
-    baseHz: number, endHz: number, q: number, dur: number, gain: number, harmonicHz: number | null,
-    noiseTexture: StudioFoleyNoiseTexture, bodyHz: number | null, bodyQ: number | null, bodyRatio: number,
-    slipRate: number, slipDepth: number, atk = 0.25, rel = 0.44,
-  ): StudioFoleySynthesisProfile => ({
-    soundId, channel, mode, filterType, paperTexture: paper.id, noiseTexture,
-    baseFrequencyHz: Math.round(clamp(baseHz, 80, 12000)),
-    endFrequencyHz: Math.round(clamp(endHz, 60, 12000)),
-    filterQ: Number(clamp(q, 0.5, 9).toFixed(2)),
-    durationSec: Number(clamp(contact ? dur * 0.55 : dur, 0.018, 0.35).toFixed(3)),
-    peakGain: Number(clamp01(gain * motionGain).toFixed(3)),
-    harmonicHz: harmonicHz === null ? null : Math.round(harmonicHz),
-    bodyFrequencyHz: bodyHz === null ? null : Math.round(bodyHz),
-    bodyFilterQ: bodyQ === null ? null : Number(bodyQ.toFixed(2)),
-    bodyGainRatio: Number(clamp(bodyRatio, 0, 1.2).toFixed(3)),
-    stickSlipRateHz: Number(clamp(slipRate, 0, 140).toFixed(1)),
-    stickSlipDepth01: Number(clamp(slipDepth, 0, 0.85).toFixed(3)),
-    attackRatio: Number(clamp(contact ? 0.14 : atk, 0.08, 0.45).toFixed(2)),
-    releaseRatio: Number(clamp(rel, 0.12, 0.55).toFixed(2)),
-  });
-
-  switch (soundId) {
-    case "gpen-ink": { // 금속 촉 2.6~5.0kHz 미세 스크래치 + 펜대/잉크 흐름 중저역 공명
-      const baseHz = (2420 + v * 1580 + p * 440) * grainFactor;
-      return make(
-        "dual-formant-friction", "bandpass", baseHz, baseHz * (0.88 - v * 0.04),
-        3.1 + (1 - tilt) * 1.9 + paper.toothDepth01 * 1.1, 0.054 + (1 - v) * 0.036,
-        0.16 + p * 0.32 + v * 0.18, null, "gritty", 720 + p * 260 + v * 140, 2.4, 0.36 + p * 0.14,
-        18 + v * 62 * (0.55 + paper.toothDepth01 * 0.65), 0.22 + paper.toothDepth01 * 0.34, 0.24, 0.42,
-      );
-    }
-    case "graphite-pencil": { // 흑연 사각거림 + 420Hz 나무 배럴 공명 + 기울기 음영 마찰
-      const baseHz = (1140 + paper.grainFrequencyHz * 0.72 + v * 860) * (1 - tilt * 0.32);
-      return make(
-        "dual-formant-friction", "bandpass", baseHz, baseHz * 0.87,
-        2.6 + paper.toothDepth01 * 2.4 - tilt * 1.25, 0.072 + tilt * 0.042,
-        (0.18 + p * 0.34 + tilt * 0.16) * toothDrag, null, "pink", 410 + (1 - tilt) * 48 + p * 36, 3.6, 0.44 + tilt * 0.18,
-        14 + v * 48 * (0.5 + paper.toothDepth01 * 0.8), 0.26 + paper.toothDepth01 * 0.38 + tilt * 0.12, 0.26, 0.44,
-      );
-    }
-    case "watercolor-sable": // 모래 긁힘 0, 실키한 젖은 모필 저중역 속삭임
-      return make(
-        "dual-formant-friction", "lowpass", 390 + v * 450 + paper.absorbency01 * 180, 280 + v * 280,
-        0.72 + paper.capillarySpread01 * 0.36, 0.115 + (1 - v) * 0.065,
-        0.14 + p * 0.22 + v * 0.15, null, "velvet", 210 + v * 110 + paper.absorbency01 * 65, 1.1, 0.4,
-        8 + v * 22, 0.05 + paper.toothDepth01 * 0.07, 0.35, 0.48,
-      );
-    case "alcohol-marker": { // 촉촉한 펠트팁 1.1~2.1kHz 마찰-글라이드 포먼트 + 미세 본체 공명
-      const baseHz = 1130 + v * 660 + p * 170 + paper.acousticBrightness01 * 125;
-      return make(
-        "dual-formant-friction", "bandpass", baseHz, baseHz * 0.92,
-        1.9 + (1 - tilt) * 0.85, 0.084 + (1 - v) * 0.038, 0.16 + p * 0.24 + v * 0.16, null, "velvet",
-        490 + p * 110 + (1 - tilt) * 40, 3.1, 0.36, 11 + v * 30, 0.08 + paper.toothDepth01 * 0.13, 0.28, 0.44,
-      );
-    }
-    case "charcoal-pastel": { // 거친 목탄/초크 섬유질 드래그 + 바스락거리는 미세 입자 크래클
-      const baseHz = (960 + paper.grainFrequencyHz * 0.56 + v * 960) * (1 - tilt * 0.22);
-      return make(
-        "dual-formant-friction", "bandpass", baseHz, baseHz * 0.84,
-        1.15 + paper.toothDepth01 * 1.1 - tilt * 0.35, 0.088 + tilt * 0.045,
-        (0.2 + p * 0.34 + tilt * 0.16) * toothDrag, null, "gritty", 260 + p * 130 + paper.toothDepth01 * 90, 1.6, 0.58 + tilt * 0.16,
-        12 + v * 46 * (0.6 + paper.toothDepth01 * 0.9), 0.42 + paper.toothDepth01 * 0.34 + tilt * 0.1, 0.22, 0.42,
-      );
-    }
-    case "sumi-ink-brush": // 촉촉한 동양화 붓모 저중역 쓸림 + 모세관 유체 스윕
-      return make(
-        "dual-formant-friction", "bandpass", 360 + v * 420 + (1 - p) * 140 + paper.absorbency01 * 120,
-        280 + v * 280, 1.15 + p * 0.55, 0.108 + (1 - v) * 0.06, 0.16 + p * 0.24 + v * 0.18, null, "velvet",
-        1140 + v * 420 + paper.toothDepth01 * 240, 1.8, 0.28 + (1 - p) * 0.14,
-        10 + v * 34 * (0.5 + paper.toothDepth01 * 0.6), 0.12 + paper.toothDepth01 * 0.2, 0.3, 0.48,
-      );
-    case "oil-impasto": // 점성 높은 버터 스크래프 + 리넨 캔버스 직조 저역
-      return make(
-        "dual-formant-friction", "bandpass", 560 + p * 360 + v * 340 + paper.toothDepth01 * 180,
-        400 + p * 220, 2.1 + p * 1.4, 0.095 + p * 0.05, (0.2 + p * 0.34 + tilt * 0.14) * toothDrag, null, "gritty",
-        165 + p * 75 + paper.toothDepth01 * 55, 2.8, 0.64 + p * 0.14,
-        10 + v * 38 * (0.6 + paper.toothDepth01 * 0.7), 0.34 + paper.toothDepth01 * 0.3 + p * 0.12, 0.26, 0.44,
-      );
-    case "airbrush":
-      return make(
-        "dual-formant-friction", "highpass", 1820 + p * 1120 + v * 680, 1580 + p * 840,
-        0.72 + v * 0.45, 0.124 + p * 0.056, 0.11 + p * 0.26, null, "velvet",
-        920 + p * 340, 1.4, 0.22, 6 + v * 12, 0.04, 0.34, 0.46,
-      );
-    case "eraser-scrub": // 고무-종이 이중 대역 슥슥 마찰
-      return make(
-        "dual-formant-friction", "bandpass", 820 + v * 840 + paper.frictionCoeff * 380, 620 + v * 480,
-        2.4 + paper.frictionCoeff * 1.4, 0.078 + (1 - v) * 0.032, (0.18 + p * 0.3 + v * 0.18) * toothDrag, null, "pink",
-        290 + v * 170 + p * 110, 2.2, 0.56 + p * 0.16,
-        14 + v * 40 * (0.6 + paper.frictionCoeff * 0.6), 0.3 + paper.frictionCoeff * 0.28, 0.25, 0.42,
-      );
-    case "magnetic-detent":
-      return make("tone-sweep", "highpass", 1380 + v * 320, 340, 1.4, 0.024, 0.24 + p * 0.16, 2420, "pink", null, null, 0, 0, 0, 0.14, 0.52);
-    case "bubble-pop":
-      return make("tone-sweep", "bandpass", 260, 820 + p * 210, 2.1, 0.062, 0.28 + p * 0.18, 520, "velvet", null, null, 0, 0, 0, 0.16, 0.52);
-    case "panel-snap":
-      return make("latch-transient", "bandpass", 2200, 620, 3.0, 0.044, 0.32 + p * 0.16, 210, "pink", null, null, 0, 0, 0, 0.14, 0.5);
-    case "page-turn":
-      return make(
-        "noise-band", "bandpass", 540 + paper.acousticBrightness01 * 240, 1880 + paper.acousticBrightness01 * 560,
-        1.5, 0.185, 0.22 + v * 0.22, null, "pink", null, null, 0, 8 + v * 14, 0.1, 0.24, 0.46,
-      );
-  }
+function perceptualVolumeCurve(volume01: number): number {
+  const v = clamp01(volume01);
+  return v <= 0 ? 0 : Math.pow(v, 1.25);
 }
 
 export interface StudioFoleyAudioEngineOptions {
@@ -365,6 +152,7 @@ export class StudioFoleyAudioEngine {
   private muted: boolean;
   private channels: Record<StudioFoleyChannelId, number>;
   private lastTriggerAtMs = new Map<StudioFoleySoundId, number>();
+  private lastUiMicroTriggerAtMs = new Map<StudioUiMicroFoleyKind, number>();
 
   constructor(options: StudioFoleyAudioEngineOptions = {}) {
     this.contextFactory = options.audioContextFactory ?? defaultAudioContextFactory;
@@ -439,30 +227,90 @@ export class StudioFoleyAudioEngine {
       return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "suspended" };
     }
     this.lastTriggerAtMs.set(soundId, now);
-    const feel = { panNorm: params.panNorm ?? 0, substrate: params.surfaceSubstrate ?? null, pressure01: clamp01(params.pressure01 ?? 0.56), tilt01: clamp01(params.tilt01 ?? 0.22), gyroTiltDeg: params.gyroTiltDeg ?? 0 };
-    if (params.phase === "drag" && profile.mode === "dual-formant-friction") {
-      if (this.friction?.soundId !== soundId || !this.friction.isLive()) {
-        this.endStroke();
-        const buffer = this.ensureNoiseBuffer(ctx, profile.noiseTexture);
-        const variation = this.computeGrainVariation(soundId, STUDIO_FOLEY_NOISE_BUFFER_SEC, 0);
-        const voice = new StudioLiveFrictionVoice(ctx, this.channelGains[channel], buffer, profile, variation.offsetSec, () => {
-          this.activeVoiceCleanups.delete(cleanup);
-          if (this.friction === voice) this.friction = null;
-        }, feel.panNorm);
-        const cleanup = () => voice.dispose();
-        this.activeVoiceCleanups.add(cleanup);
-        this.friction = voice;
-      }
-      this.lastStrokeFeel = feel;
-      this.friction.move(profile, clamp01(params.speed01 ?? 0.52), feel.panNorm, feel);
-    } else {
-      if (params.phase === "contact" && profile.mode === "dual-formant-friction") {
+    const feel = {
+      panNorm: params.panNorm ?? 0,
+      substrate: params.surfaceSubstrate ?? null,
+      pressure01: clamp01(params.pressure01 ?? 0.56),
+      tilt01: clamp01(params.tilt01 ?? 0.22),
+      gyroTiltDeg: params.gyroTiltDeg ?? 0,
+      stepDistancePx: params.stepDistancePx,
+      reversal01: params.reversal01,
+    };
+    try {
+      if (params.phase === "drag" && profile.mode === "dual-formant-friction") {
+        if (this.friction?.soundId !== soundId || !this.friction.isLive()) {
+          this.endStroke();
+          const buffer = this.ensureNoiseBuffer(ctx, profile.noiseTexture);
+          const variation = this.computeGrainVariation(soundId, STUDIO_FOLEY_NOISE_BUFFER_SEC, 0);
+          const voice = new StudioLiveFrictionVoice(ctx, this.channelGains[channel], buffer, profile, variation.offsetSec, () => {
+            this.activeVoiceCleanups.delete(cleanup);
+            if (this.friction === voice) this.friction = null;
+          }, feel.panNorm);
+          const cleanup = () => voice.dispose();
+          this.activeVoiceCleanups.add(cleanup);
+          this.friction = voice;
+        }
         this.lastStrokeFeel = feel;
-        triggerDeskContactThump(ctx, this.channelGains[channel], { ...feel, registerCleanup: (fn) => this.trackCleanup(fn) });
+        this.friction.move(profile, clamp01(params.speed01 ?? 0.52), feel.panNorm, feel);
+      } else {
+        if (params.phase === "contact" && profile.mode === "dual-formant-friction") {
+          this.lastStrokeFeel = feel;
+          triggerDeskContactThump(ctx, this.channelGains[channel], { ...feel, registerCleanup: (fn) => this.trackCleanup(fn) });
+        }
+        this.synthesizeVoice(ctx, this.channelGains[channel], profile);
       }
-      this.synthesizeVoice(ctx, this.channelGains[channel], profile);
+    } catch {
+      return { played: false, soundId, channel, effectiveGain: 0, profile, reason: "suspended" };
     }
     return { played: true, soundId, channel, effectiveGain, profile, reason: "played" };
+  }
+
+  /** Undo/Redo/Panel Cut/Stamp/Tool Switch 전용 초단기(< 35ms) 종이 탭·펜 클릭 마이크로 Foley를 재생한다. */
+  triggerUiMicroFoley(
+    kind: StudioUiMicroFoleyKind,
+    options: { readonly panNorm?: number; readonly intensity01?: number } = {},
+  ): StudioUiMicroFoleyResult {
+    const spec = STUDIO_UI_MICRO_FOLEY_SPECS[kind];
+    if (this.disposed || this.muted) {
+      return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "muted" };
+    }
+    const uiGain = this.channels.ui;
+    const effectiveGain = Number((spec.peakGain * uiGain).toFixed(4));
+    if (effectiveGain <= 0.0005) {
+      return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "zero-gain" };
+    }
+    const now = this.nowMs();
+    const prevAt = this.lastUiMicroTriggerAtMs.get(kind);
+    if (prevAt !== undefined && now - prevAt < Math.max(24, this.minTriggerIntervalMs)) {
+      return { played: false, kind, durationMs: spec.durationMs, effectiveGain, reason: "rate-limited" };
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.channelGains || ctx.state === "closed") {
+      return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "no-audio-context" };
+    }
+    if (ctx.state === "suspended") {
+      if (!this.resumeInFlight && typeof ctx.resume === "function") {
+        this.resumeInFlight = true;
+        void Promise.resolve(ctx.resume()).catch(() => undefined).finally(() => { this.resumeInFlight = false; });
+      }
+      return { played: false, kind, durationMs: spec.durationMs, effectiveGain: 0, reason: "suspended" };
+    }
+    this.lastUiMicroTriggerAtMs.set(kind, now);
+    const buffer = this.ensureNoiseBuffer(ctx, "pink");
+    const variation = this.computeGrainVariation("magnetic-detent", STUDIO_FOLEY_NOISE_BUFFER_SEC, spec.durationMs / 1000);
+    const played = synthesizeStudioUiMicroFoley(ctx, this.channelGains.ui, buffer, kind, {
+      panNorm: options.panNorm,
+      intensity01: options.intensity01,
+      bufferOffsetSec: variation.offsetSec,
+      registerCleanup: (fn) => this.trackCleanup(fn),
+    });
+    return {
+      played,
+      kind,
+      durationMs: spec.durationMs,
+      effectiveGain: played ? effectiveGain : 0,
+      reason: played ? "played" : "suspended",
+    };
   }
 
   endStroke(options?: { readonly emitLiftClick?: boolean; readonly panNorm?: number; readonly substrate?: StudioWritingSubstrateId | null }): void {
@@ -522,6 +370,7 @@ export class StudioFoleyAudioEngine {
     for (const cleanupVoice of [...this.activeVoiceCleanups]) cleanupVoice();
     this.activeVoiceCleanups.clear();
     this.lastTriggerAtMs.clear();
+    this.lastUiMicroTriggerAtMs.clear();
     const busNodes: readonly (AudioNode | null)[] = [
       ...(this.channelGains ? Object.values(this.channelGains) : []),
       this.roomSendGain, this.roomConvolver, this.roomReturnFilter, this.masterGain, this.limiterNode,
@@ -608,11 +457,11 @@ export class StudioFoleyAudioEngine {
 
   private syncGainNodes(): void {
     if (!this.ctx || !this.masterGain || !this.channelGains) return;
-    const t = this.ctx.currentTime;
-    this.masterGain.gain.setValueAtTime(this.muted ? 0 : 1, t);
-    this.channelGains.foley.gain.setValueAtTime(this.channels.foley, t);
-    this.channelGains.ui.gain.setValueAtTime(this.channels.ui, t);
-    this.channelGains.ambience.gain.setValueAtTime(this.channels.ambience * 0.25, t);
+    const t = Number.isFinite(this.ctx.currentTime) ? this.ctx.currentTime : 0;
+    setParamSmooth(this.masterGain.gain, this.muted ? 0 : 1, t, 0.01);
+    setParamSmooth(this.channelGains.foley.gain, perceptualVolumeCurve(this.channels.foley), t, 0.014);
+    setParamSmooth(this.channelGains.ui.gain, perceptualVolumeCurve(this.channels.ui), t, 0.014);
+    setParamSmooth(this.channelGains.ambience.gain, perceptualVolumeCurve(this.channels.ambience) * 0.25, t, 0.024);
   }
 
   private ensureNoiseBuffer(ctx: AudioContext, texture: StudioFoleyNoiseTexture): AudioBuffer {

@@ -9,6 +9,13 @@ const pwaCss = readFileSync(new URL("./pwa-install-nudge.css", import.meta.url),
 const homePage = readFileSync(new URL("../../domains/marketing/CreatorHomePage.tsx", import.meta.url), "utf8");
 const homeExperience = readFileSync(new URL("../../domains/marketing/CreatorHomeExperience.tsx", import.meta.url), "utf8");
 const homeSpacingCss = readFileSync(new URL("../../domains/marketing/creator-home-spacing.css", import.meta.url), "utf8");
+const playgroundCss = readFileSync(new URL("../../domains/marketing/home-optional-playground.css", import.meta.url), "utf8");
+const sitewideCss = readFileSync(new URL("../../app/styles/sitewide-visual-ux.css", import.meta.url), "utf8");
+const mobileShellCss = readFileSync(new URL("../../app/styles/mobile-first-shell.css", import.meta.url), "utf8");
+const referenceVisualCss = readFileSync(new URL("../../app/styles/reference-visual-system.css", import.meta.url), "utf8");
+const footerCss = readFileSync(new URL("./site-footer.css", import.meta.url), "utf8");
+const journeyDisclosureCss = readFileSync(new URL("./site-journey-disclosure.css", import.meta.url), "utf8");
+const carouselSource = readFileSync(new URL("./ui/carousel.tsx", import.meta.url), "utf8");
 
 describe("install prompt and creator home spacing contracts", () => {
   it("keeps the install prompt inside dynamic viewport and safe-area bounds", () => {
@@ -63,5 +70,28 @@ describe("install prompt and creator home spacing contracts", () => {
     expect(supportsRoutePurposeScene("/community/events")).toBe(false);
     expect(supportsRoutePurposeScene("/studio/new")).toBe(false);
     expect(supportsRoutePurposeScene("/studio/canvas")).toBe(false);
+  });
+
+  it("전 페이지 거터·푸터 여백·헤더 헤어라인·이중 패딩 방지 계약을 지킨다", () => {
+    // 홈 체험 접기(.home-playground)는 전 폭에서 좌우 거터와 안전 영역을 유지한다.
+    expect(playgroundCss).toContain("width: min(");
+    expect(playgroundCss).toContain("var(--layout-gutter, 1rem)");
+    expect(playgroundCss).toContain("env(safe-area-inset-left)");
+    expect(playgroundCss).toContain("margin-inline: auto");
+
+    // 푸터가 있는 화면은 #main-content 하단 공백을 없애고 푸터 최하단 메타 행에만 여백을 둔다.
+    expect(sitewideCss).toContain('body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content');
+    expect(sitewideCss).toContain('body:has([data-site-chrome="footer"]) #main-content');
+    expect(mobileShellCss).toContain(':root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content');
+    expect(mobileShellCss).toContain(".site-footer__inner > .site-footer__meta:last-child");
+    expect(footerCss).toContain(".site-footer__inner > .site-footer__meta:last-child");
+
+    // 별빛 테마 헤더는 background-color만 지정해 하단 스펙트럼 헤어라인을 지우지 않는다.
+    expect(referenceVisualCss).toMatch(/:root\[data-design-theme="starlight"\] \.site-header\s*\{[^}]*background-color:\s*var\(--reference-chrome\);/u);
+    expect(referenceVisualCss).toContain('.site-header__utilities :is(button, a)');
+
+    // Container 내부 캐러셀·여정 접기 이중 거터를 방지한다.
+    expect(carouselSource).toContain('edgePaddingClassName = "px-0"');
+    expect(journeyDisclosureCss).toContain("padding-inline: 0");
   });
 });

@@ -86,3 +86,18 @@ test("커밋 범위의 의존성·WASM 변경은 타입·단위 검사 뒤 보�
     "run audit:security", "run audit:licenses",
   ]);
 });
+
+test("문서 전용 푸시는 구조·린트·시크릿 검사를 유지하되 불필요한 전체 typecheck를 생략한다", () => {
+  const result = runHook({ changedAuditPath: "docs/operations/agent-harness.md" });
+  assert.equal(result.status, 0, result.diagnostic);
+  assert.ok(result.calls.includes("run validate:architecture"));
+  assert.ok(result.calls.includes("scripts/lint-changed.mjs --base=refs/heads/comparison"));
+  assert.ok(result.calls.includes("scripts/secretlint-files.mjs --base=refs/heads/comparison"));
+  assert.equal(result.calls.includes("run typecheck"), false);
+  assert.match(result.diagnostic, /문서 전용 푸시로 전체 typecheck를 생략/u);
+
+  // tsconfig.json에 포함되는 .mts 파일은 docs 아래에 있더라도 전체 typecheck를 유지한다.
+  const mtsResult = runHook({ changedAuditPath: "docs/tool.mts" });
+  assert.equal(mtsResult.status, 0, mtsResult.diagnostic);
+  assert.equal(mtsResult.calls.includes("run typecheck"), true);
+});

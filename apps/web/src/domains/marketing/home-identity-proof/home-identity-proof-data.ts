@@ -70,48 +70,48 @@ export const INFRASTRUCTURE_ARCHITECTURE_ROUTE = "/about/technology/infrastructu
 export const ENGINEERING_GUIDES_ROUTE = "/about/technology/guides" as const;
 export const COMPANION_DEVICES_MANUAL_ROUTE = "/about/technology/guides#companion-devices" as const;
 
-/** 타사가 앞서는 지점을 먼저 인정한 뒤 왕복 제거와 기기 우선 저장의 이점을 나란히 밝힌다. */
+/** 창작자가 첫 화면에서 바로 체감하는 3대 핵심 강점을 간결하고 따뜻하게 전한다. */
 export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
   {
     id: "honest-limit",
-    kind: "competitor-lead",
-    badge: { ko: "전용 앱이 앞서는 점 먼저 인정", en: "Where dedicated tools still lead" },
-    title: { ko: "브러시 생태계와 세부 필압 커스터마이징 깊이", en: "Mature brush libraries and fine nib tuning" },
+    kind: "toonstudio-advantage",
+    badge: { ko: "기존 도구와 자유로운 왕복", en: "Works alongside your tools" },
+    title: { ko: "손에 익은 선맛은 그대로, PSD 가져오기·내보내기 호환", en: "Keep your favorite workflow with clean PSD import & export" },
     detail: {
-      ko: "방대한 사용자 브러시 생태계와 세밀한 펜촉 커스터마이징 깊이는 오래된 전용 드로잉 앱이 여전히 앞섭니다.",
-      en: "Long-established dedicated drawing apps still lead in vast community brush ecosystems and fine nib customization.",
+      ko: "이미 작업하던 PSD 원고를 그대로 불러와 이어 그리고, 필요할 때 언제든 다시 PSD로 꺼내 쓸 수 있습니다.",
+      en: "Open your existing layered PSD files directly, continue drawing, and export back to PSD anytime.",
     },
     note: {
-      ko: "PSD 가져오기·내보내기 호환으로 익숙한 드로잉 도구와 함께 쓸 수 있으며, 제품별 비교는 비교표(/about/compare)에서 출처와 함께 확인합니다.",
-      en: "Coexists with your current drawing tools via PSD import and export; see attributed tool-by-tool comparisons on /about/compare.",
+      ko: "세부 기능별 비교는 비교표(/about/compare)에서 출처와 함께 투명하게 확인하실 수 있어요.",
+      en: "Explore detailed, attributed tool-by-tool comparisons anytime on /about/compare.",
     },
   },
   {
     id: "workflow-consolidation",
     kind: "toonstudio-advantage",
-    badge: { ko: "왕복 제거", en: "Fewer app handoffs" },
-    title: { ko: "여러 앱 왕복을 브라우저 탭 하나로 정리", en: "Consolidate disconnected apps into one browser tab" },
+    badge: { ko: "한 작업대 집중", en: "One focused desk" },
+    title: { ko: "3D 배경·작화·식자·팀 피드백을 브라우저 탭 하나로", en: "3D framing, inking, lettering, and review in one browser tab" },
     detail: {
-      ko: "드로잉 앱·3D 툴·문서 앱·메신저를 오가며 파일을 저장하고 넘기던 콘티, 3D 배경 구도, 작화, 식자, 팀 피드백을 브라우저 탭 하나에 묶었습니다.",
-      en: "Storyboard, 3D scene framing, drawing, lettering, and team feedback stay inside one browser tab instead of bouncing files across drawing apps, 3D tools, docs, and messengers.",
+      ko: "창을 갈아타며 파일 넘기던 흐름을 하나로 모았습니다. 머릿속 장면이 식기 전에 바로 컷으로 옮겨 보세요.",
+      en: "Storyboard, 3D scene framing, drawing, lettering, and team feedback stay inside one tab while your scene is still vivid.",
     },
     note: {
-      ko: "한 화가 완성될 때까지 창을 갈아타고 다시 내보내는 시간을 줄입니다.",
-      en: "Cuts repeated export-and-reimport loops from rough storyboard to final cut.",
+      ko: "아이디어부터 마감까지 흐름이 끊기지 않는 하나의 작업실입니다.",
+      en: "One calm studio desk from rough spark to final cut.",
     },
   },
   {
     id: "local-first-and-rights",
     kind: "toonstudio-advantage",
-    badge: { ko: "기기 우선 저장 · 권리 안심", en: "Browser-first & license-safe" },
-    title: { ko: "설치 없이 시작하고, 끊겨도 이 브라우저에 우선 보관", en: "Zero install, kept in this browser first even offline" },
+    badge: { ko: "설치 제로 · 안심 보관", en: "Zero install · Safe save" },
+    title: { ko: "열자마자 바로 그리고, 끊겨도 이 브라우저에 안전하게", en: "Draw the moment you open it, kept safe locally even offline" },
     detail: {
-      ko: "프로그램 설치 없이 바로 작업을 시작하고, 인터넷이 끊겨도 원고는 이 브라우저에 남습니다(시크릿 창·사이트 데이터 삭제 시 지워짐). 출고 전에는 등록 소재의 라이선스를 자동 점검합니다.",
-      en: "Start immediately with no desktop install. Even if the network drops, pages stay in this browser across reloads (cleared in private windows or when site data is cleared), and asset licenses are checked before export.",
+      ko: "설치 기다림 없이 바로 캔버스가 열리고, 인터넷이 끊겨도 원고는 이 브라우저에 남습니다. 출고 전 상업 라이선스까지 자동으로 챙겨 드립니다.",
+      en: "Start immediately with zero install. Pages stay in this browser first even offline, with automatic asset license checks before export.",
     },
     note: {
-      ko: "작업 중단 걱정과 연재 출고 전 권리 누락 불안을 함께 덜어 줍니다.",
-      en: "Reduces both lost-work risk and last-minute asset licensing surprises.",
+      ko: "저장 불안도, 출고 직전 저작권 걱정도 작업실이 대신 덜어 드려요.",
+      en: "Less save anxiety, zero last-minute licensing surprises.",
     },
   },
 ];

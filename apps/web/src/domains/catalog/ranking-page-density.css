@@ -10,10 +10,9 @@
   gap: 0.75rem;
 }
 .ranking-top3-card {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  gap: 0.875rem;
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   padding: 0.875rem;
   border: 1px solid var(--color-line);
   border-radius: 0.875rem;
@@ -27,13 +26,24 @@
 .ranking-top3-card--lead {
   background: var(--color-panel);
 }
+.ranking-top3-main {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+}
 .ranking-top3-cover {
+  display: block;
+  width: 100%;
   min-width: 0;
   align-self: start;
 }
 .ranking-top3-body {
   display: flex;
   min-width: 0;
+  min-height: 100%;
   flex-direction: column;
 }
 .ranking-score-track {
@@ -65,15 +75,17 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
   }
   .ranking-top3-card--lead {
+    padding: 1rem;
+  }
+  .ranking-top3-card--lead .ranking-top3-main {
     grid-template-columns: 7.75rem minmax(0, 1fr);
     gap: 1.125rem;
-    padding: 1rem;
   }
 }
 
 /* 공유 RankingBoard 크롬의 과한 그림자·알약을 정돈한다. */
 .ranking-page-layout #ranking-board :is(button, select) {
-  border-radius: 0.5rem;
+  border-radius: var(--layout-control-radius, 0.625rem);
   box-shadow: none;
 }
 .ranking-page-layout #ranking-board .group\/row {

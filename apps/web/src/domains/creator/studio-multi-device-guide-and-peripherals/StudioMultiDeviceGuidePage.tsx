@@ -9,8 +9,10 @@
  */
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { useInRouterContext } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
+import Link from "@/shared/navigation/router-link";
 
 import {
   dispatchStudioHardwareCommand,
@@ -94,6 +96,7 @@ export function StudioMultiDeviceGuidePage({
   probeEnvOverride,
 }: StudioMultiDeviceGuidePageProps): ReactElement {
   const uid = useId();
+  const inRouter = useInRouterContext();
   const report = useMemo(
     () => probeBrowserHardwareCapabilities(probeEnvOverride),
     [probeEnvOverride],
@@ -446,11 +449,28 @@ export function StudioMultiDeviceGuidePage({
                 실제 장비가 없어도 아래 가상 페달과 다이얼로 단축키 감각을 먼저 맞춰 보세요.
               </p>
             </div>
-            <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
+            <div className="space-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
               <p className="font-bold text-fg tabular-nums">{report.headlineSummaryKo}</p>
-              <p className="mt-1 tabular-nums text-fg-3">
+              <p className="tabular-nums text-fg-3">
                 하드웨어 버스 최근 기록: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "테스트 입력 대기"}
               </p>
+              {inRouter ? (
+                <Link
+                  href="/watch"
+                  className={PRESET_BTN_IDLE}
+                  data-devices-watch-link="true"
+                >
+                  스마트워치 컴패니언 열기 (/watch)
+                </Link>
+              ) : (
+                <a
+                  href="/watch"
+                  className={PRESET_BTN_IDLE}
+                  data-devices-watch-link="true"
+                >
+                  스마트워치 컴패니언 열기 (/watch)
+                </a>
+              )}
             </div>
           </div>
 

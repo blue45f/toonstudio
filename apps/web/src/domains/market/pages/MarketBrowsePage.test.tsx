@@ -353,6 +353,41 @@ describe("MarketBrowsePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(loadMore).toHaveBeenCalledOnce();
   });
+
+  it("auto-loads the next resource page when the infinite-scroll sentinel intersects and keeps the fallback button", () => {
+    const callbacks: IntersectionObserverCallback[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+      },
+    );
+    const loadMore = vi.fn();
+    useResources.mockReturnValue(marketPage({
+      hasMore: true,
+      loadMore,
+    }));
+
+    try {
+      render(
+        <MemoryRouter initialEntries={["/market/browse"]}>
+          <MarketBrowsePage />
+        </MemoryRouter>
+      );
+
+      expect(screen.getByRole("button", { name: "더 많은 리소스 불러오기" })).toBeTruthy();
+      act(() => {
+        callbacks.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+      });
+      expect(loadMore).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("market discovery experience", () => {

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   SERVICE_CAPABILITY_ERROR_EVENT,
+  SERVICE_CAPABILITY_RECOVERY_EVENT,
   type AppApiError,
   isAbortError,
   toAppApiError,
@@ -60,12 +61,26 @@ interface CapabilityErrorEventDetail {
   readonly detectedAt?: unknown;
 }
 
+interface CapabilityRecoveryEventDetail {
+  readonly pathname?: unknown;
+  readonly isReadyEndpoint?: unknown;
+  readonly observedAt?: unknown;
+}
+
 const STORAGE_KEY = "toonspectrum:service-capabilities:v1";
 const CHECK_INTERVAL_MS = 60_000;
 const DEFAULT_RETRY_MS = 30_000;
 /** 무료 Core API는 15분 무요청 후 절전하며 첫 응답까지 약 1분이 걸릴 수 있다. */
 const WARMUP_WINDOW_MS = 90_000;
 const WARMUP_RETRY_MS = 6_000;
+/**
+ * 범위·Retry-After가 없는 단일 502/503/504는 onpod 절전 해제·재시작 구간일 수 있다.
+ * 배너("온라인 연결 상태를 다시 확인하고 있어요")를 즉시 띄우기 전에 2회(1초 → 2.5초)
+ * 조용히 재확인해, 일시 오류로 사용자가 경고 배너를 겪지 않게 한다.
+ */
+const SILENT_VERIFY_INITIAL_DELAY_MS = 1_000;
+const SILENT_VERIFY_SECOND_DELAY_MS = 2_500;
+const RECOVERY_HINT_GAP_MS = 2_000;
 /**
  * 절전 해제를 나타내는 게이트웨이 상태. Render는 절전 중 인스턴스를 깨우지 못하면
  * 본문 없는 503(hibernate-wake-error)을 돌려주므로 503도 포함한다. 단, API가 만든 503은
@@ -126,6 +141,9 @@ const FOREGROUND_PROBE_GAP_MS = 5_000;
 // 절전 해제 구간 판정: 런타임의 첫 요청 시각과 이 페이지에서의 첫 확인 성공 여부.
 let runtimeStartedAt: number | null = null;
 let confirmedThisSession = false;
+// 일시 503 무음 재확인 카운터(0이면 일반 모드, >0이면 배너 노출 전 조용히 재시도 중).
+let silentVerifyRetriesLeft = 0;
+let lastRecoveryHintAt: number | null = null;
 
 function withinWarmupWindow(): boolean {
   return !confirmedThisSession
@@ -205,6 +223,8 @@ export async function probeServiceCapabilities(
   }
 
   const startedVersion = observationVersion;
+  const silentProbe = !force && silentVerifyRetriesLeft > 0;
+  if (force) silentVerifyRetriesLeft = 0;
   if (runtimeUsers > 0) runtimeStartedAt ??= Date.now();
   lastProbeStartedAt = Date.now();
   publish({ ...snapshot, checking: true });
@@ -219,6 +239,7 @@ export async function probeServiceCapabilities(
     if (startedVersion !== observationVersion) {
       return publish({ ...snapshot, checking: false });
     }
+    silentVerifyRetriesLeft = 0;
     // 절전 해제 대기 뒤의 첫 연결은 장애 복구가 아니므로 복구 알림을 띄우지 않는다.
     const recoveredAt = snapshot.status === "degraded" && report.status === "available" && !snapshot.warmingUp
       ? Date.now()
@@ -240,6 +261,7 @@ export async function probeServiceCapabilities(
     if (isAbortError(error)) return publish({ ...snapshot, checking: false });
     const appError = toAppApiError(error, "서비스 상태를 확인하지 못했어요.");
     if (startedVersion !== observationVersion) {
+      silentVerifyRetriesLeft = 0;
       // 상태 API 자신의 오류 이벤트도 같은 경로로 들어온다. 재확인 실패는 즉시 반복하지 않는다.
       return publish({
         ...snapshot,
@@ -254,6 +276,18 @@ export async function probeServiceCapabilities(
       || appError.kind === "server"
       || appError.kind === "unreachable"
       || appError.kind === "timeout";
+    // 범위 없는 일시 503에 대한 무음 재확인 중이고 아직 재시도 여유가 남았다면,
+    // 경고 배너를 띄우지 않고 한 번 더 짧게 백오프 재확인한다.
+    if (silentProbe && degraded && isColdStartError(appError) && silentVerifyRetriesLeft > 1) {
+      silentVerifyRetriesLeft -= 1;
+      return publish({
+        ...snapshot,
+        checking: false,
+        lastError: appError,
+        nextProbeAt: Date.now() + SILENT_VERIFY_SECOND_DELAY_MS,
+      });
+    }
+    silentVerifyRetriesLeft = 0;
     const warmingUp = degraded && withinWarmupWindow() && isColdStartError(appError);
     return publish({
       ...snapshot,
@@ -308,6 +342,24 @@ function onCapabilityFailure(event: Event): void {
     : null;
   const seconds = boundedRetrySeconds(detail?.retryAfterSeconds);
   const key = capabilityKey(detail?.capability);
+  // 진행 중인 상태 프로브가 없고, 특정 기능 장애·명시적 Retry-After가 없는 단일 502/503/504라면
+  // 원점 재시작·절전 해제 직후의 일시 오류일 가능성이 높으므로 배너를 즉시 띄우지 않고
+  // 1초 → 2.5초 무음 재확인 후에도 실패할 때만 저하 상태로 전환한다.
+  if (key === null && seconds === null && activeProbe === null && snapshot.status !== "degraded") {
+    if (silentVerifyRetriesLeft === 0) {
+      silentVerifyRetriesLeft = 2;
+    }
+    publish({
+      ...snapshot,
+      nextProbeAt: Math.min(
+        snapshot.nextProbeAt ?? Number.POSITIVE_INFINITY,
+        Date.now() + SILENT_VERIFY_INITIAL_DELAY_MS,
+      ),
+    });
+    return;
+  }
+
+  silentVerifyRetriesLeft = 0;
   let report = snapshot.report;
   if (report && key) {
     report = {
@@ -335,8 +387,46 @@ function onCapabilityFailure(event: Event): void {
     nextProbeAt: Math.min(snapshot.nextProbeAt ?? Number.POSITIVE_INFINITY,
       key || seconds !== null ? retryAt(seconds)
         : snapshot.lastError && snapshot.nextProbeAt !== null
-          ? snapshot.nextProbeAt : Date.now() + 1_000),
+          ? snapshot.nextProbeAt : Date.now() + SILENT_VERIFY_INITIAL_DELAY_MS),
   });
+}
+
+function onOriginApiSuccess(event: Event): void {
+  const detail = event instanceof CustomEvent
+    ? event.detail as CapabilityRecoveryEventDetail
+    : null;
+  if (silentVerifyRetriesLeft > 0 && snapshot.status !== "degraded") {
+    silentVerifyRetriesLeft = 0;
+    if (snapshot.nextProbeAt !== null) {
+      publish({ ...snapshot, nextProbeAt: null });
+    }
+    return;
+  }
+  if (snapshot.status !== "degraded") return;
+
+  const isReadyEndpoint = detail?.isReadyEndpoint === true;
+  // `/api/health/ready`가 직접 성공했고 서버 보고서 기반 부분 장애가 아니라면 즉시 연결 배너를 해제한다.
+  if (isReadyEndpoint && snapshot.report === null) {
+    observationVersion += 1;
+    confirmedThisSession = true;
+    publish({
+      ...snapshot,
+      status: "available",
+      checking: false,
+      lastError: null,
+      nextProbeAt: null,
+      recoveredAt: snapshot.warmingUp ? snapshot.recoveredAt : Date.now(),
+      warmingUp: false,
+    });
+    return;
+  }
+
+  // 다른 Core API 요청이 성공하면 30초 백오프를 기다리지 않고 즉시 상태를 재확인해 배너를 해제한다.
+  if (!visible() || activeProbe !== null) return;
+  const now = Date.now();
+  if (lastRecoveryHintAt !== null && now - lastRecoveryHintAt < RECOVERY_HINT_GAP_MS) return;
+  lastRecoveryHintAt = now;
+  void probeServiceCapabilities(true);
 }
 
 function onStorage(event: StorageEvent): void {
@@ -402,6 +492,10 @@ export function startServiceCapabilityRuntime(): () => void {
     SERVICE_CAPABILITY_ERROR_EVENT,
     onCapabilityFailure,
   );
+  globalThis.addEventListener(
+    SERVICE_CAPABILITY_RECOVERY_EVENT,
+    onOriginApiSuccess,
+  );
   globalThis.addEventListener("storage", onStorage);
   document.addEventListener("visibilitychange", onVisibility, { passive: true });
   startPeriodicProbe();
@@ -411,6 +505,10 @@ export function startServiceCapabilityRuntime(): () => void {
     globalThis.removeEventListener(
       SERVICE_CAPABILITY_ERROR_EVENT,
       onCapabilityFailure,
+    );
+    globalThis.removeEventListener(
+      SERVICE_CAPABILITY_RECOVERY_EVENT,
+      onOriginApiSuccess,
     );
     globalThis.removeEventListener("storage", onStorage);
     document.removeEventListener("visibilitychange", onVisibility);

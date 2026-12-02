@@ -36,6 +36,7 @@ import { recordCreatorDestination } from "@/shared/lib/creator-continuity-store"
 import { useT } from "@/shared/lib/i18n";
 import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
+import Link from "@/shared/navigation/router-link";
 
 import "@toonstudio/core/fx/fx.css";
 
@@ -254,6 +255,17 @@ export function AppShell({
           </a>
         ) : null}
         {immersiveVirtualExperience ? null : header}
+        {normalizedPath !== "/watch" && !protectedCampus ? (
+          <aside
+            data-watch-global-jump="true"
+            aria-label="스마트워치 컴패니언 바로가기"
+            className="watch-global-jump"
+          >
+            <Link href="/watch" className="watch-global-jump__link">
+              워치 컴패니언 열기
+            </Link>
+          </aside>
+        ) : null}
         <Suspense fallback={null}>
           <ServiceDegradedBanner immersive={usesFloatingServiceNotice(normalizedPath, shellChrome, {
             studioWorkspace: isStudioWorkspaceRoutePathname(pathname),

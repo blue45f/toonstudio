@@ -45,10 +45,12 @@ import {
 } from "../models/market-similar-resources";
 
 import { Container } from "@/shared/components/section";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import {
   CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
@@ -280,6 +282,23 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     () => sortMarketResourcesForDisplay(page.items, displaySort),
     [displaySort, page.items],
   );
+
+  const canLoadMoreMarket =
+    !hasInvalidQuery
+    && !page.loading
+    && !page.error
+    && page.hasMore;
+  const {
+    sentinelRef: marketSentinelRef,
+    isEnd: isMarketEnd,
+    triggerManualLoad: triggerMarketLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore: canLoadMoreMarket,
+    isLoading: page.loadingMore,
+    disabled: Boolean(page.loadMoreError) || Boolean(page.error) || hasInvalidQuery,
+    itemCount: visibleItems.length,
+    onLoadMore: page.loadMore,
+  });
 
   const selectFamily = (family: MarketResourceFamily | null) => {
     patchParams({ kind: family ? family.subcategories[0].kind : null, tag: null });
@@ -672,10 +691,19 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </div>
             ) : null}
 
-            {!page.loading && page.loadMoreError && !page.error ? (
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-bad" role="alert"><span>{page.loadMoreError}</span><button type="button" onClick={page.loadMore} disabled={page.loadingMore} className={buttonClass({ variant: "outline", size: "sm" })}>{page.loadingMore ? t("다시 불러오는 중…", "Loading again…") : t("다시 시도", "Try again")}</button></div>
-            ) : !page.loading && page.hasMore && !page.error ? (
-              <div className="mt-8 text-center"><button type="button" onClick={page.loadMore} disabled={page.loadingMore} className={buttonClass({ variant: "outline", size: "md" })}>{page.loadingMore ? t("불러오는 중…", "Loading…") : t("더 많은 리소스 불러오기", "Load more resources")}</button></div>
+            {!page.loading && !page.error ? (
+              <InfiniteScrollFooter
+                sentinelRef={marketSentinelRef}
+                hasMore={canLoadMoreMarket}
+                isLoading={page.loadingMore}
+                isEnd={isMarketEnd}
+                error={page.loadMoreError}
+                onLoadMore={page.loadMoreError ? page.loadMore : triggerMarketLoadMore}
+                loadMoreLabel={t("더 많은 리소스 불러오기", "Load more resources")}
+                loadingLabel={page.loadMoreError ? t("다시 불러오는 중…", "Loading again…") : t("불러오는 중…", "Loading…")}
+                retryLabel={t("다시 시도", "Try again")}
+                className="mt-8"
+              />
             ) : null}
           </>
         )}

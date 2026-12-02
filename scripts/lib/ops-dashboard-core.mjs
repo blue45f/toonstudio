@@ -52,7 +52,7 @@ export const ACTIVE_INFRASTRUCTURE = Object.freeze({
   api: Object.freeze({
     id: "seoul-onpod-api", provider: "Seoul onpod", resource: ONPOD_CANONICAL_APP,
     url: DEFAULT_API_URL, region: "Seoul", tier: "free", status: "current",
-    notes: "단일 팟(cpu_micro), 30분 무요청 시 절전, 상시 승인 범위 밖(명시 승인 필요)",
+    notes: "단일 팟(cpu_micro), 30분 무요청 시 절전, 2026-12-02 상시 승인 범위 포함(비파괴 이미지·플랜 최적화·추가형 env 동기화)",
   }),
   database: Object.freeze({
     id: "seoul-onpod-db", provider: "Seoul onpod", resource: "toonstudio-db",
@@ -362,7 +362,8 @@ export function collectApprovalAndBuildMeta({ rootDir = DEFAULT_REPOSITORY_ROOT,
     ok: raw.ok, mode: raw.mode, grantedAt: raw.grantedAt, grantedBy: raw.grantedBy, scopes: raw.scopes,
     activeScopes: raw.scopes.filter((scope) => !RETIRED_STANDING_SCOPES.has(scope)),
     retiredScopesPresent: raw.scopes.filter((scope) => RETIRED_STANDING_SCOPES.has(scope)),
-    staticApprovalValid: raw.staticApprovalValid, onpodRequiresExplicitApproval: true,
+    staticApprovalValid: raw.staticApprovalValid,
+    onpodRequiresExplicitApproval: !(raw.ok && raw.scopes.includes("onpod-core-api-image-deploy")),
     issues: raw.issues.map(sanitizeOpsText),
   };
 
@@ -624,7 +625,7 @@ export function buildNextRecommendations({ offline, git, migrations, liveHealth,
   if (!offline && ci.available && ci.originMain && !ci.originMain.allGreen) push("medium", `origin/main 필수 CI(core=${ci.originMain.gates.core}, verify=${ci.originMain.gates.verify})가 아직 녹색이 아닙니다.`, "pnpm run deploy:cloud -- --status");
   if (buildMeta.exists && !buildMeta.matchesOriginMain) push("medium", "dist/.vite/build-meta.json의 gitSha가 origin/main과 다릅니다. 로컬 배포 전 재빌드하거나 클라우드 배포를 사용하세요.", "pnpm run build");
   else if (!buildMeta.exists) push("info", "로컬 dist/.vite/build-meta.json이 없습니다. 로컬 정적 빌드 없이 GitHub Actions 클라우드 배포를 바로 점검할 수 있습니다.", "pnpm run deploy:cloud -- --status");
-  if (standingApproval.ok && (!ci.originMain || ci.originMain.allGreen)) push("info", "상시 승인 범위(Cloudflare 정적 웹·GHCR API 이미지)의 변경 단위 자동 선별 배포 실행", "pnpm run deploy:cloud -- --smart --watch");
+  if (standingApproval.ok && (!ci.originMain || ci.originMain.allGreen)) push("info", "상시 승인 범위(Cloudflare 정적 웹·GHCR API 이미지·서울 onpod 비파괴 교체)의 변경 단위 자동 선별 배포 실행", "pnpm run deploy:cloud -- --smart --watch");
   if (offline) push("info", "오프라인 모드입니다. 실시간 라이브 헬스 및 GitHub CI 확인은 온라인 모드로 실행하세요.", "node scripts/ops-dashboard.mjs");
   return recommendations;
 }
@@ -732,7 +733,7 @@ export function formatOpsDashboardReport(report) {
 
   lines.push(
     "", "6. 상시 승인 & 빌드 메타",
-    `  - STANDING_APPROVAL.json: ${report.standingApproval.ok ? "유효" : "무효(fail-closed)"} · 모드=${report.standingApproval.mode} · 현행 범위=${report.standingApproval.activeScopes.join(", ") || "없음"} (onpod는 명시 승인 필요)`,
+    `  - STANDING_APPROVAL.json: ${report.standingApproval.ok ? "유효" : "무효(fail-closed)"} · 모드=${report.standingApproval.mode} · 현행 범위=${report.standingApproval.activeScopes.join(", ") || "없음"} (${report.standingApproval.onpodRequiresExplicitApproval ? "onpod는 명시 승인 필요" : "onpod 비파괴 배포 상시 승인 포함"})`,
     `  - dist/.vite/build-meta.json: 상태=${report.buildMeta.status} · origin/main 일치=${report.buildMeta.matchesOriginMain ? "예" : "아니오"} · actual=${report.buildMeta.actualSha ? report.buildMeta.actualSha.slice(0, 10) : "없음"}`,
     "", "7. 다음 권장 명령",
     ...report.recommendations.map((item) => `  - [${item.priority.toUpperCase()}] ${item.command} — ${item.reason}`),

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -126,4 +128,22 @@ it("다음 행동은 카드 대신 간결한 링크로 제공하고 상세 설�
     expect(link.querySelector(".sr-only")?.textContent).toBeTruthy();
   }
   expect(within(next).getByRole("link", { name: /조건으로 탐색.*장르·태그·상태/u })).toBeTruthy();
+});
+
+it("상위 3편 스포트라이트 카드가 세로 플렉스+2열 본문(.ranking-top3-main)을 유지하고 RankRow 1열이 48px 이상을 확보한다", () => {
+  const pageSource = readFileSync(resolve(process.cwd(), "apps/web/src/domains/catalog/RankingPage.tsx"), "utf8");
+  const densityCss = readFileSync(resolve(process.cwd(), "apps/web/src/domains/catalog/ranking-page-density.css"), "utf8");
+  const rankRowSource = readFileSync(resolve(process.cwd(), "apps/web/src/shared/components/rank-row.tsx"), "utf8");
+
+  expect(densityCss).toMatch(/\.ranking-top3-card\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/u);
+  expect(densityCss).toMatch(/\.ranking-top3-main\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*5\.5rem minmax\(0, 1fr\);/u);
+  expect(densityCss).toMatch(/\.ranking-top3-card--lead\s+\.ranking-top3-main\s*\{[^}]*grid-template-columns:\s*7\.75rem minmax\(0, 1fr\);/u);
+  expect(pageSource).toContain('className="ranking-top3-main"');
+  expect(pageSource).toContain('as="div"');
+  expect(pageSource).toContain('titleAs="div"');
+  expect(pageSource).toContain("hideOverlayText");
+  expect(pageSource).not.toContain("priority={idx === 0}");
+  expect(rankRowSource).toContain("grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto]");
+  expect(rankRowSource).toContain("sm:grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto]");
+  expect(rankRowSource).toContain("priority={entryIndex !== undefined && entryIndex < 6}");
 });

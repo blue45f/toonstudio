@@ -70,8 +70,8 @@ const AI_ASSIST_PREFIXES = Object.freeze([
   "/api/studio/ai",
 ]);
 
-function routePolicy(routeKey, matchType, path, ttlSeconds, swrSeconds) {
-  return Object.freeze({ routeKey, matchType, path, ttlSeconds, swrSeconds });
+function routePolicy(routeKey, matchType, path, ttlSeconds, swrSeconds, sMaxAgeSeconds = null) {
+  return Object.freeze({ routeKey, matchType, path, ttlSeconds, swrSeconds, sMaxAgeSeconds });
 }
 
 /**
@@ -96,7 +96,7 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("discovery", "exact", "/api/calendar", 60, 300),
   routePolicy("discovery", "exact", "/api/insights", 60, 300),
   routePolicy("discovery", "exact", "/api/kmas/book-webtoons", 120, 600),
-  routePolicy("discovery", "exact", "/api/cover", 120, 600),
+  routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400),
   routePolicy("search", "exact", "/api/search", 30, 120),
 ]);
 
@@ -136,7 +136,10 @@ export function hasAuthOrSessionHeaders(request) {
   return false;
 }
 
-export function buildPublicCacheControl(ttlSeconds, swrSeconds) {
+export function buildPublicCacheControl(ttlSeconds, swrSeconds, sMaxAgeSeconds = null) {
+  if (typeof sMaxAgeSeconds === "number" && sMaxAgeSeconds > 0) {
+    return `public, max-age=${ttlSeconds}, s-maxage=${sMaxAgeSeconds}, stale-while-revalidate=${swrSeconds}`;
+  }
   return `public, max-age=${ttlSeconds}, stale-while-revalidate=${swrSeconds}`;
 }
 
@@ -156,13 +159,14 @@ export function buildCanonicalEdgeCacheKey(request) {
   return url.toString();
 }
 
-function makeDescriptor(lane, cacheable, routeKey, ttlSeconds, swrSeconds, cacheControl, reason) {
+function makeDescriptor(lane, cacheable, routeKey, ttlSeconds, swrSeconds, cacheControl, reason, sMaxAgeSeconds = null) {
   return Object.freeze({
     lane,
     cacheable,
     routeKey,
     ttlSeconds,
     swrSeconds,
+    sMaxAgeSeconds,
     cacheControl,
     reason,
   });
@@ -229,8 +233,9 @@ export function classifyApiLane(request) {
         publicPolicy.routeKey,
         publicPolicy.ttlSeconds,
         publicPolicy.swrSeconds,
-        buildPublicCacheControl(publicPolicy.ttlSeconds, publicPolicy.swrSeconds),
+        buildPublicCacheControl(publicPolicy.ttlSeconds, publicPolicy.swrSeconds, publicPolicy.sMaxAgeSeconds),
         "public-read-allowlist",
+        publicPolicy.sMaxAgeSeconds,
       );
     }
 

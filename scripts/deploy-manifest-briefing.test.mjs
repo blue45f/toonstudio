@@ -205,7 +205,7 @@ describe("2. deploy:doctor -- --json 크로스-LLM JSON 브리핑 & nextExactCom
         scope: classifyDeployChangedFiles(["apps/api/src/modules/auth/auth.controller.ts"]),
       },
     });
-    assert.equal(apiOnly.nextExactCommand, "pnpm run deploy:cloud -- --api-image --watch");
+    assert.equal(apiOnly.nextExactCommand, "pnpm run deploy:cloud -- --api-onpod --confirm-onpod --watch");
     assert.equal(
       apiOnly.workflowDispatchCommand,
       `gh workflow run cloud-production-deploy.yml -f mode=api-only -f onpod_confirm=${REQUIRED_ONPOD_CONFIRM_PHRASE}`,

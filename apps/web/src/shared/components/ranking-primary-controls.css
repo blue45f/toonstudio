@@ -12,7 +12,7 @@
   min-width: 0;
   min-height: 44px;
   border: 1px solid var(--color-line);
-  border-radius: 0.55rem;
+  border-radius: var(--layout-control-radius, 0.625rem);
   background: var(--color-card);
   padding-inline: 0.7rem;
   color: var(--color-fg-2);

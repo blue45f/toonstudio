@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Rail, Section } from "@/shared/components/section";
 import { TitleCard } from "@/shared/components/title-card";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -58,12 +59,40 @@ export interface DiscoverShelvesProps {
 export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverShelvesProps) {
   const bt = useBilingual("DiscoverShelves");
   const [expandedShelves, setExpandedShelves] = useState(false);
+  const [userCollapsed, setUserCollapsed] = useState(false);
   const [selectedShelf, setSelectedShelf] = useState<ShelfFilterKey>("all");
   const filterStripRef = useRef<HTMLDivElement>(null);
   const filterInk = useCatalogInkIndicator(filterStripRef, selectedShelf, {
     activeSelector: '[aria-pressed="true"]',
     itemSelector: "button",
     maxInsetPx: 6,
+  });
+
+  const shelves = useMemo(
+    () => (snapshot ? buildDiscoverShelves(snapshot) : []),
+    [snapshot],
+  );
+  const availableFilterKeys: ShelfFilterKey[] = useMemo(
+    () => ["all", ...shelves.map((shelf) => shelf.id)],
+    [shelves],
+  );
+  const activeFilter: ShelfFilterKey = availableFilterKeys.includes(selectedShelf) ? selectedShelf : "all";
+  const hasHiddenShelfContent =
+    activeFilter === "all" &&
+    (shelves.length > INITIAL_VISIBLE_SHELVES ||
+      shelves.some((shelf) => shelf.titles.length > INITIAL_CARDS_PER_SHELF));
+  const hasMoreShelves = Boolean(snapshot) && hasHiddenShelfContent && !expandedShelves;
+
+  const revealMoreShelves = useCallback(() => {
+    setExpandedShelves(true);
+  }, []);
+
+  const { sentinelRef: shelvesSentinelRef, isEnd: isShelvesEnd } = useInfiniteScrollSentinel({
+    hasMore: hasMoreShelves,
+    isLoading: loading,
+    disabled: userCollapsed || !snapshot || Boolean(error),
+    itemCount: expandedShelves ? shelves.length : Math.min(shelves.length, INITIAL_VISIBLE_SHELVES),
+    onLoadMore: revealMoreShelves,
   });
 
   if (!snapshot) {
@@ -91,7 +120,6 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
     );
   }
 
-  const shelves = buildDiscoverShelves(snapshot);
   if (shelves.length === 0) {
     return (
       <div
@@ -128,18 +156,12 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
   }
 
   const copies = discoverShelfCopies(bt, snapshot);
-  const availableFilterKeys: ShelfFilterKey[] = ["all", ...shelves.map((shelf) => shelf.id)];
-  const activeFilter: ShelfFilterKey = availableFilterKeys.includes(selectedShelf) ? selectedShelf : "all";
   const visibleShelves =
     activeFilter === "all"
       ? expandedShelves
         ? shelves
         : shelves.slice(0, INITIAL_VISIBLE_SHELVES)
       : shelves.filter((shelf) => shelf.id === activeFilter);
-  const hasHiddenShelfContent =
-    activeFilter === "all" &&
-    (shelves.length > INITIAL_VISIBLE_SHELVES ||
-      shelves.some((shelf) => shelf.titles.length > INITIAL_CARDS_PER_SHELF));
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8" data-discover-shelves="">
@@ -161,7 +183,10 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
                 key={key}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedShelf(key)}
+                onClick={() => {
+                  setSelectedShelf(key);
+                  setUserCollapsed(false);
+                }}
                 className={cn(
                   "discover-shelf-tab",
                   active && "is-active",
@@ -214,18 +239,49 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
       </div>
 
       {hasHiddenShelfContent ? (
-        <div className="flex justify-center pt-1">
+        <div
+          ref={hasMoreShelves ? shelvesSentinelRef : undefined}
+          data-infinite-scroll-sentinel={hasMoreShelves ? "active" : undefined}
+          className="flex flex-col items-center gap-2.5 pt-1"
+        >
+          {expandedShelves ? (
+            <div
+              data-infinite-scroll-end="true"
+              aria-live="polite"
+              className="flex items-center justify-center gap-3 text-xs text-fg-3 [word-break:keep-all]"
+            >
+              <span aria-hidden="true" className="h-px w-8 bg-line sm:w-12" />
+              <p>{bt("모든 항목을 확인했어요", "You've seen everything")}</p>
+              <span aria-hidden="true" className="h-px w-8 bg-line sm:w-12" />
+            </div>
+          ) : null}
           <button
             type="button"
             aria-expanded={expandedShelves}
             data-testid="discover-shelves-more-toggle"
-            onClick={() => setExpandedShelves((prev) => !prev)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-line bg-panel px-5 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
+            onClick={() => {
+              setExpandedShelves((prev) => {
+                const next = !prev;
+                setUserCollapsed(!next);
+                return next;
+              });
+            }}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-panel px-5 py-2 text-xs font-medium text-fg-2 transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-raised hover:text-fg enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all] motion-reduce:transform-none motion-reduce:transition-none"
           >
             {expandedShelves
               ? bt("추천 선반 접기", "Show fewer shelves")
               : bt("추천 선반 더보기", "More recommended shelves")}
           </button>
+        </div>
+      ) : isShelvesEnd && visibleShelves.length > 0 ? (
+        <div
+          data-infinite-scroll-end="true"
+          aria-live="polite"
+          className="flex items-center justify-center gap-3 pt-1 text-xs text-fg-3 [word-break:keep-all]"
+        >
+          <span aria-hidden="true" className="h-px w-8 bg-line sm:w-12" />
+          <p>{bt("모든 항목을 확인했어요", "You've seen everything")}</p>
+          <span aria-hidden="true" className="h-px w-8 bg-line sm:w-12" />
         </div>
       ) : null}
     </div>

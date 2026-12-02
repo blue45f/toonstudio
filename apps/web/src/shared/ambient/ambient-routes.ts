@@ -31,6 +31,7 @@ const FOCUS_ROUTE_EXACT: ReadonlySet<string> = new Set([
   "/about/technology/deck",
   "/about/technology/videos",
   "/brand-film",
+  "/watch",
 ]);
 
 function normalizeAmbientPath(pathname: string): string {

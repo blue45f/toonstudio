@@ -11,6 +11,22 @@ const vibrantBannerTsx = readFileSync(
   new URL("../../shared/ui/vibrant-identity/VibrantPageIdentityBanner.tsx", import.meta.url),
   "utf8",
 );
+const homeAtelierStageCss = readFileSync(
+  new URL("../../domains/marketing/home-atelier-stage.css", import.meta.url),
+  "utf8",
+);
+const homeIdentityProofCss = readFileSync(
+  new URL("../../domains/marketing/home-identity-proof/home-identity-proof.css", import.meta.url),
+  "utf8",
+);
+const threeDBenchmarkCss = readFileSync(
+  new URL("../../domains/marketing/components/three-d-competitor-benchmark.css", import.meta.url),
+  "utf8",
+);
+const domainPeerBenchmarkCss = readFileSync(
+  new URL("../../domains/marketing/components/domain-peer-benchmark.css", import.meta.url),
+  "utf8",
+);
 
 const GPU_COMPOSITED_PROPERTIES = new Set(["scale", "translate", "rotate", "transform", "opacity"]);
 const ALLOWED_TRANSITION_PROPERTIES = new Set([
@@ -348,5 +364,30 @@ describe("Atelier 전 페이지 촉각 마이크로-인터랙션 계약", () => 
     expect(forcedVibrant).toContain("scale: none !important");
     expect(forcedVibrant).toContain("translate: none !important");
     expect(forcedVibrant).toContain(".vp-cta-primary::after { display: none !important; }");
+  });
+
+  it("이중 변형 방지(transform: none)와 통합 촉각 유틸(.fx-ripple·.atelier-tilt-surface·.ink-brush-link·.atelier-scroll-progress)을 선언한다", () => {
+    expect(cleanAtelier).toContain("--ease-spring-tactile");
+    expect(cleanAtelier).toContain(".fx-press:active:not(:disabled):not([aria-disabled=\"true\"]):not(.atelier-tilt-surface)");
+    expect(cleanAtelier).toContain(".fx-lift:hover:not(:disabled):not([aria-disabled=\"true\"]):not(.atelier-tilt-surface)");
+    expect(cleanAtelier).toContain(".fx-ripple");
+    expect(cleanAtelier).toContain(".atelier-tilt-surface");
+    expect(cleanAtelier).toContain(".atelier-tilt-sheen");
+    expect(cleanAtelier).toContain(".ink-brush-link");
+    expect(cleanAtelier).toContain(".atelier-scroll-progress");
+  });
+
+  it("홈 아틀리에 무대·10초 증명·3D/도메인 벤치마크 CSS 4종에 원시 hex/rgb/hsl과 transition-all이 0건이다", () => {
+    const rawColorRegex = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/iu;
+    for (const [label, css] of [
+      ["home-atelier-stage.css", stripComments(homeAtelierStageCss)],
+      ["home-identity-proof.css", stripComments(homeIdentityProofCss)],
+      ["three-d-competitor-benchmark.css", stripComments(threeDBenchmarkCss)],
+      ["domain-peer-benchmark.css", stripComments(domainPeerBenchmarkCss)],
+    ] as const) {
+      expect(css, `${label}: 원시 색상 금지`).not.toMatch(rawColorRegex);
+      expect(css, `${label}: transition-all 금지`).not.toMatch(/\btransition-all\b|\btransition(?:-property)?\s*:\s*[^;{}]*\ball\b/iu);
+      expect(css, `${label}: prefers-reduced-motion 가드 필수`).toContain("@media (prefers-reduced-motion: reduce)");
+    }
   });
 });

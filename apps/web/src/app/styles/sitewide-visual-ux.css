@@ -445,17 +445,22 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   html:has(nav[data-site-product]) {
     scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
   }
-  body:has(nav[data-site-product]) #main-content {
+  body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 }
 
 @media (max-width: 390px) {
-  body:has(nav[data-site-product]) #main-content {
+  body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
+}
+
+/* 푸터가 존재하는 화면은 본문-푸터 사이 과다 공백을 막기 위해 하단 탭·플로팅 스택 회피 여백을 푸터 끝으로 단일화한다. */
+body:has([data-site-chrome="footer"]) #main-content {
+  padding-block-end: 0;
 }
 
 /* 열린 대화상자가 작업을 소유하는 동안 기존 홍보는 숨기고 닫힌 뒤 원래 상태로 복원한다. */
@@ -539,7 +544,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
     bottom: var(--site-beta-open-wide-bottom);
     margin-inline: 0;
   }
-  :root:has([data-beta-open-prompt="engaged"][data-beta-open-variant="compact"]) .site-footer__meta:last-child {
+  :root:has([data-beta-open-prompt="engaged"][data-beta-open-variant="compact"]) .site-footer__inner > .site-footer__meta:last-child {
     padding-block-end: max(
       calc(6rem + env(safe-area-inset-bottom)),
       calc(var(--site-beta-open-wide-bottom) + var(--beta-open-compact-height, 0px) + 0.75rem)

@@ -18,8 +18,8 @@ export function Carousel({
   className,
   itemClassName = "w-[150px] sm:w-[172px]",
   ariaLabel,
-  /** 좌우 가장자리 패딩(컨테이너 블리드) — 화면 끝에서 카드가 잘리지 않게. 기본 px-4 sm:px-0 느낌. */
-  edgePaddingClassName = "px-4 sm:px-0",
+  /** 좌우 가장자리 패딩 — Container(px-4 sm:px-6 xl:px-8) 내부 이중 거터를 막기 위해 기본은 px-0, 풀블리드 호출처만 opt-in한다. */
+  edgePaddingClassName = "px-0",
   gapClassName = "gap-3.5",
 }: {
   children: React.ReactNode[];

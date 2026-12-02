@@ -479,6 +479,7 @@ export function StudioCanvasViewportStageHost({
     elements: live.velloDocumentElements,
     hokusaiLiveCanvasRef: live.hokusaiLiveCanvasRef,
     inkMeshLivePreviewRuntime: viewport.inkMeshLivePreviewRuntime,
+    isExporting: viewport.isExporting,
     liveDynamicBrushOverlayRenderer: viewport.liveDynamicBrushOverlayRenderer,
     liveInkOverlayRenderer: viewport.liveInkOverlayRenderer,
     liveInkPredictionRenderer: viewport.liveInkPredictionRenderer,

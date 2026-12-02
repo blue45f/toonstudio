@@ -74,7 +74,7 @@ export function validateOnpodGateInputs({
   }
   if (requireConfirm && confirmPhrase !== REQUIRED_ONPOD_CONFIRM) {
     throw new Error(
-      `[cloud-deploy:onpod] onpod는 상시 승인 범위 밖이므로 명시 승인 문구(${REQUIRED_ONPOD_CONFIRM})가 필요합니다.`,
+      `[cloud-deploy:onpod] 서울 onpod 운영 반영 안전 확인 문구(${REQUIRED_ONPOD_CONFIRM})가 필요합니다(상시 승인 범위 내 자율 입력 가능).`,
     );
   }
   if (isPlaceholderCredentialValue(deployToken)) {

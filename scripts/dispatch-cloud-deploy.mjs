@@ -9,8 +9,8 @@
  *   pnpm run deploy:cloud -- --dry-run                          # 원격 변경 없이 클라우드 빌드·드라이런 실행
  *   pnpm run deploy:cloud -- --web --watch                      # Cloudflare 정적 웹 + R2 운영 배포 실행
  *   pnpm run deploy:cloud -- --api-image --watch                # Core API 불변 GHCR 이미지 빌드·발행
- *   pnpm run deploy:cloud -- --api-onpod --confirm-onpod        # 서울 onpod Core API 이미지 교체(명시 승인 필요)
- *   pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # GitHub에 주입된 ONPOD_API_ENV_JSON을 onpod에 동기화
+ *   pnpm run deploy:cloud -- --api-onpod --confirm-onpod        # 서울 onpod Core API 이미지 교체(상시 승인, 안전 확인 플래그 포함)
+ *   pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # GitHub에 주입된 ONPOD_API_ENV_JSON을 onpod에 동기화(DATABASE_URL 보존)
  */
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
@@ -156,7 +156,7 @@ export function parseCloudDispatchArgs(argv) {
   }
   if ((out.apiOnpod || out.syncApiEnv) && !out.confirmOnpod) {
     throw new Error(
-      "[deploy:cloud] 서울 onpod 변경(`--api-onpod`, `--sync-api-env`)은 상시 승인 범위 밖이므로 `--confirm-onpod`를 명시해야 합니다.",
+      "[deploy:cloud] 서울 onpod 반영(`--api-onpod`, `--sync-api-env`)은 실수 방지를 위해 `--confirm-onpod` 안전 확인 플래그를 함께 지정해야 합니다(상시 승인 범위 내 자율 실행 가능).",
     );
   }
   if (out.syncWorkerSecrets && !out.web && out.mode !== "web-only") {
@@ -358,10 +358,10 @@ function printHelp(log = console.log) {
       "  --web                   Cloudflare 정적 웹(toonspectrum-web) + R2 에셋 배포",
       "  --apex                  Cloudflare Apex 리다이렉트 Worker 배포",
       "  --api-image             Core API 불변 GHCR 이미지 빌드·발행",
-      "  --api-onpod             서울 onpod(toonstudio-api) 이미지 교체 (`--confirm-onpod` 필수)",
-      "  --sync-api-env          GitHub의 ONPOD_API_ENV_JSON을 onpod에 반영 (`--confirm-onpod` 필수, DATABASE_URL 보존)",
+      "  --api-onpod             서울 onpod(toonstudio-api) 이미지 교체 (`--confirm-onpod` 안전 확인 필수, 상시 승인 범위)",
+      "  --sync-api-env          GitHub의 ONPOD_API_ENV_JSON을 onpod에 반영 (`--confirm-onpod` 안전 확인 필수, DATABASE_URL 보존, 상시 승인 범위)",
       "  --sync-worker-secrets   정적 Worker 시크릿(CORE_ORIGIN_SECRET·NEIS_API_KEY)도 함께 동기화 (`--web`과 함께)",
-      "  --confirm-onpod         상시 승인 범위 밖인 onpod 변경 승인 명시",
+      "  --confirm-onpod         서울 onpod 운영 반영 실수 방지 안전 확인 플래그(상시 승인 범위 내 자율 지정 가능)",
       "  --sha <40자리-sha>      대상 origin/main SHA 명시 (생략 시 현재 origin/main 끝 SHA 자동 고정)",
       "  --watch                 워크플로 디스패치 직후 완료될 때까지 실행 상태 추적",
       "  --watch-interval <초>   --watch 폴링 간격(5~60초, 기본 15초)",

@@ -270,6 +270,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
   }
 
   if (smudgeArmed || liquifyArmed || dodgeBurnArmed || wetMixArmed) {
+    api.hideBrushCursor(true);
     const cursorPos = e.target.getStage()?.getRelativePointerPosition();
     const cursorNode = smudgeCursorRef.current;
     if (cursorPos && cursorNode) {
@@ -278,6 +279,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       cursorNode.getLayer()?.batchDraw();
     }
   } else if (layerMaskPaintArmed || quickMaskArmed) {
+    api.hideBrushCursor(true);
     const cursorPos = e.target.getStage()?.getRelativePointerPosition();
     const cursorNode = layerMaskCursorRef.current;
     if (cursorPos && cursorNode) {
@@ -286,6 +288,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       cursorNode.getLayer()?.batchDraw();
     }
   } else if (filterMaskPaintArmed) {
+    api.hideBrushCursor(true);
     const cursorPos = e.target.getStage()?.getRelativePointerPosition();
     const cursorNode = filterMaskCursorRef.current;
     if (cursorPos && cursorNode) {
@@ -294,6 +297,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       cursorNode.getLayer()?.batchDraw();
     }
   } else if (healCloneArmed && selected?.type === "image") {
+    api.hideBrushCursor(true);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const frame: SelectionFrame = {
@@ -306,6 +310,7 @@ export function handleStudioStagePointerRetouchAndCursorMove(
       api.updateHealCloneCursorNodes(canvasPointToNormalized(pos.x, pos.y, frame), frame);
     }
   } else if (historyBrushArmed && selected?.type === "image") {
+    api.hideBrushCursor(true);
     const pos = e.target.getStage()?.getRelativePointerPosition();
     if (pos) {
       const frame: SelectionFrame = {

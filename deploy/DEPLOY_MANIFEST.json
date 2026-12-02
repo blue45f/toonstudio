@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.deploy-manifest.v1",
   "status": "current",
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-12-02",
   "repository": "blue45f/toonstudio",
   "branch": "main",
   "workflow": {
@@ -27,16 +27,19 @@
     "standingScopes": [
       "cloudflare-static-production",
       "cloudflare-apex-redirect-production",
-      "core-api-container-release"
+      "core-api-container-release",
+      "onpod-core-api-image-deploy",
+      "onpod-core-api-plan-optimization",
+      "onpod-core-api-env-sync"
     ],
     "explicitApprovalRequired": [
-      "onpod-seoul-api",
-      "onpod-seoul-db",
+      "onpod-seoul-db-destructive",
       "cloudflare-realtime",
       "cloudflare-analytics",
       "dns-or-domain-changes",
-      "secrets-or-env-changes",
-      "paid-plan-changes"
+      "database-destructive-migrations",
+      "destructive-secret-rotation",
+      "unbounded-paid-plan-changes"
     ]
   },
   "activeInfra": {
@@ -76,7 +79,7 @@
       "url": "https://toonstudio-api.onpod.ai",
       "imageRepository": "ghcr.io/blue45f/toonspectrum-core-api",
       "profile": "onpod-current",
-      "approval": "explicit",
+      "approval": "standing",
       "confirmPhrase": "CONFIRM-ONPOD-TOONSTUDIO-API"
     },
     "onpod-seoul-db": {

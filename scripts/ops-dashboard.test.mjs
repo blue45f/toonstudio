@@ -216,6 +216,7 @@ describe("ops-dashboard 통합 상태판 CLI", () => {
     assert.match(report.migrations.latestName ?? "", /^\d{4}_[a-z0-9_]+$/u);
     assert.equal(report.standingApproval.ok, true);
     assert.equal(report.standingApproval.mode, "standing-approval");
+    assert.equal(report.standingApproval.onpodRequiresExplicitApproval, false);
     assert.equal(report.liveHealth.skipped, true);
     assert.equal(report.ci.skipped, true);
 

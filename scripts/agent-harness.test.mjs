@@ -9,6 +9,7 @@ import {
   classifyChangedFiles,
   inspectHarness,
   parseCli,
+  resolveTypecheckCommands,
 } from "./agent-harness.mjs";
 
 test("저장소 하네스 필수 파일과 연결이 완전하다", () => {
@@ -73,7 +74,25 @@ test("문서 전용 변경은 무거운 코드 검증 대상으로 분류하지 
   const result = classifyChangedFiles(["AGENTS.md", "docs/operations/agent-harness.md"]);
   assert.equal(result.docsOnly, true);
   assert.equal(result.needsTypecheck, false);
+  assert.deepEqual(result.typecheckCommands, []);
   assert.equal(result.ui, false);
+});
+
+test("독립 서브프로젝트(API·Admin·Cloudflare Worker) 단독 TS 변경은 해당 워크스페이스 typecheck만 실행한다", () => {
+  assert.deepEqual(resolveTypecheckCommands(["apps/api/src/main.ts"]), [
+    ["pnpm", ["--filter", "@webtoon-nest/api", "run", "typecheck"]],
+  ]);
+  assert.deepEqual(resolveTypecheckCommands(["apps/admin-web/src/App.tsx"]), [
+    ["pnpm", ["run", "typecheck:admin"]],
+  ]);
+  assert.deepEqual(resolveTypecheckCommands(["deploy/cloudflare-static/src/index.ts"]), [
+    ["pnpm", ["run", "typecheck:cloudflare-static"]],
+  ]);
+  // 웹·공유 패키지·manifest·docs 내 .mts 변경은 전체 typecheck를 유지한다.
+  assert.deepEqual(resolveTypecheckCommands(["apps/web/src/app/main.tsx"]), [["pnpm", ["run", "typecheck"]]]);
+  assert.deepEqual(resolveTypecheckCommands(["packages/core/src/index.ts"]), [["pnpm", ["run", "typecheck"]]]);
+  assert.deepEqual(resolveTypecheckCommands(["docs/example.mts"]), [["pnpm", ["run", "typecheck"]]]);
+  assert.equal(classifyChangedFiles(["docs/example.mts"]).docsOnly, false);
 });
 
 test("웹 TypeScript 변경은 typecheck와 UI 후속 검증 대상으로 분류한다", () => {

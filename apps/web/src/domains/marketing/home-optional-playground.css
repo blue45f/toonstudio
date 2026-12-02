@@ -1,6 +1,14 @@
 .home-playground {
-  max-width: calc(var(--site-content-max, 82.5rem) - 2 * var(--layout-gutter, 1rem));
-  margin: 0 auto clamp(1.5rem, 4vw, 3rem);
+  width: min(
+    calc(var(--layout-content-standard, 82.5rem) - 2 * var(--layout-gutter, 1rem)),
+    calc(
+      100%
+      - max(var(--layout-gutter, 1rem), env(safe-area-inset-left))
+      - max(var(--layout-gutter, 1rem), env(safe-area-inset-right))
+    )
+  );
+  margin-block: 0 clamp(1.5rem, 4vw, 3rem);
+  margin-inline: auto;
   border: 1px solid var(--color-line);
   border-radius: 1.25rem;
   background: var(--color-panel);
@@ -24,9 +32,6 @@
 .home-playground[open] > summary > svg:last-child { transform: rotate(180deg); }
 .home-playground > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 1.25rem; }
 .home-playground-loading { min-height: 10rem; padding: 2rem 1.25rem; color: var(--color-fg-2); }
-@media (max-width: 639px) {
-  .home-playground { margin-inline: var(--layout-gutter, 1rem); }
-}
 @media (prefers-reduced-motion: reduce) {
   .home-playground > summary > svg { transition: none; }
 }

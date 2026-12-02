@@ -71,8 +71,21 @@ describe("unified theme contract", () => {
     }
     expect(publicContainerRules.some(([, selector, declarations]) => (
       selector.includes('[data-page-container="prose"]')
+      && selector.includes('[data-page-container="reading"]')
       && declarations.includes("max-width: var(--site-reading-max)")
     ))).toBe(true);
+    expect(publicContainerRules.some(([, selector, declarations]) => (
+      selector.includes('[data-page-container="app"]')
+      && declarations.includes("max-width: var(--layout-content-app)")
+    ))).toBe(true);
+    expect(publicContainerRules.some(([, selector, declarations]) => (
+      selector.includes('[data-page-container="full"]')
+      && declarations.includes("max-width: none")
+    ))).toBe(true);
+  });
+
+  it("섹션 제목은 페이지 h1보다 커지지 않도록 상한을 둔다", () => {
+    expect(contractCss).toMatch(/\[data-section-title\]\s*\{[^}]*font-size:\s*min\(var\(--site-section-title-size\),\s*clamp\(/u);
   });
 
   it("공통 섹션의 설명·다음 이동·초점 규격을 편집기 밖에 한정한다", () => {

@@ -1,35 +1,33 @@
 /*
  * 3D 전용 서비스 간 상호 비교 벤치마크 페이지 스타일 (`/about/technology/3d-benchmarks`).
  *
- * Calm Atelier 디자인 토큰:
- * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
- * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
- * - 보라/파랑 네온, 글로우 오브, 블러 글래스, 전역 일괄 전환 금지
- * - dark / starlight / midnight 테마, forced-colors, prefers-contrast: more,
- *   prefers-reduced-motion 완전 대응
+ * Warm Atelier OKLCH 시맨틱 토큰 단일화:
+ * - 모든 9개 테마(paper/ink/sepia/graphite/starlight/midnight/aurora/blossom/contrast) 자동 적응
+ * - 원시 hex/rgba 0건, 보라/파랑 네온·글로우 오브·전역 일괄 전환 금지
+ * - forced-colors, prefers-contrast: more, prefers-reduced-motion 완전 대응
  */
 
 .tdb-root {
-  --tdb-canvas: #FAF8F3;
-  --tdb-linen: #F3F0E8;
-  --tdb-card: #FFFFFF;
-  --tdb-border: rgba(34, 62, 48, 0.12);
-  --tdb-border-strong: rgba(34, 62, 48, 0.28);
-  --tdb-forest: #1F4435;
-  --tdb-forest-soft: rgba(31, 68, 53, 0.10);
-  --tdb-on-forest: #FFFFFF;
-  --tdb-ink: #1C2923;
-  --tdb-ink-muted: #46574F;
-  --tdb-ink-subtle: #5B6C63;
-  --tdb-terracotta: #A84A26;
-  --tdb-terracotta-soft: rgba(168, 74, 38, 0.12);
-  --tdb-slate: #2D5166;
-  --tdb-slate-soft: rgba(45, 81, 102, 0.12);
-  --tdb-amber: #8A5A00;
-  --tdb-amber-soft: rgba(138, 90, 0, 0.12);
-  --tdb-neutral: #6B5B53;
-  --tdb-neutral-soft: rgba(107, 91, 83, 0.10);
-  --tdb-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
+  --tdb-canvas: var(--color-canvas);
+  --tdb-linen: var(--color-panel);
+  --tdb-card: var(--color-card);
+  --tdb-border: var(--color-line);
+  --tdb-border-strong: var(--color-line-strong);
+  --tdb-forest: var(--color-accent);
+  --tdb-forest-soft: color-mix(in oklch, var(--color-accent) 13%, var(--color-card));
+  --tdb-on-forest: var(--color-on-accent);
+  --tdb-ink: var(--color-fg);
+  --tdb-ink-muted: var(--color-fg-2);
+  --tdb-ink-subtle: var(--color-fg-3);
+  --tdb-terracotta: var(--spectrum-pigment-draw, var(--color-accent));
+  --tdb-terracotta-soft: color-mix(in oklch, var(--tdb-terracotta) 14%, var(--color-card));
+  --tdb-slate: var(--spectrum-pigment-3d, var(--color-cool));
+  --tdb-slate-soft: color-mix(in oklch, var(--tdb-slate) 14%, var(--color-card));
+  --tdb-amber: var(--spectrum-pigment-character, var(--color-warn));
+  --tdb-amber-soft: color-mix(in oklch, var(--tdb-amber) 14%, var(--color-card));
+  --tdb-neutral: var(--color-fg-2);
+  --tdb-neutral-soft: var(--color-raised);
+  --tdb-shadow: 0 2px 10px color-mix(in oklch, var(--color-fg) 6%, transparent);
 
   word-break: keep-all;
   font-variant-numeric: tabular-nums;
@@ -39,25 +37,6 @@
 :root[data-theme="dark"] .tdb-root,
 :root[data-design-theme="starlight"] .tdb-root,
 :root[data-design-theme="midnight"] .tdb-root {
-  --tdb-canvas: var(--color-canvas);
-  --tdb-linen: var(--color-panel);
-  --tdb-card: var(--color-card);
-  --tdb-border: var(--color-line);
-  --tdb-border-strong: var(--color-line-strong);
-  --tdb-forest: var(--color-good);
-  --tdb-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
-  --tdb-on-forest: var(--color-canvas);
-  --tdb-ink: var(--color-fg);
-  --tdb-ink-muted: var(--color-fg-2);
-  --tdb-ink-subtle: var(--color-fg-3);
-  --tdb-terracotta: var(--color-warn);
-  --tdb-terracotta-soft: color-mix(in oklch, var(--color-warn) 16%, var(--color-card));
-  --tdb-slate: var(--color-cool);
-  --tdb-slate-soft: color-mix(in oklch, var(--color-cool) 16%, var(--color-card));
-  --tdb-amber: var(--color-warn);
-  --tdb-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
-  --tdb-neutral: var(--color-fg-3);
-  --tdb-neutral-soft: var(--color-raised);
   --tdb-shadow: none;
 }
 

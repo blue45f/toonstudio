@@ -8,9 +8,9 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { DiscoverHomePreview } from "@/domains/catalog/public/DiscoverHomePreview";
 
 import { HomeNowCard } from "./HomeNowCard";
+import { HomeVisualJourneyStrip } from "./HomeVisualJourneyStrip";
 import { HomeVividHero } from "./HomeVividHero";
 import { HomeHonestCompareAndDevicesBand } from "./home-identity-proof/HomeHonestCompareAndDevicesBand";
 import { HomeTenSecondProofStrip } from "./home-identity-proof/HomeTenSecondProofStrip";
@@ -32,7 +32,7 @@ const TASKS = [
   { href: "/production", domain: "collab", icon: Users, ko: "함께 완성하기", en: "Create together", detailKo: "수정 요청부터 검수와 인계까지.", detailEn: "Follow revisions, reviews and handoffs.", image: "project-crimson" },
 ] as const;
 
-/** 제작·감상 진입과 공개 작품을 먼저 보여 주고 도구와 도움은 필요할 때 펼친다. */
+/** 웹툰 창작 스튜디오 진입과 4단계 제작 흐름을 먼저 보여 주고, 추가 도구·도움은 필요할 때 펼친다. */
 export function ReferenceCreatorDashboard() {
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
   const navigate = useNavigate();
@@ -75,9 +75,6 @@ export function ReferenceCreatorDashboard() {
       <div data-home-band="hero">
         <HomeNowCard>
           <HomeVividHero />
-          <div className="vivid-home-discover" data-home-band="discover">
-            <DiscoverHomePreview />
-          </div>
           <div
             ref={helpersRef}
             className="rd-clarity-helpers"
@@ -142,6 +139,7 @@ export function ReferenceCreatorDashboard() {
         </HomeNowCard>
       </div>
 
+      <HomeVisualJourneyStrip />
       <HomeTenSecondProofStrip />
       <HomeHonestCompareAndDevicesBand />
 
@@ -163,7 +161,7 @@ export function ReferenceCreatorDashboard() {
             {TASKS.map((task, index) => {
               const Icon = task.icon;
               return (
-                <Link key={task.href} href={task.href} data-spectrum-domain={task.domain} className="vivid-task min-h-11">
+                <Link key={task.href} href={task.href} data-spectrum-domain={task.domain} className="vivid-task fx-lift fx-press min-h-11">
                   <span className="vivid-task-number" aria-hidden="true">0{index + 1}</span>
                   <span className="vivid-task-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.7} /></span>
                   <span className="vivid-task-copy"><strong>{bi(task.ko, task.en)}</strong><small>{bi(task.detailKo, task.detailEn)}</small></span>

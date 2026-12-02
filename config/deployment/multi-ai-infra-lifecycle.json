@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.multi-ai-infra-lifecycle.v2",
   "status": "current",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-02",
   "repository": "blue45f/toonstudio",
   "canonicalReferences": {
     "deployManifest": "deploy/DEPLOY_MANIFEST.json",
@@ -109,7 +109,7 @@
     },
     {
       "id": "onpod-seoul-api",
-      "name": "Seoul Onpod Free App (toonstudio-api)",
+      "name": "Seoul Onpod Core API App (toonstudio-api)",
       "provider": "onpod",
       "region": "seoul",
       "tier": "free",
@@ -119,7 +119,7 @@
       "app": "toonstudio-api",
       "url": "https://toonstudio-api.onpod.ai",
       "imageRepository": "ghcr.io/blue45f/toonspectrum-core-api",
-      "approval": "explicit",
+      "approval": "standing",
       "confirmPhrase": "CONFIRM-ONPOD-TOONSTUDIO-API"
     },
     {

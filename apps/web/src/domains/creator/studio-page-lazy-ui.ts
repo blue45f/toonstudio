@@ -61,10 +61,8 @@ const StudioLivePresenceDockConnected = lazyRetry(
   () => import("./live/StudioLiveCanvasOverlay").then((mod) => ({ default: mod.StudioLivePresenceDockConnected })),
   "StudioLivePresenceDockConnected"
 );
-const StudioRemoteCursorOverlay = lazyRetry(
-  () => import("./live/StudioLiveCanvasOverlay").then((mod) => ({ default: mod.StudioRemoteCursorOverlay })),
-  "StudioRemoteCursorOverlay"
-);
+const StudioRemoteCursorOverlay = lazyRetry(() => import("./live/StudioLiveCanvasOverlay").then((mod) => ({ default: mod.StudioRemoteCursorOverlay })), "StudioRemoteCursorOverlay");
+const StudioNibTactileVfxOverlay = lazyRetry(() => import("./brush-feel-vfx/StudioNibTactileVfxOverlay").then((mod) => ({ default: mod.StudioNibTactileVfxOverlay })), "StudioNibTactileVfxOverlay");
 const studioPointCommentComposerLoader = createStudioIntentLazyLoader(() =>
   import("./StudioPointCommentComposer").then((mod) => ({
     default: mod.StudioPointCommentComposer,
@@ -922,7 +920,7 @@ export {
   StudioRasterCrdtSurface,
   StudioRulersPanel,
   StudioReferenceOverlay, StudioReferencePanel,
-  StudioRemoteCursorOverlay,
+  StudioRemoteCursorOverlay, StudioNibTactileVfxOverlay,
   StudioPointCommentComposer,
   StudioCommentThreadPopover,
   StudioScenarioAutoLayoutPanel,

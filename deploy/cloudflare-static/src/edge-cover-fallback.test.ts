@@ -1,0 +1,288 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it, vi } from "vitest";
+
+import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
+
+import {
+  EDGE_COVER_ALLOWED_HOSTS,
+  EDGE_COVER_CACHE_CONTROL,
+  EDGE_COVER_FALLBACK_SOURCE,
+  EDGE_COVER_MAX_BYTES,
+  EDGE_COVER_SOURCE_HEADER,
+  fetchEdgeCoverFallback,
+  resolveEdgeCoverFallbackUrl,
+} from "./edge-cover-fallback";
+
+import { createCloudflareStaticGateway, type CloudflareStaticEnv } from "./index";
+
+const JPEG_MAGIC = new Uint8Array([
+  0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+]);
+
+const USERINFO_SSRF_URL = (() => {
+  const url = new URL("https://image-comic.pstatic.net/cover.jpg");
+  url.username = "reader";
+  url.password = "blocked";
+  return url.href;
+})();
+
+function environment(overrides: Partial<CloudflareStaticEnv> = {}): CloudflareStaticEnv {
+  return {
+    ASSETS: {
+      fetch: vi.fn(async () => new Response("static", { status: 200 })),
+    },
+    CORE_API_ORIGIN: "https://core.example.test",
+    ...overrides,
+  };
+}
+
+describe("resolveEdgeCoverFallbackUrl (SSRF 차단 및 허용 목록 동기화)", () => {
+  it("웹 클라이언트 COVER_PROXY_HOSTS와 허용 호스트 정본이 정확히 일치한다", () => {
+    const webSource = readFileSync(
+      new URL("../../../apps/web/src/shared/lib/cover-proxy.ts", import.meta.url),
+      "utf8",
+    );
+    const match = webSource.match(/const COVER_PROXY_HOSTS[\s\S]*?new Set\(\[([\s\S]*?)\]\);/u);
+    expect(match).not.toBeNull();
+    const webHosts = [...(match?.[1] ?? "").matchAll(/"([^"]+)"/gu)].map((entry) => entry[1]);
+    expect([...EDGE_COVER_ALLOWED_HOSTS].sort()).toEqual([...webHosts].sort());
+  });
+
+  it("허용된 HTTPS 표지 CDN URL만 고정 origin authority로 정규화해 허용한다", () => {
+    const resolved = resolveEdgeCoverFallbackUrl(
+      "https://image-comic.pstatic.net:443/webtoon/1/thumb.jpg?type=m",
+    );
+    expect(resolved?.origin).toBe("https://image-comic.pstatic.net");
+    expect(resolved?.href).toBe("https://image-comic.pstatic.net/webtoon/1/thumb.jpg?type=m");
+  });
+
+  it.each([
+    "http://image-comic.pstatic.net/webtoon/1/thumb.jpg",
+    "https://evil.example/cover.jpg",
+    "https://image-comic.pstatic.net.evil.test/cover.jpg",
+    "https://sub.image-comic.pstatic.net/cover.jpg",
+    "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=1",
+    "https://127.0.0.1/secret.jpg",
+    "https://169.254.169.254/latest/meta-data/",
+    "https://[::1]/secret.jpg",
+    "https://2130706433/secret.jpg",
+    USERINFO_SSRF_URL,
+    "https://image-comic.pstatic.net@evil.test/cover.jpg",
+    "https://image-comic.pstatic.net:8443/cover.jpg",
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "",
+  ])("비허용 호스트·비-HTTPS·IP·userinfo·비표준 포트 URL을 거절한다: %s", (candidate) => {
+    expect(resolveEdgeCoverFallbackUrl(candidate)).toBeNull();
+  });
+});
+
+describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
+  it("Core API가 503을 반환하면 허용된 CDN 표지를 엣지에서 직접 중계하고 장기 캐시한다", async () => {
+    const cache = createMemoryEdgeCache();
+    const fetchedUrls: string[] = [];
+    const runtimeFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      fetchedUrls.push(url);
+      if (url.startsWith("https://core.example.test/api/cover")) {
+        return new Response("origin waking up", { status: 503 });
+      }
+      if (url === "https://image-comic.pstatic.net/webtoon/769209/thumb.jpg") {
+        return new Response(JPEG_MAGIC, {
+          status: 200,
+          headers: { "content-type": "image/jpeg" },
+        });
+      }
+      throw new Error(`unexpected fetch: ${url}`);
+    });
+
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache });
+    const env = environment();
+    const coverRequestUrl =
+      "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F769209%2Fthumb.jpg&w=320";
+
+    const first = await gateway(
+      new Request(coverRequestUrl, { headers: { accept: "image/webp,image/*,*/*;q=0.8" } }),
+      env,
+    );
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-type")).toBe("image/jpeg");
+    expect(first.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(first.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
+    expect(first.headers.get("vary")).toBe("Accept");
+    expect(first.headers.get("x-toonstudio-edge-cache")).toBe("MISS");
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(JPEG_MAGIC);
+    expect(fetchedUrls).toEqual([
+      "https://core.example.test/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F769209%2Fthumb.jpg&w=320",
+      "https://image-comic.pstatic.net/webtoon/769209/thumb.jpg",
+    ]);
+
+    // 두 번째 동일 요청은 엣지 캐시 HIT로 Core API·외부 CDN 모두 깨우지 않는다.
+    const second = await gateway(
+      new Request(coverRequestUrl, { headers: { accept: "image/webp,image/*,*/*;q=0.8" } }),
+      env,
+    );
+    expect(second.status).toBe(200);
+    expect(second.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(second.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
+    expect(runtimeFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("Core API 연결 실패(타임아웃·네트워크 오류) 시에도 엣지 표지 폴백이 동작한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://core.example.test/")) {
+        throw new TypeError("origin connect timeout");
+      }
+      return new Response(JPEG_MAGIC, {
+        status: 200,
+        headers: { "content-type": "application/octet-stream" },
+      });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache: createMemoryEdgeCache() });
+    const response = await gateway(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimg.ridicdn.net%2Fcover%2F1%2Fxxlarge",
+      ),
+      environment(),
+    );
+
+    expect(response.status).toBe(200);
+    // octet-stream으로 와도 매직바이트로 JPEG를 정확히 판별한다.
+    expect(response.headers.get("content-type")).toBe("image/jpeg");
+    expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
+  });
+
+  it("정상 Core API 200 응답에도 효율적인 엣지 캐시 헤더를 적용한다", async () => {
+    const cache = createMemoryEdgeCache();
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response(JPEG_MAGIC, {
+      status: 200,
+      headers: {
+        "content-type": "image/jpeg",
+        "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+        vary: "Accept",
+      },
+    }));
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache });
+    const response = await gateway(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+      ),
+      environment(),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBeNull();
+    expect(runtimeFetch).toHaveBeenCalledOnce();
+  });
+
+  it("Core API가 404(저작권 킬스위치 등)를 반환하면 엣지 폴백으로 우회하지 않는다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response("cover image disabled", { status: 404 }));
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache: createMemoryEdgeCache() });
+    const response = await gateway(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+      ),
+      environment(),
+    );
+    expect(response.status).toBe(404);
+    expect(runtimeFetch).toHaveBeenCalledOnce();
+  });
+
+  it("Core API 503 상황에서 SSRF 대상 호스트는 절대 fetch하지 않고 403으로 차단한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.startsWith("https://core.example.test/")) {
+        return new Response("503", { status: 503 });
+      }
+      throw new Error(`SSRF fetch must never occur: ${url}`);
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: runtimeFetch, cache: createMemoryEdgeCache() });
+    const env = environment();
+
+    for (const ssrfUrl of [
+      "http://169.254.169.254/latest/meta-data",
+      "https://evil.example/cover.jpg",
+      USERINFO_SSRF_URL,
+    ]) {
+      const response = await gateway(
+        new Request(`https://www.toonstudio.cloud/api/cover?u=${encodeURIComponent(ssrfUrl)}`),
+        env,
+      );
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    // Core API 호출 3회만 발생하고 외부 SSRF fetch는 0회다.
+    expect(runtimeFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(["text/html; charset=utf-8", "application/json", "image/svg+xml"])(
+    "외부 CDN이 비이미지 또는 SVG(%s)를 반환하면 415로 거절한다",
+    async (contentType) => {
+      const runtimeFetch = vi.fn<typeof fetch>(async () => new Response("<svg><script/></svg>", {
+        status: 200,
+        headers: { "content-type": contentType },
+      }));
+      const response = await fetchEdgeCoverFallback(
+        new Request(
+          "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+        ),
+        runtimeFetch,
+      );
+      expect(response.status).toBe(415);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    },
+  );
+
+  it("리다이렉트 대상이 비허용 호스트나 사설 IP이면 즉시 403으로 차단한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response(null, {
+      status: 302,
+      headers: { location: "http://169.254.169.254/latest/meta-data" },
+    }));
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(403);
+    expect(runtimeFetch).toHaveBeenCalledOnce();
+  });
+
+  it("상한(5MiB)을 초과하는 응답은 502로 거절한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response(JPEG_MAGIC, {
+      status: 200,
+      headers: {
+        "content-type": "image/jpeg",
+        "content-length": String(EDGE_COVER_MAX_BYTES + 1),
+      },
+    }));
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(502);
+  });
+
+  it("HEAD /api/cover 503 폴백은 빈 본문과 이미지·캐시 헤더를 반환한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response(null, {
+      status: 200,
+      headers: { "content-type": "image/webp", "content-length": "12345" },
+    }));
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.webp",
+        { method: "HEAD" },
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("content-type")).toBe("image/webp");
+    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
+  });
+});

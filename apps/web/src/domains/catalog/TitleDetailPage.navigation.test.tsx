@@ -80,6 +80,7 @@ it.each([undefined, "아주 긴 작품 제목을 가진 현재 작품"])("작품
   expect(back.classList.contains("min-h-12")).toBe(true);
   expect(back.classList.contains("min-w-12")).toBe(true);
   expect(back.classList.contains("[min-block-size:3rem]!")).toBe(true);
+  expect(back.classList.contains("-ml-2")).toBe(true);
   back.focus();
   expect(document.activeElement).toBe(back);
   fireEvent.click(back);

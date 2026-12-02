@@ -101,8 +101,8 @@
 }
 
 .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) {
-  border-color: color-mix(in oklch, var(--ts-spectrum-creation) 36%, var(--color-line));
-  background: color-mix(in oklch, var(--ts-spectrum-creation) 11%, var(--color-raised));
+  border-color: transparent;
+  background: transparent;
   color: var(--color-fg);
   font-weight: 600;
 }
@@ -264,8 +264,8 @@
   [data-slot="button"][data-size="icon"]:not([data-own-control-size]) { min-inline-size: 48px; }
   :root:has(nav[data-site-product]) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
   :root:has([data-site-mobile-utilities="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
-  :root:has(nav[data-site-product]) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
-  :root:has(nav[data-site-product]) .site-footer__meta { padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
+  :root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
+  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__meta:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - 3.75rem)); }
   /* 모바일 터치 반응성(더블탭 줌 지연 제거) 및 시트/모달 배경 스크롤 관통 방지 */
   :is(button, a[href], summary, [role="tab"], [data-slot="button"]) {
     touch-action: manipulation;
@@ -280,7 +280,7 @@
 @media (min-width: 768px) and (max-width: 1279px) {
   .site-header__inner {
     gap: 10px;
-    padding-inline: var(--layout-gutter, 1.5rem);
+    padding-inline: max(var(--site-page-gutter, var(--layout-gutter, 1.5rem)), env(safe-area-inset-left)) max(var(--site-page-gutter, var(--layout-gutter, 1.5rem)), env(safe-area-inset-right));
   }
   :is(.site-header__primary-link, .site-bottom-tabs__link, [data-role-journey-bar] a, [data-role-journey-bar] button) {
     min-height: 44px;
@@ -296,15 +296,8 @@
   }
 }
 
-/* PC (>= 1280px): 넉넉한 상단바·역할/다음 동선 바 가로 정렬 */
+/* PC (>= 1280px): 역할/다음 동선 바 가로 정렬 (주 메뉴 간격·패딩은 1180px 탐색 경계와 통합) */
 @media (min-width: 1280px) {
-  .site-header__primary {
-    gap: 4px;
-  }
-  .site-header__primary-link {
-    padding: 8px 12px;
-    border-radius: var(--ts-radius-inner);
-  }
   [data-role-journey-bar] {
     padding: 12px 16px;
   }

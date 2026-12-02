@@ -91,10 +91,10 @@ export function resolveWorkflowModePlan({
     effectiveBuildApiImage = true;
     effectiveDeployApiOnpod = effectiveDeployApiOnpod || hasOnpodConfirm;
     if (effectiveDeployApiOnpod) {
-      notes.push("mode=api-only + onpod_confirm: GHCR 불변 이미지 발행 후 서울 onpod(toonstudio-api)에 반영합니다.");
+      notes.push("mode=api-only + onpod_confirm: 상시 승인 범위 내에서 GHCR 불변 이미지 발행 후 서울 onpod(toonstudio-api)에 반영합니다.");
     } else {
       notes.push(
-        `mode=api-only: 상시 승인 범위인 GHCR 불변 이미지만 발행합니다. 서울 onpod 반영까지 수행하려면 \`${SAFE_ONPOD_WORKFLOW_COMMAND}\`를 실행하세요.`,
+        `mode=api-only: GHCR 불변 이미지만 발행합니다. 서울 onpod 반영까지 수행하려면 안전 확인 토큰을 포함해 \`${SAFE_ONPOD_WORKFLOW_COMMAND}\`를 실행하세요.`,
       );
     }
   } else if (normalizedMode === "smart-release") {
@@ -137,7 +137,7 @@ export function resolveWorkflowModePlan({
 
   if ((effectiveDeployApiOnpod || effectiveSyncApiEnvOnpod) && !hasOnpodConfirm) {
     throw new Error(
-      `[cloud-deploy:mode] 서울 onpod 변경은 상시 승인 범위 밖이므로 onpod_confirm=${REQUIRED_ONPOD_CONFIRM_PHRASE} 선택이 필수입니다.`,
+      `[cloud-deploy:mode] 서울 onpod 운영 반영의 실수 방지를 위해 onpod_confirm=${REQUIRED_ONPOD_CONFIRM_PHRASE} 안전 확인 토큰 선택이 필요합니다(상시 승인 범위 내 자율 입력 가능).`,
     );
   }
 

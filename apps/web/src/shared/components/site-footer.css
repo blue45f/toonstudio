@@ -64,9 +64,9 @@
 .site-footer__meta nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .site-footer__meta small { margin-left: auto; font-size: .75rem; }
 
-/* 고정 음악·환경 설정 도크 위로 마지막 정책 링크를 끝까지 올릴 수 있어야 한다. */
-body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__meta {
-  padding-bottom: 5rem;
+/* 고정 음악·환경 설정 도크 위로 마지막 정책 링크를 끝까지 올릴 수 있어야 한다(접기 내부 .site-footer__meta 제외). */
+body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__meta:last-child {
+  padding-bottom: max(4rem, var(--floating-stack-clearance, 0px));
 }
 
 @media (max-width: 1000px) {
@@ -89,8 +89,8 @@ body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-foote
 }
 
 @media (max-width: 767px) {
-  body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__meta {
-    padding-bottom: 8.5rem;
+  body:has([data-site-ost="mounted"], [data-floating-controls="true"]) .site-footer__inner > .site-footer__meta:last-child {
+    padding-bottom: 4.5rem;
   }
 }
 

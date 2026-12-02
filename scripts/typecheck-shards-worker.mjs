@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 
-const digest = (text) => createHash("sha256").update(text).digest("hex");
+const digest = (value) => createHash("sha256").update(value).digest("hex");
 
 /** 진단 체인과 관련 위치를 보존하고 SourceFile AST 자체는 프로세스 밖으로 보내지 않는다. */
 export function serializeDiagnostic(diagnostic) {
@@ -30,16 +30,26 @@ export function serializeDiagnostic(diagnostic) {
   return record;
 }
 
+function assertReadOnlyMode(options) {
+  if (options.noEmit !== true || options.incremental || options.composite
+    || options.declaration || options.emitDeclarationOnly) {
+    throw new Error("이 검증기는 noEmit:true, incremental/composite/declaration 비활성 프로젝트 전용입니다. 기존 tsc로 해당 프로젝트를 검사하세요.");
+  }
+}
+
 export function loadFullProgram(project, cwd) {
   const reads = new Map();
-  const readSnapshots = new Map();
+  // 전체 파일 본문(text)을 Map에 중복 보관하지 않고 길이·바이트·해시 메타만 유지해
+  // 대규모 모노레포(3만+ 파일) 로드 시 불필요한 힙 점유를 줄인다.
+  const readMeta = new Map();
   const read = (path) => {
     const text = ts.sys.readFile(path);
     if (text !== undefined) {
       const resolvedPath = resolve(path);
-      const sha256 = digest(text);
+      const buffer = Buffer.from(text, "utf8");
+      const sha256 = digest(buffer);
       reads.set(resolvedPath, sha256);
-      readSnapshots.set(resolvedPath, { text, sha256, bytes: Buffer.byteLength(text) });
+      readMeta.set(resolvedPath, { sha256, bytes: buffer.byteLength, length: text.length });
     }
     return text;
   };
@@ -61,17 +71,27 @@ export function loadFullProgram(project, cwd) {
   });
   const files = program.getSourceFiles().map((file) => {
     const resolvedPath = resolve(file.fileName);
-    const snapshot = readSnapshots.get(resolvedPath);
-    const sameText = snapshot !== undefined && snapshot.text === file.text;
+    const meta = readMeta.get(resolvedPath);
+    const sameLength = meta !== undefined && meta.length === file.text.length;
+    if (sameLength) {
+      return {
+        path: resolvedPath,
+        bytes: meta.bytes,
+        sha256: meta.sha256,
+        declaration: file.isDeclarationFile,
+        defaultLibrary: program.isSourceFileDefaultLibrary(file),
+      };
+    }
+    const buffer = Buffer.from(file.text, "utf8");
     return {
       path: resolvedPath,
-      bytes: sameText ? snapshot.bytes : Buffer.byteLength(file.text),
-      sha256: sameText ? snapshot.sha256 : digest(file.text),
+      bytes: buffer.byteLength,
+      sha256: digest(buffer),
       declaration: file.isDeclarationFile,
       defaultLibrary: program.isSourceFileDefaultLibrary(file),
     };
   }).sort((left, right) => left.path.localeCompare(right.path, "en"));
-  readSnapshots.clear();
+  readMeta.clear();
   const options = { ...parsed.options };
   delete options.configFile;
   const inputs = [...reads].sort(([left], [right]) => left.localeCompare(right, "en"));
@@ -88,11 +108,114 @@ export function loadFullProgram(project, cwd) {
   return { program, identity, fingerprint: digest(JSON.stringify(identity)) };
 }
 
-function assertReadOnlyMode(options) {
-  if (options.noEmit !== true || options.incremental || options.composite
-    || options.declaration || options.emitDeclarationOnly) {
-    throw new Error("이 검증기는 noEmit:true, incremental/composite/declaration 비활성 프로젝트 전용입니다. 기존 tsc로 해당 프로젝트를 검사하세요.");
+/**
+ * 전체 TS AST를 다시 파싱하지 않고 tsconfig·루트 목록·읽기 입력 전체의 SHA-256을 대조한다.
+ * 파일 1바이트 변경, 신규 파일 추가, 삭제, 옵션 변경, TS 버전·경로 변경, 체크포인트 변조가
+ * 하나라도 있으면 fail-closed({ matched: false })를 반환한다.
+ */
+export function verifyProgramInputsSnapshot(project, cwd, expectedIdentity, expectedFingerprint) {
+  if (
+    !expectedIdentity
+    || typeof expectedIdentity !== "object"
+    || typeof expectedFingerprint !== "string"
+    || !Array.isArray(expectedIdentity.roots)
+    || !Array.isArray(expectedIdentity.inputs)
+    || expectedIdentity.inputs.length === 0
+    || !Array.isArray(expectedIdentity.files)
+    || !expectedIdentity.options
+    || typeof expectedIdentity.options !== "object"
+  ) {
+    return { matched: false, reason: "invalid-identity" };
   }
+  const resolvedProject = resolve(project);
+  const resolvedCwd = resolve(cwd);
+  if (
+    expectedIdentity.version !== ts.version
+    || resolve(String(expectedIdentity.project ?? "")) !== resolvedProject
+    || resolve(String(expectedIdentity.cwd ?? "")) !== resolvedCwd
+  ) {
+    return { matched: false, reason: "metadata-mismatch" };
+  }
+  if (digest(JSON.stringify(expectedIdentity)) !== expectedFingerprint) {
+    return { matched: false, reason: "fingerprint-mismatch" };
+  }
+
+  const configReads = new Map();
+  const readConfig = (filePath) => {
+    const text = ts.sys.readFile(filePath);
+    if (text !== undefined) {
+      configReads.set(resolve(filePath), digest(Buffer.from(text, "utf8")));
+    }
+    return text;
+  };
+  const loaded = ts.readConfigFile(resolvedProject, readConfig);
+  const parseHost = { ...ts.sys, readFile: readConfig };
+  const parsed = ts.parseJsonConfigFileContent(
+    loaded.config ?? {},
+    parseHost,
+    dirname(resolvedProject),
+    undefined,
+    resolvedProject,
+  );
+  if (loaded.error) parsed.errors.unshift(loaded.error);
+  if (parsed.errors.length > 0) return { matched: false, reason: "config-errors" };
+  assertReadOnlyMode(parsed.options);
+
+  const currentRoots = [...parsed.fileNames].map((file) => resolve(file)).sort();
+  if (currentRoots.length !== expectedIdentity.roots.length) {
+    return { matched: false, reason: "roots-length-mismatch" };
+  }
+  for (let index = 0; index < currentRoots.length; index += 1) {
+    if (currentRoots[index] !== expectedIdentity.roots[index]) {
+      return { matched: false, reason: "roots-mismatch" };
+    }
+  }
+
+  const currentOptions = { ...parsed.options };
+  delete currentOptions.configFile;
+  if (JSON.stringify(currentOptions) !== JSON.stringify(expectedIdentity.options)) {
+    return { matched: false, reason: "options-mismatch" };
+  }
+  if (JSON.stringify(parsed.projectReferences ?? []) !== JSON.stringify(expectedIdentity.references ?? [])) {
+    return { matched: false, reason: "references-mismatch" };
+  }
+
+  const checkedInputs = new Map();
+  for (const entry of expectedIdentity.inputs) {
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      return { matched: false, reason: "invalid-input-entry" };
+    }
+    const [filePath, expectedSha] = entry;
+    const text = ts.sys.readFile(filePath);
+    if (text === undefined) return { matched: false, reason: "missing-input" };
+    const actualSha = digest(Buffer.from(text, "utf8"));
+    if (actualSha !== expectedSha) return { matched: false, reason: "input-sha-mismatch" };
+    checkedInputs.set(filePath, actualSha);
+  }
+
+  for (const [cfgPath, cfgSha] of configReads) {
+    if (checkedInputs.get(cfgPath) !== cfgSha) {
+      return { matched: false, reason: "config-read-mismatch" };
+    }
+  }
+
+  for (const file of expectedIdentity.files) {
+    if (!file || typeof file.path !== "string" || typeof file.sha256 !== "string") {
+      return { matched: false, reason: "invalid-file-entry" };
+    }
+    if (checkedInputs.get(file.path) === file.sha256) continue;
+    const text = ts.sys.readFile(file.path);
+    if (text === undefined) return { matched: false, reason: "missing-file" };
+    if (digest(Buffer.from(text, "utf8")) !== file.sha256) {
+      return { matched: false, reason: "file-sha-mismatch" };
+    }
+  }
+
+  return {
+    matched: true,
+    identity: expectedIdentity,
+    fingerprint: expectedFingerprint,
+  };
 }
 
 /** CLI noEmit의 진단 단계 순서를 유지한다. 구문 오류 때 의미 검사를 통과했다고 기록하지 않는다. */
@@ -111,7 +234,24 @@ export function preflightDiagnostics(program) {
 
 export function runWorker(job) {
   const started = Date.now();
-  const loaded = loadFullProgram(resolve(job.project), resolve(job.cwd));
+  const resolvedProject = resolve(job.project);
+  const resolvedCwd = resolve(job.cwd);
+
+  if (job.phase === "verify-snapshot") {
+    const verification = verifyProgramInputsSnapshot(
+      resolvedProject,
+      resolvedCwd,
+      job.identity,
+      job.fingerprint,
+    );
+    return {
+      ...verification,
+      elapsedMs: Date.now() - started,
+      peakRssBytes: process.resourceUsage().maxRSS * 1024,
+    };
+  }
+
+  const loaded = loadFullProgram(resolvedProject, resolvedCwd);
   const { program, identity, fingerprint } = loaded;
   assertReadOnlyMode(program.getCompilerOptions());
   if (job.fingerprint && fingerprint !== job.fingerprint) {
@@ -120,6 +260,7 @@ export function runWorker(job) {
   let result;
   if (job.phase === "inventory") result = { identity, fingerprint };
   else if (job.phase === "preflight") result = { fingerprint, ...preflightDiagnostics(program) };
+  else if (job.phase === "inventory-preflight") result = { identity, fingerprint, ...preflightDiagnostics(program) };
   else if (job.phase === "semantic") {
     const files = new Map(program.getSourceFiles().map((file) => [resolve(file.fileName), file]));
     const checked = [];

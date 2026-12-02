@@ -4,6 +4,13 @@
  */
 export const HOME_ART_ROOT = "/brand/illustrated-20260928";
 
+export const ATELIER_EDITORIAL_IMAGES = {
+  heroSunlitAtelier: "/brand/atelier-editorial/hero-sunlit-atelier.webp",
+  pipelineThreeStage: "/brand/atelier-editorial/pipeline-three-stage-transform.webp",
+  storyWorldGallery: "/brand/atelier-editorial/story-world-gallery.webp",
+  studioLiveCollabDesk: "/brand/atelier-editorial/studio-live-collab-desk.webp",
+} as const;
+
 export interface HomeLink {
   readonly href: string;
   readonly ko: string;

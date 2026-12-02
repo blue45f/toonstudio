@@ -14,6 +14,7 @@ import {
   StudioLiveRetainedMediaOverlayHost,
   StudioLiveStampOverlayHost,
   StudioLiveWetInkOverlayHost,
+  StudioNibTactileVfxOverlay,
   StudioReferenceOverlay,
   StudioWebGpuCanvas,
 } from "../studio-page-lazy-ui";
@@ -49,6 +50,7 @@ export interface StudioCanvasViewportDomOverlaysProps {
   elements: StudioCanvasViewportProps["elements"];
   hokusaiLiveCanvasRef: StudioCanvasViewportLiveSurfaces["hokusaiLiveCanvasRef"];
   inkMeshLivePreviewRuntime: StudioCanvasViewportProps["inkMeshLivePreviewRuntime"];
+  isExporting: StudioCanvasViewportProps["isExporting"];
   liveDynamicBrushOverlayRenderer: StudioCanvasViewportProps["liveDynamicBrushOverlayRenderer"];
   liveInkOverlayRenderer: StudioCanvasViewportProps["liveInkOverlayRenderer"];
   liveInkPredictionRenderer: StudioCanvasViewportProps["liveInkPredictionRenderer"];
@@ -105,6 +107,7 @@ export function StudioCanvasViewportDomOverlays({
   elements,
   hokusaiLiveCanvasRef,
   inkMeshLivePreviewRuntime,
+  isExporting,
   liveDynamicBrushOverlayRenderer,
   liveInkOverlayRenderer,
   liveInkPredictionRenderer,
@@ -221,6 +224,20 @@ export function StudioCanvasViewportDomOverlays({
                 documentScale={effScale}
                 documentWidth={CANVAS_W}
                 flipX={canvasFlipH}
+              />
+            ) : null}
+            {/* 필기감 입자 전용 오버레이: Konva StudioBrushCursor와 이중 원형 포인터가 겹치지 않도록
+                showNibCursor={false}로 고정하고, 문서 표면 박스·effScale 좌표계에 정확히 정렬한다. */}
+            {!isExporting && webGpuViewportSurface ? (
+              <StudioNibTactileVfxOverlay
+                left={webGpuViewportSurface.surface.left}
+                top={webGpuViewportSurface.surface.top}
+                width={webGpuViewportSurface.surface.width}
+                height={webGpuViewportSurface.surface.height}
+                documentScale={effScale}
+                flipX={canvasFlipH}
+                showNibCursor={false}
+                className="pointer-events-none absolute z-[14] block select-none"
               />
             ) : null}
           </Suspense>

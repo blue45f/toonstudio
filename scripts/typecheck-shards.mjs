@@ -342,9 +342,14 @@ export function resolveRuntimeExecutionBudget(
   const safeHostHeapMb = Math.floor((totalMemoryBytes / (1024 * 1024)) * 0.72);
   const heapMb = Math.max(options.heapMb, Math.min(nodeOptionsHeapMb, safeHostHeapMb));
   if (heapMb <= options.heapMb) return options;
-  const maxBytes = heapMb >= 11264
-    ? Math.max(options.maxBytes, 18 * 1024 * 1024)
-    : options.maxBytes;
+  // 16GiB CI 러너(heapMb≈11796)는 전체 프로그램 로드(~8.2GiB) 후 남은 힙 여유가 ~3.5GiB이므로
+  // 18MiB 대신 8MiB 상한으로 설정해 1번 샤드 GC 스래싱·OOM 분할(3분+ 지연)을 방지한다.
+  // 24~64GiB+ 로컬 머신(heapMb>=16384)은 32MiB로 확장해 워커 재파싱 횟수를 절반 가까이 줄인다.
+  const maxBytes = heapMb >= 16384
+    ? Math.max(options.maxBytes, 32 * 1024 * 1024)
+    : heapMb >= 11264
+      ? Math.max(options.maxBytes, 8 * 1024 * 1024)
+      : options.maxBytes;
   return {
     ...options,
     heapMb,
@@ -385,12 +390,57 @@ function createWorkerRunner(options, scratch) {
 
 /** Worker 실패·중복·미검사·입력 변경을 통과로 취급하지 않는다. */
 export function verifyInShards(options, runWorker, onProgress = () => {}, onCheckpoint = () => {}) {
-  const inventory = runWorker({ phase: "inventory" });
-  if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-  const { identity, fingerprint } = inventory;
-  const reuse = options.noCache
-    ? { mode: "none" }
-    : extractReusableCheckpoint(options.resumeCheckpoint, { project: options.project, identity, fingerprint });
+  const fastPhases = options.fastPhases === true;
+  let identity;
+  let fingerprint;
+  let combinedPreflight = null;
+  let reuse = { mode: "none" };
+
+  if (
+    fastPhases
+    && !options.noCache
+    && options.resumeCheckpoint?.identity
+    && typeof options.resumeCheckpoint.fingerprint === "string"
+  ) {
+    const snap = runWorker({
+      phase: "verify-snapshot",
+      identity: options.resumeCheckpoint.identity,
+      fingerprint: options.resumeCheckpoint.fingerprint,
+    });
+    if (!snap.failed && snap.matched === true && snap.fingerprint === options.resumeCheckpoint.fingerprint) {
+      identity = snap.identity;
+      fingerprint = snap.fingerprint;
+      reuse = extractReusableCheckpoint(options.resumeCheckpoint, {
+        project: options.project,
+        identity,
+        fingerprint,
+      });
+    }
+  }
+
+  if (!identity) {
+    if (fastPhases) {
+      const combined = runWorker({ phase: "inventory-preflight" });
+      if (combined.failed) throw new Error(`전체 프로그램·사전 검사 실패: ${describeWorkerFailure(combined)}`);
+      identity = combined.identity;
+      fingerprint = combined.fingerprint;
+      combinedPreflight = {
+        fingerprint: combined.fingerprint,
+        diagnostics: combined.diagnostics,
+        semanticAllowed: combined.semanticAllowed,
+        elapsedMs: combined.elapsedMs,
+        peakRssBytes: combined.peakRssBytes,
+      };
+    } else {
+      const inventory = runWorker({ phase: "inventory" });
+      if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
+      identity = inventory.identity;
+      fingerprint = inventory.fingerprint;
+    }
+    reuse = options.noCache
+      ? { mode: "none" }
+      : extractReusableCheckpoint(options.resumeCheckpoint, { project: options.project, identity, fingerprint });
+  }
 
   if (reuse.mode === "complete") {
     const reusedReport = {
@@ -462,8 +512,12 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     };
     pending = partitionFiles(remainingIdentity, options.maxBytes);
   } else {
-    preflight = runWorker({ phase: "preflight", fingerprint });
-    if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
+    if (combinedPreflight) {
+      preflight = combinedPreflight;
+    } else {
+      preflight = runWorker({ phase: "preflight", fingerprint });
+      if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
+    }
     if (preflight.fingerprint !== fingerprint) throw new Error("Preflight 입력 fingerprint가 일치하지 않습니다.");
     report.phases.preflight = preflight;
     report.diagnostics = preflight.diagnostics;
@@ -519,13 +573,23 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     onProgress(`샤드 완료: ${result.checked.length}개, ${(result.elapsedMs / 1000).toFixed(1)}초, peak RSS ${(result.peakRssBytes / 1024 ** 3).toFixed(2)}GiB, 진단 ${result.diagnostics.length}개`);
   }
   assertCompleteCoverage(identity.files.map((file) => file.path), checked);
-  const finalInventory = runWorker({ phase: "inventory", fingerprint });
-  if (finalInventory.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalInventory)}`);
-  if (finalInventory.fingerprint !== fingerprint) {
-    throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+  if (fastPhases) {
+    const finalSnapshot = runWorker({ phase: "verify-snapshot", identity, fingerprint });
+    if (finalSnapshot.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalSnapshot)}`);
+    if (!finalSnapshot.matched || finalSnapshot.fingerprint !== fingerprint) {
+      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+    }
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.phases.finalSnapshot = { fingerprint: finalSnapshot.fingerprint, fastVerified: true };
+  } else {
+    const finalInventory = runWorker({ phase: "inventory", fingerprint });
+    if (finalInventory.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalInventory)}`);
+    if (finalInventory.fingerprint !== fingerprint) {
+      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+    }
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.phases.finalSnapshot = { fingerprint: finalInventory.fingerprint };
   }
-  report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-  report.phases.finalSnapshot = { fingerprint: finalInventory.fingerprint };
   report.diagnostics = mergeDiagnostics(diagnostics);
   report.complete = true;
   return report;
@@ -553,7 +617,7 @@ export function main(args = process.argv.slice(2)) {
     mkdirSync(dirname(options.report), { recursive: true });
     writeFileSync(options.report, `${JSON.stringify({ schemaVersion: 1, project: options.project, complete: false, status: "running" })}\n`);
     const report = verifyInShards(
-      { ...options, resumeCheckpoint: existingCheckpoint },
+      { ...options, fastPhases: true, resumeCheckpoint: existingCheckpoint },
       runWorker,
       (message) => process.stdout.write(`${message}\n`),
       (checkpoint) => writeFileSync(options.report, `${JSON.stringify(checkpoint, null, 2)}\n`),

@@ -9,6 +9,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioCspFullBrushAtelierPanel } from "../csp-brush-atelier/StudioCspFullBrushAtelierPanel";
 
 import {
+  StudioLiveFrictionVoice,
+  fillTextureNoiseBuffer,
+  resolveSecondaryGrainBand,
+} from "./studio-live-friction-voice";
+import {
   STUDIO_FOLEY_NOISE_BUFFER_SEC,
   buildRaisedCosineStickSlipEnvelope,
   synthesizeAtelierRoomImpulseResponse,
@@ -18,6 +23,8 @@ import {
   STUDIO_FOLEY_PRESETS,
   STUDIO_FOLEY_SOUND_CHANNELS,
   STUDIO_FOLEY_SOUND_IDS,
+  STUDIO_UI_MICRO_FOLEY_KINDS,
+  STUDIO_UI_MICRO_FOLEY_SPECS,
   STUDIO_HAPTIC_PATTERNS,
   STUDIO_PAPER_TEXTURE_IDS,
   STUDIO_PORCELAIN_BASE_PIGMENTS,
@@ -585,6 +592,129 @@ describe("4. StudioFoleyAudioEngine 물리 모델링 오디오 합성 · 3채널
     await pendingResume.promise;
     expect(suspendedEngine.triggerSound("gpen-ink").played).toBe(true);
     suspendedEngine.dispose();
+  });
+
+  it("물리 모델링 다중 대역 마찰 음성(연필·G펜·마커·수채·지우개)과 노이즈 버퍼 DC 균형·NaN 안전성을 보장한다", () => {
+    // 1) Paul Kellet 핑크·브라운·섬유 텍스처 노이즈 버퍼 DC 오프셋 제거 및 거칠기 분리 검증
+    const velvet = new Float32Array(4096);
+    const pink = new Float32Array(4096);
+    const gritty = new Float32Array(4096);
+    fillTextureNoiseBuffer(velvet, "velvet", 0x1111, 44100);
+    fillTextureNoiseBuffer(pink, "pink", 0x2222, 44100);
+    fillTextureNoiseBuffer(gritty, "gritty", 0x3333, 44100);
+
+    const meanAbs = (buf: Float32Array) => Math.abs(buf.reduce((sum, v) => sum + v, 0) / buf.length);
+    const highFreqEnergy = (buf: Float32Array) => {
+      let acc = 0;
+      for (let i = 1; i < buf.length; i += 1) acc += Math.abs((buf[i] ?? 0) - (buf[i - 1] ?? 0));
+      return acc / buf.length;
+    };
+    for (const buf of [velvet, pink, gritty]) {
+      expect(buf.every((v) => Number.isFinite(v) && v >= -1 && v <= 1)).toBe(true);
+      expect(meanAbs(buf)).toBeLessThan(0.015);
+    }
+    expect(highFreqEnergy(gritty)).toBeGreaterThan(highFreqEnergy(velvet) * 1.4);
+
+    // 2) 매체별 물리 대역 프로필 검증: 연필(우드 공명 260-420Hz + 종이 결 900-2400Hz), G펜, 마커/수채, 지우개
+    const pencilProfile = computeFoleySynthesisProfile("graphite-pencil", { speed01: 0.55, pressure01: 0.65, paperTexture: "manga-kent" });
+    const gpenProfile = computeFoleySynthesisProfile("gpen-ink", { speed01: 0.6, pressure01: 0.55, paperTexture: "smooth-bristol" });
+    const markerProfile = computeFoleySynthesisProfile("alcohol-marker", { speed01: 0.5, pressure01: 0.5, paperTexture: "smooth-bristol" });
+    const watercolorProfile = computeFoleySynthesisProfile("watercolor-sable", { speed01: 0.45, pressure01: 0.5, paperTexture: "cold-press-watercolor" });
+    const eraserProfile = computeFoleySynthesisProfile("eraser-scrub", { speed01: 0.65, pressure01: 0.7, paperTexture: "manga-kent" });
+
+    expect(pencilProfile.bodyFrequencyHz).toBeGreaterThanOrEqual(260);
+    expect(pencilProfile.bodyFrequencyHz).toBeLessThanOrEqual(450);
+    expect(pencilProfile.baseFrequencyHz).toBeGreaterThanOrEqual(900);
+    expect(pencilProfile.baseFrequencyHz).toBeLessThanOrEqual(2400);
+
+    expect(gpenProfile.baseFrequencyHz).toBeGreaterThan(pencilProfile.baseFrequencyHz);
+    expect(markerProfile.bodyFrequencyHz).toBeGreaterThanOrEqual(220);
+    expect(watercolorProfile.baseFrequencyHz).toBeGreaterThanOrEqual(380);
+    expect(watercolorProfile.baseFrequencyHz).toBeLessThanOrEqual(1100);
+    expect(eraserProfile.baseFrequencyHz).toBeGreaterThanOrEqual(450);
+    expect(eraserProfile.baseFrequencyHz).toBeLessThanOrEqual(950);
+
+    const pencilBand2 = resolveSecondaryGrainBand("graphite-pencil", 0.55, 0.65, 0.2, 0.2);
+    const gpenGlideBand = resolveSecondaryGrainBand("gpen-ink", 0.6, 0.55, 0.15, 0);
+    const markerSweepBand = resolveSecondaryGrainBand("alcohol-marker", 0.5, 0.5, 0.25, 0);
+    const eraserReversal = resolveSecondaryGrainBand("eraser-scrub", 0.65, 0.7, 0.15, 0.9);
+    const eraserStraight = resolveSecondaryGrainBand("eraser-scrub", 0.65, 0.7, 0.15, 0);
+    expect(pencilBand2.frequencyHz).toBeGreaterThanOrEqual(1150);
+    expect(pencilBand2.frequencyHz).toBeLessThanOrEqual(2400);
+    expect(gpenGlideBand.frequencyHz).toBeGreaterThanOrEqual(1200);
+    expect(gpenGlideBand.frequencyHz).toBeLessThanOrEqual(2200);
+    expect(markerSweepBand.frequencyHz).toBeGreaterThanOrEqual(380);
+    expect(markerSweepBand.frequencyHz).toBeLessThanOrEqual(1100);
+    expect(markerSweepBand.glideTauSec).toBeGreaterThan(gpenGlideBand.glideTauSec);
+    expect(eraserReversal.gainRatio).toBeGreaterThan(eraserStraight.gainRatio);
+    expect(eraserReversal.frequencyHz).toBeGreaterThanOrEqual(420);
+    expect(eraserReversal.frequencyHz).toBeLessThanOrEqual(950);
+
+    // 3) NaN/Infinity 입력에서도 StudioLiveFrictionVoice 및 엔진이 예외 없이 유한 오디오 파라미터만 전달한다
+    const mock = createMockAudioContext("running");
+    const destination = mock.ctx.createGain();
+    const audioBuf = mock.ctx.createBuffer(1, 2048, 44100);
+    const voice = new StudioLiveFrictionVoice(mock.ctx, destination, audioBuf, pencilProfile, Number.NaN, () => {}, Number.NaN);
+    expect(() => {
+      voice.move(pencilProfile, Number.NaN, Number.NaN, {
+        pressure01: Number.POSITIVE_INFINITY,
+        tilt01: Number.NEGATIVE_INFINITY,
+        gyroTiltDeg: Number.NaN,
+        stepDistancePx: Number.NaN,
+        reversal01: Number.POSITIVE_INFINITY,
+      });
+      voice.move(eraserProfile, 0.7, -0.35, {
+        pressure01: 0.75,
+        tilt01: 0.1,
+        stepDistancePx: 22,
+        reversal01: 0.85,
+      });
+      voice.release();
+      voice.dispose();
+    }).not.toThrow();
+    expect(mock.createdFilters.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("5종 스튜디오 촉각 마이크로 Foley(undo/redo/panel-cut/stamp/tool-switch)는 35ms 미만·무오실레이터·노드 누수 0건을 보장한다", () => {
+    expect(STUDIO_UI_MICRO_FOLEY_KINDS).toEqual(["undo", "redo", "panel-cut", "stamp", "tool-switch"]);
+    for (const kind of STUDIO_UI_MICRO_FOLEY_KINDS) {
+      expect(STUDIO_UI_MICRO_FOLEY_SPECS[kind].durationMs).toBeLessThan(35);
+      expect(STUDIO_UI_MICRO_FOLEY_SPECS[kind].durationMs).toBeGreaterThanOrEqual(14);
+    }
+
+    let clockMs = 1000;
+    const mock = createMockAudioContext("running");
+    const engine = new StudioFoleyAudioEngine({
+      initialPreset: "quiet-atelier",
+      nowMs: () => clockMs,
+      minTriggerIntervalMs: 12,
+      audioContextFactory: () => mock.ctx,
+    });
+
+    for (const kind of STUDIO_UI_MICRO_FOLEY_KINDS) {
+      clockMs += 40;
+      const result = engine.triggerUiMicroFoley(kind, { panNorm: Number.NaN, intensity01: 0.85 });
+      expect(result.played).toBe(true);
+      expect(result.kind).toBe(kind);
+      expect(result.durationMs).toBeLessThan(35);
+    }
+    // 딱딱한 사인/사각파 비프음 없이 밴드패스 필터드 노이즈로만 합성한다
+    expect(mock.createdOscillators).toHaveLength(0);
+    expect(mock.createdBufferSources).toHaveLength(STUDIO_UI_MICRO_FOLEY_KINDS.length);
+
+    // onended 발화 시 모든 보이스 소스 노드가 disconnect 된다
+    for (const src of mock.createdBufferSources) {
+      src.fireEnded();
+      expect(src.disconnectCalls).toBe(1);
+    }
+
+    // silent-focus 프리셋에서는 즉시 차단한다
+    engine.applyPreset("silent-focus");
+    clockMs += 40;
+    const mutedRes = engine.triggerUiMicroFoley("undo");
+    expect(mutedRes.played).toBe(false);
+    expect(mutedRes.reason).toBe("muted");
+    engine.dispose();
   });
 });
 

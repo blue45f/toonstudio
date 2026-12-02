@@ -125,10 +125,10 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
     assert.equal(peakInFlight, 3);
   });
 
-  test("validateOnpodGateInputs와 applyOnpodEnvJson, inspectOnpodAppStatus는 명시 승인과 안전한 인자 배열을 강제한다", () => {
+  test("validateOnpodGateInputs와 applyOnpodEnvJson, inspectOnpodAppStatus는 안전 확인 문구와 안전한 인자 배열을 강제한다", () => {
     assert.throws(
       () => validateOnpodGateInputs({ releaseSha: SAMPLE_SHA, confirmPhrase: "NONE", deployToken: "op_k_123" }),
-      /명시 승인 문구/u,
+      /안전 확인 문구/u,
     );
     assert.doesNotThrow(() =>
       validateOnpodGateInputs({

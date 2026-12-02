@@ -158,6 +158,120 @@
 .manual-step-arrow { position: absolute; top: 18px; right: 18px; color: var(--color-fg-3); }
 
 /* 분류 카드 */
+.manual-roles,
+.manual-xray { margin-bottom: 40px; }
+.manual-role-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.manual-role-tab {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--manual-line); border-radius: 999px; background: var(--manual-surface);
+  font-size: 13px; font-weight: 700; color: var(--color-fg-2);
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s, transform 0.15s;
+}
+.manual-role-tab:hover { border-color: var(--manual-accent); background: var(--manual-soft); color: var(--color-fg); }
+.manual-role-tab[aria-selected="true"] {
+  border-color: var(--manual-accent); background: var(--manual-accent); color: var(--color-on-accent);
+}
+.manual-role-panel {
+  display: grid; gap: 16px; padding: 18px; border: 1px solid var(--manual-line);
+  border-radius: 22px; background: var(--manual-surface);
+}
+.manual-role-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.manual-role-header strong { display: block; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.manual-role-header p { margin: 2px 0 0; font-size: 13px; color: var(--color-fg-2); }
+.manual-role-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.manual-role-steps a {
+  position: relative; display: flex; flex-direction: column; gap: 4px; height: 100%; min-height: 112px; padding: 14px;
+  border: 1px solid var(--manual-line); border-radius: 14px; background: var(--color-card);
+  transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+}
+.manual-role-steps a:hover { border-color: var(--manual-accent); background: var(--manual-soft); transform: translateY(-2px); }
+.manual-role-steps strong { font-size: 14px; font-weight: 800; color: var(--color-fg); }
+.manual-role-steps span { font-size: 12px; line-height: 1.5; color: var(--color-fg-2); }
+.manual-role-cli {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px;
+  border: 1px solid var(--manual-line); border-radius: 12px; background: var(--color-raised);
+  font-size: 12px; color: var(--color-fg-2);
+}
+.manual-role-cli code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--color-fg); overflow-wrap: anywhere; }
+
+/* 완성 1컷 4겹 벗겨보기 (X-Ray Peel) */
+.manual-xray-shell {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px;
+  padding: 18px; border: 1px solid var(--manual-line); border-radius: 22px; background: var(--manual-surface);
+}
+.manual-xray-stage { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.manual-xray-svg {
+  display: block; width: 100%; height: auto; aspect-ratio: 420 / 250;
+  border: 1px solid var(--manual-line); border-radius: 14px; background: var(--color-canvas);
+}
+.manual-xray-layer { transition: opacity 0.2s ease, transform 0.2s ease; }
+.manual-xray-layer[data-active="false"] { opacity: 0; pointer-events: none; transform: translateY(4px); }
+.manual-xray-layer[data-active="true"] { opacity: 1; transform: translateY(0); }
+.manual-xray-bg-frame { fill: color-mix(in oklch, var(--color-raised) 70%, var(--color-canvas)); stroke: var(--manual-line); stroke-width: 1.5; }
+.manual-xray-grid-horizon { stroke: color-mix(in oklch, var(--manual-accent) 55%, var(--color-line-strong)); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.manual-xray-grid-ray { stroke: color-mix(in oklch, var(--manual-accent) 34%, transparent); stroke-width: 1; }
+.manual-xray-building { fill: color-mix(in oklch, var(--color-fg) 10%, var(--color-card)); stroke: color-mix(in oklch, var(--color-fg) 26%, transparent); stroke-width: 1.2; }
+.manual-xray-parapet { fill: color-mix(in oklch, var(--color-fg) 14%, var(--color-card)); stroke: color-mix(in oklch, var(--color-fg) 30%, transparent); stroke-width: 1.2; }
+.manual-xray-gizmo line,
+.manual-xray-gizmo circle { stroke: var(--manual-accent); fill: var(--manual-accent); stroke-width: 2; }
+.manual-xray-sky-tint { fill: color-mix(in oklch, var(--manual-accent) 18%, transparent); }
+.manual-xray-sun-glow { fill: color-mix(in oklch, var(--color-accent-2, var(--manual-accent)) 36%, transparent); }
+.manual-xray-coat-fill { fill: color-mix(in oklch, var(--manual-accent) 38%, var(--color-card)); }
+.manual-xray-skin-fill { fill: color-mix(in oklch, var(--color-card) 86%, var(--color-accent-2, var(--manual-accent))); }
+.manual-xray-hair-fill { fill: color-mix(in oklch, var(--color-fg) 68%, var(--manual-accent)); }
+.manual-xray-rim-light { fill: none; stroke: var(--color-card); stroke-width: 3; stroke-linecap: round; opacity: 0.78; }
+.manual-xray-ink-stroke { fill: none; stroke: var(--color-fg); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.manual-xray-ink-detail { fill: none; stroke: var(--color-fg); stroke-width: 1.8; stroke-linecap: round; }
+.manual-xray-ink-horizon { stroke: var(--color-fg); stroke-width: 2; }
+.manual-xray-balloon-shape { fill: var(--color-card); stroke: var(--color-fg); stroke-width: 2; }
+.manual-xray-balloon-text { fill: var(--color-fg); font-size: 13px; font-weight: 800; }
+.manual-xray-sfx-pill { fill: var(--manual-accent); }
+.manual-xray-sfx-text { fill: var(--color-on-accent); font-size: 10px; font-weight: 800; }
+.manual-xray-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px;
+  border: 1px solid var(--manual-line); border-radius: 12px; background: var(--color-card); font-size: 12px; color: var(--color-fg-2);
+}
+.manual-xray-count {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+  background: var(--manual-soft); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--manual-accent);
+}
+.manual-xray-controls { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.manual-xray-slider-row {
+  display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--manual-line); border-radius: 14px; background: var(--color-card);
+}
+.manual-xray-slider-row label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.manual-xray-slider-row label span { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--manual-accent); }
+.manual-xray-slider-row input[type="range"] { width: 100%; min-height: 36px; accent-color: var(--manual-accent); cursor: pointer; }
+.manual-xray-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.manual-xray-toggle {
+  display: grid; gap: 4px; align-content: start; text-align: left; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--manual-line); border-radius: 14px; background: var(--color-card);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.manual-xray-toggle[aria-pressed="true"] { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-xray-toggle-head { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-fg); }
+.manual-xray-toggle-head svg:first-child { color: var(--manual-accent); flex: none; }
+.manual-xray-toggle > span:last-child { font-size: 11px; line-height: 1.45; color: var(--color-fg-2); }
+.manual-xray-quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.manual-xray-doc-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  border-radius: 12px; font-size: 13px; font-weight: 800; color: var(--manual-accent);
+}
+.manual-xray-doc-link:hover { background: var(--manual-soft); }
+.manual-companion-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.manual-companion-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 64px; padding: 12px 14px; border: 1px solid var(--manual-line); border-radius: 16px;
+  background: var(--manual-surface); transition: border-color 0.15s, background-color 0.15s;
+}
+.manual-companion-card:hover { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-companion-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--manual-soft); color: var(--manual-accent);
+}
+.manual-companion-card strong { display: block; font-size: 13px; font-weight: 800; color: var(--color-fg); }
+.manual-companion-card small { display: block; font-size: 12px; line-height: 1.45; color: var(--color-fg-2); }
+
 .manual-category-section { margin-bottom: 24px; }
 .manual-category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
 .manual-category-card { display: flex; flex-direction: column; overflow: hidden; min-width: 0; border: 1px solid var(--manual-line); border-radius: 22px; background: var(--manual-surface); }
@@ -345,7 +459,9 @@
   .manual-article-body { grid-column: 1; grid-row: 1; }
 }
 @media (max-width: 1100px) {
-  .manual-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual-steps,
+  .manual-role-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual-xray-shell { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 1023px) {
   .manual-layout { display: block; padding: 20px 16px 48px; }
@@ -361,8 +477,12 @@
   .manual-search-input { flex-basis: 100%; }
   .manual-search-input input { font-size: 16px; }
   .manual-search-bar select { flex: 1; min-width: 0; }
-  .manual-steps { grid-template-columns: minmax(0, 1fr); }
-  .manual-steps a { min-height: 0; }
+  .manual-steps,
+  .manual-role-steps,
+  .manual-xray-toggles,
+  .manual-companion-strip { grid-template-columns: minmax(0, 1fr); }
+  .manual-steps a,
+  .manual-role-steps a { min-height: 0; }
   .manual-screen-legend { grid-template-columns: minmax(0, 1fr); }
   .manual-screen-frame { padding: 10px 10px 0; }
   .manual-summary { font-size: 15px; }

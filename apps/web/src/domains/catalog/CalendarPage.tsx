@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
 import { CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
@@ -8,6 +8,7 @@ import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
@@ -15,7 +16,8 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { buildWeeklyIcs, downloadIcs, titleToWeeklyIcsEvent } from "@/shared/lib/ics";
 import { useSavedTitleIds } from "@/shared/lib/store";
@@ -96,7 +98,7 @@ function CalendarCoverTile({
           background: `linear-gradient(145deg, color-mix(in oklch, ${coverFrom} 82%, var(--color-panel)), color-mix(in oklch, ${coverTo} 78%, var(--color-canvas)))`,
         }}
       >
-        {title.coverImage ? (
+        {isRenderableCoverUrl(title.coverImage) ? (
           <CoverImage
             src={title.coverImage}
             alt=""
@@ -121,7 +123,7 @@ function CalendarCoverTile({
         >
           {String(index + 1).padStart(2, "0")}
         </span>
-        {title.ageRating === "19" ? <AdultOverlay compact hasCover={Boolean(title.coverImage)} /> : null}
+        {title.ageRating === "19" ? <AdultOverlay compact hasCover={isRenderableCoverUrl(title.coverImage)} /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-0.5">
         <span className="line-clamp-2 text-xs font-medium leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
@@ -174,6 +176,20 @@ function CalendarDayItems({ items, day, compact = false }: { items: TitleCard[];
   const listId = useId();
   const visible = items.slice(0, limit);
   const pageStep = compact ? 16 : 18;
+  const hasMore = limit < items.length;
+  const loadMoreDayItems = useCallback(() => {
+    setLimit((current) => Math.min(items.length, current + pageStep));
+  }, [items.length, pageStep]);
+  const {
+    sentinelRef: daySentinelRef,
+    isEnd: isDayEnd,
+    triggerManualLoad: triggerDayLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore: !compact && hasMore,
+    disabled: compact,
+    itemCount: visible.length,
+    onLoadMore: loadMoreDayItems,
+  });
 
   return (
     <>
@@ -194,30 +210,47 @@ function CalendarDayItems({ items, day, compact = false }: { items: TitleCard[];
           ))}
         </div>
       )}
-      {items.length > (compact ? 10 : 18) && (
-        <div className="mt-4 border-t border-line pt-3">
-          <p role="status" className="mb-2 text-xs tabular-nums text-fg-3">
-            {formatI18nTemplate(bt("{v0} {v1} / {v2}편", "{v0} · {v1} / {v2} stories"), {
-              v0: dayLabel,
-              v1: visible.length.toLocaleString(locale),
-              v2: items.length.toLocaleString(locale),
-            })}
-          </p>
-          {limit < items.length && (
-            <button
-              type="button"
-              aria-controls={listId}
-              onClick={() => setLimit((current) => current + pageStep)}
-              className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
-            >
-              {formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+      {compact ? (
+        items.length > 10 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <p role="status" className="mb-2 text-xs tabular-nums text-fg-3">
+              {formatI18nTemplate(bt("{v0} {v1} / {v2}편", "{v0} · {v1} / {v2} stories"), {
                 v0: dayLabel,
-                v1: Math.min(pageStep, items.length - limit),
+                v1: visible.length.toLocaleString(locale),
+                v2: items.length.toLocaleString(locale),
               })}
-            </button>
-          )}
-        </div>
-      )}
+            </p>
+            {hasMore && (
+              <button
+                type="button"
+                aria-controls={listId}
+                onClick={loadMoreDayItems}
+                className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
+              >
+                {formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+                  v0: dayLabel,
+                  v1: Math.min(pageStep, items.length - limit),
+                })}
+              </button>
+            )}
+          </div>
+        )
+      ) : items.length > 18 ? (
+        <InfiniteScrollFooter
+          sentinelRef={daySentinelRef}
+          hasMore={hasMore}
+          isEnd={isDayEnd}
+          onLoadMore={triggerDayLoadMore}
+          ariaControls={listId}
+          loadMoreLabel={formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+            v0: dayLabel,
+            v1: Math.min(pageStep, Math.max(0, items.length - limit)),
+          })}
+          shownCount={visible.length}
+          totalCount={items.length}
+          className="mt-4"
+        />
+      ) : null}
     </>
   );
 }

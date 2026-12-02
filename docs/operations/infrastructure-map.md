@@ -13,7 +13,7 @@
 2. 실제 비밀값은 `.env.infrastructure.local`(주 작업트리 루트, Git 무시, 권한 600)에만 둔다. 출력·로그·채팅에 값을 쓰지 않는다. 새로 발급·생성한 값은 **만든 즉시** 같은 파일에 저장한다.
 3. onpod는 주입한 환경변수와 DB 비밀번호를 읽을 때 가려서 보여 준다. 로컬 파일이 **유일한 사본**이므로 삭제·재생성하지 않는다(5절).
 4. `onpod app deploy --attach-db …`와 `onpod db rotate-password`는 DB 비밀번호를 새로 발급해 기존 값을 무효로 만든다. 실행한 뒤에는 반드시 6.4절 동기화를 실행한다.
-5. 컷오버는 2026-10-23에 끝났다. onpod 앱 이미지 교체·환경변수 변경·DNS·자원 삭제·유료 전환은 여전히 사용자의 명시적 승인이 필요하다(3·8절). onpod 단위는 아직 상시 승인 범위(`deploy/STANDING_APPROVAL.json`) 밖이다.
+5. 컷오버는 2026-10-23에 끝났다. 2026-12-02 저장소 소유자 결정으로 onpod `toonstudio-api` 비파괴 이미지 교체·안전 플랜 최적화·비파괴 환경변수 동기화(`DATABASE_URL` 보존)는 상시 승인 범위(`deploy/STANDING_APPROVAL.json`)에 포함됐다(3·8절). 치명적 파괴 작업(`--attach-db`·`onpod app rollback`·`onpod app rm`·`onpod db rm`·`--replace-env`·파괴적 DB 마이그레이션·DNS/도메인 삭제·데이터 삭제)은 여전히 절대 금지·별도 승인 대상이다.
 
 ## 1. 구성요소 지도
 
@@ -56,10 +56,11 @@
 
 ## 3. 승인과 정책 위치
 
-- 새 배포 단위(onpod 앱·DB)는 `AGENTS.md` 8절의 상시 승인 범위 밖이다. 2026-10-22 소유자가 대화에서 "이 안으로 진행해"로 D1 안(DB·Core API를 onpod 서울에, 웹 엣지는 Cloudflare 유지)을 승인했고, 이 문서와 `docs/adr/0030-seoul-origin-hybrid-infrastructure.md`가 그 근거다. `deploy/STANDING_APPROVAL.json`은 바뀌지 않았다.
+- 2026-10-22 소유자가 대화에서 D1 안(DB·Core API를 onpod 서울에, 웹 엣지는 Cloudflare 유지)을 승인했고, 이 문서와 `docs/adr/0030-seoul-origin-hybrid-infrastructure.md`가 그 근거다.
 - 2026-10-22에 소유자가 승인한 변경: `tsprobe-app`·`tsprobe-app-db` 삭제, `toonstudio-db` 생성, 스키마 적용, `toonstudio-api` 신규 배포(병렬 스테이징), 프로토타입 정적 사이트 생성과 측정.
-- 2026-10-23 03:55 KST에 소유자가 대화에서 남은 단계를 일괄 승인했다("다 승인할게"): API 이미지 릴리스, Worker 릴리스, `toonstudio-api` 환경변수 추가, 원격 전용 비밀값 확보(방식은 에이전트가 Render API로 정함), 컷오버, 기존 자원 정리. 같은 대화에서 "무료로 유지할 수 있는 자원은 onpod로 옮기고 기존 자원을 정리"하라고 했다.
-- 여전히 승인이 필요한 변경(8절): DNS 레코드, 데이터가 있는 DB 프로젝트 삭제(Supabase), 유료 플랜, 상시 승인 범위에 onpod 단위 추가, 앞으로의 onpod 앱 이미지 교체·환경변수 변경.
+- 2026-10-23 03:55 KST에 소유자가 대화에서 남은 단계를 일괄 승인했다("다 승인할게"): API 이미지 릴리스, Worker 릴리스, `toonstudio-api` 환경변수 추가, 원격 전용 비밀값 확보(방식은 에이전트가 Render API로 정함), 컷오버, 기존 자원 정리.
+- 2026-12-02 소유자가 불필요한 승인 제약 제거를 지시함에 따라 `deploy/STANDING_APPROVAL.json`과 `deploy/DEPLOY_MANIFEST.json`을 갱신했다: 퇴역한 `render-core-api-image-deploy`를 제거하고 `onpod-core-api-image-deploy`(불변 GHCR 이미지 지정 교체), `onpod-core-api-plan-optimization`(비파괴 리소스·플랜 최적화), `onpod-core-api-env-sync`(`DATABASE_URL` 보존 추가형 환경변수 동기화)를 상시 승인 범위에 편입했다.
+- 여전히 금지·별도 승인이 필요한 변경(8절): 치명적 파괴 명령(`--attach-db`·`onpod app rollback`·`onpod app rm`·`onpod db rm`·`--replace-env`), 파괴적 DB 마이그레이션, DNS 레코드 삭제, 데이터가 있는 DB 프로젝트 삭제(Supabase), 비밀값 일괄 회전, 무제한 유료 플랜 전환.
 
 ## 4. onpod 자원 대장 (조회: `onpod app ls`, `onpod static ls`, `onpod db ls`)
 
@@ -319,7 +320,7 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 | onpod 전권 토큰 → 범위·만료 키 | GitHub Actions 클라우드 배포용 `toonstudio-api` 단일 앱 범위·90일 만료 키(`ONPOD_DEPLOY_TOKEN`, 지문 `b1481287`) 분리 발급·검증 완료(`onpod db ls` 차단 확인). 로컬 CLI 전권 키(`ONPOD_TOKEN`)는 로컬 전용으로 유지 | **완료**(2026-11-16, CI 위임 키 분리) |
 | 클라우드 무(無)-로컬-env 배포용 Cloudflare 토큰 | GitHub `production-deploy` Environment에 `CLOUDFLARE_API_TOKEN`(Workers Scripts:Edit + Workers R2 Storage:Edit) 1회 등록(`pnpm run deploy:auth -- --set-cloudflare-token --sync-github`) | 대기(로컬은 Wrangler OAuth 사용 중, 부모 셸 옛 토큰은 401 확인) |
 | 무료 티어 메모리 부족 시 유료 승급 | 비용 승인 | 조건부 |
-| `AGENTS.md` 8절·`deploy/STANDING_APPROVAL.json`에 onpod 단위 반영, `config/free-infrastructure-policy.json` 등록 | 소유자(보호 파일). 이번에는 사실 서술만 고쳤고 상시 승인 범위는 넓히지 않았다 | 대기 |
+| `AGENTS.md` 8절·`deploy/STANDING_APPROVAL.json`·`deploy/DEPLOY_MANIFEST.json`에 onpod 비파괴 운영 상시 승인 반영 | 2026-12-02 소유자 지시로 `onpod-core-api-image-deploy`·`onpod-core-api-plan-optimization`·`onpod-core-api-env-sync` 편입 및 퇴역 `render-core-api-image-deploy` 제거 | **완료**(2026-12-02) |
 | 0093 마이그레이션의 비한정 CREATE(7.2절) 수정 | 소유자 승인된 새 forward 마이그레이션 또는 파일 수정. [음성 메모 백업·복원 복구 절차](studio-review-voice-note-backup-repair.md) 참조 | 대기 |
 | 운영 DB 마이그레이션·진단 워크플로 대상 | `production-database-migrations.yml`·`health-recovery-diagnostics.yml`이 아직 Neon·Supabase를 가리킨다. onpod용 경로(`deploy/onpod/schema-apply`)로 바꿀지 결정 | 대기 |
 
@@ -332,3 +333,4 @@ openssl x509 -in onpod-managed-postgres-server-cert.pem -noout -fingerprint -sha
 - 2026-10-23 05:18 KST: 소유자 요청으로 `blue45f@gmail.com`(새 DB의 첫 계정)을 첫 관리자로 지정했다(`user.role=admin`, `admin_audit_logs`에 `USER_ROLE_CHANGE` 기록). 이메일 기반 관리자 부여는 코드에서 제거됐고 DB 역할만 권한을 정한다.
 - 2026-11-16: 로컬 `.env`가 없는 클라우드 환경에서도 수동 승인 배포가 가능하도록 GitHub Actions `production-deploy` Environment(main 브랜치 전용)와 수동 전용 `.github/workflows/cloud-production-deploy.yml`, 동기화·실행 도구(`scripts/setup-deploy-auth.mjs`, `scripts/dispatch-cloud-deploy.mjs`)를 구성했다. `onpod key add --app toonstudio-api --expires-days 90`으로 앱 전용 키(`ONPOD_DEPLOY_TOKEN`, 지문 `b1481287`)를 발급해 로컬 `.env.infrastructure.local`(0600)에 저장하고, 비비밀 Variables 8개(`CLOUDFLARE_ACCOUNT_ID`, `CORE_API_ORIGIN`, `ONPOD_APP_NAME`, 공개 `VITE_*` 5종)와 검증된 Secrets 7개(`ONPOD_DEPLOY_TOKEN`, `ONPOD_API_ENV_JSON` 104개 키·`DATABASE_URL` 제외, `VITE_KAKAO_JAVASCRIPT_KEY`, `CORE_ORIGIN_SECRET`, `NEIS_API_KEY`, `REALTIME_TICKET_SECRET`, `ANALYTICS_RPC_TOKEN`)를 `production-deploy` Environment에 주입했다 [직접: 2026-11-16]. 부모 셸(`~/.zshenv`)의 구 `CLOUDFLARE_API_TOKEN`은 HTTP 401 만료를 확인해 업로드에서 제외했으며, 정적 웹·R2 클라우드 배포만 신규 `CLOUDFLARE_API_TOKEN` 1회 등록을 남겨 두었다.
 - 2026-11-22: 저장소의 CI·배포 안전 가드를 보강했다(`56b4c4104a`, `a8c63fa6cc`, `f61b730dbf`, `7341be2725`). 비필수 보조 워크플로 25개를 `push: main`에서 분리해 주간 분산 `schedule`·`workflow_dispatch`로 전환했고, `cloud-production-deploy.yml` 웹 빌드에 `typecheck-shards` 읽기 전용 체크포인트 캐시, `catalog:gen`·`i18n:builtins:gen`에 SHA-256 스킵 캐시(`scripts/lib/static-gen-cache.mjs`), `pnpm run deploy:cloud -- --smart` 변경 영역 자동 선별(`scripts/lib/deploy-change-scope.mjs`), 배포 전 드리프트 검증(`scripts/lib/deploy-preflight-drift.mjs`)과 배포 직후 스모크·안전 롤백 안내 가드(`scripts/verify-production-post-deploy-smoke.mjs`)를 추가했다. 저장소 SQL 마이그레이션 원장은 `0133_production_division_os.sql`까지 133개로 확장되었으며, 이 갱신에서는 운영 배포나 실시간 공급자 조회를 수행하지 않았다 [저장소: 2026-11-22].
+- 2026-12-02: 저장소 소유자 지시로 `deploy/STANDING_APPROVAL.json`과 `deploy/DEPLOY_MANIFEST.json`, 배포 안내 정본을 갱신했다. 퇴역한 `render-core-api-image-deploy`를 제거하고 서울 onpod `toonstudio-api` 비파괴 이미지 교체(`onpod-core-api-image-deploy`), 안전 플랜·리소스 최적화(`onpod-core-api-plan-optimization`), 비파괴 추가형 환경변수 동기화(`onpod-core-api-env-sync`, `DATABASE_URL` 보존)를 상시 승인 범위에 편입했다. 치명적 파괴 명령(`--attach-db`·`onpod app rollback`·`onpod app rm`·`onpod db rm`·`--replace-env`·파괴적 DB 마이그레이션) 차단은 그대로 유지했다 [저장소: 2026-12-02].

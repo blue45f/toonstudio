@@ -195,4 +195,28 @@ describe("Studio canvas cursor integration boundary", () => {
       expect(source).toContain('style.cursor = ""');
     }
   });
+
+  it("드로잉 중 이중 원형 포인터가 겹치지 않도록 단일 Konva 브러시 커서 권위와 입자 전용 VFX 오버레이 경계를 강제한다", () => {
+    const canvasColumnSource = readFileSync(
+      new URL("../studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx", import.meta.url),
+      "utf8",
+    );
+    const retouchMoveSource = readFileSync(
+      new URL("../studio-cuttoon-editor/studio-cuttoon-stage-pointers-move-retouch.ts", import.meta.url),
+      "utf8",
+    );
+
+    // 1) 정렬되지 않은 컬럼 컨테이너에는 Nib VFX 오버레이를 직접 마운트하지 않는다
+    expect(canvasColumnSource).not.toContain("<LazyStudioNibTactileVfxOverlay");
+    // 2) Edge quick sliders는 Konva StudioBrushCursor와 겹치는 DOM 원형 호버 커서를 끈다
+    expect(canvasColumnSource).toContain("showStylusHoverCursor={false}");
+    // 3) 문서 표면 박스 내부의 Nib VFX 오버레이는 showNibCursor={false} + documentScale={effScale}로 입자만 렌더한다
+    expect(studioCanvasViewportDomOverlaysSource).toContain("<StudioNibTactileVfxOverlay");
+    expect(studioCanvasViewportDomOverlaysSource).toContain("showNibCursor={false}");
+    expect(studioCanvasViewportDomOverlaysSource).toContain("documentScale={effScale}");
+    // 4) 리터치/마스크 원형 커서가 무장된 동안 StudioBrushCursor는 숨겨 단일 원형 포인터를 보장한다
+    expect(studioCanvasViewportToolLayersSource).toContain("const retouchOrMaskCursorArmed =");
+    expect(studioCanvasViewportToolLayersSource).toContain("&& !retouchOrMaskCursorArmed");
+    expect(retouchMoveSource).toContain("api.hideBrushCursor(true)");
+  });
 });

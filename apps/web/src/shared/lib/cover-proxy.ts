@@ -82,7 +82,86 @@ function withCoverWidth(proxyUrl: string, width?: number): string {
 // KMAS 호스트 판정 — API 측 isKmasCover(apps/api/src/server/kmas.ts)와 같은 의미로,
 // kmas.or.kr 본체와 그 서브도메인을 모두 본다.
 function isKmasHost(hostname: string): boolean {
-  return hostname === "kmas.or.kr" || hostname.endsWith(".kmas.or.kr");
+  const normalized = hostname.toLowerCase();
+  return normalized === "kmas.or.kr" || normalized.endsWith(".kmas.or.kr");
+}
+
+const KMAS_BROKEN_ATTACHMENT_PATH = "/common/file/atchmnfldownload.ajax";
+
+function parseCandidateCoverUrl(src: string): URL | null {
+  const trimmed = src.trim();
+  if (!trimmed) return null;
+  try {
+    if (trimmed.startsWith("//")) return new URL(`https:${trimmed}`);
+    if (trimmed.startsWith("/")) return new URL(trimmed, "https://www.toonstudio.cloud");
+    return new URL(trimmed);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 영구 만료·차단이 확인된 외부 표지 URL을 판별한다.
+ *
+ * 2026-12-02 운영 실측: `www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=...`
+ * 엔드포인트가 이미지 대신 HTTP 400 (`text/html`)을 반환하며 브라우저에서
+ * `ERR_BLOCKED_BY_ORB` 오류를 유발한다. 프록시(`/api/cover?u=...`)로 감싼 형태까지
+ * 함께 차단해 실패가 확정된 네트워크 요청을 아예 발생시키지 않는다.
+ */
+export function isKnownBrokenCoverUrl(src: string | null | undefined): boolean {
+  if (typeof src !== "string") return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+
+  const parsed = parseCandidateCoverUrl(trimmed);
+  if (!parsed) return false;
+
+  if (parsed.pathname === "/api/cover") {
+    const inner = parsed.searchParams.get("u");
+    return inner ? isKnownBrokenCoverUrl(inner) : false;
+  }
+
+  return (
+    isKmasHost(parsed.hostname)
+    && parsed.pathname.toLowerCase().includes(KMAS_BROKEN_ATTACHMENT_PATH)
+  );
+}
+
+/** 실제 `<img>`로 요청해 표시할 수 있는 표지 URL인지 판별한다. */
+export function isRenderableCoverUrl(src: string | null | undefined): src is string {
+  if (typeof src !== "string") return false;
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  return !isKnownBrokenCoverUrl(trimmed);
+}
+
+/** 프록시 경유 표지 경로(`/api/cover?u=...`)인지 확인한다. */
+export function isProxiedCoverUrl(src: string): boolean {
+  return src.startsWith(COVER_PROXY_PREFIX);
+}
+
+/**
+ * 일시적 503(원점 절전 해제·재시작) 뒤 프록시 표지를 1회 재시도할 때
+ * 브라우저 메모리 실패 캐시를 우회하면서도 엣지 Singleflight 병합이 유지되도록
+ * 결정적 `retry` 쿼리 파라미터를 부여한다.
+ */
+export function withCoverRetryParam(src: string, attempt: number): string {
+  if (attempt <= 0 || !isProxiedCoverUrl(src)) return src;
+  if (/[?&]retry=\d+/u.test(src)) return src;
+  return `${src}&retry=${attempt}`;
+}
+
+export function withCoverSrcSetRetryParam(srcSet: string, attempt: number): string {
+  if (attempt <= 0) return srcSet;
+  return srcSet
+    .split(",")
+    .map((entry) => {
+      const trimmed = entry.trim();
+      if (!trimmed) return trimmed;
+      const [url, ...descriptors] = trimmed.split(/\s+/);
+      return [withCoverRetryParam(url ?? "", attempt), ...descriptors].join(" ");
+    })
+    .join(", ");
 }
 
 // 표지 src 1건을 프록시 URL로 바꾼다. 이미 프록시 경유인 URL, 로컬 자산(/…), data:/blob:

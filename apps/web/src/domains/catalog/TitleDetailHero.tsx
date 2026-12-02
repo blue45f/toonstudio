@@ -1,7 +1,7 @@
 import "./title-detail-purpose-layout.css";
 
 import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Star } from "lucide-react";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { Title } from "@/shared/lib/types";
@@ -12,7 +12,7 @@ import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 import { useTitleTrustSeal } from "./use-title-trust-seal";
 import { ReaderTrustSealBadge } from "@/shared/components/ReaderTrustSealBadge";
 import { TitlePoster } from "@/shared/components/title-poster";
-import { proxiedCoverSrc } from "@/shared/lib/cover-proxy";
+import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -99,7 +99,11 @@ export function TitleDetailHero({
   const externalGuide = resolveExternalPlatformGuide(title.availability, { availabilityVisible: showAvailability });
   const official = externalGuide.primary;
   const officialPlatformName = official ? PLATFORMS[official.platformId]?.name ?? official.platformId : null;
-  const showBlurredBackdrop = Boolean(title.coverImage && title.ageRating !== "19");
+  const backdropCoverSrc = isRenderableCoverUrl(title.coverImage) ? title.coverImage : null;
+  const [failedBackdropSrc, setFailedBackdropSrc] = useState<string | null>(null);
+  const showBlurredBackdrop = Boolean(
+    backdropCoverSrc && title.ageRating !== "19" && failedBackdropSrc !== backdropCoverSrc,
+  );
   const trustSeal = useTitleTrustSeal(title.slug, title.title);
 
   const handleSaveToggle = () => {
@@ -117,13 +121,14 @@ export function TitleDetailHero({
   return (
     <section aria-label={bi("작품 소개", "About this title")} className="title-detail-hero">
       <div className="title-detail-hero-stage">
-        {showBlurredBackdrop && title.coverImage ? (
+        {showBlurredBackdrop && backdropCoverSrc ? (
           <div aria-hidden="true" className="title-detail-stage-backdrop">
             <img
-              src={proxiedCoverSrc(title.coverImage)}
+              src={proxiedCoverSrc(backdropCoverSrc)}
               alt=""
               loading="eager"
               decoding="async"
+              onError={() => setFailedBackdropSrc(backdropCoverSrc)}
               className="title-detail-stage-backdrop-img"
             />
             <span className="title-detail-stage-backdrop-scrim" />
@@ -135,86 +140,88 @@ export function TitleDetailHero({
           style={{ "--ink-radius": "12px" } as CSSProperties}
           className="title-detail-cover ink-cover ink-sheen"
         >
-          <TitlePoster title={title} size="hero" priority titleAs="div" />
+          <TitlePoster title={title} size="hero" priority titleAs="div" hideOverlayText />
         </div>
 
-        <div className="title-detail-identity [overflow-wrap:anywhere]">
-          <div className="title-detail-badges">
-            <span>{TYPE_LABEL[title.type]}</span>
-            <span>{STATUS_LABEL[title.status]}</span>
-            <span>{AGE_LABEL[title.ageRating]}</span>
-            <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+        <div className="title-detail-hero-content">
+          <div className="title-detail-identity [overflow-wrap:anywhere]">
+            <div className="title-detail-badges">
+              <span>{TYPE_LABEL[title.type]}</span>
+              <span>{STATUS_LABEL[title.status]}</span>
+              <span>{AGE_LABEL[title.ageRating]}</span>
+              <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+            </div>
+            <h1>{title.title}</h1>
+            <p className="title-detail-byline">
+              <AuthorNames raw={title.author} />
+              {title.artist && title.artist !== title.author && !isPlaceholderAuthorName(title.artist) && (
+                <> · {bi("그림", "Art")} <AuthorNames raw={title.artist} /></>
+              )}
+            </p>
+            <p className="title-detail-rating tabular-nums">
+              <Star size={14} strokeWidth={1.5} aria-hidden="true" />
+              <strong>{reviewAvg.toFixed(1)}</strong>
+              <span>
+                {estimated
+                  ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
+                  : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
+              </span>
+            </p>
           </div>
-          <h1>{title.title}</h1>
-          <p className="title-detail-byline">
-            <AuthorNames raw={title.author} />
-            {title.artist && title.artist !== title.author && !isPlaceholderAuthorName(title.artist) && (
-              <> · {bi("그림", "Art")} <AuthorNames raw={title.artist} /></>
+
+          <div className="title-detail-actions">
+            {official && (
+              <a
+                data-testid="title-official-read-link"
+                href={official.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={formatI18nTemplate(bi("{v0}에서 보기 (새 탭)", "Read on {v0} (new tab)"), { v0: officialPlatformName ?? "" })}
+                className="title-detail-action title-detail-action-primary min-h-12 [min-block-size:3rem]!"
+              >
+                <BookOpen size={17} strokeWidth={1.5} aria-hidden="true" />
+                {formatI18nTemplate(bi("{v0}에서 보기", "Read on {v0}"), { v0: officialPlatformName ?? "" })}
+                <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
+              </a>
             )}
-          </p>
-          <p className="title-detail-rating tabular-nums">
-            <Star size={14} strokeWidth={1.5} aria-hidden="true" />
-            <strong>{reviewAvg.toFixed(1)}</strong>
-            <span>
-              {estimated
-                ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
-                : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
-            </span>
-          </p>
-        </div>
-
-        <div className="title-detail-actions">
-          {official && (
-            <a
-              data-testid="title-official-read-link"
-              href={official.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={formatI18nTemplate(bi("{v0}에서 보기 (새 탭)", "Read on {v0} (new tab)"), { v0: officialPlatformName ?? "" })}
-              className="title-detail-action title-detail-action-primary min-h-12 [min-block-size:3rem]!"
+            {firstEpisodeHref && (
+              <Link
+                href={firstEpisodeHref}
+                viewTransition={labSettings.viewTransitions}
+                className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", !official && "title-detail-action-primary")}
+              >
+                {bi("회차 안내 보기", "View episode guide")}
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleSaveToggle}
+              aria-pressed={saved}
+              className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", saved && "title-detail-action-saved")}
             >
-              <BookOpen size={17} strokeWidth={1.5} aria-hidden="true" />
-              {formatI18nTemplate(bi("{v0}에서 보기", "Read on {v0}"), { v0: officialPlatformName ?? "" })}
-              <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
-            </a>
-          )}
-          {firstEpisodeHref && (
-            <Link
-              href={firstEpisodeHref}
-              viewTransition={labSettings.viewTransitions}
-              className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", !official && "title-detail-action-primary")}
-            >
-              {bi("회차 안내 보기", "View episode guide")}
-            </Link>
-          )}
-          <button
-            type="button"
-            onClick={handleSaveToggle}
-            aria-pressed={saved}
-            className={cn("title-detail-action min-h-12 [min-block-size:3rem]!", saved && "title-detail-action-saved")}
-          >
-            {saved ? <BookmarkCheck size={17} strokeWidth={1.5} aria-hidden="true" /> : <Bookmark size={17} strokeWidth={1.5} aria-hidden="true" />}
-            {saved ? bi("서재에 담김", "In your library") : bi("서재에 담기", "Save to library")}
-          </button>
-        </div>
-
-        {showSynopsis && title.synopsis && (
-          <div className="title-detail-synopsis-preview">
-            <p aria-hidden="true">{title.synopsis}</p>
-            <Link href={sectionHref("#title-introduction")} className="ink-arrow">
-              {bi("소개 더 보기", "Read the synopsis")}
-              <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
+              {saved ? <BookmarkCheck size={17} strokeWidth={1.5} aria-hidden="true" /> : <Bookmark size={17} strokeWidth={1.5} aria-hidden="true" />}
+              {saved ? bi("서재에 담김", "In your library") : bi("서재에 담기", "Save to library")}
+            </button>
           </div>
-        )}
 
-        {showAvailability && (
-          <p className="title-detail-reading-note">
-            {official
-              ? bi("공식 플랫폼을 새 탭으로 열어요.", "Opens the official platform in a new tab.")
-              : bi("공식 감상 링크가 아직 연결되지 않았어요. 아래 감상 플랫폼 안내를 확인해 주세요.", "An official reading link is not connected yet. Check the platform information below.")}
-          </p>
-        )}
+          {showSynopsis && title.synopsis && (
+            <div className="title-detail-synopsis-preview">
+              <p aria-hidden="true">{title.synopsis}</p>
+              <Link href={sectionHref("#title-introduction")} className="ink-arrow">
+                {bi("소개 더 보기", "Read the synopsis")}
+                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+
+          {showAvailability && (
+            <p className="title-detail-reading-note">
+              {official
+                ? bi("공식 플랫폼을 새 탭으로 열어요.", "Opens the official platform in a new tab.")
+                : bi("공식 감상 링크가 아직 연결되지 않았어요. 아래 감상 플랫폼 안내를 확인해 주세요.", "An official reading link is not connected yet. Check the platform information below.")}
+            </p>
+          )}
+        </div>
       </div>
 
       <nav

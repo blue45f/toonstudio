@@ -4,8 +4,13 @@ import {
   COVER_STANDARD_WIDTHS,
   coverStandardSrcSet,
   isCoverStandardWidth,
+  isKnownBrokenCoverUrl,
+  isProxiedCoverUrl,
+  isRenderableCoverUrl,
   proxiedCoverSrc,
   proxiedCoverSrcSet,
+  withCoverRetryParam,
+  withCoverSrcSetRetryParam,
 } from "./cover-proxy";
 
 describe("proxiedCoverSrc", () => {
@@ -154,5 +159,52 @@ describe("proxiedCoverSrcSet", () => {
     const srcSet =
       "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=1 480w, https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=2 960w";
     expect(proxiedCoverSrcSet(srcSet)).toBe(srcSet);
+  });
+});
+
+describe("isKnownBrokenCoverUrl / isRenderableCoverUrl", () => {
+  it.each([
+    "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=58ff2761-4d22-40d6-9995-50fb9b437412",
+    "https://www.kmas.or.kr:443/common/file/atchmnflDownload.ajax?fileImageId=3000123139",
+    "http://kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=123",
+    "//www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=123",
+    "/api/cover?u=https%3A%2F%2Fwww.kmas.or.kr%2Fcommon%2Ffile%2FatchmnflDownload.ajax%3FfileImageId%3D123",
+  ])("영구 HTTP 400이 확인된 KMAS 첨부 URL을 차단한다: %s", (src) => {
+    expect(isKnownBrokenCoverUrl(src)).toBe(true);
+    expect(isRenderableCoverUrl(src)).toBe(false);
+  });
+
+  it.each([
+    "https://image-comic.pstatic.net/webtoon/25455/thumbnail/a.jpg",
+    "https://img.ridicdn.net/cover/1019095520/xxlarge",
+    "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg",
+    "/assets/local-cover.png",
+    "data:image/png;base64,iVBORw0KGgo=",
+  ])("정상 표지 URL은 렌더링 가능으로 판정한다: %s", (src) => {
+    expect(isKnownBrokenCoverUrl(src)).toBe(false);
+    expect(isRenderableCoverUrl(src)).toBe(true);
+  });
+
+  it.each([undefined, null, "", "   "])("빈 표지 값은 렌더링 불가로 판정한다: %j", (src) => {
+    expect(isRenderableCoverUrl(src)).toBe(false);
+  });
+});
+
+describe("withCoverRetryParam / withCoverSrcSetRetryParam", () => {
+  it("프록시 표지 URL에만 결정적 retry 파라미터를 1회 붙인다", () => {
+    const proxied = "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg&w=320";
+    expect(isProxiedCoverUrl(proxied)).toBe(true);
+    expect(withCoverRetryParam(proxied, 0)).toBe(proxied);
+    expect(withCoverRetryParam(proxied, 1)).toBe(`${proxied}&retry=1`);
+    expect(withCoverRetryParam(`${proxied}&retry=1`, 2)).toBe(`${proxied}&retry=1`);
+    expect(withCoverRetryParam("https://example.com/a.jpg", 1)).toBe("https://example.com/a.jpg");
+  });
+
+  it("srcSet 내 모든 프록시 후보에 retry 파라미터를 적용한다", () => {
+    const srcSet =
+      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg&w=320 320w, /api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg&w=640 640w";
+    expect(withCoverSrcSetRetryParam(srcSet, 1)).toBe(
+      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg&w=320&retry=1 320w, /api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg&w=640&retry=1 640w",
+    );
   });
 });

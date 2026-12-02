@@ -16,7 +16,15 @@ const PwaOfflinePage = lazyRetry(
   "PwaOfflinePage",
 );
 
+const WatchCompanionPage = lazyRetry(
+  () => import("@/domains/devices/WatchCompanionPage").then((module) => ({
+    default: module.WatchCompanionPage,
+  })),
+  "WatchCompanionPage",
+);
+
 export const pwaRoutes = defineAppRoutes([
   { id: "pwa-install", path: "/install", element: <PwaInstallShowcasePage /> },
   { id: "pwa-offline", path: "/offline", element: <PwaOfflinePage /> },
+  { id: "pwa-watch", path: "/watch", element: <WatchCompanionPage /> },
 ]);

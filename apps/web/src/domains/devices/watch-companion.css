@@ -1,0 +1,586 @@
+/* 스마트워치 컴패니언 (`/watch`) 전용 스타일.
+ * - 원시 HEX·RGB·HSL 및 전체 속성 일괄 전환 금지, 100% OKLCH 시맨틱 토큰과 명시적 전환만 사용.
+ * - > 320px: 데스크톱·모바일에서 Apple Watch(라운드 스퀘어) / Wear OS·Galaxy Watch(원형) 베젤 프리뷰 제공.
+ * - <= 280px: 실기기 워치 OLED 풀블리드 단일 열 화면으로 자동 전환. */
+
+.watch-companion-stage {
+  --watch-oled-bg: oklch(0.08 0.005 70);
+  --watch-oled-card: oklch(0.155 0.008 70);
+  --watch-oled-raised: oklch(0.21 0.01 68);
+  --watch-oled-line: oklch(0.32 0.012 70);
+  --watch-oled-fg: oklch(0.97 0.008 85);
+  --watch-oled-muted: oklch(0.76 0.012 78);
+  --watch-ring-track: oklch(0.24 0.01 70);
+  --watch-ring-accent: oklch(0.75 0.175 44);
+  --watch-ring-good: oklch(0.78 0.145 152);
+  --watch-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  inline-size: 100%;
+  min-block-size: calc(100dvh - var(--site-header-height, 60px));
+  padding: 1.5rem var(--page-gutter, 1rem) 3rem;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+}
+
+.watch-companion-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-inline-size: var(--layout-content-standard, 82.5rem);
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .watch-companion-layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: start;
+    gap: 2rem;
+  }
+}
+
+.watch-companion-preview-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+.watch-companion-bezel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.watch-companion-bezel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  min-inline-size: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.625rem;
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  word-break: keep-all;
+  transition:
+    background-color 150ms var(--watch-ease),
+    border-color 150ms var(--watch-ease),
+    color 150ms var(--watch-ease),
+    transform 150ms var(--watch-ease);
+}
+
+.watch-companion-bezel-btn:hover {
+  border-color: var(--color-line-strong);
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
+.watch-companion-bezel-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.watch-companion-bezel-btn:active {
+  transform: scale(0.98);
+}
+
+.watch-companion-bezel-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* 데스크톱·모바일 브라우저에서 워치 실기기 감각을 재현하는 베젤 프레임 */
+.watch-companion-bezel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.5rem;
+  background: var(--color-panel);
+}
+
+.watch-companion-bezel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 16.5rem;
+  max-inline-size: 100%;
+  padding: 0.75rem;
+  border: 2px solid oklch(0.36 0.012 70);
+  background: oklch(0.13 0.008 70);
+  box-shadow:
+    0 18px 36px -18px oklch(0.05 0.005 70 / 0.72),
+    inset 0 1px 0 oklch(0.55 0.01 75 / 0.25);
+  transition: border-radius 200ms var(--watch-ease);
+}
+
+.watch-companion-bezel[data-bezel-shape="rounded-square"] {
+  border-radius: 3rem;
+}
+
+.watch-companion-bezel[data-bezel-shape="circular"] {
+  inline-size: 17.25rem;
+  border-radius: 999px;
+  padding: 1.25rem 1.35rem;
+}
+
+/* 디지털 크라운 장식 돌기 (베젤 프리뷰 전용) */
+.watch-companion-crown-nub {
+  position: absolute;
+  inset-inline-end: -0.5rem;
+  inset-block-start: 3.75rem;
+  inline-size: 0.375rem;
+  block-size: 2.25rem;
+  border-radius: 0.25rem;
+  background: oklch(0.42 0.012 70);
+  pointer-events: none;
+}
+
+.watch-companion-bezel[data-bezel-shape="circular"] .watch-companion-crown-nub {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+
+/* OLED 워치 디스플레이 본체 */
+.watch-companion-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 19rem;
+  max-block-size: 27rem;
+  padding: 0.75rem 0.625rem 0.875rem;
+  border-radius: 2.25rem;
+  background: var(--watch-oled-bg);
+  color: var(--watch-oled-fg);
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.watch-companion-bezel[data-bezel-shape="circular"] .watch-companion-screen {
+  min-block-size: 14.75rem;
+  max-block-size: 22rem;
+  padding: 1rem 0.875rem 1.25rem;
+  border-radius: 3.5rem;
+}
+
+.watch-companion-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--watch-oled-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.watch-companion-dot {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--watch-ring-good);
+  flex-shrink: 0;
+}
+
+.watch-companion-dot[data-offline="true"] {
+  background: var(--color-warn);
+}
+
+/* 단일 시선 원형 진행 링 */
+.watch-companion-ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 8.25rem;
+  block-size: 8.25rem;
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+
+.watch-companion-ring-svg {
+  inline-size: 100%;
+  block-size: 100%;
+  transform: rotate(-90deg);
+}
+
+.watch-companion-ring-track {
+  fill: none;
+  stroke: var(--watch-ring-track);
+  stroke-width: 9;
+}
+
+.watch-companion-ring-fill {
+  fill: none;
+  stroke: var(--watch-ring-accent);
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 220ms var(--watch-ease),
+    stroke 180ms var(--watch-ease);
+}
+
+.watch-companion-ring-fill[data-mode="timer"] {
+  stroke: var(--watch-ring-good);
+}
+
+@keyframes watch-companion-pulse {
+  0%, 100% {
+    opacity: 0.28;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.03);
+  }
+}
+
+.watch-companion-pulse-halo {
+  position: absolute;
+  inset: -0.25rem;
+  border-radius: 999px;
+  border: 2px solid color-mix(in oklch, var(--watch-ring-good) 55%, transparent);
+  pointer-events: none;
+  animation: watch-companion-pulse 2.2s ease-in-out infinite;
+}
+
+.watch-companion-ring-center {
+  position: absolute;
+  inset: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  text-align: center;
+}
+
+.watch-companion-ring-value {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--watch-oled-fg);
+}
+
+.watch-companion-ring-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--watch-oled-muted);
+  word-break: keep-all;
+}
+
+/* 장갑·손가락 친화 48px+ 워치 액션 버튼 */
+.watch-companion-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+
+.watch-companion-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  min-inline-size: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--watch-oled-line);
+  border-radius: 1rem;
+  background: var(--watch-oled-card);
+  color: var(--watch-oled-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: start;
+  word-break: keep-all;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms var(--watch-ease),
+    border-color 150ms var(--watch-ease),
+    color 150ms var(--watch-ease),
+    transform 150ms var(--watch-ease);
+}
+
+.watch-companion-action-btn:hover {
+  border-color: color-mix(in oklch, var(--watch-ring-accent) 60%, var(--watch-oled-line));
+  background: var(--watch-oled-raised);
+}
+
+.watch-companion-action-btn[aria-pressed="true"],
+.watch-companion-action-btn[data-primary="true"] {
+  border-color: var(--watch-ring-accent);
+  background: color-mix(in oklch, var(--watch-ring-accent) 22%, var(--watch-oled-card));
+  color: var(--watch-oled-fg);
+}
+
+.watch-companion-action-btn:active {
+  transform: scale(0.97);
+}
+
+.watch-companion-action-btn:focus-visible {
+  outline: 2px solid var(--watch-ring-accent);
+  outline-offset: 2px;
+}
+
+.watch-companion-action-meta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--watch-oled-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* 워치 내부 확장 패널 (메모 · 타이머 · 현황) */
+.watch-companion-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--watch-oled-line);
+  border-radius: 1rem;
+  background: var(--watch-oled-card);
+}
+
+.watch-companion-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.watch-companion-tag-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3rem;
+  min-inline-size: 3rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--watch-oled-line);
+  border-radius: 0.75rem;
+  background: var(--watch-oled-bg);
+  color: var(--watch-oled-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms var(--watch-ease),
+    border-color 150ms var(--watch-ease),
+    transform 150ms var(--watch-ease);
+}
+
+.watch-companion-tag-btn[aria-pressed="true"] {
+  border-color: var(--watch-ring-accent);
+  background: var(--watch-ring-accent);
+  color: oklch(0.16 0.015 60);
+}
+
+.watch-companion-tag-btn:active {
+  transform: scale(0.97);
+}
+
+.watch-companion-tag-btn:focus-visible {
+  outline: 2px solid var(--watch-ring-accent);
+  outline-offset: 2px;
+}
+
+.watch-companion-input {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--watch-oled-line);
+  border-radius: 0.75rem;
+  background: var(--watch-oled-bg);
+  color: var(--watch-oled-fg);
+  font-size: 0.875rem;
+}
+
+.watch-companion-input::placeholder {
+  color: var(--watch-oled-muted);
+}
+
+.watch-companion-input:focus-visible {
+  outline: 2px solid var(--watch-ring-accent);
+  outline-offset: 1px;
+}
+
+.watch-companion-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.watch-companion-pill-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--watch-oled-line);
+  border-radius: 999px;
+  background: var(--watch-oled-raised);
+  color: var(--watch-oled-fg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  word-break: keep-all;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms var(--watch-ease),
+    border-color 150ms var(--watch-ease),
+    transform 150ms var(--watch-ease);
+}
+
+.watch-companion-pill-link:hover {
+  border-color: var(--watch-ring-accent);
+}
+
+.watch-companion-pill-link:active {
+  transform: scale(0.97);
+}
+
+.watch-companion-pill-link:focus-visible {
+  outline: 2px solid var(--watch-ring-accent);
+  outline-offset: 2px;
+}
+
+.watch-companion-status-note {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--watch-oled-muted);
+  word-break: keep-all;
+}
+
+/* 데스크톱·모바일 프리뷰 우측 동기화 메모 인박스 카드 */
+.watch-companion-inbox-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.5rem;
+  background: var(--color-card);
+}
+
+.watch-companion-note-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--color-panel);
+}
+
+/* 실제 스마트워치 뷰포트 (<= 280px): 베젤과 보조 안내를 제거해 OLED 화면을 100% 활용 */
+@media (max-width: 280px) {
+  .watch-companion-stage {
+    min-block-size: 100dvh;
+    padding: 0.375rem;
+    background: var(--watch-oled-bg);
+  }
+
+  .watch-companion-preview-chrome,
+  .watch-companion-inbox-card,
+  .watch-companion-crown-nub {
+    display: none;
+  }
+
+  .watch-companion-bezel-wrap {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .watch-companion-bezel,
+  .watch-companion-bezel[data-bezel-shape="rounded-square"],
+  .watch-companion-bezel[data-bezel-shape="circular"] {
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .watch-companion-screen,
+  .watch-companion-bezel[data-bezel-shape="circular"] .watch-companion-screen {
+    min-block-size: calc(100dvh - 0.75rem);
+    max-block-size: none;
+    padding: 0.375rem 0.25rem 0.75rem;
+    border-radius: 1rem;
+  }
+
+  .watch-companion-ring-wrap {
+    inline-size: 7rem;
+    block-size: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-companion-bezel,
+  .watch-companion-bezel-btn,
+  .watch-companion-ring-fill,
+  .watch-companion-action-btn,
+  .watch-companion-tag-btn,
+  .watch-companion-pill-link {
+    transition: none;
+    transform: none;
+  }
+
+  .watch-companion-pulse-halo {
+    animation: none;
+    opacity: 0.45;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .watch-companion-screen {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .watch-companion-ring-track {
+    stroke: GrayText;
+  }
+
+  .watch-companion-ring-fill {
+    stroke: Highlight;
+  }
+
+  .watch-companion-action-btn,
+  .watch-companion-tag-btn,
+  .watch-companion-pill-link {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .watch-companion-tag-btn[aria-pressed="true"],
+  .watch-companion-action-btn[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

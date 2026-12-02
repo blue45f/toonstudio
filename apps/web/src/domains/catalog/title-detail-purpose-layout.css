@@ -52,6 +52,10 @@
   border-radius: 0.75rem;
   box-shadow: var(--unified-shadow-soft);
 }
+/* 모바일(<640px)에서는 각 블록이 히어로 그리드에 직접 참여해 액션·줄거리·안내가 전체 폭을 쓴다. */
+.title-detail-hero-content {
+  display: contents;
+}
 .title-detail-identity {
   min-width: 0;
 }
@@ -288,10 +292,15 @@
 .title-purpose-section > section {
   margin-top: 1rem;
 }
-.title-purpose-section :is(a, button, select, summary),
+.title-purpose-section > summary,
+.title-purpose-section :is(button, select, summary),
 .title-purpose-section input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
   min-height: 3rem;
   min-width: 3rem;
+}
+/* 문단·목록·소개 본문 안의 인라인 링크는 48×48px로 팽창시키지 않고, 독립 액션 링크만 터치 바닥선을 지킨다. */
+.title-purpose-section a:not(:is(p, li, dd, blockquote, .title-introduction-body) a) {
+  min-height: var(--site-control-size, 2.75rem);
 }
 .title-purpose-section :is(a, button, input, select, summary):focus-visible,
 .title-episode-tools :is(button, input, summary):focus-visible {
@@ -366,16 +375,26 @@
 @media (min-width: 640px) {
   .title-detail-hero-stage {
     grid-template-columns: 10.5rem minmax(0, 1fr);
-    gap: 1.125rem 1.75rem;
+    gap: 1.25rem 1.75rem;
     padding: 1.5rem;
   }
   .title-detail-cover {
-    grid-row: 1 / 5;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* 시놉시스 유무와 무관하게 빈 그리드 행을 만들지 않도록 우측 열을 단일 세로 플렉스로 묶는다. */
+  .title-detail-hero-content {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
   }
   .title-detail-actions,
   .title-detail-synopsis-preview,
   .title-detail-reading-note {
-    grid-column: 2;
+    grid-column: auto;
   }
   .title-detail-identity h1 {
     font-size: 2rem;

@@ -9,6 +9,7 @@
  */
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+import { runSafeSameDocumentViewTransition } from "@/shared/lib/safe-view-transition";
 
 import {
   COMPETITOR_PLATFORM_REA_LEDGER,
@@ -743,30 +744,9 @@ export function resolveCreatorPostActionBridgeRoutes(stage: CreatorWorkflowStage
 
 /**
  * Modern Web Guidance (`same-document-transitions`):
- * `document.startViewTransition`을 점진적 향상(Progressive Enhancement)으로 감싸고
- * `prefers-reduced-motion: reduce` 환경을 존중한다.
+ * 공용 `runSafeSameDocumentViewTransition`에 위임해 `prefers-reduced-motion: reduce`·
+ * `contrast` 테마·`forced-colors` 환경에서도 안전하게 폴백한다.
  */
 export function runSameDocumentViewTransition(updateCallback: () => void): void {
-  if (typeof document === "undefined") {
-    updateCallback();
-    return;
-  }
-  if (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    updateCallback();
-    return;
-  }
-  const docWithTransition = document as Document & {
-    startViewTransition?: (callback: () => void) => unknown;
-  };
-  if (typeof docWithTransition.startViewTransition === "function") {
-    docWithTransition.startViewTransition(() => {
-      updateCallback();
-    });
-    return;
-  }
-  updateCallback();
+  runSafeSameDocumentViewTransition(updateCallback);
 }
