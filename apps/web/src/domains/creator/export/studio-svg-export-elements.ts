@@ -93,6 +93,17 @@ export function serializeFrame(ctx: ExportCtx, el: SvgFrameElLike): string {
   return `<g${transform ? att("transform", transform) : ""} clip-path="url(#${clipId})">${parts.join("")}</g>`;
 }
 
+/** 지우개 마스크 뒤 배경 레이어에 보존할 불투명 패널 용지 바탕 마크업을 직렬화한다. */
+export function serializeFramePaperBackdrop(el: SvgFrameElLike): string {
+  const poly = el.points && el.points.length >= 6 ? el.points : null;
+  const bgFill = el.bgColor ?? "#ffffff";
+  const transform = nodeTransform(el.x, el.y);
+  const shape = poly
+    ? `<polygon points="${pointsAttr(poly)}" fill="${escapeXml(bgFill)}"/>`
+    : `<rect width="${fmt(el.width)}" height="${fmt(el.height)}" fill="${escapeXml(bgFill)}"/>`;
+  return transform ? `<g${att("transform", transform)}>${shape}</g>` : shape;
+}
+
 export function serializeImage(ctx: ExportCtx, el: SvgImageElLike): string {
   if (!el.src.startsWith("data:")) {
     addSkip(ctx, el, "approximated", "이미지가 외부 주소라 SVG에 데이터로 담기지 않았어요(오프라인에서 안 보일 수 있음).");

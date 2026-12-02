@@ -1,5 +1,6 @@
 import { Compass } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import { formatStudioShortcutChord, matchStudioShortcut } from "../studio-app-settings";
 import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
@@ -245,24 +246,29 @@ export function StudioRadialQuickDialTriggerAndHost({
         <span>8방향 다이얼 · {activeContextMeta.labelKo}</span>
       </button>
 
-      <StudioRadialQuickDialOverlay
-        open={open}
-        contextId={activeContext}
-        anchor={anchor}
-        contextSlots={profile.dialContexts}
-        deadzonePx={profile.dialDeadzonePx}
-        hysteresisDeg={profile.dialHysteresisDeg}
-        triggerShortcutLabel={profile.dialTriggerShortcut}
-        onContextChange={(nextContext) => setManualContext(nextContext)}
-        onContextSlotsChange={(nextContexts) => {
-          setProfile((prev) => ({
-            ...prev,
-            dialContexts: nextContexts,
-          }));
-        }}
-        onSelectAction={handleSelectAction}
-        onClose={() => setOpen(false)}
-      />
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <StudioRadialQuickDialOverlay
+              open={open}
+              contextId={activeContext}
+              anchor={anchor}
+              contextSlots={profile.dialContexts}
+              deadzonePx={profile.dialDeadzonePx}
+              hysteresisDeg={profile.dialHysteresisDeg}
+              triggerShortcutLabel={profile.dialTriggerShortcut}
+              onContextChange={(nextContext) => setManualContext(nextContext)}
+              onContextSlotsChange={(nextContexts) => {
+                setProfile((prev) => ({
+                  ...prev,
+                  dialContexts: nextContexts,
+                }));
+              }}
+              onSelectAction={handleSelectAction}
+              onClose={() => setOpen(false)}
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 }

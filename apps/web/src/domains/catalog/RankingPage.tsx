@@ -100,7 +100,7 @@ function RankingTopThreeSpotlight({
       data-testid="ranking-top3-spotlight"
       data-ink-stagger="panel"
       aria-label={bt("상위 3편 스포트라이트", "Top 3 spotlight")}
-      className="ranking-top3-grid ink-cascade mb-5"
+      className="ranking-top3-grid ink-cascade mb-5 w-full"
     >
       {items.slice(0, 3).map((entry, idx) => {
         const ratio = Math.min(100, Math.max(24, Math.round(((entry.score || 1) / maxScore) * 100)));
@@ -112,7 +112,7 @@ function RankingTopThreeSpotlight({
           <article
             key={entry.title.id}
             style={{ "--ink-i": idx, "--ink-radius": "14px" } as CSSProperties}
-            className={`ranking-top3-card ink-frame flex flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
+            className={`ranking-top3-card ink-frame flex w-full flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
           >
             <div className="ranking-top3-main">
               <Link

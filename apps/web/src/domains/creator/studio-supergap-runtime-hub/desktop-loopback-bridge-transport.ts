@@ -19,6 +19,7 @@ export const DEFAULT_LOOPBACK_TIMEOUT_MS = 1_500;
 export const LOOPBACK_IPC_ENDPOINT_PATH = "/v1/gpu-npu/ipc";
 export const LOOPBACK_HEALTH_ENDPOINT_PATH = "/v1/gpu-npu/health";
 export const LOOPBACK_PROBE_ENDPOINT_PATH = "/v1/gpu-npu/probe";
+export const DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY = "toonstudio:desktop-loopback-bridge:v1";
 
 const ALLOWED_LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["127.0.0.1", "localhost"]);
 
@@ -67,6 +68,14 @@ export interface DesktopLoopbackBridgeConfig {
   readonly token?: string;
   readonly timeoutMs?: number;
   readonly fetchImpl?: typeof fetch;
+  /** HTTPS 웹 오리진에서 명시적 사용자 옵트인·페어링 없이 자동 루프백 fetch를 보내지 않도록 제어한다. */
+  readonly allowHttpsLoopbackProbe?: boolean;
+}
+
+export interface StoredDesktopLoopbackPairing {
+  readonly baseUrl?: string;
+  readonly token?: string;
+  readonly enabled?: boolean;
 }
 
 export interface DesktopLoopbackHealthResponse {
@@ -106,6 +115,7 @@ export interface DesktopLoopbackProbeConnected {
 export interface DesktopLoopbackProbeFallback {
   readonly connected: false;
   readonly baseUrl: string;
+  readonly probeState?: "not-paired" | "unreachable";
   readonly fallbackReason: string;
   readonly webgpuFallbackReady: true;
   readonly latencyMs: number;
@@ -433,10 +443,46 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
   }
 }
 
+function isSecureBrowserOrigin(): boolean {
+  return typeof window !== "undefined" && window.location?.protocol === "https:";
+}
+
+/** 로컬 저장소에 사용자가 명시적으로 페어링한 데스크톱 브리지 설정이 있는지 읽는다. */
+export function readPairedDesktopLoopbackBridgeConfig(): StoredDesktopLoopbackPairing | null {
+  try {
+    const storage = typeof globalThis !== "undefined" ? globalThis.localStorage : undefined;
+    const raw = storage?.getItem(DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return null;
+    const enabled = readOptionalBoolean(parsed, "enabled");
+    const token = readOptionalString(parsed, "token");
+    const baseUrl = readOptionalString(parsed, "baseUrl");
+    if (enabled === false) return null;
+    if (enabled !== true && !token && !baseUrl) return null;
+    return { enabled: enabled ?? true, token, baseUrl };
+  } catch {
+    return null;
+  }
+}
+
+/** HTTPS 환경에서 루프백 탐색을 허용할 명시적 페어링·옵트인 조건이 있는지 판정한다. */
+export function hasExplicitDesktopLoopbackPairing(
+  config: DesktopLoopbackBridgeConfig = {},
+): boolean {
+  if (config.allowHttpsLoopbackProbe === false) return false;
+  if (config.allowHttpsLoopbackProbe === true) return true;
+  if (typeof config.fetchImpl === "function") return true;
+  if (typeof config.token === "string" && config.token.trim().length > 0) return true;
+  return readPairedDesktopLoopbackBridgeConfig() !== null;
+}
+
 /**
  * 로컬 데스크톱 GPU/NPU 루프백 데몬의 생존 여부를 탐색한다.
  *
  * - 비허용 호스트/프로토콜이 전달되면 즉시 `LoopbackBridgeSecurityError`를 던져 토큰 유출을 원천 차단한다.
+ * - HTTPS 웹 오리진에서는 명시적 데스크톱 브리지 페어링·옵트인이 없을 때 HTTP 루프백 fetch를 보내지 않고
+ *   CSP 콘솔 오류 없이 조용히 `probeState: "not-paired"` 브라우저 대기 상태로 폴백한다.
  * - 정상 루프백 주소에 데몬이 응답하지 않으면 예외를 삼키지 않고
  *   `{ connected: false, fallbackReason, webgpuFallbackReady: true }`로 정직하게 폴백한다.
  */
@@ -444,8 +490,31 @@ export async function probeDesktopLoopbackBridge(
   config: DesktopLoopbackBridgeConfig = {},
 ): Promise<DesktopLoopbackProbeResult> {
   const startedMs = nowMs();
+  const storedPairing =
+    config.baseUrl === undefined && config.token === undefined
+      ? readPairedDesktopLoopbackBridgeConfig()
+      : null;
+  const effectiveConfig: DesktopLoopbackBridgeConfig = storedPairing
+    ? {
+        ...config,
+        baseUrl: config.baseUrl ?? storedPairing.baseUrl,
+        token: config.token ?? storedPairing.token,
+      }
+    : config;
   // 주소 보안 검증은 try 블록 밖에서 수행해 비루프백 URL을 Fail-Closed로 즉시 차단한다.
-  const transport = new DesktopLoopbackBridgeTransport(config);
+  const transport = new DesktopLoopbackBridgeTransport(effectiveConfig);
+
+  if (isSecureBrowserOrigin() && !hasExplicitDesktopLoopbackPairing(effectiveConfig)) {
+    return {
+      connected: false,
+      baseUrl: transport.baseUrl,
+      probeState: "not-paired",
+      fallbackReason:
+        "로컬 데스크톱 브리지가 아직 연결 설정되지 않아 브라우저 대기 모드로 동작해요.",
+      webgpuFallbackReady: true,
+      latencyMs: 0,
+    };
+  }
 
   try {
     const health = await transport.fetchHealth();
@@ -464,6 +533,7 @@ export async function probeDesktopLoopbackBridge(
     return {
       connected: false,
       baseUrl: transport.baseUrl,
+      probeState: "unreachable",
       fallbackReason,
       webgpuFallbackReady: true,
       latencyMs: Math.max(0, Math.round((nowMs() - startedMs) * 100) / 100),

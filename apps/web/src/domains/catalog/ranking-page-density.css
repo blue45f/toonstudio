@@ -6,14 +6,19 @@
 /* 상위 3편 에디토리얼 포디움 */
 .ranking-top3-grid {
   display: grid;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
   gap: 0.75rem;
 }
 .ranking-top3-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
   gap: 0.75rem;
-  padding: 0.875rem;
+  padding: 1rem;
   border: 1px solid var(--color-line);
   border-radius: 0.875rem;
   background: var(--color-card);
@@ -39,6 +44,10 @@
   width: 100%;
   min-width: 0;
   align-self: start;
+}
+.ranking-top3-cover .cover-card-poster {
+  aspect-ratio: 3 / 4;
+  width: 100%;
 }
 .ranking-top3-body {
   display: flex;
@@ -70,12 +79,17 @@
     gap: 1rem;
   }
 }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ranking-top3-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+}
 @media (min-width: 1024px) {
   .ranking-top3-grid {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .ranking-top3-card--lead {
-    padding: 1rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
   }
   .ranking-top3-card--lead .ranking-top3-main {
     grid-template-columns: 7.75rem minmax(0, 1fr);

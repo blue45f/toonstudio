@@ -507,9 +507,29 @@ describe("studio chrome UI", () => {
     expect(html).toContain("6px · 100%");
     expect(html).toContain("B");
     expect(html).toContain('data-studio-hud-pill="true"');
+    expect(html).toContain('data-studio-hud-pill-accent="true"');
     expect(html).toContain("shrink-0");
     expect(html).toContain("whitespace-nowrap");
     expect(html).toContain("100%");
+  });
+
+  it("keeps StudioHudPill readable across light and dark themes without hardcoded dark backdrops", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const html = renderToStaticMarkup(<StudioHudPill>100%</StudioHudPill>);
+    expect(html).toContain("border-line-strong");
+    expect(html).toContain("bg-card/95");
+    expect(html).toContain("text-fg");
+    expect(html).not.toContain("bg-panel/70");
+
+    const routeCss = readFileSync(
+      resolve(process.cwd(), "apps/web/src/shared/styles/studio-route.css"),
+      "utf8",
+    );
+    const pillRuleMatch = routeCss.match(/\[data-studio-hud-pill="true"\]\s*\{[^}]+\}/u);
+    expect(pillRuleMatch?.[0]).toContain("var(--color-card)");
+    expect(pillRuleMatch?.[0]).toContain("var(--color-fg)");
+    expect(pillRuleMatch?.[0]).not.toContain("oklch(0.25 0.012 66");
   });
 });
 

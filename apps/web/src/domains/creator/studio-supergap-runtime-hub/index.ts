@@ -9,6 +9,7 @@
 export {
   DEFAULT_DESKTOP_LOOPBACK_PORT,
   DEFAULT_LOOPBACK_TIMEOUT_MS,
+  DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
   DesktopLoopbackBridgeTransport,
   LOOPBACK_HEALTH_ENDPOINT_PATH,
   LOOPBACK_IPC_ENDPOINT_PATH,
@@ -16,7 +17,9 @@ export {
   LoopbackBridgeSecurityError,
   LoopbackBridgeTransportError,
   assertValidLoopbackBaseUrl,
+  hasExplicitDesktopLoopbackPairing,
   probeDesktopLoopbackBridge,
+  readPairedDesktopLoopbackBridgeConfig,
   type DesktopLoopbackBridgeConfig,
   type DesktopLoopbackHealthResponse,
   type DesktopLoopbackProbeConnected,
@@ -25,6 +28,7 @@ export {
   type DesktopLoopbackProbeResult,
   type LoopbackSecurityErrorCode,
   type LoopbackTransportErrorCode,
+  type StoredDesktopLoopbackPairing,
 } from "./desktop-loopback-bridge-transport";
 
 export {
