@@ -133,6 +133,25 @@ describe("CountUp", () => {
     await screen.findByText("10,000", undefined, { timeout: 3000 });
   });
 
+  it("IntersectionObserver가 있어도 화면 진입을 기다리지 않고 마운트 시 카운트업한다", async () => {
+    // 교차 콜백이 오지 않는 환경(스크롤하지 않은 읽기·자동화 검사·인쇄)에서도
+    // 최종 값에 도달해야 한다. 요금제 숫자가 0으로 보이는 버그의 회귀 방지.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    try {
+      render(<CountUp value={10000} duration={80} />);
+      await screen.findByText("10,000", undefined, { timeout: 3000 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("format prop으로 표시 형식을 바꿀 수 있다", () => {
     setMockReducedMotion(true);
     render(<CountUp value={10} format={(n) => `${Math.round(n)} GB`} />);
