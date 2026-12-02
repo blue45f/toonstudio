@@ -20,6 +20,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { ATELIER_EDITORIAL_IMAGES } from "./reference-home-content";
 import "./home-atelier-stage.css";
+import "./home-role-compass.css";
 
 interface VisualJourneyStep {
   readonly id: "set-3d" | "ink-gpen" | "color-light" | "balloon-publish";
