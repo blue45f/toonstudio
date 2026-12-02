@@ -8,7 +8,7 @@
 // 초대 코드는 평문으로 저장하지 않고 SHA-256 해시만 저장한다
 // (community-cafe 초대 토큰과 같은 방식). 코드는 생성 응답에서 한 번만 보인다.
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 
 import type {
   EducationAssignmentStatus,
@@ -200,13 +200,18 @@ export function isEducationClassroomTemplateId(
   );
 }
 
-/** 초대 코드 1개를 만든다. 평문은 호출자에게만 한 번 보인다. */
+/**
+ * 초대 코드 1개를 만든다. 평문은 호출자에게만 한 번 보인다.
+ * 문자마다 randomInt로 뽑아 알파벳 길이에 관계없이 편향이 없다
+ * (이전의 `randomBytes % alphabet.length`는 현재 32자 알파벳에서는
+ * 256이 32로 나눠떨어져 편향이 없었지만, 알파벳이 바뀌면 조용히
+ * 편향이 생기는 구조라 편향 없는 방식으로 바꿨다).
+ */
 export function createEducationInviteCode(): string {
-  const bytes = randomBytes(EDUCATION_INVITE_CODE_LENGTH);
   const alphabet = EDUCATION_INVITE_CODE_ALPHABET;
   let code = "";
-  for (const byte of bytes) {
-    code += alphabet[byte % alphabet.length];
+  for (let index = 0; index < EDUCATION_INVITE_CODE_LENGTH; index += 1) {
+    code += alphabet[randomInt(0, alphabet.length)];
   }
   return code;
 }
