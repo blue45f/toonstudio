@@ -1487,16 +1487,16 @@ export function readFilesystemLicenseInventory() { // NOSONAR javascript:S3776
         [packageJson.version],
         detectedLicense,
       );
-      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
-        throw new Error(
-          `Unreviewed production license expression: ${license || "(missing)"} (${packageJson.name}@${packageJson.version})`,
-        );
-      }
       validateReviewedRestrictedProductionDependency(
         packageJson.name,
         [packageJson.version],
         license,
       );
+      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
+        throw new Error(
+          `Unreviewed production license expression: ${license || "(missing)"} (${packageJson.name}@${packageJson.version})`,
+        );
+      }
       const key = `${packageJson.name}\u0000${license}`;
       const existing = groupedPackages.get(key) ?? {
         name: packageJson.name,
@@ -1613,16 +1613,16 @@ export function parsePnpmLicenseInventory(raw) { // NOSONAR javascript:S3776
         versions,
         detectedLicense,
       );
-      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
-        throw new Error(
-          `Unreviewed production license expression: ${license || "(missing)"} (${packageRecord.name}@${versions.join(",")})`,
-        );
-      }
       validateReviewedRestrictedProductionDependency(
         packageRecord.name,
         versions,
         license,
       );
+      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
+        throw new Error(
+          `Unreviewed production license expression: ${license || "(missing)"} (${packageRecord.name}@${versions.join(",")})`,
+        );
+      }
       entries.push({
         name: packageRecord.name,
         versions,

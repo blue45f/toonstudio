@@ -713,7 +713,9 @@ describe("StudioOpenAiCreativeAssistService & Controller", () => {
         { env: { OPENAI_API_KEY: "test-openai", OPENAI_MODEL: model }, fetchImpl: async () => response() },
       )).rejects.toThrow();
     }
-    expect(service.freeQuotaStatus({}).providers[0]).toMatchObject({ usedRequests: 1, usedTokens: 100 });
+    expect(
+      service.freeQuotaStatus({}).providers.find((provider) => provider.id === "openai-free-share"),
+    ).toMatchObject({ usedRequests: 1, usedTokens: 100 });
   });
 
   it("마스킹으로 최대 길이 제목과 장르가 늘어나도 14개 로컬 모드 모두 결과를 반환한다", async () => {

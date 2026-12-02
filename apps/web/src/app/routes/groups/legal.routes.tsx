@@ -1,8 +1,7 @@
 import { defineAppRoutes } from "../app-route-definition";
 
 import {
-  AboutPage,
-  AccessibilityPage,
+  AboutPage, AccessibilityPage,
   AiToolsBenchmarkPage,
   AutomationToolsBenchmarkPage,
   Benchmark3dStudioPage,
@@ -13,8 +12,7 @@ import {
   BenchmarkHubPage,
   BusinessPage,
   CollabToolsBenchmarkPage,
-  ContactPage,
-  CopyrightPage,
+  ContactPage, CopyrightPage,
   CreatorSupportPage,
   CrawlerPolicyPage,
   DataSourcesPage,
