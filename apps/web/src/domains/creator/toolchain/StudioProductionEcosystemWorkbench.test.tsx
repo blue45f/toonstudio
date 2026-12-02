@@ -27,6 +27,7 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
       "IP 딜룸 · 세계관",
       "제작 안전 · 굿즈 검수",
       "팀 3D 세계관 공유",
+      "연재·납품·이슈",
     ]);
 
     // 1) 기본 탭: 컷 타임라인 · 부분 패치 (StudioDagTimelineAndCutPatchPanel)
@@ -51,10 +52,16 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
     fireEvent.click(within(worldviewPanel).getByRole("button", { name: "비복제 스킨 분기 추가" }));
     expect(within(worldviewPanel).getByText(/변형 스킨 2\//u)).toBeTruthy();
 
+    // 5) 연재·납품·이슈 (StudioSerializationOpsAndDeliveryPanel) 지연 마운트 검증
+    fireEvent.click(screen.getByTestId("ecosystem-workbench-tab-serialization-ops-delivery"));
+    const opsPanel = await screen.findByTestId("studio-serialization-ops-delivery-panel");
+    expect(opsPanel).toBeTruthy();
+    expect(within(opsPanel).getByTestId("serialization-alert-badge")).toBeTruthy();
+
     // 방향키(Home)로 첫 번째 탭으로 키보드 전환 가능
-    const fourthTab = screen.getByTestId("ecosystem-workbench-tab-org-worldview-3d");
-    fourthTab.focus();
-    fireEvent.keyDown(fourthTab, { key: "Home" });
+    const fifthTab = screen.getByTestId("ecosystem-workbench-tab-serialization-ops-delivery");
+    fifthTab.focus();
+    fireEvent.keyDown(fifthTab, { key: "Home" });
     expect(document.activeElement).toBe(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch"));
     expect(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch").getAttribute("aria-selected")).toBe("true");
   });

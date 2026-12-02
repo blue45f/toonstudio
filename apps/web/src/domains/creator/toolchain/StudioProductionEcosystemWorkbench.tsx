@@ -4,7 +4,7 @@
  * (`check:studio-eager-graph`) 증가 없이 필요한 탭만 즉시 불러온다.
  */
 
-import { Film, Globe2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarClock, Film, Globe2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { Suspense, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -43,11 +43,20 @@ const LazyStudioOrgWorldview3dPanel = lazyRetry(
   "StudioOrgWorldview3dPanel",
 );
 
+const LazyStudioSerializationOpsAndDeliveryPanel = lazyRetry(
+  () =>
+    import("./StudioSerializationOpsAndDeliveryPanel").then((m) => ({
+      default: m.StudioSerializationOpsAndDeliveryPanel,
+    })),
+  "StudioSerializationOpsAndDeliveryPanel",
+);
+
 export type StudioEcosystemWorkbenchTabId =
   | "cut-timeline-patch"
   | "ip-dealroom-worldview"
   | "production-safety-merch"
-  | "org-worldview-3d";
+  | "org-worldview-3d"
+  | "serialization-ops-delivery";
 
 interface WorkbenchTabSpec {
   readonly id: StudioEcosystemWorkbenchTabId;
@@ -55,7 +64,7 @@ interface WorkbenchTabSpec {
   readonly labelEn: string;
   readonly summaryKo: string;
   readonly summaryEn: string;
-  readonly icon: "film" | "sparkles" | "shield" | "globe";
+  readonly icon: "film" | "sparkles" | "shield" | "globe" | "calendar";
 }
 
 const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
@@ -91,6 +100,14 @@ const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
     summaryEn: "Org-tier 3D routing, multi-title blast radius, export gates",
     icon: "globe",
   },
+  {
+    id: "serialization-ops-delivery",
+    labelKo: "연재·납품·이슈",
+    labelEn: "Serialization & delivery",
+    summaryKo: "14일 마감 병목 경보, 어시 진척 시뮬레이터, SHA-256 납품 검수",
+    summaryEn: "14-day buffer alerts, assistant bottlenecks, SHA-256 delivery QA",
+    icon: "calendar",
+  },
 ]);
 
 function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] }): ReactElement {
@@ -103,6 +120,8 @@ function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] })
       return <ShieldCheck size={15} aria-hidden="true" />;
     case "globe":
       return <Globe2 size={15} aria-hidden="true" />;
+    case "calendar":
+      return <CalendarClock size={15} aria-hidden="true" />;
   }
 }
 
@@ -151,6 +170,8 @@ export function StudioProductionEcosystemWorkbench({
         return <LazyStudioProductionSafetyAndMerchPanel />;
       case "org-worldview-3d":
         return <LazyStudioOrgWorldview3dPanel />;
+      case "serialization-ops-delivery":
+        return <LazyStudioSerializationOpsAndDeliveryPanel />;
     }
   };
 
