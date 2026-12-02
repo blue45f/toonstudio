@@ -209,14 +209,21 @@ function buildBypassResponse(response, classification, enforcePrivateCacheContro
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+function edgeFreshSecondsOf(classification) {
+  return typeof classification.sMaxAgeSeconds === "number" && classification.sMaxAgeSeconds > 0
+    ? classification.sMaxAgeSeconds
+    : classification.ttlSeconds;
+}
+
 function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
-  const freshUntilMs = storedAtMs + classification.ttlSeconds * 1000;
-  const staleUntilMs = storedAtMs + (classification.ttlSeconds + classification.swrSeconds) * 1000;
+  const edgeFreshSeconds = edgeFreshSecondsOf(classification);
+  const freshUntilMs = storedAtMs + edgeFreshSeconds * 1000;
+  const staleUntilMs = storedAtMs + (edgeFreshSeconds + classification.swrSeconds) * 1000;
   const headers = new Headers(snapshot.headers);
   stripInternalHeaders(headers);
   headers.set(
     "cache-control",
-    `public, max-age=${classification.ttlSeconds}, s-maxage=${classification.ttlSeconds + classification.swrSeconds}, stale-while-revalidate=${classification.swrSeconds}`,
+    `public, max-age=${classification.ttlSeconds}, s-maxage=${edgeFreshSeconds + classification.swrSeconds}, stale-while-revalidate=${classification.swrSeconds}`,
   );
   headers.set(STORED_AT_HEADER, String(storedAtMs));
   headers.set(FRESH_UNTIL_HEADER, String(freshUntilMs));
@@ -355,7 +362,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       const currentTime = now();
       const storedAt = parseFiniteNumber(cached.headers.get(STORED_AT_HEADER)) ?? currentTime;
       const freshUntil = parseFiniteNumber(cached.headers.get(FRESH_UNTIL_HEADER))
-        ?? (storedAt + classification.ttlSeconds * 1000);
+        ?? (storedAt + edgeFreshSecondsOf(classification) * 1000);
       const staleUntil = parseFiniteNumber(cached.headers.get(STALE_UNTIL_HEADER))
         ?? (freshUntil + classification.swrSeconds * 1000);
       const ageSeconds = Math.max(0, Math.floor((currentTime - storedAt) / 1000));

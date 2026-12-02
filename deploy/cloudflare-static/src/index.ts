@@ -20,6 +20,7 @@ import {
 } from "../edge-image-negotiator.mjs";
 
 import { CORE_CLIENT_IP_HEADER, trustedConnectingIp } from "./core-client-ip";
+import { fetchEdgeCoverFallback, isEdgeCoverRequest } from "./edge-cover-fallback";
 import {
   createEdgeErrorDiagnostics,
   type EdgeErrorDiagnosticsEnv,
@@ -705,6 +706,8 @@ export function createCloudflareStaticGateway(
     }
 
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
+      const targetUrl = new URL(targetRequest.url);
+      const coverFallbackEligible = isEdgeCoverRequest(targetRequest, targetUrl);
       const orderedOrigins = retryableRead(targetRequest, route)
         ? orderedReadOrigins(targetRequest, origins)
         : origins.slice(0, 1);
@@ -729,12 +732,18 @@ export function createCloudflareStaticGateway(
           // WebSocket handle. Security headers apply to HTTP responses; the upgrade
           // handshake must pass through unchanged.
           if (isWebSocketUpgrade(targetRequest) || response.status === 101) return response;
+          const isRetryableStatus = RETRYABLE_UPSTREAM_STATUSES.has(response.status);
           const shouldRetry = retryableRead(targetRequest, route)
-            && RETRYABLE_UPSTREAM_STATUSES.has(response.status)
+            && isRetryableStatus
             && index + 1 < orderedOrigins.length;
           if (shouldRetry) {
             await cancelRetryResponse(response);
             continue;
+          }
+          if (coverFallbackEligible && isRetryableStatus && !targetRequest.signal?.aborted) {
+            await cancelRetryResponse(response);
+            const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+            return withSecurityHeaders(fallbackResponse);
           }
           const patchedResponse = await neisCreatorResources.patchProviderAvailability(
             targetRequest,
@@ -749,6 +758,10 @@ export function createCloudflareStaticGateway(
             continue;
           }
         }
+      }
+      if (coverFallbackEligible && !targetRequest.signal?.aborted) {
+        const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+        return withSecurityHeaders(fallbackResponse);
       }
       throw new UpstreamExhaustedError(attempted);
     }

@@ -9,6 +9,7 @@ import {
   apiErrorMessage,
   isAbortError,
   isAppApiError,
+  notifyApiOriginSuccess,
   observeApiResponse,
   toAppApiError,
 } from "@/platform/api-error";
@@ -74,11 +75,14 @@ const client = ky.create({
     ],
     afterResponse: [
       ({ request, response }) => {
+        const pathname = new URL(request.url).pathname;
         if (
           response.status === 401
-          && !isCredentialAttemptPath(new URL(request.url).pathname)
+          && !isCredentialAttemptPath(pathname)
         ) {
           handleUnauthorizedSession();
+        } else if (response.ok) {
+          notifyApiOriginSuccess(pathname, response);
         }
       },
     ],
@@ -231,11 +235,14 @@ export async function apiFetch(
       headers,
       ...(timeoutController ? { signal: timeoutController.signal } : {}),
     });
+    const pathname = new URL(url, resolveBaseUrl()).pathname;
     if (
       response.status === 401
-      && !isCredentialAttemptPath(new URL(url, resolveBaseUrl()).pathname)
+      && !isCredentialAttemptPath(pathname)
     ) {
       handleUnauthorizedSession();
+    } else if (response.ok) {
+      notifyApiOriginSuccess(pathname, response);
     }
     // Browser responses always support clone(). Minimal fetch doubles used by tests or embedded
     // hosts may not; preserving the response contract is more important than optional observation.

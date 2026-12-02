@@ -140,4 +140,36 @@ describe("discover home snapshot helpers", () => {
     expect(englishWeekDay("목")).toBe("Thursday");
     expect(englishWeekDay("?")).toBe("?");
   });
+
+  it("prioritizes titles with verified working covers over broken KMAS covers in spotlight and shelves", () => {
+    const deadKmas = "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=dead";
+    const workingCover = "https://image-comic.pstatic.net/webtoon/1/thumb.jpg";
+    const kmasSpotlight = { ...title("kmas-spot"), coverImage: deadKmas };
+    const kmasFeatured = { ...title("kmas-feat"), coverImage: deadKmas };
+    const okRated = { ...title("ok-rated"), coverImage: workingCover };
+    const okToday = { ...title("ok-today"), coverImage: "https://img.ridicdn.net/cover/1/xxlarge" };
+    const okFree = { ...title("ok-free"), coverImage: "https://ccdn.lezhin.com/v2/comics/1/thumb.jpg" };
+
+    const snap = snapshot({
+      spotlight: kmasSpotlight,
+      featured: [kmasSpotlight, kmasFeatured],
+      topRated: [kmasFeatured, okRated],
+      todayReleases: [kmasSpotlight, okToday],
+      waitFree: [okFree],
+    });
+
+    const pick = pickDiscoverSpotlight(snap);
+    expect(pick?.lead.id).toBe("ok-rated");
+    expect(pick?.more.map((item) => item.id)).toEqual(["ok-today", "ok-free"]);
+
+    const shelves = buildDiscoverShelves(snap);
+    expect(shelves.find((shelf) => shelf.id === "weekday")?.titles.map((item) => item.id)).toEqual([
+      "ok-today",
+      "kmas-spot",
+    ]);
+    expect(shelves.find((shelf) => shelf.id === "top-rated")?.titles.map((item) => item.id)).toEqual([
+      "ok-rated",
+      "kmas-feat",
+    ]);
+  });
 });

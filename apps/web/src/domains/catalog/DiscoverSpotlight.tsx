@@ -7,7 +7,8 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Title } from "@/shared/lib/types";
 
 import { CoverImage } from "@/shared/components/cover-image";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -22,18 +23,19 @@ const STATUS_LABEL: Record<SerialStatus, readonly [string, string]> = {
   hiatus: ["휴재", "On hiatus"],
 };
 
-/** 표지를 불러오지 못했을 때 쓰는 테마 토큰 그라데이션 + 첫 글자. 작품 데이터의 임의 색은 쓰지 않는다. */
+/** 표지를 불러오지 못했을 때 쓰는 테마 토큰 그라데이션 + 에디토리얼 장르 라인아트 + 모노그램. 작품 데이터의 임의 색은 쓰지 않는다. */
 function PosterFallback({ title, className }: { readonly title: Title; readonly className?: string }) {
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T";
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "grid size-full place-items-center bg-[linear-gradient(150deg,color-mix(in_oklch,var(--color-accent)_32%,var(--color-panel)),color-mix(in_oklch,var(--color-cool)_18%,var(--color-canvas)))] font-display font-semibold text-fg/70",
+        "relative grid size-full place-items-center overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklch,var(--color-accent)_32%,var(--color-panel)),color-mix(in_oklch,var(--color-cool)_18%,var(--color-canvas)))] font-display font-semibold text-fg/70",
         className,
       )}
     >
-      {glyph}
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/20" />
+      <span className="relative">{glyph}</span>
     </span>
   );
 }
@@ -51,13 +53,14 @@ function Poster({
   readonly priority?: boolean;
   readonly zoomEnter?: boolean;
 }) {
+  const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   return (
     <span
       aria-hidden="true"
       data-ink-enter={zoomEnter ? "zoom" : undefined}
       className={cn("ink-cover ink-sheen relative block overflow-hidden border border-line bg-panel", className)}
     >
-      {title.coverImage ? (
+      {hasRenderableCover && title.coverImage ? (
         <CoverImage
           src={title.coverImage}
           alt=""

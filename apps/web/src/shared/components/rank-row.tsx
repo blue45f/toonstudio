@@ -5,11 +5,12 @@ import { AdultOverlay } from "./adult-overlay";
 import { PlatformTags } from "./availability";
 import { CountUp } from "./count-up";
 import { CoverImage } from "./cover-image";
+import { EditorialCoverMotif } from "./editorial-cover-motif";
 import { ScoreBreakdown } from "./score-breakdown";
 import { GenreChip } from "./ui/chip";
 import { RatingInline } from "./ui/stars";
 
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { useT } from "@/shared/lib/i18n";
 import { type RankedTitle, type RankAxis } from "@/shared/lib/ranking";
@@ -21,10 +22,21 @@ import Link from "@/shared/navigation/router-link";
 export function MiniPoster({
   title,
   className,
+  priority = false,
 }: {
-  title: { title: string; cover: [string, string]; type: string; coverImage?: string; ageRating?: string };
+  title: { title: string; cover: [string, string]; type: string; genres?: readonly string[]; coverImage?: string; ageRating?: string };
   className?: string;
+  priority?: boolean;
 }) {
+  const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
+  const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || title.title.charAt(0) || "W";
+  const miniFallback = (
+    <span aria-hidden="true" className="relative grid size-full place-items-center overflow-hidden">
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-[oklch(0.96_0.01_85/0.25)]" />
+      <span className="relative">{glyph}</span>
+    </span>
+  );
+
   return (
     <span
       className={cn(
@@ -36,21 +48,22 @@ export function MiniPoster({
         background: `linear-gradient(145deg, color-mix(in oklch, ${title.cover[0]} 88%, oklch(0.24 0.012 66)), color-mix(in oklch, ${title.cover[1]} 82%, oklch(0.15 0.008 70)))`,
       }}
     >
-      {title.coverImage ? (
+      {hasRenderableCover && title.coverImage ? (
         <CoverImage
           src={title.coverImage}
           alt=""
-          fallback={title.title.charAt(0)}
+          priority={priority}
+          fallback={miniFallback}
           srcSet={coverStandardSrcSet(title.coverImage)}
           sizes="3.5rem"
           className="absolute inset-0 size-full object-cover contrast-[1.03] saturate-[1.04]"
         />
       ) : (
-        <span aria-hidden="true" className="relative">{title.title.charAt(0)}</span>
+        miniFallback
       )}
       <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,oklch(0.13_0.012_70/0.62),transparent_58%)]" />
       <span className="pointer-events-none absolute inset-x-1.5 top-1.5 h-px bg-[oklch(0.95_0.01_85/0.24)]" />
-      {title.ageRating === "19" && <AdultOverlay compact />}
+      {title.ageRating === "19" && <AdultOverlay compact hasCover={hasRenderableCover} />}
     </span>
   );
 }
@@ -156,7 +169,11 @@ export const RankRow = memo(function RankRow({
         </button>
 
         <Link href={`/title/${title.slug}`} className="w-8 sm:w-10" aria-label={`${title.title} 작품 상세`}>
-          <MiniPoster title={title} className="w-8 transition-transform group-hover/row:scale-105 sm:w-10" />
+          <MiniPoster
+            title={title}
+            priority={entryIndex !== undefined && entryIndex < 6}
+            className="w-8 transition-transform group-hover/row:scale-105 sm:w-10"
+          />
         </Link>
 
         <Link href={`/title/${title.slug}`} className="min-w-0 flex-1">

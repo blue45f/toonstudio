@@ -2,7 +2,11 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COVER_LOAD_TIMEOUT_MS, CoverImage } from "./cover-image";
+import {
+  COVER_LOAD_TIMEOUT_MS,
+  COVER_TRANSIENT_RETRY_DELAY_MS,
+  CoverImage,
+} from "./cover-image";
 import { COVER_GRID_SIZES, coverGridPriority, resolveCoverSizes } from "./cover-image-sizing";
 
 vi.mock("@/platform/environment/use-app-config", () => ({
@@ -114,6 +118,166 @@ describe("CoverImage (F-B13-1)", () => {
     });
     expect(screen.queryByAltText("테스트 표지")).toBeNull();
     expect(screen.getByText("폴백 표지")).toBeTruthy();
+  });
+
+  it("영구 만료된 KMAS 첨부 URL은 <img>를 마운트하지 않고 즉시 폴백을 표시한다", () => {
+    mockImageState({ complete: false, naturalWidth: 0 });
+    render(
+      <CoverImage
+        src="https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=58ff2761"
+        alt="KMAS 표지"
+        fallback={<span>에디토리얼 폴백</span>}
+      />,
+    );
+    expect(screen.queryByAltText("KMAS 표지")).toBeNull();
+    expect(screen.getByText("에디토리얼 폴백")).toBeTruthy();
+  });
+
+  it("프록시 표지(/api/cover)가 일시 503으로 실패하면 1회 백오프 재시도 후 성공 시 표시한다", () => {
+    vi.useFakeTimers();
+    mockImageState({ complete: false, naturalWidth: 0 });
+    const proxyOriginSrc = "https://image-comic.pstatic.net/webtoon/1/cover.jpg";
+    render(
+      <CoverImage
+        src={proxyOriginSrc}
+        srcSet={`${proxyOriginSrc} 320w`}
+        alt="프록시 표지"
+        fallback={<span>폴백 표지</span>}
+      />,
+    );
+
+    const firstImg = screen.getByAltText("프록시 표지");
+    expect(firstImg.getAttribute("src")).toBe(
+      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg",
+    );
+
+    // 1차 실패: 백오프 대기 중 깨진 <img>를 숨기고 폴백만 표시한다.
+    fireEvent.error(firstImg);
+    expect(screen.queryByAltText("프록시 표지")).toBeNull();
+    expect(screen.getByText("폴백 표지")).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
+    });
+
+    const retriedImg = screen.getByAltText("프록시 표지");
+    expect(retriedImg.getAttribute("src")).toBe(
+      "/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fwebtoon%2F1%2Fcover.jpg&retry=1",
+    );
+    expect(retriedImg.getAttribute("srcset")).toContain("&retry=1 320w");
+
+    fireEvent.load(retriedImg);
+    expect(retriedImg.className).not.toContain("opacity-0");
+    expect(screen.queryByText("폴백 표지")).toBeNull();
+  });
+
+  it("프록시 표지 1회 재시도도 실패하면 영구 폴백으로 전환한다", () => {
+    vi.useFakeTimers();
+    mockImageState({ complete: false, naturalWidth: 0 });
+    render(
+      <CoverImage
+        src="https://image-comic.pstatic.net/webtoon/2/cover.jpg"
+        alt="프록시 재실패"
+        fallback={<span>폴백 표지</span>}
+      />,
+    );
+
+    fireEvent.error(screen.getByAltText("프록시 재실패"));
+    act(() => {
+      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS);
+    });
+
+    const retriedImg = screen.getByAltText("프록시 재실패");
+    fireEvent.error(retriedImg);
+    expect(screen.queryByAltText("프록시 재실패")).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(COVER_TRANSIENT_RETRY_DELAY_MS * 3);
+    });
+    expect(screen.queryByAltText("프록시 재실패")).toBeNull();
+    expect(screen.getByText("폴백 표지")).toBeTruthy();
+  });
+
+  it("lazy 표지는 뷰포트 진입(IntersectionObserver) 전에는 12초 상한으로 영구 실패하지 않는다", () => {
+    vi.useFakeTimers();
+    mockImageState({ complete: false, naturalWidth: 0 });
+    let intersectionCallback: IntersectionObserverCallback | null = null;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    class MockIntersectionObserver implements IntersectionObserver {
+      readonly root = null;
+      readonly rootMargin = "300px 0px";
+      readonly scrollMargin = "0px";
+      readonly thresholds = [0];
+      constructor(callback: IntersectionObserverCallback) {
+        intersectionCallback = callback;
+      }
+      observe = observe;
+      unobserve = vi.fn();
+      disconnect = disconnect;
+      takeRecords = () => [];
+    }
+    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+    try {
+      renderCover();
+      expect(observe).toHaveBeenCalledTimes(1);
+
+      // 뷰포트 밖에서 30초가 지나도 lazy <img>가 제거되지 않는다.
+      act(() => {
+        vi.advanceTimersByTime(COVER_LOAD_TIMEOUT_MS * 3);
+      });
+      expect(screen.getByAltText("테스트 표지")).toBeTruthy();
+
+      // 뷰포트에 들어온 뒤 상한 시간이 지나면 그제야 실패로 전환한다.
+      act(() => {
+        intersectionCallback?.(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      act(() => {
+        vi.advanceTimersByTime(COVER_LOAD_TIMEOUT_MS + 1);
+      });
+      expect(screen.queryByAltText("테스트 표지")).toBeNull();
+      expect(screen.getByText("폴백 표지")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("상한 만료 시점에 이미지가 이미 디코딩 완료됐으면 실패 대신 성공으로 확정한다", () => {
+    vi.useFakeTimers();
+    let complete = false;
+    let naturalWidth = 0;
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockImplementation(() => complete);
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockImplementation(() => naturalWidth);
+
+    renderCover();
+    complete = true;
+    naturalWidth = 320;
+    act(() => {
+      vi.advanceTimersByTime(COVER_LOAD_TIMEOUT_MS + 1);
+    });
+    const img = screen.getByAltText("테스트 표지");
+    expect(img.className).not.toContain("opacity-0");
+    expect(screen.queryByText("폴백 표지")).toBeNull();
+  });
+
+  it("src가 바뀌면 이전 실패·로드 상태를 초기화하고 새 표지를 다시 로드한다", () => {
+    mockImageState({ complete: false, naturalWidth: 0 });
+    const { rerender } = render(
+      <CoverImage src="https://example.com/first.jpg" alt="표지" fallback={<span>폴백</span>} />,
+    );
+    fireEvent.error(screen.getByAltText("표지"));
+    expect(screen.queryByAltText("표지")).toBeNull();
+
+    rerender(
+      <CoverImage src="https://example.com/second.jpg" alt="표지" fallback={<span>폴백</span>} />,
+    );
+    const nextImg = screen.getByAltText("표지");
+    expect(nextImg.getAttribute("src")).toBe("https://example.com/second.jpg");
+    fireEvent.load(nextImg);
+    expect(screen.queryByText("폴백")).toBeNull();
   });
 });
 

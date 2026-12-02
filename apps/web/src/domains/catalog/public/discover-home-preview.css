@@ -80,6 +80,51 @@
   font-weight: 770;
 }
 
+.discover-home-cover-fallback--editorial {
+  overflow: hidden;
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-accent)) 18%, var(--color-panel)),
+    color-mix(in oklch, var(--color-cool, var(--color-accent)) 12%, var(--color-canvas))
+  );
+}
+
+.discover-home-cover-motif {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: color-mix(in oklch, var(--color-fg) 22%, transparent);
+}
+
+.discover-home-cover-editorial-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.discover-home-cover-genre {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in oklch, var(--color-fg) 20%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-canvas) 62%, transparent);
+  color: var(--color-fg-2);
+  font-size: 0.68rem;
+  font-weight: 620;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+.discover-home-cover-monogram {
+  font-size: clamp(1.45rem, 3.2vw, 2.55rem);
+  font-weight: 760;
+  line-height: 1;
+  color: color-mix(in oklch, var(--color-fg) 84%, transparent);
+}
+
 .discover-home-story-copy {
   display: flex;
   flex-wrap: wrap;

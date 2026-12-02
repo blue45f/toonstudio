@@ -302,3 +302,25 @@ it("공식 읽기는 전체 행, 보조 행동은 같은 트랙이며 목적 메
   expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["회차", "작품 소개", "리뷰", "더 보기"]);
   expect(screen.getByText(makeTitle().synopsis, { selector: "p" }).getAttribute("aria-hidden")).toBe("true");
 });
+
+describe("TitleDetailHero — 깨진 KMAS 표지 및 블러 배경 오류 방어", () => {
+  it("만료된 KMAS 첨부 표지는 블러 배경 <img>를 렌더링하지 않는다", () => {
+    const { container } = renderHero(makeTitle({
+      coverImage: "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=dead",
+    }));
+    expect(container.querySelector(".title-detail-stage-backdrop")).toBeNull();
+    expect(container.querySelector(".title-detail-stage-backdrop-img")).toBeNull();
+  });
+
+  it("블러 배경 이미지 로드에 실패하면 onError에서 배경 레이어를 즉시 숨긴다", () => {
+    const { container } = renderHero(makeTitle({
+      coverImage: "https://image-comic.pstatic.net/webtoon/1/cover.jpg",
+    }));
+    const backdropImg = container.querySelector(".title-detail-stage-backdrop-img");
+    expect(backdropImg).not.toBeNull();
+    expect(backdropImg?.getAttribute("src")).toContain("/api/cover?u=");
+
+    fireEvent.error(backdropImg!);
+    expect(container.querySelector(".title-detail-stage-backdrop")).toBeNull();
+  });
+});

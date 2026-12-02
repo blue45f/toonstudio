@@ -15,7 +15,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { buildWeeklyIcs, downloadIcs, titleToWeeklyIcsEvent } from "@/shared/lib/ics";
 import { useSavedTitleIds } from "@/shared/lib/store";
@@ -96,7 +96,7 @@ function CalendarCoverTile({
           background: `linear-gradient(145deg, color-mix(in oklch, ${coverFrom} 82%, var(--color-panel)), color-mix(in oklch, ${coverTo} 78%, var(--color-canvas)))`,
         }}
       >
-        {title.coverImage ? (
+        {isRenderableCoverUrl(title.coverImage) ? (
           <CoverImage
             src={title.coverImage}
             alt=""
@@ -121,7 +121,7 @@ function CalendarCoverTile({
         >
           {String(index + 1).padStart(2, "0")}
         </span>
-        {title.ageRating === "19" ? <AdultOverlay compact hasCover={Boolean(title.coverImage)} /> : null}
+        {title.ageRating === "19" ? <AdultOverlay compact hasCover={isRenderableCoverUrl(title.coverImage)} /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-0.5">
         <span className="line-clamp-2 text-xs font-medium leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">

@@ -1,7 +1,7 @@
 import "./title-detail-purpose-layout.css";
 
 import { ArrowRight, ArrowUpRight, BookOpen, Bookmark, BookmarkCheck, Star } from "lucide-react";
-import { useRef, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { Title } from "@/shared/lib/types";
@@ -12,7 +12,7 @@ import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 import { useTitleTrustSeal } from "./use-title-trust-seal";
 import { ReaderTrustSealBadge } from "@/shared/components/ReaderTrustSealBadge";
 import { TitlePoster } from "@/shared/components/title-poster";
-import { proxiedCoverSrc } from "@/shared/lib/cover-proxy";
+import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -99,7 +99,11 @@ export function TitleDetailHero({
   const externalGuide = resolveExternalPlatformGuide(title.availability, { availabilityVisible: showAvailability });
   const official = externalGuide.primary;
   const officialPlatformName = official ? PLATFORMS[official.platformId]?.name ?? official.platformId : null;
-  const showBlurredBackdrop = Boolean(title.coverImage && title.ageRating !== "19");
+  const backdropCoverSrc = isRenderableCoverUrl(title.coverImage) ? title.coverImage : null;
+  const [failedBackdropSrc, setFailedBackdropSrc] = useState<string | null>(null);
+  const showBlurredBackdrop = Boolean(
+    backdropCoverSrc && title.ageRating !== "19" && failedBackdropSrc !== backdropCoverSrc,
+  );
   const trustSeal = useTitleTrustSeal(title.slug, title.title);
 
   const handleSaveToggle = () => {
@@ -117,13 +121,14 @@ export function TitleDetailHero({
   return (
     <section aria-label={bi("작품 소개", "About this title")} className="title-detail-hero">
       <div className="title-detail-hero-stage">
-        {showBlurredBackdrop && title.coverImage ? (
+        {showBlurredBackdrop && backdropCoverSrc ? (
           <div aria-hidden="true" className="title-detail-stage-backdrop">
             <img
-              src={proxiedCoverSrc(title.coverImage)}
+              src={proxiedCoverSrc(backdropCoverSrc)}
               alt=""
               loading="eager"
               decoding="async"
+              onError={() => setFailedBackdropSrc(backdropCoverSrc)}
               className="title-detail-stage-backdrop-img"
             />
             <span className="title-detail-stage-backdrop-scrim" />

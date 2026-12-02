@@ -1,8 +1,9 @@
 import { AdultOverlay } from "./adult-overlay";
 import { CoverImage } from "./cover-image";
 import { COVER_GRID_SIZES, COVER_HERO_SIZES } from "./cover-image-sizing";
+import { EditorialCoverMotif } from "./editorial-cover-motif";
 
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useT } from "@/shared/lib/i18n";
 
 import type { Title } from "@/shared/lib/types";
@@ -52,17 +53,23 @@ export function TitlePoster({
   const s = SIZE[size];
   const [from, to] = title.cover;
   const isNovel = title.type === "webnovel";
+  const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/g, "").charAt(0) || "W";
   const glyphNode = (
-    <div
-      className={cx(
-        "absolute -right-3 top-1 select-none font-bold leading-none text-[oklch(0.96_0.01_85/0.14)] mix-blend-overlay",
-        isNovel ? "font-serif" : "font-display",
-        s.wm
-      )}
-      aria-hidden
-    >
-      {glyph}
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <EditorialCoverMotif
+        genres={title.genres}
+        className="absolute inset-0 size-full text-[oklch(0.96_0.01_85/0.24)]"
+      />
+      <div
+        className={cx(
+          "absolute -right-3 top-1 select-none font-bold leading-none text-[oklch(0.96_0.01_85/0.16)] mix-blend-overlay",
+          isNovel ? "font-serif" : "font-display",
+          s.wm
+        )}
+      >
+        {glyph}
+      </div>
     </div>
   );
 
@@ -77,7 +84,7 @@ export function TitlePoster({
         background: `linear-gradient(145deg, color-mix(in oklch, ${from} 88%, oklch(0.24 0.012 66)), color-mix(in oklch, ${to} 82%, oklch(0.15 0.008 70)))`,
       }}
     >
-      {title.coverImage && (
+      {hasRenderableCover && title.coverImage && (
         <CoverImage
           src={title.coverImage}
           alt={`${title.title} 표지`}
@@ -92,14 +99,14 @@ export function TitlePoster({
       <div
         className="absolute inset-0"
         style={{
-          background: title.coverImage
+          background: hasRenderableCover
             ? "linear-gradient(to top, oklch(0.13 0.012 70 / 0.86), oklch(0.13 0.012 70 / 0.22) 46%, oklch(0.13 0.012 70 / 0.08)), radial-gradient(120% 80% at 16% 0%, oklch(0.95 0.01 85 / 0.24), transparent 56%)"
             : "radial-gradient(120% 80% at 15% 0%, oklch(0.98 0.01 85 / 0.2), transparent 54%), linear-gradient(to top, oklch(0.13 0.012 70 / 0.82), oklch(0.13 0.012 70 / 0.2) 48%, transparent)",
         }}
       />
       <div className="noise pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-overlay" aria-hidden />
 
-      {!title.coverImage && glyphNode}
+      {!hasRenderableCover && glyphNode}
 
       <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-[linear-gradient(to_bottom,oklch(0.95_0.01_85/0.26),oklch(0.72_0.185_42/0.75),oklch(0.95_0.01_85/0.14))]" />
       <div className="pointer-events-none absolute left-3 right-3 top-3 h-px bg-[oklch(0.95_0.01_85/0.28)]" />
@@ -142,7 +149,7 @@ export function TitlePoster({
 
       {/* 19금 성인 인증 게이트 — 실제 표지 있을 때만 연령 확인 버튼(타이포 표지는 가릴 게 없어 표시만) */}
       {title.ageRating === "19" && (
-        <AdultOverlay compact={size === "sm"} hasCover={Boolean(title.coverImage)} />
+        <AdultOverlay compact={size === "sm"} hasCover={hasRenderableCover} />
       )}
     </div>
   );

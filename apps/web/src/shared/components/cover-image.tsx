@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cx } from "@/shared/lib/cx";
-import { proxiedCoverSrc, proxiedCoverSrcSet } from "@/shared/lib/cover-proxy";
+import {
+  isProxiedCoverUrl,
+  isRenderableCoverUrl,
+  proxiedCoverSrc,
+  proxiedCoverSrcSet,
+  withCoverRetryParam,
+  withCoverSrcSetRetryParam,
+} from "@/shared/lib/cover-proxy";
 import { useAppConfig } from "@/platform/environment/use-app-config";
 
 import { resolveCoverSizes } from "./cover-image-sizing";
@@ -11,12 +18,37 @@ import { resolveCoverSizes } from "./cover-image-sizing";
 // error도 없으면 실패로 보고 <img>를 걷어낸다. 단, 폴백 표시는 이 판정을 기다리지
 // 않는다 — 폴백은 첫 페인트부터 이미지 아래에 서 있고(S3-16 표지 계약), 상한은
 // 깨진 채 매달린 <img>를 정리하는 용도로만 남는다.
+// loading="lazy"(!priority) 이미지는 뷰포트 근접(IntersectionObserver 300px) 이후에만
+// 상한 타이머를 시작해, 스크롤 전 미요청 상태의 표지가 12초 뒤 영구 실패로 고착되지 않게 한다.
 export const COVER_LOAD_TIMEOUT_MS = 12_000;
+
+// 프록시(`/api/cover`) 표지가 원점 절전 해제·재시작(503) 등으로 일시 실패했을 때
+// 영구 폴백으로 내려가기 전에 1회 자동 재시도하기까지의 대기 시간(ms).
+export const COVER_TRANSIENT_RETRY_DELAY_MS = 1_200;
+export const COVER_MAX_TRANSIENT_RETRIES = 1;
+
+interface CoverLoadState {
+  readonly forSrc: string;
+  readonly loaded: boolean;
+  readonly failed: boolean;
+  readonly retryAttempt: number;
+  readonly waitingRetry: boolean;
+}
+
+function initialCoverLoadState(src: string): CoverLoadState {
+  return {
+    forSrc: src,
+    loaded: false,
+    failed: false,
+    retryAttempt: 0,
+    waitingRetry: false,
+  };
+}
 
 // 표지 <img> 래퍼 — 계약(S3-16, BLUEPRINT §6.2 (4)):
 // - 로드 전 상태는 투명한 빈 타일이 아니라 "즉시 보이는 폴백"이다. fallback은 첫
 //   페인트부터 <img> 아래에 렌더되고, 이미지가 로드되면 그 위로 페이드-인한다.
-//   실패(error·상한 초과·킬스위치)면 <img>만 걷어내고 폴백이 그대로 남는다 —
+//   실패(error·상한 초과·킬스위치·알려진 만료 URL)면 <img>만 걷어내고 폴백이 그대로 남는다 —
 //   실패 판정을 기다리는 구간이 없다.
 // - priority(LCP) 표지는 페이드 없이 즉시 표시해 LCP에 영향 없음.
 export function CoverImage({
@@ -36,48 +68,177 @@ export function CoverImage({
   sizes?: string;
   srcSet?: string;
 }) {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [state, setState] = useState<CoverLoadState>(() => initialCoverLoadState(src));
+  const [inViewForSrc, setInViewForSrc] = useState<string | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const current = state.forSrc === src ? state : initialCoverLoadState(src);
   // 표지 킬스위치(관리자) — 저작권 리스크 시 즉시 자체 타이포 커버로 대체. 로드 실패도 동일 폴백.
   // (환경변수 COVER_IMAGE_POLICY=off 는 빌드·프록시 단의 하드 킬로 병행 존재한다.)
   const { showCovers } = useAppConfig();
 
-  // 로드 상한 — src가 바뀌면 다시 잰다. 이미 끝난(loaded/failed) 표지에는 걸지 않는다.
-  useEffect(() => {
-    if (loaded || failed) return;
-    const timer = window.setTimeout(() => setFailed(true), COVER_LOAD_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [loaded, failed, src]);
+  const renderable = isRenderableCoverUrl(src);
+  const baseProxiedSrc = renderable ? proxiedCoverSrc(src) : "";
+  const canTransientRetry = isProxiedCoverUrl(baseProxiedSrc);
+  const supportsIntersectionObserver = typeof IntersectionObserver !== "undefined";
+  const timerArmed = Boolean(priority) || !supportsIntersectionObserver || inViewForSrc === src;
 
-  if (!showCovers || failed) return <>{fallback ?? null}</>;
+  // src가 바뀌면 이전 표지의 실패·로드·재시도 상태를 명시적으로 초기화한다.
+  useEffect(() => {
+    setState((prev) => (prev.forSrc === src ? prev : initialCoverLoadState(src)));
+  }, [src]);
+
+  // loading="lazy" 표지는 뷰포트(±300px)에 진입한 뒤에야 로드 상한 타이머를 시작한다.
+  useEffect(() => {
+    if (
+      !showCovers
+      || !renderable
+      || priority
+      || !supportsIntersectionObserver
+      || current.loaded
+      || current.failed
+      || current.waitingRetry
+      || inViewForSrc === src
+    ) {
+      return;
+    }
+    const node = imgRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInViewForSrc(src);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [
+    showCovers,
+    renderable,
+    priority,
+    supportsIntersectionObserver,
+    current.loaded,
+    current.failed,
+    current.waitingRetry,
+    current.retryAttempt,
+    inViewForSrc,
+    src,
+  ]);
+
+  // 일시 오류 백오프 타이머 — 대기 동안 깨진 <img>를 걷어 두고 1회 재시도한다.
+  useEffect(() => {
+    if (!current.waitingRetry) return;
+    const timer = window.setTimeout(() => {
+      setState((prev) => {
+        const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+        if (!active.waitingRetry) return active;
+        return {
+          ...active,
+          waitingRetry: false,
+          retryAttempt: active.retryAttempt + 1,
+        };
+      });
+    }, COVER_TRANSIENT_RETRY_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [current.waitingRetry, src]);
+
+  // 로드 상한 — src 또는 재시도 회차가 바뀌면 다시 잰다. lazy 표지는 뷰포트 진입 뒤에만 시작하며,
+  // 만료 직전 이미 디코딩 완료(complete && naturalWidth > 0)됐으면 실패 대신 성공으로 확정한다.
+  useEffect(() => {
+    if (
+      !showCovers
+      || !renderable
+      || !timerArmed
+      || current.loaded
+      || current.failed
+      || current.waitingRetry
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const node = imgRef.current;
+      if (node?.complete && node.naturalWidth > 0) {
+        setState((prev) => {
+          const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+          return { ...active, loaded: true, failed: false, waitingRetry: false };
+        });
+        return;
+      }
+      setState((prev) => {
+        const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+        return { ...active, failed: true, waitingRetry: false };
+      });
+    }, COVER_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    showCovers,
+    renderable,
+    timerArmed,
+    current.loaded,
+    current.failed,
+    current.waitingRetry,
+    current.retryAttempt,
+    src,
+  ]);
+
+  if (!showCovers || !renderable || current.failed) return <>{fallback ?? null}</>;
+  if (current.waitingRetry) return <>{fallback ?? null}</>;
+
+  const handleLoadFailure = () => {
+    setState((prev) => {
+      const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+      if (canTransientRetry && active.retryAttempt < COVER_MAX_TRANSIENT_RETRIES) {
+        return { ...active, loaded: false, waitingRetry: true };
+      }
+      return { ...active, loaded: false, failed: true, waitingRetry: false };
+    });
+  };
+
+  const handleLoadSuccess = () => {
+    setState((prev) => {
+      const active = prev.forSrc === src ? prev : initialCoverLoadState(src);
+      if (active.loaded) return active;
+      return { ...active, loaded: true, failed: false, waitingRetry: false };
+    });
+  };
+
+  const effectiveSrc = withCoverRetryParam(baseProxiedSrc, current.retryAttempt);
+  const effectiveSrcSet = srcSet
+    ? withCoverSrcSetRetryParam(proxiedCoverSrcSet(srcSet), current.retryAttempt)
+    : undefined;
+
   return (
     <>
       {/* 즉시 보이는 폴백 — 로드가 끝나기 전(첫 페인트 포함)에는 이미지 아래에 서 있고,
           로드 완료 시점에 걷어낸다. priority 표지도 같은 규칙이라 첫 행도 빈 타일이 없다. */}
-      {!loaded && (fallback ?? null)}
+      {!current.loaded && (fallback ?? null)}
       <img
-        src={proxiedCoverSrc(src)}
-        srcSet={srcSet ? proxiedCoverSrcSet(srcSet) : undefined}
-        sizes={resolveCoverSizes(sizes, srcSet)}
+        key={`${src}#${current.retryAttempt}`}
+        src={effectiveSrc}
+        srcSet={effectiveSrcSet}
+        sizes={resolveCoverSizes(sizes, effectiveSrcSet)}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         decoding={priority ? "sync" : "async"}
-        onError={() => setFailed(true)}
-        onLoad={() => setLoaded(true)}
+        onError={handleLoadFailure}
+        onLoad={handleLoadSuccess}
         // 캐시된 이미지는 onLoad/onError 가 핸들러 부착 전에 끝나 있을 수 있다 → 마운트 시점에
         // 이미 끝난 이미지면 결과대로 처리한다. 성공(complete + naturalWidth>0)이면 즉시 표시해
         // 투명 고착을 막고, 실패(complete 인데 naturalWidth=0)면 깨진 이미지 아이콘 대신 폴백으로
         // 보낸다 — 실패를 loaded 로 처리하면 깨진 표지가 그대로 남는다(F-B13-1).
         ref={(node) => {
+          imgRef.current = node;
           if (!node?.complete) return;
-          if (node.naturalWidth > 0) setLoaded(true);
-          else setFailed(true);
+          if (node.naturalWidth > 0) handleLoadSuccess();
+          else handleLoadFailure();
         }}
         className={cx(
           className,
           !priority && "transition-opacity duration-300 ease-[var(--ink-ease)] motion-reduce:transition-none",
-          !priority && !loaded && "opacity-0"
+          !priority && !current.loaded && "opacity-0"
         )}
       />
     </>

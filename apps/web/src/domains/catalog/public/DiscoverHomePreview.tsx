@@ -5,7 +5,8 @@ import { lazy, Suspense, useState } from "react";
 
 import { useApiResource } from "@/platform/use-api-resource";
 import { CoverImage } from "@/shared/components/cover-image";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
@@ -14,6 +15,7 @@ import {
   DISCOVER_HOME_SNAPSHOT_URL,
   DISCOVER_HUB_HREF,
   buildDiscoverShelves,
+  hasWorkingCoverImage,
   pickDiscoverSpotlight,
   type DiscoverHomeSnapshot,
 } from "../discover-home";
@@ -28,7 +30,19 @@ const coverSizes = "(max-width: 744px) calc(50vw - 24px), min(calc(33vw - 25px),
 function HomeStoryCard({ title }: { readonly title: Title }) {
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T";
   const restricted = title.ageRating === "19";
-  const fallback = <span className="discover-home-cover-fallback">{restricted ? "19+" : glyph}</span>;
+  const hasRenderableCover = !restricted && isRenderableCoverUrl(title.coverImage);
+  const primaryGenre = Array.isArray(title.genres) ? title.genres[0] : undefined;
+  const fallback = restricted ? (
+    <span className="discover-home-cover-fallback">19+</span>
+  ) : (
+    <span className="discover-home-cover-fallback discover-home-cover-fallback--editorial">
+      <EditorialCoverMotif genres={title.genres} className="discover-home-cover-motif" />
+      <span className="discover-home-cover-editorial-inner">
+        {primaryGenre ? <span className="discover-home-cover-genre">{primaryGenre}</span> : null}
+        <span className="discover-home-cover-monogram">{glyph}</span>
+      </span>
+    </span>
+  );
   return (
     <li>
       <Link
@@ -37,7 +51,7 @@ function HomeStoryCard({ title }: { readonly title: Title }) {
         className="discover-home-story"
       >
         <span className="discover-home-cover" aria-hidden={!restricted}>
-          {title.coverImage && !restricted ? (
+          {hasRenderableCover && title.coverImage ? (
             <CoverImage
               src={title.coverImage}
               alt=""
@@ -67,12 +81,35 @@ export function DiscoverHomePreview() {
   );
   const snapshot = home.data;
   const spotlight = snapshot ? pickDiscoverSpotlight(snapshot) : null;
-  const weekday = snapshot ? buildDiscoverShelves(snapshot).find((shelf) => shelf.id === "weekday") : undefined;
+  const shelves = snapshot ? buildDiscoverShelves(snapshot) : [];
+  const weekday = shelves.find((shelf) => shelf.id === "weekday");
+  const primaryCandidates = [
+    ...(spotlight ? [spotlight.lead, ...spotlight.more] : []),
+    ...(weekday?.titles ?? []),
+  ];
+  const expandedCoverCandidates = [
+    ...primaryCandidates,
+    ...(snapshot?.featured ?? []),
+    ...(snapshot?.topRated ?? []),
+    ...(snapshot?.waitFree ?? []),
+    ...(snapshot?.newest ?? []),
+  ];
   const titles: Title[] = [];
-  for (const title of [...(spotlight ? [spotlight.lead, ...spotlight.more] : []), ...(weekday?.titles ?? [])]) {
+  const appendUnique = (candidate: Title) => {
+    if (titles.length >= cardLimit) return;
+    if (!candidate.slug?.trim() || titles.some((item) => item.id === candidate.id || item.slug === candidate.slug)) return;
+    titles.push(candidate);
+  };
+  // 1순위: 성인 가림이 없고 검증된 정상 표지가 있는 작품으로 홈 미리보기 3장을 채운다.
+  for (const title of expandedCoverCandidates) {
     if (titles.length >= cardLimit) break;
-    if (!title.slug?.trim() || titles.some((item) => item.id === title.id || item.slug === title.slug)) continue;
-    titles.push(title);
+    if (title.ageRating === "19" || !hasWorkingCoverImage(title)) continue;
+    appendUnique(title);
+  }
+  // 2순위: 정상 표지 작품이 부족한 스냅샷에서는 기존 스포트라이트·요일 후보로 보충한다.
+  for (const title of primaryCandidates) {
+    if (titles.length >= cardLimit) break;
+    appendUnique(title);
   }
   if (!home.loading && titles.length === 0) return null;
 
