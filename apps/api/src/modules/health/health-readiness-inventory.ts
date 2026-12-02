@@ -141,6 +141,7 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "education_lti_launch",
   "education_lti_platform",
   "education_lti_resource_link",
+  "education_portfolio_export",
   "education_submission",
   "fan_post",
   "fan_post_like",

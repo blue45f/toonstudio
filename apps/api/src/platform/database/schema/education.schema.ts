@@ -11,6 +11,7 @@ import {
 import { sql } from "drizzle-orm";
 
 import { users } from "./auth.schema";
+import { bytea } from "./common.schema";
 
 /** 기관 종류 — 웹 교육 허브(EducationHubPage)의 분류와 같다. */
 export type EducationInstitutionKind =
@@ -427,6 +428,14 @@ export const educationGrades = pgTable(
   ],
 );
 
+export type EducationPortfolioExportKind = "personal" | "class";
+
+export type EducationPortfolioExportStatus =
+  | "pending"
+  | "ready"
+  | "failed"
+  | "expired";
+
 /**
  * 기관 일괄 이용권 장부.
  *
@@ -641,70 +650,34 @@ export const educationLtiLaunches = pgTable(
   ],
 );
 
-/**
- * 기관별 Canvas LMS 연결.
- *
- * 기관 소유자가 Canvas 도메인과 API 토큰을 등록하면 반 강사가 채점
- * 피드백을 Canvas 과제 제출에 코멘트로 보낼 수 있다. API 토큰은
- * 평문이 아니라 AES-256-GCM 봉투(education-canvas-crypto.ts)로
- * 저장한다. 기관당 연결 1개이며, 다시 등록하면 토큰·도메인을 갱신한다.
- */
+/** 기관별 Canvas LMS 연결 (API 토큰은 AES-256-GCM 봉투 저장). */
 export const educationCanvasConnections = pgTable(
   "education_canvas_connection",
   {
     id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-    institutionId: text("institutionId")
-      .notNull()
-      .references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    institutionId: text("institutionId").notNull().references(() => educationInstitutions.id, { onDelete: "cascade" }),
     canvasBaseUrl: text("canvasBaseUrl").notNull(),
     apiTokenEncrypted: text("apiTokenEncrypted").notNull(),
     status: text("status").$type<EducationCanvasConnectionStatus>().notNull().default("active"),
-    createdBy: text("createdBy")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdBy: text("createdBy").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("uq_education_canvas_connection_institution").on(
-      table.institutionId,
-    ),
-    index("idx_education_canvas_connection_institution").on(
-      table.institutionId,
-    ),
-    check(
-      "education_canvas_connection_status_check",
-      sql`${table.status} in ('active', 'disabled')`,
-    ),
-    check(
-      "education_canvas_connection_url_check",
-      sql`${table.canvasBaseUrl} ~ '^https://[^/?#]+$'`,
-    ),
+    uniqueIndex("uq_education_canvas_connection_institution").on(table.institutionId),
+    index("idx_education_canvas_connection_institution").on(table.institutionId),
+    check("education_canvas_connection_status_check", sql`${table.status} in ('active', 'disabled')`),
+    check("education_canvas_connection_url_check", sql`${table.canvasBaseUrl} ~ '^https://[^/?#]+$'`),
   ],
 );
 
-/**
- * Canvas 피드백 전송 기록.
- *
- * 채점 1건(gradeId)과 피드백 내용 해시(feedbackHash)마다 전송 성공
- * 기록은 최대 1건이다(부분 unique 인덱스로 같은 내용 중복 전송을
- * 막는다). 실패 기록은 재전송을 막지 않는다. Canvas가 돌려준 코멘트
- * 식별자는 canvasCommentId에 남긴다.
- */
+/** Canvas 피드백 전송 기록 (채점+내용 해시별 성공 1건 부분 unique). */
 export const educationCanvasFeedbackDeliveries = pgTable(
   "education_canvas_feedback_delivery",
   {
     id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-    gradeId: text("gradeId")
-      .notNull()
-      .references(() => educationGrades.id, { onDelete: "cascade" }),
-    submissionId: text("submissionId")
-      .notNull()
-      .references(() => educationSubmissions.id, { onDelete: "cascade" }),
+    gradeId: text("gradeId").notNull().references(() => educationGrades.id, { onDelete: "cascade" }),
+    submissionId: text("submissionId").notNull().references(() => educationSubmissions.id, { onDelete: "cascade" }),
     canvasCourseId: text("canvasCourseId").notNull(),
     canvasAssignmentId: text("canvasAssignmentId").notNull(),
     canvasUserId: text("canvasUserId").notNull(),
@@ -712,26 +685,54 @@ export const educationCanvasFeedbackDeliveries = pgTable(
     status: text("status").$type<EducationCanvasFeedbackDeliveryStatus>().notNull().default("sent"),
     canvasCommentId: text("canvasCommentId"),
     errorMessage: text("errorMessage").notNull().default(""),
-    attemptedAt: timestamp("attemptedAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    attemptedAt: timestamp("attemptedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sentAt", { mode: "date", withTimezone: true }),
-    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex("uq_education_canvas_delivery_sent_content")
-      .on(table.gradeId, table.feedbackHash)
-      .where(sql`${table.status} = 'sent'`),
+    uniqueIndex("uq_education_canvas_delivery_sent_content").on(table.gradeId, table.feedbackHash).where(sql`${table.status} = 'sent'`),
     index("idx_education_canvas_delivery_submission").on(table.submissionId),
     index("idx_education_canvas_delivery_grade").on(table.gradeId),
+    check("education_canvas_feedback_delivery_status_check", sql`${table.status} in ('sent', 'failed')`),
+  ],
+);
+
+/** 포트폴리오 내보내기 작업 1건 (personal/class ZIP bytea, 24시간 기한). */
+export const educationPortfolioExports = pgTable(
+  "education_portfolio_export",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    classId: text("classId").notNull().references(() => educationClasses.id, { onDelete: "cascade" }),
+    studentId: text("studentId").references(() => users.id, { onDelete: "cascade" }),
+    requestedBy: text("requestedBy").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<EducationPortfolioExportKind>().notNull(),
+    assignmentIds: jsonb("assignmentIds").$type<readonly string[] | null>(),
+    fromWeek: integer("fromWeek"),
+    toWeek: integer("toWeek"),
+    status: text("status").$type<EducationPortfolioExportStatus>().notNull().default("pending"),
+    fileSha256: text("fileSha256"),
+    fileSizeBytes: integer("fileSizeBytes"),
+    fileBytes: bytea("fileBytes"),
+    error: text("error").notNull().default(""),
+    expiresAt: timestamp("expiresAt", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_education_portfolio_export_class_created").on(table.classId, table.createdAt),
+    index("idx_education_portfolio_export_requested_by").on(table.requestedBy),
+    check("education_portfolio_export_kind_check", sql`${table.kind} in ('personal', 'class')`),
+    check("education_portfolio_export_status_check", sql`${table.status} in ('pending', 'ready', 'failed', 'expired')`),
+    check("education_portfolio_export_personal_student_check", sql`${table.kind} <> 'personal' or ${table.studentId} is not null`),
     check(
-      "education_canvas_feedback_delivery_status_check",
-      sql`${table.status} in ('sent', 'failed')`,
+      "education_portfolio_export_week_check",
+      sql`(${table.fromWeek} is null or (${table.fromWeek} >= 1 and ${table.fromWeek} <= 24)) and (${table.toWeek} is null or (${table.toWeek} >= 1 and ${table.toWeek} <= 24)) and (${table.fromWeek} is null or ${table.toWeek} is null or ${table.fromWeek} <= ${table.toWeek})`,
+    ),
+    check("education_portfolio_export_file_check", sql`${table.fileSizeBytes} is null or ${table.fileSizeBytes} >= 0`),
+    check(
+      "education_portfolio_export_ready_file_check",
+      sql`${table.status} <> 'ready' or (${table.fileBytes} is not null and ${table.fileSha256} is not null and ${table.fileSizeBytes} is not null and ${table.expiresAt} is not null)`,
     ),
   ],
 );
