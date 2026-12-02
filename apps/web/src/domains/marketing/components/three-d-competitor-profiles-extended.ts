@@ -335,7 +335,7 @@ export const THREE_D_EXTENDED_PROFILES: readonly ThreeDServiceProfile[] = [
       posingMotion: a(3, "현재: 전신 IK·24종 손 스탬프 / 목표: 풀바디 `.vrma` 40종·2인 1탭 스냅", "Current: Full-body IK & 24 hand stamps / Target: 40 `.vrma` & duo snaps"),
       ltLineart: a(4, "현재: 6패스 LT + 로컬 HLR SVG / 목표: 편집형 벡터 LT 테이퍼링 고도화", "Current: 6-pass LT + local HLR SVG / Target: enhanced editable vector LT"),
       hairBodySculpt: a(2, "현재: 경량 8종 스컬프·다이렉트 CAD / 목표: 가닥 헤어·화풍 체형 슬라이더", "Current: 8 lite sculpt brushes & direct CAD / Target: strand hair & sliders"),
-      cameraForeshortening: a(4, "현재: 12종 웹툰 카메라·2D 투시자 동기화 / 목표: 부위별 극단 강원근", "Current: 12 webtoon cameras & 2D ruler sync / Target: comic foreshortening"),
+      cameraForeshortening: a(4, "현재: 14종 웹툰 연출 카메라·2D 투시자 동기화 / 목표: 부위별 극단 강원근", "Current: 14 webtoon cameras & 2D ruler sync / Target: comic foreshortening"),
       lightingNpr: a(4, "현재: 6패스 툰/하프톤 + 3D↔2D 광원·림라이트 색온도 동기화", "Current: 6-pass toon/halftone + 3D-to-2D light & Kelvin rimlight sync"),
       ai3dGen: a(2, "사용자 런타임 외부 호출 없음 — Tripo/Meshy MCP는 내부 오프라인 공장 전용", "No live end-user external API calls — Tripo/Meshy MCP are offline factory only"),
       webLightweight: a(5, "현재: 무설치 브라우저 실행 + OPFS 로컬 정본 / 목표: KTX2/Meshopt 일괄 전환", "Current: Zero-install browser + OPFS local / Target: full KTX2/Meshopt"),
