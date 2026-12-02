@@ -13,12 +13,13 @@ use std::process::{Command, ExitCode};
 use std::time::Instant;
 
 use studio_native_gpu_npu_bridge::{
-    decode_ipc_packet, encode_ipc_packet, format_host_probe_descriptor,
-    negotiate_native_bridge_session, parse_host_probe_descriptor, BridgeError, FrameBudgetDecision,
-    FrameLatencyBudgetGuard, GpuVendor, GraphicsBackend, HostHardwareProbe, HostOs, IpcFramePacket,
-    IpcPacketKind, LowLatencyKind, NativeBridgeSessionPlan, NpuBackend, SharedMemoryHandleMeta,
-    UpscalerKind, ZeroCopyTransport, FLAG_FALLBACK_WEBGPU, FLAG_ZERO_COPY_SHM, IPC_HEADER_BYTES,
-    IPC_MAX_PAYLOAD_BYTES, IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
+    active_simd_backend_name, decode_ipc_packet, detect_host_cpu_isa, encode_ipc_packet,
+    format_host_probe_descriptor, negotiate_native_bridge_session, parse_host_probe_descriptor,
+    BridgeError, FrameBudgetDecision, FrameLatencyBudgetGuard, GpuVendor, GraphicsBackend,
+    HostHardwareProbe, HostOs, IpcFramePacket, IpcPacketKind, LowLatencyKind,
+    NativeBridgeSessionPlan, NpuBackend, SharedMemoryHandleMeta, UpscalerKind, ZeroCopyTransport,
+    FLAG_FALLBACK_WEBGPU, FLAG_ZERO_COPY_SHM, IPC_HEADER_BYTES, IPC_MAX_PAYLOAD_BYTES,
+    IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
 };
 
 const MAX_FRAMED_PACKET_BYTES: usize = IPC_HEADER_BYTES + IPC_MAX_PAYLOAD_BYTES + IPC_TRAILER_BYTES;
@@ -247,9 +248,12 @@ fn format_probe_host_json(probe: &HostHardwareProbe, plan: &NativeBridgeSessionP
         .map(|r| format!("\"{}\"", escape_json_str(r)))
         .unwrap_or_else(|| String::from("null"));
     let descriptor = format_host_probe_descriptor(probe);
+    let cpu_isa = detect_host_cpu_isa();
+    let simd_backend = active_simd_backend_name();
     format!(
         concat!(
             "{{\"protocol_version\":{},\"host_os\":\"{}\",\"rust_os\":\"{}\",\"host_arch\":\"{}\",",
+            "\"cpu_isa\":{},\"simd_compositor_backend\":\"{}\",",
             "\"probe\":{{\"os\":\"{}\",\"vendor\":\"{}\",\"device_name\":\"{}\",\"driver_version\":\"{}\",",
             "\"vram_mb\":{},\"unified_memory\":{},\"target_fps\":{},\"descriptor\":\"{}\"}},",
             "\"plan\":{{\"vendor\":\"{}\",\"os\":\"{}\",\"backend\":\"{}\",\"upscaler\":\"{}\",",
@@ -259,7 +263,8 @@ fn format_probe_host_json(probe: &HostHardwareProbe, plan: &NativeBridgeSessionP
             "\"session_fingerprint\":{},\"fallback_reason\":{}}}}}"
         ),
         IPC_PROTOCOL_VERSION, escape_json_str(host_platform_label()), escape_json_str(env::consts::OS),
-        escape_json_str(env::consts::ARCH), escape_json_str(probe.os.as_str()), escape_json_str(probe.vendor.as_str()),
+        escape_json_str(env::consts::ARCH), cpu_isa.to_json(), escape_json_str(simd_backend),
+        escape_json_str(probe.os.as_str()), escape_json_str(probe.vendor.as_str()),
         escape_json_str(&probe.device_name), escape_json_str(&probe.driver_version), probe.vram_mb,
         probe.unified_memory, probe.target_fps, escape_json_str(&descriptor), escape_json_str(plan.vendor.as_str()),
         escape_json_str(plan.os.as_str()), escape_json_str(backend_wire_name(plan.graphics_backend)),

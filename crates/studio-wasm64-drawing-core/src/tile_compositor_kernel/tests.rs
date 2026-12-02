@@ -461,3 +461,45 @@ fn arena_plan_rejects_invalid_watermarks_dimensions_and_tiny_budget() {
     })
     .is_err());
 }
+
+#[test]
+fn simd_compositor_matches_scalar_bit_exact_across_all_12_modes_and_edge_cases() {
+    let mut seed = 0x9E37_79B9u32;
+    let mut next_u8 = || -> u8 {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 24) as u8
+    };
+
+    for width in [1usize, 3, 4, 7, 8, 9, 15, 16, 33, 64] {
+        let mut dst_init = vec![[0u8; 4]; width];
+        let mut src = vec![[0u8; 4]; width];
+        for i in 0..width {
+            dst_init[i] = [next_u8(), next_u8(), next_u8(), next_u8()];
+            src[i] = [next_u8(), next_u8(), next_u8(), next_u8()];
+        }
+        // 강제 경계 케이스(투명·완전불투명·극단 채널) 주입
+        if width >= 4 {
+            dst_init[0] = [0, 0, 0, 0];
+            src[0] = [255, 128, 0, 0];
+            dst_init[1] = [255, 128, 64, 255];
+            src[1] = [0, 255, 128, 255];
+            dst_init[2] = [1, 254, 127, 1];
+            src[2] = [254, 1, 128, 1];
+            dst_init[3] = [0, 255, 128, 255];
+            src[3] = [255, 0, 127, 128];
+        }
+
+        for mode in TileBlendMode::ALL {
+            for opacity in [1u8, 128, 204, 255] {
+                let mut simd_dst = dst_init.clone();
+                let mut scalar_dst = dst_init.clone();
+                simd::composite_span_simd(&mut simd_dst, &src, mode, opacity);
+                simd::composite_span_scalar(&mut scalar_dst, &src, mode, opacity);
+                assert_eq!(
+                    simd_dst, scalar_dst,
+                    "0-diff 위반: mode={mode:?}, opacity={opacity}, width={width}"
+                );
+            }
+        }
+    }
+}

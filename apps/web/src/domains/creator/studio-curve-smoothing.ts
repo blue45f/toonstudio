@@ -37,7 +37,7 @@
  *    "이웃들이 암시하는" 값을 지나가 anchor 도 다른 점들과 똑같이 단조적으로 움직인다.
  */
 
-import { nodeEditPointCount, pointAt } from "./studio-node-edit";
+import { nodeEditPointCount } from "./studio-node-edit";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -159,9 +159,10 @@ export function findSmoothWindow(
   let lo = anchor;
   let acc = 0;
   while (lo > 0) {
-    const a = pointAt(points, lo)!;
-    const b = pointAt(points, lo - 1)!;
-    const seg = Math.hypot(a.x - b.x, a.y - b.y);
+    const seg = Math.hypot(
+      points[lo * 2]! - points[(lo - 1) * 2]!,
+      points[lo * 2 + 1]! - points[(lo - 1) * 2 + 1]!
+    );
     if (acc + seg > radius) break;
     acc += seg;
     lo--;
@@ -170,9 +171,10 @@ export function findSmoothWindow(
   let hi = anchor;
   acc = 0;
   while (hi < n - 1) {
-    const a = pointAt(points, hi)!;
-    const b = pointAt(points, hi + 1)!;
-    const seg = Math.hypot(a.x - b.x, a.y - b.y);
+    const seg = Math.hypot(
+      points[hi * 2]! - points[(hi + 1) * 2]!,
+      points[hi * 2 + 1]! - points[(hi + 1) * 2 + 1]!
+    );
     if (acc + seg > radius) break;
     acc += seg;
     hi++;
@@ -226,26 +228,6 @@ function selectControlPointIndices(lo: number, hi: number, anchorIndex: number):
   return [lo, ...dedup, hi];
 }
 
-/**
- * idx(창 내부의 원본 인덱스)를 목표 곡선 파라미터 u 로 변환한다 — keyIndices 의 두 인접 원소
- * 사이에서 idx 의 상대 위치를 선형 보간한다(호길이가 아니라 인덱스 비례라 완전한 등호길이
- * 파라미터는 아니지만, "단순화" 목적의 스무딩에는 충분하고 결정적이다). keyIndices[0]=lo,
- * keyIndices.at(-1)=hi 이므로 idx=lo→u=0, idx=hi→u=keyIndices.length-1 이 정확히 보장된다.
- */
-function paramForIndex(idx: number, keyIndices: readonly number[]): number {
-  const m = keyIndices.length;
-  if (m <= 1) return 0;
-  for (let k = 0; k < m - 1; k++) {
-    const a = keyIndices[k]!;
-    const b = keyIndices[k + 1]!;
-    if (idx >= a && idx <= b) {
-      const span = b - a;
-      return span === 0 ? k : k + (idx - a) / span;
-    }
-  }
-  return idx < keyIndices[0]! ? 0 : m - 1;
-}
-
 // ---------------------------------------------------------------------------
 // 메인 진입점
 // ---------------------------------------------------------------------------
@@ -280,14 +262,55 @@ export function smoothPointsAroundIndex(
   if (hi - lo + 1 < NODE_SMOOTH_MIN_WINDOW_POINTS) return out;
 
   const keyIndices = selectControlPointIndices(lo, hi, anchorIndex);
-  const controlPoints = keyIndices.map((idx) => pointAt(points, idx)!);
+  const m = keyIndices.length;
+  if (m === 1) {
+    const k0 = keyIndices[0]! * 2;
+    const tx = points[k0]!;
+    const ty = points[k0 + 1]!;
+    for (let idx = lo; idx <= hi; idx++) {
+      const off = idx * 2;
+      const ox = points[off]!;
+      const oy = points[off + 1]!;
+      out[off] = ox + (tx - ox) * s;
+      out[off + 1] = oy + (ty - oy) * s;
+    }
+    return out;
+  }
 
+  // 단조 세그먼트 커서 + 평탄 좌표 직접 읽기로 O(W) 시간·중간 객체 할당 0회를 달성한다.
+  let seg = 0;
   for (let idx = lo; idx <= hi; idx++) {
-    const orig = pointAt(points, idx)!;
-    const u = paramForIndex(idx, keyIndices);
-    const target = evaluateCatmullRomChain(controlPoints, u);
-    out[idx * 2] = orig.x + (target.x - orig.x) * s;
-    out[idx * 2 + 1] = orig.y + (target.y - orig.y) * s;
+    while (seg < m - 2 && idx > keyIndices[seg + 1]!) {
+      seg += 1;
+    }
+    const a = keyIndices[seg]!;
+    const b = keyIndices[seg + 1]!;
+    const span = b - a;
+    const t = span === 0 ? 0 : (idx - a) / span;
+    const t2 = t * t;
+    const t3 = t2 * t;
+
+    const k1 = a * 2;
+    const k2 = b * 2;
+    const k0 = (seg > 0 ? keyIndices[seg - 1]! : a) * 2;
+    const k3 = (seg + 2 < m ? keyIndices[seg + 2]! : b) * 2;
+
+    const tx = catmullRom1D(points[k0]!, points[k1]!, points[k2]!, points[k3]!, t, t2, t3);
+    const ty = catmullRom1D(
+      points[k0 + 1]!,
+      points[k1 + 1]!,
+      points[k2 + 1]!,
+      points[k3 + 1]!,
+      t,
+      t2,
+      t3
+    );
+
+    const off = idx * 2;
+    const ox = points[off]!;
+    const oy = points[off + 1]!;
+    out[off] = ox + (tx - ox) * s;
+    out[off + 1] = oy + (ty - oy) * s;
   }
 
   return out;

@@ -5,6 +5,7 @@
 //! - 외부 `crates.io` 의존성 없이 표준 라이브러리(`std`)만으로 동작하여 오프라인·재현 가능 빌드를 보장한다.
 //! - 모든 공개 함수는 panic 대신 `Result<T, DrawingCoreError>` 또는 안정적인 FFI 오류 코드를 반환한다.
 
+#![cfg_attr(target_arch = "wasm64", feature(simd_wasm64))]
 #![deny(unsafe_code)]
 
 use std::error::Error;

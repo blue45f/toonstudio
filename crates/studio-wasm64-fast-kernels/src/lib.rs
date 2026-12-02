@@ -22,6 +22,7 @@ mod free_list_validation;
 pub mod extra_kernels;
 pub mod kernels;
 pub mod extended_kernels;
+pub mod simd_compositor;
 
 pub use extra_kernels::{
     atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,
@@ -34,6 +35,10 @@ pub use extended_kernels::{
     foley_biquad_friction_block, photo_sketch_extract_lines, wet_paper_capillary_step,
     xpbd_cloth_distance_step, FOLEY_DEFAULT_SEED, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
     PHOTO_SKETCH_MAX_RADIUS, XPBD_MAX_ITERATIONS,
+};
+pub use simd_compositor::{
+    composite_rgba_fixed_simd, composite_rgba_premul_scalar, eval_catmull_rom_batch_simd,
+    stamp_soft_dab_rgba_simd, FastBlendMode,
 };
 
 /// FFI ABI 버전 번호.
@@ -121,15 +126,16 @@ pub mod wasm_ffi {
     use core::slice;
 
     use crate::{
-        atrous_denoise_step_rgba, count_to_i32, ffi_range_valid, foley_biquad_friction_block,
+        atrous_denoise_step_rgba, composite_rgba_fixed_simd, count_to_i32,
+        eval_catmull_rom_batch_simd, ffi_range_valid, foley_biquad_friction_block,
         hairline_dark_ridge_binarize_u8, map_kernel_error, meijster_edt2d_sq_f32,
         oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit, photo_sketch_extract_lines,
-        ranges_overlap, sdf_gap_close_flood_fill_u8, subink_antibleed_dilate_u8,
-        wet_paper_capillary_step, xpbd_cloth_distance_step, OilBristleConfig,
-        FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES, FAST_KERNELS_EXT_CAPABILITIES,
-        FAST_KERNELS_WAVE2_CAPABILITIES, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER,
-        FFI_ERR_NULL_OR_ALIAS, FFI_ERR_OUT_OF_BOUNDS, FOLEY_MAX_SAMPLES, FOLEY_STATE_LEN,
-        WASM_ALLOC_ALIGN,
+        ranges_overlap, sdf_gap_close_flood_fill_u8, stamp_soft_dab_rgba_simd,
+        subink_antibleed_dilate_u8, wet_paper_capillary_step, xpbd_cloth_distance_step,
+        FastBlendMode, OilBristleConfig, FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES,
+        FAST_KERNELS_EXT_CAPABILITIES, FAST_KERNELS_WAVE2_CAPABILITIES, FFI_ERR_INVALID_DIMENSIONS,
+        FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS, FFI_ERR_OUT_OF_BOUNDS, FOLEY_MAX_SAMPLES,
+        FOLEY_STATE_LEN, WASM_ALLOC_ALIGN,
     };
 
     /// ABI 버전(`1`)을 반환한다.
@@ -1012,6 +1018,164 @@ pub mod wasm_ffi {
             sample_rate,
         ) {
             Ok(rendered) => count_to_i32(rendered),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 12. 고정소수점 SIMD 프리멀티플라이드 RGBA8 레이어 합성 FFI 진입점.
+    ///
+    /// # Safety
+    /// `dst_rgba_ptr`와 `src_rgba_ptr`는 각각 `pixel_count * 4`바이트의 유효 비중첩 메모리여야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn toonstudio_composite_rgba_fixed_simd(
+        dst_rgba_ptr: *mut u8,
+        src_rgba_ptr: *const u8,
+        pixel_count: u32,
+        blend_mode: u32,
+        opacity_u8: u32,
+    ) -> i32 {
+        if dst_rgba_ptr.is_null() || src_rgba_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(mode) = FastBlendMode::from_u32(blend_mode) else {
+            return FFI_ERR_INVALID_PARAMETER;
+        };
+        if opacity_u8 > 255 {
+            return FFI_ERR_INVALID_PARAMETER;
+        }
+        let Some(byte_len) = (pixel_count as usize).checked_mul(4) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if byte_len == 0 {
+            return 0;
+        }
+        if !ffi_range_valid(dst_rgba_ptr as usize, byte_len)
+            || !ffi_range_valid(src_rgba_ptr as usize, byte_len)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(dst_rgba_ptr as usize, byte_len, src_rgba_ptr as usize, byte_len) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/오버플로/선형 메모리 경계/비중첩을 위에서 검증했다.
+        let (dst, src) = unsafe {
+            (
+                slice::from_raw_parts_mut(dst_rgba_ptr, byte_len),
+                slice::from_raw_parts(src_rgba_ptr, byte_len),
+            )
+        };
+        match composite_rgba_fixed_simd(dst, src, mode, opacity_u8 as u8) {
+            Ok(n) => count_to_i32(n),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 13. Zero-GC 방사형 소프트 브러시 스탬프 SIMD FFI 진입점.
+    ///
+    /// # Safety
+    /// `canvas_ptr`는 `width * height * 4`바이트의 유효 쓰기 가능 메모리여야 한다.
+    #[no_mangle]
+    #[allow(clippy::too_many_arguments)]
+    pub unsafe extern "C" fn toonstudio_stamp_soft_dab_rgba_simd(
+        canvas_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        cx: f32,
+        cy: f32,
+        radius_px: f32,
+        hardness: f32,
+        rgba_packed: u32,
+    ) -> i32 {
+        if canvas_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(byte_len) = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|p| p.checked_mul(4))
+        else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if byte_len == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if !ffi_range_valid(canvas_ptr as usize, byte_len) {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        // SAFETY: null/오버플로/선형 메모리 경계를 위에서 검증했다.
+        let canvas = unsafe { slice::from_raw_parts_mut(canvas_ptr, byte_len) };
+        match stamp_soft_dab_rgba_simd(
+            canvas,
+            width,
+            height,
+            cx,
+            cy,
+            radius_px,
+            hardness,
+            rgba_packed.to_le_bytes(),
+        ) {
+            Ok(n) => count_to_i32(n),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 14. Zero-GC 4-와이드 SIMD Catmull-Rom 배치 평가 FFI 진입점.
+    ///
+    /// # Safety
+    /// `control_xy_ptr`는 `point_count * 2`개 `f32`, `out_xy_ptr`는
+    /// `((point_count - 1) * steps_per_segment + 1) * 2`개 `f32`의 정렬 비중첩 메모리여야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn toonstudio_eval_catmull_rom_batch_simd(
+        control_xy_ptr: *const f32,
+        point_count: u32,
+        steps_per_segment: u32,
+        out_xy_ptr: *mut f32,
+    ) -> i32 {
+        if control_xy_ptr.is_null() || out_xy_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let align = mem::align_of::<f32>();
+        if !(control_xy_ptr as usize).is_multiple_of(align)
+            || !(out_xy_ptr as usize).is_multiple_of(align)
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let pts = point_count as usize;
+        let steps = steps_per_segment as usize;
+        if pts < 2 || steps == 0 {
+            return FFI_ERR_INVALID_PARAMETER;
+        }
+        let Some(in_len) = pts.checked_mul(2) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(out_pts) = (pts - 1).checked_mul(steps).and_then(|n| n.checked_add(1)) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(out_len) = out_pts.checked_mul(2) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(in_bytes) = in_len.checked_mul(mem::size_of::<f32>()) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(out_bytes) = out_len.checked_mul(mem::size_of::<f32>()) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if !ffi_range_valid(control_xy_ptr as usize, in_bytes)
+            || !ffi_range_valid(out_xy_ptr as usize, out_bytes)
+        {
+            return FFI_ERR_OUT_OF_BOUNDS;
+        }
+        if ranges_overlap(control_xy_ptr as usize, in_bytes, out_xy_ptr as usize, out_bytes) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/정렬/오버플로/선형 메모리 경계/비중첩을 위에서 검증했다.
+        let (control, out) = unsafe {
+            (
+                slice::from_raw_parts(control_xy_ptr, in_len),
+                slice::from_raw_parts_mut(out_xy_ptr, out_len),
+            )
+        };
+        match eval_catmull_rom_batch_simd(control, steps_per_segment, out) {
+            Ok(n) => count_to_i32(n),
             Err(err) => map_kernel_error(err),
         }
     }

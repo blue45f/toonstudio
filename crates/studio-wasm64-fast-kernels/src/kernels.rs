@@ -538,41 +538,33 @@ pub fn pack_bc1_tile_rgba_to_64bit(
             } else {
                 let (r0, g0, b0) = unpack_rgb565(c0);
                 let (r1, g1, b1) = unpack_rgb565(c1);
-                let pal_r = [
-                    r0,
-                    r1,
-                    (2 * r0 + r1 + 1) / 3,
-                    (r0 + 2 * r1 + 1) / 3,
-                ];
-                let pal_g = [
-                    g0,
-                    g1,
-                    (2 * g0 + g1 + 1) / 3,
-                    (g0 + 2 * g1 + 1) / 3,
-                ];
-                let pal_b = [
-                    b0,
-                    b1,
-                    (2 * b0 + b1 + 1) / 3,
-                    (b0 + 2 * b1 + 1) / 3,
-                ];
+                let [p0r, p1r, p2r, p3r] = [r0, r1, (2 * r0 + r1 + 1) / 3, (r0 + 2 * r1 + 1) / 3];
+                let [p0g, p1g, p2g, p3g] = [g0, g1, (2 * g0 + g1 + 1) / 3, (g0 + 2 * g1 + 1) / 3];
+                let [p0b, p1b, p2b, p3b] = [b0, b1, (2 * b0 + b1 + 1) / 3, (b0 + 2 * b1 + 1) / 3];
 
                 let mut packed: u32 = 0;
                 for i in 0..16 {
                     let r = br[i];
                     let g = bg[i];
                     let b = bb[i];
+
+                    let d0 = (r - p0r) * (r - p0r) + (g - p0g) * (g - p0g) + (b - p0b) * (b - p0b);
+                    let d1 = (r - p1r) * (r - p1r) + (g - p1g) * (g - p1g) + (b - p1b) * (b - p1b);
+                    let d2 = (r - p2r) * (r - p2r) + (g - p2g) * (g - p2g) + (b - p2b) * (b - p2b);
+                    let d3 = (r - p3r) * (r - p3r) + (g - p3g) * (g - p3g) + (b - p3b) * (b - p3b);
+
                     let mut best_k: u32 = 0;
-                    let mut best_d = i32::MAX;
-                    for k in 0..4 {
-                        let dr = r - pal_r[k];
-                        let dg = g - pal_g[k];
-                        let db = b - pal_b[k];
-                        let d = dr * dr + dg * dg + db * db;
-                        if d < best_d {
-                            best_d = d;
-                            best_k = k as u32;
-                        }
+                    let mut best_d = d0;
+                    if d1 < best_d {
+                        best_d = d1;
+                        best_k = 1;
+                    }
+                    if d2 < best_d {
+                        best_d = d2;
+                        best_k = 2;
+                    }
+                    if d3 < best_d {
+                        best_k = 3;
                     }
                     packed |= best_k << (i * 2);
                 }
@@ -707,6 +699,7 @@ pub fn oil_bristle_stamp_accumulate_rgba(
         let src_g = (load_g_q8 >> 8).clamp(0, 255);
         let src_b = (load_b_q8 >> 8).clamp(0, 255);
         let mix_w = (pickup_q8 * wet_q8) >> 8;
+        let alpha_scale = brush_a * wet_q8;
 
         let mut sample_r: i64 = 0;
         let mut sample_g: i64 = 0;
@@ -716,7 +709,11 @@ pub fn oil_bristle_stamp_accumulate_rgba(
         for py in min_y..=max_y {
             let dy_q4 = (py << 4) + 8 - cy_q4;
             let dy_sq = i64::from(dy_q4) * i64::from(dy_q4);
+            if dy_sq >= r_sq_q8 {
+                continue;
+            }
             let row_off = (py as usize) * (w as usize);
+            let dy_norm = dy_q4 * norm_y;
 
             for px in min_x..=max_x {
                 let dx_q4 = (px << 4) + 8 - cx_q4;
@@ -730,13 +727,13 @@ pub fn oil_bristle_stamp_accumulate_rgba(
                 let soft_q8 = (falloff_q8 * falloff_q8) >> 8;
                 let shaped_q8 = soft_q8 + (((falloff_q8 - soft_q8) * hardness_q8) >> 8);
 
-                let cross = (dx_q4 * norm_x + dy_q4 * norm_y).abs();
+                let cross = (dx_q4 * norm_x + dy_norm).abs();
                 let wave = ((cross * bristle_count) >> 6) & 31;
                 let tri = if wave < 16 { wave } else { 31 - wave };
                 let bristle_q8 = 160 + tri * 6;
 
                 let alpha_mid = (((shaped_q8 * bristle_q8) >> 8) * pressure_q8) >> 8;
-                let alpha = ((alpha_mid * brush_a * wet_q8) >> 16).clamp(0, 255);
+                let alpha = ((alpha_mid * alpha_scale) >> 16).clamp(0, 255);
                 if alpha <= 0 {
                     continue;
                 }
@@ -768,9 +765,11 @@ pub fn oil_bristle_stamp_accumulate_rgba(
                 let out_a = (alpha + ((dst_a * inv_a + 127) / 255)).clamp(1, 255);
                 let denom = out_a * 255;
                 let half = denom >> 1;
-                let out_r = ((eff_r * alpha * 255 + dst_r * dst_a * inv_a + half) / denom).clamp(0, 255);
-                let out_g = ((eff_g * alpha * 255 + dst_g * dst_a * inv_a + half) / denom).clamp(0, 255);
-                let out_b = ((eff_b * alpha * 255 + dst_b * dst_a * inv_a + half) / denom).clamp(0, 255);
+                let src_w = alpha * 255;
+                let dst_w = dst_a * inv_a;
+                let out_r = ((eff_r * src_w + dst_r * dst_w + half) / denom).clamp(0, 255);
+                let out_g = ((eff_g * src_w + dst_g * dst_w + half) / denom).clamp(0, 255);
+                let out_b = ((eff_b * src_w + dst_b * dst_w + half) / denom).clamp(0, 255);
 
                 canvas_rgba[off] = out_r as u8;
                 canvas_rgba[off + 1] = out_g as u8;

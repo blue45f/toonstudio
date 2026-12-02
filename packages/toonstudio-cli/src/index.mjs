@@ -8,6 +8,13 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  COMPANION_MCP_CLIENT_TARGETS,
+  generateCompanionBundleConfig,
+  probeLocalCompanionCapabilities,
+  resolveNativeBridgeBinaryPath,
+  runCompanionCommand,
+} from "./commands/companion.mjs";
 import { runDoctorCommand, runDoctorChecks } from "./commands/doctor.mjs";
 import {
   DEFAULT_BRIDGE_PORT,
@@ -44,6 +51,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   rights-check [폴더]      rights-bom.json 상업 연재 출고 권리 검증 (차단 시 종료 코드 2)
   mcp                      Claude·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 JSON 출력
   gpu-pair                 로컬 PC GPU·Ollama 점검, 페어링 링크 발급 및 루프백 브리지(--serve)
+  companion                올인원 로컬 컴패니언(ISA·GPU·Ollama·MCP·Native Bridge) 진단 및 번들 설정 생성
   doctor                   Node 런타임·프로젝트·Rights BOM·MCP·API 연결 종합 진단
 
 공통 옵션:
@@ -102,6 +110,8 @@ export async function runCli(argv = [], options = {}) {
       return runMcpCommand(rest, io);
     case "gpu-pair":
       return runGpuPairCommand(rest, io);
+    case "companion":
+      return runCompanionCommand(rest, io);
     case "doctor":
       return runDoctorCommand(rest, io);
     default:
@@ -114,6 +124,7 @@ export {
   PROJECT_TEMPLATES,
   PLATFORM_SPECS,
   MCP_CLIENTS,
+  COMPANION_MCP_CLIENT_TARGETS,
   initProject,
   planCutSafeSlices,
   analyzeSliceInput,
@@ -129,6 +140,9 @@ export {
   isAllowedBridgeOrigin,
   DEFAULT_BRIDGE_PORT,
   DEFAULT_OLLAMA_BASE_URL,
+  probeLocalCompanionCapabilities,
+  generateCompanionBundleConfig,
+  resolveNativeBridgeBinaryPath,
   runDoctorChecks,
   parseImageDimensionsFromBuffer,
   inspectImageFileHeader,

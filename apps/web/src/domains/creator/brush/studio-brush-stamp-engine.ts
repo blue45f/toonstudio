@@ -839,6 +839,7 @@ function drawRoundDab(
 /**
  * 이전 점 → 새 점 구간을 스탬프 간격으로 걸으며 dab 을 찍는다(증분의 핵심 단위).
  * 호출 측이 context 의 save/restore 와 좌표 변환을 소유한다.
+ * 핫패스 GC 부하를 제거하기 위해 dab 객체나 세그먼트 클로저를 할당하지 않고 직접 스트리밍한다.
  */
 export function walkStampSegment(
   context: CanvasRenderingContext2D,
@@ -849,23 +850,24 @@ export function walkStampSegment(
   pressure: number,
   maximumDabs = STUDIO_STAMP_BRUSH_MAX_DABS
 ): void {
-  walkStampSegmentPlan(style, state, x, y, pressure, normalizedDabLimit(maximumDabs), (dab) => {
-    drawDab(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
-  });
+  walkStampSegmentCore(style, state, x, y, pressure, normalizedDabLimit(maximumDabs), context, null);
 }
 
 /**
- * 이전 점→새 점을 걷는 순수 계획 코어. Canvas 증분 렌더와 SVG 내보내기가 이 함수를
- * 공유하므로 잔여 간격·잉크 속도 감쇠·지터 인덱스가 장치와 무관하게 동일하다.
+ * 이전 점→새 점을 걷는 단일 계획·스트리밍 코어.
+ * - `drawContext !== null`: 객체·클로저 할당 0회로 즉시 `drawDab` 스트리밍(라이브 오버레이·커밋 재생).
+ * - `dabsOut !== null`: SVG 내보내기·결정적 플래너용 `StudioStampBrushDab` 객체 배열에 기록.
+ * 세 경로가 동일한 수학·잔여 간격·지터 시드를 공유하므로 증분/재생/SVG 픽셀 동일성 계약이 유지된다.
  */
-function walkStampSegmentPlan(
+function walkStampSegmentCore(
   style: StudioStampBrushStyle,
   state: StudioStampWalkerState,
   x: number,
   y: number,
   pressure: number,
   maximumDabs: number,
-  emit: (dab: StudioStampBrushDab) => void
+  drawContext: CanvasRenderingContext2D | null,
+  dabsOut: StudioStampBrushDab[] | null
 ): void {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   const safePressure = normalizedPressure(pressure);
@@ -874,43 +876,39 @@ function walkStampSegmentPlan(
   const distance = Math.hypot(dx, dy);
   if (!Number.isFinite(distance) || distance <= 0) return;
   const normalizedSpeed = style.kind === "ink" ? distance / Math.max(1, style.size) : 0;
-  
+
   const isStrokeDirection = style.tipRotation === "stroke-direction";
   const isRandomJitter = style.tipRotation === "random-jitter";
   const strokeAngle = isStrokeDirection ? Math.atan2(dy, dx) : 0;
   const tipRotationJitter = style.tipRotationJitter ?? 0;
 
-  // Per-DAB, not per-segment: the deposit follows the interpolated pressure `p` below, so this can
-  // no longer be hoisted out of the loop. It was hoisted, which is why a cc0 preset's recorded
-  // opaque/opaque_multiply pressure curve could not reach a pixel on this path even after the
-  // dot planner started honouring it.
   const strokeOpacity = clamp01(style.opacity);
-  const alphaAt = (dabPressure: number): number =>
-    stampFlowAlpha(style, stampFlowPressureScale(style, dabPressure)) * strokeOpacity;
+  const spacingRatio = style.spacingRatio ?? STAMP_SPACING_RATIO[style.kind];
   const paperGrain = style.paperGrain ?? null;
   const cc0Dynamics = style.mypaintCc0Dynamics ?? null;
+  const inkDepletion = style.inkDepletion;
+  const ellipticalRatio =
+    cc0Dynamics?.ellipticalRatio && cc0Dynamics.ellipticalRatio > 1
+      ? cc0Dynamics.ellipticalRatio
+      : 0;
+  const ellipticalAngleRad =
+    ellipticalRatio > 0 ? ((cc0Dynamics?.ellipticalAngleDegrees ?? 0) * Math.PI) / 180 : 0;
+
   let travelled = state.residual;
-  const spacingOf = (p: number): number =>
-    Math.max(0.5, pressureRadius(style, p) * 2 * (style.spacingRatio ?? STAMP_SPACING_RATIO[style.kind]));
   // 의도적 변경(2026-07-23 스트로크 렌더 품질 감사): 시작 도트(index 0)를 이미 소비한 fresh
   // walker(stampIndex > 0, residual 0)는 t=0에서 시작점 위에 dab을 한 번 더 찍지 않는다.
-  // 기존에는 도트와 같은 좌표에 중복 dab이 얹혀 반투명 브러시(airbrush/watercolor/저불투명
-  // ink)의 획 머리가 본문보다 진해졌다. GPU 잉크 플래너(legacy·V2·V3)는 모두 "시작 도트 후
-  // 한 간격 뒤 첫 dab" 규약이며, 이 코어는 라이브 오버레이·커밋 재생·SVG 내보내기가 공유하므로
-  // 세 경로의 증분/재생 픽셀 동일성 계약은 그대로 유지된다. 도트 없이 워커만 시작한 호출
-  // (stampIndex === 0)은 기존처럼 t=0 dab을 찍는다.
   if (travelled === 0 && state.stampIndex > 0) {
-    travelled = spacingOf(state.lastPressure);
+    travelled = Math.max(0.5, pressureRadius(style, state.lastPressure) * 2 * spacingRatio);
   }
   while (travelled <= distance && state.stampIndex < maximumDabs) {
     const t = distance === 0 ? 0 : travelled / distance;
     let px = state.lastX + dx * t;
     let py = state.lastY + dy * t;
     const p = state.lastPressure + (safePressure - state.lastPressure) * t;
-    let radius = pressureRadius(style, p) * studioStampInkSpeedFactor(style, normalizedSpeed, state.stampIndex);
-    // CC0 MyPaint 산란/반경 지터(옵트인) — offset/radius_by_random 의 결정적 재현.
-    // stampJitter(stampIndex) 시드만 쓰므로 증분·재생·SVG 가 같은 배치를 공유하고,
-    // 필드가 없는 브러시는 이 블록을 건너뛰어 계획이 비트 단위로 같다.
+    const baseRadius = pressureRadius(style, p);
+    const spacing = Math.max(0.5, baseRadius * 2 * spacingRatio);
+    let radius = baseRadius * studioStampInkSpeedFactor(style, normalizedSpeed, state.stampIndex);
+
     if (cc0Dynamics) {
       const scatterAmount = Math.max(
         0,
@@ -924,41 +922,45 @@ function walkStampSegmentPlan(
         radius *= Math.exp((stampJitter(state.stampIndex, 97) - 0.5) * cc0Dynamics.radiusJitter);
       }
     }
-    
-    let tipRotationRadians: number | undefined;
-    if (isStrokeDirection) {
-      tipRotationRadians = strokeAngle;
-    } else if (isRandomJitter) {
-      tipRotationRadians = (stampJitter(state.stampIndex, 101) - 0.5) * tipRotationJitter;
-    }
 
     let currentCharge = 1;
-    if (style.inkDepletion) {
-      const { initialCharge, drainRate, minimumFlow } = style.inkDepletion;
-      const spacing = spacingOf(p);
-      currentCharge = Math.max(minimumFlow, initialCharge - state.stampIndex * spacing * drainRate);
+    if (inkDepletion) {
+      currentCharge = Math.max(
+        inkDepletion.minimumFlow,
+        inkDepletion.initialCharge - state.stampIndex * spacing * inkDepletion.drainRate,
+      );
     }
-    const dabAlpha = alphaAt(p) * currentCharge;
+    const dabAlpha =
+      stampFlowAlpha(style, stampFlowPressureScale(style, p)) * strokeOpacity * currentCharge;
+    const finalAlpha = paperGrain
+      ? clamp01(dabAlpha * stampPaperDepositScale(paperGrain, px, py, p))
+      : dabAlpha;
 
-    emit({
-      x: px,
-      y: py,
-      radius,
-      // 납작 촉은 stampDotPlan 과 같은 규약으로 실린다 — 시작 도트만 타원이고 본문은 원인
-      // 상태가 되지 않도록 두 경로가 같은 필드를 낸다.
-      ...(cc0Dynamics?.ellipticalRatio && cc0Dynamics.ellipticalRatio > 1
-        ? { radiusY: radius / cc0Dynamics.ellipticalRatio, angleRadians: (cc0Dynamics.ellipticalAngleDegrees ?? 0) * Math.PI / 180 }
-        : {}),
-      ...(tipRotationRadians !== undefined ? { tipRotationRadians } : {}),
-      // 종이 스테이션 샘플: 핀된 레인만 dab 위치의 W7 peak-catch 침착을 곱한다. 저필압은
-      // 봉우리만 받아 이빨이 드러나고, 고필압은 골까지 잠겨 스케일이 1로 수렴한다.
-      alpha: paperGrain
-        ? clamp01(dabAlpha * stampPaperDepositScale(paperGrain, px, py, p))
-        : dabAlpha,
-      index: state.stampIndex,
-    });
+    if (drawContext !== null) {
+      drawDab(drawContext, style, px, py, radius, finalAlpha, state.stampIndex);
+    }
+    if (dabsOut !== null) {
+      let tipRotationRadians: number | undefined;
+      if (isStrokeDirection) {
+        tipRotationRadians = strokeAngle;
+      } else if (isRandomJitter) {
+        tipRotationRadians = (stampJitter(state.stampIndex, 101) - 0.5) * tipRotationJitter;
+      }
+      dabsOut.push({
+        x: px,
+        y: py,
+        radius,
+        ...(ellipticalRatio > 0
+          ? { radiusY: radius / ellipticalRatio, angleRadians: ellipticalAngleRad }
+          : {}),
+        ...(tipRotationRadians !== undefined ? { tipRotationRadians } : {}),
+        alpha: finalAlpha,
+        index: state.stampIndex,
+      });
+    }
+
     state.stampIndex += 1;
-    travelled += spacingOf(p);
+    travelled += spacing;
   }
   state.residual = state.stampIndex >= maximumDabs ? 0 : travelled - distance;
   state.lastX = x;
@@ -1001,17 +1003,18 @@ export function planStudioStampBrushDabs(
     stampDotPlan(style, points[0]!, points[1]!, pressureAt(0), 0),
   ];
   if (total === 1) return dabs;
-  const state = beginStampWalker(points[0]!, points[1]!, pressureAt(0));
+  const state = beginStampWalker(points[0]!, points[1]!, normalizedPressure(pressures?.[0]));
   state.stampIndex = 1;
   for (let index = 1; index < total; index += 1) {
-    walkStampSegmentPlan(
+    walkStampSegmentCore(
       style,
       state,
       points[index * 2]!,
       points[index * 2 + 1]!,
-      pressureAt(index),
+      normalizedPressure(pressures?.[index]),
       limit,
-      (dab) => dabs.push(dab)
+      null,
+      dabs
     );
     if (state.stampIndex >= limit) break;
   }
@@ -1040,8 +1043,7 @@ export function drawStampStroke(
   pressures: readonly number[] | undefined,
   maximumDabs = STUDIO_STAMP_BRUSH_MAX_DABS
 ): void {
-  // Canvas 재생은 긴 획에서도 배열을 추가 할당하지 않고 스트리밍한다. planner와 같은
-  // walkStampSegmentPlan 코어를 쓰므로 출력 규약은 동일하다.
+  // Canvas 재생은 긴 획에서도 dab 객체나 클로저를 추가 할당하지 않고 스트리밍한다.
   const limit = normalizedDabLimit(maximumDabs);
   if (limit === 0) return;
   let total = 0;
@@ -1050,20 +1052,21 @@ export function drawStampStroke(
     total += 1;
   }
   if (total === 0) return;
-  const pressureAt = (index: number): number => normalizedPressure(pressures?.[index]);
-  stampStrokeDot(context, style, points[0]!, points[1]!, pressureAt(0));
+  const p0 = normalizedPressure(pressures?.[0]);
+  stampStrokeDot(context, style, points[0]!, points[1]!, p0);
   if (total === 1) return;
-  const state = beginStampWalker(points[0]!, points[1]!, pressureAt(0));
+  const state = beginStampWalker(points[0]!, points[1]!, p0);
   state.stampIndex = 1;
   for (let index = 1; index < total; index += 1) {
-    walkStampSegment(
-      context,
+    walkStampSegmentCore(
       style,
       state,
       points[index * 2]!,
       points[index * 2 + 1]!,
-      pressureAt(index),
-      limit
+      normalizedPressure(pressures?.[index]),
+      limit,
+      context,
+      null
     );
     if (state.stampIndex >= limit) break;
   }
