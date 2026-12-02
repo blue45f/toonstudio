@@ -609,3 +609,53 @@ export function saveEducationPortfolioFile(
     setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 }
+
+export interface EducationCanvasRubricMapping {
+  readonly id: string;
+  readonly institutionId: string;
+  readonly canvasCourseId: string;
+  readonly canvasAssignmentId: string;
+  readonly axis: string;
+  readonly criterionId: string;
+  readonly pointsPossible: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export async function fetchEducationCanvasRubricMappings(
+  institutionId: string,
+  canvasCourseId: string,
+  canvasAssignmentId: string,
+): Promise<{ mappings: readonly EducationCanvasRubricMapping[] }> {
+  const params = new URLSearchParams({ canvasCourseId, canvasAssignmentId });
+  return api.get<{ mappings: readonly EducationCanvasRubricMapping[] }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-rubric-mappings?${params.toString()}`,
+  );
+}
+
+export async function setEducationCanvasRubricMappings(
+  institutionId: string,
+  input: {
+    canvasCourseId: string;
+    canvasAssignmentId: string;
+    mappings: readonly {
+      axis: string;
+      criterionId: string;
+      pointsPossible?: number;
+    }[];
+  },
+): Promise<{ mappings: readonly EducationCanvasRubricMapping[] }> {
+  return api.post<{ mappings: readonly EducationCanvasRubricMapping[] }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-rubric-mappings`,
+    input,
+  );
+}
+
+export async function deleteEducationCanvasRubricMapping(
+  institutionId: string,
+  mappingId: string,
+): Promise<{ deleted: boolean }> {
+  return api.delete<{ deleted: boolean }>(
+    `/education/institutions/${encodeURIComponent(institutionId)}/canvas-rubric-mappings/${encodeURIComponent(mappingId)}`,
+  );
+}
