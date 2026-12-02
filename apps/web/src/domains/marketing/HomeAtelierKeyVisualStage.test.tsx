@@ -50,6 +50,12 @@ describe("HomeAtelierKeyVisualStage — 4계층 아틀리에 무대 3모드 전�
     expect(figure.getAttribute("data-atelier-stage-mode")).toBe("worlds");
     expect(within(figure).getAllByRole("img")).toHaveLength(1);
 
+    fireEvent.click(within(figure).getByRole("button", { name: "모션 릴" }));
+    expect(figure.getAttribute("data-atelier-stage-mode")).toBe("reel");
+    expect(figure.querySelector("video")?.getAttribute("src")).toBe("/brand/brand-clips/brand-1-dawn-studio.mp4");
+    fireEvent.click(within(figure).getByRole("button", { name: "펜선과 잉크 결" }));
+    expect(figure.querySelector("video")?.getAttribute("src")).toBe("/brand/brand-clips/brand-2-pen-particles.mp4");
+
     fireEvent.click(within(figure).getByRole("button", { name: "움직임 멈추기" }));
     expect(toggle).toHaveBeenCalledTimes(1);
   });

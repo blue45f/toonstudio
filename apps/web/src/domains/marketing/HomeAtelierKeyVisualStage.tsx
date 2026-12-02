@@ -1,5 +1,5 @@
-import { Box, Layers, MoveHorizontal, Pause, PenTool, Play } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
+import { Box, Film, Layers, MoveHorizontal, Pause, PenTool, Play } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
@@ -16,7 +16,12 @@ import {
 import { ATELIER_EDITORIAL_IMAGES } from "./reference-home-content";
 import "./home-atelier-stage.css";
 
-export type AtelierStageMode = "artwork" | "framing" | "worlds";
+export type AtelierStageMode = "artwork" | "framing" | "worlds" | "reel";
+
+const ATELIER_REEL_CLIPS = [
+  { id: "dawn", src: "/brand/brand-clips/brand-1-dawn-studio.mp4", ko: "새벽 아틀리에", en: "Dawn atelier" },
+  { id: "ink", src: "/brand/brand-clips/brand-2-pen-particles.mp4", ko: "펜선과 잉크 결", en: "Ink & nib motion" },
+] as const;
 
 export interface HomeAtelierKeyVisualStageProps {
   readonly running: boolean;
@@ -29,6 +34,7 @@ const STAGE_MODES = [
   { id: "artwork" as const, icon: PenTool, ko: "원고 작화", en: "Artwork", badgeKo: "선화 ↔ 풀컬러", badgeEn: "Ink ↔ Color" },
   { id: "framing" as const, icon: Box, ko: "3D 구도", en: "3D framing", badgeKo: "3D → 선화 투영", badgeEn: "3D → Lineart" },
   { id: "worlds" as const, icon: Layers, ko: "작품·협업", en: "Worlds & team", badgeKo: "연재·실시간 협업", badgeEn: "Worlds & live co-op" },
+  { id: "reel" as const, icon: Film, ko: "모션 릴", en: "Motion reel", badgeKo: "라이브 영상 프리뷰", badgeEn: "Live studio reel" },
 ] as const;
 
 /**
@@ -46,6 +52,22 @@ export function HomeAtelierKeyVisualStage({
   const [mode, setMode] = useState<AtelierStageMode>("artwork");
   const [wipePct, setWipePct] = useState<number>(46);
   const [sceneId, setSceneId] = useState<ScenePresetId>("classroom");
+  const [reelClipId, setReelClipId] = useState<(typeof ATELIER_REEL_CLIPS)[number]["id"]>("dawn");
+  const reelVideoRef = useRef<HTMLVideoElement | null>(null);
+  const activeReel = ATELIER_REEL_CLIPS.find((clip) => clip.id === reelClipId) ?? ATELIER_REEL_CLIPS[0];
+
+  useEffect(() => {
+    const video = reelVideoRef.current;
+    if (!video || mode !== "reel") return;
+    if (running) {
+      const playPromise = video.play?.();
+      if (playPromise && typeof playPromise.catch === "function") {
+        void playPromise.catch(() => undefined);
+      }
+    } else {
+      video.pause?.();
+    }
+  }, [mode, reelClipId, running]);
 
   const tilt = usePointerTilt<HTMLDivElement>({ maxTilt: 4.2, disabled: !running });
   const { triggerRipple } = useTactileRipple();
@@ -237,6 +259,41 @@ export function HomeAtelierKeyVisualStage({
                   decoding="async"
                 />
                 <span>{bi("실시간 레이어 · PD 피드백", "Live layers & editor review")}</span>
+              </div>
+            </>
+          )}
+
+          {mode === "reel" && (
+            <>
+              <video
+                ref={reelVideoRef}
+                key={activeReel.src}
+                src={activeReel.src}
+                poster={ATELIER_EDITORIAL_IMAGES.heroSunlitAtelier}
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                autoPlay={running}
+                aria-label={bi("툰스튜디오 아틀리에 모션 프리뷰 영상", "ToonStudio atelier motion preview clip")}
+                className="atelier-stage-img atelier-stage-img--hero"
+              />
+              <div
+                className="atelier-stage-scene-pills"
+                role="group"
+                aria-label={bi("아틀리에 모션 클립 선택", "Select atelier motion clip")}
+              >
+                {ATELIER_REEL_CLIPS.map((clip) => (
+                  <button
+                    key={clip.id}
+                    type="button"
+                    className="atelier-stage-scene-pill fx-press min-h-11"
+                    aria-pressed={reelClipId === clip.id}
+                    onClick={() => setReelClipId(clip.id)}
+                  >
+                    {bi(clip.ko, clip.en)}
+                  </button>
+                ))}
               </div>
             </>
           )}

@@ -106,19 +106,19 @@ export function HomeHonestCompareAndDevicesBand() {
     >
       <div className="hip-header">
         <span className="hip-kicker">
-          <Scale size={14} aria-hidden="true" />
-          {bi("솔직한 3행 비교", "Honest 3-row contrast")}
+          <CheckCircle2 size={14} aria-hidden="true" />
+          {bi("작가가 바로 느끼는 세 가지 변화", "Three shifts creators feel right away")}
         </span>
         <h2 id="home-honest-compare-title">
           {bi(
-            "전용 앱이 앞서는 점부터 밝히고, 줄어드는 왕복을 보여 드립니다",
-            "Clear about where dedicated tools lead — and where app-hopping disappears",
+            "첫 획의 설렘부터 마감까지, 한 작업대에서 끝내는 이유",
+            "From the spark of your first line to final delivery — all on one desk",
           )}
         </h2>
         <p>
           {bi(
-            "손에 익은 드로잉 도구를 억지로 바꿀 필요는 없습니다. ToonStudio는 여러 창을 오가며 끊기던 마감 흐름을 브라우저 탭 하나로 차분히 모읍니다.",
-            "You never have to abandon tools you love. ToonStudio brings disconnected multi-app handoffs into one browser tab.",
+            "익숙한 작업 방식은 그대로 두고, 3D 구도·작화·식자·팀 피드백을 한 흐름으로 모았습니다.",
+            "Keep the tools you love while bringing 3D framing, drawing, lettering, and team feedback into one calm desk.",
           )}
         </p>
       </div>
