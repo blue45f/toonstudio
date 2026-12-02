@@ -12,7 +12,10 @@ const initialLanguage = useI18n.getState().lang;
 
 const DASHBOARD_TSX = "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx";
 const VIVID_HERO_TSX = "apps/web/src/domains/marketing/HomeVividHero.tsx";
+const ATELIER_STAGE_TSX = "apps/web/src/domains/marketing/HomeAtelierKeyVisualStage.tsx";
+const JOURNEY_STRIP_TSX = "apps/web/src/domains/marketing/HomeVisualJourneyStrip.tsx";
 const VIVID_CSS = "apps/web/src/domains/marketing/home-vivid.css";
+const ATELIER_STAGE_CSS = "apps/web/src/domains/marketing/home-atelier-stage.css";
 const DASHBOARD_CSS = "apps/web/src/domains/marketing/reference-creator-dashboard.css";
 const HERO_CSS = "apps/web/src/domains/marketing/reference-creator-dashboard-hero.css";
 const WOW_TSX = "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.tsx";
@@ -78,15 +81,15 @@ describe("모바일 우선 컬러풀 홈 재구성 회귀 계약", () => {
     expect(moreBand?.open).toBe(true);
   });
 
-  it("만화 콜라주와 세 단계 흐름을 실제 저장 원고로 오인하지 않게 제공한다", async () => {
+  it("4계층 아틀리에 무대와 세 단계 흐름을 실제 저장 원고로 오인하지 않게 제공한다", async () => {
     await renderHome("ko");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("상상한 장면을,나의 작품으로.");
     const artwork = screen.getByRole("figure", { name: "선화에서 완성작으로 이어지는 브랜드 예시 원고" });
     expect(within(artwork).getAllByRole("img")).toHaveLength(1);
     expect(artwork.querySelector("figcaption")?.textContent).toBe("ToonStudio 브랜드 아트");
-    expect(artwork.querySelectorAll(".vivid-comic-panel")).toHaveLength(2);
-    expect(artwork.querySelector(".vivid-comic-panel--back")?.getAttribute("aria-hidden")).toBe("true");
+    expect(artwork.getAttribute("data-atelier-stage-mode")).toBe("artwork");
+    expect(artwork.querySelector(".atelier-stage-wipe-layer")?.getAttribute("aria-hidden")).toBe("true");
 
     const journeySteps = [...document.querySelectorAll(".vivid-journey li")];
     expect(journeySteps.map((item) => item.getAttribute("data-spectrum-domain"))).toEqual([
@@ -129,7 +132,7 @@ describe("모바일 우선 컬러풀 홈 재구성 회귀 계약", () => {
   });
 
   it("홈·히어로·쇼케이스 TSX/CSS는 원시 색·transition-all·Sparkles·= {} 기본 props·바이올렛 휴(270~320°) 0건 계약을 지킨다", () => {
-    const tsxFiles = [DASHBOARD_TSX, VIVID_HERO_TSX, WOW_TSX];
+    const tsxFiles = [DASHBOARD_TSX, VIVID_HERO_TSX, ATELIER_STAGE_TSX, JOURNEY_STRIP_TSX, WOW_TSX];
     for (const file of tsxFiles) {
       const source = readFileSync(file, "utf8");
       expect(source.split("\n").length, `${file} <= 800 lines`).toBeLessThanOrEqual(800);
@@ -140,7 +143,7 @@ describe("모바일 우선 컬러풀 홈 재구성 회귀 계약", () => {
       expect(source, `${file} no = {} default props`).not.toMatch(/\)\s*:\s*[^=]*=\s*\{\s*\}/u);
     }
 
-    const zeroVioletCssFiles = [HERO_CSS, VIVID_CSS, WOW_CSS];
+    const zeroVioletCssFiles = [HERO_CSS, VIVID_CSS, ATELIER_STAGE_CSS, WOW_CSS];
     for (const file of zeroVioletCssFiles) {
       const css = readFileSync(file, "utf8");
       expect(css.split("\n").length, `${file} <= 800 lines`).toBeLessThanOrEqual(800);

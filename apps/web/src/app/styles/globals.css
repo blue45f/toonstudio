@@ -410,16 +410,14 @@
   }
 }
 
-/* 카드 표지 호버 빛 스윕 — 비스듬한 반투명 띠가 표지를 좌→우로 한 번 스친다.
-   group-hover(+motion-safe)로만 발화 — Tailwind v4 hover 계열은 (hover: hover) 게이트라
-   터치 기기에선 붙지 않는다. 띠 폭 45% 기준 translateX(340%)면 컨테이너 오른쪽 밖까지 완주. */
+/* 카드 표지 호버 빛 스윕 — 순수 GPU translate3d로 표지를 좌→우로 한 번 스친다. */
 @keyframes card-sheen {
   from {
-    transform: translateX(0) skewX(-18deg);
+    transform: translate3d(-125%, 0, 0) skewX(-18deg);
     opacity: 1;
   }
   to {
-    transform: translateX(340%) skewX(-18deg);
+    transform: translate3d(125%, 0, 0) skewX(-18deg);
     opacity: 1;
   }
 }

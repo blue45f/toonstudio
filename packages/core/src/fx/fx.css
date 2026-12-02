@@ -27,8 +27,8 @@
 :root {
   --ts-fx-glow: oklch(0.72 0.185 42);
   --ts-fx-aurora-1: oklch(0.72 0.185 42 / 0.5);
-  --ts-fx-aurora-2: oklch(0.78 0.16 290 / 0.45);
-  --ts-fx-aurora-3: oklch(0.8 0.11 232 / 0.4);
+  --ts-fx-aurora-2: oklch(0.78 0.15 72 / 0.42);
+  --ts-fx-aurora-3: oklch(0.8 0.11 198 / 0.4);
 
   /* 라이브 표시점 펄스 색(웜 퍼시몬). 앱이 --ts-fx-pulse 로 덮어쓸 수 있어요. */
   --ts-fx-pulse: oklch(0.72 0.185 42);
@@ -329,33 +329,30 @@
 .sheen-sweep::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -130%;
-  width: 55%;
+  inset: 0;
   z-index: 1;
-  transform: skewX(-16deg);
+  transform: translate3d(-125%, 0, 0) skewX(-16deg);
   background: linear-gradient(
     90deg,
-    transparent,
-    color-mix(in oklch, white 16%, transparent),
-    transparent
+    transparent 24%,
+    color-mix(in oklch, white 16%, transparent) 50%,
+    transparent 76%
   );
   opacity: 0;
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) and (pointer: fine) {
   .sheen-sweep:hover::after {
-    animation: ts-sheen 0.9s var(--ts-ease-out-quart);
+    animation: ts-sheen 0.85s var(--ts-ease-out-quart);
   }
 }
 @keyframes ts-sheen {
   0% {
-    left: -130%;
+    transform: translate3d(-125%, 0, 0) skewX(-16deg);
     opacity: 1;
   }
   100% {
-    left: 230%;
+    transform: translate3d(125%, 0, 0) skewX(-16deg);
     opacity: 1;
   }
 }
@@ -398,24 +395,22 @@
   animation: pf-click-ripple-anim 0.4s ease-out;
 }
 
-/* ── pf-popup-open / pf-popup-close — 팝업/모달 개폐 모션 ───────────────────── */
+/* ── pf-popup-open / pf-popup-close — 팝업/모달 개폐 모션 (GPU 합성 전용) ─────── */
 @keyframes pf-popup-open-anim {
   0% {
     opacity: 0;
-    transform: scale(0.88) translateY(16px);
-    filter: blur(8px);
+    transform: scale(0.94) translateY(10px);
   }
   70% {
-    transform: scale(1.02) translateY(-2px);
+    transform: scale(1.01) translateY(-1px);
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
-    filter: blur(0);
   }
 }
 .pf-popup-open {
-  animation: pf-popup-open-anim 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pf-popup-open-anim 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes pf-popup-close-anim {
@@ -425,12 +420,11 @@
   }
   100% {
     opacity: 0;
-    transform: scale(0.92) translateY(12px);
-    filter: blur(6px);
+    transform: scale(0.96) translateY(8px);
   }
 }
 .pf-popup-close {
-  animation: pf-popup-close-anim 0.25s cubic-bezier(0.7, 0, 0.84, 0) both;
+  animation: pf-popup-close-anim 0.2s cubic-bezier(0.7, 0, 0.84, 0) both;
 }
 
 /* ── pf-menu-expand / pf-menu-collapse — 메뉴/드롭다운 펼침/닫힘 ────────────── */
@@ -449,15 +443,15 @@
   animation: pf-menu-expand-anim 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* ── pf-neon-border — 네온 발광 테두리 ────────────────────────────────────────── */
+/* ── pf-neon-border — 아틀리에 액센트 강조 테두리 (Zero-Violet) ───────────────── */
 @keyframes pf-neon-border-anim {
   0%, 100% {
-    border-color: color-mix(in oklch, var(--ts-fx-glow) 70%, transparent);
-    box-shadow: 0 0 12px color-mix(in oklch, var(--ts-fx-glow) 30%, transparent);
+    border-color: color-mix(in oklch, var(--ts-fx-glow) 65%, transparent);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--ts-fx-glow) 22%, transparent);
   }
   50% {
-    border-color: color-mix(in oklch, oklch(0.78 0.16 290) 80%, transparent);
-    box-shadow: 0 0 20px color-mix(in oklch, oklch(0.78 0.16 290) 40%, transparent);
+    border-color: color-mix(in oklch, var(--ts-fx-glow) 88%, transparent);
+    box-shadow: 0 0 16px color-mix(in oklch, var(--ts-fx-glow) 34%, transparent);
   }
 }
 .pf-neon-border {

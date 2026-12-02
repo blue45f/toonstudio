@@ -6,6 +6,7 @@ import { lazy, Suspense, useState } from "react";
 import { useApiResource } from "@/platform/use-api-resource";
 import { CoverImage } from "@/shared/components/cover-image";
 import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { Title } from "@/shared/lib/types";
@@ -26,8 +27,9 @@ const LazyDiscoverWeekdayRail = lazy(() => import("../DiscoverWeekdayRail").then
 
 const cardLimit = 3;
 const coverSizes = "(max-width: 744px) calc(50vw - 24px), min(calc(33vw - 25px), 27rem)";
+const STORY_DOMAINS = ["draw", "character", "3d"] as const;
 
-function HomeStoryCard({ title }: { readonly title: Title }) {
+function HomeStoryCard({ title, index }: { readonly title: Title; readonly index: number }) {
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T";
   const restricted = title.ageRating === "19";
   const hasRenderableCover = !restricted && isRenderableCoverUrl(title.coverImage);
@@ -43,14 +45,20 @@ function HomeStoryCard({ title }: { readonly title: Title }) {
       </span>
     </span>
   );
+  const tilt = usePointerTilt<HTMLAnchorElement>({ maxTilt: 6 });
+  const domain = STORY_DOMAINS[index % STORY_DOMAINS.length] ?? "draw";
+  const leadGenre = primaryGenre;
   return (
-    <li>
+    <li data-spectrum-domain={domain}>
       <Link
+        ref={tilt.ref}
+        {...tilt.handlers}
         href={`/title/${encodeURIComponent(title.slug)}`}
         data-route-return-focus={`catalog-title:${title.id}`}
-        className="discover-home-story"
+        className="discover-home-story atelier-tilt-surface fx-press"
       >
-        <span className="discover-home-cover" aria-hidden={!restricted}>
+        <span className="atelier-tilt-sheen" aria-hidden="true" />
+        <span className="discover-home-cover ink-cover ink-sheen" aria-hidden={!restricted}>
           {hasRenderableCover && title.coverImage ? (
             <CoverImage
               src={title.coverImage}
@@ -61,6 +69,9 @@ function HomeStoryCard({ title }: { readonly title: Title }) {
               className="discover-home-cover-image"
             />
           ) : fallback}
+          {leadGenre && !restricted ? (
+            <span className="discover-home-genre-pill" aria-hidden="true">{leadGenre}</span>
+          ) : null}
         </span>
         <span className="discover-home-story-copy">
           <strong>{title.title}</strong>
@@ -126,7 +137,7 @@ export function DiscoverHomePreview() {
         <Link
           href={DISCOVER_HUB_HREF}
           data-section-action=""
-          className="discover-home-more ink-arrow"
+          className="discover-home-more ink-arrow ink-brush-link"
           aria-label={`${previewTitle} ${viewAllLabel}`}
         >
           {viewAllLabel}
@@ -135,7 +146,7 @@ export function DiscoverHomePreview() {
       </div>
       {titles.length ? (
         <ul className="discover-home-stories" data-count={titles.length}>
-          {titles.map((title) => <HomeStoryCard key={title.id} title={title} />)}
+          {titles.map((title, index) => <HomeStoryCard key={title.id} title={title} index={index} />)}
         </ul>
       ) : (
         <div className="discover-home-stories" role="status" aria-busy="true" aria-label={loadingLabel}>

@@ -98,9 +98,10 @@ export function StudioWorkspaceHero({
             aria-label={t("원고 완성도", "Manuscript completion")}
           >
             <motion.div
-              className="workspace-hero-progress-fill"
-              initial={reducedMotion ? false : { width: "0%" }}
-              animate={{ width: `${percent}%` }}
+              className="workspace-hero-progress-fill origin-left"
+              style={{ width: "100%" }}
+              initial={reducedMotion ? false : { scaleX: 0 }}
+              animate={{ scaleX: Math.max(0, Math.min(1, percent / 100)) }}
               transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 52, damping: 19 }}
             />
           </div>

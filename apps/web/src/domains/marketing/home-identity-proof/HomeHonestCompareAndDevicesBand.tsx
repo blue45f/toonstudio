@@ -13,6 +13,7 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -54,6 +55,30 @@ function renderEngineBenefitIcon(id: CreatorEngineBenefitCard["id"]) {
   }
 }
 
+function resolveEngineBenefitDomain(id: CreatorEngineBenefitCard["id"]): "3d" | "market" | "character" {
+  switch (id) {
+    case "home-gpu-farm":
+      return "3d";
+    case "offline-instant-save":
+      return "market";
+    case "manuscript-sovereignty":
+      return "character";
+  }
+}
+
+function resolveDeviceDomain(id: CompanionHardwareItem["id"]): "collab" | "draw" | "3d" | "market" {
+  switch (id) {
+    case "phone-qr":
+      return "collab";
+    case "foot-pedal":
+      return "draw";
+    case "gamepad-midi":
+      return "3d";
+    case "eink-board":
+      return "market";
+  }
+}
+
 function renderQuickLinkIcon(id: CreatorEngineQuickLink["id"]) {
   switch (id) {
     case "infrastructure":
@@ -71,6 +96,7 @@ function renderQuickLinkIcon(id: CreatorEngineQuickLink["id"]) {
  */
 export function HomeHonestCompareAndDevicesBand() {
   const bi = useBilingualLocalizer("domains.marketing.HomeHonestCompareAndDevicesBand");
+  const { triggerRipple } = useTactileRipple();
 
   return (
     <section
@@ -91,7 +117,7 @@ export function HomeHonestCompareAndDevicesBand() {
         </h2>
         <p>
           {bi(
-            "기존 드로잉 도구를 억지로 버릴 필요는 없습니다. ToonStudio는 여러 앱을 오가며 끊기던 작업 흐름을 브라우저 탭 하나로 모읍니다.",
+            "손에 익은 드로잉 도구를 억지로 바꿀 필요는 없습니다. ToonStudio는 여러 창을 오가며 끊기던 마감 흐름을 브라우저 탭 하나로 차분히 모읍니다.",
             "You never have to abandon tools you love. ToonStudio brings disconnected multi-app handoffs into one browser tab.",
           )}
         </p>
@@ -118,11 +144,19 @@ export function HomeHonestCompareAndDevicesBand() {
       </ol>
 
       <div className="hip-compare-actions">
-        <Link href={TRY_STUDIO_ROUTE} className="hip-btn-primary min-h-11">
+        <Link
+          href={TRY_STUDIO_ROUTE}
+          className="hip-btn-primary fx-press fx-sheen fx-ripple ink-arrow min-h-11"
+          onPointerDown={triggerRipple}
+        >
           {bi("가입 없이 바로 그려보기", "Start drawing without sign-up")}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
-        <Link href={HONEST_COMPARE_ROUTE} className="hip-btn-secondary min-h-11">
+        <Link
+          href={HONEST_COMPARE_ROUTE}
+          className="hip-btn-secondary fx-press fx-ripple min-h-11"
+          onPointerDown={triggerRipple}
+        >
           <Scale size={15} aria-hidden="true" />
           {bi("경쟁 도구 7종 정직 비교표 보기", "See the honest 7-tool comparison")}
         </Link>
@@ -154,8 +188,9 @@ export function HomeHonestCompareAndDevicesBand() {
             {CREATOR_ENGINE_BENEFIT_CARDS.map((card, index) => (
               <li
                 key={card.id}
-                className="hip-engine-card"
+                className="hip-engine-card fx-lift"
                 data-engine-benefit-card={card.id}
+                data-spectrum-domain={resolveEngineBenefitDomain(card.id)}
               >
                 <div className="hip-engine-card-top">
                   <span className="hip-engine-badge">
@@ -183,7 +218,12 @@ export function HomeHonestCompareAndDevicesBand() {
               key={link.id}
               href={link.href}
               data-engine-quick-link={link.id}
-              className={link.primary ? "hip-engine-link hip-engine-link--primary min-h-11" : "hip-engine-link min-h-11"}
+              onPointerDown={triggerRipple}
+              className={
+                link.primary
+                  ? "hip-engine-link hip-engine-link--primary fx-press fx-sheen fx-ripple ink-arrow min-h-11"
+                  : "hip-engine-link fx-press fx-ripple ink-arrow min-h-11"
+              }
             >
               {renderQuickLinkIcon(link.id)}
               <span>{bi(link.label.ko, link.label.en)}</span>
@@ -205,7 +245,12 @@ export function HomeHonestCompareAndDevicesBand() {
         </div>
         <ul className="hip-devices-grid">
           {COMPANION_HARDWARE_ITEMS.map((item) => (
-            <li key={item.id} className="hip-device-item" data-companion-device={item.id}>
+            <li
+              key={item.id}
+              className="hip-device-item"
+              data-companion-device={item.id}
+              data-spectrum-domain={resolveDeviceDomain(item.id)}
+            >
               <strong>
                 {renderDeviceIcon(item.id)}
                 {bi(item.title.ko, item.title.en)}

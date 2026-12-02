@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
 import { cx } from "@/shared/lib/cx";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { coverGridPriority } from "./cover-image-sizing";
 import { TitlePoster } from "./title-poster";
 
@@ -35,6 +36,8 @@ export interface CoverCardProps {
   hideOverlayText?: boolean;
   /** 반응형 표지 크기 힌트. */
   sizes?: string;
+  /** 포디움·대표 표지용 통합 3D 원근 틸트 + 방향성 스페큘러 광택 활성화. */
+  interactiveTilt?: boolean;
   className?: string;
 }
 
@@ -58,8 +61,10 @@ export function CoverCard({
   titleAs,
   hideOverlayText = false,
   sizes,
+  interactiveTilt = false,
   className,
 }: CoverCardProps) {
+  const tilt = usePointerTilt<HTMLElement>({ maxTilt: 6, disabled: !interactiveTilt });
   const style: CSSProperties | undefined =
     tint || index != null
       ? ({
@@ -73,11 +78,18 @@ export function CoverCard({
 
   return (
     <RootTag
-      className={cx("cover-card ink-frame rounded-xl", className)}
+      ref={interactiveTilt ? (tilt.ref as Ref<HTMLDivElement>) : undefined}
+      {...(interactiveTilt ? tilt.handlers : undefined)}
+      className={cx(
+        "cover-card ink-frame rounded-xl",
+        interactiveTilt && "atelier-tilt-surface fx-press",
+        className,
+      )}
       data-cover-card="true"
       data-cover-ratio={ratio}
       style={style}
     >
+      {interactiveTilt ? <span className="atelier-tilt-sheen" aria-hidden="true" /> : null}
       {badge != null && <span className="cover-card-badge">{badge}</span>}
       {formattedIndex != null && rank == null && (
         <span

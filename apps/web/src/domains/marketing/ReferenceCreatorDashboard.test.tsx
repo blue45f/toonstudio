@@ -386,6 +386,16 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
         expect(img.closest(".rd-mini-workspace--background")).not.toBeNull();
       } else if (src === "/brand/luminous-atelier-20261114/scene-hero-living-atelier.webp") {
         expect(img.closest(".rd-clarity-art")).not.toBeNull();
+      } else if (
+        src === "/brand/atelier-editorial/hero-sunlit-atelier.webp"
+        || src === "/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+        || src === "/brand/atelier-editorial/story-world-gallery.webp"
+        || src === "/brand/atelier-editorial/studio-live-collab-desk.webp"
+      ) {
+        expect(
+          img.closest(".rd-clarity-art, .atelier-journey-art-frame"),
+          src,
+        ).not.toBeNull();
       } else if (src.startsWith("/brand/luminous-atelier-20261114/icon-")) {
         expect(img.closest(".rd-clarity-journey, .rd-v2-bento")).not.toBeNull();
       } else if (src.startsWith("/assets/studio/vibrant-sprites/")) {
@@ -487,11 +497,15 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(form?.contains(screen.getByRole("button", { name: "시작하기" }))).toBe(true);
   });
 
-  it("홈은 히어로·작품 발견·창작 도구·작업실 소개 순서이고 추가 기능은 기본 접힘이다", async () => {
+  it("홈은 창작 스튜디오 전용(히어로·4단계 제작 가이드·창작 도구·작업실 소개) 순서이고 작품 발견 미리보기를 노출하지 않는다", async () => {
     await dashboard();
     const root = document.querySelector("[data-reference-dashboard]");
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((element) => element.getAttribute("data-home-band"));
-    expect(bands).toEqual(["hero", "discover", "continue", "more"]);
+    expect(bands).toEqual(["hero", "journey", "continue", "more"]);
+    expect(document.querySelector('[data-home-band="discover"]')).toBeNull();
+    expect(document.querySelector(".vivid-home-discover")).toBeNull();
+    expect(screen.queryByRole("region", { name: "읽을 이야기 미리보기" })).toBeNull();
+    expect(document.querySelector('[data-home-journey-strip="true"]')).not.toBeNull();
     const more = document.querySelector<HTMLDetailsElement>("details.rd-more");
     expect(more?.open).toBe(false);
     await openMoreBand();

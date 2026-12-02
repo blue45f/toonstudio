@@ -53,7 +53,7 @@ function CoverSheen() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 -left-[45%] z-10 w-[45%] bg-[linear-gradient(90deg,transparent,oklch(1_0_0/0.16),transparent)] opacity-0 motion-safe:group-hover:[animation:card-sheen_0.9s_var(--ease-out-quint)]"
+      className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(108deg,transparent_30%,oklch(1_0_0/0.16)_50%,transparent_70%)] opacity-0 motion-safe:group-hover:[animation:card-sheen_0.85s_var(--ease-out-quint)]"
     />
   );
 }

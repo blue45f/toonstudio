@@ -26,7 +26,6 @@
 .spectacle-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(70px);
   will-change: transform;
 }
 
@@ -35,7 +34,7 @@
   height: 44vmax;
   left: -8vmax;
   top: -10vmax;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
+  background: radial-gradient(circle, color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 18%, transparent), transparent 70%);
 }
 
 .spectacle-orb-b {
@@ -43,7 +42,7 @@
   height: 38vmax;
   right: -10vmax;
   top: 8vmax;
-  background: radial-gradient(circle, rgba(236, 72, 153, 0.3), transparent 70%);
+  background: radial-gradient(circle, color-mix(in oklch, var(--spectrum-pigment-character, var(--color-warn)) 16%, transparent), transparent 70%);
 }
 
 .spectacle-orb-c {
@@ -51,7 +50,7 @@
   height: 30vmax;
   left: 30%;
   bottom: -14vmax;
-  background: radial-gradient(circle, rgba(56, 211, 159, 0.28), transparent 70%);
+  background: radial-gradient(circle, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-cool)) 14%, transparent), transparent 70%);
 }
 
 .spectacle-full .spectacle-orb-a {
@@ -216,12 +215,12 @@
   pointer-events: none;
 }
 
-/* 오로라 그라데이션 */
+/* 오로라 그라데이션 (Warm Atelier OKLCH Zero-Violet) */
 .spectacle-backdrop-aurora {
   background:
-    radial-gradient(60% 50% at 15% 20%, rgba(99, 102, 241, 0.16), transparent 70%),
-    radial-gradient(50% 45% at 85% 30%, rgba(236, 72, 153, 0.13), transparent 70%),
-    radial-gradient(55% 50% at 50% 90%, rgba(56, 189, 248, 0.12), transparent 70%);
+    radial-gradient(60% 50% at 15% 20%, color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 14%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 85% 30%, color-mix(in oklch, var(--spectrum-pigment-character, var(--color-warn)) 12%, transparent), transparent 70%),
+    radial-gradient(55% 50% at 50% 90%, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-cool)) 11%, transparent), transparent 70%);
 }
 
 .spectacle-full .spectacle-backdrop-aurora {
@@ -396,40 +395,34 @@
   }
 }
 
-/* ── 페이지 전환 ──────────────────────────────────────────────── */
+/* ── 페이지 전환 (GPU 합성 전용 · 블러 제거) ───────────────────────────────── */
 .spectacle-page {
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
 }
 
 .spectacle-motion .spectacle-page-enter {
-  animation: spectacle-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: spectacle-page-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes spectacle-page-in {
   from {
     opacity: 0;
-    transform: translateY(22px);
-    filter: blur(8px);
-  }
-  60% {
-    filter: blur(0);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
 .spectacle-motion .spectacle-page-exit {
-  animation: spectacle-page-out 0.16s ease-in both;
+  animation: spectacle-page-out 0.14s ease-in both;
 }
 
 @keyframes spectacle-page-out {
   to {
     opacity: 0;
-    transform: translateY(-10px) scale(0.995);
-    filter: blur(6px);
+    transform: translateY(-6px) scale(0.995);
   }
 }
 
@@ -555,9 +548,9 @@
 
   .spectacle-backdrop-aurora {
     background:
-      radial-gradient(60% 50% at 15% 20%, rgba(129, 140, 248, 0.28), transparent 70%),
-      radial-gradient(50% 45% at 85% 30%, rgba(244, 114, 182, 0.24), transparent 70%),
-      radial-gradient(55% 50% at 50% 90%, rgba(56, 189, 248, 0.22), transparent 70%);
+      radial-gradient(60% 50% at 15% 20%, color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 22%, transparent), transparent 70%),
+      radial-gradient(50% 45% at 85% 30%, color-mix(in oklch, var(--spectrum-pigment-character, var(--color-warn)) 18%, transparent), transparent 70%),
+      radial-gradient(55% 50% at 50% 90%, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-cool)) 18%, transparent), transparent 70%);
   }
 
   .spectacle-backdrop-beams {
