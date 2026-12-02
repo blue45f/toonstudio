@@ -6,10 +6,13 @@ import {
   CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS,
   CLOUDFLARE_KV_FREE_DAILY_WRITE_LIMIT,
   FREE_PUBLIC_STUN_SERVERS,
+  HOME_P2P_MAX_CHUNK_BYTES,
   LAN_DIRECT_ESTIMATED_RTT_MS,
   MAX_CONTROL_ONLY_OVER_TURN_BYTES,
   MAX_SESSION_TURN_CONTROL_BYTES,
   SAFE_SESSION_AND_PREFERENCE_STORES,
+  TURN_FREE_MAX_CONFIGURABLE_CEILING_GB,
+  TURN_FREE_SAFETY_CEILING_GB,
   type CloudflareKvGuardResult,
   type EffortlessPairingInput,
   type EffortlessPairingPlan,
@@ -19,6 +22,9 @@ import {
   type IceZeroOverageDecision,
   type ManuscriptBoundaryCheckResult,
   type ManuscriptVisibility,
+  type P2pPayloadTurnGuardInput,
+  type P2pPayloadTurnGuardResult,
+  type P2pTransferPayloadKind,
   type RenderDestinationKind,
   type SafeStorageTargetKind,
   type StorageDataCategory,
@@ -28,9 +34,20 @@ import {
 
 const HARDWARE_PREVIEW_CODEC_PRIORITY: readonly ViewportPreviewCodec[] = ["AV1", "VP9", "H.264"];
 const SAFE_STORE_SET = new Set<string>(SAFE_SESSION_AND_PREFERENCE_STORES);
+const HEAVY_MEDIA_PAYLOAD_KINDS = new Set<P2pTransferPayloadKind>([
+  "video-4k-frame",
+  "media-stream",
+  "model-weights",
+]);
 
 function isFiniteInRange(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function clampMonthlyTurnSafetyCeilingGb(rawCeilingGb: number | undefined): number {
+  if (rawCeilingGb === undefined) return TURN_FREE_SAFETY_CEILING_GB;
+  if (!Number.isFinite(rawCeilingGb) || rawCeilingGb < 0) return 0;
+  return Number(Math.min(TURN_FREE_MAX_CONFIGURABLE_CEILING_GB, rawCeilingGb).toFixed(4));
 }
 
 /** 선택형 저지연 3D 뷰포트 스트림 메타데이터를 AV1 → VP9 → H.264 하드웨어 인코더 우선순위로 협상한다. */
@@ -42,6 +59,22 @@ export function buildHardwareViewportPreviewPlan(
   const width = isFiniteInRange(request.targetWidth, 1, 16384) ? Math.max(320, Math.min(3840, Math.round(request.targetWidth))) : 1280;
   const height = isFiniteInRange(request.targetHeight, 1, 16384) ? Math.max(180, Math.min(2160, Math.round(request.targetHeight))) : 720;
   const fps = isFiniteInRange(request.targetFps ?? 60, 1, 240) ? Math.max(15, Math.min(120, Math.round(request.targetFps ?? 60))) : 60;
+
+  if (request.localIceCandidateType === "relay" || request.remoteIceCandidateType === "relay") {
+    const fallbackCodec = HARDWARE_PREVIEW_CODEC_PRIORITY.find((codec) => hwSet.has(codec) || swSet.has(codec)) ?? "H.264";
+    return {
+      enabled: false,
+      selectedCodec: fallbackCodec,
+      hardwareAccelerated: false,
+      width,
+      height,
+      fps: 0,
+      bitrateKbps: 0,
+      lowLatencyProfile: "ultra-low-latency-p2p",
+      fallbackTarget: "local-webgpu",
+      notes: "TURN 릴레이 경로에서는 4K/3D 원격 뷰포트 영상 스트림을 차단하고 로컬 기기 WebGPU 렌더링으로 즉시 폴백합니다(유료 TURN 소진 ₩0).",
+    };
+  }
 
   const hwCodec = HARDWARE_PREVIEW_CODEC_PRIORITY.find((codec) => hwSet.has(codec));
   if (hwCodec) {
@@ -154,16 +187,22 @@ export function planEffortlessHomePairing(input: EffortlessPairingInput): Effort
 /**
  * 초과 과금 0원 강제 규칙:
  * - 로컬·원격 **양쪽** ICE 후보를 모두 검사해 어느 한쪽이라도 `relay`면 TURN 경로로 판정한다.
- * - `relay` 경로의 `tiles` 전송 및 16KB 초과 메시지는 `BLOCKED_LARGE_RENDER_OVER_TURN`으로 차단한다.
- * - 16KB 이하 `control` 신호라도 세션 누적 TURN 예산(`maxSessionTurnBytes`)을 넘으면 차단한다.
+ * - `relay` 경로의 4K 영상·미디어 스트림·모델 가중치·`tiles` 바이너리 및 16KB 초과 메시지는
+ *   즉시 차단하고 로컬 기기 WebGPU로 폴백한다.
+ * - 월 무료 TURN 안전 상한(기본 800GB = 80%, 최대 950GB 클램프) 도달·미확인 또는
+ *   세션 누적 TURN 예산(`maxSessionTurnBytes`) 초과 시 제어 신호까지 차단해 ₩0을 보장한다.
  */
 export function evaluateIcePathZeroOveragePolicy(input: {
   readonly localCandidateType: IceCandidateKind;
   readonly remoteCandidateType: IceCandidateKind;
   readonly channel: "control" | "tiles";
   readonly payloadBytes: number;
+  readonly payloadKind?: P2pTransferPayloadKind;
+  readonly e2eeVerified?: boolean;
   readonly sessionTurnBytesUsed?: number;
   readonly maxSessionTurnBytes?: number;
+  readonly monthlyTurnUsedGb?: number | null;
+  readonly monthlyTurnSafetyCeilingGb?: number;
 }): IceZeroOverageDecision {
   const used = input.sessionTurnBytesUsed ?? 0;
   const maxBudget = input.maxSessionTurnBytes ?? MAX_SESSION_TURN_CONTROL_BYTES;
@@ -172,6 +211,8 @@ export function evaluateIcePathZeroOveragePolicy(input: {
       allowed: false,
       code: "INVALID_PAYLOAD_BYTES",
       transportPath: "local-fallback",
+      fallbackTarget: "local-webgpu",
+      forceStunOnly: true,
       turnBytesConsumed: 0,
       cumulativeTurnBytes: Number.isSafeInteger(used) && used >= 0 ? used : 0,
       overageCostKrw: 0,
@@ -181,12 +222,26 @@ export function evaluateIcePathZeroOveragePolicy(input: {
 
   const eitherRelayed = input.localCandidateType === "relay" || input.remoteCandidateType === "relay";
   if (!eitherRelayed) {
+    if (input.e2eeVerified === false) {
+      return {
+        allowed: false,
+        code: "BLOCKED_UNENCRYPTED_TURN_RELAY",
+        transportPath: "local-fallback",
+        fallbackTarget: "local-webgpu",
+        forceStunOnly: true,
+        turnBytesConsumed: 0,
+        cumulativeTurnBytes: used,
+        overageCostKrw: 0,
+        reason: "E2EE(ECDH P-256 + AES-256-GCM) 검증 없이 P2P 페이로드를 전송할 수 없어 로컬 WebGPU로 폴백했습니다.",
+      };
+    }
     const bothLanHost = input.localCandidateType === "host" && input.remoteCandidateType === "host";
     return bothLanHost
       ? {
           allowed: true,
           code: "ALLOWED_LAN_HOST_DIRECT",
           transportPath: "lan-host-direct",
+          forceStunOnly: false,
           turnBytesConsumed: 0,
           cumulativeTurnBytes: used,
           overageCostKrw: 0,
@@ -196,6 +251,7 @@ export function evaluateIcePathZeroOveragePolicy(input: {
           allowed: true,
           code: "ALLOWED_STUN_DIRECT_P2P",
           transportPath: "stun-direct-p2p",
+          forceStunOnly: false,
           turnBytesConsumed: 0,
           cumulativeTurnBytes: used,
           overageCostKrw: 0,
@@ -203,13 +259,67 @@ export function evaluateIcePathZeroOveragePolicy(input: {
         };
   }
 
-  if (input.channel === "control" && input.payloadBytes <= MAX_CONTROL_ONLY_OVER_TURN_BYTES) {
+  if (input.payloadKind && HEAVY_MEDIA_PAYLOAD_KINDS.has(input.payloadKind)) {
+    return {
+      allowed: false,
+      code: "BLOCKED_HEAVY_MEDIA_OVER_TURN",
+      transportPath: "local-fallback",
+      fallbackTarget: "local-webgpu",
+      forceStunOnly: true,
+      turnBytesConsumed: 0,
+      cumulativeTurnBytes: used,
+      overageCostKrw: 0,
+      reason: `대용량 바이너리/4K 미디어(${input.payloadKind})는 TURN 릴레이 전송이 영구 금지됩니다. 로컬 기기 WebGPU로 폴백해 유료 TURN 바이트 소진을 ₩0으로 막았습니다.`,
+    };
+  }
+
+  if (input.monthlyTurnUsedGb !== undefined) {
+    const ceilingGb = clampMonthlyTurnSafetyCeilingGb(input.monthlyTurnSafetyCeilingGb);
+    const usedGb = input.monthlyTurnUsedGb;
+    const withinMonthlyCap =
+      usedGb !== null && Number.isFinite(usedGb) && usedGb >= 0 && usedGb < ceilingGb;
+    if (!withinMonthlyCap) {
+      return {
+        allowed: false,
+        code: "BLOCKED_TURN_MONTHLY_FREE_CAP_REACHED",
+        transportPath: "local-fallback",
+        fallbackTarget: "local-webgpu",
+        forceStunOnly: true,
+        turnBytesConsumed: 0,
+        cumulativeTurnBytes: used,
+        overageCostKrw: 0,
+        reason: `월 무료 TURN 안전 상한(${ceilingGb} GB)에 도달했거나 사용량이 미확인되어 릴레이를 차단하고 STUN 전용/로컬 WebGPU로 강등했습니다.`,
+      };
+    }
+  }
+
+  if (input.e2eeVerified === false) {
+    return {
+      allowed: false,
+      code: "BLOCKED_UNENCRYPTED_TURN_RELAY",
+      transportPath: "local-fallback",
+      fallbackTarget: "local-webgpu",
+      forceStunOnly: true,
+      turnBytesConsumed: 0,
+      cumulativeTurnBytes: used,
+      overageCostKrw: 0,
+      reason: "E2EE가 검증되지 않은 제어 신호는 TURN 릴레이를 통과할 수 없습니다(로컬 폴백).",
+    };
+  }
+
+  if (
+    input.channel === "control"
+    && input.payloadKind !== "tile-binary"
+    && input.payloadBytes <= MAX_CONTROL_ONLY_OVER_TURN_BYTES
+  ) {
     const nextTotal = used + input.payloadBytes;
     if (nextTotal > maxBudget) {
       return {
         allowed: false,
         code: "BLOCKED_TURN_SESSION_BUDGET_EXCEEDED",
         transportPath: "local-fallback",
+        fallbackTarget: "local-webgpu",
+        forceStunOnly: true,
         turnBytesConsumed: 0,
         cumulativeTurnBytes: used,
         overageCostKrw: 0,
@@ -220,6 +330,7 @@ export function evaluateIcePathZeroOveragePolicy(input: {
       allowed: true,
       code: "ALLOWED_CONTROL_ONLY_OVER_TURN",
       transportPath: "turn-control-only",
+      forceStunOnly: false,
       turnBytesConsumed: input.payloadBytes,
       cumulativeTurnBytes: nextTotal,
       overageCostKrw: 0,
@@ -231,10 +342,93 @@ export function evaluateIcePathZeroOveragePolicy(input: {
     allowed: false,
     code: "BLOCKED_LARGE_RENDER_OVER_TURN",
     transportPath: "local-fallback",
+    fallbackTarget: "local-webgpu",
+    forceStunOnly: true,
     turnBytesConsumed: 0,
     cumulativeTurnBytes: used,
     overageCostKrw: 0,
-    reason: "로컬 또는 원격 ICE 후보가 TURN 릴레이이므로 대용량 렌더 타일 전송을 차단했습니다(월 1TB TURN 한도 보호 · 로컬 폴백).",
+    reason: "로컬 또는 원격 ICE 후보가 TURN 릴레이이므로 대용량 렌더 타일 전송을 차단하고 로컬 기기 WebGPU로 폴백했습니다(월 1TB TURN 무료 한도 보호).",
+  };
+}
+
+/**
+ * 대용량 바이너리·4K 미디어·청크 E2EE 전송을 무료 STUN 직결 또는 64KB 청크 E2EE 가드로 강제한다.
+ * TURN 릴레이로 무거운 페이로드가 흐르지 않도록 로컬 WebGPU/WASM64 폴백으로 전환한다.
+ */
+export function guardP2pPayloadAgainstPaidTurn(
+  input: P2pPayloadTurnGuardInput,
+): P2pPayloadTurnGuardResult {
+  const fallbackTarget = input.preferCpuLocalFallback ? "local-wasm64" : "local-webgpu";
+  const eitherRelayed = input.localCandidateType === "relay" || input.remoteCandidateType === "relay";
+  const maxPermittedChunkBytes = eitherRelayed
+    ? MAX_CONTROL_ONLY_OVER_TURN_BYTES
+    : HOME_P2P_MAX_CHUNK_BYTES;
+  const effectiveChunkBytes = input.chunkBytes ?? input.payloadBytes;
+
+  const baseDecision = evaluateIcePathZeroOveragePolicy({
+    localCandidateType: input.localCandidateType,
+    remoteCandidateType: input.remoteCandidateType,
+    channel: input.channel,
+    payloadBytes: input.payloadBytes,
+    payloadKind: input.payloadKind,
+    e2eeVerified: input.e2eeVerified,
+    sessionTurnBytesUsed: input.sessionTurnBytesUsed,
+    maxSessionTurnBytes: input.maxSessionTurnBytes,
+    monthlyTurnUsedGb: input.monthlyTurnUsedGb,
+    monthlyTurnSafetyCeilingGb: input.monthlyTurnSafetyCeilingGb,
+  });
+
+  if (!baseDecision.allowed) {
+    return {
+      ...baseDecision,
+      fallbackTarget,
+      forceStunOnly: true,
+      payloadKind: input.payloadKind,
+      recommendedIceServers: [...FREE_PUBLIC_STUN_SERVERS],
+      maxPermittedChunkBytes,
+    };
+  }
+
+  if (!Number.isSafeInteger(effectiveChunkBytes) || effectiveChunkBytes < 0) {
+    return {
+      allowed: false,
+      code: "INVALID_PAYLOAD_BYTES",
+      transportPath: "local-fallback",
+      fallbackTarget,
+      forceStunOnly: true,
+      turnBytesConsumed: 0,
+      cumulativeTurnBytes: baseDecision.cumulativeTurnBytes,
+      overageCostKrw: 0,
+      reason: "청크 크기는 비음수 안전 정수여야 합니다.",
+      payloadKind: input.payloadKind,
+      recommendedIceServers: [...FREE_PUBLIC_STUN_SERVERS],
+      maxPermittedChunkBytes,
+    };
+  }
+
+  if (effectiveChunkBytes > maxPermittedChunkBytes) {
+    return {
+      allowed: false,
+      code: "BLOCKED_E2EE_CHUNK_CAP_EXCEEDED",
+      transportPath: "local-fallback",
+      fallbackTarget,
+      forceStunOnly: true,
+      turnBytesConsumed: 0,
+      cumulativeTurnBytes: baseDecision.cumulativeTurnBytes,
+      overageCostKrw: 0,
+      reason: `E2EE 청크 크기(${effectiveChunkBytes}B)가 안전 상한(${maxPermittedChunkBytes}B)을 초과했습니다. 64KB 이하 청크 분할 전송 또는 로컬 ${fallbackTarget} 폴백을 사용하세요.`,
+      payloadKind: input.payloadKind,
+      recommendedIceServers: [...FREE_PUBLIC_STUN_SERVERS],
+      maxPermittedChunkBytes,
+    };
+  }
+
+  return {
+    ...baseDecision,
+    payloadKind: input.payloadKind,
+    recommendedIceServers:
+      baseDecision.transportPath === "lan-host-direct" ? [] : [...FREE_PUBLIC_STUN_SERVERS],
+    maxPermittedChunkBytes,
   };
 }
 

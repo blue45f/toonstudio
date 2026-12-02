@@ -1,7 +1,11 @@
 import { lastValueFrom, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { catalogPublicCacheSeconds, CatalogPublicCacheInterceptor } from "./catalog-public-cache.interceptor";
+import {
+  buildAnonymousCatalogCacheControl,
+  catalogPublicCacheSeconds,
+  CatalogPublicCacheInterceptor,
+} from "./catalog-public-cache.interceptor";
 
 import type { ExecutionContext } from "@nestjs/common";
 
@@ -29,20 +33,28 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
- describe("public catalog cache boundary", () => {
+describe("public catalog cache boundary", () => {
   it.each(["/api/home", "/api/calendar", "/api/insights", "/api/ranking", "/api/explore", "/api/tags", "/api/authors"])(
-    "caches only a successful anonymous public read: %s", async (path) => {
+    "caches only a successful anonymous public read with CDN-safe Vary: %s", async (path) => {
       const h = harness(path);
       await h.run();
-      expect(h.responseHeaders.get("cache-control")).toBe("public, max-age=0, s-maxage=30");
+      expect(h.responseHeaders.get("cache-control")).toBe(
+        buildAnonymousCatalogCacheControl(30),
+      );
+      expect(h.responseHeaders.get("cache-control")).toBe(
+        "public, max-age=30, s-maxage=120, stale-while-revalidate=600, stale-if-error=86400",
+      );
+      expect(h.responseHeaders.get("vary")).toBe("Origin, Accept-Encoding");
+    },
+  );
+  it.each(["cookie", "authorization", "x-user-id", "x-session-token", "range"])(
+    "does not cache requests carrying %s and isolates them as private", async (header) => {
+      const h = harness("/api/home", { [header]: "value" });
+      await h.run();
+      expect(h.responseHeaders.get("cache-control")).toBe("private, no-store, max-age=0");
       expect(h.responseHeaders.get("vary")).toBe("Origin, Cookie, Authorization, X-User-Id");
     },
   );
-  it.each(["cookie", "authorization", "x-user-id", "range"])("does not cache requests carrying %s", async (header) => {
-    const h = harness("/api/home", { [header]: "value" });
-    await h.run();
-    expect(h.responseHeaders.get("cache-control")).toContain("no-store");
-  });
   it.each(["/api/config", "/api/titles/one", "/api/search", "/api/recommend", "/api/creator/marketplace/resources/one"])(
     "does not opt an unaudited endpoint into caching: %s", async (path) => {
       const h = harness(path);
@@ -60,6 +72,7 @@ afterEach(() => vi.unstubAllEnvs());
       await h.run();
       expect(h.responseHeaders.get("cache-control")).toContain("no-store");
     }
+    expect(cookies.responseHeaders.get("cache-control")).toBe("private, no-store, max-age=0");
     state.titleCount = 0;
     const empty = harness();
     await empty.run();

@@ -11,7 +11,7 @@
 export const EDGE_COVER_SOURCE_HEADER = "X-ToonStudio-Cover-Source";
 export const EDGE_COVER_FALLBACK_SOURCE = "cloudflare-edge-fallback";
 export const EDGE_COVER_CACHE_CONTROL =
-  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
+  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800";
 
 export const EDGE_COVER_MAX_BYTES = 5 * 1024 * 1024;
 const EDGE_COVER_MAX_REDIRECTS = 3;

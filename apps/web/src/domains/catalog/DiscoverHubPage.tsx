@@ -7,7 +7,6 @@ import {
   Compass,
   Globe2,
   Heart,
-  HelpCircle,
   Library,
   MessageCircle,
   MessagesSquare,
@@ -26,7 +25,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
-import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { SiteStepList } from "@/domains/legal/public/site-step-list";
 import { Container, Section } from "@/shared/components/section";
@@ -515,207 +513,212 @@ export function DiscoverHubPage() {
         </div>
       </section>
 
-      <VibrantPageIdentityBanner
-        pageId="discover"
-        compact
-        activeStep={1}
-        className="mt-6"
-      />
-
-      <SiteDisclosure
-        className="discover-hub-track-disclosure mt-6"
-        icon={Compass}
-        title={bt("연재 방식으로 찾기", "Find by release format")}
-      >
-      <section
-        aria-label={bt("연재 트랙 스위처", "Serialization track switcher")}
-        data-testid="discover-serialization-track-switcher"
-        className="discover-hub-tracks mt-6 rounded-2xl border border-line bg-card/85 p-2 shadow-sm"
-      >
-        <div>
-          <div className="sr-only">
-            <h2 className="text-sm font-semibold text-fg sm:text-base">
-              {bt("연재 트랙별 바로가기", "Browse by serialization track")}
-            </h2>
-          </div>
-          <div className="discover-hub-track-tabs" data-own-control-size="true" role="tablist" aria-label={bt("연재 트랙 선택", "Select serialization track")}>
-            {DISCOVER_SERIALIZATION_TRACKS.map((track) => {
-              const selected = track.id === activeTrackId;
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  role="tab"
-                  id={`discover-track-${track.id}`}
-                  aria-controls="discover-track-panel"
-                  aria-label={`${bt(...TRACK_SHORT_LABELS[track.id])} · ${bt(track.label, SERIALIZATION_TRACK_EN[track.id].label)}`}
-                  tabIndex={selected ? 0 : -1}
-                  aria-selected={selected}
-                  onKeyDown={(event) => {
-                    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-                    if (!keys.includes(event.key)) return;
-                    event.preventDefault();
-                    const index = DISCOVER_SERIALIZATION_TRACKS.findIndex((item) => item.id === track.id);
-                    const count = DISCOVER_SERIALIZATION_TRACKS.length;
-                    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? count - 1
-                      : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
-                    const next = DISCOVER_SERIALIZATION_TRACKS[nextIndex];
-                    if (next) {
-                      setActiveTrackId(next.id);
-                      document.getElementById(`discover-track-${next.id}`)?.focus();
-                    }
-                  }}
-                  onClick={() => {
-                    runSameDocumentViewTransition(() => {
-                      setActiveTrackId(track.id);
-                    });
-                  }}
-                  className={cn(
-                    "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-1 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                    selected
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-panel/70 text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  <span aria-hidden="true">{bt(...TRACK_SHORT_LABELS[track.id])}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {activeTrack ? (
-          <div key={activeTrack.id} id="discover-track-panel" role="tabpanel" aria-labelledby={`discover-track-${activeTrack.id}`} className="ink-cascade mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3 text-xs text-fg-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <DiscoverCardArt
-                src={
-                  activeTrack.id === "originals"
-                    ? "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp"
-                    : activeTrack.id === "canvas"
-                      ? "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp"
-                      : activeTrack.id === "wait-free"
-                        ? "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp"
-                        : activeTrack.id === "cuts-short"
-                          ? "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp"
-                          : "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp"
-                }
-                fallbackLabel={activeTrack.badge}
-                className="h-12 w-20 shrink-0 rounded-lg border border-line/70 object-cover"
-              />
-              <p className="min-w-0 max-w-2xl break-keep [overflow-wrap:anywhere]">{bt(activeTrack.description, SERIALIZATION_TRACK_EN[activeTrack.id].description)}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={activeTrack.primaryRoute}
-                className={buttonClass({ size: "sm", className: "ink-arrow min-h-11 gap-1.5 rounded-lg px-4 text-xs font-medium" })}
-              >
-                {bt(activeTrack.label, SERIALIZATION_TRACK_EN[activeTrack.id].label)} {bt("열기", "Open")}
-                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-              <Link
-                href={activeTrack.secondaryRoute}
-                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 rounded-lg px-3.5 text-xs font-medium" })}
-              >
-                {bt(activeTrack.secondaryLabel, SERIALIZATION_TRACK_EN[activeTrack.id].secondaryLabel)}
-              </Link>
-            </div>
-          </div>
-        ) : null}
-      </section>
-      </SiteDisclosure>
-
+      {/* 하단 보조 영역은 실용 도구 2개(기억으로 찾기 · 더 많은 탐색 도구)로 통합해 스크롤 피로를 줄인다. */}
       <Section
-        className="mt-10 sm:mt-12"
+        className="mt-8 sm:mt-10"
         title={bt("다른 방법으로 찾기", "More ways to find a story")}
       >
-        <details className="discover-hub-genres">
-          <summary>{bt("장르 바로 찾기", "Quick genre links")}</summary>
-        <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="mt-1">
-          <ul className="discover-hub-quick-genres">
-            {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre) => (
-              <li key={genre} className="discover-hub-quick-genre">
-                <Link
-                  href={`/explore?genre=${encodeURIComponent(genre)}`}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card/70 px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                >
-                  #{genre}
-                </Link>
-              </li>
-            ))}
-            <li className="shrink-0">
-              <Link
-                href="/explore"
-                className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+        <div data-testid="discover-bottom-tools" className="space-y-3">
+          <SiteDisclosure
+            id="memory-finder"
+            icon={NotebookPen}
+            title={bt("제목이 기억나지 않으세요?", "Can't remember the title?")}
+            summary={bt(
+              "기억나는 장면이나 줄거리만 적으면 후보를 찾아 드려요. 확인된 것과 짐작한 것을 나눠서 말해요.",
+              "Describe a scene or the plot and I'll look for candidates — separating what is confirmed from what is a guess.",
+            )}
+            onToggle={(open) => {
+              if (open) setMemoryFinderOpened(true);
+            }}
+          >
+            {memoryFinderOpened ? (
+              <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("불러오는 중…", "Loading…")}</p>}>
+                <LazyMemoryFinderSection />
+              </Suspense>
+            ) : null}
+          </SiteDisclosure>
+
+          <SiteDisclosure
+            id="discover-more-tools"
+            className="discover-hub-track-disclosure"
+            icon={Compass}
+            title={bt("더 많은 탐색 도구", "More discovery tools")}
+            summary={bt(
+              "장르 바로가기 · 연재 방식 · 빠른 조건 · 카탈로그 출처 · 30초 안내를 한곳에 모았어요.",
+              "Quick genres, release formats, discovery presets, catalog sources and a 30-second guide in one place.",
+            )}
+          >
+            <div className="space-y-6">
+              <div className="discover-hub-genres space-y-3">
+                <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
+                  {bt("장르·상황별 빠른 탐색", "Quick genres & presets")}
+                </h3>
+                <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")}>
+                  <ul className="discover-hub-quick-genres">
+                    {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre) => (
+                      <li key={genre} className="discover-hub-quick-genre">
+                        <Link
+                          href={`/explore?genre=${encodeURIComponent(genre)}`}
+                          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card/70 px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                        >
+                          #{genre}
+                        </Link>
+                      </li>
+                    ))}
+                    <li className="shrink-0">
+                      <Link
+                        href="/explore"
+                        className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      >
+                        {bt("전체 장르", "All genres")}
+                        <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
+                      </Link>
+                    </li>
+                  </ul>
+                </nav>
+                <nav aria-label={bt("상황별 빠른 탐색", "Quick discovery presets")}>
+                  <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
+                    {QUICK_DISCOVERY_PRESETS.map((preset) => (
+                      <li key={preset.href} className="shrink-0">
+                        <Link
+                          href={preset.href}
+                          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel/70 px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                        >
+                          {bt(...preset.label)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+
+              <section
+                aria-label={bt("연재 트랙 스위처", "Serialization track switcher")}
+                data-testid="discover-serialization-track-switcher"
+                className="discover-hub-tracks border-t border-line/70 pt-5"
               >
-                {bt("전체 장르", "All genres")}
-                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-              </Link>
-            </li>
-          </ul>
-        </nav>
-        </details>
-        <details className="discover-hub-catalog">
-          <summary>{bt("카탈로그 출처와 집계", "Catalog sources and counts")}</summary>
-          <CatalogSnapshotLine snapshot={home.data} loading={home.loading} />
-        </details>
-        <SiteDisclosure className="mt-4" icon={Compass} title={bt("더 많은 탐색 도구", "More discovery tools")}>
-          <SiteContextualSubNav pathnameOverride="/discover" className="mb-4" />
-        <nav aria-label={bt("상황별 빠른 탐색", "Quick discovery presets")} className="mt-2.5">
-          <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-            {QUICK_DISCOVERY_PRESETS.map((preset) => (
-              <li key={preset.href} className="shrink-0">
-                <Link
-                  href={preset.href}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel/70 px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                >
-                  {bt(...preset.label)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-          <DiscoverTagTriggerFinderCard />
-          <div className="mt-4 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3">
-            {DESTINATIONS.filter((destination) => !["/explore", "/ranking", "/calendar"].includes(destination.href)).map((destination) => (
-              <SiteLinkCard key={destination.href} layout="tile" href={destination.href} icon={destination.icon}
-                title={bt(...destination.title)} description={bt(...destination.body)}
-                className={cn("h-full", destination.highlight ? "border-line-strong bg-panel" : undefined)} />
-            ))}
-          </div>
-        </SiteDisclosure>
-        <SiteDisclosure
-          className="mt-4"
-          id="memory-finder"
-          icon={NotebookPen}
-          title={bt("제목이 기억나지 않으세요?", "Can't remember the title?")}
-          summary={bt(
-            "기억나는 장면이나 줄거리만 적으면 후보를 찾아 드려요. 확인된 것과 짐작한 것을 나눠서 말해요.",
-            "Describe a scene or the plot and I'll look for candidates — separating what is confirmed from what is a guess.",
-          )}
-          onToggle={(open) => {
-            if (open) setMemoryFinderOpened(true);
-          }}
-        >
-          {memoryFinderOpened ? (
-            <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("불러오는 중…", "Loading…")}</p>}>
-              <LazyMemoryFinderSection />
-            </Suspense>
-          ) : null}
-        </SiteDisclosure>
-        <SiteDisclosure
-          className="mt-4"
-          icon={HelpCircle}
-          title={bt("처음이라면 30초 안내", "New here? A 30-second guide")}
-          summary={bt("기능 이름을 외우지 않아도 지금 상황에 맞는 방법만 고르면 돼요.", "Pick the route that matches your situation — no feature names to memorize.")}
-        >
-          <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact className="mb-4" />
-          <SiteStepList
-            steps={[
-              bt("찾는 제목이 있으면 위 검색창에 바로 입력해요.", "If you know the title, type it into the search field above."),
-              bt("제목이 없으면 장르나 조건 탐색, 맞춤 추천을 골라요.", "If you only know your taste, pick a genre, Explore or Recommendations."),
-              bt("결정이 어렵다면 랭킹·랜덤·비교로 후보를 줄여요.", "If choosing is hard, narrow candidates with Rankings, Random or Compare."),
-            ]}
-          />
-        </SiteDisclosure>
+                <h3 className="mb-2.5 text-sm font-semibold text-fg [word-break:keep-all]">
+                  {bt("연재 방식으로 찾기", "Find by release format")}
+                </h3>
+                <div className="discover-hub-track-tabs" data-own-control-size="true" role="tablist" aria-label={bt("연재 트랙 선택", "Select serialization track")}>
+                  {DISCOVER_SERIALIZATION_TRACKS.map((track) => {
+                    const selected = track.id === activeTrackId;
+                    return (
+                      <button
+                        key={track.id}
+                        type="button"
+                        role="tab"
+                        id={`discover-track-${track.id}`}
+                        aria-controls="discover-track-panel"
+                        aria-label={`${bt(...TRACK_SHORT_LABELS[track.id])} · ${bt(track.label, SERIALIZATION_TRACK_EN[track.id].label)}`}
+                        tabIndex={selected ? 0 : -1}
+                        aria-selected={selected}
+                        onKeyDown={(event) => {
+                          const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+                          if (!keys.includes(event.key)) return;
+                          event.preventDefault();
+                          const index = DISCOVER_SERIALIZATION_TRACKS.findIndex((item) => item.id === track.id);
+                          const count = DISCOVER_SERIALIZATION_TRACKS.length;
+                          const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? count - 1
+                            : (index + (event.key === "ArrowRight" ? 1 : -1) + count) % count;
+                          const next = DISCOVER_SERIALIZATION_TRACKS[nextIndex];
+                          if (next) {
+                            setActiveTrackId(next.id);
+                            document.getElementById(`discover-track-${next.id}`)?.focus();
+                          }
+                        }}
+                        onClick={() => {
+                          runSameDocumentViewTransition(() => {
+                            setActiveTrackId(track.id);
+                          });
+                        }}
+                        className={cn(
+                          "inline-flex min-h-11 min-w-0 items-center justify-center rounded-lg border px-1 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                          selected
+                            ? "border-accent bg-accent text-on-accent"
+                            : "border-line bg-panel/70 text-fg-2 hover:border-line-strong hover:text-fg",
+                        )}
+                      >
+                        <span aria-hidden="true">{bt(...TRACK_SHORT_LABELS[track.id])}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeTrack ? (
+                  <div key={activeTrack.id} id="discover-track-panel" role="tabpanel" aria-labelledby={`discover-track-${activeTrack.id}`} className="ink-cascade mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3 text-xs text-fg-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <DiscoverCardArt
+                        src={
+                          activeTrack.id === "originals"
+                            ? "/assets/site-experience/site-art-v1/cards/nb-ranking-constellation-640.webp"
+                            : activeTrack.id === "canvas"
+                              ? "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp"
+                              : activeTrack.id === "wait-free"
+                                ? "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp"
+                                : activeTrack.id === "cuts-short"
+                                  ? "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp"
+                                  : "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp"
+                        }
+                        fallbackLabel={activeTrack.badge}
+                        className="h-12 w-20 shrink-0 rounded-lg border border-line/70 object-cover"
+                      />
+                      <p className="min-w-0 max-w-2xl break-keep [overflow-wrap:anywhere]">{bt(activeTrack.description, SERIALIZATION_TRACK_EN[activeTrack.id].description)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={activeTrack.primaryRoute}
+                        className={buttonClass({ size: "sm", className: "ink-arrow min-h-11 gap-1.5 rounded-lg px-4 text-xs font-medium" })}
+                      >
+                        {bt(activeTrack.label, SERIALIZATION_TRACK_EN[activeTrack.id].label)} {bt("열기", "Open")}
+                        <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href={activeTrack.secondaryRoute}
+                        className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 rounded-lg px-3.5 text-xs font-medium" })}
+                      >
+                        {bt(activeTrack.secondaryLabel, SERIALIZATION_TRACK_EN[activeTrack.id].secondaryLabel)}
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+
+              <div className="border-t border-line/70 pt-5">
+                <DiscoverTagTriggerFinderCard />
+                <div className="mt-4 grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+                  {DESTINATIONS.filter((destination) => !["/explore", "/ranking", "/calendar"].includes(destination.href)).map((destination) => (
+                    <SiteLinkCard key={destination.href} layout="tile" href={destination.href} icon={destination.icon}
+                      title={bt(...destination.title)} description={bt(...destination.body)}
+                      className={cn("h-full", destination.highlight ? "border-line-strong bg-panel" : undefined)} />
+                  ))}
+                </div>
+              </div>
+
+              <div data-testid="discover-30s-guide" className="space-y-4 border-t border-line/70 pt-5">
+                <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
+                  {bt("처음이라면 30초 안내 · 카탈로그 출처", "30-second guide & catalog sources")}
+                </h3>
+                <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact />
+                <SiteStepList
+                  steps={[
+                    bt("찾는 제목이 있으면 위 검색창에 바로 입력해요.", "If you know the title, type it into the search field above."),
+                    bt("제목이 없으면 장르나 조건 탐색, 맞춤 추천을 골라요.", "If you only know your taste, pick a genre, Explore or Recommendations."),
+                    bt("결정이 어렵다면 랭킹·랜덤·비교로 후보를 줄여요.", "If choosing is hard, narrow candidates with Rankings, Random or Compare."),
+                  ]}
+                />
+                <div className="discover-hub-catalog border-t border-line/60 pt-3">
+                  <CatalogSnapshotLine snapshot={home.data} loading={home.loading} />
+                </div>
+                <VibrantPageIdentityBanner
+                  pageId="discover"
+                  compact
+                  activeStep={1}
+                  className="mt-2"
+                />
+              </div>
+            </div>
+          </SiteDisclosure>
+        </div>
       </Section>
     </Container>
     </PageEntrance>

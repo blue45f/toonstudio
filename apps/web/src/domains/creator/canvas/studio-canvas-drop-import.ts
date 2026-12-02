@@ -558,3 +558,34 @@ export function handleStudioCanvasDragLeave(e: DragEvent): void {
   if (nextTarget instanceof Node && e.currentTarget.contains(nextTarget)) return;
   clearStudioDropIndicator(e.currentTarget);
 }
+
+/** 검증된 다중 이미지 드롭 배치를 좌표를 조금씩 어긋나게 차례로 배치한다. */
+export async function placeStudioCanvasDroppedImages<TLoaded extends { readonly src: string; readonly width: number; readonly height: number; readonly isAnimatedGif?: boolean }>(
+  images: readonly File[],
+  rejectedCount: number,
+  origin: { readonly x: number; readonly y: number },
+  ops: {
+    readonly loadImage: (file: File) => Promise<TLoaded>;
+    readonly isScopeCurrent: () => boolean;
+    readonly placeAt: (loaded: TLoaded, point: { readonly x: number; readonly y: number }) => void;
+    readonly setNotice: (message: string) => void;
+    readonly setError: (message: string) => void;
+    readonly fallbackErrorMessage: string;
+  },
+): Promise<void> {
+  let placedCount = 0;
+  try {
+    for (const imageFile of images) {
+      const loaded = await ops.loadImage(imageFile);
+      if (!ops.isScopeCurrent()) return;
+      const offset = placedCount * 24;
+      ops.placeAt(loaded, { x: origin.x + offset, y: origin.y + offset });
+      placedCount += 1;
+    }
+    if (placedCount > 1 || rejectedCount > 0) {
+      ops.setNotice(studioCanvasDropMultiImageNotice(placedCount, rejectedCount));
+    }
+  } catch (err) {
+    ops.setError(err instanceof Error ? err.message : ops.fallbackErrorMessage);
+  }
+}

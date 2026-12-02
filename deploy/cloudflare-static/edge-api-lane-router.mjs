@@ -15,6 +15,7 @@ export const API_LANES = Object.freeze({
 
 export const API_LANE_HEADER = "X-ToonStudio-Api-Lane";
 export const EDGE_CACHE_HEADER = "X-ToonStudio-Edge-Cache";
+export const EDGE_FALLBACK_HEADER = "X-ToonStudio-Edge-Fallback";
 export const CORE_BYPASS_CACHE_CONTROL = "private, no-store";
 
 const SAFE_PUBLIC_READ_METHODS = Object.freeze(new Set(["GET", "HEAD"]));
@@ -70,34 +71,51 @@ const AI_ASSIST_PREFIXES = Object.freeze([
   "/api/studio/ai",
 ]);
 
-function routePolicy(routeKey, matchType, path, ttlSeconds, swrSeconds, sMaxAgeSeconds = null) {
-  return Object.freeze({ routeKey, matchType, path, ttlSeconds, swrSeconds, sMaxAgeSeconds });
+function routePolicy(
+  routeKey,
+  matchType,
+  path,
+  ttlSeconds,
+  swrSeconds,
+  sMaxAgeSeconds = null,
+  staleIfErrorSeconds = null,
+) {
+  return Object.freeze({
+    routeKey,
+    matchType,
+    path,
+    ttlSeconds,
+    swrSeconds,
+    sMaxAgeSeconds,
+    staleIfErrorSeconds,
+  });
 }
 
 /**
  * 익명 GET/HEAD 요청에 한해 엣지 캐시 및 Singleflight를 허용하는 공개 읽기 정책 표.
- * 각 항목은 명시적인 TTL과 stale-while-revalidate 창(초)을 가진다.
+ * 브라우저 max-age는 신선하게 유지하되 Cloudflare Edge s-maxage·SWR·stale-if-error를
+ * 넉넉하게 배정해 서울 onpod 코어 API로의 버스트 유입을 90%+ 흡수한다.
  */
 export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("health-live", "exact", "/api/health/live", 10, 30),
   routePolicy("health-live", "exact", "/api/health", 10, 30),
-  routePolicy("studio-ai-modes", "exact", "/api/studio/ai/modes", 300, 1800),
-  routePolicy("studio-ai-openai-status", "exact", "/api/studio-ai/openai-assist/status", 30, 120),
-  routePolicy("studio-ai-free-quota-status", "exact", "/api/studio/ai/free-quota-status", 30, 120),
-  routePolicy("catalog", "prefix", "/api/catalog", 120, 600),
-  routePolicy("rankings", "prefix", "/api/rankings", 60, 300),
-  routePolicy("rankings", "prefix", "/api/ranking", 60, 300),
-  routePolicy("public", "prefix", "/api/public", 120, 600),
-  routePolicy("titles", "prefix", "/api/titles", 120, 600),
-  routePolicy("authors", "prefix", "/api/authors", 120, 600),
-  routePolicy("discovery", "exact", "/api/home", 60, 300),
-  routePolicy("discovery", "exact", "/api/explore", 60, 300),
-  routePolicy("discovery", "exact", "/api/tags", 120, 600),
-  routePolicy("discovery", "exact", "/api/calendar", 60, 300),
-  routePolicy("discovery", "exact", "/api/insights", 60, 300),
-  routePolicy("discovery", "exact", "/api/kmas/book-webtoons", 120, 600),
-  routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400),
-  routePolicy("search", "exact", "/api/search", 30, 120),
+  routePolicy("studio-ai-modes", "exact", "/api/studio/ai/modes", 300, 1800, null, 86400),
+  routePolicy("studio-ai-openai-status", "exact", "/api/studio-ai/openai-assist/status", 30, 120, null, 3600),
+  routePolicy("studio-ai-free-quota-status", "exact", "/api/studio/ai/free-quota-status", 30, 120, null, 3600),
+  routePolicy("catalog", "prefix", "/api/catalog", 120, 3600, 600, 86400),
+  routePolicy("rankings", "prefix", "/api/rankings", 60, 1800, 300, 86400),
+  routePolicy("rankings", "prefix", "/api/ranking", 60, 1800, 300, 86400),
+  routePolicy("public", "prefix", "/api/public", 120, 3600, 600, 86400),
+  routePolicy("titles", "prefix", "/api/titles", 120, 3600, 600, 86400),
+  routePolicy("authors", "prefix", "/api/authors", 120, 3600, 600, 86400),
+  routePolicy("discovery", "exact", "/api/home", 60, 1800, 300, 86400),
+  routePolicy("discovery", "exact", "/api/explore", 60, 1800, 300, 86400),
+  routePolicy("discovery", "exact", "/api/tags", 120, 3600, 900, 86400),
+  routePolicy("discovery", "exact", "/api/calendar", 60, 3600, 600, 86400),
+  routePolicy("discovery", "exact", "/api/insights", 60, 3600, 600, 86400),
+  routePolicy("discovery", "exact", "/api/kmas/book-webtoons", 120, 3600, 600, 86400),
+  routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400, 604800),
+  routePolicy("search", "exact", "/api/search", 30, 900, 180, 3600),
 ]);
 
 /** 선형 스캔으로 끝 슬래시를 제거해 ReDoS 가능성을 원천 차단한다. */
@@ -136,11 +154,21 @@ export function hasAuthOrSessionHeaders(request) {
   return false;
 }
 
-export function buildPublicCacheControl(ttlSeconds, swrSeconds, sMaxAgeSeconds = null) {
+export function buildPublicCacheControl(
+  ttlSeconds,
+  swrSeconds,
+  sMaxAgeSeconds = null,
+  staleIfErrorSeconds = null,
+) {
+  const directives = [`public`, `max-age=${ttlSeconds}`];
   if (typeof sMaxAgeSeconds === "number" && sMaxAgeSeconds > 0) {
-    return `public, max-age=${ttlSeconds}, s-maxage=${sMaxAgeSeconds}, stale-while-revalidate=${swrSeconds}`;
+    directives.push(`s-maxage=${sMaxAgeSeconds}`);
   }
-  return `public, max-age=${ttlSeconds}, stale-while-revalidate=${swrSeconds}`;
+  directives.push(`stale-while-revalidate=${swrSeconds}`);
+  if (typeof staleIfErrorSeconds === "number" && staleIfErrorSeconds > 0) {
+    directives.push(`stale-if-error=${staleIfErrorSeconds}`);
+  }
+  return directives.join(", ");
 }
 
 /** 동일 의미의 쿼리 파라미터 순서 차이를 정규화한 캐시 키 URL을 만든다. */
@@ -159,7 +187,17 @@ export function buildCanonicalEdgeCacheKey(request) {
   return url.toString();
 }
 
-function makeDescriptor(lane, cacheable, routeKey, ttlSeconds, swrSeconds, cacheControl, reason, sMaxAgeSeconds = null) {
+function makeDescriptor(
+  lane,
+  cacheable,
+  routeKey,
+  ttlSeconds,
+  swrSeconds,
+  cacheControl,
+  reason,
+  sMaxAgeSeconds = null,
+  staleIfErrorSeconds = null,
+) {
   return Object.freeze({
     lane,
     cacheable,
@@ -167,6 +205,7 @@ function makeDescriptor(lane, cacheable, routeKey, ttlSeconds, swrSeconds, cache
     ttlSeconds,
     swrSeconds,
     sMaxAgeSeconds,
+    staleIfErrorSeconds,
     cacheControl,
     reason,
   });
@@ -233,9 +272,15 @@ export function classifyApiLane(request) {
         publicPolicy.routeKey,
         publicPolicy.ttlSeconds,
         publicPolicy.swrSeconds,
-        buildPublicCacheControl(publicPolicy.ttlSeconds, publicPolicy.swrSeconds, publicPolicy.sMaxAgeSeconds),
+        buildPublicCacheControl(
+          publicPolicy.ttlSeconds,
+          publicPolicy.swrSeconds,
+          publicPolicy.sMaxAgeSeconds,
+          publicPolicy.staleIfErrorSeconds,
+        ),
         "public-read-allowlist",
         publicPolicy.sMaxAgeSeconds,
+        publicPolicy.staleIfErrorSeconds,
       );
     }
 
@@ -300,17 +345,43 @@ export function hasSetCookieHeader(headers) {
   return headers.has("set-cookie");
 }
 
+function parsePositiveSeconds(value) {
+  if (value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * 원점이 `Cache-Control: public`과 양의 `s-maxage > 0`을 명시하고
+ * `Set-Cookie`/`WWW-Authenticate`/`private`/`no-store`/`no-cache`를 선언하지 않았는지 확인한다.
+ */
+export function hasExplicitPublicSharedCacheOptIn(response) {
+  if (!response?.headers) return false;
+  if (hasSetCookieHeader(response.headers)) return false;
+  if (response.headers.has("www-authenticate")) return false;
+  const cc = parseCacheControlTokens(response.headers.get("cache-control"));
+  if (cc.has("private") || cc.has("no-store") || cc.has("no-cache")) return false;
+  if (!cc.has("public")) return false;
+  return parsePositiveSeconds(cc.get("s-maxage")) !== null;
+}
+
 export function hasPrivateOrAuthResponseHeaders(response) {
   if (!response?.headers) return true;
   if (hasSetCookieHeader(response.headers)) return true;
   if (response.headers.has("www-authenticate")) return true;
   const cc = parseCacheControlTokens(response.headers.get("cache-control"));
   if (cc.has("private")) return true;
+  const explicitPublicOptIn =
+    !cc.has("no-store")
+    && !cc.has("no-cache")
+    && cc.has("public")
+    && parsePositiveSeconds(cc.get("s-maxage")) !== null;
   const varyRaw = response.headers.get("vary");
   if (varyRaw) {
     for (const token of varyRaw.split(",")) {
       const normalized = token.trim().toLowerCase();
-      if (normalized === "*" || normalized === "cookie" || normalized === "authorization") {
+      if (normalized === "*") return true;
+      if ((normalized === "cookie" || normalized === "authorization") && !explicitPublicOptIn) {
         return true;
       }
     }
@@ -321,7 +392,9 @@ export function hasPrivateOrAuthResponseHeaders(response) {
 /**
  * 요청과 응답 쌍이 공유 엣지 캐시에 들어가도 안전한지 fail-closed로 판정한다.
  * 인증/쿠키/세션 헤더, 비-GET/HEAD 메서드, Set-Cookie, private/no-store/no-cache,
- * max-age=0/s-maxage=0, Vary: Cookie/Authorization/*, 비-200 상태는 모두 거부한다.
+ * s-maxage=0, s-maxage 없는 max-age=0, Vary: *, 비-200 상태는 모두 거부한다.
+ * 단, 익명 공개 요청에 대해 원점이 `public`과 양의 `s-maxage > 0`을 명시하면
+ * 브라우저 `max-age=0`이더라도 RFC 9111에 따라 공유 엣지 캐시를 허용한다.
  */
 export function isEdgeCacheablePublicRead(request, response) {
   if (!isEdgeCacheablePublicReadRequest(request)) return false;
@@ -334,7 +407,12 @@ export function isEdgeCacheablePublicRead(request, response) {
 
   const cc = parseCacheControlTokens(response.headers.get("cache-control"));
   if (cc.has("no-store") || cc.has("no-cache")) return false;
-  if (cc.get("max-age") === "0" || cc.get("s-maxage") === "0") return false;
+  if (cc.has("s-maxage")) {
+    if (parsePositiveSeconds(cc.get("s-maxage")) === null) return false;
+    if (cc.get("max-age") === "0" && !cc.has("public")) return false;
+  } else if (cc.get("max-age") === "0") {
+    return false;
+  }
 
   return true;
 }

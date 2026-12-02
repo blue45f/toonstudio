@@ -29,6 +29,7 @@ import {
   formatAvailableDictionaryHeader,
   formatUseAsDictionaryHeader,
   generateHomePeerEcdhKeyPair,
+  guardP2pPayloadAgainstPaidTurn,
   guardStorageTargetAgainstCloudflareKv,
   matchesDictionaryUrlPattern,
   negotiateCompressionDictionary,
@@ -522,5 +523,90 @@ describe("3. 개인 홈 CPU+GPU 암호화 WebRTC P2P 원격 렌더 팜 · 적대
       String(CLOUDFLARE_KV_EVENTUAL_CONSISTENCY_SECONDS),
     );
     expect(guardStorageTargetAgainstCloudflareKv({ dataCategory: "session", targetStore: "signed-stateless-cookie", operation: "write" }).allowed).toBe(true);
+  });
+
+  it("4K 영상·대용량 바이너리·모델 가중치는 TURN 릴레이에서 즉시 차단하고 로컬 WebGPU로 폴백한다", () => {
+    // 1. TURN 릴레이 경로에서는 4K 3D 뷰포트 프리뷰 스트림 자체를 비활성화하고 로컬 WebGPU 폴백
+    const relayPreview = buildHardwareViewportPreviewPlan({
+      supportedHardwareCodecs: ["AV1", "VP9"],
+      targetWidth: 3840,
+      targetHeight: 2160,
+      localIceCandidateType: "srflx",
+      remoteIceCandidateType: "relay",
+    });
+    expect(relayPreview.enabled).toBe(false);
+    expect(relayPreview.bitrateKbps).toBe(0);
+    expect(relayPreview.fallbackTarget).toBe("local-webgpu");
+
+    // 2. control 채널로 위장한 4K 프레임·미디어 스트림·모델 가중치도 TURN 릴레이에서 차단
+    for (const payloadKind of ["video-4k-frame", "media-stream", "model-weights"] as const) {
+      const blocked = guardP2pPayloadAgainstPaidTurn({
+        localCandidateType: "relay",
+        remoteCandidateType: "srflx",
+        channel: "control",
+        payloadKind,
+        payloadBytes: 4_096,
+        e2eeVerified: true,
+        monthlyTurnUsedGb: 100,
+      });
+      expect(blocked.allowed).toBe(false);
+      expect(blocked.code).toBe("BLOCKED_HEAVY_MEDIA_OVER_TURN");
+      expect(blocked.fallbackTarget).toBe("local-webgpu");
+      expect(blocked.forceStunOnly).toBe(true);
+      expect(blocked.overageCostKrw).toBe(0);
+    }
+
+    // 3. 월 TURN 사용량이 800GB(80%) 안전 상한에 도달하거나 미확인(null)이면 control 신호도 STUN/로컬로 강등
+    const atCap = guardP2pPayloadAgainstPaidTurn({
+      localCandidateType: "relay",
+      remoteCandidateType: "host",
+      channel: "control",
+      payloadKind: "control-signal",
+      payloadBytes: 2_048,
+      e2eeVerified: true,
+      monthlyTurnUsedGb: 800,
+    });
+    expect(atCap.allowed).toBe(false);
+    expect(atCap.code).toBe("BLOCKED_TURN_MONTHLY_FREE_CAP_REACHED");
+    expect(atCap.fallbackTarget).toBe("local-webgpu");
+
+    const unknownCap = guardP2pPayloadAgainstPaidTurn({
+      localCandidateType: "host",
+      remoteCandidateType: "relay",
+      channel: "control",
+      payloadKind: "control-signal",
+      payloadBytes: 2_048,
+      e2eeVerified: true,
+      monthlyTurnUsedGb: null,
+    });
+    expect(unknownCap.allowed).toBe(false);
+    expect(unknownCap.code).toBe("BLOCKED_TURN_MONTHLY_FREE_CAP_REACHED");
+
+    // 4. 무료 STUN 직결 + E2EE 검증 + 64KB 청크 분할 전송은 ₩0 승인, 64KB 초과 미분할 청크는 차단
+    const directChunkOk = guardP2pPayloadAgainstPaidTurn({
+      localCandidateType: "srflx",
+      remoteCandidateType: "srflx",
+      channel: "tiles",
+      payloadKind: "tile-binary",
+      payloadBytes: 512 * 1024,
+      chunkBytes: 64 * 1024,
+      e2eeVerified: true,
+    });
+    expect(directChunkOk.allowed).toBe(true);
+    expect(directChunkOk.code).toBe("ALLOWED_STUN_DIRECT_P2P");
+    expect(directChunkOk.overageCostKrw).toBe(0);
+
+    const oversizedChunk = guardP2pPayloadAgainstPaidTurn({
+      localCandidateType: "srflx",
+      remoteCandidateType: "srflx",
+      channel: "tiles",
+      payloadKind: "tile-binary",
+      payloadBytes: 512 * 1024,
+      chunkBytes: 128 * 1024,
+      e2eeVerified: true,
+    });
+    expect(oversizedChunk.allowed).toBe(false);
+    expect(oversizedChunk.code).toBe("BLOCKED_E2EE_CHUNK_CAP_EXCEEDED");
+    expect(oversizedChunk.fallbackTarget).toBe("local-webgpu");
   });
 });

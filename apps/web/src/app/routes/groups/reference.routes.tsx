@@ -5,7 +5,7 @@ import { defineAppRoutes } from "../app-route-definition";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const ReferencePage = lazyRetry(
-  () => import("@/domains/catalog/references/ReferencePage").then((module) => ({ default: module.ReferencePage })),
+  () => import("@/domains/catalog/references/ReferencePage").then((m) => ({ default: m.ReferencePage })),
   "ReferencePage",
 );
 

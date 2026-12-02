@@ -259,9 +259,9 @@ import {
   clearStudioDropIndicator,
   handleStudioCanvasDragLeave,
   handleStudioCanvasDragOver,
+  placeStudioCanvasDroppedImages,
   planStudioCanvasMultiFileDrop,
   runStudioCanvasDropImport,
-  studioCanvasDropMultiImageNotice,
   studioCanvasDropUnsupportedMessage,
   type StudioCanvasDropImportPlan,
 } from "./canvas/studio-canvas-drop-import";
@@ -6834,18 +6834,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   /** 캔버스에 놓은 작업·3D·VRM 파일은 지연 로드 경계를 지키며 알맞은 핸들러로 넘긴다. */
   const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan) => runStudioCanvasDropImport(
     plan,
-    {
-      psd: handleImportPsd,
-      interchange: handleImportInterchangeArchive,
-      brushPack: handleBrushPackImportFromMenu,
+    { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu,
       scene3d: () => { setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined); setBg3dOpen(true); },
       characterVrm: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); },
-      motionVrma: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); },
-    },
-    {
-      documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError, setNotice: setStatusNotice,
-      documentImportBusy: psdImportBusy || interchangeImportBusy || documentImportOperationRef.current !== null,
-    },
+      motionVrma: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); } },
+    { documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError, setNotice: setStatusNotice,
+      documentImportBusy: psdImportBusy || interchangeImportBusy || documentImportOperationRef.current !== null },
   );
 
   const onWrapDrop = async (e: React.DragEvent) => {
@@ -6927,25 +6921,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
     // 1) 외부 이미지 파일 드롭(단일·다중) — 확장자·크기 검증을 통과한 이미지를 차례로 배치.
     if (multiDropPlan && multiDropPlan.images.length > 0) {
-      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, externalDropPoint = dropStagePoint();
-      let placedCount = 0;
-      try {
-        for (const imageFile of multiDropPlan.images) {
-          const { src, width, height, isAnimatedGif } = await loadStudioCanvasImageFile(imageFile);
-          if (!isStudioPasteScopeCurrent({
-            mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
-            targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
-          })) return;
-          const offset = placedCount * 24;
-          placeAt(src, width, height, isAnimatedGif, undefined, { x: externalDropPoint.x + offset, y: externalDropPoint.y + offset });
-          placedCount += 1;
-        }
-        if (placedCount > 1 || multiDropPlan.rejected.length > 0) {
-          setStatusNotice(studioCanvasDropMultiImageNotice(placedCount, multiDropPlan.rejected.length));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."));
-      }
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
+      await placeStudioCanvasDroppedImages(multiDropPlan.images, multiDropPlan.rejected.length, dropStagePoint(), {
+        loadImage: (file) => loadStudioCanvasImageFile(file),
+        isScopeCurrent: () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current }),
+        placeAt: ({ src, width, height, isAnimatedGif }, point) => placeAt(src, width, height, isAnimatedGif, undefined, point),
+        setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
+      });
       return;
     }
 

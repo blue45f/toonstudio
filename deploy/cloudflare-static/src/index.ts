@@ -5,6 +5,7 @@ import {
 import {
   API_LANE_HEADER,
   EDGE_CACHE_HEADER,
+  EDGE_FALLBACK_HEADER,
   classifyApiLane,
 } from "../edge-api-lane-router.mjs";
 import {
@@ -26,6 +27,10 @@ import {
   type EdgeErrorDiagnosticsEnv,
   type EdgeErrorReporter,
 } from "./edge-error-diagnostics";
+import {
+  isPublicReadPath,
+  runWithStaticPublicReadFallback,
+} from "./edge-public-read-fallback";
 import {
   cloudflareLargeAssetDescriptor,
   cloudflareLargeAssetKey,
@@ -219,28 +224,6 @@ function isWebSocketUpgrade(request: Request): boolean {
 
 function pathWithin(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
-const PUBLIC_READ_EXACT_PATHS = new Set([
-  "/api/random",
-  "/api/home",
-  "/api/calendar",
-  "/api/insights",
-  "/api/ranking",
-  "/api/explore",
-  "/api/tags",
-  "/api/authors",
-  "/api/search",
-  "/api/titles",
-  "/api/kmas/book-webtoons",
-  "/api/cover",
-]);
-
-function isPublicReadPath(pathname: string): boolean {
-  return PUBLIC_READ_EXACT_PATHS.has(pathname)
-    || pathWithin(pathname, "/api/public")
-    || pathWithin(pathname, "/api/titles")
-    || pathWithin(pathname, "/api/authors");
 }
 
 function classifyDynamicRoute(request: Request, requestUrl: URL): DynamicRoute {
@@ -437,6 +420,7 @@ export function createUpstreamApiRequest(
   headers.delete(CORE_CLIENT_IP_HEADER);
   headers.delete(API_LANE_HEADER);
   headers.delete(EDGE_CACHE_HEADER);
+  headers.delete(EDGE_FALLBACK_HEADER);
   if (route === "public-read" || route === "large-asset" || ogQuery) {
     removePublicReadCredentials(headers);
   } else if (connectingIp) {
@@ -770,9 +754,17 @@ export function createCloudflareStaticGateway(
       && !isOgPagePath(requestUrl.pathname)
       && route !== "large-asset";
     try {
-      return useEdgeApiShield
-        ? await apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
-        : await proxyToOrderedOrigins(request);
+      return await runWithStaticPublicReadFallback({
+        request,
+        requestUrl,
+        isPublicRead: route === "public-read",
+        assets: env.ASSETS,
+        retryableStatuses: RETRYABLE_UPSTREAM_STATUSES,
+        execute: () => (useEdgeApiShield
+          ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
+          : proxyToOrderedOrigins(request)),
+        withSecurityHeaders,
+      });
     } catch (cause) {
       if (cause instanceof UpstreamExhaustedError) {
         return jsonError(

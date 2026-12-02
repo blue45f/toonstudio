@@ -10,6 +10,7 @@ import {
   assertManuscriptNeverLeavesPersonalBoundary,
   buildHardwareViewportPreviewPlan,
   evaluateIcePathZeroOveragePolicy,
+  guardP2pPayloadAgainstPaidTurn,
   guardStorageTargetAgainstCloudflareKv,
   planEffortlessHomePairing,
 } from "./personal-home-gpu-p2p-guards";
@@ -33,6 +34,7 @@ export {
   assertManuscriptNeverLeavesPersonalBoundary,
   buildHardwareViewportPreviewPlan,
   evaluateIcePathZeroOveragePolicy,
+  guardP2pPayloadAgainstPaidTurn,
   guardStorageTargetAgainstCloudflareKv,
   planEffortlessHomePairing,
 };

@@ -43,22 +43,22 @@ export const VersionSharePage = lazyRetry(
 );
 
 export const TeamPeoplePage = lazyRetry(
-  () => import("@/domains/creator/production-hub/TeamPeoplePage").then((module) => ({ default: module.TeamPeoplePage })),
+  () => import("@/domains/creator/production-hub/TeamPeoplePage").then((m) => ({ default: m.TeamPeoplePage })),
   "TeamPeoplePage",
 );
 export const OrganizationHomePage = lazyRetry(
-  () => import("@/domains/creator/production-hub/OrganizationHomePage").then((module) => ({ default: module.OrganizationHomePage })),
+  () => import("@/domains/creator/production-hub/OrganizationHomePage").then((m) => ({ default: m.OrganizationHomePage })),
   "OrganizationHomePage",
 );
 export const TeamWorkspacePage = lazyRetry(
-  () => import("@/domains/creator/production-hub/TeamWorkspacePage").then((module) => ({ default: module.TeamWorkspacePage })),
+  () => import("@/domains/creator/production-hub/TeamWorkspacePage").then((m) => ({ default: m.TeamWorkspacePage })),
   "TeamWorkspacePage",
 );
 export const TeamWorkspaceJoinPage = lazyRetry(
-  () => import("@/domains/creator/production-hub/TeamWorkspaceJoinPage").then((module) => ({ default: module.TeamWorkspaceJoinPage })),
+  () => import("@/domains/creator/production-hub/TeamWorkspaceJoinPage").then((m) => ({ default: m.TeamWorkspaceJoinPage })),
   "TeamWorkspaceJoinPage",
 );
 export const TeamWorkspaceUsagePage = lazyRetry(
-  () => import("@/domains/creator/production-hub/TeamWorkspaceUsagePage").then((module) => ({ default: module.TeamWorkspaceUsagePage })),
+  () => import("@/domains/creator/production-hub/TeamWorkspaceUsagePage").then((m) => ({ default: m.TeamWorkspaceUsagePage })),
   "TeamWorkspaceUsagePage",
 );
