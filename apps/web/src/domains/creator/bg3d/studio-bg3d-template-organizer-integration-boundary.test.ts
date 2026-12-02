@@ -142,6 +142,23 @@ describe("Studio BG3D template organizer integration boundary", () => {
     expect(userTemplatePanelSource).toContain("다시 불러오기");
   });
 
+  it("keeps secondary template-tab panels folded until the user opens them", () => {
+    // 보조 패널(검증 장면·내 템플릿)은 기본 접힘 — 열릴 때만 마운트한다. 핵심인 씬 템플릿과
+    // 방 만들기는 접힘 없이 바로 보인다.
+    expect(sidebarSource).toContain('data-testid="bg3d-sidebar-verified-scenes-disclosure"');
+    expect(sidebarSource).toContain('data-testid="bg3d-sidebar-user-template-library-disclosure"');
+    expect(sidebarSource).toContain(
+      "const [sidebarVerifiedScenesOpen, setSidebarVerifiedScenesOpen] = useSidebarState(false);",
+    );
+    expect(sidebarSource).toContain(
+      "const [sidebarUserTemplateLibraryOpen, setSidebarUserTemplateLibraryOpen] = useSidebarState(false);",
+    );
+    expect(sidebarSource).toContain("{sidebarVerifiedScenesOpen ? (");
+    expect(sidebarSource).toContain("{sidebarUserTemplateLibraryOpen ? (");
+    expect(sidebarSource).toContain("<StudioBg3dSceneTemplatePanel");
+    expect(sidebarSource).toContain("<StudioBg3dRoomBuilderPanel");
+  });
+
   it("keeps the template surface out of initial BG3D activation until its tab opens", () => {
     expect(runtimeBindingsSource).not.toContain(
       'export { StudioBg3dSceneTemplatePanel } from "./StudioBg3dSceneTemplatePanel"',
