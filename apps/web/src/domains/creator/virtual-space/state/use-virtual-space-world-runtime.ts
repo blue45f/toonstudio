@@ -40,6 +40,14 @@ import type { StudioVirtualCharacterCustomization, StudioVirtualDecorationState 
 import type { StudioVirtualWorkspacePanel } from "../studio-virtual-space-panel-scope";
 import type { StudioSpacePose } from "../studio-virtual-space-pose-controller";
 
+/**
+ * 월드 부팅 단계. 매니페스트 도착 전에는 "loading-world"(공간 불러오는 중),
+ * 매니페스트 도착 뒤 스폰 위치·참가자 상태를 만드는 동안은 "placing"
+ * (캐릭터 준비 중)이다. Phaser 전용 부팅 진행 훅은 레거시 경로에만 연결돼
+ * 있어 기본 office2d 진입에는 닿지 않으므로, 런타임이 직접 단계를 낸다.
+ */
+export type StudioVirtualSpaceWorldLoadStage = "loading-world" | "placing";
+
 export interface UseVirtualSpaceWorldRuntimeInput {
   readonly projectId: string;
   readonly personal: boolean;
@@ -129,6 +137,7 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
   const baselineWorldManifestRef = useRef<StudioVirtualSpaceWorldManifest>(DEFAULT_STUDIO_WORLD_MANIFEST);
   const [worldLoaded, setWorldLoaded] = useState(false);
   const [loadedPositionScope, setLoadedPositionScope] = useState<string | null>(null);
+  const [worldLoadStage, setWorldLoadStage] = useState<StudioVirtualSpaceWorldLoadStage>("loading-world");
   const [worldLoadError, setWorldLoadError] = useState<"floor" | "read" | null>(null);
   const [worldLoadAttempt, setWorldLoadAttempt] = useState(0);
   const [zone, setZone] = useState<StudioVirtualSpaceZoneChange | null>(null);
@@ -159,6 +168,7 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
     setStuck(false);
     setWorldLoaded(false);
     setLoadedPositionScope(null);
+    setWorldLoadStage("loading-world");
     setWorldLoadError(null);
     const manifestRequest = publishedWorld
       ? Promise.resolve(publishedWorld.publication.manifest)
@@ -168,6 +178,7 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
     void manifestRequest.then(async (manifest) => {
       if (abortController.signal.aborted) return;
       baselineWorldManifestRef.current = manifest;
+      setWorldLoadStage("placing");
       const storedDraft = authoringMode ? await readStudioWorldAuthoringDraftRecord(projectId) : null;
       if (abortController.signal.aborted) return;
       const activeManifest = storedDraft?.manifest ?? manifest;
@@ -406,7 +417,7 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
   return {
     moving, worldManifest, navigationWorld, authoringDraft, setAuthoringDraft,
     draftBaseRevision, setDraftBaseRevision, baselineWorldManifestRef,
-    worldReady, worldLoadError, retryWorldLoad: () => setWorldLoadAttempt((v) => v + 1),
+    worldReady, worldLoadStage, worldLoadError, retryWorldLoad: () => setWorldLoadAttempt((v) => v + 1),
     zone, setZone, nearbyNpcs, setNearbyNpcs, stuck, setStuck, engineStatus, setEngineStatus,
     guideTourRequest, guideTour, setGuideTour, guideRequestRef, startGuideTour, cancelGuideTour, startGuideToPlace,
     handleEngineLocalState, queuePathTo, quickTravelTo, returnToStartPosition,

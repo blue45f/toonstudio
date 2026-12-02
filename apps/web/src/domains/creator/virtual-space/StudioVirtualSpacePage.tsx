@@ -625,7 +625,7 @@ export function VirtualSpaceExperience({
             }}
           />
         ) : (
-          <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} />
+          <StudioWorldLoadNotice error={worldRuntime.worldLoadError} onRetry={worldRuntime.retryWorldLoad} stage={worldRuntime.worldLoadStage} />
         )}
         <StudioVirtualSpaceSharedCursors cursors={sharedCursorViews} selfSessionId={selfListId} />
       </div>
