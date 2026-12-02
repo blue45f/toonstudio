@@ -30,7 +30,7 @@ describe("studio-bg3d-character-handoff", () => {
 
     expect(mapped).toMatchObject({
       bodyBaseId: "rofan-duke",
-      archetype: "rofan-duke-85",
+      archetype: "northern-duke-85head",
       metricHeightMeters: 1.88,
       headRatio: 8.5,
       handDofCount: 15,
@@ -47,7 +47,7 @@ describe("studio-bg3d-character-handoff", () => {
     });
     expect(window.sessionStorage.getItem(BG3D_CHARACTER_HANDOFF_STORAGE_KEY)).toBeTruthy();
     expect(readPendingCharacterShaperHandoff()).toMatchObject({
-      archetype: "rofan-heroine-75",
+      archetype: "rofan-princess-75head",
       labelKo: "아틀리에 기본 여주",
       headRatio: 7.6,
       metricHeightMeters: 1.66,

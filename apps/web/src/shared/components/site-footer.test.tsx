@@ -87,7 +87,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
 
     const first = render(
       <MemoryRouter>
-        <SiteExperienceContext.Provider value={{ mode: "vivid", vivid: true, toggle: () => {} }}>
+        <SiteExperienceContext.Provider value={{ mode: "vivid", setMode: () => {} }}>
           <SiteFooter />
         </SiteExperienceContext.Provider>
       </MemoryRouter>,
@@ -101,7 +101,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     reduced = false;
     const second = render(
       <MemoryRouter>
-        <SiteExperienceContext.Provider value={{ mode: "vivid", vivid: true, toggle: () => {} }}>
+        <SiteExperienceContext.Provider value={{ mode: "vivid", setMode: () => {} }}>
           <SiteFooter />
         </SiteExperienceContext.Provider>
       </MemoryRouter>,

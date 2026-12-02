@@ -29,7 +29,7 @@ vi.mock("./studio-bg3d-model-runtime-admission", async (original) => ({
 }));
 
 const DESKTOP_QUALITY: StudioBg3dResolvedDeviceQuality = {
-  mode: "desktop",
+  mode: "edit",
   profile: "desktop",
   preference: "desktop",
   cssWidth: 1440,

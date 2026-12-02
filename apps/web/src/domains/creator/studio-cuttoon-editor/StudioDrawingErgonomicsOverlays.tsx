@@ -9,8 +9,12 @@ import {
   type QuickMenuActionId,
   type QuickMenuSlot,
 } from "../drawing/studio-quickmenu-and-quickshape";
-import { mergeRadialQuickMenuSlots, type RadialQuickMenuSlot } from "./studio-radial-quickmenu-preferences";
-import { formatStabilizerLabel, resolveNextSymmetryMode } from "./studio-drawing-ergonomics-presets";
+import { mergeRadialQuickMenuSlots } from "./studio-radial-quickmenu-preferences";
+import {
+  formatStabilizerLabel,
+  resolveNextSymmetryMode,
+  type StudioRadialQuickWheelSlot,
+} from "./studio-drawing-ergonomics-presets";
 import type { StudioContextMiniDockMode } from "./StudioContextMiniDock";
 import type { StudioShortcutHudCue } from "./StudioVisualShortcutHud";
 import type { StudioDrawingErgonomicsSession } from "./StudioDrawingQuickErgonomicsBar";
@@ -44,8 +48,8 @@ export interface StudioDrawingErgonomicsOverlaysProps {
   readonly setQuickWheelAnchor: (next: { readonly x: number; readonly y: number } | null) => void;
   readonly activeBrushName: string;
   readonly activeQuickMenuSlots: readonly QuickMenuSlot[];
-  readonly radialSlots: readonly RadialQuickMenuSlot[];
-  readonly setRadialSlots: (next: readonly RadialQuickMenuSlot[]) => void;
+  readonly radialSlots: readonly StudioRadialQuickWheelSlot[];
+  readonly setRadialSlots: (next: readonly StudioRadialQuickWheelSlot[]) => void;
   readonly setLocalQuickMenuSlots: (next: readonly QuickMenuSlot[]) => void;
   readonly shortcutCue: StudioShortcutHudCue | null;
   readonly pushCue: (keycap: string, label: string, value?: string) => void;

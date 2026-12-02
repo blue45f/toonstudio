@@ -9,7 +9,11 @@ import {
 } from "../studio-generic-3d-workflow-metadata";
 
 import type { StudioBg3dEditorRecipeHost } from "./studio-bg3d-editor-recipe-run";
-import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
+import type { Bg3dModelUploadSource } from "./bg3d-model-library";
+import type {
+  StudioBg3dGlbValidationPolicy,
+  StudioBg3dResolvedDeviceQuality,
+} from "./studio-bg3d-device-quality";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import {
   StudioBg3dStaleModalOperationError,
@@ -57,7 +61,6 @@ import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
-import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-glb-validation";
 import { linkStudioBg3dSkpPlacement } from "./studio-bg3d-skp-sidecar";
 import { placeStudioBg3dCatalogFurniture, resolveStudioBg3dMetricPlacementScale, studioBg3dModelMetricPolicyMessage, type StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
@@ -272,7 +275,7 @@ export function createStudioBg3dModelImportActions(
     let skpAiUseStatus: StudioBg3dImportAiUseStatus = "skipped";
     let modelImportRuntime: typeof import("./studio-bg3d-model-import") | null = null;
     let fallbackPolicy: StudioBg3dGlbValidationPolicy | null = null;
-    let canonicalInputsForSessionFallback: readonly File[] | null = null;
+    let canonicalInputsForSessionFallback: readonly Bg3dModelUploadSource[] | null = null;
     let sessionFallbackUsed = false;
     const cleanupUncommittedUploadCache = () => {
       const liveStorageIds = new Set(

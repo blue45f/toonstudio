@@ -10,7 +10,8 @@ import {
 
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
-import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-glb-validation";
+import type { Bg3dModelUploadSource } from "./bg3d-model-library";
+import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import type {
   Bg3dModelImportItem,
   Bg3dVerifiedStoredRecord,
@@ -63,7 +64,7 @@ export interface SessionFallbackPlacementParams {
     | "storageModelIdByAttachmentIdRef"
   >;
   readonly cause: unknown;
-  readonly canonicalInputs: readonly File[] | null;
+  readonly canonicalInputs: readonly Bg3dModelUploadSource[] | null;
   readonly rights: NonNullable<Bg3dModelImportItem["rights"]>;
   readonly policy: StudioBg3dGlbValidationPolicy;
   readonly session: StudioBg3dModalSession;

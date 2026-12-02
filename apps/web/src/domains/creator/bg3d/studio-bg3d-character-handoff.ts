@@ -5,6 +5,7 @@
  * - 세부 슬라이더를 BG3D에 중복 노출하지 않고 프리셋·등신대 신장·조명/바닥 접지 메타만 연결한다.
  */
 import type { CharacterArchetype } from "../scene-3d/studio-3d-shaper-toon-maker";
+import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 
 export const BG3D_CHARACTER_HANDOFF_STORAGE_KEY = "toonstudio:character-handoff:v1";
 
@@ -21,37 +22,37 @@ export interface Bg3dCharacterHandoffSnapshot {
 }
 
 const VALID_ARCHETYPES: ReadonlySet<string> = new Set<CharacterArchetype>([
-  "rofan-heroine-75",
-  "rofan-duke-85",
-  "school-boy-70",
-  "school-girl-68",
-  "hunter-athletic-82",
   "shonen-hero-8head",
-  "action-titan-90",
-  "chibi-sd-45",
-  "chibi-sd-4head",
-  "cyber-agent-80",
-  "mature-veteran-85",
+  "romance-lead-7head",
+  "teen-student-6head",
+  "sd-chibi-4head",
+  "muscular-heavy-8head",
+  "northern-duke-85head",
+  "rofan-princess-75head",
+  "murim-swordmaster-8head",
+  "kpop-idol-78head",
+  "cyber-assassin-8head",
+  "joseon-royal-75head",
 ]);
 
 function mapBodyBaseIdToArchetype(bodyBaseId: string): CharacterArchetype {
   if (VALID_ARCHETYPES.has(bodyBaseId)) return bodyBaseId as CharacterArchetype;
   switch (bodyBaseId) {
     case "rofan-noble":
-      return "rofan-heroine-75";
+      return "rofan-princess-75head";
     case "rofan-duke":
-      return "rofan-duke-85";
+      return "northern-duke-85head";
     case "school-teen":
-      return "school-girl-68";
+      return "teen-student-6head";
     case "modern-action":
     case "hunter":
-      return "hunter-athletic-82";
+      return "shonen-hero-8head";
     case "sd-chibi":
-      return "chibi-sd-45";
+      return "sd-chibi-4head";
     case "cyber-noir":
-      return "cyber-agent-80";
+      return "cyber-assassin-8head";
     default:
-      return "rofan-heroine-75";
+      return "rofan-princess-75head";
   }
 }
 
@@ -121,8 +122,8 @@ export function writeCharacterShaperDockHandoff(input: {
 }): Bg3dCharacterHandoffSnapshot {
   const snapshot: Bg3dCharacterHandoffSnapshot = {
     schema: "toonstudio.character-shaper-handoff/1",
-    bodyBaseId: input.bodyBaseId ?? "rofan-heroine-75",
-    archetype: mapBodyBaseIdToArchetype(input.bodyBaseId ?? "rofan-heroine-75"),
+    bodyBaseId: input.bodyBaseId ?? "rofan-noble",
+    archetype: mapBodyBaseIdToArchetype(input.bodyBaseId ?? "rofan-noble"),
     labelKo: input.modelName.trim() || "셰이퍼 캐릭터",
     metricHeightMeters: input.metricHeightMeters ?? 1.7,
     headRatio: input.headRatio ?? 7.5,
@@ -160,7 +161,7 @@ export async function placeCharacterShaperHandoffOnBg3dHost(input: {
     rights: { readonly status: "owned"; readonly commercialUse: boolean; readonly attributionRequired: boolean },
   ) => Promise<boolean>;
   readonly addPrimitive: (kind: "cylinder") => void;
-  readonly applyWebtoonAtmospherePreset?: (preset: "noon-clear") => void;
+  readonly applyWebtoonAtmospherePreset?: (preset: StudioBg3dWebtoonAtmospherePresetId) => void;
   readonly setLineArtPreview: (enabled: boolean) => void;
   readonly loadPoseFile: () => Promise<File | null>;
 }): Promise<void> {
@@ -180,7 +181,7 @@ export async function placeCharacterShaperHandoffOnBg3dHost(input: {
     }
   }
   if (!placed) input.addPrimitive("cylinder");
-  input.applyWebtoonAtmospherePreset?.("noon-clear");
+  input.applyWebtoonAtmospherePreset?.("day");
   input.setLineArtPreview(true);
   clearPendingCharacterShaperHandoff();
 }

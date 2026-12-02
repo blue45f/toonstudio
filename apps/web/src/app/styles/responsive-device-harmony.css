@@ -218,6 +218,18 @@ body,
     display: none !important;
   }
 
+  /* /watch 실기기 초소형 화면(<=280px): 스튜디오 셸 헤더·사이드바·하단 주 메뉴까지 모두 비워 OLED만 표시 */
+  #main-content:has(.watch-companion-stage) [data-slot="workspace-topbar"],
+  #main-content:has(.watch-companion-stage) [data-slot="workspace-nav"],
+  #main-content:has(.watch-companion-stage) .workspace-topbar,
+  #main-content:has(.watch-companion-stage) .workspace-focused-topbar,
+  #main-content:has(.watch-companion-stage) .workspace-sidebar,
+  #main-content:has(.watch-companion-stage) .workspace-mobile-nav,
+  #main-content:has(.watch-companion-stage) nav[aria-label="주 메뉴"],
+  #main-content:has(.watch-companion-stage) nav[aria-label="Main navigation"] {
+    display: none !important;
+  }
+
   /* 본문 전체를 단일 열 고대비 손목 카드로 정돈 */
   #main-content {
     padding-inline: var(--page-gutter);

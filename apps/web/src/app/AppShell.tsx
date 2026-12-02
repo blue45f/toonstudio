@@ -173,19 +173,28 @@ function DeferredGlobalOverlays() {
   );
 }
 
+function isCompactWatchViewportNow(): boolean {
+  if (typeof window === "undefined") return false;
+  if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 280px)").matches) {
+    return true;
+  }
+  const clientWidth = typeof document !== "undefined" ? document.documentElement.clientWidth : 0;
+  return (clientWidth > 0 && clientWidth <= 280) || (window.innerWidth > 0 && window.innerWidth <= 280);
+}
+
 function useCompactWatchViewport(): boolean {
-  const [compact, setCompact] = useState(() =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia("(max-width: 280px)").matches
-      : false,
-  );
+  const [compact, setCompact] = useState(isCompactWatchViewportNow);
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia("(max-width: 280px)");
-    const update = () => setCompact(mql.matches);
+    if (typeof window === "undefined") return;
+    const mql = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 280px)") : null;
+    const update = () => setCompact(isCompactWatchViewportNow());
     update();
-    mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
+    mql?.addEventListener("change", update);
+    window.addEventListener("resize", update);
+    return () => {
+      mql?.removeEventListener("change", update);
+      window.removeEventListener("resize", update);
+    };
   }, []);
   return compact;
 }
