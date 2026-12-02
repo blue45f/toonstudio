@@ -15,6 +15,11 @@ import type {
   StudioProjectPurpose,
   StudioProjectStartPoint,
 } from "../studio-project-definition";
+import {
+  STUDIO_DOCUMENT_DPI_DEFAULT,
+  STUDIO_DOCUMENT_DPI_MAX,
+  STUDIO_DOCUMENT_DPI_MIN,
+} from "../studio-project-document-reader";
 import type { StudioCreateLane } from "../studio-create-lane";
 import type { AuxiliaryKind } from "./studio-mode-project-create-helpers";
 import type { StudioCreateStep } from "./useStudioCreateStepFlow";
@@ -37,6 +42,7 @@ export interface StudioCreateSessionDraft {
   readonly onboardingEnabled: boolean;
   readonly selection: WebtoonOnboardingSelection;
   readonly sizeOverride: { readonly width: string; readonly height: string } | null;
+  readonly dpi: number;
   readonly activeQuickPresetId: string | null;
   readonly step: StudioCreateStep;
   readonly createdReceipt: StudioCreatedWorkReceipt | null;
@@ -171,6 +177,11 @@ export function readStudioCreateSessionDraft(sessionKey: string): StudioCreateSe
         height: (rawSize as Record<string, string>).height!,
       }
       : null;
+    const dpi = Number.isSafeInteger(record.dpi)
+      && Number(record.dpi) >= STUDIO_DOCUMENT_DPI_MIN
+      && Number(record.dpi) <= STUDIO_DOCUMENT_DPI_MAX
+      ? Number(record.dpi)
+      : STUDIO_DOCUMENT_DPI_DEFAULT;
     const selectionRecord = record.selection as Record<string, unknown>;
     if (
       typeof selectionRecord.startingPoint !== "string"
@@ -193,6 +204,7 @@ export function readStudioCreateSessionDraft(sessionKey: string): StudioCreateSe
       onboardingEnabled: record.onboardingEnabled,
       selection: record.selection as WebtoonOnboardingSelection,
       sizeOverride,
+      dpi,
       activeQuickPresetId: typeof record.activeQuickPresetId === "string" ? record.activeQuickPresetId : null,
       step: record.step,
       createdReceipt: isValidReceipt(record.createdReceipt) ? record.createdReceipt : null,

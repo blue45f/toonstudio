@@ -497,6 +497,29 @@ describe("StudioProjectCreatePage", () => {
     expect(templateSelect.value).toBe("webtoon-vertical");
   });
 
+  it("passes the ?dpi= value through to the created document and shows it in the review summary", async () => {
+    const { container } = renderCreate("/studio/new?lane=blank&preset=webtoon-standard&width=800&height=12800&dpi=350");
+    goStep(3);
+    const summary = container.querySelector("[data-studio-create-submit]");
+    expect(summary?.textContent).toMatch(/800 × 12800 px · 350 DPI/u);
+    fireEvent.click(createControl("button", {
+      name: /세로 연재 웹툰 시작|Start Vertical serial webtoon/u,
+    }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\//u);
+    });
+    const library = readStudioProjectLibrary(window.localStorage);
+    const firstDoc = readStudioProjectDocuments(window.localStorage, library.projects[0]!.id).documents[0]!;
+    expect(firstDoc).toMatchObject({ width: 800, height: 12800, dpi: 350 });
+  });
+
+  it("defaults the review summary to 300 DPI when no ?dpi= is given", () => {
+    const { container } = renderCreate("/studio/new?lane=blank&width=800&height=12800");
+    goStep(3);
+    const summary = container.querySelector("[data-studio-create-submit]");
+    expect(summary?.textContent).toMatch(/800 × 12800 px · 300 DPI/u);
+  });
+
   it("keeps an explicit idea lane landing on planning, and follows the start point when the user changes it (S2-7)", async () => {
     const { container } = renderCreate("/studio/new?lane=blank");
 

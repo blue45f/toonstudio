@@ -33,6 +33,7 @@ export interface StudioInitialDocumentInput {
   readonly defaultWorkspace?: StudioDocumentWorkspace;
   readonly width?: number | null;
   readonly height?: number | null;
+  readonly dpi?: number | null;
   readonly pageCount?: number;
 }
 
@@ -94,6 +95,7 @@ export function createStudioProjectWithInitialDocument(
         defaultWorkspace: input.document.defaultWorkspace,
         width: input.document.width,
         height: input.document.height,
+        dpi: input.document.dpi,
         pageCount: input.document.pageCount,
         createdAt,
       }, { target })
@@ -155,6 +157,7 @@ export function reuseOrCreateStudioProjectWithInitialDocument(
             defaultWorkspace: input.document.defaultWorkspace,
             width: input.document.width,
             height: input.document.height,
+            dpi: input.document.dpi,
             pageCount: input.document.pageCount,
           },
           { at: now, target },

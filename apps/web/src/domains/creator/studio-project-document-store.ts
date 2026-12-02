@@ -4,6 +4,8 @@ import {
   DOCUMENT_KIND_SET,
   MAX_DOCUMENTS_PER_PROJECT,
   readStudioProjectDocuments,
+  STUDIO_DOCUMENT_DPI_MAX,
+  STUDIO_DOCUMENT_DPI_MIN,
   STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT,
   studioProjectDocumentStorageKey,
   validIdentity,
@@ -77,6 +79,14 @@ function positiveDimension(value: number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000) {
     throw new Error("Document dimensions must be positive integers.");
+  }
+  return value;
+}
+
+function positiveDpi(value: number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  if (!Number.isSafeInteger(value) || value < STUDIO_DOCUMENT_DPI_MIN || value > STUDIO_DOCUMENT_DPI_MAX) {
+    throw new Error("Document DPI must be an integer between 72 and 1200.");
   }
   return value;
 }
@@ -207,6 +217,7 @@ export function createStudioProjectDocument(
       allowedWorkspaces,
       width: positiveDimension(input.width),
       height: positiveDimension(input.height),
+      dpi: positiveDpi(input.dpi),
       pageCount: positivePageCount(input.pageCount),
       createdAt,
       updatedAt: createdAt,
@@ -347,6 +358,7 @@ export function duplicateStudioProjectDocument(
     defaultWorkspace: source.defaultWorkspace,
     width: source.width,
     height: source.height,
+    dpi: source.dpi,
     pageCount: source.pageCount,
     createdAt: options.at,
   }, { target: options.target });
@@ -450,6 +462,7 @@ export function reconcileInitialStudioProjectDocumentOnCreateRetry(
   }
   const width = positiveDimension(input.width);
   const height = positiveDimension(input.height);
+  const dpi = positiveDpi(input.dpi);
   const pageCount = positivePageCount(input.pageCount);
   return updateDocument(storage, projectId, documentId, (document, now) => ({
     ...document,
@@ -459,6 +472,7 @@ export function reconcileInitialStudioProjectDocumentOnCreateRetry(
     allowedWorkspaces,
     width,
     height,
+    dpi,
     pageCount,
     updatedAt: now,
     lastOpenedAt: now,

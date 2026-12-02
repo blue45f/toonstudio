@@ -25,6 +25,11 @@ import {
   studioProjectFormatFromLegacy,
   type StudioAuxiliaryWorkspaceOption,
 } from "../studio-project-format-catalog";
+import {
+  STUDIO_DOCUMENT_DPI_DEFAULT,
+  STUDIO_DOCUMENT_DPI_MAX,
+  STUDIO_DOCUMENT_DPI_MIN,
+} from "../studio-project-document-reader";
 import type { StudioProjectKind } from "../studio-project-library-store";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -69,6 +74,16 @@ export function parseCanvasDimension(raw: string): number | null {
   const value = Number(raw.trim());
   if (!Number.isSafeInteger(value) || value < CANVAS_DIMENSION_MIN || value > CANVAS_DIMENSION_MAX) {
     return null;
+  }
+  return value;
+}
+
+/** ?dpi=의 인쇄 해상도를 읽는다. 없거나 범위 밖이면 표준 300 DPI를 쓴다. */
+export function requestedDpi(raw: string | null): number {
+  if (raw === null) return STUDIO_DOCUMENT_DPI_DEFAULT;
+  const value = Number(raw.trim());
+  if (!Number.isSafeInteger(value) || value < STUDIO_DOCUMENT_DPI_MIN || value > STUDIO_DOCUMENT_DPI_MAX) {
+    return STUDIO_DOCUMENT_DPI_DEFAULT;
   }
   return value;
 }

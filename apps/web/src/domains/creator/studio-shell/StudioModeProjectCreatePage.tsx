@@ -70,6 +70,7 @@ import {
   projectStartPointFromOnboarding,
   requestedAuxiliary,
   requestedCollaboration,
+  requestedDpi,
   requestedFormat,
   requestedSizeOverride,
   requestedStartPoint,
@@ -176,6 +177,9 @@ export function StudioModeProjectCreatePage() {
   const [activeQuickPresetId, setActiveQuickPresetId] = useState<string | null>(
     () => savedDraft ? savedDraft.activeQuickPresetId : (initialPreset?.quickPresetId ?? null),
   );
+  // 인쇄 해상도는 /create 직접 입력·프리셋 링크의 ?dpi=를 문서에 그대로
+  // 전달하는 값이다. 마법사 안에서는 바꾸지 않고 초안·요약에 유지한다.
+  const dpi = savedDraft?.dpi ?? requestedDpi(searchParams.get("dpi"));
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const advancedSettingsRef = useRef<HTMLDetailsElement>(null);
@@ -211,6 +215,7 @@ export function StudioModeProjectCreatePage() {
       onboardingEnabled,
       selection,
       sizeOverride,
+      dpi,
       activeQuickPresetId,
       step: stepFlow.step,
       createdReceipt: createdReceiptRef.current,
@@ -226,6 +231,7 @@ export function StudioModeProjectCreatePage() {
     selection,
     sessionKey,
     sizeOverride,
+    dpi,
     startPoint,
     stepFlow.step,
     templateId,
@@ -364,6 +370,7 @@ export function StudioModeProjectCreatePage() {
           defaultWorkspace: modePlan.document.workspace,
           width: documentWidth,
           height: documentHeight,
+          dpi,
           pageCount: selectedPageCount,
         },
       };
@@ -389,6 +396,7 @@ export function StudioModeProjectCreatePage() {
         onboardingEnabled,
         selection,
         sizeOverride,
+        dpi,
         activeQuickPresetId,
         step: stepFlow.step,
         createdReceipt: nextReceipt,
@@ -762,7 +770,7 @@ export function StudioModeProjectCreatePage() {
               </FormStepSection>
             ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary
-            targetTitle={targetTitle} width={documentWidth} height={documentHeight}
+            targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
             titleReady={titleReady} sizeReady={sizeReady} structuredWebtoon={structuredWebtoon}
             creating={creating} startLabel={startLabel} nextStepLabel={nextStepLabel} error={error}
             onFixName={focusName} onFixSize={focusCanvasSize}
