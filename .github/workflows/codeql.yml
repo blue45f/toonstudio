@@ -5,8 +5,10 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # 취소된 기준 분석은 진단용 더미 커밋 없이 main에서 다시 시작한다.
+  workflow_dispatch:
   schedule:
-    # 주요일 03:17 UTC. 매주 고정 오프셋으로 실행해 스케줄 트래픽이 한 시각에 몰리지 않게 한다.
+    # 목요일 03:17 UTC. 매주 고정 오프셋으로 실행해 스케줄 트래픽이 한 시각에 몰리지 않게 한다.
     - cron: "17 3 * * 4"
 
 permissions:
@@ -22,6 +24,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze
+    # 수동 트리거는 GitHub UI에서 브랜치를 선택할 수 있으므로 기준 분석은 main에 한정한다.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # javascript-typescript 분석은 이 모노레포에서 60분을 넘겨 timeout으로 취소되며,
     # 그 결과 SARIF가 업로드되지 않아 code scanning이 "설정 오류"로 보이며 경고 상태로 남는다.
@@ -71,8 +75,8 @@ jobs:
     # 2026-09-18 default setup Swift 구성에서 빌드가 실패했다. 수동 빌드에서는
     # 이 두 전처리 단계를 명시적으로 실행한다.
     # macOS 러너 비용이 Linux의 10배이고 Swift 코드가 4개 파일(Capacitor 래퍼)에
-    # 불과해 PR마다 돌리지 않고 main push와 주간 스케줄에서만 분석한다.
-    if: github.event_name != 'pull_request'
+    # 불과해 PR마다 돌리지 않고 main push·수동 main 재실행·주간 스케줄에서만 분석한다.
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     timeout-minutes: 60
     permissions:
       actions: read
