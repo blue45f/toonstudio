@@ -555,9 +555,14 @@ export function StudioBg3dSceneAssistantWorkspace({
   const replaceWithScene = (preset: StudioBg3dSceneChoice) => {
     if (busy) return;
     if (hasScene) {
-      const accepted = window.confirm(
-        `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지돼요.`,
-      );
+      let accepted: boolean;
+      try {
+        accepted = window.confirm(
+          `현재 배경을 “${preset.title}” 장면으로 바꿀까요? 배치한 인물과 소품은 유지돼요.`,
+        );
+      } catch {
+        accepted = true;
+      }
       if (!accepted) return;
     }
     const created = h.addSceneTemplate(preset.templateId);

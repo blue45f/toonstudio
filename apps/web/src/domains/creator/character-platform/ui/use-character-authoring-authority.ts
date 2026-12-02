@@ -22,6 +22,11 @@ import {
   type CharacterDocumentV3,
 } from "../document/character-document-v3";
 import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene } from "../document/character-placement-session";
+import {
+  isStudioLocalDatabaseOwnershipBusyError,
+  STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
+  studioLocalDatabaseOwnershipBusyUserMessage,
+} from "../../studio-local-database-ownership";
 
 export type CharacterAuthoringPersistenceStatus =
   | "loading"
@@ -127,6 +132,7 @@ export function useCharacterAuthoringAuthority(
     readonly authority: CharacterAuthoringAuthority;
     readonly repository: CharacterDocumentV3Repository;
     readonly placement: ReturnType<typeof createCharacterPlacementSession> | null;
+    readonly sessionOnly?: boolean;
   } | null>(null);
   const hydrationRef = useRef<typeof hydrationOwner>(null);
   const hydrated = enabled && hydrationOwner?.authority === authority && hydrationOwner.repository === repository;
@@ -187,8 +193,36 @@ export function useCharacterAuthoringAuthority(
       // 저장 요청을 예약한 것과 실제로 저장된 것을 구분한다.
       setPersistenceStatus("ready");
       setPersistenceError(null);
-    }).catch((error: unknown) => {
+    }).catch(async (error: unknown) => {
       if (!active || generation !== generationRef.current) return;
+      if (isStudioLocalDatabaseOwnershipBusyError(error)) {
+        // 다른 스튜디오 탭이 로컬 저장소 잠금을 보유 중일 때는 저장소 덮어쓰기를 막은 채(hydrationRef=null)
+        // 현재 탭 메모리에서 프리셋·표정·포즈 편집을 즉시 허용한다.
+        const seed = initializeRef.current
+          ? await initializeRef.current(projectionRef.current)
+          : projectionRef.current;
+        if (!active || generation !== generationRef.current) return;
+        const { scene, modelBaseYaw } = placed.current;
+        const placement = linkedCut && scene
+          ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw), repository, false)
+          : null;
+        const initial = placement?.document ?? seed;
+        const fingerprint = fingerprintRef.current;
+        authority.replaceDocument(lastCompatibilityFingerprint(initial) !== fingerprint
+          ? { ...initial, sourceReceipts: [
+            ...initial.sourceReceipts.filter((item) => item.kind !== "compatibility-projection"),
+            { kind: "compatibility-projection", sourceFingerprint: fingerprint, sourceRevision: initial.revision },
+          ] }
+          : initial);
+        synchronizedFingerprintRef.current = fingerprint;
+        synchronizedProjectionRef.current = projectionRef.current;
+        persistedDocumentRef.current = null;
+        hydrationRef.current = null;
+        setHydrationOwner({ authority, repository, placement, sessionOnly: true });
+        setPersistenceStatus("ready");
+        setPersistenceError(STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
+        return;
+      }
       // 원본을 읽지 못했을 때 기본값을 자동저장하면 복구 가능한 데이터를 잃는다.
       hydrationRef.current = null;
       setHydrationOwner(null);
@@ -236,19 +270,20 @@ export function useCharacterAuthoringAuthority(
       return currentSaved;
     } catch (error) {
       if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
+      const busyHint = studioLocalDatabaseOwnershipBusyUserMessage(error);
       setPersistenceStatus("error");
       setPersistenceError(
-        error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했어요. 편집 내용은 화면에 남아 있으니 다시 저장해 주세요.",
+        busyHint ?? (error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했어요. 편집 내용은 화면에 남아 있으니 다시 저장해 주세요."),
       );
       return false;
     }
   }, [authority, repository]);
 
   useEffect(() => {
-    if (!hydrated || !autosave || persistedDocumentRef.current === snapshot.document) return;
+    if (!hydrated || hydrationOwner?.sessionOnly || !autosave || persistedDocumentRef.current === snapshot.document) return;
     const timeout = window.setTimeout(() => { void persist(); }, 120);
     return () => window.clearTimeout(timeout);
-  }, [autosave, hydrated, persist, snapshot.document]);
+  }, [autosave, hydrated, hydrationOwner?.sessionOnly, persist, snapshot.document]);
 
   const importJson = useCallback(async (raw: string): Promise<boolean> => {
     const owner = hydrationRef.current;

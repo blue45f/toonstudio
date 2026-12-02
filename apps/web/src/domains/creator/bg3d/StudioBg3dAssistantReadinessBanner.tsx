@@ -95,7 +95,7 @@ export function StudioBg3dAssistantReadinessBanner({
       data-bg3d-assistant-viewport-dedupe="true"
       className="mx-3 mt-2 rounded-[var(--atelier-radius-inner,10px)] border border-warn/45 bg-panel text-xs text-fg shadow-[var(--atelier-specular-top)]"
     >
-      <details className="group">
+      <details className="group" open>
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
           <TriangleAlert size={15} className="shrink-0 text-warn" aria-hidden />
           <strong className="min-w-0 flex-1 truncate font-semibold text-fg [word-break:keep-all]">

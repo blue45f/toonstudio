@@ -260,6 +260,40 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("다른 스튜디오 탭이 OPFS SQLite 잠금을 보유 중일 때 저장소를 덮어쓰지 않고 세션 메모리 편집을 활성화한다", async () => {
+    const f = fixture();
+    vi.spyOn(f.repository, "load").mockRejectedValueOnce(
+      new Error("studio local sqlite unavailable: DedicatedWorker ownership lock failed: Studio OPFS SQLite is already owned by another page"),
+    );
+    const save = vi.spyOn(f.repository, "save");
+    const hook = renderHook(() => useCharacterAuthoringAuthority(document(), "fp:a", {
+      repository: f.repository,
+    }));
+    await flush();
+    await flush();
+    expect(hook.result.current.hydrated).toBe(true);
+    expect(hook.result.current.persistenceStatus).toBe("ready");
+    expect(hook.result.current.persistenceError).toBe(
+      "다른 Studio 탭이 로컬 저장소를 사용 중이라 이 탭 변경은 세션에만 유지돼요.",
+    );
+    expect(hook.result.current.persistenceError).not.toMatch(/DedicatedWorker|OPFS|SQLite/iu);
+    act(() => {
+      const current = hook.result.current.snapshot.document;
+      const receipt = hook.result.current.dispatch({
+        commandId: "test/session-only-iris",
+        label: "세션 눈 색 변경",
+        source: "user",
+        expectedDocumentId: current.documentId,
+        expectedRevision: current.revision,
+        operations: [{ kind: "set-color", target: "iris", color: "#2255dd" }],
+      });
+      expect(receipt.status).toBe("applied");
+    });
+    expect(hook.result.current.snapshot.document.look.colors.iris).toBe("#2255dd");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("과거 백업 복원은 새 revision으로 확정하고 실행 취소할 수 있다", async () => {
     const f = fixture();
     const source = document("character:persistence-a", 10);

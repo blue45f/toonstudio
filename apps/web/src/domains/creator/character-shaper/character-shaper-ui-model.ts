@@ -784,9 +784,10 @@ export function resolveShaperContextKeycapStatusGuide(input: {
       { keycap: "=", widthPx: 16, heightPx: 16, actionKo: "가닥 폭 +0.01m" },
     ]);
   }
-  const styleLabel = input.cameraStyle === "blender" ? "MMB" : input.cameraStyle === "max" ? "Alt+MMB" : "Alt+LMB";
+  const styleLabel = input.cameraStyle === "blender" ? "중간 버튼" : input.cameraStyle === "max" ? "Alt+중간" : "우클릭 · Alt+드래그";
+  const styleAction = input.cameraStyle === "blender" ? "카메라 회전 (Blender)" : input.cameraStyle === "max" ? "카메라 회전 (3ds Max)" : "카메라 회전 · 휠 이동";
   return Object.freeze([
-    { keycap: styleLabel, widthPx: 24, heightPx: 16, actionKo: `카메라 회전 (${(input.cameraStyle ?? "unity").toUpperCase()})` },
+    { keycap: styleLabel, widthPx: 24, heightPx: 16, actionKo: styleAction },
     { keycap: "Ctrl", widthPx: 24, heightPx: 16, actionKo: "프리셋 재질·컬러 유지 교체" },
     { keycap: "F10", widthPx: 24, heightPx: 16, actionKo: "안구 카메라 응시 고정" },
   ]);

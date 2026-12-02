@@ -318,7 +318,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   <div
                     role="alert"
                     data-testid="studio-bg3d-engine-unavailable"
-                    className="flex h-full w-full flex-col items-center justify-center gap-2 bg-panel p-6 text-center text-sm text-fg"
+                    className={cx(
+                      "flex h-full w-full flex-col items-center justify-center gap-2 bg-panel text-center text-sm text-fg",
+                      simplified ? "p-4" : "p-6",
+                    )}
                   >
                     <span aria-hidden className="mb-1 grid size-11 place-items-center rounded-xl border border-warn/45 bg-warn/10 text-warn">
                       <TriangleAlert size={20} />
@@ -326,7 +329,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     <p className="max-w-lg font-semibold [word-break:keep-all]">
                       {engineRuntime.deviceLostMessage ?? engineRuntime.plan.notice}
                     </p>
-                    <p className="max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                    <p className={cx("max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all]", simplified && "sr-only")}>
                       {engineRuntime.preference === "webgpu"
                         ? "WebGL2로 계속하면 같은 장면을 바로 편집할 수 있어요. "
                         : ""}

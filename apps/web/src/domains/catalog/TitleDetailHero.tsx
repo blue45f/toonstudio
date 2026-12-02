@@ -169,12 +169,18 @@ export function TitleDetailHero({
             </p>
             <p className="title-detail-rating tabular-nums">
               <Star size={14} strokeWidth={1.5} aria-hidden="true" />
-              <strong>{reviewAvg.toFixed(1)}</strong>
-              <span>
-                {estimated
-                  ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
-                  : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
-              </span>
+              {reviewCount > 0 ? (
+                <>
+                  <strong>{reviewAvg.toFixed(1)}</strong>
+                  <span>
+                    {estimated
+                      ? formatI18nTemplate(bi("약 {v0}개 평가 (추정)", "≈ {v0} ratings (est.)"), { v0: formatCount(reviewCount) })
+                      : formatI18nTemplate(bi("{v0}개의 평가", "{v0} ratings"), { v0: formatCount(reviewCount) })}
+                  </span>
+                </>
+              ) : (
+                <span>{bi("첫 리뷰 대기 중", "Awaiting first review")}</span>
+              )}
             </p>
           </div>
 

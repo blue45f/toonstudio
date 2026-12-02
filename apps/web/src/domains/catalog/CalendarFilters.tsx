@@ -60,10 +60,14 @@ export function CalendarFilters({ filters, onChange, onPreset, platforms, savedC
         {CALENDAR_BM_FILTERS.slice(0, 3).map(({ id }) => presetButton(id))}
         <div className="calendar-more-select">
           <select aria-label={bt("추가 연재 조건", "More release conditions")} value={activePreset === "new" || activePreset === "completed" ? activePreset : ""} onChange={(event) => {
+            if (event.target.value === "") {
+              onPreset("all");
+              return;
+            }
             const selected = CALENDAR_BM_FILTERS.find((entry) => entry.id === event.target.value);
             if (selected) onPreset(selected.id);
           }}>
-            <option value="" disabled>{bt("더 보기", "More")}</option>
+            <option value="">{activePreset === "new" || activePreset === "completed" ? bt("추가 조건 해제", "Clear extra condition") : bt("더 보기", "More")}</option>
             {CALENDAR_BM_FILTERS.slice(3).map(({ id }) => <option key={id} value={id}>{bt(...copy[id])}</option>)}
           </select>
           <ChevronDown size={14} aria-hidden="true" />

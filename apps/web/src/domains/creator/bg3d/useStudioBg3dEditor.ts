@@ -277,9 +277,14 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       });
     },
     onRename: (item: any) => {
-      const name = window.prompt("새 이름을 입력하세요", item.label);
+      let name: string | null;
+      try {
+        name = window.prompt("새 이름을 입력하세요", item.label);
+      } catch {
+        return;
+      }
       if (name === null) return;
-      applyOutlinerMutation({ type: "rename", item, name });
+      applyOutlinerMutation({ type: "rename", item, name: name.trim() || item.label });
     },
     onToggleVisibility: (item: any) =>
       applyOutlinerMutation({ type: "toggle-visibility", item }),

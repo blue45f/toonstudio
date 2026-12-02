@@ -255,6 +255,8 @@ export function StudioBg3dActionFooter({
             "min-w-0 shrink whitespace-normal break-keep tabular-nums border-accent/60 bg-accent text-on-accent hover:bg-accent/90 min-[360px]:min-w-36 sm:min-h-11 motion-reduce:transition-none",
           )}
           disabled={insertDisabled}
+          title={insertDisabled ? (error ?? outputUnavailableReason ?? sharedStageUpdateBlockedReason ?? (isPreparing ? "3D 장면을 준비하는 중이에요." : "장면에 배경·도형·모델을 먼저 배치해 주세요.")) : undefined}
+          data-unavailable-reason={insertDisabled ? (error ?? outputUnavailableReason ?? sharedStageUpdateBlockedReason ?? (isPreparing ? "3D 장면을 준비하는 중이에요." : "장면에 배경·도형·모델을 먼저 배치해 주세요.")) : undefined}
           onClick={onInsert}
         >
           {isPreparing ? <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none" size={14} strokeWidth={1.5} aria-hidden /> : <ImagePlus className="shrink-0" size={14} strokeWidth={1.5} aria-hidden />}

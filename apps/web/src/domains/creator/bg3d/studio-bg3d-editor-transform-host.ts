@@ -670,15 +670,12 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
     const item = kind === "primitive" ? primitives.find((p: BgPrimitive) => p.id === id) : customModels.find((m: BgCustomModelInstance) => m.id === id);
     if (!item) return;
     const currentName = item.name || (kind === "primitive" ? PRIMITIVE_DEFS[(item as BgPrimitive).kind].label : "3D 모델");
-    const newName = window.prompt("새 이름을 입력하세요", currentName);
+    let newName: string | null;
+    try { newName = window.prompt("새 이름을 입력하세요", currentName); } catch { return; }
     if (newName === null) return;
     const trimmed = newName.trim();
-    
-    if (kind === "primitive") {
-      setPrimitives((prev: BgPrimitive[]) => prev.map((p: BgPrimitive) => p.id === id ? { ...p, name: trimmed || undefined } : p));
-    } else {
-      setCustomModels((prev: BgCustomModelInstance[]) => prev.map((m: BgCustomModelInstance) => m.id === id ? { ...m, name: trimmed || undefined } : m));
-    }
+    if (kind === "primitive") setPrimitives((prev: BgPrimitive[]) => prev.map((p: BgPrimitive) => p.id === id ? { ...p, name: trimmed || undefined } : p));
+    else setCustomModels((prev: BgCustomModelInstance[]) => prev.map((m: BgCustomModelInstance) => m.id === id ? { ...m, name: trimmed || undefined } : m));
   }
   h.renameBgObject = renameBgObject;
   function groundSelectedEntity() {

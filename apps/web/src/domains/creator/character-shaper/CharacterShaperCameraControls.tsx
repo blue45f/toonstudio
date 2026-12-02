@@ -280,8 +280,8 @@ export function CharacterShaperCameraStyleSelect({
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
         title={bt(
-          "기본: 우클릭 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
-          "Default: right orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
+          "기본: 우클릭 또는 Alt+드래그 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
+          "Default: right-drag or Alt+drag orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
         )}
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
@@ -289,8 +289,8 @@ export function CharacterShaperCameraStyleSelect({
         onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as ShaperCameraControlStyle)}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
-        <option value="unity">{bt("기본 · 우클릭 회전", "Default · right orbit")}</option>
-        <option value="blender">{bt("중간 버튼 회전", "Middle-button orbit")}</option>
+        <option value="unity">{bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
+        <option value="blender">{bt("Blender · 중간 버튼 회전", "Blender · middle orbit")}</option>
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>
       {!settings && !compactPill ? (
