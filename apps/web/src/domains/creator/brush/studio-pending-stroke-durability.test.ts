@@ -52,6 +52,31 @@ describe("pending stroke commit merge", () => {
       second,
     ]);
   });
+
+  it("inserts new strokes targeting a lower layer group immediately after that group, underneath higher layers", () => {
+    const bg1 = { id: "bg-1", groupId: "layer-bg" };
+    const bg2 = { id: "bg-2", groupId: "layer-bg" };
+    const line1 = { id: "line-1", groupId: "layer-line" };
+    const line2 = { id: "line-2", groupId: "layer-line" };
+    const newBgStroke1 = { id: "bg-3", groupId: "layer-bg" };
+    const newBgStroke2 = { id: "bg-4", groupId: "layer-bg" };
+    const newEmptyGroupStroke = { id: "hi-1", groupId: "layer-highlight" };
+
+    const merged = mergeStudioPendingStrokeElements(
+      [bg1, bg2, line1, line2],
+      [newBgStroke1, newBgStroke2, newEmptyGroupStroke],
+    );
+
+    expect(merged).toEqual([
+      bg1,
+      bg2,
+      newBgStroke1,
+      newBgStroke2,
+      line1,
+      line2,
+      newEmptyGroupStroke,
+    ]);
+  });
 });
 
 describe("pending stroke history echo stripping", () => {

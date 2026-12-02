@@ -1,36 +1,5 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
-  FolderMinus,
-  FolderPlus,
-  Ghost,
-  GripVertical,
-  Crosshair,
-  Grid2X2,
-  Layers3,
-  ListChecks,
-  Lock,
-  LockOpen,
-  Palette,
-  ScanLine,
-  Search,
-  SlidersHorizontal,
-  Tags,
-  Trash2,
-  Type as TypeIcon,
-  X,
-} from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type DragEvent as ReactDragEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import {
@@ -99,6 +68,8 @@ import {
   type LayerNavigatorRowHandlers,
 } from "./StudioLayerNavigatorItemRow";
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
+import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
+import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 
 
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "../studio-layers";
@@ -122,7 +93,8 @@ export type StudioLayerNavigatorItemFlag = "alphaLocked" | "fillReference" | "ma
 export type StudioLayerNavigatorAction =
   | { type: "group-selection" }
   | { type: "ungroup-selection" }
-  | { type: "create-group"; seedIds: readonly string[] }
+  | { type: "create-group"; seedIds: readonly string[]; name?: string; activateForDrawing?: boolean }
+  | { type: "activate-group"; groupId: string | null }
   /**
    * CSP-class frame folder seed: bind selected layers under a contiguous group for a frame cut,
    * forcing panel clip (`noClip: false`). Shared-gutter edit topology is not included.
@@ -192,6 +164,8 @@ export interface StudioLayerNavigatorProps {
   groups: readonly LayerGroup[];
   /** 단일·다중을 통합한 현재 선택. 내비게이터는 결과 순서의 고유 ID 최대 500개를 반환한다. */
   selectedIds: readonly string[];
+  /** 현재 새 획이 삽입될 활성 그리기 레이어 그룹 ID. 생략 시 런타임 스토어와 자동 동기화된다. */
+  activeGroupId?: string | null;
   /** 페이지가 바뀔 때 포커스·범위 anchor·임시 편집만 초기화한다. 검색 필터는 작업공간 상태로 유지한다. */
   pageKey: string;
   /**
@@ -292,6 +266,7 @@ export function StudioLayerNavigator({
   items,
   groups,
   selectedIds,
+  activeGroupId,
   pageKey,
   livePageId = null,
   readOnly = false,
@@ -407,6 +382,9 @@ export function StudioLayerNavigator({
   const batchSelectedIdSet = new Set(batchSelectedIds);
   const batchSelectedItems = displayItems.filter((item) => batchSelectedIdSet.has(item.id));
   const availableGroupById = new Map(availableGroups.map((group) => [group.id, group]));
+  const storeActiveGroupId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, () => null);
+  const rawActiveGroupId = activeGroupId !== undefined ? activeGroupId : storeActiveGroupId;
+  const effectiveActiveGroupId = rawActiveGroupId && availableGroupById.has(rawActiveGroupId) ? rawActiveGroupId : null;
   const batchShowIds = batchSelectedItems
     .filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true)
     .map((item) => item.id);
@@ -766,6 +744,8 @@ export function StudioLayerNavigator({
 
   function handleTreeItemKeyDown(event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) {
     if (event.target !== event.currentTarget) return;
+    const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
     if (event.nativeEvent.isComposing || event.key === "Process") return;
     if (
       (event.metaKey || event.ctrlKey) &&
@@ -1339,6 +1319,12 @@ export function StudioLayerNavigator({
           </button>
         </div>
 
+        <StudioLayerQuickCreateBar
+          groups={availableGroups}
+          disabled={readOnly || groupingDisabled || filterActive}
+          onCreateLayer={(name) => onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true })}
+        />
+
         {selectionOwnership.bannerLabel ? (
           <p
             role="status"
@@ -1369,6 +1355,10 @@ export function StudioLayerNavigator({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
+                if (event.key === "Backspace" || event.key === "Delete") {
+                  event.stopPropagation();
+                  return;
+                }
                 if (event.key === "Escape" && query) {
                   event.preventDefault();
                   setQuery("");
@@ -1539,6 +1529,7 @@ export function StudioLayerNavigator({
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5 overscroll-contain [scrollbar-gutter:stable]">
         <StudioLayerNavigatorTree
           nodes={renderedNodes}
+          activeGroupId={effectiveActiveGroupId}
           filterActive={filterActive}
           selectedIdSet={selectedIdSet}
           tabStopKey={tabStopKey}

@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, Sparkles } from "lucide-react";
+import { ChevronDown, Cpu } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -431,7 +431,7 @@ export function PersonalInferencePage() {
           introMotif="spark"
         />
 
-        <SiteArtSurfaceSpotlight cardId="nb-create-canvas" defaultLensId="recipe" compact />
+        <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
 
         <details
           data-testid="studio-simple-ai-setup-disclosure"
@@ -440,7 +440,7 @@ export function PersonalInferencePage() {
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2.5">
-              <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <Cpu className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
                   "초보자용 1초 AI 설정: 품질 좋은 무료 토큰부터 쓰고, 다 쓰면 내 키를 연결해요",
@@ -516,7 +516,7 @@ export function PersonalInferencePage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-accent">
-                <Sparkles size={13} aria-hidden="true" />
+                <Cpu size={13} aria-hidden="true" />
                 {bt("SMART AI ASSIST BY STAGE", "SMART AI ASSIST BY STAGE")}
               </p>
               <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">

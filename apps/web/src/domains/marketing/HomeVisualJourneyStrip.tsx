@@ -15,7 +15,6 @@ import { useState } from "react";
 
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { startSafeViewTransition } from "@/shared/lib/safe-view-transition";
 import Link from "@/shared/navigation/router-link";
 
 import { ATELIER_EDITORIAL_IMAGES } from "./reference-home-content";
@@ -358,16 +357,12 @@ export function HomeVisualJourneyStrip() {
 
   const selectStep = (index: number) => {
     if (index === activeIndex) return;
-    startSafeViewTransition(() => {
-      setActiveIndex(index);
-    });
+    setActiveIndex(index);
   };
 
   const selectRole = (role: CreatorRoleCompassPreset) => {
-    startSafeViewTransition(() => {
-      setActiveRoleId(role.id);
-      setActiveIndex(role.stepIndex);
-    });
+    setActiveRoleId(role.id);
+    setActiveIndex(role.stepIndex);
   };
 
   return (

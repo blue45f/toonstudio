@@ -405,7 +405,42 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
   flex-wrap: wrap;
 }
 
-/* 모바일 하단 독·상단 미리보기 다중 피그먼트 OKLCH 강조 및 고대비 가독성 보강 */
+/* 모바일 하단 독·상단 미리보기 다중 피그먼트 OKLCH 강조 · Calm Atelier 주얼 캡슐 톤 · 고대비 가독성 보강 */
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-history {
+  height: 36px;
+  padding: 2px;
+  border: 1px solid color-mix(in oklch, var(--color-line) 74%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--color-raised) 56%, var(--color-panel));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-card) 68%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-history button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header :is(.studio-drawing-clarity-save, .studio-drawing-clarity-mobile-export, .studio-drawing-compact-edit-toggle) {
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-compact-edit-toggle {
+  background: color-mix(in oklch, var(--color-raised) 62%, var(--color-card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 78%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-line-strong) 78%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-compact-edit-toggle[aria-expanded="true"] {
+  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 44%, var(--color-line));
+}
+
 #studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-preview-btn {
   border-color: color-mix(in oklch, oklch(0.62 0.17 188) 44%, var(--color-line-strong));
   background: color-mix(in oklch, oklch(0.62 0.17 188) 12%, var(--color-card));
@@ -414,6 +449,20 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 #studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-export {
   background: color-mix(in oklch, var(--color-accent) 90%, oklch(0.60 0.19 232));
   box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 28%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-page-position, .studio-drawing-ergonomics-chip) {
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--color-raised) 56%, var(--color-card));
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-line) 78%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context .studio-drawing-ergonomics-chip[aria-pressed="true"] {
+  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  color: var(--color-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 44%, var(--color-line));
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-clarity-button, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]) {
@@ -432,9 +481,12 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 :root[data-design-theme="contrast"] #studio-app-shell[data-studio-drawing-clarity-mobile="true"] :is(
   .studio-drawing-clarity-button,
   .studio-drawing-ergonomics-chip,
-  .studio-drawing-compact-edit-toggle
+  .studio-drawing-compact-edit-toggle,
+  .studio-drawing-page-position
 ) {
   border-width: 1.5px;
+  border-radius: 9px;
   border-color: var(--color-fg);
   color: var(--color-fg);
+  box-shadow: none;
 }

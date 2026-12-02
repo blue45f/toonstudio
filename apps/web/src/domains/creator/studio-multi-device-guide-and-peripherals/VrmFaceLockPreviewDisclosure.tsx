@@ -2,7 +2,7 @@
  * VRM ARKit 표정 스냅 · 한국어 바이젬 립싱크 · 페이스락 비율 앵커 점진적 공개(`<details>`) 패널.
  */
 
-import { useId, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useId, useMemo, useState, type ReactElement } from "react";
 
 import {
   ARKIT_SAMPLE_EMOTION_PRESETS,
@@ -43,8 +43,16 @@ const VRM_EMOTION_IDS: readonly ComicEmotionArchetypeId[] = Object.freeze([
   "wink",
 ]);
 
-export function VrmFaceLockPreviewDisclosure(): ReactElement {
+export function VrmFaceLockPreviewDisclosure({
+  forceOpen = false,
+}: {
+  readonly forceOpen?: boolean;
+} = {}): ReactElement {
   const uid = useId();
+  const [disclosureOpen, setDisclosureOpen] = useState(forceOpen);
+  useEffect(() => {
+    if (forceOpen) setDisclosureOpen(true);
+  }, [forceOpen]);
   const [selectedEmotionPreset, setSelectedEmotionPreset] = useState<ComicEmotionArchetypeId>("surprise");
   const [dialogueLine, setDialogueLine] = useState("잠깐! 거기 멈춰 봐!");
   const [selectedVisemeIdx, setSelectedVisemeIdx] = useState(0);
@@ -96,7 +104,13 @@ export function VrmFaceLockPreviewDisclosure(): ReactElement {
       : "stroke-bad";
 
   return (
-    <details className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+    <details
+      open={disclosureOpen}
+      onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
+      className={`rounded-2xl border bg-card p-5 shadow-sm ${
+        forceOpen ? "border-accent" : "border-line"
+      }`}
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [word-break:keep-all]">
         <span>표정 프리셋 · 대사 입모양 · 작화 비율 미리보기</span>
         <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">

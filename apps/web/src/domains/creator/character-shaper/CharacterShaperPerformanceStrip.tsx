@@ -8,6 +8,7 @@ import { Check } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
 import { CHARACTER_POSE_GROUPS } from "./character-shaper-catalog";
+import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import {
   CHARACTER_PERFORMANCE_TABS,
   listCharacterPerformanceEntries,
@@ -33,6 +34,49 @@ const POSE_GROUP_EN: Readonly<Record<CharacterPoseGroupId, string>> = {
   sitting: "Sit & lie",
   reaction: "Reaction",
 };
+
+function PerformanceStripItem({
+  entry,
+  selected,
+  disabled,
+  title,
+  onSelect,
+}: {
+  readonly entry: CharacterSlotEntry;
+  readonly selected: boolean;
+  readonly disabled: boolean;
+  readonly title: string;
+  readonly onSelect: () => void;
+}) {
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const faceRender = useCharacterFaceThumbnail(entry, thumbRef);
+  return (
+    <button
+      type="button"
+      data-character-performance-entry={entry.id}
+      aria-pressed={selected}
+      disabled={disabled}
+      title={title}
+      onClick={onSelect}
+    >
+      <span ref={thumbRef} className="relative block size-[50px] shrink-0 overflow-hidden rounded-lg bg-canvas/70">
+        {faceRender.url ? (
+          <img
+            src={faceRender.url}
+            alt=""
+            draggable={false}
+            data-character-face-render="true"
+            className="size-full object-cover"
+          />
+        ) : (
+          <CharacterSlotPreview spec={entry.preview} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
+        )}
+      </span>
+      <span className="character-performance-strip__label">{entry.label}</span>
+      {selected ? <Check size={12} aria-hidden className="character-performance-strip__check" /> : null}
+    </button>
+  );
+}
 
 export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   readonly binding: CharacterShaperBinding;
@@ -135,21 +179,16 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
           const selected = isCharacterEntrySelected(binding.recipe, entry);
           const disabled = lockReason !== null || availability.status === "unavailable";
           return (
-            <button
+            <PerformanceStripItem
               key={entry.id}
-              type="button"
-              data-character-performance-entry={entry.id}
-              aria-pressed={selected}
+              entry={entry}
+              selected={selected}
               disabled={disabled}
               title={lockReason ?? availability.reason ?? entry.hint}
-              onClick={() => {
+              onSelect={() => {
                 if (!disabled) onCommitEntry(entry);
               }}
-            >
-              <CharacterSlotPreview spec={entry.preview} size={PREVIEW_SIZE} selected={selected} title={entry.label} />
-              <span className="character-performance-strip__label">{entry.label}</span>
-              {selected ? <Check size={12} aria-hidden className="character-performance-strip__check" /> : null}
-            </button>
+            />
           );
         })}
       </div>

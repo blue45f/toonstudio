@@ -4,6 +4,15 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioInfraArchitecturePage } from "./StudioInfraArchitecturePage";
+import {
+  INFRA_ARCHITECTURE_DIAGRAMS,
+  resolveInfraEdgeGeometry,
+  resolveInfraNodeLayout,
+  type InfraSvgPoint,
+  type InfraSvgRect,
+} from "./studio-infra-architecture-diagrams";
+
+import { estimateSvgTextWidth } from "@/shared/lib/svg-text-wrap";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -199,5 +208,247 @@ describe("StudioInfraArchitecturePage 시각적 분산 인프라 구성도 페�
     expect(screen.getByTestId("infra-monthly-credits-live-summary").textContent).toContain(
       "최대 5%",
     );
+  });
+});
+
+function rectsOverlap(a: InfraSvgRect, b: InfraSvgRect): boolean {
+  return (
+    a.x < b.x + b.width
+    && a.x + a.width > b.x
+    && a.y < b.y + b.height
+    && a.y + a.height > b.y
+  );
+}
+
+function rectContains(outer: InfraSvgRect, inner: InfraSvgRect): boolean {
+  return (
+    inner.x >= outer.x
+    && inner.y >= outer.y
+    && inner.x + inner.width <= outer.x + outer.width
+    && inner.y + inner.height <= outer.y + outer.height
+  );
+}
+
+function segmentIntersectsOpenRect(
+  p1: InfraSvgPoint,
+  p2: InfraSvgPoint,
+  rect: InfraSvgRect,
+  inset = 1,
+): boolean {
+  const rx1 = rect.x + inset;
+  const ry1 = rect.y + inset;
+  const rx2 = rect.x + rect.width - inset;
+  const ry2 = rect.y + rect.height - inset;
+  if (rx1 >= rx2 || ry1 >= ry2) return false;
+
+  const samples = 32;
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const x = p1.x + (p2.x - p1.x) * t;
+    const y = p1.y + (p2.y - p1.y) * t;
+    if (x > rx1 && x < rx2 && y > ry1 && y < ry2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+describe("4대 SVG 인프라 구성도 기하학 · 비겹침 · 텍스트 줄바꿈 검증", () => {
+  it("모든 탭의 존·노드·배지·연결선·라벨 필이 뷰박스 내부에서 겹침과 잘림 없이 배치된다", () => {
+    expect(INFRA_ARCHITECTURE_DIAGRAMS).toHaveLength(4);
+
+    for (const diagram of INFRA_ARCHITECTURE_DIAGRAMS) {
+      const viewBox: InfraSvgRect = {
+        x: 0,
+        y: 0,
+        width: diagram.viewBoxWidth,
+        height: diagram.viewBoxHeight,
+      };
+      const nodeMap = new Map(diagram.nodes.map((node) => [node.id, node]));
+
+      // 1. 존(zone) 뷰박스 포함, 비겹침, 존 라벨 폭 검증
+      const zoneHeaderRects: InfraSvgRect[] = [];
+      for (const [zi, zone] of diagram.zones.entries()) {
+        expect(rectContains(viewBox, zone), `${diagram.id}:${zone.id} viewBox`).toBe(true);
+        const zoneLabelW = estimateSvgTextWidth(zone.labelKo, 11, true);
+        expect(zoneLabelW + 24, `${diagram.id}:${zone.id} zone label`).toBeLessThanOrEqual(
+          zone.width,
+        );
+        zoneHeaderRects.push({
+          x: zone.x + 12,
+          y: zone.y + 8,
+          width: zoneLabelW + 8,
+          height: 24,
+        });
+        for (let zj = zi + 1; zj < diagram.zones.length; zj++) {
+          const otherZone = diagram.zones[zj]!;
+          expect(
+            rectsOverlap(zone, otherZone),
+            `${diagram.id} zone overlap ${zone.id} vs ${otherZone.id}`,
+          ).toBe(false);
+        }
+      }
+
+      // 2. 노드 뷰박스/존 포함, 비겹침, 내부 텍스트·배지·수직 간격 검증
+      for (const [ni, node] of diagram.nodes.entries()) {
+        expect(rectContains(viewBox, node), `${diagram.id}:${node.id} viewBox`).toBe(true);
+
+        const containingZones = diagram.zones.filter((zone) => rectContains(zone, node));
+        expect(
+          containingZones.length,
+          `${diagram.id}:${node.id} inside zone`,
+        ).toBeGreaterThanOrEqual(1);
+        for (const zone of containingZones) {
+          expect(node.y - zone.y, `${diagram.id}:${node.id} header gap`).toBeGreaterThanOrEqual(44);
+        }
+
+        for (let nj = ni + 1; nj < diagram.nodes.length; nj++) {
+          const other = diagram.nodes[nj]!;
+          expect(
+            rectsOverlap(node, other),
+            `${diagram.id} node overlap ${node.id} vs ${other.id}`,
+          ).toBe(false);
+        }
+
+        const layout = resolveInfraNodeLayout(node);
+        expect(
+          layout.badgeRect.width,
+          `${diagram.id}:${node.id} badge width`,
+        ).toBeLessThanOrEqual(node.width - 24);
+        expect(
+          estimateSvgTextWidth(layout.badgeLabel, 10, true) + 18,
+          `${diagram.id}:${node.id} badge text fit`,
+        ).toBeLessThanOrEqual(layout.badgeRect.width);
+
+        expect(layout.titleLines.length).toBeGreaterThanOrEqual(1);
+        expect(layout.titleLines.length).toBeLessThanOrEqual(2);
+        for (const line of layout.titleLines) {
+          expect(line.includes("…"), `${diagram.id}:${node.id} title ellipsis: ${line}`).toBe(
+            false,
+          );
+          expect(
+            estimateSvgTextWidth(line, 12.5, true),
+            `${diagram.id}:${node.id} title line width: ${line}`,
+          ).toBeLessThanOrEqual(node.width - 20);
+        }
+
+        expect(layout.subLines.length).toBeGreaterThanOrEqual(1);
+        expect(layout.subLines.length).toBeLessThanOrEqual(2);
+        for (const line of layout.subLines) {
+          expect(line.includes("…"), `${diagram.id}:${node.id} sub ellipsis: ${line}`).toBe(false);
+          expect(
+            estimateSvgTextWidth(line, 10.5, false),
+            `${diagram.id}:${node.id} sub line width: ${line}`,
+          ).toBeLessThanOrEqual(node.width - 20);
+        }
+
+        expect(
+          estimateSvgTextWidth(node.metricPill, 10, true),
+          `${diagram.id}:${node.id} metric width`,
+        ).toBeLessThanOrEqual(node.width - 20);
+
+        expect(
+          layout.subEndBaseline + 16,
+          `${diagram.id}:${node.id} vertical stack`,
+        ).toBeLessThanOrEqual(layout.metricY);
+        if (layout.hasBar) {
+          expect(layout.metricY + 6).toBeLessThanOrEqual(layout.barY);
+        }
+      }
+
+      // 3. 연결선(edge) 경로 비통과 및 라벨 필 비겹침 검증
+      const resolvedEdges = diagram.edges.map((edge) => {
+        const from = nodeMap.get(edge.fromId);
+        const to = nodeMap.get(edge.toId);
+        expect(from, `${diagram.id}:${edge.id} from`).toBeTruthy();
+        expect(to, `${diagram.id}:${edge.id} to`).toBeTruthy();
+        return {
+          edge,
+          geometry: resolveInfraEdgeGeometry(edge, from!, to!),
+        };
+      });
+
+      for (const [ei, { edge, geometry }] of resolvedEdges.entries()) {
+        expect(geometry.points.length).toBeGreaterThanOrEqual(2);
+        expect(rectContains(viewBox, geometry.pillRect), `${diagram.id}:${edge.id} pill viewBox`).toBe(
+          true,
+        );
+        expect(
+          estimateSvgTextWidth(edge.labelKo, 10, true) + 18,
+          `${diagram.id}:${edge.id} pill text fit`,
+        ).toBeLessThanOrEqual(geometry.pillRect.width);
+
+        // 경로 세그먼트가 어떤 노드 내부, 존 헤더 라벨, 다른 엣지 라벨 필도 관통하지 않음
+        for (let pi = 0; pi < geometry.points.length - 1; pi++) {
+          const p1 = geometry.points[pi]!;
+          const p2 = geometry.points[pi + 1]!;
+          for (const node of diagram.nodes) {
+            expect(
+              segmentIntersectsOpenRect(p1, p2, node, 1),
+              `${diagram.id}:${edge.id} crosses node ${node.id}`,
+            ).toBe(false);
+          }
+          for (const [zi, headerRect] of zoneHeaderRects.entries()) {
+            expect(
+              segmentIntersectsOpenRect(p1, p2, headerRect, 0),
+              `${diagram.id}:${edge.id} crosses zone header ${diagram.zones[zi]?.id}`,
+            ).toBe(false);
+          }
+          for (let ej = 0; ej < resolvedEdges.length; ej++) {
+            if (ei === ej) continue;
+            const other = resolvedEdges[ej]!;
+            expect(
+              segmentIntersectsOpenRect(p1, p2, other.geometry.pillRect, 0),
+              `${diagram.id}:${edge.id} crosses edge pill ${other.edge.id}`,
+            ).toBe(false);
+          }
+        }
+
+        // 라벨 필이 어떤 노드, 존 헤더, 다른 라벨 필과도 겹치지 않음
+        for (const node of diagram.nodes) {
+          expect(
+            rectsOverlap(geometry.pillRect, node),
+            `${diagram.id}:${edge.id} pill overlaps node ${node.id}`,
+          ).toBe(false);
+        }
+        for (const [zi, headerRect] of zoneHeaderRects.entries()) {
+          expect(
+            rectsOverlap(geometry.pillRect, headerRect),
+            `${diagram.id}:${edge.id} pill overlaps zone header ${diagram.zones[zi]?.id}`,
+          ).toBe(false);
+        }
+        for (let ej = ei + 1; ej < resolvedEdges.length; ej++) {
+          const other = resolvedEdges[ej]!;
+          expect(
+            rectsOverlap(geometry.pillRect, other.geometry.pillRect),
+            `${diagram.id} edge pill overlap ${edge.id} vs ${other.edge.id}`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("4개 탭 전환 시 모든 엣지 경로·라벨·노드 빠른 선택 버튼이 정상 렌더링되고 인스펙터를 갱신한다", () => {
+    const { container } = renderInfraPage();
+    const tablist = screen.getByRole("tablist", { name: "인프라 구성도 보기 선택" });
+    const tabs = within(tablist).getAllByRole("tab");
+
+    for (const [index, diagram] of INFRA_ARCHITECTURE_DIAGRAMS.entries()) {
+      fireEvent.click(tabs[index]!);
+      const panel = container.querySelector(`#infra-panel-${diagram.id}`);
+      expect(panel?.hasAttribute("hidden")).toBe(false);
+
+      for (const edge of diagram.edges) {
+        expect(panel?.querySelector(`[data-edge-id="${edge.id}"]`)).toBeTruthy();
+        expect(panel?.querySelector(`[data-edge-label-id="${edge.id}"]`)).toBeTruthy();
+      }
+
+      const quickSelect = within(panel as HTMLElement).getByRole("group", {
+        name: "구성도 노드 빠른 선택",
+      });
+      const lastNode = diagram.nodes[diagram.nodes.length - 1]!;
+      fireEvent.click(within(quickSelect).getByRole("button", { name: lastNode.labelKo }));
+      expect(screen.getByTestId("infra-node-inspector").textContent).toContain(lastNode.labelKo);
+    }
   });
 });

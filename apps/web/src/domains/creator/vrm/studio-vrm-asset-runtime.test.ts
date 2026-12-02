@@ -161,6 +161,22 @@ describe("studio VRM asset runtime", () => {
     );
   });
 
+  it("AbortSignal이 전달되면 preflight로 그대로 전달한다", async () => {
+    const vrm = fakeVrm();
+    const controller = new AbortController();
+    const injected = dependencies({
+      resolveUrl: vi.fn(() => "https://assets.example/signal.vrm"),
+      loadResolved: vi.fn(async () => vrm),
+    });
+    const runtime = createStudioVrmAssetRuntime(injected);
+
+    await expect(runtime.load("/vrm/signal.vrm", { signal: controller.signal })).resolves.toBe(vrm);
+    expect(injected.preflight).toHaveBeenCalledExactlyOnceWith(
+      "https://assets.example/signal.vrm",
+      controller.signal,
+    );
+  });
+
   it("fails closed before loader and preparation when preflight rejects", async () => {
     const failure = new Error("preflight failed");
     const injected = dependencies({

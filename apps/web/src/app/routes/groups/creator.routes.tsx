@@ -22,12 +22,7 @@ import {
 } from "./creator-route-pages";
 import { creatorCreateRoutes, creatorShowcaseRoutes } from "./creator-showcase-routes";
 
-const StudioHomeEntryRoute = lazyRetry(
-  () => import("@/domains/creator/studio-router/StudioHomeEntryRoute").then((module) => ({
-    default: module.StudioHomeEntryRoute,
-  })),
-  "StudioHomeEntryRoute",
-);
+const StudioHomeEntryRoute = lazyRetry(() => import("@/domains/creator/studio-router/StudioHomeEntryRoute").then((module) => ({ default: module.StudioHomeEntryRoute })), "StudioHomeEntryRoute");
 
 export const creatorRoutes = defineAppRoutes([
   { id: "creator-character-onboarding", path: "/onboarding/character", element: <StudioCharacterOnboardingPage /> },

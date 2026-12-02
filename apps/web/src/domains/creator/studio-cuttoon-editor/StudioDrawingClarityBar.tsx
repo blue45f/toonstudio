@@ -275,9 +275,11 @@ function StudioDrawingClarityDesktopBar({
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("드로잉 도구와 저장", "Drawing tools and save")}
       data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" className="studio-drawing-clarity-header">
-      <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-      <div className="studio-drawing-clarity-title"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
-      <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" onFocusCapture={(event) => {
+      <div className="studio-drawing-header-zone studio-drawing-header-zone--brand" data-studio-header-zone="identity">
+        <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
+        <div className="studio-drawing-clarity-title"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
+      </div>
+      <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" data-studio-header-zone="menubar" onFocusCapture={(event) => {
         if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onExportTrigger(event.target);
       }} aria-label={bt("표준 7대 메뉴", "Standard 7 menus")}>
         <StudioMainMenu groups={standardSevenGroups} presentation="quick" surface="action" ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} />
@@ -307,55 +309,60 @@ function StudioDrawingClarityDesktopBar({
           <span>{bt("5 검수/출고", "5 Export")}</span>
         </button>
       </div>
-      <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox" onClick={(event) => openSearch(event.currentTarget)} title={bt("도구 검색 (⌘K)", "Search tools (⌘K)")}>
-        <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span><kbd aria-hidden="true">⌘K</kbd>
-      </button>
-      <button
-        type="button"
-        data-studio-clarity-preview-btn="true"
-        aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
-        aria-haspopup="dialog"
-        className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn studio-drawing-clarity-preview-btn"
-        onClick={(event) => {
-          if (previewCtx) {
-            previewCtx.togglePreviewOverlay(event.currentTarget);
-            return;
-          }
-          s.studioMenubarContentHandlers?.openScrollPreview?.();
-        }}
-        title={bt("세로 스크롤·독자 뷰·스토리보드·조명 미리보기", "Open scroll, reader, storyboard & lighting preview")}
-      >
-        <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
-      </button>
-      <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} title={bt("이전 저장 기록 보기", "View save history")}>
-        <StudioToolArtwork tool="history" /><span>{bt("수정이력", "History")}</span>
-      </button>
-      <StudioDrawingClaritySaveButton session={s} />
-      <StudioMenubarStatusSlots ids={["endurance"]} />
-      <button type="button" data-studio-share-invite-trigger="true" className="studio-drawing-clarity-button studio-drawing-clarity-share" onClick={(event) => onOpenShare(event.currentTarget)}>
-        <StudioToolArtwork tool="share" /><span>{bt("공유·초대", "Share & Invite")}</span>
-      </button>
-      <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }} title={bt("원고 내보내기 (PNG·PSD)", "Export draft (PNG·PSD)")}>
-        <StudioToolArtwork tool="export" /><span>{bt("출고", "Export")}</span>
-      </button>
-      <StudioDrawingClarityMore id="studio-drawing-clarity-more-menu" hostId="studio-drawing-clarity-desktop-more-slot" purpose={bt("작업 설정과 도움말", "Work settings and help")} presentation="tasks" triggerRef={moreRef} filterItems={filterItems} panel={clarity.panel} actions={[
-        { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.open("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
-        { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.open("brush", trigger) },
-        { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.open("pages", trigger) },
-        { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => previewCtx ? previewCtx.togglePreviewOverlay(trigger) : s.studioMenubarContentHandlers?.openScrollPreview?.() },
-        { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { clarity.close(); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
-        { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { clarity.close(); onExportTrigger(trigger); s.setExportMenuOpen(true); } },
-        { id: "team", label: bt("함께 작업", "Work together"), run: () => s.setTeamPanelOpen(true) },
-        { id: "all", label: bt("전체 도구", "All tools"), run: requestStudioAllTools },
-        { id: "search", label: bt("도구·기능 검색", "Search tools and features"), run: (trigger) => openSearch(trigger) },
-        { id: "windows", label: bt("프로젝트·창 도구", "Project and window tools"), run: (trigger) => clarity.reveal("commands", trigger) },
-        { id: "help", label: bt("사용 방법", "How to use"), run: () => openStudioHelpCenter({ section: "current-tool" }) },
-        { id: "view", label: bt("화면과 작업 환경", "Display and workspace"), run: requestStudioShellFloatingLayoutManagerOpen },
-        { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
-      ]} />
+      <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
+        <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox" onClick={(event) => openSearch(event.currentTarget)} title={bt("도구 검색 (⌘K)", "Search tools (⌘K)")}>
+          <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span><kbd aria-hidden="true">⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          data-studio-clarity-preview-btn="true"
+          aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
+          aria-haspopup="dialog"
+          className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn studio-drawing-clarity-preview-btn"
+          onClick={(event) => {
+            if (previewCtx) {
+              previewCtx.togglePreviewOverlay(event.currentTarget);
+              return;
+            }
+            s.studioMenubarContentHandlers?.openScrollPreview?.();
+          }}
+          title={bt("세로 스크롤·독자 뷰·스토리보드·조명 미리보기", "Open scroll, reader, storyboard & lighting preview")}
+        >
+          <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
+        </button>
+        <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} title={bt("이전 저장 기록 보기", "View save history")}>
+          <StudioToolArtwork tool="history" /><span>{bt("수정이력", "History")}</span>
+        </button>
+      </div>
+      <span role="separator" aria-orientation="vertical" className="studio-drawing-header-divider" aria-hidden="true" />
+      <div className="studio-drawing-header-action-cluster" role="group" data-studio-header-zone="actions" aria-label={bt("저장, 공유 및 출고", "Save, share, and export")}>
+        <StudioDrawingClaritySaveButton session={s} />
+        <StudioMenubarStatusSlots ids={["endurance"]} />
+        <button type="button" data-studio-share-invite-trigger="true" className="studio-drawing-clarity-button studio-drawing-clarity-share" onClick={(event) => onOpenShare(event.currentTarget)}>
+          <StudioToolArtwork tool="share" /><span>{bt("공유·초대", "Share & Invite")}</span>
+        </button>
+        <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }} title={bt("원고 내보내기 (PNG·PSD)", "Export draft (PNG·PSD)")}>
+          <StudioToolArtwork tool="export" /><span>{bt("출고", "Export")}</span>
+        </button>
+        <StudioDrawingClarityMore id="studio-drawing-clarity-more-menu" hostId="studio-drawing-clarity-desktop-more-slot" purpose={bt("작업 설정과 도움말", "Work settings and help")} presentation="tasks" triggerRef={moreRef} filterItems={filterItems} panel={clarity.panel} actions={[
+          { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.open("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
+          { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.open("brush", trigger) },
+          { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.open("pages", trigger) },
+          { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => previewCtx ? previewCtx.togglePreviewOverlay(trigger) : s.studioMenubarContentHandlers?.openScrollPreview?.() },
+          { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { clarity.close(); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
+          { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { clarity.close(); onExportTrigger(trigger); s.setExportMenuOpen(true); } },
+          { id: "team", label: bt("함께 작업", "Work together"), run: () => s.setTeamPanelOpen(true) },
+          { id: "all", label: bt("전체 도구", "All tools"), run: requestStudioAllTools },
+          { id: "search", label: bt("도구·기능 검색", "Search tools and features"), run: (trigger) => openSearch(trigger) },
+          { id: "windows", label: bt("프로젝트·창 도구", "Project and window tools"), run: (trigger) => clarity.reveal("commands", trigger) },
+          { id: "help", label: bt("사용 방법", "How to use"), run: () => openStudioHelpCenter({ section: "current-tool" }) },
+          { id: "view", label: bt("화면과 작업 환경", "Display and workspace"), run: requestStudioShellFloatingLayoutManagerOpen },
+          { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
+        ]} />
+      </div>
     </div>
     <div tabIndex={-1} className="studio-drawing-clarity-context-row" data-studio-floating-context-strip="true">
-      <button type="button" className="studio-drawing-page-position" onClick={(event) => clarity.open("pages", event.currentTarget)}>
+      <button type="button" className="studio-drawing-page-position" data-studio-instrument-pod="page" onClick={(event) => clarity.open("pages", event.currentTarget)}>
         {s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
           ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`}<span aria-hidden>⌄</span>
       </button>
@@ -367,7 +374,7 @@ function StudioDrawingClarityDesktopBar({
       </div>
       <div ref={clarity.setSelectionHost} className="studio-drawing-selection-slot" />
       <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} /></Suspense>
-      <div className="studio-drawing-clarity-context-actions">
+      <div className="studio-drawing-clarity-context-actions" data-studio-instrument-pod="history">
         <StudioDrawingClarityHistory session={s} />
       </div>
     </div>

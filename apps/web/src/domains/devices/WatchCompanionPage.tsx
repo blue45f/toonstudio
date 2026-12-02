@@ -12,12 +12,15 @@ import {
   Laptop,
   Mic,
   NotebookPen,
+  Palette,
   Pause,
   Play,
   Plus,
   RotateCcw,
+  Save,
   Smartphone,
   Trash2,
+  Undo2,
   Watch,
   Wifi,
   WifiOff,
@@ -37,6 +40,7 @@ import {
   WATCH_POMODORO_SECONDS,
   WATCH_TAG_PRESET_PROMPTS,
   computeRingStrokeOffset,
+  dispatchWatchRemoteCommand,
   formatWatchTimer,
   persistWatchCutProgress,
   readWatchCutProgress,
@@ -46,6 +50,7 @@ import {
   type WatchCutProgress,
   type WatchNoteTag,
   type WatchQuickNote,
+  type WatchRemoteActionId,
 } from "./watch-quick-notes-store";
 
 import "./watch-companion.css";
@@ -140,6 +145,7 @@ export function WatchCompanionPage(): ReactElement {
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerCompleted, setTimerCompleted] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(readOnlineStatus);
+  const [remoteFeedback, setRemoteFeedback] = useState<string>("");
 
   const speechSupported = getSpeechRecognitionCtor() !== null;
 
@@ -188,6 +194,11 @@ export function WatchCompanionPage(): ReactElement {
       completedCuts: nextCompleted,
     });
     setCutProgress(saved);
+  };
+
+  const handleSendRemoteAction = (action: WatchRemoteActionId): void => {
+    const issued = dispatchWatchRemoteCommand(action);
+    setRemoteFeedback(`${issued.labelKo} 신호를 열린 스튜디오로 보냈어요.`);
   };
 
   const handleSaveQuickNote = (tag: WatchNoteTag, rawText?: string): void => {
@@ -555,6 +566,37 @@ export function WatchCompanionPage(): ReactElement {
                       <Plus size={16} aria-hidden="true" />
                       <span>완료 컷 +1 ({cutProgress.completedCuts}/{cutProgress.targetCuts})</span>
                     </button>
+                    <div className="watch-companion-row" data-watch-preserve-grid="true" role="group" aria-label="스튜디오 손목 원격 제어">
+                      <button
+                        type="button"
+                        className="watch-companion-action-btn justify-center"
+                        onClick={() => handleSendRemoteAction("undo")}
+                      >
+                        <Undo2 size={16} aria-hidden="true" />
+                        <span>되돌리기</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="watch-companion-action-btn justify-center"
+                        onClick={() => handleSendRemoteAction("save")}
+                      >
+                        <Save size={16} aria-hidden="true" />
+                        <span>저장</span>
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="watch-companion-action-btn justify-center"
+                      onClick={() => handleSendRemoteAction("quick-palette")}
+                    >
+                      <Palette size={16} aria-hidden="true" />
+                      <span>대표 잉크 팔레트 호출</span>
+                    </button>
+                    {remoteFeedback ? (
+                      <p className="watch-companion-status-note" role="status" aria-live="polite">
+                        {remoteFeedback}
+                      </p>
+                    ) : null}
                     <SafeAppLink href={latestRoute} className="watch-companion-pill-link">
                       <Laptop size={14} aria-hidden="true" />
                       <span>폰·태블릿·PC에서 이어하기</span>

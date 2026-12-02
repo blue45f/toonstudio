@@ -175,16 +175,16 @@ export function StudioAiJobQueuePanel({
         <div
           aria-busy="true"
           aria-label="AI 생성 대기열 불러오는 중"
-          className="mt-3 space-y-2.5"
+          className="skeleton-group mt-3 space-y-2.5"
         >
           {[0, 1].map((idx) => (
             <div
               key={idx}
-              className="space-y-2 rounded-xl bg-card/70 p-3 motion-safe:animate-pulse"
+              className="space-y-2 rounded-xl border border-line/60 bg-card/70 p-3"
             >
-              <div className="h-4 w-36 rounded bg-raised" />
-              <div className="h-3 w-4/5 rounded bg-raised/75" />
-              <div className="h-9 w-44 rounded-lg bg-raised/60" />
+              <div className="skeleton h-4 w-36 rounded" />
+              <div className="skeleton h-3 w-4/5 rounded" />
+              <div className="skeleton h-9 w-44 rounded-lg" />
             </div>
           ))}
         </div>

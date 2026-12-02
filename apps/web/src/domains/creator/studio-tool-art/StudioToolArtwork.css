@@ -70,7 +70,12 @@
 .studio-catalog-row-art { --studio-tool-art-size: 26px; }
 
 @media (forced-colors: none) {
-  /* 일반 색상에서 일러스트 스프라이트를 선명히 표시한다. */
+  /* 일반 색상에서는 이미 준비된 일러스트 스프라이트만 보이고, 초기 1프레임 SVG->이미지 이중 전환을 막는다. */
+  .studio-tool-art[data-studio-tool-art-variant="art"]:not([data-art-failed="true"]) > svg,
+  :root[data-studio-icon-style="illustrated"] .studio-tool-art:not([data-art-failed="true"]) > svg {
+    opacity: 0;
+  }
+
   .studio-tool-art[data-studio-tool-art-variant="art"] > img[data-ready],
   :root[data-studio-icon-style="illustrated"] .studio-tool-art > img[data-ready] {
     opacity: 1;
@@ -103,6 +108,7 @@
 :root[data-studio-icon-style="glyph"] .studio-tool-art > svg,
 :root[data-design-theme="contrast"] .studio-tool-art > svg {
   display: block !important;
+  opacity: 1 !important;
 }
 
 :root[data-design-theme="contrast"] .studio-tool-art {

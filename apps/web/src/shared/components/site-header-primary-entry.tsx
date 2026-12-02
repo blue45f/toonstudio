@@ -14,7 +14,13 @@ import {
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
-import { resolveSpectrumDomainForNav } from "./ui/spectrum-duotone-domain";
+
+const resolveSpectrumDomainForNav = (k: string) =>
+  /3d|three-d|research|grow|reference/.test(k) ? "3d"
+  : /character|shaper|support|rest|personal/.test(k) ? "character"
+  : /market|discover/.test(k) ? "market"
+  : /collab|connect|social|destination|workspace/.test(k) ? "collab"
+  : "draw";
 
 /** One top-level header destination, with an optional hover/focus panel.
  * The panel opens on pointer hover and on keyboard focus-within, and open

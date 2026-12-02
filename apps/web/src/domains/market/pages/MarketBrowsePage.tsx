@@ -455,7 +455,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("소재 종류 필터", "Material kind filter")}
                       value={activeFamily?.id ?? "all"}
                       onChange={(event) => selectFamily(MARKET_RESOURCE_FAMILIES.find((family) => family.id === event.target.value) ?? null)}
-                      className="h-12 min-h-12 min-w-0 rounded-[9px] border border-line bg-card px-3 py-0 text-base leading-tight text-fg sm:text-sm"
+                      className="h-12 min-h-12 min-w-0 rounded-[9px] border border-line bg-card pl-3 pr-9 py-2 text-base leading-snug text-fg sm:text-sm"
                     >
                       <option value="all">{t("모든 소재", "All materials")}</option>
                       {MARKET_RESOURCE_FAMILIES.map((family) => <option key={family.id} value={family.id}>{t(family.label, family.labelEn)}</option>)}
@@ -468,7 +468,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("정렬 기준", "Sort by")}
                       value={query.sort}
                       onChange={(event) => patchParams({ sort: event.target.value })}
-                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card px-2.5 py-0 text-base leading-tight text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
+                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-2.5 pr-9 py-2 text-base leading-snug text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
                     >
                       <option value="relevance" disabled={!query.search}>{t("관련도순", "By relevance")}</option>
                       <option value="newest">{t("최신순", "Newest")}</option>
@@ -511,6 +511,29 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </div>
 
               <section
+                aria-labelledby="market-work-family-title"
+                data-testid="market-work-family-strip"
+                className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <h2
+                    id="market-work-family-title"
+                    className="shrink-0 text-xs font-semibold text-fg [word-break:keep-all]"
+                  >
+                    {t("작품 계열", "Category family")}
+                  </h2>
+                  <p className="text-xs text-fg-3 [word-break:keep-all]">
+                    {t("작업군을 고르면 관련 소재만 바로 추려 드려요.", "Pick an asset family directly to narrow results.")}
+                  </p>
+                </div>
+                <MarketFamilyPicker
+                  labelledBy="market-work-family-title"
+                  selected={activeFamily?.id ?? (activeKind ? null : "all")}
+                  target={{ kind: "button", onSelect: selectFamily }}
+                />
+              </section>
+
+              <section
                 ref={filterPanel}
                 id={filterPanelId}
                 data-market-filter-panel=""
@@ -537,34 +560,19 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   ) : null}
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:items-start">
+                <div className="max-w-xs">
                   <label className="grid gap-1.5 text-sm font-medium text-fg">
                     <span>{t("라이선스", "License")}</span>
                     <select
                       aria-label={t("라이선스 필터", "License filter")}
                       value={activeLicense ?? ""}
                       onChange={(event) => patchParams({ license: event.target.value || null })}
-                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card px-3 py-0 text-base leading-tight text-fg sm:text-sm"
+                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-3 pr-9 py-2 text-base leading-snug text-fg sm:text-sm"
                     >
                       <option value="">{t("전체 라이선스", "All licenses")}</option>
                       {MARKET_LICENSES.map((license) => <option key={license.license} value={license.license}>{license.label}</option>)}
                     </select>
                   </label>
-
-                  <section aria-labelledby="market-work-family-title" className="min-w-0">
-                    <h3 id="market-work-family-title" className="text-sm font-semibold text-fg [word-break:keep-all]">
-                      {t("어떤 리소스가 필요한가요?", "What kind of resource do you need?")}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-                      {t("한 번 선택하면 그 작업군에 필요한 세부 카테고리만 아래에 보여줘요.", "Once selected, only the subcategories for that work family are shown below.")}
-                    </p>
-                    <MarketFamilyPicker
-                      className="mt-2.5"
-                      labelledBy="market-work-family-title"
-                      selected={activeFamily?.id ?? (activeKind ? null : "all")}
-                      target={{ kind: "button", onSelect: selectFamily }}
-                    />
-                  </section>
                 </div>
 
                 {activeFamily ? (

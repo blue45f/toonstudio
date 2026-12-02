@@ -375,9 +375,13 @@ export function CreateStartPage() {
             data-testid="create-atelier-disclosure"
             className="group/atelier-more mt-5 rounded-xl border border-line bg-panel"
           >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 [word-break:keep-all]">
-                {bt("다른 규격과 도구 보기", "More formats & tools")}
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <StudioToolArtwork tool="frame" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("다른 규격과 도구 보기", "More formats & tools")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("세로 스크롤·정방형 4컷 프리셋, 3D·브러시 도구 모음", "Scroll, square 4-panel presets, 3D and brush tools")}</span>
+                </span>
               </span>
               <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/atelier-more:rotate-180 motion-reduce:transition-none" />
             </summary>
@@ -399,9 +403,13 @@ export function CreateStartPage() {
             data-testid="create-ai-blueprint-disclosure"
             className="group/ai-composer mt-3 rounded-xl border border-line bg-panel"
           >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 [word-break:keep-all]">
-                {bt("글 한 줄로 콘티 초안 만들기", "Draft a storyboard from one line")}
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <StudioToolArtwork tool="bubble" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("글 한 줄로 콘티 초안 만들기", "Draft a storyboard from one line")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("짧은 줄거리만 적으면 컷 구도와 말풍선을 자동 구성해요", "Turn a short logline into structured panel framing and speech bubbles")}</span>
+                </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
                 <span>{bt("선택 도구", "Optional")}</span>
@@ -424,9 +432,13 @@ export function CreateStartPage() {
 
       {activeSection === "all" ? (
         <details className="group/workflow-more mt-3 rounded-xl border border-line bg-panel">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 [word-break:keep-all]">
-              {bt("장르 프리셋 · 4단계 제작 흐름 보기", "Browse genre presets & 4-step workflow")}
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+              <StudioToolArtwork tool="manuscript" />
+              <span className="min-w-0">
+                <span className="block font-semibold text-fg">{bt("장르 프리셋 · 4단계 제작 흐름 보기", "Browse genre presets & 4-step workflow")}</span>
+                <span className="mt-0.5 block text-xs text-fg-3">{bt("로맨스·판타지·학원물 맞춤 설정과 에피소드 완성 순서", "Genre presets and the 4-stage episode production flow")}</span>
+              </span>
             </span>
             <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/workflow-more:rotate-180 motion-reduce:transition-none" />
           </summary>

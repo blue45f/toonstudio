@@ -168,7 +168,7 @@ export function StudioManualPage() {
                 <div className="manual-chips manual-no-print" aria-label={bt("추천 검색어", "Suggested searches")}>
                   <span>{bt("많이 찾는 기능", "Popular")}</span>
                   {MANUAL_SUGGESTED_QUERIES.map((suggestion) => (
-                    <button key={suggestion} type="button" aria-pressed={query === suggestion} onClick={() => pickQuery(suggestion)}>{suggestion}</button>
+                    <button key={suggestion} type="button" className="fx-press" aria-pressed={query === suggestion} onClick={() => pickQuery(suggestion)}>{suggestion}</button>
                   ))}
                 </div>
                 {!language.startsWith("ko") ? (

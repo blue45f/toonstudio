@@ -23,6 +23,7 @@ import { beginStudioStrokePointerSession } from "../brush/studio-pen-pointer-ses
 import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-pressure-profile-store";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
+import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import { resolveActiveStudioAdvancedRuler } from "../studio-advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
@@ -254,6 +255,16 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
+      if (!drawingPracticeTargetGroupId && !next.groupId && activeGroupIdRef.current) {
+        const pageGroups = Array.isArray(activePage.groups) ? activePage.groups : [];
+        const targetGroup = pageGroups.find(
+          (group: { id: string; locked?: boolean }) =>
+            group.id === activeGroupIdRef.current && group.locked !== true,
+        );
+        if (targetGroup) {
+          next = { ...next, groupId: targetGroup.id };
+        }
+      }
       const linked3dCorrection =
         !isRealtimeTeamSession && strokeDrawMode === "pen"
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)
@@ -391,6 +402,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       setMarqueeIds([]);
       activeGroupIdRef.current = null;
       setActiveGroupId(null);
+      setStudioActiveDrawingGroupId(null);
       if (!isSpacePressed) {
         const pos = e.target.getStage()?.getRelativePointerPosition();
         if (pos) {

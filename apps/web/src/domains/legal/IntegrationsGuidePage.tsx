@@ -37,6 +37,7 @@ import {
   type IntegrationSnippet,
   type McpClientSnippetId,
 } from "./integrations-guide-data";
+import { IntegrationsTopologyDiagram } from "./IntegrationsTopologyDiagram";
 import "./integrations-guide.css";
 
 function MaturityBadge({ maturity, ko }: { readonly maturity: IntegrationMaturity; readonly ko: boolean }) {
@@ -277,6 +278,12 @@ export function IntegrationsGuidePage() {
         <h2 id="integrations-tabs-heading" className="sr-only">
           {ko ? "연동 방식 선택" : "Choose integration guide"}
         </h2>
+
+        <IntegrationsTopologyDiagram
+          activeTab={activeTab}
+          ko={ko}
+          onSelectTab={setActiveTab}
+        />
 
         <div
           role="tablist"

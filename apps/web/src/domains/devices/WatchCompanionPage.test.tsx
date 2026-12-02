@@ -115,6 +115,9 @@ describe("WatchCompanionPage interactive smartwatch flows", () => {
     expect(window.localStorage.getItem(WATCH_CUT_PROGRESS_STORAGE_KEY)).toContain(
       '"completedCuts":7',
     );
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(screen.getByText(/원고 되돌리기 신호를 열린 스튜디오로 보냈어요\./u)).toBeTruthy();
+    expect(window.localStorage.getItem("toonstudio:watch-remote-command")).toContain('"action":"undo"');
     expect(
       screen.getByRole("link", { name: "폰·태블릿·PC에서 이어하기" }).getAttribute("href"),
     ).toBe("/studio");

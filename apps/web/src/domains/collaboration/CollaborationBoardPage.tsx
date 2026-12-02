@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUp, BriefcaseBusiness, ChevronDown, CloudOff, Compass, Paintbrush, PenLine, Plus, RefreshCw, Search, ShieldCheck, UsersRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS } from "../../../../../packages/core/src/collaboration";
@@ -128,10 +128,13 @@ export function CollaborationBoardPage() {
   function handleToggleSuite(suiteId: CollaborationAdvancedSuiteId, open: boolean) {
     setOpenSuites((prev) => (prev[suiteId] === open ? prev : { ...prev, [suiteId]: open }));
   }
+  const prevIsPlazaViewRef = useRef(isPlazaView);
   useEffect(() => {
+    const switchedToPlaza = !prevIsPlazaViewRef.current && isPlazaView;
+    prevIsPlazaViewRef.current = isPlazaView;
     if (!isPlazaView) return;
     setOpenSuites((prev) => (prev["recruitment-plaza"] ? prev : { ...prev, "recruitment-plaza": true }));
-    if (typeof document !== "undefined") {
+    if (switchedToPlaza && typeof document !== "undefined") {
       const target = document.getElementById("collab-suite-plaza");
       if (typeof target?.scrollIntoView === "function") {
         target.scrollIntoView({ behavior: "auto", block: "start" });
@@ -467,7 +470,7 @@ export function CollaborationBoardPage() {
       <div className="mt-4 space-y-4">
         {COLLABORATION_ADVANCED_SUITES.filter(
           (suite) => !(isPlazaView && suite.id === "recruitment-plaza"),
-        ).map((suite, index) => renderSuiteDisclosure(suite, index))}
+        ).map((suite, index) => renderSuiteDisclosure(suite, isPlazaView ? index + 1 : index))}
       </div>
     </section>
     <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><p className="text-xs font-semibold text-accent">{bt("협업에서 제작까지", "From collaboration to production")}</p><h2 className="mt-2 text-lg font-semibold text-fg">{bt("동료를 만나고, 내 작업으로 이어가세요", "Meet collaborators, keep building your own work")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않아요.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("제작 관리", "Production")}</Link><Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link></div></section></div>

@@ -34,12 +34,21 @@ export const VIRTUAL_PROJECT_SPACE_PATTERN = /^\/studio\/p\/[^/]+\/space\/?$/u;
 /** 웹툰 뷰어 — `/title/:slug/read/:episode`. 읽기 화면이 자체 상·하단 바를 소유한다. */
 export const READER_PATTERN = /^\/title\/[^/]+\/read\/\d+\/?$/u;
 
+/** 스마트워치 컴패니언 — `<= 280px` 실기기 워치 화면에서는 전역 헤더·하단 탭·푸터를 숨긴다. */
+export const WATCH_COMPANION_PATH = "/watch";
+
+export function isWatchCompanionPath(normalizedPath: string): boolean {
+  return normalizedPath === WATCH_COMPANION_PATH;
+}
+
 export interface ShellChromeDecision {
   readonly immersiveTeamExperience: boolean;
   readonly immersiveVirtualHome: boolean;
   readonly immersiveVirtualProject: boolean;
   /** 웹툰 뷰어 — 자체 리더 크롬이 전역 헤더·푸터를 대신한다. */
   readonly immersiveReader: boolean;
+  /** 스마트워치 실기기(`<= 280px`)에서 `/watch`를 전역 크롬과 분리해 OLED 화면만 표시한다. */
+  readonly immersiveWatch: boolean;
   readonly immersiveVirtualExperience: boolean;
 }
 
@@ -52,6 +61,8 @@ export interface ShellChromeInput {
   readonly hasTaskRoute: boolean;
   /** 캠퍼스 바인딩이 보호 표면인지 — 커맨드 팔레트·전역 오버레이까지 차단한다. */
   readonly protectedCampus: boolean;
+  /** `<= 280px` 스마트워치 뷰포트 여부. */
+  readonly compactWatchViewport?: boolean;
 }
 
 /** AppShell의 몰입 판정을 한곳에서 계산한다. 순수 함수 — 입력이 같으면 판정도 같다. */
@@ -61,10 +72,13 @@ export function resolveShellChrome(input: ShellChromeInput): ShellChromeDecision
     immersiveTeamExperience || IMMERSIVE_VIRTUAL_HOME_PATHS.includes(input.normalizedPath);
   const immersiveVirtualProject = VIRTUAL_PROJECT_SPACE_PATTERN.test(input.pathname);
   const immersiveReader = READER_PATTERN.test(input.pathname);
+  const immersiveWatch =
+    isWatchCompanionPath(input.normalizedPath) && input.compactWatchViewport === true;
   const immersiveVirtualExperience =
     immersiveVirtualHome
     || immersiveVirtualProject
     || immersiveReader
+    || immersiveWatch
     || input.hasTaskRoute
     || input.protectedCampus;
   return {
@@ -72,6 +86,7 @@ export function resolveShellChrome(input: ShellChromeInput): ShellChromeDecision
     immersiveVirtualHome,
     immersiveVirtualProject,
     immersiveReader,
+    immersiveWatch,
     immersiveVirtualExperience,
   };
 }
@@ -79,12 +94,15 @@ export function resolveShellChrome(input: ShellChromeInput): ShellChromeDecision
 /** 일반 작업·보호 페이지의 크롬 생략을 전체 화면 편집기의 떠 있는 알림과 구분한다. */
 export function usesFloatingServiceNotice(
   normalizedPath: string,
-  decision: Pick<ShellChromeDecision, "immersiveVirtualHome" | "immersiveVirtualProject" | "immersiveReader">,
+  decision: Pick<ShellChromeDecision, "immersiveVirtualHome" | "immersiveVirtualProject" | "immersiveReader"> & {
+    readonly immersiveWatch?: boolean;
+  },
   options: { readonly studioWorkspace?: boolean; readonly focusedTask?: boolean } = {},
 ): boolean {
   return options.studioWorkspace === true
     || options.focusedTask === true
     || (decision.immersiveVirtualHome && normalizedPath !== "/home" && normalizedPath !== "/studio")
     || decision.immersiveVirtualProject
-    || decision.immersiveReader;
+    || decision.immersiveReader
+    || decision.immersiveWatch === true;
 }

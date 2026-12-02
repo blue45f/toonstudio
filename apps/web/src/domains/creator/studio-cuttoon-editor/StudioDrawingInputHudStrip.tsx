@@ -275,7 +275,7 @@ export function StudioDrawingInputHudStrip({
           `Toggle auxiliary drawing tools · ${activeAuxCount} active`,
         )}
       >
-        <SlidersHorizontal size={14} aria-hidden />
+        <SlidersHorizontal size={16} aria-hidden />
         <span>{bt("보조", "Aux")}</span>
         <span className="studio-drawing-aux-badge" data-studio-aux-count-badge="true" aria-hidden="true">
           {activeAuxCount}
@@ -299,7 +299,7 @@ export function StudioDrawingInputHudStrip({
             : bt("도구를 숨기고 캔버스에 집중", "Hide extra chrome and focus on canvas")
         }
       >
-        {zenFocus ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
+        {zenFocus ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
         <span>{bt("집중", "Focus")}</span>
       </button>
 
@@ -317,7 +317,7 @@ export function StudioDrawingInputHudStrip({
           "Open scroll, reader, storyboard, lighting DNA & reader rhythm hub",
         )}
       >
-        <ScanEye size={14} aria-hidden />
+        <ScanEye size={16} aria-hidden />
         <span>{bt("미리보기·조명", "Preview·Look")}</span>
       </button>
 
@@ -339,7 +339,7 @@ export function StudioDrawingInputHudStrip({
             : bt("왼손잡이 배치로 전환 (도구 오른쪽)", "Switch to left-handed layout")
         }
       >
-        {isLeftHanded ? <PanelRight size={14} aria-hidden /> : <PanelLeft size={14} aria-hidden />}
+        {isLeftHanded ? <PanelRight size={16} aria-hidden /> : <PanelLeft size={16} aria-hidden />}
         <span>{isLeftHanded ? bt("왼손", "Left") : bt("오른손", "Right")}</span>
       </button>
       {!previewCtx && localPreviewOpen ? (

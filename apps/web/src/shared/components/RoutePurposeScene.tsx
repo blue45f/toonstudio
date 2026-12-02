@@ -89,7 +89,8 @@ export function RoutePurposeScene({
   const imageSource = illustrated ? illustratedSource : profile.image;
   const imageSrcSet = illustrated ? workflowIllustrationSources(WORKFLOW_BY_ROUTE_KIND[profile.kind]) : responsiveAtelierSrcSet(imageSource);
   const effectiveRunning = running && guideOpen;
-  const videoEnabled = Boolean(profile.video) && motionAllowed && !videoFailed;
+  const hasAmbientBackdrop = !profile.video && Boolean(profile.backdrop);
+  const videoEnabled = (Boolean(profile.video) || hasAmbientBackdrop) && motionAllowed && !videoFailed;
 
   useEffect(() => {
     setGuideOpen(defaultOpen);
@@ -98,7 +99,7 @@ export function RoutePurposeScene({
   useEffect(() => {
     setVideoFailed(false);
     setVideoReady(false);
-  }, [profile.kind]);
+  }, [profile.kind, profile.backdrop?.src]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -125,7 +126,7 @@ export function RoutePurposeScene({
       video.removeEventListener("loadedmetadata", play);
       video.pause();
     };
-  }, [profile.video, effectiveRunning, videoEnabled]);
+  }, [profile.video, profile.backdrop?.src, effectiveRunning, videoEnabled]);
 
   const restartVideo = () => {
     const video = videoRef.current;
@@ -226,22 +227,29 @@ export function RoutePurposeScene({
               onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
               style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
             />
-            {videoEnabled && profile.video ? (
+            {videoEnabled && (profile.video || profile.backdrop) ? (
               <video
                 ref={videoRef}
                 muted
+                loop={!profile.video}
                 playsInline
                 preload="none"
-                poster={imageSource}
+                poster={profile.video ? imageSource : (profile.backdrop?.poster ?? imageSource)}
                 tabIndex={-1}
                 data-ready={videoReady ? "true" : "false"}
                 onCanPlay={() => setVideoReady(true)}
-                onEnded={restartVideo}
-                onTimeUpdate={keepVideoInSegment}
+                onEnded={profile.video ? restartVideo : undefined}
+                onTimeUpdate={profile.video ? keepVideoInSegment : undefined}
                 onError={() => setVideoFailed(true)}
               >
-                <source media="(max-width: 639px)" src={profile.video.portraitSrc} type="video/mp4" />
-                <source src={profile.video.src} type="video/mp4" />
+                {profile.video ? (
+                  <>
+                    <source media="(max-width: 639px)" src={profile.video.portraitSrc} type="video/mp4" />
+                    <source src={profile.video.src} type="video/mp4" />
+                  </>
+                ) : profile.backdrop ? (
+                  <source src={profile.backdrop.src} type="video/mp4" />
+                ) : null}
               </video>
             ) : null}
             <svg className="route-purpose-scene__kinetic-vector" data-testid="route-purpose-kinetic-vector" viewBox="0 0 360 220" fill="none" aria-hidden="true" focusable="false">

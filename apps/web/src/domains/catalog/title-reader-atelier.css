@@ -161,20 +161,41 @@
   border-color: var(--color-accent);
 }
 
-/* 스켈레톤 — GPU opacity 호흡 애니메이션 */
-@keyframes reader-skeleton-breathe {
-  0%, 100% {
-    opacity: 0.45;
+/* 스켈레톤 — GPU translate3d 방향성 시머 애니메이션 */
+@keyframes reader-skeleton-shimmer {
+  0% {
+    transform: translate3d(-135%, 0, 0);
   }
-  50% {
-    opacity: 0.85;
+  100% {
+    transform: translate3d(235%, 0, 0);
   }
 }
 
 .reader-skeleton-block {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  contain: paint;
   border-radius: 1rem;
   background-color: color-mix(in oklch, var(--reader-ink) 8%, var(--reader-panel));
-  animation: reader-skeleton-breathe 1.6s ease-in-out infinite;
+}
+
+.reader-skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -55%;
+  width: 55%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in oklch, var(--reader-ink) 7%, transparent) 45%,
+    color-mix(in oklch, var(--reader-ink) 12%, transparent) 52%,
+    color-mix(in oklch, var(--reader-ink) 7%, transparent) 59%,
+    transparent 100%
+  );
+  animation: var(--animate-shimmer, reader-skeleton-shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite);
+  will-change: transform;
 }
 
 /* 컷츠 리믹스 · 집중 읽기 컴패니언 바 */
@@ -285,8 +306,12 @@
   }
 
   .reader-skeleton-block {
-    animation: none;
-    opacity: 0.65;
+    opacity: 0.72;
+  }
+
+  .reader-skeleton-block::after {
+    animation: none !important;
+    opacity: 0;
   }
 }
 

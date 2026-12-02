@@ -23,7 +23,7 @@ interface HeaderResponseLike {
   setHeader(name: string, value: string): void;
 }
 
-@Controller("api/ip-governance")
+@Controller("ip-governance")
 export class IpGovernanceController {
   constructor(
     @Inject(IpGovernanceService)

@@ -2,29 +2,8 @@
  * StudioBrushLibrarySheet — searchable built-in brush catalog popover.
  * Search · category · favorites · recent · render-faithful preview tiles.
  */
-import {
-  Gauge,
-  GitBranch,
-  Grid2X2,
-  LoaderCircle,
-  RotateCcw,
-  Rows3,
-  Search,
-  Star,
-  Waves,
-  X,
-} from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactElement,
-} from "react";
+import { Gauge, GitBranch, Grid2X2, LoaderCircle, RotateCcw, Rows3, Search, Star, Waves, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import type { Virtualizer } from "@tanstack/react-virtual";
 
@@ -799,12 +778,12 @@ function StudioBrushProfileCard({
           ) : nextGen ? (
             <StudioNextGenBrushPreview
               catalogId={item.id}
-              active={active}
+              active={false}
               compact
               density="stroke"
             />
           ) : (
-            <LargeBrushPreview item={item} active={active} compact density="stroke" />
+            <LargeBrushPreview item={item} active={false} compact density="stroke" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -1129,6 +1108,9 @@ export function StudioBrushLibrarySheet({
   ): void {
     viewEditedRef.current = true;
     setTab(nextTab);
+    if (nextTab !== "all" && nextTab !== "favorites" && nextTab !== "recent") {
+      setQuery("");
+    }
     setFocusedBrushId(null);
   }
 
@@ -1498,9 +1480,10 @@ export function StudioBrushLibrarySheet({
         ref={tabListRef}
         data-studio-brush-catalog-tabs="true"
         className={cn(
-          "flex shrink-0 gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:thin]",
-          compact && "px-1 py-0",
-          "[@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0"
+          "flex shrink-0 gap-1 border-b border-line px-2 py-1.5 [@media(max-height:32rem)]:flex-nowrap [@media(max-height:32rem)]:overflow-x-auto [@media(max-height:32rem)]:px-1 [@media(max-height:32rem)]:py-0",
+          compact || workbench
+            ? "overflow-x-auto [scrollbar-width:thin]"
+            : "flex-wrap",
         )}
         role="tablist"
         aria-label={`${operationLabel} 재질 분류`}
@@ -1564,7 +1547,7 @@ export function StudioBrushLibrarySheet({
             item={inspectedCatalogItem}
             active={inspectedCatalogItem.id === activeBrushId}
             compact={compact}
-            sticky={embedded}
+            sticky={false}
             operation={operation}
             viewMode={viewMode}
           />
@@ -1757,7 +1740,7 @@ export function StudioBrushLibrarySheet({
                             data-studio-brush-engine-chip={profile.engineFamilyId}
                             hidden={workbench}
                             className={cn(
-                              "max-w-24 truncate rounded-full px-1.5 py-0.5 font-bold",
+                              "max-w-[11rem] truncate rounded-full px-1.5 py-0.5 font-bold",
                               active
                                 ? "bg-on-accent/20 text-on-accent"
                                 : "bg-accent/12 text-accent"

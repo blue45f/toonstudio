@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
-const RIPPLE_DURATION_MS = 380;
+const RIPPLE_DURATION_MS = 320;
 
 function isRippleBlocked(): boolean {
   if (typeof window === "undefined") return true;
@@ -49,8 +49,12 @@ export function useTactileRipple() {
       window.clearTimeout(prevTimer);
     }
 
-    target.style.setProperty("--ripple-x", `${xPct.toFixed(1)}%`);
-    target.style.setProperty("--ripple-y", `${yPct.toFixed(1)}%`);
+    const xFormatted = `${xPct.toFixed(1)}%`;
+    const yFormatted = `${yPct.toFixed(1)}%`;
+    target.style.setProperty("--ripple-x", xFormatted);
+    target.style.setProperty("--ripple-y", yFormatted);
+    target.style.setProperty("--fx-origin-x", xFormatted);
+    target.style.setProperty("--fx-origin-y", yFormatted);
     target.dataset.rippleActive = "false";
     // 연속 탭 시에도 새 좌표에서 파동이 다시 시작되도록 다음 프레임에 활성화한다.
     const activate = () => {

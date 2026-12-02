@@ -18,6 +18,7 @@ import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
 export interface StudioLayerNavigatorTreeProps {
   nodes: readonly StudioLayerNavigatorNode[];
+  activeGroupId?: string | null;
   filterActive: boolean;
   selectedIdSet: ReadonlySet<string>;
   tabStopKey: string | null;
@@ -68,6 +69,7 @@ function isLayerRowControl(target: EventTarget | null): boolean {
 
 export function StudioLayerNavigatorTree({
   nodes,
+  activeGroupId = null,
   filterActive,
   selectedIdSet,
   tabStopKey,
@@ -182,7 +184,18 @@ export function StudioLayerNavigatorTree({
         const allChildrenSelected =
           target.itemIds.length > 0 && selectedChildCount === target.itemIds.length;
         const partiallySelected = selectedChildCount > 0 && !allChildrenSelected;
+        const isActiveDrawingTarget =
+          activeGroupId === node.group.id && node.group.locked !== true;
+        const drawStrokeCount = node.entries.filter((entry) => entry.item.type === "draw").length;
+        const memberCountLabel = node.empty
+          ? subStatusText("studio.subStatus.tree.emptyGroup", "비어 있음")
+          : drawStrokeCount === node.entries.length
+            ? `획 ${drawStrokeCount}개`
+            : drawStrokeCount > 0
+              ? `${node.entries.length}개 · 획 ${drawStrokeCount}개`
+              : `${node.entries.length}개`;
         const groupStatus = [
+          isActiveDrawingTarget ? "그리기 대상" : null,
           node.group.hidden ? "숨김" : null,
           node.group.locked ? "잠김" : null,
           selectedChildCount > 0 ? `${selectedChildCount}개 선택` : null,
@@ -195,12 +208,15 @@ export function StudioLayerNavigatorTree({
             role="none"
             className={cn(
               "rounded-lg border bg-card/25 transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
-              allChildrenSelected
-                ? "border-accent/55 bg-accent-soft/20"
-                : partiallySelected
-                  ? "border-cool/45 bg-cool/5"
-                  : "border-line/65"
+              isActiveDrawingTarget
+                ? "border-accent bg-accent-soft/25"
+                : allChildrenSelected
+                  ? "border-accent/55 bg-accent-soft/20"
+                  : partiallySelected
+                    ? "border-cool/45 bg-cool/5"
+                    : "border-line/65"
             )}
+            data-studio-layer-group-active-target={isActiveDrawingTarget ? "true" : undefined}
             data-studio-layer-group-selection={
               allChildrenSelected ? "all" : partiallySelected ? "partial" : "none"
             }
@@ -222,7 +238,11 @@ export function StudioLayerNavigatorTree({
               onFocus={() => setFocusedKey(key)}
               onKeyDown={(event) => handleTreeItemKeyDown(event, target)}
               onClick={(event) => {
-                if (isLayerRowControl(event.target) || node.empty) return;
+                if (isLayerRowControl(event.target)) return;
+                if (!mutationDisabled && !node.group.locked) {
+                  onAction({ type: "activate-group", groupId: node.group.id });
+                }
+                if (node.empty) return;
                 const itemIds = getGroupItemIds(node.group.id);
                 const additive =
                   event.shiftKey || event.metaKey || event.ctrlKey || mobileMultiSelect;
@@ -345,8 +365,16 @@ export function StudioLayerNavigatorTree({
                     aria-hidden
                     className="shrink-0 rounded bg-raised px-1 py-0.5 text-[0.62rem] font-normal tabular-nums text-fg-3 lg:text-[0.56rem]"
                   >
-                    {node.empty ? subStatusText("studio.subStatus.tree.emptyGroup", "비어 있음") : `${node.entries.length}개`}
+                    {memberCountLabel}
                   </span>
+                  {isActiveDrawingTarget ? (
+                    <span
+                      data-studio-layer-drawing-target-badge="true"
+                      className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[0.58rem] font-bold text-on-accent [word-break:keep-all]"
+                    >
+                      그리기 대상
+                    </span>
+                  ) : null}
                 </>
               )}
               {selectedChildCount > 0 ? (

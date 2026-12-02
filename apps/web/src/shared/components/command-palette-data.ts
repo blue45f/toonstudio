@@ -548,7 +548,7 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
     id: "page-community",
     href: "/community",
     title: "독자 & 작가 커뮤니티",
-    subtitle: "작품 토론, 팬아트, 창작자 펜카페 소통",
+    subtitle: "작품 토론, 팬아트, 창작자 팬카페 소통",
     icon: MessageSquare,
     category: "community",
     keywords: ["커뮤니티", "게시판", "토론", "팬카페", "소통", "community", "forum"],

@@ -197,9 +197,7 @@ describe("StudioLayerNavigatorItemRow", () => {
       name: "주인공 원화, 그룹에서 숨김",
     }) as HTMLButtonElement;
     expect(visibility.disabled).toBe(true);
-    expect(visibility.title).toBe(
-      "상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요"
-    );
+    expect(visibility.title).toBe("");
 
     const action = screen.getByRole("button", {
       name: "주인공 원화 레이어 작업",

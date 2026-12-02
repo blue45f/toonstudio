@@ -33,6 +33,11 @@ import type { CreatorPlusEmotionPreset, EmoteSfxKind } from "../scene-3d/studio-
 import type { CutAspectRatio } from "../scene-3d/studio-3d-storyboard-cut-strip";
 
 import type { BgPrimitive } from "../studio-background-3d-metadata";
+import {
+  clearPendingCharacterShaperHandoff,
+  readPendingCharacterShaperHandoff,
+  type Bg3dCharacterHandoffSnapshot,
+} from "./studio-bg3d-character-handoff";
 import { Studio3dCharacterStudioInspectorPanel } from "./Studio3dCharacterStudioInspectorPanel";
 import { StudioBg3dKitbashCharacterModelerPanel } from "./StudioBg3dKitbashCharacterModelerPanel";
 
@@ -51,11 +56,16 @@ export function StudioBg3dShaperCharacterStudioPanel({
 }: StudioBg3dShaperCharacterStudioPanelProps) {
   const [activeTab, setActiveTab] = useState<"shaper" | "tooning" | "storyboard">("shaper");
 
-  // Shaper Genre Filter & Full Webtoon Customizer State
-  const [genreFilter, setGenreFilter] = useState<ShaperGenreFilterId>("all");
-  const [customizer, setCustomizer] = useState<ShaperWebtoonCustomizerState>(() =>
-    createDefaultShaperCustomizerState("shonen-hero-8head"),
+  // Shaper Genre Filter & Full Webtoon Customizer State (consumes /studio/character handoff if present)
+  const [incomingHandoff, setIncomingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() =>
+    readPendingCharacterShaperHandoff(),
   );
+  const [genreFilter, setGenreFilter] = useState<ShaperGenreFilterId>("all");
+  const [customizer, setCustomizer] = useState<ShaperWebtoonCustomizerState>(() => {
+    const initial = readPendingCharacterShaperHandoff();
+    const base = createDefaultShaperCustomizerState(initial?.archetype ?? "shonen-hero-8head");
+    return initial ? { ...base, headRatio: initial.headRatio } : base;
+  });
   const [isSurfaceInking, setIsSurfaceInking] = useState(false);
 
   // Tooning Emotion & SFX State
@@ -111,6 +121,10 @@ export function StudioBg3dShaperCharacterStudioPanel({
   const handlePlaceCharacterInScene = () => {
     onInsertScenePrimitives?.(liveSceneBuild.primitives, liveSceneBuild.labelKo);
     onStatusChange?.(liveSceneBuild.summaryKo);
+    if (incomingHandoff) {
+      clearPendingCharacterShaperHandoff();
+      setIncomingHandoff(null);
+    }
   };
 
   const handleAddCut = () => {
@@ -148,10 +162,29 @@ export function StudioBg3dShaperCharacterStudioPanel({
             </span>
           </div>
           <p className="mt-0.5 text-[0.64rem] leading-snug text-fg-3 [word-break:keep-all]">
-            4~9등신 연속 비례 · V라인·눈매 조형 · 헤어 6종 · 웹툰 코디 6종 · 셀셰이딩
+            배경 위 배치·등신대·표정·조명 맞춤 · 얼굴·의상 세부 조형은 <a href="/studio/character" className="underline underline-offset-2 text-accent">캐릭터 셰이퍼</a>
           </p>
         </div>
       </div>
+
+      {incomingHandoff ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent-soft/45 px-2.5 py-2"
+          data-testid="bg3d-shaper-handoff-banner"
+        >
+          <p className="min-w-0 text-[0.68rem] font-semibold text-fg [word-break:keep-all]">
+            셰이퍼 캐릭터 도착: {incomingHandoff.labelKo} ({incomingHandoff.metricHeightMeters.toFixed(2)}m)
+          </p>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={handlePlaceCharacterInScene}
+            className="min-h-9 rounded-lg bg-accent px-2.5 py-1 text-[0.66rem] font-bold text-on-accent"
+          >
+            지금 3D 배경에 세우기
+          </button>
+        </div>
+      ) : null}
 
       {/* 3 Master Modes */}
       <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-card p-1">

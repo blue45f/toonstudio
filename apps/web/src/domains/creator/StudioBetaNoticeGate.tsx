@@ -143,7 +143,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
     <div
       data-studio-beta-notice-host="true"
       data-studio-beta-notice-surface={isHomeRoute ? "home" : "studio"}
-      className="pointer-events-none fixed right-3 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-[90] flex justify-end data-[studio-beta-notice-surface=home]:bottom-[max(0.75rem+env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:right-4 md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
+      className="pointer-events-none fixed right-3 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-[90] flex justify-end data-[studio-beta-notice-surface=home]:left-3 data-[studio-beta-notice-surface=home]:right-auto data-[studio-beta-notice-surface=home]:justify-start data-[studio-beta-notice-surface=home]:bottom-[max(0.75rem+env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:right-4 sm:data-[studio-beta-notice-surface=home]:left-auto sm:data-[studio-beta-notice-surface=home]:right-4 sm:data-[studio-beta-notice-surface=home]:justify-end md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
     >
       <aside
         ref={noticeRef}
@@ -153,21 +153,34 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
         data-studio-beta-notice="true"
         data-stable-contrast="true"
         data-studio-beta-notice-mode="compact"
-        className="pointer-events-auto flex w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_265/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))]"
+        data-studio-beta-notice-expanded={detailsOpen ? "true" : "false"}
+        className={
+          isHomeRoute && !detailsOpen
+            ? "pointer-events-auto flex w-fit max-w-[calc(100vw-5.5rem)] flex-col overflow-hidden rounded-full border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_235/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))] sm:max-w-none sm:rounded-2xl"
+            : "pointer-events-auto flex w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-warning/45 bg-panel/95 text-fg shadow-[0_12px_36px_oklch(0.05_0.02_235/0.42)] backdrop-blur-xl sm:w-[min(24rem,calc(100vw-2rem))]"
+        }
       >
         <div
           data-studio-beta-notice-bar="true"
-          className="flex min-w-0 items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-2.5 sm:px-3 sm:py-1.5"
+          className={
+            isHomeRoute && !detailsOpen
+              ? "flex min-w-0 items-center justify-between gap-1.5 px-2 py-1 sm:gap-2.5 sm:px-3 sm:py-1.5"
+              : "flex min-w-0 items-center justify-between gap-2 px-2.5 py-1.5 sm:gap-2.5 sm:px-3 sm:py-1.5"
+          }
         >
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-            <span className="inline-flex w-fit items-center gap-1 rounded-full border border-warning/40 bg-warning-soft px-1.5 py-0.5 text-[0.62rem] font-black leading-none tracking-[0.06em] text-warning">
+            <span className="inline-flex w-fit items-center gap-1 rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-[0.68rem] font-black leading-none tracking-[0.04em] text-warning sm:px-1.5 sm:text-[0.62rem]">
               <AlertTriangle size={12} aria-hidden />
-              <span>{copy.badge}</span>
+              <span className="whitespace-nowrap">{copy.badge}</span>
             </span>
             <h2 id={titleId} className="sr-only">{copy.title}</h2>
             <p
               aria-hidden="true"
-              className="truncate text-[0.7rem] font-bold leading-4 text-fg sm:text-xs [word-break:keep-all]"
+              className={
+                isHomeRoute
+                  ? "hidden truncate text-[0.7rem] font-bold leading-4 text-fg sm:block sm:text-xs [word-break:keep-all]"
+                  : "truncate text-[0.7rem] font-bold leading-4 text-fg sm:text-xs [word-break:keep-all]"
+              }
             >
               {korean
                 ? "데이터 초기화 가능 · 백업 권장"

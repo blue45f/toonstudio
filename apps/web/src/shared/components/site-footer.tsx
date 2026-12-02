@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 
 import {
@@ -7,6 +8,7 @@ import {
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { useAtelierMotion } from "./site-experience/use-atelier-motion";
 import { ToonStudioBrand } from "./toonstudio-brand";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -52,10 +54,69 @@ export function SiteFooter() {
    * 소비한다. 그룹 순서와 그룹 안 tier 순서가 표면마다 달라지지 않는다.
    */
   const navigationGroups = resolveNavigationGroupsFor();
+  const { hostRef, motionAllowed, running } = useAtelierMotion();
+  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    const video = ambientVideoRef.current;
+    if (!video || !motionAllowed || videoFailed) return;
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      setVideoReady(true);
+    }
+    if (!running) {
+      video.pause();
+      return;
+    }
+    void video.play().catch(() => setVideoFailed(true));
+    return () => {
+      video.pause();
+    };
+  }, [motionAllowed, running, videoFailed]);
 
   return (
     <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
       <div className="site-footer__inner">
+        <div
+          ref={hostRef}
+          className="site-footer__ambient-strip"
+          data-testid="site-footer-ambient-strip"
+          data-motion={motionAllowed && !videoFailed ? "active" : "static"}
+          aria-hidden="true"
+        >
+          <img
+            className="site-footer__ambient-poster"
+            src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+            alt=""
+            width={1280}
+            height={160}
+            decoding="async"
+            loading="lazy"
+            draggable={false}
+          />
+          {motionAllowed && !videoFailed ? (
+            <video
+              ref={ambientVideoRef}
+              className="site-footer__ambient-video"
+              src="/brand/brand-clips/brand-1-dawn-studio.mp4"
+              poster="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+              muted
+              loop
+              playsInline
+              preload="none"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-ready={videoReady ? "true" : "false"}
+              onCanPlay={() => setVideoReady(true)}
+              onError={() => setVideoFailed(true)}
+            />
+          ) : null}
+          <span className="site-footer__ambient-scrim" />
+          <span className="site-footer__ambient-caption [word-break:keep-all]">
+            {bi("오늘의 한 컷이 내일의 작품이 되는 작업실", "A calm studio desk where today's frame becomes tomorrow's story")}
+          </span>
+        </div>
         <div className="site-footer__story-band">
           <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />

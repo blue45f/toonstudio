@@ -313,40 +313,19 @@
   --office2d-rail-inset-end: calc(var(--space-panel-width, 380px) + var(--space-minimap-width, 248px) + var(--space-gutter, 12px) * 3 + var(--space-safe-right, 0px));
 }
 
-/* 서비스 상태 칩 또는 상단 도구 줄(.space-top-tools-row)이 위치 칩 아래에 생기면 공정 바를 그만큼 내려 가리지 않게 한다. */
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row) .studio-office2d-pipeline {
-  top: calc(var(--space-safe-top, 0px) + 124px);
-}
-
+/* 서비스 상태 칩이 위치 칩 아래에 생기면 공정 바·평면도 배너를 그만큼 내린다.
+   상단 도구 줄(.space-top-tools-row)은 space-hud.css(.space-status-slot + *)가 공정 바 아래 전용 여백으로
+   내려 주므로 공정 바는 70px 띠에 머물러야 좌상단 버튼("방장"·"D-3"·"작업 도구")과 겹치지 않는다. */
 .space-hud[data-hud-layout="desktop"]:has(.space-status-slot:not(:empty)) .studio-office2d-pipeline {
   top: calc(var(--space-safe-top, 0px) + 70px + 44px);
-}
-
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .studio-office2d-pipeline {
-  top: calc(var(--space-safe-top, 0px) + 124px + 44px);
 }
 
 .space-hud[data-hud-layout="desktop"]:has(.space-status-slot:not(:empty)) .studio-office2d-schematic-banner {
   top: calc(var(--space-safe-top, 0px) + 126px + 44px);
 }
 
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row) .studio-office2d-schematic-banner {
-  top: calc(var(--space-safe-top, 0px) + 180px);
-}
-
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .studio-office2d-schematic-banner {
-  top: calc(var(--space-safe-top, 0px) + 224px);
-}
-
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row) .studio-office2d-schematic-banner {
-  top: calc(var(--space-safe-top, 0px) + 180px);
-}
-
-.space-hud[data-hud-layout="desktop"]:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .studio-office2d-schematic-banner {
-  top: calc(var(--space-safe-top, 0px) + 224px);
-}
-
-/* 모바일·태블릿 세로(1024px 미만): 위치 칩 아래 한 줄을 가로로 밀어 넘기는 공정 칩 줄로 바꾼다. */
+/* 모바일·태블릿 세로(1024px 미만): 위치 칩 아래 한 줄을 가로로 밀어 넘기는 공정 칩 줄로 바꾼다.
+   좌상단 도구 줄(.space-top-tools-row)은 space-hud.css의 margin-top: 64px/82px으로 공정 바 아래에 배치된다. */
 @media (max-width: 1023.98px) {
   .studio-office2d-pipeline {
     top: calc(var(--space-safe-top, 0px) + 74px);
@@ -358,10 +337,6 @@
     padding: 4px;
     transform: none;
     border-radius: 16px;
-  }
-
-  .space-hud:has(.space-top-tools-row) .studio-office2d-pipeline {
-    top: calc(var(--space-safe-top, 0px) + 128px);
   }
 
   .studio-office2d-pipeline__steps {
@@ -486,15 +461,12 @@
     top: max(22%, calc(var(--space-safe-top, 0px) + 206px));
   }
 
-  /* 태블릿(768~1023px)에서 상단 도구 줄과 공정 바가 함께 열리면 상단 가운데 칸을 공정 바 아래로 내린다. */
+  /* 태블릿(768~1023px)에서 상단 도구 줄과 공정 바가 함께 열리면 상단 가운데 칸을 공정 바·도구 줄 아래로 내린다. */
   .space-hud:has(.studio-office2d-pipeline):has(.space-top-tools-row) .space-hud__slot--top-center {
     top: calc(var(--space-safe-top, 0px) + 190px);
   }
   .space-hud:has(.studio-office2d-pipeline):has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .space-hud__slot--top-center {
     top: calc(var(--space-safe-top, 0px) + 242px);
-  }
-  .space-hud:has(.space-top-tools-row):has(.space-status-slot:not(:empty)) .studio-office2d-pipeline {
-    top: calc(var(--space-safe-top, 0px) + 184px);
   }
 }
 

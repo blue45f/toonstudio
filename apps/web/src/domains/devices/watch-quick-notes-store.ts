@@ -8,8 +8,18 @@
 
 export const WATCH_QUICK_NOTES_STORAGE_KEY = "toonstudio:watch-quick-notes";
 export const WATCH_CUT_PROGRESS_STORAGE_KEY = "toonstudio:watch-cut-progress";
+export const WATCH_REMOTE_COMMAND_STORAGE_KEY = "toonstudio:watch-remote-command";
+export const WATCH_REMOTE_CHANNEL_NAME = "toonstudio:watch-remote:v1";
 export const WATCH_POMODORO_SECONDS = 25 * 60;
 export const WATCH_MAX_SAVED_NOTES = 24;
+
+export type WatchRemoteActionId = "undo" | "save" | "quick-palette";
+
+export interface WatchRemoteCommand {
+  readonly action: WatchRemoteActionId;
+  readonly labelKo: string;
+  readonly issuedAt: string;
+}
 
 export type WatchNoteTag = "대사" | "구도" | "배경" | "수정";
 
@@ -198,4 +208,38 @@ export function formatWatchTimer(totalSeconds: number): string {
 export function computeRingStrokeOffset(ratio: number, circumference: number): number {
   const safeRatio = Math.min(1, Math.max(0, Number.isFinite(ratio) ? ratio : 0));
   return circumference * (1 - safeRatio);
+}
+
+const WATCH_REMOTE_LABELS: Readonly<Record<WatchRemoteActionId, string>> = {
+  undo: "원고 되돌리기",
+  save: "작업 저장",
+  "quick-palette": "대표 팔레트 호출",
+};
+
+export function dispatchWatchRemoteCommand(
+  action: WatchRemoteActionId,
+  storage: WatchStorageLike | null = defaultStorage(),
+): WatchRemoteCommand {
+  const command: WatchRemoteCommand = {
+    action,
+    labelKo: WATCH_REMOTE_LABELS[action],
+    issuedAt: new Date().toISOString(),
+  };
+  if (storage) {
+    try {
+      storage.setItem(WATCH_REMOTE_COMMAND_STORAGE_KEY, JSON.stringify(command));
+    } catch {
+      // ignore storage restrictions
+    }
+  }
+  if (typeof window !== "undefined" && typeof window.BroadcastChannel === "function") {
+    try {
+      const channel = new window.BroadcastChannel(WATCH_REMOTE_CHANNEL_NAME);
+      channel.postMessage(command);
+      channel.close();
+    } catch {
+      // ignore channel failures in restricted contexts
+    }
+  }
+  return command;
 }

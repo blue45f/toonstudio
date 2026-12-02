@@ -53,5 +53,5 @@ export const PANEL_TONE_CLASS: Readonly<Record<PanelTone, string>> = Object.free
   bad: "border-bad/35 bg-bad/10 text-bad",
 });
 
-/** 로딩 자리표시(스피너 대신 스켈레톤). 모션 감소 설정에서는 정지한다. */
-export const PANEL_SKELETON = "rounded-lg bg-raised motion-safe:animate-pulse";
+/** 로딩 자리표시(스피너 대신 GPU 방향성 시머 스켈레톤). 모션 감소 설정에서는 정지한다. */
+export const PANEL_SKELETON = "skeleton rounded-lg";

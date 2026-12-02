@@ -84,7 +84,7 @@ export function StudioAnimaticTimelineDialog({
     if (isMobile) document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      if (isMobile) document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [isMobile, onClose, open]);

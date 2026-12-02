@@ -47,6 +47,10 @@ export function PwaInstallNudge() {
   const hideOnActiveWorkspaces =
     normalizedPath === "/studio"
     || normalizedPath.startsWith("/studio/")
+    || normalizedPath === "/create"
+    || normalizedPath.startsWith("/create/")
+    || normalizedPath === "/devices"
+    || normalizedPath.startsWith("/devices/")
     || normalizedPath === "/compare"
     || normalizedPath.startsWith("/compare/")
     || normalizedPath === "/tech"

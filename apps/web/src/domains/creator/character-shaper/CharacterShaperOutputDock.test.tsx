@@ -581,7 +581,9 @@ it("HUD 단축키 안내는 실제 세션 카메라 조작 방식과 함께 바�
   render(<CharacterShaperSessionSettingsProvider><CharacterShaperCameraControls h={h} compact />
     <CharacterShaperViewportHud h={h} binding={makeBinding()} compact={false} /></CharacterShaperSessionSettingsProvider>);
   fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value: "blender" } });
-  expect(screen.getByTestId("shaper-hud-context-keycaps").textContent).toContain("MMB");
+  const keycapsText = screen.getByTestId("shaper-hud-context-keycaps").textContent ?? "";
+  expect(keycapsText).toContain("중간 버튼");
+  expect(keycapsText).toContain("카메라 회전 (Blender)");
 });
 
 it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토를 취소한다", () => {

@@ -313,6 +313,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
     }
     let cancelled = false;
     const controller = new AbortController();
+    const loadRequestBaseline = loadRequestRef.current;
     setLibraryStatus("loading");
     setLibraryError("");
 
@@ -340,10 +341,11 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
         setLibraryError("이 장면이 사용하는 VRM 모델을 찾지 못했어요. 프로젝트 모델 attachment를 먼저 복원해 주세요.");
         return;
       }
-      // Skip only when this model is actually installed. A matching target id alone is not
-      // enough — a cancelled in-flight load leaves the id set with vrmRef null, which would
-      // strand the poser on "loading".
-      if (modelLoadTargetIdRef.current === targetEntry.id && vrmRef.current) return;
+      // 이미 설치되었거나 현재 이 마운트 주기에서 동일 모델 로드가 진행 중이면 중복 자동 로드를 건너뛴다.
+      if (
+        modelLoadTargetIdRef.current === targetEntry.id
+        && (vrmRef.current || loadRequestRef.current > loadRequestBaseline)
+      ) return;
       loadModelRef.current(targetEntry);
     };
 
@@ -352,6 +354,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
       pendingPoseDataRef.current === null
       && activeModelIdRef.current === SAMPLE_VRM_ID
       && !vrmRef.current
+      && modelLoadTargetIdRef.current !== SAMPLE_VRM_ID
     ) {
       loadModelRef.current(SAMPLE_VRM_ENTRIES[0]);
     }

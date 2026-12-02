@@ -1,11 +1,7 @@
 "use no memo";
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
-import {
-  ArrowLeft, ArrowRight, Box, CircleUserRound, Compass,
-  Copy, Cuboid, Focus, ImagePlus, Layers3, Loader2, Maximize2, Move3d, Rotate3d,
-  Scaling, SlidersHorizontal, Trash2, Upload, UserPlus,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, Copy, Cuboid, Focus, ImagePlus, Layers3, Loader2, Maximize2, Move3d, Rotate3d, Scaling, SlidersHorizontal, Trash2, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
@@ -15,12 +11,12 @@ import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
 import { StudioBg3dAssistantHostReadinessBanner, type StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
+import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
+import { placeCharacterShaperHandoffOnBg3dHost, readPendingCharacterShaperHandoff, type Bg3dCharacterHandoffSnapshot } from "./studio-bg3d-character-handoff";
+import { fetchStudioBg3dEssentialGlbAsFile, findStudioBg3dEssentialAsset } from "./studio-bg3d-essential-pose-prop-catalog";
 import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
-import type {
-  StudioBg3dWebtoonAtmospherePreset,
-  StudioBg3dWebtoonAtmospherePresetId,
-} from "./studio-bg3d-lighting-studio";
+import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -427,6 +423,9 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [activeCameraPreset, setActiveCameraPreset] = useState("threeQuarter");
   const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
   const [proLabOpen, setProLabOpen] = useState(false);
+  const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() =>
+    readPendingCharacterShaperHandoff(),
+  );
   const [sceneFramingRequest, requestSceneFraming] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
   const completedSceneFramingRequestRef = useRef(0);
@@ -633,6 +632,21 @@ export function StudioBg3dSceneAssistantWorkspace({
     setSheetState("full");
   };
 
+  const placeHandedOffCharacter = async () => {
+    if (busy || !pendingHandoff) return;
+    setPreparingModel(pendingHandoff.labelKo);
+    try {
+      const neutralPose = findStudioBg3dEssentialAsset("pose-neutral-3d");
+      await placeCharacterShaperHandoffOnBg3dHost({ importMarketplaceModelFiles: h.importMarketplaceModelFiles, addPrimitive: h.addPrimitive, applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset, setLineArtPreview: h.setLineArtPreview, loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)) });
+      setPendingHandoff(null);
+      setStep("arrange");
+      setSheetState("half");
+      frameWholeScene();
+    } finally {
+      setPreparingModel(null);
+    }
+  };
+
   let stepContent: ReactNode;
   if (step === "choose") {
     stepContent = (
@@ -765,6 +779,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         <AssistantStepper step={step} onStepChange={changeStep} finishDisabled={placementActive} />
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
+          <Bg3dCharacterHandoffNotice pendingHandoff={pendingHandoff} busy={busy} onPlace={() => { void placeHandedOffCharacter(); }} />
           <StudioScene3dBg3dCutPanel host={h} preferredExpanded={false} />
           <SceneAssistantTouchGuide />
           {preparingModel && <p role="status" className="scene-assistant__notice">

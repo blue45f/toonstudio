@@ -42,6 +42,8 @@ function createHost(overrides: {
   effScale?: number;
   demoted?: boolean;
   gpuAvailable?: boolean;
+  postCorrection?: number;
+  pendingGpuStrokes?: unknown[];
   mediaSelector?: typeof selectStudioLiveStrokeMedia;
 } = {}) {
   const gpuLiveInkSessionDemotedRef = { current: overrides.demoted ?? false };
@@ -85,7 +87,7 @@ function createHost(overrides: {
     discardStudioHokusaiLiveStroke: vi.fn(),
     discardStudioLivingInkStroke: vi.fn(),
     draftPreviewStoreRef: { current: { clear: vi.fn() } },
-    drawingGesturePreviewPublisherRef: { current: { begin: vi.fn() } },
+    drawingGesturePreviewPublisherRef: { current: { begin: vi.fn(), cancel: vi.fn() } },
     drawingInputSettingsRef: { current: { appSettings: defaultStudioAppSettings() } },
     drawingPointerTransportRef: { current: { getSession: () => null } },
     drawingRef: { current: null },
@@ -152,12 +154,12 @@ function createHost(overrides: {
     livingInkWaterNoopStrokeIdsRef: { current: new Set() },
     nextGpuLiveOperationOrderKey: vi.fn(() => 1),
     pendingGpuDrawAuthoritiesRef: { current: new Set() },
-    pendingGpuStrokesRef: { current: [] },
-    pendingStrokeAdmission: vi.fn(() => ({ active: false })),
+    pendingGpuStrokesRef: { current: overrides.pendingGpuStrokes ?? [] },
+    pendingStrokeAdmission: vi.fn(() => ({ active: false, defer: vi.fn(), clear: vi.fn() })),
     pendingStrokeAdmissionRef: { current: null },
     pendingStrokeAdmissionScopeRef: { current: {} },
     pendingStrokeCommitsRef: { current: null },
-    postCorrection: 0,
+    postCorrection: overrides.postCorrection ?? 0,
     releaseDrawingPointerSession: vi.fn(),
     releasePendingStrokeCheckpoint: vi.fn(),
     resolveStudioStampBrushStyle: vi.fn(() => null),
@@ -223,6 +225,28 @@ describe("studio-live-surface-start WebGPU 4x Retina 및 세션 강등 사전 �
   it("세션에서 GPU 라이브 잉크가 한 번 강등되면 다음 획 시작부터 즉시 hardwareReady=false 로 시작한다", () => {
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, writable: true, value: 1 });
     const { begin, selectSpy } = createHost({ effScale: 1, demoted: true, gpuAvailable: true });
+    begin(makePenStroke(), makePointerEvent(), { x: 10, y: 10 });
+    expect(selectSpy).toHaveBeenCalledOnce();
+    expect(selectSpy.mock.calls[0]?.[1]?.hardwareReady).toBe(false);
+    expect(selectSpy.mock.results[0]?.value).toEqual({ kind: "canvas2d" });
+  });
+
+  it("후보정(postCorrection > 0) 활성 시 자동 모드에서는 깜빡임 없는 동기 Canvas2D 오버레이를 획 시작 전에 선택한다", () => {
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, writable: true, value: 2 });
+    const { begin, selectSpy } = createHost({ effScale: 1, postCorrection: 2, gpuAvailable: true });
+    begin(makePenStroke(), makePointerEvent(), { x: 10, y: 10 });
+    expect(selectSpy).toHaveBeenCalledOnce();
+    expect(selectSpy.mock.calls[0]?.[1]?.hardwareReady).toBe(false);
+    expect(selectSpy.mock.results[0]?.value).toEqual({ kind: "canvas2d" });
+  });
+
+  it("대기 중인 GPU 획이 남아 있는 연속 획 시작 시 자동 모드에서는 동기 Canvas2D 오버레이를 선택한다", () => {
+    Object.defineProperty(window, "devicePixelRatio", { configurable: true, writable: true, value: 1 });
+    const { begin, selectSpy } = createHost({
+      effScale: 1,
+      pendingGpuStrokes: [{ id: "prev-gpu-stroke" }],
+      gpuAvailable: true,
+    });
     begin(makePenStroke(), makePointerEvent(), { x: 10, y: 10 });
     expect(selectSpy).toHaveBeenCalledOnce();
     expect(selectSpy.mock.calls[0]?.[1]?.hardwareReady).toBe(false);

@@ -4,17 +4,8 @@ import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
 import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
-import {
-  resolveStudioVectorFillPlanFailure,
-  resolveStudioVectorReferenceErrorFromCause,
-} from "./status-i18n/studio-producer-error-i18n-vector";
-import {
-  formatI18nTemplate,
-  getActiveI18nLocale,
-  translateBilingualValueForActiveLocale,
-  translateCurrentStaticSourceText,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
+import { formatI18nTemplate, getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
@@ -28,6 +19,7 @@ import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./studio-2d-source-size";
 import { useStudioSmartShapeEditing } from "./useStudioSmartShapeEditing";
 import { useStudioRecentColors } from "./useStudioRecentColors";
+import { useWatchRemoteCanvasBridge } from "./studio-cuttoon-editor/use-watch-remote-canvas-bridge";
 import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
 /** Editor host extracted from the /studio page entry.
  * StudioPage.tsx stays the route-facing re-export so the lazy Studio chunk
@@ -4286,6 +4278,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     trigger: HTMLButtonElement;
   } | null>(null);
   useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
+  useEffect(() => {
+    if (brushCatalogSession !== null) broadcastStudioExclusiveSurfaceOpen("brush-catalog");
+  }, [brushCatalogSession]);
   const [drawShape, setDrawShape] = useState<DrawShapeKind>("line");
   const [shapeFill, setShapeFill] = useState(false);
   /**
@@ -4792,11 +4787,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     placement: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement,
     trigger: HTMLButtonElement
   ) {
-    setBrushCatalogSession((current) => {
-      const next = current?.placement === placement ? null : { placement, trigger };
-      if (next !== null) broadcastStudioExclusiveSurfaceOpen("brush-catalog");
-      return next;
-    });
+    setBrushCatalogSession((current) =>
+      current?.placement === placement ? null : { placement, trigger }
+    );
   }
 
   function openBrushCatalogFromHelp(trigger: HTMLButtonElement) {
@@ -14458,6 +14451,7 @@ const puppetWarpArmed =
       else enterCanvasOnlyMode();
     },
   };
+  useWatchRemoteCanvasBridge({ undo, save: () => { void handleSave("draft", { preserveEditor: true }); }, togglePalette: () => setColorWheelOpen((value) => !value), announce: announceDrawingShortcut });
   // 두/세 손가락 탭 제스처는 studio-mobile-history-touch-gesture-host.ts 로 추출됐다.
   // 호스트는 래퍼 노드와 위 동작 ref 만 넘긴다.
   useStudioMobileHistoryTouchGestures({

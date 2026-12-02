@@ -44,19 +44,19 @@ export function PillTabNav({
       <ul
         ref={listRef}
         className={cn(
-          "flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-line p-1 [scrollbar-width:none]",
+          "grid w-full grid-cols-2 gap-1 rounded-2xl border border-line p-1 [scrollbar-width:none] sm:flex sm:w-fit sm:max-w-full sm:overflow-x-auto",
           surface === "canvas" ? "bg-canvas/60" : "bg-panel/80",
         )}
       >
         {items.map((item) => {
           const Icon = item.icon;
           return (
-            <li key={item.id} className="shrink-0">
+            <li key={item.id} className="min-w-0 sm:shrink-0">
               <Link
                 href={item.href}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3.5",
+                  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-2.5 text-center text-xs font-bold leading-snug [word-break:keep-all] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto sm:justify-start sm:whitespace-nowrap sm:px-3.5 sm:text-sm",
                   item.active ? "bg-accent text-on-accent shadow-sm" : "text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >

@@ -247,7 +247,7 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     await act(async () => { load.resolve(null); });
   });
 
-  it("복원 실패 후 기본 문서를 자동저장해 원본을 잃지 않는다", async () => {
+  it("복원 실패 후 기본 문서를 자동저장해 원본을 잃지 않으면서 세션 편집을 열어 둔다", async () => {
     const f = fixture();
     vi.spyOn(f.repository, "load").mockRejectedValueOnce(new Error("저장소 복원 실패"));
     const save = vi.spyOn(f.repository, "save");
@@ -255,8 +255,27 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
       repository: f.repository,
     }));
     await flush();
+    await flush();
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(hook.result.current.persistenceStatus).toBe("error");
+    expect(hook.result.current.hydrated).toBe(true);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("프리셋 전환 중 저장소 복원이 지연되면 타임아웃 후 세션 편집으로 잠금을 해제하고 원본을 덮어쓰지 않는다", async () => {
+    const f = fixture();
+    const pendingLoad = deferred<CharacterDocumentV3 | null>();
+    vi.spyOn(f.repository, "load").mockReturnValueOnce(pendingLoad.promise);
+    const save = vi.spyOn(f.repository, "save");
+    const hook = renderHook(() => useCharacterAuthoringAuthority(document("character:seoyeon"), "fp:seoyeon", {
+      repository: f.repository,
+    }));
+    expect(hook.result.current.hydrated).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
+    await flush();
+    expect(hook.result.current.hydrated).toBe(true);
+    expect(hook.result.current.persistenceStatus).toBe("ready");
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(save).not.toHaveBeenCalled();
   });
 

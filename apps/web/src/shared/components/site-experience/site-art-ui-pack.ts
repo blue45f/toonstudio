@@ -182,7 +182,7 @@ export function resolveSiteArtCardForPath(pathname: string): SiteArtCardSpec {
     return SITE_ART_CARDS["nb-spatial-stage"];
   }
   if (clean.startsWith("/studio/ai-lab")) {
-    return SITE_ART_CARDS["nb-spatial-stage"];
+    return SITE_ART_CARDS["nb-create-canvas"];
   }
   if (
     clean.startsWith("/production") ||

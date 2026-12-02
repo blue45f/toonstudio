@@ -140,11 +140,17 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         : 1;
     const gpuZoomThresholdOk = effectiveScaleValue * dprValue <= 4;
     const gpuLiveInkSessionDemoted = gpuLiveInkSessionDemotedRef?.current === true;
+    const postCorrectionActive = typeof postCorrection === "number" && postCorrection > 0;
+    const hasPendingGpuStrokes = pendingGpuStrokesRef.current.length > 0;
+    const autoModeAvoidsGpuRewriteFlicker =
+      import.meta.env.VITE_STUDIO_LIVE_INK_BACKEND !== "webgpu"
+      && (postCorrectionActive || hasPendingGpuStrokes);
     const hardwareReady =
       webGpuBackendRef.current === "webgpu"
       && webGpuCanvasHandleRef.current?.isBackendAvailable() === true
       && gpuZoomThresholdOk
-      && !gpuLiveInkSessionDemoted;
+      && !gpuLiveInkSessionDemoted
+      && !autoModeAvoidsGpuRewriteFlicker;
     const selectedMedia = pinnedMedia ?? selectStudioLiveStrokeMedia(next, {
       livingInkPhysicalModeEnabled,
       retainedHasSettledStrokes: liveRetainedMediaOverlayRendererRef.current.hasSettledStrokes,
@@ -470,19 +476,9 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         }
       }
       studioStrokeSurfaceRouteRef.current = strokeSurfaceRoute;
-      const direct =
-        (
-          strokeSurfaceRoute.kind === "konva"
-          && (isDirectLiveDraftEl(next) || next.mode === "eraser")
-        )
-        || strokeSurfaceRoute.kind === "living-ink"
-        || hokusaiPinned
-        || pixelDirect || stampDirect
-        || liveInkOverlayStarted
-        || wetInkOverlayStarted
-        || gpuPin
-        || dynamicBrushDirect
-        || retainedMediaDirect;
+      const direct = (strokeSurfaceRoute.kind === "konva" && (isDirectLiveDraftEl(next) || next.mode === "eraser"))
+        || strokeSurfaceRoute.kind === "living-ink" || hokusaiPinned || pixelDirect || stampDirect
+        || liveInkOverlayStarted || wetInkOverlayStarted || gpuPin || dynamicBrushDirect || retainedMediaDirect;
       liveDraftDirectRef.current = direct;
       liveStampDraftDirectRef.current = strokeSurfaceRoute.kind === "stamp";
       liveDynamicBrushDraftDirectRef.current = strokeSurfaceRoute.kind === "dynamic";
@@ -493,45 +489,23 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
       if (!dynamicBrushDirect) liveDynamicBrushOverlayRendererRef.current.resetActive();
       if (!retainedMediaDirect) liveRetainedMediaOverlayRendererRef.current.resetActive();
       if (!wetInkOverlayStarted) liveWetInkOverlayRendererRef.current.resetActive();
-      const selectedMaterialProviderOwnsHiddenDraft =
-        strokeSurfaceRoute.kind === "living-ink"
-        || strokeSurfaceRoute.kind === "hokusai";
-      liveDraftVisualRef.current = direct || stampDirect
-        ? selectedMaterialProviderOwnsHiddenDraft ? null : next
-        : null;
+      const selectedMaterialProviderOwnsHiddenDraft = strokeSurfaceRoute.kind === "living-ink" || strokeSurfaceRoute.kind === "hokusai";
+      liveDraftVisualRef.current = direct || stampDirect ? (selectedMaterialProviderOwnsHiddenDraft ? null : next) : null;
       liveDraftPendingRef.current = direct || stampDirect ? next : null;
-      if (
-        selectedMaterialProviderOwnsHiddenDraft
-        || stampDirect
-        || dynamicBrushDirect
-        || wetInkOverlayStarted
-        || retainedMediaDirect
-      ) {
+      if (selectedMaterialProviderOwnsHiddenDraft || stampDirect || dynamicBrushDirect || wetInkOverlayStarted || retainedMediaDirect) {
         // A generic retained tap can be painted during the pointer-down transition before the
         // specialist route wins authority. Selected material providers stay blank until their own
         // receipt; other admitted native surfaces already contain their exact initial contact.
         liveDraftLayerRef.current?.drawScene();
       }
-      const predictionTailEligible = canUseStudioPointerPredictionForSession(
-        STUDIO_POINTER_PREDICTION_ENABLED,
-        drawingPointerTransportRef.current?.getSession()
-      )
-        && liveInkOverlayStarted
-        && simpleStrokeGeometry;
-      armTransientPenInkSurfaces({
-        pointerEvent: pointerSample,
-        drawing: next,
-        causalPostCorrectionEligible,
-        nativePredictionEligible: predictionTailEligible,
-      });
+      const predictionTailEligible = canUseStudioPointerPredictionForSession(STUDIO_POINTER_PREDICTION_ENABLED, drawingPointerTransportRef.current?.getSession())
+        && liveInkOverlayStarted && simpleStrokeGeometry;
+      armTransientPenInkSurfaces({ pointerEvent: pointerSample, drawing: next, causalPostCorrectionEligible, nativePredictionEligible: predictionTailEligible });
       if (predictionTailEligible && !causalPostCorrectionEligible) {
         // This is a bounded preview admission only: failure leaves the already-started Canvas2D
         // live-ink + Perfect Freehand path untouched. The async host prewarms WASM/fabric before
         // pointerdown, so begin itself never waits inside the contact task.
-        inkMeshLivePreviewRuntimeRef.current?.begin(
-          next,
-          liveBrushPressureSamplesFor(next),
-        );
+        inkMeshLivePreviewRuntimeRef.current?.begin(next, liveBrushPressureSamplesFor(next));
       } else {
         inkMeshLivePreviewRuntimeRef.current?.cancel();
       }

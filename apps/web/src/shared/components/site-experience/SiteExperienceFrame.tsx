@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SiteExperienceContext } from "./site-experience-context";
 import { illustratedArtworkSource } from "./site-illustrated-art";
@@ -13,12 +13,56 @@ import "./site-theme-choreography.css";
 
 const THEME_MOTIF_PANELS = [1, 2, 3] as const;
 
+const SiteRouteAmbientVideo = lazy(() => import("./RouteAmbientBackdropLayer"));
+
 function SiteThemeAmbientArt() {
   const resolvedTheme = useTheme((state) => state.resolvedTheme);
   const scene = getThemeSceneAsset(resolvedTheme);
   const [illustratedFailed, setIllustratedFailed] = useState(false);
   const illustrated = resolvedTheme === "starlight" && !illustratedFailed;
   const sceneSource = illustrated ? illustratedArtworkSource("hero") : scene.src;
+
+  const [displayedSceneSrc, setDisplayedSceneSrc] = useState(sceneSource);
+  const [outgoingSceneSrc, setOutgoingSceneSrc] = useState<string | null>(null);
+  const activeSceneSrcRef = useRef(sceneSource);
+
+  useEffect(() => {
+    if (sceneSource === activeSceneSrcRef.current) return;
+    let cancelled = false;
+    let clearTimer: number | undefined;
+    const commit = () => {
+      if (cancelled) return;
+      const previous = activeSceneSrcRef.current;
+      activeSceneSrcRef.current = sceneSource;
+      setOutgoingSceneSrc(previous);
+      setDisplayedSceneSrc(sceneSource);
+      clearTimer = window.setTimeout(() => {
+        setOutgoingSceneSrc((current) => (current === previous ? null : current));
+      }, 240);
+    };
+
+    if (typeof Image === "undefined") {
+      commit();
+      return () => {
+        cancelled = true;
+        if (clearTimer !== undefined) window.clearTimeout(clearTimer);
+      };
+    }
+
+    const preload = new Image();
+    preload.src = sceneSource;
+    if (typeof preload.decode === "function") {
+      void preload.decode().catch(() => undefined).then(commit);
+    } else {
+      commit();
+    }
+
+    return () => {
+      cancelled = true;
+      if (clearTimer !== undefined) window.clearTimeout(clearTimer);
+    };
+  }, [sceneSource]);
+
   return (
     <div
       className="site-experience-ambient"
@@ -27,10 +71,24 @@ function SiteThemeAmbientArt() {
       data-theme-motion={scene.motion}
       data-artwork-collection={illustrated ? "illustrated-20260928" : "theme-scenes"}
     >
+      <Suspense fallback={null}>
+        <SiteRouteAmbientVideo />
+      </Suspense>
+      {outgoingSceneSrc ? (
+        <img
+          className="site-theme-scene-outgoing"
+          src={outgoingSceneSrc}
+          width={1200}
+          height={800}
+          decoding="async"
+          alt=""
+          data-theme-scene={scene.id}
+          draggable={false}
+        />
+      ) : null}
       <img
-        key={sceneSource}
         className="site-theme-scene"
-        src={sceneSource}
+        src={displayedSceneSrc}
         onError={illustrated ? () => setIllustratedFailed(true) : undefined}
         width={1200}
         height={800}
@@ -39,7 +97,7 @@ function SiteThemeAmbientArt() {
         data-theme-scene={scene.id}
         draggable={false}
       />
-      <div className="site-theme-mosaic" data-theme-mosaic={scene.id} key={scene.motifSrc}>
+      <div className="site-theme-mosaic" data-theme-mosaic={scene.id}>
         {THEME_MOTIF_PANELS.map((panel) => (
           <span className="site-theme-mosaic__panel" data-panel={panel} key={panel}>
             <img

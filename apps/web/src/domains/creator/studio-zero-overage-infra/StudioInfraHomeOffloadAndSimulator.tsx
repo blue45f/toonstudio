@@ -134,17 +134,17 @@ export function StudioInfraHomeOffloadAndSimulator() {
     + (simAiDecision.status === "hard-blocked" ? 1 : 0);
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 gap-8">
       {/* 암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 · 4단계 폴백 */}
-      <section aria-labelledby="infra-home-p2p-heading" className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="grid gap-1">
+      <section aria-labelledby="infra-home-p2p-heading" className="grid min-w-0 gap-4">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+          <div className="grid min-w-0 gap-1">
             <h2
               id="infra-home-p2p-heading"
               className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
             >
-              <Laptop size={20} aria-hidden="true" />
-              암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 (4단계 폴백)
+              <Laptop size={20} className="shrink-0" aria-hidden="true" />
+              <span>암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 (4단계 폴백)</span>
             </h2>
             <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
               외부 클라우드 GPU를 쓰기 전에 10초 QR 또는 동일계정 자동 페어링으로 내 집 PC의 CPU+GPU를
@@ -154,14 +154,14 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
           <span className="infra-badge" data-kind="local-device">
-            <QrCode size={13} aria-hidden="true" />
+            <QrCode size={13} className="shrink-0" aria-hidden="true" />
             10초 QR · 동일계정 자동 페어링
           </span>
         </div>
 
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ol className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {HOME_P2P_FALLBACK_LADDER.map((stage) => (
-            <li key={stage.step} className="infra-atelier__card flex flex-col gap-2.5 rounded-2xl p-4">
+            <li key={stage.step} className="infra-atelier__card flex min-w-0 flex-col gap-2.5 rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="infra-atelier__subtle text-xs font-black tabular-nums">{stage.step}</span>
                 <span className="infra-badge" data-kind={stage.badgeKind}>
@@ -176,7 +176,7 @@ export function StudioInfraHomeOffloadAndSimulator() {
           ))}
         </ol>
 
-        <div className="infra-atelier__card grid gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]" data-testid="infra-home-gpu-stun-turn-guard-card">
+        <div className="infra-atelier__card grid min-w-0 gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]" data-testid="infra-home-gpu-stun-turn-guard-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-black [word-break:keep-all]">
               내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조
@@ -266,19 +266,19 @@ export function StudioInfraHomeOffloadAndSimulator() {
       </section>
 
       {/* 인터랙티브 과금·프라이버시 정책 시뮬레이터 (Progressive Disclosure) */}
-      <details className="infra-atelier__surface-linen rounded-2xl p-5" data-testid="infra-policy-simulator">
+      <details className="infra-atelier__surface-linen min-w-0 rounded-2xl p-4 sm:p-5" data-testid="infra-policy-simulator">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3 font-black [word-break:keep-all]">
           <span className="inline-flex items-center gap-2 text-base">
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            과금 차단 · 홈 P2P · 미공개 원고 AI 라우팅 정책 시뮬레이터 열어보기
+            <SlidersHorizontal size={18} className="shrink-0" aria-hidden="true" />
+            <span>과금 차단 · 홈 P2P · 미공개 원고 AI 라우팅 정책 시뮬레이터 열어보기</span>
           </span>
           <span className="infra-badge" data-kind={activeSimGuardCount > 0 ? "hard-stop-gate" : "hard-cap-free"}>
             현재 차단 작동 {activeSimGuardCount}건 · 초과과금 ₩0
           </span>
         </summary>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+        <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-3">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-black">TURN 월 사용량 (GiB)</span>
               <span className="text-sm font-black tabular-nums">{simTurnUsedGiB} / 1,000 GiB</span>
@@ -303,7 +303,7 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
 
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-black">R2 Standard 사용량 (GB)</span>
               <span className="text-sm font-black tabular-nums">{simR2UsedGb.toFixed(2)} / 10.00 GB</span>
@@ -328,7 +328,7 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
 
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <span className="text-sm font-black">BYOK · 홈 P2P · 미공개 원고 AI 라우팅 검증</span>
             <div className="flex flex-wrap gap-2">
               <button

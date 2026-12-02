@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SiteExperienceContext } from "./site-experience/site-experience-context";
 import { SiteFooter } from "./site-footer";
 import { SITE_NAVIGATION_GROUPS, SITE_NAVIGATION_ITEMS, SITE_UTILITY_NAVIGATION, siteNavigationText } from "./site-navigation";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  useI18n.getState().setLang("ko");
+});
 
 describe("공통 브랜드 푸터의 이동 계약", () => {
   it("긴 서비스 목록은 접어 두고 도움말·사이트맵·정책은 바로 제공한다", () => {
@@ -62,5 +68,48 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     const quick = screen.getByRole("navigation", { name: "도움말과 사이트맵" });
     expect(within(quick).getByRole("link", { name: "사이트맵" }).getAttribute("aria-current")).toBe("page");
     expect(within(quick).getByRole("link", { name: "도움말" }).hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("푸터 앰비언트 스트립은 reduced-motion에서는 정지 포스터를 유지하고 vivid 모션에서는 경량 루프 영상을 붙인다", () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      observe() {}
+      disconnect() {}
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+
+    let reduced = true;
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() { return reduced; },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    const first = render(
+      <MemoryRouter>
+        <SiteExperienceContext.Provider value={{ mode: "vivid", vivid: true, toggle: () => {} }}>
+          <SiteFooter />
+        </SiteExperienceContext.Provider>
+      </MemoryRouter>,
+    );
+    const stripReduced = first.getByTestId("site-footer-ambient-strip");
+    expect(stripReduced.dataset.motion).toBe("static");
+    expect(stripReduced.querySelector("video")).toBeNull();
+    expect(stripReduced.querySelector("img")).not.toBeNull();
+    first.unmount();
+
+    reduced = false;
+    const second = render(
+      <MemoryRouter>
+        <SiteExperienceContext.Provider value={{ mode: "vivid", vivid: true, toggle: () => {} }}>
+          <SiteFooter />
+        </SiteExperienceContext.Provider>
+      </MemoryRouter>,
+    );
+    const stripActive = second.getByTestId("site-footer-ambient-strip");
+    expect(stripActive.dataset.motion).toBe("active");
+    const video = stripActive.querySelector<HTMLVideoElement>("video");
+    expect(video?.getAttribute("preload")).toBe("none");
+    expect(video?.getAttribute("src")).toBe("/brand/brand-clips/brand-1-dawn-studio.mp4");
   });
 });

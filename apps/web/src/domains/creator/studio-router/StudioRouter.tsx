@@ -5,12 +5,9 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { StudioRouteLoading } from "../StudioLazySurfaceFallback";
 import { isStudioCanonicalHref } from "../studio-workspace-route";
-
-import {
-  StudioAiComicDirectorRoute,
-  StudioLift3dPage,
-  StudioToolsCompanionPage,
-} from "./studio-lazy-surfaces";
+import { resolveEffectiveCompanionHash } from "../companion/companion-hash-route";
+import { StudioAiComicDirectorRoute, StudioLift3dPage } from "./studio-lazy-surfaces";
+import { StudioCompanionRoute } from "./routes/StudioCompanionRoute";
 import { StudioEditorRoute } from "./routes/StudioEditorRoute";
 import { StudioProductionRoute } from "./routes/StudioProductionRoute";
 import { StudioPublishRoute } from "./routes/StudioPublishRoute";
@@ -27,8 +24,9 @@ export function StudioRouter() {
   useStudioI18nPriorityLoading();
   const location = useLocation();
   const navigate = useNavigate();
+  const effectiveHash = resolveEffectiveCompanionHash(location.hash);
   const resolution = resolveStudioRoute({
-    hash: location.hash,
+    hash: effectiveHash,
     pathname: location.pathname,
     search: location.search,
   });
@@ -45,7 +43,7 @@ export function StudioRouter() {
   const currentHref = `${location.pathname}${location.search}`;
   const canonicalHref = resolveStudioRouterCanonicalHref(resolution, location.search);
   if (!isStudioCanonicalHref(currentHref, canonicalHref)) {
-    return <Navigate replace state={location.state} to={canonicalHref + location.hash} />;
+    return <Navigate replace state={location.state} to={`${canonicalHref}${effectiveHash}`} />;
   }
 
   switch (resolution.kind) {
@@ -67,9 +65,11 @@ export function StudioRouter() {
       );
     case "companion":
       return (
-        <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.panelLoading.auxiliaryWindow", "Studio 보조 창을 여는 중...")} />}>
-          <StudioToolsCompanionPage />
-        </Suspense>
+        <StudioCompanionRoute
+          pathname={location.pathname}
+          search={location.search}
+          effectiveHash={effectiveHash}
+        />
       );
     case "production":
       return (

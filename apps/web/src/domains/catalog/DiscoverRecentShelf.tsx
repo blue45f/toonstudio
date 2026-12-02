@@ -53,7 +53,22 @@ export function DiscoverRecentShelf() {
       ) : (
         <ul aria-label={heading} className="discover-recent-list">
           {titles.map((title) => {
-            const fallback = <span className="discover-recent-fallback">{title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T"}</span>;
+            const genrePill = Array.isArray(title.genres) && title.genres.length > 0 ? title.genres[0] : null;
+            const fallback = (
+              <span className="discover-recent-fallback">
+                <span className="discover-recent-fallback__band">
+                  {genrePill ? (
+                    <span className="discover-recent-fallback__genre">{genrePill}</span>
+                  ) : (
+                    <svg viewBox="0 0 18 18" width="12" height="12" fill="none" aria-hidden="true" focusable="false">
+                      <rect x="2.5" y="2" width="13" height="14" rx="2" stroke="currentColor" strokeWidth="1.4" />
+                      <line x1="6" y1="2" x2="6" y2="16" stroke="currentColor" strokeWidth="1.2" />
+                    </svg>
+                  )}
+                </span>
+                <span className="discover-recent-fallback__title">{title.title}</span>
+              </span>
+            );
             return (
               <li key={title.id}>
                 <Link href={`/title/${title.slug}`} className="discover-recent-link ink-frame">

@@ -1056,7 +1056,7 @@ export function StudioExportMenuPanel({
   return (
     <div
       data-studio-export-menu-panel="true"
-      className="fixed inset-x-2 top-12 z-[100] max-h-[calc(100dvh-4rem)] w-auto overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl sm:inset-x-auto sm:right-3 sm:w-80"
+      className="fixed inset-x-2 top-12 z-[100] max-h-[calc(100dvh-9.5rem)] w-auto overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 pb-4 shadow-2xl sm:inset-x-auto sm:right-3 sm:max-h-[calc(100dvh-4.5rem)] sm:w-80"
     >
       <StudioExportInFlightCancelBar
         activeJob={cancelCtrl.activeJob}

@@ -249,15 +249,39 @@ export function StudioSaveSyncStatusCenter({
   const recordedCandidate = status.lastSavedAt > 0 && Number.isFinite(status.lastSavedAt) ? new Date(status.lastSavedAt) : null;
   const recorded = recordedCandidate && Number.isFinite(recordedCandidate.getTime()) ? recordedCandidate : null;
   const recordedTime = recorded ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false }).format(recorded) : "";
+  const rawDrawingPending = !readOnlyTab && status.localDurable && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending");
+  const settledSavedRef = useRef(false);
+  const [debouncedDrawingPending, setDebouncedDrawingPending] = useState(false);
+  const hadSettledSaved = settledSavedRef.current;
+  useEffect(() => {
+    if (!drawing) return;
+    if (!rawDrawingPending && recorded && !readOnlyTab && status.localDurable) {
+      settledSavedRef.current = true;
+      setDebouncedDrawingPending(false);
+      return;
+    }
+    if (!rawDrawingPending) {
+      setDebouncedDrawingPending(false);
+      return;
+    }
+    if (!settledSavedRef.current) return;
+    const timer = window.setTimeout(() => setDebouncedDrawingPending(true), 450);
+    return () => window.clearTimeout(timer);
+  }, [drawing, rawDrawingPending, recorded, readOnlyTab, status.localDurable]);
   const drawingState = readOnlyTab ? "readonly" : !status.localDurable ? "failed"
-    : status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending" ? "pending" : recorded ? "saved" : "empty";
-  const drawingLabel = drawingState === "readonly" ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
+    : rawDrawingPending ? "pending" : recorded ? "saved" : "empty";
+  const visualDrawingState = drawing && drawingState === "pending" && hadSettledSaved && !debouncedDrawingPending ? "saved" : drawingState;
+  const drawingLabel = visualDrawingState === "readonly" ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
+    : visualDrawingState === "failed" ? bi("저장 확인 필요", "Check the save")
+      : visualDrawingState === "pending" ? bi("이 기기에 저장 중", "Saving on this device")
+        : visualDrawingState === "saved" ? bi("이 기기", "This device") : bi("아직 저장 전", "Not saved yet");
+  const accessibleDrawingLabel = drawingState === "readonly" ? bi("다른 탭이 기기 저장 담당", "Another tab saves on this device")
     : drawingState === "failed" ? bi("저장 확인 필요", "Check the save")
       : drawingState === "pending" ? bi("이 기기에 저장 중", "Saving on this device")
         : drawingState === "saved" ? bi("이 기기", "This device") : bi("아직 저장 전", "Not saved yet");
-  const matchedCutLabel = drawingState === "saved" && cutMatch?.state === "matched" ? cutMatch.matchedPageLabel : null;
-  const drawingName = `${drawingLabel}${drawingState === "saved" ? ` · ${recordedTime}${matchedCutLabel ? ` · ${matchedCutLabel}` : ""}` : ""}`;
-  const SummaryIcon = drawing ? drawingState === "failed" ? TriangleAlert : drawingState === "pending" ? Clock : drawingState === "saved" ? CheckCircle2 : CloudOff : StatusIcon;
+  const matchedCutLabel = visualDrawingState === "saved" && cutMatch?.state === "matched" ? cutMatch.matchedPageLabel : null;
+  const drawingName = `${accessibleDrawingLabel}${drawingState === "saved" ? ` · ${recordedTime}${matchedCutLabel ? ` · ${matchedCutLabel}` : ""}` : ""}`;
+  const SummaryIcon = drawing ? visualDrawingState === "failed" ? TriangleAlert : visualDrawingState === "pending" ? Clock : visualDrawingState === "saved" ? CheckCircle2 : CloudOff : StatusIcon;
   const deviceInfo = (
             <section className="rounded-lg bg-panel/60 p-2.5">
               <div className="flex items-start gap-2">
@@ -473,11 +497,11 @@ export function StudioSaveSyncStatusCenter({
         className={drawing ? "studio-drawing-save-summary" : "flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card/90 px-3 py-1 text-xs font-medium tabular-nums text-fg shadow-sm backdrop-blur transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
       >
         <SummaryIcon
-          className={`size-3.5 ${drawing && drawingState === "saved" ? "text-success" : statusTone} ${view.kind === "reconnecting" ? "animate-spin motion-reduce:animate-none" : ""}`}
+          className={`size-3.5 ${drawing && visualDrawingState === "saved" ? "text-success" : statusTone} ${!drawing && view.kind === "reconnecting" ? "animate-spin motion-reduce:animate-none" : ""}`}
           aria-hidden
         />
         <span className="min-w-0 text-left">
-          {drawing ? <span data-studio-clarity-receipt="true">{drawingLabel}{drawingState === "saved" && recorded ? <> · <time dateTime={recorded.toISOString()}>{recordedTime}</time>{matchedCutLabel ? <span data-studio-clarity-cut-match="true"> · {matchedCutLabel}</span> : null}</> : null}</span> : <span>{saveLabel}</span>}
+          {drawing ? <span data-studio-clarity-receipt="true">{drawingLabel}{visualDrawingState === "saved" && recorded ? <> · <time dateTime={recorded.toISOString()}>{recordedTime}</time>{matchedCutLabel ? <span data-studio-clarity-cut-match="true"> · {matchedCutLabel}</span> : null}</> : null}</span> : <span>{saveLabel}</span>}
           <span ref={setNoticeSummary} id={noticeSummaryId} className="flex flex-wrap items-center gap-x-2" data-studio-connection-notice-summary="true" data-studio-drawing-save-summary={drawing ? "true" : undefined} />
         </span>
       </button>

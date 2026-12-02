@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
-import { startSafeViewTransition } from "@/shared/lib/safe-view-transition";
 
 import {
   projectSceneWireframe,
@@ -21,20 +20,26 @@ export type AtelierStageMode = "artwork" | "framing" | "worlds" | "reel";
 type AtelierStageLighting = "daylight" | "sunset" | "night";
 
 const ATELIER_REEL_CLIPS = [
-  { id: "dawn", src: "/brand/brand-clips/brand-1-dawn-studio.mp4", ko: "새벽 아틀리에", en: "Dawn atelier" },
-  { id: "ink", src: "/brand/brand-clips/brand-2-pen-particles.mp4", ko: "펜선과 잉크 결", en: "Ink & nib motion" },
+  {
+    id: "dawn",
+    src: "/brand/brand-clips/brand-1-dawn-studio.mp4",
+    poster: ATELIER_EDITORIAL_IMAGES.heroSunlitAtelier,
+    ko: "새벽 아틀리에",
+    en: "Dawn atelier",
+  },
+  {
+    id: "ink",
+    src: "/brand/brand-clips/brand-2-pen-particles.mp4",
+    poster: ATELIER_EDITORIAL_IMAGES.pipelineThreeStage,
+    ko: "펜선과 잉크 결",
+    en: "Ink & nib motion",
+  },
 ] as const;
 
 const STAGE_LIGHTING_CUES = [
   { id: "daylight" as const, icon: Sun, ko: "햇살", en: "Daylight" },
   { id: "sunset" as const, icon: Sunrise, ko: "노을", en: "Sunset" },
   { id: "night" as const, icon: Moon, ko: "밤빛", en: "Night" },
-] as const;
-
-const STAGE_TOOL_MEDALLIONS = [
-  { src: "/assets/studio/vibrant-sprites/tool-gpen.webp", ko: "G펜 필압", en: "G-Pen Nib" },
-  { src: "/assets/studio/vibrant-sprites/tool-watercolor.webp", ko: "분광 수채", en: "Spectral Wash" },
-  { src: "/assets/studio/vibrant-sprites/tech-webgpu.webp", ko: "실시간 엔진", en: "Live Engine" },
 ] as const;
 
 export interface HomeAtelierKeyVisualStageProps {
@@ -68,12 +73,18 @@ export function HomeAtelierKeyVisualStage({
   const [wipePct, setWipePct] = useState<number>(46);
   const [sceneId, setSceneId] = useState<ScenePresetId>("classroom");
   const [reelClipId, setReelClipId] = useState<(typeof ATELIER_REEL_CLIPS)[number]["id"]>("dawn");
+  const [reelReady, setReelReady] = useState(false);
   const reelVideoRef = useRef<HTMLVideoElement | null>(null);
   const activeReel = ATELIER_REEL_CLIPS.find((clip) => clip.id === reelClipId) ?? ATELIER_REEL_CLIPS[0];
 
   useEffect(() => {
     const video = reelVideoRef.current;
-    if (!video || mode !== "reel") return;
+    if (!video || mode !== "reel") {
+      setReelReady(false);
+      return;
+    }
+    setReelReady(video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
+    if (typeof video.load === "function") video.load();
     if (running) {
       const playPromise = video.play?.();
       if (playPromise && typeof playPromise.catch === "function") {
@@ -96,9 +107,7 @@ export function HomeAtelierKeyVisualStage({
 
   const selectMode = (nextMode: AtelierStageMode) => {
     if (nextMode === mode) return;
-    startSafeViewTransition(() => {
-      setMode(nextMode);
-    });
+    setMode(nextMode);
   };
 
   return (
@@ -281,19 +290,36 @@ export function HomeAtelierKeyVisualStage({
 
             {mode === "reel" && (
               <>
+                <img
+                  src={activeReel.poster}
+                  alt=""
+                  aria-hidden="true"
+                  width={960}
+                  height={536}
+                  decoding="async"
+                  className="atelier-stage-img atelier-stage-img--reel-poster"
+                />
                 <video
                   ref={reelVideoRef}
-                  key={activeReel.src}
                   src={activeReel.src}
-                  poster={ATELIER_EDITORIAL_IMAGES.heroSunlitAtelier}
+                  poster={activeReel.poster}
+                  data-reel-clip={activeReel.id}
+                  data-ready={reelReady ? "true" : "false"}
                   muted
                   loop
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   autoPlay={running}
-                  aria-label={bi("툰스튜디오 아틀리에 모션 프리뷰 영상", "ToonStudio atelier motion preview clip")}
-                  className="atelier-stage-img atelier-stage-img--hero"
+                  onCanPlay={() => setReelReady(true)}
+                  aria-label={bi(
+                    `툰스튜디오 아틀리에 모션 프리뷰 영상 — ${activeReel.ko}`,
+                    `ToonStudio atelier motion preview clip — ${activeReel.en}`,
+                  )}
+                  className="atelier-stage-img atelier-stage-img--reel"
                 />
+                <div className="atelier-stage-reel-status" aria-hidden="true">
+                  <span className="atelier-stage-pill">{bi(activeReel.ko, activeReel.en)}</span>
+                </div>
                 <div
                   className="atelier-stage-scene-pills"
                   role="group"
@@ -305,7 +331,10 @@ export function HomeAtelierKeyVisualStage({
                       type="button"
                       className="atelier-stage-scene-pill fx-press min-h-11"
                       aria-pressed={reelClipId === clip.id}
-                      onClick={() => setReelClipId(clip.id)}
+                      onClick={() => {
+                        setReelClipId(clip.id);
+                        if (paused && motionAllowed) onToggleMotion();
+                      }}
                     >
                       {bi(clip.ko, clip.en)}
                     </button>
@@ -342,21 +371,12 @@ export function HomeAtelierKeyVisualStage({
           })}
         </div>
 
-        <figcaption className="atelier-stage-caption">
+        <figcaption className="atelier-stage-caption sr-only">
           {bi("ToonStudio 브랜드 아트", "ToonStudio brand artwork")}
         </figcaption>
       </figure>
 
       <div className="atelier-stage-controls-dock">
-        <div className="atelier-stage-medallion-dock" aria-hidden="true">
-          {STAGE_TOOL_MEDALLIONS.map((item) => (
-            <span key={item.src} className="atelier-stage-medallion">
-              <img src={item.src} alt="" width={26} height={26} loading="lazy" decoding="async" aria-hidden="true" />
-              <span>{bi(item.ko, item.en)}</span>
-            </span>
-          ))}
-        </div>
-
         <div
           className="atelier-lighting-pills"
           role="group"

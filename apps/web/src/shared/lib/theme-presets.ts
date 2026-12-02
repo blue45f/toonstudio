@@ -28,8 +28,8 @@ export interface ThemePreset {
   motif: ThemeMotif;
 }
 
-// 첫 방문은 다중 안료 시그니처(오로라)에서 시작하고 Studio는 사이트 선택을 상속한다. 저장된 선택은 보존한다.
-export const DEFAULT_APPEARANCE: AppearancePreferences = { preference: "aurora", studioPreference: "inherit" };
+// 첫 방문은 어두운 잉크(dark)에서 시작하고 Studio는 사이트 선택을 상속한다. 저장된 선택은 보존한다.
+export const DEFAULT_APPEARANCE: AppearancePreferences = { preference: "dark", studioPreference: "inherit" };
 /** 빠른 밝기 전환에서 사용하는 어두운 잉크 테마. */
 export const BRAND_DARK_THEME: DesignTheme = "dark";
 export const THEME_STORAGE_KEY = "toonstudio-theme";

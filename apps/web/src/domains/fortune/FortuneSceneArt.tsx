@@ -2,10 +2,10 @@ import { useId } from "react";
 import type { FortuneSceneTheme } from "./fortune-cinematic-model";
 
 const INKS: Record<FortuneSceneTheme, [string, string, string]> = {
-  violet: ["#30244e", "#a98be9", "#f1d49c"],
-  rose: ["#422339", "#e5a2b6", "#f7dab0"],
-  mint: ["#193d3b", "#88cbbb", "#f5daab"],
-  gold: ["#39304b", "#b9a4df", "#f7cb7f"],
+  violet: ["oklch(0.21 0.035 238)", "oklch(0.76 0.11 196)", "oklch(0.85 0.11 72)"],
+  rose: ["oklch(0.24 0.042 22)", "oklch(0.78 0.095 34)", "oklch(0.86 0.10 74)"],
+  mint: ["oklch(0.23 0.045 182)", "oklch(0.76 0.10 172)", "oklch(0.85 0.11 72)"],
+  gold: ["oklch(0.23 0.038 58)", "oklch(0.78 0.11 68)", "oklch(0.86 0.12 76)"],
 };
 
 /** Original vector scene. No remote image/font requests or third-party character artwork. */

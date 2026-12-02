@@ -18,7 +18,7 @@
   var studio = /^\/studio(?:\/|$)/.test(location.pathname);
   var preference = themes.indexOf(state.preference) >= 0
     ? state.preference
-    : state.theme === "light" || state.theme === "dark" ? state.theme : "aurora";
+    : state.theme === "light" || state.theme === "dark" ? state.theme : "dark";
   var source = "manual";
   var inherited = false;
   if (studio) {

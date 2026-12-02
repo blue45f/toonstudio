@@ -6,8 +6,8 @@ export type DictByLocale = Record<string, Dict>;
 
 // 앱 셸에 정적으로 포함되는 유일한 두 사전. 나머지는 전부 지연 자산이다.
 export const DICT: DictByLocale = {
-  ko: { ...builtinAppDictionaries.ko },
-  en: { ...builtinAppDictionaries.en },
+  ko: { ...builtinAppDictionaries.ko, "route.hub": "둘러보기", "route.discover": "둘러보기" },
+  en: { ...builtinAppDictionaries.en, "route.hub": "Explore", "route.discover": "Explore" },
 };
 
 export interface I18nRuntimeTranslationSource {

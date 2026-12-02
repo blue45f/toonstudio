@@ -49,6 +49,13 @@ const COPY = {
     statItems: "1:1 실측 대조 항목",
     statTools: "비교 대상 도구 (중복 제외)",
     statEvidence: "검증된 코드베이스 근거 파일",
+    telemetryEyebrow: "CODE-GROUNDED COVERAGE TELEMETRY",
+    telemetryTitle: "5대 영역 실제 코드 지원 현황",
+    telemetryLegendFull: "완전 지원",
+    telemetryLegendPartial: "부분·확장 중",
+    telemetryLegendGap: "미지원·타사 강점",
+    atelierAlt: "웹툰 기획·작화·검수 5대 공정이 이어지는 ToonStudio 아틀리에 공정 일러스트",
+    atelierCaption: "실제 저장소 파일 경로와 단위 테스트로 대조한 5대 공정 벤치마크 기준선",
     suitesEyebrow: "5 DEEP-DIVE BENCHMARKS",
     suitesTitle: "영역별 1:1 벤치마크 열기",
     suitesSubtitle:
@@ -84,6 +91,13 @@ const COPY = {
     statItems: "1:1 verified criteria",
     statTools: "Unique tools compared",
     statEvidence: "Verified repo evidence files",
+    telemetryEyebrow: "CODE-GROUNDED COVERAGE TELEMETRY",
+    telemetryTitle: "Live capability coverage across all 5 domains",
+    telemetryLegendFull: "Full support",
+    telemetryLegendPartial: "Partial / expanding",
+    telemetryLegendGap: "Limit / rival edge",
+    atelierAlt: "ToonStudio atelier process illustration across planning, drawing, and production review",
+    atelierCaption: "5-domain benchmark baseline grounded in verified repository paths and unit tests",
     suitesEyebrow: "5 DEEP-DIVE BENCHMARKS",
     suitesTitle: "Open each 1:1 granular benchmark",
     suitesSubtitle:
@@ -127,6 +141,16 @@ export function BenchmarkHubPage() {
   const uniqueEvidencePaths = new Set(
     ALL_BENCHMARK_DATASETS.flatMap((ds) => ds.rows.flatMap((row) => row.evidencePaths)),
   );
+  const telemetryRows = ALL_BENCHMARK_DATASETS.map((ds) => {
+    const summary = summarizeToolSupport(ds.rows, "toonstudio");
+    return {
+      id: ds.id,
+      label: pickBenchmarkText(ds.shortLabel, locale),
+      full: summary.full,
+      partial: summary.partial,
+      total: summary.total,
+    };
+  });
 
   return (
     <PageShell surfaceKind="explanation">
@@ -144,32 +168,154 @@ export function BenchmarkHubPage() {
           {copy.subtitle}
         </p>
 
-        <dl className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {ALL_BENCHMARK_DATASETS.length}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statAreas}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {totalItems}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statItems}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {uniqueToolNames.size}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statTools}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-accent sm:text-3xl">
-              {uniqueEvidencePaths.size}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statEvidence}</dt>
-          </div>
-        </dl>
+        <div
+          data-testid="benchmark-hub-telemetry-card"
+          className="mt-7 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]"
+        >
+          <section
+            aria-label={copy.telemetryTitle}
+            className="flex flex-col justify-between gap-4 rounded-2xl border border-line/80 bg-card p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
+                  {copy.telemetryEyebrow}
+                </p>
+                <h2 className="mt-0.5 break-keep text-base font-bold text-fg">
+                  {copy.telemetryTitle}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-good" aria-hidden="true" />
+                  {copy.telemetryLegendFull}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-warn" aria-hidden="true" />
+                  {copy.telemetryLegendPartial}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-line-strong" aria-hidden="true" />
+                  {copy.telemetryLegendGap}
+                </span>
+              </div>
+            </div>
+
+            <svg
+              role="img"
+              aria-label={copy.telemetryTitle}
+              viewBox="0 0 460 176"
+              className="w-full overflow-visible"
+              focusable="false"
+            >
+              {telemetryRows.map((row, idx) => {
+                const y = 12 + idx * 33;
+                const barX = 128;
+                const barW = 264;
+                const total = Math.max(1, row.total);
+                const fullW = (row.full / total) * barW;
+                const partialW = (row.partial / total) * barW;
+                return (
+                  <g key={row.id}>
+                    <text
+                      x="0"
+                      y={y + 13}
+                      fill="var(--color-fg-2)"
+                      fontSize="11.5"
+                      fontWeight="600"
+                    >
+                      {row.label}
+                    </text>
+                    <rect
+                      x={barX}
+                      y={y + 2}
+                      width={barW}
+                      height="14"
+                      rx="7"
+                      fill="var(--color-raised)"
+                    />
+                    {fullW > 0 ? (
+                      <rect
+                        x={barX}
+                        y={y + 2}
+                        width={fullW}
+                        height="14"
+                        rx="7"
+                        fill="var(--color-good)"
+                      />
+                    ) : null}
+                    {partialW > 0 ? (
+                      <rect
+                        x={barX + fullW}
+                        y={y + 2}
+                        width={partialW}
+                        height="14"
+                        rx="4"
+                        fill="var(--color-warn)"
+                      />
+                    ) : null}
+                    <text
+                      x={barX + barW + 10}
+                      y={y + 13}
+                      fill="var(--color-fg)"
+                      fontSize="11.5"
+                      fontWeight="700"
+                    >
+                      {row.full}/{row.total}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            <dl className="grid grid-cols-2 gap-2.5 border-t border-line/70 pt-3.5 sm:grid-cols-4">
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statAreas}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {ALL_BENCHMARK_DATASETS.length}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statItems}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {totalItems}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statTools}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {uniqueToolNames.size}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statEvidence}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-accent">
+                  {uniqueEvidencePaths.size}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <figure className="flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-card">
+            <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden bg-panel">
+              <img
+                src="/brand/atelier-process-960.webp"
+                alt={copy.atelierAlt}
+                width={960}
+                height={540}
+                loading="eager"
+                decoding="async"
+                className="size-full object-cover"
+              />
+            </div>
+            <figcaption className="flex items-center justify-between gap-2 border-t border-line/75 bg-panel/70 px-4 py-3 text-xs leading-5 text-fg-2">
+              <span className="break-keep">{copy.atelierCaption}</span>
+              <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-accent">
+                {BENCHMARK_SNAPSHOT_DATE}
+              </span>
+            </figcaption>
+          </figure>
+        </div>
       </header>
 
       <PageMotionExplainerBanner

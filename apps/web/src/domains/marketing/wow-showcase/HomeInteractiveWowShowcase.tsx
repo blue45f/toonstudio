@@ -23,6 +23,8 @@ import {
 import "./home-wow-showcase.css";
 
 const CANVAS_WIDTH = 560;
+const CURTAIN_ROUGH_ART = "/brand/atelier-editorial/pipeline-three-stage-transform.webp";
+const CURTAIN_FINISHED_ART = "/brand/atelier-editorial/hero-sunlit-atelier.webp";
 const CANVAS_HEIGHT = 320;
 const HERO_STAGE_PRIMARY = "/assets/studio/vibrant-sprites/wow-hero-atelier-stage.webp";
 const HERO_STAGE_FALLBACK = "/assets/studio/vibrant-sprites/emblem-studio.webp";
@@ -225,10 +227,11 @@ export function HomeInteractiveWowShowcase() {
     if (audioCtx && audioCtx.state !== "closed") void audioCtx.close().catch(() => false);
   }, []);
 
-  const playNibScratch = useCallback((cue: "stroke" | "mix" | "stamp") => {
-    if (!soundEnabled || typeof window === "undefined") return;
+  const audioBufferRef = useRef<AudioBuffer | null>(null);
+  const playNibScratch = useCallback((cue: "stroke" | "mix" | "stamp", options: { readonly force?: boolean; readonly noiseOnly?: boolean } = {}) => {
+    if ((!soundEnabled && !options.force) || typeof window === "undefined") return;
     const nowMs = Date.now();
-    if (cue === "stroke" && nowMs - lastSoundMsRef.current < 75) return;
+    if (!options.force && cue === "stroke" && nowMs - lastSoundMsRef.current < 52) return;
     lastSoundMsRef.current = nowMs;
     const AudioCtor = window.AudioContext ?? (window as WindowWithWebkitAudio).webkitAudioContext;
     if (!AudioCtor) return;
@@ -237,16 +240,53 @@ export function HomeInteractiveWowShowcase() {
       audioCtxRef.current = audioCtx;
       if (audioCtx.state === "suspended") void audioCtx.resume().catch(() => false);
       const now = audioCtx.currentTime;
+      if (typeof audioCtx.createBuffer === "function" && typeof audioCtx.createBufferSource === "function") {
+        let buf = audioBufferRef.current;
+        if (!buf) {
+          const sr = Math.max(8000, Math.round(audioCtx.sampleRate || 44100));
+          const len = Math.max(1024, Math.round(sr * 0.24));
+          buf = audioCtx.createBuffer(1, len, sr);
+          const ch = buf.getChannelData(0);
+          let s = 0x9e3779b9;
+          let lp = 0;
+          for (let i = 0; i < len; i += 1) {
+            s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+            const w = (s / 4294967296) * 2 - 1;
+            lp = lp * 0.6 + w * 0.4;
+            ch[i] = Math.max(-1, Math.min(1, lp * 0.9 + (i % 9 === 0 ? w * 0.5 : 0)));
+          }
+          audioBufferRef.current = buf;
+        }
+        const nSrc = audioCtx.createBufferSource();
+        const nFilter = audioCtx.createBiquadFilter();
+        const nGain = audioCtx.createGain();
+        nSrc.buffer = buf;
+        nFilter.type = "bandpass";
+        nFilter.frequency.setValueAtTime(cue === "mix" ? 1050 : 1820, now);
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.exponentialRampToValueAtTime(options.force ? 0.32 : 0.26, now + 0.01);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+        nSrc.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        nSrc.onended = () => {
+          nSrc.disconnect();
+          nFilter.disconnect();
+          nGain.disconnect();
+        };
+        nSrc.start(now, 0, 0.1);
+      }
+      if (options.noiseOnly) return;
       const oscillator = audioCtx.createOscillator();
       const filter = audioCtx.createBiquadFilter();
       const gain = audioCtx.createGain();
       oscillator.type = cue === "mix" ? "sine" : "triangle";
-      oscillator.frequency.setValueAtTime(cue === "stamp" ? 420 : cue === "mix" ? 540 : 760, now);
-      oscillator.frequency.exponentialRampToValueAtTime(cue === "mix" ? 820 : 280, now + 0.045);
+      oscillator.frequency.setValueAtTime(cue === "stamp" ? 860 : cue === "mix" ? 980 : 1240, now);
+      oscillator.frequency.exponentialRampToValueAtTime(cue === "mix" ? 640 : 580, now + 0.075);
       filter.type = "bandpass";
-      filter.frequency.setValueAtTime(cue === "mix" ? 900 : 1850, now);
-      gain.gain.setValueAtTime(0.032, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      filter.frequency.setValueAtTime(cue === "mix" ? 960 : 1480, now);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
       oscillator.connect(filter);
       filter.connect(gain);
       gain.connect(audioCtx.destination);
@@ -256,7 +296,7 @@ export function HomeInteractiveWowShowcase() {
         gain.disconnect();
       };
       oscillator.start(now);
-      oscillator.stop(now + 0.06);
+      oscillator.stop(now + 0.09);
     } catch {
       return;
     }
@@ -401,7 +441,17 @@ export function HomeInteractiveWowShowcase() {
           <div className="hwow-copy">
             <div className="hwow-kicker-row">
               <span className="hwow-kicker"><Palette size={14} strokeWidth={1.8} aria-hidden="true" />{bi("설치 0초 · 라이브 분광 샌드박스", "Zero-install · Live Spectral Sandbox")}</span>
-              <button type="button" className="hwow-sound-toggle min-h-11" data-testid="hwow-sound-toggle" aria-pressed={soundEnabled} onClick={() => setSoundEnabled((prev) => !prev)}>
+              <button
+                type="button"
+                className="hwow-sound-toggle min-h-11"
+                data-testid="hwow-sound-toggle"
+                aria-pressed={soundEnabled}
+                onClick={() => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) playNibScratch("stroke", { force: true, noiseOnly: true });
+                }}
+              >
                 {soundEnabled ? <Volume2 size={15} strokeWidth={1.7} aria-hidden="true" /> : <VolumeX size={15} strokeWidth={1.7} aria-hidden="true" />}
                 <span>{soundEnabled ? bi("펜촉 사운드 켜짐", "Nib sound on") : bi("펜촉 사운드 꺼짐", "Nib sound off")}</span>
               </button>
@@ -474,20 +524,49 @@ export function HomeInteractiveWowShowcase() {
               if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) endCurtainDrag(event);
             }}
           >
+            <img
+              src={CURTAIN_ROUGH_ART}
+              alt=""
+              width={640}
+              height={280}
+              loading="lazy"
+              decoding="async"
+              className="hwow-curtain-art hwow-curtain-art--rough"
+              aria-hidden="true"
+            />
             <svg className="hwow-curtain-svg" viewBox="0 0 640 280" aria-hidden="true">
               <rect className="hwow-svg-paper" width="640" height="280" />
               <g className="hwow-svg-rough-grid">
                 <line x1="0" y1="204" x2="640" y2="204" /><line x1="320" y1="204" x2="40" y2="24" /><line x1="320" y1="204" x2="600" y2="28" />
                 <line x1="320" y1="204" x2="0" y2="262" /><line x1="320" y1="204" x2="640" y2="262" /><rect x="24" y="18" width="592" height="244" rx="8" />
               </g>
-              <g className="hwow-svg-rough-sketch">
-                <rect x="54" y="114" width="62" height="90" /><rect x="128" y="88" width="76" height="116" /><rect x="446" y="76" width="68" height="128" /><rect x="524" y="106" width="58" height="98" />
-                <circle cx="294" cy="112" r="26" /><path d="M 244 252 Q 258 156 294 142 Q 332 152 356 252" />
-                <path d="M 304 146 Q 368 134 422 158 Q 378 176 312 164" /><path d="M 42 224 L 598 224" />
-              </g>
             </svg>
 
             <div className="hwow-curtain-wipe" data-testid="hwow-curtain-wipe" style={{ clipPath: `inset(0 ${100 - curtain.percent}% 0 0)` }}>
+              <img
+                src={CURTAIN_FINISHED_ART}
+                alt=""
+                width={640}
+                height={280}
+                loading="lazy"
+                decoding="async"
+                data-curtain-layer="color"
+                style={{ opacity: curtain.colorLayerOpacity }}
+                className="hwow-curtain-art hwow-curtain-art--color"
+                aria-hidden="true"
+              />
+              <img
+                src={CURTAIN_ROUGH_ART}
+                alt=""
+                width={640}
+                height={280}
+                loading="lazy"
+                decoding="async"
+                data-curtain-layer="ink"
+                style={{ opacity: curtain.inkLayerOpacity * (1 - curtain.colorLayerOpacity * 0.72) }}
+                className="hwow-curtain-art hwow-curtain-art--ink"
+                aria-hidden="true"
+              />
               <svg className="hwow-curtain-svg" viewBox="0 0 640 280" aria-hidden="true">
                 <defs>
                   <linearGradient id={skyGradId} x1="0" y1="0" x2="0" y2="1">
@@ -497,27 +576,12 @@ export function HomeInteractiveWowShowcase() {
                     <stop offset="0%" className="hwow-stop-rim-a" /><stop offset="100%" className="hwow-stop-rim-b" />
                   </linearGradient>
                 </defs>
-                <rect className="hwow-svg-paper" width="640" height="280" />
-                <g className="hwow-svg-color" data-curtain-layer="color" style={{ opacity: curtain.colorLayerOpacity }}>
-                  <rect x="24" y="18" width="592" height="244" rx="8" fill={`url(#${skyGradId})`} />
-                  <ellipse cx="478" cy="84" rx="112" ry="54" className="hwow-svg-wash-sun" /><ellipse cx="144" cy="96" rx="118" ry="52" className="hwow-svg-wash-sky" />
-                  <rect x="54" y="114" width="62" height="90" className="hwow-svg-city-far" /><rect x="128" y="88" width="76" height="116" className="hwow-svg-city-mid" />
-                  <rect x="446" y="76" width="68" height="128" className="hwow-svg-city-mid" /><rect x="524" y="106" width="58" height="98" className="hwow-svg-city-far" />
-                  <rect x="24" y="204" width="592" height="58" className="hwow-svg-rooftop" />
-                  <path d="M 244 258 Q 258 156 294 142 Q 332 152 356 258 Z" className="hwow-svg-coat" />
-                  <circle cx="294" cy="112" r="25" className="hwow-svg-portrait" /><path d="M 304 144 Q 372 132 426 156 Q 382 178 308 164 Z" className="hwow-svg-scarf" />
-                </g>
                 <g className="hwow-svg-ink" data-curtain-layer="ink" style={{ opacity: curtain.inkLayerOpacity }}>
                   <rect x="24" y="18" width="592" height="244" rx="8" />
-                  <path d="M 54 204 V 114 H 116 V 204 M 128 204 V 88 H 204 V 204 M 446 204 V 76 H 514 V 204 M 524 204 V 106 H 582 V 204" />
-                  <path d="M 24 204 H 616 M 24 224 H 616" />
-                  <path d="M 268 106 Q 272 78 302 82 Q 326 88 320 116 Q 314 138 292 138 Q 268 136 268 106 Z" />
-                  <path d="M 266 102 Q 284 74 316 84 Q 329 94 326 112" /><path d="M 244 258 Q 258 156 294 142 Q 332 152 356 258" />
-                  <path d="M 302 144 Q 372 132 426 156 Q 382 178 308 164 Z" /><path d="M 468 42 L 586 58 M 486 60 L 598 72 M 506 78 L 604 88" className="hwow-svg-speedline" />
+                  <path d="M 468 42 L 586 58 M 486 60 L 598 72 M 506 78 L 604 88" className="hwow-svg-speedline" />
                 </g>
                 <g className="hwow-svg-finish" data-curtain-layer="finish" style={{ opacity: curtain.finishLayerOpacity }}>
                   <polygon points="366,18 616,18 524,262 246,262" fill={`url(#${rimGradId})`} />
-                  <path d="M 304 144 Q 372 132 426 156" className="hwow-svg-rim-stroke" />
                   <ellipse cx="470" cy="116" rx="92" ry="30" className="hwow-svg-balloon-fill" /><polygon points="416,138 390,158 438,144" className="hwow-svg-balloon-fill" />
                   <text x="470" y="120" textAnchor="middle" className="hwow-svg-balloon-text">{bi("이 장면, 바로 그려 볼까!", "Ready to ink this beat!")}</text>
                   <text x="92" y="64" className="hwow-svg-sfx-text">{bi("사각—", "SWISH—")}</text>

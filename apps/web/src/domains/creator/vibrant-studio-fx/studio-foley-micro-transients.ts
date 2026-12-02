@@ -111,7 +111,7 @@ export function synthesizeStudioUiMicroFoley(
   kind: StudioUiMicroFoleyKind,
   options: StudioUiMicroFoleyTriggerOptions = {},
 ): boolean {
-  const spec = STUDIO_UI_MICRO_FOLEY_SPECS[kind];
+  const spec = STUDIO_UI_MICRO_FOLEY_SPECS[kind] ?? STUDIO_UI_MICRO_FOLEY_SPECS["tool-switch"];
   const intensity = clamp(options.intensity01 ?? 0.72, 0.15, 1);
   const peak = clamp(spec.peakGain * intensity, 0.01, 0.35);
   const durSec = clamp(spec.durationMs, 8, 34) / 1000;

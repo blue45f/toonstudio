@@ -22,6 +22,7 @@ import {
   cycleLiveFoleyPreset,
   cycleStudioPressureCurvePreset,
   getLiveFoleyState,
+  getStudioLiveStrokeFoleyController,
   getStudioPressureCurvePreset,
   subscribeLiveFoleyState,
   subscribeStudioPressureCurve,
@@ -130,6 +131,11 @@ export function StudioLiveFoleyFeelControls({
         data-studio-aux-control="true"
         onClick={() => {
           const next = cycleLiveFoleyPreset();
+          if (!next.muted && next.preset !== "silent-focus") {
+            const foley = getStudioLiveStrokeFoleyController();
+            foley.prewarmContextFromGesture();
+            foley.triggerUiMicroFoley("tool-switch", { intensity01: next.preset === "lively-asmr" ? 0.95 : 0.72 });
+          }
           onPushCue?.("F", bt("필기음", "Foley"), formatFoleyPresetShort(next.preset, bt));
         }}
         title={bt(
@@ -138,11 +144,11 @@ export function StudioLiveFoleyFeelControls({
         )}
       >
         {foleyState.preset === "silent-focus" ? (
-          <VolumeX size={15} aria-hidden />
+          <VolumeX size={17} aria-hidden />
         ) : foleyState.preset === "lively-asmr" ? (
-          <Volume2 size={15} aria-hidden />
+          <Volume2 size={17} aria-hidden />
         ) : (
-          <Volume1 size={15} aria-hidden />
+          <Volume1 size={17} aria-hidden />
         )}
         <span>
           <span className="studio-drawing-ergonomics-compact-prefix">{`${bt("필기음", "Foley")} · `}</span>
@@ -166,7 +172,7 @@ export function StudioLiveFoleyFeelControls({
           "Cycle nib tactile effect (Subtle → Vivid → Off)",
         )}
       >
-        <PenTool size={15} aria-hidden />
+        <PenTool size={17} aria-hidden />
         <span>{`${bt("펜촉 효과", "Nib feel")} · ${nibVfxShort}`}</span>
       </button>
 
@@ -187,7 +193,7 @@ export function StudioLiveFoleyFeelControls({
           "Cycle 2.5D physical brush relief shading (Sculpted → Vivid → Off)",
         )}
       >
-        <Brush size={15} aria-hidden />
+        <Brush size={17} aria-hidden />
         <span>{`${bt("실물 질감", "Tactile")} · ${tactileReliefShort}`}</span>
       </button>
 
@@ -209,7 +215,7 @@ export function StudioLiveFoleyFeelControls({
         }}
         title={bt("엔진 연결 상태와 진단 보기", "View engine connection and diagnostics")}
       >
-        <Cpu size={15} aria-hidden />
+        <Cpu size={17} aria-hidden />
         <span>{bt("엔진 상태", "Engine status")}</span>
       </button>
 
@@ -236,7 +242,7 @@ export function StudioLiveFoleyFeelControls({
                 )
           }
         >
-          <Gauge size={15} aria-hidden />
+          <Gauge size={17} aria-hidden />
           <span>{`${bt("필압 감도", "Pressure")} · ${pressureShort}`}</span>
         </button>
       )}

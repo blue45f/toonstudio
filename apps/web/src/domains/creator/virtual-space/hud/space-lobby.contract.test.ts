@@ -27,6 +27,7 @@ describe("입장 로비 구조 계약 (웨이브 2)", () => {
   });
 
   it("피커 격자는 두 행이 온전히 보이는 높이와 링이 잘리지 않는 여백을 가진다", () => {
+    expect(lobbyCss).toContain(".space-lobby__picker { flex: 0 0 auto; }");
     expect(lobbyCss).toContain("max-height: 300px");
     expect(lobbyCss).toContain("scroll-snap-type: y proximity");
     expect(lobbyCss).toContain("padding: 6px");
@@ -34,7 +35,8 @@ describe("입장 로비 구조 계약 (웨이브 2)", () => {
 
   it("피커 셀은 스프라이트가 작게 뭉개지지 않는 크기를 유지한다", () => {
     expect(spaceCss).toContain("grid-template-columns:repeat(auto-fill,minmax(104px,1fr))");
-    expect(spaceCss).toContain("min-height:140px");
+    expect(spaceCss).toContain("min-height:168px");
+    expect(spaceCss).toContain("aspect-ratio:3/4");
     expect(spaceCss).toContain("height:100px");
   });
 });

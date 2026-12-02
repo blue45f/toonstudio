@@ -47,6 +47,12 @@ export interface SiteRouteVisualVideo {
   readonly endSeconds: number;
 }
 
+export interface SiteRouteVisualBackdrop {
+  readonly src: string;
+  readonly poster: string;
+  readonly caption: SiteRouteVisualText;
+}
+
 export interface SiteRouteVisualProfile {
   readonly kind: SiteRouteVisualKind;
   readonly eyebrow: SiteRouteVisualText;
@@ -55,6 +61,7 @@ export interface SiteRouteVisualProfile {
   readonly image: string;
   readonly imagePosition: string;
   readonly video?: SiteRouteVisualVideo;
+  readonly backdrop?: SiteRouteVisualBackdrop;
   readonly layers: readonly [SiteRouteVisualText, SiteRouteVisualText, SiteRouteVisualText];
   readonly stagePill?: SiteRouteVisualText | null;
 }
@@ -66,6 +73,37 @@ const FILM = (startSeconds: number, endSeconds = Math.min(24, startSeconds + 6))
   startSeconds,
   endSeconds,
 });
+const BACKDROP = (
+  clip: string,
+  poster: string,
+  ko: string,
+  en: string,
+): SiteRouteVisualBackdrop => ({
+  src: `/brand/brand-clips/${clip}`,
+  poster: `/brand/atelier-editorial/${poster}`,
+  caption: t(ko, en),
+});
+
+const CLIPS: Record<SiteRouteVisualKind, readonly [string, string, string, string]> = {
+  workflow: ["brand-1-dawn-studio.mp4", "hero-sunlit-atelier.webp", "아침 작업실의 잔잔한 빛", "Dawn light across the drawing desk"],
+  discover: ["brand-15-library.mp4", "story-world-gallery.webp", "작품 아카이브 탐색 흐름", "Quiet motion through the library shelves"],
+  create: ["brand-2-pen-particles.mp4", "studio-live-collab-desk.webp", "펜 끝에서 번지는 드로잉 호흡", "Pen stroke rhythm over the canvas"],
+  planning: ["brand-18-papercraft.mp4", "pipeline-three-stage-transform.webp", "콘티와 장면 구조 설계", "Layered storyboard planning drift"],
+  spatial: ["brand-4-cafe-street-flythrough.mp4", "city-of-gray-alley-panel.webp", "거리와 공간의 입체 카메라 이동", "Calm spatial camera flythrough"],
+  assets: ["brand-12-wide-pan.mp4", "pose-studio-character-card.webp", "소재와 권리 카드 파노라마", "Wide studio panorama of materials"],
+  production: ["brand-3-shared-canvas.mp4", "studio-live-collab-desk.webp", "동시 작업 캔버스와 마감 리듬", "Shared canvas production cadence"],
+  review: ["brand-10-desk-closeup.mp4", "city-of-gray-alley-panel.webp", "작업대 클로즈업 검수", "Close-up inspection at the review desk"],
+  publish: ["brand-6-publish-light.mp4", "story-world-gallery.webp", "공개 전 최종 조명의 여운", "Release light across published frames"],
+  learn: ["brand-22-workshop.mp4", "pipeline-three-stage-transform.webp", "매뉴얼과 실습 워크숍", "Guided workshop steps in motion"],
+  connect: ["brand-9-weekend-morning.mp4", "hero-sunlit-atelier.webp", "동료 창작자와 연결되는 아침", "Warm morning table for collaboration"],
+  manage: ["brand-7-night-studio.mp4", "city-of-gray-alley-panel.webp", "밤 작업실의 정돈과 보관", "Calm night studio archive control"],
+  trust: ["brand-14-starlight.mp4", "story-world-gallery.webp", "별빛 아래 보호되는 창작 기준", "Quiet starlight protection backdrop"],
+  play: ["brand-13-golden-hour.mp4", "pose-studio-character-card.webp", "노을빛 인터랙티브 무대", "Golden hour interactive showcase"],
+};
+const backdropOf = (kind: SiteRouteVisualKind): SiteRouteVisualBackdrop => {
+  const [c, p, ko, en] = CLIPS[kind];
+  return BACKDROP(c, p, ko, en);
+};
 
 const PROFILES: Record<SiteRouteVisualKind, SiteRouteVisualProfile> = {
   workflow: {
@@ -265,5 +303,6 @@ export function resolveSiteRouteVisualKind(input: string): SiteRouteVisualKind {
 
 export function resolveSiteRouteVisual(input: string): SiteRouteVisualProfile {
   if (canonicalSitePath(input) === "/offline") return OFFLINE_PROFILE;
-  return PROFILES[resolveSiteRouteVisualKind(input)];
+  const kind = resolveSiteRouteVisualKind(input);
+  return { ...PROFILES[kind], backdrop: backdropOf(kind) };
 }

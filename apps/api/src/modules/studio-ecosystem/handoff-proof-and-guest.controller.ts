@@ -5,7 +5,7 @@ import {
   type VerifiedAssetEntryInput,
 } from "./handoff-proof-and-guest.service";
 
-@Controller("api/studio-ecosystem")
+@Controller("studio-ecosystem")
 export class HandoffProofAndGuestController {
   constructor(
     @Inject(HandoffProofAndGuestService)

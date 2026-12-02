@@ -69,11 +69,15 @@ export function StudioBg3dLiveInkStagePane({
       data-testid={mode === "split-wipe" ? "studio-bg3d-live-ink-wipe-pane" : "studio-bg3d-live-ink-only-pane"}
       data-live-ink-pass={resolvedPass}
       data-has-capture={captureSnapshot ? "true" : "false"}
-      className="relative flex h-full min-h-[240px] w-full flex-col items-center justify-center overflow-hidden bg-canvas text-xs text-fg-2"
+      className={
+        mode === "live-ink-only"
+          ? "pointer-events-none relative z-10 flex h-full min-h-[240px] w-full flex-col items-center justify-center overflow-hidden bg-canvas text-xs text-fg-2"
+          : "relative flex h-full min-h-[240px] w-full flex-col items-center justify-center overflow-hidden bg-canvas text-xs text-fg-2"
+      }
     >
       {activePassSrc ? (
         <div
-          className="relative flex h-full w-full items-center justify-center overflow-hidden"
+          className="pointer-events-none relative flex h-full w-full items-center justify-center overflow-hidden"
           style={{
             background:
               resolvedPass === "ink"
@@ -85,12 +89,12 @@ export function StudioBg3dLiveInkStagePane({
             src={activePassSrc}
             alt={passTitle}
             data-testid="studio-bg3d-live-ink-pass-image"
-            className="h-full w-full object-contain select-none"
+            className="pointer-events-none h-full w-full object-contain select-none"
             draggable={false}
           />
         </div>
       ) : (
-        <div className="flex max-w-xs flex-col items-center justify-center gap-2.5 px-5 py-6 text-center [word-break:keep-all]">
+        <div className="pointer-events-auto flex max-w-xs flex-col items-center justify-center gap-2.5 px-5 py-6 text-center [word-break:keep-all]">
           <span
             className="inline-flex size-12 items-center justify-center rounded-2xl border border-accent/40 text-accent"
             style={{

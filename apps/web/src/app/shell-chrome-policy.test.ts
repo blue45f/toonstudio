@@ -101,4 +101,15 @@ describe("shell chrome policy — 몰입 예외 단일 기준", () => {
       expect(decision.immersiveVirtualHome, path).toBe(false);
     }
   });
+
+  it("/watch 경로는 <=280px 스마트워치 뷰포트에서만 전역 크롬을 격리한다", () => {
+    const desktopWatch = decide("/watch", { compactWatchViewport: false });
+    expect(desktopWatch.immersiveWatch).toBe(false);
+    expect(desktopWatch.immersiveVirtualExperience).toBe(false);
+
+    const wristWatch = decide("/watch", { compactWatchViewport: true });
+    expect(wristWatch.immersiveWatch).toBe(true);
+    expect(wristWatch.immersiveVirtualExperience).toBe(true);
+    expect(usesFloatingServiceNotice("/watch", wristWatch)).toBe(true);
+  });
 });

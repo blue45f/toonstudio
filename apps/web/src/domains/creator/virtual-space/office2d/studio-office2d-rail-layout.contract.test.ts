@@ -80,4 +80,9 @@ describe("2D 공정 바 배치 계약 (위치 칩·지도·패널과 겹치지 �
     expect(hud).toMatch(/padding-inline:\s*104px 312px/u);
     expect(hud).toMatch(/\.space-hud\[data-panel-open\] \.space-hud__prompts \{\s*padding-inline:\s*104px 156px;\s*\}/u);
   });
+
+  it("공정 바가 좌상단 도구 줄(.space-top-tools-row)의 전용 여백 아래로 중복 이동해 겹치지 않는다", () => {
+    expect(css).not.toMatch(/\.space-hud\[data-hud-layout="desktop"\]:has\(\.space-top-tools-row\)\s+\.studio-office2d-pipeline/u);
+    expect(css).not.toMatch(/\.space-hud:has\(\.space-top-tools-row\)\s+\.studio-office2d-pipeline/u);
+  });
 });

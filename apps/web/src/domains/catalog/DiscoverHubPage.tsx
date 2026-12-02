@@ -203,7 +203,7 @@ const DESTINATIONS: readonly DiscoverDestination[] = [
   { href: "/cuts", icon: Clapperboard, title: ["숏폼 컷츠", "Short-form Cuts"], body: ["짧은 세로형 클립으로 명장면 미리 보기", "Preview iconic scenes in vertical short clips"] },
   { href: "/character-chat", icon: MessageCircle, title: ["캐릭터 토크", "Character Talk"], body: ["작가가 승인한 설정으로 작품 속 인물과 대화", "Chat with characters using author-approved canon"] },
   // 탐색에서 이어지는 다음 행동 — 작품을 보고 난 뒤 이야기를 나누거나, 내 장면의 참고자료를 찾는다.
-  { href: "/community", icon: MessagesSquare, title: ["작품 이야기 나누기", "Talk about stories"], body: ["작품·작가·펜카페 커뮤니티에서 감상 나누기", "Share impressions in story, creator and pencafe communities"] },
+  { href: "/community", icon: MessagesSquare, title: ["작품 이야기 나누기", "Talk about stories"], body: ["작품·작가·팬카페 커뮤니티에서 감상 나누기", "Share impressions in story, creator and fan cafe communities"] },
   { href: "/research", icon: Telescope, title: ["참고자료 찾기", "Find references"], body: ["내 장면에 필요한 레퍼런스·3D 재료·폰트", "References, 3D materials and fonts for your scenes"], highlight: true },
   { href: "/create", icon: NotebookPen, title: ["내 작품 만들기", "Create your own story"], body: ["새 원고에서 나의 이야기 시작하기", "Start your own story in a new manuscript"] },
   { href: "/studio/growth-ip#rights", icon: Globe2, title: ["IP 확장 · 3컷 파일럿", "IP expansion & 3-cut pilot"], body: ["내 작품의 2차 판권·시즌 펀딩·QR 굿즈 기획", "Plan secondary IP rights, season funding and QR goods"] },

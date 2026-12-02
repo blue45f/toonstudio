@@ -868,6 +868,7 @@ export function StudioHybridDccViewport({
               gl.domElement.setAttribute("aria-label", "편집 메시 3D 렌더");
               gl.domElement.setAttribute("aria-describedby", descriptionId);
               gl.domElement.tabIndex = 0;
+              gl.domElement.style.touchAction = "none";
             }}
             onPointerMissed={() => {
               if (onBoundaryEndpointPick || !selectionAllowed()) return;

@@ -201,7 +201,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     headline: bi("작품 감상·연재 응원·신작 홍보를 한 광장에서 나누세요", "Share story discussions, creator notes, and new releases"),
     summary: bi("작품별 대화방, 팬카페, 오픈 연재 승격 리그까지 바로 참여해요.", "Join title threads, fan cafes, and open serialization showcases."),
     steps: [
-      flowStep(1, "대화방 참여", "Join threads", "작품·작가·펜카페 피드", "Title, author & fan cafes", "/community/cafes"),
+      flowStep(1, "대화방 참여", "Join threads", "작품·작가·팬카페 피드", "Title, author & fan cafes", "/community/cafes"),
       flowStep(2, "신작·예고 홍보", "Promote work", "첫 1화·타임랩스 공유", "Share Ep. 1 & timelapses", "/community/promote/new"),
       flowStep(3, "협업·팀 연결", "Find teammates", "어시스턴트·구인 의뢰", "Recruiting & commissions", "/collaborate"),
     ],

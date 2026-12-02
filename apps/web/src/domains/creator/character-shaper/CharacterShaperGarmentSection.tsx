@@ -234,12 +234,7 @@ export function CharacterShaperGarmentSection({
         ) : (
           <>
             {presentCostumeSlots.map((costumeSlot) => (
-              <div
-                key={costumeSlot}
-                role="group"
-                aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} 색 덮기`}
-                className="flex flex-wrap items-center gap-1"
-              >
+              <div key={costumeSlot} role="group" aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} 색 덮기`} className="flex flex-wrap items-center gap-1">
                 <span className="mr-1 text-[0.66rem] font-bold text-fg-3">{COSTUME_SLOT_LABELS[costumeSlot]}</span>
                 {COSTUME_PALETTES.slice(0, 6).map((palette) => (
                   <button
@@ -251,11 +246,7 @@ export function CharacterShaperGarmentSection({
                     onClick={() => h.recolorCostumeSlot(costumeSlot, palette.color)}
                     className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
                   >
-                    <span
-                      aria-hidden
-                      className="size-7 rounded-md border border-line/60"
-                      style={{ backgroundColor: palette.color }}
-                    />
+                    <span aria-hidden className="size-7 rounded-md border border-line/60" style={{ backgroundColor: palette.color }} />
                   </button>
                 ))}
               </div>
@@ -272,12 +263,9 @@ export function CharacterShaperGarmentSection({
                       title={hidden ? `${entry.label} 다시 표시` : `${entry.label} 숨기기`}
                       onClick={() => h.toggleCostumeMesh(entry.key)}
                       className={cn(
-                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-[0.7rem] font-semibold",
-                        "transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-[0.7rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
                         STUDIO_FOCUS_RING,
-                        hidden
-                          ? "border-line bg-card text-fg-3"
-                          : "border-accent/45 bg-accent-soft/60 text-accent",
+                        hidden ? "border-line bg-card text-fg-3" : "border-accent/45 bg-accent-soft/60 text-accent",
                       )}
                     >
                       {hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}

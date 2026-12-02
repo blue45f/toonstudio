@@ -24,10 +24,8 @@ import {
 import { isStudioWorkspaceRoutePathname } from "@/domains/creator/studio-workspace-route";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
-import { EntryIntro } from "@/shared/components/EntryIntro";
 import { PwaInstallNudgeHost as PwaInstallNudge } from "@/shared/components/pwa-install-nudge-host";
 import { isPublicCreativeRoute, supportsPublicSiteOnwardJourney, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
-import { SiteConnectionNotice } from "@/shared/components/site-experience/SiteConnectionNotice";
 import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExperienceFrame";
 import { supportsSiteExperience } from "@/shared/components/site-experience/site-experience-policy";
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
@@ -116,6 +114,16 @@ const PwaConnectionPulse = lazy(() =>
     default: mod.PwaConnectionPulse,
   })),
 );
+const EntryIntro = lazy(() =>
+  import("@/shared/components/EntryIntro").then((mod) => ({
+    default: mod.EntryIntro,
+  })),
+);
+const SiteConnectionNotice = lazy(() =>
+  import("@/shared/components/site-experience/SiteConnectionNotice").then((mod) => ({
+    default: mod.SiteConnectionNotice,
+  })),
+);
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
@@ -165,6 +173,23 @@ function DeferredGlobalOverlays() {
   );
 }
 
+function useCompactWatchViewport(): boolean {
+  const [compact, setCompact] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 280px)").matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 280px)");
+    const update = () => setCompact(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
+
 export interface AppShellProps {
   header?: ReactNode;
   footer?: ReactNode;
@@ -190,6 +215,26 @@ export function AppShell({
 }: AppShellProps) {
   const { pathname, search } = useLocation();
   const t = useT();
+  const compactWatchViewport = useCompactWatchViewport();
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (document.querySelector("dialog[open]") !== null) return;
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+  }, [pathname]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let release: (() => void) | undefined;
+    void import("@/shared/hooks/global-tactile-pointer").then(({ installGlobalTactilePointerOrigin }) => {
+      if (!cancelled) release = installGlobalTactilePointerOrigin();
+    });
+    return () => {
+      cancelled = true;
+      release?.();
+    };
+  }, []);
   const publicCreativeRoute = isPublicCreativeRoute(pathname);
   const campus = publicCreativeRoute
     ? null
@@ -207,15 +252,16 @@ export function AppShell({
       normalizedPath,
       hasTaskRoute: taskRoute !== null,
       protectedCampus,
+      compactWatchViewport,
     });
-  const { immersiveVirtualHome, immersiveVirtualProject, immersiveReader, immersiveVirtualExperience } = shellChrome;
+  const { immersiveVirtualHome, immersiveVirtualProject, immersiveReader, immersiveWatch, immersiveVirtualExperience } = shellChrome;
   const enhancedSite =
     Boolean(header)
     && supportsSiteExperience(pathname)
     && !immersiveVirtualExperience;
   // 날씨·계절 배경: 몰입형 작업 화면과 작업 집중 경로(편집기·3D·제작 보드·발표·영상·관리자)에서는 끈다.
   const ambientBackdrop = !immersiveVirtualExperience && isAmbientRouteAllowed(pathname);
-  const resolvedMainClassName = immersiveVirtualHome || immersiveReader || taskRoute !== null
+  const resolvedMainClassName = immersiveVirtualHome || immersiveReader || immersiveWatch || taskRoute !== null
     ? "min-h-dvh bg-canvas outline-none"
     : immersiveVirtualProject
       ? "min-h-dvh bg-canvas outline-none"
@@ -243,7 +289,7 @@ export function AppShell({
       <RouteEnterMotion enabled={taskRoute === null && !immersiveVirtualExperience && !immersiveReader} />
       <CreatorContinuityTracker />
       {/* 진입 브랜드 인트로(단일 시스템) — 본문 위에 입력 비차단 오버레이로만 얹힌다. */}
-      {shouldShowEntryIntro(pathname, search) ? <EntryIntro /> : null}
+      <Suspense fallback={null}>{shouldShowEntryIntro(pathname, search) ? <EntryIntro /> : null}</Suspense>
       <SiteExperienceFrame enabled={enhancedSite}>
         {/* main의 형제로 두어 콘텐츠 뒤(음수 z-index) 배경에만 그린다. */}
         {ambientBackdrop ? (
@@ -266,13 +312,15 @@ export function AppShell({
             </Link>
           </aside>
         ) : null}
-        <Suspense fallback={null}>
-          <ServiceDegradedBanner immersive={usesFloatingServiceNotice(normalizedPath, shellChrome, {
-            studioWorkspace: isStudioWorkspaceRoutePathname(pathname),
-            focusedTask: taskRoute?.chrome === "focused",
-          })} />
-        </Suspense>
-        {enhancedSite ? <SiteConnectionNotice /> : null}
+        {immersiveWatch ? null : (
+          <Suspense fallback={null}>
+            <ServiceDegradedBanner immersive={usesFloatingServiceNotice(normalizedPath, shellChrome, {
+              studioWorkspace: isStudioWorkspaceRoutePathname(pathname),
+              focusedTask: taskRoute?.chrome === "focused",
+            })} />
+          </Suspense>
+        )}
+        <Suspense fallback={null}>{enhancedSite ? <SiteConnectionNotice /> : null}</Suspense>
         {immersiveVirtualExperience || !pwaInstallPromptAllowed ? null : <PwaInstallNudge />}
         <main
           id="main-content"
@@ -286,7 +334,7 @@ export function AppShell({
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
           <WorkspaceAccountContext.Provider value={<AuthMenuShell />}>
-            <SpatialCampusFrame binding={immersiveReader ? null : campus} route={immersiveReader ? null : taskRoute}>
+            <SpatialCampusFrame binding={immersiveReader || immersiveWatch ? null : campus} route={immersiveReader || immersiveWatch ? null : taskRoute}>
               <AppRouter />
             </SpatialCampusFrame>
           </WorkspaceAccountContext.Provider>

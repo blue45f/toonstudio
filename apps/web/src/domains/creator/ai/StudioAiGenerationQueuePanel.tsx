@@ -462,12 +462,12 @@ export function StudioAiGenerationQueuePanel({
         <div
           aria-busy="true"
           aria-label="대기열 불러오는 중"
-          className="space-y-2"
+          className="skeleton-group space-y-2"
         >
           {[0, 1].map((idx) => (
-            <div key={idx} className="space-y-2 rounded-xl bg-raised/60 p-3 motion-safe:animate-pulse">
-              <div className="h-3.5 w-32 rounded bg-raised" />
-              <div className="h-3 w-4/5 rounded bg-raised/80" />
+            <div key={idx} className="space-y-2 rounded-xl border border-line/60 bg-card/70 p-3">
+              <div className="skeleton h-3.5 w-32 rounded" />
+              <div className="skeleton h-3 w-4/5 rounded" />
             </div>
           ))}
         </div>

@@ -199,6 +199,8 @@ async function renderNow(head: ActiveHead, request: CharacterFaceRenderRequest):
   const camera = characterFaceCropCamera(characterFaceCrop(request.kind, clone.landmarks, aspect), clone.normalizedHead.matrixWorld, aspect);
   const restore = applyCharacterFaceHeadState(clone, request.state);
   try {
+    // 공유 preserveDrawingBuffer WebGLRenderer 잔상으로 인한 얼굴 이중 겹침 방지
+    renderer.clear(true, true, true);
     renderer.render(head.scene, camera);
   } finally {
     restore();

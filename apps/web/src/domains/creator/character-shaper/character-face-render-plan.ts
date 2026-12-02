@@ -31,7 +31,7 @@ import type {
   CharacterSlotEntry,
 } from "./character-shaper-contract";
 
-const CHARACTER_FACE_RENDER_KINDS = ["face-shape", "eyes", "irises", "nose", "mouth", "ears"] as const;
+const CHARACTER_FACE_RENDER_KINDS = ["face-shape", "eyes", "irises", "nose", "mouth", "ears", "expression"] as const;
 export type CharacterFaceRenderKind = (typeof CHARACTER_FACE_RENDER_KINDS)[number];
 
 /** 카드 렌더가 머리 복제본에 거는 얼굴 상태 전체. */
@@ -84,6 +84,7 @@ const SLOT_MORPH_IDS: Readonly<Record<CharacterFaceRenderKind, readonly AvatarFo
   nose: ["noseHeight", "noseWidth"],
   mouth: ["mouthWidth", "lipFullness"],
   ears: ["earSize"],
+  expression: [],
 });
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
@@ -98,9 +99,13 @@ function characterFaceRenderKind(entry: CharacterSlotEntry): CharacterFaceRender
   return isCharacterFaceRenderKind(kind) && entry.slot === kind ? kind : null;
 }
 
-/** 모델 단위 지원 여부. 시맨틱 모프 프로필이 하나도 없으면 얼굴 카드는 모두 도해로 폴백한다. */
-function characterFaceRenderModelSupported(profile: CharacterCapabilityProfile): boolean {
+/** 모델 단위 지원 여부. 시맨틱 모프 프로필이 하나도 없으면 얼굴 카드는 모두 도해로 폴백한다(표정 카드는 표정 지원으로 판정). */
+function characterFaceRenderModelSupported(
+  profile: CharacterCapabilityProfile,
+  kind: CharacterFaceRenderKind,
+): boolean {
   if (profile.status !== "ready") return false;
+  if (kind === "expression") return profile.expressions.length > 0;
   return Object.values(profile.semanticMorphs).some((provider) => provider !== null);
 }
 
@@ -142,7 +147,7 @@ export function characterFaceRenderBaseState(
     face: Object.freeze({ ...forge.face }),
     semanticMorphs: Object.freeze({ ...(forge.semanticFaceMorphs ?? {}) }),
     irisColor: kind === "irises" ? null : normalizeHex(snapshot.irisColor),
-    expressionWeights: Object.freeze(kind === "mouth" ? {} : { ...committedMouthFloor(inputs) }),
+    expressionWeights: Object.freeze(kind === "mouth" || kind === "expression" ? {} : { ...committedMouthFloor(inputs) }),
   });
 }
 
@@ -229,7 +234,7 @@ export function resolveCharacterFaceRenderPlan(
 ): CharacterFaceRenderPlan {
   const kind = characterFaceRenderKind(entry);
   if (!kind || !inputs) return NOT_RENDERABLE;
-  if (!characterFaceRenderModelSupported(inputs.profile)) {
+  if (!characterFaceRenderModelSupported(inputs.profile, kind)) {
     return inputs.profile.status === "ready"
       ? { renderable: false, reason: CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL }
       : NOT_RENDERABLE;
@@ -237,10 +242,19 @@ export function resolveCharacterFaceRenderPlan(
   const apply = entry.apply;
   if (apply.kind === "ears" && apply.propId) return { renderable: false, reason: CHARACTER_FACE_RENDER_PROP_EARS };
   if (apply.kind !== "forge-face" && apply.kind !== "semantic-morph" && apply.kind !== "iris"
-    && apply.kind !== "mouth" && apply.kind !== "ears") return NOT_RENDERABLE;
+    && apply.kind !== "mouth" && apply.kind !== "ears" && apply.kind !== "expression") return NOT_RENDERABLE;
   const plan = planCharacterSlotApply(entry, inputs.profile, { snapshot: inputs.snapshot, handSide: inputs.snapshot.handSide });
   if (plan.availability.status === "unavailable") return NOT_RENDERABLE;
-  const applied = faceSteps(plan.steps);
+  const applied = apply.kind === "expression" && entry.preview.kind === "expression"
+    ? (() => {
+        const present = new Set(inputs.profile.expressions);
+        const weights: Record<string, number> = {};
+        for (const [name, value] of Object.entries(entry.preview.weights)) {
+          if (present.has(name) && Number.isFinite(value) && value > 0) weights[name] = Math.min(1, value);
+        }
+        return [{ kind: "expression-floor" as const, weights }];
+      })()
+    : faceSteps(plan.steps);
   const base = characterFaceRenderBaseState(kind, inputs);
   const state = applyCharacterFaceRenderSteps(base, applied);
   return {

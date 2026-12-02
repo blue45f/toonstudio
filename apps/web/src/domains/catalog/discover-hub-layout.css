@@ -446,18 +446,50 @@
   background: var(--color-panel);
 }
 .discover-recent-fallback {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.2rem;
   width: 100%;
   height: 100%;
+  padding: 0.3rem;
   background: linear-gradient(
-    150deg,
-    color-mix(in oklch, var(--color-accent) 26%, var(--color-panel)),
+    152deg,
+    color-mix(in oklch, var(--color-accent) 28%, var(--color-panel)),
     color-mix(in oklch, var(--color-cool, var(--color-accent-2)) 16%, var(--color-canvas))
   );
   color: var(--color-fg);
-  font-size: 1.5rem;
-  font-weight: 600;
+}
+.discover-recent-fallback__band {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 0.9rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 2px solid color-mix(in oklch, var(--color-accent) 62%, transparent);
+  color: var(--color-accent);
+}
+.discover-recent-fallback__genre {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.discover-recent-fallback__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.22;
+  word-break: keep-all;
+  color: var(--color-fg);
 }
 .discover-recent-copy {
   display: flex;

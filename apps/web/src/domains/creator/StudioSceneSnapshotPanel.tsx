@@ -381,13 +381,13 @@ export function StudioSceneSnapshotPanel({
 
         {loading ? (
           <div
-            className="space-y-2"
+            className="skeleton-group space-y-2"
             aria-label={t("studio.panelStatus.sceneSnapshot.loadingSnapshots", "장면 스냅샷 불러오는 중")}
           >
             {[0, 1, 2].map((index) => (
               <div
                 key={index}
-                className="h-24 animate-pulse rounded-xl bg-card motion-reduce:animate-none"
+                className="skeleton h-24 rounded-xl"
               />
             ))}
           </div>

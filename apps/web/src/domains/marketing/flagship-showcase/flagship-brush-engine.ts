@@ -293,3 +293,100 @@ export function paintKubelkaMunkDemo(ctx: CanvasRenderingContext2D, grid: Uint8A
     if (prev && curr) paintWatercolor(ctx, prev, curr, 0.84, "saffron", grid);
   }
 }
+
+const PAPER_NOISE_BUFFER_CACHE = new WeakMap<AudioContext, AudioBuffer>();
+
+function acquirePaperNoiseBuffer(ctx: AudioContext): AudioBuffer | null {
+  if (typeof ctx.createBuffer !== "function") return null;
+  const cached = PAPER_NOISE_BUFFER_CACHE.get(ctx);
+  if (cached) return cached;
+  const sampleRate = Math.max(8000, Math.round(ctx.sampleRate || 44100));
+  const length = Math.max(1024, Math.round(sampleRate * 0.28));
+  const buffer = ctx.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+  let seed = 0x6d2b79f5;
+  let pink = 0;
+  for (let i = 0; i < length; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 4294967296) * 2 - 1;
+    pink = pink * 0.62 + white * 0.38;
+    // 섬유질 돌기 펄스를 더해 연필/펜촉의 '슥삭' 종이 결을 살린다.
+    const toothImpulse = i % 11 === 0 ? white * 0.55 : 0;
+    data[i] = Math.max(-1, Math.min(1, pink * 0.85 + toothImpulse));
+  }
+  PAPER_NOISE_BUFFER_CACHE.set(ctx, buffer);
+  return buffer;
+}
+
+/**
+ * 체험 캔버스에서 실제 종이 마찰음('슥삭')과 펜촉 터치를 Web Audio API로 합성한다.
+ * 필터 중심 주파수(1.1~2.3kHz) 안에 오실레이터와 노이즈를 함께 실어 일반 스피커에서도 선명히 들리게 한다.
+ */
+export function playFlagshipNibFoleyCue(
+  ctx: AudioContext,
+  brush: FlagshipBrushId,
+  mode: "stroke" | "preview" = "stroke",
+  options: { readonly includeOscillator?: boolean } = {},
+): void {
+  const now = ctx.currentTime;
+  const centerHz =
+    brush === "gpen"
+      ? 2180
+      : brush === "pencil6b"
+        ? 1760
+        : brush === "crayon"
+          ? 1240
+          : 960;
+  const durSec = mode === "preview" ? 0.13 : 0.088;
+
+  const noiseBuffer = acquirePaperNoiseBuffer(ctx);
+  if (noiseBuffer && typeof ctx.createBufferSource === "function") {
+    const src = ctx.createBufferSource();
+    const nFilter = ctx.createBiquadFilter();
+    const nGain = ctx.createGain();
+    src.buffer = noiseBuffer;
+    nFilter.type = "bandpass";
+    nFilter.frequency.setValueAtTime(centerHz, now);
+    if ("Q" in nFilter && nFilter.Q && typeof nFilter.Q.setValueAtTime === "function") {
+      nFilter.Q.setValueAtTime(brush === "watercolor" ? 0.95 : 1.55, now);
+    }
+    const peakNoise = mode === "preview" ? 0.36 : 0.28;
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.exponentialRampToValueAtTime(peakNoise, now + 0.012);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+    src.connect(nFilter);
+    nFilter.connect(nGain);
+    nGain.connect(ctx.destination);
+    src.onended = () => {
+      src.disconnect();
+      nFilter.disconnect();
+      nGain.disconnect();
+    };
+    const maxOffset = Math.max(0.01, noiseBuffer.duration - durSec - 0.01);
+    const offset = mode === "preview" ? 0 : (Math.abs(Math.sin(now * 17.3)) * maxOffset);
+    src.start(now, offset, durSec + 0.01);
+  }
+
+  if (options.includeOscillator === false) return;
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(Math.round(centerHz * 0.72), now);
+  osc.frequency.exponentialRampToValueAtTime(Math.round(centerHz * 0.42), now + durSec * 0.85);
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(centerHz, now);
+  const peakOsc = mode === "preview" ? 0.22 : 0.16;
+  gain.gain.setValueAtTime(peakOsc, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.onended = () => {
+    osc.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+  };
+  osc.start(now);
+  osc.stop(now + durSec + 0.005);
+}

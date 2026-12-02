@@ -179,7 +179,7 @@ export const SITE_ROUTE_AUTHORITIES = Object.freeze([
     purpose: "connect", projectContext: "optional", directory: true,
   }),
   route({
-    id: "workspace-hub", path: "/hub", titleKey: "route.discover",
+    id: "workspace-hub", path: "/hub", titleKey: "route.hub",
     label: { ko: "둘러보기", en: "Explore" },
     description: { ko: "공개 작품·소재·사람·배움 둘러보기", en: "Discover public work, materials, people and learning" },
     purpose: "discover", directory: true,

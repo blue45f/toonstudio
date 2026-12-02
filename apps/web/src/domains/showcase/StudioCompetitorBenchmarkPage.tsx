@@ -125,6 +125,23 @@ export function StudioCompetitorBenchmarkPage() {
         ? copy.probeTierProgressive
         : copy.probeTierBaseline;
 
+  const toolTelemetryRows = BENCHMARK_TOOLS.map((tool) => {
+    let strongCount = 0;
+    let partialCount = 0;
+    for (const axis of BENCHMARK_AXES) {
+      const status = axis.cells[tool.id].status;
+      if (status === "current" || status === "native-strength") strongCount += 1;
+      else if (status === "partial" || status === "target") partialCount += 1;
+    }
+    return {
+      id: tool.id,
+      name: tool.name,
+      strongCount,
+      partialCount,
+      total: BENCHMARK_AXES.length,
+    };
+  });
+
   return (
     <Container size="wide" className="py-7 sm:py-10 lg:py-12">
       <div
@@ -183,24 +200,136 @@ export function StudioCompetitorBenchmarkPage() {
             </div>
           </div>
 
-          <dl className="mt-8 grid grid-cols-2 gap-3 border-t border-line/70 pt-6 lg:grid-cols-4">
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <dd className="font-display text-2xl font-bold tabular-nums text-fg">{BENCHMARK_TOOLS.length}</dd>
-              <dt className="mt-0.5 text-xs text-fg-3">{copy.kpiTools}</dt>
-            </div>
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <dd className="font-display text-2xl font-bold tabular-nums text-fg">{BENCHMARK_AXES.length}</dd>
-              <dt className="mt-0.5 text-xs text-fg-3">{copy.kpiAxes}</dt>
-            </div>
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <dd className="font-display text-2xl font-bold tabular-nums text-fg">{BENCHMARK_PERSONAS.length}</dd>
-              <dt className="mt-0.5 text-xs text-fg-3">{copy.kpiPersonas}</dt>
-            </div>
-            <div className="rounded-2xl bg-card/85 px-4 py-3">
-              <dd className="font-display text-2xl font-bold tabular-nums text-good">₩0</dd>
-              <dt className="mt-0.5 text-xs text-fg-3">{copy.kpiBeta}</dt>
-            </div>
-          </dl>
+          <div
+            data-testid="studio-benchmark-telemetry-card"
+            className="mt-8 grid gap-4 border-t border-line/70 pt-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]"
+          >
+            <section
+              aria-label={locale === "ko" ? "9대 축 도구별 지원 분포" : "9-axis capability distribution across tools"}
+              className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-card p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
+                    {locale === "ko" ? "9-AXIS CAPABILITY TELEMETRY" : "9-AXIS CAPABILITY TELEMETRY"}
+                  </p>
+                  <h2 className="mt-0.5 text-sm font-bold text-fg sm:text-base">
+                    {locale === "ko" ? "7종 도구 × 9대 핵심 축 실측 지원 분포" : "7 tools × 9 core axes verified coverage"}
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-good" aria-hidden="true" />
+                    {locale === "ko" ? "지원·고유 강점" : "Live / native edge"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-warn" aria-hidden="true" />
+                    {locale === "ko" ? "부분·확장" : "Partial / target"}
+                  </span>
+                </div>
+              </div>
+
+              <svg
+                role="img"
+                aria-label={locale === "ko" ? "7종 도구별 9대 축 지원 분포 막대 차트" : "Segmented 9-axis capability bar chart across 7 creative tools"}
+                viewBox="0 0 460 198"
+                className="w-full overflow-visible"
+                focusable="false"
+              >
+                {toolTelemetryRows.map((row, idx) => {
+                  const y = 6 + idx * 27;
+                  const barX = 136;
+                  const barW = 262;
+                  const strongW = (row.strongCount / row.total) * barW;
+                  const partialW = (row.partialCount / row.total) * barW;
+                  const isOwn = row.id === "toonstudio";
+                  return (
+                    <g key={row.id}>
+                      <text
+                        x="0"
+                        y={y + 12}
+                        fill={isOwn ? "var(--color-accent)" : "var(--color-fg-2)"}
+                        fontSize="11"
+                        fontWeight={isOwn ? "700" : "600"}
+                      >
+                        {row.name}
+                      </text>
+                      <rect x={barX} y={y + 2} width={barW} height="12" rx="6" fill="var(--color-raised)" />
+                      {strongW > 0 ? (
+                        <rect
+                          x={barX}
+                          y={y + 2}
+                          width={strongW}
+                          height="12"
+                          rx="6"
+                          fill={isOwn ? "var(--color-accent)" : "var(--color-good)"}
+                        />
+                      ) : null}
+                      {partialW > 0 ? (
+                        <rect
+                          x={barX + strongW}
+                          y={y + 2}
+                          width={partialW}
+                          height="12"
+                          rx="4"
+                          fill="var(--color-warn)"
+                        />
+                      ) : null}
+                      <text
+                        x={barX + barW + 10}
+                        y={y + 12}
+                        fill="var(--color-fg)"
+                        fontSize="11"
+                        fontWeight="700"
+                      >
+                        {row.strongCount}/{row.total}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+
+              <dl className="grid grid-cols-2 gap-2.5 border-t border-line/70 pt-3 sm:grid-cols-4">
+                <div className="rounded-xl border border-line/70 bg-panel/75 px-3 py-2">
+                  <dt className="text-xs text-fg-3">{copy.kpiTools}</dt>
+                  <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">{BENCHMARK_TOOLS.length}</dd>
+                </div>
+                <div className="rounded-xl border border-line/70 bg-panel/75 px-3 py-2">
+                  <dt className="text-xs text-fg-3">{copy.kpiAxes}</dt>
+                  <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">{BENCHMARK_AXES.length}</dd>
+                </div>
+                <div className="rounded-xl border border-line/70 bg-panel/75 px-3 py-2">
+                  <dt className="text-xs text-fg-3">{copy.kpiPersonas}</dt>
+                  <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">{BENCHMARK_PERSONAS.length}</dd>
+                </div>
+                <div className="rounded-xl border border-line/70 bg-panel/75 px-3 py-2">
+                  <dt className="text-xs text-fg-3">{copy.kpiBeta}</dt>
+                  <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-good">
+                    {locale === "ko" ? "₩0" : "$0"}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <figure className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
+              <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden bg-panel">
+                <img
+                  src="/brand/atelier-process-960.webp"
+                  alt={locale === "ko" ? "웹툰 제작 9대 핵심 공정 아틀리에 일러스트" : "Atelier production process illustration across webtoon workflow stages"}
+                  width={960}
+                  height={540}
+                  loading="eager"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </div>
+              <figcaption className="border-t border-line/75 bg-panel/75 px-4 py-3 text-xs leading-5 text-fg-2">
+                {locale === "ko"
+                  ? "9대 공정 축과 6종 타사 강점을 코드 경로와 함께 정직하게 대조합니다."
+                  : "Candid 9-axis comparison crediting native competitor edges alongside repository evidence."}
+              </figcaption>
+            </figure>
+          </div>
 
           <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-line bg-card/75 px-4 py-3 text-xs leading-5 text-fg-2">
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-good" aria-hidden="true" />

@@ -23,19 +23,70 @@ const STATUS_LABEL: Record<SerialStatus, readonly [string, string]> = {
   hiatus: ["휴재", "On hiatus"],
 };
 
-/** 표지를 불러오지 못했을 때 쓰는 테마 토큰 그라데이션 + 에디토리얼 장르 라인아트 + 모노그램. 작품 데이터의 임의 색은 쓰지 않는다. */
-function PosterFallback({ title, className }: { readonly title: Title; readonly className?: string }) {
-  const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T";
+/** 표지를 불러오지 못했을 때 쓰는 아틀리에 북커버 카드 — 장르 배지, 에디토리얼 띠, 전체 제목과 일러스트 액센트. */
+function PosterFallback({
+  title,
+  className,
+  compact = false,
+}: {
+  readonly title: Title;
+  readonly className?: string;
+  readonly compact?: boolean;
+}) {
+  const primaryGenre = (Array.isArray(title.genres) ? title.genres[0] : undefined) || "STUDIO";
+  if (compact) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative flex size-full flex-col justify-between overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklch,var(--color-accent)_28%,var(--color-panel)),color-mix(in_oklch,var(--color-cool)_16%,var(--color-canvas)))] p-1 text-fg",
+          className,
+        )}
+      >
+        <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/15" />
+        <span className="relative block h-1 w-full rounded-full bg-accent/65" />
+        <span className="relative line-clamp-2 break-keep text-left font-display text-[10px] font-bold leading-tight text-fg">
+          {title.title}
+        </span>
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "relative grid size-full place-items-center overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklch,var(--color-accent)_32%,var(--color-panel)),color-mix(in_oklch,var(--color-cool)_18%,var(--color-canvas)))] font-display font-semibold text-fg/70",
+        "relative flex size-full flex-col justify-between overflow-hidden bg-[linear-gradient(148deg,color-mix(in_oklch,var(--color-accent)_30%,var(--color-panel)),color-mix(in_oklch,var(--color-cool)_18%,var(--color-canvas)))] p-5 text-fg sm:p-6",
         className,
       )}
     >
-      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/20" />
-      <span className="relative">{glyph}</span>
+      <img
+        src="/brand/illustrated-20260928/luna-640.webp"
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        className="pointer-events-none absolute right-0 bottom-0 h-full w-3/4 object-cover object-right opacity-28 mix-blend-luminosity"
+      />
+      <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/18" />
+      <span className="relative flex items-center justify-between gap-2">
+        <span className="inline-flex items-center rounded-full border border-accent/40 bg-panel/85 px-2.5 py-0.5 text-xs font-semibold text-accent">
+          {primaryGenre}
+        </span>
+        <svg viewBox="0 0 28 28" width="22" height="22" fill="none" className="shrink-0 text-accent/80" aria-hidden="true" focusable="false">
+          <rect x="4" y="3" width="20" height="22" rx="3" stroke="currentColor" strokeWidth="1.6" />
+          <line x1="9" y1="3" x2="9" y2="25" stroke="currentColor" strokeWidth="1.4" />
+          <circle cx="16.5" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      </span>
+      <span className="relative mt-auto ml-auto flex max-w-[14rem] flex-col gap-1.5 rounded-xl border border-line/75 bg-panel/82 p-3.5 text-left shadow-sm">
+        <span className="block h-1 w-10 rounded-full bg-accent" />
+        <span className="line-clamp-3 break-keep font-display text-base font-bold leading-snug text-fg sm:text-lg">
+          {title.title}
+        </span>
+        {title.author ? (
+          <span className="truncate text-xs font-medium text-fg-2">{title.author}</span>
+        ) : null}
+      </span>
     </span>
   );
 }
@@ -46,12 +97,14 @@ function Poster({
   glyphClassName,
   priority,
   zoomEnter = false,
+  compact = false,
 }: {
   readonly title: Title;
   readonly className?: string;
   readonly glyphClassName?: string;
   readonly priority?: boolean;
   readonly zoomEnter?: boolean;
+  readonly compact?: boolean;
 }) {
   const hasRenderableCover = isRenderableCoverUrl(title.coverImage);
   return (
@@ -68,10 +121,10 @@ function Poster({
           srcSet={coverStandardSrcSet(title.coverImage)}
           sizes={priority ? "(max-width: 639px) 70vw, (max-width: 1023px) 45vw, 42rem" : "3rem"}
           className="absolute inset-0 size-full object-cover"
-          fallback={<PosterFallback title={title} className={glyphClassName} />}
+          fallback={<PosterFallback title={title} className={glyphClassName} compact={compact} />}
         />
       ) : (
-        <PosterFallback title={title} className={glyphClassName} />
+        <PosterFallback title={title} className={glyphClassName} compact={compact} />
       )}
     </span>
   );
@@ -242,7 +295,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
             {more.map((title) => (
               <li key={title.id}>
                 <Link href={`/title/${title.slug}`} className="discover-spotlight-more-link ink-frame">
-                  <Poster title={title} className="aspect-[3/4] w-10 shrink-0 rounded-lg" glyphClassName="text-sm" />
+                  <Poster title={title} compact className="aspect-[3/4] w-10 shrink-0 rounded-lg" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-fg">{title.title}</span>
                     <span className="block truncate text-xs text-fg-2">

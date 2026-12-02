@@ -197,16 +197,15 @@ export function StudioGen3dEcosystemExtensionPanel({
       className="rounded-lg border border-line/60 bg-card px-3 py-2"
     >
       <summary className="cursor-pointer font-semibold text-fg">
-        3D MCP 생태계 확장 허브 (Tripo 12-Workspace · GLBForge 17-Rule 린터 & 2D→3D 간판 압출 ·
-        Meshy 7 크리에이티브 랩 · {GEN3D_MCP_GENERATED_MODELS.length}종 GLB 파츠별 커스터마이저)
+        3D 확장 도구 허브 · 모션 프리셋, 3D 모델 검수, {GEN3D_MCP_GENERATED_MODELS.length}종 소품 팩
       </summary>
       <div className="mt-2 grid grid-cols-1 gap-3 text-[0.72rem] text-fg-2 md:grid-cols-3">
-        {/* Column 1: Tripo Studio 12-Workspace Hub & Text-to-Motion */}
+        {/* Column 1: 3D 작업 모드 & 동작 프리셋 */}
         <div className="flex flex-col gap-1.5">
           <span className="font-medium text-fg">
-            1. Tripo Studio 12-Workspace (H3.1 · Smart UV · 매직 브러시 · Text-to-Motion)
+            1. 3D 작업 모드 (UV 정리 · 텍스처 · 동작 적용)
           </span>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Tripo Studio 12 워크스페이스">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="3D 확장 작업 모드">
             {GEN3D_STUDIO_12_WORKSPACES.map((ws) => (
               <button
                 key={ws.id}
@@ -467,10 +466,9 @@ export function StudioGen3dEcosystemExtensionPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-fg">
-            4. Tripo Studio 무료 체험 전량 소진 & MCP 실생성 3D 모델 팩 ({GEN3D_MCP_GENERATED_MODELS.length}종 GLB +{" "}
-            {VRM_TOOLKIT_MCP_INSPECTED_AVATARS.length}종 VRM 검증)
+            4. 3D 소품·캐릭터 검증 팩 ({GEN3D_MCP_GENERATED_MODELS.length}종 소품 · {VRM_TOOLKIT_MCP_INSPECTED_AVATARS.length}종 캐릭터)
           </span>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Tripo3D MCP 생성 3D 모델 도메인 필터">
+          <div className="flex flex-wrap gap-1" role="group" aria-label="3D 소품·캐릭터 카테고리 필터">
             {(
               [
                 { id: "all", labelKo: `전체 (${GEN3D_MCP_GENERATED_MODELS.length})` },

@@ -44,6 +44,8 @@ export interface StudioVrmAssetLoadOptions {
    * KTX2는 안전하게 건너뛴다.
    */
   readonly renderer?: StudioVrmGltfCodecRenderer | null;
+  /** 프리셋 전환·언마운트 시 진행 중인 preflight HEAD 요청을 즉시 중단한다. */
+  readonly signal?: AbortSignal;
 }
 
 export type StudioVrmAssetRuntime = {
@@ -53,7 +55,7 @@ export type StudioVrmAssetRuntime = {
 
 export type StudioVrmAssetRuntimeDependencies = {
   resolveUrl: (url: string) => string;
-  preflight: (resolvedUrl: string) => Promise<void>;
+  preflight: (resolvedUrl: string, signal?: AbortSignal) => Promise<void>;
   loadResolved: (
     resolvedUrl: string,
     mtoonMaterialType: typeof THREE.Material | undefined,
@@ -141,7 +143,11 @@ export function createStudioVrmAssetRuntime(
   return {
     async load(url, options) {
       const resolvedUrl = dependencies.resolveUrl(url);
-      await dependencies.preflight(resolvedUrl);
+      if (options?.signal !== undefined) {
+        await dependencies.preflight(resolvedUrl, options.signal);
+      } else {
+        await dependencies.preflight(resolvedUrl);
+      }
       const vrm = options?.renderer !== undefined
         ? await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType, options.renderer)
         : await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
@@ -265,9 +271,12 @@ function fallbackDisposeVrmScene(scene: THREE.Object3D): void {
   disposeStudioVrmSceneGpuResources(scene);
 }
 
-async function preflightVrmUrl(url: string): Promise<void> {
+async function preflightVrmUrl(url: string, signal?: AbortSignal): Promise<void> {
   if (typeof globalThis.fetch !== "function" || url.startsWith("blob:") || url.startsWith("data:")) return;
-  const response = await globalThis.fetch(url, { method: "HEAD", cache: "force-cache" });
+  const response = await globalThis.fetch(
+    url,
+    signal ? { method: "HEAD", cache: "force-cache", signal } : { method: "HEAD", cache: "force-cache" },
+  );
   if (!response.ok) throw new Error(`VRM 파일을 찾지 못했어요. (${response.status})`);
   if (!isUsableVrmAssetResponse(response)) throw new Error(STUDIO_VRM_HTML_FALLBACK_ERROR);
 }

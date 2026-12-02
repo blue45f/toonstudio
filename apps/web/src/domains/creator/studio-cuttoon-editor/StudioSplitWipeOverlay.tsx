@@ -120,7 +120,7 @@ export function StudioSplitWipeOverlay({
 
       <div
         data-studio-split-wipe-left="true"
-        className="pointer-events-none absolute inset-0 h-full w-full"
+        className="absolute inset-0 h-full w-full"
         style={{ clipPath: `inset(0 ${(100 - percent).toFixed(2)}% 0 0)` }}
       >
         {leftContent}
@@ -160,7 +160,7 @@ export function StudioSplitWipeOverlay({
         onKeyDown={handleKeyDown}
         style={{ left: `${percent}%` }}
         className={cn(
-          "group absolute inset-y-0 z-20 flex w-11 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center focus-visible:outline-none",
+          "pointer-events-auto group absolute inset-y-0 z-20 flex w-11 -translate-x-1/2 cursor-ew-resize touch-none items-center justify-center focus-visible:outline-none",
         )}
       >
         <span

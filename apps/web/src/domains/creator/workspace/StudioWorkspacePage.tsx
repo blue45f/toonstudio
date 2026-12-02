@@ -12,7 +12,6 @@ import {
   Plus,
   Search,
   Settings,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 
@@ -62,7 +61,7 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   const bt = useBilingual("StudioWorkspacePage");
   useDocumentTitle(
     surface === "hub"
-      ? bt("작품·소재 찾기", "Explore works & assets")
+      ? bt("둘러보기", "Explore")
       : surface === "team"
         ? bt("팀 작업", "Team workspace")
         : bt("내 작업 홈", "My workspace home"),
@@ -162,6 +161,14 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
   const activeId = surface === "home" ? "workspace-home" : surface === "team" ? "community" : "explore";
   const userName = session.data?.user.name;
   const canResume = Boolean(project && !library.error && !context.missing);
+  const homeMilestones = [
+    { id: "work", done: context.projects.length > 0, label: bt("작품 등록", "Work registered") },
+    { id: "character", done: Boolean(selectedCharacter), label: bt("캐릭터 연결", "Character linked") },
+    { id: "resume", done: canResume && Boolean(resume), label: bt("작업 재개 준비", "Resume ready") },
+  ] as const;
+  const completedMilestoneCount = homeMilestones.filter((item) => item.done).length;
+  const milestoneCircumference = 2 * Math.PI * 20;
+  const milestoneDashOffset = milestoneCircumference * (1 - completedMilestoneCount / homeMilestones.length);
 
   const workspaceHeader = (
     <header className="workspace-topbar">
@@ -258,7 +265,8 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
               </> : panel === "tools" ? <>
                 <Link href={links.assets}>{project ? bt("현재 작품 소재", "Work materials") : bt("소재 라이브러리", "Materials library")}</Link>
                 <Link href="/market">{bt("새 소재 찾기", "Discover materials")}</Link>
-                <Link href={personalStudioHref}>{bt("내 가상스튜디오 입장", "Enter my virtual studio")}</Link>
+                <Link href="/studio/space">{bt("내 가상스튜디오 입장", "Enter my virtual studio")}</Link>
+                <Link href="/onboarding/character?next=%2Fstudio%2Fspace">{selectedCharacter ? bt("가상 스튜디오 캐릭터 변경", "Change virtual studio character") : bt("캐릭터 선택 후 입장", "Choose character and enter")}</Link>
                 {project ? <Link href={links.space}>{bt("작품 협업 공간 입장", "Enter work collaboration space")}</Link> : null}
                 <Link href="/settings">{bt("테마·언어·환경 설정", "Theme, language and preferences")}</Link>
                 <button type="button" onClick={() => setPanel("help")}><HelpCircle size={20} aria-hidden="true" />{bt("도움말", "Help")}</button>
@@ -369,13 +377,60 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                     : bt("캐릭터 선택 필요", "Choose a character")}</span>
                 </div>
                 <div className="workspace-personal-studio-copy">
-                  <p className="workspace-eyebrow"><Sparkles size={14} aria-hidden="true" /> MY VIRTUAL STUDIO</p>
+                  <p className="workspace-eyebrow"><Compass size={14} aria-hidden="true" /> MY VIRTUAL STUDIO</p>
                   <h2 id="workspace-personal-studio-title">{selectedCharacter
                     ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
                     : bt("내 캐릭터부터 선택해 보세요", "Choose your character first")}</h2>
                   <p>{selectedCharacter
                     ? bt("내 캐릭터와 작품의 흔적이 이어지는 공간이에요. 준비되면 직접 들어가세요.", "Your character and creative work meet in this space. Enter when you are ready.")
                     : bt("캐릭터를 무작위로 정하지 않아요. 직접 고른 캐릭터로 홈과 가상스튜디오를 이어요.", "Connect home and the virtual studio with a character you choose, never a random assignment.")}</p>
+                  <div className="workspace-milestone-meter" data-testid="workspace-home-milestones">
+                    <svg
+                      className="workspace-milestone-ring"
+                      viewBox="0 0 52 52"
+                      width={48}
+                      height={48}
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="26" cy="26" r="20" fill="none" stroke="var(--color-line)" strokeWidth="4" />
+                      <circle
+                        cx="26"
+                        cy="26"
+                        r="20"
+                        fill="none"
+                        stroke="var(--color-accent)"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        strokeDasharray={milestoneCircumference}
+                        strokeDashoffset={milestoneDashOffset}
+                        transform="rotate(-90 26 26)"
+                      />
+                      <text
+                        x="26"
+                        y="30"
+                        textAnchor="middle"
+                        fill="var(--color-fg)"
+                        fontSize="12"
+                        fontWeight="700"
+                      >
+                        {completedMilestoneCount}/{homeMilestones.length}
+                      </text>
+                    </svg>
+                    <div className="workspace-milestone-detail">
+                      <span className="workspace-milestone-heading">
+                        {bt("작업실 준비 마일스톤", "Studio readiness milestones")}
+                      </span>
+                      <ul className="workspace-milestone-bars">
+                        {homeMilestones.map((item) => (
+                          <li key={item.id} data-done={item.done ? "true" : "false"}>
+                            <span className="workspace-milestone-bar" aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                   <div className="workspace-personal-studio-actions">
                     <Link className="workspace-primary" href={personalStudioHref}>{selectedCharacter
                       ? bt("내 스튜디오 입장", "Enter my studio")

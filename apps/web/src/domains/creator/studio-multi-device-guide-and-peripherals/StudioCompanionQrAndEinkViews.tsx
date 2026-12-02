@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Palette, SunMedium, CheckSquare } from "lucide-react";
 
 import { QR_PALETTE_OKLCH_SWATCHES } from "./multi-device-guide-catalog";
-import { QR_REMOTE_CHANNEL_NAME } from "./peripheral-url-and-qr";
+import { QR_REMOTE_CHANNEL_NAME } from "../companion/companion-hash-route";
 
 export function StudioCompanionQrPaletteView({
   sessionId,

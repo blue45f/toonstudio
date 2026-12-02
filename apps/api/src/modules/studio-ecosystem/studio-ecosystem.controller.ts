@@ -13,7 +13,7 @@ import {
   type PlazaPresenceAvailability,
 } from "./studio-ecosystem.service";
 
-@Controller("api/studio-ecosystem")
+@Controller("studio-ecosystem")
 export class StudioEcosystemController {
   constructor(
     @Inject(StudioEcosystemService)

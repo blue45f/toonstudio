@@ -80,7 +80,7 @@ export const COMMUNITY_SCOPE_ICONS: Readonly<Record<CommunityScope, LucideIcon>>
 export const COMMUNITY_SCOPE_LABEL_KEYS: Readonly<Record<CommunityScope, string>> = {
   title: defineBilingualText("communityScope", "labelTitle", "작품", "Works"),
   author: defineBilingualText("communityScope", "labelAuthor", "작가", "Creators"),
-  pencafe: defineBilingualText("communityScope", "labelPencafe", "펜카페", "Pencafe"),
+  pencafe: defineBilingualText("communityScope", "labelPencafe", "팬카페", "Fan cafe"),
   cafe: defineBilingualText("communityScope", "labelCafe", "회원 카페", "Member cafés"),
 };
 
@@ -120,7 +120,7 @@ export const COMMUNITY_SCOPE_DESCRIPTION_KEYS: Readonly<Record<CommunityScope, s
 export const COMMUNITY_SCOPE_DIRECTORY_LABEL_KEYS: Readonly<Record<CommunityScope, string>> = {
   title: defineBilingualText("communityScope", "directoryLabelTitle", "작품", "Works"),
   author: defineBilingualText("communityScope", "directoryLabelAuthor", "작가", "Creators"),
-  pencafe: defineBilingualText("communityScope", "directoryLabelPencafe", "펜카페", "Pencafe"),
+  pencafe: defineBilingualText("communityScope", "directoryLabelPencafe", "팬카페", "Fan cafe"),
   cafe: defineBilingualText("communityScope", "directoryLabelCafe", "회원 카페", "Member cafés"),
 };
 

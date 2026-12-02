@@ -5,6 +5,8 @@
  */
 :root {
   --motion-press: 110ms;
+  --motion-detent: 85ms;
+  --motion-bloom: 320ms;
   --motion-fast: 140ms;
   --motion-base: 200ms;
   --motion-gentle: 280ms;
@@ -101,9 +103,10 @@
   .rd-clarity-start:active:not(:disabled):not([aria-disabled="true"]),
   [role="tab"]:active:not(:disabled):not([aria-disabled="true"]),
   a.ink-arrow:active:not([aria-disabled="true"]),
+  [data-tactile]:active:not(:disabled):not([aria-disabled="true"]),
   :where(#main-content button:not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not([role="slider"]):not([data-no-press="true"])):active {
     scale: 0.975;
-    transition-duration: var(--motion-press);
+    transition-duration: var(--motion-detent);
   }
 
   /* core fx.css의 transform: scale(0.98) 및 레거시 규칙과 이중 축소되지 않도록 단일 scale 프레스로 통일한다. */
@@ -112,7 +115,7 @@
   .reference-dashboard .rd-clarity-actions > a.rd-clarity-start:active:not([aria-disabled="true"]) {
     scale: 0.975;
     transform: none;
-    transition-duration: var(--motion-press);
+    transition-duration: var(--motion-detent);
   }
 
   details > summary:active:not([aria-disabled="true"]) {
@@ -303,17 +306,19 @@
     }
   }
   /* ── 6. 컴포지터 잉크 리플 · 통합 3D 원근 틸트 · 브러시 밑줄 · 읽기 진행선 ── */
-  .fx-ripple {
+  .fx-ripple,
+  [data-tactile] {
     position: relative;
     isolation: isolate;
     overflow: hidden;
   }
 
-  .fx-ripple::before {
+  .fx-ripple::before,
+  [data-tactile]::before {
     content: "";
     position: absolute;
-    inset-block-start: var(--ripple-y, 50%);
-    inset-inline-start: var(--ripple-x, 50%);
+    inset-block-start: var(--ripple-y, var(--fx-origin-y, 50%));
+    inset-inline-start: var(--ripple-x, var(--fx-origin-x, 50%));
     inline-size: 145%;
     aspect-ratio: 1;
     border-radius: 999px;
@@ -324,17 +329,19 @@
       color-mix(in oklch, currentColor 8%, transparent) 48%,
       transparent 70%
     );
-    opacity: 0.26;
+    opacity: 0.24;
     transform: translate3d(-50%, -50%, 0) scale(0);
     transition: none;
   }
 
-  .fx-ripple[data-ripple-active="true"]::before {
+  .fx-ripple[data-ripple-active="true"]::before,
+  .fx-ripple[data-tactile-bloom="active"]::before,
+  [data-tactile][data-tactile-bloom="active"]::before {
     opacity: 0;
     transform: translate3d(-50%, -50%, 0) scale(1.85);
     transition:
-      transform 360ms var(--ease-out-expo),
-      opacity 360ms var(--ease-out-expo);
+      transform var(--motion-bloom) var(--ease-out-expo),
+      opacity var(--motion-bloom) var(--ease-out-expo);
   }
 
   .atelier-tilt-surface {
@@ -414,6 +421,7 @@
   .fx-lift,
   .fx-sheen,
   .fx-ripple,
+  [data-tactile],
   .atelier-tilt-surface,
   .ink-brush-link,
   .site-header__create,
@@ -461,6 +469,7 @@
 
   .fx-sheen::after,
   .fx-ripple::before,
+  [data-tactile]::before,
   .atelier-tilt-sheen,
   .ink-brush-link::after,
   .atelier-scroll-progress,
@@ -484,6 +493,7 @@
   .fx-lift,
   .fx-sheen,
   .fx-ripple,
+  [data-tactile],
   .atelier-tilt-surface,
   .ink-brush-link,
   .site-header__create,
@@ -539,6 +549,7 @@
   .rd-clarity-start
 )::after,
 :root[data-design-theme="contrast"] .fx-ripple::before,
+:root[data-design-theme="contrast"] [data-tactile]::before,
 :root[data-design-theme="contrast"] .atelier-tilt-sheen,
 :root[data-design-theme="contrast"] .atelier-scroll-progress {
   display: none !important;
@@ -557,6 +568,7 @@
   .fx-lift,
   .fx-sheen,
   .fx-ripple,
+  [data-tactile],
   .atelier-tilt-surface,
   .ink-brush-link,
   .site-header__create,
@@ -605,6 +617,7 @@
 
   .fx-sheen::after,
   .fx-ripple::before,
+  [data-tactile]::before,
   .atelier-tilt-sheen,
   .ink-brush-link::after,
   .atelier-scroll-progress,

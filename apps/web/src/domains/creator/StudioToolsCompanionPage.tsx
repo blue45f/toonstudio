@@ -5,7 +5,10 @@
 import { Eye, EyeOff, Focus, Images, Layers, ListChecks, LoaderCircle, Map, MonitorSmartphone, MonitorUp, Palette, RefreshCw } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation } from "react-router-dom";
-import { parseCompanionQueryAndHash } from "./studio-multi-device-guide-and-peripherals/peripheral-url-and-qr";
+import {
+  parseCompanionQueryAndHash,
+  resolveEffectiveCompanionHash,
+} from "./companion/companion-hash-route";
 import { StudioCompanionEinkReviewView, StudioCompanionQrPaletteView } from "./studio-multi-device-guide-and-peripherals/StudioCompanionQrAndEinkViews";
 
 import {
@@ -186,7 +189,8 @@ export interface StudioToolsCompanionPageProps {
 
 export function StudioToolsCompanionPage(props: StudioToolsCompanionPageProps = {}) {
   const location = useLocation();
-  const parsed = parseCompanionQueryAndHash(location.pathname, location.search, location.hash);
+  const effectiveHash = resolveEffectiveCompanionHash(location.hash);
+  const parsed = parseCompanionQueryAndHash(location.pathname, location.search, effectiveHash);
   if (parsed.isQrPaletteMode) return <StudioCompanionQrPaletteView sessionId={parsed.qrSessionId} />;
   if (parsed.isEinkRedlineMode) return <StudioCompanionEinkReviewView episode={parsed.einkEpisode} page={parsed.einkPage} />;
   return <StudioToolsCompanionConnectedShell {...props} effectiveSearch={parsed.searchWithHashFallback} />;

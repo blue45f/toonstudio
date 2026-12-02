@@ -33,6 +33,7 @@ import {
 
 export interface MultiDeviceTestPadCardProps {
   readonly spec: MultiDeviceGuideCardSpec;
+  readonly compactMobile?: boolean;
   readonly compatibility: DeviceBrowserCompatibility;
   readonly bindings: PeripheralActionMap;
   readonly activePresetId: PeripheralPresetId;
@@ -83,6 +84,7 @@ function badgeClassForStatus(compatibility: DeviceBrowserCompatibility): string 
 
 export function MultiDeviceTestPadCard({
   spec,
+  compactMobile = false,
   compatibility,
   bindings,
   activePresetId,
@@ -171,25 +173,34 @@ export function MultiDeviceTestPadCard({
       </header>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3">
-          <div className="rounded-xl border border-line bg-panel p-3.5">
-            <h3 className="text-xs font-bold text-fg">3단계 연결 방법</h3>
-            <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {spec.connectionStepsKo.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+        <details
+          open={!compactMobile}
+          data-device-guide-disclosure={spec.id}
+          className="rounded-xl border border-line bg-panel p-3.5"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+            <span>3단계 연결 방법 · 안 될 때 점검</span>
+            <span className="text-xs font-semibold text-fg-3">6개 항목</span>
+          </summary>
+          <div className="mt-3 space-y-3 border-t border-line pt-3">
+            <div>
+              <h3 className="text-xs font-bold text-fg">3단계 연결 방법</h3>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                {spec.connectionStepsKo.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </div>
+            <div className="rounded-lg border border-line bg-canvas p-3">
+              <h3 className="text-xs font-bold text-fg">안 될 때 3줄 점검</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                {spec.troubleshootingKo.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-
-          <div className="rounded-xl border border-line bg-canvas p-3.5">
-            <h3 className="text-xs font-bold text-fg">안 될 때 3줄 점검</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-              {spec.troubleshootingKo.map((tip) => (
-                <li key={tip}>{tip}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        </details>
 
         <div className="space-y-3 rounded-xl border border-line bg-panel p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -215,8 +226,8 @@ export function MultiDeviceTestPadCard({
                   <path d={qrPathD} className="fill-fg" />
                 </svg>
                 <div className="min-w-0 flex-1 space-y-1.5 text-xs text-fg-2">
-                  <p className="font-semibold text-fg tabular-nums">
-                    세션 {qrSession.sessionId} · {qrSession.ttlSeconds}초 자동 갱신
+                  <p className="font-semibold text-fg [word-break:keep-all]">
+                    QR 리모컨 활성 · {Math.max(1, Math.round(qrSession.ttlSeconds / 60))}분마다 자동 갱신
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <a
@@ -224,9 +235,10 @@ export function MultiDeviceTestPadCard({
                       target="_blank"
                       rel="noopener noreferrer"
                       data-testid="qr-pairing-url-link"
-                      className={`inline-flex min-h-11 max-w-full items-center truncate rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-accent underline underline-offset-2 hover:border-accent ${FOCUS_RING}`}
+                      title={qrSession.pairingUrl}
+                      className={`inline-flex min-h-11 max-w-full items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-accent underline underline-offset-2 hover:border-accent ${FOCUS_RING}`}
                     >
-                      {qrSession.pairingUrl}
+                      모바일 리모컨 열기
                     </a>
                     <button
                       type="button"
@@ -450,9 +462,16 @@ export function MultiDeviceTestPadCard({
             </div>
           ) : null}
 
-          <div className="space-y-2 border-t border-line pt-2.5">
-            <p className="text-xs font-semibold text-fg-3">실시간 단축키 매핑 (중복 시 자동 맞교환)</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+          <details
+            open={!compactMobile}
+            data-device-mapping-disclosure={spec.id}
+            className="border-t border-line pt-2.5"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-3 [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+              <span>실시간 단축키 매핑 (중복 시 자동 맞교환)</span>
+              <span className="tabular-nums">{spec.mappingSlots.length}개</span>
+            </summary>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {spec.mappingSlots.map((slot) => {
                 const selectId = `${uid}-${spec.id}-${slot.slotId}`;
                 return (
@@ -478,7 +497,7 @@ export function MultiDeviceTestPadCard({
                 );
               })}
             </div>
-          </div>
+          </details>
 
           <p className="text-xs text-fg-2 tabular-nums [word-break:keep-all]" aria-live="polite">
             최근 동작: {lastFeedbackKo}

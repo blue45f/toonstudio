@@ -225,14 +225,14 @@ export function FeaturesOverviewPage() {
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {facts.map((fact) => (
             <div key={fact.label} className="rounded-3xl border border-line bg-card/75 px-5 py-4">
-              <dd className="font-display text-2xl font-bold tracking-[-0.03em] text-fg sm:text-3xl">
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-[-0.03em] text-fg sm:text-3xl">
                 {fact.value}
               </dd>
-              <dt className="mt-1 text-xs leading-5 text-fg-3 sm:text-sm">{fact.label}</dt>
+              <dt className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">{fact.label}</dt>
             </div>
           ))}
         </dl>
-        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-3">
+        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
           <p>{snapshotNote}</p>
           <p>{copy.conditionsNote}</p>
         </div>
@@ -277,7 +277,7 @@ export function FeaturesOverviewPage() {
                 </p>
                 <Link
                   href={`/about/workflow?stage=${stage.id}`}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  className="fx-press mt-2 -mx-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-accent [word-break:keep-all] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {copy.workflowStageCta}
                   <ArrowRight size={13} aria-hidden="true" />
@@ -291,7 +291,7 @@ export function FeaturesOverviewPage() {
             </p>
             <Link
               href="/about/workflow"
-              className={buttonClass({ variant: "outline", size: "md", className: "mt-3 min-h-11 self-start" })}
+              className={buttonClass({ variant: "outline", size: "md", className: "fx-press mt-3 min-h-11 self-start [word-break:keep-all]" })}
             >
               {copy.workflowMore}
               <ArrowRight size={15} aria-hidden="true" />
@@ -305,7 +305,7 @@ export function FeaturesOverviewPage() {
           <a
             key={category.id}
             href={`#features-${category.id}`}
-            className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel/60 px-4 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="fx-press inline-flex min-h-11 items-center rounded-full border border-line bg-panel/70 px-4 text-sm font-semibold text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             {text(category.title)}
           </a>
@@ -340,17 +340,18 @@ export function FeaturesOverviewPage() {
                     muted
                     loop
                     playsInline
-                    preload="metadata"
+                    preload="none"
+                    poster="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
                     aria-hidden="true"
                     tabIndex={-1}
                     src={headerClip.src}
                     width={headerClip.width}
                     height={headerClip.height}
-                    className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
+                    className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35 motion-reduce:hidden"
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 -z-10 bg-gradient-to-r from-panel/85 via-panel/75 to-panel/50"
+                    className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/90 via-panel/80 to-panel/60"
                   />
                 </>
               ) : null}
@@ -363,19 +364,19 @@ export function FeaturesOverviewPage() {
                     <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">
                       {String(categoryIndex + 1).padStart(2, "0")}
                     </p>
-                    <h2 id={titleId} className="mt-1 font-display text-2xl font-bold tracking-[-0.035em] text-fg sm:text-3xl">
+                    <h2 id={titleId} className="mt-1 font-display text-2xl font-bold tracking-[-0.035em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-3xl">
                       {text(category.title)}
                     </h2>
-                    <p className="mt-2 text-sm leading-6 text-fg-3">{text(category.summary)}</p>
+                    <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{text(category.summary)}</p>
                   </div>
                 </div>
                 <span className="flex flex-col items-end gap-2">
-                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-3">
+                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold tabular-nums text-fg-2">
                     {category.items.length}
                     {copy.itemsUnit}
                   </span>
                   {headerClip ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-canvas/85 px-2.5 py-1 text-xs font-bold text-fg">
                       <Film size={13} aria-hidden="true" />
                       {copy.ambientBadge}
                     </span>
@@ -389,13 +390,13 @@ export function FeaturesOverviewPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group flex h-full min-h-[5.5rem] items-start gap-3 rounded-2xl border border-line bg-card/75 p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+                    className="fx-lift fx-press group flex h-full min-h-[5.5rem] items-start gap-3 rounded-2xl border border-line bg-card/85 p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
                   >
                     <span className="min-w-0 flex-1 pt-0.5">
-                      <strong className="block text-sm font-bold text-fg transition-colors group-hover:text-accent">
+                      <strong className="block text-sm font-bold text-fg [word-break:keep-all] transition-colors group-hover:text-accent">
                         {text(item.name)}
                       </strong>
-                      <span className="mt-1 block text-xs leading-5 text-fg-3">
+                      <span className="mt-1 block text-xs leading-5 text-fg-2 [word-break:keep-all]">
                         {text(item.description)}
                       </span>
                       <ConditionBadges
@@ -406,7 +407,7 @@ export function FeaturesOverviewPage() {
                     </span>
                     <ArrowRight
                       size={15}
-                      className="mt-1 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                      className="mt-1 shrink-0 text-fg-2 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                       aria-hidden="true"
                     />
                   </Link>
@@ -428,24 +429,25 @@ export function FeaturesOverviewPage() {
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="none"
+          poster="/brand/atelier-editorial/hero-sunlit-atelier.webp"
           aria-hidden="true"
           tabIndex={-1}
           src={FEATURES_AMBIENT_CLIP.src}
           width={FEATURES_AMBIENT_CLIP.width}
           height={FEATURES_AMBIENT_CLIP.height}
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35 motion-reduce:hidden"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-accent-soft/70 via-panel/70 to-panel/40"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-canvas/90 via-panel/80 to-panel/55"
         />
         <div className="relative">
-          <h2 id="features-overview-cta-title" className="font-display text-lg font-bold text-fg">
+          <h2 id="features-overview-cta-title" className="font-display text-lg font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
             {copy.ctaTitle}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{copy.ctaBody}</p>
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{copy.ctaBody}</p>
+          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-canvas/85 px-2.5 py-1 text-xs font-bold text-fg">
             <Film size={13} aria-hidden="true" />
             {copy.ambientBadge}
           </span>

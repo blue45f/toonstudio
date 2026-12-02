@@ -639,6 +639,23 @@ select:not([multiple]):not([size]):not([data-select-native]) {
   }
 }
 
+:root[data-design-theme="contrast"] .skeleton::after {
+  animation: none !important;
+  opacity: 0;
+}
+
+@media (forced-colors: active) {
+  .skeleton::after {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .skeleton-group {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
 /* 텍스트 밸런스/클램프 */
 @utility text-balance {
   text-wrap: balance;
@@ -659,14 +676,14 @@ select:not([multiple]):not([size]):not([data-select-native]) {
          "영구 투명" 빈 화면을 방지한다. */
       animation: reveal-rise linear forwards;
       animation-timeline: view();
-      animation-range: entry 5% entry 60%;
+      animation-range: entry 0% entry 25%;
     }
   }
 }
 @keyframes reveal-rise {
   from {
-    opacity: 0.001;
-    transform: translateY(14px);
+    opacity: 1;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -852,17 +869,27 @@ select:not([multiple]):not([size]):not([data-select-native]) {
 
 
 
-/* View Transitions 루트·공유 요소 표지 모프 전환 — 동작 줄이기·고대비 환경에서는 즉시 교체한다. */
+/* View Transitions 루트·공유 요소 표지 모프 및 방향성 컷 전환 — 동작 줄이기·고대비 환경에서는 즉시 교체한다. */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*) {
-    animation-duration: 280ms;
+    animation-duration: 340ms;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   ::view-transition-old(root) {
-    animation: nextgen-vt-fade-out 160ms ease-out;
+    animation: nextgen-vt-stage-out 230ms cubic-bezier(0.32, 0, 0.67, 0) both;
+    transform-origin: center top;
   }
   ::view-transition-new(root) {
-    animation: nextgen-vt-fade-in 200ms ease-in;
+    animation: nextgen-vt-stage-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center top;
+  }
+  :root[data-vt-direction="back"]::view-transition-old(root),
+  :root[data-vt-direction="pop"]::view-transition-old(root) {
+    animation: nextgen-vt-pop-out 220ms cubic-bezier(0.32, 0, 0.67, 0) both;
+  }
+  :root[data-vt-direction="back"]::view-transition-new(root),
+  :root[data-vt-direction="pop"]::view-transition-new(root) {
+    animation: nextgen-vt-pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -877,14 +904,48 @@ select:not([multiple]):not([size]):not([data-select-native]) {
 :root[data-design-theme="contrast"]::view-transition-new(root) {
   animation: none;
 }
-@keyframes nextgen-vt-fade-out {
+@keyframes nextgen-vt-stage-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
   to {
     opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.988);
+    filter: blur(1.5px);
   }
 }
-@keyframes nextgen-vt-fade-in {
+@keyframes nextgen-vt-stage-in {
   from {
     opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.992);
+    clip-path: inset(0 0 10px 0 round 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes nextgen-vt-pop-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scale(0.992);
+  }
+}
+@keyframes nextgen-vt-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

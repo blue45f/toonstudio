@@ -121,15 +121,18 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
 export function ProductionProjectPage({ surface }: { readonly surface: ProductionProjectSurface }) {
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
+  const isSampleAlias = projectId === "sample";
+  const effectiveProjectId = isSampleAlias ? "sample-project" : projectId;
   const actorId = useApp((state) => state.userId);
   const { ready: authReady } = useSession();
-  const project = useProductionProjectSession(projectId, actorId, productionDemoAdapter, { authReady });
+  const project = useProductionProjectSession(effectiveProjectId, actorId, productionDemoAdapter, { authReady });
   const [roleLens, setRoleLens] = usePreferredRoleLens("producer");
   const [divisionOsOpen, setDivisionOsOpen] = useState(false);
   const [globalPlazaOpen, setGlobalPlazaOpen] = useState(false);
   const bt = useBilingual("ProductionProjectPage");
 
   if (!projectId) return <Navigate to="/production" replace />;
+  if (isSampleAlias) return <Navigate to={`/production/projects/sample-project/${surface}`} replace />;
   if (project.loading) return <ProductionProjectLoading />;
   if (project.requiresSignIn) return <ProductionProjectSignIn />;
   if (project.error || !project.aggregate) {

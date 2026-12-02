@@ -598,7 +598,6 @@ export const StudioLayerNavigatorItemRow = memo(
                       ? `${item.label} 표시`
                       : `${item.label} 숨김`
                 }
-                title={hiddenByGroup ? "상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요" : undefined}
               >
                 {effectivelyHidden ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
@@ -627,13 +626,6 @@ export const StudioLayerNavigatorItemRow = memo(
                       : item.locked
                         ? `${item.label} 잠금 해제`
                         : `${item.label} 잠금`
-                }
-                title={
-                  peerBlocked
-                    ? (liveStatusLabel ?? "다른 참가자가 편집 중이에요")
-                    : lockedByGroup
-                      ? "상위 그룹이 잠겨 있어 그룹 잠금을 먼저 해제해야 해요"
-                      : undefined
                 }
               >
                 {effectivelyLocked || peerBlocked ? <Lock size={13} /> : <LockOpen size={13} />}

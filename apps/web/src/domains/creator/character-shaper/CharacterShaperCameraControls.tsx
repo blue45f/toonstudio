@@ -187,7 +187,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           )}
         >
           <SlidersHorizontal size={13} aria-hidden />
-          <span className="max-[360px]:sr-only">세부</span>
+          <span className="min-[361px]:hidden">세부</span>
           <span className="hidden min-[361px]:inline">세부 카메라</span>
         </button>
       ) : null}

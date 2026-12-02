@@ -16,6 +16,30 @@ export const BG3D_LIVE_INK_MODE_ENTRIES: ReadonlyArray<{ readonly id: LiveInkPre
   { id: "live-ink-only", ko: "선화 전용", en: "Live ink only" },
 ];
 
+export function computeBg3dRadialPieOrigin(
+  viewportEl: HTMLElement | null,
+): { readonly x: number; readonly y: number } {
+  if (typeof window === "undefined") return { x: 280, y: 260 };
+  const rect = viewportEl?.getBoundingClientRect();
+  const rawX = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const rawY = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight / 2;
+  const minX = 180;
+  const maxX = Math.max(minX, window.innerWidth - 180);
+  const minY = 200;
+  const maxY = Math.max(minY, window.innerHeight - 180);
+  return {
+    x: Math.round(Math.min(maxX, Math.max(minX, rawX))),
+    y: Math.round(Math.min(maxY, Math.max(minY, rawY))),
+  };
+}
+
+export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return Boolean(
+    el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable),
+  );
+}
+
 export function readCutHostMethod<TFn>(host: unknown, key: string): TFn | null {
   if (typeof host !== "object" || host === null) return null;
   const candidate = (host as Record<string, unknown>)[key];

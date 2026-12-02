@@ -176,9 +176,9 @@ export function StudioSubmissionPackagePanel({ projectId, locale, draftStorage, 
             </Button>
           </div>
         ) : workspace.state === null ? (
-          <div role="status" aria-busy="true" className="space-y-2 rounded-2xl border border-line bg-panel p-4">
-            <div aria-hidden="true" className="h-4 w-40 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-            <div aria-hidden="true" className="h-10 w-full animate-pulse rounded bg-raised motion-reduce:animate-none" />
+          <div role="status" aria-busy="true" className="skeleton-group space-y-2 rounded-2xl border border-line bg-panel p-4">
+            <div aria-hidden="true" className="skeleton h-4 w-40 rounded" />
+            <div aria-hidden="true" className="skeleton h-10 w-full rounded" />
             <p className="text-sm text-fg-2">{bt("캐릭터 시트를 불러오는 중…", "Loading character sheets…")}</p>
           </div>
         ) : (

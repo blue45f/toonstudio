@@ -394,7 +394,7 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
         || src === "/brand/atelier-editorial/studio-live-collab-desk.webp"
       ) {
         expect(
-          img.closest(".rd-clarity-art, .atelier-journey-art-frame"),
+          img.closest(".rd-clarity-art, .atelier-journey-art-frame, .hwow-curtain-stage"),
           src,
         ).not.toBeNull();
       } else if (src.startsWith("/brand/luminous-atelier-20261114/icon-")) {

@@ -29,10 +29,10 @@ vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
 });
 
 /**
- * 헤더 1차 메뉴 목적지 (2026-11-18 동선 재구성): 창작 여정 순서의 5개 축이다.
+ * 헤더 1차 메뉴 목적지 (2026-12-02 가상 스튜디오 승격): 창작 여정 순서의 6개 축이다.
  * 협업(/production)은 내 작업 패널의 "함께 만들기" 묶음으로 들어갔다.
  */
-const PRIMARY_ENTRY_HREFS = ["/studio", "/discover", "/market", "/learn", "/community"];
+const PRIMARY_ENTRY_HREFS = ["/studio", "/studio/space", "/discover", "/market", "/learn", "/community"];
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();

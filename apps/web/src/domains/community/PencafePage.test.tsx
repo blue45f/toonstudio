@@ -58,13 +58,13 @@ describe("PencafePage", () => {
   it("shares the public fan cafe with an encoded canonical route", async () => {
     renderPage("/pencafe/%EC%9B%B9%ED%88%B0%20%EC%97%B0%EA%B5%AC%ED%9A%8C");
 
-    expect(screen.getByRole("heading", { name: "웹툰 연구회 펜카페" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "웹툰 연구회 팬카페" })).toBeTruthy();
     const share = await screen.findByTestId("share-probe");
     expect(share.getAttribute("data-path"))
       .toBe("/pencafe/%EC%9B%B9%ED%88%B0%20%EC%97%B0%EA%B5%AC%ED%9A%8C");
-    expect(share.getAttribute("data-title")).toBe("웹툰 연구회 펜카페");
-    expect(share.getAttribute("data-label")).toBe("펜카페 공유");
-    expect(share.getAttribute("data-action-label")).toBe("펜카페 보기");
+    expect(share.getAttribute("data-title")).toBe("웹툰 연구회 팬카페");
+    expect(share.getAttribute("data-label")).toBe("팬카페 공유");
+    expect(share.getAttribute("data-action-label")).toBe("팬카페 보기");
   });
 
   it("shows a page-level error fallback with retry when the feed crashes", async () => {
@@ -74,7 +74,7 @@ describe("PencafePage", () => {
       renderPage("/pencafe/%EC%9B%B9%ED%88%B0%20%EC%97%B0%EA%B5%AC%ED%9A%8C");
 
       const alert = await screen.findByRole("alert");
-      expect(alert.textContent).toContain("펜카페 피드를 불러오지 못했어요.");
+      expect(alert.textContent).toContain("팬카페 피드를 불러오지 못했어요.");
       expect(screen.queryByTestId("fan-cafe-panel")).toBeNull();
 
       mocks.crashFeed = false;
@@ -152,7 +152,7 @@ describe("PencafePage", () => {
 });
 
 
-it("펜카페 피드는 공유·팬덤 도구 앞에 두고 기존 도구는 명시적으로 연다", () => {
+it("팬카페 피드는 공유·팬덤 도구 앞에 두고 기존 도구는 명시적으로 연다", () => {
   renderPage("/community/pencafe");
   const feed = screen.getByTestId("fan-cafe-panel");
   const tools = screen.getByTestId("pencafe-rea-watchparty-bar");

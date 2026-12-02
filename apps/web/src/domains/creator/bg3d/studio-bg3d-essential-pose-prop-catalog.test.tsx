@@ -77,9 +77,9 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
-  it("V11~V16 블렌더 정밀·뤼미에르 아틀리에를 포함한 147종 CC0 GLB와 기존 assets/3d 정본을 빠짐없이 등록한다", () => {
-    expect(STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG).toHaveLength(147);
-    expect(STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES).toHaveLength(13);
+  it("V11~V16 블렌더 정밀·뤼미에르 아틀리에와 Meshy V1을 포함한 149종 GLB 정본을 빠짐없이 등록한다", () => {
+    expect(STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG).toHaveLength(149);
+    expect(STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES).toHaveLength(14);
 
     const poses = listStudioBg3dEssentialAssetsByCategory("pose-3d");
     const essentialProps = listStudioBg3dEssentialAssetsByCategory("essential-prop-3d");
@@ -92,6 +92,7 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     const blenderPrecisionBgV14Props = listStudioBg3dEssentialAssetsByCategory("blender-precision-bg-v14-prop-3d");
     const blenderArtisanV15Props = listStudioBg3dEssentialAssetsByCategory("blender-artisan-v15-prop-3d");
     const blenderLumiereV16Props = listStudioBg3dEssentialAssetsByCategory("blender-lumiere-v16-prop-3d");
+    const meshyHeroV1Props = listStudioBg3dEssentialAssetsByCategory("meshy-hero-v1-prop-3d");
     const originalSceneProps = listStudioBg3dEssentialAssetsByCategory("original-scene-prop-3d");
     const originalHandWearProps = listStudioBg3dEssentialAssetsByCategory("original-hand-wear-prop-3d");
 
@@ -106,6 +107,7 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     expect(blenderPrecisionBgV14Props).toHaveLength(6);
     expect(blenderArtisanV15Props).toHaveLength(8);
     expect(blenderLumiereV16Props).toHaveLength(6);
+    expect(meshyHeroV1Props).toHaveLength(2);
     expect(originalSceneProps).toHaveLength(33);
     expect(originalHandWearProps).toHaveLength(35);
 
@@ -390,7 +392,7 @@ describe("studio-bg3d-essential-pose-prop-catalog & panels", () => {
     render(<StudioBg3dEssentialPosePropPanel onFile={onFile} />);
 
     expect(screen.getByText(/V11 상부배경 6종 · V12 히어로 4종 · V13 모델러 8종 · V14 정밀배경 6종 · V15 아티잔 8종 · V16 뤼미에르 6종/u)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /147종/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /149종/u })).toBeTruthy();
     fireEvent.click(screen.getByTestId("bg3d-essential-pose-prop-toggle"));
     expect(screen.getByTestId("bg3d-essential-item-pose-neutral-3d")).toBeTruthy();
     expect(screen.getByTestId("bg3d-essential-item-prop-desk")).toBeTruthy();

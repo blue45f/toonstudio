@@ -58,24 +58,24 @@ function bootstrapResult(state: unknown, pathname: string, dark: boolean, blocke
 }
 
 describe("appearance preferences and first paint", () => {
-  it("첫 방문은 오로라 스펙트럼이고 스튜디오는 사이트 테마를 상속한다", () => {
-    expect(DEFAULT_APPEARANCE).toEqual({ preference: "aurora", studioPreference: "inherit" });
+  it("첫 방문은 다크 잉크(dark)이고 스튜디오는 사이트 테마를 상속한다", () => {
+    expect(DEFAULT_APPEARANCE).toEqual({ preference: "dark", studioPreference: "inherit" });
     expect(html.match(/<meta name="theme-color"[^>]*>/gu)).toEqual([
-      `<meta name="theme-color" content="${getThemePreset("aurora").chrome}" />`,
+      `<meta name="theme-color" content="${getThemePreset("dark").chrome}" />`,
     ]);
   });
   it.each([null, "not-json", "{}", '{"state":null}', '{"state":false}', '{"state":{"preference":"invalid"}}'])(
-    "저장값 %s가 없거나 손상되어도 첫 화면과 런타임 모두 오로라 스펙트럼을 표시한다",
+    "저장값 %s가 없거나 손상되어도 첫 화면과 런타임 모두 다크 잉크를 표시한다",
     (serialized) => {
-      expect(parseAppearance(serialized)).toEqual({ preference: "aurora", studioPreference: "inherit" });
+      expect(parseAppearance(serialized)).toEqual({ preference: "dark", studioPreference: "inherit" });
       for (const [pathname, scope, source] of [["/", "site", "manual"], ["/studio/draft/guest", "studio", "inherit"]]) {
         for (const systemDark of [false, true]) {
           expect(bootstrapFromStorage(serialized, pathname, systemDark)).toMatchObject({
-            "data-design-theme": "aurora",
-            "data-theme": "light",
+            "data-design-theme": "dark",
+            "data-theme": "dark",
             "data-theme-scope": scope,
             "data-theme-source": source,
-            "theme-color": getThemePreset("aurora").chrome,
+            "theme-color": getThemePreset("dark").chrome,
           });
         }
       }
@@ -122,7 +122,7 @@ describe("appearance preferences and first paint", () => {
     expect(bootstrapResult({ preference: "light", studioPreference: "midnight" }, "/studio-guide", true)["data-design-theme"]).toBe("light");
   });
   it("boots safely with unavailable storage", () => {
-    expect(bootstrapResult(null, "/studio", true, true)["data-design-theme"]).toBe("aurora");
+    expect(bootstrapResult(null, "/studio", true, true)["data-design-theme"]).toBe("dark");
   });
   it("lets system appearance prioritize OS high contrast at first paint and runtime", () => {
     const state = { preference: "system", studioPreference: "inherit" } as const;
@@ -154,15 +154,23 @@ describe("palette text contrast", () => {
     ]))).toThrow(/변수 순환/u);
   });
 
-  it.each(THEME_PRESETS)("$id text and primary buttons meet 4.5:1", ({ id }) => {
+  it.each(THEME_PRESETS)("$id text, secondary accents and buttons meet 4.5:1 on surfaces and accent-soft/control-fill", ({ id }) => {
     const tokens = paletteTokens(id);
+    const accent = new Color(tokens.accent);
+    const accentAlpha = new Color(tokens["accent-soft"]).alpha;
+    const controlFill = new Color(tokens.panel).mix(new Color(tokens.fg), 0.08, { space: "oklch" });
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      for (const foreground of ["fg", "fg-2", "fg-3", "accent"]) {
-        expect(new Color(tokens[foreground]).contrast(new Color(tokens[surface]), "WCAG21"), `${id}: ${foreground}/${surface}`).toBeGreaterThanOrEqual(4.5);
+      const base = new Color(tokens[surface]);
+      const accentTinted = base.mix(accent, accentAlpha, { space: "srgb" });
+      for (const foreground of ["fg", "fg-2", "fg-3", "accent", "accent-2", "cool", "good", "warn", "bad"]) {
+        const fgColor = new Color(tokens[foreground]);
+        expect(fgColor.contrast(base, "WCAG21"), `${id}: ${foreground}/${surface}`).toBeGreaterThanOrEqual(4.5);
+        expect(fgColor.contrast(accentTinted, "WCAG21"), `${id}: ${foreground}/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
+        expect(fgColor.contrast(controlFill, "WCAG21"), `${id}: ${foreground}/control-fill`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    for (const accent of ["accent", "accent-2"]) {
-      expect(new Color(tokens["on-accent"]).contrast(new Color(tokens[accent]), "WCAG21"), `${id}: button ${accent}`).toBeGreaterThanOrEqual(4.5);
+    for (const accentName of ["accent", "accent-2"]) {
+      expect(new Color(tokens["on-accent"]).contrast(new Color(tokens[accentName]), "WCAG21"), `${id}: button ${accentName}`).toBeGreaterThanOrEqual(4.5);
     }
   });
   it.each(THEME_PRESETS)("$id semantic error text remains legible on tinted surfaces", ({ id }) => {
@@ -184,20 +192,30 @@ describe("palette text contrast", () => {
       expect(warning.contrast(tinted, "WCAG21"), `${id}: warn/${surface}+accent-soft`).toBeGreaterThanOrEqual(4.5);
     }
   });
-  it.each(THEME_PRESETS)("$id essential control boundaries meet 3:1", ({ id }) => {
+  it.each(THEME_PRESETS)("$id essential control boundaries and line-strong meet 3:1", ({ id }) => {
     const tokens = paletteTokens(id);
     const boundary = new Color(tokens.fg).mix(new Color(tokens.card), 0.45, { space: "oklch" });
+    const lineStrong = new Color(tokens["line-strong"]);
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      expect(boundary.contrast(new Color(tokens[surface]), "WCAG21"), `${id}: control/${surface}`).toBeGreaterThanOrEqual(3);
+      const bg = new Color(tokens[surface]);
+      expect(boundary.contrast(bg, "WCAG21"), `${id}: control/${surface}`).toBeGreaterThanOrEqual(3);
+      expect(lineStrong.contrast(bg, "WCAG21"), `${id}: line-strong/${surface}`).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it("keeps maximum-contrast text (>= 10:1 primary) and strong boundaries above 7:1", () => {
+  it("keeps maximum-contrast text (>= 10:1 primary) and strong boundaries above 10:1", () => {
     const tokens = paletteTokens("contrast");
+    const accent = new Color(tokens.accent);
+    const accentAlpha = new Color(tokens["accent-soft"]).alpha;
     for (const surface of ["canvas", "panel", "card", "raised"]) {
-      expect(new Color(tokens.fg).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["fg-3"]).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(10);
-      expect(new Color(tokens["line-strong"]).contrast(new Color(tokens[surface]), "WCAG21")).toBeGreaterThanOrEqual(10);
+      const bg = new Color(tokens[surface]);
+      const accentTinted = bg.mix(accent, accentAlpha, { space: "srgb" });
+      expect(new Color(tokens.fg).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
+      expect(new Color(tokens["fg-2"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
+      expect(new Color(tokens["fg-3"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
+      expect(new Color(tokens["line-strong"]).contrast(bg, "WCAG21")).toBeGreaterThanOrEqual(10);
+      expect(new Color(tokens.fg).contrast(accentTinted, "WCAG21")).toBeGreaterThanOrEqual(10);
+      expect(new Color(tokens["fg-2"]).contrast(accentTinted, "WCAG21")).toBeGreaterThanOrEqual(10);
     }
   });
 

@@ -102,7 +102,9 @@ function nonEmptyId(value: unknown): string | null {
  * Existing CRDT order wins when the stroke is already projected. Repeated existing or pending IDs
  * collapse to one final object; the last pending object is the authoritative completed geometry.
  */
-export function mergeStudioPendingStrokeElements<Element extends { id: string }>(
+export function mergeStudioPendingStrokeElements<
+  Element extends { id: string; groupId?: string },
+>(
   existingElements: readonly Element[],
   pendingStrokes: readonly Element[],
 ): Element[] {
@@ -132,7 +134,22 @@ export function mergeStudioPendingStrokeElements<Element extends { id: string }>
   for (const id of pendingOrder) {
     if (emitted.has(id)) continue;
     emitted.add(id);
-    merged.push(pendingById.get(id)!);
+    const stroke = pendingById.get(id)!;
+    const targetGroupId = nonEmptyId(stroke.groupId);
+    if (targetGroupId) {
+      let lastGroupIndex = -1;
+      for (let index = merged.length - 1; index >= 0; index -= 1) {
+        if (merged[index]?.groupId === targetGroupId) {
+          lastGroupIndex = index;
+          break;
+        }
+      }
+      if (lastGroupIndex >= 0) {
+        merged.splice(lastGroupIndex + 1, 0, stroke);
+        continue;
+      }
+    }
+    merged.push(stroke);
   }
   return merged;
 }

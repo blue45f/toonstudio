@@ -95,6 +95,42 @@
   box-shadow: var(--ig-shadow-md), var(--ig-specular);
 }
 
+.ig-topology {
+  background:
+    radial-gradient(64% 60% at 6% 50%, color-mix(in oklch, var(--ig-accent) 8%, transparent), transparent 65%),
+    var(--ig-card);
+}
+
+.ig-topology-node-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.ig-topology-node-btn:hover {
+  border-color: var(--ig-border-strong);
+  background: var(--ig-card);
+}
+
+.ig-topology-node-btn[aria-pressed="true"] {
+  border-color: var(--ig-accent);
+  background: var(--ig-accent-soft);
+}
+
+.ig-topology-node-btn:focus-visible {
+  outline: 2px solid var(--ig-accent);
+  outline-offset: 2px;
+}
+
 .ig-kpi {
   padding: 1rem 1.1rem;
   border-top: 3px solid var(--ig-kpi-accent, var(--ig-accent));

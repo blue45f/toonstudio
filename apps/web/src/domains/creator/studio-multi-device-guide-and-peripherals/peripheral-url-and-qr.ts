@@ -9,7 +9,14 @@
 
 import QRCode from "qrcode";
 
+import {
+  QR_REMOTE_CHANNEL_NAME,
+  parseCompanionQueryAndHash,
+  type ParsedCompanionHashAndQuery,
+} from "../companion/companion-hash-route";
 import type { StudioHardwareCommand, StudioHardwareToolId } from "../hardware-command-bus";
+
+export { QR_REMOTE_CHANNEL_NAME, parseCompanionQueryAndHash, type ParsedCompanionHashAndQuery };
 
 export const DEFAULT_TRUSTED_STUDIO_ORIGIN = "https://www.toonstudio.cloud";
 export const ALLOWED_STUDIO_HOSTS: ReadonlySet<string> = new Set([
@@ -20,7 +27,6 @@ const ALLOWED_DEV_LOCAL_HOSTNAMES: ReadonlySet<string> = new Set(["localhost", "
 
 export const QR_PAIRING_TTL_SECONDS = 30;
 export const QR_PAIRED_SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
-export const QR_REMOTE_CHANNEL_NAME = "toonstudio-hardware-remote-v1";
 
 /** 비유한(NaN/±Infinity) 입력을 하한(`min`)이 아닌 안전한 기본값(기본: 구간 내 0)으로 폴백하는 클램프. */
 export function clampFinite(
@@ -257,56 +263,4 @@ export function isQrPhonePairedSessionActive(
     nowMs >= session.pairedAtMs &&
     nowMs < session.pairedUntilMs
   );
-}
-
-export interface ParsedCompanionHashAndQuery {
-  readonly searchWithHashFallback: string;
-  readonly qrSessionId: string | null;
-  readonly isQrPaletteMode: boolean;
-  readonly isEinkRedlineMode: boolean;
-  readonly einkEpisode: string;
-  readonly einkPage: number;
-}
-
-export function parseCompanionQueryAndHash(
-  pathname: string,
-  search: string,
-  hash: string,
-): ParsedCompanionHashAndQuery {
-  const queryParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const hashRaw = hash.startsWith("#") ? hash.slice(1) : hash;
-  const hashParams = new URLSearchParams(hashRaw);
-
-  const merged = new URLSearchParams(queryParams);
-  for (const [key, value] of hashParams.entries()) {
-    if (!merged.has(key)) {
-      merged.set(key, value);
-    }
-  }
-  const mergedStr = merged.toString();
-
-  const rawMode = (hashParams.get("mode") ?? queryParams.get("mode") ?? "").trim();
-  const rawHashSession = (hashParams.get("session") ?? "").trim();
-  const rawQuerySession = (queryParams.get("session") ?? "").trim();
-  const candidateSession = rawHashSession || rawQuerySession || null;
-  const isQrSessionToken = candidateSession !== null && /^qr-[a-f0-9]{8,}$/iu.test(candidateSession);
-  const isQrPaletteMode = rawMode === "qr-palette" || (isQrSessionToken && !queryParams.has("view"));
-
-  const viewParam = queryParams.get("view") ?? "";
-  const isEinkRedlineMode =
-    viewParam === "eink-redline" ||
-    (pathname.endsWith("/companion/review") &&
-      queryParams.get("contrast") === "mono" &&
-      queryParams.get("motion") === "none");
-
-  const parsedPage = Number.parseInt(queryParams.get("page") ?? "1", 10);
-
-  return {
-    searchWithHashFallback: mergedStr ? `?${mergedStr}` : search,
-    qrSessionId: candidateSession,
-    isQrPaletteMode,
-    isEinkRedlineMode,
-    einkEpisode: (queryParams.get("episode") ?? "ep-01").slice(0, 48) || "ep-01",
-    einkPage: Number.isFinite(parsedPage) && parsedPage > 0 ? Math.min(999, parsedPage) : 1,
-  };
 }

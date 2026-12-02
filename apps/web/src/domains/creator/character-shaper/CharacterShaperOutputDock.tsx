@@ -9,8 +9,11 @@
  * On mobile the dock collapses to icon buttons (labels move into `aria-label`) plus a "더 보기"
  * sheet that carries the background and the two file exports.
  */
-import { Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush, Video } from "lucide-react";
+import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush, Video } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useInRouterContext, useNavigate } from "react-router-dom";
+
+import { writeCharacterShaperDockHandoff } from "../bg3d/studio-bg3d-character-handoff";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import "../studio-r3c04-status-i18n";
@@ -87,6 +90,37 @@ function safeFileStem(name: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 48) : "character";
 }
 
+function RouterBg3dNavigateButton({
+  className,
+  disabled,
+  label,
+  onPrepareHandoff,
+}: {
+  readonly className: string;
+  readonly disabled: boolean;
+  readonly label: string;
+  readonly onPrepareHandoff: () => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      data-character-dock-action="place-bg3d"
+      aria-label="3D 배경에 배치"
+      title="지금 조형한 캐릭터를 3D 배경 세트(/studio/bg3d) 바닥에 바로 배치해요"
+      onClick={() => {
+        onPrepareHandoff();
+        navigate("/studio/bg3d");
+      }}
+      className={className}
+    >
+      <Box size={16} aria-hidden />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 function timestamp(): string {
   const now = new Date();
   const pad = (value: number) => String(value).padStart(2, "0");
@@ -126,6 +160,7 @@ export function CharacterShaperOutputDock({
   projectFile,
 }: CharacterShaperOutputDockProps) {
   const t = useT();
+  const inRouter = useInRouterContext();
   const sheetId = useId();
   const aliveRef = useRef(true);
   const hostRef = useRef(h);
@@ -361,6 +396,32 @@ export function CharacterShaperOutputDock({
 
   const savePng = () => runExport("png");
   const exportPsd = () => runExport("psd");
+  const prepareBg3dHandoff = () => {
+    const handoff = writeCharacterShaperDockHandoff({ modelName });
+    setNotice({ tone: "good", text: `"${handoff.labelKo}" 캐릭터를 3D 배경 스테이지로 보낼 준비가 끝났어요.` });
+  };
+
+  const bg3dButton = (compactLabel: boolean): ReactNode => inRouter ? (
+    <RouterBg3dNavigateButton
+      disabled={!modelReady || capturing || exportBusy}
+      className={compactLabel ? ICON_BUTTON : BUTTON}
+      label={compactLabel ? "3D배경" : "3D 배경 배치"}
+      onPrepareHandoff={prepareBg3dHandoff}
+    />
+  ) : (
+    <button
+      type="button"
+      disabled={!modelReady || capturing || exportBusy}
+      data-character-dock-action="place-bg3d"
+      aria-label="3D 배경에 배치"
+      title="지금 조형한 캐릭터를 3D 배경 세트(/studio/bg3d) 바닥에 바로 배치해요"
+      onClick={prepareBg3dHandoff}
+      className={compactLabel ? ICON_BUTTON : BUTTON}
+    >
+      <Box size={16} aria-hidden />
+      <span>{compactLabel ? "3D배경" : "3D 배경 배치"}</span>
+    </button>
+  );
 
   const insert = () => {
     if (exportBlocked) return;
@@ -569,11 +630,13 @@ export function CharacterShaperOutputDock({
         ) : (
           fileTarget ? (
             <>
+              {bg3dButton(false)}
               {psdButton(false)}
               {pngButton(false, true)}
             </>
           ) : (
             <>
+              {bg3dButton(false)}
               {pngButton(false)}
               {psdButton(false)}
             </>

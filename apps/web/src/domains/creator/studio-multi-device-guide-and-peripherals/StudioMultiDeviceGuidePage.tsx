@@ -62,7 +62,9 @@ import {
   type QrPhonePairingSession,
   type SmartwatchDeadlineHapticTick,
 } from "./peripheral-bus-adapters";
+import { DeviceWorkflowTopologyBanner } from "./DeviceWorkflowTopologyBanner";
 import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
+import { matchesDeviceFocusGroup, type DeviceFocusGroup } from "./multi-device-guide-catalog";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
 export interface StudioMultiDeviceGuidePageProps {
@@ -106,6 +108,19 @@ export function StudioMultiDeviceGuidePage({
   const uid = useId();
   const inRouter = useInRouterContext();
   const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
+  const [compactMobile, setCompactMobile] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const sync = () => setCompactMobile(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
   const report = useMemo(
     () => probeBrowserHardwareCapabilities(probeEnvOverride),
     [probeEnvOverride],
@@ -163,6 +178,7 @@ export function StudioMultiDeviceGuidePage({
   const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState<SmartwatchDeadlineHapticTick | null>(() =>
     createSmartwatchDeadlineHapticTick(15, "주간 원고 마감"),
   );
+  const [deviceFocusGroup, setDeviceFocusGroup] = useState<DeviceFocusGroup>("all");
   const einkBucketRef = useRef(createEinkBandwidthTokenBucket({ initialNowMs: 0 }));
   const [einkPacket, setEinkPacket] = useState(() =>
     encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
@@ -473,7 +489,7 @@ export function StudioMultiDeviceGuidePage({
   };
 
   return (
-    <main className="min-h-screen bg-canvas py-6 text-fg">
+    <div className="min-h-screen bg-canvas py-6 text-fg">
       <Container className="space-y-4">
         <section
           aria-labelledby={`${uid}-hero-title`}
@@ -520,13 +536,17 @@ export function StudioMultiDeviceGuidePage({
             </div>
           </div>
 
-          <div className="mt-5 rounded-xl border border-line bg-panel p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <details
+            open={false}
+            data-devices-capability-disclosure="true"
+            className="mt-4 rounded-xl border border-line bg-panel p-4"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
               <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
               <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
                 브라우저 자동 감지: {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"}
               </span>
-            </div>
+            </summary>
 
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {report.capabilityList.map((cap) => (
@@ -547,22 +567,22 @@ export function StudioMultiDeviceGuidePage({
                 </div>
               ))}
             </div>
+          </details>
 
-            {report.safariLimitationNoticeKo ? (
-              <div
-                role="status"
-                data-safari-notice=""
-                className="mt-3 rounded-lg border border-line bg-warning-soft px-3.5 py-2.5 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
-              >
-                {report.safariLimitationNoticeKo}
-              </div>
-            ) : (
-              <p className="mt-3 text-xs text-fg-2 [word-break:keep-all]">
-                모든 브라우저 공용 기기 {report.universalDevicesCount}종(QR 폰 팔레트 · 풋 페달 · E-Ink 보드)과
-                고급 다이얼·워치 연결을 모두 지원합니다.
-              </p>
-            )}
-          </div>
+          {report.safariLimitationNoticeKo ? (
+            <div
+              role="status"
+              data-safari-notice=""
+              className="mt-3 rounded-lg border border-line bg-warning-soft px-3.5 py-2.5 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
+            >
+              {report.safariLimitationNoticeKo}
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-fg-2 [word-break:keep-all]">
+              모든 브라우저 공용 기기 {report.universalDevicesCount}종(QR 폰 팔레트 · 풋 페달 · E-Ink 보드)과
+              고급 다이얼·워치 연결을 모두 지원합니다.
+            </p>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
             {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
@@ -608,47 +628,32 @@ export function StudioMultiDeviceGuidePage({
           </div>
         </details>
 
-        <section aria-label="보조 기기 5종 연결 안내" className="grid gap-4 xl:grid-cols-2">
+        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={setDeviceFocusGroup} />
+
+        <section aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid gap-4 xl:grid-cols-2">
           {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
-            <MultiDeviceTestPadCard
-              key={spec.id}
-              spec={spec}
-              compatibility={report.deviceCompatibility[spec.id]}
-              bindings={bindings}
-              activePresetId={activePresetId}
-              litControlIds={litControlIds}
-              lastLatencyMs={lastLatencyMs}
-              lastFeedbackKo={cardFeedback[spec.id]}
-              qrSession={qrSession}
-              selectedSwatchCssOklch={selectedSwatchCssOklch}
-              lightRigSummaryKo={lightRigSummaryKo}
-              footPedalState={footPedalState}
-              midiCcValue={midiCcValue}
-              midiMappedSummaryKo={midiMappedSummaryKo}
-              gamepadStickOutput={gamepadStickOutput}
-              triggerDescriptor={triggerDescriptor}
-              watchDeadlineHaptic={watchDeadlineHaptic}
-              einkUrl={einkUrl}
-              einkPacket={einkPacket}
-              onApplyPreset={handleApplyPreset}
-              onChangeBinding={handleChangeBinding}
-              onRefreshQr={handleRefreshQr}
-              onTriggerQrSwatch={handleTriggerQrSwatch}
-              onNudgeQrLight={handleNudgeQrLight}
-              onVirtualPedalDown={handleVirtualPedalDown}
-              onVirtualPedalUp={handleVirtualPedalUp}
-              onForceReleaseClutches={handleForceReleaseClutches}
-              onVirtualMidiDialChange={handleVirtualMidiDialChange}
-              onVirtualStickTilt={handleVirtualStickTilt}
-              onVirtualWatchCrownTick={handleVirtualWatchCrownTick}
-              onVirtualWatchDeadlinePulse={handleVirtualWatchDeadlinePulse}
-              onRunEinkRedlineSample={handleRunEinkRedlineSample}
-            />
+            <div key={spec.id} hidden={!matchesDeviceFocusGroup(spec.id, deviceFocusGroup)}>
+              <MultiDeviceTestPadCard
+                spec={spec} compactMobile={compactMobile} compatibility={report.deviceCompatibility[spec.id]}
+                bindings={bindings} activePresetId={activePresetId} litControlIds={litControlIds}
+                lastLatencyMs={lastLatencyMs} lastFeedbackKo={cardFeedback[spec.id]} qrSession={qrSession}
+                selectedSwatchCssOklch={selectedSwatchCssOklch} lightRigSummaryKo={lightRigSummaryKo}
+                footPedalState={footPedalState} midiCcValue={midiCcValue} midiMappedSummaryKo={midiMappedSummaryKo}
+                gamepadStickOutput={gamepadStickOutput} triggerDescriptor={triggerDescriptor}
+                watchDeadlineHaptic={watchDeadlineHaptic} einkUrl={einkUrl} einkPacket={einkPacket}
+                onApplyPreset={handleApplyPreset} onChangeBinding={handleChangeBinding} onRefreshQr={handleRefreshQr}
+                onTriggerQrSwatch={handleTriggerQrSwatch} onNudgeQrLight={handleNudgeQrLight}
+                onVirtualPedalDown={handleVirtualPedalDown} onVirtualPedalUp={handleVirtualPedalUp}
+                onForceReleaseClutches={handleForceReleaseClutches} onVirtualMidiDialChange={handleVirtualMidiDialChange}
+                onVirtualStickTilt={handleVirtualStickTilt} onVirtualWatchCrownTick={handleVirtualWatchCrownTick}
+                onVirtualWatchDeadlinePulse={handleVirtualWatchDeadlinePulse} onRunEinkRedlineSample={handleRunEinkRedlineSample}
+              />
+            </div>
           ))}
         </section>
 
-        <VrmFaceLockPreviewDisclosure />
+        <VrmFaceLockPreviewDisclosure forceOpen={deviceFocusGroup === "vrm"} />
       </Container>
-    </main>
+    </div>
   );
 }

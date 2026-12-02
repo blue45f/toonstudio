@@ -473,11 +473,11 @@ export const SITE_ART_CARDS: Readonly<Record<SiteArtCardId, SiteArtCardSpec>> = 
       },
       {
         id: "workflow", previewCardId: "nb-showcase-premiere",
-        label: { ko: "펜카페·작가 소통", en: "Creator Pencafes" },
-        headline: { ko: "좋아하는 작가의 펜카페에 가입해 비하인드 설정과 연재 소식을 받아보세요", en: "Join creator pencafes for behind-the-scenes art notes and release updates" },
+        label: { ko: "팬카페·작가 소통", en: "Creator Fan Cafes" },
+        headline: { ko: "좋아하는 작가의 팬카페에 가입해 비하인드 설정과 연재 소식을 받아보세요", en: "Join creator fan cafes for behind-the-scenes art notes and release updates" },
         detail: { ko: "작품별 소통 공간에서 독자 팬아트와 후기를 나누며 창작자와 독자가 가까이 만나요.", en: "Connect readers and creators in dedicated series lounges with fan art and episode talks." },
         promptSeed: { ko: "AI 보조: 회차별 독자 응원 포인트와 피드백 키워드를 살펴 팬카페 소통과 다음 화 연출을 도와요", en: "AI Assist: Analyzes reader feedback keywords to support fan-cafe engagement and next-episode planning" },
-        ctaLabel: { ko: "펜카페 둘러보기", en: "Browse Pencafes" },
+        ctaLabel: { ko: "팬카페 둘러보기", en: "Browse Fan Cafes" },
         ctaHref: "/pencafe",
       },
       {

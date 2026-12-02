@@ -70,6 +70,7 @@ import {
   StudioVirtualSpaceWhiteboard,
   StudioWorkspaceInbox,
   StudioWorldPublicationPanel,
+  VirtualAtelierInteractiveStationsPanel,
   WorkSessionWorkspace,
 } from "./space-lazy-panels";
 import type { useVirtualSpaceYjsDoc } from "../crdt/studio-virtual-space-yjs-doc";
@@ -542,6 +543,14 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             onChange={preferences.selectExperiencePreference}
             onCapture={captureVirtualPhoto}
           />
+          <details className="my-2 rounded-xl border border-line bg-card/70 p-2.5 [word-break:keep-all]" data-studio-atelier-stations="true">
+            <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
+              {bt("아틀리에 6종 스테이션 · 바닥 발걸음 음향", "6 Atelier Stations · Floor Footstep Audio")}
+            </summary>
+            <div className="mt-2.5">
+              <VirtualAtelierInteractiveStationsPanel currentZoneId={locationZone.roomId} />
+            </div>
+          </details>
           <button type="button" className="space-link-row" onClick={() => setHelpOpen(true)}><CircleHelp size={17} aria-hidden />{bt("단축키 도움말 · 처음 안내 다시 보기", "Shortcuts · replay guide")}</button>
           <button type="button" className="space-link-row" onClick={returnToStartPosition}><LifeBuoy size={17} aria-hidden />{bt("시작 위치로 돌아가기", "Back to start position")}</button>
           {!personal ? (

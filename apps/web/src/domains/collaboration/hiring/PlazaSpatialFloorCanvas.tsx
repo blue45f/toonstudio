@@ -427,7 +427,7 @@ export function PlazaSpatialFloorCanvas({
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-2">
-          <div className="relative h-72 w-full select-none overflow-hidden rounded-xl border border-line bg-panel sm:h-80">
+          <div className="relative h-80 w-full select-none overflow-hidden rounded-xl border border-line bg-panel sm:h-96">
             {/* 클릭 이동·WASD/방향키 조작용 시맨틱 인터랙티브 바닥 레이어 */}
             <button
               type="button"
@@ -437,7 +437,7 @@ export function PlazaSpatialFloorCanvas({
               onKeyDown={handleFloorKeyDown}
               className="absolute inset-0 z-0 size-full cursor-crosshair bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
             />
-            {/* 6개 Calm Atelier 구역 그리드 */}
+            {/* 6개 Calm Atelier 구역 그리드 (상단 헤더 밴드 예약, 하단 바닥 영역에 아바타·부스 배치) */}
             <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-2 gap-1.5 p-2">
               {PLAZA_FLOOR_ZONES.map((zone) => {
                 const active = currentZone.id === zone.id;
@@ -445,85 +445,101 @@ export function PlazaSpatialFloorCanvas({
                   <div
                     key={zone.id}
                     data-zone-id={zone.id}
-                    className={`flex flex-col justify-between rounded-lg border p-2 transition-colors duration-150 motion-reduce:transition-none ${
+                    className={`flex flex-col justify-start rounded-lg border p-2 transition-colors duration-150 motion-reduce:transition-none ${
                       active
                         ? "border-accent/55 bg-accent-soft/45"
                         : "border-line/80 bg-card/75"
                     }`}
                   >
-                    <span className="text-[11px] font-semibold text-fg">
-                      {zone.shortLabelKo}
-                    </span>
-                    <span className="line-clamp-2 text-[10px] leading-[1.35] text-fg-3">
-                      {zone.descriptionKo}
-                    </span>
+                    <div className="border-b border-line/55 pb-1">
+                      <span className="block truncate text-[11px] font-semibold leading-tight text-fg">
+                        {zone.shortLabelKo}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10px] leading-[1.25] text-fg-3">
+                        {zone.descriptionKo}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
             </div>
 
-            {/* 근접 반경 링 */}
-            <div
-              aria-hidden="true"
-              data-testid="plaza-proximity-ring"
-              style={{
-                left: `${playerPos.x}%`,
-                top: `${playerPos.y}%`,
-                width: `${proximityRadius * 2}%`,
-                height: `${proximityRadius * 2}%`,
-              }}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-accent/60 bg-accent-soft/20 transition-[left,top,width,height] duration-150 motion-reduce:transition-none"
-            />
+            {(() => {
+              const mapVisualX = (x: number) => Math.min(90, Math.max(10, x));
+              const mapVisualY = (y: number) => {
+                // 각 구역 셀의 상단 헤더 밴드(~23%) 아래 바닥 영역으로 핀·말풍선·아바타를 안전하게 배치한다.
+                if (y < 50) return 26 + (Math.max(0, y) / 50) * 19;
+                return 76 + ((Math.min(100, y) - 50) / 50) * 18;
+              };
+              const playerVisualX = mapVisualX(playerPos.x);
+              const playerVisualY = mapVisualY(playerPos.y);
+              return (
+                <>
+                  {/* 근접 반경 링 */}
+                  <div
+                    aria-hidden="true"
+                    data-testid="plaza-proximity-ring"
+                    style={{
+                      left: `${playerVisualX}%`,
+                      top: `${playerVisualY}%`,
+                      width: `${proximityRadius * 2}%`,
+                      height: `${proximityRadius * 2}%`,
+                    }}
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-accent/60 bg-accent-soft/20 transition-[left,top,width,height] duration-150 motion-reduce:transition-none"
+                  />
 
-            {/* 예시 부스 아바타 핀 (예시 부스 명시) */}
-            {booths.map((booth) => (
-              <button
-                key={booth.avatar.id}
-                type="button"
-                data-testid={`plaza-booth-pin-${booth.avatar.id}`}
-                data-presence-kind="seed-showcase"
-                data-in-proximity={booth.inProximity ? "true" : "false"}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setPlayerPos({ x: booth.x, y: booth.y });
-                }}
-                style={{ left: `${booth.x}%`, top: `${booth.y}%` }}
-                className={`absolute flex min-h-8 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium shadow-sm transition-[background-color,border-color,transform] duration-150 motion-reduce:transition-none ${
-                  booth.inProximity
-                    ? "z-20 border-accent bg-accent text-on-accent"
-                    : "z-10 border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg"
-                }`}
-                title={`${booth.avatar.nickname} (${booth.geo?.cityLabelKo ?? "서울"} · 예시 부스)`}
-              >
-                <span className="max-w-20 truncate">{booth.avatar.nickname.split("_")[0]}</span>
-                <span className="rounded bg-black/15 px-1 text-[9px]">예시</span>
-              </button>
-            ))}
+                  {/* 예시 부스 아바타 핀 (예시 부스 명시) */}
+                  {booths.map((booth) => (
+                    <button
+                      key={booth.avatar.id}
+                      type="button"
+                      data-testid={`plaza-booth-pin-${booth.avatar.id}`}
+                      data-presence-kind="seed-showcase"
+                      data-in-proximity={booth.inProximity ? "true" : "false"}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setPlayerPos({ x: booth.x, y: booth.y });
+                      }}
+                      style={{ left: `${mapVisualX(booth.x)}%`, top: `${mapVisualY(booth.y)}%` }}
+                      className={`absolute flex min-h-8 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium shadow-sm transition-[background-color,border-color,transform] duration-150 motion-reduce:transition-none ${
+                        booth.inProximity
+                          ? "z-20 border-accent bg-accent text-on-accent"
+                          : "z-10 border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg"
+                      }`}
+                      title={`${booth.avatar.nickname} (${booth.geo?.cityLabelKo ?? "서울"} · 예시 부스)`}
+                    >
+                      <span className="max-w-20 truncate">{booth.avatar.nickname.split("_")[0]}</span>
+                      <span className="rounded bg-fg/15 px-1 text-[9px]">예시</span>
+                    </button>
+                  ))}
 
-            {/* 실시간 BroadcastChannel 동시 접속 탭 피어 */}
-            {livePeers.map((peer) => (
-              <div
-                key={peer.peerId}
-                data-testid={`plaza-live-peer-${peer.peerId}`}
-                data-presence-kind="live-peer"
-                style={{ left: `${peer.x}%`, top: `${peer.y}%` }}
-                className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-good bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good"
-              >
-                <span>{peer.nickname}</span>
-                <span className="text-[9px]">실시간 접속</span>
-              </div>
-            ))}
+                  {/* 실시간 BroadcastChannel 동시 접속 탭 피어 */}
+                  {livePeers.map((peer) => (
+                    <div
+                      key={peer.peerId}
+                      data-testid={`plaza-live-peer-${peer.peerId}`}
+                      data-presence-kind="live-peer"
+                      style={{ left: `${mapVisualX(peer.x)}%`, top: `${mapVisualY(peer.y)}%` }}
+                      className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-good bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good"
+                    >
+                      <span>{peer.nickname}</span>
+                      <span className="text-[9px]">실시간 접속</span>
+                    </div>
+                  ))}
 
-            {/* 내 플레이어 아바타 */}
-            <div
-              data-testid="plaza-player-avatar"
-              style={{ left: `${playerPos.x}%`, top: `${playerPos.y}%` }}
-              className="pointer-events-none absolute z-30 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-[left,top] duration-150 motion-reduce:transition-none"
-            >
-              <span className="rounded-full border-2 border-card bg-fg px-2 py-0.5 text-[10px] font-semibold text-canvas shadow">
-                나 · {currentZone.shortLabelKo}
-              </span>
-            </div>
+                  {/* 내 플레이어 아바타 */}
+                  <div
+                    data-testid="plaza-player-avatar"
+                    style={{ left: `${playerVisualX}%`, top: `${playerVisualY}%` }}
+                    className="pointer-events-none absolute z-30 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-[left,top] duration-150 motion-reduce:transition-none"
+                  >
+                    <span className="rounded-full border-2 border-card bg-fg px-2 py-0.5 text-[10px] font-semibold text-canvas shadow">
+                      나 · {currentZone.shortLabelKo}
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3">

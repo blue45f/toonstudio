@@ -534,4 +534,106 @@ describe("StudioLayerNavigator selection interaction", () => {
     expect(active.getAttribute("aria-pressed")).toBe("true");
     expect(active.className).toContain("border-accent/40");
   });
+
+  it("+ 새 레이어 및 아티스트 프리셋 버튼이 활성 그리기 대상 레이어 생성을 요청하고 중복 이름을 자동 구분한다", () => {
+    const onAction = vi.fn();
+    const existingLine = createLayerGroup("g-line", "선화");
+    render(
+      <StudioLayerNavigator
+        items={[]}
+        groups={[existingLine]}
+        selectedIds={[]}
+        pageKey="artist-quick-create"
+        localHiddenIds={new Set()}
+        onToggleLocalHidden={() => {}}
+        onSelectionChange={() => {}}
+        onAction={onAction}
+      />,
+    );
+
+    const quickCreateBtn = screen.getByRole("button", { name: "새 레이어" });
+    expect(quickCreateBtn.getAttribute("data-studio-layer-quick-create")).toBe("true");
+    fireEvent.click(quickCreateBtn);
+    expect(onAction).toHaveBeenLastCalledWith({
+      type: "create-group",
+      seedIds: [],
+      name: "레이어 2",
+      activateForDrawing: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "배경 레이어 추가" }));
+    expect(onAction).toHaveBeenLastCalledWith({
+      type: "create-group",
+      seedIds: [],
+      name: "배경",
+      activateForDrawing: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "선화 레이어 추가" }));
+    expect(onAction).toHaveBeenLastCalledWith({
+      type: "create-group",
+      seedIds: [],
+      name: "선화 2",
+      activateForDrawing: true,
+    });
+  });
+
+  it("그룹 헤더 클릭 시 그리기 대상(activate-group)을 전환하고 활성 배지와 획 개수를 표시한다", () => {
+    const onAction = vi.fn();
+    const bgGroup = createLayerGroup("g-bg", "배경");
+    const inkGroup = createLayerGroup("g-ink", "선화");
+    render(
+      <StudioLayerNavigator
+        items={[
+          { id: "stroke-1", type: "draw", label: "펜 획 1", zIndex: 0, groupId: inkGroup.id },
+          { id: "stroke-2", type: "draw", label: "펜 획 2", zIndex: 1, groupId: inkGroup.id },
+        ]}
+        groups={[bgGroup, inkGroup]}
+        selectedIds={[]}
+        activeGroupId={inkGroup.id}
+        pageKey="artist-active-target"
+        localHiddenIds={new Set()}
+        onToggleLocalHidden={() => {}}
+        onSelectionChange={() => {}}
+        onAction={onAction}
+      />,
+    );
+
+    const activeBadge = document.querySelector('[data-studio-layer-drawing-target-badge="true"]');
+    expect(activeBadge?.textContent).toBe("그리기 대상");
+    expect(row(/선화, 그룹/).textContent).toContain("획 2개");
+
+    fireEvent.click(row(/배경, 그룹/));
+    expect(onAction).toHaveBeenCalledWith({
+      type: "activate-group",
+      groupId: bgGroup.id,
+    });
+  });
+
+  it("검색 입력과 이름 변경 입력 안에서 Backspace·Delete를 눌러도 delete-items가 실행되지 않는다", () => {
+    const onAction = vi.fn();
+    render(
+      <StudioLayerNavigator
+        items={ITEMS}
+        groups={[]}
+        selectedIds={["front"]}
+        pageKey="input-delete-guard"
+        localHiddenIds={new Set()}
+        onToggleLocalHidden={() => {}}
+        onSelectionChange={() => {}}
+        onAction={onAction}
+      />,
+    );
+
+    const searchInput = screen.getByRole("searchbox", { name: "레이어 이름, 텍스트, 그룹 검색" });
+    fireEvent.keyDown(searchInput, { key: "Backspace" });
+    fireEvent.keyDown(searchInput, { key: "Delete" });
+    expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "delete-items" }));
+
+    fireEvent.doubleClick(row(/주인공 대사/));
+    const renameInput = screen.getByRole("textbox", { name: "레이어 이름 편집" });
+    fireEvent.keyDown(renameInput, { key: "Backspace" });
+    fireEvent.keyDown(renameInput, { key: "Delete" });
+    expect(onAction).not.toHaveBeenCalledWith(expect.objectContaining({ type: "delete-items" }));
+  });
 });

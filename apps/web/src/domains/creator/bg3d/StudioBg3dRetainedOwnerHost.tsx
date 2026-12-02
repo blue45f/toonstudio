@@ -56,7 +56,7 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
       aria-live="polite"
       aria-busy="true"
       data-testid="studio-bg3d-startup-gate"
-      className="fixed inset-0 z-[75] grid place-items-center overflow-hidden bg-[oklch(0.08_0.01_70/0.96)] p-3 text-fg backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[75] grid place-items-center max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden bg-[oklch(0.08_0.01_70/0.96)] p-3 text-fg backdrop-blur-md sm:p-5"
     >
       <div aria-hidden="true" className="absolute inset-4 grid grid-cols-[minmax(10rem,0.26fr)_minmax(0,1fr)_minmax(12rem,0.3fr)] gap-2 opacity-35 sm:inset-8 sm:gap-3">
         <div className="rounded-2xl border border-line bg-panel/70 p-3"><div className="h-7 rounded-lg bg-raised" /><div className="mt-3 h-12 rounded-xl bg-card" /><div className="mt-2 h-12 rounded-xl bg-card" /><div className="mt-2 h-12 rounded-xl bg-card" /></div>

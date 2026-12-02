@@ -354,4 +354,71 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(chandelierToggle);
     expect(chandelierToggle.getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("keeps inspector as a real grid/flex child (no display:contents), restores shaded-3d from live-ink-only, avoids HUD overlap, and centers Q pie menu on viewport", async () => {
+    render(
+      <MemoryRouter initialEntries={["/studio/bg3d"]}>
+        <StudioBg3dProfessionalWorkspace
+          scopeKey="project-a:pro-regression"
+          outliner={<div>장면 계층</div>}
+          viewport={<main data-testid="bg3d-orbit-viewport">뷰포트</main>}
+          inspector={<aside>속성</aside>}
+          captureSnapshot={{
+            sceneId: "classroom-01",
+            cameraId: "cam-hero",
+            stage: "live-ink",
+            widthPx: 1600,
+            heightPx: 2400,
+            inkPassRef: "blob:ink-pass-1",
+            shadedPassRef: "blob:shaded-pass-1",
+            inkLineWeightPx: 1.8,
+            assetIds: ["asset-classroom"],
+            capturedAt: "2026-11-20T03:00:00.000Z",
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    const inspectorWrap = document.querySelector<HTMLElement>('[data-bg3d-professional-inspector="true"]')!;
+    expect(inspectorWrap.className).not.toContain("contents");
+    expect(inspectorWrap.className).toContain("flex");
+
+    // split-wipe: shaded pass thumbnail positioned away from bottom HUD
+    fireEvent.click(screen.getByRole("button", { name: "선화 분할 비교" }));
+    const shadedThumb = await screen.findByTestId("studio-bg3d-shaded-pass-image");
+    expect(shadedThumb.className).toContain("top-14");
+    expect(shadedThumb.className).not.toContain("bottom-2");
+
+    // live-ink-only: return button positioned away from bottom HUD and returns to shaded-3d
+    fireEvent.click(screen.getByRole("button", { name: "선화 전용" }));
+    const returnBtn = screen.getByTestId("studio-bg3d-return-to-3d-btn");
+    expect(returnBtn.className).toContain("top-14");
+    expect(returnBtn.className).not.toContain("bottom-3");
+    const orbitViewportWrap = screen.getByTestId("bg3d-orbit-viewport").parentElement!;
+    expect(orbitViewportWrap.className).not.toContain("pointer-events-none");
+    fireEvent.click(returnBtn);
+    expect(
+      document.querySelector("[data-bg3d-professional-viewport='true']")?.getAttribute("data-bg3d-live-ink-mode"),
+    ).toBe("shaded-3d");
+
+    // Q pie menu computes center from viewport rect instead of hardcoded 280/260
+    const viewportHost = document.querySelector<HTMLElement>("[data-bg3d-professional-viewport='true']")!;
+    vi.spyOn(viewportHost, "getBoundingClientRect").mockReturnValue({
+      left: 200,
+      top: 100,
+      width: 800,
+      height: 600,
+      right: 1000,
+      bottom: 700,
+      x: 200,
+      y: 100,
+      toJSON: () => ({}),
+    });
+    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true });
+    fireEvent.keyDown(window, { key: "q" });
+    const pie = await screen.findByTestId("studio-3d-radial-pie-menu");
+    expect(pie.style.left).toBe("600px");
+    expect(pie.style.top).toBe("400px");
+  });
 });

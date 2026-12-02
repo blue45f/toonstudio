@@ -1159,7 +1159,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   onManage={(event) => openBrushManager(event.currentTarget)}
                 />
                 <div className="mb-2.5">
-                  <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-raised/40 motion-reduce:animate-none" aria-hidden />}>
+                  <Suspense fallback={<div className="skeleton skeleton-group h-24 rounded-xl" aria-hidden />}>
                     <div
                       data-studio-mobile-unified-brush-layout="true"
                       className="min-w-0 [&_[data-studio-brush-tray=true]]:min-w-0 [&_[data-studio-brush-tray=true]>[role=listbox]]:min-w-0 [&_[data-studio-brush-tray=true]>[role=listbox]]:flex-1"
@@ -1305,7 +1305,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   preserveCorners={preserveCorners}
                   onPreserveCornersChange={setPreserveCorners}
                 />
-                <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-raised/35 motion-reduce:animate-none" aria-hidden />}>
+                <Suspense fallback={<div className="skeleton skeleton-group h-48 rounded-xl" aria-hidden />}>
                   <StudioBrushStudio
                     density="touch"
                     brushId={brush}

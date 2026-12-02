@@ -36,6 +36,7 @@ import {
 } from "../studio-shared-3d-stage-collection";
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
   planStudioLayerFlattenVisible,
@@ -344,6 +345,7 @@ export function createStudioLayerOperations(
     if (activeGroupIdRef.current === groupId) {
       activeGroupIdRef.current = null;
       setActiveGroupId(null);
+      setStudioActiveDrawingGroupId(null);
     }
   }
   // 요소를 그룹에 넣기/빼기(연속성 유지). groupId=undefined면 그룹에서 제거.
@@ -609,29 +611,37 @@ export function createStudioLayerOperations(
       case "create-group": {
         if (masterEditMode) return;
         const seedIds = [...new Set(action.seedIds)].filter((id) => elementById.has(id));
-        if (
-          seedIds.some((id) => {
-            const element = elementById.get(id);
-            return element?.groupId !== undefined;
-          })
-        ) {
-          const message =
-            "기존 그룹이 포함된 선택이에요. 먼저 그룹을 해제한 뒤 새 그룹을 만들어 주세요.";
+        if (seedIds.some((id) => elementById.get(id)?.groupId !== undefined)) {
+          const message = "기존 그룹이 포함된 선택이에요. 먼저 그룹을 해제한 뒤 새 그룹을 만들어 주세요.";
           setError(message);
           announceDrawingShortcut(message);
           return;
         }
-        const group = createLayerGroup(uid(), `그룹 ${groups.length + 1}`);
+        const customName = typeof action.name === "string" ? action.name.trim().slice(0, 160) : "";
+        if (action.activateForDrawing && !markStudioDocumentChanged()) return;
+        const group = createLayerGroup(uid(), customName || `그룹 ${groups.length + 1}`);
         updateActivePage({
           groups: [...groups, group],
           elements: seedIds.length > 0 ? (groupItems(elements, seedIds, group.id) as El[]) : elements,
         });
-        if (seedIds.length > 0) {
-          applyGroupSelectionState({
-            ...selectionShapeForIds(seedIds),
-            activeGroupId: null,
-          });
+        if (action.activateForDrawing) {
+          activeGroupIdRef.current = group.id;
+          setActiveGroupId(group.id);
+          setStudioActiveDrawingGroupId(group.id);
+          announceDrawingShortcut(`${group.name} 그리기 대상`);
+        } else if (seedIds.length > 0) {
+          applyGroupSelectionState({ ...selectionShapeForIds(seedIds), activeGroupId: null });
+          setStudioActiveDrawingGroupId(null);
         }
+        return;
+      }
+      case "activate-group": {
+        if (masterEditMode) return;
+        const nextId = action.groupId && groups.some((g) => g.id === action.groupId && g.locked !== true)
+          ? action.groupId : null;
+        activeGroupIdRef.current = nextId;
+        setActiveGroupId(nextId);
+        setStudioActiveDrawingGroupId(nextId);
         return;
       }
       case "create-frame-folder": {
@@ -900,6 +910,7 @@ export function createStudioLayerOperations(
       // 다음 클릭이 "유령 그룹" 내부 선택처럼 동작한다.
       activeGroupIdRef.current = null;
       setActiveGroupId(null);
+      setStudioActiveDrawingGroupId(null);
     }
     if (selectedId && idSet.has(selectedId)) setSelectedId(null);
     setMarqueeIds((current) => current.filter((id) => !idSet.has(id)));

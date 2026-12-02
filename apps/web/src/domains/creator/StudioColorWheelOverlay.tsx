@@ -444,7 +444,7 @@ export function StudioColorWheelOverlay({
       </div>
 
       {/* 웹툰 전용 추천 팔레트 + 최근 사용 색상 */}
-      <div className="max-h-44 space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
+      <div className="max-h-[min(22rem,48dvh)] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
         {colors.length > 0 ? (
           <div>
             <p className="mb-1 text-xs font-medium text-fg-2">최근 사용 색상</p>

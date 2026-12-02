@@ -554,6 +554,10 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
     width: 100%;
     max-width: 31rem;
   }
+  [data-studio-beta-notice-host="true"][data-studio-beta-notice-surface="home"] [data-studio-beta-notice="true"][data-studio-beta-notice-expanded="false"] {
+    width: fit-content;
+    max-width: min(21rem, calc(100vw - 1.5rem - var(--site-float-column)));
+  }
   [data-beta-open-prompt="engaged"] [data-beta-open-header] {
     align-items: center;
     gap: 0.625rem;
@@ -622,7 +626,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   /* 스튜디오 베타 확인은 화면 맨 아래 줄을 쓰므로 같은 줄 오른쪽의 ⚙ 행(약 17rem)과 폭이 닿지 않게
      좁은 태블릿(768px)에서는 호스트 폭(100%) 기준으로 줄여 스크롤바 오버플로를 막는다. */
   [data-studio-beta-notice="true"] {
-    width: min(31rem, calc(100% - 19rem));
+    width: min(25rem, calc(100vw - 19rem));
   }
 }
 
@@ -663,6 +667,28 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   border-color: var(--color-control-border);
   background-color: var(--color-control-fill);
   color: var(--color-fg);
+}
+:root[data-design-theme] :where(select:not([multiple]):not([size])) {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 1.35;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem 2.15rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2378716c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.95rem 0.95rem;
+}
+:root[data-design-theme][dir="rtl"] :where(select:not([multiple]):not([size])) {
+  background-position: left 0.65rem center;
+}
+@media (forced-colors: active) {
+  :root[data-design-theme] :where(select:not([multiple]):not([size])) {
+    -webkit-appearance: auto;
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.75rem;
+  }
 }
 :root[data-design-theme] :where(
   input:not([type]),

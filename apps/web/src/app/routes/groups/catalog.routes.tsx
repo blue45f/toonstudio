@@ -1,29 +1,31 @@
 import { defineAppRoutes } from "../app-route-definition";
-
-import {
-  AuthorPage,
-  AuthorsPage,
-  CalendarPage,
-  ComparePage,
-  DiscoverHubPage,
-  ExplorePage,
-  GuidePage,
-  HomePage,
-  InsightsPage,
-  LibraryPage,
-  NewsPage,
-  RandomPage,
-  RankingPage,
-  RecommendPage,
-  SearchPage,
-  StudioCompetitorBenchmarkPage,
-  StudioInfraArchitecturePage,
-  TagsPage,
-  TitleDetailPage,
-  TitleReaderPage,
-  ToonStudioTechShowcasePage,
-} from "./catalog-route-pages";
 import { TitleEpisodesRedirect } from "./catalog-title-redirects";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const c = <T extends Record<string, unknown>, K extends keyof T>(loader: () => Promise<T>, k: K) =>
+  lazyRetry(() => loader().then((m) => ({ default: m[k] as React.ComponentType })), String(k));
+
+const HomePage = c(() => import("@/domains/marketing/UnifiedHomePage"), "UnifiedHomePage");
+const DiscoverHubPage = c(() => import("@/domains/catalog/DiscoverHubPage"), "DiscoverHubPage");
+const RankingPage = c(() => import("@/domains/catalog/RankingPage"), "RankingPage");
+const SearchPage = c(() => import("@/domains/catalog/SearchPage"), "SearchPage");
+const RecommendPage = c(() => import("@/domains/catalog/RecommendPage"), "RecommendPage");
+const ExplorePage = c(() => import("@/domains/catalog/ExplorePage"), "ExplorePage");
+const CalendarPage = c(() => import("@/domains/catalog/CalendarPage"), "CalendarPage");
+const LibraryPage = c(() => import("@/domains/catalog/LibraryPage"), "LibraryPage");
+const ComparePage = c(() => import("@/domains/catalog/ComparePage"), "ComparePage");
+const StudioCompetitorBenchmarkPage = c(() => import("@/domains/showcase/StudioCompetitorBenchmarkPage"), "StudioCompetitorBenchmarkPage");
+const ToonStudioTechShowcasePage = c(() => import("@/domains/showcase/ToonStudioTechShowcasePage"), "ToonStudioTechShowcasePage");
+const StudioInfraArchitecturePage = c(() => import("@/domains/creator/public/studio-zero-overage-infra"), "StudioInfraArchitecturePage");
+const RandomPage = c(() => import("@/domains/catalog/RandomPage"), "RandomPage");
+const InsightsPage = c(() => import("@/domains/catalog/InsightsPage"), "InsightsPage");
+const TitleDetailPage = c(() => import("@/domains/catalog/TitleDetailPage"), "TitleDetailPage");
+const TitleReaderPage = c(() => import("@/domains/catalog/TitleReaderPage"), "TitleReaderPage");
+const AuthorPage = c(() => import("@/domains/catalog/AuthorPage"), "AuthorPage");
+const TagsPage = c(() => import("@/domains/catalog/TagsPage"), "TagsPage");
+const AuthorsPage = c(() => import("@/domains/catalog/AuthorsPage"), "AuthorsPage");
+const NewsPage = c(() => import("@/domains/catalog/NewsPage"), "NewsPage");
+const GuidePage = c(() => import("@/domains/catalog/GuidePage"), "GuidePage");
 
 export const catalogRoutes = defineAppRoutes([
   { id: "catalog-home", path: "/", element: <HomePage /> },
