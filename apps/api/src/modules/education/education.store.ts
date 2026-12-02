@@ -25,6 +25,7 @@ import {
   educationInstitutions,
   educationLessonPlans,
   educationLicenseLedger,
+  educationPortfolioExports,
   educationSubmissions,
 } from "../../platform/database/schema/education.schema";
 import { isAdminUser } from "../../server/app-config";
@@ -40,6 +41,8 @@ import type {
   EducationInstitutionStatus,
   EducationLessonPlanDocument,
   EducationLicenseStatus,
+  EducationPortfolioExportKind,
+  EducationPortfolioExportStatus,
   EducationRubricGrade,
   EducationRubricScoreMap,
   EducationSubmissionStatus,
@@ -196,6 +199,25 @@ export interface EducationCanvasFeedbackDeliveryRecord {
   readonly updatedAt: Date;
 }
 
+export interface EducationPortfolioExportRecord {
+  readonly id: string;
+  readonly classId: string;
+  readonly studentId: string | null;
+  readonly requestedBy: string;
+  readonly kind: EducationPortfolioExportKind;
+  readonly assignmentIds: readonly string[] | null;
+  readonly fromWeek: number | null;
+  readonly toWeek: number | null;
+  readonly status: EducationPortfolioExportStatus;
+  readonly fileSha256: string | null;
+  readonly fileSizeBytes: number | null;
+  readonly fileBytes: Uint8Array | null;
+  readonly error: string;
+  readonly expiresAt: Date | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
 export type Stamped<T> = Omit<T, "createdAt" | "updatedAt"> & { id: string };
 
 export interface EducationStore {
@@ -330,6 +352,20 @@ export interface EducationStore {
   listCanvasDeliveriesBySubmission(
     submissionId: string,
   ): Promise<EducationCanvasFeedbackDeliveryRecord[]>;
+
+  createPortfolioExport(
+    record: Stamped<EducationPortfolioExportRecord>,
+  ): Promise<EducationPortfolioExportRecord>;
+  getPortfolioExport(
+    id: string,
+  ): Promise<EducationPortfolioExportRecord | null>;
+  listPortfolioExportsByClass(
+    classId: string,
+  ): Promise<EducationPortfolioExportRecord[]>;
+  updatePortfolioExport(
+    id: string,
+    patch: Partial<EducationPortfolioExportRecord>,
+  ): Promise<EducationPortfolioExportRecord | null>;
 }
 
 export const dbEducationStore: EducationStore = {
@@ -691,6 +727,39 @@ export const dbEducationStore: EducationStore = {
       .from(educationCanvasFeedbackDeliveries)
       .where(eq(educationCanvasFeedbackDeliveries.submissionId, submissionId))
       .orderBy(desc(educationCanvasFeedbackDeliveries.createdAt));
+  },
+
+  async createPortfolioExport(record) {
+    const now = new Date();
+    const [row] = await db
+      .insert(educationPortfolioExports)
+      .values({ ...record, createdAt: now, updatedAt: now })
+      .returning();
+    if (!row) throw new Error("education_portfolio_export_create_failed");
+    return row;
+  },
+  async getPortfolioExport(id) {
+    const [row] = await db
+      .select()
+      .from(educationPortfolioExports)
+      .where(eq(educationPortfolioExports.id, id))
+      .limit(1);
+    return row ?? null;
+  },
+  async listPortfolioExportsByClass(classId) {
+    return db
+      .select()
+      .from(educationPortfolioExports)
+      .where(eq(educationPortfolioExports.classId, classId))
+      .orderBy(desc(educationPortfolioExports.createdAt));
+  },
+  async updatePortfolioExport(id, patch) {
+    const [row] = await db
+      .update(educationPortfolioExports)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(educationPortfolioExports.id, id))
+      .returning();
+    return row ?? null;
   },
 };
 

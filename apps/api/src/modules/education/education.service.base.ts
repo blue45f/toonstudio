@@ -32,6 +32,7 @@ import {
   type EducationInstitutionRecord,
   type EducationLessonPlanRecord,
   type EducationLicenseLedgerRecord,
+  type EducationPortfolioExportRecord,
   type EducationStore,
   type EducationSubmissionRecord,
 } from "./education.store";
@@ -159,6 +160,25 @@ export interface EducationLicenseView {
   readonly note: string;
   readonly recordedBy: string;
   readonly recordedAt: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+/** 포트폴리오 내보내기 작업 보기. 파일 본문(fileBytes)은 절대 내보내지 않는다. */
+export interface EducationPortfolioExportView {
+  readonly id: string;
+  readonly classId: string;
+  readonly studentId: string | null;
+  readonly requestedBy: string;
+  readonly kind: string;
+  readonly assignmentIds: readonly string[] | null;
+  readonly fromWeek: number | null;
+  readonly toWeek: number | null;
+  readonly status: string;
+  readonly fileSha256: string | null;
+  readonly fileSizeBytes: number | null;
+  readonly error: string;
+  readonly expiresAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -318,6 +338,28 @@ export abstract class EducationServiceBase {
       note: row.note,
       recordedBy: row.recordedBy,
       recordedAt: toIso(row.recordedAt),
+      createdAt: toIso(row.createdAt),
+      updatedAt: toIso(row.updatedAt),
+    };
+  }
+
+  protected toPortfolioExportView(
+    row: EducationPortfolioExportRecord,
+  ): EducationPortfolioExportView {
+    return {
+      id: row.id,
+      classId: row.classId,
+      studentId: row.studentId,
+      requestedBy: row.requestedBy,
+      kind: row.kind,
+      assignmentIds: row.assignmentIds,
+      fromWeek: row.fromWeek,
+      toWeek: row.toWeek,
+      status: row.status,
+      fileSha256: row.fileSha256,
+      fileSizeBytes: row.fileSizeBytes,
+      error: row.error,
+      expiresAt: toNullableIso(row.expiresAt),
       createdAt: toIso(row.createdAt),
       updatedAt: toIso(row.updatedAt),
     };

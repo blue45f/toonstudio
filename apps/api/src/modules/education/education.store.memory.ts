@@ -16,6 +16,7 @@ import type {
   EducationInstitutionRecord,
   EducationLessonPlanRecord,
   EducationLicenseLedgerRecord,
+  EducationPortfolioExportRecord,
   EducationStore,
   EducationSubmissionRecord,
   Stamped,
@@ -35,6 +36,7 @@ export class InMemoryEducationStore implements EducationStore {
   private licenses = new Map<string, EducationLicenseLedgerRecord>();
   private canvasConnections = new Map<string, EducationCanvasConnectionRecord>();
   private canvasDeliveries = new Map<string, EducationCanvasFeedbackDeliveryRecord>();
+  private portfolioExports = new Map<string, EducationPortfolioExportRecord>();
 
   async createInstitution(record: Stamped<EducationInstitutionRecord>) {
     const now = new Date();
@@ -340,5 +342,35 @@ export class InMemoryEducationStore implements EducationStore {
     return [...this.canvasDeliveries.values()]
       .filter((row) => row.submissionId === submissionId)
       .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
+  }
+
+  async createPortfolioExport(
+    record: Stamped<EducationPortfolioExportRecord>,
+  ) {
+    const now = new Date();
+    const row = { ...record, createdAt: now, updatedAt: now };
+    this.portfolioExports.set(row.id, row);
+    return row;
+  }
+
+  async getPortfolioExport(id: string) {
+    return this.portfolioExports.get(id) ?? null;
+  }
+
+  async listPortfolioExportsByClass(classId: string) {
+    return [...this.portfolioExports.values()]
+      .filter((row) => row.classId === classId)
+      .sort((a, b) => b.createdAt.valueOf() - a.createdAt.valueOf());
+  }
+
+  async updatePortfolioExport(
+    id: string,
+    patch: Partial<EducationPortfolioExportRecord>,
+  ) {
+    const existing = this.portfolioExports.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, updatedAt: new Date() };
+    this.portfolioExports.set(id, updated);
+    return updated;
   }
 }
