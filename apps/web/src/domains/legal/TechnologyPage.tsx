@@ -39,6 +39,7 @@ import {
   EngineeringStatusBadge,
   EngineeringTechNav,
 } from "./technology/EngineeringStoryUi";
+import { HardwareAccelerationEvidenceSection } from "./technology/HardwareAccelerationEvidenceSection";
 import { RoleWorkflowVisualizerSection } from "./technology/RoleWorkflowVisualizerSection";
 import { TechnologyStackShowcase } from "./technology/TechnologyStackShowcase";
 import { TechnologyVisualGalleryStrip } from "./technology/TechnologyVisualGalleryStrip";
@@ -270,6 +271,7 @@ export function TechnologyPage() {
       </div>
 
       <RoleWorkflowVisualizerSection className="mt-12 sm:mt-14" />
+      <HardwareAccelerationEvidenceSection className="mt-10 sm:mt-12" />
 
       <TechnologyInteractiveShowcaseSection className="mt-10 sm:mt-12" />
       <TechnologyVisualGalleryStrip className="mt-10 sm:mt-12" />

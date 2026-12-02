@@ -51,6 +51,7 @@ export function StudioFieldDeviceGuardCard({
   onObservedPsdSave,
 }: StudioFieldDeviceGuardCardProps): ReactElement {
   const [guardReport, setGuardReport] = useState<FieldDeviceGuardReport | null>(null);
+  const [qualityFirstOverride, setQualityFirstOverride] = useState<boolean>(false);
   const [watchHandle, setWatchHandle] = useState<LocalPsdFolderWatcherHandle | null>(null);
   const [watchEvents, setWatchEvents] = useState<readonly LocalPsdWatchChangeEvent[]>([]);
   const [watchStatusKo, setWatchStatusKo] = useState<string | null>(null);
@@ -140,9 +141,26 @@ export function StudioFieldDeviceGuardCard({
         </span>
       </div>
 
-      <p data-testid="device-guard-headline" className="text-xs leading-5 text-fg-2">
-        {activePolicy.headlineKo}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p data-testid="device-guard-headline" className="text-xs leading-5 text-fg-2">
+          {qualityFirstOverride
+            ? "최대 품질 우선 모드가 켜져 있어요. 발열·배터리 절감 축소를 끄고 5패스 툰 셰이더·고해상도 출력을 우선 유지하며, OS 메모리 강제 종료(OOM) 직전 안전선만 보호해요."
+            : activePolicy.headlineKo}
+        </p>
+        <button
+          type="button"
+          data-testid="device-guard-quality-first-toggle"
+          aria-pressed={qualityFirstOverride}
+          onClick={() => setQualityFirstOverride((prev) => !prev)}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            qualityFirstOverride
+              ? "border-accent bg-accent text-on-accent"
+              : "border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg"
+          }`}
+        >
+          {qualityFirstOverride ? "최대 품질 우선 ON" : "최대 품질 우선 켜기"}
+        </button>
+      </div>
 
       {/* 3단계 기기 적응형 정책 카드 */}
       <div className="grid gap-2.5 lg:grid-cols-3">
