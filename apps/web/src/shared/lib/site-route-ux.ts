@@ -92,6 +92,11 @@ const PURPOSE_DEFAULTS: Record<SiteRoutePurpose, Omit<SiteRouteUxContract, "cano
 
 export const SITE_ROUTE_UX_OVERRIDES: readonly SiteRouteUxOverride[] = [
   {
+    ...PURPOSE_DEFAULTS.trust,
+    matches: family("/auth"),
+    pagePurpose: text("로그인과 계정 설정을 진행해요.", "Sign in or manage your account."),
+  },
+  {
     matches: exact("/offline"),
     pagePurpose: text("연결 상태와 기기에 보관된 콘텐츠를 확인해요.", "Check the connection status and content stored on this device."),
     primaryAction: text("연결·기기 작업 확인", "Check connection and on-device work"),

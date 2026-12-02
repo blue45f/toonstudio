@@ -23,9 +23,9 @@ interface EntryDestination {
 
 const WITHOUT_SIGN_IN: readonly EntryDestination[] = [
   {
-    href: "/studio/new",
+    href: "/studio/new?lane=blank",
     icon: Palette,
-    title: ["새 작품 만들기", "Start a new work"],
+    title: ["바로 그리기", "Start drawing"],
     description: ["캔버스를 열고 이 기기에 저장하며 그려요.", "Open a canvas and save on this device."],
     cta: ["시작하기", "Start"],
   },

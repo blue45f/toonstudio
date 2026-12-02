@@ -262,7 +262,7 @@ export function StudioModeProjectCreatePage() {
     ? projectStartPointFromOnboarding(selection.startingPoint)
     : startPoint;
   const editorEntry = !structuredWebtoon && (entryLane === "blank" || entryLane === "template");
-  const directEditor = editorEntry && (lane === "blank" || lane === "template") && effectiveStartPoint !== "files";
+  const directEditor = !structuredWebtoon && (lane === "blank" || lane === "template") && effectiveStartPoint !== "files";
   const titleReady = title.trim().length > 0;
   const targetTitle = auxiliary
     ? bt(auxiliary.titleKo, auxiliary.titleEn)
@@ -335,7 +335,7 @@ export function StudioModeProjectCreatePage() {
   function chooseStartPoint(next: StudioCreateStartChoice) {
     setActiveQuickPresetId(null);
     if (next === "editor") {
-      syncStartPointSelection("idea", supportsProductionPlan, entryLane);
+      syncStartPointSelection("idea", supportsProductionPlan, entryLane === "template" ? "template" : "blank");
     } else {
       syncStartPointSelection(next);
     }
@@ -768,7 +768,7 @@ export function StudioModeProjectCreatePage() {
                 description={bt("단일 작업실은 선택한 도구와 첫 문서를 준비해요.", "A standalone workspace prepares its tools and first document.")}>
                 <p className="mt-3 text-base font-semibold text-fg">{targetTitle}</p>
               </FormStepSection>
-            ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} onStartPoint={chooseStartPoint} />}
+            ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} allowEditor={!structuredWebtoon} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary
             targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
             titleReady={titleReady} sizeReady={sizeReady} structuredWebtoon={structuredWebtoon}

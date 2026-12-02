@@ -137,6 +137,22 @@ describe("새 프로젝트의 필수 선택·주 행동·추가 설정 위계", 
     const { container } = renderCreate(entry);
     expect(required<HTMLElement>(container, "[data-studio-create-next-step]").textContent).toMatch(expected);
   });
+  it("기본 진입에서도 기획을 거치지 않고 첫 원고를 열 수 있다", async () => {
+    const { container } = renderCreate();
+    goStep(3);
+    const editor = screen.getByRole("button", { name: /편집기에서 바로 시작|Start in the editor/u });
+    fireEvent.click(editor);
+    expect(editor.getAttribute("aria-pressed")).toBe("true");
+    expect(required<HTMLElement>(container, "[data-studio-create-next-step]").textContent).toMatch(/편집기|editor/u);
+    fireEvent.click(startButton(container));
+    await waitFor(() => expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\//u));
+    const projects = readStudioProjectLibrary(window.localStorage).projects;
+    expect(projects).toHaveLength(1);
+    const [project] = projects;
+    if (!project) throw new Error("새 프로젝트가 저장되지 않았습니다.");
+    expect(readStudioProjectDocuments(window.localStorage, project.id).documents).toHaveLength(1);
+  });
+
   it("상세 설정을 마치면 생성하지 않고 하나뿐인 시작 버튼으로 초점을 돌린다", () => {
     const { container } = renderCreate();
     advanced(container).open = true;

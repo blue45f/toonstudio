@@ -50,6 +50,14 @@ describe("site route UX contracts", () => {
     }
   });
 
+  it("uses the account contract instead of the discovery contract for login", () => {
+    const auth = resolveSiteRouteUxContract("/auth/login?next=%2Fstudio");
+    expect(auth.primaryAction).toBeNull();
+    expect(auth.contextLevel).toBe("global");
+    expect(auth.recoveryPolicy).toBe("none");
+    expect(auth.pagePurpose).not.toBe(resolveSiteRouteUxContract("/discover").pagePurpose);
+  });
+
   it("supports the scene assistant on mobile without hiding review workflows", () => {
     expect(resolveSiteRouteUxContract("/studio/bg3d").mobilePolicy).toBe("full");
     expect(resolveSiteRouteUxContract("/studio/publish").mobilePolicy).toBe("review");
