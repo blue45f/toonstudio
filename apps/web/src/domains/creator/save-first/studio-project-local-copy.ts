@@ -60,7 +60,8 @@ export async function copyStudioProjectWithLocalWorkspace(
   sourceId: string,
   options: StudioProjectLocalCopyOptions,
 ) {
-  const { storage, authUserId = null, reader } = options;
+  const { storage, authUserId = null, reader, signal } = options;
+  signal?.throwIfAborted();
   const projects = readStudioProjectLibrary(storage).projects;
   const source = projects.find((project) => project.id === sourceId);
   if (source?.status !== "active") throw new Error("복제할 진행 중인 작업을 찾을 수 없어요.");
@@ -71,6 +72,15 @@ export async function copyStudioProjectWithLocalWorkspace(
     readStudioProjectDocuments(storage, project.id).documents.some(({ id }) => sourceDocumentIds.has(id)))) {
     throw new Error("다른 프로젝트와 원고 ID가 겹쳐 복제할 수 없어요.");
   }
+  const profile = readStudioSaveProfiles(storage).profiles[source.id];
+  const usesRemoteStorage = profile?.bindings.some((binding) => (
+    binding.provider !== "browser" && binding.provider !== "local-file"
+  ));
+  if (authUserId && (!profile || usesRemoteStorage ||
+      profile.accessMode !== "owner-only" || profile.distributionState !== "none" ||
+      (source.definition?.collaboration ?? "solo") !== "solo")) {
+    throw new Error("이 기기에 없는 원고 또는 공유·클라우드 작업은 복제할 수 없어요.");
+  }
   // 프로젝트 ID로 공유하던 레거시 키는 문서 소유권이 모호하므로 원고 복제에서 읽지 않는다.
   const snapshots = await collectStudioProjectWorkspaceSnapshots({
     storage, projectId: source.id, documents,
@@ -78,10 +88,11 @@ export async function copyStudioProjectWithLocalWorkspace(
     // 로그인한 계정 키를 사용하는 호출에도 로그아웃/게스트 원고를 읽지 않는다.
     allowGuestFallback: false, requireReadableSource: true,
   }, reader);
-  const profile = readStudioSaveProfiles(storage).profiles[source.id];
-  const usesRemoteStorage = profile?.bindings.some((binding) => (
-    binding.provider !== "browser" && binding.provider !== "local-file"
-  ));
+  signal?.throwIfAborted();
+  if (authUserId && (documents.length === 0 || snapshots.length !== documents.length ||
+      snapshots.some(({ authority }) => authority !== "opfs-journal" && authority !== "sqlite-fallback"))) {
+    throw new Error("이 기기에 없는 원고는 복제할 수 없어요. 모든 원고를 기기에 저장한 후 다시 시도해 주세요.");
+  }
   if (usesRemoteStorage && (snapshots.length === 0 || snapshots.length < documents.length)) {
     throw new Error("이 기기에 없는 원고는 복제할 수 없어요. 원고를 열어 기기에 저장한 후 다시 시도해 주세요.");
   }

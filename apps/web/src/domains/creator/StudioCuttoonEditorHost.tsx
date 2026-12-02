@@ -1,3 +1,4 @@
+import { useStudioMobileSheetTransition } from "./studio-cuttoon-editor/runtime/useStudioMobileSheetTransition";
 import { enterStudioSelectionTransform } from "./studio-transform-entry";
 import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
 import "./studio-host-status-i18n";
@@ -2924,7 +2925,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [mobileKeyboardInset, setMobileKeyboardInset] = useState(0);
   useEffect(() => runStudioMobileKeyboardInsetEffect(isMobile, setMobileKeyboardInset), [isMobile]);
   // 모바일에서 열려 있는 바텀시트(페이지 / 속성 / 빠른 브러시 / 브러시 관리). null=캔버스 전체.
-  const [mobileSheet, setMobileSheet] = useState<StudioMobileSheet>(null);
+  const { mobileSheet, setMobileSheet, scheduleMobileSheet, cancelPendingMobileSheet } = useStudioMobileSheetTransition(
+    JSON.stringify([isMobile, currentWorkspaceOwnerScope, workId, remixId, studioRoute.documentId, studioRoute.draftId, currentPageId])
+  );
   // 속성 시트는 모바일에서 닫을 때 성능을 위해 언마운트한다. 높이 상태는 오케스트레이터가
   // 소유해야 다시 열어도 사용자가 마지막으로 고른 스냅 단계와 다음 제스처가 이어진다.
   const [mobileInspectorSnap, setMobileInspectorSnap] =
@@ -3076,28 +3079,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     route: StudioInspectorRoute,
     mobileSheetTarget: StudioMobileSheet | null = isMobile ? "props" : null
   ) {
-    if (mobileSheetTarget === "props") {
-      mobileInspectorSelectionReturnFocusRef.current =
-        document.activeElement instanceof HTMLElement
-        && document.activeElement.matches(
-          '[data-studio-selection-properties-trigger="true"]'
-        );
-    }
+    const returnToSelection = document.activeElement instanceof HTMLElement
+      && document.activeElement.matches('[data-studio-selection-properties-trigger="true"]');
     selectInspectorRoute(route);
     setRightPanelOpenWithOverride(true);
     if (mobileSheetTarget !== null) {
-      // 모바일에서 인스펙터를 열 때, route 전환과 시트 오픈이 같은 프레임에 겹치면 첫 렌더의 모션 상태를
-      // 검사 단계에서 포착할 수 있다. 1~2프레임 미루어 실제 배치가 안정된 뒤 시트를 붙이면
-      // 시작 오프셋(핸들/포커스 타겟) 검증이 안정적으로 통과한다.
-      if (globalThis.requestAnimationFrame) {
-        globalThis.requestAnimationFrame(() => {
-          globalThis.requestAnimationFrame?.(() => {
-            setMobileSheet(mobileSheetTarget);
-          });
-        });
-      } else {
-        setTimeout(() => setMobileSheet(mobileSheetTarget), 0);
-      }
+      scheduleMobileSheet(mobileSheetTarget, () => {
+        if (mobileSheetTarget === "props") mobileInspectorSelectionReturnFocusRef.current = returnToSelection;
+      });
     }
   }
   // 데스크톱으로 넘어가면 열린 바텀시트를 닫아 다시 모바일로 줄였을 때 시트가 떠 있지 않게 한다.
@@ -3106,7 +3095,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setMobileSheet(null);
       setQuickActionsOpen(false);
     }
-  }, [isMobile]);
+  }, [isMobile, setMobileSheet]);
   const modalMobileSheet =
     isMobile && mobileSheet !== "draw" ? mobileSheet : null;
   const modalMobileSheetRef =
@@ -17379,6 +17368,7 @@ const puppetWarpArmed =
       : { tool: "select" as const };
     const toolChanged = tool !== next.tool || (next.tool === "draw" && drawModeRef.current !== next.drawMode);
     if (source === "command" && toolChanged) {
+      cancelPendingMobileSheet();
       triggerStudioUiMicroFoleyIfLoaded("tool-switch");
     }
     return executeStudioPrimaryCanvasToolTransition(
@@ -19884,7 +19874,7 @@ function clearSelectionForEdit() {
     setColorWheelOpen(false);
     setQuickAccessPaletteOpen(false);
     setQuickActionsOpen(true);
-  }, []);
+  }, [setMobileSheet]);
 
   function openStudioQuickActionsAtCanvasPointer(): void {
     const stage = stageRef.current;
@@ -20357,6 +20347,7 @@ function clearSelectionForEdit() {
       return false;
     }
     // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
+    cancelPendingMobileSheet();
     studioProjectDocumentSessionRef.current = null;
     resetDocumentPreviews();
     // 히스토리에 새 페이지 상태를 추가해 JSON/복구 지점 복원도 ⌘Z 흐름과 충돌하지 않게 한다.

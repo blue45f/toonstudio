@@ -2,11 +2,12 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 import { useI18n } from "@/shared/lib/i18n";
 
+import * as projectCopy from "../save-first/studio-project-local-copy";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
 import { writeStudioExactResumeContext } from "../studio-exact-resume-context";
@@ -44,7 +45,7 @@ function show(content = true, route = "/studio") {
 }
 
 beforeEach(() => { window.localStorage.clear(); useI18n.setState({ lang: "ko" }); });
-afterEach(() => { cleanup(); window.localStorage.clear(); useI18n.setState({ lang: "ko" }); });
+afterEach(() => { cleanup(); window.localStorage.clear(); useI18n.setState({ lang: "ko" }); vi.restoreAllMocks(); });
 
 describe("개인 활동에 따른 작업 홈", () => {
   it("로그인 상태 확인 중에는 복제를 시도해도 기기에 새 기록을 쓰지 않는다", () => {
@@ -65,6 +66,7 @@ describe("개인 활동에 따른 작업 홈", () => {
 
   it("복제 재시도는 저장한 이전 콜백 대신 현재 로그인 준비 상태를 검사한다", async () => {
     const { project } = seedProject("auth-retry-copy", "재시도 원고");
+    const copy = vi.spyOn(projectCopy, "copyStudioProjectWithLocalWorkspace").mockRejectedValueOnce(new Error("기기 저장소 일시 실패"));
     const guest: SessionContextValue = { status: "unauthenticated", ready: true, data: null, update: async () => null };
     const showSession = (session: SessionContextValue) => <SessionContext.Provider value={session}>
       <MemoryRouter initialEntries={["/studio"]}><Harness content /></MemoryRouter>
@@ -74,13 +76,14 @@ describe("개인 활동에 따른 작업 홈", () => {
     if (!card) throw new Error("원본 프로젝트 카드가 없습니다.");
     fireEvent.click(within(card).getByText("작업 관리", { exact: true }));
     fireEvent.click(within(card).getByRole("button", { name: project.title + " 복제" }));
-    // 이 DOM 환경에는 OPFS/SQLite 권위가 없으므로 원고 복제가 실패하고 재시도 버튼이 나타납니다.
+    // 기기 저장 실패를 주입해 실행 환경의 OPFS/SQLite 유무와 상관없이 재시도 경로를 검증한다.
     await screen.findByRole("button", { name: "다시 시도" });
     rerender(showSession({ ...guest, ready: false }));
     const beforeRetry = Object.entries(window.localStorage).sort();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(screen.getByText("로그인 상태를 확인 중이에요. 잠시 후 다시 시도하세요.")).toBeTruthy();
     expect(Object.entries(window.localStorage).sort()).toEqual(beforeRetry);
+    expect(copy).toHaveBeenCalledTimes(1);
   });
 
   it("시딩된 예제만 있으면 새 작업을 우선하고 개인 최근 작업으로 오인시키지 않는다", () => {
