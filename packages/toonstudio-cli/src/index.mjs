@@ -32,6 +32,21 @@ import { initProject, PROJECT_TEMPLATES, runInitCommand } from "./commands/init.
 import { buildMcpConfig, MCP_CLIENTS, runMcpCommand } from "./commands/mcp.mjs";
 import { classifyLicense, evaluateRightsBom, runRightsCheckCommand } from "./commands/rights-check.mjs";
 import { analyzeSliceInput, planCutSafeSlices, PLATFORM_SPECS, runSliceCommand } from "./commands/slice.mjs";
+import {
+  BROWSER_DIRECT_BUDGET_BYTES,
+  BROWSER_DIRECT_BUDGET_MIB,
+  DEFAULT_MAX_CHUNK_MB,
+  buildLocalCompanionHandoff,
+  createStreamPack,
+  evaluateBrowserBudget,
+  inspectLargeAssetHeader,
+  parseGlbHeader,
+  parseLargeAssetHeaderFromBuffer,
+  parsePsdHeader,
+  parseSkpHeader,
+  planStreamChunks,
+  runStreamPackCommand,
+} from "./commands/stream-pack.mjs";
 import { inspectImageFileHeader, parseImageDimensionsFromBuffer } from "./image-header.mjs";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
@@ -52,6 +67,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   mcp                      Claude·Cursor·Antigravity·Blender/Tripo/Meshy MCP 설정 JSON 출력
   gpu-pair                 로컬 PC GPU·Ollama 점검, 페어링 링크 발급 및 루프백 브리지(--serve)
   companion                올인원 로컬 컴패니언(ISA·GPU·Ollama·MCP·Native Bridge) 진단 및 번들 설정 생성
+  stream-pack <파일>       초대형 3D(.skp/.glb)·장편 .psd/.psb 헤더 검사 및 로컬 스트리밍 분할 팩 생성
   doctor                   Node 런타임·프로젝트·Rights BOM·MCP·API 연결 종합 진단
 
 공통 옵션:
@@ -64,6 +80,7 @@ export const ROOT_HELP = `ToonStudio CLI v${CLI_VERSION} — 창작자·개발�
   toonstudio rights-check ./my-episode
   toonstudio mcp --client cursor --print-config
   toonstudio gpu-pair
+  toonstudio stream-pack ./assets/academy-hall.skp --max-chunk-mb 64 --out ./chunks
   toonstudio doctor --offline --json
 `;
 
@@ -112,6 +129,8 @@ export async function runCli(argv = [], options = {}) {
       return runGpuPairCommand(rest, io);
     case "companion":
       return runCompanionCommand(rest, io);
+    case "stream-pack":
+      return runStreamPackCommand(rest, io);
     case "doctor":
       return runDoctorCommand(rest, io);
     default:
@@ -146,4 +165,17 @@ export {
   runDoctorChecks,
   parseImageDimensionsFromBuffer,
   inspectImageFileHeader,
+  BROWSER_DIRECT_BUDGET_MIB,
+  BROWSER_DIRECT_BUDGET_BYTES,
+  DEFAULT_MAX_CHUNK_MB,
+  parseSkpHeader,
+  parseGlbHeader,
+  parsePsdHeader,
+  parseLargeAssetHeaderFromBuffer,
+  inspectLargeAssetHeader,
+  evaluateBrowserBudget,
+  planStreamChunks,
+  buildLocalCompanionHandoff,
+  createStreamPack,
+  runStreamPackCommand,
 };

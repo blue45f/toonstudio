@@ -4,7 +4,7 @@
  * (`check:studio-eager-graph`) 증가 없이 필요한 탭만 즉시 불러온다.
  */
 
-import { CalendarClock, Film, Globe2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarClock, FileSpreadsheet, Film, Globe2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { Suspense, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -51,12 +51,21 @@ const LazyStudioSerializationOpsAndDeliveryPanel = lazyRetry(
   "StudioSerializationOpsAndDeliveryPanel",
 );
 
+const LazyStudioFieldCompatibilityAndScriptPanel = lazyRetry(
+  () =>
+    import("./StudioFieldCompatibilityAndScriptPanel").then((m) => ({
+      default: m.StudioFieldCompatibilityAndScriptPanel,
+    })),
+  "StudioFieldCompatibilityAndScriptPanel",
+);
+
 export type StudioEcosystemWorkbenchTabId =
   | "cut-timeline-patch"
   | "ip-dealroom-worldview"
   | "production-safety-merch"
   | "org-worldview-3d"
-  | "serialization-ops-delivery";
+  | "serialization-ops-delivery"
+  | "field-compatibility-script";
 
 interface WorkbenchTabSpec {
   readonly id: StudioEcosystemWorkbenchTabId;
@@ -64,7 +73,7 @@ interface WorkbenchTabSpec {
   readonly labelEn: string;
   readonly summaryKo: string;
   readonly summaryEn: string;
-  readonly icon: "film" | "sparkles" | "shield" | "globe" | "calendar";
+  readonly icon: "film" | "sparkles" | "shield" | "globe" | "calendar" | "field";
 }
 
 const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
@@ -108,6 +117,14 @@ const WORKBENCH_TABS: readonly WorkbenchTabSpec[] = Object.freeze([
     summaryEn: "14-day buffer alerts, assistant bottlenecks, SHA-256 delivery QA",
     icon: "calendar",
   },
+  {
+    id: "field-compatibility-script",
+    labelKo: "현장 호환·대사표",
+    labelEn: "Field compat & script CSV",
+    summaryKo: "기기 성능 가드, 대사표 CSV/JSON 교환, 표준 PSD·.clip 검수, 대형 3D 분할 CLI",
+    summaryEn: "Device tier guard, dialogue CSV/JSON exchange, PSD handoff QA, large 3D stream CLI",
+    icon: "field",
+  },
 ]);
 
 function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] }): ReactElement {
@@ -122,6 +139,8 @@ function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] })
       return <Globe2 size={15} aria-hidden="true" />;
     case "calendar":
       return <CalendarClock size={15} aria-hidden="true" />;
+    case "field":
+      return <FileSpreadsheet size={15} aria-hidden="true" />;
   }
 }
 
@@ -172,6 +191,8 @@ export function StudioProductionEcosystemWorkbench({
         return <LazyStudioOrgWorldview3dPanel />;
       case "serialization-ops-delivery":
         return <LazyStudioSerializationOpsAndDeliveryPanel />;
+      case "field-compatibility-script":
+        return <LazyStudioFieldCompatibilityAndScriptPanel />;
     }
   };
 

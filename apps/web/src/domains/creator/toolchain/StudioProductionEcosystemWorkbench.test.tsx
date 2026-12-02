@@ -28,6 +28,7 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
       "제작 안전 · 굿즈 검수",
       "팀 3D 세계관 공유",
       "연재·납품·이슈",
+      "현장 호환·대사표",
     ]);
 
     // 1) 기본 탭: 컷 타임라인 · 부분 패치 (StudioDagTimelineAndCutPatchPanel)
@@ -58,10 +59,19 @@ describe("StudioProductionEcosystemWorkbench (4대 전문 작업대 지연 마�
     expect(opsPanel).toBeTruthy();
     expect(within(opsPanel).getByTestId("serialization-alert-badge")).toBeTruthy();
 
+    // 6) 현장 호환·대사표 (StudioFieldCompatibilityAndScriptPanel) 지연 마운트 검증
+    fireEvent.click(screen.getByTestId("ecosystem-workbench-tab-field-compatibility-script"));
+    const fieldPanel = await screen.findByTestId("studio-field-compatibility-script-panel");
+    expect(fieldPanel).toBeTruthy();
+    expect(within(fieldPanel).getByTestId("studio-field-device-guard-card")).toBeTruthy();
+    expect(within(fieldPanel).getByTestId("stream-pack-cli-command-output").textContent).toContain(
+      "npx toonstudio stream-pack",
+    );
+
     // 방향키(Home)로 첫 번째 탭으로 키보드 전환 가능
-    const fifthTab = screen.getByTestId("ecosystem-workbench-tab-serialization-ops-delivery");
-    fifthTab.focus();
-    fireEvent.keyDown(fifthTab, { key: "Home" });
+    const sixthTab = screen.getByTestId("ecosystem-workbench-tab-field-compatibility-script");
+    sixthTab.focus();
+    fireEvent.keyDown(sixthTab, { key: "Home" });
     expect(document.activeElement).toBe(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch"));
     expect(screen.getByTestId("ecosystem-workbench-tab-cut-timeline-patch").getAttribute("aria-selected")).toBe("true");
   });
