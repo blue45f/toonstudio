@@ -127,8 +127,8 @@ describe("필터 갤러리 · 전통 문양 계약", () => {
 
   it("등록부의 렌더 분류에서 파형 그라데이션 뒤·두 색 노이즈 앞에 있고 스택 작업량은 기본값에서 선언 cost, 삼잎·무작위 색에서 실측 배율이다", () => {
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
-    expect(render.slice(-4)).toEqual([
-      "render.wave-gradation", "render.traditional-pattern", "render.two-tone-noise", "render.suminagashi",
+    expect(render.slice(-5)).toEqual([
+      "render.wave-gradation", "render.traditional-pattern", "render.two-tone-noise", "render.suminagashi", "render.rain",
     ]);
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS)).toBe(effect.cost);

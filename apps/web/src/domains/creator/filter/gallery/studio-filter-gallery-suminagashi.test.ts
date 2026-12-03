@@ -79,7 +79,7 @@ function photo(width: number, height: number): StudioFilterGalleryImage {
 }
 
 describe("필터 갤러리 · 수미나가시 계약", () => {
-  it("정해진 id·분류·참조·매개변수를 갖고 등록부 렌더 분류 끝(두 색 노이즈 뒤)에 들어간다", () => {
+  it("정해진 id·분류·참조·매개변수를 갖고 등록부 렌더 분류 끝 쪽(두 색 노이즈 뒤·비 내리기 앞)에 들어간다", () => {
     expect(effect.id).toBe("render.suminagashi");
     expect(isStudioFilterGalleryEffectId(effect.id)).toBe(true);
     expect(effect.category).toBe("render");
@@ -90,7 +90,7 @@ describe("필터 갤러리 · 수미나가시 계약", () => {
       "swirlStrength", "swirlSize", "comb", "teeth", "combShift", "combAngle", "amount",
     ]);
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
-    expect(render.slice(-2)).toEqual(["render.two-tone-noise", "render.suminagashi"]);
+    expect(render.slice(-3)).toEqual(["render.two-tone-noise", "render.suminagashi", "render.rain"]);
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS) ?? registered.cost).toBe(effect.cost);
   });

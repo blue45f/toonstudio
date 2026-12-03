@@ -52,6 +52,7 @@ import { STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS } from "./studio-filter-galler
 import { STUDIO_FILTER_GALLERY_SKETCH_EFFECTS } from "./studio-filter-gallery-sketch";
 import { STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS } from "./studio-filter-gallery-spectral-pigment";
 import { STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS } from "./studio-filter-gallery-suminagashi";
+import { STUDIO_FILTER_GALLERY_RAIN_EFFECTS } from "./studio-filter-gallery-rain";
 import { STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS } from "./studio-filter-gallery-stylize";
 import { STUDIO_FILTER_GALLERY_TEXTURE_EFFECTS } from "./studio-filter-gallery-texture-stylize";
 import { STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS } from "./studio-filter-gallery-traditional-pattern";
@@ -108,6 +109,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS,
   STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS,
+  STUDIO_FILTER_GALLERY_RAIN_EFFECTS,
   STUDIO_FILTER_GALLERY_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,

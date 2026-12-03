@@ -69,7 +69,7 @@ describe("필터 갤러리 · 두 색 노이즈 계약", () => {
       "amount",
     ]);
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
-    expect(render.slice(-3)).toEqual(["render.traditional-pattern", "render.two-tone-noise", "render.suminagashi"]);
+    expect(render.slice(-4)).toEqual(["render.traditional-pattern", "render.two-tone-noise", "render.suminagashi", "render.rain"]);
   });
 
   it("작업량은 옥타브 수에 비례하고 기본값에서 선언 cost 와 같다", () => {
