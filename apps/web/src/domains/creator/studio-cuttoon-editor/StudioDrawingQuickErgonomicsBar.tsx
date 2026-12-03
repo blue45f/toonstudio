@@ -274,7 +274,9 @@ export function StudioDrawingQuickErgonomicsBar({
 
   useEffect(() => {
     const handleGlobalQuickWheelKey = (event: KeyboardEvent) => {
-      if (blocked || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      // 휠 단축키는 Q 하나다. Shift+Q는 빠른 액세스 팔레트 단축키라(studio-page-shortcut-dispatcher) 여기서 휠까지
+      // 열면 화면 전체를 덮는 휠 배경이 막 열린 빠른 액세스를 가려 누를 수 없게 된다. 다른 처리기가 이미 쓴 키도 넘긴다.
+      if (blocked || event.repeat || event.defaultPrevented || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key !== "q" && event.key !== "Q") return;
       const target = event.target instanceof HTMLElement ? event.target : null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;

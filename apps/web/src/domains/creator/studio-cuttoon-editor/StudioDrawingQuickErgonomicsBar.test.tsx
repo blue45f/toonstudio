@@ -295,6 +295,33 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(setZoom).toHaveBeenCalledWith(1);
   });
 
+  it("방사형 퀵 휠은 Q로만 열리고, 빠른 액세스 단축키 Shift+Q나 이미 처리된 Q에는 열리지 않는다", () => {
+    render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession()} />);
+    const wheelTrigger = screen.getByRole("button", { name: "퀵 휠" });
+    expect(wheelTrigger.getAttribute("aria-keyshortcuts")).toBe("Q");
+    expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
+
+    // Shift+Q는 빠른 액세스 팔레트 몫이다. 휠까지 열리면 휠 배경이 화면을 덮어 빠른 액세스를 누를 수 없다.
+    const shiftQ = new KeyboardEvent("keydown", { key: "Q", code: "KeyQ", shiftKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(shiftQ);
+    expect(shiftQ.defaultPrevented).toBe(false);
+    expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
+
+    // 앞선 처리기(퀵 마스크 등)가 이미 쓴 Q도 넘긴다. body에서 먼저 처리하고 window까지 올라오게 한다.
+    const claim = (event: Event) => event.preventDefault();
+    document.body.addEventListener("keydown", claim);
+    const claimedQ = new KeyboardEvent("keydown", { key: "q", code: "KeyQ", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(claimedQ);
+    document.body.removeEventListener("keydown", claim);
+    expect(claimedQ.defaultPrevented).toBe(true);
+    expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    expect(wheelTrigger.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(window, { key: "q", code: "KeyQ" });
+    expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("간단한 그리기 모드에서도 그리기 옵션 계약(draw-options·활성 브러시 알약·주 색 선택)을 노출해 첫 획 준비와 카탈로그 전환을 지원한다", () => {
     const toggleCatalog = vi.fn();
     const setColor = vi.fn();
