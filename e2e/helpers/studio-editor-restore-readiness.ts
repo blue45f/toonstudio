@@ -96,9 +96,12 @@ export async function waitForStudioPageRestored(page: Page, expectedPage: Record
   let layerPanelRequested = false;
   await restoreIfPrompted(page, async () => {
     const observed = await page.evaluate(readStudioPageReadiness);
-    // 간단 모드처럼 레이어 탐색기를 처음부터 띄우지 않는 화면에서는 레일의 레이어 버튼으로 한 번만 연다.
+    // 처음 닫혀 있는 레이어 탐색기는 현재 화면에서 보이는 실제 레이어 버튼으로 한 번만 연다.
     if (observed.length === 0 && !layerPanelRequested) {
-      const layers = page.getByRole("navigation", { name: "기본 그리기" }).getByRole("button", { name: "레이어", exact: true });
+      const headerLayers = page.locator('button[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
+      const layers = await headerLayers.isVisible()
+        ? headerLayers
+        : page.getByRole("navigation", { name: "기본 그리기" }).getByRole("button", { name: "레이어", exact: true });
       if (await layers.isVisible()) {
         layerPanelRequested = true;
         await layers.click();
