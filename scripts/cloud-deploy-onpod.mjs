@@ -22,6 +22,7 @@ import {
   redactSensitiveText,
   validateOnpodApiEnvMap,
 } from "./lib/deploy-auth-env.mjs";
+import { inspectAndApplyOnpodAdditiveMigrations } from "./onpod-additive-migrations.mjs";
 import { parseRenderCoreOrigin, verifyRenderCoreOrigin } from "./verify-render-core-origin.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
@@ -49,18 +50,24 @@ export function parseOnpodDeployArgs(argv) {
   let updateImage = false;
   let syncEnv = false;
   let dryRun = false;
+  let applyAdditiveMigrations = false;
+  let skipAdditiveMigrations = false;
 
   for (const arg of argv) {
     if (arg === "--") continue;
     if (arg === "--update-image") updateImage = true;
     else if (arg === "--sync-env") syncEnv = true;
     else if (arg === "--dry-run") dryRun = true;
+    else if (arg === "--apply-additive-migrations") applyAdditiveMigrations = true;
+    else if (arg === "--skip-additive-migrations") skipAdditiveMigrations = true;
     else throw new Error("[cloud-deploy:onpod] 지원하지 않는 옵션입니다(원문 미출력).");
   }
-  if (!updateImage && !syncEnv && !dryRun) {
-    throw new Error("[cloud-deploy:onpod] `--update-image`, `--sync-env`, `--dry-run` 중 최소 하나가 필요합니다.");
+  if (!updateImage && !syncEnv && !dryRun && !applyAdditiveMigrations) {
+    throw new Error(
+      "[cloud-deploy:onpod] `--update-image`, `--sync-env`, `--apply-additive-migrations`, `--dry-run` 중 최소 하나가 필요합니다.",
+    );
   }
-  return { updateImage, syncEnv, dryRun };
+  return { updateImage, syncEnv, dryRun, applyAdditiveMigrations, skipAdditiveMigrations };
 }
 
 export function validateOnpodGateInputs({
@@ -341,9 +348,26 @@ async function main() {
   delete childEnv.ONPOD_API_ENV_JSON;
 
   const beforeStatus = inspectOnpodAppStatus(appName, childEnv);
-  if (options.updateImage && !options.syncEnv && beforeStatus.image === targetImage) {
-    throw new Error(
-      `[cloud-deploy:onpod] 동일 SHA 중복 배포 차단: ${appName}에 이미 ${targetImage} 이미지가 실행 중입니다.`,
+  if (options.updateImage && !options.syncEnv && !options.applyAdditiveMigrations && beforeStatus.image === targetImage) {
+    let alreadyReadyAtTarget;
+    try {
+      const readyRes = await fetch(`${originUrl}/api/health/ready`, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
+      void readyRes.body?.cancel().catch(() => undefined);
+      alreadyReadyAtTarget = readyRes.status === 200;
+    } catch {
+      alreadyReadyAtTarget = false;
+    }
+    if (alreadyReadyAtTarget) {
+      throw new Error(
+        `[cloud-deploy:onpod] 동일 SHA 중복 배포 차단: ${appName}에 이미 ${targetImage} 이미지가 정상 실행 중입니다.`,
+      );
+    }
+    console.log(
+      `⚠️ ${appName}은 이미 ${targetImage} 이미지지만 /api/health/ready가 비정상(미준비)이라 추가형 DB 마이그레이션 및 상태 복구를 계속 진행합니다.`,
     );
   }
 
@@ -367,6 +391,28 @@ async function main() {
     "utf8",
   );
 
+  let migrationSummary = null;
+  if (!options.skipAdditiveMigrations && (options.updateImage || options.syncEnv || options.applyAdditiveMigrations)) {
+    migrationSummary = await inspectAndApplyOnpodAdditiveMigrations({
+      appName,
+      originUrl,
+      releaseSha,
+      childEnv,
+      root: ROOT,
+      dryRun: false,
+      appState: beforeStatus.state,
+    });
+    if (migrationSummary.status === "applied") {
+      console.log(
+        `✅ ${appName} 사전 추가형 DB 마이그레이션 ${migrationSummary.appliedIds.length}건 적용 완료 (누적 ${migrationSummary.appliedCount}건)`,
+      );
+    } else {
+      console.log(
+        `✅ ${appName} DB 마이그레이션 원장 최신 상태 확인 (적용 완료 ${migrationSummary.appliedCount}건, 미적용 0건)`,
+      );
+    }
+  }
+
   let syncedKeyCount = 0;
   if (options.syncEnv) {
     const syncResult = applyOnpodEnvJson(appName, process.env.ONPOD_API_ENV_JSON || "", childEnv);
@@ -374,7 +420,7 @@ async function main() {
     console.log(`✅ ${appName} 런타임 환경변수 ${syncedKeyCount}개 반영 완료 (DATABASE_URL 및 기존 시크릿 보존)`);
   }
 
-  if (options.updateImage) {
+  if (options.updateImage && beforeStatus.image !== targetImage) {
     try {
       const updateOut = execFileSync("onpod", ["app", "update", appName, "--image", targetImage], {
         cwd: ROOT,
@@ -411,6 +457,11 @@ async function main() {
       `- **대상 앱:** \`${appName}\` (\`${originUrl}\`, 플랜=\`${afterStatus.plan}\`, 무료=\`${afterStatus.freeTier}\`)`,
       `- **현재 실행 이미지:** \`${afterStatus.image ?? "미확인"}\``,
       `- **직전 정상 롤백 대상 이미지:** \`${beforeStatus.image ?? "미기록"}\` (복구 명령: \`onpod app update ${appName} --image ${beforeStatus.image ?? "<이전-SHA-이미지>"}\`, \`onpod app rollback\` 사용 금지)`,
+      ...(migrationSummary
+        ? [
+            `- **사전 추가형 DB 마이그레이션:** ${migrationSummary.status === "applied" ? `${migrationSummary.appliedIds.length}건 적용 완료` : "이미 최신 상태"} (총 ${migrationSummary.appliedCount}건 검증)`,
+          ]
+        : []),
       ...(options.syncEnv ? [`- **동기화한 런타임 환경변수 수:** ${syncedKeyCount}개 (\`DATABASE_URL\` 보존)`] : []),
       `- **원점 사후 스모크:** \`/api/health/live\` 200, \`/api/health/ready\` 200, 원점 무인증 직접 호출 HTTP ${smoke.directAuthStatus} 차단 확인`,
     ],

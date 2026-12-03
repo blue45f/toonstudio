@@ -667,7 +667,7 @@ export function FanCafePanel({
           </div>
         </div>
 
-        <div className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 snap-x sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <div className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 pr-5 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]">
           {KIND_ITEMS.map((item) => {
             const active = filterKind === item.value;
             return (

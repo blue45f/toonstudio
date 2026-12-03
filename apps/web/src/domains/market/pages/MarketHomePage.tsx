@@ -315,7 +315,7 @@ export function MarketHomePage() {
               role="group"
               aria-label={t("빠른 라이선스·소재 필터", "Quick license and asset filters")}
               data-testid="market-quick-license-filters"
-              className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x pb-1 [scrollbar-width:none] sm:mt-3 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x pb-1 pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:mt-3 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]"
             >
               {MARKET_QUICK_FILTERS.map((chip) => {
                 const active = quickFilterId === chip.id;

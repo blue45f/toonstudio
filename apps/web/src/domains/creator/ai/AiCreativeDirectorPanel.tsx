@@ -335,35 +335,35 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       )}
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-7">
-        <div className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-3 lg:sticky lg:top-4 lg:grid-cols-1 lg:items-stretch lg:self-start">
-          <div className="h-32 overflow-hidden rounded-2xl border border-line bg-canvas sm:h-40 lg:h-[21rem] lg:rounded-[1.5rem]">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 min-[431px]:grid-cols-[6.5rem_minmax(0,1fr)] min-[431px]:items-end lg:sticky lg:top-4 lg:grid-cols-1 lg:items-stretch lg:self-start">
+          <div className="h-44 overflow-hidden rounded-2xl border border-line bg-canvas min-[431px]:h-32 sm:h-40 lg:h-[21rem] lg:rounded-[1.5rem]">
             <img
               src={`${LUNA_ART_BASE}-640.webp`}
               srcSet={`${LUNA_ART_BASE}-320.webp 320w, ${LUNA_ART_BASE}-640.webp 640w`}
-              sizes="(min-width: 1024px) 24rem, 7rem"
+              sizes="(min-width: 1024px) 24rem, (min-width: 431px) 7rem, 90vw"
               width={640}
               height={637}
               decoding="async"
               fetchPriority="high"
               alt={bt("은보라색 머리의 AI 크리에이티브 디렉터 Luna 일러스트", "Illustration of Luna, the AI creative director with silver-lilac hair")}
-              className="size-full object-cover object-[center_16%]"
+              className="size-full object-cover object-[center_18%]"
             />
           </div>
           <div className="min-w-0 rounded-2xl border border-accent/35 bg-card/90 p-3.5 shadow-lg">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-black text-fg">
               <Sparkles size={14} className="self-center text-accent" aria-hidden="true" />
               Luna
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">AI Creative Director</span>
+              <span className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("AI 창작 디렉터", "AI Creative Director")}</span>
             </p>
-            <p className="mt-1.5 text-sm leading-6 text-fg-2" aria-live="polite">{bubble}</p>
+            <p className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]" aria-live="polite">{bubble}</p>
           </div>
         </div>
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">AI Creative Director</p>
-              <h2 id={`${formId}-title`} className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg sm:text-[1.75rem]">
+              <p className="text-xs font-bold tracking-wide text-accent">{bt("AI 창작 디렉터 루나", "AI Creative Director")}</p>
+              <h2 id={`${formId}-title`} className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-[1.75rem]">
                 {bt("무엇을 함께 만들까요?", "What shall we make together?")}
               </h2>
             </div>

@@ -1,15 +1,26 @@
 import { resolveDatabaseRuntimeRoleMode, type DatabaseRuntimeRoleMode } from "../../config/database-role-mode";
 import { dbPool } from "../../platform/database";
 import { ADMIN_SCHEMA_COLUMNS_SQL } from "../../platform/database/schema/admin.schema";
+import {
+  evaluateCapabilitySchemaReadiness,
+  isFullSchemaCatalogReady,
+} from "./health-capability-schema";
 import { CUSTOMER_SUPPORT_ACL_READY_SQL } from "./health-customer-support-acl";
-import { containsEvery, timedHealthQuery, verifyRequiredMigrationsApplied } from "./health-readiness-query";
-import { roleSeparationAclReady } from "./health-readiness-role-separation";
-import { REQUIRED_DATABASE_MIGRATIONS, REQUIRED_DATABASE_RELATIONS } from "./health-readiness-inventory";
+import { timedHealthQuery, verifyRequiredMigrationsApplied } from "./health-readiness-query";
+import {
+  REQUIRED_DATABASE_MIGRATIONS,
+  REQUIRED_DATABASE_RELATIONS,
+} from "./health-readiness-inventory";
 
-import type { SchemaCatalogRow } from "./health-readiness-inventory";
+import type { CapabilitySchemaReadiness, SchemaCatalogRow } from "./health-readiness-inventory";
 import type { DatabasePingRow, QueryablePool } from "./health-readiness-query";
 
-export { REQUIRED_DATABASE_MIGRATIONS, REQUIRED_DATABASE_RELATIONS } from "./health-readiness-inventory";
+export {
+  CAPABILITY_REQUIRED_RELATIONS,
+  REQUIRED_DATABASE_MIGRATIONS,
+  REQUIRED_DATABASE_RELATIONS,
+} from "./health-readiness-inventory";
+export type { CapabilitySchemaReadiness } from "./health-readiness-inventory";
 export { HEALTH_READINESS_QUERY_TIMEOUT_MS } from "./health-readiness-query";
 
 export const HEALTH_READINESS_REPOSITORY = Symbol("HEALTH_READINESS_REPOSITORY");
@@ -17,6 +28,7 @@ export const HEALTH_READINESS_REPOSITORY = Symbol("HEALTH_READINESS_REPOSITORY")
 export interface HealthReadinessRepository {
   isDatabaseReachable(): Promise<boolean>;
   isSchemaReady(): Promise<boolean>;
+  checkCapabilitySchemaReadiness?(): Promise<CapabilitySchemaReadiness>;
 }
 
 export class PostgresHealthReadinessRepository
@@ -33,6 +45,21 @@ export class PostgresHealthReadinessRepository
   }
 
   async isSchemaReady(): Promise<boolean> {
+    const state = await this.querySchemaCatalog();
+    if (!isFullSchemaCatalogReady(state, this.roleMode)) {
+      return false;
+    }
+    return verifyRequiredMigrationsApplied(this.pool, REQUIRED_DATABASE_MIGRATIONS);
+  }
+
+  async checkCapabilitySchemaReadiness(): Promise<CapabilitySchemaReadiness> {
+    return evaluateCapabilitySchemaReadiness(
+      await this.querySchemaCatalog(),
+      this.roleMode,
+    );
+  }
+
+  private async querySchemaCatalog(): Promise<SchemaCatalogRow | undefined> {
     const catalog = await this.pool.query<SchemaCatalogRow>(
       timedHealthQuery(
         `
@@ -1340,36 +1367,7 @@ export class PostgresHealthReadinessRepository
         [[...REQUIRED_DATABASE_RELATIONS]],
       ),
     );
-    const state = catalog.rows[0];
-    if (
-      !state ||
-      !containsEvery(state.relationNames, REQUIRED_DATABASE_RELATIONS) ||
-      state.adminColumnsReady !== true ||
-      state.authUserColumnsReady !== true ||
-      state.authUserConstraintsReady !== true ||
-      state.authUserStatusIndexReady !== true ||
-      state.authAccountColumnsReady !== true ||
-      state.authAccountConstraintsReady !== true ||
-      state.authAccountUserIndexReady !== true ||
-      state.authRuntimeDmlReady !== true ||
-      state.personalCloudConnectionAclReady !== true ||
-      !roleSeparationAclReady(state, this.roleMode) ||
-      state.marketplaceResourceLifecycleTriggerReady !== true ||
-      state.marketplaceResourceTimestampPrecisionReady !== true ||
-      state.marketplaceCloudLibraryTriggerReady !== true ||
-      state.marketplacePackageModerationTriggerReady !== true ||
-      state.marketplaceSearchGenerated !== true ||
-      state.marketplaceSearchIndexReady !== true ||
-      state.marketplaceTagIndexReady !== true ||
-      state.commentActivityReanchorReady !== true ||
-      state.commentMutationReanchorReady !== true ||
-      state.commentMutationMessageNullable !== true ||
-      state.trigramExtensionReady !== true
-    ) {
-      return false;
-    }
-
-    return verifyRequiredMigrationsApplied(this.pool, REQUIRED_DATABASE_MIGRATIONS);
+    return catalog.rows[0];
   }
 }
 

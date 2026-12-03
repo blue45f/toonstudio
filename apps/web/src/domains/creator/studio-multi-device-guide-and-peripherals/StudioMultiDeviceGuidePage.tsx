@@ -497,7 +497,7 @@ export function StudioMultiDeviceGuidePage({
         >
           <div className="space-y-1.5">
             <p className="text-xs font-bold tracking-wide text-accent">
-              MULTI-DEVICE STUDIO HUB · /devices
+              보조 기기 스튜디오
             </p>
             <h1
               id={`${uid}-hero-title`}
@@ -514,7 +514,7 @@ export function StudioMultiDeviceGuidePage({
             data-devices-capability-card="true"
             className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs text-fg-2">
+            <div className="flex flex-col items-stretch gap-2.5 text-xs text-fg-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
                 <p className="tabular-nums text-fg-3 [word-break:keep-all]">
@@ -524,18 +524,18 @@ export function StudioMultiDeviceGuidePage({
               {inRouter ? (
                 <Link
                   href="/watch"
-                  className={PRESET_BTN_IDLE}
+                  className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
                   data-devices-watch-link="true"
                 >
-                  스마트워치 컴패니언 열기 (/watch)
+                  스마트워치 리모컨 열기
                 </Link>
               ) : (
                 <a
                   href="/watch"
-                  className={PRESET_BTN_IDLE}
+                  className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
                   data-devices-watch-link="true"
                 >
-                  스마트워치 컴패니언 열기 (/watch)
+                  스마트워치 리모컨 열기
                 </a>
               )}
             </div>
@@ -603,9 +603,9 @@ export function StudioMultiDeviceGuidePage({
         </section>
 
         <details className="rounded-2xl border border-line bg-card px-5 py-3 shadow-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [word-break:keep-all]">
             <span>연결 흐름 짧은 영상 가이드 & 내 PC 유휴 GPU · 로컬 AI 연결</span>
-            <span className="text-xs font-semibold text-fg-3">펼쳐 보기</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-fg-3">펼쳐 보기</span>
           </summary>
           <div className="mt-4 space-y-4">
             <PageMotionExplainerBanner

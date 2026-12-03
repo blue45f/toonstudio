@@ -5,6 +5,7 @@ import { HealthService } from "./health.service";
 import type { BackendCapabilityGatewayExecutor } from "../../platform/adapters/backend-capabilities/backend-capability-gateway-executor";
 import type { SupabaseObjectStoragePort } from "../../platform/adapters/supabase-object-storage/supabase-object-storage.port";
 import type { UpstashCoordinationPort } from "../../platform/adapters/upstash-coordination/upstash-coordination.port";
+import type { CapabilitySchemaReadiness } from "./health-readiness.repository";
 
 const DIRECT_POSTGRES_URL =
   "postgresql://artist:secret@ep-direct.example.net/toonstudio?sslmode=require";
@@ -25,6 +26,7 @@ function dependencies(
   overrides: {
     database?: boolean;
     schema?: boolean;
+    capabilitySchema?: CapabilitySchemaReadiness;
     realtime?: boolean;
     objectStorage?: boolean;
     coordination?: boolean;
@@ -36,6 +38,13 @@ function dependencies(
   const repository = {
     isDatabaseReachable: vi.fn(async () => overrides.database ?? true),
     isSchemaReady: vi.fn(async () => overrides.schema ?? true),
+    ...(overrides.capabilitySchema
+      ? {
+          checkCapabilitySchemaReadiness: vi.fn(
+            async () => overrides.capabilitySchema!,
+          ),
+        }
+      : {}),
   };
   const runtime = {
     isStudioLivePostgresNamespaceReady: vi.fn(
@@ -486,6 +495,78 @@ describe("HealthService", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it("isolates core user capabilities when an unrelated enterprise or education table is pending", async () => {
+    const { service } = dependencies({
+      database: true,
+      schema: false,
+      capabilitySchema: {
+        authSession: true,
+        communityRead: true,
+        communityWrite: true,
+        marketplaceRead: true,
+        studioProjectRead: true,
+        studioCloudSave: true,
+        realtimeCollaboration: true,
+        publishing: true,
+        serverAi: true,
+      },
+    });
+
+    await expect(service.checkReadiness()).resolves.toMatchObject({
+      ready: false,
+      database: true,
+      schema: false,
+    });
+    await expect(service.checkCapabilities()).resolves.toMatchObject({
+      status: "available",
+      incidentId: null,
+      retryAfterSeconds: null,
+      capabilities: {
+        publicCatalog: "available",
+        authSession: "available",
+        communityRead: "available",
+        communityWrite: "available",
+        marketplaceRead: "available",
+        studioLocalEditing: "available",
+        studioProjectRead: "available",
+        studioCloudSave: "available",
+        realtimeCollaboration: "available",
+        publishing: "available",
+        serverAi: "available",
+      },
+    });
+  });
+
+  it("degrades only the affected capability when a domain-specific core relation is missing", async () => {
+    const { service } = dependencies({
+      database: true,
+      schema: false,
+      capabilitySchema: {
+        authSession: true,
+        communityRead: true,
+        communityWrite: true,
+        marketplaceRead: false,
+        studioProjectRead: true,
+        studioCloudSave: true,
+        realtimeCollaboration: true,
+        publishing: true,
+        serverAi: true,
+      },
+    });
+
+    await expect(service.checkCapabilities()).resolves.toMatchObject({
+      status: "degraded",
+      incidentId: expect.stringMatching(/^inc_/u),
+      capabilities: {
+        authSession: "available",
+        communityRead: "available",
+        communityWrite: "available",
+        marketplaceRead: "unavailable",
+        studioCloudSave: "available",
+      },
+    });
   });
 
 });

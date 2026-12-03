@@ -29,6 +29,7 @@ import {
 
 import {
   HEALTH_READINESS_REPOSITORY,
+  type CapabilitySchemaReadiness,
   type HealthReadinessRepository,
 } from "./health-readiness.repository";
 import {
@@ -192,26 +193,36 @@ export class HealthService {
 
   async checkCapabilities(): Promise<HealthCapabilitiesReport> {
     const report = await this.checkReadiness();
-    const databaseReady = report.database && report.schema;
+    const capabilitySchema = await this.resolveCapabilitySchemaReadiness(report);
     const capabilities: HealthCapabilitiesReport["capabilities"] = {
       publicCatalog: "available",
-      authSession: databaseReady ? "available" : "degraded",
-      communityRead: databaseReady ? "available" : "unavailable",
-      communityWrite: databaseReady ? "available" : "unavailable",
+      authSession: capabilitySchema.authSession ? "available" : "degraded",
+      communityRead: capabilitySchema.communityRead ? "available" : "unavailable",
+      communityWrite: capabilitySchema.communityWrite ? "available" : "unavailable",
       marketplaceRead:
-        databaseReady && report.objectStorage ? "available" : "unavailable",
+        capabilitySchema.marketplaceRead && report.objectStorage
+          ? "available"
+          : "unavailable",
       studioLocalEditing: "available",
-      studioProjectRead: databaseReady ? "available" : "unavailable",
+      studioProjectRead: capabilitySchema.studioProjectRead
+        ? "available"
+        : "unavailable",
       studioCloudSave:
-        databaseReady && report.objectStorage ? "available" : "unavailable",
+        capabilitySchema.studioCloudSave && report.objectStorage
+          ? "available"
+          : "unavailable",
       realtimeCollaboration:
-        databaseReady && report.realtime && report.coordination
+        capabilitySchema.realtimeCollaboration
+        && report.realtime
+        && report.coordination
           ? "available"
           : "unavailable",
       publishing:
-        databaseReady && report.objectStorage ? "available" : "unavailable",
+        capabilitySchema.publishing && report.objectStorage
+          ? "available"
+          : "unavailable",
       serverAi:
-        databaseReady && report.durableQueueExecutor
+        capabilitySchema.serverAi && report.durableQueueExecutor
           ? "available"
           : "degraded",
     };
@@ -231,6 +242,65 @@ export class HealthService {
       edgeOriginAuth: resolveEdgeOriginAuthStatus(this.environment),
       capabilities,
     };
+  }
+
+  private async resolveCapabilitySchemaReadiness(
+    report: HealthReadinessReport,
+  ): Promise<CapabilitySchemaReadiness> {
+    if (!report.database) {
+      return {
+        authSession: false,
+        communityRead: false,
+        communityWrite: false,
+        marketplaceRead: false,
+        studioProjectRead: false,
+        studioCloudSave: false,
+        realtimeCollaboration: false,
+        publishing: false,
+        serverAi: false,
+      };
+    }
+    if (report.schema) {
+      return {
+        authSession: true,
+        communityRead: true,
+        communityWrite: true,
+        marketplaceRead: true,
+        studioProjectRead: true,
+        studioCloudSave: true,
+        realtimeCollaboration: true,
+        publishing: true,
+        serverAi: true,
+      };
+    }
+    if (!this.repository.checkCapabilitySchemaReadiness) {
+      return {
+        authSession: false,
+        communityRead: false,
+        communityWrite: false,
+        marketplaceRead: false,
+        studioProjectRead: false,
+        studioCloudSave: false,
+        realtimeCollaboration: false,
+        publishing: false,
+        serverAi: false,
+      };
+    }
+    try {
+      return await this.repository.checkCapabilitySchemaReadiness();
+    } catch {
+      return {
+        authSession: false,
+        communityRead: false,
+        communityWrite: false,
+        marketplaceRead: false,
+        studioProjectRead: false,
+        studioCloudSave: false,
+        realtimeCollaboration: false,
+        publishing: false,
+        serverAi: false,
+      };
+    }
   }
 
   private isRealtimeReady(): boolean {

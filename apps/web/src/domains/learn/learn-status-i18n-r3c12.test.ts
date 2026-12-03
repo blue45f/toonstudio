@@ -52,6 +52,7 @@ const LEARN_STATUS_KEYS = [
   "learn.status.classroom.assignmentsEmpty",
   "learn.status.home.profileSaveFailed",
   "learn.status.home.coursesEmpty",
+  "learn.status.home.mentorChatOpening",
   "learn.status.home.pathNotFound",
   "learn.status.linkButton.copyUnavailable",
   "learn.status.linkButton.linkCreateFailed",

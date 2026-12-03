@@ -413,7 +413,7 @@ export function LearningHome() {
         </summary>
         {mentorChatOpen ? (
           <div className="pt-3">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">창작 멘토 대화실을 여는 중…</p>}>
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{learnStatusText("learn.status.home.mentorChatOpening", "창작 멘토 대화실을 여는 중…")}</p>}>
               <LazyCreatorMentorChatPanel />
             </Suspense>
           </div>

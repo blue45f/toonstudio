@@ -179,7 +179,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
               type="button"
               onClick={requestServiceCapabilityRefresh}
               disabled={state.checking}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-warn/40 px-3 text-xs font-bold disabled:opacity-50 max-sm:justify-center"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-warn/40 px-3 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none disabled:opacity-50 max-sm:justify-center"
             >
               <RefreshCw
                 className={cn("size-3.5", state.checking && "animate-spin motion-reduce:animate-none")}
@@ -189,7 +189,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
             </button>
             <Link
               href="/status"
-              className="inline-flex min-h-11 items-center rounded-xl bg-fg px-3 text-xs font-bold text-canvas max-sm:justify-center"
+              className="inline-flex min-h-11 items-center rounded-xl bg-fg px-3 text-xs font-bold text-canvas transition-[background-color,color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none max-sm:justify-center"
             >
               {bt("상태 자세히", "Status details")}
             </Link>

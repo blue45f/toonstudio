@@ -569,4 +569,48 @@ describe("PostgresHealthReadinessRepository", () => {
 
     expect([...REQUIRED_DATABASE_RELATIONS, ...AI_OPERATIONS_API_LOCAL_RELATIONS].sort()).toEqual(declaredRelations);
   });
+
+  it("기능별 스키마 준비도는 비핵심 신규 테이블 누락을 핵심 사용자 기능에서 격리하고, 누락된 도메인만 false로 보고한다", async () => {
+    const allRoleFlagsFalse = Object.fromEntries(
+      ROLE_SEPARATION_ACL_FLAGS.map((flag) => [flag, false]),
+    );
+    const missingOptionalQuery = vi.fn().mockResolvedValue({
+      rows: [{
+        ...completeSchemaCatalog(),
+        ...allRoleFlagsFalse,
+        relationNames: REQUIRED_DATABASE_RELATIONS.filter(
+          (name) => name !== "education_lti_launch" && name !== "corporate_quotation",
+        ),
+      }],
+    });
+    const repo = new PostgresHealthReadinessRepository({ query: missingOptionalQuery } as never, "single-owner");
+    await expect(repo.checkCapabilitySchemaReadiness()).resolves.toEqual({
+      authSession: true,
+      communityRead: true,
+      communityWrite: true,
+      marketplaceRead: true,
+      studioProjectRead: true,
+      studioCloudSave: true,
+      realtimeCollaboration: true,
+      publishing: true,
+      serverAi: true,
+    });
+
+    const missingMarketQuery = vi.fn().mockResolvedValue({
+      rows: [{
+        ...completeSchemaCatalog(),
+        ...allRoleFlagsFalse,
+        relationNames: REQUIRED_DATABASE_RELATIONS.filter(
+          (name) => name !== "creator_marketplace_resource",
+        ),
+      }],
+    });
+    const marketRepo = new PostgresHealthReadinessRepository({ query: missingMarketQuery } as never, "single-owner");
+    await expect(marketRepo.checkCapabilitySchemaReadiness()).resolves.toMatchObject({
+      authSession: true,
+      communityRead: true,
+      marketplaceRead: false,
+      studioCloudSave: true,
+    });
+  });
 });

@@ -336,3 +336,53 @@ export interface SchemaCatalogRow {
   commentMutationMessageNullable: boolean;
   trigramExtensionReady: boolean;
 }
+
+export type DatabaseCapabilityKey =
+  | "authSession"
+  | "communityRead"
+  | "communityWrite"
+  | "marketplaceRead"
+  | "studioProjectRead"
+  | "studioCloudSave"
+  | "realtimeCollaboration"
+  | "publishing"
+  | "serverAi";
+
+export type CapabilitySchemaReadiness = Readonly<Record<DatabaseCapabilityKey, boolean>>;
+
+/**
+ * 각 사용자 노출 기능이 실제로 의존하는 핵심 public 테이블 집합.
+ * 전역 `/api/health/ready`는 여전히 REQUIRED_DATABASE_RELATIONS 전체를 엄격히 요구하되,
+ * `/api/health/capabilities`는 무관한 신규 도메인 테이블(교육·법인 정산·관리 보드 등)의
+ * 마이그레이션 지연만으로 핵심 사용자 기능 전체가 제한 상태로 번지지 않게 격리한다.
+ */
+export const CAPABILITY_REQUIRED_RELATIONS: Readonly<
+  Record<DatabaseCapabilityKey, readonly (typeof REQUIRED_DATABASE_RELATIONS)[number][]>
+> = {
+  authSession: ["account", "session", "user", "verificationToken"],
+  communityRead: ["community_cafe", "creator_work", "fan_post", "feedback_post", "review"],
+  communityWrite: [
+    "community_cafe",
+    "creator_work",
+    "fan_post",
+    "fan_post_reply",
+    "feedback_post",
+    "review",
+    "review_reply",
+  ],
+  marketplaceRead: [
+    "creator_asset",
+    "creator_marketplace_library_item",
+    "creator_marketplace_resource",
+  ],
+  studioProjectRead: ["creator_work", "studio_project_graph", "studio_revision"],
+  studioCloudSave: ["creator_work", "studio_blob", "studio_project_graph", "studio_revision"],
+  realtimeCollaboration: [
+    "creator_work_crdt_snapshot",
+    "creator_work_crdt_update",
+    "creator_work_live_lock",
+    "socket_io_attachments",
+  ],
+  publishing: ["creator_series", "creator_work", "creator_work_publication", "creator_work_release"],
+  serverAi: ["studio_ai_daily_quota", "studio_ai_request_gate", "studio_ai_usage_ledger"],
+};

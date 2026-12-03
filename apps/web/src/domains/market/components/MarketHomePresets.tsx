@@ -130,7 +130,7 @@ export function MarketHomePresets({
       <div className="flex flex-col gap-2 border-b border-line sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div
           ref={railRef}
-          className="market-category-rail relative flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="market-category-rail relative flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto snap-x pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:pr-0 sm:[mask-image:none]"
           role="group"
           aria-label={t("소재 프리셋 선택", "Select asset preset")}
           style={{ "--rail-x": "0px", "--rail-scale": "0" } as CSSProperties}

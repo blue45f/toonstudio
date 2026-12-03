@@ -154,7 +154,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
         data-stable-contrast="true"
         data-studio-beta-notice-mode="compact"
         data-studio-beta-notice-expanded={detailsOpen ? "true" : "false"}
-        className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-none border-t border-line bg-panel/95 text-fg shadow-sm backdrop-blur-md sm:w-[min(23rem,calc(100vw-2rem))] sm:max-w-[23rem] sm:rounded-xl sm:border"
+        className="pointer-events-auto mx-3 mb-2 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 text-fg shadow-lg backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] sm:mx-0 sm:mb-0 sm:w-[min(23rem,calc(100vw-2rem))] sm:max-w-[23rem] sm:rounded-xl"
       >
         <div
           data-studio-beta-notice-bar="true"
