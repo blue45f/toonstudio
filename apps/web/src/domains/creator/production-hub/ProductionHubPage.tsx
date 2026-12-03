@@ -217,7 +217,12 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
           ) : null}
           {project.notice ? (
             <div className={cn("mb-4 rounded-xl border px-3 py-2 text-xs", project.saveState === "error" ? "border-bad/30 bg-bad/10 text-fg" : "border-good/30 bg-good/10 text-fg")} role="status">
-              {project.notice}
+              <p>{project.notice}</p>
+              {project.saveState !== "error" && project.confirmedTaskOutputReviewPath ? (
+                <Link to={project.confirmedTaskOutputReviewPath} className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11" })}>
+                  {bt("이 제출본 검수 열기", "Open this submission for review")}
+                </Link>
+              ) : null}
             </div>
           ) : null}
           {surface === "overview" && aggregate.coverImageUrl ? (

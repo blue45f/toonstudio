@@ -1,4 +1,5 @@
 import { getAuthSession, listeners } from "@/domains/auth/public/session/auth-session-state";
+import type { TaskOutputSaveExpectation } from "./production-task-output-save-confirmation";
 
 /**
  * 서버 ACK 전의 작업·검수·참여 역할 명령을 같은 탭의 새로고침 복구용으로 보관한다.
@@ -19,6 +20,7 @@ export interface PendingProductionCommand {
   readonly command: unknown;
   readonly confirmedRevision: number | null;
   readonly queuedAt: number;
+  readonly taskOutputSaveExpectation?: TaskOutputSaveExpectation | null;
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -34,6 +36,13 @@ function safeCommand(value: unknown): boolean {
   // 역할 편집만 보관한다. 헌장·통합 설정·초대 payload를 이 허용으로 확장하지 않는다.
   return value.type !== "configure-collaboration" || (Object.keys(value).sort().join(",") === "assignments,authorityRules,parties,type"
     && Array.isArray(value.parties) && Array.isArray(value.assignments) && Array.isArray(value.authorityRules));
+}
+function isTaskOutputExpectation(value: unknown, projectId: string, revision: number, command: unknown): value is TaskOutputSaveExpectation {
+  return isRecord(value) && value.projectId === projectId && typeof value.workId === "string" && value.revision === revision
+    && isRecord(command) && command.type === "submit-task-output" && isRecord(command.target) && isRecord(value.command)
+    && JSON.stringify(value.command) === JSON.stringify(command) && isRecord(value.scope) && isRecord(value.evidence)
+    && isRecord(value.revisionRef) && Array.isArray(value.inputRevisionRefs) && value.inputRevisionRefs.every(isRecord)
+    && secretFree(value);
 }
 export function productionCommandRecoveryKey(actorId: string, projectId: string): string {
   return `${PRODUCTION_COMMAND_RECOVERY_PREFIX}${encodeURIComponent(actorId)}:${encodeURIComponent(projectId)}`;
@@ -63,6 +72,7 @@ listeners.add(() => {
 });
 export function saveProductionCommandRecovery(actorId: string, projectId: string, request: PendingProductionCommand): boolean {
   if (!safeCommand(request.command)) return false;
+  if (request.taskOutputSaveExpectation && !isTaskOutputExpectation(request.taskOutputSaveExpectation, projectId, request.expectedRevision, request.command)) return false;
   try {
     const value = JSON.stringify({ version: 1, actorId, projectId, request });
     if (value.length > MAX_RECORD_LENGTH) return false;
@@ -87,7 +97,11 @@ export function loadProductionCommandRecovery(actorId: string, projectId: string
         || !Number.isSafeInteger(request.confirmedRevision) || request.confirmedRevision <= request.expectedRevision))
       || !safeCommand(request.command)) throw new Error("invalid recovery envelope");
     return { mutationId: request.mutationId, expectedRevision: request.expectedRevision, command: request.command,
-      confirmedRevision: typeof request.confirmedRevision === "number" ? request.confirmedRevision : null, queuedAt: request.queuedAt };
+      confirmedRevision: typeof request.confirmedRevision === "number" ? request.confirmedRevision : null, queuedAt: request.queuedAt,
+      ...(request.taskOutputSaveExpectation === undefined ? {} : {
+        taskOutputSaveExpectation: isTaskOutputExpectation(request.taskOutputSaveExpectation, projectId, request.expectedRevision, request.command)
+          ? request.taskOutputSaveExpectation : null,
+      }) };
   } catch {
     clearProductionCommandRecovery(actorId, projectId);
     return null;

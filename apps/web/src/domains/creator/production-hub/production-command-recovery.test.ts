@@ -47,6 +47,14 @@ describe("탭 한정 제작 명령 복구 기록", () => {
       command: { ...command, source: { ...command.source, signedUrl: "https://example.test/image?signature=placeholder" } } })).toBe(false);
     expect(loadProductionCommandRecovery("actor-a", "project-a")).toEqual(pending);
   });
+  it("손상된 제출 영수증 기준은 이전 버전의 기록으로 낮추지 않고 원래 요청을 보존한다", () => {
+    const key = productionCommandRecoveryKey("actor-a", "project-a");
+    const original = { ...request(), command: { type: "submit-task-output", taskId: "task-one" } };
+    window.sessionStorage.setItem(key, JSON.stringify({ version: 1, actorId: "actor-a", projectId: "project-a",
+      request: { ...original, taskOutputSaveExpectation: { projectId: "wrong-project" } } }));
+    expect(loadProductionCommandRecovery("actor-a", "project-a")).toEqual({ ...original, taskOutputSaveExpectation: null });
+    expect(window.sessionStorage.getItem(key)).not.toBeNull();
+  });
   it("원래 요청과 confirmedRevision을 보존하고 다른 계정·프로젝트에는 반환하지 않는다", () => {
     const pending = { ...request(), confirmedRevision: 4 };
     expect(saveProductionCommandRecovery("actor-a", "project-a", pending)).toBe(true);

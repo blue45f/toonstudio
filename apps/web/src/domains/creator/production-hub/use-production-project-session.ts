@@ -8,6 +8,8 @@ import { clearProductionCommandRecoveriesForActor, clearProductionCommandRecover
 import { useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionCommandRevisionChangedError, type ProductionCommandExecutionOptions } from "./production-command-execution";
+import { hasConfirmedTaskOutputSave, type TaskOutputSaveExpectation } from "./production-task-output-save-confirmation";
+import { buildProductionReviewDeepLinkPath } from "./production-review-deep-link-model";
 import {
   describeProductionAccessTransition,
   hasProductionAccessChanged,
@@ -29,6 +31,12 @@ const recoveredSaveKey = defineBilingualText("productionHub.session", "recovered
 const staleRecoveryReadKey = defineBilingualText("productionHub.session", "staleRecoveryRead",
   "확인된 저장보다 오래된 응답이에요. 최신 상태를 다시 확인하세요.",
   "The project response is older than the confirmed save. Refresh the latest state again.");
+const taskOutputReceiptMismatchKey = defineBilingualText("productionHub.session", "taskOutputReceiptMismatch",
+  "원고·범위·작업 연결이 일치하는 제출 결과를 아직 확인하지 못했어요.",
+  "The saved submission could not be matched to the manuscript, selection, and task.");
+const taskOutputRevisionChangedKey = defineBilingualText("productionHub.session", "taskOutputRevisionChanged",
+  "프로젝트가 갱신되어 원고를 보내지 않았어요. 현재 작업과 제출 범위를 확인한 뒤 다시 제출해 주세요.",
+  "The project changed before the manuscript was sent. Check the current task and selection before submitting.");
 const recoveryStorageFailedKey = defineBilingualText("productionHub.session", "recoveryStorageFailed",
   "이 저장 요청을 새로고침 복구용으로 보관하지 못했어요. 결과를 확인할 때까지 이 탭을 닫지 마세요.",
   "This save could not be preserved for reload recovery. Keep this tab open until its result is confirmed.");
@@ -48,6 +56,11 @@ function isUnconfirmedWrite(cause: unknown): boolean {
   const status = httpStatus(cause);
   return status == null || status === 408 || status >= 500;
 }
+function taskOutputReviewPath(expectation: TaskOutputSaveExpectation): string {
+  const { projectId, scope, command, revisionRef } = expectation;
+  const episodeId = scope.kind === "episode" ? scope.id : scope.ancestors.find((ancestor) => ancestor.kind === "episode")?.id;
+  return buildProductionReviewDeepLinkPath({ projectId, taskId: command.taskId, episodeId, submissionId: command.submissionId, revisionId: revisionRef.id });
+}
 interface Snapshot {
   readonly scope: string;
   readonly record: ProductionProjectRecord | null;
@@ -56,6 +69,7 @@ interface Snapshot {
   readonly error: string | null;
   readonly notice: string | null;
   readonly saveState: ProductionSaveState;
+  readonly confirmedTaskOutputReviewPath?: string;
   readonly roleTransition: RoleTransitionSummary | null;
 }
 interface DemoAdapter {
@@ -176,7 +190,8 @@ export function useProductionProjectSession(projectId: string | undefined, actor
       if (!current() || pendingWrites.current > 0) return;
       const sequence = ++reads.current;
       const recovery = unconfirmedWrite.current;
-      let recovered = recovery?.confirmedRevision != null;
+      const taskOutputProof = recovery?.taskOutputSaveExpectation;
+      let recovered = taskOutputProof === undefined && recovery?.confirmedRevision != null;
       const holdRoleRecovery = !explicit && recovery?.confirmedRevision === null && recovery.command !== null
         && typeof recovery.command === "object" && "type" in recovery.command && recovery.command.type === "configure-collaboration";
       // 원래 본문·버전·식별자로만 재전송하여 서버 영수증과 정확히 일치시킨다.
@@ -193,9 +208,12 @@ export function useProductionProjectSession(projectId: string | undefined, actor
             const response = await recoverProductionCommand(projectId, recovery);
             if (!current()) return;
             if (response.aggregate.projectId !== projectId || response.aggregate.revision <= recovery.expectedRevision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했어요.");
+            if (taskOutputProof !== undefined && (!taskOutputProof || !hasConfirmedTaskOutputSave(response.aggregate, taskOutputProof))) {
+              throw new Error(translate(taskOutputReceiptMismatchKey));
+            }
             unconfirmedWrite.current = { ...recovery, confirmedRevision: response.aggregate.revision };
             recoveryStored.current = saveProductionCommandRecovery(actorId, projectId, unconfirmedWrite.current);
-            recovered = true;
+            recovered = taskOutputProof === undefined;
           } catch (cause) {
             if (!current()) return;
             if (isUnconfirmedWrite(cause)) throw cause;
@@ -209,6 +227,10 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         if (record.aggregate.projectId !== projectId || !record.access.view) { authority.current = null; throw new Error("프로젝트 접근 정보를 확인하지 못했어요."); }
         const confirmedRevision = unconfirmedWrite.current?.confirmedRevision;
         if (confirmedRevision != null && record.aggregate.revision < confirmedRevision) throw new Error(translate(staleRecoveryReadKey));
+        if (taskOutputProof !== undefined && confirmedRevision != null) {
+          if (!taskOutputProof || !hasConfirmedTaskOutputSave(record.aggregate, taskOutputProof)) throw new Error(translate(taskOutputReceiptMismatchKey));
+          recovered = true;
+        }
         const previousAccess = authority.current?.access ?? null;
         if (authority.current && record.aggregate.revision < authority.current.aggregate.revision) return;
         const accessTransition =
@@ -232,6 +254,8 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         setSnapshot((value) => ({ ...value, scope, record, loading: false, refreshing: false, error: null,
           roleTransition: accessTransition ?? value.roleTransition,
           saveState: value.saveState === "error" ? "idle" : value.saveState,
+          confirmedTaskOutputReviewPath: recovered && taskOutputProof ? taskOutputReviewPath(taskOutputProof)
+            : recovered || accessTransition || value.saveState === "error" ? undefined : value.confirmedTaskOutputReviewPath,
           notice: recovered
             ? translate(recoveredSaveKey)
             : transitionNotice
@@ -283,6 +307,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
   const queueCommand = useCallback((command: ProductionClientCommand, message: string, strict: boolean, options?: ProductionCommandExecutionOptions): Promise<void> => {
     const capturedCommand = command.type === "configure-collaboration" ? structuredClone(command) : command;
     const requestedRevision = options?.expectedRevision;
+    const taskOutputSaveExpectation = command.type === "submit-task-output" ? options?.taskOutputSaveExpectation : undefined;
     const epoch = generation.current, session = getAuthSessionRevision(), batch = queueEpoch.current;
     const current = () => authReady && authorityScope.current === scope && generation.current === epoch && getAuthSessionRevision() === session && session === authRevision;
     const run = async () => {
@@ -306,8 +331,12 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         && (!Number.isSafeInteger(requestedRevision) || requestedRevision !== record.aggregate.revision)) {
         throw new ProductionCommandRevisionChangedError(t(roleRevisionChangedKey));
       }
+      if (!isDemo && taskOutputSaveExpectation && requestedRevision !== record.aggregate.revision) {
+        throw new ProductionCommandRevisionChangedError(t(taskOutputRevisionChangedKey));
+      }
       const mutationCommand = structuredClone(capturedCommand);
-      const mutation: PendingProductionCommand = { mutationId: globalThis.crypto.randomUUID(), expectedRevision: record.aggregate.revision, command: mutationCommand, confirmedRevision: null, queuedAt: Date.now() };
+      const mutation: PendingProductionCommand = { mutationId: globalThis.crypto.randomUUID(), expectedRevision: record.aggregate.revision, command: mutationCommand,
+        confirmedRevision: null, queuedAt: Date.now(), ...(taskOutputSaveExpectation ? { taskOutputSaveExpectation } : {}) };
       if (!isDemo && actorId && projectId) {
         unconfirmedWrite.current = mutation;
         recoveryStored.current = saveProductionCommandRecovery(actorId, projectId, mutation);
@@ -318,16 +347,21 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         return;
       }
       pendingWrites.current += 1; reads.current += 1;
-      setSnapshot((value) => ({ ...value, saveState: "saving", notice: !isDemo && !recoveryStored.current ? t(recoveryStorageFailedKey) : null, refreshing: false }));
+      setSnapshot((value) => ({ ...value, saveState: "saving", confirmedTaskOutputReviewPath: undefined,
+        notice: !isDemo && !recoveryStored.current ? t(recoveryStorageFailedKey) : null, refreshing: false }));
       try {
         const next = isDemo ? demo.reduce(record.aggregate, capturedCommand, demoTranslate)
           : (await executeProductionCommand(record.aggregate.projectId, mutation.expectedRevision, mutationCommand, mutation.mutationId)).aggregate;
         if (!current()) throw new Error(staleMessage);
         if (next.projectId !== record.aggregate.projectId || next.revision < record.aggregate.revision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했어요.");
+        if (!isDemo && taskOutputSaveExpectation && !hasConfirmedTaskOutputSave(next, taskOutputSaveExpectation)) {
+          throw new Error(t(taskOutputReceiptMismatchKey));
+        }
         authority.current = { aggregate: next, access: record.access };
         unconfirmedWrite.current = null; recoveryStored.current = false;
         if (!isDemo && actorId && projectId) clearProductionCommandRecovery(actorId, projectId);
-        setSnapshot((value) => ({ ...value, record: authority.current, saveState: "saved", notice: message }));
+        setSnapshot((value) => ({ ...value, record: authority.current, saveState: "saved", notice: message,
+          confirmedTaskOutputReviewPath: !isDemo && taskOutputSaveExpectation ? taskOutputReviewPath(taskOutputSaveExpectation) : undefined }));
         try { channel.current?.postMessage({ projectId: next.projectId, revision: next.revision }); }
         catch { /* 저장 성공은 유지하고 다른 탭은 주기적 재조회로 확인한다. */ }
       } catch (cause) {
@@ -395,7 +429,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
   );
   return { aggregate: state.record?.aggregate ?? null, access: state.record?.access ?? NO_ACCESS,
     loading: state.loading, requiresSignIn: authReady && !isDemo && !actorId,
-    error: state.error, saveState: state.saveState, notice: state.notice,
+    error: state.error, saveState: state.saveState, notice: state.notice, confirmedTaskOutputReviewPath: state.confirmedTaskOutputReviewPath,
     roleTransition: state.roleTransition, dismissRoleTransition,
     refreshing: state.refreshing, refresh, execute, executeStrict, isDemo,
     hasUnconfirmedCommand: !isDemo && state.scope === scope && unconfirmedWrite.current !== null };
