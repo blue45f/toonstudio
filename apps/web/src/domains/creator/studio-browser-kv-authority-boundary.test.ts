@@ -487,6 +487,7 @@ const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
 
   // Reviewed browser-KV UI-only additions (file/key/kind/count exact; non-creative preferences only).
   allow("apps/web/src/domains/creator/ai/PersonalInferencePage.tsx", "local-storage-write", '"toonstudio:ai-lab:simple-preferences:v1"', 1, UI_ONLY, "PersonalInferencePage.test.tsx가 간단 AI 설정의 비권한 UI 토글 저장·재읽기와 손상·저장 거부 폴백을 검증한다."),
+  allow("apps/web/src/domains/creator/character-platform/ui/character-preset-ink-choice-memory.ts", "local-storage-write", '"toonstudio.character.preset-ink-choice"', 1, UI_ONLY, "character-preset-ink-choice-memory.ts가 닫힌 CharacterPresetInkChoice 열거형 UI 선택값만 기억하고 손상·저장 거부 시 기본값(replace)으로 안전 복귀하며 작품·프리셋 본문을 담지 않는다."),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-write", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-cleanup", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/StudioHelpHubDialog.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
@@ -984,6 +985,7 @@ describe("Studio browser-KV authority boundary", () => {
       "hyper-automation-os/hyper-automation-catalog.ts",
       "support-chat-ai/support-ai-chat-client.ts",
       "localization-sync-pro/studio-offline-sync-legacy-export.ts",
+      "character-platform/ui/character-preset-ink-choice-memory.ts",
     ]) {
       const file = `apps/web/src/domains/creator/${relativePath}`;
       const source = readFileSync(resolve(WORKSPACE_ROOT, file), "utf8");
