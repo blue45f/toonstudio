@@ -9,5 +9,5 @@ export function titleSlugSearchQuery(slug: string | undefined): string | null {
   if (!slug) return null;
   const text = slug.replace(/[-_+]+/gu, " ").replace(/\s+/gu, " ").trim();
   if (!text || /^[a-z]{1,4} ?\d+$/iu.test(text)) return null;
-  return text.slice(0, MAX_QUERY_LENGTH);
+  return Array.from(text).slice(0, MAX_QUERY_LENGTH).join("");
 }

@@ -280,7 +280,9 @@ export function StudioBg3dPlacementPointerController({
       blockPlacementPointerDown(event);
       if (event.isPrimary === false || event.button !== 0) return;
       const target = readTarget(event);
-      if (target) emitCommit(target, event.shiftKey);
+      if (!target) return;
+      if (event.pointerType === "touch") emitMove(target, event.shiftKey);
+      else emitCommit(target, event.shiftKey);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (disposed || isStudioBg3dReservedKeyEvent(event)) return;
