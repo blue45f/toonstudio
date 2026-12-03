@@ -147,6 +147,14 @@ describe("collaboration browser entry contract", () => {
     expect(source).not.toContain("documentSurface.screenshot({");
   });
 
+  it("혼자 있는 첫 탭에서 독을 기다리지 않고 두 탭이 입장한 뒤 양쪽 준비 상태를 확인한다", () => {
+    const peerJoined = source.indexOf("await waitForCanvasSurface(pageB)");
+    expect(peerJoined).toBeGreaterThan(0);
+    for (const tab of ["A", "B"]) {
+      expect(source.indexOf(`waitForDocumentLane(page${tab}, attached${tab}.diagnostics)`)).toBeGreaterThan(peerJoined);
+    }
+  });
+
   it("획을 플로팅 크롬이 아닌 실제 캔버스 띠에 그리고, 가린 경로는 캔버스 판정 전에 실패시킨다", () => {
     const stroke = source.slice(
       source.indexOf("async function strokePathObstructions("),
