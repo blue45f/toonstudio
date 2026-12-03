@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { createPortal } from "react-dom";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { createCharacterExportPreflight, formatCharacterBytes } from "../export/character-export-preflight";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
@@ -31,6 +31,7 @@ import { LegacyCharacterAppearanceImport } from "./LegacyCharacterAppearanceImpo
 import { CharacterGroomPanel } from "./CharacterGroomPanel";
 import { CharacterPoseV3Panel } from "../pose-v3/CharacterPoseV3Panel";
 import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
+import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { computeShaperRealTabletWidthMultiplier } from "../surface-ink/character-shaper-barycentric-pen-line";
 import { characterFramedExportSize } from "../../character-shaper/character-shaper-framing";
@@ -40,7 +41,6 @@ import { CharacterOutlineControls } from "./CharacterOutlineControls";
 import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "../../character-shaper/character-shaper-session-settings";
 import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "../../character-shaper/CharacterShaperCameraControls";
 
-import type { CharacterSlotKind } from "../../character-shaper/character-shaper-contract";
 import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterPoseRegion } from "../pose/character-pose-v2";
@@ -148,11 +148,6 @@ function kernelTone(status: "ready" | "degraded" | "unavailable"): string {
   return "border-bad/45 bg-bad/10 text-bad";
 }
 
-function hasSlotSelection(binding: CharacterShaperBinding, slot: CharacterSlotKind): boolean {
-  const value = binding.recipe.slots[slot];
-  return Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.length > 0;
-}
-
 export function CharacterPlatformWorkbench(props: {
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
@@ -182,9 +177,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<WorkbenchTab>("quality");
   const [importTarget, setImportTarget] = useState<ImportTarget>("manifest");
-  const [presetSlot, setPresetSlot] = useState<CharacterSlotKind>("eyes");
-  const [presetName, setPresetName] = useState("");
-  const [savingPreset, setSavingPreset] = useState(false);
+  // G12: 프리셋 적용 팝오버가 열려 있으면 Esc 가 워크벤치보다 팝오버를 먼저 닫는다.
+  const presetEscapeRef = useRef<(() => boolean) | null>(null);
+  const registerPresetEscape = useCallback((handler: (() => boolean) | null) => { presetEscapeRef.current = handler; }, []);
   const [runtimeTestStatus, setRuntimeTestStatus] = useState<"idle" | "running" | "passed" | "failed">("idle");
   const [runtimeTestMessage, setRuntimeTestMessage] = useState<string | null>(null);
   const { psdOptions, setPsdOptions, exportEdge, framing } = useCharacterShaperOutputSettings();
@@ -203,7 +198,6 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const touchPortrait = useMediaQuery(CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY);
   // 셰이퍼 요약 바와 같은 기준: 좁거나 터치 화면이면 시트 머리글, 아니면 요약 바에 실행 버튼 자리가 있다.
   const shellCompact = compact || touchLandscape || touchPortrait;
-  const savingPresetRef = useRef(false);
   const runtimeTestAbortRef = useRef<AbortController | null>(null);
   const persistenceLabels = {
     loading: t("studio.character.persistence.loading", "복원 중"),
@@ -277,6 +271,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (presetEscapeRef.current?.()) return true;
         if (drawing) workbench.surfaceInk.setActive(false);
         else if (compactGroomPreview) workbench.authoring.cancelPreview();
         else close();
@@ -349,22 +344,6 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         setFileError(error instanceof Error ? error.message : t("studio.character.workspace.fileError", "파일을 읽지 못했어요. 다시 선택해 주세요."));
       }
     })();
-  };
-
-  const savePreset = async () => {
-    const submittedName = presetName;
-    const name = submittedName.normalize("NFKC").trim().replace(/\s+/gu, " ");
-    if (!name || savingPresetRef.current) return;
-    savingPresetRef.current = true;
-    setSavingPreset(true);
-    try {
-      if (await workbench.saveSlotPreset(presetSlot, name)) {
-        setPresetName((current) => current === submittedName ? "" : current);
-      }
-    } finally {
-      savingPresetRef.current = false;
-      setSavingPreset(false);
-    }
   };
 
   const runRuntimeSelfTest = async () => {
@@ -466,36 +445,10 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const presetsPanel = (
     <div className="space-y-3">
-      <Section title="파츠 프리셋 저장" description="눈, 입, 헤어, 의상, 표정, 포즈를 현재 모델과 따로 떼어 다시 쓸 수 있어요.">
-        <label className="block text-[0.68rem] font-semibold text-fg-2">파츠
-          <select value={presetSlot} onChange={(event) => setPresetSlot(event.currentTarget.value as CharacterSlotKind)} className={cn("mt-1 h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm", STUDIO_FOCUS_RING)}>
-            {binding.catalog.slots.map((slot) => <option key={slot.id} value={slot.id}>{slot.label}</option>)}
-          </select>
-        </label>
-        <label className="block text-[0.68rem] font-semibold text-fg-2">이름
-          <input value={presetName} maxLength={60} onChange={(event) => setPresetName(event.currentTarget.value)} placeholder="예: 차가운 고양이 눈" className={cn("mt-1 h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm", STUDIO_FOCUS_RING)} />
-        </label>
-        <button type="button" className={PRIMARY_BUTTON} disabled={savingPreset || !presetName.trim() || !hasSlotSelection(binding, presetSlot)} onClick={savePreset}><Save size={14} aria-hidden />현재 파츠 저장</button>
-      </Section>
+      <CharacterPresetSaveSection workbench={workbench} binding={binding} />
       <LegacyCharacterAppearanceImport catalog={binding.catalog} importPresets={workbench.importPresets} download={downloadText} buttonClass={BUTTON} />
-      <Section title={`내 프리셋 · ${workbench.presets.length}개`}>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={BUTTON} onClick={() => requestImport("presets")}><Upload size={14} aria-hidden />불러오기</button>
-          <button type="button" className={BUTTON} disabled={workbench.presets.length === 0} onClick={() => downloadText(workbench.exportPresets(), "toonstudio-character-presets.json")}><Download size={14} aria-hidden />백업</button>
-        </div>
-        {workbench.presetStoreMessage ? <p role="alert" className="text-[0.66rem] text-bad">{workbench.presetStoreMessage}</p> : null}
-        {workbench.presets.length === 0 ? <p className="text-[0.68rem] text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.workbench.presetsEmpty", "저장한 프리셋이 없어요.")}</p> : (
-          <ul className="space-y-2">
-            {workbench.presets.map((preset) => (
-              <li key={preset.presetId} className="flex items-center gap-2 rounded-xl border border-line bg-panel/70 p-2">
-                <div className="min-w-0 flex-1"><p className="truncate text-[0.72rem] font-bold text-fg">{preset.name}</p><p className="text-[0.62rem] text-fg-3">{preset.payload.slot ?? preset.kind} · v{preset.version}</p></div>
-                <button type="button" className={BUTTON} onClick={() => workbench.applyPreset(preset)}>적용</button>
-                <button type="button" aria-label={`${preset.name} 삭제`} className={ICON_BUTTON} onClick={() => workbench.removePreset(preset.presetId)}><Trash2 size={14} aria-hidden /></button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+      <CharacterPresetListSection workbench={workbench} registerEscape={registerPresetEscape} onImport={() => requestImport("presets")}
+        onExport={() => downloadText(workbench.exportPresets(), "toonstudio-character-presets.json")} />
     </div>
   );
 

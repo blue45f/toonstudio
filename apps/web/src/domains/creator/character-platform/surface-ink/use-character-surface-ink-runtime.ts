@@ -6,6 +6,7 @@ import {
   removeCharacterSurfaceInkStroke,
   validateCharacterSurfaceInkDocument,
 } from "./character-surface-ink";
+import { classifyCharacterSurfaceInkStrokeInScene } from "./character-surface-ink-part-classifier";
 import {
   characterSurfaceAnchorFromIntersection,
   characterSurfaceAnchorPosition,
@@ -292,6 +293,8 @@ export function useCharacterSurfaceInkRuntime({
         setNotice("3D 펜선 식별자를 만들 수 없어요. 브라우저의 보안 기능을 확인해 주세요.");
         return;
       }
+      // G12: 맞은 메시 · 삼각형으로 파츠 범위를 적는다(묶음 프리셋 · 펜선 교체의 기준). 못 정하면 범위 없음.
+      const partScope = classifyCharacterSurfaceInkStrokeInScene({ meshAssetId: current.meshId, anchors: current.anchors }, scene, h.vrm);
       const stroke: CharacterSurfaceInkStroke = Object.freeze({
         strokeId,
         meshAssetId: current.meshId,
@@ -299,6 +302,7 @@ export function useCharacterSurfaceInkRuntime({
         anchors: Object.freeze(current.anchors),
         style: Object.freeze({ ...styleRef.current }),
         status: "valid",
+        ...(partScope ? { partScope } : {}),
       });
       try {
         if (commitDocument(addCharacterSurfaceInkStroke(documentRef.current, "default", stroke))) {

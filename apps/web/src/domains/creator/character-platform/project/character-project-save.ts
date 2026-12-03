@@ -50,7 +50,7 @@ import {
 import { pickCharacterProjectPresets } from "./character-project-identity";
 import { characterProjectLicenseNeedsPersonalUseNotice, describeCharacterProjectModelLicense } from "./character-project-license";
 
-import type { CharacterPartPresetV1 } from "../presets/character-part-preset";
+import type { CharacterPartPreset } from "../presets/character-part-preset";
 import type { StudioVrmSurfacePaintSettings } from "../../vrm/studio-vrm-scene-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type * as THREE from "three";
@@ -94,7 +94,7 @@ export interface CharacterProjectSaveInput {
   readonly h: StudioVrmPoserHost;
   /** 저작 권위의 현재 문서(미리보기가 아닌 확정 문서). */
   readonly document: CharacterDocumentV3;
-  readonly presets: readonly CharacterPartPresetV1[];
+  readonly presets: readonly CharacterPartPreset[];
   readonly projectId: string;
   readonly createdAt: string;
   readonly now?: Date;

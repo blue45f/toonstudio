@@ -1,9 +1,11 @@
 import {
-  isCharacterPartPresetV1,
-  parseCharacterPartPresetV1,
+  characterPartPresetSlotGroups,
+  isCharacterPartPreset,
+  parseCharacterPartPreset,
 } from "./character-part-preset";
+import { describeCharacterPresetParts } from "./character-part-preset-bundle";
 
-import type { CharacterPartPresetV1, CharacterPresetScope } from "./character-part-preset";
+import type { CharacterPartPreset, CharacterPresetScope } from "./character-part-preset";
 
 import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
 
@@ -13,7 +15,7 @@ const MAX_PRESETS = 500;
 const MAX_SERIALIZED_BYTES = 2 * 1024 * 1024;
 
 export interface CharacterPartPresetStoreSnapshot {
-  readonly presets: readonly CharacterPartPresetV1[];
+  readonly presets: readonly CharacterPartPreset[];
   readonly status: "idle" | "ready" | "error";
   readonly message: string | null;
   readonly revision: number;
@@ -21,7 +23,7 @@ export interface CharacterPartPresetStoreSnapshot {
 
 export interface CharacterPartPresetQuery {
   readonly slot?: string;
-  readonly kind?: CharacterPartPresetV1["kind"];
+  readonly kind?: CharacterPartPreset["kind"];
   readonly scope?: CharacterPresetScope;
   readonly text?: string;
 }
@@ -30,8 +32,8 @@ export interface CharacterPartPresetStore {
   getSnapshot(): CharacterPartPresetStoreSnapshot;
   subscribe(listener: () => void): () => void;
   refresh(): Promise<void>;
-  list(query?: CharacterPartPresetQuery): readonly CharacterPartPresetV1[];
-  save(preset: CharacterPartPresetV1): Promise<CharacterPartPresetStoreSnapshot>;
+  list(query?: CharacterPartPresetQuery): readonly CharacterPartPreset[];
+  save(preset: CharacterPartPreset): Promise<CharacterPartPresetStoreSnapshot>;
   saveMany(presets: readonly unknown[]): Promise<CharacterPartPresetStoreSnapshot>;
   remove(presetId: string): Promise<CharacterPartPresetStoreSnapshot>;
   clear(): Promise<CharacterPartPresetStoreSnapshot>;
@@ -48,14 +50,14 @@ function normalizeText(value: string): string {
   return value.normalize("NFKC").trim().toLocaleLowerCase("ko-KR");
 }
 
-function sortPresets(values: readonly CharacterPartPresetV1[]): readonly CharacterPartPresetV1[] {
+function sortPresets(values: readonly CharacterPartPreset[]): readonly CharacterPartPreset[] {
   return Object.freeze([...values].sort((left, right) => {
     const date = right.updatedAt.localeCompare(left.updatedAt);
     return date !== 0 ? date : left.presetId.localeCompare(right.presetId);
   }));
 }
 
-function parseStored(raw: string | null): readonly CharacterPartPresetV1[] {
+function parseStored(raw: string | null): readonly CharacterPartPreset[] {
   if (raw === null || raw.length === 0) return Object.freeze([]);
   if (new TextEncoder().encode(raw).byteLength > MAX_SERIALIZED_BYTES) {
     throw new Error("저장된 캐릭터 프리셋 데이터가 허용 크기를 넘었어요.");
@@ -64,27 +66,29 @@ function parseStored(raw: string | null): readonly CharacterPartPresetV1[] {
   if (!Array.isArray(value) || value.length > MAX_PRESETS) {
     throw new Error("저장된 캐릭터 프리셋 목록이 올바르지 않아요.");
   }
-  if (!value.every(isCharacterPartPresetV1)) {
+  if (!value.every(isCharacterPartPreset)) {
     throw new Error("일부 캐릭터 프리셋 형식이 올바르지 않아요.");
   }
-  return sortPresets(value.map(parseCharacterPartPresetV1));
+  // 형식 1 프리셋은 읽을 때 형식 2 로 올리고, 다음 저장 때 그대로 쓴다.
+  return sortPresets(value.map(parseCharacterPartPreset));
 }
 
 function queryPresets(
-  presets: readonly CharacterPartPresetV1[],
+  presets: readonly CharacterPartPreset[],
   query: CharacterPartPresetQuery,
-): readonly CharacterPartPresetV1[] {
+): readonly CharacterPartPreset[] {
   const text = normalizeText(query.text ?? "");
   return Object.freeze(presets.filter((preset) => {
     if (query.kind && preset.kind !== query.kind) return false;
     if (query.scope && preset.scope !== query.scope) return false;
-    if (query.slot && preset.payload.slot !== query.slot) return false;
+    if (query.slot && !characterPartPresetSlotGroups(preset.payload).some((group) => group.slot === query.slot)) return false;
     if (!text) return true;
     const searchable = normalizeText([
       preset.name,
       preset.description,
       preset.tags.join(" "),
       preset.payload.slot ?? "",
+      describeCharacterPresetParts(preset.payload.parts ?? []),
     ].join(" "));
     return searchable.includes(text);
   }));
@@ -118,10 +122,10 @@ export function createCharacterPartPresetStore(
     message: error instanceof Error ? error.message : "프리셋 SQLite 저장소를 사용하지 못했어요.",
     revision: snapshot.revision + 1,
   });
-  const ready = (presets: readonly CharacterPartPresetV1[]) => publish({
+  const ready = (presets: readonly CharacterPartPreset[]) => publish({
     presets: sortPresets(presets), status: "ready", message: null, revision: snapshot.revision + 1,
   });
-  const mutate = (update: (presets: readonly CharacterPartPresetV1[]) => readonly CharacterPartPresetV1[]) => enqueue(async () => {
+  const mutate = (update: (presets: readonly CharacterPartPreset[]) => readonly CharacterPartPreset[]) => enqueue(async () => {
     try {
       const storage = await storageFactory();
       const presets = update(parseStored(await storage.get(CHARACTER_PART_PRESET_STORAGE_KEY)));
@@ -139,7 +143,7 @@ export function createCharacterPartPresetStore(
   const saveMany = (inputs: readonly unknown[]) => {
     if (inputs.length > MAX_PRESETS) throw new Error("프리셋 목록 형식이 올바르지 않아요.");
     // Validate every entry before touching storage, then persist the complete import once.
-    const incoming = inputs.map(parseCharacterPartPresetV1);
+    const incoming = inputs.map(parseCharacterPartPreset);
     return mutate((presets) => {
       let next = [...presets];
       for (const preset of incoming) {
@@ -171,7 +175,7 @@ export function createCharacterPartPresetStore(
     list(query: CharacterPartPresetQuery = {}) {
       return queryPresets(snapshot.presets, query);
     },
-    save(presetInput: CharacterPartPresetV1) {
+    save(presetInput: CharacterPartPreset) {
       return saveMany([presetInput]);
     },
     saveMany,

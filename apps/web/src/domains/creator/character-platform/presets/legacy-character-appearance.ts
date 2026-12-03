@@ -2,9 +2,10 @@ import {
   CHARACTER_SLOT_CATALOG_REVISION_FALLBACK,
   CHARACTER_SLOT_ENTRY_VERSION_FALLBACK,
 } from "../document/character-document-v2";
+import { CHARACTER_PART_PRESET_VERSION } from "./character-part-preset";
 
 import type { CharacterSlotCatalog } from "../../character-shaper/character-shaper-contract";
-import type { CharacterPartPresetPayload, CharacterPartPresetV1 } from "./character-part-preset";
+import type { CharacterPartPresetPayload, CharacterPartPreset } from "./character-part-preset";
 
 export const LEGACY_LOOK_FORMAT = "toonstudio.character-lab.look/1";
 export const LEGACY_LOOK_LIBRARY_KEY = "toonstudio.character-lab.look-library.v1";
@@ -95,13 +96,13 @@ export function readLegacyLookLibrary(raw: string | null): readonly { name: stri
 }
 
 /** 같은 이름의 서로 다른 파일이 기존 프리셋을 덮어쓰지 않도록 내용에 따라 식별한다. */
-export async function legacyAppearancePresets(source: LegacyAppearance): Promise<readonly CharacterPartPresetV1[]> {
+export async function legacyAppearancePresets(source: LegacyAppearance): Promise<readonly CharacterPartPreset[]> {
   const bytes = new TextEncoder().encode(JSON.stringify(source));
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const id = Array.from(hash, (value) => value.toString(16).padStart(2, "0")).join("");
   const now = new Date().toISOString();
   return source.parts.map((part) => ({
-    schemaVersion: 1, presetId: `legacy-look:${id}:${part.key}`, version: 1,
+    schemaVersion: CHARACTER_PART_PRESET_VERSION, presetId: `legacy-look:${id}:${part.key}`, version: 1,
     name: `${source.name} · ${part.label}`.slice(0, 60), description: "",
     kind: part.payload.slot ? "slot" : "palette", scope: "personal", tags: [],
     sourceModel: { assetId: "legacy-character", assetVersion: "imported", topologyFamily: null },

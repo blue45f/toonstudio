@@ -7,9 +7,14 @@ import {
 } from "../assets/character-canonical-manifest";
 import { createCharacterRenderGraphPlan } from "../render/character-render-graph";
 import {
+  characterPartPresetHasInk,
+  characterPartPresetHasRecipe,
+  createCharacterBundlePreset,
   createCharacterPartPreset,
 } from "../presets/character-part-preset";
+import { characterPresetInkKeysForParts } from "../presets/character-part-preset-bundle";
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
+import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
 import {
@@ -34,7 +39,8 @@ import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/stud
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
 
 import type { CharacterCanonicalManifestV2 } from "../assets/character-canonical-manifest";
-import type { CharacterPartPresetV1 } from "../presets/character-part-preset";
+import type { CharacterPartPreset, CharacterPresetScope } from "../presets/character-part-preset";
+import type { CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import type {
   CharacterPoseRegion,
 } from "../pose/character-pose-v2";
@@ -77,7 +83,7 @@ export interface CharacterPlatformWorkbenchState {
   readonly hostRuntime: ReturnType<typeof useCharacterDocumentHostRuntime>;
   readonly webRuntime: ReturnType<typeof createCurrentStudioWebAuthoringRuntimePlan>;
   readonly renderGraph: ReturnType<typeof createCharacterRenderGraphPlan>;
-  readonly presets: readonly CharacterPartPresetV1[];
+  readonly presets: readonly CharacterPartPreset[];
   readonly presetStoreMessage: string | null;
   readonly selectedPoseRegions: readonly CharacterPoseRegion[];
   readonly setSelectedPoseRegions: (
@@ -89,11 +95,21 @@ export interface CharacterPlatformWorkbenchState {
   readonly removeCanonicalManifest: () => Promise<void>;
   readonly exportCanonicalManifest: () => string | null;
   readonly saveSlotPreset: (slot: CharacterSlotKind, name: string) => Promise<boolean>;
-  readonly applyPreset: (preset: CharacterPartPresetV1) => boolean;
+  /** G12: 체크리스트로 고른 파츠(와 그 위의 펜선)를 묶음 프리셋으로 저장한다. */
+  readonly saveBundlePreset: (input: CharacterBundlePresetRequest) => Promise<boolean>;
+  /** `inkChoice` 는 펜선을 담은 프리셋에서만 쓴다(프리셋 펜선 사용 · 내 펜선 유지 · 둘 다). */
+  readonly applyPreset: (preset: CharacterPartPreset, inkChoice?: CharacterPresetInkChoice) => boolean;
   readonly removePreset: (presetId: string) => Promise<void>;
   readonly exportPresets: () => string;
   readonly importPresets: (json: string) => Promise<number>;
   readonly stabilizeCurrentPose: () => boolean;
+}
+
+export interface CharacterBundlePresetRequest {
+  readonly name: string;
+  readonly parts: readonly string[];
+  readonly includeInk: boolean;
+  readonly scope: CharacterPresetScope;
 }
 
 function withManifestStorage<T>(operation: (storage: StudioAsyncKeyValueStore) => Promise<T>): Promise<T> {
@@ -464,17 +480,79 @@ export function useCharacterPlatformWorkbench(
     [document, options.documentAuthority, authorityDocument],
   );
 
+  const saveBundlePreset = useCallback(async (request: CharacterBundlePresetRequest): Promise<boolean> => {
+    const scope = scopeRef.current;
+    try {
+      const inkKeys = request.includeInk ? characterPresetInkKeysForParts(request.parts) : [];
+      const captured = captureCharacterBundleInk({ captureRef: h.captureRef, vrm: h.vrm, document: authoring.authority.getSnapshot().document.surfaceInk, inkKeys });
+      const thumbnail = await renderBundleThumbnail(h.captureRef, h.vrm, request.parts);
+      if (!scope.active) return false;
+      const preset = createCharacterBundlePreset({
+        presetId: `bundle:${Date.now().toString(36)}`,
+        name: request.name,
+        scope: request.scope,
+        document: options.documentAuthority ? authorityDocument : document,
+        parts: request.parts,
+        ink: captured.ink,
+        thumbnail,
+      });
+      const result = await PRESET_STORE.save(preset);
+      if (!scope.active) return false;
+      if (result.status === "error") throw new Error(result.message ?? "프리셋을 저장하지 못했어요.");
+      const strokes = preset.payload.ink?.strokes.length ?? 0;
+      setNotice([
+        `${preset.name} 프리셋을 저장했어요.`,
+        strokes > 0 ? `펜선 ${strokes}획을 담았어요.` : request.includeInk ? "고른 파츠 위에 담을 펜선이 없었어요." : null,
+        captured.skipped > 0 ? `${captured.skipped}획은 표시 중이 아니거나 메시를 찾지 못해 빼었어요.` : null,
+        captured.reason,
+      ].filter(Boolean).join(" "));
+      return true;
+    } catch (error) {
+      if (!scope.active) return false;
+      setNotice(error instanceof Error ? error.message : "프리셋을 저장하지 못했어요. 다시 시도해 주세요.");
+      return false;
+    }
+  }, [authoring.authority, authorityDocument, document, h.captureRef, h.vrm, options.documentAuthority]);
+
   const applyPreset = useCallback(
-    (preset: CharacterPartPresetV1): boolean => {
-      const committed = uiBinding.commitPreset(preset, options.documentAuthority ? authorityDocument : document);
+    (preset: CharacterPartPreset, inkChoice?: CharacterPresetInkChoice): boolean => {
+      const target = options.documentAuthority ? authorityDocument : document;
+      let summary = "";
+      let committed: { readonly ok: boolean; readonly reason: string | null };
+      const plan = inkChoice && characterPartPresetHasInk(preset) ? planCharacterPresetInkCommit({
+        preset, choice: inkChoice, captureRef: h.captureRef, vrm: h.vrm, modelKey: modelId,
+        current: authoring.authority.getSnapshot().document.surfaceInk,
+        write: (next) => {
+          const current = authoring.authority.getSnapshot().document;
+          const receipt = authoring.dispatch({
+            commandId: `character.preset-ink/${current.revision}`, label: `프리셋 펜선: ${preset.name}`, source: "user",
+            expectedDocumentId: current.documentId, expectedRevision: current.revision,
+            operations: [{ kind: "replace-surface-ink", surfaceInk: next }],
+          });
+          return receipt.status === "applied" || receipt.status === "noop";
+        },
+      }) : null;
+      if (plan && !plan.ok) {
+        setNotice(plan.reason);
+        return false;
+      }
+      if (plan) {
+        summary = plan.summary;
+        committed = uiBinding.commitPreset(preset, target, { ink: plan.ink });
+      } else if (!characterPartPresetHasRecipe(preset) && characterPartPresetHasInk(preset)) {
+        setNotice("이 프리셋은 펜선만 담고 있어요. 「프리셋 펜선 사용」이나 「둘 다」를 골라 주세요.");
+        return false;
+      } else {
+        committed = uiBinding.commitPreset(preset, target);
+      }
       if (!committed.ok) {
         setNotice(committed.reason ?? "프리셋을 적용하지 못했어요.");
         return false;
       }
-      setNotice(`${preset.name} 프리셋을 적용했어요.`);
+      setNotice([`${preset.name} 프리셋을 적용했어요.`, summary].filter(Boolean).join(" "));
       return true;
     },
-    [uiBinding, options.documentAuthority, authorityDocument, document],
+    [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId],
   );
 
   const exportPresets = useCallback(
@@ -546,6 +624,7 @@ export function useCharacterPlatformWorkbench(
     exportCanonicalManifest: () =>
       canonicalManifest ? JSON.stringify(canonicalManifest, null, 2) : null,
     saveSlotPreset,
+    saveBundlePreset,
     applyPreset,
     removePreset: async (presetId: string) => {
       await PRESET_STORE.remove(presetId);
@@ -554,4 +633,21 @@ export function useCharacterPlatformWorkbench(
     importPresets,
     stabilizeCurrentPose: poseRuntime.previewStabilization,
   });
+}
+
+/** 썸네일 렌더러는 저장할 때만 지연 로드한다. 실패해도 프리셋은 썸네일 없이 저장한다. */
+async function renderBundleThumbnail(
+  captureRef: { readonly current?: unknown } | null | undefined,
+  vrm: StudioVrmPoserHost["vrm"],
+  parts: readonly string[],
+): Promise<string | null> {
+  const capture = captureRef?.current;
+  // 장면이 없으면 렌더러 모듈을 불러오지 않는다(저장이 그만큼 늦어지지 않게).
+  if (!capture || typeof capture !== "object" || !("scene" in capture) || !capture.scene) return null;
+  try {
+    const { renderCharacterPresetThumbnailFromCapture } = await import("../thumbnail/character-part-preset-thumbnail");
+    return await renderCharacterPresetThumbnailFromCapture(capture, vrm, parts);
+  } catch {
+    return null;
+  }
 }

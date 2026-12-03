@@ -1,0 +1,92 @@
+/**
+ * 워크벤치의 프리셋 펜선 동작(G12) — 묶음 프리셋에 펜선을 담고, 적용할 때 고른 선택지대로 펜선 변경을 계산한다.
+ *
+ * 계산만 한다. 커밋은 바인딩의 `commitPreset(…, { ink })` 한 번이라 실행 취소 한 단계로 묶인다
+ * (문서 권한 바인딩은 같은 문서 명령, 호스트 이력 바인딩은 같은 기록 단계의 링크).
+ */
+import { Scene } from "three";
+
+import { characterPartPresetHasInk, type CharacterPartPreset } from "../presets/character-part-preset";
+import { mergeCharacterPresetInk, type CharacterPartPresetInk, type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
+import { captureCharacterPresetInk, reprojectCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
+
+import type { CharacterPresetCommitInk } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
+import type { StudioVrmHeadMeasureTarget } from "../../vrm/studio-vrm-head-measure";
+
+type CharacterPresetInkCommitPlan =
+  | { readonly ok: true; readonly ink: CharacterPresetCommitInk; readonly summary: string }
+  | { readonly ok: false; readonly reason: string };
+
+let applySequence = 0;
+
+function applyId(): string {
+  try {
+    if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID().slice(0, 8);
+  } catch {
+    // 아래 순번으로 대신한다.
+  }
+  applySequence += 1;
+  return `${Date.now().toString(36)}${applySequence.toString(36)}`;
+}
+
+/** 뷰포트 캡처 핸들(`h.captureRef.current`)의 장면. */
+function characterCaptureScene(capture: unknown): Scene | null {
+  if (!capture || typeof capture !== "object" || !("scene" in capture)) return null;
+  return capture.scene instanceof Scene ? capture.scene : null;
+}
+
+/** 적용 결과를 한 문장으로 알린다(해요체). */
+function describeInkResult(result: { exact: number; canonical: number; failed: number; removed: number }, choice: CharacterPresetInkChoice): string {
+  const parts: string[] = [];
+  if (choice === "replace" && result.removed > 0) parts.push(`그 파츠의 기존 펜선 ${result.removed}획을 지웠어요`);
+  if (result.exact > 0) parts.push(`펜선 ${result.exact}획을 그대로 옮겼어요`);
+  if (result.canonical > 0) parts.push(`${result.canonical}획은 얼굴 기준점으로 다시 맞췄어요`);
+  if (result.failed > 0) parts.push(`${result.failed}획은 이 모델에 맞추지 못해 보관만 했어요(재투영 필요)`);
+  return parts.join(" · ");
+}
+
+/**
+ * 프리셋 펜선을 지금 모델에 다시 놓고 선택지대로 합친 펜선 변경을 만든다. `keep` 이거나 펜선이 없으면 null
+ * (펜선을 바꾸지 않는다). 장면이 준비되지 않았으면 이유를 돌려준다.
+ */
+/** 뷰포트 캡처 핸들 ref(`h.captureRef`). 적용하는 순간의 값을 읽는다. */
+type CaptureRef = { readonly current?: unknown } | null | undefined;
+
+export function planCharacterPresetInkCommit(input: {
+  readonly preset: CharacterPartPreset;
+  readonly choice: CharacterPresetInkChoice;
+  readonly captureRef: CaptureRef;
+  readonly vrm: StudioVrmHeadMeasureTarget | null | undefined;
+  readonly modelKey: string;
+  readonly current: CharacterSurfaceInkDocument;
+  readonly write: (document: CharacterSurfaceInkDocument) => boolean;
+}): CharacterPresetInkCommitPlan | null {
+  const ink = input.preset.payload.ink;
+  if (input.choice === "keep" || !ink || !characterPartPresetHasInk(input.preset)) return null;
+  const scene = characterCaptureScene(input.captureRef?.current);
+  if (!scene) return { ok: false, reason: "3D 장면이 준비된 뒤 프리셋 펜선을 적용할 수 있어요." };
+  const projected = reprojectCharacterPresetInk({
+    ink, scene, vrm: input.vrm, modelKey: input.modelKey, idPrefix: `preset-ink:${applyId()}`,
+  });
+  const merged = mergeCharacterPresetInk(input.current, projected.strokes, ink.parts, input.choice);
+  return {
+    ok: true,
+    ink: Object.freeze({ previous: input.current, next: merged.document, write: input.write }),
+    summary: describeInkResult({ ...projected, removed: merged.removed }, input.choice),
+  };
+}
+
+/** 묶음 프리셋에 담을 펜선. 장면이 없으면 담지 못한 이유를 돌려준다. */
+export function captureCharacterBundleInk(input: {
+  readonly captureRef: CaptureRef;
+  readonly vrm: StudioVrmHeadMeasureTarget | null | undefined;
+  readonly document: CharacterSurfaceInkDocument;
+  readonly inkKeys: readonly string[];
+}): { readonly ink: CharacterPartPresetInk | null; readonly skipped: number; readonly reason: string | null } {
+  if (input.inkKeys.length === 0) return { ink: null, skipped: 0, reason: null };
+  const scene = characterCaptureScene(input.captureRef?.current);
+  if (!scene) return { ink: null, skipped: 0, reason: "3D 장면이 준비되지 않아 펜선을 담지 못했어요." };
+  const captured = captureCharacterPresetInk({ document: input.document, parts: input.inkKeys, scene, vrm: input.vrm });
+  return { ink: captured.ink, skipped: captured.skipped, reason: null };
+}
