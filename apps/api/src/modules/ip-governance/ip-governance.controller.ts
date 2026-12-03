@@ -11,6 +11,8 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 
+import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+
 import type { CreatorGovernanceAlert } from "./ip-governance-notification.service";
 import { IpGovernanceOperatorGuard } from "./ip-governance.guard";
 import type { ApiRevocationReasonCode } from "./ip-governance.repository";
@@ -64,8 +66,9 @@ export class IpGovernanceController {
     return result;
   }
 
+  /** 발급은 모든 독자에게 보이는 진술이자 정산 조건이라 관리자만 한다(AdminMutationGuard 정책). */
   @Post("titles/:slug/trust-seal")
-  @UseGuards(IpGovernanceOperatorGuard)
+  @UseGuards(AdminMutationGuard)
   async issueTitleTrustSeal(
     @Param("slug") slug: string,
     @Body() body: unknown,
@@ -90,6 +93,7 @@ export class IpGovernanceController {
     });
   }
 
+  /** 철회는 인증을 내리고 정산을 멈추는 중재 조치라 관리자와 운영자가 함께 할 수 있다. */
   @Post("titles/:slug/revoke")
   @UseGuards(IpGovernanceOperatorGuard)
   async revokeTitleTrustSeal(
@@ -107,8 +111,9 @@ export class IpGovernanceController {
     });
   }
 
+  /** 재발급은 인증과 정산을 되살리므로 발급처럼 관리자만 한다. */
   @Post("titles/:slug/reissue")
-  @UseGuards(IpGovernanceOperatorGuard)
+  @UseGuards(AdminMutationGuard)
   async reissueTitleTrustSeal(
     @Param("slug") slug: string,
     @Body()
@@ -124,8 +129,9 @@ export class IpGovernanceController {
     });
   }
 
+  /** 정산 실행은 금융 변경이라 관리자만 한다. */
   @Post("titles/:slug/escrow-settlement")
-  @UseGuards(IpGovernanceOperatorGuard)
+  @UseGuards(AdminMutationGuard)
   async executeTitleEscrowSettlement(
     @Param("slug") slug: string,
     @Body()

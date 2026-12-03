@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
+import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+
 import { IpGovernanceNotificationService } from "./ip-governance-notification.service";
 import { IpGovernanceController } from "./ip-governance.controller";
 import { IpGovernanceOperatorGuard } from "./ip-governance.guard";
@@ -109,21 +111,16 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
     );
   });
 
-  it("enforces IpGovernanceOperatorGuard on all state-mutating POST routes including trust-seal and escrow-settlement", () => {
-    const protectedMethods = [
-      "issueTitleTrustSeal",
-      "revokeTitleTrustSeal",
-      "reissueTitleTrustSeal",
-      "executeTitleEscrowSettlement",
-    ] as const;
+  it("상태를 바꾸는 POST는 모두 서버 역할 가드를 거친다: 발급·재발급·정산은 관리자만, 철회는 관리자·운영자", () => {
+    const guardsOf = (methodName: keyof IpGovernanceController) =>
+      (Reflect.getMetadata("__guards__", IpGovernanceController.prototype[methodName]) as unknown[] | undefined) ?? [];
 
-    for (const methodName of protectedMethods) {
-      const handler = IpGovernanceController.prototype[methodName];
-      const guards = Reflect.getMetadata("__guards__", handler) as unknown[] | undefined;
-      expect(guards, `${methodName} must declare @UseGuards(IpGovernanceOperatorGuard)`).toContain(
-        IpGovernanceOperatorGuard,
-      );
+    for (const methodName of ["issueTitleTrustSeal", "reissueTitleTrustSeal", "executeTitleEscrowSettlement"] as const) {
+      expect(guardsOf(methodName), `${methodName}는 AdminMutationGuard로 관리자만 허용해야 해요`).toEqual([
+        AdminMutationGuard,
+      ]);
     }
+    expect(guardsOf("revokeTitleTrustSeal")).toEqual([IpGovernanceOperatorGuard]);
   });
 });
 
