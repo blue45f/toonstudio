@@ -203,6 +203,10 @@ interface StudioFilterGalleryStack {
     보정 효과 14종의 cost/시간 중앙값으로 단위를 바꾼 실측(측정 변형 10개)은 셈의 0.93~1.0배다. 길이는 문서 px 이라 그림 크기와
     상관없다(기본 9.8, 길이 5 는 4.8, 가장 긴 설정인 길이 200px·전체 속도 200% 는 16.6 으로 작업량 한도 안). 길이나 전체 속도가
     0 이면 아무것도 하지 않아 0.1 이다.
+  - 2026-12-03 에 더한 핀치·소용돌이·파문·어안 렌즈: 같은 512² 사진형 그림에서 위 보정 효과 14종의 cost/시간 중앙값으로 단위를
+    바꿔 기본값(그림 전체 범위), 범위 반지름 100%, 거기에 세기·회전 끝값을 더한 조합을 쟀다. 투명한 곳을 샘플하면 빨라져 조합마다
+    조금씩 달라 가장 큰 값 × 1.15(핀치 1.92·소용돌이 2.45·파문 3.40·어안 렌즈 2.76)를 0.1 단위로 올렸다. 같은 실행에서 곡면은
+    3.03(cost 3.4)이다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -218,7 +222,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 149종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 15 · 픽셀화 10 · 렌더 16 · 노이즈 7 · 흐림 11 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 153종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 19 · 픽셀화 10 · 렌더 16 · 노이즈 7 · 흐림 11 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
 
 ### 예술 효과 (`artistic`)
 
@@ -318,6 +322,10 @@ interface StudioFilterGalleryStack {
 | `distort.curved-surface` | 곡면 | 그림을 원통이나 공 겉면에 비친 것처럼 휘게 합니다. 세기가 양수면 앞으로 볼록, 음수면 뒤로 오목해지고, 범위를 반지름·모양으로 좁힐 수 있습니다(정규화 거리 r 의 원본을 볼록 (2/π)·asin(r)·오목 sin(r·π/2) 쪽으로 세기만큼). | CLIP STUDIO PAINT · 곡면(Curved surface: 세기·방식·각도·범위·반지름·모양) | 세기, 방식, 원통 각도, 범위, 반지름, 모양, 중심 X, 중심 Y | 3.4 |
 | `distort.panorama` | 파노라마 변환 | 360° 카메라로 찍은 파노라마처럼 원통에 펼쳐 휘게 합니다. 중심축과 나란한 직선은 곧게 남고, 가장자리 빈틈은 확대 배율로 가립니다(원통 각도 θ 의 원본 (tan θ, 높이 ÷ cos θ)). | CLIP STUDIO PAINT · 파노라마 변환(Convert to Panorama: 왜곡·각도·확대 배율) | 왜곡, 중심축 각도, 확대 배율, 중심 X, 중심 Y | 2.3 |
 | `distort.geometric` | 기하 왜곡 | 그림을 렌즈처럼 휘게 합니다. 왜곡이 양수면 가운데가 밖으로 볼록(술통), 음수면 안으로 오목(실패)해지고, 가장자리 빈틈은 확대 배율로 가립니다(원본 반지름 r·(1 − 0.5·d·r²)). | CLIP STUDIO PAINT · 기하 왜곡(Geometric Distortion: 왜곡·확대 배율) | 왜곡, 확대 배율, 중심 X, 중심 Y | 2.3 |
+| `distort.pinch` | 핀치 | 가운데를 향해 그림을 오므리거나 부풀립니다. 세기가 양수면 안으로 오므라들고 음수면 밖으로 부풀며, 범위를 반지름·모양으로 좁힐 수 있습니다(원본 거리 배율 1 + s·A·(1 − r)², A 는 양수 2.5·음수 0.9, 범위 밖은 그대로). | CLIP STUDIO PAINT · 핀치(Pinch: 세기·범위·반지름·모양) | 세기, 범위, 반지름, 모양, 중심 X, 중심 Y | 2 |
+| `distort.twirl` | 소용돌이 | 가운데를 축으로 그림을 비틀어 소용돌이를 만듭니다. 비틀기가 양수면 시계 반대 방향으로 돌고, 가운데로 당기기를 올리면 안쪽으로 빨려 들어갑니다(회전각 θ·(1 − r)², 원본 거리 배율 1 + 2.5·t·(1 − r)²). | CLIP STUDIO PAINT · 소용돌이(Twirl: 비틀기·당기기·범위·반지름·모양) | 비틀기, 가운데로 당기기, 범위, 반지름, 모양, 중심 X, 중심 Y | 2.5 |
+| `distort.ripple` | 파문 | 수면에 돌을 던진 것처럼 가운데에서 퍼지는 고리마다 번갈아 비틉니다(회전각 θ·sin(2π·n·r)·(1 − r)). | CLIP STUDIO PAINT · 파문(Ripple: 회전·물결 수·범위·반지름·모양) | 회전, 물결 수, 범위, 반지름, 모양, 중심 X, 중심 Y | 3.5 |
+| `distort.fisheye` | 어안 렌즈 | 어안 렌즈로 들여다본 것처럼 가운데를 볼록하게 키우고, 렌즈가 되는 범위 밖은 투명하게 합니다(원본 거리 tan(r·φ) ÷ tan φ, φ = 1.45·왜곡 라디안). | CLIP STUDIO PAINT · 어안 렌즈(Fish-eye lens: 왜곡·범위·반지름·모양) | 왜곡, 범위, 반지름, 모양, 중심 X, 중심 Y | 2.8 |
 | `distort.glitch` | 글리치 | 아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다. | Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge) | 방식, 글리치, 양, 블록 크기, 확대, 진폭, 주파수, 빨강 이동, 초록 이동, 파랑 이동 | 0.36 |
 
 ### 픽셀화 (`pixelate`)
@@ -479,6 +487,14 @@ interface StudioFilterGalleryStack {
   [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)의 Distort › Curved surface(세기 ±·원통/구면·각도·범위 반지름·모양),
   Convert to Panorama(왜곡·중심축 각도·확대 배율), Geometric Distortion(왜곡 ±·확대 배율). 캔버스 위 중심 끌기 대신 중심 X·Y 슬라이더로
   받고, 사상 식(asin·sin 섞기, 원통 투영, r² 반지름 보정)과 값 범위는 여기서 정했다.
+- 핀치·소용돌이·파문·어안 렌즈(`distort.pinch`·`distort.twirl`·`distort.ripple`·`distort.fisheye`): 같은 설명서의 Distort ›
+  Pinch(세기 양수는 가운데로 오므리고 음수는 가운데에서 멀어지게), Twirl(Twist 비트는 각도·Tension 당기는 세기), Ripple(변형 중심을
+  축으로 도는 Rotation·Number of waves), Fish-eye lens(Distortion 이 클수록 렌즈 가운데가 앞으로 나와 보이고, 렌즈 밖은 투명).
+  네 효과 모두 Area(선택 범위 전체 또는 반지름·모양으로 지정)·Radius·Shape(양수는 가로로, 음수는 세로로 좁음)를 두어 곡면과 같은
+  공용 범위 매개변수(`studio-filter-gallery-warp-area.ts`)로 받는다. 선택 범위 대신 그림 전체(내접 타원)이고, 캔버스 위 중심 끌기는
+  중심 X·Y 슬라이더(미리보기에서 끌어 옮김)다. 설명서가 밝히지 않은 것, 곧 사상 식(거리 배율·회전각의 (1 − r)² 감쇠, 파문의
+  sin 고리, tan 투영)과 값 범위, 회전 부호(양수는 화면에서 시계 반대 방향), Tension 을 가운데로 당기는 세기로 둔 것, 어안 렌즈가
+  아닌 효과의 범위 밖을 그대로 두는 것은 여기서 정했다. 표본은 알파 곱 쌍선형이다.
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
 - 물방울(둥글게)(`stylize.waterdrop`): ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)
