@@ -10,11 +10,12 @@
  *   ('음성 켜기')를 새 탭으로 연다. 편집기 안에는 그 플레이어를 여는 요청 경로가 없어 등록된 화면 주소로만 잇는다.
  */
 import { ExternalLink, Wand2 } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "../ai/studio-free-image-layer-edit-request";
 import { studioRoutePath } from "../studio-route-registry";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
+import { useStudioExpandedToolLiveNotice } from "./use-studio-expanded-tool-live-notice";
 
 import { useT } from "@/shared/lib/i18n";
 
@@ -32,13 +33,14 @@ const ACTION = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border bord
 /** 실제 도구로 이을 수 있는 엔진이면 카드를, 아니면 아무것도 그리지 않는다. */
 export function StudioExpandedEngineRealToolCard({ loaderId, onCloseDrawer }: StudioExpandedEngineRealToolCardProps): ReactElement | null {
   const t = useT();
-  const [notice, setNotice] = useState<string | null>(null);
+  // 알림 영역은 늘 그려 두고 글자만 바꾼다. 같은 결과를 다시 누르면 비웠다가 다시 넣어 다시 읽힌다.
+  const { notice, announce } = useStudioExpandedToolLiveNotice();
 
   if (loaderId === "patchmatch-inpaint-engine") {
     const openEraseDialog = () => {
       const routed = requestStudioFreeLayerEdit("remove");
       const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
-      setNotice(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+      announce(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
       if (routed.outcome === "opened") onCloseDrawer?.();
     };
     return (
@@ -50,11 +52,14 @@ export function StudioExpandedEngineRealToolCard({ loaderId, onCloseDrawer }: St
           <Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {t("studio.expandedToolSample.patchmatch.open", "선택한 그림 레이어에서 AI 지우기·채우기 열기")}
         </button>
-        {notice ? (
-          <p role="status" aria-live="polite" data-testid="expanded-tool-real-tool-notice" className="leading-relaxed text-fg-2">
-            {notice}
-          </p>
-        ) : null}
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="expanded-tool-real-tool-notice"
+          className={notice ? "leading-relaxed text-fg-2" : "sr-only"}
+        >
+          {notice}
+        </p>
       </section>
     );
   }

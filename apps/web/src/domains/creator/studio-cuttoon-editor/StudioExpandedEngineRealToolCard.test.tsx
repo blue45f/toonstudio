@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -81,6 +81,30 @@ describe("StudioExpandedEngineRealToolCard", () => {
     expect(noticeText()).toBe("작업 패널(속성)을 열고 그림 레이어를 골라 주세요.");
 
     expect(requests).toEqual(["remove", "remove", "remove"]);
+    expect(onCloseDrawer).not.toHaveBeenCalled();
+  });
+
+  it("알림 영역은 처음부터 빈칸으로 있고 글자만 바뀌며, 같은 결과를 다시 누르면 비웠다가 다시 넣어 다시 읽힌다", async () => {
+    const onCloseDrawer = vi.fn();
+    render(<StudioExpandedEngineRealToolCard loaderId="patchmatch-inpaint-engine" onCloseDrawer={onCloseDrawer} />);
+    const region = screen.getByTestId("expanded-tool-real-tool-notice");
+    expect(region.getAttribute("role")).toBe("status");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+
+    answer = "no-image";
+    const noImage = "캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.";
+    const open = screen.getByRole("button", { name: OPEN_LABEL });
+    fireEvent.click(open);
+    expect(screen.getByTestId("expanded-tool-real-tool-notice")).toBe(region);
+    expect(region.textContent).toBe(noImage);
+
+    // 같은 결과를 다시 누르면 같은 글자를 그대로 두지 않고, 비운 뒤 잠시 뒤 다시 넣는다.
+    fireEvent.click(open);
+    expect(region.textContent).toBe("");
+    await waitFor(() => expect(region.textContent).toBe(noImage));
+    expect(screen.getByTestId("expanded-tool-real-tool-notice")).toBe(region);
+    expect(requests).toEqual(["remove", "remove"]);
     expect(onCloseDrawer).not.toHaveBeenCalled();
   });
 

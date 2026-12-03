@@ -23,6 +23,7 @@ import {
 import {
   Component,
   useMemo,
+  useRef,
   useState,
   type ErrorInfo,
   type ReactElement,
@@ -57,6 +58,7 @@ import {
   type ExpandedSampleRunReport,
 } from "./studio-expanded-tool-sample-adapters";
 import type { StudioExpandedToolCardModel } from "./studio-expanded-tools-catalog";
+import { useStudioExpandedToolLiveNotice } from "./use-studio-expanded-tool-live-notice";
 
 import "./studio-expanded-tool-sample-i18n";
 
@@ -188,6 +190,7 @@ function EngineToolStage({
   const [report, setReport] = useState<LiveEngineExecutionReport | null>(null);
   const [params, setParams] = useState<Record<string, ExpandedSampleParamValue>>(() => ({ ...(sampleAdapter?.defaultParams ?? {}) }));
   const [hasLegacyRecord, setHasLegacyRecord] = useState(() => hasLegacyEngineSampleRecord(projectId, command.panelLoaderId));
+  const runSampleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const handleRunSample = () => {
     setReport(
@@ -201,6 +204,8 @@ function EngineToolStage({
     clearLegacyEngineSampleRecords(projectId, [command.panelLoaderId]);
     // 저장이 거절되면 저장소가 그대로라서, 다시 읽어 실제로 지워졌는지 확인한다.
     const remaining = hasLegacyEngineSampleRecord(projectId, command.panelLoaderId);
+    // 지워지면 누른 단추가 상자째 사라져 초점이 문서 끝으로 빠진다. 같은 패널의 [예시로 실행해 보기]로 옮겨 둔다.
+    if (!remaining) runSampleButtonRef.current?.focus();
     setHasLegacyRecord(remaining);
     onActivity(remaining
       ? t("studio.expandedToolSample.legacy.clearFailed", "이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.")
@@ -347,7 +352,13 @@ function EngineToolStage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-testid="expanded-tool-engine-run-sample" onClick={handleRunSample} className={RUN_BTN}>
+            <button
+              ref={runSampleButtonRef}
+              type="button"
+              data-testid="expanded-tool-engine-run-sample"
+              onClick={handleRunSample}
+              className={RUN_BTN}
+            >
               <Play className="h-3.5 w-3.5" aria-hidden />
               {t("studio.expandedToolSample.run", "예시로 실행해 보기")}
             </button>
@@ -495,17 +506,18 @@ export function StudioExpandedToolRunnerHost({
 }: StudioExpandedToolRunnerHostProps): ReactElement {
   const t = useT();
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
-  const [activityMessage, setActivityMessage] = useState<string | null>(null);
-  const activityNotice = activityMessage ? (
+  // 알림 영역은 늘 그려 두고 글자만 바꾼다(글자와 함께 새로 붙으면 화면 읽기 프로그램이 놓치기 쉽다).
+  const activity = useStudioExpandedToolLiveNotice();
+  const activityNotice = (
     <p
       role="status"
       aria-live="polite"
       data-testid="expanded-tool-workbench-activity"
-      className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2"
+      className={activity.notice ? "rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2" : "sr-only"}
     >
-      {activityMessage}
+      {activity.notice}
     </p>
-  ) : null;
+  );
   const lazyEntry = getEcosystemLazyEntry(command.panelLoaderId);
   const primaryExportName = lazyEntry?.primaryExportName;
 
@@ -603,7 +615,7 @@ export function StudioExpandedToolRunnerHost({
                 projectId={resolvedProjectId}
                 onBack={onBack}
                 onCloseDrawer={onCloseDrawer}
-                onActivity={setActivityMessage}
+                onActivity={activity.show}
               />
               {activityNotice}
             </div>
@@ -616,7 +628,7 @@ export function StudioExpandedToolRunnerHost({
               loadedModule={loadedModule}
               primaryExportName={primaryExportName}
               projectId={resolvedProjectId}
-              onActivity={setActivityMessage}
+              onActivity={activity.announce}
               onCloseDrawer={onCloseDrawer}
             />
             {activityNotice}

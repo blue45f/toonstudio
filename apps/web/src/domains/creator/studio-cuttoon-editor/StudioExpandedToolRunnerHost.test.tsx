@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -206,6 +206,7 @@ describe("StudioExpandedToolRunnerHost", () => {
       resolve(__dirname, "./studio-expanded-tool-sample-adapters.ts"),
       resolve(__dirname, "./studio-expanded-tool-sample-i18n.ts"),
       resolve(__dirname, "./StudioExpandedEngineRealToolCard.tsx"),
+      resolve(__dirname, "./use-studio-expanded-tool-live-notice.ts"),
       resolve(__dirname, "./StudioExpandedToolsDrawer.tsx"),
     ];
     const rawColorRe =
@@ -313,9 +314,18 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(screen.queryByText(oldSummary)).toBeNull();
     expect(screen.queryByTestId("expanded-tool-live-commit-badge")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "이전 기록 지우기" }));
+    // 알림 영역은 처음부터 빈칸으로 그려져 있고, 지우면 같은 영역의 글자만 바뀐다.
+    const activity = screen.getByTestId("expanded-tool-workbench-activity");
+    expect(activity.getAttribute("role")).toBe("status");
+    expect(activity.textContent).toBe("");
+    const clear = screen.getByRole("button", { name: "이전 기록 지우기" });
+    clear.focus();
+    fireEvent.click(clear);
     expect(screen.queryByTestId("expanded-tool-legacy-record")).toBeNull();
-    expect(screen.getByTestId("expanded-tool-workbench-activity").textContent).toBe("이전 기록을 지웠어요. 원고는 그대로예요.");
+    expect(screen.getByTestId("expanded-tool-workbench-activity")).toBe(activity);
+    expect(activity.textContent).toBe("이전 기록을 지웠어요. 원고는 그대로예요.");
+    // 누른 단추가 상자째 사라져도 초점은 같은 패널의 [예시로 실행해 보기]에 남는다(문서 끝으로 빠지지 않는다).
+    expect(document.activeElement).toBe(screen.getByTestId("expanded-tool-engine-run-sample"));
     const after = readExpandedLiveWorkspace(projectId);
     expect(after.engineCommits).toEqual({});
     expect(after.commitHistory.map((envelope) => envelope.loaderId)).toEqual(["webtoon-view-area-overlay"]);
@@ -335,9 +345,21 @@ describe("StudioExpandedToolRunnerHost", () => {
     render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loaded} projectId={projectId} onBack={vi.fn()} />);
 
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("저장 한도 초과"); });
-    fireEvent.click(screen.getByRole("button", { name: "이전 기록 지우기" }));
-    expect(screen.getByTestId("expanded-tool-workbench-activity").textContent).toBe("이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    const failed = "이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+    const activity = screen.getByTestId("expanded-tool-workbench-activity");
+    const clear = screen.getByRole("button", { name: "이전 기록 지우기" });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(activity.textContent).toBe(failed);
     expect(screen.getByTestId("expanded-tool-legacy-record")).toBeTruthy();
+    // 지우지 못하면 상자와 단추가 남으므로 초점도 그 단추에 그대로 둔다.
+    expect(document.activeElement).toBe(clear);
+
+    // 다시 눌러 또 실패하면 같은 알림을 비웠다가 다시 넣어 화면 읽기 프로그램이 다시 읽게 한다.
+    fireEvent.click(clear);
+    expect(activity.textContent).toBe("");
+    await waitFor(() => expect(activity.textContent).toBe(failed));
+    expect(screen.getByTestId("expanded-tool-workbench-activity")).toBe(activity);
   });
 
   it("PatchMatch·음성 엔진은 맨 위 카드로 실제 도구를 잇고, 그림 레이어 대화 상자가 열리면 서랍을 닫는다", async () => {
