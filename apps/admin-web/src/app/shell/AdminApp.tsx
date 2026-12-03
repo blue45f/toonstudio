@@ -12,8 +12,8 @@ import { WorkspaceAccess } from "./WorkspaceAccess";
 export function AdminApp() {
   const pathname = window.location.pathname.replace(/\/+$/u, "");
   const queryView = new URLSearchParams(window.location.search).get("view");
-  const isOpsOverview = pathname === "/admin/platform/operations" && queryView === "ops-overview";
   const isQuality = pathname === "/admin/platform/quality";
+  const isOpsOverview = queryView === "ops-overview" && (isQuality || pathname === "/admin/platform/operations");
   const isCloudWork = isQuality && queryView === "cloud-work";
   const isNest = isQuality && queryView === "nestjs";
   const isWorkspace = pathname === "/admin/workspace";
@@ -31,8 +31,8 @@ export function AdminApp() {
     </header>
     <nav className="admin-local-navigation" aria-label="독립 관리자 메뉴">
       <a href="/admin/platform/operations?view=policy" aria-current={isPolicy ? "page" : undefined}>운영 모드·라이선스</a>
-      <a href="/admin/platform/operations?view=ops-overview" aria-current={isOpsOverview ? "page" : undefined}>운영·배포 원장</a>
-      <a href="/admin/platform/quality/" aria-current={isQuality && !isCloudWork && !isNest ? "page" : undefined}>CI·QA 검증</a>
+      <a href="/admin/platform/quality/?view=ops-overview" aria-current={isOpsOverview ? "page" : undefined}>운영·배포 원장</a>
+      <a href="/admin/platform/quality/" aria-current={isQuality && !isOpsOverview && !isCloudWork && !isNest ? "page" : undefined}>CI·QA 검증</a>
       <a href="/admin/platform/quality/?view=cloud-work" aria-current={isCloudWork ? "page" : undefined}>클라우드 작업</a>
       <a href="/admin/platform/quality/?view=nestjs" aria-current={isNest ? "page" : undefined}>NestJS 호환성</a>
       <a href="/admin/workspace/" aria-current={isWorkspace ? "page" : undefined}>통합 작업실</a>

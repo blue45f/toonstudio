@@ -6,7 +6,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { buildTaskOutputCommand, emptyTaskOutputDraft, taskOutputActorAssignments, taskOutputDocumentRoleLabel, type TaskOutputFormDraft } from "./production-task-output-model";
 import { loadTaskOutputCaptureChoices, loadTaskOutputCapturePages, refreshTaskOutputCapturePage, type TaskOutputCaptureChoice, type TaskOutputCapturePages } from "./production-task-output-source";
-import type { ProductionClientCommand, SubmitProductionTaskOutputClientCommand } from "./production-api";
+import type { SubmitProductionTaskOutputClientCommand } from "./production-api";
+import type { ProductionCommandExecutor } from "./production-command-execution";
 import { refreshScopedTaskOutputPurpose, validateScopedTaskOutputSelection, type TaskOutputScopedPurpose } from "./production-task-output-scoped-purpose";
 import { roleTypeLabel } from "./production-labels";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
@@ -157,7 +158,7 @@ export interface ProductionTaskOutputDialogProps {
   readonly aggregate: ProductionProjectAggregate; readonly task: ProductionTask; readonly actorId: string;
   readonly authRevision: number; readonly canEdit: boolean;
   readonly scopedPurpose?: TaskOutputScopedPurpose;
-  readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>; readonly onClose: () => void;
+  readonly execute: ProductionCommandExecutor; readonly onClose: () => void;
 }
 export default function ProductionTaskOutputDialog({ aggregate, task, actorId, authRevision, canEdit, scopedPurpose, execute, onClose }: ProductionTaskOutputDialogProps) {
   const bt = useBilingual("ProductionTaskOutputDialog");
@@ -221,8 +222,14 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
       const body = command.current ?? { ...planned, ...(selectedPurpose ? { writeContext: selectedPurpose.context } : {}) };
       if (!taskOutputActorAssignments(aggregate, task, actorId, Date.now()).some((assignment) => assignment.id === body.submittedByAssignmentId)) throw new Error(bt("선택한 제출 역할이 더 이상 유효하지 않아요.", "The selected submission assignment is no longer valid."));
       if (command.current === null) expectedSave.current = createTaskOutputSaveExpectation(aggregate, task, body, source, initialSource);
+      const expectation = expectedSave.current;
+      if (!expectation) {
+        setError(bt("현재 작업과 고정 원고를 대조하지 못했어요. 원고와 선행 입력을 다시 확인해 주세요.", "Could not match the current task to the pinned manuscript. Check the manuscript and pinned inputs again."));
+        return;
+      }
       command.current = body; saving.current = true; setSealed(true); setBusy(true); setError(null);
-      await execute(body, bt("작업 산출물과 고정 원고 제출을 저장했어요.", "Task output and pinned manuscript submitted."));
+      await execute(body, bt("작업 산출물과 고정 원고 제출을 저장했어요.", "Task output and pinned manuscript submitted."),
+        { expectedRevision: expectation.revision, taskOutputSaveExpectation: expectation });
       if (current()) onClose();
     } catch (cause) {
       if (current()) {

@@ -55,7 +55,7 @@ it("identifies the actual policy surface and links back to existing web manageme
   expect(screen.getByRole("link", { name: "운영 모드·라이선스" }).getAttribute("href")).toBe("/admin/platform/operations?view=policy");
 });
 
-it.each(["/admin/platform/quality", "/admin/platform/quality/"])("검증 화면 %s 진입에서 권한 확인과 현재 메뉴를 유지한다", (pathname) => {
+it.each(["/admin/platform/quality", "/admin/platform/quality/", "/admin/platform/quality/?view=dependency-review"])("검증 화면 %s 진입에서 권한 확인과 현재 메뉴를 유지한다", (pathname) => {
   window.history.replaceState(null, "", pathname);
   render(<AdminApp />);
   expect(screen.getByRole("status").textContent).toBe("관리자 권한 확인 중");
@@ -117,12 +117,13 @@ it.each(["/admin/platform/ai-operations", "/admin/platform/ai-operations/"])("AI
   expect(screen.queryByRole("navigation", { name: "관리 화면 이동" })).toBeNull();
 });
 
-it.each(["/admin/platform/operations?view=ops-overview", "/admin/platform/operations/?view=ops-overview"])("운영·배포 원장 %s 진입은 전용 권한 확인과 현재 메뉴를 사용한다", (pathname) => {
+it.each(["/admin/platform/quality/?view=ops-overview", "/admin/platform/quality?view=ops-overview", "/admin/platform/operations?view=ops-overview", "/admin/platform/operations/?view=ops-overview"])("운영·배포 원장 %s 진입은 전용 권한 확인과 현재 메뉴를 사용한다", (pathname) => {
   window.history.replaceState(null, "", pathname);
   render(<AdminApp />);
   expect(screen.getByRole("status").textContent).toBe("운영·배포 원장 권한 확인 중");
-  expect(screen.getByRole("link", { name: "운영·배포 원장" }).getAttribute("href")).toBe("/admin/platform/operations?view=ops-overview");
+  expect(screen.getByRole("link", { name: "운영·배포 원장" }).getAttribute("href")).toBe("/admin/platform/quality/?view=ops-overview");
   expect(screen.getByRole("link", { name: "운영·배포 원장" }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: "CI·QA 검증" }).getAttribute("aria-current")).toBeNull();
   expect(screen.getByRole("link", { name: "운영 모드·라이선스" }).getAttribute("aria-current")).toBeNull();
   expect(screen.queryByRole("heading", { name: "운영 모드와 라이선스" })).toBeNull();
 });

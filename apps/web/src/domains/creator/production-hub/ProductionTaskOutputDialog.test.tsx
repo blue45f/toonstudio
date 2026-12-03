@@ -12,7 +12,7 @@ import { loadTaskOutputCaptureChoices, loadTaskOutputCapturePages, refreshTaskOu
 import { submissionCaptureVisualFixture } from "./production-submission-visual-review.test-fixture";
 import type { ProductionClientCommand } from "./production-api";
 import { taskOutputRejectionDisposition } from "./production-task-output-rejection";
-import { productionCommandRecoveryKey } from "./production-command-recovery";
+import { loadProductionCommandRecovery, productionCommandRecoveryKey } from "./production-command-recovery";
 import { createTaskOutputSaveExpectation, hasConfirmedTaskOutputSave } from "./production-task-output-save-confirmation";
 import { useProductionProjectSession } from "./use-production-project-session";
 import { ProductionTaskOutputRefreshContext } from "./production-task-output-refresh-context";
@@ -98,11 +98,18 @@ function captureProof(f: ReturnType<typeof fixture>): VerifiedProductionTaskOutp
 }
 
 describe("첫 작업 원고 선택과 실제 Graph client 경계", () => {
-  it("실제 session이 ACK 유실을 같은 영수증 요청으로 복구하면 추가 제출 없이 창을 닫는다", async () => {
+  it.each([
+    ["일치하는 ACK", "valid"],
+    ["유실된 ACK", "lost"],
+    ["같은 버전의 2xx", "same-revision"],
+    ["다른 페이지 근거가 있는 높은 버전의 2xx", "wrong-page"],
+    ["새로고침 전후에 다른 페이지 근거가 있는 2xx", "reload"],
+  ] as const)("실제 session의 첫 응답이 %s이면 정확한 제출 기록을 확인한 뒤에만 창을 닫는다", async (_label, outcome) => {
     const f = fixture(), onClose = vi.fn();
     const access = { view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" as const };
-    let saved: ProductionProjectAggregate | null = null;
-    const record = () => ({ aggregate: saved ?? f.aggregate, access });
+    let saved: ProductionProjectAggregate | null = null, published = false;
+    let readOverride: ProductionProjectAggregate | null = null;
+    const record = () => ({ aggregate: readOverride ?? (published && saved ? saved : f.aggregate), access });
     vi.spyOn(api, "get").mockImplementation(async (path) => {
       const url = new URL(path, "https://api.unit.test");
       if (url.pathname === `/production/projects/${f.aggregate.projectId}`) return record();
@@ -112,37 +119,118 @@ describe("첫 작업 원고 선택과 실제 Graph client 경계", () => {
       if (url.pathname.endsWith("/previews")) return f.response(url.searchParams.get("cursor"));
       throw new Error("예상하지 않은 실제 session 단위 HTTP 경로");
     });
-    const post = vi.spyOn(api, "post").mockRejectedValueOnce(new Error("저장 후 ACK 유실")).mockImplementation(async () => {
-      if (!saved) throw new Error("복구할 저장 결과가 없습니다.");
+    const mismatchedReceipt = () => {
+      if (!saved) throw new Error("응답에 포함할 제출 결과가 없습니다.");
+      const [submission] = saved.submissions;
+      const evidence = submission?.sourceEvidence;
+      if (!submission || !evidence?.pages.length) throw new Error("잘못된 응답과 비교할 페이지 근거가 없습니다.");
+      const pages = evidence.pages.map((page, index) => index === 0 ? { ...page, sha256: "f".repeat(64) } : page);
+      return { aggregate: { ...saved, submissions: [{ ...submission, sourceEvidence: { ...evidence, pages } }] } };
+    };
+    const acceptedReceipt = () => {
+      if (!saved) throw new Error("확인할 저장 결과가 없습니다.");
+      published = true;
       return { aggregate: saved };
+    };
+    const post = vi.spyOn(api, "post").mockImplementation(async () => acceptedReceipt());
+    post.mockImplementationOnce(async () => {
+      if (outcome === "lost") throw new Error("저장 후 ACK 유실");
+      if (outcome === "same-revision") return { aggregate: f.aggregate };
+      return outcome === "valid" ? acceptedReceipt() : mismatchedReceipt();
     });
+    if (outcome === "reload") post.mockImplementationOnce(async () => mismatchedReceipt());
     const demo = { create: () => f.aggregate, reduce: (aggregate: ProductionProjectAggregate) => aggregate };
-    function Harness() {
+    function Harness({ restoreProject = false }: { restoreProject?: boolean }) {
       const session = useProductionProjectSession(f.aggregate.projectId, auth.actorId, demo);
       const [closed, close] = useState(false);
       if (!session.aggregate) return <p>프로젝트 조회 중</p>;
       const aggregate = session.aggregate, task = aggregate.tasks.find((item) => item.id === f.task.id);
       if (!task) throw new Error("복구 대상 작업이 없습니다.");
       return <ProductionTaskOutputRefreshContext.Provider value={session.refresh}>
-        {closed ? <p>제출 저장 확인 완료</p> : <ProductionTaskOutputDialog aggregate={aggregate} task={task} actorId={auth.actorId}
-          authRevision={auth.revision} canEdit execute={async (command, message) => {
+        <output aria-label="프로젝트 저장 안내">{session.notice}</output>
+        {session.confirmedTaskOutputReviewPath ? <a href={session.confirmedTaskOutputReviewPath}>이 제출본 검수 열기</a> : null}
+        <button type="button" disabled={session.refreshing} onClick={() => { void session.refresh(); }}>프로젝트 최신 상태 확인</button>
+        {closed ? <p>제출 저장 확인 완료</p> : !restoreProject && <ProductionTaskOutputDialog aggregate={aggregate} task={task} actorId={auth.actorId}
+          authRevision={auth.revision} canEdit execute={async (command, message, options) => {
             if (command.type !== "submit-task-output") throw new Error("예상하지 않은 제출 명령");
             saved = { ...applyProductionTaskOutput(aggregate, command, auth.actorId, AT, { output: captureProof(f) }).aggregate, revision: aggregate.revision + 1 };
-            await session.executeStrict(command, message);
+            await session.executeStrict(command, message, options);
           }} onClose={() => { onClose(); close(true); }} />}
       </ProductionTaskOutputRefreshContext.Provider>;
     }
-    render(<Harness />); await screen.findByRole("combobox", { name: "제출 역할" });
+    const rendered = render(<Harness />); await screen.findByRole("combobox", { name: "제출 역할" });
     fillDefinition(f); await chooseOutput();
     fireEvent.change(screen.getByRole("combobox", { name: "사용 범위" }), { target: { value: "document" } });
     fireEvent.click(screen.getByRole("button", { name: "원고 제출 저장" }));
+    const key = productionCommandRecoveryKey(auth.actorId, f.aggregate.projectId);
+    const checkReviewLink = () => {
+      const href = screen.getByRole("link", { name: "이 제출본 검수 열기" }).getAttribute("href");
+      const savedSubmission = saved?.submissions.find((entry) => entry.revisionRef.id === f.subject.revisionId);
+      expect(savedSubmission).toBeDefined();
+      if (!href || !savedSubmission) throw new Error("확인한 제출본 주소가 없습니다.");
+      const url = new URL(href, "http://localhost");
+      expect(url.pathname).toBe(`/production/projects/${f.aggregate.projectId}/review`);
+      expect(url.searchParams.get("task")).toBe(f.task.id);
+      expect(url.searchParams.get("submission")).toBe(savedSubmission.id);
+      expect(url.searchParams.get("revision")).toBe(f.subject.revisionId);
+    };
+    if (outcome === "valid") {
+      await screen.findByText("제출 저장 확인 완료");
+      expect(onClose).toHaveBeenCalledOnce(); expect(post).toHaveBeenCalledOnce();
+      expect(screen.getByLabelText("프로젝트 저장 안내").textContent).toMatch(/고정 원고 제출을 저장했/u);
+      checkReviewLink();
+      expect(window.sessionStorage.getItem(key)).toBeNull();
+      return;
+    }
     await screen.findByRole("alert"); expect(onClose).not.toHaveBeenCalled(); expect(post).toHaveBeenCalledOnce();
-    // 모달 안에서 실제 session.refresh를 호출하며 같은 영수증 요청만 재전송한다.
+    expect(screen.getByLabelText("프로젝트 저장 안내").textContent).not.toMatch(/고정 원고 제출을 저장했/u);
+    expect(screen.queryByRole("link", { name: "이 제출본 검수 열기" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "산출물 종류" })).toMatchObject({ value: "선화" });
+    expect(screen.getByRole("textbox", { name: "산출물 종류" }).closest("fieldset")?.disabled).toBe(true);
+    const original = post.mock.calls[0]?.[1];
+    if (!original || typeof original !== "object") throw new Error("최초 제출 요청이 기록되지 않았습니다.");
+    const recovery = loadProductionCommandRecovery(auth.actorId, f.aggregate.projectId);
+    expect(recovery).toMatchObject({ ...original, confirmedRevision: null });
     expect(screen.queryByRole("button", { name: "같은 내용으로 다시 제출" })).toBeNull();
+    if (outcome === "reload") {
+      expect(recovery?.taskOutputSaveExpectation).toMatchObject({ projectId: f.aggregate.projectId, workId: f.aggregate.workId,
+        revision: f.aggregate.revision, evidence: { subject: f.subject } });
+      rendered.unmount();
+      render(<Harness restoreProject />);
+      await screen.findByText(/이전 저장 요청을 복원했어요/);
+      expect(post).toHaveBeenCalledOnce();
+      const refresh = screen.getByRole("button", { name: "프로젝트 최신 상태 확인" });
+      fireEvent.click(refresh);
+      await waitFor(() => {
+        expect(post).toHaveBeenCalledTimes(2);
+        expect(refresh.hasAttribute("disabled")).toBe(false);
+      });
+      expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+      expect(loadProductionCommandRecovery(auth.actorId, f.aggregate.projectId)).toEqual(recovery);
+      expect(screen.getByLabelText("프로젝트 저장 안내").textContent).not.toMatch(/저장 결과를 확인했/u);
+      readOverride = mismatchedReceipt().aggregate;
+      fireEvent.click(refresh);
+      await waitFor(() => {
+        expect(post).toHaveBeenCalledTimes(3);
+        expect(refresh.hasAttribute("disabled")).toBe(false);
+      });
+      expect(loadProductionCommandRecovery(auth.actorId, f.aggregate.projectId)).toMatchObject({ ...original, confirmedRevision: readOverride.revision });
+      expect(screen.getByLabelText("프로젝트 저장 안내").textContent).not.toMatch(/저장 결과를 확인했/u);
+      readOverride = null;
+      fireEvent.click(refresh);
+      await screen.findByText(/응답을 받지 못했던 저장 결과를 확인했어요/);
+      checkReviewLink();
+      expect(post).toHaveBeenCalledTimes(3);
+      expect(post.mock.calls[2]).toEqual(post.mock.calls[0]);
+      expect(window.sessionStorage.getItem(key)).toBeNull();
+      expect(onClose).not.toHaveBeenCalled();
+      return;
+    }
     fireEvent.click(screen.getByRole("button", { name: "저장 상태 확인" }));
     await screen.findByText("제출 저장 확인 완료"); expect(onClose).toHaveBeenCalledOnce();
-    expect(post).toHaveBeenCalledTimes(2); expect(post.mock.calls[1]?.[1]).toEqual(post.mock.calls[0]?.[1]);
-    expect(window.sessionStorage.getItem(productionCommandRecoveryKey(auth.actorId, f.aggregate.projectId))).toBeNull();
+    checkReviewLink();
+    expect(post).toHaveBeenCalledTimes(2); expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+    expect(window.sessionStorage.getItem(key)).toBeNull();
   });
 
   it("복구 후보는 실제 입력·선택 원고·작업 연결까지 일치해야 성공 처리한다", async () => {

@@ -51,6 +51,7 @@ import {
   useMetaDescription,
   usePageSocialMeta,
 } from "@/shared/seo/use-document-title";
+import { httpStatus } from "@/platform/api";
 import { deleteSeries, getSeries, type SeriesDetail, type WorkSummary } from "@/platform/creator-client";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import {
@@ -169,7 +170,7 @@ export function CreateSeriesPage() {
       .catch((err: unknown) => {
         if (!alive || controller.signal.aborted) return;
         const message = err instanceof Error ? err.message : r3c07StatusText("studio.panelStatus.r3c07.createSeries.loadFailed", "시리즈를 불러오지 못했어요.");
-        if (/\(404\)/.test(message)) setNotFound(true);
+        if (httpStatus(err) === 404) setNotFound(true);
         else setError(message);
         setSeries(null);
       })

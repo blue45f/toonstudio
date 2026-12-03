@@ -1,10 +1,12 @@
 import { HTTPError, httpStatus, isAppApiError } from "@/platform/api";
+import { ProductionCommandRevisionChangedError } from "./production-command-execution";
 import { productionCommandRecoveryKey } from "./production-command-recovery";
 
 export type TaskOutputRejectionDisposition = "editable" | "permission-denied" | "sealed";
 
 /** executeStrict는 실제 HTTP 오류를 Error.cause에 보존한다. 임의 status 필드는 읽지 않는다. */
 export function taskOutputRejectionDisposition(error: unknown, actorId: string, projectId: string): TaskOutputRejectionDisposition {
+  if (error instanceof ProductionCommandRevisionChangedError) return "editable";
   let current: unknown = error;
   const seen = new Set<Error>();
   let status: number | null = null, revisionConflict = false;

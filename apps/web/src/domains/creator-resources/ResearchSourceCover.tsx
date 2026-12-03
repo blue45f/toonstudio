@@ -66,12 +66,12 @@ export function ResearchSourceMark({ identity }: { identity: ResearchSourceIdent
     );
   }
   return (
-    <div
+    <span
       aria-hidden="true"
       className="resource-source-cover relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl"
     >
       <span className="select-none text-xl font-black leading-none text-white/90">{identity.glyph}</span>
-    </div>
+    </span>
   );
 }
 
