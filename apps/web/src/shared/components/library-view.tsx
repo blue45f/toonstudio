@@ -77,6 +77,7 @@ export function LibraryView({
   };
   const [ratedSort, setRatedSort] = useState<RatedSort>("high");
   const ratingsHeading = useRef<HTMLSpanElement>(null);
+  const catalogPanel = useRef<HTMLDivElement>(null);
   const [profile, setProfile] = useState<TasteProfile>(EMPTY_PROFILE);
   const [recs, setRecs] = useState<TasteRec[]>([]);
 
@@ -159,9 +160,9 @@ export function LibraryView({
     .slice(0, 12);
 
   // 연재 알림 — 구독한 작품을 요일별로
-  const subTitles = Object.entries(subscriptions)
-    .filter(([, on]) => on)
-    .map(([id]) => titlesById[id])
+  const subscribedIds = Object.keys(subscriptions).filter((id) => subscriptions[id]);
+  const subTitles = subscribedIds
+    .map((id) => titlesById[id])
     .filter((title): title is Title => Boolean(title));
   const todayDay = WEEK_DAYS[DAY_FROM_GETDAY[new Date().getDay()]];
   const todaySubs = subTitles.filter((t) => t.updateDays?.includes(todayDay));
@@ -175,7 +176,7 @@ export function LibraryView({
           { value: "shelf", label: `서재 ${readIds.length || ""}`.trim() },
           { value: "rated", label: `평가 ${ratedIds.length || ""}`.trim() },
           { value: "diary", label: `감상 일기 ${diaryEntries.length || ""}`.trim() },
-          { value: "alerts", label: `연재 알림 ${subTitles.length || ""}`.trim() },
+          { value: "alerts", label: `연재 알림 ${subscribedIds.length || ""}`.trim() },
           { value: "taste", label: "취향 분석" },
           { value: "collections", label: "컬렉션" },
         ]}
@@ -183,7 +184,7 @@ export function LibraryView({
 
       {/* 서재 */}
       {tab === "shelf" && (
-        <div className="flex flex-col gap-5">
+        <div ref={catalogPanel} tabIndex={-1} className="flex flex-col gap-5">
           {recentTitles.length > 0 && (
             <section className="flex flex-col gap-3">
               <div className="flex items-baseline gap-2">
@@ -215,20 +216,21 @@ export function LibraryView({
               label: `${t.label}${counts[t.value] ? ` ${counts[t.value]}` : ""}`,
             }))}
           />
-          {shelfTitles.length === 0 ? (
+          <LibraryCatalogNotice missing={counts[readTab] - shelfTitles.length} status={catalogStatus} onRetry={retryCatalog} resolvedFocus={catalogPanel} />
+          {counts[readTab] === 0 ? (
             <EmptyTeach
               icon={BookHeart}
               title={restStatusText("rest.status.library.emptyShelf", "아직 담은 작품이 없어요")}
               desc="작품 카드의 북마크나 상세 페이지의 상태 버튼으로 서재를 채워 보세요."
               cta={{ label: "작품 탐색하기", href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
             />
-          ) : (
+          ) : shelfTitles.length > 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
               {shelfTitles.map((t, index) => (
                 <TitleCard key={t.id} title={t} size="sm" index={index} />
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -398,15 +400,16 @@ export function LibraryView({
 
       {/* 연재 알림 */}
       {tab === "alerts" && (
-        <div className="flex flex-col gap-6">
-          {subTitles.length === 0 ? (
+        <div ref={catalogPanel} tabIndex={-1} className="flex flex-col gap-6">
+          <LibraryCatalogNotice missing={subscribedIds.length - subTitles.length} status={catalogStatus} onRetry={retryCatalog} resolvedFocus={catalogPanel} />
+          {subscribedIds.length === 0 ? (
             <EmptyTeach
               icon={BellRing}
               title={restStatusText("rest.status.library.emptySubscriptions", "구독한 연재가 없어요")}
               desc="작품 상세에서 '연재 알림 받기'를 켜면 요일별 업데이트를 모아 보여 드려요."
               cta={{ label: "연재 캘린더 보기", href: "/calendar", returnFocusKey: "library:alerts:calendar" }}
             />
-          ) : (
+          ) : subTitles.length > 0 ? (
             <>
               {todaySubs.length > 0 && (
                 <div className="rounded-2xl border border-accent/40 bg-accent-soft/40 p-5">
@@ -460,7 +463,7 @@ export function LibraryView({
                 })}
               </div>
             </>
-          )}
+          ) : null}
         </div>
       )}
 

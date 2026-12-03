@@ -8,23 +8,28 @@ import { studioHistoryControlSelector } from "./studio-verify-history-controls.m
 import type { Locator, Page } from "@playwright/test";
 
 function fixture({ mode = "clarity", switchBeforeClick = false, entryError, categoryError, exportError, downloadError, noOutcome = false }: {
-  mode?: "clarity" | "legacy"; switchBeforeClick?: boolean; entryError?: Error; categoryError?: Error; exportError?: Error; downloadError?: Error; noOutcome?: boolean;
+  mode?: "clarity" | "legacy" | "header"; switchBeforeClick?: boolean; entryError?: Error; categoryError?: Error; exportError?: Error; downloadError?: Error; noOutcome?: boolean;
 } = {}) {
   const state = { mode, task: false, category: null as "output" | null, panel: false, blocked: false };
   const calls: string[] = [];
   const outcomeError = new Error("실제 차단 또는 도구 선택 화면에 도착하지 않았습니다.");
-  const blocked = {} as Locator;
+  const blocked = { isVisible: async () => state.blocked } as Locator;
   const arrived = {
+    or: (other: Locator) => { expect(other).toBe(blocked); return arrived; },
     filter: (options: unknown) => { expect(options).toEqual({ visible: true }); return arrived; },
     first: () => arrived,
     waitFor: vi.fn(async (options: unknown) => {
       expect(options).toEqual({ state: "visible" }); calls.push("wait-actual-outcome");
-      if (!state.task && !state.blocked) throw outcomeError;
+      if (!state.task && !state.blocked && !state.panel) throw outcomeError;
     }),
   };
   const entry = { first() { if (switchBeforeClick) state.mode = "clarity"; return this; }, click: vi.fn(async () => {
     calls.push("entry-" + state.mode); if (entryError) throw entryError;
-    if (!noOutcome) { if (state.mode === "clarity") state.task = true; else state.blocked = true; }
+    if (!noOutcome) {
+      if (state.mode === "clarity") state.task = true;
+      else if (state.mode === "header") state.panel = true;
+      else state.blocked = true;
+    }
   }) };
   const chooseOutput = vi.fn(async () => {
     calls.push("choose-output"); expect(state.task).toBe(true);
@@ -41,7 +46,7 @@ function fixture({ mode = "clarity", switchBeforeClick = false, entryError, cate
     expect(state.panel).toBe(true); state.panel = false; state.blocked = true;
   });
   const task = {
-    or: (other: Locator) => { expect(other).toBe(blocked); return arrived; },
+    or: (other: Locator) => { expect(other).toBe(panel); return arrived; },
     isVisible: async () => state.task,
     locator: (selector: string) => {
       expect(selector).toBe('[data-drawing-task-category="output"]');
@@ -63,7 +68,7 @@ function fixture({ mode = "clarity", switchBeforeClick = false, entryError, cate
     },
   };
   const page = { locator: (selector: string) => {
-    if (selector === 'button[data-studio-primary-action="export"]:visible, [data-studio-clarity-more-trigger="true"]:visible') return entry;
+    if (selector === 'button[data-studio-clarity-export-btn="true"]:visible, button[data-studio-primary-action="export"]:visible, [data-studio-clarity-more-trigger="true"]:visible') return entry;
     if (selector === 'dialog[data-studio-drawing-task="tools"]') return task;
     if (selector === '[data-studio-export-menu-panel="true"]') return panel;
     throw new Error("허용하지 않은 우회 조작: " + selector);
@@ -72,6 +77,14 @@ function fixture({ mode = "clarity", switchBeforeClick = false, entryError, cate
 }
 
 describe("이전 안료 원고의 실제 내보내기 차단 진입", () => {
+  it("헤더 내보내기에서 실제 PNG 요청 직후에만 차단 결과를 받는다", async () => {
+    const f = fixture({ mode: "header" });
+    await clickPigmentBlockedPngExport(f.page, f.blocked);
+    expect(f.calls).toEqual(["entry-header", "wait-actual-outcome", "panel-visible", "request-current-png", "panel-hidden"]);
+    expect(f.state.blocked).toBe(true);
+    expect(f.chooseOutput).not.toHaveBeenCalled();
+  });
+
   it("단순 화면에서 More→원고 내보내기→현재 PNG를 요청하고 실제 패널 닫힘을 확인한다", async () => {
     const f = fixture(); await clickPigmentBlockedPngExport(f.page, f.blocked);
     expect(f.calls).toEqual(["entry-clarity", "wait-actual-outcome", "choose-output", "choose-export", "tools-closed", "panel-visible", "request-current-png", "panel-hidden"]);

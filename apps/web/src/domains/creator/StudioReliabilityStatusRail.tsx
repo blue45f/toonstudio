@@ -486,7 +486,8 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
       </div>
     )}
     {drawing && detailOpen && typeof document !== "undefined" ? createPortal(<StudioDrawingClarityTaskDialog id="studio-drawing-reliability-task" title={bt("저장·화면 문제 해결", "Save and display troubleshooting")} kind="reliability"
-      returnFocus={() => quietLauncher ? rootRef.current?.closest('[data-studio-editor="true"]')?.querySelector<HTMLElement>('[data-studio-clarity-more-trigger="true"]') ?? null : returnTrigger.current}
+      returnFocus={() => returnTrigger.current?.isConnected ? returnTrigger.current
+        : rootRef.current?.closest('[data-studio-editor="true"]')?.querySelector<HTMLElement>('[data-studio-clarity-more-trigger="true"]') ?? null}
       onClose={() => setDetailOpen(false)}>{() => detail}</StudioDrawingClarityTaskDialog>, document.body) : null}
   </>);
 }

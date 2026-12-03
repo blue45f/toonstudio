@@ -44,7 +44,16 @@ function DirectorySignIn() {
       <h2 id="directory-sign-in-title" className="text-lg font-semibold text-fg [word-break:keep-all]">{bt("로그인하면 팀 제작 프로젝트를 볼 수 있어요", "Sign in to see team production projects")}</h2>
       <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{bt("이 기기의 개인 작품은 작품 라이브러리에서 계속 열 수 있어요.", "You can keep opening personal works on this device from your library.")}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={(event) => requestAuthModalOpen({ mode: "login", source: "production-project-directory", invoker: event.currentTarget })}>{bt("로그인", "Sign in")}</button>
+        <button
+          type="button"
+          className={buttonClass({ className: "min-h-11" })}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            requestAuthModalOpen({ mode: "login", source: "production-project-directory" });
+          }}
+        >
+          {bt("로그인", "Sign in")}
+        </button>
         <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/studio">{bt("내 작품 라이브러리", "My library")}</Link>
         <Link className={buttonClass({ variant: "ghost", className: "min-h-11" })} to={SAMPLE_OVERVIEW}>{bt("샘플 프로젝트 보기", "View sample project")}</Link>
       </div>

@@ -35,6 +35,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench";
 import { StudioBrushLabLiveStrokePad } from "./StudioBrushLabLiveStrokePad";
 import { StudioBrushProductCataloguePanel } from "./StudioBrushProductCataloguePanel";
+import { isStudioBrushWorkOrRemixScope, resolveBrushStudioRecipeSelection } from "./brush-studio-version-integration";
 
 const STEPS = [
   {
@@ -176,10 +177,28 @@ export function StudioBrushLabPage() {
   const params = useParams<{ workId?: string; sourceWorkId?: string; brushId?: string }>();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const task = searchParams.get("brushTask") ?? (params.brushId ? "edit" : "presets");
+  const context = resolveStudioBrushEditorContext(params, location.search);
+  const scopedDraft = isStudioBrushWorkOrRemixScope(context.scope);
+  const requestedTask = searchParams.get("brushTask");
+  const editRequested = Boolean(params.brushId || (scopedDraft && resolveBrushStudioRecipeSelection(searchParams)));
+  const task = requestedTask ?? (editRequested ? "edit" : "presets");
   const activeTask = ["presets", "edit", "engine", "texture"].includes(task) ? task : "presets";
-  const previousTask = useRef(activeTask), taskHeading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (previousTask.current !== activeTask) { previousTask.current = activeTask; taskHeading.current?.focus(); } }, [activeTask]);
+  const previousTask = useRef(activeTask);
+  const taskHeading = useRef<HTMLHeadingElement>(null);
+  const locationState: unknown = location.state;
+  const focusBrushEditor = activeTask === "edit" && locationState !== null && typeof locationState === "object"
+    && "focusBrushEditor" in locationState && locationState.focusBrushEditor === true;
+  useEffect(() => {
+    const taskChanged = previousTask.current !== activeTask;
+    previousTask.current = activeTask;
+    if (focusBrushEditor || taskChanged && (activeTask !== "edit" || !document.activeElement?.closest("[data-studio-brush-recipe-decision]"))) {
+      taskHeading.current?.focus();
+    }
+  }, [activeTask, focusBrushEditor, location.key]);
+  const [startedScope, setStartedScope] = useState<string | null>(null);
+  useEffect(() => {
+    if (activeTask === "edit") setStartedScope(context.scope);
+  }, [activeTask, context.scope]);
   const taskHref = (next: string) => { const query = new URLSearchParams(location.search); query.set("brushTask", next); return `${location.pathname}?${query.toString()}${location.hash}`; };
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
@@ -245,7 +264,6 @@ export function StudioBrushLabPage() {
     }
   }
 
-  const context = resolveStudioBrushEditorContext(params, location.search);
   const contextEn = resolveContextEn(context);
   useEffect(() => {
     registerStudioBrushGrainSourcesV1();
@@ -703,7 +721,10 @@ export function StudioBrushLabPage() {
 
       <div className="mt-5 space-y-5">
         <div hidden={activeTask !== "presets"}><StudioBrushProductCataloguePanel baseHref={context.baseHref} /></div>
-        <div hidden={activeTask !== "edit"}><StudioBrushIntegratedWorkbench scope={context.scope} /></div>
+        <div key={context.scope} hidden={activeTask !== "edit"}>
+          {(!scopedDraft || activeTask === "edit" || startedScope === context.scope)
+            ? <StudioBrushIntegratedWorkbench scope={context.scope} /> : null}
+        </div>
         <section
           hidden={activeTask !== "texture"}
           aria-label={pickLang("질감·톤 실험실", "Texture & Tone Lab")}

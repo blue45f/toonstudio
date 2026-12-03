@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -46,6 +46,31 @@ function RouteProbe() {
 }
 
 describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워크벤치", () => {
+  it.each([
+    ["/studio/work/episode/brush-lab", "work:episode"],
+    ["/studio/remix/episode/brush-lab", "remix:episode"],
+    ["/studio/assets/brushes/new?context=work&workId=episode", "work:episode"],
+    ["/studio/assets/brushes/new?context=remix&sourceWorkId=episode", "remix:episode"],
+  ])("범위 진입 후 선택한 레시피가 수신될 때만 편집 작업을 연다 (%s)", (entry, scope) => {
+    function OpenRecipe() {
+      const { pathname, search } = useLocation();
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(`${pathname}${search}${search ? "&" : "?"}applyRecipe=1&recipe=csp-real-gpen-aa`)}>검증용 레시피 선택</button>;
+    }
+    render(<MemoryRouter initialEntries={[entry]}>
+      <OpenRecipe /><Routes>
+        <Route path="/studio/work/:workId/brush-lab" element={<StudioBrushLabPage />} />
+        <Route path="/studio/remix/:sourceWorkId/brush-lab" element={<StudioBrushLabPage />} />
+        <Route path="/studio/assets/brushes/new" element={<StudioBrushLabPage />} />
+      </Routes>
+    </MemoryRouter>);
+    expect(screen.queryByTestId("brush-integrated-workbench")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "검증용 레시피 선택" }));
+    const editor = screen.getByTestId("brush-integrated-workbench");
+    expect(editor.textContent).toBe(scope);
+    expect(editor.closest("[hidden]")).toBeNull();
+  });
+
   it("벤치마크 배지와 기본 커널·스타일러스 곡선 상태를 표시한다", () => {
     renderBrushLab("/studio/brush-lab?brushTask=engine");
     const bar = screen.getByTestId("brush-lab-rea-wetmix-wgsl-bar");

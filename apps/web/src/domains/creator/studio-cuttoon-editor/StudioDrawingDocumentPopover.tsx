@@ -48,7 +48,7 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
   readonly stages: readonly StudioDrawingDocumentStageAction[];
   /** 단계 묶음 이름. 기본은 "작업 단계". */
   readonly stagesLabel?: string;
-  readonly onTroubleshoot: () => void;
+  readonly onTroubleshoot: (trigger: HTMLElement) => void;
   /** 밀도 설정기가 세션에 없을 때 메뉴의 같은 명령(집중·전체)으로 바꾼다. */
   readonly densityFallback?: Partial<Record<StudioUiDensityMode, () => void>>;
   /** 명령을 실행할 때 넘길 원래 트리거(제목 단추). */
@@ -159,7 +159,7 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
 export function StudioDrawingDocumentPopover({ session: s, stages, onTroubleshoot, densityFallback }: {
   readonly session: StudioDrawingDocumentPopoverSession;
   readonly stages: readonly StudioDrawingDocumentStageAction[];
-  readonly onTroubleshoot: () => void;
+  readonly onTroubleshoot: (trigger: HTMLElement) => void;
   /** 밀도 설정기가 세션에 없을 때 메뉴의 같은 명령(집중·전체)으로 바꾼다. */
   readonly densityFallback?: Partial<Record<StudioUiDensityMode, () => void>>;
 }) {
