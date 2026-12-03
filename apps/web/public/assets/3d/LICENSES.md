@@ -140,4 +140,52 @@ ToonStudio은 위 8개 원본 배경 오브젝트 모델과 썸네일 렌더(`ki
 [V11 라이선스 원장](../../studio-assets/kitbash-v11/LICENSES.md), 바이트·SHA-256은
 [V11 제작 출처](../../studio-assets/kitbash-v11/provenance.json)를 참조한다.
 
+## ToonStudio 채색 텍스처 소품 팩 (`painted_*.glb`)
 
+- 상태: current (2026-12-03 통합)
+- 생성: Meshy AI Text to 3D API(유료 플랜). 미리보기는 `meshy-t2.5` 스마트 토폴로지(목표 약 8,000 삼각형), 리파인은 `meshy-7` 텍스처(2K, PBR 끔)로 만들었습니다.
+- 권리: Meshy 이용약관에 따라 유료 플랜에서 생성한 결과물은 생성한 사용자에게 귀속됩니다. 아래 27개 GLB는 저장소 권리자의 소유물이며 저장소 [LICENSE](../../../../../LICENSE)의 조건을 따릅니다. 이 문서의 다른 팩과 달리 **CC0 1.0이 아니며**, 제3자에게 재배포 권한을 주지 않습니다.
+- 정책: [3D 웹툰 다양성 프로그램 문서](../../../../../docs/studio/3d-webtoon-diversity-program-20261023.md) 5절 1원칙(2026-12-03 저장소 권리자 결정)의 생성 AI 산출물 반입 조건(권리자 계정 유료 플랜 생성 · 약관상 결과물 귀속 · 파일별 출처 기록 · CC0 아님 표기)을 따라 통합했습니다.
+- 출처 기록: 파일별 Meshy 작업(Task) ID, 원본 GLB의 SHA-256과 바이트 수, 생성일, 프롬프트, 적용한 회전·배율·이동, 수정 내역, 시각 QA 판정은 [painted-prop-manifest.json](painted-prop-manifest.json)에 남깁니다. 같은 생성·권리 요약은 각 GLB의 `asset.extras.provenance`에도 들어 있습니다. AI 생성 식별 정보와 메타데이터는 지우지 않습니다.
+
+품질 문제로 신규 선택에서 격리했던 절차형 소품 27종을 같은 직렬화 ID로 대체합니다. 저장된 문서의 소품 ID, 앵커, 그립 프로필, 양손 IK 접점은 바꾸지 않았습니다. 대신 모델을 절차형 소품과 같은 로컬 좌표(+Y 위, +Z 앞, 미터)와 크기에 맞추고, 손 소품은 모든 손 앵커가 손잡이 표면에서 3cm 안에 오도록 배치했습니다. 텍스처에 색이 이미 칠해져 있으므로 재질에 `toonspectrum_tintable: false`를 기록해 카탈로그 색상 틴트를 곱하지 않으며, 이 27종의 기본 색상(`defaultColor`)은 `null`입니다. 머리핀만은 절차형 막대(+X) 방향 대신 꽃이 머리 옆면 바깥을 보도록 돌렸습니다. 절차형 막대는 V2 머리 표면 소켓에서 머리 밖으로 튀어나오고, 눕힌 꽃은 머리카락에 묻혔기 때문입니다.
+
+후처리는 저장소 밖의 결정적 스크립트로 2026-12-03에 실행했습니다.
+
+- 길이가 0이거나 NaN인 정점 법선만 인접 면 법선으로 교체했습니다(꽃관 153, 부채 24, 꽃다발 12, 마법봉 6, 어쿠스틱 기타 4, 작은 날개 3, 검 2).
+- 떠 있는 조각을 지웠습니다(엘프 귀 아래 받침 원반 566 삼각형, 횃불 불꽃 위 불티 2개 56 삼각형).
+- 노트북은 키캡 79개를 각자의 키캡 색으로 평탄화해 글자 같은 자국을 없앴습니다. 왼쪽 팜레스트의 어두운 삼각형은 텍스처가 아니라 위쪽 면과 겹친 채 아래로 감긴 중복 삼각형 10개였으므로 지우고, 평평한 상판 면에 곧은 법선을 주었습니다.
+- 꽃관 꽃잎에 번진 컨셉 배경의 하늘색 텍셀을 같은 꽃 조각의 색으로 바꿨습니다.
+- 엘프 귀는 왼쪽 귀 하나를 Y축 +65° 돌려 머리 옆면에 붙이고 X축 거울 복사로 오른쪽 귀를 만들었습니다.
+- 머리에 쓰는 소품은 번들 VRM의 머리 윤곽에 맞췄습니다. 고글은 렌즈 뒤 끈 고리를 늘려 성인 머리를 감싸게 했고, 귀마개는 두 컵을 벌리고 머리띠를 올려 머리 옆면과 정수리에 묻히지 않게 했습니다. 고양이 귀 머리띠는 턱까지 내려오던 띠 끝을 귀 높이에서 안쪽으로 말리도록 줄였고, 의료 마스크는 눈이 아니라 코와 입을 덮도록 내렸습니다.
+- 베이스 컬러 텍스처를 2048²에서 1024² WebP(`EXT_texture_webp`, 품질 85)로 줄이고 `KHR_mesh_quantization`으로 저장했습니다. 프롭 로더가 디코더 없이 읽도록 `EXT_meshopt_compression`은 쓰지 않습니다. 27개 모두 Khronos glTF Validator 오류·경고 0건입니다.
+
+| 파일 | 소품 ID | 기준 크기(m, X × Y × Z) | 삼각형 | 용량 | 신규 선택 |
+| --- | --- | --- | --- | --- | --- |
+| `painted_longsword.glb` | `sword` (검) | 0.14 × 0.76 × 0.04 | 7,793 | 276 KB | 가능 |
+| `painted_wizard_staff.glb` | `staff` (지팡이) | 0.24 × 0.77 × 0.07 | 6,308 | 307 KB | 가능 |
+| `painted_folding_fan.glb` | `fan` (부채) | 0.32 × 0.21 × 0.01 | 5,747 | 308 KB | 가능 |
+| `painted_rose_bouquet.glb` | `bouquet` (꽃다발) | 0.16 × 0.25 × 0.15 | 5,683 | 299 KB | 가능 |
+| `painted_umbrella.glb` | `umbrella` (우산) | 0.85 × 0.77 × 0.82 | 7,796 | 186 KB | 가능 |
+| `painted_flute.glb` | `flute` (플루트) | 0.04 × 0.48 × 0.04 | 3,753 | 141 KB | 가능 |
+| `painted_star_wand.glb` | `wand` (마법봉) | 0.14 × 0.36 × 0.04 | 4,188 | 191 KB | 가능 |
+| `painted_laptop.glb` | `laptop` (노트북) | 0.22 × 0.15 × 0.20 | 5,056 | 169 KB | 가능 |
+| `painted_round_shield.glb` | `shield` (방패) | 0.24 × 0.28 × 0.07 | 6,983 | 282 KB | 가능 |
+| `painted_torch.glb` | `torch` (횃불) | 0.10 × 0.48 × 0.07 | 5,142 | 231 KB | 가능 |
+| `painted_dinner_plate.glb` | `plate` (접시) | 0.19 × 0.01 × 0.19 | 3,170 | 78 KB | 가능 |
+| `painted_pistol.glb` | `gun` (권총) | 0.06 × 0.13 × 0.19 | 5,108 | 165 KB | 가능 |
+| `painted_crown.glb` | `crown` (왕관) | 0.14 × 0.08 × 0.14 | 8,018 | 301 KB | 가능 |
+| `painted_surgical_cap.glb` | `surgicalCap` (수술 모자) | 0.20 × 0.21 × 0.21 | 4,199 | 108 KB | 가능 |
+| `painted_face_mask.glb` | `faceMask` (의료 마스크) | 0.19 × 0.11 × 0.03 | 4,036 | 99 KB | 가능 |
+| `painted_flower_crown.glb` | `flowerCrown` (꽃관) | 0.22 × 0.05 × 0.21 | 5,326 | 412 KB | 가능 |
+| `painted_cat_ear_headband.glb` | `catEars` (고양이 귀) | 0.24 × 0.15 × 0.01 | 4,206 | 116 KB | 가능 |
+| `painted_elf_ears.glb` | `elfEars` (엘프 귀) | 0.24 × 0.10 × 0.05 | 5,180 | 113 KB | 가능 |
+| `painted_crescent_horns.glb` | `horns` (뿔) | 0.16 × 0.10 × 0.02 | 4,098 | 115 KB | 가능 |
+| `painted_eyepatch.glb` | `eyepatch` (안대) | 0.11 × 0.05 × 0.02 | 3,063 | 146 KB | 가능 |
+| `painted_earmuffs.glb` | `earmuffs` (귀마개) | 0.40 × 0.28 × 0.17 | 5,262 | 164 KB | 가능 |
+| `painted_flower_hairpin.glb` | `hairpin` (머리핀) | 0.01 × 0.06 × 0.04 | 2,917 | 117 KB | 가능 |
+| `painted_goggles.glb` | `goggles` (고글) | 0.19 × 0.07 × 0.31 | 6,310 | 219 KB | 가능 |
+| `painted_feather_wings.glb` | `wings` (날개) | 0.80 × 0.22 × 0.07 | 10,123 | 362 KB | 가능 |
+| `painted_membrane_wings.glb` | `backwing` (작은 날개) | 0.38 × 0.13 × 0.04 | 9,510 | 288 KB | 가능 |
+| `painted_acoustic_guitar.glb` | `guitar` (기타) | 0.17 × 0.49 × 0.05 | 8,664 | 247 KB | 가능 |
+| `painted_arrow_quiver.glb` | `quiver` (화살통) | 0.13 × 0.38 × 0.07 | 6,129 | 257 KB | 가능 |

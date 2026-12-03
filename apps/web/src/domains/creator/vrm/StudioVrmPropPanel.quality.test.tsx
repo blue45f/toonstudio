@@ -50,7 +50,8 @@ function addButtonLabels(container: HTMLElement): string[] {
 describe("wearable visual-quality selection policy", () => {
   it("keeps every quarantined ID resolvable and documents its visual defect", () => {
     const entries = Object.entries(STUDIO_VRM_PROP_VISUAL_QUARANTINE);
-    expect(entries).toHaveLength(35);
+    // 채색 텍스처 소품 팩(painted-prop-manifest.json) 27종은 시각 QA를 통과해 격리에서 풀렸다.
+    expect(entries).toHaveLength(8);
     for (const [id, reason] of entries) {
       expect(propDefById(id)).toBeDefined();
       expect(isStudioVrmPropSelectable(id)).toBe(false);
@@ -138,7 +139,7 @@ describe("wearable visual-quality selection policy", () => {
   );
 
   it("keeps saved quarantined items and their transforms intact and editable", () => {
-    const item = createPropInstance("sword", "saved-sword")!;
+    const item = createPropInstance("cape", "saved-cape")!;
     item.position = [0.12, -0.04, 0.08];
     item.rotationDeg = [10, 20, 30];
     item.color = "#346789";
@@ -146,9 +147,9 @@ describe("wearable visual-quality selection policy", () => {
     const restored = parseVrmProps(document).items;
     expect(restored).toEqual([item]);
     const { container, onUpdate, onRemove } = renderPanel(restored);
-    expect(screen.getByRole("heading", { name: `${propDefById("sword")!.label} 편집` })).not.toBeNull();
+    expect(screen.getByRole("heading", { name: `${propDefById("cape")!.label} 편집` })).not.toBeNull();
     expect(screen.getByRole("note", { name: "소품 품질 안내" }).textContent).toContain("기존 장면");
-    expect(addButtonLabels(container)).not.toContain(`${propDefById("sword")!.label} 추가. ${propDefById("sword")!.hint}`);
+    expect(addButtonLabels(container)).not.toContain(`${propDefById("cape")!.label} 추가. ${propDefById("cape")!.hint}`);
     expect(onUpdate).not.toHaveBeenCalled();
     expect(onRemove).not.toHaveBeenCalled();
   });

@@ -123,7 +123,7 @@ describe("VRM 소품 카탈로그", () => {
     expect(propsByCategory("body").length).toBeGreaterThan(0);
   });
 
-  it("64개 안정 ID를 번들된 first-party GLB 경로에 정확히 연결한다", () => {
+  it("91개 안정 ID 중 Blender·의상 팩 64개를 번들된 first-party GLB 경로에 정확히 연결한다", () => {
     const expected = {
       mic: "/assets/3d/atelier_microphone.glb",
       beret: "/assets/3d/atelier_beret.glb",
@@ -191,10 +191,10 @@ describe("VRM 소품 카탈로그", () => {
       blender_hanging_sign: "/assets/3d/hanging_sign.glb",
     } as const;
 
-    expect(BLENDER_PROP_GLTF_URLS).toEqual(expected);
+    expect(Object.fromEntries(Object.entries(BLENDER_PROP_GLTF_URLS).filter(([, url]) => !url.startsWith("/assets/3d/painted_")))).toEqual(expected);
     const blenderDefs = VRM_PROPS.filter((definition) => definition.id.startsWith("blender_"));
     expect(blenderDefs).toHaveLength(48);
-    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(64);
+    expect(Object.keys(BLENDER_PROP_GLTF_URLS)).toHaveLength(91);
 
     for (const [id, url] of Object.entries(expected)) {
       expect(propDefById(id)?.geometrySource, id).toEqual({ kind: "gltf", url });
@@ -213,9 +213,9 @@ describe("VRM 소품 카탈로그", () => {
     }
   });
 
-  it("매핑된 first-party GLB 64개가 실제 mesh scene으로 파싱된다", async () => {
+  it("텍스처 없는 first-party GLB 64개가 실제 mesh scene으로 파싱된다(채색 팩은 전용 테스트)", async () => {
     const loader = new GLTFLoader();
-    for (const url of Object.values(BLENDER_PROP_GLTF_URLS)) {
+    for (const url of Object.values(BLENDER_PROP_GLTF_URLS).filter((value) => !value.startsWith("/assets/3d/painted_"))) {
       const bytes = readFileSync(new URL(`../../../../public${url}`, import.meta.url));
       const arrayBuffer = bytes.buffer.slice(
         bytes.byteOffset,
@@ -510,7 +510,7 @@ describe("부착 인스턴스 생성·직렬화", () => {
   });
 
   it("직렬화 라운드트립이 값을 보존한다", () => {
-    const inst = createPropInstance("crown", "c1")!;
+    const inst = createPropInstance("cap", "c1")!;
     inst.position = [0.1, 0.2, -0.3];
     inst.rotationDeg = [10, 20, 30];
     inst.scale = 1.5;
@@ -519,7 +519,7 @@ describe("부착 인스턴스 생성·직렬화", () => {
     const parsed = parseVrmProps(ser);
     expect(parsed.items).toHaveLength(1);
     expect(parsed.items[0]).toMatchObject({
-      propId: "crown",
+      propId: "cap",
       uid: "c1",
       position: [0.1, 0.2, -0.3],
       rotationDeg: [10, 20, 30],
@@ -554,20 +554,20 @@ describe("부착 인스턴스 생성·직렬화", () => {
   it("version 없음 또는 V1 문서는 기존 transform을 보존하고 rig를 해석하지 않는다", () => {
     const legacyItem = {
       uid: "legacy",
-      propId: "sword",
+      propId: "mic",
       bone: "leftHand",
       position: [0.123, -0.234, 0.345],
       rotationDeg: [11, -22, 33],
       scale: 1.37,
       color: "#ABCDEF",
-      rig: createPropInstance("sword")!.rig,
+      rig: createPropInstance("mic")!.rig,
     };
 
     for (const raw of [{ items: [legacyItem] }, { version: 1, items: [legacyItem] }]) {
       const item = parseVrmProps(raw).items[0];
       expect(item).toMatchObject({
         uid: "legacy",
-        propId: "sword",
+        propId: "mic",
         bone: "leftHand",
         position: [0.123, -0.234, 0.345],
         rotationDeg: [11, -22, 33],

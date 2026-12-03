@@ -1,8 +1,10 @@
 /**
  * VRM 소품 GLB 에셋 매핑과 지오메트리 소스 판정.
  *
- * Blender로 제작해 public 번들에 포함한 소품의 안정적인 직렬화 ID → GLB 경로 매핑을
+ * public 번들에 포함한 first-party 소품의 안정적인 직렬화 ID → GLB 경로 매핑을
  * 들고, 소품 ID가 GLB 에셋을 가지면 gltf 소스를, 아니면 절차형 소스를 돌려준다.
+ * Blender 절차형 팩과 함께, 채색 텍스처 소품 팩(painted_*, 출처·권리는
+ * painted-prop-manifest.json)이 같은 ID의 절차형 지오메트리를 대체한다.
  * (2026-10-03 파일 크기 래칫 해소로 studio-vrm-props에서 추출 — 동작 변경 없음.)
  */
 
@@ -29,6 +31,35 @@ export const BLENDER_PROP_GLTF_URLS = Object.freeze({
   glasses: "/assets/3d/everyday_glasses.glb",
   backpack: "/assets/3d/everyday_backpack.glb",
   stethoscope: "/assets/3d/medical_stethoscope.glb",
+  // 채색 텍스처 소품 팩: 절차형 소품과 같은 로컬 좌표·앵커·그립 기준으로 맞춘 GLB. 재질은
+  // 완성된 베이스 컬러 텍스처라 틴트하지 않는다(toonspectrum_tintable: false).
+  sword: "/assets/3d/painted_longsword.glb",
+  staff: "/assets/3d/painted_wizard_staff.glb",
+  fan: "/assets/3d/painted_folding_fan.glb",
+  bouquet: "/assets/3d/painted_rose_bouquet.glb",
+  umbrella: "/assets/3d/painted_umbrella.glb",
+  flute: "/assets/3d/painted_flute.glb",
+  wand: "/assets/3d/painted_star_wand.glb",
+  laptop: "/assets/3d/painted_laptop.glb",
+  shield: "/assets/3d/painted_round_shield.glb",
+  torch: "/assets/3d/painted_torch.glb",
+  plate: "/assets/3d/painted_dinner_plate.glb",
+  gun: "/assets/3d/painted_pistol.glb",
+  crown: "/assets/3d/painted_crown.glb",
+  surgicalCap: "/assets/3d/painted_surgical_cap.glb",
+  faceMask: "/assets/3d/painted_face_mask.glb",
+  flowerCrown: "/assets/3d/painted_flower_crown.glb",
+  catEars: "/assets/3d/painted_cat_ear_headband.glb",
+  elfEars: "/assets/3d/painted_elf_ears.glb",
+  horns: "/assets/3d/painted_crescent_horns.glb",
+  eyepatch: "/assets/3d/painted_eyepatch.glb",
+  earmuffs: "/assets/3d/painted_earmuffs.glb",
+  hairpin: "/assets/3d/painted_flower_hairpin.glb",
+  goggles: "/assets/3d/painted_goggles.glb",
+  wings: "/assets/3d/painted_feather_wings.glb",
+  backwing: "/assets/3d/painted_membrane_wings.glb",
+  guitar: "/assets/3d/painted_acoustic_guitar.glb",
+  quiver: "/assets/3d/painted_arrow_quiver.glb",
   blender_cyber_katana: "/assets/3d/cyber_katana.glb",
   blender_magic_staff: "/assets/3d/magic_staff_crystal.glb",
   blender_scifi_drone: "/assets/3d/scifi_drone_bot.glb",
