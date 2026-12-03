@@ -191,7 +191,9 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
   if (await splitPane.count() === 0 && await layers.count() === 0) {
     const mobileLayers = page.locator('[data-studio-mobile-editing-dock="true"]')
       .getByRole("button", { name: /^(레이어 열기|Open layers)$/u }).filter({ visible: true });
+    const headerLayers = page.locator('[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
     if (await mobileLayers.count() > 0) await (await visibleStudioControl(mobileLayers, "모바일 레이어", remaining())).click({ timeout: remaining() });
+    else if (await headerLayers.count() > 0) await (await visibleStudioControl(headerLayers, "레이어", remaining())).click({ timeout: remaining() });
     // 명시한 기한만 명령의 각 단계까지 전달하고 기존 기본 대기 동작은 보존한다.
     else await runStudioClarityAction(page, "layers", timeoutMs === undefined ? undefined : remaining());
   }

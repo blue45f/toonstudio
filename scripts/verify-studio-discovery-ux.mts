@@ -148,8 +148,13 @@ try {
   await selectStudioCollaborationPen(page, 15_000);
   const clarity = page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').first();
   if (await clarity.isVisible()) {
-    // 펜 선택과 보조 패널 열기는 별도 행동이다. 더보기의 실제 닫기·초점 복귀도 보존한다.
+    // 기본 '간단히' 화면은 보조 더보기를 문서 팝오버 안의 '전체' 밀도로 전환했을 때 노출한다.
     const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
+    if (await more.count() === 0) {
+      await page.locator('[data-studio-document-popover-trigger="true"]:visible').click();
+      await page.locator('[data-studio-density-option="full"]').click();
+      await more.waitFor({ state: "visible" });
+    }
     assert.equal(await more.count(), 1, "실제 더보기 진입점은 하나여야 합니다");
     await more.click();
     const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
