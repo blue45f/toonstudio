@@ -386,6 +386,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
   readonly onChange: (project: StoryworldProject) => void;
   readonly focusRequest: StoryworldSettingsFocus | null;
 }) {
+  const t = useT();
   const [kind, setKind] = useState<StoryworldEditableKind>("character");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
@@ -551,7 +552,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
         </summary>
         {crosslinkOpen ? (
           <div className="mt-3 border-t border-line pt-3">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">연결 지도를 여는 중…</p>}>
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{t("studio.storyworldStatus.settings.loadingCrosslink", "연결 지도를 여는 중…")}</p>}>
               <LazyStoryworldCrosslinkSection
                 project={project}
                 onChange={onChange}
@@ -581,7 +582,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
         </summary>
         {impactOpen ? (
           <div className="mt-3 border-t border-line pt-3">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">변경 영향 점검을 여는 중…</p>}>
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{t("studio.storyworldStatus.settings.loadingChangeImpact", "변경 영향 점검을 여는 중…")}</p>}>
               <LazyStoryworldChangeImpactSection
                 project={project}
                 baselineBible={baselineBible}

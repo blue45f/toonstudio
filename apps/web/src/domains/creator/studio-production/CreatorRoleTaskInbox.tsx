@@ -223,7 +223,7 @@ export function CreatorRoleTaskInbox({
       </summary>
       {roleToolsOpen ? (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
-          <Suspense fallback={<p role="status" className="text-xs text-fg-2">직무 도구를 여는 중…</p>}>
+          <Suspense fallback={<p role="status" className="text-xs text-fg-2">{r3c04StatusText("studio.r3c04Status.production.taskInbox.openingRoleTools", "직무 도구를 여는 중…")}</p>}>
             <LazyCreatorRoleWorkloadPanel
               workspace={workspace}
               currentUserId={currentUserId ?? ""}

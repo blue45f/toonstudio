@@ -57,6 +57,8 @@ const STORYWORLD_STATUS_KEYS = [
   "studio.storyworldStatus.issues.severityWarning",
   "studio.storyworldStatus.issues.severityInfo",
   "studio.storyworldStatus.settings.noSelectableItems",
+  "studio.storyworldStatus.settings.loadingCrosslink",
+  "studio.storyworldStatus.settings.loadingChangeImpact",
   "studio.storyworldStatus.universe.loadFailed",
   "studio.storyworldStatus.universe.loadFailedTitle",
   "studio.storyworldStatus.universe.saveFailed",
