@@ -1,5 +1,5 @@
 import { BadRequestException, UnauthorizedException } from "@nestjs/common";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Studio3dGenerationController } from "./studio-3d-generation.controller";
 import {
@@ -7,6 +7,7 @@ import {
   computeServerStudio3dEstimatedCredits,
 } from "./studio-3d-generation.service";
 import { MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./studio-meshy-provider";
+import { InMemoryStudio3dGenerationProviderIdentityStore } from "./studio-3d-generation-provider-identity-store";
 import { TRIPO_3D_PROVIDER_ID } from "./studio-tripo3d-provider";
 import { VARCO_3D_PROVIDER_ID } from "./studio-varco3d-provider";
 
@@ -14,6 +15,7 @@ const originalEnv = { ...process.env };
 
 afterEach(() => {
   process.env = { ...originalEnv };
+  vi.restoreAllMocks();
 });
 
 function createValidGlbBytes(): Uint8Array {
@@ -35,15 +37,15 @@ function makeMeshyMockFetch(glbBytes: Uint8Array, capturedAuth: string[]): Meshy
     const auth = new Headers(init?.headers).get("authorization");
     if (auth) capturedAuth.push(auth);
     if (url.endsWith("/openapi/v2/text-to-3d") && init?.method === "POST") {
-      return new Response(JSON.stringify({ result: "svc-meshy-job-1" }), { status: 200 });
+      return Response.json({ id: "svc-meshy-job-1", status: "PENDING", output: null }, { status: 202 });
     }
-    if (url.endsWith("/openapi/v2/text-to-3d/svc-meshy-job-1") && init?.method === "GET") {
+    if (url.endsWith("/openapi/v2/tasks/svc-meshy-job-1") && init?.method === "GET") {
       return new Response(
         JSON.stringify({
           id: "svc-meshy-job-1",
           status: "SUCCEEDED",
           progress: 100,
-          model_urls: { glb: "https://assets.meshy.ai/models/svc-meshy-job-1.glb" },
+          output: { model_urls: { glb: "https://assets.meshy.ai/models/svc-meshy-job-1.glb" } },
         }),
         { status: 200 },
       );
@@ -51,11 +53,38 @@ function makeMeshyMockFetch(glbBytes: Uint8Array, capturedAuth: string[]): Meshy
     if (url === "https://assets.meshy.ai/models/svc-meshy-job-1.glb") {
       return new Response(new Uint8Array(glbBytes), { status: 200, headers: { "Content-Type": "model/gltf-binary" } });
     }
-    if (url.endsWith("/openapi/v2/text-to-3d/svc-meshy-job-1") && init?.method === "DELETE") {
-      return new Response(null, { status: 204 });
+    if (url.endsWith("/openapi/v2/tasks/svc-meshy-job-1") && init?.method === "DELETE") {
+      return new Response(null, { status: 200 });
     }
     return new Response("Not Found", { status: 404 });
   };
+}
+
+const statusTestKey = "service-existing-key-fixture";
+const statusTestInput = {
+  mode: "text-to-3d" as const,
+  prompt: "ceramic bowl",
+  transport: "byok" as const,
+  options: { provider: MESHY_3D_PROVIDER_ID },
+};
+
+function meshStatusFixture(getTask: () => Response) {
+  delete process.env.DATABASE_URL;
+  process.env.NODE_ENV = "test";
+  process.env.STUDIO_3D_JOB_SECRET = "service-test-secret-for-meshy-status-1234";
+  const fetchImpl = vi.fn<Meshy3dFetch>(async (input, init) => {
+    const url = String(input);
+    if (url === "https://api.meshy.ai/openapi/v2/text-to-3d" && init?.method === "POST") {
+      return Response.json({ id: "svc-meshy-status-1", status: "PENDING", output: null }, { status: 202 });
+    }
+    if (url === "https://api.meshy.ai/openapi/v2/tasks/svc-meshy-status-1" && init?.method === "GET") {
+      return getTask();
+    }
+    throw new Error("예상하지 않은 Meshy 요청입니다.");
+  });
+  const service = new Studio3dGenerationService();
+  service.setMeshy3dFetchForTesting(fetchImpl);
+  return { service, fetchImpl };
 }
 
 describe("Studio3dGenerationService Meshy integration", () => {
@@ -112,7 +141,8 @@ describe("Studio3dGenerationService Meshy integration", () => {
     const glbBytes = createValidGlbBytes();
     const capturedAuth: string[] = [];
     const service = new Studio3dGenerationService();
-    service.setMeshy3dFetchForTesting(makeMeshyMockFetch(glbBytes, capturedAuth));
+    const fetchImpl = vi.fn<Meshy3dFetch>(makeMeshyMockFetch(glbBytes, capturedAuth));
+    service.setMeshy3dFetchForTesting(fetchImpl);
 
     expect(service.status().configured).toBe(true);
 
@@ -128,6 +158,78 @@ describe("Studio3dGenerationService Meshy integration", () => {
 
     const cancelled = await service.cancel("user-meshy-srv", created.id);
     expect(cancelled.state).toBe("cancelled");
+    const deletions = fetchImpl.mock.calls.filter(([, init]) => init?.method === "DELETE");
+    expect(deletions.map(([url]) => String(url))).toEqual(["https://api.meshy.ai/openapi/v2/tasks/svc-meshy-job-1"]);
+    expect(new Headers(deletions[0]?.[1]?.headers).get("authorization")).toBe("Bearer server-meshy-fixture");
+  });
+
+  it.each([
+    ["FAILED", "failed"],
+    ["CANCELED", "cancelled"],
+  ] as const)("Meshy %s를 로컬 %s로 확정하고 같은 유료 작업을 다시 제출하지 않는다", async (providerStatus, state) => {
+    const deleteIdentity = vi.spyOn(InMemoryStudio3dGenerationProviderIdentityStore.prototype, "delete");
+    const { service, fetchImpl } = meshStatusFixture(() => Response.json({
+      id: "svc-meshy-status-1",
+      status: providerStatus,
+      output: null,
+      task_error: providerStatus === "FAILED" ? {
+        type: "server_error",
+        code: null,
+        message: `실패: ${statusTestKey} https://assets.meshy.ai/private.glb?signature=private`,
+        doc_url: null,
+      } : null,
+    }));
+    const created = await service.create("status-owner", "status-request", statusTestInput, `meshy:${statusTestKey}`);
+    const terminal = await service.advance("status-owner", created.id, `meshy:${statusTestKey}`);
+    expect(terminal.state).toBe(state);
+    expect(terminal.terminalReason).toBe(providerStatus === "FAILED"
+      ? "실패: [redacted] [redacted-url]"
+      : "Meshy 3D task was cancelled.");
+    expect(terminal.terminalReason).not.toContain(statusTestKey);
+    expect(terminal.terminalReason).not.toContain("https://");
+    expect(deleteIdentity).toHaveBeenCalledTimes(1);
+    expect(deleteIdentity).toHaveBeenCalledWith(created.id);
+    expect((await service.get("status-owner", created.id)).state).toBe(state);
+    expect(await service.advance("status-owner", created.id, `meshy:${statusTestKey}`)).toEqual(terminal);
+    expect(await service.create("status-owner", "status-request", statusTestInput, `meshy:${statusTestKey}`)).toEqual(terminal);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("조회 429는 작업을 종료하거나 유료 POST를 반복하지 않고 다음 조회를 허용한다", async () => {
+    let reads = 0;
+    const { service, fetchImpl } = meshStatusFixture(() => {
+      reads += 1;
+      return reads === 1
+        ? Response.json({ type: "rate_limited", code: "rate_limit_exceeded", message: "잠시 후 조회" }, {
+            status: 429, headers: { "Retry-After": "7" },
+          })
+        : Response.json({ id: "svc-meshy-status-1", status: "PENDING", progress: 0, output: null, task_error: null });
+    });
+    const created = await service.create("status-owner", "status-request", statusTestInput, `meshy:${statusTestKey}`);
+    await expect(service.advance("status-owner", created.id, `meshy:${statusTestKey}`)).rejects.toMatchObject({
+      code: "rate-limited", retryable: true, retryAfterMs: 7_000,
+    });
+    expect((await service.get("status-owner", created.id)).state).toBe("generating-geometry");
+    expect((await service.advance("status-owner", created.id, `meshy:${statusTestKey}`)).state).toBe("generating-geometry");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("호출자 AbortSignal 중단을 공급자가 확정한 작업 취소로 저장하지 않는다", async () => {
+    const { service, fetchImpl } = meshStatusFixture(() => Response.json({
+      id: "svc-meshy-status-1", status: "PENDING", progress: 0, output: null, task_error: null,
+    }));
+    const created = await service.create("status-owner", "status-request", statusTestInput, `meshy:${statusTestKey}`);
+    const abort = new AbortController();
+    abort.abort();
+    await expect(service.advance("status-owner", created.id, `meshy:${statusTestKey}`, abort.signal)).rejects.toMatchObject({
+      code: "cancelled", providerCode: null,
+    });
+    expect((await service.get("status-owner", created.id)).state).toBe("generating-geometry");
+    expect((await service.advance("status-owner", created.id, `meshy:${statusTestKey}`)).state).toBe("generating-geometry");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 
   it("SEC-005: 미인증 401 우선 검사, 잘못된 mode/quality/비문자열 400 거부, estimatedCredits: 0 쿼터 우회 차단을 검증한다", async () => {
