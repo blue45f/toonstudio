@@ -104,6 +104,35 @@ describe("필터 갤러리 대화상자", () => {
     expect(patch.filterGallery.entries[0]).toMatchObject({ id: "render.qr-code", params: { text: "https://example.com/a" } });
   });
 
+  it("중심이 있는 효과는 미리보기를 누르거나 끌어 중심을 옮기고, 끈 동안은 한 걸음으로 되돌린다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("QR 코드"));
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-gallery-preview-canvas="result"]')!;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    canvas.hasPointerCapture = () => true;
+    fireEvent.pointerDown(canvas, { button: 0, pointerId: 1, clientX: 20, clientY: 30 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 50, clientY: 75 });
+    expect((screen.getByLabelText("가로 위치") as HTMLInputElement).value).toBe("25");
+    expect((screen.getByLabelText("세로 위치") as HTMLInputElement).value).toBe("75");
+    // 누르고 끈 것은 한 걸음이라, 한 번 되돌리면 기본 중심(50%)으로 돌아간다.
+    fireEvent.click(screen.getByRole("button", { name: /되돌리기/ }));
+    expect((screen.getByLabelText("가로 위치") as HTMLInputElement).value).toBe("50");
+    fireEvent.click(screen.getByRole("button", { name: /다시 하기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    const [patch] = onApply.mock.calls[0]!;
+    expect(patch.filterGallery.entries[0]).toMatchObject({ id: "render.qr-code", params: { centerX: 25, centerY: 75 } });
+  });
+
+  it("중심이 없는 효과는 미리보기를 눌러도 매개변수가 바뀌지 않는다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("명도 반전"));
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-gallery-preview-canvas="result"]')!;
+    fireEvent.pointerDown(canvas, { button: 0, pointerId: 1, clientX: 20, clientY: 30 });
+    expect(document.querySelector("[data-gallery-preview-pick-hint]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(onApply.mock.calls[0]![0].filterGallery.entries).toEqual([{ id: "color.value-invert", params: {} }]);
+  });
+
   it("빈 스택을 적용하면 필드를 지우는 패치를 넘긴다", () => {
     const { onApply } = renderDialog({
       image: { filterGallery: { version: 1, seed: 9, entries: [{ id: "color.value-invert", params: {} }] } },

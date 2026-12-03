@@ -16,6 +16,10 @@ const PREVIEW_COPY = {
   staleResultImage: { ko: "마지막으로 계산한 결과(최신 아님)", en: "Last computed result (out of date)" },
   computing: { ko: "계산 중…", en: "Computing…" },
   enableCanvasPreview: { ko: "캔버스 미리보기 켜기", en: "Turn on canvas preview" },
+  pickCenterHint: {
+    ko: "미리보기를 누르거나 끌어 효과의 중심을 옮겨요.",
+    en: "Press or drag on the preview to move the effect's center.",
+  },
   unsized: {
     ko: "이 대상은 미리볼 크기를 알 수 없어요. 캔버스 미리보기로 확인하세요.",
     en: "This target has no known size to preview. Check the canvas preview.",
