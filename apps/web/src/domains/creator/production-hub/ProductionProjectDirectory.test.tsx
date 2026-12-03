@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ProductionProjectDirectory } from "./ProductionProjectDirectory";
 import type { ProductionProjectListResponse, ProductionProjectSummary } from "./production-dashboard-api";
 
+import { AuthMenuShell } from "@/domains/auth/public/auth-menu-shell";
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 
 import { subscribeAuthModalRequests } from "@/shared/lib/auth-modal-intent";
@@ -79,4 +80,18 @@ it("discards the former account response even when it resolves last", async () =
   await act(async () => previous.resolve({ projects: [project("previous", "이전 계정 프로젝트")] }));
   expect(screen.queryByText("이전 계정 프로젝트")).toBeNull();
   expect(screen.getByRole("link", { name: /현재 계정 프로젝트/u })).toBeTruthy();
+});
+
+it("목록에서 연 로그인 창을 닫으면 원래 목록 버튼으로 초점이 돌아온다", async () => {
+  const guest: SessionContextValue = { data: null, ready: true, status: "unauthenticated", update: async () => null };
+  render(<MemoryRouter><SessionContext.Provider value={guest}>
+    <header><AuthMenuShell /></header>
+    <ProductionProjectDirectory />
+  </SessionContext.Provider></MemoryRouter>);
+  const directoryLogin = within(screen.getByRole("region", { name: "로그인하면 팀 제작 프로젝트를 볼 수 있어요" }))
+    .getByRole("button", { name: "로그인" });
+  fireEvent.click(directoryLogin);
+  const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await waitFor(() => expect(document.activeElement).toBe(directoryLogin));
 });

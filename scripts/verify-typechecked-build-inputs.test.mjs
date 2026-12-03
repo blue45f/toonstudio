@@ -107,6 +107,9 @@ test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동�
       }
     }
     const job = workflow.jobs[jobName];
+    if (jobName === "integration") {
+      assert.ok(job["timeout-minutes"] >= 60, `${filename}: 전체 타입 샤드 뒤 프로덕션 빌드를 끝낼 시간이 필요합니다.`);
+    }
     const types = job.steps.find((step) => step.id === "types");
     const build = job.steps.find((step) => step.run?.includes(bundleCommand));
     assert(types && build, filename);

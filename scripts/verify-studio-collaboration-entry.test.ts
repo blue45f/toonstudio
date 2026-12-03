@@ -17,7 +17,7 @@ import type { Route } from "playwright";
 const source = readFileSync("scripts/verify-studio-collaboration-sync.mts", "utf8");
 const drawingCaptureSource = readFileSync("scripts/lib/studio-collaboration-drawing-capture.ts", "utf8");
 
-function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
+function drawingViewFixture(inputState = "ready", fontsLoaded = true, clarityZoomMenu = false) {
   const calls: string[] = [];
   const state = { inputState, stageWidth: 72, fonts: { status: fontsLoaded ? "loaded" : "loading" } };
   const pending: Array<{ check: () => boolean; resolve: () => void; reject: (error: Error) => void }> = [];
@@ -26,10 +26,19 @@ function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
     getAttribute: (name: string) => name === "data-studio-canvas-input-state" ? state.inputState : null,
     querySelector: (selector: string) => selector === ".konvajs-content" ? stage : null };
   const fit = { click: vi.fn(async () => { calls.push("fit-width"); }) };
+  const zoomMenuFit = { click: vi.fn(async () => { calls.push("zoom-menu-fit"); }) };
+  const zoomTrigger = {
+    isVisible: vi.fn(async () => clarityZoomMenu),
+    click: vi.fn(async () => { calls.push("zoom-trigger"); }),
+  };
   const getByRole = vi.fn(() => fit);
   const page = {
-    locator: vi.fn((selector: string) => selector === '[data-studio-clarity-entry="true"]'
-      ? { isVisible: async () => false } : { getByRole }),
+    locator: vi.fn((selector: string) => {
+      if (selector === '[data-studio-clarity-entry="true"]') return { isVisible: async () => false };
+      if (selector === '[data-studio-zoom-menu-trigger="true"]:visible') return zoomTrigger;
+      if (selector === '[data-studio-zoom-menu="true"] [data-studio-zoom-menu-item="fit"]') return zoomMenuFit;
+      return { getByRole };
+    }),
     waitForFunction: vi.fn(async <T>(predicate: (arg: T) => boolean, arg: T, _options: { timeout: number }) => {
       const check = () => predicate(arg);
       if (!check()) await new Promise<void>((resolve, reject) => pending.push({ check, resolve, reject }));
@@ -46,7 +55,7 @@ function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
   const poll = () => {
     for (const waiter of [...pending]) if (waiter.check()) { pending.splice(pending.indexOf(waiter), 1); waiter.resolve(); }
   };
-  return { page, state, calls, pending, fit, getByRole, prepare: async () => { await prepare(page); }, poll };
+  return { page, state, calls, pending, fit, zoomTrigger, zoomMenuFit, getByRole, prepare: async () => { await prepare(page); }, poll };
 }
 
 describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
@@ -78,6 +87,17 @@ describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
     expect(f.fit.click).not.toHaveBeenCalled();
     f.state.fonts.status = "loaded"; f.poll();
     await vi.waitFor(() => expect(f.fit.click).toHaveBeenCalledOnce());
+    f.state.stageWidth = 1377; f.poll(); await preparing;
+  });
+
+  it("데스크톱 배율 메뉴가 보이면 상태 막대 대신 배율 메뉴의 너비 맞춤을 호출한다", async () => {
+    const f = drawingViewFixture("ready", true, true);
+    const preparing = f.prepare();
+    await vi.waitFor(() => expect(f.pending).toHaveLength(1));
+    expect(f.calls).toEqual(["overlays", "pen", "zoom-trigger", "zoom-menu-fit"]);
+    expect(f.zoomTrigger.click).toHaveBeenCalledExactlyOnceWith();
+    expect(f.zoomMenuFit.click).toHaveBeenCalledExactlyOnceWith();
+    expect(f.fit.click).not.toHaveBeenCalled();
     f.state.stageWidth = 1377; f.poll(); await preparing;
   });
 

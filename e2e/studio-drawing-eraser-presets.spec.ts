@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { decodePng } from "image-js";
 
+import { openStudioExportPanel } from "../scripts/lib/studio-shell-interactions";
+
 const modes = ["standard-eraser", "kneaded-eraser", "precision-eraser", "broad-eraser", "lift-eraser"] as const;
 type Mode = typeof modes[number];
 
@@ -11,11 +13,9 @@ function button(page: Page, name: string) {
 }
 
 async function output(page: Page, filename: string) {
-  await page.locator("summary[data-studio-clarity-more-trigger]").filter({ visible: true }).click();
-  await page.getByRole("button", { name: /내보내기와 협업 파일/ }).click();
-  await button(page, "원고 내보내기").click();
+  const panel = await openStudioExportPanel(page);
   const download = page.waitForEvent("download");
-  await button(page, "현재 페이지 PNG 다운로드").click();
+  await panel.getByRole("button", { name: "현재 페이지 PNG 다운로드", exact: true }).click();
   await (await download).saveAs(filename);
   const close = button(page, "출력 설정 닫기");
   if (await close.isVisible()) await close.click();
@@ -50,7 +50,7 @@ test("원고의 지우개 다섯 종은 선택·PNG·실행 취소·다시 열�
   const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height * 0.43);
   await expect.poll(() => page.evaluate(([cx, cy]) => document.elementFromPoint(cx, cy)?.tagName, [x, y])).toBe("CANVAS");
   await stroke(page, [x - 90, y], [x + 90, y]);
-  const undo = button(page, "되돌리기 · 실행취소");
+  const undo = page.getByRole("button", { name: /^(되돌리기 · 실행취소|되돌리기)$/u }).filter({ visible: true }).first();
   await expect(undo).toBeEnabled();
   const original = await output(page, info.outputPath("ink.png"));
   const affected = new Map<Mode, number>();

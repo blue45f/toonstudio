@@ -68,7 +68,7 @@ jobs:
       - name: Typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=12288
-        run: pnpm exec tsc -p tsconfig.json --noEmit
+        run: pnpm run typecheck
 
       - name: Restore Playwright Chromium cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

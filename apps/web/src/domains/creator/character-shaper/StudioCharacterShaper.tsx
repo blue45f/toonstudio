@@ -53,7 +53,7 @@ import { cn } from "@/shared/lib/utils";
 export type { StudioVrmPoserProps } from "../vrm/StudioVrmPoserTypes";
 
 const RETURN_BUTTON_CLASS = cn(
-  "absolute bottom-3 left-3 z-[60] inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-lg backdrop-blur",
+  "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-sm backdrop-blur [word-break:keep-all]",
   "transition-colors hover:bg-accent-soft motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -243,7 +243,11 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       setAdvancedRoot(null);
       return;
     }
-    setAdvancedRoot(dialogRef?.current ?? null);
+    setAdvancedRoot(
+      dialogRef?.current?.querySelector<HTMLElement>('[data-studio-vrm-return-slot="true"]')
+      ?? dialogRef?.current
+      ?? null,
+    );
   }, [advanced, dialogRef]);
 
   if (!open) return null;

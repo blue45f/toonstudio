@@ -25,7 +25,10 @@ async function viewportBounds(page: Page): Promise<DrawingCaptureRegion> {
   return viewport;
 }
 async function visibleZoom(page: Page): Promise<number> {
-  const text = await page.locator('[data-studio-status-bar="true"]:visible').first().innerText();
+  const text = await page
+    .locator('[data-studio-zoom-menu-trigger="true"]:visible, [data-studio-status-bar="true"]:visible')
+    .first()
+    .innerText();
   const percent = /([0-9]+(?:\.[0-9]+)?)%/u.exec(text)?.[1];
   assert.ok(percent, `실제 보기 배율을 읽지 못했습니다: ${text}`);
   const zoom = Number(percent) / 100;
@@ -129,7 +132,7 @@ export async function drawableCanvasBand(
   }, { top: bounds.y, bottom: bounds.y + bounds.height, xs: [...columns] });
   assert.ok(
     band.bottom - band.top >= bounds.height * 0.4,
-    `drawable canvas band is too small: ${JSON.stringify({ band, bounds })}`,
+    `drawable canvas band is too small (${page.url()}): ${JSON.stringify({ band, bounds })}`,
   );
   return band;
 }
